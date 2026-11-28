@@ -4660,7 +4660,7 @@
     },
     {
       "file": "crates/trit-parts/src/weights.rs",
-      "lines": 113
+      "lines": 112
     },
     {
       "file": "crates/trit-parts/src/weights/fold.rs",
@@ -4757,6 +4757,10 @@
     {
       "file": "crates/trit-parts/tests/weights_bounds.rs",
       "lines": 105
+    },
+    {
+      "file": "crates/trit-parts/tests/weights_shape_reversed.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-parts/tests/width_bounds.rs",
