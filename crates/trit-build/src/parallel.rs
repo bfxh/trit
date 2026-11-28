@@ -2,14 +2,13 @@
 //!
 //! 策略本身在 `schedule`（纯函数、可穷举单测）；这里只负责线程、队列与结果汇总。
 //! 不抢占：已启动的外部命令不打断；"优先"只体现为"不派发"。
+use anyhow::{Context, Result, bail};
+use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
 use std::time::Instant;
-
-use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
 
 use crate::egraph::RewriteOptions;
 use crate::schedule::{self, Prefer, Track};
@@ -146,7 +145,7 @@ pub(crate) fn dry_run_plan(jobs: &[JobSpec], prefer: Prefer) -> Value {
     })
 }
 
-pub(crate) fn execute_job(job: &JobSpec, algebra: Algebra, out_root: &Path) -> Value {
+pub(crate) fn execute_job(job: &JobSpec, algebra: Algebra, out_root: &Path, csv: bool) -> Value {
     let started = Instant::now();
     let result = match job.track {
         Track::Ternary => {
@@ -168,7 +167,7 @@ pub(crate) fn execute_job(job: &JobSpec, algebra: Algebra, out_root: &Path) -> V
                     threads: 1,
                     egraph: RewriteOptions::default(),
                 },
-                true,
+                csv,
             )
             .map(|summary| {
                 json!({
@@ -270,6 +269,7 @@ pub(crate) fn run_parallel(
     slots: usize,
     prefer: Prefer,
     dry_run: bool,
+    csv: bool,
 ) -> Result<()> {
     let jobs = load_jobs(manifest)?;
     if jobs.is_empty() {
@@ -321,7 +321,7 @@ pub(crate) fn run_parallel(
                         }
                     };
                     let track = jobs[index].track;
-                    let value = execute_job(&jobs[index], algebra, out_root);
+                    let value = execute_job(&jobs[index], algebra, out_root, csv);
                     let mut guard = shared.lock().expect("调度锁中毒");
                     guard.results[index] = Some(value);
                     guard.remaining -= 1;

@@ -225,6 +225,7 @@ trit-build multi.v --out out --output z             # 多输出必须点名
 ```bash
 trit-build e.tri --out out                        # truth.tritbin 是 TRB2 v3（含变量名）
 trit-build e.tri --out out --no-csv               # 省掉 truth.csv；精确值仍在 truth.tritbin
+trit-build --manifest jobs.json --out out --no-csv  # 并行任务同样省略 truth.csv
 trit-build --decode out/truth.tritbin --out dec   # 校验 CRC-3 + names_hash，列名原样恢复
 trit-build e.tri --out out --emit-verilog         # design.v（K3/Ł3/B3 均可）
 ```
