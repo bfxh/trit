@@ -600,7 +600,7 @@
     },
     {
       "file": "crates/trit-build/src/main.rs",
-      "lines": 701
+      "lines": 700
     },
     {
       "file": "crates/trit-build/src/parallel.rs",
@@ -693,6 +693,10 @@
     {
       "file": "crates/trit-build/tests/m3.rs",
       "lines": 176
+    },
+    {
+      "file": "crates/trit-build/tests/manifest_lean.rs",
+      "lines": 102
     },
     {
       "file": "crates/trit-build/tests/plan.rs",

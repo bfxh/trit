@@ -105,10 +105,8 @@ fn cache_key(src: &str, verilog: bool, options: &BuildOptions<'_>, csv: bool) ->
         options.egraph.cost.name(),
         src
     );
-    if !csv {
-        // 默认键不变，只有精简模式追加标记，避免无谓失效旧缓存。
-        key.push_str("\nno-csv");
-    }
+    // 默认键不变，只有精简模式追加标记，避免无谓失效旧缓存。
+    key.push_str(if csv { "" } else { "\nno-csv" });
     hex(hash64(key.as_bytes()))
 }
 
@@ -664,6 +662,7 @@ fn main() -> std::process::ExitCode {
                 cli.jobs,
                 prefer,
                 cli.dry_run,
+                !cli.no_csv,
             )
         })
     } else if let Some(source) = &cli.source {
