@@ -32,6 +32,7 @@ use std::path::{Path, PathBuf};
 mod artifacts;
 mod bitplan;
 mod cache;
+mod decode;
 mod direct;
 mod egraph;
 mod gpu;
@@ -87,26 +88,28 @@ pub(crate) struct BuildOptions<'a> {
 }
 
 /// 缓存键：源文本 + 一切会影响产物的选项（线程数不影响结果，不入键）。
-fn cache_key(source_text: &str, verilog: bool, options: &BuildOptions<'_>) -> String {
-    hex(hash64(
-        format!(
-            "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
-            alg_name(options.algebra),
-            options.output.unwrap_or("-"),
-            options.expect.unwrap_or("-"),
-            options.emit_verilog,
-            options.verify_hdl,
-            options.emit_gpu,
-            options.backend.name(),
-            options.verify_c,
-            verilog,
-            options.egraph.max_rounds,
-            options.egraph.node_limit,
-            options.egraph.cost.name(),
-            source_text
-        )
-        .as_bytes(),
-    ))
+fn cache_key(src: &str, verilog: bool, options: &BuildOptions<'_>, csv: bool) -> String {
+    let mut key = format!(
+        "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
+        alg_name(options.algebra),
+        options.output.unwrap_or("-"),
+        options.expect.unwrap_or("-"),
+        options.emit_verilog,
+        options.verify_hdl,
+        options.emit_gpu,
+        options.backend.name(),
+        options.verify_c,
+        verilog,
+        options.egraph.max_rounds,
+        options.egraph.node_limit,
+        options.egraph.cost.name(),
+        src
+    );
+    if !csv {
+        // 默认键不变，只有精简模式追加标记，避免无谓失效旧缓存。
+        key.push_str("\nno-csv");
+    }
+    hex(hash64(key.as_bytes()))
 }
 
 /// 解析 `.tri`：忽略空行与 `#` 注释，必须恰好一行表达式。
@@ -143,7 +146,7 @@ fn hex(hash: u64) -> String {
     format!("{hash:016x}")
 }
 
-fn alg_name(alg: Algebra) -> &'static str {
+pub(crate) fn alg_name(alg: Algebra) -> &'static str {
     match alg {
         Algebra::Kleene => "kleene",
         Algebra::Lukasiewicz => "lukasiewicz",
@@ -200,6 +203,7 @@ pub(crate) fn build_source(
     source: &Path,
     out_dir: &Path,
     options: BuildOptions<'_>,
+    emit_csv: bool,
 ) -> Result<Value> {
     let algebra = options.algebra;
     let force = options.force;
@@ -217,7 +221,7 @@ pub(crate) fn build_source(
     fs::create_dir_all(out_dir)
         .with_context(|| format!("创建输出目录 {} 失败", out_dir.display()))?;
     let cache_dir = out_dir.join(".trit-cache");
-    let key = cache_key(&source_text, verilog, &options);
+    let key = cache_key(&source_text, verilog, &options, emit_csv);
     let manifest_path = cache_dir.join(format!("{key}.json"));
 
     if !force
@@ -348,16 +352,19 @@ pub(crate) fn build_source(
     } else {
         rewritten_expr.as_ref().map(artifacts::DirectSource::Expr)
     };
-    let mut outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
-        out_dir,
-        header: &header,
-        vars: &vars,
-        values: &values,
-        algebra,
-        rail: rail_text.as_deref(),
-        direct_source,
-        backend,
-    })?;
+    let mut outputs = artifacts::emit_artifacts(
+        artifacts::EmitRequest {
+            out_dir,
+            header: &header,
+            vars: &vars,
+            values: &values,
+            algebra,
+            rail: rail_text.as_deref(),
+            direct_source,
+            backend,
+        },
+        emit_csv,
+    )?;
     if verify_hdl {
         let testbench = hdl::testbench(&vars, &values);
         let expected = hdl::expected_mem(&values);
@@ -434,6 +441,7 @@ pub(crate) fn build_source(
             "verifyHdl": verify_hdl,
             "emitGpu": emit_gpu,
             "verifyC": verify_c,
+            "csv": emit_csv,
         },
         "verified": verified,
         "outputs": outputs,
@@ -460,6 +468,7 @@ struct BuildRequest<'a> {
     emit_gpu: bool,
     backend: &'a str,
     verify_c: bool,
+    no_csv: bool,
     threads: usize,
     egraph_rounds: usize,
     egraph_node_limit: usize,
@@ -480,6 +489,7 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
         emit_gpu,
         backend: backend_name,
         verify_c,
+        no_csv,
         threads,
         egraph_rounds,
         egraph_node_limit,
@@ -492,6 +502,8 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
     if verify_c {
         backend = Backend::Both;
     }
+    // `--verify-c` 要逐行读 truth.csv；精简模式与它同用时仍保留 CSV。
+    let emit_csv = !no_csv || verify_c;
     let options = BuildOptions {
         algebra: alg,
         force,
@@ -514,57 +526,15 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
     if check {
         let source_text = fs::read_to_string(&source_path)
             .with_context(|| format!("读 {} 失败", source_path.display()))?;
-        let key = cache_key(&source_text, is_verilog(&source_path), &options);
+        let key = cache_key(&source_text, is_verilog(&source_path), &options, emit_csv);
         return check_artifacts(
             &out_dir.join(".trit-cache").join(format!("{key}.json")),
             &out_dir,
             &key,
         );
     }
-    let summary = build_source(&source_path, &out_dir, options)?;
+    let summary = build_source(&source_path, &out_dir, options, emit_csv)?;
     println!("{summary}");
-    Ok(())
-}
-
-/// 解码 TRB2：校验魔数/长度/名字/CRC，重出 CSV 与 C 查表（不重建 blob）。
-fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
-    let blob = fs::read(blob_path).with_context(|| format!("读 {} 失败", blob_path.display()))?;
-    let (values, vars, alg) = trb::decode(&blob)?;
-    let has_names = blob.get(4) == Some(&trb::VERSION);
-    fs::create_dir_all(out_dir)
-        .with_context(|| format!("创建输出目录 {} 失败", out_dir.display()))?;
-    let header = format!(
-        "# trit-build decode (TRB2)
-# file: {}
-# variables: {}
-# assignments: {}
-# verified: crc3{}",
-        blob_path.display(),
-        vars.join(","),
-        values.len(),
-        if has_names { " + names_hash" } else { "" }
-    );
-    let outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
-        out_dir,
-        header: &header,
-        vars: &vars,
-        values: &values,
-        algebra: alg,
-        rail: None,
-        direct_source: None,
-        backend: Backend::Table,
-    })?;
-    let manifest = json!({
-        "tool": "trit-build",
-        "mode": "decode",
-        "source": {"path": blob_path.display().to_string(), "kind": "trb2", "bytes": blob.len()},
-        "options": {"variables": vars, "assignments": values.len(), "algebra": alg_name(alg)},
-        "verified": {"crc3": true, "namesHash": has_names, "trits": values.len()},
-        "outputs": outputs,
-    });
-    fs::write(out_dir.join("build.json"), manifest.to_string())
-        .with_context(|| "写 build.json 失败")?;
-    println!("{manifest}");
     Ok(())
 }
 
@@ -652,6 +622,9 @@ struct Cli {
     /// 生成 `direct.c` 并用 cc 逐行对拍 `truth.csv`（隐含 --backend both）
     #[arg(long)]
     verify_c: bool,
+    /// 不写 truth.csv（精确值仍在 truth.tritbin；与 --verify-c 同用时自动保留）
+    #[arg(long)]
+    no_csv: bool,
     /// 解码 TRB2 产物（`--decode truth.tritbin`），校验 CRC 并重出 CSV/lookup.c
     #[arg(long)]
     decode: Option<String>,
@@ -681,7 +654,7 @@ struct Cli {
 fn main() -> std::process::ExitCode {
     let cli = <Cli as clap::Parser>::parse();
     let result = if let Some(blob) = &cli.decode {
-        cmd_decode(Path::new(blob), Path::new(&cli.out))
+        decode::cmd_decode(Path::new(blob), Path::new(&cli.out))
     } else if let Some(manifest) = &cli.manifest {
         parse_prefer(&cli.prefer).and_then(|prefer| {
             run_parallel(
@@ -707,6 +680,7 @@ fn main() -> std::process::ExitCode {
             emit_gpu: cli.emit_gpu,
             backend: &cli.backend,
             verify_c: cli.verify_c,
+            no_csv: cli.no_csv,
             threads: cli.threads,
             egraph_rounds: cli.egraph_rounds,
             egraph_node_limit: cli.egraph_node_limit,
