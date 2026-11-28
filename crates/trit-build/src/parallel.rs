@@ -165,10 +165,10 @@ pub(crate) fn execute_job(job: &JobSpec, algebra: Algebra, out_root: &Path) -> V
                     emit_gpu: false,
                     backend: crate::artifacts::Backend::Table,
                     verify_c: false,
-                    emit_csv: true,
                     threads: 1,
                     egraph: RewriteOptions::default(),
                 },
+                true,
             )
             .map(|summary| {
                 json!({

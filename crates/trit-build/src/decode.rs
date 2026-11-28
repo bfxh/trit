@@ -1,10 +1,8 @@
 //! TRB2 解码入口：校验魔数/长度/名字/CRC，重出 CSV 与 C 查表（不重建 blob）。
-
-use std::fs;
-use std::path::Path;
-
 use anyhow::{Context, Result};
 use serde_json::json;
+use std::fs;
+use std::path::Path;
 
 use crate::artifacts::{self, Backend};
 use crate::{alg_name, trb};
@@ -26,17 +24,19 @@ pub(crate) fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
         values.len(),
         if has_names { " + names_hash" } else { "" }
     );
-    let outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
-        out_dir,
-        header: &header,
-        vars: &vars,
-        values: &values,
-        algebra: alg,
-        rail: None,
-        direct_source: None,
-        backend: Backend::Table,
-        emit_csv: true,
-    })?;
+    let outputs = artifacts::emit_artifacts(
+        artifacts::EmitRequest {
+            out_dir,
+            header: &header,
+            vars: &vars,
+            values: &values,
+            algebra: alg,
+            rail: None,
+            direct_source: None,
+            backend: Backend::Table,
+        },
+        true,
+    )?;
     let manifest = json!({
         "tool": "trit-build",
         "mode": "decode",

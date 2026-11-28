@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use trit_circuit::Circuit;
 use trit_core::Algebra;
 use trit_core::value::Ternary;
@@ -95,10 +95,9 @@ pub(crate) struct EmitRequest<'a> {
     pub rail: Option<&'a str>,
     pub direct_source: Option<DirectSource<'a>>,
     pub backend: Backend,
-    pub emit_csv: bool,
 }
 
-pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map<String, Value>> {
+pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<String, Value>> {
     let EmitRequest {
         out_dir,
         header,
@@ -108,13 +107,12 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map
         rail,
         direct_source,
         backend,
-        emit_csv,
     } = request;
     let mut artifacts = vec![
         ("expr.txt", header.as_bytes().to_vec()),
         ("truth.tritbin", tritbin(values, algebra, vars)?),
     ];
-    if emit_csv {
+    if csv {
         artifacts.push(("truth.csv", truth_csv(vars, values).into_bytes()));
     }
     if backend.emits_table() {

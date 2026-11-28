@@ -224,7 +224,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts.rs",
-      "lines": 146
+      "lines": 144
     },
     {
       "file": "crates/trit-build/src/artifacts/csv.rs",

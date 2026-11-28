@@ -83,14 +83,12 @@ pub(crate) struct BuildOptions<'a> {
     pub emit_gpu: bool,
     pub backend: Backend,
     pub verify_c: bool,
-    /// 是否写 `truth.csv`（`--verify-c` 需要它，强制开启）。
-    pub emit_csv: bool,
     pub threads: usize,
     pub egraph: RewriteOptions,
 }
 
 /// 缓存键：源文本 + 一切会影响产物的选项（线程数不影响结果，不入键）。
-fn cache_key(source_text: &str, verilog: bool, options: &BuildOptions<'_>) -> String {
+fn cache_key(src: &str, verilog: bool, options: &BuildOptions<'_>, csv: bool) -> String {
     let mut key = format!(
         "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
         alg_name(options.algebra),
@@ -105,9 +103,9 @@ fn cache_key(source_text: &str, verilog: bool, options: &BuildOptions<'_>) -> St
         options.egraph.max_rounds,
         options.egraph.node_limit,
         options.egraph.cost.name(),
-        source_text
+        src
     );
-    if !options.emit_csv {
+    if !csv {
         // 默认键不变，只有精简模式追加标记，避免无谓失效旧缓存。
         key.push_str("\nno-csv");
     }
@@ -205,6 +203,7 @@ pub(crate) fn build_source(
     source: &Path,
     out_dir: &Path,
     options: BuildOptions<'_>,
+    emit_csv: bool,
 ) -> Result<Value> {
     let algebra = options.algebra;
     let force = options.force;
@@ -222,7 +221,7 @@ pub(crate) fn build_source(
     fs::create_dir_all(out_dir)
         .with_context(|| format!("创建输出目录 {} 失败", out_dir.display()))?;
     let cache_dir = out_dir.join(".trit-cache");
-    let key = cache_key(&source_text, verilog, &options);
+    let key = cache_key(&source_text, verilog, &options, emit_csv);
     let manifest_path = cache_dir.join(format!("{key}.json"));
 
     if !force
@@ -353,17 +352,19 @@ pub(crate) fn build_source(
     } else {
         rewritten_expr.as_ref().map(artifacts::DirectSource::Expr)
     };
-    let mut outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
-        out_dir,
-        header: &header,
-        vars: &vars,
-        values: &values,
-        algebra,
-        rail: rail_text.as_deref(),
-        direct_source,
-        backend,
-        emit_csv: options.emit_csv,
-    })?;
+    let mut outputs = artifacts::emit_artifacts(
+        artifacts::EmitRequest {
+            out_dir,
+            header: &header,
+            vars: &vars,
+            values: &values,
+            algebra,
+            rail: rail_text.as_deref(),
+            direct_source,
+            backend,
+        },
+        emit_csv,
+    )?;
     if verify_hdl {
         let testbench = hdl::testbench(&vars, &values);
         let expected = hdl::expected_mem(&values);
@@ -440,7 +441,7 @@ pub(crate) fn build_source(
             "verifyHdl": verify_hdl,
             "emitGpu": emit_gpu,
             "verifyC": verify_c,
-            "csv": options.emit_csv,
+            "csv": emit_csv,
         },
         "verified": verified,
         "outputs": outputs,
@@ -513,7 +514,6 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
         emit_gpu,
         backend,
         verify_c,
-        emit_csv,
         threads,
         egraph: RewriteOptions {
             max_rounds: egraph_rounds,
@@ -526,14 +526,14 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
     if check {
         let source_text = fs::read_to_string(&source_path)
             .with_context(|| format!("读 {} 失败", source_path.display()))?;
-        let key = cache_key(&source_text, is_verilog(&source_path), &options);
+        let key = cache_key(&source_text, is_verilog(&source_path), &options, emit_csv);
         return check_artifacts(
             &out_dir.join(".trit-cache").join(format!("{key}.json")),
             &out_dir,
             &key,
         );
     }
-    let summary = build_source(&source_path, &out_dir, options)?;
+    let summary = build_source(&source_path, &out_dir, options, emit_csv)?;
     println!("{summary}");
     Ok(())
 }
