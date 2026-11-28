@@ -1,4 +1,8 @@
 use super::cli::{arg, fail};
+
+#[path = "texstyle/pass.rs"]
+mod pass;
+pub(crate) use pass::materials_by_pass;
 pub(crate) fn tex_quilt_cmd(argv: &[String]) {
     use trit_parts::tex::quilt;
     let Some(p) = argv.get(1).filter(|a| !a.starts_with("--")) else {
@@ -56,38 +60,6 @@ pub(crate) fn tex_quilt_cmd(argv: &[String]) {
         std::fs::write(&outp, bytes).unwrap_or_else(|e| fail(&format!("{outp}: {e}")));
         println!("写出 {outp}");
     }
-}
-
-/// 从 manifest 里抽 `pass_index → material`（手写扫描：manifest 由本仓渲染器产出，字段顺序固定）。
-pub(crate) fn materials_by_pass(manifest: &str) -> Vec<Option<String>> {
-    let mut out: Vec<Option<String>> = Vec::new();
-    let mut rest = manifest;
-    while let Some(i) = rest.find("\"pass_index\":") {
-        let after = &rest[i + 13..];
-        rest = after;
-        let num: String = after
-            .trim_start()
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect();
-        let Ok(idx) = num.parse::<usize>() else {
-            continue;
-        };
-        // 在同一对象内找 material（下一个 pass_index 之前）
-        let seg_end = after.find("\"pass_index\":").unwrap_or(after.len());
-        let window = &after[..seg_end];
-        let mat = window.find("\"material\":").and_then(|j| {
-            let tail = &window[j + 11..];
-            let q = tail.find('"')? + 1;
-            let name: String = tail[q..].chars().take_while(|c| *c != '"').collect();
-            if name.is_empty() { None } else { Some(name) }
-        });
-        if idx >= out.len() {
-            out.resize(idx + 1, None);
-        }
-        out[idx] = mat;
-    }
-    out
 }
 
 /// 从命令行取风格参数（预设优先；都没有/默认值则返回 None = 不变）。

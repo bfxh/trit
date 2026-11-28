@@ -33,7 +33,7 @@ pub(crate) fn material_data_cmd(argv: &[String]) {
     let mut n = 0usize;
     for &fr in &frames {
         for (id, feats) in part_features_in(&scene, fr, min_px) {
-            let Some(mat) = by_pass.get(id as usize).and_then(|m| m.clone()) else {
+            let Some(mat) = by_pass.get(&(id as usize)).and_then(|m| m.clone()) else {
                 continue;
             };
             let name = scene
@@ -282,7 +282,7 @@ pub(crate) fn material_cnn_cmd(argv: &[String]) {
         let is_test = si % every == 0;
         for fr in 0..frames {
             for (id, planes) in part_crops_in(sc, fr, min_px, SIDE) {
-                let Some(mat) = by_pass.get(id as usize).and_then(|m| m.clone()) else {
+                let Some(mat) = by_pass.get(&(id as usize)).and_then(|m| m.clone()) else {
                     continue;
                 };
                 let Some(cls) = MatClass::from_name(&mat) else {
