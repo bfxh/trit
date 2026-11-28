@@ -1357,6 +1357,7 @@
     "crates/trit-parts/src/bin/parts_3d/material/model.rs::impl::MaterialModel": 0,
     "crates/trit-parts/src/bin/parts_3d/material/model.rs::type::MaterialModel": 0,
     "crates/trit-parts/src/bin/parts_3d/material/model.rs::type::Temp": 0,
+    "crates/trit-parts/src/bin/parts_3d/material/model_tests.rs::type::Temp": 0,
     "crates/trit-parts/src/bin/parts_3d/objects_mesh.rs::type::Obj": 0,
     "crates/trit-parts/src/bin/parts_3d/occ.rs::type::EvalRow": 0,
     "crates/trit-parts/src/bin/parts_3d/scene_export.rs::impl::Sub": 0,

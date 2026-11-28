@@ -4,6 +4,10 @@ use std::path::Path;
 
 use super::super::features::LOOK_FEATURES;
 
+/// 模型最多 4 类；每行最多「截距 + 22 个特征权重」。
+const MAX_CLASSES: usize = 4;
+const MAX_ROW: usize = LOOK_FEATURES.len() + 1;
+
 /// 材质模型：`w[k][0]` 是截距，其后是 `LOOK_FEATURES.len()` 个特征权重。
 pub(crate) struct MaterialModel {
     mu: Vec<f32>,
@@ -27,6 +31,12 @@ pub(crate) fn load_material_model(path: &Path) -> Result<MaterialModel, String> 
                     p[2].parse().unwrap_or(0),
                     p[3].parse().unwrap_or(0.0),
                 );
+                if k >= MAX_CLASSES {
+                    return Err(format!("模型 w 的 k={k} 越界（上限 {MAX_CLASSES}）"));
+                }
+                if j >= MAX_ROW {
+                    return Err(format!("模型 w[{k}] 的 j={j} 越界（上限 {MAX_ROW}）"));
+                }
                 while w.len() <= k {
                     w.push(Vec::new());
                 }
@@ -79,83 +89,5 @@ impl MaterialModel {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::path::PathBuf;
-
-    use super::{MaterialModel, load_material_model};
-
-    struct Temp(PathBuf);
-
-    impl Drop for Temp {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    fn write_model(tag: &str, mu: usize, sd: usize, rows: usize, row_len: usize) -> (Temp, String) {
-        let dir = std::env::temp_dir().join(format!("trit-mat-{tag}-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let mut txt = String::new();
-        for j in 0..mu {
-            txt.push_str(&format!("mu f{j} 0\n"));
-        }
-        for j in 0..sd {
-            txt.push_str(&format!("sd f{j} 1\n"));
-        }
-        for k in 0..rows {
-            for j in 0..row_len {
-                txt.push_str(&format!("w {k} {j} 0\n"));
-            }
-        }
-        std::fs::write(dir.join("model.txt"), &txt).unwrap();
-        (Temp(dir), txt)
-    }
-
-    #[test]
-    fn missing_sd_is_rejected() {
-        let (tmp, _) = write_model("nosd", 22, 0, 4, 23);
-        let Err(e) = load_material_model(&tmp.0.join("model.txt")) else {
-            panic!("缺 sd 必须被拒");
-        };
-        assert!(e.contains("sd 维度 0"), "{e}");
-    }
-
-    #[test]
-    fn short_mu_is_rejected() {
-        let (tmp, _) = write_model("shortmu", 1, 22, 4, 23);
-        let Err(e) = load_material_model(&tmp.0.join("model.txt")) else {
-            panic!("短 mu 必须被拒");
-        };
-        assert!(e.contains("mu 维度 1"), "{e}");
-    }
-
-    #[test]
-    fn short_weight_row_is_rejected() {
-        let (tmp, _) = write_model("shortw", 22, 22, 4, 22);
-        let Err(e) = load_material_model(&tmp.0.join("model.txt")) else {
-            panic!("短 w 行必须被拒");
-        };
-        assert!(e.contains("w[0] 维度 22"), "{e}");
-    }
-
-    #[test]
-    fn valid_model_scores_without_panicking() {
-        let (tmp, _) = write_model("valid", 22, 22, 4, 23);
-        let Ok(m) = load_material_model(&tmp.0.join("model.txt")) else {
-            panic!("22 维完整模型必须被接受");
-        };
-        let sc = m.scores(&[0.0; 22]);
-        assert_eq!(sc.len(), 4);
-        assert!(sc.iter().all(|v| v.is_finite()));
-    }
-
-    #[test]
-    fn scores_defends_against_short_vectors() {
-        let m = MaterialModel {
-            mu: Vec::new(),
-            sd: Vec::new(),
-            w: vec![vec![0.0; 23]],
-        };
-        assert_eq!(m.scores(&[1.0; 22]).len(), 1);
-    }
-}
+#[path = "model_tests.rs"]
+mod tests;
