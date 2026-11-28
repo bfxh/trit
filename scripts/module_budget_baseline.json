@@ -4492,7 +4492,11 @@
     },
     {
       "file": "crates/trit-parts/src/parts.rs",
-      "lines": 326
+      "lines": 323
+    },
+    {
+      "file": "crates/trit-parts/src/parts/digits.rs",
+      "lines": 64
     },
     {
       "file": "crates/trit-parts/src/partsrun.rs",
