@@ -1,0 +1,52 @@
+//! TRB2 解码入口：校验魔数/长度/名字/CRC，重出 CSV 与 C 查表（不重建 blob）。
+
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use serde_json::json;
+
+use crate::artifacts::{self, Backend};
+use crate::{alg_name, trb};
+
+pub(crate) fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
+    let blob = fs::read(blob_path).with_context(|| format!("读 {} 失败", blob_path.display()))?;
+    let (values, vars, alg) = trb::decode(&blob)?;
+    let has_names = blob.get(4) == Some(&trb::VERSION);
+    fs::create_dir_all(out_dir)
+        .with_context(|| format!("创建输出目录 {} 失败", out_dir.display()))?;
+    let header = format!(
+        "# trit-build decode (TRB2)
+# file: {}
+# variables: {}
+# assignments: {}
+# verified: crc3{}",
+        blob_path.display(),
+        vars.join(","),
+        values.len(),
+        if has_names { " + names_hash" } else { "" }
+    );
+    let outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
+        out_dir,
+        header: &header,
+        vars: &vars,
+        values: &values,
+        algebra: alg,
+        rail: None,
+        direct_source: None,
+        backend: Backend::Table,
+        emit_csv: true,
+    })?;
+    let manifest = json!({
+        "tool": "trit-build",
+        "mode": "decode",
+        "source": {"path": blob_path.display().to_string(), "kind": "trb2", "bytes": blob.len()},
+        "options": {"variables": vars, "assignments": values.len(), "algebra": alg_name(alg)},
+        "verified": {"crc3": true, "namesHash": has_names, "trits": values.len()},
+        "outputs": outputs,
+    });
+    fs::write(out_dir.join("build.json"), manifest.to_string())
+        .with_context(|| "写 build.json 失败")?;
+    println!("{manifest}");
+    Ok(())
+}

@@ -15,7 +15,6 @@ use crate::egraph::RewriteOptions;
 use crate::schedule::{self, Prefer, Track};
 use crate::{BuildOptions, build_source};
 use trit_core::Algebra;
-
 // ---------- 双轨并行（--manifest） ----------
 #[derive(Debug, Clone)]
 pub(crate) struct JobSpec {
@@ -166,6 +165,7 @@ pub(crate) fn execute_job(job: &JobSpec, algebra: Algebra, out_root: &Path) -> V
                     emit_gpu: false,
                     backend: crate::artifacts::Backend::Table,
                     verify_c: false,
+                    emit_csv: true,
                     threads: 1,
                     egraph: RewriteOptions::default(),
                 },

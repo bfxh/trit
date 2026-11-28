@@ -15,7 +15,9 @@ use trit_core::value::Ternary;
 
 use crate::direct;
 
+mod csv;
 mod lookup;
+pub(crate) use csv::truth_csv;
 pub(crate) use lookup::lookup_c;
 
 /// 产物后端：`table` 只出 `lookup.c`，`direct` 只出 `direct.c`，`both` 两份都出。
@@ -70,38 +72,6 @@ fn trit_i8(value: Ternary) -> i8 {
     }
 }
 
-pub(crate) fn truth_csv(vars: &[String], values: &[Ternary]) -> String {
-    let mut text = String::new();
-    text.push_str("code,");
-    for var in vars {
-        text.push_str(var);
-        text.push(',');
-    }
-    text.push_str("verdict\n");
-    for (code, value) in values.iter().enumerate() {
-        text.push_str(&code.to_string());
-        text.push(',');
-        let mut rest = code;
-        for _ in vars {
-            let digit = rest % 3;
-            rest /= 3;
-            text.push_str(match digit {
-                0 => "-1",
-                1 => "0",
-                _ => "1",
-            });
-            text.push(',');
-        }
-        text.push_str(match value {
-            Ternary::False => "-1",
-            Ternary::Unknown => "0",
-            _ => "1",
-        });
-        text.push('\n');
-    }
-    text
-}
-
 /// `TRB2`：基 3 打包（5 trit/字节）+ GF(3) CRC-3 + 变量名表，见 `trb`。
 fn tritbin(values: &[Ternary], alg: Algebra, names: &[String]) -> Result<Vec<u8>> {
     crate::trb::encode_named(values, alg, names)
@@ -125,6 +95,7 @@ pub(crate) struct EmitRequest<'a> {
     pub rail: Option<&'a str>,
     pub direct_source: Option<DirectSource<'a>>,
     pub backend: Backend,
+    pub emit_csv: bool,
 }
 
 pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map<String, Value>> {
@@ -137,14 +108,15 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map
         rail,
         direct_source,
         backend,
+        emit_csv,
     } = request;
-    let csv = truth_csv(vars, values);
-    let blob = tritbin(values, algebra, vars)?;
     let mut artifacts = vec![
         ("expr.txt", header.as_bytes().to_vec()),
-        ("truth.csv", csv.as_bytes().to_vec()),
-        ("truth.tritbin", blob),
+        ("truth.tritbin", tritbin(values, algebra, vars)?),
     ];
+    if emit_csv {
+        artifacts.push(("truth.csv", truth_csv(vars, values).into_bytes()));
+    }
     if backend.emits_table() {
         artifacts.push(("lookup.c", lookup_c(vars, values, algebra).into_bytes()));
     }

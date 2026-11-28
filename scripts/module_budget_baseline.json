@@ -224,7 +224,11 @@
     },
     {
       "file": "crates/trit-build/src/artifacts.rs",
-      "lines": 174
+      "lines": 146
+    },
+    {
+      "file": "crates/trit-build/src/artifacts/csv.rs",
+      "lines": 37
     },
     {
       "file": "crates/trit-build/src/artifacts/lookup.rs",
@@ -237,6 +241,10 @@
     {
       "file": "crates/trit-build/src/cache.rs",
       "lines": 25
+    },
+    {
+      "file": "crates/trit-build/src/decode.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-build/src/direct.rs",
@@ -592,7 +600,7 @@
     },
     {
       "file": "crates/trit-build/src/main.rs",
-      "lines": 727
+      "lines": 701
     },
     {
       "file": "crates/trit-build/src/parallel.rs",
@@ -669,6 +677,10 @@
     {
       "file": "crates/trit-build/tests/hdl.rs",
       "lines": 154
+    },
+    {
+      "file": "crates/trit-build/tests/lean.rs",
+      "lines": 113
     },
     {
       "file": "crates/trit-build/tests/m1.rs",
