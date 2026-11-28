@@ -683,6 +683,10 @@
       "lines": 113
     },
     {
+      "file": "crates/trit-build/tests/lean_exact.rs",
+      "lines": 69
+    },
+    {
       "file": "crates/trit-build/tests/m1.rs",
       "lines": 149
     },
