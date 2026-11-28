@@ -4152,7 +4152,11 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/material.rs",
-      "lines": 685
+      "lines": 631
+    },
+    {
+      "file": "crates/trit-parts/src/bin/parts_3d/material/model.rs",
+      "lines": 161
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/meshtex.rs",
