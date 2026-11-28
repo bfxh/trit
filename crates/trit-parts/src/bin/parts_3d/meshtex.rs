@@ -307,7 +307,7 @@ pub(crate) fn mesh_tex_cmd(argv: &[String]) {
                         return *k as u8;
                     }
                     by_pass
-                        .get(id as usize)
+                        .get(&(id as usize))
                         .and_then(|m| m.as_ref())
                         .and_then(|m| MATS.iter().position(|x| *x == m.as_str()))
                         .map(|k| k as u8)
