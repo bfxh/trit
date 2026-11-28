@@ -1,10 +1,8 @@
-//! 8bit RGB/RGBA PNG 解码为 RGB8 帧。
-
+//! 8bit PNG 解码为 RGB8 帧；灰度、调色板等格式统一转换。
 use std::path::Path;
-
 use trit_splat::Frame;
-
-/// 解码 GT PNG；失败打印 warn 并返回 None。
+#[path = "decode/convert.rs"]
+mod convert;
 pub fn decode_gt_rgb(path: &Path) -> Option<Frame> {
     let file = match std::fs::File::open(path) {
         Ok(f) => f,
@@ -13,8 +11,7 @@ pub fn decode_gt_rgb(path: &Path) -> Option<Frame> {
             return None;
         }
     };
-    let decoder = png::Decoder::new(file);
-    let mut reader = match decoder.read_info() {
+    let mut reader = match png::Decoder::new(file).read_info() {
         Ok(r) => r,
         Err(e) => {
             eprintln!("warn: GT 头解析失败: {e}");
@@ -29,17 +26,20 @@ pub fn decode_gt_rgb(path: &Path) -> Option<Frame> {
             return None;
         }
     };
-    let (w, h) = (info.width, info.height);
-    let channels = info.color_type.samples() as usize;
-    let mut rgb = vec![0u8; (w * h * 3) as usize];
-    for i in 0..(w * h) as usize {
-        rgb[i * 3] = buf[i * channels];
-        rgb[i * 3 + 1] = buf[i * channels + 1];
-        rgb[i * 3 + 2] = buf[i * channels + 2];
-    }
+    let rgb = match convert::to_rgb(&info, reader.info().palette.as_deref(), &buf) {
+        Ok(rgb) => rgb,
+        Err(e) => {
+            eprintln!("warn: GT 颜色格式不支持: {e}");
+            return None;
+        }
+    };
     Some(Frame {
-        width: w,
-        height: h,
+        width: info.width,
+        height: info.height,
         rgb,
     })
 }
+
+#[cfg(test)]
+#[path = "decode/tests.rs"]
+mod tests;
