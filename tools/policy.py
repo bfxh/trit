@@ -112,6 +112,20 @@ DELETION_CALLS = {"rm", "rmdir", "rd", "del", "erase", "remove-item", "ri", "unl
 INTERPRETERS = {"bash", "sh", "cmd", "pwsh", "powershell", "python", "python3", "perl",
                 "node", "ruby"}
 
+# Inline code switch for the interpreters above.  Covers `bash -c`/`bash -lc`,
+# `powershell -Command`, `cmd /c`, `python -c`, `node -e`, etc.
+INLINE_FLAG = re.compile(
+    r"(?i)(?:^|\s)(?:-[A-Za-z]?c[A-Za-z]?|-e|-le|-ie|-Command|/c)\s+"
+)
+
+# Network APIs that are not the first word of an interpreter payload
+# (`python -c "import urllib.request; ..."`, `node -e "require('http')..."`).
+NETWORK_API = re.compile(
+    r"(?i)(?:urllib|requests\.|httpx|http\.get|https\.get|fetch\s*\(|socket\.|"
+    r"require\s*\(\s*['\"](?:http|https)['\"]|"
+    r"curl|wget|invoke-webrequest|invoke-restmethod)"
+)
+
 # WARN family thresholds: a commit diff wider than this gets the giant-mixed-diff warning.
 # Thresholds, not laws -- the warning names what breaks (review, bisect), it does not block.
 WARN_DIFF_FILES = 30
@@ -163,9 +177,39 @@ def parse_args(argv):
 
 
 def split_command(text):
-    """Minimal tokenizer: whitespace separated, quotes respected, pipes/semicolons split so
-    that `a && curl x` cannot hide a network call behind an allowed first word."""
-    return [seg.strip() for seg in re.split(r"[;|&]{1,2}", text) if seg.strip()]
+    """Minimal tokenizer: whitespace separated, quotes respected, pipes/semicolons/newlines
+    split so that `a && curl x` or `echo ok\nrm x` cannot hide a second command behind an
+    allowed first word."""
+    return [seg.strip() for seg in re.split(r"(?:\r\n|[\r\n;|&])+", text) if seg.strip()]
+
+
+def interpreter_payload(segment):
+    """Return the inline code string of an interpreter invocation, or "".
+
+    The classifier is intentionally not a shell parser; this only extracts the single
+    argument after `-c`/`-lc`/`-Command`/`/c`/`-e`.  No payload means the caller is running
+    a script file (opaque to this layer), which is left to the sandbox boundary.
+    """
+    m = INLINE_FLAG.search(segment)
+    if not m:
+        return ""
+    payload = segment[m.end():].strip()
+    if len(payload) >= 2 and payload[0] == payload[-1] and payload[0] in ("'", '"'):
+        payload = payload[1:-1]
+    return payload
+
+
+def interpreter_decision(payload, current_branch, depth):
+    """Classify inline interpreter code one command at a time, fail-closed on nesting."""
+    if depth >= 4:
+        return {"kind": "destructive", "why": "interpreter nesting exceeds 4 levels"}
+    for sub in split_command(payload):
+        d = decision(sub, current_branch, depth + 1)
+        if d and d["kind"] not in ("read-or-exec", "trash-put"):
+            return d
+        if d and d["kind"] == "read-or-exec" and NETWORK_API.search(sub):
+            return {"kind": "network", "why": f"inline network API in '{sub}'"}
+    return None
 
 
 def is_trash_put(tokens):
@@ -231,8 +275,13 @@ def deletion_reason(tokens, seg_l, program):
         return "'perl -e unlink' deletes files"
     if program in ("mv", "move-item") and "/dev/null" in seg_l:
         return "moving into /dev/null discards the content"
-    if re.search(r"(os\.(remove|unlink)|shutil\.rmtree)\s*\(", seg_l):
-        return "inline python deletes files"
+    if re.search(
+        r"(?i)(?:os\.(?:remove|unlink)|shutil\.rmtree|os\.truncate|"
+        r"\.unlink\s*\(|\.rmdir\s*\(|(?:file|directory)\.delete\s*\(|"
+        r"\[\s*[^\]]*\]\s*::delete\s*\()",
+        seg_l,
+    ):
+        return "inline python/.NET deletes files"
     if program == "git" and tokens[1:2] == ["rm"]:
         return "'git rm' deletes tracked content"
     if program in INTERPRETERS:
@@ -361,7 +410,7 @@ def pollution_warnings(segment, root_path):
     return out
 
 
-def decision(segment, current_branch=""):
+def decision(segment, current_branch="", depth=0):
     tokens = [t for t in re.split(r"\s+", segment) if t]
     if not tokens:
         return None
@@ -370,6 +419,16 @@ def decision(segment, current_branch=""):
     sub = tokens[1].lower() if len(tokens) > 1 else ""
 
     seg_l = segment.lower()
+
+    if program in INTERPRETERS:
+        if re.search(r"(?i)(?:^|\s)-encodedcommand\s+", segment):
+            return {"kind": "destructive", "why": "opaque PowerShell -EncodedCommand"}
+        payload = interpreter_payload(segment)
+        if payload:
+            d = interpreter_decision(payload, current_branch, depth)
+            if d:
+                return {"kind": d["kind"], "why": f"{program} inline: {d['why']}"}
+
     for d in DESTRUCTIVE:
         if d in seg_l:
             return {"kind": "destructive", "why": f"matches destructive pattern '{d}'"}

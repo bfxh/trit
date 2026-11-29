@@ -300,8 +300,8 @@
       ],
       "mix": "none",
       "anchors": [
-        "tools/policy.py:260:def checkout_kind(root_path):",
-        "AGENT-GUARDRAILS.md:554:**主检出判定只有一个机器无关判据：`.git` 是目录。**"
+        "AGENT-GUARDRAILS.md:554:**主检出判定只有一个机器无关判据：`.git` 是目录。**",
+        "tools/policy.py:309:def checkout_kind(root_path):"
       ],
       "status": "active"
     },
@@ -1052,6 +1052,13 @@
       "action": "update",
       "term": "verdict",
       "reason": "line moved by stability gate integration; quote unchanged",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-11-29T22:34:56+08:00",
+      "action": "update",
+      "term": "worktree",
+      "reason": "policy.py 新增内联命令审计后 checkout_kind 下移，锚点随实现行更新；定义未变",
       "loosened": "drop-anchor"
     }
   ]

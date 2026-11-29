@@ -3948,7 +3948,11 @@
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/pgwire_tls.rs",
-      "lines": 23
+      "lines": 3
+    },
+    {
+      "file": "crates/trit-orch/src/tritdb_backend/pgwire_tls/inner.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/sql.rs",
@@ -4484,7 +4488,11 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard.rs",
-      "lines": 524
+      "lines": 499
+    },
+    {
+      "file": "crates/trit-parts/src/bin/parts_guard/free_space.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/guard_io.rs",
@@ -6856,7 +6864,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_artifact_shard.rs",
-      "lines": 66
+      "lines": 60
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_block.rs",
@@ -6936,7 +6944,11 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/safe_path.rs",
-      "lines": 55
+      "lines": 3
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/safe_path/inner.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-wspace/src/cli/usage.rs",
