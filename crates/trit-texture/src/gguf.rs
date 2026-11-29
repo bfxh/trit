@@ -11,17 +11,13 @@
 //!   要稀疏就把 |w| 小的压成 0。`NaN`/`Inf` 直接报错。
 //!
 //! 预算是硬门：文件字节、KV 数、张量数、维数乘积、权重总数都在分配前检查。
-
 use crate::TextureError;
 use crate::ttx2::{TritModel, TritModelLayer};
-
 mod regions;
-
 /// GGUF 文件魔数（小端读作 u32）。
 pub const GGUF_MAGIC: u32 = 0x4655_4747;
 /// 支持的版本。
 pub const SUPPORTED_VERSIONS: [u32; 2] = [2, 3];
-
 const TYPE_F32: u32 = 0;
 const TYPE_F16: u32 = 1;
 const TYPE_BF16: u32 = 30;
@@ -296,8 +292,12 @@ fn read_tensors(cursor: &mut Cursor<'_>, count: u64) -> Result<Vec<TensorInfo>, 
         )));
     }
     let mut tensors = Vec::with_capacity(count as usize);
+    let mut seen = std::collections::BTreeSet::new();
     for _ in 0..count {
         let name = cursor.string("张量名")?;
+        if !seen.insert(name.clone()) {
+            return Err(GgufError::Metadata(format!("张量 {name} 重复")));
+        }
         let n_dims = cursor.u32()?;
         if n_dims == 0 || n_dims > MAX_DIMS {
             return Err(GgufError::Shape {
