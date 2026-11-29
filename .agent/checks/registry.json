@@ -500,7 +500,8 @@
         "L80"
       ],
       "scope": [
-        "crates/trit-parts/src/model.rs"
+        "crates/trit-parts/src/model.rs",
+        "crates/trit-parts/src/model/guards.rs"
       ],
       "since": "2026-11-20",
       "tier": "fast",

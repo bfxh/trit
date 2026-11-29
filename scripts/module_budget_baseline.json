@@ -4480,7 +4480,11 @@
     },
     {
       "file": "crates/trit-parts/src/model.rs",
-      "lines": 339
+      "lines": 334
+    },
+    {
+      "file": "crates/trit-parts/src/model/guards.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-parts/src/model/tests.rs",
@@ -4727,6 +4731,10 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-parts/tests/refcpu_short_model.rs",
+      "lines": 10
+    },
+    {
       "file": "crates/trit-parts/tests/res_entry_bounds.rs",
       "lines": 30
     },
@@ -4765,6 +4773,10 @@
     {
       "file": "crates/trit-parts/tests/tpm_shape.rs",
       "lines": 120
+    },
+    {
+      "file": "crates/trit-parts/tests/tpm_zero_layers.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-parts/tests/weights_bounds.rs",

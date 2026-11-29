@@ -409,7 +409,7 @@
   },
   {
     "name": "backend: res 契约弱化成只判非 0",
-    "file": "crates/trit-parts/src/model.rs",
+    "file": "crates/trit-parts/src/model/guards.rs",
     "old": "    res >= 4 && res.is_multiple_of(4)\n",
     "new": "    res > 0\n",
     "pkg": "trit-parts",
