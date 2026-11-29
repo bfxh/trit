@@ -1,24 +1,15 @@
-//! TTX3 级链与编码布局对账（第 45 轮，F3/F4）。
+//! TTX3 级链与编码布局对账：尺寸链、目录偏移与文件尾（#720）。
 //!
-//! 解析侧过去只读级目录、不校验尺寸链：0 尺寸幽灵级会带着 `tile_grid` 的
-//! 零除/空循环混进视图；第二级比第一级更大也会被接受。更隐蔽的是
-//! `level_count` 谎报——多出来的“级条目”其实是下一段的瓦片目录字节，
-//! 只要字段凑巧可读就会变成幽灵级。编码端布局是封闭的：级目录紧接头部，
-//! 每级瓦片目录与载荷按 [`super::level_storage_bytes`] 连续排布。这里按
-//! 同一账本要求每个 `dir_offset` 等于预期游标，从而把谎报级数挡在解析期。
-//!
-//! 只复用现有错误变体：尺寸不合法走 `Ttx3Dims`，级链/目录偏移走
-//! `Ttx3Level`；物理截断仍由头部检查与 `layout` 的载荷区间账报
-//! `Ttx3Truncated`。
-
+//! 级目录紧接头部，每级瓦片目录与载荷按 `level_storage_bytes` 连续排布；
+//! 尺寸非法走 `Ttx3Dims`，级链/目录/尾部走 `Ttx3Level`，截断留给 `layout`。
 use super::{ArchiveLevel, HEADER_BYTES, LEVEL_ENTRY_BYTES, level_storage_bytes, validate_dims};
 use crate::TextureError;
-
+mod tail;
 /// 校验级尺寸链与目录偏移（越界偏移留给 `layout` 报截断）。
 pub(super) fn validate_chain(
     bytes_len: usize,
     levels: &[ArchiveLevel],
-) -> Result<(), TextureError> {
+) -> Result<u64, TextureError> {
     let mut expected = HEADER_BYTES as u64 + levels.len() as u64 * LEVEL_ENTRY_BYTES as u64;
     for (index, entry) in levels.iter().enumerate() {
         validate_dims(entry.width, entry.height)?;
@@ -52,5 +43,13 @@ pub(super) fn validate_chain(
         expected =
             expected.saturating_add(level_storage_bytes(entry.width, entry.height, entry.policy));
     }
-    Ok(())
+    Ok(expected)
+}
+
+pub(super) fn validate_tail(
+    bytes_len: usize,
+    expected: u64,
+    level_count: usize,
+) -> Result<(), TextureError> {
+    tail::check(bytes_len, expected, level_count)
 }

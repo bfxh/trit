@@ -413,8 +413,7 @@ struct ArchiveLevel {
 }
 
 impl<'a> Ttx3Archive<'a> {
-    /// 解析头部与级目录，并在解析期对账瓦片载荷区间归属/disjoint 与政策副本数
-    /// （见 `layout` / `levels` 模块）；瓦片 CRC 仍逐瓦片惰性校验。
+    /// 解析头部与级目录，对账载荷区间、政策与文件尾；瓦片 CRC 仍惰性校验。
     pub fn parse(bytes: &'a [u8]) -> Result<Self, TextureError> {
         if bytes.len() < HEADER_BYTES || bytes[0..4] != MAGIC {
             return Err(TextureError::Ttx3Magic);
@@ -455,8 +454,9 @@ impl<'a> Ttx3Archive<'a> {
                 dir_offset,
             });
         }
-        levels::validate_chain(bytes.len(), &levels)?;
+        let expected = levels::validate_chain(bytes.len(), &levels)?;
         layout::validate(bytes, &levels)?;
+        levels::validate_tail(bytes.len(), expected, levels.len())?;
         Ok(Self { bytes, levels })
     }
 
