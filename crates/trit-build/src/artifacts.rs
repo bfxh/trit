@@ -3,17 +3,14 @@
 //! 从 `main.rs` 拆出来：主流程只负责“算”，这里只负责“写”。拆的理由是
 //! `main.rs` 已经顶到 783 行的模块预算，加一个后端就得先腾地方 —— 按仓库规矩
 //! 「要腾地方就拆，别抬台账」。
-
-use std::path::Path;
-
-use anyhow::{Context, Result};
-use serde_json::{Map, Value, json};
-use trit_core::Algebra;
-use trit_core::value::Ternary;
-
 use crate::direct;
 use crate::store::ArtifactStore;
-
+use anyhow::{Context, Result, bail};
+use serde_json::{Map, Value, json};
+use std::fs;
+use std::path::Path;
+use trit_core::Algebra;
+use trit_core::value::Ternary;
 mod backend;
 mod csv;
 mod lookup;
@@ -35,6 +32,9 @@ fn tritbin(values: &[Ternary], alg: Algebra, names: &[String]) -> Result<Vec<u8>
 }
 
 pub(crate) fn write_artifact(store: &ArtifactStore, path: &Path, bytes: &[u8]) -> Result<String> {
+    if fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+        bail!("{} 是符号链接，拒绝写入产物", path.display());
+    }
     store.put_and_write(bytes, path)
 }
 
