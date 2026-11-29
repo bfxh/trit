@@ -2188,7 +2188,15 @@
     },
     {
       "file": "crates/trit-fmt/src/md/parse.rs",
-      "lines": 710
+      "lines": 701
+    },
+    {
+      "file": "crates/trit-fmt/src/md/parse/depth.rs",
+      "lines": 23
+    },
+    {
+      "file": "crates/trit-fmt/src/md/parse/quote.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-fmt/src/md/print.rs",
@@ -2229,6 +2237,14 @@
     {
       "file": "crates/trit-fmt/tests/markdown.rs",
       "lines": 73
+    },
+    {
+      "file": "crates/trit-fmt/tests/markdown_depth.rs",
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-fmt/tests/markdown_list_depth.rs",
+      "lines": 10
     },
     {
       "file": "crates/trit-fmt/tests/parallel.rs",
