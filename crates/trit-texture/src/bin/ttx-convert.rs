@@ -14,7 +14,6 @@
 #![forbid(unsafe_code)]
 use std::path::Path;
 use std::process::ExitCode;
-
 use trit_texture::convert::RgbaImage;
 use trit_texture::convert::{
     build_mip_chain, rgba_to_ttx1, rgba_to_ttx2, rgba_to_ttx2_mips, ttx1_to_rgba, ttx1_to_ttx2,
@@ -80,6 +79,7 @@ fn run() -> Result<String, String> {
             let image = ttx2_to_rgba(&bytes)
                 .or_else(|_| ttx1_to_rgba(&bytes))
                 .map_err(|_| format!("{input} 不是可解码的 TTX 纹理"))?;
+            trit_texture::output::reject_symlink(Path::new(&output))?;
             save_png_rgba(Path::new(&output), &image).map_err(|e| e.to_string())?;
             Ok(format!(
                 "{input} → {output}（{}×{}）",
