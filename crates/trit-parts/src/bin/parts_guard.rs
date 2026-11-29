@@ -11,6 +11,8 @@
 //!   parts-train --state out --steps 60000 ...
 //! ```
 //! 也可以 `--attach <pid> --log <path>` 托管一个已经在跑的进程。
+#[path = "parts_guard/guard_io.rs"]
+mod guard_io;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -32,7 +34,6 @@ struct Args {
     disk_min_gb: f64,
     cmd: Vec<String>,
 }
-
 fn value(argv: &[String], i: &mut usize, what: &str) -> String {
     let Some(v) = argv.get(*i + 1) else {
         eprintln!("{what} 缺少取值");
@@ -41,7 +42,6 @@ fn value(argv: &[String], i: &mut usize, what: &str) -> String {
     *i += 2;
     v.clone()
 }
-
 fn parse() -> Args {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut a = Args {
@@ -100,7 +100,6 @@ fn parse() -> Args {
     }
     a
 }
-
 fn now_hms() -> String {
     let d = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
@@ -108,10 +107,12 @@ fn now_hms() -> String {
     let s = d.as_secs() % 86400;
     format!("{:02}:{:02}:{:02}", s / 3600, (s % 3600) / 60, s % 60)
 }
-
 fn write_status(path: &Option<PathBuf>, state: &str, detail: &str) {
     println!("[guard {}] {state} {detail}", now_hms());
     if let Some(p) = path {
+        if guard_io::reject_symlink(p).is_err() {
+            return;
+        }
         if let Some(dir) = p.parent() {
             std::fs::create_dir_all(dir).ok();
         }
@@ -123,7 +124,6 @@ fn write_status(path: &Option<PathBuf>, state: &str, detail: &str) {
         std::fs::write(p, body).ok();
     }
 }
-
 /// 响铃 + 尽力弹一个系统提示（Windows：msg；失败则忽略）。
 fn notify(title: &str, body: &str, quiet: bool) {
     if quiet {
@@ -153,7 +153,6 @@ fn notify(title: &str, body: &str, quiet: bool) {
         let _ = Command::new("sh").args(["-c", "printf '\\a'"]).status();
     }
 }
-
 /// 目标盘剩余 GB（Windows 用 PowerShell 取；失败返回 None=不判）。
 fn free_gb(dir: &Path) -> Option<f64> {
     #[cfg(windows)]
@@ -185,9 +184,11 @@ fn free_gb(dir: &Path) -> Option<f64> {
         None
     }
 }
-
 fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str) {
     let Some(p) = path else { return };
+    if guard_io::reject_symlink(p).is_err() {
+        return;
+    }
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).ok();
     }
@@ -212,7 +213,6 @@ fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str)
         }
     }
 }
-
 /// 写状态文件 + 追加到登记表（`RUNS.md`），智能体下次开工就能看到。
 fn event(a: &Args, state: &str, detail: &str) {
     write_status(&a.status, state, detail);
