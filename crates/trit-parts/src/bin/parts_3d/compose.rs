@@ -7,15 +7,13 @@
 //! 输入是 `objects.manifest.json`（`export-objects` 的产物）；输出 `composed.ply`
 //! 与 `compose.manifest.json`（每对象 yaw/平移/世界包围盒 + 门：穿插体积 0、覆盖率）。
 //! 这是确定性基线；学习的布局策略是 N4 后续。
+use super::cli::{arg, fail, usage};
+use crate::output_guard;
 use std::collections::HashMap;
 use std::path::PathBuf;
-
 use trit_parts::splat::{
     Item, Placement, apply, overlap_volume, pack_best, read_ply_3dgs, write_ply_3dgs,
 };
-
-use super::cli::{arg, fail, usage};
-
 fn field(txt: &str, key: &str) -> Option<String> {
     let pat = format!("\"{key}\": \"");
     let i = txt.find(&pat)? + pat.len();
@@ -23,7 +21,6 @@ fn field(txt: &str, key: &str) -> Option<String> {
     let end = rest.find('"')?;
     Some(rest[..end].to_string())
 }
-
 fn number(txt: &str, key: &str) -> Option<f64> {
     let pat = format!("\"{key}\": ");
     let i = txt.find(&pat)? + pat.len();
@@ -33,7 +30,6 @@ fn number(txt: &str, key: &str) -> Option<f64> {
         .unwrap_or(rest.len());
     rest[..end].parse().ok()
 }
-
 fn nums(txt: &str, key: &str) -> Vec<f64> {
     let pat = format!("\"{key}\": [");
     let Some(i) = txt.find(&pat) else {
@@ -46,7 +42,6 @@ fn nums(txt: &str, key: &str) -> Vec<f64> {
         .filter_map(|s| s.trim().parse().ok())
         .collect()
 }
-
 struct Obj {
     id: u32,
     path: String,
@@ -54,7 +49,6 @@ struct Obj {
     bbox_min: [f64; 3],
     bbox_max: [f64; 3],
 }
-
 fn objects(txt: &str) -> Vec<Obj> {
     let mut out = Vec::new();
     for seg in txt.split("{\"id\": ").skip(1) {
@@ -78,14 +72,12 @@ fn objects(txt: &str) -> Vec<Obj> {
     }
     out
 }
-
 fn json_nums(v: &[f64]) -> String {
     v.iter()
         .map(|x| format!("{x}"))
         .collect::<Vec<_>>()
         .join(", ")
 }
-
 pub(crate) fn compose_scene_cmd(argv: &[String]) {
     let objdir = PathBuf::from(arg(argv, "--objects").unwrap_or_else(|| usage()));
     let out = PathBuf::from(arg(argv, "--out").unwrap_or_else(|| usage()));
@@ -143,7 +135,6 @@ pub(crate) fn compose_scene_cmd(argv: &[String]) {
         })
         .sum();
     let gate_ok = overlap <= 1e-12 && cov >= cov_min;
-
     output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
     let ply = out.join("composed.ply");
     output_guard::reject(&ply).unwrap_or_else(|e| fail(&e));
@@ -171,7 +162,6 @@ pub(crate) fn compose_scene_cmd(argv: &[String]) {
     if !gate_ok {
         fail(&format!("门未过：覆盖率 {cov:.3} < {cov_min}"));
     }
-
     let commit = trit_parts::partsrun::git_out(&["rev-parse", "--short", "HEAD"])
         .trim()
         .to_string();
@@ -215,7 +205,6 @@ pub(crate) fn compose_scene_cmd(argv: &[String]) {
     output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("清单 {}", mp.display());
 }
-
 /// 按摆放顺序取对象（`pack_best` 已按面积排序）。
 fn objs_iter<'a>(objs: &'a [Obj], ps: &'a [Placement]) -> Vec<&'a Obj> {
     ps.iter()

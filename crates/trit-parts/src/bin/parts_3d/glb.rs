@@ -3,13 +3,10 @@
 //! ```text
 //! parts-3d export-glb --objects-mesh <对象网格目录> --out <场景.glb> [--layout <compose.manifest.json>]
 //! ```
-
-use std::path::{Path, PathBuf};
-
-use trit_parts::glb::{build_with, load_scene};
-
 use super::cli::{arg, fail, usage};
-
+use crate::output_guard;
+use std::path::{Path, PathBuf};
+use trit_parts::glb::{build_with, load_scene};
 /// 去掉 Windows `\\?\` 前缀（清单里存普通路径）。
 fn plain(p: PathBuf) -> PathBuf {
     let s = p.to_string_lossy();
@@ -21,11 +18,9 @@ fn plain(p: PathBuf) -> PathBuf {
     }
     p
 }
-
 fn sha(p: &Path) -> String {
     trit_core::fingerprint::file_sha256(p).unwrap_or_default()
 }
-
 pub(crate) fn export_glb_cmd(argv: &[String]) {
     let dir = PathBuf::from(arg(argv, "--objects-mesh").unwrap_or_else(|| usage()));
     let out = PathBuf::from(arg(argv, "--out").unwrap_or_else(|| usage()));
@@ -52,7 +47,6 @@ pub(crate) fn export_glb_cmd(argv: &[String]) {
         loaded.tris,
         bytes.len()
     );
-
     let glb_dir = out
         .parent()
         .map(|p| p.to_path_buf())

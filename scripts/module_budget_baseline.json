@@ -251,12 +251,20 @@
       "lines": 96
     },
     {
+      "file": "crates/trit-build/src/cache.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/trit-build/src/cache/hit.rs",
       "lines": 36
     },
     {
       "file": "crates/trit-build/src/cache/mod.rs",
       "lines": 4
+    },
+    {
+      "file": "crates/trit-build/src/decode.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-build/src/decode/mod.rs",
@@ -903,6 +911,14 @@
       "lines": 281
     },
     {
+      "file": "crates/trit-circuit/src/coverage.rs",
+      "lines": 265
+    },
+    {
+      "file": "crates/trit-circuit/src/exports.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-circuit/src/exports/core.rs",
       "lines": 25
     },
@@ -931,6 +947,10 @@
       "lines": 378
     },
     {
+      "file": "crates/trit-circuit/src/pattern.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-circuit/src/sat/coverage.rs",
       "lines": 265
     },
@@ -944,6 +964,10 @@
     },
     {
       "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
+      "lines": 727
+    },
+    {
+      "file": "crates/trit-circuit/src/sat_cnf.rs",
       "lines": 727
     },
     {
@@ -4300,7 +4324,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/compose.rs",
-      "lines": 224
+      "lines": 213
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/features.rs",
@@ -4308,7 +4332,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/glb.rs",
-      "lines": 103
+      "lines": 97
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/light.rs",
@@ -4340,7 +4364,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/objects_mesh.rs",
-      "lines": 299
+      "lines": 284
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/occ.rs",
@@ -4384,7 +4408,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/texstyle.rs",
-      "lines": 128
+      "lines": 126
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/texstyle/pass.rs",

@@ -8,6 +8,8 @@
 //!
 //! 每对象一份 `obj-<id>.obj/.mtl/.png`（局部坐标，可单独编辑）；给 `--layout` 时再写
 //! `scene.obj/scene.mtl`（按合成布局的 yaw/平移变换顶点，`g obj-<id>` 分组，保留对象边界）。
+use super::cli::{arg, fail, frame_path, usage};
+use crate::output_guard;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 use trit_parts::data::{read_npy_i32, read_rgb, write_rgb};
@@ -15,9 +17,6 @@ use trit_parts::fuse::View;
 use trit_parts::geo::{Camera, read_npy_f32};
 use trit_parts::objmesh::build_objects;
 use trit_parts::splat::{Item, Placement};
-
-use super::cli::{arg, fail, frame_path, usage};
-
 fn number(txt: &str, key: &str) -> Option<f64> {
     let pat = format!("\"{key}\": ");
     let i = txt.find(&pat)? + pat.len();
@@ -27,7 +26,6 @@ fn number(txt: &str, key: &str) -> Option<f64> {
         .unwrap_or(rest.len());
     rest[..end].parse().ok()
 }
-
 fn nums(txt: &str, key: &str) -> Vec<f64> {
     let pat = format!("\"{key}\": [");
     let Some(i) = txt.find(&pat) else {
@@ -40,13 +38,11 @@ fn nums(txt: &str, key: &str) -> Vec<f64> {
         .filter_map(|s| s.trim().parse().ok())
         .collect()
 }
-
 struct Obj {
     id: u32,
     bbox_min: [f64; 3],
     bbox_max: [f64; 3],
 }
-
 fn objects(txt: &str) -> Vec<Obj> {
     let mut out = Vec::new();
     for seg in txt.split("{\"id\": ").skip(1) {
@@ -68,7 +64,6 @@ fn objects(txt: &str) -> Vec<Obj> {
     }
     out
 }
-
 fn layout_rows(txt: &str) -> Vec<Placement> {
     let mut out = Vec::new();
     for seg in txt.split("{\"id\": ").skip(1) {
@@ -94,7 +89,6 @@ fn layout_rows(txt: &str) -> Vec<Placement> {
     }
     out
 }
-
 fn load_view(scene: &std::path::Path, f: usize) -> View {
     let (ids, shape) =
         read_npy_i32(&frame_path(scene, "seg", f, "npy")).unwrap_or_else(|e| fail(&e));
@@ -107,21 +101,17 @@ fn load_view(scene: &std::path::Path, f: usize) -> View {
         cam: Camera::load(&frame_path(scene, "meta", f, "json")).unwrap_or_else(|e| fail(&e)),
     }
 }
-
 fn load_rgb(scene: &std::path::Path, f: usize) -> Vec<f32> {
     read_rgb(&frame_path(scene, "rgb", f, "png"))
         .map(|(_, _, p)| p)
         .unwrap_or_else(|e| fail(&e))
 }
-
 fn sha(p: &std::path::Path) -> String {
     trit_core::fingerprint::file_sha256(p).unwrap_or_default()
 }
-
 fn bytes(p: &std::path::Path) -> u64 {
     std::fs::metadata(p).map(|m| m.len()).unwrap_or(0)
 }
-
 pub(crate) fn objects_mesh_cmd(argv: &[String]) {
     let scene = PathBuf::from(arg(argv, "--scene").unwrap_or_else(|| usage()));
     let objdir = PathBuf::from(arg(argv, "--objects").unwrap_or_else(|| usage()));
@@ -153,12 +143,10 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
     let out = out
         .canonicalize()
         .unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
-
     let views: Vec<View> = frames.iter().map(|&f| load_view(&scene, f)).collect();
     let rgbs: Vec<Vec<f32>> = frames.iter().map(|&f| load_rgb(&scene, f)).collect();
     let built =
         build_objects(&views, &rgbs, cell, atlas_px, deg, &ids).unwrap_or_else(|e| fail(&e));
-
     // 布局（可选）：文件里的 yaw/平移直接作用到网格顶点
     let layout_path = arg(argv, "--layout").map(PathBuf::from);
     let mut places: HashMap<u32, Placement> = HashMap::new();
@@ -182,7 +170,6 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
             )
         })
         .collect();
-
     let mut entries = Vec::new();
     let mut scene_parts = Vec::new();
     for b in &built {
@@ -231,7 +218,6 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
     if built.is_empty() {
         fail("没有任何对象出网格");
     }
-
     let mut scene_json = "null".to_string();
     let layout_meta = if let Some(lp) = &layout_path {
         let missing: BTreeSet<u32> = built
@@ -262,7 +248,6 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
     } else {
         "null".into()
     };
-
     let fp = trit_parts::scenefp::fingerprint_scene_frames_rgb(&scene, &frames)
         .unwrap_or_else(|e| fail(&e));
     let commit = trit_parts::partsrun::git_out(&["rev-parse", "--short", "HEAD"])
