@@ -1,8 +1,7 @@
 //! 命令行入口：`read / verify / certify / patch / repair / diff / merge / mcp`。
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fs, io::Read, path::Path};
-
-use serde_json::{Value, json};
 
 use crate::audit::AuditLog;
 use crate::codec::{from_wsp, to_wsp};
@@ -27,6 +26,7 @@ mod cli_wsp2;
 mod cli_wspm;
 mod fsutil;
 mod lock;
+mod output_guard;
 mod safe_path;
 mod usage;
 pub(crate) use fsutil::{atomic_write, atomic_write_bytes};

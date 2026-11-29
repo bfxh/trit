@@ -6867,6 +6867,10 @@
       "lines": 127
     },
     {
+      "file": "crates/trit-wspace/src/cli/output_guard.rs",
+      "lines": 29
+    },
+    {
       "file": "crates/trit-wspace/src/cli/safe_path.rs",
       "lines": 55
     },

@@ -108,7 +108,7 @@ pub(super) fn read_source(dir: &str) -> Result<(Model, Vec<SourceEntry>), String
 
 /// 把 GGUF 模型逐张量写成单层 WSP1 目录。
 pub(super) fn write_model_dir(model: &Model, out: &Path) -> Result<Vec<Value>, String> {
-    fs::create_dir_all(out).map_err(|error| format!("{}: {error}", out.display()))?;
+    super::super::output_guard::ensure_dir(out)?;
     let mut entries = Vec::with_capacity(model.tensors.len());
     for tensor in &model.tensors {
         let trits: Vec<i8> = tensor.trits.iter().map(|value| to_i8(*value)).collect();
@@ -124,7 +124,7 @@ pub(super) fn write_model_dir(model: &Model, out: &Path) -> Result<Vec<Value>, S
         let net = Net::new(vec![layer]).map_err(err)?;
         let file = format!("{:04}-{}.wsp", entries.len(), safe_name(&tensor.name));
         let path = out.join(&file);
-        fs::write(&path, to_wsp(&net)).map_err(|error| format!("{}: {error}", path.display()))?;
+        super::super::output_guard::write_bytes(&path, to_wsp(&net))?;
         entries.push(json!({
             "name": tensor.name,
             "file": file,
@@ -138,7 +138,7 @@ pub(super) fn write_model_dir(model: &Model, out: &Path) -> Result<Vec<Value>, S
         "metadata": model.metadata.keys().collect::<Vec<_>>(),
     });
     let text = serde_json::to_string_pretty(&manifest).map_err(|error| error.to_string())?;
-    fs::write(out.join("manifest.json"), text)
+    super::super::output_guard::write_text(&out.join("manifest.json"), &text)
         .map_err(|error| format!("{}: {error}", out.join("manifest.json").display()))?;
     Ok(entries)
 }

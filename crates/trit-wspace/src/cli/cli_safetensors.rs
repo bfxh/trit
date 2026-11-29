@@ -214,7 +214,7 @@ pub(super) fn import_dir(args: &[String]) -> Result<(), String> {
     let out = value(&parsed, "out")?;
     let tensors = safetensors::list(source).map_err(err)?;
     let names: BTreeSet<&str> = tensors.iter().map(|info| info.name.as_str()).collect();
-    fs::create_dir_all(out).map_err(|error| format!("{out}: {error}"))?;
+    super::output_guard::ensure_dir(out)?;
     let mut manifest = Vec::new();
     let mut skipped = Vec::new();
     for info in &tensors {
@@ -252,7 +252,7 @@ pub(super) fn import_dir(args: &[String]) -> Result<(), String> {
         let net = crate::Net::new(vec![layer]).map_err(err)?;
         let file = format!("{:04}-{}.wsp", manifest.len(), safe_name(&info.name));
         let path = Path::new(out).join(&file);
-        fs::write(&path, to_wsp(&net)).map_err(|error| format!("{}: {error}", path.display()))?;
+        super::output_guard::write_bytes(&path, to_wsp(&net))?;
         manifest.push(json!({
             "name": info.name,
             "file": file,
@@ -271,7 +271,7 @@ pub(super) fn import_dir(args: &[String]) -> Result<(), String> {
     let manifest = json!({ "source": source, "tensors": manifest, "skipped": skipped });
     let text = serde_json::to_string_pretty(&manifest).map_err(|error| error.to_string())?;
     let path = Path::new(out).join("manifest.json");
-    fs::write(&path, text).map_err(|error| format!("{}: {error}", path.display()))?;
+    super::output_guard::write_text(&path, &text)?;
     emit(&json!({
         "out": out,
         "manifest": path.display().to_string(),
