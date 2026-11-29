@@ -799,6 +799,10 @@
       "lines": 41
     },
     {
+      "file": "crates/trit-build/tests/symlink_artifact.rs",
+      "lines": 37
+    },
+    {
       "file": "crates/trit-capacity/src/lib.rs",
       "lines": 486
     },
