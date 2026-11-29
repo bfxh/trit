@@ -1355,6 +1355,10 @@
       "lines": 67
     },
     {
+      "file": "crates/trit-core/examples/lean_tables.rs",
+      "lines": 177
+    },
+    {
       "file": "crates/trit-core/src/algebra.rs",
       "lines": 304
     },
