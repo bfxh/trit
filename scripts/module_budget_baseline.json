@@ -5835,6 +5835,10 @@
       "lines": 48
     },
     {
+      "file": "crates/trit-splat/tests/ply_rot_optional.rs",
+      "lines": 38
+    },
+    {
       "file": "crates/trit-splat/tests/render_background.rs",
       "lines": 23
     },

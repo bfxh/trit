@@ -127,7 +127,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<Vec<RawGaussian>, SplatError> {
                 .and_then(|s| s.parse::<usize>().ok())
                 .unwrap_or(usize::MAX)
         });
-        let rot_w = col("rot_3");
+        let (rot_z, rot_w) = (col("rot_2"), col("rot_3"));
         out.push(RawGaussian {
             position: [f(i("x")), f(i("y")), f(i("z"))],
             f_dc: [f(i("f_dc_0")), f(i("f_dc_1")), f(i("f_dc_2"))],
@@ -137,7 +137,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<Vec<RawGaussian>, SplatError> {
             rot_xyzw: [
                 f(i("rot_0")),
                 f(i("rot_1")),
-                f(i("rot_2")),
+                rot_z.map(f).unwrap_or(0.0),
                 rot_w.map(f).unwrap_or(0.0),
             ],
         });
