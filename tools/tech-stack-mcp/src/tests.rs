@@ -1,5 +1,4 @@
 use super::*;
-
 #[test]
 fn python_is_test_only() {
     for path in [
@@ -29,7 +28,6 @@ fn python_is_test_only() {
     assert_eq!(validate("src/evil.py.")["allowed"], false);
     assert_eq!(validate("src/evil.py ")["allowed"], false);
 }
-
 #[test]
 fn policy_exposes_the_rule() {
     let value = policy();
@@ -37,7 +35,7 @@ fn policy_exposes_the_rule() {
     assert_eq!(value["test_only_extensions"][0], "py");
     assert!(value["test_paths"]
         .as_array()
-        .is_some_and(|paths| !paths.is_empty()));
+        .is_some_and(|p| !p.is_empty()));
     assert!(value["grandfather"]
         .as_str()
         .is_some_and(|text| text.contains("not scanned")));
