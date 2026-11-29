@@ -1,16 +1,14 @@
 //! PostgreSQL 扩展查询协议的最小实现：Parse/Describe/Bind/Execute/Close/Sync。
 //!
 //! 只支持 text 格式的参数与结果；`$n` 占位符会转成 SQLite 的 `?n`。
-
+use super::{TEXT_OID, error_response, push_bytes, push_text, ready, write_message};
+use rusqlite::Connection;
+use rusqlite::types::ValueRef;
 use std::collections::HashMap;
 use std::io;
 use std::net::TcpStream;
-
-use rusqlite::Connection;
-use rusqlite::types::ValueRef;
-
-use super::{TEXT_OID, error_response, push_bytes, push_text, ready, write_message};
-
+#[path = "pgwire_extended/cache.rs"]
+mod cache;
 #[derive(Default)]
 pub(super) struct Session {
     statements: HashMap<String, String>,
@@ -64,6 +62,7 @@ impl Session {
         take_i16(body, &mut offset)?;
         let sql = convert_placeholders(&sql);
         let params = placeholder_count(&sql);
+        cache::admit_statement(self, &name, &sql, stream)?;
         self.statements.insert(name, sql);
         write_message(stream, b'1', &[])?;
         let mut description = Vec::new();
@@ -101,6 +100,7 @@ impl Session {
         let Some(sql) = self.statements.get(&statement).cloned() else {
             return error_response(stream, "26000", "unknown prepared statement");
         };
+        cache::admit_portal(self, &portal, &sql, &params, stream)?;
         self.portals.insert(portal, Portal { sql, params });
         write_message(stream, b'2', &[])
     }
