@@ -6,6 +6,7 @@ import TritFormal.B4
 import TritFormal.TriBit
 import TritFormal.TriVec
 import TritFormal.TriPlane
+import TritFormal.TriPlaneSet
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
@@ -16,7 +17,7 @@ import TritFormal.BalancedCodec
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
 `trit-core` 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面
 `TriBit` 单 lane 语义、`TriVec` 整向量逐 lane 语义，以及 `TriPlane` 位平面
-打包与尾部 mask 语义，并覆盖 verus 未及的 **L-数制层**（平衡三进制求值
+打包、尾部 mask 与 `set` 写入语义，并覆盖 verus 未及的 **L-数制层**（平衡三进制求值
 唯一性、行波加法器正确性、`encode` / `decode` 全域往返）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
 
@@ -35,6 +36,7 @@ TritFormal
 ├── TritFormal.TriBit    位平面单 lane 语义（对应 bits.rs::TriBit）
 ├── TritFormal.TriVec    整向量逐 lane 语义（对应 bulk.rs::TriVec）
 ├── TritFormal.TriPlane  位平面打包 / 尾部 mask / ofVec 桥（对应 bulk.rs::TriVec 存储）
+├── TritFormal.TriPlaneSet  set 写入 / Unknown 平面 / isBinary 归一
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 └── TritFormal.BalancedCodec  encode / decode 往返证明
