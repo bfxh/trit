@@ -8,5 +8,7 @@ repository.workspace = true
 description = "有限 MV-代数（Łukasiewicz 链）与 t-norm 族"
 
 [dependencies]
-trit-core.workspace = true
 thiserror = "2.0.21"
+
+[dev-dependencies]
+trit-core.workspace = true
