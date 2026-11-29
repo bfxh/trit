@@ -6291,6 +6291,14 @@
       "lines": 496
     },
     {
+      "file": "crates/trit-unsafe/src/scan/collect_tests.rs",
+      "lines": 35
+    },
+    {
+      "file": "crates/trit-unsafe/src/scan/limits.rs",
+      "lines": 33
+    },
+    {
       "file": "crates/trit-wasm/src/js_args.rs",
       "lines": 94
     },

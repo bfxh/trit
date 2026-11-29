@@ -6,16 +6,14 @@
 //!
 //! **这不是证明**：它只检查"有没有常见的防护证据"（`// SAFETY:` 说明、断言/边界检查）。
 //! `Safe` 的含义是"该有的证据都在"，不是"证过了没 UB"。
-
+use crate::lexer::scrub;
+use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
-use anyhow::{Context, Result};
 use trit_core::Algebra;
 use trit_core::value::Ternary;
-
-use crate::lexer::scrub;
-
+#[path = "scan/limits.rs"]
+pub(crate) mod limits;
 /// 常见的高危 unsafe API / 形态。
 const RISKY_APIS: [(&str, &str); 17] = [
     ("transmute", "类型双关"),
@@ -38,7 +36,6 @@ const RISKY_APIS: [(&str, &str); 17] = [
     ("mem::forget", "所有权被遗忘（泄漏）"),
     ("write_bytes", "裸内存填充"),
 ];
-
 const GUARDS: [&str; 19] = [
     "assert",
     "debug_assert",
@@ -60,7 +57,6 @@ const GUARDS: [&str; 19] = [
     "NonNull",
     "size_of",
 ];
-
 #[derive(Debug, Clone)]
 pub struct Site {
     pub file: String,
@@ -74,7 +70,6 @@ pub struct Site {
     pub verdict: Ternary,
     pub snippet: String,
 }
-
 impl Site {
     pub fn reasons(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -101,7 +96,6 @@ impl Site {
         out
     }
 }
-
 fn find_word(line: &str, word: &str) -> Option<usize> {
     let mut start = 0usize;
     while let Some(position) = line[start..].find(word) {
@@ -124,7 +118,6 @@ fn find_word(line: &str, word: &str) -> Option<usize> {
     }
     None
 }
-
 fn classify_kind(rest: &str) -> Option<&'static str> {
     let trimmed = rest.trim_start();
     if trimmed.starts_with('{') {
@@ -141,12 +134,10 @@ fn classify_kind(rest: &str) -> Option<&'static str> {
         None
     }
 }
-
 /// K3「或」：取证据更强的那个。
 pub fn join(a: Ternary, b: Ternary) -> Ternary {
     Algebra::Kleene.or(a, b)
 }
-
 pub fn verdict_of(documented: bool, guarded: bool, apis: &[&'static str], kind: &str) -> Ternary {
     // 签名级 unsafe（fn/impl/trait）只是「承诺面」，本工具不会把它判成 Risky；
     // 未文档化的签名单独计数（undocumented_signatures），不混进风险数。
@@ -228,7 +219,6 @@ pub fn scan_source(text: &str, label: &str) -> Vec<Site> {
     }
     sites
 }
-
 pub fn scan_file(path: &Path, label: &str) -> Result<Vec<Site>> {
     let text = std::fs::read_to_string(path)
         .with_context(|| format!("读 {} 失败（非 UTF-8？）", path.display()))?;
@@ -244,7 +234,10 @@ fn is_skipped(path: &Path) -> bool {
 
 pub fn collect_rust_files(root: &Path, max_files: usize) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let mut stack = vec![root.to_path_buf()];
+    let Ok(root) = root.canonicalize() else {
+        return out;
+    };
+    let mut stack = vec![root.clone()];
     while let Some(dir) = stack.pop() {
         if out.len() >= max_files {
             break;
@@ -254,13 +247,15 @@ pub fn collect_rust_files(root: &Path, max_files: usize) -> Vec<PathBuf> {
         };
         for entry in entries.flatten() {
             let path = entry.path();
-            if is_skipped(&path) {
+            if is_skipped(&path) || entry.file_type().is_ok_and(|ft| ft.is_symlink()) {
                 continue;
             }
             if path.is_dir() {
                 stack.push(path);
             } else if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
-                out.push(path);
+                if path.canonicalize().is_ok_and(|p| p.starts_with(&root)) {
+                    out.push(path);
+                }
                 if out.len() >= max_files {
                     break;
                 }
@@ -291,6 +286,7 @@ pub fn lock_crates(lock: &str) -> Vec<(String, String)> {
     if let (Some(name), Some(version)) = (name, version) {
         out.push((name, version));
     }
+    out.retain(|(name, version)| limits::pair(name, version));
     out
 }
 
@@ -494,3 +490,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "scan/collect_tests.rs"]
+mod collect_tests;
