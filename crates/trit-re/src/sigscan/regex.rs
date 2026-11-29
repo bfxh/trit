@@ -81,25 +81,22 @@ pub(crate) enum Instr {
     Jmp(usize),
     Match,
 }
-
 // ── 解析器（递归下降）：alt → concat → repeat → atom ─────────────────
-
 /// NFA 指令数上限（{n,m} 展开与嵌套量词的爆炸闸）。
 const MAX_PROG: usize = 8192;
-
 /// AST 嵌套与连续量词上限；`emit` 和解析器共用，防止栈溢出。
 const MAX_DEPTH: usize = 256;
-
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    depth: usize,
 }
-
 /// 解析正则体（不含两端 `/`）为 AST；不支持的语法如实 `Err`。
 fn parse(body: &str) -> Result<Ast, String> {
     let mut p = Parser {
         src: body.as_bytes(),
         pos: 0,
+        depth: 0,
     };
     let ast = p.parse_alt()?;
     if p.pos != p.src.len() {
@@ -107,12 +104,10 @@ fn parse(body: &str) -> Result<Ast, String> {
     }
     Ok(ast)
 }
-
 impl<'a> Parser<'a> {
     fn eof(&self) -> bool {
         self.pos >= self.src.len()
     }
-
     fn peek(&self) -> Option<u8> {
         self.src.get(self.pos).copied()
     }
@@ -241,9 +236,14 @@ impl<'a> Parser<'a> {
             b'^' => Ast::Assert(AssertKind::FileStart),
             b'$' => Ast::Assert(AssertKind::FileEnd),
             b'(' => {
+                if self.depth >= MAX_DEPTH {
+                    return Err("正则分组嵌套超过上限".into());
+                }
+                self.depth += 1;
                 // 官方拒绝 (?:…)`——普通分组只有 (…)。捕获组语义 v1 不
                 // 涉及子匹配（YARA 条件用不到子匹配），只做结构分组。
                 let inner = self.parse_alt()?;
+                self.depth -= 1;
                 if self.peek() != Some(b')') {
                     return Err("分组未闭合".into());
                 }
