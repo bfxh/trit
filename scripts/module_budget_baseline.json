@@ -5283,6 +5283,10 @@
       "lines": 347
     },
     {
+      "file": "crates/trit-re/src/yaraparse/cond/depth.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-re/src/yaraparse/cond_cmp.rs",
       "lines": 103
     },
@@ -5367,6 +5371,10 @@
       "lines": 27
     },
     {
+      "file": "crates/trit-re/tests/yara_cond_depth.rs",
+      "lines": 27
+    },
+    {
       "file": "crates/trit-re/tests/yara_lexer.rs",
       "lines": 37
     },
@@ -5392,6 +5400,10 @@
     },
     {
       "file": "crates/trit-re/tests/yara_regex_depth.rs",
+      "lines": 17
+    },
+    {
+      "file": "crates/trit-re/tests/yara_regex_group_depth.rs",
       "lines": 17
     },
     {
@@ -5436,7 +5448,11 @@
     },
     {
       "file": "crates/trit-redteam/src/rail/parser.rs",
-      "lines": 121
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-redteam/src/rail/parser/depth.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-redteam/src/secrets.rs",
