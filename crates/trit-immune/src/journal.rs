@@ -7,7 +7,6 @@
 //!   重放时**观察全部 HLC 戳**（非递增的日志直接拒绝），保证后续追加因果更晚；
 //! - [`Journal::snapshot`]：把当前全量状态写成快照（临时文件 + 原子改名）；
 //! - 写盘失败进入 poison 状态，拒绝继续追加（内存/磁盘不静默分叉），重新 `open` 即恢复一致。
-
 use crate::dag::{ImmuneDag, NodeId, NodeKind};
 use crate::delta::{self, ApplyError, Delta, Stamped};
 use crate::hlc::{Clock, Hlc};
@@ -18,7 +17,6 @@ use std::fmt;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-
 /// 日志文件头（第一行）。
 pub const HEADER: &str = "trit-immune-journal v2";
 
@@ -177,6 +175,7 @@ impl Journal {
     /// 保证后续追加因果更晚。
     pub fn open_as(path: impl AsRef<Path>, writer: u32) -> Result<Self, OpenError> {
         let path = path.as_ref();
+        crate::journal_guard::reject(path).map_err(OpenError::Io)?;
         let text = std::fs::read_to_string(path).map_err(OpenError::Io)?;
         if text.is_empty() {
             return Err(OpenError::Header("空文件".into()));
@@ -323,6 +322,7 @@ impl Journal {
             head.push('\n');
         }
         let tmp = self.path.with_extension("journal.tmp");
+        crate::journal_guard::reject(&tmp)?;
         std::fs::write(&tmp, head.as_bytes())?;
         std::fs::rename(&tmp, &self.path)?;
 
