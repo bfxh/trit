@@ -11,6 +11,7 @@ import TritFormal.TriPlaneBinary
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
+import TritFormal.BalancedString
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -20,7 +21,7 @@ import TritFormal.BalancedCodec
 `TriBit` 单 lane 语义、`TriVec` 整向量逐 lane 语义，以及 `TriPlane` 位平面
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
-全域往返）。三值表由 `GeneratedTables` 自动从 Rust 生成，
+全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
 
 本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
@@ -42,6 +43,7 @@ TritFormal
 ├── TritFormal.TriPlaneBinary  try_from_binary / 字数检查 / 尾部 mask
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
-└── TritFormal.BalancedCodec  encode / decode 往返证明
+├── TritFormal.BalancedCodec  encode / decode 往返证明
+└── TritFormal.BalancedString  字符解析 / 空串 / 非法字符 / i64 溢出
 ```
 -/
