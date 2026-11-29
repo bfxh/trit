@@ -3,7 +3,8 @@
 > 与 [`verus/`](../verus/)（`trit-verified`，Verus/SMT）**同位**的第二个验证锚点：
 > 用 Lean 4.36.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
 > 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面 TriBit 单 lane
-> 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入，并覆盖
+> 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入，
+> `try_from_binary` 字数与尾部语义，并覆盖
 > verus 未及的 **L-数制层**——平衡三进制的表示唯一性、行波进位加法器正确性，
 > 以及 `encode` / `decode` 全域往返。
 >
@@ -56,6 +57,7 @@ graph TD
     TV["TritFormal.TriVec<br/>整向量逐 lane 语义<br/>not / 格运算 / 毒值 / 强运算"]
     TP["TritFormal.TriPlane<br/>位平面打包 · 尾部 mask<br/>ofVec 桥 · 64 lane"]
     TS["TritFormal.TriPlaneSet<br/>set 写入 · Unknown 平面<br/>isBinary 归一"]
+    TBIN["TritFormal.TriPlaneBinary<br/>try_from_binary · 字数检查<br/>按字读位 · 尾部 mask"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -68,6 +70,7 @@ graph TD
     ROOT --> TV
     ROOT --> TP
     ROOT --> TS
+    ROOT --> TBIN
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -86,6 +89,7 @@ graph TD
     TP --> K3
     TP --> B3
     TS --> TP
+    TBIN --> TP
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -97,6 +101,7 @@ graph TD
     style TV fill:#eaf5ea,stroke:#4f8a4f
     style TP fill:#eaf5ea,stroke:#4f8a4f
     style TS fill:#eaf5ea,stroke:#4f8a4f
+    style TBIN fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -116,6 +121,7 @@ graph TD
 | `TriVec.Vec` / `not` / `andK` / `andB` / `strongAdd*` | `trit-core::bulk::TriVec` | `bulk.rs`（整向量逐位证明） | `Fin n → Ternary` 整向量；`n = 64` 即一个字宽 |
 | `TriPlane.Packed` / `ofVec` / `not` / `andK` / `orK` / `andB` / `orB` | `trit-core::bulk::TriVec` 的 `ones` / `unknowns` 位平面 | `bulk.rs` | `len` + 两条平面 + 尾部 padding；`ofVec` 从 `Fin n → Ternary` 打包并逐位桥接 |
 | `TriPlaneSet.set` / `isBinary` | `bulk.rs::TriVec::try_set` | `bulk.rs` | 已定位写入、`Unknown` 平面分配/清理，以及 `cleared_last_unknown` 的 `isBinary` 归一状态 |
+| `TriPlaneBinary.tryFromBinary` / `ofWords` | `bulk.rs::TriVec::try_from_binary` | `bulk.rs` | 字数为 `ceil(len/64)`；不足返回 `PlaneTooSmall`，足够则按字拆位并做尾部 mask |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -328,6 +334,9 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | TriPlaneSet | `get_set_self` / `get_set_other` | 写入本位读出、其他位保持 | `bulk.rs::try_set` |
 | TriPlaneSet | `set_unknown_unknowns` / `set_unknown_ones` / `set_known_unknowns` | `Unknown` 平面分配、真平面清除、已知值清未知平面 | `bulk.rs::try_set` |
 | TriPlaneSet | `set_known_isBinary` / `set_unknown_not_isBinary` | 最后一个 `Unknown` 清掉后归一为二值 | `bulk.rs::cleared_last_unknown` |
+| TriPlaneBinary | `div64_lt_wordCount` | `len` 内的 bit 下标一定落在 `ceil(len/64)` 个字内 | `bulk.rs::try_from_binary` |
+| TriPlaneBinary | `tryFromBinary_too_small` / `tryFromBinary_ok` | 字数不足返回 `PlaneTooSmall`；足够返回打包结果 | `bulk.rs::try_from_binary` |
+| TriPlaneBinary | `get_ofWords` / `get_ofWords_padded` | 成功按字/位读出；`len` 之后为 `False` | `bulk.rs::try_from_binary` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -369,9 +378,11 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   抽成 `Nat → Bool` 的逐位平面，证明 `len` 之后的 padding 必为 0、`not`
   的尾部 mask 行为，以及 `ofVec` 打包后与 `TriVec` 的 `not` / K3/B3
   `and` / `or` 逐位交换。`TriPlaneSet` 再补 `try_set` 的已定位写入与
-  unknown 平面归一，但**没有**建模越界错误返回、`Option<Vec<u64>>` 的
-  堆分配、`Vec<u64>` 的分字索引与 `u64` 位运算本身，以及 `word()` 的
-  `TriBit` 结构体封装；这些仍由 `verus` 的 bulk 证明承担。
+  unknown 平面归一，`TriPlaneBinary` 补 `try_from_binary` 的字数检查与
+  尾部 mask。**没有**建模越界错误返回、`Option<Vec<u64>>` 的堆分配、
+  `Vec<u64>` 的分字索引与 `u64` 位运算本身、`try_get` / `try_word` 的
+  索引错误，以及 `word()` 的 `TriBit` 结构体封装；这些仍由 `verus` 的
+  bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；Rust 的 `String` 字符拼接、`i128` 中间溢出检查、
   41 位长度上限与 `range` 的 `i128::MAX` 饱和仍是实现层断言（由
