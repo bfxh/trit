@@ -2,7 +2,7 @@
 //!
 //! 两种命名都支持：目录 + 固定 stem（`asset.verify.json`）与基准前缀
 //! （`<模型>.verify.json`）。族特有逻辑不在这里，这里只保证「写哪、删哪」一致。
-
+use crate::verify::guard;
 use std::path::{Path, PathBuf};
 
 /// 与当前可执行文件同目录的可执行路径（Windows 自动补 `.exe`）。
@@ -79,6 +79,7 @@ fn publish_paths(
             }
         }
     };
+    guard::reject_symlink(&path)?;
     std::fs::write(&path, body).map_err(|e| format!("写复核记录 {}: {e}", path.display()))?;
     Ok(path)
 }
@@ -93,7 +94,6 @@ mod tests {
         std::fs::create_dir_all(&p).unwrap();
         p
     }
-
     #[test]
     fn publish_keeps_pass_and_reject_exclusive() {
         let dir = tmp("exclusive");

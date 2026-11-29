@@ -2863,8 +2863,16 @@
       "lines": 70
     },
     {
+      "file": "crates/trit-learn/src/verify/guard.rs",
+      "lines": 13
+    },
+    {
       "file": "crates/trit-learn/src/verify/paths.rs",
       "lines": 149
+    },
+    {
+      "file": "crates/trit-learn/tests/verify_symlink.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-log/src/lib.rs",
