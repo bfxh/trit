@@ -7,9 +7,9 @@
 //! WHY 路径要过 `resolve`：清单里的 `obj` / `png` / `path` 是外部文本，`../` 能让
 //! 打包器去读包外的任意文件，再把它原样塞进输出的 `.glb`（第三方资源包场景下
 //! 这就是一条信息外带通道）。
-
 use std::path::{Component, Path, PathBuf};
-
+mod asset;
+pub(super) use asset::resolve_asset;
 pub(super) fn field(txt: &str, key: &str) -> Option<String> {
     let pat = format!("\"{key}\": \"");
     let i = txt.find(&pat)? + pat.len();
@@ -75,7 +75,7 @@ pub(super) fn resolve(base: &Path, p: String) -> Result<PathBuf, String> {
     // Windows 上 `/abs/x` 是"root-relative"而不是 absolute（is_absolute 为 false），
     // 但语义上仍然不是从包目录出发的相对路径，所以 has_root 也要算进来。
     if rel.is_absolute() || rel.has_root() {
-        return Ok(rel);
+        return Err(format!("清单里的路径不能是绝对路径：{p}"));
     }
     let joined = base.join(&rel);
     // 词法折叠 . 与 ..，再跟"包目录的上一级"比 —— 不读盘，所以对不存在的路径
@@ -144,7 +144,7 @@ mod tests {
         // 越出包目录就不行。
         assert!(resolve(base, "../../etc/passwd".into()).is_err());
         assert!(resolve(base, "a/../../../etc/passwd".into()).is_err());
-        // 绝对路径是清单作者显式写的，不当作穿越。
-        assert!(resolve(base, "/abs/obj-1.obj".into()).is_ok());
+        // 绝对路径也不允许，避免读包外文件。
+        assert!(resolve(base, "/abs/obj-1.obj".into()).is_err());
     }
 }

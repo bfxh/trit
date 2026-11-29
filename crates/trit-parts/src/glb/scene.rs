@@ -2,11 +2,11 @@
 //!
 //! 下沉自 `glb/mod.rs`：读外部 JSON 的这半段和写 GLB 那半段不在同一条修改路径上，
 //! 拆开以后各留各的预算。
-
-use std::collections::HashMap;
-
-use super::manifest::{field, mesh_entries, number, nums, object_block, read, resolve};
+use super::manifest::{
+    field, mesh_entries, number, nums, object_block, read, resolve, resolve_asset,
+};
 use super::{Part, node_trs, parse_obj};
+use std::collections::HashMap;
 
 pub struct Loaded {
     pub parts: Vec<Part>,
@@ -74,9 +74,9 @@ pub fn load_scene(
     let mut parts = Vec::new();
     let (mut verts, mut tris) = (0usize, 0usize);
     for e in entries {
-        let objtxt = read(&resolve(objects_mesh_dir, e.obj)?)?;
+        let objtxt = read(&resolve_asset(objects_mesh_dir, &e.obj)?)?;
         let (mesh, uv) = parse_obj(&objtxt)?;
-        let png = std::fs::read(resolve(objects_mesh_dir, e.png)?)
+        let png = std::fs::read(resolve_asset(objects_mesh_dir, &e.png)?)
             .map_err(|x| format!("{}: {x}", e.id))?;
         let (bmin, bmax) = *bbox.get(&e.id).ok_or(format!("对象 {} 缺 bbox", e.id))?;
         let (yaw, t) = *places.get(&e.id).ok_or(format!("对象 {} 缺布局", e.id))?;
