@@ -57,10 +57,14 @@ def ofWords (ws : List Word) (len : Nat) (_h : wordCount len ≤ ws.length) : Pa
     simp [hlt]
   unknowns_padded := by intro i _; rfl
 
-/-- 位平面字数错误（对应 `TriVecError::PlaneTooSmall`）。 -/
+/-- `TriVec` 构造/访问错误（对应 `TriVecError` 的三个分支）。 -/
 inductive TriVecError where
   /-- 位平面字数不足。 -/
   | planeTooSmall (len need actual : Nat)
+  /-- 元素索引越界。 -/
+  | indexOutOfRange (index len : Nat)
+  /-- 字索引越界。 -/
+  | wordOutOfRange (word words : Nat)
   deriving DecidableEq, Repr
 
 /-- `try_from_binary`：字数不足返回错误，足够则打包并截断/尾部清零。 -/
