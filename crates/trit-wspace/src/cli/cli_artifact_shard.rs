@@ -12,15 +12,15 @@ pub(super) fn split(args: &[String]) -> Result<(), String> {
     let out = value(&parsed, "out")?;
     let net = load_net(path)?;
     let (manifest, texts) = artifact_shard::split(&net, rows).map_err(err)?;
-    fs::create_dir_all(out).map_err(|error| format!("{out}: {error}"))?;
+    super::output_guard::ensure_dir(out)?;
     for (shard, text) in manifest.shards.iter().zip(texts) {
         let path = Path::new(out).join(&shard.file);
-        fs::write(&path, text).map_err(|error| format!("{}: {error}", path.display()))?;
+        super::output_guard::write_text(&path, text)?;
     }
     let manifest_path = Path::new(out).join("manifest.json");
     let text = serde_json::to_string_pretty(&manifest.to_json())
         .map_err(|error| format!("manifest 序列化失败：{error}"))?;
-    fs::write(&manifest_path, text)
+    super::output_guard::write_text(&manifest_path, &text)
         .map_err(|error| format!("{}: {error}", manifest_path.display()))?;
     emit(&json!({
         "out": out,

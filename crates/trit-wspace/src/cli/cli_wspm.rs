@@ -109,12 +109,12 @@ pub(super) fn unpack(args: &[String]) -> Result<(), String> {
     if model.entries.is_empty() {
         return Err(format!("{source} 里没有张量"));
     }
-    fs::create_dir_all(out).map_err(|error| format!("{out}: {error}"))?;
+    super::output_guard::ensure_dir(out)?;
     let mut entries = Vec::with_capacity(model.entries.len());
     for (index, (entry, net)) in model.entries.iter().zip(&model.nets).enumerate() {
         let file = format!("{index:04}-{}.wsp", safe_name(&entry.name));
         let path = Path::new(out).join(&file);
-        fs::write(&path, crate::to_wsp(net))
+        super::output_guard::write_bytes(&path, crate::to_wsp(net))
             .map_err(|error| format!("{}: {error}", path.display()))?;
         entries.push(json!({
             "name": entry.name,
@@ -132,7 +132,7 @@ pub(super) fn unpack(args: &[String]) -> Result<(), String> {
     });
     let text = serde_json::to_string_pretty(&manifest).map_err(|error| error.to_string())?;
     let manifest_path = Path::new(out).join("manifest.json");
-    fs::write(&manifest_path, text)
+    super::output_guard::write_text(&manifest_path, &text)
         .map_err(|error| format!("{}: {error}", manifest_path.display()))?;
     emit(&json!({
         "out": out,
