@@ -1,5 +1,4 @@
-//! 前沿设计门禁（`docs/positioning/FRONTIER.md` 的机器可判部分）。
-//!
+//! 前沿设计门禁（`docs/specs/FRONTIER.md` 的机器可判部分）。
 //! 只判两件能机器判的事：默认件清单的字段完整性 + 路径存在；S 级任务包的四门槛覆盖。
 //! 它判不了「设计是否真的更前沿」——那靠评审与负结果（宪章 §3）。
 
@@ -139,21 +138,5 @@ fn s_level_task_packages_carry_four_gates() {
     );
 }
 
-#[test]
-fn validator_rejects_incomplete_manifest() {
-    // 反证：门禁必须真的会红，否则它只是文档。
-    let bad = serde_json::json!({"schema": 1, "tools": [{"name": "only-name"}]});
-    let problems = validate_manifest(&bad);
-    assert!(!problems.is_empty(), "缺字段的清单必须被拒");
-    assert!(
-        problems.iter().any(|problem| problem.contains("replaces")),
-        "应点名缺失字段：{problems:?}"
-    );
-
-    let wrong_schema = serde_json::json!({"schema": 2, "tools": []});
-    let problems = validate_manifest(&wrong_schema);
-    assert!(
-        problems.iter().any(|problem| problem.contains("schema")),
-        "{problems:?}"
-    );
-}
+#[path = "frontier_design/validator.rs"]
+mod validator;

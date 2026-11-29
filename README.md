@@ -136,7 +136,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-codec` | 5 trits/byte、平衡三进制、GF(3) `[4,2,3]` 纠错、按分布选编码、零拷贝视图 | `trit-codec pack\|plan\|...` |
 | `trit-float` | 平衡三进制浮点：舍入模式、同比特范围/精度交换、Takum 式锥形精度原型（同比特精度仍是二进制的 3 倍误差） | `trit-float stats\|range\|rounding` |
 | `trit-attn` | 注意力 = 快权重 FFN 的双视角、三值整数关联记忆、可训练三值注意力块（注意力+残差+FFN，QAT + 全链 STE） | `trit-attn demo\|train` |
-| `trit-build` | 三进制构建工具（M0–M3）：`.tri` / Verilog 子集 → 化简 + e-graph 饱和重写 → TRB2 / CSV / C / 双导轨 / WGSL | `trit-build <src> [--out DIR]` |
+| `trit-build` | 三进制构建工具（M0–M3）：`.tri` / Verilog 子集 → 化简 + e-graph 饱和重写 → TRB2 / CSV / C / 双导轨 / WGSL；默认 lean，`--full` 出派生面 | `trit-build <src> [--out DIR]` |
 | `trit-dot` | 位并行三值/二值点积（XNOR+POPC 的适用边界）、块级稀疏、硬件 `popcnt` 运行时派发 | `trit-dot bench` |
 | `trit-gpu` | WGSL `countOneBits` 内核（`--features gpu` 构建） | `trit-gpu bench --trits N` |
 | `trit-graph` | 三态结构基础：稠密/CSR 三态图、超图、树分解容器、议会、1-WL、图核、PageRank、TriMPNN、端到端三态分类 | 库（无二进制） |
@@ -828,7 +828,8 @@ OK     free slot must not reject on unknown hopelessness
 - 三进制构建工具（M0–M3 + 2026-11-08 补齐）：`.tri`/Verilog 子集 → 化简 + e-graph **饱和重写**
   （规则逐条自证，`--cost nodes|gates` 代价模型）→ **多线程**位并行真值表 →
   `TRB2` v3（含变量名）/CSV/`lookup.c`/`direct.c`（`--backend direct|both` 直算，交换律 CSE + DCE）/双导轨 Verilog/WGSL 查表内核；
-  `trit-build <src> [--out DIR] [--check] [--decode BLOB] [--emit-verilog] [--verify-hdl] [--emit-gpu] [--backend table|direct|both] [--verify-c] [--threads N]`；
+  默认只写规范产物（`expr.txt` + `truth.tritbin` + `build.json`），`--full` 写 CSV/lookup/direct/design.v；
+  `trit-build <src> [--out DIR] [--full|--compact] [--check] [--decode BLOB] [--no-cache] [--cache stats|gc|prune|top] [--cache-keep N] [--cache-max-bytes BYTES] [--cache-top N] [--cache-prune-after] [--emit-verilog] [--verify-hdl] [--emit-gpu] [--backend table|direct|both] [--verify-c] [--threads N]`；
   为什么只做这一层、哪部分仍靠 LLVM/Rust 见 [docs/reference/TERNARY-TOOLCHAIN.md](docs/reference/TERNARY-TOOLCHAIN.md)。
 - 三进制训练实验（`trit-train`）：三值 STE（Identity/Clipped/Soft）+ 每行 scale、
   位平面 ALU（Kleene/Łukasiewicz/Bochvar）+ 并发/预取剖析。边界与读数见
@@ -846,6 +847,8 @@ OK     free slot must not reject on unknown hopelessness
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+# 存储优先构建（无增量、无本仓 debug；CI/产物测量用）
+cargo build --profile lean -p trit-build
 ```
 
 发布二进制不要嵌构建机路径（Rust std 的 panic 路径会带 `$HOME`，含用户名）：

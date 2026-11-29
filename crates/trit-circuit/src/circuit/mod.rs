@@ -5,22 +5,22 @@
 //! `xpessimism`（用 SAT 区分真 X 与悲观 X）。
 
 mod analyze;
+mod api;
 pub mod equiv;
 mod graph;
 mod sim;
 mod types;
 mod validate;
+#[cfg(feature = "sat")]
 mod xpessimism;
 
-pub use analyze::{analyze, analyze_faults};
-pub use sim::{DEFAULT_EXACT_BUDGET, propagate, propagate_exact, propagate_exact_with_jobs};
-pub use types::*;
-pub use xpessimism::{XOutcome, XPessimismReport, analyze_x_pessimism};
+pub use api::*;
+pub(crate) use api::{fanout_counts, topological_order, validate};
 
-pub(crate) use graph::{fanout_counts, topological_order};
-pub(crate) use {sim::Simulator, validate::validate};
+#[cfg(any(feature = "sat", test))]
+pub(crate) use sim::Simulator;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "sat"))]
 pub(crate) use test_support::simulate_assignment;
 #[cfg(test)]
 mod sim_tests;
@@ -28,5 +28,5 @@ mod sim_tests;
 mod test_support;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "sat"))]
 mod xpessimism_tests;

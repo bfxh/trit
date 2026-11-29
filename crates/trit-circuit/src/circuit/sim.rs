@@ -1,5 +1,7 @@
 //! 索引化仿真器与单向量三值传播。
 
+mod inputs;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use trit_core::algebra::Algebra;
@@ -407,29 +409,13 @@ impl<'a> Simulator<'a> {
         self.index[name]
     }
 
+    #[cfg(feature = "sat")]
     pub(crate) fn signal_index_checked(&self, name: &str) -> Option<usize> {
         self.index.get(name).copied()
     }
 
     pub(crate) fn output_indices(&self) -> &[usize] {
         &self.outputs
-    }
-
-    /// 全部信号槽位数（主输入 + 门输出，按首次出现去重）。
-    pub(crate) fn signal_count(&self) -> usize {
-        self.values.len()
-    }
-
-    /// 用给定的主输入赋值求值；`inputs` 顺序与 `circuit.inputs` 一致。
-    ///
-    /// 与 [`Simulator::eval_binary`] 不同，这里不走 `u64` 位掩码，所以主输入可以超过 64 个。
-    pub(crate) fn eval_inputs(&mut self, inputs: &[Ternary]) -> &[Ternary] {
-        self.values.fill(Ternary::Unknown);
-        for (&slot, &value) in self.inputs.iter().zip(inputs.iter()) {
-            self.values[slot] = value;
-        }
-        self.run(None, &[]);
-        &self.values
     }
 
     pub(crate) fn eval_binary(
@@ -452,6 +438,7 @@ impl<'a> Simulator<'a> {
     /// 同 [`Simulator::eval_binary`]，但把若干网络强制为指定值（桥接故障用）。
     ///
     /// 覆盖可以落在主输入或门输出上；被覆盖的门输出不再求值，下游按强制值重算。
+    #[cfg(feature = "sat")]
     pub(crate) fn eval_binary_with_overrides(
         &mut self,
         mask: u64,

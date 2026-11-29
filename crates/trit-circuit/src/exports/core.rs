@@ -1,20 +1,9 @@
-//! 公开 API 的再导出。
-//!
-//! `lib.rs` 只保留模块声明，把 `pub use` 集中到这里，避免它膨胀。
+//! 不依赖 SAT 的公开 API。
 
-pub use crate::atpg::{
-    AtpgReport, CoverageStat, TestPattern, generate_tests, generate_tests_sat,
-    generate_tests_sat_shared_with_jobs, generate_tests_sat_with_jobs,
-};
-pub use crate::bridge::{
-    BridgeError, BridgeFault, BridgeMode, BridgePair, BridgeReport, generate_bridge_tests,
-    generate_bridge_tests_sat, generate_bridge_tests_sat_with_jobs,
-};
 pub use crate::circuit::{
     Bus, Circuit, CircuitError, CircuitReport, DEFAULT_EXACT_BUDGET, ExactPropagation, Fault, Gate,
-    GateKind, Propagation, Signal, SimulationRow, UntestableReason, XOutcome, XPessimismReport,
-    analyze, analyze_faults, analyze_x_pessimism, propagate, propagate_exact,
-    propagate_exact_with_jobs,
+    GateKind, Propagation, Signal, SimulationRow, UntestableReason, analyze, analyze_faults,
+    propagate, propagate_exact, propagate_exact_with_jobs,
 };
 pub use crate::map::{
     CellLibrary, CellTiming, MapError, MapStrategy, to_cells, to_cells_with_load, to_nand_only,

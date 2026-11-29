@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "updated": "2026-11-28",
-  "rule": "默认件 = 主库与编程模型默认依赖的 MCP / 工具 / 验证入口。替换或新增必须写清替代对象、对标基线、复算命令与负结果；判据见 docs/positioning/FRONTIER.md §1.4。",
+  "rule": "默认件 = 主库与编程模型默认依赖的 MCP / 工具 / 验证入口。替换或新增必须写清替代对象、对标基线、复算命令与负结果；判据见 docs/specs/FRONTIER.md §1.4。",
   "tools": [
     {
       "name": "tech-stack-mcp",

@@ -83,14 +83,24 @@ fn direct_backend_writes_linear_c_and_skips_table() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+#[cfg(unix)]
 #[test]
-fn table_backend_remains_the_default() {
-    let dir = scratch("default");
-    let (_, stderr, code) = build(&dir, "t", "a & b | !c", &[]);
+fn verify_c_cache_hit_reruns_check_without_rebuild() {
+    let dir = scratch("verify-c-cache");
+    let source = dir.join("v.tri");
+    fs::write(&source, "a & b\n").expect("写源文件");
+
+    let (_, stderr, code) = run(&dir, "v", &source, &["--backend", "both"]);
     assert_eq!(code, 0, "{stderr}");
-    assert!(dir.join("t-out/lookup.c").exists());
-    assert!(!dir.join("t-out/direct.c").exists());
-    assert_eq!(manifest(&dir, "t")["options"]["backend"], "table");
+    // 同一产物（backend both）第二次只请求 C 对拍：应命中缓存，再补跑验证。
+    let (stdout, stderr, code) = run(&dir, "v", &source, &["--verify-c"]);
+    assert_eq!(code, 0, "{stderr}");
+    assert!(stdout.contains("\"cached\":true"), "{stdout}");
+    let manifest = manifest(&dir, "v");
+    let result = manifest["verified"]["c"]["result"]
+        .as_str()
+        .expect("verified.c.result");
+    assert!(result.starts_with("ok rows=9"), "{manifest}");
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -98,7 +108,7 @@ fn table_backend_remains_the_default() {
 fn both_backends_agree_on_truth_table_and_blob() {
     let dir = scratch("both");
     let source = "(a ^ b) & (c | !d) | (a <=> d)";
-    let (_, stderr, code) = build(&dir, "table", source, &["--backend", "table"]);
+    let (_, stderr, code) = build(&dir, "table", source, &["--backend", "table", "--full"]);
     assert_eq!(code, 0, "{stderr}");
     let (_, stderr, code) = build(&dir, "both", source, &["--backend", "both"]);
     assert_eq!(code, 0, "{stderr}");
@@ -116,21 +126,5 @@ fn both_backends_agree_on_truth_table_and_blob() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn backend_is_part_of_the_cache_key() {
-    let dir = scratch("cache");
-    let source = "a & b";
-    let (first, _, _) = build(&dir, "cache", source, &[]);
-    assert!(first.contains("\"cached\":false"), "{first}");
-    let (second, _, _) = build(&dir, "cache", source, &[]);
-    assert!(
-        second.contains("\"cached\":true"),
-        "同参数第二次应命中缓存：{second}"
-    );
-    let (third, _, _) = build(&dir, "cache", source, &["--backend", "direct"]);
-    assert!(
-        third.contains("\"cached\":false"),
-        "换后端必须重建：{third}"
-    );
-    let _ = fs::remove_dir_all(&dir);
-}
+#[path = "direct_c/cache_key.rs"]
+mod cache_key;
