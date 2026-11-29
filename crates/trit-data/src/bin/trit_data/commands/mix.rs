@@ -7,7 +7,7 @@ use trit_data::schema::Trajectory;
 use trit_data::script::trajectory_text;
 use trit_learn::json::{Json, write_json};
 
-use super::{die, usage};
+use super::{die, ensure_out_dir, usage};
 
 #[path = "mix_opts.rs"]
 mod mix_opts;
@@ -51,8 +51,7 @@ pub fn run(argv: &[String]) {
         .put("quotas", Json::arr(arr))
         .put("skipped_content", skipped as u64);
     if let Some(dir) = opts.out {
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| die(&format!("建不了 {}: {e}", dir.display())));
+        ensure_out_dir(&dir);
         let p = dir.join("mix.json");
         write_json(&p, &report).unwrap_or_else(|e| die(&e));
         println!("配比 {}", p.display());
@@ -60,3 +59,4 @@ pub fn run(argv: &[String]) {
         println!("{}", report.dump());
     }
 }
+

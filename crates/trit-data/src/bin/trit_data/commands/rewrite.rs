@@ -13,7 +13,7 @@ use trit_data::rewrite::{CommandRewriter, Fidelity, rewrite_trajectory_with, to_
 use trit_data::schema::Trajectory;
 use trit_learn::json::{Json, write_json};
 
-use super::{created_unix, die, usage, write_lines};
+use super::{created_unix, die, ensure_out_dir, usage, write_lines};
 
 #[path = "rewrite_opts.rs"]
 mod rewrite_opts;
@@ -126,8 +126,7 @@ pub fn run(argv: &[String]) {
 
     metrics.print(&counts, &reasons, None);
     if let Some(dir) = opts.out {
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| die(&format!("建不了 {}: {e}", dir.display())));
+        ensure_out_dir(&dir);
         for (name, lines) in [
             (NAMES[0], &buckets.accepted),
             (NAMES[1], &buckets.deferred),

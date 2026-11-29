@@ -1616,7 +1616,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/lang.rs",
-      "lines": 143
+      "lines": 142
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/lang_opts.rs",
@@ -1637,6 +1637,14 @@
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/mix_opts.rs",
       "lines": 65
+    },
+    {
+      "file": "crates/trit-data/src/bin/trit_data/commands/out_dir.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-data/src/bin/trit_data/commands/output.rs",
+      "lines": 11
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/pipeline.rs",
@@ -1668,7 +1676,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/project.rs",
-      "lines": 52
+      "lines": 51
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/quality_opts.rs",
@@ -1712,7 +1720,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/rewrite.rs",
-      "lines": 212
+      "lines": 211
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/rewrite_metrics.rs",
@@ -1728,7 +1736,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/shared.rs",
-      "lines": 29
+      "lines": 25
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/usage.rs",
@@ -2989,6 +2997,10 @@
     {
       "file": "crates/trit-learn/src/verify/paths.rs",
       "lines": 149
+    },
+    {
+      "file": "crates/trit-learn/tests/json_write_symlink.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-learn/tests/verify_symlink.rs",

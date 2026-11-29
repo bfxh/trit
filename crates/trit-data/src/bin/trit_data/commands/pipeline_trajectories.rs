@@ -16,7 +16,7 @@ use trit_data::rewrite::{CommandRewriter, Fidelity, rewrite_trajectory_with, to_
 use trit_data::schema::Trajectory;
 use trit_learn::json::{Json, write_json};
 
-use super::{created_unix, json::gate_json, write_lines};
+use super::{created_unix, ensure_out_dir, json::gate_json, write_lines};
 
 const GATE_NAMES: [&str; 3] = ["accepted.jsonl", "deferred.jsonl", "rejected.jsonl"];
 const RW_NAMES: [&str; 4] = [
@@ -97,7 +97,7 @@ pub fn execute(input: &Path, dir: &Path, opts: &Opts) -> Result<Summary, String>
         raw.push((path.clone(), text));
     }
 
-    std::fs::create_dir_all(dir).map_err(|e| format!("建不了 {}: {e}", dir.display()))?;
+    ensure_out_dir(dir);
 
     let mut seen = BTreeSet::new();
     let mut decisions = [0usize; 3];

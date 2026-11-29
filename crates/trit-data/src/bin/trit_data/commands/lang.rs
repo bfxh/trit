@@ -7,7 +7,7 @@ use trit_data::schema::Trajectory;
 use trit_data::script::{primary_language, script_mix, trajectory_text};
 use trit_learn::json::{Json, write_json};
 
-use super::{created_unix, die, usage, write_lines};
+use super::{created_unix, die, ensure_out_dir, usage, write_lines};
 
 pub fn run(argv: &[String]) {
     let mut text: Option<String> = None;
@@ -109,8 +109,7 @@ pub fn run(argv: &[String]) {
         dist.join(", ")
     );
     if let Some(dir) = out {
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| die(&format!("建不了 {}: {e}", dir.display())));
+        ensure_out_dir(&dir);
         write_lines(&dir.join("languages.jsonl"), &lines);
         let mut distribution = Json::obj();
         for (k, v) in &counts {

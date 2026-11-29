@@ -1,5 +1,5 @@
 //! `decontaminate` 子命令。
-use super::{die, usage, write_lines};
+use super::{die, ensure_out_dir, usage, write_lines};
 use crate::commands::lang_opts;
 #[path = "decon_report.rs"]
 mod decon_report;
@@ -111,8 +111,7 @@ pub fn run(argv: &[String]) {
         flagged
     );
     if let Some(dir) = out {
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| die(&format!("建不了 {}: {e}", dir.display())));
+        ensure_out_dir(&dir);
         write_lines(&dir.join("decontaminated.jsonl"), &lines);
         let report = decon_report::build(&decon_report::Stats {
             jsonl: &jsonl,
@@ -128,3 +127,4 @@ pub fn run(argv: &[String]) {
         write_json(&dir.join("decontaminate.report.json"), &report).unwrap_or_else(|e| die(&e));
     }
 }
+

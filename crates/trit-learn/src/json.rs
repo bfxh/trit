@@ -3,9 +3,7 @@
 //! 只覆盖清单会出现的东西：对象、数组、字符串、数字、布尔、null。对象保留写入顺序；
 //! 数字保留原始字面量（`0.01` 不会变成 `0.009999999`），所以 `parse` 再 `write`
 //! 与自家清单的紧凑写法逐字节相同。顶层换行与缩进由各导出器决定，这里只负责嵌套值。
-
 use std::path::Path;
-
 /// 一个 JSON 值；`Obj` 的字段顺序就是输出顺序。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Json {
@@ -17,7 +15,6 @@ pub enum Json {
     Arr(Vec<Json>),
     Obj(Vec<(String, Json)>),
 }
-
 impl Json {
     pub fn obj() -> Self {
         Json::Obj(Vec::new())
@@ -208,6 +205,9 @@ pub fn read_json(path: &Path) -> Result<Json, String> {
 
 /// 写清单：紧凑 JSON + 末尾换行（与现有清单文件的收尾一致）。
 pub fn write_json(path: &Path, json: &Json) -> Result<(), String> {
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(format!("{}: 输出是符号链接", path.display()));
+    }
     let mut body = json.dump();
     body.push('\n');
     std::fs::write(path, body).map_err(|e| format!("{}: {e}", path.display()))
