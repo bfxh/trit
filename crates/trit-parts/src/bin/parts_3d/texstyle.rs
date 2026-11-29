@@ -1,5 +1,5 @@
 use super::cli::{arg, fail};
-
+use crate::output_guard;
 #[path = "texstyle/pass.rs"]
 mod pass;
 pub(crate) use pass::materials_by_pass;
@@ -57,11 +57,10 @@ pub(crate) fn tex_quilt_cmd(argv: &[String]) {
         for v in &out {
             bytes.push((v.clamp(0.0, 1.0) * 255.0) as u8);
         }
-        std::fs::write(&outp, bytes).unwrap_or_else(|e| fail(&format!("{outp}: {e}")));
+        output_guard::write_bytes(&outp, bytes).unwrap_or_else(|e| fail(&e));
         println!("写出 {outp}");
     }
 }
-
 /// 从命令行取风格参数（预设优先；都没有/默认值则返回 None = 不变）。
 pub(crate) fn style_from_argv(argv: &[String]) -> Option<trit_parts::tex::Style> {
     use trit_parts::tex::{Preset, Style};
@@ -93,7 +92,6 @@ pub(crate) fn style_from_argv(argv: &[String]) -> Option<trit_parts::tex::Style>
     };
     if st.is_identity() { None } else { Some(st) }
 }
-
 /// `tex-stylize <in.png> --contrast 1.2 --levels 8 --warmth 0.1 --sat 1.5 --stroke 2 --out o.png`：
 /// S6.5 的**显式**风格旋钮（不训练）；打印变换前后 trit-look 的对应因子，便于验收单调性。
 pub(crate) fn tex_stylize_cmd(argv: &[String]) {
