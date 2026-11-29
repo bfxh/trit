@@ -3168,7 +3168,7 @@
     },
     {
       "file": "crates/trit-learn/tests/json_write_symlink.rs",
-      "lines": 21
+      "lines": 20
     },
     {
       "file": "crates/trit-learn/tests/verify_symlink.rs",
@@ -6444,7 +6444,7 @@
     },
     {
       "file": "crates/trit-texture/tests/pack_symlink.rs",
-      "lines": 23
+      "lines": 21
     },
     {
       "file": "crates/trit-texture/tests/png_to_ttx_ancestor.rs",
