@@ -4,6 +4,8 @@
 
 use crate::{Field, FormatError, Node, Obj, Seq, Value};
 
+mod string;
+
 pub(crate) fn parse_document(source: &str) -> Result<Value, FormatError> {
     Parser::new(source).parse_document()
 }
@@ -12,7 +14,10 @@ struct Parser<'a> {
     bytes: &'a [u8],
     source: &'a str,
     at: usize,
+    depth: usize,
 }
+
+const MAX_DEPTH: usize = 256;
 
 impl<'a> Parser<'a> {
     fn new(source: &'a str) -> Self {
@@ -20,7 +25,21 @@ impl<'a> Parser<'a> {
             bytes: source.as_bytes(),
             source,
             at: 0,
+            depth: 0,
         }
+    }
+
+    fn nested<T>(
+        &mut self,
+        parse: impl FnOnce(&mut Self) -> Result<T, FormatError>,
+    ) -> Result<T, FormatError> {
+        self.depth += 1;
+        if self.depth > MAX_DEPTH {
+            return Err(self.syntax("nesting too deep"));
+        }
+        let value = parse(self);
+        self.depth -= 1;
+        value
     }
 
     fn parse_document(mut self) -> Result<Value, FormatError> {
@@ -67,9 +86,9 @@ impl<'a> Parser<'a> {
 
     fn parse_value(&mut self) -> Result<Value, FormatError> {
         match self.peek() {
-            Some(b'{') => self.parse_object(),
-            Some(b'[') => self.parse_array(),
-            Some(b'"') => Ok(Value::String(self.parse_string()?)),
+            Some(b'{') => self.nested(Self::parse_object),
+            Some(b'[') => self.nested(Self::parse_array),
+            Some(b'"') => Ok(Value::String(string::parse_string(self)?)),
             Some(b't') => self.parse_literal("true", Value::Bool(true)),
             Some(b'f') => self.parse_literal("false", Value::Bool(false)),
             Some(b'n') => self.parse_literal("null", Value::Null),
@@ -118,40 +137,6 @@ impl<'a> Parser<'a> {
     }
 
     /// 字符串保留原始字面量（含两侧引号），只做合法性校验。
-    fn parse_string(&mut self) -> Result<String, FormatError> {
-        let start = self.at;
-        self.expect(b'"')?;
-        loop {
-            match self.peek() {
-                None => return Err(self.syntax("unterminated string")),
-                Some(b'"') => {
-                    self.at += 1;
-                    return Ok(self.source[start..self.at].to_owned());
-                }
-                Some(b'\\') => {
-                    self.at += 1;
-                    match self.peek() {
-                        Some(b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't') => {
-                            self.at += 1;
-                        }
-                        Some(b'u') => {
-                            self.at += 1;
-                            for _ in 0..4 {
-                                match self.peek() {
-                                    Some(byte) if byte.is_ascii_hexdigit() => self.at += 1,
-                                    _ => return Err(self.syntax("bad \\u escape")),
-                                }
-                            }
-                        }
-                        _ => return Err(self.syntax("bad escape")),
-                    }
-                }
-                Some(byte) if byte < 0x20 => return Err(self.syntax("control byte in string")),
-                Some(_) => self.at += 1,
-            }
-        }
-    }
-
     fn parse_array(&mut self) -> Result<Value, FormatError> {
         self.expect(b'[')?;
         let mut multiline = self.skip_ws() > 0;
@@ -193,7 +178,7 @@ impl<'a> Parser<'a> {
             let trivia = self.skip_ws();
             multiline |= trivia > 0;
             let blank_before = trivia >= 2;
-            let key = self.parse_string()?;
+            let key = string::parse_string(self)?;
             self.skip_ws();
             self.expect(b':')?;
             self.skip_ws();
