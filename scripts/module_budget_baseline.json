@@ -783,6 +783,10 @@
       "lines": 102
     },
     {
+      "file": "crates/trit-build/tests/manifest_name_escape.rs",
+      "lines": 27
+    },
+    {
       "file": "crates/trit-build/tests/plan.rs",
       "lines": 153
     },
