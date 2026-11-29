@@ -1,0 +1,259 @@
+# trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
+
+> 与 [`verus/`](../verus/)（`trit-verified`，Verus/SMT）**同位**的第二个验证锚点：
+> 用 Lean 4.36.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
+> 的 K3 / Ł3 / B3 真值表，并覆盖 verus 未及的 **L-数制层**——平衡三进制的
+> 表示唯一性与行波进位加法器正确性。
+>
+> 本目录是**验证锚点，不是运行时依赖**：主库 `cargo build/test` 不构建它，
+> 验证由本目录 `lake build` 单独驱动。它是外部形式化对齐工具，不进
+> `crates/` 交付（AGENTS.md 死命令 1）；形式化证明 ≠ 实现，三进制结论
+> 仍需 Rust 三进制实现 + 二进制基线（死命令 2 / `TERNARY-BOUNDARIES.md`）。
+
+## 1. 双锚点验证架构
+
+```text
+                    ┌──────────────────────────────────────────────────┐
+                    │                  trit 主库（Rust）                 │
+                    │                                                  │
+   L-逻辑·稳定 API  │  trit-core::value::Ternary   False │ Unknown │ True │
+                    │  trit-core::algebra          K3 / Ł3 / B3        │
+   L-数制·实验层    │  trit-codec::balanced        {-1,0,+1}、3ⁿ       │
+                    └────────────────────────┬─────────────────────────┘
+                                             │ 同一批语义，两条互不信任的验证链
+                       ┌─────────────────────┴──────────────────────┐
+                       ▼                                            ▼
+        ┌─────────────────────────────┐              ┌─────────────────────────────┐
+        │ verus/ · trit-verified      │              │ lean/ · trit-formal（本目录）│
+        │ 后端：Z3/CVC（SMT）          │              │ 后端：Lean 类型论内核（构造性）│
+        │ K3/Ł3/B3/B4 规格 + ensures   │              │ K3/Ł3/B3 表 + 代数律 + 负结果 │
+        │ bits / bulk 逐位与整向量证明 │              │ 平衡三进制：唯一性 + 加法器    │
+        └─────────────────────────────┘              └─────────────────────────────┘
+                       │                                            │
+                       └──────────────┬─────────────────────────────┘
+                                      ▼
+                    任一侧与 trit-core 漂移 ⇒ 另一侧仍在旧语义上成立，
+                    两侧结论不再兼容 ⇒ 漂移被点名（表桥接 tests/bridge.* 兜底）
+```
+
+两个锚点**互不引用、互不依赖**：同一张 3×3 表，SMT 求解器和类型论内核
+各算一遍。这是"单一来源 + 双重机器核对"，不是重复劳动——任何一侧单独
+出错都无法同时骗过两套内核。
+
+## 2. 模块依赖图
+
+```mermaid
+graph TD
+    ROOT["TritFormal（根模块）"]
+    TRIT["TritFormal.Trit<br/>Ternary 值类型 · index 编码 · knot 共用否定"]
+    K3["TritFormal.K3<br/>kand / kor / keq / kxor / kstrongAdd / kimp<br/>16 条代数律 + 4 条负结果"]
+    L3["TritFormal.L3<br/>strongAdd / strongAnd / imp（MV）<br/>+ 2 条与 K3 的分歧定理"]
+    B3["TritFormal.B3<br/>band / bor / bimp（毒值吸收）<br/>+ 经典退化一致性 + 分歧定理"]
+    BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
+    ROOT --> TRIT
+    ROOT --> K3
+    ROOT --> L3
+    ROOT --> B3
+    ROOT --> BAL
+    TRIT --> TRIT
+    K3 --> TRIT
+    L3 --> K3
+    B3 --> K3
+    BAL --> TRIT
+    style ROOT fill:#e8eef7,stroke:#3b6ea5
+    style BAL fill:#fdf3e3,stroke:#c98a2d
+```
+
+## 3. 与 Rust 实现的对应关系
+
+| Lean 定义 | 对应 Rust 实现 | 对应 verus 文件 | 说明 |
+|---|---|---|---|
+| `Ternary` / `index` / `knot` | `trit-core::value::Ternary` / `index()` | `table.rs` 的 `F/U/T` 编码 | 构造子名逐字对齐；编码 `0/1/2` |
+| `K3.kand` / `kor` / `keq` / `kxor` | `algebra.rs @ Kleene` / `BitXor` | `table.rs::AND/OR/EQ/XOR` | 逐格同表 |
+| `K3.kstrongAdd` | `algebra.rs::strong_add @ Kleene` | — | `U ⊕ U = U`（强加法不进位） |
+| `K3.kimp` | `algebra.rs::implies @ Kleene` | `k3.rs`（材料蕴含） | `¬a ∨ b` |
+| `L3.strongAdd` / `strongAnd` | `algebra.rs::strong_add/and @ Lukasiewicz` | `l3.rs`（双倍刻度） | `min(1,a+b)` / `max(0,a+b−1)` |
+| `L3.imp` | `algebra.rs::implies @ Lukasiewicz` | `l3.rs` | MV 蕴含，`U ⇒ U = T` |
+| `B3.band` / `bor` / `bimp` | `algebra.rs @ Bochvar` | `b3.rs` | 毒值吸收 |
+| `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
+
+> 表是**手工镜像**的：两侧没有自动同步机制（verus 的 `tests/bridge.rs` 与
+> trit-core 逐字同步；Lean 侧目前靠人工对照 + 本 README 的表留存）。这是
+> 已知缺口，见 §8。
+
+## 4. 三值逻辑真值表（机器已证 = 表即定理的输入）
+
+### K3（Kleene 强三值）——`Unknown` 是「不知道」
+
+| `∧` | F | U | T |     | `∨` | F | U | T |     | `¬` |   |
+|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|:---:|:---:|:-:|
+| **F** | F | F | F |     | **F** | F | U | T |     | **F** | T |
+| **U** | F | U | U |     | **U** | U | U | T |     | **U** | U |
+| **T** | F | U | T |     | **T** | T | T | T |     | **T** | F |
+
+| `⇒`（材料 ¬a∨b） | F | U | T |     | `≡` | F | U | T |     | `⊕`（奇偶） | F | U | T |
+|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|
+| **F** | T | T | T |     | **F** | T | U | F |     | **F** | F | U | T |
+| **U** | U | U | T |     | **U** | U | U | U |     | **U** | U | U | U |
+| **T** | F | U | T |     | **T** | F | U | T |     | **T** | T | U | F |
+
+K3 是格（`F < U < T` 上的 min/max）：**16 条格律全部机器已证**
+（交换、结合、幂等、De Morgan ×2、吸收 ×2、分配 ×2、单位元 ×2、
+`⊕ = ¬≡`、已知值上 `≡` 自反、双重否定、编码单射）。
+
+### Ł3（Łukasiewicz）——`Unknown` 是 0 与 1 之间的不确定值
+
+| `⊕ = min(1,a+b)` | F | U | T |     | `⊗ = max(0,a+b−1)` | F | U | T |     | `⇒ = min(1,1−a+b)` | F | U | T |
+|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|
+| **F** | F | U | T |     | **F** | F | F | F |     | **F** | T | T | T |
+| **U** | U | **T** | T |     | **U** | F | **F** | U |     | **U** | U | **T** | T |
+| **T** | T | T | T |     | **T** | F | U | T |     | **T** | F | U | T |
+
+**Ł3 与 K3 的两条分歧定理**（同一 `Ternary` 类型、两套代数、机器判定）：
+
+| 命题 | Ł3 | K3 | 定理 |
+|---|:-:|:-:|---|
+| `U ⇒ U` | **T** | U | `L3.disagree_imp`（Ł3 蕴含自反 `L3.imp_refl` vs K3 `K3.imp_refl_fails`） |
+| `U ⊕ U` | **T** | U | `L3.disagree_strongAdd`（0.5+0.5=1 vs 强加法不进位） |
+
+### B3（Bochvar）——`Unknown` 是毒值，沾上即染
+
+| `∧` | F | U | T |     | `∨` | F | U | T |     | `⇒` | F | U | T |
+|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|:---:|:---:|:-:|:-:|:-:|
+| **F** | F | U | F |     | **F** | F | U | T |     | **F** | T | U | T |
+| **U** | U | U | U |     | **U** | U | U | U |     | **U** | U | U | U |
+| **T** | F | U | T |     | **T** | T | U | T |     | **T** | F | U | T |
+
+已证：毒值左/右吸收 ×3 运算（6 条）、**已知值上三套代数一致**
+（`B3.band_classical` / `bor_classical` / `bimp_classical`——毒值行是
+B3 与 K3 的唯一差别）、B3 的 De Morgan 仍成立、`T ∨ U` 分歧
+（`B3.disagree_or`：K3 给 T，B3 给 U）。
+
+## 5. 平衡三进制（L-数制层）：加法器的机器证明
+
+### 5.1 权重阶梯与求值
+
+```text
+  位权        3³=27    3²=9    3¹=3    3⁰=1
+              ─────    ────    ────    ────
+  数字          Z       P       N       N          ← 小端列表 [N, N, P, Z]
+  贡献           0     + 9     − 3     − 1
+                                         ─────
+  eval = 0 + 9 − 3 − 1 = 5                        ← theorem: eval_inj 保证表示唯一
+```
+
+```text
+  取反 = 取负（eval_neg，无需符号位）：
+
+      5  =  [ N,  N,  P ]       (−1) + 3·(−1) + 9·(+1) = 5
+     −5  =  [ P,  P,  N ]       (+1) + 3·(+1) + 9·(−1) = −5
+              ▲   ▲   ▲
+              │   │   └─ 每个数字位各自取反：N↔P，Z 不动
+              └───┴──────  没有符号位、没有补码、没有借位链
+```
+
+### 5.2 全加器单元 `cell`
+
+```text
+        a ────────▶ ┌────────────────────────┐
+        b ────────▶ │      cell  a  b  c     │ ────▶  s  本位 trit ∈ {N, Z, P}
+     cin ────────▶ │   （平衡三进制全加器）   │ ────▶  k  进位 trit ∈ {N, Z, P}
+                    └────────────────────────┘
+
+     不变式（cell_correct，27 种输入组合逐格全证）：
+
+         s.val + 3 · k.val  =  a.val + b.val + cin.val
+
+     关键行（进位为 ±1 的六种）：
+        和 = −3 → (Z, N)      和 = −2 → (P, N)      和 = +2 → (N, P)      和 = +3 → (Z, P)
+        即 ±2 与 ±3 都会向高位进 ±1 ——平衡三进制的进位规则与二进制同构
+```
+
+### 5.3 行波进位加法：5 + 7 = 12（`add_correct` 端到端已证）
+
+```text
+     5 = ( P₉ N₃ N₁ )₃          7 = ( P₉ N₃ P₁ )₃           小端输入
+                                                              as  = [ N, N, P ]
+                                                              bs  = [ P, N, P ]
+                                                              zip = [(N,P), (N,N), (P,P)]
+
+     ┌───────┐   ┌───────┐   ┌───────┐
+     │ cell  │   │ cell  │   │ cell  │        进位链（cin → k）：
+  Z ─▶│N P  Z │──▶│N N  P │──▶│P P  Z │──▶ Z   Z → Z → N → Z
+  (cin)│s = Z  │   │s = P  │   │s = P  │  (cout)
+     └───────┘   └───────┘   └───────┘
+       逐格： s = −1+1+0 = 0   s = −1−1+0 = −2   s = 1+1−1 = 1
+
+     输出（小端） [ Z, P, P, Z ]   →   0 + 3·(+1) + 9·(+1) + 27·0 = 12  ✓
+```
+
+同一套加法器直接吃负数（−5 + (−7) = −12，`Balanced` 示例 6）：**没有
+符号位分支、没有补码转换**——这是平衡三进制表示的免费午餐，
+也是 `trit-codec::balanced` 实验层的语义根基。
+
+## 6. 已证定理清单（`lake build` 全绿 = 每一条都被内核验收）
+
+| 模块 | 定理 | 内容 | 对应 verus |
+|---|---|---|---|
+| Trit | `knot_knot` | 双重否定 `¬¬a = a` | `k3.rs` 同款 |
+| Trit | `knot_eq_NOT` / `knot_index_table` | 否定 = `NOT` 表逐格一致 | `table.rs::NOT` |
+| Trit | `index_inj` | 编码单射 | `k3.rs` rank 单射 |
+| K3 | `kand/kor_comm` ×2 | 交换律 | ✓ |
+| K3 | `kand/kor_assoc` ×2 | 结合律 | ✓ |
+| K3 | `kand/kor_idem` ×2 | 幂等律 | ✓ |
+| K3 | `de_morgan_and/or` ×2 | De Morgan | ✓ |
+| K3 | `absorb_or/and` ×2 | 吸收律 | — |
+| K3 | `kand_distrib_or` / `kor_distrib_and` | 分配律（K3 是分配格） | — |
+| K3 | `kand_top` / `kor_bot` | 单位元 | — |
+| K3 | `kxor_eq_not_keq` | `⊕ = ¬≡` | `table.rs::XOR` 注释 |
+| K3 | `keq_self_known` | `≡` 在已知值上自反 | `k3.rs` teq 自反 |
+| K3 | `lem_fails` ⚠ | **排中律失效**：`U ∨ ¬U = U` | — |
+| K3 | `lnc_fails` ⚠ | **矛盾律失效**：`U ∧ ¬U = U` | — |
+| K3 | `imp_refl_fails` ⚠ | K3 蕴含**不自反**：`U ⇒ U = U` | — |
+| K3 | `strongAdd_unknown_fails` ⚠ | K3 强加法不进位 | — |
+| L3 | `imp_refl` ✓ | **Ł3 蕴含自反**（与 K3 分界） | `l3.rs` |
+| L3 | `imp_false_left` / `imp_true_right` / `mp_known` | 已知值上 MV 蕴含退化经典 | — |
+| L3 | `strongAdd_unknown` / `strongAnd_unknown` | `U⊕U=T`、`U⊗U=F` | `l3.rs` |
+| L3 | `strongAdd/And_comm` ×2 | 强运算交换律 | — |
+| L3 | `strong_de_morgan` | `¬(a⊕b) = ¬a⊗¬b` | — |
+| L3 | `disagree_imp` / `disagree_strongAdd` | **两套代数分歧点**（机器判定） | — |
+| B3 | `*_poison_left/right` ×6 + `band_poison` | 毒值吸收 | `b3.rs` |
+| B3 | `band/bor/bimp_classical` ×3 | **已知值上与 K3 一致** | `bridge_algebra.rs` |
+| B3 | `de_morgan_and/or` ×2 | B3 的 De Morgan | `b3.rs` |
+| B3 | `disagree_or` ⚠ | `T ∨ U`：K3=T，B3=U | — |
+| Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
+| Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
+| Balanced | `eval_neg` | **按位取反即取负** | — |
+| Balanced | `eval_inj` ★ | **表示唯一性**（等长 ⇒ 逐位相等） | —（verus 未覆盖） |
+| Balanced | `cell_correct` | **全加器 27 格不变式全证** | —（verus 未覆盖） |
+| Balanced | `zip_eval` / `ripplePairs_correct` / `add_correct` ★ | **行波加法器端到端正确** | —（verus 未覆盖） |
+
+⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
+同样是结论，防止有人把 K3 当经典逻辑用。
+
+## 7. 运行
+
+```bash
+# 本机 elan 在 ~/.elan/bin（未加入 PATH 时先临时加）
+export PATH="$USERPROFILE/.elan/bin:$PATH"
+cd lean
+lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
+```
+
+工具链锁定在 `lean-toolchain`（`4.36.0`）；`lakefile.lean` 无任何
+`require` 依赖（不装 Mathlib，全部用核心库 + `omega` 完成）。
+
+## 8. 边界与未证栏（缺口当场说明）
+
+- **表为手工镜像**：Lean 侧的表是按 `algebra.rs` / `table.rs` 人工对照写的，
+  没有"从 Rust 源生成"的自动同步；目前靠双锚点 + 评审兜底。落地自动生成
+  （如从 `table.rs` 生成 Lean 表）是后续工作。
+- **verus 已覆盖而本目录未覆盖**：B4（Belnap 四值）、`TriBit` 位平面、
+  `TriVec` 整向量。本目录补的是 verus 未覆盖的**数制层**。
+- **表示唯一性口径**：`eval_inj` 是"等长 ⇒ 唯一"；高位补零的表示由
+  `eval_append_zero` 吸收，"去掉冗余高位零的规范化形式"唯一这一条
+  未单独立定理。
+- **仅证明语义，不证明性能**：本目录不含任何"更快/更省"主张；性能口径
+  归 `TERNARY-BOUNDARIES.md` 的 A/B/C/D 归因，需二进制基线。
+- **零依赖代价**：不装 Mathlib，因此没有分数域、多项式域工具；平衡三进制
+  浮点（`trit-float`）的误差界证明需要更重的算术库，未做。
