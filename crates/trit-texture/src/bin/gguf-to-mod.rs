@@ -9,7 +9,6 @@
 //!
 //! 只支持未量化张量（F32/F16/BF16）；量化类型显式拒绝，理由见 `gguf` 模块文档。
 #![forbid(unsafe_code)]
-
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -77,6 +76,7 @@ fn run() -> Result<String, String> {
     let model = import_gguf(&bytes, &options).map_err(|error| error.to_string())?;
     let container =
         to_ttx2(&TtxDocument::Model(model.clone())).map_err(|error| error.to_string())?;
+    trit_texture::output::reject_symlink(output)?;
     std::fs::write(output, &container).map_err(|error| format!("写入 {output:?} 失败：{error}"))?;
     let weights: usize = model.layers.iter().map(|layer| layer.weights.len()).sum();
     let zeros = model
