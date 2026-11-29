@@ -5171,6 +5171,10 @@
       "lines": 347
     },
     {
+      "file": "crates/trit-re/src/yaraparse/cond/depth.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-re/src/yaraparse/cond_cmp.rs",
       "lines": 103
     },
@@ -5252,6 +5256,10 @@
     },
     {
       "file": "crates/trit-re/tests/yara_b64.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-re/tests/yara_cond_depth.rs",
       "lines": 27
     },
     {
