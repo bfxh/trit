@@ -28,7 +28,6 @@
 //! 高度减半仍须 %10，于是正常 2 的幂纹理必须补到 `10·2^(n-1)` 的倍数——**恒定
 //! 25% 填充**，名义 2.40 bpp 实际 3.00 bpp。8×8 付 1.6% 打包税，换来全程合法
 //! 的 mip 链与 2.125 bpp。**「零槽位浪费」是局部最优，mip 合法性才是全局最优。**
-
 #![forbid(unsafe_code)]
 
 use trit_core::value::Ternary;
@@ -38,6 +37,7 @@ mod endpoints_fnv;
 pub mod error;
 pub mod gguf;
 pub mod mip;
+pub mod output;
 pub mod pack;
 #[cfg(feature = "png")]
 pub mod pngio;

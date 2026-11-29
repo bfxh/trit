@@ -5919,6 +5919,10 @@
       "lines": 235
     },
     {
+      "file": "crates/trit-texture/src/output.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-texture/src/pack.rs",
       "lines": 313
     },
@@ -5997,6 +6001,10 @@
     {
       "file": "crates/trit-texture/tests/mip_sampler.rs",
       "lines": 173
+    },
+    {
+      "file": "crates/trit-texture/tests/output_symlink.rs",
+      "lines": 35
     },
     {
       "file": "crates/trit-texture/tests/raster.rs",
