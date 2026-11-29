@@ -5,11 +5,9 @@
 //! `f_rest_0..N` 可缺（无视角色，退化为 DC）。
 //! 已知坑（见 depth-contract/c1/convert_to_spz.py 记账）：gaussforge 回转的
 //! PLY 头**没有 `end_header`**——解析器在遇到非头语法行时也停。
-
 use crate::SplatError;
-
 mod model;
-
+mod ply_bounds;
 pub use model::{RawGaussian, activate};
 
 const REQUIRED: [&str; 12] = [
@@ -93,8 +91,9 @@ fn parse_header(bytes: &[u8]) -> Result<(usize, Vec<String>, usize), SplatError>
 /// 解析全部顶点。rot_2/rot_3 允许缺失（伪 rot 兼容）。
 pub fn parse_ply(bytes: &[u8]) -> Result<Vec<RawGaussian>, SplatError> {
     let (count, props, data_start) = parse_header(bytes)?;
+    ply_bounds::check_count(count)?;
     let stride = props.len() * 4;
-    let need = data_start + count * stride;
+    let need = ply_bounds::checked_need(data_start, count, stride, bytes.len())?;
     if bytes.len() < need {
         return Err(SplatError::TruncatedData {
             need,

@@ -251,20 +251,12 @@
       "lines": 96
     },
     {
-      "file": "crates/trit-build/src/cache.rs",
-      "lines": 25
-    },
-    {
       "file": "crates/trit-build/src/cache/hit.rs",
       "lines": 36
     },
     {
       "file": "crates/trit-build/src/cache/mod.rs",
       "lines": 4
-    },
-    {
-      "file": "crates/trit-build/src/decode.rs",
-      "lines": 52
     },
     {
       "file": "crates/trit-build/src/decode/mod.rs",
@@ -911,14 +903,6 @@
       "lines": 281
     },
     {
-      "file": "crates/trit-circuit/src/coverage.rs",
-      "lines": 265
-    },
-    {
-      "file": "crates/trit-circuit/src/exports.rs",
-      "lines": 36
-    },
-    {
       "file": "crates/trit-circuit/src/exports/core.rs",
       "lines": 25
     },
@@ -947,10 +931,6 @@
       "lines": 378
     },
     {
-      "file": "crates/trit-circuit/src/pattern.rs",
-      "lines": 16
-    },
-    {
       "file": "crates/trit-circuit/src/sat/coverage.rs",
       "lines": 265
     },
@@ -964,10 +944,6 @@
     },
     {
       "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
-      "lines": 727
-    },
-    {
-      "file": "crates/trit-circuit/src/sat_cnf.rs",
       "lines": 727
     },
     {
@@ -5852,11 +5828,15 @@
     },
     {
       "file": "crates/trit-splat/src/ply.rs",
-      "lines": 149
+      "lines": 148
     },
     {
       "file": "crates/trit-splat/src/ply/model.rs",
       "lines": 29
+    },
+    {
+      "file": "crates/trit-splat/src/ply/ply_bounds.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-splat/src/ply/tests.rs",
@@ -5937,6 +5917,10 @@
     {
       "file": "crates/trit-splat/tests/ply_rot_optional.rs",
       "lines": 38
+    },
+    {
+      "file": "crates/trit-splat/tests/ply_vertex_cap.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-splat/tests/render_background.rs",
