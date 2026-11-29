@@ -16,7 +16,9 @@
 //! 渲染核零外部依赖；PNG 落盘与 CLI 在 `png` feature 后（`splat-render` bin）。
 pub mod camera;
 pub mod color;
+mod dims;
 mod error;
+mod frame;
 pub mod math;
 pub mod ply;
 mod psnr;
@@ -35,16 +37,7 @@ pub struct Frame {
 }
 
 impl Frame {
-    pub fn new(width: u32, height: u32, background: [f32; 3]) -> Self {
-        let px = (width as usize) * (height as usize) * 3;
-        let mut rgb = Vec::with_capacity(px);
-        for _ in 0..(width as usize) * (height as usize) {
-            rgb.extend_from_slice(&[
-                (background[0] * 255.0).round() as u8,
-                (background[1] * 255.0).round() as u8,
-                (background[2] * 255.0).round() as u8,
-            ]);
-        }
-        Self { width, height, rgb }
+    pub fn new(width: u32, height: u32, background: [f32; 3]) -> Result<Self, SplatError> {
+        frame::new(width, height, background)
     }
 }

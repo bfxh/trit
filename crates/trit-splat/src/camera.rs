@@ -3,7 +3,6 @@
 //! 约定与数据集契约一致：`transform_matrix` 是 Blender/OpenGL 的 c2w
 //! （+X 右 +Y 上 −Z 前）；`camera_model: OPENCV` 只描述内参口径
 //! （u = fl_x·x/(−z) + cx）。深度取 `t = −z_cam > 0`。
-
 use crate::SplatError;
 use crate::math::Mat4;
 use serde_json::Value;
@@ -130,6 +129,7 @@ pub fn parse_transforms(text: &str) -> Result<Transforms, SplatError> {
             height,
         },
     };
+    crate::dims::pixels(intrinsics.width, intrinsics.height)?;
     Ok(Transforms { intrinsics, frames })
 }
 
