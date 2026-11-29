@@ -3940,11 +3940,15 @@
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/pgwire_extended.rs",
-      "lines": 311
+      "lines": 302
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/pgwire_extended/cache.rs",
       "lines": 71
+    },
+    {
+      "file": "crates/trit-orch/src/tritdb_backend/pgwire_extended/gate.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/pgwire_legacy.rs",

@@ -1,26 +1,26 @@
 //! PostgreSQL 扩展查询协议的最小实现：Parse/Describe/Bind/Execute/Close/Sync。
 //!
 //! 只支持 text 格式的参数与结果；`$n` 占位符会转成 SQLite 的 `?n`。
+#[path = "pgwire_extended/cache.rs"]
+mod cache;
+#[path = "pgwire_extended/gate.rs"]
+mod gate;
 use super::{TEXT_OID, error_response, push_bytes, push_text, ready, write_message};
 use rusqlite::Connection;
 use rusqlite::types::ValueRef;
 use std::collections::HashMap;
 use std::io;
 use std::net::TcpStream;
-#[path = "pgwire_extended/cache.rs"]
-mod cache;
 #[derive(Default)]
 pub(super) struct Session {
     statements: HashMap<String, String>,
     portals: HashMap<String, Portal>,
     ignore: bool,
 }
-
 struct Portal {
     sql: String,
     params: Vec<Option<String>>,
 }
-
 impl Session {
     /// 处理一条扩展协议消息；错误后进入「忽略到 Sync」状态（与 PG 一致）。
     pub(super) fn handle(
@@ -54,7 +54,6 @@ impl Session {
         }
         result
     }
-
     fn parse(&mut self, body: &[u8], stream: &mut TcpStream) -> io::Result<()> {
         let mut offset = 0;
         let name = take_cstr(body, &mut offset)?;
@@ -72,7 +71,6 @@ impl Session {
         }
         write_message(stream, b't', &description)
     }
-
     fn bind(&mut self, body: &[u8], stream: &mut TcpStream) -> io::Result<()> {
         let mut offset = 0;
         let portal = take_cstr(body, &mut offset)?;
@@ -104,7 +102,6 @@ impl Session {
         self.portals.insert(portal, Portal { sql, params });
         write_message(stream, b'2', &[])
     }
-
     fn describe(
         &mut self,
         body: &[u8],
@@ -127,7 +124,6 @@ impl Session {
         };
         describe_sql(conn, stream, &sql)
     }
-
     fn execute(
         &mut self,
         body: &[u8],
@@ -142,7 +138,6 @@ impl Session {
         };
         execute_portal(conn, stream, &portal.sql, &portal.params)
     }
-
     fn close(&mut self, body: &[u8], stream: &mut TcpStream) -> io::Result<()> {
         if body.is_empty() {
             return Err(io::Error::other("close without kind"));
@@ -158,7 +153,6 @@ impl Session {
         write_message(stream, b'3', &[])
     }
 }
-
 fn describe_sql(conn: &Connection, stream: &mut TcpStream, sql: &str) -> io::Result<()> {
     let stmt = match conn.prepare(sql) {
         Ok(stmt) => stmt,
@@ -180,7 +174,6 @@ fn describe_sql(conn: &Connection, stream: &mut TcpStream, sql: &str) -> io::Res
     }
     write_message(stream, b'T', &description)
 }
-
 fn execute_portal(
     conn: &Connection,
     stream: &mut TcpStream,
@@ -192,6 +185,9 @@ fn execute_portal(
         Err(error) => return error_response(stream, "42000", &error.to_string()),
     };
     let columns = stmt.column_count();
+    if let Some(message) = gate::check(columns) {
+        return error_response(stream, "0A000", message);
+    }
     let mut rows = match stmt.query(rusqlite::params_from_iter(
         params.iter().map(|p| p.as_deref()),
     )) {
@@ -218,7 +214,6 @@ fn execute_portal(
     tag.push(0);
     write_message(stream, b'C', &tag)
 }
-
 fn take_cstr(body: &[u8], offset: &mut usize) -> io::Result<String> {
     let start = *offset;
     let Some(end) = body[start..].iter().position(|byte| *byte == 0) else {
@@ -228,7 +223,6 @@ fn take_cstr(body: &[u8], offset: &mut usize) -> io::Result<String> {
     *offset = start + end + 1;
     Ok(value)
 }
-
 fn take_i16(body: &[u8], offset: &mut usize) -> io::Result<i16> {
     if *offset + 2 > body.len() {
         return Err(io::Error::other("truncated int16"));
@@ -237,7 +231,6 @@ fn take_i16(body: &[u8], offset: &mut usize) -> io::Result<i16> {
     *offset += 2;
     Ok(value)
 }
-
 fn take_i32(body: &[u8], offset: &mut usize) -> io::Result<i32> {
     if *offset + 4 > body.len() {
         return Err(io::Error::other("truncated int32"));
@@ -251,7 +244,6 @@ fn take_i32(body: &[u8], offset: &mut usize) -> io::Result<i32> {
     *offset += 4;
     Ok(value)
 }
-
 /// `$n` → `?n`；跳过单引号字符串里的内容。
 fn convert_placeholders(sql: &str) -> String {
     let mut out = String::with_capacity(sql.len());
@@ -285,7 +277,6 @@ fn convert_placeholders(sql: &str) -> String {
     }
     out
 }
-
 /// SQL 里 `$n` 的最大序号。
 fn placeholder_count(sql: &str) -> usize {
     let mut max = 0usize;
