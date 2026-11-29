@@ -40,7 +40,6 @@ pub fn gemv_f32(w: &[f32], rows: usize, cols: usize, x: &[f32], out: &mut [f32])
         }
     });
 }
-
 /// f16 权重矩阵向量乘。
 pub fn gemv_f16(w: &[u16], rows: usize, cols: usize, x: &[f32], out: &mut [f32]) {
     check_gemv_shape(w.len(), rows, cols, x.len(), out.len());
@@ -55,11 +54,12 @@ pub fn gemv_f16(w: &[u16], rows: usize, cols: usize, x: &[f32], out: &mut [f32])
         }
     });
 }
-
 /// Q4_0 权重矩阵向量乘（每 32 元素 18 字节）。
 pub fn gemv_q4(w: &[u8], rows: usize, cols: usize, x: &[f32], out: &mut [f32]) {
     let bpr = check_q4_shape(w.len(), rows, cols, x.len(), out.len());
-    let (qx, dx) = simd::quantize_act_q8(x);
+    let Ok((qx, dx)) = simd::quantize_act_q8(x) else {
+        return out.fill(f32::NAN);
+    };
     let wp = Ptr::new(w.as_ptr() as *mut u8);
     let qp = Ptr::new(qx.as_ptr() as *mut i8);
     let dp = Ptr::new(dx.as_ptr() as *mut f32);

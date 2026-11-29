@@ -1166,6 +1166,8 @@
     "crates/trit-ops/src/quant/check.rs::impl::QuantError": 0,
     "crates/trit-ops/src/quant/check.rs::type::QuantError": 0,
     "crates/trit-ops/src/quant/scale.rs::type::Scheme": 0,
+    "crates/trit-ops/src/simd/act.rs::impl::ActQuantError": 0,
+    "crates/trit-ops/src/simd/act.rs::type::ActQuantError": 0,
     "crates/trit-ops/src/trit.rs::impl::Trit": 0,
     "crates/trit-ops/src/trit.rs::impl::i8": 0,
     "crates/trit-ops/src/trit.rs::type::Trit": 0,

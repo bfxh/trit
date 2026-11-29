@@ -132,7 +132,7 @@ fn scalar_q4_matches_avx2() {
     let x: Vec<f32> = (0..cols)
         .map(|i| ((i * 3 % 9) as f32 - 4.0) * 0.1)
         .collect();
-    let (qx, dx) = quantize_act_q8(&x);
+    let (qx, dx) = quantize_act_q8(&x).expect("合法激活");
     // SAFETY: packed 覆盖 dx.len() 个块，qx 覆盖 32*块数。
     let (fast, slow) = unsafe {
         (
