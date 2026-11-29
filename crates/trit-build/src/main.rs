@@ -114,7 +114,8 @@ fn cache_key(src: &str, verilog: bool, options: &BuildOptions<'_>, csv: bool) ->
             options.emit_gpu,
             options.backend.name(),
             options.compact,
-            options.verify_c,
+            // `--verify-c` 只是命中缓存后的补验，不改变产物；放进键会让补验永远 miss。
+            false,
             csv,
             verilog,
             options.egraph.max_rounds,
