@@ -18,14 +18,16 @@
 //! - scale 差主要来自 SPZ 对 log-scale 的 [-10,10] 截断（首点 -10.76→-10.0）；
 //! - 渲染 frame_0016：与 gaussforge 回转 PLY 逐像素一致（∞ dB），
 //!   与源 PLY 渲染 32.96 dB；对 GT 27.94 dB（源 PLY 29.48 dB）。
-
 use crate::SplatError;
 use crate::ply::RawGaussian;
 use spz::CoordinateSystem;
 use spz::unpacked::UnpackOptionsBuilder;
-
+mod header;
 /// 读取 .spz 并解码为与 Brush PLY 同语义的原始高斯。
 pub fn load_spz(path: &std::path::Path) -> Result<Vec<RawGaussian>, SplatError> {
+    let bytes = std::fs::read(path)
+        .map_err(|e| SplatError::Spz(format!("读取 {} 失败: {e}", path.display())))?;
+    header::check(&bytes)?;
     let opts = UnpackOptionsBuilder::default()
         .to_coord_system(CoordinateSystem::RUB) // gaussforge .spz = Brush PLY 世界系原值
         .build();
@@ -36,7 +38,6 @@ pub fn load_spz(path: &std::path::Path) -> Result<Vec<RawGaussian>, SplatError> 
         .unpack_options(opts)
         .load()
         .map_err(|e| SplatError::Spz(format!("{e}")))?;
-
     let n = gs.num_points as usize;
     let deg = gs.spherical_harmonics_degree.clamp(0, 3) as usize;
     let rest_per_channel = match deg {
@@ -56,7 +57,6 @@ pub fn load_spz(path: &std::path::Path) -> Result<Vec<RawGaussian>, SplatError> 
     if rest_per_channel > 0 && gs.spherical_harmonics.len() != n * rest_per_channel * 3 {
         return Err(SplatError::Spz("SH 长度不一致".into()));
     }
-
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
         // 位置/尺度/logit alpha：与 Brush ply 同空间同激活态

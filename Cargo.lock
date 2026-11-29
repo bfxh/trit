@@ -2765,6 +2765,7 @@ dependencies = [
 name = "trit-splat"
 version = "0.12.0"
 dependencies = [
+ "flate2",
  "png",
  "serde_json",
  "spz",
