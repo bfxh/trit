@@ -5324,7 +5324,11 @@
     },
     {
       "file": "crates/trit-redteam/src/rail/parser.rs",
-      "lines": 121
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-redteam/src/rail/parser/depth.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-redteam/src/secrets.rs",
