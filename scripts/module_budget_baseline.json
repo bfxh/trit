@@ -6059,6 +6059,10 @@
       "lines": 35
     },
     {
+      "file": "crates/trit-texture/tests/pack_symlink.rs",
+      "lines": 23
+    },
+    {
       "file": "crates/trit-texture/tests/raster.rs",
       "lines": 707
     },
