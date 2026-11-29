@@ -2,7 +2,7 @@
 //!
 //! 族特有逻辑（重跑导出、逐档比对）留在各复核器；这里只放每个复核器都必须一致的
 //! 那几件事——否则「PASS 与 reject 同时存在」「记录写到别的目录」这类漂移会各写一遍。
-
+mod guard;
 mod paths;
 
 pub use paths::{publish, publish_base, sibling_exe, verdict_paths};
