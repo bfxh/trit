@@ -3,19 +3,14 @@
 //! 退出码：0 = 全部符合；1 = 有文件需要格式化、读不到或不支持的语法；2 = 参数错误。
 //! 文件按扩展名推断语法（`.json` / `.jsonc` / `.md`）；其它扩展名明确报
 //! `unsupported syntax`，不猜。stdin 用 `--parser <json|markdown>` 指定（缺省 json）。
-
 use std::io::Read;
 use std::process::ExitCode;
-
 use trit_fmt::format_path;
-
 const HELP: &str = include_str!("help.txt");
-
 fn fail(message: &str, code: u8) -> ExitCode {
     eprintln!("trit-fmt: {message}");
     ExitCode::from(code)
 }
-
 fn main() -> ExitCode {
     let mut check = false;
     let mut write = false;
@@ -62,6 +57,11 @@ fn main() -> ExitCode {
 
     let mut failed = 0usize;
     for file in &files {
+        if std::fs::symlink_metadata(file).is_ok_and(|m| m.file_type().is_symlink()) {
+            eprintln!("trit-fmt: {file}: 是符号链接，拒绝读写");
+            failed += 1;
+            continue;
+        }
         let source = match std::fs::read_to_string(file) {
             Ok(source) => source,
             Err(error) => {
