@@ -7636,7 +7636,15 @@
     },
     {
       "file": "tools/tech-stack-mcp/src/main.rs",
-      "lines": 189
+      "lines": 155
+    },
+    {
+      "file": "tools/tech-stack-mcp/src/path.rs",
+      "lines": 47
+    },
+    {
+      "file": "tools/tech-stack-mcp/src/tests.rs",
+      "lines": 44
     },
     {
       "file": "verus/src/b3.rs",
