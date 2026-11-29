@@ -7696,7 +7696,15 @@
     },
     {
       "file": "tools/tech-stack-mcp/src/tests.rs",
-      "lines": 44
+      "lines": 42
+    },
+    {
+      "file": "tools/tech-stack-mcp/src/traversal.rs",
+      "lines": 38
+    },
+    {
+      "file": "tools/tech-stack-mcp/tests/validate_path_traversal.rs",
+      "lines": 29
     },
     {
       "file": "verus/src/b3.rs",

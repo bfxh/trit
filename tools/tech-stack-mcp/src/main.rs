@@ -1,13 +1,11 @@
 //! trit-tech-stack-mcp：把 bfxh/trit 三进制的技术栈策略暴露为 MCP 工具。
-//!
 //! 传输：stdio，一行一个 JSON-RPC 2.0 消息（MCP stdio transport）。
-//!
-//! 工具：
-//! - `validate_path`：判断某个写入路径是否被允许（新增 Python 只准测试代码）。
-//! - `policy`：返回完整策略（test-only 扩展名、测试路径、存量豁免说明）。
+//! 工具：`validate_path` 判断某个写入路径是否被允许（新增 Python 只准测试代码）；
+//! `policy` 返回完整策略（test-only 扩展名、测试路径、存量豁免说明）。
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 mod path;
+mod traversal;
 /// 只允许作为测试代码使用的扩展名（小写、不带点）。
 const TEST_ONLY_EXTENSIONS: &[&str] = &["py"];
 fn is_test_path(path: &str) -> bool {
@@ -23,7 +21,6 @@ fn is_test_path(path: &str) -> bool {
         || name.starts_with("test_")
         || name.ends_with("_test.py")
 }
-
 fn is_test_only(path: &str) -> bool {
     let ext = path
         .rsplit('.')
@@ -34,6 +31,9 @@ fn is_test_only(path: &str) -> bool {
 }
 
 fn validate(path: &str) -> Value {
+    if traversal::has_parent_dir(path) {
+        return traversal::reject(path);
+    }
     if path::unsafe_windows_leaf(path) {
         return path::reject(path);
     }
