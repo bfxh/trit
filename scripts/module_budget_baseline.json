@@ -2763,6 +2763,10 @@
       "lines": 125
     },
     {
+      "file": "crates/trit-immune/tests/snapshot_hist.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-immune/tests/stress.rs",
       "lines": 495
     },
