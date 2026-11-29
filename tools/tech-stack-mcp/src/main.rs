@@ -5,14 +5,11 @@
 //! 工具：
 //! - `validate_path`：判断某个写入路径是否被允许（新增 Python 只准测试代码）。
 //! - `policy`：返回完整策略（test-only 扩展名、测试路径、存量豁免说明）。
-
-use std::io::{self, BufRead, Write};
-
 use serde_json::{json, Value};
-
+use std::io::{self, BufRead, Write};
+mod path;
 /// 只允许作为测试代码使用的扩展名（小写、不带点）。
 const TEST_ONLY_EXTENSIONS: &[&str] = &["py"];
-
 fn is_test_path(path: &str) -> bool {
     let lower = path.replace('\\', "/").to_ascii_lowercase();
     let name = lower.rsplit('/').next().unwrap_or_default();
@@ -37,6 +34,9 @@ fn is_test_only(path: &str) -> bool {
 }
 
 fn validate(path: &str) -> Value {
+    if path::unsafe_windows_leaf(path) {
+        return path::reject(path);
+    }
     let allowed = !is_test_only(path) || is_test_path(path);
     if allowed {
         json!({
@@ -152,38 +152,4 @@ fn main() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn python_is_test_only() {
-        for path in [
-            "tests/test_math.py",
-            "tests/sub/test_x.py",
-            "pkg/conftest.py",
-            "pkg/test_api.py",
-            "pkg/api_test.py",
-            "spec/test_flow.py",
-            "tests\\test_win.py",
-        ] {
-            assert_eq!(validate(path)["allowed"], true, "{path}");
-        }
-        for path in ["src/evil.py", "pkg/main.py", "app/scripts/run.py", "src\\main.py"] {
-            let value = validate(path);
-            assert_eq!(value["allowed"], false, "{path}");
-            assert_eq!(value["rule"], "python-test-only", "{path}");
-        }
-        for path in ["src/lib.rs", "docs/readme.md", "src/app.ts", "cmd/main.go"] {
-            assert_eq!(validate(path)["allowed"], true, "{path}");
-        }
-    }
-
-    #[test]
-    fn policy_exposes_the_rule() {
-        let value = policy();
-        assert_eq!(value["schema"], "trit.tech-stack-policy/v1");
-        assert_eq!(value["test_only_extensions"][0], "py");
-        assert!(value["test_paths"].as_array().is_some_and(|paths| !paths.is_empty()));
-        assert!(value["grandfather"].as_str().is_some_and(|text| text.contains("not scanned")));
-    }
-}
+mod tests;
