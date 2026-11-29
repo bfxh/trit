@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 use trit_core::value::Ternary;
 
+mod budget;
+
 /// AIGER 字面量。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Literal(pub u32);
@@ -108,14 +110,12 @@ pub enum SequentialError {
         m: u32,
     },
 }
-
 fn num(text: &str, line: usize, what: &str) -> Result<usize, SequentialError> {
     text.parse::<usize>().map_err(|_| SequentialError::Line {
         line,
         message: format!("{what} {text:?} 不是无符号整数"),
     })
 }
-
 fn next_line<'a, I: Iterator<Item = &'a str>>(
     lines: &mut I,
     line_no: &mut usize,
@@ -126,7 +126,6 @@ fn next_line<'a, I: Iterator<Item = &'a str>>(
         message: "行数不足".into(),
     })
 }
-
 /// 解析时序 AIGER（ASCII `aag`，`L > 0`）。
 pub fn parse_sequential(text: &str) -> Result<SequentialCircuit, SequentialError> {
     let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
@@ -144,6 +143,7 @@ pub fn parse_sequential(text: &str) -> Result<SequentialCircuit, SequentialError
     if l == 0 {
         return Err(SequentialError::NotSequential);
     }
+    budget::check(m, i, l, o, a, text.lines().count())?;
 
     let mut line_no = 1usize;
 
