@@ -2212,7 +2212,11 @@
     },
     {
       "file": "crates/trit-fmt/src/parse.rs",
-      "lines": 202
+      "lines": 174
+    },
+    {
+      "file": "crates/trit-fmt/src/parse/number.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-fmt/src/parse/string.rs",
@@ -2245,6 +2249,10 @@
     {
       "file": "crates/trit-fmt/tests/markdown_list_depth.rs",
       "lines": 10
+    },
+    {
+      "file": "crates/trit-fmt/tests/number_syntax.rs",
+      "lines": 33
     },
     {
       "file": "crates/trit-fmt/tests/parallel.rs",
