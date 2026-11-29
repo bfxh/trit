@@ -5671,6 +5671,14 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-splat/src/bin/splat-render/guard.rs",
+      "lines": 17
+    },
+    {
+      "file": "crates/trit-splat/src/bin/splat-render/guard_tests.rs",
+      "lines": 35
+    },
+    {
       "file": "crates/trit-splat/src/bin/splat-render/mip.rs",
       "lines": 30
     },

@@ -1,11 +1,11 @@
 //! RGB PNG 落盘：15/16 位深度另走 `slot`，这里只管 8-bit RGB、色域标记与 ICC。
-
 use std::path::Path;
 
 use trit_splat::Frame;
 use trit_splat::color::{ColorConfig, ColorSpace, icc_profile};
 
 pub fn write_png(path: &Path, frame: &Frame, color: &ColorConfig) -> Result<(), String> {
+    crate::guard::reject_symlink(path)?;
     let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
     let mut info = png::Info::with_size(frame.width, frame.height);
     info.color_type = png::ColorType::Rgb;

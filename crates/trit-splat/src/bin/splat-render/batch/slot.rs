@@ -67,7 +67,6 @@ pub(super) fn render_slot(
         }
     }
 }
-
 fn depth_path(rgb: &Path) -> PathBuf {
     let stem = rgb.file_stem().and_then(|s| s.to_str()).unwrap_or("splat");
     let name = format!("{stem}.depth.png");
@@ -112,6 +111,7 @@ fn write_depth_png(
             clipped, depth_max
         );
     }
+    crate::guard::reject_symlink(path)?;
     let file = std::fs::File::create(path).map_err(|e| format!("建深度 PNG 失败: {e}"))?;
     let mut encoder = png::Encoder::new(file, width, height);
     encoder.set_color(png::ColorType::Grayscale);
