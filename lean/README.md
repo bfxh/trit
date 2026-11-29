@@ -3,8 +3,9 @@
 > 与 [`verus/`](../verus/)（`trit-verified`，Verus/SMT）**同位**的第二个验证锚点：
 > 用 Lean 4.36.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
 > 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面 TriBit 单 lane
-> 与 `TriVec` 整向量逐 lane 语义，并覆盖 verus 未及的 **L-数制层**——平衡三进制的
-> 表示唯一性、行波进位加法器正确性，以及 `encode` / `decode` 全域往返。
+> 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包与尾部 mask，并覆盖
+> verus 未及的 **L-数制层**——平衡三进制的表示唯一性、行波进位加法器正确性，
+> 以及 `encode` / `decode` 全域往返。
 >
 > 本目录是**验证锚点，不是运行时依赖**：主库 `cargo build/test` 不构建它，
 > 验证由本目录 `lake build` 单独驱动。它是外部形式化对齐工具，不进
@@ -28,7 +29,7 @@
         │ verus/ · trit-verified      │              │ lean/ · trit-formal（本目录）│
         │ 后端：Z3/CVC（SMT）          │              │ 后端：Lean 类型论内核（构造性）│
         │ K3/Ł3/B3/B4 规格 + ensures   │              │ K3/Ł3/B3 表 + 代数律 + 负结果 │
-        │ bits / bulk 逐位与整向量证明 │              │ TriBit/TriVec 逐 lane + 编码往返│
+        │ bits / bulk 逐位与整向量证明 │              │ TriBit/TriVec 逐 lane + TriPlane 位平面 + 编码往返│
         └─────────────────────────────┘              └─────────────────────────────┘
                        │                                            │
                        └──────────────┬─────────────────────────────┘
@@ -53,6 +54,7 @@ graph TD
     B4["TritFormal.B4<br/>Belnap 四值 N/F/T/B<br/>双轨表示 + 格律 + 知识序"]
     TB["TritFormal.TriBit<br/>位平面单 lane 语义<br/>not / and / or / 三语义分支"]
     TV["TritFormal.TriVec<br/>整向量逐 lane 语义<br/>not / 格运算 / 毒值 / 强运算"]
+    TP["TritFormal.TriPlane<br/>位平面打包 · 尾部 mask<br/>ofVec 桥 · 64 lane"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -63,6 +65,7 @@ graph TD
     ROOT --> B4
     ROOT --> TB
     ROOT --> TV
+    ROOT --> TP
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -76,6 +79,10 @@ graph TD
     TV --> K3
     TV --> B3
     TV --> L3
+    TP --> TB
+    TP --> TV
+    TP --> K3
+    TP --> B3
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -85,6 +92,7 @@ graph TD
     style BAL fill:#fdf3e3,stroke:#c98a2d
     style BC fill:#fdf3e3,stroke:#c98a2d
     style TV fill:#eaf5ea,stroke:#4f8a4f
+    style TP fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -102,6 +110,7 @@ graph TD
 | `B4.band` / `bor` / `bimp` / `consensus` | `verus/src/b4.rs`（Rust 主库未暴露 B4） | `b4.rs` | 四值双轨表示；与 verus 同名 |
 | `TriBit.get` / `not` / `andLattice` / `poisonAnd` | `trit-core::bits::TriBit` | `bits.rs`（逐位证明在 `bits/proofs.rs`） | 单 lane 布尔公式 |
 | `TriVec.Vec` / `not` / `andK` / `andB` / `strongAdd*` | `trit-core::bulk::TriVec` | `bulk.rs`（整向量逐位证明） | `Fin n → Ternary` 整向量；`n = 64` 即一个字宽 |
+| `TriPlane.Packed` / `ofVec` / `not` / `andK` / `orK` / `andB` / `orB` | `trit-core::bulk::TriVec` 的 `ones` / `unknowns` 位平面 | `bulk.rs` | `len` + 两条平面 + 尾部 padding；`ofVec` 从 `Fin n → Ternary` 打包并逐位桥接 |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -109,7 +118,9 @@ graph TD
 > 三值真值表已是**自动镜像**：`crates/trit-core/examples/lean_tables.rs` 从
 > `Algebra` 生成 `lean/TritFormal/GeneratedTables.lean`，每个格点是一条
 > `example ... := by decide`；`python3 scripts/lean_align.py` 核对生成文件与
-> 当前 Rust 实现逐格一致。B4/TriBit 仍按 verus / bits.rs 的人工镜像，见 §8。
+> 当前 Rust 实现逐格一致。B4/TriBit/TriVec/TriPlane 仍按 verus / bits.rs /
+> bulk.rs 的人工镜像；它们没有生成器（B4 不在 Rust 主库 API 中，位平面
+> 与 64 lane 也不适合逐格展开），见 §8。
 
 ## 4. 三值逻辑真值表（机器已证 = 表即定理的输入）
 
@@ -306,6 +317,9 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | TriVec | `not_not` / `andK_comm` / `orK_comm` / `andK_assoc` / `orK_assoc` | 整向量双重否定、交换、结合 | `bulk.rs` |
 | TriVec | `de_morgan_andK` / `de_morgan_orK` / `de_morgan_andB` / `de_morgan_orB` | K3/B3 的整向量 De Morgan | `bulk.rs` |
 | TriVec | `andB_unknown` / `orB_unknown` / `strongAddK_comm` / `strongAddL_comm` / `strongAndL_comm` | 毒值吸收与强运算交换 | `bulk.rs` |
+| TriPlane | `get_of_padded` | 尾部 mask 之后读出必为 `False` | `bulk.rs::last_mask` |
+| TriPlane | `get_not` / `get_andK` / `get_orK` / `get_andB` / `get_orB` | 位平面逐位运算与标量 K3/B3 同值 | `bulk.rs` |
+| TriPlane | `get_ofVec` / `get_ofVec_not` / `get_ofVec_andK` / `get_ofVec_orK` / `get_ofVec_andB` / `get_ofVec_orB` | `Fin n → Ternary` 打包后运算逐位交换 | `bulk.rs` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -339,14 +353,17 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
 ## 8. 边界与未证栏（缺口当场说明）
 
 - **三值真值表已自动镜像**：`GeneratedTables.lean` 由 Rust 生成器产出，
-  `scripts/lean_align.py` 做逐格比对。B4/TriBit/TriVec 仍按
+  `scripts/lean_align.py` 做逐格比对。B4/TriBit/TriVec/TriPlane 仍按
   `verus/src/b4.rs` / `bits.rs` / `bulk.rs` 人工镜像；它们没有生成器
-  （B4 不在 Rust 主库 API 中，TriBit/TriVec 的 64 lane lifting 也不适合逐格展开）。
-- **TriVec 的语义边界**：本目录用 `Fin n → Ternary` 证明整向量的逐 lane
-  运算（`n = 64` 覆盖一个字宽），但**没有**证明 Rust `bulk.rs` 的
-  `ones` / `unknowns` 位平面打包、`last_mask` 尾部清零、`word()` 拆字等
-  实现层不变式；这些仍由 `verus` 的 bulk 证明承担。`TriBit` 的 64 路
-  并行 lifting 同理未在 Lean 展开。
+  （B4 不在 Rust 主库 API 中，位平面与 64 lane 也不适合逐格展开）。
+- **TriVec / TriPlane 的语义边界**：`TriVec` 用 `Fin n → Ternary` 证明整向量
+  逐 lane 运算（`n = 64` 覆盖一个字宽）；`TriPlane` 把 `ones` / `unknowns`
+  抽成 `Nat → Bool` 的逐位平面，证明 `len` 之后的 padding 必为 0、`not`
+  的尾部 mask 行为，以及 `ofVec` 打包后与 `TriVec` 的 `not` / K3/B3
+  `and` / `or` 逐位交换。**没有**证明 Rust `Vec<u64>` 的分字索引与 `u64`
+  位运算本身、`try_from_binary` 的截断/字数不足报错、`try_set` 的 unknown
+  平面惰性分配与规范化，以及 `word()` 的 `TriBit` 结构体封装；这些仍由
+  `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；Rust 的 `String` 字符拼接、`i128` 中间溢出检查、
   41 位长度上限与 `range` 的 `i128::MAX` 饱和仍是实现层断言（由
