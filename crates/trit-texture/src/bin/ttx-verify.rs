@@ -9,10 +9,10 @@
 //! 全过写 `pack.verify.json`。
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-
 use trit_texture::pack::{encode, fingerprint_pngs, list_pngs, measure, parse_tsv};
 use trit_texture::pngio::load_png_rgba;
-
+#[path = "ttx_verify/gate.rs"]
+mod gate;
 const USAGE: &str = "用法：ttx-verify --pack <产包目录> [--manifest <json>] [--json-out <path>]";
 
 fn arg(argv: &[String], k: &str) -> Option<String> {
@@ -50,25 +50,6 @@ fn jnum(v: f64) -> String {
     }
 }
 
-/// 清单里的字符串字段（本清单由 `ttx-pack` 写出，键名唯一）。
-fn field(txt: &str, key: &str) -> Option<String> {
-    let pat = format!("\"{key}\": \"");
-    let i = txt.find(&pat)? + pat.len();
-    let rest = &txt[i..];
-    let end = rest.find('"')?;
-    Some(rest[..end].to_string())
-}
-
-fn number(txt: &str, key: &str) -> Option<f64> {
-    let pat = format!("\"{key}\": ");
-    let i = txt.find(&pat)? + pat.len();
-    let rest = &txt[i..];
-    let end = rest
-        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == 'e' || c == '+'))
-        .unwrap_or(rest.len());
-    rest[..end].parse().ok()
-}
-
 struct Tally {
     psnr_mismatch: usize,
     sha_mismatch: usize,
@@ -92,13 +73,21 @@ fn run() -> Result<i32, String> {
         .unwrap_or_else(|| pack.join("pack.manifest.json"));
     let manifest = std::fs::read_to_string(&manifest_path)
         .map_err(|e| format!("读不了清单 {}: {e}", manifest_path.display()))?;
-    let root = PathBuf::from(field(&manifest, "root").ok_or("清单缺 data.root")?);
-    let want_hash = field(&manifest, "hash").ok_or("清单缺 data.hash")?;
-    let want_index = field(&manifest, "index_sha256").ok_or("清单缺 index_sha256")?;
-    let limit = number(&manifest, "limit").unwrap_or(0.0) as usize;
-    let stride = (number(&manifest, "sample_stride").unwrap_or(5.0) as usize).max(1);
+    let root = PathBuf::from(gate::field(&manifest, "root").ok_or("清单缺 data.root")?);
+    let pack_base = pack
+        .canonicalize()
+        .map_err(|e| format!("产包目录不可解析: {e}"))?;
+    let root_base = root
+        .canonicalize()
+        .map_err(|e| format!("语料目录不可解析: {e}"))?;
+    let want_files = gate::number(&manifest, "files").ok_or("清单缺 data.files")? as usize;
+    let want_bytes = gate::number(&manifest, "bytes").ok_or("清单缺 data.bytes")? as u64;
+    let want_hash = gate::field(&manifest, "hash").ok_or("清单缺 data.hash")?;
+    let want_index = gate::field(&manifest, "index_sha256").ok_or("清单缺 index_sha256")?;
+    let limit = gate::number(&manifest, "limit").unwrap_or(0.0) as usize;
+    let stride = (gate::number(&manifest, "sample_stride").unwrap_or(5.0) as usize).max(1);
     let mip = manifest.contains("\"mip\": true");
-    let want_psnr = number(&manifest, "psnr_mean");
+    let want_psnr = gate::number(&manifest, "psnr_mean");
 
     let mut files = list_pngs(&root)?;
     if limit > 0 {
@@ -113,6 +102,8 @@ fn run() -> Result<i32, String> {
     let index_sha = trit_core::fingerprint::sha256_hex(index_text.as_bytes());
     let ok_index = index_sha == want_index;
     let entries = parse_tsv(&index_text)?;
+    let entry_bytes: u64 = entries.iter().map(|e| e.bytes).sum();
+    let ok_counts = want_files == entries.len() && want_bytes == entry_bytes;
 
     let mut t = Tally {
         psnr_mismatch: 0,
@@ -128,7 +119,14 @@ fn run() -> Result<i32, String> {
         read_errors: 0,
     };
     for e in &entries {
-        let ttx_path = pack.join(format!("{}.ttx", e.name.trim_end_matches(".png")));
+        let (ttx_path, png_path) = match gate::paths(&pack_base, &root_base, &e.name) {
+            Ok(v) => v,
+            Err(e2) => {
+                trit_log::error!("{}: {e2}", e.name);
+                t.read_errors += 1;
+                continue;
+            }
+        };
         let ttx = match std::fs::read(&ttx_path) {
             Ok(v) => v,
             Err(e2) => {
@@ -141,7 +139,7 @@ fn run() -> Result<i32, String> {
         if ttx_sha != e.sha256 || ttx.len() as u64 != e.bytes {
             t.sha_mismatch += 1;
         }
-        let img = match load_png_rgba(&root.join(&e.name)) {
+        let img = match load_png_rgba(&png_path) {
             Ok(v) => v,
             Err(e2) => {
                 trit_log::error!("{}: {e2}", e.name);
@@ -199,6 +197,8 @@ fn run() -> Result<i32, String> {
     };
     let pass = ok_data
         && ok_index
+        && ok_counts
+        && !entries.is_empty()
         && t.sha_mismatch == 0
         && t.psnr_mismatch == 0
         && t.reencode_mismatch == 0

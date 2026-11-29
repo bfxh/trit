@@ -5919,6 +5919,10 @@
       "lines": 301
     },
     {
+      "file": "crates/trit-texture/src/bin/ttx_verify/gate.rs",
+      "lines": 52
+    },
+    {
       "file": "crates/trit-texture/src/convert.rs",
       "lines": 252
     },
@@ -6077,6 +6081,10 @@
     {
       "file": "crates/trit-texture/tests/ttx_endpoint_checksum.rs",
       "lines": 34
+    },
+    {
+      "file": "crates/trit-texture/tests/ttx_verify_index_path.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-train/examples/forward_probe.rs",
