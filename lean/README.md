@@ -2,7 +2,8 @@
 
 > 与 [`verus/`](../verus/)（`trit-verified`，Verus/SMT）**同位**的第二个验证锚点：
 > 用 Lean 4.36.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
-> 的 K3 / Ł3 / B3 真值表，并覆盖 verus 未及的 **L-数制层**——平衡三进制的
+> 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4 与位平面 TriBit，
+> 并覆盖 verus 未及的 **L-数制层**——平衡三进制的
 > 表示唯一性与行波进位加法器正确性。
 >
 > 本目录是**验证锚点，不是运行时依赖**：主库 `cargo build/test` 不构建它，
@@ -49,19 +50,32 @@ graph TD
     K3["TritFormal.K3<br/>kand / kor / keq / kxor / kstrongAdd / kimp<br/>16 条代数律 + 4 条负结果"]
     L3["TritFormal.L3<br/>strongAdd / strongAnd / imp（MV）<br/>+ 2 条与 K3 的分歧定理"]
     B3["TritFormal.B3<br/>band / bor / bimp（毒值吸收）<br/>+ 经典退化一致性 + 分歧定理"]
+    B4["TritFormal.B4<br/>Belnap 四值 N/F/T/B<br/>双轨表示 + 格律 + 知识序"]
+    TB["TritFormal.TriBit<br/>位平面单 lane 语义<br/>not / and / or / 三语义分支"]
+    GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     ROOT --> TRIT
     ROOT --> K3
     ROOT --> L3
     ROOT --> B3
+    ROOT --> B4
+    ROOT --> TB
+    ROOT --> GEN
     ROOT --> BAL
     TRIT --> TRIT
     K3 --> TRIT
     L3 --> K3
     B3 --> K3
+    B4 --> B3
+    TB --> B3
+    TB --> L3
+    GEN --> K3
+    GEN --> L3
+    GEN --> B3
     BAL --> TRIT
     style ROOT fill:#e8eef7,stroke:#3b6ea5
     style BAL fill:#fdf3e3,stroke:#c98a2d
+    style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
 ## 3. 与 Rust 实现的对应关系
@@ -75,11 +89,15 @@ graph TD
 | `L3.strongAdd` / `strongAnd` | `algebra.rs::strong_add/and @ Lukasiewicz` | `l3.rs`（双倍刻度） | `min(1,a+b)` / `max(0,a+b−1)` |
 | `L3.imp` | `algebra.rs::implies @ Lukasiewicz` | `l3.rs` | MV 蕴含，`U ⇒ U = T` |
 | `B3.band` / `bor` / `bimp` | `algebra.rs @ Bochvar` | `b3.rs` | 毒值吸收 |
+| `B4.band` / `bor` / `bimp` / `consensus` | `verus/src/b4.rs`（Rust 主库未暴露 B4） | `b4.rs` | 四值双轨表示；与 verus 同名 |
+| `TriBit.get` / `not` / `andLattice` / `poisonAnd` | `trit-core::bits::TriBit` | `bits.rs`（逐位证明在 `bits/proofs.rs`） | 单 lane 布尔公式 |
+| `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 
-> 表是**手工镜像**的：两侧没有自动同步机制（verus 的 `tests/bridge.rs` 与
-> trit-core 逐字同步；Lean 侧目前靠人工对照 + 本 README 的表留存）。这是
-> 已知缺口，见 §8。
+> 三值真值表已是**自动镜像**：`crates/trit-core/examples/lean_tables.rs` 从
+> `Algebra` 生成 `lean/TritFormal/GeneratedTables.lean`，每个格点是一条
+> `example ... := by decide`；`python3 scripts/lean_align.py` 核对生成文件与
+> 当前 Rust 实现逐格一致。B4/TriBit 仍按 verus / bits.rs 的人工镜像，见 §8。
 
 ## 4. 三值逻辑真值表（机器已证 = 表即定理的输入）
 
@@ -128,6 +146,24 @@ K3 是格（`F < U < T` 上的 min/max）：**16 条格律全部机器已证**
 （`B3.band_classical` / `bor_classical` / `bimp_classical`——毒值行是
 B3 与 K3 的唯一差别）、B3 的 De Morgan 仍成立、`T ∨ U` 分歧
 （`B3.disagree_or`：K3 给 T，B3 给 U）。
+
+### B4（Belnap 四值）——N / F / T / B 的双轨表示
+
+三值 `Ternary` 只有一种「未知」；B4 把它拆成 **N（neither）** 与
+**B（both）**。Lean 侧镜像 `verus/src/b4.rs` 的双轨表示：
+
+| 值 | `tRail` | `fRail` |
+|---|:-:|:-:|
+| N | 0 | 0 |
+| F | 0 | 1 |
+| T | 1 | 0 |
+| B | 1 | 1 |
+
+`band`：`t = t₁ ∧ t₂`、`f = f₁ ∨ f₂`；`bor`：`t = t₁ ∨ t₂`、
+`f = f₁ ∧ f₂`；`knot` 交换两轨；`bimp = ¬a ∨ b`。已证 `ofRails_roundtrip`、
+`knot_knot`、`band/bor` 的交换、结合、分配、吸收、De Morgan、
+`txor_is_not_tequiv`、`conflation_consensus`、知识序端点等；
+`verus/src/b4.rs` 的同一组 proof fn 与本文件逐条对应。
 
 ## 5. 平衡三进制（L-数制层）：加法器的机器证明
 
@@ -221,6 +257,17 @@ B3 与 K3 的唯一差别）、B3 的 De Morgan 仍成立、`T ∨ U` 分歧
 | B3 | `band/bor/bimp_classical` ×3 | **已知值上与 K3 一致** | `bridge_algebra.rs` |
 | B3 | `de_morgan_and/or` ×2 | B3 的 De Morgan | `b3.rs` |
 | B3 | `disagree_or` ⚠ | `T ∨ U`：K3=T，B3=U | — |
+| B4 | `ofRails_roundtrip` / `knot_knot` | 双轨往返、否定对合 | `b4.rs` 同名 proof |
+| B4 | `band/bor_comm`、`band/bor_assoc` | 合取/析取交换与结合 | `b4.rs` 同名 proof |
+| B4 | `de_morgan_band/bor`、`band/bor_distrib`、`band/bor_absorb` | B4 的 De Morgan / 分配 / 吸收 | `b4.rs` 同名 proof |
+| B4 | `txor_is_not_tequiv` / `conflation_consensus` | 异或展开、共轭对偶 | `b4.rs` 同名 proof |
+| B4 | `conflation_endpoints` / `knowledge_endpoints` | 知识序端点 | `b4.rs` 同名 proof |
+| TriBit | `get_not` | 位平面取反 lane = `Ternary.knot` | `bits/proofs.rs` |
+| TriBit | `get_andLattice` / `get_orLattice` | 位平面格序运算 lane = K3 | `bits/proofs.rs` |
+| TriBit | `get_poisonAnd` / `get_poisonOr` | 位平面毒值运算 lane = B3 | `bits/proofs.rs` |
+| TriBit | `get_strongAddKleene` / `get_strongAddLuk` | 强加法 K3/Ł3 lane | `bits/proofs.rs` |
+| TriBit | `get_strongAndLuk` / `get_impliesKleene` / `get_impliesBochvar` / `get_impliesLuk` | 强合取与三语义蕴含 lane | `bits/proofs.rs` |
+| GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
 | Balanced | `eval_neg` | **按位取反即取负** | — |
@@ -236,20 +283,26 @@ B3 与 K3 的唯一差别）、B3 的 De Morgan 仍成立、`T ∨ U` 分歧
 ```bash
 # 本机 elan 在 ~/.elan/bin（未加入 PATH 时先临时加）
 export PATH="$USERPROFILE/.elan/bin:$PATH"
+python3 scripts/lean_align.py   # 先核对 Rust → Lean 真值表是否逐格一致
 cd lean
 lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
 ```
 
 工具链锁定在 `lean-toolchain`（`4.36.0`）；`lakefile.lean` 无任何
 `require` 依赖（不装 Mathlib，全部用核心库 + `omega` 完成）。
+改了 `crates/trit-core/src/algebra.rs` / `value.rs` 的真值表后，先运行
+`python3 scripts/lean_align.py --write` 再 `lake build`；`GeneratedTables.lean`
+是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
-- **表为手工镜像**：Lean 侧的表是按 `algebra.rs` / `table.rs` 人工对照写的，
-  没有"从 Rust 源生成"的自动同步；目前靠双锚点 + 评审兜底。落地自动生成
-  （如从 `table.rs` 生成 Lean 表）是后续工作。
-- **verus 已覆盖而本目录未覆盖**：B4（Belnap 四值）、`TriBit` 位平面、
-  `TriVec` 整向量。本目录补的是 verus 未覆盖的**数制层**。
+- **三值真值表已自动镜像**：`GeneratedTables.lean` 由 Rust 生成器产出，
+  `scripts/lean_align.py` 做逐格比对。B4/TriBit 仍按 `verus/src/b4.rs` /
+  `bits.rs` 人工镜像；它们没有生成器（B4 不在 Rust 主库 API 中，TriBit 的
+  64 lane lifting 也不适合逐格展开）。
+- **verus 已覆盖而本目录未覆盖**：`TriVec` 整向量（以及 `TriBit` 的
+  64 路并行 lifting）。本目录补了 B4、`TriBit` 单 lane 语义和 verus
+  未覆盖的**数制层**；`TriVec` 的索引/长度不变式仍是后续工作。
 - **表示唯一性口径**：`eval_inj` 是"等长 ⇒ 唯一"；高位补零的表示由
   `eval_append_zero` 吸收，"去掉冗余高位零的规范化形式"唯一这一条
   未单独立定理。

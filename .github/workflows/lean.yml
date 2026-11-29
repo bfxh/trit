@@ -1,0 +1,58 @@
+name: lean
+
+on:
+  pull_request:
+    paths:
+      - "lean/**"
+      - "crates/trit-core/src/algebra.rs"
+      - "crates/trit-core/src/value.rs"
+      - "crates/trit-core/src/bits.rs"
+      - "crates/trit-core/examples/lean_tables.rs"
+      - "scripts/lean_align.py"
+      - ".github/workflows/lean.yml"
+  push:
+    branches: [main]
+    paths:
+      - "lean/**"
+      - "crates/trit-core/src/algebra.rs"
+      - "crates/trit-core/src/value.rs"
+      - "crates/trit-core/src/bits.rs"
+      - "crates/trit-core/examples/lean_tables.rs"
+      - "scripts/lean_align.py"
+      - ".github/workflows/lean.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Lean proofs + Rust table alignment
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: Verify Rust → Lean truth-table alignment
+        run: python3 scripts/lean_align.py
+
+      - name: Build Lean proofs
+        uses: leanprover/lean-action@498ce7030982ff0e0cecd98a8f5a7c90615b4e41 # v1.7.1
+        with:
+          lake-package-directory: lean
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"

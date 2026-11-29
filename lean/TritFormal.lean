@@ -2,14 +2,19 @@ import TritFormal.Trit
 import TritFormal.K3
 import TritFormal.L3
 import TritFormal.B3
+import TritFormal.B4
+import TritFormal.TriBit
+import TritFormal.GeneratedTables
 import TritFormal.Balanced
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 
 与 `verus/`（trit-verified）同位：用 Lean 4 这套**独立证明系统**交叉核对
-`trit-core` 的 K3 / Ł3 / B3 真值表，并覆盖 verus 未及的 **L-数制层**
-（平衡三进制求值唯一性、行波加法器正确性）。
+`trit-core` 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4 与位平面
+`TriBit` 单 lane 语义，并覆盖 verus 未及的 **L-数制层**
+（平衡三进制求值唯一性、行波加法器正确性）。三值表由
+`GeneratedTables` 自动从 Rust 生成，`scripts/lean_align.py` 负责比对。
 
 本目录是验证锚点，不是运行时依赖：主库 `cargo build/test` 不构建它，
 验证由本目录的 `lake build` 单独驱动。
@@ -22,6 +27,9 @@ TritFormal
 ├── TritFormal.K3        Kleene 强三值（algebra.rs @ Kleene + table.rs）
 ├── TritFormal.L3        Łukasiewicz 强运算 / MV 蕴含（algebra.rs @ Lukasiewicz）
 ├── TritFormal.B3        Bochvar 毒值（algebra.rs @ Bochvar）
+├── TritFormal.B4        Belnap 四值 N/F/T/B（verus/src/b4.rs 的 Lean 镜像）
+├── TritFormal.TriBit    位平面单 lane 语义（对应 bits.rs::TriBit）
+├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 └── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ```
 -/
