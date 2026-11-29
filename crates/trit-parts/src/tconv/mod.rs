@@ -7,7 +7,7 @@
 mod bn;
 mod conv;
 mod diffusion;
-mod io;
+pub(crate) mod io;
 mod net;
 
 pub use bn::{AuxCls, Bn, Film};

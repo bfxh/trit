@@ -25,7 +25,7 @@
 
 | 名字 | 定义处 | 内联 `#[test]` | 被 bin 用 | 被仓内其他模块用 | `tests/` 提及（代码行） | 读数在哪 | 按 §1 判 |
 |---|---|---|---|---|---|---|---|
-| `DepthNet` | `crates/trit-parts/src/depthnet.rs:25` | 7 | 4 | 2 | **11** | 本文件 §2.3 + `docs/results/PARTS-RESULTS.md`（清单 + 独立复核） | **已跑通** |
+| `DepthNet` | `crates/trit-parts/src/depthnet.rs:25` | 7 | 4 | 3 | **16** | 本文件 §2.3 + `docs/results/PARTS-RESULTS.md`（清单 + 独立复核） | **已跑通** |
 | `TpmModel` | `crates/trit-parts/src/tpm.rs:34` | 1 | 5 | 3 | **11** | 部分（同上文件，按族） | 已跑通（覆盖面窄） |
 | `DepthUNet` | `crates/trit-parts/src/depthunet.rs:113` | 3 | 1 | 0 | **7** | 本文件 §2.1 | **已跑通**（CPU 参考实现这一层） |
 | `DepthHead` | `crates/trit-parts/src/depth.rs:14` | 3 | 1 | 0 | **0** | — | **组件**（名字已经是对的） |
