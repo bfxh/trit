@@ -33,6 +33,15 @@ struct Args {
     cmd: Vec<String>,
 }
 
+fn value(argv: &[String], i: &mut usize, what: &str) -> String {
+    let Some(v) = argv.get(*i + 1) else {
+        eprintln!("{what} 缺少取值");
+        std::process::exit(2);
+    };
+    *i += 2;
+    v.clone()
+}
+
 fn parse() -> Args {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut a = Args {
@@ -52,40 +61,32 @@ fn parse() -> Args {
         let key = argv[i].as_str();
         match key {
             "--stall-sec" => {
-                a.stall_sec = argv[i + 1].parse().unwrap_or(900);
-                i += 2;
+                a.stall_sec = value(&argv, &mut i, "--stall-sec").parse().unwrap_or(900);
             }
             "--poll-sec" => {
-                a.poll_sec = argv[i + 1].parse().unwrap_or(5);
-                i += 2;
+                a.poll_sec = value(&argv, &mut i, "--poll-sec").parse().unwrap_or(5);
             }
             "--retries" => {
-                a.retries = argv[i + 1].parse().unwrap_or(0);
-                i += 2;
+                a.retries = value(&argv, &mut i, "--retries").parse().unwrap_or(0);
             }
             "--status" => {
-                a.status = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                a.status = Some(PathBuf::from(value(&argv, &mut i, "--status")));
             }
             "--log" => {
-                a.log = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                a.log = Some(PathBuf::from(value(&argv, &mut i, "--log")));
             }
             "--attach" => {
-                a.attach = argv[i + 1].parse().ok();
-                i += 2;
+                a.attach = value(&argv, &mut i, "--attach").parse().ok();
             }
             "--notify" => {
                 a.notify_on = true;
                 i += 1;
             }
             "--registry" => {
-                a.registry = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                a.registry = Some(PathBuf::from(value(&argv, &mut i, "--registry")));
             }
             "--disk-min-gb" => {
-                a.disk_min_gb = argv[i + 1].parse().unwrap_or(5.0);
-                i += 2;
+                a.disk_min_gb = value(&argv, &mut i, "--disk-min-gb").parse().unwrap_or(5.0);
             }
             "--" => {
                 a.cmd = argv[i + 1..].to_vec();
@@ -310,12 +311,10 @@ fn wait_cmd(argv: &[String]) -> ! {
     while i < argv.len() {
         match argv[i].as_str() {
             "--status" => {
-                status = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                status = Some(PathBuf::from(value(argv, &mut i, "--status")));
             }
             "--timeout-sec" => {
-                timeout = argv[i + 1].parse().unwrap_or(0);
-                i += 2;
+                timeout = value(argv, &mut i, "--timeout-sec").parse().unwrap_or(0);
             }
             other => {
                 eprintln!("wait: 未知参数 {other}");

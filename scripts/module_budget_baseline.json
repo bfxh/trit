@@ -4284,7 +4284,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard.rs",
-      "lines": 525
+      "lines": 524
     },
     {
       "file": "crates/trit-parts/src/bin/parts_inst.rs",
@@ -4757,6 +4757,10 @@
     {
       "file": "crates/trit-parts/tests/occ_mlp.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-parts/tests/parts_guard_argv.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-parts/tests/patch_bounds.rs",
