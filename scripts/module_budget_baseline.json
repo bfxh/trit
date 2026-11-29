@@ -6135,6 +6135,10 @@
       "lines": 119
     },
     {
+      "file": "crates/trit-texture/tests/gguf_duplicate.rs",
+      "lines": 60
+    },
+    {
       "file": "crates/trit-texture/tests/gguf_import.rs",
       "lines": 228
     },
