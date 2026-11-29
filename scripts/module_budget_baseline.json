@@ -4508,7 +4508,19 @@
     },
     {
       "file": "crates/trit-parts/src/npy.rs",
-      "lines": 219
+      "lines": 217
+    },
+    {
+      "file": "crates/trit-parts/src/npy/rank.rs",
+      "lines": 8
+    },
+    {
+      "file": "crates/trit-parts/src/npy/shape.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-parts/src/npy/shape/tuple.rs",
+      "lines": 19
     },
     {
       "file": "crates/trit-parts/src/objlabel.rs",
@@ -4721,6 +4733,10 @@
     {
       "file": "crates/trit-parts/tests/models_e2e.rs",
       "lines": 264
+    },
+    {
+      "file": "crates/trit-parts/tests/npy_rank.rs",
+      "lines": 57
     },
     {
       "file": "crates/trit-parts/tests/patch_bounds.rs",

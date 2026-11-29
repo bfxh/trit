@@ -1,10 +1,12 @@
-//! `.npy`（小端 2 维，i32 / f32）的读写。
+//! `.npy`（小端；i32 限 2 维，f32 支持 2/3 维）的读写。
 //!
 //! WHY 只有一处实现：`data` 的 seg id 与 `geo` 的 depth/normal 是同一种文件格式，
 //! 原先两边各写一份解析，`header_len` / v2 头 / shape 连乘的边界在两边同时缺 ——
 //! 只修一边等于没修（L65）。
 
 use std::path::Path;
+mod rank;
+mod shape;
 
 /// 头解析结果：形状、数据区起点、描述符。
 struct Header {
@@ -36,12 +38,7 @@ fn header(bytes: &[u8]) -> Result<Header, String> {
     }
     let txt = std::str::from_utf8(&bytes[start..end]).map_err(|_| "npy 头非 UTF-8")?;
     let descr = field(txt, "descr").ok_or("npy 缺 descr")?.to_string();
-    let shape = field(txt, "shape")
-        .ok_or("npy 缺 shape")?
-        .trim_matches(|c| c == '(' || c == ')' || c == ',' || c == ' ')
-        .split(',')
-        .filter_map(|s| s.trim().parse().ok())
-        .collect::<Vec<usize>>();
+    let shape = shape::parse(txt)?;
     Ok(Header {
         shape,
         data_start: end,
@@ -68,6 +65,7 @@ fn parse_i32(bytes: &[u8]) -> Result<(Vec<i32>, Vec<usize>), String> {
     if h.descr != "<i4" && h.descr != "|i4" {
         return Err(format!("只支持 int32，得到 {}", h.descr));
     }
+    rank::two(&h.shape)?;
     let b = body(bytes, &h)?;
     let data = b
         .as_chunks::<4>()
