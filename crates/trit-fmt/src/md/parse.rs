@@ -7,15 +7,19 @@ use super::table::try_table;
 use super::{Block, List, ListItem};
 use crate::FormatError;
 
+mod depth;
+mod quote;
+
 pub(crate) fn parse_document(source: &str) -> Result<Vec<Block>, FormatError> {
     let lines: Vec<String> = source
         .split('\n')
         .map(|line| line.trim_end_matches('\r').to_owned())
         .collect();
-    parse_blocks(&lines)
+    parse_blocks(&lines, 0)
 }
 
-fn parse_blocks(lines: &[String]) -> Result<Vec<Block>, FormatError> {
+fn parse_blocks(lines: &[String], depth: usize) -> Result<Vec<Block>, FormatError> {
+    depth::check(depth)?;
     let mut out: Vec<Block> = Vec::new();
     let mut i = 0;
     while i < lines.len() {
@@ -44,13 +48,13 @@ fn parse_blocks(lines: &[String]) -> Result<Vec<Block>, FormatError> {
             continue;
         }
         if quote_body(line).is_some() {
-            let (blocks, next) = collect_quote(lines, i)?;
+            let (blocks, next) = quote::collect_quote(lines, i, depth)?;
             out.push(Block::Quote(blocks));
             i = next;
             continue;
         }
         if let Some(marker) = list_marker(line) {
-            let (list, next) = collect_list(lines, i, marker)?;
+            let (list, next) = collect_list(lines, i, marker, depth)?;
             out.push(Block::List(list));
             i = next;
             continue;
@@ -224,20 +228,6 @@ fn quote_body(line: &str) -> Option<String> {
     })
 }
 
-fn collect_quote(lines: &[String], start: usize) -> Result<(Vec<Block>, usize), FormatError> {
-    let mut inner: Vec<String> = Vec::new();
-    let mut i = start;
-    while i < lines.len() {
-        if let Some(body) = quote_body(&lines[i]) {
-            inner.push(body);
-            i += 1;
-            continue;
-        }
-        break;
-    }
-    Ok((parse_blocks(&inner)?, i))
-}
-
 #[derive(Debug, Clone, Copy)]
 struct Marker {
     ordered: bool,
@@ -309,6 +299,7 @@ fn collect_list(
     lines: &[String],
     start: usize,
     first: Marker,
+    depth: usize,
 ) -> Result<(List, usize), FormatError> {
     let mut items: Vec<ListItem> = Vec::new();
     let mut loose = false;
@@ -363,7 +354,7 @@ fn collect_list(
             }
             break;
         }
-        let blocks = parse_blocks(&item_lines)?;
+        let blocks = parse_blocks(&item_lines, depth + 1)?;
         if !blocks.is_empty() {
             items.push(ListItem {
                 number: marker.number,
