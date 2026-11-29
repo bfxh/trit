@@ -6140,7 +6140,11 @@
     },
     {
       "file": "crates/trit-texture/src/ttx3/levels.rs",
-      "lines": 56
+      "lines": 55
+    },
+    {
+      "file": "crates/trit-texture/src/ttx3/levels/tail.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-texture/src/ttx3/mod.rs",
@@ -6205,6 +6209,10 @@
     {
       "file": "crates/trit-texture/tests/ttx3_malformed.rs",
       "lines": 148
+    },
+    {
+      "file": "crates/trit-texture/tests/ttx3_trailing_bytes.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-texture/tests/ttx_endpoint_checksum.rs",
