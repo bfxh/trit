@@ -4,18 +4,16 @@
 //! 见 [`extended`]）；不支持 COPY 与认证/TLS——`SSLRequest` 回 `N`，客户端退回明文。
 //!
 //! 这样轨迹 WAL 完全不参与服务，写入方与 `trace sync` 都能与服务并发。
-
+use crate::Error;
+use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OpenFlags};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-
-use rusqlite::types::ValueRef;
-use rusqlite::{Connection, OpenFlags};
-
-use crate::Error;
-
 #[path = "pgwire_extended.rs"]
 mod extended;
+#[path = "pgwire_sqlite/limits.rs"]
+mod limits;
 const PROTOCOL_V3: i32 = 196608;
 const SSL_REQUEST: i32 = 80877103;
 const MAX_STARTUP: usize = 1 << 20;
@@ -25,16 +23,23 @@ pub(super) const TEXT_OID: u32 = 25;
 /// 在 `listen` 上提供只读查询；阻塞直到监听关闭。
 pub fn serve(sqlite: &Path, listen: &str) -> Result<(), Error> {
     let listener = TcpListener::bind(listen).map_err(|error| io(listen, error))?;
+    let limiter = std::sync::Arc::new(limits::Limiter::new(limits::MAX_CONNECTIONS));
     for stream in listener.incoming() {
         let Ok(stream) = stream else { continue };
+        let Some(slot) = limiter.try_enter() else {
+            drop(stream);
+            continue;
+        };
         let path = sqlite.to_path_buf();
         std::thread::spawn(move || {
+            let _slot = slot;
             let _ = handle_session(stream, &path);
         });
     }
     Ok(())
 }
 fn handle_session(mut stream: TcpStream, sqlite: &Path) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(limits::READ_TIMEOUT))?;
     if !handshake(&mut stream)? {
         return Ok(());
     }
@@ -188,11 +193,9 @@ pub(super) fn push_bytes(body: &mut Vec<u8>, bytes: &[u8]) {
     body.extend_from_slice(&(bytes.len() as i32).to_be_bytes());
     body.extend_from_slice(bytes);
 }
-
 fn read_startup(stream: &mut TcpStream) -> std::io::Result<Vec<u8>> {
     read_body(stream, MAX_STARTUP)
 }
-
 /// 读一条消息体（长度字段含自身 4 字节）。
 fn read_body(stream: &mut TcpStream, max: usize) -> std::io::Result<Vec<u8>> {
     let mut header = [0u8; 4];
@@ -205,7 +208,6 @@ fn read_body(stream: &mut TcpStream, max: usize) -> std::io::Result<Vec<u8>> {
     stream.read_exact(&mut body)?;
     Ok(body)
 }
-
 fn protocol_of(payload: &[u8]) -> std::io::Result<i32> {
     if payload.len() < 4 {
         return Err(other("startup packet too short"));
@@ -214,7 +216,6 @@ fn protocol_of(payload: &[u8]) -> std::io::Result<i32> {
         payload[0], payload[1], payload[2], payload[3],
     ]))
 }
-
 fn c_string(body: &[u8]) -> String {
     let end = body
         .iter()
@@ -222,7 +223,6 @@ fn c_string(body: &[u8]) -> String {
         .unwrap_or(body.len());
     String::from_utf8_lossy(&body[..end]).into_owned()
 }
-
 pub(super) fn write_message(stream: &mut TcpStream, tag: u8, body: &[u8]) -> std::io::Result<()> {
     let mut buffer = Vec::with_capacity(body.len() + 5);
     buffer.push(tag);
