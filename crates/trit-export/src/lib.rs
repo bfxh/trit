@@ -10,20 +10,17 @@
 //! ```
 //!
 //! 打包与 `trit-codec` 共用 `trit_core::pack`；未知元数据类型、非三值/非 2D 张量一律显式报错。
-
 use std::collections::{BTreeMap, BTreeSet};
-
 use trit_core::Ternary;
-
 const MAGIC: &[u8; 4] = b"GGUF";
 const VERSION: u32 = 3;
+const MAX_TENSORS: usize = 100_000;
 /// 本仓自定义三值张量类型（上游 GGML type id 0..=30，100 起未占用）。
 pub const TYPE_TRIT: u32 = 100;
 const ALIGNMENT: usize = 32;
 const META_U32: u32 = 4;
 const META_F32: u32 = 6;
 const META_STR: u32 = 8;
-
 /// GGUF 元数据值（最小子集）。
 #[derive(Clone, Debug, PartialEq)]
 pub enum MetaValue {
@@ -242,6 +239,9 @@ pub fn read(bytes: &[u8]) -> Result<Model, Error> {
     }
     let tensor_count = usize::try_from(read_u64(bytes, &mut pos)?).map_err(|_| Error::Truncated)?;
     let meta_count = usize::try_from(read_u64(bytes, &mut pos)?).map_err(|_| Error::Truncated)?;
+    if tensor_count > MAX_TENSORS {
+        return Err(Error::TooManyTensors(tensor_count));
+    }
     let mut metadata = BTreeMap::new();
     for _ in 0..meta_count {
         let key = read_str(bytes, &mut pos)?;

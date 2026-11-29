@@ -1,5 +1,4 @@
 //! 读写错误（从  拆出，控制单文件行数）。
-
 /// 读写错误。
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -12,6 +11,8 @@ pub enum Error {
     /// 版本不是 3。
     #[error("GGUF 版本 {0} 不受支持")]
     Version(u32),
+    #[error("GGUF 张量数 {0} 超过上限")]
+    TooManyTensors(usize),
     /// 元数据类型码不受支持。
     #[error("GGUF 元数据类型 {0} 不受支持")]
     MetaType(u32),
@@ -33,7 +34,6 @@ pub enum Error {
     /// 张量名重复。
     #[error("GGUF 张量 {0} 重复")]
     Duplicate(String),
-    /// 张量字段长度不符。
     #[error("GGUF 张量 {0} 字段长度不符")]
     Field(String),
 }
