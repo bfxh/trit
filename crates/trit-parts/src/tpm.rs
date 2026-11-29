@@ -4,6 +4,8 @@
 //! 布局：`magic(8) | 版本(u32) | 层数(u32) | 每层{cin,cout,kk,relu,convt,n} | q[i8×n] |
 //! scale/gamma/beta/bias[f32×cout]`。
 use std::path::Path;
+#[path = "tpm/limits.rs"]
+mod limits;
 /// 一层部署参数。
 #[derive(Clone)]
 pub struct TpmLayer {
@@ -34,7 +36,6 @@ impl TpmLayer {
 pub struct TpmModel {
     pub layers: Vec<TpmLayer>,
 }
-
 impl TpmModel {
     /// 转成设备无关表示（`RefCpu` 用）。
     pub fn to_tri(&self) -> crate::model::TriModel {
@@ -129,14 +130,13 @@ impl TpmModel {
             return Err(format!("TPM1 版本 {ver} 未支持"));
         }
         let n = take_u32(&b, &mut at)? as usize;
-        if n == 0 {
-            return Err("TPM1 层数为 0".into());
-        }
+        limits::layers(n)?;
         let mut layers = Vec::with_capacity(n);
         for _ in 0..n {
             let cin = take_u32(&b, &mut at)?;
             let cout = take_u32(&b, &mut at)?;
             let kk = take_u32(&b, &mut at)?;
+            limits::dims(cin, cout, kk)?;
             let relu = take_u32(&b, &mut at)? != 0;
             let convt = take_u32(&b, &mut at)? != 0;
             let nw = take_u32(&b, &mut at)? as usize;

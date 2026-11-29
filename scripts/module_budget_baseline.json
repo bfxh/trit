@@ -4671,6 +4671,10 @@
       "lines": 246
     },
     {
+      "file": "crates/trit-parts/src/tpm/limits.rs",
+      "lines": 28
+    },
+    {
       "file": "crates/trit-parts/src/uv.rs",
       "lines": 178
     },
@@ -4769,6 +4773,10 @@
     {
       "file": "crates/trit-parts/tests/tconv_tpc_limits.rs",
       "lines": 51
+    },
+    {
+      "file": "crates/trit-parts/tests/tpm_cout_limit.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-parts/tests/tpm_shape.rs",
