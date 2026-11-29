@@ -11,8 +11,11 @@
 //!   parts-train --state out --steps 60000 ...
 //! ```
 //! 也可以 `--attach <pid> --log <path>` 托管一个已经在跑的进程。
+#[path = "parts_guard/free_space.rs"]
+mod free_space;
 #[path = "parts_guard/guard_io.rs"]
 mod guard_io;
+use free_space::free_gb;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -153,37 +156,6 @@ fn notify(title: &str, body: &str, quiet: bool) {
         let _ = Command::new("sh").args(["-c", "printf '\\a'"]).status();
     }
 }
-/// 目标盘剩余 GB（Windows 用 PowerShell 取；失败返回 None=不判）。
-fn free_gb(dir: &Path) -> Option<f64> {
-    #[cfg(windows)]
-    {
-        let drive = dir
-            .components()
-            .next()
-            .map(|c| {
-                c.as_os_str()
-                    .to_string_lossy()
-                    .trim_end_matches(':')
-                    .to_string()
-            })
-            .unwrap_or_default();
-        let out = Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                &format!("(Get-PSDrive -Name {drive} | Select-Object -ExpandProperty Free)/1GB"),
-            ])
-            .output()
-            .ok()?;
-        let s = String::from_utf8_lossy(&out.stdout);
-        s.trim().parse::<f64>().ok()
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = dir;
-        None
-    }
-}
 fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str) {
     let Some(p) = path else { return };
     if guard_io::reject_symlink(p).is_err() {
@@ -255,6 +227,9 @@ fn spawn(cmd: &[String], log: Option<&Path>) -> std::io::Result<Child> {
 
 /// 把子进程输出原样追加进日志——日志 mtime 就是看门狗的心跳源。
 fn tee(r: impl Read + Send + 'static, log: PathBuf) {
+    if guard_io::reject_symlink(&log).is_err() {
+        return;
+    }
     std::thread::spawn(move || {
         let mut r = std::io::BufReader::new(r);
         let mut buf = [0u8; 4096];

@@ -1258,6 +1258,25 @@ pub fn serve_with_options(
     listener: TcpListener,
     options: Arc<ServerOptions>,
 ) -> Result<(), PgError> {
+    let addr = listener
+        .local_addr()
+        .map_err(|error| PgError::Protocol(format!("listen address: {error}")))?;
+    if !addr.ip().is_loopback() && matches!(&options.auth, AuthMode::Trust) {
+        return Err(PgError::Protocol(
+            "refusing non-loopback Trust authentication; set a password/TLS or bind 127.0.0.1"
+                .to_string(),
+        ));
+    }
+    if options.require_tls && !options.tls_enabled() {
+        return Err(PgError::Protocol(
+            "require_tls is set but tls_cert/tls_key are not both configured".to_string(),
+        ));
+    }
+    if options.tls_client_ca.is_some() && !options.require_tls {
+        return Err(PgError::Protocol(
+            "tls_client_ca requires require_tls=true (no plaintext mTLS bypass)".to_string(),
+        ));
+    }
     if matches!(options.auth, AuthMode::Password(_))
         && !options.tls_enabled()
         && !options.allow_plaintext_password
@@ -4075,5 +4094,17 @@ mod security_tests {
         let sql = substitute_params("SELECT 'it''s', $1", &[23], &[Some("7".into())])
             .expect("substitute");
         assert!(sql.ends_with(", 7"), "escaped quotes confused $1: {sql}");
+    }
+
+    #[test]
+    fn non_loopback_trust_is_rejected() {
+        let listener = TcpListener::bind("0.0.0.0:0").expect("bind wildcard");
+        let options = Arc::new(ServerOptions::default());
+        let error = serve_with_options(PathBuf::from("unused.db"), listener, options)
+            .expect_err("non-loopback Trust must be refused");
+        assert!(
+            error.to_string().contains("non-loopback"),
+            "unexpected error: {error}"
+        );
     }
 }
