@@ -7,7 +7,6 @@
 //! 新进程只信磁盘：重算语料内容级指纹与索引 SHA、逐图比对 TTX 哈希/PSNR/最大误差、
 //! 重编码后逐字节比对、重查采样一致性。任一不符写 `pack.verify.reject.json` 并退出码 1；
 //! 全过写 `pack.verify.json`。
-
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -280,6 +279,7 @@ fn run() -> Result<i32, String> {
             "pack.verify.json"
         }));
     }
+    trit_texture::output::reject_symlink(&vp)?;
     std::fs::write(&vp, body).map_err(|e| format!("写复核记录 {}: {e}", vp.display()))?;
     println!(
         "复核记录 {}（{}）",
