@@ -6608,7 +6608,11 @@
     },
     {
       "file": "crates/trit-wspace/src/codec.rs",
-      "lines": 320
+      "lines": 302
+    },
+    {
+      "file": "crates/trit-wspace/src/codec/sizes.rs",
+      "lines": 68
     },
     {
       "file": "crates/trit-wspace/src/dare.rs",
@@ -7129,6 +7133,10 @@
     {
       "file": "crates/trit-wspace/tests/wsp4.rs",
       "lines": 178
+    },
+    {
+      "file": "crates/trit-wspace/tests/wsp_bounds.rs",
+      "lines": 10
     },
     {
       "file": "crates/trit-wspace/tests/wspm.rs",
