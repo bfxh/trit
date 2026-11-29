@@ -7211,6 +7211,10 @@
       "lines": 469
     },
     {
+      "file": "crates/trit-wspace/tests/join_artifact_path.rs",
+      "lines": 57
+    },
+    {
       "file": "crates/trit-wspace/tests/learned.rs",
       "lines": 202
     },
