@@ -1803,6 +1803,7 @@
     "crates/trit-simd/src/lib.rs::type::Backend": 0,
     "crates/trit-simd/src/lib.rs::type::Rng": 0,
     "crates/trit-simd/src/lib.rs::type::SimdError": 0,
+    "crates/trit-splat/src/bin/splat-render/cli/gt/decode/tests.rs::type::Temp": 0,
     "crates/trit-splat/src/camera.rs::type::CameraFrame": 2,
     "crates/trit-splat/src/camera.rs::type::Intrinsics": 6,
     "crates/trit-splat/src/camera.rs::type::Transforms": 2,
