@@ -12,7 +12,6 @@ pub(super) fn mean_psnr(metrics: &[(usize, Option<f64>)]) -> Option<f64> {
     }
     Some(values.iter().sum::<f64>() / values.len() as f64)
 }
-
 pub(super) fn db_label(db: f64) -> String {
     if db.is_infinite() {
         "∞ dB".into()
@@ -41,6 +40,7 @@ pub(super) fn write_psnr_json(
         "mean_db": mean.filter(|v| v.is_finite()),
         "mean_infinite": mean.map(|v| v.is_infinite()).unwrap_or(false),
     });
+    crate::guard::reject_symlink(path)?;
     std::fs::write(
         path,
         serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?,
