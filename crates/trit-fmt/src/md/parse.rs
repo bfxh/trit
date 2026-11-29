@@ -2,14 +2,12 @@
 //!
 //! 只做**块级**；行内文本保持原样，只折叠代码段之外的连续空格。
 //! 不认识的构造返回 `Unsupported`——不猜、不静默改写。
-
 use super::table::try_table;
 use super::{Block, List, ListItem};
 use crate::FormatError;
-
 mod depth;
+mod indent;
 mod quote;
-
 pub(crate) fn parse_document(source: &str) -> Result<Vec<Block>, FormatError> {
     let lines: Vec<String> = source
         .split('\n')
@@ -164,7 +162,7 @@ fn collect_fence(lines: &[String], start: usize, fence: char, run: usize) -> (St
         }
         let line = &lines[i];
         let cut = leading_spaces(line).min(indent);
-        body.push_str(&line[cut..]);
+        body.push_str(indent::strip(line, cut));
         body.push('\n');
         i += 1;
     }
@@ -343,7 +341,7 @@ fn collect_list(
                 }
                 blanks = 0;
                 let cut = marker.content_indent.min(indent);
-                item_lines.push(line[cut..].to_owned());
+                item_lines.push(indent::strip(line, cut).to_owned());
                 j += 1;
                 continue;
             }
@@ -425,7 +423,7 @@ fn collect_indented_code(lines: &[String], start: usize) -> (String, usize) {
             .nth(4)
             .map(|(index, _)| index)
             .unwrap_or(line.len());
-        body.push_str(&line[cut..]);
+        body.push_str(indent::strip(line, cut));
         body.push('\n');
         i += 1;
     }

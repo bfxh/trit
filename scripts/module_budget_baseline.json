@@ -2188,11 +2188,15 @@
     },
     {
       "file": "crates/trit-fmt/src/md/parse.rs",
-      "lines": 701
+      "lines": 699
     },
     {
       "file": "crates/trit-fmt/src/md/parse/depth.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-fmt/src/md/parse/indent.rs",
+      "lines": 25
     },
     {
       "file": "crates/trit-fmt/src/md/parse/quote.rs",
@@ -2249,6 +2253,10 @@
     {
       "file": "crates/trit-fmt/tests/markdown_list_depth.rs",
       "lines": 10
+    },
+    {
+      "file": "crates/trit-fmt/tests/markdown_tabs.rs",
+      "lines": 15
     },
     {
       "file": "crates/trit-fmt/tests/number_syntax.rs",
