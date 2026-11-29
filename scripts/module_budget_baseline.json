@@ -4308,7 +4308,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/glb.rs",
-      "lines": 104
+      "lines": 103
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/light.rs",
@@ -4345,6 +4345,10 @@
     {
       "file": "crates/trit-parts/src/bin/parts_3d/occ.rs",
       "lines": 469
+    },
+    {
+      "file": "crates/trit-parts/src/bin/parts_3d/output_guard.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/preview.rs",

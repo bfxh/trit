@@ -7,7 +7,6 @@
 //! 输入是 `objects.manifest.json`（`export-objects` 的产物）；输出 `composed.ply`
 //! 与 `compose.manifest.json`（每对象 yaw/平移/世界包围盒 + 门：穿插体积 0、覆盖率）。
 //! 这是确定性基线；学习的布局策略是 N4 后续。
-
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -145,8 +144,9 @@ pub(crate) fn compose_scene_cmd(argv: &[String]) {
         .sum();
     let gate_ok = overlap <= 1e-12 && cov >= cov_min;
 
-    std::fs::create_dir_all(&out).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
     let ply = out.join("composed.ply");
+    output_guard::reject(&ply).unwrap_or_else(|e| fail(&e));
     write_ply_3dgs(&ply, &composed).unwrap_or_else(|e| fail(&e));
     let bytes = std::fs::metadata(&ply).map(|m| m.len()).unwrap_or(0);
     let sha = trit_core::fingerprint::file_sha256(&ply).unwrap_or_default();
@@ -212,7 +212,7 @@ pub(crate) fn compose_scene_cmd(argv: &[String]) {
         composed.len()
     );
     let mp = out.join("compose.manifest.json");
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("清单 {}", mp.display());
 }
 

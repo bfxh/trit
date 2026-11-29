@@ -57,7 +57,7 @@ pub(crate) fn tex_quilt_cmd(argv: &[String]) {
         for v in &out {
             bytes.push((v.clamp(0.0, 1.0) * 255.0) as u8);
         }
-        std::fs::write(&outp, bytes).unwrap_or_else(|e| fail(&format!("{outp}: {e}")));
+        output_guard::write_bytes(&outp, bytes).unwrap_or_else(|e| fail(&e));
         println!("写出 {outp}");
     }
 }

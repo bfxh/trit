@@ -41,10 +41,9 @@ pub(crate) fn export_glb_cmd(argv: &[String]) {
         if spin > 0.0 { Some(spin) } else { None },
     );
     if let Some(parent) = out.parent() {
-        std::fs::create_dir_all(parent)
-            .unwrap_or_else(|e| fail(&format!("{}: {e}", parent.display())));
+        output_guard::ensure_dir(parent).unwrap_or_else(|e| fail(&e));
     }
-    std::fs::write(&out, &bytes).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    output_guard::write_bytes(&out, &bytes).unwrap_or_else(|e| fail(&e));
     println!(
         "GLB {}：{} 个对象 / {} 顶点 / {} 面 / {} B",
         out.display(),
@@ -99,6 +98,6 @@ pub(crate) fn export_glb_cmd(argv: &[String]) {
     let mut mp = out.as_os_str().to_owned();
     mp.push(".manifest.json");
     let mp = PathBuf::from(mp);
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("清单 {}", mp.display());
 }

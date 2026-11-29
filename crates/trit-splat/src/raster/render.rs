@@ -12,17 +12,13 @@
 //! **背景**：CLI 默认纯黑，与 Brush / gaussian-splatting 的 eval 一致；
 //! 训练时背景已经烘进 splat，若再把 GT 边界均值垫在底下，半透明像素
 //! 会被整体提亮（synthetic-orbit 实测 30.2→33.3 dB）。
-
 use crate::Frame;
-
 use crate::camera::Intrinsics;
 use crate::math::Mat4;
 use crate::ply::RawGaussian;
 use crate::splat::{ScreenGaussian, project};
-
 use depth::render_depth;
 use tail::tail_visible;
-
 mod depth;
 mod tail;
 
@@ -85,9 +81,13 @@ fn render_impl(
             ]);
         }
         let bytes: Vec<u8> = rows.iter().flat_map(|v| v.to_le_bytes()).collect();
-        match std::fs::write(&dump_path, &bytes) {
-            Ok(_) => println!("SPLAT_DUMP 写出 {} 颗 → {dump_path}", splats.len()),
-            Err(e) => eprintln!("SPLAT_DUMP 写出失败: {e}"),
+        if std::fs::symlink_metadata(&dump_path).is_ok_and(|m| m.file_type().is_symlink()) {
+            eprintln!("SPLAT_DUMP 目标是符号链接，拒绝写入: {dump_path}");
+        } else {
+            match std::fs::write(&dump_path, &bytes) {
+                Ok(_) => println!("SPLAT_DUMP 写出 {} 颗 → {dump_path}", splats.len()),
+                Err(e) => eprintln!("SPLAT_DUMP 写出失败: {e}"),
+            }
         }
     }
 

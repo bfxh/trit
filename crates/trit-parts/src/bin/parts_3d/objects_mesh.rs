@@ -8,10 +8,8 @@
 //!
 //! 每对象一份 `obj-<id>.obj/.mtl/.png`（局部坐标，可单独编辑）；给 `--layout` 时再写
 //! `scene.obj/scene.mtl`（按合成布局的 yaw/平移变换顶点，`g obj-<id>` 分组，保留对象边界）。
-
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
-
 use trit_parts::data::{read_npy_i32, read_rgb, write_rgb};
 use trit_parts::fuse::View;
 use trit_parts::geo::{Camera, read_npy_f32};
@@ -151,7 +149,7 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
     if ids.is_empty() {
         fail("对象清单为空");
     }
-    std::fs::create_dir_all(&out).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
     let out = out
         .canonicalize()
         .unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
@@ -190,8 +188,10 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
     for b in &built {
         let stem = format!("obj-{}", b.id);
         let png = out.join(format!("{stem}.png"));
+        output_guard::reject(&png).unwrap_or_else(|e| fail(&e));
         write_rgb(&png, b.atlas.w, b.atlas.h, &b.atlas.img).unwrap_or_else(|e| fail(&e));
         let obj = out.join(format!("{stem}.obj"));
+        output_guard::reject(&obj).unwrap_or_else(|e| fail(&e));
         trit_parts::uv::write_obj(&obj, &b.mesh, &b.atlas.uv, &format!("{stem}.png"))
             .unwrap_or_else(|e| fail(&e));
         let mtl = out.join(format!("{stem}.mtl"));
@@ -294,6 +294,6 @@ pub(crate) fn objects_mesh_cmd(argv: &[String]) {
         entries.join(", ")
     );
     let mp = out.join("objects-mesh.manifest.json");
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("清单 {}", mp.display());
 }
