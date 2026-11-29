@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use super::pattern::TestPattern;
 use crate::circuit::{Circuit, CircuitError};
-use crate::pattern::TestPattern;
 
 pub(crate) fn minimum_cover(
     sets: &[(u64, u64)],

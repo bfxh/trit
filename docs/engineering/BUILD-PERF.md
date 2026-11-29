@@ -50,6 +50,14 @@ target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC
   多 worktree 的快速切换靠的是增量编译（已默认开启）+ 24 核并行，而不是缓存。
   CI 表面上"每次同一路径"，可这个前提从未兑现：workflow 只装了 sccache 二进制、没接到 rustc 上，
   收益一次也没有发生（见 §8「归因更正」）。
+- **2026-11-29 本机复测**：`sccache --show-stats` 总命中率 **55.83%**（Rust **53.69%**、C/C++ 100%），
+  缓存 **3.0 GiB / 上限 10 GiB**；非缓存原因里 `incremental` 360 次、`crate-type (bin)` 96 次。
+  结论：日常 `dev` 仍应保留增量编译，不为追 sccache 命中率把它关掉；`lean`/CI 这种无增量场景才更适合吃 sccache。
+- **同日 basedirs 补齐**：此前 `SCCACHE_BASEDIRS` 只列 target 根；现已加入主 worktree 与 8 个
+  `trit-*` / `wt/verify-point-ops` 源码根，避免源码绝对路径不同导致跨 worktree 键不同。
+  重启 sccache 后复测一次 `lean` 构建：38 个请求中 `multiple input files` 16、`incremental` 15、
+  `crate-type (bin)` 4，仍全部不可缓存。结论：basedirs 只解决路径归一化，不能把不可缓存请求变可缓存；
+  命中率仍由增量和 bin 主导，不再宣称扩展 basedirs 带来收益。
 
 停用方法：删掉用户级 cargo 配置里 `[build] rustc-wrapper` 两行，或用
 `RUSTC_WRAPPER=` 单次覆盖；没有其它副作用。
@@ -157,12 +165,14 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 - **本机自动层**：`.git/hooks/trit-hooks.py`（post-checkout，不入库的本机资产）在
   checkout/worktree add 时幂等生成 `.cargo/config.toml`；条件：策略根（产物盘的
   `cargo-target/` 目录）存在 + 顶层有 `Cargo.toml` + 配置尚不存在。生成失败静默，钩子永不阻塞 checkout。
-- **入库层**：`scripts/wt_target.py`（`--all` / `--status` / `--self-test`）把同样的
-  逻辑做成可复制、可审计的批量工具；`.gitignore` 收 `.cargo/config.toml`；
-  `AGENTS.md` 工程口径加一行指引。新 clone 没有本机钩子时用它补齐。
+- **入库层**：`scripts/wt_target.py`（`--all` / `--status` / `--status --sizes` / `--orphans` / `--prune-orphans` / `--cache-report` / `--prune-caches` / `--self-test`）把同样的
+  逻辑做成可复制、可审计的批量工具；`--status --sizes` 同时显示每个 worktree 的 target 体积和孤儿候选，
+  `--orphans` 只报告没有同名 worktree、也没有同名代码检出的 `trit-*` target，`--prune-orphans` 才显式删除；
+  `--cache-report` 报告 `.trit-cache`，`--prune-caches` 才显式 prune；
+  `.gitignore` 收 `.cargo/config.toml`；`AGENTS.md` 工程口径加一行指引。新 clone 没有本机钩子时用它补齐。
 
 仍然每 worktree 独立 target 目录，不共享（§3：共享 = cargo 锁竞争 + 指纹互相失效）；
-`SCCACHE_BASEDIRS` 已含产物盘的策略根，跨目录重建有 sccache 兜底。
+`SCCACHE_BASEDIRS` 已含产物盘策略根和 9 个 worktree 源码根，跨目录重建有 sccache 兜底；实测仍受不可缓存请求限制（§3）。
 
 ## 10. 构建瘦身：收窄补缺口、GPU 冒烟并行、调试信息减重（2026-11-15 落地）
 
@@ -247,3 +257,27 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 
 **回滚**：每一项都是独立的一处——`NEUTRAL_DIRS` 置空、ci.yml 两步并回一步、删掉 `Cargo.toml`
 末尾两段 profile、设 `TRIT_NO_AUTO_RECLAIM=1`。
+
+### 10.1 SAT 可选、最小 `clap` + `lean` 构建档（2026-11-29 落地）
+
+`trit-circuit` 把 ATPG/bridge/X-pessimism 收进 `sat` feature（默认开启），`trit-build` 用 `default-features = false` 消费。关 SAT 后 `trit-circuit` 依赖树 **53 → 20** 个包（含根包）。`trit-build` 的 `clap` 再改成 `std / derive / help / usage / error-context / suggestions` 最小集，去掉彩色终端链，依赖树 **50 → 39** 个包；`varisat` 与 `anstream` 都不再进图。
+
+根 `Cargo.toml` 增加 `[profile.lean]`（继承 dev，`incremental = false`、`debug = false`）。隔离 target 干净构建 `trit-build` 的单包口径：
+
+| 档位 | target 体积 | 备注 |
+|---|---|---|
+| `dev`（无 SAT + 最小 clap） | 211.8 MiB | 保留增量、本仓行号表 |
+| `lean`（无 SAT + 最小 clap） | 114.9 MiB | 无增量、无本仓 debug |
+| 改造前 `dev` 记录 | 327.8 MiB | 上一轮同口径，只作参考 |
+
+用法：`cargo build --profile lean -p trit-build`。全工作区主 target 当前约 2.0 GiB（清理 `trit-build` 旧产物后复测）；`lean` 档不生成增量目录。过期根 `target` 963.7 MiB、孤儿 `E:/cargo-target/trit-agent-kernel` 31.2 GB 已删，`E:` 余量从 0 回到 78.2 GiB。完整说明与测试读数见 `docs/reference/TERNARY-TOOLCHAIN.md` §14.1。
+
+孤儿 target 现在由 `python scripts/wt_target.py --orphans` 只报告，`--prune-orphans` 才显式删除；判定要求既没有同名 worktree、也没有同名代码检出（防止把 `E:/trit-agent-kernel` 这类外部 clone 的 target 误删）。2026-11-29 实测该目录对应仍有一个外部 clone 和正在合并 PR 的进程，因此保留未动。
+
+缓存维护新增显式入口：`--no-cache` 一次性构建不写 `.trit-cache`；`--cache top --cache-top N` 按 `stored` 字节列出最大 blob；`--cache-prune-after` 在构建成功后按 `--cache-keep` 顺手 prune；`--cache-max-bytes M` 再按“最新清单优先 + 唯一 blob 存储字节”压到预算内。默认行为不变，只有显式传参才生效。
+
+`--verify-c` 和 `--verify-hdl` 都不再进缓存键：同一产物命中后只补跑这次请求的验证，并把 `verified` 写回 `build.json` / manifest。C 对拍写回 `verified.c`；HDL 从 `truth.tritbin` 重建 `design_tb.v` / `expected.mem` 后跑 iverilog，写回 `verified.hdl`。`--verify-hdl` 与 `--emit-verilog` 共用 `design.v` 的缓存键，tb/mem 不再分裂产物缓存。
+
+`wt_target.py` 增加 `.trit-cache` 巡检：`--status --sizes --cache-report` 报告目录、manifest 数和体积；`--prune-caches --cache-keep N [--cache-max-bytes M]` 显式调用 `trit-build --cache prune`，不删任何东西除非显式加 `--prune-caches`。公共 CI 不持久化 `out/`，所以 CI 不跑真实 prune；`.github/workflows/ci.yml` 新增无条件的 `wt_target --self-test` 门，覆盖 prune 参数拼装、每个缓存目录调用一次和缺 `trit-build` 失败分支，脚本单独改动也能被拦住。跨 job 保留产物的流水线可在构建命令后加 `--cache-prune-after --cache-keep N`，或单独跑 `--cache prune` / `wt_target` 巡检。
+
+2026-11-29 测试补强：`trit-build` 从 191 增到 **227 passed / 1 ignored**，新增 36 个测试；其中 54 组随机表达式在 kleene/lukasiewicz/bochvar 上用独立 `trit_eval` oracle 逐行对拍，另有缓存多清单/预算/损坏恢复、CLI 契约和 `wt_target` 27/27 自测。

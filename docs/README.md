@@ -31,6 +31,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [DESIGN.md](positioning/DESIGN.md) | 设计与定位：可嵌入、可判红的三值推理底座；系统分层与表示不变量 |
+| [FRONTIER.md](positioning/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计、上帝对象上下游全禁、质量不变的超越 |
 | [SCOPE.md](positioning/SCOPE.md) | 仓库边界：收什么、不收什么（数据 / 二进制 / 跨仓分工） |
 | [LAYERS.md](positioning/LAYERS.md) | 新代码归位判据（算子 / 算法 / 学习 / 生产链）+ `scripts/layers.py` |
 | [TERNARY-BOUNDARIES.md](positioning/TERNARY-BOUNDARIES.md) | 三进制四类问题不能混谈（A 红利 / B 模拟税 / C 路径依赖 / D 基数无关） |
@@ -189,6 +190,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [S-YARA-FULL.md](AGENT-TASKS/S-YARA-FULL.md) | S 级任务：YARA 完整语义（官方引擎差分 + 三值性质测试 + 性能预算三条同时成立） |
+| [S-FRONTIER-FORMATTER.md](AGENT-TASKS/S-FRONTIER-FORMATTER.md) | S 级任务：prettier 类格式化器的 Rust 重写（oracle DIFF 0 + 幂等 + 吞吐/内存超越 + 负结果入册） |
 | [HANDOFF-YARA-EXPR.md](HANDOFF-YARA-EXPR.md) | 交接包：YARA 完整表达式语言 + 模块对象模型（起点 `feat/pe-sections`，验收 = 官方 4.5.4 DIFF 0） |
 | [HANDOFF-BITPLANE-BACKWARD-FRONTEND.md](HANDOFF-BITPLANE-BACKWARD-FRONTEND.md) | 前端交接：位平面反向 `dX` 的页面结构、数据契约、读数、禁止文案与验收清单（浏览器面，不是 YARA 解析前端） |
 

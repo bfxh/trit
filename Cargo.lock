@@ -2203,6 +2203,7 @@ dependencies = [
  "anyhow",
  "bytemuck",
  "clap",
+ "flate2",
  "naga",
  "pollster",
  "serde_json",

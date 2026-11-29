@@ -104,7 +104,7 @@ def build(src: pathlib.Path) -> dict[str, str]:
 def write(files: dict[str, str]) -> None:
     SNAPSHOT.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
-        (SNAPSHOT / name).write_text(content, encoding="utf-8")
+        (SNAPSHOT / name).write_text(content, encoding="utf-8", newline="\n")
     print(f"快照已写：{SNAPSHOT.relative_to(ROOT).as_posix()}（{len(files)} 个文件）")
 
 

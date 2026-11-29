@@ -5,6 +5,11 @@
   python scripts/wt_target.py                 # 对当前 worktree 幂等生成
   python scripts/wt_target.py --all           # 对 `git worktree list` 全部幂等生成
   python scripts/wt_target.py --status        # 只报告，不写
+  python scripts/wt_target.py --status --sizes # 报告配置、target 体积和孤儿候选
+  python scripts/wt_target.py --orphans       # 只报告没有 worktree 的 `trit-*` target
+  python scripts/wt_target.py --prune-orphans # 显式删除上述孤儿 target（危险，默认不删）
+  python scripts/wt_target.py --status --sizes --cache-report  # 额外巡检 .trit-cache
+  python scripts/wt_target.py --status --sizes --cache-report --prune-caches --cache-keep 64  # 显式 prune
   python scripts/wt_target.py --self-test
 
 背景（docs/engineering/BUILD-PERF.md §3）：
@@ -26,12 +31,16 @@
 
 from __future__ import annotations
 
+import json
 import os
 import pathlib
+import re
+import shutil
 import subprocess
 import sys
 
 MARKER = "# local policy: build artifacts on E:"
+TARGET_DIR_RE = re.compile(r'^\s*(?:build\.)?target-dir\s*=\s*["\']([^"\']+)["\']', re.MULTILINE)
 
 
 def target_root(env: dict | None = None) -> pathlib.Path:
@@ -66,6 +75,24 @@ def ensure(top: pathlib.Path, root: pathlib.Path) -> str:
     return "written"
 
 
+def configured_target(top: pathlib.Path) -> pathlib.Path | None:
+    """读 `.cargo/config.toml` 的 `target-dir`；相对路径按 worktree 顶层解析。"""
+    try:
+        text = (top / ".cargo" / "config.toml").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    match = TARGET_DIR_RE.search(text)
+    if match is None:
+        return None
+    target = pathlib.Path(match.group(1))
+    return target if target.is_absolute() else top / target
+
+
+def target_dir(top: pathlib.Path, root: pathlib.Path) -> pathlib.Path:
+    """worktree 的 target 路径：优先配置，缺配置时按策略根/<树名> 推断。"""
+    return configured_target(top) or (root / top.name)
+
+
 def worktree_roots(repo: pathlib.Path) -> list[pathlib.Path]:
     """`git worktree list` 的顶层路径（含主 worktree）。"""
     out = subprocess.run(
@@ -80,6 +107,143 @@ def worktree_roots(repo: pathlib.Path) -> list[pathlib.Path]:
     return tops
 
 
+def orphan_targets(
+    root: pathlib.Path,
+    tops: list[pathlib.Path],
+    code_roots: list[pathlib.Path] | None = None,
+) -> list[pathlib.Path]:
+    """策略根下既没有同名 worktree、也没有同名代码检出的 `trit-*` target。
+
+    只认 `trit-` 前缀，避免把 `debug`、`spzcmp` 等非项目目录当孤儿；主 target
+    `trit` 本身不带连字符，也不会被误删。`code_roots` 用来识别同一台机器上的
+    外部 clone（例如 `E:/trit-agent-kernel` 对应 `E:/cargo-target/trit-agent-kernel`），
+    这类 target 仍在被别的仓库使用，不能按“worktree 清单里没有”就判孤儿。
+    """
+    if not root.is_dir():
+        return []
+    names = {top.name.casefold() for top in tops}
+    checkouts = [pathlib.Path(p) for p in (code_roots or [])]
+    return sorted(
+        child
+        for child in root.iterdir()
+        if child.is_dir()
+        and child.name.casefold().startswith("trit-")
+        and child.name.casefold() not in names
+        and not any((checkout / child.name).is_dir() for checkout in checkouts)
+    )
+
+
+def tree_bytes(path: pathlib.Path) -> int:
+    """目录递归字节数；读不到的条目跳过，不因单个文件失败中断。"""
+    total = 0
+    for entry in path.rglob("*"):
+        try:
+            if entry.is_file():
+                total += entry.stat().st_size
+        except OSError:
+            continue
+    return total
+
+
+def human_bytes(value: int) -> str:
+    units = ("B", "KiB", "MiB", "GiB", "TiB")
+    size = float(value)
+    for unit in units:
+        if size < 1024 or unit == units[-1]:
+            return f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{value} B"
+
+
+CACHE_SKIP_DIRS = {".git", "target", "node_modules", ".venv", "venv", "vendor", ".trit-cache"}
+
+
+def find_cache_dirs(top: pathlib.Path) -> list[pathlib.Path]:
+    """在 worktree 里找 `<out>/.trit-cache`；跳过 .git/target/node_modules 等大目录。"""
+    found: list[pathlib.Path] = []
+    for root, dirs, _ in os.walk(top):
+        dirs[:] = [name for name in dirs if name not in CACHE_SKIP_DIRS]
+        cache = pathlib.Path(root) / ".trit-cache"
+        if cache.is_dir():
+            found.append(cache)
+            if ".trit-cache" in dirs:
+                dirs.remove(".trit-cache")
+    return found
+
+
+def cache_summary(cache: pathlib.Path) -> tuple[int, int]:
+    """返回（manifest 数，目录总字节）。"""
+    manifests = sum(1 for path in cache.glob("*.json") if path.is_file())
+    return manifests, tree_bytes(cache)
+
+
+def trit_build_bin(repo: pathlib.Path, root: pathlib.Path) -> pathlib.Path | None:
+    """找本机 trit-build；优先环境变量，其次当前 worktree 的 debug target。"""
+    env = os.environ.get("TRIT_BUILD_BIN")
+    if env:
+        candidate = pathlib.Path(env)
+        return candidate if candidate.is_file() else None
+    for base in (target_dir(repo, root), target_root() / repo.name):
+        for name in ("trit-build.exe", "trit-build"):
+            candidate = base / "debug" / name
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def prune_caches(
+    repo: pathlib.Path, root: pathlib.Path, caches: list[pathlib.Path], keep: int, max_bytes: int | None
+) -> int:
+    """显式调用 trit-build --cache prune；返回失败数。"""
+    binary = trit_build_bin(repo, root)
+    if binary is None:
+        print("prune-caches: 找不到 trit-build（先 cargo build -p trit-build，或设 TRIT_BUILD_BIN）")
+        return 1
+    failures = 0
+    for cache in caches:
+        cmd = [
+            str(binary),
+            "--cache",
+            "prune",
+            "--cache-keep",
+            str(max(1, keep)),
+            "--out",
+            str(cache.parent),
+        ]
+        if max_bytes is not None:
+            cmd.extend(["--cache-max-bytes", str(max_bytes)])
+        out = subprocess.run(
+            cmd, cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace"
+        )
+        if out.returncode != 0:
+            failures += 1
+            print(f"prune-caches: {cache.parent} 失败：{out.stderr.strip()}")
+            continue
+        try:
+            report = json.loads(out.stdout.strip())
+            print(
+                f"prune-caches: {cache.parent} kept={report.get('kept_manifests')} "
+                f"removed={report.get('removed_manifests')} "
+                f"stored={human_bytes(int(report.get('kept_stored_bytes', 0)))}"
+            )
+        except (ValueError, TypeError):
+            print(f"prune-caches: {cache.parent} {out.stdout.strip()}")
+    return failures
+
+
+def prune_orphans(orphans: list[pathlib.Path]) -> int:
+    """显式删除孤儿 target；返回失败数。"""
+    failures = 0
+    for path in orphans:
+        shutil.rmtree(path, ignore_errors=True)
+        state = "有残留（可能有进程占着文件）" if path.exists() else "已删"
+        print(f"$ rmtree {path}  {state}")
+        if path.exists():
+            failures += 1
+    return failures
+
+
+
 def run(args: list[str], env: dict | None = None) -> int:
     root = target_root(env)
     if "--self-test" in args:
@@ -87,8 +251,12 @@ def run(args: list[str], env: dict | None = None) -> int:
     repo = pathlib.Path.cwd()
     if "--root" in args:
         repo = pathlib.Path(args[args.index("--root") + 1]).resolve()
-    tops = worktree_roots(repo) if "--all" in args else [repo]
-    status_only = "--status" in args
+    all_tops = worktree_roots(repo)
+    tops = all_tops if "--all" in args else [repo]
+    cache_flags = "--cache-report" in args or "--prune-caches" in args
+    status_only = "--status" in args or cache_flags
+    sizes = "--sizes" in args
+    orphan_flags = "--orphans" in args or "--prune-orphans" in args or "--status" in args
     changed = 0
     for top in tops:
         if status_only:
@@ -98,7 +266,56 @@ def run(args: list[str], env: dict | None = None) -> int:
             state = ensure(top, root)
         if state == "written":
             changed += 1
-        print(f"{state:>20}  {top}")
+        prefix = f"{human_bytes(tree_bytes(target_dir(top, root))):>10}  " if sizes else ""
+        print(f"{prefix}{state:>20}  {top}")
+    if orphan_flags:
+        code_roots = sorted({top.parent for top in all_tops} | {repo.parent, root.parent})
+        orphans = orphan_targets(root, all_tops, code_roots)
+        print(
+            f"orphan_candidates: {len(orphans)} "
+            f"(root={root}, worktrees={len(all_tops)}, code_roots={len(code_roots)})"
+        )
+        for path in orphans:
+            print(f"  {human_bytes(tree_bytes(path)):>10}  {path}")
+        if "--prune-orphans" in args:
+            if not orphans:
+                print("orphan_candidates: 无可删除目录")
+            else:
+                failures = prune_orphans(orphans)
+                if failures:
+                    print(f"prune-orphans: {failures} 项有残留")
+                    return 1
+                print(f"prune-orphans: 已删 {len(orphans)} 项")
+    if cache_flags:
+        caches = [cache for top in tops for cache in find_cache_dirs(top)]
+        total_bytes = sum(cache_summary(cache)[1] for cache in caches)
+        print(
+            f"build_caches: {len(caches)} dirs, {human_bytes(total_bytes)} "
+            f"(worktrees={len(tops)})"
+        )
+        for cache in caches:
+            manifests, bytes_used = cache_summary(cache)
+            print(f"  {human_bytes(bytes_used):>10}  manifests={manifests:<5} {cache}")
+        if "--prune-caches" in args:
+            keep = 64
+            if "--cache-keep" in args:
+                try:
+                    keep = int(args[args.index("--cache-keep") + 1])
+                except (IndexError, ValueError):
+                    print("prune-caches: --cache-keep 需要一个整数")
+                    return 1
+            max_bytes = None
+            if "--cache-max-bytes" in args:
+                try:
+                    max_bytes = int(args[args.index("--cache-max-bytes") + 1])
+                except (IndexError, ValueError):
+                    print("prune-caches: --cache-max-bytes 需要一个整数")
+                    return 1
+            failures = prune_caches(repo, root, caches, keep, max_bytes)
+            if failures:
+                print(f"prune-caches: {failures} 项失败")
+                return 1
+            print(f"prune-caches: 已处理 {len(caches)} 个缓存目录")
     if status_only:
         return 0
     print(f"wt_target: {changed} written, {len(tops)} scanned (root={root})")
@@ -106,12 +323,14 @@ def run(args: list[str], env: dict | None = None) -> int:
 
 
 def self_test() -> int:
-    """四条断言：生成 / 幂等 / 无 Cargo.toml 跳过 / 已存在不覆盖。"""
+    """断言生成 / 幂等 / 跳过 / 孤儿 target 识别与清理。"""
     import tempfile
 
     failures: list[str] = []
+    checks = [0]
 
     def expect(name: str, actual, expected) -> None:
+        checks[0] += 1
         if actual != expected:
             failures.append(name)
             print(f"FAIL {name}：期望 {expected!r}，实际 {actual!r}")
@@ -132,6 +351,73 @@ def self_test() -> int:
         expect("手工文件不被覆盖", ensure(wt, fake_root), "exists")
         expect("手工内容原样", (wt / ".cargo" / "config.toml").read_text(encoding="utf-8"), "# manual\n")
 
+        cache_wt = base / "wt-cache"
+        cache_dir = cache_wt / "out" / ".trit-cache"
+        cache_dir.mkdir(parents=True)
+        for index in range(2):
+            (cache_dir / f"{index}.json").write_text("{}", encoding="utf-8")
+        (cache_dir / "blobs").mkdir()
+        (cache_dir / "blobs" / "deadbeefdeadbeef").write_bytes(b"12345")
+        expect("发现 .trit-cache", find_cache_dirs(cache_wt), [cache_dir])
+        expect("manifest 数量", cache_summary(cache_dir)[0], 2)
+        expect("缓存目录体积非零", cache_summary(cache_dir)[1] > 0, True)
+
+        nested_cache = cache_wt / "crate" / "out" / ".trit-cache"
+        nested_cache.mkdir(parents=True)
+        (nested_cache / "nested.json").write_text("{}", encoding="utf-8")
+        (nested_cache / "blob").write_bytes(b"1234")
+        skipped_target = cache_wt / "target" / ".trit-cache"
+        skipped_target.mkdir(parents=True)
+        (skipped_target / "target.json").write_text("{}", encoding="utf-8")
+        skipped_git = cache_wt / ".git" / ".trit-cache"
+        skipped_git.mkdir(parents=True)
+        expect(
+            "递归发现缓存且跳过 target/.git",
+            sorted(find_cache_dirs(cache_wt)),
+            sorted([cache_dir, nested_cache]),
+        )
+        expect("多层缓存 manifest 数", cache_summary(nested_cache)[0], 1)
+        expect("多层缓存体积非零", cache_summary(nested_cache)[1] > 0, True)
+
+        # 用假 trit-build 验证 prune_caches 的参数拼装与失败分支，不执行真实构建。
+        fake_binary = base / "fake-trit-build.exe"
+        fake_binary.write_bytes(b"fake")
+
+        class FakeCompleted:
+            returncode = 0
+            stdout = '{"kept_manifests": 1, "removed_manifests": 0, "kept_stored_bytes": 7}'
+            stderr = ""
+
+        calls: list[list[str]] = []
+        old_bin = globals()["trit_build_bin"]
+        old_run = subprocess.run
+
+        def fake_bin(repo, root):
+            return fake_binary
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            return FakeCompleted()
+
+        globals()["trit_build_bin"] = fake_bin
+        subprocess.run = fake_run
+        try:
+            expect("prune_caches 成功", prune_caches(cache_wt, fake_root, [cache_dir, nested_cache], 3, 123), 0)
+            expect("prune_caches 每个目录一次", len(calls), 2)
+            expect("prune_caches 传 --cache-keep", "--cache-keep" in calls[0], True)
+            expect("prune_caches 传预算", "--cache-max-bytes" in calls[0], True)
+            expect("prune_caches 预算值", calls[0][calls[0].index("--cache-max-bytes") + 1], "123")
+        finally:
+            subprocess.run = old_run
+            globals()["trit_build_bin"] = old_bin
+
+        globals()["trit_build_bin"] = lambda repo, root: None
+        try:
+            expect("无 trit-build 返回失败", prune_caches(cache_wt, fake_root, [cache_dir], 3, None), 1)
+        finally:
+            globals()["trit_build_bin"] = old_bin
+
+
         plain = base / "wt-b"
         plain.mkdir()
         expect("无 Cargo.toml 跳过", ensure(plain, fake_root), "skip:no-cargo-toml")
@@ -140,9 +426,39 @@ def self_test() -> int:
         missing = base / "nowhere"
         expect("策略根不存在跳过", ensure(wt, missing), "skip:no-target-root")
 
+        # 孤儿 target：只认 `trit-*`，同名 worktree 保留，非项目目录忽略。
+        orphan_root = base / "orphan-targets"
+        orphan_root.mkdir()
+        live = orphan_root / "trit-live"
+        orphan = orphan_root / "trit-orphan"
+        non_project = orphan_root / "debug"
+        live.mkdir()
+        orphan.mkdir()
+        non_project.mkdir()
+        (orphan / "blob").write_bytes(b"12345")
+        external = base / "trit-orphan"
+        external.mkdir()
+        (external / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
+        expect(
+            "同名外部 clone 的 target 不算孤儿",
+            orphan_targets(orphan_root, [live], [base]),
+            [],
+        )
+        shutil.rmtree(external)
+        expect(
+            "孤儿 target 只列 trit-*",
+            [p.name for p in orphan_targets(orphan_root, [live])],
+            ["trit-orphan"],
+        )
+        expect("孤儿 target 不被当 live", orphan_targets(orphan_root, [live, orphan]), [])
+        expect("删除孤儿 target", prune_orphans([orphan]), 0)
+        expect("孤儿 target 已删", orphan.exists(), False)
+        expect("live target 保留", live.exists(), True)
+        expect("非项目目录保留", non_project.exists(), True)
+
     if failures:
         return 1
-    print("self-test: 7/7 passed")
+    print(f"self-test: {checks[0]}/{checks[0]} passed")
     return 0
 
 

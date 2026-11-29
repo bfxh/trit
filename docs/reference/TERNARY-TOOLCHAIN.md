@@ -83,19 +83,22 @@ M0 先做"语义/复核/增量"，打包密度留到 M2。
 ```bash
 # 源文件：第一行非注释内容 = 表达式
 printf '# demo\n(a & b) | !c\n' > demo.tri
-trit build demo.tri --out out
+trit build demo.tri --out out          # 默认 lean：expr.txt + truth.tritbin
+trit build demo.tri --out out --full   # 需要 truth.csv/lookup.c 时加 --full
 trit build demo.tri --out out          # cached=true
 trit build demo.tri --out out --check  # 校验产物哈希
 ```
+
+> 2026-11-29 起默认只写规范产物；`truth.csv` / `lookup.c` / `direct.c` / `design.v` 是派生面，用 `--full` 或 `--decode` 生成。
 
 实测结果（`crates/trit-cli/tests/build.rs`，3 条集成测试绿）：
 
 | 项 | 证据 |
 |---|---|
-| 3 变量 → 27 行真值表 | `truth.csv` 28 行（含表头） |
+| 3 变量 → 27 行真值表 | `--full` 下 `truth.csv` 28 行（含表头）；默认 lean 用 `truth.tritbin` 或 `--decode` 取回 |
 | `TRB2` 大小 | v3：19 字节固定头 + 名字段 3×(1+1) + 6 字节载荷 = **31 B**；v2（无名）17 B；M0 的 TRB1 是 35 B |
 | 变量名 | v3 存原名，`--decode` 重建的 CSV 表头与原表一致；v2 回退 `v0..vN` |
-| 主机对拍 | `lookup.c` 用 gcc 编译后 27/27 行与 `truth.csv` 一致 |
+| 主机对拍 | `--full` 下 `lookup.c` 用 gcc 编译后 27/27 行与 `truth.csv` 一致 |
 | 直算对拍 | `direct.c`（`--backend direct --verify-c`）用 cc 编译后 **531,441/531,441** 行与 `truth.csv` 一致（12 变量，本机 0.9 s） |
 | 直算 IR 优化 | 交换律规范化后镜像子式共用一个节点；`∧` / `∨` 再展平结合链、去重、排序后重建，镜像结合共用一条链；化简后再按结构 CSE 合并重新出现的同构子式；`prune_dead` 压缩孤儿并重编号；`((a & 1) & b) \| (a & b)` 由 7→3 条语句，`((a & c) & b) \| (a & (b & c))` 由 8→5 条、`direct.c` 705 B；12 变量仍 **531,441/531,441** 行通过 |
 | Verilog 直算 | `.v` 源也能开 `--backend direct` 或 `both`：从选中输出反向 DFS，只降扇入锥（其它输出不进 IR）；`NAND/NOR` 落 `Not(And/Or)`、`BUF` 直接别名、`XOR2` 单独一张表；K3/Ł3/B3 各 27/27 行 cc 对拍 |
@@ -197,7 +200,7 @@ trit-build --manifest jobs.json --jobs 4 --prefer binary  # 反过来支持二�
 本工具只做"选主输出 → 3^n 仿真 → 与表达式链路对拍 → 出同样的四件产物"。
 
 ```bash
-trit-build d.v --out out --expect "(a & b) | !c"   # 双链路对拍通过才产出
+trit-build d.v --out out --expect "(a & b) | !c" --full   # full 下 CSV 可逐字节对拍
 trit-build multi.v --out out --output z             # 多输出必须点名
 ```
 
@@ -243,7 +246,7 @@ trit-build e.tri --out out --emit-verilog         # design.v（K3/Ł3/B3 均可�
 ## 12. M3 实测：位并行算表 + e-graph 重写
 
 ```bash
-trit-build big.tri --out out        # 12 变量 = 531,441 行
+trit-build big.tri --out out --full   # 12 变量 = 531,441 行；下面的 CSV/lookup 读数是 full 模式
 ```
 
 **位并行**：每轮同时算 64 组赋值。门语义**不手写公式**——先从 `Algebra` 取该门在 3×3
@@ -258,7 +261,7 @@ trit-build big.tri --out out        # 12 变量 = 531,441 行
 重写跑到**不动点**（无新合并即停；`--egraph-rounds` 上限、`--egraph-node-limit` 兜底），
 提取支持 `--cost nodes|gates` 两种代价模型；整条链再用穷举复核一次。
 
-实测（release，本机 24 逻辑核，2026-11-08）：
+实测（release，本机 24 逻辑核，2026-11-08；下表是 `--full` 模式，CSV/lookup 仍会写盘）：
 
 | 项 | 读数 |
 |---|---|
@@ -275,7 +278,7 @@ trit-build big.tri --out out        # 12 变量 = 531,441 行
 与 `truth.csv` 对不上；M3 修正并补了 `^` 的导出对拍用例。
 
 **M3 仍未做（如实）**
-- 算表已不是瓶颈：端到端时间在 CSV / `lookup.c` / FNV 哈希 / 写 19.6 MB 盘，未优化。
+- full 模式算表已不是瓶颈：端到端时间在 CSV / `lookup.c` / FNV 哈希 / 写 19.6 MB 盘；默认 lean 模式跳过 CSV/lookup 后，端到端只剩算表、TRB2 编码与 manifest 写盘。
 - 多线程按行切块，没有按 e-class 切分；e-graph 仍无 e-matching 索引，大表达式重写开销未测。
 - 代价模型只有 nodes/gates 两档，没有面积/延迟/功耗权重。
 
@@ -305,13 +308,136 @@ trit-build e.tri --out out --cost gates
 jq '.verified.egraph' out/build.json
 
 # 6) 线程数不影响产物
-trit-build big.tri --out out --threads 1
-trit-build big.tri --out out2 --threads 8
+trit-build big.tri --out out --threads 1 --full
+trit-build big.tri --out out2 --threads 8 --full
 cmp out/truth.csv out2/truth.csv && cmp out/truth.tritbin out2/truth.tritbin
 ```
 
 **仍然不主张的**：GPU 导出是**查表内核**，不是把表达式综合成门级 GPU 电路；HDL 只跑
 iverilog 结构级仿真，没有综合/时序收敛；端到端构建仍被 19.6 MB CSV 写盘主导。
+
+## 14. 构建产物：默认 lean + 内容寻址 blob + gzip（2026-11-29 落地）
+
+构建存储现在分两层：**产物层**和**缓存层**。产物层默认只写规范产物；缓存层不追求“多存历史”，追求“同内容只存一次、能压、能回收”。
+
+```bash
+trit-build big.tri --out out              # 默认 lean：expr.txt + truth.tritbin + build.json
+trit-build big.tri --out out --full       # 额外写 CSV/lookup.c/direct.c 等派生面
+trit-build big.tri --out out --compact    # 显式 lean（默认行为，保留兼容）
+trit-build big.tri --out out --no-cache   # 一次性构建：只写 out/，不写 .trit-cache
+trit-build --cache stats --out out        # 逻辑/唯一/实际字节、manifest 数/字节、去重/压缩节省
+trit-build --cache gc --out out           # 删没有 manifest 引用的 blob
+trit-build --cache prune --cache-keep 64 --out out  # 只留最近 64 份 manifest，再回收旧 blob
+trit-build --cache prune --cache-max-bytes 1073741824 --out out  # 按 blob 存储字节预算回收旧 manifest
+trit-build --cache top --cache-top 10 --out out     # 按 stored 字节列出最大的 10 个 blob
+trit-build big.tri --out out --cache-prune-after --cache-keep 64  # 构建成功后顺手 prune
+trit-build big.tri --out out --cache-prune-after --cache-max-bytes 536870912  # 构建后压到 512 MiB
+trit-build --decode out/truth.tritbin --out dec  # 用规范产物重生成 CSV/lookup.c
+```
+
+实现口径：
+
+- `<out>/.trit-cache/blobs/<hash>[.gz]` 是内容寻址 blob；相同内容只写一次。
+- 文本产物 gzip 冷存；压缩不划算时存 raw。
+- `build.json` / `.trit-cache/<key>.json` 的每个产物记录 `bytes / hash / stored`。
+- 产物缺失时 `cache_hit` 从 blob 物化；产物被篡改仍判 miss，走重建。
+- `.trit-cache/<key>.json` 会随源/选项变化累积；`--cache gc` 会把旧清单当引用，blob 永远删不掉。`--cache prune --cache-keep N` 按 mtime 只留最新 N 份清单，再回收无引用 blob；`--cache-max-bytes M` 再按“最新清单优先 + 唯一 blob 存储字节”压到预算内（第一份超大清单仍保留，不会把缓存清空）；`build.json` 不在缓存目录，不动。
+- **`--no-cache`**：一次性构建只把产物写进 `out/`，不建 `.trit-cache`、不写 manifest；适合 CI/演示/明确不二次构建的场景。产物与普通构建逐字节一致，只是 `stored` 字段退化为原始字节。
+- **`--cache top --cache-top N`**：按 `stored` 字节降序列出最大 blob，附 `encoding` 和引用它的 manifest 数；只读，不删。
+- **`--cache-prune-after`**：构建成功后按 `--cache-keep` / `--cache-max-bytes` 顺手执行 prune；默认关闭，避免普通构建误删别的 worktree 仍需要的缓存。
+- `.tri` 路径上 `--expect` / `--output` 不参与产物，缓存键已按源类型归一化，不再为同一源生成多份等价 manifest；Verilog 路径仍保留这两个键。
+- **`--verify-c` / `--verify-hdl` 都不进缓存键**：命中后补跑请求的验证。C 对拍写回 `verified.c`；HDL 从 `truth.tritbin` 重建 `design_tb.v` / `expected.mem` 后跑 iverilog，写回 `verified.hdl`。`--verify-hdl` 与 `--emit-verilog` 共用 `design.v` 的缓存键；tb/mem 只在这次验证时生成，不再让验证意图分裂产物缓存。
+- **默认 lean**：只产出 `expr.txt` + `truth.tritbin` + `build.json`，连 CSV 序列化都跳过。
+- **`--full`**：写 `truth.csv` / `lookup.c` / `direct.c` / `design.v` 等派生面；`--emit-verilog` / `--verify-hdl` / `--emit-gpu` / `--verify-c` / `--backend direct|both` 会自动回到 full。
+- `--compact` 是默认 lean 的显式写法；显式 `--compact` 与上述派生面同用会报错，不会静默丢产物。
+- `--backend table` 本身不强制 full：默认 lean 下只出规范产物；要 `lookup.c` 就加 `--full`。
+
+实测（10 变量 `a & b & ... & j`，3^10 = 59,049 行，本机 NTFS）：
+
+| 指标 | 读数 |
+|---|---|
+| 默认 lean 产物（`expr.txt` + `truth.tritbin` + `build.json`） | **12,990 B（12.7 KiB）**；本机 debug 单次 67.9 ms |
+| `--full` 产物（table 后端，含 CSV/lookup） | **2,166,506 B（2.07 MiB）**；本机 debug 单次 239.3 ms |
+| lean / full | **0.60%**（省约 2.05 MiB；时间约 1/3.5，主要省掉 CSV 序列化） |
+| 完整构建的缓存统计 | 逻辑 2,165,662 B / 实际 blob 218,419 B |
+| lean 的缓存统计 | 逻辑 12,286 B / 实际 blob 424 B |
+| 同源第二次构建（table → both） | 逻辑 4,331,598 B / 实际 blob 218,603 B；去重 2,165,662 B |
+
+（67.9 ms / 239.3 ms 是同机 debug 单次读数，只说明 lean 省掉了 CSV 序列化与写盘，不作为性能承诺。）
+
+边界（如实）：
+
+- **默认 lean 不写 `truth.csv` / `lookup.c`**；要人读或 C 主机侧产物就加 `--full`，或用 `--decode` 从 `truth.tritbin` 重生成。
+- 缓存层只省“重复/历史 blob”，不替代产物本身；单次构建的总落盘由 lean/full 决定。
+- gzip 对 CSV/C 文本收益大；`truth.tritbin` 虽然是 5 trit/字节，10 变量实测 12,286 B → 424 B（真值表很规整、冗余高），换成高熵载荷压缩比会下来，按实测算，不按文件类型拍脑袋。
+- 缓存仍是本地单机 CAS；跨机共享要另接远端 CAS，manifest 格式不用改。
+
+测试：
+
+```bash
+cargo test -p trit-build --test build
+# 覆盖：默认 lean、--full 产物、--decode 重生成、删产物从 blob 还原、
+#       篡改产物仍 miss、cache stats 压缩/去重读数、cache gc 删未引用 blob、
+#       cache prune 保留最新 manifest 并回收旧 blob、cache top 按 stored 排序、
+#       --no-cache 不建缓存目录、--cache-prune-after 构建后回收、.tri 忽略选项不裂键
+#       --verify-c 命中同一 both 产物后补跑 C 对拍（Unix）
+#       --verify-hdl 命中 --emit-verilog 的 design.v 后重建 tb/mem 并真跑 iverilog
+#       --cache-max-bytes 在 keep 上限内按体积预算回收旧 manifest
+```
+
+### 14.1 cargo 层：SAT 依赖可选 + `lean` 构建档（2026-11-29 落地）
+
+产物层之外，编 `trit-build` 本身也砍了三刀。
+
+**（1）`trit-circuit` 的 SAT 能力收进 `sat` feature。** 默认仍开，`trit-cli`、ATPG/bridge 行为不变；`trit-build` 以 `default-features = false` 消费，只拿 `parse_verilog` / `to_verilog` / `Circuit` / `propagate` 这些基础 API：
+
+- `atpg`、`bridge`、`coverage`、`sat_cnf`、`circuit/xpessimism` 及其 re-export 全部 `#[cfg(feature = "sat")]`。
+- 关 SAT 后 `trit-circuit` 依赖树（含根包）**53 → 20**（少 33 个）：`varisat` 及其传递的 `regex`、`syn 1`、`thiserror 1`、`leb128` 等不再进图。
+- 口径：`cargo tree -p <crate> --locked --edges normal --prefix none` 去重计数；同一 crate 的不同版本分别计。
+
+**（2）`trit-build` 的 `clap` 改成最小可用集。** `default-features = false`，只留 `std / derive / help / usage / error-context / suggestions`，去掉彩色终端链（`anstream`、`anstyle-parse/query/wincon`、`colorchoice`、`windows-sys` 等；`anstyle` 基础类型还在）：
+
+- `trit-build` 依赖树（含根包）**50 → 39**，少 11 个包；`--help`、未知参数提示、`tip: a similar argument exists` 都保留，只是不再上色。
+- 关 SAT + 最小 `clap` 后，`cargo tree` 里已没有 `varisat`，也没有 `anstream`。
+
+**（3）根 `Cargo.toml` 新增 `[profile.lean]`。** 继承 `dev`，但 `incremental = false`、`debug = false`；日常 `dev` 仍保留增量缓存，`lean` 只给 CI / 产物构建 / 存储测量用：
+
+```bash
+cargo build --profile lean -p trit-build
+```
+
+本机隔离 target 干净构建 `trit-build`（**单包口径，不是全工作区**）：
+
+| 构建档 | target | 说明 |
+|---|---|---|
+| `dev`（无 SAT + 最小 clap） | **211.8 MiB** | `debug = "line-tables-only"`，有增量缓存 |
+| `lean`（无 SAT + 最小 clap） | **114.9 MiB** | 无增量、无本仓 debug，比 dev 再少 45.8% |
+
+改造前同口径 `dev` 记录为 **327.8 MiB**；与当前 211.8 MiB 比约 **−35%**，但机器负载与 sccache 状态不同，只作体积参考，不当作严格 A/B。时间上 `lean` 干净构建 13.31s 是 sccache 暖缓存读数；sccache 的 `SCCACHE_BASEDIRS` 现已补上 `C:/Users/lbx13/trit` 和 8 个 worktree 源码根（此前只列 target 根），避免源码绝对路径不同导致跨 worktree 键不同；2026-11-29 复测 38 个请求仍主要因 `multiple input files` / `incremental` / `crate-type (bin)` 不可缓存，因此不宣称命中率提升（见 `docs/engineering/BUILD-PERF.md` §3）。
+
+全工作区的主 target 在 `E:/cargo-target/trit`，当前约 **2.0 GiB**（清理 `trit-build` 旧产物后复测），其中仍含 `debug/incremental` 与 `debug/deps`；`lean` 档不产生增量目录，是压增量缓存的正路。默认 `dev` 为了改一行重编不变慢，保留增量。过期根 `C:\Users\lbx13\trit\target`（963.7 MiB，`.cargo/config.toml` 生效前的遗留）已 `cargo clean` 删除；`E:/cargo-target/trit-agent-kernel` 曾记录 **31.2 GB** 孤儿 target 并删除；2026-11-29 复查同名目录再次出现（约 1.5 GiB），对应 `E:/trit-agent-kernel` 的外部 clone 仍有进程在合并 PR，因此保留未动，不再拿当前仓库的 worktree 清单直接判孤儿。两份测量用 target 已删；本轮主 target 因清理 `trit-build` 旧产物从 2.53 GiB 降到约 2.0 GiB。清理后 `E:` 从 0 GiB 余量回到 **78.2 GiB**。
+
+孤儿 target 的防复发入口：`python scripts/wt_target.py --orphans` 只报告既没有同名 worktree、也没有同名代码检出的 `trit-*` target；`--prune-orphans` 才显式删除。2026-11-29 实测报告 0 个候选，外部 clone 未被误判。
+
+`wt_target.py` 同时承担构建缓存巡检：`--status --sizes --cache-report` 报告 `.trit-cache` 目录、manifest 数和体积；`--prune-caches --cache-keep N [--cache-max-bytes M]` 才显式调用 `trit-build --cache prune`。公共 CI 不持久化 `out/`，不跑真实 prune；`.github/workflows/ci.yml` 无条件跑 `wt_target --self-test`，把 prune 参数拼装和失败分支纳入门禁。
+
+测试与检查：
+
+- `cargo check -p trit-build --locked`：通过，无 warning。
+- `cargo test -p trit-build --locked`：**227 passed / 1 ignored**（Windows；Unix 另有 1 个 `--verify-c` 缓存命中测试）。覆盖 `cache_prune`、`cache_top`、`--cache-max-bytes`、`--no-cache`、`--cache-prune-after`、`.tri` 缓存键归一化、HDL 缓存命中补跑；新增 36 个测试含 54 组随机表达式 × 独立 oracle 对拍、缓存多清单/预算/损坏恢复、CLI 契约。
+- `cargo test -p trit-circuit`（默认 SAT）：lib **215 passed**，integration 另 1 + 6 passed。
+- `cargo test -p trit-circuit --no-default-features`：lib **177 passed**，integration 另 1 passed；SAT 专用 bench/example/fuzz target 由 `required-features` 跳过。
+- `cargo clippy -p trit-circuit --no-default-features --all-targets -- -D warnings`：通过。
+- `cargo clippy -p trit-build -- -D warnings`：通过；`cargo clippy -p trit-build --all-targets -- -D warnings` 也通过（2026-11-29 复验，`hdl` 测试 target 已不再是缺口）。
+- `python scripts/wt_target.py --self-test`：**27/27 passed**（含外部 clone 不被判孤儿、`--prune-orphans` 只删候选、`.trit-cache` 递归扫描/跳过 target/.git、假 `trit-build` 的 prune 参数拼装与缺二进制分支）；`--orphans` 实测 0 个候选。
+- `cargo fmt --all -- --check` 的唯一 diff 在 `crates/trit-policy/tests/frontier_design.rs`，是既存未格式化，不是本次改动。
+
+边界：
+
+- `trit-circuit` 的默认 feature 仍是 `sat`；只有明确不需要 ATPG/bridge/X-pessimism 的消费者才该关，关了之后这些 API 不存在。
+- `lean` 是**额外档位**，不改默认 `dev` 的增量行为；要用它就得显式 `--profile lean`。
+- `clap` 最小集没有 `color`；帮助、用法、错误上下文、拼写建议仍在，只是终端输出不上色。要颜色时给 `trit-build` 的 `clap` 加回 `color` feature。
+- 这次裁的是 SAT + clap 终端链，没有动 `wgpu`；GPU 仍是 `--features gpu` 显式开启。
 
 ## 6. 阶段与验收
 

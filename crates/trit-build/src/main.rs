@@ -35,6 +35,7 @@ use std::path::{Path, PathBuf};
 
 mod artifacts;
 mod bitplan;
+mod build;
 mod cache;
 mod direct;
 mod egraph;
@@ -43,6 +44,7 @@ mod hdl;
 mod parallel;
 mod rail;
 mod schedule;
+mod store;
 mod trb;
 mod verilog;
 
@@ -51,15 +53,12 @@ use serde_json::{Value, json};
 
 use parallel::{parse_prefer, run_parallel};
 use trit_core::Algebra;
-use trit_core::limits::Limits;
-use trit_eval::eval::equivalent_within;
-use trit_eval::simplify::{SimplifyOptions, simplify_with};
+use trit_core::Parser as ExprParser;
 
 use artifacts::Backend;
-use cache::cache_hit;
+use build::build_source;
 use egraph::{CostModel, RewriteOptions};
-
-use trit_core::Parser as ExprParser;
+use store::ArtifactStore;
 
 fn parse_expr(src: &str) -> Result<trit_core::Expr> {
     ExprParser::parse(src).with_context(|| format!("表达式解析失败：{src}"))
@@ -86,23 +85,40 @@ pub(crate) struct BuildOptions<'a> {
     pub emit_gpu: bool,
     pub backend: Backend,
     pub verify_c: bool,
+    pub compact: bool,
+    pub no_cache: bool,
     pub threads: usize,
     pub egraph: RewriteOptions,
 }
 
 /// 缓存键：源文本 + 一切会影响产物的选项（线程数不影响结果，不入键）。
+///
+/// `--output` / `--expect` 在 `.tri` 路径不参与产物（前者只给 Verilog 选主输出，
+/// 后者只给 Verilog 做表达式对拍），按源类型归一化，避免同一源生成多份等价缓存。
+/// `--verify-c` / `--verify-hdl` 只控制本次是否补跑验证，命中后执行，不参与产物键；
+/// `--verify-hdl` 与 `--emit-verilog` 共用 `design.v` 的缓存键。
 fn cache_key(source_text: &str, verilog: bool, options: &BuildOptions<'_>) -> String {
+    let output_key = if verilog {
+        options.output.unwrap_or("-")
+    } else {
+        "-"
+    };
+    let expect_key = if verilog {
+        options.expect.unwrap_or("-")
+    } else {
+        "-"
+    };
+    let emit_verilog_key = options.emit_verilog || options.verify_hdl;
     hex(hash64(
         format!(
-            "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
+            "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
             alg_name(options.algebra),
-            options.output.unwrap_or("-"),
-            options.expect.unwrap_or("-"),
-            options.emit_verilog,
-            options.verify_hdl,
+            output_key,
+            expect_key,
+            emit_verilog_key,
             options.emit_gpu,
             options.backend.name(),
-            options.verify_c,
+            options.compact,
             verilog,
             options.egraph.max_rounds,
             options.egraph.node_limit,
@@ -199,256 +215,6 @@ fn is_verilog(path: &Path) -> bool {
     )
 }
 
-/// 构建单个源：`.tri`（表达式）或 `.v`（Verilog 子集，M1）。
-pub(crate) fn build_source(
-    source: &Path,
-    out_dir: &Path,
-    options: BuildOptions<'_>,
-) -> Result<Value> {
-    let algebra = options.algebra;
-    let force = options.force;
-    let output = options.output;
-    let expect = options.expect;
-    let emit_verilog = options.emit_verilog;
-    let verify_hdl = options.verify_hdl;
-    let emit_gpu = options.emit_gpu;
-    let backend = options.backend;
-    let verify_c = options.verify_c;
-    let threads = options.threads;
-    let source_text =
-        fs::read_to_string(source).with_context(|| format!("读 {} 失败", source.display()))?;
-    let verilog = is_verilog(source);
-    fs::create_dir_all(out_dir)
-        .with_context(|| format!("创建输出目录 {} 失败", out_dir.display()))?;
-    let cache_dir = out_dir.join(".trit-cache");
-    let key = cache_key(&source_text, verilog, &options);
-    let manifest_path = cache_dir.join(format!("{key}.json"));
-
-    if !force
-        && !verify_c
-        && let Some(manifest) = cache_hit(&manifest_path, out_dir)
-    {
-        let mut summary = manifest;
-        summary["cached"] = json!(true);
-        return Ok(summary);
-    }
-
-    let mut rewritten_expr: Option<trit_core::Expr> = None;
-    // Verilog 链路保留原网表，`--backend direct|both` 从这里降 `direct.c`。
-    let mut netlist: Option<(trit_circuit::Circuit, String)> = None;
-    let (vars, values, header, mut verified) = if verilog {
-        let design = verilog::load(source, output, algebra, MAX_BUILD_VARS)?;
-        if let Some(expr_text) = expect {
-            let expr = parse_expr(expr_text)?;
-            verilog::cross_check(&design, &expr, algebra)?;
-        }
-        let header = format!(
-            "# trit-build v{BUILD_VERSION}\n# source: verilog {}\n# module: {}\n# algebra: {}\n# inputs: {}\n# output: {}\n# verified: {}",
-            source.display(),
-            design.name,
-            alg_name(algebra),
-            design.inputs.join(","),
-            design.output,
-            if expect.is_some() {
-                "cross-checked against .tri expression"
-            } else {
-                "exhaustive propagate"
-            }
-        );
-        netlist = Some((design.circuit, design.output));
-        (
-            design.inputs,
-            design.table,
-            header,
-            json!({"exact": true, "crossCheckedWith": expect}),
-        )
-    } else {
-        let expression_text = parse_source(&source_text, source)?;
-        let expr = parse_expr(&expression_text)?;
-        trit_core::limits::check_expr(&expr, Limits::default())
-            .map_err(|error| anyhow::anyhow!("表达式超出预算：{error}"))?;
-        let vars = expr.variables();
-        if vars.len() as u32 > MAX_BUILD_VARS {
-            bail!(
-                "变量数 {} 超过构建穷举上限 {MAX_BUILD_VARS}（3^n 会爆）",
-                vars.len()
-            );
-        }
-        // 阶段 1：化简；阶段 2：e-graph 饱和重写（规则已逐条自证）；阶段 3：整链穷举复核。
-        let simplified = simplify_with(&expr, algebra, SimplifyOptions::default());
-        let egraph::RewriteReport {
-            expr: rewritten,
-            rules,
-            rounds,
-            e_nodes,
-            saturated,
-            cost,
-            nodes,
-        } = egraph::rewrite_with(&simplified, algebra, options.egraph);
-        // 自证只覆盖「单条规则」；整条链是否有实现 bug，仍由穷举复核兜底。
-        let equivalent = equivalent_within(&expr, &rewritten, algebra, Limits::default())
-            .map_err(|error| anyhow::anyhow!("等价复核超出预算：{error}"))?;
-        if !equivalent.equivalent {
-            bail!(
-                "化简/重写结果与原文不等价（内部错误）：{} -> {}",
-                expr.to_infix(),
-                rewritten.to_infix()
-            );
-        }
-        let values = bitplan::table(&rewritten, &vars, algebra, threads)?;
-        let header = format!(
-            "# trit-build v{BUILD_VERSION}\n# algebra: {}\n# variables: {}\n# verified: exact ({})\n# egraph: rounds={rounds} e-nodes={e_nodes} saturated={saturated} cost={} ({cost}, {nodes} nodes)\noriginal: {}\nsimplified: {}\nrewritten: {}\nrules: {}\n",
-            alg_name(algebra),
-            vars.join(","),
-            equivalent.variable_count,
-            options.egraph.cost.name(),
-            expr.to_infix(),
-            simplified.to_infix(),
-            rewritten.to_infix(),
-            if rules.is_empty() {
-                "-".to_string()
-            } else {
-                rules.join(",")
-            }
-        );
-        rewritten_expr = Some(rewritten);
-        (
-            vars,
-            values,
-            header,
-            json!({
-                "equivalent": true,
-                "variables": equivalent.variable_count,
-                "rules": rules,
-                "egraph": {
-                    "rounds": rounds,
-                    "eNodes": e_nodes,
-                    "saturated": saturated,
-                    "costModel": options.egraph.cost.name(),
-                    "cost": cost,
-                    "nodes": nodes,
-                },
-            }),
-        )
-    };
-
-    let rail_text = if emit_verilog || verify_hdl {
-        if verilog {
-            bail!(
-                "--emit-verilog / --verify-hdl 目前只支持 .tri 表达式（Verilog 读入的设计请先转表达式）"
-            );
-        }
-        // 导出用重写后的形态（更小，且已整链复核过等价）。
-        let expr = match &rewritten_expr {
-            Some(expr) => expr.clone(),
-            None => parse_expr(&parse_source(&source_text, source)?)?,
-        };
-        Some(rail::emit(&expr, &vars, "trit_module", algebra)?)
-    } else {
-        None
-    };
-    let direct_source = if let Some((circuit, output)) = &netlist {
-        Some(artifacts::DirectSource::Netlist { circuit, output })
-    } else {
-        rewritten_expr.as_ref().map(artifacts::DirectSource::Expr)
-    };
-    let mut outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
-        out_dir,
-        header: &header,
-        vars: &vars,
-        values: &values,
-        algebra,
-        rail: rail_text.as_deref(),
-        direct_source,
-        backend,
-    })?;
-    if verify_hdl {
-        let testbench = hdl::testbench(&vars, &values);
-        let expected = hdl::expected_mem(&values);
-        let tb_hash =
-            artifacts::write_artifact(&out_dir.join("design_tb.v"), testbench.as_bytes())?;
-        outputs.insert(
-            "design_tb.v".to_string(),
-            json!({"bytes": testbench.len(), "hash": tb_hash}),
-        );
-        let mem_hash =
-            artifacts::write_artifact(&out_dir.join("expected.mem"), expected.as_bytes())?;
-        outputs.insert(
-            "expected.mem".to_string(),
-            json!({"bytes": expected.len(), "hash": mem_hash}),
-        );
-        let result = hdl::verify(out_dir)?;
-        verified["hdl"] = json!({
-            "simulator": "iverilog/vvp",
-            "rows": values.len(),
-            "result": result,
-        });
-    }
-    if emit_gpu {
-        for (name, bytes) in [
-            ("truth.wgsl", gpu::KERNEL.as_bytes().to_vec()),
-            (
-                "truth.gpu.bin",
-                gpu::table_bin(&values, vars.len(), algebra),
-            ),
-            (
-                "truth_gpu.json",
-                gpu::metadata(values.len(), vars.len(), algebra).into_bytes(),
-            ),
-        ] {
-            let hash = artifacts::write_artifact(&out_dir.join(name), &bytes)?;
-            outputs.insert(
-                name.to_string(),
-                json!({"bytes": bytes.len(), "hash": hash}),
-            );
-        }
-        verified["gpu"] = json!({
-            "kernel": "truth.wgsl",
-            "table": "truth.gpu.bin",
-            "words": values.len().div_ceil(32),
-            "workgroupSize": gpu::WORKGROUP,
-        });
-    }
-    if verify_c {
-        let result = direct::verify(out_dir, &vars, values.len())?;
-        verified["c"] = json!({
-            "backend": "direct",
-            "function": "trit_direct",
-            "rows": values.len(),
-            "result": result,
-        });
-    }
-    let manifest = json!({
-        "tool": "trit-build",
-        "version": BUILD_VERSION,
-        "cached": false,
-        "source": {
-            "path": source.display().to_string(),
-            "kind": if verilog { "verilog" } else { "expr" },
-            "hash": hex(hash64(source_text.as_bytes())),
-        },
-        "options": {
-            "algebra": alg_name(algebra),
-            "variables": vars,
-            "assignments": values.len(),
-            "threads": threads,
-            "backend": backend.name(),
-            "costModel": options.egraph.cost.name(),
-            "emitVerilog": emit_verilog,
-            "verifyHdl": verify_hdl,
-            "emitGpu": emit_gpu,
-            "verifyC": verify_c,
-        },
-        "verified": verified,
-        "outputs": outputs,
-    });
-    fs::create_dir_all(&cache_dir).with_context(|| "创建缓存目录失败")?;
-    fs::write(&manifest_path, manifest.to_string()).with_context(|| "写缓存清单失败")?;
-    fs::write(out_dir.join("build.json"), manifest.to_string())
-        .with_context(|| "写 build.json 失败")?;
-    Ok(manifest)
-}
-
 /// 单文件构建入口。
 /// `cmd_build` 的入参：clap 字段直接映射（裸参数会撞 clippy 的 7 参数上限）。
 struct BuildRequest<'a> {
@@ -464,6 +230,8 @@ struct BuildRequest<'a> {
     emit_gpu: bool,
     backend: &'a str,
     verify_c: bool,
+    compact: bool,
+    no_cache: bool,
     threads: usize,
     egraph_rounds: usize,
     egraph_node_limit: usize,
@@ -484,6 +252,8 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
         emit_gpu,
         backend: backend_name,
         verify_c,
+        compact,
+        no_cache,
         threads,
         egraph_rounds,
         egraph_node_limit,
@@ -506,6 +276,8 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
         emit_gpu,
         backend,
         verify_c,
+        compact,
+        no_cache,
         threads,
         egraph: RewriteOptions {
             max_rounds: egraph_rounds,
@@ -550,6 +322,7 @@ fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
     );
     let outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
         out_dir,
+        store: &ArtifactStore::for_out(out_dir),
         header: &header,
         vars: &vars,
         values: &values,
@@ -557,6 +330,7 @@ fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
         rail: None,
         direct_source: None,
         backend: Backend::Table,
+        compact: false,
     })?;
     let manifest = json!({
         "tool": "trit-build",
@@ -569,6 +343,13 @@ fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
     fs::write(out_dir.join("build.json"), manifest.to_string())
         .with_context(|| "写 build.json 失败")?;
     println!("{manifest}");
+    Ok(())
+}
+
+fn persist_summary(manifest_path: &Path, out_dir: &Path, summary: &Value) -> Result<()> {
+    fs::write(manifest_path, summary.to_string()).with_context(|| "更新缓存清单失败")?;
+    fs::write(out_dir.join("build.json"), summary.to_string())
+        .with_context(|| "更新 build.json 失败")?;
     Ok(())
 }
 
@@ -629,6 +410,21 @@ struct Cli {
     /// 忽略缓存强制重建
     #[arg(long)]
     force: bool,
+    /// 只做缓存维护：stats / gc / prune（不构建）
+    #[arg(long, value_name = "ACTION")]
+    cache: Option<String>,
+    /// `--cache prune` 保留的最新 manifest 数
+    #[arg(long, value_name = "N", default_value_t = 64)]
+    cache_keep: usize,
+    /// `--cache top` 列出的最大 blob 数
+    #[arg(long, value_name = "N", default_value_t = 10)]
+    cache_top: usize,
+    /// `--cache prune` 的 blob 存储字节预算；超出后从旧 manifest 开始回收
+    #[arg(long, value_name = "BYTES")]
+    cache_max_bytes: Option<u64>,
+    /// 构建成功后只保留最新 `--cache-keep` 份 manifest，再回收旧 blob；默认关闭
+    #[arg(long, conflicts_with_all = ["no_cache", "check"])]
+    cache_prune_after: bool,
     /// 只校验已有产物/清单，不重建
     #[arg(long)]
     check: bool,
@@ -650,6 +446,15 @@ struct Cli {
     /// C 产物后端：table（`lookup.c` 查表）/ direct（`direct.c` 直算）/ both
     #[arg(long, default_value = "table")]
     backend: String,
+    /// 只写规范产物（`expr.txt` + `truth.tritbin` + `build.json`）；这是默认行为
+    #[arg(long, conflicts_with = "full")]
+    compact: bool,
+    /// 一次性构建：只写 `out/`，不写 `.trit-cache`（无缓存命中）
+    #[arg(long, conflicts_with = "check")]
+    no_cache: bool,
+    /// 写全部派生产物（`truth.csv` / `lookup.c` / `direct.c` / `design.v` 等）；默认只写规范产物
+    #[arg(long, conflicts_with = "compact")]
+    full: bool,
     /// 生成 `direct.c` 并用 cc 逐行对拍 `truth.csv`（隐含 --backend both）
     #[arg(long)]
     verify_c: bool,
@@ -679,9 +484,69 @@ struct Cli {
     dry_run: bool,
 }
 
+fn cmd_cache(
+    action: &str,
+    out_dir: &Path,
+    keep: usize,
+    top: usize,
+    max_bytes: Option<u64>,
+) -> Result<()> {
+    if max_bytes.is_some() && action != "prune" {
+        bail!("--cache-max-bytes 只用于 --cache prune");
+    }
+    match action {
+        "stats" => {
+            println!("{}", store::stats(out_dir)?);
+            Ok(())
+        }
+        "gc" => {
+            println!("{}", store::gc(out_dir)?);
+            Ok(())
+        }
+        "prune" => {
+            println!("{}", store::prune(out_dir, keep, max_bytes)?);
+            Ok(())
+        }
+        "top" => {
+            println!("{}", store::top(out_dir, top)?);
+            Ok(())
+        }
+        other => bail!("未知缓存动作 {other:?}，可选：stats / gc / prune / top"),
+    }
+}
+
+/// 默认只写规范产物；显式派生面（Verilog/GPU/C/后端选择）自动回到 full。
+fn effective_compact(cli: &Cli) -> Result<bool> {
+    let derived = cli.emit_verilog
+        || cli.verify_hdl
+        || cli.emit_gpu
+        || cli.verify_c
+        || cli.backend != "table";
+    if cli.full {
+        return Ok(false);
+    }
+    if cli.compact {
+        if derived {
+            bail!(
+                "--compact 不能和 --emit-verilog / --verify-hdl / --emit-gpu / --verify-c / --backend direct|both 同用"
+            );
+        }
+        return Ok(true);
+    }
+    Ok(!derived)
+}
+
 fn main() -> std::process::ExitCode {
     let cli = <Cli as clap::Parser>::parse();
-    let result = if let Some(blob) = &cli.decode {
+    let result = if let Some(action) = &cli.cache {
+        cmd_cache(
+            action,
+            Path::new(&cli.out),
+            cli.cache_keep,
+            cli.cache_top,
+            cli.cache_max_bytes,
+        )
+    } else if let Some(blob) = &cli.decode {
         cmd_decode(Path::new(blob), Path::new(&cli.out))
     } else if let Some(manifest) = &cli.manifest {
         parse_prefer(&cli.prefer).and_then(|prefer| {
@@ -695,24 +560,37 @@ fn main() -> std::process::ExitCode {
             )
         })
     } else if let Some(source) = &cli.source {
-        cmd_build(BuildRequest {
-            source,
-            out_dir: &cli.out,
-            algebra: &cli.algebra,
-            force: cli.force,
-            check: cli.check,
-            output: cli.output.as_deref(),
-            expect: cli.expect.as_deref(),
-            emit_verilog: cli.emit_verilog,
-            verify_hdl: cli.verify_hdl,
-            emit_gpu: cli.emit_gpu,
-            backend: &cli.backend,
-            verify_c: cli.verify_c,
-            threads: cli.threads,
-            egraph_rounds: cli.egraph_rounds,
-            egraph_node_limit: cli.egraph_node_limit,
-            cost: &cli.cost,
-        })
+        let built = effective_compact(&cli).and_then(|compact| {
+            cmd_build(BuildRequest {
+                source,
+                out_dir: &cli.out,
+                algebra: &cli.algebra,
+                force: cli.force,
+                check: cli.check,
+                output: cli.output.as_deref(),
+                expect: cli.expect.as_deref(),
+                emit_verilog: cli.emit_verilog,
+                verify_hdl: cli.verify_hdl,
+                emit_gpu: cli.emit_gpu,
+                backend: &cli.backend,
+                verify_c: cli.verify_c,
+                compact,
+                no_cache: cli.no_cache,
+                threads: cli.threads,
+                egraph_rounds: cli.egraph_rounds,
+                egraph_node_limit: cli.egraph_node_limit,
+                cost: &cli.cost,
+            })
+        });
+        if built.is_ok()
+            && cli.cache_prune_after
+            && let Err(error) =
+                store::prune(Path::new(&cli.out), cli.cache_keep, cli.cache_max_bytes)
+        {
+            trit_log::error!("error: {error:#}");
+            return std::process::ExitCode::FAILURE;
+        }
+        built
     } else {
         Err(anyhow::anyhow!(
             "需要 <source.tri> 或 --manifest <jobs.json>"

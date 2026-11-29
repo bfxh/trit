@@ -4,63 +4,20 @@
 //! `main.rs` 已经顶到 783 行的模块预算，加一个后端就得先腾地方 —— 按仓库规矩
 //! 「要腾地方就拆，别抬台账」。
 
-use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use trit_circuit::Circuit;
 use trit_core::Algebra;
 use trit_core::value::Ternary;
 
 use crate::direct;
+use crate::store::ArtifactStore;
 
+mod backend;
 mod lookup;
+pub(crate) use backend::{Backend, DirectSource};
 pub(crate) use lookup::lookup_c;
-
-/// 产物后端：`table` 只出 `lookup.c`，`direct` 只出 `direct.c`，`both` 两份都出。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Backend {
-    Table,
-    Direct,
-    Both,
-}
-
-/// `direct.c` 的两条 lowering 入口：`.tri` 表达式，或 Verilog 组合网表。
-pub(crate) enum DirectSource<'a> {
-    Expr(&'a trit_core::Expr),
-    Netlist {
-        circuit: &'a Circuit,
-        output: &'a str,
-    },
-}
-
-impl Backend {
-    pub(crate) fn parse(name: &str) -> Result<Self> {
-        match name {
-            "table" => Ok(Self::Table),
-            "direct" => Ok(Self::Direct),
-            "both" => Ok(Self::Both),
-            other => bail!("未知的产物后端 {other:?}，可选：table / direct / both"),
-        }
-    }
-
-    pub(crate) fn name(self) -> &'static str {
-        match self {
-            Self::Table => "table",
-            Self::Direct => "direct",
-            Self::Both => "both",
-        }
-    }
-
-    pub(crate) const fn emits_table(self) -> bool {
-        matches!(self, Self::Table | Self::Both)
-    }
-
-    pub(crate) const fn emits_direct(self) -> bool {
-        matches!(self, Self::Direct | Self::Both)
-    }
-}
 
 fn trit_i8(value: Ternary) -> i8 {
     match value {
@@ -107,9 +64,14 @@ fn tritbin(values: &[Ternary], alg: Algebra, names: &[String]) -> Result<Vec<u8>
     crate::trb::encode_named(values, alg, names)
 }
 
-pub(crate) fn write_artifact(path: &Path, bytes: &[u8]) -> Result<String> {
-    fs::write(path, bytes).with_context(|| format!("写 {} 失败", path.display()))?;
-    Ok(crate::hex(crate::hash64(bytes)))
+pub(crate) fn write_artifact(store: &ArtifactStore, path: &Path, bytes: &[u8]) -> Result<String> {
+    store.put_and_write(bytes, path)
+}
+
+/// manifest 里的单个产物元数据；`stored` 是 blob 实际占用（压缩后）字节。
+pub(crate) fn output_json(store: &ArtifactStore, bytes: &[u8], hash: &str) -> Value {
+    let stored = store.stored_len(hash).unwrap_or(bytes.len() as u64);
+    json!({"bytes": bytes.len(), "hash": hash, "stored": stored})
 }
 
 /// 写产物（两条链路共用）。
@@ -118,6 +80,7 @@ pub(crate) fn write_artifact(path: &Path, bytes: &[u8]) -> Result<String> {
 /// Verilog 给网表 + 选中输出；`direct` 后端需要它。
 pub(crate) struct EmitRequest<'a> {
     pub out_dir: &'a Path,
+    pub store: &'a ArtifactStore,
     pub header: &'a str,
     pub vars: &'a [String],
     pub values: &'a [Ternary],
@@ -125,11 +88,13 @@ pub(crate) struct EmitRequest<'a> {
     pub rail: Option<&'a str>,
     pub direct_source: Option<DirectSource<'a>>,
     pub backend: Backend,
+    pub compact: bool,
 }
 
 pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map<String, Value>> {
     let EmitRequest {
         out_dir,
+        store,
         header,
         vars,
         values,
@@ -137,18 +102,25 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map
         rail,
         direct_source,
         backend,
+        compact,
     } = request;
-    let csv = truth_csv(vars, values);
+    let csv = if compact {
+        None
+    } else {
+        Some(truth_csv(vars, values))
+    };
     let blob = tritbin(values, algebra, vars)?;
     let mut artifacts = vec![
         ("expr.txt", header.as_bytes().to_vec()),
-        ("truth.csv", csv.as_bytes().to_vec()),
         ("truth.tritbin", blob),
     ];
-    if backend.emits_table() {
+    if let Some(csv) = &csv {
+        artifacts.push(("truth.csv", csv.as_bytes().to_vec()));
+    }
+    if !compact && backend.emits_table() {
         artifacts.push(("lookup.c", lookup_c(vars, values, algebra).into_bytes()));
     }
-    if backend.emits_direct() {
+    if !compact && backend.emits_direct() {
         let source = direct_source
             .context("--backend direct/both 需要可降级的表达式或网表（当前构建没有）")?;
         let text = match source {
@@ -159,16 +131,13 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map
         };
         artifacts.push(("direct.c", text.into_bytes()));
     }
-    if let Some(module) = rail {
+    if !compact && let Some(module) = rail {
         artifacts.push(("design.v", module.as_bytes().to_vec()));
     }
     let mut outputs = serde_json::Map::new();
     for (name, bytes) in artifacts {
-        let hash = write_artifact(&out_dir.join(name), &bytes)?;
-        outputs.insert(
-            name.to_string(),
-            json!({"bytes": bytes.len(), "hash": hash}),
-        );
+        let hash = write_artifact(store, &out_dir.join(name), &bytes)?;
+        outputs.insert(name.to_string(), output_json(store, &bytes, &hash));
     }
     Ok(outputs)
 }

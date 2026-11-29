@@ -104,6 +104,13 @@ jobs:
         if: steps.scope.outputs.only_docs != 'true'
         run: python3 scripts/ci_scope.py --self-test
 
+      # 缓存巡检/prune 的参数拼装、缺二进制分支由 wt_target 自测覆盖。
+      # scripts/ 改动会被归到 only_docs=true，所以这步不挂条件，保证脚本单独改也进 CI 门。
+      # 公共 runner 不持久化 out/，这里不跑真实 prune，只跑自测；持久化产物的流水线
+      # 可在构建后加 `--cache-prune-after` 或单独跑 `wt_target --prune-caches`。
+      - name: Cache hygiene self-test (wt_target)
+        run: python3 scripts/wt_target.py --self-test
+
       # 编译/测试面按「直改 crate + 反向依赖闭包」收窄（scripts/ci_scope.py）。
       # 拿不到依赖图就退回全量：full 永远是安全方向。
       - name: Scope crates (PR only)
@@ -369,6 +376,17 @@ jobs:
       - name: Disk guard (build/test scratch off spinning disks)
         run: python3 scripts/disk_guard.py --json
         continue-on-error: true
+
+  frontier:
+    name: frontier design (default tools / S-level gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@stable
+      # 判的是"默认件清单完整 + S 级任务包四门槛"，判不了设计是否真的更前沿（宪章 §3）。
+      - name: Default tools manifest + S-level task gates
+        run: cargo test -p trit-policy --test frontier_design
 
   agent-checks:
     name: agent checks (registry)

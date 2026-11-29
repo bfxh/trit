@@ -16,6 +16,9 @@ use crate::schedule::{self, Prefer, Track};
 use crate::{BuildOptions, build_source};
 use trit_core::Algebra;
 
+mod prefer;
+pub(crate) use prefer::parse_prefer;
+
 // ---------- 双轨并行（--manifest） ----------
 #[derive(Debug, Clone)]
 pub(crate) struct JobSpec {
@@ -28,15 +31,6 @@ pub(crate) struct JobSpec {
     output: Option<String>,
     expect: Option<String>,
     emit_verilog: bool,
-}
-
-pub(crate) fn parse_prefer(name: &str) -> Result<Prefer> {
-    match name {
-        "ternary" => Ok(Prefer::Ternary),
-        "binary" => Ok(Prefer::Binary),
-        "balanced" => Ok(Prefer::Balanced),
-        other => bail!("未知的 --prefer {other:?}，可选：ternary / binary / balanced"),
-    }
 }
 
 pub(crate) fn load_jobs(path: &Path) -> Result<Vec<JobSpec>> {
@@ -166,6 +160,8 @@ pub(crate) fn execute_job(job: &JobSpec, algebra: Algebra, out_root: &Path) -> V
                     emit_gpu: false,
                     backend: crate::artifacts::Backend::Table,
                     verify_c: false,
+                    compact: false,
+                    no_cache: false,
                     threads: 1,
                     egraph: RewriteOptions::default(),
                 },

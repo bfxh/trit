@@ -224,7 +224,11 @@
     },
     {
       "file": "crates/trit-build/src/artifacts.rs",
-      "lines": 174
+      "lines": 143
+    },
+    {
+      "file": "crates/trit-build/src/artifacts/backend.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-build/src/artifacts/lookup.rs",
@@ -235,8 +239,16 @@
       "lines": 435
     },
     {
-      "file": "crates/trit-build/src/cache.rs",
-      "lines": 25
+      "file": "crates/trit-build/src/build.rs",
+      "lines": 361
+    },
+    {
+      "file": "crates/trit-build/src/cache/hit.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-build/src/cache/mod.rs",
+      "lines": 4
     },
     {
       "file": "crates/trit-build/src/direct.rs",
@@ -244,7 +256,7 @@
     },
     {
       "file": "crates/trit-build/src/direct/emit.rs",
-      "lines": 42
+      "lines": 41
     },
     {
       "file": "crates/trit-build/src/direct/emit/body.rs",
@@ -556,11 +568,15 @@
     },
     {
       "file": "crates/trit-build/src/main.rs",
-      "lines": 728
+      "lines": 606
     },
     {
       "file": "crates/trit-build/src/parallel.rs",
-      "lines": 368
+      "lines": 364
+    },
+    {
+      "file": "crates/trit-build/src/parallel/prefer.rs",
+      "lines": 14
     },
     {
       "file": "crates/trit-build/src/rail.rs",
@@ -569,6 +585,10 @@
     {
       "file": "crates/trit-build/src/schedule.rs",
       "lines": 144
+    },
+    {
+      "file": "crates/trit-build/src/store.rs",
+      "lines": 521
     },
     {
       "file": "crates/trit-build/src/trb.rs",
@@ -580,11 +600,47 @@
     },
     {
       "file": "crates/trit-build/tests/build.rs",
-      "lines": 145
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-build/tests/build/cache_prune.rs",
+      "lines": 129
+    },
+    {
+      "file": "crates/trit-build/tests/build/cache_restore.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-build/tests/build/cache_stats.rs",
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-build/tests/build/lean.rs",
+      "lines": 128
+    },
+    {
+      "file": "crates/trit-build/tests/build_oracle.rs",
+      "lines": 573
+    },
+    {
+      "file": "crates/trit-build/tests/cache_lifecycle.rs",
+      "lines": 421
+    },
+    {
+      "file": "crates/trit-build/tests/cli_contract.rs",
+      "lines": 243
+    },
+    {
+      "file": "crates/trit-build/tests/common/mod.rs",
+      "lines": 118
     },
     {
       "file": "crates/trit-build/tests/direct_c.rs",
-      "lines": 139
+      "lines": 133
+    },
+    {
+      "file": "crates/trit-build/tests/direct_c/cache_key.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-build/tests/direct_c_fanout.rs",
@@ -604,7 +660,11 @@
     },
     {
       "file": "crates/trit-build/tests/egraph_equiv.rs",
-      "lines": 73
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-build/tests/egraph_equiv/saturation.rs",
+      "lines": 27
     },
     {
       "file": "crates/trit-build/tests/gpu_export.rs",
@@ -612,19 +672,35 @@
     },
     {
       "file": "crates/trit-build/tests/hdl.rs",
-      "lines": 154
+      "lines": 103
+    },
+    {
+      "file": "crates/trit-build/tests/hdl/regressions.rs",
+      "lines": 88
     },
     {
       "file": "crates/trit-build/tests/m1.rs",
-      "lines": 149
+      "lines": 125
+    },
+    {
+      "file": "crates/trit-build/tests/m1/manifest.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-build/tests/m2.rs",
-      "lines": 431
+      "lines": 412
+    },
+    {
+      "file": "crates/trit-build/tests/m2/emit_variants.rs",
+      "lines": 25
     },
     {
       "file": "crates/trit-build/tests/m3.rs",
-      "lines": 176
+      "lines": 164
+    },
+    {
+      "file": "crates/trit-build/tests/m3/bit_parallel.rs",
+      "lines": 17
     },
     {
       "file": "crates/trit-build/tests/plan.rs",
@@ -632,7 +708,11 @@
     },
     {
       "file": "crates/trit-build/tests/runtime.rs",
-      "lines": 268
+      "lines": 233
+    },
+    {
+      "file": "crates/trit-build/tests/runtime/tamper.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-capacity/src/lib.rs",
@@ -683,6 +763,10 @@
       "lines": 197
     },
     {
+      "file": "crates/trit-circuit/src/circuit/api.rs",
+      "lines": 10
+    },
+    {
       "file": "crates/trit-circuit/src/circuit/equiv.rs",
       "lines": 184
     },
@@ -696,7 +780,11 @@
     },
     {
       "file": "crates/trit-circuit/src/circuit/sim.rs",
-      "lines": 497
+      "lines": 484
+    },
+    {
+      "file": "crates/trit-circuit/src/circuit/sim/inputs.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-circuit/src/circuit/sim_tests.rs",
@@ -704,7 +792,11 @@
     },
     {
       "file": "crates/trit-circuit/src/circuit/test_support.rs",
-      "lines": 77
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-circuit/src/circuit/test_support/assignment.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-circuit/src/circuit/tests.rs",
@@ -727,16 +819,20 @@
       "lines": 281
     },
     {
-      "file": "crates/trit-circuit/src/coverage.rs",
-      "lines": 265
+      "file": "crates/trit-circuit/src/exports/core.rs",
+      "lines": 25
     },
     {
-      "file": "crates/trit-circuit/src/exports.rs",
-      "lines": 36
+      "file": "crates/trit-circuit/src/exports/mod.rs",
+      "lines": 9
+    },
+    {
+      "file": "crates/trit-circuit/src/exports/sat.rs",
+      "lines": 11
     },
     {
       "file": "crates/trit-circuit/src/lib.rs",
-      "lines": 21
+      "lines": 20
     },
     {
       "file": "crates/trit-circuit/src/map.rs",
@@ -751,11 +847,19 @@
       "lines": 378
     },
     {
-      "file": "crates/trit-circuit/src/pattern.rs",
+      "file": "crates/trit-circuit/src/sat/coverage.rs",
+      "lines": 265
+    },
+    {
+      "file": "crates/trit-circuit/src/sat/mod.rs",
+      "lines": 5
+    },
+    {
+      "file": "crates/trit-circuit/src/sat/pattern.rs",
       "lines": 16
     },
     {
-      "file": "crates/trit-circuit/src/sat_cnf.rs",
+      "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
       "lines": 727
     },
     {
@@ -4525,6 +4629,14 @@
     {
       "file": "crates/trit-policy/src/lib.rs",
       "lines": 658
+    },
+    {
+      "file": "crates/trit-policy/tests/frontier_design.rs",
+      "lines": 142
+    },
+    {
+      "file": "crates/trit-policy/tests/frontier_design/validator.rs",
+      "lines": 25
     },
     {
       "file": "crates/trit-policy/tests/fuzz_smoke.rs",
