@@ -1163,6 +1163,8 @@
     "crates/trit-ops/src/pool.rs::type::Pool": 0,
     "crates/trit-ops/src/pool.rs::type::Ptr": 0,
     "crates/trit-ops/src/quant.rs::type::QuantReport": 2,
+    "crates/trit-ops/src/quant/check.rs::impl::QuantError": 0,
+    "crates/trit-ops/src/quant/check.rs::type::QuantError": 0,
     "crates/trit-ops/src/quant/scale.rs::type::Scheme": 0,
     "crates/trit-ops/src/trit.rs::impl::Trit": 0,
     "crates/trit-ops/src/trit.rs::impl::i8": 0,

@@ -44,16 +44,16 @@ pub fn scale_for(values: &[f32], scheme: Scheme) -> f32 {
     }
 }
 
-/// 按 scale 量化成三值。
-pub fn quantize(values: &[f32], scale: f32) -> Vec<Trit> {
-    let inv = if scale > 0.0 { 1.0 / scale } else { 0.0 };
-    values
+/// 按 scale 量化成三值；scale 非正/非有限或值非有限时报错。
+pub fn quantize(values: &[f32], scale: f32) -> Result<Vec<Trit>, super::QuantError> {
+    let inv = super::check::inverse_scale(values, scale)?;
+    Ok(values
         .iter()
         .map(|v| {
             let q = (v * inv).round();
             unsafe { Trit::from_i8_unchecked(q.clamp(-1.0, 1.0) as i8) }
         })
-        .collect()
+        .collect())
 }
 
 /// 反量化。
