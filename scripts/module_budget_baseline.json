@@ -4303,6 +4303,10 @@
       "lines": 524
     },
     {
+      "file": "crates/trit-parts/src/bin/parts_guard/guard_io.rs",
+      "lines": 10
+    },
+    {
       "file": "crates/trit-parts/src/bin/parts_inst.rs",
       "lines": 500
     },
@@ -4765,6 +4769,10 @@
     {
       "file": "crates/trit-parts/tests/dims_bounds.rs",
       "lines": 64
+    },
+    {
+      "file": "crates/trit-parts/tests/guard_status_symlink.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-parts/tests/matnet_bounds.rs",
