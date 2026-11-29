@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed（trit-build direct C）
+
+- direct C 第 64 轮：变量槽位 0 的叶子从 `v[0]` 改写为 `*v`，仍由 `n<N?0:` 守卫保证解引用前变量数足够；12 个字节样例各少 2 B（全常量样例不变），新增/更新字节门与三代数 C 对拍。
+
 ### Added（lean/：Lean 4 验证锚点 trit-formal）
 
 - 新增 `lean/` 验证锚点（Lean 4.36.0 lake 工程）：与 `verus/`（trit-verified）

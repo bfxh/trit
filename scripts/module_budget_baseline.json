@@ -280,7 +280,11 @@
     },
     {
       "file": "crates/trit-build/src/direct/emit/format.rs",
-      "lines": 22
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-build/src/direct/emit/format/slot.rs",
+      "lines": 9
     },
     {
       "file": "crates/trit-build/src/direct/emit/format/table.rs",
@@ -528,7 +532,7 @@
     },
     {
       "file": "crates/trit-build/src/direct/fold/simplify/xor2/tests.rs",
-      "lines": 129
+      "lines": 126
     },
     {
       "file": "crates/trit-build/src/direct/fold/tests.rs",
