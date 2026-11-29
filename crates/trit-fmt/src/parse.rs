@@ -4,6 +4,7 @@
 
 use crate::{Field, FormatError, Node, Obj, Seq, Value};
 
+mod number;
 mod string;
 
 pub(crate) fn parse_document(source: &str) -> Result<Value, FormatError> {
@@ -92,7 +93,7 @@ impl<'a> Parser<'a> {
             Some(b't') => self.parse_literal("true", Value::Bool(true)),
             Some(b'f') => self.parse_literal("false", Value::Bool(false)),
             Some(b'n') => self.parse_literal("null", Value::Null),
-            Some(byte) if byte == b'-' || byte.is_ascii_digit() => self.parse_number(),
+            Some(byte) if byte == b'-' || byte.is_ascii_digit() => number::parse_number(self),
             Some(_) => Err(self.syntax("unexpected byte")),
             None => Err(self.syntax("unexpected end of input")),
         }
@@ -105,35 +106,6 @@ impl<'a> Parser<'a> {
         } else {
             Err(self.syntax(&format!("expected {text}")))
         }
-    }
-
-    fn parse_number(&mut self) -> Result<Value, FormatError> {
-        let start = self.at;
-        if self.peek() == Some(b'-') {
-            self.at += 1;
-        }
-        while matches!(self.peek(), Some(byte) if byte.is_ascii_digit()) {
-            self.at += 1;
-        }
-        if self.peek() == Some(b'.') {
-            self.at += 1;
-            while matches!(self.peek(), Some(byte) if byte.is_ascii_digit()) {
-                self.at += 1;
-            }
-        }
-        if matches!(self.peek(), Some(b'e' | b'E')) {
-            self.at += 1;
-            if matches!(self.peek(), Some(b'+' | b'-')) {
-                self.at += 1;
-            }
-            while matches!(self.peek(), Some(byte) if byte.is_ascii_digit()) {
-                self.at += 1;
-            }
-        }
-        if start == self.at {
-            return Err(self.syntax("expected number"));
-        }
-        Ok(Value::Number(self.source[start..self.at].to_owned()))
     }
 
     /// 字符串保留原始字面量（含两侧引号），只做合法性校验。
