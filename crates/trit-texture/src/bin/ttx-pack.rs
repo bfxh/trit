@@ -8,7 +8,6 @@
 //! 产物：`<out>/<name>.ttx`（每图一个）、`<out>/pack.index.tsv`（逐图指标）、
 //! `<out>/pack.manifest.json`（语料内容级指纹 + 配置 + 索引 SHA + 汇总）。
 //! 复核器 `ttx-verify` 只信清单与磁盘：重算指纹、逐图比对、重编码比字节。
-
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -81,6 +80,7 @@ fn run() -> Result<(), String> {
     if files.is_empty() {
         return Err(format!("{} 下没有 PNG", data.display()));
     }
+    trit_texture::output::reject_symlink(&out)?;
     std::fs::create_dir_all(&out).map_err(|e| format!("建不了 {}: {e}", out.display()))?;
 
     let mut entries: Vec<Entry> = Vec::with_capacity(files.len());
