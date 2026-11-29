@@ -3408,7 +3408,11 @@
     },
     {
       "file": "crates/trit-ops/src/quant.rs",
-      "lines": 119
+      "lines": 111
+    },
+    {
+      "file": "crates/trit-ops/src/quant/check.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-ops/src/quant/scale.rs",
@@ -3433,6 +3437,10 @@
     {
       "file": "crates/trit-ops/tests/burgers_governance.rs",
       "lines": 346
+    },
+    {
+      "file": "crates/trit-ops/tests/quant_errors.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-ops/tests/shape_guards.rs",
