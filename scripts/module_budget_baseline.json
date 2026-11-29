@@ -5831,6 +5831,10 @@
       "lines": 194
     },
     {
+      "file": "crates/trit-splat/src/spz/header.rs",
+      "lines": 80
+    },
+    {
       "file": "crates/trit-splat/tests/common/mod.rs",
       "lines": 48
     },
