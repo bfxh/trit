@@ -3,13 +3,10 @@
 //! 这里只做**纯计算**；读写 PNG/TTX 与清单在 `bin/ttx-pack.rs`、`bin/ttx-verify.rs`。
 //! 「采样一致性」= 压缩域采样器在纹素中心必须与整图解码逐字节一致，且 repeat 寻址
 //! 跨边界回到同一纹素；它验证的是**两条解码路径说的是同一件事**，不是画质指标。
-
-use std::path::{Path, PathBuf};
-
-use trit_core::fingerprint::{file_sha256, sha256_hex};
-
 use crate::sample::{Sampler, Wrap};
 use crate::ttx2::from_ttx2;
+use std::path::{Path, PathBuf};
+use trit_core::fingerprint::{file_sha256, sha256_hex};
 
 /// 一份语料的内容级指纹（逐文件 SHA-256 + 规范序列总哈希）。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,7 +22,10 @@ pub fn list_pngs(dir: &Path) -> Result<Vec<PathBuf>, String> {
         .map_err(|e| format!("读不了 {}: {e}", dir.display()))?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .filter(|p| p.is_file() && p.extension().is_some_and(|x| x == "png"))
+        .filter(|p| {
+            std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_file())
+                && p.extension().is_some_and(|x| x == "png")
+        })
         .collect();
     v.sort();
     Ok(v)
