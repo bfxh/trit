@@ -4532,7 +4532,11 @@
     },
     {
       "file": "crates/trit-parts/src/occ/mlp.rs",
-      "lines": 159
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-parts/src/occ/mlp/load.rs",
+      "lines": 72
     },
     {
       "file": "crates/trit-parts/src/occ/mod.rs",
@@ -4737,6 +4741,10 @@
     {
       "file": "crates/trit-parts/tests/npy_rank.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-parts/tests/occ_mlp.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-parts/tests/patch_bounds.rs",
