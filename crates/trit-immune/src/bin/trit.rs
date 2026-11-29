@@ -17,12 +17,9 @@
 //! `trit suspects`（0 态待办队列）。
 //!
 //! 默认账本：当前目录 `repo.tritj`（`-f` 可指定）。
-
 use std::path::PathBuf;
 use std::process::ExitCode;
-
 use trit_immune::{coords, delta, parse_stamped_line, supply, Journal, NodeId, NodeKind, Trit};
-
 const DEFAULT_LEDGER: &str = "repo.tritj";
 
 fn main() -> ExitCode {
@@ -345,6 +342,9 @@ fn cmd_clone(args: &[String]) -> Result<(), CliError> {
         .split_first()
         .and_then(|(s, r)| r.first().map(|d| (s, d)))
         .ok_or_else(|| CliError::Usage("clone 需要 <src> <dst>".into()))?;
+    if std::fs::symlink_metadata(dst).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(CliError::Runtime("克隆目标是符号链接".into()));
+    }
     std::fs::copy(src, dst).map_err(|e| CliError::Runtime(format!("克隆失败：{e}")))?;
     println!("克隆 {src} → {dst}（含全部历史，追加式日志天然完整）");
     Ok(())
