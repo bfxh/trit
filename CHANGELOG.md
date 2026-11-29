@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added（lean/：Lean 4 验证锚点 trit-formal）
+
+- 新增 `lean/` 验证锚点（Lean 4.36.0 lake 工程）：与 `verus/`（trit-verified）
+  同位的**第二套独立证明系统**，交叉核对 `trit-core` 的 K3 / Ł3 / B3 真值表
+  （与 `algebra.rs` / `table.rs` 逐格同表），并补上 verus 未覆盖的
+  **L-数制层**——平衡三进制求值表示唯一性（`eval_inj`）、全加器单元
+  27 格不变式（`cell_correct`）与行波进位加法器端到端正确性
+  （`add_correct`，5+7=12、−5−7=−12 内核判定）。另含 9 条负结果
+  （K3 排中律/矛盾律/蕴含自反失效、B3 毒值吸收、两套代数分歧点等）。
+  零依赖离线 `lake build` 全绿；验证锚点不进 `crates/` 交付，
+  主库 `cargo build/test` 不构建它。
+
 ### Fixed（trit-splat v15：渲染核对齐 Brush 参考口径）
 
 - **去掉按屏幕 σ / 各向异性比例的硬剔 splat**。巨型与细长 splat 在近景、地面和
