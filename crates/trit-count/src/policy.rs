@@ -13,6 +13,9 @@ use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;
 use trit_core::parser::Parser;
 
+mod substitute;
+use substitute::substitute;
+
 /// 一条已展开的断言。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Assertion {
@@ -69,6 +72,8 @@ pub enum PolicyError {
     },
     /// 定义循环引用。
     RecursiveDefinition(String),
+    /// 定义引用链展开过深。
+    TooDeep,
     /// `binary` 里的名字与定义同名。
     BinaryIsDefinition(String),
     /// 没有任何断言。
@@ -91,6 +96,7 @@ impl Display for PolicyError {
                 write!(f, "{kind} 名称不合法: {name:?}")
             }
             Self::RecursiveDefinition(name) => write!(f, "定义循环引用: {name:?}"),
+            Self::TooDeep => write!(f, "定义引用链展开深度超过上限"),
             Self::BinaryIsDefinition(name) => {
                 write!(f, "binary 变量名与定义同名: {name:?}")
             }
@@ -242,7 +248,7 @@ fn parse_and_expand(
     let parsed = parse_expression(kind, name, source)?;
     let mut scratch = BTreeMap::new();
     let mut visiting = HashSet::new();
-    substitute(&parsed, definitions, &mut scratch, &mut visiting)
+    substitute(&parsed, definitions, &mut scratch, &mut visiting, 0)
 }
 
 fn expand_definition(
@@ -259,52 +265,7 @@ fn expand_definition(
         .clone();
     let mut visiting = HashSet::new();
     visiting.insert(name.to_string());
-    let substituted = substitute(&raw, parsed, expanded, &mut visiting)?;
+    let substituted = substitute(&raw, parsed, expanded, &mut visiting, 0)?;
     expanded.insert(name.to_string(), substituted.clone());
     Ok(substituted)
-}
-
-fn substitute(
-    expr: &Expr,
-    definitions: &BTreeMap<String, Expr>,
-    expanded: &mut BTreeMap<String, Expr>,
-    visiting: &mut HashSet<String>,
-) -> Result<Expr, PolicyError> {
-    match expr {
-        Expr::Const(value) => Ok(Expr::Const(*value)),
-        Expr::Var(name) => {
-            if !definitions.contains_key(name) {
-                return Ok(Expr::Var(name.clone()));
-            }
-            if !visiting.insert(name.clone()) {
-                return Err(PolicyError::RecursiveDefinition(name.clone()));
-            }
-            let body = definitions.get(name).expect("definition present").clone();
-            let substituted = substitute(&body, definitions, expanded, visiting)?;
-            visiting.remove(name);
-            expanded.insert(name.clone(), substituted.clone());
-            Ok(substituted)
-        }
-        Expr::Not(a) => Ok(Expr::Not(Box::new(substitute(
-            a,
-            definitions,
-            expanded,
-            visiting,
-        )?))),
-        Expr::And(a, b)
-        | Expr::Or(a, b)
-        | Expr::Xor(a, b)
-        | Expr::Implies(a, b)
-        | Expr::Equiv(a, b) => {
-            let left = substitute(a, definitions, expanded, visiting)?;
-            let right = substitute(b, definitions, expanded, visiting)?;
-            Ok(match expr {
-                Expr::And(..) => Expr::and(left, right),
-                Expr::Or(..) => Expr::or(left, right),
-                Expr::Xor(..) => Expr::xor(left, right),
-                Expr::Implies(..) => Expr::implies(left, right),
-                _ => Expr::equiv(left, right),
-            })
-        }
-    }
 }
