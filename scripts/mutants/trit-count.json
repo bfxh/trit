@@ -65,7 +65,7 @@
  },
  {
   "name": "policy: 定义不展开",
-  "file": "crates/trit-count/src/policy.rs",
+  "file": "crates/trit-count/src/policy/substitute.rs",
   "old": "        Expr::Var(name) => {\n            if !definitions.contains_key(name) {\n                return Ok(Expr::Var(name.clone()));\n            }",
   "new": "        Expr::Var(name) => {\n            if true {\n                return Ok(Expr::Var(name.clone()));\n            }",
   "pkg": "trit-count",
