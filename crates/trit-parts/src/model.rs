@@ -8,6 +8,10 @@
 
 use crate::weights::{ConvW, Tensors, conv_w, convt_w};
 
+#[path = "model/guards.rs"]
+mod guards;
+pub use guards::res_is_backend_usable;
+
 /// 一层推理参数。
 #[derive(Clone)]
 pub struct LayerW {
@@ -102,16 +106,6 @@ pub trait Backend {
     fn caps(&self) -> Caps;
     /// 跑一帧：NHWC 的 `res × res × 3` 输入，返回 NHWC 的 `res × res × 16` logits。
     fn forward(&mut self, x: &[f32], res: u32) -> Result<Vec<f32>, String>;
-}
-
-/// 后端前向对 `res` 的要求。
-///
-/// 网络是 U 形三层：`h2 = res / 2`、`h4 = res / 4` 都是**整数除法**，回溯时 `convt` 上采样
-/// `×2` 两次才回到 `res`。所以 `res` 必须是 4 的整数倍；`res < 4` 时 `h4` 直接是 0，
-/// `pool` / `convt` / `cat` 会拿到 0 尺寸，卷积在空图上跑完再拿 `res²` 去索引 —— 崩在几百层
-/// 之后，报的错与「分辨率传错」毫无关系。
-pub fn res_is_backend_usable(res: u32) -> bool {
-    res >= 4 && res.is_multiple_of(4)
 }
 
 // ---------------------------------------------------------------- CPU 参考后端（f32）
@@ -249,6 +243,7 @@ impl Backend for RefCpu {
                 "分辨率必须是 4 的正整数倍（收到 {res}）：h2/h4 是整数除法，convt 上采样 ×2 两次"
             ));
         }
+        guards::ensure_layers(self.model.layers.len())?;
         let (h2, h4) = (res / 2, res / 4);
         let px = crate::dims::pixels(res as usize, res as usize);
         let a = self.block(x, res, res, E1A);
