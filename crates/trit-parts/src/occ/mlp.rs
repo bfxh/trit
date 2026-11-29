@@ -1,5 +1,7 @@
 //! 三值 MLP：权重取 {−1, 0, +1}，缩放交给输出层，STE 反向。
 
+mod load;
+
 /// 两层三值 MLP（隐藏层 ReLU，输出 logit），STE 反向。
 pub struct Mlp {
     pub nin: usize,
@@ -104,51 +106,7 @@ impl Mlp {
     }
 
     pub fn load(path: &std::path::Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let mut lines = text.lines();
-        let head = lines.next().ok_or("模型文件为空")?;
-        let mut it = head.split_whitespace();
-        if it.next() != Some("OCC1") {
-            return Err("不是 OCC1 模型".into());
-        }
-        let nin: usize = it
-            .next()
-            .ok_or("缺 nin")?
-            .parse()
-            .map_err(|_| "nin 解析失败")?;
-        let nhid: usize = it
-            .next()
-            .ok_or("缺 nhid")?
-            .parse()
-            .map_err(|_| "nhid 解析失败")?;
-        let mut take = |n: usize, what: &str| -> Result<Vec<f32>, String> {
-            let line = lines.next().ok_or(format!("缺 {what}"))?;
-            let v: Vec<f32> = line
-                .split_whitespace()
-                .filter_map(|x| x.parse().ok())
-                .collect();
-            if v.len() != n {
-                return Err(format!("{what} 长度 {} != {n}", v.len()));
-            }
-            Ok(v)
-        };
-        let w1 = take(nin * nhid, "w1")?;
-        let b1 = take(nhid, "b1")?;
-        let w2 = take(nhid, "w2")?;
-        let b2: f32 = lines
-            .next()
-            .ok_or("缺 b2")?
-            .trim()
-            .parse()
-            .map_err(|_| "b2 解析失败")?;
-        Ok(Mlp {
-            nin,
-            nhid,
-            w1,
-            b1,
-            w2,
-            b2,
-        })
+        load::load(path)
     }
 
     /// 权重三值化后的稀疏度（0 的占比），用于报告。
