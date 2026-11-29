@@ -5,6 +5,8 @@
 
 use std::path::Path;
 
+mod tpo2;
+
 /// 特征个数。
 pub const NFEAT: usize = 15;
 
@@ -310,46 +312,7 @@ impl MlpBank {
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
-        let s = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let mut it = s.lines();
-        if it.next() != Some("TPO2") {
-            return Err("不是 TPO2".into());
-        }
-        let head = it.next().ok_or("缺头")?;
-        let v: Vec<&str> = head.split_whitespace().collect();
-        let hidden: usize = v.first().and_then(|x| x.parse().ok()).ok_or("缺 hidden")?;
-        let b2: f32 = v.get(1).and_then(|x| x.parse().ok()).ok_or("缺 b2")?;
-        let mut m = MlpBank::new(hidden);
-        m.b2 = b2;
-        for i in 0..NIN2 {
-            let l = it.next().ok_or("行数不足（标准化）")?;
-            let p: Vec<f32> = l
-                .split_whitespace()
-                .filter_map(|x| x.parse().ok())
-                .collect();
-            m.mu[i] = p[0];
-            m.sd[i] = p[1];
-        }
-        for j in 0..hidden {
-            let l = it.next().ok_or("行数不足（隐层）")?;
-            let p: Vec<f32> = l
-                .split_whitespace()
-                .filter_map(|x| x.parse().ok())
-                .collect();
-            m.w2[j] = p[0];
-            m.b1[j] = p[1];
-        }
-        for j in 0..NIN2 {
-            let l = it.next().ok_or("行数不足（w1）")?;
-            let p: Vec<f32> = l
-                .split_whitespace()
-                .filter_map(|x| x.parse().ok())
-                .collect();
-            for (k, v) in p.iter().enumerate().take(hidden) {
-                m.w1[j * hidden + k] = *v;
-            }
-        }
-        Ok(m)
+        tpo2::load(path)
     }
 }
 

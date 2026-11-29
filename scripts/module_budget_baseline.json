@@ -4556,7 +4556,11 @@
     },
     {
       "file": "crates/trit-parts/src/ood.rs",
-      "lines": 730
+      "lines": 693
+    },
+    {
+      "file": "crates/trit-parts/src/ood/tpo2.rs",
+      "lines": 66
     },
     {
       "file": "crates/trit-parts/src/parts.rs",
@@ -4757,6 +4761,10 @@
     {
       "file": "crates/trit-parts/tests/occ_mlp.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-parts/tests/ood_tpo2.rs",
+      "lines": 53
     },
     {
       "file": "crates/trit-parts/tests/parts_guard_argv.rs",
