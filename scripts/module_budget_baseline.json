@@ -5032,7 +5032,11 @@
     },
     {
       "file": "crates/trit-re/src/sigscan/regex.rs",
-      "lines": 767
+      "lines": 673
+    },
+    {
+      "file": "crates/trit-re/src/sigscan/regex/emit.rs",
+      "lines": 115
     },
     {
       "file": "crates/trit-re/src/sigscan/resolve.rs",
@@ -5233,6 +5237,10 @@
     {
       "file": "crates/trit-re/tests/yara_regex.rs",
       "lines": 35
+    },
+    {
+      "file": "crates/trit-re/tests/yara_regex_depth.rs",
+      "lines": 17
     },
     {
       "file": "crates/trit-redteam/src/attrib.rs",
