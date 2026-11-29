@@ -2204,7 +2204,11 @@
     },
     {
       "file": "crates/trit-fmt/src/parse.rs",
-      "lines": 217
+      "lines": 202
+    },
+    {
+      "file": "crates/trit-fmt/src/parse/string.rs",
+      "lines": 37
     },
     {
       "file": "crates/trit-fmt/src/print.rs",
@@ -2217,6 +2221,10 @@
     {
       "file": "crates/trit-fmt/tests/corpus.rs",
       "lines": 89
+    },
+    {
+      "file": "crates/trit-fmt/tests/json_depth.rs",
+      "lines": 28
     },
     {
       "file": "crates/trit-fmt/tests/markdown.rs",
