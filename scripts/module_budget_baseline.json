@@ -3879,6 +3879,10 @@
       "lines": 279
     },
     {
+      "file": "crates/trit-orch/src/tritdb_backend/pgwire_sqlite/limits.rs",
+      "lines": 70
+    },
+    {
       "file": "crates/trit-orch/src/tritdb_backend/pgwire_tls.rs",
       "lines": 23
     },
