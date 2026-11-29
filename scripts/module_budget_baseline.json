@@ -4368,7 +4368,11 @@
     },
     {
       "file": "crates/trit-parts/src/depthnet.rs",
-      "lines": 552
+      "lines": 488
+    },
+    {
+      "file": "crates/trit-parts/src/depthnet/load.rs",
+      "lines": 85
     },
     {
       "file": "crates/trit-parts/src/depthrun.rs",
@@ -4725,6 +4729,10 @@
     {
       "file": "crates/trit-parts/tests/atlas_bounds.rs",
       "lines": 112
+    },
+    {
+      "file": "crates/trit-parts/tests/dcn4_channels.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-parts/tests/depthdata_length.rs",
