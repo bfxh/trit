@@ -2675,6 +2675,10 @@
       "lines": 510
     },
     {
+      "file": "crates/trit-immune/src/journal_guard.rs",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-immune/src/json.rs",
       "lines": 304
     },

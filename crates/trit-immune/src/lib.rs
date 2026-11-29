@@ -41,7 +41,6 @@
 //!
 //! 内核层（默认构建即含）/ 工具层（`full` feature，本工具专属、**不随上游收录**）的分组清单、
 //! 判断口诀与收录流程都在 `docs/UPSTREAM.md`（§一按子系统列出模块归属）。
-
 #[cfg(feature = "full")]
 pub mod adoption;
 #[cfg(feature = "full")]
@@ -73,6 +72,7 @@ pub mod import;
 #[cfg(feature = "full")]
 pub mod intake;
 pub mod journal;
+pub(crate) mod journal_guard;
 pub mod json;
 #[cfg(kani)]
 pub mod kani_proofs;
