@@ -251,12 +251,20 @@
       "lines": 96
     },
     {
+      "file": "crates/trit-build/src/cache.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/trit-build/src/cache/hit.rs",
       "lines": 36
     },
     {
       "file": "crates/trit-build/src/cache/mod.rs",
       "lines": 4
+    },
+    {
+      "file": "crates/trit-build/src/decode.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-build/src/decode/mod.rs",
@@ -903,6 +911,14 @@
       "lines": 281
     },
     {
+      "file": "crates/trit-circuit/src/coverage.rs",
+      "lines": 265
+    },
+    {
+      "file": "crates/trit-circuit/src/exports.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-circuit/src/exports/core.rs",
       "lines": 25
     },
@@ -931,6 +947,10 @@
       "lines": 378
     },
     {
+      "file": "crates/trit-circuit/src/pattern.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-circuit/src/sat/coverage.rs",
       "lines": 265
     },
@@ -944,6 +964,10 @@
     },
     {
       "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
+      "lines": 727
+    },
+    {
+      "file": "crates/trit-circuit/src/sat_cnf.rs",
       "lines": 727
     },
     {
@@ -1639,6 +1663,14 @@
       "lines": 65
     },
     {
+      "file": "crates/trit-data/src/bin/trit_data/commands/out_dir.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-data/src/bin/trit_data/commands/output.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-data/src/bin/trit_data/commands/pipeline.rs",
       "lines": 50
     },
@@ -1728,7 +1760,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/shared.rs",
-      "lines": 29
+      "lines": 25
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/usage.rs",
@@ -2989,6 +3021,10 @@
     {
       "file": "crates/trit-learn/src/verify/paths.rs",
       "lines": 149
+    },
+    {
+      "file": "crates/trit-learn/tests/json_write_symlink.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-learn/tests/verify_symlink.rs",
