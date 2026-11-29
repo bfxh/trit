@@ -251,20 +251,12 @@
       "lines": 96
     },
     {
-      "file": "crates/trit-build/src/cache.rs",
-      "lines": 25
-    },
-    {
       "file": "crates/trit-build/src/cache/hit.rs",
       "lines": 36
     },
     {
       "file": "crates/trit-build/src/cache/mod.rs",
       "lines": 4
-    },
-    {
-      "file": "crates/trit-build/src/decode.rs",
-      "lines": 52
     },
     {
       "file": "crates/trit-build/src/decode/mod.rs",
@@ -911,14 +903,6 @@
       "lines": 281
     },
     {
-      "file": "crates/trit-circuit/src/coverage.rs",
-      "lines": 265
-    },
-    {
-      "file": "crates/trit-circuit/src/exports.rs",
-      "lines": 36
-    },
-    {
       "file": "crates/trit-circuit/src/exports/core.rs",
       "lines": 25
     },
@@ -947,10 +931,6 @@
       "lines": 378
     },
     {
-      "file": "crates/trit-circuit/src/pattern.rs",
-      "lines": 16
-    },
-    {
       "file": "crates/trit-circuit/src/sat/coverage.rs",
       "lines": 265
     },
@@ -964,10 +944,6 @@
     },
     {
       "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
-      "lines": 727
-    },
-    {
-      "file": "crates/trit-circuit/src/sat_cnf.rs",
       "lines": 727
     },
     {
@@ -1640,7 +1616,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/lang.rs",
-      "lines": 143
+      "lines": 142
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/lang_opts.rs",
@@ -1700,7 +1676,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/project.rs",
-      "lines": 52
+      "lines": 51
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/quality_opts.rs",
@@ -1744,7 +1720,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/rewrite.rs",
-      "lines": 212
+      "lines": 211
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/rewrite_metrics.rs",
