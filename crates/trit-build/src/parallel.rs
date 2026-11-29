@@ -2,6 +2,9 @@
 //!
 //! 策略本身在 `schedule`（纯函数、可穷举单测）；这里只负责线程、队列与结果汇总。
 //! 不抢占：已启动的外部命令不打断；"优先"只体现为"不派发"。
+use crate::egraph::RewriteOptions;
+use crate::schedule::{self, Prefer, Track};
+use crate::{BuildOptions, build_source};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -9,10 +12,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
 use std::time::Instant;
-
-use crate::egraph::RewriteOptions;
-use crate::schedule::{self, Prefer, Track};
-use crate::{BuildOptions, build_source};
 use trit_core::Algebra;
 
 mod prefer;
@@ -30,7 +29,6 @@ pub(crate) struct JobSpec {
     expect: Option<String>,
     emit_verilog: bool,
 }
-
 pub(crate) fn load_jobs(path: &Path) -> Result<Vec<JobSpec>> {
     let text =
         fs::read_to_string(path).with_context(|| format!("读清单 {} 失败", path.display()))?;
@@ -48,6 +46,9 @@ pub(crate) fn load_jobs(path: &Path) -> Result<Vec<JobSpec>> {
             .and_then(Value::as_str)
             .with_context(|| format!("jobs[{index}] 缺少 name"))?
             .to_string();
+        if crate::safe_path::safe_join(Path::new("."), &name).is_none() {
+            bail!("jobs[{index}] name 不是合法的单段文件名: {name}");
+        }
         let kind = job
             .get("kind")
             .and_then(Value::as_str)
@@ -109,7 +110,6 @@ pub(crate) fn load_jobs(path: &Path) -> Result<Vec<JobSpec>> {
     }
     Ok(out)
 }
-
 /// 干跑：只给分配方案（不执行）。balanced = 清单顺序，其余 = 主轨在前。
 pub(crate) fn dry_run_plan(jobs: &[JobSpec], prefer: Prefer) -> Value {
     let order: Vec<usize> = if prefer == Prefer::Balanced {
