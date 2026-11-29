@@ -6,7 +6,7 @@
 > 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入，
 > `try_from_binary` 字数与尾部语义，并覆盖
 > verus 未及的 **L-数制层**——平衡三进制的表示唯一性、行波进位加法器正确性，
-> 以及 `encode` / `decode` 全域往返。
+> 以及 `encode` / `decode` 全域往返、字符层空串/非法字符/i64 溢出。
 >
 > 本目录是**验证锚点，不是运行时依赖**：主库 `cargo build/test` 不构建它，
 > 验证由本目录 `lake build` 单独驱动。它是外部形式化对齐工具，不进
@@ -61,6 +61,7 @@ graph TD
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
+    BS["TritFormal.BalancedString<br/>字符解析 · 空串/非法字符<br/>i64 范围检查 · decode 成功往返"]
     ROOT --> TRIT
     ROOT --> K3
     ROOT --> L3
@@ -74,6 +75,7 @@ graph TD
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
+    ROOT --> BS
     TRIT --> TRIT
     K3 --> TRIT
     L3 --> K3
@@ -95,9 +97,11 @@ graph TD
     GEN --> B3
     BAL --> TRIT
     BC --> BAL
+    BS --> BC
     style ROOT fill:#e8eef7,stroke:#3b6ea5
     style BAL fill:#fdf3e3,stroke:#c98a2d
     style BC fill:#fdf3e3,stroke:#c98a2d
+    style BS fill:#fdf3e3,stroke:#c98a2d
     style TV fill:#eaf5ea,stroke:#4f8a4f
     style TP fill:#eaf5ea,stroke:#4f8a4f
     style TS fill:#eaf5ea,stroke:#4f8a4f
@@ -125,6 +129,7 @@ graph TD
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
+| `BalancedString.charToDigit?` / `parseDigits?` / `decodeBE?` | `trit-codec::balanced::decode` 的字符与错误层 | — | 空串 `Empty`、非法字符 `InvalidDigit`、i64 范围 `Overflow`；范围内成功往返 |
 
 > 三值真值表已是**自动镜像**：`crates/trit-core/examples/lean_tables.rs` 从
 > `Algebra` 生成 `lean/TritFormal/GeneratedTables.lean`，每个格点是一条
@@ -284,6 +289,44 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 `Digit.neg`，由 `eval_neg` 把求值还原为 `-|z|`。这闭合了数制层
 “编码器写出的串解码回来还是原值”的缺口。
 
+### 5.5 字符与错误层（`BalancedString`）
+
+`BalancedCodec` 只覆盖数字串 `List Digit`；Rust 对外暴露的是 `&str`，
+`decode` 还要处理空串、非法字符与 i64 溢出。`BalancedString` 把这一层补上：
+
+```text
+charToDigit? : Char → Option Digit       -- '+' / '0' / '-'，其余 none
+parseDigits? : List Char → Except CodecError (List Digit)
+  []      → ok []                        -- 空串交给外层判 Empty
+  c :: cs → none ⇒ error (invalidDigit c)
+            some d ⇒ 继续解析 cs 并前插 d
+
+decodeBE? cs =
+  if cs = [] then error Empty
+  else match parseDigits? cs with
+       | error e ⇒ error e
+       | ok ds   ⇒ let z := decodeBE ds
+                   if i64Min ≤ z ∧ z ≤ i64Max then ok z else error Overflow
+```
+
+已证：
+
+- `charToDigit?_digitToChar`：字符映射互逆；
+- `parseDigits?_map_digitToChar`：任意数字串的字符形式解析回原串；
+- `parseDigits?_encodeChars`：`encodeChars z` 解析回 `encodeBE z`；
+- `encodeNat_ne_nil` / `encodeInt_ne_nil` / `encodeBE_ne_nil` / `encodeChars_ne_nil`：
+  编码结果非空（`0` 编成 `[Z]`，非零至少一位）；
+- `decodeBE?_empty`：空串返回 `Empty`；
+- `decodeBE?_invalid`：非法字符返回 `InvalidDigit`；
+- `decodeBE?_overflow` / `decodeBE?_overflow_high`：解析成功但值低于 `i64Min`
+  或高于 `i64Max` 时返回 `Overflow`；
+- `decodeBE?_encodeBE` ★：`i64Min ≤ z ≤ i64Max` 时
+  `decodeBE? (encodeChars z) = .ok z`。
+
+边界：`decodeBE?` 用**最终值**是否落在 i64 范围判断 `Overflow`，与 Rust
+“剥零后字符数 > 41 直接拒绝”的扫描顺序不同，但接受/拒绝集合在 i64 范围内
+一致；`String` 的 UTF-8/堆布局、线性扫描成本、`i128` 中间溢出仍未建模。
+
 ## 6. 已证定理清单（`lake build` 全绿 = 每一条都被内核验收）
 
 | 模块 | 定理 | 内容 | 对应 verus |
@@ -347,6 +390,10 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | BalancedCodec | `eval_encodeNat` ★ | **Nat 全域编码求值还原** | — |
 | BalancedCodec | `eval_encodeInt` ★ | **Int 全域编码求值还原**（负数逐位取反） | — |
 | BalancedCodec | `decodeBE_encodeBE` ★ | **大端 `decode(encode(z)) = z`** | `balanced.rs` |
+| BalancedString | `charToDigit?_digitToChar` / `parseDigits?_encodeChars` | 字符映射互逆；编码字符解析回数字串 | `balanced.rs::decode` |
+| BalancedString | `decodeBE?_empty` / `decodeBE?_invalid` | 空串 `Empty`；非法字符 `InvalidDigit` | `balanced.rs` |
+| BalancedString | `decodeBE?_overflow` / `decodeBE?_overflow_high` | 低于 `i64Min` / 高于 `i64Max` 返回 `Overflow` | `balanced.rs` |
+| BalancedString | `decodeBE?_encodeBE` ★ | **i64 范围内 `decode(encode(z)) = z`** | `balanced.rs` |
 
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。
@@ -384,9 +431,11 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   索引错误，以及 `word()` 的 `TriBit` 结构体封装；这些仍由 `verus` 的
   bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
-  `eval` 的往返；Rust 的 `String` 字符拼接、`i128` 中间溢出检查、
-  41 位长度上限与 `range` 的 `i128::MAX` 饱和仍是实现层断言（由
-  `balanced.rs` 单测覆盖），未在 Lean 中逐项建模。
+  `eval` 的往返；`BalancedString` 进一步把字符解析、空串、非法字符与 i64
+  上下界 `Overflow` 建模，并证明范围内 `decode(encode(z)) = z`。仍未建模
+  Rust `String` 的 UTF-8/堆布局、线性扫描成本、`i128` 中间溢出、41 位字符
+  计数上限与 `range` 的 `i128::MAX` 饱和；这些仍是实现层断言（由
+  `balanced.rs` 单测覆盖）。
 - **表示唯一性口径**：`eval_inj` 是"等长 ⇒ 唯一"；高位补零的表示由
   `eval_append_zero` 吸收，"去掉冗余高位零的规范化形式"唯一这一条
   未单独立定理。
