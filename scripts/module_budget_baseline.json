@@ -2195,6 +2195,10 @@
       "lines": 213
     },
     {
+      "file": "crates/trit-fmt/tests/cli_write_symlink.rs",
+      "lines": 30
+    },
+    {
       "file": "crates/trit-fmt/tests/corpus.rs",
       "lines": 89
     },
