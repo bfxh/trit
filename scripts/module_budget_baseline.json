@@ -1348,7 +1348,11 @@
     },
     {
       "file": "crates/trit-count/src/policy.rs",
-      "lines": 310
+      "lines": 271
+    },
+    {
+      "file": "crates/trit-count/src/policy/substitute.rs",
+      "lines": 58
     },
     {
       "file": "crates/trit-count/tests/cnf_fuzz.rs",
@@ -1361,6 +1365,10 @@
     {
       "file": "crates/trit-count/tests/policy.rs",
       "lines": 167
+    },
+    {
+      "file": "crates/trit-count/tests/policy_depth.rs",
+      "lines": 34
     },
     {
       "file": "crates/trit-count/tests/saturation.rs",
