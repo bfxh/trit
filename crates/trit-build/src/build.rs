@@ -15,18 +15,20 @@ use trit_eval::simplify::{SimplifyOptions, simplify_with};
 use crate::artifacts;
 use crate::cache::cache_hit;
 use crate::egraph;
-use crate::persist_summary;
 use crate::store::ArtifactStore;
 use crate::{
     BUILD_VERSION, BuildOptions, MAX_BUILD_VARS, alg_name, bitplan, cache_key, direct, gpu, hash64,
-    hdl, hex, is_verilog, parse_expr, parse_source, rail, trb, verilog,
+    hdl, hex, is_verilog, parse_expr, parse_source, rail, verilog,
 };
+
+mod cache_verify;
 
 /// 构建单个源：`.tri`（表达式）或 `.v`（Verilog 子集，M1）。
 pub(crate) fn build_source(
     source: &Path,
     out_dir: &Path,
     options: BuildOptions<'_>,
+    emit_csv: bool,
 ) -> Result<Value> {
     let algebra = options.algebra;
     let force = options.force;
@@ -54,7 +56,7 @@ pub(crate) fn build_source(
     } else {
         ArtifactStore::for_out(out_dir)
     };
-    let key = cache_key(&source_text, verilog, &options);
+    let key = cache_key(&source_text, verilog, &options, emit_csv);
     let manifest_path = cache_dir.join(format!("{key}.json"));
 
     if !no_cache
@@ -63,80 +65,14 @@ pub(crate) fn build_source(
     {
         let mut summary = manifest;
         summary["cached"] = json!(true);
-        if verify_c {
-            let vars = summary["options"]["variables"]
-                .as_array()
-                .context("缓存清单缺少 options.variables")?
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect::<Vec<_>>();
-            let rows = summary["options"]["assignments"]
-                .as_u64()
-                .context("缓存清单缺少 options.assignments")? as usize;
-            let result = direct::verify(out_dir, &vars, rows)?;
-            let verified = summary
-                .get_mut("verified")
-                .and_then(Value::as_object_mut)
-                .context("缓存清单缺少 verified 对象")?;
-            verified.insert(
-                "c".to_string(),
-                json!({
-                    "backend": "direct",
-                    "function": "trit_direct",
-                    "rows": rows,
-                    "result": result,
-                }),
-            );
-            summary["options"]["verifyC"] = json!(true);
-            // 命中缓存但补跑了验证：把 verified 结果写回，下一次命中能看到。
-            persist_summary(&manifest_path, out_dir, &summary)?;
-        }
-        if verify_hdl {
-            // 缓存只复用 design.v / truth.tritbin；tb 与 expected.mem 按次重建，不参与键。
-            let truth = fs::read(out_dir.join("truth.tritbin"))
-                .with_context(|| "缓存命中但缺少 truth.tritbin，无法重建 HDL 验证")?;
-            let (values, vars, _) = trb::decode(&truth)?;
-            let testbench = hdl::testbench(&vars, &values);
-            let expected = hdl::expected_mem(&values);
-            let tb_hash = artifacts::write_artifact(
-                &store,
-                &out_dir.join("design_tb.v"),
-                testbench.as_bytes(),
-            )?;
-            let mem_hash = artifacts::write_artifact(
-                &store,
-                &out_dir.join("expected.mem"),
-                expected.as_bytes(),
-            )?;
-            let outputs = summary
-                .get_mut("outputs")
-                .and_then(Value::as_object_mut)
-                .context("缓存清单缺少 outputs")?;
-            outputs.insert(
-                "design_tb.v".to_string(),
-                artifacts::output_json(&store, testbench.as_bytes(), &tb_hash),
-            );
-            outputs.insert(
-                "expected.mem".to_string(),
-                artifacts::output_json(&store, expected.as_bytes(), &mem_hash),
-            );
-            let result = hdl::verify(out_dir)?;
-            let verified = summary
-                .get_mut("verified")
-                .and_then(Value::as_object_mut)
-                .context("缓存清单缺少 verified 对象")?;
-            verified.insert(
-                "hdl".to_string(),
-                json!({
-                    "simulator": "iverilog/vvp",
-                    "rows": values.len(),
-                    "result": result,
-                }),
-            );
-            summary["options"]["verifyHdl"] = json!(true);
-            persist_summary(&manifest_path, out_dir, &summary)?;
-        }
+        cache_verify::revalidate(
+            &mut summary,
+            &manifest_path,
+            out_dir,
+            &store,
+            verify_c,
+            verify_hdl,
+        )?;
         return Ok(summary);
     }
 
@@ -259,18 +195,21 @@ pub(crate) fn build_source(
     } else {
         rewritten_expr.as_ref().map(artifacts::DirectSource::Expr)
     };
-    let mut outputs = artifacts::emit_artifacts(artifacts::EmitRequest {
-        out_dir,
-        store: &store,
-        header: &header,
-        vars: &vars,
-        values: &values,
-        algebra,
-        rail: rail_text.as_deref(),
-        direct_source,
-        backend,
-        compact,
-    })?;
+    let mut outputs = artifacts::emit_artifacts(
+        artifacts::EmitRequest {
+            out_dir,
+            store: &store,
+            header: &header,
+            vars: &vars,
+            values: &values,
+            algebra,
+            rail: rail_text.as_deref(),
+            direct_source,
+            backend,
+            compact,
+        },
+        emit_csv,
+    )?;
     if verify_hdl {
         let testbench = hdl::testbench(&vars, &values);
         let expected = hdl::expected_mem(&values);
@@ -322,7 +261,7 @@ pub(crate) fn build_source(
         let result = direct::verify(out_dir, &vars, values.len())?;
         verified["c"] = json!({
             "backend": "direct",
-            "function": "trit_direct",
+            "function": "f",
             "rows": values.len(),
             "result": result,
         });
@@ -347,6 +286,8 @@ pub(crate) fn build_source(
             "verifyHdl": verify_hdl,
             "emitGpu": emit_gpu,
             "verifyC": verify_c,
+            "compact": compact,
+            "csv": emit_csv,
         },
         "verified": verified,
         "outputs": outputs,

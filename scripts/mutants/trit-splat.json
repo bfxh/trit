@@ -1,0 +1,122 @@
+[
+  {
+    "name": "splat: 视深符号反了（相机后方的点不再被剔除）",
+    "file": "crates/trit-splat/src/splat.rs",
+    "old": "    let depth = -cam.z;",
+    "new": "    let depth = cam.z;",
+    "pkg": "trit-splat",
+    "filter": "gaussian_behind_camera_is_culled"
+  },
+  {
+    "name": "splat: SH 每通道系数数按 4 划分（K=3 被误判成不足）",
+    "file": "crates/trit-splat/src/splat/color.rs",
+    "old": "    let k = f_rest.len() / 3; // 每通道系数数（SH1=3, SH2=8, SH3=15）",
+    "new": "    let k = f_rest.len() / 4; // 每通道系数数（SH1=3, SH2=8, SH3=15）",
+    "pkg": "trit-splat",
+    "filter": "sh1_directional_term_changes_with_view"
+  },
+  {
+    "name": "ply: 四元数按 XYZW 直通（丢掉 W 在首位的换算）",
+    "file": "crates/trit-splat/src/ply/model.rs",
+    "old": "    let rot_xyzw = [g.rot_xyzw[1], g.rot_xyzw[2], g.rot_xyzw[3], g.rot_xyzw[0]];",
+    "new": "    let rot_xyzw = [g.rot_xyzw[0], g.rot_xyzw[1], g.rot_xyzw[2], g.rot_xyzw[3]];",
+    "pkg": "trit-splat",
+    "filter": "activation_decodes_log_and_sigmoid"
+  },
+  {
+    "name": "color: sRGB 输入解码被跳过（误当 raw）",
+    "file": "crates/trit-splat/src/color.rs",
+    "old": "                ColorSpace::Srgb => c.map(srgb_decode),",
+    "new": "                ColorSpace::Srgb => c,",
+    "pkg": "trit-splat",
+    "filter": "srgb_in_out_roundtrip_is_close"
+  },
+  {
+    "name": "raster: painter 排序反了（近的先画、远的后盖）",
+    "file": "crates/trit-splat/src/raster/render.rs",
+    "old": "    splats.sort_by(|a, b| {\n        b.depth\n            .partial_cmp(&a.depth)\n            .unwrap_or(std::cmp::Ordering::Equal)\n    });",
+    "new": "    splats.sort_by(|a, b| {\n        a.depth\n            .partial_cmp(&b.depth)\n            .unwrap_or(std::cmp::Ordering::Equal)\n    });",
+    "pkg": "trit-splat",
+    "filter": "nearer_splat_wins_at_overlap"
+  },
+  {
+    "name": "color: Display P3 转换被跳过（色域仍是 sRGB）",
+    "file": "crates/trit-splat/src/color/gamut/matrices.rs",
+    "old": "        Gamut::DisplayP3 => mul(SRGB_TO_P3, c),",
+    "new": "        Gamut::DisplayP3 => c,",
+    "pkg": "trit-splat",
+    "filter": "p3_red_is_converted_from_srgb"
+  },
+  {
+    "name": "color: Rec.2020 转换被跳过（色域仍是 sRGB）",
+    "file": "crates/trit-splat/src/color/gamut/matrices.rs",
+    "old": "        Gamut::Rec2020 => mul(SRGB_TO_2020, c),",
+    "new": "        Gamut::Rec2020 => c,",
+    "pkg": "trit-splat",
+    "filter": "rec2020_red_is_converted_from_srgb"
+  },
+  {
+    "name": "color: 默认 sRGB/raw 错误写 ICC",
+    "file": "crates/trit-splat/src/color/icc.rs",
+    "old": "        (Gamut::Srgb, ColorSpace::Raw) => return None,",
+    "new": "        (Gamut::Srgb, ColorSpace::Raw) => SRGB,",
+    "pkg": "trit-splat",
+    "filter": "default_srgb_raw_has_no_icc"
+  },
+  {
+    "name": "color: Display P3 的 ICC 被换成 sRGB",
+    "file": "crates/trit-splat/src/color/icc.rs",
+    "old": "        (Gamut::DisplayP3, ColorSpace::Srgb) => DISPLAY_P3,",
+    "new": "        (Gamut::DisplayP3, ColorSpace::Srgb) => SRGB,",
+    "pkg": "trit-splat",
+    "filter": "standard_combinations_use_v4_profiles"
+  },
+  {
+    "name": "color: BT.1886 的 ICC TRC 未改写",
+    "file": "crates/trit-splat/src/color/icc.rs",
+    "old": "            profile[offset..offset + 16].copy_from_slice(&curve);",
+    "new": "            let _ = (&profile[offset..offset + 16], &curve);",
+    "pkg": "trit-splat",
+    "filter": "patched_gamma_replaces_shared_curve_only"
+  },
+  {
+    "name": "color: 感知映射对在色域内颜色也改写",
+    "file": "crates/trit-splat/src/color/gamut/map.rs",
+    "old": "    if scale >= 1.0 {",
+    "new": "    if scale >= 2.0 {",
+    "pkg": "trit-splat",
+    "filter": "in_gamut_linear_rgb_is_unchanged"
+  },
+  {
+    "name": "color: 感知映射亮度权重顺序错误",
+    "file": "crates/trit-splat/src/color/gamut/map.rs",
+    "old": "const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];",
+    "new": "const LUMA: [f32; 3] = [0.0722, 0.7152, 0.2126];",
+    "pkg": "trit-splat",
+    "filter": "out_of_gamut_keeps_luma_and_fits_cube"
+  },
+  {
+    "name": "color: 色域转换后未调用感知映射",
+    "file": "crates/trit-splat/src/color/gamut/matrices.rs",
+    "old": "    perceptual(dst)",
+    "new": "    dst",
+    "pkg": "trit-splat",
+    "filter": "config_maps_out_of_gamut_saturation_without_channel_clipping"
+  },
+  {
+    "name": "splat: SH 合成前去掉下界钳制（负辐亮度进入 alpha 合成）",
+    "file": "crates/trit-splat/src/splat/color.rs",
+    "old": "    }\n    color.map(|v| v.max(0.0))\n}",
+    "new": "    }\n    color\n}",
+    "pkg": "trit-splat",
+    "filter": "negative_sh_color_is_clamped_to_zero"
+  },
+  {
+    "name": "raster: 帧尾可见性判据取反（屏外巨尾被误剔）",
+    "file": "crates/trit-splat/src/raster/tail.rs",
+    "old": "    s.alpha * (-0.5 * d * d / (sigma * sigma)).exp() >= TAIL_ALPHA_CUTOFF",
+    "new": "    s.alpha * (-0.5 * d * d / (sigma * sigma)).exp() < TAIL_ALPHA_CUTOFF",
+    "pkg": "trit-splat",
+    "filter": "offscreen_giant_with_visible_tail_is_kept"
+  }
+]

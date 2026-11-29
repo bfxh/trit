@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use trit_core::Algebra;
 use trit_core::value::Ternary;
 
@@ -15,8 +15,10 @@ use crate::direct;
 use crate::store::ArtifactStore;
 
 mod backend;
+mod csv;
 mod lookup;
 pub(crate) use backend::{Backend, DirectSource};
+pub(crate) use csv::truth_csv;
 pub(crate) use lookup::lookup_c;
 
 fn trit_i8(value: Ternary) -> i8 {
@@ -25,38 +27,6 @@ fn trit_i8(value: Ternary) -> i8 {
         Ternary::Unknown => 0,
         Ternary::False => -1,
     }
-}
-
-pub(crate) fn truth_csv(vars: &[String], values: &[Ternary]) -> String {
-    let mut text = String::new();
-    text.push_str("code,");
-    for var in vars {
-        text.push_str(var);
-        text.push(',');
-    }
-    text.push_str("verdict\n");
-    for (code, value) in values.iter().enumerate() {
-        text.push_str(&code.to_string());
-        text.push(',');
-        let mut rest = code;
-        for _ in vars {
-            let digit = rest % 3;
-            rest /= 3;
-            text.push_str(match digit {
-                0 => "-1",
-                1 => "0",
-                _ => "1",
-            });
-            text.push(',');
-        }
-        text.push_str(match value {
-            Ternary::False => "-1",
-            Ternary::Unknown => "0",
-            _ => "1",
-        });
-        text.push('\n');
-    }
-    text
 }
 
 /// `TRB2`：基 3 打包（5 trit/字节）+ GF(3) CRC-3 + 变量名表，见 `trb`。
@@ -80,7 +50,7 @@ pub(crate) fn output_json(store: &ArtifactStore, bytes: &[u8], hash: &str) -> Va
 /// Verilog 给网表 + 选中输出；`direct` 后端需要它。
 pub(crate) struct EmitRequest<'a> {
     pub out_dir: &'a Path,
-    pub store: &'a ArtifactStore,
+    pub(crate) store: &'a ArtifactStore,
     pub header: &'a str,
     pub vars: &'a [String],
     pub values: &'a [Ternary],
@@ -88,10 +58,10 @@ pub(crate) struct EmitRequest<'a> {
     pub rail: Option<&'a str>,
     pub direct_source: Option<DirectSource<'a>>,
     pub backend: Backend,
-    pub compact: bool,
+    pub(crate) compact: bool,
 }
 
-pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map<String, Value>> {
+pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<String, Value>> {
     let EmitRequest {
         out_dir,
         store,
@@ -104,18 +74,12 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map
         backend,
         compact,
     } = request;
-    let csv = if compact {
-        None
-    } else {
-        Some(truth_csv(vars, values))
-    };
-    let blob = tritbin(values, algebra, vars)?;
     let mut artifacts = vec![
         ("expr.txt", header.as_bytes().to_vec()),
-        ("truth.tritbin", blob),
+        ("truth.tritbin", tritbin(values, algebra, vars)?),
     ];
-    if let Some(csv) = &csv {
-        artifacts.push(("truth.csv", csv.as_bytes().to_vec()));
+    if csv && !compact {
+        artifacts.push(("truth.csv", truth_csv(vars, values).into_bytes()));
     }
     if !compact && backend.emits_table() {
         artifacts.push(("lookup.c", lookup_c(vars, values, algebra).into_bytes()));
@@ -134,7 +98,7 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>) -> Result<serde_json::Map
     if !compact && let Some(module) = rail {
         artifacts.push(("design.v", module.as_bytes().to_vec()));
     }
-    let mut outputs = serde_json::Map::new();
+    let mut outputs = Map::new();
     for (name, bytes) in artifacts {
         let hash = write_artifact(store, &out_dir.join(name), &bytes)?;
         outputs.insert(name.to_string(), output_json(store, &bytes, &hash));

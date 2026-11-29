@@ -15,9 +15,10 @@ fn expand(s: &str) -> Vec<String> {
     let (Some(open), Some(close)) = (s.find('{'), s.rfind('}')) else {
         return vec![s.to_string()];
     };
+    let Some(body) = s.get(open + 1..close) else { return Vec::new() };
     let prefix = &s[..open];
     let mut out = Vec::new();
-    for item in s[open + 1..close].split(',') {
+    for item in body.split(',') {
         let item = item.trim();
         if item.is_empty() || matches!(item, "self" | "*") || item.contains(['{', '}']) {
             continue;
@@ -29,8 +30,7 @@ fn expand(s: &str) -> Vec<String> {
         });
     }
     if out.is_empty() {
-        vec![prefix.trim_end_matches("::").to_string()]
-    } else {
-        out
+        return vec![prefix.trim_end_matches("::").to_string()];
     }
+    out
 }

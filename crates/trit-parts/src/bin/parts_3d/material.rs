@@ -6,6 +6,10 @@ use super::cli::{arg, fail, frame_path, usage};
 use super::features::{LOOK_FEATURES, part_features_in};
 use super::texstyle::materials_by_pass;
 
+#[path = "material/model.rs"]
+mod model;
+pub(crate) use model::load_material_model;
+
 /// `material-data --scene <dir> --frames 0,1,2 --out csv [--min-px 200]`：
 /// 按 seg 取每个部件的**掩码裁剪**，算 look 的 22 个描述量 + manifest 材质标签，写 CSV（训练用）。
 pub(crate) fn material_data_cmd(argv: &[String]) {
@@ -29,7 +33,7 @@ pub(crate) fn material_data_cmd(argv: &[String]) {
     let mut n = 0usize;
     for &fr in &frames {
         for (id, feats) in part_features_in(&scene, fr, min_px) {
-            let Some(mat) = by_pass.get(id as usize).and_then(|m| m.clone()) else {
+            let Some(mat) = by_pass.get(&(id as usize)).and_then(|m| m.clone()) else {
                 continue;
             };
             let name = scene
@@ -278,7 +282,7 @@ pub(crate) fn material_cnn_cmd(argv: &[String]) {
         let is_test = si % every == 0;
         for fr in 0..frames {
             for (id, planes) in part_crops_in(sc, fr, min_px, SIDE) {
-                let Some(mat) = by_pass.get(id as usize).and_then(|m| m.clone()) else {
+                let Some(mat) = by_pass.get(&(id as usize)).and_then(|m| m.clone()) else {
                     continue;
                 };
                 let Some(cls) = MatClass::from_name(&mat) else {
@@ -356,64 +360,6 @@ pub(crate) fn material_cnn_cmd(argv: &[String]) {
     }
 }
 
-/// 材质模型（`material-fit --out` 写出的文本）。
-pub(crate) struct MaterialModel {
-    mu: Vec<f32>,
-    sd: Vec<f32>,
-    /// 每类权重：`w[k][0]` 是截距，其后是特征权重。
-    w: Vec<Vec<f32>>,
-}
-
-pub(crate) fn load_material_model(path: &Path) -> MaterialModel {
-    let txt =
-        std::fs::read_to_string(path).unwrap_or_else(|e| fail(&format!("{}: {e}", path.display())));
-    let mut mu = Vec::new();
-    let mut sd = Vec::new();
-    let mut w: Vec<Vec<f32>> = Vec::new();
-    for line in txt.lines() {
-        let p: Vec<&str> = line.split_whitespace().collect();
-        match p.first().copied() {
-            Some("mu") if p.len() >= 3 => mu.push(p[2].parse().unwrap_or(0.0)),
-            Some("sd") if p.len() >= 3 => sd.push(p[2].parse().unwrap_or(1.0)),
-            Some("w") if p.len() >= 4 => {
-                let (k, j, v): (usize, usize, f32) = (
-                    p[1].parse().unwrap_or(0),
-                    p[2].parse().unwrap_or(0),
-                    p[3].parse().unwrap_or(0.0),
-                );
-                while w.len() <= k {
-                    w.push(Vec::new());
-                }
-                if w[k].len() <= j {
-                    w[k].resize(j + 1, 0.0);
-                }
-                w[k][j] = v;
-            }
-            _ => {}
-        }
-    }
-    if mu.is_empty() || w.is_empty() {
-        fail("模型文件不完整（缺 mu 或 w）");
-    }
-    MaterialModel { mu, sd, w }
-}
-
-impl MaterialModel {
-    pub(crate) fn scores(&self, x: &[f32]) -> Vec<f32> {
-        self.w
-            .iter()
-            .map(|wk| {
-                let mut s = wk.first().copied().unwrap_or(0.0);
-                for (j, v) in x.iter().enumerate() {
-                    let z = (v - self.mu[j]) / self.sd[j].max(1e-6);
-                    s += wk.get(j + 1).copied().unwrap_or(0.0) * z;
-                }
-                s
-            })
-            .collect()
-    }
-}
-
 /// `material-predict --model <txt> --scene <dir> [--frames 0] [--min-px 200] [--out csv]`：
 /// 逐部件猜材质（真实数据没有 manifest 时用）；打印每部件预测与 margin。
 pub(crate) fn material_predict_cmd(argv: &[String]) {
@@ -426,7 +372,7 @@ pub(crate) fn material_predict_cmd(argv: &[String]) {
     let min_px: usize = arg(argv, "--min-px")
         .and_then(|v| v.parse().ok())
         .unwrap_or(200);
-    let m = load_material_model(&model);
+    let m = load_material_model(&model).unwrap_or_else(|e| fail(e.as_str()));
     let mut csv = String::from("frame,part,material,margin\n");
     for &fr in &frames {
         for (id, feats) in part_features_in(&scene, fr, min_px) {

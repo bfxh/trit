@@ -9,8 +9,8 @@
 3. **模型权重与训练产物属于本仓**：代码进 `crates/`，大件进 `D:\KF\trit-data\`，不许放在 `.yanagent/`。
 4. **没做完必须当场说明缺口**，不得把"文档里写了规矩"当成实现。
 5. **前沿优先，不沿用老旧设计**（2026-11-28 用户口述）：主库与编程模型默认依赖 MCP 与默认工具
-   （清单 `docs/positioning/DEFAULT-TOOLS.json`）；上帝对象**上游与下游一并禁止**；任何
-   "更强 / 更快 / 更省"必须同时给基线、读数与负结果。宪章 `docs/positioning/FRONTIER.md`，
+   （清单 `docs/specs/DEFAULT-TOOLS.json`）；上帝对象**上游与下游一并禁止**；任何
+   "更强 / 更快 / 更省"必须同时给基线、读数与负结果。宪章 `docs/specs/FRONTIER.md`，
    门禁 `cargo test -p trit-policy --test frontier_design`。
 
 ## 工程口径

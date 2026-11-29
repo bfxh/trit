@@ -2,6 +2,301 @@
 
 ## [Unreleased]
 
+### Fixed（trit-splat v15：渲染核对齐 Brush 参考口径）
+
+- **去掉按屏幕 σ / 各向异性比例的硬剔 splat**。巨型与细长 splat 在近景、地面和
+  背景里是合法几何；旧闸门（σ > 0.6×画面最长边、σ_max/σ_min > 100）会把它们
+  整颗删掉，画面上留黑洞。改为**帧尾精确截断**：只有一颗高斯在最近帧像素上的
+  峰值 α 仍低于 1/255 才剔除——数学上等价于逐像素 α 截断，不改变可见输出。
+- SH 视角色**只做下界钳制**（`max(color, 0)`），不再逐 splat 截到 `[0,1]`；高光
+  的 HDR 分量保留到最终 RGB8 落盘。与 Brush rasterizer 的 `max(color, 0)` 一致。
+- 中间画布改为 **f32 全程 alpha 合成**，不再每颗 splat 读回 u8、round 后再写；
+  逐像素 α 上限 0.999，与 Brush `min(0.999, ...)` 对齐。
+- pinhole 雅可比第三列恢复 **15% 画面外余量截断**（Brush
+  `calculate_jacobian_clamp_limits` 口径），避免贴边巨型 splat 的协方差发散。
+- 背景默认改为 **纯黑**（Brush / gaussian-splatting eval 口径）；`--bg auto`
+  仍保留 GT 边界均值，供未训练 PLY、空洞场景或旧对拍使用。默认黑底是**有意的
+  输出变更**，不再承诺与 v9 逐字节一致。
+- 深度第二遍复用同一份截断后 splat 列表；`raster/render.rs` 拆出 `raster/depth.rs`，
+  `splat.rs` 拆出 `splat/color.rs`，模块预算只收紧不抬高。
+- 验证：
+  - `synthetic-orbit + train-brush-001` 48 帧均值 **31.21 → 36.72 dB（+5.51）**；
+    在 Brush `eval_30000` 的 6 个同帧上 **33.267 vs Brush 33.266 dB**。
+  - `scan-wasteland` 帧 16：**31.82 vs Brush 31.77 dB**；
+    `wasteland-orbit` 帧 16：**29.26 vs Brush 29.20 dB**。
+  - 未训练 `init.ply` 帧 16：黑底 12.47 dB，`--bg auto` 14.06 dB（故保留 auto）。
+  - 53 lib + 11 bin + 4 集成测试；mutation 15/15 caught；clippy `-D warnings`、
+    module budget / alloc guard / test surface / CI integrity 均绿。
+- 边界：仍是 CPU painter、编码空间 alpha 合成、逐 splat 中心视深排序；未做
+  tile 并行、单遍前向早停、线性光合成或 ICC 感知 intent。
+
+### Added（trit-splat v14：感知色域映射）
+
+- 新增 `color::gamut::map::perceptual`：在目标原色线性 RGB 中以 Rec.709
+  亮度为中性轴，按色度比例把超色域颜色收进 `[0,1]`，保持亮度，避免逐通道
+  截断造成的偏色。
+- 色域转换矩阵后自动调用；默认 `sRGB + raw` 仍走 `is_identity` 早退，保持
+  v9 的 48 帧逐字节输出。
+- `--saturation` / `--exposure` 等造成的超色域不再硬截断；例如
+  `[255,51,0]` 加饱和度 2 后仍保留绿通道，而不是被压成 `[255,11,0]`。
+- 边界：这是输出侧近似映射，不是 ICC 感知 intent 的全色域压缩；保持亮度
+  与色度方向，但不保证 CIELAB 色相角完全不变。
+- 验证：51 lib + 11 bin + 2 集成测试；默认 synthetic-orbit 48 帧与 v9
+  SHA256 0 差异；mutation 13/13 caught；clippy `-D warnings` 通过。
+
+### Added（trit-splat v13：PNG ICC 嵌入）
+
+- 新增 `color::icc_profile`：按输出色域与传递函数选择自带紧凑 ICC v4
+  matrix/TRC 配置（sRGB、Display P3、Rec.2020），PNG 落盘写入 `iCCP`；
+  默认 `srgb + raw` 仍不写 ICC，保持 v9 的 48 帧逐字节输出。
+- 非 sRGB 传递函数在 profile 的共享 `rTRC`/`gTRC`/`bTRC` 槽内改写为
+  16-byte `curv` gamma：BT.1886 用 2.4，raw 用 1.0；header、colorants、
+  `wtpt`、`chad` 不动。Java `ICC_Profile` 可加载。
+- sRGB 与 Display P3 的 `iCCP` 为 480 字节，Rec.2020 为 464 字节；
+  `--gamut p3 --color-out srgb` 的 profile 与 `DisplayP3-v4.icc` 逐字节一致。
+  Rec.2020 + BT.1886 输出仍同时写 cHRM/gAMA 与原色标记。
+- 验证：46 lib + 11 bin + 2 集成测试；默认 synthetic-orbit 48 帧与 v9
+  SHA256 0 差异；P3/Rec.2020/BT.1886/raw 样例的 `iCCP` 可解压、可被
+  Java `ICC_Profile` 读取；mutation 10/10 caught。
+- 边界：`Rec.2020 + sRGB` 不是标准 profile 组合，暂不写 ICC，仅保留
+  cHRM/gAMA；ICC 只做输出标记，不做输入解释、感知色域映射或跨 profile
+  转换。
+
+### Added（trit-splat v12：Rec.2020 输出与 BT.1886）
+
+- `Gamut` 增加 `Rec2020`；sRGB/Rec.709 线性光按矩阵转到 BT.2020 原色（D65 白点），
+  PNG 写 cHRM（红 0.708/0.292、绿 0.170/0.797、蓝 0.131/0.046）。
+- `ColorSpace` 增加 `Bt1886`（Lb=0 的 gamma 2.4），`--color-in/out` 增 `bt1886`；
+  Rec.2020 + BT.1886 输出 PNG 的 gAMA 为 0.41667。
+- `splat-render` 的 `--gamut` 增 `rec2020`（兼容 `2020`/`bt2020`）；默认 sRGB 仍恒等，
+  真实 synthetic-orbit 48 帧与 v9 逐字节一致。
+- 验证：43 lib + 10 bin + 2 集成测试；sRGB 红 (255,0,0) → Rec.2020 线性近似
+  (160,18,4)；白仍为 255；Rec.2020 PNG cHRM/gAMA 已被解码器读回。
+- 边界：只做 sRGB/Rec.709 → Rec.2020 的单向原色矩阵；未做 P3→Rec.2020、
+  色彩适应、ICC 嵌入或感知色域映射（超色域仍按通道截断）。
+
+### Added（trit-splat v11：Display P3 输出色域）
+
+- `color` 增加 `Gamut::{Srgb,DisplayP3}` 与 `ColorConfig::output_gamut`；源原色按
+  sRGB/Rec.709 解释，线性光矩阵转换到 Display P3（DCI-P3 原色 + D65 白点）。
+- `splat-render` 增 `--gamut srgb|p3`；P3 输出 PNG 写 cHRM 原色与 gAMA
+  （`--color-out srgb` 时 0.45455，raw 时 1.0），便于下游识别。
+- 默认 sRGB 色域仍走恒等早退，不写额外 PNG chunk；真实 synthetic-orbit 48 帧
+  与 v9 逐字节一致。
+- 验证：39 lib + 9 bin + 2 集成测试；P3 红从 sRGB (255,0,0) 转成 P3 线性近似
+  (210,8,4)；默认输出 48 帧 SHA256 与 v9 0 差异；P3 PNG 的 cHRM/gAMA 已被解码器读回。
+- 边界：只做 sRGB/Rec.709 → Display P3 的线性原色矩阵；未做 P3 → sRGB 反向、
+  Rec.2020、ICC 嵌入或色域映射（超出 P3 时仍按通道截断）。
+
+### Added（agent 工具：capability 动作门接入 sandbox_run 与 subagent_dispatch）
+
+- `sandbox_run.py` 新增 `--capability-policy/--capability-bin/--untrusted-origin`：
+  在 policy 预分类后、命令执行前，把 Exec（命令 basename）、Write（profile 非
+  read-only）、Network（`--allow-network`）折成 `ActionSpec`，逐条调
+  `trit-orch capability`；任一判定不是 `True` 判 `capability-denied` 并不执行，
+  回执写 `capability.policy_sha256` 与逐条 decisions。未给策略时行为不变。
+- `subagent_dispatch.py` 新增同名三个参数：provider 调用前把 `command` provider
+  折成 Exec、HTTP provider 折成 Network（`base_url` host）；拒绝即
+  `capability-denied`，不调 provider。`--untrusted-origin` 映射
+  `from_untrusted_data`，由策略的 `allow_untrusted_origin` 决定放行。
+- 二进制定位顺序：显式参数 / `TRIT_ORCH_BIN` / PATH / `CARGO_TARGET_DIR` / 仓库
+  `target/{debug,release}`；找不到或策略不可读都 fail-closed。
+- 验证：`sandbox_run --self-test` 47/47（新增放行、拒绝即不执行、二进制缺失、
+  策略不可读四例）；`subagent_dispatch --self-test` 27/27（新增 command provider
+  放行与拒绝两例）；真实 `trit-orch capability` 端到端：read+exec 策略放行并输出
+  `REAL-CAP-OK`，仅 read 策略对 Exec 判 `capability-denied` exit 1。
+- 边界：动作级准入不是运行期隔离；策略若给 Write/Network 配目标白名单，sandbox
+  因无法预知命令内部目标而保守拒绝。默认未启用，仍需调用方显式传策略。
+
+### Added（trit-orch：完成回执钉住计划 revision 与验收身份）
+
+- `Receipt` 新增 `plan: Option<ReceiptPlan>`（库内 `pub(crate)`，外部经 `with_plan`
+  绑定）；`ReceiptPlan { revision, acceptance_digest }`，`acceptance_digest` 对
+  `TaskSpec` 的 `serde_json` 字节与 `min_assertions` 一起做 SHA-256。
+- 默认 `HostMeasuredOnly` 完成闸逐条 decisive 回执校验 plan：缺失/不符返回
+  `receipt_observation_mismatch`，`field=plan|revision|acceptance_digest`；旧 JSON
+  缺 plan 不会静默通过。
+- `trit-orch finish` 的宿主测量路径在 `measure::run_execution` 用 `snapshot.revision`、
+  `TaskSpec` 与本次 `min_assertions` 绑定回执；测量后换阈值会按
+  `acceptance_digest` 不符拒绝。显式 `--allow-self-reported` 逃生舱不要求 plan。
+- 验证：`finish` 4、`finish_receipts` 3、`receipt_plan` 4、`receipt_threshold` 2；
+  `cargo test -p trit-orch` exit 0；`cargo clippy -p trit-orch --all-targets -- -D warnings`
+  通过。
+- 边界：`acceptance_digest` 绑定 `serde_json` 字节序，不是跨语言规范哈希；阈值仍由
+  调用方选择，尚未来自 `TaskSpec`；仍未加 HMAC/签名。
+
+### Added（trit-orch：动作级 capability 内核与目标白名单，第六门）
+### Added（trit-splat v10：输出端色彩管理）
+
+- 新增 `color` 模块：`ColorSpace::{Raw,Srgb}`、`ToneMap::{None,Reinhard,Aces}`、
+  `ColorConfig`。管线为输入解码（可选）→ 曝光 → 白平衡 → 饱和度 → tone map →
+  输出编码（可选）；默认 `raw/raw`、EV=0、无白平衡、饱和度=1、`None` 为恒等。
+- 实现 sRGB（IEC 61966-2-1）传递函数、Tanner Helland 色温近似（6500K 中性）、
+  Reinhard 与 ACES filmic（Narkowicz 近似）。
+- `splat-render` 新增 `--color-in` / `--color-out`、`--exposure EV`、
+  `--temperature K`、`--tint`、`--saturation`、`--tone-map`。
+- 验证：36 lib + 8 bin + 2 集成测试全绿；真实 synthetic-orbit/init.ply frame 0
+  默认输出 SHA256 与 v9 逐字节一致；tint/曝光/tone map 能改动输出，非法
+  `--tone-map` 退出码 1。
+- 边界：当前做的是输出端 post-process，alpha 合成仍在源空间；v10 本身不做
+  P3/Rec.2020 色域转换，Display P3 在 v11 补。
+
+### Added（trit-orch：动作级 capability 内核，第六门）
+
+- `capability` 模块（`crates/trit-orch/src/capability/`）：`ActionClass`
+  （read/write/exec/network）+ `CapabilityPolicy`（显式 `allow`、
+  `allow_untrusted_origin`、按类别配置的 `allow_targets`）+ `ActionSpec`
+  （类别、目标、`from_untrusted_data`）。读放行；写/执行/网络默认拒；类别已授予
+  但由不可信数据触发 → `Unknown`（需人确认）；目标白名单精确匹配，缺目标或越界
+  一律 `False`，类别未授予时目标不参与判定。`decide` 返回三值 + 理由 + 目标。
+- `admit_with_capability`：把 capability 作第六门，与四门 + claim 做 K3 AND；
+  任一门 False 一票否决，`Unknown` 保持。
+- `trit-orch capability` 子命令：stdin 一份 `{policy, action}`，stdout 回
+  `{allow, decision}`；未知动作类别在解析层拒绝。
+- 用例：`capability/tests.rs` 12 个单测 + `tests/capability.rs` 9 个集成用例
+  + `tests/capability_targets.rs` 3 个目标白名单用例。
+- 边界：`tools/context_guard.py` / `sandbox_run.py` / `subagent_dispatch.py`
+  的调用面尚未读取该判定；路径规范化/域名小写/通配未做。这仍是策略内核，不是
+  端到端防护。
+### Added（trit-splat v9：深度输出）
+
+- 渲染核拆成 `raster.rs` 外壳 + `raster/render.rs`；`render` 保持原 RGB 接口，
+  新增 `render_with_depth` 返回 `(Frame, Vec<f32>)`。深度为相机空间视深，
+  按近→远前向 alpha 合成做加权期望；无覆盖像素为 `+∞`。
+- `splat-render` 增 `--depth`（布尔）与 `--depth-max M`（默认 100.0 米）；
+  每帧 RGB 旁写 `<stem>.depth.png`，16-bit 灰度，按 `--depth-max` 线性量化，
+  背景/超限深度饱和到 65535。
+- 深度 pass 仅在 `--depth` 时执行；不开深度时 RGB 路径与 v8 逐字节一致
+  （synthetic-orbit/init.ply 全 48 帧 SHA256 对比，0 差异），PSNR 读数不变。
+- 新拆 `batch/load.rs`、`batch/slot.rs`、`raster/render.rs`、
+  `raster/tests/depth.rs`；模块预算 1760 files、debt=0；测试 28 lib + 8 bin + 2 集成。
+- 实测 synthetic-orbit/init.ply frame 0（480×270，`--depth-max 10`）：
+  深度范围 4.22–8.98 m，中心 4.79 m；`--depth` 不改变 PSNR（13.26 dB）。
+
+### Added（trit-fmt：Markdown 块级格式化，与 prettier 3.10.1 对拍）
+
+- `trit-fmt` 增 `.md` / `.markdown` 分派：`crates/trit-fmt/src/md/`（`mod/parse/print/table/width`，
+  零第三方依赖）。覆盖标题、段落（proseWrap=preserve、硬换行）、围栏（语言紧贴、`~~~` 归一、
+  正文含三反引号行时自动加长、未闭合自动补）、缩进代码原样、引用块递归、有序/无序列表
+  （标记归一与相邻列表交替、全 1 编号规则）、分隔线（首块 `***`、其余 `---`）、
+  GFM 表格（按显示宽度对齐、CJK/emoji 2 列、无竖线行也收）、HTML 块透传。
+- 行内只做保守归一：折叠代码段外空白、行内代码去首尾空格、`*x*`→`_x_`、`__x__`→`**x**`
+  （开闭符边界不满足时保持原文）。
+- 对拍：47 组夹具（`tests/fixtures/markdown/`）与 `npx prettier@3.10.1 --parser markdown`
+  逐字节 **DIFF 0**；幂等 0 反例；`cargo test -p trit-fmt --test markdown`。
+- 真实语料读数（仓内 199 篇 `.md`）：全部可格式化，**135 篇（67.8%）与 prettier 逐字节一致**；
+  不一致类型（围栏内嵌 JSON / 列表懒惰续行 / 跨行行内代码缩进 / 组合 emoji 宽度）已写进
+  `docs/specs/FRONTIER-FORMATTER-TASK.md` 负结果表。
+- `trit-fmt --parser markdown` 走 stdin；文件模式按扩展名自动分派。
+  `crates/trit-fmt/src/bin/trit-fmt.rs` 的用法文本移入 `src/bin/help.txt`（`include_str!`），
+  行数 127→102，台账同轮收紧。
+### Added（trit-splat v8：批量帧并行渲染）
+
+- `splat-render` 增 `--threads N|auto`（默认 1；`auto`/`0` 取可用并行度）；
+  按连续帧块分给工作线程，资产、相机表与 Mip 尺度只读共享，渲染核不变。
+- 并行结果按输入帧序汇总，PSNR/JSON 与串行口径一致；单帧/串行路径保持原行为。
+- 实测 synthetic-orbit/init.ply 全 48 帧（480×270）：串行 31.36s → 4 线程 7.91s
+  （3.97×）；48 张 PNG 的 SHA256 与串行逐字节一致。
+- 新拆 `batch/frames.rs`、`batch/metrics.rs`、`batch/parallel.rs`；模块预算
+  1756 files、debt=0；bin 测试 8 条。
+
+### Added（trit-splat v7：批量帧渲染 + PSNR 评测）
+
+- `splat-render` 的帧选择扩成 `--frame N|all|a..b|csv`（兼容原 `--frame N`），
+  新增 `--frames` 别名；资产只读一次，多帧复用同一高斯集与 Mip 尺度。
+- 多帧 `--out` 支持目录（写 `frame_XXXX.png`）或 `{frame}` 模板；单帧保持原路径。
+- `Frame::psnr_db`：8bit RGB、MSE 归一化到 [0,1] 的 PSNR；尺寸不一致返回 None，
+  逐像素一致返回 +∞。
+- `--psnr` 打逐帧/均值；`--psnr-json <path>` 落 JSON（无穷用 `infinite` 标记）；
+  `--fail-under <db>` 在均值低于阈值时退出码 3。
+- 验证：26 lib + 6 bin + 2 集成测试全绿；synthetic-orbit/init.ply 的 frame 0..3
+  读数 13.26 / 13.30 / 13.44 dB，均值 13.33 dB（未训练 init，仅作 CLI 链路 smoke）。
+
+### Changed（trit-splat：拆文件收绿模块预算，纯搬运）
+
+- 按“每文件只减不增”的棘轮拆 5 个超出 v1 上限的文件：`ply/raster/splat` 的
+  `mod tests` 移入 `src/<mod>/tests.rs`；`SplatError` 移入 `src/error.rs`
+  （`crate::SplatError` re-export 不变）；`splat-render` 的参数取值、SH 裁剪、
+  GT 边界均值与 PNG 落盘移入 `src/bin/splat-render/cli.rs`（`#[path]` 接线）。
+- 行数：`bin/splat-render.rs` 192→117（上限 133）、`lib.rs` 67→50、
+  `ply.rs` 261→167、`raster.rs` 258→171、`splat.rs` 276→208；
+  新文件 90/21/93/86/67 行已登记。
+- 行为不变：同一 `.spz` 渲染与拆分前逐像素一致（∞ dB）；
+  `cargo test -p trit-splat --features png,spz` 23 lib + 2 集成全绿，
+  `cargo test --workspace` 全绿，`module_budget.py` 全仓 OK。
+
+### Added（trit-splat v6：.spz 直读）
+
+- `trit-splat` 增 `spz` feature（默认关）：直接读 gaussforge/Brush 交付的 `.spz`，
+  省掉回转 PLY 中间步；`splat-render --ply <asset>` 按扩展名分流。
+- 解码口径对齐 Brush PLY：scale log、alpha logit、f_dc raw、rotation 转 `[W,X,Y,Z]`、
+  SH 系数交错 → channel-major（逐点基址）。两处实测修复：SH 取址漏 `i*K*3`
+  （所有点都读第 0 点）；坐标系原先按 RUF 翻转 y/z，最近邻取证表明 gaussforge `.spz`
+  保留 Brush 世界系原值，改 RUB 恒等。
+- 验证（train-brush-001/scene_30000）：最近邻抽查 16667 点全命中，位置 mean |Δ| 1.17e-4；
+  frame_0016 与 gaussforge 回转 PLY 渲染逐像素一致，与源 PLY 渲染 32.96 dB，
+  对 GT 27.94 dB（源 PLY 29.48 dB）；scale 差来自 SPZ 对 log-scale 的 [-10,10] 截断。
+- 第二资产交叉验证（train-brush-wasteland-001，scan-wasteland frame_0016）：
+  与回转 PLY 93.92 dB，与源 PLY 34.72 dB；对 GT 11.80 dB（源 PLY 11.92 dB）。
+- 测试 25 条（23 lib + 2 集成），新增 `decodes_brush_ply_semantics_and_per_point_sh`
+  用合成 `.spz` 锁 SH 逐点基址、四元数顺序与激活口径。
+- `spz 0.0.6` 为可选依赖（feature 关闭不进构建）；Cargo.lock 增 tokio/rayon/clap 等传递项。
+
+### Added（trit-splat：3DGS 泼溅渲染实验层 v1）
+
+- 新 crate `crates/trit-splat`（`publish = false`）：把训练产物 3DGS PLY 用自家
+  Rust 渲染出图，不依赖 bevy_gaussian_splatting 等现成件。链路：PLY 头按属性名
+  建列映射解析（兼容 gaussforge 回转无 `end_header` 变体）→ nerfstudio
+  transforms.json（OPENCV 内参 + OpenGL c2w）→ SH3 视角色（channel-major 索引，
+  与 Brush ply 口径一致）→ EWA 投影（Jacobian + 0.3px 膨胀）→ 视深排序 painter
+  alpha 合成 → RGB8；`png` feature 后有 `splat-render` CLI。
+- **退化 splat 闸门**（`MAX_SCREEN_SIGMA_RATIO=0.3`）：MCM 训练会产生针状巨型
+  splat（实测 scan-wasteland 有 266m×14cm、opacity 0.999 的针贴着相机轨道），
+  屏幕 σ 全屏覆盖时以近乎满 opacity 盖掉整幅画面；闸门剔除 σ 超过
+  0.3×画面最长边者，并留回归测试（`degenerate_giant_splat_does_not_wash_frame`）。
+- 测试 24 条全绿（21 lib + 2 集成 + 1 doc）：PLY 解析/无头变体、相机投影
+  （+Y 上 vs 图像 v 向下的 − 号）、SH0/SH1、遮挡排序、退化闸门、端到端三色场景。
+- 实测：toy（synthetic-orbit）frame_0016 构图与 Brush eval 一致（PSNR 22.59 dB，
+  Brush 33.27）；scan-wasteland frame_0016 构图一致（17.55 dB，Brush 31.43）。
+  与 Brush 的质量差距（约 10 dB）属 v2 项：Mip-Splatting 尺度下限、tile 级排序
+  与 overflow、SH 方向核验、针状 splat 的各向异性处理。
+- 牵连：新 crate 无反向依赖者；根 `Cargo.toml` 仅 workspace members 增一行。
+
+### Changed（M1.48：Davidson L6 SVC 20-split 扩展）
+
+- 在 M1.47 的 5 个 split 之外新增 20 个独立 80/20 分层 split（seed
+  `201/203/.../239`），只扩展同一格：Davidson L6 SVC f32 的
+  `balanced − unweighted` macro-F1。C 每 split 在 f32 fit 上用 5 折
+  unweighted accuracy 重选，balanced/unweighted 共用；阈值仍为 `0.0`。
+- 结果：20/20 个 point delta 为正，均值 `+4.6509pp`、中位数 `+4.4002pp`、
+  范围 `+1.0736~+7.1234pp`；16/20 个 95% CI 低端大于 0，0 个 CI 为负。
+  split-level bootstrap 均值 95% CI `[+3.8768,+5.4044]pp`；预注册判为
+  `supported`（`supported=true`）。
+- 解释：M1.47 的 `+2.1158pp` 是 5-split 低端估计，M1.46 的 `+6.8989pp`
+  是单切分高端位置；合并 25 个 split 的描述性均值为 `+4.1439pp`。
+  split-level 方向更稳，但仍是单词料、test 重叠、L6 SVC f32 的 recall
+  tilt（hate recall `0.682–0.794`、non-hate `0.805–0.827`、accuracy
+  `0.801–0.821`，预测正例率 `0.204–0.228`，真实先验 `0.0577`）；
+  candidate 线仍关闭。
+- 新增 `docs/research/data/wsp-classify-m148-{prereg,splits,raw,primary,verdict}`
+  与 `docs/research/scripts/wsp_m148/split_replication.py`；更新
+  `WSP-BUDGET-RESULTS.md` §11.48/§12、`WSP-ALT.md`、`WSP-BERT6-RESULTS.md`
+  和 `LESSONS.md` #64。
+
+### Changed（M1.47：Davidson L6 SVC 独立 split 稳定性审计）
+
+- 预注册 5 个全新 80/20 分层 split（seed `101/103/107/109/113`），只审计 M1.46 唯一
+  5/5 格：Davidson L6 SVC f32 的 `balanced − unweighted` macro-F1。C 在每个 split
+  的 f32 fit 上重选，5 折 unweighted accuracy，balanced/unweighted 共用。
+- 结果：5/5 点估计为正，均值 `+2.1158pp`（范围 `+0.1662~+3.4049pp`），但只有 1/5 的
+  95% CI 低端大于 0；预注册判为 `directional`，`supported=false`。M1.46 原切分的
+  `+6.8989pp` 没有被独立切分复现，不能当跨切分稳定增益。
+- balanced 仍是 recall tilt：hate recall `0.6958–0.7378`、non-hate recall
+  `0.8103–0.8244`、accuracy `0.8043–0.8178`，预测正例率 `0.2056–0.2195`；test
+  真实先验 `0.0577`。不升级 candidate。
+- 新增 `docs/research/data/wsp-classify-m147-{prereg,splits,raw,primary,verdict}` 与
+  `docs/research/scripts/wsp_m147/split_audit.py`；更新 `WSP-BUDGET-RESULTS.md`
+  §11.47/§12、`WSP-ALT.md`、`WSP-BERT6-RESULTS.md` 和 `LESSONS.md` #63。
 ### Changed（第五十八轮：direct 头部、guard 与签名空白压缩）
 
 - `direct/emit.rs`：头部从
@@ -423,6 +718,43 @@
 - 文档：`docs/reference/TERNARY-TOOLCHAIN.md` 更新直算行与未验证清单。
 
 诚实边界：仍只覆盖组合逻辑与单一选中输出；没有综合、时序/面积收敛与门级优化。
+
+### Changed（M1.46：fit-balanced prior-free 决策规则）
+
+- 预注册 `data/wsp-classify-m146-prereg.json`（commit `f6a6264`，
+  C 选择澄清 `49a7427`）后，只用 fit 标签估
+  `class_weight="balanced"`，固定默认阈值（logreg 0.5 / LinearSVC 0），
+  在 HateXplain、TweetEval/hate、Davidson 三个语料上复用
+  M1.41/M1.42/M1.45 的 L12 `f32/R12`、L6 `f32/rescan` embedding，
+  比较 `balanced f32 − unweighted f32` 的 macro-F1。C 仍由 f32
+  fit 内 5 折 unweighted accuracy 在 seed 7 选一次，所有
+  seed/rule/arm 共用。
+- Primary：12 个 cell 只有 Davidson L6 SVC 过 5/5
+  （macro-F1 `+6.8989pp`，平均 CI `[+4.054,+9.624]pp`），总计
+  **1/12 supported**；HateXplain `0/4`、TweetEval `0/4`、
+  Davidson `1/4`，远低于 `≥10/12` 且每语料 `≥3/4` 的门槛。
+  TweetEval 四个 CI 全负（`−3.8939~−4.8729pp`），HateXplain
+  四个点估计全负但 CI 跨 0，Davidson L12 logreg 4/5 负 CI。
+- Secondary：balanced 在 12 个 f32 cell 上稳定提高 hate recall
+  `+3.4~+68.1pp`、提高预测正例率 `+5.8~+21.0pp`，同时降低
+  non-hate recall `−7.4~−18.1pp`、accuracy `−2.7~−13.4pp`；
+  macro-F1 只有 Davidson 3 个 cell 点正，HateXplain/TweetEval
+  9 个全负。Davidson 预测正例率 `0.214–0.217`，真实先验
+  `0.0575`。**这是 recall tilt，不是 macro-F1 改进，也不是校准；
+  candidate 线保持关闭。** 量化臂在 balanced 下 macro-F1
+  `quant−f32` 只有 3/12 个点正，未被救回。
+- 新增 `docs/research/scripts/wsp_m146/balanced_probe.py`、
+  `merge_results.py`，以及 `data/wsp-classify-m146-raw.tsv`
+  （240 行、15 列）、`-compare.tsv`（300 行、18 列）、
+  `-primary.tsv`（12 行、9 列）、`-summary.tsv`（48 行、13 列）、
+  `-rule-delta.tsv`（60 行、9 列）、`-arm-delta.tsv`（48 行、9 列）、
+  `-verdict.json`。详见 `WSP-BUDGET-RESULTS.md` §11.46。
+- Post-run 审计：driver 的 5 个 `SEEDS` 只进入 bootstrap RNG，
+  分类器 `random_state` 固定 7，12 个 cell 的 5 行 raw 指标逐位
+  相同；`5/5` 是同一组预测的 5 次 bootstrap，不是 5 次独立拟合。
+  唯一 5/5 格只能算单个显著比较，不能当独立 confirmatory；整体
+  `not_supported` 判决不受影响。
+
 ### Changed（M1.45：Davidson 第三 hate 语料）
 
 - 预注册 `data/wsp-classify-m145-prereg.json`（commit `d1810448`）后，

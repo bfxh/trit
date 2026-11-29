@@ -504,7 +504,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("artifact");
-    let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let seq = TEMP_SEQ.fetch_add(1, Ordering::SeqCst);
     let tmp = parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), seq));
     fs::write(&tmp, bytes).with_context(|| format!("写临时文件 {} 失败", tmp.display()))?;
     if path.exists() {

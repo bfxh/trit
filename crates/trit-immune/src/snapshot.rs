@@ -183,7 +183,7 @@ pub fn parse(text: &str) -> Result<(ImmuneDag, SnapshotMeta), String> {
                 if f.next().is_some() {
                     return Err(bad());
                 }
-                let mut history = Vec::with_capacity(hist_len);
+                let mut history = Vec::with_capacity(hist_len.min(rest.len().saturating_sub(i)));
                 for _ in 0..hist_len {
                     let ev_line = rest.get(i).ok_or("NODE 的历史条目不足")?;
                     i += 1;

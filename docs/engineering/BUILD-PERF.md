@@ -270,9 +270,9 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 | `lean`（无 SAT + 最小 clap） | 114.9 MiB | 无增量、无本仓 debug |
 | 改造前 `dev` 记录 | 327.8 MiB | 上一轮同口径，只作参考 |
 
-用法：`cargo build --profile lean -p trit-build`。全工作区主 target 当前约 2.0 GiB（清理 `trit-build` 旧产物后复测）；`lean` 档不生成增量目录。过期根 `target` 963.7 MiB、孤儿 `E:/cargo-target/trit-agent-kernel` 31.2 GB 已删，`E:` 余量从 0 回到 78.2 GiB。完整说明与测试读数见 `docs/reference/TERNARY-TOOLCHAIN.md` §14.1。
+用法：`cargo build --profile lean -p trit-build`。全工作区主 target 当前约 2.0 GiB（清理 `trit-build` 旧产物后复测）；`lean` 档不生成增量目录。过期根 `target` 963.7 MiB、孤儿 外部 clone 的同名 target 31.2 GB 已删，该盘余量从 0 回到 78.2 GiB。完整说明与测试读数见 `docs/reference/TERNARY-TOOLCHAIN.md` §14.1。
 
-孤儿 target 现在由 `python scripts/wt_target.py --orphans` 只报告，`--prune-orphans` 才显式删除；判定要求既没有同名 worktree、也没有同名代码检出（防止把 `E:/trit-agent-kernel` 这类外部 clone 的 target 误删）。2026-11-29 实测该目录对应仍有一个外部 clone 和正在合并 PR 的进程，因此保留未动。
+孤儿 target 现在由 `python scripts/wt_target.py --orphans` 只报告，`--prune-orphans` 才显式删除；判定要求既没有同名 worktree、也没有同名代码检出（防止把 外部 clone 这类外部 clone 的 target 误删）。2026-11-29 实测该目录对应仍有一个外部 clone 和正在合并 PR 的进程，因此保留未动。
 
 缓存维护新增显式入口：`--no-cache` 一次性构建不写 `.trit-cache`；`--cache top --cache-top N` 按 `stored` 字节列出最大 blob；`--cache-prune-after` 在构建成功后按 `--cache-keep` 顺手 prune；`--cache-max-bytes M` 再按“最新清单优先 + 唯一 blob 存储字节”压到预算内。默认行为不变，只有显式传参才生效。
 

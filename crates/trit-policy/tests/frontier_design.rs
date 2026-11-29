@@ -1,12 +1,6 @@
-//! 前沿设计门禁（`docs/positioning/FRONTIER.md` 的机器可判部分）。
-//!
-//! 只判两件能机器判的事：
-//! 1. `docs/positioning/DEFAULT-TOOLS.json` 里的每个默认件都写清了「替代对象 / 基线 /
-//!    复算命令 / 负结果」，且路径真实存在；
-//! 2. `docs/AGENT-TASKS/S-*.md` 的每个 S 级任务包都带齐四门槛（独立 oracle / 性质 /
-//!    性能 / 负结果）。
-//!
-//! 它判不了「设计是否真的更前沿」——那靠评审与负结果，见宪章 §3 的边界说明。
+//! 前沿设计门禁（`docs/specs/FRONTIER.md` 的机器可判部分）。
+//! 只判两件能机器判的事：默认件清单的字段完整性 + 路径存在；S 级任务包的四门槛覆盖。
+//! 它判不了「设计是否真的更前沿」——那靠评审与负结果（宪章 §3）。
 
 use std::path::{Path, PathBuf};
 
@@ -79,7 +73,7 @@ fn validate_manifest(value: &Value) -> Vec<String> {
 }
 
 fn manifest() -> Value {
-    let path = repo_root().join("docs/positioning/DEFAULT-TOOLS.json");
+    let path = repo_root().join("docs/specs/DEFAULT-TOOLS.json");
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("读不到 {}: {error}", path.display()));
     serde_json::from_str(&text)
@@ -110,32 +104,38 @@ fn default_tool_paths_exist() {
 
 #[test]
 fn s_level_task_packages_carry_four_gates() {
-    let dir = repo_root().join("docs/AGENT-TASKS");
+    let root = repo_root();
     let mut checked = 0usize;
-    for entry in std::fs::read_dir(&dir)
-        .expect("读 docs/AGENT-TASKS")
-        .flatten()
-    {
-        let path = entry.path();
-        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
-            continue;
-        };
-        if !name.starts_with("S-") || !name.ends_with(".md") {
-            continue;
+    for dir in [root.join("docs/AGENT-TASKS"), root.join("docs/specs")] {
+        for entry in std::fs::read_dir(&dir).expect("读任务包目录").flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            let is_task =
+                name.ends_with("-TASK.md") || (name.starts_with("S-") && name.ends_with(".md"));
+            if !is_task {
+                continue;
+            }
+            checked += 1;
+            let text = std::fs::read_to_string(&path).expect("读任务包");
+            let missing: Vec<&str> = S_LEVEL_GATES
+                .iter()
+                .filter(|(_, candidates)| {
+                    !candidates.iter().any(|candidate| text.contains(candidate))
+                })
+                .map(|(label, _)| *label)
+                .collect();
+            assert!(
+                missing.is_empty(),
+                "S 级任务包 {name} 缺少四门槛中的：{missing:?}"
+            );
         }
-        checked += 1;
-        let text = std::fs::read_to_string(&path).expect("读任务包");
-        let missing: Vec<&str> = S_LEVEL_GATES
-            .iter()
-            .filter(|(_, candidates)| !candidates.iter().any(|candidate| text.contains(candidate)))
-            .map(|(label, _)| *label)
-            .collect();
-        assert!(
-            missing.is_empty(),
-            "S 级任务包 {name} 缺少四门槛中的：{missing:?}"
-        );
     }
-    assert!(checked > 0, "docs/AGENT-TASKS 下没有任何 S-*.md");
+    assert!(
+        checked > 0,
+        "docs/AGENT-TASKS 与 docs/specs 下没有任何任务包"
+    );
 }
 
 #[path = "frontier_design/validator.rs"]

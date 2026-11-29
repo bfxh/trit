@@ -22,7 +22,7 @@ pub(crate) fn cache_hit(
     let manifest: Value = serde_json::from_str(&text).ok()?;
     let outputs = manifest.get("outputs")?.as_object()?;
     for (name, info) in outputs {
-        let path = out_dir.join(name);
+        let path = crate::safe_path::safe_join(out_dir, name)?;
         let expected = info.get("hash")?.as_str()?;
         if !path.is_file() && store.materialize(expected, &path).is_err() {
             return None;
