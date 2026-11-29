@@ -3003,6 +3003,10 @@
       "lines": 500
     },
     {
+      "file": "crates/trit-learn/src/json/text.rs",
+      "lines": 17
+    },
+    {
       "file": "crates/trit-learn/src/lib.rs",
       "lines": 25
     },
@@ -3045,6 +3049,10 @@
     {
       "file": "crates/trit-learn/tests/json_depth.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-learn/tests/json_string_perf.rs",
+      "lines": 27
     },
     {
       "file": "crates/trit-learn/tests/json_write_symlink.rs",

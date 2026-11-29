@@ -4,6 +4,8 @@
 //! 数字保留原始字面量（`0.01` 不会变成 `0.009999999`），所以 `parse` 再 `write`
 //! 与自家清单的紧凑写法逐字节相同。顶层换行与缩进由各导出器决定，这里只负责嵌套值。
 use std::path::Path;
+mod text;
+
 /// 一个 JSON 值；`Obj` 的字段顺序就是输出顺序。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Json {
@@ -365,12 +367,10 @@ impl Parser<'_> {
                     }
                 }
                 Some(_) => {
-                    // 原样拷贝一个 UTF-8 字符（清单里中文按 UTF-8 存）。
-                    let rest = std::str::from_utf8(&self.src[self.pos..])
-                        .map_err(|_| "字符串不是 UTF-8")?;
-                    let c = rest.chars().next().ok_or("字符串未闭合")?;
-                    out.push(c);
-                    self.pos += c.len_utf8();
+                    // 原样拷贝一个 UTF-8 字符（只验证该字符覆盖的字节）。
+                    let (character, width) = text::next_char(&self.src[self.pos..])?;
+                    out.push(character);
+                    self.pos += width;
                 }
             }
         }
