@@ -4,6 +4,8 @@
 //! - [`row_dot_mask`]：双导轨 × f32，用 8 位掩码表把 `x * {-1,0,+1}` 变成
 //!   `AND` + 加减，**不做任何浮点乘法**。
 //! - [`Rail::dot`](crate::pack::Rail::dot)：双导轨 × 双导轨，4 组 `AND + popcount`。
+mod act;
+pub use act::{ActQuantError, quantize_act_q8};
 
 /// 8 位掩码 -> 8 个 `i32`（0 或 -1）的查表。
 #[cfg(target_arch = "x86_64")]
@@ -371,24 +373,6 @@ mod scalar {
 
 #[cfg(not(target_arch = "x86_64"))]
 pub use scalar::{row_dot_f16, row_dot_f32, row_dot_mask, row_dot_mask2, row_dot_q4};
-
-/// 把 f32 激活量化成 Q8（每 32 元素一个 scale），供 Q4 基线使用。
-pub fn quantize_act_q8(x: &[f32]) -> (Vec<i8>, Vec<f32>) {
-    let nb = x.len() / 32;
-    let mut qs = vec![0i8; nb * 32];
-    let mut ds = vec![0.0f32; nb];
-    for b in 0..nb {
-        let seg = &x[b * 32..(b + 1) * 32];
-        let amax = seg.iter().fold(0.0f32, |a, v| a.max(v.abs()));
-        let d = if amax > 0.0 { amax / 127.0 } else { 0.0 };
-        ds[b] = d;
-        let inv = if d > 0.0 { 1.0 / d } else { 0.0 };
-        for i in 0..32 {
-            qs[b * 32 + i] = (seg[i] * inv).round().clamp(-127.0, 127.0) as i8;
-        }
-    }
-    (qs, ds)
-}
 
 #[cfg(all(test, target_arch = "x86_64"))]
 mod tests;

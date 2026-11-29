@@ -3424,7 +3424,11 @@
     },
     {
       "file": "crates/trit-ops/src/simd.rs",
-      "lines": 394
+      "lines": 378
+    },
+    {
+      "file": "crates/trit-ops/src/simd/act.rs",
+      "lines": 68
     },
     {
       "file": "crates/trit-ops/src/simd/tests.rs",
@@ -3433,6 +3437,10 @@
     {
       "file": "crates/trit-ops/src/trit.rs",
       "lines": 202
+    },
+    {
+      "file": "crates/trit-ops/tests/act_quantize.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-ops/tests/burgers_governance.rs",
