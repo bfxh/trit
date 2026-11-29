@@ -847,6 +847,10 @@
       "lines": 612
     },
     {
+      "file": "crates/trit-circuit/src/sequential/budget.rs",
+      "lines": 37
+    },
+    {
       "file": "crates/trit-circuit/src/timing.rs",
       "lines": 737
     },
@@ -913,6 +917,10 @@
     {
       "file": "crates/trit-circuit/tests/fuzz_smoke.rs",
       "lines": 210
+    },
+    {
+      "file": "crates/trit-circuit/tests/sequential_bounds.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-clean/src/bdd.rs",
