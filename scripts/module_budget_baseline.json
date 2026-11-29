@@ -2159,6 +2159,10 @@
       "lines": 82
     },
     {
+      "file": "crates/trit-export/tests/gguf_tensor_cap.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-float/src/format.rs",
       "lines": 182
     },
