@@ -116,6 +116,7 @@
 | [DEEP-RISK-MAP.md](research/DEEP-RISK-MAP.md) | 深层风险地图：更新 / 认领 / 牵连 |
 | [DEVICE-ADAPT.md](DEVICE-ADAPT.md) | 行为级设备仿真 × 设备适配策略：CPU / GPU / NPU 计划选择与实测校准 |
 | [DEVICE-ENV-MATRIX.md](DEVICE-ENV-MATRIX.md) | 多环境 / 多容器验证矩阵：同一份代码在原生宿主、WSL 与两个容器的读数对照 |
+| [GRADED-NEURON-M1.md](research/GRADED-NEURON-M1.md) | 分级神经元 M1：单神经元证据、符号关系与多层散射的现状、边界和验收设计（#166） |
 
 ## security/ — 威胁模型、红队与防御
 
