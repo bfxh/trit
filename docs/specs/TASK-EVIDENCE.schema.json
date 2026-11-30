@@ -105,6 +105,35 @@
         "gap": {"type": "string"}
       }
     },
+    "routing": {
+      "type": "object",
+      "description": "model_router.py --task-card 的回执；S+ 必须有，且与任务卡 role/task_id/prompt hash 绑定。",
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "role",
+        "model",
+        "provider",
+        "task_id",
+        "task_card_sha256",
+        "prompt_sha256",
+        "output_sha256",
+        "ok",
+        "exit"
+      ],
+      "properties": {
+        "tool": {"const": "model-router"},
+        "role": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+        "model": {"type": "string", "minLength": 1},
+        "provider": {"type": "string", "minLength": 1},
+        "task_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"},
+        "task_card_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "prompt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "output_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "ok": {"const": true},
+        "exit": {"const": 0}
+      }
+    },
     "benchmark": {
       "type": "object",
       "additionalProperties": false,
@@ -148,5 +177,11 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"level": {"const": "S+"}}, "required": ["level"]},
+      "then": {"required": ["routing"]}
+    }
+  ]
 }

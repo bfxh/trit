@@ -34,13 +34,31 @@ python tools/task_evidence.py --all --root .
 - `task_id / level / task_card_sha256` 与任务卡一致。
 - 每条记录命令 `exit=0`；测试数 ≥ 1；docs / module / frontier 三个门禁为 0。
 - S+ 必须有 `oracle.independent=true`、`reproduction.status`、至少一条负结果。
+- S+ 必须有 `routing` 回执，且 role / task_id / task-card sha / prompt sha 与任务卡一致。
 - Lean 证据必须有 `build_exit=0`、`sorry=false`、显式 `axioms` 列表。
 - benchmark 若有：≥5 个原始样本，退化 ≤10%。
 - artifact 路径必须存在，sha256 必须匹配。
 
 Schema：[`TASK-EVIDENCE.schema.json`](specs/TASK-EVIDENCE.schema.json)。
 
-## 3. CI 接入
+## 3. model_router 回执绑定
+
+S+ 任务不能用「我跑过最强模型」当证据，必须把回执和任务卡绑死：
+
+```bash
+python tools/model_router.py call \
+  --task-card docs/specs/S-PLUS-TRIVEC-BRIDGE.md \
+  --out answer.md --receipt trit-task-evidence.json
+```
+
+- `--task-card` 把任务卡原文作为 prompt，按卡里的 `role` 路由；`--prompt` / `--prompt-file`
+  与它互斥，显式 `--role` 与卡不一致直接拒绝。
+- 回执写入 `task_id`、`task_card_sha256`；`prompt_sha256` 必须等于同一张卡的哈希。
+- S+ 证据包的 `routing` 段必须存在，且 `role / task_id / task_card_sha256 / prompt_sha256`
+  与任务卡一致；`ok=true`、`exit=0`、`model/provider/output_sha256` 齐全。
+- 这里仍然只校验**回执声明**，不重新调用模型；模型输出的质量仍靠 oracle、反例与评审。
+
+## 4. CI 接入
 
 `crates/trit-policy/tests/frontier_design.rs` 已增加两条测试：
 
@@ -55,10 +73,12 @@ cargo test -p trit-policy --test frontier_design
 
 期望：6/6 通过（原有 4 条 + 新增 2 条）。
 
-## 4. 边界（如实）
+## 5. 边界（如实）
 
 - 这是**声明 + 哈希**门禁，不是沙箱：`task_evidence.py` 不执行证据包里的命令。
 - 证据包能证明「记录过什么、工件有没有变」，不能证明「命令在当时真的产生该输出」；
   后者仍需 journal / 回执 / 独立复算。
 - S+ 的独立 oracle 是否真的独立，门禁只能判字段和哈希；质量仍靠评审与负结果。
+- `routing` 只证明「回执是为这张卡写的」，不证明模型在该时刻真的执行了这张卡；
+  执行日志仍需 journal / 成本账 / 会话记录。
 - `agent_verify` 的强制挂钩是下一步；当前强制入口是 `frontier_design` + 两个 CLI。

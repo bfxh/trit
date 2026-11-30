@@ -1,7 +1,4 @@
-//! Machine gate for `docs/AGENT-TASK-STANDARD.md` S/S+ cards and evidence bundles.
-//!
-//! Split out of `frontier_design.rs` to keep each test file under the module
-//! budget; the parent test file declares this module with `#[path]`.
+//! Machine gate for S/S+ cards and evidence bundles; split for the module budget.
 
 use std::process::{Command, Output};
 
@@ -22,12 +19,10 @@ fn run_python(script: &str, args: &[&str]) -> Output {
             Err(error) => last_error = Some(error),
         }
     }
-    panic!(
-        "无法启动 Python 跑 {script}: {}",
-        last_error
-            .map(|error| error.to_string())
-            .unwrap_or_else(|| "unknown error".to_owned())
-    );
+    let error = last_error
+        .map(|error| error.to_string())
+        .unwrap_or_else(|| "unknown error".to_owned());
+    panic!("无法启动 Python 跑 {script}: {error}");
 }
 
 fn assert_python_ok(script: &str, args: &[&str]) {
@@ -50,4 +45,9 @@ fn task_card_linter_selftest_and_repo_pass() {
 fn task_evidence_validator_selftest_and_repo_pass() {
     assert_python_ok("tools/task_evidence.py", &["--selftest"]);
     assert_python_ok("tools/task_evidence.py", &["--all", "--root", "."]);
+}
+
+#[test]
+fn model_router_binds_task_card() {
+    assert_python_ok("tools/model_router.py", &["--self-test"]);
 }

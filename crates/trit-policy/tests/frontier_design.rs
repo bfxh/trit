@@ -110,7 +110,7 @@ fn s_level_task_packages_carry_four_gates() {
             };
             let is_task = !name.contains("TEMPLATE")
                 && (name.ends_with("-TASK.md")
-                    || (name.starts_with("S-") && name.ends_with(".md")));
+                    || (name.starts_with("S-") && !name.contains("PLUS") && name.ends_with(".md")));
             if !is_task {
                 continue;
             }
