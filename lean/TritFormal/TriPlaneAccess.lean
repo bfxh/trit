@@ -1,21 +1,25 @@
 /-
 trit-formal / TriPlaneAccess.lean
 
-**`TriVec` 访问错误层**：对应 `crates/trit-core/src/bulk.rs` 的
+**`TriVec` 访问与字视图层**：对应 `crates/trit-core/src/bulk.rs` 的
 `try_get` / `try_set` / `try_word`。
 
 `TriPlaneSet` 的 `Packed.set` 只接受已定位的 `hi : i < v.len`；
 `TriPlaneBinary` 的 `tryFromBinary` 只覆盖构造时的 `PlaneTooSmall`。
-本文件补上访问边界：
+本文件补上访问边界与 64 lane 字视图：
 
 - `tryGet`：`i < len` 返回 `ok (get i)`，否则 `IndexOutOfRange`；
 - `trySet`：`i < len` 返回 `ok (set ...)`，否则 `IndexOutOfRange`；
 - `tryWord`：`w < ceil(len/64)` 返回该字的 `WordSlice`，否则 `WordOutOfRange`；
-- `wordAt_get`：字的第 `j` 个 lane 与 `Packed.get (w*64 + j)` 同值。
+- `lane_get`：字的第 `j` 个 lane 与 `Packed.get (w*64 + j)` 同值；
+- `wordAt_not_get` / `wordAt_andK_get` / `wordAt_orK_get` /
+  `wordAt_andB_get` / `wordAt_orB_get`：字视图的 lane 读出与单 lane
+  `TriBit` 的 `not` / K3 / B3 运算逐 lane 对齐。
 
-边界：仍用 `Nat → Bool` 平面抽象 `Vec<u64>`，不建模堆布局、`u64` 移位本身；
-`words` 取 `wordCount len`，对应 Rust 构造后 `ones.len() = ceil(len/64)` 的
-规范化状态。
+边界：仍用 `Nat → Bool` 平面抽象 `Vec<u64>`，不建模堆布局、`u64` 移位本身，
+也不建模 `TriBit` 的 `u64` 打包字段；lane lifting 是**读出语义**对齐，
+不是两个 `u64` 的逐位结构等式。`words` 取 `wordCount len`，对应 Rust 构造后
+`ones.len() = ceil(len/64)` 的规范化状态。
 -/
 
 import TritFormal.TriPlaneBinary
@@ -33,6 +37,14 @@ structure WordSlice where
 def wordAt (v : Packed) (w : Nat) (_h : w < wordCount v.len) : WordSlice where
   ones := fun j => v.ones (w * 64 + j.val)
   unknowns := fun j => v.unknowns (w * 64 + j.val)
+
+namespace WordSlice
+
+/-- 从字视图取第 `j` 个 lane 的单 lane `TriBit`。 -/
+def lane (s : WordSlice) (j : Fin 64) : TriBit.TriBit :=
+  { ones := s.ones j, unknowns := s.unknowns j }
+
+end WordSlice
 
 /-- 取第 `i` 个三值；越界返回 `IndexOutOfRange`。 -/
 def tryGet (v : Packed) (i : Nat) : Except TriVecError Ternary :=
@@ -105,6 +117,76 @@ theorem wordAt_get (v : Packed) (w : Nat) (h : w < wordCount v.len)
       v.get (w * 64 + j.val) := by
   simp [wordAt, TriBit.TriBit.get, Packed.get]
   rfl
+
+/-- 字视图的第 `j` 个 lane 读出等于全局第 `w*64 + j` 位。 -/
+theorem lane_get (v : Packed) (w : Nat) (h : w < wordCount v.len)
+    (j : Fin 64) :
+    TriBit.TriBit.get ((wordAt v w h).lane j) = v.get (w * 64 + j.val) := by
+  simpa [WordSlice.lane] using wordAt_get v w h j
+
+/-! ## 64 路 lane lifting -/
+
+/-- 字视图的 lane 取反读出 = 单 lane `TriBit.not`。 -/
+theorem wordAt_not_get (v : Packed) (w : Nat) (h : w < wordCount v.len)
+    (j : Fin 64) (hj : w * 64 + j.val < v.len) :
+    TriBit.TriBit.get ((wordAt (Packed.not v) w h).lane j) =
+      TriBit.TriBit.get (TriBit.TriBit.not ((wordAt v w h).lane j)) := by
+  rw [lane_get (Packed.not v) w h j]
+  rw [Packed.get_not v (w * 64 + j.val) hj]
+  rw [TriBit.TriBit.get_not]
+  rw [lane_get v w h j]
+
+/-- 字视图的 lane 格序与读出 = 单 lane `TriBit.andLattice`。 -/
+theorem wordAt_andK_get (a b : Packed) (hlen : a.len = b.len)
+    (w : Nat) (ha : w < wordCount a.len) (hb : w < wordCount b.len)
+    (j : Fin 64) (hj : w * 64 + j.val < a.len) :
+    TriBit.TriBit.get ((wordAt (Packed.andK a b hlen) w ha).lane j) =
+      TriBit.TriBit.get
+        (TriBit.TriBit.andLattice
+          ((wordAt a w ha).lane j) ((wordAt b w hb).lane j)) := by
+  rw [lane_get (Packed.andK a b hlen) w ha j]
+  rw [Packed.get_andK a b hlen (w * 64 + j.val) hj]
+  rw [TriBit.TriBit.get_andLattice]
+  rw [lane_get a w ha j, lane_get b w hb j]
+
+/-- 字视图的 lane 格序或读出 = 单 lane `TriBit.orLattice`。 -/
+theorem wordAt_orK_get (a b : Packed) (hlen : a.len = b.len)
+    (w : Nat) (ha : w < wordCount a.len) (hb : w < wordCount b.len)
+    (j : Fin 64) (hj : w * 64 + j.val < a.len) :
+    TriBit.TriBit.get ((wordAt (Packed.orK a b hlen) w ha).lane j) =
+      TriBit.TriBit.get
+        (TriBit.TriBit.orLattice
+          ((wordAt a w ha).lane j) ((wordAt b w hb).lane j)) := by
+  rw [lane_get (Packed.orK a b hlen) w ha j]
+  rw [Packed.get_orK a b hlen (w * 64 + j.val) hj]
+  rw [TriBit.TriBit.get_orLattice]
+  rw [lane_get a w ha j, lane_get b w hb j]
+
+/-- 字视图的 lane 毒值与读出 = 单 lane `TriBit.poisonAnd`。 -/
+theorem wordAt_andB_get (a b : Packed) (hlen : a.len = b.len)
+    (w : Nat) (ha : w < wordCount a.len) (hb : w < wordCount b.len)
+    (j : Fin 64) (hj : w * 64 + j.val < a.len) :
+    TriBit.TriBit.get ((wordAt (Packed.andB a b hlen) w ha).lane j) =
+      TriBit.TriBit.get
+        (TriBit.TriBit.poisonAnd
+          ((wordAt a w ha).lane j) ((wordAt b w hb).lane j)) := by
+  rw [lane_get (Packed.andB a b hlen) w ha j]
+  rw [Packed.get_andB a b hlen (w * 64 + j.val) hj]
+  rw [TriBit.TriBit.get_poisonAnd]
+  rw [lane_get a w ha j, lane_get b w hb j]
+
+/-- 字视图的 lane 毒值或读出 = 单 lane `TriBit.poisonOr`。 -/
+theorem wordAt_orB_get (a b : Packed) (hlen : a.len = b.len)
+    (w : Nat) (ha : w < wordCount a.len) (hb : w < wordCount b.len)
+    (j : Fin 64) (hj : w * 64 + j.val < a.len) :
+    TriBit.TriBit.get ((wordAt (Packed.orB a b hlen) w ha).lane j) =
+      TriBit.TriBit.get
+        (TriBit.TriBit.poisonOr
+          ((wordAt a w ha).lane j) ((wordAt b w hb).lane j)) := by
+  rw [lane_get (Packed.orB a b hlen) w ha j]
+  rw [Packed.get_orB a b hlen (w * 64 + j.val) hj]
+  rw [TriBit.TriBit.get_poisonOr]
+  rw [lane_get a w ha j, lane_get b w hb j]
 
 /-! ## 示例 -/
 

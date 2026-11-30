@@ -21,7 +21,7 @@ import TritFormal.BalancedString
 `trit-core` 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面
 `TriBit` 单 lane 语义、`TriVec` 整向量逐 lane 语义，以及 `TriPlane` 位平面
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
-`try_set` / `try_word` 的索引错误，并覆盖 verus 未及的
+`try_set` / `try_word` 的索引错误与 64 lane 读出对齐，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
