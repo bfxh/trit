@@ -68,6 +68,7 @@ graph TD
     TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>位运算 · 常量 · checked_get · bit % 64"]
     TWALG["TritFormal.TriPlaneWordAlgebra<br/>strong_add · strong_and<br/>implies · equiv"]
     TWCOUNT["TritFormal.TriPlaneWordCount<br/>BitPlane::count_ones<br/>count_unknowns 单字桥"]
+    THEAP["TritFormal.TriPlaneHeap<br/>WordVec · HeapVec<br/>toPacked · u64 字列表堆布局"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -89,6 +90,7 @@ graph TD
     ROOT --> TWORD
     ROOT --> TWALG
     ROOT --> TWCOUNT
+    ROOT --> THEAP
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -118,6 +120,7 @@ graph TD
     TWALG --> TWORD
     TWCOUNT --> TWORD
     TWCOUNT --> TBOOL
+    THEAP --> TWORD
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -138,6 +141,7 @@ graph TD
     style TWORD fill:#eaf5ea,stroke:#4f8a4f
     style TWALG fill:#eaf5ea,stroke:#4f8a4f
     style TWCOUNT fill:#eaf5ea,stroke:#4f8a4f
+    style THEAP fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -180,6 +184,8 @@ graph TD
 | `TriPlaneWord.withBit` / `checkedWithBit` | `bits.rs::BitPlane::with_bit` / `checked_with_bit` | `bits.rs` | `1u64 << (bit % 64)` 的单比特构造；`checked_with_bit` 在 `bit >= 64` 返回 `none` |
 | `TriPlaneWordCount.countOnes` | `bits.rs::BitPlane::count_ones` | `bits.rs` | 64 位字内 1 的个数；上界 64，零字 / 全 1 字分别 0 / 64 |
 | `TriPlaneWordCount.countUnknowns_of_len_64` | `bulk.rs::TriVec::count_unknowns` 的单字分支 | `bulk.rs` | `Packed.len = 64` 时未知平面有效位计数 = 打包字 `countOnes` |
+| `TriPlaneHeap.heapWordAt` / `heapBitAt` | `bulk.rs::TriVec` 的 `Vec<u64>` 字布局 | `bulk.rs` | 按字号 / 全局 bit 号读出 `ones`、`unknowns` 字列表；越界回落为 0 / `false` |
+| `TriPlaneHeap.HeapVec` / `WellFormed` / `toPacked` | `bulk.rs::TriVec { len, ones, unknowns }` | `bulk.rs` | 字列表堆布局；良构要求两条列表恰好覆盖 `wordCount len`；按 `len` 掩码嵌入 `Packed` |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -481,6 +487,9 @@ decodeBE? cs =
 | TriPlaneWord | `withBit_mod` / `checkedWithBit_of_lt` / `checkedWithBit_of_ge` | `bit % 64` 环绕；`checked_with_bit` 的 `some` / `none` 分支 | `bits.rs::BitPlane::checked_with_bit` |
 | TriPlaneWordCount | `countOnes_le_64` / `countOnes_zero` / `countOnes_allOnes` | popcount 上界与零字 / 全 1 字边界 | `bits.rs::BitPlane::count_ones` |
 | TriPlaneWordCount | `countOnes_eq_zero_iff` / `countUnknowns_of_len_64` | popcount 为零的逐位判定；`len = 64` 时与 `countUnknowns` 的单字桥 | `bits.rs::BitPlane::count_ones` / `bulk.rs::count_unknowns` |
+| TriPlaneHeap | `heapWordAt_of_lt` / `heapWordAt_of_ge` | 字列表有效索引读出原字，越界读 0 | `bulk.rs::TriVec::words` |
+| TriPlaneHeap | `heapBitAt_mul_add` / `toPacked_get` / `toPacked_get_padded` | `64*w+j` 位读出；有效位与 `Packed` 一致，尾部位为 `False` | `bulk.rs::TriVec::get` |
+| TriPlaneHeap | `get?_of_lt` / `get?_of_ge` / `toPacked_len` / `words_eq_wordCount` | 越界 `none`；`toPacked` 保长；良构字数等于 `wordCount` | `bulk.rs::TriVec::try_get` / `words` |
 | TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
 | TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
 | TriPlaneWordAlgebra | `get_strongAddKleene` / `get_strongAddLuk` | 字级 K3/B3 强加法 / Ł3 强加法逐位读出 | `bits.rs::TriBit::strong_add` |
@@ -552,8 +561,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `strongAdd*` / `strongAnd*` / `implies*` / `equiv*` 的 `u64` 纯位运算模型，
   证逐位读出分别对齐 K3 / B3 / L3 的强运算与蕴含；`TriPlaneWordCount` 补
   `countOnes` 的上界 / 零字 / 全 1 字边界，并证 `len = 64` 时未知平面有效位计数
-  等于打包字的 `countOnes`。**没有**建模
-  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`Algebra` 枚举分派、`u64` 的算术移位/溢出与
+  等于打包字的 `countOnes`；`TriPlaneHeap` 补 `Vec<u64>` 字列表、
+  `len + ones + Option unknowns` 堆布局、`WellFormed` 的 `wordCount` 字数不变式，
+  以及按 `len` 掩码嵌入 `Packed` 后有效位 / 尾部位的读出桥。**没有**建模
+  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出与
   跨字 popcount 求和、`&mut self` 的原地写回
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
