@@ -17,15 +17,21 @@ lane 平面），但没有建模 Rust 的 `u64` 字段。本文件补这层：
   对应 `TriBit::not` / `and_lattice` / `or_lattice` / `poison_and` / `poison_or`
   的 `u64` 位运算版本；
 - `WordBits.isBinary` / `asBinary?`：对应 `TriBit::is_binary` / `as_binary`；
+- `WordBits.ofConstant`：对应 `TriBit::FALSE` / `TRUE` / `UNKNOWN` / `constant`；
+- `WordBits.checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit`：
+  对应 `TriBit::get` / `checked_get` 与 `BitPlane::bit` / `checked_bit`
+  的环绕 / 越界语义；
 - `WordBits.packSlice`：把 `WordSlice` 的两条 lane 平面打包成两个 `u64`。
 
 已证：打包后逐位读出等于原 lane、`from_binary` 的逐位读出、
 `packSlice` 与 `WordSlice.lane` 的读出等价、lane 逐点相等则 `u64` 结构相等，
-`wordAt` 打包后与全局 `get` 的读出等价，以及 `not` / K3 与 B3 的
-`and` / `or` 在字级逐位读出与 `TriBit` 语义一致。
+`wordAt` 打包后与全局 `get` 的读出等价，`not` / K3 与 B3 的
+`and` / `or` 在字级逐位读出与 `TriBit` 语义一致，以及常量字、越界 `none`、
+`bit % 64` 环绕读出的逐位正确性。
 
 边界：用 `BitVec 64` 替代 `u64`，位运算按纯函数 `&&&` / `|||` / `~~~`
-建模；不建模 `u64` 的移位、溢出、`count_ones` / `leading_zeros` 等 intrinsic，
+建模；不建模 `u64` 的移位、溢出、`with_bit` / `checked_with_bit` 的移位构造、
+`count_ones` / `leading_zeros` 等 intrinsic，
 也不建模 `Vec<u64>` 堆布局。
 -/
 
@@ -142,6 +148,67 @@ theorem isBinary_not (w : WordBits) : (not w).isBinary = w.isBinary := by
 
 theorem asBinary?_fromBinary (ones : Word64) : (fromBinary ones).asBinary? = some ones := by
   simp [fromBinary, asBinary?]
+
+/-! ## 常量与环绕索引 -/
+
+/-- 全 1 的 64 位字。 -/
+def allOnes : Word64 := ~~~(0#64)
+
+theorem allOnes_eq_not_zero : allOnes = ~~~(0#64) := rfl
+
+theorem allOnes_getElem (j : Nat) (hj : j < 64) : allOnes[j] = true := by
+  change (BitVec.allOnes 64)[j] = true
+  rw [BitVec.getElem_allOnes]
+
+/-- 三值常量字，对应 `TriBit::FALSE` / `TRUE` / `UNKNOWN` / `constant`。 -/
+def ofConstant : Ternary → WordBits
+  | .False => { ones := 0, unknowns := 0 }
+  | .True => { ones := allOnes, unknowns := 0 }
+  | .Unknown => { ones := 0, unknowns := allOnes }
+
+theorem get_ofConstant (c : Ternary) (j : Fin 64) :
+    (ofConstant c).get j.val = c := by
+  cases c <;> simp [ofConstant, get, allOnes_getElem j.val j.isLt, BitVec.getElem_zero j.isLt]
+
+/-- 对应 `TriBit::checked_get`：`bit < 64` 返回 `some`，否则 `none`。 -/
+def checkedGet (w : WordBits) (j : Nat) : Option Ternary :=
+  if j < 64 then some (w.get j) else none
+
+theorem checkedGet_of_lt (w : WordBits) (j : Nat) (hj : j < 64) :
+    w.checkedGet j = some (w.get j) := by
+  simp [checkedGet, hj]
+
+theorem checkedGet_of_ge (w : WordBits) (j : Nat) (hj : 64 ≤ j) :
+    w.checkedGet j = none := by
+  simp [checkedGet, Nat.not_lt_of_ge hj]
+
+/-- 对应 `TriBit::get` 的环绕语义：位号按 `j % 64` 取模。 -/
+def getWrapped (w : WordBits) (j : Nat) : Ternary :=
+  w.get (j % 64)
+
+theorem getWrapped_of_lt (w : WordBits) (j : Nat) (hj : j < 64) :
+    w.getWrapped j = w.get j := by
+  simp [getWrapped, Nat.mod_eq_of_lt hj]
+
+/-- 对应 `BitPlane::bit` 的环绕语义。 -/
+def planeBit (p : Word64) (j : Nat) : Bool :=
+  p.getLsbD (j % 64)
+
+/-- 对应 `BitPlane::checked_bit`。 -/
+def checkedPlaneBit (p : Word64) (j : Nat) : Option Bool :=
+  if j < 64 then some (p.getLsbD j) else none
+
+theorem planeBit_of_lt (p : Word64) (j : Nat) (hj : j < 64) :
+    planeBit p j = p.getLsbD j := by
+  simp [planeBit, Nat.mod_eq_of_lt hj]
+
+theorem checkedPlaneBit_of_lt (p : Word64) (j : Nat) (hj : j < 64) :
+    checkedPlaneBit p j = some (p.getLsbD j) := by
+  simp [checkedPlaneBit, hj]
+
+theorem checkedPlaneBit_of_ge (p : Word64) (j : Nat) (hj : 64 ≤ j) :
+    checkedPlaneBit p j = none := by
+  simp [checkedPlaneBit, Nat.not_lt_of_ge hj]
 
 theorem get_andLattice (a b : WordBits) (j : Fin 64) :
     (andLattice a b).get j.val = K3.kand (a.get j.val) (b.get j.val) := by

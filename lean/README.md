@@ -65,7 +65,7 @@ graph TD
     TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools · from_bools<br/>from_ternary · count_unknowns · set 计数"]
     TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
     TASSIGN["TritFormal.TriPlaneAssign<br/>WellFormed 良构不变式<br/>原始字级 and_assign / or_assign"]
-    TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>not / and / or · is_binary / as_binary"]
+    TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>位运算 · 常量 · checked_get · bit % 64"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -164,6 +164,8 @@ graph TD
 | `TriPlaneWord.packSlice` / `packSlice_get` / `packSlice_eq` | `bulk.rs::TriVec::word` 的 `u64` 封装 | `bulk.rs` | 两条 `WordSlice` lane 平面打包成 `WordBits`；逐位读出与 `WordSlice.lane` 一致；lane 逐点相等则结构相等 |
 | `TriPlaneWord.crispOnes` / `crispZeros` / `not` / `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` | `bits.rs::TriBit::not` / `and_lattice` / `or_lattice` / `poison_and` / `poison_or` | `bits.rs` | `u64` 纯位运算版本：`&&&` / `|||` / `~~~` 组合；逐位读出与 `Ternary.knot` / K3 / B3 对齐 |
 | `TriPlaneWord.isBinary` / `asBinary?` | `bits.rs::TriBit::is_binary` / `as_binary` | `bits.rs` | `unknowns == 0` 判定纯二值；二值时取出 `ones`，否则 `none` |
+| `TriPlaneWord.ofConstant` / `allOnes` | `bits.rs::TriBit::FALSE` / `TRUE` / `UNKNOWN` / `constant` | `bits.rs` | 全假 / 全真 / 全未知的 64 位常量字；`get_ofConstant` 逐位读出为对应三值 |
+| `TriPlaneWord.checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit` | `bits.rs::TriBit::get` / `checked_get` 与 `BitPlane::bit` / `checked_bit` | `bits.rs` | `bit < 64` 取有效位；`getWrapped` / `planeBit` 按 `bit % 64` 环绕；越界 `checked_*` 返回 `none` |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -458,6 +460,11 @@ decodeBE? cs =
 | TriPlaneWord | `get_poisonAnd` / `get_poisonOr` | 字级 B3 毒值与 / 或的逐位读出 = `B3.band` / `B3.bor` | `bits.rs::TriBit::poison_and/or` |
 | TriPlaneWord | `isBinary_iff` / `isBinary_fromBinary` / `isBinary_not` | `unknowns == 0` 判定纯二值；`from_binary` 二值；`not` 保持二值性 | `bits.rs::TriBit::is_binary` |
 | TriPlaneWord | `asBinary?_fromBinary` | 二值时 `as_binary` 取回 `ones` | `bits.rs::TriBit::as_binary` |
+| TriPlaneWord | `get_ofConstant` | `FALSE` / `TRUE` / `UNKNOWN` 常量的逐位读出 | `bits.rs::TriBit::constant` |
+| TriPlaneWord | `checkedGet_of_lt` / `checkedGet_of_ge` | `checked_get` 的有效位 `some` 与越界 `none` | `bits.rs::TriBit::checked_get` |
+| TriPlaneWord | `allOnes_getElem` / `planeBit_of_lt` | 全 1 平面逐位为真；`bit` 在有效位等于原平面位 | `bits.rs::BitPlane::bit` |
+| TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
+| TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -516,8 +523,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `TriPlaneWord` 把 `WordSlice` 的两条 lane 平面打包成
   `BitVec 64`（`u64` 的替身），证 `pack` / `packSlice` 的逐位读出与 `WordSlice.lane`
   一致、lane 逐点相等则结构相等，并补 `crispOnes` / `crispZeros` / `not` /
-  `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` / `isBinary` / `asBinary?`
-  的 `u64` 纯位运算及逐位读出。**没有**建模
+  `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` / `isBinary` / `asBinary?` /
+  `ofConstant` / `checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit`
+  的 `u64` 纯位运算、常量与环绕/越界索引语义。**没有**建模
   `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`u64` 的移位/溢出与
   `count_ones` / `leading_zeros` 等 intrinsic、`&mut self` 的原地写回
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
