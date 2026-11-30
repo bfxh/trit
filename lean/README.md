@@ -62,6 +62,7 @@ graph TD
     TBIN["TritFormal.TriPlaneBinary<br/>try_from_binary · 字数检查<br/>按字读位 · 尾部 mask · 多余字忽略"]
     TA["TritFormal.TriPlaneAccess<br/>try_get · try_set · try_word<br/>索引错误 · 64 lane 读出"]
     TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools · from_bools<br/>from_ternary · count_unknowns"]
+    TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -78,6 +79,7 @@ graph TD
     ROOT --> TBIN
     ROOT --> TA
     ROOT --> TBOOL
+    ROOT --> TSHAPE
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -101,6 +103,7 @@ graph TD
     TA --> TBIN
     TA --> TS
     TBOOL --> TS
+    TSHAPE --> TP
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -142,6 +145,7 @@ graph TD
 | `TriPlaneBool.ofBools` / `toBools_ofBools` | `bulk.rs::TriVec::from_bools` + `to_bools` 往返 | `bulk.rs` | 只置 `ones`、`unknowns` 全 `false`；`from_bools` / `to_bools` 在 `List Bool` 上往返 |
 | `TriPlaneBool.countUnknowns` | `bulk.rs::TriVec::count_unknowns` | `bulk.rs` | 有效位计数；零未知 = 二值；`from_bools` 为 0；全 `Unknown` 常量 = 长度 |
 | `TriPlaneBool.ofTernary` / `toBools_ofTernary` | `bulk.rs::TriVec::from_ternary` + `to_bools` | `bulk.rs` | 按标量逐位置置 `ones` / `unknowns`；无 `Unknown` 时解包为逐位 `t == True` |
+| `TriPlaneShape.checkShape` / `andAssignK/B` / `orAssignK/B` | `bulk.rs::TriVec::check_shape` / `and_assign` / `or_assign` | `bulk.rs` | `ShapeError { left, right }`；等长走 `andK` / `andB` / `orK` / `orB`，不等长返回错误；`isOk` = 长度相等 |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -414,6 +418,9 @@ decodeBE? cs =
 | TriPlaneBool | `get_ofTernary` | `from_ternary` 打包后逐位读出原标量 | `bulk.rs::from_ternary` |
 | TriPlaneBool | `isBinary_ofTernary` / `isBinaryB_ofTernary` | 列表不含 `Unknown` → 二值 | `bulk.rs::from_ternary` |
 | TriPlaneBool | `boolList_ofTernary` / `toBools_ofTernary` | 打包后解包 = 逐位 `t == True` | `bulk.rs::from_ternary` |
+| TriPlaneShape | `checkShape_ok` / `checkShape_error` | 等长 `ok`；不等长 `ShapeError { left, right }` | `bulk.rs::check_shape` |
+| TriPlaneShape | `andAssignK_*` / `andAssignB_*` | 等长走 `andK` / `andB`；不等长返回 `ShapeError`；`isOk` = 长度相等 | `bulk.rs::and_assign` |
+| TriPlaneShape | `orAssignK_*` / `orAssignB_*` | 等长走 `orK` / `orB`；不等长返回 `ShapeError`；`isOk` = 长度相等 | `bulk.rs::or_assign` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -465,8 +472,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `not` / K3 / B3 对齐。`TriPlaneBool` 补 `is_binary` 的有限判定、
   `to_bools` 的长度/逐位读出，以及 `from_bools` 的反打包与
   `from_bools` / `to_bools` 往返、`from_ternary` 三值打包、`count_unknowns`
-  的有效位计数。**没有**建模
-  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引与 `u64` 位运算本身，
+  的有效位计数；`TriPlaneShape` 补 `check_shape` 与 `and_assign` / `or_assign`
+  的 `ShapeError` 分支。**没有**建模
+  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引与 `u64` 位运算本身、
+  `&mut self` 的原地写回与 `ShapeError` 的 `Display` / `Error` trait，
   以及 `word()` 的 `u64` 打包封装（用 `WordSlice` 逐 lane 视图抽象；
   对齐是读出语义，不是两个 `u64` 的结构等式）；
   这些仍由 `verus` 的 bulk 证明承担。
