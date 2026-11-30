@@ -48,7 +48,7 @@ TritFormal
 ├── TritFormal.TriPlaneSet  set 写入 / Unknown 平面 / isBinary 归一
 ├── TritFormal.TriPlaneBinary  try_from_binary / 字数检查 / 尾部 mask
 ├── TritFormal.TriPlaneAccess  try_get / try_set / try_word 索引错误
-├── TritFormal.TriPlaneBool  is_binary / to_bools / from_bools / from_ternary / count_unknowns
+├── TritFormal.TriPlaneBool  is_binary / to_bools / from_bools / from_ternary / count_unknowns / set 计数
 ├── TritFormal.TriPlaneShape  and_assign / or_assign 形状检查 / ShapeError
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
