@@ -15,10 +15,11 @@ Lean 的 `Packed.isBinary` 是 `∀ i, unknowns i = false`，在 `Nat → Bool`
 - `toBools v`：二值返回 `some (boolList v)`，否则 `none`。
 
 已证长度、逐位读出与 `isSome` 等价，并补 `from_bools` 的反打包与
-`to_bools` / `from_bools` 往返。另补 `count_unknowns` 的有限计数与
-“零未知 = 二值”。边界：仍用 `List Bool` 抽象
-`Vec<bool>`，不建模堆分配；`is_binary` 只看 `len` 个有效位，等价于 Rust
-对规范化 `words` 的逐字全零检查（padding 已由 `Packed` 不变式保证）。
+`to_bools` / `from_bools` 往返、`from_ternary` 三值打包与无 `Unknown`
+时的解包。另补 `count_unknowns` 的有限计数与“零未知 = 二值”。边界：仍用
+`List Bool` / `List Ternary` 抽象 `Vec<bool>` / `Vec<Ternary>`，不建模堆分配；
+`is_binary` 只看 `len` 个有效位，等价于 Rust 对规范化 `words` 的逐字全零检查
+（padding 已由 `Packed` 不变式保证）。
 -/
 
 import TritFormal.TriPlaneSet
@@ -168,6 +169,59 @@ theorem get_ofBools_boolList (v : Packed) (h : isBinaryB v = true)
       rw [hu] at ht
       contradiction
 
+/-! ## 三值打包 `from_ternary` -/
+
+/-- 对应 `TriVec::from_ternary`：按标量列表逐位置 `ones` / `unknowns`。 -/
+def ofTernary (values : List Ternary) : Packed :=
+  ofVec (fun i : Fin values.length => values[i.val])
+
+/-- 三值打包后的第 `i` 位仍读出原标量。 -/
+theorem get_ofTernary (values : List Ternary) (i : Nat) (hi : i < values.length) :
+    (ofTernary values).get i = values[i] := by
+  rw [ofTernary, get_ofVec _ i hi]
+
+/-- 不含 `Unknown` 的标量列表打包后是二值向量。 -/
+theorem isBinary_ofTernary (values : List Ternary)
+    (h : ∀ t ∈ values, t ≠ .Unknown) : isBinary (ofTernary values) := by
+  intro i
+  by_cases hi : i < values.length
+  · have hmem : values[i] ∈ values := List.getElem_mem hi
+    have hne : values[i] ≠ .Unknown := h values[i] hmem
+    have hun : (ofTernary values).unknowns i = false := by
+      simp [ofTernary, ofVec, laneUnknowns, hi]
+      cases hv : values[i] <;> simp [hv] at hne ⊢
+    exact hun
+  · have hge : values.length ≤ i := Nat.le_of_not_lt hi
+    exact (ofTernary values).unknowns_padded i hge
+
+/-- 不含 `Unknown` 时 `isBinaryB` 判定为真。 -/
+theorem isBinaryB_ofTernary (values : List Ternary)
+    (h : ∀ t ∈ values, t ≠ .Unknown) : isBinaryB (ofTernary values) = true :=
+  (isBinaryB_iff _).mpr (isBinary_ofTernary values h)
+
+/-- 三值打包再解包，逐位得到 `t == True`。 -/
+theorem boolList_ofTernary (values : List Ternary) :
+    boolList (ofTernary values) = values.map (fun t => t == .True) := by
+  apply List.ext_getElem?
+  intro i
+  by_cases hi : i < values.length
+  · have h1 : i < (boolList (ofTernary values)).length := by
+      simp [boolList, ofTernary, hi]
+    rw [List.getElem?_eq_getElem h1, List.getElem?_map, List.getElem?_eq_getElem hi]
+    have hg := get_ofTernary values i hi
+    simp [boolList, hg]
+  · have hge : values.length ≤ i := Nat.le_of_not_lt hi
+    have h1 : (boolList (ofTernary values)).length ≤ i := by
+      simp [boolList, ofTernary, hge]
+    rw [List.getElem?_eq_none h1]
+    simp [List.getElem?_map, List.getElem?_eq_none hge]
+
+/-- 对应 `from_ternary` 后 `to_bools`：无 `Unknown` 时解包为逐位 `t == True`。 -/
+theorem toBools_ofTernary (values : List Ternary)
+    (h : ∀ t ∈ values, t ≠ .Unknown) :
+    toBools (ofTernary values) = some (values.map (fun t => t == .True)) := by
+  rw [toBools_some _ (isBinaryB_ofTernary values h), boolList_ofTernary]
+
 /-! ## `count_unknowns` -/
 
 /-- 有效位中 `Unknown` 的个数：对应 `TriVec::count_unknowns` 的有效位计数。 -/
@@ -234,6 +288,14 @@ example : countUnknowns (Packed.constant 3 .Unknown) = 3 := by
 
 /-- 三位全 `True` 的未知计数为 0。 -/
 example : countUnknowns (Packed.constant 3 .True) = 0 := by
+  native_decide
+
+/-- 三值打包后逐位读出原标量。 -/
+example : (ofTernary [Ternary.True, Ternary.Unknown]).get 1 = Ternary.Unknown := by
+  native_decide
+
+/-- 无 `Unknown` 的三值列表解包为 `t == True`。 -/
+example : toBools (ofTernary [Ternary.True, Ternary.False]) = some [true, false] := by
   native_decide
 
 end Packed
