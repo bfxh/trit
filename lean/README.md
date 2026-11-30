@@ -5,7 +5,7 @@
 > 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面 TriBit 单 lane
 > 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入、
 > `try_from_binary` 字数与尾部语义、`try_get` / `try_set` / `try_word` 索引错误与
-> 64 lane 读出对齐，并覆盖
+> 64 lane 读出对齐、`is_binary` / `to_bools` 二值解包，并覆盖
 > verus 未及的 **L-数制层**——平衡三进制的表示唯一性、行波进位加法器正确性，
 > 以及 `encode` / `decode` 全域往返、字符层空串/非法字符/i64 溢出。
 >
@@ -60,6 +60,7 @@ graph TD
     TS["TritFormal.TriPlaneSet<br/>set 写入 · Unknown 平面<br/>isBinary 归一"]
     TBIN["TritFormal.TriPlaneBinary<br/>try_from_binary · 字数检查<br/>按字读位 · 尾部 mask · 多余字忽略"]
     TA["TritFormal.TriPlaneAccess<br/>try_get · try_set · try_word<br/>索引错误 · 64 lane 读出"]
+    TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools<br/>二值解包 / 长度与逐位读出"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -75,6 +76,7 @@ graph TD
     ROOT --> TS
     ROOT --> TBIN
     ROOT --> TA
+    ROOT --> TBOOL
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -97,6 +99,7 @@ graph TD
     TBIN --> TP
     TA --> TBIN
     TA --> TS
+    TBOOL --> TS
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -111,6 +114,7 @@ graph TD
     style TP fill:#eaf5ea,stroke:#4f8a4f
     style TS fill:#eaf5ea,stroke:#4f8a4f
     style TA fill:#eaf5ea,stroke:#4f8a4f
+    style TBOOL fill:#eaf5ea,stroke:#4f8a4f
     style TBIN fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
@@ -133,6 +137,7 @@ graph TD
 | `TriPlaneSet.set` / `isBinary` | `bulk.rs::TriVec::try_set` | `bulk.rs` | 已定位写入、`Unknown` 平面分配/清理，以及 `cleared_last_unknown` 的 `isBinary` 归一状态 |
 | `TriPlaneBinary.tryFromBinary` / `ofWords` | `bulk.rs::TriVec::try_from_binary` | `bulk.rs` | 字数为 `ceil(len/64)`；不足返回 `PlaneTooSmall`，足够则按字拆位、做尾部 mask，多余字被忽略 |
 | `TriPlaneAccess.tryGet` / `trySet` / `tryWord` | `bulk.rs::TriVec::try_get` / `try_set` / `try_word` | `bulk.rs` | 已定位成功路径与 `IndexOutOfRange` / `WordOutOfRange`；64 lane 读出的 `not` / K3 / B3 与单 lane `TriBit` 对齐 |
+| `TriPlaneBool.isBinaryB` / `toBools` | `bulk.rs::TriVec::is_binary` / `to_bools` | `bulk.rs` | 只扫 `len` 个有效位的可计算二值判定；二值返回 `some (List Bool)`，含 `Unknown` 返回 `none` |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -394,6 +399,9 @@ decodeBE? cs =
 | TriPlaneAccess | `wordAt_get` | 字的第 `j` 个 lane 与全局第 `w*64+j` 位同值 | `bulk.rs::try_word` |
 | TriPlaneAccess | `lane_get` | 字视图 lane 读出 = 全局位读出 | `bulk.rs::try_word` |
 | TriPlaneAccess | `wordAt_not_get` / `wordAt_andK_get` / `wordAt_orK_get` / `wordAt_andB_get` / `wordAt_orB_get` | 64 lane 读出的 `not` / K3 / B3 与单 lane `TriBit` 一致 | `bits.rs` |
+| TriPlaneBool | `isBinaryB_iff` | 有限 `range len` 判定 = `isBinary` 命题 | `bulk.rs::is_binary` |
+| TriPlaneBool | `toBools_none` / `toBools_some` / `toBools_isSome_iff` | 二值返回 `some`，含 `Unknown` 返回 `none` | `bulk.rs::to_bools` |
+| TriPlaneBool | `toBools_length` / `toBools_getD` | 解包长度 = `len`；第 `i` 位 = `get i == True` | `bulk.rs::to_bools` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -442,7 +450,8 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   unknown 平面归一，`TriPlaneBinary` 补 `try_from_binary` 的字数检查、
   尾部 mask 与多余字忽略，`TriPlaneAccess` 补 `try_get` / `try_set` / `try_word` 的已定位
   成功路径、`IndexOutOfRange` / `WordOutOfRange`，以及 64 lane 读出的
-  `not` / K3 / B3 对齐。**没有**建模
+  `not` / K3 / B3 对齐。`TriPlaneBool` 补 `is_binary` 的有限判定与
+  `to_bools` 的长度/逐位读出。**没有**建模
   `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引与 `u64` 位运算本身，
   以及 `word()` 的 `u64` 打包封装（用 `WordSlice` 逐 lane 视图抽象；
   对齐是读出语义，不是两个 `u64` 的结构等式）；
