@@ -10,6 +10,7 @@ import TritFormal.TriPlaneSet
 import TritFormal.TriPlaneBinary
 import TritFormal.TriPlaneAccess
 import TritFormal.TriPlaneBool
+import TritFormal.TriPlaneShape
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
@@ -23,7 +24,8 @@ import TritFormal.BalancedString
 `TriBit` 单 lane 语义、`TriVec` 整向量逐 lane 语义，以及 `TriPlane` 位平面
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
 `try_set` / `try_word` 的索引错误与 64 lane 读出对齐、`is_binary` / `to_bools`
-二值解包，并覆盖 verus 未及的
+二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
+`and_assign` / `or_assign` 的长度检查，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
@@ -46,7 +48,8 @@ TritFormal
 ├── TritFormal.TriPlaneSet  set 写入 / Unknown 平面 / isBinary 归一
 ├── TritFormal.TriPlaneBinary  try_from_binary / 字数检查 / 尾部 mask
 ├── TritFormal.TriPlaneAccess  try_get / try_set / try_word 索引错误
-├── TritFormal.TriPlaneBool  is_binary / to_bools 二值解包
+├── TritFormal.TriPlaneBool  is_binary / to_bools / from_bools / from_ternary / count_unknowns
+├── TritFormal.TriPlaneShape  and_assign / or_assign 形状检查 / ShapeError
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
