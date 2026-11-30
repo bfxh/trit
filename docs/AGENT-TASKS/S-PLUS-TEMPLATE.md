@@ -1,7 +1,7 @@
 # 任务：<S+ 任务名，含验收对象>
 
 > 这是 S+ 任务卡模板，不是可执行任务；`scripts/task_card_lint.py` 会跳过 `TEMPLATE` 文件。
-> 复制到 `docs/AGENT-TASKS/S-PLUS-<topic>.md` 后，必须把所有 `<...>` 换成真实值。
+> 门禁说明：`docs/AGENT-TASK-GATE.md`。复制到 `docs/AGENT-TASKS/S-PLUS-<topic>.md` 后，必须把所有 `<...>` 换成真实值。
 
 ## 元数据
 - task_id: <小写-连字符-id>

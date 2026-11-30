@@ -22,7 +22,7 @@
 | `engineering/` | 构建、worktree、更新与运维 | 功能设计 |
 | `plans/` | 尚未落地的计划草案（每条都要写「边界」） | 已经落地的能力（挪进 `results/` 或 crate 文档） |
 | `specs/` | 写作与治理规范本身 | 任何实验结论 |
-| `AGENT-TASKS/` | 可直接派发给外部智能体的任务包（按 `S/A/B/C` 标级） | 需求讨论、过程记录 |
+| `AGENT-TASKS/` | 可直接派发给外部智能体的任务包（按 `S+/S/A/B/C` 标级） | 需求讨论、过程记录 |
 | `YARA-EXPR/` | YARA 完整语义的规范原文与可派发任务卡 | 实现进度与读数（放 `results/`） |
 | `review/` | 按日期的评审记录（历史，不改写） | 活跃文档 |
 
@@ -185,6 +185,7 @@
 | [README-SPEC.md](specs/README-SPEC.md) | README 规范：首屏只放什么、性能数字怎么给 |
 | [DOC-INDEX.md](specs/DOC-INDEX.md) | 新增 / 搬迁 / 改名文档的流程与判红条件 |
 | [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 高智商智能体任务标准：自包含起点、机器可判验收、显式禁区、失败回退、S/A/B/C 分级 |
+| [AGENT-TASK-GATE.md](AGENT-TASK-GATE.md) | S/S+ 任务门禁：任务卡 lint、证据包校验的跑法与边界 |
 | [FRONTIER.md](specs/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计三问、上帝对象上下游全禁、质量不变的超越（基线/读数/负结果） |
 | [FRONTIER-FORMATTER-TASK.md](specs/FRONTIER-FORMATTER-TASK.md) | S 级任务卡：prettier 类格式化器的 Rust 重写（oracle DIFF 0 + 幂等 + 吞吐/内存超越 + 负结果入册） |
 
@@ -193,6 +194,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [S-YARA-FULL.md](AGENT-TASKS/S-YARA-FULL.md) | S 级任务：YARA 完整语义（官方引擎差分 + 三值性质测试 + 性能预算三条同时成立） |
+| [S-PLUS-TEMPLATE.md](AGENT-TASKS/S-PLUS-TEMPLATE.md) | S+ 任务卡模板：元数据、形式化 / 独立 oracle、复现缺口、可复算验收 |
 | [HANDOFF-YARA-EXPR.md](HANDOFF-YARA-EXPR.md) | 交接包：YARA 完整表达式语言 + 模块对象模型（起点 `feat/pe-sections`，验收 = 官方 4.5.4 DIFF 0） |
 | [HANDOFF-BITPLANE-BACKWARD-FRONTEND.md](HANDOFF-BITPLANE-BACKWARD-FRONTEND.md) | 前端交接：位平面反向 `dX` 的页面结构、数据契约、读数、禁止文案与验收清单（浏览器面，不是 YARA 解析前端） |
 

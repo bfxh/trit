@@ -215,7 +215,7 @@ def write_demo(root: Path, name: str, body: str) -> Path:
     return path
 
 
-def selftest() -> int:
+def self_test() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         valid = """# 任务：demo
@@ -309,7 +309,7 @@ def main() -> int:
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
-        return selftest()
+        return self_test()
     root = Path(args.root).resolve()
     report = lint(root)
     if args.json:
