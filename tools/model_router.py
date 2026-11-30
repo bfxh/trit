@@ -34,8 +34,16 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
+
+# tools/signal.py shadows the stdlib module when this script runs as
+# `python tools/model_router.py`; subprocess imports signal for timeout/kill.
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if sys.path and os.path.abspath(sys.path[0]) == _SCRIPT_DIR:
+    del sys.path[0]
+import signal as _stdlib_signal  # noqa: F401 - shadow guard
+import subprocess
+
 import tempfile
 import threading
 import time
