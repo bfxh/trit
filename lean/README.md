@@ -5,7 +5,8 @@
 > 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面 TriBit 单 lane
 > 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入、
 > `try_from_binary` 字数与尾部语义、`try_get` / `try_set` / `try_word` 索引错误与
-> 64 lane 读出对齐、`is_binary` / `to_bools` 二值解包、`from_bools` 往返、
+> 64 lane 读出对齐、`and_assign` / `or_assign` 的良构不变式与原始字级整向量效果、
+> `is_binary` / `to_bools` 二值解包、`from_bools` 往返、
 > `from_ternary` 三值打包与 `count_unknowns` 计数，并覆盖
 > verus 未及的 **L-数制层**——平衡三进制的表示唯一性、行波进位加法器正确性，
 > 以及 `encode` / `decode` 全域往返、字符层空串/非法字符/i64 溢出。
@@ -63,6 +64,7 @@ graph TD
     TA["TritFormal.TriPlaneAccess<br/>try_get · try_set · try_word<br/>索引错误 · 64 lane 读出"]
     TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools · from_bools<br/>from_ternary · count_unknowns · set 计数"]
     TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
+    TASSIGN["TritFormal.TriPlaneAssign<br/>WellFormed 良构不变式<br/>原始字级 and_assign / or_assign"]
     TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>not / and / or · is_binary / as_binary"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
@@ -81,6 +83,7 @@ graph TD
     ROOT --> TA
     ROOT --> TBOOL
     ROOT --> TSHAPE
+    ROOT --> TASSIGN
     ROOT --> TWORD
     ROOT --> GEN
     ROOT --> BAL
@@ -106,6 +109,7 @@ graph TD
     TA --> TS
     TBOOL --> TS
     TSHAPE --> TP
+    TASSIGN --> TSHAPE
     TWORD --> TA
     GEN --> K3
     GEN --> L3
@@ -123,6 +127,7 @@ graph TD
     style TA fill:#eaf5ea,stroke:#4f8a4f
     style TBOOL fill:#eaf5ea,stroke:#4f8a4f
     style TBIN fill:#eaf5ea,stroke:#4f8a4f
+    style TASSIGN fill:#eaf5ea,stroke:#4f8a4f
     style TWORD fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
@@ -151,6 +156,9 @@ graph TD
 | `TriPlaneBool.countUnknowns_set*` | `bulk.rs::TriVec::set` + `count_unknowns` | `bulk.rs` | `set` 的未知计数增量；写 `Unknown` 已知识 +1、再写不变；写已知值 -1 / 不变 |
 | `TriPlaneBool.ofTernary` / `toBools_ofTernary` | `bulk.rs::TriVec::from_ternary` + `to_bools` | `bulk.rs` | 按标量逐位置置 `ones` / `unknowns`；无 `Unknown` 时解包为逐位 `t == True` |
 | `TriPlaneShape.checkShape` / `andAssignK/B` / `orAssignK/B` | `bulk.rs::TriVec::check_shape` / `and_assign` / `or_assign` | `bulk.rs` | `ShapeError { left, right }`；等长走 `andK` / `andB` / `orK` / `orB`，不等长返回错误；`isOk` = 长度相等 |
+| `TriPlaneAssign.WellFormed` / `wellFormed_*` | `bulk.rs` 的 `TriBit` 良构前提（`ones` / `unknowns` 不重叠） | `bulk.rs` | `ofVec`、`set`、`not`、`andK/B`、`orK/B` 与四个原始赋值公式都保持良构 |
+| `TriPlaneAssign.andAssignRawK/B` / `orAssignRawK/B` | `bulk.rs::TriVec::and_assign` / `or_assign` 的逐字公式 | `bulk.rs` | K3 用 `o1∧o2` / `o1∨o2` + `¬(o_out) ∧ ¬(f1∨/∧f2)`；B3 用 `¬x_out` 掩码 + `x1∨x2` |
+| `TriPlaneAssign.get_*AssignRaw*` / `get_*AssignRaw*_eq_*` | `bulk.rs::TriVec::and_assign` / `or_assign` 的读出语义 | `bulk.rs` | 良构前提下逐位读出 = `K3.kand/kor` 或 `B3.band/bor`，并与 `andK/B`、`orK/B` 的整向量读出一致 |
 | `TriPlaneWord.Word64` / `pack` / `WordBits` | `bits.rs::BitPlane(u64)` / `TriBit` 的两个 `u64` 字段 | `bits.rs` | `BitVec 64` 是 `u64` 的替身；`pack` 把 64 lane 布尔按低位在前打成字；`WordBits.get` 按 unknown 优先取三值 |
 | `TriPlaneWord.fromBinary` / `get_fromBinary` | `bits.rs::TriBit::from_binary` | `bits.rs` | `unknowns = 0`，逐位读出退化为 `True` / `False` |
 | `TriPlaneWord.packSlice` / `packSlice_get` / `packSlice_eq` | `bulk.rs::TriVec::word` 的 `u64` 封装 | `bulk.rs` | 两条 `WordSlice` lane 平面打包成 `WordBits`；逐位读出与 `WordSlice.lane` 一致；lane 逐点相等则结构相等 |
@@ -434,6 +442,10 @@ decodeBE? cs =
 | TriPlaneShape | `checkShape_ok` / `checkShape_error` | 等长 `ok`；不等长 `ShapeError { left, right }` | `bulk.rs::check_shape` |
 | TriPlaneShape | `andAssignK_*` / `andAssignB_*` | 等长走 `andK` / `andB`；不等长返回 `ShapeError`；`isOk` = 长度相等 | `bulk.rs::and_assign` |
 | TriPlaneShape | `orAssignK_*` / `orAssignB_*` | 等长走 `orK` / `orB`；不等长返回 `ShapeError`；`isOk` = 长度相等 | `bulk.rs::or_assign` |
+| TriPlaneAssign | `wellFormed_ofVec` / `wellFormed_set` / `wellFormed_not` / `wellFormed_andK/B` / `wellFormed_orK/B` | 良构在构造、写入、取反、格序 / 毒值运算后保持 | `bulk.rs` 的 `TriBit` 不重叠前提 |
+| TriPlaneAssign | `wellFormed_andAssignRawK/B` / `wellFormed_orAssignRawK/B` | 四个原始字级赋值公式保持良构 | `bulk.rs::and_assign/or_assign` |
+| TriPlaneAssign | `get_andAssignRawK/B` / `get_orAssignRawK/B` | 良构前提下原始字级公式逐位读出 = K3 / B3 语义 | `bulk.rs::and_assign/or_assign` |
+| TriPlaneAssign | `get_*AssignRaw*_eq_*` | 良构前提下原始字级公式与 `andK/B` / `orK/B` 的整向量读出一致 | `bulk.rs::and_assign/or_assign` |
 | TriPlaneWord | `pack_getLsbD` / `pack_getElem` | 打包后第 `j` 位 = 原 lane | `bits.rs::BitPlane` |
 | TriPlaneWord | `get_fromBinary` | `from_binary` 的逐位读出：`unknowns = 0`，输入位真则 `True` | `bits.rs::TriBit::from_binary` |
 | TriPlaneWord | `packSlice_get` | 两条 lane 平面打包后的逐位读出 = `WordSlice.lane` 的 `TriBit.get` | `bulk.rs::TriVec::word` |
@@ -498,7 +510,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `to_bools` 的长度/逐位读出，以及 `from_bools` 的反打包与
   `from_bools` / `to_bools` 往返、`from_ternary` 三值打包、`count_unknowns`
   的有效位计数与 `set` 的计数加减；`TriPlaneShape` 补 `check_shape` 与 `and_assign` / `or_assign`
-  的 `ShapeError` 分支；`TriPlaneWord` 把 `WordSlice` 的两条 lane 平面打包成
+  的 `ShapeError` 分支；`TriPlaneAssign` 补 `WellFormed` 良构不变式与四个
+  `and_assign` / `or_assign` 逐字原始公式，证良构在构造/写入/取反/运算后保持、
+  原始公式逐位读出对齐 K3/B3、并与 `andK/B` / `orK/B` 的整向量读出一致；
+  `TriPlaneWord` 把 `WordSlice` 的两条 lane 平面打包成
   `BitVec 64`（`u64` 的替身），证 `pack` / `packSlice` 的逐位读出与 `WordSlice.lane`
   一致、lane 逐点相等则结构相等，并补 `crispOnes` / `crispZeros` / `not` /
   `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` / `isBinary` / `asBinary?`
