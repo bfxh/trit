@@ -19,6 +19,7 @@ import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapCount
 import TritFormal.TriPlaneSetAt
 import TritFormal.TriPlaneSetFrame
+import TritFormal.TriPlaneHeapTail
 import TritFormal.TriPlaneSetUpdate
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
@@ -34,7 +35,7 @@ import TritFormal.BalancedString
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
 `try_set` / `try_word` 的索引错误与 64 lane 读出对齐、`is_binary` / `to_bools`
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
-`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / frame / 同字覆盖，并覆盖 verus 未及的
+`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / frame / 同字覆盖，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
@@ -67,6 +68,7 @@ TritFormal
 ├── TritFormal.TriPlaneHeapCount  堆布局 count_unknowns / 尾字清零桥
 ├── TritFormal.TriPlaneSetAt  try_set 纯函数写入 / 写后读 / 良构保持
 ├── TritFormal.TriPlaneSetFrame  写入 frame / 异位读出不变
+├── TritFormal.TriPlaneHeapTail  TailZero 构造 / setAt / trySet 保持
 ├── TritFormal.TriPlaneSetUpdate  同字重复写入 / last-write-wins / 幂等
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）

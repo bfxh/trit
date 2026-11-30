@@ -72,6 +72,7 @@ graph TD
     THCOUNT["TritFormal.TriPlaneHeapCount<br/>HeapVec count_unknowns<br/>尾字清零桥"]
     TSET["TritFormal.TriPlaneSetAt<br/>setAt · trySet<br/>写后读 · 良构保持"]
     TSFRAME["TritFormal.TriPlaneSetFrame<br/>setAt frame<br/>异位读出不变"]
+    TTAIL["TritFormal.TriPlaneHeapTail<br/>TailZero 构造<br/>setAt / trySet 保持"]
     TSUPDATE["TritFormal.TriPlaneSetUpdate<br/>同字重复写入<br/>last-write-wins · 幂等"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
@@ -98,6 +99,7 @@ graph TD
     ROOT --> THCOUNT
     ROOT --> TSET
     ROOT --> TSFRAME
+    ROOT --> TTAIL
     ROOT --> TSUPDATE
     ROOT --> GEN
     ROOT --> BAL
@@ -134,6 +136,8 @@ graph TD
     TSET --> THEAP
     TSET --> TWORD
     TSFRAME --> TSET
+    TTAIL --> THCOUNT
+    TTAIL --> TSFRAME
     TSUPDATE --> TSFRAME
     GEN --> K3
     GEN --> L3
@@ -159,6 +163,7 @@ graph TD
     style THCOUNT fill:#eaf5ea,stroke:#4f8a4f
     style TSET fill:#eaf5ea,stroke:#4f8a4f
     style TSFRAME fill:#eaf5ea,stroke:#4f8a4f
+    style TTAIL fill:#eaf5ea,stroke:#4f8a4f
     style TSUPDATE fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
@@ -207,6 +212,7 @@ graph TD
 | `TriPlaneHeap.heapWordAt` / `heapBitAt` | `bulk.rs::TriVec` 的 `Vec<u64>` 字布局 | `bulk.rs` | 按字号 / 全局 bit 号读出 `ones`、`unknowns` 字列表；越界回落为 0 / `false` |
 | `TriPlaneHeap.HeapVec` / `WellFormed` / `toPacked` | `bulk.rs::TriVec { len, ones, unknowns }` | `bulk.rs` | 字列表堆布局；良构要求两条列表恰好覆盖 `wordCount len`；按 `len` 掩码嵌入 `Packed` |
 | `TriPlaneHeapCount.countUnknowns` / `TailZero` / `countUnknowns_toPacked` | `bulk.rs::TriVec::count_unknowns` 的堆布局入口 | `bulk.rs` | `unknowns = none` 为 0，`some ws` 为逐字 `countOnes` 之和；良构且尾部清零时与 `toPacked` 的计数一致 |
+| `TriPlaneHeapTail.tailZero_mk` / `setAt_tailZero` / `trySet_tailZero` | `bulk.rs::TriVec` 的 `last_mask` 尾部清零不变式 | `bulk.rs` | `len` 之后两条字平面为 `false` 时构造 `TailZero`；`setAt` / `trySet` 只改有效位，保持尾部清零 |
 | `TriPlaneSetAt.setAt` / `trySet` | `bulk.rs::TriVec::try_set` | `bulk.rs` | 纯函数写入：`False` / `True` 清置 `ones` 位并清 `unknowns` 位；`Unknown` 惰性分配并置 `unknowns` 位；越界 `none` |
 | `TriPlaneSetAt.get_setAt_self` / `setAt_wellFormed` | `bulk.rs::TriVec::get` + `try_set` 良构 | `bulk.rs` | 有效位写后读 = 写入值；写入保持两条字列表长度与 `wordCount` 不变式 |
 | `TriPlaneSetFrame.get_setAt_ne` / `get?_setAt_ne` | `bulk.rs::TriVec::try_set` 的 frame 语义 | `bulk.rs` | 写入 `i` 不改变 `j ≠ i` 的 `get` / `get?` 读出；`ones` / `unknowns` 两条平面同证 |
@@ -518,6 +524,8 @@ decodeBE? cs =
 | TriPlaneHeap | `heapBitAt_mul_add` / `toPacked_get` / `toPacked_get_padded` | `64*w+j` 位读出；有效位与 `Packed` 一致，尾部位为 `False` | `bulk.rs::TriVec::get` |
 | TriPlaneHeap | `get?_of_lt` / `get?_of_ge` / `toPacked_len` / `words_eq_wordCount` | 越界 `none`；`toPacked` 保长；良构字数等于 `wordCount` | `bulk.rs::TriVec::try_get` / `words` |
 | TriPlaneHeapCount | `countUnknowns_toPacked_none` / `countUnknowns_toPacked_some` / `countUnknowns_toPacked` | `None` 为 0；`Some` 逐字求和；良构与尾部清零下堆布局计数等于 `toPacked` | `bulk.rs::TriVec::count_unknowns` |
+| TriPlaneHeapTail | `tailZero_mk` | 用两条字平面构造 `HeapVec` 时，`len` 之后均为 `false` 即得 `TailZero` | `bulk.rs::TriVec` 的 `last_mask` |
+| TriPlaneHeapTail | `setAt_tailZero` / `trySet_tailZero` | 有效位 `setAt` 与成功的 `trySet` 保留 `len` 之后的尾部清零 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetAt | `trySet_of_lt` / `trySet_of_ge` | `i < len` 返回 `some (setAt ...)`，否则 `none` | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetAt | `get_setAt_self` / `get?_setAt_self` | 良构且有效位写入后，`get` / `get?` 读回写入值 | `bulk.rs::TriVec::get` / `try_get` |
 | TriPlaneSetAt | `setAt_wellFormed` / `trySet_wellFormed` | 写入保持 `ones` / `unknowns` 长度与 `wordCount len` 不变式 | `bulk.rs::TriVec::try_set` |
@@ -608,11 +616,13 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `try_set` 的纯函数写入 `setAt` / `trySet`、写后读 `get_setAt_self` /
   `get?_setAt_self`、良构保持 `setAt_wellFormed` / `trySet_wellFormed`，以及
   `Unknown` 惰性分配与纯二值 `unknowns = none` 保持；`TriPlaneSetFrame` 补
-  `get_setAt_ne` / `get?_setAt_ne` 的异位 frame；`TriPlaneSetUpdate` 补
+  `get_setAt_ne` / `get?_setAt_ne` 的异位 frame；`TriPlaneHeapTail` 补
+  `tailZero_mk` 的构造与 `setAt_tailZero` / `trySet_tailZero` 的写入保持，
+  把 `countUnknowns_toPacked` 的尾部清零前提接到构造 / 写入路径；`TriPlaneSetUpdate` 补
   `get_setAt_setAt_same` / `get?_setAt_setAt_same` 的同字 last-write-wins 与
   重复写入幂等。**没有**建模
   `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出、
-  Rust 侧 `last_mask` 的构造（`TailZero` 只作为显式前提，不构造 / 写回掩码）、`&mut self` 的别名 / 借用 / 写回时序
+  Rust 侧 `last_mask` 的具体位掩码计算与原地写回（`TailZero` 已能构造 / 保持，但不等于 `last_mask` 的位运算模型）、`&mut self` 的别名 / 借用 / 写回时序
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；`BalancedString` 进一步把字符解析、空串、非法字符与 i64
