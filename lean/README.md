@@ -67,7 +67,7 @@ graph TD
     TASSIGN["TritFormal.TriPlaneAssign<br/>WellFormed 良构不变式<br/>原始字级 and_assign / or_assign"]
     TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>位运算 · 常量 · checked_get · bit % 64"]
     TWALG["TritFormal.TriPlaneWordAlgebra<br/>strong_add · strong_and<br/>implies · equiv"]
-    TWCOUNT["TritFormal.TriPlaneWordCount<br/>BitPlane::count_ones<br/>count_unknowns 单字桥"]
+    TWCOUNT["TritFormal.TriPlaneWordCount<br/>BitPlane::count_ones<br/>count_unknowns 单字桥 / 跨字求和"]
     THEAP["TritFormal.TriPlaneHeap<br/>WordVec · HeapVec<br/>toPacked · u64 字列表堆布局"]
     TSET["TritFormal.TriPlaneSetAt<br/>setAt · trySet<br/>写后读 · 良构保持"]
     TSFRAME["TritFormal.TriPlaneSetFrame<br/>setAt frame<br/>异位读出不变"]
@@ -197,6 +197,7 @@ graph TD
 | `TriPlaneWord.withBit` / `checkedWithBit` | `bits.rs::BitPlane::with_bit` / `checked_with_bit` | `bits.rs` | `1u64 << (bit % 64)` 的单比特构造；`checked_with_bit` 在 `bit >= 64` 返回 `none` |
 | `TriPlaneWordCount.countOnes` | `bits.rs::BitPlane::count_ones` | `bits.rs` | 64 位字内 1 的个数；上界 64，零字 / 全 1 字分别 0 / 64 |
 | `TriPlaneWordCount.countUnknowns_of_len_64` | `bulk.rs::TriVec::count_unknowns` 的单字分支 | `bulk.rs` | `Packed.len = 64` 时未知平面有效位计数 = 打包字 `countOnes` |
+| `TriPlaneWordCount.sumCountOnes` / `countUnknowns_of_words` | `bulk.rs::TriVec::count_unknowns` 的跨字求和 | `bulk.rs` | `len = 64 * words.length` 且逐字 lane 与未知平面一致时，有效位未知计数 = 每字 `countOnes` 之和；不满 64 位的尾字未覆盖 |
 | `TriPlaneHeap.heapWordAt` / `heapBitAt` | `bulk.rs::TriVec` 的 `Vec<u64>` 字布局 | `bulk.rs` | 按字号 / 全局 bit 号读出 `ones`、`unknowns` 字列表；越界回落为 0 / `false` |
 | `TriPlaneHeap.HeapVec` / `WellFormed` / `toPacked` | `bulk.rs::TriVec { len, ones, unknowns }` | `bulk.rs` | 字列表堆布局；良构要求两条列表恰好覆盖 `wordCount len`；按 `len` 掩码嵌入 `Packed` |
 | `TriPlaneSetAt.setAt` / `trySet` | `bulk.rs::TriVec::try_set` | `bulk.rs` | 纯函数写入：`False` / `True` 清置 `ones` 位并清 `unknowns` 位；`Unknown` 惰性分配并置 `unknowns` 位；越界 `none` |
@@ -504,6 +505,7 @@ decodeBE? cs =
 | TriPlaneWord | `withBit_mod` / `checkedWithBit_of_lt` / `checkedWithBit_of_ge` | `bit % 64` 环绕；`checked_with_bit` 的 `some` / `none` 分支 | `bits.rs::BitPlane::checked_with_bit` |
 | TriPlaneWordCount | `countOnes_le_64` / `countOnes_zero` / `countOnes_allOnes` | popcount 上界与零字 / 全 1 字边界 | `bits.rs::BitPlane::count_ones` |
 | TriPlaneWordCount | `countOnes_eq_zero_iff` / `countUnknowns_of_len_64` | popcount 为零的逐位判定；`len = 64` 时与 `countUnknowns` 的单字桥 | `bits.rs::BitPlane::count_ones` / `bulk.rs::count_unknowns` |
+| TriPlaneWordCount | `countP_flattenWords` / `countUnknowns_of_words` | 每字展开后的 `countP` = 逐字 `countOnes` 之和；整字 `len` 下 `count_unknowns` 的跨字求和 | `bulk.rs::count_unknowns` |
 | TriPlaneHeap | `heapWordAt_of_lt` / `heapWordAt_of_ge` | 字列表有效索引读出原字，越界读 0 | `bulk.rs::TriVec::words` |
 | TriPlaneHeap | `heapBitAt_mul_add` / `toPacked_get` / `toPacked_get_padded` | `64*w+j` 位读出；有效位与 `Packed` 一致，尾部位为 `False` | `bulk.rs::TriVec::get` |
 | TriPlaneHeap | `get?_of_lt` / `get?_of_ge` / `toPacked_len` / `words_eq_wordCount` | 越界 `none`；`toPacked` 保长；良构字数等于 `wordCount` | `bulk.rs::TriVec::try_get` / `words` |
@@ -586,8 +588,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   的 `u64` 纯位运算、常量、环绕/越界索引与单比特构造语义；`TriPlaneWordAlgebra` 继续补
   `strongAdd*` / `strongAnd*` / `implies*` / `equiv*` 的 `u64` 纯位运算模型，
   证逐位读出分别对齐 K3 / B3 / L3 的强运算与蕴含；`TriPlaneWordCount` 补
-  `countOnes` 的上界 / 零字 / 全 1 字边界，并证 `len = 64` 时未知平面有效位计数
-  等于打包字的 `countOnes`；`TriPlaneHeap` 补 `Vec<u64>` 字列表、
+  `countOnes` 的上界 / 零字 / 全 1 字边界，证 `len = 64` 时未知平面有效位计数
+  等于打包字的 `countOnes`，并用 `sumCountOnes` 把 `count_unknowns` 扩到
+  `len = 64 * words.length` 的整字跨字求和；`TriPlaneHeap` 补 `Vec<u64>` 字列表、
   `len + ones + Option unknowns` 堆布局、`WellFormed` 的 `wordCount` 字数不变式，
   以及按 `len` 掩码嵌入 `Packed` 后有效位 / 尾部位的读出桥；`TriPlaneSetAt` 补
   `try_set` 的纯函数写入 `setAt` / `trySet`、写后读 `get_setAt_self` /
@@ -596,8 +599,8 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `get_setAt_ne` / `get?_setAt_ne` 的异位 frame；`TriPlaneSetUpdate` 补
   `get_setAt_setAt_same` / `get?_setAt_setAt_same` 的同字 last-write-wins 与
   重复写入幂等。**没有**建模
-  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出与
-  跨字 popcount 求和、`&mut self` 的别名 / 借用 / 写回时序
+  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出、
+  不满 64 位的尾字与尾部 mask 下的跨字 popcount 求和、`&mut self` 的别名 / 借用 / 写回时序
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；`BalancedString` 进一步把字符解析、空串、非法字符与 i64
