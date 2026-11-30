@@ -15,7 +15,8 @@ Lean 的 `Packed.isBinary` 是 `∀ i, unknowns i = false`，在 `Nat → Bool`
 - `toBools v`：二值返回 `some (boolList v)`，否则 `none`。
 
 已证长度、逐位读出与 `isSome` 等价，并补 `from_bools` 的反打包与
-`to_bools` / `from_bools` 往返。边界：仍用 `List Bool` 抽象
+`to_bools` / `from_bools` 往返。另补 `count_unknowns` 的有限计数与
+“零未知 = 二值”。边界：仍用 `List Bool` 抽象
 `Vec<bool>`，不建模堆分配；`is_binary` 只看 `len` 个有效位，等价于 Rust
 对规范化 `words` 的逐字全零检查（padding 已由 `Packed` 不变式保证）。
 -/
@@ -167,6 +168,52 @@ theorem get_ofBools_boolList (v : Packed) (h : isBinaryB v = true)
       rw [hu] at ht
       contradiction
 
+/-! ## `count_unknowns` -/
+
+/-- 有效位中 `Unknown` 的个数：对应 `TriVec::count_unknowns` 的有效位计数。 -/
+def countUnknowns (v : Packed) : Nat :=
+  (List.range v.len).countP v.unknowns
+
+/-- 未知计数为 0 恰好等价于二值向量。 -/
+theorem countUnknowns_eq_zero_iff (v : Packed) :
+    countUnknowns v = 0 ↔ isBinary v := by
+  rw [countUnknowns, List.countP_eq_zero]
+  constructor
+  · intro h i
+    by_cases hi : i < v.len
+    · have hmem : i ∈ List.range v.len := by simpa [List.mem_range] using hi
+      have hz := h i hmem
+      simpa using hz
+    · exact v.unknowns_padded i (Nat.le_of_not_lt hi)
+  · intro h i hi
+    have hlt : i < v.len := by simpa [List.mem_range] using hi
+    simp [h i]
+
+/-- `from_bools` 的结果没有未知位。 -/
+theorem countUnknowns_ofBools (bits : List Bool) : countUnknowns (ofBools bits) = 0 := by
+  rw [countUnknowns_eq_zero_iff]
+  exact isBinary_ofBools bits
+
+/-- 全 `Unknown` 向量的未知计数等于长度。 -/
+theorem countUnknowns_constant_unknown (n : Nat) :
+    countUnknowns (constant n .Unknown) = n := by
+  simp only [countUnknowns, constant]
+  have h : List.countP (fun i => active n i) (List.range n) = (List.range n).length := by
+    rw [List.countP_eq_length]
+    intro i hi
+    simp [active, List.mem_range.mp hi]
+  simpa [List.length_range] using h
+
+/-- 全 `True` 向量的未知计数为 0。 -/
+theorem countUnknowns_constant_true (n : Nat) :
+    countUnknowns (constant n .True) = 0 := by
+  simp [countUnknowns, constant]
+
+/-- 全 `False` 向量的未知计数为 0。 -/
+theorem countUnknowns_constant_false (n : Nat) :
+    countUnknowns (constant n .False) = 0 := by
+  simp [countUnknowns, constant]
+
 /-! ## 示例 -/
 
 /-- 3 位全真向量解包为长度 3。 -/
@@ -179,6 +226,14 @@ example : (toBools (Packed.constant 3 .Unknown)).map List.length = none := by
 
 /-- `from_bools` / `to_bools` 在三位混合样例上往返。 -/
 example : toBools (ofBools [true, false, true]) = some [true, false, true] := by
+  native_decide
+
+/-- 三位全 `Unknown` 的未知计数为 3。 -/
+example : countUnknowns (Packed.constant 3 .Unknown) = 3 := by
+  native_decide
+
+/-- 三位全 `True` 的未知计数为 0。 -/
+example : countUnknowns (Packed.constant 3 .True) = 0 := by
   native_decide
 
 end Packed
