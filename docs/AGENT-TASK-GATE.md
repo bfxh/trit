@@ -1,7 +1,7 @@
 # S / S+ 任务门禁（机器可判）
 
 > 标准正文：`docs/AGENT-TASK-STANDARD.md`。本文只说明**怎么跑门禁**，不重复标准理由。
-> S+ 任务卡模板：`docs/AGENT-TASKS/S-PLUS-TEMPLATE.md`。
+> S+ 任务卡模板：`docs/specs/S-PLUS-TASK-TEMPLATE.md`。
 > 目标：任务卡不能靠散文过门；证据包不能靠「本地通过」过门。
 
 ## 1. 任务卡门禁

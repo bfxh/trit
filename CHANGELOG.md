@@ -26,7 +26,7 @@
   artifact 路径与哈希。自带 `--selftest` 与 `--all`。
 - 新增 schema：`docs/specs/TASK-CARD.schema.json`、
   `docs/specs/TASK-EVIDENCE.schema.json`；新增 S+ 模板
-  `docs/AGENT-TASKS/S-PLUS-TEMPLATE.md` 与门禁说明
+  `docs/specs/S-PLUS-TASK-TEMPLATE.md` 与门禁说明
   `docs/AGENT-TASK-GATE.md`。
 - `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
   `task_card_linter_selftest_and_repo_pass`、
