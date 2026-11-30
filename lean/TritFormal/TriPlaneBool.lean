@@ -16,7 +16,8 @@ Lean 的 `Packed.isBinary` 是 `∀ i, unknowns i = false`，在 `Nat → Bool`
 
 已证长度、逐位读出与 `isSome` 等价，并补 `from_bools` 的反打包与
 `to_bools` / `from_bools` 往返、`from_ternary` 三值打包与无 `Unknown`
-时的解包。另补 `count_unknowns` 的有限计数与“零未知 = 二值”。边界：仍用
+时的解包。另补 `count_unknowns` 的有限计数、“零未知 = 二值”以及 `set` 的
+计数加减。边界：仍用
 `List Bool` / `List Ternary` 抽象 `Vec<bool>` / `Vec<Ternary>`，不建模堆分配；
 `is_binary` 只看 `len` 个有效位，等价于 Rust 对规范化 `words` 的逐字全零检查
 （padding 已由 `Packed` 不变式保证）。
@@ -268,6 +269,100 @@ theorem countUnknowns_constant_false (n : Nat) :
     countUnknowns (constant n .False) = 0 := by
   simp [countUnknowns, constant]
 
+/-! ## `count_unknowns` 与 `set` 的联动 -/
+
+/-- 把 `range n` 上的谓词在单个下标 `i` 改成常量 `b`，等价于在布尔列表上 `set`。 -/
+theorem map_range_update (p : Nat → Bool) (n i : Nat) (hi : i < n) (b : Bool) :
+    List.map (fun j => if j = i then b else p j) (List.range n)
+      = (List.map p (List.range n)).set i b := by
+  apply List.ext_getElem?
+  intro j
+  by_cases hj : j < n
+  · by_cases hji : i = j
+    · subst j
+      have hsome : (List.range n)[i]? = some i := by
+        rw [List.getElem?_eq_getElem (by simpa using hi)]
+        simp
+      simp [List.getElem?_set, hsome, List.length_map]
+      omega
+    · have hji' : j ≠ i := fun h => hji h.symm
+      have hsome : (List.range n)[j]? = some j := by
+        rw [List.getElem?_eq_getElem (by simpa using hj)]
+        simp
+      simp [List.getElem?_map, hsome, hji, hji']
+  · have hnone : (List.range n)[j]? = none :=
+      List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hj)
+    have hne : ¬ i = j := by omega
+    simp [List.getElem?_map, hnone, hne]
+
+/-- `countP` 在 `range n` 上单点改值的增量公式。 -/
+theorem countP_range_update (p : Nat → Bool) (n i : Nat) (hi : i < n) (b : Bool) :
+    (List.range n).countP (fun j => if j = i then b else p j)
+      = (List.range n).countP p - (if p i then 1 else 0) + (if b then 1 else 0) := by
+  have hmap := map_range_update p n i hi b
+  have hq : (List.map (fun j => if j = i then b else p j) (List.range n)).countP id =
+      (List.range n).countP (fun j => if j = i then b else p j) := by
+    rw [List.countP_map]
+    simp
+  have hp : (List.map p (List.range n)).countP id = (List.range n).countP p := by
+    rw [List.countP_map]
+    simp
+  rw [← hq, hmap, List.countP_set (by simpa using hi), hp]
+  simp [List.getElem_map]
+
+/-- `set` 对未知计数的通式：本位从 `v.unknowns i` 变成 `laneUnknowns x`。 -/
+theorem countUnknowns_set (v : Packed) (i : Nat) (hi : i < v.len) (x : Ternary) :
+    countUnknowns (set v i hi x) =
+      countUnknowns v - (if v.unknowns i then 1 else 0) +
+        (if laneUnknowns x then 1 else 0) := by
+  unfold countUnknowns
+  change (List.range v.len).countP
+      (fun j => if j = i then laneUnknowns x else v.unknowns j) =
+    (List.range v.len).countP v.unknowns - (if v.unknowns i then 1 else 0) +
+      (if laneUnknowns x then 1 else 0)
+  rw [countP_range_update v.unknowns v.len i hi (laneUnknowns x)]
+
+/-- 本位本来未知时，未知计数必为正。 -/
+theorem countUnknowns_pos_of_unknown (v : Packed) (i : Nat) (hi : i < v.len)
+    (h : v.unknowns i = true) : 0 < countUnknowns v := by
+  rw [countUnknowns, List.countP_pos_iff]
+  exact ⟨i, by simpa [List.mem_range] using hi, by simp [h]⟩
+
+/-- 本位原为已知，写 `Unknown` 后计数加一。 -/
+theorem countUnknowns_set_unknown_of_false (v : Packed) (i : Nat) (hi : i < v.len)
+    (h : v.unknowns i = false) :
+    countUnknowns (set v i hi .Unknown) = countUnknowns v + 1 := by
+  rw [countUnknowns_set]
+  simp [h, laneUnknowns]
+
+/-- 本位本来未知，再写 `Unknown` 计数不变。 -/
+theorem countUnknowns_set_unknown_of_true (v : Packed) (i : Nat) (hi : i < v.len)
+    (h : v.unknowns i = true) :
+    countUnknowns (set v i hi .Unknown) = countUnknowns v := by
+  have hpos := countUnknowns_pos_of_unknown v i hi h
+  rw [countUnknowns_set]
+  simp [h, laneUnknowns]
+  omega
+
+/-- 已知值的 `laneUnknowns` 为 `false`。 -/
+theorem laneUnknowns_known (x : Ternary) (hx : x ≠ .Unknown) :
+    laneUnknowns x = false := by
+  cases x <;> simp_all [laneUnknowns]
+
+/-- 本位原为已知，写已知值后计数不变。 -/
+theorem countUnknowns_set_known_of_false (v : Packed) (i : Nat) (hi : i < v.len)
+    (x : Ternary) (hx : x ≠ .Unknown) (h : v.unknowns i = false) :
+    countUnknowns (set v i hi x) = countUnknowns v := by
+  rw [countUnknowns_set]
+  simp [h, laneUnknowns_known x hx]
+
+/-- 本位本来未知，写已知值后计数减一。 -/
+theorem countUnknowns_set_known_of_true (v : Packed) (i : Nat) (hi : i < v.len)
+    (x : Ternary) (hx : x ≠ .Unknown) (h : v.unknowns i = true) :
+    countUnknowns (set v i hi x) = countUnknowns v - 1 := by
+  rw [countUnknowns_set]
+  simp [h, laneUnknowns_known x hx]
+
 /-! ## 示例 -/
 
 /-- 3 位全真向量解包为长度 3。 -/
@@ -288,6 +383,16 @@ example : countUnknowns (Packed.constant 3 .Unknown) = 3 := by
 
 /-- 三位全 `True` 的未知计数为 0。 -/
 example : countUnknowns (Packed.constant 3 .True) = 0 := by
+  native_decide
+
+/-- 三位二值向量写一个 `Unknown` 后计数为 1。 -/
+example : countUnknowns (set (Packed.constant 3 .False) 0 (by decide) .Unknown) = 1 := by
+  native_decide
+
+/-- 把唯一的 `Unknown` 写回已知值后计数回到 0。 -/
+example :
+    countUnknowns (set (set (Packed.constant 3 .False) 0 (by decide) .Unknown)
+      0 (by decide) .True) = 0 := by
   native_decide
 
 /-- 三值打包后逐位读出原标量。 -/

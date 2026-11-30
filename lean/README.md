@@ -61,7 +61,7 @@ graph TD
     TS["TritFormal.TriPlaneSet<br/>set 写入 · Unknown 平面<br/>isBinary 归一"]
     TBIN["TritFormal.TriPlaneBinary<br/>try_from_binary · 字数检查<br/>按字读位 · 尾部 mask · 多余字忽略"]
     TA["TritFormal.TriPlaneAccess<br/>try_get · try_set · try_word<br/>索引错误 · 64 lane 读出"]
-    TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools · from_bools<br/>from_ternary · count_unknowns"]
+    TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools · from_bools<br/>from_ternary · count_unknowns · set 计数"]
     TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
@@ -144,6 +144,7 @@ graph TD
 | `TriPlaneBool.isBinaryB` / `toBools` | `bulk.rs::TriVec::is_binary` / `to_bools` | `bulk.rs` | 只扫 `len` 个有效位的可计算二值判定；二值返回 `some (List Bool)`，含 `Unknown` 返回 `none` |
 | `TriPlaneBool.ofBools` / `toBools_ofBools` | `bulk.rs::TriVec::from_bools` + `to_bools` 往返 | `bulk.rs` | 只置 `ones`、`unknowns` 全 `false`；`from_bools` / `to_bools` 在 `List Bool` 上往返 |
 | `TriPlaneBool.countUnknowns` | `bulk.rs::TriVec::count_unknowns` | `bulk.rs` | 有效位计数；零未知 = 二值；`from_bools` 为 0；全 `Unknown` 常量 = 长度 |
+| `TriPlaneBool.countUnknowns_set*` | `bulk.rs::TriVec::set` + `count_unknowns` | `bulk.rs` | `set` 的未知计数增量；写 `Unknown` 已知识 +1、再写不变；写已知值 -1 / 不变 |
 | `TriPlaneBool.ofTernary` / `toBools_ofTernary` | `bulk.rs::TriVec::from_ternary` + `to_bools` | `bulk.rs` | 按标量逐位置置 `ones` / `unknowns`；无 `Unknown` 时解包为逐位 `t == True` |
 | `TriPlaneShape.checkShape` / `andAssignK/B` / `orAssignK/B` | `bulk.rs::TriVec::check_shape` / `and_assign` / `or_assign` | `bulk.rs` | `ShapeError { left, right }`；等长走 `andK` / `andB` / `orK` / `orB`，不等长返回错误；`isOk` = 长度相等 |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
@@ -415,6 +416,9 @@ decodeBE? cs =
 | TriPlaneBool | `get_ofBools_boolList` | 二值向量解包再反打包，逐位读出不变 | `bulk.rs::from_bools` |
 | TriPlaneBool | `countUnknowns_eq_zero_iff` | 未知计数为 0 ↔ 二值 | `bulk.rs::count_unknowns` |
 | TriPlaneBool | `countUnknowns_ofBools` / `countUnknowns_constant_*` | `from_bools` 计数为 0；全 `Unknown` = 长度；全 `True` / `False` = 0 | `bulk.rs::count_unknowns` |
+| TriPlaneBool | `countUnknowns_set` | `set` 后计数 = 旧计数 − 本位旧未知 + 新值未知 | `bulk.rs::set` / `count_unknowns` |
+| TriPlaneBool | `countUnknowns_set_unknown_of_false` / `..._of_true` | 写 `Unknown`：已知识 +1；本来未知则不变 | `bulk.rs::set` / `count_unknowns` |
+| TriPlaneBool | `countUnknowns_set_known_of_false` / `..._of_true` | 写已知值：本来已知不变；本来未知则 -1 | `bulk.rs::set` / `count_unknowns` |
 | TriPlaneBool | `get_ofTernary` | `from_ternary` 打包后逐位读出原标量 | `bulk.rs::from_ternary` |
 | TriPlaneBool | `isBinary_ofTernary` / `isBinaryB_ofTernary` | 列表不含 `Unknown` → 二值 | `bulk.rs::from_ternary` |
 | TriPlaneBool | `boolList_ofTernary` / `toBools_ofTernary` | 打包后解包 = 逐位 `t == True` | `bulk.rs::from_ternary` |
@@ -472,7 +476,7 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `not` / K3 / B3 对齐。`TriPlaneBool` 补 `is_binary` 的有限判定、
   `to_bools` 的长度/逐位读出，以及 `from_bools` 的反打包与
   `from_bools` / `to_bools` 往返、`from_ternary` 三值打包、`count_unknowns`
-  的有效位计数；`TriPlaneShape` 补 `check_shape` 与 `and_assign` / `or_assign`
+  的有效位计数与 `set` 的计数加减；`TriPlaneShape` 补 `check_shape` 与 `and_assign` / `or_assign`
   的 `ShapeError` 分支。**没有**建模
   `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引与 `u64` 位运算本身、
   `&mut self` 的原地写回与 `ShapeError` 的 `Display` / `Error` trait，
