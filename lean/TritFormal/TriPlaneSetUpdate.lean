@@ -10,8 +10,9 @@ trit-formal / TriPlaneSetUpdate.lean
 - `get_setAt_setAt_idem` / `get?_setAt_setAt_idem`：同一值重复写入的 `get` /
   `get?` 幂等。
 
-边界：只证写后读等价；`ones` / `unknowns` 的完整结构相等（含全零归一分支）
-未单独立定理；`&mut self` 的别名 / 借用 / 写回时序与 `Vec` 容量 / 扩容仍未建模。
+边界：本文件只证写后读等价；`ones` / `unknowns` 的完整结构相等（含全零归一分支）
+见 `TriPlaneSetStruct.lean`。`&mut self` 的别名 / 借用 / 写回时序与 `Vec` 容量 /
+扩容仍未建模。
 -/
 
 import TritFormal.TriPlaneSetFrame
