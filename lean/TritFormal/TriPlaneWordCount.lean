@@ -13,12 +13,15 @@ trit-formal / TriPlaneWordCount.lean
   `TriVec::count_unknowns` 的有效位计数等于未知平面打包字的 `countOnes`；
 - `sumCountOnes`：`Vec<u64>` 的跨字求和模型，对每个字的 `countOnes` 求和；
 - `countUnknowns_of_words`：当 `Packed.len = 64 * words.length` 且逐字 lane
-  与未知平面一致时，`Packed.countUnknowns` 等于 `sumCountOnes`。
+  与未知平面一致时，`Packed.countUnknowns` 等于 `sumCountOnes`；
+- `countP_range_eq_of_padded` / `countUnknowns_of_words_of_le`：把有效位计数
+  从 `len` 延拓到整字边界，覆盖最后一个不满 64 位的尾字。
 
 边界：`countOnes` 是 `List.countP` 的可计算模型，不建模 `u64::count_ones`
-的硬件 intrinsic；跨字求和只覆盖整字（`len` 为 64 的倍数），最后一个不满
-64 位的字、尾部 mask 与 `Vec` 容量 / 扩容仍未建模。`leading_zeros` 在
-`trit-core` 中无调用，本文件不涉及。
+的硬件 intrinsic；跨字求和覆盖任意 `len`，但只要求整字边界上的 lane 与
+`Packed.unknowns` 一致，不建模 Rust 侧 `last_mask` 的构造、`Vec` 容量 /
+扩容与 `unknowns` 的 `Option` 归一。`leading_zeros` 在 `trit-core` 中无调用，
+本文件不涉及。
 -/
 
 import TritFormal.TriPlaneWord
@@ -129,15 +132,26 @@ theorem countP_range_mul_64 (n : Nat) (f : Nat → Bool) :
     rfl
   rw [h, map_range_mul_64]
 
-/-- 当 `len = 64 * words.length` 且逐字 lane 与未知平面一致时，
-`TriVec::count_unknowns` 等于逐字 `countOnes` 之和。 -/
-theorem countUnknowns_of_words (v : Packed) (ws : List Word64)
-    (hlen : v.len = ws.length * 64)
+/-- 若 `[m, n)` 上谓词恒为 `false`，则 `range n` 的 `countP` 等于 `range m` 的。 -/
+theorem countP_range_eq_of_padded (p : Nat → Bool) {m n : Nat} (hmn : m ≤ n)
+    (hpad : ∀ i, m ≤ i → i < n → p i = false) :
+    (List.range n).countP p = (List.range m).countP p := by
+  rw [← Nat.add_sub_of_le hmn, List.range_add, List.countP_append]
+  have hzero : ((List.range (n - m)).map (fun x => m + x)).countP p = 0 := by
+    rw [List.countP_map, List.countP_eq_zero]
+    intro x hx
+    have hxlt : x < n - m := List.mem_range.mp hx
+    have hlt : m + x < n := by omega
+    simpa using hpad (m + x) (Nat.le_add_right m x) hlt
+  rw [hzero]
+  simp
+
+/-- 整字边界 `range (words.length * 64)` 上的未知计数等于逐字 `countOnes` 之和。 -/
+theorem countP_range_words (v : Packed) (ws : List Word64)
     (hlane : ∀ (w : Nat), w < ws.length → ∀ j : Nat, j < 64 →
       v.unknowns (w * 64 + j) = (ws.getD w 0).getLsbD j) :
-    Packed.countUnknowns v = sumCountOnes ws := by
-  rw [Packed.countUnknowns, hlen, countP_range_mul_64, List.countP_flatMap]
-  rw [sumCountOnes]
+    List.countP v.unknowns (List.range (ws.length * 64)) = sumCountOnes ws := by
+  rw [countP_range_mul_64, List.countP_flatMap, sumCountOnes]
   apply congrArg List.sum
   apply List.map_congr_left
   intro w hwmem
@@ -149,6 +163,30 @@ theorem countUnknowns_of_words (v : Packed) (ws : List Word64)
   intro j hj
   have hjlt : j < 64 := List.mem_range.mp hj
   simp [hlane w hw j hjlt]
+
+/-- 当 `len = 64 * words.length` 且逐字 lane 与未知平面一致时，
+`TriVec::count_unknowns` 等于逐字 `countOnes` 之和。 -/
+theorem countUnknowns_of_words (v : Packed) (ws : List Word64)
+    (hlen : v.len = ws.length * 64)
+    (hlane : ∀ (w : Nat), w < ws.length → ∀ j : Nat, j < 64 →
+      v.unknowns (w * 64 + j) = (ws.getD w 0).getLsbD j) :
+    Packed.countUnknowns v = sumCountOnes ws := by
+  rw [Packed.countUnknowns, hlen]
+  exact countP_range_words v ws hlane
+
+/-- 当 `len ≤ 64 * words.length` 且整字边界上的 lane 与未知平面一致时，
+`TriVec::count_unknowns` 也等于逐字 `countOnes` 之和；`len` 之后的尾位由
+`Packed.unknowns_padded` 与 `hlane` 共同保证为 `false`。 -/
+theorem countUnknowns_of_words_of_le (v : Packed) (ws : List Word64)
+    (hlen : v.len ≤ ws.length * 64)
+    (hlane : ∀ (w : Nat), w < ws.length → ∀ j : Nat, j < 64 →
+      v.unknowns (w * 64 + j) = (ws.getD w 0).getLsbD j) :
+    Packed.countUnknowns v = sumCountOnes ws := by
+  rw [Packed.countUnknowns]
+  have hpad : ∀ i, v.len ≤ i → i < ws.length * 64 → v.unknowns i = false :=
+    fun i hge _hlt => v.unknowns_padded i hge
+  rw [← countP_range_eq_of_padded v.unknowns hlen hpad]
+  exact countP_range_words v ws hlane
 
 end WordBits
 end TriPlane
