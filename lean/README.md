@@ -74,6 +74,7 @@ graph TD
     TSFRAME["TritFormal.TriPlaneSetFrame<br/>setAt frame<br/>异位读出不变"]
     TTAIL["TritFormal.TriPlaneHeapTail<br/>TailZero 构造<br/>setAt / trySet 保持"]
     TSUPDATE["TritFormal.TriPlaneSetUpdate<br/>同字重复写入<br/>last-write-wins · 幂等"]
+    TSTRUCT["TritFormal.TriPlaneSetStruct<br/>同字重复写入结构等式<br/>ones / unknowns"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -101,6 +102,7 @@ graph TD
     ROOT --> TSFRAME
     ROOT --> TTAIL
     ROOT --> TSUPDATE
+    ROOT --> TSTRUCT
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -139,6 +141,7 @@ graph TD
     TTAIL --> THCOUNT
     TTAIL --> TSFRAME
     TSUPDATE --> TSFRAME
+    TSTRUCT --> TSUPDATE
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -165,6 +168,7 @@ graph TD
     style TSFRAME fill:#eaf5ea,stroke:#4f8a4f
     style TTAIL fill:#eaf5ea,stroke:#4f8a4f
     style TSUPDATE fill:#eaf5ea,stroke:#4f8a4f
+    style TSTRUCT fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -217,6 +221,7 @@ graph TD
 | `TriPlaneSetAt.get_setAt_self` / `setAt_wellFormed` | `bulk.rs::TriVec::get` + `try_set` 良构 | `bulk.rs` | 有效位写后读 = 写入值；写入保持两条字列表长度与 `wordCount` 不变式 |
 | `TriPlaneSetFrame.get_setAt_ne` / `get?_setAt_ne` | `bulk.rs::TriVec::try_set` 的 frame 语义 | `bulk.rs` | 写入 `i` 不改变 `j ≠ i` 的 `get` / `get?` 读出；`ones` / `unknowns` 两条平面同证 |
 | `TriPlaneSetUpdate.get_setAt_setAt_same` / `get?_setAt_setAt_same` | `bulk.rs::TriVec::try_set` 同字重复写入 | `bulk.rs` | 同一 `i` 写入 `x` 后再写 `y`，写后读等价于直接写 `y`（last-write-wins） |
+| `TriPlaneSetStruct.setAt_setAt_ones` / `setAt_setAt_unknowns` / `setAt_setAt_structure` | `bulk.rs::TriVec::try_set` 同字重复写入的结构层 | `bulk.rs` | 同一 `i` 写入 `x` 后再写 `y`，后一次的 `ones` / `unknowns` 两条字平面完整覆盖前一次；覆盖 `clearUnknowns` 全零折回 `None` 与 `ensureUnknowns` 惰性分配两条分支 |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -535,6 +540,7 @@ decodeBE? cs =
 | TriPlaneSetFrame | `get_setAt_ne` / `get?_setAt_ne` | `j ≠ i` 时写入前后 `get` / `get?` 读出相同 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetUpdate | `get_setAt_setAt_same` / `get?_setAt_setAt_same` | 同字先写 `x` 再写 `y`，写后读等价于直接写 `y` | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetUpdate | `get_setAt_setAt_idem` / `get?_setAt_setAt_idem` | 同一值重复写入的 `get` / `get?` 幂等 | `bulk.rs::TriVec::try_set` |
+| TriPlaneSetStruct | `setAt_setAt_ones` / `setAt_setAt_unknowns` / `setAt_setAt_structure` | 同字先写 `x` 再写 `y`，两条字平面与直接写 `y` 结构相等（含全零归一与惰性分配分支） | `bulk.rs::TriVec::try_set` |
 | TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
 | TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
 | TriPlaneWordAlgebra | `get_strongAddKleene` / `get_strongAddLuk` | 字级 K3/B3 强加法 / Ł3 强加法逐位读出 | `bits.rs::TriBit::strong_add` |
@@ -620,7 +626,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `tailZero_mk` 的构造与 `setAt_tailZero` / `trySet_tailZero` 的写入保持，
   把 `countUnknowns_toPacked` 的尾部清零前提接到构造 / 写入路径；`TriPlaneSetUpdate` 补
   `get_setAt_setAt_same` / `get?_setAt_setAt_same` 的同字 last-write-wins 与
-  重复写入幂等。**没有**建模
+  重复写入幂等；`TriPlaneSetStruct` 再把同字重复写入抬到结构层：
+  `setAt_setAt_ones` / `setAt_setAt_unknowns` / `setAt_setAt_structure` 证两条字平面
+  与直接写 `y` 完整相等，覆盖 `clearUnknowns` 的全零折回 `None` 与
+  `ensureUnknowns` 的惰性分配分支。**没有**建模
   `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出、
   Rust 侧 `last_mask` 的具体位掩码计算与原地写回（`TailZero` 已能构造 / 保持，但不等于 `last_mask` 的位运算模型）、`&mut self` 的别名 / 借用 / 写回时序
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
