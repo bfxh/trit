@@ -21,17 +21,19 @@ lane 平面），但没有建模 Rust 的 `u64` 字段。本文件补这层：
 - `WordBits.checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit`：
   对应 `TriBit::get` / `checked_get` 与 `BitPlane::bit` / `checked_bit`
   的环绕 / 越界语义；
+- `WordBits.withBit` / `checkedWithBit`：对应 `BitPlane::with_bit` /
+  `checked_with_bit` 的单比特构造，`1u64 << (bit % 64)` 用 `BitVec.twoPow` 表达；
 - `WordBits.packSlice`：把 `WordSlice` 的两条 lane 平面打包成两个 `u64`。
 
 已证：打包后逐位读出等于原 lane、`from_binary` 的逐位读出、
 `packSlice` 与 `WordSlice.lane` 的读出等价、lane 逐点相等则 `u64` 结构相等，
 `wordAt` 打包后与全局 `get` 的读出等价，`not` / K3 与 B3 的
-`and` / `or` 在字级逐位读出与 `TriBit` 语义一致，以及常量字、越界 `none`、
-`bit % 64` 环绕读出的逐位正确性。
+`and` / `or` 在字级逐位读出与 `TriBit` 语义一致，常量字、越界 `none`、
+`bit % 64` 环绕读出，以及 `with_bit` 只在目标位为真、`bit % 64` 环绕与
+`checked_with_bit` 的 `some` / `none` 分支。
 
 边界：用 `BitVec 64` 替代 `u64`，位运算按纯函数 `&&&` / `|||` / `~~~`
-建模；不建模 `u64` 的移位、溢出、`with_bit` / `checked_with_bit` 的移位构造、
-`count_ones` / `leading_zeros` 等 intrinsic，
+建模；不建模 `u64` 的算术移位 / 溢出、`count_ones` 等 intrinsic，
 也不建模 `Vec<u64>` 堆布局。
 -/
 
@@ -290,6 +292,39 @@ theorem wordAt_pack_get (v : Packed) (w : Nat) (h : w < wordCount v.len)
 theorem fromBinary_pack_get (f : Fin 64 → Bool) (j : Fin 64) :
     (fromBinary (pack f)).get j.val = if f j then .True else .False := by
   rw [get_fromBinary, pack_getLsbD f j.val j.isLt]
+
+/-- 构造仅第 `bit % 64` 位为 1 的 `u64` 平面（Rust `BitPlane::with_bit`）。 -/
+def withBit (bit : Nat) : Word64 :=
+  BitVec.twoPow 64 (bit % 64)
+
+/-- `with_bit` 的越界检查版本：`bit < 64` 才返回平面。 -/
+def checkedWithBit (bit : Nat) : Option Word64 :=
+  if bit < 64 then some (withBit bit) else none
+
+theorem withBit_getLsbD (bit j : Nat) :
+    (withBit bit).getLsbD (j % 64) = decide (j % 64 = bit % 64) := by
+  rw [withBit, BitVec.getLsbD_twoPow]
+  have hltb : bit % 64 < 64 := Nat.mod_lt bit (by decide)
+  simp [hltb, eq_comm]
+
+theorem withBit_getLsbD_of_lt (bit j : Nat) (hj : j < 64) :
+    (withBit bit).getLsbD j = decide (j = bit % 64) := by
+  simpa [Nat.mod_eq_of_lt hj] using withBit_getLsbD bit j
+
+theorem planeBit_withBit (bit j : Nat) :
+    planeBit (withBit bit) j = decide (j % 64 = bit % 64) := by
+  exact withBit_getLsbD bit j
+
+theorem withBit_mod (bit : Nat) : withBit (bit % 64) = withBit bit := by
+  simp [withBit]
+
+theorem checkedWithBit_of_lt (bit : Nat) (h : bit < 64) :
+    checkedWithBit bit = some (withBit bit) := by
+  simp [checkedWithBit, h]
+
+theorem checkedWithBit_of_ge (bit : Nat) (h : 64 ≤ bit) :
+    checkedWithBit bit = none := by
+  simp [checkedWithBit, Nat.not_lt_of_ge h]
 
 /-! ## 示例 -/
 

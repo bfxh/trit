@@ -172,6 +172,7 @@ graph TD
 | `TriPlaneWordAlgebra.strongAdd*` / `strongAnd*` | `bits.rs::TriBit::strong_add` / `strong_and` | `bits.rs` | K3/B3 的 `X` 传播强加法 / 强合取，以及 Ł3 的 `min(1,a+b)` / `max(0,a+b−1)` |
 | `TriPlaneWordAlgebra.implies*` / `equiv*` | `bits.rs::TriBit::implies` / `equiv` | `bits.rs` | K3 材料蕴含、B3 毒值蕴含、Ł3 MV 蕴含；等价按 `(a⇒b) ∧ (b⇒a)` 组合 |
 | `TriPlaneWord.checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit` | `bits.rs::TriBit::get` / `checked_get` 与 `BitPlane::bit` / `checked_bit` | `bits.rs` | `bit < 64` 取有效位；`getWrapped` / `planeBit` 按 `bit % 64` 环绕；越界 `checked_*` 返回 `none` |
+| `TriPlaneWord.withBit` / `checkedWithBit` | `bits.rs::BitPlane::with_bit` / `checked_with_bit` | `bits.rs` | `1u64 << (bit % 64)` 的单比特构造；`checked_with_bit` 在 `bit >= 64` 返回 `none` |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -469,6 +470,8 @@ decodeBE? cs =
 | TriPlaneWord | `get_ofConstant` | `FALSE` / `TRUE` / `UNKNOWN` 常量的逐位读出 | `bits.rs::TriBit::constant` |
 | TriPlaneWord | `checkedGet_of_lt` / `checkedGet_of_ge` | `checked_get` 的有效位 `some` 与越界 `none` | `bits.rs::TriBit::checked_get` |
 | TriPlaneWord | `allOnes_getElem` / `planeBit_of_lt` | 全 1 平面逐位为真；`bit` 在有效位等于原平面位 | `bits.rs::BitPlane::bit` |
+| TriPlaneWord | `withBit_getLsbD` / `withBit_getLsbD_of_lt` / `planeBit_withBit` | `with_bit` 只在第 `bit % 64` 位为真，其余位为假 | `bits.rs::BitPlane::with_bit` |
+| TriPlaneWord | `withBit_mod` / `checkedWithBit_of_lt` / `checkedWithBit_of_ge` | `bit % 64` 环绕；`checked_with_bit` 的 `some` / `none` 分支 | `bits.rs::BitPlane::checked_with_bit` |
 | TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
 | TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
 | TriPlaneWordAlgebra | `get_strongAddKleene` / `get_strongAddLuk` | 字级 K3/B3 强加法 / Ł3 强加法逐位读出 | `bits.rs::TriBit::strong_add` |
@@ -534,12 +537,13 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `BitVec 64`（`u64` 的替身），证 `pack` / `packSlice` 的逐位读出与 `WordSlice.lane`
   一致、lane 逐点相等则结构相等，并补 `crispOnes` / `crispZeros` / `not` /
   `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` / `isBinary` / `asBinary?` /
-  `ofConstant` / `checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit`
-  的 `u64` 纯位运算、常量与环绕/越界索引语义；`TriPlaneWordAlgebra` 继续补
+  `ofConstant` / `checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit` /
+  `withBit` / `checkedWithBit`
+  的 `u64` 纯位运算、常量、环绕/越界索引与单比特构造语义；`TriPlaneWordAlgebra` 继续补
   `strongAdd*` / `strongAnd*` / `implies*` / `equiv*` 的 `u64` 纯位运算模型，
   证逐位读出分别对齐 K3 / B3 / L3 的强运算与蕴含。**没有**建模
-  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`Algebra` 枚举分派、`u64` 的移位/溢出与
-  `count_ones` / `leading_zeros` 等 intrinsic、`&mut self` 的原地写回
+  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`Algebra` 枚举分派、`u64` 的算术移位/溢出与
+  `count_ones` 等 intrinsic、`&mut self` 的原地写回
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；`BalancedString` 进一步把字符解析、空串、非法字符与 i64
