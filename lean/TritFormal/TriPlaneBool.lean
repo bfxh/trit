@@ -14,7 +14,8 @@ Lean 的 `Packed.isBinary` 是 `∀ i, unknowns i = false`，在 `Nat → Bool`
 - `boolList v`：按 `len` 逐位取 `get i == .True`；
 - `toBools v`：二值返回 `some (boolList v)`，否则 `none`。
 
-已证长度、逐位读出与 `isSome` 等价。边界：仍用 `List Bool` 抽象
+已证长度、逐位读出与 `isSome` 等价，并补 `from_bools` 的反打包与
+`to_bools` / `from_bools` 往返。边界：仍用 `List Bool` 抽象
 `Vec<bool>`，不建模堆分配；`is_binary` 只看 `len` 个有效位，等价于 Rust
 对规范化 `words` 的逐字全零检查（padding 已由 `Packed` 不变式保证）。
 -/
@@ -101,6 +102,71 @@ theorem toBools_isSome_iff (v : Packed) :
       contradiction
     simp [hn, hnb]
 
+/-! ## 反打包 `from_bools` -/
+
+/-- 对应 `TriVec::from_bools`：只置 `ones`，`unknowns` 全 `false`，长度取切片长度。 -/
+def ofBools (bits : List Bool) : Packed where
+  len := bits.length
+  ones := fun i => if h : i < bits.length then bits[i] else false
+  unknowns := fun _ => false
+  ones_padded := by
+    intro i hi
+    have hlt : ¬ i < bits.length := Nat.not_lt_of_ge hi
+    simp [hlt]
+  unknowns_padded := by intro _ _; rfl
+
+/-- 反打包后每个有效位都可以读回。 -/
+theorem get_ofBools (bits : List Bool) (i : Nat) (hi : i < bits.length) :
+    (ofBools bits).get i = if bits[i] then .True else .False := by
+  simp [ofBools, get, hi]
+
+/-- 反打包结果一定是二值向量。 -/
+theorem isBinary_ofBools (bits : List Bool) : isBinary (ofBools bits) := by
+  intro i
+  rfl
+
+/-- 反打包结果的可计算判定为真。 -/
+theorem isBinaryB_ofBools (bits : List Bool) : isBinaryB (ofBools bits) = true := by
+  simp [isBinaryB, ofBools]
+
+/-- 反打包再解包，逐位回到原 `Bool` 列表。 -/
+theorem boolList_ofBools (bits : List Bool) : boolList (ofBools bits) = bits := by
+  apply List.ext_getElem?
+  intro i
+  by_cases hi : i < bits.length
+  · cases hb : bits[i] <;> simp [boolList, ofBools, get, hi, hb]
+  · have hlen : bits.length ≤ i := Nat.le_of_not_lt hi
+    simp [boolList, ofBools, hlen]
+
+/-- 对应 Rust 单测 `to_bools().unwrap() == bits`：`from_bools` / `to_bools` 往返。 -/
+theorem toBools_ofBools (bits : List Bool) : toBools (ofBools bits) = some bits := by
+  rw [toBools_some _ (isBinaryB_ofBools bits), boolList_ofBools]
+
+/-- 二值向量解包后再反打包，逐位读出不变（结构可观察等价）。 -/
+theorem get_ofBools_boolList (v : Packed) (h : isBinaryB v = true)
+    (i : Nat) (hi : i < v.len) :
+    (ofBools (boolList v)).get i = v.get i := by
+  have hlen : i < (boolList v).length := by simpa [boolList] using hi
+  rw [get_ofBools (boolList v) i hlen]
+  have hbit : (boolList v)[i] = (v.get i == .True) := by
+    have hval := boolList_getElem? v i hi
+    rw [List.getElem?_eq_getElem hlen] at hval
+    exact Option.some.inj hval
+  rw [hbit]
+  cases hg : v.get i with
+  | True => simp
+  | False => simp
+  | Unknown =>
+      have hb : isBinary v := (isBinaryB_iff v).mp h
+      have hu : v.unknowns i = false := hb i
+      have ht : v.unknowns i = true := by
+        cases hu' : v.unknowns i with
+        | false =>
+            cases ho : v.ones i <;> simp [get, hu', ho] at hg
+        | true => rfl
+      rw [hu] at ht
+      contradiction
+
 /-! ## 示例 -/
 
 /-- 3 位全真向量解包为长度 3。 -/
@@ -109,6 +175,10 @@ example : (toBools (Packed.constant 3 .True)).map List.length = some 3 := by
 
 /-- 含 `Unknown` 的向量解包为 `none`。 -/
 example : (toBools (Packed.constant 3 .Unknown)).map List.length = none := by
+  native_decide
+
+/-- `from_bools` / `to_bools` 在三位混合样例上往返。 -/
+example : toBools (ofBools [true, false, true]) = some [true, false, true] := by
   native_decide
 
 end Packed
