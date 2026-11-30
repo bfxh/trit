@@ -13,6 +13,7 @@ import TritFormal.TriPlaneBool
 import TritFormal.TriPlaneShape
 import TritFormal.TriPlaneAssign
 import TritFormal.TriPlaneWord
+import TritFormal.TriPlaneWordAlgebra
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
@@ -27,7 +28,7 @@ import TritFormal.BalancedString
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
 `try_set` / `try_word` 的索引错误与 64 lane 读出对齐、`is_binary` / `to_bools`
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
-`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量与索引视图，并覆盖 verus 未及的
+`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算与蕴含/等价视图，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
@@ -54,6 +55,7 @@ TritFormal
 ├── TritFormal.TriPlaneShape  and_assign / or_assign 形状检查 / ShapeError
 ├── TritFormal.TriPlaneAssign  WellFormed / 原始字级 and_assign / or_assign
 ├── TritFormal.TriPlaneWord  u64 字打包 / 位运算 / 常量 / 索引 / WordBits
+├── TritFormal.TriPlaneWordAlgebra  strong_add / strong_and / implies / equiv
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
