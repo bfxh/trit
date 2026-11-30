@@ -12,14 +12,21 @@ lane 平面），但没有建模 Rust 的 `u64` 字段。本文件补这层：
 - `WordBits { ones, unknowns }`：对应 `TriBit` 的两个 `u64` 字段；
 - `WordBits.get`：按位取三值（unknown 优先，其次 true，最后 false）；
 - `WordBits.fromBinary`：对应 `TriBit::from_binary`，`unknowns = 0`；
+- `WordBits.crispOnes` / `crispZeros`：确定真 / 确定假平面；
+- `WordBits.not` / `andLattice` / `orLattice` / `poisonAnd` / `poisonOr`：
+  对应 `TriBit::not` / `and_lattice` / `or_lattice` / `poison_and` / `poison_or`
+  的 `u64` 位运算版本；
+- `WordBits.isBinary` / `asBinary?`：对应 `TriBit::is_binary` / `as_binary`；
 - `WordBits.packSlice`：把 `WordSlice` 的两条 lane 平面打包成两个 `u64`。
 
 已证：打包后逐位读出等于原 lane、`from_binary` 的逐位读出、
 `packSlice` 与 `WordSlice.lane` 的读出等价、lane 逐点相等则 `u64` 结构相等，
-以及 `wordAt` 打包后与全局 `get` 的读出等价。
+`wordAt` 打包后与全局 `get` 的读出等价，以及 `not` / K3 与 B3 的
+`and` / `or` 在字级逐位读出与 `TriBit` 语义一致。
 
-边界：用 `BitVec 64` 替代 `u64`，不建模 `Vec<u64>` 堆布局、`u64` 位运算
-指令、`count_ones` / `leading_zeros` 等 intrinsic。
+边界：用 `BitVec 64` 替代 `u64`，位运算按纯函数 `&&&` / `|||` / `~~~`
+建模；不建模 `u64` 的移位、溢出、`count_ones` / `leading_zeros` 等 intrinsic，
+也不建模 `Vec<u64>` 堆布局。
 -/
 
 import TritFormal.TriPlaneAccess
@@ -69,6 +76,104 @@ theorem get_fromBinary (ones : Word64) (j : Nat) :
     (fromBinary ones).get j = if ones.getLsbD j then .True else .False := by
   simp [fromBinary, get]
   rfl
+
+/-! ## 位运算 -/
+
+/-- 确定真：`ones ∧ ¬unknowns`（`crisp_ones`）。 -/
+def crispOnes (w : WordBits) : Word64 := w.ones &&& ~~~w.unknowns
+
+/-- 确定假：`¬ones ∧ ¬unknowns`（`crisp_zeros`）。 -/
+def crispZeros (w : WordBits) : Word64 := ~~~w.ones &&& ~~~w.unknowns
+
+theorem crispOnes_getLsbD (w : WordBits) (j : Nat) (hj : j < 64) :
+    (crispOnes w).getLsbD j = (w.ones.getLsbD j && !w.unknowns.getLsbD j) := by
+  simp [crispOnes, hj]
+
+theorem crispZeros_getLsbD (w : WordBits) (j : Nat) (hj : j < 64) :
+    (crispZeros w).getLsbD j = (!w.ones.getLsbD j && !w.unknowns.getLsbD j) := by
+  simp [crispZeros, hj]
+
+/-- 按位取反：`¬X = X`，`ones` 改成确定假平面，`unknowns` 不变。 -/
+def not (w : WordBits) : WordBits :=
+  { ones := crispZeros w, unknowns := w.unknowns }
+
+theorem get_not (w : WordBits) (j : Fin 64) :
+    (not w).get j.val = Ternary.knot (w.get j.val) := by
+  cases hu : w.unknowns[j.val] <;> cases ho : w.ones[j.val] <;>
+    simp [not, get, crispZeros, Ternary.knot,
+      BitVec.getElem_and j.isLt, BitVec.getElem_not j.isLt, hu, ho]
+
+/-- 按位与：格序 min（K3 / Ł3）。 -/
+def andLattice (a b : WordBits) : WordBits :=
+  { ones := a.crispOnes &&& b.crispOnes
+    unknowns := ~~~(a.crispZeros ||| b.crispZeros) &&& ~~~(a.crispOnes &&& b.crispOnes) }
+
+/-- 按位或：格序 max（K3 / Ł3）。 -/
+def orLattice (a b : WordBits) : WordBits :=
+  { ones := a.crispOnes ||| b.crispOnes
+    unknowns := ~~~(a.crispOnes ||| b.crispOnes) &&& ~~~(a.crispZeros &&& b.crispZeros) }
+
+/-- Bochvar 毒值与：任一未知即未知，否则二值与。 -/
+def poisonAnd (a b : WordBits) : WordBits :=
+  { ones := a.crispOnes &&& b.crispOnes
+    unknowns := a.unknowns ||| b.unknowns }
+
+/-- Bochvar 毒值或：任一未知即未知，否则二值或，并扣掉未知位。 -/
+def poisonOr (a b : WordBits) : WordBits :=
+  { ones := (a.crispOnes ||| b.crispOnes) &&& ~~~(a.unknowns ||| b.unknowns)
+    unknowns := a.unknowns ||| b.unknowns }
+
+/-- 是否为纯二值（`TriBit::is_binary`）。 -/
+def isBinary (w : WordBits) : Bool := w.unknowns = 0
+
+/-- 若是纯二值，取出 `ones` 平面（`TriBit::as_binary`）。 -/
+def asBinary? (w : WordBits) : Option Word64 :=
+  if w.unknowns = 0 then some w.ones else none
+
+theorem isBinary_iff (w : WordBits) : w.isBinary = true ↔ w.unknowns = 0 := by
+  simp [isBinary]
+
+theorem isBinary_fromBinary (ones : Word64) : (fromBinary ones).isBinary = true := by
+  simp [fromBinary, isBinary]
+
+theorem isBinary_not (w : WordBits) : (not w).isBinary = w.isBinary := by
+  simp [not, isBinary]
+  rfl
+
+theorem asBinary?_fromBinary (ones : Word64) : (fromBinary ones).asBinary? = some ones := by
+  simp [fromBinary, asBinary?]
+
+theorem get_andLattice (a b : WordBits) (j : Fin 64) :
+    (andLattice a b).get j.val = K3.kand (a.get j.val) (b.get j.val) := by
+  cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
+    cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
+    simp [andLattice, get, crispOnes, crispZeros, K3.kand,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt,
+      hau, hao, hbu, hbo]
+
+theorem get_orLattice (a b : WordBits) (j : Fin 64) :
+    (orLattice a b).get j.val = K3.kor (a.get j.val) (b.get j.val) := by
+  cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
+    cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
+    simp [orLattice, get, crispOnes, crispZeros, K3.kor,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt,
+      hau, hao, hbu, hbo]
+
+theorem get_poisonAnd (a b : WordBits) (j : Fin 64) :
+    (poisonAnd a b).get j.val = B3.band (a.get j.val) (b.get j.val) := by
+  cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
+    cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
+    simp [poisonAnd, get, crispOnes, B3.band,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt,
+      hau, hao, hbu, hbo]
+
+theorem get_poisonOr (a b : WordBits) (j : Fin 64) :
+    (poisonOr a b).get j.val = B3.bor (a.get j.val) (b.get j.val) := by
+  cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
+    cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
+    simp [poisonOr, get, crispOnes, B3.bor,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt,
+      hau, hao, hbu, hbo]
 
 /-- 把 `WordSlice` 的两条 lane 平面打包成 `TriBit` 的两个 `u64` 字段。 -/
 def packSlice (s : WordSlice) : WordBits :=
