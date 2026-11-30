@@ -10,11 +10,12 @@ Rust 接受 `Vec<u64>`，按 `len.div_ceil(64)` 检查字数，截断多余字�
 
 - 字数不足时返回 `PlaneTooSmall`；
 - 字数足够时按 `(i / 64, i % 64)` 拆字读位；
+- 多余字被忽略（追加字不改变任何读出）；
 - `len` 之后读出必为 `False`（尾部 mask）；
 - 成功路径不会读越界的字。
 
-边界：不建模 `Vec<u64>` 的堆布局、`u64` 位运算本身、`try_get` /
-`try_word` 的索引错误，也不建模 `word()` 的 `TriBit` 结构体封装。
+边界：不建模 `Vec<u64>` 的堆布局、`u64` 位运算本身，也不建模 `word()` 的
+`u64` 打包封装；`try_get` / `try_word` 的索引错误由 `TriPlaneAccess` 承担。
 -/
 
 import TritFormal.TriPlaneSet
@@ -99,6 +100,39 @@ theorem get_ofWords_padded (ws : List Word) (len : Nat)
     (h : wordCount len ≤ ws.length) (i : Nat) (hi : len ≤ i) :
     (ofWords ws len h).get i = .False := by
   exact Packed.get_of_padded (ofWords ws len h) hi
+
+/-! ## 超长平面：多余字被忽略 -/
+
+/-- 往位平面后追加字不会减少可用字数。 -/
+theorem wordCount_le_append {ws extra : List Word} {len : Nat}
+    (h : wordCount len ≤ ws.length) :
+    wordCount len ≤ (ws ++ extra).length := by
+  rw [List.length_append]
+  omega
+
+/-- 追加额外字之后，同一个全局 bit 的读出不变。 -/
+theorem bitAt_append (ws extra : List Word) (i : Nat)
+    (h : i / 64 < ws.length) :
+    bitAt (ws ++ extra) i = bitAt ws i := by
+  have h' : i / 64 < (ws ++ extra).length := by
+    rw [List.length_append]
+    omega
+  simp only [bitAt, dite_eq_left h, dite_eq_left h']
+  rw [List.get_eq_getElem, List.get_eq_getElem]
+  rw [List.getElem_append_left h]
+
+/-- 追加额外字不改变 `ofWords` 的任何读出：
+    `try_from_binary` 只消费前 `wordCount len` 个字。 -/
+theorem get_ofWords_append (ws extra : List Word) (len : Nat)
+    (h : wordCount len ≤ ws.length) (i : Nat) :
+    (ofWords (ws ++ extra) len (wordCount_le_append (extra := extra) h)).get i =
+      (ofWords ws len h).get i := by
+  by_cases hi : i < len
+  · have hdiv : i / 64 < ws.length := by
+      have := div64_lt_wordCount (len := len) (i := i) hi
+      omega
+    simp [Packed.get, ofWords, hi, bitAt_append ws extra i hdiv]
+  · simp [Packed.get, ofWords, hi]
 
 /-! ## 示例 -/
 
