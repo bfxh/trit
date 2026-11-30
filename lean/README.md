@@ -66,6 +66,7 @@ graph TD
     TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
     TASSIGN["TritFormal.TriPlaneAssign<br/>WellFormed 良构不变式<br/>原始字级 and_assign / or_assign"]
     TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>位运算 · 常量 · checked_get · bit % 64"]
+    TWALG["TritFormal.TriPlaneWordAlgebra<br/>strong_add · strong_and<br/>implies · equiv"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -85,6 +86,7 @@ graph TD
     ROOT --> TSHAPE
     ROOT --> TASSIGN
     ROOT --> TWORD
+    ROOT --> TWALG
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -111,6 +113,7 @@ graph TD
     TSHAPE --> TP
     TASSIGN --> TSHAPE
     TWORD --> TA
+    TWALG --> TWORD
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -129,6 +132,7 @@ graph TD
     style TBIN fill:#eaf5ea,stroke:#4f8a4f
     style TASSIGN fill:#eaf5ea,stroke:#4f8a4f
     style TWORD fill:#eaf5ea,stroke:#4f8a4f
+    style TWALG fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -165,6 +169,8 @@ graph TD
 | `TriPlaneWord.crispOnes` / `crispZeros` / `not` / `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` | `bits.rs::TriBit::not` / `and_lattice` / `or_lattice` / `poison_and` / `poison_or` | `bits.rs` | `u64` 纯位运算版本：`&&&` / `|||` / `~~~` 组合；逐位读出与 `Ternary.knot` / K3 / B3 对齐 |
 | `TriPlaneWord.isBinary` / `asBinary?` | `bits.rs::TriBit::is_binary` / `as_binary` | `bits.rs` | `unknowns == 0` 判定纯二值；二值时取出 `ones`，否则 `none` |
 | `TriPlaneWord.ofConstant` / `allOnes` | `bits.rs::TriBit::FALSE` / `TRUE` / `UNKNOWN` / `constant` | `bits.rs` | 全假 / 全真 / 全未知的 64 位常量字；`get_ofConstant` 逐位读出为对应三值 |
+| `TriPlaneWordAlgebra.strongAdd*` / `strongAnd*` | `bits.rs::TriBit::strong_add` / `strong_and` | `bits.rs` | K3/B3 的 `X` 传播强加法 / 强合取，以及 Ł3 的 `min(1,a+b)` / `max(0,a+b−1)` |
+| `TriPlaneWordAlgebra.implies*` / `equiv*` | `bits.rs::TriBit::implies` / `equiv` | `bits.rs` | K3 材料蕴含、B3 毒值蕴含、Ł3 MV 蕴含；等价按 `(a⇒b) ∧ (b⇒a)` 组合 |
 | `TriPlaneWord.checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit` | `bits.rs::TriBit::get` / `checked_get` 与 `BitPlane::bit` / `checked_bit` | `bits.rs` | `bit < 64` 取有效位；`getWrapped` / `planeBit` 按 `bit % 64` 环绕；越界 `checked_*` 返回 `none` |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
@@ -465,6 +471,10 @@ decodeBE? cs =
 | TriPlaneWord | `allOnes_getElem` / `planeBit_of_lt` | 全 1 平面逐位为真；`bit` 在有效位等于原平面位 | `bits.rs::BitPlane::bit` |
 | TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
 | TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
+| TriPlaneWordAlgebra | `get_strongAddKleene` / `get_strongAddLuk` | 字级 K3/B3 强加法 / Ł3 强加法逐位读出 | `bits.rs::TriBit::strong_add` |
+| TriPlaneWordAlgebra | `get_strongAndKleene` / `get_strongAndLuk` | 字级 K3/B3 强合取 / Ł3 强合取逐位读出 | `bits.rs::TriBit::strong_and` |
+| TriPlaneWordAlgebra | `get_impliesKleene` / `get_impliesBochvar` / `get_impliesLuk` | 三种蕴含逐位读出 = `K3.kimp` / `B3.bimp` / `L3.imp` | `bits.rs::TriBit::implies` |
+| TriPlaneWordAlgebra | `get_equivKleene` / `get_equivBochvar` / `get_equivLuk` | 三种等价逐位读出为两个蕴含的 K3 / B3 合取 | `bits.rs::TriBit::equiv` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -525,8 +535,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   一致、lane 逐点相等则结构相等，并补 `crispOnes` / `crispZeros` / `not` /
   `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` / `isBinary` / `asBinary?` /
   `ofConstant` / `checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit`
-  的 `u64` 纯位运算、常量与环绕/越界索引语义。**没有**建模
-  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`u64` 的移位/溢出与
+  的 `u64` 纯位运算、常量与环绕/越界索引语义；`TriPlaneWordAlgebra` 继续补
+  `strongAdd*` / `strongAnd*` / `implies*` / `equiv*` 的 `u64` 纯位运算模型，
+  证逐位读出分别对齐 K3 / B3 / L3 的强运算与蕴含。**没有**建模
+  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`Algebra` 枚举分派、`u64` 的移位/溢出与
   `count_ones` / `leading_zeros` 等 intrinsic、`&mut self` 的原地写回
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
