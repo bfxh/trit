@@ -184,7 +184,7 @@
 | [TERMINOLOGY.md](specs/TERMINOLOGY.md) | 「三进制」的三层含义与唯一用词表 |
 | [README-SPEC.md](specs/README-SPEC.md) | README 规范：首屏只放什么、性能数字怎么给 |
 | [DOC-INDEX.md](specs/DOC-INDEX.md) | 新增 / 搬迁 / 改名文档的流程与判红条件 |
-| [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 高智商智能体任务标准：自包含起点、机器可判验收、显式禁区、失败回退、S/A/B/C 分级 |
+| [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 最强模型任务传输标准：S+/S 起评、自包含起点、机器可判验收、形式化/独立 oracle、显式禁区、失败回退、标准棘轮 |
 | [FRONTIER.md](specs/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计三问、上帝对象上下游全禁、质量不变的超越（基线/读数/负结果） |
 | [FRONTIER-FORMATTER-TASK.md](specs/FRONTIER-FORMATTER-TASK.md) | S 级任务卡：prettier 类格式化器的 Rust 重写（oracle DIFF 0 + 幂等 + 吞吐/内存超越 + 负结果入册） |
 
