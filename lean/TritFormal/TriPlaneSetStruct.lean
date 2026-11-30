@@ -7,7 +7,10 @@ trit-formal / TriPlaneSetStruct.lean
 - `setAt_setAt_ones`：`((setAt i x).setAt i y).ones = (setAt i y).ones`；
 - `setAt_setAt_unknowns`：`((setAt i x).setAt i y).unknowns = (setAt i y).unknowns`，
   覆盖 `clearUnknowns` 的全零折回 `None` 与惰性 `ensureUnknowns` 分配两条分支；
-- `setAt_setAt_structure`：两条平面同时成立。
+- `setAt_setAt_structure`：两条平面同时成立；
+- `setAt_setAt_heap`：进一步合成整堆等式 `(setAt i x).setAt i y = setAt i y`；
+- `trySet_trySet_same` / `trySet_trySet_idem`：成功路径上 `trySet` 的两次 bind
+  等于直接写后一次，同一值重复 `trySet` 幂等。
 
 字级布尔恒等式用 `bv_decide` 关闭；不引入新的公理或未解释常量。
 边界：不建模 `Option<Vec<u64>>` 的堆分配 / `Vec` 容量 / 扩容，也不建模
@@ -388,6 +391,24 @@ theorem setAt_setAt_structure (h : HeapVec) (i : Nat) (x y : Ternary)
     ((h.setAt i x).setAt i y).ones = (h.setAt i y).ones ∧
       ((h.setAt i x).setAt i y).unknowns = (h.setAt i y).unknowns :=
   ⟨setAt_setAt_ones h i x y hw hi, setAt_setAt_unknowns h i x y hw hi⟩
+
+theorem setAt_setAt_heap (h : HeapVec) (i : Nat) (x y : Ternary)
+    (hw : h.WellFormed) (hi : i < h.len) :
+    (h.setAt i x).setAt i y = h.setAt i y := by
+  rw [HeapVec.mk.injEq]
+  exact ⟨by simp [setAt_len],
+    setAt_setAt_ones h i x y hw hi,
+    setAt_setAt_unknowns h i x y hw hi⟩
+
+theorem trySet_trySet_same (h : HeapVec) (i : Nat) (x y : Ternary)
+    (hw : h.WellFormed) (hi : i < h.len) :
+    (h.trySet i x).bind (fun h' => h'.trySet i y) = h.trySet i y := by
+  simp [trySet, hi, setAt_len, setAt_setAt_heap h i x y hw hi]
+
+theorem trySet_trySet_idem (h : HeapVec) (i : Nat) (x : Ternary)
+    (hw : h.WellFormed) (hi : i < h.len) :
+    (h.trySet i x).bind (fun h' => h'.trySet i x) = h.trySet i x :=
+  trySet_trySet_same h i x x hw hi
 
 end HeapVec
 end TriPlane
