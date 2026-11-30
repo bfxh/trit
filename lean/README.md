@@ -63,7 +63,7 @@ graph TD
     TA["TritFormal.TriPlaneAccess<br/>try_get · try_set · try_word<br/>索引错误 · 64 lane 读出"]
     TBOOL["TritFormal.TriPlaneBool<br/>is_binary · to_bools · from_bools<br/>from_ternary · count_unknowns · set 计数"]
     TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
-    TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>from_binary · packSlice"]
+    TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>not / and / or · is_binary / as_binary"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -154,6 +154,8 @@ graph TD
 | `TriPlaneWord.Word64` / `pack` / `WordBits` | `bits.rs::BitPlane(u64)` / `TriBit` 的两个 `u64` 字段 | `bits.rs` | `BitVec 64` 是 `u64` 的替身；`pack` 把 64 lane 布尔按低位在前打成字；`WordBits.get` 按 unknown 优先取三值 |
 | `TriPlaneWord.fromBinary` / `get_fromBinary` | `bits.rs::TriBit::from_binary` | `bits.rs` | `unknowns = 0`，逐位读出退化为 `True` / `False` |
 | `TriPlaneWord.packSlice` / `packSlice_get` / `packSlice_eq` | `bulk.rs::TriVec::word` 的 `u64` 封装 | `bulk.rs` | 两条 `WordSlice` lane 平面打包成 `WordBits`；逐位读出与 `WordSlice.lane` 一致；lane 逐点相等则结构相等 |
+| `TriPlaneWord.crispOnes` / `crispZeros` / `not` / `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` | `bits.rs::TriBit::not` / `and_lattice` / `or_lattice` / `poison_and` / `poison_or` | `bits.rs` | `u64` 纯位运算版本：`&&&` / `|||` / `~~~` 组合；逐位读出与 `Ternary.knot` / K3 / B3 对齐 |
+| `TriPlaneWord.isBinary` / `asBinary?` | `bits.rs::TriBit::is_binary` / `as_binary` | `bits.rs` | `unknowns == 0` 判定纯二值；二值时取出 `ones`，否则 `none` |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -438,6 +440,12 @@ decodeBE? cs =
 | TriPlaneWord | `packSlice_ones_eq` / `packSlice_unknowns_eq` / `packSlice_eq` | lane 逐点相等 → 两个 `u64` 分量相等 → `WordBits` 结构相等 | `bulk.rs::TriVec::word` |
 | TriPlaneWord | `wordAt_pack_get` | 字视图打包后的第 `j` 位 = 全局 `get (w*64+j)` | `bulk.rs::try_word` |
 | TriPlaneWord | `fromBinary_pack_get` | `from_binary` + 打包组合的逐位读出 | `bits.rs::TriBit::from_binary` |
+| TriPlaneWord | `crispOnes_getLsbD` / `crispZeros_getLsbD` | 确定真 / 确定假平面的逐位读出 | `bits.rs::TriBit::crisp_ones/zeros` |
+| TriPlaneWord | `get_not` | 字级 `not` 的逐位读出 = `Ternary.knot` | `bits.rs::TriBit::not` |
+| TriPlaneWord | `get_andLattice` / `get_orLattice` | 字级 K3 与 / 或的逐位读出 = `K3.kand` / `K3.kor` | `bits.rs::TriBit::and_lattice/or_lattice` |
+| TriPlaneWord | `get_poisonAnd` / `get_poisonOr` | 字级 B3 毒值与 / 或的逐位读出 = `B3.band` / `B3.bor` | `bits.rs::TriBit::poison_and/or` |
+| TriPlaneWord | `isBinary_iff` / `isBinary_fromBinary` / `isBinary_not` | `unknowns == 0` 判定纯二值；`from_binary` 二值；`not` 保持二值性 | `bits.rs::TriBit::is_binary` |
+| TriPlaneWord | `asBinary?_fromBinary` | 二值时 `as_binary` 取回 `ones` | `bits.rs::TriBit::as_binary` |
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
@@ -492,9 +500,11 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   的有效位计数与 `set` 的计数加减；`TriPlaneShape` 补 `check_shape` 与 `and_assign` / `or_assign`
   的 `ShapeError` 分支；`TriPlaneWord` 把 `WordSlice` 的两条 lane 平面打包成
   `BitVec 64`（`u64` 的替身），证 `pack` / `packSlice` 的逐位读出与 `WordSlice.lane`
-  一致、lane 逐点相等则结构相等。**没有**建模
-  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`u64` 位运算本身
-  （`&&&` / `|||` / `~~~` / `count_ones` 等 intrinsic）、`&mut self` 的原地写回
+  一致、lane 逐点相等则结构相等，并补 `crispOnes` / `crispZeros` / `not` /
+  `andLattice` / `orLattice` / `poisonAnd` / `poisonOr` / `isBinary` / `asBinary?`
+  的 `u64` 纯位运算及逐位读出。**没有**建模
+  `Option<Vec<u64>>` 的堆分配、`Vec<u64>` 的分字索引、`u64` 的移位/溢出与
+  `count_ones` / `leading_zeros` 等 intrinsic、`&mut self` 的原地写回
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；`BalancedString` 进一步把字符解析、空串、非法字符与 i64
