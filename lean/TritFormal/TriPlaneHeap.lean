@@ -15,9 +15,10 @@ trit-formal / TriPlaneHeap.lean
 - `HeapVec.toPacked`：按 `len` 掩码后嵌入既有的 `Packed`，并证有效位读出
   `toPacked_get` 与堆布局 `get` 一致、尾部位 `toPacked_get_padded` 为 `False`。
 
-边界：字列表不可变，不建模 `Vec` 的容量 / 重新分配、`push` / `truncate`、
-`unknowns` 的惰性分配、`&mut self` 原地写回与 `last_mask` 的原地修改；
-`toPacked` 用 `i < len` 的掩码表达尾部清零，而不是建模 `last_mask` 的写回。
+边界：字列表不可变，本文件不建模 `Vec` 的容量 / 重新分配、`push` / `truncate`、
+`last_mask` 的原地修改与 `&mut self` 的别名/借用；`try_set` 的纯函数写入、
+`unknowns` 惰性分配与写后读见 `TriPlaneSetAt`。`toPacked` 用 `i < len` 的掩码
+表达尾部清零，而不是建模 `last_mask` 的写回。
 -/
 
 import TritFormal.TriPlaneWord
@@ -63,15 +64,19 @@ structure HeapVec where
 
 namespace HeapVec
 
+/-- `Option` 字列表第 `i` 位；`none` 按全零处理。 -/
+def optionBit (p : Option WordVec) (i : Nat) : Bool :=
+  match p with
+  | none => false
+  | some q => heapBitAt q i
+
 /-- `ones` 平面第 `i` 位。 -/
 def onesBit (h : HeapVec) (i : Nat) : Bool :=
   heapBitAt h.ones i
 
 /-- `unknowns` 平面第 `i` 位；`none` 时按全零处理。 -/
 def unknownBit (h : HeapVec) (i : Nat) : Bool :=
-  match h.unknowns with
-  | none => false
-  | some p => heapBitAt p i
+  optionBit h.unknowns i
 
 /-- 读出第 `i` 位：未知优先，其次真，最后假（`TriVec::get`）。 -/
 def get (h : HeapVec) (i : Nat) : Ternary :=
