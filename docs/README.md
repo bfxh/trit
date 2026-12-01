@@ -187,6 +187,7 @@
 | [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 最强模型任务传输标准：S+/S 起评、自包含起点、机器可判验收、形式化/独立 oracle、显式禁区、失败回退、标准棘轮 |
 | [AGENT-TASK-GATE.md](AGENT-TASK-GATE.md) | S/S+ 任务门禁：任务卡 lint、证据包校验、agent_verify 链内挂钩的跑法与边界 |
 | [S-PLUS-TASK-TEMPLATE.md](specs/S-PLUS-TASK-TEMPLATE.md) | S+ 任务卡模板：元数据、形式化 / 独立 oracle、复现缺口、可复算验收 |
+| [S-PLUS-TRIVEC-BRIDGE.md](specs/S-PLUS-TRIVEC-BRIDGE.md) | 真实 S+ 任务：TriVec bulk 语义桥（Lean ↔ Rust/Verus，含细化缺口） |
 | [FRONTIER.md](specs/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计三问、上帝对象上下游全禁、质量不变的超越（基线/读数/负结果） |
 | [FRONTIER-FORMATTER-TASK.md](specs/FRONTIER-FORMATTER-TASK.md) | S 级任务卡：prettier 类格式化器的 Rust 重写（oracle DIFF 0 + 幂等 + 吞吐/内存超越 + 负结果入册） |
 

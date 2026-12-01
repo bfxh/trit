@@ -42,6 +42,24 @@
   `docs/specs/TASK-EVIDENCE.schema.json`；新增 S+ 模板
   `docs/specs/S-PLUS-TASK-TEMPLATE.md` 与门禁说明
   `docs/AGENT-TASK-GATE.md`。
+- 新增真实 S+ 样板卡 `docs/specs/S-PLUS-TRIVEC-BRIDGE.md`（TriVec bulk
+  Lean ↔ Rust/Verus 语义桥，含覆盖域与细化缺口），不是模板占位。
+- `tools/model_router.py call --task-card`：任务卡原文即 prompt，按卡里的
+  `role` 路由；回执写入 `task_id` / `task_card_sha256`，并拒绝与 `--prompt`
+  或显式冲突 `--role` 同用。S+ 证据包的 `routing` 段必须与
+  `role / task_id / task-card sha / prompt sha` 一致，`task_evidence.py`
+  会复核；`--all` 同时扫描 `docs/AGENT-TASKS` 与 `docs/specs`。
+- `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
+  `task_card_linter_selftest_and_repo_pass`、
+  `task_evidence_validator_selftest_and_repo_pass`；`frontier_design` 由 4/4
+  提升到 **6/6**；随后新增 `model_router_binds_task_card`，最终 **7/7**。
+- `tools/agent_verify.py` 增加链内任务门（`task-card-lint` / `task-evidence`）：
+  仓内存在 S/S+ 卡时先跑卡 lint，判定失败在 journal-begin 之前拒绝整链；
+  证据包按 `--all` 校验，点名任务时用 `--task-card` + `--task-evidence` 精确绑定，
+  `.agent/task.json` 可把当前任务固定到链上。没有跳过任务门的开关。
+- 验证：`python -I scripts/task_card_lint.py --root .` rc0；
+  `python -I tools/task_evidence.py --all --root .` rc0；
+  `python -I tools/agent_verify.py --help` rc0；
 - `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
   `task_card_linter_selftest_and_repo_pass`、
   `task_evidence_validator_selftest_and_repo_pass`；`frontier_design` 由 4/4

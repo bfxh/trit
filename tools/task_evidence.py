@@ -15,6 +15,7 @@ Hard checks:
   * every recorded command exited 0
   * required test/docs/module/frontier gates passed
   * S+ has an independent oracle, a reproduction decision, and a negative result
+  * S+ routing receipt matches the card's role / task id / prompt hash
   * Lean evidence has `sorry=false`, `build_exit=0`, and an explicit axiom list
   * benchmark raw samples >= 5 and regression <= 10%
   * artifact paths exist and their sha256 match
@@ -101,6 +102,66 @@ def check_artifact(root: Path, item, problems: list[str], label: str) -> None:
         return
     if sha256_file(path) != digest:
         problems.append(f"{label}: artifact sha256 mismatch: {rel}")
+
+
+ROUTING_FIELDS = (
+    "tool",
+    "role",
+    "model",
+    "provider",
+    "task_id",
+    "task_card_sha256",
+    "prompt_sha256",
+    "output_sha256",
+    "ok",
+    "exit",
+)
+
+
+def check_routing(evidence: dict, meta: dict[str, str], card_hash: str, level, problems: list[str]) -> None:
+    """Bind the model-router receipt to the task card, not to a model's prose.
+
+    The card is the prompt: model_router.py --task-card hashes the exact bytes and
+    routes by the card's role.  Here we re-check that chain.  This is still a
+    declaration check; it does not call the model again.
+    """
+    routing = evidence.get("routing")
+    if level == "S+" and not isinstance(routing, dict):
+        problems.append("S+ requires routing receipt (model_router.py --task-card)")
+        return
+    if routing is None:
+        return
+    if not isinstance(routing, dict):
+        problems.append("routing must be an object")
+        return
+    for key in ROUTING_FIELDS:
+        if key not in routing:
+            problems.append(f"routing missing field: {key}")
+    if routing.get("tool") != "model-router":
+        problems.append("routing.tool must be model-router")
+    if routing.get("role") != meta.get("role"):
+        problems.append(
+            f"routing.role mismatch: receipt={routing.get('role')!r} card={meta.get('role')!r}"
+        )
+    if routing.get("task_id") != meta.get("task_id"):
+        problems.append(
+            f"routing.task_id mismatch: receipt={routing.get('task_id')!r} "
+            f"card={meta.get('task_id')!r}"
+        )
+    if routing.get("task_card_sha256") != card_hash:
+        problems.append("routing.task_card_sha256 does not match the task card")
+    if routing.get("prompt_sha256") != card_hash:
+        problems.append("routing.prompt_sha256 must equal the task-card sha256")
+    for key in ("model", "provider"):
+        if not isinstance(routing.get(key), str) or not routing[key].strip():
+            problems.append(f"routing.{key} missing")
+    for key in ("task_card_sha256", "prompt_sha256", "output_sha256"):
+        if not isinstance(routing.get(key), str) or not SHA_RX.match(routing[key]):
+            problems.append(f"routing.{key} must be 64 hex chars")
+    if routing.get("ok") is not True:
+        problems.append("routing.ok must be true")
+    if routing.get("exit") != 0:
+        problems.append("routing.exit must be 0")
 
 
 def validate(root: Path, task_path: Path, evidence_path: Path) -> list[str]:
@@ -192,6 +253,13 @@ def validate(root: Path, task_path: Path, evidence_path: Path) -> list[str]:
                 problems.append(f"checks.{key} must be 0, got {value!r}")
 
     level = evidence.get("level")
+    check_routing(
+        evidence,
+        meta,
+        card_hash if isinstance(card_hash, str) else "",
+        level,
+        problems,
+    )
     oracle = evidence.get("oracle")
     if level == "S+":
         if not isinstance(oracle, dict):
@@ -332,6 +400,18 @@ def selftest() -> int:
             "negative_results": [
                 {"what": "1-popc", "why": "bounded search found none", "reproduction": "lake build"}
             ],
+            "routing": {
+                "tool": "model-router",
+                "role": "theory",
+                "model": "local-echo",
+                "provider": "command",
+                "task_id": "demo-task",
+                "task_card_sha256": card_hash,
+                "prompt_sha256": card_hash,
+                "output_sha256": "0" * 64,
+                "ok": True,
+                "exit": 0,
+            },
             "artifacts": [{"path": "out/proof.txt", "sha256": artifact_hash}],
         }
         evidence_path = root / "docs/AGENT-TASKS/S-PLUS-DEMO.evidence.json"
@@ -341,6 +421,32 @@ def selftest() -> int:
             print("selftest valid bundle rejected:", problems)
             return 1
 
+        evidence["routing"]["role"] = "docs"
+        evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+        problems = validate(root, task, evidence_path)
+        if not any("routing.role mismatch" in problem for problem in problems):
+            print("selftest routing role mismatch accepted")
+            return 1
+
+        del evidence["routing"]
+        evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+        problems = validate(root, task, evidence_path)
+        if not any("S+ requires routing receipt" in problem for problem in problems):
+            print("selftest S+ without routing accepted")
+            return 1
+
+        evidence["routing"] = {
+            "tool": "model-router",
+            "role": "theory",
+            "model": "local-echo",
+            "provider": "command",
+            "task_id": "demo-task",
+            "task_card_sha256": card_hash,
+            "prompt_sha256": card_hash,
+            "output_sha256": "0" * 64,
+            "ok": True,
+            "exit": 0,
+        }
         evidence["artifacts"][0]["sha256"] = "0" * 64
         evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
         problems = validate(root, task, evidence_path)
@@ -364,7 +470,12 @@ def main() -> int:
         return selftest()
     root = Path(args.root).resolve()
     if args.all:
-        paths = sorted((root / "docs/AGENT-TASKS").glob("*.evidence.json"))
+        paths = []
+        for base in ("docs/AGENT-TASKS", "docs/specs"):
+            directory = root / base
+            if directory.is_dir():
+                paths.extend(sorted(directory.glob("*.evidence.json")))
+        paths = sorted(set(paths))
         if not paths:
             report = {"ok": True, "checked": 0, "problems": []}
         else:

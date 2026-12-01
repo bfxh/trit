@@ -179,8 +179,8 @@ def lint_one(path: Path) -> list[str]:
         ]
         if not commands:
             problems.append("S+ 验收命令块为空")
-        if any("<" in command or ">" in command for command in commands):
-            problems.append("S+ 验收命令仍含 <...> 占位符")
+        if any(PLACEHOLDER_RX.search(command) for command in commands):
+            problems.append("S+ 验收命令仍含 <...> / TODO / TBD 占位符")
 
     if not formal.get("覆盖域"):
         problems.append("S+ 缺覆盖域；4 位穷举不能冒充 32 位一般结论")
@@ -252,7 +252,7 @@ G1：证明定理。
 
 ## 验收
 ```bash
-cd lean && lake build
+cd lean && lake build > /tmp/lake.log
 ```
 期望：rc 0，无 sorry。
 

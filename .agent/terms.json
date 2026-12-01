@@ -51,7 +51,7 @@
       "mix": "co",
       "anchors": [
         "AGENT-GUARDRAILS.md:846:journal-end 的 verdict 是三分支：`clean`（0）/ `changed`（1）/ `failed`（其余）",
-        "tools/agent_verify.py:1899:\"clean\" if je[\"code\"] == 0 else (\"changed\" if je[\"code\"] == 1 else \"failed\"))"
+        "tools/agent_verify.py:1986:\"clean\" if je[\"code\"] == 0 else (\"changed\" if je[\"code\"] == 1 else \"failed\"))"
       ],
       "status": "active"
     },
@@ -85,8 +85,8 @@
       ],
       "mix": "exclusive",
       "anchors": [
-        "tools/agent_verify.py:158:declaration-based gate: the tool layer cannot measure model-side token",
-        "tools/agent_verify.py:256:--budget-token N is a DECLARATION by the caller."
+        "tools/agent_verify.py:160:declaration-based gate: the tool layer cannot measure model-side token",
+        "tools/agent_verify.py:262:--budget-token N is a DECLARATION by the caller."
       ],
       "status": "active"
     },
@@ -105,7 +105,7 @@
       ],
       "anchors": [
         "tools/ledger.py:2:keep token cost and wall-clock cost in separate columns, on purpose",
-        "tools/agent_verify.py:167:wall is tool-measured per command; tokens are caller-declared"
+        "tools/agent_verify.py:169:wall is tool-measured per command; tokens are caller-declared"
       ],
       "status": "active"
     },
@@ -203,7 +203,7 @@
       "mix": "none",
       "anchors": [
         "AGENT-GUARDRAILS.md:827:1. **`verdict`**——只有这几种，各是什么一眼定论：",
-        "tools/agent_verify.py:1984:verdict = (\"command failed\" if not ran_ok else"
+        "tools/agent_verify.py:2071:verdict = (\"command failed\" if not ran_ok else"
       ],
       "status": "active"
     },
@@ -1059,6 +1059,41 @@
       "action": "update",
       "term": "worktree",
       "reason": "policy.py 新增内联命令审计后 checkout_kind 下移，锚点随实现行更新；定义未变",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-01T09:37:26+08:00",
+      "action": "update",
+      "term": "verdict",
+      "reason": "agent_verify 增加任务门，verdict 赋值整体下移 87 行；引文逐字未变，按 --reason 重新锚定",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-01T09:37:35+08:00",
+      "action": "update",
+      "term": "failed",
+      "reason": "agent_verify 增加任务门，帮助文本与函数体整体下移；引文逐字未变，按 --reason 重新锚定",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-01T09:37:35+08:00",
+      "action": "update",
+      "term": "declared",
+      "reason": "agent_verify 增加任务门，帮助文本与函数体整体下移；引文逐字未变，按 --reason 重新锚定",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-01T09:37:35+08:00",
+      "action": "update",
+      "term": "wall",
+      "reason": "agent_verify 增加任务门，帮助文本与函数体整体下移；引文逐字未变，按 --reason 重新锚定",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-01T09:37:46+08:00",
+      "action": "update",
+      "term": "declared",
+      "reason": "agent_verify 增加任务门，帮助文本整体下移；引文逐字未变，按 --reason 重新锚定",
       "loosened": "drop-anchor"
     }
   ]
