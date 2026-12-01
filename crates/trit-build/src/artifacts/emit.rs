@@ -1,8 +1,6 @@
 //! 产物编排：决定哪些产物生成、按什么方式写，并返回 manifest 元数据。
 
 use super::backend::{Backend, DirectSource};
-use super::tables::{write_lookup_c, write_truth_csv};
-use super::write::{output_json_len, write_artifact, write_stream_artifact};
 use crate::direct;
 use crate::store::ArtifactStore;
 use anyhow::{Context, Result};
@@ -10,6 +8,8 @@ use serde_json::{Map, Value};
 use std::path::Path;
 use trit_core::Algebra;
 use trit_core::value::Ternary;
+
+mod write_out;
 
 /// `TRB2`：基 3 打包（5 trit/字节）+ GF(3) CRC-3 + 变量名表，见 `trb`。
 fn tritbin(values: &[Ternary], alg: Algebra, names: &[String]) -> Result<Vec<u8>> {
@@ -31,13 +31,14 @@ pub(crate) struct EmitRequest<'a> {
     pub direct_source: Option<DirectSource<'a>>,
     pub backend: Backend,
     pub(crate) compact: bool,
+    pub(crate) compress_text: bool,
 }
 
 /// 产物生成方式：小产物整块写，大表文本走流式闭包。
 enum Artifact {
     Bytes(Vec<u8>),
-    Csv,
-    Lookup,
+    Csv(bool),
+    Lookup(bool),
 }
 
 pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<String, Value>> {
@@ -52,6 +53,7 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<
         direct_source,
         backend,
         compact,
+        compress_text,
     } = request;
     let mut artifacts = vec![
         ("expr.txt", Artifact::Bytes(header.as_bytes().to_vec())),
@@ -61,10 +63,24 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<
         ),
     ];
     if csv && !compact {
-        artifacts.push(("truth.csv", Artifact::Csv));
+        artifacts.push((
+            if compress_text {
+                "truth.csv.gz"
+            } else {
+                "truth.csv"
+            },
+            Artifact::Csv(compress_text),
+        ));
     }
     if !compact && backend.emits_table() {
-        artifacts.push(("lookup.c", Artifact::Lookup));
+        artifacts.push((
+            if compress_text {
+                "lookup.c.gz"
+            } else {
+                "lookup.c"
+            },
+            Artifact::Lookup(compress_text),
+        ));
     }
     if !compact && backend.emits_direct() {
         let source = direct_source
@@ -80,22 +96,5 @@ pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<
     if !compact && let Some(module) = rail {
         artifacts.push(("design.v", Artifact::Bytes(module.as_bytes().to_vec())));
     }
-    let mut outputs = Map::new();
-    for (name, artifact) in artifacts {
-        let path = out_dir.join(name);
-        let (hash, bytes) = match artifact {
-            Artifact::Bytes(bytes) => {
-                let hash = write_artifact(store, &path, &bytes)?;
-                (hash, bytes.len() as u64)
-            }
-            Artifact::Csv => {
-                write_stream_artifact(store, &path, |writer| write_truth_csv(writer, vars, values))?
-            }
-            Artifact::Lookup => write_stream_artifact(store, &path, |writer| {
-                write_lookup_c(writer, vars, values, algebra)
-            })?,
-        };
-        outputs.insert(name.to_string(), output_json_len(store, bytes, &hash));
-    }
-    Ok(outputs)
+    write_out::write_artifacts(artifacts, out_dir, store, vars, values, algebra)
 }

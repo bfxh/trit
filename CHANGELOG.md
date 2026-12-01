@@ -774,6 +774,16 @@
 
 - **TriVec bulk 数据桥（S+）**：保留 738 条原始 JSONL，新增跨 64 位边界的 30 条向量和 Lean/Rust 万对差分。`bulkBridge_view` 证明的是 Lean 编解码往返；非法双置位与越界均不产生三值，主库实现仍非端到端已证。见 [细化边界与复算](docs/specs/TRIVEC-REFINEMENT.md)。
 
+### Added（trit-build：产物性能回收、证据矩阵与 e-graph 成本模型）
+
+- `truth.csv` / `lookup.c` 渲染改用 `Vec<u8>` 64 KiB 分块；新增 8 变量 CSV / 10 变量 lookup 的块边界单测，分块与一次性输出逐字节相同。
+- 大文件缓存 gzip（≥4 MiB）切快速档；12 变量 full 冷构建 Linux 最终 3 次：旧 824 / 805 / 823 ms，新 238 / 232 / 249 ms（中位 **823 → 238 ms**），峰值 **27.5–27.7 → 6.5–6.7 MB**，缓存占盘 **2,065,204 → 3,899,187 B**，普通产物逐字节不变。
+- 新增 `artifact_matrix`：3/6/12 变量 × `table`/`direct`/`both` × 冷/热/输出损坏/缓存 blob 损坏；12 变量矩阵标 ignored，最终实测 12.21 s。
+- e-graph 新增按根算子的 e-matching 头索引，class ≥512 才启用；8191 nodes / 11060 e-classes 唯一树约 4–9% 提升，触发顺序不变。
+- `--cost` 新增 `area`（半单位归一化面积）与 `latency`（门级深度）；`build.json` / `expr.txt` 记录，四种模型均有回算测试。
+- 新增 `--compress-text`：输出 `truth.csv.gz` / `lookup.c.gz`，解压后与普通 full 产物逐字节相同；`--verify-c` 与压缩互斥；`--manifest` 的 ternary 任务也透传该开关。
+- 验证：`cargo test -p trit-build` 31 个 suite / 260 passed / 3 ignored；12 变量矩阵 `--ignored` 1 passed（12.21 s）；`cargo clippy -p trit-build --all-targets -- -D warnings`、`cargo fmt -p trit-build --check`、module budget（1995/1995）、frontier design + god-object surface、docs hygiene/pointers/model status/test surface 均绿；产物 SHA-256 与旧实现一致。
+
 ### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
 
 - 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认

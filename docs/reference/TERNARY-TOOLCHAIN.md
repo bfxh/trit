@@ -265,13 +265,13 @@ trit-build big.tri --out out --full   # 12 变量 = 531,441 行；下面的 CSV/
 用生产同一份 `trit_eval::eval` 比较左右两边，任何一组不等这条规则就不进图。
 因此同一张规则表可以喂三种语义：蕴含消去在 K3 成立、在 Ł3 不成立，会自动只出现在 K3 的规则集里。
 重写跑到**不动点**（无新合并即停；`--egraph-rounds` 上限、`--egraph-node-limit` 兜底），
-提取支持 `--cost nodes|gates` 两种代价模型；整条链再用穷举复核一次。
+提取支持 `--cost nodes|gates|area|latency` 四种代价模型；整条链再用穷举复核一次。
 一轮内的多次合并先累积为 `union_raw`，轮末统一 `rebuild` 一次；`rebuild` 扫描时不再整段
 clone 每个 e-class 的 kind 列表。`batch_rebuild_matches_per_union_rebuild_on_random_expressions`
 用 64 个确定性随机表达式（6 变量、深度 5）加一个固定宽因子式，在三代数下分别与旧“每次
 `union` 都 rebuild”的时序做逐赋值语义差分，作为批量路径的回归护栏。
 
-release 本机多次重复（旧/新各 5 次以上，2026-12-01）：
+release 本机多次重复（Windows 24 核，旧/新各 5 次以上，2026-12-01）：
 
 | 项 | 旧实现（每次合并都 rebuild） | 批量 rebuild |
 |---|---|---|
@@ -280,16 +280,17 @@ release 本机多次重复（旧/新各 5 次以上，2026-12-01）：
 
 12 变量小表达式的 e-graph 仍在 164 µs 量级，收益随一轮内合并数增长。
 
-实测（release，本机 24 逻辑核 / 15.4 GB，2026-12-02 重复 3 次以上；下表是 `--full` 模式，CSV/lookup 仍会写盘）：
+实测（release，**Linux 2 vCPU / 3 GB 云主机**，2026-12-02；旧 `61733f26` 与新实现最终同机各跑 3 次，`--full --threads 1`）：
 
 | 项 | 读数 |
 |---|---|
-| 12 变量算表 | 标量 **297 ms** → 位并行 1 线程 **23.7 ms** → 24 线程 **3.74 ms**（对单线程位并行 **6.3×**） |
+| 12 变量算表 | 标量 **403.8 ms** → 位并行 1 线程 **32.7 ms** → 2 线程 **18.1 ms**（对单线程位并行 **1.8×**） |
 | e-graph | 饱和 true；清单记录 rounds / e-nodes / cost / nodes；默认 64 轮上限通常 2–3 轮收敛 |
-| 化简 / 重写 / 等价复核 | 23 µs / 164 µs / 11.6 ms |
-| `truth.csv` / `lookup.c` 渲染 | **51.9 ms（19.56 MB）/ 2.33 ms**（64 KiB 分块；整串旧实现 37.5–38.9 ms / 0.85–1.00 ms） |
-| 12 变量 `--full` 峰值 WorkingSet | **32.7–33.2 MB → 9.9–13.4 MB**（旧/新各 6 次采样，两个本地输出盘各 3 次） |
-| CLI 端到端（12 变量，本地盘输出） | **0.60–0.61 s**（旧整串 0.58–0.66 s；流式中位 604 ms vs 589 ms，约 +2.6%；多一次临时文件落盘/读回压缩） |
+| 化简 / 重写 / 等价复核 | 18.7 µs / 141.8 µs / 17.4 ms |
+| `truth.csv` / `lookup.c` 渲染 | **51.6–51.8 ms（19.56 MB）/ 1.59–1.64 ms**（64 KiB 分块，`io::sink` 只收字节）；旧整串 **57.3–58.4 ms / 1.22–1.33 ms**。`render→Vec` 62.4 ms 是基准额外做一次 19.56 MB 拷贝，不是文件写路径 |
+| 12 变量 `--full` 峰值 WorkingSet | **27,456–27,712 KB → 6,500–6,656 KB**（旧/新各 3 次，`/proc/<pid>/status` VmHWM） |
+| CLI 端到端（12 变量，冷缓存） | **824 / 805 / 823 ms → 238 / 232 / 249 ms**；中位 **823 → 238 ms**（约 3.5×）。差异主要来自大文件 gzip 从默认档降到快速档 |
+| 缓存占盘（同一次 12 变量 full） | **2,065,204 B → 3,899,187 B**（+1.83 MB）；用缓存空间换冷构建时间 |
 | 产物 | 与改动前**逐字节相同**：12 变量 full 的 4 个产物 SHA-256 一致；3 变量 `--backend both --emit-verilog` 的 6 个产物（含 `direct.c`、`design.v`）也逐字节一致 |
 | 规则集 | 18 条；K3 过 17 条，Ł3 少 `implies-elim`，B3 少吸收律——全部逐条自证 |
 
@@ -297,12 +298,12 @@ release 本机多次重复（旧/新各 5 次以上，2026-12-01）：
 （`F ⊕ U = U`，而格运算 `F ∧ U = F`）。M2 的双导轨导出按布尔异或写，导出的 `design.v`
 与 `truth.csv` 对不上；M3 修正并补了 `^` 的导出对拍用例。
 
-**M3 仍未做（如实）**
-- full 模式算表已不是瓶颈：端到端时间在 CSV / `lookup.c` 渲染、临时文件落盘、gzip、FNV 哈希与 manifest 写盘；默认 lean 模式跳过 CSV/lookup 后，端到端只剩算表、TRB2 编码与 manifest 写盘。
-- 多线程按行切块，没有按 e-class 切分；e-graph 仍无 e-matching 索引，大表达式重写开销未测。
-- 代价模型只有 nodes/gates 两档，没有面积/延迟/功耗权重。
+**M3 边界（2026-12-02 更新）**
+- full 模式算表不是瓶颈：端到端仍含 CSV / `lookup.c` 渲染、临时文件落盘、gzip、FNV 哈希与 manifest 写盘；默认 lean 模式跳过 CSV/lookup 后只剩算表、TRB2 编码与 manifest。
+- 多线程按行切块，没有按 e-class 切分。e-graph 已加按根算子的 e-matching 头索引：小图（<512 classes）保持全扫描，大图用头掩码跳过无关规则；8191 nodes / 11060 e-classes 的唯一树从 28.4–29.1 ms 降到 26.5–27.9 ms（约 4–9%），172 classes 的小图仍有约 3% 索引维护开销。规则/class 的触发顺序保持不变，避免节点上限下出现不同饱和结果。
+- 代价模型已有 nodes/gates/area/latency。area 是归一化半单位（NOT=1、AND/OR=2、XOR/IMPLIES=4、EQUIV=6），latency 是门级深度；两者都不是工艺库校准值，没有功耗权重。
 
-**流式产物边界**：`truth.csv` / `lookup.c` 现在按 64 KiB 分块写；临时文件边写边算 FNV，缓存 blob 从临时文件流式 gzip/复制。12 变量 full 峰值 WorkingSet 从 32.7–33.2 MB 降到 9.9–13.4 MB；代价是本地盘端到端中位约 +2.6%，不是零拷贝。
+**流式产物边界（更新）**：`truth.csv` / `lookup.c` 仍按 64 KiB 分块写，临时文件边写边算 FNV，缓存 blob 从临时文件流式 gzip/复制。12 变量 full 峰值在 Linux 上从 27.5–27.7 MB 降到 6.5–6.7 MB；大文件 gzip 改快速档后，冷构建中位从 823 ms 降到 238 ms，缓存占盘从 2.07 MB 增到 3.90 MB。
 
 ## 13. 2026-11-08 补齐的 6 项（实测）
 
@@ -314,7 +315,7 @@ release 本机多次重复（旧/新各 5 次以上，2026-12-01）：
 | 2 | Ł3/B3 不能导 Verilog | 从该语义的 3×3 真值表**合成两轨 DNF**；K3 仍用手写少门公式 | 三语义 × 10 组表达式：位级解释器 + `trit-circuit` 回读 + iverilog 三路对拍 |
 | 3 | 无 HDL 仿真器 | `--verify-hdl`：生成数组循环的 testbench + `expected.mem`，调 iverilog/vvp | iverilog **14.0**，K3/Ł3/B3 各 27 行全过；故意写坏的 design 触发 `MISMATCH` 退出非 0 |
 | 4 | GPU 导出未做 | `--emit-gpu`：`truth.wgsl` 查表内核 + `truth.gpu.bin`（TGPU，2 bit/trit）+ `truth_gpu.json` | wgpu 真机（RTX 4060 Ti）三语义逐 code 对拍；越界 code 输出 0 |
-| 5 | e-graph 无饱和/代价 | 跑到不动点（轮数/节点上限兜底），清单报 `saturated`/`rounds`/`eNodes`；`--cost nodes` 或 `--cost gates` | 同一 e-class：nodes 选 `a≡b`（3 节点），gates 选 `(a∧b)∧c`（2 门）——测试钉住 |
+| 5 | e-graph 无饱和/代价 | 跑到不动点（轮数/节点上限兜底），清单报 `saturated`/`rounds`/`eNodes`；`--cost nodes|gates|area|latency` | 同一 e-class：nodes/latency 选 `a≡b`（3 节点 / 深度 1），gates/area 选 `(a∧b)∧c`（2 门 / 面积 4 半单位）——测试钉住 |
 | 6 | 位并行单线程 | 按 64 行对齐切块，`std::thread` 并行；`--threads 0` 自动 | 12 变量：23.7 ms → **3.74 ms（6.3×）**；1/2/3/4/8/auto 线程逐 trit 相同 |
 
 ```bash
@@ -354,13 +355,16 @@ trit-build --cache prune --cache-max-bytes 1073741824 --out out  # 按 blob 存�
 trit-build --cache top --cache-top 10 --out out     # 按 stored 字节列出最大的 10 个 blob
 trit-build big.tri --out out --cache-prune-after --cache-keep 64  # 构建成功后顺手 prune
 trit-build big.tri --out out --cache-prune-after --cache-max-bytes 536870912  # 构建后压到 512 MiB
+trit-build big.tri --out out --full --compress-text  # truth.csv.gz + lookup.c.gz；解压后逐字节等于文本产物
 trit-build --decode out/truth.tritbin --out dec  # 用规范产物重生成 CSV/lookup.c
 ```
 
 实现口径：
 
 - `<out>/.trit-cache/blobs/<hash>[.gz]` 是内容寻址 blob；相同内容只写一次。
-- 文本产物 gzip 冷存；压缩不划算时存 raw。
+- 文本产物 gzip 冷存；压缩不划算时存 raw。大文件（≥4 MiB）用快速 gzip 档，12 变量 `truth.csv` 冷构建因此从 823 ms 降到 238 ms，代价是缓存占盘 2.07 MB → 3.90 MB。
+- **`--compress-text`**：把 `truth.csv` / `lookup.c` 分别写成 `truth.csv.gz` / `lookup.c.gz`，不另留未压缩副本；`truth.tritbin` 仍是规范二进制。gzip 的 mtime 固定为 0，同一输入产物逐字节可复现。`--verify-c` 要逐行读 `truth.csv`，与 `--compress-text` 互斥并直接报错。
+- 压缩文本只改编码，不改内容：测试用 `flate2::read::GzDecoder` 解压后与普通 full 构建的 `truth.csv` / `lookup.c` 做逐字节比较。
 - `build.json` / `.trit-cache/<key>.json` 的每个产物记录 `bytes / hash / stored`。
 - 产物缺失时 `cache_hit` 从 blob 物化；产物被篡改仍判 miss，走重建。
 - `.trit-cache/<key>.json` 会随源/选项变化累积；`--cache gc` 会把旧清单当引用，blob 永远删不掉。`--cache prune --cache-keep N` 按 mtime 只留最新 N 份清单，再回收无引用 blob；`--cache-max-bytes M` 再按“最新清单优先 + 唯一 blob 存储字节”压到预算内（第一份超大清单仍保留，不会把缓存清空）；`build.json` 不在缓存目录，不动。
@@ -461,6 +465,46 @@ cargo build --profile lean -p trit-build
 - `clap` 最小集没有 `color`；帮助、用法、错误上下文、拼写建议仍在，只是终端输出不上色。要颜色时给 `trit-build` 的 `clap` 加回 `color` feature。
 - 这次裁的是 SAT + clap 终端链，没有动 `wgpu`；GPU 仍是 `--features gpu` 显式开启。
 
+## 15. 2026-12-02 后续：性能回收、证据矩阵、e-matching 与成本模型
+
+### 15.1 性能回收
+
+Linux 2 vCPU / 3 GB，`--full --threads 1`，12 变量 531,441 行，旧 `61733f26` 与新实现最终各 3 次：
+
+- 端到端：旧 824 / 805 / 823 ms，新 238 / 232 / 249 ms；中位 **823 → 238 ms**。
+- 峰值 VmHWM：旧 27,456–27,712 KB，新 6,500–6,656 KB。
+- 渲染：`truth.csv` render→sink 51.6–51.8 ms（19,567,883 B），旧整串 57.3–58.4 ms；`lookup.c` 1.59–1.64 ms，旧 1.22–1.33 ms。`render→Vec` 62.4 ms 是基准额外拷贝，不是产物写盘。
+- 缓存占盘：2,065,204 B → 3,899,187 B。大文件（≥4 MiB）gzip 用快速档；这是时间换空间的明确 tradeoff。
+- 正常 `--full` 产物与改动前逐字节相同（`expr.txt` / `truth.tritbin` / `truth.csv` / `lookup.c`）。
+
+### 15.2 产物证据矩阵
+
+`crates/trit-build/tests/artifact_matrix.rs`：
+
+- 3/6 变量 × `table`/`direct`/`both` × 冷缓存/热缓存/输出损坏/缓存 blob 损坏，默认门禁跑；12 变量同矩阵标 `#[ignore]`，用 `--ignored` 复算，最终实测 12.21 s。
+- 同一源在三个后端下，`truth.csv` 与 `truth.tritbin` 哈希必须一致；热缓存必须命中；输出损坏必须让 `--check` 变红并重建；blob 损坏后重建必须能再次命中。
+- `artifacts/tables.rs` 新增 64 KiB 分块边界单测：8 变量 CSV / 10 变量 lookup 都跨过块边界，分块输出与一次性输出逐字节相同；2 变量 CSV 另有手写期望表。
+
+### 15.3 e-matching 头索引
+
+`egraph/index.rs` 维护每个根 class 的头算子位图（Not / And / Or / Xor / Implies / Equiv）和候选列表；`rewrite_with` 仍按 class 升序、规则表顺序触发，只在 class 数 ≥512 时用头掩码跳过不可能匹配的规则，因此节点上限下的饱和结果不因索引改变。
+
+- 唯一树：4096 leaves / 8191 nodes / 11060 e-classes，旧 28.4–29.1 ms → 新 26.5–27.9 ms（约 4–9%）。
+- 小图 172 classes 仍有约 3% 维护开销（1.96→2.03 ms），所以设了 512 的启用阈值；索引不是完整 join 索引，嵌套匹配仍逐 e-node。
+
+### 15.4 area / latency
+
+`--cost area|latency` 已进 CLI、`build.json` 与 `expr.txt`：
+
+- `area`：NOT=1、AND/OR=2、XOR/IMPLIES=4、EQUIV=6 的半单位归一化面积；变量/常量为 0。
+- `latency`：叶 0，NOT=1，二元门=1+max(左右)，即最长门级数。
+- 同一 e-class 的测试：nodes/latency 选 `a≡b`，gates/area 选 `(a∧b)∧c`；四种模型的报告代价都回算一致。
+- 这是相对模型，不是标准单元库的硅面积或时序签核。
+
+### 15.5 可选压缩文本产物
+
+`--compress-text` 写 `truth.csv.gz` / `lookup.c.gz`，不写未压缩副本；`truth.tritbin` 仍是规范二进制。测试用 `GzDecoder` 解压后与普通 full 产物逐字节比较，并验证两次构建的 gzip 哈希相同；`--verify-c` 与压缩互斥，避免读到 `.gz` 却按文本行解析；`--manifest` 的 ternary 任务同样透传 `--compress-text`，并有集成测试。
+
 ## 6. 阶段与验收
 
 | 阶段 | 内容 | 验收判据 |
@@ -471,6 +515,7 @@ cargo build --profile lean -p trit-build
 | **M2.1（2026-11-08 补齐）** | TRB2 v3 变量名、Ł3/B3 双导轨、HDL 真仿真、GPU（WGSL）导出 | 名字还原 ✅；三语义回读 ✅；iverilog 14 真跑 ✅；RTX 4060 Ti wgpu 对拍 ✅（§13） |
 | **M3（已完成）** | e-graph 重写（规则逐条 3^n 自证）+ 位并行算表替掉逐赋值穷举 | 规则自证 100%（不过就不加载）✅；产物与 M2 逐字节相同 ✅；12 变量算表 299→23.8 ms ✅（§12） |
 | **M3.1（2026-11-08 补齐）** | e-graph 饱和求解 + `nodes/gates` 代价模型、位并行多线程 | 饱和状态进清单 ✅；两种模型选出不同表达式 ✅；12 变量 23.7→3.74 ms（6.3×）✅（§13） |
+| **M3.2（2026-12-02）** | 产物性能回收 + 3/6/12 后端/缓存矩阵 + e-matching 头索引 + area/latency + 可选 `.gz` 文本 | 12 变量冷构建中位 823→238 ms，峰值 27.5–27.7→6.5–6.7 MB；产物逐字节不变；12 变量矩阵通过 ✅（§15） |
 
 ## 7. 不做什么
 
@@ -504,7 +549,7 @@ cargo build --profile lean -p trit-build
   剩余临时变量重编号为连续 `t0..tn`；取反直接写一元负号，不再发 `T_NOT`。全量内联的
   依据是每个单用临时语句比它的引用多至少约 20 B，字节上严格更短；代价是表达式行更长，
   未做 C 编译时间/可读性最优证明。下钻只沿单用边，扇出节点不复制。
-- e-graph 规则在 K3 下的完备性未证；规则库 18 条，没有 e-matching 索引。
+- e-graph 规则在 K3 下的完备性未证；规则库 18 条。已有按根算子/头掩码的 e-matching 索引，但不是完整的 join 索引（仍按 class 顺序扫，嵌套子式匹配仍逐 e-node），也没有形式化等价证明。
 - `TRB2` 的 Python/JS 解码器未写；当前只有 Rust（`trb.rs`）与 C（`runtime/trit_runtime.c`）两份实现。
 - `design.v` 过了 iverilog 14 结构级仿真，但**没有综合、时序/面积收敛、门延迟模型**；
   verilator/yosys 路径未测。
@@ -512,7 +557,7 @@ cargo build --profile lean -p trit-build
   只证明了当前合成 DNF 可行且逐行等价。
 - GPU 导出是 WGSL **查表内核**（TGPU 位平面），不是把表达式综合成门级 GPU 电路；
   没提供成品主机 harness（按 `truth_gpu.json` 的绑定布局接入）。
-- e-graph 多线程只按行切块，没有按 e-class 并行；代价模型只有 nodes/gates。
-- 12 变量构建剩下的时间在 CSV/哈希/写盘（19.6 MB），未优化。
+- e-graph 多线程只按行切块，没有按 e-class 并行；代价模型有 nodes/gates/area/latency，area/latency 是归一化模型，未用工艺库标定，也没有功耗权重。
+- 12 变量 full 的大头仍在 19.6 MB CSV 的渲染/落盘/gzip；本轮把缓存 gzip 降档并回收了冷构建时间，但没有消除文本产物的字节量。
 - 性能只有构建时间（毫秒级），没有与 LLVM 同口径的对比——本阶段不主张性能优势。
 - Setun/平衡三进制的历史细节只引二手文献，未核原始论文。

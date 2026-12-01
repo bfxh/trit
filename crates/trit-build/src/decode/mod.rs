@@ -6,7 +6,6 @@ use crate::{
     trb,
 };
 use anyhow::{Context, Error, Result};
-use serde_json::json;
 use std::{fs, path::Path};
 
 pub(crate) fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
@@ -40,10 +39,11 @@ pub(crate) fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
             direct_source: None,
             backend: Backend::Table,
             compact: false,
+            compress_text: false,
         },
         true,
     )?;
-    let manifest = json!({
+    let manifest = serde_json::json!({
         "tool": "trit-build",
         "mode": "decode",
         "source": {"path": blob_path.display().to_string(), "kind": "trb2", "bytes": blob.len()},
