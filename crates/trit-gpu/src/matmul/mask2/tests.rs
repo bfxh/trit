@@ -56,7 +56,7 @@ fn slab_timing_pairs_are_adjacent_and_fifth_round_is_counterbalanced() {
             let mut sorted = row;
             sorted.sort();
             assert_eq!(sorted, [0, 1, 2, 3]);
-            for pair in row.chunks_exact(2) {
+            for pair in row.as_chunks::<2>().0 {
                 assert_eq!(pair[0] / 2, pair[1] / 2);
                 first[pair[0]] += 1;
             }
