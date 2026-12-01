@@ -36,6 +36,7 @@ import TritFormal.TriPlaneCountBridge
 import TritFormal.TriPlaneCountDelta
 import TritFormal.TriPlaneCountTwoUnknown
 import TritFormal.TriPlaneCountTwoKnown
+import TritFormal.TriPlaneCountTwoMixed
 import TritFormal.TriPlaneCountTryDelta
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
@@ -51,7 +52,7 @@ import TritFormal.BalancedString
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
 `try_set` / `try_word` 的索引错误与 64 lane 读出对齐、`is_binary` / `to_bools`
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
-`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / 任意写入组合的整堆结构交换（统一 `some p` 归一分支） / 两步都写 `Unknown` 的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed`、计数与整堆交换性 / `trySet` 双写 `bind` 的成功与越界 iff 及正反顺序归零 / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，以及连续写已知值的 -2 / -1 / 不变增量，并覆盖 verus 未及的
+`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / 任意写入组合的整堆结构交换（统一 `some p` 归一分支） / 两步都写 `Unknown` 的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed`、计数与整堆交换性 / `trySet` 双写 `bind` 的成功与越界 iff 及正反顺序归零 / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，连续写已知值的 -2 / -1 / 不变增量，以及一已知一 `Unknown` 混合写入的 +1 / 0 / -1 增量，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
@@ -101,6 +102,7 @@ TritFormal
 ├── TritFormal.TriPlaneCountDelta  写入后的 countUnknowns 增量
 ├── TritFormal.TriPlaneCountTwoUnknown  两次写 Unknown 的精确计数增量
 ├── TritFormal.TriPlaneCountTwoKnown  两次写已知值的精确计数增量
+├── TritFormal.TriPlaneCountTwoMixed  一已知一 Unknown 的精确计数增量
 ├── TritFormal.TriPlaneCountTryDelta  trySet 成功路径的 countUnknowns 增量
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
