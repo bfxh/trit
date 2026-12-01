@@ -60,6 +60,12 @@
 - 验证：`python -I scripts/task_card_lint.py --root .` rc0；
   `python -I tools/task_evidence.py --all --root .` rc0；
   `python -I tools/agent_verify.py --help` rc0；
+- `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
+  `task_card_linter_selftest_and_repo_pass`、
+  `task_evidence_validator_selftest_and_repo_pass`；`frontier_design` 由 4/4
+  提升到 **6/6**。
+- 验证：`python -I scripts/task_card_lint.py --root .` rc0；
+  `python -I tools/task_evidence.py --all --root .` rc0；
   `python -I scripts/docs_hygiene.py` rc0。
 
 ### Fixed（trit-splat v15：渲染核对齐 Brush 参考口径）
