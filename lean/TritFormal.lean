@@ -23,6 +23,7 @@ import TritFormal.TriPlaneHeapTail
 import TritFormal.TriPlaneSetUpdate
 import TritFormal.TriPlaneSetStruct
 import TritFormal.TriPlaneSetBridge
+import TritFormal.TriPlaneCountBridge
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
@@ -37,7 +38,7 @@ import TritFormal.BalancedString
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
 `try_set` / `try_word` 的索引错误与 64 lane 读出对齐、`is_binary` / `to_bools`
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
-`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / frame / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥，并覆盖 verus 未及的
+`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / frame / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
@@ -74,6 +75,7 @@ TritFormal
 ├── TritFormal.TriPlaneSetUpdate  同字重复写入 / last-write-wins / 幂等
 ├── TritFormal.TriPlaneSetStruct  同字重复写入结构等式 / 整堆 / trySet
 ├── TritFormal.TriPlaneSetBridge  toPacked 与 setAt / trySet 桥
+├── TritFormal.TriPlaneCountBridge  写入后的 countUnknowns 桥
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
