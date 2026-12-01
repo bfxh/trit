@@ -23,6 +23,7 @@ import TritFormal.TriPlaneHeapAssignBinary
 import TritFormal.TriPlaneHeapReplaceUnknowns
 import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignKBridge
+import TritFormal.TriPlaneHeapAssignB
 import TritFormal.TriPlaneSetAt
 import TritFormal.TriPlaneSetFrame
 import TritFormal.TriPlaneSetComm
@@ -95,6 +96,7 @@ TritFormal
 ├── TritFormal.TriPlaneHeapReplaceUnknowns  replace_unknowns 全零折回 / 逐位读出不变
 ├── TritFormal.TriPlaneHeapAssignK  K3/Ł3 and_assign / or_assign 字级 f1 / f2 / x_out
 ├── TritFormal.TriPlaneHeapAssignKBridge  K3/Ł3 未知平面逐位 / TailZero / andAssignRawK 桥
+├── TritFormal.TriPlaneHeapAssignB  B3 毒值 and_assign / or_assign 字级 x_out / andAssignRawB 桥
 ├── TritFormal.TriPlaneSetAt  try_set 纯函数写入 / 写后读 / 良构保持
 ├── TritFormal.TriPlaneSetFrame  写入 frame / 异位读出不变
 ├── TritFormal.TriPlaneSetComm  不同索引写入 / ones · unknowns 位与 get 交换
