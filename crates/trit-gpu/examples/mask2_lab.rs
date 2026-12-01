@@ -3,12 +3,12 @@ use Kernel::*;
 use serde_json::json;
 use trit_gpu::matmul::{
     Inputs,
+    inputs::from_dense,
     mask2::{
         Kernel, SLAB_KERNELS, TrialDevice,
         arith::{ARITH_KERNELS, Formula},
     },
 };
-
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "mask2_lab/ir_audit.rs"]
 mod ir_audit;
@@ -61,11 +61,11 @@ fn inputs(m: usize, k: usize, n: usize, pattern: &str) -> Inputs {
             for c in 0..n {
                 b[(k - 1) * n + c] = [1, -1, 0, 1][c % 4];
             }
-            return Inputs::from_dense(m, k, n, &a, &b);
+            return from_dense(m, k, n, &a, &b);
         }
         _ => unreachable!(),
     };
-    Inputs::from_dense(m, k, n, &vec![a; m * k], &vec![b; k * n])
+    from_dense(m, k, n, &vec![a; m * k], &vec![b; k * n])
 }
 fn verify(device: Option<&TrialDevice>, kinds: &[Kernel]) -> Result<(), String> {
     verify_cases(device, kinds, &SHAPES, &PATTERNS)
