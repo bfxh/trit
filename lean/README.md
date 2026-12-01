@@ -77,6 +77,7 @@ graph TD
     TSTRUCT["TritFormal.TriPlaneSetStruct<br/>同字重复写入结构等式<br/>整堆 · trySet"]
     TBRIDGE["TritFormal.TriPlaneSetBridge<br/>toPacked 写入桥<br/>setAt · trySet"]
     TCOUNTBRIDGE["TritFormal.TriPlaneCountBridge<br/>写入后的 countUnknowns 桥<br/>setAt · trySet"]
+    TCOUNTDELTA["TritFormal.TriPlaneCountDelta<br/>写入后计数增量<br/>+1 · 不变 · -1"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -107,6 +108,7 @@ graph TD
     ROOT --> TSTRUCT
     ROOT --> TBRIDGE
     ROOT --> TCOUNTBRIDGE
+    ROOT --> TCOUNTDELTA
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -152,6 +154,8 @@ graph TD
     TCOUNTBRIDGE --> TBRIDGE
     TCOUNTBRIDGE --> THCOUNT
     TCOUNTBRIDGE --> TTAIL
+    TCOUNTDELTA --> TCOUNTBRIDGE
+    TCOUNTDELTA --> TBOOL
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -181,6 +185,7 @@ graph TD
     style TSTRUCT fill:#eaf5ea,stroke:#4f8a4f
     style TBRIDGE fill:#eaf5ea,stroke:#4f8a4f
     style TCOUNTBRIDGE fill:#eaf5ea,stroke:#4f8a4f
+    style TCOUNTDELTA fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -236,6 +241,7 @@ graph TD
 | `TriPlaneSetStruct.setAt_setAt_ones` / `setAt_setAt_unknowns` / `setAt_setAt_structure` / `setAt_setAt_heap` / `trySet_trySet_same` / `trySet_trySet_idem` | `bulk.rs::TriVec::try_set` 同字重复写入的结构层 | `bulk.rs` | 同一 `i` 写入 `x` 后再写 `y`，后一次的 `ones` / `unknowns` 两条字平面完整覆盖前一次，并合成整堆 `setAt` 与 `trySet` 成功路径的 last-write-wins / 幂等；覆盖 `clearUnknowns` 全零折回 `None` 与 `ensureUnknowns` 惰性分配两条分支 |
 | `TriPlaneSetBridge.toPacked_setAt` / `toPacked_trySet_some` | `bulk.rs::TriVec::try_set` 的堆 / `Packed` 桥 | `bulk.rs` | 先写堆再嵌入 `Packed` 与先嵌入再 `Packed.set` 结构相等；`trySet` 成功返回的堆布局同样对接 `Packed.set` 的读出、`isBinary` 与计数语义 |
 | `TriPlaneCountBridge.countUnknowns_setAt` / `countUnknowns_trySet_some` | `bulk.rs::TriVec::try_set` 后的 `count_unknowns` | `bulk.rs` | `WellFormed + TailZero` 下，`setAt` / 成功 `trySet` 后的堆计数等于 `Packed.set` 后的计数，可直接复用 `TriPlaneBool.countUnknowns_set` 的计数增量 |
+| `TriPlaneCountDelta.countUnknowns_setAt_unknown_of_known` / `_unknown_of_unknown` / `countUnknowns_setAt_known_of_known` / `_known_of_unknown` | `bulk.rs::TriVec::try_set` 后的 `count_unknowns` 增量 | `bulk.rs` | 已知位写 `Unknown` 计数 +1；本来未知再写 `Unknown` 不变；已知位写已知值不变；未知位写已知值 -1 |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -558,6 +564,7 @@ decodeBE? cs =
 | TriPlaneSetStruct | `trySet_trySet_same` / `trySet_trySet_idem` | `trySet` 成功路径上两次 bind 等于直接写后一次；同一值重复 `trySet` 幂等 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetBridge | `toPacked_setAt` / `toPacked_trySet_some` | 堆层 `setAt` / `trySet` 成功后嵌入 `Packed` 与直接 `Packed.set` 结构相等 | `bulk.rs::TriVec::try_set` |
 | TriPlaneCountBridge | `countUnknowns_setAt` / `countUnknowns_trySet_some` | `WellFormed + TailZero` 下，写入后的堆计数等于 `Packed.set` 后的计数 | `bulk.rs::TriVec::try_set` |
+| TriPlaneCountDelta | `countUnknowns_setAt_unknown_of_known` / `_unknown_of_unknown` / `countUnknowns_setAt_known_of_known` / `_known_of_unknown` | 写 `Unknown` 已知位 +1、已未知不变；写已知值已知位不变、未知位 -1 | `bulk.rs::TriVec::try_set` |
 | TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
 | TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
 | TriPlaneWordAlgebra | `get_strongAddKleene` / `get_strongAddLuk` | 字级 K3/B3 强加法 / Ł3 强加法逐位读出 | `bits.rs::TriBit::strong_add` |
@@ -651,7 +658,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `toPacked_setAt` / `toPacked_trySet_some` 证“先写堆再嵌入”与“先嵌入再写”
   结构相等；`TriPlaneCountBridge` 进一步在 `WellFormed + TailZero` 下证
   `countUnknowns_setAt` / `countUnknowns_trySet_some`：写入后的堆计数等于
-  `Packed.set` 后的计数。覆盖 `clearUnknowns` 的全零折回 `None` 与
+  `Packed.set` 后的计数；`TriPlaneCountDelta` 再把四类增量固定到堆层：
+  写 `Unknown` 已知位 +1、已未知不变，写已知值已知位不变、未知位 -1。
+  覆盖 `clearUnknowns` 的全零折回 `None` 与
   `ensureUnknowns` 的惰性分配分支。**没有**建模
   `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出、
   Rust 侧 `last_mask` 的具体位掩码计算与原地写回（`TailZero` 已能构造 / 保持，但不等于 `last_mask` 的位运算模型）、`&mut self` 的别名 / 借用 / 写回时序
