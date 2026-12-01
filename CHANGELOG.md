@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
+
+- 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认
+  选核；`mask2.wgsl` 在 shared 中存 `M=pos^n`、`S=neg`，热循环用
+  `pc(M_A&M_B) − 2*pc((M_A&M_B)&(S_A^S_B))`，每字对 2 POPC。K16 变体
+  （`mask2_k16.wgsl`）把 K 段从 32 字缩到 16 字，shared 从 12,288 B 降到
+  6,144 B。
+- 新增 `examples/mask2_lab.rs`：逐元素 oracle 对拍、`verify-slabs` 边界/尾字/
+  非方阵、硬件筛选、`arith-ab/ba/all`、`qualify-arith` 和 JSONL 计时；新增
+  `shape-ab`/`shape-ba`，在 512×4096×512、256×4096×256、512×2048×512、
+  1024×1024×1024 四个形状上做相邻配对与完整换序。
+- RTX 4060 Ti（Vulkan，驱动 616.92）实测：15 路宽表四次 `main_mask2`
+  0.0848–0.0874 ps/MAC；四形状 AB/BA 中 K32 `main_mask2` 0.0915–0.0926
+  （512×4096×512）；K16 在三个填充足够的形状上快 2.4–9.4%，但在 128 CTA
+  的 256×4096×256 上慢 3.1%，宽表 r1 有 0.1033 离群。文档把 K16 修正为
+  “形状/顺序相关的 6 KiB 变体”，不换默认内核。实测表与复现命令见
+  `crates/trit-gpu/MASK2.md`。
+- 把 `compute_pipeline` / `submit_compute` 从 `bench.rs` 拆到
+  `bench/gpu_ops.rs`，避免新增形状 runner 后 `bench.rs` 超模块预算；
+  新文件已登记 `scripts/module_budget_baseline.json`，`crate/trit-gpu`
+  测试面登记更新到 56。
+- 验证：`verify-slabs` 288 exact/0 mismatch；`verify-k16` 144 exact/0
+  mismatch；`qualify-arith` 482 行（288 exact / 155 sample / 0 mismatch）；
+  K16 6 KiB 显式测试通过；`cargo test --locked --release -p trit-gpu
+  --features gpu --lib` 16 passed / 1 ignored，显式 K16 1/1；example 2
+  passed / 3 ignored；`--test matmul` 3/3；CPU lib 5/5；`cargo fmt --check`、
+  module budget 1968/1968、test surface 4186 条/0 blocking、docs hygiene
+  与 terminology 均绿。
+
 ### Changed（标准：AGENT-TASK-STANDARD v2，S+/S 起评）
 
 - 把「高智商智能体任务标准」升级为「最强模型任务传输标准（S / S+）」：

@@ -2399,6 +2399,14 @@
       "lines": 79
     },
     {
+      "file": "crates/trit-gpu/examples/mask2_lab.rs",
+      "lines": 324
+    },
+    {
+      "file": "crates/trit-gpu/examples/mask2_lab/ir_audit.rs",
+      "lines": 95
+    },
+    {
       "file": "crates/trit-gpu/examples/render_scene_gpu.rs",
       "lines": 197
     },
@@ -2416,7 +2424,11 @@
     },
     {
       "file": "crates/trit-gpu/src/bench.rs",
-      "lines": 155
+      "lines": 143
+    },
+    {
+      "file": "crates/trit-gpu/src/bench/gpu_ops.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-gpu/src/dp4a.rs",
@@ -2453,6 +2465,18 @@
     {
       "file": "crates/trit-gpu/src/matmul/inputs.rs",
       "lines": 65
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2.rs",
+      "lines": 444
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/arith.rs",
+      "lines": 52
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/tests.rs",
+      "lines": 115
     },
     {
       "file": "crates/trit-gpu/src/matmul/mod.rs",
