@@ -266,6 +266,11 @@ trit-build big.tri --out out --full   # 12 变量 = 531,441 行；下面的 CSV/
 因此同一张规则表可以喂三种语义：蕴含消去在 K3 成立、在 Ł3 不成立，会自动只出现在 K3 的规则集里。
 重写跑到**不动点**（无新合并即停；`--egraph-rounds` 上限、`--egraph-node-limit` 兜底），
 提取支持 `--cost nodes|gates` 两种代价模型；整条链再用穷举复核一次。
+一轮内的多次合并先累积为 `union_raw`，轮末统一 `rebuild` 一次；`rebuild` 扫描时不再整段
+clone 每个 e-class 的 kind 列表。release 本机 `bench_egraph_large`（2026-12-01）：
+平衡式 2047 nodes → 172 e-classes、8 轮，**1.83 ms**（旧实现每次合并都 rebuild：6.73 ms）；
+宽因子式 1199 nodes → 253 e-classes、3 轮，**1.23 ms**（旧 8.94 ms）。12 变量小表达式
+的 e-graph 仍在 164 µs 量级，收益随一轮内合并数增长。
 
 实测（release，本机 24 逻辑核，2026-11-08；下表是 `--full` 模式，CSV/lookup 仍会写盘）：
 
