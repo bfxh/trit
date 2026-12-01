@@ -185,7 +185,7 @@
 | [README-SPEC.md](specs/README-SPEC.md) | README 规范：首屏只放什么、性能数字怎么给 |
 | [DOC-INDEX.md](specs/DOC-INDEX.md) | 新增 / 搬迁 / 改名文档的流程与判红条件 |
 | [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 高智商智能体任务标准：自包含起点、机器可判验收、显式禁区、失败回退、S/A/B/C 分级 |
-| [AGENT-TASK-GATE.md](AGENT-TASK-GATE.md) | S/S+ 任务门禁：任务卡 lint、证据包校验的跑法与边界 |
+| [AGENT-TASK-GATE.md](AGENT-TASK-GATE.md) | S/S+ 任务门禁：任务卡 lint、证据包校验、agent_verify 链内挂钩的跑法与边界 |
 | [S-PLUS-TASK-TEMPLATE.md](specs/S-PLUS-TASK-TEMPLATE.md) | S+ 任务卡模板：元数据、形式化 / 独立 oracle、复现缺口、可复算验收 |
 | [S-PLUS-TRIVEC-BRIDGE.md](specs/S-PLUS-TRIVEC-BRIDGE.md) | 真实 S+ 任务：TriVec bulk 语义桥（Lean ↔ Rust/Verus，含细化缺口） |
 | [FRONTIER.md](specs/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计三问、上帝对象上下游全禁、质量不变的超越（基线/读数/负结果） |

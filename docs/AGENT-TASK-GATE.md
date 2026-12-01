@@ -58,22 +58,47 @@ python tools/model_router.py call \
   与任务卡一致；`ok=true`、`exit=0`、`model/provider/output_sha256` 齐全。
 - 这里仍然只校验**回执声明**，不重新调用模型；模型输出的质量仍靠 oracle、反例与评审。
 
-## 4. CI 接入
+## 4. agent_verify 链内挂钩
 
-`crates/trit-policy/tests/frontier_design.rs` 已增加两条测试：
+`tools/agent_verify.py` 在 preflight / budget 之后、checks 之前加了任务门（step 名
+`task-card-lint`、`task-evidence`）：
+
+- 仓内只要存在 S / S+ 任务卡，链就会跑 `scripts/task_card_lint.py --root .`；
+  任一张卡是散文卡、占位符卡或带厂商/型号绑定，整条链在 journal-begin 之前拒绝。
+- 没有点名任务时，链跑 `tools/task_evidence.py --all --root .`；任一证据包
+  schema / 哈希 / 路由回执不一致，整条链拒绝。
+- 点名任务时，`--task-card` 与 `--task-evidence` 必须成对给出，且都位于
+  `docs/AGENT-TASKS` 或 `docs/specs`；`task_evidence.py` 用这对路径做精确校验。
+- `.agent/task.json` 可把当前任务固定到链上；文件存在时链自动读取，不需要每次
+  重复传参，也不能只写一半（它是本机状态，已加入 `.gitignore`）：
+
+```json
+{
+  "card": "docs/specs/S-PLUS-TRIVEC-BRIDGE.md",
+  "evidence": "docs/specs/S-PLUS-TRIVEC-BRIDGE.evidence.json"
+}
+```
+
+没有「跳过任务门」的开关。若当前任务还没有证据包，链会拒绝——这正是
+「S+ 不能靠散文过门」的本地执行面；要过门，先产出 `trit-task-evidence/1` 包。
+
+## 5. CI 接入
+
+`crates/trit-policy/tests/frontier_design.rs` 已增加三条测试：
 
 - `task_card_linter_selftest_and_repo_pass`
 - `task_evidence_validator_selftest_and_repo_pass`
+- `model_router_binds_task_card`
 
-因此以下命令会同时跑两个自测和仓库扫描：
+因此以下命令会同时跑两个自测、router 自测和仓库扫描：
 
 ```bash
 cargo test -p trit-policy --test frontier_design
 ```
 
-期望：6/6 通过（原有 4 条 + 新增 2 条）。
+期望：7/7 通过（原有 4 条 + 新增 3 条）。
 
-## 5. 边界（如实）
+## 6. 边界（如实）
 
 - 这是**声明 + 哈希**门禁，不是沙箱：`task_evidence.py` 不执行证据包里的命令。
 - 证据包能证明「记录过什么、工件有没有变」，不能证明「命令在当时真的产生该输出」；
@@ -81,4 +106,5 @@ cargo test -p trit-policy --test frontier_design
 - S+ 的独立 oracle 是否真的独立，门禁只能判字段和哈希；质量仍靠评审与负结果。
 - `routing` 只证明「回执是为这张卡写的」，不证明模型在该时刻真的执行了这张卡；
   执行日志仍需 journal / 成本账 / 会话记录。
-- `agent_verify` 的强制挂钩是下一步；当前强制入口是 `frontier_design` + 两个 CLI。
+- `agent_verify` 的任务门只校验**当前树里的卡与证据**；它不能证明执行者真的按卡
+  做了工作，也不能把「证据包缺失」判成「工作没做」——它只会拒绝放行。

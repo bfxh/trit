@@ -65,6 +65,10 @@ scripts/.mutation-check.lock/
 .agent/subagent/
 .agent/subagent-dispatch*.json
 
+# 当前任务的卡/证据绑定（tools/agent_verify.py 读取）：本机任务状态，不进公开树；
+# 卡与证据包本身在 docs/ 下，按公开树门禁走
+.agent/task.json
+
 # 文字污染门回执（tools/context_guard.py）：只记哈希、计数与判定，不复制正文；
 # 本机证据不进公开树
 .agent/context-guard*.json

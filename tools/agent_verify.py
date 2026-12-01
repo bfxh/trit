@@ -154,6 +154,8 @@ RUN_CAPS = os.path.join(TOOLS, "run_caps.py")
 SECURITY = os.path.join(TOOLS, "security_gate.py")
 ALIGNMENT = os.path.join(TOOLS, "alignment_gate.py")
 STABILITY = os.path.join(TOOLS, "stability_probe.py")
+TASK_CARD_LINT = os.path.join(os.path.dirname(TOOLS), "scripts", "task_card_lint.py")
+TASK_EVIDENCE = os.path.join(TOOLS, "task_evidence.py")
 
 BUDGET_NOTE = ("declaration-based gate: the tool layer cannot measure model-side token "
                "usage; --budget-token is the caller's declared remaining budget "
@@ -201,6 +203,10 @@ HELP = f"""agent-verify: chain preflight -> policy -> constraints -> alignment -
                 (false or unknown refuses); a handoff packet's base_commit/state_hash must
                 match this tree (unknown or false refuses). Both are opt-in; no flag means
                 the chain is exactly what it was.)
+  task gate:    [--task-card <card.md> --task-evidence <bundle.json>]
+                (S/S+ cards are linted on every chain where cards exist; a named card
+                additionally requires its exact evidence bundle. .agent/task.json may
+                name the same pair, and then the chain uses it automatically.)
   receipt:      [--compact] [--model-receipt <path>] [--settings <file>]
                 (settings resolve builtin < user < project .agent/settings.json
                 < explicit file; explicit CLI flags win; full receipt stays the
@@ -325,6 +331,7 @@ def parse_args(argv):
            "stability": "", "no_stability": False,
            "parallel_gates": False, "claims_file": "", "claims_receipts": [],
            "claim_gate": False, "claim_who": "", "claims_ledger": "", "handoff": "",
+           "task_card": "", "task_evidence": "",
            "second_opinion": False, "no_derivations": False, "delta": False,
            "against": "", "rebuild": "", "delta_full": "", "out": "",
            "gate_deadline_affected": "600", "gate_deadline_policy": "600",
@@ -391,6 +398,8 @@ def parse_args(argv):
                    "deltafull": "delta_full", "claim-who": "claim_who",
                    "claimwho": "claim_who", "claims-ledger": "claims_ledger",
                    "claimsledger": "claims_ledger", "handoff": "handoff",
+                   "task-card": "task_card", "taskcard": "task_card",
+                   "task-evidence": "task_evidence", "taskevidence": "task_evidence",
                    "model-receipt": "model_receipt", "modelreceipt": "model_receipt",
                    "settings": "settings", "settings-file": "settings", "settingsfile": "settings",
                    "security-mode": "security_mode", "securitymode": "security_mode",
@@ -1464,6 +1473,84 @@ def main(argv):
                     print(ln)
             print("agent-verify: suspended (budget) before run -- censored is not a failure")
             return finish("suspended (budget) before run", 1)
+
+    # --- 2.9 task gate: S/S+ cards and their evidence are machine-checkable ---------
+    # frontier_design is the CI surface; this is the local chain surface.  A repo with
+    # task cards cannot pass the chain while any card is prose-only or vendor-coupled.
+    # A named card additionally binds this run to its exact evidence bundle.  The
+    # gate never executes evidence commands -- it validates declarations and hashes.
+    def task_cards_in(repo):
+        found = []
+        for base in ("docs/AGENT-TASKS", "docs/specs"):
+            directory = os.path.join(repo, base)
+            if not os.path.isdir(directory):
+                continue
+            for name in sorted(os.listdir(directory)):
+                upper = name.upper()
+                if "TEMPLATE" in upper:
+                    continue
+                if name.endswith("-TASK.md") or (name.startswith("S-") and name.endswith(".md")):
+                    found.append(os.path.join(directory, name))
+        return found
+
+    def task_rel(repo, path):
+        absolute = os.path.abspath(path if os.path.isabs(path) else os.path.join(repo, path))
+        rel = os.path.relpath(absolute, repo).replace("\\", "/")
+        if rel == ".." or rel.startswith("../"):
+            return None
+        if not rel.startswith(("docs/AGENT-TASKS/", "docs/specs/")):
+            return None
+        return rel
+
+    task_card = str(a.get("task_card", "")).strip()
+    task_evidence = str(a.get("task_evidence", "")).strip()
+    task_source = "flags" if task_card or task_evidence else "repo"
+    manifest = os.path.join(root, ".agent", "task.json")
+    if not task_card and not task_evidence and os.path.isfile(manifest):
+        try:
+            with open(manifest, "r", encoding="utf-8-sig") as handle:
+                data = json.load(handle)
+            if not isinstance(data, dict):
+                raise ValueError("root must be an object")
+            task_card = str(data.get("card", "")).strip()
+            task_evidence = str(data.get("evidence", "")).strip()
+            task_source = "manifest"
+        except (OSError, ValueError) as exc:
+            print(f"agent-verify: 拒绝 -- .agent/task.json 不可读（{exc}）")
+            return finish("refused by task gate", 1)
+
+    cards = task_cards_in(root)
+    if cards or task_card:
+        tc = step([TASK_CARD_LINT, "--root", root])
+        add("task-card-lint", tc, "ok" if tc["code"] == 0 else "refused")
+        if tc["code"] != 0:
+            for ln in tc["out"]:
+                print(ln)
+            print("agent-verify: 拒绝 -- 任务卡 lint 判红（S/S+ 卡不能靠散文过门）")
+            return finish("refused by task gate", 1)
+
+    if task_card or task_evidence or task_source == "manifest":
+        if not (task_card and task_evidence):
+            print("agent-verify: 拒绝 -- --task-card 与 --task-evidence 必须成对给出"
+                  "（.agent/task.json 也必须同时含 card/evidence）")
+            return finish("refused by task gate", 1)
+        card_rel = task_rel(root, task_card)
+        evidence_rel = task_rel(root, task_evidence)
+        if not card_rel or not evidence_rel:
+            print("agent-verify: 拒绝 -- 任务卡/证据包必须位于本仓 docs/AGENT-TASKS 或 docs/specs")
+            return finish("refused by task gate", 1)
+        doc["task_gate"] = {"mode": task_source, "card": card_rel, "evidence": evidence_rel}
+        te = step([TASK_EVIDENCE, "--task", card_rel, "--evidence", evidence_rel,
+                   "--root", root])
+    else:
+        doc["task_gate"] = {"mode": "repo", "cards": len(cards)}
+        te = step([TASK_EVIDENCE, "--all", "--root", root])
+    add("task-evidence", te, "ok" if te["code"] == 0 else "refused")
+    if te["code"] != 0:
+        for ln in te["out"]:
+            print(ln)
+        print("agent-verify: 拒绝 -- 证据包校验判红（声明、退出码、哈希或路由回执不一致）")
+        return finish("refused by task gate", 1)
 
     # --- 3. checks: the project's recorded problems still cannot recur ------------------
     # Runs fast tier only: forbid/require are text scans (milliseconds), so _not_ closing
