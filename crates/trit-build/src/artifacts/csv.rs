@@ -2,10 +2,10 @@
 //!
 //! 只在 `--no-csv` 关闭时调用；精确值仍由 `truth.tritbin` 承担。
 
+use super::text;
 use trit_core::value::Ternary;
-
 pub(crate) fn truth_csv(vars: &[String], values: &[Ternary]) -> String {
-    let mut text = String::new();
+    let mut text = String::with_capacity(text::csv_capacity(vars.len(), values.len()));
     text.push_str("code,");
     for var in vars {
         text.push_str(var);
@@ -13,7 +13,7 @@ pub(crate) fn truth_csv(vars: &[String], values: &[Ternary]) -> String {
     }
     text.push_str("verdict\n");
     for (code, value) in values.iter().enumerate() {
-        text.push_str(&code.to_string());
+        text::push_code(&mut text, code);
         text.push(',');
         let mut rest = code;
         for _ in vars {

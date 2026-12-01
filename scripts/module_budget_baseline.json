@@ -224,7 +224,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts.rs",
-      "lines": 107
+      "lines": 99
     },
     {
       "file": "crates/trit-build/src/artifacts/backend.rs",
@@ -236,7 +236,11 @@
     },
     {
       "file": "crates/trit-build/src/artifacts/lookup.rs",
-      "lines": 46
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-build/src/artifacts/text.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-build/src/bitplan.rs",
@@ -601,6 +605,10 @@
     {
       "file": "crates/trit-build/src/egraph/tests.rs",
       "lines": 164
+    },
+    {
+      "file": "crates/trit-build/src/egraph/tests/bench.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-build/src/egraph/tests_regression.rs",

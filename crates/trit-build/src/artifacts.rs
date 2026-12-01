@@ -14,18 +14,10 @@ use trit_core::value::Ternary;
 mod backend;
 mod csv;
 mod lookup;
+mod text;
 pub(crate) use backend::{Backend, DirectSource};
 pub(crate) use csv::truth_csv;
 pub(crate) use lookup::lookup_c;
-
-fn trit_i8(value: Ternary) -> i8 {
-    match value {
-        Ternary::True => 1,
-        Ternary::Unknown => 0,
-        Ternary::False => -1,
-    }
-}
-
 /// `TRB2`：基 3 打包（5 trit/字节）+ GF(3) CRC-3 + 变量名表，见 `trb`。
 fn tritbin(values: &[Ternary], alg: Algebra, names: &[String]) -> Result<Vec<u8>> {
     crate::trb::encode_named(values, alg, names)

@@ -345,7 +345,6 @@ impl EGraph {
             }
         }
     }
-
     fn canon(&mut self, kind: &Kind) -> Kind {
         match kind.clone() {
             Kind::Var(_) | Kind::Const(_) => kind.clone(),
@@ -368,7 +367,6 @@ impl EGraph {
         self.hash.insert(key, class);
         class
     }
-
     fn add(&mut self, expr: &Expr) -> ClassId {
         let kind = match expr {
             Expr::Const(value) => Kind::Const(*value),
@@ -403,7 +401,6 @@ impl EGraph {
         };
         self.add_kind(kind)
     }
-
     fn union_raw(&mut self, a: ClassId, b: ClassId) {
         let (a, b) = (self.find(a), self.find(b));
         if a == b {
@@ -418,7 +415,6 @@ impl EGraph {
         let moved = std::mem::take(&mut self.classes[drop]);
         self.classes[keep].extend(moved);
     }
-
     /// 合并后重建同余闭包：孩子 id 规范相同的两个节点必须同 class。
     fn rebuild(&mut self) {
         for _ in 0..self.classes.len().max(1) * 2 {
@@ -428,8 +424,9 @@ impl EGraph {
             let mut map: HashMap<Kind, ClassId> = HashMap::new();
             let mut merges: Vec<(ClassId, ClassId)> = Vec::new();
             for class in roots {
-                for kind in self.classes[class].clone() {
-                    let key = self.canon(&kind);
+                let kinds = std::mem::take(&mut self.classes[class]);
+                for kind in &kinds {
+                    let key = self.canon(kind);
                     match map.get(&key) {
                         Some(&other) if other != class => merges.push((class, other)),
                         Some(_) => {}
@@ -438,6 +435,7 @@ impl EGraph {
                         }
                     }
                 }
+                self.classes[class] = kinds;
             }
             if merges.is_empty() {
                 self.canonicalize_kinds();
@@ -449,12 +447,11 @@ impl EGraph {
             }
         }
     }
-
+    #[cfg(test)]
     fn union(&mut self, a: ClassId, b: ClassId) {
         self.union_raw(a, b);
         self.rebuild();
     }
-
     fn match_pattern(
         &mut self,
         pat: &Pat,
@@ -585,7 +582,7 @@ pub(crate) fn rewrite_with(expr: &Expr, alg: Algebra, options: RewriteOptions) -
                 }
                 let target = graph.rhs_class(&rule.rhs, &subst);
                 if graph.find(class) != graph.find(target) {
-                    graph.union(class, target);
+                    graph.union_raw(class, target);
                     fired.push(rule.name);
                     changed = true;
                 }
@@ -593,6 +590,9 @@ pub(crate) fn rewrite_with(expr: &Expr, alg: Algebra, options: RewriteOptions) -
             if graph.classes.len() > options.node_limit {
                 break;
             }
+        }
+        if changed {
+            graph.rebuild();
         }
         if graph.classes.len() > options.node_limit {
             break;

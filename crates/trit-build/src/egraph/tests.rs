@@ -1,7 +1,7 @@
 use super::*;
 use crate::bitplan;
 use trit_core::Parser;
-
+mod bench;
 const ALGEBRAS: [Algebra; 3] = [Algebra::Kleene, Algebra::Lukasiewicz, Algebra::Bochvar];
 
 #[test]
