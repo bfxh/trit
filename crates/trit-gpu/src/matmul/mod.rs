@@ -12,10 +12,10 @@
 //!
 //! 本文件只保留报告结构与**测量顺序**。顺序刻意集中在这里：同一段内核换个位置
 //! 读数能差 25%，历史读数都是按这个顺序取的。
-
 mod baseline;
 mod gpu;
 pub mod inputs;
+pub mod mask2;
 mod ternary;
 
 use gpu::Gpu;

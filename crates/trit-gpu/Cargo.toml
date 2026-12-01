@@ -57,3 +57,7 @@ trit-learn.workspace = true
 trit-capacity.workspace = true
 trit-simd = { path = "../trit-simd" }
 serde = { version = "1.0.229", features = ["derive"] }
+
+[[example]]
+name = "mask2_lab"
+required-features = ["gpu"]
