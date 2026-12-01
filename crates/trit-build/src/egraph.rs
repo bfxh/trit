@@ -345,7 +345,6 @@ impl EGraph {
             }
         }
     }
-
     fn canon(&mut self, kind: &Kind) -> Kind {
         match kind.clone() {
             Kind::Var(_) | Kind::Const(_) => kind.clone(),
@@ -368,7 +367,6 @@ impl EGraph {
         self.hash.insert(key, class);
         class
     }
-
     fn add(&mut self, expr: &Expr) -> ClassId {
         let kind = match expr {
             Expr::Const(value) => Kind::Const(*value),
@@ -403,7 +401,6 @@ impl EGraph {
         };
         self.add_kind(kind)
     }
-
     fn union_raw(&mut self, a: ClassId, b: ClassId) {
         let (a, b) = (self.find(a), self.find(b));
         if a == b {
@@ -418,7 +415,6 @@ impl EGraph {
         let moved = std::mem::take(&mut self.classes[drop]);
         self.classes[keep].extend(moved);
     }
-
     /// 合并后重建同余闭包：孩子 id 规范相同的两个节点必须同 class。
     fn rebuild(&mut self) {
         for _ in 0..self.classes.len().max(1) * 2 {
@@ -428,8 +424,6 @@ impl EGraph {
             let mut map: HashMap<Kind, ClassId> = HashMap::new();
             let mut merges: Vec<(ClassId, ClassId)> = Vec::new();
             for class in roots {
-                // 只借用 kind 列表，不整段 clone；`classes[class]` 在扫描期间
-                // 仍然可被 `find` 路径压缩读取，扫完再放回。
                 let kinds = std::mem::take(&mut self.classes[class]);
                 for kind in &kinds {
                     let key = self.canon(kind);
@@ -453,15 +447,11 @@ impl EGraph {
             }
         }
     }
-
-    /// 单次合并并立即重建同余闭包。重写循环不再使用它，保留给测试和
-    /// 需要“合并后马上能看到闭包”的调用方；批量场景请直接用 `union_raw`。
     #[cfg(test)]
     fn union(&mut self, a: ClassId, b: ClassId) {
         self.union_raw(a, b);
         self.rebuild();
     }
-
     fn match_pattern(
         &mut self,
         pat: &Pat,
@@ -592,8 +582,6 @@ pub(crate) fn rewrite_with(expr: &Expr, alg: Algebra, options: RewriteOptions) -
                 }
                 let target = graph.rhs_class(&rule.rhs, &subst);
                 if graph.find(class) != graph.find(target) {
-                    // 一轮里可能触发多次合并；这里只做 union_raw，
-                    // 等本轮规则都跑完再统一 rebuild，避免每合并一次就重建全图。
                     graph.union_raw(class, target);
                     fired.push(rule.name);
                     changed = true;
@@ -603,8 +591,6 @@ pub(crate) fn rewrite_with(expr: &Expr, alg: Algebra, options: RewriteOptions) -
                 break;
             }
         }
-        // 本轮若有合并，统一在这里重建一次同余闭包；下一轮匹配看到的
-        // 就是已规范化的 e-class。没有合并时图已经是闭包，不必再扫全图。
         if changed {
             graph.rebuild();
         }

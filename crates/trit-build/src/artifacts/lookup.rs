@@ -3,10 +3,9 @@
 //! 与 `direct.c` 并列的另一种产物；两者共用 `truth.csv` 的语义，
 //! 但查表后端不依赖表达式结构。
 
+use super::text;
 use trit_core::Algebra;
 use trit_core::value::Ternary;
-
-use super::trit_i8;
 
 pub(crate) fn lookup_c(vars: &[String], values: &[Ternary], alg: Algebra) -> String {
     let mut text = String::with_capacity(values.len().saturating_mul(5).saturating_add(256));
@@ -22,11 +21,7 @@ pub(crate) fn lookup_c(vars: &[String], values: &[Ternary], alg: Algebra) -> Str
     for chunk in values.chunks(12) {
         text.push_str("   ");
         for value in chunk {
-            text.push_str(match trit_i8(*value) {
-                -1 => " -1,",
-                0 => "  0,",
-                _ => "  1,",
-            });
+            text.push_str(text::lookup_cell(*value));
         }
         text.push('\n');
     }
