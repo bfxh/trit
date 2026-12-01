@@ -1,0 +1,64 @@
+# S / S+ 任务门禁（机器可判）
+
+> 标准正文：`docs/AGENT-TASK-STANDARD.md`。本文只说明**怎么跑门禁**，不重复标准理由。
+> S+ 任务卡模板：`docs/specs/S-PLUS-TASK-TEMPLATE.md`。
+> 目标：任务卡不能靠散文过门；证据包不能靠「本地通过」过门。
+
+## 1. 任务卡门禁
+
+```bash
+python scripts/task_card_lint.py --root .
+python scripts/task_card_lint.py --root . --json
+```
+
+判据：
+
+- S 卡：四门槛关键词 + 非空验收段。
+- S+ 卡：文件名 `S-PLUS-*.md`；`## 元数据` 七个字段齐全；`## 形式化 / 独立 oracle`
+  五个字段齐全；验收段有真实命令块与「期望」；无 `<...>` / `TODO` / `TBD`。
+- 所有任务卡：禁止 `GPT / Claude / OpenAI / Anthropic / Gemini / Copilot / Qwen / DeepSeek`
+  等厂商/型号绑定；只写能力、角色与验收。
+
+Schema：[`TASK-CARD.schema.json`](specs/TASK-CARD.schema.json)。
+
+## 2. 证据包门禁
+
+```bash
+python tools/task_evidence.py --task docs/AGENT-TASKS/S-PLUS-X.md \
+  --evidence docs/AGENT-TASKS/S-PLUS-X.evidence.json --json
+python tools/task_evidence.py --all --root .
+```
+
+判据：
+
+- `task_id / level / task_card_sha256` 与任务卡一致。
+- 每条记录命令 `exit=0`；测试数 ≥ 1；docs / module / frontier 三个门禁为 0。
+- S+ 必须有 `oracle.independent=true`、`reproduction.status`、至少一条负结果。
+- Lean 证据必须有 `build_exit=0`、`sorry=false`、显式 `axioms` 列表。
+- benchmark 若有：≥5 个原始样本，退化 ≤10%。
+- artifact 路径必须存在，sha256 必须匹配。
+
+Schema：[`TASK-EVIDENCE.schema.json`](specs/TASK-EVIDENCE.schema.json)。
+
+## 3. CI 接入
+
+`crates/trit-policy/tests/frontier_design.rs` 已增加两条测试：
+
+- `task_card_linter_selftest_and_repo_pass`
+- `task_evidence_validator_selftest_and_repo_pass`
+
+因此以下命令会同时跑两个自测和仓库扫描：
+
+```bash
+cargo test -p trit-policy --test frontier_design
+```
+
+期望：6/6 通过（原有 4 条 + 新增 2 条）。
+
+## 4. 边界（如实）
+
+- 这是**声明 + 哈希**门禁，不是沙箱：`task_evidence.py` 不执行证据包里的命令。
+- 证据包能证明「记录过什么、工件有没有变」，不能证明「命令在当时真的产生该输出」；
+  后者仍需 journal / 回执 / 独立复算。
+- S+ 的独立 oracle 是否真的独立，门禁只能判字段和哈希；质量仍靠评审与负结果。
+- `agent_verify` 的强制挂钩是下一步；当前强制入口是 `frontier_design` + 两个 CLI。

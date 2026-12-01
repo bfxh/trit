@@ -5128,7 +5128,11 @@
     },
     {
       "file": "crates/trit-policy/tests/frontier_design.rs",
-      "lines": 142
+      "lines": 141
+    },
+    {
+      "file": "crates/trit-policy/tests/frontier_design/task_standard_gate.rs",
+      "lines": 53
     },
     {
       "file": "crates/trit-policy/tests/frontier_design/validator.rs",

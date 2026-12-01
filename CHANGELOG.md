@@ -28,6 +28,28 @@
   零依赖离线 `lake build` 全绿；验证锚点不进 `crates/` 交付，
   主库 `cargo build/test` 不构建它。
 
+### Added（任务门禁：S+ 任务卡 lint + 证据包）
+
+- 新增 `scripts/task_card_lint.py`：S 卡四门槛 + 非空验收；S+ 卡强制
+  `S-PLUS-*.md`、`## 元数据` 七字段、`## 形式化 / 独立 oracle` 五字段、
+  真实验收命令、无 `<...>` / `TODO` 占位符；所有任务卡禁止厂商/型号绑定。
+  自带 `--selftest` 与 `--json`，退出码可判。
+- 新增 `tools/task_evidence.py`：校验 `trit-task-evidence/1` 证据包——
+  任务卡 sha256、每条命令 exit=0、测试数/三门禁、S+ 独立 oracle 与负结果、
+  Lean `build_exit=0` / `sorry=false` / axioms、benchmark ≥5 样本且退化 ≤10%、
+  artifact 路径与哈希。自带 `--selftest` 与 `--all`。
+- 新增 schema：`docs/specs/TASK-CARD.schema.json`、
+  `docs/specs/TASK-EVIDENCE.schema.json`；新增 S+ 模板
+  `docs/specs/S-PLUS-TASK-TEMPLATE.md` 与门禁说明
+  `docs/AGENT-TASK-GATE.md`。
+- `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
+  `task_card_linter_selftest_and_repo_pass`、
+  `task_evidence_validator_selftest_and_repo_pass`；`frontier_design` 由 4/4
+  提升到 **6/6**。
+- 验证：`python -I scripts/task_card_lint.py --root .` rc0；
+  `python -I tools/task_evidence.py --all --root .` rc0；
+  `python -I scripts/docs_hygiene.py` rc0。
+
 ### Fixed（trit-splat v15：渲染核对齐 Brush 参考口径）
 
 - **去掉按屏幕 σ / 各向异性比例的硬剔 splat**。巨型与细长 splat 在近景、地面和
