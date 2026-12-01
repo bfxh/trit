@@ -131,6 +131,7 @@
   "script/train_ffn.py": 0,
   "script/train_guarded.sh": 0,
   "script/train_query_layer.py": 0,
+  "script/trit-build-fast.sh": 0,
   "script/trit_train_tasks_smoke.py": 0,
   "script/vendor-tritdb.sh": 0,
   "script/vendor.py": 1,
