@@ -76,6 +76,7 @@ graph TD
     TSCOMMP["TritFormal.TriPlaneSetCommPacked<br/>不同索引 setAt 的 Packed 视图<br/>toPacked · countUnknowns"]
     TSCOMMH["TritFormal.TriPlaneSetCommHeapBinary<br/>纯二值堆不同索引写入<br/>整堆结构交换 · unknowns=none"]
     TSCOMMU["TritFormal.TriPlaneSetCommHeapUnknown<br/>两步都写 Unknown<br/>整堆结构交换"]
+    TSCOMMK["TritFormal.TriPlaneSetCommHeapKnown<br/>任意写入组合的整堆交换<br/>some p 归一分支"]
     TTYFRAME["TritFormal.TriPlaneTrySetFrame<br/>trySet 成功路径 frame<br/>异位 get / get? 不变"]
     TTYAPI["TritFormal.TriPlaneTrySetApi<br/>trySet 结果 iff<br/>成功/越界 · 本位写后读"]
     TTYBIND["TritFormal.TriPlaneTrySetBind<br/>trySet 双写 bind<br/>成功 iff · 越界 iff"]
@@ -118,6 +119,7 @@ graph TD
     ROOT --> TSCOMMP
     ROOT --> TSCOMMH
     ROOT --> TSCOMMU
+    ROOT --> TSCOMMK
     ROOT --> TTYFRAME
     ROOT --> TTYAPI
     ROOT --> TTYBIND
@@ -172,6 +174,7 @@ graph TD
     TSCOMMH --> TSCOMMP
     TSCOMMH --> TTAIL
     TSCOMMU --> TSCOMMH
+    TSCOMMK --> TSCOMMU
     TTYFRAME --> TSFRAME
     TTYAPI --> TSET
     TTYBIND --> TTYAPI
@@ -222,6 +225,7 @@ graph TD
     style TSCOMMP fill:#eaf5ea,stroke:#4f8a4f
     style TSCOMMH fill:#eaf5ea,stroke:#4f8a4f
     style TSCOMMU fill:#eaf5ea,stroke:#4f8a4f
+    style TSCOMMK fill:#eaf5ea,stroke:#4f8a4f
     style TTYFRAME fill:#eaf5ea,stroke:#4f8a4f
     style TTYAPI fill:#eaf5ea,stroke:#4f8a4f
     style TTYBIND fill:#eaf5ea,stroke:#4f8a4f
@@ -290,6 +294,7 @@ graph TD
 | `TriPlaneSetCommPacked.toPacked_setAt_setAt_comm` / `countUnknowns_setAt_setAt_comm` | `bulk.rs::TriVec::try_set` 不同索引写入的 `Packed` 视图与计数交换性 | `bulk.rs` | `i ≠ j` 时两次 `setAt` 的 `toPacked` 结果相同；`WellFormed + TailZero` 下未知计数也相同 |
 | `TriPlaneSetCommHeapBinary.ones_eq_of_toPacked_ones_eq` / `setAt_setAt_heap_comm_of_unknowns_none` | `bulk.rs::TriVec::try_set` 纯二值堆不同索引写入的整堆结构 | `bulk.rs` | `unknowns = none` 且两步都写已知值时，`toPacked.ones` 相等可逐字逐位收回 `ones` 字列表相等，两次写入得到相同整堆布局 |
 | `TriPlaneSetCommHeapUnknown.some_eq_of_toPacked_unknowns_eq` / `setAt_setAt_heap_comm_of_unknown_unknown` | `bulk.rs::TriVec::try_set` 两步写 `Unknown` 的整堆结构 | `bulk.rs` | 两次 `Unknown` 写入都保持 / 产生 `some` 未知平面；`toPacked.unknowns` 相等可逐字逐位收回未知字列表，两次写入得到相同整堆布局（无需额外 `some p` 前提） |
+| `TriPlaneSetCommHeapKnown.setAt_normalized` / `setAt_setAt_heap_comm` / `setAt_setAt_heap_comm_of_known_known` | `bulk.rs::TriVec::try_set` 任意写入组合的整堆结构 | `bulk.rs` | 所有 `setAt` 写入后未知平面都已归一（`none` 或 `some q` 且 `q` 非全零）；逐位读出相同且两侧已归一即 `Option` 结构相同，因此任意 `x, y`、任意两个不同有效索引的两次 `setAt` 整堆结果交换，写已知值不再要求初始 `unknowns = none` |
 | `TriPlaneTrySetFrame.onesBit_trySet_some_ne` / `unknownBit_trySet_some_ne` / `get_trySet_some_ne` / `get?_trySet_some_ne` | `bulk.rs::TriVec::try_set` 成功返回后的 frame 语义 | `bulk.rs` | `trySet` 成功路径同样不改 `j ≠ i` 的 `ones` / `unknowns` 位与 `get` / `get?` 读出 |
 | `TriPlaneTrySetApi.trySet_eq_none_iff` / `trySet_eq_some_iff` / `get_trySet_some_self` / `get?_trySet_some_self` | `bulk.rs::TriVec::try_set` 的 `Result` 成功 / 越界分支与本位写后读 | `bulk.rs` | `none` ↔ `len ≤ i`；`some h'` ↔ `i < len` 且 `h' = setAt i x`；成功返回后本位 `get` / `get?` 读出为写入值 |
 | `TriPlaneTrySetBind.trySet_trySet_some` / `trySet_trySet_eq_some_iff` / `trySet_trySet_eq_none_iff` | `bulk.rs::TriVec::try_set` 连续两次调用的 `Result` 组合 | `bulk.rs` | 两步都在界内时 `bind` 等于 `some ((setAt i x).setAt j y)`；`some` ↔ 两步都成功且结果固定；`none` ↔ 任一步越界 |
@@ -626,6 +631,8 @@ decodeBE? cs =
 | TriPlaneSetCommHeapBinary | `setAt_setAt_heap_comm_of_unknowns_none` | `unknowns = none` 且两步都写已知值时，不同索引两次 `setAt` 的整堆结构相同 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetCommHeapUnknown | `some_eq_of_toPacked_unknowns_eq` | 两侧 `unknowns = some p`、良构且尾部清零时，`toPacked.unknowns` 相等蕴含未知字列表相等 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetCommHeapUnknown | `setAt_setAt_heap_comm_of_unknown_unknown` | 两步都写 `Unknown` 时，不同索引两次 `setAt` 的整堆结构相同 | `bulk.rs::TriVec::try_set` |
+| TriPlaneSetCommHeapKnown | `allZero_of_forall_heapBitAt_false` / `normalizeUnknowns_normalized` / `setAt_known_normalized` / `allZero_eq_false_of_heapBitAt_true` / `setAt_normalized` | 所有位读出为 `false` 的字列表必全零；归一结果要么 `none`，要么 `some q` 且 `q` 非全零；写已知值保持该形状，写 `Unknown` 因写入位为真也保持该形状 | `bulk.rs::TriVec::try_set` |
+| TriPlaneSetCommHeapKnown | `unknowns_eq_of_unknownBit_eq_normalized` / `setAt_setAt_heap_comm` / `setAt_setAt_heap_comm_of_known_known` | 两个已归一、良构、尾部清零且逐位读出相同的堆，未知平面结构相等；任意 `x, y` 在不同有效索引上的两次 `setAt` 整堆结构相同，写已知值特例如旧 | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetFrame | `onesBit_trySet_some_ne` / `unknownBit_trySet_some_ne` | `trySet` 成功后 `j ≠ i` 的两条平面位读出不变 | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetFrame | `get_trySet_some_ne` / `get?_trySet_some_ne` | `trySet` 成功后 `j ≠ i` 的 `get` / `get?` 结果与写入前相同 | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetApi | `trySet_eq_none_iff` / `trySet_eq_some_iff` | `none` ↔ `len ≤ i`；`some h'` ↔ `i < len` 且 `h' = setAt i x` | `bulk.rs::TriVec::try_set` |
@@ -745,7 +752,16 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `TriPlaneSetCommHeapUnknown` 再覆盖两步都写 `Unknown` 的整堆分支：
   `some_eq_of_toPacked_unknowns_eq` 把 `toPacked.unknowns` 的相等逐字逐位收回未知
   字列表，`setAt_setAt_heap_comm_of_unknown_unknown` 合成整堆等式（无需 `some p`
-  前提）；两者仍不覆盖“写已知值 + 初始 `some p` 折回 `none`”的归一分支；
+  前提）；`TriPlaneSetCommHeapKnown` 把最后一条“写已知值 + 初始 `some p` 折回
+  `none`”的归一分支补齐：`allZero_of_forall_heapBitAt_false` 从逐位读出反推全零
+  字列表，`normalizeUnknowns_normalized` / `setAt_known_normalized` 固定写已知值后的
+  归一形状，`unknowns_eq_of_unknownBit_eq_normalized` 在逐位读出相同且两侧都已归一
+  时代替 `toPacked` 单射收回 `Option` 结构，`setAt_setAt_heap_comm_of_known_known`
+  合成写已知值的整堆等式（不再要求初始 `unknowns = none`）；
+  `allZero_eq_false_of_heapBitAt_true` / `setAt_normalized` 再把归一形状推广到写
+  `Unknown`（写入位必为真，结果非全零），于是 `setAt_setAt_heap_comm` 不再区分
+  `x, y`：任意写入组合、任意两个不同有效索引都得到相同整堆布局，三条受限分支
+  由此统一；
   `TriPlaneTrySetComm` 再把同一交换性接到对外 `trySet` 的连续两次成功写入：
   `get_trySet_trySet_comm` / `toPacked_trySet_trySet_comm` / `countUnknowns_trySet_trySet_comm`
   证正反两步写入后的读出、`Packed` 视图与未知计数相同；两步都成功是前提，

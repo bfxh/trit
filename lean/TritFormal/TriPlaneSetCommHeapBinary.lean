@@ -14,8 +14,9 @@ trit-formal / TriPlaneSetCommHeapBinary.lean
 `none`；`len` 由 `setAt_len` 相同；`ones` 再由
 `toPacked_setAt_setAt_comm` 的 `Packed.ones` 相等与单射引理收回。
 
-边界：只覆盖 `h.unknowns = none` 且 `x, y ≠ .Unknown`；不覆盖 `some p`
-（含全零 `some` 与 `none` 的表示差异）、写 `Unknown` 触发惰性分配，以及
+边界：只覆盖 `h.unknowns = none` 且 `x, y ≠ .Unknown`；`some p`
+（含全零 `some` 与 `none` 的表示差异）由 `TriPlaneSetCommHeapKnown` 覆盖；
+本文件也不覆盖写 `Unknown` 触发惰性分配，以及
 `&mut self` 的别名 / 借用 / 写回时序、`Vec` 容量 / 扩容与 `last_mask`
 原地修改。
 -/
