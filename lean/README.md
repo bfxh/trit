@@ -76,6 +76,7 @@ graph TD
     TSCOMMP["TritFormal.TriPlaneSetCommPacked<br/>不同索引 setAt 的 Packed 视图<br/>toPacked · countUnknowns"]
     TTYFRAME["TritFormal.TriPlaneTrySetFrame<br/>trySet 成功路径 frame<br/>异位 get / get? 不变"]
     TTYAPI["TritFormal.TriPlaneTrySetApi<br/>trySet 结果 iff<br/>成功/越界 · 本位写后读"]
+    TTYBIND["TritFormal.TriPlaneTrySetBind<br/>trySet 双写 bind<br/>成功 iff · 越界 iff"]
     TTYCOMM["TritFormal.TriPlaneTrySetComm<br/>trySet 两次成功写入交换<br/>get · toPacked · countUnknowns"]
     TTAIL["TritFormal.TriPlaneHeapTail<br/>TailZero 构造<br/>setAt / trySet 保持"]
     TSUPDATE["TritFormal.TriPlaneSetUpdate<br/>同字重复写入<br/>last-write-wins · 幂等"]
@@ -113,6 +114,7 @@ graph TD
     ROOT --> TSCOMMP
     ROOT --> TTYFRAME
     ROOT --> TTYAPI
+    ROOT --> TTYBIND
     ROOT --> TTYCOMM
     ROOT --> TTAIL
     ROOT --> TSUPDATE
@@ -161,6 +163,7 @@ graph TD
     TSCOMMP --> TCOUNTBRIDGE
     TTYFRAME --> TSFRAME
     TTYAPI --> TSET
+    TTYBIND --> TTYAPI
     TTYCOMM --> TTYAPI
     TTYCOMM --> TSCOMMP
     TTAIL --> THCOUNT
@@ -204,6 +207,7 @@ graph TD
     style TSCOMMP fill:#eaf5ea,stroke:#4f8a4f
     style TTYFRAME fill:#eaf5ea,stroke:#4f8a4f
     style TTYAPI fill:#eaf5ea,stroke:#4f8a4f
+    style TTYBIND fill:#eaf5ea,stroke:#4f8a4f
     style TTYCOMM fill:#eaf5ea,stroke:#4f8a4f
     style TTAIL fill:#eaf5ea,stroke:#4f8a4f
     style TSUPDATE fill:#eaf5ea,stroke:#4f8a4f
@@ -267,6 +271,7 @@ graph TD
 | `TriPlaneSetCommPacked.toPacked_setAt_setAt_comm` / `countUnknowns_setAt_setAt_comm` | `bulk.rs::TriVec::try_set` 不同索引写入的 `Packed` 视图与计数交换性 | `bulk.rs` | `i ≠ j` 时两次 `setAt` 的 `toPacked` 结果相同；`WellFormed + TailZero` 下未知计数也相同 |
 | `TriPlaneTrySetFrame.onesBit_trySet_some_ne` / `unknownBit_trySet_some_ne` / `get_trySet_some_ne` / `get?_trySet_some_ne` | `bulk.rs::TriVec::try_set` 成功返回后的 frame 语义 | `bulk.rs` | `trySet` 成功路径同样不改 `j ≠ i` 的 `ones` / `unknowns` 位与 `get` / `get?` 读出 |
 | `TriPlaneTrySetApi.trySet_eq_none_iff` / `trySet_eq_some_iff` / `get_trySet_some_self` / `get?_trySet_some_self` | `bulk.rs::TriVec::try_set` 的 `Result` 成功 / 越界分支与本位写后读 | `bulk.rs` | `none` ↔ `len ≤ i`；`some h'` ↔ `i < len` 且 `h' = setAt i x`；成功返回后本位 `get` / `get?` 读出为写入值 |
+| `TriPlaneTrySetBind.trySet_trySet_some` / `trySet_trySet_eq_some_iff` / `trySet_trySet_eq_none_iff` | `bulk.rs::TriVec::try_set` 连续两次调用的 `Result` 组合 | `bulk.rs` | 两步都在界内时 `bind` 等于 `some ((setAt i x).setAt j y)`；`some` ↔ 两步都成功且结果固定；`none` ↔ 任一步越界 |
 | `TriPlaneTrySetComm.get_trySet_trySet_comm` / `toPacked_trySet_trySet_comm` / `countUnknowns_trySet_trySet_comm` | `bulk.rs::TriVec::try_set` 连续两次成功写入 | `bulk.rs` | 先写 `i` 再写 `j` 与反序都成功后，任意 `k` 的 `get`、`toPacked` 视图与 `WellFormed + TailZero` 下的未知计数相同 |
 | `TriPlaneSetUpdate.get_setAt_setAt_same` / `get?_setAt_setAt_same` | `bulk.rs::TriVec::try_set` 同字重复写入 | `bulk.rs` | 同一 `i` 写入 `x` 后再写 `y`，写后读等价于直接写 `y`（last-write-wins） |
 | `TriPlaneSetStruct.setAt_setAt_ones` / `setAt_setAt_unknowns` / `setAt_setAt_structure` / `setAt_setAt_heap` / `trySet_trySet_same` / `trySet_trySet_idem` | `bulk.rs::TriVec::try_set` 同字重复写入的结构层 | `bulk.rs` | 同一 `i` 写入 `x` 后再写 `y`，后一次的 `ones` / `unknowns` 两条字平面完整覆盖前一次，并合成整堆 `setAt` 与 `trySet` 成功路径的 last-write-wins / 幂等；覆盖 `clearUnknowns` 全零折回 `None` 与 `ensureUnknowns` 惰性分配两条分支 |
@@ -598,6 +603,8 @@ decodeBE? cs =
 | TriPlaneTrySetFrame | `get_trySet_some_ne` / `get?_trySet_some_ne` | `trySet` 成功后 `j ≠ i` 的 `get` / `get?` 结果与写入前相同 | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetApi | `trySet_eq_none_iff` / `trySet_eq_some_iff` | `none` ↔ `len ≤ i`；`some h'` ↔ `i < len` 且 `h' = setAt i x` | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetApi | `get_trySet_some_self` / `get?_trySet_some_self` | `trySet` 成功后本位 `get` / `get?` 读出为写入值 | `bulk.rs::TriVec::try_set` |
+| TriPlaneTrySetBind | `trySet_trySet_some` | 两步都在界内时 `bind` 等于 `some ((setAt i x).setAt j y)` | `bulk.rs::TriVec::try_set` |
+| TriPlaneTrySetBind | `trySet_trySet_eq_some_iff` / `trySet_trySet_eq_none_iff` | `some` ↔ 两步都成功且结果固定；`none` ↔ 任一步越界 | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetComm | `get_trySet_trySet_comm` / `toPacked_trySet_trySet_comm` | 两步 `trySet` 都成功时，正反写入后的任意 `k` 读出与 `toPacked` 视图相同 | `bulk.rs::TriVec::try_set` |
 | TriPlaneTrySetComm | `countUnknowns_trySet_trySet_comm` | `WellFormed + TailZero` 下两步 `trySet` 都成功时正反写入后的未知计数相同 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetUpdate | `get_setAt_setAt_same` / `get?_setAt_setAt_same` | 同字先写 `x` 再写 `y`，写后读等价于直接写 `y` | `bulk.rs::TriVec::try_set` |
@@ -695,6 +702,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `TriPlaneTrySetApi` 再把结果精确成 iff：`trySet_eq_none_iff` / `trySet_eq_some_iff`
   证 `none ↔ 越界`、`some ↔ i < len 且 h' = setAt`，并补本位
   `get_trySet_some_self` / `get?_trySet_some_self` 的写后读；
+  `TriPlaneTrySetBind` 再把连续两次 `trySet` 的 `bind` 结果固定下来：
+  `trySet_trySet_some` 证两步都在界内时等于 `some (setAt 嵌套)`，
+  `trySet_trySet_eq_some_iff` / `trySet_trySet_eq_none_iff` 把成功与越界精确成 iff；
   `TriPlaneSetComm` 补不同索引写入的读出交换性：`i ≠ j` 时两次 `setAt`
   在任意 `k` 上的 `ones` / `unknowns` 位与 `get` / `get?` 结果相同，
   只证读出层、不主张整堆结构相等；`TriPlaneSetCommPacked` 再把同一交换性
