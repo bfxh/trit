@@ -279,7 +279,7 @@ clone 每个 e-class 的 kind 列表。release 本机 `bench_egraph_large`（202
 | 12 变量算表 | 标量 **297 ms** → 位并行 1 线程 **23.7 ms** → 24 线程 **3.74 ms**（对单线程位并行 **6.3×**） |
 | e-graph | 饱和 true；清单记录 rounds / e-nodes / cost / nodes；默认 64 轮上限通常 2–3 轮收敛 |
 | 化简 / 重写 / 等价复核 | 23 µs / 164 µs / 11.6 ms |
-| `truth.csv` / `lookup.c` 序列化 | 59 ms（19.6 MB）/ 19 ms |
+| `truth.csv` / `lookup.c` 序列化 | **35 ms（19.6 MB）/ 0.6 ms**（2026-12-01，去掉逐单元格 `to_string`/`format!` 分配后；旧 59 ms / 19 ms） |
 | CLI 端到端（12 变量） | release **0.17–0.23 s**（多次运行落在 CSV/写盘噪声内，不主张 E2E 加速） |
 | 产物 | 与 M2 **逐字节相同**（`truth.csv` / TRB2 / `lookup.c`） |
 | 规则集 | 18 条；K3 过 17 条，Ł3 少 `implies-elim`，B3 少吸收律——全部逐条自证 |
