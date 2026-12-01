@@ -1,99 +1,16 @@
 //! 产物层：`expr.txt` / `truth.csv` / `truth.tritbin` / `lookup.c` / `direct.c` / `design.v`。
 //!
-//! 从 `main.rs` 拆出来：主流程只负责“算”，这里只负责“写”。拆的理由是
-//! `main.rs` 已经顶到 783 行的模块预算，加一个后端就得先腾地方 —— 按仓库规矩
-//! 「要腾地方就拆，别抬台账」。
-use crate::direct;
-use crate::store::ArtifactStore;
-use anyhow::{Context, Result, bail};
-use serde_json::{Map, Value, json};
-use std::fs;
-use std::path::Path;
-use trit_core::Algebra;
-use trit_core::value::Ternary;
+//! 从 `main.rs` 拆出来：主流程只负责“算”，这里只负责“写”。大表文本走流式写，
+//! 小产物整块写；manifest 元数据与缓存 blob 都由 `ArtifactStore` 统一承接。
+
 mod backend;
-mod csv;
-mod lookup;
+mod emit;
+mod tables;
 mod text;
+mod write;
+
 pub(crate) use backend::{Backend, DirectSource};
-pub(crate) use csv::truth_csv;
-pub(crate) use lookup::lookup_c;
-/// `TRB2`：基 3 打包（5 trit/字节）+ GF(3) CRC-3 + 变量名表，见 `trb`。
-fn tritbin(values: &[Ternary], alg: Algebra, names: &[String]) -> Result<Vec<u8>> {
-    crate::trb::encode_named(values, alg, names)
-}
-
-pub(crate) fn write_artifact(store: &ArtifactStore, path: &Path, bytes: &[u8]) -> Result<String> {
-    if fs::symlink_metadata(path).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
-        bail!("{} 是符号链接，拒绝写入产物", path.display());
-    }
-    store.put_and_write(bytes, path)
-}
-
-/// manifest 里的单个产物元数据；`stored` 是 blob 实际占用（压缩后）字节。
-pub(crate) fn output_json(store: &ArtifactStore, bytes: &[u8], hash: &str) -> Value {
-    let stored = store.stored_len(hash).unwrap_or(bytes.len() as u64);
-    json!({"bytes": bytes.len(), "hash": hash, "stored": stored})
-}
-
-/// 写产物（两条链路共用）。
-///
-/// `direct_source` 二者之一：`.tri` 给表达式（重写后的形态），
-/// Verilog 给网表 + 选中输出；`direct` 后端需要它。
-pub(crate) struct EmitRequest<'a> {
-    pub out_dir: &'a Path,
-    pub(crate) store: &'a ArtifactStore,
-    pub header: &'a str,
-    pub vars: &'a [String],
-    pub values: &'a [Ternary],
-    pub algebra: Algebra,
-    pub rail: Option<&'a str>,
-    pub direct_source: Option<DirectSource<'a>>,
-    pub backend: Backend,
-    pub(crate) compact: bool,
-}
-
-pub(crate) fn emit_artifacts(request: EmitRequest<'_>, csv: bool) -> Result<Map<String, Value>> {
-    let EmitRequest {
-        out_dir,
-        store,
-        header,
-        vars,
-        values,
-        algebra,
-        rail,
-        direct_source,
-        backend,
-        compact,
-    } = request;
-    let mut artifacts = vec![
-        ("expr.txt", header.as_bytes().to_vec()),
-        ("truth.tritbin", tritbin(values, algebra, vars)?),
-    ];
-    if csv && !compact {
-        artifacts.push(("truth.csv", truth_csv(vars, values).into_bytes()));
-    }
-    if !compact && backend.emits_table() {
-        artifacts.push(("lookup.c", lookup_c(vars, values, algebra).into_bytes()));
-    }
-    if !compact && backend.emits_direct() {
-        let source = direct_source
-            .context("--backend direct/both 需要可降级的表达式或网表（当前构建没有）")?;
-        let text = match source {
-            DirectSource::Expr(expr) => direct::emit(expr, vars, algebra)?,
-            DirectSource::Netlist { circuit, output } => {
-                direct::emit_netlist(circuit, output, vars, algebra)?
-            }
-        };
-        artifacts.push(("direct.c", text.into_bytes()));
-    }
-    if !compact && let Some(module) = rail {
-        artifacts.push(("design.v", module.as_bytes().to_vec()));
-    }
-    let mut outputs = Map::new();
-    for (name, bytes) in artifacts {
-        let hash = write_artifact(store, &out_dir.join(name), &bytes)?;
-        outputs.insert(name.to_string(), output_json(store, &bytes, &hash));
-    }
-    Ok(outputs)
-}
+pub(crate) use emit::{EmitRequest, emit_artifacts};
+#[cfg(test)]
+pub(crate) use tables::{write_lookup_c, write_truth_csv};
+pub(crate) use write::{output_json, write_artifact};

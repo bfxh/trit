@@ -9,15 +9,15 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use flate2::GzBuilder;
 use flate2::read::GzDecoder;
 use serde_json::{Value, json};
 
-static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+mod stream;
+use stream::write_atomic;
 
 pub(crate) struct ArtifactStore {
     root: Option<PathBuf>,
@@ -494,28 +494,4 @@ fn gzip(bytes: &[u8]) -> Result<Vec<u8>> {
         .write(Vec::new(), flate2::Compression::default());
     encoder.write_all(bytes).context("gzip 压缩失败")?;
     encoder.finish().context("gzip 收尾失败")
-}
-
-/// 同目录临时文件 + rename；Windows 上目标存在时先删再 rename。
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    let parent = path.parent().context("路径没有父目录")?;
-    fs::create_dir_all(parent).with_context(|| format!("创建目录 {} 失败", parent.display()))?;
-    let name = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("artifact");
-    let seq = TEMP_SEQ.fetch_add(1, Ordering::SeqCst);
-    let tmp = parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), seq));
-    fs::write(&tmp, bytes).with_context(|| format!("写临时文件 {} 失败", tmp.display()))?;
-    if path.exists() {
-        // Windows rename 不能覆盖；先移走目标，失败再清理临时文件。
-        if let Err(error) = fs::remove_file(path) {
-            let _ = fs::remove_file(&tmp);
-            bail!("替换 {} 失败：{error}", path.display());
-        }
-    }
-    fs::rename(&tmp, path).with_context(|| {
-        let _ = fs::remove_file(&tmp);
-        format!("写入 {} 失败", path.display())
-    })
 }
