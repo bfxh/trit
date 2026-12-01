@@ -14,9 +14,9 @@ trit-formal / TriPlaneHeapCount.lean
   在 `WellFormed` 与 `TailZero` 下，`toPacked` 的未知计数等于堆布局的
   `countUnknowns`。
 
-边界：`TailZero` 作为显式前提，不建模 `last_mask` 的构造 / 写回；
-`Vec` 容量 / 扩容、`unknowns` 的 `Option` 归一与 `&mut self` 的别名 /
-借用仍未建模。
+边界：`TailZero` 作为显式前提；`last_mask` 的掩码值由 `TriPlaneLastMask`
+建模，这里不建模其原地写回；`Vec` 容量 / 扩容、`unknowns` 的 `Option`
+归一与 `&mut self` 的别名 / 借用仍未建模。
 -/
 
 import TritFormal.TriPlaneHeap

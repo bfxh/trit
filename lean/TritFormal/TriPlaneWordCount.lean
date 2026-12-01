@@ -19,9 +19,9 @@ trit-formal / TriPlaneWordCount.lean
 
 边界：`countOnes` 是 `List.countP` 的可计算模型，不建模 `u64::count_ones`
 的硬件 intrinsic；跨字求和覆盖任意 `len`，但只要求整字边界上的 lane 与
-`Packed.unknowns` 一致，不建模 Rust 侧 `last_mask` 的构造、`Vec` 容量 /
-扩容与 `unknowns` 的 `Option` 归一。`leading_zeros` 在 `trit-core` 中无调用，
-本文件不涉及。
+`Packed.unknowns` 一致；`last_mask` 的掩码值由 `TriPlaneLastMask` 建模，
+这里不建模 `Vec` 容量 / 扩容与 `unknowns` 的 `Option` 归一。`leading_zeros`
+在 `trit-core` 中无调用，本文件不涉及。
 -/
 
 import TritFormal.TriPlaneWord
