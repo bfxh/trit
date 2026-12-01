@@ -78,6 +78,7 @@ graph TD
     TBRIDGE["TritFormal.TriPlaneSetBridge<br/>toPacked 写入桥<br/>setAt · trySet"]
     TCOUNTBRIDGE["TritFormal.TriPlaneCountBridge<br/>写入后的 countUnknowns 桥<br/>setAt · trySet"]
     TCOUNTDELTA["TritFormal.TriPlaneCountDelta<br/>写入后计数增量<br/>+1 · 不变 · -1"]
+    TCOUNTTRYDELTA["TritFormal.TriPlaneCountTryDelta<br/>trySet 成功路径计数增量<br/>+1 · 不变 · -1"]
     GEN["TritFormal.GeneratedTables<br/>Rust → Lean 真值表自动镜像"]
     BAL["TritFormal.Balanced<br/>Digit · eval · cell · ripplePairs<br/>唯一性 + 加法器正确性"]
     BC["TritFormal.BalancedCodec<br/>encodeNat / encodeInt / encodeBE<br/>eval 往返 + 大端桥"]
@@ -109,6 +110,7 @@ graph TD
     ROOT --> TBRIDGE
     ROOT --> TCOUNTBRIDGE
     ROOT --> TCOUNTDELTA
+    ROOT --> TCOUNTTRYDELTA
     ROOT --> GEN
     ROOT --> BAL
     ROOT --> BC
@@ -156,6 +158,7 @@ graph TD
     TCOUNTBRIDGE --> TTAIL
     TCOUNTDELTA --> TCOUNTBRIDGE
     TCOUNTDELTA --> TBOOL
+    TCOUNTTRYDELTA --> TCOUNTDELTA
     GEN --> K3
     GEN --> L3
     GEN --> B3
@@ -186,6 +189,7 @@ graph TD
     style TBRIDGE fill:#eaf5ea,stroke:#4f8a4f
     style TCOUNTBRIDGE fill:#eaf5ea,stroke:#4f8a4f
     style TCOUNTDELTA fill:#eaf5ea,stroke:#4f8a4f
+    style TCOUNTTRYDELTA fill:#eaf5ea,stroke:#4f8a4f
     style GEN fill:#eaf5ea,stroke:#4f8a4f
 ```
 
@@ -242,6 +246,7 @@ graph TD
 | `TriPlaneSetBridge.toPacked_setAt` / `toPacked_trySet_some` | `bulk.rs::TriVec::try_set` 的堆 / `Packed` 桥 | `bulk.rs` | 先写堆再嵌入 `Packed` 与先嵌入再 `Packed.set` 结构相等；`trySet` 成功返回的堆布局同样对接 `Packed.set` 的读出、`isBinary` 与计数语义 |
 | `TriPlaneCountBridge.countUnknowns_setAt` / `countUnknowns_trySet_some` | `bulk.rs::TriVec::try_set` 后的 `count_unknowns` | `bulk.rs` | `WellFormed + TailZero` 下，`setAt` / 成功 `trySet` 后的堆计数等于 `Packed.set` 后的计数，可直接复用 `TriPlaneBool.countUnknowns_set` 的计数增量 |
 | `TriPlaneCountDelta.countUnknowns_setAt_unknown_of_known` / `_unknown_of_unknown` / `countUnknowns_setAt_known_of_known` / `_known_of_unknown` | `bulk.rs::TriVec::try_set` 后的 `count_unknowns` 增量 | `bulk.rs` | 已知位写 `Unknown` 计数 +1；本来未知再写 `Unknown` 不变；已知位写已知值不变；未知位写已知值 -1 |
+| `TriPlaneCountTryDelta.countUnknowns_trySet_some_*` / `trySet_some_eq_setAt` | `bulk.rs::TriVec::try_set` 成功返回后的 `count_unknowns` 增量 | `bulk.rs` | 四类 `setAt` 增量提升到 `trySet` 成功路径：已知位写 `Unknown` +1、已未知不变；写已知值已知位不变、未知位 -1 |
 | `GeneratedTables` | `trit-core::algebra::Algebra` 的全部三值表 | `table.rs` | **自动生成**，不再手工镜像 |
 | `Balanced.Digit` / `eval` / `cell` / `ripplePairs` | `trit-codec::balanced`（实验层） | —（verus 未覆盖数制层） | 本目录独有覆盖 |
 | `BalancedCodec.encodeNat/Int` / `encodeBE` / `decodeBE` | `trit-codec::balanced::encode/decode` | — | Nat/Int 全域编码求值还原；大端字符串序桥 |
@@ -565,6 +570,7 @@ decodeBE? cs =
 | TriPlaneSetBridge | `toPacked_setAt` / `toPacked_trySet_some` | 堆层 `setAt` / `trySet` 成功后嵌入 `Packed` 与直接 `Packed.set` 结构相等 | `bulk.rs::TriVec::try_set` |
 | TriPlaneCountBridge | `countUnknowns_setAt` / `countUnknowns_trySet_some` | `WellFormed + TailZero` 下，写入后的堆计数等于 `Packed.set` 后的计数 | `bulk.rs::TriVec::try_set` |
 | TriPlaneCountDelta | `countUnknowns_setAt_unknown_of_known` / `_unknown_of_unknown` / `countUnknowns_setAt_known_of_known` / `_known_of_unknown` | 写 `Unknown` 已知位 +1、已未知不变；写已知值已知位不变、未知位 -1 | `bulk.rs::TriVec::try_set` |
+| TriPlaneCountTryDelta | `trySet_some_eq_setAt` / `countUnknowns_trySet_some_unknown_of_known` / `_unknown_of_unknown` / `_known_of_known` / `_known_of_unknown` | `trySet` 成功返回的堆就是 `setAt` 结果；四类计数增量直接接到对外写入 API | `bulk.rs::TriVec::try_set` |
 | TriPlaneWord | `checkedPlaneBit_of_lt` / `checkedPlaneBit_of_ge` | `checked_bit` 的有效位 `some` 与越界 `none` | `bits.rs::BitPlane::checked_bit` |
 | TriPlaneWord | `getWrapped_of_lt` | `get` 的环绕语义在有效位上退化为原 `get` | `bits.rs::TriBit::get` |
 | TriPlaneWordAlgebra | `get_strongAddKleene` / `get_strongAddLuk` | 字级 K3/B3 强加法 / Ł3 强加法逐位读出 | `bits.rs::TriBit::strong_add` |
@@ -659,7 +665,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   结构相等；`TriPlaneCountBridge` 进一步在 `WellFormed + TailZero` 下证
   `countUnknowns_setAt` / `countUnknowns_trySet_some`：写入后的堆计数等于
   `Packed.set` 后的计数；`TriPlaneCountDelta` 再把四类增量固定到堆层：
-  写 `Unknown` 已知位 +1、已未知不变，写已知值已知位不变、未知位 -1。
+  写 `Unknown` 已知位 +1、已未知不变，写已知值已知位不变、未知位 -1；
+  `TriPlaneCountTryDelta` 先把 `trySet` 成功返回的 `h'` 还原为 `setAt`，
+  再把同一张增量表提升到对外写入 API。
   覆盖 `clearUnknowns` 的全零折回 `None` 与
   `ensureUnknowns` 的惰性分配分支。**没有**建模
   `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出、
