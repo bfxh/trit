@@ -9,7 +9,7 @@
 //! 运行：
 //! `cargo run -p trit-count --features gpu --example gpu_exhaustive --release`
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::time::Instant;
 
 use trit_core::algebra::Algebra;
@@ -17,213 +17,13 @@ use trit_core::ast::Expr;
 use trit_core::bits::TruthTable;
 use trit_core::parser::Parser;
 use trit_core::value::Ternary;
+use trit_count::gpu::evaluate_assignments;
 use trit_count::oracle::count_exhaustive;
 use trit_eval::truth_table;
 use trit_fuzz::SeedRng;
 use trit_fuzz::corpus::random_expr;
 
-const WORKGROUP: u32 = 64;
 const MAX_VARS: usize = 12;
-
-const KERNEL: &str = r#"
-struct Params {
-    n_vars: u32,
-    n_instr: u32,
-    alg: u32,
-    n_cases: u32,
-    pad0: u32,
-    pad1: u32,
-    pad2: u32,
-    pad3: u32,
-};
-
-@group(0) @binding(0) var<uniform> p: Params;
-@group(0) @binding(1) var<storage, read> instr: array<u32>;
-@group(0) @binding(2) var<storage, read_write> out: array<u32>;
-
-fn not3(a: i32) -> i32 {
-    return -a;
-}
-
-fn and3(a: i32, b: i32, alg: u32) -> i32 {
-    if (alg == 2u) {
-        // Bochvar：X 吸收一切
-        if (a == 0 || b == 0) { return 0; }
-        if (a == 1 && b == 1) { return 1; }
-        return -1;
-    }
-    // Kleene / Łukasiewicz：格序 min，X 是中间元
-    if (a == -1 || b == -1) { return -1; }
-    if (a == 1 && b == 1) { return 1; }
-    return 0;
-}
-
-fn or3(a: i32, b: i32, alg: u32) -> i32 {
-    if (alg == 2u) {
-        if (a == 0 || b == 0) { return 0; }
-        if (a == 1 || b == 1) { return 1; }
-        return -1;
-    }
-    if (a == 1 || b == 1) { return 1; }
-    if (a == -1 && b == -1) { return -1; }
-    return 0;
-}
-
-// Łukasiewicz 强加法 min(1, a+b)；Kleene/Bochvar 遇 X 传播 X。
-fn add3(a: i32, b: i32, alg: u32) -> i32 {
-    if (alg == 1u) {
-        // 数值映射为 False=-1, Unknown=0, True=1，但 L3 的“真值”尺度是
-        // 0/0.5/1：min(1, a+b) 在 -1/0/1 编码下的阈值是 s >= 0 / s <= -2。
-        let s = a + b;
-        if (s >= 0) { return 1; }
-        if (s <= -2) { return -1; }
-        return 0;
-    }
-    if (a == 0 || b == 0) { return 0; }
-    if (a == 1 && b == 1) { return 1; }
-    return -1;
-}
-
-fn implies3(a: i32, b: i32, alg: u32) -> i32 {
-    if (alg == 0u) {
-        // Kleene：¬a ∨ b
-        return or3(not3(a), b, 0u);
-    }
-    if (alg == 2u) {
-        if (a == 0 || b == 0) { return 0; }
-        if (a == 1) { return b; }
-        return 1;
-    }
-    // Łukasiewicz：min(1, 1-a+b)。在 -1/0/1 编码下就是 b-a 的符号：
-    // >=0 → True，<=-2 → False，-1 → Unknown。
-    let d = b - a;
-    if (d >= 0) { return 1; }
-    if (d <= -2) { return -1; }
-    return 0;
-}
-
-fn equiv3(a: i32, b: i32, alg: u32) -> i32 {
-    return and3(implies3(a, b, alg), implies3(b, a, alg), alg);
-}
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    if (gid.x >= p.n_cases) { return; }
-
-    var vals: array<i32, 32>;
-    var x: u32 = gid.x;
-    for (var i: u32 = 0u; i < p.n_vars; i = i + 1u) {
-        let d = x % 3u;
-        // 与 trit-core 的赋值编号一致：0=False, 1=True, 2=Unknown。
-        if (d == 0u) { vals[i] = -1; }
-        else if (d == 1u) { vals[i] = 1; }
-        else { vals[i] = 0; }
-        x = x / 3u;
-    }
-
-    var st: array<i32, 64>;
-    var sp: u32 = 0u;
-    for (var pc: u32 = 0u; pc < p.n_instr; pc = pc + 1u) {
-        let ins = instr[pc];
-        let op = ins & 0xffu;
-        let arg = ins >> 8u;
-        if (op == 0u) {
-            st[sp] = -1;
-            sp = sp + 1u;
-        } else if (op == 1u) {
-            st[sp] = 0;
-            sp = sp + 1u;
-        } else if (op == 2u) {
-            st[sp] = 1;
-            sp = sp + 1u;
-        } else if (op == 3u) {
-            st[sp] = vals[arg];
-            sp = sp + 1u;
-        } else if (op == 4u) {
-            st[sp - 1u] = not3(st[sp - 1u]);
-        } else {
-            let b = st[sp - 1u];
-            let a = st[sp - 2u];
-            sp = sp - 1u;
-            if (op == 5u) {
-                st[sp - 1u] = and3(a, b, p.alg);
-            } else if (op == 6u) {
-                st[sp - 1u] = or3(a, b, p.alg);
-            } else if (op == 7u) {
-                st[sp - 1u] = add3(a, b, p.alg);
-            } else if (op == 8u) {
-                st[sp - 1u] = implies3(a, b, p.alg);
-            } else {
-                st[sp - 1u] = equiv3(a, b, p.alg);
-            }
-        }
-    }
-    out[gid.x] = u32(st[0] + 1);
-}
-"#;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Op {
-    Const(Ternary),
-    Var(u32),
-    Not,
-    And,
-    Or,
-    Add,
-    Implies,
-    Equiv,
-}
-
-fn encode(op: Op) -> u32 {
-    match op {
-        Op::Const(Ternary::False) => 0,
-        Op::Const(Ternary::Unknown) => 1,
-        Op::Const(Ternary::True) => 2,
-        Op::Var(i) => 3 | (i << 8),
-        Op::Not => 4,
-        Op::And => 5,
-        Op::Or => 6,
-        Op::Add => 7,
-        Op::Implies => 8,
-        Op::Equiv => 9,
-    }
-}
-
-fn compile(expr: &Expr, vars: &HashMap<String, u32>, out: &mut Vec<u32>) {
-    match expr {
-        Expr::Const(v) => out.push(encode(Op::Const(*v))),
-        Expr::Var(name) => out.push(encode(Op::Var(vars[name]))),
-        Expr::Not(a) => {
-            compile(a, vars, out);
-            out.push(encode(Op::Not));
-        }
-        Expr::And(a, b) => {
-            compile(a, vars, out);
-            compile(b, vars, out);
-            out.push(encode(Op::And));
-        }
-        Expr::Or(a, b) => {
-            compile(a, vars, out);
-            compile(b, vars, out);
-            out.push(encode(Op::Or));
-        }
-        Expr::Xor(a, b) => {
-            compile(a, vars, out);
-            compile(b, vars, out);
-            out.push(encode(Op::Add));
-        }
-        Expr::Implies(a, b) => {
-            compile(a, vars, out);
-            compile(b, vars, out);
-            out.push(encode(Op::Implies));
-        }
-        Expr::Equiv(a, b) => {
-            compile(a, vars, out);
-            compile(b, vars, out);
-            out.push(encode(Op::Equiv));
-        }
-    }
-}
 
 fn ternary_code(v: Ternary) -> i32 {
     match v {
@@ -231,190 +31,6 @@ fn ternary_code(v: Ternary) -> i32 {
         Ternary::Unknown => 0,
         Ternary::True => 1,
     }
-}
-
-fn alg_code(alg: Algebra) -> u32 {
-    match alg {
-        Algebra::Kleene => 0,
-        Algebra::Lukasiewicz => 1,
-        Algebra::Bochvar => 2,
-    }
-}
-
-struct Gpu {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    pipeline: wgpu::ComputePipeline,
-    layout: wgpu::BindGroupLayout,
-}
-
-async fn init_gpu() -> Option<Gpu> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter = instance
-        .request_adapter(&wgpu::RequestAdapterOptions::default())
-        .await
-        .ok()?;
-    eprintln!("GPU adapter: {}", adapter.get_info().name);
-    let limits = adapter.limits();
-    let (device, queue) = adapter
-        .request_device(&wgpu::DeviceDescriptor {
-            required_limits: limits,
-            ..Default::default()
-        })
-        .await
-        .ok()?;
-
-    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("gpu-exhaustive-wgsl"),
-        source: wgpu::ShaderSource::Wgsl(KERNEL.into()),
-    });
-    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("gpu-exhaustive-layout"),
-        entries: &[
-            wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::COMPUTE,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            },
-            wgpu::BindGroupLayoutEntry {
-                binding: 1,
-                visibility: wgpu::ShaderStages::COMPUTE,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            },
-            wgpu::BindGroupLayoutEntry {
-                binding: 2,
-                visibility: wgpu::ShaderStages::COMPUTE,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: false },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            },
-        ],
-    });
-    let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("gpu-exhaustive-pipeline-layout"),
-        bind_group_layouts: &[Some(&layout)],
-        immediate_size: 0,
-    });
-    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-        label: Some("gpu-exhaustive-pipeline"),
-        layout: Some(&pipeline_layout),
-        module: &shader,
-        entry_point: Some("main"),
-        compilation_options: Default::default(),
-        cache: None,
-    });
-    Some(Gpu {
-        device,
-        queue,
-        pipeline,
-        layout,
-    })
-}
-
-fn run_gpu(gpu: &Gpu, instr: &[u32], n_vars: u32, n_cases: u32, alg: Algebra) -> Vec<i32> {
-    use wgpu::util::DeviceExt;
-
-    let device = &gpu.device;
-    let queue = &gpu.queue;
-    let pipeline = &gpu.pipeline;
-    let layout = &gpu.layout;
-
-    let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("gpu-exhaustive-params"),
-        contents: bytemuck::cast_slice(&[
-            n_vars,
-            instr.len() as u32,
-            alg_code(alg),
-            n_cases,
-            0,
-            0,
-            0,
-            0,
-        ]),
-        usage: wgpu::BufferUsages::UNIFORM,
-    });
-    let instr_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("gpu-exhaustive-instr"),
-        contents: bytemuck::cast_slice(instr),
-        usage: wgpu::BufferUsages::STORAGE,
-    });
-    let out = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("gpu-exhaustive-out"),
-        size: (n_cases as usize * 4) as u64,
-        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-        mapped_at_creation: false,
-    });
-    let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("gpu-exhaustive-bind"),
-        layout,
-        entries: &[
-            wgpu::BindGroupEntry {
-                binding: 0,
-                resource: params.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 1,
-                resource: instr_buf.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 2,
-                resource: out.as_entire_binding(),
-            },
-        ],
-    });
-    let mut encoder =
-        device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-    {
-        let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &bind, &[]);
-        pass.dispatch_workgroups(n_cases.div_ceil(WORKGROUP), 1, 1);
-    }
-    queue.submit([encoder.finish()]);
-
-    let staging = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("gpu-exhaustive-staging"),
-        size: (n_cases as usize * 4) as u64,
-        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let mut copy = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-    copy.copy_buffer_to_buffer(&out, 0, &staging, 0, (n_cases as usize * 4) as u64);
-    queue.submit([copy.finish()]);
-
-    let slice = staging.slice(..);
-    slice.map_async(wgpu::MapMode::Read, |_| {});
-    device
-        .poll(wgpu::PollType::wait_indefinitely())
-        .expect("poll");
-    let mapped = slice.get_mapped_range().expect("map");
-    let values = mapped
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|b| match u32::from_le_bytes(*b) {
-            0 => -1,
-            1 => 0,
-            2 => 1,
-            other => panic!("bad GPU value code {other}"),
-        })
-        .collect();
-    drop(mapped);
-    staging.unmap();
-    values
 }
 
 fn count_value(values: &[i32], target: i32) -> usize {
@@ -445,7 +61,6 @@ fn expand_values(table: &TruthTable, declared: &[String], n_cases: usize) -> Vec
 }
 
 fn verify_case(
-    gpu: &Gpu,
     label: &str,
     expr: &Expr,
     declared: &[String],
@@ -469,17 +84,10 @@ fn verify_case(
     let cpu_values = expand_values(&table, declared, n_cases);
     let cpu_ms = start_cpu.elapsed().as_secs_f64() * 1000.0;
 
-    let var_index: HashMap<String, u32> = declared
-        .iter()
-        .enumerate()
-        .map(|(i, name)| (name.clone(), i as u32))
-        .collect();
-    let mut bytecode = Vec::new();
-    compile(expr, &var_index, &mut bytecode);
-
     let start_gpu = Instant::now();
-    let gpu_values = run_gpu(gpu, &bytecode, declared.len() as u32, n_cases as u32, alg);
+    let gpu_values = evaluate_assignments(expr, declared, alg).expect("GPU backend");
     let gpu_ms = start_gpu.elapsed().as_secs_f64() * 1000.0;
+    assert_eq!(gpu_values.len(), n_cases, "{label}: GPU row count");
 
     let mut mismatches = 0usize;
     for (i, (cpu, gpu)) in cpu_values.iter().zip(gpu_values.iter()).enumerate() {
@@ -529,19 +137,12 @@ fn main() {
         MAX_VARS,
         "expected exactly {MAX_VARS} vars, got {vars:?}"
     );
-    let n_cases = 3usize.pow(MAX_VARS as u32) as u32;
+    let n_cases = 3usize.pow(MAX_VARS as u32);
     eprintln!("vars={vars:?} cases={n_cases}");
 
-    let var_index: HashMap<String, u32> = vars
-        .iter()
-        .enumerate()
-        .map(|(i, name)| (name.clone(), i as u32))
-        .collect();
-    let mut bytecode = Vec::new();
-    compile(&expr, &var_index, &mut bytecode);
-    eprintln!("bytecode_len={} (stack max 64)", bytecode.len());
+    // 先做一次暖机，避免把设备初始化算进第一组读数。
+    let _ = evaluate_assignments(&expr, &vars, Algebra::Kleene).expect("GPU warmup");
 
-    let gpu = pollster::block_on(init_gpu()).expect("GPU init");
     let binary = HashSet::new();
 
     for alg in Algebra::ALL {
@@ -551,17 +152,14 @@ fn main() {
             table.variables, vars,
             "truth table variable order must match GPU mapping"
         );
-        assert_eq!(
-            table.values.len(),
-            n_cases as usize,
-            "truth table row count"
-        );
+        assert_eq!(table.values.len(), n_cases, "truth table row count");
         let cpu_values: Vec<i32> = table.values.iter().copied().map(ternary_code).collect();
         let cpu_ms = start_cpu.elapsed().as_secs_f64() * 1000.0;
 
         let start_gpu = Instant::now();
-        let gpu_values = run_gpu(&gpu, &bytecode, MAX_VARS as u32, n_cases, alg);
+        let gpu_values = evaluate_assignments(&expr, &vars, alg).expect("GPU backend");
         let gpu_ms = start_gpu.elapsed().as_secs_f64() * 1000.0;
+        assert_eq!(gpu_values.len(), n_cases, "GPU row count");
 
         let mut mismatches = 0usize;
         for (i, (cpu, gpu)) in cpu_values.iter().zip(gpu_values.iter()).enumerate() {
@@ -617,7 +215,7 @@ fn main() {
         for target in [Ternary::False, Ternary::True, Ternary::Unknown] {
             let expr = random_expr(&mut rng, &declared, 4);
             let label = format!("random_n_twelve alg={alg} target={target:?}");
-            verify_case(&gpu, &label, &expr, &declared, &binary, alg, target);
+            verify_case(&label, &expr, &declared, &binary, alg, target);
         }
     }
 

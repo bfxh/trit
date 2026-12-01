@@ -7,11 +7,18 @@
 //!
 //! Counts are `u128`; a subproblem with 128 or more free Boolean variables
 //! panics instead of wrapping.
+//!
+//! With the optional `gpu` feature, pure ternary exhaustive checks at 10–12
+//! variables are evaluated by [`gpu`] and fall back to the CPU oracle when no
+//! GPU adapter is available, binary variables are present, or constraints are
+//! non-empty.
 
 #![forbid(unsafe_code)]
 
 pub mod cnf;
 pub mod dpll;
+#[cfg(feature = "gpu")]
+pub mod gpu;
 pub mod oracle;
 pub mod policy;
 
@@ -155,6 +162,20 @@ pub fn crosscheck_under_with_limits(
     let dpll_time = start.elapsed();
 
     let start = Instant::now();
+    #[cfg(feature = "gpu")]
+    let exhaustive_count = {
+        let use_gpu = constraints.is_empty()
+            && binary.is_empty()
+            && (gpu::MIN_VARS..=gpu::MAX_VARS).contains(&vars.len());
+        if use_gpu {
+            gpu::count_exhaustive(expr, vars, alg, target).unwrap_or_else(|| {
+                oracle::count_exhaustive_under(expr, constraints, vars, binary, alg, target)
+            })
+        } else {
+            oracle::count_exhaustive_under(expr, constraints, vars, binary, alg, target)
+        }
+    };
+    #[cfg(not(feature = "gpu"))]
     let exhaustive_count =
         oracle::count_exhaustive_under(expr, constraints, vars, binary, alg, target);
     let exhaustive_time = start.elapsed();

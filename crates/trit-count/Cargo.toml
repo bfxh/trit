@@ -35,3 +35,8 @@ path = "src/main.rs"
 name = "gpu_exhaustive"
 path = "examples/gpu_exhaustive.rs"
 required-features = ["gpu"]
+
+[[test]]
+name = "gpu_backend"
+path = "tests/gpu_backend.rs"
+required-features = ["gpu"]
