@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Changed（标准：AGENT-TASK-STANDARD v2，S+/S 起评）
+
+- 把「高智商智能体任务标准」升级为「最强模型任务传输标准（S / S+）」：
+  最强模型主任务 **S 起评**；理论突破、Lean/Verus 形式化、跨实现复现、
+  跨 ≥3 模块的新抽象 **S+ 起评**；B/C 不得作为最强模型主任务。
+- S+ 在 S 的四门槛上追加三条硬门槛：**形式化/不可穷举域的独立 oracle**、
+  **复现或 Lean-only 精确缺口声明**、**对抗审查/反例搜索**；七门槛缺一不可。
+- 标准不绑定厂商/型号，任务卡不写「给 GPT/Claude/某型号」；级别是任务复杂度，
+  不是模型品牌。新增「只紧不松」棘轮：放宽门槛必须单独 RFC + 用户批准。
+- 修正失效门禁引用：`docs/specs/FRONTIER.md` 的 `scripts/frontier_gate.py`
+  改为实际可执行的 `cargo test -p trit-policy --test frontier_design`。
+- 验证：`python -I scripts/docs_hygiene.py` rc0；
+  `cargo test -p trit-policy --test frontier_design` **4/4** 通过。
+
 ### Added（lean/：Lean 4 验证锚点 trit-formal）
 
 - 新增 `lean/` 验证锚点（Lean 4.36.0 lake 工程）：与 `verus/`（trit-verified）
