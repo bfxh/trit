@@ -77,6 +77,7 @@ graph TD
     THASSIGNK["TritFormal.TriPlaneHeapAssignK<br/>K3/Ł3 and_assign / or_assign<br/>f1 · f2 · x_out 字级公式"]
     THASSIGNKB["TritFormal.TriPlaneHeapAssignKBridge<br/>未知平面逐位 · TailZero<br/>andAssignRawK / orAssignRawK 桥"]
     THASSIGNB["TritFormal.TriPlaneHeapAssignB<br/>B3 毒值 and_assign / or_assign<br/>x_out 字级 · andAssignRawB / orAssignRawB 桥"]
+    THASSIGND["TritFormal.TriPlaneHeapAssignDispatch<br/>Algebra 枚举分派<br/>both_binary · K3/Ł3/B3 分支"]
     TSET["TritFormal.TriPlaneSetAt<br/>setAt · trySet<br/>写后读 · 良构保持"]
     TSFRAME["TritFormal.TriPlaneSetFrame<br/>setAt frame<br/>异位读出不变"]
     TSCOMM["TritFormal.TriPlaneSetComm<br/>不同索引写入交换<br/>ones / unknowns 位 · get"]
@@ -128,6 +129,7 @@ graph TD
     ROOT --> THASSIGNK
     ROOT --> THASSIGNKB
     ROOT --> THASSIGNB
+    ROOT --> THASSIGND
     ROOT --> TSET
     ROOT --> TSFRAME
     ROOT --> TSCOMM
@@ -195,6 +197,9 @@ graph TD
     THASSIGNK --> THREPL
     THASSIGNKB --> THASSIGNK
     THASSIGNB --> THASSIGNK
+    THASSIGND --> THASSIGNB
+    THASSIGND --> THASSIGNK
+    THASSIGND --> THASSIGN
     TSET --> THEAP
     TSET --> TWORD
     TSFRAME --> TSET
@@ -332,6 +337,7 @@ graph TD
 | `TriPlaneHeapAssignKBridge.*_unknownBit_of_lt` / `*_unknownBit_of_ge` / `*_tailZero` / `*_toPacked` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 K3/Ł3 分支 | `bulk.rs` | 归一后未知平面有效位等于 `!(o1 & o2) & !(f1 \| f2)`（与）或 `!(o1 \| o2) & !(f1 & f2)`（或），`len` 之后为 `false`；保持 `TailZero`，嵌入 `Packed` 后等于 `Packed.andAssignRawK` / `orAssignRawK` |
 | `TriPlaneHeapAssignB.b3UnknownWord` / `b3AndOnesWord` / `b3OrOnesWord` / `andAssignB` / `orAssignB` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 B3 毒值分支 | `bulk.rs` | 逐字 `x_out = (x1 \| x2) & m`，与用 `o_out = (o1 & o2) & !x_out & m`、或用 `o_out = (o1 \| o2) & !x_out & m`；`unknowns` 写回后走 `replace_unknowns` 全零归一 |
 | `TriPlaneHeapAssignB.*_getLsbD` / `*_unknownBit_of_lt` / `*_onesBit_of_lt` / `*_of_ge` / `*_wellFormed` / `*_tailZero` / `*_toPacked` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 B3 毒值分支 | `bulk.rs` | 单字逐位公式；有效位未知平面等于两堆逐位或，`ones` 等于两堆逐位与/或再屏蔽未知位，`len` 之后为 `false`；保持 `TailZero`，嵌入 `Packed` 后等于 `Packed.andAssignRawB` / `orAssignRawB` |
+| `TriPlaneHeapAssignDispatch.Algebra` / `bothBinary` / `andAssign` / `orAssign` / `*_of_not_both` / `*_len` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 `both_binary` + `Algebra` 分派 | `bulk.rs` | `both_binary` 两侧都无未知平面时走纯二值公式并忽略算法；否则 `Bochvar` 走 B3、`Kleene` / `Lukasiewicz` 走 K3/Ł3，分派结果保持 `len` |
 | `TriPlaneHeapTail.tailZero_mk` / `setAt_tailZero` / `trySet_tailZero` | `bulk.rs::TriVec` 的 `last_mask` 尾部清零不变式 | `bulk.rs` | `len` 之后两条字平面为 `false` 时构造 `TailZero`；`setAt` / `trySet` 只改有效位，保持尾部清零 |
 | `TriPlaneSetAt.setAt` / `trySet` | `bulk.rs::TriVec::try_set` | `bulk.rs` | 纯函数写入：`False` / `True` 清置 `ones` 位并清 `unknowns` 位；`Unknown` 惰性分配并置 `unknowns` 位；越界 `none` |
 | `TriPlaneSetAt.get_setAt_self` / `setAt_wellFormed` | `bulk.rs::TriVec::get` + `try_set` 良构 | `bulk.rs` | 有效位写后读 = 写入值；写入保持两条字列表长度与 `wordCount` 不变式 |
@@ -676,6 +682,7 @@ decodeBE? cs =
 | TriPlaneHeapAssignKBridge | `andAssignK_toPacked` / `orAssignK_toPacked` | 字级结果嵌入 `Packed` 后分别等于 `Packed.andAssignRawK` / `orAssignRawK` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 K3/Ł3 分支 |
 | TriPlaneHeapAssignB | `b3UnknownWord_getLsbD` / `b3AndOnesWord_getLsbD` / `b3OrOnesWord_getLsbD` | 单字 `unknowns` 逐位等于 `(x1 \| x2) & active`；`ones` 逐位等于 `(o1 & o2)` 或 `(o1 \| o2)` 再与 `!(x1 \| x2) & active` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 B3 分支 |
 | TriPlaneHeapAssignB | `*_wellFormed` / `*_unknownBit_of_lt` / `*_onesBit_of_lt` / `*_of_ge` / `*_tailZero` / `*_toPacked` | B3 结果保持字数与尾部清零；有效位未知平面等于两堆逐位或，`ones` 等于两堆逐位与/或再屏蔽未知位；嵌入 `Packed` 后等于 `Packed.andAssignRawB` / `orAssignRawB` | `bulk.rs::TriVec::and_assign` / `or_assign` 的 B3 分支 |
+| TriPlaneHeapAssignDispatch | `bothBinary_eq_true_iff` / `andAssign_binary` / `orAssign_binary` / `*_of_not_both` / `*_len` | `bothBinary` 为真时忽略算法走纯二值公式；非二值时 `Bochvar` 精确落到 B3、`Kleene` / `Lukasiewicz` 精确落到 K3/Ł3；分派保长 | `bulk.rs::TriVec::and_assign` / `or_assign` 的 `Algebra` 分派 |
 | TriPlaneHeapTail | `tailZero_mk` | 用两条字平面构造 `HeapVec` 时，`len` 之后均为 `false` 即得 `TailZero` | `bulk.rs::TriVec` 的 `last_mask` |
 | TriPlaneHeapTail | `setAt_tailZero` / `trySet_tailZero` | 有效位 `setAt` 与成功的 `trySet` 保留 `len` 之后的尾部清零 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetAt | `trySet_of_lt` / `trySet_of_ge` | `i < len` 返回 `some (setAt ...)`，否则 `none` | `bulk.rs::TriVec::try_set` |
@@ -816,7 +823,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   或用 `o_out = (o1 | o2) & !x_out`，证单字逐位公式、字数保持、有效位未知平面
   等于两堆逐位或、`ones` 再屏蔽未知位，并把全零未知平面交给 `replace_unknowns`
   归一；同时证 `len` 之后清零、`TailZero` 保持与嵌入 `Packed` 后等于
-  `Packed.andAssignRawB` / `orAssignRawB`；`TriPlaneSetAt` 补
+  `Packed.andAssignRawB` / `orAssignRawB`；`TriPlaneHeapAssignDispatch` 再补控制流：
+  `bothBinary` 判两侧是否都无未知平面，真时忽略 `Algebra` 走纯二值公式，
+  假时 `Bochvar` 走 B3、`Kleene` / `Lukasiewicz` 走 K3/Ł3，并证分派结果保长；
+  `TriPlaneSetAt` 补
   `try_set` 的纯函数写入 `setAt` / `trySet`、写后读 `get_setAt_self` /
   `get?_setAt_self`、良构保持 `setAt_wellFormed` / `trySet_wellFormed`，以及
   `Unknown` 惰性分配与纯二值 `unknowns = none` 保持；`TriPlaneSetFrame` 补
@@ -879,9 +889,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   时两位都已知 +1、一已知一未知不变、两位都未知 -1，相反顺序由计数交换性回收，
   并提升到连续两次成功的 `trySet`。覆盖 `clearUnknowns` 的全零折回 `None` 与
   `ensureUnknowns` 的惰性分配分支。**没有**建模
-  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派
-  （`and_assign` / `or_assign` 的 `both_binary`、K3/Ł3、B3 三个分支已建模；
-  `Algebra` 枚举分派本身、`&mut self` 的原地写回时序不建模；`replace_unknowns`
+  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`&mut self` 的原地写回时序
+  （`and_assign` / `or_assign` 的 `both_binary`、K3/Ł3、B3 三个分支与 `Algebra` 枚举
+  分派均已建模；`replace_unknowns`
   的全零归一已由 `TriPlaneHeapReplaceUnknowns` 建模）、`u64` 的通用算术移位/溢出
   （`last_mask` 的 `(1 << (len % 64)) - 1` 已在 `TriPlaneLastMask` 中建模）、`last_mask` 的原地写回与 `&mut self` 的别名 / 借用 / 写回时序
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
