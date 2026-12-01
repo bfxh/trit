@@ -15,9 +15,10 @@ trit-formal / TriPlaneSetCommHeapUnknown.lean
 `ones` 与 `unknowns` 两侧都由 `toPacked_setAt_setAt_comm` 的函数相等收回，
 最后用 `HeapVec.mk.injEq` 合成整堆等式。
 
-边界：只覆盖两步都写 `Unknown`；不覆盖写已知值时 `some p` 可能折回 `none`
-的归一分支，也不建模 `&mut self` 的别名 / 借用 / 写回时序、`Vec` 容量 /
-扩容与 `last_mask` 原地修改。
+边界：只覆盖两步都写 `Unknown`；写已知值时 `some p` 可能折回 `none`
+的归一分支由 `TriPlaneSetCommHeapKnown` 覆盖；本文件也不建模
+`&mut self` 的别名 / 借用 / 写回时序、`Vec` 容量 / 扩容与 `last_mask`
+原地修改。
 -/
 
 import TritFormal.TriPlaneSetCommHeapBinary
