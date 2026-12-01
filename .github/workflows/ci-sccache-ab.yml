@@ -9,13 +9,15 @@ permissions:
 
 jobs:
   build:
-    name: trit-build lean build (${{ contains(github.event.head_commit.message, '[sccache-on]') && 'sccache-on' || 'sccache-off' }})
+    name: trit-build lean build (rust-cache + sccache A/B)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: 0
-      SCCACHE_GHA_ENABLED: ${{ contains(github.event.head_commit.message, '[sccache-on]') && 'true' || 'false' }}
+      AB_MODE: ${{ contains(github.event.head_commit.message, '[ab:sccache') && 'sccache' || 'cache-only' }}
+      AB_CACHE_KEY: ${{ contains(github.event.head_commit.message, '[ab:sccache-miss2]') && 'ab-sccache-v2' || contains(github.event.head_commit.message, '[ab:sccache]') && 'ab-sccache-v1' || 'ab-cache-only-v1' }}
+      SCCACHE_GHA_ENABLED: ${{ contains(github.event.head_commit.message, '[ab:sccache') && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -23,17 +25,24 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ env.AB_CACHE_KEY }}
+
       - name: Install sccache
-        if: ${{ contains(github.event.head_commit.message, '[sccache-on]') }}
+        if: ${{ env.AB_MODE == 'sccache' }}
         uses: mozilla-actions/sccache-action@d651010b8da762cde178750d8eda7b5febfe147a # v0.0.9
         with:
           version: "v0.19.0"
+
+      - name: Show A/B mode
+        run: echo "mode=$AB_MODE cache_key=$AB_CACHE_KEY"
 
       - name: Fetch dependencies
         run: cargo fetch --locked
 
       - name: Build with sccache
-        if: ${{ contains(github.event.head_commit.message, '[sccache-on]') }}
+        if: ${{ env.AB_MODE == 'sccache' }}
         env:
           RUSTC_WRAPPER: sccache
         run: |
@@ -43,7 +52,7 @@ jobs:
           sccache --show-stats
 
       - name: Build without sccache
-        if: ${{ !contains(github.event.head_commit.message, '[sccache-on]') }}
+        if: ${{ env.AB_MODE == 'cache-only' }}
         run: |
           set -euo pipefail
           /usr/bin/time -f 'BUILD_SECONDS=%e' cargo build -p trit-build --profile lean --locked
