@@ -22,6 +22,7 @@ import TritFormal.TriPlaneSetFrame
 import TritFormal.TriPlaneSetComm
 import TritFormal.TriPlaneSetCommPacked
 import TritFormal.TriPlaneSetCommHeapBinary
+import TritFormal.TriPlaneSetCommHeapUnknown
 import TritFormal.TriPlaneTrySetFrame
 import TritFormal.TriPlaneTrySetApi
 import TritFormal.TriPlaneTrySetBind
@@ -49,7 +50,7 @@ import TritFormal.BalancedString
 打包、尾部 mask、`set` 写入与 `try_from_binary` 字数/尾部语义，`try_get` /
 `try_set` / `try_word` 的索引错误与 64 lane 读出对齐、`is_binary` / `to_bools`
 二值解包、`from_bools` / `from_ternary` 打包与 `count_unknowns` 计数，以及
-`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed` 与计数交换性 / `trySet` 双写 `bind` 的成功与越界 iff / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，以及连续写已知值的 -2 / -1 / 不变增量，并覆盖 verus 未及的
+`and_assign` / `or_assign` 的长度检查、良构不变式与整向量原始字级效果、`WordSlice` 的 `u64` 打包、位运算、常量、索引、强运算、蕴含/等价、popcount、`Vec<u64>` 堆布局视图、`count_unknowns` 的跨字求和（含尾字）与堆布局桥、`TailZero` 的构造与写入保持，以及 `try_set` 的纯函数写入 / 写后读 / 良构保持 / `setAt` frame / 不同索引写入的位与读出交换性 / `Packed` 视图与计数交换性 / 纯二值堆 `unknowns = none` 上不同索引写已知值的整堆结构交换 / 两步都写 `Unknown` 的整堆结构交换 / `trySet` 成功路径异位 frame / `trySet` 结果 iff 与本位写后读 / `trySet` 两次成功写入的读出、`Packed` 与计数交换性 / `trySet` 双写 `bind` 的成功与越界 iff / 同字 last-write-wins 与 `ones` / `unknowns` 两平面结构覆盖、`setAt` / `trySet` 与 `toPacked` 的写入桥、写入后的 `countUnknowns` 桥、`setAt` 四类增量与 `trySet` 成功路径四类增量，两个不同索引连续写 `Unknown` 的精确 +2 / +1 / 不变增量，以及连续写已知值的 -2 / -1 / 不变增量，并覆盖 verus 未及的
 **L-数制层**（平衡三进制求值唯一性、行波加法器正确性、`encode` / `decode`
 全域往返、字符层空串/非法字符/i64 溢出）。三值表由 `GeneratedTables` 自动从 Rust 生成，
 `scripts/lean_align.py` 负责比对。
@@ -85,6 +86,7 @@ TritFormal
 ├── TritFormal.TriPlaneSetComm  不同索引写入 / ones · unknowns 位与 get 交换
 ├── TritFormal.TriPlaneSetCommPacked  不同索引 setAt 的 Packed 视图 / 计数交换
 ├── TritFormal.TriPlaneSetCommHeapBinary  纯二值堆不同索引写入 / 整堆结构交换
+├── TritFormal.TriPlaneSetCommHeapUnknown  两步写 Unknown 的整堆结构交换
 ├── TritFormal.TriPlaneTrySetFrame  trySet 成功路径 frame / 异位 get / get?
 ├── TritFormal.TriPlaneTrySetApi  trySet 结果 iff / 成功 vs 越界 / 本位写后读
 ├── TritFormal.TriPlaneTrySetBind  trySet 双写 bind / 成功 iff / 越界 iff
