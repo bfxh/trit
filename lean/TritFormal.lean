@@ -71,7 +71,7 @@ TritFormal
 ├── TritFormal.TriPlaneSetFrame  写入 frame / 异位读出不变
 ├── TritFormal.TriPlaneHeapTail  TailZero 构造 / setAt / trySet 保持
 ├── TritFormal.TriPlaneSetUpdate  同字重复写入 / last-write-wins / 幂等
-├── TritFormal.TriPlaneSetStruct  同字重复写入结构等式 / ones / unknowns
+├── TritFormal.TriPlaneSetStruct  同字重复写入结构等式 / 整堆 / trySet
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
