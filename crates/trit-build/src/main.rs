@@ -37,6 +37,7 @@ mod decode;
 mod direct;
 mod egraph;
 mod gpu;
+mod hash;
 mod hdl;
 mod parallel;
 mod rail;
@@ -46,6 +47,7 @@ mod store;
 mod trb;
 mod verilog;
 use anyhow::{Context, Result, bail};
+pub(crate) use hash::hash64;
 use serde_json::{Value, json};
 
 use parallel::{parse_prefer, run_parallel};
@@ -144,16 +146,6 @@ fn parse_source(text: &str, path: &Path) -> Result<String> {
         expression = Some(line.to_string());
     }
     expression.with_context(|| format!("{}: 文件里没有表达式", path.display()))
-}
-
-fn hash64(bytes: &[u8]) -> u64 {
-    // FNV-1a：稳定、无依赖。只作缓存键/完整性对照，不是密码学散列。
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }
 
 fn hex(hash: u64) -> String {
