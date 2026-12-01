@@ -19,6 +19,7 @@ import TritFormal.TriPlaneLastMask
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapCount
 import TritFormal.TriPlaneHeapNot
+import TritFormal.TriPlaneHeapAssignBinary
 import TritFormal.TriPlaneSetAt
 import TritFormal.TriPlaneSetFrame
 import TritFormal.TriPlaneSetComm
@@ -87,6 +88,7 @@ TritFormal
 ├── TritFormal.TriPlaneHeap  Vec<u64> 堆布局 / HeapVec / toPacked
 ├── TritFormal.TriPlaneHeapCount  堆布局 count_unknowns / 尾字清零桥
 ├── TritFormal.TriPlaneHeapNot  字级 not / mask_of 清零 / TailZero 保持 / toPacked 桥
+├── TritFormal.TriPlaneHeapAssignBinary  纯二值 and_assign / or_assign 字级掩码 / toPacked 桥
 ├── TritFormal.TriPlaneSetAt  try_set 纯函数写入 / 写后读 / 良构保持
 ├── TritFormal.TriPlaneSetFrame  写入 frame / 异位读出不变
 ├── TritFormal.TriPlaneSetComm  不同索引写入 / ones · unknowns 位与 get 交换
