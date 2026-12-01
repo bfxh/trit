@@ -1,0 +1,83 @@
+name: GPU
+
+# 自托管 GPU runner 的专用门。GitHub 托管的 Windows runner 没有物理 GPU，
+# 只能跑 WARP 软件后端；完整 n=12 穷举在软件后端上没有测量价值。
+#
+# PR 默认不跑：self-hosted runner 执行的是 PR 代码，必须由维护者手动打
+# `gpu` 标签作为信任信号；push 到 main 和手动 dispatch 也跑，保证基线不烂。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "crates/trit-count/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/gpu.yml"
+  pull_request:
+    types: [labeled]
+    paths:
+      - "crates/trit-count/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/gpu.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  gpu-count:
+    name: Windows GPU / exhaustive n=12
+    # 自定义标签 gpu 必须由 self-hosted runner 注册时添加；详见
+    # docs/engineering/GPU-TEST-VECTORS.md。
+    runs-on: [self-hosted, windows, x64, gpu]
+    timeout-minutes: 30
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       contains(github.event.pull_request.labels.*.name, 'gpu'))
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
+
+      - name: Verify physical GPU adapter
+        shell: powershell
+        run: |
+          if (-not (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
+            throw "nvidia-smi not found: the self-hosted 'gpu' runner has no NVIDIA driver"
+          }
+          nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: nextest@0.9.148
+
+      # 这一条同时跑 gpu_backend 的逐例对拍和 crosscheck 的 n=12 路径，
+      # nextest 的 summary 就是真实墙钟读数。
+      - name: Test (nextest, gpu feature)
+        run: cargo nextest run -p trit-count --features gpu --locked
+
+      - name: GPU exhaustive readout
+        run: cargo run -p trit-count --features gpu --example gpu_exhaustive --release --locked
+
+      - name: Clippy (gpu feature)
+        run: cargo clippy -p trit-count --features gpu --all-targets --locked -- -D warnings
