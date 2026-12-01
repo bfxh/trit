@@ -90,6 +90,10 @@ theorem withNormUnknowns_len (a : HeapVec) (onesWord unknownWord : Nat → Word6
 theorem andAssignK_len (a b : HeapVec) (hlen : a.len = b.len) :
     (andAssignK a b hlen).len = a.len := rfl
 
+@[simp]
+theorem orAssignK_len (a b : HeapVec) (hlen : a.len = b.len) :
+    (orAssignK a b hlen).len = a.len := rfl
+
 /-- `replaceUnknowns (some ws) = some p` 只能是原样保留。 -/
 theorem replaceUnknowns_some_inj {ws p : WordVec}
     (h : replaceUnknowns (some ws) = some p) : ws = p := by
