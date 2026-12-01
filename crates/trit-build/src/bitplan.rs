@@ -385,13 +385,13 @@ mod tests {
             "12 vars: simplify {simplify:?} + rewrite {rewrite:?}（规则 {} 条）+ equivalence {check:?}",
             rules.len()
         );
-
-        // 序列化/哈希：算表变快后它们才是大头。
         let started = std::time::Instant::now();
-        let csv = crate::artifacts::truth_csv(&vars, &fast);
+        let mut csv = Vec::new();
+        crate::artifacts::write_truth_csv(&mut csv, &vars, &fast).unwrap();
         let csv_time = started.elapsed();
         let started = std::time::Instant::now();
-        let _lookup = crate::artifacts::lookup_c(&vars, &fast, Algebra::Kleene);
+        let mut lookup = Vec::new();
+        crate::artifacts::write_lookup_c(&mut lookup, &vars, &fast, Algebra::Kleene).unwrap();
         let lookup_time = started.elapsed();
         trit_log::error!(
             "12 vars: truth_csv {csv_time:?}（{} B）+ lookup.c {lookup_time:?}",
