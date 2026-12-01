@@ -66,6 +66,7 @@ graph TD
     TSHAPE["TritFormal.TriPlaneShape<br/>check_shape · ShapeError<br/>and_assign / or_assign 形状检查"]
     TASSIGN["TritFormal.TriPlaneAssign<br/>WellFormed 良构不变式<br/>原始字级 and_assign / or_assign"]
     TWORD["TritFormal.TriPlaneWord<br/>Word64 · pack · WordBits<br/>位运算 · 常量 · checked_get · bit % 64"]
+    TLAST["TritFormal.TriPlaneLastMask<br/>last_mask · mask_of<br/>整字全 1 · +64 不变 · 逐位保低清零"]
     TWALG["TritFormal.TriPlaneWordAlgebra<br/>strong_add · strong_and<br/>implies · equiv"]
     TWCOUNT["TritFormal.TriPlaneWordCount<br/>BitPlane::count_ones<br/>count_unknowns 单字桥 / 跨字求和含尾字"]
     THEAP["TritFormal.TriPlaneHeap<br/>WordVec · HeapVec<br/>toPacked · u64 字列表堆布局"]
@@ -110,6 +111,7 @@ graph TD
     ROOT --> TSHAPE
     ROOT --> TASSIGN
     ROOT --> TWORD
+    ROOT --> TLAST
     ROOT --> TWALG
     ROOT --> TWCOUNT
     ROOT --> THEAP
@@ -161,6 +163,9 @@ graph TD
     TSHAPE --> TP
     TASSIGN --> TSHAPE
     TWORD --> TA
+    TLAST --> TWORD
+    TLAST --> TBIN
+    TLAST --> TP
     TWALG --> TWORD
     TWCOUNT --> TWORD
     TWCOUNT --> TBOOL
@@ -222,6 +227,7 @@ graph TD
     style TBIN fill:#eaf5ea,stroke:#4f8a4f
     style TASSIGN fill:#eaf5ea,stroke:#4f8a4f
     style TWORD fill:#eaf5ea,stroke:#4f8a4f
+    style TLAST fill:#eaf5ea,stroke:#4f8a4f
     style TWALG fill:#eaf5ea,stroke:#4f8a4f
     style TWCOUNT fill:#eaf5ea,stroke:#4f8a4f
     style THEAP fill:#eaf5ea,stroke:#4f8a4f
@@ -287,6 +293,7 @@ graph TD
 | `TriPlaneWordAlgebra.implies*` / `equiv*` | `bits.rs::TriBit::implies` / `equiv` | `bits.rs` | K3 材料蕴含、B3 毒值蕴含、Ł3 MV 蕴含；等价按 `(a⇒b) ∧ (b⇒a)` 组合 |
 | `TriPlaneWord.checkedGet` / `getWrapped` / `planeBit` / `checkedPlaneBit` | `bits.rs::TriBit::get` / `checked_get` 与 `BitPlane::bit` / `checked_bit` | `bits.rs` | `bit < 64` 取有效位；`getWrapped` / `planeBit` 按 `bit % 64` 环绕；越界 `checked_*` 返回 `none` |
 | `TriPlaneWord.withBit` / `checkedWithBit` | `bits.rs::BitPlane::with_bit` / `checked_with_bit` | `bits.rs` | `1u64 << (bit % 64)` 的单比特构造；`checked_with_bit` 在 `bit >= 64` 返回 `none` |
+| `TriPlaneLastMask.lastMask` / `maskWidth` / `maskOf` / `lastMask_getLsbD` / `maskOf_getLsbD` / `lastMask_and_getLsbD` | `bulk.rs::last_mask` / `mask_of` | `bulk.rs` | `len % 64 = 0` 时全 1，否则 `(1 << r) - 1`；`last_mask` 的 +64 不变；`x &&& last_mask` 保低清零；`mask_of` 逐位等于全局 `active` |
 | `TriPlaneWordCount.countOnes` | `bits.rs::BitPlane::count_ones` | `bits.rs` | 64 位字内 1 的个数；上界 64，零字 / 全 1 字分别 0 / 64 |
 | `TriPlaneWordCount.countUnknowns_of_len_64` | `bulk.rs::TriVec::count_unknowns` 的单字分支 | `bulk.rs` | `Packed.len = 64` 时未知平面有效位计数 = 打包字 `countOnes` |
 | `TriPlaneWordCount.sumCountOnes` / `countUnknowns_of_words` | `bulk.rs::TriVec::count_unknowns` 的跨字求和 | `bulk.rs` | `len = 64 * words.length` 且逐字 lane 与未知平面一致时，有效位未知计数 = 每字 `countOnes` 之和 |
@@ -615,6 +622,9 @@ decodeBE? cs =
 | TriPlaneWord | `allOnes_getElem` / `planeBit_of_lt` | 全 1 平面逐位为真；`bit` 在有效位等于原平面位 | `bits.rs::BitPlane::bit` |
 | TriPlaneWord | `withBit_getLsbD` / `withBit_getLsbD_of_lt` / `planeBit_withBit` | `with_bit` 只在第 `bit % 64` 位为真，其余位为假 | `bits.rs::BitPlane::with_bit` |
 | TriPlaneWord | `withBit_mod` / `checkedWithBit_of_lt` / `checkedWithBit_of_ge` | `bit % 64` 环绕；`checked_with_bit` 的 `some` / `none` 分支 | `bits.rs::BitPlane::checked_with_bit` |
+| TriPlaneLastMask | `lastMask_of_mod_zero` / `lastMask_of_mod_ne_zero` / `lastMask_add_64` | 整字全 1；否则 `(1 << (len % 64)) - 1`；掩码只依赖 `len % 64` | `bulk.rs::last_mask` |
+| TriPlaneLastMask | `lastMask_getLsbD` / `lastMask_getLsbD_of_lt` / `lastMask_getLsbD_of_le` / `lastMask_and_getLsbD` | 低 `maskWidth` 位为真、尾部为假；`x &&& last_mask` 保低清零 | `bulk.rs::last_mask` / `try_from_binary` |
+| TriPlaneLastMask | `maskOf_getLsbD` | 最后一个字用 `last_mask`，其余全 1；逐位等于全局 `active len (w*64+j)` | `bulk.rs::mask_of` |
 | TriPlaneWordCount | `countOnes_le_64` / `countOnes_zero` / `countOnes_allOnes` | popcount 上界与零字 / 全 1 字边界 | `bits.rs::BitPlane::count_ones` |
 | TriPlaneWordCount | `countOnes_eq_zero_iff` / `countUnknowns_of_len_64` | popcount 为零的逐位判定；`len = 64` 时与 `countUnknowns` 的单字桥 | `bits.rs::BitPlane::count_ones` / `bulk.rs::count_unknowns` |
 | TriPlaneWordCount | `countP_flattenWords` / `countUnknowns_of_words` | 每字展开后的 `countP` = 逐字 `countOnes` 之和；整字 `len` 下 `count_unknowns` 的跨字求和 | `bulk.rs::count_unknowns` |
@@ -737,7 +747,9 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `countOnes` 的上界 / 零字 / 全 1 字边界，证 `len = 64` 时未知平面有效位计数
   等于打包字的 `countOnes`，并用 `sumCountOnes` 把 `count_unknowns` 扩到
   `len = 64 * words.length` 的整字跨字求和，`countUnknowns_of_words_of_le`
-  再借助尾部补零把结论延拓到任意 `len`（含最后一个不满 64 位的尾字）；`TriPlaneHeap` 补 `Vec<u64>` 字列表、
+  再借助尾部补零把结论延拓到任意 `len`（含最后一个不满 64 位的尾字）；`TriPlaneLastMask`
+  把 `last_mask` / `mask_of` 固定成位运算：整字全 1、非整字 `(1 << (len % 64)) - 1`、
+  `+64` 不变，`x &&& last_mask` 保低清零，`mask_of` 逐位等于全局 `active`；`TriPlaneHeap` 补 `Vec<u64>` 字列表、
   `len + ones + Option unknowns` 堆布局、`WellFormed` 的 `wordCount` 字数不变式，
   以及按 `len` 掩码嵌入 `Packed` 后有效位 / 尾部位的读出桥；`TriPlaneHeapCount`
   再把 `count_unknowns` 接到堆布局：`None` 为 0、`Some` 为逐字 `countOnes` 之和，
@@ -804,8 +816,8 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   时两位都已知 +1、一已知一未知不变、两位都未知 -1，相反顺序由计数交换性回收，
   并提升到连续两次成功的 `trySet`。覆盖 `clearUnknowns` 的全零折回 `None` 与
   `ensureUnknowns` 的惰性分配分支。**没有**建模
-  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的算术移位/溢出、
-  Rust 侧 `last_mask` 的具体位掩码计算与原地写回（`TailZero` 已能构造 / 保持，但不等于 `last_mask` 的位运算模型）、`&mut self` 的别名 / 借用 / 写回时序
+  `Option<Vec<u64>>` 的堆分配与 `Vec` 容量/扩容、`Algebra` 枚举分派、`u64` 的通用算术移位/溢出
+  （`last_mask` 的 `(1 << (len % 64)) - 1` 已在 `TriPlaneLastMask` 中建模）、`last_mask` 的原地写回与 `&mut self` 的别名 / 借用 / 写回时序
   与 `ShapeError` 的 `Display` / `Error` trait；这些仍由 `verus` 的 bulk 证明承担。
 - **编码层边界**：`encodeNat` / `encodeInt` 证的是**数学编码函数**与
   `eval` 的往返；`BalancedString` 进一步把字符解析、空串、非法字符与 i64
