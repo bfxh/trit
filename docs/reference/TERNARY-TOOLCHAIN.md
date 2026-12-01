@@ -267,21 +267,29 @@ trit-build big.tri --out out --full   # 12 变量 = 531,441 行；下面的 CSV/
 重写跑到**不动点**（无新合并即停；`--egraph-rounds` 上限、`--egraph-node-limit` 兜底），
 提取支持 `--cost nodes|gates` 两种代价模型；整条链再用穷举复核一次。
 一轮内的多次合并先累积为 `union_raw`，轮末统一 `rebuild` 一次；`rebuild` 扫描时不再整段
-clone 每个 e-class 的 kind 列表。release 本机 `bench_egraph_large`（2026-12-01）：
-平衡式 2047 nodes → 172 e-classes、8 轮，**1.83 ms**（旧实现每次合并都 rebuild：6.73 ms）；
-宽因子式 1199 nodes → 253 e-classes、3 轮，**1.23 ms**（旧 8.94 ms）。12 变量小表达式
-的 e-graph 仍在 164 µs 量级，收益随一轮内合并数增长。
+clone 每个 e-class 的 kind 列表。`batch_rebuild_matches_per_union_rebuild_on_random_expressions`
+用 64 个确定性随机表达式（6 变量、深度 5）加一个固定宽因子式，在三代数下分别与旧“每次
+`union` 都 rebuild”的时序做逐赋值语义差分，作为批量路径的回归护栏。
 
-实测（release，本机 24 逻辑核，2026-11-08；下表是 `--full` 模式，CSV/lookup 仍会写盘）：
+release 本机多次重复（旧/新各 5 次以上，2026-12-01）：
+
+| 项 | 旧实现（每次合并都 rebuild） | 批量 rebuild |
+|---|---|---|
+| 平衡式 2047 nodes / 172 e-classes / 8 轮 | 7.81–9.14 ms（中位 7.93） | **1.75–1.89 ms（中位 1.80）** |
+| 宽因子式 1199 nodes / 253 e-classes / 3 轮 | 10.84–12.31 ms（中位 11.35） | **1.21–2.01 ms（中位 1.27）** |
+
+12 变量小表达式的 e-graph 仍在 164 µs 量级，收益随一轮内合并数增长。
+
+实测（release，本机 24 逻辑核，2026-12-01 重复 5 次以上；下表是 `--full` 模式，CSV/lookup 仍会写盘）：
 
 | 项 | 读数 |
 |---|---|
 | 12 变量算表 | 标量 **297 ms** → 位并行 1 线程 **23.7 ms** → 24 线程 **3.74 ms**（对单线程位并行 **6.3×**） |
 | e-graph | 饱和 true；清单记录 rounds / e-nodes / cost / nodes；默认 64 轮上限通常 2–3 轮收敛 |
 | 化简 / 重写 / 等价复核 | 23 µs / 164 µs / 11.6 ms |
-| `truth.csv` / `lookup.c` 序列化 | **35 ms（19.6 MB）/ 0.6 ms**（2026-12-01，去掉逐单元格 `to_string`/`format!` 分配后；旧 59 ms / 19 ms） |
+| `truth.csv` / `lookup.c` 序列化 | **37.5–38.9 ms（中位 38.3，19.6 MB）/ 0.85–1.00 ms（中位 0.97）**（旧 58.5–59.9 ms / 19.3–19.8 ms） |
 | CLI 端到端（12 变量） | release **0.17–0.23 s**（多次运行落在 CSV/写盘噪声内，不主张 E2E 加速） |
-| 产物 | 与 M2 **逐字节相同**（`truth.csv` / TRB2 / `lookup.c`） |
+| 产物 | 与改动前**逐字节相同**：12 变量 full 的 6 个产物 SHA-256 一致；10 表达式 × 3 代数共 30 组旧/新产物也逐字节一致 |
 | 规则集 | 18 条；K3 过 17 条，Ł3 少 `implies-elim`，B3 少吸收律——全部逐条自证 |
 
 **顺带修正的语义坑**：`Expr::Xor` 在本仓是**强加法 ⊕**，K3/B3 下 U 传染
@@ -290,6 +298,7 @@ clone 每个 e-class 的 kind 列表。release 本机 `bench_egraph_large`（202
 
 **M3 仍未做（如实）**
 - full 模式算表已不是瓶颈：端到端时间在 CSV / `lookup.c` / FNV 哈希 / 写 19.6 MB 盘；默认 lean 模式跳过 CSV/lookup 后，端到端只剩算表、TRB2 编码与 manifest 写盘。
+- `truth.csv` 仍是先在内存里构造完整字符串再交给 `ArtifactStore`；流式写入与峰值内存优化留给后续。
 - 多线程按行切块，没有按 e-class 切分；e-graph 仍无 e-matching 索引，大表达式重写开销未测。
 - 代价模型只有 nodes/gates 两档，没有面积/延迟/功耗权重。
 
