@@ -611,6 +611,14 @@
       "lines": 62
     },
     {
+      "file": "crates/trit-build/src/egraph/tests/random_diff.rs",
+      "lines": 119
+    },
+    {
+      "file": "crates/trit-build/src/egraph/tests/random_diff/legacy.rs",
+      "lines": 59
+    },
+    {
       "file": "crates/trit-build/src/egraph/tests_regression.rs",
       "lines": 56
     },

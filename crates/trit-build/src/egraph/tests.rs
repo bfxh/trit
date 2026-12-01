@@ -2,8 +2,8 @@ use super::*;
 use crate::bitplan;
 use trit_core::Parser;
 mod bench;
+mod random_diff;
 const ALGEBRAS: [Algebra; 3] = [Algebra::Kleene, Algebra::Lukasiewicz, Algebra::Bochvar];
-
 #[test]
 fn every_registered_rule_passes_self_check_in_kleene() {
     let active = active_rules(Algebra::Kleene);
