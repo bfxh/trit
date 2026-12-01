@@ -71,6 +71,7 @@ graph TD
     TWCOUNT["TritFormal.TriPlaneWordCount<br/>BitPlane::count_ones<br/>count_unknowns 单字桥 / 跨字求和含尾字"]
     THEAP["TritFormal.TriPlaneHeap<br/>WordVec · HeapVec<br/>toPacked · u64 字列表堆布局"]
     THCOUNT["TritFormal.TriPlaneHeapCount<br/>HeapVec count_unknowns<br/>尾字清零桥"]
+    THNOT["TritFormal.TriPlaneHeapNot<br/>字级 not · mask_of 清零<br/>TailZero 保持 · toPacked 桥"]
     TSET["TritFormal.TriPlaneSetAt<br/>setAt · trySet<br/>写后读 · 良构保持"]
     TSFRAME["TritFormal.TriPlaneSetFrame<br/>setAt frame<br/>异位读出不变"]
     TSCOMM["TritFormal.TriPlaneSetComm<br/>不同索引写入交换<br/>ones / unknowns 位 · get"]
@@ -116,6 +117,7 @@ graph TD
     ROOT --> TWCOUNT
     ROOT --> THEAP
     ROOT --> THCOUNT
+    ROOT --> THNOT
     ROOT --> TSET
     ROOT --> TSFRAME
     ROOT --> TSCOMM
@@ -172,6 +174,9 @@ graph TD
     THEAP --> TWORD
     THCOUNT --> THEAP
     THCOUNT --> TWCOUNT
+    THNOT --> THEAP
+    THNOT --> TLAST
+    THNOT --> THCOUNT
     TSET --> THEAP
     TSET --> TWORD
     TSFRAME --> TSET
@@ -301,6 +306,7 @@ graph TD
 | `TriPlaneHeap.heapWordAt` / `heapBitAt` | `bulk.rs::TriVec` 的 `Vec<u64>` 字布局 | `bulk.rs` | 按字号 / 全局 bit 号读出 `ones`、`unknowns` 字列表；越界回落为 0 / `false` |
 | `TriPlaneHeap.HeapVec` / `WellFormed` / `toPacked` | `bulk.rs::TriVec { len, ones, unknowns }` | `bulk.rs` | 字列表堆布局；良构要求两条列表恰好覆盖 `wordCount len`；按 `len` 掩码嵌入 `Packed` |
 | `TriPlaneHeapCount.countUnknowns` / `TailZero` / `countUnknowns_toPacked` | `bulk.rs::TriVec::count_unknowns` 的堆布局入口 | `bulk.rs` | `unknowns = none` 为 0，`some ws` 为逐字 `countOnes` 之和；良构且尾部清零时与 `toPacked` 的计数一致 |
+| `TriPlaneHeapNot.optionWordAt` / `notWord` / `not` / `not_wellFormed` / `not_tailZero` / `not_toPacked` | `bulk.rs::TriVec::not` 的逐字改写 | `bulk.rs` | 逐字 `!(ones \| unknowns) &&& mask_of(w, len, last_mask(len))`，`unknowns` 不变；良构保持、`len` 之后清零，且嵌入 `Packed` 后等于 `Packed.not` |
 | `TriPlaneHeapTail.tailZero_mk` / `setAt_tailZero` / `trySet_tailZero` | `bulk.rs::TriVec` 的 `last_mask` 尾部清零不变式 | `bulk.rs` | `len` 之后两条字平面为 `false` 时构造 `TailZero`；`setAt` / `trySet` 只改有效位，保持尾部清零 |
 | `TriPlaneSetAt.setAt` / `trySet` | `bulk.rs::TriVec::try_set` | `bulk.rs` | 纯函数写入：`False` / `True` 清置 `ones` 位并清 `unknowns` 位；`Unknown` 惰性分配并置 `unknowns` 位；越界 `none` |
 | `TriPlaneSetAt.get_setAt_self` / `setAt_wellFormed` | `bulk.rs::TriVec::get` + `try_set` 良构 | `bulk.rs` | 有效位写后读 = 写入值；写入保持两条字列表长度与 `wordCount` 不变式 |
@@ -633,6 +639,8 @@ decodeBE? cs =
 | TriPlaneHeap | `heapBitAt_mul_add` / `toPacked_get` / `toPacked_get_padded` | `64*w+j` 位读出；有效位与 `Packed` 一致，尾部位为 `False` | `bulk.rs::TriVec::get` |
 | TriPlaneHeap | `get?_of_lt` / `get?_of_ge` / `toPacked_len` / `words_eq_wordCount` | 越界 `none`；`toPacked` 保长；良构字数等于 `wordCount` | `bulk.rs::TriVec::try_get` / `words` |
 | TriPlaneHeapCount | `countUnknowns_toPacked_none` / `countUnknowns_toPacked_some` / `countUnknowns_toPacked` | `None` 为 0；`Some` 逐字求和；良构与尾部清零下堆布局计数等于 `toPacked` | `bulk.rs::TriVec::count_unknowns` |
+| TriPlaneHeapNot | `notWord_getLsbD` / `not_onesBit_of_lt` / `not_onesBit_of_ge` | 单字逐位等于 `!(ones \| unknowns) &&& active`；有效位等于全局取反，`len` 之后恒为 `false` | `bulk.rs::TriVec::not` |
+| TriPlaneHeapNot | `not_wellFormed` / `not_tailZero` / `not_toPacked` | 取反保持字数；`WellFormed + TailZero` 下保持尾部清零；字级结果嵌入 `Packed` 等于 `Packed.not` | `bulk.rs::TriVec::not` |
 | TriPlaneHeapTail | `tailZero_mk` | 用两条字平面构造 `HeapVec` 时，`len` 之后均为 `false` 即得 `TailZero` | `bulk.rs::TriVec` 的 `last_mask` |
 | TriPlaneHeapTail | `setAt_tailZero` / `trySet_tailZero` | 有效位 `setAt` 与成功的 `trySet` 保留 `len` 之后的尾部清零 | `bulk.rs::TriVec::try_set` |
 | TriPlaneSetAt | `trySet_of_lt` / `trySet_of_ge` | `i < len` 返回 `some (setAt ...)`，否则 `none` | `bulk.rs::TriVec::try_set` |
@@ -753,7 +761,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `len + ones + Option unknowns` 堆布局、`WellFormed` 的 `wordCount` 字数不变式，
   以及按 `len` 掩码嵌入 `Packed` 后有效位 / 尾部位的读出桥；`TriPlaneHeapCount`
   再把 `count_unknowns` 接到堆布局：`None` 为 0、`Some` 为逐字 `countOnes` 之和，
-  并在 `WellFormed` 与 `TailZero` 下证明与 `toPacked` 的计数一致；`TriPlaneSetAt` 补
+  并在 `WellFormed` 与 `TailZero` 下证明与 `toPacked` 的计数一致；`TriPlaneHeapNot`
+  把 `not` 落成逐字 `!(ones | unknowns) &&& mask_of(w, len, last_mask(len))`，
+  证字数保持、有效位逐位等于 `Packed.not`、`len` 之后由 `mask_of` 清零，并在
+  `WellFormed + TailZero` 下保持尾部清零、嵌入 `Packed` 后与 `Packed.not` 相等；`TriPlaneSetAt` 补
   `try_set` 的纯函数写入 `setAt` / `trySet`、写后读 `get_setAt_self` /
   `get?_setAt_self`、良构保持 `setAt_wellFormed` / `trySet_wellFormed`，以及
   `Unknown` 惰性分配与纯二值 `unknowns = none` 保持；`TriPlaneSetFrame` 补
