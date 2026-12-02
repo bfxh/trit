@@ -57,7 +57,7 @@
  },
  {
   "name": "atpg: 精确覆盖递归错误清除已覆盖位",
-  "file": "crates/trit-circuit/src/coverage.rs",
+  "file": "crates/trit-circuit/src/sat/coverage.rs",
   "old": "        search_cover(\n            uncovered & !faults,",
   "new": "        search_cover(\n            uncovered & faults,",
   "pkg": "trit-circuit",
@@ -225,7 +225,7 @@
  },
  {
   "name": "circuit: 预算耗尽仍宣称最优覆盖",
-  "file": "crates/trit-circuit/src/coverage.rs",
+  "file": "crates/trit-circuit/src/sat/coverage.rs",
   "old": "        if *budget == 0 && position + 1 < candidates.len() {\n            *exhausted = true;",
   "new": "        if *budget == 0 && position + 1 < candidates.len() {",
   "pkg": "trit-circuit",
@@ -441,7 +441,7 @@
  },
  {
   "name": "sat: Xor 一律按经典 XOR",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "                    GateKind::Xor => match self.alg {\n                        // Ł3 强加法在 0/1 上是 OR；K3/B3 是 AND。\n                        Algebra::Lukasiewicz => self.or(y, a, b),\n                        Algebra::Kleene | Algebra::Bochvar => self.and(y, a, b),\n                    },\n",
   "new": "                    GateKind::Xor => self.xor(y, a, b),\n",
   "pkg": "trit-circuit",
@@ -449,7 +449,7 @@
  },
  {
   "name": "sat: 不要求输出不同",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "        self.solver.add_clause(&differences);\n",
   "new": "        if false { self.solver.add_clause(&differences); }\n",
   "pkg": "trit-circuit",
@@ -457,7 +457,7 @@
  },
  {
   "name": "sat: 常量 false 被强制成真",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "        solver.add_clause(&[Lit::from_var(false_var, false)]);\n        let mut encoded = Self {",
   "new": "        solver.add_clause(&[Lit::from_var(false_var, true)]);\n        let mut encoded = Self {",
   "pkg": "trit-circuit",
@@ -465,7 +465,7 @@
  },
  {
   "name": "sat: 故障引脚不注入",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "            let lit = if faulty && inject.is_some_and(|(pin, _)| pin == index) {\n",
   "new": "            let lit = if false && faulty && inject.is_some_and(|(pin, _)| pin == index) {\n",
   "pkg": "trit-circuit",
@@ -545,7 +545,7 @@
  },
  {
   "name": "shared: mux 选反",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "                        Lit::from_var(candidate, true),\n                        Lit::from_var(current, true),\n",
   "new": "                        Lit::from_var(current, true),\n                        Lit::from_var(current, true),\n",
   "pkg": "trit-circuit",
@@ -553,7 +553,7 @@
  },
  {
   "name": "shared: 不假设故障 selector",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "        self.enc.solver.assume(&[selector]);\n",
   "new": "        let _ = selector;\n",
   "pkg": "trit-circuit",
@@ -561,7 +561,7 @@
  },
  {
   "name": "shared: 候选不注入常量",
-  "file": "crates/trit-circuit/src/sat_cnf.rs",
+  "file": "crates/trit-circuit/src/sat/sat_cnf.rs",
   "old": "                    injected[pin] = enc.const_lit(stuck);\n",
   "new": "                    injected[pin] = faulty_inputs[pin];\n",
   "pkg": "trit-circuit",
