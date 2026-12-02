@@ -2315,6 +2315,10 @@
       "lines": 37
     },
     {
+      "file": "crates/trit-fsguard/src/dir.rs",
+      "lines": 83
+    },
+    {
       "file": "crates/trit-fsguard/src/lib.rs",
       "lines": 141
     },
@@ -4536,7 +4540,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard.rs",
-      "lines": 26
+      "lines": 23
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard_tests.rs",
