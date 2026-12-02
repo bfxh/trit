@@ -94,10 +94,14 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 - 真仓读数（2026-12-02，`bfxh/trit:main`）：保护 contexts 已推平到台账 22 条（推之前 20 条，缺
   `security gate (quick, fail-closed)`、`alloc guard (limits enforcement)`；`strict=true` 一直没动）；
   推之前 10 条主干 PR 上这两条检查都已是 `pass`，所以设成必需没卡住任何人。
-- 真仓读数（2026-12-03，`bfxh/trit`）：`required_signatures` 仍**关**（没开是因为名单与判据还没进
-  main，先开就是把合并门卡在历史 tag 上）；远端 6 个 tag `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0
-  archive/orchestration-core-2026-11-03` 全部未签名 ⇒ 只报数不拦。这 6 个名字已逐条写进
-  `.github/legacy-unsigned-tags.txt`，所以开门那一步在代码落地后是可执行的，不需要重写任何已发布 ref。
+- 真仓读数（2026-12-03 开，`bfxh/trit:main`）：`required_signatures` **已开**并回读核对过
+  （`提交必须签名：True`）。次序是硬约束：先让豁免名单与判据进 main（#1053）、再修 PUT 的
+  `required_signatures` 形状（#1060，否则整份 PUT 被 422 拒），最后才 `branch protect main
+  --require-signed-commits --apply`。开完实测：main 最近 4 个 squash 合并提交 `verification.verified=true`
+  （GitHub 自己签的），所以走 PR 合并这条路不受影响；直推 main 本来就因 `enforce_admins=true` 被拦。
+  远端 6 个 tag `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0
+  archive/orchestration-core-2026-11-03` 历史未签名 ⇒ 由 `.github/legacy-unsigned-tags.txt` 逐条交代，
+  不需要重写任何已发布 ref。
 - 分支保护对账（`ci_integrity.py`、`gitflow protect`）管的是「GitHub 侧要求与 workflow 一致」；
   这几条管的是「我按下合并这一刻，绿的是不是我要合的那个 commit、GitHub 有没有真拦」。两件事，都要有。
 

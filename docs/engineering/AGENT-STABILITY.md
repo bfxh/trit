@@ -189,6 +189,9 @@ python tools/stability_probe.py \
   但不重复执行，也不比较多次运行的退出码/输出/耗时。
 - CI 的 rerun 历史能抓跨 job 的 flaky，但需要外部 API/日志；本工具是本地、
   离线、可复算的补充，不替代 CI 历史。
+- 合并等待器那条“容量事故重跑一次”（`scripts/gitflow.py` 的 `rerun_capacity_runs`）和本探针是两件事：
+  探针判“同一条命令反复跑是否一致”，重跑只处理**根本没跑完**的读数（`cancelled`/`timed_out`）。
+  分界必须守住：`fail` 从不重跑 —— 用 rerun 把 flaky 洗成绿，正是本文件反对的那件事。
 
 探针是 `agent_verify` 的可选默认门（有清单才开），不是无条件全量重复；没有
 清单的项目付出为零。智能体若要声称“稳定”，应让回执里出现 `stability.status=stable`
@@ -208,7 +211,7 @@ python tools/stability_probe.py \
   3 failed / 0 skipped**（Python 全仓；那 3 条是 AT1/AT2/AU2 的 XLSX 任务，本机缺
   `openpyxl` ⇒ `tools/work_bench.py` 直接抛 RuntimeError，CI 用 `pip install openpyxl==3.1.5` 提供；
   本步新增 `SU1`（`scripts/self_update.py` 先审后落）、`SV1`（`scripts/gitflow.py` 合并证据门，
-  自身 248 条）、`SV2`（`scripts/merge_gate.py` 判据本体，自身 46 条）与 `SV3`
+  自身 255 条）、`SV2`（`scripts/merge_gate.py` 判据本体，自身 53 条）与 `SV3`
   （`scripts/release.py` 发版/签名 tag，自身 25 条）——这四条在全仓 721 里
   各只算 1 条，括号里的条数是被调模块自己 `--self-test` 的输出，不是 721 的构成项；
   DeliveryReceipt 的 6 项在

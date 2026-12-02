@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
+
+- **现象**：#1053/#1055/#1057 连续三次卡在 `fmt + clippy + test (macos-latest)=cancel`，其余 30+ 条全绿。
+  `gitflow watch_and_merge` 按 `merge_gate` 的口径判「没通过」——这条判据本身是对的（主干那次真红
+  就是这么抓到的），但提示语只说成因不给动作，每轮都得人去 `gh run rerun`。
+- **改法**：加**有界**重跑。判据抽到 `merge_gate.capacity_names`/`capacity_only`（只认 `cancelled`
+  与 `timed_out`，且这一轮的红**全部**是容量事故才算数）；动作在 `gitflow.rerun_capacity_runs`：
+  按 run 的 `conclusion` 挑，`headSha` 必须等于当前 PR 的 head（读不到 SHA = 证明不了，不重跑），
+  每个 PR 预算 1 次，回执点名重跑了哪个 run、哪条检查、为什么。`watch_and_merge` 的两条判红路径
+  （`gh pr checks --watch` 的早退与轮询里的 refuse）都接了这个钩子；第二次仍 cancelled 照判红并说清楚。
+- **为什么 `fail` 一条都不重跑**：`fail` 掺进来时 `capacity_only` 返回 `None`。重跑失败等于把真红
+  推迟一轮，读起来像 runner 抖动——那是把 CI 变成随机数发生器。同理不看“有没有 cancelled”，
+  而看“有没有非容量的红”。
+- **为什么不加 `--failed`**：能走到挑 run 这步说明这条 run 的 `conclusion` 不是 `failure`，也就没有
+  failed job 可挑；对整轮被取消的 run 加 `--failed` 大概率什么都不重跑，白等一轮。
+- **反证**：自测 gitflow 249 → 255、merge_gate 46 → 53；夹具把四条判据各自钉一条——纯容量 ⇒ 重跑一次后
+  照绿合入、`fail` ⇒ 一次都不重跑、旧 SHA 的 `cancelled` ⇒ 不重跑、重跑一轮仍 `cancelled` ⇒ 判红且不再重跑；
+  另加「一条 fail 掺一条 cancelled」与「同 head 上 failure run + cancelled run 并存」两条，
+  专门咬住「挑哪条 run」这层判断。变异登记 gitflow 125 → 129、merge_gate 30 → 32，
+  首轮 gitflow 包复跑报出 2 条存活（`capacity_only` 退化成 `capacity_names`、`conclusion` 放宽到 `failure`），
+  补上这两条夹具后第二轮 **129 抓 / 0 存活**。固化点：C097。
+
 ### Fixed（branch protect 写 `required_signatures` 时按 GET 的形状回送，GitHub 整份 422）
 
 - **现象**：`python scripts/gitflow.py branch protect main --require-signed-commits --apply` 必红 ——
