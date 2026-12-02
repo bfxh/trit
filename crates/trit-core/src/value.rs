@@ -8,7 +8,7 @@
 //! - **Bochvar 弱三值逻辑**（B3）：`X` 是“毒值”，吸收一切运算。
 
 use serde::{Deserialize, Serialize};
-use std::fmt;
+use core::fmt;
 
 /// 三值逻辑中的单个取值。
 ///
@@ -39,7 +39,7 @@ impl From<bool> for Ternary {
 }
 
 /// 三值取反；在 Kleene / Ł3 / B3 三套语义下相同。 // BEGIN K3 OPS
-impl std::ops::Not for Ternary {
+impl core::ops::Not for Ternary {
     type Output = Self;
 
     fn not(self) -> Self {
@@ -52,7 +52,7 @@ impl std::ops::Not for Ternary {
 }
 
 /// **Kleene** 合取（`False ∧ X = False`）。Ł3 / B3 请走 [`crate::algebra::Algebra`]。
-impl std::ops::BitAnd for Ternary {
+impl core::ops::BitAnd for Ternary {
     type Output = Self;
 
     fn bitand(self, other: Self) -> Self {
@@ -65,7 +65,7 @@ impl std::ops::BitAnd for Ternary {
 }
 
 /// **Kleene** 析取（`True ∨ X = True`）。
-impl std::ops::BitOr for Ternary {
+impl core::ops::BitOr for Ternary {
     type Output = Self;
 
     fn bitor(self, other: Self) -> Self {
@@ -79,7 +79,7 @@ impl std::ops::BitOr for Ternary {
 
 /// **经典** 异或：任一为 `X` 则 `X`（对应 `GateKind::XorClassic`）。
 /// Ł3 的强加法（`X ⊕ X = 1`）不是这个语义，请用 `Algebra::Lukasiewicz`。
-impl std::ops::BitXor for Ternary {
+impl core::ops::BitXor for Ternary {
     type Output = Self;
 
     fn bitxor(self, other: Self) -> Self {

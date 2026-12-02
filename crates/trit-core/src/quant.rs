@@ -8,6 +8,9 @@
 //! 反向把梯度**直通**回 latent。这里多给两个变体是因为直通并不唯一：
 //! 饱和区的梯度该不该归零、边界附近该不该软化，直接影响收敛（见 README 的对照）。
 
+#[cfg(not(feature = "std"))]
+use alloc::{vec, vec::Vec};
+
 /// 直通估计器变体。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Ste {
@@ -78,8 +81,18 @@ pub fn ternarize(row: &[f32]) -> Quantized {
 pub fn quantize_with_scale(row: &[f32], scale: f32) -> Vec<i8> {
     let scale = scale.max(f32::MIN_POSITIVE);
     row.iter()
-        .map(|w| (w / scale).round().clamp(-1.0, 1.0) as i8)
+        .map(|w| round_half_away(w / scale).clamp(-1.0, 1.0) as i8)
         .collect()
+}
+
+/// 不依赖 `std` 的四舍五入（半值远离零），供 no_std 量化使用。
+#[inline]
+fn round_half_away(value: f32) -> f32 {
+    if value >= 0.0 {
+        (value + 0.5) as i32 as f32
+    } else {
+        (value - 0.5) as i32 as f32
+    }
 }
 
 /// scale 的梯度：`y = scale · Σ q·x` ⇒ `∂L/∂scale = dy · Σ q·x`。

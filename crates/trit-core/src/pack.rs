@@ -58,6 +58,9 @@ pub enum PackError {
 
 use crate::value::Ternary;
 
+#[cfg(feature = "alloc")]
+use alloc::{vec, vec::Vec};
+
 /// 一个字节能装几个 trit。
 pub const TRITS_PER_BYTE: usize = 5;
 
@@ -68,25 +71,43 @@ pub const COMBINATIONS: u16 = 243;
 const POW3: [u16; TRITS_PER_BYTE] = [1, 3, 9, 27, 81];
 
 /// 把 trit 序列打包成字节；最后不足 5 个的低位补 `F`（解码时按长度截断）。
+#[cfg(feature = "alloc")]
 pub fn pack(values: &[Ternary]) -> Vec<u8> {
-    values
-        .chunks(TRITS_PER_BYTE)
-        .map(|chunk| {
-            let mut byte = 0u8;
-            let mut power = 1u8;
-            for value in chunk {
-                byte += digit(*value) * power;
-                power *= 3;
-            }
-            byte
-        })
-        .collect()
+    let mut out = vec![0u8; values.len().div_ceil(TRITS_PER_BYTE)];
+    // 长度恰好够，`pack_into` 不会失败；保持返回值与旧签名一致。
+    let _ = pack_into(values, &mut out);
+    out
+}
+
+/// 无分配打包：把 trit 序列写进调用方给的缓冲区。
+///
+/// 这是 [`pack`] 的无 alloc 版本，线格式完全同一套实现。
+/// `out.len()` 必须至少为 `values.len().div_ceil(5)`；多余字节不写。
+pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
+    let need = values.len().div_ceil(TRITS_PER_BYTE);
+    if out.len() < need {
+        return Err(PackError::WrongByteCount {
+            expected: need,
+            actual: out.len(),
+        });
+    }
+    for (slot, chunk) in values.chunks(TRITS_PER_BYTE).enumerate() {
+        let mut byte = 0u8;
+        let mut power = 1u8;
+        for value in chunk {
+            byte += digit(*value) * power;
+            power *= 3;
+        }
+        out[slot] = byte;
+    }
+    Ok(())
 }
 
 /// 解码前 `len` 个 trit；`bytes` 里没被用到的尾部 trit 会被丢弃。
 ///
 /// 宽松路径：不校验 padding 是否 canonical，也允许 `bytes` 长于 `len` 所需。
 /// 需要严格校验时用 [`unpack_canonical`]。
+#[cfg(feature = "alloc")]
 pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
     if len > bytes.len() * TRITS_PER_BYTE {
         return Err(PackError::Length {
@@ -118,6 +139,7 @@ pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
 /// 这是**唯一**能保证「同一逻辑值只有一种字节表示」的入口。
 /// 用宽松的 [`unpack`] 接受非规范输入，会让同一序列出现多种字节串，
 /// 进而破坏哈希、签名与相等比较。
+#[cfg(feature = "alloc")]
 pub fn unpack_canonical(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
     let expected = len.div_ceil(TRITS_PER_BYTE);
     if bytes.len() != expected {
@@ -212,12 +234,14 @@ impl Packed5 {
 ///
 /// 构造期一次性校验：字节数精确、每个字节 `< 243`、尾部填充为 `False`。
 /// 之后 [`Packed5Vec::get`] 不再做任何检查。
+#[cfg(feature = "alloc")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Packed5Vec {
     len: usize,
     bytes: Vec<u8>,
 }
 
+#[cfg(feature = "alloc")]
 impl Packed5Vec {
     /// 由 trit 序列构造；输出恒为 canonical。
     pub fn from_trits(values: &[Ternary]) -> Self {
@@ -265,7 +289,7 @@ impl Packed5Vec {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "alloc"))]
 mod tests {
     use super::*;
 
