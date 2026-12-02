@@ -1,6 +1,6 @@
 # 交接账本快照（脱敏，只读）
 
-> 生成时间：2026-11-29（UTC）。正本在仓外（多会话共用的 `_handoff/LEDGER.md`）。
+> 生成时间：2026-12-02（UTC）。正本在仓外（多会话共用的 `_handoff/LEDGER.md`）。
 > **这是生成物，别手改。** 由 `python scripts/sync_handoff_snapshot.py` 从仓外正本生成，
 > 只保留 `tech_collide` 判定需要的字段：编号、开/关、标题、负责会话。
 > 正文叙述与本机绝对路径已丢弃/替换。
@@ -375,3 +375,7 @@
 - [x] **A274 · flake 债务面：重跑掩盖要现形 + 隔离台账必须有主有期**（2026-11-03 完成｜负责：Qoder 本会话）
 - [x] **A275 · 密钥/变量接线对账门 `scripts/secret_wiring.py`**（2026-11-03 完成｜负责：Qoder 本会话）
 - [x] **A276 · 子进程输出没钉编码 ⇒ 中文 Windows 上假绿（AST 静态钉子）**（2026-11-03 完成｜负责：Qoder 本会话）
+- [ ] **A429 · 合并链的服务端那半边：台账说了不算，保护规则才算；判据抽成 `scripts/merge_gate.py`**（2026-12-02 登记｜负责：Qoder 会话 f3f2b9f3）
+- [ ] **A430 · `branch protect` 的拦路证明改按 PR 的 head commit 取 workflow：fork PR 不再被误判成「读不到」；main 的两道缺口推平**（2026-12-02 登记｜负责：Qoder 会话 f3f2b9f3）
+- [ ] **A431 · 发版锚点补签名：`release.py` 改 `git tag -s`、`required_signatures` 可开，历史未签名 tag 用 base 分支上的豁免名单交代**（2026-12-03 登记｜负责：Qoder 会话 f3f2b9f3）
+- [ ] **A432 · 补登记：落盘原子性 / 跨进程锁 / 超时杀进程树——三类同源缺陷的全仓清扫**（2026-12-03 登记｜负责：Qoder 会话 f3f2b9f3）

@@ -45,15 +45,6 @@
   "runner": "python"
  },
  {
-  "name": "gitflow: bucket 不合口径也不再算问题（合并门变成摆设）",
-  "file": "scripts/gitflow.py",
-  "old": "if state not in CHECK_STATES_OK:",
-  "new": "if False:",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
   "name": "gitflow: checks 还没注册时不再当竞态（把 push 后的空窗当成失败）",
   "file": "scripts/gitflow.py",
   "old": "if checks_not_yet(body):",
@@ -144,15 +135,6 @@
   "runner": "python"
  },
  {
-  "name": "gitflow: 任何状态都算通过",
-  "file": "scripts/gitflow.py",
-  "old": "CHECK_STATES_OK = {\"pass\", \"skipping\"}",
-  "new": "CHECK_STATES_OK = {\"pass\", \"skipping\", \"fail\", \"cancelled\", \"timed_out\", \"\"}",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
   "name": "gitflow: 允许跳出仓库的路径",
   "file": "scripts/gitflow.py",
   "old": "        posix = pathlib.PurePosixPath(name)\n        if \"..\" in posix.parts or posix.is_absolute() or pathlib.Path(name).is_absolute():",
@@ -234,24 +216,6 @@
   "runner": "python"
  },
  {
-  "name": "gitflow: 合并前不看表格里的失败项（没保护的仓红着也合）",
-  "file": "scripts/gitflow.py",
-  "old": "        if state not in CHECK_STATES_OK:",
-  "new": "        if False:",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "gitflow: 名字列为空的行不再点名成无名检查（悄悄放行）",
-  "file": "scripts/gitflow.py",
-  "old": "name = (row.get(\"name\") or \"\").strip() or \"(无名检查)\"",
-  "new": "name = (row.get(\"name\") or \"\").strip()",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
   "name": "gitflow: 复核不点名多出来的检查",
   "file": "scripts/gitflow.py",
   "old": "    problems += [f\"多 {context}\" for context in sorted(set(got) - set(wanted))]",
@@ -279,15 +243,6 @@
   "runner": "python"
  },
  {
-  "name": "gitflow: 把 skipping 也判成未通过（非必需 job 没跑卡死合并）",
-  "file": "scripts/gitflow.py",
-  "old": "CHECK_STATES_OK = {\"pass\", \"skipping\"}",
-  "new": "CHECK_STATES_OK = {\"pass\"}",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
   "name": "gitflow: 拦路清单不点名具体 PR",
   "file": "scripts/gitflow.py",
   "old": "        if gaps:\n            blockers.append(",
@@ -310,24 +265,6 @@
   "file": "scripts/gitflow.py",
   "old": "    if added and not force:",
   "new": "    if False:",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "gitflow: 有 pending 也照样合（把没跑完的检查当绿）",
-  "file": "scripts/gitflow.py",
-  "old": "if any((row.get(\"bucket\") or \"\").strip().lower() in CHECK_STATES_PENDING for row in rows):",
-  "new": "if False:",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "gitflow: 有未通过的检查也继续合并",
-  "file": "scripts/gitflow.py",
-  "old": "if problems:\n        return \"refuse\", problems",
-  "new": "if False:\n        return \"refuse\", problems",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -369,28 +306,10 @@
   "runner": "python"
  },
  {
-  "name": "gitflow: 空 bucket 不再当未知状态（立刻放行）",
-  "file": "scripts/gitflow.py",
-  "old": "CHECK_STATES_PENDING = {\"pending\", \"running\", \"queued\", \"\"}",
-  "new": "CHECK_STATES_PENDING = {\"pending\", \"running\", \"queued\"}",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
   "name": "gitflow: 空文件列表也放行",
   "file": "scripts/gitflow.py",
   "old": "    if not files:\n        problems.append(",
   "new": "    if False:\n        problems.append(",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "gitflow: 竞态（none）不再走等待分支（空清单被当成通过）",
-  "file": "scripts/gitflow.py",
-  "old": "if state == \"none\":",
-  "new": "if False:",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -407,8 +326,8 @@
  {
   "name": "gitflow: 读不到 workflow 混成\"确实没这个 job\"",
   "file": "scripts/gitflow.py",
-  "old": "            blockers.append(f\"#{pr.get('number')}（{branch}）读不到 workflow ⇒ 无法证明会跑：\"",
-  "new": "            blockers.append(f\"#{pr.get('number')}（{branch}）不会上报：\"",
+  "old": "            blockers.append(f\"#{pr.get('number')}（{label}）读不到 workflow ⇒ 无法证明会跑：\"",
+  "new": "            blockers.append(f\"#{pr.get('number')}（{label}）不会上报：\"",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -418,15 +337,6 @@
   "file": "scripts/gitflow.py",
   "old": "                  \"确认无误再加 --force。\")\n            return 1",
   "new": "                  \"确认无误再加 --force。\")\n            return 0",
-  "pkg": "scripts/gitflow.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "gitflow: 读不到清单也允许合并（读不到等于通过）",
-  "file": "scripts/gitflow.py",
-  "old": "if not rows:",
-  "new": "if False:",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1003,6 +913,204 @@
   "file": "scripts/gitflow.py",
   "old": "    if not apply_changes:\n        print(f\"dry-run：加 --apply 才会删除这 {len(candidates)} 个本地分支（{len(ancestry)} 已并入 + {len(evidence)} PR 证据）\")\n        return 0",
   "new": "    if False:\n        print(f\"dry-run：加 --apply 才会删除这 {len(candidates)} 个本地分支（{len(ancestry)} 已并入 + {len(evidence)} PR 证据）\")\n        return 0",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 合并前不复检 head SHA（拿旧 commit 的证据合新代码）",
+  "file": "scripts/gitflow.py",
+  "old": "        fresh_sha, _ = pr_evidence(repo, branch)\n        if head_sha and fresh_sha and head_sha != fresh_sha:\n            print(f\"head 从 {head_sha[:12]} 动到 {fresh_sha[:12]} ⇒ 刚才那轮证据作废，重审\")\n            continue\n",
+  "new": "",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 必需检查台账读 PR 自己那份（删两行就少两道门）",
+  "file": "scripts/gitflow.py",
+  "old": "    rel = \".github/required-checks.txt\"\n    if base_ref:\n        result = gh([\"api\", \"-H\", \"Accept: application/vnd.github.raw+json\",\n                     f\"repos/{repo}/contents/{rel}?ref={base_ref}\"])",
+  "new": "    rel = \".github/required-checks.txt\"\n    if base_ref:\n        result = gh([\"api\", \"-H\", \"Accept: application/vnd.github.raw+json\",\n                     f\"repos/{repo}/contents/{rel}?ref=pr-head\"])",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 服务端缺口不判红（保护没盖住台账也照样合）",
+  "file": "scripts/gitflow.py",
+  "old": "        if server_problems:",
+  "new": "        if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 放行口令的降级分支失效（缺口既不留名也拦不住合并）",
+  "file": "scripts/gitflow.py",
+  "old": "    if problems and allow_gap:",
+  "new": "    if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 远端 tag 的验签结果一律当已验",
+  "file": "scripts/gitflow.py",
+  "old": "                    \"verified\": bool(ver.get(\"verified\")),",
+  "new": "                    \"verified\": True,",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 轻量 tag 当附注 tag（看不出根本没有签名对象）",
+  "file": "scripts/gitflow.py",
+  "old": "        if str(obj.get(\"type\")) != \"tag\":",
+  "new": "        if str(obj.get(\"type\")) == \"tag\":",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: required_signatures 状态一律说成开（读数失真）",
+  "file": "scripts/gitflow.py",
+  "old": "    sig_state = \"读不到\" if not rule else (\"开\" if merge_gate.tag_enforce(False, rule) else \"关\")",
+  "new": "    sig_state = \"读不到\" if not rule else \"开\"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 服务端读数缓存反向失效（一次都不读）",
+  "file": "scripts/gitflow.py",
+  "old": "            if base_ref and not server_read:",
+  "new": "            if base_ref and server_read:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 拦路证明退回按分支名取 workflow（fork PR 永远读不到）",
+  "file": "scripts/gitflow.py",
+  "old": "        ref = oid or branch",
+  "new": "        ref = branch",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 拦路点名不带上读的 commit（哪个头无从对账）",
+  "file": "scripts/gitflow.py",
+  "old": "        label = f\"{branch}@{oid[:8]}\" if oid else branch",
+  "new": "        label = branch",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 推保护时用分支名而不是 head SHA 取 workflow",
+  "file": "scripts/gitflow.py",
+  "old": "            ref = pr.get(\"headRefOid\") or pr.get(\"headRefName\") or \"\"",
+  "new": "            ref = pr.get(\"headRefName\") or \"\"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: open PR 清单少读 headRefOid（fork PR 静默退回分支名）",
+  "file": "scripts/gitflow.py",
+  "old": "                 \"--json\", \"number,headRefName,headRefOid\"])",
+  "new": "                 \"--json\", \"number,headRefName\"])",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 名单 404 与读不到混为一谈",
+  "file": "scripts/gitflow.py",
+  "old": "        if \"HTTP 404\" in (result.stdout or \"\"):",
+  "new": "        if \"HTTP 404\" in \"\":",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 豁免名单不钉在 base 分支",
+  "file": "scripts/gitflow.py",
+  "old": "    rel = \".github/legacy-unsigned-tags.txt\"\n    if base_ref:\n        result = gh([\"api\", \"-H\", \"Accept: application/vnd.github.raw+json\",\n                     f\"repos/{repo}/contents/{rel}?ref={base_ref}\"])",
+  "new": "    rel = \".github/legacy-unsigned-tags.txt\"\n    if base_ref:\n        result = gh([\"api\", \"-H\", \"Accept: application/vnd.github.raw+json\",\n                     f\"repos/{repo}/contents/{rel}\"])",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 点名要拦时把口令交给名单读取状态",
+  "file": "scripts/gitflow.py",
+  "old": "    if require_signed_tags and legacy_state != \"read\":",
+  "new": "    if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 签名开关写完不回读",
+  "file": "scripts/gitflow.py",
+  "old": "    if sign is not None:\n        back = gh([\"api\", f\"repos/{repo}/branches/{branch}/protection/required_signatures\"])",
+  "new": "    if False:\n        back = gh([\"api\", f\"repos/{repo}/branches/{branch}/protection/required_signatures\"])",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 签名开关写下去没生效也不判",
+  "file": "scripts/gitflow.py",
+  "old": "        if got_sign != bool(sign):",
+  "new": "        if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 签名开关读不回继续算成功",
+  "file": "scripts/gitflow.py",
+  "old": "        if back.returncode != 0 or got_sign is None:",
+  "new": "        if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: PUT 里的签名开关不吃显式口径",
+  "file": "scripts/gitflow.py",
+  "old": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
+  "new": "        \"required_signatures\": {\"enabled\": kept},",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 不点名时把服务端签名开关重置成关",
+  "file": "scripts/gitflow.py",
+  "old": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
+  "new": "        \"required_signatures\": {\"enabled\": bool(sign)},",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 不写服务端时不明说签名开关没写",
+  "file": "scripts/gitflow.py",
+  "old": "    if sign is not None:\n        print(\"注意：--require-signed-commits 要配 --apply 才写；这里只报了现状态。\")",
+  "new": "    if False:\n        print(\"注意：--require-signed-commits 要配 --apply 才写；这里只报了现状态。\")",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: dry-run 里的签名开关报死值",
+  "file": "scripts/gitflow.py",
+  "old": "    want_sign = body[\"required_signatures\"][\"enabled\"]",
+  "new": "    want_sign = False",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"

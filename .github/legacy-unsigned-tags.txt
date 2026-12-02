@@ -1,0 +1,15 @@
+# 历史遗留的未签名 tag（合并证据门的豁免名单；判据在 scripts/merge_gate.py::tag_gate）
+# 来历：scripts/release.py 之前默认 `git tag -a`（附注但不签名），而远端已发布的 6 个 tag 读回来
+#       全是轻量 tag（直接指向 commit，没有签名块）。这些 ref 已经发出去了，改不回来——
+#       重写等于动别人 pin 的锚点。
+# 规则：只有当服务端开了 required_signatures（或合并时点名 --require-signed-tags）时这份名单才起作用；
+#       它只豁免下面逐条列出的名字，此后任何未签名 tag 照样拦。
+# 口径：门只读 base 分支（main）那一份，PR 里删行等于给自己发豁免，不算。
+# 起点：v0.12.0 起的 tag 必须由 release.py 以 `git tag -s` 签名打出。
+v0.11.0
+v0.9.0
+v0.8.2
+v0.8.1
+v0.8.0
+# 归档快照 tag，不是发布锚点，但同样是已发布的未签名 ref
+archive/orchestration-core-2026-11-03

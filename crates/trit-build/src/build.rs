@@ -1,7 +1,6 @@
 //! 单源构建流水线：读取 → 解析/化简 → 等价复核 → 产物/缓存。
 //!
 //! `main.rs` 保留 CLI 与参数解析，本模块只处理一次构建的实际步骤。
-
 use std::fs;
 use std::path::Path;
 
@@ -22,7 +21,6 @@ use crate::{
 };
 
 mod cache_verify;
-
 /// 构建单个源：`.tri`（表达式）或 `.v`（Verilog 子集，M1）。
 pub(crate) fn build_source(
     source: &Path,
@@ -292,11 +290,13 @@ pub(crate) fn build_source(
         "verified": verified,
         "outputs": outputs,
     });
+    let manifest_json = manifest.to_string();
     if !no_cache {
         fs::create_dir_all(&cache_dir).with_context(|| "创建缓存目录失败")?;
-        fs::write(&manifest_path, manifest.to_string()).with_context(|| "写缓存清单失败")?;
+        crate::store::write_atomic(&manifest_path, manifest_json.as_bytes())
+            .with_context(|| "写缓存清单失败")?;
     }
-    fs::write(out_dir.join("build.json"), manifest.to_string())
+    crate::store::write_atomic(&out_dir.join("build.json"), manifest_json.as_bytes())
         .with_context(|| "写 build.json 失败")?;
     Ok(manifest)
 }

@@ -163,16 +163,10 @@ impl ShadowAnchor {
             path: temporary.display().to_string(),
             message: error.to_string(),
         })?;
-        match std::fs::rename(&temporary, &data) {
-            Ok(()) => Ok(()),
-            Err(_) => {
-                let _ = std::fs::remove_file(&data);
-                std::fs::rename(&temporary, &data).map_err(|error| Error::TraceIo {
-                    path: data.display().to_string(),
-                    message: error.to_string(),
-                })
-            }
-        }
+        crate::io_atomic::replace_file(&temporary, &data).map_err(|error| Error::TraceIo {
+            path: data.display().to_string(),
+            message: error.to_string(),
+        })
     }
 }
 

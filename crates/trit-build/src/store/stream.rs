@@ -1,13 +1,17 @@
 //! 流式产物写盘：临时文件 + 边写边哈希，缓存 blob 从临时文件压缩或复制。
 
 use super::ArtifactStore;
-use crate::hash::Hasher;
 use anyhow::{Context, Result, anyhow, bail};
 use flate2::GzBuilder;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+#[path = "stream_hash.rs"]
+mod hashing;
+use hashing::HashingWriter;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -83,40 +87,6 @@ impl ArtifactStore {
     }
 }
 
-/// 边写边算 FNV 的写入器；只记录实际写进内层的字节。
-struct HashingWriter<W> {
-    inner: W,
-    hasher: Hasher,
-    bytes: u64,
-}
-
-impl<W: Write> HashingWriter<W> {
-    fn new(inner: W) -> Self {
-        Self {
-            inner,
-            hasher: Hasher::new(),
-            bytes: 0,
-        }
-    }
-
-    fn into_parts(self) -> (W, Hasher, u64) {
-        (self.inner, self.hasher, self.bytes)
-    }
-}
-
-impl<W: Write> Write for HashingWriter<W> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let written = self.inner.write(bytes)?;
-        self.hasher.update(&bytes[..written]);
-        self.bytes = self.bytes.saturating_add(written as u64);
-        Ok(written)
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        self.inner.flush()
-    }
-}
-
 /// 同目录临时文件名；同名产物并发写时用进程号 + 序号区分。
 fn temp_path(path: &Path) -> Result<PathBuf> {
     let parent = path.parent().context("路径没有父目录")?;
@@ -129,22 +99,36 @@ fn temp_path(path: &Path) -> Result<PathBuf> {
     Ok(parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), seq)))
 }
 
-/// 临时文件原子替换目标；Windows 上目标存在时先删再 rename。
+/// 临时文件原子替换目标。
+///
+/// `std::fs::rename` 在 Unix 是原子替换，在 Windows 是 `MoveFileExW` +
+/// `MOVEFILE_REPLACE_EXISTING`，目标存在也能直接替换。**不要先删目标**：
+/// 删除和 rename 之间的窗口会让读者看到文件消失，并发构建还会互删刚写好的产物。
+/// Windows 唯一需要处理的是目标被别的进程占用（sharing violation），短暂重试；
+/// 重试仍失败就 fail-closed，不退回“删了再写”。
 fn replace_temp(tmp: &Path, dest: &Path) -> Result<()> {
-    if dest.exists()
-        && let Err(error) = fs::remove_file(dest)
-    {
-        let _ = fs::remove_file(tmp);
-        bail!("替换 {} 失败：{error}", dest.display());
+    let mut attempts = 0usize;
+    loop {
+        match fs::rename(tmp, dest) {
+            Ok(()) => return Ok(()),
+            Err(error)
+                if cfg!(windows)
+                    && error.kind() == io::ErrorKind::PermissionDenied
+                    && attempts < 20 =>
+            {
+                attempts += 1;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => {
+                let _ = fs::remove_file(tmp);
+                bail!("替换 {} 失败：{error}", dest.display());
+            }
+        }
     }
-    fs::rename(tmp, dest).with_context(|| {
-        let _ = fs::remove_file(tmp);
-        format!("写入 {} 失败", dest.display())
-    })
 }
 
-/// 同目录临时文件 + rename；Windows 上目标存在时先删再 rename。
-pub(super) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+/// 同目录临时文件 + rename。
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let tmp = temp_path(path)?;
     fs::write(&tmp, bytes).with_context(|| {
         let _ = fs::remove_file(&tmp);

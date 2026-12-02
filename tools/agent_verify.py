@@ -124,6 +124,7 @@ if _SCRIPT_DIR not in sys.path:
 import attest  # same tools directory; the budget gate consumes the attest chain balance
 import ledger  # same tools directory; the chain appends cost entries, one writer per chain
 import agent_settings  # same tools directory; user/project settings resolution
+import proc_tree  # same tools directory; 超时杀进程树的唯一实现口
 
 # The policy allow path emits the same two boilerplate lines for every command.
 # They are useful when printed once, but repeating them per command makes the full
@@ -422,8 +423,8 @@ def step(args, timeout=None):
     """
     t0 = time.time()
     try:
-        p = subprocess.run([PY] + args, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=timeout)
+        p = proc_tree.run([PY] + args, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"out": [f"watchdog: gate deadline {timeout}s exceeded, process killed"],
                 "code": 124, "seconds": round(time.time() - t0, 2)}
