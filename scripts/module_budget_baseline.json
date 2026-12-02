@@ -7340,7 +7340,11 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp3.rs",
-      "lines": 79
+      "lines": 78
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp3/format.rs",
+      "lines": 11
     },
     {
       "file": "crates/trit-wspace/src/wsp3/rle.rs",
@@ -7621,6 +7625,10 @@
     {
       "file": "crates/trit-wspace/tests/wsp3.rs",
       "lines": 155
+    },
+    {
+      "file": "crates/trit-wspace/tests/wsp3_cap.rs",
+      "lines": 35
     },
     {
       "file": "crates/trit-wspace/tests/wsp4.rs",
