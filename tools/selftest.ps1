@@ -319,6 +319,19 @@ Assert-True (-not (Test-Path (Join-Path $G 'added.txt'))) 'G7 restore 删掉了�
 & pwsh -NoProfile -File $journal -Mode end -Root $G | Out-Null
 Assert-True ($LASTEXITCODE -eq 0) 'G8 还原后 end 回到 exit=0（还原是完整的）' ''
 
+# G9-G10 钉的是同一道门的两侧：字节码不算变更（否则被测命令 import 一下就判未声明变更，
+# 机器上开着/关着写字节码就两种颜色），但同一个目录里塞别的文件必须照旧算。
+New-File (Join-Path $G 'src\__pycache__\core.cpython-312.pyc') "bytecode`n"
+$gPyc = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gPycCode = $LASTEXITCODE
+Assert-True ($gPycCode -eq 0 -and (@($gPyc) -match '__pycache__').Count -eq 0) `
+    'G9 嵌套 __pycache__ 里的 .pyc 不算未声明变更（run 只是 import 过）' "exit=$gPycCode $(@($gPyc) -join ';')"
+New-File (Join-Path $G 'src\__pycache__\planted.txt') "hide me`n"
+$gHide = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gHideCode = $LASTEXITCODE
+Assert-True ($gHideCode -eq 1 -and (@($gHide) -match 'added\s+.*planted\.txt').Count -gt 0) `
+    'G10 __pycache__ 里的非字节码文件仍计入（藏不住改动）' "exit=$gHideCode $(@($gHide) -join ';')"
+
 ""
 "== H. ledger: token 与墙钟分列，重复键不重复计数 =="
 $ledger = Join-Path $tools 'ledger.ps1'
