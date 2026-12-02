@@ -1527,14 +1527,16 @@ def has_pending(output: str) -> bool:
 
 
 def check_rows(repo: str, branch: str) -> tuple[list[dict], str]:
-    """用 `gh pr checks --json name,bucket` 拿结构化行，返回 (行, 状态说明)。
+    """用 `gh pr checks --json name,bucket,link` 拿结构化行，返回 (行, 状态说明)。
 
     状态说明三种：""=正常；"none"=还没注册（刚 push 的竞态，要继续等）；其他=读取失败的原因。
     为什么非用 JSON：对齐表格的**名字列可能是空的**——今天真撞上一次，那条行的 URL 落到第一列、
     空串被当成状态列，于是一条 completed/success 的检查被判成"未知状态"，合并被永久卡住。
     解析表格等于把判断建在别人的排版上。
+    为什么带 `link`：容量重跑要知道「这条红检查属于哪个 run」，而这个编号只在 URL 里；
+    run 级结论筛不出来（见 `rerun_capacity_runs`）。判据本身不读 link。
     """
-    result = gh(["pr", "checks", "--repo", repo, branch, "--json", "name,bucket"])
+    result = gh(["pr", "checks", "--repo", repo, branch, "--json", "name,bucket,link"])
     body = (result.stdout or "").strip()
     if checks_not_yet(body):
         return [], "none"
@@ -1702,56 +1704,101 @@ def server_evidence(repo: str, base_ref: str, required: list[str], require_signe
     return problems + tag_problems, notes + tag_notes
 
 
-CAPACITY_CONCLUSIONS = ("cancelled", "timed_out")
+RUN_ID_IN_LINK = re.compile(r"/actions/runs/(\d+)")
 
 
-def rerun_capacity_runs(repo: str, branch: str, head_sha: str) -> tuple[list[str], list[str]]:
-    """重跑「在这条 head 上因容量判 cancelled/timed_out」的 run，返回 (点名, 报错)。
+def rerun_capacity_runs(repo: str, rows: list[dict], head_sha: str) -> tuple[list[str], list[str]]:
+    """重跑「被容量判红的那些检查所属的 run」，返回 (点名, 报错)。
 
     三条判据，少一条就变成拿重跑掩盖红：
-      - 只看 run 的 `conclusion`，`failure` 一律不碰 —— 失败重跑只是把真红推迟一轮；
-      - run 的 `headSha` 必须等于当前 PR 的 head；读不到 SHA 也算证明不了（空串不相等），
-        否则重跑的是上一轮的 run，等的却是这一轮的绿；
-      - 次数不在这数：调用方给预算（每个 PR 一次）。
+      - run 编号从**那条红检查自己的 link** 里取，不去 run 清单里按结论筛：
+        `gh run view 46957753916` 实测 run 级 conclusion 是 `failure`，而里面那个
+        `fmt + clippy + test (macos-latest)` job 是 `cancelled`（2026-12-03 PR #1057）。
+        按 run 级结论筛的话一条也挑不到，容量事故会被说成代码红。
+      - 这条 run 的 `headSha` 必须等于当前 PR 的 head；读不到也算证明不了 ⇒ 不重跑，
+        否则重跑的是上一轮、等的却是这一轮的绿。
+      - 次数不在这里：调用方给预算（每个 PR 一次）。
     """
-    listed = gh(["run", "list", "--repo", repo, "--branch", branch, "--limit", "25",
-                 "--json", "databaseId,headSha,conclusion,name"])
-    if listed.returncode != 0:
-        return [], [f"gh run list 读不到（rc={listed.returncode}）："
-                    + (listed.stdout or "").strip()[:160]]
-    body = (listed.stdout or "").strip()
-    try:
-        runs = json.loads(body or "[]")
-    except json.JSONDecodeError:
-        return [], ["gh run list 输出不是 JSON（形状不认识）：" + body[:120]]
-    if not isinstance(runs, list):
-        return [], ["gh run list 返回的不是数组（形状不认识）"]
     done: list[str] = []
     errs: list[str] = []
     want = head_sha.strip().lower()
-    for row in runs:
-        if not isinstance(row, dict):
+    seen: set[str] = set()
+    for row in merge_gate.capacity_rows(rows):
+        name = (row.get("name") or "").strip() or "(无名检查)"
+        link = str(row.get("link") or "")
+        found = RUN_ID_IN_LINK.search(link)
+        if not found:
+            errs.append(f"{name} 的 link 里没有 run 编号（{link[:70] or '空'}）⇒ 不重跑")
             continue
-        conclusion = (row.get("conclusion") or "").strip().lower()
-        if conclusion not in CAPACITY_CONCLUSIONS:
+        run_id = found.group(1)
+        if run_id in seen:
             continue
-        if (row.get("headSha") or "").strip().lower() != want:
+        seen.add(run_id)
+        viewed = gh(["run", "view", run_id, "--repo", repo, "--json", "headSha,conclusion"])
+        if viewed.returncode != 0:
+            errs.append(f"run {run_id}（{name}）读不到 head：rc={viewed.returncode} ⇒ "
+                        "证明不了它落在当前 head，不重跑")
             continue
-        run_id = row.get("databaseId")
-        if run_id in (None, ""):
-            errs.append("有一条容量 run 没有 databaseId，重跑不了：" + str(row)[:120])
+        try:
+            info = json.loads((viewed.stdout or "").strip() or "{}")
+        except json.JSONDecodeError:
+            errs.append(f"run {run_id}（{name}）的 head 读数形状不认识："
+                        + (viewed.stdout or "").strip()[:80])
             continue
-        label = str(row.get("name") or run_id)
-        # 整轮重跑，不加 `--failed`：能走到这里说明这条 run 的 conclusion 不是 failure，
-        # 也就没有 failed job 可挑；`--failed` 对整轮被取消的 run 大概率什么都不重跑。
-        again = gh(["run", "rerun", str(run_id)])
+        if not isinstance(info, dict):
+            errs.append(f"run {run_id}（{name}）的 head 读数不是对象（形状不认识）")
+            continue
+        got = str(info.get("headSha") or "").strip().lower()
+        if got != want:
+            errs.append(f"run {run_id}（{name}）的 head 是 {got[:8] or '空'}，当前 PR head 是 "
+                        f"{want[:8] or '空'} ⇒ 不是这一轮，不重跑")
+            continue
+        # 整轮重跑，不加 `--failed`：run 级结论可以是 failure，但没有一个 job 是 failure ——
+        # 那个 macOS job 是 cancelled，`--failed` 在这种 run 上挑不出活儿，等于什么都没重跑。
+        again = gh(["run", "rerun", run_id, "--repo", repo])
         if again.returncode != 0:
-            errs.append(f"run {run_id}（{label}）重跑失败 rc={again.returncode}："
+            errs.append(f"run {run_id}（{name}）重跑失败 rc={again.returncode}："
                         + (again.stdout or "").strip()[:160])
             continue
-        done.append(f"run {run_id}（{label}）conclusion={conclusion}，head {want[:8]} "
-                    "就是当前 head ⇒ 按容量事故重跑")
+        done.append(f"run {run_id}（{name}，run 级 conclusion="
+                    f"{str(info.get('conclusion') or '空')}）head {got[:8]} 就是当前 head ⇒ 整轮重跑")
     return done, errs
+
+
+MERGE_BEHIND_STATES = ("dirty", "behind")
+
+
+def merge_at_sha(repo: str, number: str, sha: str) -> tuple[bool, str, str]:
+    """服务端绑 SHA 的 squash 合并：`PUT repos/<repo>/pulls/<n>/merge` 带 `sha=<我审的那个>`。
+
+    为什么不直接用 `gh pr merge`：它先读自己那次查询里的 mergeable_state，而这个值是 GitHub
+    异步算的、主干刚动过会滞后 —— 2026-12-03 #1064 实测：台账 22 条全绿、分支含全部 main，
+    gh 仍报 "the base branch policy prohibits the merge" 并让等待器空睡到超时；同一条 PR 的
+    这个 PUT 当场合出 000f8d74，且 `verification.verified=true`（签名门开着也不拦 squash）。
+    带 sha 还顺手把「审的 SHA == 合的 SHA」交给服务端判：head 动过 GitHub 自己返 405。
+    返回 (是否合入, 给人在看的短句, mergeable_state)；state 只在失败时读一次。
+    """
+    called = gh(["api", "-X", "PUT", f"repos/{repo}/pulls/{number}/merge",
+                 "-f", "merge_method=squash", "-f", f"sha={sha}"])
+    if called.returncode == 0:
+        return True, "", ""
+    detail = " ".join(((called.stdout or "") + " " + (called.stderr or "")).split())[:240]
+    read = gh(["api", f"repos/{repo}/pulls/{number}", "--jq", ".mergeable_state"])
+    state = (read.stdout or "").strip().lower() if read.returncode == 0 else ""
+    return False, " ".join(part for part in (detail, f"mergeable_state={state}" if state else "")
+                           if part)[:300], state
+
+
+def delete_head_branch(repo: str, branch: str) -> None:
+    """squash 合并后删掉 head 分支：绑 SHA 的服务端合并不会替我们删。
+
+    删不掉不影响「已经合进去」这件事，所以只说话不判红 —— fork PR 的分支在别人仓里，
+    本来也轮不到这个 token 删。
+    """
+    gone = gh(["api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}"])
+    if gone.returncode != 0:
+        print(f"  ! head 分支 {branch} 没删掉（rc={gone.returncode}）：主干已合入，"
+              "这条只是留了个来源分支；fork PR 的分支在别人仓里，删不了是正常。")
 
 
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
@@ -1776,9 +1823,11 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       `required_signatures` 或加了 `--require-signed-tags` 才升级为拦。升级为拦时不重写历史：
       已发布的未签名 tag 由 base 分支的 `.github/legacy-unsigned-tags.txt` 逐个点名放行，
       名单之外照样点名。见 `tag_gate`。
-    - **容量事故只给一次重跑**：这一轮的红**全部**是 `cancelled`/`timed_out` 时，重跑对应 run
-      一次（run 的 head SHA 必须等于当前 PR head），回执点名是哪个 run；第二次仍 cancelled 照判红。
-      掺一条 `fail` 就不重跑 —— 重跑失败等于把真红推迟一轮再冒充抖动。见 `rerun_capacity_runs`。
+    - **容量事故只给一次重跑**：这一轮的红**全部**是 `cancel`（gh 的桶名）时，重跑那些红检查
+      所属的 run 一次（run 的 headSha 必须等于当前 PR head），回执点名是哪个 run；
+      第二次仍 cancel 照判红。掺一条 `fail` 就不重跑 —— 重跑失败等于把真红推迟一轮再冒充抖动。
+      run 编号取那条红检查自己的 link，不取 run 清单的结论（#1057：run 级 failure、job 级
+      cancelled）。见 `rerun_capacity_runs`。
     """
     syncs_left = 2
     reruns_left = 1
@@ -1800,7 +1849,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
         if not capped:
             return False
         reruns_left -= 1
-        done, errs = rerun_capacity_runs(repo, branch, sha)
+        done, errs = rerun_capacity_runs(repo, rows, sha)
         if done:
             print("容量事故重跑（每个 PR 只给一次；fail 不算容量）：" + "、".join(capped))
             for line in done:
@@ -1855,9 +1904,9 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             print("拒绝合入：有检查没通过（这个仓可能没有分支保护，GitHub 不会替你拦）：")
             for line in problems[:12]:
                 print(f"  - {line}")
-            if any("cancelled" in line or "=未知状态" in line for line in problems):
-                print("  提示：cancelled 常见于托管 runner 没抢到（macOS 容量）——本轮已经给过"
-                      "一次自动重跑；仍 cancelled 就照判红，要再试得人 `gh run rerun <run-id>`。")
+            if merge_gate.capacity_names(rows):
+                print("  提示：`cancel` 是托管 runner 容量（macOS 常见），等待器每个 PR 只自动"
+                      "重跑一次；额度用完了要再试得人 `gh run rerun <run-id>`。")
             return 1
         if server_problems:
             print("拒绝合入：服务端那半边没闭合（GitHub 的保护规则对不上台账，红着也合得进去）：")
@@ -1870,14 +1919,25 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
         if head_sha and fresh_sha and head_sha != fresh_sha:
             print(f"head 从 {head_sha[:12]} 动到 {fresh_sha[:12]} ⇒ 刚才那轮证据作废，重审")
             continue
-        merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
-        if merge.returncode == 0:
+        number = pr_number_for_branch(repo, branch) if head_sha else ""
+        state = ""
+        if number:
+            merged, reason, state = merge_at_sha(repo, number, head_sha)
+        else:
+            if head_sha:
+                print("  （PR 编号对不上唯一的 open PR ⇒ 退回不绑 SHA 的 `gh pr merge`，"
+                      "「合的就是审的那个 commit」只剩本地一遍复读，证据弱一档）")
+            merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
+            merged = merge.returncode == 0
+            reason = " ".join((merge.stdout or "").split())[:220]
+        if merged:
+            if number:
+                delete_head_branch(repo, branch)
             evidence = (f"（审的是 {head_sha[:12]}，必需检查 {len(required)} 条在场）"
                         if head_sha else "")
             print(f"CI 全绿，已 squash 合入 {branch} 并删分支{evidence}")
             return 0
-        reason = " ".join((merge.stdout or "").split())[:220]
-        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER):
+        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:
             if not auto_sync:
                 print("合并判红（重试没用，这种要先并主干）：" + reason)
                 print("  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply")
@@ -1894,11 +1954,17 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             if pr_sync(repo, number, dry_run=False) != 0:
                 return 1
             continue
+        if number and (state or any(mark in reason for mark in ("405", "422", "not mergeable"))):
+            # 服务端已经明确拒绝过这一次（`sha` 对得上、要求没满足）⇒ 重试只是空睡到超时。
+            # 读不到 head/编号而走 `gh pr merge` 的那条路照旧重试；纯网络抖动（state 也没读到、
+            # 句子里没有 405/422）也不算判定，留给下一轮 —— 别把 gh 抖动写成代码红。
+            print("服务端判红（GitHub 自己拒了这次合并，重试不改变结论）：" + reason)
+            return 1
         if index == 0:
             print("合并暂时失败（继续重试）：" + reason)
         if index == attempts - 1:
             print("合并失败：")
-            print(merge.stdout[-1500:])
+            print(reason)
             return 1
         time.sleep(pause)
     print(f"合并超时（约 {attempts * pause // 60} 分钟）")
@@ -2724,26 +2790,26 @@ def self_test() -> int:
         rerun_ids: list[str] = []
 
         def make_capacity_gh(bad_bucket: str, run_sha: str, heals: bool = False,
-                             extra_bucket: str = "", runs: list | None = None):
-            """假 gh：`bad_bucket` 是那条不绿的检查，`runs` 是这条 head 上的 run 清单。
+                             extra_bucket: str = "", red_link: str = "https://x/o/r/actions/runs/111/job/9"):
+            """假 gh：`bad_bucket` 是那条不绿的检查，`run_sha` 是那条 run 的 head。
 
-            runs 默认给一条与 bucket 同结论的 run；要测「同一个 head 上既有 failure run
-            又有 cancelled run」必须自己传 —— 这才是真实形状：run 是 workflow 级、checks 是
-            job 级，一个在 setup 阶段就炸掉的 workflow 可能压根没登记检查，两边会不一致。
+            checks 是 job 级、run 是 workflow 级，两边的结论可以不一致：#1057 的真形状是
+            run 级 `failure` + macOS job `cancelled`，所以 `run view` 固定回 failure，
+            挑不挑得中只看那条红检查的 link。`red_link=\"\"` 用来测「编号取不到就不重跑」。
             """
             calls = {"reruns": 0, "reads": 0}
-            one_run = [{"databaseId": 111, "headSha": run_sha, "name": "CI",
-                        "conclusion": {"cancelled": "cancelled", "timed_out": "timed_out",
-                                       "fail": "failure"}.get(bad_bucket, bad_bucket)}]
+            ok_link = "https://x/o/r/actions/runs/7/job/1"
 
             def fake(args):
                 if args[:2] == ["pr", "checks"] and "--json" in args:
                     calls["reads"] += 1
                     bucket = "pass" if heals and calls["reruns"] else bad_bucket
-                    rows = [{"name": "CI", "bucket": "pass"},
-                            {"name": "fmt + clippy + test (macos-latest)", "bucket": bucket}]
+                    rows = [{"name": "CI", "bucket": "pass", "link": ok_link},
+                            {"name": "fmt + clippy + test (macos-latest)",
+                             "bucket": bucket, "link": red_link}]
                     if extra_bucket:
-                        rows.append({"name": "test (ubuntu-latest)", "bucket": extra_bucket})
+                        rows.append({"name": "stress (high pressure invariants)",
+                                     "bucket": extra_bucket, "link": red_link})
                     return _CP(args, 0, json.dumps(rows), "")
                 if args[:2] == ["pr", "checks"]:
                     return _CP(args, 0, "", "")
@@ -2752,8 +2818,9 @@ def self_test() -> int:
                         [{"headRefOid": cap_head, "baseRefName": "main"}]), "")
                 if args[:1] == ["api"]:
                     return _CP(args, 0, "CI\n", "")
-                if args[:2] == ["run", "list"]:
-                    return _CP(args, 0, json.dumps(runs or one_run), "")
+                if args[:2] == ["run", "view"]:
+                    return _CP(args, 0, json.dumps({"headSha": run_sha,
+                                                    "conclusion": "failure"}), "")
                 if args[:2] == ["run", "rerun"]:
                     calls["reruns"] += 1
                     rerun_ids.append(str(args[2]))
@@ -2768,44 +2835,144 @@ def self_test() -> int:
             cap_clock = _Clock()
             globals()["time"] = cap_clock
 
-            fake, calls = make_capacity_gh("cancelled", cap_head, heals=True)
+            fake, calls = make_capacity_gh("cancel", cap_head, heals=True)
             globals()["gh"] = fake
             rerun_ids.clear()
-            check("纯容量事故（cancelled）⇒ 重跑当前 head 的 run 一轮，然后照绿合入",
+            check("纯容量事故（gh 的真桶名 cancel）⇒ 按那条红检查的 link 重跑一轮，然后照绿合入",
                   (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"],
                    rerun_ids), (0, 1, ["111"]))
+
+            fake, calls = make_capacity_gh("cancelled", cap_head, heals=True)
+            globals()["gh"] = fake
+            check("桶名给成 conclusion 的拼写（cancelled）也认 ⇒ 两种拼写都在容量口径里",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (0, 1))
 
             fake, calls = make_capacity_gh("fail", cap_head)
             globals()["gh"] = fake
             check("fail 不是容量事故 ⇒ 一次都不重跑（重跑失败等于把真红推迟一轮）",
                   (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
 
-            fake, calls = make_capacity_gh("cancelled", "f" * 40)
+            fake, calls = make_capacity_gh("cancel", "f" * 40)
             globals()["gh"] = fake
-            check("重跑的 run 必须落在当前 head 上：旧 SHA 的 cancelled 不重跑",
+            check("重跑的 run 必须落在当前 head 上：旧 SHA 的容量红不重跑",
                   (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
 
-            fake, calls = make_capacity_gh("cancelled", cap_head, heals=False)
+            fake, calls = make_capacity_gh("cancel", cap_head, heals=False)
             globals()["gh"] = fake
-            check("重跑一轮仍 cancelled ⇒ 照判红且不再重跑（预算 1 次，不是无限抖）",
+            check("重跑一轮仍 cancel ⇒ 照判红且不再重跑（预算 1 次，不是无限抖）",
                   (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), calls["reruns"]), (1, 1))
 
-            fake, calls = make_capacity_gh("cancelled", cap_head, extra_bucket="fail")
+            fake, calls = make_capacity_gh("cancel", cap_head, extra_bucket="fail")
             globals()["gh"] = fake
-            check("同一轮里一条真 fail 掺着一条 cancelled ⇒ 不重跑（红不是容量造成的）",
+            check("同一轮里一条真 fail 掺着一条 cancel ⇒ 不重跑（红不是容量造成的）",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
+
+            fake, calls = make_capacity_gh("cancel", cap_head, red_link="")
+            globals()["gh"] = fake
+            check("红检查的 link 里取不到 run 编号 ⇒ 不重跑（不拿猜出来的 id 去动 run）",
                   (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
 
             rerun_ids.clear()
-            fake, calls = make_capacity_gh("cancelled", cap_head, runs=[
-                {"databaseId": 222, "headSha": cap_head, "conclusion": "failure", "name": "深度扫描"},
-                {"databaseId": 111, "headSha": cap_head, "conclusion": "cancelled", "name": "CI"}])
+            fake, calls = make_capacity_gh("cancel", cap_head, extra_bucket="cancel")
             globals()["gh"] = fake
-            check("同 head 的 run 清单里 failure 那条绝不碰，只重跑 conclusion=cancelled 的",
+            check("两条容量红同属一个 run ⇒ 那个 run 只重跑一次",
                   (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), rerun_ids), (1, ["111"]))
         finally:
             globals()["gh"] = cap_real_gh
             globals()["wait_for_checks"] = cap_real_watch
             globals()["time"] = real_time
+
+        bound_real = {name: globals()[name] for name in
+                      ("gh", "wait_for_checks", "time", "open_pr_list", "pr_sync")}
+        bound = {"put_rc": 0, "merge_sha": "", "puts": 0, "deleted": [], "gh_merges": 0,
+                 "gh_merge_rc": 1, "state": "clean",
+                 "put_err": "gh: Pull Request not mergeable (HTTP 405)"}
+
+        def make_bound_gh(sha: str):
+            """假 gh：checks 全绿、head 读得到，合并只能走 `api PUT .../merge`。
+
+            `pr merge` 故意回 #1064 那句 "the base branch policy prohibits the merge"：
+            gh 的预检读的是缓存的 mergeable_state，主干刚动过时它会一直拦。所以这条路径
+            只要落到 `pr merge` 就说明绑 SHA 的判定没生效。
+            """
+            def fake(args):
+                if args[:2] == ["pr", "checks"] and "--json" in args:
+                    return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass",
+                                                     "link": "https://x/o/r/actions/runs/7/job/1"}]), "")
+                if args[:2] == ["pr", "checks"]:
+                    return _CP(args, 0, "", "")
+                if args[:2] == ["pr", "list"]:
+                    return _CP(args, 0, json.dumps([{"headRefOid": sha, "baseRefName": "main"}]), "")
+                if args[:2] == ["pr", "merge"]:
+                    bound["gh_merges"] += 1
+                    return _CP(args, bound["gh_merge_rc"],
+                               "Merged" if not bound["gh_merge_rc"] else
+                               "X Pull request o/r#9 is not mergeable: the base branch policy "
+                               "prohibits the merge.", "")
+                if args[:3] == ["api", "-X", "PUT"]:
+                    bound["puts"] += 1
+                    bound["merge_sha"] = next((a.split("=", 1)[1] for a in args[4:]
+                                              if a.startswith("sha=")), "")
+                    return _CP(args, bound["put_rc"],
+                               '{"sha":"beef","merged":true}' if not bound["put_rc"]
+                               else bound["put_err"], "")
+                if args[:3] == ["api", "-X", "DELETE"]:
+                    bound["deleted"].append(args[3])
+                    return _CP(args, 0, "", "")
+                if args[:1] == ["api"] and ".mergeable_state" in args:
+                    return _CP(args, 0, bound["state"] + "\n", "")
+                if args[:1] == ["api"]:
+                    return _CP(args, 0, "CI\n", "")
+                return _CP(args, 1, "自测里不该走到的调用：" + " ".join(args), "")
+            return fake
+
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            bound_clock = _Clock()
+            globals()["time"] = bound_clock
+            globals()["open_pr_list"] = lambda repo: [{"number": 900, "headRefName": "feat/x"}]
+            globals()["gh"] = make_bound_gh(cap_head)
+            rc_bound = watch_and_merge("feat/x", "o/r", attempts=4, pause=3)
+            check("head 与 PR 编号都读得到 ⇒ 用绑 SHA 的服务端合并；gh 的滞后预检一次都不该碰",
+                  (rc_bound, bound["merge_sha"], bound["deleted"], bound["gh_merges"]),
+                  (0, cap_head, ["repos/o/r/git/refs/heads/feat/x"], 0))
+
+            bound.update(put_rc=1, state="behind", merge_sha="", deleted=[], puts=0, gh_merges=0)
+            sync_calls: list[str] = []
+
+            def sync_ok(repo, number, dry_run=False):
+                sync_calls.append(number)
+                bound["put_rc"] = 0
+                bound["state"] = "clean"
+                return 0
+
+            globals()["pr_sync"] = sync_ok
+            rc_behind = watch_and_merge("feat/x", "o/r", attempts=4, pause=3, auto_sync=True)
+            check("服务端 405 且 mergeable_state=behind ⇒ 自动同步再合，不空睡到超时",
+                  (rc_behind, sync_calls, bound["puts"]), (0, ["900"], 2))
+
+            bound.update(put_rc=1, state="blocked", merge_sha="", deleted=[], puts=0, gh_merges=0)
+            bound_clock.slept.clear()
+            rc_stuck = watch_and_merge("feat/x", "o/r", attempts=9, pause=3)
+            check("服务端明确判红（不是落后也不是冲突）⇒ 立刻停手，不进重试睡眠",
+                  (rc_stuck, bound["puts"], bound_clock.slept), (1, 1, []))
+
+            bound.update(put_rc=1, state="", merge_sha="", deleted=[], puts=0, gh_merges=0,
+                         put_err="gh: could not reach api.github.com")
+            bound_clock.slept.clear()
+            rc_flaky = watch_and_merge("feat/x", "o/r", attempts=2, pause=3)
+            check("405 之外什么都没读到（gh 抖动）⇒ 不算服务端判定，照旧下一轮再试",
+                  (rc_flaky, bound["puts"] > 1), (1, True))
+
+            bound.update(put_rc=0, state="clean", merge_sha="", deleted=[], puts=0,
+                         gh_merges=0, gh_merge_rc=0)
+            globals()["open_pr_list"] = lambda repo: []
+            rc_no_num = watch_and_merge("feat/x", "o/r", attempts=4, pause=3)
+            check("PR 编号对不上唯一的 open PR ⇒ 退回不绑 SHA 的 gh pr merge（并说明证据弱一档）",
+                  (rc_no_num, bound["puts"], bound["gh_merges"]), (0, 0, 1))
+        finally:
+            for name, value in bound_real.items():
+                globals()[name] = value
 
         head_reads = {"n": 0}
         merge_calls: list[str] = []
