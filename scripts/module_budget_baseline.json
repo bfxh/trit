@@ -2315,6 +2315,14 @@
       "lines": 37
     },
     {
+      "file": "crates/trit-fsguard/src/dir.rs",
+      "lines": 46
+    },
+    {
+      "file": "crates/trit-fsguard/src/dir_tests.rs",
+      "lines": 55
+    },
+    {
       "file": "crates/trit-fsguard/src/lib.rs",
       "lines": 141
     },
@@ -4536,7 +4544,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard.rs",
-      "lines": 26
+      "lines": 23
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard_tests.rs",
@@ -6325,6 +6333,10 @@
     {
       "file": "crates/trit-texture/tests/pack_symlink.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-texture/tests/png_to_ttx_ancestor.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-texture/tests/raster.rs",
