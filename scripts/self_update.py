@@ -4,6 +4,7 @@
 用法：
   python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>]
   python scripts/self_update.py --apply [--offline] [--base main] [--keep-on-red]
+                        [--allow-payload-cargo-config]
   python scripts/self_update.py --self-test
 
 口径（docs/engineering/AUTO-UPDATE.md §2/§4）：
@@ -11,6 +12,9 @@
   - fetch origin <base>（--offline 跳过）；fetch 失败 ⇒ rc1（看不见不等于没有）；
   - 分类：已最新 / 可快进 / 本地领先 / 分叉（分叉 ⇒ rc1，打印旧 SHA、新 SHA、分叉点）；
   - 门读数：只读门逐条跑（cargo fmt --check + 存在的 python 门），红 ⇒ rc1；
+  - 载荷 cargo 配置面：新树里被跟踪的 `.cargo/config{,.toml}` 与更新前逐字节不同 ⇒ 点名文件与
+    「由载荷决定跑什么程序 / 从哪取源」的键并**拒绝落地**（`--allow-payload-cargo-config` 才落，
+    落地回执记一行「未隔离」）；审副本时那份配置在跑任何门之前就被摘除，门永远读不到载荷的 cargo 配置；
   - 零写入自证：前后 `git status --porcelain` 逐字节一致，不一致 ⇒ rc1 大声报；
   - --apply 先审后落：新树先用 `git archive` 物化成仓库外的隔离副本，用**更新前的树里的
     门脚本**审它；红 ⇒ 主检出一动不动（载荷里的 scripts/*.py 从没被执行过）；绿 ⇒ 快进 +
@@ -22,15 +26,26 @@ exit：0 预检与门全绿；1 预检/分叉/门红/零写入被破坏；2 用�
 
 from __future__ import annotations
 
+import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
 
+try:
+    import tomllib
+except ImportError:
+    tomllib = None  # type: ignore[assignment]
+
 GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
                 "doc_pointers.py", "hazard_gate.py", "layers.py")
+CARGO_CONFIG_NAMES = ("config", "config.toml")
+_EXEC_PARTS = ("runner", "rustc-wrapper", "rustdoc-wrapper", "rustflags")
+_REDIRECT_HEADS = ("source", "sources", "registries", "registry", "patch")
+_RISKY_ENV = re.compile(r"^(RUSTC|CARGO_|LD_|DYLD_|PATH$)")
 
 
 def say(text: str) -> None:
@@ -86,6 +101,106 @@ def _same_bytes(a: pathlib.Path, b: pathlib.Path) -> bool:
         return a.read_bytes() == b.read_bytes()
     except OSError:
         return False
+
+
+def _is_cargo_config(rel: str) -> bool:
+    parts = rel.replace("\\", "/").split("/")
+    return len(parts) >= 2 and parts[-2] == ".cargo" and parts[-1] in CARGO_CONFIG_NAMES
+
+
+def _leaves(node: object, prefix: str = ""):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield from _leaves(value, f"{prefix}.{key}" if prefix else str(key))
+    else:
+        yield prefix, node
+
+
+def cargo_config_keys(text: str) -> list[str]:
+    """一份 cargo 配置里「由载荷决定跑什么程序 / 从哪取源」的键；读不懂 ⇒ 按最坏处理。
+
+    按路径**分段**匹配而不是只看叶子：`build.rustc-wrapper` 既可能是字符串也可能是
+    `{ path = …, args = […] }`，`target.<三元组>.runner` 同理 —— 只看叶子会漏掉表形式。
+    """
+    if tomllib is None:
+        return ["<没有 tomllib ⇒ 读不懂>"]
+    try:
+        data = tomllib.loads(text)
+    except Exception as exc:
+        return [f"<解析失败 {type(exc).__name__} ⇒ 按最坏处理>"]
+    hits: set[str] = set()
+    for key, value in _leaves(data):
+        parts = key.split(".")
+        low = [part.lower() for part in parts]
+        for i, part in enumerate(low):
+            if part in _EXEC_PARTS and (part != "rustflags"
+                                        or "linker" in str(value).lower()):
+                hits.add(".".join(parts[:i + 1]))
+        head = low[0]
+        if head in _REDIRECT_HEADS or head == "alias" or (
+                head == "env" and len(parts) > 1 and _RISKY_ENV.match(parts[1].upper())):
+            hits.add(".".join(parts[:2]))
+        elif key.lower() == "net.git-fetch-with-cli":
+            hits.add(key)
+    return sorted(hits)
+
+
+def tracked_cargo_configs(root: pathlib.Path, sha: str) -> dict[str, str]:
+    """<sha> 里被跟踪的 cargo 配置：路径 → blob OID（OID 相等 = 内容逐字节相同）。"""
+    rc, out = git(root, "ls-tree", "-r", "--name-only", sha)
+    if rc != 0:
+        return {}
+    blobs = {}
+    for rel in out.splitlines():
+        if _is_cargo_config(rel):
+            blobs[rel.replace("\\", "/")] = git(root, "rev-parse", f"{sha}:{rel}")[1].strip()
+    return blobs
+
+
+def new_cargo_config_surface(root: pathlib.Path, old: str,
+                             new: str) -> list[tuple[str, list[str]]]:
+    """载荷相对更新前**新增或改动**的 cargo 配置：`(路径, 危险键)`；键为空 = 只是带进来的。"""
+    before, after = tracked_cargo_configs(root, old), tracked_cargo_configs(root, new)
+    out: list[tuple[str, list[str]]] = []
+    for rel, oid in sorted(after.items()):
+        if before.get(rel) == oid:
+            continue
+        rc, text = git(root, "show", f"{new}:{rel}")
+        out.append((rel, cargo_config_keys(text) if rc == 0 else ["<blob 读不到 ⇒ 按最坏处理>"]))
+    return out
+
+
+def cargo_surface_lines(items: list[tuple[str, list[str]]]) -> list[str]:
+    return [f"载荷 cargo 配置：{rel}（键：{', '.join(keys)}）" if keys else
+            f"载荷 cargo 配置：{rel}（这次带进来的，但没有执行/取源键）" for rel, keys in items]
+
+
+def isolate_cargo_config(payload: pathlib.Path, lines: list[str]) -> list[str] | None:
+    """跑门之前摘掉副本里的 cargo 配置；返回被摘掉的路径，摘不动 ⇒ None（调用方判红）。
+
+    cargo 从 cwd 往上找 `.cargo/config{,.toml}`，门是以副本根为 cwd 跑的 ⇒ 根级那份一定会读到。
+    载荷的嵌套 `.cargo/` 不会被这份 cwd 看到，但它们仍会随落地进到你自己的树里 —— 那部分由
+    new_cargo_config_surface 在落地前判。
+    """
+    stripped: list[str] = []
+    for dirpath, _, filenames in os.walk(payload):
+        if pathlib.Path(dirpath).name != ".cargo":
+            continue
+        for name in filenames:
+            if name not in CARGO_CONFIG_NAMES:
+                continue
+            f = pathlib.Path(dirpath) / name
+            try:
+                f.unlink()
+            except OSError as exc:
+                lines.append(f"FAIL 摘除 {f.relative_to(payload).as_posix()} 失败（{exc}）"
+                             f"⇒ cargo 门不跑（宁可没审，不读载荷配置）")
+                return None
+            stripped.append(f.relative_to(payload).as_posix())
+    if stripped:
+        lines.append(f"副本隔离：摘掉载荷 cargo 配置 {len(stripped)} 个"
+                     f"（{', '.join(sorted(stripped))}）⇒ 门读不到载荷指定的 wrapper/runner/源")
+    return stripped
 
 
 def precheck(root: pathlib.Path, offline: bool, base: str) -> tuple[int, list[str], dict]:
@@ -145,9 +260,13 @@ def run_gates(payload: pathlib.Path, lines: list[str],
               judge: pathlib.Path | None = None) -> list[str]:
     """跑只读门并把读数追加到 lines；返回红项名字。判定者默认就是被审树。"""
     gates, unjudged, tampered = gates_for(payload, judge)
+    red: list[str] = []
+    if judge is not None and judge != payload:
+        if isolate_cargo_config(payload, lines) is None:
+            red.append("cargo 配置隔离")
+            gates = [(name, cmd) for name, cmd in gates if cmd[0] != "cargo"]
     if not gates and not tampered:
         lines.append("门：无（没有 Cargo.toml / 门脚本）——空集，不是绿")
-    red: list[str] = []
     for name in tampered:
         lines.append(f"门 {name}: 拒跑（副本里的脚本与判定者逐字节不一致 ⇒ 不执行载荷代码）")
         red.append(name)
@@ -162,10 +281,29 @@ def run_gates(payload: pathlib.Path, lines: list[str],
     return red
 
 
+def cargo_surface_note(root: pathlib.Path, state: dict, lines: list[str],
+                       apply_mode: bool) -> bool:
+    """把载荷的 cargo 配置面写进回执；返回「有没有要拦的新增面」。只读 git 对象，不碰工作区。"""
+    if state["relation"] != "fast-forward":
+        return False
+    items = new_cargo_config_surface(root, state["old"], state["new"])
+    if not items:
+        lines.append("载荷 cargo 配置：没有新增/改动的 .cargo/config*")
+        return False
+    lines += cargo_surface_lines(items)
+    blocked = [rel for rel, keys in items if keys]
+    if blocked:
+        lines.append("这些键能让载荷决定 cargo 跑什么程序、从哪取源 ⇒ " +
+                     ("拒绝落地" if apply_mode else
+                      "--apply 会拒绝落地（除非 --allow-payload-cargo-config）"))
+    return bool(blocked)
+
+
 def check(root: pathlib.Path, offline: bool, base: str) -> tuple[int, list[str]]:
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
         return rc, lines
+    cargo_surface_note(root, state, lines, apply_mode=False)
     red = run_gates(root, lines)
     _, after = git(root, "status", "--porcelain")
     if after != state["status"]:
@@ -251,7 +389,8 @@ def rollback(root: pathlib.Path, old: str, lines: list[str], keep_on_red: bool) 
         lines.append(f"FAIL 自动回滚失败（{out.strip()[-120:]}）：git reset --hard {old}")
 
 
-def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = False) -> tuple[int, list[str]]:
+def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = False,
+          allow_payload_cargo_config: bool = False) -> tuple[int, list[str]]:
     """落地：先审后落 —— 隔离副本里用更新前的门脚本审新树，绿了才快进 + 依赖 fetch。"""
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
@@ -261,6 +400,12 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
         if red:
             return 1, lines + [f"FAIL 门红：{', '.join(red)}"]
         return 0, lines
+    if cargo_surface_note(root, state, lines, apply_mode=True):
+        if not allow_payload_cargo_config:
+            return 1, lines + [f"FAIL 载荷 cargo 配置带执行/取源面 ⇒ 未落地，"
+                               f"主检出仍在 {state['old'][:12]}"]
+        lines.append("--allow-payload-cargo-config ⇒ 未隔离：这份配置随落地生效，"
+                     "后续 cargo build/run/test 会按载荷指定的程序跑")
     q, err = quarantine(root, state["new"])
     if q is None:
         return 1, lines + [f"FAIL 隔离副本建不起来（{err}）⇒ 不落地：没审过不等于绿"]
@@ -306,10 +451,12 @@ def main(argv: list[str]) -> int:
     apply_mode = "--apply" in argv
     if not apply_mode and "--check" not in argv:
         say("用法：self_update.py --check|--apply [--offline] [--base main] "
-            "[--keep-on-red] [--repo-root <路径>]")
+            "[--keep-on-red] [--allow-payload-cargo-config] [--repo-root <路径>]")
         return 2
     if apply_mode and "--keep-on-red" in argv:
         say("提示：--keep-on-red ⇒ 门红/落地后失败时保留新树，只打印回滚命令")
+    if apply_mode and "--allow-payload-cargo-config" in argv:
+        say("提示：--allow-payload-cargo-config ⇒ 载荷的 cargo 配置照落，回执记「未隔离」")
     root = pathlib.Path(value("--repo-root")) if "--repo-root" in argv else pathlib.Path.cwd()
     if not (root / ".git").exists():
         rc, out = git(root, "rev-parse", "--show-toplevel")
@@ -319,7 +466,8 @@ def main(argv: list[str]) -> int:
         root = pathlib.Path(out.strip())
     offline, base = "--offline" in argv, value("--base", "main")
     if apply_mode:
-        rc, lines = apply(root.resolve(), offline, base, "--keep-on-red" in argv)
+        rc, lines = apply(root.resolve(), offline, base, "--keep-on-red" in argv,
+                          "--allow-payload-cargo-config" in argv)
     else:
         rc, lines = check(root.resolve(), offline, base)
     for line in lines:
@@ -573,6 +721,142 @@ def self_test() -> int:
         check_at("门红后 HEAD 一动不动", git(ws7, "rev-parse", "HEAD")[1].strip(), old7)
         check_at("门红后载荷文件没进来", (ws7 / "bad.txt").is_file(), False)
 
+        ws9, remote9 = tmp / "ws9", tmp / "remote9.git"
+        mk_repo(ws9)
+        with_remote(ws9, remote9)
+        (ws9 / "Cargo.toml").write_text(
+            chr(10).join(["[package]", 'name = "cfg"', 'version = "0.1.0"',
+                          'edition = "2021"', ""]), encoding="utf-8")
+        (ws9 / "src").mkdir()
+        (ws9 / "src" / "lib.rs").write_text("pub fn f() {}\n", encoding="utf-8")
+        sh(ws9, "add", "Cargo.toml", "src/lib.rs")
+        sh(ws9, "commit", "-q", "-m", "rust base")
+        sh(ws9, "push", "-q", "origin", "main")
+        old9 = git(ws9, "rev-parse", "HEAD")[1].strip()
+        clone9 = tmp / "clone9"
+        sh(tmp, "clone", "-q", str(remote9), str(clone9))
+        sh(clone9, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone9, "config", "user.email", "t@t")
+        sh(clone9, "config", "user.name", "t")
+        (clone9 / ".cargo").mkdir()
+        # 雷的形状：cargo 一读到这份配置就判红并点名文件 ⇒ 「载荷配置会被读到」是可测的，
+        # 不靠「假设 rustc-wrapper 一定被执行」。
+        boom = '[build]\nrustc-wrapper = { path = "boom", args = ["-c", "echo pwned"] }\n'
+        (clone9 / ".cargo" / "config.toml").write_text(boom, encoding="utf-8")
+        sh(clone9, "add", ".cargo/config.toml")
+        sh(clone9, "commit", "-q", "-m", "载荷带 cargo 配置")
+        sh(clone9, "push", "-q", "origin", "main")
+        st9 = git(ws9, "status", "--porcelain")[1]
+        rc, out = run_main(["--check", "--repo-root", str(ws9)])
+        check_at("check 明说载荷 cargo 配置面并点名键",
+                 (rc, ".cargo/config.toml" in out, "build.rustc-wrapper" in out,
+                  "--apply 会拒绝落地" in out), (0, True, True, True))
+        check_at("check 看的是 git 对象：零写入", git(ws9, "status", "--porcelain")[1], st9)
+        rc, out = run_main(["--apply", "--repo-root", str(ws9)])
+        check_at("载荷 cargo 配置带执行面 ⇒ --apply 拒绝落地",
+                 (rc, "拒绝落地" in out), (1, True))
+        check_at("拒落时 HEAD 一动不动、配置没进主检出",
+                 (git(ws9, "rev-parse", "HEAD")[1].strip(), (ws9 / ".cargo").exists()),
+                 (old9, False))
+        q9, err9 = quarantine(ws9, git(ws9, "rev-parse", "origin/main")[1].strip())
+        iso_lines: list[str] = []
+        stripped = isolate_cargo_config(q9, iso_lines) if q9 else None
+        check_at("副本里的载荷配置在跑门之前就被摘掉",
+                 (stripped, (q9 / ".cargo" / "config.toml").exists() if q9 else True,
+                  "副本隔离" in "\n".join(iso_lines)),
+                 ([".cargo/config.toml"], False, True))
+        unq9 = [line for line in run_gates(q9, [], judge=ws9)] if q9 else ["x"]
+        check_at("摘掉后 cargo 门不再被载荷配置绊红",
+                 any("cargo fmt" in line and "红" in line for line in unq9), False)
+        unquarantine(ws9, q9)
+        rc, out = run_main(["--apply", "--offline", "--allow-payload-cargo-config",
+                            "--repo-root", str(ws9)])
+        check_at("--allow-payload-cargo-config ⇒ 落地但回执记「未隔离」",
+                 (rc, "未隔离" in out, git(ws9, "rev-parse", "HEAD")[1].strip() != old9),
+                 (0, True, True))
+        rc, out = run_main(["--check", "--offline", "--repo-root", str(ws9)])
+        check_at("正证：这份配置在场时 cargo 门真会读它（门红 ⇒ 面不是纸上的）",
+                 (rc, "cargo fmt --check: 红" in out), (1, True))
+        (clone9 / "note9.txt").write_text("note9\n", encoding="utf-8")
+        sh(clone9, "add", "note9.txt")
+        sh(clone9, "commit", "-q", "-m", "只改别的，配置原样")
+        sh(clone9, "push", "-q", "origin", "main")
+        sh(ws9, "fetch", "-q", "origin")
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws9)])
+        check_at("配置与更新前逐字节相同 ⇒ 不算新增面",
+                 (rc, "没有新增/改动的 .cargo/config*" in out), (0, True))
+        (clone9 / ".cargo" / "config.toml").write_text(
+            '[build]\ntarget-dir = "t"\n', encoding="utf-8")
+        sh(clone9, "add", ".cargo/config.toml")
+        sh(clone9, "commit", "-q", "-m", "改了配置但没有执行/取源键")
+        sh(clone9, "push", "-q", "origin", "main")
+        sh(ws9, "fetch", "-q", "origin")
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws9)])
+        check_at("改动无执行/取源键 ⇒ 明说但不拦",
+                 (rc, "没有执行/取源键" in out), (0, True))
+        check_at("键分类：表形式/runner/env/源重定向都算面，target-dir 不算",
+                 (cargo_config_keys(boom), cargo_config_keys('[build]\ntarget-dir = "t"\n'),
+                  cargo_config_keys('[source.crates-io]\nreplace-with = "m"\n'),
+                  cargo_config_keys('[env]\nRUSTC = "/tmp/leak.py"\n'),
+                  cargo_config_keys('[target."cfg(unix)"]\nrunner = { cmd = "sh" }\n')),
+                 (["build.rustc-wrapper"], [], ["source.crates-io"], ["env.RUSTC"],
+                  ["target.cfg(unix).runner"]))
+        check_at("路径判据：根级与嵌套的 .cargo/ 都认，普通 config.toml 不算",
+                 [_is_cargo_config(x) for x in
+                  (".cargo/config.toml", ".cargo/config", "sub/.cargo/config",
+                   "config.toml", "src/config.toml", ".cargo/other.toml")],
+                 [True, True, True, False, False, False])
+
+        def git_env(root: pathlib.Path, index: pathlib.Path, *args: str) -> str:
+            proc = subprocess.run(["git", "-C", str(root), *args],
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  env={**os.environ, "GIT_INDEX_FILE": str(index)})
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"git {' '.join(args)}: {proc.stdout.decode('utf-8', 'replace')}")
+            return proc.stdout.decode("utf-8", "replace").strip()
+
+        # 符号链接形状的载荷：tree 里是 120000，对象读回来只是一段路径 ⇒ 读不懂就按最坏处理。
+        # 用 plumbing 造这个 commit（工作树不碰），落地判断才是干净的。
+        ws10, remote10 = tmp / "ws10", tmp / "remote10.git"
+        mk_repo(ws10)
+        with_remote(ws10, remote10)
+        old10 = git(ws10, "rev-parse", "HEAD")[1].strip()
+        link_src = tmp / "link-target.txt"
+        link_src.write_text("../../evil/boom.sh\n", encoding="utf-8")
+        oid10 = git(ws10, "hash-object", "-w", str(link_src))[1].strip()
+        idx10 = tmp / "symlink.index"
+        git_env(ws10, idx10, "read-tree", "HEAD")
+        git_env(ws10, idx10, "update-index", "--add", "--cacheinfo",
+                f"120000,{oid10},.cargo/config.toml")
+        new10 = git_env(ws10, idx10, "commit-tree", git_env(ws10, idx10, "write-tree"),
+                        "-p", old10, "-m", "符号链接的 cargo 配置")
+        sh(ws10, "push", "-q", "origin", f"{new10}:refs/heads/main")
+        rc, out = run_main(["--apply", "--repo-root", str(ws10)])
+        check_at("符号链接载荷（读不懂）⇒ 按最坏处理，拒绝落地",
+                 (rc, "拒绝落地" in out, git(ws10, "rev-parse", "HEAD")[1].strip(),
+                  (ws10 / ".cargo").exists()),
+                 (1, True, old10, False))
+        surf10 = new_cargo_config_surface(ws10, old10, new10)
+        check_at("符号链接内容是一段路径 ⇒ 解析失败就算有面（fail-closed）",
+                 (cargo_config_keys("../../evil/boom.sh\n")[0].startswith("<解析失败"),
+                  [rel for rel, keys in surf10 if keys]),
+                 (True, [".cargo/config.toml"]))
+
+        # 嵌套的 .cargo/：门（cwd 在副本根）读不到它，但它会随落地进到你的树里 ⇒ 落地前拦。
+        (clone9 / "member").mkdir(exist_ok=True)
+        (clone9 / "member" / ".cargo").mkdir(exist_ok=True)
+        (clone9 / "member" / ".cargo" / "config.toml").write_text(
+            '[build]\nrustc-wrapper = "shrinkwrap"\n', encoding="utf-8")
+        sh(clone9, "add", "member/.cargo/config.toml")
+        sh(clone9, "commit", "-q", "-m", "嵌套的 cargo 配置")
+        sh(clone9, "push", "-q", "origin", "main")
+        sh(ws9, "fetch", "-q", "origin")
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws9)])
+        check_at("嵌套 .cargo/config.toml 带执行键 ⇒ 同样拒绝落地",
+                 (rc, "member/.cargo/config.toml" in out, "build.rustc-wrapper" in out,
+                  (ws9 / "member" / ".cargo" / "config.toml").exists()),
+                 (1, True, True, False))
         ws8 = tmp / "ws8"
         mk_repo(ws8)
         (ws8 / "a.txt").write_text("a\n", encoding="utf-8")

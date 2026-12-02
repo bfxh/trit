@@ -2,6 +2,54 @@
 
 ## [Unreleased]
 
+### Security（更新链：载荷自带的 cargo 配置不进门、落地前先点名）
+
+- `scripts/self_update.py` 此前只隔离了「载荷脚本执行面」，没隔离「载荷配置读取面」：`git archive`
+  物化出来的副本里，载荷跟踪的 `.cargo/config.toml` 会被 `cargo fmt --check` 原样读到；落地后的
+  `cargo fetch --locked` 更是在你自己的主检出里读它。cargo 的配置键能决定「拿哪个程序当
+  rustc / runner、从哪个源取 crate」——这是这条链上最后一个「按别人写的配置执行」的口子。
+- 改法两半。审副本：跑任何门之前先摘掉副本里所有层级的 `.cargo/config{,.toml}`，摘不动 ⇒ 判红且不跑
+  cargo 门（宁可没审，不读载荷配置）。落地前：比 git blob（`ls-tree`/`rev-parse`，不碰工作区），与更新前
+  逐字节相同就不算新增面；新增或改动且带执行/取源键（`build.rustc-wrapper`/`rustdoc-wrapper`、
+  `target.*.runner`、`env.RUSTC*`/`CARGO_*`/`LD_*`/`DYLD_*`/`PATH`、`alias.*`、`source.*`/
+  `registries.*`/`patch.*`、`net.git-fetch-with-cli`）⇒ rc1，点名文件与键，不落地。要落得显式给
+  `--allow-payload-cargo-config`，回执记一行「未隔离」。键按路径**分段**匹配：
+  `rustc-wrapper = { path = …, args = […] }` 这种表形式只看叶子会漏判。
+- 反证（夹具里的雷用 `build.rustc-wrapper = { path = "boom", args = [...] }`，cargo 一读就报错并点名
+  那个文件）：`--check` rc0、零写入、明说面与键；`--apply` rc1、主检出 HEAD 一动不动、`.cargo/`
+  没进来；副本里那份被摘掉后同一道 `cargo fmt --check` 判绿，而这份配置**落在**工作区时同一道门判红
+  ⇒ 读取面不是纸上的。另两种形状同口径：`.cargo/config.toml` 是**符号链接**（对象读回来只是一段路径，
+  解析失败 ⇒ 按最坏处理）与**嵌套** `member/.cargo/config.toml`（门以副本根为 cwd 跑，本来读不到它，
+  但会随落地进到你的树里）⇒ 都拒绝落地。自测 47 → 62；变异登记 7 → 13，包复跑 6 条新增全杀。
+- 没测到的如实记：本机 `cargo fmt --check` 不调编译器（实测把 wrapper 指到 `.bat` 与 `python` 都没执行；
+  `[env] RUSTC` 也不参与 cargo 自身的编译器解析）⇒ 这里声明的是「配置会被 cargo 读到」与
+  「本工具不再按它执行」，不声明「这道门已经跑过载荷程序」。详见 `docs/engineering/AUTO-UPDATE.md` §6。
+### Fixed（journal 不再把 import 生成的字节码当成未声明变更）
+
+- `tools/journal.py::walk_files` 的跳过规则只在顶层剪枝，嵌套的
+  `pkg/__pycache__/core.cpython-314.pyc` 于是算 added：被测命令只要 import 过自己的源码，
+  `agent_verify` 的 post-run 就判 `unaligned after run`——同一棵树按本机是否写字节码出两种
+  颜色。现在按文件放过 `.pyc/.pyo`，`__pycache__` 里出现别的文件照旧计入，目录不能当掩体。
+- 实测：`begin` → `python -c "import pkg.core"` → `end`，修复前报
+  `added pkg/__pycache__/core.cpython-314.pyc` 且 exit 1，修复后 0 changed 且 exit 0；
+  再往同目录放 `planted.txt`，两轮都仍是 exit 1 并点名该文件。断言见 `tools/selftest.ps1` 的 G9/G10。
+### Fixed（branch protect 写 `required_signatures` 时按 GET 的形状回送，GitHub 整份 422）
+
+- **现象**：`python scripts/gitflow.py branch protect main --require-signed-commits --apply` 必红 ——
+  `For 'allOf/0', {"enabled" => true} is not a boolean`。`build_protection_body` 把服务端 GET 回来的
+  形状 `{"enabled": …}` 原样塞进 PUT body；GitHub 的 PUT schema 在这里要布尔，于是**整份**保护配置被拒。
+  实测 2026-12-03 在 `bfxh/trit:main` 上翻车，保护规则未改动（写入前先把原样 PUT 存成回滚点）。
+- **改法**：同一个 body 里 `enforce_admins` 早就按布尔送（docstring 里写了这条口径），`required_signatures`
+  跟着对齐 —— 显式点名时 `bool(sign)`，不点名时沿用服务端现值；读回判据也从 `body["required_signatures"]["enabled"]`
+  改成 `bool(body["required_signatures"])`，否则刚写下去的布尔会被自查当成"没开"。
+- **为什么这道 bug 能活到合并前**：`--self-test` 里三条签名断言只比**值**不比**形状**（`True` 和
+  `{"enabled": True}` 在这种写法里都算对），值对形状错的 payload 一条也拦不住。现在补一条把 schema
+  本身钉死的断言（`isinstance(…, dict)` 必须为假，gitflow.py:2962），并在
+  `scripts/mutants/scripts__gitflow.py.json` 登记对应变异「签名开关按 GET 的形状送回 PUT」——
+  三条实测：正常树 249/249；只撤新断言 248/248（不假红）；把 GET 形状塞回去 245/249，撤掉新断言也仍有
+  245/248（既有值断言早判得出红，但红的是"值不对"，新断言把理由钉成"形状不对"——正是 422 的成因）。
+  签名相关 8 条变异全部抓住，存活 0。
+
 ### Fixed（认领台账：漏写 `--paths` 不再静默登记成「整个仓」，整仓声明在 gate 里也算全覆盖）
 
 - `scripts/agent_claims.py claim` 原先只验 `--who/--repo`，不验路径：`--paths` 整个漏掉（或写成
