@@ -52,6 +52,7 @@ members = [
     "crates/trit-orch",
     "crates/trit-wspace",
     "crates/trit-splat",
+    "crates/trit-embedded",
 ]
 
 [workspace.package]
@@ -85,6 +86,7 @@ trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
 trit-data = { path = "crates/trit-data", version = "0.12.0" }
 trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
 trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
 
 # 测试/开发构建只保留本仓代码的行号表，依赖不带调试信息：测试二进制里 75% 的字节是调试信息
 # （链接、磁盘、CI 缓存都在搬它，见 docs/engineering/BUILD-PERF.md §10）。debug-assertions / overflow-checks /
