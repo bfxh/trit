@@ -1147,19 +1147,59 @@
   {
     "name": "gitflow: 重跑不校验 run 落在当前 head 上",
     "file": "scripts/gitflow.py",
-    "old": "        if (row.get(\"headSha\") or \"\").strip().lower() != want:",
-    "new": "        if not (row.get(\"headSha\") or \"\").strip():",
-    "note": "重跑的是上一轮 SHA 的 run ⇒ 等的是这一轮的绿，审的代码从没跑过门",
+    "old": "        if got != want:",
+    "new": "        if False:",
+    "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
   },
   {
-    "name": "gitflow: run 的 conclusion 判据放宽（failure 也算容量）",
+    "name": "gitflow: 同一个 run 被多条容量红重复重跑",
     "file": "scripts/gitflow.py",
-    "old": "        if conclusion not in CAPACITY_CONCLUSIONS:",
-    "new": "        if conclusion not in CAPACITY_CONCLUSIONS + (\"failure\",):",
-    "note": "失败重跑 = 掩盖抖动，且把别人真红的 run 反复点燃",
+    "old": "        if run_id in seen:",
+    "new": "        if False:",
+    "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 绑 SHA 的合并去掉 sha（合的是当时的 head）",
+    "file": "scripts/gitflow.py",
+    "old": "                 \"-f\", \"merge_method=squash\", \"-f\", f\"sha={sha}\"])",
+    "new": "                 \"-f\", \"merge_method=squash\"])",
+    "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 服务端判红也当暂时失败（空睡到超时）",
+    "file": "scripts/gitflow.py",
+    "old": "        if number and (state or any(mark in reason for mark in (\"405\", \"422\", \"not mergeable\"))):",
+    "new": "        if False:",
+    "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: gh 的抖动当服务端判定（一次失败立刻判红）",
+    "file": "scripts/gitflow.py",
+    "old": "        if number and (state or any(mark in reason for mark in (\"405\", \"422\", \"not mergeable\"))):",
+    "new": "        if number:",
+    "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 绑 SHA 合并后不删 head 分支",
+    "file": "scripts/gitflow.py",
+    "old": "                delete_head_branch(repo, branch)",
+    "new": "                pass",
+    "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
