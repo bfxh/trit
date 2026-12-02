@@ -5810,6 +5810,7 @@ if (-not $anPy) {
 "== SU. 更新链先审后落：判定者不取载荷，门红默认自动回滚 =="
 # 旧顺序把「落地」排在「跑门」前面：上游往 main 合一个 commit，就顺手在你机器上执行了它的
 # scripts/*.py。SU1 用埋雷夹具反证：载荷门脚本没跑、审的确实是新树、判定时主检出仍是旧 SHA。
+# 载荷自带的 `.cargo/config*` 同理属于「别人写的执行配置」：副本里跑门前摘掉，落地前比 blob 点名键。
 if ($anPy) {
     $suOut = @(& $anPy (Join-Path $repo 'scripts\self_update.py') --self-test 2>&1)
     $suRc = $LASTEXITCODE
@@ -5817,7 +5818,7 @@ if ($anPy) {
     Assert-True ($suRc -eq 0 -and $suMatch.Success -and `
         ([int]$suMatch.Groups[1].Value -eq [int]$suMatch.Groups[2].Value) -and `
         ([int]$suMatch.Groups[1].Value -ge 45)) `
-        'SU1 self_update 自测全过：先审后落/载荷门不执行/门红不落地/回滚三态/隔离不留桩' `
+        'SU1 self_update 自测全过：先审后落/载荷门不执行/载荷 cargo 配置不进门/门红不落地/回滚三态/隔离不留桩' `
         "e=$suRc n=$($suMatch.Value)"
 } else {
     "  SKIP  SU1 找不到可用的 Python，跳过更新链自测"

@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Security（更新链：载荷自带的 cargo 配置不进门、落地前先点名）
+
+- `scripts/self_update.py` 此前只隔离了「载荷脚本执行面」，没隔离「载荷配置读取面」：`git archive`
+  物化出来的副本里，载荷跟踪的 `.cargo/config.toml` 会被 `cargo fmt --check` 原样读到；落地后的
+  `cargo fetch --locked` 更是在你自己的主检出里读它。cargo 的配置键能决定「拿哪个程序当
+  rustc / runner、从哪个源取 crate」——这是这条链上最后一个「按别人写的配置执行」的口子。
+- 改法两半。审副本：跑任何门之前先摘掉副本里所有层级的 `.cargo/config{,.toml}`，摘不动 ⇒ 判红且不跑
+  cargo 门（宁可没审，不读载荷配置）。落地前：比 git blob（`ls-tree`/`rev-parse`，不碰工作区），与更新前
+  逐字节相同就不算新增面；新增或改动且带执行/取源键（`build.rustc-wrapper`/`rustdoc-wrapper`、
+  `target.*.runner`、`env.RUSTC*`/`CARGO_*`/`LD_*`/`DYLD_*`/`PATH`、`alias.*`、`source.*`/
+  `registries.*`/`patch.*`、`net.git-fetch-with-cli`）⇒ rc1，点名文件与键，不落地。要落得显式给
+  `--allow-payload-cargo-config`，回执记一行「未隔离」。键按路径**分段**匹配：
+  `rustc-wrapper = { path = …, args = […] }` 这种表形式只看叶子会漏判。
+- 反证（夹具里的雷用 `build.rustc-wrapper = { path = "boom", args = [...] }`，cargo 一读就报错并点名
+  那个文件）：`--check` rc0、零写入、明说面与键；`--apply` rc1、主检出 HEAD 一动不动、`.cargo/`
+  没进来；副本里那份被摘掉后同一道 `cargo fmt --check` 判绿，而这份配置**落在**工作区时同一道门判红
+  ⇒ 读取面不是纸上的。另两种形状同口径：`.cargo/config.toml` 是**符号链接**（对象读回来只是一段路径，
+  解析失败 ⇒ 按最坏处理）与**嵌套** `member/.cargo/config.toml`（门以副本根为 cwd 跑，本来读不到它，
+  但会随落地进到你的树里）⇒ 都拒绝落地。自测 47 → 62；变异登记 7 → 13，包复跑 6 条新增全杀。
+- 没测到的如实记：本机 `cargo fmt --check` 不调编译器（实测把 wrapper 指到 `.bat` 与 `python` 都没执行；
+  `[env] RUSTC` 也不参与 cargo 自身的编译器解析）⇒ 这里声明的是「配置会被 cargo 读到」与
+  「本工具不再按它执行」，不声明「这道门已经跑过载荷程序」。详见 `docs/engineering/AUTO-UPDATE.md` §6。
 ### Fixed（journal 不再把 import 生成的字节码当成未声明变更）
 
 - `tools/journal.py::walk_files` 的跳过规则只在顶层剪枝，嵌套的

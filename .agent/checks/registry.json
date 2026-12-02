@@ -1864,6 +1864,23 @@
       "run": "python scripts/gitflow.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C098",
+      "title": "self_update 先审后落：载荷 cargo 配置不进门、落地前点名",
+      "kind": "cmd",
+      "covers": [
+        "L188"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T05:30:22+08:00",
+      "run": "python scripts/self_update.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"

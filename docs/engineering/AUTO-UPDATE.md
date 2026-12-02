@@ -109,9 +109,13 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 - 离线：`--offline` 只跑本地门，不访问网络。
 - 同一 SHA 下，`self_update` 的门结果与逐条手工跑一致。
 - 先审后落：判定的那一刻主检出仍是旧 SHA；载荷自带的门脚本即使被改坏也不会执行（标记文件反证）。
+- 载荷自带的 `.cargo/config{,.toml}`：审副本时先摘掉再跑门；落地前比 blob，**新增或改动**且带
+  执行/取源键（`build.rustc-wrapper`、`target.*.runner`、`env.RUSTC*`、`alias.*`、`source.*`、
+  `registries.*`、`patch.*`、`net.git-fetch-with-cli`）⇒ 点名文件与键并拒绝落地。
+  `--allow-payload-cargo-config` 才落，回执记「未隔离」。
 - 门红：rc=1、HEAD 一动不动、载荷文件没进来；落地后失败默认回滚，工作区又变脏时拒绝回滚。
 
-`--apply` 实测（自测 47/47）：
+`--apply` 实测（自测 62/62）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -123,6 +127,18 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 - 隔离副本建不起来（坏 ref）⇒ fail-closed 不落地；用完即删，`git worktree list` 仍是 1 条。
 - 变异反证 3 条：去掉镜像 ⇒ 4 项判红；先落地再审 ⇒ 6 项判红；去掉脏改动守卫 ⇒ 1 项判红。
   把 `run_gates(judge=root)` 改成 `judge=q` 是**等价变异**（镜像后两边逐字节相同），不登记。
+- 载荷 cargo 配置（夹具里用 `build.rustc-wrapper = { path = "boom", args = [...] }` 这种
+  「cargo 一读就报错并点名文件」的形状）实测：`--check` 明说面与键但仍绿（rc0，零写入）；
+  `--apply` rc1、主检出 HEAD 不动、`.cargo/` 没进来；副本里那份在跑门之前被摘掉（回执
+  `副本隔离`），摘掉后 `cargo fmt --check` 绿 ⇒ 门读不到载荷配置；反过来这份配置**落在**
+  工作区时同一道门判红 ⇒ 读取面不是纸上的。`--allow-payload-cargo-config` 落地并记「未隔离」。
+- 另外两种形状实测：载荷里 `.cargo/config.toml` 是**符号链接**（tree 里 mode 120000，对象
+  读回来只是一段路径）⇒ 解析失败按最坏处理，`--apply` rc1、HEAD 不动、`.cargo/` 没进来；
+  带执行键的**嵌套** `member/.cargo/config.toml`（门以副本根为 cwd 跑，本来读不到它）⇒
+  落地前同样点名文件与键并拒绝。路径判据按分段认：`config.toml` 不在 `.cargo/` 下不算 cargo 配置。
+- cargo 配置的变异反证 6 条全抓：不摘配置 ⇒ 4 项红；带执行面也不拦 ⇒ 3 项红；只按叶子认键
+  ⇒ 5 项红；`.cargo/` 路径判据只看首段（漏掉嵌套）⇒ 1 项红；与更新前相同也算新增面（假红）
+  ⇒ 1 项红；读不懂就当无键放行（fail-open）⇒ 2 项红。
 
 第一步（`--check`）实测读数：
 
@@ -143,8 +159,15 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   **只在经 `gitflow merge` 时生效**——在 GitHub 页面上手点合并、或直接 push main 都绕过它；
   **合进 main 的东西仍然会在下一次 `--check` 时被执行**（那时判定者就是当前树自己）。
   先审后落只堵住了「落地那一刻」的自判。
-- 载荷若带 `.cargo/config.toml`（自定义 runner/build），`cargo fmt` 与 `cargo fetch` 仍会
-  走到它：本工具不隔离 cargo 的配置读取面。
+- 载荷的 `.cargo/config{,.toml}`：**审与落两侧都堵住了读取面，但没证明执行面**。副本里那份在跑门
+  之前被摘掉；落地前比 blob，带执行/取源键就不落（§5）。没测到的是「这道门里的 cargo 真会跑载荷
+  指定的程序」：本机实测 `cargo fmt --check` 不调编译器（`rustc-wrapper` 指到 `.bat`/`python` 都不响），
+  `[env] RUSTC` 不参与 cargo 自身的编译器解析 ⇒ 夹具用「配置一读到就报错」的形状证明文件确实被读。
+  会真执行的是 `cargo build`（wrapper）、`cargo run/test`（runner）—— 本工具不跑这两条。
+  载荷里嵌套的 `.cargo/config.toml` 门读不到（cwd 在副本根），但会随落地进到你的树里 ⇒ 这条
+  由落地前的 blob 比对拦住，符号链接形状读不懂也按最坏处理。另一处没堵：副本的**祖先目录**
+  若有 `.cargo/config.toml`（TMPDIR 上头），门照样读得到，那是本机环境不是载荷；
+  `--allow-payload-cargo-config` 落地后同理由用户自负。
 - 隔离副本里没有 `.git`：将来接入「靠 git 元数据判定」的门时，这条口径必须重估。
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。
