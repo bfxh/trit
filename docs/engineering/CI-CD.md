@@ -165,6 +165,7 @@ tag push 后：
 | `mutation` PREFLIGHT 报“锚点出现 0 次” | 函数被拆分/移动；用 `rg -n '<old 锚点片段>' scripts/mutants/*.json` 找到条目，把 `file` 同步到新文件，再 `python scripts/mutation_check.py --pkg <crate> --only '<名字>'` 复跑该条 |
 | 变异复跑报“存活 1”，但那条规则看着明明生效 | 多半是断言只判了返回值：同一个 rc 往往有好几条路能到（例如发版拒绝既可能是版本不符，也可能是没配密钥）。把断言改成「rc + 拒绝原因文案」，缺陷才会真咬住 |
 | 门复跑期间别的校验读数飘忽（同一行一会儿绿一会儿红） | `mutation_check.py` 逐条就地改工作树再还原，`scripts/.mutation-check.lock/` 只挡门与门并发、不挡观察者。复跑要独占工作树；跑完确认锁已释放，再复测受影响的那几条 |
+| 本机全绿、CI 只有某一个 OS 红 | 先怀疑并发夹具而不是平台：同一二进制里的测试是并发线程，按 pid 分的临时目录里再共用同名文件就会互相截断（`#1053` 的 `io_atomic` 两条测试正是这样在 Linux 读到空文件）。夹具按测试名分目录，别用 `--test-threads=1` 把窗口藏起来 |
 | PR 全绿但 `mergeStateStatus=BLOCKED` | 对照 `gh api repos/<owner>/<repo>/branches/main/protection/required_status_checks`；改 MSRV 或 job 名后必须同步分支保护的 `required_status_checks` |
 
 ## 8. 未落地 / 边界

@@ -49,8 +49,12 @@ mod tests {
         }
     }
 
-    fn dir() -> Dir {
-        let path = std::env::temp_dir().join(format!("trit-io-atomic-{}", std::process::id()));
+    /// 每个测试一个目录：同一个二进制里的测试是并发线程，只按 pid 分目录会让两条
+    /// 测试撞在同一个 `ledger.json` 上——`fs::write` 的「先截断再写」窗口里，另一条
+    /// 测试读到的是空文件，于是「换失败不动目标」被读成「换失败清空了目标」。
+    fn dir(tag: &str) -> Dir {
+        let path =
+            std::env::temp_dir().join(format!("trit-io-atomic-{}-{}", std::process::id(), tag));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).expect("temp dir");
         Dir(path)
@@ -58,7 +62,7 @@ mod tests {
 
     #[test]
     fn replace_swaps_whole_file_over_existing_target() {
-        let dir = dir();
+        let dir = dir("swap");
         let dest = dir.0.join("ledger.json");
         let temp = dir.0.join("ledger.json.tmp");
         std::fs::write(&dest, b"old").unwrap();
@@ -72,7 +76,7 @@ mod tests {
 
     #[test]
     fn failed_replace_leaves_target_alone() {
-        let dir = dir();
+        let dir = dir("fail");
         let dest = dir.0.join("ledger.json");
         std::fs::write(&dest, b"old").unwrap();
 

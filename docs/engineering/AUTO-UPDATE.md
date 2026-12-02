@@ -86,7 +86,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
      判红给回滚点）。`--require-signed-commits` 不配 `--apply` 只报现状态并明说没写。
 - **名单读不到不能塌成一个状态**：`read`（文件在；空名单＝严格，照拦）／`missing`（确实 404 ⇒
   判红并给修法「把已发布的未签名 tag 一行一个列进去」）／`unreadable`（gh 抖动、无权 ⇒ 这轮只报数
-  并说「这不是绿」）。第三种判红会把所有人的合并卡在一次网络故障上。名单里的 tag 若已能验签，
+  并说「这不是绿」）。第三种判红会把所有人的合并卡在一次网络故障上。名单里的 tag 若已能验签（判据在 `scripts/merge_gate.py`），
   门会提醒「这行可以删了」——豁免名单烂在原地也是一种债。`--require-signed-tags` 点名要拦时
   不认「读不到」的退路，按空名单硬判。
 - 真 PR 读数（#1051，43 条检查）：41 pass + 2 skipping；`skipping` 那两条正是台账开头明令不许设为

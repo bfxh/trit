@@ -180,8 +180,15 @@
 - 对外契约变化：`trit-wspace` 的 `--out`/`--log` 不再删除 `.lock` 文件，陈旧锁判定不再看
   mtime；`docs/research/WSP-WRITE-LOCK.md` 按 Windows 10.0.28000 复测更新（5 个并发
   `patch` 写同一 `--out`：5/5 成功，6 个 `.lock` 留在原地且都已释放）。
+- **`io_atomic` 的两条单测撞在同一个临时目录里（本机绿、CI 只有 Linux 红）**：夹具按 pid 分目录，
+  两条测试又在里面写同一个 `ledger.json`；同一二进制里的测试是并发线程，`fs::write` 的
+  「先截断再写」窗口让另一条测试读到空文件，于是「换失败不动目标」被读成「换失败清空了目标」。
+  改成 `dir("swap")` / `dir("fail")` 各占一个目录。判据本身没动，也不该动——它抓的是真行为。
 - 台账：`scripts/module_budget_baseline.json` 新登记 7 个文件、收紧 11 条，唯一的抬高是
   `crates/trit-orch/src/lib.rs` 34→35——只多了一行 `mod io_atomic;` 声明，没有内容增长。
+  `scripts/god_object_surface.json` 补登记 3 条（`stream_hash.rs` 的 `HashingWriter` type+impl、
+  `io_atomic.rs` 的 `Dir`，都是 0 面）：职责面棘轮要求**扫到的每个 key 都在台账里**，新类型没登记
+  就判红——本机当初在别的分支上跑，所以没看见（CI 三个 job 一起红在这一条）。
 - 顺手同步的既有断言漂移（HEAD 即红，不是本次改动引入）：`tools/selftest.ps1` 的 I2b/AC23c
   顺序串缺 `task-evidence`（任务门加步时没同步顺序断言，正是 `docs/ERRORS.md` L98 那条坑的
   第二个身位）；AN1 把 `model_router.py` 的自测项数写死成 `16/16` 而实现早已是 19 项，改成
