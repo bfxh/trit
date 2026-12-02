@@ -1,312 +1,312 @@
 [
-  {
-    "name": "merge_gate: 任何状态都算通过",
-    "file": "scripts/merge_gate.py",
-    "old": "CHECK_STATES_OK = {\"pass\", \"skipping\"}",
-    "new": "CHECK_STATES_OK = {\"pass\", \"skipping\", \"fail\", \"cancelled\", \"timed_out\", \"\"}",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 把 skipping 也判成未通过（非必需 job 没跑卡死合并）",
-    "file": "scripts/merge_gate.py",
-    "old": "CHECK_STATES_OK = {\"pass\", \"skipping\"}",
-    "new": "CHECK_STATES_OK = {\"pass\"}",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: bucket 不合口径也不再算问题（合并门变成摆设）",
-    "file": "scripts/merge_gate.py",
-    "old": "if state not in CHECK_STATES_OK:",
-    "new": "if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 合并前不看表格里的失败项（没保护的仓红着也合）",
-    "file": "scripts/merge_gate.py",
-    "old": "        if state not in CHECK_STATES_OK:",
-    "new": "        if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 名字列为空的行不再点名成无名检查（悄悄放行）",
-    "file": "scripts/merge_gate.py",
-    "old": "name = (row.get(\"name\") or \"\").strip() or \"(无名检查)\"",
-    "new": "name = (row.get(\"name\") or \"\").strip()",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 有 pending 也照样合（把没跑完的检查当绿）",
-    "file": "scripts/merge_gate.py",
-    "old": "if any((row.get(\"bucket\") or \"\").strip().lower() in CHECK_STATES_PENDING for row in rows):",
-    "new": "if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 有未通过的检查也继续合并",
-    "file": "scripts/merge_gate.py",
-    "old": "if problems:\n        return \"refuse\", problems",
-    "new": "if False:\n        return \"refuse\", problems",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 空 bucket 不再当未知状态（立刻放行）",
-    "file": "scripts/merge_gate.py",
-    "old": "CHECK_STATES_PENDING = {\"pending\", \"running\", \"queued\", \"\"}",
-    "new": "CHECK_STATES_PENDING = {\"pending\", \"running\", \"queued\"}",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 竞态（none）不再走等待分支（空清单被当成通过）",
-    "file": "scripts/merge_gate.py",
-    "old": "if state == \"none\":",
-    "new": "if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 读不到清单也允许合并（读不到等于通过）",
-    "file": "scripts/merge_gate.py",
-    "old": "if not rows:",
-    "new": "if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 必需检查缺席不再判红（job 改名/删掉就隐形）",
-    "file": "scripts/merge_gate.py",
-    "old": "problems = listing_problems(rows) + green_audit(rows, required or [])",
-    "new": "problems = listing_problems(rows)",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 必需 job 的 skipping 当没跑过（加个 if 就绕开门）",
-    "file": "scripts/merge_gate.py",
-    "old": "elif bucket != \"pass\":",
-    "new": "elif bucket not in (\"pass\", \"skipping\"):",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 台账读不到时静默按 bucket 放行（不声明）",
-    "file": "scripts/merge_gate.py",
-    "old": "return \"\" if required else \"注意：\"",
-    "new": "return \"\" if True else \"注意：\"",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 台账点名的门不在保护 contexts 里也不点名",
-    "file": "scripts/merge_gate.py",
-    "old": "            if name not in contexts:",
-    "new": "            if name in contexts:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 保护 strict=false 也放行（审的 commit 不等于合进去的 commit）",
-    "file": "scripts/merge_gate.py",
-    "old": "    if not bool(status.get(\"strict\")):",
-    "new": "    if bool(status.get(\"strict\")):",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 保护规则读不到时进正文（把无权/没设当没要求）",
-    "file": "scripts/merge_gate.py",
-    "old": "    if not rule:\n        return [], [\"注意：\"",
-    "new": "    if rule:\n        return [], [\"注意：\"",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: contexts 空表逐条刷屏（汇总分支失效）",
-    "file": "scripts/merge_gate.py",
-    "old": "    if required and not contexts:",
-    "new": "    if required and contexts:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: tag 未签名不拦（enforce 分支条件反了）",
-    "file": "scripts/merge_gate.py",
-    "old": "        if row.get(\"verified\"):",
-    "new": "        if not row.get(\"verified\"):",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 一个 tag 都没读到当成有签名",
-    "file": "scripts/merge_gate.py",
-    "old": "    if not tags:\n        problems.append(f\"要求验签但一个 tag 都没读到",
-    "new": "    if tags:\n        problems.append(f\"要求验签但一个 tag 都没读到",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 服务端开了 required_signatures 也不当硬门",
-    "file": "scripts/merge_gate.py",
-    "old": "    return require_signed_tags or bool((rule.get(\"required_signatures\") or {}).get(\"enabled\"))",
-    "new": "    return require_signed_tags",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: --allow-protection-gap 命令行口令失效",
-    "file": "scripts/merge_gate.py",
-    "old": "    if flag:\n        return \"--allow-protection-gap\"",
-    "new": "    if not flag:\n        return \"--allow-protection-gap\"",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: ALLOW_PROTECTION_GAP 环境变量口令失效",
-    "file": "scripts/merge_gate.py",
-    "old": "    if os.environ.get(\"ALLOW_PROTECTION_GAP\") == \"1\":",
-    "new": "    if os.environ.get(\"ALLOW_PROTECTION_GAP\") == \"0\":",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: base 读不到时静默跳过服务端（不声明）",
-    "file": "scripts/merge_gate.py",
-    "old": "    return \"\" if base_ref else",
-    "new": "    return \"\" if not base_ref else",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 名单读不到时按硬门判（一次 gh 抖动卡死所有人）",
-    "file": "scripts/merge_gate.py",
-    "old": "    if legacy_state == \"unreadable\":",
-    "new": "    if legacy_state == \"unreadable_x\":",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 没有名单文件时不交代历史 tag",
-    "file": "scripts/merge_gate.py",
-    "old": "    if legacy_state == \"missing\":",
-    "new": "    if legacy_state == \"missing_x\":",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 豁免名单不生效",
-    "file": "scripts/merge_gate.py",
-    "old": "        if name in allow:\n            exempt.append(name)",
-    "new": "        if False:\n            exempt.append(name)",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 靠名单放行时不交代这是硬门判过的",
-    "file": "scripts/merge_gate.py",
-    "old": "    if exempt:",
-    "new": "    if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 名单里已能验签的 tag 不提醒删行",
-    "file": "scripts/merge_gate.py",
-    "old": "            if name in allow:",
-    "new": "            if name not in allow:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 名单里没出现的名字不说明",
-    "file": "scripts/merge_gate.py",
-    "old": "    if unseen and tags:",
-    "new": "    if False:",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 名单文件的注释与空行不当注释",
-    "file": "scripts/merge_gate.py",
-    "old": "    return [line.strip() for line in (text or \"\").splitlines()\n            if line.strip() and not line.strip().startswith(\"#\")]",
-    "new": "    return [line.strip() for line in (text or \"\").splitlines() if line.strip()]",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 容量口径把非 ok 的 bucket 全算进去",
-    "file": "scripts/merge_gate.py",
-    "old": "            and (row.get(\"bucket\") or \"\").strip().lower() in CAPACITY_BUCKETS]",
-    "new": "            and (row.get(\"bucket\") or \"\").strip().lower() not in CHECK_STATES_OK]",
-    "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 掺了非容量的红也当纯容量事故放行重跑",
-    "file": "scripts/merge_gate.py",
-    "old": "    return names if len(names) == len(listing_problems(rows)) else None",
-    "new": "    return names",
-    "note": "capacity_only 退化成 capacity_names ⇒ 「fail + cancelled」那轮也会去重跑",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 容量桶只写 conclusion 拼写（gh 的真读数 cancel 不命中）",
-    "file": "scripts/merge_gate.py",
-    "old": "CAPACITY_BUCKETS = {\"cancel\", \"cancelled\", \"timed_out\"}",
-    "new": "CAPACITY_BUCKETS = {\"cancelled\", \"timed_out\"}",
-    "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "merge_gate: 点名不经过容量筛选（绿检查也被叫成容量）",
-    "file": "scripts/merge_gate.py",
-    "old": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in capacity_rows(rows)]",
-    "new": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in rows]",
-    "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
-    "pkg": "scripts/merge_gate.py",
-    "filter": "",
-    "runner": "python"
-  }
+ {
+  "name": "merge_gate: 任何状态都算通过",
+  "file": "scripts/merge_gate.py",
+  "old": "CHECK_STATES_OK = {\"pass\", \"skipping\"}",
+  "new": "CHECK_STATES_OK = {\"pass\", \"skipping\", \"fail\", \"cancelled\", \"timed_out\", \"\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 把 skipping 也判成未通过（非必需 job 没跑卡死合并）",
+  "file": "scripts/merge_gate.py",
+  "old": "CHECK_STATES_OK = {\"pass\", \"skipping\"}",
+  "new": "CHECK_STATES_OK = {\"pass\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: bucket 不合口径也不再算问题（合并门变成摆设）",
+  "file": "scripts/merge_gate.py",
+  "old": "if state not in CHECK_STATES_OK:",
+  "new": "if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 合并前不看表格里的失败项（没保护的仓红着也合）",
+  "file": "scripts/merge_gate.py",
+  "old": "        if state not in CHECK_STATES_OK:",
+  "new": "        if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 名字列为空的行不再点名成无名检查（悄悄放行）",
+  "file": "scripts/merge_gate.py",
+  "old": "name = (row.get(\"name\") or \"\").strip() or \"(无名检查)\"",
+  "new": "name = (row.get(\"name\") or \"\").strip()",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 有 pending 也照样合（把没跑完的检查当绿）",
+  "file": "scripts/merge_gate.py",
+  "old": "if any((row.get(\"bucket\") or \"\").strip().lower() in CHECK_STATES_PENDING for row in rows):",
+  "new": "if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 有未通过的检查也继续合并",
+  "file": "scripts/merge_gate.py",
+  "old": "if problems:\n        return \"refuse\", problems",
+  "new": "if False:\n        return \"refuse\", problems",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 空 bucket 不再当未知状态（立刻放行）",
+  "file": "scripts/merge_gate.py",
+  "old": "CHECK_STATES_PENDING = {\"pending\", \"running\", \"queued\", \"\"}",
+  "new": "CHECK_STATES_PENDING = {\"pending\", \"running\", \"queued\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 竞态（none）不再走等待分支（空清单被当成通过）",
+  "file": "scripts/merge_gate.py",
+  "old": "if state == \"none\":",
+  "new": "if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 读不到清单也允许合并（读不到等于通过）",
+  "file": "scripts/merge_gate.py",
+  "old": "if not rows:",
+  "new": "if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 必需检查缺席不再判红（job 改名/删掉就隐形）",
+  "file": "scripts/merge_gate.py",
+  "old": "problems = listing_problems(rows) + green_audit(rows, required or [])",
+  "new": "problems = listing_problems(rows)",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 必需 job 的 skipping 当没跑过（加个 if 就绕开门）",
+  "file": "scripts/merge_gate.py",
+  "old": "elif bucket != \"pass\":",
+  "new": "elif bucket not in (\"pass\", \"skipping\"):",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 台账读不到时静默按 bucket 放行（不声明）",
+  "file": "scripts/merge_gate.py",
+  "old": "return \"\" if required else \"注意：\"",
+  "new": "return \"\" if True else \"注意：\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 台账点名的门不在保护 contexts 里也不点名",
+  "file": "scripts/merge_gate.py",
+  "old": "            if name not in contexts:",
+  "new": "            if name in contexts:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 保护 strict=false 也放行（审的 commit 不等于合进去的 commit）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if not bool(status.get(\"strict\")):",
+  "new": "    if bool(status.get(\"strict\")):",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 保护规则读不到时进正文（把无权/没设当没要求）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if not rule:\n        return [], [\"注意：\"",
+  "new": "    if rule:\n        return [], [\"注意：\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: contexts 空表逐条刷屏（汇总分支失效）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if required and not contexts:",
+  "new": "    if required and contexts:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: tag 未签名不拦（enforce 分支条件反了）",
+  "file": "scripts/merge_gate.py",
+  "old": "        if row.get(\"verified\"):",
+  "new": "        if not row.get(\"verified\"):",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 一个 tag 都没读到当成有签名",
+  "file": "scripts/merge_gate.py",
+  "old": "    if not tags:\n        problems.append(f\"要求验签但一个 tag 都没读到",
+  "new": "    if tags:\n        problems.append(f\"要求验签但一个 tag 都没读到",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 服务端开了 required_signatures 也不当硬门",
+  "file": "scripts/merge_gate.py",
+  "old": "    return require_signed_tags or bool((rule.get(\"required_signatures\") or {}).get(\"enabled\"))",
+  "new": "    return require_signed_tags",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: --allow-protection-gap 命令行口令失效",
+  "file": "scripts/merge_gate.py",
+  "old": "    if flag:\n        return \"--allow-protection-gap\"",
+  "new": "    if not flag:\n        return \"--allow-protection-gap\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: ALLOW_PROTECTION_GAP 环境变量口令失效",
+  "file": "scripts/merge_gate.py",
+  "old": "    if os.environ.get(\"ALLOW_PROTECTION_GAP\") == \"1\":",
+  "new": "    if os.environ.get(\"ALLOW_PROTECTION_GAP\") == \"0\":",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: base 读不到时静默跳过服务端（不声明）",
+  "file": "scripts/merge_gate.py",
+  "old": "    return \"\" if base_ref else",
+  "new": "    return \"\" if not base_ref else",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 名单读不到时按硬门判（一次 gh 抖动卡死所有人）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if legacy_state == \"unreadable\":",
+  "new": "    if legacy_state == \"unreadable_x\":",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 没有名单文件时不交代历史 tag",
+  "file": "scripts/merge_gate.py",
+  "old": "    if legacy_state == \"missing\":",
+  "new": "    if legacy_state == \"missing_x\":",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 豁免名单不生效",
+  "file": "scripts/merge_gate.py",
+  "old": "        if name in allow:\n            exempt.append(name)",
+  "new": "        if False:\n            exempt.append(name)",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 靠名单放行时不交代这是硬门判过的",
+  "file": "scripts/merge_gate.py",
+  "old": "    if exempt:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 名单里已能验签的 tag 不提醒删行",
+  "file": "scripts/merge_gate.py",
+  "old": "            if name in allow:",
+  "new": "            if name not in allow:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 名单里没出现的名字不说明",
+  "file": "scripts/merge_gate.py",
+  "old": "    if unseen and tags:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 名单文件的注释与空行不当注释",
+  "file": "scripts/merge_gate.py",
+  "old": "    return [line.strip() for line in (text or \"\").splitlines()\n            if line.strip() and not line.strip().startswith(\"#\")]",
+  "new": "    return [line.strip() for line in (text or \"\").splitlines() if line.strip()]",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 容量口径把非 ok 的 bucket 全算进去",
+  "file": "scripts/merge_gate.py",
+  "old": "            and (row.get(\"bucket\") or \"\").strip().lower() in CAPACITY_BUCKETS]",
+  "new": "            and (row.get(\"bucket\") or \"\").strip().lower() not in CHECK_STATES_OK]",
+  "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 掺了非容量的红也当纯容量事故放行重跑",
+  "file": "scripts/merge_gate.py",
+  "old": "    return names if len(names) == len(listing_problems(rows)) else None",
+  "new": "    return names",
+  "note": "capacity_only 退化成 capacity_names ⇒ 「fail + cancelled」那轮也会去重跑",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 容量桶只写 conclusion 拼写（gh 的真读数 cancel 不命中）",
+  "file": "scripts/merge_gate.py",
+  "old": "CAPACITY_BUCKETS = {\"cancel\", \"cancelled\", \"timed_out\"}",
+  "new": "CAPACITY_BUCKETS = {\"cancelled\", \"timed_out\"}",
+  "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 点名不经过容量筛选（绿检查也被叫成容量）",
+  "file": "scripts/merge_gate.py",
+  "old": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in capacity_rows(rows)]",
+  "new": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in rows]",
+  "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ }
 ]
