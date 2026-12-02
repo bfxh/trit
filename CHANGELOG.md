@@ -784,6 +784,26 @@
 - 新增 `--compress-text`：输出 `truth.csv.gz` / `lookup.c.gz`，解压后与普通 full 产物逐字节相同；`--verify-c` 与压缩互斥；`--manifest` 的 ternary 任务也透传该开关。
 - 验证：`cargo test -p trit-build` 31 个 suite / 260 passed / 3 ignored；12 变量矩阵 `--ignored` 1 passed（12.21 s）；`cargo clippy -p trit-build --all-targets -- -D warnings`、`cargo fmt -p trit-build --check`、module budget（1995/1995）、frontier design + god-object surface、docs hygiene/pointers/model status/test surface 均绿；产物 SHA-256 与旧实现一致。
 
+### Added（trit-gpu：8×4 多形状复核与 split-K 证据）
+
+- `mask2_lab` 新增 `confirm-sweep` / `confirm-sweep-all`（`--shape MxKxN`），
+  用 4 个真正独立的子进程按 `AB/BA/BA/AB` 覆盖四个形状；`confirm-duel` 的
+  旧默认形状、旧调度和旧 `duel_complete` 字段保留。
+- 固定 `main_reuse_r8c4` 增加非默认 `_s2`/`_s4` split-K 变体；只改 K 循环
+  边界和原子收尾，`Micro::ALL`、`Kernel` 枚举、`matmul::run` 默认顺序均未改。
+- RTX 4060 Ti 四形状 × 四进程：8×4 对 Solo 在 512×4096×512（20/20、
+  −11.58%）、512×2048×512（17/20、−6.93%）、1024×1024×1024（20/20、
+  −25.81%）通过，256×4096×256（2/20、+7.48%）为负结果。split-K 只在
+  512×4096×512 与 256×4096×256 的部分组合通过，按形状白名单 opt-in。
+- 4×8 第二次独立进程 16/20、−3.45%；两次都过默认形状门槛，但仍弱于 8×4，
+  只作备选。原始 JSONL、汇总表与结论见
+  `crates/trit-gpu/RTX-4060TI-MULTISHAPE.md`。
+- 验证：`verify-reuse --rtx` 784/0，`verify-reuse-split --rtx` 378/0；
+  trit-gpu lib 18/0（1 ignored）、example 14/0（3 ignored）；workspace clippy
+  `-D warnings` 绿；module budget 1997/1997、test surface 4202 条/0 拦、
+  docs hygiene 绿。workspace test 仅被当前 Windows 账户缺少符号链接特权
+  的既有测试挡住，未把跳过写成通过。
+
 ### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
 
 - 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认

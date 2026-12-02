@@ -3,10 +3,7 @@ use Kernel::*;
 use serde_json::json;
 use trit_gpu::matmul::{
     Inputs,
-    mask2::{
-        Kernel, SLAB_KERNELS, TrialDevice,
-        arith::{ARITH_KERNELS, Formula},
-    },
+    mask2::{Kernel, SLAB_KERNELS, TrialDevice, arith::ARITH_KERNELS},
 };
 #[path = "mask2_lab/colmap_lab.rs"]
 mod colmap_lab;
@@ -19,6 +16,10 @@ mod lab_core;
 mod reuse_lab;
 #[path = "mask2_lab/stripe_lab.rs"]
 mod stripe_lab;
+#[path = "mask2_lab/sweep_lab.rs"]
+mod sweep_lab;
+#[path = "mask2_lab/wgsl_lab.rs"]
+mod wgsl_lab;
 use lab_core::{
     SHAPES, SLAB_EDGES, SLAB_PATTERNS, measure, measure_shapes, verify, verify_cases, verify_slabs,
 };
@@ -27,18 +28,7 @@ fn main() -> Result<(), String> {
     let mode = args
         .next()
         .ok_or("use verify/verify-slabs/verify-k16/verify-arith; bench/bench-all/slab-ab/slab-ba/slab-all/arith-ab/arith-ba/arith-all/arith-suite; shape-ab/shape-ba; qualify-arith --rtx; arith-ir; arith-wgsl ENTRY; reg2/cpu; adapter: --rtx or --vulkan NAME")?;
-    if mode == "arith-wgsl" {
-        let entry = args
-            .next()
-            .ok_or("arith-wgsl needs a named arithmetic entry")?;
-        if args.next().is_some() {
-            return Err("unexpected argument".into());
-        }
-        let f = Formula::ALL
-            .into_iter()
-            .find(|f| f.entry() == entry)
-            .ok_or("unknown arithmetic entry")?;
-        print!("{}", f.wgsl());
+    if wgsl_lab::emit(&mode, &mut args)? {
         return Ok(());
     }
     if mode == "arith-ir" {
@@ -54,18 +44,6 @@ fn main() -> Result<(), String> {
             return Err("the offline IR audit is native-only".into());
         }
     }
-    if mode == "reuse-wgsl" {
-        let e = args.next().ok_or("reuse-wgsl needs a named entry")?;
-        if args.next().is_some() {
-            return Err("unexpected argument".into());
-        }
-        let k = trit_gpu::matmul::mask2::reuse::Micro::ALL
-            .into_iter()
-            .find(|k| k.entry() == e)
-            .ok_or("unknown reuse entry")?;
-        print!("{}", k.wgsl());
-        return Ok(());
-    }
     if mode == "reuse-ir" {
         if args.next().is_some() {
             return Err("reuse-ir takes no args".into());
@@ -78,18 +56,6 @@ fn main() -> Result<(), String> {
         {
             return Err("native-only IR".into());
         }
-    }
-    if mode == "colmap-wgsl" {
-        let e = args.next().ok_or("colmap-wgsl needs a named entry")?;
-        if args.next().is_some() {
-            return Err("unexpected argument".into());
-        }
-        let p = trit_gpu::matmul::mask2::colmap::Panel::ALL
-            .into_iter()
-            .find(|p| p.entry() == e)
-            .ok_or("unknown panel entry")?;
-        print!("{}", p.wgsl());
-        return Ok(());
     }
     if mode == "colmap-ir" {
         if args.next().is_some() {
@@ -117,42 +83,12 @@ fn main() -> Result<(), String> {
             return Err("stripe-ir is native-only".into());
         }
     }
-    if mode == "burst-wgsl" {
-        let view = args.next().ok_or("use burst-wgsl vec4 or scalar")?;
-        if args.next().is_some() {
-            return Err("unexpected argument".into());
-        }
-        let n = match view.as_str() {
-            "vec4" => 4,
-            "scalar" => 3,
-            _ => return Err("use vec4 or scalar".into()),
-        };
-        print!(
-            "{}",
-            trit_gpu::matmul::mask2::stripe::Stripe::BurstFold.wgsl_for(n)
-        );
-        return Ok(());
+    if matches!(
+        mode.as_str(),
+        "confirm-duel" | "confirm-sweep" | "confirm-sweep-all" | "verify-reuse-split"
+    ) {
+        return sweep_lab::run(&mode, &mut args);
     }
-    if mode == "stripe-wgsl" {
-        let entry = args.next().ok_or("stripe-wgsl needs an entry")?;
-        if args.next().is_some() {
-            return Err("unexpected argument".into());
-        }
-        let s = trit_gpu::matmul::mask2::stripe::Stripe::ALL
-            .into_iter()
-            .find(|s| s.entry() == entry)
-            .ok_or("unknown stripe entry")?;
-        print!("{}", s.wgsl());
-        return Ok(());
-    }
-    let duel = if mode == "confirm-duel" {
-        Some((
-            args.next().ok_or("confirm-duel BASE NEW")?,
-            args.next().ok_or("confirm-duel BASE NEW")?,
-        ))
-    } else {
-        None
-    };
     let selector = args.next();
     if matches!(
         mode.as_str(),
@@ -202,7 +138,7 @@ fn main() -> Result<(), String> {
     );
     let reuse = matches!(
         mode.as_str(),
-        "reuse-suite" | "qualify-reuse" | "verify-reuse" | "confirm-duel"
+        "reuse-suite" | "qualify-reuse" | "verify-reuse"
     );
     let g = if (stripe && mode != "verify-stripe-portable")
         || (colmap && mode != "verify-colmap")
@@ -225,9 +161,6 @@ fn main() -> Result<(), String> {
         "{}",
         json!({"event":"device","adapter":i.name,"backend":format!("{:?}",i.backend),"type":format!("{:?}",i.device_type),"vendor":i.vendor,"device":i.device,"pci_bus_id":i.device_pci_bus_id,"driver":i.driver,"driver_info":i.driver_info,"subgroup_range":[i.subgroup_min_size,i.subgroup_max_size],"max_shared_bytes_per_wg":l.max_compute_workgroup_storage_size,"max_invocations_per_wg":l.max_compute_invocations_per_workgroup})
     );
-    if let Some((base, new)) = duel {
-        return reuse_lab::confirm(&g, &base, &new, selector.as_deref() == Some("--rtx"));
-    }
     if reuse {
         return reuse_lab::run(&g, &mode, selector.as_deref() == Some("--rtx"));
     }

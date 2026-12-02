@@ -203,9 +203,9 @@ Suite 在同一个 device 上先做 12×6×4 次完整回读，之后生成一�
 
 - `main_stripe_*` / `main_burst_*`：KStripe 与 BurstFold，第一轮 K 维分条实验。
 - `main_colmap_*`：列映射 P4/P8，第二轮列复用实验。
-- `main_reuse_*`：直接微块 R4C4/R8C4/R4C8/R8C8，每线程 4×4、8×4、4×8、8×8 个输出。
-- `mask2_lab` 增加 `stripe-suite`、`burst-suite`、`colmap-suite`、`reuse-suite`、`verify-reuse`、`confirm-duel` 和对应的 `*-wgsl`/`*-ir` 入口。
+- `main_reuse_*`：直接微块 R4C4/R8C4/R4C8/R8C8，每线程 4×4、8×4、4×8、8×8 个输出；`main_reuse_r8c4_s2` / `main_reuse_r8c4_s4` 是固定 8×4 的 split-K=2/4 非默认成员。
+- `mask2_lab` 增加 `stripe-suite`、`burst-suite`、`colmap-suite`、`reuse-suite`、`verify-reuse`、`verify-reuse-split`、`confirm-duel`、`confirm-sweep`、`confirm-sweep-all` 和对应的 `*-wgsl`/`*-ir` 入口。
 
-这些入口不改变原 `matmul::run` 的默认顺序或自动选核。`confirm-duel` 固定两个 kernel、四块 AB/BA 交错、五轮、每样本 20 次提交，用独立进程复测。
+这些入口不改变原 `matmul::run` 的默认顺序或自动选核。`confirm-duel` 固定两个 kernel、四块 AB/BA 交错、五轮、每样本 20 次提交，用独立进程复测；默认形状仍是 `512×4096×512`，新增 `--shape MxKxN` 只改形状。`confirm-sweep` 跑单个形状的一块（5 轮、每样本 20 次提交，共 5 对），`confirm-sweep-all` 用 4 个真正独立的子进程按 `AB/BA/BA/AB` 覆盖 4 个形状，每个子进程写一个 JSONL。
 
-**真实显卡的结论与软件后端不同。** RTX 4060 Ti 上 8×8 对 Solo 只赢 3/20、4/20（+7.07%、+8.41%），8×4 赢 19/20、20/20（−9.80%、−11.07%）；8×4 直接对 8×8 为 17/20（−16.13%）。`verify-reuse --rtx` 的 784 个全矩阵检查为 0 mismatch。详细原始读数、复现命令和解释边界见 [`RTX-4060TI.md`](RTX-4060TI.md)。
+**真实显卡的结论与软件后端不同。** RTX 4060 Ti 上 8×8 对 Solo 只赢 3/20、4/20（+7.07%、+8.41%），8×4 赢 19/20、20/20（−9.80%、−11.07%）；8×4 直接对 8×8 为 17/20（−16.13%）。`verify-reuse --rtx` 的 784 个全矩阵检查为 0 mismatch。多形状复核（4 形状 × 4 独立进程）进一步显示 8×4 只在 512×4096×512、512×2048×512、1024×1024×1024 通过，256×4096×256 为 2/20、+7.48%；split-K 只在部分形状通过。详细原始读数、复现命令和解释边界见 [`RTX-4060TI.md`](RTX-4060TI.md) 与 [`RTX-4060TI-MULTISHAPE.md`](RTX-4060TI-MULTISHAPE.md)。

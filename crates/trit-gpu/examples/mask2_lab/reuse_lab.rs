@@ -19,40 +19,6 @@ fn prior(g: &TrialDevice) -> Vec<Kernel> {
     k.extend(Panel::ALL.map(Col));
     k
 }
-pub(super) fn confirm(
-    g: &TrialDevice,
-    base: &str,
-    candidate: &str,
-    target: bool,
-) -> Result<(), String> {
-    let mut all = prior(g);
-    all.extend(Micro::ALL.map(Direct));
-    let find = |e: &str| {
-        all.iter()
-            .copied()
-            .find(|k| k.entry() == e)
-            .ok_or_else(|| format!("unknown or unsupported entry: {e}"))
-    };
-    let pair = [find(base)?, find(candidate)?];
-    if pair[0] == pair[1] {
-        return Err("distinct kernels required".into());
-    }
-    let inp = Inputs::generate(512, 4096, 512);
-    series(
-        g,
-        &inp,
-        "frozen_pair_in_fresh_process",
-        1,
-        pair,
-        &[true, false, false, true],
-        target,
-    )?;
-    println!(
-        "{}",
-        json!({"event":"duel_complete","base":base,"candidate":candidate,"subgroup_enabled":g.subgroups()})
-    );
-    Ok(())
-}
 pub(super) fn run(g: &TrialDevice, mode: &str, target: bool) -> Result<(), String> {
     let ks = Micro::ALL.map(Direct);
     let extra = [(63, 97, 65), (65, 257, 63), (65, 129, 64), (64, 4095, 65)];
