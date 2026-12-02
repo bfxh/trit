@@ -25,6 +25,7 @@ import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignKBridge
 import TritFormal.TriPlaneHeapAssignB
 import TritFormal.TriPlaneHeapAssignDispatch
+import TritFormal.TriPlaneHeapAssignDispatchEq
 import TritFormal.TriPlaneSetAt
 import TritFormal.TriPlaneSetFrame
 import TritFormal.TriPlaneSetComm
@@ -99,6 +100,7 @@ TritFormal
 ├── TritFormal.TriPlaneHeapAssignKBridge  K3/Ł3 未知平面逐位 / TailZero / andAssignRawK 桥
 ├── TritFormal.TriPlaneHeapAssignB  B3 毒值 and_assign / or_assign 字级 x_out / andAssignRawB 桥
 ├── TritFormal.TriPlaneHeapAssignDispatch  Algebra 枚举分派 / both_binary 与 K3/Ł3/B3 分支选择
+├── TritFormal.TriPlaneHeapAssignDispatchEq  纯二值归约 / K3/Ł3/B3 等于 binary
 ├── TritFormal.TriPlaneSetAt  try_set 纯函数写入 / 写后读 / 良构保持
 ├── TritFormal.TriPlaneSetFrame  写入 frame / 异位读出不变
 ├── TritFormal.TriPlaneSetComm  不同索引写入 / ones · unknowns 位与 get 交换
