@@ -614,7 +614,7 @@
   {
     "name": "gitflow: 落后主干不再立刻判红（回到静默重试三十分钟）",
     "file": "scripts/gitflow.py",
-    "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER):",
+    "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:",
     "new": "        if False:",
     "pkg": "scripts/gitflow.py",
     "filter": "",
@@ -794,7 +794,7 @@
   {
     "name": "gitflow: 什么都当永久失败（检查还没落定就直接退出）",
     "file": "scripts/gitflow.py",
-    "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER):",
+    "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:",
     "new": "        if True:",
     "pkg": "scripts/gitflow.py",
     "filter": "",
