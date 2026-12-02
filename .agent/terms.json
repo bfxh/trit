@@ -186,8 +186,8 @@
       ],
       "mix": "none",
       "anchors": [
-        "tools/journal.py:214:journal: end -- ",
-        "AGENT-GUARDRAILS.md:849:3. **`run[]` / `changes[]`**——每条命令的 exit 与耗时；journal-end 报告实际落盘的"
+        "AGENT-GUARDRAILS.md:849:3. **`run[]` / `changes[]`**——每条命令的 exit 与耗时；journal-end 报告实际落盘的",
+        "tools/journal.py:227:journal: end -- "
       ],
       "status": "active"
     },
@@ -1094,6 +1094,20 @@
       "action": "update",
       "term": "declared",
       "reason": "agent_verify 增加任务门，帮助文本整体下移；引文逐字未变，按 --reason 重新锚定",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-03T03:39:49+08:00",
+      "action": "update",
+      "term": "change",
+      "reason": "journal.py 在 walk_files 之前加了字节码豁免常量、函数里加了分支，被引的 `journal: end -- ` 从 214 行移到 227 行；引文逐字未变，只重锚行号",
+      "loosened": ""
+    },
+    {
+      "ts": "2026-12-03T03:39:55+08:00",
+      "action": "update",
+      "term": "change",
+      "reason": "同一行引文的重锚：214 是移位前的旧行号，留着就是一条永远 ANCHOR-MOVED 的死锚；新锚 227 已登记",
       "loosened": "drop-anchor"
     }
   ]
