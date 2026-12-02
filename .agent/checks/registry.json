@@ -1847,6 +1847,23 @@
       "run": "cargo test -p trit-train",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C097",
+      "title": "gitflow 自测（含 branch protect 的 PUT payload 形状：required_signatures 必须是布尔）",
+      "kind": "cmd",
+      "covers": [
+        "L187"
+      ],
+      "scope": [
+        "scripts/gitflow.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T04:04:08+08:00",
+      "run": "python scripts/gitflow.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"
