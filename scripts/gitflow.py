@@ -850,7 +850,9 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
 
     - GET 回来的只读 `url` 原样送回 ⇒ 422；
     - `restrictions` 整个键缺失（哪怕它本该是 null）⇒ 422；
-    - `enforce_admins` 这里要布尔，不是 GET 那种 `{"enabled": true}`。
+    - `enforce_admins` 这里要布尔，不是 GET 那种 `{"enabled": true}`；`required_signatures`
+      同一个 PUT 里也要布尔——按 GET 的形状回送会被整份 422 拒（"is not a boolean"），
+      实测 2026-12-03 在 `bfxh/trit:main` 上就是这道 422。
     所以显式列要送的字段，而不是把 GET 结果改两下就发出去（第一版就这么被拒了）。
 
     `required_signatures` 必须**逐次带上**：PUT 是整份替换，不送就等于把它的值交给默认 ⇒
@@ -867,7 +869,7 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
         "required_pull_request_reviews": strip_urls(reviews) if reviews else None,
         "restrictions": strip_urls(restrictions) if restrictions else None,
         "enforce_admins": bool((rule.get("enforce_admins") or {}).get("enabled", False)),
-        "required_signatures": {"enabled": kept if sign is None else bool(sign)},
+        "required_signatures": kept if sign is None else bool(sign),
     }
     for flag in ("allow_force_pushes", "allow_deletions", "required_linear_history",
                  "required_conversation_resolution"):
@@ -924,7 +926,7 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
                   "或本次先不加这两条必需。确认要强行加才用 --force。")
             return 1
     body = build_protection_body(rule, wanted, sign)
-    want_sign = body["required_signatures"]["enabled"]
+    want_sign = bool(body["required_signatures"])
     if dry_run:
         print(f"dry-run：将把 {len(wanted)} 条必需检查写入 {repo}:{branch}")
         for context in wanted:
@@ -2947,12 +2949,17 @@ def self_test() -> int:
         check("没有 restrictions 时也显式给 null", build_protection_body({}, ["CI"])["restrictions"], None)
         check("签名开关不点名就沿用服务端现值（PUT 是整份替换，不送等于关掉它）",
               build_protection_body({"required_signatures": {"enabled": True}}, ["CI"])
-              ["required_signatures"], {"enabled": True})
+              ["required_signatures"], True)
         check("GET 回来的规则里没有签名节点 ⇒ 按关处理",
-              build_protection_body({}, ["CI"])["required_signatures"], {"enabled": False})
+              build_protection_body({}, ["CI"])["required_signatures"], False)
         check("点名要开才写 True",
               build_protection_body({"required_signatures": {"enabled": False}}, ["CI"], True)
-              ["required_signatures"], {"enabled": True})
+              ["required_signatures"], True)
+        # 2026-12-03 实测：按 GET 的形状送 `{"enabled": true}` 被 GitHub 整份 422 拒
+        # （"is not a boolean"），而上面三条只对了值、没对形状——值对而形状错的 payload
+        # 一个也拦不住，所以把 schema 本身钉成断言。
+        check("PUT 里的签名开关必须是布尔而不是对象（对象形状必 422）",
+              isinstance(build_protection_body({}, ["CI"])["required_signatures"], dict), False)
         sign_calls: list[str] = []
         gh_real_sign = globals()["gh"]
 
