@@ -772,6 +772,8 @@
   绿、`python -I scripts/docs_hygiene.py` rc0、`python scripts/doc_pointers.py` OK、
   `python scripts/sync_handoff_snapshot.py --check` OK。
 
+- **TriVec bulk 数据桥（S+）**：保留 738 条原始 JSONL，新增跨 64 位边界的 30 条向量和 Lean/Rust 万对差分。`bulkBridge_view` 证明的是 Lean 编解码往返；非法双置位与越界均不产生三值，主库实现仍非端到端已证。见 [细化边界与复算](docs/specs/TRIVEC-REFINEMENT.md)。
+
 ### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
 
 - 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认

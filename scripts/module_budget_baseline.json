@@ -7931,8 +7931,24 @@
       "lines": 33
     },
     {
+      "file": "interop/runner/src/bridge.rs",
+      "lines": 181
+    },
+    {
+      "file": "interop/runner/src/bulk.rs",
+      "lines": 109
+    },
+    {
       "file": "interop/runner/src/main.rs",
-      "lines": 574
+      "lines": 442
+    },
+    {
+      "file": "interop/runner/src/stress.rs",
+      "lines": 111
+    },
+    {
+      "file": "interop/runner/tests/bulk_bridge.rs",
+      "lines": 116
     },
     {
       "file": "other-languages/asm-arm64/src/main.rs",

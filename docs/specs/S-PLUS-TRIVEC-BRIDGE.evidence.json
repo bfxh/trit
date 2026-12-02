@@ -1,0 +1,454 @@
+{
+  "schema": "trit-task-evidence/1",
+  "task_id": "trivec-bulk-bridge",
+  "level": "S+",
+  "base_sha": "3d9eece1052595b37a1b9e38b571ba63cbc81875",
+  "branch": "feat/trivec-bulk-bridge",
+  "task_card": "docs/specs/S-PLUS-TRIVEC-BRIDGE.md",
+  "task_card_sha256": "2e6b36115f8c4af15ba4f6922e692abeb7acd6475f0c02156d4c3fe19703e5ab",
+  "routing": {
+    "tool": "model-router",
+    "role": "formal",
+    "model": "local-formal-review",
+    "provider": "command",
+    "prompt_sha256": "2e6b36115f8c4af15ba4f6922e692abeb7acd6475f0c02156d4c3fe19703e5ab",
+    "prompt_bytes": 5234,
+    "ok": true,
+    "exit": 0,
+    "seconds": 58.175,
+    "usage": null,
+    "output_sha256": "603bf36208570350728758a7ffe376c8825bf5e87dd746205b448116ef241d0d",
+    "output_bytes": 470,
+    "error": null,
+    "task_id": "trivec-bulk-bridge",
+    "task_card_sha256": "2e6b36115f8c4af15ba4f6922e692abeb7acd6475f0c02156d4c3fe19703e5ab",
+    "response_id": null
+  },
+  "commands": [
+    {
+      "command": "cd interop/lean && lake build",
+      "exit": 0,
+      "duration_sec": 4.394
+    },
+    {
+      "command": "cd interop/lean && (set -o pipefail; lake exe tritLean | tee \"${TMPDIR:-/tmp}/lean-vectors.jsonl\")",
+      "exit": 0,
+      "duration_sec": 1.463
+    },
+    {
+      "command": "cd interop/lean && lake env lean AuditBulk.lean",
+      "exit": 0,
+      "duration_sec": 2.279
+    },
+    {
+      "command": "cd interop/runner && cargo test --locked",
+      "exit": 0,
+      "duration_sec": 4.841
+    },
+    {
+      "command": "cd interop/runner && cargo run --release --locked",
+      "exit": 0,
+      "duration_sec": 0.035
+    },
+    {
+      "command": "cd interop/runner && cargo run --release --locked -- --bridge /tmp/lean-vectors.jsonl",
+      "exit": 0,
+      "duration_sec": 0.031
+    },
+    {
+      "command": "cd interop/runner && cargo run --release --locked -- --bulk-random ../lean/.lake/build/bin/tritLean",
+      "exit": 0,
+      "duration_sec": 1.59
+    },
+    {
+      "command": "cargo test -p trit-core --lib bulk --locked",
+      "exit": 0,
+      "duration_sec": 0.388
+    },
+    {
+      "command": "cargo +1.100.0 test --locked --manifest-path verus/Cargo.toml --test bridge_bulk --test bridge_point",
+      "exit": 0,
+      "duration_sec": 18.841
+    },
+    {
+      "command": "python -I scripts/task_card_lint.py --root .",
+      "exit": 0,
+      "duration_sec": 0.043
+    },
+    {
+      "command": "python -I scripts/module_budget.py",
+      "exit": 0,
+      "duration_sec": 0.569
+    },
+    {
+      "command": "python scripts/docs_hygiene.py",
+      "exit": 0,
+      "duration_sec": 0.123
+    },
+    {
+      "command": "cargo test -p trit-policy --test frontier_design",
+      "exit": 0,
+      "duration_sec": 16.819
+    },
+    {
+      "command": "cd interop/runner && cargo run --release --locked -- --bridge ../../other-languages/c/build/c-vectors.jsonl --profiles k3,kgate,pack5",
+      "exit": 0,
+      "duration_sec": 0.152
+    },
+    {
+      "command": "python -I scripts/verify.py --json",
+      "exit": 0
+    },
+    {
+      "command": "python -I tools/model_router.py --config \"$LOCAL_ROUTER_CONFIG\" call --task-card docs/specs/S-PLUS-TRIVEC-BRIDGE.md --timeout 360 --out \"$OUTPUT\" --receipt \"$RECEIPT\"",
+      "exit": 0
+    }
+  ],
+  "checks": {
+    "tests_passed": 28,
+    "tests_total": 28,
+    "tests_scope": "8 core bulk + 6 runner + 7 frontier_design + 7 Verus/Rust bridge regression tests; vector and proof counts separate",
+    "docs_hygiene": 0,
+    "module_budget": 0,
+    "frontier_design": 0
+  },
+  "formal": {
+    "tool": "Lean 4.35.0",
+    "theorem": "TritFormal.Bulk.bulkBridge_view",
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "axiom_audit": [
+      "'TritFormal.Bulk.bulkBridge_view' depends on axioms: [propext, Quot.sound]",
+      "'TritFormal.Bulk.bulkBridge_overlap' depends on axioms: [propext, Quot.sound]",
+      "'TritFormal.Bulk.bulkBridge_outOfRange' depends on axioms: [propext]",
+      "'TritFormal.fromTernary_view' depends on axioms: [propext]"
+    ],
+    "sorry": false,
+    "build_exit": 0
+  },
+  "oracle": {
+    "kind": "Lean kernel theorem + executable finite-word encoder; independent trit-core::TriVec::get and scalar/physical-bit cross-check",
+    "independent": true,
+    "coverage": "Theorem: all finite wf TVec and i<len. Live observations: six required boundaries; 10,000 random pairs spanning 0..=130."
+  },
+  "reproduction": {
+    "status": "reproduced",
+    "gap": "Executable data-level agreement, not a proof about the production Rust executable, its allocator or parser. No FFI."
+  },
+  "negative_results": [
+    {
+      "what": "Two text oracles can agree after both change U to F.",
+      "why": "A golden-only JSON comparison misses this; the actual trit-core read rejected the joint mutation.",
+      "reproduction": "cd interop/runner && cargo test --locked rejects_unknown_collapse_even_if_golden_and_producer_agree"
+    },
+    {
+      "what": "Read equivalence fails outside the invariant if invalid fallback values are treated as trits.",
+      "why": "Overlapping planes are rejected by the bridge; original total view and Verus tri_at disagree off-domain.",
+      "reproduction": "cd interop/lean && lake env lean AuditBulk.lean; cd ../runner && cargo test --locked invalid_pair_anywhere"
+    },
+    {
+      "what": "Canonical wire acceptance is not identical to from_binary normalization.",
+      "why": "Rust accepts a dirty binary tail and masks it; the profile rejects nonzero_padding.",
+      "reproduction": "cd interop/runner && cargo test --locked reject_tail_word_count_and_syntax"
+    }
+  ],
+  "fixed_observations": {
+    "legacy_lines": 738,
+    "bulk_lines": 30,
+    "valid_element_reads": 528,
+    "errors_checked": {
+      "index_out_of_range": 7,
+      "invalid_bitplane": 5
+    },
+    "legacy_prefix_bytes": 33107,
+    "legacy_prefix_sha256": "fbbe1bcc53a931adc9e0b79e15fd179a399dcc292d73c33e0e4198a349bc0c4e",
+    "jsonl_sha256": "7687fe3c62dbdeb749030d5f8f00fa3491fbcbe91735a1f98e1f96ba3abaf3aa",
+    "summary": "bridge: 768/768 pass, 0 fail, 768 lines",
+    "mutation_exit_codes": {
+      "control": 0,
+      "missing": 1,
+      "extra": 1,
+      "duplicate": 1,
+      "U_as_F": 1,
+      "golden_and_producer_both_wrong": 1,
+      "both_result_fields": 1,
+      "in_word_bit_order": 1
+    }
+  },
+  "random_observations": {
+    "seed": "0xb017cafed15ca11e",
+    "pairs": 10000,
+    "vectors": 20000,
+    "distinct_lengths": 131,
+    "elements": 1302140,
+    "unknown": 434573,
+    "diff": 0
+  },
+  "verus": {
+    "version": "0.2026.11.22.1ce6a59",
+    "scope": "entire existing Verus crate, not just bulk and not the production crate",
+    "summary": "verification results:: 2354 verified, 0 errors"
+  },
+  "legacy_cli_budget": {
+    "workload": "same 738-row stream, 4 original profiles, x86-64 release. Core production code unchanged; these are CLI metrics, not ns/MAC.",
+    "latency": {
+      "unit": "wall_ns/one_legacy_CLI_invocation",
+      "warmups_each": 5,
+      "runs_per_sample": 20,
+      "pairs": [
+        {
+          "base": 2743902.2,
+          "new": 2864349.65
+        },
+        {
+          "new": 2798643.3,
+          "base": 2844105.3
+        },
+        {
+          "base": 2744433.2,
+          "new": 2784027.05
+        },
+        {
+          "new": 2782098.4,
+          "base": 2720633.0
+        },
+        {
+          "base": 2548885.2,
+          "new": 2602193.8
+        },
+        {
+          "new": 2588690.2,
+          "base": 2626017.65
+        },
+        {
+          "base": 2797471.3,
+          "new": 2816183.75
+        },
+        {
+          "new": 2712540.45,
+          "base": 2541237.95
+        },
+        {
+          "base": 2728076.6,
+          "new": 2604272.75
+        },
+        {
+          "new": 2577421.7,
+          "base": 2531283.15
+        },
+        {
+          "base": 2541223.3,
+          "new": 2662275.25
+        },
+        {
+          "new": 2574718.55,
+          "base": 2536261.8
+        },
+        {
+          "base": 2531723.25,
+          "new": 2604004.3
+        },
+        {
+          "new": 2585163.2,
+          "base": 2528823.5
+        },
+        {
+          "base": 2529525.5,
+          "new": 2592854.95
+        },
+        {
+          "new": 2569502.15,
+          "base": 2536515.6
+        },
+        {
+          "base": 2530443.75,
+          "new": 2662863.9
+        },
+        {
+          "new": 2667249.05,
+          "base": 2591648.95
+        },
+        {
+          "base": 2642214.6,
+          "new": 2676942.3
+        },
+        {
+          "new": 2614741.4,
+          "base": 2651460.7
+        },
+        {
+          "base": 2583502.75,
+          "new": 2676923.15
+        },
+        {
+          "new": 2610051.0,
+          "base": 2606847.65
+        },
+        {
+          "base": 2594012.75,
+          "new": 2656413.55
+        },
+        {
+          "new": 2674316.8,
+          "base": 2597314.45
+        }
+      ],
+      "baseline_median": 2592830.85,
+      "new_median": 2659344.4,
+      "change_percent": 2.5652868948238483,
+      "paired_median_percent": 2.1596746479891182
+    },
+    "memory": {
+      "unit": "maxrss_KiB/legacy_CLI",
+      "pairs": [
+        {
+          "base": 3812,
+          "new": 4004
+        },
+        {
+          "new": 3940,
+          "base": 3940
+        },
+        {
+          "base": 3900,
+          "new": 3984
+        },
+        {
+          "new": 4008,
+          "base": 3836
+        },
+        {
+          "base": 3928,
+          "new": 4012
+        },
+        {
+          "new": 3968,
+          "base": 3932
+        },
+        {
+          "base": 3876,
+          "new": 3984
+        },
+        {
+          "new": 4008,
+          "base": 3740
+        },
+        {
+          "base": 3896,
+          "new": 3860
+        },
+        {
+          "new": 3972,
+          "base": 3896
+        },
+        {
+          "base": 3816,
+          "new": 3908
+        },
+        {
+          "new": 3864,
+          "base": 3852
+        },
+        {
+          "base": 3912,
+          "new": 3924
+        },
+        {
+          "new": 4016,
+          "base": 3832
+        },
+        {
+          "base": 3828,
+          "new": 3968
+        },
+        {
+          "new": 3992,
+          "base": 3832
+        },
+        {
+          "base": 3864,
+          "new": 3940
+        },
+        {
+          "new": 3960,
+          "base": 3844
+        },
+        {
+          "base": 3900,
+          "new": 3832
+        },
+        {
+          "new": 3920,
+          "base": 3896
+        },
+        {
+          "base": 3864,
+          "new": 3840
+        },
+        {
+          "new": 3944,
+          "base": 3780
+        },
+        {
+          "base": 3888,
+          "new": 3888
+        },
+        {
+          "new": 3908,
+          "base": 3912
+        }
+      ],
+      "baseline_median": 3870.0,
+      "new_median": 3952.0,
+      "change_percent": 2.1188630490956095
+    }
+  },
+  "artifacts": [
+    {
+      "path": "interop/lean/Trit/Bulk.lean",
+      "sha256": "6e921700126b5754f20ce4b1f4f21da0e64f52594542242971c71008a485ae5b"
+    },
+    {
+      "path": "interop/lean/Trit/BulkEmit.lean",
+      "sha256": "d4b8c81cb0f1167974f6a2fb71a8581eec18757cdd7f3d43ab7ec7481eda9160"
+    },
+    {
+      "path": "interop/lean/AuditBulk.lean",
+      "sha256": "751be50750cc9e81a85d272724d6aa4fdc70f3dd67443ca1e3c57f4f472639cb"
+    },
+    {
+      "path": "interop/lean/Main.lean",
+      "sha256": "fb2549f85e50c190669c0882fe2a226264a1898e9b842f2c7ce299e4e75ce76e"
+    },
+    {
+      "path": "interop/vectors/bulk.json",
+      "sha256": "c099d27670e408f4737906356506a4d127ae6d5c10be4ce2941259e410979daa"
+    },
+    {
+      "path": "interop/runner/src/bridge.rs",
+      "sha256": "94390094be7ae648e06e954ae88af1b6019d66f818ea3cbc255d5078a34e9d5d"
+    },
+    {
+      "path": "interop/runner/src/bulk.rs",
+      "sha256": "dcd3debae4cbbb360b3dc7ec80e423f9ebdab5b97fdeeb3c70c15869dea60a83"
+    },
+    {
+      "path": "interop/runner/src/stress.rs",
+      "sha256": "6043f52bf1eb0820dbdf56b22f835aa8506be09181737a90bad537483fc02b50"
+    },
+    {
+      "path": "interop/runner/tests/bulk_bridge.rs",
+      "sha256": "836ea90bc225412facb957ef2f636ea5af6770e1f3f59872322b23240f0c169f"
+    },
+    {
+      "path": "docs/specs/TRIVEC-REFINEMENT.md",
+      "sha256": "acebe8d741ec410a4f9e210f8b5319164f2b4aeadd00e05a9c285e6a2d5cbb92"
+    },
+    {
+      "path": "interop/runner/Cargo.lock",
+      "sha256": "4c1f0db8d72d3680c64522087e69d1f0340236181171cc24d68e0de8b9d9cb1f"
+    }
+  ]
+}
