@@ -9,7 +9,7 @@
 
 use std::time::Instant;
 
-use trit_embedded::{build_tables_f32, gemv_f32, pack_rows_i8, Shape};
+use trit_embedded::{Shape, build_tables_f32, gemv_f32, pack_rows_i8};
 
 fn main() {
     let mut args = std::env::args().skip(1);

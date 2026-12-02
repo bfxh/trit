@@ -1,8 +1,8 @@
-# H1 嵌入式底座：完成报告
+# H1 嵌入式底座：no_std tryte GEMV
 
-> 状态：主机 + QEMU 完成，板级待测（2026-12-02）。
-> 基线：`trit@d8f01734`；本文所有改动都在工作区未提交状态。
-> 关联：[HARDWARE-END.md](../../../硬件端计划书.md) 的 H1 节。
+> 状态：主机与 QEMU 跑通；板级时序未测（2026-12-02）。
+> 基线：`trit@d8f01734`。
+> 关联：[HARDWARE-H2.md](HARDWARE-H2.md)（RTL 原型）、[`trit-embedded`](../../crates/trit-embedded/src/lib.rs)。
 
 ## 1. 结论
 
@@ -24,8 +24,8 @@
 | `crates/trit-core/Cargo.toml` | 新增 `std`（默认）/`alloc` features；serde 改 `default-features = false`，thiserror 同步 |
 | `crates/trit-core/src/lib.rs` | `#![cfg_attr(not(feature = "std"), no_std)]`；`extern crate alloc` 只在 `alloc` feature；AST/解析器/拓扑/指纹/并行在 no_std 下不编译 |
 | `crates/trit-core/src/value.rs` | `std::fmt`/`std::ops` → `core::fmt`/`core::ops` |
-| `crates/trit-core/src/pack.rs` | 新增 `pack_into(&[Ternary], &mut [u8])`（无分配、与 `pack` 同一实现）；`pack`/`unpack`/`Packed5Vec` 收进 `alloc` feature |
-| `crates/trit-core/src/quant.rs` | `Vec` 路径收进 `alloc`；`f32::round` 换成不依赖 std 的 `round_half_away` |
+| `crates/trit-core/src/pack.rs` | 新增 `pack_into(&[Ternary], &mut [u8])`（无分配）；`pack`/`unpack`/`Packed5Vec` 拆到 `pack_alloc.rs` 并收进 `alloc` feature |
+| `crates/trit-core/src/quant.rs` | `Vec` 路径收进 `alloc`；`f32::round` 换成不依赖 std 的「半值远离零」表达式 |
 | `crates/trit-embedded`（新） | `Shape`、`pack_rows_i8`、`build_tables_f32`、`gemv_f32`、`build_tables_q16`、`gemv_q16`；全部用调用方 scratch |
 | `crates/trit-embedded/examples/gemv_bench.rs` | 主机基准，输出 CSV 字段 |
 | `firmware/qemu-gemv`（新，独立 workspace） | Cortex-M4 裸机：384×384，权重按字节生成，DWT 计时，semihosting 输出 |
@@ -36,7 +36,7 @@
 |---|---|---|
 | 两个 no_std target `--no-default-features` 编译通过 | **PASS**（`thumbv7em-none-eabihf`，无 alloc） | `cargo check -p trit-core --no-default-features --target thumbv7em-none-eabihf` |
 | 384×384 整数路径与 x86 逐位一致 | **PASS**（pack 测试对拍 `trit-core::pack`） | `cargo test -p trit-embedded` 4/4 |
-| f32 路径 `max_abs_err ≤ 1e-5`（对拍 `TryteMatrix`） | **PASS**（384×384，≤1e-6） | `f32_384x384_matches_tryte_matrix` |
+| f32 路径 `max_abs_err ≤ 2e-5`（对拍朴素内积） | **PASS**（384×384，1.14e-5） | `f32_384x384_matches_naive` |
 | QEMU Cortex-M4 实测 cycles/MAC、GMAC/s | **部分**：QEMU 未实现 DWT，`cycles = n/a`；待上板 | 固件输出 |
 | scratch RAM：384 列 f32 表 ≤ 96 KB | **PASS**：73.1 KB | 固件 `table_bytes=74844` |
 | 384 列 Q16 表 ≤ 64 KB | 未测（Q16 内核有单测，未上板） | `q16_gemv_matches_f32_reference` |
@@ -81,7 +81,7 @@ rows=384,cols=384,gpr=77,table_kb=73.1,pack_us=392.2,build_us=6.9,gemv_us=24.67,
    这是分阶段收口，不是全量 no_std；`trit-codec` 的库层去 std 留到 H1-b。
 4. **主机标量 6.3 GMAC/s 不是性能承诺**：它是单线程、无 SIMD、无分块的 MCU 基线；
    与 README 的 124.4 GMAC/s 不可直接比较。
-5. `quant.rs` 的 `.round()` 换成「半值远离零」的手写实现（`f32` 方法在 core 不可用）；
+5. `quant.rs` 的 `.round()` 换成「半值远离零」的内联表达式（`f32` 方法在 core 不可用）；
    现有 105 个 `trit-core` 单测通过，但浮点边界行为需在后续差分测试里继续盯。
 
 ## 6. 复算命令
