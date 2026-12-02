@@ -51,7 +51,7 @@
       "mix": "co",
       "anchors": [
         "AGENT-GUARDRAILS.md:846:journal-end 的 verdict 是三分支：`clean`（0）/ `changed`（1）/ `failed`（其余）",
-        "tools/agent_verify.py:1986:\"clean\" if je[\"code\"] == 0 else (\"changed\" if je[\"code\"] == 1 else \"failed\"))"
+        "tools/agent_verify.py:1987:\"clean\" if je[\"code\"] == 0 else (\"changed\" if je[\"code\"] == 1 else \"failed\"))"
       ],
       "status": "active"
     },
@@ -85,8 +85,8 @@
       ],
       "mix": "exclusive",
       "anchors": [
-        "tools/agent_verify.py:160:declaration-based gate: the tool layer cannot measure model-side token",
-        "tools/agent_verify.py:262:--budget-token N is a DECLARATION by the caller."
+        "tools/agent_verify.py:161:declaration-based gate: the tool layer cannot measure model-side token",
+        "tools/agent_verify.py:263:--budget-token N is a DECLARATION by the caller."
       ],
       "status": "active"
     },
@@ -105,7 +105,7 @@
       ],
       "anchors": [
         "tools/ledger.py:2:keep token cost and wall-clock cost in separate columns, on purpose",
-        "tools/agent_verify.py:169:wall is tool-measured per command; tokens are caller-declared"
+        "tools/agent_verify.py:170:wall is tool-measured per command; tokens are caller-declared"
       ],
       "status": "active"
     },
@@ -169,7 +169,7 @@
       "mix": "none",
       "anchors": [
         "tools/memory.py:18:meta.json records owner_root; a memory directory copied into another project is",
-        "tools/checks.py:267:\"owner_root\": a[\"root_abs\"]"
+        "tools/checks.py:268:\"owner_root\": a[\"root_abs\"]"
       ],
       "status": "active"
     },
@@ -203,7 +203,7 @@
       "mix": "none",
       "anchors": [
         "AGENT-GUARDRAILS.md:827:1. **`verdict`**——只有这几种，各是什么一眼定论：",
-        "tools/agent_verify.py:2071:verdict = (\"command failed\" if not ran_ok else"
+        "tools/agent_verify.py:2072:verdict = (\"command failed\" if not ran_ok else"
       ],
       "status": "active"
     },
@@ -1097,17 +1097,52 @@
       "loosened": "drop-anchor"
     },
     {
-      "ts": "2026-12-03T03:39:49+08:00",
+      "ts": "2026-12-02T20:25:38+08:00",
       "action": "update",
-      "term": "change",
-      "reason": "journal.py 在 walk_files 之前加了字节码豁免常量、函数里加了分支，被引的 `journal: end -- ` 从 214 行移到 227 行；引文逐字未变，只重锚行号",
-      "loosened": ""
+      "term": "failed",
+      "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
     },
     {
-      "ts": "2026-12-03T03:39:55+08:00",
+      "ts": "2026-12-02T20:25:38+08:00",
+      "action": "update",
+      "term": "declared",
+      "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-02T20:25:38+08:00",
+      "action": "update",
+      "term": "declared",
+      "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-02T20:25:38+08:00",
+      "action": "update",
+      "term": "wall",
+      "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-02T20:25:38+08:00",
+      "action": "update",
+      "term": "owner_root",
+      "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-02T20:25:38+08:00",
+      "action": "update",
+      "term": "verdict",
+      "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-03T04:14:11+08:00",
       "action": "update",
       "term": "change",
-      "reason": "同一行引文的重锚：214 是移位前的旧行号，留着就是一条永远 ANCHOR-MOVED 的死锚；新锚 227 已登记",
+      "reason": "journal.py 的字节码豁免让引文下移 13 行（214→227），文字逐字未变；本条把 #1059 的重锚并进 main 的 terms.json",
       "loosened": "drop-anchor"
     }
   ]

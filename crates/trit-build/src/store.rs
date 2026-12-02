@@ -17,7 +17,7 @@ use flate2::read::GzDecoder;
 use serde_json::{Value, json};
 
 mod stream;
-use stream::write_atomic;
+pub(crate) use stream::write_atomic;
 
 pub(crate) struct ArtifactStore {
     root: Option<PathBuf>,

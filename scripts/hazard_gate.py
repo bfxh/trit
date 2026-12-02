@@ -64,6 +64,10 @@ ALLOW_RAW_MEMORY: dict[str, str] = {
         "轨迹提交：同一事务内写入后锚点失败即截断回 previous_len 并 sync_all，"
         "回滚语义由 WAL/锚点恢复兜底；不涉内存映射"
     ),
+    "crates/trit-wspace/src/cli/lock.rs": (
+        "CLI 写锁的持有者诊断回写：只有 try_lock 成功之后才 rewind + set_len(0)，"
+        "此刻 .lock 由本句柄独占，截断是为了不留下上一任更长内容的尾巴；不涉内存映射"
+    ),
 }
 
 ALLOW_SEND_SYNC: dict[str, str] = {
