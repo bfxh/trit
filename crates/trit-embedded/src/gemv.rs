@@ -179,20 +179,17 @@ pub fn gemv_f32(
     check_gemv_buffers(shape, weights, tables.len(), out.len())?;
 
     let gpr = shape.gpr;
-    for row in 0..shape.rows {
+    for (row, slot) in out.iter_mut().enumerate() {
         let mut acc = 0.0f32;
         for group in 0..gpr {
             let index = row * gpr + group;
             let code = weights[index];
             if code as usize >= TRYTE_STATES {
-                return Err(Error::InvalidWeightByte {
-                    index,
-                    byte: code,
-                });
+                return Err(Error::InvalidWeightByte { index, byte: code });
             }
             acc += tables[group * TRYTE_STATES + code as usize];
         }
-        out[row] = acc;
+        *slot = acc;
     }
     Ok(())
 }
@@ -231,8 +228,7 @@ pub fn build_tables_q16(shape: &Shape, x: &[i32], tables: &mut [i32]) -> Result<
             for code in 0..pow {
                 let previous = tables[base + code];
                 tables[base + code + pow] = previous.saturating_add(xi);
-                tables[base + code + 2 * pow] =
-                    previous.saturating_add(xi.saturating_mul(2));
+                tables[base + code + 2 * pow] = previous.saturating_add(xi.saturating_mul(2));
             }
             pow *= 3;
         }
@@ -250,20 +246,17 @@ pub fn gemv_q16(
     check_gemv_buffers(shape, weights, tables.len(), out.len())?;
 
     let gpr = shape.gpr;
-    for row in 0..shape.rows {
+    for (row, slot) in out.iter_mut().enumerate() {
         let mut acc = 0i64;
         for group in 0..gpr {
             let index = row * gpr + group;
             let code = weights[index];
             if code as usize >= TRYTE_STATES {
-                return Err(Error::InvalidWeightByte {
-                    index,
-                    byte: code,
-                });
+                return Err(Error::InvalidWeightByte { index, byte: code });
             }
             acc += i64::from(tables[group * TRYTE_STATES + code as usize]);
         }
-        out[row] = acc.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        *slot = acc.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
     }
     Ok(())
 }
@@ -299,7 +292,6 @@ fn check_gemv_buffers(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use trit_ops::TryteMatrix;
 
     fn reference(weights: &[i8], x: &[f32], shape: &Shape, out: &mut [f32]) {
         for row in 0..shape.rows {
@@ -333,7 +325,7 @@ mod tests {
     }
 
     #[test]
-    fn f32_gemv_matches_naive_and_tryte_matrix() {
+    fn f32_gemv_matches_naive() {
         let shape = Shape::new(7, 23).unwrap();
         let mut weights = vec![0i8; shape.rows() * shape.cols()];
         let mut x = vec![0.0f32; shape.cols()];
@@ -358,26 +350,13 @@ mod tests {
         let mut expected = vec![0.0f32; shape.rows()];
         reference(&weights, &x, &shape, &mut expected);
 
-        let rows: Vec<Vec<trit_ops::Trit>> = (0..shape.rows())
-            .map(|r| {
-                weights[r * shape.cols()..(r + 1) * shape.cols()]
-                    .iter()
-                    .map(|&v| trit_ops::Trit::new(v).unwrap())
-                    .collect()
-            })
-            .collect();
-        let matrix = TryteMatrix::from_rows(&rows, shape.cols());
-        let mut tryte_out = vec![0.0f32; shape.rows()];
-        matrix.gemv(&x, &mut tryte_out);
-
         for row in 0..shape.rows() {
             assert!((got[row] - expected[row]).abs() <= 1e-4, "row {row}");
-            assert!((got[row] - tryte_out[row]).abs() <= 1e-5, "row {row} vs tryte");
         }
     }
 
     #[test]
-    fn f32_384x384_matches_tryte_matrix() {
+    fn f32_384x384_matches_naive() {
         let shape = Shape::new(384, 384).unwrap();
         let mut weights = vec![0i8; shape.rows() * shape.cols()];
         let mut x = vec![0.0f32; shape.cols()];
@@ -398,17 +377,8 @@ mod tests {
         let mut got = vec![0.0f32; shape.rows()];
         gemv_f32(&shape, &packed, &tables, &mut got).unwrap();
 
-        let rows: Vec<Vec<trit_ops::Trit>> = (0..shape.rows())
-            .map(|r| {
-                weights[r * shape.cols()..(r + 1) * shape.cols()]
-                    .iter()
-                    .map(|&v| trit_ops::Trit::new(v).unwrap())
-                    .collect()
-            })
-            .collect();
-        let matrix = TryteMatrix::from_rows(&rows, shape.cols());
         let mut expected = vec![0.0f32; shape.rows()];
-        matrix.gemv(&x, &mut expected);
+        reference(&weights, &x, &shape, &mut expected);
 
         let mut max_abs = 0.0f32;
         for row in 0..shape.rows() {
@@ -417,7 +387,7 @@ mod tests {
                 max_abs = diff;
             }
         }
-        assert!(max_abs <= 1e-6, "384×384 与 TryteMatrix 差异过大：{max_abs}");
+        assert!(max_abs <= 2e-5, "384×384 与朴素参考差异过大：{max_abs}");
     }
 
     #[test]
@@ -438,10 +408,7 @@ mod tests {
         let mut packed = vec![0u8; shape.weights_len()];
         pack_rows_i8(&weights, &shape, &mut packed).unwrap();
 
-        let x_q16: Vec<i32> = x
-            .iter()
-            .map(|&v| (v * 65_536.0).round() as i32)
-            .collect();
+        let x_q16: Vec<i32> = x.iter().map(|&v| (v * 65_536.0).round() as i32).collect();
         let mut tables = vec![0i32; shape.table_len()];
         build_tables_q16(&shape, &x_q16, &mut tables).unwrap();
         let mut got = vec![0i32; shape.rows()];

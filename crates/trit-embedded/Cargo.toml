@@ -12,8 +12,7 @@ default = []
 std = ["trit-core/std"]
 
 [dependencies]
-trit-core = { workspace = true, default-features = false }
+trit-core = { path = "../trit-core", version = "0.12.0", default-features = false }
 
 [dev-dependencies]
-trit-core = { workspace = true, features = ["alloc"] }
-trit-ops = { workspace = true }
+trit-core = { path = "../trit-core", version = "0.12.0", features = ["alloc"] }

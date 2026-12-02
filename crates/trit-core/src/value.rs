@@ -7,8 +7,8 @@
 //! - **Łukasiewicz 三值模糊逻辑**（Ł3）：`X` 是“介于 0 与 1 之间的不确定值”。
 //! - **Bochvar 弱三值逻辑**（B3）：`X` 是“毒值”，吸收一切运算。
 
-use serde::{Deserialize, Serialize};
 use core::fmt;
+use serde::{Deserialize, Serialize};
 
 /// 三值逻辑中的单个取值。
 ///

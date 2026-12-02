@@ -2478,7 +2478,6 @@ name = "trit-embedded"
 version = "0.12.0"
 dependencies = [
  "trit-core",
- "trit-ops",
 ]
 
 [[package]]

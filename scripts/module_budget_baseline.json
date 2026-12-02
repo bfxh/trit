@@ -1416,7 +1416,7 @@
     },
     {
       "file": "crates/trit-core/src/lib.rs",
-      "lines": 29
+      "lines": 25
     },
     {
       "file": "crates/trit-core/src/limits.rs",
@@ -1424,7 +1424,11 @@
     },
     {
       "file": "crates/trit-core/src/pack.rs",
-      "lines": 449
+      "lines": 345
+    },
+    {
+      "file": "crates/trit-core/src/pack/pack_alloc.rs",
+      "lines": 130
     },
     {
       "file": "crates/trit-core/src/parallel.rs",
@@ -1437,6 +1441,10 @@
     {
       "file": "crates/trit-core/src/quant.rs",
       "lines": 140
+    },
+    {
+      "file": "crates/trit-core/src/reexports.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-core/src/topology.rs",
@@ -2121,6 +2129,22 @@
     {
       "file": "crates/trit-dot/tests/stress.rs",
       "lines": 132
+    },
+    {
+      "file": "crates/trit-embedded/examples/gemv_bench.rs",
+      "lines": 64
+    },
+    {
+      "file": "crates/trit-embedded/examples/gen_rtl_vectors.rs",
+      "lines": 101
+    },
+    {
+      "file": "crates/trit-embedded/src/gemv.rs",
+      "lines": 424
+    },
+    {
+      "file": "crates/trit-embedded/src/lib.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-eval/src/eval.rs",
@@ -7657,6 +7681,10 @@
     {
       "file": "crates/trit-wspace/tests/wspm_overlap.rs",
       "lines": 129
+    },
+    {
+      "file": "firmware/qemu-gemv/src/main.rs",
+      "lines": 126
     },
     {
       "file": "fuzz/fuzz_targets/aiger.rs",
