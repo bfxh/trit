@@ -17,6 +17,41 @@ import sys
 
 CHECK_STATES_OK = {"pass", "skipping"}
 CHECK_STATES_PENDING = {"pending", "running", "queued", ""}
+# gh 的 bucket 实拼写是 `cancel`（2026-12-03 `gh pr checks 1057 --json name,bucket` 读数），
+# 不是 check-run 的 conclusion 拼写 `cancelled`。`gh pr checks` 没有 timed_out 桶：超时在
+# gh 的 counts 里折进 `fail`，所以这条门在真实读数下只管「被取消」，超时照判红不重跑。
+# 留 `cancelled`/`timed_out` 是给直接喂 conclusion 的调用方，别指望 bucket 里出现它们。
+CAPACITY_BUCKETS = {"cancel", "cancelled", "timed_out"}
+
+
+def capacity_rows(rows: list[dict]) -> list[dict]:
+    """这一轮里「因容量没跑完」的检查行 —— 只认容量桶。
+
+    为什么单独抽出来：`fail` 是代码问题，重跑等于掩盖抖动；`cancel` 是托管 runner 没抢到，
+    重跑才是同一条判据的第二次读数。合并等待器只在这批行非空时才去动 `gh run rerun`，
+    所以判据得能只吃读数、不碰网络地被反证。行本身也要给出去：重跑的是**这条检查所属的
+    run**，run 编号只在它的 link 里。
+    """
+    return [row for row in rows
+            if isinstance(row, dict)
+            and (row.get("bucket") or "").strip().lower() in CAPACITY_BUCKETS]
+
+
+def capacity_names(rows: list[dict]) -> list[str]:
+    """容量事故检查的名字，供回执点名；空表示这一轮没有容量事故。"""
+    return [(row.get("name") or "").strip() or "(无名检查)" for row in capacity_rows(rows)]
+
+
+def capacity_only(rows: list[dict]) -> list[str] | None:
+    """这一轮是否**纯**容量事故：是 ⇒ 返回点名的检查名，掺了别的红 ⇒ None。
+
+    为什么不问「有没有 cancelled」而问「有没有非容量的红」：一条真 `fail` 和一条 `cancelled`
+    同时在场时，重跑等于把 fail 的判决推迟一轮，读起来像"重跑把它修好了"。
+    """
+    names = capacity_names(rows)
+    if not names:
+        return None
+    return names if len(names) == len(listing_problems(rows)) else None
 
 
 def ledger_note(required: list[str], src: str) -> str:
@@ -240,6 +275,37 @@ def self_test() -> int:
           ["(无名检查)=fail"])
     check("空 bucket ⇒ 当未知状态，不能立刻放行",
           listing_problems([{"name": "CI", "bucket": ""}]), ["CI=未知状态"])
+    check("容量口径：cancelled/timed_out 算容量事故",
+          capacity_names([{"name": "fmt (macos)", "bucket": "cancelled"},
+                          {"name": "stress", "bucket": "timed_out"}]),
+          ["fmt (macos)", "stress"])
+    # 这条是 #1057 的真读数：`gh pr checks --json bucket` 打出来的是 `cancel`，不是
+    # `cancelled`。桶名写错时上面两条照样全过，所以这条要单独钉住真实拼写。
+    check("容量口径：gh 的真拼写 `cancel` 必须命中（2026-12-03 #1057 读数）",
+          capacity_names([{"name": "fmt + clippy + test (macos-latest)", "bucket": "cancel"}]),
+          ["fmt + clippy + test (macos-latest)"])
+    check("容量口径：capacity_rows 给行（run 编号只在 link 里，只给名字就重跑不了）",
+          [row.get("link") for row in capacity_rows(
+              [{"name": "CI", "bucket": "pass", "link": "https://x/actions/runs/1/job/2"},
+               {"name": "fmt (macos)", "bucket": "cancel",
+                "link": "https://x/actions/runs/9/job/3"}])],
+          ["https://x/actions/runs/9/job/3"])
+    check("容量口径：fail 不是容量（重跑失败等于掩盖抖动）",
+          capacity_names([{"name": "test", "bucket": "fail"},
+                          {"name": "docs", "bucket": "cancelled"}]), ["docs"])
+    check("容量口径：全绿时返回空，重跑这条路径根本不该进",
+          capacity_names([{"name": "CI", "bucket": "pass"},
+                          {"name": "docs", "bucket": "skipping"}]), [])
+    check("容量口径：名字列空也要点名",
+          capacity_names([{"name": "", "bucket": "cancelled"}]), ["(无名检查)"])
+    check("纯容量 ⇒ 给名字（调用方据此才动 rerun）",
+          capacity_only([{"name": "CI", "bucket": "pass"},
+                         {"name": "fmt (macos)", "bucket": "cancelled"}]), ["fmt (macos)"])
+    check("cancelled 掺一条 fail ⇒ 不算纯容量（重跑会把 fail 推迟一轮）",
+          capacity_only([{"name": "test", "bucket": "fail"},
+                         {"name": "fmt (macos)", "bucket": "cancelled"}]), None)
+    check("全绿 ⇒ None（重跑这条路根本不该进）",
+          capacity_only([{"name": "CI", "bucket": "pass"}]), None)
     check("必需检查缺席 ⇒ 判红", green_audit([{"name": "CI", "bucket": "pass"}], ["hazard gate"]),
           ["必需检查 hazard gate 没出现在清单里（job 被改名或删了？）"])
     check("必需检查 skipping ⇒ 算没跑",

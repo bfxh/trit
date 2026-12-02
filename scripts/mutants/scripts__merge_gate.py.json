@@ -268,5 +268,45 @@
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "merge_gate: 容量口径把非 ok 的 bucket 全算进去",
+  "file": "scripts/merge_gate.py",
+  "old": "            and (row.get(\"bucket\") or \"\").strip().lower() in CAPACITY_BUCKETS]",
+  "new": "            and (row.get(\"bucket\") or \"\").strip().lower() not in CHECK_STATES_OK]",
+  "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 掺了非容量的红也当纯容量事故放行重跑",
+  "file": "scripts/merge_gate.py",
+  "old": "    return names if len(names) == len(listing_problems(rows)) else None",
+  "new": "    return names",
+  "note": "capacity_only 退化成 capacity_names ⇒ 「fail + cancelled」那轮也会去重跑",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 容量桶只写 conclusion 拼写（gh 的真读数 cancel 不命中）",
+  "file": "scripts/merge_gate.py",
+  "old": "CAPACITY_BUCKETS = {\"cancel\", \"cancelled\", \"timed_out\"}",
+  "new": "CAPACITY_BUCKETS = {\"cancelled\", \"timed_out\"}",
+  "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 点名不经过容量筛选（绿检查也被叫成容量）",
+  "file": "scripts/merge_gate.py",
+  "old": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in capacity_rows(rows)]",
+  "new": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in rows]",
+  "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
