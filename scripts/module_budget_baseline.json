@@ -3519,6 +3519,10 @@
       "lines": 346
     },
     {
+      "file": "crates/trit-ops/tests/frame_non_ascii.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-ops/tests/quant_errors.rs",
       "lines": 48
     },
