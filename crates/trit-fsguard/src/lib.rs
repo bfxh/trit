@@ -1,14 +1,14 @@
-//! 输出路径闸门（#999）：拒绝符号链接、非普通文件和硬链接。
-//!
+//! 输出路径闸门（#998/#999）：拒绝符号链接、非普通文件和硬链接。
 //! 硬链接是普通文件、共享同一 inode；只判 `is_symlink` 会让 `fs::write`
 //! 截断包外受害者。这里在写前统一检查链接数，Unix 用 `nlink`，Windows 用
 //! `GetFileInformationByHandle` 的 `nNumberOfLinks`。
-
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use std::fs;
 use std::io;
 use std::path::Path;
+
+pub mod dir;
 
 /// 目标当前有多个目录项（硬链接）时返回 `true`；不存在返回 `false`。
 pub fn has_multiple_links(path: &Path) -> io::Result<bool> {

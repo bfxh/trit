@@ -5,16 +5,13 @@ use std::fs;
 use std::path::Path;
 
 pub(crate) fn ensure_dir(path: impl AsRef<Path>) -> Result<(), String> {
-    let path = path.as_ref();
-    if fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(format!("{}: 输出目录是符号链接", path.display()));
-    }
-    fs::create_dir_all(path).map_err(|e| format!("{}: {e}", path.display()))
+    trit_fsguard::dir::ensure_dir(path.as_ref(), "输出目录")
 }
 
 pub(crate) fn reject(path: impl AsRef<Path>) -> Result<(), String> {
     trit_fsguard::reject_output(path.as_ref(), "输出")
 }
+
 pub(crate) fn write_bytes(path: impl AsRef<Path>, body: impl AsRef<[u8]>) -> Result<(), String> {
     let path = path.as_ref();
     reject(path)?;
