@@ -4639,6 +4639,19 @@ exec 省略 `len` 之外的 padding 掩码写入（`view` 不读 padding），pa
 - 仍未证：`range-diff` 的落点变化只做提示不做定罪；dev-only 牵连的风险档仍是近似；
   `git cherry` 的补丁等价语义未被替换，只是多了一层矛盾检查。
 
+### Fixed（变异登记表的锚点跟着 `src/sat` 搬迁走完：10 条“文件不存在”清零）
+
+- `scripts/mutants/trit-circuit.json` 里 9 条还指着 `crates/trit-circuit/src/sat_cnf.rs` 与
+  `.../src/coverage.rs`，代码早已搬进 `src/sat/`；`scripts/mutants/trit-build.json` 1 条指着
+  `src/cache.rs`，那段哈希比对现在在 `src/cache/hit.rs`，锚点同步改成 `if hex(hash64(&bytes)) != expected {`。
+- 后果：`scripts/mutation_check.py` 的 `preflight()` 对全表 1778 条报 10 条「文件不存在」，
+  `_run()` 拿到问题清单直接 rc1——按 `--pkg` 选到这两个包（221 条）时整轮跑不起来，
+  而 CI 的 `mutation (changed crates)` 只在改动落到这两个 crate 时才会选它们，于是这条洞一直睡着。
+- 反证：改前 `preflight(MUTANTS)` 10 条问题（逐条点名文件不存在），改后 0 条；
+  9 条改路径的锚点逐条数过在新文件里恰好出现 1 次，`new`（变异后的代码）一个字没动。
+- 边界：本轮只重定位指针，没重跑门（跑门要独占工作树，且 221 条要真编译两个 crate）；
+  判决是否仍然「断言抓住」留给 CI 的 mutation 片与后续 sweep 复核。
+
 ## [Unreleased]
 
 ### Added（更新 / 认领 / 牵连三项判据：负更新守卫、方案优先裁决、改动牵连面）
