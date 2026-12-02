@@ -6172,7 +6172,11 @@
     },
     {
       "file": "crates/trit-texture/src/preview.rs",
-      "lines": 485
+      "lines": 319
+    },
+    {
+      "file": "crates/trit-texture/src/preview/tests.rs",
+      "lines": 219
     },
     {
       "file": "crates/trit-texture/src/raster/core.rs",
