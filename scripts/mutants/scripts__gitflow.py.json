@@ -1082,8 +1082,8 @@
  {
   "name": "gitflow: PUT 里的签名开关不吃显式口径",
   "file": "scripts/gitflow.py",
-  "old": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
-  "new": "        \"required_signatures\": {\"enabled\": kept},",
+  "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
+  "new": "        \"required_signatures\": kept,",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1091,8 +1091,8 @@
  {
   "name": "gitflow: 不点名时把服务端签名开关重置成关",
   "file": "scripts/gitflow.py",
-  "old": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
-  "new": "        \"required_signatures\": {\"enabled\": bool(sign)},",
+  "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
+  "new": "        \"required_signatures\": bool(sign),",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1109,8 +1109,17 @@
  {
   "name": "gitflow: dry-run 里的签名开关报死值",
   "file": "scripts/gitflow.py",
-  "old": "    want_sign = body[\"required_signatures\"][\"enabled\"]",
+  "old": "    want_sign = bool(body[\"required_signatures\"])",
   "new": "    want_sign = False",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 签名开关按 GET 的形状送回 PUT（GitHub 整份 422）",
+  "file": "scripts/gitflow.py",
+  "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
+  "new": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
