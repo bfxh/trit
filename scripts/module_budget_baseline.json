@@ -4475,6 +4475,10 @@
       "lines": 299
     },
     {
+      "file": "crates/trit-parts/src/bin/parts_3d/look_csv.rs",
+      "lines": 166
+    },
+    {
       "file": "crates/trit-parts/src/bin/parts_3d/material.rs",
       "lines": 631
     },

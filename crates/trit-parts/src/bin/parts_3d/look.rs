@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+mod look_csv;
 use super::cli::{arg, fail};
 
 /// `look <图或目录>… [--out csv]`：量「观感」——亮度/对比/饱和/色相熵/细节/平涂/雾感/发光/UI 边条。
@@ -100,7 +101,7 @@ pub(crate) fn look_cmd(argv: &[String]) {
             l.border,
             look::guess(&l)
         );
-        rows.push((name, l));
+        rows.push((look_csv::field(&name), l));
     }
 
     if let Some(p) = csv {
@@ -277,8 +278,9 @@ A 组 {} 张{}",
         );
         for (g, rows) in [("A", &a), ("B", &b)] {
             for (n, v) in rows.iter() {
+                let name = look_csv::field(n);
                 csv.push_str(&format!(
-                    "{g},{n},{:.3},{:.1},{:.4},{:.4},{:.4},{:.4}
+                    "{g},{name},{:.3},{:.1},{:.4},{:.4},{:.4},{:.4}
 ",
                     v[0], v[1], v[2], v[3], v[4], v[5]
                 ));
@@ -288,11 +290,9 @@ A 组 {} 张{}",
         let _ = writeln!(out, "因子表已写 {}", p.display());
     }
 }
-
 pub(crate) fn masked_psnr(img: &[f32], gt: &[f32], ids: &[u32]) -> f64 {
     trit_parts::splat::masked_psnr(img, gt, ids)
 }
-
 pub(crate) fn avg(v: &[f64]) -> f64 {
     let f: Vec<f64> = v.iter().copied().filter(|x| x.is_finite()).collect();
     f.iter().sum::<f64>() / f.len().max(1) as f64
