@@ -292,6 +292,12 @@ jobs:
         if: steps.scope.outputs.only_docs != 'true'
         run: cargo check -p trit-parts --bin parts-3d --features gpu --locked
 
+      # look/style 的 CSV 编码在 bin 内，--workspace --all-targets 跑不到；单独把
+      # 公式注入/RFC 4180 回归挂在 gpu 检查旁边，避免只有编译、没有行为验证。
+      - name: Test (trit-parts gpu feature, look/style CSV)
+        if: steps.scope.outputs.only_docs != 'true'
+        run: "cargo test -p trit-parts --features gpu --bin parts-3d look_csv:: --locked"
+
       # trit-build 的 gpu feature 同样默认关：至少让 WGSL 过 naga 解析/校验；
       # 有 adapter 时 gpu::tests 会再跑真机对拍，没有就跳过（naga 那条仍必跑）。
       - name: Test (trit-build gpu feature, naga shader smoke)
