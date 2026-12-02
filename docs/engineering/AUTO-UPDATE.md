@@ -1,7 +1,8 @@
 # 自动更新与一键更新（任务草案）
 
-状态：**第二步已实现**（`--check` + `--apply`；账本登记 A415）。`--apply` 只做预检 → 快进 →
-依赖 fetch → 门 → 报告，不写台账、不提交/推送/合并。
+状态：**第二步已实现**（`--check` + `--apply`；账本登记 A415）。`--apply` 走预检 → **先审后落**
+（隔离副本 + 判定者取更新前的树）→ 快进 → 依赖 fetch → 报告；门红默认自动回滚。
+不写台账、不提交/推送/合并。上游那半边（合并时该看什么证据）在 §4，读数和合并决策在 `scripts/gitflow.py`，判据本体在 `scripts/merge_gate.py`。
 目标：一条命令把主库的工具链、依赖、生成台账与门状态对齐到最新，并给出可回滚的证据。
 
 ## 1. 为什么需要
@@ -13,41 +14,115 @@
 ## 2. 一条命令的边界（`scripts/self_update.py` 草案）
 
 ```text
-python scripts/self_update.py [--check|--apply] [--offline] [--json]
+python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
 ```
 
 | 步骤 | 做什么 | 失败时 |
 |---|---|---|
 | 1 预检 | 工作区必须干净；当前分支与 upstream 可快进；不在 detached HEAD | 拒绝，不改任何文件 |
-| 2 同步 | `git fetch`；`--apply` 时 `git merge --ff-only origin/main` | 停在旧 SHA 并报告 |
-| 3 依赖 | `--apply` 且存在 `Cargo.lock` 时 `cargo fetch --locked`；`cargo update` 仍要人审 | 报告回滚命令，不自动执行 |
-| 4 台账 | 只读校验（`module_budget` / `test_surface` 等门）；不写台账 | 报告红项 |
-| 5 门 | fmt / clippy / doc / module_budget / test_surface / hazard / layers / docs_hygiene | 报告红项 |
-| 6 报告 | 旧 SHA → 新 SHA、依赖 fetch 读数、门结果、回滚命令 | — |
+| 2 同步 | `git fetch origin <base>`（`--offline` 跳过）；分类 已最新/可快进/领先/分叉 | 分叉 ⇒ rc1 且零改动 |
+| 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
+| 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
+| 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
+| 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、回滚命令 | — |
 
-- `--check` 只做预检 + fetch，不落地；`--apply` 只快进 + 依赖 fetch + 门，不写台账。
+- `--check` 只做预检 + fetch + 审当前检出，不落地；`--apply` 先审后落 + 依赖 fetch，不写台账。
 - 默认不自动提交、不自动推、不自动合并；“一键更新”指**工作区与门**，不是替用户做发布决定。
 - 脏工作区一律拒绝（与 `trit-vcs pull` 的“脏则拒”口径一致）。
+- **判定者不取载荷**：刚快进下来的 `scripts/*.py` 属于被审数据。门清单按判定者树里是否存在
+  该脚本来挑，执行前逐字节核对副本与判定者的脚本；只在载荷里出现的新门记成「未审」，不执行。
+- **门红默认自动回滚**（`git reset --hard <旧 SHA>`）；`--keep-on-red` 改成只打印命令、保留现场。
+  更新后主检出又冒出别的改动时**拒绝**自动回滚 —— 那可能不是这次更新带来的手活。
 
 ## 3. 与 trit-vcs 的关系
 
 - `trit-vcs pull` 已做“过滤后的树清单 + 稀疏物化”，但**不动客户端 HEAD、不删本地多余文件**（账本 A344 自曝缺口）。
 - 自动更新的最终形态应复用 `trit-vcs` 的 ref/commit 语义：更新 = 快进 ref，分叉 = 显式拒绝，不静默覆盖。
-- 在 `trit-vcs` 补齐 merge / branch update 之前，主库侧只做 Git 快进 + 门校验。
+- 在 `trit-vcs` 补齐 merge / branch update 之前，主库侧只做 Git 快进 + 门校验（门审的是隔离副本，
+  判定者取更新前的树）。
 
-## 4. 验收判据（实现时补读数）
+## 4. 合并时证据门（`scripts/gitflow.py merge`）
+
+先审后落只管「我这台机器落地的那一刻」。上游那半边由合并链补：`gh pr merge` 只受**分支保护**约束，
+保护没设或 `strict=false` 时 GitHub 不替你拦，而 `gh pr checks <分支>` 读的是“读的那一刻的 head”。
+四条判据（读数与轮询在 `watch_and_merge`，判据本体在 `scripts/merge_gate.py`——纯函数才能逐条反证）：
+
+| 判据 | 拦什么 | 落点 |
+|---|---|---|
+| 审的 SHA == 合的 SHA | 审核中途有人追一个 commit ⇒ 拿旧 commit 的证据合新代码 | `pr_evidence` 前后各读一次，对不上就作废这轮、重审 |
+| 必需检查在场且真跑 | 把台账点名的 job 改名或删掉 ⇒ 清单里再没这个名字，bucket 口径只看见“剩下的都绿”；给它加 `if:` 让它 skipping 同理 | `green_audit` + `required_ledger` |
+| 服务端真拦 | 台账加了门但没推保护 ⇒ 那道门在 GitHub 侧从来不存在，红着也合得进去；`strict=false` 则分支落后也放行 | `protection_evidence` + `protection_problems` |
+| tag 签名有读数 | 发布锚点本该是不可伪造的签名，而合并日志里看不出这件事 | `remote_tag_evidence` + `tag_gate`（默认只报数；服务端开了 `required_signatures` 或加 `--require-signed-tags` 才拦，见下） |
+
+- **台账取 base 分支那份**（`gh api .../required-checks.txt?ref=<base>`），不读 PR 自带的那份：
+  读 PR 的那份等于让被审代码自己定要求，删两行台账就少两道门——和先审后落同一个口径。
+- 台账读不到 ⇒ 空清单不等于没要求，明说「这轮只按 bucket 判」，不静默当绿。保护规则读不到同理（只说话不拦）。
+  `baseRefName` 读不到（gh 抖动、分支对应多个 PR）时服务端那半边整个没跑，也必须声明
+  （`server_note_src`）——本地判据照跑（bucket + 台账在场；head SHA 和 base 是同一次 `gh pr list` 读的，
+  这一次多半也一起没了），但不许把「没查」写成「查过」。
+- **保护对账判的是服务端**：`required_status_checks.contexts ⊇ 台账` 且 `strict=true`，缺一条就点名并给修法
+  （`python scripts/gitflow.py branch protect --apply`）。这道门可能当场修不上——`branch protect` 要先证明
+  开着的 PR 上这些 job 真会跑，某个 head 读不到 workflow 时它就拒推。所以留了个只放这一段的名字：
+  `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`，放行会把口令来源和每条缺口一起打出来。
+- **拦路证明按 PR 的 head commit 取 workflow，不按分支名**：fork PR 的分支名在 base 仓不存在
+  （`?ref=feat/xxx` ⇒ 404），按分支名读会把「我取错了 ref」说成「这个 head 上没有这些 job」，
+  进而把要推的门误判成「设了会卡死别人」。`open_pr_list` 因此读 `headRefOid`，
+  `remote_workflow_jobs` 按 SHA 取，拦路点名带 `分支名@sha8`；读不到才退回分支名，仍按「证明不了就不许设」判。
+- **tag 签名默认不拦**：远端已发布的 6 个 tag 读回来全是未签名（轻量 tag，直接指向 commit，
+  没有签名块），一上来判红就是一把永远关不上的门。升级为拦只有两条路：服务端开了
+  `required_signatures`（那就是已经生效的要求），或加 `--require-signed-tags`。不拦也必须把
+  `v0.11.0=未签名(unsigned)` 这样的读数打出来——「没查」和「查了但没要求」要能被区分。
+  签名读数一律走 `gh api .../git/tags/<sha>` 的 `verification`，不碰本机 gpg：
+  `git log --format=%G?`、`git verify-tag` 在这台机上会拉起挂着陈旧锁的 gpg-agent 直接卡死。
+- **升级的次序是「先交代历史，再开门」**，反过来会让当天所有合并判红：
+  1. `scripts/release.py` 从 `git tag -a` 换成 `git tag -s`——签不了名（没配 `user.signingkey`、
+     `gpg.format=ssh` 但私钥文件不在、或签名命令卡死）就**拒绝**，不静默退回 `-a`；有意留一个
+     未签名 tag 要显式 `--allow-unsigned`，代价打在输出里。打 tag 走 `tools/proc_tree.py` + 60 秒
+     超时：卡死连进程树一起收，不会留下半个 tag 和一个烧核的孙子进程。
+  2. 历史那批未签名 tag 逐条列进 `.github/legacy-unsigned-tags.txt`——**读 base 分支那份**
+     （同 `required_ledger` 的「判定者不取载荷」），PR 里删行等于给自己发豁免，不算。
+  3. `python scripts/gitflow.py branch protect main --require-signed-commits --apply`：写服务端
+     `required_signatures` 并**回读核对**（PUT 200 不等于生效；schema 被忽略或 token 无权时
+     判红给回滚点）。`--require-signed-commits` 不配 `--apply` 只报现状态并明说没写。
+- **名单读不到不能塌成一个状态**：`read`（文件在；空名单＝严格，照拦）／`missing`（确实 404 ⇒
+  判红并给修法「把已发布的未签名 tag 一行一个列进去」）／`unreadable`（gh 抖动、无权 ⇒ 这轮只报数
+  并说「这不是绿」）。第三种判红会把所有人的合并卡在一次网络故障上。名单里的 tag 若已能验签，
+  门会提醒「这行可以删了」——豁免名单烂在原地也是一种债。`--require-signed-tags` 点名要拦时
+  不认「读不到」的退路，按空名单硬判。
+- 真 PR 读数（#1051，43 条检查）：41 pass + 2 skipping；`skipping` 那两条正是台账开头明令不许设为
+  必需的 `mutation (full)` 系列 ⇒ 新判据不误伤日常合并。
+- 真仓读数（2026-12-02，`bfxh/trit:main`）：保护 contexts 已推平到台账 22 条（推之前 20 条，缺
+  `security gate (quick, fail-closed)`、`alloc guard (limits enforcement)`；`strict=true` 一直没动）；
+  推之前 10 条主干 PR 上这两条检查都已是 `pass`，所以设成必需没卡住任何人。
+- 真仓读数（2026-12-03，`bfxh/trit`）：`required_signatures` 仍**关**（没开是因为名单与判据还没进
+  main，先开就是把合并门卡在历史 tag 上）；远端 6 个 tag `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0
+  archive/orchestration-core-2026-11-03` 全部未签名 ⇒ 只报数不拦。这 6 个名字已逐条写进
+  `.github/legacy-unsigned-tags.txt`，所以开门那一步在代码落地后是可执行的，不需要重写任何已发布 ref。
+- 分支保护对账（`ci_integrity.py`、`gitflow protect`）管的是「GitHub 侧要求与 workflow 一致」；
+  这几条管的是「我按下合并这一刻，绿的是不是我要合的那个 commit、GitHub 有没有真拦」。两件事，都要有。
+
+## 5. 验收判据（实现时补读数）
 
 - 干净工作区：`--check` 前后 `git status --porcelain` 一致（不写任何文件）。
 - 脏工作区：rc=1，零改动。
 - 快进失败 / 分叉：rc=1，输出旧 SHA、新 SHA 与分叉点。
 - 离线：`--offline` 只跑本地门，不访问网络。
 - 同一 SHA 下，`self_update` 的门结果与逐条手工跑一致。
+- 先审后落：判定的那一刻主检出仍是旧 SHA；载荷自带的门脚本即使被改坏也不会执行（标记文件反证）。
+- 门红：rc=1、HEAD 一动不动、载荷文件没进来；落地后失败默认回滚，工作区又变脏时拒绝回滚。
 
-`--apply` 实测（自测 28/28）：
+`--apply` 实测（自测 47/47）：
 
-- 可快进：HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
+- 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
 - `--offline`：不 fetch、不跑 `cargo fetch`。
+- 载荷在 `scripts/docs_hygiene.py` 里埋雷（执行即写标记文件）：门读数来自判定者脚本
+  （`judge ran`），标记文件不存在（载荷脚本从没被执行过），且判定时主检出仍是旧 SHA。
+- 门红（副本里出现 `bad.txt` 触发判定者红）：rc1、HEAD 一动不动、载荷文件没进来。
+- 回滚三态：`--keep-on-red` 只给命令；默认自动回滚到旧 SHA；更新后又冒出别的改动 ⇒ 拒绝回滚。
+- 隔离副本建不起来（坏 ref）⇒ fail-closed 不落地；用完即删，`git worktree list` 仍是 1 条。
+- 变异反证 3 条：去掉镜像 ⇒ 4 项判红；先落地再审 ⇒ 6 项判红；去掉脏改动守卫 ⇒ 1 项判红。
+  把 `run_gates(judge=root)` 改成 `judge=q` 是**等价变异**（镜像后两边逐字节相同），不登记。
 
 第一步（`--check`）实测读数：
 
@@ -59,9 +134,17 @@ python scripts/self_update.py [--check|--apply] [--offline] [--json]
 - 门清单按存在性挑：`cargo fmt --all -- --check` + module_budget / test_surface /
   docs_hygiene / doc_pointers / hazard_gate / layers；空集明说「不是绿」。
 
-## 5. 未证栏
+## 6. 未证栏
 
 - `--apply` 已实现，但台账默认只读（`test_surface --update` 未接）；依赖升级仍要人审。
-- `cargo fetch` 失败只报告回滚命令，不自动执行；没有与 `trit-vcs` 的 ref 更新对接。
-- 没有“门红时自动回滚”的选项（默认保留更新并给命令）。
+- 没有与 `trit-vcs` 的 ref 更新对接；更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
+  tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了 `required_signatures` 才硬拦）。
+  required checks 被合并门管住了一半（§4：必需检查在场 + 审的 SHA 绑定），但那两条
+  **只在经 `gitflow merge` 时生效**——在 GitHub 页面上手点合并、或直接 push main 都绕过它；
+  **合进 main 的东西仍然会在下一次 `--check` 时被执行**（那时判定者就是当前树自己）。
+  先审后落只堵住了「落地那一刻」的自判。
+- 载荷若带 `.cargo/config.toml`（自定义 runner/build），`cargo fmt` 与 `cargo fetch` 仍会
+  走到它：本工具不隔离 cargo 的配置读取面。
+- 隔离副本里没有 `.git`：将来接入「靠 git 元数据判定」的门时，这条口径必须重估。
+- 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。

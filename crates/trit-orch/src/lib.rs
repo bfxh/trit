@@ -11,6 +11,7 @@ mod error;
 mod evidence;
 mod exports;
 mod invariants;
+mod io_atomic;
 mod model;
 mod obligation;
 mod plan;

@@ -67,6 +67,13 @@ import time
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+# 超时杀进程树的实现口在 tools/ 里；subprocess 已先在 stdlib 侧导入，
+# 加这条路径不会让 tools/signal.py 遮蔽 stdlib signal。
+_TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "tools")
+if _TOOLS not in sys.path:
+    sys.path.append(os.path.abspath(_TOOLS))
+import proc_tree  # noqa: E402
+
 PRINT_LOCK = threading.Lock()
 QUEUE_LOCK = threading.Lock()
 
@@ -252,14 +259,15 @@ def run(cmd, log, timeout, on_start=None):
     """跑一条命令；返回 `(rc, secs)`。`on_start(pid)` 在进程起来后回调（记进队列）。"""
     t0 = time.time()
     with open(log, "w", encoding="utf-8") as f:
-        p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT)
+        p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT,
+                             **proc_tree.spawn_kwargs())
         if on_start:
             on_start(p.pid)
         try:
             rc = p.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
+            # 训练命令会再 fork worker：只 kill 直接子进程等于把 GPU 留在别人手上。
+            proc_tree.kill_tree(p)
             rc = -9
     return rc, time.time() - t0
 
@@ -269,11 +277,9 @@ def kill_pid(pid):
     if not pid:
         return False
     try:
-        if sys.platform.startswith("win"):
-            subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
-        else:
-            import os
-            os.kill(pid, 9)
+        # 不带 /T 的 taskkill 只杀外壳：训练 worker 还在，GPU/锁仍被占着，
+        # 「清完孤儿」就成了假象。树交给 tools/proc_tree.py 收。
+        proc_tree.kill_tree_by_pid(pid)
         return True
     except Exception:
         return False

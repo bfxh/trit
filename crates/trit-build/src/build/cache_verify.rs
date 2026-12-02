@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use crate::artifacts;
-use crate::store::ArtifactStore;
+use crate::store::{ArtifactStore, write_atomic};
 use crate::{direct, hdl, trb};
 
 pub(crate) fn revalidate(
@@ -87,10 +87,10 @@ pub(crate) fn revalidate(
     }
     Ok(())
 }
-
 fn persist_summary(manifest_path: &Path, out_dir: &Path, summary: &Value) -> Result<()> {
-    fs::write(manifest_path, summary.to_string()).with_context(|| "更新缓存清单失败")?;
-    fs::write(out_dir.join("build.json"), summary.to_string())
+    let summary_json = summary.to_string();
+    write_atomic(manifest_path, summary_json.as_bytes()).with_context(|| "更新缓存清单失败")?;
+    write_atomic(&out_dir.join("build.json"), summary_json.as_bytes())
         .with_context(|| "更新 build.json 失败")?;
     Ok(())
 }
