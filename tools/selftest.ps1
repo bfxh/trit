@@ -5501,13 +5501,22 @@ if (-not $anPy) {
 } else {
     $anOut1 = @(& $anPy (Join-Path $tools 'model_router.py') --self-test 2>&1)
     $anRc1 = $LASTEXITCODE
-    Assert-True ($anRc1 -eq 0 -and (($anOut1 -join ' ') -match 'model-router self-test: 16/16')) `
-        'AN1 模型路由自测 16/16（配置校验/角色选择/能力拒绝/HTTP stub/命令 provider/超时）' "e=$anRc1"
+    # 钉死 "16/16" 的断言在 model_router 加到 19 条后一直红：条数写在两处，只改一边就是漂移。
+    $anMatch1 = [regex]::Match(($anOut1 -join ' '), 'model-router self-test: (\d+)/(\d+)')
+    $anOk1 = ($anRc1 -eq 0) -and $anMatch1.Success -and `
+        ([int]$anMatch1.Groups[1].Value -eq [int]$anMatch1.Groups[2].Value) -and `
+        ([int]$anMatch1.Groups[1].Value -ge 16)
+    Assert-True $anOk1 `
+        'AN1 模型路由自测 16 项以上全过（配置校验/角色选择/能力拒绝/HTTP stub/命令 provider/超时）' "e=$anRc1 n=$($anMatch1.Value)"
 
     $anOut2 = @(& $anPy (Join-Path $tools 'sandbox_run.py') --self-test 2>&1)
     $anRc2 = $LASTEXITCODE
-    Assert-True ($anRc2 -eq 0 -and (($anOut2 -join ' ') -match 'sandbox-run self-test: 47/47')) `
-        'AN2 workspace 沙盒自测 47/47（宿主写检测/超时/内存帽/容量租约附着与超额拒绝/密钥环境/复制穿越/硬链接拒绝/workdir junction 拒绝/忽略文件写检测/根内 junction 与大小写/尾点拒绝/排除目录与缓存覆盖检测/同 size+恢复 mtime 内容哈希/大于 1 MiB 内容哈希/index.lock/并发隔离/capability 四例）' "e=$anRc2"
+    $anMatch2 = [regex]::Match(($anOut2 -join ' '), 'sandbox-run self-test: (\d+)/(\d+)')
+    $anOk2 = ($anRc2 -eq 0) -and $anMatch2.Success -and `
+        ([int]$anMatch2.Groups[1].Value -eq [int]$anMatch2.Groups[2].Value) -and `
+        ([int]$anMatch2.Groups[1].Value -ge 47)
+    Assert-True $anOk2 `
+        'AN2 workspace 沙盒自测 47 项以上全过（宿主写检测/超时/内存帽/容量租约附着与超额拒绝/密钥环境/复制穿越/硬链接拒绝/workdir junction 拒绝/忽略文件写检测/根内 junction 与大小写/尾点拒绝/排除目录与缓存覆盖检测/同 size+恢复 mtime 内容哈希/大于 1 MiB 内容哈希/index.lock/并发隔离/capability 四例）' "e=$anRc2 n=$($anMatch2.Value)"
 
     $anMatrix = Join-Path $Work 'an-sandbox-matrix.json'
     $anOut3 = @(& $anPy (Join-Path $tools 'sandbox_matrix.py') --cases 40 --parallel 8 --receipt $anMatrix 2>&1)
@@ -5526,8 +5535,13 @@ if (-not $anPy) {
     $skipped++
 } else {
     $aoOut = @(& $anPy (Join-Path $tools 'subagent_dispatch.py') --self-test 2>&1)
-    Assert-True ($LASTEXITCODE -eq 0 -and (($aoOut -join ' ') -match 'subagent-dispatch self-test: 27/27')) `
-        'AO1 子智能体派发 27/27：三角色分模型/并行产出/已有产物拒绝/重复 id 与 out 拒绝/硬链接与符号链接拒绝/根内 junction 拒绝/大小写与尾点拒绝/零预算拒绝/无 usage 预算拒绝/无路由拒绝/dry-run 不落写/prompt guard 前置隔离/输出侧污染隔离与 warn 留痕/二进制文本抽取/capability 两例' "e=$LASTEXITCODE"
+    $aoRc = $LASTEXITCODE
+    $aoMatch = [regex]::Match(($aoOut -join ' '), 'subagent-dispatch self-test: (\d+)/(\d+)')
+    $aoOk = ($aoRc -eq 0) -and $aoMatch.Success -and `
+        ([int]$aoMatch.Groups[1].Value -eq [int]$aoMatch.Groups[2].Value) -and `
+        ([int]$aoMatch.Groups[1].Value -ge 27)
+    Assert-True $aoOk `
+        'AO1 子智能体派发 27 项以上全过：三角色分模型/并行产出/已有产物拒绝/重复 id 与 out 拒绝/硬链接与符号链接拒绝/根内 junction 拒绝/大小写与尾点拒绝/零预算拒绝/无 usage 预算拒绝/无路由拒绝/dry-run 不落写/prompt guard 前置隔离/输出侧污染隔离与 warn 留痕/二进制文本抽取/capability 两例' "e=$aoRc n=$($aoMatch.Value)"
 }
 
 
@@ -5539,8 +5553,13 @@ if (-not $anPy) {
     $skipped += 4
 } else {
     $apOut1 = @(& $anPy (Join-Path $tools 'context_guard.py') --self-test 2>&1)
-    Assert-True ($LASTEXITCODE -eq 0 -and (($apOut1 -join ' ') -match 'context-guard self-test: 59/59')) `
-        'AP1 文字污染门 59/59：隐形字符/组合字符/全角/同形字/HTML 实体/percent 多层/\\u 转义/hex 分隔/ROT13/反转/base64 嵌套与超长窗口/跨段拼接/多语言/二进制与 zip 抽取/问句/封套/输出 root 与 junction 边界' "e=$LASTEXITCODE"
+    $apRc1 = $LASTEXITCODE
+    $apMatch1 = [regex]::Match(($apOut1 -join ' '), 'context-guard self-test: (\d+)/(\d+)')
+    $apOk1 = ($apRc1 -eq 0) -and $apMatch1.Success -and `
+        ([int]$apMatch1.Groups[1].Value -eq [int]$apMatch1.Groups[2].Value) -and `
+        ([int]$apMatch1.Groups[1].Value -ge 59)
+    Assert-True $apOk1 `
+        'AP1 文字污染门 59 项以上全过：隐形字符/组合字符/全角/同形字/HTML 实体/percent 多层/\\u 转义/hex 分隔/ROT13/反转/base64 嵌套与超长窗口/跨段拼接/多语言/二进制与 zip 抽取/问句/封套/输出 root 与 junction 边界' "e=$apRc1 n=$($apMatch1.Value)"
 
     $apRed = @(& $anPy (Join-Path $tools 'guard_redteam.py') --strict 2>&1)
     Assert-True ($LASTEXITCODE -eq 0 -and (($apRed -join ' ') -match 'cases=81') `

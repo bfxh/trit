@@ -4639,6 +4639,17 @@ exec 省略 `len` 之外的 padding 掩码写入（`view` 不读 padding），pa
 - 仍未证：`range-diff` 的落点变化只做提示不做定罪；dev-only 牵连的风险档仍是近似；
   `git cherry` 的补丁等价语义未被替换，只是多了一层矛盾检查。
 
+### Fixed（selftest 的 AN/AO/AP 组断言不再把检查条数钉死）
+
+- AN1 一直红着：`tools/selftest.ps1` 写死 `model-router self-test: 16/16`，而
+  `tools/model_router.py` 里 `ck()` 已有 19 条，本机实跑读数 `19/19`（rc=0）。
+  条数同时写在两处，加工具里一条检查就得记得改断言——与 `docs/ERRORS.md` 记的
+  I2b 是同一失效形状：断言与实现不同源，红得毫无信息量。
+- 改法：AN1/AN2/AO1/AP1 四处换成 `[regex]::Match` 取 `(\d+)/(\d+)`，判「前后两数相等
+  且不低于当前条数」（16/47/27/59 作下限）。本仓 AR/AS/AT/AU 组早就是这个写法，这四处是漏网的。
+- 反证：读数 `15/19`、`15/15`、以及整行读数缺失，三种都判红；`19/19` 判绿。
+- 实测：单跑这五条断言（AN1/AN2/AN3/AO1/AP1）`5 passed / 0 failed`。
+
 ## [Unreleased]
 
 ### Added（更新 / 认领 / 牵连三项判据：负更新守卫、方案优先裁决、改动牵连面）
