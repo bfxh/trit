@@ -6151,6 +6151,10 @@
       "lines": 34
     },
     {
+      "file": "crates/trit-splat/tests/splat_render_ancestor.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-texture/benches/sample.rs",
       "lines": 258
     },
