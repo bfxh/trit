@@ -2316,7 +2316,11 @@
     },
     {
       "file": "crates/trit-fsguard/src/dir.rs",
-      "lines": 83
+      "lines": 46
+    },
+    {
+      "file": "crates/trit-fsguard/src/dir_tests.rs",
+      "lines": 55
     },
     {
       "file": "crates/trit-fsguard/src/lib.rs",
@@ -6329,6 +6333,10 @@
     {
       "file": "crates/trit-texture/tests/pack_symlink.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-texture/tests/png_to_ttx_ancestor.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-texture/tests/raster.rs",
