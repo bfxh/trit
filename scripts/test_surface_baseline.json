@@ -14,6 +14,7 @@
   "crate/trit-count": 39,
   "crate/trit-data": 109,
   "crate/trit-dot": 20,
+  "crate/trit-embedded": 4,
   "crate/trit-eval": 28,
   "crate/trit-export": 18,
   "crate/trit-float": 26,

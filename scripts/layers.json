@@ -21,6 +21,7 @@
     "trit-simd": "ops",
     "trit-texture": "ops",
     "trit-gpu": "ops",
+    "trit-embedded": "ops",
     "trit-sat": "algo",
     "trit-bdd": "algo",
     "trit-count": "algo",
