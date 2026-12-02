@@ -39,9 +39,8 @@ pub(crate) fn replace_file(temp: &Path, dest: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
-    struct Dir(PathBuf);
+    struct Dir(std::path::PathBuf);
 
     impl Drop for Dir {
         fn drop(&mut self) {
@@ -49,12 +48,10 @@ mod tests {
         }
     }
 
-    /// 每个测试一个目录：同一个二进制里的测试是并发线程，只按 pid 分目录会让两条
-    /// 测试撞在同一个 `ledger.json` 上——`fs::write` 的「先截断再写」窗口里，另一条
-    /// 测试读到的是空文件，于是「换失败不动目标」被读成「换失败清空了目标」。
+    /// 夹具按测试名分目录：二进制内测试是并发线程，只按 pid 分会撞同一个 `ledger.json`，截断窗口里读到空文件。
     fn dir(tag: &str) -> Dir {
-        let path =
-            std::env::temp_dir().join(format!("trit-io-atomic-{}-{}", std::process::id(), tag));
+        let base = std::env::temp_dir();
+        let path = base.join(format!("trit-io-atomic-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).expect("temp dir");
         Dir(path)
@@ -67,7 +64,6 @@ mod tests {
         let temp = dir.0.join("ledger.json.tmp");
         std::fs::write(&dest, b"old").unwrap();
         std::fs::write(&temp, b"new").unwrap();
-
         replace_file(&temp, &dest).expect("目标存在时 rename 就该直接覆盖");
 
         assert_eq!(std::fs::read(&dest).unwrap(), b"new");
