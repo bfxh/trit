@@ -25,84 +25,21 @@
     "response_id": null
   },
   "commands": [
-    {
-      "command": "cd interop/lean && lake build",
-      "exit": 0,
-      "duration_sec": 4.394
-    },
-    {
-      "command": "cd interop/lean && (set -o pipefail; lake exe tritLean | tee \"${TMPDIR:-/tmp}/lean-vectors.jsonl\")",
-      "exit": 0,
-      "duration_sec": 1.463
-    },
-    {
-      "command": "cd interop/lean && lake env lean AuditBulk.lean",
-      "exit": 0,
-      "duration_sec": 2.279
-    },
-    {
-      "command": "cd interop/runner && cargo test --locked",
-      "exit": 0,
-      "duration_sec": 4.841
-    },
-    {
-      "command": "cd interop/runner && cargo run --release --locked",
-      "exit": 0,
-      "duration_sec": 0.035
-    },
-    {
-      "command": "cd interop/runner && cargo run --release --locked -- --bridge /tmp/lean-vectors.jsonl",
-      "exit": 0,
-      "duration_sec": 0.031
-    },
-    {
-      "command": "cd interop/runner && cargo run --release --locked -- --bulk-random ../lean/.lake/build/bin/tritLean",
-      "exit": 0,
-      "duration_sec": 1.59
-    },
-    {
-      "command": "cargo test -p trit-core --lib bulk --locked",
-      "exit": 0,
-      "duration_sec": 0.388
-    },
-    {
-      "command": "cargo +1.100.0 test --locked --manifest-path verus/Cargo.toml --test bridge_bulk --test bridge_point",
-      "exit": 0,
-      "duration_sec": 18.841
-    },
-    {
-      "command": "python -I scripts/task_card_lint.py --root .",
-      "exit": 0,
-      "duration_sec": 0.043
-    },
-    {
-      "command": "python -I scripts/module_budget.py",
-      "exit": 0,
-      "duration_sec": 0.569
-    },
-    {
-      "command": "python scripts/docs_hygiene.py",
-      "exit": 0,
-      "duration_sec": 0.123
-    },
-    {
-      "command": "cargo test -p trit-policy --test frontier_design",
-      "exit": 0,
-      "duration_sec": 16.819
-    },
-    {
-      "command": "cd interop/runner && cargo run --release --locked -- --bridge ../../other-languages/c/build/c-vectors.jsonl --profiles k3,kgate,pack5",
-      "exit": 0,
-      "duration_sec": 0.152
-    },
-    {
-      "command": "python -I scripts/verify.py --json",
-      "exit": 0
-    },
-    {
-      "command": "python -I tools/model_router.py --config \"$LOCAL_ROUTER_CONFIG\" call --task-card docs/specs/S-PLUS-TRIVEC-BRIDGE.md --timeout 360 --out \"$OUTPUT\" --receipt \"$RECEIPT\"",
-      "exit": 0
-    }
+    {"command": "cd interop/lean && lake build", "exit": 0, "duration_sec": 4.394},
+    {"command": "cd interop/lean && (set -o pipefail; lake exe tritLean | tee \"${TMPDIR:-/tmp}/lean-vectors.jsonl\")", "exit": 0, "duration_sec": 1.463},
+    {"command": "cd interop/lean && lake env lean AuditBulk.lean", "exit": 0, "duration_sec": 2.279},
+    {"command": "cd interop/runner && cargo test --locked", "exit": 0, "duration_sec": 4.841},
+    {"command": "cd interop/runner && cargo run --release --locked", "exit": 0, "duration_sec": 0.035},
+    {"command": "cd interop/runner && cargo run --release --locked -- --bridge /tmp/lean-vectors.jsonl", "exit": 0, "duration_sec": 0.031},
+    {"command": "cd interop/runner && cargo run --release --locked -- --bulk-random ../lean/.lake/build/bin/tritLean", "exit": 0, "duration_sec": 1.59},
+    {"command": "cargo test -p trit-core --lib bulk --locked", "exit": 0, "duration_sec": 0.388},
+    {"command": "cargo +1.100.0 test --locked --manifest-path verus/Cargo.toml --test bridge_bulk --test bridge_point", "exit": 0, "duration_sec": 18.841},
+    {"command": "python -I scripts/task_card_lint.py --root .", "exit": 0, "duration_sec": 0.043},
+    {"command": "python -I scripts/module_budget.py", "exit": 0, "duration_sec": 0.569},
+    {"command": "python scripts/docs_hygiene.py", "exit": 0, "duration_sec": 0.123},
+    {"command": "cargo test -p trit-policy --test frontier_design", "exit": 0, "duration_sec": 16.819},
+    {"command": "cd interop/runner && cargo run --release --locked -- --bridge ../../other-languages/c/build/c-vectors.jsonl --profiles k3,kgate,pack5", "exit": 0, "duration_sec": 0.152},
+    {"command": "python -I scripts/verify.py --json", "exit": 0}
   ],
   "checks": {
     "tests_passed": 28,
@@ -115,10 +52,7 @@
   "formal": {
     "tool": "Lean 4.35.0",
     "theorem": "TritFormal.Bulk.bulkBridge_view",
-    "axioms": [
-      "propext",
-      "Quot.sound"
-    ],
+    "axioms": ["propext", "Quot.sound"],
     "axiom_audit": [
       "'TritFormal.Bulk.bulkBridge_view' depends on axioms: [propext, Quot.sound]",
       "'TritFormal.Bulk.bulkBridge_overlap' depends on axioms: [propext, Quot.sound]",
@@ -138,54 +72,22 @@
     "gap": "Executable data-level agreement, not a proof about the production Rust executable, its allocator or parser. No FFI."
   },
   "negative_results": [
-    {
-      "what": "Two text oracles can agree after both change U to F.",
-      "why": "A golden-only JSON comparison misses this; the actual trit-core read rejected the joint mutation.",
-      "reproduction": "cd interop/runner && cargo test --locked rejects_unknown_collapse_even_if_golden_and_producer_agree"
-    },
-    {
-      "what": "Read equivalence fails outside the invariant if invalid fallback values are treated as trits.",
-      "why": "Overlapping planes are rejected by the bridge; original total view and Verus tri_at disagree off-domain.",
-      "reproduction": "cd interop/lean && lake env lean AuditBulk.lean; cd ../runner && cargo test --locked invalid_pair_anywhere"
-    },
-    {
-      "what": "Canonical wire acceptance is not identical to from_binary normalization.",
-      "why": "Rust accepts a dirty binary tail and masks it; the profile rejects nonzero_padding.",
-      "reproduction": "cd interop/runner && cargo test --locked reject_tail_word_count_and_syntax"
-    }
+    {"what": "Two text oracles can agree after both change U to F.", "why": "A golden-only JSON comparison misses this; the actual trit-core read rejected the joint mutation.", "reproduction": "cd interop/runner && cargo test --locked rejects_unknown_collapse_even_if_golden_and_producer_agree"},
+    {"what": "Read equivalence fails outside the invariant if invalid fallback values are treated as trits.", "why": "Overlapping planes are rejected by the bridge; original total view and Verus tri_at disagree off-domain.", "reproduction": "cd interop/lean && lake env lean AuditBulk.lean; cd ../runner && cargo test --locked invalid_pair_anywhere"},
+    {"what": "Canonical wire acceptance is not identical to from_binary normalization.", "why": "Rust accepts a dirty binary tail and masks it; the profile rejects nonzero_padding.", "reproduction": "cd interop/runner && cargo test --locked reject_tail_word_count_and_syntax"}
   ],
   "fixed_observations": {
     "legacy_lines": 738,
     "bulk_lines": 30,
     "valid_element_reads": 528,
-    "errors_checked": {
-      "index_out_of_range": 7,
-      "invalid_bitplane": 5
-    },
+    "errors_checked": {"index_out_of_range": 7, "invalid_bitplane": 5},
     "legacy_prefix_bytes": 33107,
     "legacy_prefix_sha256": "fbbe1bcc53a931adc9e0b79e15fd179a399dcc292d73c33e0e4198a349bc0c4e",
     "jsonl_sha256": "7687fe3c62dbdeb749030d5f8f00fa3491fbcbe91735a1f98e1f96ba3abaf3aa",
     "summary": "bridge: 768/768 pass, 0 fail, 768 lines",
-    "mutation_exit_codes": {
-      "control": 0,
-      "missing": 1,
-      "extra": 1,
-      "duplicate": 1,
-      "U_as_F": 1,
-      "golden_and_producer_both_wrong": 1,
-      "both_result_fields": 1,
-      "in_word_bit_order": 1
-    }
+    "mutation_exit_codes": {"control": 0, "missing": 1, "extra": 1, "duplicate": 1, "U_as_F": 1, "golden_and_producer_both_wrong": 1, "both_result_fields": 1, "in_word_bit_order": 1}
   },
-  "random_observations": {
-    "seed": "0xb017cafed15ca11e",
-    "pairs": 10000,
-    "vectors": 20000,
-    "distinct_lengths": 131,
-    "elements": 1302140,
-    "unknown": 434573,
-    "diff": 0
-  },
+  "random_observations": {"seed": "0xb017cafed15ca11e", "pairs": 10000, "vectors": 20000, "distinct_lengths": 131, "elements": 1302140, "unknown": 434573, "diff": 0},
   "verus": {
     "version": "0.2026.11.22.1ce6a59",
     "scope": "entire existing Verus crate, not just bulk and not the production crate",
@@ -198,30 +100,18 @@
       "warmups_each": 5,
       "runs_per_sample": 20,
       "pairs": [
-        {"base": 2743902.2, "new": 2864349.65},
-        {"base": 2844105.3, "new": 2798643.3},
-        {"base": 2744433.2, "new": 2784027.05},
-        {"base": 2720633.0, "new": 2782098.4},
-        {"base": 2548885.2, "new": 2602193.8},
-        {"base": 2626017.65, "new": 2588690.2},
-        {"base": 2797471.3, "new": 2816183.75},
-        {"base": 2541237.95, "new": 2712540.45},
-        {"base": 2728076.6, "new": 2604272.75},
-        {"base": 2531283.15, "new": 2577421.7},
-        {"base": 2541223.3, "new": 2662275.25},
-        {"base": 2536261.8, "new": 2574718.55},
-        {"base": 2531723.25, "new": 2604004.3},
-        {"base": 2528823.5, "new": 2585163.2},
-        {"base": 2529525.5, "new": 2592854.95},
-        {"base": 2536515.6, "new": 2569502.15},
-        {"base": 2530443.75, "new": 2662863.9},
-        {"base": 2591648.95, "new": 2667249.05},
-        {"base": 2642214.6, "new": 2676942.3},
-        {"base": 2651460.7, "new": 2614741.4},
-        {"base": 2583502.75, "new": 2676923.15},
-        {"base": 2606847.65, "new": 2610051.0},
-        {"base": 2594012.75, "new": 2656413.55},
-        {"base": 2597314.45, "new": 2674316.8}
+        {"base": 2743902.2, "new": 2864349.65}, {"base": 2844105.3, "new": 2798643.3},
+        {"base": 2744433.2, "new": 2784027.05}, {"base": 2720633.0, "new": 2782098.4},
+        {"base": 2548885.2, "new": 2602193.8}, {"base": 2626017.65, "new": 2588690.2},
+        {"base": 2797471.3, "new": 2816183.75}, {"base": 2541237.95, "new": 2712540.45},
+        {"base": 2728076.6, "new": 2604272.75}, {"base": 2531283.15, "new": 2577421.7},
+        {"base": 2541223.3, "new": 2662275.25}, {"base": 2536261.8, "new": 2574718.55},
+        {"base": 2531723.25, "new": 2604004.3}, {"base": 2528823.5, "new": 2585163.2},
+        {"base": 2529525.5, "new": 2592854.95}, {"base": 2536515.6, "new": 2569502.15},
+        {"base": 2530443.75, "new": 2662863.9}, {"base": 2591648.95, "new": 2667249.05},
+        {"base": 2642214.6, "new": 2676942.3}, {"base": 2651460.7, "new": 2614741.4},
+        {"base": 2583502.75, "new": 2676923.15}, {"base": 2606847.65, "new": 2610051.0},
+        {"base": 2594012.75, "new": 2656413.55}, {"base": 2597314.45, "new": 2674316.8}
       ],
       "baseline_median": 2592830.85,
       "new_median": 2659344.4,
@@ -231,30 +121,18 @@
     "memory": {
       "unit": "maxrss_KiB/legacy_CLI",
       "pairs": [
-        {"base": 3812, "new": 4004},
-        {"base": 3940, "new": 3940},
-        {"base": 3900, "new": 3984},
-        {"base": 3836, "new": 4008},
-        {"base": 3928, "new": 4012},
-        {"base": 3932, "new": 3968},
-        {"base": 3876, "new": 3984},
-        {"base": 3740, "new": 4008},
-        {"base": 3896, "new": 3860},
-        {"base": 3896, "new": 3972},
-        {"base": 3816, "new": 3908},
-        {"base": 3852, "new": 3864},
-        {"base": 3912, "new": 3924},
-        {"base": 3832, "new": 4016},
-        {"base": 3828, "new": 3968},
-        {"base": 3832, "new": 3992},
-        {"base": 3864, "new": 3940},
-        {"base": 3844, "new": 3960},
-        {"base": 3900, "new": 3832},
-        {"base": 3896, "new": 3920},
-        {"base": 3864, "new": 3840},
-        {"base": 3780, "new": 3944},
-        {"base": 3888, "new": 3888},
-        {"base": 3912, "new": 3908}
+        {"base": 3812, "new": 4004}, {"base": 3940, "new": 3940},
+        {"base": 3900, "new": 3984}, {"base": 3836, "new": 4008},
+        {"base": 3928, "new": 4012}, {"base": 3932, "new": 3968},
+        {"base": 3876, "new": 3984}, {"base": 3740, "new": 4008},
+        {"base": 3896, "new": 3860}, {"base": 3896, "new": 3972},
+        {"base": 3816, "new": 3908}, {"base": 3852, "new": 3864},
+        {"base": 3912, "new": 3924}, {"base": 3832, "new": 4016},
+        {"base": 3828, "new": 3968}, {"base": 3832, "new": 3992},
+        {"base": 3864, "new": 3940}, {"base": 3844, "new": 3960},
+        {"base": 3900, "new": 3832}, {"base": 3896, "new": 3920},
+        {"base": 3864, "new": 3840}, {"base": 3780, "new": 3944},
+        {"base": 3888, "new": 3888}, {"base": 3912, "new": 3908}
       ],
       "baseline_median": 3870.0,
       "new_median": 3952.0,
@@ -270,7 +148,7 @@
     {"path": "interop/runner/src/bridge.rs", "sha256": "94390094be7ae648e06e954ae88af1b6019d66f818ea3cbc255d5078a34e9d5d"},
     {"path": "interop/runner/src/bulk.rs", "sha256": "2ec421fec3988a0f52837b1c9da87daaa49ec711eb9572eb1928c33b70ea84ed"},
     {"path": "interop/runner/src/stress.rs", "sha256": "3033c1c8c36097504d8e7df7d1a2362e285c060c7eeb1be030896fe98dc71c05"},
-    {"path": "interop/runner/tests/bulk_bridge.rs", "sha256": "836ea90bc225412facb957ef2f636ea5af6770e1f3f59872322b23240f0c169f"},
+    {"path": "interop/runner/tests/bulk_bridge.rs", "sha256": "0cd1af1e2c01b31fcfb7d22955de50e887e0a24c1a079559298dce10076f89e8"},
     {"path": "docs/specs/TRIVEC-REFINEMENT.md", "sha256": "acebe8d741ec410a4f9e210f8b5319164f2b4aeadd00e05a9c285e6a2d5cbb92"},
     {"path": "interop/runner/Cargo.lock", "sha256": "4c1f0db8d72d3680c64522087e69d1f0340236181171cc24d68e0de8b9d9cb1f"}
   ]

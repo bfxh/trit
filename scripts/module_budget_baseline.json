@@ -7948,7 +7948,7 @@
     },
     {
       "file": "interop/runner/tests/bulk_bridge.rs",
-      "lines": 116
+      "lines": 109
     },
     {
       "file": "other-languages/asm-arm64/src/main.rs",

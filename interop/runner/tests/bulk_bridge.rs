@@ -8,23 +8,15 @@ use std::{
     process::Command,
 };
 
-struct Tmp(PathBuf);
-impl Tmp {
-    fn new() -> Self {
-        static N: AtomicUsize = AtomicUsize::new(0);
-        let p = std::env::temp_dir().join(format!(
-            "trit-bulk-test-{}-{}",
-            std::process::id(),
-            N.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&p).unwrap();
-        Self(p)
-    }
-}
-impl Drop for Tmp {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
+fn tmpdir() -> PathBuf {
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let p = std::env::temp_dir().join(format!(
+        "trit-bulk-test-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::create_dir(&p).unwrap();
+    p
 }
 fn fixture() -> (Value, Vec<Value>) {
     let root: Value = serde_json::from_str(include_str!("../../vectors/bulk.json")).unwrap();
@@ -43,14 +35,14 @@ fn fixture() -> (Value, Vec<Value>) {
     (root, rows)
 }
 fn check(root: &Value, rows: &[Value], expected: i32, diagnostic: &str) {
-    let t = Tmp::new();
+    let t = tmpdir();
     let vectors = Path::new(env!("CARGO_MANIFEST_DIR")).join("../vectors");
     for entry in fs::read_dir(vectors).unwrap() {
         let e = entry.unwrap();
-        fs::copy(e.path(), t.0.join(e.file_name())).unwrap();
+        fs::copy(e.path(), t.join(e.file_name())).unwrap();
     }
-    fs::write(t.0.join("bulk.json"), root.to_string()).unwrap();
-    let f = t.0.join("producer.jsonl");
+    fs::write(t.join("bulk.json"), root.to_string()).unwrap();
+    let f = t.join("producer.jsonl");
     fs::write(
         &f,
         rows.iter()
@@ -61,7 +53,7 @@ fn check(root: &Value, rows: &[Value], expected: i32, diagnostic: &str) {
     .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_trit-interop-runner"))
         .arg("--vectors")
-        .arg(&t.0)
+        .arg(&t)
         .arg("--bridge")
         .arg(f)
         .args(["--profiles", "bulk"])
@@ -74,6 +66,7 @@ fn check(root: &Value, rows: &[Value], expected: i32, diagnostic: &str) {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(String::from_utf8_lossy(&out.stderr).contains(diagnostic));
+    let _ = fs::remove_dir_all(&t);
 }
 #[test]
 fn accepts_reference_rows() {
