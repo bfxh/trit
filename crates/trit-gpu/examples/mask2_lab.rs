@@ -3,186 +3,25 @@ use Kernel::*;
 use serde_json::json;
 use trit_gpu::matmul::{
     Inputs,
-    inputs::from_dense,
     mask2::{
         Kernel, SLAB_KERNELS, TrialDevice,
         arith::{ARITH_KERNELS, Formula},
     },
 };
+#[path = "mask2_lab/colmap_lab.rs"]
+mod colmap_lab;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "mask2_lab/ir_audit.rs"]
 mod ir_audit;
-
-const SHAPES: [(usize, usize, usize); 5] = [
-    (1, 1, 1),
-    (17, 33, 31),
-    (17, 4095, 31),
-    (33, 2049, 35),
-    (512, 4096, 512),
-];
-// Four timing points: the historical target, a shorter K, a smaller M/N, and
-// a square 1024^3. All use k as a multiple of 1024, so this is a shape sweep,
-// not a tail-case test.
-const SHAPE_SWEEP: [(usize, usize, usize); 4] = [
-    (512, 4096, 512),
-    (256, 4096, 256),
-    (512, 2048, 512),
-    (1024, 1024, 1024),
-];
-// Real trit counts around one and two K16 slabs, including 15/16/17 and
-// 31/32/33 packed words. Keep the previous runner's case list unchanged.
-const SLAB_EDGES: [(usize, usize, usize); 7] = [
-    (17, 480, 33),
-    (17, 511, 33),
-    (17, 512, 33),
-    (17, 513, 33),
-    (17, 992, 33),
-    (17, 1024, 33),
-    (17, 1025, 33),
-];
-const SLAB_PATTERNS: [&str; 6] = ["++", "--", "00", "+-", "random", "last"];
-const PATTERNS: [&str; 5] = ["++", "--", "00", "+-", "random"];
-
-fn inputs(m: usize, k: usize, n: usize, pattern: &str) -> Inputs {
-    let (a, b) = match pattern {
-        "++" => (1, 1),
-        "--" => (-1, -1),
-        "00" => (0, 0),
-        "+-" => (1, -1),
-        "random" => return Inputs::generate(m, k, n),
-        "last" => {
-            // Only k-1 can contribute, e.g. bit 0 in the one-word spill slab
-            // at k=513. Vary signs and zeros across both output coordinates.
-            let mut a = vec![0; m * k];
-            let mut b = vec![0; k * n];
-            for r in 0..m {
-                a[r * k + k - 1] = [-1, 0, 1][r % 3];
-            }
-            for c in 0..n {
-                b[(k - 1) * n + c] = [1, -1, 0, 1][c % 4];
-            }
-            return from_dense(m, k, n, &a, &b);
-        }
-        _ => unreachable!(),
-    };
-    from_dense(m, k, n, &vec![a; m * k], &vec![b; k * n])
-}
-fn verify(device: Option<&TrialDevice>, kinds: &[Kernel]) -> Result<(), String> {
-    verify_cases(device, kinds, &SHAPES, &PATTERNS)
-}
-fn verify_slabs(g: &TrialDevice, kinds: &[Kernel]) -> Result<(), String> {
-    verify_cases(Some(g), kinds, &SHAPES, &SLAB_PATTERNS)?;
-    verify_cases(Some(g), kinds, &SLAB_EDGES, &SLAB_PATTERNS)
-}
-fn verify_cases(
-    device: Option<&TrialDevice>,
-    kinds: &[Kernel],
-    shapes: &[(usize, usize, usize)],
-    patterns: &[&str],
-) -> Result<(), String> {
-    for &(m, k, n) in shapes {
-        for &pattern in patterns {
-            let inp = inputs(m, k, n, pattern);
-            if let Some(g) = device {
-                let plan = g.plan(&inp, kinds)?;
-                for &v in kinds {
-                    let got = plan.run_checked(v)?;
-                    println!(
-                        "{}",
-                        json!({"event":"exact","entry":v.entry(),"m":m,"k":k,"n":n,"data":pattern,"elements":got.len(),"mismatches":0})
-                    );
-                }
-            } else {
-                // The oracle itself is a usable computation, NOT evidence of a GPU pass.
-                println!(
-                    "{}",
-                    json!({"event":"cpu_only","m":m,"k":k,"n":n,"data":pattern,"elements":inp.expected.len(),"first":inp.expected[0]})
-                );
-            }
-        }
-    }
-    Ok(())
-}
-fn measure_shapes(g: &TrialDevice, mode: &str, strict_rtx: bool) -> Result<(), String> {
-    for (block, &(m, k, n)) in SHAPE_SWEEP.iter().enumerate() {
-        measure(g, &Inputs::generate(m, k, n), mode, block + 1, strict_rtx)?;
-    }
-    Ok(())
-}
-fn measure(
-    g: &TrialDevice,
-    inp: &Inputs,
-    mode: &str,
-    block: usize,
-    strict_rtx: bool,
-) -> Result<(), String> {
-    let slab = mode == "slab-ab" || mode == "slab-ba";
-    let arith = mode == "arith-ab" || mode == "arith-ba";
-    let shape = mode == "shape-ab" || mode == "shape-ba";
-    let mut v = if arith {
-        ARITH_KERNELS.to_vec()
-    } else if slab {
-        SLAB_KERNELS.to_vec()
-    } else if shape {
-        vec![Mask2, Mask2K16, O2, Split4]
-    } else {
-        vec![Reg2, Reg4, O3, O2, Split4, Mask2, Mask2Split2]
-    };
-    if matches!(mode, "bench-all" | "slab-all" | "arith-all") {
-        v.extend([Naive, Tiled]);
-    }
-    if matches!(mode, "slab-all" | "arith-all") {
-        v.extend([Mask2K16, Mask2K16Split2]);
-    }
-    if mode == "arith-all" {
-        v.extend(ARITH_KERNELS);
-    }
-    let macs = inp.m * inp.n * inp.k;
-    let plan = g.plan(inp, &v)?;
-    println!(
-        "{}",
-        json!({"event":"protocol","schedule":mode,"block":block,"entries":v.iter().map(|k|k.entry()).collect::<Vec<_>>(),"m":inp.m,"k":inp.k,"n":inp.n,"macs":macs,"warmups":20,"rounds":5,"submits_per_sample":20,"data":"Inputs::generate","clock":"host submit + blocking device poll"})
-    );
-    let emit = |r: usize, p: usize, k: Kernel, t: f64| {
-        println!(
-            "{}",
-            json!({"event":"sample","block":block,"round":r+1,"position":p+1,"entry":k.entry(),"m":inp.m,"k":inp.k,"n":inp.n,"ns_per_mac":t,"exact":true})
-        )
-    };
-    let times = if arith {
-        plan.benchmark_arithmetic(mode == "arith-ba", emit)?
-    } else if slab {
-        plan.benchmark_slabs(mode == "slab-ba", emit)?
-    } else {
-        plan.benchmark_mirrored(mode == "shape-ba", emit)?
-    };
-    for &(k, t) in &times {
-        println!(
-            "{}",
-            json!({"event":"median","block":block,"entry":k.entry(),"m":inp.m,"k":inp.k,"n":inp.n,"ns_per_mac":t,"ps_per_mac":t*1e3,"us_per_matmul":t*macs as f64/1e3,"shared_bytes":k.shared_bytes()})
-        );
-    }
-    if mode == "arith-all" {
-        let fastest = |new: bool| {
-            times
-                .iter()
-                .copied()
-                .filter(|(k, _)| matches!(k, Kernel::Calc(_)) == new)
-                .min_by(|a, b| a.1.total_cmp(&b.1))
-                .expect("broad trial includes both classes")
-        };
-        let (new, tn) = fastest(true);
-        let (old, to) = fastest(false);
-        // Deliberately not a record claim. A single five-sample run cannot
-        // establish repeatability against the fastest observed control.
-        println!(
-            "{}",
-            json!({"event":"screen","block":block,"candidate":new.entry(),"candidate_ns_per_mac":tn,"fastest_control":old.entry(),"control_ns_per_mac":to,"same_run_ratio_control_over_candidate":to/tn,"target_4060ti_vulkan_strict":strict_rtx,"below_historical_0_129ps":strict_rtx.then_some(tn<0.000129),"candidate_beats_controls_this_run":tn<to})
-        );
-    }
-    Ok(())
-}
-
+#[path = "mask2_lab/lab_core.rs"]
+mod lab_core;
+#[path = "mask2_lab/reuse_lab.rs"]
+mod reuse_lab;
+#[path = "mask2_lab/stripe_lab.rs"]
+mod stripe_lab;
+use lab_core::{
+    SHAPES, SLAB_EDGES, SLAB_PATTERNS, measure, measure_shapes, verify, verify_cases, verify_slabs,
+};
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let mode = args
@@ -215,7 +54,113 @@ fn main() -> Result<(), String> {
             return Err("the offline IR audit is native-only".into());
         }
     }
+    if mode == "reuse-wgsl" {
+        let e = args.next().ok_or("reuse-wgsl needs a named entry")?;
+        if args.next().is_some() {
+            return Err("unexpected argument".into());
+        }
+        let k = trit_gpu::matmul::mask2::reuse::Micro::ALL
+            .into_iter()
+            .find(|k| k.entry() == e)
+            .ok_or("unknown reuse entry")?;
+        print!("{}", k.wgsl());
+        return Ok(());
+    }
+    if mode == "reuse-ir" {
+        if args.next().is_some() {
+            return Err("reuse-ir takes no args".into());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            return reuse_lab::ir();
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            return Err("native-only IR".into());
+        }
+    }
+    if mode == "colmap-wgsl" {
+        let e = args.next().ok_or("colmap-wgsl needs a named entry")?;
+        if args.next().is_some() {
+            return Err("unexpected argument".into());
+        }
+        let p = trit_gpu::matmul::mask2::colmap::Panel::ALL
+            .into_iter()
+            .find(|p| p.entry() == e)
+            .ok_or("unknown panel entry")?;
+        print!("{}", p.wgsl());
+        return Ok(());
+    }
+    if mode == "colmap-ir" {
+        if args.next().is_some() {
+            return Err("colmap-ir takes no arguments".into());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            return colmap_lab::ir();
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            return Err("colmap-ir is native-only".into());
+        }
+    }
+    if mode == "stripe-ir" {
+        if args.next().is_some() {
+            return Err("stripe-ir takes no args".into());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            return stripe_lab::ir();
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            return Err("stripe-ir is native-only".into());
+        }
+    }
+    if mode == "burst-wgsl" {
+        let view = args.next().ok_or("use burst-wgsl vec4 or scalar")?;
+        if args.next().is_some() {
+            return Err("unexpected argument".into());
+        }
+        let n = match view.as_str() {
+            "vec4" => 4,
+            "scalar" => 3,
+            _ => return Err("use vec4 or scalar".into()),
+        };
+        print!(
+            "{}",
+            trit_gpu::matmul::mask2::stripe::Stripe::BurstFold.wgsl_for(n)
+        );
+        return Ok(());
+    }
+    if mode == "stripe-wgsl" {
+        let entry = args.next().ok_or("stripe-wgsl needs an entry")?;
+        if args.next().is_some() {
+            return Err("unexpected argument".into());
+        }
+        let s = trit_gpu::matmul::mask2::stripe::Stripe::ALL
+            .into_iter()
+            .find(|s| s.entry() == entry)
+            .ok_or("unknown stripe entry")?;
+        print!("{}", s.wgsl());
+        return Ok(());
+    }
+    let duel = if mode == "confirm-duel" {
+        Some((
+            args.next().ok_or("confirm-duel BASE NEW")?,
+            args.next().ok_or("confirm-duel BASE NEW")?,
+        ))
+    } else {
+        None
+    };
     let selector = args.next();
+    if matches!(
+        mode.as_str(),
+        "qualify-stripe" | "qualify-burst" | "qualify-colmap" | "qualify-reuse"
+    ) && selector.as_deref() != Some("--rtx")
+    {
+        return Err(format!("{mode} requires --rtx"));
+    }
     if mode == "qualify-arith" && selector.as_deref() != Some("--rtx") {
         return Err("qualify-arith requires --rtx (no fallback); use arith-suite for a non-target experiment".into());
     }
@@ -234,7 +179,39 @@ fn main() -> Result<(), String> {
     if mode == "cpu" {
         return verify(None, &[]);
     }
-    let g = TrialDevice::open(name.as_deref())?;
+    let stripe = matches!(
+        mode.as_str(),
+        "verify-stripe"
+            | "verify-stripe-portable"
+            | "stripe-all"
+            | "stripe-suite"
+            | "qualify-stripe"
+            | "burst-suite"
+            | "verify-burst"
+            | "qualify-burst"
+    );
+    let colmap = matches!(
+        mode.as_str(),
+        "verify-colmap"
+            | "colmap-suite"
+            | "qualify-colmap"
+            | "colmap-repeat"
+            | "colmap-strides"
+            | "colmap-repeat2"
+            | "colmap-repeat4"
+    );
+    let reuse = matches!(
+        mode.as_str(),
+        "reuse-suite" | "qualify-reuse" | "verify-reuse" | "confirm-duel"
+    );
+    let g = if (stripe && mode != "verify-stripe-portable")
+        || (colmap && mode != "verify-colmap")
+        || (reuse && mode != "verify-reuse")
+    {
+        TrialDevice::open_stripe(name.as_deref())?
+    } else {
+        TrialDevice::open(name.as_deref())?
+    };
     let i = g.info();
     let l = g.limits();
     if selector.as_deref() == Some("--rtx")
@@ -248,6 +225,18 @@ fn main() -> Result<(), String> {
         "{}",
         json!({"event":"device","adapter":i.name,"backend":format!("{:?}",i.backend),"type":format!("{:?}",i.device_type),"vendor":i.vendor,"device":i.device,"pci_bus_id":i.device_pci_bus_id,"driver":i.driver,"driver_info":i.driver_info,"subgroup_range":[i.subgroup_min_size,i.subgroup_max_size],"max_shared_bytes_per_wg":l.max_compute_workgroup_storage_size,"max_invocations_per_wg":l.max_compute_invocations_per_workgroup})
     );
+    if let Some((base, new)) = duel {
+        return reuse_lab::confirm(&g, &base, &new, selector.as_deref() == Some("--rtx"));
+    }
+    if reuse {
+        return reuse_lab::run(&g, &mode, selector.as_deref() == Some("--rtx"));
+    }
+    if colmap {
+        return colmap_lab::run(&g, &mode, selector.as_deref() == Some("--rtx"));
+    }
+    if stripe {
+        return stripe_lab::run(&g, &mode, selector.as_deref() == Some("--rtx"));
+    }
     match &mode[..] {
         "verify" => verify(Some(&g), &[Mask2, Mask2Split2]),
         "reg2" => verify(Some(&g), &[Reg2]),
@@ -290,6 +279,7 @@ fn main() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use super::lab_core::SHAPE_SWEEP;
     use super::*;
     #[test]
     fn shape_sweep_has_target_and_three_more() {

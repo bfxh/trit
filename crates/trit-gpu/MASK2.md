@@ -196,3 +196,16 @@ bin=target/release/examples/mask2_lab
 Suite 在同一个 device 上先做 12×6×4 次完整回读，之后生成一次计时用确定性输入，做 AB/BA/BA/AB 四块相邻配对，再做与全部 11 个旧对照同场的 `arith-all`。每个计时块单独建 plan、上传并预热，各变体在块内共用同一组 buffers。每条路径 20 次预热、5×20 次计时，检查在计时外、旧 split 路径的清零在计时内。每对记录 `100*(t_new/t_base-1)`；正号更慢。A 是 Union2 对 Raw4；B 是 Staged2 对 Hot2。AB 和 BA 的每轮次序相反。`arith-ir` 仅检查 wgpu 自带的 Naga 前端 IR（剔除不可达函数后统计），不是物理寄存器或 ISA 计数。四个 kernel 不需要额外特性；资源不足可显式用 `reg2` 或 `cpu`。
 
 `qualify-arith` 不能用 `--vulkan llvmpipe` 代替 `--rtx`；成功的日志必须有 device、全部 exact/sample/median、`screen` 和最终 `suite_complete`。`screen` 比较最快候选与同次最快旧对照；早期门槛用 **0.000129 ns/MAC**（不是 0.129 ns/MAC）。即便某一轮同时过两关，也只是筛选结果，需要换序复测才能主张刷新纪录。要分别运行各段可使用 `verify-arith`、`arith-ab`、`arith-ba` 和 `arith-all`。
+
+## 直接微块、列映射与 KStripe
+
+本分支还加入一组 opt-in 入口：
+
+- `main_stripe_*` / `main_burst_*`：KStripe 与 BurstFold，第一轮 K 维分条实验。
+- `main_colmap_*`：列映射 P4/P8，第二轮列复用实验。
+- `main_reuse_*`：直接微块 R4C4/R8C4/R4C8/R8C8，每线程 4×4、8×4、4×8、8×8 个输出。
+- `mask2_lab` 增加 `stripe-suite`、`burst-suite`、`colmap-suite`、`reuse-suite`、`verify-reuse`、`confirm-duel` 和对应的 `*-wgsl`/`*-ir` 入口。
+
+这些入口不改变原 `matmul::run` 的默认顺序或自动选核。`confirm-duel` 固定两个 kernel、四块 AB/BA 交错、五轮、每样本 20 次提交，用独立进程复测。
+
+**真实显卡的结论与软件后端不同。** RTX 4060 Ti 上 8×8 对 Solo 只赢 3/20、4/20（+7.07%、+8.41%），8×4 赢 19/20、20/20（−9.80%、−11.07%）；8×4 直接对 8×8 为 17/20（−16.13%）。`verify-reuse --rtx` 的 784 个全矩阵检查为 0 mismatch。详细原始读数、复现命令和解释边界见 [`RTX-4060TI.md`](RTX-4060TI.md)。
