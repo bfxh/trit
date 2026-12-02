@@ -211,7 +211,7 @@ python tools/stability_probe.py \
   3 failed / 0 skipped**（Python 全仓；那 3 条是 AT1/AT2/AU2 的 XLSX 任务，本机缺
   `openpyxl` ⇒ `tools/work_bench.py` 直接抛 RuntimeError，CI 用 `pip install openpyxl==3.1.5` 提供；
   本步新增 `SU1`（`scripts/self_update.py` 先审后落）、`SV1`（`scripts/gitflow.py` 合并证据门，
-  自身 255 条）、`SV2`（`scripts/merge_gate.py` 判据本体，自身 53 条）与 `SV3`
+  自身 262 条）、`SV2`（`scripts/merge_gate.py` 判据本体，自身 55 条）与 `SV3`
   （`scripts/release.py` 发版/签名 tag，自身 25 条）——这四条在全仓 721 里
   各只算 1 条，括号里的条数是被调模块自己 `--self-test` 的输出，不是 721 的构成项；
   DeliveryReceipt 的 6 项在

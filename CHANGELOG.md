@@ -7,23 +7,75 @@
 - **现象**：#1053/#1055/#1057 连续三次卡在 `fmt + clippy + test (macos-latest)=cancel`，其余 30+ 条全绿。
   `gitflow watch_and_merge` 按 `merge_gate` 的口径判「没通过」——这条判据本身是对的（主干那次真红
   就是这么抓到的），但提示语只说成因不给动作，每轮都得人去 `gh run rerun`。
-- **改法**：加**有界**重跑。判据抽到 `merge_gate.capacity_names`/`capacity_only`（只认 `cancelled`
-  与 `timed_out`，且这一轮的红**全部**是容量事故才算数）；动作在 `gitflow.rerun_capacity_runs`：
-  按 run 的 `conclusion` 挑，`headSha` 必须等于当前 PR 的 head（读不到 SHA = 证明不了，不重跑），
+- **改法**：加**有界**重跑。判据抽到 `merge_gate.capacity_rows`/`capacity_names`/`capacity_only`（只认容量桶，
+  且这一轮的红**全部**是容量事故才算数）；动作在 `gitflow.rerun_capacity_runs`：run 编号从那条红检查**自己**的
+  `link` 里取，`gh run view` 核对它的 `headSha` 是否当前 PR 的 head（读不到 = 证明不了，不重跑），
   每个 PR 预算 1 次，回执点名重跑了哪个 run、哪条检查、为什么。`watch_and_merge` 的两条判红路径
-  （`gh pr checks --watch` 的早退与轮询里的 refuse）都接了这个钩子；第二次仍 cancelled 照判红并说清楚。
+  （`gh pr checks --watch` 的早退与轮询里的 refuse）都接了这个钩子；第二次仍被取消照判红并说清楚。
 - **为什么 `fail` 一条都不重跑**：`fail` 掺进来时 `capacity_only` 返回 `None`。重跑失败等于把真红
   推迟一轮，读起来像 runner 抖动——那是把 CI 变成随机数发生器。同理不看“有没有 cancelled”，
   而看“有没有非容量的红”。
-- **为什么不加 `--failed`**：能走到挑 run 这步说明这条 run 的 `conclusion` 不是 `failure`，也就没有
-  failed job 可挑；对整轮被取消的 run 加 `--failed` 大概率什么都不重跑，白等一轮。
-- **反证**：自测 gitflow 249 → 255、merge_gate 46 → 53；夹具把四条判据各自钉一条——纯容量 ⇒ 重跑一次后
-  照绿合入、`fail` ⇒ 一次都不重跑、旧 SHA 的 `cancelled` ⇒ 不重跑、重跑一轮仍 `cancelled` ⇒ 判红且不再重跑；
-  另加「一条 fail 掺一条 cancelled」与「同 head 上 failure run + cancelled run 并存」两条，
-  专门咬住「挑哪条 run」这层判断。变异登记 gitflow 125 → 129、merge_gate 30 → 32，
-  首轮 gitflow 包复跑报出 2 条存活（`capacity_only` 退化成 `capacity_names`、`conclusion` 放宽到 `failure`），
-  补上这两条夹具后第二轮 **129 抓 / 0 存活**。固化点：C097。
+- **为什么不加 `--failed`**：挑的是那条被取消的检查自己的 run，整轮重跑才会把 job 重新排进队列；
+  加 `--failed` 依赖「有 failed job」这个前提，而 run 级 `conclusion` 与 job 级结论可以不一致
+  （#1057 实测 run 是 `failure`、里面红的 macOS job 是 `cancelled`），拿它当筛子会一条都不重跑。
+- **第二轮：登记完一次都没生效，被真读数纠了两处**（这轮的价值就在这两条，单测当时全绿）：
+  - 桶名拼错。`gh pr checks --json bucket` 给的字符串是 **`cancel`**，登记时抄的是 check-run
+    conclusion 的拼写 `cancelled` ⇒ 集合里没有真读数会出现的那个值，一条也命中不了。现在
+    `CAPACITY_BUCKETS` 两种拼写都收；顺带纠正一条更常见的误解：gh **没有 `timed_out` 桶**，
+    超时在它的 counts 里折进 `fail`，所以这条门在真实读数下只管「被取消」，超时照判红不重跑。
+  - run 选错层。按 run 清单的 `conclusion` 筛等于一条都筛不到（run 是 workflow 级、checks 是
+    job 级）。改从红检查自己的 `link`（`/actions/runs/<id>/job/<n>`）抽 id，再用 `gh run view`
+    核对 `headSha` 是不是这一轮——证明不了就不动。
+  - 两条都补了「把真实读数原样钉住」的自测（`gh pr checks 1057 --json name,bucket` 那次的输出形状）
+    与对应变异，免得下次又拿臆造字符串当夹具。
+- **顺带把合并调用改对**：#1064 在 22 条必需检查全 success、分支已含全部 main、无 ruleset、无待审的
+  情况下，`gh pr merge` 仍报「base branch policy prohibits the merge」直到超时；同一条 PR 用
+  `gh api -X PUT repos/<r>/pulls/1064/merge -f merge_method=squash -f sha=<head>` 当场合入（`000f8d74`）。
+  根因是 gh 的预检读 GitHub 异步算出的 `mergeable_state`，主干刚动过时它滞后。现在 head 与 PR 编号
+  都读得到时走这条绑 SHA 的服务端合并（审的 SHA 与合的 SHA 从此是同一条），合完删 head 分支；
+  按状态分流：`dirty`/`behind` ⇒ 自动同步（额度 2 次），服务端明确拒绝（读到状态或 405/422/
+  `not mergeable`）⇒ 立刻判红不再空睡，纯网络抖动 ⇒ 留到下一轮；PR 编号对不上唯一 open PR ⇒
+  退回不绑 SHA 的 `gh pr merge` 并明说证据弱一档。
+- **反证**：自测 gitflow 249 → 262、merge_gate 46 → 55；夹具把判据各自钉一条——纯容量 ⇒ 重跑一次后
+  照绿合入、`fail` ⇒ 一次都不重跑、旧 SHA 的被取消 ⇒ 不重跑、重跑一轮仍被取消 ⇒ 判红且不再重跑；
+  另加「一条 fail 掺一条容量红」与「同 head 上 failure run + cancelled run 并存」两条，
+  专门咬住「挑哪条 run」这层判断；绑 SHA 那段另加 5 条（正常合入且一次都不碰 `gh pr merge`、
+  behind ⇒ 同步、明确拒绝 ⇒ 立刻判红不空睡、网络抖动 ⇒ 重试、无 PR 编号 ⇒ 退回 gh）。
+  变异登记 gitflow 125 → 133、merge_gate 30 → 34，首轮 gitflow 包复跑报出 2 条存活
+  （`capacity_only` 退化成 `capacity_names`、`conclusion` 放宽到 `failure`）补夹具后杀掉；
+  最终复跑 gitflow **133 抓 / 0 存活**、merge_gate **34 抓 / 0 存活**。固化点：C097。
 
+### Security（更新链：载荷自带的 cargo 配置不进门、落地前先点名）
+
+- `scripts/self_update.py` 此前只隔离了「载荷脚本执行面」，没隔离「载荷配置读取面」：`git archive`
+  物化出来的副本里，载荷跟踪的 `.cargo/config.toml` 会被 `cargo fmt --check` 原样读到；落地后的
+  `cargo fetch --locked` 更是在你自己的主检出里读它。cargo 的配置键能决定「拿哪个程序当
+  rustc / runner、从哪个源取 crate」——这是这条链上最后一个「按别人写的配置执行」的口子。
+- 改法两半。审副本：跑任何门之前先摘掉副本里所有层级的 `.cargo/config{,.toml}`，摘不动 ⇒ 判红且不跑
+  cargo 门（宁可没审，不读载荷配置）。落地前：比 git blob（`ls-tree`/`rev-parse`，不碰工作区），与更新前
+  逐字节相同就不算新增面；新增或改动且带执行/取源键（`build.rustc-wrapper`/`rustdoc-wrapper`、
+  `target.*.runner`、`env.RUSTC*`/`CARGO_*`/`LD_*`/`DYLD_*`/`PATH`、`alias.*`、`source.*`/
+  `registries.*`/`patch.*`、`net.git-fetch-with-cli`）⇒ rc1，点名文件与键，不落地。要落得显式给
+  `--allow-payload-cargo-config`，回执记一行「未隔离」。键按路径**分段**匹配：
+  `rustc-wrapper = { path = …, args = […] }` 这种表形式只看叶子会漏判。
+- 反证（夹具里的雷用 `build.rustc-wrapper = { path = "boom", args = [...] }`，cargo 一读就报错并点名
+  那个文件）：`--check` rc0、零写入、明说面与键；`--apply` rc1、主检出 HEAD 一动不动、`.cargo/`
+  没进来；副本里那份被摘掉后同一道 `cargo fmt --check` 判绿，而这份配置**落在**工作区时同一道门判红
+  ⇒ 读取面不是纸上的。另两种形状同口径：`.cargo/config.toml` 是**符号链接**（对象读回来只是一段路径，
+  解析失败 ⇒ 按最坏处理）与**嵌套** `member/.cargo/config.toml`（门以副本根为 cwd 跑，本来读不到它，
+  但会随落地进到你的树里）⇒ 都拒绝落地。自测 47 → 62；变异登记 7 → 13，包复跑 6 条新增全杀。
+- 没测到的如实记：本机 `cargo fmt --check` 不调编译器（实测把 wrapper 指到 `.bat` 与 `python` 都没执行；
+  `[env] RUSTC` 也不参与 cargo 自身的编译器解析）⇒ 这里声明的是「配置会被 cargo 读到」与
+  「本工具不再按它执行」，不声明「这道门已经跑过载荷程序」。详见 `docs/engineering/AUTO-UPDATE.md` §6。
+### Fixed（journal 不再把 import 生成的字节码当成未声明变更）
+
+- `tools/journal.py::walk_files` 的跳过规则只在顶层剪枝，嵌套的
+  `pkg/__pycache__/core.cpython-314.pyc` 于是算 added：被测命令只要 import 过自己的源码，
+  `agent_verify` 的 post-run 就判 `unaligned after run`——同一棵树按本机是否写字节码出两种
+  颜色。现在按文件放过 `.pyc/.pyo`，`__pycache__` 里出现别的文件照旧计入，目录不能当掩体。
+- 实测：`begin` → `python -c "import pkg.core"` → `end`，修复前报
+  `added pkg/__pycache__/core.cpython-314.pyc` 且 exit 1，修复后 0 changed 且 exit 0；
+  再往同目录放 `planted.txt`，两轮都仍是 exit 1 并点名该文件。断言见 `tools/selftest.ps1` 的 G9/G10。
 ### Fixed（branch protect 写 `required_signatures` 时按 GET 的形状回送，GitHub 整份 422）
 
 - **现象**：`python scripts/gitflow.py branch protect main --require-signed-commits --apply` 必红 ——

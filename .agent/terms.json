@@ -186,8 +186,8 @@
       ],
       "mix": "none",
       "anchors": [
-        "tools/journal.py:214:journal: end -- ",
-        "AGENT-GUARDRAILS.md:849:3. **`run[]` / `changes[]`**——每条命令的 exit 与耗时；journal-end 报告实际落盘的"
+        "AGENT-GUARDRAILS.md:849:3. **`run[]` / `changes[]`**——每条命令的 exit 与耗时；journal-end 报告实际落盘的",
+        "tools/journal.py:227:journal: end -- "
       ],
       "status": "active"
     },
@@ -1136,6 +1136,13 @@
       "action": "update",
       "term": "verdict",
       "reason": "行号漂移：本次改动在文件上部新增/替换了一行（超时杀进程树接入 tools/proc_tree.py），锚点引文逐字未变，仅重新登记行号",
+      "loosened": "drop-anchor"
+    },
+    {
+      "ts": "2026-12-03T04:14:11+08:00",
+      "action": "update",
+      "term": "change",
+      "reason": "journal.py 的字节码豁免让引文下移 13 行（214→227），文字逐字未变；本条把 #1059 的重锚并进 main 的 terms.json",
       "loosened": "drop-anchor"
     }
   ]

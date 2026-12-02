@@ -319,6 +319,19 @@ Assert-True (-not (Test-Path (Join-Path $G 'added.txt'))) 'G7 restore 删掉了�
 & pwsh -NoProfile -File $journal -Mode end -Root $G | Out-Null
 Assert-True ($LASTEXITCODE -eq 0) 'G8 还原后 end 回到 exit=0（还原是完整的）' ''
 
+# G9-G10 钉的是同一道门的两侧：字节码不算变更（否则被测命令 import 一下就判未声明变更，
+# 机器上开着/关着写字节码就两种颜色），但同一个目录里塞别的文件必须照旧算。
+New-File (Join-Path $G 'src\__pycache__\core.cpython-312.pyc') "bytecode`n"
+$gPyc = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gPycCode = $LASTEXITCODE
+Assert-True ($gPycCode -eq 0 -and (@($gPyc) -match '__pycache__').Count -eq 0) `
+    'G9 嵌套 __pycache__ 里的 .pyc 不算未声明变更（run 只是 import 过）' "exit=$gPycCode $(@($gPyc) -join ';')"
+New-File (Join-Path $G 'src\__pycache__\planted.txt') "hide me`n"
+$gHide = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gHideCode = $LASTEXITCODE
+Assert-True ($gHideCode -eq 1 -and (@($gHide) -match 'added\s+.*planted\.txt').Count -gt 0) `
+    'G10 __pycache__ 里的非字节码文件仍计入（藏不住改动）' "exit=$gHideCode $(@($gHide) -join ';')"
+
 ""
 "== H. ledger: token 与墙钟分列，重复键不重复计数 =="
 $ledger = Join-Path $tools 'ledger.ps1'
@@ -5797,6 +5810,7 @@ if (-not $anPy) {
 "== SU. 更新链先审后落：判定者不取载荷，门红默认自动回滚 =="
 # 旧顺序把「落地」排在「跑门」前面：上游往 main 合一个 commit，就顺手在你机器上执行了它的
 # scripts/*.py。SU1 用埋雷夹具反证：载荷门脚本没跑、审的确实是新树、判定时主检出仍是旧 SHA。
+# 载荷自带的 `.cargo/config*` 同理属于「别人写的执行配置」：副本里跑门前摘掉，落地前比 blob 点名键。
 if ($anPy) {
     $suOut = @(& $anPy (Join-Path $repo 'scripts\self_update.py') --self-test 2>&1)
     $suRc = $LASTEXITCODE
@@ -5804,7 +5818,7 @@ if ($anPy) {
     Assert-True ($suRc -eq 0 -and $suMatch.Success -and `
         ([int]$suMatch.Groups[1].Value -eq [int]$suMatch.Groups[2].Value) -and `
         ([int]$suMatch.Groups[1].Value -ge 45)) `
-        'SU1 self_update 自测全过：先审后落/载荷门不执行/门红不落地/回滚三态/隔离不留桩' `
+        'SU1 self_update 自测全过：先审后落/载荷门不执行/载荷 cargo 配置不进门/门红不落地/回滚三态/隔离不留桩' `
         "e=$suRc n=$($suMatch.Value)"
 } else {
     "  SKIP  SU1 找不到可用的 Python，跳过更新链自测"
