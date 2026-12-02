@@ -17,6 +17,31 @@ import sys
 
 CHECK_STATES_OK = {"pass", "skipping"}
 CHECK_STATES_PENDING = {"pending", "running", "queued", ""}
+CAPACITY_BUCKETS = {"cancelled", "timed_out"}
+
+
+def capacity_names(rows: list[dict]) -> list[str]:
+    """这一轮里「因容量没跑完」的检查名 —— 只认 cancelled/timed_out。
+
+    为什么单独抽出来：`fail` 是代码问题，重跑等于掩盖抖动；`cancelled`/`timed_out` 是托管
+    runner 没抢到或撞了墙钟，重跑才是同一条判据的第二次读数。合并等待器只在这个名字非空时
+    才去动 `gh run rerun`，所以判据得能只吃读数、不碰网络地被反证。
+    """
+    return [(row.get("name") or "").strip() or "(无名检查)"
+            for row in rows
+            if (row.get("bucket") or "").strip().lower() in CAPACITY_BUCKETS]
+
+
+def capacity_only(rows: list[dict]) -> list[str] | None:
+    """这一轮是否**纯**容量事故：是 ⇒ 返回点名的检查名，掺了别的红 ⇒ None。
+
+    为什么不问「有没有 cancelled」而问「有没有非容量的红」：一条真 `fail` 和一条 `cancelled`
+    同时在场时，重跑等于把 fail 的判决推迟一轮，读起来像"重跑把它修好了"。
+    """
+    names = capacity_names(rows)
+    if not names:
+        return None
+    return names if len(names) == len(listing_problems(rows)) else None
 
 
 def ledger_note(required: list[str], src: str) -> str:
@@ -240,6 +265,26 @@ def self_test() -> int:
           ["(无名检查)=fail"])
     check("空 bucket ⇒ 当未知状态，不能立刻放行",
           listing_problems([{"name": "CI", "bucket": ""}]), ["CI=未知状态"])
+    check("容量口径：cancelled/timed_out 算容量事故",
+          capacity_names([{"name": "fmt (macos)", "bucket": "cancelled"},
+                          {"name": "stress", "bucket": "timed_out"}]),
+          ["fmt (macos)", "stress"])
+    check("容量口径：fail 不是容量（重跑失败等于掩盖抖动）",
+          capacity_names([{"name": "test", "bucket": "fail"},
+                          {"name": "docs", "bucket": "cancelled"}]), ["docs"])
+    check("容量口径：全绿时返回空，重跑这条路径根本不该进",
+          capacity_names([{"name": "CI", "bucket": "pass"},
+                          {"name": "docs", "bucket": "skipping"}]), [])
+    check("容量口径：名字列空也要点名",
+          capacity_names([{"name": "", "bucket": "cancelled"}]), ["(无名检查)"])
+    check("纯容量 ⇒ 给名字（调用方据此才动 rerun）",
+          capacity_only([{"name": "CI", "bucket": "pass"},
+                         {"name": "fmt (macos)", "bucket": "cancelled"}]), ["fmt (macos)"])
+    check("cancelled 掺一条 fail ⇒ 不算纯容量（重跑会把 fail 推迟一轮）",
+          capacity_only([{"name": "test", "bucket": "fail"},
+                         {"name": "fmt (macos)", "bucket": "cancelled"}]), None)
+    check("全绿 ⇒ None（重跑这条路根本不该进）",
+          capacity_only([{"name": "CI", "bucket": "pass"}]), None)
     check("必需检查缺席 ⇒ 判红", green_audit([{"name": "CI", "bucket": "pass"}], ["hazard gate"]),
           ["必需检查 hazard gate 没出现在清单里（job 被改名或删了？）"])
     check("必需检查 skipping ⇒ 算没跑",

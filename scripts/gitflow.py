@@ -1702,6 +1702,56 @@ def server_evidence(repo: str, base_ref: str, required: list[str], require_signe
     return problems + tag_problems, notes + tag_notes
 
 
+CAPACITY_CONCLUSIONS = ("cancelled", "timed_out")
+
+
+def rerun_capacity_runs(repo: str, branch: str, head_sha: str) -> tuple[list[str], list[str]]:
+    """重跑「在这条 head 上因容量判 cancelled/timed_out」的 run，返回 (点名, 报错)。
+
+    三条判据，少一条就变成拿重跑掩盖红：
+      - 只看 run 的 `conclusion`，`failure` 一律不碰 —— 失败重跑只是把真红推迟一轮；
+      - run 的 `headSha` 必须等于当前 PR 的 head；读不到 SHA 也算证明不了（空串不相等），
+        否则重跑的是上一轮的 run，等的却是这一轮的绿；
+      - 次数不在这数：调用方给预算（每个 PR 一次）。
+    """
+    listed = gh(["run", "list", "--repo", repo, "--branch", branch, "--limit", "25",
+                 "--json", "databaseId,headSha,conclusion,name"])
+    if listed.returncode != 0:
+        return [], [f"gh run list 读不到（rc={listed.returncode}）："
+                    + (listed.stdout or "").strip()[:160]]
+    body = (listed.stdout or "").strip()
+    try:
+        runs = json.loads(body or "[]")
+    except json.JSONDecodeError:
+        return [], ["gh run list 输出不是 JSON（形状不认识）：" + body[:120]]
+    if not isinstance(runs, list):
+        return [], ["gh run list 返回的不是数组（形状不认识）"]
+    done: list[str] = []
+    errs: list[str] = []
+    want = head_sha.strip().lower()
+    for row in runs:
+        if not isinstance(row, dict):
+            continue
+        conclusion = (row.get("conclusion") or "").strip().lower()
+        if conclusion not in CAPACITY_CONCLUSIONS:
+            continue
+        if (row.get("headSha") or "").strip().lower() != want:
+            continue
+        run_id = row.get("databaseId")
+        if run_id in (None, ""):
+            errs.append("有一条容量 run 没有 databaseId，重跑不了：" + str(row)[:120])
+            continue
+        label = str(row.get("name") or run_id)
+        again = gh(["run", "rerun", str(run_id), "--failed"])
+        if again.returncode != 0:
+            errs.append(f"run {run_id}（{label}）重跑失败 rc={again.returncode}："
+                        + (again.stdout or "").strip()[:160])
+            continue
+        done.append(f"run {run_id}（{label}）conclusion={conclusion}，head {want[:8]} "
+                    "就是当前 head ⇒ 按容量事故重跑")
+    return done, errs
+
+
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     auto_sync: bool = False, require_signed_tags: bool = False,
                     allow_gap: str = "") -> int:
@@ -1724,19 +1774,48 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       `required_signatures` 或加了 `--require-signed-tags` 才升级为拦。升级为拦时不重写历史：
       已发布的未签名 tag 由 base 分支的 `.github/legacy-unsigned-tags.txt` 逐个点名放行，
       名单之外照样点名。见 `tag_gate`。
+    - **容量事故只给一次重跑**：这一轮的红**全部**是 `cancelled`/`timed_out` 时，重跑对应 run
+      一次（run 的 head SHA 必须等于当前 PR head），回执点名是哪个 run；第二次仍 cancelled 照判红。
+      掺一条 `fail` 就不重跑 —— 重跑失败等于把真红推迟一轮再冒充抖动。见 `rerun_capacity_runs`。
     """
     syncs_left = 2
+    reruns_left = 1
     ledger_warned = False
     gap_warned = False
     server_read = False
     server_problems: list[str] = []
+
+    def capacity_rerun(rows: list[dict], sha: str) -> bool:
+        """纯容量事故时重跑一次；True=已重跑，调用方继续等下一轮而不是判红。
+
+        预算 1 次：macOS runner 抢不到是短时容量问题，第二次还 cancelled 就当红处理并
+        把话说明白 —— 无上限重跑等于把 CI 变成随机数发生器。
+        """
+        nonlocal reruns_left
+        if not reruns_left or not sha:
+            return False
+        capped = merge_gate.capacity_only(rows)
+        if not capped:
+            return False
+        reruns_left -= 1
+        done, errs = rerun_capacity_runs(repo, branch, sha)
+        if done:
+            print("容量事故重跑（每个 PR 只给一次；fail 不算容量）：" + "、".join(capped))
+            for line in done:
+                print(f"  - {line}")
+        for line in errs:
+            print(f"  ! {line}")
+        return bool(done)
+
     if wait_for_checks(repo, branch, attempts=attempts, pause=pause) != 0:
         return 1
     checks = gh(["pr", "checks", "--repo", repo, branch, "--watch"])
     if checks.returncode != 0 and not has_pending(checks.stdout or ""):
-        print("CI 未通过：")
-        print(checks.stdout[-2000:])
-        return 1
+        rows0, _state0 = check_rows(repo, branch)
+        if not (rows0 and capacity_rerun(rows0, pr_evidence(repo, branch)[0])):
+            print("CI 未通过：")
+            print(checks.stdout[-2000:])
+            return 1
     for index in range(attempts):
         rows, state = check_rows(repo, branch)
         head_sha = ""
@@ -1767,13 +1846,16 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             time.sleep(pause)
             continue
         problems = [] if action == "merge" else notes
+        if problems and capacity_rerun(rows, head_sha):
+            time.sleep(pause)
+            continue
         if problems:
             print("拒绝合入：有检查没通过（这个仓可能没有分支保护，GitHub 不会替你拦）：")
             for line in problems[:12]:
                 print(f"  - {line}")
             if any("cancelled" in line or "=未知状态" in line for line in problems):
-                print("  提示：cancelled 常见于托管 runner 没抢到（macOS 容量）——"
-                      "先 `gh run rerun <run-id> --failed` 再判，别把它当代码问题。")
+                print("  提示：cancelled 常见于托管 runner 没抢到（macOS 容量）——本轮已经给过"
+                      "一次自动重跑；仍 cancelled 就照判红，要再试得人 `gh run rerun <run-id> --failed`。")
             return 1
         if server_problems:
             print("拒绝合入：服务端那半边没闭合（GitHub 的保护规则对不上台账，红着也合得进去）：")
@@ -2632,6 +2714,76 @@ def self_test() -> int:
         finally:
             globals()["gh"] = real_gh_ref
             globals()["wait_for_checks"] = real_watch
+            globals()["time"] = real_time
+
+        cap_real_gh = globals()["gh"]
+        cap_real_watch = globals()["wait_for_checks"]
+        cap_head = "a" * 40
+        rerun_ids: list[str] = []
+
+        def make_capacity_gh(bad_bucket: str, run_sha: str, heals: bool = False):
+            """假 gh：一条 CI 绿 + 一条 bad_bucket；run 的 headSha 与重跑次数可控。"""
+            calls = {"reruns": 0, "reads": 0}
+
+            def fake(args):
+                if args[:2] == ["pr", "checks"] and "--json" in args:
+                    calls["reads"] += 1
+                    bucket = "pass" if heals and calls["reruns"] else bad_bucket
+                    return _CP(args, 0, json.dumps([
+                        {"name": "CI", "bucket": "pass"},
+                        {"name": "fmt + clippy + test (macos-latest)", "bucket": bucket}]), "")
+                if args[:2] == ["pr", "checks"]:
+                    return _CP(args, 0, "", "")
+                if args[:2] == ["pr", "list"]:
+                    return _CP(args, 0, json.dumps(
+                        [{"headRefOid": cap_head, "baseRefName": "main"}]), "")
+                if args[:1] == ["api"]:
+                    return _CP(args, 0, "CI\n", "")
+                if args[:2] == ["run", "list"]:
+                    return _CP(args, 0, json.dumps([
+                        {"databaseId": 111, "headSha": run_sha,
+                         "conclusion": "cancelled" if bad_bucket == "cancelled" else
+                         ("timed_out" if bad_bucket == "timed_out" else
+                          ("failure" if bad_bucket == "fail" else bad_bucket)),
+                         "name": "CI"}]), "")
+                if args[:2] == ["run", "rerun"]:
+                    calls["reruns"] += 1
+                    rerun_ids.append(str(args[2]))
+                    return _CP(args, 0, "✓ Requested run 111", "")
+                if args[:2] == ["pr", "merge"]:
+                    return _CP(args, 0, "Merged", "")
+                return _CP(args, 1, "自测里不该走到的调用：" + " ".join(args), "")
+            return fake, calls
+
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            cap_clock = _Clock()
+            globals()["time"] = cap_clock
+
+            fake, calls = make_capacity_gh("cancelled", cap_head, heals=True)
+            globals()["gh"] = fake
+            rerun_ids.clear()
+            check("纯容量事故（cancelled）⇒ 重跑当前 head 的 run 一轮，然后照绿合入",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"],
+                   rerun_ids), (0, 1, ["111"]))
+
+            fake, calls = make_capacity_gh("fail", cap_head)
+            globals()["gh"] = fake
+            check("fail 不是容量事故 ⇒ 一次都不重跑（重跑失败等于把真红推迟一轮）",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
+
+            fake, calls = make_capacity_gh("cancelled", "f" * 40)
+            globals()["gh"] = fake
+            check("重跑的 run 必须落在当前 head 上：旧 SHA 的 cancelled 不重跑",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
+
+            fake, calls = make_capacity_gh("cancelled", cap_head, heals=False)
+            globals()["gh"] = fake
+            check("重跑一轮仍 cancelled ⇒ 照判红且不再重跑（预算 1 次，不是无限抖）",
+                  (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), calls["reruns"]), (1, 1))
+        finally:
+            globals()["gh"] = cap_real_gh
+            globals()["wait_for_checks"] = cap_real_watch
             globals()["time"] = real_time
 
         head_reads = {"n": 0}
