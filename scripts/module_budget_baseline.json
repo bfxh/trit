@@ -2083,6 +2083,10 @@
       "lines": 221
     },
     {
+      "file": "crates/trit-data/tests/lang_output_hardlink.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-data/tests/pipeline_trajectories.rs",
       "lines": 144
     },
@@ -2309,6 +2313,14 @@
     {
       "file": "crates/trit-fmt/tests/unit.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-fsguard/src/dir.rs",
+      "lines": 83
+    },
+    {
+      "file": "crates/trit-fsguard/src/lib.rs",
+      "lines": 141
     },
     {
       "file": "crates/trit-fuzz/src/corpus.rs",
@@ -3304,7 +3316,7 @@
     },
     {
       "file": "crates/trit-net/src/main.rs",
-      "lines": 583
+      "lines": 581
     },
     {
       "file": "crates/trit-net/src/model.rs",
@@ -3381,6 +3393,10 @@
     {
       "file": "crates/trit-net/tests/drift.rs",
       "lines": 140
+    },
+    {
+      "file": "crates/trit-net/tests/format_output_hardlink.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-net/tests/netsec.rs",
@@ -4524,7 +4540,11 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard.rs",
-      "lines": 26
+      "lines": 23
+    },
+    {
+      "file": "crates/trit-parts/src/bin/parts_3d/output_guard_tests.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/preview.rs",
@@ -5896,7 +5916,11 @@
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/guard.rs",
-      "lines": 17
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-splat/src/bin/splat-render/guard_hardlink_tests.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/guard_tests.rs",
@@ -6196,7 +6220,7 @@
     },
     {
       "file": "crates/trit-texture/src/output.rs",
-      "lines": 15
+      "lines": 9
     },
     {
       "file": "crates/trit-texture/src/pack.rs",
@@ -6293,6 +6317,10 @@
     {
       "file": "crates/trit-texture/tests/mip_sampler.rs",
       "lines": 173
+    },
+    {
+      "file": "crates/trit-texture/tests/output_hardlink.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-texture/tests/output_symlink.rs",
