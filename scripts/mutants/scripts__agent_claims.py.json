@@ -218,8 +218,8 @@
   {
     "name": "gate: 别人的声明也算自己的（owner 不比就把自己的在效声明判成撞车）",
     "file": "scripts/agent_claims.py",
-    "old": "            if owner != want and any(paths_overlap(scope, path) for scope in scopes):",
-    "new": "            if any(paths_overlap(scope, path) for scope in scopes):",
+    "old": "            if owner != want and (not scopes or any(paths_overlap(scope, path) for scope in scopes)):",
+    "new": "            if not scopes or any(paths_overlap(scope, path) for scope in scopes):",
     "pkg": "scripts/agent_claims.py",
     "filter": "",
     "runner": "python"
@@ -436,6 +436,60 @@
     "file": "scripts/agent_claims.py",
     "old": "    if tail.replace(\":\", \"/\").split(\"/\")[-1].lower() != repo.rstrip(\"/\").split(\"/\")[-1].lower():",
     "new": "    if False:",
+    "pkg": "scripts/agent_claims.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "agent-claims: 不给 --paths 也照写（整仓声明从手滑里长出来）",
+    "file": "scripts/agent_claims.py",
+    "old": "    if not paths and \"--whole-repo\" not in argv:",
+    "new": "    if False:",
+    "pkg": "scripts/agent_claims.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "agent-claims: 路径不合库口径也照写",
+    "file": "scripts/agent_claims.py",
+    "old": "    if bad:",
+    "new": "    if False:",
+    "pkg": "scripts/agent_claims.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "agent-claims: 绝对路径与盘符不拒（库侧 ClaimPathEscape）",
+    "file": "scripts/agent_claims.py",
+    "old": "        elif text.startswith(\"/\") or \":\" in text:",
+    "new": "        elif False:",
+    "pkg": "scripts/agent_claims.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "agent-claims: .. 与 * 不拒（库侧 ClaimPathEscape）",
+    "file": "scripts/agent_claims.py",
+    "old": "        elif any(part in (\"..\", \"*\") for part in text.split(\"/\")):",
+    "new": "        elif False:",
+    "pkg": "scripts/agent_claims.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "agent-claims: 整仓声明在 gate 里不拦别人",
+    "file": "scripts/agent_claims.py",
+    "old": "            if owner != want and (not scopes or any(paths_overlap(scope, path) for scope in scopes)):",
+    "new": "            if owner != want and any(paths_overlap(scope, path) for scope in scopes):",
+    "pkg": "scripts/agent_claims.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "agent-claims: 整仓声明在 gate 里不算自己全覆盖",
+    "file": "scripts/agent_claims.py",
+    "old": "        held = any(owner == want and (not scopes or any(covers(scope, path) for scope in scopes))",
+    "new": "        held = any(owner == want and any(covers(scope, path) for scope in scopes)",
     "pkg": "scripts/agent_claims.py",
     "filter": "",
     "runner": "python"
