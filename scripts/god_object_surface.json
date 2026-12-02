@@ -1148,7 +1148,7 @@
     "crates/trit-ops/src/frame.rs::type::FrameReject": 0,
     "crates/trit-ops/src/frame.rs::type::FrameResult": 0,
     "crates/trit-ops/src/frame.rs::type::Inner": 0,
-    "crates/trit-ops/src/frame.rs::type::Rng": 0,
+    "crates/trit-ops/src/frame/tests.rs::type::Rng": 0,
     "crates/trit-ops/src/gemv.rs::impl::TernaryMatrix": 9,
     "crates/trit-ops/src/gemv.rs::impl::TryteMatrix": 15,
     "crates/trit-ops/src/gemv.rs::type::Kernel": 0,
