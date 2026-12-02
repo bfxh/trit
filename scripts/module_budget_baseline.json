@@ -3444,7 +3444,11 @@
     },
     {
       "file": "crates/trit-ops/src/frame.rs",
-      "lines": 732
+      "lines": 401
+    },
+    {
+      "file": "crates/trit-ops/src/frame/tests.rs",
+      "lines": 339
     },
     {
       "file": "crates/trit-ops/src/gemv.rs",
@@ -3517,6 +3521,10 @@
     {
       "file": "crates/trit-ops/tests/burgers_governance.rs",
       "lines": 346
+    },
+    {
+      "file": "crates/trit-ops/tests/frame_length_overflow.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-ops/tests/frame_non_ascii.rs",
