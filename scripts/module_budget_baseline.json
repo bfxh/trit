@@ -2087,6 +2087,10 @@
       "lines": 42
     },
     {
+      "file": "crates/trit-data/tests/mix_output_ancestor.rs",
+      "lines": 41
+    },
+    {
       "file": "crates/trit-data/tests/pipeline_trajectories.rs",
       "lines": 144
     },
@@ -2316,7 +2320,7 @@
     },
     {
       "file": "crates/trit-fsguard/src/dir.rs",
-      "lines": 46
+      "lines": 45
     },
     {
       "file": "crates/trit-fsguard/src/dir_tests.rs",
