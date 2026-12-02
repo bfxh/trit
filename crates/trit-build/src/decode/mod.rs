@@ -51,7 +51,7 @@ pub(crate) fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
         "verified": {"crc3": true, "namesHash": has_names, "trits": values.len()},
         "outputs": outputs,
     });
-    fs::write(out_dir.join("build.json"), manifest.to_string())
+    crate::store::write_atomic(&out_dir.join("build.json"), manifest.to_string().as_bytes())
         .with_context(|| "写 build.json 失败")?;
     println!("{manifest}");
     Ok(())

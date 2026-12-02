@@ -668,7 +668,11 @@
     },
     {
       "file": "crates/trit-build/src/store/stream.rs",
-      "lines": 154
+      "lines": 138
+    },
+    {
+      "file": "crates/trit-build/src/store/stream_hash.rs",
+      "lines": 37
     },
     {
       "file": "crates/trit-build/src/trb.rs",
@@ -3660,7 +3664,7 @@
     },
     {
       "file": "crates/trit-orch/src/delivery.rs",
-      "lines": 479
+      "lines": 476
     },
     {
       "file": "crates/trit-orch/src/delivery/check.rs",
@@ -3775,8 +3779,12 @@
       "lines": 357
     },
     {
+      "file": "crates/trit-orch/src/io_atomic.rs",
+      "lines": 83
+    },
+    {
       "file": "crates/trit-orch/src/lib.rs",
-      "lines": 34
+      "lines": 35
     },
     {
       "file": "crates/trit-orch/src/model.rs",
@@ -3884,7 +3892,7 @@
     },
     {
       "file": "crates/trit-orch/src/shadow/store.rs",
-      "lines": 283
+      "lines": 277
     },
     {
       "file": "crates/trit-orch/src/status.rs",
@@ -3936,7 +3944,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/anchor.rs",
-      "lines": 206
+      "lines": 199
     },
     {
       "file": "crates/trit-orch/src/trace_store/commit.rs",
@@ -3959,8 +3967,12 @@
       "lines": 86
     },
     {
+      "file": "crates/trit-orch/src/trace_store/lock_age_test.rs",
+      "lines": 43
+    },
+    {
       "file": "crates/trit-orch/src/trace_store/lock_support.rs",
-      "lines": 73
+      "lines": 23
     },
     {
       "file": "crates/trit-orch/src/trace_store/read.rs",
@@ -3984,7 +3996,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/watermark.rs",
-      "lines": 56
+      "lines": 50
     },
     {
       "file": "crates/trit-orch/src/trace_store/write.rs",
@@ -4000,7 +4012,7 @@
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/cas_anchor.rs",
-      "lines": 71
+      "lines": 65
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/cas_chain.rs",
@@ -4216,7 +4228,11 @@
     },
     {
       "file": "crates/trit-orch/tests/ledger_cross_process.rs",
-      "lines": 74
+      "lines": 57
+    },
+    {
+      "file": "crates/trit-orch/tests/ledger_cross_process/support.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-orch/tests/obligations.rs",
@@ -7080,7 +7096,11 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/fsutil.rs",
-      "lines": 23
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/fsutil/replace.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-wspace/src/cli/lock.rs",
@@ -7268,7 +7288,7 @@
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
-      "lines": 496
+      "lines": 488
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
@@ -7431,6 +7451,10 @@
       "lines": 678
     },
     {
+      "file": "crates/trit-wspace/tests/common/mod.rs",
+      "lines": 94
+    },
+    {
       "file": "crates/trit-wspace/tests/dare.rs",
       "lines": 710
     },
@@ -7488,7 +7512,11 @@
     },
     {
       "file": "crates/trit-wspace/tests/lock.rs",
-      "lines": 158
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-wspace/tests/lock_age.rs",
+      "lines": 57
     },
     {
       "file": "crates/trit-wspace/tests/mcp.rs",

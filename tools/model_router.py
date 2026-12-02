@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -53,6 +54,13 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
+# tools/proc_tree.py 是本仓「超时杀进程树」的唯一实现口。按路径加载而不是
+# `import proc_tree`：上面刻意把脚本目录从 sys.path 摘掉了，同目录的
+# tools/signal.py 会遮蔽 stdlib signal（subprocess 依赖它）。
+_spec = importlib.util.spec_from_file_location(
+    "trit_proc_tree", os.path.join(_SCRIPT_DIR, "proc_tree.py"))
+_proc_tree = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_proc_tree)
 DEFAULT_CONFIG = os.path.join(os.path.dirname(TOOLS), ".agent", "models.json")
 VERSION = 1
 PROVIDERS = {"openai-chat", "command"}
@@ -349,13 +357,31 @@ def load_task_card(path):
     return text, meta, hashlib.sha256(raw).hexdigest()
 
 
+def _write_text_atomic(path, text):
+    """Write the answer/receipt atomically: a kill mid-write must not leave a half file.
+
+    `os.replace` is atomic on both POSIX and Windows; the temp file is in the same
+    directory, so the rename stays on one filesystem.
+    """
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".model-router-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
 def _write_json(path, doc):
     if not path:
         return
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, ensure_ascii=True, indent=2)
-        fh.write("\n")
+    _write_text_atomic(path, json.dumps(doc, ensure_ascii=True, indent=2) + "\n")
 
 
 def _http_chat(model, prompt, max_tokens, temperature, timeout):
@@ -392,6 +418,16 @@ def _http_chat(model, prompt, max_tokens, temperature, timeout):
             "response_id": doc.get("id"), "seconds": time.time() - t0}
 
 
+def _process_tree_kwargs():
+    """Provider commands get their own process group so a timeout can reap grandchildren."""
+    return _proc_tree.spawn_kwargs()
+
+
+def _kill_tree(proc):
+    """Kill a timed-out provider command's whole tree, not only its direct child."""
+    _proc_tree.kill_tree(proc)
+
+
 def _command_chat(model, prompt, timeout):
     argv = list(model["command"])
     has_placeholder = any("{prompt}" in a or "{prompt_file}" in a for a in argv)
@@ -408,15 +444,29 @@ def _command_chat(model, prompt, timeout):
         except (KeyError, IndexError, ValueError) as exc:
             raise RuntimeError(f"command template invalid: {exc}") from exc
         t0 = time.time()
-        proc = subprocess.run(argv, input=None if has_placeholder else prompt,
-                              capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout)
+        proc = subprocess.Popen(
+            argv,
+            stdin=None if has_placeholder else subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            **_process_tree_kwargs(),
+        )
+        try:
+            stdout, stderr = proc.communicate(
+                input=None if has_placeholder else prompt, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            proc.communicate()
+            raise RuntimeError(f"command timeout after {timeout}s")
         seconds = time.time() - t0
         if proc.returncode != 0:
-            raise RuntimeError(f"command exit {proc.returncode}: {(proc.stderr or proc.stdout)[:300]}")
-        if not proc.stdout.strip():
+            raise RuntimeError(f"command exit {proc.returncode}: {(stderr or stdout)[:300]}")
+        if not stdout.strip():
             raise RuntimeError("command produced empty stdout")
-        return {"output": proc.stdout.rstrip("\n"), "usage": None,
+        return {"output": stdout.rstrip("\n"), "usage": None,
                 "response_id": None, "seconds": seconds}
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"command timeout after {timeout}s") from exc
@@ -498,11 +548,9 @@ def cmd_call(cfg, args):
         return 2
     output = result["output"]
     if args.out:
-        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-        with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(output)
-            if not output.endswith("\n"):
-                fh.write("\n")
+        if not output.endswith("\n"):
+            output += "\n"
+        _write_text_atomic(args.out, output)
     else:
         print(output)
     receipt.update({"ok": True, "exit": 0, "seconds": round(result["seconds"], 3),

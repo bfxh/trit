@@ -47,6 +47,9 @@ import time
 from datetime import datetime, timezone
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
+import proc_tree  # noqa: E402  (same-directory tool, stdlib only; 超时杀进程树的实现口)
 PY = sys.executable
 LEASE_VERSION = 1
 LEASE_ID_RX = re.compile(r"^cap-[A-Za-z0-9._-]{6,80}$")
@@ -950,11 +953,18 @@ def self_test():
                                    "--project", f"p{i}", "--workers", "1",
                                    "--memory-mb", "512", "--ttl", "60", "--json"],
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  text=True, encoding="utf-8", env=env)
+                                  text=True, encoding="utf-8", errors="replace",
+                                  env=env,
+                                  **proc_tree.spawn_kwargs())
                  for i in range(8)]
         outs = []
         for proc in procs:
-            out, err = proc.communicate(timeout=30)
+            try:
+                out, err = proc.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                proc_tree.kill_tree(proc)
+                out, err = proc.communicate()
+                err = (err or "") + "\n[reserve timed out after 30s, tree killed]"
             outs.append((proc.returncode, out, err))
         wins = sum(1 for rc, _, _ in outs if rc == 0)
         _check(checks, "cross-process lease honors capacity", wins == 4,

@@ -92,6 +92,7 @@
   "script/lean_align.py": 0,
   "script/lod_gate.py": 1,
   "script/merge_forensics.py": 1,
+  "script/merge_gate.py": 1,
   "script/merge_json_union.py": 1,
   "script/model_status.py": 1,
   "script/module_budget.py": 1,
