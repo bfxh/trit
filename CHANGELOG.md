@@ -22,6 +22,48 @@
   无编译红假杀、无崩溃顶绿。`cargo test -p trit-data` 91+7+1+2+4+1 全绿；`cargo clippy -p trit-data --all-targets -D warnings` rc0；
   `scripts/test_surface.py` 绿（新增 3 支测试都在判东西）。
 
+### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
+
+- **现象**：#1053/#1055/#1057 连续三次卡在 `fmt + clippy + test (macos-latest)=cancel`，其余 30+ 条全绿。
+  `gitflow watch_and_merge` 按 `merge_gate` 的口径判「没通过」——这条判据本身是对的（主干那次真红
+  就是这么抓到的），但提示语只说成因不给动作，每轮都得人去 `gh run rerun`。
+- **改法**：加**有界**重跑。判据抽到 `merge_gate.capacity_rows`/`capacity_names`/`capacity_only`（只认容量桶，
+  且这一轮的红**全部**是容量事故才算数）；动作在 `gitflow.rerun_capacity_runs`：run 编号从那条红检查**自己**的
+  `link` 里取，`gh run view` 核对它的 `headSha` 是否当前 PR 的 head（读不到 = 证明不了，不重跑），
+  每个 PR 预算 1 次，回执点名重跑了哪个 run、哪条检查、为什么。`watch_and_merge` 的两条判红路径
+  （`gh pr checks --watch` 的早退与轮询里的 refuse）都接了这个钩子；第二次仍被取消照判红并说清楚。
+- **为什么 `fail` 一条都不重跑**：`fail` 掺进来时 `capacity_only` 返回 `None`。重跑失败等于把真红
+  推迟一轮，读起来像 runner 抖动——那是把 CI 变成随机数发生器。同理不看“有没有 cancelled”，
+  而看“有没有非容量的红”。
+- **为什么不加 `--failed`**：挑的是那条被取消的检查自己的 run，整轮重跑才会把 job 重新排进队列；
+  加 `--failed` 依赖「有 failed job」这个前提，而 run 级 `conclusion` 与 job 级结论可以不一致
+  （#1057 实测 run 是 `failure`、里面红的 macOS job 是 `cancelled`），拿它当筛子会一条都不重跑。
+- **第二轮：登记完一次都没生效，被真读数纠了两处**（这轮的价值就在这两条，单测当时全绿）：
+  - 桶名拼错。`gh pr checks --json bucket` 给的字符串是 **`cancel`**，登记时抄的是 check-run
+    conclusion 的拼写 `cancelled` ⇒ 集合里没有真读数会出现的那个值，一条也命中不了。现在
+    `CAPACITY_BUCKETS` 两种拼写都收；顺带纠正一条更常见的误解：gh **没有 `timed_out` 桶**，
+    超时在它的 counts 里折进 `fail`，所以这条门在真实读数下只管「被取消」，超时照判红不重跑。
+  - run 选错层。按 run 清单的 `conclusion` 筛等于一条都筛不到（run 是 workflow 级、checks 是
+    job 级）。改从红检查自己的 `link`（`/actions/runs/<id>/job/<n>`）抽 id，再用 `gh run view`
+    核对 `headSha` 是不是这一轮——证明不了就不动。
+  - 两条都补了「把真实读数原样钉住」的自测（`gh pr checks 1057 --json name,bucket` 那次的输出形状）
+    与对应变异，免得下次又拿臆造字符串当夹具。
+- **顺带把合并调用改对**：#1064 在 22 条必需检查全 success、分支已含全部 main、无 ruleset、无待审的
+  情况下，`gh pr merge` 仍报「base branch policy prohibits the merge」直到超时；同一条 PR 用
+  `gh api -X PUT repos/<r>/pulls/1064/merge -f merge_method=squash -f sha=<head>` 当场合入（`000f8d74`）。
+  根因是 gh 的预检读 GitHub 异步算出的 `mergeable_state`，主干刚动过时它滞后。现在 head 与 PR 编号
+  都读得到时走这条绑 SHA 的服务端合并（审的 SHA 与合的 SHA 从此是同一条），合完删 head 分支；
+  按状态分流：`dirty`/`behind` ⇒ 自动同步（额度 2 次），服务端明确拒绝（读到状态或 405/422/
+  `not mergeable`）⇒ 立刻判红不再空睡，纯网络抖动 ⇒ 留到下一轮；PR 编号对不上唯一 open PR ⇒
+  退回不绑 SHA 的 `gh pr merge` 并明说证据弱一档。
+- **反证**：自测 gitflow 249 → 262、merge_gate 46 → 55；夹具把判据各自钉一条——纯容量 ⇒ 重跑一次后
+  照绿合入、`fail` ⇒ 一次都不重跑、旧 SHA 的被取消 ⇒ 不重跑、重跑一轮仍被取消 ⇒ 判红且不再重跑；
+  另加「一条 fail 掺一条容量红」与「同 head 上 failure run + cancelled run 并存」两条，
+  专门咬住「挑哪条 run」这层判断；绑 SHA 那段另加 5 条（正常合入且一次都不碰 `gh pr merge`、
+  behind ⇒ 同步、明确拒绝 ⇒ 立刻判红不空睡、网络抖动 ⇒ 重试、无 PR 编号 ⇒ 退回 gh）。
+  变异登记 gitflow 125 → 133、merge_gate 30 → 34，首轮 gitflow 包复跑报出 2 条存活
+  （`capacity_only` 退化成 `capacity_names`、`conclusion` 放宽到 `failure`）补夹具后杀掉；
+  最终复跑 gitflow **133 抓 / 0 存活**、merge_gate **34 抓 / 0 存活**。固化点：C097。
 
 ### Security（更新链：载荷自带的 cargo 配置不进门、落地前先点名）
 
@@ -4937,6 +4979,17 @@ exec 省略 `len` 之外的 padding 掩码写入（`view` 不读 padding），pa
   全部抓住（含“删除也当回退”“现存单位丢失不拦”“dev 当运行时”“不做 range-diff 取证”）。
 - 仍未证：`range-diff` 的落点变化只做提示不做定罪；dev-only 牵连的风险档仍是近似；
   `git cherry` 的补丁等价语义未被替换，只是多了一层矛盾检查。
+
+### Fixed（selftest 的 AN/AO/AP 组断言不再把检查条数钉死）
+
+- AN1 一直红着：`tools/selftest.ps1` 写死 `model-router self-test: 16/16`，而
+  `tools/model_router.py` 里 `ck()` 已有 19 条，本机实跑读数 `19/19`（rc=0）。
+  条数同时写在两处，加工具里一条检查就得记得改断言——与 `docs/ERRORS.md` 记的
+  I2b 是同一失效形状：断言与实现不同源，红得毫无信息量。
+- 改法：AN1/AN2/AO1/AP1 四处换成 `[regex]::Match` 取 `(\d+)/(\d+)`，判「前后两数相等
+  且不低于当前条数」（16/47/27/59 作下限）。本仓 AR/AS/AT/AU 组早就是这个写法，这四处是漏网的。
+- 反证：读数 `15/19`、`15/15`、以及整行读数缺失，三种都判红；`19/19` 判绿。
+- 实测：单跑这五条断言（AN1/AN2/AN3/AO1/AP1）`5 passed / 0 failed`。
 
 ## [Unreleased]
 

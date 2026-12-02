@@ -94,10 +94,29 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 - 真仓读数（2026-12-02，`bfxh/trit:main`）：保护 contexts 已推平到台账 22 条（推之前 20 条，缺
   `security gate (quick, fail-closed)`、`alloc guard (limits enforcement)`；`strict=true` 一直没动）；
   推之前 10 条主干 PR 上这两条检查都已是 `pass`，所以设成必需没卡住任何人。
-- 真仓读数（2026-12-03，`bfxh/trit`）：`required_signatures` 仍**关**（没开是因为名单与判据还没进
-  main，先开就是把合并门卡在历史 tag 上）；远端 6 个 tag `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0
-  archive/orchestration-core-2026-11-03` 全部未签名 ⇒ 只报数不拦。这 6 个名字已逐条写进
-  `.github/legacy-unsigned-tags.txt`，所以开门那一步在代码落地后是可执行的，不需要重写任何已发布 ref。
+- 真仓读数（2026-12-03 开，`bfxh/trit:main`）：`required_signatures` **已开**并回读核对过
+  （`提交必须签名：True`）。次序是硬约束：先让豁免名单与判据进 main（#1053）、再修 PUT 的
+  `required_signatures` 形状（#1060，否则整份 PUT 被 422 拒），最后才 `branch protect main
+  --require-signed-commits --apply`。开完实测：main 最近 4 个 squash 合并提交 `verification.verified=true`
+  （GitHub 自己签的），所以走 PR 合并这条路不受影响；直推 main 本来就因 `enforce_admins=true` 被拦。
+  远端 6 个 tag `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0
+  archive/orchestration-core-2026-11-03` 历史未签名 ⇒ 由 `.github/legacy-unsigned-tags.txt` 逐条交代，
+  不需要重写任何已发布 ref。
+- 真仓读数（2026-12-03，`bfxh/trit`）：签名门开着的情况下 #1064 以 squash 合入 main（`000f8d74`），
+  `gh api repos/bfxh/trit/commits/000f8d74 --jq .commit.verification` 回来 `verified=true / reason=valid`
+  ——这是**开关打开之后**取的第一个样本，前面那 4 个是回看历史。合并链这条路到此为止没被签名门堵过。
+- gh 的两个字段坑（2026-12-03 实测，A435 第一轮就是栽在这两条上，判据登记完一次都没命中）：
+  `gh pr checks <n> --json bucket` 里「被取消」的桶名是 **`cancel`**，不是 check-run conclusion 的
+  `cancelled`；且 gh **没有 `timed_out` 桶**——超时在它 counts 里折进 `fail`。另一条：run 级
+  `conclusion` 可以是 `failure` 而里面红的那个 job 是 `cancelled`（run `46957753916`，PR #1057），
+  所以挑重跑对象不能看 run 清单的结论，只能看那条红检查自己的 `link` 里的 run 编号，再用
+  `gh run view --json headSha` 核对是不是这一轮。
+- 绑 SHA 的服务端合并（同一轮实测出来的）：#1064 在 22 条必需检查全 `success`、分支已含全部 main、
+  无 ruleset、无待审的情况下，`gh pr merge` 连报「base branch policy prohibits the merge」到等待窗口
+  用完；同一条 PR 换 `gh api -X PUT repos/bfxh/trit/pulls/1064/merge -f merge_method=squash
+  -f sha=<head>` 立刻成功。gh 的预检读的是 GitHub 异步算出的 `mergeable_state`，主干刚动过时它滞后，
+  于是「已经放行」会被说成「政策拦截」。工具侧现在优先走绑 SHA 那条（顺带把「审的 SHA == 合的 SHA」
+  交给服务端自己判），并按 `mergeable_state` 分流，不再拿这句话当「再等等」。
 - 分支保护对账（`ci_integrity.py`、`gitflow protect`）管的是「GitHub 侧要求与 workflow 一致」；
   这几条管的是「我按下合并这一刻，绿的是不是我要合的那个 commit、GitHub 有没有真拦」。两件事，都要有。
 
