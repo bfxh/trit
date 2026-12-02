@@ -24,6 +24,15 @@
 - 没测到的如实记：本机 `cargo fmt --check` 不调编译器（实测把 wrapper 指到 `.bat` 与 `python` 都没执行；
   `[env] RUSTC` 也不参与 cargo 自身的编译器解析）⇒ 这里声明的是「配置会被 cargo 读到」与
   「本工具不再按它执行」，不声明「这道门已经跑过载荷程序」。详见 `docs/engineering/AUTO-UPDATE.md` §6。
+### Fixed（journal 不再把 import 生成的字节码当成未声明变更）
+
+- `tools/journal.py::walk_files` 的跳过规则只在顶层剪枝，嵌套的
+  `pkg/__pycache__/core.cpython-314.pyc` 于是算 added：被测命令只要 import 过自己的源码，
+  `agent_verify` 的 post-run 就判 `unaligned after run`——同一棵树按本机是否写字节码出两种
+  颜色。现在按文件放过 `.pyc/.pyo`，`__pycache__` 里出现别的文件照旧计入，目录不能当掩体。
+- 实测：`begin` → `python -c "import pkg.core"` → `end`，修复前报
+  `added pkg/__pycache__/core.cpython-314.pyc` 且 exit 1，修复后 0 changed 且 exit 0；
+  再往同目录放 `planted.txt`，两轮都仍是 exit 1 并点名该文件。断言见 `tools/selftest.ps1` 的 G9/G10。
 ### Fixed（branch protect 写 `required_signatures` 时按 GET 的形状回送，GitHub 整份 422）
 
 - **现象**：`python scripts/gitflow.py branch protect main --require-signed-commits --apply` 必红 ——

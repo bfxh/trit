@@ -1,11 +1,9 @@
 //! `ttx-convert`：TTX ↔ PNG 的文件级转换 CLI（`png` feature，默认关）。
-//!
 //! ```text
 //! cargo run -p trit-texture --features png --bin ttx-convert -- <子命令>
 //!   png-to-ttx    in.png out.ttx [--v1] [--mip]
 //!   ttx-to-png    in.ttx out.png
-//!   ttx-upgrade   in.ttx out.ttx    # TTX1 → TTX2
-//!   ttx-downgrade in.ttx out.ttx    # TTX2 → TTX1（仅单级 TEX）
+//!   ttx-upgrade/downgrade in.ttx out.ttx  # TTX2 ↔ TTX1（降级仅单级 TEX）
 //!   render        in.ttx out.png    # 渲染预览（采样口径/寻址/平铺可调，--split 并排对拍）
 //!   stats         in.ttx [--level N]  # 逐级 mip 账单 + 第 N 级调色板跨度直方图
 //! `render` 的选项：`--size WxH` `--mode nearest|bilinear|trilinear|auto` `--lod F`
@@ -79,6 +77,8 @@ fn run() -> Result<String, String> {
             let image = ttx2_to_rgba(&bytes)
                 .or_else(|_| ttx1_to_rgba(&bytes))
                 .map_err(|_| format!("{input} 不是可解码的 TTX 纹理"))?;
+            let parent = Path::new(&output).parent().unwrap_or(Path::new(""));
+            check_dir(parent, "输出目录")?;
             trit_texture::output::reject_symlink(Path::new(&output))?;
             save_png_rgba(Path::new(&output), &image).map_err(|e| e.to_string())?;
             Ok(format!(
