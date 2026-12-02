@@ -5,7 +5,7 @@
 ### Fixed（认领台账：漏写 `--paths` 不再静默登记成「整个仓」，整仓声明在 gate 里也算全覆盖）
 
 - `scripts/agent_claims.py claim` 原先只验 `--who/--repo`，不验路径：`--paths` 整个漏掉（或写成
-  `/abs/x`、`C:\x`、`src/*`）照样登记成功，`list` 里显示成 `(整个仓)`。本机实踩：给一条在飞的 PR
+  `/abs/x`、带盘符的路径、`src/*`）照样登记成功，`list` 里显示成 `(整个仓)`。本机实踩：给一条在飞的 PR
   扩声明面时漏了 flag，61 条路径被当裸参数丢掉，声明面从 61 个文件静默变成整个仓。
 - 三处口径原本各说各话：库侧 `crates/trit-orch/src/claim/core.rs::normalize_paths` 对空路径集直接
   `ClaimBlankPath`、对 `/` 开头 / 含 `:` / 含 `..` / `*` 判 `ClaimPathEscape`；`conflicts()` 与
@@ -16,7 +16,7 @@
   不合格当场拒绝并点名规则与出处；整仓声明这档保留但要显式 `--whole-repo`，不给手滑留口子；
   `gate()` 按 `overlaps` 的既有口径把空作用域算成全覆盖（库里表达不了这种作用域，共享对拍表里
   不会出现它，所以这条只补 Python 侧两半的分叉，不动任何能对拍的输入）。
-- 反证：`python scripts/agent_claims.py --self-test` 112 → 128。新用例连**拒绝原因**一起判——
+- 反证：`python scripts/agent_claims.py --self-test` 112 → 129。新用例连**拒绝原因**一起判——
   `cmd_claim` 里有好几条路都返回 1，只判 rc 时后一道门会替前一道门顶绿（`gate` 两条判三态本身，
   不判退出码，因为 `unknown` 和 `true` 都返回 0）。变异登记 49 → 55，包复跑全抓；
   顺带修掉一条被本次改动漂掉的既有锚点（`gate: 别人的声明也算自己的`）。
