@@ -6379,6 +6379,10 @@
       "lines": 34
     },
     {
+      "file": "crates/trit-texture/tests/ttx_to_png_ancestor.rs",
+      "lines": 47
+    },
+    {
       "file": "crates/trit-texture/tests/ttx_verify_counts.rs",
       "lines": 94
     },
