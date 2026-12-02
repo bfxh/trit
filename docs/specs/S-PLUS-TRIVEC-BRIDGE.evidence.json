@@ -198,102 +198,30 @@
       "warmups_each": 5,
       "runs_per_sample": 20,
       "pairs": [
-        {
-          "base": 2743902.2,
-          "new": 2864349.65
-        },
-        {
-          "new": 2798643.3,
-          "base": 2844105.3
-        },
-        {
-          "base": 2744433.2,
-          "new": 2784027.05
-        },
-        {
-          "new": 2782098.4,
-          "base": 2720633.0
-        },
-        {
-          "base": 2548885.2,
-          "new": 2602193.8
-        },
-        {
-          "new": 2588690.2,
-          "base": 2626017.65
-        },
-        {
-          "base": 2797471.3,
-          "new": 2816183.75
-        },
-        {
-          "new": 2712540.45,
-          "base": 2541237.95
-        },
-        {
-          "base": 2728076.6,
-          "new": 2604272.75
-        },
-        {
-          "new": 2577421.7,
-          "base": 2531283.15
-        },
-        {
-          "base": 2541223.3,
-          "new": 2662275.25
-        },
-        {
-          "new": 2574718.55,
-          "base": 2536261.8
-        },
-        {
-          "base": 2531723.25,
-          "new": 2604004.3
-        },
-        {
-          "new": 2585163.2,
-          "base": 2528823.5
-        },
-        {
-          "base": 2529525.5,
-          "new": 2592854.95
-        },
-        {
-          "new": 2569502.15,
-          "base": 2536515.6
-        },
-        {
-          "base": 2530443.75,
-          "new": 2662863.9
-        },
-        {
-          "new": 2667249.05,
-          "base": 2591648.95
-        },
-        {
-          "base": 2642214.6,
-          "new": 2676942.3
-        },
-        {
-          "new": 2614741.4,
-          "base": 2651460.7
-        },
-        {
-          "base": 2583502.75,
-          "new": 2676923.15
-        },
-        {
-          "new": 2610051.0,
-          "base": 2606847.65
-        },
-        {
-          "base": 2594012.75,
-          "new": 2656413.55
-        },
-        {
-          "new": 2674316.8,
-          "base": 2597314.45
-        }
+        {"base": 2743902.2, "new": 2864349.65},
+        {"base": 2844105.3, "new": 2798643.3},
+        {"base": 2744433.2, "new": 2784027.05},
+        {"base": 2720633.0, "new": 2782098.4},
+        {"base": 2548885.2, "new": 2602193.8},
+        {"base": 2626017.65, "new": 2588690.2},
+        {"base": 2797471.3, "new": 2816183.75},
+        {"base": 2541237.95, "new": 2712540.45},
+        {"base": 2728076.6, "new": 2604272.75},
+        {"base": 2531283.15, "new": 2577421.7},
+        {"base": 2541223.3, "new": 2662275.25},
+        {"base": 2536261.8, "new": 2574718.55},
+        {"base": 2531723.25, "new": 2604004.3},
+        {"base": 2528823.5, "new": 2585163.2},
+        {"base": 2529525.5, "new": 2592854.95},
+        {"base": 2536515.6, "new": 2569502.15},
+        {"base": 2530443.75, "new": 2662863.9},
+        {"base": 2591648.95, "new": 2667249.05},
+        {"base": 2642214.6, "new": 2676942.3},
+        {"base": 2651460.7, "new": 2614741.4},
+        {"base": 2583502.75, "new": 2676923.15},
+        {"base": 2606847.65, "new": 2610051.0},
+        {"base": 2594012.75, "new": 2656413.55},
+        {"base": 2597314.45, "new": 2674316.8}
       ],
       "baseline_median": 2592830.85,
       "new_median": 2659344.4,
@@ -303,102 +231,30 @@
     "memory": {
       "unit": "maxrss_KiB/legacy_CLI",
       "pairs": [
-        {
-          "base": 3812,
-          "new": 4004
-        },
-        {
-          "new": 3940,
-          "base": 3940
-        },
-        {
-          "base": 3900,
-          "new": 3984
-        },
-        {
-          "new": 4008,
-          "base": 3836
-        },
-        {
-          "base": 3928,
-          "new": 4012
-        },
-        {
-          "new": 3968,
-          "base": 3932
-        },
-        {
-          "base": 3876,
-          "new": 3984
-        },
-        {
-          "new": 4008,
-          "base": 3740
-        },
-        {
-          "base": 3896,
-          "new": 3860
-        },
-        {
-          "new": 3972,
-          "base": 3896
-        },
-        {
-          "base": 3816,
-          "new": 3908
-        },
-        {
-          "new": 3864,
-          "base": 3852
-        },
-        {
-          "base": 3912,
-          "new": 3924
-        },
-        {
-          "new": 4016,
-          "base": 3832
-        },
-        {
-          "base": 3828,
-          "new": 3968
-        },
-        {
-          "new": 3992,
-          "base": 3832
-        },
-        {
-          "base": 3864,
-          "new": 3940
-        },
-        {
-          "new": 3960,
-          "base": 3844
-        },
-        {
-          "base": 3900,
-          "new": 3832
-        },
-        {
-          "new": 3920,
-          "base": 3896
-        },
-        {
-          "base": 3864,
-          "new": 3840
-        },
-        {
-          "new": 3944,
-          "base": 3780
-        },
-        {
-          "base": 3888,
-          "new": 3888
-        },
-        {
-          "new": 3908,
-          "base": 3912
-        }
+        {"base": 3812, "new": 4004},
+        {"base": 3940, "new": 3940},
+        {"base": 3900, "new": 3984},
+        {"base": 3836, "new": 4008},
+        {"base": 3928, "new": 4012},
+        {"base": 3932, "new": 3968},
+        {"base": 3876, "new": 3984},
+        {"base": 3740, "new": 4008},
+        {"base": 3896, "new": 3860},
+        {"base": 3896, "new": 3972},
+        {"base": 3816, "new": 3908},
+        {"base": 3852, "new": 3864},
+        {"base": 3912, "new": 3924},
+        {"base": 3832, "new": 4016},
+        {"base": 3828, "new": 3968},
+        {"base": 3832, "new": 3992},
+        {"base": 3864, "new": 3940},
+        {"base": 3844, "new": 3960},
+        {"base": 3900, "new": 3832},
+        {"base": 3896, "new": 3920},
+        {"base": 3864, "new": 3840},
+        {"base": 3780, "new": 3944},
+        {"base": 3888, "new": 3888},
+        {"base": 3912, "new": 3908}
       ],
       "baseline_median": 3870.0,
       "new_median": 3952.0,
@@ -406,49 +262,16 @@
     }
   },
   "artifacts": [
-    {
-      "path": "interop/lean/Trit/Bulk.lean",
-      "sha256": "6e921700126b5754f20ce4b1f4f21da0e64f52594542242971c71008a485ae5b"
-    },
-    {
-      "path": "interop/lean/Trit/BulkEmit.lean",
-      "sha256": "d4b8c81cb0f1167974f6a2fb71a8581eec18757cdd7f3d43ab7ec7481eda9160"
-    },
-    {
-      "path": "interop/lean/AuditBulk.lean",
-      "sha256": "751be50750cc9e81a85d272724d6aa4fdc70f3dd67443ca1e3c57f4f472639cb"
-    },
-    {
-      "path": "interop/lean/Main.lean",
-      "sha256": "fb2549f85e50c190669c0882fe2a226264a1898e9b842f2c7ce299e4e75ce76e"
-    },
-    {
-      "path": "interop/vectors/bulk.json",
-      "sha256": "c099d27670e408f4737906356506a4d127ae6d5c10be4ce2941259e410979daa"
-    },
-    {
-      "path": "interop/runner/src/bridge.rs",
-      "sha256": "94390094be7ae648e06e954ae88af1b6019d66f818ea3cbc255d5078a34e9d5d"
-    },
-    {
-      "path": "interop/runner/src/bulk.rs",
-      "sha256": "dcd3debae4cbbb360b3dc7ec80e423f9ebdab5b97fdeeb3c70c15869dea60a83"
-    },
-    {
-      "path": "interop/runner/src/stress.rs",
-      "sha256": "6043f52bf1eb0820dbdf56b22f835aa8506be09181737a90bad537483fc02b50"
-    },
-    {
-      "path": "interop/runner/tests/bulk_bridge.rs",
-      "sha256": "836ea90bc225412facb957ef2f636ea5af6770e1f3f59872322b23240f0c169f"
-    },
-    {
-      "path": "docs/specs/TRIVEC-REFINEMENT.md",
-      "sha256": "acebe8d741ec410a4f9e210f8b5319164f2b4aeadd00e05a9c285e6a2d5cbb92"
-    },
-    {
-      "path": "interop/runner/Cargo.lock",
-      "sha256": "4c1f0db8d72d3680c64522087e69d1f0340236181171cc24d68e0de8b9d9cb1f"
-    }
+    {"path": "interop/lean/Trit/Bulk.lean", "sha256": "6e921700126b5754f20ce4b1f4f21da0e64f52594542242971c71008a485ae5b"},
+    {"path": "interop/lean/Trit/BulkEmit.lean", "sha256": "d4b8c81cb0f1167974f6a2fb71a8581eec18757cdd7f3d43ab7ec7481eda9160"},
+    {"path": "interop/lean/AuditBulk.lean", "sha256": "751be50750cc9e81a85d272724d6aa4fdc70f3dd67443ca1e3c57f4f472639cb"},
+    {"path": "interop/lean/Main.lean", "sha256": "fb2549f85e50c190669c0882fe2a226264a1898e9b842f2c7ce299e4e75ce76e"},
+    {"path": "interop/vectors/bulk.json", "sha256": "c099d27670e408f4737906356506a4d127ae6d5c10be4ce2941259e410979daa"},
+    {"path": "interop/runner/src/bridge.rs", "sha256": "94390094be7ae648e06e954ae88af1b6019d66f818ea3cbc255d5078a34e9d5d"},
+    {"path": "interop/runner/src/bulk.rs", "sha256": "2ec421fec3988a0f52837b1c9da87daaa49ec711eb9572eb1928c33b70ea84ed"},
+    {"path": "interop/runner/src/stress.rs", "sha256": "3033c1c8c36097504d8e7df7d1a2362e285c060c7eeb1be030896fe98dc71c05"},
+    {"path": "interop/runner/tests/bulk_bridge.rs", "sha256": "836ea90bc225412facb957ef2f636ea5af6770e1f3f59872322b23240f0c169f"},
+    {"path": "docs/specs/TRIVEC-REFINEMENT.md", "sha256": "acebe8d741ec410a4f9e210f8b5319164f2b4aeadd00e05a9c285e6a2d5cbb92"},
+    {"path": "interop/runner/Cargo.lock", "sha256": "4c1f0db8d72d3680c64522087e69d1f0340236181171cc24d68e0de8b9d9cb1f"}
   ]
 }
