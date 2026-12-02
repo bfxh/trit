@@ -51,6 +51,34 @@ fn sleep_argv() -> (String, Vec<String>) {
     }
 }
 
+/// 往 stdout 直写一个非法 UTF-8 字节（0xFF），绕开任何码页转码。
+fn garbage_argv() -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell".into(),
+            vec![
+                "-NoProfile".into(),
+                "-Command".into(),
+                "[Console]::OpenStandardOutput().Write([byte[]](255), 0, 1)".into(),
+            ],
+        )
+    } else {
+        ("sh".into(), vec!["-c".into(), "printf '\\377'".into()])
+    }
+}
+
+/// 什么都不往 stdout 写的命令，用来钉住 `empty` 与 `not-utf8` 的分界。
+fn silent_argv() -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell".into(),
+            vec!["-NoProfile".into(), "-Command".into(), "exit 0".into()],
+        )
+    } else {
+        ("sh".into(), vec!["-c".into(), "cat >/dev/null".into()])
+    }
+}
+
 #[test]
 fn command_rewriter_pipes_stdin_to_stdout() {
     let (prog, args) = echo_argv();
@@ -62,6 +90,21 @@ fn command_rewriter_pipes_stdin_to_stdout() {
     )
     .unwrap();
     assert_eq!(out, "pytest -q got 42 passed");
+}
+
+#[test]
+fn command_rewriter_reports_non_utf8_stdout_as_not_utf8() {
+    let (prog, args) = garbage_argv();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    // 曾经这里报的是 `empty: 重写器没有输出`——明明有字节，只是不是 UTF-8。
+    assert!(err.starts_with("not-utf8:"), "{err}");
+}
+
+#[test]
+fn command_rewriter_keeps_empty_for_a_truly_quiet_child() {
+    let (prog, args) = silent_argv();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    assert!(err.starts_with("empty:"), "{err}");
 }
 
 #[test]

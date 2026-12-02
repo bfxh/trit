@@ -1881,6 +1881,25 @@
       "run": "python scripts/self_update.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C100",
+      "title": "trit-data 外部重写器：stdout 不是 UTF-8 报 not-utf8，不再冒充 empty",
+      "kind": "cmd",
+      "covers": [
+        "L192"
+      ],
+      "scope": [
+        "crates/trit-data/src/rewrite/command.rs",
+        "crates/trit-data/src/rewrite/command_tests.rs",
+        "crates/trit-data/tests/rewrite_cli.rs"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:54:27+08:00",
+      "run": "cargo test -q -p trit-data --locked",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"

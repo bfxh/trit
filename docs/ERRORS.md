@@ -40,6 +40,7 @@
 | L46 | `ledger report` 判红：期望 `wall: 5s`，实得 `wall: 5.0s` | `[math]::Round(5.0,2)` 打印 `5`，python `round(5.0,2)` 打印 `5.0`。**同一个数，两种文字** | 墙钟总时长也走 `fmt_num()`（整数值输出整数形态），与 token 侧一致 | H3 |
 | L47 | 故意写进陷阱行，`constraints` 仍报 `clean` | 它只看 **git diff**；fixture 不是真仓库 → 永远没有 diff → 永远 clean。这是"规则在、日志在、返回 0，但判断对象不是它以为的那个"的典型样本 | 拒绝路径的 fixture 先 `git init` + 提交，再改文件 | T6、I 组 |
 | L48 | `bash -c` 里 `command -v pytest` 与登录 shell 结果不一致，同一台机器两种答案 | 非登录 shell 不读 profile，PATH 完全取决于父进程给什么；父进程是工具层拉起的 python，不是一个用户的终端 | 执行面固定为 Git Bash 并按"能否看见目标文件"验证（T10），不去猜 PATH | T10 |
+| L192 | Windows 上全仓唯一红的 `trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`：`rewritten` 恒 0，失败册写的是 `empty: 重写器没有输出`——可重写器明明吐了 817 字节 | 夹具的 PowerShell 重写器用 `[Console]::In.ReadToEnd()` + `Write-Output`，这两条都过控制台码页（中文 Windows cp936），UTF-8 中文进去出来就不是合法 UTF-8；`run_command` 用 `read_to_string` 读 stdout 又把错误丢弃，而 `read_to_string` 报错时 buf 是空的 ⇒「有字节但不是 UTF-8」被谎报成「没输出」，排查方向整个指错 | stdout 改读字节流 + `String::from_utf8`：失败 ⇒ `not-utf8: stdout 有 N 字节，但只有前 M 字节是 UTF-8`，`empty:` 只留给真的一句话没说的子进程；夹具两端显式按 UTF-8 读写裸流（`[Console]::OpenStandardOutput()` + `UTF8Encoding`）。另外 PowerShell 5.1 的 `Stream.Write` 只有「字节数组 + 起点 + 长度」一种重载，只喂一个数组会报 MethodCountCouldNotFindBest ⇒ 子进程 rc=1，第一次复跑差点记成「产品判红」，其实是夹具自己没跑起来 | C100；`command_tests.rs` 两支（非法字节 ⇒ `not-utf8:`、静默 ⇒ 仍 `empty:`，钉住分界）+ `tests/rewrite_cli.rs` 端到端一支；`scripts/mutants/trit-data.json` 新增 5 条：断言抓住 8 / 存活 0（含原有 3 条） |
 ---
 
 ## B. 语义层：判定、边界、缓存——"不报错，只给错结果"

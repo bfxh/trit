@@ -88,7 +88,7 @@ fn fixture_line() -> String {
 fn rewriter(dir: &Path) -> String {
     use std::os::unix::fs::PermissionsExt;
     let path = dir.join("rewriter.sh");
-    let script = "#!/bin/sh\ncase \"$1\" in\n  keep) cat ;;\n  drop) cat >/dev/null; printf 'x' ;;\n  sleep) cat >/dev/null; sleep 5; printf 'x' ;;\nesac\n";
+    let script = "#!/bin/sh\ncase \"$1\" in\n  keep) cat ;;\n  drop) cat >/dev/null; printf 'x' ;;\n  sleep) cat >/dev/null; sleep 5; printf 'x' ;;\n  garbage) cat >/dev/null; printf '\\377' ;;\nesac\n";
     fs::write(&path, script).expect("写重写器");
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("chmod");
     format!("\"{}\"", path.display())
@@ -97,7 +97,22 @@ fn rewriter(dir: &Path) -> String {
 #[cfg(windows)]
 fn rewriter(dir: &Path) -> String {
     let path = dir.join("rewriter.ps1");
-    let script = "param([string]$Mode)\n$text = [Console]::In.ReadToEnd()\nswitch ($Mode) {\n  'keep' { Write-Output $text }\n  'drop' { Write-Output 'x' }\n  'sleep' { Start-Sleep -Seconds 5; Write-Output 'x' }\n}\n";
+    // 两端都按 UTF-8 走裸流：`[Console]::In` / `Write-Output` 会经控制台码页
+    // （中文 Windows cp936、英文 cp437）转码，UTF-8 的中文进去就是非法字节出来。
+    let script = r#"param([string]$Mode)
+$in = New-Object IO.StreamReader([Console]::OpenStandardInput(), (New-Object Text.UTF8Encoding($false, $true)))
+$text = $in.ReadToEnd()
+$raw = [Console]::OpenStandardOutput()
+$out = New-Object IO.StreamWriter($raw, (New-Object Text.UTF8Encoding($false)))
+$out.AutoFlush = $true
+switch ($Mode) {
+  'keep' { $out.Write($text) }
+  'drop' { $text = $null; $out.Write('x') }
+  'sleep' { $text = $null; Start-Sleep -Seconds 5; $out.Write('x') }
+  'garbage' { $text = $null; $out.Flush(); $raw.Write([byte[]](255), 0, 1) }
+}
+$out.Flush()
+"#;
     fs::write(&path, script).expect("写重写器");
     format!("powershell -NoProfile -File \"{}\" -Mode", path.display())
 }
@@ -195,4 +210,30 @@ fn timeout_branch_fails_closed_and_keeps_original() {
     );
     let detail = rewrite.get("detail").and_then(Json::as_str).unwrap_or("");
     assert!(detail.starts_with("timeout:"), "detail={detail}");
+}
+
+/// 重写器吐出非法 UTF-8：必须点名 `not-utf8`，不能再冒充「没有输出」。
+///
+/// 这条在 Windows 上是唯一红的那支的成因：PowerShell 5.1 经控制台码页转码，
+/// 817 字节照样写出来，但 `read_to_string` 报错后 buf 是空的 ⇒ 曾经记成 `empty`。
+#[test]
+fn non_utf8_stdout_is_not_reported_as_empty() {
+    let (dir, input, prefix) = setup("garbage");
+    let out = dir.path().join("out");
+    rewrite(&input, &out, &prefix, "garbage", "30");
+    assert_eq!(count(&out, "rewritten"), 0);
+    assert_eq!(count(&out, "fidelity_failed"), 0);
+    assert_eq!(count(&out, "failed"), 1);
+    let failed = first_failure(&out);
+    let detail = failed
+        .get("rewrite")
+        .and_then(|rewrite| rewrite.get("detail"))
+        .and_then(Json::as_str)
+        .unwrap_or("");
+    assert!(detail.starts_with("not-utf8:"), "detail={detail}");
+    let raw = failed.get("raw").and_then(Json::as_str).unwrap_or("");
+    assert!(
+        raw.contains("重复句子。"),
+        "原文没留在失败册里：fail-closed 失效"
+    );
 }

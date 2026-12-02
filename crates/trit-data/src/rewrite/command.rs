@@ -1,7 +1,7 @@
 //! 外部重写器：命令行解析、进程管道与超时。
 //!
 //! 边界写死在这里：文本走 stdin（UTF-8），结果走 stdout（UTF-8），
-//! 退出码非 0 / 超时 / 空输出一律算失败，调用方据此 fail-closed。
+//! 退出码非 0 / 超时 / 输出不是 UTF-8 / 空输出一律算失败，调用方据此 fail-closed。
 
 use std::io::{BufReader, Read, Write};
 use std::process::Stdio;
@@ -106,8 +106,8 @@ pub fn run_command(
     });
     let reader = child.stdout.take().ok_or("stdout: 无管道")?;
     let out_reader = std::thread::spawn(move || {
-        let mut buf = String::new();
-        let _ = BufReader::new(reader).read_to_string(&mut buf);
+        let mut buf = Vec::new();
+        let _ = BufReader::new(reader).read_to_end(&mut buf);
         buf
     });
     let err_reader = child.stderr.take().ok_or("stderr: 无管道")?;
@@ -130,7 +130,7 @@ pub fn run_command(
         std::thread::sleep(Duration::from_millis(10));
     };
     let _ = writer.join();
-    let out = out_reader.join().unwrap_or_default();
+    let bytes = out_reader.join().unwrap_or_default();
     let err = err_thread.join().unwrap_or_default();
     if status.code() != Some(0) {
         let code = status
@@ -139,6 +139,17 @@ pub fn run_command(
             .unwrap_or_else(|| "signal".into());
         return Err(format!("exit: {code} {}", err.trim()));
     }
+    let out = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(e) => {
+            let valid = e.utf8_error().valid_up_to();
+            let total = e.into_bytes().len();
+            return Err(format!(
+                "not-utf8: stdout 有 {total} 字节，但只有前 {valid} 字节是 UTF-8 \
+                 （重写器须按 UTF-8 写 stdout；Windows PowerShell 默认按控制台码页转码）"
+            ));
+        }
+    };
     let out = out.trim_end_matches(['\n', '\r']).to_string();
     if out.trim().is_empty() {
         return Err("empty: 重写器没有输出".into());

@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+### Fix（trit-data 外部重写器：非 UTF-8 的 stdout 不再冒充「没有输出」）
+
+- 全仓 `cargo test` 在 Windows 上唯一的那支红（`trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`，
+  `rewritten` 恒 0）根因不在保真判定，而在失败分类说谎：夹具的 PowerShell 重写器走 `[Console]::In` / `Write-Output`，
+  这两条管道经控制台码页（中文 Windows cp936）转码，817 字节照样写出来却不是合法 UTF-8；`run_command` 用
+  `read_to_string` 读 stdout 且把错误丢弃，`read_to_string` 一报错 buf 就是空的 ⇒ 落册记成 `empty: 重写器没有输出`。
+  「重写器什么都没打印」和「重写器打印了但编码不对」是两件完全不同的事，被并成了一条，
+  于是这条红在台账里挂了两周、每次都被归给「Windows 上的保真判定偏了」。
+- 改法：stdout 改读字节流，`String::from_utf8` 成功才当文本；失败 ⇒ `not-utf8: stdout 有 N 字节，但只有前 M 字节是
+  UTF-8（重写器须按 UTF-8 写 stdout）`，`empty:` 只留给真的一句话没说的子进程。夹具两端显式按 UTF-8 读写裸流
+  （`[Console]::OpenStandardOutput()` + `UTF8Encoding`），产品代码里的判定口径没动，只把「怎么算失败」说清楚。
+- 顺带查出：PowerShell 5.1 的 `Stream.Write` 只有「字节数组 + 起点 + 长度」这一种重载，只喂一个数组会报
+  MethodCountCouldNotFindBest 并 rc=1——第一版反证因此被记成「产品判红」，其实是夹具自己没跑起来。
+- 反证：`command_tests.rs` 加两支（非法字节 ⇒ `not-utf8:`；静默子进程 ⇒ 仍 `empty:`，钉住分界不能被新分支吞掉）；
+  `tests/rewrite_cli.rs` 加端到端一支（`garbage` 模式 ⇒ `failed=1`、`fidelity_failed=0`、`detail` 前缀 `not-utf8:`、
+  原文仍在 `raw` 里）。登记表 `scripts/mutants/trit-data.json` 加 5 条：冒充 empty、lossy 悄悄吞字节、丢掉解码结果、
+  空输出判定失效、只收第一个字节 ⇒ **断言抓住 8 / 存活 0**（含原有 3 条），每条死在自己点名的测试上，
+  无编译红假杀、无崩溃顶绿。`cargo test -p trit-data` 91+7+1+2+4+1 全绿；`cargo clippy -p trit-data --all-targets -D warnings` rc0；
+  `scripts/test_surface.py` 绿（新增 3 支测试都在判东西）。
+
+
 ### Security（更新链：载荷自带的 cargo 配置不进门、落地前先点名）
 
 - `scripts/self_update.py` 此前只隔离了「载荷脚本执行面」，没隔离「载荷配置读取面」：`git archive`
