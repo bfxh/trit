@@ -2,6 +2,236 @@
 
 ## [Unreleased]
 
+### Fixed（认领台账：漏写 `--paths` 不再静默登记成「整个仓」，整仓声明在 gate 里也算全覆盖）
+
+- `scripts/agent_claims.py claim` 原先只验 `--who/--repo`，不验路径：`--paths` 整个漏掉（或写成
+  `/abs/x`、带盘符的路径、`src/*`）照样登记成功，`list` 里显示成 `(整个仓)`。本机实踩：给一条在飞的 PR
+  扩声明面时漏了 flag，61 条路径被当裸参数丢掉，声明面从 61 个文件静默变成整个仓。
+- 三处口径原本各说各话：库侧 `crates/trit-orch/src/claim/core.rs::normalize_paths` 对空路径集直接
+  `ClaimBlankPath`、对 `/` 开头 / 含 `:` / 含 `..` / `*` 判 `ClaimPathEscape`；`conflicts()` 与
+  `claims_audit.covers()` 把空作用域读成「整个仓」（与谁都重叠）；`gate()` 却因 `scopes=[]` 让
+  `any(...)` 恒假，读成「什么都没占」。同一条声明一边拦所有人、一边谁也不拦——走
+  `agent_verify --claim-gate` 的人读到的是「没人占」，这正是"看着登记过、实际不生效"的形状。
+- 改法：写入侧逐条按库口径验路径（上限常量 `MAX_CLAIM_PATHS=256` / `MAX_PATH_LEN=512` 与库同名），
+  不合格当场拒绝并点名规则与出处；整仓声明这档保留但要显式 `--whole-repo`，不给手滑留口子；
+  `gate()` 按 `overlaps` 的既有口径把空作用域算成全覆盖（库里表达不了这种作用域，共享对拍表里
+  不会出现它，所以这条只补 Python 侧两半的分叉，不动任何能对拍的输入）。
+- 反证：`python scripts/agent_claims.py --self-test` 112 → 129。新用例连**拒绝原因**一起判——
+  `cmd_claim` 里有好几条路都返回 1，只判 rc 时后一道门会替前一道门顶绿（`gate` 两条判三态本身，
+  不判退出码，因为 `unknown` 和 `true` 都返回 0）。变异登记 49 → 55，包复跑全抓；
+  顺带修掉一条被本次改动漂掉的既有锚点（`gate: 别人的声明也算自己的`）。
+- 边界：真实台账 `/d/KF/_handoff/CLAIMS.md` 实测 0 条空路径行，所以 `gate` 那半边补齐不会突然拦住
+  谁；它是把原来隐身的行为显式化，不是新增拦截。`gate` 的三态语义与 Rust 侧对拍表未动。
+### Security（更新链先审后落：判定者不取载荷，门红默认回滚）
+
+- **`scripts/self_update.py --apply` 的判定者此前来自被审的载荷。** 旧顺序是
+  `git merge --ff-only` → `cargo fetch --locked` → 跑 `scripts/*` 门：合并落地的那一刻，
+  门脚本已是刚下来的新内容，等于「上游往 main 合一个 commit，就在你机器上执行它的代码」。
+  现在改成先审后落：新树用 `git archive` 物化成**仓库外**隔离副本，把**更新前树里的**
+  `scripts/` 镜像进副本后在副本里跑门（`cwd=副本` ⇒ 门用 `__file__` 上推的 ROOT 正是新树，
+  跑的却是旧脚本），全绿才快进。隔离建不起来 ⇒ 判红不落地（没审过不等于绿）。
+- **镜像漏了也不退回自判。** `gates_for` 逐字节核对判定者与副本的门脚本，不一致直接
+  判红并记「拒跑（不执行载荷代码）」；只在载荷里出现的新门记「未审」，同样不执行。
+  不用 `git worktree`：worktree 要往主检出的 `.git/worktrees/` 登记、落在仓库内又会被
+  `os.walk(ROOT)` 类门当成自己的内容扫出假红，代价是副本里没有 `.git`（本仓六个门都只读
+  文件，不触发；写进 AUTO-UPDATE §5 未证栏）。
+- **门红默认自动回滚。** 落地后 HEAD 与被审副本不一致、或 `cargo fetch --locked` 判红 ⇒
+  默认 `git reset --hard <旧 SHA>`；`--keep-on-red` 只打印命令、保留现场。更新后主检出又
+  冒出别的改动时**拒绝**自动回滚（不回滚别人的手活），把决定权交回给人。
+- **自测 28 → 47。** 新增夹具在载荷的门脚本里埋雷（执行即写标记文件）：断言标记不存在
+  （载荷脚本从没跑过）、判定时主检出仍是旧 SHA、`seen=True`（审的确实是新树数据）；另有
+  门红不落地、回滚三态（keep-on-red / 自动回滚 / 脏改动拒绝回滚）、隔离建不起来 fail-closed、
+  隔离用完即删。变异反证：去掉镜像 ⇒ 4 项判红，先落地再审 ⇒ 6 项判红，去掉脏守卫 ⇒ 1 项判红；
+  `run_gates(judge=root)` 改成 `judge=q` 是等价变异（镜像后两边逐字节相同），不登记。
+- **边界照旧。** 更新来源仍是 `origin/<base>` 的 Git ref：不验 tag 签名、不看 required
+  checks、不隔离载荷带来的 `.cargo/config.toml`（`cargo fmt`/`cargo fetch` 仍会读它）。
+  落地后的下一次 `--check` 判定的就是当前检出自己——先审后落只堵「落地那一刻」的自判。
+  （required checks 与 tag 签名这半边由下一节的合并证据门补：保护覆盖度判红，签名报读数。）
+
+### Security（合并时证据门：审的 SHA 就是合的 SHA，必需检查真跑过，服务端真拦）
+
+- **`gitflow merge` 此前只看 bucket，不看绿的是哪个 commit。** `gh pr merge` 只受分支保护约束：
+  保护没设或 `strict=false` 时 GitHub 不替你拦，而 `gh pr checks <分支>` 按**分支名**读，读的是
+  「读的那一刻的 head」。审核与按下合并之间有人追一个 commit ⇒ 合进去的那段代码从没跑过门。
+  现在 `watch_and_merge` 在跑 checks 前后各读一次 `headRefOid`（`pr_evidence`），对不上就作废这轮
+  证据、重审一轮；证据读不到（gh 抖动、分支对应多个 PR）只退回旧口径，不把网络问题当判红。
+- **台账点名的 job 整条消失，旧口径是隐形的。** `.github/required-checks.txt` 有 22 条，
+  `listing_problems` 只看见「清单里这些 bucket 都绿」——把 `hazard gate (concurrency/memory)` 改名
+  或删掉，清单里就没这个名字了，等于白送一道门。新增 `green_audit`：必需检查缺席或 `skipping`
+  都算没跑过 ⇒ 判红（矩阵名按 `merge_gate.matrix_covered` 前缀算在场）。`skipping` 对非必需 job 照旧放行。
+- **台账取 base 分支那份，不取 PR 那份。** `required_ledger` 用 `gh api ...?ref=<base>` 读；
+  读本仓工作树只作 gh 读不到时的退路，且退路要写明。取 PR 自带的那份等于让被审代码自己定要求：
+  删两行台账就少两道门——和 §更新链那条同一个「判定者不取载荷」口径。
+- **真 PR 读数不误伤。** #1051（43 条检查）：41 pass + 2 skipping，`skipping` 的正是台账开头
+  明令不许设为必需的 `mutation (full)` 系列 ⇒ `green_audit` 判绿；#1052 那种「分支查不到 PR」
+  走的是原有 `rows` 为空 ⇒ refuse（读不到不等于通过），新门不参与。
+- **服务端那半边：台账说了不算，GitHub 的保护规则才算。** 新增 `protection_evidence` +
+  `protection_problems`——合并前读 `repos/<repo>/branches/<base>/protection`，台账里每条必需检查都得在
+  `required_status_checks.contexts` 里，且 `strict=true`。实测本仓当场判红两条：main 保护 20 条 vs
+  台账 22 条，缺 `security gate (quick, fail-closed)` 与 `alloc guard (limits enforcement)` ⇒ 这两道门
+  红着也合得进去。修法给的是 `python scripts/gitflow.py branch protect --apply`；那道门自己要先证明
+  开着的 PR 上这些 job 真会跑，某个分支读不到 workflow 时它就拒推 ⇒ 缺口当场可能修不上，于是留了只放这一段的
+  口令 `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`（放行时打印口令来源 + 逐条缺口，不给“全放行”钥匙）。
+  保护规则读不到（token 无权、分支没保护、gh 抖动）只说话不拦，和台账同口径。
+- **tag 签名：一定报数，默认不拦。** `remote_tag_evidence` 走 `gh api` 的 `git/ref/tags` + `git/tags`
+  拿 `verification.verified/reason`；本仓读数：最近 3 个 tag（v0.11.0/v0.9.0/v0.8.2）全 `unsigned`，
+  `required_signatures` 关。默认判「不拦但说出口」是有原因的：`scripts/release.py` 当时用 `git tag -a`
+  （不带 `-s`），历史 tag 一个都没签，直接判红就是一把永远关不上的门。升级为拦只有两条路——服务端开了
+  `required_signatures`（那时它是已生效的要求），或加 `--require-signed-tags`。签名一律读服务端，不碰本机
+  gpg：这台机 `user.signingkey` 未设、gpg-agent 挂着陈旧锁，`git log --format=%G?` / `git verify-tag`
+  会把整条命令卡死（本轮实测各挂一次）。（这一条已被下一节升级：`release.py` 默认 `-s`，
+  历史未签名 tag 由 base 分支上的豁免名单交代。）
+- **判据抽成 `scripts/merge_gate.py`。** 补完服务端那半边后 gitflow 是 3056 行，越过
+  `docs/engineering/GIT-LOW-CONFLICT.md` 的「一个模块一个文件，避免 3000 行单文件」口径。搬过去的是
+  10 条纯判据（`verdict`/`listing_problems`/`green_audit`/`matrix_covered`/`ledger_note`/
+  `protection_problems`/`server_note_src`/`tag_gate`/`tag_enforce`/`protection_gap_pass`），
+  `gh` 读数与轮询留在 gitflow ⇒ 2902 行。搬家不改判定：函数体逐字节搬，23 条变异跟着换登记册
+  （`scripts__merge_gate.py.json`：gitflow 110 / merge_gate 23，合计仍是 133）；新模块自带 36 条自测
+  （`python scripts/merge_gate.py --self-test`，接成全仓的 `SV2`），gitflow 的 220 条一条没少。
+  第一版搬完门报 **存活 6**：三条是 gitflow 里残留的死常量 `CHECK_STATES_OK`（两份定义，改的是没人读的那份），
+  三条是判据搬到新文件后只剩集成断言在跑——补上 bucket 口径逐值、空名字点名、空 bucket 算未跑完、
+  放行口令三条（含 `ALLOW_PROTECTION_GAP` 环境面）才全抓。
+  拆在这里不是为了好看：判据是纯函数才能逐条喂反证，混在网络代码里就只能靠真跑碰运气。
+- **自测 168 → 183 → 220，变异登记 112 → 117 → 133。** 上一段新增 15 条判据（缺席/改名/矩阵/skipping/
+  台账来源/base 钉 ref/SHA 复检）；本段再加 37 条（保护覆盖、strict、空 contexts 汇总、规则读不到、
+  tag 附注/轻量分流、验签与放行口令、base 读不到要声明、CLI 参数透传、两条集成判红/放行）。
+  16 条变异逐条拆掉都判红，无存活；无等价变异待披露。另修一处既有崩溃：
+  `pr_sync --dry-run` 的冲突原文打印引用了早已改名的 `tree`（pyflakes 抓到，走到即 NameError）。
+- **拦路证明按分支名取 workflow，对 fork PR 必然误判。** `branch protect --apply` 一直在拒推，理由是
+  「#1052（feat/hardware-h1-h2）读不到 workflow」——而 #1052 是 fork PR（head 在 `bamboo-echo/trit`），
+  那个分支名在 base 仓根本不存在（`gh api repos/bfxh/trit/branches/feat/hardware-h1-h2` ⇒ 404），
+  `remote_workflow_jobs` 用 `?ref=<分支名>` 去读必然读不到。于是「防止把别人 PR 卡死」的证明自己成了
+  卡死修复的原因，还把「我取错了 ref」说成「这个 head 上没有这些 job」。现在 `open_pr_list` 多读一个
+  `headRefOid`，拦路证明与 dict 索引都按 head commit 走（`ref = oid or branch`，读不到才退回分支名），
+  拦路点名带 `分支名@sha8` 便于对账。三条取法实测都能读到 11 个 workflow 文件（base+SHA、
+  base+`refs/pull/1052/head`、fork+分支名），选 base+SHA 是因为它不依赖 fork 的可见性，而且读的正是 CI
+  要跑的那个 commit。自测 220 → 224，变异登记 133 → 137（gitflow 110 → 114）。
+
+### Security（发版锚点：tag 必须签名，历史那批未签名的逐条交代）
+
+- **`scripts/release.py` 打的默认是签名附注 tag（`git tag -s`）**。此前是 `git tag -a`，而远端已发布的
+  6 个 tag 读回来连附注都不是——全是轻量 tag，直接指向 commit，没有任何签名块。签不了就**拒绝**而不是
+  静默退回 `-a`：没配 `user.signingkey`、`gpg.format=ssh` 但私钥文件不在、或签名命令不返回，三种都在
+  建 tag **之前**判掉并给修法。这台机上 gpg 路径实测一调就挂（陈旧 gpg-agent 锁），所以签名口径写死成
+  ssh：`git config --global gpg.format ssh && git config --global user.signingkey ~/.ssh/id_ed25519`。
+  真正执行走 `tools/proc_tree.py` + 60 秒超时：卡死连进程树一起收，不留半个 tag，也不留一个烧核的孙子进程。
+  有意留一个未签名 tag 要显式 `--allow-unsigned`，它会把代价打在输出里（开了 `required_signatures`
+  之后这种 tag 过不了合并门）。
+- **历史未签名 tag 的交代方式是一份名单，不是重写历史。** 新增 `.github/legacy-unsigned-tags.txt`
+  （逐条列出 `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0 archive/orchestration-core-2026-11-03`）：合并门在
+  `required_signatures` 开着时按硬门判 tag，但名单里的名字放行并说明「历史遗留」，名单外的未签名 tag
+  照拦。读的是 **base 分支那份**（`gh api ...?ref=<base>`），PR 里删一行等于给自己发豁免，不算——
+  同 `required_ledger` 的「判定者不取载荷」。名单里的 tag 若哪天能验签了，门会提醒「这行可以删了」，
+  免得豁免名单烂在原地。
+- **名单读不到不塌成一个状态**（三态口径同保护规则）：`read`＝文件在（空名单＝严格，照拦）；
+  `missing`＝确实 404 ⇒ 判红并给修法（要求签名却无处交代历史）；`unreadable`＝gh 抖动/无权 ⇒ 这轮
+  tag 只报数并明说「这不是绿」——把所有人的合并卡在一次网络故障上不是安全，是事故。`--require-signed-tags`
+  点名要拦时不认「读不到」的退路，按空名单硬判。
+- **`branch protect` 现在会带着 `required_signatures` 一起写，并回读核对。** 加 `--require-signed-commits`
+  ⇒ PUT 里写 `true`，写完 GET `protection/required_signatures` 对一遍：PUT 200 不等于生效（schema 被忽略
+  或 token 无权时 GitHub 照收不改），读不回或不一致都判红并给回滚点。不加这个开关时**沿用服务端现值**——
+  `PUT /protection` 是全量替换，早先的 body 里根本没有 `required_signatures` 这个键，任何一次普通的
+  `branch protect --apply` 都会把刚开的签名门静默关掉，这是个不写下来就不会有人发现的耐久洞。
+  只给开关不配 `--apply` 时明说「这里只报了现状态」。
+- **升级的次序是硬约束**：名单文件与判据先合进 main，再 `python scripts/gitflow.py branch protect main
+  --require-signed-commits --apply`。反过来做，`required_signatures` 一生效，当天所有合并都会因那 6 个
+  历史 tag 判红——而这正是「一把永远关不上的门」的原始形状。服务端这侧本轮**没动**（`required_signatures`
+  仍关，实测读数见 `docs/engineering/AUTO-UPDATE.md` §4）。
+- **反证与账**：自测 release 21 → 25、merge_gate 36 → 46、gitflow 224 → 248；变异登记
+  release 4 → 11、merge_gate 23 → 30、gitflow 114 → 124。第一轮复跑 **160 抓 / 4 存活**，
+  四条都是“断言没咬住”而不是“规则没生效”：读不回那条只判了 rc（换条消息也照样红）、
+  dry-run 的开关文案没人断言、`protect` 不写服务端时的免责声明没人断言、`release.py` 的
+  semver 前置检查在自测里没有非 semver 的入口——四处补的都是断言，不是产品代码。
+  第二轮 **163 抓 / 1 存活**，暴露的是同一类毛病的另一半：`版本不符时拒绝` 只判 `rc=2`，
+  而没配密钥那条路也返回 2，所以把「tag 版本 ≠ Cargo.toml 版本」这道检查整句删掉，自测照绿。
+  改成连拒绝原因一起判（`expect_refuse`：rc + 文案），并给 semver 前置补一条变异，
+  第三轮复跑 **165 抓 / 0 存活**。等价变异不登记并披露：
+  `legacy_unsigned_tags` 里「本地工作树退路」的 `and not missing` 分支（夹具的 repo 名不等于本仓，
+  走到不了）、`sig_state` 只进文案不进判据。顺手修两处锚点漂移：`self-update: apply 不落地` 因
+  `apply()` 缩进变化失配（本次改动造成，已重锚）；另有 10 条 main 上就存在的漂移
+  （`trit-circuit` 9 条指向拆分前的 `src/coverage.rs`/`src/sat_cnf.rs`，`trit-build` 1 条指向
+  `src/cache.rs`）——不是本步引入，登记进 LEDGER 另行处理。
+- **变异门复跑期间，别的校验读数不可信。** `mutation_check.py` 是**逐条就地改工作树**再按字节
+  还原（`scripts/.mutation-check.lock/` 只挡门与门并发，不挡观察者）。这次并行跑了一次
+  `gitflow.py --self-test`，读到的是 `want_sign = False` 的变异态：那轮报的是 248/248 绿，
+  而同一时刻另一个读数里同一行是红的。所以口径定成**复跑独占工作树**：门跑期间不再并行跑
+  任何读 `scripts/` 的校验，跑完先确认锁已释放、再复测一遍受影响的那几条。
+
+### Fixed（落盘原子性、跨进程锁、超时杀进程树：三类同源缺陷全仓清扫）
+
+- **A 改名前先删目标。** `std::fs::rename` 在 Windows 走 `MoveFileExW` +
+  `MOVEFILE_REPLACE_EXISTING`，目标存在也能直接换；「换不上就删目标再换」会在删与换
+  之间留下读者看到文件消失的空窗，并发写者还会互删对方刚写好的工件。新增
+  `crates/trit-orch/src/io_atomic.rs::replace_file`（直接换 + Windows 共享冲突有界重试 +
+  失败清临时文件），`delivery.rs`、`shadow/store.rs`、`trace_store/anchor.rs`、
+  `trace_store/watermark.rs`、`tritdb_backend/cas_anchor.rs` 五处改走它；
+  `trit-wspace` 的 `cli/fsutil.rs` 拆出 `cli/fsutil/replace.rs`，`safetensors.rs` 改调
+  `cli::atomic_write_bytes`；`trit-build` 的 `store/stream.rs::write_atomic` 同口径
+  （`HashingWriter` 拆到 `store/stream_hash.rs` 守预算），`build.rs` 与
+  `build/cache_verify.rs` 的缓存清单从裸 `fs::write` 改走 `write_atomic`，
+  `decode/mod.rs` 补上原子落盘。保留不动的两处：`trace_store/legacy.rs` 与
+  `effects/persist/backup.rs` 是「改名留 `.bak`、失败回滚」的备份口，`load` 会回落，
+  不是删目标。
+- **B 跨进程锁按 mtime 抢活锁。** 旧实现 `create_new` 建锁 + 年龄回收：持有者只要活过
+  阈值（trit-orch 300 s / trit-wspace 600 s）就被别的进程判成陈旧并删锁，两个写者能
+  同时读-改-写同一工件。改用 `std::fs::File::try_lock`（Rust 1.89 稳定，Windows
+  `LockFileEx` / POSIX `flock`）：`trit-orch/src/trace_store/lock.rs`（`lock_support.rs`
+  删掉年龄回收）与 `trit-wspace/src/cli/lock.rs`。`Drop` 只 `unlock`、**不删 `.lock`**
+  ——空锁文件是「打开→加锁」的会合点，删它才制造空窗；文件里的 `pid=`/`unix_ms=` 只
+  用于超时报错诊断，Windows 排他锁挡住读时如实报「持有者未知」，不猜持有者。
+  核对后保留：`trit-schedule/src/checkpoint` 的锁目录要破锁必须先用平台命令探到
+  `process_alive(pid) == false`，只有「无持有者记录」的目录才看年龄，且破锁是改名隔离
+  （`.lock.reap-*`）不是删除——不属于本类缺陷。
+- **C 超时只杀直接子进程。** `subprocess.run(..., timeout=N)` 到期只杀外壳，孙进程继续
+  占临时目录与容量租约，而 `docs/engineering/AGENT-STABILITY.md` 早已写「超时会杀进程树」。
+  新增共用实现口 `tools/proc_tree.py`（Windows `taskkill /T /F`，POSIX 新 session +
+  `killpg`，带「同组子进程不得打死调用方」的护栏）并接进 `checks.py`/`cmd_driver.py`/
+  `security_gate.py`/`sandbox_run.py`/`agent_verify.py`/`stability_probe.py`/
+  `subagent_dispatch.py`/`agent_bench.py`/`model_router.py`/`lsp_registry.py`/`simchain.py`/
+  `capacity_lease.py`/`scripts/depth_sweep.py`。`scripts/mutation_check.py` 与
+  `tools/run_caps.py` 各有一份等价实现，没有并轨（前者挪动会打乱它自己的变异登记表基线，
+  后者自己 `os.setsid()` 后按进程组杀）。
+- 测试判据跟着换：释放的判据从「`.lock` 消失」改成「别的进程能再拿到独占锁」——
+  `trit-orch/tests/ledger_cross_process.rs`（夹具拆到 `tests/ledger_cross_process/support.rs`）、
+  `trit-wspace/tests/lock.rs`（3 条）与新增 `tests/lock_age.rs`（2 条：年龄不构成抢占
+  活锁的理由；陈旧且无持有者的锁仍可取得）。新增 `io_atomic` 2 条单测（目标存在时整文件
+  换成功；换失败时目标不被清空）与 `trace_store/lock_age_test.rs`（活锁不被年龄回收）。
+  `tools/proc_tree.py --self-test` 7 项，含孙进程心跳停止判据。
+- 对外契约变化：`trit-wspace` 的 `--out`/`--log` 不再删除 `.lock` 文件，陈旧锁判定不再看
+  mtime；`docs/research/WSP-WRITE-LOCK.md` 按 Windows 10.0.28000 复测更新（5 个并发
+  `patch` 写同一 `--out`：5/5 成功，6 个 `.lock` 留在原地且都已释放）。
+- **`io_atomic` 的两条单测撞在同一个临时目录里（本机绿、CI 只有 Linux 红）**：夹具按 pid 分目录，
+  两条测试又在里面写同一个 `ledger.json`；同一二进制里的测试是并发线程，`fs::write` 的
+  「先截断再写」窗口让另一条测试读到空文件，于是「换失败不动目标」被读成「换失败清空了目标」。
+  改成 `dir("swap")` / `dir("fail")` 各占一个目录。判据本身没动，也不该动——它抓的是真行为。
+- 台账：`scripts/module_budget_baseline.json` 新登记 7 个文件、收紧 11 条，唯一的抬高是
+  `crates/trit-orch/src/lib.rs` 34→35——只多了一行 `mod io_atomic;` 声明，没有内容增长。
+  `scripts/god_object_surface.json` 补登记 3 条（`stream_hash.rs` 的 `HashingWriter` type+impl、
+  `io_atomic.rs` 的 `Dir`，都是 0 面）：职责面棘轮要求**扫到的每个 key 都在台账里**，新类型没登记
+  就判红——本机当初在别的分支上跑，所以没看见（CI 三个 job 一起红在这一条）。
+- 顺手同步的既有断言漂移（HEAD 即红，不是本次改动引入）：`tools/selftest.ps1` 的 I2b/AC23c
+  顺序串缺 `task-evidence`（任务门加步时没同步顺序断言，正是 `docs/ERRORS.md` L98 那条坑的
+  第二个身位）；AN1 把 `model_router.py` 的自测项数写死成 `16/16` 而实现早已是 19 项，改成
+  捕获 `(\d+)/(\d+)` 比相等；AL36 的夹具 `git init` 后由 run 命令写出嵌套 `__pycache__`，
+  而 `tools/journal.py::walk_files` 的跳过规则只剪顶层目录，两枚 `.pyc` 被判成未声明变更 →
+  在自测入口钉 `PYTHONDONTWRITEBYTECODE=1`，本机与 CI 同口径（`docs/ERRORS.md` L98 同类：
+  断言结果跟着本机 Python 设置漂移）。
+- `.agent/terms.json` 里 6 条锚点随本次行号漂移重登记（`failed`、`declared`×2、`wall`、
+  `verdict` 在 `tools/agent_verify.py`，`owner_root` 在 `tools/checks.py`）：引文逐字未变，
+  只挪行号，`--reason` 已进注册表历史。
+- 验证（Rust）：`cargo test --workspace` 77 套 1127 passed / 2 ignored，唯一红
+  `trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`（`rewritten` 计数 0）
+  是既有项——单独复跑同形状，且 `crates/trit-data` 只依赖 `trit-log`/`trit-core`/`trit-learn`，
+  这四个 crate 都不在本次改动面上。`cargo fmt -p trit-orch -p trit-build -p trit-wspace --check`
+  干净，`cargo clippy` 同三 crate `--all-targets -- -D warnings` rc0。
+- 验证（工具与门）：`pwsh tools/selftest.ps1` 717 项 = 714 passed / 3 failed / 0 skipped，
+  3 条红（AT1/AT2/AU2）全部红在缺 `openpyxl`（XLSX 任务的硬依赖，CI 里
+  `pip install openpyxl==3.1.5`）；`python tools/stability_probe.py self-test` 38/38、
+  `python tools/proc_tree.py --self-test` 7/7、`python tools/terminology.py check --root .`
+  drift=0、`python scripts/module_budget.py` 1992 文件 debt=0、`python scripts/test_surface.py`
+  绿、`python -I scripts/docs_hygiene.py` rc0、`python scripts/doc_pointers.py` OK、
+  `python scripts/sync_handoff_snapshot.py --check` OK。
+
 ### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
 
 - 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认

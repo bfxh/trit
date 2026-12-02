@@ -53,14 +53,8 @@ pub(super) fn write_head(
     temporary.push(format!(".{}.{}.tmp", std::process::id(), serial));
     let temporary = PathBuf::from(temporary);
     std::fs::write(&temporary, anchor.encode()).map_err(|error| io(&temporary, error))?;
-    match std::fs::rename(&temporary, &path) {
-        Ok(()) => Ok(path),
-        Err(_) => {
-            let _ = std::fs::remove_file(&path);
-            std::fs::rename(&temporary, &path).map_err(|error| io(&path, error))?;
-            Ok(path)
-        }
-    }
+    crate::io_atomic::replace_file(&temporary, &path).map_err(|error| io(&path, error))?;
+    Ok(path)
 }
 
 fn io(path: &Path, error: std::io::Error) -> Error {

@@ -139,8 +139,17 @@ python tools/stability_probe.py self-test
   `distinct_outputs` 变大；这可能是真实 nondeterminism，也可能只是日志噪声。
   清单可以显式 `require_identical_output=false`，但报告仍记录
   `distinct_outputs`，不能假装输出一致。
-- **超时会杀进程树。** Windows 用 `taskkill /T /F`，POSIX 用新 session +
-  `killpg`；避免 shell 退出后子进程继续跑、占住临时目录。
+- **超时会杀进程树。** 共用的实现口是 `tools/proc_tree.py`（Windows
+  `taskkill /PID x /T /F`，POSIX 新 session + `killpg`），本工具的超时路径与
+  `checks.py`/`cmd_driver.py`/`security_gate.py`/`sandbox_run.py`/`agent_verify.py`/
+  `lsp_registry.py`/`simchain.py`/`subagent_dispatch.py`/`agent_bench.py`/
+  `model_router.py`/`capacity_lease.py`/`scripts/depth_sweep.py` 共用它。
+  `subprocess.run(..., timeout=N)` 自己只杀直接子进程，孙进程会继续占着临时目录与
+  容量租约——这句承诺此前只有本工具兑现。另有两处**等价但独立**的实现没有并进来：
+  `scripts/mutation_check.py::kill_tree`（变异门自带，还多一条 `proc_gone` 僵尸判据，
+  挪走会打乱它的变异登记表基线）与 `tools/run_caps.py`（自己 `os.setsid()` 后按进程组
+  杀）。边界：用第二次 `setsid()` 主动脱离进程组的孙进程，`killpg` 打不到
+  （Windows 的 `/T` 按父子关系走，仍能打到）。
 - **命令是信任边界。** 清单里的 `command` 会被 shell 执行；接进 `agent_verify`
   时会先过 `policy.py`，但 policy 允许不等于副作用安全。只对受信任的仓库/清单
   运行，不要把外部输入直接拼进清单。报告会原样记录 `command`，不要把 token/
@@ -193,9 +202,16 @@ python tools/stability_probe.py \
   `require_identical_output=false` 等分支。冷启动/预热分支直接构造运行样本喂
   `_classify`，不靠真实 sleep 计时；真实探针执行由 ST2-ST6 覆盖。
 - `tools/selftest.ps1` 的 `ST1`：把探针自测接进全仓自测（当前 38 项）；
+  `ST1b`：`tools/proc_tree.py --self-test`（7 项，含孙进程心跳停止与同组子进程判据）；
   `ST2-ST6`：稳定通过进入 run、确定性失败拒绝、flaky 拒绝、`--no-stability`
-  跳过、清单命令被 policy 拒绝时不执行探针。全仓当前 **716 passed / 0 failed /
-  0 skipped**（Python 全仓；DeliveryReceipt 的 6 项在
+  跳过、清单命令被 policy 拒绝时不执行探针。全仓当前 **721 项：实测本机 718 passed /
+  3 failed / 0 skipped**（Python 全仓；那 3 条是 AT1/AT2/AU2 的 XLSX 任务，本机缺
+  `openpyxl` ⇒ `tools/work_bench.py` 直接抛 RuntimeError，CI 用 `pip install openpyxl==3.1.5` 提供；
+  本步新增 `SU1`（`scripts/self_update.py` 先审后落）、`SV1`（`scripts/gitflow.py` 合并证据门，
+  自身 248 条）、`SV2`（`scripts/merge_gate.py` 判据本体，自身 46 条）与 `SV3`
+  （`scripts/release.py` 发版/签名 tag，自身 25 条）——这四条在全仓 721 里
+  各只算 1 条，括号里的条数是被调模块自己 `--self-test` 的输出，不是 721 的构成项；
+  DeliveryReceipt 的 6 项在
   `cargo test -p trit-orch --test delivery --test delivery_cli --test delivery_check` 里单独跑）。
 
 ## 不做什么
