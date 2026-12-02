@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""合并证据门的纯判据：给读数，出判决，不碰网络。
+
+从 `gitflow.py` 抽出：抽出来之前那份 3056 行，越过 `docs/engineering/GIT-LOW-CONFLICT.md` 的
+“一个模块一个文件，避免 3000 行单文件”口径（搬完是 2900 行）。这里每条判据都只吃已经读回来的数据 ⇒
+可以用合成数据逐条反证，不需要真去问 GitHub；`gh` 读数与轮询留在 gitflow。
+
+口径两条，别在改动时弄丢：
+  - 读不到不等于通过，但偶发读失败只说话不拦（否则会把别人的合并卡死）；
+  - 判定者不取载荷：台账取 base 分支那份，保护规则取 base 那份。
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+CHECK_STATES_OK = {"pass", "skipping"}
+CHECK_STATES_PENDING = {"pending", "running", "queued", ""}
+
+
+def ledger_note(required: list[str], src: str) -> str:
+    """台账为空时要说的话：空清单不等于没要求，必须说出口，不许静默按 bucket 放行。"""
+    return "" if required else "注意：" + src + " ⇒ 这轮只按 bucket 判，没跑的检查不拦（这不是绿）"
+
+
+def listing_problems(rows: list[dict]) -> list[str]:
+    """所有"没通过"的检查（按 bucket 口径）。
+
+    为什么合并前还要自己看一遍：`gh pr merge` 只受**分支保护**约束。像
+    `bfxh/trit-immune` 那样没设保护的仓，红着也照样合得进去（master 就是这么被弄红的）。
+    `skipping` 放行是故意的——非必需的 job 没跑不该拦合并；必需检查没跑由 `green_audit` 判红。
+    """
+    problems = []
+    for row in rows:
+        name = (row.get("name") or "").strip() or "(无名检查)"
+        state = (row.get("bucket") or "").strip().lower()
+        if state not in CHECK_STATES_OK:
+            problems.append(name + "=" + (state or "未知状态"))
+    return problems
+
+
+def green_audit(rows: list[dict], required: list[str]) -> list[str]:
+    """台账点名的每条检查必须**在场且真跑过**；缺席与被跳过都算没审。
+
+    这是合并链上唯一能被 PR 自己拆掉的一环：把 ci.yml 里 `hazard gate` 改名或删掉，
+    checks 清单里就再没有这个名字，`listing_problems` 只看见“剩下的都绿”⇒ 放行。
+    `skipping` 对非必需 job 无害（见 `listing_problems`），对必需 job 就是没跑：
+    ci.yml 里这些 job 没有 job 级 `if:`，正常 PR 不该出现 skipping，出现了就是有人给门加了条件。
+    """
+    seen = {(row.get("name") or "").strip(): (row.get("bucket") or "").strip().lower()
+            for row in rows}
+    problems: list[str] = []
+    for name in required:
+        bucket = seen.get(name)
+        if bucket is None:
+            if name in matrix_covered(name, set(seen)):
+                continue
+            problems.append(f"必需检查 {name} 没出现在清单里（job 被改名或删了？）")
+        elif bucket != "pass":
+            problems.append(f"必需检查 {name} = {bucket or '未知状态'}（没跑不等于通过）")
+    return problems
+
+
+def verdict(rows: list[dict], state: str, required: list[str] | None = None) -> tuple[str, list[str]]:
+    """一轮 checks 读数的决定：("wait"|"refuse"|"merge", 说明)。
+
+    抽成纯函数是因为这几条分支只有在合成数据下才测得住：`state == "none"` 是刚 push 的竞态（要等）、
+    `rows` 为空是**读不到**（要拒——读不到不等于通过）、有 pending 要等，其余按 bucket 判。
+    留在网络代码里的一串 if 就只能靠真跑碰运气。
+
+    `required` 传台账 ⇒ 额外审“点名过的门有没有真跑”；不传（None）⇒ 维持旧口径只看 bucket。
+    """
+    if state == "none":
+        return "wait", ["检查还没注册"]
+    if not rows:
+        return "refuse", ["读不到 checks 清单：" + (state or "空返回") + "（读不到不等于通过）"]
+    if any((row.get("bucket") or "").strip().lower() in CHECK_STATES_PENDING for row in rows):
+        return "wait", ["还有检查在跑"]
+    problems = listing_problems(rows) + green_audit(rows, required or [])
+    if problems:
+        return "refuse", problems
+    return "merge", []
+
+
+def protection_problems(required: list[str], rule: dict, src: str) -> tuple[list[str], list[str]]:
+    """台账 vs 服务端：点名的门必须真在 `required_status_checks.contexts` 里，且 `strict` 得开。
+
+    这两条都是“绿了也不等于 GitHub 拦过”：contexts 少一条 ⇒ 那道门红着也合得进去；
+    strict=false ⇒ 审核之后有人再推一刀也照样合（审的 commit ≠ 合进去的 commit）。
+    读不到只说话不拦——偶发的 gh 失败不该把别人的合并卡死（和台账同口径）。
+    """
+    if not rule:
+        return [], ["注意：" + src + " ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]
+    status = rule.get("required_status_checks") or {}
+    contexts = [str(item).strip() for item in (status.get("contexts") or []) if str(item).strip()]
+    problems: list[str] = []
+    if required and not contexts:
+        problems.append(f"保护里 contexts 是空的，台账却有 {len(required)} 条 ⇒ GitHub 一条都不拦"
+                        "（修：python scripts/gitflow.py branch protect --apply）")
+    else:
+        for name in required:
+            if name not in contexts:
+                problems.append(f"必需检查 {name} 不在 {src} 的 contexts 里 ⇒ 它红了 GitHub 照样让合"
+                                "（修：python scripts/gitflow.py branch protect --apply）")
+    if not bool(status.get("strict")):
+        problems.append(f"{src} 的 strict=false ⇒ 分支落后主干也能合（审的 commit ≠ 合进去的 commit）")
+    notes = [] if required else [f"台账为空 ⇒ 服务端覆盖度无从比对（保护里有 {len(contexts)} 条）"]
+    return problems, notes
+
+
+def server_note_src(base_ref: str) -> str:
+    """base 分支读不到时要说的话：服务端那半边没审，必须说出口（和 `ledger_note` 同形状）。
+
+    没有 base 分支名就没有保护规则可读，也没有 tag 可验——但 bucket 和台账在场这两条本地判据照跑
+    （head SHA 和 base 分支是同一次 `gh pr list` 读的，这一次多半也一起没了），所以不能判红，
+    也不能安静地当成“服务端没问题”。
+    """
+    return "" if base_ref else ("注意：base 分支读不到 ⇒ 服务端那半边（保护覆盖 + tag 签名）"
+                                "这轮没审，本地判据照跑（bucket + 台账在场，这不是绿）")
+
+
+def tag_gate(tags: list[dict], src: str, enforce: bool, legacy: list[str] | None = None,
+             legacy_state: str = "read", legacy_src: str = "") -> tuple[list[str], list[str]]:
+    """tag 签名：能判就判；拦不拦取决于服务端是否要求签名（或调用方点名要拦）。
+
+    默认不拦是有原因的：历史 tag 全是 `git tag -a` 打的（不带 `-s`），直接判红就是一把
+    **永远关不上的门**——谁都不许合，而那几个 commit 对象又改不回来。升级为拦的条件不变
+    （服务端开了 `required_signatures` 或加 `--require-signed-tags`），但现在多了一条出路：
+    `.github/legacy-unsigned-tags.txt`（base 分支那份）逐个点名**已发布**的未签名 tag，
+    名单之外的仍未签名 ⇒ 拦。于是「过去就这样」和「新打了一个未签名的」第一次能被分开。
+
+    名单本身按 fail-closed 但**不死锁**的口径：
+      - `read`：文件在，名单就是名单；
+      - `missing`：服务端要求签名却没有任何豁免名单 ⇒ 判红并给修法（这条是当场能修的）；
+      - `unreadable`：读文件本身失败（gh 抖动、无权）⇒ 只说话不拦，否则一次网络抖动
+        就把所有人的合并卡死。
+    """
+    allow = {str(name).strip() for name in (legacy or []) if str(name).strip()}
+    verdicts = [f"{row.get('name')}={'已验签' if row.get('verified') else '未签名/验不过(' + str(row.get('reason') or '?') + ')'}"
+                for row in tags] or ["（没读到 tag）"]
+    reading = f"远端 tag 签名：{'、'.join(verdicts)}（{src}）"
+    if not enforce:
+        return [], [reading + " ⇒ 不拦；要签名得把 scripts/release.py 的 `git tag -a` 换成 `-s` "
+                              "并开 required_signatures"]
+    if legacy_state == "unreadable":
+        return [], [reading, f"签名豁免名单读不到（{legacy_src or '来源不明'}）"
+                             "⇒ 这轮 tag 只报数不拦（这不是绿）"]
+    problems: list[str] = []
+    notes: list[str] = []
+    exempt: list[str] = []
+    if legacy_state == "missing":
+        problems.append("服务端要求签名，但 .github/legacy-unsigned-tags.txt 不存在"
+                        " ⇒ 历史未签名 tag 无处交代（修法：把**已发布**的未签名 tag 一行一个列进去）")
+    for row in tags:
+        name = str(row.get("name") or "")
+        if row.get("verified"):
+            if name in allow:
+                notes.append(f"白名单里的 {name} 已经能验签 ⇒ 名单可以删掉这行")
+            continue
+        if name in allow:
+            exempt.append(name)
+            notes.append(f"历史遗留：{name} 未签名（{row.get('kind')}，{row.get('reason')}）⇒ 名单放行")
+            continue
+        problems.append(f"tag {name} 没有可验证的签名（{row.get('kind')}，{row.get('reason')}）")
+    if not tags:
+        problems.append(f"要求验签但一个 tag 都没读到（{src}）⇒ 读不到不等于有签名")
+    unseen = sorted(allow - {str(row.get("name") or "") for row in tags})
+    if unseen and tags:
+        notes.append("名单里这些没出现在这轮读数：" + "、".join(unseen) + "（读数窗口有限，不是错误）")
+    if exempt:
+        # 靠名单放行时补一句总结：这不是“没查”，也不是“查了但没要求”，是“查了、按名单放过”
+        notes.insert(0, f"tag 签名按硬门判（{src}）：拦 {len(problems)} 条，名单放行 {len(exempt)} 条")
+    return problems, notes
+
+
+def legacy_tag_names(text: str) -> list[str]:
+    """豁免名单文件的内容 ⇒ tag 名（`#` 注释与空行跳过）。"""
+    return [line.strip() for line in (text or "").splitlines()
+            if line.strip() and not line.strip().startswith("#")]
+
+
+def tag_enforce(require_signed_tags: bool, rule: dict) -> bool:
+    """tag 签名要不要当硬门：调用方点名，或服务端已经要求签名（`required_signatures`）。
+
+    服务端开关优先是因为它已经生效了——那时未签名的 tag 意味着 GitHub 侧的锚点是假的，
+    不拦就是装看不见。仓库没开这个开关时不拦（见 `tag_gate` 的历史原因）。
+    开了之后也不是一把死门：历史那几个未签名 tag 由 `.github/legacy-unsigned-tags.txt` 交代，
+    见 `tag_gate` 的 `legacy`。
+    """
+    return require_signed_tags or bool((rule.get("required_signatures") or {}).get("enabled"))
+
+
+def protection_gap_pass(flag: bool) -> str:
+    """服务端缺口的放行口令 ⇒ 口令名（空串 = 不放行）。
+
+    留这个口子是因为缺口可能**不是本仓能当场修好的**：`branch protect --apply` 会先证明
+    开着的 PR 上这些 job 真会跑，某个别人分支读不到 workflow 时它就拒推——那时合并不能跟着一起死。
+    放行必须留名（打出口令来源），和 `ALLOW_NON_FF_PUSH` 一个口径。
+    """
+    if flag:
+        return "--allow-protection-gap"
+    if os.environ.get("ALLOW_PROTECTION_GAP") == "1":
+        return "ALLOW_PROTECTION_GAP=1"
+    return ""
+
+
+def matrix_covered(name: str, present: set[str]) -> set[str]:
+    """矩阵展开的检查名：`X (${{ matrix.os }})` 之类按前缀算已覆盖。"""
+    covered = set()
+    for existing in present:
+        for context in (name,):
+            if existing.startswith(context.split(" (")[0] + " ("):
+                covered.add(context)
+    return covered
+
+
+def self_test() -> int:
+    """每条判据一条反证：把它改坏必须在这里变红，不然就是摆设。"""
+    total = [0]
+    failures: list[str] = []
+
+    def check(label, got, want):
+        total[0] += 1
+        if got != want:
+            failures.append(f"{label}：期望 {want!r}，实际 {got!r}")
+
+    check("台账在场 ⇒ 不啰嗦", ledger_note(["CI"], "o/r:main"), "")
+    check("台账为空 ⇒ 话说出口且明说这不是绿",
+          ledger_note([], "o/r@main").startswith("注意："), True)
+    check("bucket 合口径 ⇒ 没问题", listing_problems([{"name": "CI", "bucket": "pass"}]), [])
+    check("非必需 job 的 skipping ⇒ 不算问题（否则没跑的可选门卡死合并）",
+          listing_problems([{"name": "docs", "bucket": "skipping"}]), [])
+    check("bucket 未知状态 ⇒ 点名", listing_problems([{"name": "CI", "bucket": "stabbing"}]),
+          ["CI=stabbing"])
+    for bad_bucket in ["fail", "cancelled", "timed_out", "neutral", "action_required"]:
+        check(f"bucket={bad_bucket} ⇒ 算未通过",
+              listing_problems([{"name": "CI", "bucket": bad_bucket}]), [f"CI={bad_bucket}"])
+    check("名字列为空 ⇒ 也要点名成无名检查", listing_problems([{"name": "", "bucket": "fail"}]),
+          ["(无名检查)=fail"])
+    check("空 bucket ⇒ 当未知状态，不能立刻放行",
+          listing_problems([{"name": "CI", "bucket": ""}]), ["CI=未知状态"])
+    check("必需检查缺席 ⇒ 判红", green_audit([{"name": "CI", "bucket": "pass"}], ["hazard gate"]),
+          ["必需检查 hazard gate 没出现在清单里（job 被改名或删了？）"])
+    check("必需检查 skipping ⇒ 算没跑",
+          green_audit([{"name": "docs", "bucket": "skipping"}], ["docs"]),
+          ["必需检查 docs = skipping（没跑不等于通过）"])
+    check("竞态算等不算拒", verdict([], "none"), ("wait", ["检查还没注册"]))
+    check("读不到清单 ⇒ 拒", verdict([], "gh 挂了")[0], "refuse")
+    check("还有在跑 ⇒ 等",
+          verdict([{"name": "CI", "bucket": "pending"}], "")[0], "wait")
+    check("bucket 是空的 ⇒ 也算还没跑完（等，不能直接合）",
+          verdict([{"name": "CI", "bucket": ""}], "")[0], "wait")
+    check("全绿且台账真跑 ⇒ merge",
+          verdict([{"name": "CI", "bucket": "pass"}], "", ["CI"]), ("merge", []))
+    check("缺一道必需门 ⇒ refuse",
+          verdict([{"name": "CI", "bucket": "pass"}], "", ["docs"])[0], "refuse")
+    p, n = protection_problems(["CI", "docs"],
+                               {"required_status_checks": {"contexts": ["CI"], "strict": True}},
+                               "o/r:main 的保护规则")
+    check("保护盖不住台账 ⇒ 点名缺的那条", p,
+          ["必需检查 docs 不在 o/r:main 的保护规则 的 contexts 里 ⇒ 它红了 GitHub 照样让合"
+           "（修：python scripts/gitflow.py branch protect --apply）"])
+    check("台账为空 ⇒ 覆盖度无从比对要说出来",
+          protection_problems([], {"required_status_checks": {"contexts": ["CI"], "strict": True}},
+                              "o/r:main 的保护规则")[1],
+          ["台账为空 ⇒ 服务端覆盖度无从比对（保护里有 1 条）"])
+    check("strict=false ⇒ 单独点名",
+          protection_problems(["CI"], {"required_status_checks": {"contexts": ["CI"]}}, "R")[0],
+          ["R 的 strict=false ⇒ 分支落后主干也能合（审的 commit ≠ 合进去的 commit）"])
+    check("保护读不到 ⇒ 只说话不拦",
+          protection_problems(["CI"], {}, "R 读不到"),
+          ([], ["注意：R 读不到 ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]))
+    check("base 读得到 ⇒ 不用声明", server_note_src("main"), "")
+    check("base 读不到 ⇒ 声明服务端那半边没审",
+          "服务端那半边" in server_note_src(""), True)
+    check("不要求签名 ⇒ 只报读数",
+          tag_gate([{"name": "v1", "kind": "附注 tag", "verified": False, "reason": "unsigned"}],
+                   "S", False)[0], [])
+    check("要求签名 ⇒ 未签名判红",
+          tag_gate([{"name": "v1", "kind": "附注 tag", "verified": False, "reason": "unsigned"}],
+                   "S", True),
+          (["tag v1 没有可验证的签名（附注 tag，unsigned）"], []))
+    check("要求签名但一个 tag 都没读到 ⇒ 判红",
+          tag_gate([], "S", True)[0], ["要求验签但一个 tag 都没读到（S）⇒ 读不到不等于有签名"])
+    two_unsigned = [{"name": "v1", "kind": "附注 tag", "verified": False, "reason": "unsigned"},
+                    {"name": "v2", "kind": "附注 tag", "verified": False, "reason": "unsigned"}]
+    check("白名单里的历史 tag 放行，名单外的照拦",
+          tag_gate(two_unsigned, "S", True, ["v1"], "read", "o/r@main")[0],
+          ["tag v2 没有可验证的签名（附注 tag，unsigned）"])
+    check("放行要说清是历史遗留",
+          any("历史遗留" in line for line in
+              tag_gate(two_unsigned, "S", True, ["v1"], "read", "o/r@main")[1]), True)
+    check("靠名单放行时要能说清这是硬门判过的（不是没查）",
+          any("按硬门判" in line for line in
+              tag_gate(two_unsigned, "S", True, ["v1"], "read", "o/r@main")[1]), True)
+    check("一个都没放行 ⇒ 不补总结（不啰嗦）",
+          any("按硬门判" in line for line in tag_gate(two_unsigned, "S", True, [], "read", "S")[1]),
+          False)
+    check("名单里的 tag 已能验签 ⇒ 提醒删行",
+          any("可以删掉这行" in line for line in
+              tag_gate([{"name": "v1", "kind": "附注 tag", "verified": True, "reason": "signed"}],
+                       "S", True, ["v1"], "read", "o/r@main")[1]), True)
+    check("服务端要求签名但没有名单文件 ⇒ 判红并给修法",
+          any("legacy-unsigned-tags.txt 不存在" in line for line in
+              tag_gate(two_unsigned, "S", True, [], "missing", "o/r@main")[0]), True)
+    check("名单读不到 ⇒ 不拦（一次 gh 抖动不许卡死所有人）",
+          tag_gate(two_unsigned, "S", True, [], "unreadable", "gh 挂了")[0], [])
+    check("名单读不到也要把免责说出口",
+          any("这不是绿" in line for line in
+              tag_gate(two_unsigned, "S", True, [], "unreadable", "gh 挂了")[1]), True)
+    check("名单里的名字没在这轮读数 ⇒ 只说明不判红",
+          any("没出现在这轮读数" in line for line in
+              tag_gate([two_unsigned[0]], "S", True, ["v1", "v9"], "read", "S")[1]), True)
+    check("名单解析：注释与空行跳过、去空白",
+          legacy_tag_names("# 说明\n\nv1\n  v2  \n# v3"), ["v1", "v2"])
+    check("服务端开了 required_signatures ⇒ 当硬门",
+          tag_enforce(False, {"required_signatures": {"enabled": True}}), True)
+    check("没开也没点名 ⇒ 不拦", tag_enforce(False, {}), False)
+    check("命令行口令 ⇒ 报出口令名", protection_gap_pass(True), "--allow-protection-gap")
+    keep_env = os.environ.pop("ALLOW_PROTECTION_GAP", None)
+    try:
+        check("没给口令 ⇒ 空串（缺口默认不放行）", protection_gap_pass(False), "")
+        os.environ["ALLOW_PROTECTION_GAP"] = "1"
+        check("环境变量口令 ⇒ 等效于加命令行口令且报来源",
+              protection_gap_pass(False), "ALLOW_PROTECTION_GAP=1")
+        os.environ["ALLOW_PROTECTION_GAP"] = "0"
+        check("口令值不是 1 ⇒ 不算放行", protection_gap_pass(False), "")
+    finally:
+        if keep_env is not None:
+            os.environ["ALLOW_PROTECTION_GAP"] = keep_env
+    check("矩阵展开的前缀算已覆盖",
+          "CI (ubuntu)" in matrix_covered("CI (ubuntu)", {"CI (windows-latest)"}), True)
+
+    if failures:
+        for line in failures:
+            print("  FAIL " + line)
+        print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
+        return 1
+    print(f"self-test: {total[0]}/{total[0]} passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(self_test() if "--self-test" in sys.argv[1:] else 0)

@@ -4,6 +4,8 @@
 用法：
   python scripts/agent_claims.py claim --who <会话名> --repo <o/r> --paths <a/src b/src> \
       [--note "在做什么"] [--ttl 90] [--root <检出路径>] [--strict] [--no-impact]
+      # --paths 必填：不给路径等于声明「整个仓」，库侧 normalize_paths 对空路径集直接判
+      # ClaimBlankPath，而 gate() 又把空作用域当「什么都没占」——写进去就是条挡不住人的假声明。
       # 登记后自动算牵连面（impact.py）：未认领的下游 crate 直接点名；
       # --strict 有未认领牵连 ⇒ rc1；--root 缺省按 cwd 检出的 origin 尾段匹配 --repo
   python scripts/agent_claims.py release --who <宿主:会话id> [--id <编号>]
@@ -228,6 +230,36 @@ def paths_overlap(left: str, right: str) -> bool:
     return covers(left, right) or covers(right, left)
 
 
+# 与 crates/trit-orch/src/claim/core.rs 的同名常量逐字对齐（256/512）。
+MAX_CLAIM_PATHS = 256
+MAX_PATH_LEN = 512
+
+
+def path_problems(raw_paths: list[str]) -> list[str]:
+    """逐条按库口径验路径：`core.rs::normalize_path` 拒的东西这里必须拒，别写进台账再靠读的时候发现。
+
+    放过去一条，留下的是一条「归一后为空」的声明：拿它和任何路径都不重叠，
+    于是看着登记过、实际谁也挡不住——比没登记更坏（没登记至少回 `unknown` 提醒你先 claim）。
+    空路径集不在这里管：那是「整个仓」这档作用域，要走 `--whole-repo` 显式声明（见 `cmd_claim`）。
+    """
+    problems: list[str] = []
+    if len(raw_paths) > MAX_CLAIM_PATHS:
+        problems.append(f"路径 {len(raw_paths)} 条，超过上限 {MAX_CLAIM_PATHS}（库侧 ClaimTooManyPaths）")
+    for raw in raw_paths:
+        text = (raw or "").strip().replace("\\", "/")
+        if not text:
+            problems.append(f"空路径（库侧 ClaimBlankPath）：{raw!r}")
+        elif len(text.encode()) > MAX_PATH_LEN:
+            problems.append(f"路径超过 {MAX_PATH_LEN} 字节（库侧 ClaimPathTooLong）：{text[:24]}…")
+        elif text.startswith("/") or ":" in text:
+            problems.append(f"绝对路径或带盘符（库侧 ClaimPathEscape）：{raw!r}")
+        elif any(part in ("..", "*") for part in text.split("/")):
+            problems.append(f"含 `..` 或 `*`（库侧 ClaimPathEscape）：{raw!r}")
+        elif not normalize_path(raw):
+            problems.append(f"归一后为空，等于没声明任何路径：{raw!r}")
+    return problems
+
+
 def expires_at_of(claim: dict) -> int:
     """台账行是 `ts + ttl_min`，共享表是绝对 `expires_at`；两边统一到后者比较。
 
@@ -253,6 +285,11 @@ def gate(claims: list[dict], who: str, paths: list[str], at: int) -> str:
     **`who` 在这里按原文比较**（与库的 `ClaimStore::gate` 同一口径，共享表也是这么写的）；
     "三种写法是同一个人"那件事在账本边界上做（`canonical_who`，写入与 release/renew 时）。
     两处混在一起，共享表就会跟着 Python 侧的归一规则漂。
+
+    **`paths` 为空 = 整仓声明**，按 `overlaps` 的既有口径算全覆盖（拦别人也算、自己全覆盖也算）。
+    早先这里把空作用域当「什么都没占」，于是同一条声明在 `conflicts` 里拦所有人、在 `gate` 里谁也不拦。
+    库里表达不了这种作用域（`normalize_paths` 拒空集），共享对拍表里也就不会出现它——这条只补齐
+    Python 侧两半口径的分歧，不改任何能对拍到的输入。
     """
     want = (who or "").strip()
     scoped = [normalize_path(p) for p in paths]
@@ -265,10 +302,10 @@ def gate(claims: list[dict], who: str, paths: list[str], at: int) -> str:
 
     for path in scoped:
         for owner, _expires, scopes in live_claims:
-            if owner != want and any(paths_overlap(scope, path) for scope in scopes):
+            if owner != want and (not scopes or any(paths_overlap(scope, path) for scope in scopes)):
                 return "false"
     for path in scoped:
-        held = any(owner == want and any(covers(scope, path) for scope in scopes)
+        held = any(owner == want and (not scopes or any(covers(scope, path) for scope in scopes))
                    for owner, _expires, scopes in live_claims)
         if not held:
             return "unknown"
@@ -545,6 +582,15 @@ def cmd_claim(path: pathlib.Path, argv: list[str]) -> int:
         _say(f"FAIL --who {raw_who!r} 归不出「宿主:会话id」（宿主限定 {', '.join(HOSTS)}）。"
              "新声明一律写规范形，否则 release --who 精确匹配收不掉自己的声明")
         return 1
+    bad = path_problems(values("--paths"))
+    if bad:
+        _say("FAIL claim 的路径不合库口径：" + "；".join(bad))
+        return 1
+    if not paths and "--whole-repo" not in argv:
+        _say("FAIL claim 需要 --paths <仓内相对路径...>；确实要占整个仓就显式加 --whole-repo"
+             "——不给路径会被记成整仓声明（`conflicts` 与谁都重叠、`gate` 按全覆盖判），"
+             "这么宽的口子不该从手滑里长出来")
+        return 1
     claims = read_claims(path)
     # 一个会话可以同时守几个仓；只有"同仓 + 同路径"才是重复声明
     dupes = [c for c in claims if c["who"] == who and c["repo"] == repo
@@ -798,6 +844,7 @@ def dispatch(path: pathlib.Path, command: str, argv: list[str]) -> int:
 
 def self_test() -> int:
     """每条判红都要有真的会红的反证；绿例必须真跑。"""
+    import contextlib
     import io
     import tempfile
 
@@ -809,6 +856,14 @@ def self_test() -> int:
         if actual != expected:
             failures.append(name)
             _say(f"FAIL {name}：期望 {expected!r}，实际 {actual!r}")
+
+    def refuse(label: str, ledger: pathlib.Path, args: list[str], want: str) -> None:
+        """拒绝必须连原因一起判：`cmd_claim` 里有好几条路都返回 1，
+        只判 rc 时后一道门会替前一道门顶绿（这次踩到的正是「漏了 --paths 也能登记」）。"""
+        sink = io.StringIO()
+        with contextlib.redirect_stdout(sink):
+            rc = cmd_claim(ledger, args)
+        check_at(label, (rc, want in sink.getvalue()), (1, True))
 
     base = now()
     a = {"id": "c1", "who": "qoder:s1", "repo": "bfxh/trit", "paths": ["crates/trit-immune/src"],
@@ -882,6 +937,8 @@ def self_test() -> int:
         path.unlink()
         check_at("claim 需要 who+repo",
                  cmd_claim(path, ["claim", "--repo", "o/r"]), 1)
+        refuse("缺 who 时点名的就是 who（不是被别的门顶绿）", path,
+               ["claim", "--repo", "o/r"], "需要 --who")
         check_at("claim 写进去了", cmd_claim(path, ["claim", "--who", "qoder:s1", "--repo", "o/r",
                                                     "--paths", "src/a", "src/b", "src/c/d.rs",
                                                     "--ttl", "30", "--note", "治理门"]), 0)
@@ -893,12 +950,14 @@ def self_test() -> int:
         # 一次本来没冲突的检查会直接判红——这类"工具自己造假红"今天犯过一次）
         check_at("自己写的名单没有坏行", check(path)["broken"], [])
         check_at("同一会话重复 claim 被拒", cmd_claim(path, ["claim", "--who", "qoder:s1",
-                                                             "--repo", "o/r"]), 1)
+                                                             "--repo", "o/r",
+                                                             "--paths", "src/a"]), 1)
         check_at("同一会话可以另开一个仓的声明（一人守多仓是常态）",
                  cmd_claim(path, ["claim", "--who", "qoder:s1", "--repo", "other/r",
                                   "--paths", "src/a"]), 0)
-        check_at("ttl=0 当永久占用被拒",
-                 cmd_claim(path, ["claim", "--who", "eac:x", "--repo", "o/r", "--ttl", "0"]), 1)
+        refuse("ttl=0 当永久占用被拒", path,
+               ["claim", "--who", "eac:x", "--repo", "o/r", "--ttl", "0", "--paths", "src/q"],
+               "永久占用")
         check_at("另一会话同仓但路径不相交 ⇒ 登记成功（只提醒不拦）",
                  cmd_claim(path, ["claim", "--who", "zcode:zoder", "--repo", "o/r",
                                   "--paths", "src/z"]), 0)
@@ -910,6 +969,43 @@ def self_test() -> int:
         check_at("第二条也收得掉", cmd_release(path, ["--who", "zcode:zoder"]), 0)
         check_at("第三条也收得掉", cmd_release(path, ["--who", "qoder:s3"]), 0)
         check_at("收完确实空了", read_claims(path), [])
+        # 反证 6b：路径必须按库口径在写入时就验掉（core.rs::normalize_paths 拒的这里也拒）。
+        # 漏过去就是「登记过但看不见」的声明：gate() 拿它和任何路径都不重叠，谁也挡不住。
+        refuse("不给 --paths 也没显式 --whole-repo ⇒ 拒并给出路", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r"], "需要 --paths")
+        check_at("显式 --whole-repo 才登记成整仓声明（paths 记空）",
+                 (cmd_claim(path, ["claim", "--who", "qoder:s1", "--repo", "o/r",
+                                   "--whole-repo"]), read_claims(path)[0]["paths"]), (0, []))
+        check_at("整仓声明在 gate 里按全覆盖判（别人撞它 ⇒ false）",
+                 gate(read_claims(path), "qoder:other", ["anything/at/all"], base), "false")
+        check_at("整仓声明在 gate 里对自己是全覆盖（不能一边拦人一边说自己没占）",
+                 gate(read_claims(path), "qoder:s1", ["anything/at/all"], base), "true")
+        check_at("整仓声明也真把别人拦在 CLI 退出码上（退 1）",
+                 cmd_gate(path, ["--who", "qoder:other", "--paths", "anything/at/all"]), 1)
+        cmd_release(path, ["--who", "qoder:s1"])
+        refuse("空路径值被拒（库侧 ClaimBlankPath）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths", ""], "ClaimBlankPath")
+        refuse("绝对路径被拒（库侧 ClaimPathEscape）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths", "/abs/x"], "ClaimPathEscape")
+        refuse("带盘符被拒（库侧 ClaimPathEscape）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths", r"C:\x\y"], "ClaimPathEscape")
+        refuse("`..` 逃逸被拒（库侧 ClaimPathEscape）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths", "src/../../etc"], "ClaimPathEscape")
+        refuse("`*` 通配被拒（库里没有这种作用域）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths", "src/*"], "ClaimPathEscape")
+        refuse("归一后为空的写法被拒（./ 这种）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths", "./"], "归一后为空")
+        check_at("上面那些拒绝一条也没写进账", read_claims(path), [])
+        refuse("超长路径被拒（库侧 ClaimPathTooLong）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r",
+                "--paths", "crates/" + "x" * MAX_PATH_LEN], "ClaimPathTooLong")
+        refuse("路径条数超上限被拒（库侧 ClaimTooManyPaths）", path,
+               ["claim", "--who", "qoder:s1", "--repo", "o/r", "--paths"]
+               + [f"src/f{i}.rs" for i in range(MAX_CLAIM_PATHS + 1)], "ClaimTooManyPaths")
+        check_at("反例：合法路径照写，且写 1 条",
+                 (cmd_claim(path, ["claim", "--who", "qoder:s1", "--repo", "o/r",
+                                   "--paths", "src/a"]), len(read_claims(path))), (0, 1))
+        cmd_release(path, ["--who", "qoder:s1"])
         # gate 子命令：三态判定 + 退出码（0=能动，1=别人占着）。用单独一本台账，别搅后面的用例
         gate_ledger = pathlib.Path(tmp) / "GATE.md"
         check_at("gate：台账空 ⇒ unknown 且放行（没登记不等于不能动）",
@@ -941,9 +1037,9 @@ def self_test() -> int:
                  (cmd_claim(hard, ["claim", "--who", "qoder-abcdef12", "--repo", "o/r",
                                    "--paths", "src/x"]),
                   read_claims(hard)[0]["who"]), (0, "qoder:abcdef12"))
-        check_at("归不出的 who 直接拒收，且不写进账",
-                 (cmd_claim(hard, ["claim", "--who", "随便", "--repo", "o/r"]),
-                  len(read_claims(hard))), (1, 1))
+        refuse("归不出的 who 直接拒收（带上 --paths，不让它被路径门顶绿）", hard,
+               ["claim", "--who", "随便", "--repo", "o/r3", "--paths", "src/z"], "归不出")
+        check_at("归不出的 who 一条也没写进账", len(read_claims(hard)), 1)
         check_at("ttl 超过上限被拒（长任务走 renew）",
                  cmd_claim(hard, ["claim", "--who", "qoder:abcdef12", "--repo", "o/r2",
                                   "--paths", "src/y", "--ttl", str(TTL_CAP_MIN + 60)]), 1)
@@ -1136,7 +1232,7 @@ def self_test() -> int:
         check_at("--no-impact 跳过", (rc, "牵连" not in out), (0, True))
         imp5 = pathlib.Path(tmp) / "IMP5.md"
         rc, out = claim_out(imp5, ["claim", "--who", "qoder:imp-whole", "--repo", "t/x",
-                                   "--root", str(ws)])
+                                   "--root", str(ws), "--whole-repo"])
         check_at("整仓声明不算窄化", (rc, "整仓声明" in out), (0, True))
         imp6 = pathlib.Path(tmp) / "IMP6.md"
         auto = subprocess.run(

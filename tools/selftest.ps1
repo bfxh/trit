@@ -21,6 +21,10 @@ $ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
+# 夹具里的被测命令会 import 被测包，Python 默认在源码旁写 __pycache__；journal 的跳过规则只看
+# 顶层目录（tools/journal.py::walk_files），嵌套 pycache 就被算成未声明变更——AL36 一类断言于是
+# 跟着本机是否写字节码变红绿。钉死它，夹具与本机 site 设置无关。
+$env:PYTHONDONTWRITEBYTECODE = '1'
 $repo = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $tools = Join-Path $repo 'tools'
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
@@ -315,6 +319,19 @@ Assert-True (-not (Test-Path (Join-Path $G 'added.txt'))) 'G7 restore 删掉了�
 & pwsh -NoProfile -File $journal -Mode end -Root $G | Out-Null
 Assert-True ($LASTEXITCODE -eq 0) 'G8 还原后 end 回到 exit=0（还原是完整的）' ''
 
+# G9-G10 钉的是同一道门的两侧：字节码不算变更（否则被测命令 import 一下就判未声明变更，
+# 机器上开着/关着写字节码就两种颜色），但同一个目录里塞别的文件必须照旧算。
+New-File (Join-Path $G 'src\__pycache__\core.cpython-312.pyc') "bytecode`n"
+$gPyc = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gPycCode = $LASTEXITCODE
+Assert-True ($gPycCode -eq 0 -and (@($gPyc) -match '__pycache__').Count -eq 0) `
+    'G9 嵌套 __pycache__ 里的 .pyc 不算未声明变更（run 只是 import 过）' "exit=$gPycCode $(@($gPyc) -join ';')"
+New-File (Join-Path $G 'src\__pycache__\planted.txt') "hide me`n"
+$gHide = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gHideCode = $LASTEXITCODE
+Assert-True ($gHideCode -eq 1 -and (@($gHide) -match 'added\s+.*planted\.txt').Count -gt 0) `
+    'G10 __pycache__ 里的非字节码文件仍计入（藏不住改动）' "exit=$gHideCode $(@($gHide) -join ';')"
+
 ""
 "== H. ledger: token 与墙钟分列，重复键不重复计数 =="
 $ledger = Join-Path $tools 'ledger.ps1'
@@ -348,7 +365,8 @@ $core = ($stepNames | Where-Object { $_ -ne 'memory-brief' -and $_ -ne 'memory-n
 Assert-True ($stepNames[0] -eq 'memory-brief') 'I2 第一步永远是读记忆（新会话先知道项目历史）' ($stepNames -join ',')
 # checks 步是无条件 add 的（没初始化也以 skipped 留痕），期望串必须包含它；
 # 这条断言曾因漏掉 checks 而永远红——见 docs/ERRORS.md L98。
-Assert-True ($core -eq 'timeline-due,preflight,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') 'I2b 核心步骤按顺序' $core
+# task-evidence 同理：任务门没有「跳过」开关（docs/AGENT-TASK-GATE.md §5），无点名任务时链跑 --all。
+Assert-True ($core -eq 'timeline-due,preflight,task-evidence,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') 'I2b 核心步骤按顺序' $core
 Assert-True ($doc1.plan.proven -eq $true) 'I3 回执记录跑了持证子集' "proven=$($doc1.plan.proven)"
 Assert-True ($doc1.verdict -match 'proven subset') 'I4 verdict 说明是持证子集' $doc1.verdict
 
@@ -2056,7 +2074,7 @@ if (-not $bashExe) {
         Where-Object { $_ -ne 'memory-brief' -and $_ -ne 'memory-note' }) -join ','
     Assert-True ($ac23.agent_id -eq 'sub-9' -and $ac23.run[0].agent_id -eq 'sub-9') `
         'AC23b 回执顶层与 run[0] 都带 agent_id' ''
-    Assert-True ($ac23core -eq 'timeline-due,preflight,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') `
+    Assert-True ($ac23core -eq 'timeline-due,preflight,task-evidence,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') `
         'AC23c 步骤序列与 I2b 完全一致（只追加不改旧）' $ac23core
 
     $acRc2 = Join-Path $Work 'ac-av-rc2.json'
@@ -5088,6 +5106,15 @@ if ($alPy) {
         "ST1 稳定性探针自测：flaky/nondeterministic/jittery/stable-fail/unstable-fail/unknown/warmup 可区分" `
         "exit=$stCode out=$stText"
 
+    # ST1b 超时杀的是整棵进程树：`subprocess.run(timeout=)` 只杀直接子进程，孙进程继续
+    # 占临时目录与容量租约。tools/proc_tree.py 是全仓唯一实现口，被 9 个工具复用。
+    $ptOut = @(& $alPy (Join-Path $tools 'proc_tree.py') --self-test 2>&1)
+    $ptCode = $LASTEXITCODE
+    $ptText = ($ptOut -join "`n")
+    Assert-True ($ptCode -eq 0 -and $ptText -match 'proc_tree self-test: \d+/\d+') `
+        "ST1b proc_tree 自测：超时后孙进程停心跳、同组子进程被杀且调用方存活" `
+        "exit=$ptCode out=$ptText"
+
     # ST2-ST6: 探针接进 agent_verify 链。独立的 $StW 避免 AL 夹具的 alignment 干扰。
     $StW = Join-Path $Work 'st-wd'
     New-Item -ItemType Directory -Force -Path (Join-Path $StW '.agent') | Out-Null
@@ -5502,6 +5529,8 @@ if (-not $anPy) {
     $anOut1 = @(& $anPy (Join-Path $tools 'model_router.py') --self-test 2>&1)
     $anRc1 = $LASTEXITCODE
     # 钉死 "16/16" 的断言在 model_router 加到 19 条后一直红：条数写在两处，只改一边就是漂移。
+    # 捕获两侧再比大小（docs/ERRORS.md L98 那条坑的另一个身位），并保留 16 的下限——
+    # 只比 x==x 的话，删掉一半自测也照样绿，那是把门放宽而不是修漂移。
     $anMatch1 = [regex]::Match(($anOut1 -join ' '), 'model-router self-test: (\d+)/(\d+)')
     $anOk1 = ($anRc1 -eq 0) -and $anMatch1.Success -and `
         ([int]$anMatch1.Groups[1].Value -eq [int]$anMatch1.Groups[2].Value) -and `
@@ -5793,6 +5822,77 @@ if (-not $anPy) {
         ([int]$avCrossMatch.Groups[1].Value -eq [int]$avCrossMatch.Groups[2].Value) -and `
         ([int]$avCrossMatch.Groups[1].Value -ge 12)) `
         'AV11 上下文 × 搜索接缝：选中证据保留、项目设置共用、溢出 fail-closed 14/14' "e=$LASTEXITCODE"
+}
+
+# =====================================================================================
+"== SU. 更新链先审后落：判定者不取载荷，门红默认自动回滚 =="
+# 旧顺序把「落地」排在「跑门」前面：上游往 main 合一个 commit，就顺手在你机器上执行了它的
+# scripts/*.py。SU1 用埋雷夹具反证：载荷门脚本没跑、审的确实是新树、判定时主检出仍是旧 SHA。
+# 载荷自带的 `.cargo/config*` 同理属于「别人写的执行配置」：副本里跑门前摘掉，落地前比 blob 点名键。
+if ($anPy) {
+    $suOut = @(& $anPy (Join-Path $repo 'scripts\self_update.py') --self-test 2>&1)
+    $suRc = $LASTEXITCODE
+    $suMatch = [regex]::Match(($suOut -join ' '), 'self_update self-test: (\d+)/(\d+)')
+    Assert-True ($suRc -eq 0 -and $suMatch.Success -and `
+        ([int]$suMatch.Groups[1].Value -eq [int]$suMatch.Groups[2].Value) -and `
+        ([int]$suMatch.Groups[1].Value -ge 45)) `
+        'SU1 self_update 自测全过：先审后落/载荷门不执行/载荷 cargo 配置不进门/门红不落地/回滚三态/隔离不留桩' `
+        "e=$suRc n=$($suMatch.Value)"
+} else {
+    "  SKIP  SU1 找不到可用的 Python，跳过更新链自测"
+    $skipped++
+}
+
+# =====================================================================================
+"== SV. 合并时证据门：审的 SHA == 合的 SHA，必需检查在场且真跑，服务端保护真拦 =="
+# `gh pr merge` 只受分支保护约束：保护没设或 strict=false 时 GitHub 不替你拦，而 checks 按分支名读
+# 的是「读的那一刻的 head」。审核后追一个 commit、把台账点名的 job 改个名字、台账加了门但没推保护，
+# bucket 口径都看不见。SV1 用合成 gh 反证：head 动了那轮不合、缺席/skipping 判红、台账取 base 那份、
+# 保护 contexts 盖不住台账就判红（放行要留名）、tag 签名至少报出读数。
+if ($anPy) {
+    $svOut = @(& $anPy (Join-Path $repo 'scripts\gitflow.py') --self-test 2>&1)
+    $svRc = $LASTEXITCODE
+    $svMatch = [regex]::Match(($svOut -join ' '), 'self-test: (\d+)/(\d+)')
+    Assert-True ($svRc -eq 0 -and $svMatch.Success -and `
+        ([int]$svMatch.Groups[1].Value -eq [int]$svMatch.Groups[2].Value) -and `
+        ([int]$svMatch.Groups[1].Value -ge 210)) `
+        'SV1 gitflow 自测全过：必需检查缺席与 skipping 判红/台账取 base 那份/head 动了就重审/保护盖不住台账判红' `
+        "e=$svRc n=$($svMatch.Value)"
+} else {
+    "  SKIP  SV1 找不到可用的 Python，跳过合并链自测"
+    $skipped++
+}
+
+# SV2 抽出去的纯判据本体（scripts/merge_gate.py）：判据只有喂合成数据才测得住，
+# 网络读数与轮询留在 gitflow，所以这里单独一条，别把「脚本还在跑」当「判据还成立」。
+if ($anPy) {
+    $sv2Out = @(& $anPy (Join-Path $repo 'scripts\merge_gate.py') --self-test 2>&1)
+    $sv2Rc = $LASTEXITCODE
+    $sv2Match = [regex]::Match(($sv2Out -join ' '), 'self-test: (\d+)/(\d+)')
+    Assert-True ($sv2Rc -eq 0 -and $sv2Match.Success -and `
+        ([int]$sv2Match.Groups[1].Value -eq [int]$sv2Match.Groups[2].Value) -and `
+        ([int]$sv2Match.Groups[1].Value -ge 30)) `
+        'SV2 merge_gate 判据自测全过：台账缺席/skipping 判红、保护盖不住台账点名、签名读数与放行口令留名' `
+        "e=$sv2Rc n=$($sv2Match.Value)"
+} else {
+    "  SKIP  SV2 找不到可用的 Python，跳过判据模块自测"
+    $skipped++
+}
+
+# SV3 发版那侧（scripts/release.py）：合并门只在「tag 有没有签名」上判，打 tag 的动作在这里。
+# 不许静默退回 `git tag -a`，也不许签不动时把发布命令挂死——这两条只有跑一次才验得住。
+if ($anPy) {
+    $sv3Out = @(& $anPy (Join-Path $repo 'scripts\release.py') --self-test 2>&1)
+    $sv3Rc = $LASTEXITCODE
+    $sv3Match = [regex]::Match(($sv3Out -join ' '), 'self-test: (\d+)/(\d+)')
+    Assert-True ($sv3Rc -eq 0 -and $sv3Match.Success -and `
+        ([int]$sv3Match.Groups[1].Value -eq [int]$sv3Match.Groups[2].Value) -and `
+        ([int]$sv3Match.Groups[1].Value -ge 20)) `
+        'SV3 release 自测全过：默认签名 tag/签不了就拒绝不降级/dry-run 不建 tag/签名那步带超时' `
+        "e=$sv3Rc n=$($sv3Match.Value)"
+} else {
+    "  SKIP  SV3 找不到可用的 Python，跳过发版自测"
+    $skipped++
 }
 
 "selftest: passed=$passed failed=$failed skipped=$skipped  (work dir: $Work)"

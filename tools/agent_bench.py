@@ -33,6 +33,7 @@ DEFAULT_TASKS = os.path.join(REPO, "testdata", "agent-bench", "tasks.json")
 AV = os.path.join(TOOLS, "agent_verify.py")
 sys.path.insert(0, TOOLS)
 import agent_metrics  # noqa: E402  (same directory, no package marker)
+import proc_tree  # noqa: E402  (same directory, stdlib only; 超时杀进程树)
 
 
 class BenchError(RuntimeError):
@@ -267,7 +268,7 @@ def _run_one(t, variant, parent, candidate_root=None, timeout=120):
         if t.get("profile"):
             args += ["-Profile", t["profile"]]
         args += list(t.get("extra") or [])
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        proc = proc_tree.run(args, capture_output=True, text=True, timeout=timeout)
         result["rc"] = proc.returncode
         result["stdout"] = proc.stdout[-2500:]
         result["stderr"] = proc.stderr[-2500:]
