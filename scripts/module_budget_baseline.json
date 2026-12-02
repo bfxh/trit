@@ -6180,7 +6180,11 @@
     },
     {
       "file": "crates/trit-texture/src/pngio.rs",
-      "lines": 161
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-texture/src/pngio/tests.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-texture/src/preview.rs",
