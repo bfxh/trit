@@ -11,10 +11,11 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use trit_texture::pack::{encode, fingerprint_pngs, list_pngs, measure, parse_tsv};
 use trit_texture::pngio::load_png_rgba;
+#[path = "ttx_verify/counts.rs"]
+mod counts;
 #[path = "ttx_verify/gate.rs"]
 mod gate;
 const USAGE: &str = "用法：ttx-verify --pack <产包目录> [--manifest <json>] [--json-out <path>]";
-
 fn arg(argv: &[String], k: &str) -> Option<String> {
     argv.iter()
         .position(|a| a == k)
@@ -102,8 +103,7 @@ fn run() -> Result<i32, String> {
     let index_sha = trit_core::fingerprint::sha256_hex(index_text.as_bytes());
     let ok_index = index_sha == want_index;
     let entries = parse_tsv(&index_text)?;
-    let entry_bytes: u64 = entries.iter().map(|e| e.bytes).sum();
-    let ok_counts = want_files == entries.len() && want_bytes == entry_bytes;
+    let ok_counts = counts::counts_ok(&fp, want_files, want_bytes, &entries);
 
     let mut t = Tally {
         psnr_mismatch: 0,
