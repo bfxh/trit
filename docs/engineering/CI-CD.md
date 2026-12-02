@@ -163,6 +163,8 @@ tag push 后：
 | `release` 没有发布 | 是否 tag 触发；`guard` 是否版本不一致；`build` 是否被 `agent-quality` 拦住 |
 | Release 出现内部文件 | 检查 `download-artifact` 的 `pattern` 是否仍为 `trit-*`；不得改成 `*` |
 | `mutation` PREFLIGHT 报“锚点出现 0 次” | 函数被拆分/移动；用 `rg -n '<old 锚点片段>' scripts/mutants/*.json` 找到条目，把 `file` 同步到新文件，再 `python scripts/mutation_check.py --pkg <crate> --only '<名字>'` 复跑该条 |
+| 变异复跑报“存活 1”，但那条规则看着明明生效 | 多半是断言只判了返回值：同一个 rc 往往有好几条路能到（例如发版拒绝既可能是版本不符，也可能是没配密钥）。把断言改成「rc + 拒绝原因文案」，缺陷才会真咬住 |
+| 门复跑期间别的校验读数飘忽（同一行一会儿绿一会儿红） | `mutation_check.py` 逐条就地改工作树再还原，`scripts/.mutation-check.lock/` 只挡门与门并发、不挡观察者。复跑要独占工作树；跑完确认锁已释放，再复测受影响的那几条 |
 | PR 全绿但 `mergeStateStatus=BLOCKED` | 对照 `gh api repos/<owner>/<repo>/branches/main/protection/required_status_checks`；改 MSRV 或 job 名后必须同步分支保护的 `required_status_checks` |
 
 ## 8. 未落地 / 边界
