@@ -1742,7 +1742,9 @@ def rerun_capacity_runs(repo: str, branch: str, head_sha: str) -> tuple[list[str
             errs.append("有一条容量 run 没有 databaseId，重跑不了：" + str(row)[:120])
             continue
         label = str(row.get("name") or run_id)
-        again = gh(["run", "rerun", str(run_id), "--failed"])
+        # 整轮重跑，不加 `--failed`：能走到这里说明这条 run 的 conclusion 不是 failure，
+        # 也就没有 failed job 可挑；`--failed` 对整轮被取消的 run 大概率什么都不重跑。
+        again = gh(["run", "rerun", str(run_id)])
         if again.returncode != 0:
             errs.append(f"run {run_id}（{label}）重跑失败 rc={again.returncode}："
                         + (again.stdout or "").strip()[:160])
@@ -1855,7 +1857,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                 print(f"  - {line}")
             if any("cancelled" in line or "=未知状态" in line for line in problems):
                 print("  提示：cancelled 常见于托管 runner 没抢到（macOS 容量）——本轮已经给过"
-                      "一次自动重跑；仍 cancelled 就照判红，要再试得人 `gh run rerun <run-id> --failed`。")
+                      "一次自动重跑；仍 cancelled 就照判红，要再试得人 `gh run rerun <run-id>`。")
             return 1
         if server_problems:
             print("拒绝合入：服务端那半边没闭合（GitHub 的保护规则对不上台账，红着也合得进去）：")
@@ -2721,17 +2723,28 @@ def self_test() -> int:
         cap_head = "a" * 40
         rerun_ids: list[str] = []
 
-        def make_capacity_gh(bad_bucket: str, run_sha: str, heals: bool = False):
-            """假 gh：一条 CI 绿 + 一条 bad_bucket；run 的 headSha 与重跑次数可控。"""
+        def make_capacity_gh(bad_bucket: str, run_sha: str, heals: bool = False,
+                             extra_bucket: str = "", runs: list | None = None):
+            """假 gh：`bad_bucket` 是那条不绿的检查，`runs` 是这条 head 上的 run 清单。
+
+            runs 默认给一条与 bucket 同结论的 run；要测「同一个 head 上既有 failure run
+            又有 cancelled run」必须自己传 —— 这才是真实形状：run 是 workflow 级、checks 是
+            job 级，一个在 setup 阶段就炸掉的 workflow 可能压根没登记检查，两边会不一致。
+            """
             calls = {"reruns": 0, "reads": 0}
+            one_run = [{"databaseId": 111, "headSha": run_sha, "name": "CI",
+                        "conclusion": {"cancelled": "cancelled", "timed_out": "timed_out",
+                                       "fail": "failure"}.get(bad_bucket, bad_bucket)}]
 
             def fake(args):
                 if args[:2] == ["pr", "checks"] and "--json" in args:
                     calls["reads"] += 1
                     bucket = "pass" if heals and calls["reruns"] else bad_bucket
-                    return _CP(args, 0, json.dumps([
-                        {"name": "CI", "bucket": "pass"},
-                        {"name": "fmt + clippy + test (macos-latest)", "bucket": bucket}]), "")
+                    rows = [{"name": "CI", "bucket": "pass"},
+                            {"name": "fmt + clippy + test (macos-latest)", "bucket": bucket}]
+                    if extra_bucket:
+                        rows.append({"name": "test (ubuntu-latest)", "bucket": extra_bucket})
+                    return _CP(args, 0, json.dumps(rows), "")
                 if args[:2] == ["pr", "checks"]:
                     return _CP(args, 0, "", "")
                 if args[:2] == ["pr", "list"]:
@@ -2740,16 +2753,11 @@ def self_test() -> int:
                 if args[:1] == ["api"]:
                     return _CP(args, 0, "CI\n", "")
                 if args[:2] == ["run", "list"]:
-                    return _CP(args, 0, json.dumps([
-                        {"databaseId": 111, "headSha": run_sha,
-                         "conclusion": "cancelled" if bad_bucket == "cancelled" else
-                         ("timed_out" if bad_bucket == "timed_out" else
-                          ("failure" if bad_bucket == "fail" else bad_bucket)),
-                         "name": "CI"}]), "")
+                    return _CP(args, 0, json.dumps(runs or one_run), "")
                 if args[:2] == ["run", "rerun"]:
                     calls["reruns"] += 1
                     rerun_ids.append(str(args[2]))
-                    return _CP(args, 0, "✓ Requested run 111", "")
+                    return _CP(args, 0, "✓ Requested run", "")
                 if args[:2] == ["pr", "merge"]:
                     return _CP(args, 0, "Merged", "")
                 return _CP(args, 1, "自测里不该走到的调用：" + " ".join(args), "")
@@ -2781,6 +2789,19 @@ def self_test() -> int:
             globals()["gh"] = fake
             check("重跑一轮仍 cancelled ⇒ 照判红且不再重跑（预算 1 次，不是无限抖）",
                   (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), calls["reruns"]), (1, 1))
+
+            fake, calls = make_capacity_gh("cancelled", cap_head, extra_bucket="fail")
+            globals()["gh"] = fake
+            check("同一轮里一条真 fail 掺着一条 cancelled ⇒ 不重跑（红不是容量造成的）",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), calls["reruns"]), (1, 0))
+
+            rerun_ids.clear()
+            fake, calls = make_capacity_gh("cancelled", cap_head, runs=[
+                {"databaseId": 222, "headSha": cap_head, "conclusion": "failure", "name": "深度扫描"},
+                {"databaseId": 111, "headSha": cap_head, "conclusion": "cancelled", "name": "CI"}])
+            globals()["gh"] = fake
+            check("同 head 的 run 清单里 failure 那条绝不碰，只重跑 conclusion=cancelled 的",
+                  (watch_and_merge("feat/x", "o/r", attempts=4, pause=3), rerun_ids), (1, ["111"]))
         finally:
             globals()["gh"] = cap_real_gh
             globals()["wait_for_checks"] = cap_real_watch
