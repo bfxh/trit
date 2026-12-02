@@ -2428,7 +2428,7 @@
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab.rs",
-      "lines": 314
+      "lines": 247
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/colmap_lab.rs",
@@ -2444,11 +2444,19 @@
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/reuse_lab.rs",
-      "lines": 272
+      "lines": 238
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/stripe_lab.rs",
       "lines": 351
+    },
+    {
+      "file": "crates/trit-gpu/examples/mask2_lab/sweep_lab.rs",
+      "lines": 281
+    },
+    {
+      "file": "crates/trit-gpu/examples/mask2_lab/wgsl_lab.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-gpu/examples/render_scene_gpu.rs",
@@ -2536,7 +2544,11 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/reuse.rs",
-      "lines": 92
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/reuse/render.rs",
+      "lines": 182
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/stripe.rs",
