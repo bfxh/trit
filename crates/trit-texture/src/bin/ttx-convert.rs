@@ -14,18 +14,16 @@
 #![forbid(unsafe_code)]
 use std::path::Path;
 use std::process::ExitCode;
-use trit_texture::convert::RgbaImage;
+use trit_fsguard::dir::check_dir;
 use trit_texture::convert::{
-    build_mip_chain, rgba_to_ttx1, rgba_to_ttx2, rgba_to_ttx2_mips, ttx1_to_rgba, ttx1_to_ttx2,
-    ttx2_to_rgba, ttx2_to_ttx1,
+    RgbaImage, build_mip_chain, rgba_to_ttx1, rgba_to_ttx2, rgba_to_ttx2_mips, ttx1_to_rgba,
+    ttx1_to_ttx2, ttx2_to_rgba, ttx2_to_ttx1,
 };
 use trit_texture::pngio::{load_png_rgba, save_png_rgba};
 use trit_texture::preview::{RenderOptions, SampleMode, level_stats, palette_histogram, render};
 use trit_texture::sample::{Rect, Wrap};
 use trit_texture::ttx2::{TtxDocument, from_ttx2};
-
 const USAGE: &str = "用法：ttx-convert <png-to-ttx|ttx-to-png|ttx-upgrade|ttx-downgrade|render> <输入> <输出> [png-to-ttx 选项：--v1 --mip] [render 选项：--size WxH --mode nearest|bilinear|trilinear|auto --lod F --wrap clamp|repeat|mirror --tiles F --split]";
-
 fn main() -> ExitCode {
     match run() {
         Ok(summary) => {
@@ -64,6 +62,8 @@ fn run() -> Result<String, String> {
             } else {
                 1
             };
+            let parent = Path::new(&output).parent().unwrap_or(Path::new(""));
+            check_dir(parent, "输出目录")?;
             trit_texture::output::reject_symlink(Path::new(&output))?;
             std::fs::write(Path::new(&output), &bytes).map_err(|e| e.to_string())?;
             Ok(format!(
