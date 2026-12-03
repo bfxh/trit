@@ -9,11 +9,14 @@
   失败册只剩一个 `exit: 1`——最该看的诊断被吞掉，而它吞掉的原因正是这次失败的原因。
 - 改法：stderr 与 stdout 同口径收字节，再由 `stderr_text` 判：能按 UTF-8 解 ⇒ 原文进详情；解不动 ⇒
   `<非 UTF-8 stderr N 字节> <替换片段>`，字节数不丢。stderr 只用于诊断，不参与成功判定 ⇒ fail-closed 的三分法一字未动。
-- 反证：`command_tests.rs` 加两支（`exit 3` + 非法字节 ⇒ 详情里带 `<非 UTF-8 stderr 1 字节>`；`exit 3` + `boom` ⇒
+- 反证：`command_err_tests.rs` 加两支（`exit 3` + 非法字节 ⇒ 详情里带 `<非 UTF-8 stderr 1 字节>`；`exit 3` + `boom` ⇒
   文本原样进详情）。这两支同时补上了仓里缺失的一角——此前没有任何测试走过「子进程非 0 退出」这条分支。
   登记表 `scripts/mutants/trit-data.json` 8→10 条（整段吞掉、只留退出码），复跑 **断言抓住 10 / 存活 0**，
   无编译红假杀、无崩溃顶绿。`cargo test -q -p trit-data --locked` 93+7+1+2+4+1 全绿；
   `cargo clippy -p trit-data --all-targets -- -D warnings` rc0。
+- 顺带：上一条为过行数棘轮把 `run_command` 拆到了 `rewrite/command_run.rs`，本次把失败文本再拆一格到
+  `rewrite/command_err.rs`（用例 `command_err_tests.rs`），两边都在各自上限内；`scripts/module_budget.py --update`
+  登记新文件，2006→2008 条，复跑 rc0 且 trit-data 的 10 条变异**断言抓住 10 / 存活 0**。
 - 台账：L193 归在 C100 的 `covers` 里（同一条 `cargo test -q -p trit-data --locked` 已足够判红，不另开重复命令的检查）。
 
 ### Fix（trit-data 外部重写器：非 UTF-8 的 stdout 不再冒充「没有输出」）
@@ -35,6 +38,13 @@
   空输出判定失效、只收第一个字节 ⇒ **断言抓住 8 / 存活 0**（含原有 3 条），每条死在自己点名的测试上，
   无编译红假杀、无崩溃顶绿。`cargo test -p trit-data` 91+7+1+2+4+1 全绿；`cargo clippy -p trit-data --all-targets -D warnings` rc0；
   `scripts/test_surface.py` 绿（新增 3 支测试都在判东西）。
+- CI 第一轮红在 `module budget (god objects)`：上面这些改动给三个文件一共加了 100 行，而那个棘轮**只登记新文件与收紧、
+  永不抬高**（`command.rs` 147、`command_tests.rs` 74、`rewrite_cli.rs` 198 的上限都是历史值）⇒ 本地一片绿、服务端判红。
+  按门自己的话拆而不是抬台账：进程管道执行段 `run_command` 移到 `rewrite/command_run.rs`、进程类用例移到
+  `command_run_tests.rs`、端到端夹具移到 `tests/rewrite_cli/support.rs`；`command.rs` 留一行 `pub use`，
+  `trit_data::rewrite::run_command` 的对外路径一字未动。新文件走 `scripts/module_budget.py --update` 登记（2003→2006 条），
+  5 条 trit-data 变异锚点随之改指 `command_run.rs`（`scripts/mutant_anchors.py` 1863 条 OK）⇒ 复跑**断言抓住 8 / 存活 0**，
+  `cargo test -p trit-data` 与拆分前逐条同数。
 
 ### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
 

@@ -1,0 +1,101 @@
+//! 外部重写器的进程管道用例：stdin→stdout、编码边界、超时 fail-closed。
+
+use super::command::CommandRewriter;
+use super::command_run::run_command;
+use std::time::Duration;
+/// 平台各取一个「把 stdin 原样吐到 stdout」的最小命令。
+fn echo_argv() -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell".into(),
+            vec![
+                "-NoProfile".into(),
+                "-Command".into(),
+                "[Console]::In.ReadToEnd()".into(),
+            ],
+        )
+    } else {
+        ("sh".into(), vec!["-c".into(), "cat".into()])
+    }
+}
+
+/// 「睡过头」的命令，用来量超时分支。
+fn sleep_argv() -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell".into(),
+            vec![
+                "-NoProfile".into(),
+                "-Command".into(),
+                "Start-Sleep -Seconds 5".into(),
+            ],
+        )
+    } else {
+        ("sh".into(), vec!["-c".into(), "sleep 5".into()])
+    }
+}
+
+/// 往 stdout 直写一个非法 UTF-8 字节（0xFF），绕开任何码页转码。
+fn garbage_argv() -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell".into(),
+            vec![
+                "-NoProfile".into(),
+                "-Command".into(),
+                "[Console]::OpenStandardOutput().Write([byte[]](255), 0, 1)".into(),
+            ],
+        )
+    } else {
+        ("sh".into(), vec!["-c".into(), "printf '\\377'".into()])
+    }
+}
+
+/// 什么都不往 stdout 写的命令，用来钉住 `empty` 与 `not-utf8` 的分界。
+fn silent_argv() -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell".into(),
+            vec!["-NoProfile".into(), "-Command".into(), "exit 0".into()],
+        )
+    } else {
+        ("sh".into(), vec!["-c".into(), "cat >/dev/null".into()])
+    }
+}
+
+#[test]
+fn command_rewriter_pipes_stdin_to_stdout() {
+    let (prog, args) = echo_argv();
+    let out = run_command(
+        &prog,
+        &args,
+        "pytest -q got 42 passed",
+        Duration::from_secs(20),
+    )
+    .unwrap();
+    assert_eq!(out, "pytest -q got 42 passed");
+}
+
+#[test]
+fn command_rewriter_reports_non_utf8_stdout_as_not_utf8() {
+    let (prog, args) = garbage_argv();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    // 曾经这里报的是 `empty: 重写器没有输出`——明明有字节，只是不是 UTF-8。
+    assert!(err.starts_with("not-utf8:"), "{err}");
+}
+
+#[test]
+fn command_rewriter_keeps_empty_for_a_truly_quiet_child() {
+    let (prog, args) = silent_argv();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    assert!(err.starts_with("empty:"), "{err}");
+}
+
+#[test]
+fn command_rewriter_fails_closed_on_timeout() {
+    let (prog, args) = sleep_argv();
+    let err = run_command(&prog, &args, "x", Duration::from_millis(300)).unwrap_err();
+    assert!(err.starts_with("timeout:"), "{err}");
+    assert!(CommandRewriter::parse("  ", Duration::from_secs(5)).is_err());
+    assert!(CommandRewriter::parse("srv", Duration::from_secs(0)).is_err());
+}

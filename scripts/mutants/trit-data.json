@@ -25,7 +25,7 @@
  },
  {
   "name": "data-rewrite: UTF-8 解出来了却丢掉内容",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_run.rs",
   "old": "        Ok(text) => text,",
   "new": "        Ok(_) => String::new(),",
   "pkg": "trit-data",
@@ -33,7 +33,7 @@
  },
  {
   "name": "data-rewrite: stdout 只收第一个字节",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_run.rs",
   "old": "        let _ = BufReader::new(reader).read_to_end(&mut buf);",
   "new": "        let _ = BufReader::new(reader).take(1).read_to_end(&mut buf);",
   "pkg": "trit-data",
@@ -41,7 +41,7 @@
  },
  {
   "name": "data-rewrite: 空输出判定失效（静默子进程算改写成功）",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_run.rs",
   "old": "    if out.trim().is_empty() {",
   "new": "    if false {",
   "pkg": "trit-data",
@@ -49,7 +49,7 @@
  },
  {
   "name": "data-rewrite: 非 UTF-8 也当成功返回（lossy 悄悄吞字节）",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_run.rs",
   "old": "            let valid = e.utf8_error().valid_up_to();\n            let total = e.into_bytes().len();\n            return Err(format!(\n                \"not-utf8: stdout 有 {total} 字节，但只有前 {valid} 字节是 UTF-8 \\\n                 （重写器须按 UTF-8 写 stdout；Windows PowerShell 默认按控制台码页转码）\"\n            ));",
   "new": "            return Ok(String::from_utf8_lossy(&e.into_bytes()).into_owned());",
   "pkg": "trit-data",
@@ -57,7 +57,7 @@
  },
  {
   "name": "data-rewrite: 非 UTF-8 的 stdout 冒充「没有输出」（本条修掉的谎）",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_run.rs",
   "old": "            let valid = e.utf8_error().valid_up_to();\n            let total = e.into_bytes().len();\n            return Err(format!(\n                \"not-utf8: stdout 有 {total} 字节，但只有前 {valid} 字节是 UTF-8 \\\n                 （重写器须按 UTF-8 写 stdout；Windows PowerShell 默认按控制台码页转码）\"\n            ));",
   "new": "            let _ = e.into_bytes();\n            return Err(\"empty: 重写器没有输出\".into());",
   "pkg": "trit-data",
@@ -65,7 +65,7 @@
  },
  {
   "name": "data-rewrite: 非 UTF-8 的 stderr 整段吞掉（exit 少一截诊断）",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_err.rs",
   "old": "        Err(_) => format!(\n            \"<非 UTF-8 stderr {} 字节> {}\",\n            bytes.len(),\n            String::from_utf8_lossy(bytes).trim(),\n        ),",
   "new": "        Err(_) => String::new(),",
   "pkg": "trit-data",
@@ -73,7 +73,7 @@
  },
  {
   "name": "data-rewrite: UTF-8 的 stderr 也被丢掉（exit 只剩退出码）",
-  "file": "crates/trit-data/src/rewrite/command.rs",
+  "file": "crates/trit-data/src/rewrite/command_err.rs",
   "old": "        Ok(text) => text.trim().to_string(),",
   "new": "        Ok(_) => String::new(),",
   "pkg": "trit-data",
