@@ -1908,6 +1908,23 @@
       "run": "python scripts/merge_gate.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C102",
+      "title": "json-union 驱动自测（三本棘轮 + 两本追加型台账三方并 + 真起 git 仓接线）",
+      "kind": "cmd",
+      "covers": [
+        "L204"
+      ],
+      "scope": [
+        "scripts/merge_json_union.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T15:50:42+08:00",
+      "run": "python scripts/merge_json_union.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"
