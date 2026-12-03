@@ -5147,6 +5147,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-parts/tests/material_data_output_symlink.rs",
+      "lines": 67
+    },
+    {
       "file": "crates/trit-parts/tests/matnet_bounds.rs",
       "lines": 54
     },

@@ -49,7 +49,7 @@ pub(crate) fn material_data_cmd(argv: &[String]) {
             n += 1;
         }
     }
-    std::fs::write(&out, csv).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    super::output_guard::write_bytes(&out, csv).unwrap_or_else(|e| fail(&e));
     println!("material-data：{n} 个「帧×部件」样本 → {}", out.display());
 }
 
