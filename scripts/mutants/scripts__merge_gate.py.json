@@ -344,5 +344,35 @@
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "merge_gate: 安全值表与判据表脱钩（修法读另一份值）",
+  "file": "scripts/merge_gate.py",
+  "old": "SAFE_SWITCHES = {name: safe for name, safe, _ in SWITCH_BLOCK}",
+  "new": "SAFE_SWITCHES = {}",
+  "note": "判据照拦但 gitflow 无从翻值 ⇒ 两边各自演进，最终门说拦、命令说不动",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 翻脸清单永远为空（修法命令报而不修）",
+  "file": "scripts/merge_gate.py",
+  "old": "        if got is not None and got != safe:",
+  "new": "        if False:",
+  "note": "switch_audit 照拦，但 branch protect 拿不到清单 ⇒ 坏值永久留在服务端",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 翻脸清单不遍历安全值表",
+  "file": "scripts/merge_gate.py",
+  "old": "    for name, safe in sorted(SAFE_SWITCHES.items()):",
+  "new": "    for name, safe in ():",
+  "note": "整段清单生成删空，等价于上一条但走的是循环入口",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
