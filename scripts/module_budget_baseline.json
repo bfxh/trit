@@ -6407,6 +6407,10 @@
       "lines": 34
     },
     {
+      "file": "crates/trit-texture/tests/ttx_pack_ancestor.rs",
+      "lines": 62
+    },
+    {
       "file": "crates/trit-texture/tests/ttx_to_png_ancestor.rs",
       "lines": 47
     },
