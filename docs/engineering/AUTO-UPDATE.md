@@ -123,6 +123,15 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   并说「这不是绿」）。第三种判红会把所有人的合并卡在一次网络故障上。名单里的 tag 若已能验签（判据在 `scripts/merge_gate.py`），
   门会提醒「这行可以删了」——豁免名单烂在原地也是一种债。`--require-signed-tags` 点名要拦时
   不认「读不到」的退路，按空名单硬判。
+- **合并台账不许只看两边**：mutants 清单与检查登记是「会删条目也会改条目」的追加型台账，
+  把棘轮那套 max/min 搬上去会把对面删掉的条目复活。所以 `scripts/merge_json_union.py` 对这两种
+  形状改用 git 传来的共同祖先（`%O`）做三方判定：mutants 按 `name`、`checks` 按 `id` 整条目比——
+  一边没动取另一边，两边动成一样取那个值；一边删一边改、同名各自新增且不同、清单里 name 重复、
+  顶层键两边同改，一律退出 1 留给 git 报冲突。`covers` 这类行号列表只在两边都只是在祖先上追加时
+  取并集，并按数值排（`L30` 排在 `L204` 前，不能按字典序）。接线在 `.gitattributes`
+  （`scripts/mutants/*.json`、`.agent/checks/registry.json` 走 `merge=json-union`）；装过旧驱动的
+  检出要重跑一次 `python scripts/hooks.py install` 刷新稳定副本 `trit-json-union.py`，
+  否则合并时跑的还是不认识这两种形状的老驱动。
 - 真 PR 读数（#1051，43 条检查）：41 pass + 2 skipping；`skipping` 那两条正是台账开头明令不许设为
   必需的 `mutation (full)` 系列 ⇒ 新判据不误伤日常合并。
 - 真仓读数（2026-12-02，`bfxh/trit:main`）：保护 contexts 已推平到台账 22 条（推之前 20 条，缺

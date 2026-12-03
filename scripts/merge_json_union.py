@@ -9,7 +9,13 @@ git 约定：结果写回 `<ours>`，退出 0 表示合并成功；退出 1 表�
 策略（按文件形状识别，不认识就退出 1，交给 git 报冲突）：
   - 测试面棘轮（每个单位一个测试数）：键并集，值取 **max**（计数只增）；
   - 模块预算台账（`caps` / `over_budget` 列表）：按文件并集，行数取 **min**（上限只降）；
-  - 文档卫生台账（`changelog` + `drive_paths`）：`changelog` 取 min，`drive_paths` 按文件取 min。
+  - 文档卫生台账（`changelog` + `drive_paths`）：`changelog` 取 min，`drive_paths` 按文件取 min；
+  - 追加型清单（mutants 清单按 `name`、检查登记 `.agent/checks/registry.json` 按 `id`）：
+    整条目三方并——只有一边动就取那一边，两边都动且结果不同 ⇒ 退出 1；`covers` 这类行号列表
+    只在"两边都只是在祖先上追加"时取并集，按行号数值排序。
+
+前三类是单调棘轮，不看共同祖先也不会算错；后两类会删条目也会改条目，只看两边必然把
+"对面删掉的"当成"我这轮新增的"复活回来，所以必须用 base 做三方判定，判不清就 fail-closed。
 
 自测：`python scripts/merge_json_union.py --self-test`
 （纯函数之外，还真的起临时 git 仓让 git 调这个驱动合并一次——纯函数测过不等于接上线了。）
@@ -59,8 +65,169 @@ def merge_docs_hygiene(left: dict, right: dict) -> dict:
     return merged
 
 
-def merge(ours: dict, theirs: dict) -> tuple[dict, int]:
-    """返回 (合并结果, 推荐缩进)；不认识形状抛 ValueError。"""
+_MISSING = object()
+
+
+def _row_sort_key(value) -> tuple:
+    """台账编号按数值排：`L30` 要排在 `L204` 之前，不能按字典序。"""
+    text = str(value)
+    digits = "".join(ch for ch in text if ch.isdigit())
+    return (int(digits) if digits else 0, text)
+
+
+def _three_way(base_value, ours_value, theirs_value):
+    """一方没动取另一方；两边动成一样取那个值；判不清返回 None（调用方 fail-closed）。"""
+    if ours_value == theirs_value:
+        return ours_value
+    if ours_value == base_value:
+        return theirs_value
+    if theirs_value == base_value:
+        return ours_value
+    return None
+
+
+def _index_by(rows: list, key: str, where: str) -> dict:
+    indexed: dict = {}
+    for row in rows:
+        name = row[key]
+        if name in indexed:
+            raise ValueError(f"{where} 里 {key}={name} 出现两次，不敢猜哪条算数")
+        indexed[name] = row
+    return indexed
+
+
+def _appended_only(base_value, side_value) -> bool:
+    return (
+        isinstance(base_value, list)
+        and isinstance(side_value, list)
+        and all(any(item == one for item in side_value) for one in base_value)
+    )
+
+
+def _merged_field(base_value, ours_value, theirs_value, field: str, union_fields):
+    chosen = _three_way(base_value, ours_value, theirs_value)
+    if chosen is not None or field not in union_fields:
+        return chosen
+    if not (_appended_only(base_value, ours_value) and _appended_only(base_value, theirs_value)):
+        return None
+    union = list(ours_value)
+    for item in theirs_value:
+        if not any(item == one for one in union):
+            union.append(item)
+    return sorted(union, key=_row_sort_key)
+
+
+def _merge_row(base_row: dict, ours_row: dict, theirs_row: dict, union_fields) -> dict | None:
+    merged = dict(base_row)
+    for field in set(base_row) | set(ours_row) | set(theirs_row):
+        chosen = _merged_field(
+            base_row.get(field, _MISSING),
+            ours_row.get(field, _MISSING),
+            theirs_row.get(field, _MISSING),
+            field,
+            union_fields,
+        )
+        if chosen is None:
+            return None
+        if chosen is _MISSING:
+            merged.pop(field, None)
+        else:
+            merged[field] = chosen
+    return merged
+
+
+def _merge_records(
+    base: list, ours: list, theirs: list, key: str, union_fields: tuple[str, ...] = ()
+) -> list:
+    """按 key 做整条目三方并；顺序 = 祖先原序 → 我们新增 → 他们新增。"""
+    bmap = _index_by(base, key, "base")
+    omap = _index_by(ours, key, "ours")
+    tmap = _index_by(theirs, key, "theirs")
+    order: list = []
+    for name in [row[key] for row in base] + [row[key] for row in ours] + [
+        row[key] for row in theirs
+    ]:
+        if name not in order:
+            order.append(name)
+    merged: list = []
+    for name in order:
+        ours_row = omap.get(name, _MISSING)
+        theirs_row = tmap.get(name, _MISSING)
+        base_row = bmap.get(name, _MISSING)
+        if ours_row is not _MISSING and theirs_row is not _MISSING:
+            if ours_row == theirs_row:
+                merged.append(ours_row)
+                continue
+            if base_row is _MISSING:
+                raise ValueError(f"{key}={name}：两边各自新增且不同，留给 git 报冲突")
+            chosen = _merge_row(base_row, ours_row, theirs_row, union_fields)
+            if chosen is None:
+                raise ValueError(f"{key}={name}：两边都改了同一条目且不同，留给 git 报冲突")
+            merged.append(chosen)
+        elif ours_row is not _MISSING:
+            if base_row is _MISSING:
+                merged.append(ours_row)
+            elif ours_row == base_row:
+                continue  # 对面删了、我没改 ⇒ 跟着删
+            else:
+                raise ValueError(f"{key}={name}：一边删一边改，留给 git 报冲突")
+        elif theirs_row is not _MISSING:
+            if base_row is _MISSING:
+                merged.append(theirs_row)
+            elif theirs_row == base_row:
+                continue  # 我这删了、对面没改 ⇒ 跟着删
+            else:
+                raise ValueError(f"{key}={name}：一边删一边改，留给 git 报冲突")
+    return merged
+
+
+def merge_mutants(base, ours: list, theirs: list) -> list:
+    for where, payload in (("base", base), ("theirs", theirs)):
+        if not isinstance(payload, list):
+            raise ValueError(f"mutants 清单：{where} 不是列表")
+    return _merge_records(base, ours, theirs, "name")
+
+
+def merge_registry(base, ours: dict, theirs: dict) -> dict:
+    for where, payload in (("base", base), ("ours", ours), ("theirs", theirs)):
+        if not isinstance(payload, dict) or not isinstance(payload.get("checks"), list):
+            raise ValueError(f"检查登记：{where} 缺 `checks` 列表")
+    merged: dict = {}
+    for field in list(ours) + [name for name in theirs if name not in ours]:
+        if field == "checks":
+            merged["checks"] = _merge_records(
+                base["checks"], ours["checks"], theirs["checks"], "id", ("covers",)
+            )
+            continue
+        chosen = _three_way(
+            base.get(field, _MISSING), ours.get(field, _MISSING), theirs.get(field, _MISSING)
+        )
+        if chosen is _MISSING:
+            continue  # 两边都删了这个顶层键
+        if chosen is None:
+            raise ValueError(f"检查登记：顶层 `{field}` 两边都改且不同，留给 git 报冲突")
+        merged[field] = chosen
+    return merged
+
+
+def _need_base(base, where: str):
+    if base is None:
+        raise ValueError(f"{where}：这种形状要看共同祖先才敢并，没拿到 base 不敢猜")
+    return base
+
+
+def _looks_like_registry(ours) -> bool:
+    return isinstance(ours, dict) and isinstance(ours.get("checks"), list)
+
+
+def _looks_like_mutants(ours) -> bool:
+    return isinstance(ours, list) and all(
+        isinstance(row, dict) and isinstance(row.get("name"), str) for row in ours
+    )
+
+
+def merge(ours, theirs, base=None) -> tuple[object, int]:
+    """返回 (合并结果, 推荐缩进)；不认识形状或判不清抛 ValueError。"""
     if isinstance(ours, dict) and ("caps" in ours or "caps" in theirs):
         merged = dict(ours)
         merged["caps"] = merge_caps(ours.get("caps", []), theirs.get("caps", []))
@@ -70,6 +237,8 @@ def merge(ours: dict, theirs: dict) -> tuple[dict, int]:
                 ours.get("over_budget", []), theirs.get("over_budget", [])
             )
         return merged, 2
+    if isinstance(ours, dict) and _looks_like_registry(ours):
+        return merge_registry(_need_base(base, "检查登记"), ours, theirs), 2
     if isinstance(ours, dict) and ("changelog" in ours or "drive_paths" in ours):
         return merge_docs_hygiene(ours, theirs), 1
     if (
@@ -79,6 +248,8 @@ def merge(ours: dict, theirs: dict) -> tuple[dict, int]:
         and (not theirs or all(isinstance(v, int) for v in theirs.values()))
     ):
         return merge_flat_counts(ours, theirs), 1
+    if isinstance(ours, list) and _looks_like_mutants(ours):
+        return merge_mutants(_need_base(base, "mutants 清单"), ours, theirs), 1
     raise ValueError("不认识的 JSON 形状")
 
 
@@ -98,10 +269,59 @@ def _driver_command() -> str:
     return f'"{exe}" "{script}" %O %A %B'
 
 
+# 接线用例：(base, ours/mine, theirs/side, 期望合并结果)；期望 None ⇒ 必须判冲突。
+SCENARIOS = {
+    "union": ({"a": 1}, {"b": 2}, {"a": 3}, {"a": 3, "b": 2}),
+    "weird": ({"w": [1]}, {"w": [3]}, {"w": [2]}, None),
+    "caps": (
+        {"limit": 800, "caps": [{"file": "x.rs", "lines": 10}]},
+        {"limit": 800, "caps": [{"file": "x.rs", "lines": 10}, {"file": "y.rs", "lines": 20}]},
+        {"limit": 800, "caps": [{"file": "x.rs", "lines": 8}]},
+        {"limit": 800, "caps": [{"file": "x.rs", "lines": 8}, {"file": "y.rs", "lines": 20}]},
+    ),
+    "mutants": (
+        [{"name": "a", "new": 1}],
+        [{"name": "a", "new": 1}, {"name": "b", "new": 2}],
+        [{"name": "a", "new": 7}, {"name": "c", "new": 3}],
+        [{"name": "a", "new": 7}, {"name": "b", "new": 2}, {"name": "c", "new": 3}],
+    ),
+    "mutants-clash": (
+        [{"name": "a", "new": 1}],
+        [{"name": "a", "new": 2}],
+        [{"name": "a", "new": 3}],
+        None,
+    ),
+    "mutants-drop-vs-edit": (
+        [{"name": "a", "new": 1}],
+        [{"name": "a", "new": 5}],
+        [],
+        None,
+    ),
+    "registry": (
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10"]}]},
+        {
+            "version": 1,
+            "checks": [{"id": "C001", "covers": ["L10", "L30"]}, {"id": "C002", "covers": ["L9"]}],
+        },
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10", "L20"]}]},
+        {
+            "version": 1,
+            "checks": [{"id": "C001", "covers": ["L10", "L20", "L30"]}, {"id": "C002", "covers": ["L9"]}],
+        },
+    ),
+    "registry-clash": (
+        {"version": 1, "checks": [{"id": "C001", "min": 1}]},
+        {"version": 1, "checks": [{"id": "C001", "min": 2}]},
+        {"version": 1, "checks": [{"id": "C001", "min": 3}]},
+        None,
+    ),
+}
+
+
 def merge_scenario(shape: str) -> tuple[int, str]:
     """真起一个临时仓：让 git 按 .gitattributes 调本驱动合并一次。
 
-    shape="union" 用测试面形状（键并集 max）；shape="weird" 用不认识形状。
+    shape 取自 SCENARIOS（`base/ours/theirs` 三方内容与期望结果）。
     返回 (merge 退出码, 合并后的文件内容)；冲突时内容为空串。
     """
     with tempfile.TemporaryDirectory() as tmp:
@@ -113,9 +333,7 @@ def merge_scenario(shape: str) -> tuple[int, str]:
         _git(repo, "config", "merge.json-union.driver", _driver_command())
         name = "ledger.json"
         (repo / ".gitattributes").write_text(f"{name} merge=json-union\n", encoding="utf-8")
-        base = {"a": 1} if shape == "union" else {"w": [1]}
-        mine = {"b": 2} if shape == "union" else {"w": [3]}
-        theirs = {"a": 3} if shape == "union" else {"w": [2]}
+        base, mine, theirs, _ = SCENARIOS[shape]
         (repo / name).write_text(json.dumps(base) + "\n", encoding="utf-8")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "base")
@@ -144,9 +362,9 @@ def main(argv: list[str]) -> int:
     try:
         ours = load(ours_path)
         theirs = load(theirs_path)
-        _ = load(base_path)  # 只为校验 base 是合法 JSON
-        merged, indent = merge(ours, theirs)
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        base = load(base_path)
+        merged, indent = merge(ours, theirs, base)
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         print(f"json-union: 无法安全合并（{exc}）——留给 git 报冲突", file=sys.stderr)
         return 1
     Path(ours_path).write_text(
@@ -166,6 +384,13 @@ def self_test() -> int:
         if actual != expected:
             failures.append(name)
             print(f"FAIL {name}: 期望 {expected!r}，实际 {actual!r}")
+
+    def merge_of(*args):
+        """判不清 ⇒ 返回 ("BAIL", 0)：正向用例靠断言判红，不靠抛异常炸掉整轮自测。"""
+        try:
+            return merge(*args)
+        except ValueError:
+            return ("BAIL", 0)
 
     # 测试面：max
     merged, indent = merge({"a": 3, "b": 5}, {"a": 4, "c": 1})
@@ -204,18 +429,160 @@ def self_test() -> int:
     except ValueError:
         check("unknown shape raises", True, True)
 
-    # 接线：让 git 真的按 .gitattributes 调用本驱动
-    rc, content = merge_scenario("union")
-    check("git 接线：合并成功", rc, 0)
-    try:
-        parsed = json.loads(content)
-    except json.JSONDecodeError:
-        parsed = None
-    check("git 接线：union 结果", parsed, {"a": 3, "b": 2})
-    check("git 接线：无冲突标记", "<<<<<<<" in content, False)
+    # 追加型清单（mutants 清单）：整条目三方并
+    merged, indent = merge_of(
+        [{"name": "a", "new": 1}, {"name": "b", "new": 2}, {"name": "c", "new": 3}],
+        [{"name": "a", "new": 9}, {"name": "b", "new": 2}, {"name": "d", "new": 4}],
+        [{"name": "a", "new": 1}, {"name": "b", "new": 2}],
+    )
+    check(
+        "mutants 三方并+顺序",
+        merged,
+        [
+            {"name": "a", "new": 9},
+            {"name": "b", "new": 2},
+            {"name": "c", "new": 3},
+            {"name": "d", "new": 4},
+        ],
+    )
+    check("mutants indent", indent, 1)
+    check(
+        "mutants 对面删了跟删",
+        merge_of([], [{"name": "a", "new": 1}], [{"name": "a", "new": 1}])[0],
+        [],
+    )
+    check(
+        "mutants 我们删了跟删",
+        merge_of([{"name": "a", "new": 1}], [], [{"name": "a", "new": 1}])[0],
+        [],
+    )
+    check(
+        "mutants 异名各自新增取并",
+        merge_of([{"name": "z", "new": 1}], [{"name": "y", "new": 1}], [])[0],
+        [{"name": "z", "new": 1}, {"name": "y", "new": 1}],
+    )
+    check(
+        "mutants 同名各自新增相同取一份",
+        merge_of([{"name": "z", "new": 1}], [{"name": "z", "new": 1}], [])[0],
+        [{"name": "z", "new": 1}],
+    )
+    check(
+        "mutants 一边删一条一边改另一条",
+        merge_of(
+            [{"name": "b", "new": 2}],
+            [{"name": "a", "new": 1}, {"name": "b", "new": 3}],
+            [{"name": "a", "new": 1}, {"name": "b", "new": 2}],
+        )[0],
+        [{"name": "b", "new": 3}],
+    )
 
-    rc, _ = merge_scenario("weird")
-    check("git 接线：不认识形状留给冲突", rc != 0, True)
+    # 检查登记（registry）：条目按 id 并，covers 只在两边都追加时按行号取并
+    merged, indent = merge_of(
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10", "L30"]}]},
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L3", "L10"]}]},
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10"]}]},
+    )
+    check(
+        "registry covers 按行号数值并集",
+        merged,
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L3", "L10", "L30"]}]},
+    )
+    check("registry indent", indent, 2)
+    check(
+        "registry 我们删条目跟删",
+        merge_of(
+            {"version": 1, "checks": [{"id": "C002", "min": 1}]},
+            {"version": 1, "checks": [{"id": "C001", "min": 1}, {"id": "C002", "min": 1}]},
+            {"version": 1, "checks": [{"id": "C001", "min": 1}, {"id": "C002", "min": 1}]},
+        )[0],
+        {"version": 1, "checks": [{"id": "C002", "min": 1}]},
+    )
+    check(
+        "registry 对面删条目跟删",
+        merge_of(
+            {"version": 1, "checks": [{"id": "C001", "min": 1}, {"id": "C002", "min": 1}]},
+            {"version": 1, "checks": [{"id": "C002", "min": 1}]},
+            {"version": 1, "checks": [{"id": "C001", "min": 1}, {"id": "C002", "min": 1}]},
+        )[0],
+        {"version": 1, "checks": [{"id": "C002", "min": 1}]},
+    )
+    check(
+        "registry 顶层新增取有的一侧",
+        merge_of(
+            {"version": 1, "checks": [], "owner_root": "."},
+            {"version": 1, "checks": []},
+            {"version": 1, "checks": []},
+        )[0],
+        {"version": 1, "checks": [], "owner_root": "."},
+    )
+    check(
+        "registry 两边同改 covers 之外的字段取改动方",
+        merge_of(
+            {"checks": [{"id": "C001", "min": 2, "covers": ["L10"]}]},
+            {"checks": [{"id": "C001", "min": 1, "covers": ["L10", "L20"]}]},
+            {"checks": [{"id": "C001", "min": 1, "covers": ["L10"]}]},
+        )[0],
+        {"checks": [{"id": "C001", "min": 2, "covers": ["L10", "L20"]}]},
+    )
+
+    for name, args in (
+        ("mutants 一边删一边改", ([], [{"name": "a", "new": 2}], [{"name": "a", "new": 1}])),
+        (
+            "mutants 两边同改不同",
+            ([{"name": "a", "new": 2}], [{"name": "a", "new": 3}], [{"name": "a", "new": 1}]),
+        ),
+        ("mutants 同名各自新增不同", ([{"name": "a", "new": 1}], [{"name": "a", "new": 2}], [])),
+        (
+            "mutants 同一份清单里 name 重复",
+            (
+                [{"name": "a", "new": 1}, {"name": "a", "new": 2}],
+                [{"name": "a", "new": 1}, {"name": "a", "new": 2}],
+                [],
+            ),
+        ),
+        (
+            "registry 条目两边同改不同",
+            (
+                {"checks": [{"id": "C001", "min": 2}]},
+                {"checks": [{"id": "C001", "min": 3}]},
+                {"checks": [{"id": "C001", "min": 1}]},
+            ),
+        ),
+        (
+            "registry covers 一边删一边加",
+            (
+                {"checks": [{"id": "C001", "covers": ["L20"]}]},
+                {"checks": [{"id": "C001", "covers": ["L10", "L30"]}]},
+                {"checks": [{"id": "C001", "covers": ["L10"]}]},
+            ),
+        ),
+        (
+            "registry 顶层两边同改",
+            (
+                {"version": 2, "checks": []},
+                {"version": 3, "checks": []},
+                {"version": 1, "checks": []},
+            ),
+        ),
+        ("registry 一边缺 checks", ({"checks": []}, {"version": 1}, {"version": 1})),
+        ("mutants 清单缺 base", ([{"name": "a", "new": 1}], [{"name": "a", "new": 1}], None)),
+        ("registry 缺 base", ({"checks": []}, {"checks": []}, None)),
+    ):
+        check(f"{name} ⇒ 留给冲突", merge_of(*args)[0], "BAIL")
+
+    # 接线：让 git 真的按 .gitattributes 调用本驱动，每个形状都起一个临时仓合一次
+    for shape, (_, _, _, expected) in SCENARIOS.items():
+        rc, content = merge_scenario(shape)
+        if expected is None:
+            check(f"git 接线：{shape} 留给冲突", rc != 0, True)
+            continue
+        check(f"git 接线：{shape} 合并成功", rc, 0)
+        check(f"git 接线：{shape} 无冲突标记", "<<<<<<<" in content, False)
+        try:
+            parsed = json.loads(content)
+        except json.JSONDecodeError:
+            parsed = None
+        check(f"git 接线：{shape} 结果", parsed, expected)
 
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")

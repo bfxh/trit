@@ -52,5 +52,122 @@
   "pkg": "scripts/merge_json_union.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "merge-json: 三方判定里「我们没动」取成我们",
+  "file": "scripts/merge_json_union.py",
+  "old": "    if ours_value == base_value:\n        return theirs_value",
+  "new": "    if ours_value == base_value:\n        return ours_value",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 三方判定里「对面没动」取成对面",
+  "file": "scripts/merge_json_union.py",
+  "old": "    if theirs_value == base_value:\n        return ours_value",
+  "new": "    if theirs_value == base_value:\n        return theirs_value",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 不校验 covers 是否只追加就取并集",
+  "file": "scripts/merge_json_union.py",
+  "old": "        and all(any(item == one for item in side_value) for one in base_value)",
+  "new": "        and True",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: covers 按字典序而非行号数值排序",
+  "file": "scripts/merge_json_union.py",
+  "old": "    return (int(digits) if digits else 0, text)",
+  "new": "    return (0, text)",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 对面删条目时又复活回来",
+  "file": "scripts/merge_json_union.py",
+  "old": "            elif ours_row == base_row:\n                continue  # 对面删了、我没改 ⇒ 跟着删",
+  "new": "            elif ours_row == base_row:\n                merged.append(ours_row)",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 我们删条目时对面没改也复活回来",
+  "file": "scripts/merge_json_union.py",
+  "old": "            elif theirs_row == base_row:\n                continue  # 我这删了、对面没改 ⇒ 跟着删",
+  "new": "            elif theirs_row == base_row:\n                merged.append(theirs_row)",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 同名各自新增不同也硬取我们那份",
+  "file": "scripts/merge_json_union.py",
+  "old": "            if base_row is _MISSING:\n                raise ValueError(f\"{key}={name}：两边各自新增且不同，留给 git 报冲突\")",
+  "new": "            if base_row is _MISSING:\n                merged.append(ours_row)\n                continue",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 两边同改不同也硬取我们那份",
+  "file": "scripts/merge_json_union.py",
+  "old": "            if chosen is None:\n                raise ValueError(f\"{key}={name}：两边都改了同一条目且不同，留给 git 报冲突\")",
+  "new": "            if chosen is None:\n                merged.append(ours_row)\n                continue",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 清单里 key 重复不报错，静默取后一条",
+  "file": "scripts/merge_json_union.py",
+  "old": "        if name in indexed:",
+  "new": "        if False and name in indexed:",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 条目内字段判不清时丢掉该字段",
+  "file": "scripts/merge_json_union.py",
+  "old": "        if chosen is None:\n            return None",
+  "new": "        if chosen is None:\n            merged.pop(field, None)\n            continue",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: registry 顶层判不清时静默取我们",
+  "file": "scripts/merge_json_union.py",
+  "old": "        if chosen is None:\n            raise ValueError(f\"检查登记：顶层 `{field}` 两边都改且不同，留给 git 报冲突\")",
+  "new": "        if chosen is None:\n            merged[field] = ours.get(field)\n            continue",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 不分派检查登记形状",
+  "file": "scripts/merge_json_union.py",
+  "old": "    if isinstance(ours, dict) and _looks_like_registry(ours):",
+  "new": "    if False and _looks_like_registry(ours):",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge-json: 不分派追加型清单形状",
+  "file": "scripts/merge_json_union.py",
+  "old": "    if isinstance(ours, list) and _looks_like_mutants(ours):",
+  "new": "    if False and isinstance(ours, list):",
+  "pkg": "scripts/merge_json_union.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
