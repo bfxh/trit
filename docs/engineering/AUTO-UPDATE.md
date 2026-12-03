@@ -91,6 +91,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   却拿 `gh pr merge` 的滞后缓存判 "prohibited the merge"，实测那份副本落后 main 17 个 commit。所以 `merge`
   开工先比 blob（工作区这份 vs `origin/main` 那份）再报一句：相同 / 旧 N 个 / 新 N 个 / 分叉 / 工作区改过没提交，
   old 与分叉额外点名"这份不含哪些已合并的加固"。这是读数不是门——不拦路，否则叠栈调试全做不了；读不到就明说读不到。
+- **删 head 分支前先看谁拿它当 base**：squash 合并收尾要删来源分支，而叠栈的下层 PR 的 base 正是这条分支——
+  GitHub 不会替它们改指主干，删完就成"PR 还 open、分支没了、内容也没进 main"的死档（#1074/#1077 实测，两条
+  只能靠手工 retarget 到 main 才救回来）。所以 `delete_head_branch` 先用 `open_base_index` 查谁在用它当 base：
+  有人用 ⇒ 留着并点名是哪几条；清单读不到 ⇒ 也留着（读不到 ≠ 没人在用）；确认没人用才发 DELETE。
+  退回路径的 `gh pr merge` 也不再带 `--delete-branch`——删分支只剩这一个会看叠栈的出口。
 - **"没保护"和"读不到保护"是两件事**：GitHub 对这两种情况回同一个 404，所以
   `protection_evidence` 在 GET 失败后再读一次 `.../branches/<base>` 的 `protected`——只有读到 `False`
   才判"这条分支一条规则都没有"（`unprotected`），其余是 `unreadable`。主干 + `unprotected` ⇒ 判红

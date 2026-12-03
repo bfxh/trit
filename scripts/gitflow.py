@@ -840,7 +840,7 @@ def remote_workflow_jobs(ci, repo: str, ref: str) -> list[dict] | None:
 
 def open_pr_list(repo: str) -> list[dict] | None:
     result = gh(["pr", "list", "--repo", repo, "--state", "open",
-                 "--json", "number,headRefName,headRefOid"])
+                 "--json", "number,headRefName,headRefOid,baseRefName"])
     if result.returncode != 0:
         return None
     try:
@@ -1469,7 +1469,9 @@ def plan(args: dict) -> list[list[str]]:
     ])
     if not args["no_merge"]:
         commands.append(["gh", "pr", "checks", "--repo", args["repo"], args["branch"], "--watch"])
-        commands.append(["gh", "pr", "merge", "--repo", args["repo"], args["branch"], "--squash", "--delete-branch"])
+        commands.append(["gh", "pr", "merge", "--repo", args["repo"], args["branch"], "--squash"])
+        commands.append(["gh", "api", "-X", "DELETE",
+                         f"repos/{args['repo']}/git/refs/heads/{args['branch']}"])
     return commands
 
 
@@ -2041,12 +2043,49 @@ def merge_at_sha(repo: str, number: str, sha: str) -> tuple[bool, str, str]:
                            if part)[:300], state
 
 
+def open_base_index(repo: str) -> dict[str, list[int]] | None:
+    """open PR 按 base 分支分组：`{base 分支名: [PR 号]}`。`None` = 读不到，不等于「没人用」。"""
+    rows = open_pr_list(repo)
+    if rows is None:
+        return None
+    out: dict[str, list[int]] = {}
+    for row in rows:
+        base = (row.get("baseRefName") or "").strip() if isinstance(row, dict) else ""
+        number = str(row.get("number") or "") if isinstance(row, dict) else ""
+        if base and number.isdigit():
+            out.setdefault(base, []).append(int(number))
+    return {base: sorted(set(nums)) for base, nums in out.items()}
+
+
+def stack_base_users(repo: str, branch: str) -> list[int] | None:
+    """还有谁拿 `branch` 当 base（叠栈的落脚点）。`None` = 读不到，不是「没人在用」。
+
+    squash 合并后 GitHub 不会把叠在上面的 PR 改指主干：head 分支一删，下层 PR 的合并按钮
+    永远不亮，`mergeable` 还要人肉 retarget 才重算。2026-12-03 实测 #1074/#1077：远端分支
+    没了、内容也没进 main，活只剩本地 worktree，账面上看像"在排队"，实际是死档。
+    """
+    index = open_base_index(repo)
+    return None if index is None else sorted(index.get(branch, []))
+
+
 def delete_head_branch(repo: str, branch: str) -> None:
     """squash 合并后删掉 head 分支：绑 SHA 的服务端合并不会替我们删。
 
     删不掉不影响「已经合进去」这件事，所以只说话不判红 —— fork PR 的分支在别人仓里，
     本来也轮不到这个 token 删。
+    但还有 open PR 拿它当 base 时**不删**：那几条会当场变成没有落脚点的死档。
     """
+    users = stack_base_users(repo, branch)
+    if users is None:
+        print(f"  head 分支 {branch} 留着不删：读不出还有谁拿它当 base（gh 失败/输出坏）"
+              "⇒ 不赌它没人用，宁可得罪分支列表也别废掉下层 PR")
+        return
+    if users:
+        print(f"  head 分支 {branch} 留着不删：它还是 "
+              + "、".join(f"#{n}" for n in users)
+              + " 的 base（叠栈）⇒ 那几条合进来之前删了就没落脚点；都合完再走 "
+                "`gitflow branch prune --apply`")
+        return
     gone = gh(["api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}"])
     if gone.returncode != 0:
         print(f"  ! head 分支 {branch} 没删掉（rc={gone.returncode}）：主干已合入，"
@@ -2208,18 +2247,17 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                 if head_sha:
                     print("  （PR 编号对不上唯一的 open PR ⇒ 退回不绑 SHA 的 `gh pr merge`，"
                           "「合的就是审的那个 commit」只剩本地一遍复读，证据弱一档）")
-                merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
+                merge = gh(["pr", "merge", "--repo", repo, branch, "--squash"])
                 merged = merge.returncode == 0
                 reason = " ".join((merge.stdout or "").split())[:220]
             if not merged:
                 tried += 1
                 last_refuse = reason
             if merged:
-                if number:
-                    delete_head_branch(repo, branch)
+                delete_head_branch(repo, branch)
                 evidence = (f"（审的是 {head_sha[:12]}，必需检查 {len(required)} 条在场）"
                             if head_sha else "")
-                print(f"CI 全绿，已 squash 合入 {branch} 并删分支{evidence}")
+                print(f"CI 全绿，已 squash 合入 {branch}{evidence}")
                 return 0
             if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:
                 if not auto_sync:
@@ -3254,7 +3292,7 @@ def self_test() -> int:
         bound_real = {name: globals()[name] for name in
                       ("gh", "wait_for_checks", "time", "open_pr_list", "pr_sync")}
         bound = {"put_rc": 0, "merge_sha": "", "puts": 0, "deleted": [], "gh_merges": 0,
-                 "gh_merge_rc": 1, "state": "clean",
+                 "gh_merge_rc": 1, "state": "clean", "merge_args": [],
                  "put_err": "gh: Pull Request not mergeable (HTTP 405)"}
 
         def make_bound_gh(sha: str):
@@ -3274,6 +3312,7 @@ def self_test() -> int:
                     return _CP(args, 0, json.dumps([{"headRefOid": sha, "baseRefName": "main"}]), "")
                 if args[:2] == ["pr", "merge"]:
                     bound["gh_merges"] += 1
+                    bound["merge_args"].append(list(args))
                     return _CP(args, bound["gh_merge_rc"],
                                "Merged" if not bound["gh_merge_rc"] else
                                "X Pull request o/r#9 is not mergeable: the base branch policy "
@@ -3334,11 +3373,15 @@ def self_test() -> int:
                   (rc_flaky, bound["puts"] > 1), (1, True))
 
             bound.update(put_rc=0, state="clean", merge_sha="", deleted=[], puts=0,
-                         gh_merges=0, gh_merge_rc=0)
+                         gh_merges=0, gh_merge_rc=0, merge_args=[])
             globals()["open_pr_list"] = lambda repo: []
             rc_no_num = watch_and_merge("feat/x", "o/r", attempts=4, pause=3)
             check("PR 编号对不上唯一的 open PR ⇒ 退回不绑 SHA 的 gh pr merge（并说明证据弱一档）",
                   (rc_no_num, bound["puts"], bound["gh_merges"]), (0, 0, 1))
+            check("退回路径也不带 --delete-branch：删分支统一走会看叠栈落脚点的 delete_head_branch",
+                  (all("--delete-branch" not in a for a in bound["merge_args"]),
+                   bound["deleted"], len(bound["merge_args"])),
+                  (True, ["repos/o/r/git/refs/heads/feat/x"], 1))
         finally:
             for name, value in bound_real.items():
                 globals()[name] = value
@@ -3948,6 +3991,74 @@ def self_test() -> int:
             check("读数只说话不拦路：比 main 旧也照样给出状态", rc_pv[0], "old")
         finally:
             globals()["git"] = keep_git_pv
+
+        import contextlib as _ecx_sb
+        import io as _eix_sb
+        keep_gh_sb = globals()["gh"]
+        sb_box = {"deleted": [], "listed": []}
+
+        def sb_gh(rows=None, rc=0, raw=None):
+            """假 gh：open PR 清单按夹具给，DELETE 记进 sb_box["deleted"]。"""
+            def _g(args):
+                if args[:2] == ["pr", "list"]:
+                    sb_box["listed"].append(list(args))
+                    if rc:
+                        return _CP(args, rc, "", "gh: could not reach api.github.com")
+                    return _CP(args, 0, json.dumps(rows) if raw is None else raw, "")
+                if args[:3] == ["api", "-X", "DELETE"]:
+                    sb_box["deleted"].append(args[3])
+                    return _CP(args, 0, "", "")
+                return _CP(args, 0, "CI\n", "")
+            return _g
+
+        def sb_case(branch="feat/a", **kw):
+            sb_box.update(deleted=[], listed=[])
+            globals()["gh"] = sb_gh(**kw)
+            buf_sb = _eix_sb.StringIO()
+            try:
+                with _ecx_sb.redirect_stdout(buf_sb):
+                    delete_head_branch("o/r", branch)
+            finally:
+                globals()["gh"] = keep_gh_sb
+            return buf_sb.getvalue(), list(sb_box["deleted"])
+
+        try:
+            out_sb, del_sb = sb_case(rows=[])
+            check("没人拿这条分支当 base ⇒ 照旧删掉 head 分支",
+                  (del_sb, "留着不删" in out_sb), (["repos/o/r/git/refs/heads/feat/a"], False))
+            out_sb, del_sb = sb_case(rows=[{"number": 1077, "baseRefName": "feat/a"}])
+            check("还有 open PR 拿它当 base ⇒ 不删，并点名是哪一条（删了下层就没落脚点）",
+                  (del_sb, "留着不删" in out_sb, "#1077" in out_sb), ([], True, True))
+            out_sb, del_sb = sb_case(rows=[{"number": 1082, "baseRefName": "feat/a"},
+                                           {"number": 1081, "baseRefName": "feat/a"},
+                                           {"number": 1082, "baseRefName": "feat/a"}])
+            check("两条叠在上面 ⇒ 都点名，编号去重且升序（不是只说「有下层」）",
+                  (del_sb, "#1081" in out_sb, "#1082" in out_sb, out_sb.count("#1082")),
+                  ([], True, True, 1))
+            out_sb, del_sb = sb_case(rows=[{"number": 9, "baseRefName": "feat/other"}])
+            check("当 base 的是别的分支 ⇒ 与这条无关，照删",
+                  (len(del_sb), "留着不删" in out_sb), (1, False))
+            out_sb, del_sb = sb_case(rows=[], rc=128)
+            check("gh 读不到 open PR ⇒ 不删（读不到 ≠ 没人在用）",
+                  (del_sb, "留着不删" in out_sb, "读不出" in out_sb), ([], True, True))
+            out_sb, del_sb = sb_case(raw="不是 json")
+            check("清单输出不是 JSON ⇒ 同样算读不到，不删也不抛异常",
+                  (del_sb, "留着不删" in out_sb), ([], True))
+            keep_gh_idx = globals()["gh"]
+            globals()["gh"] = sb_gh(rows=[{"number": 1080, "baseRefName": "feat/a"},
+                                          {"number": 1074, "baseRefName": "main"},
+                                          {"baseRefName": "feat/a"},
+                                          {"number": "x", "baseRefName": "feat/b"}])
+            idx_sb = open_base_index("o/r")
+            globals()["gh"] = keep_gh_idx
+            check("open_base_index 按 base 分组：没编号的行不进索引，main 也照实分组",
+                  idx_sb, {"feat/a": [1080], "main": [1074]})
+            globals()["gh"] = sb_gh(rows=[], rc=128)
+            users_sb = stack_base_users("o/r", "feat/a")
+            globals()["gh"] = keep_gh_sb
+            check("读不到时 stack_base_users 给 None 而不是空表（空表=可以删）", users_sb, None)
+        finally:
+            globals()["gh"] = keep_gh_sb
 
         real_gh = globals()["gh"]
         import subprocess as _sp
