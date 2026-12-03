@@ -1482,21 +1482,27 @@ def base_ok(root: pathlib.Path, files: list[str]) -> list[str]:
     return problems
 
 
-def plan(args: dict) -> list[list[str]]:
-    """纯函数：把要执行的命令列出来（--dry-run 与自测共用同一份口径）。"""
-    files = args["files"]
-    commands: list[list[str]] = [["git", "add", "--", *files]]
-    commands.append(["git", "commit", "-F", "<message-file>"])
-    commands.append(["git", "push", "-u", args["remote"], args["branch"]])
-    commands.append([
-        "gh", "pr", "create", "--base", args["base"], "--head", args["branch"],
-        "--title", args["title"], "--body-file", args["body_file"] or "<body>",
-    ])
+def resolve_branch(args: dict, current: str) -> str:
+    """要发的分支名：`--branch` 优先，否则用当前分支；当前在主干 ⇒ 空串（调用方必须拒绝）。"""
+    if args["branch"]:
+        return args["branch"]
+    return "" if current in ("main", "master") else current
+
+
+def plan(args: dict, branch: str, index: str = "staged", has_pr: bool = False) -> list[list[str]]:
+    """把要执行的东西列出来 —— dry-run、自测、真正执行共用这一份口径。
+
+    以前 dry-run 走这里、执行走 `publish_steps`，于是两边各写了一遍序列：没给 `--branch` 时
+    dry-run 打印的分支名是**空的**（真实执行才从 HEAD 解析），commit 也永远排上（真实执行会按索引
+    跳过）。"将执行"三个字说的和做的不是同一件事，比不打印更糟。
+    """
+    commands: list[list[str]] = [["git", "add", "--", *args["files"]]]
+    commands += publish_steps(args, branch, index, "<message-file>", has_pr)
     if not args["no_merge"]:
-        commands.append(["gh", "pr", "checks", "--repo", args["repo"], args["branch"], "--watch"])
-        commands.append(["gh", "pr", "merge", "--repo", args["repo"], args["branch"], "--squash"])
+        commands.append(["gh", "pr", "checks", "--repo", args["repo"], branch, "--watch"])
+        commands.append(["gh", "pr", "merge", "--repo", args["repo"], branch, "--squash"])
         commands.append(["gh", "api", "-X", "DELETE",
-                         f"repos/{args['repo']}/git/refs/heads/{args['branch']}"])
+                         f"repos/{args['repo']}/git/refs/heads/{branch}"])
     return commands
 
 
@@ -1549,18 +1555,19 @@ def publish(args: dict) -> int:
         for line in problems + hits:
             print(f"拒绝：{line}")
         return 1
-    if args["dry_run"]:
-        print("dry-run：将执行")
-        for command in plan(args):
-            print("  " + " ".join(command))
-        print("  索引里没有新改动时会跳过 commit（git diff --cached --quiet 判），照样推送与开 PR")
-        return 0
-
     current = git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
-    branch = args["branch"] or ("" if current in ("main", "master") else current)
+    branch = resolve_branch(args, current)
     if not branch:
         print("拒绝：当前在主干上，必须给 --branch（不做直接在 main 上提交）")
         return 1
+    if args["dry_run"]:
+        print(f"dry-run：将执行（分支 {branch}）")
+        for command in plan(args, branch):
+            print("  " + " ".join(command))
+        print("  索引里没有新改动时会跳过 commit（git diff --cached --quiet 判），照样推送与开 PR")
+        print("  该分支已有 open PR 时会跳过 gh pr create（gh pr list --head 判）")
+        return 0
+
     if branch == current:
         pass
     elif branch in git(["branch", "--list", branch]).stdout:
@@ -2766,14 +2773,29 @@ def self_test() -> int:
             "branch": "feat/x", "base": "main", "no_merge": False, "repo": "o/r", "dry_run": True,
             "remote": "origin",
         }
-        commands = plan(args)
+        commands = plan(args, "feat/x")
         check("第一条是显式 add", commands[0], ["git", "add", "--", "a.py", "b.py"])
         check("有 push", any(c[:2] == ["git", "push"] for c in commands), True)
         check("有开 PR", any(c[:3] == ["gh", "pr", "create"] for c in commands), True)
         check("默认绿即合", any(c[:3] == ["gh", "pr", "merge"] for c in commands), True)
+        check("删远端分支指向解析出来的分支",
+              ["gh", "api", "-X", "DELETE", "repos/o/r/git/refs/heads/feat/x"] in commands, True)
+        check("dry-run 的序列就是执行用的那一份（同一函数产出的）",
+              commands[1:4], publish_steps(args, "feat/x", "staged", "<message-file>", False))
+        check("索引为空时计划里也不排 commit",
+              any(c[:2] == ["git", "commit"] for c in plan(args, "feat/x", "empty")), False)
+        check("已有 open PR 时计划里不排 create",
+              any(c[:3] == ["gh", "pr", "create"] for c in plan(args, "feat/x", "staged", True)), False)
         args["no_merge"] = True
-        check("--no-merge 不出合并", any(c[:3] == ["gh", "pr", "merge"] for c in plan(args)), False)
-        check("不做 git add -A", any("-A" in c for c in plan(args)), False)
+        check("--no-merge 不出合并",
+              any(c[:3] == ["gh", "pr", "merge"] for c in plan(args, "feat/x")), False)
+        check("不做 git add -A", any("-A" in c for c in plan(args, "feat/x")), False)
+        args["no_merge"] = False
+        check("给了 --branch 就用它", resolve_branch({"branch": "y"}, "feat/x"), "y")
+        check("没给 --branch 用当前分支（以前 dry-run 在这里打印空串）",
+              resolve_branch({"branch": ""}, "feat/x"), "feat/x")
+        check("在 main 上且没给 --branch ⇒ 空串，由调用方拒绝",
+              resolve_branch({"branch": ""}, "main"), "")
         check("索引探测：rc=0 读成空", index_verdict(0)[0], "empty")
         check("索引探测：rc=0 的读数说明改动大概已提交", "提交" in index_verdict(0)[1], True)
         check("索引探测：rc=1 读成有东西可提交", index_verdict(1)[0], "staged")
@@ -2793,14 +2815,14 @@ def self_test() -> int:
               False)
         pub_calls: list[str] = []
 
-        def make_pub_fake(index_rc: int, add_rc: int = 0):
+        def make_pub_fake(index_rc: int, add_rc: int = 0, head: str = "feat/x"):
             def fake_git(gargs):
                 if gargs[:2] == ["add", "--"]:
                     return subprocess.CompletedProcess(gargs, add_rc, "", "")
                 if gargs[:2] == ["diff", "--cached"]:
                     return subprocess.CompletedProcess(gargs, index_rc, "", "")
                 if gargs[:1] == ["rev-parse"]:
-                    return subprocess.CompletedProcess(gargs, 0, "feat/x\n", "")
+                    return subprocess.CompletedProcess(gargs, 0, head + "\n", "")
                 if gargs[:1] == ["branch"]:
                     return subprocess.CompletedProcess(gargs, 0, "* feat/x\n  main\n", "")
                 if gargs[:1] == ["commit"]:
@@ -2846,6 +2868,17 @@ def self_test() -> int:
             pub_calls.clear()
             check("dry-run 不执行：索引读不出来也只列计划",
                   (publish({**pub_args, "dry_run": True}), list(pub_calls)), (0, []))
+            buf_dry = _sio.StringIO()
+            with _scl.redirect_stdout(buf_dry):
+                rc_dry = publish({**pub_args, "branch": "", "dry_run": True})
+            check("没给 --branch 时 dry-run 念得出 HEAD 解析的分支（以前打印空串）",
+                  (rc_dry, "feat/x" in buf_dry.getvalue()), (0, True))
+            globals()["git"], globals()["gh"] = make_pub_fake(1, head="main")
+            buf_main = _sio.StringIO()
+            with _scl.redirect_stdout(buf_main):
+                rc_main = publish({**pub_args, "branch": "", "dry_run": True})
+            check("在主干上没给 --branch ⇒ dry-run 也拒绝，不列一份做不到的计划",
+                  (rc_main, "必须给 --branch" in buf_main.getvalue()), (1, True))
             pub_calls.clear()
             globals()["git"], globals()["gh"] = make_pub_fake(1, add_rc=128)
             check("git add 自己没成 ⇒ 不猜它加了什么，一条命令都不发",

@@ -1863,7 +1863,8 @@
         "L202",
         "L203",
         "L205",
-        "L210"
+        "L210",
+        "L211"
       ],
       "scope": [
         "scripts/gitflow.py"
@@ -1977,7 +1978,8 @@
       "title": "变异门自己的完成状态：进度落进锁目录 + 收尾逐文件核对复原",
       "kind": "cmd",
       "covers": [
-        "L209"
+        "L209",
+        "L212"
       ],
       "scope": [
         "scripts/mutation_check.py"
