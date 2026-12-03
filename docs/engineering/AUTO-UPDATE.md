@@ -90,7 +90,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   叠栈时最容易踩的坑不是 CI，是队列的 `cd` 停在一个旧分支上：A444/A446 那些加固已经在 main 里了，跑着的合并
   却拿 `gh pr merge` 的滞后缓存判 "prohibited the merge"，实测那份副本落后 main 17 个 commit。所以 `merge`
   开工先比 blob（工作区这份 vs `origin/main` 那份）再报一句：相同 / 旧 N 个 / 新 N 个 / 分叉 / 工作区改过没提交，
-  old 与分叉额外点名"这份不含哪些已合并的加固"。这是读数不是门——不拦路，否则叠栈调试全做不了；读不到就明说读不到。
+  old 与分叉额外点名"这份不含哪些已合并的加固"（自测 8 条）。这是读数不是门——不拦路，否则叠栈调试全做不了；读不到就明说读不到。
 - **"没保护"和"读不到保护"是两件事**：GitHub 对这两种情况回同一个 404，所以
   `protection_evidence` 在 GET 失败后再读一次 `.../branches/<base>` 的 `protected`——只有读到 `False`
   才判"这条分支一条规则都没有"（`unprotected`），其余是 `unreadable`。主干 + `unprotected` ⇒ 判红
