@@ -521,6 +521,8 @@
     "crates/trit-data/src/style.rs::type::StyleScores": 6,
     "crates/trit-data/tests/rewrite_cli.rs::impl::TempDir": 0,
     "crates/trit-data/tests/rewrite_cli.rs::type::TempDir": 0,
+    "crates/trit-data/tests/rewrite_cli/support.rs::impl::TempDir": 0,
+    "crates/trit-data/tests/rewrite_cli/support.rs::type::TempDir": 0,
     "crates/trit-data/tests/rewrite_kill.rs::impl::TempDir": 0,
     "crates/trit-data/tests/rewrite_kill.rs::type::TempDir": 0,
     "crates/trit-dot/src/lib.rs::impl::DotError": 0,
