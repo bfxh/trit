@@ -1,6 +1,26 @@
 # Changelog
 
 ## [Unreleased]
+### Changed（`trit-vcs` 那五格"待查"改成实测：两条旧结论当场作废）
+
+- 现象：`docs/engineering/VCS-BRANCH-ISSUES.md` §2 挂着五格"待查"，而 `docs/engineering/AUTO-UPDATE.md` §3.1
+  与 `docs/research/DEEP-RISK-MAP.md` 已经在拿它们做设计决策——按"中央仓是另一个目录、无鉴权、没有仲裁、
+  ref 写入要补 CAS"排了一条整改项。
+- 根因：`trit-vcs` 拆库之后主库只读自己的账本，没人去对面读过源码；那几句停在 A344 时代，之后那边加了
+  网络、锁与快进门，主库的清单没跟着动。写"待查"是诚实的，但引用它的地方已经把它当成"确认没有"在用。
+- 改法：浅克隆 `bfxh/trit-vcs` 到 `32cda1b9`，五格逐条给出处（§2.1 ref 更新、§2.2 分叉与 merge、§2.3 稀疏
+  未物化、§3.1 分支删除/重命名与哈希链、§3.2 鉴权与授权）。**两条旧结论作废**：① CAS 不是缺口——同一中央
+  目录的 ref 写被状态锁串行化，`publish` 层非快进一律拒（HTTP 409），网络路径连 force 参数都不接受；
+  ② "无鉴权"不成立——Bearer token、常量时间比较、没配不启动，token→actor 还会写进事件。真正缺的是
+  **分支维度的授权**（任何合法 token 可写任何分支，`grep -i protect src` 零命中）和**原因码**（"落后"与
+  "分叉"都归成同一个 `NonFastForward`）。顺带查出三处：sparse 范围外改动在全量 checkout 时会被静默覆盖、
+  事务回滚静默删掉本次新建的 ref 文件、`ref_missing` / `ref_mismatch` 两条对账路径零测试。
+  引用格式：外部仓的行号写在反引号**外面**（`repo.rs`:272-303），否则 `scripts/doc_pointers.py` 会把它当本仓
+  指针判"指不到"。
+- 读数：跟着改小节号引用的三篇 —— `docs/engineering/AUTO-UPDATE.md`（§3 前提、§3.1 四条口径 + 收尾段）、
+  `docs/research/DEEP-RISK-MAP.md`（第 1 行整改项、第 5 步）、`docs/engineering/GIT-LOW-CONFLICT.md`（末段）；
+  `docs/engineering/VCS-BRANCH-ISSUES.md` 原 §3 验收面顺移到 §5、复算口径新增 §6。代码零改动。
+
 ### Added（`publish` 认得「已经提交过」：没东西可提交不再当致命错误）
 
 - 现象：在已经把改动提交过的分支上跑 `gitflow publish`（`git reset --soft` 之后重来，或提交后又补了文件再跑），

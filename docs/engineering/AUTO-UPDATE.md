@@ -48,8 +48,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 
 - `trit-vcs pull` 已做“过滤后的树清单 + 稀疏物化”，但**不动客户端 HEAD、不删本地多余文件**（账本 A344 自曝缺口）。
 - 自动更新的最终形态应复用 `trit-vcs` 的 ref/commit 语义：更新 = 快进 ref，分叉 = 显式拒绝，不静默覆盖。
-- 在 `trit-vcs` 补齐 merge / branch update 之前，主库侧只做 Git 快进 + 门校验（门审的是隔离副本，
-  判定者取更新前的树）。
+  A458 勘查确认对面现状正是如此（VCS-BRANCH-ISSUES §2.1），这条从设想变成了可对接的既有实现。
+- 「等 `trit-vcs` 补齐 merge / branch update」这个前提已不成立（A458）：`publish` 就是快进改 ref，
+  `merge` 是行级三方合并且**不动 HEAD / ref / 索引**（那篇 §2.2）。主库侧仍只做 Git 快进 + 门校验
+  （门审的是隔离副本，判定者取更新前的树），但理由换成了对面缺 `pull --update-ref`（那篇 §1.1）
+  和分支维度的授权（那篇 §3.2），不是缺合并能力。
 
 ### 3.1 对接契约（设计，未实现）
 
@@ -59,21 +62,30 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 
 - **更新 = 快进 ref，别无他途**。`ref update <branch> --from <oid>` 只在 `<oid>` 是当前值的后代时写；
   其余（分叉、落后、非祖先）一律拒绝并回结构化原因。主库侧 `self_update` 把「分叉」继续判成
-  rc1 零改动，绝不因为对面是 trit-vcs 就退化成“取最新快照”。对应 VCS-BRANCH-ISSUES §3 的 `ref update` 三面。
+  rc1 零改动，绝不因为对面是 trit-vcs 就退化成“取最新快照”。对面现状见 VCS-BRANCH-ISSUES §2.1：
+  快进门已经存在于 `publish` 层（主库不需要再要求加 CAS），但「分叉」与「单纯落后」都归成同一个
+  `NonFastForward`——要提的是把原因码分开，否则主库分不清该重跑还是该停。
 - **ref 写了，工作区才算跟上**。`pull --update-ref <branch>` 的验收面是 HEAD 与该 ref 一致、
   物化后多余的本地文件被点名（不是静默保留、也不是静默删）。`self_update` 侧仍要求脏工作区一律拒绝，
   并沿用 §2 的逐字节零写入自证：两侧对“什么算脏”必须同口径，否则 trit-vcs 的未物化目录会被
-  主库误判成别人的手活（VCS-BRANCH-ISSUES §2 待查第 4 条，实现前先答这个）。
-- **并发写 ref 要有仲裁**。中央仓是个目录、无鉴权无锁（§1.2），所以 ref 写入必须 compare-and-swap：
-  旧值不匹配即拒绝。`self_update` 侧把 CAS 失败当作「这轮没更新」而非「红」——它跟分叉不同，
-  重跑一次就可能成功；回执要能区分这两者，否则日志里看不出是撞车还是真冲突。
+  主库误判成别人的手活（VCS-BRANCH-ISSUES §2.3 已答：未物化目录在 status/diff 里**根本不出现**，
+  所以对面报「干净」只代表稀疏范围内干净——主库必须把范围外当未知，不能当干净）。
+- **并发写 ref 的仲裁已经在那边了**。这一条原稿写的是「中央仓是个目录、无鉴权无锁（§1.2），所以 ref
+  写入必须 compare-and-swap」——按 A458 的源码勘查更正：同一中央目录的 ref 写被状态锁串行化，非快进一律拒
+  （HTTP 409），跨机有 Bearer token 且 actor 进事件。缺的不是 CAS，是**分支维度的授权**：任何合法 token
+  都能写任何分支（VCS-BRANCH-ISSUES §3.2）。`self_update` 侧把 409 / `NonFastForward` 当作「这轮没更新」
+  而非「红」，前提是它确实等于撞车；在对面把「落后」与「分叉」拆成两个原因码之前（那篇 §2.1），主库要自己拿
+  `X-Trit-Tip` 比对再判——判不出来就按最严的「分叉」停，不能赌重跑会好。
 - **判定者仍在主库**。把载荷交给 trit-vcs 物化不改变先审后落的边界：门脚本仍取**更新前**的树，
   物化结果先当被审数据。跨仓带来的新面（trit-vcs 自己的 `scripts/`、hook、物化过滤器）按 §2 的
   cargo 配置同一判据处理——新增可执行/可取源面 ⇒ 点名并拒绝落地，除非显式旗标放行。
 
-实现前先答的三件事（都落在 trit-vcs 那侧，主库不动手）：`VCS-BRANCH-ISSUES` §2 待查的
-第 1 条（CAS 是否已存在）、第 3 条（分叉检测是否真做）、第 4 条（未物化目录在 status/diff 的表示）。
-主库这边的接法已经定了：`self_update` 加 `--source vcs` 时只是把 precheck 第 2 步的 ref 读取换掉，
+实现前要先答的三件事（都落在 trit-vcs 那侧，主库不动手）已经答完（A458，`VCS-BRANCH-ISSUES` §2）：
+CAS 那格**不需要**（状态锁 + 快进门已在，缺的只是原因码）；分叉检测**真做了**（`merge_base` 走完整父图）；
+未物化目录**在 status/diff 里根本不出现**（脏口径因此必须由主库补齐）。另外两格改了主库的前提：
+删除分支会在对面留下 `ref_missing` 红而不是无痕（那篇 §3.1），对面**没有**分支保护、只有 token 鉴权
+（那篇 §3.2）——门审要继续独立于对面，不能指望远端替你拦。
+主库这边的接法不变：`self_update` 加 `--source vcs` 时只是把 precheck 第 2 步的 ref 读取换掉，
 其余五步与全部旗标语义复用现有实现，反证夹具同样复用 §5 那批。
 
 ## 4. 合并时证据门（`scripts/gitflow.py merge`）
