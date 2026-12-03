@@ -8,6 +8,7 @@
   python scripts/gitflow.py status
   python scripts/gitflow.py branch list|start <名>|sync|prune [--apply]
                                       |protect [--apply] [--dry-run] [--require-signed-commits]
+                                      [--keep-server-switches]
   python scripts/gitflow.py worktree add|list|remove
   python scripts/gitflow.py pr triage|sync <n> [--dry-run]
   python scripts/gitflow.py stack [--repair [--apply]] | diagnose --pr <n> | flaky | dco | queue
@@ -509,7 +510,8 @@ def branch_cmd(repo: str, argv: list[str]) -> int:
     if sub == "protect":
         target = argv[argv.index("--branch") + 1] if "--branch" in argv else base
         sign = True if "--require-signed-commits" in argv else None
-        return protect(repo, target, "--apply" in argv, "--dry-run" in argv, "--force" in argv, sign)
+        return protect(repo, target, "--apply" in argv, "--dry-run" in argv, "--force" in argv, sign,
+                       "--keep-server-switches" in argv)
     return usage(f"未知分支子命令: {sub}（list / start / sync / prune）")
 
 
@@ -845,7 +847,8 @@ def open_pr_list(repo: str) -> list[dict] | None:
     return data if isinstance(data, list) else None
 
 
-def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = None) -> dict:
+def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = None,
+                          keep_switches: bool = False) -> dict:
     """组 PUT /branches/<b>/protection 的请求体。GitHub 这套 schema 很挑：
 
     - GET 回来的只读 `url` 原样送回 ⇒ 422；
@@ -858,6 +861,10 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
     `required_signatures` 必须**逐次带上**：PUT 是整份替换，不送就等于把它的值交给默认 ⇒
     一次普通的 `branch protect --apply`（只为推台账那几条）就能把刚开的签名门关掉。
     `sign=None` 沿用服务端现值，`True/False` 才是显式改。
+
+    三个拆证据链的开关（`allow_force_pushes`/`allow_deletions`/`enforce_admins`）反过来：默认**不**沿用现值。
+    现值是坏的时，"整份 PUT 只带 contexts 和 strict" 意味着翻脸会永久留在服务端——`branch protect --apply`
+    既是这道门的修法，就不该把坏值原封送回去。`keep_switches=True` 是留给确有理由的例外。
     """
     status = rule.get("required_status_checks") or {}
     reviews = rule.get("required_pull_request_reviews")
@@ -876,6 +883,9 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
         node = rule.get(flag)
         if isinstance(node, dict) and "enabled" in node:
             body[flag] = bool(node["enabled"])
+    if not keep_switches:
+        for name, safe in merge_gate.switch_flips(rule):
+            body[name] = safe
     return body
 
 
@@ -889,7 +899,8 @@ def has_url_key(node) -> bool:
 
 
 def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
-                          dry_run: bool, force: bool = False, sign: bool | None = None) -> int:
+                          dry_run: bool, force: bool = False, sign: bool | None = None,
+                          keep_switches: bool = False) -> int:
     """把本地台账推到分支保护，并把改动前的规则存成回滚点。
 
     这里唯一不能出错的是"空清单"：台账读出来是空（文件没了/全被注释）就当"撤掉所有必需检查"
@@ -897,6 +908,7 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
 
     `sign`：`None` = 不动签名开关（带上服务端现值，别让它被整份 PUT 顺手关掉），
     `True/False` = 显式改；改了必须读回来核对，PUT 返回 200 不代表那个开关真生效。
+    `keep_switches=True`：不翻服务端上那三个拆证据链的保护开关（默认翻，见 `build_protection_body`）。
     """
     if not wanted:
         print("拒收：本地必需检查清单是空的（文件缺失或全是注释）。"
@@ -925,7 +937,8 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
             print("补救：先 `gitflow pr sync <n>` 把 main 并进那个分支（带来 workflow），"
                   "或本次先不加这两条必需。确认要强行加才用 --force。")
             return 1
-    body = build_protection_body(rule, wanted, sign)
+    body = build_protection_body(rule, wanted, sign, keep_switches)
+    flips = [] if keep_switches else merge_gate.switch_flips(rule)
     want_sign = bool(body["required_signatures"])
     if dry_run:
         print(f"dry-run：将把 {len(wanted)} 条必需检查写入 {repo}:{branch}")
@@ -933,6 +946,9 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
             print(f"  + {context}")
         print(f"  required_signatures → {'开' if want_sign else '关'}"
               + ("（沿用服务端现值）" if sign is None else "（这次显式改）"))
+        for name, safe in flips:
+            print(f"  {name} → {'开' if safe else '关'}"
+                  "（服务端现值会拆证据链，这次顺手翻回；要保留加 --keep-server-switches）")
         return 0
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     rollback = pathlib.Path(tempfile.gettempdir()) / f"protection_before_{repo.replace('/', '_')}_{stamp}.json"
@@ -958,6 +974,24 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
     if problems:
         print(f"写完复核不一致：远端 {len(got)} 条｜{'、'.join(problems)}（回滚点：{rollback}）")
         return 1
+    if flips:
+        back = gh(["api", f"repos/{repo}/branches/{branch}/protection"])
+        try:
+            now = json.loads(back.stdout or "{}")
+        except json.JSONDecodeError:
+            now = {}
+        stale = []
+        for name, safe in flips:
+            got_switch = merge_gate.switch_enabled(now, name)
+            want_txt = "开" if safe else "关"
+            got_txt = "读不到" if got_switch is None else ("开" if got_switch else "关")
+            if got_switch != safe:
+                stale.append(f"{name} 要 {want_txt}、读到 {got_txt}")
+        if stale:
+            print(f"保护开关没真翻回去：{'、'.join(stale)}"
+                  f"（PUT 返回 200 不等于生效；回滚点：{rollback}）")
+            return 1
+        print(f"已把 {'、'.join(name for name, _ in flips)} 翻回安全值并核对过")
     if sign is not None:
         back = gh(["api", f"repos/{repo}/branches/{branch}/protection/required_signatures"])
         try:
@@ -977,7 +1011,7 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
 
 
 def protect(repo: str, branch: str, apply_changes: bool = False, dry_run: bool = False,
-          force: bool = False, sign: bool | None = None) -> int:
+          force: bool = False, sign: bool | None = None, keep_switches: bool = False) -> int:
     info = gh(["api", f"repos/{repo}/branches/{branch}"])
     if info.returncode != 0:
         print(f"查不到分支 {branch}：")
@@ -1007,10 +1041,14 @@ def protect(repo: str, branch: str, apply_changes: bool = False, dry_run: bool =
     print(f"  必需审批数：{reviews if reviews is not None else '（无）'}")
     print(f"  强制直推：{bool(rule.get('enforce_admins', {}).get('enabled'))}")
     print(f"  提交必须签名：{bool((rule.get('required_signatures') or {}).get('enabled'))}")
+    risky = [name for name, _ in merge_gate.switch_flips(rule)]
+    if risky:
+        print(f"  保护开关翻了脸：{'、'.join(risky)} ⇒ --apply 会把它们翻回安全值"
+              "（要保留现值加 --keep-server-switches）")
     if apply_changes:
         wanted = read_required_checks(ROOT / ".github" / "required-checks.txt")
         print(f"本地台账 {len(wanted)} 条 ⇒ 推送到 {repo}:{branch}")
-        return apply_required_checks(repo, branch, rule, wanted, dry_run, force, sign)
+        return apply_required_checks(repo, branch, rule, wanted, dry_run, force, sign, keep_switches)
     if sign is not None:
         print("注意：--require-signed-commits 要配 --apply 才写；这里只报了现状态。")
     return 0
@@ -3307,6 +3345,21 @@ def self_test() -> int:
         # 一个也拦不住，所以把 schema 本身钉成断言。
         check("PUT 里的签名开关必须是布尔而不是对象（对象形状必 422）",
               isinstance(build_protection_body({}, ["CI"])["required_signatures"], dict), False)
+        hostile = {"required_status_checks": {"strict": True, "contexts": ["CI"]},
+                   "allow_force_pushes": {"enabled": True}, "allow_deletions": {"enabled": True},
+                   "enforce_admins": {"enabled": False}}
+        flip_keys = ("allow_force_pushes", "allow_deletions", "enforce_admins")
+        check("服务端开关翻脸 ⇒ PUT 顺手翻回安全值（报缺口的命令得真修得动）",
+              [build_protection_body(hostile, ["CI"])[k] for k in flip_keys], [False, False, True])
+        check("--keep-server-switches ⇒ 一个开关都不动",
+              [build_protection_body(hostile, ["CI"], keep_switches=True)[k] for k in flip_keys],
+              [True, True, False])
+        check("开关读不到 ⇒ 沿用从前的默认，不替服务端猜一个新值（PUT 形状不因新代码而变）",
+              ("allow_force_pushes" in build_protection_body({}, ["CI"]),
+               build_protection_body({}, ["CI"])["enforce_admins"]), (False, False))
+        check("翻脸清单点名的是同那三个开关（与安全值表同源）",
+              merge_gate.switch_flips(hostile),
+              [("allow_deletions", False), ("allow_force_pushes", False), ("enforce_admins", True)])
         sign_calls: list[str] = []
         gh_real_sign = globals()["gh"]
 
@@ -3318,9 +3371,10 @@ def self_test() -> int:
             if line == "api repos/o/r/branches/main":
                 return subprocess.CompletedProcess(args, 0, json.dumps({"protected": True}), "")
             if line == "api repos/o/r/branches/main/protection":
-                return subprocess.CompletedProcess(args, 0, json.dumps(
-                    {"required_status_checks": {"strict": True, "contexts": ["CI"]},
-                     "required_signatures": {"enabled": bool(sign_back[0])}}), "")
+                return subprocess.CompletedProcess(args, 0, json.dumps({
+                    "required_status_checks": {"strict": True, "contexts": ["CI"]},
+                    "required_signatures": {"enabled": bool(sign_back[0])},
+                    **switch_back[0]}), "")
             if "required_status_checks" in line:
                 return subprocess.CompletedProcess(args, 0, json.dumps({"contexts": ["CI"]}), "")
             if "required_signatures" in line:
@@ -3331,6 +3385,7 @@ def self_test() -> int:
             return subprocess.CompletedProcess(args, 1, "自测里不该走到的调用：" + line, "")
 
         sign_back: list[object] = [True]
+        switch_back: list[dict] = [{}]
         try:
             import contextlib as _pcl
             import io as _pio
@@ -3378,6 +3433,32 @@ def self_test() -> int:
                                       ["CI"], True)
             check("不点名时 dry-run 说「沿用服务端现值」且报的是现值",
                   "required_signatures → 开（沿用服务端现值）" in buf_keep.getvalue(), True)
+            hostile_rule = {"required_status_checks": {"strict": True, "contexts": ["CI"]},
+                            "allow_force_pushes": {"enabled": True}}
+            buf_fdry = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_fdry):
+                rc_fdry = apply_required_checks("o/r", "main", hostile_rule, ["CI"], True)
+            check("dry-run 要点名哪个开关被翻回什么（不写远端也要看得见）",
+                  (rc_fdry, "allow_force_pushes → 关" in buf_fdry.getvalue()), (0, True))
+            switch_back[0] = {"allow_force_pushes": {"enabled": False}}
+            buf_flip = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_flip):
+                rc_flip = apply_required_checks("o/r", "main", hostile_rule, ["CI"], False)
+            check("翻脸值写下去并核对过 ⇒ 过，且要说清改了哪个开关",
+                  (rc_flip, "已把 allow_force_pushes 翻回安全值并核对过" in buf_flip.getvalue()), (0, True))
+            switch_back[0] = {"allow_force_pushes": {"enabled": True}}
+            buf_stale = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_stale):
+                rc_stale = apply_required_checks("o/r", "main", hostile_rule, ["CI"], False)
+            check("PUT 200 但开关没翻 ⇒ 判红并点名（不许当成写过）",
+                  (rc_stale, "保护开关没真翻回去" in buf_stale.getvalue()), (1, True))
+            switch_back[0] = {}
+            sign_calls.clear()
+            rc_keep_sw = apply_required_checks("o/r", "main", hostile_rule, ["CI"], False,
+                                               keep_switches=True)
+            check("--keep-server-switches ⇒ 不动开关，也不为此多读一遍整份规则",
+                  (rc_keep_sw, any(line == "api repos/o/r/branches/main/protection"
+                                   for line in sign_calls)), (0, False))
             buf_note = _pio.StringIO()
             with _pcl.redirect_stdout(buf_note):
                 rc_note = protect("o/r", "main", False, False, False, True)

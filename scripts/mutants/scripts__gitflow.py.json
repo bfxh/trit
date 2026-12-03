@@ -1203,5 +1203,45 @@
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "gitflow: 服务端开关翻脸了 PUT 仍不翻（报而不修）",
+  "file": "scripts/gitflow.py",
+  "old": "    if not keep_switches:",
+  "new": "    if False:",
+  "note": "翻脸值被原样送回，坏值永久留在服务端；merge_gate 拦出的缺口没有修得动的命令",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 不计算翻脸清单（dry-run 不说、写完也不核对）",
+  "file": "scripts/gitflow.py",
+  "old": "    flips = [] if keep_switches else merge_gate.switch_flips(rule)",
+  "new": "    flips = []",
+  "note": "写之前不点名改了什么，写之后没有核对依据",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 开关写回后不读整份规则核对（PUT 200 就当生效）",
+  "file": "scripts/gitflow.py",
+  "old": "    if flips:",
+  "new": "    if False:",
+  "note": "schema 被忽略或 token 无权时静默当成翻好了，门下一轮照旧判红",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 核对发现没翻也放行",
+  "file": "scripts/gitflow.py",
+  "old": "        if stale:",
+  "new": "        if False:",
+  "note": "读数不一致仍报成功，回滚点白留",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

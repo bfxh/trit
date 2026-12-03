@@ -1,6 +1,19 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（`branch protect --apply` 是保护开关缺口的修法，却把坏值原样送回服务端）
+
+- 现象：L195 那道门报得出 `allow_force_pushes` / `allow_deletions` / `enforce_admins` 翻了脸，
+  但它给的修法命令 PUT 时这三个值一律沿用服务端现值 ⇒ 报而不修，一次翻转就能永久留在 main 上。
+- 改法：安全值表收成一份（`merge_gate.SAFE_SWITCHES`，由判据表 `SWITCH_BLOCK` 推出，判据与修法同源）；
+  `build_protection_body` 只在"读到的是坏值"时写成安全值——读不到的不动，happy path 的 PUT payload 与从前逐字相同；
+  写了就回读整份 protection 核对（PUT 200 不等于生效），不一致判红并给回滚点；`--apply --dry-run` 与现状态报告都点名。
+  例外走 `--keep-server-switches`。
+- 为什么默认改而不是默认不动：这条命令的全部意义是"把服务端该有的样子写上去"。沿用现值等于把
+  一次 `gh api -X PATCH` 的破坏当成既成事实，每一轮合并都得重报同一个缺口。
+- 读数：gitflow 自测 262→270、merge_gate 自测 64→67（安全值表与翻脸清单落在 `merge_gate.py`，
+  纯判据不进已 3600 行的 gitflow 单文件）；变异登记 133→137 / 34→41 ⇒ 复跑 137 抓 / 0 存活、41 抓 / 0 存活；
+  对 live `bfxh/trit:main` 实测翻脸清单为空。见 `docs/ERRORS.md` L196。
 ### Fixed（merge_gate 只审服务端两个开关，其余五个保护位从没对账过）
 
 - 现象：`gitflow merge` 前的服务端对账只看 `required_status_checks` 的 contexts 与 strict；origin/main 的

@@ -155,6 +155,24 @@ SWITCH_BLOCK = (
     ("enforce_admins", True, "带 admin 身份能绕过全部必需检查 ⇒ 这条链对管理员不成立"),
 )
 
+# 同一张表给两个方向用：`switch_audit` 拿它判红，gitflow 的 `branch protect --apply` 拿它把值翻回来。
+# 分成两份副本迟早会漂——门说拦、修法说不动，就是自己造矛盾。
+SAFE_SWITCHES = {name: safe for name, safe, _ in SWITCH_BLOCK}
+
+
+def switch_flips(rule: dict) -> list[tuple[str, bool]]:
+    """服务端读得到、又明显不安全的保护开关 ⇒ 修法命令该把它们翻回安全值。
+
+    判据与修法用同一个清单：`switch_audit` 拿它拦，`gitflow branch protect --apply` 拿它写 PUT。
+    读不到的不进清单——那是 payload 形状变了，不是有人翻脸，这里不替服务端猜值。
+    """
+    out: list[tuple[str, bool]] = []
+    for name, safe in sorted(SAFE_SWITCHES.items()):
+        got = switch_enabled(rule, name)
+        if got is not None and got != safe:
+            out.append((name, safe))
+    return out
+
 
 def switch_enabled(rule: dict, name: str):
     """开关的三态：True/False 是真读数，None 是这份 payload 里没有可读的值（读不到 ≠ 关着）。"""
@@ -175,7 +193,8 @@ def switch_audit(rule: dict, src: str) -> tuple[list[str], list[str]]:
             unread.append(name)
         elif got != safe:
             problems.append(f"{src} 的 {name}={'开' if got else '关'} ⇒ {harm}"
-                            "（修：把它翻回安全值——`branch protect` 的 PUT 只沿用服务端现值，不会替你翻）")
+                            "（修：`python scripts/gitflow.py branch protect --apply` 会把这三个开关一并翻回安全值，"
+                            "要保留服务端现值加 `--keep-server-switches`）")
     linear = switch_enabled(rule, "required_linear_history")
     if linear is False:
         notes.append(f"注意：{src} 的 required_linear_history=关 ⇒ 主干允许 merge commit"
@@ -435,6 +454,17 @@ def self_test() -> int:
                                                                      "strict": True}}, "R")[1]), True)
     check("enabled 是字符串 ⇒ 按读不到处理（“false”这种值不猜意思）",
           protection_problems(["CI"], rule_ok(allow_force_pushes={"enabled": "false"}), "R")[0], [])
+    check("SAFE_SWITCHES 与 SWITCH_BLOCK 同源（gitflow 的修法读的就是这张表）",
+          SAFE_SWITCHES, {"allow_force_pushes": False, "allow_deletions": False, "enforce_admins": True})
+    check("翻脸清单：值全安全 ⇒ 空；三个都翻 ⇒ 点名三个（判据与修法共用这一份）",
+          (switch_flips(rule_ok()),
+           [name for name, _ in switch_flips(rule_ok(allow_force_pushes={"enabled": True},
+                                                    allow_deletions={"enabled": True},
+                                                    enforce_admins={"enabled": False}))]),
+          ([], ["allow_deletions", "allow_force_pushes", "enforce_admins"]))
+    check("拦的那条要给出一条真能修好的命令（报而不修等于没门）",
+          any("branch protect" in line and "--keep-server-switches" in line for line in
+              protection_problems(["CI"], rule_ok(allow_force_pushes={"enabled": True}), "R")[0]), True)
     check("保护读不到 ⇒ 只说话不拦",
           protection_problems(["CI"], {}, "R 读不到"),
           ([], ["注意：R 读不到 ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]))

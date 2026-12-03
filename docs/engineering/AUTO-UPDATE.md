@@ -64,6 +64,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   （`python scripts/gitflow.py branch protect --apply`）。这道门可能当场修不上——`branch protect` 要先证明
   开着的 PR 上这些 job 真会跑，某个 head 读不到 workflow 时它就拒推。所以留了个只放这一段的名字：
   `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`，放行会把口令来源和每条缺口一起打出来。
+- **开关翻了脸，`branch protect --apply` 顺手把它翻回来**：`allow_force_pushes` / `allow_deletions` /
+  `enforce_admins` 的安全值只有一份（`merge_gate.SAFE_SWITCHES`，判据与修法同源，两份副本迟早漂成"门说拦、
+  命令说不动"）。PUT 是整份替换，从前这三个开关的值得原样沿用服务端现值 ⇒ 一次翻转就能永久留在坏值上。
+  现在只在"读到的是坏值"时才改，改完读回整份 protection 核对（PUT 200 不等于生效，不一致判红并给回滚点）；
+  读不到的不动也不猜（`switch_audit` 那句"读不到 ≠ 安全"照旧）。确有理由保留现值加 `--keep-server-switches`。
 - **拦路证明按 PR 的 head commit 取 workflow，不按分支名**：fork PR 的分支名在 base 仓不存在
   （`?ref=feat/xxx` ⇒ 404），按分支名读会把「我取错了 ref」说成「这个 head 上没有这些 job」，
   进而把要推的门误判成「设了会卡死别人」。`open_pr_list` 因此读 `headRefOid`，
