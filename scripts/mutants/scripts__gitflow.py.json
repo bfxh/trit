@@ -1147,8 +1147,8 @@
  {
   "name": "gitflow: 重跑不校验 run 落在当前 head 上",
   "file": "scripts/gitflow.py",
-  "old": "        if got != want:",
-  "new": "        if False:",
+  "old": "        if got != want:\n            errs.append(f\"run {run_id}（{name}）的 head 是 {got[:8] or '空'}，当前 PR head 是 \"",
+  "new": "        if False:\n            errs.append(f\"run {run_id}（{name}）的 head 是 {got[:8] or '空'}，当前 PR head 是 \"",
   "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
   "pkg": "scripts/gitflow.py",
   "filter": "",
@@ -1700,6 +1700,96 @@
   "file": "scripts/gitflow.py",
   "old": "        if head_branch_already_gone(repo, branch):",
   "new": "        if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "幽灵探查不设等待门槛（每轮都给 pending 行发 gh api）",
+  "file": "scripts/gitflow.py",
+  "old": "GHOST_PROBE_AFTER = 3",
+  "new": "GHOST_PROBE_AFTER = 0",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "幽灵探查不看等待轮次（正常在跑的检查每轮被探一遍）",
+  "file": "scripts/gitflow.py",
+  "old": "if ghosts_left and waited > GHOST_PROBE_AFTER:",
+  "new": "if ghosts_left:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "幽灵重跑不发额度（一条卡死的检查被无限重跑）",
+  "file": "scripts/gitflow.py",
+  "old": "                    ghosts_left -= 1",
+  "new": "                    ghosts_left = ghosts_left",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "job 出的是别的结论也照样重跑（红被卡住当成绿被卡住）",
+  "file": "scripts/gitflow.py",
+  "old": "        if kind == \"ghost\":",
+  "new": "        if kind in (\"ghost\", \"red\"):",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "幽灵一律不确认（卡死的 check 一路等到超时还说不出原因）",
+  "file": "scripts/gitflow.py",
+  "old": "        if kind == \"ghost\":",
+  "new": "        if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "幽灵重跑不核对 run 的 head（重跑的是上一轮、等的是这一轮的绿）",
+  "file": "scripts/gitflow.py",
+  "old": "        if got != want:\n            errs.append(f\"{hit['name']}：run {hit['run_id']} 的 head 是 {got[:8] or '空'}，当前 PR head \"",
+  "new": "        if False:\n            errs.append(f\"{hit['name']}：run {hit['run_id']} 的 head 是 {got[:8] or '空'}，当前 PR head \"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "读不到当前 head 也照发 POST（拿猜出来的对象做写操作）",
+  "file": "scripts/gitflow.py",
+  "old": "    if not want:\n        return done, [\"读不到当前 head ⇒ 证明不了这些幽灵检查属于这一轮，一个 job 都不重跑\"]",
+  "new": "    if False:\n        return done, []",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "不校验 job 读数里的 run 与 link 自洽（link 能把 POST 指到别的 run 的任意 job）",
+  "file": "scripts/gitflow.py",
+  "old": "            if not inside or inside.group(1) != run_id:",
+  "new": "            if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "超时诊断不扫幽灵（最后一句只剩「合并超时」）",
+  "file": "scripts/gitflow.py",
+  "old": "    hits, says = ghost_candidates(repo, rows)\n    for line in says:\n        print(f\"  - {line}\")",
+  "new": "    hits, says = [], []\n    for line in says:\n        print(f\"  - {line}\")",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "link 取不到 job 编号时静默跳过（不说话，等到超时也不知道为什么）",
+  "file": "scripts/gitflow.py",
+  "old": "            says.append(f\"{name} 的 link 里没有 job 编号（{link[:70] or '空'}）⇒ \"\n                        \"判不了是不是幽灵，照旧等\")",
+  "new": "            pass",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"

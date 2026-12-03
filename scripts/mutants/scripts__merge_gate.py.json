@@ -477,5 +477,50 @@
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "幽灵候选面把空 bucket 也收进来（读不出状态却去动别人的 run）",
+  "file": "scripts/merge_gate.py",
+  "old": "GHOST_BUCKETS = {\"pending\", \"running\", \"queued\"}",
+  "new": "GHOST_BUCKETS = {\"pending\", \"running\", \"queued\", \"\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "把 failure 也算成可重跑的幽灵（重跑真红，推迟一轮再冒充抖动）",
+  "file": "scripts/merge_gate.py",
+  "old": "GHOST_RERUNABLE = {\"success\"}",
+  "new": "GHOST_RERUNABLE = {\"success\", \"failure\", \"cancelled\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "conclusion 的 JSON null 字符串不当成没结论（排队中的 job 被指成幽灵）",
+  "file": "scripts/merge_gate.py",
+  "old": "if conclusion in (\"\", \"null\", \"none\"):",
+  "new": "if conclusion in (\"\",):",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "幽灵点名把空名字吞掉（说不出是哪条检查卡住）",
+  "file": "scripts/merge_gate.py",
+  "old": "return (row.get(\"name\") or \"\").strip() or \"(无名检查)\"",
+  "new": "return (row.get(\"name\") or \"\").strip()",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ghost 那格不说 conclusion 读数（回执与 job 读数对不上账）",
+  "file": "scripts/merge_gate.py",
+  "old": "return \"ghost\", f\"job 已 conclusion={conclusion}（status={status}），check 却还挂 pending\"",
+  "new": "return \"ghost\", \"job 与 check 的读数不一致\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

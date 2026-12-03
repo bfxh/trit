@@ -1,6 +1,23 @@
 # Changelog
 
 ## [Unreleased]
+### Added（等待器认得出「幽灵 check」：job 早判完了，check 却永远挂 pending）
+
+- 现象：`gitflow merge 1069` 一路 wait 到超时也说不出原因。CI 是 33 pass / 1 pending，那条 pending
+  躺了 3 小时 10 分，`mergeStateStatus` 一直 BLOCKED；而它自己的 run 早已 `completed/success`、job 也带着
+  `conclusion=success` 和 `completedAt`（`gh run view` 与 `gh api …/commits/<sha>/check-runs` 对不上账）。
+- 根因：bucket 口径只看 check run 那一格，GitHub 少写了一格它就是瞎的 —— 既不红也不绿，等待器把
+  「已经判完」当成「还在跑」，再多等多久都不会自己变绿；超时那句「一直没走到能合的那一格」把
+  「服务端漏写状态」说成了「我们的门没跑完」。
+- 改法：等满 3 轮（`GHOST_PROBE_AFTER`）后按 pending 行自己的 link 查 `actions/jobs/<id>` 的读数，四格分开
+  （`merge_gate.ghost_verdict`）：`conclusion=success` 才算幽灵，且要那条 run 的 `headSha` 等于当前 head、
+  job 读数里的 run 与 link 自洽，才发**单 job** 的 `actions/jobs/<id>/rerun`（每个 PR 一次额度；整轮
+  `gh run rerun` 要为一条卡死的检查白跑三平台）；出的是 `failure` 那类结论 ⇒ 只点名不动手，因为重跑
+  等于把真红推迟一轮再冒充抖动。超时诊断也扫一遍并把那条命令打出来。见 `scripts/gitflow.py` 的
+  `ghost_candidates` / `rerun_ghost_jobs`。
+- 读数：gitflow 自测 333→342、merge_gate 自测 78→91；变异登记 gitflow 187→197、merge_gate 52→57，
+  门复跑 15 条全抓住、0 存活。其中两条钉住写操作本身：编号不自洽时 POST 一次都不许发、
+  当前 head 读不到时也不许发。见 `docs/ERRORS.md` L208（A455）。
 ### Added（`self_update --apply` 落地后能把棘轮台账顺手收紧，也能只报依赖会升什么）
 
 - 现象：更新机制的两半一直是人手补的——`module_budget.py --update` / `test_surface.py --update`

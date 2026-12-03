@@ -1822,6 +1822,11 @@ def server_evidence(repo: str, base_ref: str, required: list[str], require_signe
 
 
 RUN_ID_IN_LINK = re.compile(r"/actions/runs/(\d+)")
+JOB_ID_IN_LINK = re.compile(r"/actions/runs/(\d+)/job/(\d+)")
+
+# pending 得先「像卡住了」才去查 job 自己怎么说：刚 push 的那几分钟绝大多数检查是真在跑，
+# 每一轮都查等于白加一批 gh 调用。3 轮（默认 pause=30 ⇒ 约 90 秒）之后开始探。
+GHOST_PROBE_AFTER = 3
 
 
 def rerun_capacity_runs(repo: str, rows: list[dict], head_sha: str) -> tuple[list[str], list[str]]:
@@ -1879,6 +1884,104 @@ def rerun_capacity_runs(repo: str, rows: list[dict], head_sha: str) -> tuple[lis
             continue
         done.append(f"run {run_id}（{name}，run 级 conclusion="
                     f"{str(info.get('conclusion') or '空')}）head {got[:8]} 就是当前 head ⇒ 整轮重跑")
+    return done, errs
+
+
+def ghost_candidates(repo: str, rows: list[dict]) -> tuple[list[dict], list[str]]:
+    """把 bucket 说 pending 的行查成 (确认的幽灵, 点名话)；只读，不动任何 run。
+
+    为什么要专门查这个（2026-12-03 PR #1069 实测）：workflow run 早已 `completed/success`、
+    job 也带着 `conclusion=success`，但它的 **check run 停在 `status=in_progress`**。
+    `gh pr checks` 于是永远报 pending —— 既不红也不绿，等待器只会一路睡到超时，
+    最后一句「合并超时」把「GitHub 少写了一格」说成「我们的门没跑完」。
+    一次调用一行：`actions/jobs/<id>` 里就是那对矛盾的读数，job 编号只在检查自己的 link 里。
+    `真在跑`那一格不说话：它是等待器的常态，每轮印一遍只是噪声。
+    """
+    hits: list[dict] = []
+    says: list[str] = []
+    seen: set[str] = set()
+    for row in merge_gate.ghost_rows(rows):
+        name = merge_gate.ghost_name(row)
+        link = str(row.get("link") or "")
+        found = JOB_ID_IN_LINK.search(link)
+        if not found:
+            says.append(f"{name} 的 link 里没有 job 编号（{link[:70] or '空'}）⇒ "
+                        "判不了是不是幽灵，照旧等")
+            continue
+        run_id, job_id = found.group(1), found.group(2)
+        if job_id in seen:
+            continue
+        seen.add(job_id)
+        got = gh(["api", f"repos/{repo}/actions/jobs/{job_id}"])
+        if got.returncode != 0:
+            says.append(f"{name} 的 job {job_id} 读不到（rc={got.returncode}）⇒ 不猜它跑没跑完")
+            continue
+        try:
+            job = json.loads((got.stdout or "").strip() or "{}")
+        except json.JSONDecodeError:
+            says.append(f"{name} 的 job 读数形状不认识：" + (got.stdout or "").strip()[:80])
+            continue
+        kind, reading = merge_gate.ghost_verdict(job)
+        if kind == "ghost":
+            # 动手前要这对编号自洽：link 说 job 属于 run R，job 自己的读数也得说它在 R 里。
+            # 否则 POST 打到哪条 run 的哪个 job 就由那份 checks 读数说了算 —— 那是拿别人的
+            # 数据做写操作，重跑会变成「在同一个仓里挑任意 job 重启」。
+            job_run = str(job.get("run_url") or job.get("url") or "")
+            inside = RUN_ID_IN_LINK.search(job_run)
+            if not inside or inside.group(1) != run_id:
+                says.append(f"{name}：job 读数里的 run（{inside.group(1) if inside else '读不到'}）"
+                            f"和 link 里的 {run_id} 对不上 ⇒ 不重跑")
+                continue
+            hits.append({"name": name, "run_id": run_id, "job_id": job_id, "reading": reading})
+        elif kind == "red":
+            says.append(f"{name}：{reading} ⇒ 这是红被卡住，去 run 里看那条红；"
+                        "重跑它等于把真红推迟一轮")
+        elif kind == "unreadable":
+            says.append(f"{name}：{reading} ⇒ 不算幽灵，也不算绿（这不是没跑完的说明）")
+    return hits, says
+
+
+def rerun_ghost_jobs(repo: str, hits: list[dict], head_sha: str) -> tuple[list[str], list[str]]:
+    """只重跑幽灵的那一个 job，返回 (回执, 话)。
+
+    重跑前照旧要证明这条 run 落在当前 head 上（与 `rerun_capacity_runs` 同一条理由：
+    否则重跑的是上一轮、等的却是这一轮的绿）。用 `actions/jobs/<id>/rerun` 而不是整轮
+    `gh run rerun`：整轮会把三平台的 fmt/clippy/test 再跑一遍，为一条卡死的检查花 30 分钟。
+    """
+    done: list[str] = []
+    errs: list[str] = []
+    want = head_sha.strip().lower()
+    if not hits:
+        return done, errs
+    if not want:
+        return done, ["读不到当前 head ⇒ 证明不了这些幽灵检查属于这一轮，一个 job 都不重跑"]
+    for hit in hits:
+        viewed = gh(["run", "view", hit["run_id"], "--repo", repo, "--json", "headSha,status"])
+        if viewed.returncode != 0:
+            errs.append(f"{hit['name']}：run {hit['run_id']} 读不到 head（rc={viewed.returncode}）"
+                        "⇒ 不重跑")
+            continue
+        try:
+            info = json.loads((viewed.stdout or "").strip() or "{}")
+        except json.JSONDecodeError:
+            errs.append(f"{hit['name']}：run {hit['run_id']} 的读数形状不认识"
+                        " ⇒ 不重跑")
+            continue
+        if not isinstance(info, dict):
+            errs.append(f"{hit['name']}：run {hit['run_id']} 的读数不是对象（形状不认识）⇒ 不重跑")
+            continue
+        got = str(info.get("headSha") or "").strip().lower()
+        if got != want:
+            errs.append(f"{hit['name']}：run {hit['run_id']} 的 head 是 {got[:8] or '空'}，当前 PR head "
+                        f"是 {want[:8] or '空'} ⇒ 不是这一轮，不重跑")
+            continue
+        again = gh(["api", "-X", "POST", f"repos/{repo}/actions/jobs/{hit['job_id']}/rerun"])
+        if again.returncode != 0:
+            errs.append(f"{hit['name']}：job {hit['job_id']} 重跑失败 rc={again.returncode}："
+                        + (again.stdout or "").strip()[:160])
+            continue
+        done.append(f"job {hit['job_id']}（{hit['name']}，run {hit['run_id']} 的 head {got[:8]} "
+                    f"就是当前 head）：{hit['reading']} ⇒ 只重跑这一个 job，不整轮")
     return done, errs
 
 
@@ -2154,9 +2257,18 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       第二次仍 cancel 照判红。掺一条 `fail` 就不重跑 —— 重跑失败等于把真红推迟一轮再冒充抖动。
       run 编号取那条红检查自己的 link，不取 run 清单的结论（#1057：run 级 failure、job 级
       cancelled）。见 `rerun_capacity_runs`。
+    - **幽灵 check 只重跑那一个 job**：等满 `GHOST_PROBE_AFTER` 轮还在 wait 时，去查每条
+      pending 检查自己的 job 读数。run 早 completed、job 已 `conclusion=success` 而 check
+      还挂 `in_progress` ⇒ 这是 GitHub 少写了一格，**再等多久都不会自己变绿**（#1069 实测
+      躺了 3 小时 10 分，`mergeStateStatus` 一直 BLOCKED）。确认了就 `actions/jobs/<id>/rerun`
+      单 job 重跑（每个 PR 一次额度，整轮重跑要为一条卡死的检查白跑三平台）；job 出的是
+      `failure` 那类结论 ⇒ 只点名不重跑（那是红被卡住，重跑等于推迟真红）。
+      见 `ghost_candidates` / `rerun_ghost_jobs`。
     """
     syncs_left = 2
     reruns_left = 1
+    ghosts_left = 1
+    ghost_said = False
     ledger_warned = False
     gap_warned = False
     server_read = False
@@ -2231,6 +2343,20 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             waited += 1
             if index == 0:
                 print("先等一轮：" + notes[0])
+            if ghosts_left and waited > GHOST_PROBE_AFTER:
+                hits, says = ghost_candidates(repo, rows)
+                if hits:
+                    ghosts_left -= 1
+                    done, errs = rerun_ghost_jobs(repo, hits, head_sha)
+                    for line in done:
+                        print("假绿卡死（等不出结果的那种）⇒ 重跑那一个 job，"
+                              f"每个 PR 只给一次额度：{line}")
+                    for line in errs:
+                        print(f"  ! {line}")
+                elif says and not ghost_said:
+                    ghost_said = True
+                    for line in says:
+                        print(f"  （幽灵探查）{line}")
             time.sleep(pause)
             continue
         problems = [] if action == "merge" else notes
@@ -2338,6 +2464,15 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
         print(f"  - {line}")
     if len(audit) > 10:
         print(f"  （另有 {len(audit) - 10} 条同类）")
+    hits, says = ghost_candidates(repo, rows)
+    for line in says:
+        print(f"  - {line}")
+    for hit in hits:
+        print(f"  - 假绿卡死：{hit['name']} 的 {hit['reading']} ⇒ 别再等，它不会自己变绿："
+              f"gh api -X POST repos/{repo}/actions/jobs/{hit['job_id']}/rerun")
+    if hits:
+        print("    （上面那句是单 job 重跑，比整轮 `gh run rerun` 便宜得多；"
+              "额度用完了要人自己发）")
     if last_refuse:
         print(f"  - 服务端最后一次拒的话术：{last_refuse}")
     print("  补救：先分清是「主干一直在动」（head 动了几次 ⇒ 等主干安静再跑一次 "
@@ -3322,6 +3457,145 @@ def self_test() -> int:
         finally:
             globals()["gh"] = cap_real_gh
             globals()["wait_for_checks"] = cap_real_watch
+            globals()["time"] = real_time
+
+        gh_real_gh = globals()["gh"]
+        gh_real_watch = globals()["wait_for_checks"]
+        gh_head = "b" * 40
+        rerun_jobs: list[str] = []
+        import contextlib as _gcl
+        import io as _gio
+
+        def make_ghost_gh(job_conclusion, run_sha: str, heals: bool = True,
+                          link: str = "https://x/o/r/actions/runs/222/job/8",
+                          run_url: str = "https://api.github.com/repos/o/r/actions/runs/222",
+                          job_status: str = "in_progress", head_visible: bool = True):
+            """假 gh：一条永远 pending 的检查，它自己的 job 按 `job_conclusion` 回读数。
+
+            形状就是 2026-12-03 #1069 那一格：run 早 completed，job 已 conclusion=success，
+            check 还挂 pending。`heals=False` 用来测「重跑额度只给一次」；`run_url` 给成
+            另一条 run ⇒ 测编号不自洽时那个 POST 一次都不许发出去。
+            """
+            calls = {"reruns": 0, "job_reads": 0}
+
+            def fake(args):
+                if args[:2] == ["pr", "checks"] and "--json" in args:
+                    bucket = "pass" if heals and calls["reruns"] else "pending"
+                    return _CP(args, 0, json.dumps([
+                        {"name": "CI", "bucket": "pass",
+                         "link": "https://x/o/r/actions/runs/7/job/1"},
+                        {"name": "test surface (ratchet)", "bucket": bucket, "link": link}]), "")
+                if args[:2] == ["pr", "checks"]:
+                    return _CP(args, 0, "", "")
+                if args[:2] == ["pr", "list"]:
+                    return _CP(args, 0, json.dumps([{"headRefOid": gh_head,
+                                                    "baseRefName": "main"}]
+                                                   if head_visible else []), "")
+                if args[:1] == ["api"] and "-X" in args and "/rerun" in args[-1]:
+                    calls["reruns"] += 1
+                    found = re.search(r"/jobs/(\d+)", args[-1])
+                    rerun_jobs.append(found.group(1) if found else args[-1])
+                    return _CP(args, 0, "{}", "")
+                if args[:1] == ["api"] and "-X" in args:
+                    return _CP(args, 0, "{}", "")
+                if args[:1] == ["api"] and len(args) > 1 and "/actions/jobs/" in args[1]:
+                    calls["job_reads"] += 1
+                    return _CP(args, 0, json.dumps({"status": job_status,
+                                                    "conclusion": job_conclusion,
+                                                    "run_url": run_url}), "")
+                if args[:1] == ["api"]:
+                    return _CP(args, 0, "CI\n", "")
+                if args[:2] == ["run", "view"]:
+                    return _CP(args, 0, json.dumps({"headSha": run_sha,
+                                                    "status": "completed"}), "")
+                if args[:2] == ["pr", "merge"]:
+                    return _CP(args, 0, "Merged", "")
+                return _CP(args, 1, "自测里不该走到的调用：" + " ".join(args), "")
+            return fake, calls
+
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            ghost_clock = _Clock()
+            globals()["time"] = ghost_clock
+
+            fake, calls = make_ghost_gh("success", gh_head)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=8, pause=3)
+            check("幽灵 check（job 已 success 但 check 挂 pending）⇒ 只重跑那个 job，然后照绿合入",
+                  (rc, rerun_jobs, calls["reruns"], "假绿卡死" in out.getvalue()),
+                  (0, ["8"], 1, True))
+
+            fake, calls = make_ghost_gh("success", gh_head)
+            globals()["gh"] = fake
+            check("等不满 GHOST_PROBE_AFTER 轮 ⇒ 中途一次都不探 job（只有超时诊断扫那一下）",
+                  (watch_and_merge("feat/x", "o/r", attempts=3, pause=3), calls["job_reads"]),
+                  (1, 1))
+
+            fake, calls = make_ghost_gh(None, gh_head)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            check("job 的 conclusion 是空的 ⇒ 真在跑，一次都不许重跑",
+                  (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), calls["job_reads"],
+                   rerun_jobs), (1, 4, []))
+
+            fake, calls = make_ghost_gh("failure", gh_head)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("job 已 conclusion=failure 还挂 pending ⇒ 点名「红被卡住」但不重跑"
+                  "（重跑等于把真红推迟一轮）",
+                  (rc, rerun_jobs, "红被卡住" in out.getvalue()), (1, [], True))
+
+            fake, calls = make_ghost_gh("success", "c" * 40)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            check("幽灵那条 run 的 head 不是当前 head ⇒ 不重跑（重跑的是上一轮）",
+                  (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), rerun_jobs), (1, []))
+
+            fake, calls = make_ghost_gh("success", gh_head, head_visible=False)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("当前 head 读不到 ⇒ POST 一次都不发，并把「证明不了属于这一轮」说出口",
+                  (rc, rerun_jobs, "读不到当前 head" in out.getvalue()), (1, [], True))
+
+            fake, calls = make_ghost_gh("success", gh_head,
+                                        link="https://x/o/r/actions/runs/222")
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("link 里取不到 job 编号 ⇒ 不探不重跑，且话说出口（不静默等到超时）",
+                  (rc, rerun_jobs, "没有 job 编号" in out.getvalue()), (1, [], True))
+
+            fake, calls = make_ghost_gh("success", gh_head,
+                                        run_url="https://api.github.com/repos/o/r/actions/runs/999")
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("job 读数里的 run 和 link 里的对不上 ⇒ POST 一次都不发"
+                  "（拿别人的读数做写操作，重跑会变成任意 job 重启）",
+                  (rc, rerun_jobs, calls["reruns"]), (1, [], 0))
+
+            fake, calls = make_ghost_gh("success", gh_head, heals=False)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            check("重跑一轮还是幽灵 ⇒ 不再重跑（每个 PR 一次额度，且超时诊断点名那条）",
+                  (watch_and_merge("feat/x", "o/r", attempts=8, pause=3), rerun_jobs,
+                   calls["reruns"]), (1, ["8"], 1))
+        finally:
+            globals()["gh"] = gh_real_gh
+            globals()["wait_for_checks"] = gh_real_watch
             globals()["time"] = real_time
 
         sync_git_real, sync_gh_real = globals()["git"], globals()["gh"]
