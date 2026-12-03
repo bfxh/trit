@@ -244,7 +244,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts/write.rs",
-      "lines": 43
+      "lines": 35
     },
     {
       "file": "crates/trit-build/src/bitplan.rs",
@@ -705,6 +705,10 @@
     {
       "file": "crates/trit-build/tests/build_oracle.rs",
       "lines": 573
+    },
+    {
+      "file": "crates/trit-build/tests/build_out_symlink.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-build/tests/cache_lifecycle.rs",
@@ -5131,8 +5135,16 @@
       "lines": 26
     },
     {
+      "file": "crates/trit-parts/tests/asset_output_symlink.rs",
+      "lines": 58
+    },
+    {
       "file": "crates/trit-parts/tests/atlas_bounds.rs",
       "lines": 112
+    },
+    {
+      "file": "crates/trit-parts/tests/cloud_ply_output_symlink.rs",
+      "lines": 37
     },
     {
       "file": "crates/trit-parts/tests/dcn4_channels.rs",
@@ -5159,8 +5171,20 @@
       "lines": 52
     },
     {
+      "file": "crates/trit-parts/tests/look_style_output_symlink.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-parts/tests/material_data_output_symlink.rs",
+      "lines": 67
+    },
+    {
       "file": "crates/trit-parts/tests/matnet_bounds.rs",
       "lines": 54
+    },
+    {
+      "file": "crates/trit-parts/tests/mesh_ply_output_symlink.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-parts/tests/mlp_bounds.rs",
@@ -5237,6 +5261,10 @@
     {
       "file": "crates/trit-parts/tests/tconv_tpc_limits.rs",
       "lines": 51
+    },
+    {
+      "file": "crates/trit-parts/tests/tex_output_symlink.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-parts/tests/tpm_cout_limit.rs",
@@ -6417,6 +6445,10 @@
     {
       "file": "crates/trit-texture/tests/ttx_pack_ancestor.rs",
       "lines": 62
+    },
+    {
+      "file": "crates/trit-texture/tests/ttx_pack_data_symlink.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-texture/tests/ttx_to_png_ancestor.rs",

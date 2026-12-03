@@ -1,6 +1,186 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（head 分支删不掉时一律赖 fork，其实 GitHub 合入时早删了）
+
+- 现象：#1085 落地后收尾打印「head 分支 `fix/keep-stack-base` 没删掉（rc=1）……fork PR 的分支在别人仓里，
+  删不了是正常」，但 `git ls-remote --heads origin` 里这条 ref 已经没有了，也没有 open PR 拿它当 base
+  ⇒ 按这句话去查 fork 与 token 权限，纯属白跑一趟。
+- 根因：`delete_head_branch`（`scripts/gitflow.py:2100`）只读 DELETE 的退出码就编原因，从不问「远端现在还有
+  没有这条 ref」。GitHub 合入时可以顺手删源分支，第二次 DELETE 报的是「找不到要删的东西」，跟「轮不到我们删」
+  被并成同一句话——同一个出口在 #1066 那轮也这么说过一次，那条分支同样不在远端了。
+- 改法：报错后补一次只读确认 `head_branch_already_gone`（`scripts/gitflow.py:2091`）：`gh api
+  repos/<repo>/git/refs/heads/<branch>` 非 0 且输出里带 404，才说「不用管，没东西可删」；查得到（分支真还在）
+  或者这次确认自己失败（gh 抖动、报错不是 404）⇒ 照旧报「没删掉」，不把没核实的事说成已经删过。
+- 读数：gitflow 自测 330→333；变异登记 184→187。三条新判据分别钉住「只有 404 才改口」「分支还在不许改口」
+  「确认本身失败不许当成已删」。见 `docs/ERRORS.md` L205（A451）。
+### Fixed（追加型台账每次同步主干都在尾部撞冲突：驱动改成按祖先做整条目三方并）
+
+- 现象：`scripts/mutants/*.json`、`.agent/checks/registry.json` 每轮同步主干都撞冲突——两条 PR 各自追加了不同条目，
+  git 只给三段标记，`scripts/merge_json_union.py` 报「不认识的 JSON 形状」留给冲突（#1081/#1085 这轮 5 个冲突文件里 2 个是它俩）。
+- 根因：`merge=json-union` 驱动只覆盖三本单调棘轮（max/min）。追加型清单会删条目也会改条目，把 max/min 那套搬上去
+  会把对面删掉的条目复活，还会把两边改成不同的同一条目当成「都保留」。
+- 改法：驱动用 git 传来的共同祖先 `%O` 做整条目三方判定——mutants 按 `name`、`checks` 按 `id`；一边没动取另一边，
+  两边动成一样取那个值，判不清（一边删一边改、同名各自新增不同、key 重复、顶层两边同改）一律退出 1 留给 git。
+  `covers` 只在两边都只是追加时按行号数值取并集。接线在 `.gitattributes`，装过旧驱动的检出重跑
+  `python scripts/hooks.py install` 刷新副本。见 `docs/ERRORS.md` L204。
+- 读数：`python scripts/merge_json_union.py --self-test` 12→56（含 9 个形状各起一个临时 git 仓的真接线用例）；
+  变异登记 6→21 ⇒ 门复跑 21 条全抓住、0 存活。拿仓里真实的 `registry.json` 造了一次双分支冲突合并做 dogfood：
+  `git merge` rc=0、102 条检查各留一份、`C001` 的 covers 并成 `['L56', 'L902', 'L903']`（按行号数值）。
+- 顺手修自己写出来的坑：`_merge_row` 原先遍历 `set(base_row) | set(ours_row) | set(theirs_row)`，键顺序跟着
+  `PYTHONHASHSEED` 漂，同一对分支两次同步会写出两份只差键序的 diff。改成按 祖先 → 我们新增 → 他们新增 的顺序
+  遍历，并钉住实测会漂的种子 2/5/10/11 做跨进程复跑比对（自测里真起子进程跑驱动，比对字节）。
+
+### Fixed（squash 合并收尾无脑删 head 分支，把叠栈的下层 PR 删成孤儿）
+
+- 现象：盘 stack 时发现 `origin/fix/protection-switch-audit`、`origin/fix/merge-time-protection-recheck` 两个 ref
+  早就不在了，而 #1074/#1077 还挂着 open。`switch_audit`、合并前复读这些函数在 `origin/main` 里一条都搜不到
+  ⇒ 活只剩本地 worktree，PR 在 GitHub 上既合不动也没有分支可推；#1079/#1080 的 base 指的正是这两条已消失的分支。
+- 根因：合并收尾的 `delete_head_branch` 只问「删得掉吗」，不问「这条分支还有没有别的 open PR 拿它当 base」。
+  GitHub 不会把叠在上面的 PR 自动改指主干（`orphaned_bases` 对这条早有记载），而叠栈是这个仓主要的推进方式
+  ⇒ 每合一层就把下一层的落脚点删一次。退回路径 `gh pr merge --squash --delete-branch` 是第二个同样的无脑删出口。
+- 改法：删之前先看谁在用它当 base。`open_base_index(repo)` 复用 `open_pr_list`（多读一个 `baseRefName`）给出
+  `{base 分支: [PR 号]}`：有人用 ⇒ 不删，点名是哪几条，并说清等它们都合完再走 `gitflow branch prune --apply`；
+  gh 失败或输出不是数组 ⇒ **也不删**（读不到 ≠ 没人在用，赌错的代价是下层 PR 变死档）；确认没人用才发 DELETE。
+  同时把退回路径的 `--delete-branch` 摘掉，删分支统一收进这一个带保护的出口。
+- 读数：gitflow 自测 316→325；变异登记 171→180 ⇒ 门复跑 180 条全抓住（断言 179、崩溃 1）、0 存活。写的时候撞到自己立的规矩：新加的
+  `if not isinstance(rows, list)` 与 `open_pr_list` 里那句逐字相同，把老锚点「返回对象而不是数组」撞成 2 次，
+  preflight 直接拒跑 ⇒ 判据不抄第二遍，改成复用同一个读数出口。见 `docs/ERRORS.md` L203。
+
+### Fixed（跑合并的那份 gitflow.py 自己可能是 17 个 commit 前的：门升级了，合并不知道）
+
+- 现象：队列脚本 `cd` 在 `trit` 那个 worktree 上跑 `gitflow merge`，而那个分支落后 main 17 个 commit。这两天
+  加固的判据——绑 SHA 的服务端合并、合并前复读保护——在那份副本里根本不存在，走的还是 `gh pr merge` 那条旧路径：
+  拿着 GitHub 滞后的 mergeable 缓存判「the base branch policy prohibits the merge」，然后空睡满一个窗口。
+  同期 #1073 从新副本跑，一样报 BLOCKED，却当场 squash 合进 main。两件事的输出格式看不出任何区别。
+- 改法：`gitflow merge` 开工先报一行「门版本」。比的是 blob 而不是 commit：工作区里改了没提交的门正是当下
+  在用的门。与 `origin/main` 那份逐字相同 ⇒ 说一句相同；不同 ⇒ 再用 `git rev-list --count` 的两个方向分说
+  "比 main 旧 N 个 commit / 比 main 新 N 个 / 与 main 分叉 / 同一 commit 但工作区改过"，其中 old 与 diverged
+  额外点名"这份的门不含绑 SHA 合并、合并前复读保护、主干单飞，先把 worktree 跟上 main"。只说话不拦路——
+  这是读数不是新门，拦下来会把合法的叠栈调试全堵死；blob 读不到就说读不到，不猜它和 main 一致。
+- 读数：gitflow 自测 308→316（8 条：一致 / 旧 / 新 / 分叉 / 工作区改动 / main 读不到 / 手上这份读不到 /
+  旧也照样返回状态不拦路）；变异登记 163→171 ⇒ 门复跑 171 抓 / 0 存活。live 三个 worktree 的读数各不相同：`trit` 报
+  old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L201。
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
+
+### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
+
+- 现象：#1080 合并后 CI 双红（gitflow 自测 310/312），两条都指 `merge_lock_dir`：Linux 上拿到
+  `‹盘符›:/x/trit/‹盘符›:/x/trit/.git/trit-merge.lock`；Windows 本地全绿，本地自测与门都没拦住。
+- 根因：`if not common.is_absolute():` 只认本机 pathlib 的口径。`‹盘符›:/x/trit/.git`（盘符形态的示例路径）在 Windows 是绝对路径，
+  在 POSIX 的 pathlib 眼里是相对路径 ⇒ 拼回仓库根拼了两遍；`raw=""` 的回退分支 `base / ".git"` 也被同一句
+  再拼一遍（Windows 上碰巧不触发）。锁落错目录 ⇒ 多 worktree 共用一把锁的保证在 Linux 上静默失效。
+- 改法：口径加宽成 POSIX 与 Windows 两种绝对路径都算数；`raw` 为空（回退分支）不进这句。自测补一条 POSIX
+  模拟（把 `pathlib.Path` 换成只认 `/` 开头的替身）钉住盘符口径，Windows 本地的门才能杀掉这条变异。
+- 读数：gitflow 自测 312→313；变异登记 166→167 ⇒ 门复跑 167 条全抓住、0 存活。见 `docs/ERRORS.md` L201。
+
+### Fixed（三条 `gitflow merge` 并行追主干：检查全绿也长期 BLOCKED，工具不知道自己是不是唯一在动主干的人）
+
+- 现象：#1068/#1073 同一时间各有一个 merge 进程在等，`mergeStateStatus` 长期 `BLOCKED`——22 条必需检查全绿
+  也合不上。每轮自动同步把 main 合进分支就打一刀，主干随即又被别人推着动，上一轮证据当场作废。排成串行队列
+  （`/f/tmp/queue6.sh`）以后才看清：工具本身没有互斥，"一次只跑一个 merge"只是脚本外的约定，而约定自己还漏了
+  ——`pgrep -f "gitflow.py merge"` 在 Git Bash 里看不见 bash 之外启动的 python 进程，队列因此又叠了一个并发
+  合并上去。
+- 改法：真要动主干前先抢「主干单飞锁」。锁目录取 `git rev-parse --git-common-dir`（同一仓库的多个 worktree
+  共用一把才算单飞；实测三个 worktree 解析到同一个 `trit/.git/trit-merge.lock`），锁里写 pid 与目标分支；
+  判据放在 `merge_gate.merge_lock_verdict`，出 take / wait / forced 三格——锁不在、或持有者进程确实不在了 ⇒
+  接管并明说"接管陈旧锁"；**pid 读不到一律当它还活着**（不猜死，交人工删锁）；`TRIT_MERGE_ALLOW_CONCURRENT=1`
+  才并行。等锁期间不动主干、不占同步额度；超时诊断多一个读数「等主干单飞锁 N 轮」，并点名"并发合并本身就是
+  活锁成因，把它们排开比抬额度有用"。锁龄故意不判：判"挂了一小时"要在等待里读墙上时钟，自测装的假时钟没有
+  `time()` 读数（第一版就是这么炸的）——活着就该等、死了就该接管，不需要第三个数。
+- 读数：gitflow 自测 295→308（锁三格 / 死锁接管 / 读不到 pid / 并行口令不删别人的锁 / hold-read 往返 / release
+  / `merge_lock_dir` 的四种 common-dir 解析 / `_pid_alive` 真值表 / POSIX 口径下不探非正 pid）；merge_gate 自测
+  72→79；变异登记 gitflow 152→163、merge_gate 45→52 ⇒ merge_gate 复跑 **52 抓 / 0 存活**，gitflow 首轮
+  **162 抓 / 1 存活**——活下来的那条是 `pid <= 0` 那道守卫：Windows 上 `OpenProcess` 对 0/负数本来就失败，
+  断言分不出改与不改；补一条把 `os.name` 换成 posix 口径、断言"非正 pid 压根不许走到 `os.kill`"的夹具后复跑 **163 抓 / 0 存活**。另外两条反证：`_pid_alive(刚 wait 掉的子进程 pid)` 在 Windows 上仍返回 True（句柄未回收）⇒ 判死改用
+  不可能存在的 pid `2**31-1`；合并块整体加了一层缩进 ⇒ 3 条老锚点搬家重定位、1 条被新代码的同名行撞成两处
+  （局部变量改名 `text`），登记条目一条没删。见 `docs/ERRORS.md` L200。
+
+
+### Fixed（合并超时只留一句"约 40 分钟"：等轮数、试合次数、head 动几刀、同步用几次全丢了）
+
+- 现象：`gitflow merge` 跑满等待窗口后打的是 `合并超时（约 40 分钟）` 加最后一句 `reason`。叠栈 PR
+  上连撞两次（#1071/#1073）时分不清是"检查没绿"、"服务端拒了"还是"主干一直在动"，而这四件事循环里
+  都读过、只是没往汇总里带。`--auto-sync` 把 2 次额度刷光后落到同一条路径时，回执也一样——看的人
+  只剩"再抬额度再跑一次"这一条直觉，而那正是把活锁养深的做法。
+- 改法：超时出口改成带读数的诊断。一行汇总四个计数（等检查 N 轮 / 真试过合并 M 次 / head 被主干带着
+  动了 K 刀 / 自动同步用掉 S 次），再复述最后一轮 `green_audit(rows, required)` 点名的必需检查（哪条没
+  跑、哪条不在清单里），最后把服务端最后一次拒的原话贴出来。补救话术按读数分叉：head 动过 ⇒ 等主干
+  安静再跑一次或由人来合；必需检查压根没跑 ⇒ 去 `ci.yml` 与台账对账。并写死一句"别抬同步额度"——
+  多刷的 merge commit 只会让主干动得更快。计数落在 `watch_and_merge` 的 `waited`/`tried`/`head_moves`/
+  `syncs_used`/`last_refuse` 上，不改任何判定：判绿判红的口径与从前逐字相同。
+- 读数：gitflow 自测 291→295（4 条新夹具分别钉住四个计数与必需检查点名）；变异登记 147→152，2 条老
+  锚点因插入行搬家重定位（条目一条没删）；首轮复跑 151 抓 / 1 存活——活下来的那条是"超时不转述服务端
+  最后一次拒的原话"，因为断言只查那句话在不在输出里，而中途的"合并暂时失败"里也有它；改成断言带标签的
+  整句后复跑 152 抓 / 0 存活。merge_gate 未改（72/72、45 抓 / 0 存活沿用）。见
+  `docs/ERRORS.md` L199。
+
+### Fixed（base 分支没了保护规则只换来一句"读不到"：服务端那半边被 404 静默撤掉）
+
+- 现象：`server_evidence` 对保护规则只分一个岔——GET 拿到 JSON 就审，拿不到就当"读不到"发一条注意。
+  GitHub 对"这条分支一条规则都没有"和"这个 token 没权限看"返回同一个 404，于是撤掉 main 的保护等于
+  把服务端这半条链关掉，而输出里只剩一句"这轮没验服务端拦不拦"。A443 的合并前复读走同一条路径，
+  复读也只是把同一句注意再说一遍。
+- 改法：`protection_evidence` 改成三态读数（`read` / `unprotected` / `unreadable`）并带 `is_trunk`——
+  404 之后再读 `GET /branches/{ref}` 的 `protected`，只有读到 `False` 才判"没保护"，是不是主干再问一次
+  `GET /repos/{repo}`。`protection_problems` 据此分三种话：主干 + 没保护 ⇒ 判红并点名
+  `branch protect --apply`；叠栈的中间分支 + 没保护 ⇒ 说清"服务端这轮不拦，红线全靠本地门"；读不到 ⇒ 只说不拦。
+  修法命令也补成真能修：`branch protect --apply` 遇到没保护的分支真去 PUT 新建（`create=True`，
+  没有现值可沿用 ⇒ 按 `SAFE_SWITCHES` 判据表写并逐值回读核对），从前是打印一句提示然后返回 0。
+  顺带把"读不到不替你猜"推进写入侧与显示侧：`enforce_admins` 读不到时写判据表的安全值，
+  `required_signatures` 读不到又没点名 ⇒ `unreadable_carried` 拒写（要 `--force` 才按默认写下去），
+  状态表用 `switch_reading` 印"开/关/读不到"，`tag_enforce` 不再对裸 bool 的 payload 抛异常。
+- 读数：gitflow 自测 271→291、merge_gate 自测 67→72；变异登记 gitflow 140→147、merge_gate 41→45 ⇒
+  复跑 147 抓 / 0 存活、45 抓 / 0 存活（9 条老锚点因源行搬家重定位，条目一条没删）。live 双向：
+  `bfxh/trit:main` 仍是 拦 0 / 注意 1，叠栈 base 报"没有保护规则"而不是"读不到"。见 `docs/ERRORS.md` L198。
+
+### Fixed（合并等待器拿 40 分钟前的服务端读数放行：保护在等 CI 期间被改就看不见）
+
+- 现象：`watch_and_merge` 的服务端证据由 `server_read` 缓存，一次命令只读一遍——注释写的是
+  "保护不会在等 CI 的半小时里自己变"。等待器一跑就是 30-40 分钟，其间有人撤掉 `required_status_checks`
+  或翻掉保护开关，合并照旧放行。A440/A442 之后服务端事实已经是判据的一部分，这个假设就漏了。
+- 改法：真要合并的那一刻复读一次 `protection_evidence` + `protection_problems`（只复读保护这一份，
+  tag 那半边要打好几次 gh，不重跑）。抓到就打印"等 CI 期间改了保护规则"、把 `server_read` 复位让下一轮重审，
+  不在旧缓存上继续判。`--allow-protection-gap` 那条路径不复读——已经声明"知道服务端没拦仍然合"，再复读只是自我矛盾。
+- 读数：gitflow 自测 270→271（钉住保护一共被读 3 次，且重审那遍真重读了服务端）；变异登记 137→140 ⇒ 复跑 140 抓 / 0 存活；
+  live 合并路径每条只多一次 `gh api .../protection`（<1 秒）。见 `docs/ERRORS.md` L197。
+### Fixed（`branch protect --apply` 是保护开关缺口的修法，却把坏值原样送回服务端）
+
+- 现象：L195 那道门报得出 `allow_force_pushes` / `allow_deletions` / `enforce_admins` 翻了脸，
+  但它给的修法命令 PUT 时这三个值一律沿用服务端现值 ⇒ 报而不修，一次翻转就能永久留在 main 上。
+- 改法：安全值表收成一份（`merge_gate.SAFE_SWITCHES`，由判据表 `SWITCH_BLOCK` 推出，判据与修法同源）；
+  `build_protection_body` 只在"读到的是坏值"时写成安全值——读不到的不动，happy path 的 PUT payload 与从前逐字相同；
+  写了就回读整份 protection 核对（PUT 200 不等于生效），不一致判红并给回滚点；`--apply --dry-run` 与现状态报告都点名。
+  例外走 `--keep-server-switches`。
+- 为什么默认改而不是默认不动：这条命令的全部意义是"把服务端该有的样子写上去"。沿用现值等于把
+  一次 `gh api -X PATCH` 的破坏当成既成事实，每一轮合并都得重报同一个缺口。
+- 读数：gitflow 自测 262→270、merge_gate 自测 64→67（安全值表与翻脸清单落在 `merge_gate.py`，
+  纯判据不进已 3600 行的 gitflow 单文件）；变异登记 133→137 / 34→41 ⇒ 复跑 137 抓 / 0 存活、41 抓 / 0 存活；
+  对 live `bfxh/trit:main` 实测翻脸清单为空。见 `docs/ERRORS.md` L196。
+### Fixed（merge_gate 只审服务端两个开关，其余五个保护位从没对账过）
+
+- 现象：`gitflow merge` 前的服务端对账只看 `required_status_checks` 的 contexts 与 strict；origin/main 的
+  `allow_force_pushes`/`allow_deletions`/`enforce_admins`/`required_linear_history`/`required_pull_request_reviews`
+  一个都不验。同时 `merge_gate.py --self-test` 的 64 支自测不在任何常跑检查里，红绿无人知。
+- 改法：新增 `switch_audit()`——前三个开关判**拦**（都直接拆"审过的 commit 就是合进去的 commit"这条链，
+  且 `branch protect --apply` 走 PUT 会沿用服务端现值，翻脸后不会自愈），后两个判**注意**（弱化但不拆证据）；
+  键缺失或 `enabled` 非布尔归入"读不到"点名，不猜值也不拦。新登记 C101 专门跑 merge_gate 自测。
+- 读数：merge_gate 自测 55→64，变异登记 34→38 ⇒ 38 抓 / 0 存活；对 live main 实测拦 0 条、注意 1 条（人工批准数 = 0）。
+- 见 `docs/ERRORS.md` L195。
+
+### Fixed（gitflow 的自动同步拿过期的本地分支头去 push，一轮合并证据白作废）
+
+- **现象**：`gitflow merge <n> --auto-sync` 的补救和 `pr sync <n> --apply` 都只 `git fetch origin main`，
+  然后 `git merge origin/main` → `git push origin <branch>`。分支被别的会话推过时，前两步在本地都成功，
+  第三步被拒（#1057 实测 rc=1）；报错只说得出「分支不是我们最后写的那一支」，说不出我们该先跟上。
+  走 worktree 那条路径更盲：连分支本身都没 fetch。
+- **改法**：fetch 之后先比 `origin/<branch>` 与本地头再动手。落后 ⇒ `git merge --ff-only origin/<branch>`
+  无分叉跟上再合主干；分叉 ⇒ 判红停手，给出 `git log --oneline HEAD..origin/<branch>` 让人看差距，
+  **不 force-push、不改写历史**；两边一致 ⇒ 命令序列与从前逐字相同，不多跑一条 git。
+- **为什么不用 `--force-with-lease` 收尾**：lease 只保证「远端还是我上次看到的那个」，没看过就等于没看过；
+  这条链的前提是每一步都能自证审的是哪个 commit。用 force 盖掉别人推的提交，等于把两轮证据混成一个 head。
+- **读数**：gitflow 自测 262→266（behind/diverged/same/ffrace 四例）；变异登记 133→136 ⇒ 门复跑 **136 抓 / 0 存活**。
 
 ### Fix（trit-data 外部重写器：非 0 退出时的 stderr 不再被静默吞掉）
 
