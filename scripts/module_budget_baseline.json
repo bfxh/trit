@@ -244,7 +244,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts/write.rs",
-      "lines": 43
+      "lines": 35
     },
     {
       "file": "crates/trit-build/src/bitplan.rs",
@@ -705,6 +705,10 @@
     {
       "file": "crates/trit-build/tests/build_oracle.rs",
       "lines": 573
+    },
+    {
+      "file": "crates/trit-build/tests/build_out_symlink.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-build/tests/cache_lifecycle.rs",

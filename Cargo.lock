@@ -2366,6 +2366,7 @@ dependencies = [
  "trit-circuit",
  "trit-core",
  "trit-eval",
+ "trit-fsguard",
  "trit-log",
  "wgpu",
 ]

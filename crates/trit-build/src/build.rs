@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use serde_json::{Value, json};
 
 use trit_core::limits::Limits;
@@ -19,7 +19,6 @@ use crate::{
     BUILD_VERSION, BuildOptions, MAX_BUILD_VARS, alg_name, bitplan, cache_key, direct, gpu, hash64,
     hdl, hex, is_verilog, parse_expr, parse_source, rail, verilog,
 };
-
 mod cache_verify;
 /// 构建单个源：`.tri`（表达式）或 `.v`（Verilog 子集，M1）。
 pub(crate) fn build_source(
@@ -28,6 +27,7 @@ pub(crate) fn build_source(
     options: BuildOptions<'_>,
     emit_csv: bool,
 ) -> Result<Value> {
+    trit_fsguard::dir::check_dir(out_dir, "输出目录").map_err(Error::msg)?;
     let algebra = options.algebra;
     let force = options.force;
     let output = options.output;
