@@ -1927,6 +1927,14 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     gap_warned = False
     server_read = False
     server_problems: list[str] = []
+    # 超时时要说得出"为什么这 40 分钟没合上"，而不是一句"合并超时"。
+    head_moves = 0
+    waited = 0
+    tried = 0
+    syncs_used = 0
+    last_refuse = ""
+    rows: list[dict] = []
+    required: list[str] = []
 
     def capacity_rerun(rows: list[dict], sha: str) -> bool:
         """纯容量事故时重跑一次；True=已重跑，调用方继续等下一轮而不是判红。
@@ -1962,7 +1970,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     for index in range(attempts):
         rows, state = check_rows(repo, branch)
         head_sha = ""
-        required: list[str] = []
+        required = []
         if state == "" and rows:
             # 只有 checks 真读到了才去要证据：读不到时不平白多打两次 gh（自测也是这条口径）
             head_sha, base_ref = pr_evidence(repo, branch)
@@ -1985,6 +1993,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     print(line)
         action, notes = merge_gate.verdict(rows, state, required)
         if action == "wait":
+            waited += 1
             if index == 0:
                 print("先等一轮：" + notes[0])
             time.sleep(pause)
@@ -2010,6 +2019,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             return 1
         fresh_sha, _ = pr_evidence(repo, branch)
         if head_sha and fresh_sha and head_sha != fresh_sha:
+            head_moves += 1
             print(f"head 从 {head_sha[:12]} 动到 {fresh_sha[:12]} ⇒ 刚才那轮证据作废，重审")
             continue
         if base_ref and server_read and not allow_gap:
@@ -2036,6 +2046,9 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
             merged = merge.returncode == 0
             reason = " ".join((merge.stdout or "").split())[:220]
+        if not merged:
+            tried += 1
+            last_refuse = reason
         if merged:
             if number:
                 delete_head_branch(repo, branch)
@@ -2056,6 +2069,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                 print("FAIL 判红：" + branch + " 对应不上唯一的 open PR ⇒ 不猜编号去同步别人的 PR")
                 return 1
             syncs_left -= 1
+            syncs_used += 1
             print(f"自动同步（剩 {syncs_left} 次额度）：把主干合进 #{number}（不 force-push、不改写历史）")
             if pr_sync(repo, number, dry_run=False) != 0:
                 return 1
@@ -2073,7 +2087,20 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             print(reason)
             return 1
         time.sleep(pause)
-    print(f"合并超时（约 {attempts * pause // 60} 分钟）")
+    print(f"合并超时（约 {attempts * pause // 60} 分钟）：不是「CI 判红」，是「一直没走到能合的那一格」")
+    print(f"  - 这 {attempts} 轮里：等检查 {waited} 轮、真试过合并 {tried} 次、"
+          f"head 被主干带着动了 {head_moves} 次（每动一次上一轮证据作废）、自动同步用掉 {syncs_used} 次")
+    audit = merge_gate.green_audit(rows, required)
+    for line in audit[:10]:
+        print(f"  - {line}")
+    if len(audit) > 10:
+        print(f"  （另有 {len(audit) - 10} 条同类）")
+    if last_refuse:
+        print(f"  - 服务端最后一次拒的话术：{last_refuse}")
+    print("  补救：先分清是「主干一直在动」（head 动了几次 ⇒ 等主干安静再跑一次 "
+          "python scripts/gitflow.py merge <n>，或由人来合）还是「某条必需检查压根没跑」"
+          "（上面点名的名字 ⇒ 去 ci.yml/台账对账）。别抬同步额度：那只会多刷 merge commit，"
+          "把主干动得更快，活锁藏得更深。")
     return 1
 
 
@@ -3464,6 +3491,97 @@ def self_test() -> int:
             globals()["time"] = keep_time
             globals()["pr_sync"] = keep_sync
             globals()["open_pr_list"] = keep_list
+
+        import contextlib as _ecx_to
+        import io as _eix_to
+        keep_srv = globals()["server_evidence"]
+        keep_req = globals()["required_ledger"]
+        keep_pe = globals()["pr_evidence"]
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            globals()["time"] = _Clock()
+            globals()["server_evidence"] = lambda *a, **k: ([], [])
+            globals()["required_ledger"] = lambda repo, base: (["CI"], "台账")
+            globals()["pr_evidence"] = lambda repo, branch: ("c" * 40, "main")
+
+            def gh_to(args):
+                if args[:2] == ["pr", "checks"]:
+                    return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
+                if args[:2] == ["pr", "merge"]:
+                    return _CP(args, 1, "gh: could not reach api.github.com", "")
+                return _CP(args, 0, "", "")
+
+            globals()["gh"] = gh_to
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pending"}], "")
+            buf_to = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_to):
+                rc_timeout = watch_and_merge("feat/x", "o/r", attempts=3, pause=3)
+            out_to = buf_to.getvalue()
+            check("合并超时要把读数打出来：等了几轮、哪条必需检查没绿，而不是一句「合并超时」",
+                  (rc_timeout, "等检查 3 轮" in out_to,
+                   "必需检查 CI = pending（没跑不等于通过）" in out_to, "别抬同步额度" in out_to),
+                  (1, True, True, True))
+
+            rounds = {"i": 0}
+
+            def rows_then_pending(repo, branch):
+                rounds["i"] += 1
+                bucket = "pass" if rounds["i"] <= 2 else "pending"
+                return ([{"name": "CI", "bucket": bucket}], "")
+
+            globals()["check_rows"] = rows_then_pending
+            globals()["open_pr_list"] = lambda repo: []
+            buf_tr = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_tr):
+                rc_tried = watch_and_merge("feat/x", "o/r", attempts=3, pause=3)
+            out_tr = buf_tr.getvalue()
+            check("超时前真试过合并 ⇒ 报出试了几次和服务端最后一次拒的原话（不许只说超时）",
+                  (rc_tried, "真试过合并 2 次" in out_tr,
+                   "服务端最后一次拒的话术：gh: could not reach api.github.com" in out_tr),
+                  (1, True, True))
+
+            moves = {"n": 0}
+
+            def pe_moving(repo, branch):
+                moves["n"] += 1
+                return ("a" * 40 if moves["n"] % 2 else "b" * 40), "main"
+
+            globals()["pr_evidence"] = pe_moving
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pass"}], "")
+            buf_hm = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_hm):
+                rc_head = watch_and_merge("feat/x", "o/r", attempts=3, pause=3,
+                                          allow_gap="自测放行")
+            check("超时诊断点名 head 被主干带着动了几刀（活锁的读数，不写就等于没诊断）",
+                  (rc_head, "head 被主干带着动了 3 次" in buf_hm.getvalue()), (1, True))
+
+            keep_mas = globals()["merge_at_sha"]
+            keep_pnb = globals()["pr_number_for_branch"]
+            keep_psy = globals()["pr_sync"]
+            globals()["pr_evidence"] = lambda repo, branch: ("c" * 40, "main")
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pass"}], "")
+            globals()["pr_number_for_branch"] = lambda repo, branch: "900"
+            globals()["merge_at_sha"] = lambda repo, number, sha: (
+                False, "X the head branch is not up to date with the base branch.", "behind")
+            globals()["pr_sync"] = lambda repo, number, dry_run=False: 0
+            buf_sy = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_sy):
+                rc_sync = watch_and_merge("feat/x", "o/r", attempts=2, pause=3,
+                                         auto_sync=True, allow_gap="自测放行")
+            check("超时诊断点名自动同步用了几次（抬额度就是把活锁藏起来，要说得出刷了几个 merge commit）",
+                  (rc_sync, "自动同步用掉 2 次" in buf_sy.getvalue()), (1, True))
+            globals()["merge_at_sha"] = keep_mas
+            globals()["pr_number_for_branch"] = keep_pnb
+            globals()["pr_sync"] = keep_psy
+        finally:
+            globals()["check_rows"] = keep_rows
+            globals()["server_evidence"] = keep_srv
+            globals()["required_ledger"] = keep_req
+            globals()["pr_evidence"] = keep_pe
+            globals()["open_pr_list"] = keep_list
+            globals()["gh"] = keep_gh
+            globals()["time"] = keep_time
+            globals()["wait_for_checks"] = real_watch
 
         real_gh = globals()["gh"]
         import subprocess as _sp

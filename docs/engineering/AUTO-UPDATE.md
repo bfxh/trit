@@ -74,6 +74,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   `protection_problems`：抓到就作废这轮、把缓存复位重审，而不是在旧读数上按"服务端拦得住"合下去。
   tag 那半边不重跑（一次要打好几次 `gh api`），`--allow-protection-gap` 那条路径也不复读——放行本身就是
   声明"知道服务端没拦仍然合"。
+- **超时也要有读数**：等待窗口跑满不等于"CI 没过"。四种停摆长得一样（都是没合上）、补救完全不同：
+  检查还在跑、服务端每次都拒、head 被主干带着动所以每轮证据作废、自动同步把额度刷光。所以
+  `watch_and_merge` 边跑边记 `waited`/`tried`/`head_moves`/`syncs_used`/`last_refuse`，超时那遍把四个数
+  和最后一轮 `green_audit` 点名的必需检查一起打出来——只说"合并超时（约 40 分钟）"就是把判断推回给人猜。
+  补救话术里明写"别抬同步额度"：多刷的 merge commit 让主干动得更快，等于把活锁藏得更深。
 - **"没保护"和"读不到保护"是两件事**：GitHub 对这两种情况回同一个 404，所以
   `protection_evidence` 在 GET 失败后再读一次 `.../branches/<base>` 的 `protected`——只有读到 `False`
   才判"这条分支一条规则都没有"（`unprotected`），其余是 `unreadable`。主干 + `unprotected` ⇒ 判红
