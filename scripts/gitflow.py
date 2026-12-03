@@ -1207,18 +1207,14 @@ def pr_sync(repo: str, number: str, dry_run: bool = False) -> int:
         print(f"拒绝：{workdir} 有未提交改动（先提交或清理）")
         return 2
     original = git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip() if not host else ""
-    steps = [["git", "fetch", "origin", base]]
-    if not host:
-        steps.append(["git", "checkout", branch])
-    steps += [
-        ["git", "merge", f"origin/{base}", "--no-edit"],
-        ["git", "push", "origin", branch],
-    ]
-    for command in steps:
-        result = git(command[1:], workdir)
-        print(f"$ {' '.join(command[:3])} … rc={result.returncode}")
-        if result.returncode != 0:
-            if command[1] == "merge":
+
+    def run(actions: list[list[str]]) -> int:
+        for command in actions:
+            result = git(command[1:], workdir)
+            print(f"$ {' '.join(command[:3])} … rc={result.returncode}")
+            if result.returncode == 0:
+                continue
+            if command[1] == "merge" and command[2] != "--ff-only":
                 conflicted = [
                     line for line in git(["diff", "--name-only", "--diff-filter=U"], workdir).stdout.splitlines()
                     if line.strip()
@@ -1231,8 +1227,32 @@ def pr_sync(repo: str, number: str, dry_run: bool = False) -> int:
                 git(["checkout", original])
             print(result.stdout[-800:])
             return 1
-    if original:
-        git(["checkout", original])
+        return 0
+
+    head = [["git", "fetch", "origin", base]]
+    if not host:
+        head.append(["git", "checkout", branch])
+    if run(head) != 0:
+        return 1
+    # 分支可能被别的会话推过：先比远端头，别拿过期的本地头去 merge/push（#1057 因此本地绿、push 被拒、证据作废）
+    remote_sha = git(["rev-parse", "--verify", "--quiet", f"origin/{branch}"], workdir).stdout.strip()
+    local_sha = git(["rev-parse", "--verify", "--quiet", "HEAD"], workdir).stdout.strip()
+    tail: list[list[str]] = []
+    if remote_sha and local_sha and remote_sha != local_sha:
+        if git(["merge-base", "--is-ancestor", local_sha, remote_sha], workdir).returncode != 0:
+            print(f"FAIL 判红：{branch} 这里在 {local_sha[:12]}、远端在 {remote_sha[:12]} ⇒ 已分叉，不猜也不 force-push")
+            print(f"  先看差距：git -C {workdir} log --oneline HEAD..origin/{branch}，人工对齐后再重跑")
+            if original:
+                git(["checkout", original])
+            return 1
+        print(f"远端 {branch} 比这里新（{local_sha[:12]} → {remote_sha[:12]}）⇒ 先无分叉跟上，再合主干")
+        tail.append(["git", "merge", "--ff-only", f"origin/{branch}"])
+    tail += [
+        ["git", "merge", f"origin/{base}", "--no-edit"],
+        ["git", "push", "origin", branch],
+    ]
+    if run(tail) != 0:
+        return 1
     print(f"已把 {base} 合入 #{number}（{branch}）并推送")
     return 0
 
@@ -2881,6 +2901,68 @@ def self_test() -> int:
             globals()["gh"] = cap_real_gh
             globals()["wait_for_checks"] = cap_real_watch
             globals()["time"] = real_time
+
+        sync_git_real, sync_gh_real = globals()["git"], globals()["gh"]
+
+        def sync_wiring(mode: str):
+            """pr_sync 的假 git/gh：behind=远端领先、diverged=两边分叉、same=本地就是远端头、ffrace=跟上的瞬间又被推。"""
+            seen: list[str] = []
+            local = "a" * 40
+            remote = {"behind": "b" * 40, "diverged": "c" * 40, "same": local, "ffrace": "b" * 40}[mode]
+
+            def fg(args, cwd=None):
+                seen.append(" ".join(args))
+
+                class R:
+                    returncode = 0
+                    stdout = ""
+
+                r = R()
+                if args[:1] == ["remote"]:
+                    r.stdout = "origin\n"
+                elif args[:1] == ["branch"]:
+                    r.stdout = "  origin/HEAD -> origin/main\n  origin/main\n  origin/fix/x\n"
+                elif args[:2] == ["rev-parse", "--abbrev-ref"]:
+                    r.stdout = "main\n"
+                elif args[:1] == ["worktree"]:
+                    r.stdout = "worktree /w\nHEAD c\nbranch refs/heads/main\n"
+                elif args[:3] == ["rev-parse", "--verify", "--quiet"]:
+                    r.stdout = remote if args[3] == "origin/fix/x" else local
+                elif args[:2] == ["merge-base", "--is-ancestor"]:
+                    r.returncode = 1 if mode == "diverged" else 0
+                elif args[:2] == ["merge", "--ff-only"] and mode == "ffrace":
+                    r.returncode = 1
+                    r.stdout = "fatal: Not possible to fast-forward, aborting.\n"
+                return r
+
+            globals()["git"] = fg
+            globals()["gh"] = lambda args: subprocess.CompletedProcess(
+                args, 0, json.dumps({"headRefName": "fix/x", "number": 7}), "")
+            buf = _sio.StringIO()
+            try:
+                with _scl.redirect_stdout(buf):
+                    rc = pr_sync("o/r", "7")
+            finally:
+                globals()["git"], globals()["gh"] = sync_git_real, sync_gh_real
+            return rc, seen, buf.getvalue()
+
+        rc_behind, seen_behind, out_behind = sync_wiring("behind")
+        check("自动同步先比远端头：别人推过 ⇒ 先 --ff-only 跟上，再合主干（不拿过期头去 push）",
+              (rc_behind, [line for line in seen_behind if line.startswith("merge ")]),
+              (0, ["merge --ff-only origin/fix/x", "merge origin/main --no-edit"]))
+        rc_div, seen_div, out_div = sync_wiring("diverged")
+        check("两边分叉 ⇒ 判红、不 push、更不 force-push（宁可停手也不猜谁的提交该留）",
+              (rc_div, any(line.startswith("push") for line in seen_div), "分叉" in out_div),
+              (1, False, True))
+        rc_same, seen_same, _ = sync_wiring("same")
+        check("本地就是远端头 ⇒ 不多发一条 ff-only（序列与从前一致，白跑的命令一个不加）",
+              (rc_same, [line for line in seen_same if line.startswith("merge ")],
+               any("--ff-only" in line for line in seen_same)),
+              (0, ["merge origin/main --no-edit"], False))
+        rc_ff, seen_ff, out_ff = sync_wiring("ffrace")
+        check("比完又被推（ff-only 自己判红）⇒ 说清是分叉，不谎报成合并冲突、不去 abort 不存在的合并",
+              (rc_ff, any(line.startswith("merge --abort") for line in seen_ff),
+               "合并冲突" in out_ff), (1, False, False))
 
         bound_real = {name: globals()[name] for name in
                       ("gh", "wait_for_checks", "time", "open_pr_list", "pr_sync")}
