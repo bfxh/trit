@@ -1,6 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（合并等待器拿 40 分钟前的服务端读数放行：保护在等 CI 期间被改就看不见）
+
+- 现象：`watch_and_merge` 的服务端证据由 `server_read` 缓存，一次命令只读一遍——注释写的是
+  "保护不会在等 CI 的半小时里自己变"。等待器一跑就是 30-40 分钟，其间有人撤掉 `required_status_checks`
+  或翻掉保护开关，合并照旧放行。A440/A442 之后服务端事实已经是判据的一部分，这个假设就漏了。
+- 改法：真要合并的那一刻复读一次 `protection_evidence` + `protection_problems`（只复读保护这一份，
+  tag 那半边要打好几次 gh，不重跑）。抓到就打印"等 CI 期间改了保护规则"、把 `server_read` 复位让下一轮重审，
+  不在旧缓存上继续判。`--allow-protection-gap` 那条路径不复读——已经声明"知道服务端没拦仍然合"，再复读只是自我矛盾。
+- 读数：gitflow 自测 270→271（钉住保护一共被读 3 次，且重审那遍真重读了服务端）；变异登记 137→140 ⇒ 复跑 140 抓 / 0 存活；
+  live 合并路径每条只多一次 `gh api .../protection`（<1 秒）。见 `docs/ERRORS.md` L197。
 ### Fixed（`branch protect --apply` 是保护开关缺口的修法，却把坏值原样送回服务端）
 
 - 现象：L195 那道门报得出 `allow_force_pushes` / `allow_deletions` / `enforce_admins` 翻了脸，

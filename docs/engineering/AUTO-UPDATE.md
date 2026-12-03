@@ -69,6 +69,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   命令说不动"）。PUT 是整份替换，从前这三个开关的值得原样沿用服务端现值 ⇒ 一次翻转就能永久留在坏值上。
   现在只在"读到的是坏值"时才改，改完读回整份 protection 核对（PUT 200 不等于生效，不一致判红并给回滚点）；
   读不到的不动也不猜（`switch_audit` 那句"读不到 ≠ 安全"照旧）。确有理由保留现值加 `--keep-server-switches`。
+- **合并前复读保护**：等待器一跑就是 30-40 分钟，服务端事实不能只按开工那一刻算（`server_read` 那份缓存
+  只为省 gh 调用，不是"保护不会变"的承诺）。真要合并时重读一遍 `.../branches/<base>/protection` 并跑同一个
+  `protection_problems`：抓到就作废这轮、把缓存复位重审，而不是在旧读数上按"服务端拦得住"合下去。
+  tag 那半边不重跑（一次要打好几次 `gh api`），`--allow-protection-gap` 那条路径也不复读——放行本身就是
+  声明"知道服务端没拦仍然合"。
 - **拦路证明按 PR 的 head commit 取 workflow，不按分支名**：fork PR 的分支名在 base 仓不存在
   （`?ref=feat/xxx` ⇒ 404），按分支名读会把「我取错了 ref」说成「这个 head 上没有这些 job」，
   进而把要推的门误判成「设了会卡死别人」。`open_pr_list` 因此读 `headRefOid`，

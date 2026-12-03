@@ -1243,5 +1243,35 @@
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "gitflow: 合并前不复读保护（拿半小时前的读数判服务端）",
+  "file": "scripts/gitflow.py",
+  "old": "        if base_ref and server_read and not allow_gap:",
+  "new": "        if False:",
+  "note": "等 CI 期间被撤掉的保护看不见，合进去的 commit 从此没有服务端保证",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 复读发现问题也照样合",
+  "file": "scripts/gitflow.py",
+  "old": "            if late_problems:",
+  "new": "            if False:",
+  "note": "复读变成纯装饰，白多打一次 gh",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 复读判红后不重读服务端（下一轮还拿旧缓存）",
+  "file": "scripts/gitflow.py",
+  "old": "                server_read = False",
+  "new": "                pass",
+  "note": "重审变成空转：整轮等到超时，仍然没说清是服务端改了",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

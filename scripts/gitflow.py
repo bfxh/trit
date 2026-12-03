@@ -1922,7 +1922,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                 gap_warned = True
                 print(gap_note)
             if base_ref and not server_read:
-                # 服务端事实一次命令只读一遍（保护不会在等 CI 的半小时里自己变）
+                # 服务端事实的整份读数一次命令只取一遍（tag 那半边要打好几次 gh）；
+                # 保护规则本身在真要合并的那一刻还会复读一次，见下面的"等 CI 期间改了保护"。
                 server_read = True
                 server_problems, server_notes = server_evidence(repo, base_ref, required,
                                                                 require_signed_tags, allow_gap)
@@ -1957,6 +1958,18 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
         if head_sha and fresh_sha and head_sha != fresh_sha:
             print(f"head 从 {head_sha[:12]} 动到 {fresh_sha[:12]} ⇒ 刚才那轮证据作废，重审")
             continue
+        if base_ref and server_read and not allow_gap:
+            # 服务端也可能在等 CI 的半小时里被改：绑 SHA 只保证"合的是审过的 commit"，
+            # 不保证"审的时候那道保护还在"。这里只复读保护这一份（tag 那半边不重跑，太贵）。
+            # allow_gap 已经声明"知道服务端没拦仍然合"，再复读一遍只是自我矛盾。
+            late_rule, late_src = protection_evidence(repo, base_ref)
+            late_problems, _ = merge_gate.protection_problems(required, late_rule, late_src)
+            if late_problems:
+                print(f"服务端在等 CI 期间改了保护规则（{len(late_problems)} 条）⇒ 这轮不合并，重审：")
+                for line in late_problems[:6]:
+                    print(f"  - {line}")
+                server_read = False
+                continue
         number = pr_number_for_branch(repo, branch) if head_sha else ""
         state = ""
         if number:
@@ -3089,6 +3102,48 @@ def self_test() -> int:
                   (rc_pass, gap_merges, "放行" in buf_pass.getvalue()), (0, ["feat/x"], True))
         finally:
             globals()["gh"] = gh_gap
+            globals()["wait_for_checks"] = real_watch
+
+        # 等 CI 的半小时里服务端被改了保护：绑 SHA 只证明"合的是审过的 commit"，不证明"那道保护还在"
+        gh_late = globals()["gh"]
+        late_reads: list[int] = [0]
+        late_merges: list[str] = []
+
+        def gh_late_gap(args):
+            line = " ".join(args)
+            if args[:2] == ["pr", "checks"]:
+                return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
+            if args[:2] == ["pr", "list"]:
+                return _CP(args, 0, json.dumps([{"headRefOid": "d" * 40, "baseRefName": "main"}]), "")
+            if args[:1] == ["api"] and "contents" in line:
+                return _CP(args, 0, "CI\n", "")
+            if args[:1] == ["api"] and "/branches/" in line:
+                late_reads[0] += 1
+                # 第 1 次（开工那遍）保护还在；真要合并时复读的第 2 次已经被撤了
+                contexts = ["CI"] if late_reads[0] == 1 else []
+                return _CP(args, 0, json.dumps({"required_status_checks": {"strict": True,
+                                                                          "contexts": contexts}}), "")
+            if args[:1] == ["api"] and "/tags?" in line:
+                return _CP(args, 0, json.dumps([]), "")
+            if args[:2] == ["pr", "merge"]:
+                late_merges.append(args[4])
+                return _CP(args, 0, "Merged", "")
+            return _CP(args, 1, "自测里不该走到的调用：" + line, "")
+
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            globals()["gh"] = gh_late_gap
+            import contextlib as _cl3
+            import io as _io3
+            buf_late = _io3.StringIO()
+            with _cl3.redirect_stdout(buf_late):
+                rc_late = watch_and_merge("feat/x", "o/r", attempts=3, pause=30)
+            check("服务端在等 CI 期间被改了保护 ⇒ 合并前复读抓到、重审那遍真把服务端重读了一遍",
+                  (rc_late, late_merges, "等 CI 期间改了保护规则" in buf_late.getvalue(),
+                   "服务端那半边没闭合" in buf_late.getvalue(), late_reads[0]),
+                  (1, [], True, True, 3))
+        finally:
+            globals()["gh"] = gh_late
             globals()["wait_for_checks"] = real_watch
 
         merge_real = globals()["watch_and_merge"]
