@@ -9,6 +9,9 @@
 `--partition n [--logs <目录>]` 是聚合门（不跑测试）：核对分片是干净划分；给了日志再逐条对账——
 全表每条在日志里恰好一个判决且是杀死。CI 的 full 矩阵各片上传日志，聚合 job 用它收口。
 每个变异都会在 finally 里**按字节、原子替换**恢复原文件；退出码 1 表示有变异存活、假杀、超时或无输出。
+跑完再拿开工时记下的原样**逐文件复核**（打印 `收尾自证`），并把进度落在锁目录里 ——
+门自己得能被看出"跑完了"还是"被打断在中途"，不能靠外围管道 rc 猜（2026-12-03 实测：
+后台 `... | tail` 报 exit 0 时门还在跑，工作树停在一个未还原的变异体上）。
 
 四个反脆弱的阀门（都是本机踩出来的，不是设想）：
   · **每条变异有超时**（`MUTANT_TIMEOUT_SECS`，默认 900 秒）。踩过两次：同一台机器两个会话各跑一轮门，
@@ -52,6 +55,8 @@ DEFAULT_TIMEOUT_SECS = float(os.environ.get("MUTANT_TIMEOUT_SECS", "900"))
 # 超时用哨兵退出码，绝不能与真实 rc 撞上（真实测试失败是 101/10，崩溃是 0xC000…）。
 TIMEOUT_RC = 100_000
 LOCK_DIR = pathlib.Path(__file__).resolve().parent / ".mutation-check.lock"
+# 进度落在锁目录里：门被打断时，唯一还能从盘上读出它跑到哪儿的就是这个文件。
+PROGRESS_NAME = "progress"
 
 
 def lock_path() -> pathlib.Path:
@@ -297,7 +302,11 @@ def acquire_lock() -> tuple[bool, str]:
             pass
         if _pid_alive(pid):
             return False, f"另一个变异门正在跑（pid {pid}）⇒ 等它结束，或确认它已死后删 {here}"
-        note = f"接管陈旧锁（原持有者 pid {pid} 已不在）"
+        done = total = -1
+        match = re.match(r"(\d+)/(\d+)", read_progress(here))
+        if match:
+            done, total = int(match.group(1)), int(match.group(2))
+        note = f"接管陈旧锁（原持有者 pid {pid} 已不在）；{stale_lock_note(done, total)}"
         release_lock()
     else:
         note = ""
@@ -306,10 +315,60 @@ def acquire_lock() -> tuple[bool, str]:
     return True, note
 
 
+def stale_lock_note(done: int, total: int) -> str:
+    """接手陈旧锁时把「上一轮跑到哪儿」说出口：被打断在 3/254 和被打断在 254/254 查法不同。
+
+    恢复只在正常收尾的路上（每个变异跑完在 finally 里按字节写回），SIGKILL 不走这条路 ⇒
+    门自己不知道自己是被打断的，外面看管道 rc 也看不出来（2026-12-03 实测：后台 `| tail`
+    报 exit 0 时 python 还在跑，工作树停在一个未还原的变异体上）。
+    """
+    if total <= 0 or done < 0:
+        return "上一轮跑到哪儿读不出（进度读数形状不认识）⇒ 开工前自己核一遍工作树"
+    if done == 0:
+        return "上一轮一条变异都没开始就断了 ⇒ 大概不是门里哪条判据的事，先看它为什么没跑起来"
+    if done >= total:
+        return f"上一轮看着跑完了（{done}/{total}）却没回收锁 ⇒ 收尾那一步被打断，工作树要自己核"
+    return (f"上一轮被打断在 {done}/{total} ⇒ 恢复只在正常收尾的路上，"
+            "被打断时文件可能还留着变异体，开工前核一遍工作树")
+
+
+def read_progress(here: pathlib.Path) -> str:
+    """进度读数读不到就回空串：接管陈旧锁这件事不该因为少一个文件而卡住。"""
+    try:
+        return (here / PROGRESS_NAME).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def write_progress(done: int, total: int, name: str) -> None:
+    """进度写进锁目录（同一套原子替换）：中途被杀只会留下上一轮完整读数。"""
+    here = lock_path()
+    if here.is_dir():
+        write_atomic(here / PROGRESS_NAME, f"{done}/{total} {name}".rstrip().encode("utf-8"))
+
+
+def restore_leftovers(records: dict[pathlib.Path, bytes]) -> list[str]:
+    """收尾复核：开工时记下的原样，跑完还得是那个样。
+
+    按开工读数比，不按 HEAD 比——带着未提交改动跑门是正常用法（门版本要从仓里读那条说的
+    就是这件事），按 HEAD 比会把人自己的手活喊成残留。
+    """
+    leftovers: list[str] = []
+    for path, data in records.items():
+        try:
+            same = path.read_bytes() == data
+        except OSError:
+            same = False
+        if not same:
+            leftovers.append(str(path))
+    return leftovers
+
+
 def release_lock() -> None:
     here = lock_path()
     with contextlib.suppress(OSError):
         (here / "pid").unlink(missing_ok=True)
+        (here / PROGRESS_NAME).unlink(missing_ok=True)
         here.rmdir()
 
 
@@ -629,7 +688,7 @@ def tally(
 
 
 def _run(mutants: list[dict]) -> int:
-    problems = preflight(mutants)
+    problems = preflight(mutants, root=ROOT)
     if problems:
         print(f"PREFLIGHT FAILED（{len(problems)}/{len(mutants)} 条）:")
         for problem in problems:
@@ -644,7 +703,10 @@ def _run(mutants: list[dict]) -> int:
     false_kills: list[str] = []
     crash_kills: list[str] = []
     unnamed: list[str] = []
-    for mutant in mutants:
+    originals: dict[pathlib.Path, bytes] = {}
+    total = len(mutants)
+    write_progress(0, total, "")
+    for index, mutant in enumerate(mutants, start=1):
         key = (mutant["pkg"], mutant["filter"], runner_of(mutant))
         pkg, filt, runner = key
         if key not in baseline:
@@ -659,6 +721,9 @@ def _run(mutants: list[dict]) -> int:
 
         path = ROOT / mutant["file"]
         original_bytes = path.read_bytes()
+        # setdefault 不是赋值：同一文件被多条变异轮流改，记的必须是开工第一手那份原样。
+        # 写成赋值时，只要有一轮恢复悄悄失败，下一轮就把残留当成"原样"，收尾复核必然自证通过。
+        originals.setdefault(path, original_bytes)
         # 与 preflight 的 read_text 同口径（通用换行）：CRLF 工作树里锚点仍按 \n 匹配
         original = original_bytes.decode("utf-8").replace("\r\n", "\n")
         count = original.count(mutant["old"])
@@ -677,6 +742,7 @@ def _run(mutants: list[dict]) -> int:
             # 恢复按字节，保证工作树回到原样（换行风格也不许被门顺手改掉）
             write_atomic(path, original_bytes)
             assert path.read_bytes() == original_bytes, "恢复失败"
+        write_progress(index, total, mutant["name"])
 
         if result.returncode == TIMEOUT_RC:
             if hang is not None:
@@ -715,6 +781,17 @@ def _run(mutants: list[dict]) -> int:
         len(mutants), survived, len(false_kills), len(crash_kills),
         len(timed_out), len(hang_kills), len(no_output), len(unnamed),
     )
+    leftovers = restore_leftovers(originals)
+    if leftovers:
+        print(f"收尾自证：{len(originals)} 个被改过的文件里，{len(leftovers)} 个没回到开工原样：")
+        for path in leftovers:
+            print(f"  - {path}")
+        print("  ⇒ 门判红：这一轮的读数是拿改过的源码跑出来的，别当结论用；"
+              "先 `git checkout -- <上面这些路径>`（确认不是你自己的手活再动）再重跑。")
+        red = True
+    else:
+        print(f"收尾自证：{len(originals)} 个被改过的文件全部回到开工原样")
+
     print(
         f"\n断言抓住 {killed}，死循环抓住 {len(hang_kills)}，崩溃抓住 {len(crash_kills)}，"
         f"编译红假杀 {len(false_kills)}，存活 {survived}，超时 {len(timed_out)}，"
@@ -1069,6 +1146,95 @@ def self_test() -> int:
         check("自测没碰仓里那把真锁（外层门在跑时也不许接管或释放它）",
               (real_pid_file.read_text(encoding="utf-8") if real_pid_file.exists() else None) == before,
               True)
+
+    # 五b、门自己的完成状态落在盘上：被打断要读得出来，不信外围管道 rc（2026-12-03 踩过）。
+    check("陈旧锁·进度读不出（形状不认识）单独一格", stale_lock_note(-1, 0).startswith("上一轮跑到哪儿读不出"), True)
+    check("陈旧锁·分母为 0 不许当成跑完", stale_lock_note(0, 0).startswith("上一轮跑到哪儿读不出"), True)
+    check("陈旧锁·一条变异都没开始", "都没开始" in stale_lock_note(0, 254), True)
+    check("陈旧锁·打断在中途要点名分子分母", stale_lock_note(137, 254).count("137/254"), 1)
+    check("陈旧锁·打断在中途不许说成跑完", "看着跑完" in stale_lock_note(137, 254), False)
+    check("陈旧锁·跑完却没回收锁另说一格", "没回收锁" in stale_lock_note(254, 254), True)
+    with tempfile.TemporaryDirectory() as box:
+        here = pathlib.Path(box) / "lock"
+        here.mkdir(parents=True, exist_ok=True)
+        saved_lock = os.environ.get("MUTATION_CHECK_LOCK_DIR")
+        os.environ["MUTATION_CHECK_LOCK_DIR"] = str(here)
+        try:
+            write_progress(3, 7, "某条变异")
+            check("进度落在锁目录里", read_progress(here), "3/7 某条变异")
+            check("进度也走原子替换（不留临时文件）", list(here.glob("*.mutant-tmp")), [])
+            (here / "pid").write_text("4000000", encoding="utf-8")
+            stale_ok2, stale_note2 = acquire_lock()
+            check("接管陈旧锁要把进度一起念出来", (stale_ok2, "3/7" in stale_note2), (True, True))
+            release_lock()
+            check("释放锁把进度一起收掉（正常收尾不留半个读数）", read_progress(here), "")
+        finally:
+            if saved_lock is None:
+                os.environ.pop("MUTATION_CHECK_LOCK_DIR", None)
+            else:
+                os.environ["MUTATION_CHECK_LOCK_DIR"] = saved_lock
+
+    # 五c、收尾自证：按开工记下的字节比，不按 HEAD 比——带着未提交改动跑门是正常用法。
+    with tempfile.TemporaryDirectory() as box:
+        keep = pathlib.Path(box) / "keep.py"
+        keep.write_bytes(b"a\n")
+        moved = pathlib.Path(box) / "moved.py"
+        moved.write_bytes(b"MUTANT\n")
+        vanished = pathlib.Path(box) / "gone.py"
+        check("全部复原→无残留", restore_leftovers({keep: b"a\n"}), [])
+        check("没复原的文件要点名（不合并成一句「工作树脏」）",
+              restore_leftovers({keep: b"a\n", moved: b"b\n"}), [str(moved)])
+        check("文件不见了不算复原", restore_leftovers({vanished: b"b\n"}), [str(vanished)])
+        check("空记录→空残留（一条变异没跑时不许喊脏）", restore_leftovers({}), [])
+
+    # 五d、端到端跑一轮门（临时树里的假脚本）：收尾自证与进度落盘只在 `_run` 这条路上，纯函数钉不住。
+    # 夹具乙故意让测试把**邻居文件**写脏——逐文件的 finally 只看自己那个文件，这种正是它看不见的。
+    fake_a = ("VALUE = 1\n"
+              "\n\ndef self_test():\n"
+              '    if VALUE != 1:\n        print("FAIL 夹具甲：值被改了")\n        return 1\n    return 0\n'
+              '\n\nif __name__ == "__main__":\n    raise SystemExit(self_test())\n')
+    fake_b = ("import pathlib\n\nMARK = 1\n"
+              "\n\ndef self_test():\n"
+              "    if MARK != 1:\n"
+              '        pathlib.Path(__file__).with_name("a.py").write_text("VALUE = 9\\n", encoding="utf-8")\n'
+              '        print("FAIL 夹具乙：顺手把邻居写脏")\n        return 1\n    return 0\n'
+              '\n\nif __name__ == "__main__":\n    raise SystemExit(self_test())\n')
+    with tempfile.TemporaryDirectory() as box:
+        fake_root = pathlib.Path(box)
+        (fake_root / "scripts").mkdir()
+        (fake_root / "scripts" / "a.py").write_text(fake_a, encoding="utf-8")
+        (fake_root / "scripts" / "b.py").write_text(fake_b, encoding="utf-8")
+        lock_box = fake_root / "lock"
+        lock_box.mkdir()
+        fake_mutants = [
+            {"name": "夹具甲", "pkg": "scripts/a.py", "file": "scripts/a.py",
+             "old": "VALUE = 1", "new": "VALUE = 2", "filter": "", "runner": "python"},
+            {"name": "夹具乙", "pkg": "scripts/b.py", "file": "scripts/b.py",
+             "old": "MARK = 1", "new": "MARK = 2", "filter": "", "runner": "python"},
+        ]
+        saved_root = globals()["ROOT"]
+        saved_lock = os.environ.get("MUTATION_CHECK_LOCK_DIR")
+        globals()["ROOT"] = fake_root
+        os.environ["MUTATION_CHECK_LOCK_DIR"] = str(lock_box)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as clean_buf:
+                clean_rc = _run(fake_mutants[:1])
+            check("端到端·全部复原⇒判绿", clean_rc, 0)
+            check("端到端·收尾要自证复原", "全部回到开工原样" in clean_buf.getvalue(), True)
+            check("端到端·进度按条落盘", read_progress(lock_box), "1/1 夹具甲")
+            with contextlib.redirect_stdout(io.StringIO()) as dirty_buf:
+                dirty_rc = _run(fake_mutants)
+            check("端到端·邻居被测试写脏⇒判红（逐文件 finally 看不见这种）", dirty_rc, 1)
+            check("端到端·判红要点名是哪个文件没复原", "a.py" in dirty_buf.getvalue(), True)
+            check("端到端·进度走到第二条仍落盘", read_progress(lock_box), "2/2 夹具乙")
+            check("端到端·脏文件确实留在树上（反证：不是夹具自己没生效）",
+                  (fake_root / "scripts" / "a.py").read_text(encoding="utf-8"), "VALUE = 9\n")
+        finally:
+            globals()["ROOT"] = saved_root
+            if saved_lock is None:
+                os.environ.pop("MUTATION_CHECK_LOCK_DIR", None)
+            else:
+                os.environ["MUTATION_CHECK_LOCK_DIR"] = saved_lock
 
     # 六、分片与聚合：稳定划分 / 越界拒 / 真空集 / preflight 只查所选 / 逐条对账
     check("shard 形状解析", parse_shard("1/4"), (1, 4))

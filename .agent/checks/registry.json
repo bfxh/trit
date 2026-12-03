@@ -1972,6 +1972,23 @@
       "expect_exit": 0
     },
     {
+      "id": "C105",
+      "title": "变异门自己的完成状态：进度落进锁目录 + 收尾逐文件核对复原",
+      "kind": "cmd",
+      "covers": [
+        "L209"
+      ],
+      "scope": [
+        "scripts/mutation_check.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T21:43:10+08:00",
+      "run": "python scripts/mutation_check.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
       "id": "C104",
       "title": "幽灵 check 判定与单 job 重跑（job 已 success 而 check 挂 pending 时不许一路等到超时）",
       "kind": "cmd",
