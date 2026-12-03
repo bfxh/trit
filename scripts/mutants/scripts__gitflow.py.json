@@ -1489,6 +1489,78 @@
     "runner": "python"
   },
   {
+    "name": "gitflow: 门版本永远说一致（不比 blob）",
+    "file": "scripts/gitflow.py",
+    "old": "    if mine.stdout.strip() == trunk.stdout.strip():",
+    "new": "    if True:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: main 上那份读不到就当一致",
+    "file": "scripts/gitflow.py",
+    "old": "        return \"unknown\", \"main 上那份取不到 blob（origin/main 引用不在？）\"",
+    "new": "        return \"same\", \"\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 手上这份算不出 blob 就当一致",
+    "file": "scripts/gitflow.py",
+    "old": "        return \"unknown\", \"手上这份算不出 blob（工作区文件被移走了？）\"",
+    "new": "        return \"same\", \"\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 落后的副本说成新判据",
+    "file": "scripts/gitflow.py",
+    "old": "        return \"old\", f\"落后 main {back} 个 commit\"",
+    "new": "        return \"new\", f\"落后 main {back} 个 commit\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 分叉塌成一边说",
+    "file": "scripts/gitflow.py",
+    "old": "        return \"diverged\", f\"与 main 分叉（本地多 {fwd} 个、少 {back} 个 commit）\"",
+    "new": "        return \"old\", f\"落后 main {back} 个 commit\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 工作区改动说成分叉",
+    "file": "scripts/gitflow.py",
+    "old": "    return \"local\", \"同一个 commit，但工作区这份改过没提交\"",
+    "new": "        return \"diverged\", \"与 main 分叉\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 旧副本不点名哪些门没生效",
+    "file": "scripts/gitflow.py",
+    "old": "        if state in (\"old\", \"diverged\"):",
+    "new": "        if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 用 HEAD 的 blob 比版本（工作区改动看不见）",
+    "file": "scripts/gitflow.py",
+    "old": "    mine = git([\"hash-object\", str(path)])",
+    "new": "    mine = git([\"rev-parse\", \"HEAD:\" + GATE_FILE])",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
     "name": "gitflow: pr sync 不比远端分支头（拿过期的本地头直接 push）",
     "file": "scripts/gitflow.py",
     "old": "    if remote_sha and local_sha and remote_sha != local_sha:",
