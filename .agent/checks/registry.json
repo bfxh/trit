@@ -1853,7 +1853,8 @@
       "title": "gitflow 自测（含 branch protect 的 PUT payload 形状：required_signatures 必须是布尔）",
       "kind": "cmd",
       "covers": [
-        "L187"
+        "L187",
+        "L194"
       ],
       "scope": [
         "scripts/gitflow.py"

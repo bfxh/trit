@@ -2905,10 +2905,10 @@ def self_test() -> int:
         sync_git_real, sync_gh_real = globals()["git"], globals()["gh"]
 
         def sync_wiring(mode: str):
-            """pr_sync 的假 git/gh：behind=远端领先、diverged=两边分叉、same=本地就是远端头。"""
+            """pr_sync 的假 git/gh：behind=远端领先、diverged=两边分叉、same=本地就是远端头、ffrace=跟上的瞬间又被推。"""
             seen: list[str] = []
             local = "a" * 40
-            remote = {"behind": "b" * 40, "diverged": "c" * 40, "same": local}[mode]
+            remote = {"behind": "b" * 40, "diverged": "c" * 40, "same": local, "ffrace": "b" * 40}[mode]
 
             def fg(args, cwd=None):
                 seen.append(" ".join(args))
@@ -2930,6 +2930,9 @@ def self_test() -> int:
                     r.stdout = remote if args[3] == "origin/fix/x" else local
                 elif args[:2] == ["merge-base", "--is-ancestor"]:
                     r.returncode = 1 if mode == "diverged" else 0
+                elif args[:2] == ["merge", "--ff-only"] and mode == "ffrace":
+                    r.returncode = 1
+                    r.stdout = "fatal: Not possible to fast-forward, aborting.\n"
                 return r
 
             globals()["git"] = fg
@@ -2956,6 +2959,10 @@ def self_test() -> int:
               (rc_same, [line for line in seen_same if line.startswith("merge ")],
                any("--ff-only" in line for line in seen_same)),
               (0, ["merge origin/main --no-edit"], False))
+        rc_ff, seen_ff, out_ff = sync_wiring("ffrace")
+        check("比完又被推（ff-only 自己判红）⇒ 说清是分叉，不谎报成合并冲突、不去 abort 不存在的合并",
+              (rc_ff, any(line.startswith("merge --abort") for line in seen_ff),
+               "合并冲突" in out_ff), (1, False, False))
 
         bound_real = {name: globals()[name] for name in
                       ("gh", "wait_for_checks", "time", "open_pr_list", "pr_sync")}
