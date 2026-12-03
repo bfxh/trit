@@ -2,9 +2,9 @@
 """一键更新：--check 预检 + 门读数（零写入）；--apply 先审后落 + 门红默认自动回滚。
 
 用法：
-  python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>]
+  python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>] [--deps-report]
   python scripts/self_update.py --apply [--offline] [--base main] [--keep-on-red]
-                        [--allow-payload-cargo-config]
+                        [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report]
   python scripts/self_update.py --self-test
 
 口径（docs/engineering/AUTO-UPDATE.md §2/§4）：
@@ -20,6 +20,14 @@
     门脚本**审它；红 ⇒ 主检出一动不动（载荷里的 scripts/*.py 从没被执行过）；绿 ⇒ 快进 +
     依赖 fetch，落地后任一步判红 ⇒ 默认 `git reset --hard <旧 SHA>` 自动回滚，除非
     --keep-on-red 或更新后又冒出别的改动（不回滚别人的手活）。
+  - --refresh-ledgers（--apply，默认关）：落地后跑 module_budget.py --update 与
+    test_surface.py --update 收紧棘轮台账；任一 rc≠0 ⇒ 先按路径收走**本命令自己写的**
+    基线（半套基线不是「别人的手活」，不清走就轮不到自动回滚），再走默认回滚；
+    --keep-on-red 则两边都不动，半套基线连现场一起留着查证。
+    跑的是落地后树里的脚本——落地后当前树的 scripts 本来就是下一次更新的判定者，
+    这只是把收紧台账从人手提前到落地那一刻；刷新出的基线改动只报告不提交。
+  - --deps-report（--check/--apply，默认关）：Cargo.lock 在场且非 --offline 时跑
+    cargo update --dry-run，报出会升哪些依赖；dry-run 不写锁，也不判红（报告不是门）。
 
 exit：0 预检与门全绿；1 预检/分叉/门红/零写入被破坏；2 用法错误。
 """
@@ -299,11 +307,84 @@ def cargo_surface_note(root: pathlib.Path, state: dict, lines: list[str],
     return bool(blocked)
 
 
-def check(root: pathlib.Path, offline: bool, base: str) -> tuple[int, list[str]]:
+LEDGER_REFRESH = ("module_budget.py", "test_surface.py")
+REFRESH_BASELINES = ("scripts/module_budget_baseline.json", "scripts/test_surface_baseline.json")
+_BUMP = re.compile(r"^(Updating|Downgrading|Adding|Removing)\s+\S+\s+v\d")
+
+
+def refresh_ledgers(root: pathlib.Path, lines: list[str]) -> bool:
+    """落地后收紧棘轮台账（--refresh-ledgers）：任一门 --update 判红 ⇒ False，交给调用方回滚。
+
+    跑的是落地后树里的脚本——落地之后当前树的 scripts 本来就是下一次更新的判定者，
+    这里只是把收紧台账从人手提前到落地那一刻。成功也只报告不提交：基线改动留在工作区
+    等人审 diff，本命令永远不提交。
+    """
+    for script in LEDGER_REFRESH:
+        path = root / "scripts" / script
+        if not path.is_file():
+            lines.append(f"台账刷新：跳过 {script}（落地树里没有这个门）")
+            continue
+        rc, out = run_cmd([sys.executable, str(path), "--update"], root)
+        tail = out.splitlines()[-1] if out else ""
+        lines.append(f"台账刷新 {script} --update: {'绿' if rc == 0 else '红'}（rc={rc}）{tail[:120]}")
+        if rc != 0:
+            return False
+    return True
+
+
+def discard_own_baseline_writes(root: pathlib.Path) -> None:
+    """刷新半途判红时收走本命令写的基线（按路径限定，别的改动一个不碰）。
+
+    不收走就轮不到自动回滚：rollback 的脏守卫把这半套基线当成「别人的手活」拒绝回滚，
+    留下一个滚不回去的脏树。跟踪过的用 checkout 恢复；没跟踪过（本轮新冒出来的）
+    checkout 摸不着，直接删——两头都还是「本命令自己写的」。
+    """
+    rels = [rel for rel in REFRESH_BASELINES if (root / rel).is_file()]
+    if not rels:
+        return
+    tracked = set(git(root, "ls-files", "--", *rels)[1].split())
+    checkout = [rel for rel in rels if rel in tracked]
+    if checkout:
+        git(root, "checkout", "--", *checkout)
+    for rel in rels:
+        if rel not in tracked:
+            (root / rel).unlink()
+
+
+def deps_report(root: pathlib.Path, lines: list[str], offline: bool) -> None:
+    """cargo update 的只报数面（--deps-report）：dry-run 不写 Cargo.lock，也不判红。
+
+    报告不是门——cargo 起不来、离线、没有锁，都只是「这轮没有依赖读数」，不影响 rc；
+    「会升什么」的升级决定仍然归人。
+    """
+    if offline:
+        lines.append("依赖报告：--offline 跳过")
+        return
+    if not (root / "Cargo.lock").is_file():
+        lines.append("依赖报告：没有 Cargo.lock，跳过")
+        return
+    rc, out = run_cmd(["cargo", "update", "--dry-run"], root)
+    if rc != 0:
+        lines.append(f"依赖报告：cargo update --dry-run rc={rc}（没有读数，不是门红）")
+        return
+    bumps = [line.strip() for line in out.splitlines() if _BUMP.match(line.strip())]
+    if bumps:
+        lines.append(f"依赖报告：dry-run 报 {len(bumps)} 条变更（不落锁）：")
+        lines += [f"  {b}" for b in bumps[:8]]
+        if len(bumps) > 8:
+            lines.append(f"  …还有 {len(bumps) - 8} 条")
+    else:
+        lines.append("依赖报告：dry-run 无可升条目")
+
+
+def check(root: pathlib.Path, offline: bool, base: str,
+          deps_report_flag: bool = False) -> tuple[int, list[str]]:
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
         return rc, lines
     cargo_surface_note(root, state, lines, apply_mode=False)
+    if deps_report_flag:
+        deps_report(root, lines, offline)
     red = run_gates(root, lines)
     _, after = git(root, "status", "--porcelain")
     if after != state["status"]:
@@ -390,7 +471,8 @@ def rollback(root: pathlib.Path, old: str, lines: list[str], keep_on_red: bool) 
 
 
 def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = False,
-          allow_payload_cargo_config: bool = False) -> tuple[int, list[str]]:
+          allow_payload_cargo_config: bool = False, refresh_ledgers_flag: bool = False,
+          deps_report_flag: bool = False) -> tuple[int, list[str]]:
     """落地：先审后落 —— 隔离副本里用更新前的门脚本审新树，绿了才快进 + 依赖 fetch。"""
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
@@ -431,6 +513,21 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
             lines.append("FAIL 依赖 fetch 失败")
             rollback(root, state["old"], lines, keep_on_red)
             return 1, lines
+    if refresh_ledgers_flag:
+        if not refresh_ledgers(root, lines):
+            lines.append("FAIL 台账刷新判红（--update 拒收 ⇒ 先把断言补回来，台账不许倒退）")
+            if keep_on_red:
+                lines.append("--keep-on-red ⇒ 半套基线保留现场，便于查哪个门、拒在哪条")
+            else:
+                discard_own_baseline_writes(root)
+                rollback(root, state["old"], lines, keep_on_red)
+            return 1, lines
+        changed = git(root, "status", "--porcelain", "--", *REFRESH_BASELINES)[1].strip()
+        if changed:
+            lines.append(f"台账已刷新：{len(changed.splitlines())} 个基线改动留在工作区，"
+                         "等审后提交（本命令不提交）")
+    if deps_report_flag:
+        deps_report(root, lines, offline)
     dirty = git(root, "status", "--porcelain")[1].strip()
     if dirty:
         lines.append(f"工作区出现 {len(dirty.splitlines())} 条改动（依赖/台账/工件）；本命令不自动提交")
@@ -451,12 +548,18 @@ def main(argv: list[str]) -> int:
     apply_mode = "--apply" in argv
     if not apply_mode and "--check" not in argv:
         say("用法：self_update.py --check|--apply [--offline] [--base main] "
-            "[--keep-on-red] [--allow-payload-cargo-config] [--repo-root <路径>]")
+            "[--keep-on-red] [--allow-payload-cargo-config] [--refresh-ledgers] "
+            "[--deps-report] [--repo-root <路径>]")
         return 2
     if apply_mode and "--keep-on-red" in argv:
         say("提示：--keep-on-red ⇒ 门红/落地后失败时保留新树，只打印回滚命令")
     if apply_mode and "--allow-payload-cargo-config" in argv:
         say("提示：--allow-payload-cargo-config ⇒ 载荷的 cargo 配置照落，回执记「未隔离」")
+    if apply_mode and "--refresh-ledgers" in argv:
+        say("提示：--refresh-ledgers ⇒ 落地后收紧 module_budget/test_surface 台账；"
+            "刷新红按路径收走基线后默认回滚，基线改动只报告不提交")
+    if "--deps-report" in argv:
+        say("提示：--deps-report ⇒ cargo update --dry-run 只报数不落锁，不影响 rc")
     root = pathlib.Path(value("--repo-root")) if "--repo-root" in argv else pathlib.Path.cwd()
     if not (root / ".git").exists():
         rc, out = git(root, "rev-parse", "--show-toplevel")
@@ -465,11 +568,13 @@ def main(argv: list[str]) -> int:
             return 2
         root = pathlib.Path(out.strip())
     offline, base = "--offline" in argv, value("--base", "main")
+    depsr = "--deps-report" in argv
     if apply_mode:
         rc, lines = apply(root.resolve(), offline, base, "--keep-on-red" in argv,
-                          "--allow-payload-cargo-config" in argv)
+                          "--allow-payload-cargo-config" in argv,
+                          "--refresh-ledgers" in argv, depsr)
     else:
-        rc, lines = check(root.resolve(), offline, base)
+        rc, lines = check(root.resolve(), offline, base, depsr)
     for line in lines:
         say(line)
     return rc
@@ -915,6 +1020,229 @@ def self_test() -> int:
         check_at("镜像后门跑的是旧码、审的是副本",
                  (run_gates(payload_t, g_lines, judge=judge_t), "judge" in "\n".join(g_lines)),
                  ([], True))
+
+        # --refresh-ledgers：落地后收紧台账。桩门按参数分家：门模式（无参）安静绿，
+        # --update 才写基线/拒收——否则审副本那一步自己就红，测不到落地后这半边。
+        ws11, remote11 = tmp / "ws11", tmp / "remote11.git"
+        mk_repo(ws11)
+        with_remote(ws11, remote11)
+        (ws11 / "scripts").mkdir()
+        (ws11 / "scripts" / "module_budget.py").write_text(
+            "import pathlib, sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    pathlib.Path('scripts/module_budget_baseline.json').write_text("
+            "'{\"caps\": []}\\n', encoding='utf-8')\n"
+            "    print('台账已写：module_budget')\n"
+            "    sys.exit(0)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        (ws11 / "scripts" / "test_surface.py").write_text(
+            "import pathlib, sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    pathlib.Path('scripts/test_surface_baseline.json').write_text("
+            "'{}\\n', encoding='utf-8')\n"
+            "    print('台账已写：test_surface')\n"
+            "    sys.exit(0)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        sh(ws11, "add", "scripts/module_budget.py", "scripts/test_surface.py")
+        sh(ws11, "commit", "-q", "-m", "台账门桩")
+        sh(ws11, "push", "-q", "origin", "main")
+        clone11 = tmp / "clone11"
+        sh(tmp, "clone", "-q", str(remote11), str(clone11))
+        sh(clone11, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone11, "config", "user.email", "t@t")
+        sh(clone11, "config", "user.name", "t")
+        (clone11 / "next11.txt").write_text("next11\n", encoding="utf-8")
+        sh(clone11, "add", "next11.txt")
+        sh(clone11, "commit", "-q", "-m", "next11")
+        sh(clone11, "push", "-q", "origin", "main")
+        rc, out = run_main(["--apply", "--refresh-ledgers", "--repo-root", str(ws11)])
+        check_at("刷新：两个台账门 --update 都绿 ⇒ rc0",
+                 (rc, "台账刷新 module_budget.py --update: 绿" in out,
+                  "台账刷新 test_surface.py --update: 绿" in out), (0, True, True))
+        check_at("刷新出的基线留在工作区、只报告不提交、HEAD == origin",
+                 ("台账已刷新：2 个基线改动" in out,
+                  (ws11 / "scripts" / "module_budget_baseline.json").is_file(),
+                  (ws11 / "scripts" / "test_surface_baseline.json").is_file(),
+                  git(ws11, "rev-parse", "HEAD")[1].strip(),
+                  git(ws11, "rev-parse", "origin/main")[1].strip()),
+                 (True, True, True,
+                  git(ws11, "rev-parse", "origin/main")[1].strip(),
+                  git(ws11, "rev-parse", "origin/main")[1].strip()))
+        rc, out = run_main(["--apply", "--repo-root", str(ws11)])
+        check_at("脏树（基线未提交）照旧拒更；不带旗标没有刷新行",
+                 (rc, "脏工作区" in out, "台账刷新" in out), (1, True, False))
+        (ws11 / "scripts" / "module_budget_baseline.json").unlink(missing_ok=True)
+        (ws11 / "scripts" / "test_surface_baseline.json").unlink(missing_ok=True)
+
+        ws15, remote15 = tmp / "ws15", tmp / "remote15.git"
+        mk_repo(ws15)
+        with_remote(ws15, remote15)
+        (ws15 / "scripts").mkdir()
+        (ws15 / "scripts" / "test_surface.py").write_text(
+            "import pathlib, sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    pathlib.Path('scripts/test_surface_baseline.json').write_text("
+            "'{}\\n', encoding='utf-8')\n"
+            "    print('台账已写：test_surface')\n"
+            "    sys.exit(0)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        sh(ws15, "add", "scripts/test_surface.py")
+        sh(ws15, "commit", "-q", "-m", "只有半个台账门")
+        sh(ws15, "push", "-q", "origin", "main")
+        clone15 = tmp / "clone15"
+        sh(tmp, "clone", "-q", str(remote15), str(clone15))
+        sh(clone15, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone15, "config", "user.email", "t@t")
+        sh(clone15, "config", "user.name", "t")
+        (clone15 / "next15.txt").write_text("next15\n", encoding="utf-8")
+        sh(clone15, "add", "next15.txt")
+        sh(clone15, "commit", "-q", "-m", "next15")
+        sh(clone15, "push", "-q", "origin", "main")
+        rc, out = run_main(["--apply", "--refresh-ledgers", "--repo-root", str(ws15)])
+        check_at("树里缺一个台账门 ⇒ 明说跳过、其余照刷",
+                 (rc, "台账刷新：跳过 module_budget.py（落地树里没有这个门）" in out,
+                  "台账刷新 test_surface.py --update: 绿" in out,
+                  (ws15 / "scripts" / "test_surface_baseline.json").is_file()),
+                 (0, True, True, True))
+
+        ws12, remote12 = tmp / "ws12", tmp / "remote12.git"
+        mk_repo(ws12)
+        with_remote(ws12, remote12)
+        (ws12 / "scripts").mkdir()
+        (ws12 / "scripts" / "module_budget.py").write_text(
+            "import pathlib, sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    pathlib.Path('scripts/module_budget_baseline.json').write_text("
+            "'{}\\n', encoding='utf-8')\n"
+            "    print('台账已写：module_budget')\n"
+            "    sys.exit(0)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        (ws12 / "scripts" / "test_surface.py").write_text(
+            "import sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    print('REFUSED demo 5 -> 3（测试变少了）')\n"
+            "    sys.exit(1)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        sh(ws12, "add", "scripts/module_budget.py", "scripts/test_surface.py")
+        sh(ws12, "commit", "-q", "-m", "拒收桩")
+        sh(ws12, "push", "-q", "origin", "main")
+        old12 = git(ws12, "rev-parse", "HEAD")[1].strip()
+        clone12 = tmp / "clone12"
+        sh(tmp, "clone", "-q", str(remote12), str(clone12))
+        sh(clone12, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone12, "config", "user.email", "t@t")
+        sh(clone12, "config", "user.name", "t")
+        (clone12 / "next12.txt").write_text("next12\n", encoding="utf-8")
+        sh(clone12, "add", "next12.txt")
+        sh(clone12, "commit", "-q", "-m", "next12")
+        sh(clone12, "push", "-q", "origin", "main")
+        rc, out = run_main(["--apply", "--refresh-ledgers", "--repo-root", str(ws12)])
+        check_at("刷新拒收 ⇒ 判红并自动回滚（半套基线先收走，不赖给脏守卫）",
+                 (rc, "台账刷新 test_surface.py --update: 红" in out,
+                  "FAIL 台账刷新判红" in out, "已自动回滚到" in out), (1, True, True, True))
+        check_at("回滚后 HEAD 回旧 SHA、本命令写的半套基线没留下",
+                 (git(ws12, "rev-parse", "HEAD")[1].strip(),
+                  (ws12 / "scripts" / "module_budget_baseline.json").exists(),
+                  (ws12 / "scripts" / "test_surface_baseline.json").exists()),
+                 (old12, False, False))
+        rc, out = run_main(["--apply", "--refresh-ledgers", "--keep-on-red", "--repo-root", str(ws12)])
+        check_at("--keep-on-red ⇒ 刷新红保留现场不回滚",
+                 (rc, git(ws12, "rev-parse", "HEAD")[1].strip() == old12,
+                  "--keep-on-red" in out),
+                 (1, False, True))
+        check_at("保留现场时半套基线也留着（module_budget 那份在）",
+                 (ws12 / "scripts" / "module_budget_baseline.json").is_file(), True)
+
+        # --deps-report：只报数不落锁。锁是真 cargo 生成的（零依赖包，离线也能解析）。
+        ws13, remote13 = tmp / "ws13", tmp / "remote13.git"
+        mk_repo(ws13)
+        with_remote(ws13, remote13)
+        (ws13 / "Cargo.toml").write_text(
+            chr(10).join(["[package]", 'name = "fu13"', 'version = "0.1.0"',
+                          'edition = "2021"', ""]), encoding="utf-8")
+        (ws13 / "src").mkdir()
+        (ws13 / "src" / "lib.rs").write_text("pub fn f() {}\n", encoding="utf-8")
+        sh(ws13, "add", "Cargo.toml", "src/lib.rs")
+        sh(ws13, "commit", "-q", "-m", "rust13")
+        sh(ws13, "push", "-q", "origin", "main")
+        rc, out = run_main(["--check", "--offline", "--deps-report", "--repo-root", str(ws13)])
+        check_at("离线 ⇒ 依赖报告明说跳过", (rc, "依赖报告：--offline 跳过" in out), (0, True))
+        lockgen = subprocess.run(["cargo", "generate-lockfile"], cwd=ws13,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        check_at("夹具锁生成成功（零依赖不需要网络）", lockgen.returncode, 0)
+        sh(ws13, "add", "Cargo.lock")
+        sh(ws13, "commit", "-q", "-m", "lock")
+        sh(ws13, "push", "-q", "origin", "main")
+        lock_bytes = (ws13 / "Cargo.lock").read_bytes()
+        rc, out = run_main(["--check", "--deps-report", "--repo-root", str(ws13)])
+        check_at("依赖报告跑了且零写入（锁逐字节不变，不影响 rc）",
+                 (rc, "依赖报告" in out, (ws13 / "Cargo.lock").read_bytes() == lock_bytes),
+                 (0, True, True))
+        rc, out = run_main(["--check", "--repo-root", str(ws13)])
+        check_at("不带 --deps-report ⇒ 没有依赖报告行", (rc, "依赖报告" in out), (0, False))
+        clone13 = tmp / "clone13"
+        sh(tmp, "clone", "-q", str(remote13), str(clone13))
+        sh(clone13, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone13, "config", "user.email", "t@t")
+        sh(clone13, "config", "user.name", "t")
+        (clone13 / "next13.txt").write_text("next13\n", encoding="utf-8")
+        sh(clone13, "add", "next13.txt")
+        sh(clone13, "commit", "-q", "-m", "next13")
+        sh(clone13, "push", "-q", "origin", "main")
+        rc, out = run_main(["--apply", "--deps-report", "--repo-root", str(ws13)])
+        check_at("apply 落地后也出依赖报告，且锁仍逐字节不动",
+                 (rc, "依赖报告" in out, (ws13 / "Cargo.lock").read_bytes() == lock_bytes),
+                 (0, True, True))
+        ws14, remote14 = tmp / "ws14", tmp / "remote14.git"
+        mk_repo(ws14)
+        with_remote(ws14, remote14)
+        rc, out = run_main(["--check", "--deps-report", "--repo-root", str(ws14)])
+        check_at("没有 Cargo.lock ⇒ 依赖报告明说跳过",
+                 (rc, "没有 Cargo.lock，跳过" in out), (0, True))
+
+        # ws16：基线是**已跟踪**文件被改写（真仓里的常态）。这时收走半套基线只能
+        # 靠 checkout 恢复，不能靠删——删掉跟踪文件等于把别人的历史一起抹了。
+        ws16, remote16 = tmp / "ws16", tmp / "remote16.git"
+        mk_repo(ws16)
+        with_remote(ws16, remote16)
+        (ws16 / "scripts").mkdir()
+        (ws16 / "scripts" / "module_budget.py").write_text(
+            "import pathlib, sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    pathlib.Path('scripts/module_budget_baseline.json').write_text("
+            "'{\"v\": 2}\\n', encoding='utf-8')\n"
+            "    print('台账改写：module_budget')\n"
+            "    sys.exit(0)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        (ws16 / "scripts" / "test_surface.py").write_text(
+            "import sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == '--update':\n"
+            "    print('REFUSED demo 5 -> 3（测试变少了）')\n"
+            "    sys.exit(1)\n"
+            "print('stub ok')\n", encoding='utf-8')
+        (ws16 / "scripts" / "module_budget_baseline.json").write_text(
+            '{"v": 1}\n', encoding='utf-8')
+        sh(ws16, "add", "scripts/module_budget.py", "scripts/test_surface.py",
+           "scripts/module_budget_baseline.json")
+        sh(ws16, "commit", "-q", "-m", "已跟踪基线")
+        sh(ws16, "push", "-q", "origin", "main")
+        old16 = git(ws16, "rev-parse", "HEAD")[1].strip()
+        clone16 = tmp / "clone16"
+        sh(tmp, "clone", "-q", str(remote16), str(clone16))
+        sh(clone16, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone16, "config", "user.email", "t@t")
+        sh(clone16, "config", "user.name", "t")
+        (clone16 / "next16.txt").write_text("next16\n", encoding="utf-8")
+        sh(clone16, "add", "next16.txt")
+        sh(clone16, "commit", "-q", "-m", "next16")
+        sh(clone16, "push", "-q", "origin", "main")
+        rc, out = run_main(["--apply", "--refresh-ledgers", "--repo-root", str(ws16)])
+        check_at("已跟踪基线被改写后刷新判红 ⇒ checkout 恢复（不是删）并回滚",
+                 (rc, "已自动回滚到" in out,
+                  git(ws16, "rev-parse", "HEAD")[1].strip(),
+                  (ws16 / "scripts" / "module_budget_baseline.json")
+                  .read_text(encoding="utf-8").replace("\r\n", "\n")),
+                 (1, True, old16, '{"v": 1}\n'))
 
     say(f"self_update self-test: {total - len(failures)}/{total} passed")
     return 1 if failures else 0

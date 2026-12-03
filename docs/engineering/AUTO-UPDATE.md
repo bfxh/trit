@@ -2,7 +2,7 @@
 
 状态：**第二步已实现**（`--check` + `--apply`；账本登记 A415）。`--apply` 走预检 → **先审后落**
 （隔离副本 + 判定者取更新前的树）→ 快进 → 依赖 fetch → 报告；门红默认自动回滚。
-不写台账、不提交/推送/合并。上游那半边（合并时该看什么证据）在 §4，读数和合并决策在 `scripts/gitflow.py`，判据本体在 `scripts/merge_gate.py`。
+台账默认不动（只有 `--refresh-ledgers` 会在落地后收紧基线，且只报告不提交）；不提交/推送/合并。上游那半边（合并时该看什么证据）在 §4，读数和合并决策在 `scripts/gitflow.py`，判据本体在 `scripts/merge_gate.py`。
 目标：一条命令把主库的工具链、依赖、生成台账与门状态对齐到最新，并给出可回滚的证据。
 
 ## 1. 为什么需要
@@ -15,6 +15,7 @@
 
 ```text
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
+                      [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -24,15 +25,24 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
-| 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、回滚命令 | — |
+| 5b 台账刷新 | `--refresh-ledgers`（默认关）：落地后跑 `module_budget.py --update` 与 `test_surface.py --update` 收紧棘轮 | 任一 rc≠0 ⇒ 先按路径收走本命令自己写的基线，再默认回滚 |
+| 5c 依赖报告 | `--deps-report`（默认关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
+| 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
 
-- `--check` 只做预检 + fetch + 审当前检出，不落地；`--apply` 先审后落 + 依赖 fetch，不写台账。
+- `--check` 只做预检 + fetch + 审当前检出，不落地；`--apply` 先审后落 + 依赖 fetch，台账默认不动。
 - 默认不自动提交、不自动推、不自动合并；“一键更新”指**工作区与门**，不是替用户做发布决定。
 - 脏工作区一律拒绝（与 `trit-vcs pull` 的“脏则拒”口径一致）。
 - **判定者不取载荷**：刚快进下来的 `scripts/*.py` 属于被审数据。门清单按判定者树里是否存在
   该脚本来挑，执行前逐字节核对副本与判定者的脚本；只在载荷里出现的新门记成「未审」，不执行。
 - **门红默认自动回滚**（`git reset --hard <旧 SHA>`）；`--keep-on-red` 改成只打印命令、保留现场。
   更新后主检出又冒出别的改动时**拒绝**自动回滚 —— 那可能不是这次更新带来的手活。
+- **`--refresh-ledgers` 把「载荷代码这次没执行」这条线后移了一步**，所以默认关、只在 `--apply` 生效：
+  它跑的是**落地后**树里的 `module_budget.py` / `test_surface.py`，也就是刚快进下来的那份码。
+  口径依据是「落地之后当前树的 `scripts` 本来就是下一次更新的判定者」——同一批码迟早要在你机器上跑，
+  这里只是把收紧台账从人手提前到落地那一刻；刷新成功也只报告不提交，基线 diff 留给人审。
+  刷新判红时先按路径（只有那两个基线文件）收走本命令写的半套台账：跟踪过的 `checkout` 恢复、
+  没跟踪过的删掉——不清走就轮不到自动回滚（脏守卫会把半套基线当成「别人的手活」拒绝回滚，
+  留下一个滚不回去的树）。`--keep-on-red` 时反过来：半套基线连现场一起留着查证。
 
 ## 3. 与 trit-vcs 的关系
 
@@ -40,6 +50,31 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 - 自动更新的最终形态应复用 `trit-vcs` 的 ref/commit 语义：更新 = 快进 ref，分叉 = 显式拒绝，不静默覆盖。
 - 在 `trit-vcs` 补齐 merge / branch update 之前，主库侧只做 Git 快进 + 门校验（门审的是隔离副本，
   判定者取更新前的树）。
+
+### 3.1 对接契约（设计，未实现）
+
+对象是 `bfxh/trit-vcs`（已拆库，主库只留指针），问题清单见 `docs/engineering/VCS-BRANCH-ISSUES.md`。
+主库侧要的不是新协议，是把 §2 那六步的**数据源**从 `origin/<base>` 换成 trit-vcs 的 ref，
+判定与回滚语义一条都不许变。四条口径：
+
+- **更新 = 快进 ref，别无他途**。`ref update <branch> --from <oid>` 只在 `<oid>` 是当前值的后代时写；
+  其余（分叉、落后、非祖先）一律拒绝并回结构化原因。主库侧 `self_update` 把「分叉」继续判成
+  rc1 零改动，绝不因为对面是 trit-vcs 就退化成“取最新快照”。对应 VCS-BRANCH-ISSUES §3 的 `ref update` 三面。
+- **ref 写了，工作区才算跟上**。`pull --update-ref <branch>` 的验收面是 HEAD 与该 ref 一致、
+  物化后多余的本地文件被点名（不是静默保留、也不是静默删）。`self_update` 侧仍要求脏工作区一律拒绝，
+  并沿用 §2 的逐字节零写入自证：两侧对“什么算脏”必须同口径，否则 trit-vcs 的未物化目录会被
+  主库误判成别人的手活（VCS-BRANCH-ISSUES §2 待查第 4 条，实现前先答这个）。
+- **并发写 ref 要有仲裁**。中央仓是个目录、无鉴权无锁（§1.2），所以 ref 写入必须 compare-and-swap：
+  旧值不匹配即拒绝。`self_update` 侧把 CAS 失败当作「这轮没更新」而非「红」——它跟分叉不同，
+  重跑一次就可能成功；回执要能区分这两者，否则日志里看不出是撞车还是真冲突。
+- **判定者仍在主库**。把载荷交给 trit-vcs 物化不改变先审后落的边界：门脚本仍取**更新前**的树，
+  物化结果先当被审数据。跨仓带来的新面（trit-vcs 自己的 `scripts/`、hook、物化过滤器）按 §2 的
+  cargo 配置同一判据处理——新增可执行/可取源面 ⇒ 点名并拒绝落地，除非显式旗标放行。
+
+实现前先答的三件事（都落在 trit-vcs 那侧，主库不动手）：`VCS-BRANCH-ISSUES` §2 待查的
+第 1 条（CAS 是否已存在）、第 3 条（分叉检测是否真做）、第 4 条（未物化目录在 status/diff 的表示）。
+主库这边的接法已经定了：`self_update` 加 `--source vcs` 时只是把 precheck 第 2 步的 ref 读取换掉，
+其余五步与全部旗标语义复用现有实现，反证夹具同样复用 §5 那批。
 
 ## 4. 合并时证据门（`scripts/gitflow.py merge`）
 
@@ -189,7 +224,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   `--allow-payload-cargo-config` 才落，回执记「未隔离」。
 - 门红：rc=1、HEAD 一动不动、载荷文件没进来；落地后失败默认回滚，工作区又变脏时拒绝回滚。
 
-`--apply` 实测（自测 62/62）：
+`--apply` 实测（自测 77/77）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -199,6 +234,17 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 - 门红（副本里出现 `bad.txt` 触发判定者红）：rc1、HEAD 一动不动、载荷文件没进来。
 - 回滚三态：`--keep-on-red` 只给命令；默认自动回滚到旧 SHA；更新后又冒出别的改动 ⇒ 拒绝回滚。
 - 隔离副本建不起来（坏 ref）⇒ fail-closed 不落地；用完即删，`git worktree list` 仍是 1 条。
+- `--refresh-ledgers`（台账门用桩：门模式安静绿、`--update` 才写/拒收，否则审副本那步自己就红、
+  测不到落地后这半边）：两门都绿 ⇒ rc0、两个基线以未跟踪新文件留在工作区、报告「2 个基线改动」、
+  HEAD == `origin/main` 且没多出提交；不带旗标 ⇒ 一行刷新读数都没有；带着未提交的基线再跑 ⇒ 照旧脏树拒更。
+- 刷新判红（`test_surface.py --update` 打 REFUSED rc1）：rc1、`已自动回滚到 <旧 SHA>`、半套基线没留下——
+  未跟踪那份按路径删掉，已跟踪那份 `checkout` 恢复（另一条夹具把基线先提交，专测恢复不删的半边）。
+  `--keep-on-red` 时相反：HEAD 停在新 SHA，module_budget 那份基线连着现场一起留着。
+- 落地树里只有 `test_surface.py` 一个台账门 ⇒ 明说「跳过 module_budget.py（落地树里没有这个门）」，
+  另一个照刷，rc0。
+- `--deps-report`：离线 ⇒ 「依赖报告：--offline 跳过」；没有 `Cargo.lock` ⇒ 「没有 Cargo.lock，跳过」；
+  有锁（零依赖包真跑 `cargo generate-lockfile` 生成）⇒ 跑 `cargo update --dry-run`，`Cargo.lock`
+  逐字节不变、rc 不受它影响；不带旗标 ⇒ 没有依赖报告行。`--check` 与 `--apply` 两侧都接了。
 - 变异反证 3 条：去掉镜像 ⇒ 4 项判红；先落地再审 ⇒ 6 项判红；去掉脏改动守卫 ⇒ 1 项判红。
   把 `run_gates(judge=root)` 改成 `judge=q` 是**等价变异**（镜像后两边逐字节相同），不登记。
 - 载荷 cargo 配置（夹具里用 `build.rustc-wrapper = { path = "boom", args = [...] }` 这种
@@ -226,8 +272,17 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 
 ## 6. 未证栏
 
-- `--apply` 已实现，但台账默认只读（`test_surface --update` 未接）；依赖升级仍要人审。
-- 没有与 `trit-vcs` 的 ref 更新对接；更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
+- 台账再生成已接进 `--apply`（`--refresh-ledgers`，默认关）：落地后跑 `module_budget.py --update` 与
+  `test_surface.py --update`，任一红 ⇒ 按路径收走本命令写的基线再默认回滚。**真仓那一半还没量过**：
+  夹具用的是桩门，而真 `test_surface.py --update` 见「测试变少」就 REFUSED——落地树上如果谁删了测试，
+  开了旗标就会连带回滚一次本来审绿的更新。所以旗标保持默认关，先在真仓人手跑一次 `--update`
+  看会不会红，再决定要不要常开。
+- 依赖升级仍是全人审：`--deps-report` 只出 `cargo update --dry-run` 的读数（不落锁、不判红、
+  `--offline`/无锁明说跳过）；真把锁升上去仍归人（CI 那侧由 `deps_lock` 门兜住不许漂）。
+  未证的是 dry-run 读数在**有真依赖**的树上的形状——夹具是零依赖包，只会给出「无可升条目」或
+  cargo 自己报错那两种，`Updating <name> v…` 的条数与换行没在真仓核过。
+- 没有与 `trit-vcs` 的 ref 更新对接（契约已写在 §3.1，仍是设计、未实现，且实现落在 trit-vcs 那侧）；
+  更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
   tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了 `required_signatures` 才硬拦）。
   required checks 被合并门管住了一半（§4：必需检查在场 + 审的 SHA 绑定），但那两条
   **只在经 `gitflow merge` 时生效**——在 GitHub 页面上手点合并、或直接 push main 都绕过它；
