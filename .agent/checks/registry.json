@@ -1854,11 +1854,12 @@
       "kind": "cmd",
       "covers": [
         "L187",
-        "L194",
         "L196",
         "L197",
         "L198",
-        "L199"
+        "L199",
+        "L200",
+        "L201"
       ],
       "scope": [
         "scripts/gitflow.py"
@@ -1894,7 +1895,8 @@
       "covers": [
         "L195",
         "L196",
-        "L198"
+        "L198",
+        "L200"
       ],
       "scope": [
         "scripts/merge_gate.py"

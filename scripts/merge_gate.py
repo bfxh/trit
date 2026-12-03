@@ -364,6 +364,31 @@ def matrix_covered(name: str, present: set[str]) -> set[str]:
     return covered
 
 
+def merge_lock_verdict(holder: dict | None, alive: bool,
+                       allow_concurrent: bool = False) -> tuple[str, str]:
+    """把「合并锁目录里读到什么」判成一格：take（能动主干）/ wait（别人正在动）/ forced（显式并行）。
+
+    三条口径，别在改动时弄丢：
+      - pid 读不到（缺键、空、0、非数字）⇒ wait：读不到不等于持有者死了，宁可多等一轮，
+        也不能让两个 merge 同时改主干（并发合并把主干刷得比检查跑完还快，谁都合不上）。
+      - 持有者进程确实不在 ⇒ take，但「接管了谁的锁」必须说出口，陈旧锁不许静默吞。
+      - 不算锁龄：拿墙上时间判「挂了一小时」要在等待里读时钟，自测的假时钟没有这个读数，
+        与其编一个数不如只报 pid 与分支 —— 持有者活着就该等，死了就该接管。
+    """
+    if allow_concurrent:
+        return "forced", "并行已显式允许（TRIT_MERGE_ALLOW_CONCURRENT=1）"
+    if not holder:
+        return "take", ""
+    raw = holder.get("pid")
+    pid = raw if isinstance(raw, int) else 0
+    target = str(holder.get("target") or "（读不到分支）")
+    if not pid:
+        return "wait", f"锁里读不到持有者 pid ⇒ 不猜它死了：{target} 的合并锁先不动（人工确认后再删锁目录）"
+    if not alive:
+        return "take", f"接管陈旧锁（原持有者 pid {pid} 在合 {target}，进程已不在）"
+    return "wait", f"pid {pid} 正在合 {target}"
+
+
 def self_test() -> int:
     """每条判据一条反证：把它改坏必须在这里变红，不然就是摆设。"""
     total = [0]
@@ -585,6 +610,22 @@ def self_test() -> int:
             os.environ["ALLOW_PROTECTION_GAP"] = keep_env
     check("矩阵展开的前缀算已覆盖",
           "CI (ubuntu)" in matrix_covered("CI (ubuntu)", {"CI (windows-latest)"}), True)
+    check("锁不在 ⇒ take（没人动主干就直接合）", merge_lock_verdict(None, False), ("take", ""))
+    check("持有者还活着 ⇒ wait 且点名是谁在合哪条",
+          merge_lock_verdict({"pid": 4242, "target": "feat/x"}, True),
+          ("wait", "pid 4242 正在合 feat/x"))
+    check("持有者进程已不在 ⇒ take 并把接管说出口",
+          merge_lock_verdict({"pid": 4242, "target": "feat/x"}, False),
+          ("take", "接管陈旧锁（原持有者 pid 4242 在合 feat/x，进程已不在）"))
+    check("pid 读不到 ⇒ wait（读不到不等于它死了）",
+          merge_lock_verdict({"target": "feat/x"}, False)[0], "wait")
+    check("pid 读不到时不许变成「接管陈旧锁」那种放行话术",
+          "不猜它死了" in merge_lock_verdict({"target": "feat/x"}, False)[1], True)
+    check("分支读不到也要说清是谁（有 pid 没分支）",
+          merge_lock_verdict({"pid": 7}, True), ("wait", "pid 7 正在合 （读不到分支）"))
+    check("并行口令 ⇒ forced 且报出口令名",
+          merge_lock_verdict({"pid": 7, "target": "feat/y"}, True, True),
+          ("forced", "并行已显式允许（TRIT_MERGE_ALLOW_CONCURRENT=1）"))
 
     if failures:
         for line in failures:

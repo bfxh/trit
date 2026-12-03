@@ -1,6 +1,40 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
+
+- 现象：#1080 合并后 CI 双红（gitflow 自测 310/312），两条都指 `merge_lock_dir`：Linux 上拿到
+  `‹盘符›:/x/trit/‹盘符›:/x/trit/.git/trit-merge.lock`；Windows 本地全绿，本地自测与门都没拦住。
+- 根因：`if not common.is_absolute():` 只认本机 pathlib 的口径。`‹盘符›:/x/trit/.git`（盘符形态的示例路径）在 Windows 是绝对路径，
+  在 POSIX 的 pathlib 眼里是相对路径 ⇒ 拼回仓库根拼了两遍；`raw=""` 的回退分支 `base / ".git"` 也被同一句
+  再拼一遍（Windows 上碰巧不触发）。锁落错目录 ⇒ 多 worktree 共用一把锁的保证在 Linux 上静默失效。
+- 改法：口径加宽成 POSIX 与 Windows 两种绝对路径都算数；`raw` 为空（回退分支）不进这句。自测补一条 POSIX
+  模拟（把 `pathlib.Path` 换成只认 `/` 开头的替身）钉住盘符口径，Windows 本地的门才能杀掉这条变异。
+- 读数：gitflow 自测 312→313；变异登记 166→167 ⇒ 门复跑 167 条全抓住、0 存活。见 `docs/ERRORS.md` L201。
+
+### Fixed（三条 `gitflow merge` 并行追主干：检查全绿也长期 BLOCKED，工具不知道自己是不是唯一在动主干的人）
+
+- 现象：#1068/#1073 同一时间各有一个 merge 进程在等，`mergeStateStatus` 长期 `BLOCKED`——22 条必需检查全绿
+  也合不上。每轮自动同步把 main 合进分支就打一刀，主干随即又被别人推着动，上一轮证据当场作废。排成串行队列
+  （`/f/tmp/queue6.sh`）以后才看清：工具本身没有互斥，"一次只跑一个 merge"只是脚本外的约定，而约定自己还漏了
+  ——`pgrep -f "gitflow.py merge"` 在 Git Bash 里看不见 bash 之外启动的 python 进程，队列因此又叠了一个并发
+  合并上去。
+- 改法：真要动主干前先抢「主干单飞锁」。锁目录取 `git rev-parse --git-common-dir`（同一仓库的多个 worktree
+  共用一把才算单飞；实测三个 worktree 解析到同一个 `trit/.git/trit-merge.lock`），锁里写 pid 与目标分支；
+  判据放在 `merge_gate.merge_lock_verdict`，出 take / wait / forced 三格——锁不在、或持有者进程确实不在了 ⇒
+  接管并明说"接管陈旧锁"；**pid 读不到一律当它还活着**（不猜死，交人工删锁）；`TRIT_MERGE_ALLOW_CONCURRENT=1`
+  才并行。等锁期间不动主干、不占同步额度；超时诊断多一个读数「等主干单飞锁 N 轮」，并点名"并发合并本身就是
+  活锁成因，把它们排开比抬额度有用"。锁龄故意不判：判"挂了一小时"要在等待里读墙上时钟，自测装的假时钟没有
+  `time()` 读数（第一版就是这么炸的）——活着就该等、死了就该接管，不需要第三个数。
+- 读数：gitflow 自测 295→308（锁三格 / 死锁接管 / 读不到 pid / 并行口令不删别人的锁 / hold-read 往返 / release
+  / `merge_lock_dir` 的四种 common-dir 解析 / `_pid_alive` 真值表 / POSIX 口径下不探非正 pid）；merge_gate 自测
+  72→79；变异登记 gitflow 152→163、merge_gate 45→52 ⇒ merge_gate 复跑 **52 抓 / 0 存活**，gitflow 首轮
+  **162 抓 / 1 存活**——活下来的那条是 `pid <= 0` 那道守卫：Windows 上 `OpenProcess` 对 0/负数本来就失败，
+  断言分不出改与不改；补一条把 `os.name` 换成 posix 口径、断言"非正 pid 压根不许走到 `os.kill`"的夹具后复跑 **163 抓 / 0 存活**。另外两条反证：`_pid_alive(刚 wait 掉的子进程 pid)` 在 Windows 上仍返回 True（句柄未回收）⇒ 判死改用
+  不可能存在的 pid `2**31-1`；合并块整体加了一层缩进 ⇒ 3 条老锚点搬家重定位、1 条被新代码的同名行撞成两处
+  （局部变量改名 `text`），登记条目一条没删。见 `docs/ERRORS.md` L200。
+
+
 ### Fixed（合并超时只留一句"约 40 分钟"：等轮数、试合次数、head 动几刀、同步用几次全丢了）
 
 - 现象：`gitflow merge` 跑满等待窗口后打的是 `合并超时（约 40 分钟）` 加最后一句 `reason`。叠栈 PR
