@@ -18,7 +18,6 @@ pub fn has_multiple_links(path: &Path) -> io::Result<bool> {
         Err(error) => Err(error),
     }
 }
-
 /// 目标现有的硬链接数。目标不存在时返回 `NotFound`。
 pub fn link_count(path: &Path) -> io::Result<u64> {
     #[cfg(unix)]
@@ -55,6 +54,7 @@ pub fn link_count(path: &Path) -> io::Result<u64> {
 
 /// 写输出前的统一闸门；`noun` 用于错误信息（如「输出」「输出目录」）。
 pub fn reject_output(path: &Path, noun: &str) -> Result<(), String> {
+    dir::check_dir(path.parent().unwrap_or(Path::new("")), "输出目录")?;
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.file_type().is_symlink() => {
             Err(format!("{}: {noun}是符号链接，拒绝写入", path.display()))
