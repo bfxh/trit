@@ -138,7 +138,9 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   形状改用 git 传来的共同祖先（`%O`）做三方判定：mutants 按 `name`、`checks` 按 `id` 整条目比——
   一边没动取另一边，两边动成一样取那个值；一边删一边改、同名各自新增且不同、清单里 name 重复、
   顶层键两边同改，一律退出 1 留给 git 报冲突。`covers` 这类行号列表只在两边都只是在祖先上追加时
-  取并集，并按数值排（`L30` 排在 `L204` 前，不能按字典序）。接线在 `.gitattributes`
+  取并集，并按数值排（`L30` 排在 `L204` 前，不能按字典序）。写出的键序也得固定：字段按
+  祖先 → 我们新增 → 他们新增 的顺序遍历，遍历 `set` 会让同一对分支两次同步写出只差键序的 diff——
+  自测里用 `PYTHONHASHSEED` 2/5/10/11 各起一个子进程复跑比对字节。接线在 `.gitattributes`
   （`scripts/mutants/*.json`、`.agent/checks/registry.json` 走 `merge=json-union`）；装过旧驱动的
   检出要重跑一次 `python scripts/hooks.py install` 刷新稳定副本 `trit-json-union.py`，
   否则合并时跑的还是不认识这两种形状的老驱动。

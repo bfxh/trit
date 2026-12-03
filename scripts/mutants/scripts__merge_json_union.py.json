@@ -171,10 +171,10 @@
   "runner": "python"
  },
  {
-  "name": "merge-json: 他们独有的字段不再排除我们已有的",
+  "name": "merge-json: 他们独有的字段被丢掉不合并",
   "file": "scripts/merge_json_union.py",
   "old": "f not in base_row and f not in ours_row",
-  "new": "f not in base_row",
+  "new": "f not in base_row and f in ours_row",
   "pkg": "scripts/merge_json_union.py",
   "filter": "",
   "runner": "python"
