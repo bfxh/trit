@@ -1716,8 +1716,8 @@
  {
   "name": "幽灵探查不看等待轮次（正常在跑的检查每轮被探一遍）",
   "file": "scripts/gitflow.py",
-  "old": "            probed = bool(ghosts_left) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
-  "new": "            probed = bool(ghosts_left)",
+  "old": "            probed = bool(pending_rows) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
+  "new": "            probed = bool(pending_rows) and (waited == 1)",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1725,8 +1725,8 @@
  {
   "name": "幽灵重跑不发额度（一条卡死的检查被无限重跑）",
   "file": "scripts/gitflow.py",
-  "old": "                    ghosts_left -= 1",
-  "new": "                    ghosts_left = ghosts_left",
+  "old": "                    ghost_used.update(hit[\"job_id\"] for hit in fresh)",
+  "new": "                    pass",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1905,8 +1905,8 @@
  {
   "name": "gitflow: 幽灵探查退回只看轮数（run 早跑完也干等）",
   "file": "scripts/gitflow.py",
-  "old": "            probed = bool(ghosts_left) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
-  "new": "            probed = bool(ghosts_left) and waited > GHOST_PROBE_EVERY",
+  "old": "            probed = bool(pending_rows) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
+  "new": "            probed = bool(pending_rows) and waited > GHOST_PROBE_EVERY",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1950,8 +1950,8 @@
  {
   "name": "gitflow: 跳过原因永远说额度已用尽",
   "file": "scripts/gitflow.py",
-  "old": "                why = (\"每个 PR 一次的额度已用尽\" if not ghosts_left",
-  "new": "                why = (\"每个 PR 一次的额度已用尽\" if True",
+  "old": "                why = f\"每 {GHOST_PROBE_EVERY} 轮探一次（第 1 轮已探过）\"",
+  "new": "                why = \"每个 PR 一次的额度已用尽\"",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1991,5 +1991,41 @@
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
- }
+ },
+  {
+      "name": "等待器: 退避封顶从 90 秒塌成 60 秒",
+      "file": "scripts/gitflow.py",
+      "old": "    return min(pause * min(3, max(1, round_no)), budget_left)",
+      "new": "    return min(pause * min(2, max(1, round_no)), budget_left)",
+      "pkg": "scripts/gitflow.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "等待器: 不按预算截断（最后一轮超支）",
+      "file": "scripts/gitflow.py",
+      "old": "    return min(pause * min(3, max(1, round_no)), budget_left)",
+      "new": "    return pause * min(3, max(1, round_no))",
+      "pkg": "scripts/gitflow.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "等待器: 幽灵额度退回每个 PR 一次（已重跑过的 job 又重跑）",
+      "file": "scripts/gitflow.py",
+      "old": "                fresh = [hit for hit in hits if hit[\"job_id\"] not in ghost_used]",
+      "new": "                fresh = hits",
+      "pkg": "scripts/gitflow.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "等待器: 每轮都探（隔 3 轮的节流失效）",
+      "file": "scripts/gitflow.py",
+      "old": "            probed = bool(pending_rows) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
+      "new": "            probed = bool(pending_rows)",
+      "pkg": "scripts/gitflow.py",
+      "filter": "",
+      "runner": "python"
+  }
 ]
