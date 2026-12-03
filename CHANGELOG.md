@@ -15,7 +15,7 @@
 - 读数：gitflow 自测 308→316（8 条：一致 / 旧 / 新 / 分叉 / 工作区改动 / main 读不到 / 手上这份读不到 /
   旧也照样返回状态不拦路）；变异登记 163→171 ⇒ 门复跑 171 抓 / 0 存活。live 三个 worktree 的读数各不相同：`trit` 报
   old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
-  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L201。
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
 
 
 ### Fixed（三条 `gitflow merge` 并行追主干：检查全绿也长期 BLOCKED，工具不知道自己是不是唯一在动主干的人）
