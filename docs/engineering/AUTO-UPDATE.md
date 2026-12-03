@@ -36,6 +36,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   该脚本来挑，执行前逐字节核对副本与判定者的脚本；只在载荷里出现的新门记成「未审」，不执行。
 - **门红默认自动回滚**（`git reset --hard <旧 SHA>`）；`--keep-on-red` 改成只打印命令、保留现场。
   更新后主检出又冒出别的改动时**拒绝**自动回滚 —— 那可能不是这次更新带来的手活。
+- **隔离副本放短根**（Windows）：默认 `<系统盘>:\trit-audit`，`TRIT_AUDIT_ROOT` 可覆盖，建不出来才回落
+  `%TEMP%`。`%TEMP%` 常在用户目录下（含长用户名时路径很长），副本根再套
+  `quarantine/crates/<crate>/tests/...` 就能撞上 260 字符上限，`cargo fmt --check` 报
+  `os error 206（文件名或扩展名太长）`——那是**路径红**，不是代码红（2026-12-03 实测：同一棵树
+  换到一个短路径的检出下跑同样的命令是绿的）。
 - **`--refresh-ledgers` 把「载荷代码这次没执行」这条线后移了一步**，所以默认关、只在 `--apply` 生效：
   它跑的是**落地后**树里的 `module_budget.py` / `test_surface.py`，也就是刚快进下来的那份码。
   口径依据是「落地之后当前树的 `scripts` 本来就是下一次更新的判定者」——同一批码迟早要在你机器上跑，

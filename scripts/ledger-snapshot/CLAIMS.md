@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | human:38458352200877314 | bfxh/trit | scripts/gitflow.py,scripts/merge_gate.py,scripts/mutants/scripts__gitflow.py.json,scripts/mutants/scripts__merge_gate.py.json,CHANGELOG.md | 1796336455 | 180 | A465：等检查退避 30/60/90 + 幽灵额度改成每个 job 一次 | 0 |
+| c1 | human:38458352200877314 | bfxh/trit | scripts/self_update.py,scripts/mutants/scripts__self_update.py.json,CHANGELOG.md,docs/engineering/AUTO-UPDATE.md | 1796338844 | 180 | A466：隔离副本换短根（Windows MAX_PATH 260 ⇒ cargo fmt 假红 os error 206） | 0 |

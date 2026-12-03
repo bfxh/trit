@@ -1,6 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（`--apply` 隔离副本换短根：Windows 深 `%TEMP%` 下的 `cargo fmt` 假红）
+
+- 现象：`cargo fmt --check` 在深路径报 `os error 206（文件名或扩展名太长）`，同一棵树换到一个
+  短路径的检出下跑同样的命令是绿的。
+- 根因：隔离副本落在 `%TEMP%`（含长用户名时路径很长），再套
+  `quarantine/crates/<crate>/tests/...` 撞上 Windows 260 字符上限——这是**路径红**，不是代码红。
+- 改法：`audit_root()`——Windows 默认 `<系统盘>:\trit-audit`（`TRIT_AUDIT_ROOT` 可覆盖，
+  建不出来才回落 `%TEMP%`），副本前缀缩成 `su-`；`AUTO-UPDATE §3` 补一条口径。
+- 读数：`self_update --self-test` 79→**80**（新增「副本根认 `TRIT_AUDIT_ROOT`」）。
+
 ### Changed（等待器：轮询退避 30→60→90，幽灵重跑额度改成「每个 job 一次」）
 
 - 现象：等检查固定 30 秒一轮、最多 60 轮，一条 PR 上要打上百次 `gh`；幽灵 check 的重跑额度是
