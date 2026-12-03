@@ -1559,5 +1559,32 @@
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "gitflow: pr sync 不比远端分支头（拿过期的本地头直接 push）",
+    "file": "scripts/gitflow.py",
+    "old": "    if remote_sha and local_sha and remote_sha != local_sha:",
+    "new": "    if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 分叉判据方向写反（分叉当成落后，照样 push）",
+    "file": "scripts/gitflow.py",
+    "old": "        if git([\"merge-base\", \"--is-ancestor\", local_sha, remote_sha], workdir).returncode != 0:",
+    "new": "        if git([\"merge-base\", \"--is-ancestor\", local_sha, remote_sha], workdir).returncode == 0:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: ff-only 与合主干共用冲突口径（分叉被谎报成合并冲突）",
+    "file": "scripts/gitflow.py",
+    "old": "            if command[1] == \"merge\" and command[2] != \"--ff-only\":",
+    "new": "            if command[1] == \"merge\" and command[2] == \"--ff-only\":",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
