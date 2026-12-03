@@ -9,7 +9,7 @@
 
 - `账本`：`_handoff/LEDGER.md` / `CHANGES.md` 的既有记录；
 - `实测`：在主库的多 worktree 上可直接复现；
-- `源码`：在 `bfxh/trit-vcs` 仓读到的实现，带 commit；**那是另一个仓**，行号会随它自己的提交漂掉，只当"去哪儿看"的入口，不当判据；
+- `源码`：在 `bfxh/trit-vcs` 仓读到的实现，带 commit；**那是另一个仓**，行号会随它自己的提交漂掉，只当"去哪儿看"的入口，不当判据。标 `源码` 的每条都要作者**自己打开那一行看过**——转述（包括勘查 subagent 的汇报）不算实测，A459 就是为一句转述付的代价；
 - `待查`：没有读到实现细节，不写成结论。
 
 本文件不是 `trit-vcs` 的完整审计，只是把主库侧撞到的问题集中到一处，避免每个会话重新踩。
@@ -70,7 +70,7 @@
   - **网络路径**：显式拒绝，原话是「网络不开放 --force：快进只进不退，改写历史只能在中央仓本地做」（`remote_cli.rs`:176-178）；服务端那条写 ref 的函数签名里根本没有 force 参数（`remote.rs`:385-417）。⇒ 走网络不可能让 ref 后退。
   - **客户端** `pull --force`：放行的是**本地工作区覆盖**（`reason` 为 `dirty_worktree` / `non_fast_forward` / `requested`），同样写 force 事件（`central.rs`:187-263）。主库脚本要记住的分工是"远端不可回退、本地可覆盖且留痕"。
 - ref 文件不是 tmp+rename 原子写（同仓别处都这么做：`claims.rs`:455-457、`sparse.rs`:79-81），崩溃靠事务快照 `refs/**` 兜（`repo/txn.rs`:124-128）。
-- 已钉住的测试：`central.rs`:433（锁住时 publish/pull 都被挡）、`central.rs`:497（"永不清零重写，只增量追加"）、`central.rs`:679（ref 只前进）、`tests/remote_cli.rs`:341-360（非快进回 409）与 `:363-379`（网络面直接拒 force）。**跨进程真并发没有测试**。
+- 已钉住的测试：`central.rs`:433（`state_lock_blocks_publish_and_pull`，锁住时 publish/pull 都被挡）、`central.rs`:497（重复 pull 幂等：不该再传内容、已一致就不重写）、`central.rs`:679（`publish_only_moves_a_ref_forwards`）、`tests/remote_cli.rs`:341-360（非快进回 409）与 :363-379（网络面直接拒 force）。**跨进程真并发没有测试**（这些都是一条命令接一条命令，没有两个进程抢同一个 ref）。
 
 ### 2.2 分叉检测：做到了；`merge` 不是只有快进
 
@@ -83,7 +83,9 @@
 - `Kind` 只有 Added/Modified/Deleted（`worktree.rs`:23-29），没有"未物化"这一类；`status_scoped` 只在 `meta.sparse` 给的前缀内比树（`worktree.rs`:126-142、152-166），前缀外的路径既不报增删也不报修改。全仓搜不到占位符/tombstone 概念。
 - `sparse --clear` 之后那 6 个删除才如实出现（`worktree.rs` 自测 677、`tests/sparse_checkout.rs`:80-102、`remote/tests.rs`:490）。与自述一致（README.md 371-372、`docs/AUDIT-STRENGTH.md` 45），且 sparse 不进 `state_digest`、TVAB 带 sparse 直接拒（`docs/AUDIT-STRENGTH.md` 419-421）。
 - **主库侧的口径**：`trit-vcs status` 报"干净"**不等于**工作区干净，只等于"稀疏范围内干净"。凡是要拿脏/净当放行条件的脚本（例如 `pull --update-ref`、合并门），必须要么显式清 sparse，要么把"范围外未检查"写进读数，否则会拿一个失明当绿灯。
-- 顺带查出的一个缺口：`checkout_scoped` 的脏检查与写回共用同一范围口径，而 `prefix=None` 时写回的是**整棵树**（`worktree.rs`:253 对比 288-289）。若带着一个过期的 sparse 索引做全量 checkout，范围外的本地改动会被静默覆盖。trit-vcs 里没有钉住这条的测试，也没有对应 fixture。
+- **勘查给的一条推断已撤回**（A459）：原话是"带过期 sparse 索引做全量 checkout 会静默覆盖范围外改动"。回读 `worktree.rs` 之后不成立——脏检查与写回共用同一个 `prefix`（`worktree.rs`:253），`prefix=None` 时 `in_scope` 恒真（:113-119）、带 prefix 时写回**跳过**范围外（:286-290）。两条路上范围外的文件都不会被动。
+- 真不对称的是 **pull**：`central::pull` 只在 `prefix=None` 时过两道前置门——HEAD 必须快进、有 staged 就判 `Dirty` 拒（`central.rs`:187-215 开头那句注释写的就是"失败时一个字节都不该动"）；**带 prefix 的稀疏 pull 两道都不过**，直接物化过滤后的清单。它顺手写下的 `SparseIndex`（`central.rs`:257）在 `worktree.rs` 里没有任何读取点（grep 零命中）——记了"这个工作区只是局部视图"，但没人拿它当守卫。
+- ⇒ 稀疏 pull 报成功**不代表**客户端 HEAD 与暂存态没被越过。主库要做的那条 `pull --update-ref` 必须自己补这两道门，不能假设对面已经判过。
 
 ## 3. 已查清的后两格（同一 commit 勘查）
 
@@ -116,7 +118,7 @@
 
 - `ref update`：快进成功与非快进被拒**在 trit-vcs 里已有测试**（`central.rs`:679、`tests/remote_cli.rs`:341-360），"并发 CAS 失败"这格按 §2.1 撤掉——它要的不是 CAS。还缺三条：跨进程各起一个 publish 抢同一 ref；把"分叉"与"单纯落后"报成不同的原因码；`ref_missing` / `ref_mismatch` 各一条测试（§3.1，现在零命中）。
 - `pull --update-ref`：HEAD 与工作区一致；脏工作区零改动。其中"脏"的判定必须显式覆盖稀疏范围外，否则是 §2.3 的失明当绿灯。
-- 全量 checkout 带着过期 sparse 索引：范围外的本地改动不得被静默覆盖（§2.3 末尾那条缺口，现在 trit-vcs 里无测试无 fixture）。
+- 稀疏 pull（带 prefix）：补上 HEAD 快进与 staged 脏两道门，或者显式拒绝并说明只动了范围内（§2.3）。原来那格"全量 checkout 静默覆盖范围外改动"按 A459 撤回，不再算验收面。
 - 分支清理：squash 合并的分支能按 PR 状态识别并安全删除；对面是 trit-vcs 时还要承认删除分支会留一个 `ref_missing` 红（§3.1），别把它当篡改去查。
 - worktree：同一分支不复用；会话分支命名唯一。
 - 事件日志：分支删除/重命名后仍可验链与重放——链侧本来就绿（§3.1），真正的验收面是"能不能从链里答出谁在什么时候删了哪条分支"，现在答不出，需要那边加一类事件或在主库侧另记。

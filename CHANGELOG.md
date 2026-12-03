@@ -1,6 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+### Changed（撤回一条把转述当实测写进去的结论）
+
+- 现象：上一条 §2.3 的"顺带查出"里写了「sparse 范围外改动在全量 checkout 时会被静默覆盖」。发完 PR 自己回读 `trit-vcs` 的 `worktree.rs` 才发现这条不成立。
+- 根因：那句来自勘查汇报对 `worktree.rs`:253 与 288-289 的转述，但汇报本身没读完那两行的上下文——`status_scoped` 的脏检查与写回共用同一个 `prefix`；`prefix=None` 时 `in_scope` 恒真（`:113-119`），带 prefix 时范围外走 `stats.skipped` 分支被跳过（`:286-290`）。两条路上范围外文件都不被覆盖，所以"静默覆盖"这个结论在代码里找不到支撑。
+- 改法：撤掉那条，换成同一趟里**真**发现的不对称——`central::pull` 只在 `prefix=None` 才过 HEAD 快进与 staged 脏两道门（`central.rs`:187-215），带 prefix 的稀疏 pull 两道都不过；它写下的 `SparseIndex`（`central.rs`:257）在 `worktree.rs` 里没有任何读取点（grep 零命中）。结论从"别拿范围外的改动当证据"升级到"稀疏 pull 报成功 ≠ HEAD 与暂存态没被越过"，对接契约里那条 `pull --update-ref` 必须自带这两道门。
+- 同趟另修两处：`central.rs`:497 那条测试说明改成实际断言的内容（重复 pull 幂等：不该再传内容、已一致就不重写）；§0 的 `源码` 口径加了一句"转述不算实测"。
+- 教训落点：`VCS-BRANCH-ISSUES.md` §0 现在明写"标 `源码` 的每条都要作者自己打开那一行看过——转述（包括勘查 subagent 的汇报）不算实测，A459 就是为一句转述付的代价"。
+
 ### Changed（`trit-vcs` 那五格"待查"改成实测：两条旧结论当场作废）
 
 - 现象：`docs/engineering/VCS-BRANCH-ISSUES.md` §2 挂着五格"待查"，而 `docs/engineering/AUTO-UPDATE.md` §3.1
@@ -13,7 +21,8 @@
   目录的 ref 写被状态锁串行化，`publish` 层非快进一律拒（HTTP 409），网络路径连 force 参数都不接受；
   ② "无鉴权"不成立——Bearer token、常量时间比较、没配不启动，token→actor 还会写进事件。真正缺的是
   **分支维度的授权**（任何合法 token 可写任何分支，`grep -i protect src` 零命中）和**原因码**（"落后"与
-  "分叉"都归成同一个 `NonFastForward`）。顺带查出三处：sparse 范围外改动在全量 checkout 时会被静默覆盖、
+  "分叉"都归成同一个 `NonFastForward`）。顺带查出三处：稀疏 pull 只在 `prefix=None` 才过 HEAD/脏两道门
+  （这一条上一版写成"全量 checkout 静默覆盖范围外"，按 A459 撤回）、
   事务回滚静默删掉本次新建的 ref 文件、`ref_missing` / `ref_mismatch` 两条对账路径零测试。
   引用格式：外部仓的行号写在反引号**外面**（`repo.rs`:272-303），否则 `scripts/doc_pointers.py` 会把它当本仓
   指针判"指不到"。
