@@ -3469,7 +3469,7 @@ def self_test() -> int:
         def make_ghost_gh(job_conclusion, run_sha: str, heals: bool = True,
                           link: str = "https://x/o/r/actions/runs/222/job/8",
                           run_url: str = "https://api.github.com/repos/o/r/actions/runs/222",
-                          job_status: str = "in_progress"):
+                          job_status: str = "in_progress", head_visible: bool = True):
             """假 gh：一条永远 pending 的检查，它自己的 job 按 `job_conclusion` 回读数。
 
             形状就是 2026-12-03 #1069 那一格：run 早 completed，job 已 conclusion=success，
@@ -3489,7 +3489,8 @@ def self_test() -> int:
                     return _CP(args, 0, "", "")
                 if args[:2] == ["pr", "list"]:
                     return _CP(args, 0, json.dumps([{"headRefOid": gh_head,
-                                                    "baseRefName": "main"}]), "")
+                                                    "baseRefName": "main"}]
+                                                   if head_visible else []), "")
                 if args[:1] == ["api"] and "-X" in args and "/rerun" in args[-1]:
                     calls["reruns"] += 1
                     found = re.search(r"/jobs/(\d+)", args[-1])
@@ -3555,6 +3556,15 @@ def self_test() -> int:
             rerun_jobs.clear()
             check("幽灵那条 run 的 head 不是当前 head ⇒ 不重跑（重跑的是上一轮）",
                   (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), rerun_jobs), (1, []))
+
+            fake, calls = make_ghost_gh("success", gh_head, head_visible=False)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("当前 head 读不到 ⇒ POST 一次都不发，并把「证明不了属于这一轮」说出口",
+                  (rc, rerun_jobs, "读不到当前 head" in out.getvalue()), (1, [], True))
 
             fake, calls = make_ghost_gh("success", gh_head,
                                         link="https://x/o/r/actions/runs/222")
