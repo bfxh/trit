@@ -1,120 +1,237 @@
 [
- {
-  "name": "self-update: 脏树不拦",
-  "file": "scripts/self_update.py",
-  "old": "    if status.strip():",
-  "new": "    if False:",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: 分叉不拦",
-  "file": "scripts/self_update.py",
-  "old": "    else:\n        _, mb = git(root, \"merge-base\", old, new)",
-  "new": "    elif False:\n        _, mb = git(root, \"merge-base\", old, new)",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: detached 不拦",
-  "file": "scripts/self_update.py",
-  "old": "    if rc_sym != 0:",
-  "new": "    if False:",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: check 不 fetch",
-  "file": "scripts/self_update.py",
-  "old": "    if not offline:\n        rc_f, fout = git(root, \"fetch\", \"origin\", base)",
-  "new": "    if False:",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: 门红不判红",
-  "file": "scripts/self_update.py",
-  "old": "    lines.append(\"零写入自证：status 前后逐字节一致\")\n    if red:",
-  "new": "    lines.append(\"零写入自证：status 前后逐字节一致\")\n    if False:",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: fmt 用写模式（零写入自爆）",
-  "file": "scripts/self_update.py",
-  "old": "[\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\"]",
-  "new": "[\"cargo\", \"fmt\", \"--all\"]",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: apply 不落地",
-  "file": "scripts/self_update.py",
-  "old": "    merge_rc, merge_out = git(root, \"merge\", \"--ff-only\", f\"origin/{base}\")",
-  "new": "    merge_rc, merge_out = 0, \"\"",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: 审副本时不摘载荷 cargo 配置（门读到载荷指定的 cargo 配置）",
-  "file": "scripts/self_update.py",
-  "old": "        if pathlib.Path(dirpath).name != \".cargo\":",
-  "new": "        if pathlib.Path(dirpath).name == \".cargo\":",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: 载荷 cargo 配置带执行面也不拦（直接落地）",
-  "file": "scripts/self_update.py",
-  "old": "        if not allow_payload_cargo_config:",
-  "new": "        if False:",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: cargo 配置只按叶子认键（表形式 rustc-wrapper 漏判）",
-  "file": "scripts/self_update.py",
-  "old": "            if part in _EXEC_PARTS and (part != \"rustflags\"",
-  "new": "            if i == len(low) - 1 and part in _EXEC_PARTS and (part != \"rustflags\"",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: cargo 配置路径判据坏（认不出 .cargo/）",
-  "file": "scripts/self_update.py",
-  "old": "    return len(parts) >= 2 and parts[-2] == \".cargo\" and parts[-1] in CARGO_CONFIG_NAMES",
-  "new": "    return len(parts) >= 2 and parts[0] == \".cargo\" and parts[-1] in CARGO_CONFIG_NAMES",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: 与更新前逐字节相同的 cargo 配置也算新增面（假红）",
-  "file": "scripts/self_update.py",
-  "old": "        if before.get(rel) == oid:\n            continue",
-  "new": "        if False:\n            continue",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- },
- {
-  "name": "self-update: 载荷 cargo 配置读不懂时当成无键放行（符号链接漏判）",
-  "file": "scripts/self_update.py",
-  "old": "    except Exception as exc:\n        return [f\"<解析失败 {type(exc).__name__} ⇒ 按最坏处理>\"]",
-  "new": "    except Exception:\n        return []",
-  "note": "fail-open：读不懂 cargo 配置就当没有面 ⇒ 符号链接形状的载荷会静默落地",
-  "pkg": "scripts/self_update.py",
-  "filter": "",
-  "runner": "python"
- }
+  {
+    "name": "self-update: 脏树不拦",
+    "file": "scripts/self_update.py",
+    "old": "    if status.strip():",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 分叉不拦",
+    "file": "scripts/self_update.py",
+    "old": "    else:\n        _, mb = git(root, \"merge-base\", old, new)",
+    "new": "    elif False:\n        _, mb = git(root, \"merge-base\", old, new)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: detached 不拦",
+    "file": "scripts/self_update.py",
+    "old": "    if rc_sym != 0:",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: check 不 fetch",
+    "file": "scripts/self_update.py",
+    "old": "    if not offline:\n        rc_f, fout = git(root, \"fetch\", \"origin\", base)",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 门红不判红",
+    "file": "scripts/self_update.py",
+    "old": "    lines.append(\"零写入自证：status 前后逐字节一致\")\n    if red:",
+    "new": "    lines.append(\"零写入自证：status 前后逐字节一致\")\n    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: fmt 用写模式（零写入自爆）",
+    "file": "scripts/self_update.py",
+    "old": "[\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\"]",
+    "new": "[\"cargo\", \"fmt\", \"--all\"]",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: apply 不落地",
+    "file": "scripts/self_update.py",
+    "old": "    merge_rc, merge_out = git(root, \"merge\", \"--ff-only\", f\"origin/{base}\")",
+    "new": "    merge_rc, merge_out = 0, \"\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 审副本时不摘载荷 cargo 配置（门读到载荷指定的 cargo 配置）",
+    "file": "scripts/self_update.py",
+    "old": "        if pathlib.Path(dirpath).name != \".cargo\":",
+    "new": "        if pathlib.Path(dirpath).name == \".cargo\":",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 载荷 cargo 配置带执行面也不拦（直接落地）",
+    "file": "scripts/self_update.py",
+    "old": "        if not allow_payload_cargo_config:",
+    "new": "        if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: cargo 配置只按叶子认键（表形式 rustc-wrapper 漏判）",
+    "file": "scripts/self_update.py",
+    "old": "            if part in _EXEC_PARTS and (part != \"rustflags\"",
+    "new": "            if i == len(low) - 1 and part in _EXEC_PARTS and (part != \"rustflags\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: cargo 配置路径判据坏（认不出 .cargo/）",
+    "file": "scripts/self_update.py",
+    "old": "    return len(parts) >= 2 and parts[-2] == \".cargo\" and parts[-1] in CARGO_CONFIG_NAMES",
+    "new": "    return len(parts) >= 2 and parts[0] == \".cargo\" and parts[-1] in CARGO_CONFIG_NAMES",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 与更新前逐字节相同的 cargo 配置也算新增面（假红）",
+    "file": "scripts/self_update.py",
+    "old": "        if before.get(rel) == oid:\n            continue",
+    "new": "        if False:\n            continue",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 载荷 cargo 配置读不懂时当成无键放行（符号链接漏判）",
+    "file": "scripts/self_update.py",
+    "old": "    except Exception as exc:\n        return [f\"<解析失败 {type(exc).__name__} ⇒ 按最坏处理>\"]",
+    "new": "    except Exception:\n        return []",
+    "note": "fail-open：读不懂 cargo 配置就当没有面 ⇒ 符号链接形状的载荷会静默落地",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 台账刷新整轮不跑",
+    "file": "scripts/self_update.py",
+    "old": "    for script in LEDGER_REFRESH:",
+    "new": "    for script in ():",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 台账门 --update 判红被当绿",
+    "file": "scripts/self_update.py",
+    "old": "        if rc != 0:\n            return False",
+    "new": "        if rc != 0:\n            return True",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 落地树缺台账门不跳过（拿不存在的路径跑）",
+    "file": "scripts/self_update.py",
+    "old": "        if not path.is_file():",
+    "new": "        if path.is_file():",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 半套基线一律按已跟踪处理（未跟踪的收不走）",
+    "file": "scripts/self_update.py",
+    "old": "    tracked = set(git(root, \"ls-files\", \"--\", *rels)[1].split())",
+    "new": "    tracked = set(REFRESH_BASELINES)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 半套基线不收走（脏守卫顶死自动回滚）",
+    "file": "scripts/self_update.py",
+    "old": "    rels = [rel for rel in REFRESH_BASELINES if (root / rel).is_file()]",
+    "new": "    rels = []",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 保留现场时也把基线收走（现场没了）",
+    "file": "scripts/self_update.py",
+    "old": "            if keep_on_red:\n                lines.append(\"--keep-on-red ⇒ 半套基线保留现场，便于查哪个门、拒在哪条\")",
+    "new": "            if not keep_on_red:\n                lines.append(\"--keep-on-red ⇒ 半套基线保留现场，便于查哪个门、拒在哪条\")",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 依赖报告离线不跳过",
+    "file": "scripts/self_update.py",
+    "old": "    if offline:\n        lines.append(\"依赖报告：--offline 跳过\")",
+    "new": "    if False:\n        lines.append(\"依赖报告：--offline 跳过\")",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 没有 Cargo.lock 也跑 cargo update",
+    "file": "scripts/self_update.py",
+    "old": "    if not (root / \"Cargo.lock\").is_file():\n        lines.append(\"依赖报告：没有 Cargo.lock，跳过\")",
+    "new": "    if (root / \"Cargo.lock\").is_file():\n        lines.append(\"依赖报告：没有 Cargo.lock，跳过\")",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 刷新出的基线改动不报数（静默留脏）",
+    "file": "scripts/self_update.py",
+    "old": "        changed = git(root, \"status\", \"--porcelain\", \"--\", *REFRESH_BASELINES)[1].strip()",
+    "new": "        changed = \"\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: apply 落地后不出依赖报告",
+    "file": "scripts/self_update.py",
+    "old": "    if deps_report_flag:\n        deps_report(root, lines, offline)\n    dirty = git(root, \"status\", \"--porcelain\")[1].strip()",
+    "new": "    if False:\n        deps_report(root, lines, offline)\n    dirty = git(root, \"status\", \"--porcelain\")[1].strip()",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: check 里不出依赖报告",
+    "file": "scripts/self_update.py",
+    "old": "    if deps_report_flag:\n        deps_report(root, lines, offline)\n    red = run_gates(root, lines)",
+    "new": "    if False:\n        deps_report(root, lines, offline)\n    red = run_gates(root, lines)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 旗标解析丢掉 --deps-report",
+    "file": "scripts/self_update.py",
+    "old": "    depsr = \"--deps-report\" in argv",
+    "new": "    depsr = False",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 旗标解析丢掉 --refresh-ledgers",
+    "file": "scripts/self_update.py",
+    "old": "                          \"--refresh-ledgers\" in argv, depsr)",
+    "new": "                          False, depsr)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  }
 ]
