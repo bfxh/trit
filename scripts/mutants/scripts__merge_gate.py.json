@@ -522,5 +522,59 @@
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "merge_gate: in_progress 也算 run 跑完（真在跑的当幽灵）",
+  "file": "scripts/merge_gate.py",
+  "old": "RUN_DONE_STATES = {\"completed\"}",
+  "new": "RUN_DONE_STATES = {\"completed\", \"in_progress\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 在跑只认 in_progress（queued/waiting 读成不认识）",
+  "file": "scripts/merge_gate.py",
+  "old": "RUN_RUNNING_STATES = {\"queued\", \"waiting\", \"requested\", \"in_progress\"}",
+  "new": "RUN_RUNNING_STATES = {\"in_progress\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: pending 为零也硬报一句轮次读数",
+  "file": "scripts/merge_gate.py",
+  "old": "    if pending <= 0:",
+  "new": "    if pending < 0:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 跳过原因不说（只报 pending 行数）",
+  "file": "scripts/merge_gate.py",
+  "old": "        return f\"第 {round_no} 轮：pending {pending} 行 / 这轮不探：{skip}\"",
+  "new": "        return f\"第 {round_no} 轮：pending {pending} 行 / 这轮不探：\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 被中断归进判红（cancelled 写成代码错）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if conclusion in GHOST_INTERRUPTED:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 被中断只认 cancelled（timed_out/action_required 算红）",
+  "file": "scripts/merge_gate.py",
+  "old": "GHOST_INTERRUPTED = {\"cancelled\", \"timed_out\", \"action_required\"}",
+  "new": "GHOST_INTERRUPTED = {\"cancelled\"}",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

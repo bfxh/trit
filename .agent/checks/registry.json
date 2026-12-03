@@ -2026,6 +2026,24 @@
       "run": "python scripts/self_update.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C106",
+      "title": "等待器不以无界 watch 为闸门（幽灵 check 时也要轮到探查）+ 探查时机看 run 完没完 + 每轮读数落盘",
+      "kind": "cmd",
+      "covers": [
+        "L213"
+      ],
+      "scope": [
+        "scripts/gitflow.py",
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-04",
+      "tier": "fast",
+      "added": "2026-12-04T03:31:00+08:00",
+      "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"

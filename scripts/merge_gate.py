@@ -28,8 +28,14 @@ CAPACITY_BUCKETS = {"cancel", "cancelled", "timed_out"}
 # 当成读数，然后据此动别人的 run。
 GHOST_BUCKETS = {"pending", "running", "queued"}
 # 只有这一个结论可以动手重跑：success 却被挂着 = 绿被卡住。
-# failure/cancelled 那种是红被卡住，重跑就是把真红推迟一轮再冒充抖动。
+# failure 是红被卡住（重跑=把真红推迟一轮再冒充抖动）；cancelled/timed_out 是被中断，另归一格。
 GHOST_RERUNABLE = {"success"}
+# run 级读数分格：completed 以外这些拼写都还是「没跑完」，不是「格子没写上」。
+RUN_DONE_STATES = {"completed"}
+RUN_RUNNING_STATES = {"queued", "waiting", "requested", "in_progress"}
+# job 被中断 ≠ 被判红：cancelled/timed_out/action_required 是容量与运维，写成红等于把
+# 运维事故算成代码错 —— 和"读不到 ≠ 没事"是同一条红线。
+GHOST_INTERRUPTED = {"cancelled", "timed_out", "action_required"}
 
 
 def capacity_rows(rows: list[dict]) -> list[dict]:
@@ -77,14 +83,17 @@ def ghost_name(row: dict) -> str:
 def ghost_verdict(job: object) -> tuple[str, str]:
     """一条挂着 pending 的检查，它自己那个 job 的读数说明什么 ⇒ (格子, 读数话术)。
 
-    四格里只有 `ghost` 可以动手：
+    五格里只有 `ghost` 可以动手：
       - `ghost` ⇒ job 已经 `conclusion=success`，check 却还挂 pending。这是自相矛盾的读数，
         run 本身早就 completed ⇒ **再等多久都不会自己变绿**。2026-12-03 PR #1069 实测：
         33 pass / 1 pending 躺了 3 小时 10 分，`mergeStateStatus` 一直是 BLOCKED，
         bucket 口径既不红也不绿，等待器只会一路睡到超时还说不出原因。
       - `running` ⇒ conclusion 是空的 ⇒ 真在跑或排队，正常等。
-      - `red` ⇒ job 出了 success 以外的结论还挂 pending：那是红被卡住，不是绿被卡住。
+      - `red` ⇒ job 出了 `failure` 那类结论还挂 pending：那是红被卡住，不是绿被卡住。
         重跑它等于把真红推迟一轮再冒充抖动 ⇒ 只点名，绝不动手。
+      - `interrupted` ⇒ 结论是 `cancelled` / `timed_out` / `action_required`：那是被中断（容量、
+        运维、要人点一下），不是被判红。归进红等于把运维事故写成代码错，所以单独一格；
+        这里同样不动手 —— 重跑整轮归容量那条路（`capacity_rows`）。
       - `unreadable` ⇒ 读数拿不到或形状不认识 ⇒ 不猜（既不等于幽灵，也不等于没问题）。
     """
     if not isinstance(job, dict):
@@ -96,7 +105,49 @@ def ghost_verdict(job: object) -> tuple[str, str]:
         return "running", f"job 还在跑（status={status}，conclusion 空）"
     if conclusion in GHOST_RERUNABLE:
         return "ghost", f"job 已 conclusion={conclusion}（status={status}），check 却还挂 pending"
+    if conclusion in GHOST_INTERRUPTED:
+        return ("interrupted", f"job 被中断（conclusion={conclusion}，status={status}）"
+                " ⇒ 是容量/运维，不是代码红")
     return "red", f"job 已 conclusion={conclusion}，check 却还挂 pending（红被卡住，不是幽灵）"
+
+
+def run_done_verdict(info: object) -> tuple[str, str]:
+    """一条 run 的整体读数说明什么 ⇒ (格子, 话)。
+
+    这里只判「这条 run 还有没有在动」，**不判该不该重跑**：该不该动手仍然由 `ghost_verdict`
+    按那条检查自己的 job 结论说（success 是绿被卡住，failure 是红被卡住）。分成三格是因为
+    等待器缺的是**时机**不是结论 —— 2026-12-04 实测 #1098：CI 侧 run 早已 completed，
+    格子还挂 pending，而探查按墙上轮数节流，26 轮一次都没看它。
+      - `done` ⇒ run 已 completed ⇒ 它下面还挂 pending 的行不会自己变绿，去查那一格的 job。
+      - `running` ⇒ 还在排队或在跑 ⇒ 正常等，不动别人的 run（被容量挤住的 run 走这格，
+        所以「误判成幽灵再重跑」这条路在这层就断了）。
+      - `unreadable` ⇒ 读不到或拼写不认识 ⇒ 不猜（既不等于跑完，也不等于没跑完）。
+    """
+    if not isinstance(info, dict):
+        return "unreadable", "run 读数不是对象（形状不认识）"
+    status = str(info.get("status") or "").strip().lower()
+    if not status:
+        return "unreadable", "run 的 status 是空的 ⇒ 不猜它跑没跑完"
+    conclusion = str(info.get("conclusion") or "").strip().lower() or "空"
+    if status in RUN_DONE_STATES:
+        return "done", f"run 已 completed（conclusion={conclusion}）"
+    if status in RUN_RUNNING_STATES:
+        return "running", f"run 还在 {status} ⇒ 是真在跑，不是格子没写上"
+    return "unreadable", f"run 的 status={status} 不认识 ⇒ 不动它"
+
+
+def probe_reading(round_no: int, pending: int, skip: str, says: list[str]) -> str:
+    """这一轮的幽灵探查做了什么、或为什么没做 ⇒ 一句读数（空串 = 没得说）。
+
+    没有这句话时「为什么没开火」只能靠 `run_attempt` 反推（2026-12-04 那一晚就是这么糊的）。
+    """
+    if pending <= 0:
+        return ""
+    if skip:
+        return f"第 {round_no} 轮：pending {pending} 行 / 这轮不探：{skip}"
+    if says:
+        return f"第 {round_no} 轮：pending {pending} 行 / 探了没动手：" + "；".join(says)
+    return f"第 {round_no} 轮：pending {pending} 行 / 探过，没有一条像格子没写上"
 
 
 def ledger_note(required: list[str], src: str) -> str:
@@ -503,21 +554,49 @@ def self_test() -> int:
               [{"name": "a", "bucket": "pending", "link": "https://x/actions/runs/7/job/9"}])],
           ["https://x/actions/runs/7/job/9"])
     check("名字列为空也要点名成无名检查", ghost_name({"name": "  "}), "(无名检查)")
-    check("幽灵四格：success + status 仍 in_progress = #1069 的真形状",
+    check("幽灵五格：success + status 仍 in_progress = #1069 的真形状",
           ghost_verdict({"status": "in_progress", "conclusion": "success"})[0], "ghost")
-    check("幽灵四格：completed/success 但 check 还挂 pending 同样是幽灵",
+    check("幽灵五格：completed/success 但 check 还挂 pending 同样是幽灵",
           ghost_verdict({"status": "completed", "conclusion": "success"})[0], "ghost")
-    check("幽灵四格：conclusion 为空是真在跑，不许当幽灵",
+    check("幽灵五格：conclusion 为空是真在跑，不许当幽灵",
           ghost_verdict({"status": "queued", "conclusion": None})[0], "running")
-    check("幽灵四格：conclusion 是 JSON 的 null 字符串也算没结论",
+    check("幽灵五格：conclusion 是 JSON 的 null 字符串也算没结论",
           ghost_verdict({"status": "in_progress", "conclusion": "null"})[0], "running")
-    check("幽灵四格：failure 被挂着是红卡住 ⇒ 不是可重跑那一格（重跑=推迟真红）",
+    check("幽灵五格：failure 被挂着是红卡住 ⇒ 不是可重跑那一格（重跑=推迟真红）",
           ghost_verdict({"status": "completed", "conclusion": "failure"})[0], "red")
-    check("幽灵四格：cancelled 被挂着也归红那一格（那是容量，走容量那条路）",
-          ghost_verdict({"status": "completed", "conclusion": "cancelled"})[0], "red")
-    check("幽灵四格：读数不是对象 ⇒ 不猜", ghost_verdict("success")[0], "unreadable")
-    check("幽灵四格：ghost 那格的话术要带 conclusion 读数（回执要能对账）",
+    check("幽灵五格：cancelled 被挂着是被中断，不是被判红（写成红=把运维事故算成代码错）",
+          ghost_verdict({"status": "completed", "conclusion": "cancelled"})[0], "interrupted")
+    check("幽灵五格：timed_out / action_required 同归被中断那一格",
+          [ghost_verdict({"conclusion": c})[0] for c in ("timed_out", "action_required")],
+          ["interrupted"] * 2)
+    check("幽灵五格：被中断那格的话术不许出现「红被卡住」",
+          "红被卡住" in ghost_verdict({"conclusion": "cancelled"})[1], False)
+    check("幽灵五格：读数不是对象 ⇒ 不猜", ghost_verdict("success")[0], "unreadable")
+    check("幽灵五格：ghost 那格的话术要带 conclusion 读数（回执要能对账）",
           "conclusion=success" in ghost_verdict({"conclusion": "success"})[1], True)
+    check("run completed ⇒ 探查该开火（时机看 run 完没完，L213）",
+          run_done_verdict({"status": "completed", "conclusion": "success"})[0], "done")
+    check("run completed/conclusion 为空也算完 ⇒ 挂着的 pending 不会自己变绿",
+          run_done_verdict({"status": "completed"})[0], "done")
+    check("run 还在 in_progress/queued/waiting/requested ⇒ 真在跑，一格都不许开火",
+          [run_done_verdict({"status": s})[0]
+           for s in ("in_progress", "queued", "waiting", "requested")],
+          ["running"] * 4)
+    check("run status 读不到（空/不是对象/拼写不认识）⇒ 不猜",
+          [run_done_verdict(x)[0] for x in ({}, {"status": ""}, "completed", {"status": "随便"})],
+          ["unreadable"] * 4)
+    check("running 那格的话术要点名 status（「是真在跑」要说出口）",
+          "是真在跑" in run_done_verdict({"status": "in_progress"})[1], True)
+    check("轮次读数：pending 为零没得说（不往输出里灌水）",
+          probe_reading(1, 0, "随便什么理由", []), "")
+    check("轮次读数：没探的轮次要带上跳过原因",
+          probe_reading(4, 2, "每 3 轮探一次（第 1 轮已探过）", []),
+          "第 4 轮：pending 2 行 / 这轮不探：每 3 轮探一次（第 1 轮已探过）")
+    check("轮次读数：探了但没动手 ⇒ 把每条的读数并列出来",
+          probe_reading(1, 1, "", ["a：run 还在 in_progress ⇒ 是真在跑，不是格子没写上", "b：run 已 completed（conclusion=success）"]),
+          "第 1 轮：pending 1 行 / 探了没动手：a：run 还在 in_progress ⇒ 是真在跑，不是格子没写上；b：run 已 completed（conclusion=success）")
+    check("轮次读数：探过且一条不像幽灵，也要说一句而不是沉默",
+          probe_reading(1, 3, "", []), "第 1 轮：pending 3 行 / 探过，没有一条像格子没写上")
     check("必需检查缺席 ⇒ 判红", green_audit([{"name": "CI", "bucket": "pass"}], ["hazard gate"]),
           ["必需检查 hazard gate 没出现在清单里（job 被改名或删了？）"])
     check("必需检查 skipping ⇒ 算没跑",
