@@ -14,6 +14,8 @@
   python scripts/gitflow.py stack [--repair [--apply]] | diagnose --pr <n> | flaky | dco | queue
   python scripts/gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync]
                                      [--require-signed-tags] [--allow-protection-gap]
+                                     （同仓同一时刻只让一个 merge 动主干；确实要并行才设
+                                       TRIT_MERGE_ALLOW_CONCURRENT=1，锁落在 git-common-dir 下）
   python scripts/gitflow.py --self-test
 
 为什么不是"git add -A"：
@@ -26,6 +28,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import pathlib
@@ -1857,6 +1860,110 @@ def rerun_capacity_runs(repo: str, rows: list[dict], head_sha: str) -> tuple[lis
     return done, errs
 
 
+MERGE_LOCK_WAIT = 8
+MERGE_LOCK_NAME = "trit-merge.lock"
+
+
+def _pid_alive(pid: int) -> bool:
+    """这个 pid 还在不在。查不到就当还在：宁可多等一轮，也不许两个 merge 同时动主干。"""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        kernel32.CloseHandle(handle)
+        return True
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def merge_lock_dir(root: pathlib.Path | None = None) -> pathlib.Path:
+    """锁放 git-common-dir 下：同一仓库的多个 worktree 共用一把，各树各锁等于没锁。"""
+    override = os.environ.get("TRIT_MERGE_LOCK_DIR")
+    if override:
+        return pathlib.Path(override)
+    base = root or ROOT
+    out = git(["rev-parse", "--git-common-dir"], base)
+    raw = out.stdout.strip() if out.returncode == 0 else ""
+    common = pathlib.Path(raw) if raw else base / ".git"
+    if not common.is_absolute():
+        common = base / common
+    return common / MERGE_LOCK_NAME
+
+
+def merge_lock_read(here: pathlib.Path) -> dict | None:
+    """锁目录里读到什么就是什么：读不到的键留缺，不填 0（判据要分得开「没有」和「是 0」）。"""
+    if not here.exists():
+        return None
+    holder: dict = {}
+    for name, cast in (("pid", int), ("target", str)):
+        try:
+            text = (here / name).read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if not text:
+            continue
+        try:
+            holder[name] = cast(text)
+        except ValueError:
+            continue
+    return holder
+
+
+def merge_lock_hold(target: str) -> None:
+    here = merge_lock_dir()
+    here.mkdir(parents=True, exist_ok=True)
+    (here / "pid").write_text(str(os.getpid()), encoding="utf-8")
+    (here / "target").write_text(target, encoding="utf-8")
+
+
+def merge_lock_release() -> None:
+    """只放自己攥着的那把：接管过一次之后持有者可能已经不是原来的进程，别人的锁不许顺手删。"""
+    here = merge_lock_dir()
+    with contextlib.suppress(OSError):
+        if (here / "pid").read_text(encoding="utf-8").strip() != str(os.getpid()):
+            return
+        for name in ("pid", "target"):
+            (here / name).unlink(missing_ok=True)
+        here.rmdir()
+
+
+def merge_lock_acquire(target: str, attempts: int = MERGE_LOCK_WAIT, pause: int = 30) -> bool:
+    """同仓同一时刻只让一个 merge 动主干；拿不到就返回 False，让调用方把这轮当成「没试过」。
+
+    为什么不无限排队干等：攥着已经审过的证据等，等完 head 早动了，等于白等一轮还多刷一次主干
+    （A444 的活锁：并发合并把主干变得比检查跑完还快，谁的 mergeStateStatus 都是 BLOCKED）。
+    """
+    here = merge_lock_dir()
+    allow = os.environ.get("TRIT_MERGE_ALLOW_CONCURRENT") == "1"
+    why = ""
+    for attempt in range(max(1, attempts)):
+        holder = merge_lock_read(here)
+        pid = holder.get("pid") if holder else None
+        alive = bool(isinstance(pid, int) and pid > 0 and _pid_alive(pid))
+        state, why = merge_gate.merge_lock_verdict(holder, alive, allow)
+        if state == "forced":
+            print("主干单飞跳过：" + why)
+            return True
+        if state == "take":
+            merge_lock_hold(target)
+            if why:
+                print("  " + why)
+            return True
+        if attempt % 2 == 0:
+            print(f"主干单飞：{why} ⇒ 先不动主干（第 {attempt + 1}/{attempts} 次等）")
+        time.sleep(pause)
+    print(f"等单飞锁用尽 {attempts} 次还没轮到：{why}")
+    return False
+
+
 MERGE_BEHIND_STATES = ("dirty", "behind")
 
 
@@ -1932,6 +2039,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     waited = 0
     tried = 0
     syncs_used = 0
+    lock_waits = 0
     last_refuse = ""
     rows: list[dict] = []
     required: list[str] = []
@@ -2035,45 +2143,51 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     print(f"  - {line}")
                 server_read = False
                 continue
-        number = pr_number_for_branch(repo, branch) if head_sha else ""
-        state = ""
-        if number:
-            merged, reason, state = merge_at_sha(repo, number, head_sha)
-        else:
-            if head_sha:
-                print("  （PR 编号对不上唯一的 open PR ⇒ 退回不绑 SHA 的 `gh pr merge`，"
-                      "「合的就是审的那个 commit」只剩本地一遍复读，证据弱一档）")
-            merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
-            merged = merge.returncode == 0
-            reason = " ".join((merge.stdout or "").split())[:220]
-        if not merged:
-            tried += 1
-            last_refuse = reason
-        if merged:
-            if number:
-                delete_head_branch(repo, branch)
-            evidence = (f"（审的是 {head_sha[:12]}，必需检查 {len(required)} 条在场）"
-                        if head_sha else "")
-            print(f"CI 全绿，已 squash 合入 {branch} 并删分支{evidence}")
-            return 0
-        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:
-            if not auto_sync:
-                print("合并判红（重试没用，这种要先并主干）：" + reason)
-                print("  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply")
-                return 1
-            if syncs_left <= 0:
-                print("FAIL 判红：自动同步的 2 次额度用完还合不上（主干一直在动）⇒ 停手，人工对齐后再跑")
-                return 1
-            number = pr_number_for_branch(repo, branch)
-            if not number:
-                print("FAIL 判红：" + branch + " 对应不上唯一的 open PR ⇒ 不猜编号去同步别人的 PR")
-                return 1
-            syncs_left -= 1
-            syncs_used += 1
-            print(f"自动同步（剩 {syncs_left} 次额度）：把主干合进 #{number}（不 force-push、不改写历史）")
-            if pr_sync(repo, number, dry_run=False) != 0:
-                return 1
+        if not merge_lock_acquire(branch):
+            lock_waits += 1
             continue
+        try:
+            number = pr_number_for_branch(repo, branch) if head_sha else ""
+            state = ""
+            if number:
+                merged, reason, state = merge_at_sha(repo, number, head_sha)
+            else:
+                if head_sha:
+                    print("  （PR 编号对不上唯一的 open PR ⇒ 退回不绑 SHA 的 `gh pr merge`，"
+                          "「合的就是审的那个 commit」只剩本地一遍复读，证据弱一档）")
+                merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
+                merged = merge.returncode == 0
+                reason = " ".join((merge.stdout or "").split())[:220]
+            if not merged:
+                tried += 1
+                last_refuse = reason
+            if merged:
+                if number:
+                    delete_head_branch(repo, branch)
+                evidence = (f"（审的是 {head_sha[:12]}，必需检查 {len(required)} 条在场）"
+                            if head_sha else "")
+                print(f"CI 全绿，已 squash 合入 {branch} 并删分支{evidence}")
+                return 0
+            if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:
+                if not auto_sync:
+                    print("合并判红（重试没用，这种要先并主干）：" + reason)
+                    print("  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply")
+                    return 1
+                if syncs_left <= 0:
+                    print("FAIL 判红：自动同步的 2 次额度用完还合不上（主干一直在动）⇒ 停手，人工对齐后再跑")
+                    return 1
+                number = pr_number_for_branch(repo, branch)
+                if not number:
+                    print("FAIL 判红：" + branch + " 对应不上唯一的 open PR ⇒ 不猜编号去同步别人的 PR")
+                    return 1
+                syncs_left -= 1
+                syncs_used += 1
+                print(f"自动同步（剩 {syncs_left} 次额度）：把主干合进 #{number}（不 force-push、不改写历史）")
+                if pr_sync(repo, number, dry_run=False) != 0:
+                    return 1
+                continue
+        finally:
+            merge_lock_release()
         if number and (state or any(mark in reason for mark in ("405", "422", "not mergeable"))):
             # 服务端已经明确拒绝过这一次（`sha` 对得上、要求没满足）⇒ 重试只是空睡到超时。
             # 读不到 head/编号而走 `gh pr merge` 的那条路照旧重试；纯网络抖动（state 也没读到、
@@ -2088,8 +2202,11 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             return 1
         time.sleep(pause)
     print(f"合并超时（约 {attempts * pause // 60} 分钟）：不是「CI 判红」，是「一直没走到能合的那一格」")
-    print(f"  - 这 {attempts} 轮里：等检查 {waited} 轮、真试过合并 {tried} 次、"
+    print(f"  - 这 {attempts} 轮里：等检查 {waited} 轮、真试过合并 {tried} 次、等主干单飞锁 {lock_waits} 轮、"
           f"head 被主干带着动了 {head_moves} 次（每动一次上一轮证据作废）、自动同步用掉 {syncs_used} 次")
+    if lock_waits:
+        print("    等锁的轮次说明同仓有别的 merge 正在动主干 —— 并发合并本身就是活锁成因，"
+              "把它们排开（一次只跑一个 `gitflow.py merge`）比抬额度有用")
     audit = merge_gate.green_audit(rows, required)
     for line in audit[:10]:
         print(f"  - {line}")
@@ -2284,6 +2401,10 @@ def self_test() -> int:
             failures.append(name)
             print(f"FAIL {name}：期望 {expected!r}，实际 {actual!r}")
 
+    # 合并单飞锁落到临时目录：自测不许碰真仓库的 git-common-dir，更不能被并行在跑的 merge 卡住。
+    lock_keep = os.environ.get("TRIT_MERGE_LOCK_DIR")
+    lock_box = pathlib.Path(tempfile.mkdtemp(prefix="gitflow-lock-selftest-"))
+    os.environ["TRIT_MERGE_LOCK_DIR"] = str(lock_box)
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
         (root / "clean.py").write_text("x = 1\n", encoding="utf-8")
@@ -3583,6 +3704,142 @@ def self_test() -> int:
             globals()["time"] = keep_time
             globals()["wait_for_checks"] = real_watch
 
+        import contextlib as _ecx_lk
+        import io as _eix_lk
+        lk_names = ("_pid_alive", "merge_at_sha", "pr_number_for_branch", "check_rows", "gh",
+                    "pr_evidence", "required_ledger", "server_evidence", "wait_for_checks",
+                    "time", "delete_head_branch")
+        keep_lk = {name: globals()[name] for name in lk_names}
+        keep_lock_dir = os.environ.get("TRIT_MERGE_LOCK_DIR")
+        lock_case = root / "merge-lock-case"
+        os.environ["TRIT_MERGE_LOCK_DIR"] = str(lock_case)
+        calls_lk: list[str] = []
+        try:
+            globals()["_pid_alive"] = lambda pid: True
+            globals()["merge_at_sha"] = lambda repo, number, sha: (
+                calls_lk.append(number) or (True, "", ""))
+            globals()["pr_number_for_branch"] = lambda repo, branch: "233"
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pass"}], "")
+            globals()["pr_evidence"] = lambda repo, branch: ("c" * 40, "main")
+            globals()["required_ledger"] = lambda repo, base: (["CI"], "台账")
+            globals()["server_evidence"] = lambda *a, **k: ([], [])
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            globals()["delete_head_branch"] = lambda repo, branch: None
+            globals()["time"] = _Clock()
+            globals()["gh"] = lambda args: (
+                _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
+                if args[:2] == ["pr", "checks"] else _CP(args, 0, "", ""))
+
+            def write_lock(pid, target):
+                lock_case.mkdir(parents=True, exist_ok=True)
+                for name, value in (("pid", pid), ("target", target)):
+                    if value is not None:
+                        (lock_case / name).write_text(str(value), encoding="utf-8")
+
+            write_lock(None, None)
+            rc_free = watch_and_merge("feat/x", "o/r", attempts=1, pause=3)
+            check("没人占主干 ⇒ 照旧合并，用完把锁放掉（不留残锁挡下一轮）",
+                  (rc_free, calls_lk, (lock_case / "pid").exists()), (0, ["233"], False))
+
+            calls_lk.clear()
+            write_lock(4242, "feat/other")
+            buf_busy = _eix_lk.StringIO()
+            with _ecx_lk.redirect_stdout(buf_busy):
+                rc_busy = watch_and_merge("feat/x", "o/r", attempts=1, pause=3)
+            check("别的 merge 正占着主干 ⇒ 一轮都不动它（不插队），等锁轮次要进超时诊断",
+                  (rc_busy, calls_lk, "等主干单飞锁 1 轮" in buf_busy.getvalue()), (1, [], True))
+
+            calls_lk.clear()
+            globals()["_pid_alive"] = lambda pid: False
+            buf_stale = _eix_lk.StringIO()
+            with _ecx_lk.redirect_stdout(buf_stale):
+                rc_stale = watch_and_merge("feat/x", "o/r", attempts=1, pause=3)
+            check("持锁进程已经死了 ⇒ 接管陈旧锁照样合，并把接管说出口（不许静默吞）",
+                  (rc_stale, calls_lk, "接管陈旧锁" in buf_stale.getvalue()), (0, ["233"], True))
+
+            calls_lk.clear()
+            globals()["_pid_alive"] = lambda pid: True
+            write_lock(None, "feat/other")
+            buf_nopid = _eix_lk.StringIO()
+            with _ecx_lk.redirect_stdout(buf_nopid):
+                rc_nopid = watch_and_merge("feat/x", "o/r", attempts=1, pause=3)
+            check("锁里读不到 pid ⇒ 不猜持有者死了，照样不动主干（读不到 ≠ 空着）",
+                  (rc_nopid, calls_lk, "不猜它死了" in buf_nopid.getvalue()), (1, [], True))
+
+            calls_lk.clear()
+            write_lock(4242, "feat/other")
+            os.environ["TRIT_MERGE_ALLOW_CONCURRENT"] = "1"
+            buf_force = _eix_lk.StringIO()
+            with _ecx_lk.redirect_stdout(buf_force):
+                rc_force = watch_and_merge("feat/x", "o/r", attempts=1, pause=3)
+            check("显式并行口令 ⇒ 放行并报出口令名，且不删别人的锁（口令是免责不是清场）",
+                  (rc_force, calls_lk, (lock_case / "pid").read_text(encoding="utf-8"),
+                   "并行已显式允许" in buf_force.getvalue()), (0, ["233"], "4242", True))
+
+            merge_lock_hold("feat/hold")
+            held_lk = merge_lock_read(merge_lock_dir())
+            check("锁里要写清是谁、在合哪条（接管时点不出名字就等于没说）",
+                  (held_lk.get("pid") == os.getpid(), held_lk.get("target")), (True, "feat/hold"))
+            merge_lock_release()
+            check("放锁要把目录清掉（残锁会让下一轮白等）", merge_lock_dir().exists(), False)
+        finally:
+            os.environ.pop("TRIT_MERGE_ALLOW_CONCURRENT", None)
+            if keep_lock_dir is None:
+                os.environ.pop("TRIT_MERGE_LOCK_DIR", None)
+            else:
+                os.environ["TRIT_MERGE_LOCK_DIR"] = keep_lock_dir
+            globals().update(keep_lk)
+
+        # 2**31-1 是奇数，而 Windows 的 pid 都是 4 的倍数；POSIX 上 pid_max 也远不到它 ⇒ 必然不存在。
+        check("自己的 pid 说得出活着；pid≤0 与不存在的 pid 说得出死（判据不吃异常）",
+              (_pid_alive(os.getpid()), _pid_alive(0), _pid_alive(-1), _pid_alive(2 ** 31 - 1)),
+              (True, False, False, False))
+
+        # 上一条在 Windows 上杀不掉「pid≤0 也去探」这个变异：OpenProcess 对 0/负数本来就失败。
+        # POSIX 上少了这道守卫，os.kill(-1, 0) 是向调用者能碰到的**全体进程**广播信号，不是查存活，
+        # os.kill(0, 0) 查的是进程组 ⇒ 必须断言「非正的 pid 压根不许走到探 OS 那一步」。
+        keep_os = globals()["os"]
+        probed = []
+
+        class _Posixish:
+            name = "posix"
+
+            def kill(self, pid, sig):
+                probed.append(pid)
+                return None
+
+            def __getattr__(self, key):
+                return getattr(keep_os, key)
+
+        globals()["os"] = _Posixish()
+        try:
+            check("pid≤0 在 POSIX 口径下也不去探 OS（os.kill(-1,0) 是广播信号，不是查存活）",
+                  (_pid_alive(0), _pid_alive(-1), probed), (False, False, []))
+        finally:
+            globals()["os"] = keep_os
+        keep_dir_env = os.environ.pop("TRIT_MERGE_LOCK_DIR", None)
+        keep_git_fn = globals()["git"]
+        try:
+            globals()["git"] = lambda args, cwd=None: _CP(
+                args, 0, ("C:/x/trit/.git/worktrees/t2\n" if "--git-dir" in args
+                          else "C:/x/trit/.git\n"), "")
+            check("锁落在 git-common-dir：worktree 各拿一把等于没锁（并发合并就是这么来的）",
+                  merge_lock_dir(pathlib.Path("C:/x/trit")).as_posix(), "C:/x/trit/.git/trit-merge.lock")
+            globals()["git"] = lambda args, cwd=None: _CP(args, 0, ".git\n", "")
+            check("common-dir 是相对路径时拼回仓库根（每个 worktree 的 cwd 不一样）",
+                  merge_lock_dir(pathlib.Path("C:/x/trit")).as_posix(), "C:/x/trit/.git/trit-merge.lock")
+            os.environ["TRIT_MERGE_LOCK_DIR"] = "D:/other/lock"
+            check("口令指到哪就锁哪（自测与并行调试都靠它）",
+                  merge_lock_dir(pathlib.Path("C:/x/trit")).as_posix(), "D:/other/lock")
+            os.environ.pop("TRIT_MERGE_LOCK_DIR", None)
+            globals()["git"] = lambda args, cwd=None: _CP(args, 1, "", "")
+            check("git 读不到 common-dir ⇒ 退回仓库自己的 .git，不编绝对路径",
+                  merge_lock_dir(pathlib.Path("C:/x/trit")).as_posix(), "C:/x/trit/.git/trit-merge.lock")
+        finally:
+            globals()["git"] = keep_git_fn
+            if keep_dir_env is not None:
+                os.environ["TRIT_MERGE_LOCK_DIR"] = keep_dir_env
+
         real_gh = globals()["gh"]
         import subprocess as _sp
         try:
@@ -3981,6 +4238,16 @@ def self_test() -> int:
         problems = base_ok(root, [])
         check("空文件列表被拒（点名 --files）", any("--files" in p for p in problems), True)
         check("跳出仓库被拒", any("跳出仓库" in p for p in base_ok(root, ["../x"])), True)
+
+    if lock_keep is None:
+        os.environ.pop("TRIT_MERGE_LOCK_DIR", None)
+    else:
+        os.environ["TRIT_MERGE_LOCK_DIR"] = lock_keep
+    for name in ("pid", "target"):
+        with contextlib.suppress(OSError):
+            (lock_box / name).unlink(missing_ok=True)
+    with contextlib.suppress(OSError):
+        lock_box.rmdir()
 
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")

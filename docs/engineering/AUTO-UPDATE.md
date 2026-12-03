@@ -79,6 +79,13 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   `watch_and_merge` 边跑边记 `waited`/`tried`/`head_moves`/`syncs_used`/`last_refuse`，超时那遍把四个数
   和最后一轮 `green_audit` 点名的必需检查一起打出来——只说"合并超时（约 40 分钟）"就是把判断推回给人猜。
   补救话术里明写"别抬同步额度"：多刷的 merge commit 让主干动得更快，等于把活锁藏得更深。
+- **主干单飞**：同仓并行跑 `gitflow merge` 时每条都在往 main 里刷 merge commit ⇒ 主干动得比 CI 快，
+  `strict=true` 下谁都合不上（A444 实测：22 条必需检查全绿仍长期 `BLOCKED`）。所以真要动主干前先抢一把锁，
+  锁目录落在 `git rev-parse --git-common-dir`——多个 worktree 共享同一把才算"单飞"。锁里只写 pid 和目标分支，
+  判据交给 `merge_gate.merge_lock_verdict`：锁不在、或持有者进程已不在 ⇒ 接管并把话说明白（"接管陈旧锁"）；
+  **读不到 pid 一律当它还活着**，不猜死，交给人删锁；`TRIT_MERGE_ALLOW_CONCURRENT=1` 才并行。等锁不占同步额度、
+  不动主干，超时诊断多出"等主干单飞锁 N 轮"这一读数。锁龄故意不读：判"挂了一小时"要在等待里读墙上时钟，
+  自测装的假时钟没有这个读数——与其编一个数，不如只报 pid 与分支，活着就该等、死了就该接管。
 - **"没保护"和"读不到保护"是两件事**：GitHub 对这两种情况回同一个 404，所以
   `protection_evidence` 在 GET 失败后再读一次 `.../branches/<base>` 的 `protected`——只有读到 `False`
   才判"这条分支一条规则都没有"（`unprotected`），其余是 `unreadable`。主干 + `unprotected` ⇒ 判红

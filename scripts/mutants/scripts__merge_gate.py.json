@@ -414,5 +414,68 @@
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "merge_gate: 锁不在也排队（没人动主干还白等一轮）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if not holder:\n        return \"take\", \"\"",
+  "new": "    if not holder:\n        return \"wait\", \"锁不在\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: pid 读不到当成死了 ⇒ 静默接管",
+  "file": "scripts/merge_gate.py",
+  "old": "    if not pid:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 持有者活着也说成接管（两个 merge 同时动主干）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if not alive:",
+  "new": "    if True:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 接管陈旧锁不点名是谁（等于没说）",
+  "file": "scripts/merge_gate.py",
+  "old": "return \"take\", f\"接管陈旧锁（原持有者 pid {pid} 在合 {target}，进程已不在）\"",
+  "new": "return \"take\", \"接管陈旧锁\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 并行口令形同虚设",
+  "file": "scripts/merge_gate.py",
+  "old": "    if allow_concurrent:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 分支读不到就留空（说得出 pid 说不出合哪条）",
+  "file": "scripts/merge_gate.py",
+  "old": "    target = str(holder.get(\"target\") or \"（读不到分支）\")",
+  "new": "    target = str(holder.get(\"target\") or \"\")",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: wait 的话不点名 pid 与分支",
+  "file": "scripts/merge_gate.py",
+  "old": "    return \"wait\", f\"pid {pid} 正在合 {target}\"",
+  "new": "    return \"wait\", \"另一个 merge 正在动主干\"",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

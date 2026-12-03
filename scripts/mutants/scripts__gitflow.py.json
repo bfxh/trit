@@ -623,8 +623,8 @@
   {
     "name": "gitflow: 落后主干却报成功（把该并主干的活吞掉）",
     "file": "scripts/gitflow.py",
-    "old": "                print(\"  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply\")\n                return 1",
-    "new": "                print(\"  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply\")\n                return 0",
+    "old": "                    print(\"  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply\")\n                    return 1",
+    "new": "                    print(\"  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply\")\n                    return 0",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
@@ -821,8 +821,8 @@
   {
     "name": "gitflow: 额度不减（第二次同步之后就停不下来了）",
     "file": "scripts/gitflow.py",
-    "old": "            syncs_left -= 1\n            syncs_used += 1",
-    "new": "            syncs_used += 1",
+    "old": "                syncs_left -= 1\n                syncs_used += 1",
+    "new": "                syncs_used += 1",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
@@ -1347,8 +1347,8 @@
   {
     "name": "gitflow: 超时报的是死数字：等检查轮数不读数",
     "file": "scripts/gitflow.py",
-    "old": "f\"  - 这 {attempts} 轮里：等检查 {waited} 轮、真试过合并 {tried} 次、\"",
-    "new": "f\"  - 这 {attempts} 轮里：等检查 0 轮、真试过合并 {tried} 次、\"",
+    "old": "f\"  - 这 {attempts} 轮里：等检查 {waited} 轮、真试过合并 {tried} 次、等主干单飞锁 {lock_waits} 轮、\"",
+    "new": "f\"  - 这 {attempts} 轮里：等检查 0 轮、真试过合并 {tried} 次、等主干单飞锁 {lock_waits} 轮、\"",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
@@ -1385,6 +1385,105 @@
     "file": "scripts/gitflow.py",
     "old": "    if last_refuse:",
     "new": "    if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 主干单飞锁被绕过（判红当成放行）",
+    "file": "scripts/gitflow.py",
+    "old": "        if not merge_lock_acquire(branch):",
+    "new": "        if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 等锁轮次不读数（活锁时数不清谁在等）",
+    "file": "scripts/gitflow.py",
+    "old": "            lock_waits += 1",
+    "new": "            pass",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: forced 也排队（并行口令失效）",
+    "file": "scripts/gitflow.py",
+    "old": "        if state == \"forced\":",
+    "new": "        if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 放锁时连别人的锁一起删",
+    "file": "scripts/gitflow.py",
+    "old": "        if (here / \"pid\").read_text(encoding=\"utf-8\").strip() != str(os.getpid()):",
+    "new": "        if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 锁放在各 worktree 自己的 .git 里（各树各锁等于没锁）",
+    "file": "scripts/gitflow.py",
+    "old": "    out = git([\"rev-parse\", \"--git-common-dir\"], base)",
+    "new": "    out = git([\"rev-parse\", \"--git-dir\"], base)",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 单飞口令被忽略（并行调试时把自己锁死）",
+    "file": "scripts/gitflow.py",
+    "old": "    override = os.environ.get(\"TRIT_MERGE_LOCK_DIR\")",
+    "new": "    override = \"\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: common-dir 是相对路径时不拼回仓库根",
+    "file": "scripts/gitflow.py",
+    "old": "    if not common.is_absolute():\n        common = base / common",
+    "new": "    if False:\n        common = base / common",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: pid<=0 也算活着（读不到就一直等到超时）",
+    "file": "scripts/gitflow.py",
+    "old": "    if pid <= 0:",
+    "new": "    if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 读不到 common-dir 就编一个绝对路径",
+    "file": "scripts/gitflow.py",
+    "old": "    common = pathlib.Path(raw) if raw else base / \".git\"",
+    "new": "    common = pathlib.Path(raw) if raw else pathlib.Path(\"/.git\")",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 锁里不写在合哪条分支（接管时点不出名字）",
+    "file": "scripts/gitflow.py",
+    "old": "    (here / \"target\").write_text(target, encoding=\"utf-8\")",
+    "new": "    (here / \"target\").write_text(\"\", encoding=\"utf-8\")",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 等锁用尽还说成放行（排队被写成通过）",
+    "file": "scripts/gitflow.py",
+    "old": "    print(f\"等单飞锁用尽 {attempts} 次还没轮到：{why}\")\n    return False",
+    "new": "    print(f\"等单飞锁用尽 {attempts} 次还没轮到：{why}\")\n    return True",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
