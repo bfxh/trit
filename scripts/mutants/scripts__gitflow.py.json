@@ -371,7 +371,7 @@
  {
   "name": "gitflow: 退回 git add -A",
   "file": "scripts/gitflow.py",
-  "old": "    commands: list[list[str]] = [[\"git\", \"add\", \"--\", *files]]",
+  "old": "    commands: list[list[str]] = [[\"git\", \"add\", \"--\", *args[\"files\"]]]",
   "new": "    commands: list[list[str]] = [[\"git\", \"add\", \"-A\"]]",
   "pkg": "scripts/gitflow.py",
   "filter": "",
@@ -1853,6 +1853,51 @@
   "file": "scripts/gitflow.py",
   "old": "    if staged.returncode != 0:",
   "new": "    if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: resolve_branch 不看 --branch（永远用 HEAD）",
+  "file": "scripts/gitflow.py",
+  "old": "    if args[\"branch\"]:\n        return args[\"branch\"]",
+  "new": "    if False:\n        return args[\"branch\"]",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: resolve_branch 不再拒绝主干",
+  "file": "scripts/gitflow.py",
+  "old": "    return \"\" if current in (\"main\", \"master\") else current",
+  "new": "    return current",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: plan 忽略索引读数，永远排 commit",
+  "file": "scripts/gitflow.py",
+  "old": "    commands += publish_steps(args, branch, index, \"<message-file>\", has_pr)",
+  "new": "    commands += publish_steps(args, branch, \"staged\", \"<message-file>\", has_pr)",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: publish 在主干上也照样列计划",
+  "file": "scripts/gitflow.py",
+  "old": "    if not branch:",
+  "new": "    if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: dry-run 的分支名回到只念 --branch（空串回来）",
+  "file": "scripts/gitflow.py",
+  "old": "    branch = resolve_branch(args, current)",
+  "new": "    branch = args[\"branch\"]",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
