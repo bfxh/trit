@@ -1,6 +1,23 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（追加型台账每次同步主干都在尾部撞冲突：驱动改成按祖先做整条目三方并）
+
+- 现象：`scripts/mutants/*.json`、`.agent/checks/registry.json` 每轮同步主干都撞冲突——两条 PR 各自追加了不同条目，
+  git 只给三段标记，`scripts/merge_json_union.py` 报「不认识的 JSON 形状」留给冲突（#1081/#1085 这轮 5 个冲突文件里 2 个是它俩）。
+- 根因：`merge=json-union` 驱动只覆盖三本单调棘轮（max/min）。追加型清单会删条目也会改条目，把 max/min 那套搬上去
+  会把对面删掉的条目复活，还会把两边改成不同的同一条目当成「都保留」。
+- 改法：驱动用 git 传来的共同祖先 `%O` 做整条目三方判定——mutants 按 `name`、`checks` 按 `id`；一边没动取另一边，
+  两边动成一样取那个值，判不清（一边删一边改、同名各自新增不同、key 重复、顶层两边同改）一律退出 1 留给 git。
+  `covers` 只在两边都只是追加时按行号数值取并集。接线在 `.gitattributes`，装过旧驱动的检出重跑
+  `python scripts/hooks.py install` 刷新副本。见 `docs/ERRORS.md` L204。
+- 读数：`python scripts/merge_json_union.py --self-test` 12→56（含 9 个形状各起一个临时 git 仓的真接线用例）；
+  变异登记 6→21 ⇒ 门复跑 21 条全抓住、0 存活。拿仓里真实的 `registry.json` 造了一次双分支冲突合并做 dogfood：
+  `git merge` rc=0、102 条检查各留一份、`C001` 的 covers 并成 `['L56', 'L902', 'L903']`（按行号数值）。
+- 顺手修自己写出来的坑：`_merge_row` 原先遍历 `set(base_row) | set(ours_row) | set(theirs_row)`，键顺序跟着
+  `PYTHONHASHSEED` 漂，同一对分支两次同步会写出两份只差键序的 diff。改成按 祖先 → 我们新增 → 他们新增 的顺序
+  遍历，并钉住实测会漂的种子 2/5/10/11 做跨进程复跑比对（自测里真起子进程跑驱动，比对字节）。
+
 ### Fixed（squash 合并收尾无脑删 head 分支，把叠栈的下层 PR 删成孤儿）
 
 - 现象：盘 stack 时发现 `origin/fix/protection-switch-audit`、`origin/fix/merge-time-protection-recheck` 两个 ref
