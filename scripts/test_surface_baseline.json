@@ -31,7 +31,7 @@
   "crate/trit-machines": 36,
   "crate/trit-mmap": 8,
   "crate/trit-mv": 11,
-  "crate/trit-net": 108,
+  "crate/trit-net": 109,
   "crate/trit-num": 18,
   "crate/trit-ops": 91,
   "crate/trit-orch": 421,

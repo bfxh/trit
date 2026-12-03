@@ -3403,6 +3403,10 @@
       "lines": 140
     },
     {
+      "file": "crates/trit-net/tests/format_output_ancestor.rs",
+      "lines": 44
+    },
+    {
       "file": "crates/trit-net/tests/format_output_hardlink.rs",
       "lines": 39
     },
