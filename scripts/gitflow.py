@@ -1913,7 +1913,7 @@ def merge_lock_dir(root: pathlib.Path | None = None) -> pathlib.Path:
     out = git(["rev-parse", "--git-common-dir"], base)
     raw = out.stdout.strip() if out.returncode == 0 else ""
     common = pathlib.Path(raw) if raw else base / ".git"
-    if not common.is_absolute():
+    if raw and not (common.is_absolute() or pathlib.PureWindowsPath(raw).is_absolute()):
         common = base / common
     return common / MERGE_LOCK_NAME
 
@@ -3917,6 +3917,32 @@ def self_test() -> int:
             globals()["git"] = lambda args, cwd=None: _CP(args, 1, "", "")
             check("git 读不到 common-dir ⇒ 退回仓库自己的 .git，不编绝对路径",
                   merge_lock_dir(pathlib.Path("C:/x/trit")).as_posix(), "C:/x/trit/.git/trit-merge.lock")
+            keep_pl = pathlib.Path
+
+            class _PosixPathLike:
+                # 在 Windows 上模拟 POSIX 的 Path：只有 / 开头才算绝对路径（C:/ 盘符路径不算）。
+                def __init__(self, s):
+                    self._s = str(s)
+
+                def is_absolute(self):
+                    return self._s.startswith("/")
+
+                def __truediv__(self, other):
+                    return _PosixPathLike(self._s + "/" + str(other))
+
+                def __rtruediv__(self, other):
+                    return _PosixPathLike(str(other) + "/" + self._s)
+
+                def as_posix(self):
+                    return self._s.replace("\\", "/")
+
+            try:
+                pathlib.Path = _PosixPathLike
+                globals()["git"] = lambda args, cwd=None: _CP(args, 0, "C:/x/trit/.git\n", "")
+                check("POSIX 的 pathlib 把 C:/ 当相对路径 ⇒ 盘符口径兜住，锁不落在拼错的目录里",
+                      merge_lock_dir(pathlib.Path("C:/x/trit")).as_posix(), "C:/x/trit/.git/trit-merge.lock")
+            finally:
+                pathlib.Path = keep_pl
         finally:
             globals()["git"] = keep_git_fn
             if keep_dir_env is not None:

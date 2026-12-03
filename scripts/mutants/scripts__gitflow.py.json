@@ -1446,7 +1446,7 @@
   {
     "name": "gitflow: common-dir 是相对路径时不拼回仓库根",
     "file": "scripts/gitflow.py",
-    "old": "    if not common.is_absolute():\n        common = base / common",
+    "old": "    if raw and not (common.is_absolute() or pathlib.PureWindowsPath(raw).is_absolute()):\n        common = base / common",
     "new": "    if False:\n        common = base / common",
     "pkg": "scripts/gitflow.py",
     "filter": "",
@@ -1511,6 +1511,15 @@
     "file": "scripts/gitflow.py",
     "old": "            if command[1] == \"merge\" and command[2] != \"--ff-only\":",
     "new": "            if command[1] == \"merge\" and command[2] == \"--ff-only\":",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: POSIX 口径下 C:/ 盘符路径被当相对路径（锁落进拼错的目录）",
+    "file": "scripts/gitflow.py",
+    "old": "    if raw and not (common.is_absolute() or pathlib.PureWindowsPath(raw).is_absolute()):",
+    "new": "    if raw and not common.is_absolute():",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
