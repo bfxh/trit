@@ -1970,8 +1970,7 @@
       "run": "python scripts/mutant_anchors.py",
       "shell": "bash",
       "expect_exit": 0
-    }
-,
+    },
     {
       "id": "C104",
       "title": "幽灵 check 判定与单 job 重跑（job 已 success 而 check 挂 pending 时不许一路等到超时）",
@@ -1987,6 +1986,24 @@
       "tier": "fast",
       "added": "2026-12-03T20:56:47+08:00",
       "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C103",
+      "title": "self_update 落地后台账收紧（--refresh-ledgers）与依赖只报数（--deps-report）",
+      "kind": "cmd",
+      "covers": [
+        "L206",
+        "L207"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T20:20:53+08:00",
+      "run": "python scripts/self_update.py --self-test",
       "shell": "bash",
       "expect_exit": 0
     }
