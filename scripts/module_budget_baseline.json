@@ -3395,6 +3395,10 @@
       "lines": 434
     },
     {
+      "file": "crates/trit-net/tests/calibrate_emit_rules_guard.rs",
+      "lines": 61
+    },
+    {
       "file": "crates/trit-net/tests/cli.rs",
       "lines": 91
     },
@@ -6389,6 +6393,10 @@
     {
       "file": "crates/trit-texture/tests/ttx_endpoint_checksum.rs",
       "lines": 34
+    },
+    {
+      "file": "crates/trit-texture/tests/ttx_pack_ancestor.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-texture/tests/ttx_to_png_ancestor.rs",

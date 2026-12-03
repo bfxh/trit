@@ -236,7 +236,6 @@ pub(crate) fn calibrate_cmd(args: &[String]) -> Result<(), String> {
     emit_rules(&band_rules, emit_rules_path.as_deref())?;
     Ok(())
 }
-
 /// 校准规则落盘：`{"bands": [{"band": b, "rules": [...]}]}`——`flow --rules`
 /// 的消费格式。只落盘不改账本（校准是检测面的前置，不是裁决）。
 fn emit_rules(
@@ -248,6 +247,7 @@ fn emit_rules(
     };
     let text = serde_json::to_string_pretty(band_rules)
         .map_err(|error| format!("规则序列化失败：{error}"))?;
+    trit_fsguard::reject_output(std::path::Path::new(path), "输出")?;
     std::fs::write(path, text).map_err(|error| format!("写 {path} 失败：{error}"))?;
     println!("校准规则已写 {path}");
     Ok(())
