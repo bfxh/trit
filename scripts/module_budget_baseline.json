@@ -3395,6 +3395,10 @@
       "lines": 434
     },
     {
+      "file": "crates/trit-net/tests/calibrate_emit_rules_guard.rs",
+      "lines": 61
+    },
+    {
       "file": "crates/trit-net/tests/cli.rs",
       "lines": 91
     },
