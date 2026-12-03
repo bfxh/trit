@@ -23,6 +23,14 @@ CHECK_STATES_PENDING = {"pending", "running", "queued", ""}
 # 留 `cancelled`/`timed_out` 是给直接喂 conclusion 的调用方，别指望 bucket 里出现它们。
 CAPACITY_BUCKETS = {"cancel", "cancelled", "timed_out"}
 
+# 幽灵检查的候选面：bucket 明确说“这条还没跑完”的三种拼写。**不含空 bucket** ——
+# 空是「读不出状态」（见 `CHECK_STATES_PENDING` 为什么要收它），拿它去查 job 等于把猜
+# 当成读数，然后据此动别人的 run。
+GHOST_BUCKETS = {"pending", "running", "queued"}
+# 只有这一个结论可以动手重跑：success 却被挂着 = 绿被卡住。
+# failure/cancelled 那种是红被卡住，重跑就是把真红推迟一轮再冒充抖动。
+GHOST_RERUNABLE = {"success"}
+
 
 def capacity_rows(rows: list[dict]) -> list[dict]:
     """这一轮里「因容量没跑完」的检查行 —— 只认容量桶。
@@ -52,6 +60,43 @@ def capacity_only(rows: list[dict]) -> list[str] | None:
     if not names:
         return None
     return names if len(names) == len(listing_problems(rows)) else None
+
+
+def ghost_rows(rows: list[dict]) -> list[dict]:
+    """bucket 还说「没跑完」的行 —— 幽灵检查的候选面，重跑要用的 job 编号只在它们的 link 里。"""
+    return [row for row in rows
+            if isinstance(row, dict)
+            and (row.get("bucket") or "").strip().lower() in GHOST_BUCKETS]
+
+
+def ghost_name(row: dict) -> str:
+    """幽灵点名的写法：名字列为空也要有个可指的名字（同 `listing_problems` 的口径）。"""
+    return (row.get("name") or "").strip() or "(无名检查)"
+
+
+def ghost_verdict(job: object) -> tuple[str, str]:
+    """一条挂着 pending 的检查，它自己那个 job 的读数说明什么 ⇒ (格子, 读数话术)。
+
+    四格里只有 `ghost` 可以动手：
+      - `ghost` ⇒ job 已经 `conclusion=success`，check 却还挂 pending。这是自相矛盾的读数，
+        run 本身早就 completed ⇒ **再等多久都不会自己变绿**。2026-12-03 PR #1069 实测：
+        33 pass / 1 pending 躺了 3 小时 10 分，`mergeStateStatus` 一直是 BLOCKED，
+        bucket 口径既不红也不绿，等待器只会一路睡到超时还说不出原因。
+      - `running` ⇒ conclusion 是空的 ⇒ 真在跑或排队，正常等。
+      - `red` ⇒ job 出了 success 以外的结论还挂 pending：那是红被卡住，不是绿被卡住。
+        重跑它等于把真红推迟一轮再冒充抖动 ⇒ 只点名，绝不动手。
+      - `unreadable` ⇒ 读数拿不到或形状不认识 ⇒ 不猜（既不等于幽灵，也不等于没问题）。
+    """
+    if not isinstance(job, dict):
+        return "unreadable", "job 读数不是对象（形状不认识）"
+    status = str(job.get("status") or "").strip().lower() or "空"
+    raw = job.get("conclusion")
+    conclusion = "" if raw is None else str(raw).strip().lower()
+    if conclusion in ("", "null", "none"):
+        return "running", f"job 还在跑（status={status}，conclusion 空）"
+    if conclusion in GHOST_RERUNABLE:
+        return "ghost", f"job 已 conclusion={conclusion}（status={status}），check 却还挂 pending"
+    return "red", f"job 已 conclusion={conclusion}，check 却还挂 pending（红被卡住，不是幽灵）"
 
 
 def ledger_note(required: list[str], src: str) -> str:
@@ -445,6 +490,34 @@ def self_test() -> int:
                          {"name": "fmt (macos)", "bucket": "cancelled"}]), None)
     check("全绿 ⇒ None（重跑这条路根本不该进）",
           capacity_only([{"name": "CI", "bucket": "pass"}]), None)
+    check("幽灵候选面：只收 pending/running/queued 三种拼写",
+          [row.get("name") for row in ghost_rows(
+              [{"name": "a", "bucket": "pending"}, {"name": "b", "bucket": "running"},
+               {"name": "c", "bucket": "queued"}, {"name": "d", "bucket": "pass"},
+               {"name": "e", "bucket": "fail"}, {"name": "f", "bucket": "cancel"}])],
+          ["a", "b", "c"])
+    check("空 bucket 不是幽灵候选：读不出状态不去动别人的 run",
+          ghost_rows([{"name": "a", "bucket": ""}]), [])
+    check("幽灵候选面里的行要带 link（job 编号只在 link 里，只给名字就重跑不了）",
+          [row.get("link") for row in ghost_rows(
+              [{"name": "a", "bucket": "pending", "link": "https://x/actions/runs/7/job/9"}])],
+          ["https://x/actions/runs/7/job/9"])
+    check("名字列为空也要点名成无名检查", ghost_name({"name": "  "}), "(无名检查)")
+    check("幽灵四格：success + status 仍 in_progress = #1069 的真形状",
+          ghost_verdict({"status": "in_progress", "conclusion": "success"})[0], "ghost")
+    check("幽灵四格：completed/success 但 check 还挂 pending 同样是幽灵",
+          ghost_verdict({"status": "completed", "conclusion": "success"})[0], "ghost")
+    check("幽灵四格：conclusion 为空是真在跑，不许当幽灵",
+          ghost_verdict({"status": "queued", "conclusion": None})[0], "running")
+    check("幽灵四格：conclusion 是 JSON 的 null 字符串也算没结论",
+          ghost_verdict({"status": "in_progress", "conclusion": "null"})[0], "running")
+    check("幽灵四格：failure 被挂着是红卡住 ⇒ 不是可重跑那一格（重跑=推迟真红）",
+          ghost_verdict({"status": "completed", "conclusion": "failure"})[0], "red")
+    check("幽灵四格：cancelled 被挂着也归红那一格（那是容量，走容量那条路）",
+          ghost_verdict({"status": "completed", "conclusion": "cancelled"})[0], "red")
+    check("幽灵四格：读数不是对象 ⇒ 不猜", ghost_verdict("success")[0], "unreadable")
+    check("幽灵四格：ghost 那格的话术要带 conclusion 读数（回执要能对账）",
+          "conclusion=success" in ghost_verdict({"conclusion": "success"})[1], True)
     check("必需检查缺席 ⇒ 判红", green_audit([{"name": "CI", "bucket": "pass"}], ["hazard gate"]),
           ["必需检查 hazard gate 没出现在清单里（job 被改名或删了？）"])
     check("必需检查 skipping ⇒ 算没跑",
