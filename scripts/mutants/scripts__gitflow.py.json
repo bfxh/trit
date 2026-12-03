@@ -1793,5 +1793,68 @@
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "gitflow: 索引空也排 commit（已提交过的路又在停死）",
+  "file": "scripts/gitflow.py",
+  "old": "    if index != \"empty\":",
+  "new": "    if True:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 「没东西可提交」读成要提交",
+  "file": "scripts/gitflow.py",
+  "old": "        return \"empty\", \"索引里没有新改动 ⇒ 改动大概已经提交过\"",
+  "new": "        return \"staged\", \"索引里没有新改动 ⇒ 改动大概已经提交过\"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 索引有东西也读成猜不了",
+  "file": "scripts/gitflow.py",
+  "old": "        return \"staged\", \"索引里有改动 ⇒ 要提交\"",
+  "new": "        return \"unreadable\", \"索引里有改动 ⇒ 要提交\"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 探测失败也当没改动继续跑",
+  "file": "scripts/gitflow.py",
+  "old": "    return \"unreadable\", f\"读不到索引状态（rc={rc}）⇒ 不猜，停下来\"",
+  "new": "    return \"empty\", f\"读不到索引状态（rc={rc}）⇒ 不猜，停下来\"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: publish 不看索引读数，永远按要提交排",
+  "file": "scripts/gitflow.py",
+  "old": "    kind, note = index_verdict(probe.returncode)",
+  "new": "    kind, note = \"staged\", \"\"",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: publish 不再探测索引（把探测换成读 HEAD）",
+  "file": "scripts/gitflow.py",
+  "old": "    probe = git([\"diff\", \"--cached\", \"--quiet\"])",
+  "new": "    probe = git([\"rev-parse\", \"--verify\", \"HEAD\"])",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: git add 没成也继续往下跑",
+  "file": "scripts/gitflow.py",
+  "old": "    if staged.returncode != 0:",
+  "new": "    if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

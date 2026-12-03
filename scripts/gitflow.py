@@ -23,6 +23,11 @@
   提交前对内容做密钥扫描（sk-*、GitHub/Slack token、私钥头、AKIA…），命中就拒绝。
   没有任何路径会 force-push；`--dry-run` 只打印将执行的命令，不碰远端。
 
+为什么 commit 前先问一次索引：
+  改动可能已经在分支上提交过（`git reset --soft` 之后重来、或提交完又补了文件）。那时 `git commit`
+  返回 1 是状态不是错误——判据落在 `git diff --cached --quiet` 的退出码上（那句输出是本地化的，
+  认文字在中文/英文机器上必错一边），空就跳过 commit，推送与开 PR 照旧走。
+
 调用方只需要说"提交"，由代理跑这条命令——用户不必自己敲 git/gh。
 """
 
@@ -1495,6 +1500,39 @@ def plan(args: dict) -> list[list[str]]:
     return commands
 
 
+def index_verdict(rc: int) -> tuple[str, str]:
+    """`git diff --cached --quiet` 的退出码 → 索引里有没有东西可提交。
+
+    只看退出码，不解析 commit 的输出文字：中文 Windows 上 git 那句是本地化的
+    （「无文件要提交，干净的工作区」），英文机器上是 "nothing to commit"，
+    拿字符串判「没东西可提交」在两边必错一边。
+    """
+    if rc == 0:
+        return "empty", "索引里没有新改动 ⇒ 改动大概已经提交过"
+    if rc == 1:
+        return "staged", "索引里有改动 ⇒ 要提交"
+    return "unreadable", f"读不到索引状态（rc={rc}）⇒ 不猜，停下来"
+
+
+def publish_steps(args: dict, branch: str, index: str, message_file: str,
+                  has_pr: bool) -> list[list[str]]:
+    """publish 真正要执行的命令序列；git add 已在探测索引前单独跑过，故这里不列它。
+
+    index 为空时不排 commit：改动已经在分支上提交过是 publish 的正常用法，不是错误，
+    后面的 push / pr create 照旧要跑。
+    """
+    commands: list[list[str]] = []
+    if index != "empty":
+        commands.append(["git", "commit", "-F", message_file])
+    commands.append(["git", "push", "-u", args["remote"], branch])
+    if not has_pr:
+        commands.append([
+            "gh", "pr", "create", "--repo", args["repo"], "--base", args["base"], "--head", branch,
+            "--title", args["title"], "--body-file", args["body_file"] or message_file,
+        ])
+    return commands
+
+
 def publish(args: dict) -> int:
     problems = base_ok(ROOT, args["files"])
     if not problems:
@@ -1515,6 +1553,7 @@ def publish(args: dict) -> int:
         print("dry-run：将执行")
         for command in plan(args):
             print("  " + " ".join(command))
+        print("  索引里没有新改动时会跳过 commit（git diff --cached --quiet 判），照样推送与开 PR")
         return 0
 
     current = git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
@@ -1537,23 +1576,32 @@ def publish(args: dict) -> int:
     if args["body_file"]:
         body = (ROOT / args["body_file"]).read_text(encoding="utf-8")
         message += "\n" + body
+
+    existing = gh(["pr", "list", "--repo", args["repo"], "--head", branch, "--state", "open", "--json", "number"])
+    has_pr = existing.returncode == 0 and existing.stdout.strip() not in ("", "[]")
+    staged = git(["add", "--", *args["files"]])
+    print(f"$ git add -- … rc={staged.returncode}")
+    if staged.returncode != 0:
+        print(staged.stdout[-2000:])
+        return 1
+    # 先问索引里有没有东西，再决定排不排 commit：改动已经在分支上提交过（reset --soft 之后
+    # 再 publish、或提交后补了个说明再 publish）是正常用法，`git commit` 那句本地化输出
+    # 不是错误，不能让整条「提交→推送→开 PR→等 CI→合并」在这里断掉。
+    probe = git(["diff", "--cached", "--quiet"])
+    kind, note = index_verdict(probe.returncode)
+    if kind == "unreadable":
+        print(f"拒绝：{note}")
+        return 1
+    print(f"$ git diff --cached --quiet … rc={probe.returncode} ⇒ {kind}（{note}）")
+    if kind == "empty":
+        print("  跳过 commit，直接把已有提交推上去")
+
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as handle:
         handle.write(message)
         message_file = handle.name
 
-    existing = gh(["pr", "list", "--repo", args["repo"], "--head", branch, "--state", "open", "--json", "number"])
-    has_pr = existing.returncode == 0 and existing.stdout.strip() not in ("", "[]")
-    steps = [
-        ["git", "add", "--", *args["files"]],
-        ["git", "commit", "-F", message_file],
-        ["git", "push", "-u", args["remote"], branch],
-    ]
-    if not has_pr:
-        steps.append([
-            "gh", "pr", "create", "--repo", args["repo"], "--base", args["base"], "--head", branch,
-            "--title", args["title"], "--body-file", args["body_file"] or message_file,
-        ])
-    else:
+    steps = publish_steps(args, branch, kind, message_file, has_pr)
+    if has_pr:
         print("该分支已有 open PR：跳过 create，直接等 CI")
     try:
         for command in steps:
@@ -2726,6 +2774,85 @@ def self_test() -> int:
         args["no_merge"] = True
         check("--no-merge 不出合并", any(c[:3] == ["gh", "pr", "merge"] for c in plan(args)), False)
         check("不做 git add -A", any("-A" in c for c in plan(args)), False)
+        check("索引探测：rc=0 读成空", index_verdict(0)[0], "empty")
+        check("索引探测：rc=0 的读数说明改动大概已提交", "提交" in index_verdict(0)[1], True)
+        check("索引探测：rc=1 读成有东西可提交", index_verdict(1)[0], "staged")
+        check("索引探测：别的退出码不猜", index_verdict(128)[0], "unreadable")
+        check("索引探测：猜不了时把退出码说给对方", "rc=128" in index_verdict(128)[1], True)
+        check("有东西可提交 ⇒ 执行序列排 commit",
+              [c[:2] for c in publish_steps(args, "feat/x", "staged", "<msg>", False)],
+              [["git", "commit"], ["git", "push"], ["gh", "pr"]])
+        check("索引空 ⇒ 不排 commit，但照样推送与开 PR",
+              [c[:2] for c in publish_steps(args, "feat/x", "empty", "<msg>", False)],
+              [["git", "push"], ["gh", "pr"]])
+        check("已有 open PR ⇒ 不再排 create",
+              [c[:2] for c in publish_steps(args, "feat/x", "staged", "<msg>", True)],
+              [["git", "commit"], ["git", "push"]])
+        check("执行序列不重复 add：add 在探测索引之前已经跑过",
+              any(c[:2] == ["git", "add"] for c in publish_steps(args, "feat/x", "staged", "<msg>", False)),
+              False)
+        pub_calls: list[str] = []
+
+        def make_pub_fake(index_rc: int, add_rc: int = 0):
+            def fake_git(gargs):
+                if gargs[:2] == ["add", "--"]:
+                    return subprocess.CompletedProcess(gargs, add_rc, "", "")
+                if gargs[:2] == ["diff", "--cached"]:
+                    return subprocess.CompletedProcess(gargs, index_rc, "", "")
+                if gargs[:1] == ["rev-parse"]:
+                    return subprocess.CompletedProcess(gargs, 0, "feat/x\n", "")
+                if gargs[:1] == ["branch"]:
+                    return subprocess.CompletedProcess(gargs, 0, "* feat/x\n  main\n", "")
+                if gargs[:1] == ["commit"]:
+                    pub_calls.append("commit")
+                    return subprocess.CompletedProcess(gargs, 0, "", "")
+                if gargs[:1] == ["push"]:
+                    pub_calls.append("push")
+                    return subprocess.CompletedProcess(gargs, 0, "", "")
+                return subprocess.CompletedProcess(
+                    gargs, 1, "自测里不该走到的 git 调用：" + " ".join(gargs), "")
+
+            def fake_gh(gargs):
+                if gargs[:2] == ["pr", "list"]:
+                    return subprocess.CompletedProcess(gargs, 0, "[]", "")
+                if gargs[:2] == ["pr", "create"]:
+                    pub_calls.append("create")
+                    return subprocess.CompletedProcess(gargs, 0, "https://github.com/o/r/pull/1\n", "")
+                return subprocess.CompletedProcess(
+                    gargs, 1, "自测里不该走到的 gh 调用：" + " ".join(gargs), "")
+            return fake_git, fake_gh
+
+        pub_keep = {name: globals()[name] for name in
+                    ("git", "gh", "base_ok", "repo_problems", "branch_problems",
+                     "staged_outside", "secret_scan", "watch_and_merge")}
+        try:
+            for name, value in (("base_ok", lambda root, files: []),
+                                ("repo_problems", lambda repo: []),
+                                ("branch_problems", lambda branch: []),
+                                ("staged_outside", lambda root, files: []),
+                                ("secret_scan", lambda root, files: []),
+                                ("watch_and_merge", lambda *a, **k: 0)):
+                globals()[name] = value
+            pub_args = {**args, "body_file": "", "dry_run": False, "no_merge": True}
+            for index_rc, want in ((1, ["commit", "push", "create"]), (0, ["push", "create"])):
+                pub_calls.clear()
+                globals()["git"], globals()["gh"] = make_pub_fake(index_rc)
+                check(f"索引 rc={index_rc} ⇒ publish 跑到底，依次是 {want}",
+                      (publish(dict(pub_args)), list(pub_calls)), (0, want))
+            pub_calls.clear()
+            globals()["git"], globals()["gh"] = make_pub_fake(128)
+            check("索引读不出来 ⇒ publish 拒绝，一条命令都不发",
+                  (publish(dict(pub_args)), list(pub_calls)), (1, []))
+            pub_calls.clear()
+            check("dry-run 不执行：索引读不出来也只列计划",
+                  (publish({**pub_args, "dry_run": True}), list(pub_calls)), (0, []))
+            pub_calls.clear()
+            globals()["git"], globals()["gh"] = make_pub_fake(1, add_rc=128)
+            check("git add 自己没成 ⇒ 不猜它加了什么，一条命令都不发",
+                  (publish(dict(pub_args)), list(pub_calls)), (1, []))
+        finally:
+            for name, value in pub_keep.items():
+                globals()[name] = value
         check("SSH remote 解析", repo_from_url("git@github.com:bfxh/trit.git"), "bfxh/trit")
         check("HTTPS remote 解析", repo_from_url("https://github.com/bfxh/trit-immune"), "bfxh/trit-immune")
         check("认不出的 remote 为空", repo_from_url("file:///tmp/x"), "")

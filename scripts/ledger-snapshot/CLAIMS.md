@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | qoder:f3f2b9f3 | bfxh/trit | scripts/mutation_check.py,scripts/mutants/scripts__mutation_check.py.json,docs/engineering/CI-CD.md,docs/ERRORS.md,.agent/checks/registry.json,CHANGELOG.md | 1796304993 | 240 | A456: 变异门开工前核工作树干净、收尾自证已复原 | 0 |
+| c1 | qoder:f3f2b9f3 | bfxh/trit | scripts/gitflow.py,scripts/mutants/scripts__gitflow.py.json,docs/engineering/CI-CD.md,docs/ERRORS.md,.agent/checks/registry.json,CHANGELOG.md | 1796307593 | 240 | A457: publish 遇到索引为空时跳过 commit 继续推送 | 1 |
