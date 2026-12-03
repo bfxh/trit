@@ -1891,8 +1891,11 @@
       ],
       "scope": [
         "crates/trit-data/src/rewrite/command.rs",
+        "crates/trit-data/src/rewrite/command_run.rs",
+        "crates/trit-data/src/rewrite/command_run_tests.rs",
         "crates/trit-data/src/rewrite/command_tests.rs",
-        "crates/trit-data/tests/rewrite_cli.rs"
+        "crates/trit-data/tests/rewrite_cli.rs",
+        "crates/trit-data/tests/rewrite_cli/support.rs"
       ],
       "since": "2026-12-03",
       "tier": "fast",

@@ -21,6 +21,13 @@
   空输出判定失效、只收第一个字节 ⇒ **断言抓住 8 / 存活 0**（含原有 3 条），每条死在自己点名的测试上，
   无编译红假杀、无崩溃顶绿。`cargo test -p trit-data` 91+7+1+2+4+1 全绿；`cargo clippy -p trit-data --all-targets -D warnings` rc0；
   `scripts/test_surface.py` 绿（新增 3 支测试都在判东西）。
+- CI 第一轮红在 `module budget (god objects)`：上面这些改动给三个文件一共加了 100 行，而那个棘轮**只登记新文件与收紧、
+  永不抬高**（`command.rs` 147、`command_tests.rs` 74、`rewrite_cli.rs` 198 的上限都是历史值）⇒ 本地一片绿、服务端判红。
+  按门自己的话拆而不是抬台账：进程管道执行段 `run_command` 移到 `rewrite/command_run.rs`、进程类用例移到
+  `command_run_tests.rs`、端到端夹具移到 `tests/rewrite_cli/support.rs`；`command.rs` 留一行 `pub use`，
+  `trit_data::rewrite::run_command` 的对外路径一字未动。新文件走 `scripts/module_budget.py --update` 登记（2003→2006 条），
+  5 条 trit-data 变异锚点随之改指 `command_run.rs`（`scripts/mutant_anchors.py` 1863 条 OK）⇒ 复跑**断言抓住 8 / 存活 0**，
+  `cargo test -p trit-data` 与拆分前逐条同数。
 
 ### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
 
