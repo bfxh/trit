@@ -18,6 +18,7 @@ pub struct Fp {
 
 /// 目录下排序后的 `*.png`（A1 与 A2 必须看到同一批文件）。
 pub fn list_pngs(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    trit_fsguard::dir::check_dir(dir, "语料目录")?;
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
         .map_err(|e| format!("读不了 {}: {e}", dir.display()))?
         .filter_map(|e| e.ok())
@@ -30,7 +31,6 @@ pub fn list_pngs(dir: &Path) -> Result<Vec<PathBuf>, String> {
     v.sort();
     Ok(v)
 }
-
 /// 语料指纹：`文件名 文件哈希` 的规范序列再做一次总哈希。
 pub fn fingerprint_pngs(files: &[PathBuf]) -> Result<Fp, String> {
     let mut lines = Vec::with_capacity(files.len());

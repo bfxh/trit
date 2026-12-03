@@ -128,6 +128,19 @@
 - 读数：merge_gate 自测 55→64，变异登记 34→38 ⇒ 38 抓 / 0 存活；对 live main 实测拦 0 条、注意 1 条（人工批准数 = 0）。
 - 见 `docs/ERRORS.md` L195。
 
+### Fixed（gitflow 的自动同步拿过期的本地分支头去 push，一轮合并证据白作废）
+
+- **现象**：`gitflow merge <n> --auto-sync` 的补救和 `pr sync <n> --apply` 都只 `git fetch origin main`，
+  然后 `git merge origin/main` → `git push origin <branch>`。分支被别的会话推过时，前两步在本地都成功，
+  第三步被拒（#1057 实测 rc=1）；报错只说得出「分支不是我们最后写的那一支」，说不出我们该先跟上。
+  走 worktree 那条路径更盲：连分支本身都没 fetch。
+- **改法**：fetch 之后先比 `origin/<branch>` 与本地头再动手。落后 ⇒ `git merge --ff-only origin/<branch>`
+  无分叉跟上再合主干；分叉 ⇒ 判红停手，给出 `git log --oneline HEAD..origin/<branch>` 让人看差距，
+  **不 force-push、不改写历史**；两边一致 ⇒ 命令序列与从前逐字相同，不多跑一条 git。
+- **为什么不用 `--force-with-lease` 收尾**：lease 只保证「远端还是我上次看到的那个」，没看过就等于没看过；
+  这条链的前提是每一步都能自证审的是哪个 commit。用 force 盖掉别人推的提交，等于把两轮证据混成一个 head。
+- **读数**：gitflow 自测 262→266（behind/diverged/same/ffrace 四例）；变异登记 133→136 ⇒ 门复跑 **136 抓 / 0 存活**。
+
 ### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
 
 - **现象**：#1053/#1055/#1057 连续三次卡在 `fmt + clippy + test (macos-latest)=cancel`，其余 30+ 条全绿。

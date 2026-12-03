@@ -244,7 +244,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts/write.rs",
-      "lines": 43
+      "lines": 35
     },
     {
       "file": "crates/trit-build/src/bitplan.rs",
@@ -705,6 +705,10 @@
     {
       "file": "crates/trit-build/tests/build_oracle.rs",
       "lines": 573
+    },
+    {
+      "file": "crates/trit-build/tests/build_out_symlink.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-build/tests/cache_lifecycle.rs",
@@ -3395,6 +3399,10 @@
       "lines": 434
     },
     {
+      "file": "crates/trit-net/tests/calibrate_emit_rules_guard.rs",
+      "lines": 61
+    },
+    {
       "file": "crates/trit-net/tests/cli.rs",
       "lines": 91
     },
@@ -5215,6 +5223,10 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-parts/tests/tex_output_symlink.rs",
+      "lines": 40
+    },
+    {
       "file": "crates/trit-parts/tests/tpm_cout_limit.rs",
       "lines": 24
     },
@@ -6389,6 +6401,14 @@
     {
       "file": "crates/trit-texture/tests/ttx_endpoint_checksum.rs",
       "lines": 34
+    },
+    {
+      "file": "crates/trit-texture/tests/ttx_pack_ancestor.rs",
+      "lines": 62
+    },
+    {
+      "file": "crates/trit-texture/tests/ttx_pack_data_symlink.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-texture/tests/ttx_to_png_ancestor.rs",

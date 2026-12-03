@@ -150,8 +150,8 @@ fn run() -> Result<(), String> {
     let manifest = arg(&argv, "--run-manifest")
         .map(PathBuf::from)
         .unwrap_or_else(|| out.join("pack.manifest.json"));
+    trit_texture::output::reject_symlink(&manifest)?;
     std::fs::write(&manifest, body).map_err(|e| format!("写清单: {e}"))?;
-
     println!(
         "包 {}：{} 张，{:.2} dB，{:.3} bpp，{} 字节；索引 {}；清单 {}",
         out.display(),
