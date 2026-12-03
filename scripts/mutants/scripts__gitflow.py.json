@@ -1147,8 +1147,8 @@
  {
   "name": "gitflow: 重跑不校验 run 落在当前 head 上",
   "file": "scripts/gitflow.py",
-  "old": "        if got != want:",
-  "new": "        if False:",
+  "old": "        if got != want:\n            errs.append(f\"run {run_id}（{name}）的 head 是 {got[:8] or '空'}，当前 PR head 是 \"",
+  "new": "        if False:\n            errs.append(f\"run {run_id}（{name}）的 head 是 {got[:8] or '空'}，当前 PR head 是 \"",
   "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
   "pkg": "scripts/gitflow.py",
   "filter": "",
@@ -1752,8 +1752,8 @@
  {
   "name": "幽灵重跑不核对 run 的 head（重跑的是上一轮、等的是这一轮的绿）",
   "file": "scripts/gitflow.py",
-  "old": "        if got != want:",
-  "new": "        if False:",
+  "old": "        if got != want:\n            errs.append(f\"{hit['name']}：run {hit['run_id']} 的 head 是 {got[:8] or '空'}，当前 PR head \"",
+  "new": "        if False:\n            errs.append(f\"{hit['name']}：run {hit['run_id']} 的 head 是 {got[:8] or '空'}，当前 PR head \"",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
