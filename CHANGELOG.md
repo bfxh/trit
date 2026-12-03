@@ -1,6 +1,25 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（`publish --dry-run` 列的不是要执行的那串：分支名空着，在 main 上也照样列）
+
+- 现象：不带 `--branch` 跑 `gitflow publish --dry-run`，打出来的是 `git push origin HEAD:`、
+  `gh pr checks  --repo bfxh/trit`、`gh pr merge  --squash`——分支名那一格是空的；当前站在 main 上时它照样把
+  这一整套列成计划，而真跑第一刀就会被拒。dry-run 的承诺是「这就是将要执行的东西」，它列的却是另一套。
+- 根因：同一个序列写了两遍。`plan()` 只读 `args["branch"]`，`publish()` 真执行时按 `no_merge` 现拼那三条 gh 行，
+  而分支解析（`rev-parse --abbrev-ref HEAD`）排在 dry-run 出口之后 ⇒ 打印用的还是解析前的空串。自测对 `plan()`
+  只断言第 0/1 条命令，尾部三条 gh 行没人对，所以 356 条全绿照不出来。
+- 改法：分支解析抬成 `resolve_branch(args, current)`（`--branch` 优先 → 否则当前分支 → 在 main/master 上返回空串），
+  空串在 `publish()` 开工处直接拒，话是「当前在主干上，必须给 --branch（不做直接在 main 上提交）」；`plan()`
+  改成 dry-run、自测、真执行共用的唯一一份序列，dry-run 打出的每个分支名都已代入。
+- 读数：`python scripts/gitflow.py --self-test` 356→365（`plan` 里 DELETE 目标与前四条逐字对得上 / 空索引不排
+  commit / 已有 open PR 不排 create / `resolve_branch` 三格 / 不带 `--branch` 的 dry-run 念得出 HEAD 分支 /
+  在 main 上的 dry-run 也返回 1）；`scripts/mutants/scripts__gitflow.py.json` 204→209 ⇒ 门复跑 **209 抓 / 0 存活**。
+  实况 dry-run 现在输出「dry-run：将执行（分支 fix/plan-branch-a460）」再跟七条带分支名的命令。
+- 追加条目时踩到一条：PREFLIGHT 报「`gitflow: 退回 git add -A` 锚点出现 0 次」——本次改写把 `*files` 换成
+  `*args["files"]`，A457 登记的那条锚点跟着源行搬了家。按 L212 就地更新 `old`（名字与 `new` 都不动），不删条目；
+  同一行的「plan 不排显式 add」因此不重复登记。顺手把全仓登记扫了一遍：2007 条锚点，出现次数不是 1 的 0 条。
+
 ### Changed（撤回一条把转述当实测写进去的结论）
 
 - 现象：上一条 §2.3 的"顺带查出"里写了「sparse 范围外改动在全量 checkout 时会被静默覆盖」。发完 PR 自己回读 `trit-vcs` 的 `worktree.rs` 才发现这条不成立。

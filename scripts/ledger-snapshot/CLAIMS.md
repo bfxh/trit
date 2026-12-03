@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | qoder:f3f2b9f3 | bfxh/trit | docs/engineering/VCS-BRANCH-ISSUES.md,CHANGELOG.md | 1796320383 | 240 | A459：撤回 §2.3 一条未被源码支持的推断，改成 pull 门不对称 | 0 |
+| c1 | qoder:f3f2b9f3 | bfxh/trit | scripts/gitflow.py,scripts/mutants/scripts__gitflow.py.json,docs/ERRORS.md,.agent/checks/registry.json,CHANGELOG.md,scripts/ledger-snapshot/CLAIMS.md | 1796322254 | 240 | A460：gitflow 的 plan()/dry-run 与真执行同一份口径 | 0 |
