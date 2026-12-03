@@ -1,6 +1,22 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（跑合并的那份 gitflow.py 自己可能是 17 个 commit 前的：门升级了，合并不知道）
+
+- 现象：队列脚本 `cd` 在 `trit` 那个 worktree 上跑 `gitflow merge`，而那个分支落后 main 17 个 commit。这两天
+  加固的判据——绑 SHA 的服务端合并、合并前复读保护——在那份副本里根本不存在，走的还是 `gh pr merge` 那条旧路径：
+  拿着 GitHub 滞后的 mergeable 缓存判「the base branch policy prohibits the merge」，然后空睡满一个窗口。
+  同期 #1073 从新副本跑，一样报 BLOCKED，却当场 squash 合进 main。两件事的输出格式看不出任何区别。
+- 改法：`gitflow merge` 开工先报一行「门版本」。比的是 blob 而不是 commit：工作区里改了没提交的门正是当下
+  在用的门。与 `origin/main` 那份逐字相同 ⇒ 说一句相同；不同 ⇒ 再用 `git rev-list --count` 的两个方向分说
+  "比 main 旧 N 个 commit / 比 main 新 N 个 / 与 main 分叉 / 同一 commit 但工作区改过"，其中 old 与 diverged
+  额外点名"这份的门不含绑 SHA 合并、合并前复读保护、主干单飞，先把 worktree 跟上 main"。只说话不拦路——
+  这是读数不是新门，拦下来会把合法的叠栈调试全堵死；blob 读不到就说读不到，不猜它和 main 一致。
+- 读数：gitflow 自测 308→316（8 条：一致 / 旧 / 新 / 分叉 / 工作区改动 / main 读不到 / 手上这份读不到 /
+  旧也照样返回状态不拦路）；变异登记 163→171 ⇒ 门复跑 171 抓 / 0 存活。live 三个 worktree 的读数各不相同：`trit` 报
+  old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
+
 ### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
 
 - 现象：#1080 合并后 CI 双红（gitflow 自测 310/312），两条都指 `merge_lock_dir`：Linux 上拿到
