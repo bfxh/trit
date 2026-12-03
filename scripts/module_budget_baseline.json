@@ -5119,6 +5119,10 @@
       "lines": 112
     },
     {
+      "file": "crates/trit-parts/tests/cloud_ply_output_symlink.rs",
+      "lines": 37
+    },
+    {
       "file": "crates/trit-parts/tests/dcn4_channels.rs",
       "lines": 42
     },
