@@ -1,6 +1,22 @@
 # Changelog
 
 ## [Unreleased]
+### Added（`publish` 认得「已经提交过」：没东西可提交不再当致命错误）
+
+- 现象：在已经把改动提交过的分支上跑 `gitflow publish`（`git reset --soft` 之后重来，或提交后又补了文件再跑），
+  它走到 `git commit` 拿到「无文件要提交，干净的工作区」就整条停下 —— 后面的推送、开 PR、等 CI、合并一个都没发生，
+  远端什么也没收到，得人手工补一次 `git push`。
+- 根因：步骤循环把「任何非零退出码」当成失败，而 commit 在没东西可提交时就是返回 1。这格是状态不是错误。
+  判据也不能落在 commit 的输出文字上：中文 Windows 上是「无文件要提交，干净的工作区」，英文机器上是
+  "nothing to commit, working tree clean"，按字符串判两边必错一边。
+- 改法：先按点名的文件 `git add`，再用 `git diff --cached --quiet` 的**退出码**问索引，`index_verdict` 把
+  三格各翻译成一句读数（0=空 / 1=有东西 / 其它=读不出来）；空 ⇒ 执行序列里不排 commit，直接把已有提交推上去
+  并开 PR；读不出来 ⇒ 拒绝并带上 rc，不猜。要执行的序列收进纯函数 `publish_steps`（`git add` 不在里面，
+  因为探测前已经跑过），dry-run 也说明这格口径。
+- 读数：`python scripts/gitflow.py --self-test` 342→356；`scripts/mutants/scripts__gitflow.py.json` 197→204。
+  真实 git 上先把退出码的形状量了一遍（临时仓）：索引 == HEAD ⇒ 0；已 add 的改动与全新文件 add 之后 ⇒ 1；
+  坏目录 ⇒ 128。第 2 格决定了顺序——只看 `git diff HEAD` 会漏掉未跟踪的新文件，所以先 `git add` 再问 `--cached`。
+
 ### Added（门自己说跑到哪儿：被打断的变异门不再冒充「跑完」）
 
 - 现象：把 `mutation_check.py` 放后台再接 `| tail`，报 exit 0 的时候门其实还在跑，工作树停在一个未还原的
