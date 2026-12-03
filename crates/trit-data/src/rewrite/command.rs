@@ -112,8 +112,8 @@ pub fn run_command(
     });
     let err_reader = child.stderr.take().ok_or("stderr: 无管道")?;
     let err_thread = std::thread::spawn(move || {
-        let mut buf = String::new();
-        let _ = BufReader::new(err_reader).read_to_string(&mut buf);
+        let mut buf = Vec::new();
+        let _ = BufReader::new(err_reader).read_to_end(&mut buf);
         buf
     });
     let deadline = Instant::now() + timeout;
@@ -137,7 +137,7 @@ pub fn run_command(
             .code()
             .map(|c| c.to_string())
             .unwrap_or_else(|| "signal".into());
-        return Err(format!("exit: {code} {}", err.trim()));
+        return Err(format!("exit: {code} {}", stderr_text(&err)));
     }
     let out = match String::from_utf8(bytes) {
         Ok(text) => text,
@@ -155,4 +155,16 @@ pub fn run_command(
         return Err("empty: 重写器没有输出".into());
     }
     Ok(out)
+}
+
+/// stderr 只用于诊断，不参与成功判定：非 UTF-8 时保留长度并给替换后的可读片段。
+fn stderr_text(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text.trim().to_string(),
+        Err(_) => format!(
+            "<非 UTF-8 stderr {} 字节> {}",
+            bytes.len(),
+            String::from_utf8_lossy(bytes).trim(),
+        ),
+    }
 }

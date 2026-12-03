@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Fix（trit-data 外部重写器：非 0 退出时的 stderr 不再被静默吞掉）
+
+- 上一条修的是 stdout 那一半；`exit: <code> <stderr>` 这一支仍用 `read_to_string` 读 stderr 并把返回的 Err 丢弃，
+  而 `read_to_string` 解不动时 buf 是空的 ⇒ 重写器恰好崩在编码转换上（最常见的就是 cp936 那类码页问题）时，
+  失败册只剩一个 `exit: 1`——最该看的诊断被吞掉，而它吞掉的原因正是这次失败的原因。
+- 改法：stderr 与 stdout 同口径收字节，再由 `stderr_text` 判：能按 UTF-8 解 ⇒ 原文进详情；解不动 ⇒
+  `<非 UTF-8 stderr N 字节> <替换片段>`，字节数不丢。stderr 只用于诊断，不参与成功判定 ⇒ fail-closed 的三分法一字未动。
+- 反证：`command_tests.rs` 加两支（`exit 3` + 非法字节 ⇒ 详情里带 `<非 UTF-8 stderr 1 字节>`；`exit 3` + `boom` ⇒
+  文本原样进详情）。这两支同时补上了仓里缺失的一角——此前没有任何测试走过「子进程非 0 退出」这条分支。
+  登记表 `scripts/mutants/trit-data.json` 8→10 条（整段吞掉、只留退出码），复跑 **断言抓住 10 / 存活 0**，
+  无编译红假杀、无崩溃顶绿。`cargo test -q -p trit-data --locked` 93+7+1+2+4+1 全绿；
+  `cargo clippy -p trit-data --all-targets -- -D warnings` rc0。
+- 台账：L193 归在 C100 的 `covers` 里（同一条 `cargo test -q -p trit-data --locked` 已足够判红，不另开重复命令的检查）。
+
 ### Fix（trit-data 外部重写器：非 UTF-8 的 stdout 不再冒充「没有输出」）
 
 - 全仓 `cargo test` 在 Windows 上唯一的那支红（`trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`，
