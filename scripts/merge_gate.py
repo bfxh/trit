@@ -118,15 +118,27 @@ def verdict(rows: list[dict], state: str, required: list[str] | None = None) -> 
     return "merge", []
 
 
-def protection_problems(required: list[str], rule: dict, src: str) -> tuple[list[str], list[str]]:
+def protection_problems(required: list[str], rule: dict, src: str,
+                        state: str = "read", is_trunk: bool | None = True) -> tuple[list[str], list[str]]:
     """台账 vs 服务端：点名的门必须真在 `required_status_checks.contexts` 里，且 `strict` 得开。
 
     这两条都是“绿了也不等于 GitHub 拦过”：contexts 少一条 ⇒ 那道门红着也合得进去；
     strict=false ⇒ 审核之后有人再推一刀也照样合（审的 commit ≠ 合进去的 commit）。
     读不到只说话不拦——偶发的 gh 失败不该把别人的合并卡死（和台账同口径）。
     其余保护开关（force-push / 删分支 / 对管理员生效 / 线性历史 / 人工批准）由 `switch_audit` 一起审。
+
+    `state`/`is_trunk` 把“空规则”拆成两种完全不同的事实：`unprotected` 是读到了“这条分支一条保护
+    都没有”——主干上是拆链（GitHub 对合并零拦截，拦），叠栈的中间分支上是常态（说，不拦）；
+    `unreadable` 才是读不到（说，不拦）。混成一条“读不到”，删掉主干的保护规则就等价于把门关掉。
     """
     if not rule:
+        if state == "unprotected" and is_trunk:
+            return [f"{src} ⇒ 主干上一条保护都没有：必需检查、strict、tag 签名、保护开关全都不生效"
+                    "（修：python scripts/gitflow.py branch protect --apply）"], []
+        if state == "unprotected":
+            why = "（叠栈的中间分支本来就这样）" if is_trunk is False else "（默认分支也读不到 ⇒ 不替它猜）"
+            return [], [f"注意：{src} ⇒ base 分支没有保护规则，服务端这轮不拦{why}；"
+                        "红线全靠本地门，服务端的保证要到它合进主干那一跳"]
         return [], ["注意：" + src + " ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]
     status = rule.get("required_status_checks") or {}
     contexts = [str(item).strip() for item in (status.get("contexts") or []) if str(item).strip()]
@@ -174,12 +186,42 @@ def switch_flips(rule: dict) -> list[tuple[str, bool]]:
     return out
 
 
-def switch_enabled(rule: dict, name: str):
+def switch_enabled(rule: dict, name: str) -> bool | None:
     """开关的三态：True/False 是真读数，None 是这份 payload 里没有可读的值（读不到 ≠ 关着）。"""
     node = rule.get(name)
     if not isinstance(node, dict) or not isinstance(node.get("enabled"), bool):
         return None
     return node["enabled"]
+
+
+def switch_reading(rule: dict, name: str) -> str:
+    """给外人看的三态读数 ⇒ "开" / "关" / "读不到"（和 `switch_enabled` 同一句口径）。
+
+    payload 里没这个键不等于服务端没开：印成"关"就是一次伪造读数，而这句话会进合并输出、
+    进 `branch protect` 的状态表，也进 `tag_gate` 的那行说明。
+    """
+    got = switch_enabled(rule, name)
+    return "读不到" if got is None else ("开" if got else "关")
+
+
+def signature_reading(rule: dict) -> str:
+    """`required_signatures` 的三态读数。"""
+    return switch_reading(rule, "required_signatures")
+
+
+def unreadable_carried(rule: dict, sign: bool | None, keep_switches: bool) -> list[str]:
+    """PUT 要“沿用服务端现值”、现值却读不到 ⇒ 点名的键（空 = 可以放心写）。
+
+    PUT 是整份替换：读不到还照默认写下去 = 亲手把 `required_signatures` 关掉，而日志里看起来
+    只是“没改这一项”。`enforce_admins` 有判据表兜底（读不到就写安全值并说清），签名没有
+    “默认安全”可言 ⇒ 停下来让人看一眼，确认要按默认写才 `--force`。
+    """
+    out = []
+    if keep_switches and switch_enabled(rule, "enforce_admins") is None:
+        out.append("enforce_admins")
+    if sign is None and switch_enabled(rule, "required_signatures") is None:
+        out.append("required_signatures")
+    return out
 
 
 def switch_audit(rule: dict, src: str) -> tuple[list[str], list[str]]:
@@ -295,7 +337,7 @@ def tag_enforce(require_signed_tags: bool, rule: dict) -> bool:
     开了之后也不是一把死门：历史那几个未签名 tag 由 `.github/legacy-unsigned-tags.txt` 交代，
     见 `tag_gate` 的 `legacy`。
     """
-    return require_signed_tags or bool((rule.get("required_signatures") or {}).get("enabled"))
+    return require_signed_tags or bool(switch_enabled(rule, "required_signatures"))
 
 
 def protection_gap_pass(flag: bool) -> str:
@@ -468,6 +510,21 @@ def self_test() -> int:
     check("保护读不到 ⇒ 只说话不拦",
           protection_problems(["CI"], {}, "R 读不到"),
           ([], ["注意：R 读不到 ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]))
+    check("分支没保护且 base 是主干 ⇒ 拦（404 有两种，删掉保护是读得到的事实）",
+          protection_problems(["CI"], {}, "R", "unprotected", True)[0],
+          ["R ⇒ 主干上一条保护都没有：必需检查、strict、tag 签名、保护开关全都不生效"
+           "（修：python scripts/gitflow.py branch protect --apply）"])
+    check("分支没保护但 base 是叠栈分支 ⇒ 说清楚这轮服务端不拦，不拦",
+          protection_problems(["CI"], {}, "R", "unprotected", False)[0], [])
+    check("签名开关的读数三态：payload 没带 ≠ 服务端关着",
+          (signature_reading({}), signature_reading(rule_ok(required_signatures={"enabled": False})),
+           signature_reading(rule_ok(required_signatures={"enabled": True}))), ("读不到", "关", "开"))
+    check("要沿用的现值读不到 ⇒ 点名；显式给了值就不存在沿用",
+          (unreadable_carried({}, None, False), unreadable_carried({}, True, False),
+           unreadable_carried(rule_ok(required_signatures={"enabled": False}), None, False)),
+          (["required_signatures"], [], []))
+    check("--keep-server-switches 要保留的现值压根读不到 ⇒ 也点名（不保留就是静默写默认）",
+          unreadable_carried({}, None, True), ["enforce_admins", "required_signatures"])
     check("base 读得到 ⇒ 不用声明", server_note_src("main"), "")
     check("base 读不到 ⇒ 声明服务端那半边没审",
           "服务端那半边" in server_note_src(""), True)

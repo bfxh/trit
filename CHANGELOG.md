@@ -1,6 +1,25 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（base 分支没了保护规则只换来一句"读不到"：服务端那半边被 404 静默撤掉）
+
+- 现象：`server_evidence` 对保护规则只分一个岔——GET 拿到 JSON 就审，拿不到就当"读不到"发一条注意。
+  GitHub 对"这条分支一条规则都没有"和"这个 token 没权限看"返回同一个 404，于是撤掉 main 的保护等于
+  把服务端这半条链关掉，而输出里只剩一句"这轮没验服务端拦不拦"。A443 的合并前复读走同一条路径，
+  复读也只是把同一句注意再说一遍。
+- 改法：`protection_evidence` 改成三态读数（`read` / `unprotected` / `unreadable`）并带 `is_trunk`——
+  404 之后再读 `GET /branches/{ref}` 的 `protected`，只有读到 `False` 才判"没保护"，是不是主干再问一次
+  `GET /repos/{repo}`。`protection_problems` 据此分三种话：主干 + 没保护 ⇒ 判红并点名
+  `branch protect --apply`；叠栈的中间分支 + 没保护 ⇒ 说清"服务端这轮不拦，红线全靠本地门"；读不到 ⇒ 只说不拦。
+  修法命令也补成真能修：`branch protect --apply` 遇到没保护的分支真去 PUT 新建（`create=True`，
+  没有现值可沿用 ⇒ 按 `SAFE_SWITCHES` 判据表写并逐值回读核对），从前是打印一句提示然后返回 0。
+  顺带把"读不到不替你猜"推进写入侧与显示侧：`enforce_admins` 读不到时写判据表的安全值，
+  `required_signatures` 读不到又没点名 ⇒ `unreadable_carried` 拒写（要 `--force` 才按默认写下去），
+  状态表用 `switch_reading` 印"开/关/读不到"，`tag_enforce` 不再对裸 bool 的 payload 抛异常。
+- 读数：gitflow 自测 271→291、merge_gate 自测 67→72；变异登记 gitflow 140→147、merge_gate 41→45 ⇒
+  复跑 147 抓 / 0 存活、45 抓 / 0 存活（9 条老锚点因源行搬家重定位，条目一条没删）。live 双向：
+  `bfxh/trit:main` 仍是 拦 0 / 注意 1，叠栈 base 报"没有保护规则"而不是"读不到"。见 `docs/ERRORS.md` L198。
+
 ### Fixed（合并等待器拿 40 分钟前的服务端读数放行：保护在等 CI 期间被改就看不见）
 
 - 现象：`watch_and_merge` 的服务端证据由 `server_read` 缓存，一次命令只读一遍——注释写的是

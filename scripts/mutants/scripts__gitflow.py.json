@@ -56,7 +56,7 @@
  {
   "name": "gitflow: enforce_admins 送 GET 的原对象而不是布尔",
   "file": "scripts/gitflow.py",
-  "old": "        \"enforce_admins\": bool((rule.get(\"enforce_admins\") or {}).get(\"enabled\", False)),",
+  "old": "        \"enforce_admins\": (bool(admins) if admins is not None\n                           else merge_gate.SAFE_SWITCHES[\"enforce_admins\"]),",
   "new": "        \"enforce_admins\": rule.get(\"enforce_admins\") or False,",
   "pkg": "scripts/gitflow.py",
   "filter": "",
@@ -506,8 +506,8 @@
  {
   "name": "gitflow: dry-run 也发命令（没让确认就动远端）",
   "file": "scripts/gitflow.py",
-  "old": "        if not apply_changes:",
-  "new": "        if apply_changes:",
+  "old": "    for step in repair_plan(orphans):\n        if not apply_changes:",
+  "new": "    for step in repair_plan(orphans):\n        if apply_changes:",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -974,8 +974,8 @@
  {
   "name": "gitflow: required_signatures 状态一律说成开（读数失真）",
   "file": "scripts/gitflow.py",
-  "old": "    sig_state = \"读不到\" if not rule else (\"开\" if merge_gate.tag_enforce(False, rule) else \"关\")",
-  "new": "    sig_state = \"读不到\" if not rule else \"开\"",
+  "old": "    sig_state = merge_gate.signature_reading(rule)",
+  "new": "    sig_state = \"开\"",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1082,8 +1082,8 @@
  {
   "name": "gitflow: PUT 里的签名开关不吃显式口径",
   "file": "scripts/gitflow.py",
-  "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
-  "new": "        \"required_signatures\": kept,",
+  "old": "        \"required_signatures\": bool(kept) if sign is None else bool(sign),",
+  "new": "        \"required_signatures\": bool(kept),",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1091,8 +1091,8 @@
  {
   "name": "gitflow: 不点名时把服务端签名开关重置成关",
   "file": "scripts/gitflow.py",
-  "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
-  "new": "        \"required_signatures\": bool(sign),",
+  "old": "        \"required_signatures\": bool(kept) if sign is None else bool(sign),",
+  "new": "        \"required_signatures\": bool(sign) if sign is not None else False,",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1118,8 +1118,8 @@
  {
   "name": "gitflow: 签名开关按 GET 的形状送回 PUT（GitHub 整份 422）",
   "file": "scripts/gitflow.py",
-  "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
-  "new": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
+  "old": "        \"required_signatures\": bool(kept) if sign is None else bool(sign),",
+  "new": "        \"required_signatures\": {\"enabled\": bool(kept) if sign is None else bool(sign)},",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1217,7 +1217,7 @@
  {
   "name": "gitflow: 不计算翻脸清单（dry-run 不说、写完也不核对）",
   "file": "scripts/gitflow.py",
-  "old": "    flips = [] if keep_switches else merge_gate.switch_flips(rule)",
+  "old": "    flips = (sorted(merge_gate.SAFE_SWITCHES.items()) if create\n             else [] if keep_switches else merge_gate.switch_flips(rule))",
   "new": "    flips = []",
   "note": "写之前不点名改了什么，写之后没有核对依据",
   "pkg": "scripts/gitflow.py",
@@ -1270,6 +1270,76 @@
   "old": "                server_read = False",
   "new": "                pass",
   "note": "重审变成空转：整轮等到超时，仍然没说清是服务端改了",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 保护 404 一律当“读不到”（删掉保护 = 把门降成一句注意）",
+  "file": "scripts/gitflow.py",
+  "old": "        if shown.returncode != 0 or not isinstance(protected, bool):",
+  "new": "        if True:",
+  "note": "unprotected 这个读数永远拿不到 ⇒ 主干无保护不拦、复读也抓不到删规则那一种",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 分支说受保护也当成没保护（把无权读规则说成门不存在）",
+  "file": "scripts/gitflow.py",
+  "old": "        if protected:",
+  "new": "        if False:",
+  "note": "token 无权的一次抖动就变成“主干没保护”判红，别人的合并被平白卡死",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 没保护时不认主干（谁都没保护就都不拦）",
+  "file": "scripts/gitflow.py",
+  "old": "                (ref == trunk) if trunk else None)",
+  "new": "                None)",
+  "note": "主干那条拦降到“注意”，绕开服务端那半边只剩删规则一下",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 沿用现值读不到也照写（PUT 顺手关掉签名门）",
+  "file": "scripts/gitflow.py",
+  "old": "    blind = [] if create else merge_gate.unreadable_carried(rule, sign, keep_switches)",
+  "new": "    blind = []",
+  "note": "branch protect --apply 在形状不认识时把 required_signatures 写成关，日志里像什么都没发生",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 新建保护时不写判据表的开关",
+  "file": "scripts/gitflow.py",
+  "old": "        for name, safe in sorted(merge_gate.SAFE_SWITCHES.items()):",
+  "new": "        for name, safe in ():",
+  "note": "新建出来的保护 enforce_admins=关 ⇒ 门修好了但对管理员不成立",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 新建保护后不核对开关（PUT 200 就当写成了）",
+  "file": "scripts/gitflow.py",
+  "old": "    flips = (sorted(merge_gate.SAFE_SWITCHES.items()) if create",
+  "new": "    flips = ([] if create",
+  "note": "写没写进去没人看，修法命令退化成一次自我安慰",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 没保护的分支上 branch protect 什么都不做",
+  "file": "scripts/gitflow.py",
+  "old": "    if not protected:",
+  "new": "    if False:",
+  "note": "合并侧判红给出的修法在真分支上不建保护 ⇒ 报而不修，缺口永久留着",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
