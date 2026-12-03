@@ -1853,7 +1853,16 @@
       "title": "gitflow 自测（含 branch protect 的 PUT payload 形状：required_signatures 必须是布尔）",
       "kind": "cmd",
       "covers": [
-        "L187"
+        "L187",
+        "L196",
+        "L197",
+        "L198",
+        "L199",
+        "L200",
+        "L201",
+        "L202",
+        "L203",
+        "L205"
       ],
       "scope": [
         "scripts/gitflow.py"
@@ -1897,6 +1906,43 @@
       "tier": "fast",
       "added": "2026-12-03T07:35:35+08:00",
       "run": "python scripts/mutant_anchors.py",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C101",
+      "title": "merge_gate 自测（台账↔服务端对账：contexts/strict/tag 签名/保护开关）",
+      "kind": "cmd",
+      "covers": [
+        "L195",
+        "L196",
+        "L198",
+        "L200"
+      ],
+      "scope": [
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T08:42:49+08:00",
+      "run": "python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C102",
+      "title": "json-union 驱动自测（三本棘轮 + 两本追加型台账三方并 + 真起 git 仓接线）",
+      "kind": "cmd",
+      "covers": [
+        "L204"
+      ],
+      "scope": [
+        "scripts/merge_json_union.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T15:50:42+08:00",
+      "run": "python scripts/merge_json_union.py --self-test",
       "shell": "bash",
       "expect_exit": 0
     }

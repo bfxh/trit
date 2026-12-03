@@ -25,7 +25,7 @@
 | 分支基线漂移 | PR 里混进别人的提交，`main..HEAD` 变空 | 同上 §1.5 | P0 |
 | 合并没有串行 | 两个 PR 分别绿，先后合并后 main 红 | 现有 MERGE-POLICY 只规定验证，不规定合并队列 | P0 |
 | 巨型文件/生成文件 | 一个文件几千行，任何改动都撞 | 仓库已有大量单文件模块和台账 | P1 |
-| 追加型文件被改写 | CHANGELOG、baseline 每次 main 前进就冲突 | `.gitattributes` 已用 `merge=union` / `json-union`，但只覆盖部分文件 | P1 |
+| 追加型文件被改写 | CHANGELOG、baseline 每次 main 前进就冲突 | `.gitattributes` 已用 `merge=union` / `json-union`：CHANGELOG、三本棘轮 baseline、`scripts/mutants/*.json`、`.agent/checks/registry.json` 都走 `scripts/merge_json_union.py`；文档表格与源码仍靠手工 | P1 |
 | 锁文件/格式化 | `Cargo.lock`、`cargo fmt` 互相覆盖 | 常见 | P1 |
 | 语义冲突 | 两边都能合并，但合起来行为错 | 目前无结构化合并 | P2 |
 
@@ -134,7 +134,7 @@ git merge-tree --write-tree origin/main HEAD
 |---|---|---|
 | 源码 `.rs` / `.py` / `.ts` | 正常 merge，不 union | union 会把两边冲突代码都留下 |
 | `CHANGELOG.md` | `merge=union` | 只允许在顶部追加整块；现有规则保留 |
-| `scripts/*baseline.json` | `merge=json-union` | 已有确定性驱动；测试面 max、预算 min |
+| `scripts/*baseline.json`、`scripts/mutants/*.json`、`.agent/checks/registry.json` | `merge=json-union` | 驱动 `scripts/merge_json_union.py`：棘轮取 max/min；追加型清单按 name/id 三方并，判不清留给冲突 |
 | 生成文件 | 不提交，或 `linguist-generated` + CI 校验 | 生成物冲突没有语义，直接重生成 |
 | `Cargo.lock` | 不手工合 | 冲突时取一侧后 `cargo check` 重生成；指定一个 owner |
 | 二进制/数据库 | 不进 Git | `.wal`、`.sqlite`、CAS chunk、编译产物数据库都不提交 |
