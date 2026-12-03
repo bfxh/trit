@@ -1,6 +1,76 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（合并超时只留一句"约 40 分钟"：等轮数、试合次数、head 动几刀、同步用几次全丢了）
+
+- 现象：`gitflow merge` 跑满等待窗口后打的是 `合并超时（约 40 分钟）` 加最后一句 `reason`。叠栈 PR
+  上连撞两次（#1071/#1073）时分不清是"检查没绿"、"服务端拒了"还是"主干一直在动"，而这四件事循环里
+  都读过、只是没往汇总里带。`--auto-sync` 把 2 次额度刷光后落到同一条路径时，回执也一样——看的人
+  只剩"再抬额度再跑一次"这一条直觉，而那正是把活锁养深的做法。
+- 改法：超时出口改成带读数的诊断。一行汇总四个计数（等检查 N 轮 / 真试过合并 M 次 / head 被主干带着
+  动了 K 刀 / 自动同步用掉 S 次），再复述最后一轮 `green_audit(rows, required)` 点名的必需检查（哪条没
+  跑、哪条不在清单里），最后把服务端最后一次拒的原话贴出来。补救话术按读数分叉：head 动过 ⇒ 等主干
+  安静再跑一次或由人来合；必需检查压根没跑 ⇒ 去 `ci.yml` 与台账对账。并写死一句"别抬同步额度"——
+  多刷的 merge commit 只会让主干动得更快。计数落在 `watch_and_merge` 的 `waited`/`tried`/`head_moves`/
+  `syncs_used`/`last_refuse` 上，不改任何判定：判绿判红的口径与从前逐字相同。
+- 读数：gitflow 自测 291→295（4 条新夹具分别钉住四个计数与必需检查点名）；变异登记 147→152，2 条老
+  锚点因插入行搬家重定位（条目一条没删）；首轮复跑 151 抓 / 1 存活——活下来的那条是"超时不转述服务端
+  最后一次拒的原话"，因为断言只查那句话在不在输出里，而中途的"合并暂时失败"里也有它；改成断言带标签的
+  整句后复跑 152 抓 / 0 存活。merge_gate 未改（72/72、45 抓 / 0 存活沿用）。见
+  `docs/ERRORS.md` L199。
+
+### Fixed（base 分支没了保护规则只换来一句"读不到"：服务端那半边被 404 静默撤掉）
+
+- 现象：`server_evidence` 对保护规则只分一个岔——GET 拿到 JSON 就审，拿不到就当"读不到"发一条注意。
+  GitHub 对"这条分支一条规则都没有"和"这个 token 没权限看"返回同一个 404，于是撤掉 main 的保护等于
+  把服务端这半条链关掉，而输出里只剩一句"这轮没验服务端拦不拦"。A443 的合并前复读走同一条路径，
+  复读也只是把同一句注意再说一遍。
+- 改法：`protection_evidence` 改成三态读数（`read` / `unprotected` / `unreadable`）并带 `is_trunk`——
+  404 之后再读 `GET /branches/{ref}` 的 `protected`，只有读到 `False` 才判"没保护"，是不是主干再问一次
+  `GET /repos/{repo}`。`protection_problems` 据此分三种话：主干 + 没保护 ⇒ 判红并点名
+  `branch protect --apply`；叠栈的中间分支 + 没保护 ⇒ 说清"服务端这轮不拦，红线全靠本地门"；读不到 ⇒ 只说不拦。
+  修法命令也补成真能修：`branch protect --apply` 遇到没保护的分支真去 PUT 新建（`create=True`，
+  没有现值可沿用 ⇒ 按 `SAFE_SWITCHES` 判据表写并逐值回读核对），从前是打印一句提示然后返回 0。
+  顺带把"读不到不替你猜"推进写入侧与显示侧：`enforce_admins` 读不到时写判据表的安全值，
+  `required_signatures` 读不到又没点名 ⇒ `unreadable_carried` 拒写（要 `--force` 才按默认写下去），
+  状态表用 `switch_reading` 印"开/关/读不到"，`tag_enforce` 不再对裸 bool 的 payload 抛异常。
+- 读数：gitflow 自测 271→291、merge_gate 自测 67→72；变异登记 gitflow 140→147、merge_gate 41→45 ⇒
+  复跑 147 抓 / 0 存活、45 抓 / 0 存活（9 条老锚点因源行搬家重定位，条目一条没删）。live 双向：
+  `bfxh/trit:main` 仍是 拦 0 / 注意 1，叠栈 base 报"没有保护规则"而不是"读不到"。见 `docs/ERRORS.md` L198。
+
+### Fixed（合并等待器拿 40 分钟前的服务端读数放行：保护在等 CI 期间被改就看不见）
+
+- 现象：`watch_and_merge` 的服务端证据由 `server_read` 缓存，一次命令只读一遍——注释写的是
+  "保护不会在等 CI 的半小时里自己变"。等待器一跑就是 30-40 分钟，其间有人撤掉 `required_status_checks`
+  或翻掉保护开关，合并照旧放行。A440/A442 之后服务端事实已经是判据的一部分，这个假设就漏了。
+- 改法：真要合并的那一刻复读一次 `protection_evidence` + `protection_problems`（只复读保护这一份，
+  tag 那半边要打好几次 gh，不重跑）。抓到就打印"等 CI 期间改了保护规则"、把 `server_read` 复位让下一轮重审，
+  不在旧缓存上继续判。`--allow-protection-gap` 那条路径不复读——已经声明"知道服务端没拦仍然合"，再复读只是自我矛盾。
+- 读数：gitflow 自测 270→271（钉住保护一共被读 3 次，且重审那遍真重读了服务端）；变异登记 137→140 ⇒ 复跑 140 抓 / 0 存活；
+  live 合并路径每条只多一次 `gh api .../protection`（<1 秒）。见 `docs/ERRORS.md` L197。
+### Fixed（`branch protect --apply` 是保护开关缺口的修法，却把坏值原样送回服务端）
+
+- 现象：L195 那道门报得出 `allow_force_pushes` / `allow_deletions` / `enforce_admins` 翻了脸，
+  但它给的修法命令 PUT 时这三个值一律沿用服务端现值 ⇒ 报而不修，一次翻转就能永久留在 main 上。
+- 改法：安全值表收成一份（`merge_gate.SAFE_SWITCHES`，由判据表 `SWITCH_BLOCK` 推出，判据与修法同源）；
+  `build_protection_body` 只在"读到的是坏值"时写成安全值——读不到的不动，happy path 的 PUT payload 与从前逐字相同；
+  写了就回读整份 protection 核对（PUT 200 不等于生效），不一致判红并给回滚点；`--apply --dry-run` 与现状态报告都点名。
+  例外走 `--keep-server-switches`。
+- 为什么默认改而不是默认不动：这条命令的全部意义是"把服务端该有的样子写上去"。沿用现值等于把
+  一次 `gh api -X PATCH` 的破坏当成既成事实，每一轮合并都得重报同一个缺口。
+- 读数：gitflow 自测 262→270、merge_gate 自测 64→67（安全值表与翻脸清单落在 `merge_gate.py`，
+  纯判据不进已 3600 行的 gitflow 单文件）；变异登记 133→137 / 34→41 ⇒ 复跑 137 抓 / 0 存活、41 抓 / 0 存活；
+  对 live `bfxh/trit:main` 实测翻脸清单为空。见 `docs/ERRORS.md` L196。
+### Fixed（merge_gate 只审服务端两个开关，其余五个保护位从没对账过）
+
+- 现象：`gitflow merge` 前的服务端对账只看 `required_status_checks` 的 contexts 与 strict；origin/main 的
+  `allow_force_pushes`/`allow_deletions`/`enforce_admins`/`required_linear_history`/`required_pull_request_reviews`
+  一个都不验。同时 `merge_gate.py --self-test` 的 64 支自测不在任何常跑检查里，红绿无人知。
+- 改法：新增 `switch_audit()`——前三个开关判**拦**（都直接拆"审过的 commit 就是合进去的 commit"这条链，
+  且 `branch protect --apply` 走 PUT 会沿用服务端现值，翻脸后不会自愈），后两个判**注意**（弱化但不拆证据）；
+  键缺失或 `enabled` 非布尔归入"读不到"点名，不猜值也不拦。新登记 C101 专门跑 merge_gate 自测。
+- 读数：merge_gate 自测 55→64，变异登记 34→38 ⇒ 38 抓 / 0 存活；对 live main 实测拦 0 条、注意 1 条（人工批准数 = 0）。
+- 见 `docs/ERRORS.md` L195。
 
 ### Fixed（gitflow 的自动同步拿过期的本地分支头去 push，一轮合并证据白作废）
 

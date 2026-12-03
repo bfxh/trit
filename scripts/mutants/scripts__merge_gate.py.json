@@ -137,8 +137,8 @@
  {
   "name": "merge_gate: 保护规则读不到时进正文（把无权/没设当没要求）",
   "file": "scripts/merge_gate.py",
-  "old": "    if not rule:\n        return [], [\"注意：\"",
-  "new": "    if rule:\n        return [], [\"注意：\"",
+  "old": "    if not rule:\n        if state == \"unprotected\" and is_trunk:",
+  "new": "    if rule:\n        if state == \"unprotected\" and is_trunk:",
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
@@ -173,7 +173,7 @@
  {
   "name": "merge_gate: 服务端开了 required_signatures 也不当硬门",
   "file": "scripts/merge_gate.py",
-  "old": "    return require_signed_tags or bool((rule.get(\"required_signatures\") or {}).get(\"enabled\"))",
+  "old": "    return require_signed_tags or bool(switch_enabled(rule, \"required_signatures\"))",
   "new": "    return require_signed_tags",
   "pkg": "scripts/merge_gate.py",
   "filter": "",
@@ -305,6 +305,112 @@
   "old": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in capacity_rows(rows)]",
   "new": "    return [(row.get(\"name\") or \"\").strip() or \"(无名检查)\" for row in rows]",
   "note": "fail/pending 也算容量 ⇒ 调用方拿重跑掩盖真红",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 保护开关整段不审（翻脸没人报）",
+  "file": "scripts/merge_gate.py",
+  "old": "    for name, safe, harm in SWITCH_BLOCK:",
+  "new": "    for name, safe, harm in ():",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 开关值与安全值不符也放行",
+  "file": "scripts/merge_gate.py",
+  "old": "        elif got != safe:",
+  "new": "        elif False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 线性历史关了不说（弱化只该注意，但不能没有读数）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if linear is False:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 读不到的开关不点名（把没验当成没问题）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if unread:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 安全值表与判据表脱钩（修法读另一份值）",
+  "file": "scripts/merge_gate.py",
+  "old": "SAFE_SWITCHES = {name: safe for name, safe, _ in SWITCH_BLOCK}",
+  "new": "SAFE_SWITCHES = {}",
+  "note": "判据照拦但 gitflow 无从翻值 ⇒ 两边各自演进，最终门说拦、命令说不动",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 翻脸清单永远为空（修法命令报而不修）",
+  "file": "scripts/merge_gate.py",
+  "old": "        if got is not None and got != safe:",
+  "new": "        if False:",
+  "note": "switch_audit 照拦，但 branch protect 拿不到清单 ⇒ 坏值永久留在服务端",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 翻脸清单不遍历安全值表",
+  "file": "scripts/merge_gate.py",
+  "old": "    for name, safe in sorted(SAFE_SWITCHES.items()):",
+  "new": "    for name, safe in ():",
+  "note": "整段清单生成删空，等价于上一条但走的是循环入口",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 主干没保护也只当“读不到”（不拦）",
+  "file": "scripts/merge_gate.py",
+  "old": "        if state == \"unprotected\" and is_trunk:",
+  "new": "        if False:",
+  "note": "删保护成为绕过服务端半边那扇门的正门",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: keep-server-switches 下读不到也说不清",
+  "file": "scripts/merge_gate.py",
+  "old": "    if keep_switches and switch_enabled(rule, \"enforce_admins\") is None:",
+  "new": "    if False:",
+  "note": "“保留现值”变成把现值写成默认关，且没人报名",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 要沿用的签名现值读不到也放行",
+  "file": "scripts/merge_gate.py",
+  "old": "    if sign is None and switch_enabled(rule, \"required_signatures\") is None:",
+  "new": "    if False:",
+  "note": "一次 payload 形状变化就能静默关掉签名要求",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 开关读数把“读不到”印成“关”",
+  "file": "scripts/merge_gate.py",
+  "old": "    return \"读不到\" if got is None else (\"开\" if got else \"关\")",
+  "new": "    return \"关\"",
+  "note": "伪造读数：合并输出与 branch protect 都说服务端没要求，其实没读到",
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"

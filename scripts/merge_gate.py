@@ -118,14 +118,27 @@ def verdict(rows: list[dict], state: str, required: list[str] | None = None) -> 
     return "merge", []
 
 
-def protection_problems(required: list[str], rule: dict, src: str) -> tuple[list[str], list[str]]:
+def protection_problems(required: list[str], rule: dict, src: str,
+                        state: str = "read", is_trunk: bool | None = True) -> tuple[list[str], list[str]]:
     """台账 vs 服务端：点名的门必须真在 `required_status_checks.contexts` 里，且 `strict` 得开。
 
     这两条都是“绿了也不等于 GitHub 拦过”：contexts 少一条 ⇒ 那道门红着也合得进去；
     strict=false ⇒ 审核之后有人再推一刀也照样合（审的 commit ≠ 合进去的 commit）。
     读不到只说话不拦——偶发的 gh 失败不该把别人的合并卡死（和台账同口径）。
+    其余保护开关（force-push / 删分支 / 对管理员生效 / 线性历史 / 人工批准）由 `switch_audit` 一起审。
+
+    `state`/`is_trunk` 把“空规则”拆成两种完全不同的事实：`unprotected` 是读到了“这条分支一条保护
+    都没有”——主干上是拆链（GitHub 对合并零拦截，拦），叠栈的中间分支上是常态（说，不拦）；
+    `unreadable` 才是读不到（说，不拦）。混成一条“读不到”，删掉主干的保护规则就等价于把门关掉。
     """
     if not rule:
+        if state == "unprotected" and is_trunk:
+            return [f"{src} ⇒ 主干上一条保护都没有：必需检查、strict、tag 签名、保护开关全都不生效"
+                    "（修：python scripts/gitflow.py branch protect --apply）"], []
+        if state == "unprotected":
+            why = "（叠栈的中间分支本来就这样）" if is_trunk is False else "（默认分支也读不到 ⇒ 不替它猜）"
+            return [], [f"注意：{src} ⇒ base 分支没有保护规则，服务端这轮不拦{why}；"
+                        "红线全靠本地门，服务端的保证要到它合进主干那一跳"]
         return [], ["注意：" + src + " ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]
     status = rule.get("required_status_checks") or {}
     contexts = [str(item).strip() for item in (status.get("contexts") or []) if str(item).strip()]
@@ -140,7 +153,108 @@ def protection_problems(required: list[str], rule: dict, src: str) -> tuple[list
                                 "（修：python scripts/gitflow.py branch protect --apply）")
     if not bool(status.get("strict")):
         problems.append(f"{src} 的 strict=false ⇒ 分支落后主干也能合（审的 commit ≠ 合进去的 commit）")
-    notes = [] if required else [f"台账为空 ⇒ 服务端覆盖度无从比对（保护里有 {len(contexts)} 条）"]
+    switch_problems, switch_notes = switch_audit(rule, src)
+    problems += switch_problems
+    notes = ([] if required else [f"台账为空 ⇒ 服务端覆盖度无从比对（保护里有 {len(contexts)} 条）"])
+    return problems, notes + switch_notes
+
+
+# 拦的三条都在“拆证据链”上：能换 head、能删分支、能对管理员失效。
+# 注意的两条只是弱化历史形状/人工把关，拦错一次就是一次白等的合并，所以只说话。
+SWITCH_BLOCK = (
+    ("allow_force_pushes", False, "审过的 commit 能在合并前被换掉（绑 SHA 那笔证据整轮作废）"),
+    ("allow_deletions", False, "base 分支连它指向的 tag 可以一次删掉（回退点没了）"),
+    ("enforce_admins", True, "带 admin 身份能绕过全部必需检查 ⇒ 这条链对管理员不成立"),
+)
+
+# 同一张表给两个方向用：`switch_audit` 拿它判红，gitflow 的 `branch protect --apply` 拿它把值翻回来。
+# 分成两份副本迟早会漂——门说拦、修法说不动，就是自己造矛盾。
+SAFE_SWITCHES = {name: safe for name, safe, _ in SWITCH_BLOCK}
+
+
+def switch_flips(rule: dict) -> list[tuple[str, bool]]:
+    """服务端读得到、又明显不安全的保护开关 ⇒ 修法命令该把它们翻回安全值。
+
+    判据与修法用同一个清单：`switch_audit` 拿它拦，`gitflow branch protect --apply` 拿它写 PUT。
+    读不到的不进清单——那是 payload 形状变了，不是有人翻脸，这里不替服务端猜值。
+    """
+    out: list[tuple[str, bool]] = []
+    for name, safe in sorted(SAFE_SWITCHES.items()):
+        got = switch_enabled(rule, name)
+        if got is not None and got != safe:
+            out.append((name, safe))
+    return out
+
+
+def switch_enabled(rule: dict, name: str) -> bool | None:
+    """开关的三态：True/False 是真读数，None 是这份 payload 里没有可读的值（读不到 ≠ 关着）。"""
+    node = rule.get(name)
+    if not isinstance(node, dict) or not isinstance(node.get("enabled"), bool):
+        return None
+    return node["enabled"]
+
+
+def switch_reading(rule: dict, name: str) -> str:
+    """给外人看的三态读数 ⇒ "开" / "关" / "读不到"（和 `switch_enabled` 同一句口径）。
+
+    payload 里没这个键不等于服务端没开：印成"关"就是一次伪造读数，而这句话会进合并输出、
+    进 `branch protect` 的状态表，也进 `tag_gate` 的那行说明。
+    """
+    got = switch_enabled(rule, name)
+    return "读不到" if got is None else ("开" if got else "关")
+
+
+def signature_reading(rule: dict) -> str:
+    """`required_signatures` 的三态读数。"""
+    return switch_reading(rule, "required_signatures")
+
+
+def unreadable_carried(rule: dict, sign: bool | None, keep_switches: bool) -> list[str]:
+    """PUT 要“沿用服务端现值”、现值却读不到 ⇒ 点名的键（空 = 可以放心写）。
+
+    PUT 是整份替换：读不到还照默认写下去 = 亲手把 `required_signatures` 关掉，而日志里看起来
+    只是“没改这一项”。`enforce_admins` 有判据表兜底（读不到就写安全值并说清），签名没有
+    “默认安全”可言 ⇒ 停下来让人看一眼，确认要按默认写才 `--force`。
+    """
+    out = []
+    if keep_switches and switch_enabled(rule, "enforce_admins") is None:
+        out.append("enforce_admins")
+    if sign is None and switch_enabled(rule, "required_signatures") is None:
+        out.append("required_signatures")
+    return out
+
+
+def switch_audit(rule: dict, src: str) -> tuple[list[str], list[str]]:
+    """保护开关的对账：值翻了脸就拦，形状不认识就说话，不猜。"""
+    problems: list[str] = []
+    notes: list[str] = []
+    unread: list[str] = []
+    for name, safe, harm in SWITCH_BLOCK:
+        got = switch_enabled(rule, name)
+        if got is None:
+            unread.append(name)
+        elif got != safe:
+            problems.append(f"{src} 的 {name}={'开' if got else '关'} ⇒ {harm}"
+                            "（修：`python scripts/gitflow.py branch protect --apply` 会把这三个开关一并翻回安全值，"
+                            "要保留服务端现值加 `--keep-server-switches`）")
+    linear = switch_enabled(rule, "required_linear_history")
+    if linear is False:
+        notes.append(f"注意：{src} 的 required_linear_history=关 ⇒ 主干允许 merge commit"
+                     "（不拆证据链，但回退点不再是一条直线）")
+    elif linear is None:
+        unread.append("required_linear_history")
+    if "required_pull_request_reviews" not in rule:
+        unread.append("required_pull_request_reviews")
+    elif rule["required_pull_request_reviews"] is None:
+        notes.append(f"注意：{src} 没开 required_pull_request_reviews ⇒ 合并不需要任何批准，把关全在这套门上")
+    elif isinstance(rule["required_pull_request_reviews"], dict):
+        count = rule["required_pull_request_reviews"].get("required_approving_review_count")
+        if isinstance(count, int) and count == 0:
+            notes.append(f"注意：{src} 的人工批准数 = 0 ⇒ 没有第二双眼睛，把关全在这套门上（本仓有意如此）")
+        elif not isinstance(count, int):
+            unread.append("required_approving_review_count")
+    if unread:
+        notes.append(f"注意：{src} 读不到 {'、'.join(unread)} ⇒ 这几个开关这轮没验（读不到 ≠ 安全）")
     return problems, notes
 
 
@@ -223,7 +337,7 @@ def tag_enforce(require_signed_tags: bool, rule: dict) -> bool:
     开了之后也不是一把死门：历史那几个未签名 tag 由 `.github/legacy-unsigned-tags.txt` 交代，
     见 `tag_gate` 的 `legacy`。
     """
-    return require_signed_tags or bool((rule.get("required_signatures") or {}).get("enabled"))
+    return require_signed_tags or bool(switch_enabled(rule, "required_signatures"))
 
 
 def protection_gap_pass(flag: bool) -> str:
@@ -328,15 +442,89 @@ def self_test() -> int:
           ["必需检查 docs 不在 o/r:main 的保护规则 的 contexts 里 ⇒ 它红了 GitHub 照样让合"
            "（修：python scripts/gitflow.py branch protect --apply）"])
     check("台账为空 ⇒ 覆盖度无从比对要说出来",
-          protection_problems([], {"required_status_checks": {"contexts": ["CI"], "strict": True}},
+          protection_problems([], {"required_status_checks": {"contexts": ["CI"], "strict": True},
+                                   "allow_force_pushes": {"enabled": False},
+                                   "allow_deletions": {"enabled": False},
+                                   "enforce_admins": {"enabled": True},
+                                   "required_linear_history": {"enabled": True},
+                                   "required_pull_request_reviews": {
+                                       "required_approving_review_count": 1}},
                               "o/r:main 的保护规则")[1],
           ["台账为空 ⇒ 服务端覆盖度无从比对（保护里有 1 条）"])
     check("strict=false ⇒ 单独点名",
           protection_problems(["CI"], {"required_status_checks": {"contexts": ["CI"]}}, "R")[0],
           ["R 的 strict=false ⇒ 分支落后主干也能合（审的 commit ≠ 合进去的 commit）"])
+
+    def rule_ok(**over):
+        base = {"required_status_checks": {"contexts": ["CI"], "strict": True},
+                "allow_force_pushes": {"enabled": False}, "allow_deletions": {"enabled": False},
+                "enforce_admins": {"enabled": True}, "required_linear_history": {"enabled": True},
+                "required_pull_request_reviews": {"required_approving_review_count": 1}}
+        base.update(over)
+        return base
+
+    check("保护值都安全 ⇒ 一条不拦（正常主干不会被这套新判据凭空卡住）",
+          protection_problems(["CI"], rule_ok(), "R")[0], [])
+    for name, flipped, needle in (
+        ("allow_force_pushes", {"enabled": True}, "审过的 commit 能在合并前被换掉"),
+        ("allow_deletions", {"enabled": True}, "base 分支连它指向的 tag 可以一次删掉"),
+        ("enforce_admins", {"enabled": False}, "这条链对管理员不成立"),
+    ):
+        check(f"{name} 翻脸 ⇒ 拦（{needle}）",
+              any(name in line and needle in line for line in
+                  protection_problems(["CI"], rule_ok(**{name: flipped}), "R")[0]), True)
+    check("required_linear_history=关 ⇒ 只注意不拦（改的是历史形状，不是证据）",
+          (protection_problems(["CI"], rule_ok(required_linear_history={"enabled": False}), "R")[0],
+           any("required_linear_history" in line
+               for line in protection_problems(["CI"], rule_ok(required_linear_history={"enabled": False}), "R")[1])),
+          ([], True))
+    check("人工批准数 0 ⇒ 说清“没有第二双眼睛”，不拦",
+          (protection_problems(["CI"], rule_ok(
+              required_pull_request_reviews={"required_approving_review_count": 0}), "R")[0],
+           any("人工批准数 = 0" in line for line in protection_problems(["CI"], rule_ok(
+               required_pull_request_reviews={"required_approving_review_count": 0}), "R")[1])),
+          ([], True))
+    check("没开 required_pull_request_reviews ⇒ 注意“合并不需要任何批准”，不拦",
+          (protection_problems(["CI"], rule_ok(required_pull_request_reviews=None), "R")[0],
+           any("不需要任何批准" in line for line in protection_problems(
+               ["CI"], rule_ok(required_pull_request_reviews=None), "R")[1])),
+          ([], True))
+    check("开关整块读不到 ⇒ 点名哪几个没验，不拿猜出来的值拦人",
+          any("读不到 allow_force_pushes、allow_deletions、enforce_admins、required_linear_history、"
+              "required_pull_request_reviews" in line for line in
+              protection_problems(["CI"], {"required_status_checks": {"contexts": ["CI"],
+                                                                     "strict": True}}, "R")[1]), True)
+    check("enabled 是字符串 ⇒ 按读不到处理（“false”这种值不猜意思）",
+          protection_problems(["CI"], rule_ok(allow_force_pushes={"enabled": "false"}), "R")[0], [])
+    check("SAFE_SWITCHES 与 SWITCH_BLOCK 同源（gitflow 的修法读的就是这张表）",
+          SAFE_SWITCHES, {"allow_force_pushes": False, "allow_deletions": False, "enforce_admins": True})
+    check("翻脸清单：值全安全 ⇒ 空；三个都翻 ⇒ 点名三个（判据与修法共用这一份）",
+          (switch_flips(rule_ok()),
+           [name for name, _ in switch_flips(rule_ok(allow_force_pushes={"enabled": True},
+                                                    allow_deletions={"enabled": True},
+                                                    enforce_admins={"enabled": False}))]),
+          ([], ["allow_deletions", "allow_force_pushes", "enforce_admins"]))
+    check("拦的那条要给出一条真能修好的命令（报而不修等于没门）",
+          any("branch protect" in line and "--keep-server-switches" in line for line in
+              protection_problems(["CI"], rule_ok(allow_force_pushes={"enabled": True}), "R")[0]), True)
     check("保护读不到 ⇒ 只说话不拦",
           protection_problems(["CI"], {}, "R 读不到"),
           ([], ["注意：R 读不到 ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]))
+    check("分支没保护且 base 是主干 ⇒ 拦（404 有两种，删掉保护是读得到的事实）",
+          protection_problems(["CI"], {}, "R", "unprotected", True)[0],
+          ["R ⇒ 主干上一条保护都没有：必需检查、strict、tag 签名、保护开关全都不生效"
+           "（修：python scripts/gitflow.py branch protect --apply）"])
+    check("分支没保护但 base 是叠栈分支 ⇒ 说清楚这轮服务端不拦，不拦",
+          protection_problems(["CI"], {}, "R", "unprotected", False)[0], [])
+    check("签名开关的读数三态：payload 没带 ≠ 服务端关着",
+          (signature_reading({}), signature_reading(rule_ok(required_signatures={"enabled": False})),
+           signature_reading(rule_ok(required_signatures={"enabled": True}))), ("读不到", "关", "开"))
+    check("要沿用的现值读不到 ⇒ 点名；显式给了值就不存在沿用",
+          (unreadable_carried({}, None, False), unreadable_carried({}, True, False),
+           unreadable_carried(rule_ok(required_signatures={"enabled": False}), None, False)),
+          (["required_signatures"], [], []))
+    check("--keep-server-switches 要保留的现值压根读不到 ⇒ 也点名（不保留就是静默写默认）",
+          unreadable_carried({}, None, True), ["enforce_admins", "required_signatures"])
     check("base 读得到 ⇒ 不用声明", server_note_src("main"), "")
     check("base 读不到 ⇒ 声明服务端那半边没审",
           "服务端那半边" in server_note_src(""), True)

@@ -8,6 +8,7 @@
   python scripts/gitflow.py status
   python scripts/gitflow.py branch list|start <名>|sync|prune [--apply]
                                       |protect [--apply] [--dry-run] [--require-signed-commits]
+                                      [--keep-server-switches]
   python scripts/gitflow.py worktree add|list|remove
   python scripts/gitflow.py pr triage|sync <n> [--dry-run]
   python scripts/gitflow.py stack [--repair [--apply]] | diagnose --pr <n> | flaky | dco | queue
@@ -509,7 +510,8 @@ def branch_cmd(repo: str, argv: list[str]) -> int:
     if sub == "protect":
         target = argv[argv.index("--branch") + 1] if "--branch" in argv else base
         sign = True if "--require-signed-commits" in argv else None
-        return protect(repo, target, "--apply" in argv, "--dry-run" in argv, "--force" in argv, sign)
+        return protect(repo, target, "--apply" in argv, "--dry-run" in argv, "--force" in argv, sign,
+                       "--keep-server-switches" in argv)
     return usage(f"未知分支子命令: {sub}（list / start / sync / prune）")
 
 
@@ -845,7 +847,8 @@ def open_pr_list(repo: str) -> list[dict] | None:
     return data if isinstance(data, list) else None
 
 
-def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = None) -> dict:
+def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = None,
+                          keep_switches: bool = False) -> dict:
     """组 PUT /branches/<b>/protection 的请求体。GitHub 这套 schema 很挑：
 
     - GET 回来的只读 `url` 原样送回 ⇒ 422；
@@ -858,24 +861,34 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
     `required_signatures` 必须**逐次带上**：PUT 是整份替换，不送就等于把它的值交给默认 ⇒
     一次普通的 `branch protect --apply`（只为推台账那几条）就能把刚开的签名门关掉。
     `sign=None` 沿用服务端现值，`True/False` 才是显式改。
+
+    三个拆证据链的开关（`allow_force_pushes`/`allow_deletions`/`enforce_admins`）反过来：默认**不**沿用现值。
+    现值是坏的时，"整份 PUT 只带 contexts 和 strict" 意味着翻脸会永久留在服务端——`branch protect --apply`
+    既是这道门的修法，就不该把坏值原封送回去。`keep_switches=True` 是留给确有理由的例外。
     """
     status = rule.get("required_status_checks") or {}
     reviews = rule.get("required_pull_request_reviews")
     restrictions = rule.get("restrictions")
-    kept = bool((rule.get("required_signatures") or {}).get("enabled", False))
+    kept = merge_gate.switch_enabled(rule, "required_signatures")
+    admins = merge_gate.switch_enabled(rule, "enforce_admins")
     body = {
         "required_status_checks": {"strict": bool(status.get("strict", True)),
                                    "contexts": list(wanted)},
         "required_pull_request_reviews": strip_urls(reviews) if reviews else None,
         "restrictions": strip_urls(restrictions) if restrictions else None,
-        "enforce_admins": bool((rule.get("enforce_admins") or {}).get("enabled", False)),
-        "required_signatures": kept if sign is None else bool(sign),
+        # 读不到现值时不留在 GitHub 的默认（=关）：判据表里有安全值，写它并在改动里说清。
+        "enforce_admins": (bool(admins) if admins is not None
+                           else merge_gate.SAFE_SWITCHES["enforce_admins"]),
+        "required_signatures": bool(kept) if sign is None else bool(sign),
     }
     for flag in ("allow_force_pushes", "allow_deletions", "required_linear_history",
                  "required_conversation_resolution"):
         node = rule.get(flag)
         if isinstance(node, dict) and "enabled" in node:
             body[flag] = bool(node["enabled"])
+    if not keep_switches:
+        for name, safe in merge_gate.switch_flips(rule):
+            body[name] = safe
     return body
 
 
@@ -889,7 +902,8 @@ def has_url_key(node) -> bool:
 
 
 def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
-                          dry_run: bool, force: bool = False, sign: bool | None = None) -> int:
+                          dry_run: bool, force: bool = False, sign: bool | None = None,
+                          keep_switches: bool = False, create: bool = False) -> int:
     """把本地台账推到分支保护，并把改动前的规则存成回滚点。
 
     这里唯一不能出错的是"空清单"：台账读出来是空（文件没了/全被注释）就当"撤掉所有必需检查"
@@ -897,6 +911,7 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
 
     `sign`：`None` = 不动签名开关（带上服务端现值，别让它被整份 PUT 顺手关掉），
     `True/False` = 显式改；改了必须读回来核对，PUT 返回 200 不代表那个开关真生效。
+    `keep_switches=True`：不翻服务端上那三个拆证据链的保护开关（默认翻，见 `build_protection_body`）。
     """
     if not wanted:
         print("拒收：本地必需检查清单是空的（文件缺失或全是注释）。"
@@ -925,7 +940,22 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
             print("补救：先 `gitflow pr sync <n>` 把 main 并进那个分支（带来 workflow），"
                   "或本次先不加这两条必需。确认要强行加才用 --force。")
             return 1
-    body = build_protection_body(rule, wanted, sign)
+    blind = [] if create else merge_gate.unreadable_carried(rule, sign, keep_switches)
+    if blind and not force:
+        print(f"这些开关要沿用服务端现值、现值却读不到：{'、'.join(blind)} ⇒ PUT 是整份替换，"
+              "按默认写下去等于把它们关掉（日志里看起来只是“没改这两项”）：")
+        for name in blind:
+            print(f"  · {name} — 只有读到布尔值才写；读不到不替你猜（先确认 token 有权读 "
+                  f"repos/{repo}/branches/{branch}/protection）")
+        print("签名那一项也可以点名：--require-signed-commits 会显式写开。明知要按默认写下去才用 --force。")
+        return 1
+    body = build_protection_body(rule, wanted, sign, keep_switches)
+    if create:
+        # 分支原本一条保护都没有 ⇒ 没有“现值”可沿用，判据表的安全值就是写入值。
+        for name, safe in sorted(merge_gate.SAFE_SWITCHES.items()):
+            body[name] = safe
+    flips = (sorted(merge_gate.SAFE_SWITCHES.items()) if create
+             else [] if keep_switches else merge_gate.switch_flips(rule))
     want_sign = bool(body["required_signatures"])
     if dry_run:
         print(f"dry-run：将把 {len(wanted)} 条必需检查写入 {repo}:{branch}")
@@ -933,6 +963,10 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
             print(f"  + {context}")
         print(f"  required_signatures → {'开' if want_sign else '关'}"
               + ("（沿用服务端现值）" if sign is None else "（这次显式改）"))
+        for name, safe in flips:
+            print(f"  {name} → {'开' if safe else '关'}"
+                  + ("（这条分支原本没有保护 ⇒ 按判据表写安全值）" if create else
+                     "（服务端现值会拆证据链，这次顺手翻回；要保留加 --keep-server-switches）"))
         return 0
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     rollback = pathlib.Path(tempfile.gettempdir()) / f"protection_before_{repo.replace('/', '_')}_{stamp}.json"
@@ -958,10 +992,30 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
     if problems:
         print(f"写完复核不一致：远端 {len(got)} 条｜{'、'.join(problems)}（回滚点：{rollback}）")
         return 1
+    if flips:
+        back = gh(["api", f"repos/{repo}/branches/{branch}/protection"])
+        try:
+            now = json.loads(back.stdout or "{}")
+        except json.JSONDecodeError:
+            now = {}
+        stale = []
+        for name, safe in flips:
+            got_switch = merge_gate.switch_enabled(now, name)
+            want_txt = "开" if safe else "关"
+            got_txt = "读不到" if got_switch is None else ("开" if got_switch else "关")
+            if got_switch != safe:
+                stale.append(f"{name} 要 {want_txt}、读到 {got_txt}")
+        if stale:
+            print(f"保护开关没真翻回去：{'、'.join(stale)}"
+                  f"（PUT 返回 200 不等于生效；回滚点：{rollback}）")
+            return 1
+        print(f"已把 {'、'.join(name for name, _ in flips)} "
+              + ("按判据表写好并核对过" if create else "翻回安全值并核对过"))
     if sign is not None:
         back = gh(["api", f"repos/{repo}/branches/{branch}/protection/required_signatures"])
         try:
-            got_sign = bool((json.loads(back.stdout or "{}") or {}).get("enabled"))
+            node = (json.loads(back.stdout or "{}") or {}).get("enabled")
+            got_sign = node if isinstance(node, bool) else None
         except json.JSONDecodeError:
             got_sign = None
         if back.returncode != 0 or got_sign is None:
@@ -977,7 +1031,7 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
 
 
 def protect(repo: str, branch: str, apply_changes: bool = False, dry_run: bool = False,
-          force: bool = False, sign: bool | None = None) -> int:
+          force: bool = False, sign: bool | None = None, keep_switches: bool = False) -> int:
     info = gh(["api", f"repos/{repo}/branches/{branch}"])
     if info.returncode != 0:
         print(f"查不到分支 {branch}：")
@@ -991,8 +1045,14 @@ def protect(repo: str, branch: str, apply_changes: bool = False, dry_run: bool =
     protected = bool(data.get("protected"))
     print(f"{repo}:{branch} 受保护={protected}")
     if not protected:
-        print("提示：没有保护规则时，publish 仍会拒绝直接提交主干——但远端本身不做拦截。")
-        return 0
+        print("提示：这条分支一条保护都没有 ⇒ 服务端对合并零拦截（publish 仍会拒绝直接提交主干，但那只是本地话）。")
+        if not apply_changes:
+            return 0
+        # 这里必须继续往下走：合并那半边把"主干没保护"判红了，修法就不能只报一句"没保护"。
+        wanted = read_required_checks(ROOT / ".github" / "required-checks.txt")
+        print(f"本地台账 {len(wanted)} 条 ⇒ 给 {repo}:{branch} 新建保护规则")
+        return apply_required_checks(repo, branch, {}, wanted, dry_run, force, sign,
+                                     keep_switches, create=True)
     rules = gh(["api", f"repos/{repo}/branches/{branch}/protection"])
     if rules.returncode != 0:
         print("（有保护，但当前 token 无权读规则详情）")
@@ -1005,12 +1065,16 @@ def protect(repo: str, branch: str, apply_changes: bool = False, dry_run: bool =
     reviews = (rule.get("required_pull_request_reviews") or {}).get("required_approving_review_count")
     print(f"  必需检查：{', '.join(checks) if checks else '（无）'}")
     print(f"  必需审批数：{reviews if reviews is not None else '（无）'}")
-    print(f"  强制直推：{bool(rule.get('enforce_admins', {}).get('enabled'))}")
-    print(f"  提交必须签名：{bool((rule.get('required_signatures') or {}).get('enabled'))}")
+    print(f"  强制直推：{merge_gate.switch_reading(rule, 'enforce_admins')}")
+    print(f"  提交必须签名：{merge_gate.switch_reading(rule, 'required_signatures')}")
+    risky = [name for name, _ in merge_gate.switch_flips(rule)]
+    if risky:
+        print(f"  保护开关翻了脸：{'、'.join(risky)} ⇒ --apply 会把它们翻回安全值"
+              "（要保留现值加 --keep-server-switches）")
     if apply_changes:
         wanted = read_required_checks(ROOT / ".github" / "required-checks.txt")
         print(f"本地台账 {len(wanted)} 条 ⇒ 推送到 {repo}:{branch}")
-        return apply_required_checks(repo, branch, rule, wanted, dry_run, force, sign)
+        return apply_required_checks(repo, branch, rule, wanted, dry_run, force, sign, keep_switches)
     if sign is not None:
         print("注意：--require-signed-commits 要配 --apply 才写；这里只报了现状态。")
     return 0
@@ -1634,26 +1698,54 @@ def legacy_unsigned_tags(repo: str, base_ref: str) -> tuple[list[str], str, str]
     return [], ("missing" if missing else "unreadable"), why
 
 
-def protection_evidence(repo: str, ref: str) -> tuple[dict, str]:
-    """base 分支的保护规则（服务端事实）⇒ (规则, 来源说明)；读不到 ⇒ ({}, 原因)。
+def default_branch(repo: str) -> str:
+    """仓的默认分支名（只在保护规则读失败时多打一次，用来判 base 是不是主干）。"""
+    result = gh(["api", f"repos/{repo}"])
+    if result.returncode != 0:
+        return ""
+    try:
+        return str((json.loads(result.stdout or "{}") or {}).get("default_branch") or "")
+    except json.JSONDecodeError:
+        return ""
+
+
+def protection_evidence(repo: str, ref: str) -> tuple[dict, str, str, bool | None]:
+    """base 分支的保护规则（服务端事实）⇒ (规则, 来源说明, 读数状态, 是否主干)。
 
     台账说“该跑哪些门”，保护说“GitHub 真不真拦”。只对着台账判等于承认台账可以单方面生效：
     往 `.github/required-checks.txt` 加一行但不推保护，那扇门在服务端从来不存在。
     这里不碰本机 gpg：`git log --format=%G?` 和 `git verify-tag` 会拉起 gpg-agent，
     这台机上它挂着陈旧锁 ⇒ 整条命令卡死；服务端已经把验签结果算好在 `verification` 里。
+
+    状态必须分三种（`read` / `unprotected` / `unreadable`）：保护规则 GET 失败时，
+    `404` 既可能是“这条分支一条保护都没有”，也可能是“token 无权看保护”。不问一句就统一记成
+    “读不到 ⇒ 只说话不拦”，等于让**删掉保护规则**成为绕过整条服务端门的正门——合并照走，
+    日志里只有一句“读不到”。所以失败时再读一次分支自身的 `protected` 字段（普通读权限就够），
+    它说 false 就是读到了“没保护”这件事；主干上这是拆链（拦），叠栈的中间分支上是常态（说）。
     """
     if not ref:
-        return {}, f"{repo} 的 base 分支名读不到"
+        return {}, f"{repo} 的 base 分支名读不到", "unreadable", None
     result = gh(["api", f"repos/{repo}/branches/{ref}/protection"])
     if result.returncode != 0:
-        return {}, f"{repo}:{ref} 的保护规则读不到（token 无权或分支没保护）"
+        shown = gh(["api", f"repos/{repo}/branches/{ref}"])
+        try:
+            protected = (json.loads(shown.stdout or "{}") or {}).get("protected")
+        except json.JSONDecodeError:
+            protected = None
+        if shown.returncode != 0 or not isinstance(protected, bool):
+            return {}, f"{repo}:{ref} 的保护规则读不到（token 无权或分支不存在）", "unreadable", None
+        if protected:
+            return {}, f"{repo}:{ref} 受保护但规则详情读不到（token 无权）", "unreadable", None
+        trunk = default_branch(repo)
+        return ({}, f"{repo}:{ref} 没有保护规则", "unprotected",
+                (ref == trunk) if trunk else None)
     try:
         rule = json.loads(result.stdout or "")
     except json.JSONDecodeError:
-        return {}, f"{repo}:{ref} 的保护规则不是 JSON（形状不认识）"
+        return {}, f"{repo}:{ref} 的保护规则不是 JSON（形状不认识）", "unreadable", None
     if not isinstance(rule, dict):
-        return {}, f"{repo}:{ref} 的保护规则不是对象（形状不认识）"
-    return rule, f"{repo}:{ref} 的保护规则"
+        return {}, f"{repo}:{ref} 的保护规则不是对象（形状不认识）", "unreadable", None
+    return rule, f"{repo}:{ref} 的保护规则", "read", None
 
 
 def remote_tag_evidence(repo: str, limit: int = 3) -> tuple[list[dict], str]:
@@ -1705,13 +1797,13 @@ def remote_tag_evidence(repo: str, limit: int = 3) -> tuple[list[dict], str]:
 def server_evidence(repo: str, base_ref: str, required: list[str], require_signed_tags: bool,
                     allow_gap: str = "") -> tuple[list[str], list[str]]:
     """服务端那半边的总入口 ⇒ (拦的问题, 要说的话)。一次命令只读一遍，别在轮询里刷 gh。"""
-    rule, rule_src = protection_evidence(repo, base_ref)
-    problems, notes = merge_gate.protection_problems(required, rule, rule_src)
+    rule, rule_src, rule_state, is_trunk = protection_evidence(repo, base_ref)
+    problems, notes = merge_gate.protection_problems(required, rule, rule_src, rule_state, is_trunk)
     if problems and allow_gap:
         notes = [f"服务端缺口放行（{allow_gap}）⇒ {len(problems)} 条这次不拦，但 GitHub 确实没替你拦："] \
             + [f"  · {line}" for line in problems] + notes
         problems = []
-    sig_state = "读不到" if not rule else ("开" if merge_gate.tag_enforce(False, rule) else "关")
+    sig_state = merge_gate.signature_reading(rule)
     legacy, legacy_state, legacy_src = legacy_unsigned_tags(repo, base_ref)
     if require_signed_tags and legacy_state != "read":
         # 点名要拦（--require-signed-tags）时不许被“名单读不到”把口令吞掉：按空名单硬判。
@@ -1855,6 +1947,14 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     gap_warned = False
     server_read = False
     server_problems: list[str] = []
+    # 超时时要说得出"为什么这 40 分钟没合上"，而不是一句"合并超时"。
+    head_moves = 0
+    waited = 0
+    tried = 0
+    syncs_used = 0
+    last_refuse = ""
+    rows: list[dict] = []
+    required: list[str] = []
 
     def capacity_rerun(rows: list[dict], sha: str) -> bool:
         """纯容量事故时重跑一次；True=已重跑，调用方继续等下一轮而不是判红。
@@ -1890,7 +1990,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     for index in range(attempts):
         rows, state = check_rows(repo, branch)
         head_sha = ""
-        required: list[str] = []
+        required = []
         if state == "" and rows:
             # 只有 checks 真读到了才去要证据：读不到时不平白多打两次 gh（自测也是这条口径）
             head_sha, base_ref = pr_evidence(repo, branch)
@@ -1904,7 +2004,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                 gap_warned = True
                 print(gap_note)
             if base_ref and not server_read:
-                # 服务端事实一次命令只读一遍（保护不会在等 CI 的半小时里自己变）
+                # 服务端事实的整份读数一次命令只取一遍（tag 那半边要打好几次 gh）；
+                # 保护规则本身在真要合并的那一刻还会复读一次，见下面的"等 CI 期间改了保护"。
                 server_read = True
                 server_problems, server_notes = server_evidence(repo, base_ref, required,
                                                                 require_signed_tags, allow_gap)
@@ -1912,6 +2013,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     print(line)
         action, notes = merge_gate.verdict(rows, state, required)
         if action == "wait":
+            waited += 1
             if index == 0:
                 print("先等一轮：" + notes[0])
             time.sleep(pause)
@@ -1937,8 +2039,22 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             return 1
         fresh_sha, _ = pr_evidence(repo, branch)
         if head_sha and fresh_sha and head_sha != fresh_sha:
+            head_moves += 1
             print(f"head 从 {head_sha[:12]} 动到 {fresh_sha[:12]} ⇒ 刚才那轮证据作废，重审")
             continue
+        if base_ref and server_read and not allow_gap:
+            # 服务端也可能在等 CI 的半小时里被改：绑 SHA 只保证"合的是审过的 commit"，
+            # 不保证"审的时候那道保护还在"。这里只复读保护这一份（tag 那半边不重跑，太贵）。
+            # allow_gap 已经声明"知道服务端没拦仍然合"，再复读一遍只是自我矛盾。
+            late_rule, late_src, late_state, late_trunk = protection_evidence(repo, base_ref)
+            late_problems, _ = merge_gate.protection_problems(required, late_rule, late_src,
+                                                              late_state, late_trunk)
+            if late_problems:
+                print(f"服务端在等 CI 期间改了保护规则（{len(late_problems)} 条）⇒ 这轮不合并，重审：")
+                for line in late_problems[:6]:
+                    print(f"  - {line}")
+                server_read = False
+                continue
         number = pr_number_for_branch(repo, branch) if head_sha else ""
         state = ""
         if number:
@@ -1950,6 +2066,9 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             merge = gh(["pr", "merge", "--repo", repo, branch, "--squash", "--delete-branch"])
             merged = merge.returncode == 0
             reason = " ".join((merge.stdout or "").split())[:220]
+        if not merged:
+            tried += 1
+            last_refuse = reason
         if merged:
             if number:
                 delete_head_branch(repo, branch)
@@ -1970,6 +2089,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                 print("FAIL 判红：" + branch + " 对应不上唯一的 open PR ⇒ 不猜编号去同步别人的 PR")
                 return 1
             syncs_left -= 1
+            syncs_used += 1
             print(f"自动同步（剩 {syncs_left} 次额度）：把主干合进 #{number}（不 force-push、不改写历史）")
             if pr_sync(repo, number, dry_run=False) != 0:
                 return 1
@@ -1987,7 +2107,20 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             print(reason)
             return 1
         time.sleep(pause)
-    print(f"合并超时（约 {attempts * pause // 60} 分钟）")
+    print(f"合并超时（约 {attempts * pause // 60} 分钟）：不是「CI 判红」，是「一直没走到能合的那一格」")
+    print(f"  - 这 {attempts} 轮里：等检查 {waited} 轮、真试过合并 {tried} 次、"
+          f"head 被主干带着动了 {head_moves} 次（每动一次上一轮证据作废）、自动同步用掉 {syncs_used} 次")
+    audit = merge_gate.green_audit(rows, required)
+    for line in audit[:10]:
+        print(f"  - {line}")
+    if len(audit) > 10:
+        print(f"  （另有 {len(audit) - 10} 条同类）")
+    if last_refuse:
+        print(f"  - 服务端最后一次拒的话术：{last_refuse}")
+    print("  补救：先分清是「主干一直在动」（head 动了几次 ⇒ 等主干安静再跑一次 "
+          "python scripts/gitflow.py merge <n>，或由人来合）还是「某条必需检查压根没跑」"
+          "（上面点名的名字 ⇒ 去 ci.yml/台账对账）。别抬同步额度：那只会多刷 merge commit，"
+          "把主干动得更快，活锁藏得更深。")
     return 1
 
 
@@ -2459,8 +2592,15 @@ def self_test() -> int:
         finally:
             globals()["gh"] = legacy_real_gh
         # 服务端那半边：台账得在 GitHub 的保护里真存在；tag 签名至少要有读数（口径见各函数文档）
+        # 开关按 origin/main 的实测值给（force/deletions 关、admins/线性历史开、批准数 1）；
+        # 真实 main 的批准数是 0，那条口径由 merge_gate 自测的“批准数 0 ⇒ 注意不拦”钉住。
         srv_rule = {"required_status_checks": {"strict": True, "contexts": ["CI", "docs"]},
-                    "required_signatures": {"enabled": False}}
+                    "required_signatures": {"enabled": False},
+                    "allow_force_pushes": {"enabled": False},
+                    "allow_deletions": {"enabled": False},
+                    "enforce_admins": {"enabled": True},
+                    "required_linear_history": {"enabled": True},
+                    "required_pull_request_reviews": {"required_approving_review_count": 1}}
         check("保护覆盖了台账且 strict 开着 ⇒ 不拦",
               merge_gate.protection_problems(["CI", "docs"], srv_rule, "R"), ([], []))
         check("台账有但保护没有 ⇒ 点名拦（红着也合得进去）",
@@ -2478,6 +2618,29 @@ def self_test() -> int:
               merge_gate.protection_problems([], srv_rule, "R"), ([], ["台账为空 ⇒ 服务端覆盖度无从比对（保护里有 2 条）"]))
         check("保护读不到 ⇒ 只说话不拦（偶发 gh 失败不该把合并卡死）",
               merge_gate.protection_problems(["CI"], {}, "读不到"), ([], ["注意：读不到 ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]))
+        check("分支没保护 + base 是主干 ⇒ 拦（404 不等于“读不到”）",
+              merge_gate.protection_problems(["CI"], {}, "R", "unprotected", True)[0],
+              ["R ⇒ 主干上一条保护都没有：必需检查、strict、tag 签名、保护开关全都不生效"
+               "（修：python scripts/gitflow.py branch protect --apply）"])
+        check("分支没保护 + base 是叠栈分支 ⇒ 说清楚但不拦（服务端保证在合进主干那一跳）",
+              merge_gate.protection_problems(["CI"], {}, "R", "unprotected", False),
+              ([], ["注意：R ⇒ base 分支没有保护规则，服务端这轮不拦（叠栈的中间分支本来就这样）；"
+                    "红线全靠本地门，服务端的保证要到它合进主干那一跳"]))
+        check("默认分支也读不到 ⇒ 不替它猜 base 是不是主干",
+              merge_gate.protection_problems(["CI"], {}, "R", "unprotected", None),
+              ([], ["注意：R ⇒ base 分支没有保护规则，服务端这轮不拦（默认分支也读不到 ⇒ 不替它猜）；"
+                    "红线全靠本地门，服务端的保证要到它合进主干那一跳"]))
+        check("required_signatures 节点缺失 ⇒ 读数说读不到，不印成“关”",
+              (merge_gate.signature_reading({}),
+               merge_gate.signature_reading({"required_signatures": {"enabled": False}})), ("读不到", "关"))
+        check("开关形状不认识就当读不到（裸布尔不许让判定炸在一次 AttributeError 上）",
+              merge_gate.tag_enforce(False, {"required_signatures": True}), False)
+        check("PUT 要沿用的签名现值读不到 ⇒ 点名（签名没有“默认安全”可言）",
+              merge_gate.unreadable_carried({}, None, False), ["required_signatures"])
+        check("显式点名了签名值 ⇒ 不用沿用现值，也就不存在读不到",
+              merge_gate.unreadable_carried({}, True, False), [])
+        check("--keep-server-switches 要原样保留、值却读不到 ⇒ 一并点名",
+              merge_gate.unreadable_carried({}, None, True), ["enforce_admins", "required_signatures"])
         tag_signed = [{"name": "v1.0.0", "kind": "附注 tag", "verified": True, "reason": "signed"}]
         tag_plain = [{"name": "v0.11.0", "kind": "附注 tag", "verified": False, "reason": "unsigned"}]
         check("要求验签且 tag 全验过 ⇒ 不拦不啰嗦", merge_gate.tag_gate(tag_signed, "S", True), ([], []))
@@ -2496,11 +2659,21 @@ def self_test() -> int:
               (merge_gate.tag_enforce(False, {}), merge_gate.tag_enforce(True, {})), (False, True))
         gh_real_srv = globals()["gh"]
         sig_on = [False]
+        prot_fail = [False]
+        branch_flag = [False]
+        trunk_name = ["main"]
         legacy_srv = [subprocess.CompletedProcess([], 1, "gh: Not Found (HTTP 404)", "")]
 
         def fake_srv_gh(args):
             line = " ".join(args)
+            if line == "api repos/o/r":
+                return subprocess.CompletedProcess(args, 0,
+                                                   json.dumps({"default_branch": trunk_name[0]}), "")
+            if "/branches/" in line and not line.endswith("/protection"):
+                return subprocess.CompletedProcess(args, 0, json.dumps({"protected": branch_flag[0]}), "")
             if "/branches/" in line:
+                if prot_fail[0]:
+                    return subprocess.CompletedProcess(args, 1, "gh: Not Found (HTTP 404)", "")
                 rule = dict(srv_rule)
                 rule["required_signatures"] = {"enabled": sig_on[0]}
                 return subprocess.CompletedProcess(args, 0, json.dumps(rule), "")
@@ -2525,7 +2698,28 @@ def self_test() -> int:
             check("保护读的是 base 分支那一份（判定者不取载荷）",
                   protection_evidence("o/r", "main")[0], srv_rule)
             check("base 分支名空 ⇒ 不去猜哪个分支的保护", protection_evidence("o/r", ""),
-                  ({}, "o/r 的 base 分支名读不到"))
+                  ({}, "o/r 的 base 分支名读不到", "unreadable", None))
+            prot_fail[0] = True
+            branch_flag[0] = False
+            trunk_name[0] = "main"
+            check("保护 404 + 分支自身说没保护 ⇒ 读的是“没保护”，不是“读不到”",
+                  protection_evidence("o/r", "main"),
+                  ({}, "o/r:main 没有保护规则", "unprotected", True))
+            branch_flag[0] = True
+            check("保护 404 但分支说受保护 ⇒ 是 token 无权，照旧只说话",
+                  protection_evidence("o/r", "main")[2], "unreadable")
+            branch_flag[0] = False
+            trunk_name[0] = ""
+            check("默认分支也读不到 ⇒ 不猜 base 是不是主干",
+                  protection_evidence("o/r", "main")[3], None)
+            trunk_name[0] = "main"
+            problems_np, notes_np = server_evidence("o/r", "main", ["CI"], False)
+            check("主干一条保护都没有 ⇒ 拦（删保护不等于把服务端那半边降成一句注意）",
+                  (len(problems_np), "branch protect --apply" in "".join(problems_np)), (1, True))
+            _, notes_st = server_evidence("o/r", "fix/mid", ["CI"], False)
+            check("叠栈分支没保护 ⇒ 说清楚这轮服务端不拦（不冒充“读不到”）",
+                  any("没有保护规则" in line and "fix/mid" in line for line in notes_st), True)
+            prot_fail[0] = False
             rows, _ = remote_tag_evidence("o/r")
             check("tag 验签读服务端的 verification（本机一个 tag 都没拉、gpg 还会挂）",
                   [(row["name"], row["verified"]) for row in rows], [("v0.11.0", False), ("light", False)])
@@ -3128,6 +3322,99 @@ def self_test() -> int:
             globals()["gh"] = gh_gap
             globals()["wait_for_checks"] = real_watch
 
+        # 等 CI 的半小时里服务端被改了保护：绑 SHA 只证明"合的是审过的 commit"，不证明"那道保护还在"
+        gh_late = globals()["gh"]
+        late_reads: list[int] = [0]
+        late_merges: list[str] = []
+
+        def gh_late_gap(args):
+            line = " ".join(args)
+            if args[:2] == ["pr", "checks"]:
+                return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
+            if args[:2] == ["pr", "list"]:
+                return _CP(args, 0, json.dumps([{"headRefOid": "d" * 40, "baseRefName": "main"}]), "")
+            if args[:1] == ["api"] and "contents" in line:
+                return _CP(args, 0, "CI\n", "")
+            if args[:1] == ["api"] and "/branches/" in line:
+                late_reads[0] += 1
+                # 第 1 次（开工那遍）保护还在；真要合并时复读的第 2 次已经被撤了
+                contexts = ["CI"] if late_reads[0] == 1 else []
+                return _CP(args, 0, json.dumps({"required_status_checks": {"strict": True,
+                                                                          "contexts": contexts}}), "")
+            if args[:1] == ["api"] and "/tags?" in line:
+                return _CP(args, 0, json.dumps([]), "")
+            if args[:2] == ["pr", "merge"]:
+                late_merges.append(args[4])
+                return _CP(args, 0, "Merged", "")
+            return _CP(args, 1, "自测里不该走到的调用：" + line, "")
+
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            globals()["gh"] = gh_late_gap
+            import contextlib as _cl3
+            import io as _io3
+            buf_late = _io3.StringIO()
+            with _cl3.redirect_stdout(buf_late):
+                rc_late = watch_and_merge("feat/x", "o/r", attempts=3, pause=30)
+            check("服务端在等 CI 期间被改了保护 ⇒ 合并前复读抓到、重审那遍真把服务端重读了一遍",
+                  (rc_late, late_merges, "等 CI 期间改了保护规则" in buf_late.getvalue(),
+                   "服务端那半边没闭合" in buf_late.getvalue(), late_reads[0]),
+                  (1, [], True, True, 3))
+        finally:
+            globals()["gh"] = gh_late
+            globals()["wait_for_checks"] = real_watch
+
+        # 等 CI 期间整条保护规则被删：复读拿到 404。从前"404"和"token 无权"混成同一条读不到，
+        # 于是删保护 = 把这道门降格成一句注意，合并照走。
+        gh_late2 = globals()["gh"]
+        strip_reads: list[int] = [0]
+        strip_merges: list[str] = []
+        strip_calls: list[str] = []
+
+        def gh_late_strip(args):
+            line = " ".join(args)
+            strip_calls.append(line)
+            if args[:2] == ["pr", "checks"]:
+                return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
+            if args[:2] == ["pr", "list"]:
+                return _CP(args, 0, json.dumps([{"headRefOid": "d" * 40, "baseRefName": "main"}]), "")
+            if args[:1] == ["api"] and "contents" in line:
+                return _CP(args, 0, "CI\n", "")
+            if args[:1] == ["api"] and line.endswith("/protection"):
+                strip_reads[0] += 1
+                if strip_reads[0] > 1:
+                    return _CP(args, 1, "gh: Not Found (HTTP 404)", "")
+                return _CP(args, 0, json.dumps({"required_status_checks":
+                                               {"strict": True, "contexts": ["CI"]}}), "")
+            if args[:1] == ["api"] and "/branches/" in line:
+                return _CP(args, 0, json.dumps({"protected": False}), "")
+            if args[:1] == ["api"] and line == "api repos/o/r":
+                return _CP(args, 0, json.dumps({"default_branch": "main"}), "")
+            if args[:1] == ["api"] and "/tags?" in line:
+                return _CP(args, 0, json.dumps([]), "")
+            if args[:2] == ["pr", "merge"]:
+                strip_merges.append(args[4])
+                return _CP(args, 0, "Merged", "")
+            return _CP(args, 1, "自测里不该走到的调用：" + line, "")
+
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            globals()["gh"] = gh_late_strip
+            import contextlib as _cl4
+            import io as _io4
+            buf_strip = _io4.StringIO()
+            with _cl4.redirect_stdout(buf_strip):
+                rc_strip = watch_and_merge("feat/x", "o/r", attempts=3, pause=30)
+            check("保护规则在等 CI 期间被整条删掉 ⇒ 复读抓到“没保护”这件事，不合",
+                  (rc_strip, strip_merges, "等 CI 期间改了保护规则" in buf_strip.getvalue()),
+                  (1, [], True))
+            check("删保护那轮真去问了分支自身受没受保护、默认分支是谁（不拿 404 直接猜）",
+                  ("api repos/o/r/branches/main" in strip_calls, "api repos/o/r" in strip_calls),
+                  (True, True))
+        finally:
+            globals()["gh"] = gh_late2
+            globals()["wait_for_checks"] = real_watch
+
         merge_real = globals()["watch_and_merge"]
         gh_real_merge = globals()["gh"]
         seen_branch: list[str] = []
@@ -3287,6 +3574,97 @@ def self_test() -> int:
             globals()["pr_sync"] = keep_sync
             globals()["open_pr_list"] = keep_list
 
+        import contextlib as _ecx_to
+        import io as _eix_to
+        keep_srv = globals()["server_evidence"]
+        keep_req = globals()["required_ledger"]
+        keep_pe = globals()["pr_evidence"]
+        try:
+            globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
+            globals()["time"] = _Clock()
+            globals()["server_evidence"] = lambda *a, **k: ([], [])
+            globals()["required_ledger"] = lambda repo, base: (["CI"], "台账")
+            globals()["pr_evidence"] = lambda repo, branch: ("c" * 40, "main")
+
+            def gh_to(args):
+                if args[:2] == ["pr", "checks"]:
+                    return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
+                if args[:2] == ["pr", "merge"]:
+                    return _CP(args, 1, "gh: could not reach api.github.com", "")
+                return _CP(args, 0, "", "")
+
+            globals()["gh"] = gh_to
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pending"}], "")
+            buf_to = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_to):
+                rc_timeout = watch_and_merge("feat/x", "o/r", attempts=3, pause=3)
+            out_to = buf_to.getvalue()
+            check("合并超时要把读数打出来：等了几轮、哪条必需检查没绿，而不是一句「合并超时」",
+                  (rc_timeout, "等检查 3 轮" in out_to,
+                   "必需检查 CI = pending（没跑不等于通过）" in out_to, "别抬同步额度" in out_to),
+                  (1, True, True, True))
+
+            rounds = {"i": 0}
+
+            def rows_then_pending(repo, branch):
+                rounds["i"] += 1
+                bucket = "pass" if rounds["i"] <= 2 else "pending"
+                return ([{"name": "CI", "bucket": bucket}], "")
+
+            globals()["check_rows"] = rows_then_pending
+            globals()["open_pr_list"] = lambda repo: []
+            buf_tr = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_tr):
+                rc_tried = watch_and_merge("feat/x", "o/r", attempts=3, pause=3)
+            out_tr = buf_tr.getvalue()
+            check("超时前真试过合并 ⇒ 报出试了几次和服务端最后一次拒的原话（不许只说超时）",
+                  (rc_tried, "真试过合并 2 次" in out_tr,
+                   "服务端最后一次拒的话术：gh: could not reach api.github.com" in out_tr),
+                  (1, True, True))
+
+            moves = {"n": 0}
+
+            def pe_moving(repo, branch):
+                moves["n"] += 1
+                return ("a" * 40 if moves["n"] % 2 else "b" * 40), "main"
+
+            globals()["pr_evidence"] = pe_moving
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pass"}], "")
+            buf_hm = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_hm):
+                rc_head = watch_and_merge("feat/x", "o/r", attempts=3, pause=3,
+                                          allow_gap="自测放行")
+            check("超时诊断点名 head 被主干带着动了几刀（活锁的读数，不写就等于没诊断）",
+                  (rc_head, "head 被主干带着动了 3 次" in buf_hm.getvalue()), (1, True))
+
+            keep_mas = globals()["merge_at_sha"]
+            keep_pnb = globals()["pr_number_for_branch"]
+            keep_psy = globals()["pr_sync"]
+            globals()["pr_evidence"] = lambda repo, branch: ("c" * 40, "main")
+            globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pass"}], "")
+            globals()["pr_number_for_branch"] = lambda repo, branch: "900"
+            globals()["merge_at_sha"] = lambda repo, number, sha: (
+                False, "X the head branch is not up to date with the base branch.", "behind")
+            globals()["pr_sync"] = lambda repo, number, dry_run=False: 0
+            buf_sy = _eix_to.StringIO()
+            with _ecx_to.redirect_stdout(buf_sy):
+                rc_sync = watch_and_merge("feat/x", "o/r", attempts=2, pause=3,
+                                         auto_sync=True, allow_gap="自测放行")
+            check("超时诊断点名自动同步用了几次（抬额度就是把活锁藏起来，要说得出刷了几个 merge commit）",
+                  (rc_sync, "自动同步用掉 2 次" in buf_sy.getvalue()), (1, True))
+            globals()["merge_at_sha"] = keep_mas
+            globals()["pr_number_for_branch"] = keep_pnb
+            globals()["pr_sync"] = keep_psy
+        finally:
+            globals()["check_rows"] = keep_rows
+            globals()["server_evidence"] = keep_srv
+            globals()["required_ledger"] = keep_req
+            globals()["pr_evidence"] = keep_pe
+            globals()["open_pr_list"] = keep_list
+            globals()["gh"] = keep_gh
+            globals()["time"] = keep_time
+            globals()["wait_for_checks"] = real_watch
+
         real_gh = globals()["gh"]
         import subprocess as _sp
         try:
@@ -3382,6 +3760,21 @@ def self_test() -> int:
         # 一个也拦不住，所以把 schema 本身钉成断言。
         check("PUT 里的签名开关必须是布尔而不是对象（对象形状必 422）",
               isinstance(build_protection_body({}, ["CI"])["required_signatures"], dict), False)
+        hostile = {"required_status_checks": {"strict": True, "contexts": ["CI"]},
+                   "allow_force_pushes": {"enabled": True}, "allow_deletions": {"enabled": True},
+                   "enforce_admins": {"enabled": False}}
+        flip_keys = ("allow_force_pushes", "allow_deletions", "enforce_admins")
+        check("服务端开关翻脸 ⇒ PUT 顺手翻回安全值（报缺口的命令得真修得动）",
+              [build_protection_body(hostile, ["CI"])[k] for k in flip_keys], [False, False, True])
+        check("--keep-server-switches ⇒ 一个开关都不动",
+              [build_protection_body(hostile, ["CI"], keep_switches=True)[k] for k in flip_keys],
+              [True, True, False])
+        check("开关读不到 ⇒ 不新增没读过的键，但 enforce_admins 落回判据表的安全值（留默认=关掉）",
+              ("allow_force_pushes" in build_protection_body({}, ["CI"]),
+               build_protection_body({}, ["CI"])["enforce_admins"]), (False, True))
+        check("翻脸清单点名的是同那三个开关（与安全值表同源）",
+              merge_gate.switch_flips(hostile),
+              [("allow_deletions", False), ("allow_force_pushes", False), ("enforce_admins", True)])
         sign_calls: list[str] = []
         gh_real_sign = globals()["gh"]
 
@@ -3393,9 +3786,10 @@ def self_test() -> int:
             if line == "api repos/o/r/branches/main":
                 return subprocess.CompletedProcess(args, 0, json.dumps({"protected": True}), "")
             if line == "api repos/o/r/branches/main/protection":
-                return subprocess.CompletedProcess(args, 0, json.dumps(
-                    {"required_status_checks": {"strict": True, "contexts": ["CI"]},
-                     "required_signatures": {"enabled": bool(sign_back[0])}}), "")
+                return subprocess.CompletedProcess(args, 0, json.dumps({
+                    "required_status_checks": {"strict": True, "contexts": ["CI"]},
+                    "required_signatures": {"enabled": bool(sign_back[0])},
+                    **switch_back[0]}), "")
             if "required_status_checks" in line:
                 return subprocess.CompletedProcess(args, 0, json.dumps({"contexts": ["CI"]}), "")
             if "required_signatures" in line:
@@ -3406,6 +3800,7 @@ def self_test() -> int:
             return subprocess.CompletedProcess(args, 1, "自测里不该走到的调用：" + line, "")
 
         sign_back: list[object] = [True]
+        switch_back: list[dict] = [{}]
         try:
             import contextlib as _pcl
             import io as _pio
@@ -3432,7 +3827,8 @@ def self_test() -> int:
             sign_calls.clear()
             check("没点名 sign ⇒ 不去读签名开关（少一次无谓的 GET）",
                   apply_required_checks("o/r", "main", {"required_status_checks":
-                                                        {"strict": True, "contexts": ["CI"]}},
+                                                        {"strict": True, "contexts": ["CI"]},
+                                                        "required_signatures": {"enabled": False}},
                                         ["CI"], False), 0)
             check("没点名时确实没读签名开关",
                   any("required_signatures" in line for line in sign_calls), False)
@@ -3453,6 +3849,40 @@ def self_test() -> int:
                                       ["CI"], True)
             check("不点名时 dry-run 说「沿用服务端现值」且报的是现值",
                   "required_signatures → 开（沿用服务端现值）" in buf_keep.getvalue(), True)
+            hostile_rule = {"required_status_checks": {"strict": True, "contexts": ["CI"]},
+                            "required_signatures": {"enabled": False},
+                            "allow_force_pushes": {"enabled": True}}
+            buf_fdry = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_fdry):
+                rc_fdry = apply_required_checks("o/r", "main", hostile_rule, ["CI"], True)
+            check("dry-run 要点名哪个开关被翻回什么（不写远端也要看得见）",
+                  (rc_fdry, "allow_force_pushes → 关" in buf_fdry.getvalue()), (0, True))
+            switch_back[0] = {"allow_force_pushes": {"enabled": False}}
+            buf_flip = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_flip):
+                rc_flip = apply_required_checks("o/r", "main", hostile_rule, ["CI"], False)
+            check("翻脸值写下去并核对过 ⇒ 过，且要说清改了哪个开关",
+                  (rc_flip, "已把 allow_force_pushes 翻回安全值并核对过" in buf_flip.getvalue()), (0, True))
+            switch_back[0] = {"allow_force_pushes": {"enabled": True}}
+            buf_stale = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_stale):
+                rc_stale = apply_required_checks("o/r", "main", hostile_rule, ["CI"], False)
+            check("PUT 200 但开关没翻 ⇒ 判红并点名（不许当成写过）",
+                  (rc_stale, "保护开关没真翻回去" in buf_stale.getvalue()), (1, True))
+            switch_back[0] = {}
+            sign_calls.clear()
+            rc_keep_sw = apply_required_checks("o/r", "main",
+                                               {**hostile_rule, "enforce_admins": {"enabled": False}},
+                                               ["CI"], False, keep_switches=True)
+            check("--keep-server-switches ⇒ 不动开关，也不为此多读一遍整份规则",
+                  (rc_keep_sw, any(line == "api repos/o/r/branches/main/protection"
+                                   for line in sign_calls)), (0, False))
+            buf_blind = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_blind):
+                rc_blind = apply_required_checks("o/r", "main", hostile_rule, ["CI"], False,
+                                                 keep_switches=True)
+            check("keep-server-switches 但开关值压根没读到 ⇒ 拒写（PUT 会把读不到的项按默认关掉）",
+                  (rc_blind, "读不到" in buf_blind.getvalue()), (1, True))
             buf_note = _pio.StringIO()
             with _pcl.redirect_stdout(buf_note):
                 rc_note = protect("o/r", "main", False, False, False, True)
@@ -3460,11 +3890,72 @@ def self_test() -> int:
                   (rc_note, "要配 --apply" in buf_note.getvalue()), (0, True))
         finally:
             globals()["gh"] = gh_real_sign
-        check("空清单拒推（读空不等于撤保护）",
-              apply_required_checks("o/r", "main", {}, [], True), 1)
+        # 分支一条保护都没有时，`branch protect --apply` 必须真能把保护建起来——
+        # 合并那半边已经把"主干没保护"判红了，修法只报一句"确实没保护"就是 L196 那类报而不修。
+        gh_real_create = globals()["gh"]
+        create_calls: list[str] = []
+        create_bodies: list[dict] = []
+
+        def fake_create_gh(args):
+            line = " ".join(args)
+            create_calls.append(line)
+            if line.startswith("api -X PUT"):
+                create_bodies.append(json.loads(pathlib.Path(args[-1]).read_text(encoding="utf-8")))
+                return _CP(args, 0, "{}", "")
+            if line == "api repos/o/r/branches/main":
+                return _CP(args, 0, json.dumps({"protected": False}), "")
+            if line.endswith("/protection"):
+                return _CP(args, 0, json.dumps({name: {"enabled": val}
+                                                for name, val in merge_gate.SAFE_SWITCHES.items()}), "")
+            if "required_status_checks" in line:
+                got_ctx = (create_bodies[-1]["required_status_checks"]["contexts"]
+                           if create_bodies else [])
+                return _CP(args, 0, json.dumps({"contexts": got_ctx}), "")
+            if args[:2] == ["pr", "list"]:
+                return _CP(args, 0, "[]", "")
+            return _CP(args, 1, "自测里不该走到的调用：" + line, "")
+
+        try:
+            globals()["gh"] = fake_create_gh
+            import contextlib as _pc2
+            import io as _pi2
+            buf_create = _pi2.StringIO()
+            with _pc2.redirect_stdout(buf_create):
+                rc_create = protect("o/r", "main", True, False)
+            check("没保护的分支 + --apply ⇒ 真去 PUT 新建，并把按判据表写的开关核对过",
+                  (rc_create, bool(create_bodies), "按判据表写好并核对过" in buf_create.getvalue()),
+                  (0, True, True))
+            check("新建的保护把判据表三个开关一起写上（PUT 不送就是 GitHub 默认，enforce_admins 会被关掉）",
+                  [{k: create_bodies[0].get(k) for k in merge_gate.SAFE_SWITCHES}]
+                  if create_bodies else [{}], [dict(merge_gate.SAFE_SWITCHES)])
+            buf_read = _pi2.StringIO()
+            create_calls.clear()
+            with _pc2.redirect_stdout(buf_read):
+                rc_read = protect("o/r", "main", False, False)
+            check("不加 --apply 只看状态 ⇒ 一条 PUT 都不发",
+                  (rc_read, any("PUT" in line for line in create_calls)), (0, False))
+        finally:
+            globals()["gh"] = gh_real_create
+        import contextlib as _ecx
+        import io as _eix
+        buf_empty = _eix.StringIO()
+        with _ecx.redirect_stdout(buf_empty):
+            rc_empty = apply_required_checks("o/r", "main", {}, [], True)
+        check("空清单拒推（读空不等于撤保护，拒的原因是清单空不是别的）",
+              (rc_empty, "本地必需检查清单是空的" in buf_empty.getvalue()), (1, True))
+        buf_carried = _eix.StringIO()
+        with _ecx.redirect_stdout(buf_carried):
+            rc_carried = apply_required_checks(
+                "o/r", "main", {"required_status_checks": {"strict": True, "contexts": ["CI"]}},
+                ["CI"], True, sign=None, keep_switches=True)
+        check("要沿用现值却读不到 ⇒ 停下点名是哪几个开关（PUT 整份替换，按默认写等于关掉）",
+              (rc_carried, "沿用服务端现值" in buf_carried.getvalue(),
+               "required_signatures" in buf_carried.getvalue()), (1, True, True))
         check("dry-run 只打印不碰远端",
               apply_required_checks("o/r", "main", {"required_status_checks":
-                                                    {"strict": True, "contexts": ["CI"]}}, ["CI"], True), 0)
+                                                    {"strict": True, "contexts": ["CI"]},
+                                                    "required_signatures": {"enabled": False}},
+                                    ["CI"], True), 0)
         check("新增必需检查时先过拦路检查（无网络就拒，不许盲推）",
               apply_required_checks("o/r", "main", {"required_status_checks":
                                                     {"strict": True, "contexts": []}}, ["CI"], True), 1)
@@ -3516,7 +4007,8 @@ def self_test() -> int:
             globals()["remote_workflow_jobs"] = lambda c, r, ref: (
                 seen_refs.append(ref), jobs_ok)[1]
             rc_fork = apply_required_checks(
-                "o/r", "main", {"required_status_checks": {"strict": True, "contexts": []}},
+                "o/r", "main", {"required_status_checks": {"strict": True, "contexts": []},
+                                "required_signatures": {"enabled": False}},
                 ["test surface (ratchet)"], True)
             check("推保护时取的 ref 是 PR 的 head commit（不是分支名）",
                   (rc_fork, seen_refs), (0, ["4ac4eaed362a0d2ad17b3c2abc3671b8e47eaa7b"]))

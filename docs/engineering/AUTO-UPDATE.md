@@ -64,6 +64,33 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   （`python scripts/gitflow.py branch protect --apply`）。这道门可能当场修不上——`branch protect` 要先证明
   开着的 PR 上这些 job 真会跑，某个 head 读不到 workflow 时它就拒推。所以留了个只放这一段的名字：
   `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`，放行会把口令来源和每条缺口一起打出来。
+- **开关翻了脸，`branch protect --apply` 顺手把它翻回来**：`allow_force_pushes` / `allow_deletions` /
+  `enforce_admins` 的安全值只有一份（`merge_gate.SAFE_SWITCHES`，判据与修法同源，两份副本迟早漂成"门说拦、
+  命令说不动"）。PUT 是整份替换，从前这三个开关的值得原样沿用服务端现值 ⇒ 一次翻转就能永久留在坏值上。
+  现在只在"读到的是坏值"时才改，改完读回整份 protection 核对（PUT 200 不等于生效，不一致判红并给回滚点）；
+  读不到的不动也不猜（`switch_audit` 那句"读不到 ≠ 安全"照旧）。确有理由保留现值加 `--keep-server-switches`。
+- **合并前复读保护**：等待器一跑就是 30-40 分钟，服务端事实不能只按开工那一刻算（`server_read` 那份缓存
+  只为省 gh 调用，不是"保护不会变"的承诺）。真要合并时重读一遍 `.../branches/<base>/protection` 并跑同一个
+  `protection_problems`：抓到就作废这轮、把缓存复位重审，而不是在旧读数上按"服务端拦得住"合下去。
+  tag 那半边不重跑（一次要打好几次 `gh api`），`--allow-protection-gap` 那条路径也不复读——放行本身就是
+  声明"知道服务端没拦仍然合"。
+- **超时也要有读数**：等待窗口跑满不等于"CI 没过"。四种停摆长得一样（都是没合上）、补救完全不同：
+  检查还在跑、服务端每次都拒、head 被主干带着动所以每轮证据作废、自动同步把额度刷光。所以
+  `watch_and_merge` 边跑边记 `waited`/`tried`/`head_moves`/`syncs_used`/`last_refuse`，超时那遍把四个数
+  和最后一轮 `green_audit` 点名的必需检查一起打出来——只说"合并超时（约 40 分钟）"就是把判断推回给人猜。
+  补救话术里明写"别抬同步额度"：多刷的 merge commit 让主干动得更快，等于把活锁藏得更深。
+- **"没保护"和"读不到保护"是两件事**：GitHub 对这两种情况回同一个 404，所以
+  `protection_evidence` 在 GET 失败后再读一次 `.../branches/<base>` 的 `protected`——只有读到 `False`
+  才判"这条分支一条规则都没有"（`unprotected`），其余是 `unreadable`。主干 + `unprotected` ⇒ 判红
+  （必需检查、`strict`、tag 签名、五个开关全都不生效，绑 SHA 也救不回来），叠栈的中间分支 + `unprotected`
+  ⇒ 只说一句"服务端这轮不拦，红线全靠本地门，服务端的保证要到它合进主干那一跳"。三态读数是
+  `read`/`unprotected`/`unreadable`，`is_trunk` 由 `GET /repos/{repo}` 的 `default_branch` 定，读不出主干名
+  就留 `None` 不替它猜。修法命令也得真能修：`branch protect --apply` 在无保护分支上走 `create` 路径
+  新建规则，没有现值可沿用 ⇒ 按 `SAFE_SWITCHES` 写并逐值回读核对（从前这条路只打印一句提示就返回 0）。
+- **写入侧也不许猜**：PUT 是整份替换，"没送这个键"等于把它改成 GitHub 默认（`enforce_admins` 默认关、
+  `required_signatures` 默认关）。`enforce_admins` 读不到时写判据表的安全值（不更弱，也不会因为读不到就
+  永远修不上）；`required_signatures` 读不到又没被点名 ⇒ `unreadable_carried` 直接拒写，
+  要么 `--require-signed-commits` 显式开，要么明知按默认写下去才 `--force`。
 - **拦路证明按 PR 的 head commit 取 workflow，不按分支名**：fork PR 的分支名在 base 仓不存在
   （`?ref=feat/xxx` ⇒ 404），按分支名读会把「我取错了 ref」说成「这个 head 上没有这些 job」，
   进而把要推的门误判成「设了会卡死别人」。`open_pr_list` 因此读 `headRefOid`，
