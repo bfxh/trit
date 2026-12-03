@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | qoder:f3f2b9f3 | bfxh/trit | docs/engineering/VCS-BRANCH-ISSUES.md,CHANGELOG.md,docs/engineering/AUTO-UPDATE.md,docs/research/DEEP-RISK-MAP.md,docs/engineering/GIT-LOW-CONFLICT.md | 1796312719 | 240 | A458：VCS-BRANCH-ISSUES §2 待查改成已查清，连带改引用它小节号的三篇 | 1 |
+| c1 | qoder:f3f2b9f3 | bfxh/trit | docs/engineering/VCS-BRANCH-ISSUES.md,CHANGELOG.md | 1796320383 | 240 | A459：撤回 §2.3 一条未被源码支持的推断，改成 pull 门不对称 | 0 |
