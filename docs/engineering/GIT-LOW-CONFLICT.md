@@ -207,9 +207,11 @@ git merge-tree --write-tree origin/main HEAD
 - 定位是“替代 Git 的候选”，不是 Git 兼容层。
 - 网络 v0 明文 HTTP、无 TLS、多 bearer token、无多租户。
 - Git 桥不保真 submodule、签名信任、附注标签 message。
-- `docs/engineering/VCS-BRANCH-ISSUES.md` 已记录 `pull` 不动 HEAD、ref 无 CAS、worktree 分支占用等问题。
+- `docs/engineering/VCS-BRANCH-ISSUES.md` 已记录 `pull` 不动 HEAD、worktree 分支占用等问题。其中「ref 无 CAS」
+  一条经 A458 源码勘查改成实测结论：那边有状态锁串行化 + `publish` 层快进门，缺的是分支维度的授权
+  （任何合法 token 可写任何分支），见那篇 §2.1、§3.2。
 
-**结论：** 把 `trit-vcs` 当“claim + 审计 + 结构化冲突”的实验室；主线继续 Git。等它的 ref CAS、TLS、Git 桥保真都过了验收，再讨论把某一条线切过去。
+**结论：** 把 `trit-vcs` 当“claim + 审计 + 结构化冲突”的实验室；主线继续 Git。等它的分支授权、TLS、Git 桥保真都过了验收，再讨论把某一条线切过去。
 
 ---
 
