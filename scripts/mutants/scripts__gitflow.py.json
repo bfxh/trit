@@ -614,7 +614,7 @@
  {
   "name": "gitflow: 落后主干不再立刻判红（回到静默重试三十分钟）",
   "file": "scripts/gitflow.py",
-  "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER):",
+  "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:",
   "new": "        if False:",
   "pkg": "scripts/gitflow.py",
   "filter": "",
@@ -794,7 +794,7 @@
  {
   "name": "gitflow: 什么都当永久失败（检查还没落定就直接退出）",
   "file": "scripts/gitflow.py",
-  "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER):",
+  "old": "        if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:",
   "new": "        if True:",
   "pkg": "scripts/gitflow.py",
   "filter": "",
@@ -1120,6 +1120,86 @@
   "file": "scripts/gitflow.py",
   "old": "        \"required_signatures\": kept if sign is None else bool(sign),",
   "new": "        \"required_signatures\": {\"enabled\": kept if sign is None else bool(sign)},",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 容量重跑不看红的原因（fail 也一起重跑）",
+  "file": "scripts/gitflow.py",
+  "old": "        capped = merge_gate.capacity_only(rows)",
+  "new": "        capped = merge_gate.capacity_names(rows)",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 容量重跑不限次数",
+  "file": "scripts/gitflow.py",
+  "old": "        reruns_left -= 1",
+  "new": "        reruns_left = reruns_left",
+  "note": "预算不扣 ⇒ 同一 PR 反复重跑 cancelled，CI 变成随机数发生器",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 重跑不校验 run 落在当前 head 上",
+  "file": "scripts/gitflow.py",
+  "old": "        if got != want:",
+  "new": "        if False:",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 同一个 run 被多条容量红重复重跑",
+  "file": "scripts/gitflow.py",
+  "old": "        if run_id in seen:",
+  "new": "        if False:",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 绑 SHA 的合并去掉 sha（合的是当时的 head）",
+  "file": "scripts/gitflow.py",
+  "old": "                 \"-f\", \"merge_method=squash\", \"-f\", f\"sha={sha}\"])",
+  "new": "                 \"-f\", \"merge_method=squash\"])",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 服务端判红也当暂时失败（空睡到超时）",
+  "file": "scripts/gitflow.py",
+  "old": "        if number and (state or any(mark in reason for mark in (\"405\", \"422\", \"not mergeable\"))):",
+  "new": "        if False:",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: gh 的抖动当服务端判定（一次失败立刻判红）",
+  "file": "scripts/gitflow.py",
+  "old": "        if number and (state or any(mark in reason for mark in (\"405\", \"422\", \"not mergeable\"))):",
+  "new": "        if number:",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 绑 SHA 合并后不删 head 分支",
+  "file": "scripts/gitflow.py",
+  "old": "                delete_head_branch(repo, branch)",
+  "new": "                pass",
+  "note": "fail 掺在 cancelled 里也去重跑 ⇒ 真红被推迟一轮，读起来像托管 runner 抖动",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
