@@ -71,8 +71,8 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   物化结果先当被审数据。跨仓带来的新面（trit-vcs 自己的 `scripts/`、hook、物化过滤器）按 §2 的
   cargo 配置同一判据处理——新增可执行/可取源面 ⇒ 点名并拒绝落地，除非显式旗标放行。
 
-实现前先答的三件事（都落在 trit-vcs 那侧，主库不动手）：CAS 是否已存在（§2 待查 1）、
-分叉检测是否真做（§2 待查 3）、未物化目录在 status/diff 的表示（§2 待查 4）。
+实现前先答的三件事（都落在 trit-vcs 那侧，主库不动手）：`VCS-BRANCH-ISSUES` §2 待查的
+第 1 条（CAS 是否已存在）、第 3 条（分叉检测是否真做）、第 4 条（未物化目录在 status/diff 的表示）。
 主库这边的接法已经定了：`self_update` 加 `--source vcs` 时只是把 precheck 第 2 步的 ref 读取换掉，
 其余五步与全部旗标语义复用现有实现，反证夹具同样复用 §5 那批。
 

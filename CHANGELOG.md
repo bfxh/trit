@@ -1,6 +1,23 @@
 # Changelog
 
 ## [Unreleased]
+### Added（`self_update --apply` 落地后能把棘轮台账顺手收紧，也能只报依赖会升什么）
+
+- 现象：更新机制的两半一直是人手补的——`module_budget.py --update` / `test_surface.py --update`
+  要人想起来才跑（漏了就变成下一个人的 PR 红），想知道这次会升哪些依赖只能直接 `cargo update`，
+  而它当场改锁：工作区一脏，下一次 `--check` 的零写入自证与脏树守卫就双双判红。
+- 根因：`--apply` 的收尾只做到「落地 + `cargo fetch --locked`」，台账与依赖升级这两个动作在
+  命令边界上被当成发布决定，其实它们各自有只读或可回滚的形态。
+- 改法：两条默认关的旗标。`--refresh-ledgers` 在快进落地后跑两个门的 `--update`；任一 rc≠0 时
+  先按路径收走**本命令自己写的**基线（跟踪过的 `checkout` 恢复、未跟踪的删——`git checkout -- `
+  对未跟踪路径是空操作，不区分就会把半套基线留给脏守卫，等于更新落地了却滚不回去）再默认回滚；
+  `--keep-on-red` 则不收不滚、连现场一起留。成功也只报告不提交。`--deps-report` 跑
+  `cargo update --dry-run`，只点名条目不改锁，离线/无锁/cargo 起不来都记成「这轮没有读数」而不判红。
+  另外把与 `trit-vcs` 的 ref 对接契约写进 AUTO-UPDATE.md §3.1（更新=快进 ref、分叉=显式拒绝、
+  并发靠 compare-and-swap、判定者仍在主库），仍是设计、未实现。
+- 读数：`python scripts/self_update.py --self-test` 62 → 77；变异登记 13 → 26 条（见下轮门结果）；
+  `docs/engineering/AUTO-UPDATE.md` §2 表格加 5b/5c 两行、§5 补实测、§6 未证栏改口。
+
 ### Fixed（head 分支删不掉时一律赖 fork，其实 GitHub 合入时早删了）
 
 - 现象：#1085 落地后收尾打印「head 分支 `fix/keep-stack-base` 没删掉（rc=1）……fork PR 的分支在别人仓里，

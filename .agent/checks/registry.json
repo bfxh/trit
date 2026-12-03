@@ -1945,6 +1945,24 @@
       "run": "python scripts/merge_json_union.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C103",
+      "title": "self_update 落地后台账收紧（--refresh-ledgers）与依赖只报数（--deps-report）",
+      "kind": "cmd",
+      "covers": [
+        "L206",
+        "L207"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T20:20:53+08:00",
+      "run": "python scripts/self_update.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"
