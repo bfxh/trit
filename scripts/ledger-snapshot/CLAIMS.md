@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | qoder:f3f2b9f3 | bfxh/trit | scripts/gitflow.py,scripts/merge_gate.py,scripts/mutants/scripts__gitflow.py.json,docs/engineering/CI-CD.md,docs/ERRORS.md,.agent/checks/registry.json,CHANGELOG.md | 1796303515 | 240 | A455: gitflow merge 认「幽灵 check」(job 已结论但 check run 停 in_progress) 并只重跑那个 job | 1 |
+| c1 | qoder:f3f2b9f3 | bfxh/trit | scripts/mutation_check.py,scripts/mutants/scripts__mutation_check.py.json,docs/engineering/CI-CD.md,docs/ERRORS.md,.agent/checks/registry.json,CHANGELOG.md | 1796304993 | 240 | A456: 变异门开工前核工作树干净、收尾自证已复原 | 0 |

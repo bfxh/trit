@@ -218,8 +218,8 @@
   {
     "name": "gate: preflight 仍查全量（未选条目误判红）",
     "file": "scripts/mutation_check.py",
-    "old": "    problems = preflight(mutants)",
-    "new": "    problems = preflight(MUTANTS)",
+    "old": "    problems = preflight(mutants, root=ROOT)",
+    "new": "    problems = preflight(MUTANTS, root=ROOT)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
     "runner": "python"
@@ -286,5 +286,95 @@
     "filter": "",
     "pkg": "scripts/mutation_check.py",
     "runner": "python"
+  },
+  {
+      "name": "陈旧锁：释放时不回收进度文件",
+      "file": "scripts/mutation_check.py",
+      "old": "        (here / \"pid\").unlink(missing_ok=True)\n        (here / PROGRESS_NAME).unlink(missing_ok=True)\n        here.rmdir()",
+      "new": "        (here / \"pid\").unlink(missing_ok=True)\n        here.rmdir()",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "进度只在锁目录不存在时才写⇒被打断的门永远没读数",
+      "file": "scripts/mutation_check.py",
+      "old": "    if here.is_dir():\n        write_atomic(here / PROGRESS_NAME,",
+      "new": "    if not here.is_dir():\n        write_atomic(here / PROGRESS_NAME,",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "把打断在中途说成跑完（陈旧锁那格塌成乐观）",
+      "file": "scripts/mutation_check.py",
+      "old": "    if done >= total:",
+      "new": "    if done >= 0:",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "一条变异都没开始的那格塌成中途",
+      "file": "scripts/mutation_check.py",
+      "old": "    if done == 0:",
+      "new": "    if done < 0:",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "分母为 0 的读数当成跑完",
+      "file": "scripts/mutation_check.py",
+      "old": "    if total <= 0 or done < 0:",
+      "new": "    if total < 0:",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "接管陈旧锁不念进度（只说接管，不说跑到哪儿）",
+      "file": "scripts/mutation_check.py",
+      "old": "        note = f\"接管陈旧锁（原持有者 pid {pid} 已不在）；{stale_lock_note(done, total)}\"",
+      "new": "        note = f\"接管陈旧锁（原持有者 pid {pid} 已不在）\"",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "进度的分子分母读反（254/2 说成 2/254）",
+      "file": "scripts/mutation_check.py",
+      "old": "            done, total = int(match.group(1)), int(match.group(2))",
+      "new": "            done, total = int(match.group(2)), int(match.group(1))",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "残留文件读不到就当复原（文件被删了也说干净）",
+      "file": "scripts/mutation_check.py",
+      "old": "        except OSError:\n            same = False",
+      "new": "        except OSError:\n            same = True",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "收尾复核永不点名（永远说没残留）",
+      "file": "scripts/mutation_check.py",
+      "old": "        if not same:\n            leftovers.append(str(path))",
+      "new": "        if False:\n            leftovers.append(str(path))",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "收尾复核整步跳过（残留了也判绿）",
+      "file": "scripts/mutation_check.py",
+      "old": "    leftovers = restore_leftovers(originals)",
+      "new": "    leftovers = []",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
   }
 ]
