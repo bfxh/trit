@@ -2048,11 +2048,27 @@
     },
     {
       "file": "crates/trit-data/src/rewrite/command.rs",
-      "lines": 147
+      "lines": 87
+    },
+    {
+      "file": "crates/trit-data/src/rewrite/command_err.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-data/src/rewrite/command_err_tests.rs",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-data/src/rewrite/command_run.rs",
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-data/src/rewrite/command_run_tests.rs",
+      "lines": 101
     },
     {
       "file": "crates/trit-data/src/rewrite/command_tests.rs",
-      "lines": 74
+      "lines": 19
     },
     {
       "file": "crates/trit-data/src/rewrite/fidelity.rs",
@@ -2100,7 +2116,11 @@
     },
     {
       "file": "crates/trit-data/tests/rewrite_cli.rs",
-      "lines": 198
+      "lines": 87
+    },
+    {
+      "file": "crates/trit-data/tests/rewrite_cli/support.rs",
+      "lines": 160
     },
     {
       "file": "crates/trit-data/tests/rewrite_kill.rs",

@@ -182,6 +182,50 @@
   这条链的前提是每一步都能自证审的是哪个 commit。用 force 盖掉别人推的提交，等于把两轮证据混成一个 head。
 - **读数**：gitflow 自测 262→266（behind/diverged/same/ffrace 四例）；变异登记 133→136 ⇒ 门复跑 **136 抓 / 0 存活**。
 
+### Fix（trit-data 外部重写器：非 0 退出时的 stderr 不再被静默吞掉）
+
+- 上一条修的是 stdout 那一半；`exit: <code> <stderr>` 这一支仍用 `read_to_string` 读 stderr 并把返回的 Err 丢弃，
+  而 `read_to_string` 解不动时 buf 是空的 ⇒ 重写器恰好崩在编码转换上（最常见的就是 cp936 那类码页问题）时，
+  失败册只剩一个 `exit: 1`——最该看的诊断被吞掉，而它吞掉的原因正是这次失败的原因。
+- 改法：stderr 与 stdout 同口径收字节，再由 `stderr_text` 判：能按 UTF-8 解 ⇒ 原文进详情；解不动 ⇒
+  `<非 UTF-8 stderr N 字节> <替换片段>`，字节数不丢。stderr 只用于诊断，不参与成功判定 ⇒ fail-closed 的三分法一字未动。
+- 反证：`command_err_tests.rs` 加两支（`exit 3` + 非法字节 ⇒ 详情里带 `<非 UTF-8 stderr 1 字节>`；`exit 3` + `boom` ⇒
+  文本原样进详情）。这两支同时补上了仓里缺失的一角——此前没有任何测试走过「子进程非 0 退出」这条分支。
+  登记表 `scripts/mutants/trit-data.json` 8→10 条（整段吞掉、只留退出码），复跑 **断言抓住 10 / 存活 0**，
+  无编译红假杀、无崩溃顶绿。`cargo test -q -p trit-data --locked` 93+7+1+2+4+1 全绿；
+  `cargo clippy -p trit-data --all-targets -- -D warnings` rc0。
+- 顺带：上一条为过行数棘轮把 `run_command` 拆到了 `rewrite/command_run.rs`，本次把失败文本再拆一格到
+  `rewrite/command_err.rs`（用例 `command_err_tests.rs`），两边都在各自上限内；`scripts/module_budget.py --update`
+  登记新文件，2006→2008 条，复跑 rc0 且 trit-data 的 10 条变异**断言抓住 10 / 存活 0**。
+- 台账：L193 归在 C100 的 `covers` 里（同一条 `cargo test -q -p trit-data --locked` 已足够判红，不另开重复命令的检查）。
+
+### Fix（trit-data 外部重写器：非 UTF-8 的 stdout 不再冒充「没有输出」）
+
+- 全仓 `cargo test` 在 Windows 上唯一的那支红（`trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`，
+  `rewritten` 恒 0）根因不在保真判定，而在失败分类说谎：夹具的 PowerShell 重写器走 `[Console]::In` / `Write-Output`，
+  这两条管道经控制台码页（中文 Windows cp936）转码，817 字节照样写出来却不是合法 UTF-8；`run_command` 用
+  `read_to_string` 读 stdout 且把错误丢弃，`read_to_string` 一报错 buf 就是空的 ⇒ 落册记成 `empty: 重写器没有输出`。
+  「重写器什么都没打印」和「重写器打印了但编码不对」是两件完全不同的事，被并成了一条，
+  于是这条红在台账里挂了两周、每次都被归给「Windows 上的保真判定偏了」。
+- 改法：stdout 改读字节流，`String::from_utf8` 成功才当文本；失败 ⇒ `not-utf8: stdout 有 N 字节，但只有前 M 字节是
+  UTF-8（重写器须按 UTF-8 写 stdout）`，`empty:` 只留给真的一句话没说的子进程。夹具两端显式按 UTF-8 读写裸流
+  （`[Console]::OpenStandardOutput()` + `UTF8Encoding`），产品代码里的判定口径没动，只把「怎么算失败」说清楚。
+- 顺带查出：PowerShell 5.1 的 `Stream.Write` 只有「字节数组 + 起点 + 长度」这一种重载，只喂一个数组会报
+  MethodCountCouldNotFindBest 并 rc=1——第一版反证因此被记成「产品判红」，其实是夹具自己没跑起来。
+- 反证：`command_tests.rs` 加两支（非法字节 ⇒ `not-utf8:`；静默子进程 ⇒ 仍 `empty:`，钉住分界不能被新分支吞掉）；
+  `tests/rewrite_cli.rs` 加端到端一支（`garbage` 模式 ⇒ `failed=1`、`fidelity_failed=0`、`detail` 前缀 `not-utf8:`、
+  原文仍在 `raw` 里）。登记表 `scripts/mutants/trit-data.json` 加 5 条：冒充 empty、lossy 悄悄吞字节、丢掉解码结果、
+  空输出判定失效、只收第一个字节 ⇒ **断言抓住 8 / 存活 0**（含原有 3 条），每条死在自己点名的测试上，
+  无编译红假杀、无崩溃顶绿。`cargo test -p trit-data` 91+7+1+2+4+1 全绿；`cargo clippy -p trit-data --all-targets -D warnings` rc0；
+  `scripts/test_surface.py` 绿（新增 3 支测试都在判东西）。
+- CI 第一轮红在 `module budget (god objects)`：上面这些改动给三个文件一共加了 100 行，而那个棘轮**只登记新文件与收紧、
+  永不抬高**（`command.rs` 147、`command_tests.rs` 74、`rewrite_cli.rs` 198 的上限都是历史值）⇒ 本地一片绿、服务端判红。
+  按门自己的话拆而不是抬台账：进程管道执行段 `run_command` 移到 `rewrite/command_run.rs`、进程类用例移到
+  `command_run_tests.rs`、端到端夹具移到 `tests/rewrite_cli/support.rs`；`command.rs` 留一行 `pub use`，
+  `trit_data::rewrite::run_command` 的对外路径一字未动。新文件走 `scripts/module_budget.py --update` 登记（2003→2006 条），
+  5 条 trit-data 变异锚点随之改指 `command_run.rs`（`scripts/mutant_anchors.py` 1863 条 OK）⇒ 复跑**断言抓住 8 / 存活 0**，
+  `cargo test -p trit-data` 与拆分前逐条同数。
+
 ### Fixed（变异登记表里 10 条「反证」从拆分那天起就没跑过）
 
 - **现象**：`scripts/mutants/trit-circuit.json` 有 9 条、`trit-build.json` 有 1 条把锚点写在拆分前的路径上
