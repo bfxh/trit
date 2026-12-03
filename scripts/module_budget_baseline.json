@@ -5115,6 +5115,10 @@
       "lines": 26
     },
     {
+      "file": "crates/trit-parts/tests/asset_output_symlink.rs",
+      "lines": 58
+    },
+    {
       "file": "crates/trit-parts/tests/atlas_bounds.rs",
       "lines": 112
     },
