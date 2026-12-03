@@ -1964,6 +1964,59 @@ def merge_lock_acquire(target: str, attempts: int = MERGE_LOCK_WAIT, pause: int 
     return False
 
 
+GATE_FILE = "scripts/gitflow.py"
+
+
+def gate_provenance(here: pathlib.Path | None = None) -> tuple[str, str]:
+    """手上这份 gitflow.py 相对 main 是哪一份：same / old / new / diverged / local / unknown。
+
+    为什么要读数：合并链的判据长在 gitflow.py 自己里 ⇒ 跑哪份副本就用哪份的门。队列脚本的 cd 停在一个
+    旧分支的 worktree 上时，main 早已合并的加固（绑 SHA 合并、合并前复读保护）一条都不生效，而输出看着
+    和最新那份一模一样（2026-12-03 实测：跑合并的那份副本落后 main 17 个 commit）。
+    比的是 blob 而不是 commit：工作区里改了没提交的门也算数——那正是人当下在用的判据。
+    """
+    path = pathlib.Path(here) if here else pathlib.Path(__file__).resolve()
+    mine = git(["hash-object", str(path)])
+    if mine.returncode != 0 or not mine.stdout.strip():
+        return "unknown", "手上这份算不出 blob（工作区文件被移走了？）"
+    trunk = git(["rev-parse", f"origin/main:{GATE_FILE}"])
+    if trunk.returncode != 0 or not trunk.stdout.strip():
+        return "unknown", "main 上那份取不到 blob（origin/main 引用不在？）"
+    if mine.stdout.strip() == trunk.stdout.strip():
+        return "same", ""
+    behind = git(["rev-list", "--count", "HEAD..origin/main"])
+    ahead = git(["rev-list", "--count", "origin/main..HEAD"])
+    text = (behind.stdout.strip() if behind.returncode == 0 else "") + "," + (
+        ahead.stdout.strip() if ahead.returncode == 0 else "")
+    back, fwd = text.split(",")
+    if not back.isdigit() or not fwd.isdigit():
+        return "unknown", "读不出与 main 的领先/落后关系"
+    if int(back) and int(fwd):
+        return "diverged", f"与 main 分叉（本地多 {fwd} 个、少 {back} 个 commit）"
+    if int(back):
+        return "old", f"落后 main {back} 个 commit"
+    if int(fwd):
+        return "new", f"比 main 新 {fwd} 个 commit（用的是还没合并的判据）"
+    return "local", "同一个 commit，但工作区这份改过没提交"
+
+
+def report_gate_provenance(here: pathlib.Path | None = None) -> str:
+    """把上面的读数打成一行话；只说话，不拦合并。"""
+    state, why = gate_provenance(here)
+    if state == "same":
+        print("门版本：这份 gitflow.py 与 main 上那份逐字相同")
+    elif state == "unknown":
+        print(f"门版本：读不到（{why}）⇒ 不猜它和 main 一致")
+    else:
+        lead = {"old": "⚠ 门版本比 main 旧", "new": "门版本比 main 新",
+                "diverged": "⚠ 门版本与 main 分叉", "local": "门版本：工作区改过没提交"}[state]
+        print(f"{lead}：{why}")
+        if state in ("old", "diverged"):
+            print("  ⇒ 这份副本的门不含 main 上已合并的加固（绑 SHA 合并、合并前复读保护、主干单飞）。"
+                  "先把这个 worktree 跟上 main 再跑合并，别因为输出长得像新版就以为判据是新的")
+    return state
+
+
 MERGE_BEHIND_STATES = ("dirty", "behind")
 
 
@@ -2362,6 +2415,7 @@ def main(argv: list[str]) -> int:
         if not target:
             return usage(f"判红：拿不到 {raw} 的分支名（不猜分支名去合并）")
         wait = int(argv[argv.index("--wait-minutes") + 1]) if "--wait-minutes" in argv else 30
+        report_gate_provenance()
         return watch_and_merge(target, repo, attempts=max(1, wait * 2), pause=30,
                                require_signed_tags="--require-signed-tags" in argv,
                                allow_gap=merge_gate.protection_gap_pass("--allow-protection-gap" in argv),
@@ -3839,6 +3893,61 @@ def self_test() -> int:
             globals()["git"] = keep_git_fn
             if keep_dir_env is not None:
                 os.environ["TRIT_MERGE_LOCK_DIR"] = keep_dir_env
+
+        import contextlib as _ecx_pv
+        import io as _eix_pv
+        keep_git_pv = globals()["git"]
+        blob_a, blob_b = "a" * 40, "b" * 40
+
+        def pv_git(mine=blob_a, mine_rc=0, trunk=blob_a, trunk_rc=0, back="0", fwd="0"):
+            def _g(args, cwd=None):
+                if args[0] == "hash-object":
+                    return _CP(args, mine_rc, (mine + "\n") if mine_rc == 0 else "")
+                if args[0] == "rev-parse":
+                    return _CP(args, trunk_rc, (trunk + "\n") if trunk_rc == 0 else "")
+                if args[0] == "rev-list":
+                    return _CP(args, 0, (back if "HEAD..origin/main" in args else fwd) + "\n")
+                return _CP(args, 0, "")
+            return _g
+
+        def pv_case(**kw):
+            buf_pv = _eix_pv.StringIO()
+            globals()["git"] = pv_git(**kw)
+            try:
+                with _ecx_pv.redirect_stdout(buf_pv):
+                    got = report_gate_provenance()
+            finally:
+                globals()["git"] = keep_git_pv
+            return got, buf_pv.getvalue()
+
+        try:
+            st_pv, out_pv = pv_case(mine=blob_a, trunk=blob_a)
+            check("门与 main 逐字相同 ⇒ 只说相同，不说旧", (st_pv, "旧" in out_pv), ("same", False))
+            st_pv, out_pv = pv_case(mine=blob_a, trunk=blob_b, back="17")
+            check("副本比 main 旧 ⇒ 点名旧、给出落后的 commit 数、并说清哪些门没生效",
+                  (st_pv, "17" in out_pv, "绑 SHA" in out_pv, "工作区" in out_pv),
+                  ("old", True, True, False))
+            st_pv, out_pv = pv_case(mine=blob_a, trunk=blob_b, fwd="3")
+            check("只是比 main 新（正在做合并链的改动）⇒ 说新，不说旧",
+                  (st_pv, "旧" in out_pv), ("new", False))
+            st_pv, out_pv = pv_case(mine=blob_a, trunk=blob_b, back="4", fwd="2")
+            check("与 main 分叉 ⇒ 不许挑一边说成旧或新", (st_pv, "4" in out_pv, "2" in out_pv),
+                  ("diverged", True, True))
+            st_pv, out_pv = pv_case(mine=blob_a, trunk=blob_b)
+            check("同一 commit 但工作区改过 ⇒ 说没提交，不说落后", (st_pv, "落后" in out_pv),
+                  ("local", False))
+            st_pv, out_pv = pv_case(trunk_rc=128)
+            check("读不到 main 上那份 ⇒ 说读不到，不许当成一致",
+                  (st_pv, "逐字相同" in out_pv, "不猜" in out_pv), ("unknown", False, True))
+            st_pv, out_pv = pv_case(mine="", mine_rc=128)
+            check("手上这份算不出 blob ⇒ 同样是读不到，不猜", (st_pv, out_pv.startswith("门版本：读不到")),
+                  ("unknown", True))
+            globals()["git"] = pv_git(mine=blob_a, trunk=blob_b, back="17")
+            rc_pv = gate_provenance()
+            globals()["git"] = keep_git_pv
+            check("读数只说话不拦路：比 main 旧也照样给出状态", rc_pv[0], "old")
+        finally:
+            globals()["git"] = keep_git_pv
 
         real_gh = globals()["gh"]
         import subprocess as _sp

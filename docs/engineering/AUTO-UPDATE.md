@@ -86,6 +86,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   **读不到 pid 一律当它还活着**，不猜死，交给人删锁；`TRIT_MERGE_ALLOW_CONCURRENT=1` 才并行。等锁不占同步额度、
   不动主干，超时诊断多出"等主干单飞锁 N 轮"这一读数。锁龄故意不读：判"挂了一小时"要在等待里读墙上时钟，
   自测装的假时钟没有这个读数——与其编一个数，不如只报 pid 与分支，活着就该等、死了就该接管。
+- **门版本先自报**：合并链的判据长在 `scripts/gitflow.py` 里，脚本从哪个目录跑就用哪份的门。多 worktree +
+  叠栈时最容易踩的坑不是 CI，是队列的 `cd` 停在一个旧分支上：A444/A446 那些加固已经在 main 里了，跑着的合并
+  却拿 `gh pr merge` 的滞后缓存判 "prohibited the merge"，实测那份副本落后 main 17 个 commit。所以 `merge`
+  开工先比 blob（工作区这份 vs `origin/main` 那份）再报一句：相同 / 旧 N 个 / 新 N 个 / 分叉 / 工作区改过没提交，
+  old 与分叉额外点名"这份不含哪些已合并的加固"。这是读数不是门——不拦路，否则叠栈调试全做不了；读不到就明说读不到。
 - **"没保护"和"读不到保护"是两件事**：GitHub 对这两种情况回同一个 404，所以
   `protection_evidence` 在 GET 失败后再读一次 `.../branches/<base>` 的 `protected`——只有读到 `False`
   才判"这条分支一条规则都没有"（`unprotected`），其余是 `unreadable`。主干 + `unprotected` ⇒ 判红
