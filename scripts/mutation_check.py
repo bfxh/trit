@@ -8,6 +8,10 @@
 各片必须在**不同检出**里跑（同树有单实例锁与共享文件）；空片是真空集，明说后放行。
 `--partition n [--logs <目录>]` 是聚合门（不跑测试）：核对分片是干净划分；给了日志再逐条对账——
 全表每条在日志里恰好一个判决且是杀死。CI 的 full 矩阵各片上传日志，聚合 job 用它收口。
+`--parallel n` 是**本地**并行门（不落任何改动）：按同一套 crc32 分片开 n 棵临时检出
+（`git worktree add --detach`，共享对象库，每棵约 26 MB），把当前未提交改动/未跟踪文件铺进去，
+各片带着自己那把锁跑完，再按全表逐条对账。它替代「四片手动开四个终端」；
+CI 不用它（CI 是矩阵分片 + 聚合 job），两边判决口径相同。
 每个变异都会在 finally 里**按字节、原子替换**恢复原文件；退出码 1 表示有变异存活、假杀、超时或无输出。
 跑完再拿开工时记下的原样**逐文件复核**（打印 `收尾自证`），并把进度落在锁目录里 ——
 门自己得能被看出"跑完了"还是"被打断在中途"，不能靠外围管道 rc 猜（2026-12-03 实测：
@@ -41,6 +45,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -55,6 +60,9 @@ DEFAULT_TIMEOUT_SECS = float(os.environ.get("MUTANT_TIMEOUT_SECS", "900"))
 # 超时用哨兵退出码，绝不能与真实 rc 撞上（真实测试失败是 101/10，崩溃是 0xC000…）。
 TIMEOUT_RC = 100_000
 LOCK_DIR = pathlib.Path(__file__).resolve().parent / ".mutation-check.lock"
+# 并行模式的整体墙钟上限：单片内部还有每条的 MUTANT_TIMEOUT_SECS，
+# 这里防的是「片卡在 preflight/编译里」这种没有单条超时兜得住的形状。
+PARALLEL_TIMEOUT_SECS = float(os.environ.get("MUTATION_PARALLEL_TIMEOUT_SECS", "3600"))
 # 进度落在锁目录里：门被打断时，唯一还能从盘上读出它跑到哪儿的就是这个文件。
 PROGRESS_NAME = "progress"
 
@@ -610,8 +618,143 @@ def classify(out: str, rc: int, runner: str) -> tuple[str, str]:
     return "caught", named.strip()
 
 
+def overlay_entries(porcelain: str) -> list[tuple[str, str]]:
+    """`git status --porcelain` 的行 → [(相对路径, "copy"|"delete")]。
+
+    并行片要在**独立检出**里还原「本树这一刻的内容」：改动/未跟踪的文件拷进去，
+    已删的文件在那边也删掉——否则那棵树比原树多文件，测试看见的是幻影。
+    重命名拆成「删旧 + 拷新」：只拷新的话旧路径还留在那边。
+    """
+    entries: list[tuple[str, str]] = []
+    for line in porcelain.splitlines():
+        if len(line) < 4:
+            continue
+        rest = line[3:]
+        if " -> " in rest:
+            old, new = rest.split(" -> ", 1)
+            entries.append((old.strip().strip('"'), "delete"))
+            entries.append((new.strip().strip('"'), "copy"))
+            continue
+        action = "delete" if line[0] == "D" or line[1] == "D" else "copy"
+        entries.append((rest.strip().strip('"'), action))
+    return entries
+
+
+def overlay_copy(root: pathlib.Path, dest: pathlib.Path, entries: list[tuple[str, str]]) -> None:
+    for rel, action in entries:
+        src, dst = root / rel, dest / rel
+        if action == "delete":
+            with contextlib.suppress(OSError):
+                dst.unlink()
+        elif src.is_file():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+
+
+def git_text(args: list[str], root: pathlib.Path) -> str | None:
+    """读一条 git 读数；失败回 None（调用方据此判红，不猜）。"""
+    proc = subprocess.run(["git", "-C", str(root), *args], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def run_parallel(mutants: list[dict], n: int, pkgs: list[str], only: str, files: list[str]) -> int:
+    """开 n 棵临时检出并行跑分片，再按全表对账。
+
+    为什么必须临时检出：门是**就地改文件**跑的（同树一把锁 + 共享 target），
+    两片同树会互相踩。临时检出各自带独立锁，原树只被读。
+    """
+    root = ROOT
+    commit = (git_text(["rev-parse", "HEAD"], root) or "").strip()
+    if not commit:
+        print("PARALLEL FAILED：读不出 HEAD（这不像是 git 检出）⇒ 判红")
+        return 1
+    entries = overlay_entries(git_text(["status", "--porcelain"], root) or "")
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="trit-mutparallel-"))
+    workers: list[pathlib.Path] = []
+    procs: list[tuple[int, subprocess.Popen, object, pathlib.Path]] = []
+    results: list[tuple[int, int, pathlib.Path]] = []
+    started = time.monotonic()
+    try:
+        for i in range(1, n + 1):
+            dest = tmp / f"w{i}"
+            proc = subprocess.run(["git", "-C", str(root), "worktree", "add", "--detach", str(dest), commit],
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  encoding="utf-8", errors="replace")
+            if proc.returncode != 0:
+                print(f"PARALLEL FAILED：第 {i} 棵检出建不起来（rc={proc.returncode}）：{proc.stdout.strip()} ⇒ 判红")
+                return 1
+            workers.append(dest)
+            overlay_copy(root, dest, entries)
+        child_args: list[str] = []
+        for pkg in pkgs:
+            child_args += ["--pkg", pkg]
+        if only:
+            child_args += ["--only", only]
+        if files:
+            child_args += ["--files", ",".join(files)]
+        for i, dest in enumerate(workers, 1):
+            log_path = tmp / f"shard{i}.log"
+            handle = log_path.open("w", encoding="utf-8")
+            env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+            # 脚本要从**这棵树**里取：锁目录按 __file__ 定位，跑原树那份会让四片抢同一把锁
+            script = str(dest / "scripts" / "mutation_check.py")
+            procs.append((i, subprocess.Popen([sys.executable, script, *child_args, "--shard", f"{i}/{n}"],
+                                              cwd=str(dest), stdout=handle, stderr=subprocess.STDOUT, env=env),
+                          handle, log_path))
+        deadline = time.monotonic() + PARALLEL_TIMEOUT_SECS
+        for i, proc, handle, log_path in procs:
+            remaining = max(1.0, deadline - time.monotonic())
+            try:
+                rc = proc.wait(timeout=remaining)
+            except subprocess.TimeoutExpired:
+                # 整棵子树杀：cargo 死了、它拉起的测试 exe 还会原地烧核
+                kill_tree(proc)
+                rc = TIMEOUT_RC
+            with contextlib.suppress(Exception):
+                handle.close()
+            results.append((i, rc, log_path))
+        logs = [path.read_text(encoding="utf-8", errors="replace") for _, _, path in results]
+        cov = coverage_report(mutants, logs)
+        problems = [f"片{i} rc={rc}（不是 0：片里有没结论的条目，见日志）"
+                    for i, rc, _ in results if rc != 0]
+        for label, names in (("缺判决", cov["missing"]), ("不认识条目", cov["unknown"]),
+                             ("重复判决", cov["duplicated"]), ("非杀死", cov["not_killed"])):
+            problems += [f"{label}: {name}" for name in names]
+        elapsed = time.monotonic() - started
+        detail = ", ".join(f"片{i}={len(select_shard(mutants, i, n))}" for i in range(1, n + 1))
+        print(f"PARALLEL {n}：{detail}（共 {len(mutants)} 条，各在独立检出里跑，{elapsed:.0f}s）")
+        print(f"PARALLEL 汇总：caught {cov['caught']} + crash {cov['crash']} + hang {cov['hang']}"
+              f"（全表 {len(mutants)} 条）")
+        if problems:
+            keep = root / ".agent" / "logs" / f"mutation-parallel-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
+            with contextlib.suppress(OSError):
+                keep.mkdir(parents=True, exist_ok=True)
+                for _, _, path in results:
+                    shutil.copy2(path, keep / path.name)
+            print(f"PARALLEL RED（{len(problems)} 条问题）：")
+            for problem in problems:
+                print(f"  {problem}")
+            print(f"  分片日志留档：{keep}")
+            return 1
+        return 0
+    finally:
+        for _, proc, handle, _ in procs:
+            if proc.poll() is None:
+                kill_tree(proc)
+            with contextlib.suppress(Exception):
+                handle.close()
+        for path in workers:
+            subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(path)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["git", "-C", str(root), "worktree", "prune"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
-         partition: int = 0, logs: str = "", files: list[str] | None = None) -> int:
+         partition: int = 0, logs: str = "", files: list[str] | None = None,
+         parallel: int = 0) -> int:
     # Windows 控制台默认可能是 GBK；变异名里有中国字与 Ł，统一按 UTF-8 输出。
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -650,6 +793,13 @@ def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
             return 1
         print(f"PARTIAL RUN --only {only!r}：{len(picked)}/{len(mutants)} 条 —— 这不是全量复跑，CI 仍按包跑全部")
         mutants = picked
+    if parallel > 1:
+        if shard is not None:
+            print("--parallel 与 --shard 不能同时给：并行模式自己分片 ⇒ 用法错误")
+            return 2
+        if len(mutants) > 1:
+            return run_parallel(mutants, min(parallel, len(mutants)), pkgs, only, files or [])
+        print(f"PARALLEL {parallel}：只有 {len(mutants)} 条，退化成单跑")
     if shard is not None:
         i, n = shard
         picked = select_shard(mutants, i, n)
@@ -842,13 +992,22 @@ def parse_partition(text: str) -> int:
     return int(match.group(0))
 
 
-def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None, int, str, list[str]]:
+def parse_parallel(text: str) -> int:
+    match = re.fullmatch(r"\d+", text.strip())
+    if not match or int(match.group(0)) < 1:
+        print(f"--parallel 形状不对: {text!r}（要正整数，例如 4；1 就是单跑）⇒ 用法错误", file=sys.stderr)
+        raise SystemExit(2)
+    return int(match.group(0))
+
+
+def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None, int, str, list[str], int]:
     pkgs: list[str] = []
     only = ""
     shard: tuple[int, int] | None = None
     partition = 0
     logs = ""
     files: list[str] = []
+    parallel = 0
     rest = list(argv)
     while rest:
         arg = rest.pop(0)
@@ -864,6 +1023,10 @@ def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None,
             shard = parse_shard(rest.pop(0))
         elif arg.startswith("--shard="):
             shard = parse_shard(arg.split("=", 1)[1])
+        elif arg == "--parallel" and rest:
+            parallel = parse_parallel(rest.pop(0))
+        elif arg.startswith("--parallel="):
+            parallel = parse_parallel(arg.split("=", 1)[1])
         elif arg == "--partition" and rest:
             partition = parse_partition(rest.pop(0))
         elif arg.startswith("--partition="):
@@ -878,7 +1041,7 @@ def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None,
             files = [part for part in arg.split("=", 1)[1].split(",") if part]
         else:
             raise SystemExit(f"未知参数: {arg}")
-    return pkgs, only, shard, partition, logs, files
+    return pkgs, only, shard, partition, logs, files, parallel
 
 
 def self_test() -> int:
@@ -1402,6 +1565,33 @@ def self_test() -> int:
             MUTANTS.clear()
             MUTANTS.extend(saved)
             os.environ.pop("MUTATION_CHECK_LOCK_DIR", None)
+
+    # 六、并行片：分区与铺树都是纯函数，用合成账钉住（真跑要开检出，自测不碰磁盘）
+    sample = [{"name": f"m{i}", "file": "scripts/x.py", "pkg": "scripts/x.py",
+               "filter": "", "old": "", "new": ""} for i in range(1, 9)]
+    report4 = partition_report(sample, 4)
+    check("并行：4 片覆盖全表", report4["covers_all"], True)
+    check("并行：4 片不重叠", report4["disjoint"], True)
+    check("并行：各片条数合起来等于总数", sum(report4["counts"]), len(sample))
+    check("并行：overlay 认出已删文件", overlay_entries(" D scripts/a.py\n"), [("scripts/a.py", "delete")])
+    check("并行：overlay 拆重命名", overlay_entries("R  old.py -> new.py\n"),
+          [("old.py", "delete"), ("new.py", "copy")])
+    check("并行：overlay 去掉引号", overlay_entries('?? "a b/c.py"\n'), [("a b/c.py", "copy")])
+    check("并行：--parallel 解析", parse_args(["--parallel", "4", "--pkg", "x"])[6], 4)
+    check("并行：--parallel=3 解析", parse_args(["--parallel=3"])[6], 3)
+
+    def rejected_parallel(text: str) -> bool:
+        try:
+            parse_parallel(text)
+        except SystemExit as exc:
+            return exc.code == 2
+        return False
+
+    check("并行：--parallel 0 拒", rejected_parallel("0"), True)
+    check("并行：--parallel 非数拒", rejected_parallel("abc"), True)
+    merged = coverage_report(sample[:-1], ["caught m1\nCRASH-KILL m2\n", "caught m3\nSURVIVED m4\n"])
+    check("并行：缺判决点名", merged["missing"], ["m5", "m6", "m7"])
+    check("并行：存活不进 caught", merged["not_killed"], ["m4"])
 
     if failures:
         for line in failures:
