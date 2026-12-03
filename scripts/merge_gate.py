@@ -124,6 +124,7 @@ def protection_problems(required: list[str], rule: dict, src: str) -> tuple[list
     这两条都是“绿了也不等于 GitHub 拦过”：contexts 少一条 ⇒ 那道门红着也合得进去；
     strict=false ⇒ 审核之后有人再推一刀也照样合（审的 commit ≠ 合进去的 commit）。
     读不到只说话不拦——偶发的 gh 失败不该把别人的合并卡死（和台账同口径）。
+    其余保护开关（force-push / 删分支 / 对管理员生效 / 线性历史 / 人工批准）由 `switch_audit` 一起审。
     """
     if not rule:
         return [], ["注意：" + src + " ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]
@@ -140,7 +141,59 @@ def protection_problems(required: list[str], rule: dict, src: str) -> tuple[list
                                 "（修：python scripts/gitflow.py branch protect --apply）")
     if not bool(status.get("strict")):
         problems.append(f"{src} 的 strict=false ⇒ 分支落后主干也能合（审的 commit ≠ 合进去的 commit）")
-    notes = [] if required else [f"台账为空 ⇒ 服务端覆盖度无从比对（保护里有 {len(contexts)} 条）"]
+    switch_problems, switch_notes = switch_audit(rule, src)
+    problems += switch_problems
+    notes = ([] if required else [f"台账为空 ⇒ 服务端覆盖度无从比对（保护里有 {len(contexts)} 条）"])
+    return problems, notes + switch_notes
+
+
+# 拦的三条都在“拆证据链”上：能换 head、能删分支、能对管理员失效。
+# 注意的两条只是弱化历史形状/人工把关，拦错一次就是一次白等的合并，所以只说话。
+SWITCH_BLOCK = (
+    ("allow_force_pushes", False, "审过的 commit 能在合并前被换掉（绑 SHA 那笔证据整轮作废）"),
+    ("allow_deletions", False, "base 分支连它指向的 tag 可以一次删掉（回退点没了）"),
+    ("enforce_admins", True, "带 admin 身份能绕过全部必需检查 ⇒ 这条链对管理员不成立"),
+)
+
+
+def switch_enabled(rule: dict, name: str):
+    """开关的三态：True/False 是真读数，None 是这份 payload 里没有可读的值（读不到 ≠ 关着）。"""
+    node = rule.get(name)
+    if not isinstance(node, dict) or not isinstance(node.get("enabled"), bool):
+        return None
+    return node["enabled"]
+
+
+def switch_audit(rule: dict, src: str) -> tuple[list[str], list[str]]:
+    """保护开关的对账：值翻了脸就拦，形状不认识就说话，不猜。"""
+    problems: list[str] = []
+    notes: list[str] = []
+    unread: list[str] = []
+    for name, safe, harm in SWITCH_BLOCK:
+        got = switch_enabled(rule, name)
+        if got is None:
+            unread.append(name)
+        elif got != safe:
+            problems.append(f"{src} 的 {name}={'开' if got else '关'} ⇒ {harm}"
+                            "（修：把它翻回安全值——`branch protect` 的 PUT 只沿用服务端现值，不会替你翻）")
+    linear = switch_enabled(rule, "required_linear_history")
+    if linear is False:
+        notes.append(f"注意：{src} 的 required_linear_history=关 ⇒ 主干允许 merge commit"
+                     "（不拆证据链，但回退点不再是一条直线）")
+    elif linear is None:
+        unread.append("required_linear_history")
+    if "required_pull_request_reviews" not in rule:
+        unread.append("required_pull_request_reviews")
+    elif rule["required_pull_request_reviews"] is None:
+        notes.append(f"注意：{src} 没开 required_pull_request_reviews ⇒ 合并不需要任何批准，把关全在这套门上")
+    elif isinstance(rule["required_pull_request_reviews"], dict):
+        count = rule["required_pull_request_reviews"].get("required_approving_review_count")
+        if isinstance(count, int) and count == 0:
+            notes.append(f"注意：{src} 的人工批准数 = 0 ⇒ 没有第二双眼睛，把关全在这套门上（本仓有意如此）")
+        elif not isinstance(count, int):
+            unread.append("required_approving_review_count")
+    if unread:
+        notes.append(f"注意：{src} 读不到 {'、'.join(unread)} ⇒ 这几个开关这轮没验（读不到 ≠ 安全）")
     return problems, notes
 
 
@@ -328,12 +381,60 @@ def self_test() -> int:
           ["必需检查 docs 不在 o/r:main 的保护规则 的 contexts 里 ⇒ 它红了 GitHub 照样让合"
            "（修：python scripts/gitflow.py branch protect --apply）"])
     check("台账为空 ⇒ 覆盖度无从比对要说出来",
-          protection_problems([], {"required_status_checks": {"contexts": ["CI"], "strict": True}},
+          protection_problems([], {"required_status_checks": {"contexts": ["CI"], "strict": True},
+                                   "allow_force_pushes": {"enabled": False},
+                                   "allow_deletions": {"enabled": False},
+                                   "enforce_admins": {"enabled": True},
+                                   "required_linear_history": {"enabled": True},
+                                   "required_pull_request_reviews": {
+                                       "required_approving_review_count": 1}},
                               "o/r:main 的保护规则")[1],
           ["台账为空 ⇒ 服务端覆盖度无从比对（保护里有 1 条）"])
     check("strict=false ⇒ 单独点名",
           protection_problems(["CI"], {"required_status_checks": {"contexts": ["CI"]}}, "R")[0],
           ["R 的 strict=false ⇒ 分支落后主干也能合（审的 commit ≠ 合进去的 commit）"])
+
+    def rule_ok(**over):
+        base = {"required_status_checks": {"contexts": ["CI"], "strict": True},
+                "allow_force_pushes": {"enabled": False}, "allow_deletions": {"enabled": False},
+                "enforce_admins": {"enabled": True}, "required_linear_history": {"enabled": True},
+                "required_pull_request_reviews": {"required_approving_review_count": 1}}
+        base.update(over)
+        return base
+
+    check("保护值都安全 ⇒ 一条不拦（正常主干不会被这套新判据凭空卡住）",
+          protection_problems(["CI"], rule_ok(), "R")[0], [])
+    for name, flipped, needle in (
+        ("allow_force_pushes", {"enabled": True}, "审过的 commit 能在合并前被换掉"),
+        ("allow_deletions", {"enabled": True}, "base 分支连它指向的 tag 可以一次删掉"),
+        ("enforce_admins", {"enabled": False}, "这条链对管理员不成立"),
+    ):
+        check(f"{name} 翻脸 ⇒ 拦（{needle}）",
+              any(name in line and needle in line for line in
+                  protection_problems(["CI"], rule_ok(**{name: flipped}), "R")[0]), True)
+    check("required_linear_history=关 ⇒ 只注意不拦（改的是历史形状，不是证据）",
+          (protection_problems(["CI"], rule_ok(required_linear_history={"enabled": False}), "R")[0],
+           any("required_linear_history" in line
+               for line in protection_problems(["CI"], rule_ok(required_linear_history={"enabled": False}), "R")[1])),
+          ([], True))
+    check("人工批准数 0 ⇒ 说清“没有第二双眼睛”，不拦",
+          (protection_problems(["CI"], rule_ok(
+              required_pull_request_reviews={"required_approving_review_count": 0}), "R")[0],
+           any("人工批准数 = 0" in line for line in protection_problems(["CI"], rule_ok(
+               required_pull_request_reviews={"required_approving_review_count": 0}), "R")[1])),
+          ([], True))
+    check("没开 required_pull_request_reviews ⇒ 注意“合并不需要任何批准”，不拦",
+          (protection_problems(["CI"], rule_ok(required_pull_request_reviews=None), "R")[0],
+           any("不需要任何批准" in line for line in protection_problems(
+               ["CI"], rule_ok(required_pull_request_reviews=None), "R")[1])),
+          ([], True))
+    check("开关整块读不到 ⇒ 点名哪几个没验，不拿猜出来的值拦人",
+          any("读不到 allow_force_pushes、allow_deletions、enforce_admins、required_linear_history、"
+              "required_pull_request_reviews" in line for line in
+              protection_problems(["CI"], {"required_status_checks": {"contexts": ["CI"],
+                                                                     "strict": True}}, "R")[1]), True)
+    check("enabled 是字符串 ⇒ 按读不到处理（“false”这种值不猜意思）",
+          protection_problems(["CI"], rule_ok(allow_force_pushes={"enabled": "false"}), "R")[0], [])
     check("保护读不到 ⇒ 只说话不拦",
           protection_problems(["CI"], {}, "R 读不到"),
           ([], ["注意：R 读不到 ⇒ 这轮没验服务端拦不拦（读不到 ≠ 没问题）"]))

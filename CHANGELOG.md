@@ -1,6 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（merge_gate 只审服务端两个开关，其余五个保护位从没对账过）
+
+- 现象：`gitflow merge` 前的服务端对账只看 `required_status_checks` 的 contexts 与 strict；origin/main 的
+  `allow_force_pushes`/`allow_deletions`/`enforce_admins`/`required_linear_history`/`required_pull_request_reviews`
+  一个都不验。同时 `merge_gate.py --self-test` 的 64 支自测不在任何常跑检查里，红绿无人知。
+- 改法：新增 `switch_audit()`——前三个开关判**拦**（都直接拆"审过的 commit 就是合进去的 commit"这条链，
+  且 `branch protect --apply` 走 PUT 会沿用服务端现值，翻脸后不会自愈），后两个判**注意**（弱化但不拆证据）；
+  键缺失或 `enabled` 非布尔归入"读不到"点名，不猜值也不拦。新登记 C101 专门跑 merge_gate 自测。
+- 读数：merge_gate 自测 55→64，变异登记 34→38 ⇒ 38 抓 / 0 存活；对 live main 实测拦 0 条、注意 1 条（人工批准数 = 0）。
+- 见 `docs/ERRORS.md` L195。
 
 ### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
 

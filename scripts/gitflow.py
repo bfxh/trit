@@ -2439,8 +2439,15 @@ def self_test() -> int:
         finally:
             globals()["gh"] = legacy_real_gh
         # 服务端那半边：台账得在 GitHub 的保护里真存在；tag 签名至少要有读数（口径见各函数文档）
+        # 开关按 origin/main 的实测值给（force/deletions 关、admins/线性历史开、批准数 1）；
+        # 真实 main 的批准数是 0，那条口径由 merge_gate 自测的“批准数 0 ⇒ 注意不拦”钉住。
         srv_rule = {"required_status_checks": {"strict": True, "contexts": ["CI", "docs"]},
-                    "required_signatures": {"enabled": False}}
+                    "required_signatures": {"enabled": False},
+                    "allow_force_pushes": {"enabled": False},
+                    "allow_deletions": {"enabled": False},
+                    "enforce_admins": {"enabled": True},
+                    "required_linear_history": {"enabled": True},
+                    "required_pull_request_reviews": {"required_approving_review_count": 1}}
         check("保护覆盖了台账且 strict 开着 ⇒ 不拦",
               merge_gate.protection_problems(["CI", "docs"], srv_rule, "R"), ([], []))
         check("台账有但保护没有 ⇒ 点名拦（红着也合得进去）",

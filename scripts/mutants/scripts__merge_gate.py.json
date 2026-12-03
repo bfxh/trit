@@ -308,5 +308,41 @@
   "pkg": "scripts/merge_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "merge_gate: 保护开关整段不审（翻脸没人报）",
+  "file": "scripts/merge_gate.py",
+  "old": "    for name, safe, harm in SWITCH_BLOCK:",
+  "new": "    for name, safe, harm in ():",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 开关值与安全值不符也放行",
+  "file": "scripts/merge_gate.py",
+  "old": "        elif got != safe:",
+  "new": "        elif False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 线性历史关了不说（弱化只该注意，但不能没有读数）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if linear is False:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "merge_gate: 读不到的开关不点名（把没验当成没问题）",
+  "file": "scripts/merge_gate.py",
+  "old": "    if unread:",
+  "new": "    if False:",
+  "pkg": "scripts/merge_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
