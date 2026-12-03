@@ -32,6 +32,7 @@
   旧也照样返回状态不拦路）；变异登记 163→171 ⇒ 门复跑 171 抓 / 0 存活。live 三个 worktree 的读数各不相同：`trit` 报
   old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
   都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L201。
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
 
 ### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
 

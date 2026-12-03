@@ -5115,6 +5115,10 @@
       "lines": 26
     },
     {
+      "file": "crates/trit-parts/tests/asset_output_symlink.rs",
+      "lines": 58
+    },
+    {
       "file": "crates/trit-parts/tests/atlas_bounds.rs",
       "lines": 112
     },
@@ -5157,6 +5161,10 @@
     {
       "file": "crates/trit-parts/tests/matnet_bounds.rs",
       "lines": 54
+    },
+    {
+      "file": "crates/trit-parts/tests/mesh_ply_output_symlink.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-parts/tests/mlp_bounds.rs",
