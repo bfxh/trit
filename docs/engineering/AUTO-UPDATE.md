@@ -90,7 +90,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   叠栈时最容易踩的坑不是 CI，是队列的 `cd` 停在一个旧分支上：A444/A446 那些加固已经在 main 里了，跑着的合并
   却拿 `gh pr merge` 的滞后缓存判 "prohibited the merge"，实测那份副本落后 main 17 个 commit。所以 `merge`
   开工先比 blob（工作区这份 vs `origin/main` 那份）再报一句：相同 / 旧 N 个 / 新 N 个 / 分叉 / 工作区改过没提交，
-  old 与分叉额外点名"这份不含哪些已合并的加固"。这是读数不是门——不拦路，否则叠栈调试全做不了；读不到就明说读不到。
+  old 与分叉额外点名"这份不含哪些已合并的加固"（自测 8 条）。这是读数不是门——不拦路，否则叠栈调试全做不了；读不到就明说读不到。
 - **删 head 分支前先看谁拿它当 base**：squash 合并收尾要删来源分支，而叠栈的下层 PR 的 base 正是这条分支——
   GitHub 不会替它们改指主干，删完就成"PR 还 open、分支没了、内容也没进 main"的死档（#1074/#1077 实测，两条
   只能靠手工 retarget 到 main 才救回来）。所以 `delete_head_branch` 先用 `open_base_index` 查谁在用它当 base：
