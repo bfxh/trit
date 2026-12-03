@@ -115,7 +115,7 @@ pub(crate) fn look_cmd(argv: &[String]) {
                 l.haze, l.emissive, l.bars, l.warmth, l.key_dir, l.key_fill_dwarm, l.highlights, l.hf1, l.hf2, l.hf4, l.border
             ));
         }
-        std::fs::write(&p, out).unwrap_or_else(|e| fail(&format!("{}: {e}", p.display())));
+        super::output_guard::write_bytes(&p, out).unwrap_or_else(|e| fail(&e));
         println!("特征已写 {}", p.display());
     }
 }
@@ -286,7 +286,7 @@ A 组 {} 张{}",
                 ));
             }
         }
-        std::fs::write(&p, csv).unwrap_or_else(|e| fail(&format!("{}: {e}", p.display())));
+        super::output_guard::write_bytes(&p, csv).unwrap_or_else(|e| fail(&e));
         let _ = writeln!(out, "因子表已写 {}", p.display());
     }
 }

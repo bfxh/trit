@@ -17,6 +17,16 @@
   old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
   都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
 
+### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
+
+- 现象：#1080 合并后 CI 双红（gitflow 自测 310/312），两条都指 `merge_lock_dir`：Linux 上拿到
+  `‹盘符›:/x/trit/‹盘符›:/x/trit/.git/trit-merge.lock`；Windows 本地全绿，本地自测与门都没拦住。
+- 根因：`if not common.is_absolute():` 只认本机 pathlib 的口径。`‹盘符›:/x/trit/.git`（盘符形态的示例路径）在 Windows 是绝对路径，
+  在 POSIX 的 pathlib 眼里是相对路径 ⇒ 拼回仓库根拼了两遍；`raw=""` 的回退分支 `base / ".git"` 也被同一句
+  再拼一遍（Windows 上碰巧不触发）。锁落错目录 ⇒ 多 worktree 共用一把锁的保证在 Linux 上静默失效。
+- 改法：口径加宽成 POSIX 与 Windows 两种绝对路径都算数；`raw` 为空（回退分支）不进这句。自测补一条 POSIX
+  模拟（把 `pathlib.Path` 换成只认 `/` 开头的替身）钉住盘符口径，Windows 本地的门才能杀掉这条变异。
+- 读数：gitflow 自测 312→313；变异登记 166→167 ⇒ 门复跑 167 条全抓住、0 存活。见 `docs/ERRORS.md` L201。
 
 ### Fixed（三条 `gitflow merge` 并行追主干：检查全绿也长期 BLOCKED，工具不知道自己是不是唯一在动主干的人）
 
