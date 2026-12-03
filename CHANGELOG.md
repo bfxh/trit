@@ -15,7 +15,7 @@
   同时把退回路径的 `--delete-branch` 摘掉，删分支统一收进这一个带保护的出口。
 - 读数：gitflow 自测 316→325；变异登记 171→180 ⇒ 门复跑 180 条全抓住（断言 179、崩溃 1）、0 存活。写的时候撞到自己立的规矩：新加的
   `if not isinstance(rows, list)` 与 `open_pr_list` 里那句逐字相同，把老锚点「返回对象而不是数组」撞成 2 次，
-  preflight 直接拒跑 ⇒ 判据不抄第二遍，改成复用同一个读数出口。见 `docs/ERRORS.md` L202。
+  preflight 直接拒跑 ⇒ 判据不抄第二遍，改成复用同一个读数出口。见 `docs/ERRORS.md` L203。
 
 ### Fixed（跑合并的那份 gitflow.py 自己可能是 17 个 commit 前的：门升级了，合并不知道）
 
