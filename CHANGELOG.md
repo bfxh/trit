@@ -1,6 +1,31 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（等待器把无界的 `gh pr checks --watch` 当闸门：幽灵 check 一来就挂死 16-18 分钟，后面的探查压根轮不到）
+
+- 现象：`gitflow publish`（A459，PR #1098）从 push 到落地 28m37s，其中约 16-18 分钟全卡在一格
+  `flake ledger (self-test)`——CI run 18:05:49Z 已 `completed`、那一格 job 早在 01:55:35 就是
+  `conclusion=success`，check 行却一直 pending；仓里明明有「幽灵 check 只重跑那一个 job」，那一轮
+  `run_attempt` 始终是 1，一次都没开火。人工 `POST actions/jobs/144472952969/rerun` 花 8 秒，
+  2 分钟后它自己合上。
+- 根因：两层。① `watch_and_merge` 先跑 `gh pr checks --watch` 并把它当闸门，而这条子命令自己没有
+  任何截止（`--help` 只有 `--interval` / `--fail-fast`），`gh()` 包装（`scripts/gitflow.py:73`）
+  也不带 `timeout=` ⇒ 一行永远 pending 的 check 把它挂死，后面的轮次循环与幽灵探查
+  （`waited > GHOST_PROBE_AFTER`）控制流根本走不到——「探查没开火」不是判据写坏了，是没轮到它。
+  ② 自测对这个形状天生盲：假 gh 在 `pr checks --watch` 上直接短接返回，「阻塞」只存在于真 gh。
+- 改法：watch 从闸门降回「省轮询的快速通道」——`gh()` 加 `timeout=`，`--watch` 只给
+  `WATCH_INLINE_WAIT`（90 秒），`TimeoutExpired` 折成 `WATCH_UNSETTLED_RC`（不等于红也不等于绿，
+  交回轮次循环）；探查时机从墙上轮数改成 run 自己的读数（第 1 轮先问
+  `run view --json status,conclusion`，之后每 `GHOST_PROBE_EVERY` 轮一次），run 没 completed ⇒
+  真在跑或被容量挤着，不动它，run completed 才读那一格 job 的结论；`cancelled` / `timed_out` /
+  `action_required` 单独一格「被中断」，不再写成代码红（那是运维/容量，不是判红）。夹具改成能回
+  `rc=124` 并断言每次 watch 都带了截止时间；每轮读数逐行追加进 `.agent/logs/`，管道吞掉 stdout 与
+  退出码，文件不会（L209 的收尾）。
+- 读数：`python scripts/gitflow.py --self-test` 365→374、`python scripts/merge_gate.py --self-test`
+  91→102；变异登记 gitflow 209→219、merge_gate 57→63 ⇒ 门复跑 282 条：**断言 280 / 崩溃 2 /
+  存活 0**（两条崩溃杀是既有的「工作区改动说成分叉」「没编号的 PR 也进索引」，本轮 16 条新锚点
+  全部被断言抓住）；台账 L213、登记 C106。
+
 ### Fixed（`publish --dry-run` 列的不是要执行的那串：分支名空着，在 main 上也照样列）
 
 - 现象：不带 `--branch` 跑 `gitflow publish --dry-run`，打出来的是 `git push origin HEAD:`、

@@ -42,6 +42,9 @@ scripts/.mutation-check.lock/
 # 交接包（tools/handoff.py 的默认落点）：本机协调状态，不进公开树；
 # 包内的 evidence 只写仓库相对路径，跨机交接显式 --out 到共享位置
 .agent/handoff/
+# 等待期每轮读数的落盘副本（gitflow WaitLog，L213）
+.agent/logs/
+
 
 # DeliveryReceipt 四态账本（tools/delivery_receipt.py）：本机自报证据，不进公开树；
 # handoff 的 state_hash 也显式跳过它

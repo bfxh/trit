@@ -1707,8 +1707,8 @@
  {
   "name": "幽灵探查不设等待门槛（每轮都给 pending 行发 gh api）",
   "file": "scripts/gitflow.py",
-  "old": "GHOST_PROBE_AFTER = 3",
-  "new": "GHOST_PROBE_AFTER = 0",
+  "old": "GHOST_PROBE_EVERY = 3",
+  "new": "GHOST_PROBE_EVERY = 1",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1716,8 +1716,8 @@
  {
   "name": "幽灵探查不看等待轮次（正常在跑的检查每轮被探一遍）",
   "file": "scripts/gitflow.py",
-  "old": "if ghosts_left and waited > GHOST_PROBE_AFTER:",
-  "new": "if ghosts_left:",
+  "old": "            probed = bool(ghosts_left) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
+  "new": "            probed = bool(ghosts_left)",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
@@ -1898,6 +1898,96 @@
   "file": "scripts/gitflow.py",
   "old": "    branch = resolve_branch(args, current)",
   "new": "    branch = args[\"branch\"]",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 幽灵探查退回只看轮数（run 早跑完也干等）",
+  "file": "scripts/gitflow.py",
+  "old": "            probed = bool(ghosts_left) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
+  "new": "            probed = bool(ghosts_left) and waited > GHOST_PROBE_EVERY",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: run 已完成也不探查（时机闸门写反）",
+  "file": "scripts/gitflow.py",
+  "old": "        if run_kind != \"done\":",
+  "new": "        if True:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: run 读数一律当已跑完（读不到也开火）",
+  "file": "scripts/gitflow.py",
+  "old": "    return merge_gate.run_done_verdict(info)",
+  "new": "    return (\"done\", \"run 读不到也当它跑完\")",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 同一 run 的多条 pending 各问一次 run（分组失效）",
+  "file": "scripts/gitflow.py",
+  "old": "        if run_id not in run_cache:",
+  "new": "        if True:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 每轮读数不落盘（WaitLog.note 变空壳）",
+  "file": "scripts/gitflow.py",
+  "old": "        if self.path is None:\n            return",
+  "new": "        if True:\n            return",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 跳过原因永远说额度已用尽",
+  "file": "scripts/gitflow.py",
+  "old": "                why = (\"每个 PR 一次的额度已用尽\" if not ghosts_left",
+  "new": "                why = (\"每个 PR 一次的额度已用尽\" if True",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: watch 不给超时（幽灵来了就挂死）",
+  "file": "scripts/gitflow.py",
+  "old": "    checks = gh([\"pr\", \"checks\", \"--repo\", repo, branch, \"--watch\"], timeout=WATCH_INLINE_WAIT)",
+  "new": "    checks = gh([\"pr\", \"checks\", \"--repo\", repo, branch, \"--watch\"])",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: watch 超时不当「未落定」而是当失败",
+  "file": "scripts/gitflow.py",
+  "old": "    if checks.returncode == WATCH_UNSETTLED_RC:",
+  "new": "    if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: gh 到点不折算（TimeoutExpired 直接当红）",
+  "file": "scripts/gitflow.py",
+  "old": "        return subprocess.CompletedProcess([\"gh\", *args], WATCH_UNSETTLED_RC,",
+  "new": "        return subprocess.CompletedProcess([\"gh\", *args], 1,",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 被中断的不说出口（静默不归容量）",
+  "file": "scripts/gitflow.py",
+  "old": "        elif kind == \"interrupted\":",
+  "new": "        elif False:",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"

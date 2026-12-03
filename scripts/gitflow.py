@@ -34,6 +34,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import json
 import os
 import pathlib
@@ -70,11 +71,22 @@ def git(args: list[str], cwd: pathlib.Path | None = None) -> subprocess.Complete
     )
 
 
-def gh(args: list[str], cwd: pathlib.Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["gh", *args], cwd=ROOT if cwd is None else cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8", errors="replace",
-    )
+def gh(args: list[str], cwd: pathlib.Path | None = None,
+       timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    """跑 gh。`timeout` 是给那些自己不带截止时间的子命令用的（只有 `pr checks --watch`）。
+
+    到点折算成 rc=`WATCH_UNSETTLED_RC`：那是"没落定"，既不是绿也不是红 —— 调用方必须能把它
+    交回轮次循环，而不是当成失败退出（L213：那一晚 18 分钟就吃在这一行没有超时上）。
+    """
+    try:
+        return subprocess.run(
+            ["gh", *args], cwd=ROOT if cwd is None else cwd,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(["gh", *args], WATCH_UNSETTLED_RC,
+                                          f"到点没落定（按 {timeout} 秒掐断）\n", "")
 
 
 def pick_base(branches: list[str]) -> str:
@@ -1622,7 +1634,8 @@ def publish(args: dict) -> int:
     if args["no_merge"]:
         print("已开 PR（--no-merge）：等 CI，绿了自己合或再来一次 gitflow merge")
         return 0
-    return watch_and_merge(branch, args["repo"], allow_gap=merge_gate.protection_gap_pass(False))
+    return watch_and_merge(branch, args["repo"], allow_gap=merge_gate.protection_gap_pass(False),
+                       log_prefix="publish")
 
 
 def checks_not_yet(output: str) -> bool:
@@ -1879,9 +1892,33 @@ def server_evidence(repo: str, base_ref: str, required: list[str], require_signe
 RUN_ID_IN_LINK = re.compile(r"/actions/runs/(\d+)")
 JOB_ID_IN_LINK = re.compile(r"/actions/runs/(\d+)/job/(\d+)")
 
-# pending 得先「像卡住了」才去查 job 自己怎么说：刚 push 的那几分钟绝大多数检查是真在跑，
-# 每一轮都查等于白加一批 gh 调用。3 轮（默认 pause=30 ⇒ 约 90 秒）之后开始探。
-GHOST_PROBE_AFTER = 3
+# 幽灵探查的节奏：**第 1 轮就探一次**，之后每 GHOST_PROBE_EVERY 轮再看一次（默认 3 ⇒ 约 90 秒）。
+# 以前写的是「等满 3 轮才开始探」，把「刚 push 那几分钟多数检查真在跑」这个假设当成了
+# 「run 一定还在跑」：2026-12-04 #1098 实测 run 早已 completed、格子还挂 pending，26 轮一次没开火。
+# 节流的意思留住（别每轮白打 gh），但第一次判断交给 run 自己的读数，不交给墙上轮数。
+GHOST_PROBE_EVERY = 3
+
+# `gh pr checks --watch` 自己**没有**超时（`--help` 只有 --interval / --fail-fast），而一条永远
+# pending 的幽灵 check 正好是它等不到头的那种形状：2026-12-04 那一晚 18 分钟全卡在这一句，
+# 后面的幽灵探查一次都没被执行到 —— 门修得再对也轮不到它开火。给它一个截止时间，到点算
+# "没落定"（rc=WATCH_UNSETTLED_RC），交回轮次循环；watch 不再掌握生死。
+WATCH_INLINE_WAIT = 90
+WATCH_UNSETTLED_RC = 124
+
+
+def run_completed(repo: str, run_id: str) -> tuple[str, str]:
+    """这条 run 还在动吗 ⇒ (格子, 一句话)，格子含义见 `merge_gate.run_done_verdict`。
+
+    一次 `run view` 同时读 status 与 conclusion；判据留在 merge_gate 的纯函数里，这里只管取数。
+    """
+    seen = gh(["run", "view", run_id, "--repo", repo, "--json", "status,conclusion"])
+    if seen.returncode != 0:
+        return "unreadable", f"run {run_id} 读不到（rc={seen.returncode}）⇒ 不动它，照旧等"
+    try:
+        info = json.loads((seen.stdout or "").strip() or "{}")
+    except json.JSONDecodeError:
+        return "unreadable", f"run {run_id} 的读数形状不认识 ⇒ 不动它"
+    return merge_gate.run_done_verdict(info)
 
 
 def rerun_capacity_runs(repo: str, rows: list[dict], head_sha: str) -> tuple[list[str], list[str]]:
@@ -1950,11 +1987,15 @@ def ghost_candidates(repo: str, rows: list[dict]) -> tuple[list[dict], list[str]
     `gh pr checks` 于是永远报 pending —— 既不红也不绿，等待器只会一路睡到超时，
     最后一句「合并超时」把「GitHub 少写了一格」说成「我们的门没跑完」。
     一次调用一行：`actions/jobs/<id>` 里就是那对矛盾的读数，job 编号只在检查自己的 link 里。
-    `真在跑`那一格不说话：它是等待器的常态，每轮印一遍只是噪声。
+    动手前先问那条 run 还在不在动（`run_completed`，一个 run 一次调用）：run 没 completed ⇒
+    pending 是常态，一句「还在排队/在跑」说完就等；run 已 completed ⇒ 才去读那一格的 job 结论。
+    「真在跑」这一格现在要说出口（每个 PR 一次）：2026-12-04 那一晚缺的就是这句话，
+    只能靠 `run_attempt=1` 反推探查到底开火没有。
     """
     hits: list[dict] = []
     says: list[str] = []
     seen: set[str] = set()
+    run_cache: dict[str, tuple[str, str]] = {}
     for row in merge_gate.ghost_rows(rows):
         name = merge_gate.ghost_name(row)
         link = str(row.get("link") or "")
@@ -1967,6 +2008,14 @@ def ghost_candidates(repo: str, rows: list[dict]) -> tuple[list[dict], list[str]
         if job_id in seen:
             continue
         seen.add(job_id)
+        # 先看那条 run 还在不在动：一个 run 一次调用（多条 pending 行同源时不重复打 gh）。
+        # run 没 completed ⇒ 它下面挂 pending 是正常的，不该被说成幽灵，也不该去动它的 job。
+        if run_id not in run_cache:
+            run_cache[run_id] = run_completed(repo, run_id)
+        run_kind, run_says = run_cache[run_id]
+        if run_kind != "done":
+            says.append(f"{name}：{run_says}")
+            continue
         got = gh(["api", f"repos/{repo}/actions/jobs/{job_id}"])
         if got.returncode != 0:
             says.append(f"{name} 的 job {job_id} 读不到（rc={got.returncode}）⇒ 不猜它跑没跑完")
@@ -1991,6 +2040,8 @@ def ghost_candidates(repo: str, rows: list[dict]) -> tuple[list[dict], list[str]
         elif kind == "red":
             says.append(f"{name}：{reading} ⇒ 这是红被卡住，去 run 里看那条红；"
                         "重跑它等于把真红推迟一轮")
+        elif kind == "interrupted":
+            says.append(f"{name}：{reading} ⇒ 这里不重跑，被中断的归容量那条路（run 级 rerun）")
         elif kind == "unreadable":
             says.append(f"{name}：{reading} ⇒ 不算幽灵，也不算绿（这不是没跑完的说明）")
     return hits, says
@@ -2042,6 +2093,57 @@ def rerun_ghost_jobs(repo: str, hits: list[dict], head_sha: str) -> tuple[list[s
 
 MERGE_LOCK_WAIT = 8
 MERGE_LOCK_NAME = "trit-merge.lock"
+
+
+def round_log_dir() -> tuple[pathlib.Path, str]:
+    """等待期读数的落盘位置 + 一句来源话术。
+
+    `TRIT_LOG_DIR`（自测与自定义）> 仓库根的 `.agent/logs`（已在 .gitignore 里，不会撞脏守卫）
+    > 临时目录（读不到仓库根时）。第三档要说得出来源，否则人会去 `.agent` 下找一个不在那儿的文件。
+    """
+    env = (os.environ.get("TRIT_LOG_DIR") or "").strip()
+    if env:
+        return pathlib.Path(env), "TRIT_LOG_DIR"
+    top = git(["rev-parse", "--show-toplevel"]).stdout.strip()
+    if top:
+        return pathlib.Path(top) / ".agent" / "logs", "仓库根 .agent/logs"
+    return pathlib.Path(tempfile.gettempdir()) / "trit-logs", "临时目录（读不到仓库根）"
+
+
+class WaitLog:
+    """等待期间的每轮读数同时写一份到文件：标准输出会被管道吃掉，文件不会。
+
+    为什么要它（L209 的收尾）：调用方是智能体，`cmd 2>&1 | tail -40` 这种写法会把 stdout 连同
+    退出码一起吞掉 —— 2026-12-04 那一晚变异门与一次 publish 都是这么"报 exit 0 其实还在跑"的，
+    事后连"幽灵探查开火没有"都问不出来，只能靠 `run_attempt=1` 反推。提醒"别用管道"挡不住
+    下一次，那就让用了管道也追得回。逐行追加（不开缓冲句柄），所以进程被杀掉时已经说过的那
+    些话还在盘上。开不出来不影响判定。
+    """
+
+    def __init__(self, prefix: str, branch: str) -> None:
+        self.path: pathlib.Path | None = None
+        self.where = ""
+        try:
+            root, src = round_log_dir()
+            root.mkdir(parents=True, exist_ok=True)
+            # 走 datetime 不走 time：自测把模块 time 换成只有 sleep 的假钟（L200 那一族坑），
+            # 文件名戳跟睡多久无关，不该被假钟管着。
+            stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            safe = re.sub(r"[^0-9A-Za-z._-]", "-", (branch or "").strip()) or "detached"
+            self.path = root / f"{prefix}-{safe}-{stamp}.log"
+            self.where = src
+            self.path.write_text("", encoding="utf-8")
+        except OSError as exc:
+            self.path = None
+            self.where = f"日志开不出来（{exc}）⇒ 只走标准输出，不影响判定"
+
+    def note(self, text: str) -> None:
+        """只写文件，不打印：给人看的那一份由调用处自己 print，输出格式保持不变。"""
+        if self.path is None:
+            return
+        with contextlib.suppress(OSError):
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(text + "\n")
 
 
 def _pid_alive(pid: int) -> bool:
@@ -2287,11 +2389,18 @@ def delete_head_branch(repo: str, branch: str) -> None:
 
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     auto_sync: bool = False, require_signed_tags: bool = False,
-                    allow_gap: str = "") -> int:
+                    allow_gap: str = "", log_prefix: str = "merge") -> int:
     """等检查**真正**落定再合，并且只合“我审过的那个 commit”。
 
     只靠 `gh pr checks --watch` 不够：push 之后新的 run 还没注册时，它会拿着上一轮的
     结果返回——然后 merge 被"requirements have not been met"拒掉（实跑踩过）。
+    反过来也不能让它当闸门：这条子命令自己没有任何截止（`--help` 只有 --interval /
+    --fail-fast），一条永远 pending 的 check 就能把整个流程挂死在这一行，后面的等待与探查
+    一次都跑不到（2026-12-04 #1098 白等 18 分钟就是这么来的）。所以这里只给它
+    `WATCH_INLINE_WAIT` 秒当一个"省轮询的快速通道"，到点算"没落定"，交回下面的轮次循环。
+    每轮读数除了打印还逐行追加进 `.agent/logs/`（L213）：`... | tail -40` 那种写法会把 stdout
+    连退出码一起吃掉（L209），文件不会被吃掉。`--wait-minutes` 管的是轮次循环那一段，watch 这
+    条快速通道最多在其前面再加 `WATCH_INLINE_WAIT` 秒。
     所以这里再轮询到没有 pending，并且失败时重试合并。
 
     四条证据门（`gh pr merge` 只受分支保护约束，保护没设或 `strict=false` 时 GitHub 不替你拦）：
@@ -2312,18 +2421,21 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       第二次仍 cancel 照判红。掺一条 `fail` 就不重跑 —— 重跑失败等于把真红推迟一轮再冒充抖动。
       run 编号取那条红检查自己的 link，不取 run 清单的结论（#1057：run 级 failure、job 级
       cancelled）。见 `rerun_capacity_runs`。
-    - **幽灵 check 只重跑那一个 job**：等满 `GHOST_PROBE_AFTER` 轮还在 wait 时，去查每条
-      pending 检查自己的 job 读数。run 早 completed、job 已 `conclusion=success` 而 check
-      还挂 `in_progress` ⇒ 这是 GitHub 少写了一格，**再等多久都不会自己变绿**（#1069 实测
-      躺了 3 小时 10 分，`mergeStateStatus` 一直 BLOCKED）。确认了就 `actions/jobs/<id>/rerun`
+    - **幽灵 check 只重跑那一个 job**：wait 的第 1 轮就去问那条 run 还在不在动（之后每
+      `GHOST_PROBE_EVERY` 轮一次）。run 已 `completed` 而格子还挂 pending ⇒ 再等多久也不会自己
+      变绿（#1069 实测躺了 3 小时 10 分，`mergeStateStatus` 一直 BLOCKED），这时才去读那一格
+      自己的 job 结论：`conclusion=success` ⇒ 确认是 GitHub 少写了一格，`actions/jobs/<id>/rerun`
       单 job 重跑（每个 PR 一次额度，整轮重跑要为一条卡死的检查白跑三平台）；job 出的是
-      `failure` 那类结论 ⇒ 只点名不重跑（那是红被卡住，重跑等于推迟真红）。
-      见 `ghost_candidates` / `rerun_ghost_jobs`。
+      `failure` 那类结论 ⇒ 只点名不重跑（那是红被卡住，重跑等于推迟真红）；`cancelled` /
+      `timed_out` / `action_required` ⇒ 是被中断，单独点名走容量那条路，不写成代码红；run 还在
+      queued/in_progress ⇒ 是真在跑或被容量挤着，不动它，但这句话要说出口。
+      见 `ghost_candidates` / `run_completed` / `rerun_ghost_jobs`。
     """
     syncs_left = 2
     reruns_left = 1
     ghosts_left = 1
     ghost_said = False
+    probe_skip_said = False
     ledger_warned = False
     gap_warned = False
     server_read = False
@@ -2337,6 +2449,12 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     last_refuse = ""
     rows: list[dict] = []
     required: list[str] = []
+    log = WaitLog(log_prefix, branch)
+    log.note(f"开工：分支 {branch}（{repo}），额度 幽灵={ghosts_left} 容量={reruns_left} 同步={syncs_left}")
+    if log.path is not None:
+        print(f"每轮读数同时落盘：{log.path}（{log.where}）")
+    else:
+        print(f"  {log.where}")
 
     def capacity_rerun(rows: list[dict], sha: str) -> bool:
         """纯容量事故时重跑一次；True=已重跑，调用方继续等下一轮而不是判红。
@@ -2362,8 +2480,13 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
 
     if wait_for_checks(repo, branch, attempts=attempts, pause=pause) != 0:
         return 1
-    checks = gh(["pr", "checks", "--repo", repo, branch, "--watch"])
-    if checks.returncode != 0 and not has_pending(checks.stdout or ""):
+    checks = gh(["pr", "checks", "--repo", repo, branch, "--watch"], timeout=WATCH_INLINE_WAIT)
+    log.note(f"watch 这一遍：rc={checks.returncode} 输出 {len(checks.stdout or '')} 字")
+    if checks.returncode == WATCH_UNSETTLED_RC:
+        # 到点没落定 ≠ 红也 ≠ 绿：把生死交回下面的轮次循环（幽灵探查在那里面才开得了火）。
+        print(f"gh 的 --watch 等满 {WATCH_INLINE_WAIT} 秒没落定 ⇒ 换成按轮次等"
+              f"（每 {pause} 秒一遍，最多 {attempts} 遍）")
+    elif checks.returncode != 0 and not has_pending(checks.stdout or ""):
         rows0, _state0 = check_rows(repo, branch)
         if not (rows0 and capacity_rerun(rows0, pr_evidence(repo, branch)[0])):
             print("CI 未通过：")
@@ -2398,20 +2521,39 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             waited += 1
             if index == 0:
                 print("先等一轮：" + notes[0])
-            if ghosts_left and waited > GHOST_PROBE_AFTER:
+            pending_rows = merge_gate.ghost_rows(rows)
+            probed = bool(ghosts_left) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)
+            log.note(f"第 {waited} 轮：state={state or '空'} pending={len(pending_rows)} "
+                     f"探查={'开' if probed else '隔轮'} 幽灵额度={ghosts_left}")
+            if probed:
                 hits, says = ghost_candidates(repo, rows)
                 if hits:
                     ghosts_left -= 1
                     done, errs = rerun_ghost_jobs(repo, hits, head_sha)
+                    names = "；".join(f"{h['name']}（run {h['run_id']} / job {h['job_id']}："
+                                      f"{h['reading']}）" for h in hits)
+                    log.note(f"  第 {waited} 轮判成幽灵：{names}")
+                    log.note("  重跑回执：" + ("；".join(done) or "无")
+                             + ("｜报错：" + "；".join(errs) if errs else ""))
                     for line in done:
-                        print("假绿卡死（等不出结果的那种）⇒ 重跑那一个 job，"
+                        print(f"假绿卡死（等不出结果的那种，第 {waited} 轮探到）⇒ 重跑那一个 job，"
                               f"每个 PR 只给一次额度：{line}")
                     for line in errs:
                         print(f"  ! {line}")
-                elif says and not ghost_said:
+                elif not ghost_said:
                     ghost_said = True
-                    for line in says:
-                        print(f"  （幽灵探查）{line}")
+                    reading = merge_gate.probe_reading(waited, len(pending_rows), "", says)
+                    if reading:
+                        print(reading)
+                        log.note("  " + reading)
+            elif not probe_skip_said:
+                probe_skip_said = True
+                why = ("每个 PR 一次的额度已用尽" if not ghosts_left
+                       else f"每 {GHOST_PROBE_EVERY} 轮探一次（第 1 轮已探过）")
+                reading = merge_gate.probe_reading(waited, len(pending_rows), why, [])
+                if reading:
+                    print(reading)
+                    log.note("  " + reading)
             time.sleep(pause)
             continue
         problems = [] if action == "merge" else notes
@@ -2419,6 +2561,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             time.sleep(pause)
             continue
         if problems:
+            log.note(f"第 {index + 1} 遍判定：拒绝合入（{len(problems)} 条检查没过），"
+                     f"首条：{problems[0][:120] if problems else '空'}")
             print("拒绝合入：有检查没通过（这个仓可能没有分支保护，GitHub 不会替你拦）：")
             for line in problems[:12]:
                 print(f"  - {line}")
@@ -2469,10 +2613,12 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             if not merged:
                 tried += 1
                 last_refuse = reason
+                log.note(f"这一遍真试合没成（第 {tried} 次）：{reason[:160]}")
             if merged:
                 delete_head_branch(repo, branch)
                 evidence = (f"（审的是 {head_sha[:12]}，必需检查 {len(required)} 条在场）"
                             if head_sha else "")
+                log.note(f"合入成功：{branch}{evidence}")
                 print(f"CI 全绿，已 squash 合入 {branch}{evidence}")
                 return 0
             if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:
@@ -2528,6 +2674,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     if hits:
         print("    （上面那句是单 job 重跑，比整轮 `gh run rerun` 便宜得多；"
               "额度用完了要人自己发）")
+    log.note(f"超时出口：{attempts} 轮里等检查 {waited} 轮、真试合 {tried} 次、等单飞锁 {lock_waits} 轮、"
+             f"head 动了 {head_moves} 次、自动同步用掉 {syncs_used} 次；这遍判出的幽灵 {len(hits)} 条")
     if last_refuse:
         print(f"  - 服务端最后一次拒的话术：{last_refuse}")
     print("  补救：先分清是「主干一直在动」（head 动了几次 ⇒ 等主干安静再跑一次 "
@@ -2722,6 +2870,10 @@ def self_test() -> int:
     lock_keep = os.environ.get("TRIT_MERGE_LOCK_DIR")
     lock_box = pathlib.Path(tempfile.mkdtemp(prefix="gitflow-lock-selftest-"))
     os.environ["TRIT_MERGE_LOCK_DIR"] = str(lock_box)
+    # 每轮读数的落盘同理：自测不许往真仓库的 .agent/logs 里刷一堆文件。
+    log_keep = os.environ.get("TRIT_LOG_DIR")
+    log_box = pathlib.Path(tempfile.mkdtemp(prefix="gitflow-log-selftest-"))
+    os.environ["TRIT_LOG_DIR"] = str(log_box)
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
         (root / "clean.py").write_text("x = 1\n", encoding="utf-8")
@@ -3397,17 +3549,17 @@ def self_test() -> int:
                                   {"number": 11, "title": "t", "headRefName": "feat/top",
                                    "baseRefName": "feat/mid"}])
         try:
-            globals()["gh"] = lambda args: _CP(args, 0, prs_on_trunk, "")
+            globals()["gh"] = lambda args, timeout=None: _CP(args, 0, prs_on_trunk, "")
             globals()["remote_heads"] = lambda root: set()
             check("stack：读不到远端分支 ⇒ 判红（分不清 base 被删还是网络问题）",
                   stack("o/r", True), 1)
             globals()["remote_heads"] = lambda root: {"main", "feat/a"}
             check("stack：主干在、base 也在 ⇒ 不判红", stack("o/r", True), 0)
-            globals()["gh"] = lambda args: _CP(args, 0, prs_stacked, "")
+            globals()["gh"] = lambda args, timeout=None: _CP(args, 0, prs_stacked, "")
             globals()["remote_heads"] = lambda root: {"main"}
             check("stack：base 是另一个开着的 PR 的分支 ⇒ 不算孤儿（head 在就算活）",
                   stack("o/r", True), 0)
-            globals()["gh"] = lambda args: _CP(args, 0, prs_orphan, "")
+            globals()["gh"] = lambda args, timeout=None: _CP(args, 0, prs_orphan, "")
             globals()["remote_heads"] = lambda root: {"main", "feat/a"}
             check("stack：有孤儿但没给 --repair ⇒ 判红", stack("o/r", True), 1)
             plan_only = _Runner([0, 0])
@@ -3507,7 +3659,7 @@ def self_test() -> int:
             clock4 = _Clock()
             globals()["time"] = clock4
 
-            def gh_refuse(args):
+            def gh_refuse(args, timeout=None):
                 if args[:2] == ["pr", "checks"]:
                     return _CP(args, 0, chr(91) + chr(123) + "\"name\":\"CI\",\"bucket\":\"pass\"" + chr(125) + chr(93), "")
                 return _CP(args, 1, "X Pull request o/r#9 is not mergeable: "
@@ -3537,7 +3689,7 @@ def self_test() -> int:
             calls = {"reruns": 0, "reads": 0}
             ok_link = "https://x/o/r/actions/runs/7/job/1"
 
-            def fake(args):
+            def fake(args, timeout=None):
                 if args[:2] == ["pr", "checks"] and "--json" in args:
                     calls["reads"] += 1
                     bucket = "pass" if heals and calls["reruns"] else bad_bucket
@@ -3629,23 +3781,39 @@ def self_test() -> int:
         def make_ghost_gh(job_conclusion, run_sha: str, heals: bool = True,
                           link: str = "https://x/o/r/actions/runs/222/job/8",
                           run_url: str = "https://api.github.com/repos/o/r/actions/runs/222",
-                          job_status: str = "in_progress", head_visible: bool = True):
+                          job_status: str = "in_progress", head_visible: bool = True,
+                          run_status: str = "completed", extra_pending: bool = False,
+                          watch: str = "green"):
             """假 gh：一条永远 pending 的检查，它自己的 job 按 `job_conclusion` 回读数。
 
             形状就是 2026-12-03 #1069 那一格：run 早 completed，job 已 conclusion=success，
             check 还挂 pending。`heals=False` 用来测「重跑额度只给一次」；`run_url` 给成
-            另一条 run ⇒ 测编号不自洽时那个 POST 一次都不许发出去。
+            另一条 run ⇒ 测编号不自洽时那个 POST 一次都不许发出去。`run_status` 是探查的
+            时机闸门（L213）：给 `in_progress` 就是"真在跑"，给空串就是"读不到"。
+            `watch` 管的是**控制流能不能走到探查**：默认短接返回（旧夹具的形状），给
+            `unsettled` 就按 rc=124 回"到点没落定"，而 `calls["watch_timeout"]` 记下每一次
+            watch 有没有被掐表 —— 真 gh 的 --watch 没有超时，夹具再短接就等于对这个形状全盲。
             """
-            calls = {"reruns": 0, "job_reads": 0}
+            calls = {"reruns": 0, "job_reads": 0, "run_reads": 0, "watch_timeout": []}
 
-            def fake(args):
+            def fake(args, timeout=None):
                 if args[:2] == ["pr", "checks"] and "--json" in args:
                     bucket = "pass" if heals and calls["reruns"] else "pending"
-                    return _CP(args, 0, json.dumps([
-                        {"name": "CI", "bucket": "pass",
-                         "link": "https://x/o/r/actions/runs/7/job/1"},
-                        {"name": "test surface (ratchet)", "bucket": bucket, "link": link}]), "")
+                    rows = [{"name": "CI", "bucket": "pass",
+                             "link": "https://x/o/r/actions/runs/7/job/1"},
+                            {"name": "test surface (ratchet)", "bucket": bucket, "link": link}]
+                    if extra_pending:
+                        rows.append({"name": "hazard gate", "bucket": bucket,
+                                     "link": "https://x/o/r/actions/runs/222/job/9"})
+                    return _CP(args, 0, json.dumps(rows), "")
                 if args[:2] == ["pr", "checks"]:
+                    if "--watch" in args:
+                        # 真 gh 的 --watch 没有截止：拿到 timeout 才可能"到点回来"，没拿到就等于
+                        # 挂在这一行（L213 那 16 分钟）。自测不许真挂，所以记下有没有被掐表。
+                        calls["watch_timeout"].append(timeout)
+                        if watch == "unsettled":
+                            return _CP(args, WATCH_UNSETTLED_RC, "到点没落定\n", "")
+                        return _CP(args, 0, "", "")
                     return _CP(args, 0, "", "")
                 if args[:2] == ["pr", "list"]:
                     return _CP(args, 0, json.dumps([{"headRefOid": gh_head,
@@ -3666,8 +3834,9 @@ def self_test() -> int:
                 if args[:1] == ["api"]:
                     return _CP(args, 0, "CI\n", "")
                 if args[:2] == ["run", "view"]:
-                    return _CP(args, 0, json.dumps({"headSha": run_sha,
-                                                    "status": "completed"}), "")
+                    calls["run_reads"] += 1
+                    return _CP(args, 0, json.dumps({"headSha": run_sha, "status": run_status,
+                                                    "conclusion": "success"}), "")
                 if args[:2] == ["pr", "merge"]:
                     return _CP(args, 0, "Merged", "")
                 return _CP(args, 1, "自测里不该走到的调用：" + " ".join(args), "")
@@ -3688,18 +3857,79 @@ def self_test() -> int:
                   (rc, rerun_jobs, calls["reruns"], "假绿卡死" in out.getvalue()),
                   (0, ["8"], 1, True))
 
+            fake, calls = make_ghost_gh("success", gh_head, watch="unsettled")
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("watch 到点没落定 ⇒ 不当红也不当绿，交回轮次循环（第 1 轮就探查重跑并合入）",
+                  (rc, rerun_jobs, "没落定" in out.getvalue()), (0, ["8"], True))
+
             fake, calls = make_ghost_gh("success", gh_head)
             globals()["gh"] = fake
-            check("等不满 GHOST_PROBE_AFTER 轮 ⇒ 中途一次都不探 job（只有超时诊断扫那一下）",
-                  (watch_and_merge("feat/x", "o/r", attempts=3, pause=3), calls["job_reads"]),
-                  (1, 1))
+            with _gcl.redirect_stdout(_gio.StringIO()):
+                watch_and_merge("feat/x", "o/r", attempts=3, pause=3)
+            check("watch 那一遍必须带截止时间（真 gh 的 --watch 自己不会停 ⇒ 幽灵来了就挂死）",
+                  (len(calls["watch_timeout"]),
+                   all(t == WATCH_INLINE_WAIT for t in calls["watch_timeout"])), (1, True))
+
+            fake, calls = make_ghost_gh("success", gh_head)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=2, pause=3)
+            text = out.getvalue()
+            check("run 已 completed 而 check 挂 pending ⇒ 第 1 轮等待就发 actions/jobs/<id>/rerun"
+                  "（时机看 run 完没完，不数墙上轮数）",
+                  (rc, rerun_jobs, "第 1 轮探到" in text), (0, ["8"], True))
+            hit = re.search(r"每轮读数同时落盘：(\S+\.log)", text)
+            body = ""
+            if hit:
+                with contextlib.suppress(OSError):
+                    body = pathlib.Path(hit.group(1)).read_text(encoding="utf-8")
+            check("每轮读数同时写进仓库内文件：路径说过、里面有点名轮数的那一行（管道吃不掉）",
+                  (bool(hit), "第 1 轮" in body), (True, True))
+
+            fake, calls = make_ghost_gh("success", gh_head, heals=False,
+                                        run_status="in_progress")
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            text = out.getvalue()
+            check("run 还在 in_progress ⇒ 不重跑、也不点名幽灵（是真在跑，不是格子没写上）",
+                  (rc, rerun_jobs, "假绿卡死" in text, "是真在跑" in text),
+                  (1, [], False, True))
+
+            fake, calls = make_ghost_gh("success", gh_head, heals=False, run_status="")
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("run 读数空/形状不认识 ⇒ 不动它，照旧等（读不到 ≠ 幽灵）",
+                  (rc, rerun_jobs, "假绿卡死" in out.getvalue()), (1, [], False))
+
+            fake, calls = make_ghost_gh("success", gh_head, heals=False,
+                                        run_status="in_progress")
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("没探的轮次也要说清为什么没探（跳过原因点名，不静默等）",
+                  ("每 3 轮探一次" in out.getvalue(), "pending 1 行" in out.getvalue()),
+                  (True, True))
 
             fake, calls = make_ghost_gh(None, gh_head)
             globals()["gh"] = fake
             rerun_jobs.clear()
             check("job 的 conclusion 是空的 ⇒ 真在跑，一次都不许重跑",
                   (watch_and_merge("feat/x", "o/r", attempts=6, pause=3), calls["job_reads"],
-                   rerun_jobs), (1, 4, []))
+                   rerun_jobs), (1, 3, []))
 
             fake, calls = make_ghost_gh("failure", gh_head)
             globals()["gh"] = fake
@@ -3747,16 +3977,50 @@ def self_test() -> int:
                   "（拿别人的读数做写操作，重跑会变成任意 job 重启）",
                   (rc, rerun_jobs, calls["reruns"]), (1, [], 0))
 
+            fake, calls = make_ghost_gh("cancelled", gh_head, heals=False)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("job 被中断（cancelled）⇒ 点名「被中断」而不是写成代码红，也不重跑",
+                  (rc, rerun_jobs, "被中断" in out.getvalue(), "红被卡住" in out.getvalue()),
+                  (1, [], True, False))
+
+            fake, calls = make_ghost_gh(None, gh_head, heals=False, extra_pending=True)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=6, pause=3)
+            check("一个 run 挂多条 pending ⇒ 按 run id 分组：一次探查只问一次 run，job 才逐条读",
+                  (rc, rerun_jobs, calls["run_reads"], calls["job_reads"]), (1, [], 3, 6))
+
             fake, calls = make_ghost_gh("success", gh_head, heals=False)
             globals()["gh"] = fake
             rerun_jobs.clear()
-            check("重跑一轮还是幽灵 ⇒ 不再重跑（每个 PR 一次额度，且超时诊断点名那条）",
-                  (watch_and_merge("feat/x", "o/r", attempts=8, pause=3), rerun_jobs,
-                   calls["reruns"]), (1, ["8"], 1))
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=8, pause=3)
+            check("重跑一轮还是幽灵 ⇒ 不再重跑（每个 PR 一次额度，跳过原因说「额度已用尽」）",
+                  (rc, rerun_jobs, calls["reruns"], "额度已用尽" in out.getvalue()),
+                  (1, ["8"], 1, True))
         finally:
             globals()["gh"] = gh_real_gh
             globals()["wait_for_checks"] = gh_real_watch
             globals()["time"] = real_time
+
+        def _boom(*_a, **_kw):
+            raise subprocess.TimeoutExpired(cmd=["gh", "pr", "checks", "--watch"], timeout=1)
+
+        _run_real = subprocess.run
+        subprocess.run = _boom
+        try:
+            hung = gh(["pr", "checks", "--repo", "o/r", "feat/x", "--watch"], timeout=1)
+        finally:
+            subprocess.run = _run_real
+        check("gh 到点自己掐表：TimeoutExpired 折算成「没落定」的 rc，不崩也不判红（L213）",
+              (hung.returncode, "没落定" in (hung.stdout or "")), (WATCH_UNSETTLED_RC, True))
 
         sync_git_real, sync_gh_real = globals()["git"], globals()["gh"]
 
@@ -3792,7 +4056,7 @@ def self_test() -> int:
                 return r
 
             globals()["git"] = fg
-            globals()["gh"] = lambda args: subprocess.CompletedProcess(
+            globals()["gh"] = lambda args, timeout=None: subprocess.CompletedProcess(
                 args, 0, json.dumps({"headRefName": "fix/x", "number": 7}), "")
             buf = _sio.StringIO()
             try:
@@ -3833,7 +4097,7 @@ def self_test() -> int:
             gh 的预检读的是缓存的 mergeable_state，主干刚动过时它会一直拦。所以这条路径
             只要落到 `pr merge` 就说明绑 SHA 的判定没生效。
             """
-            def fake(args):
+            def fake(args, timeout=None):
                 if args[:2] == ["pr", "checks"] and "--json" in args:
                     return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass",
                                                      "link": "https://x/o/r/actions/runs/7/job/1"}]), "")
@@ -3921,7 +4185,7 @@ def self_test() -> int:
         merge_calls: list[str] = []
         gh_settle = globals()["gh"]
 
-        def gh_moving_head(args):
+        def gh_moving_head(args, timeout=None):
             if args[:2] == ["pr", "checks"]:
                 return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
             if args[:2] == ["pr", "list"]:
@@ -3949,7 +4213,7 @@ def self_test() -> int:
         gh_gap = globals()["gh"]
         gap_merges: list[str] = []
 
-        def gh_server_gap(args):
+        def gh_server_gap(args, timeout=None):
             line = " ".join(args)
             if args[:2] == ["pr", "checks"]:
                 return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"},
@@ -3994,7 +4258,7 @@ def self_test() -> int:
         late_reads: list[int] = [0]
         late_merges: list[str] = []
 
-        def gh_late_gap(args):
+        def gh_late_gap(args, timeout=None):
             line = " ".join(args)
             if args[:2] == ["pr", "checks"]:
                 return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
@@ -4038,7 +4302,7 @@ def self_test() -> int:
         strip_merges: list[str] = []
         strip_calls: list[str] = []
 
-        def gh_late_strip(args):
+        def gh_late_strip(args, timeout=None):
             line = " ".join(args)
             strip_calls.append(line)
             if args[:2] == ["pr", "checks"]:
@@ -4100,7 +4364,7 @@ def self_test() -> int:
 
         try:
             globals()["watch_and_merge"] = fake_watch
-            globals()["gh"] = lambda args: _CP(args, 0, json.dumps({"headRefName": "feat/from-pr"}), "")
+            globals()["gh"] = lambda args, timeout=None: _CP(args, 0, json.dumps({"headRefName": "feat/from-pr"}), "")
             import contextlib as _mcl
             import io as _mio
             check("merge 吃位置参数：分支名直接用",
@@ -4128,7 +4392,7 @@ def self_test() -> int:
                   (main(["merge", "--repo", "o/r", "--remote", "origin", "--base", "main",
                          "feat/z", "--auto-sync"]), seen_auto[-1], seen_branch[-1]),
                   (0, True, "feat/z"))
-            globals()["gh"] = lambda args: _CP(args, 1, "", "")
+            globals()["gh"] = lambda args, timeout=None: _CP(args, 1, "", "")
             buf = _mio.StringIO()
             with _mcl.redirect_stdout(buf):
                 rc_missing = main(["merge", "--repo", "o/r", "999", "--wait-minutes", "1"])
@@ -4154,7 +4418,7 @@ def self_test() -> int:
             try:
                 globals()["check_rows"] = lambda repo, branch: ([{"name": "CI", "bucket": "pass"}], "")
 
-                def gh_policy(args):
+                def gh_policy(args, timeout=None):
                     if args[:2] == ["pr", "checks"] and "--watch" in args:
                         return _CP(args, 0, "", "")
                     if args[:2] == ["pr", "checks"]:
@@ -4168,7 +4432,7 @@ def self_test() -> int:
                 check("policy prohibits 只是检查没落定 ⇒ 继续按预算重试，不许提前放弃",
                       (rc_policy, wait_clock.slept), (1, [2, 2]))
 
-                def gh_behind(args):
+                def gh_behind(args, timeout=None):
                     if args[:2] == ["pr", "checks"] and "--watch" in args:
                         return _CP(args, 0, "", "")
                     if args[:2] == ["pr", "checks"]:
@@ -4197,7 +4461,7 @@ def self_test() -> int:
             sync_state["synced"] = True
             return 0
 
-        def gh_auto(args):
+        def gh_auto(args, timeout=None):
             if args[:2] == ["pr", "checks"]:
                 return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
             if args[:2] == ["pr", "merge"] and sync_state["synced"]:
@@ -4222,7 +4486,7 @@ def self_test() -> int:
                   (0, [("o/r", "233", False)], []))
             sync_state["calls"] = []
             sync_state["synced"] = False
-            globals()["gh"] = lambda args: (
+            globals()["gh"] = lambda args, timeout=None: (
                 _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
                 if args[:2] == ["pr", "checks"] else _CP(args, 1, BEHIND, ""))
             rc_cap = watch_and_merge("feat/x", "o/r", attempts=9, pause=3, auto_sync=True)
@@ -4253,7 +4517,7 @@ def self_test() -> int:
             globals()["required_ledger"] = lambda repo, base: (["CI"], "台账")
             globals()["pr_evidence"] = lambda repo, branch: ("c" * 40, "main")
 
-            def gh_to(args):
+            def gh_to(args, timeout=None):
                 if args[:2] == ["pr", "checks"]:
                     return _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
                 if args[:2] == ["pr", "merge"]:
@@ -4354,7 +4618,7 @@ def self_test() -> int:
             globals()["wait_for_checks"] = lambda repo, branch, attempts=1, pause=1: 0
             globals()["delete_head_branch"] = lambda repo, branch: None
             globals()["time"] = _Clock()
-            globals()["gh"] = lambda args: (
+            globals()["gh"] = lambda args, timeout=None: (
                 _CP(args, 0, json.dumps([{"name": "CI", "bucket": "pass"}]), "")
                 if args[:2] == ["pr", "checks"] else _CP(args, 0, "", ""))
 
@@ -4635,21 +4899,21 @@ def self_test() -> int:
         real_gh = globals()["gh"]
         import subprocess as _sp
         try:
-            globals()["gh"] = lambda args: _sp.CompletedProcess(args, 0,
+            globals()["gh"] = lambda args, timeout=None: _sp.CompletedProcess(args, 0,
                                                                  '[{"name":"a","bucket":"pass"}]', "")
             check("check_rows 走 JSON：正常返回行",
                   check_rows("o/r", "b"), ([{"name": "a", "bucket": "pass"}], ""))
-            globals()["gh"] = lambda args: _sp.CompletedProcess(
+            globals()["gh"] = lambda args, timeout=None: _sp.CompletedProcess(
                 args, 1, "no checks reported on this pull request", "")
             check("check_rows：还没注册算竞态，返回 none 而不是空表冒充通过",
                   check_rows("o/r", "b"), ([], "none"))
-            globals()["gh"] = lambda args: _sp.CompletedProcess(args, 0, "not json", "")
+            globals()["gh"] = lambda args, timeout=None: _sp.CompletedProcess(args, 0, "not json", "")
             bad_rows, bad_state = check_rows("o/r", "b")
             check("check_rows：输出形状不认识 ⇒ 返回原因（不静默）",
                   (bad_rows, bad_state != ""), ([], True))
-            globals()["gh"] = lambda args: _sp.CompletedProcess(args, 1, "", "")
+            globals()["gh"] = lambda args, timeout=None: _sp.CompletedProcess(args, 1, "", "")
             err_rows, err_state = check_rows("o/r", "b")
-            globals()["gh"] = lambda args: _sp.CompletedProcess(args, 0, '{"a": 1}', "")
+            globals()["gh"] = lambda args, timeout=None: _sp.CompletedProcess(args, 0, '{"a": 1}', "")
             obj_rows, obj_state = check_rows("o/r", "b")
             check("checks 返回对象而不是数组 ⇒ 返回原因（不静默当成没检查）",
                   (obj_rows, obj_state != ""), ([], True))
@@ -4985,7 +5249,7 @@ def self_test() -> int:
         seen_pr_args: list[list[str]] = []
         keep_gh_prs = globals()["gh"]
         try:
-            def gh_prs(args):
+            def gh_prs(args, timeout=None):
                 seen_pr_args.append(list(args))
                 return _CP(args, 0, '[{"number":1,"headRefName":"feat/a","headRefOid":"aaaa1111"}]', "")
 
@@ -5040,6 +5304,16 @@ def self_test() -> int:
             (lock_box / name).unlink(missing_ok=True)
     with contextlib.suppress(OSError):
         lock_box.rmdir()
+
+    if log_keep is None:
+        os.environ.pop("TRIT_LOG_DIR", None)
+    else:
+        os.environ["TRIT_LOG_DIR"] = log_keep
+    for junk in sorted(log_box.glob("*.log")):
+        with contextlib.suppress(OSError):
+            junk.unlink(missing_ok=True)
+    with contextlib.suppress(OSError):
+        log_box.rmdir()
 
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
