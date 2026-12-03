@@ -251,5 +251,14 @@
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+      "name": "自更新: 副本根不认 TRIT_AUDIT_ROOT（深 %TEMP% 里撞 260）",
+      "file": "scripts/self_update.py",
+      "old": "    base: pathlib.Path | None = pathlib.Path(override) if override else None",
+      "new": "    base: pathlib.Path | None = None",
+      "pkg": "scripts/self_update.py",
+      "filter": "",
+      "runner": "python"
   }
 ]

@@ -416,6 +416,29 @@ def mirror_scripts(judge: pathlib.Path, payload: pathlib.Path) -> str:
     return ""
 
 
+def audit_root() -> pathlib.Path:
+    """隔离副本的落点：Windows 上优先短根，`TRIT_AUDIT_ROOT` 可覆盖。
+
+    为什么不是 `tempfile.mkdtemp()` 了事：`%TEMP%` 常是
+    `C:\\Users\\<长用户名>\\AppData\\Local\\Temp`——副本根再套 `quarantine/` 与
+    `crates/<crate>/tests/...` 之后就能撞上 Windows 的 260 字符上限，`cargo fmt --check`
+    报 `os error 206（文件名或扩展名太长）`。那是路径红，不是代码红：同一棵树在
+    `D:\\KF\\trit-wspace-wt` 下跑同样的命令是绿的（2026-12-03 A462 实测）。
+    所以副本根固定成 `<系统盘>:\\trit-audit`，前缀只留 `su-`；建不出来才回落到 temp。
+    """
+    override = os.environ.get("TRIT_AUDIT_ROOT", "").strip()
+    base: pathlib.Path | None = pathlib.Path(override) if override else None
+    if base is None and os.name == "nt":
+        base = pathlib.Path(os.environ.get("SystemDrive", "C:") + "\\trit-audit")
+    if base is None:
+        return pathlib.Path(tempfile.mkdtemp(prefix="trit-self-update-"))
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+        return pathlib.Path(tempfile.mkdtemp(prefix="su-", dir=str(base)))
+    except OSError:
+        return pathlib.Path(tempfile.mkdtemp(prefix="trit-self-update-"))
+
+
 def quarantine(root: pathlib.Path, sha: str) -> tuple[pathlib.Path | None, str]:
     """把新树物化成仓库外的临时隔离副本：门在这里跑，落地前主检出一动不动。
 
@@ -427,7 +450,7 @@ def quarantine(root: pathlib.Path, sha: str) -> tuple[pathlib.Path | None, str]:
     门在这里会失真。本仓六个门都只读文件（os.walk/rglob），暂不触发；将来接入这类门时，
     这条口径必须重估。
     """
-    staging = pathlib.Path(tempfile.mkdtemp(prefix="trit-self-update-"))
+    staging = audit_root()
     zip_path = staging / "payload.zip"
     proc = subprocess.run(["git", "-C", str(root), "archive", "--format=zip", "-o",
                            str(zip_path), sha],
@@ -804,6 +827,20 @@ def self_test() -> int:
         check_at("载荷里的门脚本从未执行（雷没响）", marker.exists(), False)
         check_at("判定者取更新前的树：门读数来自旧脚本", "judge ran" in out, True)
         check_at("落地后主检出干净无残留", git(ws6, "status", "--porcelain")[1].strip(), "")
+
+        audit_home = tmp / "audit7"
+        keep_audit = os.environ.get("TRIT_AUDIT_ROOT")
+        try:
+            os.environ["TRIT_AUDIT_ROOT"] = str(audit_home)
+            got = audit_root()
+            check_at("隔离副本根认 TRIT_AUDIT_ROOT（Windows 上换短根，别撞 260 上限）",
+                     (got.parent == audit_home, got.name.startswith("su-")), (True, True))
+        finally:
+            if keep_audit is None:
+                os.environ.pop("TRIT_AUDIT_ROOT", None)
+            else:
+                os.environ["TRIT_AUDIT_ROOT"] = keep_audit
+            shutil.rmtree(audit_home, ignore_errors=True)
 
         ws7, remote7 = tmp / "ws7", tmp / "remote7.git"
         mk_repo(ws7)
