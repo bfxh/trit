@@ -1019,8 +1019,8 @@
   {
     "name": "gitflow: open PR 清单少读 headRefOid（fork PR 静默退回分支名）",
     "file": "scripts/gitflow.py",
-    "old": "                 \"--json\", \"number,headRefName,headRefOid\"])",
-    "new": "                 \"--json\", \"number,headRefName\"])",
+    "old": "                 \"--json\", \"number,headRefName,headRefOid,baseRefName\"])",
+    "new": "                 \"--json\", \"number,headRefName,baseRefName\"])",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"
@@ -1561,6 +1561,96 @@
     "runner": "python"
   },
   {
+    "name": "gitflow: base 清单读不到也当「没人在用」（照删）",
+    "file": "scripts/gitflow.py",
+    "old": "    return None if index is None else sorted(index.get(branch, []))",
+    "new": "    return sorted((index or {}).get(branch, []))",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 查 base 时取错字段（拿 head 名当 base，永远没人用）",
+    "file": "scripts/gitflow.py",
+    "old": "        base = (row.get(\"baseRefName\") or \"\").strip() if isinstance(row, dict) else \"\"",
+    "new": "        base = (row.get(\"headRefName\") or \"\").strip() if isinstance(row, dict) else \"\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 没编号的 PR 也进索引（int(\"\") 当场抛）",
+    "file": "scripts/gitflow.py",
+    "old": "        if base and number.isdigit():",
+    "new": "        if base:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: base 索引不去重不排序（话术里同一编号刷屏）",
+    "file": "scripts/gitflow.py",
+    "old": "    return {base: sorted(set(nums)) for base, nums in out.items()}",
+    "new": "    return {base: nums for base, nums in out.items()}",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 读不到清单时也删分支（把「没看清」当「没人用」）",
+    "file": "scripts/gitflow.py",
+    "old": "    if users is None:",
+    "new": "    if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 有人当 base 也照删（叠栈下层变死档）",
+    "file": "scripts/gitflow.py",
+    "old": "    if users:",
+    "new": "    if False:",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 留着不删但不点名是哪条 PR",
+    "file": "scripts/gitflow.py",
+    "old": "              + \"、\".join(f\"#{n}\" for n in users)",
+    "new": "              + \"下层 PR\"",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 任何分支当 base 都算被占用（一条都删不掉）",
+    "file": "scripts/gitflow.py",
+    "old": "    return None if index is None else sorted(index.get(branch, []))",
+    "new": "    return None if index is None else sorted({n for v in index.values() for n in v})",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: 退回路径仍带 --delete-branch（绕开叠栈保护）",
+    "file": "scripts/gitflow.py",
+    "old": "                merge = gh([\"pr\", \"merge\", \"--repo\", repo, branch, \"--squash\"])",
+    "new": "                merge = gh([\"pr\", \"merge\", \"--repo\", repo, branch, \"--squash\", \"--delete-branch\"])",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gitflow: POSIX 口径下 C:/ 盘符路径被当相对路径（锁落进拼错的目录）",
+    "file": "scripts/gitflow.py",
+    "old": "    if raw and not (common.is_absolute() or pathlib.PureWindowsPath(raw).is_absolute()):",
+    "new": "    if raw and not common.is_absolute():",
+    "pkg": "scripts/gitflow.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
     "name": "gitflow: pr sync 不比远端分支头（拿过期的本地头直接 push）",
     "file": "scripts/gitflow.py",
     "old": "    if remote_sha and local_sha and remote_sha != local_sha:",
@@ -1583,15 +1673,6 @@
     "file": "scripts/gitflow.py",
     "old": "            if command[1] == \"merge\" and command[2] != \"--ff-only\":",
     "new": "            if command[1] == \"merge\" and command[2] == \"--ff-only\":",
-    "pkg": "scripts/gitflow.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "gitflow: POSIX 口径下 C:/ 盘符路径被当相对路径（锁落进拼错的目录）",
-    "file": "scripts/gitflow.py",
-    "old": "    if raw and not (common.is_absolute() or pathlib.PureWindowsPath(raw).is_absolute()):",
-    "new": "    if raw and not common.is_absolute():",
     "pkg": "scripts/gitflow.py",
     "filter": "",
     "runner": "python"

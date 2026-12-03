@@ -13,6 +13,22 @@
   `python scripts/hooks.py install` 刷新副本。见 `docs/ERRORS.md` L204。
 - 读数：`python scripts/merge_json_union.py --self-test` 12→47（含 8 个形状各起一个临时 git 仓的真接线用例）；
   变异登记 6→19 ⇒ 门复跑 19 条全抓住、0 存活。
+### Fixed（squash 合并收尾无脑删 head 分支，把叠栈的下层 PR 删成孤儿）
+
+- 现象：盘 stack 时发现 `origin/fix/protection-switch-audit`、`origin/fix/merge-time-protection-recheck` 两个 ref
+  早就不在了，而 #1074/#1077 还挂着 open。`switch_audit`、合并前复读这些函数在 `origin/main` 里一条都搜不到
+  ⇒ 活只剩本地 worktree，PR 在 GitHub 上既合不动也没有分支可推；#1079/#1080 的 base 指的正是这两条已消失的分支。
+- 根因：合并收尾的 `delete_head_branch` 只问「删得掉吗」，不问「这条分支还有没有别的 open PR 拿它当 base」。
+  GitHub 不会把叠在上面的 PR 自动改指主干（`orphaned_bases` 对这条早有记载），而叠栈是这个仓主要的推进方式
+  ⇒ 每合一层就把下一层的落脚点删一次。退回路径 `gh pr merge --squash --delete-branch` 是第二个同样的无脑删出口。
+- 改法：删之前先看谁在用它当 base。`open_base_index(repo)` 复用 `open_pr_list`（多读一个 `baseRefName`）给出
+  `{base 分支: [PR 号]}`：有人用 ⇒ 不删，点名是哪几条，并说清等它们都合完再走 `gitflow branch prune --apply`；
+  gh 失败或输出不是数组 ⇒ **也不删**（读不到 ≠ 没人在用，赌错的代价是下层 PR 变死档）；确认没人用才发 DELETE。
+  同时把退回路径的 `--delete-branch` 摘掉，删分支统一收进这一个带保护的出口。
+- 读数：gitflow 自测 316→325；变异登记 171→180 ⇒ 门复跑 180 条全抓住（断言 179、崩溃 1）、0 存活。写的时候撞到自己立的规矩：新加的
+  `if not isinstance(rows, list)` 与 `open_pr_list` 里那句逐字相同，把老锚点「返回对象而不是数组」撞成 2 次，
+  preflight 直接拒跑 ⇒ 判据不抄第二遍，改成复用同一个读数出口。见 `docs/ERRORS.md` L203。
+
 ### Fixed（跑合并的那份 gitflow.py 自己可能是 17 个 commit 前的：门升级了，合并不知道）
 
 - 现象：队列脚本 `cd` 在 `trit` 那个 worktree 上跑 `gitflow merge`，而那个分支落后 main 17 个 commit。这两天
@@ -27,6 +43,7 @@
 - 读数：gitflow 自测 308→316（8 条：一致 / 旧 / 新 / 分叉 / 工作区改动 / main 读不到 / 手上这份读不到 /
   旧也照样返回状态不拦路）；变异登记 163→171 ⇒ 门复跑 171 抓 / 0 存活。live 三个 worktree 的读数各不相同：`trit` 报
   old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L201。
   都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
 
 ### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
