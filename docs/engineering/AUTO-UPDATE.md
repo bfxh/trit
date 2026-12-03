@@ -15,7 +15,7 @@
 
 ```text
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
-                      [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report]
+                      [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report|--no-deps-report]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -26,7 +26,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
 | 5b 台账刷新 | `--refresh-ledgers`（默认关）：落地后跑 `module_budget.py --update` 与 `test_surface.py --update` 收紧棘轮 | 任一 rc≠0 ⇒ 先按路径收走本命令自己写的基线，再默认回滚 |
-| 5c 依赖报告 | `--deps-report`（默认关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
+| 5c 依赖报告 | `--deps-report`（默认开，`--no-deps-report` 关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
 | 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
 
 - `--check` 只做预检 + fetch + 审当前检出，不落地；`--apply` 先审后落 + 依赖 fetch，台账默认不动。
@@ -285,14 +285,14 @@ CAS 那格**不需要**（状态锁 + 快进门已在，缺的只是原因码）
 ## 6. 未证栏
 
 - 台账再生成已接进 `--apply`（`--refresh-ledgers`，默认关）：落地后跑 `module_budget.py --update` 与
-  `test_surface.py --update`，任一红 ⇒ 按路径收走本命令写的基线再默认回滚。**真仓那一半还没量过**：
-  夹具用的是桩门，而真 `test_surface.py --update` 见「测试变少」就 REFUSED——落地树上如果谁删了测试，
-  开了旗标就会连带回滚一次本来审绿的更新。所以旗标保持默认关，先在真仓人手跑一次 `--update`
-  看会不会红，再决定要不要常开。
+  `test_surface.py --update`，任一红 ⇒ 按路径收走本命令写的基线再默认回滚。**真仓已量（A462）**：
+  `module_budget --update` rc0、2020 文件、零 diff；`test_surface --update` rc0、只一处真变化
+  （`crate/trit-data` 104→109，台账落后 5 条）。它不判红但会写脏工作区，而 `--apply` 是 ff、
+  没有 commit 能带走 ⇒ 维持默认关；要用就在落地后由人单独 commit 那一条 delta。
 - 依赖升级仍是全人审：`--deps-report` 只出 `cargo update --dry-run` 的读数（不落锁、不判红、
   `--offline`/无锁明说跳过）；真把锁升上去仍归人（CI 那侧由 `deps_lock` 门兜住不许漂）。
-  未证的是 dry-run 读数在**有真依赖**的树上的形状——夹具是零依赖包，只会给出「无可升条目」或
-  cargo 自己报错那两种，`Updating <name> v…` 的条数与换行没在真仓核过。
+  **真仓已量（A462）**：72 条待升、9.2 秒、跑前跑后 `git status` 逐字节一致 ⇒ 已改成**默认开**
+  （`--no-deps-report` 关）；读数形状是逐条 `Updating <name> vX -> vY` 再收一句「…还有 N 条」。
 - 没有与 `trit-vcs` 的 ref 更新对接（契约已写在 §3.1，仍是设计、未实现，且实现落在 trit-vcs 那侧）；
   更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
   tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了 `required_signatures` 才硬拦）。
