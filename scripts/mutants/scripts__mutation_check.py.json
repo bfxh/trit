@@ -376,5 +376,32 @@
       "pkg": "scripts/mutation_check.py",
       "filter": "",
       "runner": "python"
+  },
+  {
+      "name": "并行: overlay 把已删文件当拷贝",
+      "file": "scripts/mutation_check.py",
+      "old": "        action = \"delete\" if line[0] == \"D\" or line[1] == \"D\" else \"copy\"",
+      "new": "        action = \"copy\"",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "并行: 重命名旧路径留着（只拷新）",
+      "file": "scripts/mutation_check.py",
+      "old": "            entries.append((old.strip().strip('\"'), \"delete\"))",
+      "new": "            entries.append((old.strip().strip('\"'), \"copy\"))",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "并行: --parallel 0 不拒",
+      "file": "scripts/mutation_check.py",
+      "old": "def parse_parallel(text: str) -> int:\n    match = re.fullmatch(r\"\\d+\", text.strip())\n    if not match or int(match.group(0)) < 1:",
+      "new": "def parse_parallel(text: str) -> int:\n    match = re.fullmatch(r\"\\d+\", text.strip())\n    if not match or int(match.group(0)) < 0:",
+      "pkg": "scripts/mutation_check.py",
+      "filter": "",
+      "runner": "python"
   }
 ]

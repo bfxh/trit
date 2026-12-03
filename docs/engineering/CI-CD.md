@@ -168,6 +168,7 @@ tag push 后：
 | 门「跑完没有」看不出来（后台管道报 exit 0，实际还在跑或被打断） | `scripts/.mutation-check.lock/progress` 里是 `N/总数 <变异名>`；接管陈旧锁时门会自己念出来（一条没开始 / 打断在中途 / 跑完却没回收锁 / 读数不认识四种话术）。输出末尾的「收尾自证：N 个被改过的文件全部回到开工原样」是另一格：没回到原样会点名文件并判红 |
 | 本机全绿、CI 只有某一个 OS 红 | 先怀疑并发夹具而不是平台：同一二进制里的测试是并发线程，按 pid 分的临时目录里再共用同名文件就会互相截断（`#1053` 的 `io_atomic` 两条测试正是这样在 Linux 读到空文件）。夹具按测试名分目录，别用 `--test-threads=1` 把窗口藏起来 |
 | PR 全绿但 `mergeStateStatus=BLOCKED` | 对照 `gh api repos/<owner>/<repo>/branches/main/protection/required_status_checks`；改 MSRV 或 job 名后必须同步分支保护的 `required_status_checks` |
+| 本机想并行跑门、又不想手开四个终端 | `python scripts/mutation_check.py --parallel 4 --pkg <目标>`：按同一套 crc32 分片开 4 棵临时检出（`git worktree add --detach`，共享对象库、各带自己的锁），跑完按**全表**逐条对账；`--parallel` 与 `--shard` 同给 rc2；红时分片日志留档在 `.agent/logs/mutation-parallel-<时间>/`。**这是本机口径，CI 仍按矩阵分片 + 聚合 job 收口** |
 
 ## 8. 未落地 / 边界
 
