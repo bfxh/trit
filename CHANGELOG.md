@@ -1,6 +1,16 @@
 # Changelog
 
 ## [Unreleased]
+### Chore（`test_surface` 台账按生成器重写：格式归一 + `crate/trit-data` 104→109）
+
+- 现象：仓里的台账是 1 空格缩进，生成器写 2 空格 ⇒ 每跑一次 `--update` 都把 165 行整份重写（真变化
+  只有 1 条）——`--refresh-ledgers` 一旦常开，每次落地都会留一团看不出所以然的脏 diff。顺带
+  `crate/trit-data` 落后 5 条（104 vs 实测 109）。
+- 根因：台账被手改过格式（或来自更老的生成器）；棘轮门只比数字不比格式，这层不一致一直没红。
+- 改法：按 `python scripts/test_surface.py --update` 的输出整份重写（2 空格、键序不变），数值差异只有
+  `crate/trit-data` 109。
+- 读数：再跑一次 `--update` 零 diff（幂等）；`python scripts/test_surface.py` 绿（165 单元 / 4245 条）。
+
 ### Changed（`--deps-report` 从「默认关」改成「默认开」：真仓量过 72 条 / 9.2 秒 / 零写入）
 
 - 现象：`--deps-report` 落地时是默认关——文档里「更新前先看见会升哪些依赖」这件事只在零依赖夹具上
