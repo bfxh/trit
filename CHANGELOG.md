@@ -1,6 +1,18 @@
 # Changelog
 
 ## [Unreleased]
+### Changed（`--deps-report` 从「默认关」改成「默认开」：真仓量过 72 条 / 9.2 秒 / 零写入）
+
+- 现象：`--deps-report` 落地时是默认关——文档里「更新前先看见会升哪些依赖」这件事只在零依赖夹具上
+  发生过，真仓从没出过一次读数。
+- 根因：默认关是「没量过真仓」的保守值，跟 L206 那半边同一个口径：能力默认关 ⇒ 等于没实现。
+- 改法：默认开，新增 `--no-deps-report` 关；两个旗标同时给 ⇒ 用法错（rc2）；`--offline` / 没有
+  `Cargo.lock` 照旧明说跳过；提示语改成「本次不跑 cargo update --dry-run」，免得和「依赖报告」那行
+  混在一起（自测按子串判，混了就把「关掉」判成「开着」）。
+- 读数：真仓 `origin/main` 上 **72 条待升**、`cargo update --dry-run` **9.2 秒**、跑前跑后
+  `git status` 逐字节一致；`self_update --self-test` 77→**79**（新增「--no-deps-report 关掉」「两旗标
+  同给用法错」「不带旗标也默认出报告」三条）。固化仍是 C103（跑 self-test）。
+
 ### Fixed（等待器把无界的 `gh pr checks --watch` 当闸门：幽灵 check 一来就挂死 16-18 分钟，后面的探查压根轮不到）
 
 - 现象：`gitflow publish`（A459，PR #1098）从 push 到落地 28m37s，其中约 16-18 分钟全卡在一格

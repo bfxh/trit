@@ -2,9 +2,11 @@
 """一键更新：--check 预检 + 门读数（零写入）；--apply 先审后落 + 门红默认自动回滚。
 
 用法：
-  python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>] [--deps-report]
+  python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>]
+                        [--deps-report|--no-deps-report]
   python scripts/self_update.py --apply [--offline] [--base main] [--keep-on-red]
-                        [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report]
+                        [--allow-payload-cargo-config] [--refresh-ledgers]
+                        [--deps-report|--no-deps-report]
   python scripts/self_update.py --self-test
 
 口径（docs/engineering/AUTO-UPDATE.md §2/§4）：
@@ -26,8 +28,9 @@
     --keep-on-red 则两边都不动，半套基线连现场一起留着查证。
     跑的是落地后树里的脚本——落地后当前树的 scripts 本来就是下一次更新的判定者，
     这只是把收紧台账从人手提前到落地那一刻；刷新出的基线改动只报告不提交。
-  - --deps-report（--check/--apply，默认关）：Cargo.lock 在场且非 --offline 时跑
-    cargo update --dry-run，报出会升哪些依赖；dry-run 不写锁，也不判红（报告不是门）。
+  - --deps-report（--check/--apply，默认开；`--no-deps-report` 关）：Cargo.lock 在场且非 --offline
+    时跑 cargo update --dry-run，报出会升哪些依赖；dry-run 不写锁，也不判红（报告不是门）。
+    默认开是因为真仓量过：9.2 秒、零写入、72 条读数（A462）。
 
 exit：0 预检与门全绿；1 预检/分叉/门红/零写入被破坏；2 用法错误。
 """
@@ -549,7 +552,7 @@ def main(argv: list[str]) -> int:
     if not apply_mode and "--check" not in argv:
         say("用法：self_update.py --check|--apply [--offline] [--base main] "
             "[--keep-on-red] [--allow-payload-cargo-config] [--refresh-ledgers] "
-            "[--deps-report] [--repo-root <路径>]")
+            "[--deps-report|--no-deps-report] [--repo-root <路径>]")
         return 2
     if apply_mode and "--keep-on-red" in argv:
         say("提示：--keep-on-red ⇒ 门红/落地后失败时保留新树，只打印回滚命令")
@@ -558,8 +561,11 @@ def main(argv: list[str]) -> int:
     if apply_mode and "--refresh-ledgers" in argv:
         say("提示：--refresh-ledgers ⇒ 落地后收紧 module_budget/test_surface 台账；"
             "刷新红按路径收走基线后默认回滚，基线改动只报告不提交")
-    if "--deps-report" in argv:
-        say("提示：--deps-report ⇒ cargo update --dry-run 只报数不落锁，不影响 rc")
+    if "--deps-report" in argv and "--no-deps-report" in argv:
+        say("用法：--deps-report 与 --no-deps-report 二选一")
+        return 2
+    if "--no-deps-report" in argv:
+        say("提示：--no-deps-report ⇒ 本次不跑 cargo update --dry-run（默认是开的）")
     root = pathlib.Path(value("--repo-root")) if "--repo-root" in argv else pathlib.Path.cwd()
     if not (root / ".git").exists():
         rc, out = git(root, "rev-parse", "--show-toplevel")
@@ -568,7 +574,7 @@ def main(argv: list[str]) -> int:
             return 2
         root = pathlib.Path(out.strip())
     offline, base = "--offline" in argv, value("--base", "main")
-    depsr = "--deps-report" in argv
+    depsr = not ("--no-deps-report" in argv)
     if apply_mode:
         rc, lines = apply(root.resolve(), offline, base, "--keep-on-red" in argv,
                           "--allow-payload-cargo-config" in argv,
@@ -1178,8 +1184,14 @@ def self_test() -> int:
         check_at("依赖报告跑了且零写入（锁逐字节不变，不影响 rc）",
                  (rc, "依赖报告" in out, (ws13 / "Cargo.lock").read_bytes() == lock_bytes),
                  (0, True, True))
+        rc, out = run_main(["--check", "--no-deps-report", "--repo-root", str(ws13)])
+        check_at("--no-deps-report ⇒ 没有依赖报告行", (rc, "依赖报告" in out), (0, False))
         rc, out = run_main(["--check", "--repo-root", str(ws13)])
-        check_at("不带 --deps-report ⇒ 没有依赖报告行", (rc, "依赖报告" in out), (0, False))
+        check_at("不带旗标也默认出报告（默认开），锁仍逐字节不变",
+                 (rc, "依赖报告" in out, (ws13 / "Cargo.lock").read_bytes() == lock_bytes),
+                 (0, True, True))
+        rc, out = run_main(["--check", "--deps-report", "--no-deps-report", "--repo-root", str(ws13)])
+        check_at("两个旗标同时给 ⇒ 用法错", (rc, "二选一" in out), (2, True))
         clone13 = tmp / "clone13"
         sh(tmp, "clone", "-q", str(remote13), str(clone13))
         sh(clone13, "checkout", "-q", "-B", "main", "origin/main")
