@@ -1905,6 +1905,17 @@ GHOST_PROBE_EVERY = 3
 WATCH_INLINE_WAIT = 90
 WATCH_UNSETTLED_RC = 124
 
+# 等检查的节奏：轮次越往后越稀（30 → 60 → 90 封顶），gh 调用能少一半以上。
+# 预算不变：总睡眠仍以 attempts×pause 封顶，退避只改「什么时候问」，不改「等多久」——
+# 否则 `--wait-minutes 30` 会偷偷变成 60 分钟。截断那一步让最后几轮睡不满，也不会超支。
+
+
+def settle_delay(pause: int, round_no: int, budget_left: int) -> int:
+    """这一轮睡多久：pause × min(3, 轮次)，再被剩余预算截断（≤0 表示预算睡完了）。"""
+    if budget_left <= 0:
+        return 0
+    return min(pause * min(3, max(1, round_no)), budget_left)
+
 
 def run_completed(repo: str, run_id: str) -> tuple[str, str]:
     """这条 run 还在动吗 ⇒ (格子, 一句话)，格子含义见 `merge_gate.run_done_verdict`。
@@ -2425,7 +2436,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       `GHOST_PROBE_EVERY` 轮一次）。run 已 `completed` 而格子还挂 pending ⇒ 再等多久也不会自己
       变绿（#1069 实测躺了 3 小时 10 分，`mergeStateStatus` 一直 BLOCKED），这时才去读那一格
       自己的 job 结论：`conclusion=success` ⇒ 确认是 GitHub 少写了一格，`actions/jobs/<id>/rerun`
-      单 job 重跑（每个 PR 一次额度，整轮重跑要为一条卡死的检查白跑三平台）；job 出的是
+      单 job 重跑（**每个 job 一次**额度，不是每个 PR 一次 —— 一条 PR 上可能先后卡住两个不同的
+      job，老的「每 PR 一次」在第一个用掉后只能干等；整轮重跑要为一条卡死的检查白跑三平台）；job 出的是
       `failure` 那类结论 ⇒ 只点名不重跑（那是红被卡住，重跑等于推迟真红）；`cancelled` /
       `timed_out` / `action_required` ⇒ 是被中断，单独点名走容量那条路，不写成代码红；run 还在
       queued/in_progress ⇒ 是真在跑或被容量挤着，不动它，但这句话要说出口。
@@ -2433,7 +2445,9 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     """
     syncs_left = 2
     reruns_left = 1
-    ghosts_left = 1
+    ghost_used: set[str] = set()  # 每个 job 只给一次重跑额度（不是每个 PR 一次）
+    sleep_budget = max(0, attempts * pause)
+    slept = 0
     ghost_said = False
     probe_skip_said = False
     ledger_warned = False
@@ -2450,7 +2464,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
     rows: list[dict] = []
     required: list[str] = []
     log = WaitLog(log_prefix, branch)
-    log.note(f"开工：分支 {branch}（{repo}），额度 幽灵={ghosts_left} 容量={reruns_left} 同步={syncs_left}")
+    log.note(f"开工：分支 {branch}（{repo}），额度 幽灵=每 job 一次 容量={reruns_left} 同步={syncs_left}"
+             f"，等待预算 {sleep_budget}s（30→60→90 退避）")
     if log.path is not None:
         print(f"每轮读数同时落盘：{log.path}（{log.where}）")
     else:
@@ -2522,24 +2537,33 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
             if index == 0:
                 print("先等一轮：" + notes[0])
             pending_rows = merge_gate.ghost_rows(rows)
-            probed = bool(ghosts_left) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)
+            probed = bool(pending_rows) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)
             log.note(f"第 {waited} 轮：state={state or '空'} pending={len(pending_rows)} "
-                     f"探查={'开' if probed else '隔轮'} 幽灵额度={ghosts_left}")
+                     f"探查={'开' if probed else '隔轮'} 已重跑过 {len(ghost_used)} 个 job")
             if probed:
                 hits, says = ghost_candidates(repo, rows)
-                if hits:
-                    ghosts_left -= 1
-                    done, errs = rerun_ghost_jobs(repo, hits, head_sha)
+                fresh = [hit for hit in hits if hit["job_id"] not in ghost_used]
+                stale = [hit for hit in hits if hit["job_id"] in ghost_used]
+                if fresh:
+                    ghost_used.update(hit["job_id"] for hit in fresh)
+                    done, errs = rerun_ghost_jobs(repo, fresh, head_sha)
                     names = "；".join(f"{h['name']}（run {h['run_id']} / job {h['job_id']}："
-                                      f"{h['reading']}）" for h in hits)
+                                      f"{h['reading']}）" for h in fresh)
                     log.note(f"  第 {waited} 轮判成幽灵：{names}")
                     log.note("  重跑回执：" + ("；".join(done) or "无")
                              + ("｜报错：" + "；".join(errs) if errs else ""))
                     for line in done:
                         print(f"假绿卡死（等不出结果的那种，第 {waited} 轮探到）⇒ 重跑那一个 job，"
-                              f"每个 PR 只给一次额度：{line}")
+                              f"每个 job 只给一次额度：{line}")
                     for line in errs:
                         print(f"  ! {line}")
+                elif stale:
+                    if not ghost_said:
+                        ghost_said = True
+                        names = "、".join(f"{h['name']}（job {h['job_id']}）" for h in stale)
+                        line = f"{names} 已经重跑过一次 ⇒ 不再重跑（额度按 job 计），继续等它落定"
+                        print(line)
+                        log.note("  " + line)
                 elif not ghost_said:
                     ghost_said = True
                     reading = merge_gate.probe_reading(waited, len(pending_rows), "", says)
@@ -2548,13 +2572,19 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                         log.note("  " + reading)
             elif not probe_skip_said:
                 probe_skip_said = True
-                why = ("每个 PR 一次的额度已用尽" if not ghosts_left
-                       else f"每 {GHOST_PROBE_EVERY} 轮探一次（第 1 轮已探过）")
+                why = f"每 {GHOST_PROBE_EVERY} 轮探一次（第 1 轮已探过）"
                 reading = merge_gate.probe_reading(waited, len(pending_rows), why, [])
                 if reading:
                     print(reading)
                     log.note("  " + reading)
-            time.sleep(pause)
+            delay = settle_delay(pause, waited, sleep_budget - slept)
+            if delay <= 0:
+                # 预算睡完 ≠ 轮到超时出口判红：跳出循环，让下面统一的超时诊断把读数打全
+                # （哪条必需检查没绿、幽灵几条、服务端最后一次拒的原话）。
+                log.note("  等待预算睡完，转超时诊断出口")
+                break
+            slept += delay
+            time.sleep(delay)
             continue
         problems = [] if action == "merge" else notes
         if problems and capacity_rerun(rows, head_sha):
@@ -4002,9 +4032,32 @@ def self_test() -> int:
             out = _gio.StringIO()
             with _gcl.redirect_stdout(out):
                 rc = watch_and_merge("feat/x", "o/r", attempts=8, pause=3)
-            check("重跑一轮还是幽灵 ⇒ 不再重跑（每个 PR 一次额度，跳过原因说「额度已用尽」）",
-                  (rc, rerun_jobs, calls["reruns"], "额度已用尽" in out.getvalue()),
+            check("同一个 job 重跑一轮还是幽灵 ⇒ 不再重跑（额度按 job 计，跳过原因说「已经重跑过一次」）",
+                  (rc, rerun_jobs, calls["reruns"], "已经重跑过一次" in out.getvalue()),
                   (1, ["8"], 1, True))
+
+            check("退避：30→60→90 封顶，且被剩余预算截断（不超支）",
+                  (settle_delay(30, 1, 10 ** 6), settle_delay(30, 2, 10 ** 6),
+                   settle_delay(30, 3, 10 ** 6), settle_delay(30, 9, 10 ** 6),
+                   settle_delay(30, 9, 20), settle_delay(30, 1, 0)),
+                  (30, 60, 90, 90, 20, 0))
+
+            fake, calls = make_ghost_gh("success", gh_head, heals=False, extra_pending=True)
+            globals()["gh"] = fake
+            rerun_jobs.clear()
+            out = _gio.StringIO()
+            with _gcl.redirect_stdout(out):
+                rc = watch_and_merge("feat/x", "o/r", attempts=8, pause=3)
+            check("一条 PR 上两个不同 job 都卡死 ⇒ 各重跑一次（额度按 job 计，不是每 PR 一次）",
+                  (rc, rerun_jobs, calls["reruns"]), (1, ["8", "9"], 2))
+
+            fake, calls = make_ghost_gh("success", gh_head, heals=False, run_status="in_progress")
+            globals()["gh"] = fake
+            pace_clock = _Clock()
+            globals()["time"] = pace_clock
+            rc = watch_and_merge("feat/x", "o/r", attempts=4, pause=3)
+            check("等待节奏退避：3→6→9，总睡眠仍等于预算（--wait-minutes 不被拖长）",
+                  (rc, pace_clock.slept, sum(pace_clock.slept)), (1, [3, 6, 3], 12))
         finally:
             globals()["gh"] = gh_real_gh
             globals()["wait_for_checks"] = gh_real_watch
