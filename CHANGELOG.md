@@ -226,6 +226,30 @@
   5 条 trit-data 变异锚点随之改指 `command_run.rs`（`scripts/mutant_anchors.py` 1863 条 OK）⇒ 复跑**断言抓住 8 / 存活 0**，
   `cargo test -p trit-data` 与拆分前逐条同数。
 
+### Fixed（变异登记表里 10 条「反证」从拆分那天起就没跑过）
+
+- **现象**：`scripts/mutants/trit-circuit.json` 有 9 条、`trit-build.json` 有 1 条把锚点写在拆分前的路径上
+  （`src/coverage.rs`、`src/sat_cnf.rs`、`src/cache.rs`）。这些文件已经不存在了，而门**不会因此变红**——
+  `mutation_check.py` 的 preflight 只在对应包被跑到时查，CI 的变异作业按改动选包（`mutation (changed crates)`），
+  这两个包近期没人动 ⇒ 10 条反证一条都没跑过，登记表却还在声称它们存在。这类债的可怕之处是
+  「覆盖面数字是虚的」，而虚的数字看起来和真的一模一样。
+- **改法**：把这件事从「等某个包恰好被改动才发现」变成每次都跑的体检 `scripts/mutant_anchors.py`：
+  逐条查 `file` 在不在、`old` 锚点出现几次（0 次 = 代码搬走了；>1 次 = 改哪一条都不确定），
+  同包内重名也判红（`--only <名字>` 会一条不剩或一抓一串，复跑口径失真），登记表整个空了同样判红
+  而不是「没问题」。读源文件按通用换行，与变异门本体同口径（CRLF 的工作树不许假报 0 次）。
+  登记成常跑检查 `C099`。
+- **10 条锚点跟到新家**：`src/sat/coverage.rs`（2 条）、`src/sat/sat_cnf.rs`（7 条）、
+  `crates/trit-build/src/cache/hit.rs`（1 条——哈希比对那行从 `cache.rs` 搬进了 `cache/hit.rs`，
+  锚点跟着改成 `if hex(hash64(&bytes)) != expected {`）。只改登记表，产品代码一行没动。
+- **反证**：主干那份抽到干净副本跑体检 ⇒ 1841 条里正好点名这 10 条；本支修完 0 条。
+  重锚的 10 条用 `--files` 复跑 ⇒ **10 抓 / 0 存活**，每条死在自己点名的测试上
+  （`budget_exhaustion_with_unexplored_siblings_is_not_optimal`、`sat_encodes_strong_xor_by_algebra`、
+  `sat_matches_exhaustive_on_random_small_circuits`、`shared_cnf_matches_per_fault_semantics`、
+  `cache_miss_when_artifact_was_tampered`），不是崩溃也不是编译红。
+  新脚本自身：自测 12 条、变异登记 10 条全抓 0 存活——其中「文件不存在」那条第一版写成 `if False:`
+  会走 `read_universal` 抛异常，被门记成 CRASH-KILL（不算断言钉住），改成把分支体换成 `return []`
+  之后才真由断言咬住；「体检不逐条看登记项」首轮存活，因为所有夹具都在直接调 `entry_problems`，
+  补一条走 `audit()` 的端到端断言才钉住。固化点：C099。
 ### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
 
 - **现象**：#1053/#1055/#1057 连续三次卡在 `fmt + clippy + test (macos-latest)=cancel`，其余 30+ 条全绿。

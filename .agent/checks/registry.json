@@ -1892,31 +1892,6 @@
       "expect_exit": 0
     },
     {
-      "id": "C100",
-      "title": "trit-data 外部重写器：stdout/stderr 不是 UTF-8 时诚实报错，不再冒充 empty",
-      "kind": "cmd",
-      "covers": [
-        "L192",
-        "L193"
-      ],
-      "scope": [
-        "crates/trit-data/src/rewrite/command.rs",
-        "crates/trit-data/src/rewrite/command_err.rs",
-        "crates/trit-data/src/rewrite/command_err_tests.rs",
-        "crates/trit-data/src/rewrite/command_run.rs",
-        "crates/trit-data/src/rewrite/command_run_tests.rs",
-        "crates/trit-data/src/rewrite/command_tests.rs",
-        "crates/trit-data/tests/rewrite_cli.rs",
-        "crates/trit-data/tests/rewrite_cli/support.rs"
-      ],
-      "since": "2026-12-03",
-      "tier": "fast",
-      "added": "2026-12-03T07:54:27+08:00",
-      "run": "cargo test -q -p trit-data --locked",
-      "shell": "bash",
-      "expect_exit": 0
-    },
-    {
       "id": "C101",
       "title": "merge_gate 自测（台账↔服务端对账：contexts/strict/tag 签名/保护开关）",
       "kind": "cmd",
@@ -1950,6 +1925,49 @@
       "tier": "fast",
       "added": "2026-12-03T15:50:42+08:00",
       "run": "python scripts/merge_json_union.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C100",
+      "title": "trit-data 外部重写器：stdout/stderr 不是 UTF-8 时诚实报错，不再冒充 empty",
+      "kind": "cmd",
+      "covers": [
+        "L192",
+        "L193"
+      ],
+      "scope": [
+        "crates/trit-data/src/rewrite/command.rs",
+        "crates/trit-data/src/rewrite/command_err.rs",
+        "crates/trit-data/src/rewrite/command_err_tests.rs",
+        "crates/trit-data/src/rewrite/command_run.rs",
+        "crates/trit-data/src/rewrite/command_run_tests.rs",
+        "crates/trit-data/src/rewrite/command_tests.rs",
+        "crates/trit-data/tests/rewrite_cli.rs",
+        "crates/trit-data/tests/rewrite_cli/support.rs"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:54:27+08:00",
+      "run": "cargo test -q -p trit-data --locked",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C099",
+      "title": "变异登记表体检：锚点必须指得到一个文件且唯一（拆分搬走的路径不再静默跳过）",
+      "kind": "cmd",
+      "covers": [
+        "L191"
+      ],
+      "scope": [
+        "scripts/mutant_anchors.py",
+        "scripts/mutants"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:35:35+08:00",
+      "run": "python scripts/mutant_anchors.py",
       "shell": "bash",
       "expect_exit": 0
     }
