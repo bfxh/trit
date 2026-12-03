@@ -1,7 +1,7 @@
 //! `run_command`：一次外部重写器调用的进程管道。
 //!
 //! 三个线程并行推 stdin、收 stdout、收 stderr，主线程轮询截止时间；
-//! stdout 按字节收上来再判 UTF-8，stderr 只用于失败信息，不参与成功判定。
+//! stdout 按字节收上来再判 UTF-8；stderr 同样按字节收，但只用于失败信息（摘要见 `command_err`），不参与成功判定。
 
 use std::io::{BufReader, Read, Write};
 use std::process::Stdio;
@@ -33,8 +33,8 @@ pub fn run_command(
     });
     let err_reader = child.stderr.take().ok_or("stderr: 无管道")?;
     let err_thread = std::thread::spawn(move || {
-        let mut buf = String::new();
-        let _ = BufReader::new(err_reader).read_to_string(&mut buf);
+        let mut buf = Vec::new();
+        let _ = BufReader::new(err_reader).read_to_end(&mut buf);
         buf
     });
     let deadline = Instant::now() + timeout;
@@ -58,7 +58,7 @@ pub fn run_command(
             .code()
             .map(|c| c.to_string())
             .unwrap_or_else(|| "signal".into());
-        return Err(format!("exit: {code} {}", err.trim()));
+        return Err(format!("exit: {code} {}", super::command_err::stderr_text(&err)));
     }
     let out = match String::from_utf8(bytes) {
         Ok(text) => text,
