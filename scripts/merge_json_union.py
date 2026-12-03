@@ -119,7 +119,10 @@ def _merged_field(base_value, ours_value, theirs_value, field: str, union_fields
 
 def _merge_row(base_row: dict, ours_row: dict, theirs_row: dict, union_fields) -> dict | None:
     merged = dict(base_row)
-    for field in set(base_row) | set(ours_row) | set(theirs_row):
+    fields = list(base_row) + [f for f in ours_row if f not in base_row] + [
+        f for f in theirs_row if f not in base_row and f not in ours_row
+    ]
+    for field in fields:  # 有序遍历：键序不能跟着 set 的哈希顺序漂，否则每次合并都写出新 diff
         chosen = _merged_field(
             base_row.get(field, _MISSING),
             ours_row.get(field, _MISSING),
@@ -269,6 +272,27 @@ def _driver_command() -> str:
     return f'"{exe}" "{script}" %O %A %B'
 
 
+def _driver_bytes(base, ours, theirs, seed: int) -> bytes:
+    """按 git 的 %O %A %B 口径直接调一次驱动，返回合并后 ours 文件的字节。
+
+    seed 用来改 PYTHONHASHSEED：同一份输入换个哈希种子必须写出完全一样的字节。
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        paths = []
+        for name, payload in (("base", base), ("ours", ours), ("theirs", theirs)):
+            path = root / f"{name}.json"
+            path.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+            paths.append(path)
+        code = subprocess.run(
+            [sys.executable or "python", str(pathlib.Path(__file__).resolve()), *paths],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "PYTHONHASHSEED": str(seed)},
+        ).returncode
+        return paths[1].read_bytes() if code == 0 else b""
+
+
 # 接线用例：(base, ours/mine, theirs/side, 期望合并结果)；期望 None ⇒ 必须判冲突。
 SCENARIOS = {
     "union": ({"a": 1}, {"b": 2}, {"a": 3}, {"a": 3, "b": 2}),
@@ -314,6 +338,17 @@ SCENARIOS = {
         {"version": 1, "checks": [{"id": "C001", "min": 2}]},
         {"version": 1, "checks": [{"id": "C001", "min": 3}]},
         None,
+    ),
+    "registry-fields": (
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10"]}]},
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10"], "tier": "fast"}]},
+        {"version": 1, "checks": [{"id": "C001", "covers": ["L10"], "shell": "bash"}]},
+        {
+            "version": 1,
+            "checks": [
+                {"id": "C001", "covers": ["L10"], "tier": "fast", "shell": "bash"}
+            ],
+        },
     ),
 }
 
@@ -569,6 +604,24 @@ def self_test() -> int:
         ("registry 缺 base", ({"checks": []}, {"checks": []}, None)),
     ):
         check(f"{name} ⇒ 留给冲突", merge_of(*args)[0], "BAIL")
+
+    # 键序确定性：同一份输入换哈希种子复跑，字节必须一致（旧写法遍历 set，键序跟着种子漂）
+    det_base, det_ours, det_theirs, det_expect = SCENARIOS["registry-fields"]
+    round_zero = _driver_bytes(det_base, det_ours, det_theirs, 0)
+    check("换哈希种子首跑有输出", bool(round_zero), True)
+    # 2/5/10/11 是实测下来会让 set 遍历换顺序的种子；钉死这几个，回归才不会空跑。
+    for seed in (2, 5, 10, 11):
+        check(
+            f"换 PYTHONHASHSEED={seed} 复跑字节一致",
+            _driver_bytes(det_base, det_ours, det_theirs, seed),
+            round_zero,
+        )
+    det_rows = [list(row) for row in json.loads(round_zero.decode("utf-8"))["checks"]] if round_zero else []
+    check(
+        "新增字段按 祖先→我们→他们 落键序",
+        det_rows,
+        [list(row) for row in det_expect["checks"]],
+    )
 
     # 接线：让 git 真的按 .gitattributes 调用本驱动，每个形状都起一个临时仓合一次
     for shape, (_, _, _, expected) in SCENARIOS.items():
