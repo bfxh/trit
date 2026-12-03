@@ -44,7 +44,7 @@
   "crate/trit-schedule": 61,
   "crate/trit-simd": 7,
   "crate/trit-splat": 91,
-  "crate/trit-texture": 148,
+  "crate/trit-texture": 149,
   "crate/trit-train": 40,
   "crate/trit-unsafe": 19,
   "crate/trit-wasm": 5,
