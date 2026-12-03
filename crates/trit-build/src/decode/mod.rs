@@ -1,16 +1,16 @@
 //! TRB2 解码入口：校验魔数/长度/名字/CRC，重出 CSV 与 C 查表（不重建 blob）。
-use anyhow::{Context, Result};
-use serde_json::json;
-use std::{fs, path::Path};
-
 use crate::{
     alg_name,
     artifacts::{self, Backend},
     store::ArtifactStore,
     trb,
 };
+use anyhow::{Context, Error, Result};
+use serde_json::json;
+use std::{fs, path::Path};
 
 pub(crate) fn cmd_decode(blob_path: &Path, out_dir: &Path) -> Result<()> {
+    trit_fsguard::dir::check_dir(out_dir, "输出目录").map_err(Error::msg)?;
     let blob = fs::read(blob_path).with_context(|| format!("读 {} 失败", blob_path.display()))?;
     let (values, vars, alg) = trb::decode(&blob)?;
     let has_names = blob.get(4) == Some(&trb::VERSION);

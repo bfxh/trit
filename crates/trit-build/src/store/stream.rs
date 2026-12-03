@@ -1,7 +1,7 @@
 //! 流式产物写盘：临时文件 + 边写边哈希，缓存 blob 从临时文件压缩或复制。
 
 use super::ArtifactStore;
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Error, Result, anyhow, bail};
 use flate2::GzBuilder;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
@@ -12,7 +12,6 @@ use std::time::Duration;
 #[path = "stream_hash.rs"]
 mod hashing;
 use hashing::HashingWriter;
-
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 impl ArtifactStore {
@@ -129,6 +128,7 @@ fn replace_temp(tmp: &Path, dest: &Path) -> Result<()> {
 
 /// 同目录临时文件 + rename。
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    trit_fsguard::reject_output(path, "输出").map_err(Error::msg)?;
     let tmp = temp_path(path)?;
     fs::write(&tmp, bytes).with_context(|| {
         let _ = fs::remove_file(&tmp);
