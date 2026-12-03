@@ -21,3 +21,8 @@ CHANGELOG.md merge=union
 scripts/test_surface_baseline.json merge=json-union
 scripts/module_budget_baseline.json merge=json-union
 scripts/docs_hygiene_baseline.json merge=json-union
+
+# 追加型台账（会删条目也会改条目）：mutants 清单按 name、检查登记按 id 做整条目三方并，
+# covers 这类行号列表在两边都只是追加时取并集；判不清一律留给 git 报冲突。
+scripts/mutants/*.json merge=json-union
+.agent/checks/registry.json merge=json-union
