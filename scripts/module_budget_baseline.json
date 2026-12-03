@@ -5223,6 +5223,10 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-parts/tests/tex_output_symlink.rs",
+      "lines": 40
+    },
+    {
       "file": "crates/trit-parts/tests/tpm_cout_limit.rs",
       "lines": 24
     },
