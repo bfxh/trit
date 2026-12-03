@@ -2088,11 +2088,21 @@ def stack_base_users(repo: str, branch: str) -> list[int] | None:
     return None if index is None else sorted(index.get(branch, []))
 
 
+def head_branch_already_gone(repo: str, branch: str) -> bool:
+    """DELETE 报错之后追一句：远端是真没这条分支了，还是这次查询自己挂了。
+
+    只认 404：gh 抖动、网络不通都不该被说成「分支早没了」，那种照原样报出去。
+    """
+    probe = gh(["api", f"repos/{repo}/git/refs/heads/{branch}"])
+    return probe.returncode != 0 and "404" in (probe.stdout or "")
+
+
 def delete_head_branch(repo: str, branch: str) -> None:
     """squash 合并后删掉 head 分支：绑 SHA 的服务端合并不会替我们删。
 
-    删不掉不影响「已经合进去」这件事，所以只说话不判红 —— fork PR 的分支在别人仓里，
-    本来也轮不到这个 token 删。
+    删不掉不影响「已经合进去」这件事，所以只说话不判红。但报错的原因要分清：
+    合入时 GitHub 可能已经把分支删了（查它是 404），这时别再拿「fork 在别人仓里」
+    当借口——#1085 就是这么被说错的，分支其实早没了。
     但还有 open PR 拿它当 base 时**不删**：那几条会当场变成没有落脚点的死档。
     """
     users = stack_base_users(repo, branch)
@@ -2108,8 +2118,13 @@ def delete_head_branch(repo: str, branch: str) -> None:
         return
     gone = gh(["api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}"])
     if gone.returncode != 0:
+        if head_branch_already_gone(repo, branch):
+            print(f"  head 分支 {branch} 不用管：远端查它是 404（多半合入时 GitHub 顺手删了），"
+                  "刚才那句 DELETE 报错只是没东西可删。")
+            return
         print(f"  ! head 分支 {branch} 没删掉（rc={gone.returncode}）：主干已合入，"
-              "这条只是留了个来源分支；fork PR 的分支在别人仓里，删不了是正常。")
+              "这条只是留了个来源分支；fork PR 的分支在别人仓里，删不了是正常"
+              "（远端查它还在，不是重复删）。")
 
 
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
@@ -4103,10 +4118,10 @@ def self_test() -> int:
         import contextlib as _ecx_sb
         import io as _eix_sb
         keep_gh_sb = globals()["gh"]
-        sb_box = {"deleted": [], "listed": []}
+        sb_box = {"deleted": [], "listed": [], "probed": []}
 
-        def sb_gh(rows=None, rc=0, raw=None):
-            """假 gh：open PR 清单按夹具给，DELETE 记进 sb_box["deleted"]。"""
+        def sb_gh(rows=None, rc=0, raw=None, del_rc=0, probe_rc=0, probe_out="sha"):
+            """假 gh：open PR 清单按夹具给，DELETE 记进 sb_box["deleted"]，ref 查询按 probe_* 给。"""
             def _g(args):
                 if args[:2] == ["pr", "list"]:
                     sb_box["listed"].append(list(args))
@@ -4115,12 +4130,15 @@ def self_test() -> int:
                     return _CP(args, 0, json.dumps(rows) if raw is None else raw, "")
                 if args[:3] == ["api", "-X", "DELETE"]:
                     sb_box["deleted"].append(args[3])
-                    return _CP(args, 0, "", "")
+                    return _CP(args, del_rc, "", "gh: could not be found")
+                if args[0] == "api" and len(args) > 1 and args[1].startswith("repos/"):
+                    sb_box["probed"].append(args[1])
+                    return _CP(args, probe_rc, probe_out, "")
                 return _CP(args, 0, "CI\n", "")
             return _g
 
         def sb_case(branch="feat/a", **kw):
-            sb_box.update(deleted=[], listed=[])
+            sb_box.update(deleted=[], listed=[], probed=[])
             globals()["gh"] = sb_gh(**kw)
             buf_sb = _eix_sb.StringIO()
             try:
@@ -4152,6 +4170,18 @@ def self_test() -> int:
             out_sb, del_sb = sb_case(raw="不是 json")
             check("清单输出不是 JSON ⇒ 同样算读不到，不删也不抛异常",
                   (del_sb, "留着不删" in out_sb), ([], True))
+            gone_404 = '{"message":"Not Found","status":"404"}gh: Not Found (HTTP 404)'
+            out_sb, del_sb = sb_case(rows=[], del_rc=1, probe_rc=1, probe_out=gone_404)
+            check("DELETE 报错但远端查它是 404 ⇒ 说「没东西可删」，别再赖 fork 在别人仓",
+                  ("不用管" in out_sb, "fork" in out_sb, sb_box["probed"]),
+                  (True, False, ["repos/o/r/git/refs/heads/feat/a"]))
+            out_sb, del_sb = sb_case(rows=[], del_rc=1, probe_rc=0)
+            check("DELETE 报错且分支确实还在 ⇒ 照旧说明原因，不许改口说已经删过",
+                  ("没删掉" in out_sb, "不用管" in out_sb), (True, False))
+            out_sb, del_sb = sb_case(rows=[], del_rc=1, probe_rc=1,
+                                     probe_out="gh: could not reach api.github.com")
+            check("确认查询自己挂了（不是 404）⇒ 保守当「还在」报，没核实的不说成已删",
+                  ("没删掉" in out_sb, "不用管" in out_sb), (True, False))
             keep_gh_idx = globals()["gh"]
             globals()["gh"] = sb_gh(rows=[{"number": 1080, "baseRefName": "feat/a"},
                                           {"number": 1074, "baseRefName": "main"},

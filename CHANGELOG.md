@@ -1,6 +1,19 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed（head 分支删不掉时一律赖 fork，其实 GitHub 合入时早删了）
+
+- 现象：#1085 落地后收尾打印「head 分支 `fix/keep-stack-base` 没删掉（rc=1）……fork PR 的分支在别人仓里，
+  删不了是正常」，但 `git ls-remote --heads origin` 里这条 ref 已经没有了，也没有 open PR 拿它当 base
+  ⇒ 按这句话去查 fork 与 token 权限，纯属白跑一趟。
+- 根因：`delete_head_branch`（`scripts/gitflow.py:2100`）只读 DELETE 的退出码就编原因，从不问「远端现在还有
+  没有这条 ref」。GitHub 合入时可以顺手删源分支，第二次 DELETE 报的是「找不到要删的东西」，跟「轮不到我们删」
+  被并成同一句话——同一个出口在 #1066 那轮也这么说过一次，那条分支同样不在远端了。
+- 改法：报错后补一次只读确认 `head_branch_already_gone`（`scripts/gitflow.py:2091`）：`gh api
+  repos/<repo>/git/refs/heads/<branch>` 非 0 且输出里带 404，才说「不用管，没东西可删」；查得到（分支真还在）
+  或者这次确认自己失败（gh 抖动、报错不是 404）⇒ 照旧报「没删掉」，不把没核实的事说成已经删过。
+- 读数：gitflow 自测 330→333；变异登记 184→187。三条新判据分别钉住「只有 404 才改口」「分支还在不许改口」
+  「确认本身失败不许当成已删」。见 `docs/ERRORS.md` L205（A451）。
 ### Fixed（追加型台账每次同步主干都在尾部撞冲突：驱动改成按祖先做整条目三方并）
 
 - 现象：`scripts/mutants/*.json`、`.agent/checks/registry.json` 每轮同步主干都撞冲突——两条 PR 各自追加了不同条目，
