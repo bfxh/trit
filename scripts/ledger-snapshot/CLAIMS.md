@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | human:38458352200877314 | bfxh/trit | scripts/self_update.py,scripts/mutants/scripts__self_update.py.json,CHANGELOG.md,docs/engineering/AUTO-UPDATE.md | 1796338844 | 180 | A466：隔离副本换短根（Windows MAX_PATH 260 ⇒ cargo fmt 假红 os error 206） | 0 |
+| c1 | human:38458352200877314 | bfxh/trit | scripts/docs_hygiene.py,scripts/mutants/scripts__docs_hygiene.py.json,docs/engineering/GIT-LOW-CONFLICT.md,changelog.d | 1796347764 | 180 | A467：CHANGELOG 片段化（changelog.d/<slug>.md，--fold 聚合） | 0 |
