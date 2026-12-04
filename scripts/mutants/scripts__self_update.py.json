@@ -228,8 +228,8 @@
   {
     "name": "self-update: 旗标解析丢掉 --refresh-ledgers",
     "file": "scripts/self_update.py",
-    "old": "                          \"--refresh-ledgers\" in argv, depsr)",
-    "new": "                          False, depsr)",
+    "old": "                          \"--refresh-ledgers\" in argv, depsr, allow_build, allow_drop)",
+    "new": "                          False, depsr, allow_build, allow_drop)",
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"
@@ -253,21 +253,192 @@
     "runner": "python"
   },
   {
-      "name": "自更新: 副本根不认 TRIT_AUDIT_ROOT（深 %TEMP% 里撞 260）",
-      "file": "scripts/self_update.py",
-      "old": "    base: pathlib.Path | None = pathlib.Path(override) if override else None",
-      "new": "    base: pathlib.Path | None = None",
-      "pkg": "scripts/self_update.py",
-      "filter": "",
-      "runner": "python"
+    "name": "自更新: 副本根不认 TRIT_AUDIT_ROOT（深 %TEMP% 里撞 260）",
+    "file": "scripts/self_update.py",
+    "old": "    base: pathlib.Path | None = pathlib.Path(override) if override else None",
+    "new": "    base: pathlib.Path | None = None",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "自更新: fmt 逐包红不汇总（红了也报绿）",
-      "file": "scripts/self_update.py",
-      "old": "    if red:\n        return 1, f\"{len(red)}/{len(names)} 个包红",
-      "new": "    if False:\n        return 1, f\"{len(red)}/{len(names)} 个包红",
-      "pkg": "scripts/self_update.py",
-      "filter": "",
-      "runner": "python"
+    "name": "自更新: fmt 逐包红不汇总（红了也报绿）",
+    "file": "scripts/self_update.py",
+    "old": "    if red:\n        return 1, f\"{len(red)}/{len(names)} 个包红",
+    "new": "    if False:\n        return 1, f\"{len(red)}/{len(names)} 个包红",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: fmt 不跑 workspace 外的路径依赖（third_party 假绿）",
+    "file": "scripts/self_update.py",
+    "old": "            else:\n                plan.append((label, [\"cargo\", \"fmt\", \"--manifest-path\", manifest_path,\n                                     \"--\", \"--check\"]))",
+    "new": "            else:\n                pass",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 台账倒退不判红（模块预算行数上限被抬高）",
+    "file": "scripts/self_update.py",
+    "old": "        if new_caps[file] > old_caps[file]:",
+    "new": "        if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 台账倒退不判红（测试面计数被改小）",
+    "file": "scripts/self_update.py",
+    "old": "            if new_counts[unit] < old_counts[unit]",
+    "new": "            if False",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 台账倒退不判红（CHANGELOG 字节下限被降低）",
+    "file": "scripts/self_update.py",
+    "old": "    if new_floor < old_floor:",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 台账倒退不判红（盘符路径上限被抬高）",
+    "file": "scripts/self_update.py",
+    "old": "        if new_paths[rel] > old_paths.get(rel, 0):",
+    "new": "        if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 台账形状读不懂就放行（fail-open）",
+    "file": "scripts/self_update.py",
+    "old": "        return [\"module_budget 台账形状读不懂（要 {caps:[{file,lines}]}）⇒ 按最坏处理\"]",
+    "new": "        return []",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 台账被删不算倒退（棘轮没了也放行）",
+    "file": "scripts/self_update.py",
+    "old": "        if new_text is None:\n            problems.append(f\"{rel}：载荷把这本台账删了 ⇒ 棘轮没了，按最坏处理\")\n            continue",
+    "new": "        if new_text is None:\n            continue",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 带旗标也不编译（载荷编不过照样落地）",
+    "file": "scripts/self_update.py",
+    "old": "    if not red and allow_build:",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 编译门红也放行",
+    "file": "scripts/self_update.py",
+    "old": "        if rc_build != 0:\n            red.append(\"载荷编译\")",
+    "new": "        if False:\n            red.append(\"载荷编译\")",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 编译门丢掉 --all-targets（测试目标编不过看不见）",
+    "file": "scripts/self_update.py",
+    "old": "    cmd = [\"cargo\", \"check\", \"--workspace\", \"--all-targets\"]",
+    "new": "    cmd = [\"cargo\", \"check\", \"--workspace\"]",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 编译门不摘载荷 cargo 配置（编译时读载荷指定的程序）",
+    "file": "scripts/self_update.py",
+    "old": "    if isolate_cargo_config(payload, lines) is None:\n        return 1, \"载荷 cargo 配置摘不掉 ⇒ 编译门不跑（宁可没审）\"",
+    "new": "    if False:\n        return 1, \"载荷 cargo 配置摘不掉 ⇒ 编译门不跑（宁可没审）\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 追加型清单被删条目不拦（覆盖面悄悄没了）",
+    "file": "scripts/self_update.py",
+    "old": "                elif covered:",
+    "new": "                elif False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 判不出覆盖面的被删条目放行（fail-open）",
+    "file": "scripts/self_update.py",
+    "old": "                if covered is None:",
+    "new": "                if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 清单形状读不懂就拦（把更新路径锁死）",
+    "file": "scripts/self_update.py",
+    "old": "                    notes.append(f\"{path}：载荷把清单形状改了（要 {shape} + {key}）\"\n                                 \"⇒ 这轮没有这条读数（不是绿）\")",
+    "new": "                    problems.append(f\"{path}：载荷把清单形状改了（要 {shape} + {key}）\"\n                                    \"⇒ 这轮没有这条读数（不是绿）\")",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: --allow-ledger-drop 不放行",
+    "file": "scripts/self_update.py",
+    "old": "    if allow_drop:",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 整份追加型清单被删不算倒退",
+    "file": "scripts/self_update.py",
+    "old": "            if new_text is None:\n                new_rows: dict[str, dict] = {}",
+    "new": "            if new_text is None:\n                continue",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 追加型台账面没接进 --apply",
+    "file": "scripts/self_update.py",
+    "old": "    if append_note(root, state, lines, apply_mode=True, allow_drop=allow_drop):",
+    "new": "    if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 编译门用共享/相对 target（与别的会话抢锁）",
+    "file": "scripts/self_update.py",
+    "old": "    return payload.parent / \"target\", False",
+    "new": "    return pathlib.Path(\"target\"), False",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 编译门超时当绿（没结论也放行）",
+    "file": "scripts/self_update.py",
+    "old": "        return 1, (f\"编译门超时（>{BUILD_TIMEOUT_SECS:.0f} 秒）⇒ 没结论，按红处理\"",
+    "new": "        return 0, (f\"编译门超时（>{BUILD_TIMEOUT_SECS:.0f} 秒）⇒ 没结论，按红处理\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
