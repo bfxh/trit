@@ -625,7 +625,7 @@ pub(crate) fn material_fit_cmd(argv: &[String]) {
                 s.push_str(&format!("w {k} {j} {v:.6}\n"));
             }
         }
-        std::fs::write(&p, s).unwrap_or_else(|e| fail(&format!("{p}: {e}")));
+        super::output_guard::write_bytes(&p, s.as_bytes()).unwrap_or_else(|e| fail(&e));
         println!("模型写出 {p}");
     }
 }
