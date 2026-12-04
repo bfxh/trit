@@ -3,6 +3,7 @@
 
 用法：
   python scripts/docs_hygiene.py              # 判定；违规判红，退出码 1
+  python scripts/docs_hygiene.py --fold       # 把 changelog.d/*.md 聚合进 ## [Unreleased]，删片段
   python scripts/docs_hygiene.py --update     # 收紧棘轮（任何计数变大就整体拒绝写入）
   python scripts/docs_hygiene.py --self-test  # 正例 + 五类反证
 
@@ -10,10 +11,17 @@
 再当内容用，于是整个 173 KB 的文件被写成一行人机绝对路径 —— 它还跟着 PR 合进了 main。
 `docs/positioning/SCOPE.md` §4 说「仓内文档记读数与口径，不记机器状态」，没有门就只是句客气话。
 
+为什么有片段（2026-12-04）：CHANGELOG 只允许在顶部追加整块，两笔并行的 PR 都改那一行就必冲突
+（A462/A463 只能一笔一笔来）。改成每个 PR 各写一个 `changelog.d/<slug>.md`（一个 `###` 小节），
+发布/收口时 `--fold` 一次性插进 `## [Unreleased]` —— 每个 PR 只碰自己的文件，冲突面归零。
+
 口径：
   · CHANGELOG.md 首行必须 `# Changelog`、必须含 `## [Unreleased]`、字节数不得低于棘轮基线
     （跌破 = 有人把整段历史删了或覆盖丢了）；
-  · 仓内可见文件里的**盘符绝对路径**（`X:/...` 或 `X:\\...`）按文件计数，只许变少不许变多；
+  · 片段（`changelog.d/*.md`）必须：文件名 `[a-z0-9][a-z0-9._-]*.md`、首行 `### `、不含
+    `# Changelog` / `## [Unreleased]`、以换行结尾、≤ 8 KiB（片段是「一小节」，不是第二本账）；
+  · 仓内可见文件里的**盘符绝对路径**（`X:/...` 或 `X:\\...`）按文件计数，只许变少不许变多
+    （片段也在扫描面里）；
   · 基线读不出、文件形状不对 ⇒ 判红（"不知道有多少"不等于"没有"）。
 """
 
@@ -29,6 +37,15 @@ BASELINE = pathlib.Path(__file__).resolve().parent / "docs_hygiene_baseline.json
 
 DRIVE_PATH = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[/\\][A-Za-z0-9_.~-]")
 SCANNED_TOP = ["CHANGELOG.md", "README.md"]
+FRAG_DIR = "changelog.d"
+FRAG_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*\.md$")
+FRAG_HEADING = re.compile(r"^# Changelog\s*$|^## \[Unreleased\]", re.MULTILINE)
+FRAG_LIMIT = 8 * 1024
+
+
+def fragment_files(root: pathlib.Path) -> list[pathlib.Path]:
+    frags = root / FRAG_DIR
+    return sorted(frags.glob("*.md")) if frags.is_dir() else []
 
 
 def scanned_files(root: pathlib.Path) -> list[pathlib.Path]:
@@ -40,7 +57,49 @@ def scanned_files(root: pathlib.Path) -> list[pathlib.Path]:
     docs = root / "docs"
     if docs.is_dir():
         out += sorted(docs.rglob("*.md"))
+    out += fragment_files(root)
     return out
+
+
+def fragment_problems(name: str, text: str) -> list[str]:
+    """纯判定：一个片段的形状。空片段、第二本账、粘成一行都不许混进来。"""
+    problems: list[str] = []
+    if not FRAG_NAME.fullmatch(name):
+        problems.append(f"文件名 {name!r} 不合规：只许小写字母/数字/.-，例如 1107-watcher-backoff.md")
+    if not text.strip():
+        problems.append("空片段（空文件不等于「这轮没有改动」）")
+    elif not text.startswith("### "):
+        problems.append("首行要以 '### ' 开头（一个片段 = 一个 Unreleased 小节，形如 '### Added（…）'）")
+    if FRAG_HEADING.search(text):
+        problems.append("片段里不许出现 '# Changelog' / '## [Unreleased]' 标题行（聚合时会被插进那一段）")
+    if text and not text.endswith("\n"):
+        problems.append("要以换行结尾（聚合是直接拼接，少了换行会把两节粘成一行）")
+    if len(text.encode("utf-8")) > FRAG_LIMIT:
+        problems.append(f"超过 {FRAG_LIMIT} 字节：片段是「一小节」，长文放 docs/")
+    return problems
+
+
+def check_fragments(root: pathlib.Path) -> list[str]:
+    problems: list[str] = []
+    for path in fragment_files(root):
+        rel = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        problems += [f"{rel}: {line}" for line in fragment_problems(path.name, text)]
+    return problems
+
+
+def fold_text(changelog: str, sections: list[str]) -> str:
+    """把片段插到 '## [Unreleased]' 之后：只动那一处，历史一个字不碰。"""
+    marker = "## [Unreleased]\n"
+    index = changelog.find(marker)
+    if index < 0:
+        raise ValueError("CHANGELOG 里没有 '## [Unreleased]'")
+    head = changelog[: index + len(marker)]
+    rest = changelog[index + len(marker):].lstrip("\n")
+    block = "\n\n".join(section.strip("\n") for section in sections if section.strip())
+    if not block:
+        return changelog
+    return f"{head}\n{block}\n\n{rest}"
 
 
 def count_drive_paths(root: pathlib.Path, files: list[pathlib.Path]) -> dict[str, int]:
@@ -98,9 +157,34 @@ def main(argv: list[str]) -> int:
         return 1
     payload = json.loads(BASELINE.read_text(encoding="utf-8"))
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    if "--fold" in argv:
+        frags = fragment_files(ROOT)
+        problems = check_fragments(ROOT)
+        if problems:
+            print("REFUSED 片段形状不合格，先修再聚合：")
+            for problem in problems:
+                print(f"  拦：{problem}")
+            return 1
+        if not frags:
+            print("没有片段可聚合（changelog.d/ 为空）——这轮不动 CHANGELOG")
+            return 0
+        try:
+            folded = fold_text(changelog, [path.read_text(encoding="utf-8") for path in frags])
+        except ValueError as exc:
+            print(f"FAIL {exc}")
+            return 1
+        (ROOT / "CHANGELOG.md").write_text(folded, encoding="utf-8", newline="\n")
+        for path in frags:
+            path.unlink()
+        print(f"已聚合 {len(frags)} 个片段进 ## [Unreleased]（CHANGELOG {len(folded.encode('utf-8'))} 字节）")
+        changelog = folded
     problems = check(payload, changelog)
+    problems += check_fragments(ROOT)
     problems += check_drive_paths(count_drive_paths(ROOT, scanned_files(ROOT)), payload["drive_paths"])
-    print(f"文档卫生：{len(scanned_files(ROOT))} 个文件在扫，CHANGELOG 基线 {payload['changelog']} 字节")
+    print(
+        f"文档卫生：{len(scanned_files(ROOT))} 个文件在扫，片段 {len(fragment_files(ROOT))} 个待聚合，"
+        f"CHANGELOG 基线 {payload['changelog']} 字节"
+    )
     for problem in problems:
         print(f"  拦：{problem}")
     if problems:
@@ -149,6 +233,34 @@ def self_test() -> int:
         else:
             failures += 1
             print(f"  FAIL 反证 7：{sample[:26]} 命中 {hits}，应为 {want}")
+
+    frag_ok = "### Added（测试）\n\n- 一行\n"
+    expect("片段正例：形状合格", fragment_problems("1107-x.md", frag_ok), None)
+    expect("片段反证 1：文件名带大写", fragment_problems("X.md", frag_ok), "文件名")
+    expect("片段反证 2：首行不是 ###", fragment_problems("a.md", "Added\n- x\n"), "首行")
+    expect(
+        "片段反证 3：片段里塞了第二本账",
+        fragment_problems("a.md", "## [Unreleased]\n### A\n- x\n"),
+        "不许出现",
+    )
+    expect("片段反证 4：没有换行结尾", fragment_problems("a.md", "### A\n- x"), "换行结尾")
+    folded = fold_text(
+        "# Changelog\n\n## [Unreleased]\n### Old\n- x\n",
+        ["### A\n- a\n", "### B\n- b\n"],
+    )
+    want_fold = "# Changelog\n\n## [Unreleased]\n\n### A\n- a\n\n### B\n- b\n\n### Old\n- x\n"
+    if folded == want_fold:
+        print("  ok   片段正例 2：聚合插在 Unreleased 之后、历史不动")
+    else:
+        failures += 1
+        print(f"  FAIL 片段正例 2：聚合结果 {folded!r}")
+    try:
+        fold_text("# Changelog\n", [])
+    except ValueError as exc:
+        print(f"  ok   片段反证 5：没有 Unreleased 段 → {exc}")
+    else:
+        failures += 1
+        print("  FAIL 片段反证 5：没有 Unreleased 段也聚合了")
 
     expect(
         "反证 5：基线形状不对（没表不等于没违规）",

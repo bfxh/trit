@@ -133,7 +133,7 @@ git merge-tree --write-tree origin/main HEAD
 | 文件类型 | 策略 | 说明 |
 |---|---|---|
 | 源码 `.rs` / `.py` / `.ts` | 正常 merge，不 union | union 会把两边冲突代码都留下 |
-| `CHANGELOG.md` | `merge=union` | 只允许在顶部追加整块；现有规则保留 |
+| `CHANGELOG.md` | `merge=union` | 只允许在顶部追加整块；每笔 PR 改走 `changelog.d/<slug>.md` 片段（见下） |
 | `scripts/*baseline.json`、`scripts/mutants/*.json`、`.agent/checks/registry.json` | `merge=json-union` | 驱动 `scripts/merge_json_union.py`：棘轮取 max/min；追加型清单按 name/id 三方并，判不清留给冲突 |
 | 生成文件 | 不提交，或 `linguist-generated` + CI 校验 | 生成物冲突没有语义，直接重生成 |
 | `Cargo.lock` | 不手工合 | 冲突时取一侧后 `cargo check` 重生成；指定一个 owner |
@@ -143,6 +143,7 @@ git merge-tree --write-tree origin/main HEAD
 仓库布局规则：
 
 - 一个模块一个文件，避免 3000 行单文件；不是为 Git 而拆，是为 review 和冲突隔离而拆。
+- CHANGELOG 片段：每个 PR 写一个 `changelog.d/<slug>.md`（一个 `###` 小节），收口时 `python scripts/docs_hygiene.py --fold` 聚合进 `## [Unreleased]`；`merge=union` 只作兜底。
 - 生成代码放 `generated/`，CI 检查“生成物与源一致”，不把生成物当手写文件合。
 - 大 JSON 拆成一条记录一个文件，或按稳定 key 排序；不要一个文件装整个数据库。
 - 格式化提交单独成批；不要和逻辑改动混在一个 PR。
