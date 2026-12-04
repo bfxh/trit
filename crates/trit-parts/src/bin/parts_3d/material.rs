@@ -400,7 +400,7 @@ pub(crate) fn material_predict_cmd(argv: &[String]) {
         }
     }
     if let Some(p) = arg(argv, "--out") {
-        std::fs::write(&p, csv).unwrap_or_else(|e| fail(&format!("{p}: {e}")));
+        super::output_guard::write_bytes(&p, csv.as_bytes()).unwrap_or_else(|e| fail(&e));
         println!("写出 {p}");
     }
 }
