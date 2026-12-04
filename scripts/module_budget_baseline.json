@@ -5124,7 +5124,7 @@
     },
     {
       "file": "crates/trit-parts/src/uv.rs",
-      "lines": 178
+      "lines": 171
     },
     {
       "file": "crates/trit-parts/src/weights.rs",
@@ -5205,6 +5205,10 @@
     {
       "file": "crates/trit-parts/tests/mesh_ply_output_symlink.rs",
       "lines": 40
+    },
+    {
+      "file": "crates/trit-parts/tests/mesh_tex_obj_output_symlink.rs",
+      "lines": 327
     },
     {
       "file": "crates/trit-parts/tests/mesh_tex_output_symlink.rs",

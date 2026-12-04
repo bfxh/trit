@@ -496,7 +496,7 @@ pub(crate) fn mesh_tex_cmd(argv: &[String]) {
                         "{{\n  \"method\": \"lambert-normal-fit\",\n  \"frame\": {fr},\n  \"dir_world\": [{:.6}, {:.6}, {:.6}],\n  \"intensity\": {:.6},\n  \"ambient\": {:.6}\n}}\n",
                         l[0], l[1], l[2], k, a
                     );
-                    std::fs::write(&lp, json).unwrap_or_else(|e| fail(&format!("{lp}: {e}")));
+                    super::output_guard::write_bytes(&lp, json).unwrap_or_else(|e| fail(&e));
                     println!(
                         "光照侧车 → {lp}：方向 ({:.2},{:.2},{:.2}) 强度 {k:.3} 环境 {a:.3}",
                         l[0], l[1], l[2]
