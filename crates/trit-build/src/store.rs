@@ -77,7 +77,6 @@ impl ArtifactStore {
         let bytes = self.read(hash)?;
         write_atomic(dest, &bytes)
     }
-
     pub(crate) fn stored_len(&self, hash: &str) -> Result<u64> {
         let path = self
             .blob_path(hash)
@@ -86,7 +85,6 @@ impl ArtifactStore {
             .with_context(|| format!("读 blob 元数据 {} 失败", path.display()))?
             .len())
     }
-
     fn read(&self, hash: &str) -> Result<Vec<u8>> {
         let path = self
             .blob_path(hash)
@@ -105,7 +103,9 @@ impl ArtifactStore {
     }
 
     fn blob_path(&self, hash: &str) -> Option<PathBuf> {
-        let root = self.blob_root()?;
+        let root = self
+            .blob_root()
+            .filter(|_| hash.len() == 16 && u64::from_str_radix(hash, 16).is_ok())?;
         let gz = root.join(format!("{hash}.gz"));
         if gz.is_file() {
             return Some(gz);

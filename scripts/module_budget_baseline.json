@@ -715,6 +715,10 @@
       "lines": 421
     },
     {
+      "file": "crates/trit-build/tests/cache_output_hash.rs",
+      "lines": 43
+    },
+    {
       "file": "crates/trit-build/tests/check_safety.rs",
       "lines": 135
     },
