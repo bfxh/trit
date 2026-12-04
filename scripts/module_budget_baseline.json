@@ -5199,6 +5199,10 @@
       "lines": 57
     },
     {
+      "file": "crates/trit-parts/tests/objects_export_symlink.rs",
+      "lines": 53
+    },
+    {
       "file": "crates/trit-parts/tests/occ_mlp.rs",
       "lines": 44
     },
