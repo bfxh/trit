@@ -348,7 +348,7 @@ pub(crate) fn occ_cmd(argv: &[String]) {
             closed * 100 >= 80 * n.max(1),
             rows_json.join(", ")
         );
-        std::fs::write(p, body).unwrap_or_else(|e| fail(&format!("写 {}: {e}", p.display())));
+        super::output_guard::write_bytes(p, body).unwrap_or_else(|e| fail(&e));
         trit_log::info!("结果已写 {}", p.display());
     }
 
