@@ -5223,6 +5223,10 @@
       "lines": 57
     },
     {
+      "file": "crates/trit-parts/tests/objects_export_partial_output.rs",
+      "lines": 143
+    },
+    {
       "file": "crates/trit-parts/tests/objects_export_symlink.rs",
       "lines": 53
     },
