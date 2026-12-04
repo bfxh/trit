@@ -182,10 +182,9 @@ pub(crate) fn scene_export_cmd(argv: &[String]) {
 
     let mesh_dir = out.join("mesh");
     let splat_dir = out.join("splat");
-    std::fs::create_dir_all(&mesh_dir)
-        .unwrap_or_else(|e| fail(&format!("{}: {e}", mesh_dir.display())));
-    std::fs::create_dir_all(&splat_dir)
-        .unwrap_or_else(|e| fail(&format!("{}: {e}", splat_dir.display())));
+    super::output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
+    super::output_guard::ensure_dir(&mesh_dir).unwrap_or_else(|e| fail(&e));
+    super::output_guard::ensure_dir(&splat_dir).unwrap_or_else(|e| fail(&e));
     // 清单里记绝对路径：复核从任意 cwd 跑都能找到子清单
     let out = plain(
         out.canonicalize()
@@ -385,7 +384,7 @@ pub(crate) fn scene_export_cmd(argv: &[String]) {
         trit_parts::partsrun::json_str("splat/scene.ply.manifest.json"),
     );
     let mp = out.join("scene.manifest.json");
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    super::output_guard::write_bytes(&mp, body.as_bytes()).unwrap_or_else(|e| fail(&e));
     println!(
         "场景包 {}：网格 {levels} 档、高斯 {count} 个{}",
         out.display(),

@@ -4596,7 +4596,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/scene_export.rs",
-      "lines": 395
+      "lines": 394
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/splat.rs",
@@ -5229,6 +5229,10 @@
     {
       "file": "crates/trit-parts/tests/res_entry_bounds.rs",
       "lines": 30
+    },
+    {
+      "file": "crates/trit-parts/tests/scene_export_output_symlink.rs",
+      "lines": 106
     },
     {
       "file": "crates/trit-parts/tests/side_bounds.rs",
