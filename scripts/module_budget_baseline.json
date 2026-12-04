@@ -5239,6 +5239,10 @@
       "lines": 31
     },
     {
+      "file": "crates/trit-parts/tests/splat_export_output_symlink.rs",
+      "lines": 129
+    },
+    {
       "file": "crates/trit-parts/tests/splat_ply_limits.rs",
       "lines": 31
     },
