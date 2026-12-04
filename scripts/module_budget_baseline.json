@@ -5219,6 +5219,10 @@
       "lines": 53
     },
     {
+      "file": "crates/trit-parts/tests/occ_json_out_symlink.rs",
+      "lines": 126
+    },
+    {
       "file": "crates/trit-parts/tests/occ_mlp.rs",
       "lines": 44
     },
