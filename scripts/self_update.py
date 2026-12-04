@@ -37,6 +37,7 @@ exit：0 预检与门全绿；1 预检/分叉/门红/零写入被破坏；2 用�
 
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import re
@@ -267,6 +268,39 @@ def run_cmd(cmd: list[str], cwd: pathlib.Path) -> tuple[int, str]:
     return proc.returncode, proc.stdout.decode("utf-8", "replace").strip()
 
 
+def fmt_check(root: pathlib.Path) -> tuple[int, str]:
+    """逐包跑 `cargo fmt --check`，返回 (rc, 末行读数)。
+
+    为什么不是 `cargo fmt --all -- --check`：`--all` 会把所有包（含 `third_party` 的
+    路径依赖）的文件拼进 cargo-fmt 的调用，在 Windows 的隔离副本里会撞
+    `os error 206（文件名或扩展名太长）`。实测同一棵树：`rustfmt` 单文件与
+    `cargo fmt -p <包>` 逐包都绿，`--all` 在长根下必红（A468）。逐包跑保住覆盖面
+    （每个包都过一遍），又把每次调用的路径集合压小。
+    """
+    rc, out = run_cmd(["cargo", "metadata", "--no-deps", "--format-version", "1"], root)
+    if rc != 0:
+        tail = out.splitlines()[-1][:160] if out else ""
+        return rc, f"cargo metadata 失败：{tail}"
+    try:
+        names = [str(pkg.get("name", "")) for pkg in json.loads(out).get("packages", [])]
+    except json.JSONDecodeError as exc:
+        return 1, f"cargo metadata 输出解不开（{exc}）"
+    names = [name for name in names if name]
+    if not names:
+        return 1, "workspace 里没有包（空集不是绿）"
+    red: list[str] = []
+    detail = ""
+    for name in names:
+        rc_pkg, out_pkg = run_cmd(["cargo", "fmt", "-p", name, "--", "--check"], root)
+        if rc_pkg != 0:
+            red.append(name)
+            if not detail:
+                detail = out_pkg.splitlines()[-1][:120] if out_pkg else ""
+    if red:
+        return 1, f"{len(red)}/{len(names)} 个包红：{', '.join(red[:5])}；{detail}"
+    return 0, f"{len(names)} 个包全绿"
+
+
 def run_gates(payload: pathlib.Path, lines: list[str],
               judge: pathlib.Path | None = None) -> list[str]:
     """跑只读门并把读数追加到 lines；返回红项名字。判定者默认就是被审树。"""
@@ -282,7 +316,10 @@ def run_gates(payload: pathlib.Path, lines: list[str],
         lines.append(f"门 {name}: 拒跑（副本里的脚本与判定者逐字节不一致 ⇒ 不执行载荷代码）")
         red.append(name)
     for name, cmd in gates:
-        rc, out = run_cmd(cmd, payload)
+        if name == "cargo fmt --check":
+            rc, out = fmt_check(payload)
+        else:
+            rc, out = run_cmd(cmd, payload)
         tail = out.splitlines()[-1] if out else ""
         lines.append(f"门 {name}: {'绿' if rc == 0 else '红'}（rc={rc}）{tail[:120]}")
         if rc != 0:

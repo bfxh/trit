@@ -5,4 +5,4 @@
 
 | id | who | repo | paths | claimed_at | ttl_min | note | renewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| c1 | human:38458352200877314 | bfxh/trit | scripts/docs_hygiene.py,scripts/mutants/scripts__docs_hygiene.py.json,docs/engineering/GIT-LOW-CONFLICT.md,changelog.d | 1796347764 | 180 | A467：CHANGELOG 片段化（changelog.d/<slug>.md，--fold 聚合） | 0 |
+| c1 | human:38458352200877314 | bfxh/trit | scripts/self_update.py,scripts/mutants/scripts__self_update.py.json,changelog.d | 1796350705 | 180 | A469：cargo fmt 门改逐包，绕开隔离副本 os error 206 | 0 |

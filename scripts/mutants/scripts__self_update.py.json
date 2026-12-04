@@ -47,8 +47,8 @@
   {
     "name": "self-update: fmt 用写模式（零写入自爆）",
     "file": "scripts/self_update.py",
-    "old": "[\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\"]",
-    "new": "[\"cargo\", \"fmt\", \"--all\"]",
+    "old": "[\"cargo\", \"fmt\", \"-p\", name, \"--\", \"--check\"]",
+    "new": "[\"cargo\", \"fmt\", \"-p\", name, \"--\"]",
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"
@@ -257,6 +257,15 @@
       "file": "scripts/self_update.py",
       "old": "    base: pathlib.Path | None = pathlib.Path(override) if override else None",
       "new": "    base: pathlib.Path | None = None",
+      "pkg": "scripts/self_update.py",
+      "filter": "",
+      "runner": "python"
+  },
+  {
+      "name": "自更新: fmt 逐包红不汇总（红了也报绿）",
+      "file": "scripts/self_update.py",
+      "old": "    if red:\n        return 1, f\"{len(red)}/{len(names)} 个包红",
+      "new": "    if False:\n        return 1, f\"{len(red)}/{len(names)} 个包红",
       "pkg": "scripts/self_update.py",
       "filter": "",
       "runner": "python"
