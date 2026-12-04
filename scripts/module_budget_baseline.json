@@ -5179,6 +5179,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-parts/tests/material_cnn_output_symlink.rs",
+      "lines": 98
+    },
+    {
       "file": "crates/trit-parts/tests/material_data_output_symlink.rs",
       "lines": 67
     },
