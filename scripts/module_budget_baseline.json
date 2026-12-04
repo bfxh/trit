@@ -5219,6 +5219,10 @@
       "lines": 91
     },
     {
+      "file": "crates/trit-parts/tests/preview_scene_output_symlink.rs",
+      "lines": 98
+    },
+    {
       "file": "crates/trit-parts/tests/quilt_bounds.rs",
       "lines": 28
     },
