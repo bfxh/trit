@@ -8,7 +8,7 @@ use std::{fs, path::PathBuf, process::Command};
 
 use serde_json::json;
 
-use super::colmap_lab::{controls, series, verify_set};
+use super::colmap_lab::{controls, series};
 use trit_gpu::matmul::{
     Inputs,
     mask2::{
@@ -18,6 +18,8 @@ use trit_gpu::matmul::{
         reuse::Micro,
     },
 };
+
+mod verify_lab;
 
 const SHAPES: [(usize, usize, usize); 4] = [
     (512, 4096, 512),
@@ -94,8 +96,8 @@ pub(super) fn shape(text: &str) -> Result<(usize, usize, usize), String> {
 fn find(g: &TrialDevice, entry: &str) -> Result<Kernel, String> {
     let mut all = controls(g);
     all.extend(Panel::ALL.map(Col));
-    all.extend(Micro::ALL.map(Direct));
-    all.extend(Micro::SPLITS.map(Direct));
+    all.extend(Micro::ALL.into_iter().chain(Micro::SPLITS).map(Direct));
+    all.extend(verify_lab::prefetch_kernels(g));
     all.into_iter()
         .find(|k| k.entry() == entry)
         .ok_or_else(|| format!("unknown or unsupported entry: {entry}"))
@@ -126,21 +128,14 @@ fn open(o: &Opts) -> Result<(TrialDevice, bool), String> {
 }
 
 pub(super) fn run(mode: &str, args: &mut impl Iterator<Item = String>) -> Result<(), String> {
-    let pair_mode = mode != "verify-reuse-split";
+    let pair_mode = !matches!(mode, "verify-reuse-split" | "verify-prefetch");
     let o = parse(args, pair_mode)?;
-    if mode == "verify-reuse-split" {
+    if !pair_mode {
         if o.shape.is_some() || o.order.is_some() || o.out.is_some() {
-            return Err("verify-reuse-split takes no --shape/--order/--out".into());
+            return Err(format!("{mode} takes no --shape/--order/--out"));
         }
         let (g, _) = open(&o)?;
-        let kinds = Micro::SPLITS.map(Direct);
-        let extra = [(512, 2048, 512), (1024, 1024, 1024), (256, 4096, 256)];
-        let n = verify_set(&g, &kinds, &extra)?;
-        println!(
-            "{}",
-            json!({"event":"verified","full_matrix_checks":n,"entries":kinds.iter().map(|k|k.entry()).collect::<Vec<_>>(),"subgroup_enabled":g.subgroups()})
-        );
-        return Ok(());
+        return verify_lab::run(&g, mode);
     }
     if mode == "confirm-sweep-all" {
         if o.shape.is_some() || o.order.is_some() {

@@ -3,10 +3,12 @@ use Kernel::*;
 use serde_json::json;
 use trit_gpu::matmul::{
     Inputs,
-    mask2::{Kernel, SLAB_KERNELS, TrialDevice, arith::ARITH_KERNELS},
+    mask2::{Kernel, SLAB_KERNELS, arith::ARITH_KERNELS},
 };
 #[path = "mask2_lab/colmap_lab.rs"]
 mod colmap_lab;
+#[path = "mask2_lab/device_lab.rs"]
+mod device_lab;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "mask2_lab/ir_audit.rs"]
 mod ir_audit;
@@ -85,7 +87,11 @@ fn main() -> Result<(), String> {
     }
     if matches!(
         mode.as_str(),
-        "confirm-duel" | "confirm-sweep" | "confirm-sweep-all" | "verify-reuse-split"
+        "confirm-duel"
+            | "confirm-sweep"
+            | "confirm-sweep-all"
+            | "verify-reuse-split"
+            | "verify-prefetch"
     ) {
         return sweep_lab::run(&mode, &mut args);
     }
@@ -140,27 +146,14 @@ fn main() -> Result<(), String> {
         mode.as_str(),
         "reuse-suite" | "qualify-reuse" | "verify-reuse"
     );
-    let g = if (stripe && mode != "verify-stripe-portable")
+    let subgroup = (stripe && mode != "verify-stripe-portable")
         || (colmap && mode != "verify-colmap")
-        || (reuse && mode != "verify-reuse")
-    {
-        TrialDevice::open_stripe(name.as_deref())?
-    } else {
-        TrialDevice::open(name.as_deref())?
-    };
-    let i = g.info();
-    let l = g.limits();
-    if selector.as_deref() == Some("--rtx")
-        && (i.vendor != 0x10de
-            || i.device_type != wgpu::DeviceType::DiscreteGpu
-            || i.backend != wgpu::Backend::Vulkan)
-    {
-        return Err(format!("refusing non-target adapter: {i:?}"));
-    }
-    println!(
-        "{}",
-        json!({"event":"device","adapter":i.name,"backend":format!("{:?}",i.backend),"type":format!("{:?}",i.device_type),"vendor":i.vendor,"device":i.device,"pci_bus_id":i.device_pci_bus_id,"driver":i.driver,"driver_info":i.driver_info,"subgroup_range":[i.subgroup_min_size,i.subgroup_max_size],"max_shared_bytes_per_wg":l.max_compute_workgroup_storage_size,"max_invocations_per_wg":l.max_compute_invocations_per_workgroup})
-    );
+        || (reuse && mode != "verify-reuse");
+    let g = device_lab::open(
+        name.as_deref(),
+        subgroup,
+        selector.as_deref() == Some("--rtx"),
+    )?;
     if reuse {
         return reuse_lab::run(&g, &mode, selector.as_deref() == Some("--rtx"));
     }
@@ -214,6 +207,7 @@ fn main() -> Result<(), String> {
 mod tests {
     use super::lab_core::SHAPE_SWEEP;
     use super::*;
+    use trit_gpu::matmul::mask2::TrialDevice;
     #[test]
     fn shape_sweep_has_target_and_three_more() {
         assert_eq!(SHAPE_SWEEP.len(), 4);

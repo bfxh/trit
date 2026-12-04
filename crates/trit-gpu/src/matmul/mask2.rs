@@ -4,6 +4,8 @@
 pub mod arith;
 mod bench;
 pub mod colmap;
+mod kinds;
+pub mod prefetch;
 pub mod reuse;
 pub mod stripe;
 use super::{Inputs, gpu::Gpu, ternary::Session};
@@ -11,6 +13,7 @@ use crate::bench::gpu_ops::{compute_pipeline, submit_compute};
 use crate::bench::{SAMPLES, WARMUPS, batch_ns_per, read_u32s};
 use arith::Formula;
 use colmap::Panel;
+use prefetch::Prefetch;
 use reuse::Micro;
 use stripe::Stripe;
 
@@ -31,6 +34,7 @@ pub enum Kernel {
     KStripe(Stripe),
     Col(Panel),
     Direct(Micro),
+    Kpre(Prefetch),
 }
 
 /// Adjacent pairs have the same microtile, arithmetic and epilogue; only KW differs.
@@ -44,68 +48,6 @@ pub const SLAB_KERNELS: [Kernel; 4] = [
 // position once, while matched pairs always stay adjacent. Mirror the entire
 // row in a second process to balance even the fifth (extra) round.
 const SLAB_ORDER: [[usize; 4]; 4] = [[0, 1, 3, 2], [2, 3, 1, 0], [1, 0, 2, 3], [3, 2, 0, 1]];
-
-impl Kernel {
-    pub fn entry(self) -> &'static str {
-        match self {
-            Self::Calc(f) => f.entry(),
-            Self::KStripe(s) => s.entry(),
-            Self::Col(p) => p.entry(),
-            Self::Direct(s) => s.entry(),
-            Self::Naive => "main",
-            Self::Tiled => "main_tiled",
-            Self::Reg2 => "main_tiled2",
-            Self::Reg4 => "main_tiled4",
-            Self::O3 => "main_tiled2o3",
-            Self::O2 => "main_tiled2o2",
-            Self::Split4 => "main_splitk",
-            Self::Mask2 => "main_mask2",
-            Self::Mask2Split2 => "main_mask2_s2",
-            Self::Mask2K16 => "main_mask2_k16",
-            Self::Mask2K16Split2 => "main_mask2_k16_s2",
-        }
-    }
-    fn slab_words(self) -> Option<u32> {
-        match self {
-            Self::Mask2 | Self::Mask2Split2 => Some(32),
-            Self::Mask2K16 | Self::Mask2K16Split2 => Some(16),
-            _ => None,
-        }
-    }
-    pub fn shared_bytes(self) -> u32 {
-        match self {
-            Self::KStripe(s) => s.shared(),
-            Self::Naive | Self::Col(_) | Self::Direct(_) => 0,
-            Self::Reg4 => 4608,
-            Self::Calc(_) | Self::Mask2 | Self::Mask2Split2 => 12288,
-            Self::Mask2K16 | Self::Mask2K16Split2 => 6144,
-            _ => 2304,
-        }
-    }
-    fn grid(self, m: u32, n: u32) -> (u32, u32, u32) {
-        match self {
-            Self::KStripe(s) => s.grid(m, n),
-            Self::Direct(s) => s.grid(m, n),
-            Self::Calc(_) => (n.div_ceil(32), m.div_ceil(16), 1),
-            Self::Naive => ((m * n).div_ceil(64), 1, 1),
-            Self::Reg4 | Self::Col(_) => (n.div_ceil(32), m.div_ceil(32), 1),
-            Self::Mask2 | Self::Mask2Split2 | Self::Mask2K16 | Self::Mask2K16Split2 => (
-                n.div_ceil(32),
-                m.div_ceil(16),
-                if matches!(self, Self::Mask2 | Self::Mask2K16) {
-                    1
-                } else {
-                    2
-                },
-            ),
-            _ => (
-                n.div_ceil(16),
-                m.div_ceil(16),
-                if self == Self::Split4 { 4 } else { 1 },
-            ),
-        }
-    }
-}
 
 pub struct TrialDevice(Gpu);
 impl TrialDevice {
@@ -211,14 +153,23 @@ impl TrialDevice {
             );
         }
         for &kind in kinds {
-            if matches!(kind, Kernel::KStripe(s) if s.subgroup() && !self.subgroups()) {
+            let subgroup = match kind {
+                Kernel::KStripe(s) => s.subgroup(),
+                Kernel::Kpre(d) => d.subgroup(),
+                _ => false,
+            };
+            if subgroup && !self.subgroups() {
                 return Err(
                     "SUBGROUP was not enabled; use main_stripe_lds8 or main_stripe_solo".into(),
                 );
             }
             let (gx, gy, gz) = kind.grid(m as u32, n as u32);
             let (wx, wy) = match kind {
-                Kernel::Naive | Kernel::KStripe(_) | Kernel::Col(_) | Kernel::Direct(_) => (64, 1),
+                Kernel::Naive
+                | Kernel::KStripe(_)
+                | Kernel::Kpre(_)
+                | Kernel::Col(_)
+                | Kernel::Direct(_) => (64, 1),
                 Kernel::Tiled => (16, 16),
                 _ => (8, 8),
             };
@@ -263,11 +214,12 @@ impl TrialDevice {
             .iter()
             .map(|&kind| {
                 let arith_module;
-                let specialized = match kind {
-                    Kernel::Calc(f) => Some(f.wgsl()),
-                    Kernel::KStripe(s) => Some(s.wgsl_for(inp.words)),
-                    Kernel::Col(p) => Some(p.wgsl()),
-                    Kernel::Direct(s) => Some(s.wgsl()),
+                let specialized: Option<std::borrow::Cow<'static, str>> = match kind {
+                    Kernel::Calc(f) => Some(f.wgsl().into()),
+                    Kernel::KStripe(s) => Some(s.wgsl_for(inp.words).into()),
+                    Kernel::Col(p) => Some(p.wgsl().into()),
+                    Kernel::Direct(s) => Some(s.wgsl().into()),
+                    Kernel::Kpre(d) => Some(std::borrow::Cow::Owned(d.wgsl(inp.words))),
                     _ => None,
                 };
                 let module = if let Some(src) = specialized {
@@ -275,7 +227,7 @@ impl TrialDevice {
                         .device
                         .create_shader_module(wgpu::ShaderModuleDescriptor {
                             label: Some(kind.entry()),
-                            source: wgpu::ShaderSource::Wgsl(src.into()),
+                            source: wgpu::ShaderSource::Wgsl(src),
                         });
                     &arith_module
                 } else {
