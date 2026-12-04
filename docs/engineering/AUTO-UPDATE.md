@@ -59,7 +59,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   （门审的是隔离副本，判定者取更新前的树），但理由换成了对面缺 `pull --update-ref`（那篇 §1.1）
   和分支维度的授权（那篇 §3.2），不是缺合并能力。
 
-### 3.1 对接契约（设计，未实现）
+### 3.1 对接契约（trit-vcs 侧已实现，主库侧未接）
 
 对象是 `bfxh/trit-vcs`（已拆库，主库只留指针），问题清单见 `docs/engineering/VCS-BRANCH-ISSUES.md`。
 主库侧要的不是新协议，是把 §2 那六步的**数据源**从 `origin/<base>` 换成 trit-vcs 的 ref，
@@ -92,6 +92,11 @@ CAS 那格**不需要**（状态锁 + 快进门已在，缺的只是原因码）
 （那篇 §3.2）——门审要继续独立于对面，不能指望远端替你拦。
 主库这边的接法不变：`self_update` 加 `--source vcs` 时只是把 precheck 第 2 步的 ref 读取换掉，
 其余五步与全部旗标语义复用现有实现，反证夹具同样复用 §5 那批。
+
+落地情况（A468）：trit-vcs 已按第一条落了 `branch update`（`bfxh/trit-vcs#81`，`9938b3f`）——目标必须在库里、
+ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_base(current, target) == current` 才写，
+回退/分叉/未知目标一律拒（`NonFastForward`，未知目标实际落到 `Store`）。主库侧尚未切数据源：
+`self_update` 仍读 `origin/<base>`，`--source vcs` 与「落后/分叉」原因码拆分都还没做。
 
 ## 4. 合并时证据门（`scripts/gitflow.py merge`）
 
@@ -298,7 +303,7 @@ CAS 那格**不需要**（状态锁 + 快进门已在，缺的只是原因码）
   `--offline`/无锁明说跳过）；真把锁升上去仍归人（CI 那侧由 `deps_lock` 门兜住不许漂）。
   **真仓已量（A462）**：72 条待升、9.2 秒、跑前跑后 `git status` 逐字节一致 ⇒ 已改成**默认开**
   （`--no-deps-report` 关）；读数形状是逐条 `Updating <name> vX -> vY` 再收一句「…还有 N 条」。
-- 没有与 `trit-vcs` 的 ref 更新对接（契约已写在 §3.1，仍是设计、未实现，且实现落在 trit-vcs 那侧）；
+- `trit-vcs` 侧已实现 ff-only 的 `branch update`（§3.1，`bfxh/trit-vcs#81`），主库侧**还没接**；
   更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
   tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了 `required_signatures` 才硬拦）。
   required checks 被合并门管住了一半（§4：必需检查在场 + 审的 SHA 绑定），但那两条
