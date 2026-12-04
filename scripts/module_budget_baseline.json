@@ -5203,6 +5203,10 @@
       "lines": 40
     },
     {
+      "file": "crates/trit-parts/tests/mesh_tex_output_symlink.rs",
+      "lines": 112
+    },
+    {
       "file": "crates/trit-parts/tests/mlp_bounds.rs",
       "lines": 53
     },
