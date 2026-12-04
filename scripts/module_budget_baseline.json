@@ -2428,7 +2428,7 @@
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab.rs",
-      "lines": 241
+      "lines": 234
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/colmap_lab.rs",
@@ -2456,11 +2456,11 @@
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/sweep_lab.rs",
-      "lines": 276
+      "lines": 272
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/verify_lab.rs",
-      "lines": 50
+      "lines": 47
     },
     {
       "file": "crates/trit-gpu/examples/mask2_lab/wgsl_lab.rs",
@@ -2536,7 +2536,7 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2.rs",
-      "lines": 382
+      "lines": 377
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/arith.rs",
@@ -2552,7 +2552,7 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/kinds.rs",
-      "lines": 68
+      "lines": 64
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/prefetch.rs",
@@ -2567,12 +2567,24 @@
       "lines": 182
     },
     {
+      "file": "crates/trit-gpu/src/matmul/mask2/source.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/stage.rs",
+      "lines": 352
+    },
+    {
       "file": "crates/trit-gpu/src/matmul/mask2/stripe.rs",
       "lines": 68
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/tests.rs",
       "lines": 115
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/mask2/verify.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-gpu/src/matmul/mod.rs",

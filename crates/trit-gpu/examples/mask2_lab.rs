@@ -85,14 +85,7 @@ fn main() -> Result<(), String> {
             return Err("stripe-ir is native-only".into());
         }
     }
-    if matches!(
-        mode.as_str(),
-        "confirm-duel"
-            | "confirm-sweep"
-            | "confirm-sweep-all"
-            | "verify-reuse-split"
-            | "verify-prefetch"
-    ) {
+    if sweep_lab::handles(&mode) {
         return sweep_lab::run(&mode, &mut args);
     }
     let selector = args.next();

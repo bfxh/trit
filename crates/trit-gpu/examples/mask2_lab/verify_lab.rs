@@ -1,46 +1,43 @@
-//! Full-matrix verification entry points for the sweep lab.
+//! Shared helpers for the sweep lab: the mode table the CLI dispatches on, the
+//! kernel list entry names resolve against, and the full-matrix verification
+//! entry points.
 
 use serde_json::json;
 
-use crate::colmap_lab::verify_set;
+use crate::colmap_lab::{controls, verify_set};
 use trit_gpu::matmul::mask2::{
-    Kernel::{self, Direct, Kpre},
+    Kernel::{self, Col, Direct},
     TrialDevice,
-    prefetch::Prefetch,
+    colmap::Panel,
     reuse::Micro,
+    verify::{prefetch_kernels, stage_kernels, sweep_case},
 };
 
-const SPLIT_EDGES: [(usize, usize, usize); 3] =
-    [(512, 2048, 512), (1024, 1024, 1024), (256, 4096, 256)];
-// Stripe edge shapes on top of the shared matrix: tail blocks, non-word-aligned
-// K and non-square M/N in both directions.
-const PREFETCH_EDGES: [(usize, usize, usize); 10] = [
-    (512, 2048, 512),
-    (1024, 1024, 1024),
-    (256, 4096, 256),
-    (7, 223, 15),
-    (9, 257, 17),
-    (31, 993, 32),
-    (32, 1057, 33),
-    (5, 97, 7),
-    (5, 129, 7),
-    (31, 385, 35),
-];
+/// Modes `sweep_lab::run` owns; everything else falls through to the suites.
+pub(crate) fn handles(mode: &str) -> bool {
+    matches!(
+        mode,
+        "confirm-duel"
+            | "confirm-sweep"
+            | "confirm-sweep-all"
+            | "verify-reuse-split"
+            | "verify-prefetch"
+            | "verify-stage"
+    )
+}
 
-pub(super) fn prefetch_kernels(g: &TrialDevice) -> Vec<Kernel> {
-    Prefetch::ALL
-        .into_iter()
-        .filter(|d| !d.subgroup() || g.subgroups())
-        .map(Kpre)
-        .collect()
+/// Every kernel this device can plan, so a sweep can name any entry.
+pub(super) fn all_kernels(g: &TrialDevice) -> Vec<Kernel> {
+    let mut all = controls(g);
+    all.extend(Panel::ALL.map(Col));
+    all.extend(Micro::ALL.into_iter().chain(Micro::SPLITS).map(Direct));
+    all.extend(prefetch_kernels(g));
+    all.extend(stage_kernels(g));
+    all
 }
 
 pub(super) fn run(g: &TrialDevice, mode: &str) -> Result<(), String> {
-    let (kinds, extra): (Vec<Kernel>, &[(usize, usize, usize)]) = if mode == "verify-prefetch" {
-        (prefetch_kernels(g), &PREFETCH_EDGES)
-    } else {
-        (Micro::SPLITS.map(Direct).to_vec(), &SPLIT_EDGES)
-    };
+    let (kinds, extra) = sweep_case(mode, g).ok_or_else(|| format!("not a verify mode: {mode}"))?;
     let n = verify_set(g, &kinds, extra)?;
     println!(
         "{}",

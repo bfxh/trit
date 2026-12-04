@@ -8,18 +8,14 @@ use std::{fs, path::PathBuf, process::Command};
 
 use serde_json::json;
 
-use super::colmap_lab::{controls, series};
+use super::colmap_lab::series;
 use trit_gpu::matmul::{
     Inputs,
-    mask2::{
-        Kernel::{self, *},
-        TrialDevice,
-        colmap::Panel,
-        reuse::Micro,
-    },
+    mask2::{Kernel, TrialDevice},
 };
 
 mod verify_lab;
+pub(super) use verify_lab::handles;
 
 const SHAPES: [(usize, usize, usize); 4] = [
     (512, 4096, 512),
@@ -94,11 +90,8 @@ pub(super) fn shape(text: &str) -> Result<(usize, usize, usize), String> {
 }
 
 fn find(g: &TrialDevice, entry: &str) -> Result<Kernel, String> {
-    let mut all = controls(g);
-    all.extend(Panel::ALL.map(Col));
-    all.extend(Micro::ALL.into_iter().chain(Micro::SPLITS).map(Direct));
-    all.extend(verify_lab::prefetch_kernels(g));
-    all.into_iter()
+    verify_lab::all_kernels(g)
+        .into_iter()
         .find(|k| k.entry() == entry)
         .ok_or_else(|| format!("unknown or unsupported entry: {entry}"))
 }
@@ -128,7 +121,10 @@ fn open(o: &Opts) -> Result<(TrialDevice, bool), String> {
 }
 
 pub(super) fn run(mode: &str, args: &mut impl Iterator<Item = String>) -> Result<(), String> {
-    let pair_mode = !matches!(mode, "verify-reuse-split" | "verify-prefetch");
+    let pair_mode = !matches!(
+        mode,
+        "verify-reuse-split" | "verify-prefetch" | "verify-stage"
+    );
     let o = parse(args, pair_mode)?;
     if !pair_mode {
         if o.shape.is_some() || o.order.is_some() || o.out.is_some() {

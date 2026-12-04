@@ -7,7 +7,10 @@ pub mod colmap;
 mod kinds;
 pub mod prefetch;
 pub mod reuse;
+mod source;
+pub mod stage;
 pub mod stripe;
+pub mod verify;
 use super::{Inputs, gpu::Gpu, ternary::Session};
 use crate::bench::gpu_ops::{compute_pipeline, submit_compute};
 use crate::bench::{SAMPLES, WARMUPS, batch_ns_per, read_u32s};
@@ -15,6 +18,7 @@ use arith::Formula;
 use colmap::Panel;
 use prefetch::Prefetch;
 use reuse::Micro;
+use stage::Stage;
 use stripe::Stripe;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -35,6 +39,7 @@ pub enum Kernel {
     Col(Panel),
     Direct(Micro),
     Kpre(Prefetch),
+    Kstg(Stage),
 }
 
 /// Adjacent pairs have the same microtile, arithmetic and epilogue; only KW differs.
@@ -153,11 +158,7 @@ impl TrialDevice {
             );
         }
         for &kind in kinds {
-            let subgroup = match kind {
-                Kernel::KStripe(s) => s.subgroup(),
-                Kernel::Kpre(d) => d.subgroup(),
-                _ => false,
-            };
+            let subgroup = kind.subgroup();
             if subgroup && !self.subgroups() {
                 return Err(
                     "SUBGROUP was not enabled; use main_stripe_lds8 or main_stripe_solo".into(),
@@ -168,6 +169,7 @@ impl TrialDevice {
                 Kernel::Naive
                 | Kernel::KStripe(_)
                 | Kernel::Kpre(_)
+                | Kernel::Kstg(_)
                 | Kernel::Col(_)
                 | Kernel::Direct(_) => (64, 1),
                 Kernel::Tiled => (16, 16),
@@ -214,14 +216,7 @@ impl TrialDevice {
             .iter()
             .map(|&kind| {
                 let arith_module;
-                let specialized: Option<std::borrow::Cow<'static, str>> = match kind {
-                    Kernel::Calc(f) => Some(f.wgsl().into()),
-                    Kernel::KStripe(s) => Some(s.wgsl_for(inp.words).into()),
-                    Kernel::Col(p) => Some(p.wgsl().into()),
-                    Kernel::Direct(s) => Some(s.wgsl().into()),
-                    Kernel::Kpre(d) => Some(std::borrow::Cow::Owned(d.wgsl(inp.words))),
-                    _ => None,
-                };
+                let specialized = kind.specialized(inp.words);
                 let module = if let Some(src) = specialized {
                     arith_module = gpu
                         .device
