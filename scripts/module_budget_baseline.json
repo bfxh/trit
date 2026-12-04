@@ -5171,6 +5171,10 @@
       "lines": 52
     },
     {
+      "file": "crates/trit-parts/tests/light_relight_output_symlink.rs",
+      "lines": 65
+    },
+    {
       "file": "crates/trit-parts/tests/look_style_output_symlink.rs",
       "lines": 68
     },
