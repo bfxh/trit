@@ -5231,6 +5231,10 @@
       "lines": 44
     },
     {
+      "file": "crates/trit-parts/tests/occ_run_manifest_symlink.rs",
+      "lines": 127
+    },
+    {
       "file": "crates/trit-parts/tests/ood_tpo2.rs",
       "lines": 53
     },
