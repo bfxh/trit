@@ -29,7 +29,7 @@ fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let mode = args
         .next()
-        .ok_or("use verify/verify-slabs/verify-k16/verify-arith; bench/bench-all/slab-ab/slab-ba/slab-all/arith-ab/arith-ba/arith-all/arith-suite; shape-ab/shape-ba; qualify-arith --rtx; arith-ir; arith-wgsl ENTRY; reg2/cpu; adapter: --rtx or --vulkan NAME")?;
+        .ok_or("use verify/verify-slabs/verify-k16/verify-arith; bench/bench-all/slab-ab/slab-ba/slab-all/arith-ab/arith-ba/arith-all/arith-suite; shape-ab/shape-ba; qualify-arith --rtx; arith-ir; arith-wgsl ENTRY; reg2/cpu; confirm-duel BASE NEW/confirm-sweep BASE NEW --shape --order/confirm-sweep-all BASE NEW --out; verify-reuse-split/verify-prefetch/verify-stage; adapter: --rtx or --vulkan NAME")?;
     if wgsl_lab::emit(&mode, &mut args)? {
         return Ok(());
     }
