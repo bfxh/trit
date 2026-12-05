@@ -260,7 +260,7 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 
 ### 10.1 SAT 可选、最小 `clap` + `lean` 构建档（2026-11-29 落地）
 
-`trit-circuit` 把 ATPG/bridge/X-pessimism 收进 `sat` feature（默认开启），`trit-build` 用 `default-features = false` 消费。关 SAT 后 `trit-circuit` 依赖树 **53 → 20** 个包（含根包）。`trit-build` 的 `clap` 再改成 `std / derive / help / usage / error-context / suggestions` 最小集，去掉彩色终端链，依赖树 **50 → 39** 个包；`varisat` 与 `anstream` 都不再进图。
+`trit-circuit` 把 ATPG/bridge/X-pessimism 收进 `sat` feature。工作区依赖默认关闭该 feature，`trit-build` 直接继承；`sansheng`、`trit-cli`、`trit-wasm` 这些 SAT 消费者显式开启 `sat`。关 SAT 后 `trit-circuit` 依赖树 **53 → 20** 个包（含根包）。`trit-build` 的 `clap` 再改成 `std / derive / help / usage / error-context / suggestions` 最小集，去掉彩色终端链，依赖树 **50 → 39** 个包；`varisat` 与 `anstream` 都不再进图。
 
 根 `Cargo.toml` 增加 `[profile.lean]`（继承 dev，`incremental = false`、`debug = false`）。隔离 target 干净构建 `trit-build` 的单包口径：
 
