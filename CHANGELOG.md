@@ -826,6 +826,9 @@
   （K3 排中律/矛盾律/蕴含自反失效、B3 毒值吸收、两套代数分歧点等）。
   零依赖离线 `lake build` 全绿；验证锚点不进 `crates/` 交付，
   主库 `cargo build/test` 不构建它。
+- 同锚点追加：单 trit 乘法器 `mulByDigit`——数字位 `{-1,0,+1}` 对乘法
+  封闭故**无进位**（`Digit.val_mul` / `eval_mulByDigit`，与加法器的行波
+  进位结构对照），移位引理 `eval_shift`（高位添零位 = ×3）。
 
 ### Added（任务门禁：S+ 任务卡 lint + 证据包）
 
