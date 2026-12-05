@@ -4,7 +4,7 @@
 //!
 //! - `gf3`：`GF(3)[x]` 多模数残数（[`trit_mdd::residue`] / [`trit_mdd::expr`]）；
 //! - `gf2`：`GF(2^k)[x]` 多模数残数（[`trit_mdd::gf2`] / [`trit_mdd::expr2`]）；
-//! - `z`：`Z[x]` 整数展开（[`trit_mdd::intpoly`] / [`trit_mdd::intexpr`]）。
+//! - `z`：`Z[x,y,z]` 整数展开（[`trit_mdd::multipoly`] / [`trit_mdd::intexpr`]）。
 //!
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
 //! 在 `GF(2)` 上是 Frobenius，在 `Z` 上 x^1 系数是 128）。所以域上的「证伪」可采信。
