@@ -9,7 +9,7 @@
 //! - `simplify`：化简表达式
 //! - `circuit`：分析三值门级网表（`--assign` 对一条含 X 的输入向量做单遍传播）
 //! - `belnap`：Belnap 四值（`T`/`F`/`B`/`N`）的 opt-in 求值、真值表与等价
-//! - `prove`：判定 `GF(3)[x]` / `GF(2^k)[x]` 上的多项式恒等式，出可复核证书
+//! - `prove`：判定 `GF(3)[x]` / `GF(2^k)[x]` / `Z[x]` 上的多项式恒等式，出可复核证书
 //! - `repl`：交互式会话
 
 #![forbid(unsafe_code)]
@@ -403,37 +403,13 @@ enum Commands {
         #[command(subcommand)]
         cmd: commands::belnap::BelnapCmd,
     },
-    /// 证明多项式恒等式：`GF(3)[x]`（默认）或 `GF(2^k)[x]` 多模数残数。
+    /// 证明多项式恒等式：`GF(3)[x]`（默认）、`GF(2^k)[x]` 多模数残数，或 `Z[x]` 整数展开。
     ///
     /// 退出码：`0` 证成、`2` 证伪（给反例）、`1` 判不了或输入有错。
     Prove {
-        /// 左侧表达式，例如 `(x+1)^2`。`--check` 时可省略。
-        #[arg(allow_hyphen_values = true)]
-        left: Option<String>,
-        /// 右侧表达式，例如 `x^2+2*x+1`。`--check` 时可省略。
-        #[arg(allow_hyphen_values = true)]
-        right: Option<String>,
-        /// 用 `GF(2^k)[x]` 后端（默认 `GF(3)[x]`）。
-        #[arg(long)]
-        gf2: bool,
-        /// `GF(2^k)` 的 `k`（1..=8）。
-        #[arg(long, value_name = "K", default_value_t = 8)]
-        width: u8,
-        /// `GF(2^k)` 的约简多项式（十六进制），例如 `0x11b`。
-        #[arg(long, value_name = "HEX")]
-        modulus: Option<String>,
-        /// 残数预算：`GF(3)` 是模数总次数下限，`GF(2^k)` 是线性模数个数。
-        #[arg(long, value_name = "N")]
-        budget: Option<usize>,
-        /// 输出格式。
-        #[arg(long, short = 'f', value_name = "FORMAT", default_value = "table")]
-        format: Format,
-        /// 把证书写到这个文件（JSON）。
-        #[arg(long, value_name = "FILE")]
-        cert: Option<std::path::PathBuf>,
-        /// 只复核一份证书：不重新判定。
-        #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "modulus", "budget", "cert"])]
-        check: Option<std::path::PathBuf>,
+        /// 参数定义在 `prove::ProveArgs`，这里只做转接。
+        #[command(flatten)]
+        args: prove::ProveArgs,
     },
     /// 交互式会话：逐行输入表达式，直接看到真值表。
     Repl {
@@ -661,36 +637,7 @@ fn run(cli: Cli) -> Result<()> {
             jobs,
             json,
         } => commands::verify::cmd_verify(&path, &engine, &bdd_order, bdd_max_nodes, jobs, json),
-        Commands::Prove {
-            left,
-            right,
-            gf2,
-            width,
-            modulus,
-            budget,
-            format,
-            cert,
-            check,
-        } => {
-            if let Some(path) = check {
-                return prove::cmd_check(&path, format);
-            }
-            let (Some(left), Some(right)) = (left, right) else {
-                bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>");
-            };
-            prove::cmd_prove(
-                &left,
-                &right,
-                prove::ProveOptions {
-                    gf2,
-                    width: Some(width),
-                    modulus,
-                    budget,
-                    format,
-                    cert,
-                },
-            )
-        }
+        Commands::Prove { args } => prove::cmd_prove(&args),
         Commands::Belnap { cmd } => commands::belnap::cmd_belnap(cmd),
         Commands::Repl { algebra } => {
             let alg_name = algebra.unwrap_or(cli.algebra);

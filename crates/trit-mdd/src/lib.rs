@@ -6,26 +6,22 @@
 //! `¬(t ∧ x)`。这里的核**直接在 r 值域上**做决策图：一层不装一个变量，装一组
 //! 变量，层基数 = 组内各变量基数之积（3 / 6 / 9 / 12 …）。好处有三条：
 //!
-//! 1. **canonical 是语义级的**：三元函数的 MDD 唯一，跟编码无关，等价退化成
-//!    节点编号相等，不再需要全局一致性约束；
-//! 2. **深度可调**：分支宽度换深度，`radix 9` 打两个 trit 一层，结构化电路的
-//!    路径长度直接减半；
+//! 1. **canonical 是语义级的**：MDD 唯一、跟编码无关，等价退化成节点编号相等；
+//! 2. **深度可调**：分支宽度换深度，`radix 9` 打两个 trit 一层，路径长度减半；
 //! 3. **反例免费**：差集图取一条路径就是反例，逐层展开回全局赋值。
 //!
-//! 算术恒等式走另外两条路（[`residue`] / [`gf2`]）：`GF(3)[x]` 与 `GF(2^k)[x]` 上若干两两互素的模多项式，
-//! 投影后逐模比较，总次数超过次数上界即恒等——CRT 唯一性给的是**确定性**论证。
+//! 算术恒等式走三条路（[`residue`] / [`gf2`] / [`intpoly`]）：前两条是 `GF(3)[x]` / `GF(2^k)[x]`
+//! 上的多模数残数，CRT 给**确定性**论证；`Z[x]` 上直接展开比系数，结论最强但要付展开代价。
 //!
 //! # 证书
 //!
-//! [`prove_equiv`] 只在能交出可复核证书时才说 `Proven`（小变量域走逐点穷举表）；
-//! 覆盖不到就报 `Unknown`，不猜。要「先拿到判定、不管能不能复核」，用
-//! [`decide_equiv`]。
+//! [`prove_equiv`] 只在能交出可复核证书时才说 `Proven`（小变量域走逐点穷举表），
+//! 覆盖不到就报 `Unknown`，不猜；只要判定不管复核用 [`decide_equiv`]。
 //!
 //! # 边界
 //!
-//! MDD 不解决指数爆炸，只是把爆炸点从编码层挪到函数结构层：高维随机函数上它
-//! 可能比双导轨 BDD 更差，必须按函数族选择。残数法只对多项式/算术目标有效。
-//! 范围锁死在「无量词、多值组合等价 + 算术恒等式」，不做通用 SMT。
+//! MDD 不解决指数爆炸，只把爆炸点从编码层挪到函数结构层：高维随机函数上可能更差，
+//! 必须按函数族选择。范围锁死在「无量词、多值组合等价 + 算术恒等式」，不做通用 SMT。
 
 #![forbid(unsafe_code)]
 
@@ -34,6 +30,8 @@ pub mod domain;
 pub mod expr;
 pub mod expr2;
 pub mod gf2;
+pub mod intexpr;
+pub mod intpoly;
 pub mod mdd;
 pub mod residue;
 mod witness;
@@ -50,6 +48,8 @@ pub use expr2::{
     verify_residue_cert2,
 };
 pub use gf2::{DEFAULT_MODULI, Gf2, Gf2Error, Plan2, Poly2};
+pub use intexpr::{IntExpr, IntVerdict, prove_int_identity};
+pub use intpoly::{IntOverflow, IntPoly};
 pub use mdd::{BinOp, Mdd, MddError, NodeId};
 pub use residue::{ModulusPlan, Poly, ResidueError};
 
