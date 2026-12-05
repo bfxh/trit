@@ -1,14 +1,8 @@
-//! `prove` 的输入语法与输出渲染。
-//!
-//! 从 `prove.rs` 拆出来的原因很实际：判定 + 证书那条线已经把 `prove.rs` 顶到
-//! 800 行的模块预算上，而「把字符串读成表达式」和「把多项式印成人能看的式子」
-//! 与判定流程是两组不相干的职责。
-//!
-//! `GF(3)` 的系数是**平衡三进制**（`-1 / 0 / 1`），所以输入里的 `2` 会归一成 `-1`；
-//! `GF(2^k)` 有特征 2，`-a` 就是 `a`，减号与加号同义。
+//! `prove` 的输入语法与输出渲染。变量是 `x` / `y` / `z`；只有 `Z[x,y,z]` 后端支持多变量，
+//! 有限域后端遇到 `y`/`z` 会拒绝。`GF(3)` 的系数是**平衡三进制**（`2` 归一成 `-1`）。
 
 use anyhow::{Context, Result, bail};
-use trit_mdd::{Gf2, Poly, Poly2, Poly2Expr, PolyExpr};
+use trit_mdd::{Gf2, Poly, Poly2, Poly2Expr, PolyExpr, Var};
 
 use super::PExpr;
 
@@ -117,9 +111,13 @@ impl SourceParser<'_> {
                 self.depth -= 1;
                 Ok(inner)
             }
-            Some(b'x' | b'X') => {
+            Some(byte) if matches!(byte.to_ascii_lowercase(), b'x' | b'y' | b'z') => {
                 self.pos += 1;
-                Ok(PExpr::X)
+                Ok(PExpr::Var(match byte.to_ascii_lowercase() {
+                    b'x' => Var::X,
+                    b'y' => Var::Y,
+                    _ => Var::Z,
+                }))
             }
             Some(byte) if byte.is_ascii_digit() => self.number(),
             Some(byte) => bail!("无法识别的字符 {:?}（位置 {}）", byte as char, self.pos),
@@ -155,7 +153,8 @@ impl SourceParser<'_> {
 pub(super) fn to_poly3(expr: &PExpr) -> Result<PolyExpr> {
     match expr {
         PExpr::Const(value) => Ok(PolyExpr::constant(norm3(*value))),
-        PExpr::X => Ok(PolyExpr::X),
+        PExpr::Var(var) if var.0 == 0 => Ok(PolyExpr::X),
+        PExpr::Var(var) => bail!("GF(3) 后端只支持单变量 x，表达式里出现了 {}", var.name()),
         PExpr::Add(a, b) => Ok(PolyExpr::plus(to_poly3(a)?, to_poly3(b)?)),
         PExpr::Sub(a, b) => Ok(PolyExpr::plus(
             to_poly3(a)?,
@@ -195,7 +194,8 @@ pub(super) fn to_poly2(expr: &PExpr, field: Gf2) -> Result<Poly2Expr> {
             }
             Ok(Poly2Expr::Const(*value as u8))
         }
-        PExpr::X => Ok(Poly2Expr::X),
+        PExpr::Var(var) if var.0 == 0 => Ok(Poly2Expr::X),
+        PExpr::Var(var) => bail!("GF(2^k) 后端只支持单变量 x，表达式里出现了 {}", var.name()),
         PExpr::Add(a, b) => Ok(to_poly2(a, field)?.plus(to_poly2(b, field)?)),
         PExpr::Sub(a, b) => Ok(to_poly2(a, field)?.plus(to_poly2(b, field)?)),
         PExpr::Mul(a, b) => Ok(to_poly2(a, field)?.times(to_poly2(b, field)?)),
@@ -294,10 +294,10 @@ mod tests {
         assert_eq!(
             expr,
             PExpr::Add(
-                Box::new(PExpr::X),
+                Box::new(PExpr::Var(Var::X)),
                 Box::new(PExpr::Mul(
                     Box::new(PExpr::Const(2)),
-                    Box::new(PExpr::Pow(Box::new(PExpr::X), 2)),
+                    Box::new(PExpr::Pow(Box::new(PExpr::Var(Var::X)), 2)),
                 )),
             )
         );
@@ -308,7 +308,7 @@ mod tests {
         let expr = parse_source("-x^2").unwrap();
         assert_eq!(
             expr,
-            PExpr::Neg(Box::new(PExpr::Pow(Box::new(PExpr::X), 2)))
+            PExpr::Neg(Box::new(PExpr::Pow(Box::new(PExpr::Var(Var::X)), 2)))
         );
     }
 

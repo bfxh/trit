@@ -1,23 +1,27 @@
-//! `prove` 的 `Z[x]` 后端：整数展开、逐系数比较、证书复核。
+//! `prove` 的 `Z[x,y,z]` 后端：整数展开、逐项比较、证书复核。
 //!
-//! 这一层和其他两个后端的差别不只是算法，还有**语义强度**：`Z[x]` 上成立蕴含
-//! 每个有限域上都成立，反之不成立。所以它的输出文案与提示也单独一套。
+//! 与另两个后端的差别不只是算法，还有**语义强度**：`Z` 上成立蕴含每个有限域上都成立。
 
 use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
-use trit_mdd::{IntExpr, IntPoly, IntVerdict, prove_int_identity};
+use serde_json::{Map, Value, json};
+use trit_mdd::{
+    IntExpr, IntVerdict, MultiPoly, Term, Var, fmt_term, prove_int_identity, variables,
+};
 
 use super::source::parse_source;
 use super::{PExpr, ProveArgs, base_json, emit, report};
 use crate::output::Format;
+use render::{fmt_multipoly, group_digits};
 
-/// `Z[x]`：系数原样保留，不做任何归一。
+mod render;
+
+/// `Z[x,y,z]`：系数原样保留，不做任何归一。
 pub(super) fn to_int(expr: &PExpr) -> Result<IntExpr> {
     match expr {
         PExpr::Const(value) => Ok(IntExpr::constant(i128::from(*value))),
-        PExpr::X => Ok(IntExpr::X),
+        PExpr::Var(var) => Ok(IntExpr::Var(*var)),
         PExpr::Add(a, b) => Ok(IntExpr::plus(to_int(a)?, to_int(b)?)),
         PExpr::Sub(a, b) => Ok(IntExpr::minus(to_int(a)?, to_int(b)?)),
         PExpr::Mul(a, b) => Ok(IntExpr::times(to_int(a)?, to_int(b)?)),
@@ -30,36 +34,48 @@ pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = to_int(&parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?)?;
     let rhs = to_int(&parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?)?;
     let need = lhs.degree_bound().max(rhs.degree_bound());
+    let vars: Vec<&str> = {
+        let mut all = variables(&lhs);
+        for var in variables(&rhs) {
+            if !all.contains(&var) {
+                all.push(var);
+            }
+        }
+        all.sort();
+        all.into_iter().map(Var::name).collect()
+    };
+    let ring = format!("Z[{}]", vars.join(","));
 
     let mut json = base_json("z", left, right, None);
-    json["field"] = json!({"ring": "Z", "coeff_type": "i128"});
+    json["field"] = json!({"ring": "Z", "coeff_type": "i128", "vars": vars});
     json["degree_bound"] = json!(need);
     let mut text = String::new();
     let code = match prove_int_identity(&lhs, &rhs) {
         IntVerdict::Proven { expanded } => {
             let _ = writeln!(text, "证成：{left} ≡ {right}");
-            let _ = writeln!(text, "  后端：Z[x] 整数展开");
+            let _ = writeln!(text, "  后端：{ring} 整数展开");
             let _ = writeln!(text, "  展开：{}", describe_int(&expanded));
             let _ = writeln!(text, "  证书：可复核（自检通过）");
             json["verdict"] = json!("proven");
             json["certificate"] = json!({
                 "kind": "expansion",
-                "coeff_order": "low-to-high",
-                "lhs": int_coeffs_json(expanded.coeffs()),
-                "rhs": int_coeffs_json(expanded.coeffs()),
+                "vars": vars,
+                "lhs": terms_json(&expanded),
+                "rhs": terms_json(&expanded),
             });
             0
         }
         IntVerdict::Refuted {
-            degree,
+            term,
             lhs: left_coeff,
             rhs: right_coeff,
         } => {
             let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：Z[x] 整数展开");
+            let _ = writeln!(text, "  后端：{ring} 整数展开");
             let _ = writeln!(
                 text,
-                "  反例：x^{degree} 的系数 左 = {}，右 = {}",
+                "  反例：{} 项的系数 左 = {}，右 = {}",
+                fmt_term(&term),
                 group_digits(left_coeff),
                 group_digits(right_coeff)
             );
@@ -67,7 +83,7 @@ pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
             json["verdict"] = json!("refuted");
             json["counterexample"] = json!({
                 "kind": "coefficient-mismatch",
-                "degree": degree,
+                "term": term,
                 "lhs": left_coeff.to_string(),
                 "rhs": right_coeff.to_string(),
             });
@@ -75,7 +91,7 @@ pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
         }
         IntVerdict::Unknown { reason } => {
             let _ = writeln!(text, "判不了：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：Z[x] 整数展开");
+            let _ = writeln!(text, "  后端：{ring} 整数展开");
             let _ = writeln!(text, "  原因：{reason}");
             let _ = writeln!(
                 text,
@@ -85,7 +101,7 @@ pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
             json["reason"] = json!({
                 "kind": "overflow",
                 "detail": reason.to_string(),
-                "degree": reason.degree,
+                "term": reason.term,
             });
             1
         }
@@ -100,16 +116,20 @@ pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
 }
 
 /// 展开式的可读摘要：小题全列，大题的项数/次数只报规模。
-fn describe_int(poly: &IntPoly) -> String {
-    let degree = poly.degree().unwrap_or(0);
-    if poly.len() <= 8 {
-        format!("{}（{} 项，次数 {degree}）", fmt_intpoly(poly), poly.len())
+fn describe_int(poly: &MultiPoly) -> String {
+    let degree = poly.total_degree().unwrap_or(0);
+    if poly.term_count() <= 8 {
+        format!(
+            "{}（{} 项，总次数 {degree}）",
+            fmt_multipoly(poly),
+            poly.term_count()
+        )
     } else {
-        format!("共 {} 项，次数 {degree}", poly.len())
+        format!("共 {} 项，总次数 {degree}", poly.term_count())
     }
 }
 
-/// `--check` 的 `Z[x]` 分支：重算两侧，逐项比对证书里的展开系数。
+/// `--check` 的 `Z` 分支：重算两侧，逐项比对证书里的展开表。
 pub(super) fn check_z(
     value: &Value,
     lhs_src: &str,
@@ -134,13 +154,13 @@ pub(super) fn check_z(
                     certificate["kind"].as_str()
                 );
             }
-            let recorded_lhs = int_coeffs_from_json(&certificate["lhs"])?;
-            let recorded_rhs = int_coeffs_from_json(&certificate["rhs"])?;
-            if recomputed_lhs.coeffs() != recorded_lhs.as_slice() {
-                bail!("证书里的左侧展开系数与复算结果不一致");
+            let recorded_lhs = terms_from_json(&certificate["lhs"])?;
+            let recorded_rhs = terms_from_json(&certificate["rhs"])?;
+            if recomputed_lhs != recorded_lhs {
+                bail!("证书里的左侧展开表与复算结果不一致");
             }
-            if recomputed_rhs.coeffs() != recorded_rhs.as_slice() {
-                bail!("证书里的右侧展开系数与复算结果不一致");
+            if recomputed_rhs != recorded_rhs {
+                bail!("证书里的右侧展开表与复算结果不一致");
             }
             if recomputed_lhs != recomputed_rhs {
                 bail!("证书声称证成，但两侧展开并不相等");
@@ -149,14 +169,12 @@ pub(super) fn check_z(
         }
         "refuted" => {
             let counterexample = &value["counterexample"];
-            let degree = counterexample["degree"]
-                .as_u64()
-                .context("反例缺少 degree")? as usize;
+            let term = term_from_json(&counterexample["term"])?;
             let recorded_lhs = parse_i128_field(&counterexample["lhs"], "反例 lhs")?;
             let recorded_rhs = parse_i128_field(&counterexample["rhs"], "反例 rhs")?;
             match recomputed_lhs.first_difference(&recomputed_rhs) {
                 Some((actual, l, r))
-                    if actual == degree && l == recorded_lhs && r == recorded_rhs => {}
+                    if actual == term && l == recorded_lhs && r == recorded_rhs => {}
                 _ => bail!("证书里的反例与复算结果不一致"),
             }
             Ok("refuted")
@@ -166,78 +184,56 @@ pub(super) fn check_z(
     report(checked, "z", format)
 }
 
-// -------------------------------------------------------------------- 渲染
-
-/// `Z[x]` 的展开式。大系数按三位分组，否则 39 位的二项式系数没法看。
-fn fmt_intpoly(poly: &IntPoly) -> String {
-    if poly.is_zero() {
-        return "0".to_string();
-    }
-    let mut out = String::new();
-    for (degree, &coeff) in poly.coeffs().iter().enumerate().rev() {
-        if coeff == 0 {
-            continue;
-        }
-        let magnitude = coeff.unsigned_abs();
-        let body = match degree {
-            0 => group_unsigned(magnitude),
-            1 if magnitude == 1 => "x".to_string(),
-            1 => format!("{}*x", group_unsigned(magnitude)),
-            _ if magnitude == 1 => format!("x^{degree}"),
-            _ => format!("{}*x^{degree}", group_unsigned(magnitude)),
-        };
-        if out.is_empty() {
-            if coeff < 0 {
-                out.push('-');
-            }
-        } else {
-            out.push_str(if coeff < 0 { " - " } else { " + " });
-        }
-        out.push_str(&body);
-    }
-    out
-}
-
-/// 带符号的十进制，三位分组。
-fn group_digits(value: i128) -> String {
-    let magnitude = group_unsigned(value.unsigned_abs());
-    if value < 0 {
-        format!("-{magnitude}")
-    } else {
-        magnitude
-    }
-}
-
-fn group_unsigned(value: u128) -> String {
-    let digits = value.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (index, ch) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
-}
-
 // ------------------------------------------------------------------ 序列化
 
-/// `i128` 超出 `serde_json` 的整数表示范围，证书里一律写成十进制字符串。
-fn int_coeffs_json(coeffs: &[i128]) -> Value {
-    Value::Array(
-        coeffs
-            .iter()
-            .map(|coeff| json!(coeff.to_string()))
-            .collect(),
-    )
+/// `i128` 超出 `serde_json` 的整数表示范围，证书里一律写成十进制字符串；
+/// 指数向量压成 `"a,b,c"` 当 key。
+fn terms_json(poly: &MultiPoly) -> Value {
+    let mut map = Map::new();
+    for (&term, &coeff) in poly.terms() {
+        map.insert(term_key(&term), json!(coeff.to_string()));
+    }
+    Value::Object(map)
 }
 
-fn int_coeffs_from_json(value: &Value) -> Result<Vec<i128>> {
-    let array = value.as_array().context("展开系数应为数组")?;
-    array
-        .iter()
-        .map(|item| parse_i128_field(item, "展开系数"))
-        .collect()
+fn term_key(term: &Term) -> String {
+    format!("{},{},{}", term[0], term[1], term[2])
+}
+
+fn terms_from_json(value: &Value) -> Result<MultiPoly> {
+    let map = value.as_object().context("展开表应为对象")?;
+    let mut terms = Vec::with_capacity(map.len());
+    for (key, coeff) in map {
+        terms.push((parse_term_key(key)?, parse_i128_field(coeff, "展开系数")?));
+    }
+    Ok(MultiPoly::from_terms(&terms))
+}
+
+fn term_from_json(value: &Value) -> Result<Term> {
+    let array = value.as_array().context("项应为指数数组")?;
+    if array.len() != 3 {
+        bail!("指数数组长度必须是 3，收到 {}", array.len());
+    }
+    let mut term: Term = [0; 3];
+    for (slot, item) in term.iter_mut().zip(array) {
+        let number = item.as_u64().context("指数应为非负整数")?;
+        *slot = u16::try_from(number).context("指数超出 u16")?;
+    }
+    Ok(term)
+}
+
+fn parse_term_key(key: &str) -> Result<Term> {
+    let parts: Vec<&str> = key.split(',').collect();
+    if parts.len() != 3 {
+        bail!("指数 key {key:?} 应形如 \"a,b,c\"");
+    }
+    let mut term: Term = [0; 3];
+    for (slot, part) in term.iter_mut().zip(&parts) {
+        *slot = part
+            .parse::<u16>()
+            .with_context(|| format!("指数 key {key:?} 不是合法指数"))?;
+    }
+    Ok(term)
 }
 
 fn parse_i128_field(value: &Value, name: &str) -> Result<i128> {

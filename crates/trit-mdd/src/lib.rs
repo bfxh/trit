@@ -31,8 +31,8 @@ pub mod expr;
 pub mod expr2;
 pub mod gf2;
 pub mod intexpr;
-pub mod intpoly;
 pub mod mdd;
+pub mod multipoly;
 pub mod residue;
 mod witness;
 
@@ -48,9 +48,9 @@ pub use expr2::{
     verify_residue_cert2,
 };
 pub use gf2::{DEFAULT_MODULI, Gf2, Gf2Error, Plan2, Poly2};
-pub use intexpr::{IntExpr, IntVerdict, prove_int_identity};
-pub use intpoly::{IntOverflow, IntPoly};
+pub use intexpr::{IntExpr, IntVerdict, prove_int_identity, variables};
 pub use mdd::{BinOp, Mdd, MddError, NodeId};
+pub use multipoly::{IntOverflow, MultiPoly, Term, Var, fmt_term};
 pub use residue::{ModulusPlan, Poly, ResidueError};
 
 use trit_core::algebra::Algebra;

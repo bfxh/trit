@@ -34,8 +34,8 @@
  {
   "name": "prove --int: --check 不比对展开系数",
   "file": "crates/trit-cli/src/prove/int.rs",
-  "old": "            if recomputed_lhs.coeffs() != recorded_lhs.as_slice() {",
-  "new": "            if false {",
+  "old": "            if recomputed_lhs != recorded_lhs {",
+  "new": "            if false && recomputed_lhs != recorded_lhs {",
   "pkg": "trit-cli",
   "filter": "int_certificate_roundtrips_and_rejects_tampering"
  }

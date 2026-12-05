@@ -28,7 +28,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use trit_mdd::{
-    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2,
+    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2, Var,
     Verdict, Verdict2, degree_bound, expr2, prove_poly_identity, prove_poly2_identity,
     verify_identity, verify_residue_cert2,
 };
@@ -447,7 +447,7 @@ fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Resul
 #[derive(Debug, Clone, PartialEq)]
 enum PExpr {
     Const(i64),
-    X,
+    Var(Var),
     Add(Box<PExpr>, Box<PExpr>),
     Sub(Box<PExpr>, Box<PExpr>),
     Mul(Box<PExpr>, Box<PExpr>),
