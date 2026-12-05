@@ -12,6 +12,8 @@
 测试执行换 cargo-nextest（跨二进制并行，见 §8）。CI 上真正生效的编译缓存只有 `rust-cache` 的
 target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，
 它一次都没接管 rustc 调用——证据与更正见 §8。
+> 工具链版本切换不在本文的“性能回归”口径里：rustc 版本一变，target 指纹整体失效，首轮全量重编
+> 是预期行为。更新节奏、复验门与临时固定版本的边界见 [RUST-UPDATES.md](RUST-UPDATES.md)。
 
 ## 1. 本机读数（24 核 Intel Ultra 7 270K Plus，NVMe SSD，rustc 1.99.0）
 

@@ -73,6 +73,14 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # 发布/构建日志必须能回答“这次用的是哪版编译器”；Rust 更新策略见
+      # docs/engineering/RUST-UPDATES.md。
+      - name: Toolchain versions
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          rustc --version
+          cargo --version
+
       # 编译缓存：GHA 后端，跨 run 复用编译产物（与 rust-cache 互补：
       # 后者恢复 target 目录，前者在 target 缓存被淘汰/换 feature 组合时仍能命中）。
       # CARGO_INCREMENTAL=0 已在 job env，sccache 需要它才能缓存。
