@@ -5175,6 +5175,10 @@
       "lines": 64
     },
     {
+      "file": "crates/trit-parts/tests/guard_status_hardlink.rs",
+      "lines": 53
+    },
+    {
       "file": "crates/trit-parts/tests/guard_status_symlink.rs",
       "lines": 52
     },

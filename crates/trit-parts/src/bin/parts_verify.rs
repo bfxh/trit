@@ -262,10 +262,10 @@ fn main() {
             PathBuf::from(s)
         }
     };
-    std::fs::write(&vp, body).unwrap_or_else(|e| {
-        trit_log::error!("写复核记录失败 {}: {e}", vp.display());
+    if let Err(e) = trit_fsguard::save::write(&vp, &body, "复核记录") {
+        trit_log::error!("写复核记录失败 {e}");
         std::process::exit(2);
-    });
+    }
     println!("复核记录 {}（{verdict}）", vp.display());
     if verdict != "pass" {
         std::process::exit(1);
