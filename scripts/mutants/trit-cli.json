@@ -38,5 +38,21 @@
   "new": "            if false && recomputed_lhs != recorded_lhs {",
   "pkg": "trit-cli",
   "filter": "int_certificate_roundtrips_and_rejects_tampering"
+ },
+ {
+  "name": "rat: 分母恒为零也不拦",
+  "file": "crates/trit-cli/src/prove/int.rs",
+  "old": "            Ok(poly) if poly.is_zero() => bail!(\"{side}的分母恒为零，这个式子没有定义\"),",
+  "new": "            Ok(poly) if poly.is_zero() => {}",
+  "pkg": "trit-cli",
+  "filter": "zero_denominator_is_rejected_not_proven"
+ },
+ {
+  "name": "rat: 只除分母不除分子",
+  "file": "crates/trit-cli/src/prove/int/rat.rs",
+  "old": "                num: mul(x.num, y.den),\n                den: mul(x.den, y.num),",
+  "new": "                num: mul(x.num, y.den.clone()),\n                den: mul(x.den, y.den),",
+  "pkg": "trit-cli",
+  "filter": "division_that_cancels_is_proven"
  }
 ]

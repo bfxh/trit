@@ -345,6 +345,7 @@ cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                  
 cargo run --release -p trit-cli -- prove --int "(x+1)^2" "x^2+2*x+1"              # Z[x,y,z]，整数恒等
 cargo run --release -p trit-cli -- prove --int "(x+y)^2" "x^2+2*x*y+y^2"          # 多变量：交叉项
 cargo run --release -p trit-cli -- prove --int "(x+y+z)^2" "x^2+y^2+z^2+2*x*y+2*x*z+2*y*z"
+cargo run --release -p trit-cli -- prove --int "(x^2-1)/(x-1)" "x+1"               # 有理函数：交叉相乘
 cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"              # GF(2^8)[x]，不展开
 cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"              # 证伪：x 的系数是 128
 cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
@@ -367,6 +368,12 @@ cargo run --release -p trit-cli -- prove --check cert.json                     #
 把它们当常数——**这不是还没做，是判断了不该做**：对单个变量取模不成理想，Kronecker
 代换又把次数从 `d` 抬到 `d^n`，两条路都不比直接展开省。真要在有限域上判多变量恒等，
 该走别的算法（逐点求值 + Schwartz–Zippel 之类），不在这个后端的范围内。
+
+`--int` 还接受 `/`：`a/b ≡ c/d` 归约成 `a*d ≡ c*b`，所以它证的是**有理函数**恒等——
+`(x^2-1)/(x-1) ≡ x+1` 成立，尽管左边在 `x=1` 处没有定义。这个区别是刻意的：证的是
+「两边通分后是同一个多项式」，不是「两边都是处处有定义的函数」。分母恒为零的式子会
+被直接拒绝，不会因为「交叉相乘两边都变成零」而被误判成证成。有限域后端不支持除法：
+在那里 `1/x` 是求逆元，得先确定 `x` 取哪个元素，是求值层面的事，不是恒等式层面的。
 
 ## 二进制 ↔ 三值：零开销
 
