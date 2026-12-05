@@ -28,20 +28,24 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use trit_mdd::{
-    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2, Var,
+    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2,
     Verdict, Verdict2, degree_bound, expr2, prove_poly_identity, prove_poly2_identity,
     verify_identity, verify_residue_cert2,
 };
 
 use crate::output::Format;
 
+mod ast;
 mod cli;
+mod format;
 mod int;
 mod source;
 
+pub(crate) use ast::PExpr;
 pub(crate) use cli::ProveArgs;
 
-use source::{fmt_poly2, fmt_poly3, join_moduli, parse_source, parse_u16, to_poly2, to_poly3};
+use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
+use source::{parse_source, to_poly2, to_poly3};
 
 /// `prove` 的入口。
 pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
@@ -442,17 +446,6 @@ fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Resul
             std::process::exit(1)
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-enum PExpr {
-    Const(i64),
-    Var(Var),
-    Add(Box<PExpr>, Box<PExpr>),
-    Sub(Box<PExpr>, Box<PExpr>),
-    Mul(Box<PExpr>, Box<PExpr>),
-    Pow(Box<PExpr>, u32),
-    Neg(Box<PExpr>),
 }
 
 // -------------------------------------------------------------------- 序列化

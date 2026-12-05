@@ -1312,15 +1312,31 @@
     },
     {
       "file": "crates/trit-cli/src/prove.rs",
-      "lines": 555
+      "lines": 548
+    },
+    {
+      "file": "crates/trit-cli/src/prove/ast.rs",
+      "lines": 21
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
       "lines": 45
     },
     {
+      "file": "crates/trit-cli/src/prove/format.rs",
+      "lines": 81
+    },
+    {
       "file": "crates/trit-cli/src/prove/int.rs",
-      "lines": 245
+      "lines": 203
+    },
+    {
+      "file": "crates/trit-cli/src/prove/int/cert.rs",
+      "lines": 64
+    },
+    {
+      "file": "crates/trit-cli/src/prove/int/rat.rs",
+      "lines": 119
     },
     {
       "file": "crates/trit-cli/src/prove/int/render.rs",
@@ -1328,7 +1344,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
-      "lines": 334
+      "lines": 264
     },
     {
       "file": "crates/trit-cli/src/timeout.rs",
@@ -1365,6 +1381,10 @@
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
       "lines": 72
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_rat_cmd.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",

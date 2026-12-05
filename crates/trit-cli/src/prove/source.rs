@@ -2,7 +2,7 @@
 //! 有限域后端遇到 `y`/`z` 会拒绝。`GF(3)` 的系数是**平衡三进制**（`2` 归一成 `-1`）。
 
 use anyhow::{Context, Result, bail};
-use trit_mdd::{Gf2, Poly, Poly2, Poly2Expr, PolyExpr, Var};
+use trit_mdd::{Gf2, Poly2Expr, PolyExpr, Var};
 
 use super::PExpr;
 
@@ -64,12 +64,17 @@ impl SourceParser<'_> {
         }
     }
 
+    /// `*` 与 `/` 同级、左结合：`a/b*c` 是 `(a/b)*c`。
     fn term(&mut self) -> Result<PExpr> {
         let mut lhs = self.unary()?;
-        while self.eat(b'*') {
-            lhs = PExpr::Mul(Box::new(lhs), Box::new(self.unary()?));
+        loop {
+            let node = match () {
+                _ if self.eat(b'*') => PExpr::Mul,
+                _ if self.eat(b'/') => PExpr::Div,
+                _ => return Ok(lhs),
+            };
+            lhs = node(Box::new(lhs), Box::new(self.unary()?));
         }
-        Ok(lhs)
     }
 
     /// 一元负号只在这里出现一次，所以 `-x^2` 是 `-(x^2)` 而不是 `(-x)^2`。
@@ -162,6 +167,7 @@ pub(super) fn to_poly3(expr: &PExpr) -> Result<PolyExpr> {
         )),
         PExpr::Mul(a, b) => Ok(PolyExpr::times(to_poly3(a)?, to_poly3(b)?)),
         PExpr::Pow(base, exp) => Ok(PolyExpr::pow(to_poly3(base)?, *exp as usize)),
+        PExpr::Div(..) => bail!("GF(3) 后端不支持除法；除法只在 --int 上有意义"),
         PExpr::Neg(inner) => Ok(PolyExpr::times(PolyExpr::constant(-1), to_poly3(inner)?)),
     }
 }
@@ -200,87 +206,11 @@ pub(super) fn to_poly2(expr: &PExpr, field: Gf2) -> Result<Poly2Expr> {
         PExpr::Sub(a, b) => Ok(to_poly2(a, field)?.plus(to_poly2(b, field)?)),
         PExpr::Mul(a, b) => Ok(to_poly2(a, field)?.times(to_poly2(b, field)?)),
         PExpr::Pow(base, exp) => Ok(to_poly2(base, field)?.pow(*exp)),
+        PExpr::Div(..) => bail!("GF(2^k) 后端不支持除法；除法只在 --int 上有意义"),
         // 特征 2 下 `-a` 就是 `a`；负数常数的检查在上面 `Const` 分支里
         // 也不会触发（`-1` 是一元负号，不是字面负数），所以这里直接消掉。
         PExpr::Neg(inner) => to_poly2(inner, field),
     }
-}
-
-// -------------------------------------------------------------------- 渲染
-
-/// 模数清单最多列 4 个；Frobenius 那种 129 个模数的情形不该把终端刷满。
-pub(super) fn join_moduli(items: &[String]) -> String {
-    const LIMIT: usize = 4;
-    if items.len() <= LIMIT {
-        items.join(", ")
-    } else {
-        format!("{}, …", items[..LIMIT].join(", "))
-    }
-}
-
-pub(super) fn fmt_poly3(poly: &Poly) -> String {
-    if poly.is_zero() {
-        return "0".to_string();
-    }
-    let mut out = String::new();
-    for (degree, &coeff) in poly.coeffs().iter().enumerate().rev() {
-        if coeff == 0 {
-            continue;
-        }
-        let magnitude = coeff.abs();
-        let body = match degree {
-            0 => magnitude.to_string(),
-            1 if magnitude == 1 => "x".to_string(),
-            1 => format!("{magnitude}*x"),
-            _ if magnitude == 1 => format!("x^{degree}"),
-            _ => format!("{magnitude}*x^{degree}"),
-        };
-        if out.is_empty() {
-            if coeff < 0 {
-                out.push('-');
-            }
-        } else {
-            out.push_str(if coeff < 0 { " - " } else { " + " });
-        }
-        out.push_str(&body);
-    }
-    out
-}
-
-pub(super) fn fmt_poly2(field: Gf2, poly: &Poly2) -> String {
-    if poly.is_zero() {
-        return "0".to_string();
-    }
-    let width = usize::from(field.width());
-    let digits = width.div_ceil(4).max(2);
-    let mut out = String::new();
-    for (degree, &coeff) in poly.coeffs().iter().enumerate().rev() {
-        if coeff == 0 {
-            continue;
-        }
-        let body = match degree {
-            0 => format!("0x{coeff:0digits$X}"),
-            1 => format!("0x{coeff:0digits$X}*x"),
-            _ => format!("0x{coeff:0digits$X}*x^{degree}"),
-        };
-        if !out.is_empty() {
-            out.push_str(" + ");
-        }
-        out.push_str(&body);
-    }
-    out
-}
-
-pub(super) fn parse_u16(text: &str) -> Result<u16> {
-    let trimmed = text.trim();
-    let (radix, digits) = match trimmed
-        .strip_prefix("0x")
-        .or_else(|| trimmed.strip_prefix("0X"))
-    {
-        Some(rest) => (16, rest),
-        None => (10, trimmed),
-    };
-    u16::from_str_radix(digits, radix).with_context(|| format!("无法解析 {text:?}"))
 }
 
 #[cfg(test)]
