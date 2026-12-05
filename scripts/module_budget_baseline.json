@@ -1320,7 +1320,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/int.rs",
-      "lines": 249
+      "lines": 245
+    },
+    {
+      "file": "crates/trit-cli/src/prove/int/render.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
@@ -1357,6 +1361,10 @@
     {
       "file": "crates/trit-cli/tests/prove_int_cmd.rs",
       "lines": 100
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
+      "lines": 72
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",
@@ -3524,11 +3532,7 @@
     },
     {
       "file": "crates/trit-mdd/src/intexpr.rs",
-      "lines": 192
-    },
-    {
-      "file": "crates/trit-mdd/src/intpoly.rs",
-      "lines": 268
+      "lines": 144
     },
     {
       "file": "crates/trit-mdd/src/lib.rs",
@@ -3537,6 +3541,10 @@
     {
       "file": "crates/trit-mdd/src/mdd.rs",
       "lines": 464
+    },
+    {
+      "file": "crates/trit-mdd/src/multipoly.rs",
+      "lines": 351
     },
     {
       "file": "crates/trit-mdd/src/residue.rs",
@@ -3549,6 +3557,10 @@
     {
       "file": "crates/trit-mdd/tests/gf2_proof.rs",
       "lines": 209
+    },
+    {
+      "file": "crates/trit-mdd/tests/int_expr.rs",
+      "lines": 102
     },
     {
       "file": "crates/trit-mdd/tests/proof.rs",

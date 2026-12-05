@@ -4,7 +4,7 @@
 //!
 //! - `gf3`：`GF(3)[x]` 多模数残数（[`trit_mdd::residue`] / [`trit_mdd::expr`]）；
 //! - `gf2`：`GF(2^k)[x]` 多模数残数（[`trit_mdd::gf2`] / [`trit_mdd::expr2`]）；
-//! - `z`：`Z[x]` 整数展开（[`trit_mdd::intpoly`] / [`trit_mdd::intexpr`]）。
+//! - `z`：`Z[x,y,z]` 整数展开（[`trit_mdd::multipoly`] / [`trit_mdd::intexpr`]）。
 //!
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
 //! 在 `GF(2)` 上是 Frobenius，在 `Z` 上 x^1 系数是 128）。所以域上的「证伪」可采信。
@@ -28,7 +28,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use trit_mdd::{
-    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2,
+    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2, Var,
     Verdict, Verdict2, degree_bound, expr2, prove_poly_identity, prove_poly2_identity,
     verify_identity, verify_residue_cert2,
 };
@@ -447,7 +447,7 @@ fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Resul
 #[derive(Debug, Clone, PartialEq)]
 enum PExpr {
     Const(i64),
-    X,
+    Var(Var),
     Add(Box<PExpr>, Box<PExpr>),
     Sub(Box<PExpr>, Box<PExpr>),
     Mul(Box<PExpr>, Box<PExpr>),

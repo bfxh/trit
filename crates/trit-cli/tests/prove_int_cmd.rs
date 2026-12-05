@@ -57,7 +57,7 @@ fn int_refutes_what_gf2_accepts() {
     let (stdout, stderr, code) = run(&["prove", "--int", "(x+1)^128", "x^128+1"]);
     assert_eq!(code, 2, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("证伪"), "{stdout}");
-    assert!(stdout.contains("x^1 的系数"), "{stdout}");
+    assert!(stdout.contains("x 项的系数"), "{stdout}");
     assert!(stdout.contains("128"), "{stdout}");
 }
 
@@ -90,8 +90,8 @@ fn int_certificate_roundtrips_and_rejects_tampering() {
 
     let text = std::fs::read_to_string(&cert).expect("读证书");
     let mut value: serde_json::Value = serde_json::from_str(&text).expect("证书是 JSON");
-    // 把 x^2 的系数 6 改成 7：重算得到 6，必须对不上。
-    value["certificate"]["lhs"][2] = serde_json::json!("7");
+    // 把 x^2 项的系数 6 改成 7：重算得到 6，必须对不上。
+    value["certificate"]["lhs"]["2,0,0"] = serde_json::json!("7");
     std::fs::write(&cert, serde_json::to_string_pretty(&value).expect("序列化")).expect("写回证书");
 
     let (stdout, stderr, code) = run(&["prove", "--check", cert.to_str().unwrap()]);
