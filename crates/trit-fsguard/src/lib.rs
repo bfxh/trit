@@ -1,7 +1,6 @@
-//! 输出路径闸门（#998/#999）：拒绝符号链接、非普通文件和硬链接。
-//! 硬链接是普通文件、共享同一 inode；只判 `is_symlink` 会让 `fs::write`
-//! 截断包外受害者。这里在写前统一检查链接数，Unix 用 `nlink`，Windows 用
-//! `GetFileInformationByHandle` 的 `nNumberOfLinks`。
+//! 输出路径闸门（#998/#999）：拒绝符号链接、非普通文件和硬链接。硬链接共享 inode，
+//! 只判 `is_symlink` 会让 `fs::write` 截断包外受害者；Unix 用 `nlink` 计数，
+//! Windows 用 `GetFileInformationByHandle` 的 `nNumberOfLinks`。
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use std::fs;
@@ -31,7 +30,6 @@ pub fn link_count(path: &Path) -> io::Result<u64> {
         use windows_sys::Win32::Storage::FileSystem::{
             BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
         };
-
         let file = fs::File::open(path)?;
         // SAFETY: 全零是 BY_HANDLE_FILE_INFORMATION 的合法初始值；句柄来自存活的 File。
         let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
@@ -74,6 +72,8 @@ pub fn reject_output(path: &Path, noun: &str) -> Result<(), String> {
         Err(error) => Err(format!("{}: {error}", path.display())),
     }
 }
+
+pub mod save;
 
 #[cfg(test)]
 mod tests {

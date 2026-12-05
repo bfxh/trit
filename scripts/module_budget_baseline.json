@@ -2359,6 +2359,10 @@
       "lines": 141
     },
     {
+      "file": "crates/trit-fsguard/src/save.rs",
+      "lines": 68
+    },
+    {
       "file": "crates/trit-fuzz/src/corpus.rs",
       "lines": 156
     },
@@ -5225,6 +5229,10 @@
     {
       "file": "crates/trit-parts/tests/npy_rank.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-parts/tests/object_meshes_scene_output_symlink.rs",
+      "lines": 156
     },
     {
       "file": "crates/trit-parts/tests/objects_export_partial_output.rs",
