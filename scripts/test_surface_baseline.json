@@ -113,6 +113,7 @@
   "script/publish.sh": 0,
   "script/publish_graph.py": 1,
   "script/quilt_class_sweep.py": 0,
+  "script/readme_crates.py": 1,
   "script/refit_ood.sh": 0,
   "script/regress_holdout.sh": 0,
   "script/release.py": 1,
