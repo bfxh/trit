@@ -341,10 +341,19 @@ cargo run --release -p trit-cli -- equiv --symbolic --minimize "a & (b | !b)" "0
 cargo run --release -p trit-cli -- equiv --bdd "a & (b | c)" "(a & b) | (a & c)"
 cargo run --release -p trit-cli -- quantify "a | !a" --vars a --kind forall
 cargo run --release -p trit-cli -- verify examples/policy.json
+cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # GF(3)[x]
+cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"              # GF(2^8)[x]，不展开
+cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
+cargo run --release -p trit-cli -- prove --check cert.json                     # 只读证书复算
 ```
 
 `--algebra` / `-a` 选 `kleene`（默认）、`lukasiewicz`、`bochvar`；不等价退出码为 `2`。
 穷举默认在 >18 变量时报错并提示 `--symbolic`（`--max-vars N` 可调）。
+
+`prove` 判的是**多项式环**上的恒等式，不是布尔等价：`GF(3)[x]` 用平衡三进制系数
+（`2` 归一成 `-1`），`--gf2` 走 `GF(2^k)[x]`（`k ≤ 8`，`--width` / `--modulus` 可调）。
+两侧表达式保持**未展开**，`^` 在商环里走快速幂，所以 `(x+1)^128` 不需要 129 项。
+退出码 `0` 证成、`2` 证伪、`1` 判不了；`--cert` 写出的证书自包含，`--check` 只读它复算。
 
 ## 二进制 ↔ 三值：零开销
 

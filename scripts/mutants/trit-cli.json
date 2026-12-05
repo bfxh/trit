@@ -6,5 +6,29 @@
   "new": "    if false {",
   "pkg": "trit-cli",
   "filter": "check_fails_closed_when_coverage_cannot_run"
+ },
+ {
+  "name": "prove: --check 不比较余式表",
+  "file": "crates//trit-cli//src//prove.rs",
+  "old": "            verify_residue_cert2(&cert, field, &lhs, &rhs)\n                .map(|()| \"proven\")\n                .map_err(anyhow::Error::from)",
+  "new": "            let _ = verify_residue_cert2(&cert, field, &lhs, &rhs);\n            Ok(\"proven\")",
+  "pkg": "trit-cli",
+  "filter": "tampered_certificate_is_rejected"
+ },
+ {
+  "name": "prove: GF(2^k) 模数个数少算一",
+  "file": "crates//trit-cli//src//prove.rs",
+  "old": "    let count = opts.budget.unwrap_or(need);",
+  "new": "    let count = opts.budget.unwrap_or(need.saturating_sub(1));",
+  "pkg": "trit-cli",
+  "filter": "frobenius_identity_needs_no_expansion"
+ },
+ {
+  "name": "prove: GF(3) 失败判决也退出 0",
+  "file": "crates//trit-cli//src//prove.rs",
+  "old": "    emit(&json, &text, opts)?;\n    if code == 0 {\n        Ok(())\n    } else {\n        std::process::exit(code)\n    }\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
+  "new": "    emit(&json, &text, opts)?;\n    Ok(())\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
+  "pkg": "trit-cli",
+  "filter": "gf3_false_identity_is_refuted_with_exit_two"
  }
 ]
