@@ -1,0 +1,66 @@
+[
+ {
+  "name": "mdd: 差集退化成逐点相等",
+  "file": "crates/trit-mdd/src/mdd.rs",
+  "old": "        BinOp::Diff => Ternary::from_bool(a != b),",
+  "new": "        BinOp::Diff => Ternary::from_bool(a == b),",
+  "pkg": "trit-mdd",
+  "filter": "de_morgan_is_proven_with_a_recheckable_table_certificate"
+ },
+ {
+  "name": "mdd: 去掉唯一约简（小孩全同不抹层）",
+  "file": "crates/trit-mdd/src/mdd.rs",
+  "old": "        if let Some(&first) = children.first()\n            && children.iter().all(|&c| c == first)\n        {\n            return Ok(first);\n        }\n",
+  "new": "        // 约简被移除\n",
+  "pkg": "trit-mdd",
+  "filter": "de_morgan_is_proven_with_a_recheckable_table_certificate"
+ },
+ {
+  "name": "mdd: 展开层取 max 而不是 min",
+  "file": "crates/trit-mdd/src/mdd.rs",
+  "old": "                let level = la.min(lb);",
+  "new": "                let level = la.max(lb);",
+  "pkg": "trit-mdd",
+  "filter": "mdd_agrees_with_exhaustive_truth_tables"
+ },
+ {
+  "name": "residue: 求逆不按 gcd 常量归一",
+  "file": "crates/trit-mdd/src/residue.rs",
+  "old": "        s.mul(&g).rem(modulus).ok()",
+  "new": "        s.rem(modulus).ok()",
+  "pkg": "trit-mdd",
+  "filter": "crt_round_trips"
+ },
+ {
+  "name": "residue: 不可约判定放过有因子情形",
+  "file": "crates/trit-mdd/src/residue.rs",
+  "old": "            if g.degree() != Some(0) {\n                return false;\n            }",
+  "new": "            if false {\n                return false;\n            }",
+  "pkg": "trit-mdd",
+  "filter": "irreducibility_matches_hand_checks"
+ },
+ {
+  "name": "expr: Pow 的次数上界按底数算",
+  "file": "crates/trit-mdd/src/expr.rs",
+  "old": "            Self::Pow(base, exp) => base.degree_bound().saturating_mul(*exp),",
+  "new": "            Self::Pow(base, _) => base.degree_bound(),",
+  "pkg": "trit-mdd",
+  "filter": "degree_bound_is_structural"
+ },
+ {
+  "name": "cert: 次数上界少算一",
+  "file": "crates/trit-mdd/src/cert.rs",
+  "old": "    lhs.degree_bound().max(rhs.degree_bound()) + 1",
+  "new": "    lhs.degree_bound().max(rhs.degree_bound())",
+  "pkg": "trit-mdd",
+  "filter": "modulus_product_is_invisible_without_the_degree_bound"
+ },
+ {
+  "name": "cert: 跳过次数上界检查",
+  "file": "crates/trit-mdd/src/cert.rs",
+  "old": "    if have < need {\n        return Err(CertError::DegreeBound { need, have });\n    }",
+  "new": "    if false {\n        return Err(CertError::DegreeBound { need, have });\n    }",
+  "pkg": "trit-mdd",
+  "filter": "tampered_residue_certificate_is_rejected"
+ }
+]

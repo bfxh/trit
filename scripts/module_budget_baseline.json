@@ -3475,6 +3475,34 @@
       "lines": 39
     },
     {
+      "file": "crates/trit-mdd/src/cert.rs",
+      "lines": 391
+    },
+    {
+      "file": "crates/trit-mdd/src/domain.rs",
+      "lines": 370
+    },
+    {
+      "file": "crates/trit-mdd/src/expr.rs",
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-mdd/src/lib.rs",
+      "lines": 273
+    },
+    {
+      "file": "crates/trit-mdd/src/mdd.rs",
+      "lines": 464
+    },
+    {
+      "file": "crates/trit-mdd/src/residue.rs",
+      "lines": 493
+    },
+    {
+      "file": "crates/trit-mdd/tests/proof.rs",
+      "lines": 306
+    },
+    {
       "file": "crates/trit-mmap/src/error.rs",
       "lines": 29
     },

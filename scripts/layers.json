@@ -24,6 +24,7 @@
     "trit-embedded": "ops",
     "trit-sat": "algo",
     "trit-bdd": "algo",
+    "trit-mdd": "algo",
     "trit-count": "algo",
     "trit-mv": "algo",
     "trit-num": "ops",
