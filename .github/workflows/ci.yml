@@ -375,6 +375,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Output write gate self-test (red on new bare writes)
+        run: python3 scripts/output_write_gate.py --self-test
+      - name: No new bare fs::write / File::create (ratchet)
+        run: python3 scripts/output_write_gate.py
       - name: Disk guard self-test (signal merge + size classes)
         run: python3 scripts/disk_guard.py --self-test
       # 观测轮：虚拟化层会把固态报成机械盘（WSL2 的 /dev/sdd 实测 rotational=1），
