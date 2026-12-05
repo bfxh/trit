@@ -1,9 +1,13 @@
 //! `prove` 子命令：多项式恒等式判定与可复核证书。
 //!
-//! 两个后端共用一套输入语法与同一份证书 schema：
+//! 三个后端共用一套输入语法与同一份证书 schema：
 //!
 //! - `gf3`：`GF(3)[x]` 多模数残数（[`trit_mdd::residue`] / [`trit_mdd::expr`]）；
-//! - `gf2`：`GF(2^k)[x]` 多模数残数（[`trit_mdd::gf2`] / [`trit_mdd::expr2`]）。
+//! - `gf2`：`GF(2^k)[x]` 多模数残数（[`trit_mdd::gf2`] / [`trit_mdd::expr2`]）；
+//! - `z`：`Z[x]` 整数展开（[`trit_mdd::intpoly`] / [`trit_mdd::intexpr`]）。
+//!
+//! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
+//! 在 `GF(2)` 上是 Frobenius，在 `Z` 上 x^1 系数是 128）。所以域上的「证伪」可采信。
 //!
 //! # 为什么不是 `equiv --poly`
 //!
@@ -13,14 +17,13 @@
 //!
 //! # 三条不变量
 //!
-//! 1. 判定一出来就**当场自检**：走独立检查器复算，复算不上就报内部不一致，
-//!    而不是把结论打印出去；
+//! 1. 判定一出来就**当场自检**：走独立检查器复算，复算不上就报内部不一致，不打印结论；
 //! 2. `--cert` 写出的证书**自包含**（后端、域、表达式原文、模数、余式表），
 //!    `--check` 只读这一份文件就能复核，不依赖任何内存状态；
 //! 3. 退出码：`0` 证成、`2` 证伪、`1` 判不了或输入有错——与 `equiv` 的 0/2 对齐。
 
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
@@ -32,38 +35,34 @@ use trit_mdd::{
 
 use crate::output::Format;
 
+mod cli;
+mod int;
 mod source;
+
+pub(crate) use cli::ProveArgs;
 
 use source::{fmt_poly2, fmt_poly3, join_moduli, parse_source, parse_u16, to_poly2, to_poly3};
 
-/// `prove` 的参数。
-pub(crate) struct ProveOptions {
-    /// 用 `GF(2^k)[x]` 后端（默认 `GF(3)[x]`）。
-    pub(crate) gf2: bool,
-    /// `GF(2^k)` 的 `k`；省略为 8。
-    pub(crate) width: Option<u8>,
-    /// 显式指定 `GF(2^k)` 的约简多项式（十六进制，如 `0x11b`）。
-    pub(crate) modulus: Option<String>,
-    /// 残数预算：`GF(3)` 是模数总次数下限，`GF(2^k)` 是线性模数个数。
-    pub(crate) budget: Option<usize>,
-    /// 输出格式。
-    pub(crate) format: Format,
-    /// 把证书写到这个文件。
-    pub(crate) cert: Option<PathBuf>,
-}
-
 /// `prove` 的入口。
-pub(crate) fn cmd_prove(left: &str, right: &str, opts: ProveOptions) -> Result<()> {
-    if opts.gf2 {
-        run_gf2(left, right, &opts)
+pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
+    if let Some(path) = &args.check {
+        return cmd_check(path, args.format);
+    }
+    let (Some(left), Some(right)) = (&args.left, &args.right) else {
+        bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>");
+    };
+    if args.int {
+        int::run_int(left, right, args)
+    } else if args.gf2 {
+        run_gf2(left, right, args)
     } else {
-        run_gf3(left, right, &opts)
+        run_gf3(left, right, args)
     }
 }
 
 // ---------------------------------------------------------------- GF(3) 后端
 
-fn run_gf3(left: &str, right: &str, opts: &ProveOptions) -> Result<()> {
+fn run_gf3(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = to_poly3(&parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?)?;
     let rhs = to_poly3(&parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?)?;
     let need = degree_bound(&lhs, &rhs);
@@ -161,8 +160,8 @@ fn run_gf3(left: &str, right: &str, opts: &ProveOptions) -> Result<()> {
 
 // ------------------------------------------------------------- GF(2^k) 后端
 
-fn run_gf2(left: &str, right: &str, opts: &ProveOptions) -> Result<()> {
-    let width = opts.width.unwrap_or(8);
+fn run_gf2(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
+    let width = opts.width;
     let field = match opts.modulus.as_deref() {
         Some(text) => {
             let modulus = parse_u16(text).with_context(|| format!("约简多项式 {text:?}"))?;
@@ -317,7 +316,8 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
     match backend {
         "gf3" => check_gf3(&value, lhs_src, rhs_src, verdict, format),
         "gf2" => check_gf2(&value, lhs_src, rhs_src, verdict, format),
-        other => bail!("未知后端 {other:?}，可选 gf3 / gf2"),
+        "z" => int::check_z(&value, lhs_src, rhs_src, verdict, format),
+        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z"),
     }
 }
 
@@ -540,7 +540,7 @@ fn poly2_from_json_list(field: Gf2, value: &Value) -> Result<Vec<Poly2>> {
         .collect()
 }
 
-fn emit(value: &Value, text: &str, opts: &ProveOptions) -> Result<()> {
+fn emit(value: &Value, text: &str, opts: &ProveArgs) -> Result<()> {
     let rendered = serde_json::to_string_pretty(value)?;
     if let Some(path) = &opts.cert {
         // 走 fsguard：证书路径可能指到符号链接，裸 `fs::write` 会写穿到包外。

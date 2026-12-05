@@ -1300,7 +1300,7 @@
     },
     {
       "file": "crates/trit-cli/src/main.rs",
-      "lines": 787
+      "lines": 734
     },
     {
       "file": "crates/trit-cli/src/netlist_io.rs",
@@ -1313,6 +1313,14 @@
     {
       "file": "crates/trit-cli/src/prove.rs",
       "lines": 555
+    },
+    {
+      "file": "crates/trit-cli/src/prove/cli.rs",
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-cli/src/prove/int.rs",
+      "lines": 249
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
@@ -1345,6 +1353,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cmd.rs",
       "lines": 146
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_int_cmd.rs",
+      "lines": 100
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",
@@ -3509,6 +3521,14 @@
     {
       "file": "crates/trit-mdd/src/gf2.rs",
       "lines": 657
+    },
+    {
+      "file": "crates/trit-mdd/src/intexpr.rs",
+      "lines": 192
+    },
+    {
+      "file": "crates/trit-mdd/src/intpoly.rs",
+      "lines": 268
     },
     {
       "file": "crates/trit-mdd/src/lib.rs",

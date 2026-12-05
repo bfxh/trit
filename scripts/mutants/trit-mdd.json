@@ -94,5 +94,21 @@
   "new": "    if false {",
   "pkg": "trit-mdd",
   "filter": "tampered_certificate_is_rejected"
+ },
+ {
+  "name": "intpoly: 快速幂不跳最后一次平方",
+  "file": "crates/trit-mdd/src/intpoly.rs",
+  "old": "            if remaining > 0 {\n                square = square.mul(&square)?;\n            }",
+  "new": "            if true {\n                square = square.mul(&square)?;\n            }",
+  "pkg": "trit-mdd",
+  "filter": "pow_skips_pointless_last_square"
+ },
+ {
+  "name": "intpoly: 首个差异忽略较长一侧的尾部",
+  "file": "crates/trit-mdd/src/intpoly.rs",
+  "old": "    pub fn first_difference(&self, other: &Self) -> Option<(usize, i128, i128)> {\n        let len = self.coeffs.len().max(other.coeffs.len());",
+  "new": "    pub fn first_difference(&self, other: &Self) -> Option<(usize, i128, i128)> {\n        let len = self.coeffs.len().min(other.coeffs.len());",
+  "pkg": "trit-mdd",
+  "filter": "difference_locates_first_mismatch"
  }
 ]

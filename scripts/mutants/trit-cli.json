@@ -30,5 +30,13 @@
   "new": "    emit(&json, &text, opts)?;\n    Ok(())\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
   "pkg": "trit-cli",
   "filter": "gf3_false_identity_is_refuted_with_exit_two"
+ },
+ {
+  "name": "prove --int: --check 不比对展开系数",
+  "file": "crates/trit-cli/src/prove/int.rs",
+  "old": "            if recomputed_lhs.coeffs() != recorded_lhs.as_slice() {",
+  "new": "            if false {",
+  "pkg": "trit-cli",
+  "filter": "int_certificate_roundtrips_and_rejects_tampering"
  }
 ]

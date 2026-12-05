@@ -342,7 +342,9 @@ cargo run --release -p trit-cli -- equiv --bdd "a & (b | c)" "(a & b) | (a & c)"
 cargo run --release -p trit-cli -- quantify "a | !a" --vars a --kind forall
 cargo run --release -p trit-cli -- verify examples/policy.json
 cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # GF(3)[x]
+cargo run --release -p trit-cli -- prove --int "(x+1)^2" "x^2+2*x+1"              # Z[x]，整数恒等
 cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"              # GF(2^8)[x]，不展开
+cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"              # 证伪：x 的系数是 128
 cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
 cargo run --release -p trit-cli -- prove --check cert.json                     # 只读证书复算
 ```
@@ -350,9 +352,12 @@ cargo run --release -p trit-cli -- prove --check cert.json                     #
 `--algebra` / `-a` 选 `kleene`（默认）、`lukasiewicz`、`bochvar`；不等价退出码为 `2`。
 穷举默认在 >18 变量时报错并提示 `--symbolic`（`--max-vars N` 可调）。
 
-`prove` 判的是**多项式环**上的恒等式，不是布尔等价：`GF(3)[x]` 用平衡三进制系数
-（`2` 归一成 `-1`），`--gf2` 走 `GF(2^k)[x]`（`k ≤ 8`，`--width` / `--modulus` 可调）。
-两侧表达式保持**未展开**，`^` 在商环里走快速幂，所以 `(x+1)^128` 不需要 129 项。
+`prove` 判的是**多项式环**上的恒等式，不是布尔等价：`--int` 走 `Z[x]`，直接展开比系数；
+`GF(3)[x]` 用平衡三进制系数（`2` 归一成 `-1`）；`--gf2` 走 `GF(2^k)[x]`（`k ≤ 8`，
+`--width` / `--modulus` 可调）。三者强弱是**单向**的：`Z[x]` 上成立推得出每个有限域上成立，
+反过来不行——`(x+1)^128 ≡ x^128+1` 在 `GF(2)` 上是 Frobenius，在整数上 `x` 的系数就是 128。
+有限域后端保持**未展开**，`^` 在商环里走快速幂，所以 `(x+1)^128` 不需要 129 项；
+`--int` 必须展开，系数一旦越过 `i128` 就报 `Unknown` 并提示换后端，不猜。
 退出码 `0` 证成、`2` 证伪、`1` 判不了；`--cert` 写出的证书自包含，`--check` 只读它复算。
 
 ## 二进制 ↔ 三值：零开销
