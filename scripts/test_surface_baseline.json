@@ -102,6 +102,7 @@
   "script/mutation_sweep.py": 1,
   "script/n1_tables.py": 0,
   "script/oops.py": 1,
+  "script/output_write_gate.py": 1,
   "script/package_publishable.py": 1,
   "script/parity_scan.py": 1,
   "script/pr_hygiene.py": 1,
