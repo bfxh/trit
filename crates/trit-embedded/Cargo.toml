@@ -1,0 +1,18 @@
+[package]
+name = "trit-embedded"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "no_std 三值推理内核：5-trit 打包、tryte GEMV、调用方 scratch"
+
+[features]
+default = []
+std = ["trit-core/std"]
+
+[dependencies]
+trit-core = { path = "../trit-core", version = "0.12.0", default-features = false }
+
+[dev-dependencies]
+trit-core = { path = "../trit-core", version = "0.12.0", features = ["alloc"] }
