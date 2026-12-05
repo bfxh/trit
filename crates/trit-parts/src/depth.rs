@@ -152,7 +152,7 @@ impl DepthHead {
         for ((w, m), d) in self.w.iter().zip(self.mu.iter()).zip(self.sd.iter()) {
             s.push_str(&format!("{w} {m} {d}\n"));
         }
-        std::fs::write(path, s)
+        trit_fsguard::save::write(path, &s, "深度模型").map_err(std::io::Error::other)
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
