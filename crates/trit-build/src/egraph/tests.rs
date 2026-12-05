@@ -125,40 +125,4 @@ fn nodes_limit_marks_the_run_unsaturated() {
     assert!(!report.saturated, "触到节点上限不能声称饱和");
 }
 
-#[test]
-fn cost_model_chooses_a_different_expression() {
-    // A：5 个节点、2 个门；B：3 个节点、3 个门（等价/蕴含按多门算）。
-    // 节点模型选 B，门模型选 A——这正是「有代价模型」与「只数节点」的差别。
-    let a = Parser::parse("(a & b) & c").unwrap();
-    let b = Parser::parse("a <=> b").unwrap();
-    let mut graph = EGraph::new();
-    let left = graph.add(&a);
-    let right = graph.add(&b);
-    graph.union(left, right);
-    let (by_nodes, nodes_cost, _) = graph.extract(left, CostModel::Nodes);
-    let (by_gates, gates_cost, _) = graph.extract(left, CostModel::Gates);
-    assert_eq!(by_nodes.to_infix(), "(a ≡ b)", "节点数 3 < 5");
-    assert_eq!(by_gates.to_infix(), "((a ∧ b) ∧ c)", "门数 2 < 3");
-    assert_eq!(nodes_cost, 3);
-    assert_eq!(gates_cost, 2);
-}
-
-#[test]
-fn report_cost_matches_the_model() {
-    let expr = Parser::parse("a => b").unwrap();
-    for model in [CostModel::Nodes, CostModel::Gates] {
-        let report = rewrite_with(
-            &expr,
-            Algebra::Kleene,
-            RewriteOptions {
-                cost: model,
-                ..RewriteOptions::default()
-            },
-        );
-        assert_eq!(
-            (report.cost, report.nodes),
-            expr_stats(&report.expr, model),
-            "{model:?} 的报告代价必须与表达式重算一致"
-        );
-    }
-}
+mod models;

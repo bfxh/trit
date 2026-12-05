@@ -3,8 +3,8 @@
   "sites": {
     "crates/trit-build/src/direct/verify.rs\tfs::write(&driver_path, driver_source(vars.len()))": 1,
     "crates/trit-build/src/store/stream.rs\tFile::create(&tmp).with_context(|| format!(\"创建临时产物 {} 失败\", tmp.display()))?;": 1,
-    "crates/trit-build/src/store/stream.rs\tfs::write(&tmp, bytes).with_context(|| {": 1,
     "crates/trit-build/src/store/stream.rs\tlet output = File::create(&gz_tmp)": 1,
+    "crates/trit-build/src/store/stream/atomic.rs\tfs::write(&tmp, bytes).with_context(|| {": 1,
     "crates/trit-core/src/fingerprint.rs\tstd::fs::write(&p, &data).unwrap();": 1,
     "crates/trit-data/src/bin/trit_data/commands/label.rs\tstd::fs::write(csv_path, csv).unwrap_or_else(|e| die(&e.to_string()));": 1,
     "crates/trit-data/src/bin/trit_data/commands/pipeline_diff.rs\tstd::fs::write(dir.join(name), body).unwrap();": 1,

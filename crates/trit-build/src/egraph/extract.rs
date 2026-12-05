@@ -13,15 +13,13 @@ impl EGraph {
             Kind::Var(_) | Kind::Const(_) => Some((model.leaf(), 1)),
             Kind::Not(child) => best
                 .get(&self.root(*child))
-                .map(|(cost, nodes)| (cost.saturating_add(model.not()), nodes + 1)),
+                .map(|(cost, nodes)| (model.with_not(*cost), nodes + 1)),
             Kind::Bin(op, left, right) => {
                 let (left, right) = (self.root(*left), self.root(*right));
                 let (left_cost, left_nodes) = *best.get(&left)?;
                 let (right_cost, right_nodes) = *best.get(&right)?;
                 Some((
-                    left_cost
-                        .saturating_add(right_cost)
-                        .saturating_add(model.op(*op)),
+                    model.with_bin(*op, left_cost, right_cost),
                     left_nodes + right_nodes + 1,
                 ))
             }

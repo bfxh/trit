@@ -224,7 +224,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts.rs",
-      "lines": 16
+      "lines": 15
     },
     {
       "file": "crates/trit-build/src/artifacts/backend.rs",
@@ -232,11 +232,23 @@
     },
     {
       "file": "crates/trit-build/src/artifacts/emit.rs",
-      "lines": 101
+      "lines": 100
+    },
+    {
+      "file": "crates/trit-build/src/artifacts/emit/write_out.rs",
+      "lines": 62
+    },
+    {
+      "file": "crates/trit-build/src/artifacts/lookup.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-build/src/artifacts/tables.rs",
-      "lines": 98
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-build/src/artifacts/tables/tests.rs",
+      "lines": 121
     },
     {
       "file": "crates/trit-build/src/artifacts/text.rs",
@@ -248,7 +260,7 @@
     },
     {
       "file": "crates/trit-build/src/bitplan.rs",
-      "lines": 435
+      "lines": 432
     },
     {
       "file": "crates/trit-build/src/build.rs",
@@ -259,12 +271,20 @@
       "lines": 96
     },
     {
+      "file": "crates/trit-build/src/build/verify_c.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-build/src/cache/hit.rs",
       "lines": 36
     },
     {
       "file": "crates/trit-build/src/cache/mod.rs",
       "lines": 4
+    },
+    {
+      "file": "crates/trit-build/src/cache_cli.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-build/src/decode/mod.rs",
@@ -596,23 +616,43 @@
     },
     {
       "file": "crates/trit-build/src/egraph.rs",
-      "lines": 626
+      "lines": 606
     },
     {
       "file": "crates/trit-build/src/egraph/cost.rs",
-      "lines": 115
+      "lines": 113
+    },
+    {
+      "file": "crates/trit-build/src/egraph/cost/stats.rs",
+      "lines": 35
     },
     {
       "file": "crates/trit-build/src/egraph/extract.rs",
-      "lines": 131
+      "lines": 129
+    },
+    {
+      "file": "crates/trit-build/src/egraph/index.rs",
+      "lines": 110
+    },
+    {
+      "file": "crates/trit-build/src/egraph/ir.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-build/src/egraph/tests.rs",
-      "lines": 164
+      "lines": 128
     },
     {
       "file": "crates/trit-build/src/egraph/tests/bench.rs",
-      "lines": 62
+      "lines": 9
+    },
+    {
+      "file": "crates/trit-build/src/egraph/tests/bench/cases.rs",
+      "lines": 98
+    },
+    {
+      "file": "crates/trit-build/src/egraph/tests/models.rs",
+      "lines": 95
     },
     {
       "file": "crates/trit-build/src/egraph/tests/random_diff.rs",
@@ -640,11 +680,19 @@
     },
     {
       "file": "crates/trit-build/src/main.rs",
-      "lines": 556
+      "lines": 526
     },
     {
       "file": "crates/trit-build/src/parallel.rs",
-      "lines": 364
+      "lines": 268
+    },
+    {
+      "file": "crates/trit-build/src/parallel/dry_run.rs",
+      "lines": 34
+    },
+    {
+      "file": "crates/trit-build/src/parallel/job.rs",
+      "lines": 99
     },
     {
       "file": "crates/trit-build/src/parallel/prefer.rs",
@@ -668,7 +716,11 @@
     },
     {
       "file": "crates/trit-build/src/store/stream.rs",
-      "lines": 138
+      "lines": 137
+    },
+    {
+      "file": "crates/trit-build/src/store/stream/atomic.rs",
+      "lines": 17
     },
     {
       "file": "crates/trit-build/src/store/stream_hash.rs",
@@ -681,6 +733,14 @@
     {
       "file": "crates/trit-build/src/verilog.rs",
       "lines": 137
+    },
+    {
+      "file": "crates/trit-build/tests/artifact_matrix.rs",
+      "lines": 199
+    },
+    {
+      "file": "crates/trit-build/tests/artifact_matrix/heavy.rs",
+      "lines": 7
     },
     {
       "file": "crates/trit-build/tests/build.rs",
@@ -724,11 +784,27 @@
     },
     {
       "file": "crates/trit-build/tests/cli_contract.rs",
-      "lines": 243
+      "lines": 226
+    },
+    {
+      "file": "crates/trit-build/tests/cli_contract/cost_flags.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-build/tests/common/mod.rs",
       "lines": 118
+    },
+    {
+      "file": "crates/trit-build/tests/compressed_text.rs",
+      "lines": 79
+    },
+    {
+      "file": "crates/trit-build/tests/compressed_text/deterministic.rs",
+      "lines": 46
+    },
+    {
+      "file": "crates/trit-build/tests/cost_models.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-build/tests/direct_c.rs",
@@ -817,6 +893,10 @@
     {
       "file": "crates/trit-build/tests/m3/bit_parallel.rs",
       "lines": 17
+    },
+    {
+      "file": "crates/trit-build/tests/manifest_compress.rs",
+      "lines": 37
     },
     {
       "file": "crates/trit-build/tests/manifest_lean.rs",
