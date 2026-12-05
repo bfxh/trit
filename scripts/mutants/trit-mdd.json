@@ -62,5 +62,37 @@
   "new": "    if false {\n        return Err(CertError::DegreeBound { need, have });\n    }",
   "pkg": "trit-mdd",
   "filter": "tampered_residue_certificate_is_rejected"
+ },
+ {
+  "name": "gf2: 乘法不回卷约简多项式",
+  "file": "crates/trit-mdd/src/gf2.rs",
+  "old": "            if carry {\n                left ^= low_modulus;\n            }",
+  "new": "            if false {\n                left ^= low_modulus;\n            }",
+  "pkg": "trit-mdd",
+  "filter": "aes_field_multiplication_matches_known_vectors"
+ },
+ {
+  "name": "gf2: 跳过互素校验",
+  "file": "crates/trit-mdd/src/gf2.rs",
+  "old": "                if Poly2::gcd(modulus, other)?.degree() != Some(0) {",
+  "new": "                if false {",
+  "pkg": "trit-mdd",
+  "filter": "plan_rejects_non_coprime_moduli"
+ },
+ {
+  "name": "expr2: 次数上界少算一",
+  "file": "crates/trit-mdd/src/expr2.rs",
+  "old": "    lhs.degree_bound().max(rhs.degree_bound()) + 1",
+  "new": "    lhs.degree_bound().max(rhs.degree_bound())",
+  "pkg": "trit-mdd",
+  "filter": "insufficient_degree_reports_unknown"
+ },
+ {
+  "name": "expr2: 证书检查不比余式表",
+  "file": "crates/trit-mdd/src/expr2.rs",
+  "old": "    if lhs_res != cert.lhs_res || rhs_res != cert.rhs_res {",
+  "new": "    if false {",
+  "pkg": "trit-mdd",
+  "filter": "tampered_certificate_is_rejected"
  }
 ]

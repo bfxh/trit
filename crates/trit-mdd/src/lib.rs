@@ -12,7 +12,7 @@
 //!    路径长度直接减半；
 //! 3. **反例免费**：差集图取一条路径就是反例，逐层展开回全局赋值。
 //!
-//! 算术恒等式走另一条路（[`residue`]）：`GF(3)[x]` 上若干两两互素的模多项式，
+//! 算术恒等式走另外两条路（[`residue`] / [`gf2`]）：`GF(3)[x]` 与 `GF(2^k)[x]` 上若干两两互素的模多项式，
 //! 投影后逐模比较，总次数超过次数上界即恒等——CRT 唯一性给的是**确定性**论证。
 //!
 //! # 证书
@@ -32,8 +32,11 @@
 pub mod cert;
 pub mod domain;
 pub mod expr;
+pub mod expr2;
+pub mod gf2;
 pub mod mdd;
 pub mod residue;
+mod witness;
 
 pub use cert::{
     AssignmentWitness, CertError, Certificate, IdenticalCert, Refutation, ResidueCert,
@@ -42,14 +45,19 @@ pub use cert::{
 };
 pub use domain::{DomainError, Level, Packing, SlotRadix};
 pub use expr::PolyExpr;
+pub use expr2::{
+    Cert2Error, Poly2Expr, ResidueCert2, Unknown2, Verdict2, prove_poly2_identity,
+    verify_residue_cert2,
+};
+pub use gf2::{DEFAULT_MODULI, Gf2, Gf2Error, Plan2, Poly2};
 pub use mdd::{BinOp, Mdd, MddError, NodeId};
 pub use residue::{ModulusPlan, Poly, ResidueError};
 
 use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;
 use trit_core::value::Ternary;
-use trit_eval::{Assignment, eval};
 
+use witness::{backend_reason, refute_witness};
 /// 判定预算。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Config {
@@ -230,44 +238,4 @@ pub fn prove_poly_identity(lhs: &PolyExpr, rhs: &PolyExpr, plan: &ModulusPlan) -
         lhs_res,
         rhs_res,
     }))
-}
-
-fn backend_reason(error: &MddError) -> UnknownReason {
-    match error {
-        MddError::Budget { limit } => UnknownReason::NodeBudget { limit: *limit },
-        other => UnknownReason::Backend(other.to_string()),
-    }
-}
-
-fn refute_witness(
-    mdd: &Mdd,
-    diff: NodeId,
-    lhs: &Expr,
-    rhs: &Expr,
-    alg: Algebra,
-) -> Result<AssignmentWitness, UnknownReason> {
-    let digits = mdd
-        .witness_to(diff, Ternary::True)
-        .ok_or_else(|| UnknownReason::Backend("差集取不到 True 路径".to_string()))?;
-    let values = mdd
-        .packing()
-        .flatten(&digits)
-        .map_err(|error| UnknownReason::Backend(error.to_string()))?;
-    let vars = mdd.packing().vars().to_vec();
-    let mut assignment = Assignment::new();
-    for (name, value) in vars.iter().zip(&values) {
-        assignment.set(name.clone(), *value);
-    }
-    let left = eval(lhs, &assignment, alg);
-    let right = eval(rhs, &assignment, alg);
-    if left == right {
-        // MDD 说不同、原表达式说相同：宁可报 Unknown，也不发假反例。
-        return Err(UnknownReason::Backend("反例复核不一致".to_string()));
-    }
-    Ok(AssignmentWitness {
-        vars,
-        values,
-        lhs: left,
-        rhs: right,
-    })
 }
