@@ -1300,11 +1300,23 @@
     },
     {
       "file": "crates/trit-cli/src/main.rs",
-      "lines": 796
+      "lines": 787
+    },
+    {
+      "file": "crates/trit-cli/src/netlist_io.rs",
+      "lines": 81
     },
     {
       "file": "crates/trit-cli/src/output.rs",
       "lines": 241
+    },
+    {
+      "file": "crates/trit-cli/src/prove.rs",
+      "lines": 555
+    },
+    {
+      "file": "crates/trit-cli/src/prove/source.rs",
+      "lines": 334
     },
     {
       "file": "crates/trit-cli/src/timeout.rs",
@@ -1329,6 +1341,10 @@
     {
       "file": "crates/trit-cli/tests/exact.rs",
       "lines": 80
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cmd.rs",
+      "lines": 146
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",
