@@ -96,7 +96,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 
 | crate | 内容 |
 |---|---|
-稳定 API（可发布到 crates.io，**26 个**）：
+稳定 API（对外承诺的子集，**25 个**，均可发布到 crates.io）：
 
 | crate | 内容 |
 |---|---|
@@ -120,7 +120,6 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-mmap` | 只读文件映射：Unix `mmap` / Windows `CreateFileMapping` |
 | `trit-mv` | 有限 MV-代数（Łukasiewicz 链）与 t-norm 族 |
 | `trit-num` | 数值原语：补偿求和、Welford、最小二乘/岭回归、中位数与缺失插补 |
-| `trit-orch` | 三值准入与当前快照的可派发批次选择 |
 | `trit-policy` | 三值决策表的构建期验证 |
 | `trit-sat` | dual-rail + SAT 等价判定与反例 |
 | `trit-schedule` | 三值依赖的静态 DAG 调度（True/False/Unknown） |

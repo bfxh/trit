@@ -358,6 +358,10 @@ jobs:
         run: python3 scripts/layers.py --self-test
       - name: Layers (every crate placed, dependencies point down)
         run: python3 scripts/layers.py
+      - name: Readme crates self-test (count / missing / publish=false / duplicate counterexamples)
+        run: python3 scripts/readme_crates.py --self-test
+      - name: Readme crates (stable-API table matches crates/ and publishable)
+        run: python3 scripts/readme_crates.py
       - name: Handoff snapshot self-test (sanitizer + missing-file counterexamples)
         run: python3 scripts/sync_handoff_snapshot.py --self-test
       - name: Tech collide self-test (positive + counterexamples)
