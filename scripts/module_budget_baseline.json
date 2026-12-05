@@ -3487,8 +3487,16 @@
       "lines": 131
     },
     {
+      "file": "crates/trit-mdd/src/expr2.rs",
+      "lines": 255
+    },
+    {
+      "file": "crates/trit-mdd/src/gf2.rs",
+      "lines": 657
+    },
+    {
       "file": "crates/trit-mdd/src/lib.rs",
-      "lines": 273
+      "lines": 241
     },
     {
       "file": "crates/trit-mdd/src/mdd.rs",
@@ -3497,6 +3505,14 @@
     {
       "file": "crates/trit-mdd/src/residue.rs",
       "lines": 493
+    },
+    {
+      "file": "crates/trit-mdd/src/witness.rs",
+      "lines": 57
+    },
+    {
+      "file": "crates/trit-mdd/tests/gf2_proof.rs",
+      "lines": 209
     },
     {
       "file": "crates/trit-mdd/tests/proof.rs",

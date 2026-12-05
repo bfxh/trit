@@ -116,7 +116,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-immune` | 免疫系统核心：`{-1,0,+1}` 裁决 + DeltaDB 式因果 DAG（K3） |
 | `trit-ir` | 三值表达式的 DAG IR 与 pass 框架（CSE + 双 oracle 等价验证） |
 | `trit-learn` | 三值训练原语与神经组件：量化、STE 三变体、scale 梯度；批量 QAT 全连接层、损失/激活/优化器（实验层共用） |
-| `trit-mdd` | 多值决策图（多进制打包）+ GF(3)[x] 多模数残数：三值等价判定与算术恒等式，产出可复算证书 |
+| `trit-mdd` | 多值决策图（多进制打包）+ GF(3)[x] / GF(2^k)[x] 多模数残数：三值等价判定与算术/编码恒等式，产出可复算证书 |
 | `trit-mmap` | 只读文件映射：Unix `mmap` / Windows `CreateFileMapping` |
 | `trit-mv` | 有限 MV-代数（Łukasiewicz 链）与 t-norm 族 |
 | `trit-num` | 数值原语：补偿求和、Welford、最小二乘/岭回归、中位数与缺失插补 |
