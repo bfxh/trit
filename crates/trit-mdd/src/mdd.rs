@@ -32,7 +32,7 @@ const TERMINALS: usize = 3;
 
 /// 二元运算。
 ///
-/// 前五个与 [`Algebra`] 的语义一一对应（和 [`trit_eval::eval`] 同源），
+/// 前五个与 [`Algebra`] 的语义一一对应（和 [`trit_eval::eval()`] 同源），
 /// 后两个是验证专用：`Same` 值相等给 `True`，`Diff` 值不等给 `True`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BinOp {

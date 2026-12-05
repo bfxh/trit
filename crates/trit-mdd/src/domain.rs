@@ -16,7 +16,7 @@
 //!
 //! - **层内序号**（`digit`）按混合进制：第 0 个槽位权重 1，依次累乘；槽位取值顺序
 //!   用 [`Ternary::index`]（`False = 0, Unknown = 1, True = 2`）。
-//! - **全局赋值编号**沿用 [`trit_eval::assignment_index`]（`False = 0, True = 1,
+//! - **全局赋值编号**沿用 [`trit_eval::assignment_index()`]（`False = 0, True = 1,
 //!   Unknown = 2`，基 3，第一个变量最低位）。两套编号通过 [`Packing::to_index`] /
 //!   [`Packing::from_index`] 转换，任何地方都不混用。
 
