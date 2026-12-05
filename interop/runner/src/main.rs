@@ -1,7 +1,7 @@
 //! Conformance runner for the trit interop golden vectors.
 //!
-//! This is an independent implementation of `interop/spec/v0.md`; it does not
-//! depend on the main `trit` Rust workspace. Usage:
+//! Stable profiles are independent implementations. Only the experimental bulk
+//! profile calls the production `TriVec` read path. Usage:
 //!
 //! ```text
 //! cd interop/runner
@@ -12,24 +12,41 @@
 //! ```
 
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+
+mod bridge;
+mod bulk;
+mod stress;
 
 const SPEC_VERSION: &str = "0.1.0";
-const FILES: [&str; 6] = [
+const FILES: [&str; 7] = [
     "k3.json",
     "k3_bitplane.json",
     "kgate.json",
     "pack5.json",
     "belnap4.json",
     "belnap4_bitplane.json",
+    "bulk.json",
 ];
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--bulk-random") {
+        let args: Vec<_> = std::env::args_os().skip(2).collect();
+        let [lean] = args.as_slice() else {
+            eprintln!("--bulk-random requires the tritLean executable");
+            std::process::exit(2)
+        };
+        if let Err(e) = stress::compare(lean.as_ref()) {
+            eprintln!("FAIL bulk random: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let (dir, bridge_path, profiles) = parse_args();
     if let Some(path) = bridge_path {
-        let ok = check_bridge(&dir, &path, profiles.as_ref());
+        let ok = bridge::check_bridge(&dir, &path, profiles.as_ref());
         std::process::exit(if ok { 0 } else { 1 });
     }
     let mut total = 0usize;
@@ -137,156 +154,6 @@ fn parse_args() -> (PathBuf, Option<PathBuf>, Option<HashSet<String>>) {
     (dir, bridge, profiles)
 }
 
-fn check_bridge(dir: &Path, bridge_path: &Path, profiles: Option<&HashSet<String>>) -> bool {
-    if let Some(want) = profiles {
-        if want.is_empty() {
-            eprintln!("bridge: --profiles is empty");
-            return false;
-        }
-    }
-    let text = match fs::read_to_string(bridge_path) {
-        Ok(t) => t,
-        Err(e) => {
-            eprintln!("bridge: cannot read {}: {e}", bridge_path.display());
-            return false;
-        }
-    };
-    let mut actual: HashMap<String, Value> = HashMap::new();
-    for (line_no, line) in text.lines().enumerate() {
-        if line.trim().is_empty() {
-            continue;
-        }
-        let v: Value = match serde_json::from_str(line) {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("bridge: line {} invalid JSON: {e}", line_no + 1);
-                return false;
-            }
-        };
-        let id = match v.get("id").and_then(Value::as_str) {
-            Some(id) => id.to_string(),
-            None => {
-                eprintln!("bridge: line {} missing id", line_no + 1);
-                return false;
-            }
-        };
-        if actual.insert(id.clone(), v).is_some() {
-            eprintln!("bridge: duplicate id {id}");
-            return false;
-        }
-    }
-
-    let mut golden_ids = HashSet::new();
-    let mut checked_profiles = HashSet::new();
-    let mut total = 0usize;
-    let mut passed = 0usize;
-    let mut failed = 0usize;
-
-    for file in FILES {
-        let path = dir.join(file);
-        let text = match fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) => {
-                eprintln!("bridge: cannot read {}: {e}", path.display());
-                failed += 1;
-                continue;
-            }
-        };
-        let root: Value = match serde_json::from_str(&text) {
-            Ok(v) => v,
-            Err(e) => {
-                eprintln!("bridge: {file} invalid JSON: {e}");
-                failed += 1;
-                continue;
-            }
-        };
-        if root.get("spec_version").and_then(Value::as_str) != Some(SPEC_VERSION) {
-            eprintln!("bridge: {file} spec_version mismatch");
-            failed += 1;
-            continue;
-        }
-        let profile = match root.get("profile").and_then(Value::as_str) {
-            Some(p) => p,
-            None => {
-                eprintln!("bridge: {file} missing profile");
-                failed += 1;
-                continue;
-            }
-        };
-        if let Some(want) = profiles {
-            if !want.contains(profile) {
-                continue;
-            }
-            checked_profiles.insert(profile.to_string());
-        }
-        let vectors = match root.get("vectors").and_then(Value::as_array) {
-            Some(v) => v,
-            None => {
-                eprintln!("bridge: {file} missing vectors");
-                failed += 1;
-                continue;
-            }
-        };
-        for vector in vectors {
-            total += 1;
-            let id = vector
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or("<missing-id>");
-            golden_ids.insert(id.to_string());
-            let line = match actual.get(id) {
-                Some(v) => v,
-                None => {
-                    failed += 1;
-                    eprintln!("FAIL bridge missing {id}");
-                    continue;
-                }
-            };
-            let ok = match (vector.get("expected"), vector.get("expect_error")) {
-                (Some(expected), None) => {
-                    line.get("expected").is_some_and(|value| value == expected)
-                }
-                (None, Some(expected_error)) => {
-                    let want = expected_error.as_str().unwrap_or("");
-                    line.get("error").and_then(Value::as_str) == Some(want)
-                }
-                _ => false,
-            };
-            if ok {
-                passed += 1;
-            } else {
-                failed += 1;
-                eprintln!("FAIL bridge {id}: golden={vector} actual={line}");
-            }
-        }
-    }
-
-    if let Some(want) = profiles {
-        let mut missing: Vec<&String> = want
-            .iter()
-            .filter(|p| !checked_profiles.contains(*p))
-            .collect();
-        missing.sort();
-        for profile in missing {
-            failed += 1;
-            eprintln!("bridge: profile {profile} has no vector file");
-        }
-    }
-
-    for id in actual.keys() {
-        if !golden_ids.contains(id) {
-            failed += 1;
-            eprintln!("FAIL bridge extra {id}");
-        }
-    }
-
-    println!(
-        "bridge: {passed}/{total} pass, {failed} fail, {} lines",
-        actual.len()
-    );
-    failed == 0
-}
-
 fn check_vector(profile: &str, encoding: &str, v: &Value) -> Result<(), String> {
     let op = v
         .get("op")
@@ -317,6 +184,7 @@ fn check_vector(profile: &str, encoding: &str, v: &Value) -> Result<(), String> 
 
 fn run(profile: &str, encoding: &str, op: &str, input: &Value, v: &Value) -> Result<Value, String> {
     match profile {
+        "bulk" => bulk::run(encoding, op, input),
         "k3" => run_k3(encoding, op, input),
         "kgate" => run_kgate(op, input),
         "pack5" => run_pack5(op, input, v),

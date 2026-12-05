@@ -126,6 +126,7 @@
   "script/split.py": 1,
   "script/sync_handoff_snapshot.py": 1,
   "script/task_card_lint.py": 1,
+  "script/task_evidence.py": 0,
   "script/tech_collide.py": 1,
   "script/test_surface.py": 1,
   "script/train_ffn.py": 0,
