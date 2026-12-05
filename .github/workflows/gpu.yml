@@ -4,16 +4,20 @@ name: GPU
 # 只能跑 WARP 软件后端；完整 n=12 穷举在软件后端上没有测量价值。
 #
 # PR 默认不跑：self-hosted runner 执行的是 PR 代码，必须由维护者手动打
-# `gpu` 标签作为信任信号；push 到 main 和手动 dispatch 也跑，保证基线不烂。
+# `gpu` 标签作为信任信号。
+#
+# 目前仓库还没有注册任何 self-hosted runner（0 台），所以 `push` 触发暂时关闭：
+# 否则每次 main 动到 trit-count 都会攒一条永远 queued 的 run。注册好带
+# `self-hosted` + `windows` + `gpu` 标签的 runner 之后，把下面的 `push:` 段恢复。
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "crates/trit-count/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/gpu.yml"
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "crates/trit-count/**"
+  #     - "Cargo.toml"
+  #     - "Cargo.lock"
+  #     - ".github/workflows/gpu.yml"
   pull_request:
     types: [labeled]
     paths:
