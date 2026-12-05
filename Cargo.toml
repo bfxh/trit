@@ -28,6 +28,7 @@ members = [
     "crates/trit-build",
     "crates/trit-redteam",
     "crates/trit-bdd",
+    "crates/trit-mdd",
     "crates/trit-policy",
     "crates/trit-fmt",
     "crates/trit-belnap",
@@ -73,6 +74,7 @@ trit-eval = { path = "crates/trit-eval", version = "0.12.0" }
 trit-sat = { path = "crates/trit-sat", version = "0.12.0" }
 trit-circuit = { path = "crates/trit-circuit", version = "0.12.0", default-features = false }
 trit-bdd = { path = "crates/trit-bdd", version = "0.12.0" }
+trit-mdd = { path = "crates/trit-mdd", version = "0.12.0" }
 trit-bench = { path = "crates/trit-bench", version = "0.12.0" }
 trit-fuzz = { path = "crates/trit-fuzz", version = "0.12.0" }
 trit-count = { path = "crates/trit-count", version = "0.12.0" }
