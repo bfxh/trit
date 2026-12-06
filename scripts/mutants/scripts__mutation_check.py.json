@@ -146,7 +146,7 @@
   {
     "name": "mutation-check: 未点名仍算抓住（环境坏了门照样报全绿）",
     "file": "scripts/mutation_check.py",
-    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed)",
+    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed - lock_waits)",
     "new": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -155,7 +155,7 @@
   {
     "name": "mutation-check: 崩溃与断言混计（killed 数虚高）",
     "file": "scripts/mutation_check.py",
-    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed)",
+    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed - lock_waits)",
     "new": "    killed = (total - survived - false_kills\n              - timed_out - hang_kills - no_output - unnamed)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -164,7 +164,7 @@
   {
     "name": "mutation-check: 未点名不判红（抓住数对了但门仍绿）",
     "file": "scripts/mutation_check.py",
-    "old": "    return killed, bool(survived or false_kills or timed_out or no_output or unnamed)",
+    "old": "    return killed, bool(survived or false_kills or timed_out or no_output or unnamed or lock_waits)",
     "new": "    return killed, bool(survived or false_kills or timed_out or no_output)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -272,7 +272,7 @@
   {
     "name": "gate: 判决解析漏掉 caught（真抓住被当缺判决）",
     "file": "scripts/mutation_check.py",
-    "old": "    r\"^(caught|CRASH-KILL|HANG-KILL|TIMEOUT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\\s+(.+?)(?:\\s\\s\\[.*)?$\",",
+    "old": "    r\"^(caught|CRASH-KILL|HANG-KILL|TIMEOUT|LOCK-WAIT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\\s+(.+?)(?:\\s\\s\\[.*)?$\",",
     "new": "    r\"^(CRASH-KILL|HANG-KILL|TIMEOUT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\\s+(.+?)(?:\\s\\s\\[.*)?$\",",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -288,121 +288,157 @@
     "runner": "python"
   },
   {
-      "name": "陈旧锁：释放时不回收进度文件",
-      "file": "scripts/mutation_check.py",
-      "old": "        (here / \"pid\").unlink(missing_ok=True)\n        (here / PROGRESS_NAME).unlink(missing_ok=True)\n        here.rmdir()",
-      "new": "        (here / \"pid\").unlink(missing_ok=True)\n        here.rmdir()",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "陈旧锁：释放时不回收进度文件",
+    "file": "scripts/mutation_check.py",
+    "old": "        (here / \"pid\").unlink(missing_ok=True)\n        (here / PROGRESS_NAME).unlink(missing_ok=True)\n        here.rmdir()",
+    "new": "        (here / \"pid\").unlink(missing_ok=True)\n        here.rmdir()",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "进度只在锁目录不存在时才写⇒被打断的门永远没读数",
-      "file": "scripts/mutation_check.py",
-      "old": "    if here.is_dir():\n        write_atomic(here / PROGRESS_NAME,",
-      "new": "    if not here.is_dir():\n        write_atomic(here / PROGRESS_NAME,",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "进度只在锁目录不存在时才写⇒被打断的门永远没读数",
+    "file": "scripts/mutation_check.py",
+    "old": "    if here.is_dir():\n        write_atomic(here / PROGRESS_NAME,",
+    "new": "    if not here.is_dir():\n        write_atomic(here / PROGRESS_NAME,",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "把打断在中途说成跑完（陈旧锁那格塌成乐观）",
-      "file": "scripts/mutation_check.py",
-      "old": "    if done >= total:",
-      "new": "    if done >= 0:",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "把打断在中途说成跑完（陈旧锁那格塌成乐观）",
+    "file": "scripts/mutation_check.py",
+    "old": "    if done >= total:",
+    "new": "    if done >= 0:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "一条变异都没开始的那格塌成中途",
-      "file": "scripts/mutation_check.py",
-      "old": "    if done == 0:",
-      "new": "    if done < 0:",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "一条变异都没开始的那格塌成中途",
+    "file": "scripts/mutation_check.py",
+    "old": "    if done == 0:",
+    "new": "    if done < 0:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "分母为 0 的读数当成跑完",
-      "file": "scripts/mutation_check.py",
-      "old": "    if total <= 0 or done < 0:",
-      "new": "    if total < 0:",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "分母为 0 的读数当成跑完",
+    "file": "scripts/mutation_check.py",
+    "old": "    if total <= 0 or done < 0:",
+    "new": "    if total < 0:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "接管陈旧锁不念进度（只说接管，不说跑到哪儿）",
-      "file": "scripts/mutation_check.py",
-      "old": "        note = f\"接管陈旧锁（原持有者 pid {pid} 已不在）；{stale_lock_note(done, total)}\"",
-      "new": "        note = f\"接管陈旧锁（原持有者 pid {pid} 已不在）\"",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "接管陈旧锁不念进度（只说接管，不说跑到哪儿）",
+    "file": "scripts/mutation_check.py",
+    "old": "        note = f\"接管陈旧锁（原持有者 pid {pid} 已不在）；{stale_lock_note(done, total)}\"",
+    "new": "        note = f\"接管陈旧锁（原持有者 pid {pid} 已不在）\"",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "进度的分子分母读反（254/2 说成 2/254）",
-      "file": "scripts/mutation_check.py",
-      "old": "            done, total = int(match.group(1)), int(match.group(2))",
-      "new": "            done, total = int(match.group(2)), int(match.group(1))",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "进度的分子分母读反（254/2 说成 2/254）",
+    "file": "scripts/mutation_check.py",
+    "old": "            done, total = int(match.group(1)), int(match.group(2))",
+    "new": "            done, total = int(match.group(2)), int(match.group(1))",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "残留文件读不到就当复原（文件被删了也说干净）",
-      "file": "scripts/mutation_check.py",
-      "old": "        except OSError:\n            same = False",
-      "new": "        except OSError:\n            same = True",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "残留文件读不到就当复原（文件被删了也说干净）",
+    "file": "scripts/mutation_check.py",
+    "old": "        except OSError:\n            same = False",
+    "new": "        except OSError:\n            same = True",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "收尾复核永不点名（永远说没残留）",
-      "file": "scripts/mutation_check.py",
-      "old": "        if not same:\n            leftovers.append(str(path))",
-      "new": "        if False:\n            leftovers.append(str(path))",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "收尾复核永不点名（永远说没残留）",
+    "file": "scripts/mutation_check.py",
+    "old": "        if not same:\n            leftovers.append(str(path))",
+    "new": "        if False:\n            leftovers.append(str(path))",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "收尾复核整步跳过（残留了也判绿）",
-      "file": "scripts/mutation_check.py",
-      "old": "    leftovers = restore_leftovers(originals)",
-      "new": "    leftovers = []",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "收尾复核整步跳过（残留了也判绿）",
+    "file": "scripts/mutation_check.py",
+    "old": "    leftovers = restore_leftovers(originals)",
+    "new": "    leftovers = []",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "并行: overlay 把已删文件当拷贝",
-      "file": "scripts/mutation_check.py",
-      "old": "        action = \"delete\" if line[0] == \"D\" or line[1] == \"D\" else \"copy\"",
-      "new": "        action = \"copy\"",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "并行: overlay 把已删文件当拷贝",
+    "file": "scripts/mutation_check.py",
+    "old": "        action = \"delete\" if line[0] == \"D\" or line[1] == \"D\" else \"copy\"",
+    "new": "        action = \"copy\"",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "并行: 重命名旧路径留着（只拷新）",
-      "file": "scripts/mutation_check.py",
-      "old": "            entries.append((old.strip().strip('\"'), \"delete\"))",
-      "new": "            entries.append((old.strip().strip('\"'), \"copy\"))",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "并行: 重命名旧路径留着（只拷新）",
+    "file": "scripts/mutation_check.py",
+    "old": "            entries.append((old.strip().strip('\"'), \"delete\"))",
+    "new": "            entries.append((old.strip().strip('\"'), \"copy\"))",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
-      "name": "并行: --parallel 0 不拒",
-      "file": "scripts/mutation_check.py",
-      "old": "def parse_parallel(text: str) -> int:\n    match = re.fullmatch(r\"\\d+\", text.strip())\n    if not match or int(match.group(0)) < 1:",
-      "new": "def parse_parallel(text: str) -> int:\n    match = re.fullmatch(r\"\\d+\", text.strip())\n    if not match or int(match.group(0)) < 0:",
-      "pkg": "scripts/mutation_check.py",
-      "filter": "",
-      "runner": "python"
+    "name": "并行: --parallel 0 不拒",
+    "file": "scripts/mutation_check.py",
+    "old": "def parse_parallel(text: str) -> int:\n    match = re.fullmatch(r\"\\d+\", text.strip())\n    if not match or int(match.group(0)) < 1:",
+    "new": "def parse_parallel(text: str) -> int:\n    match = re.fullmatch(r\"\\d+\", text.strip())\n    if not match or int(match.group(0)) < 0:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: target 存在性检查形同虚设（不存在也放行）",
+    "file": "scripts/mutation_check.py",
+    "old": "        if not (base / \"tests\" / f\"{name}.rs\").is_file():",
+    "new": "        if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 锁等待不按 grace 提前杀（退回等满 timeout）",
+    "file": "scripts/mutation_check.py",
+    "old": "        if lock_at is not None and now - lock_at >= grace:",
+    "new": "        if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 锁等待哨兵撞上 TIMEOUT（分类错）",
+    "file": "scripts/mutation_check.py",
+    "old": "            return finish(LOCK_WAIT_RC, tail)",
+    "new": "            return finish(TIMEOUT_RC, tail)",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: target 与 targets 双写不判红",
+    "file": "scripts/mutation_check.py",
+    "old": "    if \"target\" in mutant and \"targets\" in mutant:",
+    "new": "    if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   },
   {
     "name": "gate: 改动源码文件 0 条不判红",
