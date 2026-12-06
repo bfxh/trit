@@ -189,15 +189,9 @@ jobs:
           echo "::error::iverilog 安装失败：Linux 的 HDL 仿真测试会静默跳过，按测试面缩水处理（不降级）"
           exit 1
 
-      # rustfmt 走绝对路径：cargo-fmt 要在 PATH 里搜 rustfmt，而 Windows runner 上这次搜索
-      # 会直接报 `os error 206`（文件名或扩展名太长），同一 commit 在 ubuntu 与本地都不复现。
-      # 绑定到 step 4 装好的那个 toolchain，把搜索摘掉；检查强度不变，还是 fmt --check。
       - name: Check formatting
         if: steps.scope.outputs.only_docs != 'true'
-        shell: bash
-        run: |
-          export RUSTFMT="$(rustc --print sysroot)/bin/rustfmt"
-          cargo fmt --all -- --check
+        run: cargo fmt --all -- --check
 
       # args 为空 = 全量：非 PR、改到 workspace 级文件、闭包吃掉大半仓，都走这条路。
       - name: Clippy
