@@ -1,7 +1,7 @@
 [
   {
     "name": "check: 覆盖率无法执行时仍然 PASS",
-    "file": "crates//trit-cli//src//commands//check.rs",
+    "file": "crates/trit-cli/src/commands/check.rs",
     "old": "    if atpg.is_none() && min_coverage > 0.0 {",
     "new": "    if false {",
     "pkg": "trit-cli",
@@ -9,7 +9,7 @@
   },
   {
     "name": "prove: --check 不比较余式表",
-    "file": "crates//trit-cli//src//prove//check.rs",
+    "file": "crates/trit-cli/src/prove/check.rs",
     "old": "            verify_residue_cert2(&cert, field, &lhs, &rhs)\n                .map(|()| \"proven\")\n                .map_err(anyhow::Error::from)",
     "new": "            let _ = verify_residue_cert2(&cert, field, &lhs, &rhs);\n            Ok(\"proven\")",
     "pkg": "trit-cli",
@@ -25,7 +25,7 @@
   },
   {
     "name": "prove: GF(3) 失败判决也退出 0",
-    "file": "crates//trit-cli//src//prove.rs",
+    "file": "crates/trit-cli/src/prove.rs",
     "old": "    emit(&json, &text, opts)?;\n    if code == 0 {\n        Ok(())\n    } else {\n        std::process::exit(code)\n    }\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
     "new": "    emit(&json, &text, opts)?;\n    Ok(())\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
     "pkg": "trit-cli",
@@ -110,5 +110,21 @@
     "new": "        \"  强度：模 {} 下相等，整数恒等\",",
     "pkg": "trit-cli",
     "filter": "auto_pipeline_degrades_instead_of_failing"
+  },
+  {
+    "name": "witness: 显式后端未命中仍退出 0",
+    "file": "crates/trit-cli/src/prove/witness/emit.rs",
+    "old": "    let _ = writeln!(text, \"  提示：抽样不等于证明；换 --int 或默认流水线继续\");\n    emit(&json, &text, opts)?;\n    std::process::exit(1)",
+    "new": "    let _ = writeln!(text, \"  提示：抽样不等于证明；换 --int 或默认流水线继续\");\n    emit(&json, &text, opts)?;\n    std::process::exit(0)",
+    "pkg": "trit-cli",
+    "filter": "explicit_witness_reports_unknown_when_samples_agree"
+  },
+  {
+    "name": "modn: 显式项数预算不生效",
+    "file": "crates/trit-cli/src/prove/modn/judge.rs",
+    "old": "    if let Some(limit) = max_terms.filter(|&limit| terms > limit) {",
+    "new": "    if let Some(limit) = max_terms.filter(|&limit| terms > limit * 1_000_000) {",
+    "pkg": "trit-cli",
+    "filter": "explicit_modn_stops_at_the_term_budget"
   }
 ]

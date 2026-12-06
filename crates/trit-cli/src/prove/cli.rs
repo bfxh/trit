@@ -28,17 +28,17 @@ pub(crate) struct ProveArgs {
     /// 用 `Z/nZ[x,y,z]` 后端：每步取模，所以不会像 `--int` 那样溢出。
     #[arg(long = "mod-n", alias = "zn", value_name = "N", conflicts_with_all = ["gf2", "int"])]
     pub(crate) mod_n: Option<u64>,
+    /// 只跑赋值反例搜索：代小整数，命中即证伪，不展开。
+    #[arg(long, conflicts_with_all = ["gf2", "gf3", "int", "mod_n"])]
+    pub(crate) witness: bool,
     #[command(flatten)]
     pub(crate) gf2_args: Gf2Args,
     #[command(flatten)]
     pub(crate) limits: LimitArgs,
-    /// 输出格式。
     #[arg(long, short = 'f', value_name = "FORMAT", default_value = "table")]
     pub(crate) format: Format,
-    /// 把证书写到这个文件（JSON）。
     #[arg(long, value_name = "FILE")]
     pub(crate) cert: Option<PathBuf>,
-    /// 只复核一份证书：不重新判定。
     #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert"])]
     pub(crate) check: Option<PathBuf>,
 }

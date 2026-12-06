@@ -351,6 +351,8 @@ cargo run --release -p trit-cli -- prove --int "(x^2-1)/(x-1)" "x+1"            
 cargo run --release -p trit-cli -- prove --mod-n 65537 "(x+1)^1000" "(x+1)^1000"   # Z/nZ：每步取模，1001 项不溢出
 cargo run --release -p trit-cli -- prove --mod-n 5 "(x^2-1)/(x-1)" "x+1"        # 模 n 下的除法：交叉相乘
 cargo run --release -p trit-cli -- prove "x^2" "x"                              # 赋值反例：x = -1
+cargo run --release -p trit-cli -- prove --witness "(x+1)^2" "x^2+2*x+1"          # 只跑赋值搜索：判不了，退出 1
+cargo run --release -p trit-cli -- prove --mod-n 5 --max-terms 10 "(x+y+z)^40" "(x+y+z)^40" # 显式模 n：861 项，超预算判不了
 cargo run --release -p trit-cli -- prove --max-terms 100 "(x+y+z)^40" "(x+y+z)^40" # 预估 861 项，超预算降级
 cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"              # GF(2^8)[x]，不展开
 cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"              # 证伪：x 的系数是 128
@@ -404,9 +406,20 @@ cargo run --release -p trit-cli -- prove --check cert.json                     #
 省不掉**项数**——`ModPoly` 仍要逐项装下每个中间乘积，省下来的只是**次数**。
 
 `--max-terms N`（默认 20000）管的是**展开规模**：展开前按单项式个数估项数（齐次式
-`C(d+v-1, v-1)`，非齐次 `C(d+v, v)`），超了就不展开。`--int` 显式路径报「判不了」退出 1，
-自动流水线降级、退出 0。项数在预算内但系数爆 `i128` 时仍然是溢出，走原来的降级路径；
-反过来说，超预算也不代表式子证不了，只是这一层不替它展开。
+`C(d+v-1, v-1)`，非齐次 `C(d+v, v)`），超了就不展开。`--int` 与显式 `--mod-n` 这两条都
+受它约束，报「判不了 … 预估展开 N 项，超过 --max-terms M」并退出 1；自动流水线降级、
+退出 0。项数在预算内但系数爆 `i128` 时仍然是溢出，走原来的降级路径；反过来说，超预算
+也不代表式子证不了，只是这一层不替它展开。
+
+`--witness` 把赋值搜索单独拎出来当后端：命中和流水线里一样退出 2，没命中退出 1 并说明
+「这些赋值点上两侧都相等」——`(x+1)^2` 与 `x^2+2*x+1` 在这里也是「判不了」，因为抽样
+不是证明。它和 `--gf2` / `--gf3` / `--int` / `--mod-n` 互斥：点了名就只跑这一层，不再
+自动往下走。
+
+自动流水线的模 `n` 预筛**不**受 `--max-terms` 约束，这一点是刻意的：预筛是降级结论的
+唯一来源，它若也因超预算拒，`--max-terms 100 "(x+y+z)^40"` 就一句结论都给不出。代价摆在
+这里：极大的式子（`(x+y+z)^200` 约 135 万项）走自动流水线时仍会先把预筛展开掉，这一层
+目前不保护它。
 
 ## 二进制 ↔ 三值：零开销
 

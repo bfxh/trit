@@ -5,16 +5,15 @@
 //! 说明：恒等式当然处处相等。
 //!
 //! 成本是几百次求值，所以放在自动流水线的第一站。`(x+1)^1000 = (x+1)^1000` 这种
-//! 两侧字面相同的式子会全部通过，接着往下走模 `n` 预筛。
+//! 两侧字面相同的式子会全部通过，接着往下走模 `n` 预筛。也可以显式用 `--witness`
+//! 只跑这一层：那时找不到反例就是「判不了」，不是一个较弱的证成。
 
-use std::fmt::Write as _;
+mod emit;
 
-use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
+pub(crate) use emit::check_witness;
+pub(super) use emit::{emit_witness, run_witness};
 
-use super::source::parse_source;
-use super::{PExpr, ProveArgs, base_json, emit, report};
-use crate::output::Format;
+use super::PExpr;
 
 /// 每个变量试这几个值，组合穷举。留负数是为了让 `x^2` vs `x` 这类反例在 `x = -1`
 /// 也能现身；`0` 放第一位，常数项会先暴露。
@@ -118,83 +117,4 @@ pub(super) fn render_point(found: &Witness, left: &PExpr, right: &PExpr) -> Stri
     } else {
         parts.join(", ")
     }
-}
-
-/// 输出反例并退出 2。
-pub(super) fn emit_witness(
-    found: &Witness,
-    left: &str,
-    right: &str,
-    lhs: &PExpr,
-    rhs: &PExpr,
-    opts: &ProveArgs,
-) -> Result<()> {
-    let point = render_point(found, lhs, rhs);
-    let mut json = base_json("witness", left, right, None);
-    json["verdict"] = json!("refuted");
-    json["strength"] = json!("integer");
-    json["route"] = json!("auto");
-    json["counterexample"] = json!({
-        "kind": "integer-witness",
-        "point": {"x": found.point[0], "y": found.point[1], "z": found.point[2]},
-        "lhs": found.lhs.to_string(),
-        "rhs": found.rhs.to_string(),
-    });
-    json["certificate"] = json!({
-        "kind": "witness",
-        "point": {"x": found.point[0], "y": found.point[1], "z": found.point[2]},
-        "lhs": found.lhs.to_string(),
-        "rhs": found.rhs.to_string(),
-    });
-    let mut text = String::new();
-    let _ = writeln!(text, "证伪：{left} ≢ {right}");
-    let _ = writeln!(text, "  后端：整数赋值（{point}）");
-    let _ = writeln!(text, "  反例：左 = {}，右 = {}", found.lhs, found.rhs);
-    let _ = writeln!(text, "  强度：整数上一定不等（代入即可手算复核）");
-    emit(&json, &text, opts)?;
-    std::process::exit(2)
-}
-
-/// 复核一份赋值证书：按证书里的点重新代入，两侧都算得出来且不等才算通过。
-///
-/// 这一层不需要信任「当初是怎么找到这个点的」——反例的价值就在于代入即可手算。
-pub(crate) fn check_witness(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
-    if verdict != "refuted" {
-        bail!("证书结论 {verdict:?} 不是反例；赋值证书只记录证伪");
-    }
-    let point = &value["counterexample"]["point"];
-    let point = [
-        point["x"].as_i64().context("反例缺少 point.x")?,
-        point["y"].as_i64().context("反例缺少 point.y")?,
-        point["z"].as_i64().context("反例缺少 point.z")?,
-    ];
-    let lhs = parse_source(lhs_src)?;
-    let rhs = parse_source(rhs_src)?;
-    let left = eval(&lhs, &point).context("代入左侧失败（溢出、除零或除不尽）")?;
-    let right = eval(&rhs, &point).context("代入右侧失败（溢出、除零或除不尽）")?;
-    if left == right {
-        bail!(
-            "证书声称反例，但代入 x={}, y={}, z={} 后两侧都等于 {left}",
-            point[0],
-            point[1],
-            point[2]
-        );
-    }
-    let recorded = &value["counterexample"];
-    if recorded["lhs"].as_str() != Some(&left.to_string())
-        || recorded["rhs"].as_str() != Some(&right.to_string())
-    {
-        bail!("证书里的数值与复算结果不一致：左 = {left}，右 = {right}");
-    }
-    report(
-        Ok("refuted"),
-        &format!("整数赋值（x={}, y={}, z={}）", point[0], point[1], point[2]),
-        format,
-    )
 }

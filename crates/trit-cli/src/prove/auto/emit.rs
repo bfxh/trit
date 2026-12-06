@@ -68,7 +68,7 @@ pub(crate) fn emit_screened(
             emit(&json, &text, opts)?;
             std::process::exit(1)
         }
-        ModVerdict::Proven => Ok(()),
+        ModVerdict::Proven | ModVerdict::OverBudget { .. } => Ok(()),
     }
 }
 
