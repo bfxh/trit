@@ -1076,6 +1076,10 @@
     "crates/trit-mdd/src/mdd.rs::type::Mdd": 0,
     "crates/trit-mdd/src/mdd.rs::type::MddError": 0,
     "crates/trit-mdd/src/mdd.rs::type::Node": 0,
+    "crates/trit-mdd/src/modpoly.rs::impl::ModError": 0,
+    "crates/trit-mdd/src/modpoly.rs::impl::ModPoly": 14,
+    "crates/trit-mdd/src/modpoly.rs::type::ModError": 0,
+    "crates/trit-mdd/src/modpoly.rs::type::ModPoly": 0,
     "crates/trit-mdd/src/multipoly.rs::impl::IntOverflow": 0,
     "crates/trit-mdd/src/multipoly.rs::impl::MultiPoly": 17,
     "crates/trit-mdd/src/multipoly.rs::type::IntOverflow": 1,
@@ -2665,6 +2669,6 @@
     "verus/src/l3.rs::type::Trit": 0
   },
   "limit": 32,
-  "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或 pub fn 数（impl）。只减不增；新类型首次登记不得高于 limit。",
+  "note": "\u5355\u7c7b\u578b\u804c\u8d23\u9762\u68d8\u8f6e\uff1akey = <\u76f8\u5bf9\u8def\u5f84>::type|impl::<\u540d\u5b57>\uff0cvalue = pub \u5b57\u6bb5\u6570\uff08struct/enum\uff09\u6216 pub fn \u6570\uff08impl\uff09\u3002\u53ea\u51cf\u4e0d\u589e\uff1b\u65b0\u7c7b\u578b\u9996\u6b21\u767b\u8bb0\u4e0d\u5f97\u9ad8\u4e8e limit\u3002",
   "schema": 1
 }

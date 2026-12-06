@@ -28,22 +28,24 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use trit_mdd::{
-    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, ResidueCert, ResidueCert2,
-    Verdict, Verdict2, degree_bound, expr2, prove_poly_identity, prove_poly2_identity,
-    verify_identity, verify_residue_cert2,
+    Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, Verdict, Verdict2, degree_bound,
+    expr2, prove_poly_identity, prove_poly2_identity, verify_identity, verify_residue_cert2,
 };
 
 use crate::output::Format;
 
 mod ast;
+mod check;
 mod cli;
 mod format;
 mod int;
+mod modn;
 mod source;
 
 pub(crate) use ast::PExpr;
 pub(crate) use cli::ProveArgs;
 
+use check::{check_gf2, check_gf3};
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
 use source::{parse_source, to_poly2, to_poly3};
 
@@ -57,6 +59,8 @@ pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
     };
     if args.int {
         int::run_int(left, right, args)
+    } else if let Some(modulus) = args.mod_n {
+        modn::run_mod(left, right, modulus, args)
     } else if args.gf2 {
         run_gf2(left, right, args)
     } else {
@@ -325,106 +329,7 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
     }
 }
 
-fn check_gf3(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
-    let lhs = to_poly3(&parse_source(lhs_src)?)?;
-    let rhs = to_poly3(&parse_source(rhs_src)?)?;
-    let checked: Result<&'static str> = match verdict {
-        "proven" => {
-            let certificate = &value["certificate"];
-            let result = match certificate["kind"].as_str() {
-                Some("identical") => {
-                    Verdict::Proven(Certificate::Identical(trit_mdd::IdenticalCert {
-                        lhs: lhs.clone(),
-                        rhs: rhs.clone(),
-                    }))
-                }
-                Some("residue") => {
-                    let cert = ResidueCert {
-                        lhs: lhs.clone(),
-                        rhs: rhs.clone(),
-                        moduli: poly3_from_json_list(&certificate["moduli"])?,
-                        lhs_res: poly3_from_json_list(&certificate["lhs_res"])?,
-                        rhs_res: poly3_from_json_list(&certificate["rhs_res"])?,
-                    };
-                    Verdict::Proven(Certificate::Residue(cert))
-                }
-                other => bail!("未知证书种类 {other:?}"),
-            };
-            verify_identity(&result, &lhs, &rhs)
-                .map(|()| "proven")
-                .map_err(anyhow::Error::from)
-        }
-        "refuted" => {
-            let counterexample = &value["counterexample"];
-            let result = Verdict::Refuted(Refutation::ResidueMismatch(trit_mdd::ResidueMismatch {
-                modulus: poly3_from_json(&counterexample["modulus"])?,
-                lhs: poly3_from_json(&counterexample["lhs"])?,
-                rhs: poly3_from_json(&counterexample["rhs"])?,
-            }));
-            verify_identity(&result, &lhs, &rhs)
-                .map(|()| "refuted")
-                .map_err(anyhow::Error::from)
-        }
-        other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
-    };
-    report(checked, "gf3", format)
-}
-
-fn check_gf2(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
-    let field = value["field"].as_object().context("证书缺少 field")?;
-    let width = field["width"].as_u64().context("证书缺少 field.width")?;
-    let width = u8::try_from(width).context("field.width 超出 u8")?;
-    let modulus_text = field["modulus"]
-        .as_str()
-        .context("证书缺少 field.modulus")?;
-    let field = Gf2::with_modulus(width, parse_u16(modulus_text)?)?;
-    let lhs = to_poly2(&parse_source(lhs_src)?, field)?;
-    let rhs = to_poly2(&parse_source(rhs_src)?, field)?;
-    let checked: Result<&'static str> = match verdict {
-        "proven" => {
-            let certificate = &value["certificate"];
-            let cert = ResidueCert2 {
-                moduli: poly2_from_json_list(field, &certificate["moduli"])?,
-                lhs_res: poly2_from_json_list(field, &certificate["lhs_res"])?,
-                rhs_res: poly2_from_json_list(field, &certificate["rhs_res"])?,
-            };
-            verify_residue_cert2(&cert, field, &lhs, &rhs)
-                .map(|()| "proven")
-                .map_err(anyhow::Error::from)
-        }
-        "refuted" => {
-            let counterexample = &value["counterexample"];
-            let modulus = poly2_from_json(field, &counterexample["modulus"])?;
-            let recorded_lhs = poly2_from_json(field, &counterexample["lhs"])?;
-            let recorded_rhs = poly2_from_json(field, &counterexample["rhs"])?;
-            let check_lhs = lhs.eval_mod(field, &modulus)?;
-            let check_rhs = rhs.eval_mod(field, &modulus)?;
-            if check_lhs != recorded_lhs || check_rhs != recorded_rhs {
-                bail!("证书里的余式与复算结果不一致");
-            }
-            if recorded_lhs == recorded_rhs {
-                bail!("证书声称的反例两侧余式相等");
-            }
-            Ok("refuted")
-        }
-        other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
-    };
-    report(checked, "gf2", format)
-}
-
-fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Result<()> {
+pub(super) fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Result<()> {
     match checked {
         Ok(kind) => {
             if format == Format::Json {
@@ -500,7 +405,7 @@ fn poly2_json_list(polys: &[Poly2]) -> Value {
     Value::Array(polys.iter().map(poly2_to_json).collect())
 }
 
-fn poly3_from_json(value: &Value) -> Result<Poly> {
+pub(super) fn poly3_from_json(value: &Value) -> Result<Poly> {
     let array = value.as_array().context("多项式系数应为数组")?;
     let mut coeffs = Vec::with_capacity(array.len());
     for item in array {
@@ -510,12 +415,12 @@ fn poly3_from_json(value: &Value) -> Result<Poly> {
     Poly::from_coeffs(&coeffs).context("GF(3) 多项式系数非法")
 }
 
-fn poly3_from_json_list(value: &Value) -> Result<Vec<Poly>> {
+pub(super) fn poly3_from_json_list(value: &Value) -> Result<Vec<Poly>> {
     let array = value.as_array().context("模数/余式表应为数组")?;
     array.iter().map(poly3_from_json).collect()
 }
 
-fn poly2_from_json(field: Gf2, value: &Value) -> Result<Poly2> {
+pub(super) fn poly2_from_json(field: Gf2, value: &Value) -> Result<Poly2> {
     let array = value.as_array().context("多项式系数应为数组")?;
     let mut coeffs = Vec::with_capacity(array.len());
     for item in array {
@@ -525,7 +430,7 @@ fn poly2_from_json(field: Gf2, value: &Value) -> Result<Poly2> {
     Poly2::from_coeffs(field, &coeffs).context("GF(2^k) 多项式系数非法")
 }
 
-fn poly2_from_json_list(field: Gf2, value: &Value) -> Result<Vec<Poly2>> {
+pub(super) fn poly2_from_json_list(field: Gf2, value: &Value) -> Result<Vec<Poly2>> {
     let array = value.as_array().context("模数/余式表应为数组")?;
     array
         .iter()

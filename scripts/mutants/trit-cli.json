@@ -9,7 +9,7 @@
  },
  {
   "name": "prove: --check 不比较余式表",
-  "file": "crates//trit-cli//src//prove.rs",
+  "file": "crates//trit-cli//src//prove//check.rs",
   "old": "            verify_residue_cert2(&cert, field, &lhs, &rhs)\n                .map(|()| \"proven\")\n                .map_err(anyhow::Error::from)",
   "new": "            let _ = verify_residue_cert2(&cert, field, &lhs, &rhs);\n            Ok(\"proven\")",
   "pkg": "trit-cli",

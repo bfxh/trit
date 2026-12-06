@@ -111,7 +111,7 @@ pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
             let _ = writeln!(text, "  原因：{reason}");
             let _ = writeln!(
                 text,
-                "  提示：缩小规模，或改用有限域后端（--gf2 / 默认 GF(3)）——那里的结论更弱"
+                "  提示：缩小规模，或改用 --mod-n（模展开不溢出）——结论更弱，但反例仍可采信"
             );
             json["verdict"] = json!("unknown");
             json["reason"] = json!({
