@@ -57,6 +57,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -173,6 +174,35 @@ def crate_root(pkg: str, *, root: pathlib.Path = ROOT) -> pathlib.Path | None:
     return None
 
 
+def manifest_target_paths(
+    pkg: str, *, root: pathlib.Path = ROOT
+) -> dict[tuple[str, str], pathlib.Path]:
+    """manifest 里 [[test]]/[[bin]] 显式写的 path（name → 绝对路径）。
+
+    默认路径（tests/<名>.rs、src/bin/<名>.rs）由 cargo 自动发现，这里只收覆盖项。
+    只看文件存在会把「校验 tests/wire.rs、实际跑 tests/sub/wire.rs」当成通过。
+    """
+    base = crate_root(pkg, root=root)
+    if base is None:
+        return {}
+    manifest = base / "Cargo.toml"
+    if not manifest.is_file():
+        return {}
+    try:
+        data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, OSError):
+        return {}
+    overrides: dict[tuple[str, str], pathlib.Path] = {}
+    for kind in ("test", "bin"):
+        for entry in data.get(kind) or []:
+            if not isinstance(entry, dict):
+                continue
+            name, path = entry.get("name"), entry.get("path")
+            if isinstance(name, str) and name and isinstance(path, str) and path:
+                overrides[(kind, name)] = base / path
+    return overrides
+
+
 def target_spec(
     target: str, pkg: str, *, root: pathlib.Path = ROOT
 ) -> tuple[str, str | None]:
@@ -193,9 +223,10 @@ def target_spec(
     base = crate_root(pkg, root=root)
     if base is None:
         raise ValueError(f"找不到 crate 目录：{pkg}")
-    if (base / "tests" / f"{raw}.rs").is_file():
+    overrides = manifest_target_paths(pkg, root=root)
+    if ("test", raw) in overrides or (base / "tests" / f"{raw}.rs").is_file():
         return "test", raw
-    if (base / "src" / "bin" / f"{raw}.rs").is_file() or (
+    if ("bin", raw) in overrides or (base / "src" / "bin" / f"{raw}.rs").is_file() or (
         base / "src" / "bin" / raw / "main.rs"
     ).is_file():
         return "bin", raw
@@ -220,15 +251,25 @@ def target_problem(pkg: str, target: str, *, root: pathlib.Path = ROOT) -> str |
         if not (base / "src" / "lib.rs").is_file():
             return "lib target 不存在（缺 src/lib.rs）"
         return None
+    overrides = manifest_target_paths(pkg, root=root)
+
+    def rel(path: pathlib.Path) -> str:
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:  # pragma: no cover - path 跳出 crate 目录才会走到
+            return str(path)
+
     if kind == "test":
-        if not (base / "tests" / f"{name}.rs").is_file():
-            return f"test target 不存在（缺 tests/{name}.rs）"
+        path = overrides.get(("test", name or "")) or base / "tests" / f"{name}.rs"
+        if not path.is_file():
+            return f"test target 不存在（缺 {rel(path)}）"
         return None
-    candidates = [
+    override = overrides.get(("bin", name or ""))
+    candidates = [override] if override else [
         base / "src" / "bin" / f"{name}.rs",
         base / "src" / "bin" / name / "main.rs",
     ]
-    if name == pkg:
+    if name == pkg and not override:
         candidates.append(base / "src" / "main.rs")
     if not any(path.is_file() for path in candidates):
         return f"bin target 不存在（缺 src/bin/{name}.rs 或 src/bin/{name}/main.rs）"
@@ -1093,6 +1134,38 @@ def tally(
     return killed, bool(survived or false_kills or timed_out or no_output or unnamed or lock_waits)
 
 
+def baseline_problem(
+    key: tuple[str, str, str, tuple[str, ...]],
+    pkg: str,
+    filt: str,
+    runner: str,
+    targets: list[str],
+) -> str | None:
+    """基线自检：声明的**每个** target 都必须真跑到测试。
+
+    `ran_any` 看的是整条输出，多个 target 一起跑时「一个 target 有测试」就会掩盖另一个
+    target 0 个测试（`--lib` 1 条 + `--test wire` 0 条仍算绿）。这里按 target 分开跑基线：
+    少编译一次的时间，换「声明的 target 真被测到」这条口径。返回人话错误，None = 放行。
+    """
+    specs = [[target] for target in targets] if len(targets) > 1 else [targets]
+    for spec in specs:
+        result = run_tests(pkg, filt, runner, targets=spec or None)
+        label = key if len(targets) <= 1 else f"{key} target={spec[0]}"
+        if result.returncode == LOCK_WAIT_RC:
+            return f"BASELINE LOCK-WAIT：{label}\n{result.stdout[-1200:]}"
+        if result.returncode == TIMEOUT_RC:
+            return f"BASELINE TIMEOUT：{label}\n{result.stdout[-1200:]}"
+        if result.returncode != 0:
+            return f"BASELINE RED: {label}\n{result.stdout[-2000:]}"
+        if spec and not ran_any(result.stdout):
+            return (
+                f"BASELINE NO TESTS：{label}\n"
+                "声明的 target 里 filter 没匹配到任何测试 ⇒ 判红（fail-closed，"
+                "不能把“0 个测试”算成基线绿）。"
+            )
+    return None
+
+
 def _run(mutants: list[dict]) -> int:
     problems = preflight(mutants, root=ROOT)
     if problems:
@@ -1120,22 +1193,9 @@ def _run(mutants: list[dict]) -> int:
         targets = declared_targets(mutant)
         key = (pkg, filt, runner, tuple(targets))
         if key not in baseline:
-            result = run_tests(pkg, filt, runner, targets=targets)
-            if result.returncode == LOCK_WAIT_RC:
-                print(f"BASELINE LOCK-WAIT：{key}\n{result.stdout[-1200:]}")
-                return 1
-            if result.returncode == TIMEOUT_RC:
-                print(f"BASELINE TIMEOUT：{key}\n{result.stdout[-1200:]}")
-                return 1
-            if result.returncode != 0:
-                print(f"BASELINE RED: {key}\n{result.stdout[-2000:]}")
-                return 1
-            if targets and not ran_any(result.stdout):
-                print(
-                    f"BASELINE NO TESTS：{key}\n"
-                    "声明的 target 里 filter 没匹配到任何测试 ⇒ 判红（fail-closed，"
-                    "不能把“0 个测试”算成基线绿）。"
-                )
+            problem = baseline_problem(key, pkg, filt, runner, targets)
+            if problem:
+                print(problem)
                 return 1
             baseline[key] = True
 
@@ -1473,6 +1533,18 @@ def self_test() -> int:
         (root / "crates" / "real" / "tests" / "wire.rs").write_text("#[test]\nfn t() {}\n", encoding="utf-8")
         (root / "crates" / "real" / "src" / "bin").mkdir()
         (root / "crates" / "real" / "src" / "bin" / "tool.rs").write_text("fn main() {}\n", encoding="utf-8")
+        (root / "crates" / "real" / "Cargo.toml").write_text(
+            '[package]\nname = "real"\nversion = "0.0.0"\n\n'
+            '[[test]]\nname = "deep"\npath = "tests/sub/deep.rs"\n\n'
+            '[[test]]\nname = "ghost"\npath = "tests/sub/ghost.rs"\n\n'
+            '[[bin]]\nname = "app"\npath = "src/app_main.rs"\n',
+            encoding="utf-8",
+        )
+        (root / "crates" / "real" / "tests" / "sub").mkdir()
+        (root / "crates" / "real" / "tests" / "sub" / "deep.rs").write_text(
+            "#[test]\nfn t() {}\n", encoding="utf-8")
+        (root / "crates" / "real" / "src" / "app_main.rs").write_text(
+            "fn main() {}\n", encoding="utf-8")
         (root / "scripts").mkdir()
         (root / "scripts" / "plain.py").write_text("print(1)\n", encoding="utf-8")
         (root / "scripts" / "gate.py").write_text("x = 1\ndef self_test():\n    return 0\ny = 2\n", encoding="utf-8")
@@ -1585,6 +1657,17 @@ def self_test() -> int:
         check("target bin:tool 存在→放行", target_problems(target_fixture("bin:tool")), [])
         check("target 不存在→判红", has_problem(target_fixture("test:nope"), "test target 不存在"), True)
         check("target 裸名认不出→判红", has_problem(target_fixture("nope"), "认不出的 target"), True)
+        # manifest 的 [[test]]/[[bin]] 可以覆盖默认路径：校验必须按 manifest 认，
+        # 否则「校验 tests/wire.rs、实际跑 tests/sub/deep.rs」会被当成通过。
+        check("target test 自定义 path→放行", target_problems(target_fixture("test:deep")), [])
+        check("target 裸名走 manifest 的 test→放行", target_problems(target_fixture("deep")), [])
+        check("target bin 自定义 path→放行", target_problems(target_fixture("bin:app")), [])
+        check("target 裸名走 manifest 的 bin→放行", target_problems(target_fixture("app")), [])
+        check(
+            "manifest path 指向不存在的文件→判红",
+            has_problem(target_fixture("test:ghost"), "test target 不存在"),
+            True,
+        )
         dual = target_fixture("lib")
         dual["targets"] = ["lib"]
         check("target 与 targets 同写→判红", has_problem(dual, "只能写一个"), True)
@@ -1641,6 +1724,70 @@ def self_test() -> int:
         except ValueError:
             script_argv_raised = True
         check("脚本 argv 不接受 target", script_argv_raised, True)
+
+        # 三d、基线 0 测试按 target 逐条判：聚合 ran_any 会让「另一个 target 0 条」混过去。
+        saved_run_tests = globals()["run_tests"]
+
+        def fake_run_tests(pkg, filt, runner="cargo", timeout=None, targets=None, lock_grace=None):
+            outs = []
+            for target in targets or []:
+                if target == "test:wire":
+                    outs.append(
+                        "running 0 tests\n"
+                        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; "
+                        "finished in 0.00s\n"
+                    )
+                else:
+                    outs.append(
+                        "running 1 test\n"
+                        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; "
+                        "finished in 0.00s\n"
+                    )
+            if not targets:
+                outs.append(
+                    "running 1 test\n"
+                    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; "
+                    "finished in 0.00s\n"
+                )
+            return subprocess.CompletedProcess(["fake"], 0, stdout="".join(outs), stderr="")
+
+        globals()["run_tests"] = fake_run_tests
+        try:
+            check(
+                "基线单 target 0 测试→判红",
+                "BASELINE NO TESTS" in (
+                    baseline_problem(
+                        ("real", "t", "cargo", ("test:wire",)),
+                        "real", "t", "cargo", ["test:wire"],
+                    ) or ""
+                ),
+                True,
+            )
+            check(
+                "基线多 target 有一个 0 测试→判红",
+                "target=test:wire" in (
+                    baseline_problem(
+                        ("real", "t", "cargo", ("lib", "test:wire")),
+                        "real", "t", "cargo", ["lib", "test:wire"],
+                    ) or ""
+                ),
+                True,
+            )
+            check(
+                "基线多 target 都有测试→放行",
+                baseline_problem(
+                    ("real", "t", "cargo", ("lib", "bin:tool")),
+                    "real", "t", "cargo", ["lib", "bin:tool"],
+                ),
+                None,
+            )
+            check(
+                "基线无 target 保持旧口径",
+                baseline_problem(("real", "t", "cargo", ()), "real", "t", "cargo", []),
+                None,
+            )
+        finally:
+            globals()["run_tests"] = saved_run_tests
 
     # 单 crate 布局（仓根就是 package，不在 crates/ 下）也要认。
     with tempfile.TemporaryDirectory() as solo:

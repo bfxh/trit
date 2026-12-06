@@ -407,8 +407,8 @@
   {
     "name": "gate: target 存在性检查形同虚设（不存在也放行）",
     "file": "scripts/mutation_check.py",
-    "old": "        if not (base / \"tests\" / f\"{name}.rs\").is_file():",
-    "new": "        if False:",
+    "old": "        if not path.is_file():\n            return f\"test target 不存在（缺 {rel(path)}）\"",
+    "new": "        if False:\n            return f\"test target 不存在（缺 {rel(path)}）\"",
     "pkg": "scripts/mutation_check.py",
     "filter": "",
     "runner": "python"
@@ -436,6 +436,42 @@
     "file": "scripts/mutation_check.py",
     "old": "    if \"target\" in mutant and \"targets\" in mutant:",
     "new": "    if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: manifest 的 [[test]] path 被忽略",
+    "file": "scripts/mutation_check.py",
+    "old": "        path = overrides.get((\"test\", name or \"\")) or base / \"tests\" / f\"{name}.rs\"",
+    "new": "        path = base / \"tests\" / f\"{name}.rs\"",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: manifest 的 [[bin]] path 被忽略",
+    "file": "scripts/mutation_check.py",
+    "old": "    override = overrides.get((\"bin\", name or \"\"))\n    candidates = [override] if override else [",
+    "new": "    override = None\n    candidates = [override] if override else [",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 基线 0 测试退回聚合判定（多个 target 只查一个）",
+    "file": "scripts/mutation_check.py",
+    "old": "    specs = [[target] for target in targets] if len(targets) > 1 else [targets]",
+    "new": "    specs = [targets]",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 基线 0 测试不再判红",
+    "file": "scripts/mutation_check.py",
+    "old": "        if spec and not ran_any(result.stdout):",
+    "new": "        if False:",
     "pkg": "scripts/mutation_check.py",
     "filter": "",
     "runner": "python"
