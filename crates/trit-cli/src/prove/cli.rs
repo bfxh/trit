@@ -1,7 +1,4 @@
-//! `trit prove` 的命令行参数。
-//!
-//! 从 `main.rs` 搬出来的原因很直接：`main.rs` 贴着 787 行的台账上限，而每个子命令的
-//! 参数块都在往那个数字上堆。`#[command(flatten)]` 之后 `main.rs` 只留一个变体头。
+//! `trit prove` 的命令行参数。`#[command(flatten)]` 让 `main.rs` 只留一个变体头——那边贴着 787 行上限。
 
 use std::path::PathBuf;
 
@@ -24,6 +21,9 @@ pub(crate) struct ProveArgs {
     /// 用 `Z[x]` 后端：整数展开、逐系数比较。结论最强，但必须展开。
     #[arg(long, conflicts_with = "gf2")]
     pub(crate) int: bool,
+    /// 用 `Z/nZ[x,y,z]` 后端：每步取模，所以不会像 `--int` 那样溢出。
+    #[arg(long = "mod-n", alias = "zn", value_name = "N", conflicts_with_all = ["gf2", "int"])]
+    pub(crate) mod_n: Option<u64>,
     /// `GF(2^k)` 的 `k`（1..=8）。
     #[arg(long, value_name = "K", default_value_t = 8)]
     pub(crate) width: u8,
@@ -40,6 +40,6 @@ pub(crate) struct ProveArgs {
     #[arg(long, value_name = "FILE")]
     pub(crate) cert: Option<PathBuf>,
     /// 只复核一份证书：不重新判定。
-    #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "int", "modulus", "budget", "cert"])]
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "int", "mod_n", "modulus", "budget", "cert"])]
     pub(crate) check: Option<PathBuf>,
 }

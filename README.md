@@ -346,6 +346,7 @@ cargo run --release -p trit-cli -- prove --int "(x+1)^2" "x^2+2*x+1"            
 cargo run --release -p trit-cli -- prove --int "(x+y)^2" "x^2+2*x*y+y^2"          # 多变量：交叉项
 cargo run --release -p trit-cli -- prove --int "(x+y+z)^2" "x^2+y^2+z^2+2*x*y+2*x*z+2*y*z"
 cargo run --release -p trit-cli -- prove --int "(x^2-1)/(x-1)" "x+1"               # 有理函数：交叉相乘
+cargo run --release -p trit-cli -- prove --mod-n 65537 "(x+1)^1000" "(x+1)^1000"   # Z/nZ：每步取模，1001 项不溢出
 cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"              # GF(2^8)[x]，不展开
 cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"              # 证伪：x 的系数是 128
 cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
@@ -374,6 +375,15 @@ cargo run --release -p trit-cli -- prove --check cert.json                     #
 「两边通分后是同一个多项式」，不是「两边都是处处有定义的函数」。分母恒为零的式子会
 被直接拒绝，不会因为「交叉相乘两边都变成零」而被误判成证成。有限域后端不支持除法：
 在那里 `1/x` 是求逆元，得先确定 `x` 取哪个元素，是求值层面的事，不是恒等式层面的。
+
+`--mod-n N` 是 `Z/nZ[x,y,z]`：每步取模，所以 `(x+1)^1000` 能判——1001 项，全程不碰
+`i128` 的边界。强弱方向决定结论怎么读：`Z` 上成立蕴含 `Z/nZ` 上成立，所以这里的
+**证伪可以原样采信**（模 `n` 下不等，整数上一定不等），**证成只说明模 `n` 相等**，
+不是整数恒等。模数不要求素数：`Z/4Z` 是环不是域，多项式环上的恒等判定照样成立。
+这一层**不出证书**——`--cert` 直接报错，因为「模 `n` 下证成」写成证书容易被读成整数
+恒等，而这两件事差得很远。它也不解决什么：`n` 选小了会和特征 `2` / `3` 的域一样漏判
+（`(x+1)^2 ≡ x^2+1` 在 `Z/2Z` 上成立），选大了它也省不掉**项数**——`ModPoly` 仍要逐项
+装下每个中间乘积，省下来的只是**次数**。
 
 ## 二进制 ↔ 三值：零开销
 

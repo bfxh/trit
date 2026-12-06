@@ -110,5 +110,21 @@
   "new": "    pub fn first_difference(&self, other: &Self) -> Option<(Term, i128, i128)> {\n        let keys: BTreeSet<&Term> = self.terms.keys().collect();",
   "pkg": "trit-mdd",
   "filter": "difference_locates_first_term"
+ },
+ {
+  "name": "modpoly: 乘法两处都不归一",
+  "file": "crates/trit-mdd/src/modpoly.rs",
+  "old": "                let product = (u128::from(left_coeff) * u128::from(right_coeff)) % modulus;\n                let sum = (u128::from(out.coeff(&term)) + product) % modulus;",
+  "new": "                let product = u128::from(left_coeff) * u128::from(right_coeff);\n                let sum = u128::from(out.coeff(&term)) + product;",
+  "pkg": "trit-mdd",
+  "filter": "frobenius_holds_mod_2"
+ },
+ {
+  "name": "modpoly: 减法当成加法",
+  "file": "crates/trit-mdd/src/modpoly.rs",
+  "old": "        self.add(&other.neg())",
+  "new": "        self.add(other)",
+  "pkg": "trit-mdd",
+  "filter": "zero_coefficients_are_dropped"
  }
 ]

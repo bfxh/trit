@@ -10,13 +10,11 @@
 //! 2. **深度可调**：分支宽度换深度，`radix 9` 打两个 trit 一层，路径长度减半；
 //! 3. **反例免费**：差集图取一条路径就是反例，逐层展开回全局赋值。
 //!
-//! 算术恒等式走三条路（[`residue`] / [`gf2`] / [`multipoly`]）：前两条是 `GF(3)[x]` / `GF(2^k)[x]`
-//! 上的多模数残数；`Z[x,y,z]` 上直接展开比系数，结论最强但要付展开代价。
+//! 算术恒等式走四条路：[`residue`] / [`gf2`] / [`modpoly`] 是模运算，[`multipoly`] 是整数展开。
 //!
 //! # 证书
 //!
-//! [`prove_equiv`] 只在能交出可复核证书时才说 `Proven`（小变量域走逐点穷举表），
-//! 覆盖不到就报 `Unknown`，不猜；只要判定不管复核用 [`decide_equiv`]。
+//! [`prove_equiv`] 只在能交出可复核证书时才说 `Proven`（小变量域穷举表）；否则报 `Unknown`。
 //!
 //! # 边界
 //!
@@ -32,6 +30,7 @@ pub mod expr2;
 pub mod gf2;
 pub mod intexpr;
 pub mod mdd;
+pub mod modpoly;
 pub mod multipoly;
 pub mod residue;
 mod witness;
@@ -50,6 +49,7 @@ pub use expr2::{
 pub use gf2::{DEFAULT_MODULI, Gf2, Gf2Error, Plan2, Poly2};
 pub use intexpr::{IntExpr, IntVerdict, prove_int_identity, variables};
 pub use mdd::{BinOp, Mdd, MddError, NodeId};
+pub use modpoly::{ModError, ModPoly, expand};
 pub use multipoly::{IntOverflow, MultiPoly, Term, Var, fmt_term};
 pub use residue::{ModulusPlan, Poly, ResidueError};
 

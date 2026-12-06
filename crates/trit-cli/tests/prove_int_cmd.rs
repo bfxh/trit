@@ -67,7 +67,7 @@ fn int_overflow_reports_unknown_not_a_guess() {
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("判不了"), "{stdout}");
     assert!(stdout.contains("i128"), "{stdout}");
-    assert!(stdout.contains("--gf2"), "应提示可换更弱的后端：{stdout}");
+    assert!(stdout.contains("--mod-n"), "应提示可换更弱的后端：{stdout}");
 }
 
 #[test]

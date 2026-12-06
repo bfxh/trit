@@ -1312,11 +1312,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove.rs",
-      "lines": 548
+      "lines": 454
     },
     {
       "file": "crates/trit-cli/src/prove/ast.rs",
       "lines": 21
+    },
+    {
+      "file": "crates/trit-cli/src/prove/check.rs",
+      "lines": 114
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1341,6 +1345,10 @@
     {
       "file": "crates/trit-cli/src/prove/int/render.rs",
       "lines": 56
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn.rs",
+      "lines": 133
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
@@ -1377,6 +1385,10 @@
     {
       "file": "crates/trit-cli/tests/prove_int_cmd.rs",
       "lines": 100
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_cmd.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
@@ -3561,6 +3573,10 @@
     {
       "file": "crates/trit-mdd/src/mdd.rs",
       "lines": 464
+    },
+    {
+      "file": "crates/trit-mdd/src/modpoly.rs",
+      "lines": 324
     },
     {
       "file": "crates/trit-mdd/src/multipoly.rs",
