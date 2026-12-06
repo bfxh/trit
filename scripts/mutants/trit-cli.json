@@ -97,11 +97,11 @@
   },
   {
     "name": "budget: 齐次式项数估计恒为 1",
-    "file": "crates/trit-cli/src/prove/expr_ops.rs",
-    "old": "            Some(_) if vars > 0 => binomial(degree + vars - 1, vars - 1),",
-    "new": "            Some(_) if vars > 0 => 1,",
+    "file": "crates/trit-cli/src/prove/expr_cost.rs",
+    "old": "        binomial(deg + vars - 1, vars - 1)",
+    "new": "        1",
     "pkg": "trit-cli",
-    "filter": "auto_pipeline_degrades_instead_of_failing"
+    "filter": "pairings_match_the_measured_release_numbers"
   },
   {
     "name": "degraded: 超预算仍宣称整数恒等",
