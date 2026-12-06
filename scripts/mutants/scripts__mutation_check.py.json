@@ -146,7 +146,7 @@
   {
     "name": "mutation-check: 未点名仍算抓住（环境坏了门照样报全绿）",
     "file": "scripts/mutation_check.py",
-    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed)",
+    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed - lock_waits)",
     "new": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -155,7 +155,7 @@
   {
     "name": "mutation-check: 崩溃与断言混计（killed 数虚高）",
     "file": "scripts/mutation_check.py",
-    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed)",
+    "old": "    killed = (total - survived - false_kills - crash_kills\n              - timed_out - hang_kills - no_output - unnamed - lock_waits)",
     "new": "    killed = (total - survived - false_kills\n              - timed_out - hang_kills - no_output - unnamed)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -164,7 +164,7 @@
   {
     "name": "mutation-check: 未点名不判红（抓住数对了但门仍绿）",
     "file": "scripts/mutation_check.py",
-    "old": "    return killed, bool(survived or false_kills or timed_out or no_output or unnamed)",
+    "old": "    return killed, bool(survived or false_kills or timed_out or no_output or unnamed or lock_waits)",
     "new": "    return killed, bool(survived or false_kills or timed_out or no_output)",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -272,7 +272,7 @@
   {
     "name": "gate: 判决解析漏掉 caught（真抓住被当缺判决）",
     "file": "scripts/mutation_check.py",
-    "old": "    r\"^(caught|CRASH-KILL|HANG-KILL|TIMEOUT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\\s+(.+?)(?:\\s\\s\\[.*)?$\",",
+    "old": "    r\"^(caught|CRASH-KILL|HANG-KILL|TIMEOUT|LOCK-WAIT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\\s+(.+?)(?:\\s\\s\\[.*)?$\",",
     "new": "    r\"^(CRASH-KILL|HANG-KILL|TIMEOUT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\\s+(.+?)(?:\\s\\s\\[.*)?$\",",
     "filter": "",
     "pkg": "scripts/mutation_check.py",
@@ -403,5 +403,41 @@
       "pkg": "scripts/mutation_check.py",
       "filter": "",
       "runner": "python"
+  },
+  {
+    "name": "gate: target 存在性检查形同虚设（不存在也放行）",
+    "file": "scripts/mutation_check.py",
+    "old": "        if not (base / \"tests\" / f\"{name}.rs\").is_file():",
+    "new": "        if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 锁等待不按 grace 提前杀（退回等满 timeout）",
+    "file": "scripts/mutation_check.py",
+    "old": "        if lock_at is not None and now - lock_at >= grace:",
+    "new": "        if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 锁等待哨兵撞上 TIMEOUT（分类错）",
+    "file": "scripts/mutation_check.py",
+    "old": "            return finish(LOCK_WAIT_RC, tail)",
+    "new": "            return finish(TIMEOUT_RC, tail)",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: target 与 targets 双写不判红",
+    "file": "scripts/mutation_check.py",
+    "old": "    if \"target\" in mutant and \"targets\" in mutant:",
+    "new": "    if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
