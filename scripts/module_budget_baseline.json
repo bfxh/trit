@@ -1344,7 +1344,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/expr_ops.rs",
-      "lines": 183
+      "lines": 143
     },
     {
       "file": "crates/trit-cli/src/prove/format.rs",
