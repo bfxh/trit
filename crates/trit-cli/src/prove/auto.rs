@@ -1,22 +1,28 @@
-//! 默认后端：先 `Z/nZ` 大模数预筛，相等再上 `Z[x]` 整数展开。
+//! 默认后端：赋值搜反例 → `Z/nZ` 大模数预筛 → `Z[x]` 整数展开。
 //!
-//! 顺序不是随意的：`Z` 上成立蕴含 `Z/nZ` 上成立，所以模 `n` 下**不等**就是整数上
-//! 一定不等，预筛给出的证伪可以直接采信；反过来，模 `n` 下相等说明不了整数恒等，
-//! 必须再走一次整数展开才算数。整数展开溢出时结论降级为「模 `n` 下证成」，而不是丢掉。
+//! 顺序不是随意的。赋值反例最便宜，而且找到就是整数上的硬结论；模 `n` 下**不等**
+//! 也蕴含整数上不等（`Z` 上成立蕴含 `Z/nZ` 上成立），所以预筛证伪同样可以直接采信；
+//! 反过来，模 `n` 下相等说明不了整数恒等，必须再走一次整数展开才算数。整数展开溢出、
+//! 或预估项数超过预算时，结论降级为「模 `n` 下证成」，而不是丢掉。
 //!
 //! 预筛模数取 `2^61 - 1`：梅森素数，系数乘积落在 `u128` 内，漏判上界按 `d/p` 计。
 //! 这个上界不是零，所以降级结论的措辞只能是「模 `n` 下相等」，不能写成「几乎确定」。
 
 use std::fmt::Write as _;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::json;
-use trit_mdd::{IntVerdict, fmt_term};
+use trit_mdd::fmt_term;
 
-use super::int::{self, ZJudged};
-use super::modn::{self, ModJudged, ModVerdict};
+use super::int::{self, ZJudged, ZVerdict};
+use super::modn::{self, ModJudged};
 use super::source::parse_source;
+use super::witness;
+pub(super) use emit::{emit_degraded, emit_screened};
+
 use super::{PExpr, ProveArgs, base_json, emit};
+
+mod emit;
 
 /// 预筛模数，`2^61 - 1`。
 pub(super) const PRE_SCREEN: u64 = (1 << 61) - 1;
@@ -32,71 +38,7 @@ fn has_division(expr: &PExpr) -> bool {
     }
 }
 
-/// 模 `n` 预筛的结果渲染。`route` 恒为 `auto`，好让读 JSON 的人知道这是流水线，
-/// 不是用户点名要的 `--mod-n`。
-fn emit_screened(judged: &ModJudged, left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
-    match &judged.verdict {
-        ModVerdict::Refuted { term, lhs, rhs } => {
-            let mut json = base_json("modn", left, right, None);
-            json["field"] = json!({
-                "ring": format!("Z/{}Z", judged.modulus),
-                "modulus": judged.modulus,
-                "vars": &judged.vars,
-            });
-            json["degree_bound"] = json!(judged.need);
-            json["verdict"] = json!("refuted");
-            json["strength"] = json!("integer");
-            json["route"] = json!("auto");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "modulus": judged.modulus,
-                "term": term,
-                "lhs": lhs,
-                "rhs": rhs,
-            });
-            let mut text = String::new();
-            let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{} 模展开（自动流水线预筛）", judged.ring);
-            let _ = writeln!(
-                text,
-                "  反例：{} 项的系数 左 = {lhs}，右 = {rhs}",
-                fmt_term(term)
-            );
-            let _ = writeln!(
-                text,
-                "  强度：整数上一定不等（模 {} 下不等 ⇒ 整数上不等）",
-                judged.modulus
-            );
-            emit(&json, &text, opts)?;
-            std::process::exit(2)
-        }
-        ModVerdict::Unknown(reason) => {
-            let mut json = base_json("modn", left, right, None);
-            json["field"] = json!({
-                "ring": format!("Z/{}Z", judged.modulus),
-                "modulus": judged.modulus,
-                "vars": &judged.vars,
-            });
-            json["degree_bound"] = json!(judged.need);
-            json["verdict"] = json!("unknown");
-            json["route"] = json!("auto");
-            json["reason"] = json!({"kind": "mod-expansion", "detail": reason.to_string()});
-            let mut text = String::new();
-            let _ = writeln!(text, "判不了：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{} 模展开（自动流水线预筛）", judged.ring);
-            let _ = writeln!(text, "  原因：{reason}");
-            let _ = writeln!(
-                text,
-                "  提示：预筛都装不下，整数展开只会更早溢出；缩小指数或项数"
-            );
-            emit(&json, &text, opts)?;
-            std::process::exit(1)
-        }
-        ModVerdict::Proven => Ok(()),
-    }
-}
-
-/// 整数判定的结果渲染。`degraded` 为真表示整数展开溢出、结论退回模 `n`。
+/// 整数判定的结果渲染。
 fn emit_integer(
     judged: &ZJudged,
     screened: &ModJudged,
@@ -105,7 +47,7 @@ fn emit_integer(
     opts: &ProveArgs,
 ) -> Result<()> {
     match &judged.verdict {
-        IntVerdict::Proven { expanded } => {
+        ZVerdict::Proven { expanded } => {
             let backend = if judged.rational {
                 format!("{} 有理式（交叉相乘）", judged.ring)
             } else {
@@ -144,7 +86,7 @@ fn emit_integer(
             emit(&json, &text, opts)?;
             Ok(())
         }
-        IntVerdict::Refuted { term, lhs, rhs } => {
+        ZVerdict::Refuted { term, lhs, rhs } => {
             let backend = if judged.rational {
                 format!("{} 有理式（交叉相乘）", judged.ring)
             } else {
@@ -175,54 +117,50 @@ fn emit_integer(
             emit(&json, &text, opts)?;
             std::process::exit(2)
         }
-        IntVerdict::Unknown { reason } => {
-            let lhs = screened.lhs.as_ref().expect("预筛证成时必有展开式");
-            let rhs = screened.rhs.as_ref().expect("预筛证成时必有展开式");
-            let mut json = base_json("modn", left, right, None);
-            json["field"] = json!({
-                "ring": format!("Z/{}Z", screened.modulus),
-                "modulus": screened.modulus,
-                "vars": &screened.vars,
-            });
-            json["degree_bound"] = json!(screened.need);
-            json["verdict"] = json!("proven");
-            json["strength"] = json!("modn");
-            json["route"] = json!("auto");
-            json["certificate"] = json!({
-                "kind": "modn-expansion",
-                "modulus": screened.modulus,
-                "coeff_order": "low-to-high",
-                "lhs": modn::terms_json(lhs),
-                "rhs": modn::terms_json(rhs),
-            });
-            let mut text = String::new();
-            let _ = writeln!(text, "模 n 下证成：{left} ≡ {right}");
-            let _ = writeln!(
-                text,
-                "  后端：{} 模展开（自动流水线：预筛通过，整数展开溢出）",
-                screened.ring
-            );
-            let _ = writeln!(text, "  展开：{}", modn::describe(lhs));
-            let _ = writeln!(text, "  整数路径：{reason}");
-            let _ = writeln!(
-                text,
-                "  强度：模 {} 下相等，不是整数恒等——只有反例方向可采信",
-                screened.modulus
-            );
-            let _ = writeln!(text, "  证书：可复核（kind=modn-expansion）");
-            emit(&json, &text, opts)?;
-            Ok(())
-        }
+        ZVerdict::Unknown(reason) => emit_degraded(
+            screened,
+            &format!("整数展开溢出（{reason}）"),
+            left,
+            right,
+            opts,
+        ),
+        ZVerdict::OverBudget { terms, limit } => emit_degraded(
+            screened,
+            &format!("预估 {terms} 项，超过 --max-terms {limit}"),
+            left,
+            right,
+            opts,
+        ),
     }
 }
 
 pub(super) fn run_auto(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
-    if has_division(&parse_source(left)?) || has_division(&parse_source(right)?) {
+    let lhs = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
+    let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
+    // 赋值反例最便宜，先跑；找到就直接结束，不展开。
+    if let Some(found) = witness::search(&lhs, &rhs) {
+        return witness::emit_witness(&found, left, right, &lhs, &rhs, opts);
+    }
+    if has_division(&lhs) || has_division(&rhs) {
         // 除法只有 `--int` 会处理；它溢出时没有更弱的后端可以退。
         return int::run_int(left, right, opts);
     }
+    let terms = lhs.terms_upper().max(rhs.terms_upper());
     let screened = modn::judge(left, right, PRE_SCREEN)?;
     emit_screened(&screened, left, right, opts)?;
-    let judged = int::judge(left, right)?;
+    if terms > opts.limits.max_terms {
+        // 预估项数超预算：不展开，直接用预筛结论。这是降级，不是失败。
+        return emit_degraded(
+            &screened,
+            &format!(
+                "预估 {terms} 项，超过 --max-terms {}",
+                opts.limits.max_terms
+            ),
+            left,
+            right,
+            opts,
+        );
+    }
+    let judged = int::judge(left, right, opts.limits.max_terms)?;
     emit_integer(&judged, &screened, left, right, opts)
 }

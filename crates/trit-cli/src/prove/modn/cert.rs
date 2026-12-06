@@ -4,47 +4,15 @@
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
-use trit_mdd::{ModPoly, Term, expand};
+use trit_mdd::expand;
 
+use super::super::PExpr;
+use super::super::expr_ops::to_fraction;
 use super::super::report;
 use super::super::source::parse_source;
-use super::to_expr;
+use super::judge::to_expr;
+use super::table::{parse_table, term_from_json, terms_table};
 use crate::output::Format;
-
-fn term_from_json(value: &Value) -> Result<Term> {
-    let array = value.as_array().context("项应为 [x, y, z]")?;
-    if array.len() != 3 {
-        bail!("项必须是三个指数，收到 {}", array.len());
-    }
-    let mut term: Term = [0; 3];
-    for (index, item) in array.iter().enumerate() {
-        term[index] =
-            u16::try_from(item.as_u64().context("指数应为非负整数")?).context("指数超出 u16")?;
-    }
-    Ok(term)
-}
-
-fn terms_table(poly: &ModPoly) -> Vec<(Term, u64)> {
-    poly.terms().map(|(term, coeff)| (*term, *coeff)).collect()
-}
-
-fn parse_table(value: &Value, modulus: u64) -> Result<Vec<(Term, u64)>> {
-    let mut out = Vec::new();
-    for item in value.as_array().context("项表应为数组")? {
-        let pair = item.as_array().context("项表元素应为 [term, coeff]")?;
-        if pair.len() != 2 {
-            bail!("项表元素必须是二元组，收到 {}", pair.len());
-        }
-        let term = term_from_json(&pair[0])?;
-        let coeff = pair[1].as_u64().context("系数应为非负整数")?;
-        if coeff >= modulus {
-            bail!("证书里的系数 {coeff} 不小于模数 {modulus}");
-        }
-        out.push((term, coeff));
-    }
-    out.sort();
-    Ok(out)
-}
 
 pub(crate) fn check_modn(
     value: &Value,
@@ -66,8 +34,19 @@ pub(crate) fn check_modn(
         bail!("证书里的 certificate.modulus 与 field.modulus 不一致：{modulus} vs {field_modulus}");
     }
 
-    let lhs = to_expr(&parse_source(lhs_src)?)?;
-    let rhs = to_expr(&parse_source(rhs_src)?)?;
+    // 证书里的项表是**交叉相乘后**的多项式展开：有理式的证书必须按同一步重算。
+    let (lhs, rhs) = if certificate["form"].as_str() == Some("cross") {
+        let (ln, ld) = to_fraction(&parse_source(lhs_src)?);
+        let (rn, rd) = to_fraction(&parse_source(rhs_src)?);
+        (
+            PExpr::Mul(Box::new(ln), Box::new(rd)),
+            PExpr::Mul(Box::new(rn), Box::new(ld)),
+        )
+    } else {
+        (parse_source(lhs_src)?, parse_source(rhs_src)?)
+    };
+    let lhs = to_expr(&lhs)?;
+    let rhs = to_expr(&rhs)?;
     let recomputed_lhs =
         expand(&lhs, modulus).map_err(|error| anyhow::anyhow!("复算左侧时模展开失败：{error}"))?;
     let recomputed_rhs =

@@ -7,21 +7,25 @@
 //! 强弱方向决定结论怎么用：`Z` 上成立蕴含在 `Z/nZ` 上成立，所以这里的**证伪可以原样
 //! 采信**；反过来不成立，所以「证成」只说明模 `n` 相等，输出里必须写明这一点。
 //!
+//! 除法按交叉相乘归约：`a/b ≡ c/d` 判 `a*d ≡ c*b`。这是**充分**条件——它证的是
+//! 有理函数恒等，不保证两侧在分母为零的点上有定义；`Z/nZ` 在合数模下有零因子，
+//! 交叉相乘也不构成必要条件。
+//!
 //! 证书的 `kind` 是 `modn-expansion` 而不是 `expansion`：后者是整数展开表的标签，
 //! 共用会让 `--check` 分不清一张系数表是模 `n` 的还是一次整数展开的。
 
 mod cert;
+mod judge;
+mod proven;
 mod run;
+mod table;
 
-use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
-use trit_mdd::{IntExpr, ModError, ModPoly, Term, Var, expand, variables};
+use trit_mdd::{ModError, ModPoly, Term};
 
-use super::PExpr;
-use super::source::parse_source;
-
-pub(super) use cert::check_modn;
-pub(super) use run::run_mod;
+pub(crate) use cert::check_modn;
+pub(crate) use judge::judge;
+pub(crate) use run::run_mod;
 
 /// 判定结果。与渲染分开，是因为 `auto` 要复用判定、自己决定怎么说。
 pub(super) enum ModVerdict {
@@ -36,58 +40,10 @@ pub(super) struct ModJudged {
     pub(super) need: usize,
     pub(super) vars: Vec<&'static str>,
     pub(super) ring: String,
+    pub(super) rational: bool,
     pub(super) lhs: Option<ModPoly>,
     pub(super) rhs: Option<ModPoly>,
     pub(super) verdict: ModVerdict,
-}
-
-/// `PExpr` → `IntExpr`。除法在这里没有位置：`Z/nZ` 上判有理式要先保证分母可逆，
-/// 那是另一套语义，不在这个后端里混。
-pub(super) fn to_expr(expr: &PExpr) -> Result<IntExpr> {
-    match expr {
-        PExpr::Const(value) => Ok(IntExpr::constant(i128::from(*value))),
-        PExpr::Var(var) => Ok(IntExpr::Var(*var)),
-        PExpr::Add(a, b) => Ok(IntExpr::plus(to_expr(a)?, to_expr(b)?)),
-        PExpr::Sub(a, b) => Ok(IntExpr::minus(to_expr(a)?, to_expr(b)?)),
-        PExpr::Mul(a, b) => Ok(IntExpr::times(to_expr(a)?, to_expr(b)?)),
-        PExpr::Pow(base, exp) => Ok(IntExpr::pow(to_expr(base)?, *exp as usize)),
-        PExpr::Neg(inner) => Ok(IntExpr::Neg(Box::new(to_expr(inner)?))),
-        PExpr::Div(..) => bail!("--mod-n 不支持除法；要判有理式请用 --int"),
-    }
-}
-
-/// 判定一次，不打印、不退出。`auto` 与 `run_mod` 共用。
-pub(super) fn judge(left: &str, right: &str, modulus: u64) -> Result<ModJudged> {
-    let lhs = to_expr(&parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?)?;
-    let rhs = to_expr(&parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?)?;
-    let need = lhs.degree_bound().max(rhs.degree_bound());
-    let vars: Vec<&'static str> = {
-        let mut all = variables(&lhs);
-        for var in variables(&rhs) {
-            if !all.contains(&var) {
-                all.push(var);
-            }
-        }
-        all.sort();
-        all.into_iter().map(Var::name).collect()
-    };
-    let ring = format!("Z/{modulus}Z[{}]", vars.join(","));
-    let (verdict, lhs_poly, rhs_poly) = match (expand(&lhs, modulus), expand(&rhs, modulus)) {
-        (Ok(l), Ok(r)) => match l.first_difference(&r) {
-            None => (ModVerdict::Proven, Some(l), Some(r)),
-            Some((term, lhs, rhs)) => (ModVerdict::Refuted { term, lhs, rhs }, Some(l), Some(r)),
-        },
-        (Err(error), _) | (_, Err(error)) => (ModVerdict::Unknown(error), None, None),
-    };
-    Ok(ModJudged {
-        modulus,
-        need,
-        vars,
-        ring,
-        lhs: lhs_poly,
-        rhs: rhs_poly,
-        verdict,
-    })
 }
 
 pub(super) fn describe(poly: &ModPoly) -> String {

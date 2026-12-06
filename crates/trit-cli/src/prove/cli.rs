@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-use super::Gf2Args;
+use super::{Gf2Args, LimitArgs};
 use crate::output::Format;
 
 /// `trit prove` 的参数。
@@ -30,9 +30,8 @@ pub(crate) struct ProveArgs {
     pub(crate) mod_n: Option<u64>,
     #[command(flatten)]
     pub(crate) gf2_args: Gf2Args,
-    /// 残数预算：`GF(3)` 是模数总次数下限，`GF(2^k)` 是线性模数个数。
-    #[arg(long, value_name = "N")]
-    pub(crate) budget: Option<usize>,
+    #[command(flatten)]
+    pub(crate) limits: LimitArgs,
     /// 输出格式。
     #[arg(long, short = 'f', value_name = "FORMAT", default_value = "table")]
     pub(crate) format: Format,

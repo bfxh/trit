@@ -55,8 +55,8 @@ fn overflow_degrades_to_modn_with_exit_zero() {
 
 #[test]
 fn refutation_is_carried_by_the_sieve() {
-    // 模 p 下不等就是整数上一定不等，这条不需要跑整数展开。
-    let (stdout, stderr, code) = run(&["prove", "x^2+1", "x^2+2"]);
+    // 六个赋值点上两侧都相等（赋值搜索找不到反例），但多项式不等——只有预筛能抓到。
+    let (stdout, stderr, code) = run(&["prove", "x*(x-1)*(x+1)*(x-2)*(x+2)*(x-3)", "0"]);
     assert_eq!(code, 2, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("整数上一定不等"), "{stdout}");
     assert!(
