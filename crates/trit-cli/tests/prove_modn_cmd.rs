@@ -75,19 +75,3 @@ fn division_is_rejected() {
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
     assert!(stderr.contains("不支持除法"), "{stderr}");
 }
-
-#[test]
-fn certificate_is_refused_with_a_reason() {
-    // 结论只在模 n 下成立，写成 expansion 证书容易被读成整数恒等。
-    let (stdout, stderr, code) = run(&[
-        "prove",
-        "--mod-n",
-        "5",
-        "(x+1)^2",
-        "x^2+2*x+1",
-        "--cert",
-        "unused_modn.json",
-    ]);
-    assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
-    assert!(stderr.contains("不出证书"), "{stderr}");
-}

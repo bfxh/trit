@@ -6,20 +6,44 @@
 //!
 //! 强弱方向决定结论怎么用：`Z` 上成立蕴含在 `Z/nZ` 上成立，所以这里的**证伪可以原样
 //! 采信**；反过来不成立，所以「证成」只说明模 `n` 相等，输出里必须写明这一点。
-//! 这一版不出证书——把「模 n 相等」写成 `kind: expansion` 的证书，容易被读成整数恒等。
+//!
+//! 证书的 `kind` 是 `modn-expansion` 而不是 `expansion`：后者是整数展开表的标签，
+//! 共用会让 `--check` 分不清一张系数表是模 `n` 的还是一次整数展开的。
 
-use std::fmt::Write as _;
+mod cert;
+mod run;
 
 use anyhow::{Context, Result, bail};
-use serde_json::json;
-use trit_mdd::{IntExpr, ModError, ModPoly, Var, expand, fmt_term, variables};
+use serde_json::{Value, json};
+use trit_mdd::{IntExpr, ModError, ModPoly, Term, Var, expand, variables};
 
+use super::PExpr;
 use super::source::parse_source;
-use super::{PExpr, ProveArgs, base_json, emit};
+
+pub(super) use cert::check_modn;
+pub(super) use run::run_mod;
+
+/// 判定结果。与渲染分开，是因为 `auto` 要复用判定、自己决定怎么说。
+pub(super) enum ModVerdict {
+    Proven,
+    Refuted { term: Term, lhs: u64, rhs: u64 },
+    Unknown(ModError),
+}
+
+/// 一次模 `n` 判定的全部中间结果。
+pub(super) struct ModJudged {
+    pub(super) modulus: u64,
+    pub(super) need: usize,
+    pub(super) vars: Vec<&'static str>,
+    pub(super) ring: String,
+    pub(super) lhs: Option<ModPoly>,
+    pub(super) rhs: Option<ModPoly>,
+    pub(super) verdict: ModVerdict,
+}
 
 /// `PExpr` → `IntExpr`。除法在这里没有位置：`Z/nZ` 上判有理式要先保证分母可逆，
 /// 那是另一套语义，不在这个后端里混。
-fn to_expr(expr: &PExpr) -> Result<IntExpr> {
+pub(super) fn to_expr(expr: &PExpr) -> Result<IntExpr> {
     match expr {
         PExpr::Const(value) => Ok(IntExpr::constant(i128::from(*value))),
         PExpr::Var(var) => Ok(IntExpr::Var(*var)),
@@ -32,25 +56,12 @@ fn to_expr(expr: &PExpr) -> Result<IntExpr> {
     }
 }
 
-fn describe(poly: &ModPoly) -> String {
-    let degree = poly.total_degree().unwrap_or(0);
-    if poly.term_count() <= 8 {
-        format!("{poly}（{} 项，总次数 {degree}）", poly.term_count())
-    } else {
-        format!("共 {} 项，总次数 {degree}", poly.term_count())
-    }
-}
-
-pub(super) fn run_mod(left: &str, right: &str, modulus: u64, opts: &ProveArgs) -> Result<()> {
-    if opts.cert.is_some() {
-        bail!(
-            "--mod-n 不出证书：结论只在模 {modulus} 下成立，写成证书容易被读成整数恒等；要证书请用 --int"
-        );
-    }
+/// 判定一次，不打印、不退出。`auto` 与 `run_mod` 共用。
+pub(super) fn judge(left: &str, right: &str, modulus: u64) -> Result<ModJudged> {
     let lhs = to_expr(&parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?)?;
     let rhs = to_expr(&parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?)?;
     let need = lhs.degree_bound().max(rhs.degree_bound());
-    let vars: Vec<&str> = {
+    let vars: Vec<&'static str> = {
         let mut all = variables(&lhs);
         for var in variables(&rhs) {
             if !all.contains(&var) {
@@ -61,73 +72,37 @@ pub(super) fn run_mod(left: &str, right: &str, modulus: u64, opts: &ProveArgs) -
         all.into_iter().map(Var::name).collect()
     };
     let ring = format!("Z/{modulus}Z[{}]", vars.join(","));
-    let field = json!({"ring": format!("Z/{modulus}Z"), "modulus": modulus, "vars": vars});
-
-    let mut text = String::new();
-    let (poly_l, poly_r) = match (expand(&lhs, modulus), expand(&rhs, modulus)) {
-        (Ok(lhs_poly), Ok(rhs_poly)) => (lhs_poly, rhs_poly),
-        (Err(reason), _) | (_, Err(reason)) => {
-            let mut json = base_json("modn", left, right, None);
-            json["field"] = field;
-            json["degree_bound"] = json!(need);
-            json["verdict"] = json!("unknown");
-            json["reason"] = json!({"kind": "mod-expansion", "detail": reason.to_string()});
-            let _ = writeln!(text, "判不了：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{ring} 模展开");
-            let _ = writeln!(text, "  原因：{reason}");
-            let hint = match &reason {
-                ModError::BadModulus(_) => "模数必须 ≥ 2",
-                _ => "降低指数或项数；换更大的模数不解决溢出",
-            };
-            let _ = writeln!(text, "  提示：{hint}");
-            emit(&json, &text, opts)?;
-            std::process::exit(1);
-        }
+    let (verdict, lhs_poly, rhs_poly) = match (expand(&lhs, modulus), expand(&rhs, modulus)) {
+        (Ok(l), Ok(r)) => match l.first_difference(&r) {
+            None => (ModVerdict::Proven, Some(l), Some(r)),
+            Some((term, lhs, rhs)) => (ModVerdict::Refuted { term, lhs, rhs }, Some(l), Some(r)),
+        },
+        (Err(error), _) | (_, Err(error)) => (ModVerdict::Unknown(error), None, None),
     };
+    Ok(ModJudged {
+        modulus,
+        need,
+        vars,
+        ring,
+        lhs: lhs_poly,
+        rhs: rhs_poly,
+        verdict,
+    })
+}
 
-    let mut json = base_json("modn", left, right, None);
-    json["field"] = field;
-    json["degree_bound"] = json!(need);
-    let code = match poly_l.first_difference(&poly_r) {
-        None => {
-            let _ = writeln!(text, "证成：{left} ≡ {right}");
-            let _ = writeln!(text, "  后端：{ring} 模展开");
-            let _ = writeln!(text, "  展开：{}", describe(&poly_l));
-            let _ = writeln!(
-                text,
-                "  注意：模 {modulus} 下相等，不是整数恒等——反例方向才可采信"
-            );
-            json["verdict"] = json!("proven");
-            0
-        }
-        Some((term, left_coeff, right_coeff)) => {
-            let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{ring} 模展开");
-            let _ = writeln!(
-                text,
-                "  反例：{} 项的系数 左 = {left_coeff}，右 = {right_coeff}",
-                fmt_term(&term)
-            );
-            let _ = writeln!(
-                text,
-                "  注意：模 {modulus} 下不等，整数上一定不等——这个方向可以直接采信"
-            );
-            json["verdict"] = json!("refuted");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "modulus": modulus,
-                "term": term,
-                "lhs": left_coeff,
-                "rhs": right_coeff,
-            });
-            2
-        }
-    };
-
-    emit(&json, &text, opts)?;
-    if code == 0 {
-        Ok(())
+pub(super) fn describe(poly: &ModPoly) -> String {
+    let degree = poly.total_degree().unwrap_or(0);
+    if poly.term_count() <= 8 {
+        format!("{poly}（{} 项，总次数 {degree}）", poly.term_count())
     } else {
-        std::process::exit(code)
+        format!("共 {} 项，总次数 {degree}", poly.term_count())
     }
+}
+
+pub(super) fn terms_json(poly: &ModPoly) -> Value {
+    Value::Array(
+        poly.terms()
+            .map(|(term, coeff)| json!([term, coeff]))
+            .collect(),
+    )
 }

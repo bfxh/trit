@@ -90,7 +90,7 @@ fn rational_certificate_roundtrips() {
 #[test]
 fn finite_field_backends_reject_division() {
     // 除法只在 Z 上归约；有限域后端明说而不是悄悄按「乘以逆元」处理。
-    let (stdout, stderr, code) = run(&["prove", "(x+1)/x", "1+1/x"]);
+    let (stdout, stderr, code) = run(&["prove", "--gf3", "(x+1)/x", "1+1/x"]);
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
     assert!(stderr.contains("不支持除法"), "{stderr}");
     assert!(stderr.contains("--int"), "{stderr}");

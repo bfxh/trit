@@ -1,6 +1,5 @@
-//! `trit prove` 的集成测试：跑真实二进制，验证退出码、输出与证书往返。
-//!
-//! 反证优先：每条「证成」都配一条同形状的「证伪」，否则测的只是打印格式。
+//! `trit prove` 的集成测试：跑真实二进制，验证退出码、输出与证书往返。反证优先：
+//! 每条「证成」都配一条同形状的「证伪」，否则测的只是打印格式。
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -36,7 +35,7 @@ fn scratch(name: &str) -> PathBuf {
 
 #[test]
 fn gf3_identity_is_proven_with_exit_zero() {
-    let (stdout, stderr, code) = run(&["prove", "(x+1)^2", "x^2+2*x+1"]);
+    let (stdout, stderr, code) = run(&["prove", "--gf3", "(x+1)^2", "x^2+2*x+1"]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("证成"), "{stdout}");
     assert!(stdout.contains("自检通过"), "{stdout}");
@@ -44,7 +43,7 @@ fn gf3_identity_is_proven_with_exit_zero() {
 
 #[test]
 fn gf3_false_identity_is_refuted_with_exit_two() {
-    let (stdout, stderr, code) = run(&["prove", "x^2+1", "x^2+2"]);
+    let (stdout, stderr, code) = run(&["prove", "--gf3", "x^2+1", "x^2+2"]);
     assert_eq!(code, 2, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("证伪"), "{stdout}");
     assert!(stdout.contains("反例"), "{stdout}");
@@ -82,6 +81,7 @@ fn certificate_roundtrips_through_check() {
     let _ = std::fs::remove_file(&cert);
     let (_, stderr, code) = run(&[
         "prove",
+        "--gf3",
         "(x+1)^3",
         "(x+1)*(x+1)*(x+1)",
         "--cert",

@@ -1,26 +1,17 @@
 //! `prove` 子命令：多项式恒等式判定与可复核证书。
 //!
-//! 三个后端共用一套输入语法与同一份证书 schema：
-//!
-//! - `gf3`：`GF(3)[x]` 多模数残数（[`trit_mdd::residue`] / [`trit_mdd::expr`]）；
-//! - `gf2`：`GF(2^k)[x]` 多模数残数（[`trit_mdd::gf2`] / [`trit_mdd::expr2`]）；
-//! - `z`：`Z[x,y,z]` 整数展开（[`trit_mdd::multipoly`] / [`trit_mdd::intexpr`]）。
+//! 四个后端共用一套输入语法与证书 schema：`gf3`（[`trit_mdd::residue`]）、`gf2`
+//! （[`trit_mdd::gf2`]）、`z`（[`trit_mdd::multipoly`]）、`modn`。不指定后端时走
+//! 自动流水线：模 `n` 预筛 → 整数展开 → 溢出则降级。
 //!
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
 //! 在 `GF(2)` 上是 Frobenius，在 `Z` 上 x^1 系数是 128）。所以域上的「证伪」可采信。
 //!
-//! # 为什么不是 `equiv --poly`
+//! `equiv` 判的是三值逻辑在 `3^n` 个赋值上的等价，这里判的是**多项式环**上的恒等式：
+//! 两边的 `+` 根本不是一个东西，共用一个解析器只会让语义互相污染。
 //!
-//! `equiv` 判的是三值逻辑在 `3^n` 个赋值上的等价，输入是布尔表达式，`&` / `|` / `!`
-//! 各有语义；这里判的是**多项式环**上的恒等式，`+` / `*` 是域运算。两边的 `+`
-//! 根本不是一个东西，共用一个解析器只会让语义互相污染。
-//!
-//! # 三条不变量
-//!
-//! 1. 判定一出来就**当场自检**：走独立检查器复算，复算不上就报内部不一致，不打印结论；
-//! 2. `--cert` 写出的证书**自包含**（后端、域、表达式原文、模数、余式表），
-//!    `--check` 只读这一份文件就能复核，不依赖任何内存状态；
-//! 3. 退出码：`0` 证成、`2` 证伪、`1` 判不了或输入有错——与 `equiv` 的 0/2 对齐。
+//! 三条不变量：判定一出来就**当场自检**（复算不上就不打印结论）；`--cert` 写出的证书
+//! **自包含**，`--check` 只读这一份文件；退出码 `0` 证成、`2` 证伪、`1` 判不了。
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -35,15 +26,19 @@ use trit_mdd::{
 use crate::output::Format;
 
 mod ast;
+mod auto;
 mod check;
 mod cli;
 mod format;
+mod gf2args;
 mod int;
 mod modn;
 mod source;
+mod zcheck;
 
 pub(crate) use ast::PExpr;
 pub(crate) use cli::ProveArgs;
+pub(crate) use gf2args::Gf2Args;
 
 use check::{check_gf2, check_gf3};
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
@@ -63,8 +58,10 @@ pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
         modn::run_mod(left, right, modulus, args)
     } else if args.gf2 {
         run_gf2(left, right, args)
-    } else {
+    } else if args.gf3 {
         run_gf3(left, right, args)
+    } else {
+        auto::run_auto(left, right, args)
     }
 }
 
@@ -169,8 +166,8 @@ fn run_gf3(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
 // ------------------------------------------------------------- GF(2^k) 后端
 
 fn run_gf2(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
-    let width = opts.width;
-    let field = match opts.modulus.as_deref() {
+    let width = opts.gf2_args.width;
+    let field = match opts.gf2_args.modulus.as_deref() {
         Some(text) => {
             let modulus = parse_u16(text).with_context(|| format!("约简多项式 {text:?}"))?;
             Gf2::with_modulus(width, modulus)
@@ -324,8 +321,9 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
     match backend {
         "gf3" => check_gf3(&value, lhs_src, rhs_src, verdict, format),
         "gf2" => check_gf2(&value, lhs_src, rhs_src, verdict, format),
-        "z" => int::check_z(&value, lhs_src, rhs_src, verdict, format),
-        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z"),
+        "z" => zcheck::check_z(&value, lhs_src, rhs_src, verdict, format),
+        "modn" => modn::check_modn(&value, lhs_src, rhs_src, verdict, format),
+        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn"),
     }
 }
 

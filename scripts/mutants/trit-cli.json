@@ -33,7 +33,7 @@
  },
  {
   "name": "prove --int: --check 不比对展开系数",
-  "file": "crates/trit-cli/src/prove/int.rs",
+  "file": "crates/trit-cli/src/prove/zcheck.rs",
   "old": "            if recomputed_lhs != recorded_lhs {",
   "new": "            if false && recomputed_lhs != recorded_lhs {",
   "pkg": "trit-cli",
@@ -54,5 +54,29 @@
   "new": "                num: mul(x.num, y.den.clone()),\n                den: mul(x.den, y.den),",
   "pkg": "trit-cli",
   "filter": "division_that_cancels_is_proven"
+ },
+ {
+  "name": "auto: 预筛证伪也退出 0",
+  "file": "crates/trit-cli/src/prove/auto.rs",
+  "old": "            emit(&json, &text, opts)?;\n            std::process::exit(2)\n        }\n        ModVerdict::Unknown(reason) => {",
+  "new": "            emit(&json, &text, opts)?;\n            std::process::exit(0)\n        }\n        ModVerdict::Unknown(reason) => {",
+  "pkg": "trit-cli",
+  "filter": "refutation_is_carried_by_the_sieve"
+ },
+ {
+  "name": "modn: check 不校验两份模数一致",
+  "file": "crates/trit-cli/src/prove/modn/cert.rs",
+  "old": "    if field_modulus != modulus {",
+  "new": "    if false {",
+  "pkg": "trit-cli",
+  "filter": "modulus_mismatch_is_rejected"
+ },
+ {
+  "name": "modn: check 不比较左侧展开表",
+  "file": "crates/trit-cli/src/prove/modn/cert.rs",
+  "old": "            if terms_table(&recomputed_lhs) != recorded_lhs {",
+  "new": "            if false && terms_table(&recomputed_lhs) != recorded_lhs {",
+  "pkg": "trit-cli",
+  "filter": "tampered_modn_certificate_is_rejected"
  }
 ]

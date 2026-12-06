@@ -65,7 +65,7 @@ fn missing_cross_term_is_refuted() {
 #[test]
 fn gf3_backend_rejects_second_variable() {
     // 多变量只做了 Z 后端：有限域后端遇到 y 必须明说，而不是把 y 当常数。
-    let (stdout, stderr, code) = run(&["prove", "x+y", "y+x"]);
+    let (stdout, stderr, code) = run(&["prove", "--gf3", "x+y", "y+x"]);
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
     assert!(stderr.contains("只支持单变量"), "{stderr}");
     assert!(stderr.contains('y'), "{stderr}");
