@@ -16,7 +16,7 @@ impl PExpr {
     }
 
     /// `(项数上界, 次数, 是否齐次, 配对数上界)`。
-    fn pairings_rec(&self, vars: usize) -> (u128, usize, bool, u128) {
+    pub(crate) fn pairings_rec(&self, vars: usize) -> (u128, usize, bool, u128) {
         match self {
             Self::Const(_) => (1, 0, true, 0),
             Self::Var(_) => (1, 1, true, 0),

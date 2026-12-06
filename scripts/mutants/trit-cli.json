@@ -142,5 +142,13 @@
     "new": "        self.terms_upper() as u128",
     "pkg": "trit-cli",
     "filter": "auto_refuses_oversized_pre_screen"
+  },
+  {
+    "name": "prove: 项数估计对加法取 max 而不是相加",
+    "file": "crates/trit-cli/src/prove/expr_cost.rs",
+    "old": "                    ta.saturating_add(tb),",
+    "new": "                    ta.max(tb),",
+    "pkg": "trit-cli",
+    "filter": "terms_upper_estimates_expansion"
   }
 ]
