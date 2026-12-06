@@ -138,7 +138,6 @@ fn emit_integer(
 pub(super) fn run_auto(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
-    // 赋值反例最便宜，先跑；找到就直接结束，不展开。
     if let Some(found) = witness::search(&lhs, &rhs) {
         return witness::emit_witness(&found, left, right, &lhs, &rhs, "auto", opts);
     }
@@ -146,7 +145,8 @@ pub(super) fn run_auto(left: &str, right: &str, opts: &ProveArgs) -> Result<()> 
         return int::run_int(left, right, opts);
     }
     let terms = lhs.terms_upper().max(rhs.terms_upper());
-    refuse::guard(terms, left, right, opts)?;
+    let work = lhs.pairings_upper().max(rhs.pairings_upper());
+    refuse::guard(work, terms, left, right, opts)?;
     let screened = modn::judge(left, right, PRE_SCREEN, None)?;
     emit_screened(&screened, left, right, opts)?;
     if terms > opts.limits.max_terms {

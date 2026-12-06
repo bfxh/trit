@@ -130,8 +130,16 @@
   {
     "name": "auto: 预筛规模闸不生效",
     "file": "crates/trit-cli/src/prove/auto/refuse.rs",
-    "old": "    if terms <= PRE_SCREEN_MAX_TERMS {",
-    "new": "    if terms <= usize::MAX {",
+    "old": "    if pairings <= PRE_SCREEN_MAX_PAIRINGS {",
+    "new": "    if pairings <= u128::MAX {",
+    "pkg": "trit-cli",
+    "filter": "auto_refuses_oversized_pre_screen"
+  },
+  {
+    "name": "auto: 配对量估计退化成项数",
+    "file": "crates/trit-cli/src/prove/expr_cost.rs",
+    "old": "        self.pairings_rec(vars).3",
+    "new": "        self.terms_upper() as u128",
     "pkg": "trit-cli",
     "filter": "auto_refuses_oversized_pre_screen"
   }
