@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 use trit_mdd::{MultiPoly, Term};
 
-pub(super) fn terms_json(poly: &MultiPoly) -> Value {
+pub(crate) fn terms_json(poly: &MultiPoly) -> Value {
     let mut map = Map::new();
     for (&term, &coeff) in poly.terms() {
         map.insert(term_key(&term), json!(coeff.to_string()));
@@ -19,7 +19,7 @@ fn term_key(term: &Term) -> String {
     format!("{},{},{}", term[0], term[1], term[2])
 }
 
-pub(super) fn terms_from_json(value: &Value) -> Result<MultiPoly> {
+pub(crate) fn terms_from_json(value: &Value) -> Result<MultiPoly> {
     let map = value.as_object().context("展开表应为对象")?;
     let mut terms = Vec::with_capacity(map.len());
     for (key, coeff) in map {
@@ -28,7 +28,7 @@ pub(super) fn terms_from_json(value: &Value) -> Result<MultiPoly> {
     Ok(MultiPoly::from_terms(&terms))
 }
 
-pub(super) fn term_from_json(value: &Value) -> Result<Term> {
+pub(crate) fn term_from_json(value: &Value) -> Result<Term> {
     let array = value.as_array().context("项应为指数数组")?;
     if array.len() != 3 {
         bail!("指数数组长度必须是 3，收到 {}", array.len());
@@ -55,7 +55,7 @@ fn parse_term_key(key: &str) -> Result<Term> {
     Ok(term)
 }
 
-pub(super) fn parse_i128_field(value: &Value, name: &str) -> Result<i128> {
+pub(crate) fn parse_i128_field(value: &Value, name: &str) -> Result<i128> {
     let text = value
         .as_str()
         .with_context(|| format!("{name} 应为十进制字符串"))?;

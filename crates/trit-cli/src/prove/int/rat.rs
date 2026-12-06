@@ -10,13 +10,13 @@ use trit_mdd::IntExpr;
 use super::super::PExpr;
 
 /// 分子/分母都写成多项式表达式。
-pub(super) struct Rat {
+pub(crate) struct Rat {
     pub num: IntExpr,
     pub den: IntExpr,
 }
 
 /// 把表达式摊成有理式；纯多项式会得到 `den = 1`。
-pub(super) fn to_rat(expr: &PExpr) -> Rat {
+pub(crate) fn to_rat(expr: &PExpr) -> Rat {
     match expr {
         PExpr::Const(value) => Rat::poly(IntExpr::constant(i128::from(*value))),
         PExpr::Var(var) => Rat::poly(IntExpr::Var(*var)),
@@ -79,7 +79,7 @@ impl Rat {
     }
 }
 
-pub(super) fn is_one(expr: &IntExpr) -> bool {
+pub(crate) fn is_one(expr: &IntExpr) -> bool {
     matches!(expr, IntExpr::Const(1))
 }
 
@@ -88,7 +88,7 @@ fn is_zero(expr: &IntExpr) -> bool {
 }
 
 /// 乘法，顺手把乘 1 消掉：纯多项式路径因此与加除法之前完全同构。
-pub(super) fn mul(lhs: IntExpr, rhs: IntExpr) -> IntExpr {
+pub(crate) fn mul(lhs: IntExpr, rhs: IntExpr) -> IntExpr {
     if is_one(&lhs) {
         rhs
     } else if is_one(&rhs) {

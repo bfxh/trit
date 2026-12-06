@@ -341,7 +341,9 @@ cargo run --release -p trit-cli -- equiv --symbolic --minimize "a & (b | !b)" "0
 cargo run --release -p trit-cli -- equiv --bdd "a & (b | c)" "(a & b) | (a & c)"
 cargo run --release -p trit-cli -- quantify "a | !a" --vars a --kind forall
 cargo run --release -p trit-cli -- verify examples/policy.json
-cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # GF(3)[x]
+cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # 默认：自动流水线
+cargo run --release -p trit-cli -- prove "(x+1)^1000" "(x+1)^1000"                # 降级：模 n 下证成
+cargo run --release -p trit-cli -- prove --gf3 "..." "..."                        # 老三值后端
 cargo run --release -p trit-cli -- prove --int "(x+1)^2" "x^2+2*x+1"              # Z[x,y,z]，整数恒等
 cargo run --release -p trit-cli -- prove --int "(x+y)^2" "x^2+2*x*y+y^2"          # 多变量：交叉项
 cargo run --release -p trit-cli -- prove --int "(x+y+z)^2" "x^2+y^2+z^2+2*x*y+2*x*z+2*y*z"
@@ -355,6 +357,13 @@ cargo run --release -p trit-cli -- prove --check cert.json                     #
 
 `--algebra` / `-a` 选 `kleene`（默认）、`lukasiewicz`、`bochvar`；不等价退出码为 `2`。
 穷举默认在 >18 变量时报错并提示 `--symbolic`（`--max-vars N` 可调）。
+
+默认不指定后端时走**自动流水线**：先用 `Z/nZ`（模 `2^61-1`）预筛，模 `n` 下不等就
+直接证伪——这个方向是硬结论；相等再上 `Z[x]` 整数展开。整数展开溢出时降级成「模 `n`
+下证成」，而不是丢掉。输出里的 `强度` 一行区分「整数恒等」与「模 n」，JSON 对应
+`"strength": "integer"` / `"modn"`。降级不是概率判断：漏判上界按 `d/p` 计，所以文案
+只写「模 `n` 下相等」，不写「几乎确定」。带除法的式子在预筛之前就整条交给 `--int`，
+因为模展开不支持除法。
 
 `prove` 判的是**多项式环**上的恒等式，不是布尔等价：`--int` 走 `Z[x,y,z]`，直接展开比系数；
 `GF(3)[x]` 用平衡三进制系数（`2` 归一成 `-1`）；`--gf2` 走 `GF(2^k)[x]`（`k ≤ 8`，
