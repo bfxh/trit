@@ -126,5 +126,13 @@
     "new": "    if let Some(limit) = max_terms.filter(|&limit| terms > limit * 1_000_000) {",
     "pkg": "trit-cli",
     "filter": "explicit_modn_stops_at_the_term_budget"
+  },
+  {
+    "name": "auto: 预筛规模闸不生效",
+    "file": "crates/trit-cli/src/prove/auto/refuse.rs",
+    "old": "    if terms <= PRE_SCREEN_MAX_TERMS {",
+    "new": "    if terms <= usize::MAX {",
+    "pkg": "trit-cli",
+    "filter": "auto_refuses_oversized_pre_screen"
   }
 ]

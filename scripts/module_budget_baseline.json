@@ -1327,6 +1327,10 @@
       "lines": 120
     },
     {
+      "file": "crates/trit-cli/src/prove/auto/refuse.rs",
+      "lines": 47
+    },
+    {
       "file": "crates/trit-cli/src/prove/check.rs",
       "lines": 114
     },
@@ -1445,6 +1449,10 @@
     {
       "file": "crates/trit-cli/tests/prove_auto_cmd.rs",
       "lines": 111
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_auto_scale_cmd.rs",
+      "lines": 49
     },
     {
       "file": "crates/trit-cli/tests/prove_budget_cmd.rs",

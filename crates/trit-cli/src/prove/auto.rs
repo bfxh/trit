@@ -23,6 +23,7 @@ pub(super) use emit::{emit_degraded, emit_screened};
 use super::{PExpr, ProveArgs, base_json, emit};
 
 mod emit;
+mod refuse;
 
 /// 预筛模数，`2^61 - 1`。
 pub(super) const PRE_SCREEN: u64 = (1 << 61) - 1;
@@ -142,14 +143,13 @@ pub(super) fn run_auto(left: &str, right: &str, opts: &ProveArgs) -> Result<()> 
         return witness::emit_witness(&found, left, right, &lhs, &rhs, "auto", opts);
     }
     if has_division(&lhs) || has_division(&rhs) {
-        // 除法只有 `--int` 会处理；它溢出时没有更弱的后端可以退。
         return int::run_int(left, right, opts);
     }
     let terms = lhs.terms_upper().max(rhs.terms_upper());
+    refuse::guard(terms, left, right, opts)?;
     let screened = modn::judge(left, right, PRE_SCREEN, None)?;
     emit_screened(&screened, left, right, opts)?;
     if terms > opts.limits.max_terms {
-        // 预估项数超预算：不展开，直接用预筛结论。这是降级，不是失败。
         return emit_degraded(
             &screened,
             &format!(
