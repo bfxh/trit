@@ -66,11 +66,10 @@ jobs:
           rust_files=$(git diff --name-only "$BASE_SHA"...HEAD -- 'crates/**' | grep -E '\.rs$' | paste -sd, - || true)
           args=""
           for pkg in $pkgs; do args="$args --pkg $pkg"; done
+          # 没有 rust 文件时不能把 args 清零：脚本/bash 目标不是 cargo target，
+          # 它们的 `--pkg` 还在。纯文档 PR 的 pkgs 本来就是空，job 会自然跳过。
           if [ -n "$rust_files" ]; then
             args="$args --files $rust_files"
-          else
-            # 纯文档改动（README/CHANGELOG）不触发全 crate 变异。
-            args=""
           fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
           echo "changed crates: ${pkgs:-none}"

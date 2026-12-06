@@ -163,6 +163,7 @@ tag push 后：
 | `release` 没有发布 | 是否 tag 触发；`guard` 是否版本不一致；`build` 是否被 `agent-quality` 拦住 |
 | Release 出现内部文件 | 检查 `download-artifact` 的 `pattern` 是否仍为 `trit-*`；不得改成 `*` |
 | `mutation` PREFLIGHT 报“锚点出现 0 次” | 函数被拆分/移动；用 `rg -n '<old 锚点片段>' scripts/mutants/*.json` 找到条目，把 `file` 同步到新文件，再 `python scripts/mutation_check.py --pkg <crate> --only '<名字>'` 复跑该条 |
+| 门报 `UNREGISTERED CHANGED FILES` | 改动的 `crates/<pkg>/src/**` 文件在登记表里 0 条，且这次 `--files` 选中 0 条 ⇒ 判红：补登记（锚点 + 对应测试名），或确认纯转发/无判决面后进 `EXEMPT`。同一批里还有别的条目在跑时只点名提醒、不判红；`tests/benches/examples` 改动与删除型 PR 的已删文件不逼登记 |
 | 变异复跑报“存活 1”，但那条规则看着明明生效 | 多半是断言只判了返回值：同一个 rc 往往有好几条路能到（例如发版拒绝既可能是版本不符，也可能是没配密钥）。把断言改成「rc + 拒绝原因文案」，缺陷才会真咬住 |
 | 门复跑期间别的校验读数飘忽（同一行一会儿绿一会儿红） | `mutation_check.py` 逐条就地改工作树再还原，`scripts/.mutation-check.lock/` 只挡门与门并发、不挡观察者。复跑要独占工作树；跑完确认锁已释放，再复测受影响的那几条 |
 | 门「跑完没有」看不出来（后台管道报 exit 0，实际还在跑或被打断） | `scripts/.mutation-check.lock/progress` 里是 `N/总数 <变异名>`；接管陈旧锁时门会自己念出来（一条没开始 / 打断在中途 / 跑完却没回收锁 / 读数不认识四种话术）。输出末尾的「收尾自证：N 个被改过的文件全部回到开工原样」是另一格：没回到原样会点名文件并判红 |
