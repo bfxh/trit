@@ -189,9 +189,40 @@ jobs:
           echo "::error::iverilog 安装失败：Linux 的 HDL 仿真测试会静默跳过，按测试面缩水处理（不降级）"
           exit 1
 
+      # `--all` 把所有包攒进一次 cargo-fmt 调用，Windows 上会撞 CreateProcess 的命令行上限，
+      # 报 os error 206（文件名或扩展名太长）。同一棵树逐包跑就是绿的，且覆盖面对等：
+      # scripts/self_update.py 的 fmt 门早就这么改了（changelog.d/1107），ci 这里跟上。
       - name: Check formatting
         if: steps.scope.outputs.only_docs != 'true'
-        run: cargo fmt --all -- --check
+        shell: bash
+        run: |
+          set -uo pipefail
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
+          pkgs=$("$PY" - <<'PY' | tr -d '\r'
+          import json, subprocess, sys
+          m = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"],
+                                        capture_output=True, text=True, check=True).stdout)
+          print("\n".join(p["name"] for p in m["packages"]))
+          PY
+          )
+          # 包列表拿不到就等于这道门空跑了 —— 宁可红，也不能静默变绿。
+          if [ -z "$pkgs" ]; then
+            echo "fmt: 拿不到包列表，门不能空跑"
+            exit 1
+          fi
+          fail=0
+          n=0
+          for p in $pkgs; do
+            n=$((n + 1))
+            cargo fmt -p "$p" -- --check || { echo "fmt 红：$p"; fail=1; }
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "fmt: $n 个包里有个红的"
+          else
+            echo "fmt: $n 个包全绿"
+          fi
+          exit $fail
 
       # args 为空 = 全量：非 PR、改到 workspace 级文件、闭包吃掉大半仓，都走这条路。
       - name: Clippy
