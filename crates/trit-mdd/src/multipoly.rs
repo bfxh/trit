@@ -1,6 +1,6 @@
 //! `Z[x, y, z]` 上的稀疏整数多项式。
 //!
-//! 变量固定三个（`x` / `y` / `z`），指数是 `u16`，系数是 `i128`。稀疏表示：
+//! 变量最多八个（`x`..`q`，见 [`crate::term`]），指数是 `u16`，系数是 `i128`。稀疏表示：
 //! 只有出现过的指数向量才占位置，所以 `(x+y)^64` 这种稠密的也就 65 项，
 //! 而 `x^1000 - y^1000` 这种只占两项。
 //!
@@ -9,33 +9,13 @@
 //! 直接展开省。`Z` 上展开本来就是唯一规范形式，多变量只是把这个形式换成
 //! 稀疏 map。
 //!
-//! 于是单变量成了 `[n, 0, 0]` 的特例：这一层同时承担 `Z[x]` 与 `Z[x,y,z]`，
+//! 于是单变量成了 `[n, 0, 0, ...]` 的特例：这一层同时承担 `Z[x]` 与多变量，
 //! 不再保留两套实现。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-/// 变量下标：`0 = x`、`1 = y`、`2 = z`。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Var(pub u8);
-
-impl Var {
-    /// `x`。
-    pub const X: Self = Self(0);
-    /// `y`。
-    pub const Y: Self = Self(1);
-    /// `z`。
-    pub const Z: Self = Self(2);
-
-    /// 变量名。
-    pub fn name(self) -> &'static str {
-        const NAMES: [&str; 3] = ["x", "y", "z"];
-        NAMES.get(usize::from(self.0)).copied().unwrap_or("?")
-    }
-}
-
-/// 单项式的指数向量（低维在前，`[x, y, z]`）。
-pub type Term = [u16; 3];
+use crate::term::{Term, VAR_COUNT, Var, fmt_term};
 
 /// 整数多项式运算的失败原因。
 ///
@@ -59,32 +39,6 @@ impl fmt::Display for IntOverflow {
 
 impl std::error::Error for IntOverflow {}
 
-/// 把指数向量印成 `x^2*y` 这样；零指数与一次幂都省略。
-pub fn fmt_term(term: &Term) -> String {
-    const NAMES: [&str; 3] = ["x", "y", "z"];
-    let mut out = String::new();
-    for (index, &exp) in term.iter().enumerate() {
-        if exp == 0 {
-            continue;
-        }
-        if !out.is_empty() {
-            out.push('*');
-        }
-        match exp {
-            1 => out.push_str(NAMES[index]),
-            _ => {
-                out.push_str(NAMES[index]);
-                out.push('^');
-                out.push_str(&exp.to_string());
-            }
-        }
-    }
-    if out.is_empty() {
-        out.push('1');
-    }
-    out
-}
-
 /// `Z[x, y, z]` 上的稀疏多项式。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MultiPoly {
@@ -106,14 +60,14 @@ impl MultiPoly {
     pub fn constant(value: i128) -> Self {
         let mut terms = BTreeMap::new();
         if value != 0 {
-            terms.insert([0, 0, 0], value);
+            terms.insert([0; VAR_COUNT], value);
         }
         Self { terms }
     }
 
     /// 单个变量。
     pub fn var(var: Var) -> Self {
-        let mut exp = [0u16; 3];
+        let mut exp = [0u16; VAR_COUNT];
         exp[usize::from(var.0)] = 1;
         let mut terms = BTreeMap::new();
         terms.insert(exp, 1);
@@ -203,8 +157,8 @@ impl MultiPoly {
         let mut out = Self::zero();
         for (&lhs_term, &lhs_coeff) in &self.terms {
             for (&rhs_term, &rhs_coeff) in &other.terms {
-                let mut term: Term = [0; 3];
-                for axis in 0..3 {
+                let mut term: Term = [0; VAR_COUNT];
+                for axis in 0..VAR_COUNT {
                     term[axis] = lhs_term[axis]
                         .checked_add(rhs_term[axis])
                         .ok_or(IntOverflow { term: lhs_term })?;
@@ -259,10 +213,10 @@ mod tests {
 
     #[test]
     fn fmt_term_omits_zero_and_unit_exponents() {
-        assert_eq!(fmt_term(&[0, 0, 0]), "1");
-        assert_eq!(fmt_term(&[1, 0, 0]), "x");
-        assert_eq!(fmt_term(&[2, 1, 0]), "x^2*y");
-        assert_eq!(fmt_term(&[0, 0, 3]), "z^3");
+        assert_eq!(fmt_term(&[0; VAR_COUNT]), "1");
+        assert_eq!(fmt_term(&[1, 0, 0, 0, 0, 0, 0, 0]), "x");
+        assert_eq!(fmt_term(&[2, 1, 0, 0, 0, 0, 0, 0]), "x^2*y");
+        assert_eq!(fmt_term(&[0, 0, 3, 0, 0, 0, 0, 0]), "z^3");
     }
 
     #[test]
@@ -273,7 +227,7 @@ mod tests {
             .expect("小规模");
         let expanded = base.pow(4).expect("小规模展开");
         assert_eq!(expanded.term_count(), 5);
-        assert_eq!(expanded.coeff(&[2, 0, 0]), 6);
+        assert_eq!(expanded.coeff(&[2, 0, 0, 0, 0, 0, 0, 0]), 6);
         assert_eq!(expanded.total_degree(), Some(4));
     }
 
@@ -284,9 +238,9 @@ mod tests {
             .add(&MultiPoly::var(Var::Y))
             .expect("小规模");
         let expanded = sum.pow(2).expect("小规模展开");
-        assert_eq!(expanded.coeff(&[2, 0, 0]), 1);
-        assert_eq!(expanded.coeff(&[1, 1, 0]), 2);
-        assert_eq!(expanded.coeff(&[0, 2, 0]), 1);
+        assert_eq!(expanded.coeff(&[2, 0, 0, 0, 0, 0, 0, 0]), 1);
+        assert_eq!(expanded.coeff(&[1, 1, 0, 0, 0, 0, 0, 0]), 2);
+        assert_eq!(expanded.coeff(&[0, 2, 0, 0, 0, 0, 0, 0]), 1);
         assert_eq!(expanded.term_count(), 3);
         assert_eq!(expanded.degree_in(Var::X), Some(2));
         assert_eq!(expanded.degree_in(Var::Z), Some(0));
@@ -304,8 +258,8 @@ mod tests {
                     .expect("小规模"),
             )
             .expect("小规模");
-        assert_eq!(lhs.coeff(&[2, 0, 0]), 1);
-        assert_eq!(lhs.coeff(&[0, 2, 0]), -1);
+        assert_eq!(lhs.coeff(&[2, 0, 0, 0, 0, 0, 0, 0]), 1);
+        assert_eq!(lhs.coeff(&[0, 2, 0, 0, 0, 0, 0, 0]), -1);
         assert_eq!(lhs.term_count(), 2);
     }
 
@@ -317,16 +271,17 @@ mod tests {
         assert!(poly.is_zero());
         assert_eq!(poly.total_degree(), None);
     }
-
     #[test]
     fn difference_locates_first_term() {
         let lhs = MultiPoly::var(Var::X).pow(2).expect("小规模");
         let rhs = MultiPoly::var(Var::Y).pow(2).expect("小规模");
         // 字典序上 [0,2,0] 先于 [2,0,0]：y^2 项先被看到。
-        assert_eq!(lhs.first_difference(&rhs), Some(([0, 2, 0], 0, 1)));
+        assert_eq!(
+            lhs.first_difference(&rhs),
+            Some(([0, 2, 0, 0, 0, 0, 0, 0], 0, 1))
+        );
         assert_eq!(lhs.first_difference(&lhs), None);
     }
-
     #[test]
     fn overflow_is_reported_not_wrapped() {
         // (x + 1)^200 的中间系数 C(200,100) 约 9e58，远超 i128。
@@ -335,7 +290,6 @@ mod tests {
             .expect("小规模");
         assert!(base.pow(200).is_err());
     }
-
     #[test]
     fn pow_skips_pointless_last_square() {
         // (x+1)^128 最大系数 C(128,64) ≈ 2.4e37，仍在 i128 内；
@@ -345,7 +299,7 @@ mod tests {
             .expect("小规模");
         let expanded = base.pow(128).expect("128 次二项展开应在 i128 内");
         assert_eq!(expanded.total_degree(), Some(128));
-        assert!(expanded.coeff(&[64, 0, 0]) > 0);
-        assert!(expanded.coeff(&[64, 0, 0]) < i128::MAX / 2);
+        assert!(expanded.coeff(&[64, 0, 0, 0, 0, 0, 0, 0]) > 0);
+        assert!(expanded.coeff(&[64, 0, 0, 0, 0, 0, 0, 0]) < i128::MAX / 2);
     }
 }

@@ -23,7 +23,7 @@ pub(super) use emit::{emit_degraded, emit_screened};
 use super::{PExpr, ProveArgs, base_json, emit};
 
 mod emit;
-mod refuse;
+pub(crate) mod refuse;
 
 /// 预筛模数，`2^61 - 1`。
 pub(super) const PRE_SCREEN: u64 = (1 << 61) - 1;

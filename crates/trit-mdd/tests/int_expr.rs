@@ -41,8 +41,8 @@ fn square_of_sum_is_proven() {
     );
     match prove_int_identity(&lhs, &rhs) {
         IntVerdict::Proven { expanded } => {
-            assert_eq!(expanded.coeff(&[2, 0, 0]), 1);
-            assert_eq!(expanded.coeff(&[1, 0, 0]), 2);
+            assert_eq!(expanded.coeff(&[2, 0, 0, 0, 0, 0, 0, 0]), 1);
+            assert_eq!(expanded.coeff(&[1, 0, 0, 0, 0, 0, 0, 0]), 2);
         }
         other => panic!("应证成，实际 {other:?}"),
     }
@@ -69,7 +69,7 @@ fn frobenius_is_refuted_over_integers() {
     let rhs = IntExpr::plus(IntExpr::pow(x(), 128), IntExpr::constant(1));
     match prove_int_identity(&lhs, &rhs) {
         IntVerdict::Refuted { term, lhs, rhs } => {
-            assert_eq!(term, [1, 0, 0]);
+            assert_eq!(term, [1, 0, 0, 0, 0, 0, 0, 0]);
             assert_eq!(lhs, 128);
             assert_eq!(rhs, 0);
         }

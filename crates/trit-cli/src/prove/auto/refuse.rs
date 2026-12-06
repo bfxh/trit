@@ -9,7 +9,7 @@ use super::super::{ProveArgs, base_json, emit};
 
 /// 预筛的配对次数上界：release 实测约 `1e7` 次/秒，`1e8` 约合 10 秒。
 /// 项数只是结果表的规模（`(x+y+z)^500` 只有 12.5 万项），中间每次平方要做 `|r|²` 次配对。
-const PRE_SCREEN_MAX_PAIRINGS: u128 = 100_000_000;
+pub(crate) const PRE_SCREEN_MAX_PAIRINGS: u128 = 100_000_000;
 
 /// 超过上界就输出「判不了」并退出 1；没超就什么都不做。
 pub(super) fn guard(

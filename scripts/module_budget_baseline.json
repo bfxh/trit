@@ -1312,7 +1312,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove.rs",
-      "lines": 451
+      "lines": 450
     },
     {
       "file": "crates/trit-cli/src/prove/ast.rs",
@@ -1344,7 +1344,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/expr_ops.rs",
-      "lines": 143
+      "lines": 106
+    },
+    {
+      "file": "crates/trit-cli/src/prove/expr_ops_tests.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-cli/src/prove/format.rs",
@@ -1412,15 +1416,27 @@
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
-      "lines": 264
+      "lines": 225
+    },
+    {
+      "file": "crates/trit-cli/src/prove/source_tests.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-cli/src/prove/warn.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-cli/src/prove/witness.rs",
-      "lines": 120
+      "lines": 111
     },
     {
       "file": "crates/trit-cli/src/prove/witness/emit.rs",
-      "lines": 111
+      "lines": 107
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/point.rs",
+      "lines": 55
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
@@ -3688,11 +3704,15 @@
     },
     {
       "file": "crates/trit-mdd/src/multipoly.rs",
-      "lines": 351
+      "lines": 305
     },
     {
       "file": "crates/trit-mdd/src/residue.rs",
       "lines": 493
+    },
+    {
+      "file": "crates/trit-mdd/src/term.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-mdd/src/witness.rs",

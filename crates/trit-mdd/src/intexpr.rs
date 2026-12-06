@@ -8,7 +8,8 @@
 //! 项与两侧系数）、判不了（系数越过 `i128` 或指数越过 `u16`）。第三种不是失败，
 //! 是「这个后端回答不了」，由上层提示换后端或缩小规模。
 
-use crate::multipoly::{IntOverflow, MultiPoly, Term, Var};
+use crate::multipoly::{IntOverflow, MultiPoly};
+use crate::term::{Term, VAR_COUNT, Var};
 
 /// `Z[x, y, z]` 上的多项式表达式（未展开）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -37,7 +38,6 @@ impl IntExpr {
     pub fn plus(lhs: Self, rhs: Self) -> Self {
         Self::Add(Box::new(lhs), Box::new(rhs))
     }
-
     /// 差。
     pub fn minus(lhs: Self, rhs: Self) -> Self {
         Self::Add(Box::new(lhs), Box::new(Self::Neg(Box::new(rhs))))
@@ -80,20 +80,20 @@ impl IntExpr {
     }
 }
 
-/// 表达式里出现的变量（按 `x`/`y`/`z` 顺序去重）。
+/// 表达式里出现的变量（按 `Var` 下标顺序去重）。
 ///
 /// 是自由函数而不是方法：变量收集是「读一遍表达式」，与构造无关，
 /// 放外面也能让 `IntExpr` 的公开面小一点。
 pub fn variables(expr: &IntExpr) -> Vec<Var> {
-    let mut found = [false; 3];
+    let mut found = [false; VAR_COUNT];
     walk(expr, &mut found);
-    (0..3u8)
+    (0..VAR_COUNT as u8)
         .filter(|&index| found[usize::from(index)])
         .map(Var)
         .collect()
 }
 
-fn walk(expr: &IntExpr, found: &mut [bool; 3]) {
+fn walk(expr: &IntExpr, found: &mut [bool; VAR_COUNT]) {
     match expr {
         IntExpr::Const(_) => {}
         IntExpr::Var(var) => {
