@@ -1,4 +1,4 @@
-//! 自动流水线的规模闸：项数太大就不替用户展开，直接判不了。
+//! 自动流水线的规模闸：展开成本太大就不替用户展开，直接判不了。
 
 use std::fmt::Write as _;
 
@@ -7,40 +7,39 @@ use serde_json::json;
 
 use super::super::{ProveArgs, base_json, emit};
 
-/// 预筛的项数上界。release 实测：2 万项约 3 秒，12.5 万项超过 2 分钟。
-///
-/// 项数不是线性成本：快速幂的每次乘法要做两侧项的两两配对，配对次数是项数的平方，而
-/// `terms_upper` 只估最终那张表，看不到中间态。五万项落在十几秒的量级上，取它当「能出
-/// 结论」与「用户以为卡死」的分界。
-const PRE_SCREEN_MAX_TERMS: usize = 50_000;
+/// 预筛的配对次数上界：release 实测约 `1e7` 次/秒，`1e8` 约合 10 秒。
+/// 项数只是结果表的规模（`(x+y+z)^500` 只有 12.5 万项），中间每次平方要做 `|r|²` 次配对。
+const PRE_SCREEN_MAX_PAIRINGS: u128 = 100_000_000;
 
 /// 超过上界就输出「判不了」并退出 1；没超就什么都不做。
-pub(super) fn guard(terms: usize, left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
-    if terms <= PRE_SCREEN_MAX_TERMS {
+pub(super) fn guard(
+    pairings: u128,
+    terms: usize,
+    left: &str,
+    right: &str,
+    opts: &ProveArgs,
+) -> Result<()> {
+    if pairings <= PRE_SCREEN_MAX_PAIRINGS {
         return Ok(());
     }
+    let work = u64::try_from(pairings).unwrap_or(u64::MAX);
     let mut json = base_json("auto", left, right, None);
     json["verdict"] = json!("unknown");
     json["strength"] = json!("none");
     json["reason"] = json!({
         "kind": "pre-screen-too-large",
+        "pairings": work,
         "terms": terms,
-        "limit": PRE_SCREEN_MAX_TERMS,
+        "limit": "1e8",
     });
     let mut text = String::new();
     let _ = writeln!(text, "判不了：{left} ≢ {right}");
     let _ = writeln!(text, "  后端：自动流水线");
+    let _ = writeln!(text, "  原因：{work} 次配对，超过上界 1e8");
     let _ = writeln!(
         text,
-        "  原因：预估 {terms} 项，超过预筛上界 {PRE_SCREEN_MAX_TERMS}"
-    );
-    let _ = writeln!(
-        text,
-        "  提示：项数只估最终表，中间乘法的配对次数是它的平方；这一层不替这么大的式子展开"
-    );
-    let _ = writeln!(
-        text,
-        "       确定要跑就显式指定后端：--mod-n N --max-terms {terms}"
+        "  提示：1e8 约合 10 秒。最终表 {terms} 项只是结果表，中间每次平方要做 |r|² 次配对；\
+不替这么大的式子展开，确定要跑就显式指定 --mod-n N --max-terms {terms}"
     );
     emit(&json, &text, opts)?;
     std::process::exit(1)

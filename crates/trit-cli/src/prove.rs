@@ -22,6 +22,7 @@ mod ast;
 mod auto;
 mod check;
 mod cli;
+mod expr_cost;
 mod expr_ops;
 mod format;
 mod gf2args;
@@ -31,7 +32,6 @@ mod modn;
 mod source;
 mod witness;
 mod zcheck;
-
 pub(crate) use ast::PExpr;
 pub(crate) use cli::ProveArgs;
 pub(crate) use gf2args::Gf2Args;

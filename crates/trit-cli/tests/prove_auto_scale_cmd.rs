@@ -1,5 +1,6 @@
 //! 自动流水线的规模闸：项数太大就收口，而不是替用户展开几分钟。
 
+use serde_json::json;
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -28,11 +29,9 @@ fn run(args: &[&str]) -> (String, String, i32) {
 
 #[test]
 fn auto_refuses_oversized_pre_screen() {
-    // `(x+y+z)^500` 的最终表是 C(502,2)=125751 项，超过 50000 的预筛上界。
     let (stdout, stderr, code) = run(&["prove", "(x+y+z)^500", "(x+y+z)^500"]);
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
-    assert!(stdout.contains("超过预筛上界 50000"), "{stdout}");
-    assert!(stdout.contains("125751"), "{stdout}");
+    assert!(stdout.contains("超过上界 1e8"), "{stdout}");
 }
 
 #[test]
@@ -40,10 +39,8 @@ fn auto_refusal_json_marks_pre_screen_too_large() {
     let (stdout, stderr, code) = run(&["prove", "-f", "json", "(x+y+z)^500", "(x+y+z)^500"]);
     assert_eq!(code, 1, "stderr={stderr}");
     let v: serde_json::Value = serde_json::from_str(&stdout).expect("stdout 是 JSON");
-    assert_eq!(v["verdict"], serde_json::json!("unknown"), "{stdout}");
-    assert_eq!(
-        v["reason"]["kind"],
-        serde_json::json!("pre-screen-too-large"),
-        "{stdout}"
-    );
+    assert_eq!(v["verdict"], json!("unknown"), "{stdout}");
+    assert!(stdout.contains("pre-screen-too-large"), "{stdout}");
+    assert!(stdout.contains("125751"), "{stdout}");
+    assert!(stdout.contains("pairings"), "{stdout}");
 }
