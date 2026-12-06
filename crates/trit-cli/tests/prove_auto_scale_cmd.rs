@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 /// 闸一旦失效 `^500` 会真展开十几分钟，所以这里超时即杀：让断言挂掉，而不是把 CI 拖死。
 fn run(args: &[&str]) -> (String, String, i32) {
-    let bin = std::env::var("CARGO_BIN_EXE_trit").expect("CARGO_BIN_EXE_trit");
-    let mut c = Command::new(bin);
+    // `CARGO_BIN_EXE_*` 编译期注入，只能 `env!` 读；运行期 `env::var` 在 MSRV 的 Linux job 上取不到。
+    let mut c = Command::new(env!("CARGO_BIN_EXE_trit"));
     c.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut c = c.spawn().expect("spawn");
     let deadline = Instant::now() + Duration::from_secs(10);
