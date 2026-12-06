@@ -10,7 +10,7 @@ use super::super::{ProveArgs, base_json, emit};
 use super::{ModVerdict, judge};
 
 pub(crate) fn run_mod(left: &str, right: &str, modulus: u64, opts: &ProveArgs) -> Result<()> {
-    let judged = judge(left, right, modulus)?;
+    let judged = judge(left, right, modulus, Some(opts.limits.max_terms))?;
     let mut json = base_json("modn", left, right, None);
     json["field"] = json!({
         "ring": format!("Z/{}Z", judged.modulus),
@@ -56,17 +56,10 @@ pub(crate) fn run_mod(left: &str, right: &str, modulus: u64, opts: &ProveArgs) -
             });
             2
         }
-        ModVerdict::Unknown(reason) => {
-            let _ = writeln!(text, "判不了：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{} 模展开", judged.ring);
-            let _ = writeln!(text, "  原因：{reason}");
-            let hint = match reason {
-                trit_mdd::ModError::BadModulus(_) => "模数必须 ≥ 2",
-                _ => "降低指数或项数；换更大的模数不解决溢出",
-            };
-            let _ = writeln!(text, "  提示：{hint}");
-            json["verdict"] = json!("unknown");
-            json["reason"] = json!({"kind": "mod-expansion", "detail": reason.to_string()});
+        ModVerdict::Unknown(_) | ModVerdict::OverBudget { .. } => {
+            let (full, body) = super::fail::render(&judged, left, right);
+            json = full;
+            text = body;
             1
         }
     };

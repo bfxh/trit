@@ -10,7 +10,7 @@ use super::super::PExpr;
 use super::super::expr_ops::to_fraction;
 use super::super::report;
 use super::super::source::parse_source;
-use super::judge::to_expr;
+use super::ast::to_expr;
 use super::table::{parse_table, term_from_json, terms_table};
 use crate::output::Format;
 

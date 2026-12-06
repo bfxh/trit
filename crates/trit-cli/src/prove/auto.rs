@@ -139,14 +139,14 @@ pub(super) fn run_auto(left: &str, right: &str, opts: &ProveArgs) -> Result<()> 
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
     // 赋值反例最便宜，先跑；找到就直接结束，不展开。
     if let Some(found) = witness::search(&lhs, &rhs) {
-        return witness::emit_witness(&found, left, right, &lhs, &rhs, opts);
+        return witness::emit_witness(&found, left, right, &lhs, &rhs, "auto", opts);
     }
     if has_division(&lhs) || has_division(&rhs) {
         // 除法只有 `--int` 会处理；它溢出时没有更弱的后端可以退。
         return int::run_int(left, right, opts);
     }
     let terms = lhs.terms_upper().max(rhs.terms_upper());
-    let screened = modn::judge(left, right, PRE_SCREEN)?;
+    let screened = modn::judge(left, right, PRE_SCREEN, None)?;
     emit_screened(&screened, left, right, opts)?;
     if terms > opts.limits.max_terms {
         // 预估项数超预算：不展开，直接用预筛结论。这是降级，不是失败。

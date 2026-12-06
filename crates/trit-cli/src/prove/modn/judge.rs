@@ -1,36 +1,22 @@
 //! `--mod-n` 的判定：有理式归约、分母检查、模展开与逐项比较。
 
 use anyhow::{Context, Result, bail};
-use trit_mdd::{IntExpr, Var, expand, variables};
+use trit_mdd::{Var, expand, variables};
 
 use super::super::PExpr;
 use super::super::expr_ops::{is_one, to_fraction};
 use super::super::source::parse_source;
+use super::ast::{is_zero, to_expr};
 use super::{ModJudged, ModVerdict};
 
-/// `PExpr` → `IntExpr`。除法不在这里出现：调用方已经交叉相乘过。
-pub(super) fn to_expr(expr: &PExpr) -> Result<IntExpr> {
-    match expr {
-        PExpr::Const(value) => Ok(IntExpr::constant(i128::from(*value))),
-        PExpr::Var(var) => Ok(IntExpr::Var(*var)),
-        PExpr::Add(a, b) => Ok(IntExpr::plus(to_expr(a)?, to_expr(b)?)),
-        PExpr::Sub(a, b) => Ok(IntExpr::minus(to_expr(a)?, to_expr(b)?)),
-        PExpr::Mul(a, b) => Ok(IntExpr::times(to_expr(a)?, to_expr(b)?)),
-        PExpr::Pow(base, exp) => Ok(IntExpr::pow(to_expr(base)?, *exp as usize)),
-        PExpr::Neg(inner) => Ok(IntExpr::Neg(Box::new(to_expr(inner)?))),
-        PExpr::Div(..) => bail!("内部错误：交叉相乘后仍有除法"),
-    }
-}
-
-fn is_zero(expr: &PExpr, modulus: u64) -> Result<bool> {
-    match expand(&to_expr(expr)?, modulus) {
-        Ok(poly) => Ok(poly.term_count() == 0),
-        Err(error) => bail!("检查分母时模展开失败：{error}"),
-    }
-}
-
-/// 判定一次，不打印、不退出。`auto` 与 `run_mod` 共用。
-pub(crate) fn judge(left: &str, right: &str, modulus: u64) -> Result<ModJudged> {
+/// 判定一次，不打印、不退出。`max_terms` 只约束这次要展开的规模：`None` 不限
+/// （流水线预筛用——它是降级结论的唯一来源，拒了没有退路），`Some(n)` 是显式预算。
+pub(crate) fn judge(
+    left: &str,
+    right: &str,
+    modulus: u64,
+    max_terms: Option<usize>,
+) -> Result<ModJudged> {
     if modulus < 2 {
         bail!("模数必须 ≥ 2，收到 {modulus}");
     }
@@ -48,6 +34,20 @@ pub(crate) fn judge(left: &str, right: &str, modulus: u64) -> Result<ModJudged> 
     let rational = !is_one(&lhs_den) || !is_one(&rhs_den);
     let cross_l = PExpr::Mul(Box::new(lhs_num), Box::new(rhs_den));
     let cross_r = PExpr::Mul(Box::new(rhs_num), Box::new(lhs_den));
+    // 估计的是交叉相乘后要展开的两个式子，不是原来的分子。
+    let terms = cross_l.terms_upper().max(cross_r.terms_upper());
+    if let Some(limit) = max_terms.filter(|&limit| terms > limit) {
+        return Ok(ModJudged {
+            modulus,
+            need: 0,
+            vars: Vec::new(),
+            ring: format!("Z/{modulus}Z"),
+            rational,
+            lhs: None,
+            rhs: None,
+            verdict: ModVerdict::OverBudget { terms, limit },
+        });
+    }
     let lhs_expr = to_expr(&cross_l)?;
     let rhs_expr = to_expr(&cross_r)?;
     let need = lhs_expr.degree_bound().max(rhs_expr.degree_bound());

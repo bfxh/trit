@@ -1,12 +1,10 @@
 //! `prove` 子命令：多项式恒等式判定与可复核证书。
 //!
-//! 六个后端共用一套输入语法与证书 schema；不指定后端时走自动流水线：
-//! 赋值反例 → 模 `n` 预筛 → 整数展开 → 溢出降级。
-//!
+//! 六个后端（`gf3` / `gf2` / `z` / `modn` / `witness` / `auto`）共用一套输入语法与证书
+//! schema；不指定后端时走自动流水线：赋值反例 → 模 `n` 预筛 → 整数展开 → 溢出降级。
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
-//! 在 `GF(2)` 上是 Frobenius，在 `Z` 上 x^1 系数是 128）。所以域上的「证伪」可采信。
-//! `equiv` 判的是三值逻辑上的等价，这里判的是**多项式环**上的恒等式，两边的 `+` 不是一回事。
-//! 三条不变量：判定当场自检；证书**自包含**；退出码 `0` 证成、`2` 证伪、`1` 判不了。
+//! 在 `GF(2)` 上是 Frobenius）。所以域上的「证伪」可采信；`equiv` 判的是三值逻辑上的等价，
+//! 这里判的是**多项式环**上的恒等式。三条不变量：判定当场自检；证书**自包含**；退出码 `0` / `2` / `1` 三态。
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -59,6 +57,8 @@ pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
         run_gf2(left, right, args)
     } else if args.gf3 {
         run_gf3(left, right, args)
+    } else if args.witness {
+        witness::run_witness(left, right, args)
     } else {
         auto::run_auto(left, right, args)
     }
