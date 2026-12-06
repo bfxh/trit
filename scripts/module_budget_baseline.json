@@ -1316,11 +1316,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/ast.rs",
-      "lines": 21
+      "lines": 18
     },
     {
       "file": "crates/trit-cli/src/prove/auto.rs",
-      "lines": 228
+      "lines": 166
+    },
+    {
+      "file": "crates/trit-cli/src/prove/auto/emit.rs",
+      "lines": 120
     },
     {
       "file": "crates/trit-cli/src/prove/check.rs",
@@ -1328,7 +1332,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
-      "lines": 45
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-cli/src/prove/expr_ops.rs",
+      "lines": 183
     },
     {
       "file": "crates/trit-cli/src/prove/format.rs",
@@ -1340,7 +1348,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/int.rs",
-      "lines": 169
+      "lines": 96
     },
     {
       "file": "crates/trit-cli/src/prove/int/cert.rs",
@@ -1355,20 +1363,44 @@
       "lines": 56
     },
     {
+      "file": "crates/trit-cli/src/prove/int/run.rs",
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-cli/src/prove/limits.rs",
+      "lines": 14
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn.rs",
-      "lines": 108
+      "lines": 64
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 116
+      "lines": 95
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/judge.rs",
+      "lines": 85
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/proven.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-cli/src/prove/modn/run.rs",
-      "lines": 92
+      "lines": 80
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/table.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
       "lines": 264
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness.rs",
+      "lines": 200
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
@@ -1403,6 +1435,10 @@
       "lines": 111
     },
     {
+      "file": "crates/trit-cli/tests/prove_budget_cmd.rs",
+      "lines": 63
+    },
+    {
       "file": "crates/trit-cli/tests/prove_cmd.rs",
       "lines": 146
     },
@@ -1420,7 +1456,11 @@
     },
     {
       "file": "crates/trit-cli/tests/prove_modn_cmd.rs",
-      "lines": 77
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_div_cmd.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
@@ -1429,6 +1469,10 @@
     {
       "file": "crates/trit-cli/tests/prove_rat_cmd.rs",
       "lines": 97
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_witness_cmd.rs",
+      "lines": 80
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",

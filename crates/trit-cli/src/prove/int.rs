@@ -4,22 +4,31 @@
 //! 除法也只在这里有意义：`a/b ≡ c/d` 归约成 `a*d ≡ c*b`，证的是**有理函数**恒等，
 //! 不保证两侧在分母为零的点上有定义。
 
-use std::fmt::Write as _;
-
 use anyhow::{Context, Result, bail};
-use serde_json::json;
-use trit_mdd::{IntVerdict, MultiPoly, Var, fmt_term, prove_int_identity, variables};
+use trit_mdd::{IntOverflow, IntVerdict, MultiPoly, Term, Var, prove_int_identity, variables};
 
+use super::PExpr;
+use super::expr_ops::to_fraction;
 use super::source::parse_source;
-use super::{ProveArgs, base_json, emit};
+
 pub(crate) use cert::{parse_i128_field, term_from_json, terms_from_json, terms_json};
 use rat::is_one;
 pub(crate) use rat::{mul, to_rat};
-use render::{fmt_multipoly, group_digits};
+pub(super) use run::{describe_int, run_int};
 
 mod cert;
 mod rat;
 mod render;
+mod run;
+
+/// 整数后端的判定。比 `IntVerdict` 多一个「预算拒」：项数估计超限时根本不该展开，
+/// 但这不是溢出，也不能塞进 `IntOverflow`（那个类型只有一个 `term` 字段）。
+pub(super) enum ZVerdict {
+    Proven { expanded: MultiPoly },
+    Refuted { term: Term, lhs: i128, rhs: i128 },
+    Unknown(IntOverflow),
+    OverBudget { terms: usize, limit: usize },
+}
 
 /// 一次整数判定的全部中间结果。`auto` 复用它，不重复解析与交叉相乘。
 pub(super) struct ZJudged {
@@ -27,12 +36,20 @@ pub(super) struct ZJudged {
     pub(super) need: usize,
     pub(super) vars: Vec<&'static str>,
     pub(super) ring: String,
-    pub(super) verdict: IntVerdict,
+    pub(super) verdict: ZVerdict,
 }
 
-pub(super) fn judge(left: &str, right: &str) -> Result<ZJudged> {
-    let lhs = to_rat(&parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?);
-    let rhs = to_rat(&parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?);
+pub(super) fn judge(left: &str, right: &str, max_terms: usize) -> Result<ZJudged> {
+    let lhs_expr = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
+    let rhs_expr = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
+    // 项数估计放在交叉相乘之后：`a/b ≡ c/d` 展开的是 `a*d` 与 `c*b`，不是原来的分子。
+    let (lhs_num, lhs_den) = to_fraction(&lhs_expr);
+    let (rhs_num, rhs_den) = to_fraction(&rhs_expr);
+    let terms = PExpr::Mul(Box::new(lhs_num), Box::new(rhs_den))
+        .terms_upper()
+        .max(PExpr::Mul(Box::new(rhs_num), Box::new(lhs_den)).terms_upper());
+    let lhs = to_rat(&lhs_expr);
+    let rhs = to_rat(&rhs_expr);
     // 分母恒为零的式子没有定义。这一步必须在交叉相乘之前：否则两侧都乘成零，
     // 任何东西都会被「证成」。
     for (side, den) in [("左侧", &lhs.den), ("右侧", &rhs.den)] {
@@ -57,7 +74,18 @@ pub(super) fn judge(left: &str, right: &str) -> Result<ZJudged> {
         all.into_iter().map(Var::name).collect()
     };
     let ring = format!("Z[{}]", vars.join(","));
-    let verdict = prove_int_identity(&cross_l, &cross_r);
+    let verdict = if terms > max_terms {
+        ZVerdict::OverBudget {
+            terms,
+            limit: max_terms,
+        }
+    } else {
+        match prove_int_identity(&cross_l, &cross_r) {
+            IntVerdict::Proven { expanded } => ZVerdict::Proven { expanded },
+            IntVerdict::Refuted { term, lhs, rhs } => ZVerdict::Refuted { term, lhs, rhs },
+            IntVerdict::Unknown { reason } => ZVerdict::Unknown(reason),
+        }
+    };
     Ok(ZJudged {
         rational,
         need,
@@ -65,105 +93,4 @@ pub(super) fn judge(left: &str, right: &str) -> Result<ZJudged> {
         ring,
         verdict,
     })
-}
-
-pub(super) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
-    let judged = judge(left, right)?;
-    let backend = if judged.rational {
-        format!("{} 有理式（交叉相乘）", judged.ring)
-    } else {
-        format!("{} 整数展开", judged.ring)
-    };
-
-    let mut json = base_json("z", left, right, None);
-    json["field"] = json!({"ring": "Z", "coeff_type": "i128", "vars": &judged.vars});
-    json["degree_bound"] = json!(judged.need);
-    if judged.rational {
-        json["route"] = json!("rational");
-    }
-    let mut text = String::new();
-    let code = match &judged.verdict {
-        IntVerdict::Proven { expanded } => {
-            let _ = writeln!(text, "证成：{left} ≡ {right}");
-            let _ = writeln!(text, "  后端：{backend}");
-            let label = if judged.rational {
-                "交叉相乘后"
-            } else {
-                "展开"
-            };
-            let _ = writeln!(text, "  {label}：{}", describe_int(expanded));
-            let _ = writeln!(text, "  证书：可复核（自检通过）");
-            json["verdict"] = json!("proven");
-            json["strength"] = json!("integer");
-            json["certificate"] = json!({
-                "kind": "expansion",
-                "vars": &judged.vars,
-                "lhs": terms_json(expanded),
-                "rhs": terms_json(expanded),
-            });
-            0
-        }
-        IntVerdict::Refuted {
-            term,
-            lhs: left_coeff,
-            rhs: right_coeff,
-        } => {
-            let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{backend}");
-            let _ = writeln!(
-                text,
-                "  反例：{} 项的系数 左 = {}，右 = {}",
-                fmt_term(term),
-                group_digits(*left_coeff),
-                group_digits(*right_coeff)
-            );
-            let _ = writeln!(text, "  证书：可复核（自检通过）");
-            json["verdict"] = json!("refuted");
-            json["strength"] = json!("integer");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "term": term,
-                "lhs": left_coeff.to_string(),
-                "rhs": right_coeff.to_string(),
-            });
-            2
-        }
-        IntVerdict::Unknown { reason } => {
-            let _ = writeln!(text, "判不了：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{backend}");
-            let _ = writeln!(text, "  原因：{reason}");
-            let _ = writeln!(
-                text,
-                "  提示：缩小规模，或改用 --mod-n（模展开不溢出）——结论更弱，但反例仍可采信"
-            );
-            json["verdict"] = json!("unknown");
-            json["reason"] = json!({
-                "kind": "overflow",
-                "detail": reason.to_string(),
-                "term": reason.term,
-            });
-            1
-        }
-    };
-
-    emit(&json, &text, opts)?;
-    if code == 0 {
-        Ok(())
-    } else {
-        std::process::exit(code)
-    }
-}
-
-/// 展开式的可读摘要：小题全列，大题的项数/次数只报规模。
-pub(super) fn describe_int(poly: &MultiPoly) -> String {
-    let degree = poly.total_degree().unwrap_or(0);
-    if poly.term_count() <= 8 {
-        format!(
-            "{}（{} 项，总次数 {degree}）",
-            fmt_multipoly(poly),
-            poly.term_count()
-        )
-    } else {
-        format!("共 {} 项，总次数 {degree}", poly.term_count())
-    }
 }

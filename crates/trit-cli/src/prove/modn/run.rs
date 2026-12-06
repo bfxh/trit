@@ -2,12 +2,12 @@
 
 use std::fmt::Write as _;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::json;
 use trit_mdd::fmt_term;
 
 use super::super::{ProveArgs, base_json, emit};
-use super::{ModVerdict, describe, judge, terms_json};
+use super::{ModVerdict, judge};
 
 pub(crate) fn run_mod(left: &str, right: &str, modulus: u64, opts: &ProveArgs) -> Result<()> {
     let judged = judge(left, right, modulus)?;
@@ -22,31 +22,19 @@ pub(crate) fn run_mod(left: &str, right: &str, modulus: u64, opts: &ProveArgs) -
     let mut text = String::new();
     let code = match &judged.verdict {
         ModVerdict::Proven => {
-            let lhs = judged.lhs.as_ref().context("证成时缺少展开式")?;
-            let rhs = judged.rhs.as_ref().context("证成时缺少展开式")?;
-            let _ = writeln!(text, "证成：{left} ≡ {right}");
-            let _ = writeln!(text, "  后端：{} 模展开", judged.ring);
-            let _ = writeln!(text, "  展开：{}", describe(lhs));
-            let _ = writeln!(
-                text,
-                "  注意：模 {} 下相等，不是整数恒等——反例方向才可采信",
-                judged.modulus
-            );
-            let _ = writeln!(text, "  证书：可复核（kind=modn-expansion）");
-            json["verdict"] = json!("proven");
-            json["strength"] = json!("modn");
-            json["certificate"] = json!({
-                "kind": "modn-expansion",
-                "modulus": judged.modulus,
-                "coeff_order": "low-to-high",
-                "lhs": terms_json(lhs),
-                "rhs": terms_json(rhs),
-            });
+            let (full, body) = super::proven::render(left, right, &judged)?;
+            json = full;
+            text = body;
             0
         }
         ModVerdict::Refuted { term, lhs, rhs } => {
+            let backend = if judged.rational {
+                format!("{} 有理式（交叉相乘）", judged.ring)
+            } else {
+                format!("{} 模展开", judged.ring)
+            };
             let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{} 模展开", judged.ring);
+            let _ = writeln!(text, "  后端：{backend}");
             let _ = writeln!(
                 text,
                 "  反例：{} 项的系数 左 = {lhs}，右 = {rhs}",

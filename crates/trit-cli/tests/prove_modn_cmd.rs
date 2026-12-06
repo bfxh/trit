@@ -66,12 +66,5 @@ fn large_exponent_does_not_overflow() {
 fn bad_modulus_is_rejected() {
     let (stdout, stderr, code) = run(&["prove", "--mod-n", "1", "x", "x"]);
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
-    assert!(stdout.contains("模数必须 ≥ 2"), "{stdout}");
-}
-
-#[test]
-fn division_is_rejected() {
-    let (stdout, stderr, code) = run(&["prove", "--mod-n", "5", "1/x", "x"]);
-    assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
-    assert!(stderr.contains("不支持除法"), "{stderr}");
+    assert!(stderr.contains("模数必须 ≥ 2"), "{stderr}");
 }

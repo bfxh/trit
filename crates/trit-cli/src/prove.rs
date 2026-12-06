@@ -1,17 +1,12 @@
 //! `prove` 子命令：多项式恒等式判定与可复核证书。
 //!
-//! 四个后端共用一套输入语法与证书 schema：`gf3`（[`trit_mdd::residue`]）、`gf2`
-//! （[`trit_mdd::gf2`]）、`z`（[`trit_mdd::multipoly`]）、`modn`。不指定后端时走
-//! 自动流水线：模 `n` 预筛 → 整数展开 → 溢出则降级。
+//! 六个后端共用一套输入语法与证书 schema；不指定后端时走自动流水线：
+//! 赋值反例 → 模 `n` 预筛 → 整数展开 → 溢出降级。
 //!
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
 //! 在 `GF(2)` 上是 Frobenius，在 `Z` 上 x^1 系数是 128）。所以域上的「证伪」可采信。
-//!
-//! `equiv` 判的是三值逻辑在 `3^n` 个赋值上的等价，这里判的是**多项式环**上的恒等式：
-//! 两边的 `+` 根本不是一个东西，共用一个解析器只会让语义互相污染。
-//!
-//! 三条不变量：判定一出来就**当场自检**（复算不上就不打印结论）；`--cert` 写出的证书
-//! **自包含**，`--check` 只读这一份文件；退出码 `0` 证成、`2` 证伪、`1` 判不了。
+//! `equiv` 判的是三值逻辑上的等价，这里判的是**多项式环**上的恒等式，两边的 `+` 不是一回事。
+//! 三条不变量：判定当场自检；证书**自包含**；退出码 `0` 证成、`2` 证伪、`1` 判不了。
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -29,16 +24,20 @@ mod ast;
 mod auto;
 mod check;
 mod cli;
+mod expr_ops;
 mod format;
 mod gf2args;
 mod int;
+mod limits;
 mod modn;
 mod source;
+mod witness;
 mod zcheck;
 
 pub(crate) use ast::PExpr;
 pub(crate) use cli::ProveArgs;
 pub(crate) use gf2args::Gf2Args;
+pub(crate) use limits::LimitArgs;
 
 use check::{check_gf2, check_gf3};
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
@@ -71,7 +70,7 @@ fn run_gf3(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = to_poly3(&parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?)?;
     let rhs = to_poly3(&parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?)?;
     let need = degree_bound(&lhs, &rhs);
-    let target = opts.budget.unwrap_or(need);
+    let target = opts.limits.budget.unwrap_or(need);
     let plan = ModulusPlan::default_plan(target)
         .with_context(|| format!("GF(3)[x] 模数方案构造失败（总次数下限 {target}）"))?;
     let verdict = prove_poly_identity(&lhs, &rhs, &plan);
@@ -184,7 +183,7 @@ fn run_gf2(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
         field,
     )?;
     let need = expr2::degree_bound(&lhs, &rhs);
-    let count = opts.budget.unwrap_or(need);
+    let count = opts.limits.budget.unwrap_or(need);
     let plan = Plan2::linear(field, count).with_context(|| {
         format!(
             "GF(2^{})[x] 线性模数方案构造失败（要 {count} 个；该域只有 {} 个点，可增大 --width）",
@@ -323,7 +322,8 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
         "gf2" => check_gf2(&value, lhs_src, rhs_src, verdict, format),
         "z" => zcheck::check_z(&value, lhs_src, rhs_src, verdict, format),
         "modn" => modn::check_modn(&value, lhs_src, rhs_src, verdict, format),
-        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn"),
+        "witness" => witness::check_witness(&value, lhs_src, rhs_src, verdict, format),
+        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness"),
     }
 }
 
