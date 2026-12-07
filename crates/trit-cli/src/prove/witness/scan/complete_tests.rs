@@ -8,7 +8,7 @@ fn parse(src: &str) -> crate::prove::PExpr {
 }
 
 fn decide_pair(left: &str, right: &str) -> Outcome {
-    decide(&parse(left), &parse(right), false)
+    decide(&parse(left), &parse(right), false, None)
 }
 
 /// `(x+1)^2` 的次数是 2，三个点定住一个 2 次单变量：网格跑完就是证成，不该说判不了。

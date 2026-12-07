@@ -1464,11 +1464,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
-      "lines": 60
+      "lines": 28
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/outcome.rs",
       "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/sweep.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/tests.rs",
@@ -1577,6 +1581,10 @@
     {
       "file": "crates/trit-cli/tests/prove_witness_grid_cmd.rs",
       "lines": 82
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_witness_points_cmd.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",

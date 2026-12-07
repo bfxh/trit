@@ -73,7 +73,7 @@ fn emit_proved(
 pub(crate) fn run_witness(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
-    match decide(&lhs, &rhs, opts.witness_deep) {
+    match decide(&lhs, &rhs, opts.witness_deep, opts.limits.witness_points) {
         Outcome::Refuted(found) => emit_witness(&found, left, right, &lhs, &rhs, "witness", opts),
         Outcome::Proved { points, degs } => emit_proved(points, &degs, left, right, opts),
         Outcome::Incomplete { points, failed } => {
