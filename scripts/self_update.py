@@ -4,11 +4,13 @@
 用法：
   python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>]
                         [--deps-report|--no-deps-report] [--allow-payload-build]
-                        [--allow-ledger-drop]
+                        [--payload-build check|clippy|nextest] [--allow-ledger-drop]
+                        [--align-preview]
   python scripts/self_update.py --apply [--offline] [--base main] [--keep-on-red]
                         [--allow-payload-cargo-config] [--refresh-ledgers]
                         [--deps-report|--no-deps-report] [--allow-payload-build]
-                        [--allow-ledger-drop]
+                        [--payload-build check|clippy|nextest] [--allow-ledger-drop]
+                        [--no-history] [--align-preview]
   python scripts/self_update.py --self-test
 
 口径（docs/engineering/AUTO-UPDATE.md §2/§4）：
@@ -36,6 +38,22 @@
     `cargo check --workspace --all-targets [--locked]`，红 ⇒ 不落地。**这一步会执行载荷的
     build.rs**，正是「判定者不取载荷」要避免的，所以必须显式放行；副本里的载荷 cargo 配置先摘掉，
     超时按 `TRIT_BUILD_TIMEOUT_SECS`（默认 1800 秒）算没结论 = 红。
+    `--payload-build check|clippy|nextest` 选档（`check` = 默认那档；`clippy` 带 `-D warnings`；
+    `nextest` **会真跑载荷的测试代码**，执行面最大）—— 档位起不来也算红（没跑过不等于绿）。
+  - 单实例锁（`--apply`）：仓库外的 `self-update-lock-<仓库哈希>.json`，`O_EXCL` 抢；别的会话还活着
+    ⇒ rc1 不动任何东西；pid 已死 ⇒ 接管并点名；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝
+    （判不出死活），回执给出路径让人手工清。`--check` 只报数不抢锁。
+  - 更新台账（`--apply`，默认开；`--no-history` 关）：仓库外 append-only 的
+    `self-update-history-<仓库哈希>.jsonl`，每次 `--apply` 两行（start / end：时间、分支、
+    old→new、rc、HEAD、旗标、回执）。start 行写不进去 ⇒ 不落地（这次更新会没记录）；
+    end 行写不进去只大声报（落地已发生，不为记账回滚）。
+  - 对齐预演（`--align-preview`，读数不是门）：分叉时用 `git merge-tree --write-tree` 无副作用地
+    算出 merge(本地, origin) 的结果树，在隔离副本里跑同一套门（判定者仍是当前树）。
+    审的是**载荷＋你本地提交的混合树**，不是纯载荷；rc 不受影响（分叉照旧红）。
+    合并树写进**仓库外的临时对象库**（`GIT_OBJECT_DIRECTORY` + alternates），仓库本身零写入；
+    有冲突 ⇒ 不跑门（那棵树满是冲突标记）。
+  - 回执编码：子进程输出先按 utf-8 严格解，解不动再按本机首选编码解；python 门另加
+    `PYTHONIOENCODING=utf-8` —— 中文 Windows 上子进程默认按 cp936 写，判定者按 utf-8 解会出乱码。
   - 零写入自证：前后 `git status --porcelain` 逐字节一致，不一致 ⇒ rc1 大声报；
   - --apply 先审后落：新树先用 `git archive` 物化成仓库外的隔离副本，用**更新前的树里的
     门脚本**审它；红 ⇒ 主检出一动不动（载荷里的 scripts/*.py 从没被执行过）；绿 ⇒ 快进 +
@@ -57,15 +75,19 @@ exit：0 预检与门全绿；1 预检/分叉/门红/零写入被破坏；2 用�
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
+import locale
 import os
 import pathlib
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 try:
@@ -282,13 +304,31 @@ def precheck(root: pathlib.Path, offline: bool, base: str) -> tuple[int, list[st
     return 0, lines, state
 
 
-def run_cmd(cmd: list[str], cwd: pathlib.Path) -> tuple[int, str]:
+def _decode(data: bytes) -> str:
+    """子进程输出：先按 utf-8 严格解，解不动再按本机首选编码解。
+
+    中文 Windows 上 python 门默认按 cp936 写（stdout 是管道时更甚），只按 utf-8 解会出一行
+    「OK CHANGELOG ��״��ã�」——判定用的是 rc 不受影响，但回执看着像坏了。
+    """
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode(locale.getpreferredencoding(False) or "utf-8", "replace")
+
+
+def _gate_env() -> dict:
+    """python 门另加 `PYTHONIOENCODING=utf-8`：让子进程直接按 utf-8 写，不靠解码回退。"""
+    return {**os.environ, "PYTHONIOENCODING": "utf-8"}
+
+
+def run_cmd(cmd: list[str], cwd: pathlib.Path, env: dict | None = None) -> tuple[int, str]:
     """跑一条外部命令；程序起不来也算红（没跑过不等于绿），但不炸栈。"""
     try:
-        proc = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        proc = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT)
     except OSError as exc:
         return 127, f"未执行（起不来：{exc}）"
-    return proc.returncode, proc.stdout.decode("utf-8", "replace").strip()
+    return proc.returncode, _decode(proc.stdout).strip()
 
 
 def run_json(cmd: list[str], cwd: pathlib.Path) -> tuple[int, str, str]:
@@ -297,8 +337,7 @@ def run_json(cmd: list[str], cwd: pathlib.Path) -> tuple[int, str, str]:
         proc = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as exc:
         return 127, "", f"未执行（起不来：{exc}）"
-    return (proc.returncode, proc.stdout.decode("utf-8", "replace"),
-            proc.stderr.decode("utf-8", "replace").strip())
+    return proc.returncode, _decode(proc.stdout), _decode(proc.stderr).strip()
 
 
 def fmt_plan(root: pathlib.Path) -> tuple[list[tuple[str, list[str]]], str]:
@@ -410,7 +449,7 @@ def run_gates(payload: pathlib.Path, lines: list[str],
         if name == "cargo fmt --check":
             rc, out = fmt_check(payload)
         else:
-            rc, out = run_cmd(cmd, payload)
+            rc, out = run_cmd(cmd, payload, env=_gate_env() if cmd[0] == sys.executable else None)
         tail = out.splitlines()[-1] if out else ""
         lines.append(f"门 {name}: {'绿' if rc == 0 else '红'}（rc={rc}）{tail[:120]}")
         if rc != 0:
@@ -778,8 +817,33 @@ def build_target_dir(payload: pathlib.Path) -> tuple[pathlib.Path, bool]:
     return payload.parent / "target", False
 
 
-def build_check(payload: pathlib.Path, lines: list[str], offline: bool) -> tuple[int, str]:
-    """载荷编译门（`--allow-payload-build` 才跑）：隔离副本里 `cargo check --workspace --all-targets`。
+BUILD_LEVELS = ("check", "clippy", "nextest")
+
+
+def build_cmd(level: str, has_lock: bool, offline: bool) -> list[str]:
+    """编译门按档拼命令：`check`（默认）/ `clippy`（带 `-D warnings`）/ `nextest`（真跑测试）。
+
+    档位越往后执行面越大：`nextest` 会**跑载荷的测试代码**（不只是编译），所以它只在
+    `--payload-build nextest` 显式点名时才用。档位起不来（没装 cargo-nextest 之类）算红。
+    """
+    if level == "clippy":
+        cmd = ["cargo", "clippy", "--workspace", "--all-targets"]
+    elif level == "nextest":
+        cmd = ["cargo", "nextest", "run", "--workspace"]
+    else:
+        cmd = ["cargo", "check", "--workspace", "--all-targets"]
+    if has_lock:
+        cmd.append("--locked")
+    if offline:
+        cmd.append("--offline")
+    if level == "clippy":
+        cmd += ["--", "-D", "warnings"]
+    return cmd
+
+
+def build_check(payload: pathlib.Path, lines: list[str], offline: bool,
+                level: str = "check") -> tuple[int, str]:
+    """载荷编译门（`--allow-payload-build` / `--payload-build <档>` 才跑）：隔离副本里编译。
 
     这一步会**执行载荷里的 build.rs**（以及它拉起的任何程序）—— 正是「判定者不取载荷」要避免的，
     所以默认关、必须显式放行。副本里的载荷 cargo 配置先摘掉（摘不动就不跑，按红处理）；
@@ -797,11 +861,8 @@ def build_check(payload: pathlib.Path, lines: list[str], offline: bool) -> tuple
     lines.append(f"编译门 target：{target_dir}"
                  + ("（TRIT_BUILD_TARGET_DIR 指定 ⇒ 与别的会话共享，可能等锁）" if shared
                     else "（副本自己的暂存目录，不与本机别的构建抢锁）"))
-    cmd = ["cargo", "check", "--workspace", "--all-targets"]
-    if (payload / "Cargo.lock").is_file():
-        cmd.append("--locked")
-    if offline:
-        cmd.append("--offline")
+    cmd = build_cmd(level, (payload / "Cargo.lock").is_file(), offline)
+    lines.append(f"编译门档位：{level}（{' '.join(cmd)}）")
     env = {**os.environ, "CARGO_TARGET_DIR": str(target_dir)}
     try:
         proc = subprocess.Popen(cmd, cwd=payload, env=env, stdout=subprocess.PIPE,
@@ -815,22 +876,22 @@ def build_check(payload: pathlib.Path, lines: list[str], offline: bool) -> tuple
         proc.communicate()
         return 1, (f"编译门超时（>{BUILD_TIMEOUT_SECS:.0f} 秒）⇒ 没结论，按红处理"
                    "（进程树已一起收掉）")
-    out = out_bytes.decode("utf-8", "replace")
+    out = _decode(out_bytes)
     if proc.returncode == 0:
-        return 0, "cargo check --workspace --all-targets 全绿"
+        return 0, f"{' '.join(cmd)} 全绿"
     errors = [line.strip() for line in out.splitlines() if line.strip().startswith("error")]
     tail = "；".join(errors[:3]) if errors else (out.splitlines()[-1][:160] if out else "")
-    return proc.returncode, f"载荷编译红：{tail}"
+    return proc.returncode, f"载荷编译红（{' '.join(cmd[:2])}）：{tail}"
 
 
 def build_gate_on_payload(root: pathlib.Path, state: dict, lines: list[str],
-                          offline: bool) -> list[str]:
+                          offline: bool, level: str = "check") -> list[str]:
     """`--check` 侧的编译门：把载荷物化成隔离副本再编（只读仓库，零写入自证不受影响）。"""
     q, err = quarantine(root, state["new"])
     if q is None:
         lines.append(f"FAIL 隔离副本建不起来（{err}）⇒ 编译门没跑，不算绿")
         return ["载荷编译"]
-    rc, note = build_check(q, lines, offline)
+    rc, note = build_check(q, lines, offline, level)
     unquarantine(root, q)
     lines.append(f"门 载荷编译: {'绿' if rc == 0 else '红'}（rc={rc}）{note[:160]}")
     return [] if rc == 0 else ["载荷编译"]
@@ -853,7 +914,7 @@ def refresh_ledgers(root: pathlib.Path, lines: list[str]) -> bool:
         if not path.is_file():
             lines.append(f"台账刷新：跳过 {script}（落地树里没有这个门）")
             continue
-        rc, out = run_cmd([sys.executable, str(path), "--update"], root)
+        rc, out = run_cmd([sys.executable, str(path), "--update"], root, env=_gate_env())
         tail = out.splitlines()[-1] if out else ""
         lines.append(f"台账刷新 {script} --update: {'绿' if rc == 0 else '红'}（rc={rc}）{tail[:120]}")
         if rc != 0:
@@ -908,10 +969,14 @@ def deps_report(root: pathlib.Path, lines: list[str], offline: bool) -> None:
 
 def check(root: pathlib.Path, offline: bool, base: str,
           deps_report_flag: bool = False, allow_build: bool = False,
-          allow_drop: bool = False) -> tuple[int, list[str]]:
+          allow_drop: bool = False, build_level: str = "check",
+          align_preview_flag: bool = False) -> tuple[int, list[str]]:
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
+        if align_preview_flag and state.get("relation") == "diverged":
+            align_preview(root, state, lines, allow_build, build_level, offline)
         return rc, lines
+    lock_note(root, lines)
     cargo_surface_note(root, state, lines, apply_mode=False)
     ledger_note(root, state, lines, apply_mode=False)
     append_note(root, state, lines, apply_mode=False, allow_drop=allow_drop)
@@ -919,7 +984,7 @@ def check(root: pathlib.Path, offline: bool, base: str,
         deps_report(root, lines, offline)
     red = run_gates(root, lines)
     if allow_build and state["relation"] == "fast-forward" and not red:
-        red += build_gate_on_payload(root, state, lines, offline)
+        red += build_gate_on_payload(root, state, lines, offline, build_level)
     _, after = git(root, "status", "--porcelain")
     if after != state["status"]:
         return 1, lines + ["FAIL 零写入被破坏：status 前后不一致（本命令不许写任何文件）"]
@@ -947,6 +1012,16 @@ def mirror_scripts(judge: pathlib.Path, payload: pathlib.Path) -> str:
     return ""
 
 
+def audit_base() -> pathlib.Path | None:
+    """隔离区 / 锁 / 更新台账的**稳定**落点：`TRIT_AUDIT_ROOT` 可覆盖，Windows 上默认 `<系统盘>:\\trit-audit`。"""
+    override = os.environ.get("TRIT_AUDIT_ROOT", "").strip()
+    if override:
+        return pathlib.Path(override)
+    if os.name == "nt":
+        return pathlib.Path(os.environ.get("SystemDrive", "C:") + "\\trit-audit")
+    return None
+
+
 def audit_root() -> pathlib.Path:
     """隔离副本的落点：Windows 上优先短根，`TRIT_AUDIT_ROOT` 可覆盖。
 
@@ -957,20 +1032,234 @@ def audit_root() -> pathlib.Path:
     `D:\\KF\\trit-wspace-wt` 下跑同样的命令是绿的（2026-12-03 A462 实测）。
     所以副本根固定成 `<系统盘>:\\trit-audit`，前缀只留 `su-`；建不出来才回落到 temp。
     """
-    override = os.environ.get("TRIT_AUDIT_ROOT", "").strip()
-    base: pathlib.Path | None = pathlib.Path(override) if override else None
-    if base is None and os.name == "nt":
-        base = pathlib.Path(os.environ.get("SystemDrive", "C:") + "\\trit-audit")
-    if base is None:
-        return pathlib.Path(tempfile.mkdtemp(prefix="trit-self-update-"))
+    base = audit_base()
+    if base is not None:
+        try:
+            base.mkdir(parents=True, exist_ok=True)
+            return pathlib.Path(tempfile.mkdtemp(prefix="su-", dir=str(base)))
+        except OSError:
+            pass
+    return pathlib.Path(tempfile.mkdtemp(prefix="trit-self-update-"))
+
+
+def stable_base() -> pathlib.Path:
+    """锁与更新台账的落点：与隔离副本同一个根，但**不**是每次新建的 `su-*` 子目录。"""
+    return audit_base() or (pathlib.Path(tempfile.gettempdir()) / "trit-audit")
+
+
+def repo_key(root: pathlib.Path) -> str:
+    """按仓库绝对路径取哈希：不同仓库的锁/台账互不干扰。"""
+    return hashlib.sha1(str(root.resolve()).encode("utf-8", "replace")).hexdigest()[:12]
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def _host() -> str:
+    return socket.gethostname()
+
+
+def _pid_alive(pid: int) -> bool:
+    """pid 还在不在：Windows 用 OpenProcess，其它平台用 signal 0。"""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return False
+        ctypes.windll.kernel32.CloseHandle(handle)
+        return True
     try:
-        base.mkdir(parents=True, exist_ok=True)
-        return pathlib.Path(tempfile.mkdtemp(prefix="su-", dir=str(base)))
-    except OSError:
-        return pathlib.Path(tempfile.mkdtemp(prefix="trit-self-update-"))
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
-def quarantine(root: pathlib.Path, sha: str) -> tuple[pathlib.Path | None, str]:
+def lock_path(root: pathlib.Path) -> pathlib.Path:
+    return stable_base() / f"self-update-lock-{repo_key(root)}.json"
+
+
+def read_lock(path: pathlib.Path) -> tuple[dict | None, str]:
+    """读锁文件：读不出来 / 不是 JSON / 形状不对 ⇒ (None, 原因)。判不出死活就按最坏处理。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return None, f"读不出来（{exc}）"
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return None, f"不是 JSON（{exc}）"
+    if not isinstance(data, dict) or not _is_int(data.get("pid")):
+        return None, "形状不对（要 {pid:整数, host, branch, started, token}）"
+    return data, ""
+
+
+def acquire_lock(root: pathlib.Path, lines: list[str]) -> tuple[pathlib.Path | None, str, str]:
+    """`--apply` 的单实例锁：`O_EXCL` 抢；别人活着 ⇒ 拒绝；pid 已死 ⇒ 接管并点名。
+
+    返回 `(锁路径, token, 错误说明)`；读不懂 / 别的机器写的 ⇒ 判不出死活，按最坏处理拒绝
+    （回执给路径，让人手工清）。
+    """
+    path = lock_path(root)
+    token = os.urandom(8).hex()
+    for _ in range(2):
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            data, err = read_lock(path)
+            if data is None:
+                return None, "", (f"锁文件读不懂（{err}）⇒ 判不出有没有别的会话在更新，按最坏处理拒绝；"
+                                  f"确认没有就删掉 {path}")
+            if data.get("host") != _host():
+                return None, "", (f"锁是别的机器写的（host={data.get('host')}）⇒ 判不出死活，拒绝；"
+                                  f"确认后删掉 {path}")
+            if _pid_alive(int(data["pid"])):
+                return None, "", (f"另一个会话正在更新（pid={data['pid']} 分支={data.get('branch', '?')} "
+                                  f"起于 {data.get('started', '?')}）⇒ 等它结束；"
+                                  f"确认它已经死了就删掉 {path}")
+            lines.append(f"接管：旧锁 pid={data['pid']} 已不在了（残留锁）⇒ 重新抢锁")
+            try:
+                path.unlink()
+            except OSError as exc:
+                return None, "", f"残留锁删不掉（{exc}）⇒ 拒绝：{path}"
+            continue
+        except OSError as exc:
+            return None, "", f"锁文件建不出来（{exc}）⇒ 判不出有没有别的会话在更新，拒绝：{path}"
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump({"pid": os.getpid(), "host": _host(), "branch": _branch(root),
+                       "started": _now(), "token": token}, fh, ensure_ascii=False)
+        return path, token, ""
+    return None, "", f"抢锁重试后仍拿不到：{path}"
+
+
+def release_lock(path: pathlib.Path | None, token: str, lines: list[str]) -> None:
+    """只删自己那把锁：token 对不上说明被接管了，别人的锁不许动。"""
+    if path is None:
+        return
+    data, err = read_lock(path)
+    if data is None or data.get("token") != token:
+        lines.append(f"锁没删（{err or 'token 对不上：锁已被接管'}）：{path}")
+        return
+    try:
+        path.unlink()
+    except OSError as exc:
+        lines.append(f"锁删不掉（{exc}）：{path}")
+
+
+def lock_note(root: pathlib.Path, lines: list[str]) -> None:
+    """`--check` 侧只报数：别的会话在更新时，本轮读数可能与它交错（不抢锁、不判红）。"""
+    path = lock_path(root)
+    if not path.exists():
+        return
+    data, err = read_lock(path)
+    if data is None:
+        lines.append(f"读数：单实例锁读不懂（{err}）⇒ 判不出有没有别的会话在更新：{path}")
+        return
+    alive = data.get("host") == _host() and _pid_alive(int(data["pid"]))
+    lines.append("读数：另一个会话正在更新（pid=%s 分支=%s）⇒ 本轮读数可能与它交错"
+                 % (data["pid"], data.get("branch", "?")) if alive else
+                 "读数：残留的单实例锁（pid=%s 已不在）⇒ 下次 --apply 会接管：%s"
+                 % (data["pid"], path))
+
+
+def history_path(root: pathlib.Path) -> pathlib.Path:
+    return stable_base() / f"self-update-history-{repo_key(root)}.jsonl"
+
+
+def history_append(path: pathlib.Path, record: dict) -> str:
+    """追加一行（append-only）；写不进去 ⇒ 返回原因（空串 = 成）。"""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError as exc:
+        return f"更新台账写不进去（{exc}）：{path}"
+    return ""
+
+
+def _branch(root: pathlib.Path) -> str:
+    return git(root, "rev-parse", "--abbrev-ref", "HEAD")[1].strip()
+
+
+def _objects_env(root: pathlib.Path, objects: pathlib.Path) -> dict | None:
+    """让 git 把新对象写进仓库外的 `objects`，读还是走仓库自己的对象库（alternates）。
+
+    `git merge-tree --write-tree` 默认会把合并树写进**本仓库**的 `.git/objects`（实测
+    count-objects 36 → 37）—— 那是 `--check` 声称的「零写入」之外的一笔写入。导到仓库外
+    之后仓库对象库一个字节都不多（实测 25 → 25），副本物化时带上同一份 env 照样读得到。
+    """
+    rc, common = git(root, "rev-parse", "--git-common-dir")
+    if rc != 0:
+        return None
+    repo_objects = (root / common.strip()).resolve() / "objects"
+    if not repo_objects.is_dir():
+        return None
+    return {**os.environ, "GIT_OBJECT_DIRECTORY": str(objects),
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(repo_objects)}
+
+
+def merge_tree(root: pathlib.Path, old: str, new: str,
+               objects: pathlib.Path | None = None) -> tuple[str, str]:
+    """无副作用地算 merge(old, new) 的结果树：`git merge-tree --write-tree`（git ≥ 2.38）。
+
+    有冲突时 git 仍会写出一棵带冲突标记的树并 rc=1 —— 那棵树**不能**拿去跑门（满树冲突标记），
+    所以调用方按 rc 分家：rc=0 ⇒ 干净合并树；否则 ⇒ 报冲突/算不出来，不跑门。
+    `objects` 给了就把新树写进那个仓库外目录（见 `_objects_env`），仓库本身保持零写入。
+    """
+    env = _objects_env(root, objects) if objects is not None else None
+    proc = subprocess.run(["git", "-C", str(root), "merge-tree", "--write-tree", old, new],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    out, err = _decode(proc.stdout).strip(), _decode(proc.stderr).strip()
+    if proc.returncode == 0 and out:
+        return out.splitlines()[0].strip(), ""
+    return "", (out or err)[-300:]
+
+
+def align_preview(root: pathlib.Path, state: dict, lines: list[str], allow_build: bool,
+                  level: str, offline: bool) -> None:
+    """分叉时的对齐预演（读数不是门）：审 merge(本地, origin) 的结果树，判定者仍是当前树。
+
+    合并树写进仓库外的临时对象库 ⇒ 仓库零写入（不碰工作区 / 索引 / refs / 对象库）；
+    副本物化带同一份 env 才读得到那棵树，用完连对象库一起收走。
+    """
+    staging = audit_root()
+    objects = staging / "objects"
+    try:
+        objects.mkdir(parents=True, exist_ok=True)
+        env = _objects_env(root, objects)
+        if env is None:
+            lines.append("对齐预演：仓库外的临时对象库建不起来（读不到仓库对象库）⇒ 不跑门（没结论）")
+            return
+        tree, err = merge_tree(root, state["old"], state["new"], objects)
+        if not tree:
+            lines.append(f"对齐预演：合并结果算不出来或有冲突（{err}）⇒ 不跑门（没结论）")
+            return
+        lines.append("对齐预演：审的是 merge(本地, origin) 的结果树 —— 载荷＋你本地的提交，"
+                     "不是纯载荷；判定者仍是当前树的 scripts/；读数不是门，rc 不受影响")
+        q, qerr = quarantine(root, tree, env)
+        if q is None:
+            lines.append(f"对齐预演：隔离副本建不起来（{qerr}）⇒ 没结论")
+            return
+        red = run_gates(q, lines, judge=root)
+        if allow_build and not red:
+            rc_b, note_b = build_check(q, lines, offline, level)
+            lines.append(f"门 载荷编译: {'绿' if rc_b == 0 else '红'}（rc={rc_b}）{note_b[:160]}")
+            if rc_b != 0:
+                red.append("载荷编译")
+        unquarantine(root, q)
+        lines.append("对齐预演结论：合并后" + ("门全绿" if not red else f"会红：{', '.join(red)}"))
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def quarantine(root: pathlib.Path, sha: str,
+               env: dict | None = None) -> tuple[pathlib.Path | None, str]:
     """把新树物化成仓库外的临时隔离副本：门在这里跑，落地前主检出一动不动。
 
     用 `git archive` 而不是 `git worktree`：worktree 会往主检出的 `.git/worktrees/` 里登记
@@ -985,10 +1274,10 @@ def quarantine(root: pathlib.Path, sha: str) -> tuple[pathlib.Path | None, str]:
     zip_path = staging / "payload.zip"
     proc = subprocess.run(["git", "-C", str(root), "archive", "--format=zip", "-o",
                            str(zip_path), sha],
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
     if proc.returncode != 0:
         shutil.rmtree(staging, ignore_errors=True)
-        return None, proc.stdout.decode("utf-8", "replace").strip()[-200:]
+        return None, _decode(proc.stdout).strip()[-200:]
     path = staging / "quarantine"
     try:
         path.mkdir()
@@ -1027,13 +1316,18 @@ def rollback(root: pathlib.Path, old: str, lines: list[str], keep_on_red: bool) 
         lines.append(f"FAIL 自动回滚失败（{out.strip()[-120:]}）：git reset --hard {old}")
 
 
-def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = False,
-          allow_payload_cargo_config: bool = False, refresh_ledgers_flag: bool = False,
-          deps_report_flag: bool = False, allow_build: bool = False,
-          allow_drop: bool = False) -> tuple[int, list[str]]:
-    """落地：先审后落 —— 隔离副本里用更新前的门脚本审新树，绿了才快进 + 依赖 fetch。"""
+def _apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool,
+           allow_payload_cargo_config: bool, refresh_ledgers_flag: bool,
+           deps_report_flag: bool, allow_build: bool, allow_drop: bool,
+           build_level: str, align_preview_flag: bool,
+           ctx: dict) -> tuple[int, list[str]]:
+    """落地本体：先审后落 —— 隔离副本里用更新前的门脚本审新树，绿了才快进 + 依赖 fetch。"""
     rc, lines, state = precheck(root, offline, base)
+    ctx["relation"], ctx["old"], ctx["new"] = (state.get("relation", ""), state.get("old", ""),
+                                               state.get("new", ""))
     if rc != 0:
+        if align_preview_flag and state.get("relation") == "diverged":
+            align_preview(root, state, lines, allow_build, build_level, offline)
         return rc, lines
     if state["relation"] != "fast-forward":
         red = run_gates(root, lines)
@@ -1056,7 +1350,7 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
     lines.append(f"先审后落：在隔离副本里用更新前的门脚本审 {state['new'][:12]}")
     red = run_gates(q, lines, judge=root)
     if not red and allow_build:
-        rc_build, note_build = build_check(q, lines, offline)
+        rc_build, note_build = build_check(q, lines, offline, build_level)
         lines.append(f"门 载荷编译: {'绿' if rc_build == 0 else '红'}（rc={rc_build}）{note_build[:160]}")
         if rc_build != 0:
             red.append("载荷编译")
@@ -1102,6 +1396,53 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
     return 0, lines
 
 
+def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = False,
+          allow_payload_cargo_config: bool = False, refresh_ledgers_flag: bool = False,
+          deps_report_flag: bool = False, allow_build: bool = False,
+          allow_drop: bool = False, build_level: str = "check",
+          history: bool = True, align_preview_flag: bool = False) -> tuple[int, list[str]]:
+    """`--apply` 的外壳：单实例锁 + 更新台账（start/end 两行）包住先审后落。
+
+    锁抢不到 ⇒ 什么都不动；台账 start 行写不进去 ⇒ 不落地（这次更新会没记录，要落就加
+    `--no-history`）；end 行写不进去只大声报 —— 落地已经发生，不为记账回滚。
+    """
+    flags = [name for name, on in (
+        ("--offline", offline), ("--keep-on-red", keep_on_red),
+        ("--allow-payload-cargo-config", allow_payload_cargo_config),
+        ("--refresh-ledgers", refresh_ledgers_flag),
+        ("--no-deps-report", not deps_report_flag),
+        ("--allow-payload-build", allow_build), (f"--payload-build {build_level}",
+                                                 allow_build and build_level != "check"),
+        ("--allow-ledger-drop", allow_drop), ("--no-history", not history),
+        ("--align-preview", align_preview_flag)) if on]
+    pre: list[str] = []
+    lock, token, err = acquire_lock(root, pre)
+    if lock is None:
+        return 1, [f"FAIL 单实例锁抢不到：{err}"] + pre
+    hist = history_path(root) if history else None
+    if hist is not None:
+        start_err = history_append(hist, {"phase": "start", "ts": _now(), "repo": str(root),
+                                          "branch": _branch(root), "flags": flags})
+        if start_err:
+            release_lock(lock, token, [])
+            return 1, [f"FAIL {start_err} ⇒ 不落地（这次更新会没记录；不需要记录就加 --no-history）"]
+    ctx: dict = {}
+    rc, lines = _apply(root, offline, base, keep_on_red, allow_payload_cargo_config,
+                       refresh_ledgers_flag, deps_report_flag, allow_build, allow_drop,
+                       build_level, align_preview_flag, ctx)
+    lines = pre + lines
+    if hist is not None:
+        end_err = history_append(hist, {
+            "phase": "end", "ts": _now(), "rc": rc, "relation": ctx.get("relation", ""),
+            "old": ctx.get("old", ""), "new": ctx.get("new", ""),
+            "head": git(root, "rev-parse", "HEAD")[1].strip(),
+            "lines": [line[:400] for line in lines[:60]]})
+        lines.append(f"更新台账：{hist}（追加 start/end 两行）" if not end_err
+                     else f"FAIL {end_err}（落地已发生，收尾行没写进去 ⇒ 这次更新没被完整记录）")
+    release_lock(lock, token, lines)
+    return rc, lines
+
+
 def main(argv: list[str]) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -1117,8 +1458,15 @@ def main(argv: list[str]) -> int:
         say("用法：self_update.py --check|--apply [--offline] [--base main] "
             "[--keep-on-red] [--allow-payload-cargo-config] [--refresh-ledgers] "
             "[--deps-report|--no-deps-report] [--allow-payload-build] "
-            "[--allow-ledger-drop] [--repo-root <路径>]")
+            "[--payload-build check|clippy|nextest] [--allow-ledger-drop] "
+            "[--no-history] [--align-preview] [--repo-root <路径>]")
         return 2
+    build_level = value("--payload-build", "check")
+    if build_level not in BUILD_LEVELS:
+        say(f"用法：--payload-build 要 {'/'.join(BUILD_LEVELS)} 之一（给了 {build_level!r}）")
+        return 2
+    if "--payload-build" in argv and apply_mode is False and "--allow-payload-build" not in argv:
+        say("提示：--payload-build ⇒ 等同 --allow-payload-build + 指定档位")
     if apply_mode and "--keep-on-red" in argv:
         say("提示：--keep-on-red ⇒ 门红/落地后失败时保留新树，只打印回滚命令")
     if apply_mode and "--allow-payload-cargo-config" in argv:
@@ -1126,11 +1474,17 @@ def main(argv: list[str]) -> int:
     if apply_mode and "--refresh-ledgers" in argv:
         say("提示：--refresh-ledgers ⇒ 落地后收紧 module_budget/test_surface 台账；"
             "刷新红按路径收走基线后默认回滚，基线改动只报告不提交")
-    if "--allow-payload-build" in argv:
-        say("提示：--allow-payload-build ⇒ 在隔离副本里跑 cargo check --workspace --all-targets；"
-            "这一步会执行载荷的 build.rs（默认关就是这个原因）")
+    allow_build = "--allow-payload-build" in argv or "--payload-build" in argv
+    if allow_build:
+        say(f"提示：载荷编译门（{build_level} 档）⇒ 在隔离副本里跑 {' '.join(build_cmd(build_level, False, False))}；"
+            + ("这一档会**真跑载荷的测试代码**，执行面最大" if build_level == "nextest"
+               else "这一步会执行载荷的 build.rs（默认关就是这个原因）"))
     if "--allow-ledger-drop" in argv:
         say("提示：--allow-ledger-drop ⇒ 追加型清单（mutants / 检查登记）被删的条目照落，回执点名")
+    if "--align-preview" in argv:
+        say("提示：--align-preview ⇒ 分叉时预演 merge(本地, origin) 的门读数（读数不是门）")
+    if apply_mode and "--no-history" in argv:
+        say("提示：--no-history ⇒ 本次不写更新台账（仓库外的 append-only 记录）")
     if "--deps-report" in argv and "--no-deps-report" in argv:
         say("用法：--deps-report 与 --no-deps-report 二选一")
         return 2
@@ -1145,14 +1499,16 @@ def main(argv: list[str]) -> int:
         root = pathlib.Path(out.strip())
     offline, base = "--offline" in argv, value("--base", "main")
     depsr = not ("--no-deps-report" in argv)
-    allow_build = "--allow-payload-build" in argv
     allow_drop = "--allow-ledger-drop" in argv
+    preview = "--align-preview" in argv
     if apply_mode:
         rc, lines = apply(root.resolve(), offline, base, "--keep-on-red" in argv,
                           "--allow-payload-cargo-config" in argv,
-                          "--refresh-ledgers" in argv, depsr, allow_build, allow_drop)
+                          "--refresh-ledgers" in argv, depsr, allow_build, allow_drop,
+                          build_level, "--no-history" not in argv, preview)
     else:
-        rc, lines = check(root.resolve(), offline, base, depsr, allow_build, allow_drop)
+        rc, lines = check(root.resolve(), offline, base, depsr, allow_build, allow_drop,
+                          build_level, preview)
     for line in lines:
         say(line)
     return rc
@@ -1205,6 +1561,7 @@ def self_test() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
+        os.environ["TRIT_AUDIT_ROOT"] = str(tmp / "audit")
         ws, remote = tmp / "ws", tmp / "remote.git"
         mk_repo(ws)
         with_remote(ws, remote)
@@ -2246,6 +2603,247 @@ def self_test() -> int:
         check_at("apply：整份清单被删而它覆盖的代码还在 ⇒ 逐条点名并拒绝落地",
                  (rc, "条目被删而它覆盖的代码还在载荷里：m4" in out,
                   git(ws20, "rev-parse", "HEAD")[1].strip()), (1, True, head20))
+
+        # 单实例锁 + 更新台账：两者都落在仓库外（audit root），锁带 pid 与死活判定，
+        # 台账 append-only（start 行写不进去就不落地，end 行写不进去只大声报）。
+        def mk_pair(name: str, setup=None) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
+            ws_x, remote_x = tmp / name, tmp / (name + ".git")
+            mk_repo(ws_x)
+            if setup is not None:
+                setup(ws_x)
+                sh(ws_x, "add", "-A")
+                sh(ws_x, "commit", "-q", "-m", name + " setup")
+            with_remote(ws_x, remote_x)
+            clone_x = tmp / ("clone-" + name)
+            sh(tmp, "clone", "-q", str(remote_x), str(clone_x))
+            sh(clone_x, "checkout", "-q", "-B", "main", "origin/main")
+            sh(clone_x, "config", "user.email", "t@t")
+            sh(clone_x, "config", "user.name", "t")
+            return ws_x, remote_x, clone_x
+
+        def push_from(clone_x: pathlib.Path, ws_x: pathlib.Path, edit, message: str) -> None:
+            """载荷侧改文件 → 提交 → 推上去；推完让被更新的检出自己 fetch（--offline 才看得见）。"""
+            edit(clone_x)
+            sh(clone_x, "add", "-A")
+            sh(clone_x, "commit", "-q", "-m", message)
+            sh(clone_x, "push", "-q", "origin", "main")
+            sh(ws_x, "fetch", "-q", "origin")
+
+        def loose_count(ws_x: pathlib.Path) -> int:
+            return int(git(ws_x, "count-objects", "-v")[1].splitlines()[0].split()[1])
+
+        ws21, _remote21, clone21 = mk_pair("ws21")
+        push_from(clone21, ws21,
+                  lambda c: (c / "n21.txt").write_text("n\n", encoding="utf-8"), "next21")
+        lock21, hist21 = lock_path(ws21), history_path(ws21)
+        head21 = git(ws21, "rev-parse", "HEAD")[1].strip()
+
+        def write_lock21(pid: int, host: str) -> None:
+            lock21.parent.mkdir(parents=True, exist_ok=True)
+            lock21.write_text(json.dumps({"pid": pid, "host": host, "branch": "main",
+                                          "started": _now(), "token": "other"},
+                                         ensure_ascii=False), encoding="utf-8")
+
+        def rows21() -> list[dict]:
+            return [json.loads(line) for line in
+                    hist21.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+        write_lock21(os.getpid(), _host())
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws21)])
+        check_at("单实例锁：别的会话还活着 ⇒ 拒绝落地、HEAD 不动、锁也不动",
+                 (rc, "另一个会话正在更新" in out,
+                  git(ws21, "rev-parse", "HEAD")[1].strip(), lock21.is_file()),
+                 (1, True, head21, True))
+
+        dead21 = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead21.wait()
+        # Windows 上进程退出后只要还有句柄没关，pid 仍判成活着（OpenProcess 照样成功）⇒
+        # 先关句柄；万一还是判活，就扫一个确实没有进程的 pid（残留锁要的只是「pid 不在」）。
+        handle21 = getattr(dead21, "_handle", None)
+        if handle21 is not None and hasattr(handle21, "Close"):
+            handle21.Close()
+        dead_pid21 = dead21.pid if not _pid_alive(dead21.pid) else next(
+            pid for pid in range(4_000_000, 4_000_200, 4) if not _pid_alive(pid))
+        write_lock21(dead_pid21, _host())
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws21)])
+        check_at("单实例锁：pid 已死 ⇒ 接管残留锁（回执点名）并照常落地，用完即删",
+                 (rc, "接管" in out, git(ws21, "rev-parse", "HEAD")[1].strip() != head21,
+                  lock21.exists()), (0, True, True, False))
+
+        check_at("更新台账：一次 --apply 追加 start/end 两行，落在仓库外（仓库里没有台账文件）",
+                 ([row["phase"] for row in rows21()], hist21.parent == stable_base(),
+                  (ws21 / "self-update-history.jsonl").exists()),
+                 (["start", "end"], True, False))
+        check_at("更新台账：end 行记 rc / old→new / head / 门回执",
+                 (rows21()[-1]["rc"], rows21()[-1]["old"] == head21, bool(rows21()[-1]["new"]),
+                  rows21()[-1]["head"] != head21,
+                  any("已快进到" in line for line in rows21()[-1]["lines"])),
+                 (0, True, True, True, True))
+        check_at("更新台账：start 行记分支与这次带的放行旗标",
+                 (rows21()[0]["branch"], "--offline" in rows21()[0]["flags"],
+                  rows21()[0]["repo"].endswith("ws21")), ("main", True, True))
+
+        write_lock21(os.getpid(), _host())
+        rc, out = run_main(["--check", "--offline", "--repo-root", str(ws21)])
+        check_at("--check：别的会话在更新 ⇒ 只报数、不抢锁、rc 不变、台账不多写",
+                 (rc, "另一个会话正在更新" in out, lock21.is_file(), len(rows21())),
+                 (0, True, True, 2))
+
+        lock21.write_text("not json", encoding="utf-8")
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws21)])
+        check_at("单实例锁：读不懂 ⇒ 按最坏处理拒绝并给路径（判不出死活 ≠ 没有别的会话）",
+                 (rc, "读不懂" in out, str(lock21) in out, len(rows21())), (1, True, True, 2))
+
+        write_lock21(os.getpid(), "other-host-21")
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws21)])
+        check_at("单实例锁：别的机器写的 ⇒ 判不出死活拒绝", (rc, "别的机器" in out), (1, True))
+        lock21.unlink()
+
+        push_from(clone21, ws21,
+                  lambda c: (c / "n21b.txt").write_text("n\n", encoding="utf-8"), "next21b")
+        head21b = git(ws21, "rev-parse", "HEAD")[1].strip()
+        rc, out = run_main(["--apply", "--offline", "--no-history", "--repo-root", str(ws21)])
+        check_at("--no-history：不写台账也照常落地，台账行数不变",
+                 (rc, git(ws21, "rev-parse", "HEAD")[1].strip() != head21b, len(rows21())),
+                 (0, True, 2))
+
+        push_from(clone21, ws21,
+                  lambda c: (c / "n21c.txt").write_text("n\n", encoding="utf-8"), "next21c")
+        head21c = git(ws21, "rev-parse", "HEAD")[1].strip()
+        hist21.unlink()
+        hist21.mkdir()
+        rc, out = run_main(["--apply", "--offline", "--repo-root", str(ws21)])
+        check_at("更新台账 start 行写不进去 ⇒ 不落地（这次更新会没记录），锁也放掉",
+                 (rc, "更新台账写不进去" in out, "不落地" in out,
+                  git(ws21, "rev-parse", "HEAD")[1].strip(), lock21.exists()),
+                 (1, True, True, head21c, False))
+        hist21.rmdir()
+
+        # 分叉时的对齐预演：审 merge(本地, origin) 的结果树（载荷＋本地提交），判定者仍是当前树；
+        # 合并树写进仓库外的临时对象库 ⇒ 仓库零写入；读数不是门，分叉照旧 rc1。
+        def stub_gate(marker: str) -> str:
+            return ("import pathlib, sys\n"
+                    f"sys.exit(1 if pathlib.Path({marker!r}).exists() else 0)\n")
+
+        def gate_setup(marker: str):
+            def setup(w: pathlib.Path) -> None:
+                (w / "scripts").mkdir(parents=True, exist_ok=True)
+                (w / "scripts" / "docs_hygiene.py").write_text(stub_gate(marker),
+                                                             encoding="utf-8")
+            return setup
+
+        ws22, _remote22, clone22 = mk_pair("ws22", gate_setup("local_only.txt"))
+        push_from(clone22, ws22,
+                  lambda c: (c / "payload_clean.txt").write_text("p\n", encoding="utf-8"),
+                  "payload22")
+        (ws22 / "local_only.txt").write_text("l\n", encoding="utf-8")
+        sh(ws22, "add", "-A")
+        sh(ws22, "commit", "-q", "-m", "local22")
+        status22 = git(ws22, "status", "--porcelain")[1]
+        head22, loose22 = git(ws22, "rev-parse", "HEAD")[1].strip(), loose_count(ws22)
+        rc, out = run_main(["--check", "--offline", "--repo-root", str(ws22)])
+        check_at("分叉不带旗标 ⇒ 只有拒绝，没有预演", (rc, "对齐预演" in out), (1, False))
+        rc, out = run_main(["--check", "--offline", "--align-preview", "--repo-root", str(ws22)])
+        check_at("对齐预演：本地侧的红读得到（合并树含本地提交），分叉照旧 rc1",
+                 (rc, "审的是 merge(本地, origin)" in out, "会红：docs_hygiene.py" in out,
+                  git(ws22, "status", "--porcelain")[1]), (1, True, True, status22))
+        check_at("对齐预演：仓库零写入（对象库 / refs / 工作区都不动）",
+                 (loose_count(ws22), git(ws22, "rev-parse", "HEAD")[1].strip()),
+                 (loose22, head22))
+
+        ws23, _remote23, clone23 = mk_pair("ws23", gate_setup("payload_only.txt"))
+        push_from(clone23, ws23,
+                  lambda c: (c / "payload_only.txt").write_text("p\n", encoding="utf-8"),
+                  "payload23")
+        (ws23 / "harmless.txt").write_text("h\n", encoding="utf-8")
+        sh(ws23, "add", "-A")
+        sh(ws23, "commit", "-q", "-m", "local23")
+        rc, out = run_main(["--check", "--offline", "--align-preview", "--repo-root", str(ws23)])
+        check_at("对齐预演：载荷侧的红也读得到（合并树含载荷）",
+                 (rc, "会红：docs_hygiene.py" in out), (1, True))
+
+        ws24, _remote24, clone24 = mk_pair("ws24", gate_setup("never.txt"))
+        push_from(clone24, ws24,
+                  lambda c: (c / "README.md").write_text("remote24\n", encoding="utf-8"),
+                  "payload24")
+        (ws24 / "README.md").write_text("local24\n", encoding="utf-8")
+        sh(ws24, "add", "-A")
+        sh(ws24, "commit", "-q", "-m", "local24")
+        rc, out = run_main(["--check", "--offline", "--align-preview", "--repo-root", str(ws24)])
+        check_at("对齐预演：两边改同一处 ⇒ 报冲突、不跑门（满树冲突标记不能当门读数）",
+                 (rc, "有冲突" in out, "门 docs_hygiene.py" not in out), (1, True, True))
+
+        ws25, _remote25, clone25 = mk_pair("ws25", gate_setup("never.txt"))
+        push_from(clone25, ws25,
+                  lambda c: (c / "p25.txt").write_text("p\n", encoding="utf-8"), "payload25")
+        (ws25 / "l25.txt").write_text("l\n", encoding="utf-8")
+        sh(ws25, "add", "-A")
+        sh(ws25, "commit", "-q", "-m", "local25")
+        loose25 = loose_count(ws25)
+        rc, out = run_main(["--check", "--offline", "--align-preview", "--repo-root", str(ws25)])
+        check_at("对齐预演：合并后门全绿 ⇒ 明说全绿，但分叉照旧 rc1（预演不是门）",
+                 (rc, "对齐预演结论：合并后门全绿" in out, loose_count(ws25)),
+                 (1, True, loose25))
+
+        # 回执编码：python 门子进程按 PYTHONIOENCODING=utf-8 写，判定者先按 utf-8 解、
+        # 解不动再按本机首选编码回退（中文 Windows 上子进程默认 cp936）。
+        def echo_setup(w: pathlib.Path) -> None:
+            (w / "scripts").mkdir(parents=True, exist_ok=True)
+            (w / "scripts" / "docs_hygiene.py").write_text(
+                "import os\nprint('PYTHONIOENCODING=' + os.environ.get('PYTHONIOENCODING', '<none>'))\n",
+                encoding="utf-8")
+
+        ws26, _remote26, _clone26 = mk_pair("ws26", echo_setup)
+        rc, out = run_main(["--check", "--offline", "--repo-root", str(ws26)])
+        check_at("python 门带 PYTHONIOENCODING=utf-8（子进程不再按 cp936 写回执）",
+                 (rc, "PYTHONIOENCODING=utf-8" in out), (0, True))
+        check_at("回执解码：解不动的字节不炸栈（按本机首选编码回退）",
+                 _decode(b"\x80abc").endswith("abc"), True)
+        check_at("回执解码：非 utf-8 字节按本机首选编码解回来（中文回执不再变乱码）",
+                 _decode("门绿".encode(locale.getpreferredencoding(False) or "utf-8")), "门绿")
+
+        # 编译门分级：check（默认）/ clippy（-D warnings）/ nextest（真跑载荷测试代码）。
+        LIB27 = ("pub fn f() {}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() {}\n}\n")
+
+        def crate_setup(w: pathlib.Path) -> None:
+            (w / "src").mkdir(parents=True, exist_ok=True)
+            (w / "Cargo.toml").write_text(
+                chr(10).join(["[package]", 'name = "lv27"', 'version = "0.1.0"',
+                              'edition = "2021"', ""]), encoding="utf-8")
+            (w / "src" / "lib.rs").write_text(LIB27, encoding="utf-8")
+            lock27 = subprocess.run(["cargo", "generate-lockfile"], cwd=w,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if lock27.returncode != 0:
+                raise RuntimeError("cargo generate-lockfile: "
+                                   + lock27.stdout.decode("utf-8", "replace"))
+
+        check_at("编译门档位：check / clippy / nextest 各拼对命令（clippy 带 -D warnings）",
+                 (build_cmd("check", True, False), build_cmd("clippy", True, True),
+                  build_cmd("nextest", False, False)),
+                 (["cargo", "check", "--workspace", "--all-targets", "--locked"],
+                  ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--offline",
+                   "--", "-D", "warnings"],
+                  ["cargo", "nextest", "run", "--workspace"]))
+
+        ws27, _remote27, clone27 = mk_pair("ws27", crate_setup)
+        push_from(clone27, ws27,
+                  lambda c: (c / "src" / "lib.rs").write_text(
+                      LIB27.replace("pub fn f() {}", "pub fn g() {}"), encoding="utf-8"),
+                  "payload27")
+        rc, out = run_main(["--check", "--offline", "--payload-build", "clippy",
+                            "--repo-root", str(ws27)])
+        check_at("编译门档位 clippy：真跑 cargo clippy（带 -D warnings）且干净 ⇒ 绿",
+                 (rc, "编译门档位：clippy（cargo clippy --workspace --all-targets" in out,
+                  "门 载荷编译: 绿" in out), (0, True, True))
+        rc, out = run_main(["--check", "--offline", "--payload-build", "nextest",
+                            "--repo-root", str(ws27)])
+        check_at("编译门档位 nextest：真跑载荷的测试代码且全过 ⇒ 绿",
+                 (rc, "编译门档位：nextest（cargo nextest run --workspace" in out,
+                  "门 载荷编译: 绿" in out), (0, True, True))
+        rc, out = run_main(["--check", "--offline", "--payload-build", "bogus",
+                            "--repo-root", str(ws27)])
+        check_at("--payload-build 档位写错 ⇒ 用法错 rc2，一个门都不跑",
+                 (rc, "check/clippy/nextest" in out, "门 " not in out), (2, True, True))
 
     say(f"self_update self-test: {total - len(failures)}/{total} passed")
     return 1 if failures else 0

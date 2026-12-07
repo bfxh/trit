@@ -228,8 +228,8 @@
   {
     "name": "self-update: 旗标解析丢掉 --refresh-ledgers",
     "file": "scripts/self_update.py",
-    "old": "                          \"--refresh-ledgers\" in argv, depsr, allow_build, allow_drop)",
-    "new": "                          False, depsr, allow_build, allow_drop)",
+    "old": "                          \"--refresh-ledgers\" in argv, depsr, allow_build, allow_drop,",
+    "new": "                          False, depsr, allow_build, allow_drop,",
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"
@@ -255,8 +255,8 @@
   {
     "name": "自更新: 副本根不认 TRIT_AUDIT_ROOT（深 %TEMP% 里撞 260）",
     "file": "scripts/self_update.py",
-    "old": "    base: pathlib.Path | None = pathlib.Path(override) if override else None",
-    "new": "    base: pathlib.Path | None = None",
+    "old": "        return pathlib.Path(override)",
+    "new": "        return None",
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"
@@ -437,6 +437,177 @@
     "file": "scripts/self_update.py",
     "old": "        return 1, (f\"编译门超时（>{BUILD_TIMEOUT_SECS:.0f} 秒）⇒ 没结论，按红处理\"",
     "new": "        return 0, (f\"编译门超时（>{BUILD_TIMEOUT_SECS:.0f} 秒）⇒ 没结论，按红处理\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 单实例锁不拦活着的会话",
+    "file": "scripts/self_update.py",
+    "old": "            if _pid_alive(int(data[\"pid\"])):",
+    "new": "            if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 残留锁不接管（pid 死了也拒绝）",
+    "file": "scripts/self_update.py",
+    "old": "            if _pid_alive(int(data[\"pid\"])):",
+    "new": "            if True:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 锁读不懂就放行（fail-open）",
+    "file": "scripts/self_update.py",
+    "old": "        return None, f\"不是 JSON（{exc}）\"",
+    "new": "        return {\"pid\": 0}, \"\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 锁用完不删（下一轮被自己挡住）",
+    "file": "scripts/self_update.py",
+    "old": "        path.unlink()\n    except OSError as exc:\n        lines.append(f\"锁删不掉（{exc}）：{path}\")",
+    "new": "        pass\n    except OSError as exc:\n        lines.append(f\"锁删不掉（{exc}）：{path}\")",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 接管残留锁不回执（静默接管）",
+    "file": "scripts/self_update.py",
+    "old": "            lines.append(f\"接管：旧锁 pid={data['pid']} 已不在了（残留锁）⇒ 重新抢锁\")",
+    "new": "            pass",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: --check 也抢锁（读数被自己挡住）",
+    "file": "scripts/self_update.py",
+    "old": "    lock_note(root, lines)",
+    "new": "    acquire_lock(root, lines)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 更新台账不写",
+    "file": "scripts/self_update.py",
+    "old": "    hist = history_path(root) if history else None",
+    "new": "    hist = None",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 更新台账覆盖写（不是 append-only）",
+    "file": "scripts/self_update.py",
+    "old": "        with path.open(\"a\", encoding=\"utf-8\") as fh:",
+    "new": "        with path.open(\"w\", encoding=\"utf-8\") as fh:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 台账 start 行写不进去也照落",
+    "file": "scripts/self_update.py",
+    "old": "        if start_err:",
+    "new": "        if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 预演只审载荷（合并树不含本地提交）",
+    "file": "scripts/self_update.py",
+    "old": "        tree, err = merge_tree(root, state[\"old\"], state[\"new\"], objects)",
+    "new": "        tree, err = merge_tree(root, state[\"new\"], state[\"new\"], objects)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 预演只审本地（合并树不含载荷）",
+    "file": "scripts/self_update.py",
+    "old": "        tree, err = merge_tree(root, state[\"old\"], state[\"new\"], objects)",
+    "new": "        tree, err = merge_tree(root, state[\"old\"], state[\"old\"], objects)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 预演把分叉判绿（读数当成了门）",
+    "file": "scripts/self_update.py",
+    "old": "    rc, lines, state = precheck(root, offline, base)\n    if rc != 0:\n        if align_preview_flag and state.get(\"relation\") == \"diverged\":\n            align_preview(root, state, lines, allow_build, build_level, offline)\n        return rc, lines",
+    "new": "    rc, lines, state = precheck(root, offline, base)\n    if rc != 0:\n        if align_preview_flag and state.get(\"relation\") == \"diverged\":\n            align_preview(root, state, lines, allow_build, build_level, offline)\n        return 0 if align_preview_flag else rc, lines",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 冲突树也跑门（满树冲突标记）",
+    "file": "scripts/self_update.py",
+    "old": "    if proc.returncode == 0 and out:",
+    "new": "    if out:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 预演把合并树写进仓库对象库（零写入被破坏）",
+    "file": "scripts/self_update.py",
+    "old": "    env = _objects_env(root, objects) if objects is not None else None",
+    "new": "    env = None",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: 编译门档位被忽略（永远 check）",
+    "file": "scripts/self_update.py",
+    "old": "    cmd = build_cmd(level, (payload / \"Cargo.lock\").is_file(), offline)",
+    "new": "    cmd = build_cmd(\"check\", (payload / \"Cargo.lock\").is_file(), offline)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: clippy 档丢掉 -D warnings",
+    "file": "scripts/self_update.py",
+    "old": "        cmd += [\"--\", \"-D\", \"warnings\"]",
+    "new": "        cmd += []",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "自更新: nextest 档退化成 check（不跑载荷测试）",
+    "file": "scripts/self_update.py",
+    "old": "        cmd = [\"cargo\", \"nextest\", \"run\", \"--workspace\"]",
+    "new": "        cmd = [\"cargo\", \"check\", \"--workspace\", \"--all-targets\"]",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: python 门不带 PYTHONIOENCODING",
+    "file": "scripts/self_update.py",
+    "old": "            rc, out = run_cmd(cmd, payload, env=_gate_env() if cmd[0] == sys.executable else None)",
+    "new": "            rc, out = run_cmd(cmd, payload)",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 回执解码异常类型写错（解不动的字节炸栈）",
+    "file": "scripts/self_update.py",
+    "old": "    except UnicodeDecodeError:",
+    "new": "    except LookupError:",
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"

@@ -16,7 +16,8 @@
 ```text
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
                       [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report|--no-deps-report]
-                      [--allow-payload-build] [--allow-ledger-drop]
+                      [--allow-payload-build] [--payload-build check|clippy|nextest] [--allow-ledger-drop]
+                      [--no-history] [--align-preview]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -81,6 +82,37 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   「可能等锁」。
 - **副本祖先目录的 cargo 配置**只报数不拦：cargo 从 cwd 往上找 `.cargo/config{,.toml}`，
   副本的祖先目录里若有这么一份（本机环境，不是载荷），编译门会读它 —— 回执里点名，不判红。
+- **单实例锁**（只有 `--apply` 抢）：锁文件落在**仓库外**的稳定根（`<系统盘>:\trit-audit`，
+  `TRIT_AUDIT_ROOT` 可覆盖），文件名按仓库绝对路径取哈希（不同仓库互不干扰），内容是
+  `{pid, host, branch, started, token}`，`O_EXCL` 抢。取舍写死成三条：
+  别人**还活着**（同 host 且 pid 在）⇒ 拒绝落地、HEAD 一动不动，回执点名 pid / 分支 / 起始时间，
+  让人等它结束；pid **已死**（残留锁）⇒ 接管并明说「旧锁 pid=… 已不在了」；
+  锁**读不懂**或**别的机器写的** ⇒ 判不出死活，按最坏处理拒绝并给路径让人手工清。
+  `--check` 只**报数**（「本轮读数可能与它交错」），不抢锁、不判红。
+  用完只删自己 token 的那把锁 —— token 对不上说明锁已被接管，别人的锁不许动。
+- **更新台账**（只有 `--apply` 写，`--no-history` 关）：同一个稳定根下按仓库取名的
+  **append-only** JSONL。start 行在**落地前**写（时间 / 仓库 / 分支 / 这次带的放行旗标），
+  end 行在**收尾**写（rc / relation / old→new / 落地后的 HEAD / 前 60 行回执）。
+  start 行写不进去 ⇒ **不落地**（这次更新会没记录，要落就显式 `--no-history`）；
+  end 行写不进去只大声报 —— 落地已经发生，不为记账回滚。
+  代价写在明处：`--apply` 从此不是零写入（`--check` 仍是），而台账在仓库外、可被手工改，
+  判定从不读它，它只做审计。
+- **分叉时的对齐预演**（`--align-preview`，读数不是门）：用 `git merge-tree --write-tree`
+  无副作用地算出 `merge(本地, origin)` 的结果树，物化成仓库外副本后跑同一套门
+  （判定者仍是当前树的 `scripts/`），回执明说**审的是「载荷＋你本地的提交」的混合树、不是纯载荷**，
+  并给「合并后门全绿 / 会红：<门名>」。有冲突 ⇒ **不跑门**：`merge-tree` 冲突时仍会写出一棵带
+  冲突标记的树并 rc=1，满树冲突标记不能当门读数。分叉照旧 rc=1 —— 预演不替你做 merge/rebase。
+  为保住 `--check` 的零写入，合并树写进**仓库外的临时对象库**（`GIT_OBJECT_DIRECTORY` +
+  alternates 指回仓库对象库），副本物化带同一份 env 才读得到，仓库 `count-objects` 一个字节都不多。
+- **编译门分级**（`--payload-build check|clippy|nextest`，默认 `check`）：
+  `check` = `cargo check --workspace --all-targets`；
+  `clippy` = `cargo clippy --workspace --all-targets -- -D warnings`；
+  `nextest` = `cargo nextest run --workspace`。档位越往后执行面越大：`nextest` **真跑载荷的
+  测试代码**，所以只在显式点名时用；档位起不来（没装 cargo-nextest 之类）算红；
+  回执里点名实际跑的命令；档位写错 ⇒ 用法错 rc2。
+- **回执编码**：python 门子进程另加 `PYTHONIOENCODING=utf-8`（中文 Windows 上子进程默认按
+  cp936 写管道），判定者先按 utf-8 严格解、解不动再按本机首选编码回退 —— 判定用的仍是 rc，
+  回执不再出现乱码行。
 
 ## 3. 与 trit-vcs 的关系
 
@@ -294,8 +326,22 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   单独判）；副本祖先目录的 cargo 配置被点名；超时（把 `TRIT_BUILD_TIMEOUT_SECS` 压到 0.01 秒）
   ⇒ rc1 且点名「没结论，按红处理」，进程树一起收掉（`subprocess.run(timeout=)` 只收直接子进程，
   rustc 孙子进程会继续占核）。
+- 单实例锁：别的会话还活着 ⇒ rc1、HEAD 不动、锁文件不动；pid 已死 ⇒ 接管（回执点名）并照常落地、
+  锁用完即删；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝并给路径；`--check` 只报数、rc 不变、
+  不抢锁、不写台账。
+- 更新台账：一次 `--apply` 追加 start/end 两行且落在仓库外（仓库里没有台账文件）；end 行带
+  rc / old→new / 落地后的 HEAD / 门回执；start 行带分支与这次带的放行旗标；`--no-history` 照常
+  落地且行数不变；start 行写不进去（台账路径被占成目录）⇒ 不落地、HEAD 不动、锁也放掉。
+- 对齐预演：不带旗标 ⇒ 只有拒绝、没有预演；本地侧的红读得到（合并树含本地提交）、载荷侧的红也
+  读得到；两边改同一处 ⇒ 报冲突且**不跑门**；合并后门全绿 ⇒ 明说全绿但分叉照旧 rc1（预演不是门）；
+  预演前后仓库 `count-objects`、HEAD、`git status` 全不动（合并树写进仓库外的临时对象库）。
+- 编译门分级：`build_cmd` 三个档位逐字拼对（clippy 带 `-D warnings`、nextest 真跑测试）；
+  真夹具上 `--payload-build clippy` / `nextest` 都绿且回执点名实际跑的命令；
+  档位写错 ⇒ rc2 且一个门都不跑。
+- 回执编码：python 门子进程带 `PYTHONIOENCODING=utf-8`（回执里能读到自己带上了）；解不动的字节
+  不炸栈、按本机首选编码回退；非 utf-8 字节按本机首选编码解回来（中文回执不再变乱码）。
 
-`--apply` 实测（自测 125/125）：
+`--apply` 实测（自测 148/148）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -349,6 +395,21 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   **50.2 秒全绿**、130 行 `Checking`、零 warning；target 落在副本自己的暂存目录里 0.83 GB，用完随
   副本删（`cleaned: True`）。走环境里那个共享 `CARGO_TARGET_DIR` 只要 21.0 秒，但那正是两个会话
   抢同一把 target 锁的形状，所以默认不那样。
+- 单实例锁（真夹具）：同 host 的活 pid 锁 ⇒ rc1、HEAD 不动、锁文件不动；pid 已死 ⇒ 回执
+  「接管：旧锁 pid=… 已不在了（残留锁）」并照常落地、锁用完即删；锁写成非 JSON ⇒ rc1 并给路径；
+  锁写别的 host ⇒ rc1；`--check` 见到活锁只多一行读数、rc 不变、不抢锁、台账不多写。
+- 更新台账（真夹具）：一次 `--apply` 追加 `start` / `end` 两行且落在仓库外（仓库里没有台账文件）；
+  end 行带 rc / old→new / 落地后的 HEAD / 门回执；start 行带分支与放行旗标（`["--offline"]`）；
+  `--no-history` 照常落地且行数不变；把台账路径占成目录 ⇒ rc1、HEAD 不动、锁也放掉。
+- 对齐预演（真夹具）：本地侧红与载荷侧红都读得到（合并树两边都在）；两边改同一处 ⇒ 报冲突且
+  **不跑门**；全绿 ⇒ 明说全绿而分叉照旧 rc1；仓库 `count-objects` 前后一致（夹具 13 → 13）。
+  合并树必须导到仓库外：带 `GIT_OBJECT_DIRECTORY` 实测 25 → 25，不带则 36 → 37。
+- 编译门分级（真夹具，零依赖 crate）：`--payload-build clippy` ⇒ 回执
+  `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` 绿；`nextest` ⇒
+  `cargo nextest run --workspace --locked --offline` 绿（真跑了载荷那 1 个测试）；档位写错 ⇒
+  rc2 且一个门都不跑。
+- 回执编码（真夹具）：python 门子进程的回执里能读到自己带 `PYTHONIOENCODING=utf-8`；
+  `_decode(b"\x80abc")` 不炸栈；本机首选编码下的中文字节解回来仍是原文。
 
 第一步（`--check`）实测读数：
 
@@ -393,9 +454,21 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （拦了判定者永远学不到新形状，脏树不能改判定者、改了又变成「本地领先」）。三本棘轮台账相反：
   形状读不懂按最坏处理，所以用 `caps` / `over_budget` 之外的私有形状写台账的树会被拦 ——
   换形状要同时改这一面，落地只能手工快进。
-- 载荷编译门的覆盖面**不等于 CI**：CI 那边还有 `cargo clippy --all-targets -- -D warnings`、
-  `cargo nextest run --workspace`、doc test、以及按包开 feature 的构建（`trit-gpu`、`trit-parts-3d`、
-  wasm target）。编译门只保证「`cargo check --workspace --all-targets` 编得过」，且 `--check` 侧
-  只在可快进时跑（已最新 / 本地领先时没有载荷可编）。
+- 载荷编译门的覆盖面**仍不等于 CI**：`--payload-build` 现在分三档（`check` / `clippy` 带
+  `-D warnings` / `nextest` 真跑载荷测试），把「只保证编得过」收窄了一大截；CI 那边还剩 doc test、
+  按包开 feature 的构建（`trit-gpu`、`trit-parts-3d`、wasm target）没有对应档位。
+  另外 `--check` 侧只在可快进时跑（已最新 / 本地领先时没有载荷可编）。
+- **单实例锁的「活着」判定是保守的**：Windows 上用 `OpenProcess` 探 pid —— 进程已经退出但还有句柄
+  没关时会判成**活着**（实测：`Popen` 之后 `wait()` 但不关句柄，`_pid_alive` 仍为真）。
+  那种形状下锁会一直拒绝，回执会点名 pid 与路径让人手工清；这是 fail-closed 的代价，不是漏判。
+  跨机器的锁与读不懂的锁同样一律拒绝（判不出死活 ≠ 没有别的会话）。
+- **更新台账是新的信任面**：它落在仓库外、可被手工改写或删掉，判定从不读它（只做审计）；
+  代价是 `--apply` 从此不是零写入（`--check` 仍是）。end 行写不进去只报不滚 —— 落地已经发生，
+  不为记账回滚。
+- **对齐预演练的是混合树**：`merge(本地, origin)` 里既有载荷也有你本地的提交，语义比纯载荷复杂；
+  预演**不判红**（分叉照旧 rc1），不能替代「对齐之后重跑一遍门」。`merge-tree` 有冲突时不跑门
+  —— 冲突树满树冲突标记，当门读数只会给出假红/假绿。合并树写进仓库外的临时对象库才保住了
+  `--check` 的零写入（实测：带 `GIT_OBJECT_DIRECTORY` 时仓库 `count-objects` 25 → 25，
+  不带则 36 → 37）。
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。
