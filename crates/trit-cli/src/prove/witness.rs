@@ -10,10 +10,12 @@
 
 mod emit;
 mod point;
+mod scan;
 
 pub(crate) use emit::check_witness;
 pub(super) use emit::{emit_witness, run_witness};
 pub(super) use point::render_point;
+pub(super) use scan::search;
 
 use super::PExpr;
 use trit_mdd::VAR_COUNT;
@@ -21,10 +23,6 @@ use trit_mdd::VAR_COUNT;
 /// 每个变量试这几个值，组合穷举。留负数是为了让 `x^2` vs `x` 这类反例在 `x = -1`
 /// 也能现身；`0` 放第一位，常数项会先暴露。
 const POINTS: [i64; 6] = [0, 1, -1, 2, -2, 3];
-
-/// 参与穷举的变量最多四个：六个点四层是 1296 次求值，再多一层就上万次。
-/// 超过四个变量时只扫前四个（按下标），剩下的取 0——这一层是采样，不是证明。
-const MAX_AXES: usize = 4;
 
 pub(super) struct Witness {
     pub(super) point: [i64; VAR_COUNT],
@@ -67,45 +65,4 @@ pub(super) fn eval(expr: &PExpr, point: &[i64; VAR_COUNT]) -> Option<i128> {
             }
         }
     }
-}
-
-/// 穷举赋值点，找第一个两侧不等的位置。
-pub(super) fn search(left: &PExpr, right: &PExpr) -> Option<Witness> {
-    let mut used = [false; VAR_COUNT];
-    left.collect_vars(&mut used);
-    right.collect_vars(&mut used);
-    let axes: Vec<usize> = (0..VAR_COUNT)
-        .filter(|&axis| used[axis])
-        .take(MAX_AXES)
-        .collect();
-    let mut point = [0i64; VAR_COUNT];
-    walk(&axes, 0, &mut point, left, right)
-}
-
-fn walk(
-    axes: &[usize],
-    depth: usize,
-    point: &mut [i64; VAR_COUNT],
-    left: &PExpr,
-    right: &PExpr,
-) -> Option<Witness> {
-    if depth == axes.len() {
-        let lhs = eval(left, point);
-        let rhs = eval(right, point);
-        return match (lhs, rhs) {
-            (Some(lhs), Some(rhs)) if lhs != rhs => Some(Witness {
-                point: *point,
-                lhs,
-                rhs,
-            }),
-            _ => None,
-        };
-    }
-    for &value in &POINTS {
-        point[axes[depth]] = value;
-        if let Some(found) = walk(axes, depth + 1, point, left, right) {
-            return Some(found);
-        }
-    }
-    None
 }
