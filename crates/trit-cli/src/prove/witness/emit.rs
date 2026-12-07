@@ -1,15 +1,16 @@
-//! 赋值反例的输出与复核：渲染、写证书、`--check` 重算。
+//! 赋值网格的输出：反例、完备证成，以及分派这几种结论。
 
 use std::fmt::Write as _;
 
-use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
-use trit_mdd::Var;
+use anyhow::{Context, Result};
+use serde_json::json;
 
-use super::super::{PExpr, ProveArgs, base_json, emit, report, source::parse_source};
-use super::point::{point_from_json, point_json};
-use super::{POINTS, Witness, eval, render_point, search};
-use crate::output::Format;
+use super::super::source::parse_source;
+use super::super::{PExpr, ProveArgs, base_json, emit};
+use super::missed::{Missed, emit_missed};
+use super::point::{point_json, render_point};
+use super::{Outcome, Witness, decide};
+
 /// 输出反例并退出 2。`route` 区分「流水线里顺手找到」与「用户点名 `--witness`」。
 pub(crate) fn emit_witness(
     found: &Witness,
@@ -41,67 +42,50 @@ pub(crate) fn emit_witness(
     emit(&json, &text, opts)?;
     std::process::exit(2)
 }
-/// 显式 `--witness`：只跑赋值搜索。找到就退出 2，找不到退出 1 并说明「抽样不是证明」。
+
+/// 完备网格证成：`d + 1` 个点定住一个 `d` 次单变量，逐变量归纳，覆盖即恒等。
+fn emit_proved(
+    points: usize,
+    degs: &[u32],
+    left: &str,
+    right: &str,
+    opts: &ProveArgs,
+) -> Result<()> {
+    let mut json = base_json("witness", left, right, None);
+    json["verdict"] = json!("proven");
+    json["strength"] = json!("integer");
+    json["route"] = json!("witness");
+    json["certificate"] = json!({"kind": "grid", "degs": degs, "points": points});
+    let mut text = String::new();
+    let _ = writeln!(text, "证成：{left} ≡ {right}");
+    let _ = writeln!(text, "  后端：整数赋值网格（{points} 点，每点都算得出来）");
+    let _ = writeln!(text, "  强度：整数恒等（完备网格，不是抽样）");
+    let _ = writeln!(
+        text,
+        "  依据：各变量取到 次数+1 个点，d+1 点定住 d 次单变量，逐变量归纳"
+    );
+    let _ = writeln!(text, "  证书：grid（可复核：按同一网格重算）");
+    emit(&json, &text, opts)?;
+    Ok(())
+}
+
+/// 显式 `--witness`：网格撑得起就判完（0 证成 / 2 证伪），撑不起只报抽样（1 判不了）。
 pub(crate) fn run_witness(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
-    if let Some(found) = search(&lhs, &rhs, opts.witness_deep) {
-        return emit_witness(&found, left, right, &lhs, &rhs, "witness", opts);
+    match decide(&lhs, &rhs, opts.witness_deep) {
+        Outcome::Refuted(found) => emit_witness(&found, left, right, &lhs, &rhs, "witness", opts),
+        Outcome::Proved { points, degs } => emit_proved(points, &degs, left, right, opts),
+        Outcome::Incomplete { points, failed } => {
+            emit_missed(&Missed::overflow(points, failed), left, right, opts)
+        }
+        Outcome::Sampled => {
+            let deep = if opts.witness_deep {
+                "深扫6点/全变量"
+            } else {
+                "宽扫3点，深扫6点/前四个"
+            };
+            emit_missed(&Missed::sampled(deep), left, right, opts)
+        }
     }
-    let mut json = base_json("witness", left, right, None);
-    json["verdict"] = json!("unknown");
-    json["strength"] = json!("none");
-    json["route"] = json!("witness");
-    json["reason"] = json!({"kind": "no-witness", "points": POINTS.len()});
-    let mut text = String::new();
-    let _ = writeln!(text, "判不了：{left} ≢ {right}");
-    let deep = if opts.witness_deep {
-        "深扫6点/全变量"
-    } else {
-        "宽扫3点，深扫6点/前四个"
-    };
-    let _ = writeln!(text, "  后端：整数赋值（{deep}）");
-    let _ = writeln!(text, "  原因：这些赋值点上两侧都相等");
-    let _ = writeln!(text, "  提示：抽样不等于证明；换 --int 或默认流水线继续");
-    emit(&json, &text, opts)?;
-    std::process::exit(1)
-}
-/// 复核一份赋值证书：按证书里的点重新代入，两侧都算得出来且不等才算通过。这一层
-/// 不需要信任「当初是怎么找到这个点的」——反例的价值就在于代入即可手算。
-pub(crate) fn check_witness(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
-    if verdict != "refuted" {
-        bail!("证书结论 {verdict:?} 不是反例；赋值证书只记录证伪");
-    }
-    let point = point_from_json(&value["counterexample"]["point"])?;
-    let lhs = parse_source(lhs_src)?;
-    let rhs = parse_source(rhs_src)?;
-    let left = eval(&lhs, &point).context("代入左侧失败（溢出、除零或除不尽）")?;
-    let right = eval(&rhs, &point).context("代入右侧失败（溢出、除零或除不尽）")?;
-    if left == right {
-        let shown: Vec<String> = (0..point.len())
-            .filter(|&axis| axis < 3 || point[axis] != 0)
-            .map(|axis| format!("{}={}", Var(axis as u8).name(), point[axis]))
-            .collect();
-        bail!(
-            "证书声称反例，但代入 {} 后两侧都等于 {left}",
-            shown.join(", ")
-        );
-    }
-    let recorded = &value["counterexample"];
-    if recorded["lhs"].as_str() != Some(&left.to_string())
-        || recorded["rhs"].as_str() != Some(&right.to_string())
-    {
-        bail!("证书里的数值与复算结果不一致：左 = {left}，右 = {right}");
-    }
-    report(
-        Ok("refuted"),
-        &format!("整数赋值（x={}, y={}, z={}）", point[0], point[1], point[2]),
-        format,
-    )
 }

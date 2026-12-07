@@ -1,4 +1,7 @@
 {
+  "schema": 1,
+  "limit": 32,
+  "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或 pub fn 数（impl）。只减不增；新类型首次登记不得高于 limit。",
   "caps": {
     "benchmarks/cram-drift-2d/src/dataset.rs::type::Task": 5,
     "benchmarks/gpulib-vulkan-compare/src/runner.rs::type::Row": 3,
@@ -335,7 +338,13 @@
     "crates/trit-cli/src/prove/modn.rs::type::ModVerdict": 0,
     "crates/trit-cli/src/prove/source.rs::impl::SourceParser": 0,
     "crates/trit-cli/src/prove/source.rs::type::SourceParser": 0,
-    "crates/trit-cli/src/prove/witness.rs::type::Witness": 0,
+    "crates/trit-cli/src/prove/witness/missed.rs::impl::Missed": 0,
+    "crates/trit-cli/src/prove/witness/missed.rs::type::Missed": 0,
+    "crates/trit-cli/src/prove/witness/scan/outcome.rs::type::Outcome": 0,
+    "crates/trit-cli/src/prove/witness/scan/walk.rs::impl::Grid": 0,
+    "crates/trit-cli/src/prove/witness/scan/walk.rs::type::Grid": 0,
+    "crates/trit-cli/src/prove/witness/value.rs::impl::Witness": 0,
+    "crates/trit-cli/src/prove/witness/value.rs::type::Witness": 0,
     "crates/trit-codec/src/bin/codec_verify/args.rs::type::Options": 4,
     "crates/trit-codec/src/bin/codec_verify/corpus.rs::type::Rng": 0,
     "crates/trit-codec/src/bin/codec_verify/corpus.rs::type::Sample": 2,
@@ -2676,8 +2685,5 @@
     "verus/src/bits/proofs.rs::impl::TriBit": 0,
     "verus/src/k3.rs::type::Trit": 0,
     "verus/src/l3.rs::type::Trit": 0
-  },
-  "limit": 32,
-  "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或 pub fn 数（impl）。只减不增；新类型首次登记不得高于 limit。",
-  "schema": 1
+  }
 }

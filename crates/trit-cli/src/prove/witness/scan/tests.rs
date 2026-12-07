@@ -1,8 +1,8 @@
 //! 扫描顺序的钉子：每条测试都按「改回旧实现必须变红」写。
 
 mod deep;
-use super::super::PExpr;
 use super::search;
+use crate::prove::PExpr;
 use trit_mdd::Var;
 
 /// 八个变量都在场时，宽扫必须走到最后一个（`q`，下标 7）——旧实现只取前四个，漏的正是这里。

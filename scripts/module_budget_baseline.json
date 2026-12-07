@@ -1428,11 +1428,19 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness.rs",
-      "lines": 68
+      "lines": 25
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/check.rs",
+      "lines": 89
     },
     {
       "file": "crates/trit-cli/src/prove/witness/emit.rs",
-      "lines": 107
+      "lines": 91
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/missed.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-cli/src/prove/witness/point.rs",
@@ -1440,7 +1448,27 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan.rs",
-      "lines": 41
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+      "lines": 87
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/complete_tests.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/degree.rs",
+      "lines": 40
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/outcome.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/tests.rs",
@@ -1452,7 +1480,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/walk.rs",
-      "lines": 34
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/value.rs",
+      "lines": 53
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
@@ -1536,7 +1568,11 @@
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_explicit_cmd.rs",
-      "lines": 60
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_witness_grid_cmd.rs",
+      "lines": 82
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",
