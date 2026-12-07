@@ -1439,6 +1439,14 @@
       "lines": 91
     },
     {
+      "file": "crates/trit-cli/src/prove/witness/frac.rs",
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/frac_tests.rs",
+      "lines": 52
+    },
+    {
       "file": "crates/trit-cli/src/prove/witness/missed.rs",
       "lines": 62
     },
@@ -1452,11 +1460,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan.rs",
-      "lines": 14
+      "lines": 13
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
-      "lines": 81
+      "lines": 74
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete_tests.rs",
@@ -1468,7 +1476,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/degree.rs",
-      "lines": 21
+      "lines": 9
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
@@ -1485,6 +1493,14 @@
     {
       "file": "crates/trit-cli/src/prove/witness/scan/ratio_tests.rs",
       "lines": 75
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/spine.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/spine_tests.rs",
+      "lines": 100
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/sweep.rs",
@@ -1504,7 +1520,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/value.rs",
-      "lines": 51
+      "lines": 19
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
@@ -1588,11 +1604,11 @@
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_degree_cmd.rs",
-      "lines": 47
+      "lines": 30
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_explicit_cmd.rs",
-      "lines": 59
+      "lines": 46
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_grid_cmd.rs",
@@ -1601,6 +1617,10 @@
     {
       "file": "crates/trit-cli/tests/prove_witness_points_cmd.rs",
       "lines": 54
+    },
+    {
+      "file": "crates/trit-cli/tests/support/bin.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",

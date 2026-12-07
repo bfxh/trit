@@ -3,7 +3,7 @@
 use crate::prove::PExpr;
 use trit_mdd::VAR_COUNT;
 
-use super::value::Frac;
+use super::frac::Frac;
 
 pub(in crate::prove) fn eval(expr: &PExpr, point: &[i64; VAR_COUNT]) -> Option<Frac> {
     match expr {
