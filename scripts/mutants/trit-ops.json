@@ -54,5 +54,53 @@
   "new": "                        f(k);",
   "pkg": "trit-ops",
   "filter": "worker_panic_does_not_hang_and_pool_survives"
+ },
+ {
+  "name": "scorecard: 中位数换成最小值（毛刺轮当家）",
+  "file": "crates/trit-ops/src/bin/scorecard.rs",
+  "old": "            let med = ns[ns.len() / 2];",
+  "new": "            let med = ns[0];",
+  "pkg": "trit-ops",
+  "filter": "median_ignores_outlier_round_and_recomputes_rates"
+ },
+ {
+  "name": "scorecard: 带宽不乘字节/权重（四字节与四分之一字节一视同仁）",
+  "file": "crates/trit-ops/src/bin/scorecard.rs",
+  "old": "                gbs: macs * first[k].bytes_per_weight / med,",
+  "new": "                gbs: macs / med,",
+  "pkg": "trit-ops",
+  "filter": "median_ignores_outlier_round_and_recomputes_rates"
+ },
+ {
+  "name": "scorecard: 挑最慢的内核当冠军",
+  "file": "crates/trit-ops/src/bin/scorecard.rs",
+  "old": "            if cur.1 > acc.1 { cur } else { acc }",
+  "new": "            if cur.1 < acc.1 { cur } else { acc }",
+  "pkg": "trit-ops",
+  "filter": "best_ratio_picks_fastest_non_baseline"
+ },
+ {
+  "name": "scorecard: 半 IQR 当全 IQR 报（波动翻倍）",
+  "file": "crates/trit-ops/src/bin/scorecard.rs",
+  "old": "    format!(\"±{:.1}%\", (p75 - p25) / med * 50.0)",
+  "new": "    format!(\"±{:.1}%\", (p75 - p25) / med * 100.0)",
+  "pkg": "trit-ops",
+  "filter": "spread_reports_half_iqr_percent"
+ },
+ {
+  "name": "scorecard: 参数取值错位（吃 key 不吃 value）",
+  "file": "crates/trit-ops/src/bin/scorecard.rs",
+  "old": "        .and_then(|i| args.get(i + 1))",
+  "new": "        .and_then(|i| args.get(i))",
+  "pkg": "trit-ops",
+  "filter": "arg_value_returns_following_token"
+ },
+ {
+  "name": "scorecard: 日历纪元偏移一天",
+  "file": "crates/trit-ops/src/bin/scorecard/fingerprint.rs",
+  "old": "    let z = days + 719_468;",
+  "new": "    let z = days + 719_469;",
+  "pkg": "trit-ops",
+  "filter": "civil_from_days_matches_calendar"
  }
 ]

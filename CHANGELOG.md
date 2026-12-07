@@ -1,6 +1,28 @@
 # Changelog
 
 ## [Unreleased]
+
+### Added（reference/：三值算子成绩单）
+
+- 新增 `crates/trit-ops/src/bin/scorecard.rs` 与 `docs/reference/SCORECARD.md`：
+  一条命令 `cargo run --release -p trit-ops --bin scorecard` 产出带机器指纹的 Markdown
+  读数页——CPU 型号、逻辑核数、参与线程、AVX2、目标三元组、rustc 版本、提交号
+  （工作区脏则标 `-dirty`）随页打印，复算不用另查环境。
+- 主表是内存墙形状 131072×1024（134 M 权重），三值内核 13× f32 量级；
+  小形状 576×576 单列一栏存档，f32 仍领先——不利读数不藏，
+  页面自己写明「只挑有利形状的榜没有说服力」。
+- 口径：预热轮单独丢弃、逐轮取 ns 中位数、波动用「半 IQR 相对中位数」，
+  三处都印在页面上；复算命令只用相对路径。
+### Fixed（依赖：serde_json 1.0.154 → 1.0.157，RUSTSEC-2026-0649 / -0650）
+
+- 现象：`security gate (quick, fail-closed)` 判 `findings=5 blocking=3`，两条 HIGH 都落在
+  `serde_json 1.0.154`——`RawValue` 从 `Map` 反序列化跳过校验；`Value` 解析可被
+  `$serde_json::private::RawValue` 绕过嵌套深度上限打爆栈。
+- 改法：`cargo update -p serde_json --precise 1.0.157`（通告写 `patched = [">= 1.0.157"]`）。
+  本仓只用它的 JSON 读写面，补丁级升级不动 API。
+- 读数：`cargo audit` 剩 `fxhash` / `rustls-pemfile` 两条 unmaintained（MEDIUM）；
+  `python tools/security_gate.py --mode quick` → `PASS findings=2 blocking=0`。
+
 ### Fixed（`--apply` 隔离副本换短根：Windows 深 `%TEMP%` 下的 `cargo fmt` 假红）
 
 - 现象：`cargo fmt --check` 在深路径报 `os error 206（文件名或扩展名太长）`，同一棵树换到一个

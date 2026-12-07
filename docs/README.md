@@ -59,6 +59,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [RESULTS.md](results/RESULTS.md) | 结果总目录（自动生成）：各族读到哪一步 |
+| [SCORECARD.md](reference/SCORECARD.md) | 三值算子成绩单（自动生成）：带机器指纹的内存墙读数与复算命令 |
 | [TEST-MATRIX.md](TEST-MATRIX.md) | 测试扩面：为什么是这些格子（四 crate 补测的读数与判据） |
 | [DEPTH-RESULTS.md](results/DEPTH-RESULTS.md) | 深度头结果（自动生成） |
 | [PARTS-RESULTS.md](results/PARTS-RESULTS.md) | 部件头结果（自动生成） |
