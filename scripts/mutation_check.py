@@ -17,12 +17,17 @@ CI 不用它（CI 是矩阵分片 + 聚合 job），两边判决口径相同。
 门自己得能被看出"跑完了"还是"被打断在中途"，不能靠外围管道 rc 猜（2026-12-03 实测：
 后台 `... | tail` 报 exit 0 时门还在跑，工作树停在一个未还原的变异体上）。
 
-四个反脆弱的阀门（都是本机踩出来的，不是设想）：
+六个反脆弱的阀门（都是本机踩出来的，不是设想）：
   · **每条变异有超时**（`MUTANT_TIMEOUT_SECS`，默认 900 秒）。踩过两次：同一台机器两个会话各跑一轮门，
     抢同一把 target 目录锁 ⇒ `cargo` 只等不编（有 cargo 无 rustc 子进程），整轮静默挂 20 分钟以上。
     超时报 `TIMEOUT` 并判红 —— 那是"没结论"，不是"抓住"。杀超时进程时杀**整棵树**：
     `subprocess.run` 只杀直接子进程，cargo 死了、它拉起的测试 exe 还在原地烧一个核
     （2026-11-05 本地实测：pid 27480 空转，CPU 每秒 +1）。
+  · **等 target 目录锁要单列**：cargo 打 `Blocking waiting for file lock` 后不再静默等满 900 秒；
+    最多等 `MUTANT_LOCK_GRACE_SECS`（默认 120 秒）就杀整棵树，报 `LOCK-WAIT` 并判红（没结论）。
+  · **target 存在性 fail-closed**：变异条目可声明 `target: "wire"` / `"test:wire"` / `"lib"` /
+    `"bin:name"`（或 `targets: [...]`）。声明后只编这些 target；文件不存在、类型认不出，
+    或基线跑出 0 个测试，都在 preflight/基线阶段判红，绝不静默当成"绿"。
   · **必然死循环的变异在登记表里写 `hang_secs`**：拆掉终止守卫这类变异（`if rows.pop().is_none() { break }`
     → 永不 break）没有断言可钉，只能靠超时判。写 `hang_secs` = 用短超时 + 单列成 `HANG-KILL`，
     **不计入"断言抓住"**；没写这条声明的超时仍然判红，防止把环境卡死当成抓住。
@@ -50,7 +55,9 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import tomllib
 import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -59,6 +66,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_TIMEOUT_SECS = float(os.environ.get("MUTANT_TIMEOUT_SECS", "900"))
 # 超时用哨兵退出码，绝不能与真实 rc 撞上（真实测试失败是 101/10，崩溃是 0xC000…）。
 TIMEOUT_RC = 100_000
+# 等 target 目录锁超时也单列：等锁是"没结论"，不是抓住，也不是存活。
+LOCK_WAIT_RC = 100_001
+# 看到 cargo 的 file lock 消息后再给这么久等锁；默认 120 秒，超了就杀整棵树判红。
+DEFAULT_LOCK_GRACE_SECS = float(os.environ.get("MUTANT_LOCK_GRACE_SECS", "120"))
+LOCK_WAIT_RE = re.compile(r"^\s*Blocking waiting for file lock", re.I)
 LOCK_DIR = pathlib.Path(__file__).resolve().parent / ".mutation-check.lock"
 # 并行模式的整体墙钟上限：单片内部还有每条的 MUTANT_TIMEOUT_SECS，
 # 这里防的是「片卡在 preflight/编译里」这种没有单条超时兜得住的形状。
@@ -127,15 +139,168 @@ def selftest_marker(runner: str) -> str:
     return SELFTEST_MARKER_SH if runner == "bash" else SELFTEST_MARKER
 
 
-def argv_of(pkg: str, test_filter: str, runner: str) -> list[str]:
-    """跑法：脚本走自己的 --self-test，crate 走 cargo test（只点名那一条测试）。"""
-    if runner == "python":
-        # -X utf8 是硬要求：中文 Windows 默认 cp936，子进程打的 `FAIL <例名>` 会被
-        # 按 utf-8 解成乱码 ⇒ 门还能判红，但点名的那条断言读不出人话。
-        return [sys.executable, "-X", "utf8", pkg, "--self-test"]
-    if runner == "bash":
+def declared_targets(mutant: dict) -> list[str]:
+    """读条目的 target/targets；没写 = 保持旧口径（编整包）。
+
+    写成空串、空数组、或同时写两个字段都判错：静默退回"编全包"会让本该缩小的编译面
+    悄悄涨回去，而且没人知道 target 写错了。"""
+    if "target" in mutant and "targets" in mutant:
+        raise ValueError("target 与 targets 只能写一个")
+    raw = mutant.get("targets", mutant.get("target"))
+    if raw is None:
+        return []
+    if isinstance(raw, str) and raw.strip():
+        return [raw.strip()]
+    if (
+        isinstance(raw, list)
+        and raw
+        and all(isinstance(item, str) and item.strip() for item in raw)
+    ):
+        return [item.strip() for item in raw]
+    raise ValueError("target/targets 必须是非空字符串或非空字符串数组")
+
+
+def crate_root(pkg: str, *, root: pathlib.Path = ROOT) -> pathlib.Path | None:
+    """workspace 布局（crates/<pkg>）与单 crate 布局（仓根 package）都认。"""
+    candidate = root / "crates" / pkg
+    if candidate.is_dir():
+        return candidate
+    manifest = root / "Cargo.toml"
+    if manifest.is_file():
+        text = manifest.read_text(encoding="utf-8", errors="replace")
+        match = re.search(r'(?m)^\s*name\s*=\s*"([^"]+)"', text)
+        if match and match.group(1) == pkg:
+            return root
+    return None
+
+
+def manifest_target_paths(
+    pkg: str, *, root: pathlib.Path = ROOT
+) -> dict[tuple[str, str], pathlib.Path]:
+    """manifest 里 [[test]]/[[bin]] 显式写的 path（name → 绝对路径）。
+
+    默认路径（tests/<名>.rs、src/bin/<名>.rs）由 cargo 自动发现，这里只收覆盖项。
+    只看文件存在会把「校验 tests/wire.rs、实际跑 tests/sub/wire.rs」当成通过。
+    """
+    base = crate_root(pkg, root=root)
+    if base is None:
+        return {}
+    manifest = base / "Cargo.toml"
+    if not manifest.is_file():
+        return {}
+    try:
+        data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, OSError):
+        return {}
+    overrides: dict[tuple[str, str], pathlib.Path] = {}
+    for kind in ("test", "bin"):
+        for entry in data.get(kind) or []:
+            if not isinstance(entry, dict):
+                continue
+            name, path = entry.get("name"), entry.get("path")
+            if isinstance(name, str) and name and isinstance(path, str) and path:
+                overrides[(kind, name)] = base / path
+    return overrides
+
+
+def target_spec(
+    target: str, pkg: str, *, root: pathlib.Path = ROOT
+) -> tuple[str, str | None]:
+    """把 target 写法解析成 (kind, name)；裸名字按文件事实推断，认不出就判错。"""
+    raw = target.strip()
+    if raw == "lib":
+        return "lib", None
+    if raw.startswith("test:"):
+        name = raw.split(":", 1)[1].strip()
+        if not name:
+            raise ValueError("test: 后面要写 target 名")
+        return "test", name
+    if raw.startswith("bin:"):
+        name = raw.split(":", 1)[1].strip()
+        if not name:
+            raise ValueError("bin: 后面要写 target 名")
+        return "bin", name
+    base = crate_root(pkg, root=root)
+    if base is None:
+        raise ValueError(f"找不到 crate 目录：{pkg}")
+    overrides = manifest_target_paths(pkg, root=root)
+    if ("test", raw) in overrides or (base / "tests" / f"{raw}.rs").is_file():
+        return "test", raw
+    if ("bin", raw) in overrides or (base / "src" / "bin" / f"{raw}.rs").is_file() or (
+        base / "src" / "bin" / raw / "main.rs"
+    ).is_file():
+        return "bin", raw
+    if raw == pkg and (base / "src" / "main.rs").is_file():
+        return "bin", raw
+    raise ValueError(
+        f"认不出的 target {raw!r}；写成 lib / test:<名> / bin:<名>，"
+        "或确认 tests/<名>.rs 存在"
+    )
+
+
+def target_problem(pkg: str, target: str, *, root: pathlib.Path = ROOT) -> str | None:
+    """target 必须真实存在；返回人话错误，None 表示通过。"""
+    try:
+        kind, name = target_spec(target, pkg, root=root)
+    except ValueError as exc:
+        return str(exc)
+    base = crate_root(pkg, root=root)
+    if base is None:
+        return f"找不到 crate 目录：{pkg}"
+    if kind == "lib":
+        if not (base / "src" / "lib.rs").is_file():
+            return "lib target 不存在（缺 src/lib.rs）"
+        return None
+    overrides = manifest_target_paths(pkg, root=root)
+
+    def rel(path: pathlib.Path) -> str:
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:  # pragma: no cover - path 跳出 crate 目录才会走到
+            return str(path)
+
+    if kind == "test":
+        path = overrides.get(("test", name or "")) or base / "tests" / f"{name}.rs"
+        if not path.is_file():
+            return f"test target 不存在（缺 {rel(path)}）"
+        return None
+    override = overrides.get(("bin", name or ""))
+    candidates = [override] if override else [
+        base / "src" / "bin" / f"{name}.rs",
+        base / "src" / "bin" / name / "main.rs",
+    ]
+    if name == pkg and not override:
+        candidates.append(base / "src" / "main.rs")
+    if not any(path.is_file() for path in candidates):
+        return f"bin target 不存在（缺 src/bin/{name}.rs 或 src/bin/{name}/main.rs）"
+    return None
+
+
+def argv_of(
+    pkg: str,
+    test_filter: str,
+    runner: str,
+    targets: list[str] | None = None,
+) -> list[str]:
+    """跑法：脚本走自己的 --self-test，crate 走 cargo test；声明了 target 就只编它。"""
+    if runner in ("python", "bash"):
+        if targets:
+            raise ValueError(f"{runner} 目标不支持 target/targets（它们不是 cargo target）")
+        if runner == "python":
+            # -X utf8 是硬要求：中文 Windows 默认 cp936，子进程打的 `FAIL <例名>` 会被
+            # 按 utf-8 解成乱码 ⇒ 门还能判红，但点名的那条断言读不出人话。
+            return [sys.executable, "-X", "utf8", pkg, "--self-test"]
         return ["bash", pkg, "--self-test"]
-    return ["cargo", "test", "-q", "-p", pkg, test_filter, "--locked"]
+    flags: list[str] = []
+    for target in targets or []:
+        kind, name = target_spec(target, pkg)
+        if kind == "lib":
+            flags.append("--lib")
+        elif kind == "test":
+            flags.extend(["--test", name or ""])
+        else:
+            flags.extend(["--bin", name or ""])
+    return ["cargo", "test", "-q", "-p", pkg, *flags, test_filter, "--locked"]
 
 
 def kill_tree(proc: subprocess.Popen[str]) -> None:
@@ -180,8 +345,23 @@ def proc_gone(pid: int) -> bool:
     return False
 
 
-def run_command(argv: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
-    """跑一条命令，超时**不当成抓住**：返回哨兵 rc + 点明最常见成因（target 目录锁被别的门占着）。"""
+def run_command(
+    argv: list[str],
+    timeout: float,
+    *,
+    lock_grace: float | None = None,
+    detect_lock: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """跑一条命令；超时与等锁都**不当成抓住**，各返回独立哨兵 rc。
+
+    这里不能再用 `communicate(timeout=)`：它在进程退出前拿不到任何输出，
+    而 cargo 等锁时只打一行 `Blocking waiting for file lock` 然后静默。
+    改成边读边攒，看到这行就开始计时：最多 `lock_grace` 秒（默认 120）就杀整棵树，
+    报 `LOCK-WAIT`（没结论）；总超时仍按 `timeout` 判 `TIMEOUT`。
+
+    `detect_lock` 只对 cargo 开：python/bash 的自测输出里可能带同样的字样，
+    父门把它当 cargo 等锁会误杀（2026-11-06 门跑自己的自测时真踩到）。
+    """
     kwargs: dict = {
         "cwd": ROOT,
         "stdout": subprocess.PIPE,
@@ -189,28 +369,69 @@ def run_command(argv: list[str], timeout: float) -> subprocess.CompletedProcess[
         "text": True,
         "encoding": "utf-8",
         "errors": "replace",
+        "bufsize": 1,
     }
     if os.name != "nt":
         # POSIX：自成进程组，超时可以整组端掉（CI 的 ubuntu/macos 走这条）。
         kwargs["start_new_session"] = True
     proc = subprocess.Popen(argv, **kwargs)
-    try:
-        out, _ = proc.communicate(timeout=timeout)
-        return subprocess.CompletedProcess(argv, proc.returncode, stdout=out, stderr="")
-    except subprocess.TimeoutExpired as exc:
-        kill_tree(proc)
+    lines: list[str] = []
+    lock_line: list[str] = []
+    lock_seen = threading.Event()
+
+    def pump() -> None:
+        if proc.stdout is None:
+            return
+        for line in proc.stdout:
+            lines.append(line)
+            if detect_lock and not lock_seen.is_set() and LOCK_WAIT_RE.search(line):
+                lock_line.append(line.strip())
+                lock_seen.set()
+
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    start = time.monotonic()
+    lock_at: float | None = None
+    grace = DEFAULT_LOCK_GRACE_SECS if lock_grace is None else max(0.0, lock_grace)
+
+    def finish(rc: int, extra: str = "") -> subprocess.CompletedProcess[str]:
+        # 进程已死/已退出：把管道读干净，别丢半截日志。
         with contextlib.suppress(Exception):
-            # 树已死、管道随之关闭：把残留输出收干净，别丢掉半截日志。
-            exc.stdout, _ = proc.communicate(timeout=60)
-        partial = exc.stdout or b""
-        if isinstance(partial, bytes):
-            partial = partial.decode("utf-8", errors="replace")
-        tail = (
-            f"\nMUTANT TIMEOUT {timeout:.0f}s：子进程连同它的测试 exe 已被杀 ⇒ 这条没有结论。"
-            "本机常见原因是另一个门/编译占着 target 目录锁"
-            "（`cargo` 在 `Blocking waiting for file lock`：有 cargo、没有 rustc 子进程）。\n"
-        )
-        return subprocess.CompletedProcess(argv, TIMEOUT_RC, stdout=partial + tail, stderr="")
+            proc.wait(timeout=10)
+        with contextlib.suppress(Exception):
+            reader.join(timeout=5)
+        return subprocess.CompletedProcess(argv, rc, stdout="".join(lines) + extra, stderr="")
+
+    while True:
+        rc = proc.poll()
+        if rc is not None:
+            return finish(rc)
+        now = time.monotonic()
+        if lock_seen.is_set() and lock_at is None:
+            lock_at = now
+            detail = lock_line[-1] if lock_line else "file lock"
+            print(
+                f"LOCK-WAIT：cargo 在等 target 目录锁（{detail}）；"
+                f"最多再等 {grace:g}s 就杀整棵树，不把等锁计成结论。",
+                flush=True,
+            )
+        if lock_at is not None and now - lock_at >= grace:
+            kill_tree(proc)
+            tail = (
+                f"\nMUTANT LOCK-WAIT {grace:g}s：cargo 在等 target 目录锁"
+                "（`Blocking waiting for file lock`），已连同测试 exe 被杀 ⇒ 这条没有结论。"
+                "等锁释放后重跑；并发实例请给每个工人独立的 CARGO_TARGET_DIR。\n"
+            )
+            return finish(LOCK_WAIT_RC, tail)
+        if now - start >= timeout:
+            kill_tree(proc)
+            tail = (
+                f"\nMUTANT TIMEOUT {timeout:.0f}s：子进程连同它的测试 exe 已被杀 ⇒ 这条没有结论。"
+                "本机常见原因是另一个门/编译占着 target 目录锁"
+                "（`cargo` 在 `Blocking waiting for file lock`：有 cargo、没有 rustc 子进程）。\n"
+            )
+            return finish(TIMEOUT_RC, tail)
+        time.sleep(0.2)
 
 
 def hang_secs_of(mutant: dict) -> float | None:
@@ -220,10 +441,19 @@ def hang_secs_of(mutant: dict) -> float | None:
 
 
 def run_tests(
-    pkg: str, test_filter: str, runner: str = "cargo", timeout: float | None = None
+    pkg: str,
+    test_filter: str,
+    runner: str = "cargo",
+    timeout: float | None = None,
+    targets: list[str] | None = None,
+    lock_grace: float | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    return run_command(argv_of(pkg, test_filter, runner),
-                      DEFAULT_TIMEOUT_SECS if timeout is None else timeout)
+    return run_command(
+        argv_of(pkg, test_filter, runner, targets),
+        DEFAULT_TIMEOUT_SECS if timeout is None else timeout,
+        lock_grace=lock_grace,
+        detect_lock=(runner == "cargo"),
+    )
 
 
 # 显式豁免：只有"整个 crate 不含自有逻辑"这种**可以被机器复核**的理由才收在这里。
@@ -430,7 +660,7 @@ def partition_report(mutants: list[dict], n: int) -> dict:
 
 
 VERDICT_LINE = re.compile(
-    r"^(caught|CRASH-KILL|HANG-KILL|TIMEOUT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\s+(.+?)(?:\s\s\[.*)?$",
+    r"^(caught|CRASH-KILL|HANG-KILL|TIMEOUT|LOCK-WAIT|SURVIVED|NO-OUTPUT|FALSE-KILL|UNNAMED)\s+(.+?)(?:\s\s\[.*)?$",
     re.M,
 )
 
@@ -503,6 +733,19 @@ def preflight(mutants: list[dict], *, root: pathlib.Path = ROOT) -> list[str]:
     """
     problems: list[str] = []
     for mutant in mutants:
+        runner = runner_of(mutant)
+        try:
+            targets = declared_targets(mutant)
+        except ValueError as exc:
+            problems.append(f"{mutant['name']}: {exc}")
+            targets = []
+        if targets and runner != "cargo":
+            problems.append(f"{mutant['name']}: {runner} 目标不支持 target/targets")
+        for target in targets:
+            problem = target_problem(mutant["pkg"], target, root=root)
+            if problem:
+                problems.append(f"{mutant['name']}: target {target!r} {problem}")
+
         raw = mutant["file"]
         if "\\" in raw:
             problems.append(f"{mutant['name']}: 路径含反斜杠（Linux 打不开）: {raw}")
@@ -517,7 +760,6 @@ def preflight(mutants: list[dict], *, root: pathlib.Path = ROOT) -> list[str]:
             problems.append(f"{mutant['name']}: 锚点出现 {count} 次（{raw}）")
             continue
         anchor = text.find(mutant["old"])
-        runner = runner_of(mutant)
         if runner in ("python", "bash"):
             marker = selftest_marker(runner)
             at = text.rfind(marker)
@@ -875,18 +1117,53 @@ def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
 def tally(
     total: int, survived: int, false_kills: int, crash_kills: int,
     timed_out: int, hang_kills: int, no_output: int, unnamed: int,
+    lock_waits: int = 0,
 ) -> tuple[int, bool]:
     """抓住多少条，以及门该不该判红。
 
     `unnamed` = 进程 rc≠0 但既没有断言点名也没有崩溃签名：磁盘写满导致链接失败、
     cargo 不在 PATH、harness 自己报错都落这一格。它不证明任何断言钉住了什么 ⇒
     既不能计成抓住，也不能静默算过（原先就是把它计进 killed，于是环境一坏门反而"全绿"）。
+    `lock_waits` 同理：等 target 目录锁等超时被杀的条目没有结论，既不算抓住也不算存活，
+    但要判红（重跑一次就好，绝不能把"没跑起来"读成"绿"）。
     `crash` / `hang` 单列但维持不判红：崩溃至少证明把守卫去掉会炸，只是没有断言兜着；
     hang 是登记表声明的死循环，无断言可钉。
     """
     killed = (total - survived - false_kills - crash_kills
-              - timed_out - hang_kills - no_output - unnamed)
-    return killed, bool(survived or false_kills or timed_out or no_output or unnamed)
+              - timed_out - hang_kills - no_output - unnamed - lock_waits)
+    return killed, bool(survived or false_kills or timed_out or no_output or unnamed or lock_waits)
+
+
+def baseline_problem(
+    key: tuple[str, str, str, tuple[str, ...]],
+    pkg: str,
+    filt: str,
+    runner: str,
+    targets: list[str],
+) -> str | None:
+    """基线自检：声明的**每个** target 都必须真跑到测试。
+
+    `ran_any` 看的是整条输出，多个 target 一起跑时「一个 target 有测试」就会掩盖另一个
+    target 0 个测试（`--lib` 1 条 + `--test wire` 0 条仍算绿）。这里按 target 分开跑基线：
+    少编译一次的时间，换「声明的 target 真被测到」这条口径。返回人话错误，None = 放行。
+    """
+    specs = [[target] for target in targets] if len(targets) > 1 else [targets]
+    for spec in specs:
+        result = run_tests(pkg, filt, runner, targets=spec or None)
+        label = key if len(targets) <= 1 else f"{key} target={spec[0]}"
+        if result.returncode == LOCK_WAIT_RC:
+            return f"BASELINE LOCK-WAIT：{label}\n{result.stdout[-1200:]}"
+        if result.returncode == TIMEOUT_RC:
+            return f"BASELINE TIMEOUT：{label}\n{result.stdout[-1200:]}"
+        if result.returncode != 0:
+            return f"BASELINE RED: {label}\n{result.stdout[-2000:]}"
+        if spec and not ran_any(result.stdout):
+            return (
+                f"BASELINE NO TESTS：{label}\n"
+                "声明的 target 里 filter 没匹配到任何测试 ⇒ 判红（fail-closed，"
+                "不能把“0 个测试”算成基线绿）。"
+            )
+    return None
 
 
 def _run(mutants: list[dict]) -> int:
@@ -897,9 +1174,10 @@ def _run(mutants: list[dict]) -> int:
             print(f"  {problem}")
         return 1
 
-    baseline: dict[tuple[str, str], bool] = {}
+    baseline: dict[tuple[str, str, str, tuple[str, ...]], bool] = {}
     timed_out: list[str] = []
     hang_kills: list[str] = []
+    lock_waits: list[str] = []
     no_output: list[str] = []
     survived = 0
     false_kills: list[str] = []
@@ -909,15 +1187,15 @@ def _run(mutants: list[dict]) -> int:
     total = len(mutants)
     write_progress(0, total, "")
     for index, mutant in enumerate(mutants, start=1):
-        key = (mutant["pkg"], mutant["filter"], runner_of(mutant))
-        pkg, filt, runner = key
+        pkg = mutant["pkg"]
+        filt = mutant["filter"]
+        runner = runner_of(mutant)
+        targets = declared_targets(mutant)
+        key = (pkg, filt, runner, tuple(targets))
         if key not in baseline:
-            result = run_tests(pkg, filt, runner)
-            if result.returncode == TIMEOUT_RC:
-                print(f"BASELINE TIMEOUT：{key}\n{result.stdout[-1200:]}")
-                return 1
-            if result.returncode != 0:
-                print(f"BASELINE RED: {key}\n{result.stdout[-2000:]}")
+            problem = baseline_problem(key, pkg, filt, runner, targets)
+            if problem:
+                print(problem)
                 return 1
             baseline[key] = True
 
@@ -939,13 +1217,17 @@ def _run(mutants: list[dict]) -> int:
         # 声明了 hang_secs 的变异：拆掉终止守卫后测试永不返回，短超时即可判死循环
         hang = hang_secs_of(mutant)
         try:
-            result = run_tests(pkg, filt, runner, timeout=hang)
+            result = run_tests(pkg, filt, runner, timeout=hang, targets=targets)
         finally:
             # 恢复按字节，保证工作树回到原样（换行风格也不许被门顺手改掉）
             write_atomic(path, original_bytes)
             assert path.read_bytes() == original_bytes, "恢复失败"
         write_progress(index, total, mutant["name"])
 
+        if result.returncode == LOCK_WAIT_RC:
+            lock_waits.append(mutant["name"])
+            print(f"LOCK-WAIT {mutant['name']}  [等 target 目录锁超时：没有结论，不算抓住也不算存活]")
+            continue
         if result.returncode == TIMEOUT_RC:
             if hang is not None:
                 hang_kills.append(mutant["name"])
@@ -955,11 +1237,14 @@ def _run(mutants: list[dict]) -> int:
             print(f"TIMEOUT   {mutant['name']}  [没结论：不算抓住，也不算存活]")
             continue
         if result.returncode == 0:
+            if targets and not ran_any(result.stdout):
+                no_output.append(mutant["name"])
+                print(f"NO-OUTPUT {mutant['name']}  [声明的 target 里 0 个测试：不算存活]")
+                continue
             survived += 1
             print(f"SURVIVED  {mutant['name']}")
             continue
         out = result.stdout
-        runner = runner_of(mutant)
         kind, detail = classify(out, result.returncode, runner)
         if kind == "inconclusive":
             no_output.append(mutant["name"])
@@ -982,6 +1267,7 @@ def _run(mutants: list[dict]) -> int:
     killed, red = tally(
         len(mutants), survived, len(false_kills), len(crash_kills),
         len(timed_out), len(hang_kills), len(no_output), len(unnamed),
+        len(lock_waits),
     )
     leftovers = restore_leftovers(originals)
     if leftovers:
@@ -997,10 +1283,12 @@ def _run(mutants: list[dict]) -> int:
     print(
         f"\n断言抓住 {killed}，死循环抓住 {len(hang_kills)}，崩溃抓住 {len(crash_kills)}，"
         f"编译红假杀 {len(false_kills)}，存活 {survived}，超时 {len(timed_out)}，"
-        f"无输出 {len(no_output)}，未点名 {len(unnamed)}（共 {len(mutants)}）"
+        f"锁等待 {len(lock_waits)}，无输出 {len(no_output)}，未点名 {len(unnamed)}（共 {len(mutants)}）"
     )
     for name in timed_out:
         print(f"  TIMEOUT {name}")
+    for name in lock_waits:
+        print(f"  LOCK-WAIT {name}")
     for name in no_output:
         print(f"  NO-OUTPUT {name}")
     for name in false_kills:
@@ -1018,6 +1306,7 @@ def _run(mutants: list[dict]) -> int:
     if red:
         print("⇒ 门判红：假杀的条目要么改成语义变异（编得过、只改行为），要么删除；"
               "超时/无输出的条目要么等锁空闲重跑，要么抬 MUTANT_TIMEOUT_SECS 并写理由；"
+              "锁等待的条目等 target 目录锁释放后重跑，或给并发实例独立的 CARGO_TARGET_DIR；"
               "未点名的条目要先把它跑红的原因查清（盘满 / cargo 缺失 / harness 自身报错）；"
               "确实只会死循环的条目在登记表里写 hang_secs 声明，别让它冒充抓住。")
         return 1
@@ -1160,12 +1449,15 @@ def self_test() -> int:
         classify("FAIL 自测：run 失败后没有中止脚本", 1, "bash"),
         ("caught", "FAIL 自测：run 失败后没有中止脚本"),
     )
+    check("ran_any: 0 个测试不算跑过", ran_any("test result: ok. 0 passed; 0 failed"), False)
+    check("ran_any: 1 个测试算跑过（反证）", ran_any("test result: ok. 1 passed; 0 failed"), True)
 
     # 一b、计数口径：unnamed 不计算住且判红（环境坏了把整门"绿化"是踩过的假绿）
     check("全抓住→不判红", tally(3, 0, 0, 0, 0, 0, 0, 0), (3, False))
     check("未点名不算抓住且判红", tally(3, 0, 0, 0, 0, 0, 0, 1), (2, True))
     check("崩溃单列但不判红", tally(3, 0, 0, 1, 0, 0, 0, 0), (2, False))
     check("死循环单列但不判红", tally(3, 0, 0, 0, 0, 1, 0, 0), (2, False))
+    check("锁等待不算抓住且判红", tally(3, 0, 0, 0, 0, 0, 0, 0, 1), (2, True))
     check(
         "超时/无输出任一即判红",
         [tally(3, 0, 0, 0, 1, 0, 0, 0)[1], tally(3, 0, 0, 0, 0, 0, 1, 0)[1]],
@@ -1237,6 +1529,22 @@ def self_test() -> int:
         (root / "crates" / "umbrella" / "src" / "lib.rs").write_text("pub use trit_core::*;\n", encoding="utf-8")
         (root / "crates" / "real" / "src").mkdir(parents=True)
         (root / "crates" / "real" / "src" / "lib.rs").write_text("pub fn f() -> u8 {\n    1\n}\n", encoding="utf-8")
+        (root / "crates" / "real" / "tests").mkdir()
+        (root / "crates" / "real" / "tests" / "wire.rs").write_text("#[test]\nfn t() {}\n", encoding="utf-8")
+        (root / "crates" / "real" / "src" / "bin").mkdir()
+        (root / "crates" / "real" / "src" / "bin" / "tool.rs").write_text("fn main() {}\n", encoding="utf-8")
+        (root / "crates" / "real" / "Cargo.toml").write_text(
+            '[package]\nname = "real"\nversion = "0.0.0"\n\n'
+            '[[test]]\nname = "deep"\npath = "tests/sub/deep.rs"\n\n'
+            '[[test]]\nname = "ghost"\npath = "tests/sub/ghost.rs"\n\n'
+            '[[bin]]\nname = "app"\npath = "src/app_main.rs"\n',
+            encoding="utf-8",
+        )
+        (root / "crates" / "real" / "tests" / "sub").mkdir()
+        (root / "crates" / "real" / "tests" / "sub" / "deep.rs").write_text(
+            "#[test]\nfn t() {}\n", encoding="utf-8")
+        (root / "crates" / "real" / "src" / "app_main.rs").write_text(
+            "fn main() {}\n", encoding="utf-8")
         (root / "scripts").mkdir()
         (root / "scripts" / "plain.py").write_text("print(1)\n", encoding="utf-8")
         (root / "scripts" / "gate.py").write_text("x = 1\ndef self_test():\n    return 0\ny = 2\n", encoding="utf-8")
@@ -1249,8 +1557,6 @@ def self_test() -> int:
 
         # 四b、`--files` 的覆盖口径：改动源码必须有条目；tests / EXEMPT / 已删文件不逼。
         (root / "crates" / "real" / "src" / "new_file.rs").write_text("pub fn g() {}\n", encoding="utf-8")
-        (root / "crates" / "real" / "tests").mkdir()
-        (root / "crates" / "real" / "tests" / "wire.rs").write_text("#[test]\nfn t() {}\n", encoding="utf-8")
         fake = [{"name": "m", "pkg": "real", "file": "crates/real/src/lib.rs", "old": "1", "new": "2"}]
         fake_py = [{"name": "py", "pkg": "scripts/gate.py", "file": "scripts/gate.py",
                     "old": "x = 1", "new": "x = 2"}]
@@ -1324,7 +1630,173 @@ def self_test() -> int:
 
         check("preflight 锚点在 python 自测面之后→报错", len(preflight(fixture("scripts/gate.py", "y = 2", "python"), root=root)), 1)
         check("preflight 锚点在自测面之前→放行", preflight(fixture("scripts/gate.py", "x = 1", "python"), root=root), [])
-        check("preflight 锚点在 bash 自测面之后→报错", len(preflight(fixture("scripts/gate.sh", "b=2", "bash"), root=root)), 1)
+        check("preflight 锚点在 bash 自测面之后→报错", len(preflight(fixture("scripts/gate.sh", "b = 2", "bash"), root=root)), 1)
+
+        # 三c、target 存在性 fail-closed：声明了就必须真存在，认不出/双写/空串都判红。
+        def target_fixture(target: str) -> dict:
+            return {
+                "name": "fixture",
+                "file": "crates/real/src/lib.rs",
+                "old": "1",
+                "pkg": "real",
+                "filter": "t",
+                "target": target,
+            }
+
+        def target_problems(mutant: dict) -> list[str]:
+            return preflight([mutant], root=root)
+
+        def has_problem(mutant: dict, needle: str) -> bool:
+            return any(needle in problem for problem in target_problems(mutant))
+
+        check("target lib 存在→放行", target_problems(target_fixture("lib")), [])
+        check("target test:wire 存在→放行", target_problems(target_fixture("test:wire")), [])
+        check("target 裸 wire 推断 test→放行", target_problems(target_fixture("wire")), [])
+        check("target bin:tool 存在→放行", target_problems(target_fixture("bin:tool")), [])
+        check("target 不存在→判红", has_problem(target_fixture("test:nope"), "test target 不存在"), True)
+        check("target 裸名认不出→判红", has_problem(target_fixture("nope"), "认不出的 target"), True)
+        # manifest 的 [[test]]/[[bin]] 可以覆盖默认路径：校验必须按 manifest 认，
+        # 否则「校验 tests/wire.rs、实际跑 tests/sub/deep.rs」会被当成通过。
+        check("target test 自定义 path→放行", target_problems(target_fixture("test:deep")), [])
+        check("target 裸名走 manifest 的 test→放行", target_problems(target_fixture("deep")), [])
+        check("target bin 自定义 path→放行", target_problems(target_fixture("bin:app")), [])
+        check("target 裸名走 manifest 的 bin→放行", target_problems(target_fixture("app")), [])
+        check(
+            "manifest path 指向不存在的文件→判红",
+            has_problem(target_fixture("test:ghost"), "test target 不存在"),
+            True,
+        )
+        dual = target_fixture("lib")
+        dual["targets"] = ["lib"]
+        check("target 与 targets 同写→判红", has_problem(dual, "只能写一个"), True)
+        blank = target_fixture("lib")
+        del blank["target"]
+        blank["targets"] = ["lib", " "]
+        check("targets 有空串→判红", has_problem(blank, "非空字符串"), True)
+        script_target = {
+            "name": "fixture",
+            "file": "scripts/gate.py",
+            "old": "x = 1",
+            "pkg": "scripts/gate.py",
+            "filter": "t",
+            "runner": "python",
+            "target": "lib",
+        }
+        check("脚本目标写 target→判红", has_problem(script_target, "不支持 target"), True)
+
+        check(
+            "无 target 保持旧 argv",
+            argv_of("real", "t", "cargo"),
+            ["cargo", "test", "-q", "-p", "real", "t", "--locked"],
+        )
+        check(
+            "lib target 进 argv",
+            argv_of("real", "t", "cargo", targets=["lib"]),
+            ["cargo", "test", "-q", "-p", "real", "--lib", "t", "--locked"],
+        )
+        check(
+            "test target 进 argv",
+            argv_of("real", "t", "cargo", targets=["test:wire"]),
+            ["cargo", "test", "-q", "-p", "real", "--test", "wire", "t", "--locked"],
+        )
+        check(
+            "bin target 进 argv",
+            argv_of("real", "t", "cargo", targets=["bin:tool"]),
+            ["cargo", "test", "-q", "-p", "real", "--bin", "tool", "t", "--locked"],
+        )
+        many = target_fixture("lib")
+        del many["target"]
+        many["targets"] = ["lib", "test:wire"]
+        check("多个 target 都存在→放行", target_problems(many), [])
+        many_bad = dict(many)
+        many_bad["targets"] = ["lib", "test:nope"]
+        check("多个 target 有一个不存在→判红", has_problem(many_bad, "test target 不存在"), True)
+        check(
+            "多个 target 同时进 argv",
+            argv_of("real", "t", "cargo", targets=["lib", "test:wire"]),
+            ["cargo", "test", "-q", "-p", "real", "--lib", "--test", "wire", "t", "--locked"],
+        )
+        try:
+            argv_of("scripts/gate.py", "t", "python", targets=["lib"])
+            script_argv_raised = False
+        except ValueError:
+            script_argv_raised = True
+        check("脚本 argv 不接受 target", script_argv_raised, True)
+
+        # 三d、基线 0 测试按 target 逐条判：聚合 ran_any 会让「另一个 target 0 条」混过去。
+        saved_run_tests = globals()["run_tests"]
+
+        def fake_run_tests(pkg, filt, runner="cargo", timeout=None, targets=None, lock_grace=None):
+            outs = []
+            for target in targets or []:
+                if target == "test:wire":
+                    outs.append(
+                        "running 0 tests\n"
+                        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; "
+                        "finished in 0.00s\n"
+                    )
+                else:
+                    outs.append(
+                        "running 1 test\n"
+                        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; "
+                        "finished in 0.00s\n"
+                    )
+            if not targets:
+                outs.append(
+                    "running 1 test\n"
+                    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; "
+                    "finished in 0.00s\n"
+                )
+            return subprocess.CompletedProcess(["fake"], 0, stdout="".join(outs), stderr="")
+
+        globals()["run_tests"] = fake_run_tests
+        try:
+            check(
+                "基线单 target 0 测试→判红",
+                "BASELINE NO TESTS" in (
+                    baseline_problem(
+                        ("real", "t", "cargo", ("test:wire",)),
+                        "real", "t", "cargo", ["test:wire"],
+                    ) or ""
+                ),
+                True,
+            )
+            check(
+                "基线多 target 有一个 0 测试→判红",
+                "target=test:wire" in (
+                    baseline_problem(
+                        ("real", "t", "cargo", ("lib", "test:wire")),
+                        "real", "t", "cargo", ["lib", "test:wire"],
+                    ) or ""
+                ),
+                True,
+            )
+            check(
+                "基线多 target 都有测试→放行",
+                baseline_problem(
+                    ("real", "t", "cargo", ("lib", "bin:tool")),
+                    "real", "t", "cargo", ["lib", "bin:tool"],
+                ),
+                None,
+            )
+            check(
+                "基线无 target 保持旧口径",
+                baseline_problem(("real", "t", "cargo", ()), "real", "t", "cargo", []),
+                None,
+            )
+        finally:
+            globals()["run_tests"] = saved_run_tests
+
+    # 单 crate 布局（仓根就是 package，不在 crates/ 下）也要认。
+    with tempfile.TemporaryDirectory() as solo:
+        solo_root = pathlib.Path(solo)
+        (solo_root / "src").mkdir()
+        (solo_root / "src" / "lib.rs").write_text("pub fn f() {}\n", encoding="utf-8")
+        (solo_root / "tests").mkdir()
+        (solo_root / "tests" / "one.rs").write_text("#[test]\nfn t() {}\n", encoding="utf-8")
+        (solo_root / "Cargo.toml").write_text('[package]\nname = "solo"\n', encoding="utf-8")
+        check("单 crate 布局 lib target 存在", target_problem("solo", "lib", root=solo_root), None)
+        check("单 crate 布局 test target 存在", target_problem("solo", "test:one", root=solo_root), None)
 
     # 五、门自己的五条反脆弱阀门：超时 / 杀整棵树 / 死循环声明 / 原子写 / 单实例锁（都是本机踩出来的）
     slow = run_command([sys.executable, "-c", "import time; time.sleep(5)"], timeout=0.5)
@@ -1334,6 +1806,45 @@ def self_test() -> int:
     fast = run_command([sys.executable, "-c", "print(1)"], timeout=30)
     check("给足超时的正常命令不该被判超时（反证）", fast.returncode == 0, True)
     check("正常命令不该带超时字样（反证）", "MUTANT TIMEOUT" in fast.stdout, False)
+
+    # 等锁检测：cargo 只打一行 Blocking waiting for file lock 然后静默；
+    # 必须按 grace 提前杀树并单列成 LOCK-WAIT，不能等满 timeout。
+    lock_cmd = [
+        sys.executable,
+        "-c",
+        "import time; print('Blocking waiting for file lock on build directory', flush=True); time.sleep(30)",
+    ]
+    lock_started = time.monotonic()
+    locked = run_command(lock_cmd, timeout=30, lock_grace=0.5, detect_lock=True)
+    lock_elapsed = time.monotonic() - lock_started
+    check("锁等待返回独立哨兵 rc", locked.returncode, LOCK_WAIT_RC)
+    check("锁等待要点名 MUTANT LOCK-WAIT", "MUTANT LOCK-WAIT" in locked.stdout, True)
+    check("锁等待按 grace 提前结束（不等满 timeout）", lock_elapsed < 8, True)
+    quick_lock = run_command(
+        [
+            sys.executable,
+            "-c",
+            "print('Blocking waiting for file lock on build directory'); print('ok')",
+        ],
+        timeout=30,
+        lock_grace=0.5,
+        detect_lock=True,
+    )
+    check("锁消息后很快退出→正常返回（不误杀）", quick_lock.returncode, 0)
+    check("锁消息后很快退出→输出不丢", "ok" in quick_lock.stdout, True)
+    # 反证：python/bash 的 self-test 输出里也可能出现同样的字样，不能被当成 cargo 等锁。
+    decoy = run_command(
+        [
+            sys.executable,
+            "-c",
+            "import time; print('Blocking waiting for file lock on build directory', flush=True); time.sleep(2); print('ok')",
+        ],
+        timeout=10,
+        lock_grace=0.5,
+        detect_lock=False,
+    )
+    check("非 cargo 输出里的锁字样不误判（反证）", decoy.returncode, 0)
+    check("非 cargo 不会被 LOCK-WAIT 杀（反证）", "MUTANT LOCK-WAIT" in decoy.stdout, False)
 
     check("声明 hang_secs 的变异用短超时", hang_secs_of({"hang_secs": 300}), 300.0)
     check("没声明就是 None（走默认 900）", hang_secs_of({}), None)
@@ -1552,6 +2063,7 @@ def self_test() -> int:
         "HANG-KILL 死循环  [登记表声明]",
         "SURVIVED  存活者",
         "TIMEOUT   没结论  [x]",
+        "LOCK-WAIT 锁等待  [x]",
         "NO-OUTPUT 空  [x]",
         "FALSE-KILL 编译红  [x]",
         "UNNAMED   未点名  [x]",
@@ -1560,10 +2072,11 @@ def self_test() -> int:
         "断言抓住 8，死循环抓住 1，崩溃抓住 1（共 10）",
     ])
     verdicts = verdicts_from_log(sample)
-    check("判决行只认行首（缩进汇总不重计）", len(verdicts), 8)
+    check("判决行只认行首（缩进汇总不重计）", len(verdicts), 9)
     check("带空格/中文的名字读全", verdicts[0], ("claims: repair 不改重复 id", "caught"))
-    check("八类判决都认得", sorted({k for _, k in verdicts}),
-          sorted(["caught", "CRASH-KILL", "HANG-KILL", "SURVIVED", "TIMEOUT", "NO-OUTPUT", "FALSE-KILL", "UNNAMED"]))
+    check("九类判决都认得", sorted({k for _, k in verdicts}),
+          sorted(["caught", "CRASH-KILL", "HANG-KILL", "TIMEOUT", "LOCK-WAIT",
+                  "SURVIVED", "NO-OUTPUT", "FALSE-KILL", "UNNAMED"]))
 
     def fixture_entry(name: str) -> dict:
         return {"name": name, "pkg": "sansheng", "file": "no/such/file.rs", "old": "a", "new": "b", "filter": ""}
