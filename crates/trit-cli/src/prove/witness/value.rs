@@ -1,53 +1,51 @@
-//! 赋值点、两侧的值，以及表达式在一个点上的求值。
+//! 赋值点、两侧的值，以及有理值的表示与比较。
 
-use crate::prove::PExpr;
+use std::fmt;
+
 use trit_mdd::VAR_COUNT;
+
+/// 一个有理数：分子分母对。比较走交叉相乘，一路不做除法。`den == 0` 表示这点无定义。
+#[derive(Clone, Copy, Debug)]
+pub(in crate::prove) struct Frac {
+    pub(in crate::prove) num: i128,
+    pub(in crate::prove) den: i128,
+}
+
+impl Frac {
+    /// 符号归一：分母恒为正，`den == 0` 留给「这点无定义」。
+    pub(in crate::prove) fn new(mut num: i128, mut den: i128) -> Option<Self> {
+        if den < 0 {
+            (num, den) = (num.checked_neg()?, den.checked_neg()?);
+        }
+        Some(Self { num, den })
+    }
+
+    /// 交叉相乘判相等；乘积溢出就是「比不了」。
+    pub(in crate::prove) fn same(&self, other: &Frac) -> Option<bool> {
+        Some(self.num.checked_mul(other.den)? == other.num.checked_mul(self.den)?)
+    }
+}
+
+impl fmt::Display for Frac {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.den == 1 {
+            write!(f, "{}", self.num)
+        } else {
+            write!(f, "{}/{}", self.num, self.den)
+        }
+    }
+}
 
 pub(in crate::prove) struct Witness {
     pub(super) point: [i64; VAR_COUNT],
-    pub(super) lhs: i128,
-    pub(super) rhs: i128,
+    pub(super) lhs: Frac,
+    pub(super) rhs: Frac,
 }
 
 impl Witness {
-    pub(super) fn at(point: [i64; VAR_COUNT], lhs: i128, rhs: i128) -> Self {
+    pub(super) fn at(point: [i64; VAR_COUNT], lhs: Frac, rhs: Frac) -> Self {
         Self { point, lhs, rhs }
     }
 }
 
-/// 在一个点上求值。溢出、除零、除不尽都返回 `None`：这些位置不算反例。
-pub(in crate::prove) fn eval(expr: &PExpr, point: &[i64; VAR_COUNT]) -> Option<i128> {
-    match expr {
-        PExpr::Const(value) => Some(i128::from(*value)),
-        PExpr::Var(var) => Some(i128::from(point[usize::from(var.0)])),
-        PExpr::Add(a, b) => eval(a, point)?.checked_add(eval(b, point)?),
-        PExpr::Sub(a, b) => eval(a, point)?.checked_sub(eval(b, point)?),
-        PExpr::Mul(a, b) => eval(a, point)?.checked_mul(eval(b, point)?),
-        PExpr::Neg(inner) => eval(inner, point)?.checked_neg(),
-        PExpr::Pow(base, exp) => {
-            let base = eval(base, point)?;
-            let mut acc: i128 = 1;
-            let mut square = base;
-            let mut remaining = *exp;
-            while remaining > 0 {
-                if remaining & 1 == 1 {
-                    acc = acc.checked_mul(square)?;
-                }
-                remaining >>= 1;
-                if remaining > 0 {
-                    square = square.checked_mul(square)?;
-                }
-            }
-            Some(acc)
-        }
-        PExpr::Div(a, b) => {
-            let lhs = eval(a, point)?;
-            let rhs = eval(b, point)?;
-            if rhs == 0 || lhs.checked_rem(rhs)? != 0 {
-                None
-            } else {
-                Some(lhs / rhs)
-            }
-        }
-    }
-}
+pub(in crate::prove) use super::ratio::eval;

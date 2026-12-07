@@ -4,13 +4,13 @@
 //! 不超过 `d` 时，`d + 1` 个点定住一个 `d` 次单变量，逐变量归纳，覆盖即恒等（`scan/complete.rs`）。
 //! 网格撑不起来就只能抽样：碰巧相等推不出恒等。
 //!
-//! 成本随 `Π(d + 1)` 走，所以流水线第一站只取反例（`search`）；判完那条留给显式 `--witness`
-//! （`decide`，`--witness-deep` 把预算放宽一档）。
+//! 成本随 `Π(d + 1)` 走，所以流水线第一站只取反例（`search`），判完那条留给显式 `--witness`。
 
 mod check;
 mod emit;
 mod missed;
 mod point;
+mod ratio;
 mod scan;
 mod value;
 

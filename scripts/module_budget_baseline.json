@@ -1432,7 +1432,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/check.rs",
-      "lines": 89
+      "lines": 87
     },
     {
       "file": "crates/trit-cli/src/prove/witness/emit.rs",
@@ -1447,32 +1447,48 @@
       "lines": 55
     },
     {
+      "file": "crates/trit-cli/src/prove/witness/ratio.rs",
+      "lines": 53
+    },
+    {
       "file": "crates/trit-cli/src/prove/witness/scan.rs",
       "lines": 14
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
-      "lines": 85
+      "lines": 81
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete_tests.rs",
       "lines": 68
     },
     {
+      "file": "crates/trit-cli/src/prove/witness/scan/cross.rs",
+      "lines": 60
+    },
+    {
       "file": "crates/trit-cli/src/prove/witness/scan/degree.rs",
-      "lines": 40
+      "lines": 21
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
       "lines": 28
     },
     {
+      "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+      "lines": 26
+    },
+    {
       "file": "crates/trit-cli/src/prove/witness/scan/outcome.rs",
       "lines": 18
     },
     {
+      "file": "crates/trit-cli/src/prove/witness/scan/ratio_tests.rs",
+      "lines": 75
+    },
+    {
       "file": "crates/trit-cli/src/prove/witness/scan/sweep.rs",
-      "lines": 41
+      "lines": 38
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/tests.rs",
@@ -1484,11 +1500,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/walk.rs",
-      "lines": 32
+      "lines": 26
     },
     {
       "file": "crates/trit-cli/src/prove/witness/value.rs",
-      "lines": 53
+      "lines": 51
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",

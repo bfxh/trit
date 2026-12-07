@@ -6,35 +6,16 @@
 use crate::prove::PExpr;
 use trit_mdd::VAR_COUNT;
 
+use super::cross;
+
 pub(super) type Degs = [u32; VAR_COUNT];
 
-/// 逐变量的次数上界；有除法就是有理式，没有次数可谈，返回 `None`。
-pub(super) fn degs(expr: &PExpr) -> Option<Degs> {
-    match expr {
-        PExpr::Const(_) => Some([0; VAR_COUNT]),
-        PExpr::Var(var) => {
-            let mut out = [0; VAR_COUNT];
-            *out.get_mut(usize::from(var.0))? = 1;
-            Some(out)
-        }
-        PExpr::Add(a, b) | PExpr::Sub(a, b) => {
-            let (a, b) = (degs(a)?, degs(b)?);
-            let mut out = [0; VAR_COUNT];
-            for (slot, (&a, &b)) in out.iter_mut().zip(a.iter().zip(b.iter())) {
-                *slot = a.max(b);
-            }
-            Some(out)
-        }
-        PExpr::Mul(a, b) => {
-            let (a, b) = (degs(a)?, degs(b)?);
-            let mut out = [0; VAR_COUNT];
-            for (slot, (&a, &b)) in out.iter_mut().zip(a.iter().zip(b.iter())) {
-                *slot = a.saturating_add(b);
-            }
-            Some(out)
-        }
-        PExpr::Pow(base, exp) => Some(degs(base)?.map(|degree| degree.saturating_mul(*exp))),
-        PExpr::Neg(inner) => degs(inner),
-        PExpr::Div(..) => None,
-    }
+/// 两侧交叉相乘 `num_l * den_r - num_r * den_l` 后的逐变量次数上界。含除法也照样有界。
+pub(in crate::prove) fn bounds(left: &PExpr, right: &PExpr) -> Option<Degs> {
+    let ((ln, ld), (rn, rd)) = (cross::pair(left)?, cross::pair(right)?);
+    Some(cross::over(ln, rd, rn, ld))
 }
+
+#[cfg(test)]
+#[path = "ratio_tests.rs"]
+mod tests;

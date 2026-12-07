@@ -6,13 +6,9 @@ use trit_mdd::VAR_COUNT;
 
 use super::super::walk::Grid;
 
-/// 宽扫的值域：够小，才能把所有变量都放进来。
+// 宽扫 `3^8 = 6561` 打底，深扫给前四个变量补更大的值 `6^4 = 1296`。
 const WIDE: [i64; 3] = [0, 1, -1];
-
-/// 宽扫最多覆盖的变量数，`3^8 = 6561`；再多一层就上万。
 const WIDE_MAX_AXES: usize = 8;
-
-/// 深扫默认只给前四个变量更大的值，`6^4 = 1296`。
 const DEEP_MAX_AXES: usize = 4;
 
 pub(in crate::prove) fn search(left: &PExpr, right: &PExpr, deep: bool) -> Option<Witness> {
@@ -25,6 +21,7 @@ pub(in crate::prove) fn search(left: &PExpr, right: &PExpr, deep: bool) -> Optio
         right,
         point: [0i64; VAR_COUNT],
         failed: 0,
+        usable: 0,
     };
     let wide = &all[..all.len().min(WIDE_MAX_AXES)];
     let picks = vec![&WIDE[..]; wide.len()];
