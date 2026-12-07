@@ -2687,6 +2687,8 @@
     "verus/src/l3.rs::type::Trit": 0,
     "crates/trit-cli/src/prove/witness/scan/leaf.rs::impl::Grid": 0,
     "crates/trit-cli/src/prove/witness/value.rs::impl::Frac": 0,
-    "crates/trit-cli/src/prove/witness/value.rs::type::Frac": 0
+    "crates/trit-cli/src/prove/witness/value.rs::type::Frac": 0,
+    "crates/trit-cli/src/prove/witness/frac.rs::impl::Frac": 0,
+    "crates/trit-cli/src/prove/witness/frac.rs::type::Frac": 0
   }
 }

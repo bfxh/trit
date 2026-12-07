@@ -14,7 +14,7 @@ pub(super) struct Grid<'a> {
 }
 
 impl Grid<'_> {
-    pub(super) fn walk(&mut self, axes: &[usize], sets: &[&[i64]], at: usize) -> Option<Witness> {
+    pub(super) fn walk(&mut self, axes: &[usize], sets: &[Vec<i64>], at: usize) -> Option<Witness> {
         if at == axes.len() {
             return self.leaf();
         }

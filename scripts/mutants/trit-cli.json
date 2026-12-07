@@ -170,8 +170,8 @@
   {
     "name": "witness: 完备网格边长取成次数",
     "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
-    "old": ".map(|&axis| &SPINE[..=degs[axis] as usize])",
-    "new": ".map(|&axis| &SPINE[..degs[axis] as usize])",
+    "old": "        .map(|&axis| column(degs[axis] as usize + 1))",
+    "new": "        .map(|&axis| column(degs[axis] as usize))",
     "pkg": "trit-cli",
     "filter": "witness::scan::complete"
   },
@@ -230,5 +230,29 @@
     "new": "            Some(false) => Some(Witness::at(self.point, a, b)),",
     "pkg": "trit-cli",
     "filter": "a_fractional_counterexample_is_reported"
+  },
+  {
+    "name": "witness: 同式短路条件反了",
+    "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+    "old": "    if left == right {",
+    "new": "    if left != right {",
+    "pkg": "trit-cli",
+    "filter": "the_same_expression_collapses_to_a_single_point"
+  },
+  {
+    "name": "witness: 点数预算不设闸",
+    "file": "crates/trit-cli/src/prove/witness/scan/spine.rs",
+    "old": "        points = points.checked_mul(need).filter(|&n| n <= budget)?;",
+    "new": "        points = points.checked_mul(need).filter(|&_| true)?;",
+    "pkg": "trit-cli",
+    "filter": "the_product_of_edges_is_checked_against_the_budget"
+  },
+  {
+    "name": "witness: 取值列不取负",
+    "file": "crates/trit-cli/src/prove/witness/scan/spine.rs",
+    "old": "if index % 2 == 1 { half + 1 } else { -half }",
+    "new": "if index % 2 == 1 { half + 1 } else { half }",
+    "pkg": "trit-cli",
+    "filter": "the_edge_is_degree_plus_one_not_the_degree"
   }
 ]
