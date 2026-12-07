@@ -60,7 +60,7 @@ pub(crate) fn run_witness(left: &str, right: &str, opts: &ProveArgs) -> Result<(
     json["reason"] = json!({"kind": "no-witness", "points": POINTS.len()});
     let mut text = String::new();
     let _ = writeln!(text, "判不了：{left} ≢ {right}");
-    let _ = writeln!(text, "  后端：整数赋值（每个变量 {} 个点）", POINTS.len());
+    let _ = writeln!(text, "  后端：整数赋值（宽扫3点/全变量，深扫6点/前四个）");
     let _ = writeln!(text, "  原因：这些赋值点上两侧都相等");
     let _ = writeln!(text, "  提示：抽样不等于证明；换 --int 或默认流水线继续");
     emit(&json, &text, opts)?;
