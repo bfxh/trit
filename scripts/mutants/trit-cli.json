@@ -82,8 +82,8 @@
   {
     "name": "witness: 找到反例也继续跑",
     "file": "crates/trit-cli/src/prove/auto.rs",
-    "old": "    if let Some(found) = witness::search(&lhs, &rhs) {",
-    "new": "    if let Some(found) = witness::search(&lhs, &rhs).filter(|_| false) {",
+    "old": "    if let Some(found) = witness::search(&lhs, &rhs, false) {",
+    "new": "    if let Some(found) = witness::search(&lhs, &rhs, false).filter(|_| false) {",
     "pkg": "trit-cli",
     "filter": "witness_is_found_without_expanding"
   },
@@ -156,6 +156,14 @@
     "file": "crates/trit-cli/src/prove/witness/scan.rs",
     "old": "    let wide = &all[..all.len().min(WIDE_MAX_AXES)];",
     "new": "    let wide = &all[..all.len().min(4)];",
+    "pkg": "trit-cli",
+    "filter": "witness::scan"
+  },
+  {
+    "name": "witness: --witness-deep 被忽略",
+    "file": "crates/trit-cli/src/prove/witness/scan.rs",
+    "old": "    let near = if deep {",
+    "new": "    let near = if false {",
     "pkg": "trit-cli",
     "filter": "witness::scan"
   }

@@ -138,7 +138,7 @@ fn emit_integer(
 pub(super) fn run_auto(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
-    if let Some(found) = witness::search(&lhs, &rhs) {
+    if let Some(found) = witness::search(&lhs, &rhs, false) {
         return witness::emit_witness(&found, left, right, &lhs, &rhs, "auto", opts);
     }
     if has_division(&lhs) || has_division(&rhs) {

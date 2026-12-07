@@ -6,8 +6,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use trit_mdd::Var;
 
-use super::super::source::parse_source;
-use super::super::{PExpr, ProveArgs, base_json, emit, report};
+use super::super::{PExpr, ProveArgs, base_json, emit, report, source::parse_source};
 use super::point::{point_from_json, point_json};
 use super::{POINTS, Witness, eval, render_point, search};
 use crate::output::Format;
@@ -32,12 +31,8 @@ pub(crate) fn emit_witness(
         "lhs": found.lhs.to_string(),
         "rhs": found.rhs.to_string(),
     });
-    json["certificate"] = json!({
-        "kind": "witness",
-        "point": point_json(&found.point),
-        "lhs": found.lhs.to_string(),
-        "rhs": found.rhs.to_string(),
-    });
+    json["certificate"] = json["counterexample"].clone();
+    json["certificate"]["kind"] = json!("witness");
     let mut text = String::new();
     let _ = writeln!(text, "证伪：{left} ≢ {right}");
     let _ = writeln!(text, "  后端：整数赋值（{point}）");
@@ -50,7 +45,7 @@ pub(crate) fn emit_witness(
 pub(crate) fn run_witness(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let lhs = parse_source(left).with_context(|| format!("左侧表达式 {left:?}"))?;
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
-    if let Some(found) = search(&lhs, &rhs) {
+    if let Some(found) = search(&lhs, &rhs, opts.witness_deep) {
         return emit_witness(&found, left, right, &lhs, &rhs, "witness", opts);
     }
     let mut json = base_json("witness", left, right, None);
@@ -60,7 +55,12 @@ pub(crate) fn run_witness(left: &str, right: &str, opts: &ProveArgs) -> Result<(
     json["reason"] = json!({"kind": "no-witness", "points": POINTS.len()});
     let mut text = String::new();
     let _ = writeln!(text, "判不了：{left} ≢ {right}");
-    let _ = writeln!(text, "  后端：整数赋值（宽扫3点/全变量，深扫6点/前四个）");
+    let deep = if opts.witness_deep {
+        "深扫6点/全变量"
+    } else {
+        "宽扫3点，深扫6点/前四个"
+    };
+    let _ = writeln!(text, "  后端：整数赋值（{deep}）");
     let _ = writeln!(text, "  原因：这些赋值点上两侧都相等");
     let _ = writeln!(text, "  提示：抽样不等于证明；换 --int 或默认流水线继续");
     emit(&json, &text, opts)?;
