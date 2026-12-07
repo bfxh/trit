@@ -3995,6 +3995,14 @@
       "lines": 373
     },
     {
+      "file": "crates/trit-ops/src/bin/scorecard.rs",
+      "lines": 342
+    },
+    {
+      "file": "crates/trit-ops/src/bin/scorecard/fingerprint.rs",
+      "lines": 114
+    },
+    {
       "file": "crates/trit-ops/src/frame.rs",
       "lines": 401
     },
@@ -4089,6 +4097,10 @@
     {
       "file": "crates/trit-ops/tests/shape_guards.rs",
       "lines": 76
+    },
+    {
+      "file": "crates/trit-ops/tests/support/scorecard_unit.rs",
+      "lines": 85
     },
     {
       "file": "crates/trit-orch/benches/trace_bench.rs",
