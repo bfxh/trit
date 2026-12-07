@@ -90,6 +90,16 @@ jobs:
         with:
           version: "v0.19.0"
 
+      # sccache-action 只装二进制、导出 SCCACHE_PATH，不接管 cargo 调用：必须自己把 rustc 包装上，
+      # 否则它一次都不会生效（此前 CI 日志一直是 `Compile requests 0`，见 docs/engineering/BUILD-PERF.md §8）。
+      # 用 $GITHUB_ENV 而不是改每个编译步骤的 env：作用域 = 本 job 后续所有步骤，且只在 sccache 真装上时生效。
+      # CARGO_INCREMENTAL=0 已在 workflow env，sccache 需要它才能缓存（否则全是 `incremental` 不可缓存请求）。
+      - name: 接入 sccache（rustc 包装器）
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+
       # 测试执行并行：cargo test 是一个测试二进制一个二进制串行跑，nextest 跨二进制调度。
       # 版本钉死，避免 CI 随上游漂移。
       - name: Install cargo-nextest
