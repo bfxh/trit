@@ -254,5 +254,37 @@
     "new": "if index % 2 == 1 { half + 1 } else { half }",
     "pkg": "trit-cli",
     "filter": "the_edge_is_degree_plus_one_not_the_degree"
+  },
+  {
+    "name": "width: 界小于模数才升级，反转条件就永假",
+    "file": "crates/trit-cli/src/prove/modn/width.rs",
+    "old": "    (total < u128::from(modulus)).then_some(total)",
+    "new": "    (total >= u128::from(modulus)).then_some(total)",
+    "pkg": "trit-cli",
+    "filter": "a_bound_below_the_modulus_promotes_to_an_identity"
+  },
+  {
+    "name": "width: 乘方少算一次，界整体偏小",
+    "file": "crates/trit-cli/src/prove/modn/width.rs",
+    "old": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(*exp),",
+    "new": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(exp.saturating_sub(1)),",
+    "pkg": "trit-cli",
+    "filter": "a_power_multiplies_the_weight"
+  },
+  {
+    "name": "modn: 强度恒报 modn，升级不外露",
+    "file": "crates/trit-cli/src/prove/modn/proven.rs",
+    "old": "    json[\"strength\"] = json!(if bound.is_some() { \"integer\" } else { \"modn\" });",
+    "new": "    json[\"strength\"] = json!(\"modn\");",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn: check 不算系数界，永远只说模下相等",
+    "file": "crates/trit-cli/src/prove/modn/cert.rs",
+    "old": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus);",
+    "new": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus).filter(|_| false);",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
   }
 ]
