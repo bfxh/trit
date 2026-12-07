@@ -39,6 +39,6 @@ pub(crate) struct ProveArgs {
     pub(crate) format: Format,
     #[arg(long, value_name = "FILE")]
     pub(crate) cert: Option<PathBuf>,
-    #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert"])]
+    #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert", "witness_points"])]
     pub(crate) check: Option<PathBuf>,
 }
