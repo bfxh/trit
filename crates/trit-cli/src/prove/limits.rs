@@ -9,6 +9,6 @@ pub(crate) struct LimitArgs {
     #[arg(long, value_name = "N")]
     pub(crate) budget: Option<usize>,
     /// 展开项数的估计上限。超过就不展开：`--int` 判不了，自动流水线退回模 `n` 结论。
-    #[arg(long = "max-terms", value_name = "N", default_value_t = 20_000)]
+    #[arg(long = "max-terms", value_name = "N", default_value_t = 60_000)]
     pub(crate) max_terms: usize,
 }
