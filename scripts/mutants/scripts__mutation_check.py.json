@@ -403,5 +403,50 @@
       "pkg": "scripts/mutation_check.py",
       "filter": "",
       "runner": "python"
+  },
+  {
+    "name": "gate: 改动源码文件 0 条不判红",
+    "file": "scripts/mutation_check.py",
+    "old": "        if missing_src and not mutants:",
+    "new": "        if False:",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 源码面把 tests 也算进去（测试改动逼登记）",
+    "file": "scripts/mutation_check.py",
+    "old": "    if len(parts) < 4 or parts[0] != \"crates\" or parts[2] != \"src\":\n        return False",
+    "new": "    if len(parts) < 4 or parts[0] != \"crates\":\n        return False",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: --files 重新过滤非 cargo 目标",
+    "file": "scripts/mutation_check.py",
+    "old": "            if runner_of(mutant) != \"cargo\" or mutant[\"file\"] in wanted",
+    "new": "            if mutant[\"file\"] in wanted",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: EXEMPT 的源码文件也逼登记",
+    "file": "scripts/mutation_check.py",
+    "old": "    return parts[1] not in EXEMPT",
+    "new": "    return True",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "gate: 已删源码文件也判红",
+    "file": "scripts/mutation_check.py",
+    "old": "    return [name for name in missing if covered_source(name) and (root / name).is_file()]",
+    "new": "    return [name for name in missing if covered_source(name)]",
+    "pkg": "scripts/mutation_check.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

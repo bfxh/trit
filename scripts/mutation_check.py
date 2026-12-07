@@ -397,7 +397,12 @@ def select(pkgs: list[str], files: list[str] | None = None) -> list[dict]:
     chosen = MUTANTS if not pkgs else [mutant for mutant in MUTANTS if mutant["pkg"] in pkgs]
     if files:
         wanted = {name.replace("\\", "/") for name in files if name}
-        chosen = [mutant for mutant in chosen if mutant["file"] in wanted]
+        # `--files` 只描述 cargo 的改动面：python/bash 目标不是 cargo target，按 --pkg
+        # 选中即跑。否则 CI 拼出来的「脚本 + 任意 crate .rs」会把脚本的自变异整包过滤掉。
+        chosen = [
+            mutant for mutant in chosen
+            if runner_of(mutant) != "cargo" or mutant["file"] in wanted
+        ]
     return chosen
 
 
@@ -752,6 +757,34 @@ def run_parallel(mutants: list[dict], n: int, pkgs: list[str], only: str, files:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def covered_source(path: str) -> bool:
+    """这个改动文件是否属于「必须登记变异」的源码面。
+
+    只认 `crates/<pkg>/src/**`，且 `<pkg>` 不在 EXEMPT：tests/benches/examples 改动
+    本来就不是产品行为；EXEMPT 的伞包按定义没有可钉的判定，也不逼登记。
+    """
+    parts = path.split("/")
+    if len(parts) < 4 or parts[0] != "crates" or parts[2] != "src":
+        return False
+    return parts[1] not in EXEMPT
+
+
+def unregistered_sources(
+    files: list[str], mutants: list[dict], *, root: pathlib.Path = ROOT
+) -> list[str]:
+    """`--files` 里「必须登记却没有条目」的源码文件。
+
+    文件必须仍在树上：删除型 PR 的已删文件不算漏登记（与 workflow 剔除消失靶子的口径一致）。
+    """
+    known = {mutant["file"] for mutant in mutants}
+    missing = sorted({
+        name.replace("\\", "/")
+        for name in files
+        if name and name.replace("\\", "/") not in known
+    })
+    return [name for name in missing if covered_source(name) and (root / name).is_file()]
+
+
 def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
          partition: int = 0, logs: str = "", files: list[str] | None = None,
          parallel: int = 0) -> int:
@@ -778,13 +811,32 @@ def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
         return 1
     for pkg in uncovered:
         print(f"EXEMPT（已自证无自有逻辑）: {pkg} —— {EXEMPT[pkg]}")
+    # `--files` 是 CI 的改动面：选中的源码文件必须真的有条目，否则这个文件没被任何变异覆盖。
+    # 只查 crates/<pkg>/src/** 且文件仍在 HEAD 上：tests/benches/examples 改动不要求变异，
+    # EXEMPT 的 crate 不逼登记，删除型 PR 的已删文件也不该判红。
+    if files:
+        missing_src = unregistered_sources(files, MUTANTS, root=ROOT)
+        if missing_src and not mutants:
+            print("UNREGISTERED CHANGED FILES：改动的源码文件没有变异条目，选中 0 条 ⇒ 判红。")
+            for name in missing_src:
+                print(f"  {name}")
+            print("补登记（锚点 + 对应测试名）；纯转发/无判决面的包先进 EXEMPT 并写理由。")
+            return 1
+        if missing_src:
+            print("UNREGISTERED CHANGED FILES（仅提醒，不判红）：这些改动源码文件没有变异条目，本次不会跑到：")
+            for name in missing_src:
+                print(f"  {name}")
+            print("同一批里有别的条目在跑，所以不判红；补登记后这些文件才会被覆盖。")
     if not mutants:
         if not pkgs:
             print("NO MUTANTS REGISTERED：（全仓）MUTANTS 是空的 ⇒ 判红。")
             return 1
         return 0
     if pkgs:
-        detail = ", ".join(f"{pkg}={count}" for pkg, count in sorted(counts.items()))
+        selected = {pkg: 0 for pkg in pkgs}
+        for mutant in mutants:
+            selected[mutant["pkg"]] = selected.get(mutant["pkg"], 0) + 1
+        detail = ", ".join(f"{pkg}={selected[pkg]}/{counts[pkg]}" for pkg in sorted(counts))
         print(f"只跑所选包（{detail}）：{len(mutants)} 个变异")
     if only:
         picked = [m for m in mutants if only in m["name"]]
@@ -1082,11 +1134,20 @@ def self_test() -> int:
     )
     check("python 裸 traceback→crash", classify("Traceback (most recent call last):\nKeyError: 1", 1, "python")[0], "crash")
     check(
-        "files 过滤只留改动文件",
-        [m["file"] for m in select([], ["crates/trit-wspace/src/trit.rs"])],
+        "files 过滤只留改动文件（cargo）",
+        [m["file"] for m in select([], ["crates/trit-wspace/src/trit.rs"]) if runner_of(m) == "cargo"],
         ["crates/trit-wspace/src/trit.rs"],
     )
-    check("files 过滤命中 0 条", select([], ["crates/trit-wspace/src/nope.rs"]), [])
+    check(
+        "files 过滤保留非 cargo 目标",
+        all(runner_of(m) != "cargo" for m in select([], ["crates/trit-wspace/src/nope.rs"])),
+        True,
+    )
+    check(
+        "files 过滤命中 0 条（cargo）",
+        [m for m in select([], ["crates/trit-wspace/src/nope.rs"]) if runner_of(m) == "cargo"],
+        [],
+    )
     check("python AssertionError→caught", classify("AssertionError: 断言失败: x", 1, "python")[0], "caught")
     check(
         "断言文本里的 SyntaxError 不算编译红",
@@ -1185,6 +1246,54 @@ def self_test() -> int:
         check("脚本无自测面→不过期", has_own_logic("scripts/plain.py", root=root), False)
         check("python 有自测面→过期", has_own_logic("scripts/gate.py", root=root), True)
         check("bash 有自测面→过期", has_own_logic("scripts/gate.sh", root=root), True)
+
+        # 四b、`--files` 的覆盖口径：改动源码必须有条目；tests / EXEMPT / 已删文件不逼。
+        (root / "crates" / "real" / "src" / "new_file.rs").write_text("pub fn g() {}\n", encoding="utf-8")
+        (root / "crates" / "real" / "tests").mkdir()
+        (root / "crates" / "real" / "tests" / "wire.rs").write_text("#[test]\nfn t() {}\n", encoding="utf-8")
+        fake = [{"name": "m", "pkg": "real", "file": "crates/real/src/lib.rs", "old": "1", "new": "2"}]
+        fake_py = [{"name": "py", "pkg": "scripts/gate.py", "file": "scripts/gate.py",
+                    "old": "x = 1", "new": "x = 2"}]
+        saved_mutants = globals()["MUTANTS"]
+        saved_exempt = globals()["EXEMPT"]
+        saved_root = globals()["ROOT"]
+        globals()["MUTANTS"] = fake + fake_py
+        globals()["EXEMPT"] = {"umbrella": "纯转发"}
+        globals()["ROOT"] = root
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                missing_rc = main(["real"], files=["crates/real/src/new_file.rs"])
+                tests_rc = main(["real"], files=["crates/real/tests/wire.rs"])
+                deleted_rc = main(["real"], files=["crates/real/src/deleted.rs"])
+            check("改动源码文件 0 条→判红", missing_rc, 1)
+            check("只改 tests 不逼登记", tests_rc, 0)
+            check("已删源码文件不判红", deleted_rc, 0)
+            with contextlib.redirect_stdout(io.StringIO()) as part_buf:
+                partial_rc = main(
+                    ["real"],
+                    files=["crates/real/src/new_file.rs", "crates/real/src/lib.rs"],
+                    only="zzz",
+                )
+            check("部分覆盖不判红但要点名（rc 来自 --only 未命中）", partial_rc, 1)
+            check("部分覆盖会提醒", "仅提醒" in part_buf.getvalue(), True)
+            check("部分覆盖点名未登记文件", "crates/real/src/new_file.rs" in part_buf.getvalue(), True)
+            check("源码文件要求登记", covered_source("crates/real/src/new_file.rs"), True)
+            check("tests 不要求登记", covered_source("crates/real/tests/wire.rs"), False)
+            check("EXEMPT 不要求登记", covered_source("crates/umbrella/src/lib.rs"), False)
+            check(
+                "--files 不误伤脚本目标",
+                [m["name"] for m in select(["scripts/gate.py", "real"], ["crates/real/src/lib.rs"])],
+                ["m", "py"],
+            )
+            check(
+                "--files 仍过滤 cargo 条目",
+                [m["name"] for m in select(["real"], ["crates/real/tests/wire.rs"])],
+                [],
+            )
+        finally:
+            globals()["MUTANTS"] = saved_mutants
+            globals()["EXEMPT"] = saved_exempt
+            globals()["ROOT"] = saved_root
 
         # 三b、登记表拆成 mutants/<目标>.json 之后，loader 自己必须钉得住
         with tempfile.TemporaryDirectory() as md:
