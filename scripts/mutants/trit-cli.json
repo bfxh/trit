@@ -93,7 +93,7 @@
     "old": "const POINTS: [i64; 6] = [0, 1, -1, 2, -2, 3];",
     "new": "const POINTS: [i64; 6] = [0, 1, 0, 1, 0, 1];",
     "pkg": "trit-cli",
-    "filter": "witness_is_found_without_expanding"
+    "filter": "witness"
   },
   {
     "name": "budget: 齐次式项数估计恒为 1",
@@ -150,5 +150,13 @@
     "new": "                    ta.max(tb),",
     "pkg": "trit-cli",
     "filter": "terms_upper_estimates_expansion"
+  },
+  {
+    "name": "witness: 宽扫只扫前四个变量",
+    "file": "crates/trit-cli/src/prove/witness/scan.rs",
+    "old": "    let wide = &all[..all.len().min(WIDE_MAX_AXES)];",
+    "new": "    let wide = &all[..all.len().min(4)];",
+    "pkg": "trit-cli",
+    "filter": "witness::scan"
   }
 ]
