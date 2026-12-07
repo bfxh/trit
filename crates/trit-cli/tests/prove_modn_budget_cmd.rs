@@ -69,7 +69,7 @@ fn explicit_modn_budget_json_marks_over_budget() {
 
 #[test]
 fn explicit_modn_runs_under_the_default_budget() {
-    // 同一对式子，默认 20000 项预算下能判出来。
+    // 同一对式子，默认 60000 项预算下能判出来。
     let (stdout, stderr, code) = run(&["prove", "--mod-n", "5", "(x+y+z)^40", "(x+y+z)^40"]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("证成"), "{stdout}");

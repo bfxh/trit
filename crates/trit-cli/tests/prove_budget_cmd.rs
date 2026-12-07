@@ -55,7 +55,7 @@ fn auto_pipeline_degrades_instead_of_failing() {
 
 #[test]
 fn modest_budget_still_expands() {
-    // 861 项在默认预算 20000 之内；这条同时说明预算不是一律拒。
+    // 861 项在默认预算 60000 之内；这条同时说明预算不是一律拒。
     let (stdout, stderr, code) = run(&["prove", "--int", "(x+y+z)^40", "(x+y+z)^40"]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("861 项"), "{stdout}");
