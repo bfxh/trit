@@ -1452,7 +1452,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
-      "lines": 87
+      "lines": 85
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete_tests.rs",
@@ -1565,6 +1565,10 @@
     {
       "file": "crates/trit-cli/tests/prove_witness_cmd.rs",
       "lines": 80
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_witness_degree_cmd.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_explicit_cmd.rs",

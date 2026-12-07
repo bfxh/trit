@@ -11,8 +11,10 @@ use super::degree::{Degs, degs};
 use super::outcome::Outcome;
 use super::walk::Grid;
 
-/// 取值列：每个变量按次数取前 `d + 1` 个，幅值不超过 `ceil(d/2)`——值小才不容易溢出。
-const SPINE: [i64; 11] = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
+/// 取值列：21 个值管到 20 次——按次数取前 `d + 1` 个，幅值不超过 `ceil(d/2)`，值小才不易溢出。
+const SPINE: [i64; 21] = [
+    0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10,
+];
 
 /// 两侧逐变量的次数上界。
 pub(in crate::prove) fn bounds(left: &PExpr, right: &PExpr) -> Option<Degs> {
@@ -32,10 +34,7 @@ pub(in crate::prove) fn plan(degs: &Degs, budget: usize) -> Option<usize> {
         if need > SPINE.len() {
             return None;
         }
-        points = points.checked_mul(need)?;
-        if points > budget {
-            return None;
-        }
+        points = points.checked_mul(need).filter(|&n| n <= budget)?;
     }
     Some(points)
 }
@@ -43,8 +42,7 @@ pub(in crate::prove) fn plan(degs: &Degs, budget: usize) -> Option<usize> {
 /// 次数撑得起、预算也够时就穷举完；撑不起返回 `None`，让调用方退回抽样。
 pub(in crate::prove) fn run(left: &PExpr, right: &PExpr, budget: usize) -> Option<Outcome> {
     let degs = bounds(left, right)?;
-    let points = plan(&degs, budget)?;
-    Some(exhaust(left, right, &degs, points))
+    Some(exhaust(left, right, &degs, plan(&degs, budget)?))
 }
 
 /// 按证书里记下的次数重跑（`--check` 用）：点数还要自洽，篡改过的记录在这里对不上。
