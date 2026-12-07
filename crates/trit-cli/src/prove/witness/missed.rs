@@ -35,7 +35,7 @@ impl Missed {
             kind: "overflow",
             points,
             backend: format!("完备网格 {points} 点"),
-            cause: format!("其中 {failed} 点求值溢出，这些点上的相等不能采信"),
+            cause: format!("其中 {failed} 点算不出可信数值（溢出或分母为零），不能采信"),
             hint: "换 --mod-n 或 --int 继续",
         }
     }

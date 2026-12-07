@@ -37,7 +37,7 @@ fn explicit_witness_proves_a_grid_it_can_exhaust() {
     let (stdout, stderr, code) = run(&["prove", "--witness", "(x+1)^2", "x^2+2*x+1"]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("完备网格"), "{stdout}");
-    assert!(stdout.contains("强度：整数恒等"), "{stdout}");
+    assert!(stdout.contains("强度：有理函数恒等"), "{stdout}");
 }
 
 /// 第五个变量 `u` 的次数是 3：网格边长跟着次数走，`u = 2` 这个反例默认就能碰到。

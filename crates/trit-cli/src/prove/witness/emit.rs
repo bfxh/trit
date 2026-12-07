@@ -59,7 +59,7 @@ fn emit_proved(
     let mut text = String::new();
     let _ = writeln!(text, "证成：{left} ≡ {right}");
     let _ = writeln!(text, "  后端：整数赋值网格（{points} 点，每点都算得出来）");
-    let _ = writeln!(text, "  强度：整数恒等（完备网格，不是抽样）");
+    let _ = writeln!(text, "  强度：有理函数恒等（完备网格，不是抽样）");
     let _ = writeln!(
         text,
         "  依据：各变量取到 次数+1 个点，d+1 点定住 d 次单变量，逐变量归纳"

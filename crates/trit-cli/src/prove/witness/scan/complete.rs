@@ -7,7 +7,8 @@
 use crate::prove::PExpr;
 use trit_mdd::VAR_COUNT;
 
-use super::degree::{Degs, degs};
+use super::degree::Degs;
+pub(in crate::prove) use super::degree::bounds;
 use super::outcome::Outcome;
 use super::walk::Grid;
 
@@ -15,16 +16,6 @@ use super::walk::Grid;
 const SPINE: [i64; 21] = [
     0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10,
 ];
-
-/// 两侧逐变量的次数上界。
-pub(in crate::prove) fn bounds(left: &PExpr, right: &PExpr) -> Option<Degs> {
-    let (lhs, rhs) = (degs(left)?, degs(right)?);
-    let mut out = [0; VAR_COUNT];
-    for (slot, (&a, &b)) in out.iter_mut().zip(lhs.iter().zip(rhs.iter())) {
-        *slot = a.max(b);
-    }
-    Some(out)
-}
 
 /// 网格点数 `Π(d_i + 1)`。超出取值列或预算就返回 `None`——那一档只能抽样。
 pub(in crate::prove) fn plan(degs: &Degs, budget: usize) -> Option<usize> {
@@ -66,9 +57,14 @@ fn exhaust(left: &PExpr, right: &PExpr, degs: &Degs, points: usize) -> Outcome {
         right,
         point: [0i64; VAR_COUNT],
         failed: 0,
+        usable: 0,
     };
     match grid.walk(&axes, &picks, 0) {
         Some(found) => Outcome::Refuted(found),
+        None if grid.usable == 0 => Outcome::Incomplete {
+            points,
+            failed: points,
+        },
         None if grid.failed == 0 => Outcome::Proved {
             points,
             degs: *degs,

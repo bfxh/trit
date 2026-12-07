@@ -177,17 +177,17 @@
   },
   {
     "name": "witness: 溢出点不计入失败",
-    "file": "crates/trit-cli/src/prove/witness/scan/walk.rs",
-    "old": "                    self.failed += 1;",
-    "new": "                    self.failed += 0;",
+    "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+    "old": "            self.failed += 1;\n            return None;",
+    "new": "            self.failed += 0;\n            return None;",
     "pkg": "trit-cli",
     "filter": "witness::scan::complete"
   },
   {
     "name": "witness: 次数相乘按 max 算",
-    "file": "crates/trit-cli/src/prove/witness/scan/degree.rs",
-    "old": "                *slot = a.saturating_add(b);",
-    "new": "                *slot = a.max(b);",
+    "file": "crates/trit-cli/src/prove/witness/scan/cross.rs",
+    "old": "        *slot = x.saturating_add(y);",
+    "new": "        *slot = x.max(y);",
     "pkg": "trit-cli",
     "filter": "witness::scan::complete"
   },
@@ -206,5 +206,29 @@
     "new": "    let budget = if deep { DEEP_POINTS } else { DEFAULT_POINTS };",
     "pkg": "trit-cli",
     "filter": "the_point_budget_knob_decides_beyond_the_deep_tier"
+  },
+  {
+    "name": "witness: 分母全零也判成恒等",
+    "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+    "old": "        None if grid.usable == 0 => Outcome::Incomplete {",
+    "new": "        None if grid.usable == usize::MAX => Outcome::Incomplete {",
+    "pkg": "trit-cli",
+    "filter": "a_vanishing_denominator_is_refused"
+  },
+  {
+    "name": "witness: 有定义的点不计数",
+    "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+    "old": "        self.usable += usize::from(defined);",
+    "new": "        self.usable += 0;",
+    "pkg": "trit-cli",
+    "filter": "a_cancelled_factor_leaves_no_doubt"
+  },
+  {
+    "name": "witness: 反例不查分母就报",
+    "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+    "old": "            Some(false) if defined => Some(Witness::at(self.point, a, b)),",
+    "new": "            Some(false) => Some(Witness::at(self.point, a, b)),",
+    "pkg": "trit-cli",
+    "filter": "a_fractional_counterexample_is_reported"
   }
 ]

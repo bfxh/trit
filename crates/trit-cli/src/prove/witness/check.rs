@@ -2,11 +2,12 @@
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
-use trit_mdd::{VAR_COUNT, Var};
+use trit_mdd::VAR_COUNT;
 
 use super::super::report;
+use super::Witness;
 use super::eval;
-use super::point::point_from_json;
+use super::point::{point_from_json, render_point};
 use super::scan::{self, Outcome};
 use crate::output::Format;
 use crate::prove::PExpr;
@@ -31,17 +32,14 @@ pub(crate) fn check_witness(
 /// 反例只要代入能复算就行——这一层不信任「当初怎么找到这个点」。
 fn check_refuted(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result<()> {
     let point = point_from_json(&value["counterexample"]["point"])?;
-    let left = eval(lhs, &point).context("代入左侧失败（溢出、除零或除不尽）")?;
-    let right = eval(rhs, &point).context("代入右侧失败（溢出、除零或除不尽）")?;
-    if left == right {
-        let shown: Vec<String> = (0..point.len())
-            .filter(|&axis| axis < 3 || point[axis] != 0)
-            .map(|axis| format!("{}={}", Var(axis as u8).name(), point[axis]))
-            .collect();
-        bail!(
-            "证书声称反例，但代入 {} 后两侧都等于 {left}",
-            shown.join(", ")
-        );
+    let left = eval(lhs, &point).context("代入左侧失败（溢出）")?;
+    let right = eval(rhs, &point).context("代入右侧失败（溢出）")?;
+    if left.den == 0 || right.den == 0 {
+        bail!("反例点落在分母零点上，两侧没有定义");
+    }
+    if left.same(&right) != Some(false) {
+        let shown = render_point(&Witness::at(point, left, right), lhs, rhs);
+        bail!("证书声称反例，但代入 {shown} 后两侧都等于 {left}");
     }
     let recorded = &value["counterexample"];
     if recorded["lhs"].as_str() != Some(&left.to_string())
@@ -59,7 +57,7 @@ fn check_grid(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result
     let certificate = &value["certificate"];
     let recorded = degs_from_json(&certificate["degs"])?;
     let points = usize::try_from(certificate["points"].as_u64().context("证书缺少 points")?)?;
-    let truth = scan::bounds(lhs, rhs).context("这式子含除法，没有次数上界，完备网格不成立")?;
+    let truth = scan::bounds(lhs, rhs).context("次数上界算不出来（树太深或越界）")?;
     if truth != recorded {
         bail!("证书里的次数 {recorded:?} 与复算出的上界 {truth:?} 不一致");
     }
@@ -69,7 +67,7 @@ fn check_grid(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result
             bail!("证书声称网格穷举过，但点 {:?} 上两侧不等", found.point)
         }
         Some(Outcome::Incomplete { failed, .. }) => {
-            bail!("网格有 {failed} 点求值溢出，穷举不成立")
+            bail!("网格有 {failed} 点算不出可信数值，穷举不成立")
         }
         _ => bail!("证书里的点数与次数算出来的网格不一致"),
     }
@@ -82,8 +80,8 @@ fn degs_from_json(value: &Value) -> Result<[u32; VAR_COUNT]> {
     }
     let mut out = [0u32; VAR_COUNT];
     for (slot, item) in out.iter_mut().zip(list) {
-        let number = item.as_u64().context("certificate.degs 应为整数")?;
-        *slot = u32::try_from(number).context("certificate.degs 超出 u32")?;
+        *slot = u32::try_from(item.as_u64().context("certificate.degs 应为整数")?)
+            .context("certificate.degs 超出 u32")?;
     }
     Ok(out)
 }
