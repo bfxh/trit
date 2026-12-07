@@ -1557,8 +1557,6 @@ def self_test() -> int:
 
         # 四b、`--files` 的覆盖口径：改动源码必须有条目；tests / EXEMPT / 已删文件不逼。
         (root / "crates" / "real" / "src" / "new_file.rs").write_text("pub fn g() {}\n", encoding="utf-8")
-        (root / "crates" / "real" / "tests").mkdir()
-        (root / "crates" / "real" / "tests" / "wire.rs").write_text("#[test]\nfn t() {}\n", encoding="utf-8")
         fake = [{"name": "m", "pkg": "real", "file": "crates/real/src/lib.rs", "old": "1", "new": "2"}]
         fake_py = [{"name": "py", "pkg": "scripts/gate.py", "file": "scripts/gate.py",
                     "old": "x = 1", "new": "x = 2"}]
