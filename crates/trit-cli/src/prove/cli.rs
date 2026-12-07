@@ -10,10 +10,8 @@ use crate::output::Format;
 /// `trit prove` 的参数。
 #[derive(Debug, Args)]
 pub(crate) struct ProveArgs {
-    /// 左侧表达式，例如 `(x+1)^2`。`--check` 时可省略。
     #[arg(allow_hyphen_values = true)]
     pub(crate) left: Option<String>,
-    /// 右侧表达式，例如 `x^2+2*x+1`。`--check` 时可省略。
     #[arg(allow_hyphen_values = true)]
     pub(crate) right: Option<String>,
     /// 用 `GF(2^k)[x]` 后端。
@@ -28,9 +26,11 @@ pub(crate) struct ProveArgs {
     /// 用 `Z/nZ[x,y,z,…]` 后端：每步取模，所以不会像 `--int` 那样溢出。
     #[arg(long = "mod-n", alias = "zn", value_name = "N", conflicts_with_all = ["gf2", "int"])]
     pub(crate) mod_n: Option<u64>,
-    /// 只跑赋值反例搜索：代小整数，命中即证伪，不展开。
+    /// 只跑赋值反例搜索：代小整数，命中即证伪，不展开。`--witness-deep` 让深扫覆盖所有变量。
     #[arg(long, conflicts_with_all = ["gf2", "gf3", "int", "mod_n"])]
     pub(crate) witness: bool,
+    #[arg(long = "witness-deep", requires = "witness")]
+    pub(crate) witness_deep: bool,
     #[command(flatten)]
     pub(crate) gf2_args: Gf2Args,
     #[command(flatten)]
