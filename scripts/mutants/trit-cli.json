@@ -113,9 +113,9 @@
   },
   {
     "name": "witness: 显式后端未命中仍退出 0",
-    "file": "crates/trit-cli/src/prove/witness/emit.rs",
-    "old": "    let _ = writeln!(text, \"  提示：抽样不等于证明；换 --int 或默认流水线继续\");\n    emit(&json, &text, opts)?;\n    std::process::exit(1)",
-    "new": "    let _ = writeln!(text, \"  提示：抽样不等于证明；换 --int 或默认流水线继续\");\n    emit(&json, &text, opts)?;\n    std::process::exit(0)",
+    "file": "crates/trit-cli/src/prove/witness/missed.rs",
+    "old": "    std::process::exit(1)",
+    "new": "    std::process::exit(0)",
     "pkg": "trit-cli",
     "filter": "explicit_witness_reports_unknown_when_samples_agree"
   },
@@ -153,7 +153,7 @@
   },
   {
     "name": "witness: 宽扫只扫前四个变量",
-    "file": "crates/trit-cli/src/prove/witness/scan.rs",
+    "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
     "old": "    let wide = &all[..all.len().min(WIDE_MAX_AXES)];",
     "new": "    let wide = &all[..all.len().min(4)];",
     "pkg": "trit-cli",
@@ -161,10 +161,42 @@
   },
   {
     "name": "witness: --witness-deep 被忽略",
-    "file": "crates/trit-cli/src/prove/witness/scan.rs",
+    "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
     "old": "    let near = if deep {",
     "new": "    let near = if false {",
     "pkg": "trit-cli",
     "filter": "witness::scan"
+  },
+  {
+    "name": "witness: 完备网格边长取成次数",
+    "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+    "old": ".map(|&axis| &SPINE[..=degs[axis] as usize])",
+    "new": ".map(|&axis| &SPINE[..degs[axis] as usize])",
+    "pkg": "trit-cli",
+    "filter": "witness::scan::complete"
+  },
+  {
+    "name": "witness: 溢出点不计入失败",
+    "file": "crates/trit-cli/src/prove/witness/scan/walk.rs",
+    "old": "                    self.failed += 1;",
+    "new": "                    self.failed += 0;",
+    "pkg": "trit-cli",
+    "filter": "witness::scan::complete"
+  },
+  {
+    "name": "witness: 次数相乘按 max 算",
+    "file": "crates/trit-cli/src/prove/witness/scan/degree.rs",
+    "old": "                *slot = a.saturating_add(b);",
+    "new": "                *slot = a.max(b);",
+    "pkg": "trit-cli",
+    "filter": "witness::scan::complete"
+  },
+  {
+    "name": "witness: --witness-deep 不放宽网格预算",
+    "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
+    "old": "    let budget = if deep { DEEP_POINTS } else { DEFAULT_POINTS };",
+    "new": "    let budget = if false { DEEP_POINTS } else { DEFAULT_POINTS };",
+    "pkg": "trit-cli",
+    "filter": "deep_budget_decides_what_the_default_cannot"
   }
 ]
