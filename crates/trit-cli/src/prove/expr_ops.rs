@@ -4,6 +4,7 @@
 //! `impl` 块放在哪个模块都不影响调用方，所以这边只管加方法。
 
 use super::ast::PExpr;
+use trit_mdd::VAR_COUNT;
 
 fn add(lhs: PExpr, rhs: PExpr) -> PExpr {
     PExpr::Add(Box::new(lhs), Box::new(rhs))
@@ -19,7 +20,7 @@ fn one() -> PExpr {
 
 impl PExpr {
     /// 递归收集出现的变量。
-    pub(crate) fn collect_vars(&self, found: &mut [bool; 3]) {
+    pub(crate) fn collect_vars(&self, found: &mut [bool; VAR_COUNT]) {
         match self {
             Self::Const(_) => {}
             Self::Var(var) => {
@@ -44,7 +45,7 @@ impl PExpr {
     /// 用途是提前拒绝明显过大的式子，不是精确计数——真正的兜底在
     /// `trit_mdd` 里的项数上限。
     pub(crate) fn terms_upper(&self) -> usize {
-        let mut found = [false; 3];
+        let mut found = [false; VAR_COUNT];
         self.collect_vars(&mut found);
         let vars = found.iter().filter(|&&seen| seen).count();
         usize::try_from(self.pairings_rec(vars).0).unwrap_or(usize::MAX)
@@ -101,43 +102,5 @@ pub(crate) fn is_one(expr: &PExpr) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use trit_mdd::Var;
-
-    #[test]
-    fn to_fraction_moves_division_to_the_denominator() {
-        // `(x+1)/2` 的分母是 `1*2`，不化简；只要不是 1 就说明除法被搬到了分母上。
-        let expr = PExpr::Div(
-            Box::new(add(PExpr::Var(Var::X), one())),
-            Box::new(PExpr::Const(2)),
-        );
-        let (num, den) = to_fraction(&expr);
-        assert!(!is_one(&den), "分母不应被压成 1");
-        assert!(!is_one(&num));
-    }
-
-    #[test]
-    fn terms_upper_estimates_expansion() {
-        let base = PExpr::Add(Box::new(PExpr::Var(Var::X)), Box::new(PExpr::Const(1)));
-        let expr = PExpr::Pow(Box::new(base), 1000);
-        assert_eq!(expr.terms_upper(), 1001);
-    }
-
-    #[test]
-    fn terms_upper_adds_up_instead_of_repricing_by_total_degree() {
-        // (x+y+z)^10 有 C(12,2)=66 项；再加一个常数项就是 67。按整体次数套
-        // C(d+v,v) 会给 286——多出来的 219 项只是因为表达式不再齐次。
-        let sum3 = PExpr::Add(
-            Box::new(PExpr::Add(
-                Box::new(PExpr::Var(Var::X)),
-                Box::new(PExpr::Var(Var::Y)),
-            )),
-            Box::new(PExpr::Var(Var::Z)),
-        );
-        let pow = PExpr::Pow(Box::new(sum3), 10);
-        assert_eq!(pow.terms_upper(), 66);
-        let shifted = PExpr::Add(Box::new(pow), Box::new(PExpr::Const(1)));
-        assert_eq!(shifted.terms_upper(), 67);
-    }
-}
+#[path = "expr_ops_tests.rs"]
+mod tests;

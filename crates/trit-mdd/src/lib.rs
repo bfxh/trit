@@ -1,5 +1,4 @@
 //! 多进制验证引擎：MDD 判定 + 多模数残数 + 可复核证书。
-//!
 //! # 为什么是「多进制」
 //!
 //! 双导轨 BDD 把每个三值变量摊成两根布尔导轨，判定等价时要额外维护
@@ -11,7 +10,6 @@
 //! 3. **反例免费**：差集图取一条路径就是反例，逐层展开回全局赋值。
 //!
 //! 算术恒等式走四条路：[`residue`] / [`gf2`] / [`modpoly`] 是模运算，[`multipoly`] 是整数展开。
-//!
 //! # 证书
 //!
 //! [`prove_equiv`] 只在能交出可复核证书时才说 `Proven`（小变量域穷举表）；否则报 `Unknown`。
@@ -33,6 +31,7 @@ pub mod mdd;
 pub mod modpoly;
 pub mod multipoly;
 pub mod residue;
+pub mod term;
 mod witness;
 
 pub use cert::{
@@ -50,8 +49,9 @@ pub use gf2::{DEFAULT_MODULI, Gf2, Gf2Error, Plan2, Poly2};
 pub use intexpr::{IntExpr, IntVerdict, prove_int_identity, variables};
 pub use mdd::{BinOp, Mdd, MddError, NodeId};
 pub use modpoly::{ModError, ModPoly, expand};
-pub use multipoly::{IntOverflow, MultiPoly, Term, Var, fmt_term};
+pub use multipoly::{IntOverflow, MultiPoly};
 pub use residue::{ModulusPlan, Poly, ResidueError};
+pub use term::{Term, VAR_COUNT, Var, fmt_term, term_axes};
 
 use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;

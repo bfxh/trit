@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::intexpr::IntExpr;
-use crate::multipoly::{Term, Var, fmt_term};
+use crate::term::{Term, VAR_COUNT, Var, fmt_term};
 
 /// 项数上限：`(x+y+z)^100` 是 5151 项，`^1000` 是 50 万项；再往上没有实际意义。
 const MAX_TERMS: usize = 2_000_000;
@@ -54,7 +54,7 @@ impl fmt::Display for ModPoly {
         }
         let mut first = true;
         for (term, coeff) in self.terms.iter().rev() {
-            let body = if *term == [0, 0, 0] {
+            let body = if *term == [0; VAR_COUNT] {
                 coeff.to_string()
             } else if *coeff == 1 {
                 fmt_term(term)
@@ -88,14 +88,14 @@ impl ModPoly {
         let mut poly = Self::new(modulus)?;
         let reduced = value.rem_euclid(i128::from(modulus)) as u64;
         if reduced != 0 {
-            poly.terms.insert([0, 0, 0], reduced);
+            poly.terms.insert([0; VAR_COUNT], reduced);
         }
         Ok(poly)
     }
 
     pub fn var(modulus: u64, var: Var) -> Result<Self, ModError> {
         let mut poly = Self::new(modulus)?;
-        let mut term: Term = [0; 3];
+        let mut term: Term = [0; VAR_COUNT];
         term[usize::from(var.0)] = 1;
         poly.terms.insert(term, 1);
         Ok(poly)
@@ -160,8 +160,8 @@ impl ModPoly {
         let mut out = Self::new(self.modulus)?;
         for (&left_term, &left_coeff) in &self.terms {
             for (&right_term, &right_coeff) in &other.terms {
-                let mut term: Term = [0; 3];
-                for index in 0..3 {
+                let mut term: Term = [0; VAR_COUNT];
+                for index in 0..VAR_COUNT {
                     term[index] = left_term[index]
                         .checked_add(right_term[index])
                         .ok_or(ModError::ExponentOverflow { term: left_term })?;
@@ -264,7 +264,7 @@ mod tests {
                 .expect("小规模"),
         );
         assert!(lhs.first_difference(&rhs).is_none());
-        assert_eq!(lhs.coeff(&[1, 0, 0]), 2);
+        assert_eq!(lhs.coeff(&[1, 0, 0, 0, 0, 0, 0, 0]), 2);
     }
 
     #[test]
@@ -280,7 +280,10 @@ mod tests {
         // 同一个式子在 Z/3Z 上不成立：系数 2 不是 0。
         let lhs = plus(x(3), one(3)).pow(2).expect("小规模");
         let rhs = plus(x(3).pow(2).expect("小规模"), one(3));
-        assert_eq!(lhs.first_difference(&rhs), Some(([1, 0, 0], 2, 0)));
+        assert_eq!(
+            lhs.first_difference(&rhs),
+            Some(([1, 0, 0, 0, 0, 0, 0, 0], 2, 0))
+        );
     }
 
     #[test]
@@ -295,15 +298,13 @@ mod tests {
     fn negative_constants_are_normalized() {
         // -1 在 Z/5Z 上是 4。
         let minus_one = ModPoly::constant(5, -1).expect("合法");
-        assert_eq!(minus_one.coeff(&[0, 0, 0]), 4);
+        assert_eq!(minus_one.coeff(&[0; VAR_COUNT]), 4);
     }
-
     #[test]
     fn bad_modulus_is_rejected() {
         assert_eq!(ModPoly::constant(1, 1), Err(ModError::BadModulus(1)));
         assert_eq!(ModPoly::constant(0, 1), Err(ModError::BadModulus(0)));
     }
-
     #[test]
     fn composite_modulus_still_judges() {
         // Z/4Z 不是域，但恒等式判定照样成立：(x+2)^2 = x^2 + 4x + 4 ≡ x^2。
@@ -313,7 +314,6 @@ mod tests {
         let rhs = x(4).pow(2).expect("小规模");
         assert!(lhs.first_difference(&rhs).is_none());
     }
-
     #[test]
     fn zero_coefficients_are_dropped() {
         // x - x = 0：项表里不该留下一个系数为 0 的键。

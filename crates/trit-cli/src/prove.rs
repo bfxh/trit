@@ -30,6 +30,7 @@ mod int;
 mod limits;
 mod modn;
 mod source;
+mod warn;
 mod witness;
 mod zcheck;
 pub(crate) use ast::PExpr;
@@ -49,6 +50,10 @@ pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
     let (Some(left), Some(right)) = (&args.left, &args.right) else {
         bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>");
     };
+    // 显式后端不设上界：那是用户点名的路径，挡掉等于拿走能力；只在超界时提醒一句。
+    if args.int || args.mod_n.is_some() || args.gf2 || args.gf3 {
+        warn::oversized(left, right);
+    }
     if args.int {
         int::run_int(left, right, args)
     } else if let Some(modulus) = args.mod_n {
@@ -398,11 +403,9 @@ fn poly3_json_list(polys: &[Poly]) -> Value {
 fn poly2_to_json(poly: &Poly2) -> Value {
     json!(poly.coeffs())
 }
-
 fn poly2_json_list(polys: &[Poly2]) -> Value {
     Value::Array(polys.iter().map(poly2_to_json).collect())
 }
-
 pub(super) fn poly3_from_json(value: &Value) -> Result<Poly> {
     let array = value.as_array().context("多项式系数应为数组")?;
     let mut coeffs = Vec::with_capacity(array.len());
@@ -412,12 +415,10 @@ pub(super) fn poly3_from_json(value: &Value) -> Result<Poly> {
     }
     Poly::from_coeffs(&coeffs).context("GF(3) 多项式系数非法")
 }
-
 pub(super) fn poly3_from_json_list(value: &Value) -> Result<Vec<Poly>> {
     let array = value.as_array().context("模数/余式表应为数组")?;
     array.iter().map(poly3_from_json).collect()
 }
-
 pub(super) fn poly2_from_json(field: Gf2, value: &Value) -> Result<Poly2> {
     let array = value.as_array().context("多项式系数应为数组")?;
     let mut coeffs = Vec::with_capacity(array.len());
@@ -427,7 +428,6 @@ pub(super) fn poly2_from_json(field: Gf2, value: &Value) -> Result<Poly2> {
     }
     Poly2::from_coeffs(field, &coeffs).context("GF(2^k) 多项式系数非法")
 }
-
 pub(super) fn poly2_from_json_list(field: Gf2, value: &Value) -> Result<Vec<Poly2>> {
     let array = value.as_array().context("模数/余式表应为数组")?;
     array
@@ -435,7 +435,6 @@ pub(super) fn poly2_from_json_list(field: Gf2, value: &Value) -> Result<Vec<Poly
         .map(|item| poly2_from_json(field, item))
         .collect()
 }
-
 fn emit(value: &Value, text: &str, opts: &ProveArgs) -> Result<()> {
     let rendered = serde_json::to_string_pretty(value)?;
     if let Some(path) = &opts.cert {

@@ -2,14 +2,14 @@
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
-use trit_mdd::{ModPoly, Term};
+use trit_mdd::{ModPoly, Term, VAR_COUNT};
 
 pub(super) fn term_from_json(value: &Value) -> Result<Term> {
-    let array = value.as_array().context("项应为 [x, y, z]")?;
-    if array.len() != 3 {
-        bail!("项必须是三个指数，收到 {}", array.len());
+    let array = value.as_array().context("项应为指数数组")?;
+    if array.len() > VAR_COUNT {
+        bail!("项最多 {VAR_COUNT} 个指数，收到 {}", array.len());
     }
-    let mut term: Term = [0; 3];
+    let mut term: Term = [0; VAR_COUNT];
     for (index, item) in array.iter().enumerate() {
         term[index] =
             u16::try_from(item.as_u64().context("指数应为非负整数")?).context("指数超出 u16")?;

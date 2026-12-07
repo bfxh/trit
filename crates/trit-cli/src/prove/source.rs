@@ -116,16 +116,23 @@ impl SourceParser<'_> {
                 self.depth -= 1;
                 Ok(inner)
             }
-            Some(byte) if matches!(byte.to_ascii_lowercase(), b'x' | b'y' | b'z') => {
+            Some(byte) if byte.is_ascii_alphabetic() => {
+                let Some(var) = Var::from_name(byte.to_ascii_lowercase()) else {
+                    bail!(
+                        "无法识别的变量 {:?}（位置 {}）；变量只支持 x、y、z、w、u、v、p、q",
+                        byte as char,
+                        self.pos
+                    );
+                };
                 self.pos += 1;
-                Ok(PExpr::Var(match byte.to_ascii_lowercase() {
-                    b'x' => Var::X,
-                    b'y' => Var::Y,
-                    _ => Var::Z,
-                }))
+                Ok(PExpr::Var(var))
             }
             Some(byte) if byte.is_ascii_digit() => self.number(),
-            Some(byte) => bail!("无法识别的字符 {:?}（位置 {}）", byte as char, self.pos),
+            Some(byte) => bail!(
+                "无法识别的字符 {:?}（位置 {}）；变量只支持 x、y、z、w、u、v、p、q",
+                byte as char,
+                self.pos
+            ),
             None => bail!("表达式意外结束"),
         }
     }
@@ -214,51 +221,5 @@ pub(super) fn to_poly2(expr: &PExpr, field: Gf2) -> Result<Poly2Expr> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::prove::PExpr;
-
-    #[test]
-    fn parses_operator_precedence() {
-        let expr = parse_source("x + 2 * x^2").unwrap();
-        assert_eq!(
-            expr,
-            PExpr::Add(
-                Box::new(PExpr::Var(Var::X)),
-                Box::new(PExpr::Mul(
-                    Box::new(PExpr::Const(2)),
-                    Box::new(PExpr::Pow(Box::new(PExpr::Var(Var::X)), 2)),
-                )),
-            )
-        );
-    }
-
-    #[test]
-    fn minus_binds_looser_than_pow() {
-        let expr = parse_source("-x^2").unwrap();
-        assert_eq!(
-            expr,
-            PExpr::Neg(Box::new(PExpr::Pow(Box::new(PExpr::Var(Var::X)), 2)))
-        );
-    }
-
-    #[test]
-    fn hex_constants_parse() {
-        assert_eq!(parse_source("0x11b").unwrap(), PExpr::Const(0x11b));
-    }
-
-    #[test]
-    fn trailing_garbage_is_rejected() {
-        assert!(parse_source("x +").is_err());
-        assert!(parse_source("(x+1").is_err());
-    }
-
-    #[test]
-    fn gf3_normalizes_constants_to_balanced_ternary() {
-        assert_eq!(norm3(2), -1, "2 与 -1 在 GF(3) 里是同一个元素");
-        assert_eq!(norm3(5), -1);
-        assert_eq!(norm3(-1), -1);
-        assert_eq!(norm3(-3), 0);
-        assert_eq!(norm3(4), 1);
-    }
-}
+#[path = "source_tests.rs"]
+mod tests;

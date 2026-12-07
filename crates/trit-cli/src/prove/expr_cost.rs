@@ -5,11 +5,11 @@
 //! 这里沿表达式树累加每一步的 `|lhs| * |rhs|`，并用组合上界把每一步的项数压住。
 
 use super::ast::PExpr;
-
+use trit_mdd::VAR_COUNT;
 impl PExpr {
     /// 把它展开成最简式要做的项配对次数上界。release 实测约 `1e7` 次/秒。
     pub(crate) fn pairings_upper(&self) -> u128 {
-        let mut found = [false; 3];
+        let mut found = [false; VAR_COUNT];
         self.collect_vars(&mut found);
         let vars = found.iter().filter(|&&seen| seen).count();
         self.pairings_rec(vars).3
