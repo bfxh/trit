@@ -2587,6 +2587,10 @@
       "lines": 470
     },
     {
+      "file": "crates/trit-eval/tests/eval_semantics.rs",
+      "lines": 425
+    },
+    {
       "file": "crates/trit-eval/tests/properties.rs",
       "lines": 149
     },
@@ -3157,6 +3161,10 @@
     {
       "file": "crates/trit-graph/tests/classifier_guards.rs",
       "lines": 173
+    },
+    {
+      "file": "crates/trit-graph/tests/graph_props.rs",
+      "lines": 597
     },
     {
       "file": "crates/trit-graph/tests/score_state.rs",
@@ -3748,7 +3756,11 @@
     },
     {
       "file": "crates/trit-machines/src/vm.rs",
-      "lines": 320
+      "lines": 203
+    },
+    {
+      "file": "crates/trit-machines/src/vm_tests.rs",
+      "lines": 293
     },
     {
       "file": "crates/trit-machines/tests/cli.rs",
@@ -4135,6 +4147,10 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/tests/ops_numeric.rs",
+      "lines": 564
+    },
+    {
       "file": "crates/trit-ops/tests/quant_errors.rs",
       "lines": 48
     },
@@ -4260,7 +4276,11 @@
     },
     {
       "file": "crates/trit-orch/src/claim/core.rs",
-      "lines": 445
+      "lines": 418
+    },
+    {
+      "file": "crates/trit-orch/src/claim/core/paths.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-orch/src/context.rs",
@@ -4723,6 +4743,10 @@
       "lines": 43
     },
     {
+      "file": "crates/trit-orch/tests/claim_edges.rs",
+      "lines": 266
+    },
+    {
       "file": "crates/trit-orch/tests/claim_gate_parity.rs",
       "lines": 125
     },
@@ -4847,6 +4871,10 @@
       "lines": 39
     },
     {
+      "file": "crates/trit-orch/tests/lifecycle.rs",
+      "lines": 231
+    },
+    {
       "file": "crates/trit-orch/tests/obligations.rs",
       "lines": 2
     },
@@ -4857,6 +4885,10 @@
     {
       "file": "crates/trit-orch/tests/patch.rs",
       "lines": 318
+    },
+    {
+      "file": "crates/trit-orch/tests/plan_matrix.rs",
+      "lines": 150
     },
     {
       "file": "crates/trit-orch/tests/progress.rs",
