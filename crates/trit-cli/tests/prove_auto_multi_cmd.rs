@@ -17,13 +17,12 @@ fn auto_promotes_expansion_overflow_to_integer_identity() {
 }
 
 #[test]
-fn auto_falls_back_when_three_moduli_are_still_too_small() {
-    // 115 次：2·3^115 约 1.5e55 已经越过 1.2e55，只能报模下相等。
+fn auto_escalates_to_four_moduli_when_three_are_too_small() {
+    // 115 次：三模乘积 1.2e55 不够（界 1.5e55），第四个模数把乘积撑到 2.8e73。
     let (stdout, stderr, code) = bin::run(&["prove", "(x+y+z)^115", "(z+y+x)^115"]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
-    assert!(stdout.contains(THREE), "{stdout}");
-    assert!(stdout.contains("不是整数恒等"), "{stdout}");
-    assert!(stdout.contains("kind=modn-multi"), "{stdout}");
+    assert!(stdout.contains("4 个模数"), "{stdout}");
+    assert!(stdout.contains("所以这就是整数恒等"), "{stdout}");
 }
 
 #[test]

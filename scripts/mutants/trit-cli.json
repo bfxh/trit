@@ -328,10 +328,10 @@
     "filter": "magnitude_reads_the_top_limb_first"
   },
   {
-    "name": "auto/multi: 坏模数也当证成收下",
-    "file": "crates/trit-cli/src/prove/auto/multi.rs",
-    "old": "        if !matches!(judged.verdict, ModVerdict::Proven) {\n            return Ok(false);\n        }",
-    "new": "        if matches!(judged.verdict, ModVerdict::Proven) {\n            return Ok(false);\n        }",
+    "name": "auto/multi: 模数判定结论用反",
+    "file": "crates/trit-cli/src/prove/auto/multi/promote.rs",
+    "old": "    if first_bad.is_some() {",
+    "new": "    if first_bad.is_none() {",
     "pkg": "trit-cli",
     "filter": "auto_promotes_expansion_overflow_to_integer_identity"
   },
@@ -406,5 +406,21 @@
     "new": "            return Ok((Vec::new(), Some(moduli[0])));",
     "pkg": "trit-cli",
     "filter": "the_first_failing_modulus_is_the_lowest_index"
+  },
+  {
+    "name": "auto/multi: 补模数时索引写死",
+    "file": "crates/trit-cli/src/prove/auto/multi/promote.rs",
+    "old": "        match COMPANIONS.get(moduli.len() - 1) {",
+    "new": "        match COMPANIONS.get(0) {",
+    "pkg": "trit-cli",
+    "filter": "four_moduli_are_the_ceiling"
+  },
+  {
+    "name": "auto/multi: 第四个模数和第三个重复",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213693967,",
+    "new": "    2305843009213693955,",
+    "pkg": "trit-cli",
+    "filter": "four_moduli_are_the_ceiling"
   }
 ]
