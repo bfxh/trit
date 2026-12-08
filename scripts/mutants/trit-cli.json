@@ -438,5 +438,13 @@
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
     "filter": "auto_escalates_to_six_moduli"
+  },
+  {
+    "name": "modn/cert_multi: 复核套用生成的项数上限，复算表被截空",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
+    "old": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, None)?;",
+    "new": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
+    "pkg": "trit-cli",
+    "filter": "multi_certificate_check_recomputes_the_bound"
   }
 ]
