@@ -2647,6 +2647,54 @@
       "lines": 149
     },
     {
+      "file": "crates/trit-evidence/src/claim.rs",
+      "lines": 52
+    },
+    {
+      "file": "crates/trit-evidence/src/consensus.rs",
+      "lines": 196
+    },
+    {
+      "file": "crates/trit-evidence/src/coverage.rs",
+      "lines": 122
+    },
+    {
+      "file": "crates/trit-evidence/src/junk.rs",
+      "lines": 154
+    },
+    {
+      "file": "crates/trit-evidence/src/lib.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-evidence/src/provenance.rs",
+      "lines": 143
+    },
+    {
+      "file": "crates/trit-evidence/tests/coverage.rs",
+      "lines": 104
+    },
+    {
+      "file": "crates/trit-evidence/tests/junk.rs",
+      "lines": 98
+    },
+    {
+      "file": "crates/trit-evidence/tests/oracle.rs",
+      "lines": 291
+    },
+    {
+      "file": "crates/trit-evidence/tests/perf.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-evidence/tests/properties.rs",
+      "lines": 153
+    },
+    {
+      "file": "crates/trit-evidence/tests/provenance.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-export/src/bin/gguf_verify.rs",
       "lines": 454
     },
