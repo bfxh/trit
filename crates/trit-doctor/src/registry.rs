@@ -279,11 +279,11 @@ mod tests {
         let dir = std::env::temp_dir().join("trit-doctor-registry-test");
         let _ = fs::create_dir_all(dir.join(".agent/checks"));
         let text = r#"[{"id":"C001","kind":"cmd","run":"definitely-missing-cmd"}]"#;
-        trit_fsguard::save::write(&dir.join(".agent/checks/registry.json"), text, "测试夹具").unwrap();
+        trit_fsguard::save::write(&dir.join(".agent/checks/registry.json"), text, "测试夹具")
+            .unwrap();
         let doc = load(&dir).expect("bare array accepted");
         assert!(doc.ids.contains("C001"));
-        let face = face_registry(&dir, Some(&doc));
-        assert_eq!(face.status, Status::Warn);
+        assert_eq!(face_registry(&dir, Some(&doc)).status, Status::Warn);
         let _ = fs::remove_dir_all(&dir);
     }
 }

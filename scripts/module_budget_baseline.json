@@ -2548,7 +2548,11 @@
     },
     {
       "file": "crates/trit-doctor/src/lib.rs",
-      "lines": 96
+      "lines": 61
+    },
+    {
+      "file": "crates/trit-doctor/src/lib_tests.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-doctor/src/main.rs",
