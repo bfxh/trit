@@ -1,12 +1,5 @@
-//! 位并行真值表（M3）：每轮同时算 64 组赋值。
-//!
-//! 行序与产物约定必须和标量路径一致：**code 以 3 为基，第 i 位是第 i 个变量，
-//! 0→False、1→Unknown、2→True**（`trit-core::bits::Evaluator` 用的是 1↔2 对调的另一套，
-//! 所以这里不复用它，见 `row_order_is_code_base_three`）。
-//!
-//! 门级语义**不手写公式**：先从 `Algebra` 的方法里取出该门在 3×3 输入组合上的结果表，
-//! 再按最小项（minterm）把结果摊到 pos/neg 位平面上。这样 K3/Ł3/B3 三种语义
-//! 各算子（尤其 Ł3 的 t-norm 与蕴含）都不会被手写公式写错。
+//! 位并行真值表（M3）：每轮同时算 64 组赋值。行序与产物一致：code 以 3 为基，
+//! 0→False、1→Unknown、2→True；门级语义从 `Algebra` 的 3×3 结果表取，不手写公式。
 
 use std::collections::HashMap;
 
@@ -386,6 +379,10 @@ mod tests {
             rules.len()
         );
         let started = std::time::Instant::now();
+        let mut sink = std::io::sink();
+        crate::artifacts::write_truth_csv(&mut sink, &vars, &fast).unwrap();
+        let csv_sink_time = started.elapsed();
+        let started = std::time::Instant::now();
         let mut csv = Vec::new();
         crate::artifacts::write_truth_csv(&mut csv, &vars, &fast).unwrap();
         let csv_time = started.elapsed();
@@ -394,7 +391,7 @@ mod tests {
         crate::artifacts::write_lookup_c(&mut lookup, &vars, &fast, Algebra::Kleene).unwrap();
         let lookup_time = started.elapsed();
         trit_log::error!(
-            "12 vars: truth_csv {csv_time:?}（{} B）+ lookup.c {lookup_time:?}",
+            "12 vars: truth_csv render→sink {csv_sink_time:?} / render→Vec {csv_time:?}（{} B）+ lookup.c {lookup_time:?}",
             csv.len()
         );
     }

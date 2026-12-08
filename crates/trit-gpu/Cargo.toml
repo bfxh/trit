@@ -10,11 +10,11 @@ publish = false
 
 [features]
 default = []
-gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:half"]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:half", "dep:serde_json"]
 
 [dependencies]
 trit-log.workspace = true
-serde_json = "1.0.154"
+serde_json = { version = "1.0.154", optional = true }
 wgpu = { version = "30", optional = true }
 pollster = { version = "0.4", optional = true }
 bytemuck = { version = "1", features = ["derive"], optional = true }
@@ -57,6 +57,7 @@ trit-learn.workspace = true
 trit-capacity.workspace = true
 trit-simd = { path = "../trit-simd" }
 serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
 
 [[example]]
 name = "mask2_lab"

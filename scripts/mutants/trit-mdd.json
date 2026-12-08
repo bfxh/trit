@@ -1,0 +1,130 @@
+[
+ {
+  "name": "mdd: 差集退化成逐点相等",
+  "file": "crates/trit-mdd/src/mdd.rs",
+  "old": "        BinOp::Diff => Ternary::from_bool(a != b),",
+  "new": "        BinOp::Diff => Ternary::from_bool(a == b),",
+  "pkg": "trit-mdd",
+  "filter": "de_morgan_is_proven_with_a_recheckable_table_certificate"
+ },
+ {
+  "name": "mdd: 去掉唯一约简（小孩全同不抹层）",
+  "file": "crates/trit-mdd/src/mdd.rs",
+  "old": "        if let Some(&first) = children.first()\n            && children.iter().all(|&c| c == first)\n        {\n            return Ok(first);\n        }\n",
+  "new": "        // 约简被移除\n",
+  "pkg": "trit-mdd",
+  "filter": "de_morgan_is_proven_with_a_recheckable_table_certificate"
+ },
+ {
+  "name": "mdd: 展开层取 max 而不是 min",
+  "file": "crates/trit-mdd/src/mdd.rs",
+  "old": "                let level = la.min(lb);",
+  "new": "                let level = la.max(lb);",
+  "pkg": "trit-mdd",
+  "filter": "mdd_agrees_with_exhaustive_truth_tables"
+ },
+ {
+  "name": "residue: 求逆不按 gcd 常量归一",
+  "file": "crates/trit-mdd/src/residue.rs",
+  "old": "        s.mul(&g).rem(modulus).ok()",
+  "new": "        s.rem(modulus).ok()",
+  "pkg": "trit-mdd",
+  "filter": "crt_round_trips"
+ },
+ {
+  "name": "residue: 不可约判定放过有因子情形",
+  "file": "crates/trit-mdd/src/residue.rs",
+  "old": "            if g.degree() != Some(0) {\n                return false;\n            }",
+  "new": "            if false {\n                return false;\n            }",
+  "pkg": "trit-mdd",
+  "filter": "irreducibility_matches_hand_checks"
+ },
+ {
+  "name": "expr: Pow 的次数上界按底数算",
+  "file": "crates/trit-mdd/src/expr.rs",
+  "old": "            Self::Pow(base, exp) => base.degree_bound().saturating_mul(*exp),",
+  "new": "            Self::Pow(base, _) => base.degree_bound(),",
+  "pkg": "trit-mdd",
+  "filter": "degree_bound_is_structural"
+ },
+ {
+  "name": "cert: 次数上界少算一",
+  "file": "crates/trit-mdd/src/cert.rs",
+  "old": "    lhs.degree_bound().max(rhs.degree_bound()) + 1",
+  "new": "    lhs.degree_bound().max(rhs.degree_bound())",
+  "pkg": "trit-mdd",
+  "filter": "modulus_product_is_invisible_without_the_degree_bound"
+ },
+ {
+  "name": "cert: 跳过次数上界检查",
+  "file": "crates/trit-mdd/src/cert.rs",
+  "old": "    if have < need {\n        return Err(CertError::DegreeBound { need, have });\n    }",
+  "new": "    if false {\n        return Err(CertError::DegreeBound { need, have });\n    }",
+  "pkg": "trit-mdd",
+  "filter": "tampered_residue_certificate_is_rejected"
+ },
+ {
+  "name": "gf2: 乘法不回卷约简多项式",
+  "file": "crates/trit-mdd/src/gf2.rs",
+  "old": "            if carry {\n                left ^= low_modulus;\n            }",
+  "new": "            if false {\n                left ^= low_modulus;\n            }",
+  "pkg": "trit-mdd",
+  "filter": "aes_field_multiplication_matches_known_vectors"
+ },
+ {
+  "name": "gf2: 跳过互素校验",
+  "file": "crates/trit-mdd/src/gf2.rs",
+  "old": "                if Poly2::gcd(modulus, other)?.degree() != Some(0) {",
+  "new": "                if false {",
+  "pkg": "trit-mdd",
+  "filter": "plan_rejects_non_coprime_moduli"
+ },
+ {
+  "name": "expr2: 次数上界少算一",
+  "file": "crates/trit-mdd/src/expr2.rs",
+  "old": "    lhs.degree_bound().max(rhs.degree_bound()) + 1",
+  "new": "    lhs.degree_bound().max(rhs.degree_bound())",
+  "pkg": "trit-mdd",
+  "filter": "insufficient_degree_reports_unknown"
+ },
+ {
+  "name": "expr2: 证书检查不比余式表",
+  "file": "crates/trit-mdd/src/expr2.rs",
+  "old": "    if lhs_res != cert.lhs_res || rhs_res != cert.rhs_res {",
+  "new": "    if false {",
+  "pkg": "trit-mdd",
+  "filter": "tampered_certificate_is_rejected"
+ },
+ {
+  "name": "multipoly: 快速幂不跳最后一次平方",
+  "file": "crates/trit-mdd/src/multipoly.rs",
+  "old": "            if remaining > 0 {\n                square = square.mul(&square)?;\n            }",
+  "new": "            if true {\n                square = square.mul(&square)?;\n            }",
+  "pkg": "trit-mdd",
+  "filter": "pow_skips_pointless_last_square"
+ },
+ {
+  "name": "multipoly: 首个差异忽略较长一侧的尾部",
+  "file": "crates/trit-mdd/src/multipoly.rs",
+  "old": "    pub fn first_difference(&self, other: &Self) -> Option<(Term, i128, i128)> {\n        let keys: BTreeSet<&Term> = self.terms.keys().chain(other.terms.keys()).collect();",
+  "new": "    pub fn first_difference(&self, other: &Self) -> Option<(Term, i128, i128)> {\n        let keys: BTreeSet<&Term> = self.terms.keys().collect();",
+  "pkg": "trit-mdd",
+  "filter": "difference_locates_first_term"
+ },
+ {
+  "name": "modpoly: 乘法两处都不归一",
+  "file": "crates/trit-mdd/src/modpoly.rs",
+  "old": "                let product = (u128::from(left_coeff) * u128::from(right_coeff)) % modulus;\n                let sum = (u128::from(out.coeff(&term)) + product) % modulus;",
+  "new": "                let product = u128::from(left_coeff) * u128::from(right_coeff);\n                let sum = u128::from(out.coeff(&term)) + product;",
+  "pkg": "trit-mdd",
+  "filter": "frobenius_holds_mod_2"
+ },
+ {
+  "name": "modpoly: 减法当成加法",
+  "file": "crates/trit-mdd/src/modpoly.rs",
+  "old": "        self.add(&other.neg())",
+  "new": "        self.add(other)",
+  "pkg": "trit-mdd",
+  "filter": "zero_coefficients_are_dropped"
+ }
+]

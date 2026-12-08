@@ -204,7 +204,7 @@ impl MatNet {
             }
             let _ = writeln!(s);
         }
-        std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
+        trit_fsguard::save::write(path, &s, "材质网络")
     }
 
     pub fn load(path: &std::path::Path) -> Result<Self, String> {

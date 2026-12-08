@@ -73,6 +73,14 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # 发布/构建日志必须能回答“这次用的是哪版编译器”；Rust 更新策略见
+      # docs/engineering/RUST-UPDATES.md。
+      - name: Toolchain versions
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          rustc --version
+          cargo --version
+
       # 编译缓存：GHA 后端，跨 run 复用编译产物（与 rust-cache 互补：
       # 后者恢复 target 目录，前者在 target 缓存被淘汰/换 feature 组合时仍能命中）。
       # CARGO_INCREMENTAL=0 已在 job env，sccache 需要它才能缓存。
@@ -181,9 +189,40 @@ jobs:
           echo "::error::iverilog 安装失败：Linux 的 HDL 仿真测试会静默跳过，按测试面缩水处理（不降级）"
           exit 1
 
+      # `--all` 把所有包攒进一次 cargo-fmt 调用，Windows 上会撞 CreateProcess 的命令行上限，
+      # 报 os error 206（文件名或扩展名太长）。同一棵树逐包跑就是绿的，且覆盖面对等：
+      # scripts/self_update.py 的 fmt 门早就这么改了（changelog.d/1107），ci 这里跟上。
       - name: Check formatting
         if: steps.scope.outputs.only_docs != 'true'
-        run: cargo fmt --all -- --check
+        shell: bash
+        run: |
+          set -uo pipefail
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
+          meta="$RUNNER_TEMP/fmt-meta.json"
+          if ! cargo metadata --no-deps --format-version 1 >"$meta" 2>"$RUNNER_TEMP/fmt-meta.err"; then
+            echo "fmt: cargo metadata 失败"
+            cat "$RUNNER_TEMP/fmt-meta.err"
+            exit 1
+          fi
+          pkgs=$("$PY" -c 'import json,sys;print("\n".join(p["name"] for p in json.load(open(sys.argv[1],encoding="utf-8"))["packages"]))' "$meta" | tr -d '\r')
+          # 包列表拿不到就等于这道门空跑了 —— 宁可红，也不能静默变绿。
+          if [ -z "$pkgs" ]; then
+            echo "fmt: 拿不到包列表，门不能空跑"
+            exit 1
+          fi
+          fail=0
+          n=0
+          for p in $pkgs; do
+            n=$((n + 1))
+            cargo fmt -p "$p" -- --check || { echo "fmt 红：$p"; fail=1; }
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "fmt: $n 个包里有个红的"
+          else
+            echo "fmt: $n 个包全绿"
+          fi
+          exit $fail
 
       # args 为空 = 全量：非 PR、改到 workspace 级文件、闭包吃掉大半仓，都走这条路。
       - name: Clippy
@@ -350,6 +389,10 @@ jobs:
         run: python3 scripts/layers.py --self-test
       - name: Layers (every crate placed, dependencies point down)
         run: python3 scripts/layers.py
+      - name: Readme crates self-test (count / missing / publish=false / duplicate counterexamples)
+        run: python3 scripts/readme_crates.py --self-test
+      - name: Readme crates (stable-API table matches crates/ and publishable)
+        run: python3 scripts/readme_crates.py
       - name: Handoff snapshot self-test (sanitizer + missing-file counterexamples)
         run: python3 scripts/sync_handoff_snapshot.py --self-test
       - name: Tech collide self-test (positive + counterexamples)
@@ -375,6 +418,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Output write gate self-test (red on new bare writes)
+        run: python3 scripts/output_write_gate.py --self-test
+      - name: No new bare fs::write / File::create (ratchet)
+        run: python3 scripts/output_write_gate.py
       - name: Disk guard self-test (signal merge + size classes)
         run: python3 scripts/disk_guard.py --self-test
       # 观测轮：虚拟化层会把固态报成机械盘（WSL2 的 /dev/sdd 实测 rotational=1），

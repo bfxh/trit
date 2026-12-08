@@ -265,4 +265,52 @@ example : eval (ripplePairs Digit.Z
 example : eval (ripplePairs Digit.Z
     (List.zip [Digit.P, Digit.P, Digit.N] [Digit.N, Digit.P, Digit.N])) = -12 := by rfl
 
+/-! ## 单 trit 乘法与移位 -/
+
+/-- 移位引理：高位添零位即乘 3（小端下 `Z :: ds` 把整串抬一位）。 -/
+theorem eval_shift : ∀ ds : List Digit, eval (Digit.Z :: ds) = 3 * eval ds := by
+  intro ds
+  simp only [eval, Digit.val]
+  omega
+
+/-- 数字位乘法表：`{-1, 0, +1}` 对乘法封闭（单 trit 乘法天然无进位的根据）。 -/
+def Digit.mul : Digit → Digit → Digit
+  | .N, .N => .P   -- (−1)·(−1) = +1
+  | .N, .Z => .Z
+  | .N, .P => .N
+  | .Z, _  => .Z
+  | .P, .N => .N
+  | .P, .Z => .Z
+  | .P, .P => .P
+
+/-- 数字位乘法与整数乘法一致。 -/
+theorem Digit.val_mul : ∀ a b : Digit, (a.mul b).val = a.val * b.val := by
+  intro a b
+  cases a <;> cases b <;> simp [Digit.mul, Digit.val] <;> omega
+
+/-- 单 trit 乘法：逐位 `mul`，不产生进位（对比加法器的行波结构——
+    这就是三值权重层「`x·{-1,0,+1}` 退化成加减」在数制层的镜像）。 -/
+def mulByDigit : Digit → List Digit → List Digit
+  | _, [] => []
+  | a, d :: ds => Digit.mul a d :: mulByDigit a ds
+
+/-- **单 trit 乘法正确性**：`eval (mulByDigit a ds) = a.val · eval ds`。 -/
+theorem eval_mulByDigit : ∀ (a : Digit) (ds : List Digit),
+    eval (mulByDigit a ds) = a.val * eval ds := by
+  intro a ds
+  induction ds with
+  | nil => simp [mulByDigit, eval]
+  | cons d ds ih =>
+    cases a <;> cases d <;>
+      simp only [mulByDigit, eval, Digit.mul, Digit.val, ih] <;> omega
+
+/-- 5 × (−1) = −5：单 trit 乘法直接给出取负。 -/
+example : eval (mulByDigit Digit.N [Digit.N, Digit.N, Digit.P]) = -5 := by rfl
+
+/-- 7 × (−1) = −7。 -/
+example : eval (mulByDigit Digit.N [Digit.P, Digit.N, Digit.P]) = -7 := by rfl
+
+/-- 5 × 0 = 0：零位消元（三值权重层的乘法退化）。 -/
+example : eval (mulByDigit Digit.Z [Digit.N, Digit.N, Digit.P]) = 0 := by rfl
+
 end Balanced

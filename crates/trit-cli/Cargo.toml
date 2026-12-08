@@ -15,13 +15,15 @@ path = "src/main.rs"
 trit-log.workspace = true
 trit-core.workspace = true
 trit-capacity.workspace = true
+trit-fsguard.workspace = true
 trit-eval.workspace = true
 trit-sat.workspace = true
-trit-circuit.workspace = true
+trit-circuit = { workspace = true, features = ["sat"] }
 trit-bdd.workspace = true
 trit-count.workspace = true
 trit-policy.workspace = true
 trit-belnap.workspace = true
+trit-mdd.workspace = true
 trit-schedule.workspace = true
 anyhow = "1.0.104"
 clap = { version = "4.6.7", features = ["derive"] }

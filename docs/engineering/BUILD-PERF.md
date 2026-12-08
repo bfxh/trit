@@ -12,6 +12,8 @@
 测试执行换 cargo-nextest（跨二进制并行，见 §8）。CI 上真正生效的编译缓存只有 `rust-cache` 的
 target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，
 它一次都没接管 rustc 调用——证据与更正见 §8。
+> 工具链版本切换不在本文的“性能回归”口径里：rustc 版本一变，target 指纹整体失效，首轮全量重编
+> 是预期行为。更新节奏、复验门与临时固定版本的边界见 [RUST-UPDATES.md](RUST-UPDATES.md)。
 
 ## 1. 本机读数（24 核 Intel Ultra 7 270K Plus，NVMe SSD，rustc 1.99.0）
 
@@ -260,7 +262,7 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 
 ### 10.1 SAT 可选、最小 `clap` + `lean` 构建档（2026-11-29 落地）
 
-`trit-circuit` 把 ATPG/bridge/X-pessimism 收进 `sat` feature（默认开启），`trit-build` 用 `default-features = false` 消费。关 SAT 后 `trit-circuit` 依赖树 **53 → 20** 个包（含根包）。`trit-build` 的 `clap` 再改成 `std / derive / help / usage / error-context / suggestions` 最小集，去掉彩色终端链，依赖树 **50 → 39** 个包；`varisat` 与 `anstream` 都不再进图。
+`trit-circuit` 把 ATPG/bridge/X-pessimism 收进 `sat` feature。工作区依赖默认关闭该 feature，`trit-build` 直接继承；`sansheng`、`trit-cli`、`trit-wasm` 这些 SAT 消费者显式开启 `sat`。关 SAT 后 `trit-circuit` 依赖树 **53 → 20** 个包（含根包）。`trit-build` 的 `clap` 再改成 `std / derive / help / usage / error-context / suggestions` 最小集，去掉彩色终端链，依赖树 **50 → 39** 个包；`varisat` 与 `anstream` 都不再进图。
 
 根 `Cargo.toml` 增加 `[profile.lean]`（继承 dev，`incremental = false`、`debug = false`）。隔离 target 干净构建 `trit-build` 的单包口径：
 

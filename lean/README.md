@@ -568,6 +568,20 @@ decodeBE? cs =
 “剥零后字符数 > 41 直接拒绝”的扫描顺序不同，但接受/拒绝集合在 i64 范围内
 一致；`String` 的 UTF-8/堆布局、线性扫描成本、`i128` 中间溢出仍未建模。
 
+### 5.6 单 trit 乘法：无进位（`mulByDigit` / `eval_mulByDigit`）
+
+```text
+     {-1,0,+1} × {-1,0,+1} ⊆ {-1,0,+1}      ← 数字位对乘法封闭（Digit.val_mul）
+
+     5 = [N, N, P]  ×  N(−1)：
+        N·N = +1     N·N = +1     P·N = −1        ← 逐位相乘，没有进位链
+        ─────────                       ─────
+        [P, P, N]  =  (+1) + 3·(+1) + 9·(−1) = −5  ✓
+
+     对比：加法器需要行波进位链（§5.3），乘法器逐位独立——
+     这是三值权重层「x·{-1,0,+1} 退化成加减」在数制层的镜像。
+```
+
 ## 6. 已证定理清单（`lake build` 全绿 = 每一条都被内核验收）
 
 | 模块 | 定理 | 内容 | 对应 verus |
@@ -741,7 +755,10 @@ decodeBE? cs =
 | GeneratedTables | 12 张三值 3×3 表 + 否定表 | **Rust `Algebra` 自动生成**，逐格 `decide` | `table.rs` / `algebra.rs` |
 | Balanced | `Digit.val_bound` / `val_inj` / `val_neg` / `neg_neg` | 数字位代数 | — |
 | Balanced | `eval_app` / `eval_append_zero` | 拼接与高位补零 | — |
+| Balanced | `eval_shift` | 高位添零位 = ×3 | — |
 | Balanced | `eval_neg` | **按位取反即取负** | — |
+| Balanced | `Digit.val_mul` | 数字位乘法 = 整数乘法（封闭性） | — |
+| Balanced | `eval_mulByDigit` ★ | **单 trit 乘法（无进位）正确** | —（verus 未覆盖） |
 | Balanced | `eval_inj` ★ | **表示唯一性**（等长 ⇒ 逐位相等） | —（verus 未覆盖） |
 | Balanced | `cell_correct` | **全加器 27 格不变式全证** | —（verus 未覆盖） |
 | Balanced | `zip_eval` / `ripplePairs_correct` / `add_correct` ★ | **行波加法器端到端正确** | —（verus 未覆盖） |

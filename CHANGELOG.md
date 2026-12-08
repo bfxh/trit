@@ -1,6 +1,28 @@
 # Changelog
 
 ## [Unreleased]
+
+### Added（reference/：三值算子成绩单）
+
+- 新增 `crates/trit-ops/src/bin/scorecard.rs` 与 `docs/reference/SCORECARD.md`：
+  一条命令 `cargo run --release -p trit-ops --bin scorecard` 产出带机器指纹的 Markdown
+  读数页——CPU 型号、逻辑核数、参与线程、AVX2、目标三元组、rustc 版本、提交号
+  （工作区脏则标 `-dirty`）随页打印，复算不用另查环境。
+- 主表是内存墙形状 131072×1024（134 M 权重），三值内核 13× f32 量级；
+  小形状 576×576 单列一栏存档，f32 仍领先——不利读数不藏，
+  页面自己写明「只挑有利形状的榜没有说服力」。
+- 口径：预热轮单独丢弃、逐轮取 ns 中位数、波动用「半 IQR 相对中位数」，
+  三处都印在页面上；复算命令只用相对路径。
+### Fixed（依赖：serde_json 1.0.154 → 1.0.157，RUSTSEC-2026-0649 / -0650）
+
+- 现象：`security gate (quick, fail-closed)` 判 `findings=5 blocking=3`，两条 HIGH 都落在
+  `serde_json 1.0.154`——`RawValue` 从 `Map` 反序列化跳过校验；`Value` 解析可被
+  `$serde_json::private::RawValue` 绕过嵌套深度上限打爆栈。
+- 改法：`cargo update -p serde_json --precise 1.0.157`（通告写 `patched = [">= 1.0.157"]`）。
+  本仓只用它的 JSON 读写面，补丁级升级不动 API。
+- 读数：`cargo audit` 剩 `fxhash` / `rustls-pemfile` 两条 unmaintained（MEDIUM）；
+  `python tools/security_gate.py --mode quick` → `PASS findings=2 blocking=0`。
+
 ### Fixed（`--apply` 隔离副本换短根：Windows 深 `%TEMP%` 下的 `cargo fmt` 假红）
 
 - 现象：`cargo fmt --check` 在深路径报 `os error 206（文件名或扩展名太长）`，同一棵树换到一个
@@ -772,6 +794,38 @@
   绿、`python -I scripts/docs_hygiene.py` rc0、`python scripts/doc_pointers.py` OK、
   `python scripts/sync_handoff_snapshot.py --check` OK。
 
+- **TriVec bulk 数据桥（S+）**：保留 738 条原始 JSONL，新增跨 64 位边界的 30 条向量和 Lean/Rust 万对差分。`bulkBridge_view` 证明的是 Lean 编解码往返；非法双置位与越界均不产生三值，主库实现仍非端到端已证。见 [细化边界与复算](docs/specs/TRIVEC-REFINEMENT.md)。
+
+### Added（trit-build：产物性能回收、证据矩阵与 e-graph 成本模型）
+
+- `truth.csv` / `lookup.c` 渲染改用 `Vec<u8>` 64 KiB 分块；新增 8 变量 CSV / 10 变量 lookup 的块边界单测，分块与一次性输出逐字节相同。
+- 大文件缓存 gzip（≥4 MiB）切快速档；12 变量 full 冷构建 Linux 最终 3 次：旧 824 / 805 / 823 ms，新 238 / 232 / 249 ms（中位 **823 → 238 ms**），峰值 **27.5–27.7 → 6.5–6.7 MB**，缓存占盘 **2,065,204 → 3,899,187 B**，普通产物逐字节不变。
+- 新增 `artifact_matrix`：3/6/12 变量 × `table`/`direct`/`both` × 冷/热/输出损坏/缓存 blob 损坏；12 变量矩阵标 ignored，最终实测 12.21 s。
+- e-graph 新增按根算子的 e-matching 头索引，class ≥512 才启用；8191 nodes / 11060 e-classes 唯一树约 4–9% 提升，触发顺序不变。
+- `--cost` 新增 `area`（半单位归一化面积）与 `latency`（门级深度）；`build.json` / `expr.txt` 记录，四种模型均有回算测试。
+- 新增 `--compress-text`：输出 `truth.csv.gz` / `lookup.c.gz`，解压后与普通 full 产物逐字节相同；`--verify-c` 与压缩互斥；`--manifest` 的 ternary 任务也透传该开关。
+- 验证：`cargo test -p trit-build` 31 个 suite / 260 passed / 3 ignored；12 变量矩阵 `--ignored` 1 passed（12.21 s）；`cargo clippy -p trit-build --all-targets -- -D warnings`、`cargo fmt -p trit-build --check`、module budget（1995/1995）、frontier design + god-object surface、docs hygiene/pointers/model status/test surface 均绿；产物 SHA-256 与旧实现一致。
+
+### Added（trit-gpu：8×4 多形状复核与 split-K 证据）
+
+- `mask2_lab` 新增 `confirm-sweep` / `confirm-sweep-all`（`--shape MxKxN`），
+  用 4 个真正独立的子进程按 `AB/BA/BA/AB` 覆盖四个形状；`confirm-duel` 的
+  旧默认形状、旧调度和旧 `duel_complete` 字段保留。
+- 固定 `main_reuse_r8c4` 增加非默认 `_s2`/`_s4` split-K 变体；只改 K 循环
+  边界和原子收尾，`Micro::ALL`、`Kernel` 枚举、`matmul::run` 默认顺序均未改。
+- RTX 4060 Ti 四形状 × 四进程：8×4 对 Solo 在 512×4096×512（20/20、
+  −11.58%）、512×2048×512（17/20、−6.93%）、1024×1024×1024（20/20、
+  −25.81%）通过，256×4096×256（2/20、+7.48%）为负结果。split-K 只在
+  512×4096×512 与 256×4096×256 的部分组合通过，按形状白名单 opt-in。
+- 4×8 第二次独立进程 16/20、−3.45%；两次都过默认形状门槛，但仍弱于 8×4，
+  只作备选。原始 JSONL、汇总表与结论见
+  `crates/trit-gpu/RTX-4060TI-MULTISHAPE.md`。
+- 验证：`verify-reuse --rtx` 784/0，`verify-reuse-split --rtx` 378/0；
+  trit-gpu lib 18/0（1 ignored）、example 14/0（3 ignored）；workspace clippy
+  `-D warnings` 绿；module budget 1997/1997、test surface 4202 条/0 拦、
+  docs hygiene 绿。workspace test 仅被当前 Windows 账户缺少符号链接特权
+  的既有测试挡住，未把跳过写成通过。
+
 ### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
 
 - 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认
@@ -826,6 +880,9 @@
   （K3 排中律/矛盾律/蕴含自反失效、B3 毒值吸收、两套代数分歧点等）。
   零依赖离线 `lake build` 全绿；验证锚点不进 `crates/` 交付，
   主库 `cargo build/test` 不构建它。
+- 同锚点追加：单 trit 乘法器 `mulByDigit`——数字位 `{-1,0,+1}` 对乘法
+  封闭故**无进位**（`Digit.val_mul` / `eval_mulByDigit`，与加法器的行波
+  进位结构对照），移位引理 `eval_shift`（高位添零位 = ×3）。
 
 ### Added（任务门禁：S+ 任务卡 lint + 证据包）
 
@@ -952,6 +1009,19 @@
   (210,8,4)；默认输出 48 帧 SHA256 与 v9 0 差异；P3 PNG 的 cHRM/gAMA 已被解码器读回。
 - 边界：只做 sRGB/Rec.709 → Display P3 的线性原色矩阵；未做 P3 → sRGB 反向、
   Rec.2020、ICC 嵌入或色域映射（超出 P3 时仍按通道截断）。
+
+### Added（agent 层：TaskSpec 权威验收阈值）
+
+- `TaskSpec` 增加 `#[serde(flatten)] policy: TaskPolicy`，把 `epoch` 与
+  `min_assertions` 收进 `TaskPolicy`；`TaskSpec` 保持 4 个顶层字段，旧 JSON
+  缺 `min_assertions` 时默认 1，顶层 `epoch` 位置不变。
+- `finish` 的 `min_assertions` 改为可选全局下限：有效阈值取
+  `max(TaskSpec.policy.min_assertions, 全局下限)`，调用方只能抬高、不能压低
+  任务自己的下限；宿主测量与完成闸都按同一有效阈值生成/校验
+  `acceptance_digest`。
+- 验证：新增任务下限抬高、全局不能压低、全局抬高后回执不匹配、旧 JSON 默认 1
+  四例；`finish` CLI 新增任务阈值覆盖回归例；`cargo test -p trit-orch -j 2`
+  与 `god_object_surface` 通过。
 
 ### Added（agent 工具：capability 动作门接入 sandbox_run 与 subagent_dispatch）
 

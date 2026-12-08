@@ -1,7 +1,7 @@
 //! 流式产物写盘：临时文件 + 边写边哈希，缓存 blob 从临时文件压缩或复制。
 
 use super::ArtifactStore;
-use anyhow::{Context, Error, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use flate2::GzBuilder;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
@@ -13,6 +13,10 @@ use std::time::Duration;
 mod hashing;
 use hashing::HashingWriter;
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// 大产物用快速 gzip 档：12 变量 `truth.csv` 约 19.5 MB，默认档压缩耗时
+/// 比快速档多约 3.8 倍，而体积只小约 25%。阈值以下的文本仍用默认档。
+const FAST_GZIP_BYTES: u64 = 4 * 1024 * 1024;
 
 impl ArtifactStore {
     /// 流式生成一份产物并落盘：写入临时文件时同步算哈希，缓存 blob 从临时文件
@@ -49,9 +53,6 @@ impl ArtifactStore {
         let Some(root) = self.blob_root() else {
             return Ok(());
         };
-        if self.blob_path(hash).is_some() {
-            return Ok(());
-        }
         fs::create_dir_all(root)
             .with_context(|| format!("创建 blob 目录 {} 失败", root.display()))?;
         let raw_len = fs::metadata(source)
@@ -64,9 +65,14 @@ impl ArtifactStore {
                 .with_context(|| format!("读临时产物 {} 失败", source.display()))?;
             let output = File::create(&gz_tmp)
                 .with_context(|| format!("创建临时 blob {} 失败", gz_tmp.display()))?;
-            let mut encoder = GzBuilder::new()
-                .mtime(0)
-                .write(output, flate2::Compression::default());
+            let mut encoder = GzBuilder::new().mtime(0).write(
+                output,
+                if raw_len >= FAST_GZIP_BYTES {
+                    flate2::Compression::fast()
+                } else {
+                    flate2::Compression::default()
+                },
+            );
             io::copy(&mut input, &mut encoder).context("流式 gzip 压缩失败")?;
             let output = encoder.finish().context("流式 gzip 收尾失败")?;
             output
@@ -126,13 +132,6 @@ fn replace_temp(tmp: &Path, dest: &Path) -> Result<()> {
     }
 }
 
-/// 同目录临时文件 + rename。
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    trit_fsguard::reject_output(path, "输出").map_err(Error::msg)?;
-    let tmp = temp_path(path)?;
-    fs::write(&tmp, bytes).with_context(|| {
-        let _ = fs::remove_file(&tmp);
-        format!("写临时文件 {} 失败", tmp.display())
-    })?;
-    replace_temp(&tmp, path)
-}
+mod atomic;
+
+pub(crate) use atomic::write_atomic;

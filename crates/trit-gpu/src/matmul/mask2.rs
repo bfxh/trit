@@ -2,10 +2,17 @@
 //! All variants in a plan use the same device, four input buffers, output, and CPU oracle.
 
 pub mod arith;
+mod bench;
+pub mod colmap;
+pub mod reuse;
+pub mod stripe;
 use super::{Inputs, gpu::Gpu, ternary::Session};
 use crate::bench::gpu_ops::{compute_pipeline, submit_compute};
 use crate::bench::{SAMPLES, WARMUPS, batch_ns_per, read_u32s};
-use arith::{ARITH_KERNELS, Formula};
+use arith::Formula;
+use colmap::Panel;
+use reuse::Micro;
+use stripe::Stripe;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kernel {
@@ -21,6 +28,9 @@ pub enum Kernel {
     Mask2K16,
     Mask2K16Split2,
     Calc(Formula),
+    KStripe(Stripe),
+    Col(Panel),
+    Direct(Micro),
 }
 
 /// Adjacent pairs have the same microtile, arithmetic and epilogue; only KW differs.
@@ -39,6 +49,9 @@ impl Kernel {
     pub fn entry(self) -> &'static str {
         match self {
             Self::Calc(f) => f.entry(),
+            Self::KStripe(s) => s.entry(),
+            Self::Col(p) => p.entry(),
+            Self::Direct(s) => s.entry(),
             Self::Naive => "main",
             Self::Tiled => "main_tiled",
             Self::Reg2 => "main_tiled2",
@@ -61,7 +74,8 @@ impl Kernel {
     }
     pub fn shared_bytes(self) -> u32 {
         match self {
-            Self::Naive => 0,
+            Self::KStripe(s) => s.shared(),
+            Self::Naive | Self::Col(_) | Self::Direct(_) => 0,
             Self::Reg4 => 4608,
             Self::Calc(_) | Self::Mask2 | Self::Mask2Split2 => 12288,
             Self::Mask2K16 | Self::Mask2K16Split2 => 6144,
@@ -70,9 +84,11 @@ impl Kernel {
     }
     fn grid(self, m: u32, n: u32) -> (u32, u32, u32) {
         match self {
+            Self::KStripe(s) => s.grid(m, n),
+            Self::Direct(s) => s.grid(m, n),
             Self::Calc(_) => (n.div_ceil(32), m.div_ceil(16), 1),
             Self::Naive => ((m * n).div_ceil(64), 1, 1),
-            Self::Reg4 => (n.div_ceil(32), m.div_ceil(32), 1),
+            Self::Reg4 | Self::Col(_) => (n.div_ceil(32), m.div_ceil(32), 1),
             Self::Mask2 | Self::Mask2Split2 | Self::Mask2K16 | Self::Mask2K16Split2 => (
                 n.div_ceil(32),
                 m.div_ceil(16),
@@ -95,6 +111,15 @@ pub struct TrialDevice(Gpu);
 impl TrialDevice {
     /// With a name, select ONLY a matching Vulkan adapter; never silently use another one.
     pub fn open(vulkan_name: Option<&str>) -> Result<Self, String> {
+        Self::open_opt(vulkan_name, false)
+    }
+    pub fn open_stripe(vulkan_name: Option<&str>) -> Result<Self, String> {
+        Self::open_opt(vulkan_name, true)
+    }
+    pub fn subgroups(&self) -> bool {
+        self.0.device.features().contains(wgpu::Features::SUBGROUP)
+    }
+    fn open_opt(vulkan_name: Option<&str>, try_subgroups: bool) -> Result<Self, String> {
         pollster::block_on(async {
             if let Some(name) = vulkan_name {
                 let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
@@ -113,7 +138,18 @@ impl TrialDevice {
                     .ok_or_else(|| {
                         format!("no matching Vulkan adapter {name:?}; available={names:?}")
                     })?;
-                Gpu::from_adapter(adapter)
+                Gpu::from_adapter_opt(adapter, try_subgroups)
+                    .await
+                    .map(Self)
+                    .map_err(|e| e.to_string())
+            } else if try_subgroups {
+                let instance =
+                    wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+                let adapter = instance
+                    .request_adapter(&wgpu::RequestAdapterOptions::default())
+                    .await
+                    .map_err(|e| e.to_string())?;
+                Gpu::from_adapter_opt(adapter, true)
                     .await
                     .map(Self)
                     .map_err(|e| e.to_string())
@@ -175,9 +211,14 @@ impl TrialDevice {
             );
         }
         for &kind in kinds {
+            if matches!(kind, Kernel::KStripe(s) if s.subgroup() && !self.subgroups()) {
+                return Err(
+                    "SUBGROUP was not enabled; use main_stripe_lds8 or main_stripe_solo".into(),
+                );
+            }
             let (gx, gy, gz) = kind.grid(m as u32, n as u32);
             let (wx, wy) = match kind {
-                Kernel::Naive => (64, 1),
+                Kernel::Naive | Kernel::KStripe(_) | Kernel::Col(_) | Kernel::Direct(_) => (64, 1),
                 Kernel::Tiled => (16, 16),
                 _ => (8, 8),
             };
@@ -222,12 +263,19 @@ impl TrialDevice {
             .iter()
             .map(|&kind| {
                 let arith_module;
-                let module = if let Kernel::Calc(f) = kind {
+                let specialized = match kind {
+                    Kernel::Calc(f) => Some(f.wgsl()),
+                    Kernel::KStripe(s) => Some(s.wgsl_for(inp.words)),
+                    Kernel::Col(p) => Some(p.wgsl()),
+                    Kernel::Direct(s) => Some(s.wgsl()),
+                    _ => None,
+                };
+                let module = if let Some(src) = specialized {
                     arith_module = gpu
                         .device
                         .create_shader_module(wgpu::ShaderModuleDescriptor {
-                            label: Some(f.entry()),
-                            source: wgpu::ShaderSource::Wgsl(f.wgsl().into()),
+                            label: Some(kind.entry()),
+                            source: wgpu::ShaderSource::Wgsl(src.into()),
                         });
                     &arith_module
                 } else {
@@ -335,69 +383,7 @@ impl Plan<'_> {
         self.submit(p);
         self.checked_read(kind)
     }
-    /// 20 warmups per variant, then five interleaved rounds of the original batch timer.
-    /// Callback receives (round, position within round, variant, ns/logical MAC).
-    pub fn benchmark(
-        &self,
-        sample: impl FnMut(usize, usize, Kernel, f64),
-    ) -> Result<Vec<(Kernel, f64)>, String> {
-        self.benchmark_mirrored(false, sample)
-    }
-
-    /// The same schedule as `benchmark`, with every round and warmup reversed
-    /// when `mirror` is true. A second process runs `mirror=true` so the
-    /// unbalanced fifth round is also reversed.
-    pub fn benchmark_mirrored(
-        &self,
-        mirror: bool,
-        sample: impl FnMut(usize, usize, Kernel, f64),
-    ) -> Result<Vec<(Kernel, f64)>, String> {
-        let count = self.launches.len();
-        self.bench_ordered(
-            mirror,
-            |round, pos| {
-                let base = (round + if round % 2 == 0 { pos } else { count - 1 - pos }) % count;
-                if mirror { count - 1 - base } else { base }
-            },
-            sample,
-        )
-    }
-    /// Five paired rounds in the fixed 2x2 design (KW x split). Use `mirror=true`
-    /// in a fresh run for the exactly reversed schedule, including warmup order.
-    pub fn benchmark_slabs(
-        &self,
-        mirror: bool,
-        sample: impl FnMut(usize, usize, Kernel, f64),
-    ) -> Result<Vec<(Kernel, f64)>, String> {
-        self.benchmark_quad(SLAB_KERNELS, mirror, sample)
-    }
-    /// Adjacent comparisons Raw4/Union2 and Hot2/Staged2; exactly the same
-    /// crossover/host timing protocol as the slab experiment.
-    pub fn benchmark_arithmetic(
-        &self,
-        mirror: bool,
-        sample: impl FnMut(usize, usize, Kernel, f64),
-    ) -> Result<Vec<(Kernel, f64)>, String> {
-        self.benchmark_quad(ARITH_KERNELS, mirror, sample)
-    }
-    fn benchmark_quad(
-        &self,
-        kernels: [Kernel; 4],
-        mirror: bool,
-        sample: impl FnMut(usize, usize, Kernel, f64),
-    ) -> Result<Vec<(Kernel, f64)>, String> {
-        if !self.launches.iter().map(|p| p.kind).eq(kernels) {
-            return Err(
-                "paired benchmark requires the four designated kernels in canonical order".into(),
-            );
-        }
-        self.bench_ordered(
-            mirror,
-            |round, pos| SLAB_ORDER[round % 4][if mirror { 3 - pos } else { pos }],
-            sample,
-        )
-    }
-    fn bench_ordered(
+    pub(super) fn bench_ordered(
         &self,
         reverse_warmups: bool,
         order: impl Fn(usize, usize) -> usize,

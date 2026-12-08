@@ -9,19 +9,22 @@
 //! - `simplify`：化简表达式
 //! - `circuit`：分析三值门级网表（`--assign` 对一条含 X 的输入向量做单遍传播）
 //! - `belnap`：Belnap 四值（`T`/`F`/`B`/`N`）的 opt-in 求值、真值表与等价
+//! - `prove`：判定 `GF(3)[x]` / `GF(2^k)[x]` / `Z[x]` 上的多项式恒等式，出可复核证书
 //! - `repl`：交互式会话
 
 #![forbid(unsafe_code)]
 
 mod bigtask;
 mod commands;
+mod netlist_io;
 mod output;
+mod prove;
 mod timeout;
+
+pub(crate) use netlist_io::{load_circuit, load_timing_constraints, timing_model};
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
-use trit_circuit::circuit::Circuit;
-use trit_circuit::netlist::parse_netlist;
 use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;
 use trit_core::parser::Parser as ExprParser;
@@ -400,6 +403,14 @@ enum Commands {
         #[command(subcommand)]
         cmd: commands::belnap::BelnapCmd,
     },
+    /// 证明多项式恒等式：`GF(3)[x]`（默认）、`GF(2^k)[x]` 多模数残数，或 `Z[x]` 整数展开。
+    ///
+    /// 退出码：`0` 证成、`2` 证伪（给反例）、`1` 判不了或输入有错。
+    Prove {
+        /// 参数定义在 `prove::ProveArgs`，这里只做转接。
+        #[command(flatten)]
+        args: prove::ProveArgs,
+    },
     /// 交互式会话：逐行输入表达式，直接看到真值表。
     Repl {
         /// 启动时使用的语义。
@@ -626,6 +637,7 @@ fn run(cli: Cli) -> Result<()> {
             jobs,
             json,
         } => commands::verify::cmd_verify(&path, &engine, &bdd_order, bdd_max_nodes, jobs, json),
+        Commands::Prove { args } => prove::cmd_prove(&args),
         Commands::Belnap { cmd } => commands::belnap::cmd_belnap(cmd),
         Commands::Repl { algebra } => {
             let alg_name = algebra.unwrap_or(cli.algebra);
@@ -719,78 +731,4 @@ pub(crate) fn assignment_json(asg: &Assignment) -> serde_json::Value {
         );
     }
     serde_json::Value::Object(pairs)
-}
-
-/// `circuit` 子命令：读取网表文件并分析。
-///
-/// 网表文件格式（每行一条，空行与 `#` 注释忽略）：
-///
-/// ```text
-/// input a
-/// input b
-/// output out
-/// gate AND a b out
-/// ```
-pub(crate) fn timing_model(
-    library: Option<&std::path::Path>,
-    sdf: Option<&std::path::Path>,
-    delay: u32,
-    load_delay: Option<u32>,
-    circuit: &Circuit,
-) -> Result<trit_circuit::timing::TimingModel> {
-    let mut model = match (library, sdf) {
-        (Some(_), Some(_)) => {
-            anyhow::bail!("--library 与 --sdf 只能选一个");
-        }
-        (Some(library), None) => {
-            let text = std::fs::read_to_string(library)
-                .with_context(|| format!("无法读取时序库 {}", library.display()))?;
-            trit_circuit::timing::TimingModel::from_json(&text)
-                .with_context(|| format!("时序库解析失败：{}", library.display()))?
-        }
-        (None, Some(sdf)) => {
-            let text = std::fs::read_to_string(sdf)
-                .with_context(|| format!("无法读取 SDF {}", sdf.display()))?;
-            let mut model = trit_circuit::sdf::timing_model_from_sdf_for(&text, circuit)
-                .with_context(|| format!("SDF 解析失败：{}", sdf.display()))?;
-            model.default_delay = delay;
-            model
-        }
-        (None, None) => trit_circuit::timing::TimingModel {
-            default_delay: delay,
-            ..Default::default()
-        },
-    };
-    if let Some(load) = load_delay {
-        model.load_delay = load;
-    }
-    Ok(model)
-}
-
-pub(crate) fn load_timing_constraints(
-    path: Option<&std::path::Path>,
-) -> Result<trit_circuit::timing::TimingConstraints> {
-    let Some(path) = path else {
-        return Ok(Default::default());
-    };
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("无法读取时序约束 {}", path.display()))?;
-    serde_json::from_str(&text).with_context(|| format!("时序约束 JSON 无效：{}", path.display()))
-}
-
-pub(crate) fn load_circuit(path: &std::path::Path, from: &str) -> Result<Circuit> {
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("无法读取网表文件 {}", path.display()))?;
-    match from {
-        "text" => parse_netlist(&text).with_context(|| format!("网表解析失败：{}", path.display())),
-        "json" => trit_circuit::netlist::from_json(&text)
-            .with_context(|| format!("JSON 解析失败：{}", path.display())),
-        "verilog" => trit_circuit::verilog::parse_verilog(&text)
-            .with_context(|| format!("Verilog 解析失败：{}", path.display())),
-        "blif" => trit_circuit::parse_blif(&text)
-            .with_context(|| format!("BLIF 解析失败：{}", path.display())),
-        "aiger" => trit_circuit::parse_aiger(&text)
-            .with_context(|| format!("AIGER 解析失败：{}", path.display())),
-        other => bail!("未知输入格式 {other:?}，可选 text / json / verilog / blif / aiger"),
-    }
 }
