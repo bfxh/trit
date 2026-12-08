@@ -13,6 +13,7 @@
     "trit-fsguard": "base",
     "trit-eval": "base",
     "trit-belnap": "base",
+    "trit-doctor": "prod",
     "trit-dot": "ops",
     "trit-ops": "ops",
     "trit-float": "ops",

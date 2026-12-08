@@ -66,16 +66,18 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join(".agent")).unwrap();
         fs::create_dir_all(root.join("docs")).unwrap();
-        fs::write(
-            root.join("docs/ERRORS.md"),
+        trit_fsguard::save::write(
+            &root.join("docs/ERRORS.md"),
             "| L01 | x | y | z | AI30 |\n## D. 欠账\n| L90 | x |\n",
+            "测试夹具",
         )
         .unwrap();
         fs::create_dir_all(root.join("tools")).unwrap();
-        fs::write(root.join("tools/selftest.ps1"), "AI30 L01").unwrap();
-        fs::write(
-            root.join(".agent/last-selftest.json"),
+        trit_fsguard::save::write(&root.join("tools/selftest.ps1"), "AI30 L01", "测试夹具").unwrap();
+        trit_fsguard::save::write(
+            &root.join(".agent/last-selftest.json"),
             r#"{"passed":3,"failed":0,"skipped":0,"at":"2026-11-22T00:00:00Z"}"#,
+            "测试夹具",
         )
         .unwrap();
         let report = run(&root, true);

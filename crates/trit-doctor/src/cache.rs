@@ -28,6 +28,6 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> bool {
     }
     serde_json::to_string(value)
         .ok()
-        .and_then(|text| fs::write(path, text).ok())
+        .and_then(|text| trit_fsguard::save::write(path, text, "doctor 状态缓存").ok())
         .is_some()
 }

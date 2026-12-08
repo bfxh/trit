@@ -35,7 +35,7 @@
   `__pycache__` 等本地产物不算门输入——否则门自己写 `__pycache__` 就会把自己的缓存作废）。
 - 缓存（`tools/doctor.py:288`、`:346`）：`.agent/doctor-cache.json` 只存 gates 面
   `{status, evidence, detail}` + 指纹；指纹一致才复用，`--refresh`（`:453`）强制重跑并重写。
-  落盘前过 `tools/doctor.py:331` 的 `cache_allowed`：树能忽略这个文件（`git check-ignore`）才写，
+  落盘前过 `tools/doctor.py:337` 的 `cache_allowed`：树能忽略这个文件（`git check-ignore`）才写，
   没有 `.gitignore` 的仓库不写——体检工具不许把体检对象弄脏。
 - simchain 面（`tools/doctor.py:390`）：只读 `.agent/last-simchain.json`，`violations > 0` 判 FAIL；
   文件缺失 / 坏 JSON / 自相矛盾（顶层计数与 `scenario_details` 的行数或违规数不一致）判

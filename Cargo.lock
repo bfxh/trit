@@ -2479,6 +2479,7 @@ dependencies = [
  "serde_json",
  "trit-belnap",
  "trit-core",
+ "trit-fsguard",
 ]
 
 [[package]]

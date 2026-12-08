@@ -208,7 +208,7 @@ mod tests {
             "invariants_ok":2,"violations":0,"scenario_details":[
             {"invariants_ok":true,"violations":""},
             {"invariants_ok":false,"violations":"x"}]}"#;
-        fs::write(root.join(SIMCHAIN_REL), report).unwrap();
+        trit_fsguard::save::write(&root.join(SIMCHAIN_REL), report, "测试夹具").unwrap();
         let face = face(&root);
         assert_eq!(face.status, Status::Unavailable);
         assert!(face.detail.contains("per-scenario rows say violations=1"));
