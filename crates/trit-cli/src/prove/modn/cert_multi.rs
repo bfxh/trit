@@ -5,13 +5,13 @@
 use anyhow::{Result, bail};
 use serde_json::Value;
 
-use super::super::report;
 use super::judge;
 use super::table::{parse_table, terms_table};
 use crate::output::Format;
 use moduli::{moduli_at, tables_at};
 
 mod moduli;
+mod tail;
 
 pub(crate) fn check(
     value: &Value,
@@ -53,10 +53,7 @@ pub(crate) fn check(
                     bail!("证书里模 {modulus} 的右侧表与复算结果不一致");
                 }
             }
-            let ring: Vec<_> = moduli.iter().map(|m| format!("Z/{m}Z")).collect();
-            let ring = ring.join("×");
-            let note = format!("{ring} 模展开（{} 个模数）", moduli.len());
-            report(Ok("proven"), &note, format)
+            tail::report_proven(lhs_src, rhs_src, &moduli, format)
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明"),
     }

@@ -18,13 +18,13 @@ mod cert;
 mod cert_multi;
 mod fail;
 mod judge;
-mod multi;
+pub(crate) mod multi;
 mod proven;
 mod run;
 mod show;
 mod table;
 mod verdict;
-mod wide;
+pub(crate) mod wide;
 mod width;
 
 pub(crate) use cert::check_modn;
