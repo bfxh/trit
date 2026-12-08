@@ -14,6 +14,7 @@
     "trit-eval": "base",
     "trit-belnap": "base",
     "trit-evidence": "algo",
+    "trit-doctor": "prod",
     "trit-dot": "ops",
     "trit-ops": "ops",
     "trit-float": "ops",
