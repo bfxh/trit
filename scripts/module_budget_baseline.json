@@ -1452,7 +1452,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/show.rs",
-      "lines": 20
+      "lines": 15
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/show/json.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-cli/src/prove/modn/table.rs",
@@ -1488,6 +1492,10 @@
     },
     {
       "file": "crates/trit-cli/src/prove/schema.rs",
+      "lines": 13
+    },
+    {
+      "file": "crates/trit-cli/src/prove/schema/accept.rs",
       "lines": 24
     },
     {
@@ -1657,6 +1665,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cert_shape_cmd.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_sparse_cmd.rs",
+      "lines": 68
     },
     {
       "file": "crates/trit-cli/tests/prove_cmd.rs",

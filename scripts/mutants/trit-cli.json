@@ -392,14 +392,6 @@
     "filter": "multi_certificate_check_recomputes_the_bound"
   },
   {
-    "name": "schema: 认不出的格式版本也放行",
-    "file": "crates/trit-cli/src/prove/schema.rs",
-    "old": "    if schema != LEGACY && schema != CURRENT {",
-    "new": "    if false {",
-    "pkg": "trit-cli",
-    "filter": "an_unknown_schema_is_rejected"
-  },
-  {
     "name": "multi/parallel: 失败模数恒取第一个",
     "file": "crates/trit-cli/src/prove/modn/multi/parallel.rs",
     "old": "            return Ok((proven, Some(modulus)));",
@@ -422,5 +414,21 @@
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
     "filter": "four_moduli_are_the_ceiling"
+  },
+  {
+    "name": "schema: 认不出的格式版本也放行",
+    "file": "crates/trit-cli/src/prove/schema/accept.rs",
+    "old": "    if !matches!(schema, LEGACY | DEDUP | super::CURRENT) {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "an_unknown_schema_is_rejected"
+  },
+  {
+    "name": "show: 指数向量退回写满八位",
+    "file": "crates/trit-cli/src/prove/modn/show/json.rs",
+    "old": "    &term[..end]",
+    "new": "    &term[..]",
+    "pkg": "trit-cli",
+    "filter": "exponent_vectors_stop_at_the_last_nonzero_axis"
   }
 ]
