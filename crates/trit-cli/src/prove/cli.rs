@@ -1,5 +1,4 @@
 //! `trit prove` 的命令行参数。`#[command(flatten)]` 让 `main.rs` 只留一个变体头——那边贴着 787 行上限。
-
 use std::path::PathBuf;
 
 use clap::Args;
@@ -23,9 +22,9 @@ pub(crate) struct ProveArgs {
     /// 用 `Z[x]` 后端：整数展开、逐系数比较。结论最强，但必须展开。
     #[arg(long, conflicts_with = "gf2")]
     pub(crate) int: bool,
-    /// 用 `Z/nZ[x,y,z,…]` 后端：每步取模，所以不会像 `--int` 那样溢出。
-    #[arg(long = "mod-n", alias = "zn", value_name = "N", conflicts_with_all = ["gf2", "int"])]
-    pub(crate) mod_n: Option<u64>,
+    /// 用 `Z/nZ[x,y,z,…]` 后端：每步取模，不溢出。给多个模数（`--mod-n 5,7`）时逐模判定。
+    #[arg(long = "mod-n", alias = "zn", value_name = "N", value_delimiter = ',', conflicts_with_all = ["gf2", "int"])]
+    pub(crate) mod_n: Vec<u64>,
     /// 只跑赋值反例搜索：代小整数，命中即证伪，不展开。`--witness-deep` 让深扫覆盖所有变量。
     #[arg(long, conflicts_with_all = ["gf2", "gf3", "int", "mod_n"])]
     pub(crate) witness: bool,

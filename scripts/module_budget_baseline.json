@@ -1336,7 +1336,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
-      "lines": 44
+      "lines": 43
     },
     {
       "file": "crates/trit-cli/src/prove/expr_cost.rs",
@@ -1384,7 +1384,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn.rs",
-      "lines": 53
+      "lines": 34
     },
     {
       "file": "crates/trit-cli/src/prove/modn/ast.rs",
@@ -1395,12 +1395,28 @@
       "lines": 95
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
+      "lines": 63
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi/moduli.rs",
+      "lines": 22
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/fail.rs",
       "lines": 51
     },
     {
       "file": "crates/trit-cli/src/prove/modn/judge.rs",
       "lines": 85
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/multi.rs",
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/multi/width.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-cli/src/prove/modn/proven.rs",
@@ -1419,12 +1435,32 @@
       "lines": 40
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/verdict.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide.rs",
+      "lines": 137
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide/order.rs",
+      "lines": 42
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide_l1_tests.rs",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide_tests.rs",
+      "lines": 94
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/width.rs",
-      "lines": 31
+      "lines": 23
     },
     {
       "file": "crates/trit-cli/src/prove/modn/width_tests.rs",
-      "lines": 63
+      "lines": 28
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
@@ -1601,6 +1637,10 @@
     {
       "file": "crates/trit-cli/tests/prove_modn_div_cmd.rs",
       "lines": 43
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_multi_cmd.rs",
+      "lines": 67
     },
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
