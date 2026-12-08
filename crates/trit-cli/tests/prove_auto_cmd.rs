@@ -45,12 +45,12 @@ fn integer_identity_is_proven_by_default() {
 
 #[test]
 fn overflow_degrades_to_modn_with_exit_zero() {
-    // (x+1)^1000 在整数上必然溢出；流水线应退回模展开并说明结论变弱。
+    // (x+1)^1000 在整数上必然溢出，连三模乘积 1.2e55 也装不下它的界，只能停在模下。
     let (stdout, stderr, code) = run(&["prove", "(x+1)^1000", "(x+1)^1000"]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
-    assert!(stdout.contains("模 n 下证成"), "{stdout}");
+    assert!(stdout.contains("3 个模数"), "{stdout}");
     assert!(stdout.contains("不是整数恒等"), "{stdout}");
-    assert!(stdout.contains("kind=modn-expansion"), "{stdout}");
+    assert!(stdout.contains("kind=modn-multi"), "{stdout}");
 }
 
 #[test]
@@ -93,9 +93,9 @@ fn degraded_certificate_roundtrips() {
         cert.to_str().unwrap(),
     ]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
-    assert!(stdout.contains("kind=modn-expansion"), "{stdout}");
+    assert!(stdout.contains("kind=modn-multi"), "{stdout}");
 
-    // 降级证书的 backend 是 modn：复核时必须连模数一起打印出来。
+    // 降级证书的 backend 是三个模数：复核时必须连它们一起打印出来。
     let (stdout, stderr, code) = run(&["prove", "--check", cert.to_str().unwrap()]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("Z/2305843009213693951Z"), "{stdout}");
