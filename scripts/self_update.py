@@ -2794,7 +2794,14 @@ def self_test() -> int:
                 encoding="utf-8")
 
         ws26, _remote26, _clone26 = mk_pair("ws26", echo_setup)
-        rc, out = run_main(["--check", "--offline", "--repo-root", str(ws26)])
+        # 先把 PYTHONIOENCODING 从本进程环境里摘掉：门跑在带这个变量的环境里（变异门的分片就是这么起的），
+        # 不摘的话子进程靠继承也拿得到，_gate_env() 被拆掉也照样绿。
+        saved_ioenc = os.environ.pop("PYTHONIOENCODING", None)
+        try:
+            rc, out = run_main(["--check", "--offline", "--repo-root", str(ws26)])
+        finally:
+            if saved_ioenc is not None:
+                os.environ["PYTHONIOENCODING"] = saved_ioenc
         check_at("python 门带 PYTHONIOENCODING=utf-8（子进程不再按 cp936 写回执）",
                  (rc, "PYTHONIOENCODING=utf-8" in out), (0, True))
         check_at("回执解码：解不动的字节不炸栈（按本机首选编码回退）",
