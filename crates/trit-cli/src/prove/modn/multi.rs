@@ -13,7 +13,8 @@ use super::{ModJudged, ModVerdict, describe, terms_json};
 use crate::prove::{ProveArgs, base_json, emit};
 use width::{bound, coprime, product};
 
-mod width;
+mod head;
+pub(crate) mod width;
 
 pub(crate) fn run(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs) -> Result<()> {
     let mut proven: Vec<ModJudged> = Vec::new();
@@ -31,14 +32,15 @@ pub(crate) fn run(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs) -> 
     if let Some(modulus) = bad {
         return super::run::run_mod(left, right, &[modulus], opts);
     }
-    render(left, right, moduli, &proven, opts)
+    render(left, right, moduli, &proven, None, opts)
 }
 
-fn render(
+pub(crate) fn render(
     left: &str,
     right: &str,
     moduli: &[u64],
     proven: &[ModJudged],
+    note: Option<&str>,
     opts: &ProveArgs,
 ) -> Result<()> {
     let first = proven.first().context("多模证成至少要有一张表")?;
@@ -79,18 +81,18 @@ fn render(
         "moduli": moduli,
         "form": if first.rational { "cross" } else { "direct" },
         "coeff_order": "low-to-high",
-        "integer_bound": exact.map(|value| value.to_string()),
+        "integer_bound": exact.as_ref().map(|value| value.to_string()),
         "lhs": lhs,
         "rhs": rhs,
     });
     let mut text = String::new();
     let _ = writeln!(text, "证成：{left} ≡ {right}");
-    let _ = writeln!(
-        text,
-        "  后端：{ring}[{}] 模展开（{} 个模数）",
-        first.vars.join(","),
-        moduli.len()
-    );
+    text.push_str(&head::lines(
+        &ring,
+        &first.vars.join(","),
+        moduli.len(),
+        note,
+    ));
     for (modulus, judged) in moduli.iter().zip(proven) {
         let _ = writeln!(
             text,
@@ -98,20 +100,7 @@ fn render(
             describe(judged.lhs.as_ref().expect("左表"))
         );
     }
-    match (exact, space) {
-        (Some(bound), Some(space)) => {
-            let _ = writeln!(
-                text,
-                "  系数界：{bound} < 模数乘积 {space}，所以这就是整数恒等"
-            );
-        }
-        _ => {
-            let _ = writeln!(
-                text,
-                "  注意：{ring} 下都相等，但不是整数恒等——反例方向才可采信"
-            );
-        }
-    }
+    text.push_str(&head::verdict(exact.as_ref(), space.as_ref(), &ring));
     let _ = writeln!(text, "  证书：可复核（kind=modn-multi）");
     emit(&json, &text, opts)
 }

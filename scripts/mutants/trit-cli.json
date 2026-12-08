@@ -326,5 +326,37 @@
     "new": "        for (index, &limb) in self.0.iter().enumerate() {\n            if limb != 0 {\n                return limb as f64 * 2f64.powi(64 * (index as i32));",
     "pkg": "trit-cli",
     "filter": "magnitude_reads_the_top_limb_first"
+  },
+  {
+    "name": "auto/multi: 坏模数也当证成收下",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "        if !matches!(judged.verdict, ModVerdict::Proven) {\n            return Ok(false);\n        }",
+    "new": "        if matches!(judged.verdict, ModVerdict::Proven) {\n            return Ok(false);\n        }",
+    "pkg": "trit-cli",
+    "filter": "auto_promotes_expansion_overflow_to_integer_identity"
+  },
+  {
+    "name": "auto: 降级后不再试三模",
+    "file": "crates/trit-cli/src/prove/auto.rs",
+    "old": "            if multi::try_promote(&reason, left, right, opts)? {",
+    "new": "            if !multi::try_promote(&reason, left, right, opts)? {",
+    "pkg": "trit-cli",
+    "filter": "auto_promotes_expansion_overflow_to_integer_identity"
+  },
+  {
+    "name": "multi/head: 丢掉整数路径说明",
+    "file": "crates/trit-cli/src/prove/modn/multi/head.rs",
+    "old": "    if let Some(note) = note {\n        let _ = writeln!(out, \"  整数路径：{note}\");\n    }",
+    "new": "    if let Some(_note) = note {\n        let _ = ();\n    }",
+    "pkg": "trit-cli",
+    "filter": "auto_promotes_expansion_overflow_to_integer_identity"
+  },
+  {
+    "name": "cert_multi/tail: 强度方向写反",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
+    "old": "        Some(total) if product(moduli).is_some_and(|space| total < space) => {",
+    "new": "        Some(total) if product(moduli).is_some_and(|space| total >= space) => {",
+    "pkg": "trit-cli",
+    "filter": "multi_certificate_check_recomputes_the_bound"
   }
 ]
