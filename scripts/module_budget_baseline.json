@@ -1424,11 +1424,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/multi.rs",
-      "lines": 101
+      "lines": 92
     },
     {
       "file": "crates/trit-cli/src/prove/modn/multi/head.rs",
       "lines": 26
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/multi/parallel.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-cli/src/prove/modn/multi/width.rs",
@@ -1677,6 +1681,10 @@
     {
       "file": "crates/trit-cli/tests/prove_modn_multi_cmd.rs",
       "lines": 67
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_parallel_cmd.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",

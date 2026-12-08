@@ -398,5 +398,13 @@
     "new": "    if false {",
     "pkg": "trit-cli",
     "filter": "an_unknown_schema_is_rejected"
+  },
+  {
+    "name": "multi/parallel: 失败模数恒取第一个",
+    "file": "crates/trit-cli/src/prove/modn/multi/parallel.rs",
+    "old": "            return Ok((proven, Some(modulus)));",
+    "new": "            return Ok((Vec::new(), Some(moduli[0])));",
+    "pkg": "trit-cli",
+    "filter": "the_first_failing_modulus_is_the_lowest_index"
   }
 ]
