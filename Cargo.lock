@@ -2510,6 +2510,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "trit-evidence"
+version = "0.12.0"
+dependencies = [
+ "trit-belnap",
+]
+
+[[package]]
 name = "trit-export"
 version = "0.12.0"
 dependencies = [

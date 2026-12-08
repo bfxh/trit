@@ -197,6 +197,7 @@
 | [TRIVEC-REFINEMENT.md](specs/TRIVEC-REFINEMENT.md) | TriVec bulk 细化边界：Lean 模型已证、Verus 锚点覆盖、仍 assumed 与反例搜索 |
 | [FRONTIER.md](specs/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计三问、上帝对象上下游全禁、质量不变的超越（基线/读数/负结果） |
 | [FRONTIER-FORMATTER-TASK.md](specs/FRONTIER-FORMATTER-TASK.md) | S 级任务卡：prettier 类格式化器的 Rust 重写（oracle DIFF 0 + 幂等 + 吞吐/内存超越 + 负结果入册） |
+| [SEARCH-EVIDENCE-TASK.md](specs/SEARCH-EVIDENCE-TASK.md) | 任务卡（S 级）：搜索证据聚合底座 trit-evidence M0——四值立场、独立组去重、来路权重、PIC 裁决与覆盖账本 |
 
 ## AGENT-TASKS/ — 可派发的任务包
 
