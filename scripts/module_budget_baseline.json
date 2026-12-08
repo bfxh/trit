@@ -1647,10 +1647,6 @@
       "lines": 13
     },
     {
-      "file": "crates/trit-cli/tests/prove_auto_five_cmd.rs",
-      "lines": 22
-    },
-    {
       "file": "crates/trit-cli/tests/prove_auto_multi_cert_cmd.rs",
       "lines": 25
     },
@@ -1661,6 +1657,10 @@
     {
       "file": "crates/trit-cli/tests/prove_auto_scale_cmd.rs",
       "lines": 46
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_auto_six_cmd.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-cli/tests/prove_budget_cmd.rs",
