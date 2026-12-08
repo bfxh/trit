@@ -258,14 +258,14 @@
   {
     "name": "width: 界小于模数才升级，反转条件就永假",
     "file": "crates/trit-cli/src/prove/modn/width.rs",
-    "old": "    (total < u128::from(modulus)).then_some(total)",
-    "new": "    (total >= u128::from(modulus)).then_some(total)",
+    "old": "    if total < Wide::from_u128(u128::from(modulus)) {",
+    "new": "    if total > Wide::from_u128(u128::from(modulus)) {",
     "pkg": "trit-cli",
     "filter": "a_bound_below_the_modulus_promotes_to_an_identity"
   },
   {
     "name": "width: 乘方少算一次，界整体偏小",
-    "file": "crates/trit-cli/src/prove/modn/width.rs",
+    "file": "crates/trit-cli/src/prove/modn/wide.rs",
     "old": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(*exp),",
     "new": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(exp.saturating_sub(1)),",
     "pkg": "trit-cli",
@@ -286,5 +286,37 @@
     "new": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus).filter(|_| false);",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn/wide: 越界预检放宽一位，高位 limbs 相乘就静默丢位",
+    "file": "crates/trit-cli/src/prove/modn/wide.rs",
+    "old": "                if i + j >= 4 && left != 0 && right != 0 {",
+    "new": "                if i + j >= 5 && left != 0 && right != 0 {",
+    "pkg": "trit-cli",
+    "filter": "squaring_the_top_limb_overflows"
+  },
+  {
+    "name": "modn/wide: 比较从低位段起判，大小顺序就反了",
+    "file": "crates/trit-cli/src/prove/modn/wide/order.rs",
+    "old": "        for (left, right) in self.0.iter().zip(other.0.iter()).rev() {",
+    "new": "        for (left, right) in self.0.iter().zip(other.0.iter()) {",
+    "pkg": "trit-cli",
+    "filter": "larger_values_order_higher"
+  },
+  {
+    "name": "modn/multi: 不查互素，乘积大于最小公倍数也照用",
+    "file": "crates/trit-cli/src/prove/modn/multi/width.rs",
+    "old": "            if gcd_u64(a, b) != 1 {",
+    "new": "            if gcd_u64(a, b) != 1 && false {",
+    "pkg": "trit-cli",
+    "filter": "non_coprime_moduli_are_rejected"
+  },
+  {
+    "name": "modn/multi: 坏模数不回退，改拿第一个模数渲染",
+    "file": "crates/trit-cli/src/prove/modn/multi.rs",
+    "old": "    if let Some(modulus) = bad {\n        return super::run::run_mod(left, right, &[modulus], opts);\n    }",
+    "new": "    if let Some(_modulus) = bad {\n        return super::run::run_mod(left, right, &[moduli[0]], opts);\n    }",
+    "pkg": "trit-cli",
+    "filter": "one_bad_modulus_falls_back_to_a_single_one"
   }
 ]

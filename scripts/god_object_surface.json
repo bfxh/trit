@@ -334,8 +334,8 @@
     "crates/trit-cli/src/prove/int/rat.rs::impl::Rat": 0,
     "crates/trit-cli/src/prove/int/rat.rs::type::Rat": 2,
     "crates/trit-cli/src/prove/limits.rs::type::LimitArgs": 0,
-    "crates/trit-cli/src/prove/modn.rs::type::ModJudged": 0,
-    "crates/trit-cli/src/prove/modn.rs::type::ModVerdict": 0,
+    "crates/trit-cli/src/prove/modn/verdict.rs::type::ModJudged": 0,
+    "crates/trit-cli/src/prove/modn/verdict.rs::type::ModVerdict": 0,
     "crates/trit-cli/src/prove/source.rs::impl::SourceParser": 0,
     "crates/trit-cli/src/prove/source.rs::type::SourceParser": 0,
     "crates/trit-cli/src/prove/witness/missed.rs::impl::Missed": 0,
@@ -2689,6 +2689,8 @@
     "crates/trit-cli/src/prove/witness/value.rs::impl::Frac": 0,
     "crates/trit-cli/src/prove/witness/value.rs::type::Frac": 0,
     "crates/trit-cli/src/prove/witness/frac.rs::impl::Frac": 0,
-    "crates/trit-cli/src/prove/witness/frac.rs::type::Frac": 0
+    "crates/trit-cli/src/prove/witness/frac.rs::type::Frac": 0,
+    "crates/trit-cli/src/prove/modn/wide.rs::type::Wide": 0,
+    "crates/trit-cli/src/prove/modn/wide/order.rs::impl::Wide": 0
   }
 }

@@ -1,7 +1,5 @@
-//! `--mod-n` 证书的复核：按证书里的模数重算，再比项表。
-//!
-//! 证书只证明「模 `n` 相等」。复核既重算这张表，也重算系数界：界小于模数时，
-//! 模相等就是整数恒等，那时才敢不改口。
+//! `--mod-n` 证书的复核：按证书里的模数重算，再比项表。证书只证明「模 `n` 相等」；
+//! 复核既重算这张表，也重算系数界——界够小的时候，模相等就是整数恒等。
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
@@ -22,6 +20,10 @@ pub(crate) fn check_modn(
     verdict: &str,
     format: Format,
 ) -> Result<()> {
+    // 多模证书是另一份格式：模数是一列，表也按模数排成数组。
+    if value["certificate"]["kind"].as_str() == Some("modn-multi") {
+        return super::cert_multi::check(value, lhs_src, rhs_src, verdict, format);
+    }
     let certificate = &value["certificate"];
     let modulus = certificate["modulus"]
         .as_u64()
@@ -54,11 +56,9 @@ pub(crate) fn check_modn(
         expand(&rhs, modulus).map_err(|error| anyhow::anyhow!("复算右侧时模展开失败：{error}"))?;
     let checked: Result<&'static str> = match verdict {
         "proven" => {
-            if certificate["kind"].as_str() != Some("modn-expansion") {
-                bail!(
-                    "证书种类应为 modn-expansion，收到 {:?}",
-                    certificate["kind"].as_str()
-                );
+            let kind = certificate["kind"].as_str();
+            if kind != Some("modn-expansion") {
+                bail!("证书种类应为 modn-expansion，收到 {kind:?}");
             }
             let recorded_lhs = parse_table(&certificate["lhs"], modulus)?;
             let recorded_rhs = parse_table(&certificate["rhs"], modulus)?;

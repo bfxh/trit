@@ -51,13 +51,13 @@ pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
         bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>");
     };
     // 显式后端不设上界：那是用户点名的路径，挡掉等于拿走能力；只在超界时提醒一句。
-    if args.int || args.mod_n.is_some() || args.gf2 || args.gf3 {
+    if args.int || !args.mod_n.is_empty() || args.gf2 || args.gf3 {
         warn::oversized(left, right);
     }
     if args.int {
         int::run_int(left, right, args)
-    } else if let Some(modulus) = args.mod_n {
-        modn::run_mod(left, right, modulus, args)
+    } else if !args.mod_n.is_empty() {
+        modn::run_mod(left, right, &args.mod_n, args)
     } else if args.gf2 {
         run_gf2(left, right, args)
     } else if args.gf3 {
