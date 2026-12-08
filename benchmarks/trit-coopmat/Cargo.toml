@@ -1,0 +1,20 @@
+[package]
+name = "trit-coopmat"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 独立 workspace：与 benchmarks/gpulib-vulkan-compare 同模式——不进主 workspace、
+# 不进 CI。存在的理由是 trit-gpu 是 `#![forbid(unsafe_code)]`，而 cooperative
+# matrix 需要裸 Vulkan（ash）才能启用 VK_KHR_cooperative_matrix。
+[workspace]
+
+[dependencies]
+# 同一份输入生成、同一份双导轨打包、同一套 CPU 期望值、同一份基线 WGSL。
+trit-gpu = { path = "../../crates/trit-gpu", features = ["gpu"] }
+ash = "0.38"
+# 只用于把基线 WGSL 编成 SPIR-V；候选内核是预编译好的字，直接内嵌。
+naga = { version = "30", features = ["wgsl-in", "spv-out"] }
+
+[profile.release]
+opt-level = 2

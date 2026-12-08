@@ -39,6 +39,30 @@
       "lines": 28
     },
     {
+      "file": "benchmarks/trit-coopmat/src/bench.rs",
+      "lines": 249
+    },
+    {
+      "file": "benchmarks/trit-coopmat/src/coopmat_words.rs",
+      "lines": 620
+    },
+    {
+      "file": "benchmarks/trit-coopmat/src/main.rs",
+      "lines": 408
+    },
+    {
+      "file": "benchmarks/trit-coopmat/src/pipeline.rs",
+      "lines": 270
+    },
+    {
+      "file": "benchmarks/trit-coopmat/src/spv.rs",
+      "lines": 98
+    },
+    {
+      "file": "benchmarks/trit-coopmat/src/vk.rs",
+      "lines": 301
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/audit.rs",
       "lines": 186
     },

@@ -1,0 +1,24 @@
+{"event":"device","adapter":"NVIDIA GeForce RTX 4060 Ti","backend":"Vulkan","type":"DISCRETE_GPU","vendor":4318,"device":10243,"pci_bus_id":"0000:81:00.0","api_version":"1.4.351","driver":2585198592,"subgroup_size":32,"max_shared_bytes_per_wg":49152,"max_invocations_per_wg":1024}
+{"event":"entry","name":"main_stripe_shuffle8","grid":[32,64,1],"shared_bytes":0,"spirv_words":3895}
+{"event":"entry","name":"coopmat_gemm","grid":[256,1,1],"shared_bytes":8448,"spirv_words":4823}
+{"event":"protocol","schedule":"ab","m":512,"k":4096,"n":512,"macs":1073741824,"warmups":20,"rounds":5,"submits_per_sample":20,"data":"random-xorshift64-seed-0x9E3779B97F4A7C15","clock":"std::time::Instant around 20 x (record + queue_submit) + one fence-carrying empty submit + wait_for_fences"}
+{"event":"exact","entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"data":"random","elements":262144,"mismatches":0,"first_mismatch":""}
+{"event":"exact","entry":"coopmat_gemm","m":512,"k":4096,"n":512,"data":"random","elements":262144,"mismatches":0,"first_mismatch":""}
+{"event":"sample","round":0,"position":0,"entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"ns_per_mac":0.000078594,"ps_per_mac":0.078594,"us_per_matmul":84.3900,"exact":true}
+{"event":"sample","round":0,"position":1,"entry":"coopmat_gemm","m":512,"k":4096,"n":512,"ns_per_mac":0.000137705,"ps_per_mac":0.137705,"us_per_matmul":147.8600,"exact":true}
+{"event":"pair","round":0,"order":"ab","baseline_ns_per_mac":0.000078594,"candidate_ns_per_mac":0.000137705,"paired_time_change_percent":75.2103,"candidate_faster":false}
+{"event":"sample","round":1,"position":0,"entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"ns_per_mac":0.000076471,"ps_per_mac":0.076471,"us_per_matmul":82.1100,"exact":true}
+{"event":"sample","round":1,"position":1,"entry":"coopmat_gemm","m":512,"k":4096,"n":512,"ns_per_mac":0.000137310,"ps_per_mac":0.137310,"us_per_matmul":147.4350,"exact":true}
+{"event":"pair","round":1,"order":"ab","baseline_ns_per_mac":0.000076471,"candidate_ns_per_mac":0.000137310,"paired_time_change_percent":79.5579,"candidate_faster":false}
+{"event":"sample","round":2,"position":0,"entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"ns_per_mac":0.000075335,"ps_per_mac":0.075335,"us_per_matmul":80.8900,"exact":true}
+{"event":"sample","round":2,"position":1,"entry":"coopmat_gemm","m":512,"k":4096,"n":512,"ns_per_mac":0.000138511,"ps_per_mac":0.138511,"us_per_matmul":148.7250,"exact":true}
+{"event":"pair","round":2,"order":"ab","baseline_ns_per_mac":0.000075335,"candidate_ns_per_mac":0.000138511,"paired_time_change_percent":83.8608,"candidate_faster":false}
+{"event":"sample","round":3,"position":0,"entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"ns_per_mac":0.000110506,"ps_per_mac":0.110506,"us_per_matmul":118.6550,"exact":true}
+{"event":"sample","round":3,"position":1,"entry":"coopmat_gemm","m":512,"k":4096,"n":512,"ns_per_mac":0.000177766,"ps_per_mac":0.177766,"us_per_matmul":190.8750,"exact":true}
+{"event":"pair","round":3,"order":"ab","baseline_ns_per_mac":0.000110506,"candidate_ns_per_mac":0.000177766,"paired_time_change_percent":60.8655,"candidate_faster":false}
+{"event":"sample","round":4,"position":0,"entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"ns_per_mac":0.000077081,"ps_per_mac":0.077081,"us_per_matmul":82.7650,"exact":true}
+{"event":"sample","round":4,"position":1,"entry":"coopmat_gemm","m":512,"k":4096,"n":512,"ns_per_mac":0.000136704,"ps_per_mac":0.136704,"us_per_matmul":146.7850,"exact":true}
+{"event":"pair","round":4,"order":"ab","baseline_ns_per_mac":0.000077081,"candidate_ns_per_mac":0.000136704,"paired_time_change_percent":77.3515,"candidate_faster":false}
+{"event":"median","entry":"main_stripe_shuffle8","m":512,"k":4096,"n":512,"ns_per_mac":0.000077081,"ps_per_mac":0.077081,"us_per_matmul":82.7650,"shared_bytes":0}
+{"event":"median","entry":"coopmat_gemm","m":512,"k":4096,"n":512,"ns_per_mac":0.000137705,"ps_per_mac":0.137705,"us_per_matmul":147.8600,"shared_bytes":8448}
+{"event":"process_complete","pid":29512,"order":"ab","submits_per_sample":20,"pairs":5,"wins":0,"median_paired_time_change_percent":77.3515,"median_speedup":0.5598}

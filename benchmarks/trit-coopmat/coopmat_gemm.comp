@@ -1,0 +1,217 @@
+#version 450
+#extension GL_KHR_cooperative_matrix : require
+#extension GL_KHR_memory_scope_semantics : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_EXT_shader_8bit_storage : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int32 : require
+
+// coopmat_gemm.comp with word-granular expansion.
+//
+// The byte-granular version stores four uint8_t per invocation, so a warp
+// issues four shared-memory store instructions where one 32-bit store would
+// carry the same 32 bytes. This version spreads a 4-trit nibble into four bytes
+// in registers and issues one 32-bit store instead.
+//
+// coopMatLoad accepts a uint[] source for a uint8_t matrix (glslc accepts it,
+// and the harness's exactness check is what proves the addressing is right),
+// so the shared tile can be declared as uint and no reinterpretation is needed.
+
+#ifndef WGSIZE
+#define WGSIZE 128
+#endif
+#ifndef BM
+#define BM 32
+#endif
+#ifndef BN
+#define BN 32
+#endif
+#ifndef SGR
+#define SGR 2
+#endif
+#ifndef SGC
+#define SGC 2
+#endif
+#define SGM (BM / SGR)
+#define SGN (BN / SGC)
+#define ACC_M (SGM / 16)
+#ifndef TN
+#define TN 16
+#endif
+#define ACC_N (SGN / TN)
+#define KT 32
+#define NSG (SGR * SGC)
+#define STRIPES 8
+
+layout(local_size_x = WGSIZE) in;
+
+layout(set = 0, binding = 0) readonly buffer BAP { uint ap[]; };
+layout(set = 0, binding = 1) readonly buffer BAN { uint an[]; };
+layout(set = 0, binding = 2) readonly buffer BBP { uint bp[]; };
+layout(set = 0, binding = 3) readonly buffer BBN { uint bn[]; };
+layout(set = 0, binding = 4) buffer BD { uint dst[]; };
+layout(set = 0, binding = 5) uniform P { uint m; uint n; uint words; } p;
+
+shared uint As[BM * KT / 4];
+shared uint Bs[BN * KT / 4];
+shared int arow[BM];
+shared int bcol[BN];
+shared int apart[BM * STRIPES];
+shared int bpart[BN * STRIPES];
+shared uint es[NSG * 16 * TN];
+
+// One bit of `v` per byte: bit i of the nibble lands in byte i. The multiply
+// places bit i at i+7k for k in 0..3, and no two (i,k) collide because
+// |i-i'| <= 3 < 7, so the mask selects exactly one copy per byte.
+uint spread4(uint v) {
+    return (v * 0x204081u) & 0x01010101u;
+}
+
+void main() {
+    uint ntx = (p.m + BM - 1u) / BM;
+    uint wg = gl_WorkGroupID.x;
+    uint tx = wg % ntx;
+    uint ty = wg / ntx;
+    uint row0 = tx * BM;
+    uint col0 = ty * BN;
+
+    uint sg = gl_SubgroupID;
+    uint m0 = (sg / SGC) * SGM;
+    uint n0 = (sg % SGC) * SGN;
+
+    coopmat<uint8_t, gl_ScopeSubgroup, 16, KT, gl_MatrixUseA> fa[ACC_M];
+    coopmat<uint8_t, gl_ScopeSubgroup, KT, TN, gl_MatrixUseB> fb[ACC_N];
+    coopmat<uint32_t, gl_ScopeSubgroup, 16, TN, gl_MatrixUseAccumulator> acc[ACC_M * ACC_N];
+    for (uint i = 0u; i < ACC_M * ACC_N; ++i) {
+        acc[i] = coopmat<uint32_t, gl_ScopeSubgroup, 16, TN, gl_MatrixUseAccumulator>(0u);
+    }
+
+    for (uint w = 0u; w < p.words; ++w) {
+        // Eight invocations per row, each expanding one nibble of the row's
+        // single word into one 32-bit shared store.
+        for (uint g = gl_LocalInvocationIndex; g < BM * 8u; g += WGSIZE) {
+            uint r = g >> 3u;
+            uint j = (g & 7u) << 2u;
+            uint gr = row0 + r;
+            uint pw = 0u;
+            uint nw = 0u;
+            if (gr < p.m) {
+                uint b = gr * p.words + w;
+                pw = ap[b];
+                nw = an[b];
+            }
+            As[(r << 3u) + (g & 7u)] =
+                0x01010101u + spread4((pw >> j) & 0xFu) - spread4((nw >> j) & 0xFu);
+        }
+        for (uint g = gl_LocalInvocationIndex; g < BN * 8u; g += WGSIZE) {
+            uint c = g >> 3u;
+            uint j = (g & 7u) << 2u;
+            uint gc = col0 + c;
+            uint pw = 0u;
+            uint nw = 0u;
+            if (gc < p.n) {
+                uint b = gc * p.words + w;
+                pw = bp[b];
+                nw = bn[b];
+            }
+            Bs[(c << 3u) + (g & 7u)] =
+                0x01010101u + spread4((pw >> j) & 0xFu) - spread4((nw >> j) & 0xFu);
+        }
+        barrier();
+
+        for (uint i = 0u; i < ACC_M; ++i) {
+            coopMatLoad(fa[i], As, (m0 + i * 16u) * (KT / 4u), KT / 4u,
+                        gl_CooperativeMatrixLayoutRowMajor);
+        }
+        for (uint j = 0u; j < ACC_N; ++j) {
+            coopMatLoad(fb[j], Bs, (n0 + j * TN) * (KT / 4u), KT / 4u,
+                        gl_CooperativeMatrixLayoutColumnMajor);
+        }
+        for (uint i = 0u; i < ACC_M; ++i) {
+            for (uint j = 0u; j < ACC_N; ++j) {
+                acc[i * ACC_N + j] = coopMatMulAdd(fa[i], fb[j], acc[i * ACC_N + j]);
+            }
+        }
+        barrier();
+    }
+
+    uint lane = gl_LocalInvocationIndex & (STRIPES - 1u);
+    uint rbase = gl_LocalInvocationIndex / STRIPES;
+    for (uint r = rbase; r < BM; r += WGSIZE / STRIPES) {
+        uint gr = row0 + r;
+        int s = 0;
+        if (gr < p.m) {
+            uint b = gr * p.words;
+            for (uint w = lane; w < p.words; w += STRIPES) {
+                s += int(bitCount(ap[b + w])) - int(bitCount(an[b + w]));
+            }
+        }
+        apart[r * STRIPES + lane] = s;
+    }
+    for (uint c = rbase; c < BN; c += WGSIZE / STRIPES) {
+        uint gc = col0 + c;
+        int s = 0;
+        if (gc < p.n) {
+            uint b = gc * p.words;
+            for (uint w = lane; w < p.words; w += STRIPES) {
+                s += int(bitCount(bp[b + w])) - int(bitCount(bn[b + w]));
+            }
+        }
+        bpart[c * STRIPES + lane] = s;
+    }
+    barrier();
+    for (uint r = gl_LocalInvocationIndex; r < BM; r += WGSIZE) {
+        int s = 0;
+        for (uint l = 0u; l < STRIPES; ++l) s += apart[r * STRIPES + l];
+        arow[r] = s;
+    }
+    for (uint c = gl_LocalInvocationIndex; c < BN; c += WGSIZE) {
+        int s = 0;
+        for (uint l = 0u; l < STRIPES; ++l) s += bpart[c * STRIPES + l];
+        bcol[c] = s;
+    }
+    barrier();
+
+    int keff = int(p.words * 32u);
+    bool tile_full = (row0 + BM <= p.m) && (col0 + BN <= p.n) && ((p.n & 1u) == 0u);
+    if (tile_full) {
+        for (uint i = 0u; i < ACC_M; ++i) {
+            for (uint j = 0u; j < ACC_N; ++j) {
+                uint r0 = row0 + m0 + i * 16u;
+                uint c0 = col0 + n0 + j * TN;
+                coopMatStore(acc[i * ACC_N + j], dst, r0 * p.n + c0, p.n,
+                             gl_CooperativeMatrixLayoutRowMajor);
+            }
+        }
+        barrier();
+        for (uint e = gl_LocalInvocationIndex; e < BM * BN; e += WGSIZE) {
+            uint r = e / BN;
+            uint c = e - r * BN;
+            uint o = (row0 + r) * p.n + col0 + c;
+            dst[o] = uint(int(dst[o]) - arow[r] - bcol[c] - keff);
+        }
+    } else {
+        for (uint i = 0u; i < ACC_M; ++i) {
+            for (uint j = 0u; j < ACC_N; ++j) {
+                coopMatStore(acc[i * ACC_N + j], es, sg * (16u * TN), TN,
+                             gl_CooperativeMatrixLayoutRowMajor);
+                barrier();
+                for (uint e = gl_LocalInvocationIndex; e < NSG * 16u * TN; e += WGSIZE) {
+                    uint owner = e / (16u * TN);
+                    uint local = e - owner * 16u * TN;
+                    uint ii = local / TN;
+                    uint jj = local - ii * TN;
+                    uint r0 = (owner / SGC) * SGM + i * 16u;
+                    uint c0 = (owner % SGC) * SGN + j * TN;
+                    uint gr = row0 + r0 + ii;
+                    uint gc = col0 + c0 + jj;
+                    if (gr < p.m && gc < p.n) {
+                        dst[gr * p.n + gc] =
+                            uint(int(es[e]) - arow[r0 + ii] - bcol[c0 + jj] - keff);
+                    }
+                }
+                barrier();
+            }
+        }
+    }
+}
