@@ -29,7 +29,7 @@ fn pick(left: &str, right: &str) -> Result<Vec<u64>> {
 /// 全证成时按多模口径输出并返回 `true`；否则返回 `false`，由调用方退回单模的降级渲染。
 pub(crate) fn try_promote(reason: &str, left: &str, right: &str, opts: &ProveArgs) -> Result<bool> {
     let moduli = pick(left, right)?;
-    let (proven, first_bad) = judge_all(left, right, &moduli, opts.limits.max_terms)?;
+    let (proven, first_bad) = judge_all(left, right, &moduli, Some(opts.limits.max_terms))?;
     if first_bad.is_some() {
         return Ok(false);
     }

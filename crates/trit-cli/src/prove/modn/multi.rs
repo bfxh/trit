@@ -18,7 +18,7 @@ pub(in crate::prove) mod parallel;
 pub(crate) mod width;
 
 pub(crate) fn run(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs) -> Result<()> {
-    let (proven, bad) = parallel::judge_all(left, right, moduli, opts.limits.max_terms)?;
+    let (proven, bad) = parallel::judge_all(left, right, moduli, Some(opts.limits.max_terms))?;
     // 一个模数就定了结论：反证照样可采信，判不了就如实报，都交给单模那条渲染。
     if let Some(modulus) = bad {
         return super::run::run_mod(left, right, &[modulus], opts);

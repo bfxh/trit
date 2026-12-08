@@ -1679,6 +1679,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-cli/tests/prove_cert_tamper_cmd.rs",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-cli/tests/prove_cmd.rs",
       "lines": 146
     },
@@ -4153,6 +4157,10 @@
     {
       "file": "crates/trit-net/src/netsec/decision.rs",
       "lines": 70
+    },
+    {
+      "file": "crates/trit-net/src/netsec/drift.rs",
+      "lines": 182
     },
     {
       "file": "crates/trit-net/src/netsec/drift/features.rs",

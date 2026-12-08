@@ -4,18 +4,18 @@ use anyhow::{Result, anyhow};
 
 use super::super::{ModJudged, ModVerdict, judge};
 
-/// 并行判完所有模数，再按顺序扫一遍：`Err` 与「第一个不成立」都取最小索引的那个，
-/// 这样错误文案与结论不会随线程完成顺序漂移。
+/// 并行判完所有模数，再按顺序扫一遍：`Err` 与「第一个不成立」都取最小索引的那个，这样错误
+/// 文案与结论不会随线程完成顺序漂移。`max_terms` 给 `None` 是不设项数上限——复核走这条。
 pub(in crate::prove) fn judge_all(
     left: &str,
     right: &str,
     moduli: &[u64],
-    max_terms: usize,
+    max_terms: Option<usize>,
 ) -> Result<(Vec<ModJudged>, Option<u64>)> {
     let judged = std::thread::scope(|scope| {
         let handles: Vec<_> = moduli
             .iter()
-            .map(|&modulus| scope.spawn(move || judge(left, right, modulus, Some(max_terms))))
+            .map(|&modulus| scope.spawn(move || judge(left, right, modulus, max_terms)))
             .collect();
         handles
             .into_iter()
