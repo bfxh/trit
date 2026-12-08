@@ -8,7 +8,7 @@
   "crate/trit-capacity": 16,
   "crate/trit-circuit": 225,
   "crate/trit-clean": 58,
-  "crate/trit-cli": 207,
+  "crate/trit-cli": 235,
   "crate/trit-codec": 154,
   "crate/trit-core": 109,
   "crate/trit-count": 39,
