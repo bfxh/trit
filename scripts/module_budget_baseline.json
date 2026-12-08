@@ -2639,6 +2639,10 @@
       "lines": 153
     },
     {
+      "file": "crates/trit-evidence/tests/provenance.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-export/src/bin/gguf_verify.rs",
       "lines": 454
     },
