@@ -189,80 +189,105 @@ fn prepare(rows: usize, cols: usize) -> Prepared {
     }
 }
 
+/// 一个内核的跑法。
+type KernelRun<'a> = Box<dyn FnMut(&mut [f32]) + 'a>;
+
 /// 把全部内核各测一遍（一个「轮次」）。
-fn run_all(p: &Prepared, iters: usize) -> Vec<Measurement> {
+///
+/// `offset` 是内核顺序的轮转起点。只按轮次取中位数并不够：同一轮里顺序固定时，
+/// 先测的内核和后测的内核拿到的机器状态不同（缓存、CPU 升频、页表），实测同一段
+/// 代码换个位置读数能差 10–45%。轮转起点让每个内核在各轮里都会轮到靠前和靠后的
+/// 位置，位置偏差才真正被摊平。
+fn run_all(p: &Prepared, iters: usize, offset: usize) -> Vec<Measurement> {
     let rows = p.rows;
     let cols = p.cols;
-    let mut results = Vec::new();
-    let out = vec![0.0f32; rows];
+    // 自动选核：行数够大 **且** 线程数不多时才切查表（见 AUTO_LUT_MAX_THREADS）。
+    // 两条路的每权重字节数不同（0.25 vs 0.2），带宽必须按实际路径标注，
+    // 否则 GB/s 会随选核方向漂移。
+    let auto_uses_lut = rows >= crate::gemv::AUTO_LUT_ROWS
+        && crate::pool::global().threads() <= crate::gemv::AUTO_LUT_MAX_THREADS;
+    let auto_bpp = if auto_uses_lut { 0.2 } else { 0.25 };
 
-    // 每个内核：先跑一次校验，再计时
-    let mut check =
-        |name: &str, bytes_per_weight: f64, out: &mut [f32], run: &mut dyn FnMut(&mut [f32])| {
-            run(out);
-            let max_err = out
-                .iter()
-                .zip(&p.reference)
-                .map(|(a, b)| (a - b).abs())
-                .fold(0.0f32, f32::max);
-            let t = Instant::now();
-            for _ in 0..iters {
-                run(out);
-            }
-            let ns = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
-            let macs = (rows * cols) as f64;
-            results.push(Measurement {
-                name: name.to_string(),
-                ns,
-                gmac_s: macs / ns,
-                gbs: macs * bytes_per_weight / ns,
-                bytes_per_weight,
-                max_err,
-            });
-        };
+    let mut kernels: Vec<(&str, f64, KernelRun<'_>)> = vec![
+        (
+            "f32  (4 B)",
+            4.0,
+            Box::new(move |o: &mut [f32]| gemv_f32(&p.f32_w, rows, cols, &p.x, o)),
+        ),
+        (
+            "f16  (2 B)",
+            2.0,
+            Box::new(move |o: &mut [f32]| gemv_f16(&p.f16_w, rows, cols, &p.x, o)),
+        ),
+        (
+            "Q4_0 (0.5 B)",
+            0.5,
+            Box::new(move |o: &mut [f32]| gemv_q4(&p.q4_w, rows, cols, &p.x, o)),
+        ),
+        (
+            "trit 双导轨标量 (0.25 B)",
+            0.25,
+            Box::new(move |o: &mut [f32]| p.rail.gemv(&p.x, o, Kernel::Scalar)),
+        ),
+        (
+            "trit 双导轨掩码 (0.25 B)",
+            0.25,
+            Box::new(move |o: &mut [f32]| p.rail.gemv(&p.x, o, Kernel::Mask)),
+        ),
+        // 这一行走 tryte 的最优表粒度（小行数拆表、大行数整字节表，见 gemv_auto）。
+        // 注意别把它换成无条件整字节表：576 行时建表成本盖过收益，会掉到 0.4×。
+        (
+            "trit tryte 查表 (0.2 B)",
+            0.2,
+            Box::new(move |o: &mut [f32]| p.trytes.gemv_auto(&p.x, o)),
+        ),
+        (
+            "trit 自动选核",
+            auto_bpp,
+            Box::new(move |o: &mut [f32]| {
+                if auto_uses_lut {
+                    p.trytes.gemv(&p.x, o)
+                } else {
+                    p.rail.gemv(&p.x, o, Kernel::Mask)
+                }
+            }),
+        ),
+    ];
 
-    check("f32  (4 B)", 4.0, &mut out.clone(), &mut |o| {
-        gemv_f32(&p.f32_w, rows, cols, &p.x, o)
-    });
-    check("f16  (2 B)", 2.0, &mut out.clone(), &mut |o| {
-        gemv_f16(&p.f16_w, rows, cols, &p.x, o)
-    });
-    check("Q4_0 (0.5 B)", 0.5, &mut out.clone(), &mut |o| {
-        gemv_q4(&p.q4_w, rows, cols, &p.x, o)
-    });
-    check(
-        "trit 双导轨标量 (0.25 B)",
-        0.25,
-        &mut out.clone(),
-        &mut |o| p.rail.gemv(&p.x, o, Kernel::Scalar),
-    );
-    check(
-        "trit 双导轨掩码 (0.25 B)",
-        0.25,
-        &mut out.clone(),
-        &mut |o| p.rail.gemv(&p.x, o, Kernel::Mask),
-    );
-    check(
-        "trit tryte 查表 (0.2 B)",
-        0.2,
-        &mut out.clone(),
-        &mut |o| p.trytes.gemv_auto(&p.x, o),
-    );
-    check("trit 自动选核", 0.25, &mut out.clone(), &mut |o| {
-        if rows >= crate::gemv::AUTO_LUT_ROWS {
-            p.trytes.gemv(&p.x, o)
-        } else {
-            p.rail.gemv(&p.x, o, Kernel::Mask)
+    let n = kernels.len();
+    let macs = (rows * cols) as f64;
+    let mut slots: Vec<Option<Measurement>> = (0..n).map(|_| None).collect();
+    for step in 0..n {
+        let i = (offset + step) % n;
+        let (name, bpp, run) = &mut kernels[i];
+        let mut out = vec![0.0f32; rows];
+        run(&mut out);
+        let max_err = out
+            .iter()
+            .zip(&p.reference)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        let t = Instant::now();
+        for _ in 0..iters {
+            run(&mut out);
         }
-    });
-
-    results
+        let ns = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
+        slots[i] = Some(Measurement {
+            name: (*name).to_string(),
+            ns,
+            gmac_s: macs / ns,
+            gbs: macs * *bpp / ns,
+            bytes_per_weight: *bpp,
+            max_err,
+        });
+    }
+    slots.into_iter().flatten().collect()
 }
 
 /// 在同一形状上跑完全部内核（单轮）。
 pub fn measure(rows: usize, cols: usize, iters: usize) -> Vec<Measurement> {
     let p = prepare(rows, cols);
-    run_all(&p, iters)
+    run_all(&p, iters, 0)
 }
 
 /// 多轮轮转测量：每轮把所有内核各测一遍，轮间交替。
@@ -283,7 +308,10 @@ pub fn measure_rounds(
     let rounds = rounds.max(1);
     let mut per_round: Vec<Vec<Measurement>> = Vec::with_capacity(rounds);
     for r in 0..rounds {
-        let ms = run_all(&p, iters);
+        // 起点按 3 跳（与内核数 7 互质）：3 轮就能把每个内核摊到靠前、中间、靠后三段，
+        // 只按 1 跳的话相对顺序几乎不变，位置偏差会留下十几 %（实测「自动选核」与
+        // 「掩码」是同一段代码却稳定差 13%）。
+        let ms = run_all(&p, iters, r * 3);
         on_round(r, &ms);
         per_round.push(ms);
     }

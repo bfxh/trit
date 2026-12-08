@@ -108,6 +108,11 @@ SmolLM2-135M 的 decode 真实形状，按每 token 出现次数加权折算。
   注意这是 `bench` 自己的策略；库里的 `Kernel::Auto` 作用在 `TernaryMatrix` 上只能走掩码
   （双导轨矩阵没有 tryte 视图），要查表得显式用 `TryteMatrix`。
 
+  **2026-12-09 补充：这个阈值只在 `--threads ≤ 8` 时生效。** 掩码内核吃带宽
+  （16 线程 49 GB/s），tryte 吃指令（16 线程 29 GB/s），线程越多掩码越占优；
+  实测 131072×1024 流式，16 线程掩码 197 / tryte 147（掩码胜 34%），8 线程也只有名义上的平手。
+  所以线程数超过 `AUTO_LUT_MAX_THREADS` 后「自动选核」直接走掩码，查表仍可用 `Kernel::Lut` 显式要。
+
   **阈值 2026-10-26 重标定为 65536**：掩码行阻塞 2 之后快了 4–10%，旧值 40960 已失效
   （`--pair 掩码 tryte`，cols=576，tryte/mask 中位比值与胜场）：
 
@@ -211,6 +216,11 @@ cargo run --release -p trit-ops --bin bench -- --stream --threads 8
 cargo run --release -p trit-ops --bin bench -- --threads 8
 cargo run --release -p trit-ops --bin bench -- --rows 576 --cols 576 --iters 2000
 ```
+
+`--threads` 不写时按逻辑核数的 2/3 自动选，夹在 `[4, 16]`（24 核 → 16）。
+本机实测（131072×1024 流式、双导轨掩码）：8 线程 111–114 GMAC/s，14 线程 187，
+16 线程 183–209，20 线程开始回落，22–24 线程在自旋池修退避前会崩到 1/7。
+要跨版本比数字，**两边都显式写 `--threads`**，别一边默认一边显式。
 
 ## 工具（`bench`）
 

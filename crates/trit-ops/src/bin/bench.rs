@@ -56,8 +56,7 @@ fn run_rounds(
 }
 
 /// 内核名缩写，只为逐轮那行不至于太长。
-fn short_name(name: &str) -> &str {
-    const KEYS: [(&str, &str); 7] = [
+fn short_name(name: &str) -> &str {    const KEYS: [(&str, &str); 7] = [
         ("f32", "f32"),
         ("f16", "f16"),
         ("Q4_0", "q4"),
@@ -134,13 +133,25 @@ fn print_pair(med: &[Measurement], history: &[Vec<Measurement>], a: &str, b: &st
     ));
 }
 
+/// 默认线程数：逻辑核数的 2/3，夹在 `[4, 16]`。
+///
+/// 实测（131072×1024 流式、双导轨掩码）：8 线程 111 GMAC/s，14 线程 187，
+/// 16 线程 183–197，20 线程开始回落，22–24 线程崩到 15–141（自旋池在核数满载时
+/// 互相抢核）。24 逻辑核上 2/3 = 16，正好是峰值；小机器上至少留 1/3 的核给系统。
+fn default_threads() -> usize {
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(8);
+    (cores * 2 / 3).clamp(4, 16)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Err(message) = trit_ops::shape::check_bench_args(&args) {
         trit_log::error!("{message}");
         std::process::exit(2);
     }
-    let threads = arg_usize(&args, "--threads").unwrap_or(8);
+    let threads = arg_usize(&args, "--threads").unwrap_or_else(default_threads);
     pool::set_threads(threads);
     emit(&format!(
         "线程 = {threads}，AVX2 = {}",
@@ -286,16 +297,17 @@ fn main() {
     }
 
     if args.iter().any(|a| a == "--stream") {
-        // 1.34 亿参数一次性过一遍：工作集远大于缓存，测的是内存墙
+        // 1.34 亿参数一次性过一遍：工作集远大于缓存，测的是内存墙。
+        // 必须轮转：顺序测量时位置不同的同一段代码读数能差 25%
+        //（tryte 行与「自动选核」行在 rows≥65536 时是同一内核，却稳定差 10–15%）。
         let rows = 131_072usize;
         let cols = 1024usize;
         let iters = arg_usize(&args, "--iters").unwrap_or(3);
-        emit(&format!(
-            "\n流式模式：{rows}×{cols} = {} M 参数，每次 {iters} 轮",
-            rows * cols / 1_000_000
-        ));
-        let res = measure(rows, cols, iters);
-        print!("{}", format_table(&res));
+        // 3 轮：第一轮常被 CPU 升频/页表预热拖慢（实测同一内核第一轮能低 30–45%），
+        // 取 3 轮中位数正好把那一轮丢掉。
+        let rounds = arg_usize(&args, "--rounds").unwrap_or(3);
+        let (med, history) = run_rounds(rows, cols, iters, rounds, "流式模式（内存墙）");
+        print_median_table(&med, &history);
         return;
     }
 

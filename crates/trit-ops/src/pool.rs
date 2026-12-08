@@ -11,6 +11,26 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 type Job = Arc<dyn Fn(usize) + Send + Sync>;
 
+/// 纯自旋次数上限；超过后让出时间片。
+///
+/// 派发间隔只有几微秒时，纯自旋是划算的（单次派发约 1 µs）；但线程数接近
+/// 逻辑核数、或机器上还有别的进程在跑时，空转的 worker 会和真正干活的线程抢核，
+/// 形成「越自旋越抢、越抢越慢」的负反馈。实测 24 线程（= 24 逻辑核）跑
+/// 131072×1024 流式掉到 15 GMAC/s，只有 8 线程（111）的 1/7，16 线程是 183。
+/// 4096 次自旋约 2 µs，正常连续派发仍然全程自旋，不会碰到退避。
+const BACKOFF_SPINS: u32 = 1 << 12;
+
+/// 空转一步：先自旋，超过上限后让出时间片。
+#[inline]
+fn wait_step(spins: &mut u32) {
+    if *spins < BACKOFF_SPINS {
+        *spins = spins.saturating_add(1);
+        std::hint::spin_loop();
+    } else {
+        std::thread::yield_now();
+    }
+}
+
 /// 固定大小的自旋线程池。
 pub struct Pool {
     n: usize,
@@ -42,14 +62,16 @@ impl Pool {
             let me = Arc::clone(&pool);
             let handle = std::thread::spawn(move || {
                 let mut seen = 0u64;
+                let mut spins = 0u32;
                 loop {
                     loop {
                         let e = me.epoch.load(Ordering::Acquire);
                         if e != seen {
                             seen = e;
+                            spins = 0;
                             break;
                         }
-                        std::hint::spin_loop();
+                        wait_step(&mut spins);
                     }
                     let job = me.job.lock().unwrap().clone();
                     if let Some(f) = job {
@@ -96,8 +118,9 @@ impl Pool {
             // worker 仍在通过裸指针写它 = use-after-free。先 catch，等齐 pending，清 job，
             // 到块外再 resume（此时已不持 run_lock，不会中毒）。
             let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job(0)));
+            let mut spins = 0u32;
             while self.pending.load(Ordering::Acquire) != 0 {
-                std::hint::spin_loop();
+                wait_step(&mut spins);
             }
             *self.job.lock().unwrap() = None;
             (main, self.panicked.load(Ordering::Acquire))
