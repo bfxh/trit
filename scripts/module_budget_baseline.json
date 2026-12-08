@@ -4159,10 +4159,6 @@
       "lines": 70
     },
     {
-      "file": "crates/trit-net/src/netsec/drift.rs",
-      "lines": 182
-    },
-    {
       "file": "crates/trit-net/src/netsec/drift/features.rs",
       "lines": 43
     },
