@@ -1403,6 +1403,10 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/b64.rs",
+      "lines": 75
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
       "lines": 92
     },
@@ -1496,11 +1500,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/schema.rs",
-      "lines": 13
+      "lines": 12
     },
     {
       "file": "crates/trit-cli/src/prove/schema/accept.rs",
-      "lines": 24
+      "lines": 22
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
@@ -1665,6 +1669,10 @@
     {
       "file": "crates/trit-cli/tests/prove_budget_cmd.rs",
       "lines": 63
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_coeff_cmd.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-cli/tests/prove_cert_schema_cmd.rs",

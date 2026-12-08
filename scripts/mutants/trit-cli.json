@@ -418,7 +418,7 @@
   {
     "name": "schema: 认不出的格式版本也放行",
     "file": "crates/trit-cli/src/prove/schema/accept.rs",
-    "old": "    if !matches!(schema, LEGACY | DEDUP | super::CURRENT) {",
+    "old": "    if !(LEGACY..=super::CURRENT).contains(&schema) {",
     "new": "    if false {",
     "pkg": "trit-cli",
     "filter": "an_unknown_schema_is_rejected"
@@ -454,5 +454,37 @@
     "new": "    2305843009213694009,",
     "pkg": "trit-cli",
     "filter": "auto_escalates_to_seven_moduli"
+  },
+  {
+    "name": "modn/show: 系数写回十进制，编码白做",
+    "file": "crates/trit-cli/src/prove/modn/show/json.rs",
+    "old": "        rows.push(json!([trim(term), super::super::b64::encode(*coeff)]));",
+    "new": "        rows.push(json!([trim(term), *coeff]));",
+    "pkg": "trit-cli",
+    "filter": "coefficients_are_encoded_strings"
+  },
+  {
+    "name": "modn/b64: 非法字符当 0 读",
+    "file": "crates/trit-cli/src/prove/modn/b64.rs",
+    "old": "        let digit = ALPHABET\n            .iter()\n            .position(|&candidate| candidate == byte)\n            .with_context(|| format!(\"系数编码含字母表之外的字符 {byte:?}\"))?;",
+    "new": "        let digit = ALPHABET.iter().position(|&candidate| candidate == byte).unwrap_or(0);",
+    "pkg": "trit-cli",
+    "filter": "prove::modn::b64::tests::bad_text_is_rejected"
+  },
+  {
+    "name": "modn/b64: 解码按 5 bit 累加",
+    "file": "crates/trit-cli/src/prove/modn/b64.rs",
+    "old": "        value = value * 64 + u128::from(digit as u64);",
+    "new": "        value = value * 32 + u128::from(digit as u64);",
+    "pkg": "trit-cli",
+    "filter": "prove::modn::b64::tests::values_round_trip"
+  },
+  {
+    "name": "schema: 版本号停在 3",
+    "file": "crates/trit-cli/src/prove/schema.rs",
+    "old": "pub(crate) const CURRENT: u64 = 4;",
+    "new": "pub(crate) const CURRENT: u64 = 3;",
+    "pkg": "trit-cli",
+    "filter": "fresh_certificates_declare_schema_four"
   }
 ]

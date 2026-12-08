@@ -1,4 +1,4 @@
-//! 证书的格式版本位：新证书带 `schema: 3`；`--check` 拒绝不认识的版本，旧证书照样过。
+//! 证书的格式版本位：新证书带 `schema: 4`；`--check` 拒绝不认识的版本，旧证书照样过。
 
 #[path = "support/bin.rs"]
 mod bin;
@@ -36,11 +36,11 @@ fn set_schema(path: &std::path::Path, schema: Option<u64>) {
 }
 
 #[test]
-fn fresh_certificates_declare_schema_three() {
+fn fresh_certificates_declare_schema_four() {
     let cert = make_cert("schema_new.json");
     let text = std::fs::read_to_string(cert).expect("读证书");
     let value: Value = serde_json::from_str(&text).expect("证书是 JSON");
-    assert_eq!(value["schema"], 3);
+    assert_eq!(value["schema"], 4);
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn an_unknown_schema_is_rejected() {
 
 #[test]
 fn older_schemas_and_missing_schema_still_check() {
-    for schema in [Some(1), Some(2), None] {
+    for schema in [Some(1), Some(2), Some(3), None] {
         let cert = make_cert("schema_legacy.json");
         set_schema(&cert, schema);
         let (_, stderr, code) = bin::run(&["prove", "--check", cert.to_str().unwrap()]);

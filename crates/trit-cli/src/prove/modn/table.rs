@@ -29,7 +29,7 @@ pub(super) fn parse_table(value: &Value, modulus: u64) -> Result<Vec<(Term, u64)
             bail!("项表元素必须是二元组，收到 {}", pair.len());
         }
         let term = term_from_json(&pair[0])?;
-        let coeff = pair[1].as_u64().context("系数应为非负整数")?;
+        let coeff = super::b64::coeff(&pair[1])?;
         if coeff >= modulus {
             bail!("证书里的系数 {coeff} 不小于模数 {modulus}");
         }
