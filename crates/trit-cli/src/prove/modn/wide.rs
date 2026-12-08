@@ -102,8 +102,9 @@ impl Wide {
     }
 
     /// 只用于显示的浮点近似：比较永远在整段上做，这里错了也只是数字不好看。
+    /// 必须从**最高**非零段读起——低位段先撞上就把 `1e55` 说成 `1e19`。
     fn approx(self) -> f64 {
-        for (index, &limb) in self.0.iter().enumerate() {
+        for (index, &limb) in self.0.iter().enumerate().rev() {
             if limb != 0 {
                 return limb as f64 * 2f64.powi(64 * (index as i32));
             }

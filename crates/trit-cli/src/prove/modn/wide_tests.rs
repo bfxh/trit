@@ -44,13 +44,11 @@ fn larger_values_order_higher() {
 }
 
 #[test]
-fn large_values_report_magnitude() {
-    let big = Wide::from_u128(1u128 << 127)
-        .checked_mul_u64(2)
-        .expect("2^128");
-    assert!(big.to_string().starts_with("约 "), "{big}");
-    // 两位有效数字：2^128 ≈ 3.4e38。
-    assert_eq!(big.to_string(), "约 3.4e38");
+fn magnitude_reads_the_top_limb_first() {
+    // 低位段非零、高位段也非零：量级必须按高位段算。按低位读会把 1e55 说成 1e19。
+    let value = Wide([3, 7, 1, 0]);
+    assert_eq!(value.to_string(), "约 3.4e38");
+    assert_eq!(Wide::from_u128(42).to_string(), "42");
 }
 
 #[test]
@@ -74,8 +72,7 @@ fn distinct_magnitudes_stay_distinguishable() {
 }
 
 #[test]
-fn small_values_print_exactly() {
-    assert_eq!(Wide::from_u128(42).to_string(), "42");
+fn small_values_print_exactly_zero_and_small() {
     assert_eq!(Wide::from_u128(0).to_string(), "0");
 }
 

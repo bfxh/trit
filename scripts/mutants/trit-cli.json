@@ -318,5 +318,13 @@
     "new": "    if let Some(_modulus) = bad {\n        return super::run::run_mod(left, right, &[moduli[0]], opts);\n    }",
     "pkg": "trit-cli",
     "filter": "one_bad_modulus_falls_back_to_a_single_one"
+  },
+  {
+    "name": "modn/wide: 量级从低位段读起，1e55 被说成 1e19",
+    "file": "crates/trit-cli/src/prove/modn/wide.rs",
+    "old": "        for (index, &limb) in self.0.iter().enumerate().rev() {\n            if limb != 0 {\n                return limb as f64 * 2f64.powi(64 * (index as i32));",
+    "new": "        for (index, &limb) in self.0.iter().enumerate() {\n            if limb != 0 {\n                return limb as f64 * 2f64.powi(64 * (index as i32));",
+    "pkg": "trit-cli",
+    "filter": "magnitude_reads_the_top_limb_first"
   }
 ]
