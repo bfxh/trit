@@ -95,8 +95,47 @@ try:
 except ImportError:
     tomllib = None  # type: ignore[assignment]
 
+# 审面 = 判定者在被审树里真跑起来比对读数的门脚本；GATE_EXEMPT = CI 跑了但不进审面的，逐条给理由。
+# 两边由 run_gates 里的「审面对齐 CI」兜住漂移，所以加门的顺序是固定的：
+# **先把脚本写进判定者的名单，再往 .github/workflows 加那一步** —— 反过来的话更新会拒落。
+# 进审面的硬条件：零参数就能跑、离线可跑、只读（判定者不写盘）、且在没有 .git 的隔离副本里也判得动。
 GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
-                "doc_pointers.py", "hazard_gate.py", "layers.py")
+                "doc_pointers.py", "hazard_gate.py", "layers.py",
+                "output_write_gate.py", "ai_vendor_scan.py", "tech_collide.py",
+                "readme_crates.py", "publish_graph.py", "alloc_guard.py",
+                "model_status.py", "claims_evidence.py", "secret_scan.py",
+                "ci_integrity.py")
+GATE_EXEMPT = {
+    # —— CI 只跑它的 `--self-test`（工具自测），它本身不是判定门 ⇒ 没有门读数可对齐 ——
+    "autoflow.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "deps.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "gitflow.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "green_audit.py": "CI 只跑 --self-test，且判它要 PR 号（审面只会零参数调用）",
+    "merge_forensics.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "oops.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "release.py": "CI 只跑 --self-test；真跑会写 tag/CHANGELOG ⇒ 判定者不许写盘",
+    "release_preflight.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "snapshot.py": "CI 只跑 --self-test；真跑会建快照目录 ⇒ 判定者不许写盘",
+    "sync_handoff_snapshot.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "vendor.py": "CI 只跑 --self-test；真跑会往仓里落 vendor/ ⇒ 判定者不许写盘",
+    "worktree_guard.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "wt_target.py": "CI 只跑 --self-test，工具自测不是判定门",
+    # —— 形状对不上审面：要么带参数，要么依赖仓外/机器上的东西 ——
+    "mutation_check.py": "一条变异 = 一次全量自测，跑进审面会把更新拖成几小时；CI 自己有分片 job",
+    "package_publishable.py": "真跑 `cargo package` 会产出 .crate（判定者写盘面）且单跑 80 秒，"
+                              "而其余 16 道审面门在无 .git 的副本里合计 33 秒",
+    "privacy_scan.py": "裸跑要 .git（`git ls-files` 取公开面），隔离副本没有 .git ⇒ 进审面必假红"
+                       "（实测 rc1：privacy: 需要在 git 仓库里跑）",
+    "ci_budget.py": "CI 那一步带 --offline/--repo 参数读远端用量清单，审面只会零参数调用",
+    "ci_scope.py": "CI 按 diff 上下文带参数调用它，零参数形态不是那道判定门",
+    "disk_guard.py": "判的是本机磁盘余量（CI 用 --json 取数），不是仓库里的数据",
+    "flake_ledger.py": "要 `ledger` 子命令加远端 run 记录才能判，零参数形态只出帮助",
+    "secret_wiring.py": "要 --repo/--offline 拉远端 secrets 清单，审面里没有网络",
+    "agent_quality_gate.py": "要 --out 产物路径，且判的是 agent 行为面不是仓库内容",
+    "lean_align.py": "零参数形态会 `cargo run -p trit-core --example lean_tables` ⇒ 等于在被审树里"
+                     "**执行载荷代码**（判定者不取载荷）；CI 里它是 lean.yml 按路径筛选的单独 job",
+    "verify.py": "verus 门，CI 带 --install/--json，要 verus 工具链且要编译载荷 ⇒ 判定者不取载荷",
+}
 CARGO_CONFIG_NAMES = ("config", "config.toml")
 _EXEC_PARTS = ("runner", "rustc-wrapper", "rustdoc-wrapper", "rustflags")
 _REDIRECT_HEADS = ("source", "sources", "registries", "registry", "patch")
@@ -431,6 +470,71 @@ def fmt_check(root: pathlib.Path) -> tuple[int, str]:
     return 0, f"{len(names)} 个包全绿"
 
 
+WF_GATE_REF = re.compile(r"scripts/([a-z0-9_]+\.py)")
+
+
+def ci_gate_names(root: pathlib.Path) -> tuple[set[str], str]:
+    """读「CI 点名跑过哪些 `scripts/*.py`」：只吃非注释行。返回 (集合, 错误说明)，错误非空 ⇒ 调用方判红。
+
+    有 `.github/workflows` 却一个引用都读不出，比「这仓没配门」更可能是解析坏了 ⇒ 报错误，
+    空集不是绿。真的没有这个目录（夹具仓、别处的库副本）才交空集合 + 空错误，让调用方明说跳过。
+    """
+    wf = root / ".github" / "workflows"
+    if not wf.is_dir():
+        return set(), ""
+    try:
+        files = sorted(p for p in wf.iterdir() if p.suffix in (".yml", ".yaml"))
+    except OSError as exc:
+        return set(), f"读不到 .github/workflows（{exc}）"
+    if not files:
+        return set(), "有 .github/workflows 目录但里面没有 yml ⇒ 清单读不出"
+    names: set[str] = set()
+    for path in files:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            return set(), f"读不了 {path.name}（{exc}）"
+        for ln in text.splitlines():
+            if ln.strip().startswith("#"):
+                continue
+            names.update(WF_GATE_REF.findall(ln))
+    if not names:
+        return set(), "workflow 里（非注释行）一个 scripts/*.py 都没点名 ⇒ 清单是空的，不是绿"
+    return names, ""
+
+
+def align_gate_surface(root: pathlib.Path, lines: list[str]) -> bool:
+    """审面 ↔ CI 对齐：CI 点名的门脚本要么真跑（GATE_SCRIPTS），要么在豁免名单里带理由。返回是否判红。
+
+    拦的是「往 CI 加了一道门、判定者的审面却没跟着加」——那样更新会把这道门整个跳过还报绿。
+    顺序因此固定：**先改判定者的名单，再往 workflow 加门**。豁免必须逐条写理由，空理由判红；
+    名单里 CI 已不再点名的条目算陈旧，只报数不判红（拦了没人愿意清名单）。
+    """
+    names, err = ci_gate_names(root)
+    if err:
+        lines.append(f"门 审面对齐 CI: 红（{err}）")
+        return True
+    if not names:
+        lines.append("门 审面对齐 CI: 跳过（这棵树没有 .github/workflows ⇒ 没得对齐；跳过，不是绿）")
+        return False
+    drift = sorted(names - set(GATE_SCRIPTS) - set(GATE_EXEMPT))
+    hollow = sorted(n for n, why in GATE_EXEMPT.items() if n in names and not str(why).strip())
+    if drift or hollow:
+        if drift:
+            lines.append(f"门 审面对齐 CI: 红（CI 点名 {len(names)} 个，其中 {len(drift)} 个既没进审面也没豁免："
+                         + ", ".join(drift[:6]) + ("…" if len(drift) > 6 else "")
+                         + "）⇒ 加进 GATE_SCRIPTS 或写进 GATE_EXEMPT 的理由，先改判定者再加 CI 的门")
+        if hollow:
+            lines.append("门 审面对齐 CI: 红（豁免没理由：" + ", ".join(hollow[:6]) + "）")
+        return True
+    stale = sorted(n for n in GATE_EXEMPT if n not in names)
+    run = sorted(names & set(GATE_SCRIPTS))
+    lines.append(f"门 审面对齐 CI: 绿（CI 点名 {len(names)} 个 scripts/*.py，审面真跑 {len(run)} 个，"
+                 f"豁免 {len(names) - len(run)} 个）"
+                 + (f"；豁免名单里 {len(stale)} 条 CI 已不再点名（陈旧，只报数）" if stale else ""))
+    return False
+
+
 def run_gates(payload: pathlib.Path, lines: list[str],
               judge: pathlib.Path | None = None) -> list[str]:
     """跑只读门并把读数追加到 lines；返回红项名字。判定者默认就是被审树。"""
@@ -456,6 +560,8 @@ def run_gates(payload: pathlib.Path, lines: list[str],
             red.append(name)
     for name in unjudged:
         lines.append(f"门 {name}: 未审（脚本只在被审树里 ⇒ 判定者不取载荷，本次不执行）")
+    if align_gate_surface(payload, lines):
+        red.append("审面对齐 CI")
     return red
 
 
@@ -1969,6 +2075,62 @@ def self_test() -> int:
         check_at("镜像后门跑的是旧码、审的是副本",
                  (run_gates(payload_t, g_lines, judge=judge_t), "judge" in "\n".join(g_lines)),
                  ([], True))
+
+        # 审面 ↔ CI 对齐（读数不是装饰）：四种形状都钉，正例还断言"真扫到了 N 个"，
+        # 否则解析坏掉、清单读成空集也算绿。
+        def surface_tree(where: pathlib.Path, body: str) -> pathlib.Path:
+            (where / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+            (where / ".github" / "workflows" / "ci.yml").write_text(body, encoding="utf-8")
+            return where
+
+        ws28 = surface_tree(tmp / "ws28", "jobs:\n  g:\n    run: python3 scripts/brand_new_gate.py\n")
+        ln28: list[str] = []
+        check_at("CI 加了道门而审面与豁免都没纳管 ⇒ 对齐判红并点名那道门",
+                 (align_gate_surface(ws28, ln28), "brand_new_gate.py" in "\n".join(ln28)), (True, True))
+        surface_tree(ws28, "# 只是说明：python3 scripts/commented_gate.py 从没在 CI 跑过\n")
+        ln28 = []
+        check_at("workflow 注释里提到的脚本不算 CI 点名 ⇒ 读不出清单按红（空集不是绿）",
+                 (align_gate_surface(ws28, ln28), "清单是空的" in "\n".join(ln28)), (True, True))
+        surface_tree(ws28, "jobs:\n  g:\n    run: python3 scripts/brand_new_gate.py\n")
+        saved_exempt = dict(GATE_EXEMPT)
+        try:
+            GATE_EXEMPT["brand_new_gate.py"] = ""
+            ln28 = []
+            check_at("豁免不写理由 ⇒ 判红（豁免名单不能变成免检通道）",
+                     (align_gate_surface(ws28, ln28), "豁免没理由" in "\n".join(ln28)), (True, True))
+            GATE_EXEMPT["brand_new_gate.py"] = "夹具：CI 只跑它的 --self-test"
+            GATE_EXEMPT["gone_from_ci.py"] = "夹具：CI 已经不再点名它"
+            ln28 = []
+            check_at("纳管且带理由 ⇒ 绿；名单里 CI 已不再点名的只报数不判红",
+                     (align_gate_surface(ws28, ln28), "审面对齐 CI: 绿" in "\n".join(ln28),
+                      "陈旧" in "\n".join(ln28)), (False, True, True))
+        finally:
+            GATE_EXEMPT.clear()
+            GATE_EXEMPT.update(saved_exempt)
+        ws28b = tmp / "ws28b"
+        ws28b.mkdir()
+        ln28 = []
+        check_at("没有 .github/workflows 的树 ⇒ 跳过并明说（既不判红也不装绿）",
+                 (align_gate_surface(ws28b, ln28), "跳过" in "\n".join(ln28)), (False, True))
+        surface_tree(ws28, "jobs:\n  g:\n    run: python3 scripts/brand_new_gate.py\n")
+        (ws28 / "scripts").mkdir(exist_ok=True)
+        g28: list[str] = []
+        check_at("接线：对齐判红要从 run_gates 出得来（不是只测函数本体）",
+                 (run_gates(ws28, g28), "审面对齐 CI" in "\n".join(g28)), (["审面对齐 CI"], True))
+
+        here = pathlib.Path.cwd()
+        gates28, unj28, tam28 = gates_for(here)
+        check_at("审面接线：GATE_SCRIPTS 每一道都真进了门清单（不是只往元组里塞名字）",
+                 (sorted(n for n, _ in gates28 if n.endswith(".py")), unj28, tam28),
+                 (sorted(GATE_SCRIPTS), [], []))
+        names28, err28 = ci_gate_names(here)
+        if names28:
+            check_at("真仓口径：CI 点名的门全被纳管，且审面清单不是空的",
+                     (sorted(names28 - set(GATE_SCRIPTS) - set(GATE_EXEMPT)), len(names28) >= 20,
+                      len(set(GATE_SCRIPTS) & names28) >= 16), ([], True, True))
+        else:
+            check_at("读不到 CI 清单的检出 ⇒ 明说读不出，不自证为空",
+                     (bool(err28), names28 == set()), (True, True))
 
         # --refresh-ledgers：落地后收紧台账。桩门按参数分家：门模式（无参）安静绿，
         # --update 才写基线/拒收——否则审副本那一步自己就红，测不到落地后这半边。
