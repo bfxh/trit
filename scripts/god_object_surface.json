@@ -2725,7 +2725,16 @@
     "verus/src/bits.rs::type::TriBit": 2,
     "verus/src/bits/proofs.rs::impl::TriBit": 0,
     "verus/src/k3.rs::type::Trit": 0,
-    "verus/src/l3.rs::type::Trit": 0
+    "verus/src/l3.rs::type::Trit": 0,
+    "crates/trit-net/src/netsec/calibrate/report.rs::type::BandReport": 22,
+    "crates/trit-net/src/netsec/drift/features.rs::type::Attribution": 0,
+    "crates/trit-net/src/netsec/drift/types.rs::impl::DriftLimits": 0,
+    "crates/trit-net/src/netsec/drift/types.rs::type::BandDelta": 6,
+    "crates/trit-net/src/netsec/drift/types.rs::type::BandReading": 5,
+    "crates/trit-net/src/netsec/drift/types.rs::type::CalibrationReport": 1,
+    "crates/trit-net/src/netsec/drift/types.rs::type::DriftLimits": 5,
+    "crates/trit-net/src/netsec/drift/types.rs::type::DriftVerdict": 4,
+    "crates/trit-net/src/netsec/drift/types.rs::type::FeatureShift": 3
   },
   "limit": 32,
   "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或 pub fn 数（impl）。只减不增；新类型首次登记不得高于 limit。",
