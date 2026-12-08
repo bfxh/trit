@@ -30,14 +30,12 @@ mod gf2args;
 mod int;
 mod limits;
 mod modn;
+mod schema;
 mod source;
 mod warn;
 mod witness;
 mod zcheck;
-pub(crate) use ast::PExpr;
-pub(crate) use cli::ProveArgs;
-pub(crate) use gf2args::Gf2Args;
-pub(crate) use limits::LimitArgs;
+pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs};
 
 use check::{check_gf2, check_gf3};
 use emit_out::emit;
@@ -323,6 +321,7 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
         .as_str()
         .context("证书缺少 statement.rhs")?;
     let verdict = value["verdict"].as_str().context("证书缺少 verdict")?;
+    schema::verify(&value)?;
 
     match backend {
         "gf3" => check_gf3(&value, lhs_src, rhs_src, verdict, format),
@@ -362,7 +361,7 @@ pub(super) fn report(checked: Result<&'static str>, backend: &str, format: Forma
 
 fn base_json(backend: &str, left: &str, right: &str, field: Option<Gf2>) -> Value {
     let mut value = json!({
-        "schema": 1,
+        "schema": schema::CURRENT,
         "backend": backend,
         "statement": {"lhs": left, "rhs": right},
     });

@@ -390,5 +390,13 @@
     "new": "                if terms_table(recomputed_left) == recorded\n                    || terms_table(recomputed_right) == recorded",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
+  },
+  {
+    "name": "schema: 认不出的格式版本也放行",
+    "file": "crates/trit-cli/src/prove/schema.rs",
+    "old": "    if schema != LEGACY && schema != CURRENT {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "an_unknown_schema_is_rejected"
   }
 ]
