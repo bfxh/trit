@@ -2548,11 +2548,7 @@
     },
     {
       "file": "crates/trit-doctor/src/lib.rs",
-      "lines": 61
-    },
-    {
-      "file": "crates/trit-doctor/src/lib_tests.rs",
-      "lines": 39
+      "lines": 58
     },
     {
       "file": "crates/trit-doctor/src/main.rs",
@@ -2577,6 +2573,18 @@
     {
       "file": "crates/trit-doctor/src/time.rs",
       "lines": 49
+    },
+    {
+      "file": "crates/trit-doctor/tests/cli.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-doctor/tests/mem.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-doctor/tests/run.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-dot/src/bipolar.rs",

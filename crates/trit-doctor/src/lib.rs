@@ -56,6 +56,3 @@ pub fn run(root: &Path, refresh: bool) -> Report {
     }
 }
 
-#[cfg(test)]
-#[path = "lib_tests.rs"]
-mod tests;

@@ -1,6 +1,9 @@
-//! `trit-doctor` 的单元测试（从 lib.rs 搬出，别让正文件越过 96 行的台账上限）。
+//! `trit_doctor::run` 的集成测试：七个面的顺序与状态。
+//! （原本在 `src/lib_tests.rs`，搬出来避免正文件越过 96 行台账上限。）
 
-use super::*;
+use std::fs;
+
+use trit_doctor::{Status, run};
 
 #[test]
 fn seven_faces_in_the_python_order() {
