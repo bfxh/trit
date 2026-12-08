@@ -35,6 +35,7 @@ import argparse
 import fnmatch
 import json
 import os
+import proc_tree
 import re
 import shutil
 import subprocess
@@ -205,9 +206,9 @@ def run_cmd(chk, root):
     elif shell_mode:
         shell = shell_mode
     try:
-        p = subprocess.run(argv, shell=shell, cwd=root, timeout=timeout,
-                           capture_output=True, text=True,
-                           encoding="utf-8", errors="replace")
+        p = proc_tree.run(argv, shell=shell, cwd=root, timeout=timeout,
+                          capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
     except subprocess.TimeoutExpired:
         return "FAIL", f"timeout after {timeout}s"
     except OSError as exc:

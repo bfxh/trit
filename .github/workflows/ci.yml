@@ -73,6 +73,14 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # 发布/构建日志必须能回答“这次用的是哪版编译器”；Rust 更新策略见
+      # docs/engineering/RUST-UPDATES.md。
+      - name: Toolchain versions
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          rustc --version
+          cargo --version
+
       # 编译缓存：GHA 后端，跨 run 复用编译产物（与 rust-cache 互补：
       # 后者恢复 target 目录，前者在 target 缓存被淘汰/换 feature 组合时仍能命中）。
       # CARGO_INCREMENTAL=0 已在 job env，sccache 需要它才能缓存。
@@ -81,6 +89,16 @@ jobs:
         uses: mozilla-actions/sccache-action@d651010b8da762cde178750d8eda7b5febfe147a # v0.0.9
         with:
           version: "v0.19.0"
+
+      # sccache-action 只装二进制、导出 SCCACHE_PATH，不接管 cargo 调用：必须自己把 rustc 包装上，
+      # 否则它一次都不会生效（此前 CI 日志一直是 `Compile requests 0`，见 docs/engineering/BUILD-PERF.md §8）。
+      # 用 $GITHUB_ENV 而不是改每个编译步骤的 env：作用域 = 本 job 后续所有步骤，且只在 sccache 真装上时生效。
+      # CARGO_INCREMENTAL=0 已在 workflow env，sccache 需要它才能缓存（否则全是 `incremental` 不可缓存请求）。
+      - name: 接入 sccache（rustc 包装器）
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
 
       # 测试执行并行：cargo test 是一个测试二进制一个二进制串行跑，nextest 跨二进制调度。
       # 版本钉死，避免 CI 随上游漂移。
@@ -181,9 +199,40 @@ jobs:
           echo "::error::iverilog 安装失败：Linux 的 HDL 仿真测试会静默跳过，按测试面缩水处理（不降级）"
           exit 1
 
+      # `--all` 把所有包攒进一次 cargo-fmt 调用，Windows 上会撞 CreateProcess 的命令行上限，
+      # 报 os error 206（文件名或扩展名太长）。同一棵树逐包跑就是绿的，且覆盖面对等：
+      # scripts/self_update.py 的 fmt 门早就这么改了（changelog.d/1107），ci 这里跟上。
       - name: Check formatting
         if: steps.scope.outputs.only_docs != 'true'
-        run: cargo fmt --all -- --check
+        shell: bash
+        run: |
+          set -uo pipefail
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
+          meta="$RUNNER_TEMP/fmt-meta.json"
+          if ! cargo metadata --no-deps --format-version 1 >"$meta" 2>"$RUNNER_TEMP/fmt-meta.err"; then
+            echo "fmt: cargo metadata 失败"
+            cat "$RUNNER_TEMP/fmt-meta.err"
+            exit 1
+          fi
+          pkgs=$("$PY" -c 'import json,sys;print("\n".join(p["name"] for p in json.load(open(sys.argv[1],encoding="utf-8"))["packages"]))' "$meta" | tr -d '\r')
+          # 包列表拿不到就等于这道门空跑了 —— 宁可红，也不能静默变绿。
+          if [ -z "$pkgs" ]; then
+            echo "fmt: 拿不到包列表，门不能空跑"
+            exit 1
+          fi
+          fail=0
+          n=0
+          for p in $pkgs; do
+            n=$((n + 1))
+            cargo fmt -p "$p" -- --check || { echo "fmt 红：$p"; fail=1; }
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "fmt: $n 个包里有个红的"
+          else
+            echo "fmt: $n 个包全绿"
+          fi
+          exit $fail
 
       # args 为空 = 全量：非 PR、改到 workspace 级文件、闭包吃掉大半仓，都走这条路。
       - name: Clippy
@@ -292,6 +341,12 @@ jobs:
         if: steps.scope.outputs.only_docs != 'true'
         run: cargo check -p trit-parts --bin parts-3d --features gpu --locked
 
+      # look/style 的 CSV 编码在 bin 内，--workspace --all-targets 跑不到；单独把
+      # 公式注入/RFC 4180 回归挂在 gpu 检查旁边，避免只有编译、没有行为验证。
+      - name: Test (trit-parts gpu feature, look/style CSV)
+        if: steps.scope.outputs.only_docs != 'true'
+        run: "cargo test -p trit-parts --features gpu --bin parts-3d look_csv:: --locked"
+
       # trit-build 的 gpu feature 同样默认关：至少让 WGSL 过 naga 解析/校验；
       # 有 adapter 时 gpu::tests 会再跑真机对拍，没有就跳过（naga 那条仍必跑）。
       - name: Test (trit-build gpu feature, naga shader smoke)
@@ -344,6 +399,10 @@ jobs:
         run: python3 scripts/layers.py --self-test
       - name: Layers (every crate placed, dependencies point down)
         run: python3 scripts/layers.py
+      - name: Readme crates self-test (count / missing / publish=false / duplicate counterexamples)
+        run: python3 scripts/readme_crates.py --self-test
+      - name: Readme crates (stable-API table matches crates/ and publishable)
+        run: python3 scripts/readme_crates.py
       - name: Handoff snapshot self-test (sanitizer + missing-file counterexamples)
         run: python3 scripts/sync_handoff_snapshot.py --self-test
       - name: Tech collide self-test (positive + counterexamples)
@@ -369,6 +428,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Output write gate self-test (red on new bare writes)
+        run: python3 scripts/output_write_gate.py --self-test
+      - name: No new bare fs::write / File::create (ratchet)
+        run: python3 scripts/output_write_gate.py
       - name: Disk guard self-test (signal merge + size classes)
         run: python3 scripts/disk_guard.py --self-test
       # 观测轮：虚拟化层会把固态报成机械盘（WSL2 的 /dev/sdd 实测 rotational=1），

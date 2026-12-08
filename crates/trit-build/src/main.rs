@@ -1,5 +1,4 @@
 //! `trit-build`：三进制构建工具（TTIR-0 → M3）。
-//!
 //! 做的事情（全部可复算）：
 //! 1. 读 `.tri` 表达式或 Verilog 子集（组合逻辑）；
 //! 2. 解析 → 化简 → e-graph **饱和重写** → **穷举复核等价**
@@ -11,19 +10,18 @@
 //!    - `lookup.c`：主机侧查表函数（**执行仍交给 C/Rust 工具链**，这是刻意的边界）；
 //!    - `direct.c`：`--backend direct|both` 的直算函数（线性 IR → C，不展开 3ⁿ 表）；
 //!    - `design.v`：双导轨 Verilog（K3/Ł3/B3）；
-//!    - `design_tb.v` + `expected.mem`：`--verify-hdl` 的 iverilog 自检；
-//!    - `truth.wgsl` + `truth.gpu.bin`：`--emit-gpu` 的 WGSL 查表内核；
+//!    - `design_tb.v` + `expected.mem`：`--verify-hdl` 自检；`truth.wgsl` + `truth.gpu.bin`：`--emit-gpu` 查表内核；
 //! 4. 写 `build.json`（输入/选项/产物哈希/阶段），并按内容哈希做增量缓存。
 //!
-//! 为什么不是"重写 LLVM"：LLVM 的职责是**二进制**后端的寄存器分配/调度/链接；
-//! 三进制真正独有的是语义（K3/Ł3/B3）、X 的传播、基 3 打包与三值校验。
+//! 为什么不是"重写 LLVM"：三进制独有的是语义（K3/Ł3/B3）、X 的传播、基 3 打包与三值校验；
 //! 这一层自己做，机器码/链接/OS 仍交给 LLVM/Rust——见 `docs/TERNARY-TOOLCHAIN.md`。
 //! 用法：
 //! ```text
 //! trit-build <source.tri|design.v> [--out DIR] [--algebra k3] [--force] [--check]
 //!            [--decode BLOB] [--emit-verilog] [--verify-hdl] [--emit-gpu]
 //!            [--backend table|direct|both] [--verify-c]
-//!            [--cost nodes|gates] [--threads N]
+//!            [--cost nodes|gates|area|latency] [--threads N]
+//!            [--compress-text]
 //! ```
 //! 独立 crate（`publish = false`）而不是 `trit-cli` 的子命令：`trit-cli` 是可发布包，
 //! 发布图门禁禁止它依赖实验层（`trit-codec`）。
@@ -33,10 +31,12 @@ mod artifacts;
 mod bitplan;
 mod build;
 mod cache;
+mod cache_cli;
 mod decode;
 mod direct;
 mod egraph;
 mod gpu;
+mod hash;
 mod hdl;
 mod parallel;
 mod rail;
@@ -46,9 +46,10 @@ mod store;
 mod trb;
 mod verilog;
 use anyhow::{Context, Result, bail};
+pub(crate) use hash::hash64;
 use serde_json::{Value, json};
 
-use parallel::{parse_prefer, run_parallel};
+use parallel::{RunOptions, parse_prefer, run_parallel};
 use trit_core::Algebra;
 
 use artifacts::Backend;
@@ -84,6 +85,7 @@ pub(crate) struct BuildOptions<'a> {
     pub verify_c: bool,
     pub(crate) compact: bool,
     pub(crate) no_cache: bool,
+    pub(crate) compress_text: bool,
     pub threads: usize,
     pub egraph: RewriteOptions,
 }
@@ -106,7 +108,7 @@ fn cache_key(src: &str, verilog: bool, options: &BuildOptions<'_>, csv: bool) ->
     let emit_verilog_key = options.emit_verilog || options.verify_hdl;
     hex(hash64(
         format!(
-            "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
+            "trit-build/{BUILD_VERSION}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
             alg_name(options.algebra),
             output_key,
             expect_key,
@@ -120,6 +122,7 @@ fn cache_key(src: &str, verilog: bool, options: &BuildOptions<'_>, csv: bool) ->
             options.egraph.max_rounds,
             options.egraph.node_limit,
             options.egraph.cost.name(),
+            options.compress_text,
             src
         )
         .as_bytes(),
@@ -145,21 +148,9 @@ fn parse_source(text: &str, path: &Path) -> Result<String> {
     }
     expression.with_context(|| format!("{}: 文件里没有表达式", path.display()))
 }
-
-fn hash64(bytes: &[u8]) -> u64 {
-    // FNV-1a：稳定、无依赖。只作缓存键/完整性对照，不是密码学散列。
-    let mut hash = 0xcbf2_9ce4_8422_2325u64;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
-}
-
 fn hex(hash: u64) -> String {
     format!("{hash:016x}")
 }
-
 pub(crate) fn alg_name(alg: Algebra) -> &'static str {
     match alg {
         Algebra::Kleene => "kleene",
@@ -167,7 +158,6 @@ pub(crate) fn alg_name(alg: Algebra) -> &'static str {
         Algebra::Bochvar => "bochvar",
     }
 }
-
 /// 逐赋值穷举：返回按 base-3 编码排好序的输出序列（code 0..3^n）。
 ///
 /// 生产路径走 [`bitplan::table`]（位并行）；这份标量实现保留为**对拍基准**，
@@ -179,7 +169,6 @@ fn enumerate(
     alg: Algebra,
 ) -> Result<Vec<trit_core::value::Ternary>> {
     use trit_core::value::Ternary;
-
     use trit_eval::eval::{Assignment, eval};
     let count = 3u64
         .checked_pow(vars.len() as u32)
@@ -204,14 +193,12 @@ fn enumerate(
     }
     Ok(out)
 }
-
 fn is_verilog(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|e| e.to_str()),
         Some("v") | Some("sv")
     )
 }
-
 /// 单文件构建入口。
 /// `cmd_build` 的入参：clap 字段直接映射（裸参数会撞 clippy 的 7 参数上限）。
 struct BuildRequest<'a> {
@@ -230,12 +217,12 @@ struct BuildRequest<'a> {
     compact: bool,
     no_cache: bool,
     no_csv: bool,
+    compress_text: bool,
     threads: usize,
     egraph_rounds: usize,
     egraph_node_limit: usize,
     cost: &'a str,
 }
-
 fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
     let BuildRequest {
         source,
@@ -253,6 +240,7 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
         compact,
         no_cache,
         no_csv,
+        compress_text,
         threads,
         egraph_rounds,
         egraph_node_limit,
@@ -260,7 +248,7 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
     } = request;
     let alg = resolve_algebra(algebra)?;
     let cost = CostModel::parse(cost)
-        .with_context(|| format!("未知代价模型 {cost:?}，可选：nodes / gates"))?;
+        .with_context(|| format!("未知代价模型 {cost:?}，可选：nodes / gates / area / latency"))?;
     let mut backend = Backend::parse(backend_name)?;
     if verify_c {
         backend = Backend::Both;
@@ -279,6 +267,7 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
         verify_c,
         compact,
         no_cache,
+        compress_text,
         threads,
         egraph: RewriteOptions {
             max_rounds: egraph_rounds,
@@ -302,7 +291,6 @@ fn cmd_build(request: BuildRequest<'_>) -> Result<()> {
     println!("{summary}");
     Ok(())
 }
-
 fn check_artifacts(manifest_path: &Path, out_dir: &Path, key: &str) -> Result<()> {
     let text = fs::read_to_string(manifest_path)
         .with_context(|| format!("没有缓存清单 {}（先跑一次构建）", manifest_path.display()))?;
@@ -341,7 +329,6 @@ fn check_artifacts(manifest_path: &Path, out_dir: &Path, key: &str) -> Result<()
     }
     Ok(())
 }
-
 #[derive(clap::Parser)]
 #[command(
     name = "trit-build",
@@ -414,6 +401,9 @@ struct Cli {
     /// 不写 truth.csv（精确值仍在 truth.tritbin；与 --verify-c 同用时自动保留）
     #[arg(long)]
     no_csv: bool,
+    /// 把 truth.csv / lookup.c 写成 gzip 产物（`.gz`）；truth.tritbin 本身已是二进制格式
+    #[arg(long)]
+    compress_text: bool,
     /// 解码 TRB2 产物（`--decode truth.tritbin`），校验 CRC 并重出 CSV/lookup.c
     #[arg(long)]
     decode: Option<String>,
@@ -423,7 +413,7 @@ struct Cli {
     /// 单个构建的位并行线程数（0=自动；清单任务固定 1，避免与槽位重叠）
     #[arg(long, default_value_t = 0)]
     threads: usize,
-    /// e-graph 提取代价模型：nodes（节点数）/ gates（门数）
+    /// e-graph 提取代价模型：nodes（节点数）/ gates（门数）/ area（相对门面积）/ latency（最长门级数）
     #[arg(long, default_value = "nodes")]
     cost: String,
     /// e-graph 最大轮数（到不动点会提前停）
@@ -439,63 +429,31 @@ struct Cli {
     #[arg(long)]
     dry_run: bool,
 }
-
-fn cmd_cache(
-    action: &str,
-    out_dir: &Path,
-    keep: usize,
-    top: usize,
-    max_bytes: Option<u64>,
-) -> Result<()> {
-    if max_bytes.is_some() && action != "prune" {
-        bail!("--cache-max-bytes 只用于 --cache prune");
-    }
-    match action {
-        "stats" => {
-            println!("{}", store::stats(out_dir)?);
-            Ok(())
-        }
-        "gc" => {
-            println!("{}", store::gc(out_dir)?);
-            Ok(())
-        }
-        "prune" => {
-            println!("{}", store::prune(out_dir, keep, max_bytes)?);
-            Ok(())
-        }
-        "top" => {
-            println!("{}", store::top(out_dir, top)?);
-            Ok(())
-        }
-        other => bail!("未知缓存动作 {other:?}，可选：stats / gc / prune / top"),
-    }
-}
-
 /// 默认只写规范产物；显式派生面（Verilog/GPU/C/后端选择）自动回到 full。
 fn effective_compact(cli: &Cli) -> Result<bool> {
     let derived = cli.emit_verilog
         || cli.verify_hdl
         || cli.emit_gpu
         || cli.verify_c
-        || cli.backend != "table";
+        || cli.backend != "table"
+        || cli.compress_text;
     if cli.full {
         return Ok(false);
     }
     if cli.compact {
         if derived {
             bail!(
-                "--compact 不能和 --emit-verilog / --verify-hdl / --emit-gpu / --verify-c / --backend direct|both 同用"
+                "--compact 不能和 --emit-verilog / --verify-hdl / --emit-gpu / --verify-c / --backend direct|both / --compress-text 同用"
             );
         }
         return Ok(true);
     }
     Ok(!derived)
 }
-
 fn main() -> std::process::ExitCode {
     let cli = <Cli as clap::Parser>::parse();
     let result = if let Some(action) = &cli.cache {
-        cmd_cache(
+        cache_cli::cmd_cache(
             action,
             Path::new(&cli.out),
             cli.cache_keep,
@@ -513,7 +471,10 @@ fn main() -> std::process::ExitCode {
                 cli.jobs,
                 prefer,
                 cli.dry_run,
-                !cli.no_csv,
+                RunOptions {
+                    csv: !cli.no_csv,
+                    compress_text: cli.compress_text,
+                },
             )
         })
     } else if let Some(source) = &cli.source {
@@ -534,6 +495,7 @@ fn main() -> std::process::ExitCode {
                 compact,
                 no_cache: cli.no_cache,
                 no_csv: cli.no_csv,
+                compress_text: cli.compress_text,
                 threads: cli.threads,
                 egraph_rounds: cli.egraph_rounds,
                 egraph_node_limit: cli.egraph_node_limit,

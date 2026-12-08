@@ -42,6 +42,9 @@ scripts/.mutation-check.lock/
 # 交接包（tools/handoff.py 的默认落点）：本机协调状态，不进公开树；
 # 包内的 evidence 只写仓库相对路径，跨机交接显式 --out 到共享位置
 .agent/handoff/
+# 等待期每轮读数的落盘副本（gitflow WaitLog，L213）
+.agent/logs/
+
 
 # DeliveryReceipt 四态账本（tools/delivery_receipt.py）：本机自报证据，不进公开树；
 # handoff 的 state_hash 也显式跳过它
@@ -64,6 +67,10 @@ scripts/.mutation-check.lock/
 # 不进公开树；任务产物本身仍按计划里的 out 路径落盘
 .agent/subagent/
 .agent/subagent-dispatch*.json
+
+# 当前任务的卡/证据绑定（tools/agent_verify.py 读取）：本机任务状态，不进公开树；
+# 卡与证据包本身在 docs/ 下，按公开树门禁走
+.agent/task.json
 
 # 文字污染门回执（tools/context_guard.py）：只记哈希、计数与判定，不复制正文；
 # 本机证据不进公开树
@@ -88,6 +95,9 @@ cognition/corpus/
 
 # 数据管线产物（本地/CI 生成，不入库）
 data-pipeline-out/
+
+# Rust 主入口 trit-doctor 的 git 面暖缓存：同上，本机状态，不得污染 git status
+.agent/trit-doctor-git-cache.json
 
 # Lean 构建缓存（lake build 生成，不入库；lake-manifest.json 仍入库）
 interop/lean/.lake/

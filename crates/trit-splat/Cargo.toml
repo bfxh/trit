@@ -16,7 +16,7 @@ png = ["dep:png"]
 spz = ["dep:spz", "dep:flate2"]
 
 [dependencies]
-trit-log.workspace = true
+trit-fsguard.workspace = true
 thiserror = "2.0.21"
 serde_json = "1.0"
 png = { version = "0.17", optional = true }

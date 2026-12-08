@@ -1,11 +1,9 @@
 //! 单源构建流水线：读取 → 解析/化简 → 等价复核 → 产物/缓存。
-//!
 //! `main.rs` 保留 CLI 与参数解析，本模块只处理一次构建的实际步骤。
-
 use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Error, Result, bail};
 use serde_json::{Value, json};
 
 use trit_core::limits::Limits;
@@ -17,12 +15,11 @@ use crate::cache::cache_hit;
 use crate::egraph;
 use crate::store::ArtifactStore;
 use crate::{
-    BUILD_VERSION, BuildOptions, MAX_BUILD_VARS, alg_name, bitplan, cache_key, direct, gpu, hash64,
-    hdl, hex, is_verilog, parse_expr, parse_source, rail, verilog,
+    BUILD_VERSION, BuildOptions, MAX_BUILD_VARS, alg_name, bitplan, cache_key, gpu, hash64, hdl,
+    hex, is_verilog, parse_expr, parse_source, rail, verilog,
 };
-
 mod cache_verify;
-
+mod verify_c;
 /// 构建单个源：`.tri`（表达式）或 `.v`（Verilog 子集，M1）。
 pub(crate) fn build_source(
     source: &Path,
@@ -30,6 +27,7 @@ pub(crate) fn build_source(
     options: BuildOptions<'_>,
     emit_csv: bool,
 ) -> Result<Value> {
+    trit_fsguard::dir::check_dir(out_dir, "输出目录").map_err(Error::msg)?;
     let algebra = options.algebra;
     let force = options.force;
     let output = options.output;
@@ -41,9 +39,13 @@ pub(crate) fn build_source(
     let verify_c = options.verify_c;
     let compact = options.compact;
     let no_cache = options.no_cache;
+    let compress_text = options.compress_text;
     let threads = options.threads;
     if compact && (emit_verilog || verify_hdl || emit_gpu || verify_c) {
         bail!("--compact 不能和 --emit-verilog / --verify-hdl / --emit-gpu / --verify-c 同用");
+    }
+    if compress_text && verify_c {
+        bail!("--compress-text 不能和 --verify-c 同用：verify-c 需要逐行读 truth.csv");
     }
     let source_text =
         fs::read_to_string(source).with_context(|| format!("读 {} 失败", source.display()))?;
@@ -207,6 +209,7 @@ pub(crate) fn build_source(
             direct_source,
             backend,
             compact,
+            compress_text,
         },
         emit_csv,
     )?;
@@ -258,13 +261,7 @@ pub(crate) fn build_source(
         });
     }
     if verify_c {
-        let result = direct::verify(out_dir, &vars, values.len())?;
-        verified["c"] = json!({
-            "backend": "direct",
-            "function": "f",
-            "rows": values.len(),
-            "result": result,
-        });
+        verify_c::verify_and_record(out_dir, &vars, values.len(), &mut verified)?;
     }
     let manifest = json!({
         "tool": "trit-build",
@@ -288,15 +285,18 @@ pub(crate) fn build_source(
             "verifyC": verify_c,
             "compact": compact,
             "csv": emit_csv,
+            "compressText": compress_text,
         },
         "verified": verified,
         "outputs": outputs,
     });
+    let manifest_json = manifest.to_string();
     if !no_cache {
         fs::create_dir_all(&cache_dir).with_context(|| "创建缓存目录失败")?;
-        fs::write(&manifest_path, manifest.to_string()).with_context(|| "写缓存清单失败")?;
+        crate::store::write_atomic(&manifest_path, manifest_json.as_bytes())
+            .with_context(|| "写缓存清单失败")?;
     }
-    fs::write(out_dir.join("build.json"), manifest.to_string())
+    crate::store::write_atomic(&out_dir.join("build.json"), manifest_json.as_bytes())
         .with_context(|| "写 build.json 失败")?;
     Ok(manifest)
 }

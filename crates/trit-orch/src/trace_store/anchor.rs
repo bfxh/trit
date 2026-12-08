@@ -175,17 +175,10 @@ impl TraceAnchor {
             path: temporary.display().to_string(),
             message: error.to_string(),
         })?;
-        match std::fs::rename(&temporary, &path) {
-            Ok(()) => Ok(()),
-            Err(_) => {
-                // Windows 不允许 rename 覆盖；先删再换。锚点坏了只会 fail-closed。
-                let _ = std::fs::remove_file(&path);
-                std::fs::rename(&temporary, &path).map_err(|error| Error::TraceIo {
-                    path: path.display().to_string(),
-                    message: error.to_string(),
-                })
-            }
-        }
+        crate::io_atomic::replace_file(&temporary, &path).map_err(|error| Error::TraceIo {
+            path: path.display().to_string(),
+            message: error.to_string(),
+        })
     }
 }
 

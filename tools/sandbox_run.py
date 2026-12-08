@@ -69,6 +69,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable
 RUN_CAPS = os.path.join(TOOLS, "run_caps.py")
 import capacity_lease as capacity  # noqa: E402  (same-directory tool, stdlib only)
+import proc_tree  # noqa: E402  (same-directory tool; 超时杀进程树的唯一实现口)
 POLICY = os.path.join(TOOLS, "policy.py")
 
 MAX_INPUT_BYTES = 64 * 1024 * 1024
@@ -516,8 +517,8 @@ def run_capped(work, command, env, mem_mb, procs, seconds, max_output,
     timed_out = False
     try:
         with open(out_path, "wb") as fout, open(err_path, "wb") as ferr:
-            proc = subprocess.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL,
-                                  stdout=fout, stderr=ferr, timeout=seconds + 5)
+            proc = proc_tree.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL,
+                                 stdout=fout, stderr=ferr, timeout=seconds + 5)
             code = proc.returncode
     except subprocess.TimeoutExpired:
         timed_out = True
@@ -571,7 +572,7 @@ def _wsl_prefix(distro=""):
 
 def _wsl_run(distro, args, timeout=20):
     argv = [*_wsl_prefix(distro), "--", *args]
-    proc = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
+    proc = proc_tree.run(argv, capture_output=True, text=True, encoding="utf-8",
                          errors="replace", stdin=subprocess.DEVNULL, timeout=timeout)
     return proc.returncode, (proc.stdout or ""), (proc.stderr or "")
 

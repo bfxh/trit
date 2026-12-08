@@ -49,7 +49,7 @@ pub(crate) fn material_data_cmd(argv: &[String]) {
             n += 1;
         }
     }
-    std::fs::write(&out, csv).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    super::output_guard::write_bytes(&out, csv).unwrap_or_else(|e| fail(&e));
     println!("material-data：{n} 个「帧×部件」样本 → {}", out.display());
 }
 
@@ -241,8 +241,7 @@ pub(crate) fn part_crops_in(
     out
 }
 
-/// `material-cnn --renders <dir> --holdout-every 5 --epochs 6 --lr 0.01 --out model.mcn`：
-/// 三值卷积头（`matnet`）训练 + 按场景留出评估；与手工特征 + 岭回归（§6.64）同数据同协议对照。
+/// `material-cnn`：三值卷积头训练 + 按场景留出评估（同数据同协议对照，§6.64）。
 pub(crate) fn material_cnn_cmd(argv: &[String]) {
     use trit_parts::matnet::{MatClass, MatNet, SIDE};
     let renders = PathBuf::from(arg(argv, "--renders").unwrap_or_else(|| usage()));
@@ -354,6 +353,7 @@ pub(crate) fn material_cnn_cmd(argv: &[String]) {
         100.0 * correct as f32 / total.max(1) as f32
     );
     if let Some(p) = arg(argv, "--out") {
+        super::output_guard::reject(std::path::Path::new(&p)).unwrap_or_else(|e| fail(&e));
         net.save(std::path::Path::new(&p))
             .unwrap_or_else(|e| fail(&e));
         println!("模型写出 {p}");
@@ -400,7 +400,7 @@ pub(crate) fn material_predict_cmd(argv: &[String]) {
         }
     }
     if let Some(p) = arg(argv, "--out") {
-        std::fs::write(&p, csv).unwrap_or_else(|e| fail(&format!("{p}: {e}")));
+        super::output_guard::write_bytes(&p, csv.as_bytes()).unwrap_or_else(|e| fail(&e));
         println!("写出 {p}");
     }
 }
@@ -625,7 +625,7 @@ pub(crate) fn material_fit_cmd(argv: &[String]) {
                 s.push_str(&format!("w {k} {j} {v:.6}\n"));
             }
         }
-        std::fs::write(&p, s).unwrap_or_else(|e| fail(&format!("{p}: {e}")));
+        super::output_guard::write_bytes(&p, s.as_bytes()).unwrap_or_else(|e| fail(&e));
         println!("模型写出 {p}");
     }
 }

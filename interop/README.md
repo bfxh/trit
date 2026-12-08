@@ -10,7 +10,7 @@
 |---|---|
 | [`spec/v0.md`](spec/v0.md) | 规范正文：K3、KGate、pack5、Belnap4 的语义、编码、错误与版本规则 |
 | [`schema/vector.schema.json`](schema/vector.schema.json) | vector 文件的 JSON Schema（draft 2020-12） |
-| [`runner/`](runner/) | Rust conformance runner（独立实现 spec；738/738） |
+| [`runner/`](runner/) | Rust runner（稳定 profile 独立实现；bulk 对接真实 `TriVec`） |
 | [`lean/`](lean/) | Lean 4 形式化：K3/KGate/Belnap4/pack5 核心定理 |
 | [`vectors/k3.json`](vectors/k3.json) | K3 NOT/AND/OR 语义向量（21） |
 | [`vectors/k3_bitplane.json`](vectors/k3_bitplane.json) | K3 位平面 encode/decode 与 `(1,1)` 非法（7） |
@@ -19,7 +19,7 @@
 | [`vectors/belnap4.json`](vectors/belnap4.json) | Belnap4 NOT/AND/OR（36） |
 | [`vectors/belnap4_bitplane.json`](vectors/belnap4_bitplane.json) | Belnap4 位平面 encode/decode（8） |
 
-合计 **738** 个 vector，ID 全局唯一。
+稳定/原有 profile **738** 条不变；另有 [bulk 数据桥](vectors/bulk.json) 30 条。ID 全局唯一。
 
 ## Conformance 规则
 
@@ -41,7 +41,7 @@
 
 ## 各实现怎么接
 
-- **Rust**：`interop/runner` 独立实现 spec；`cd interop/runner && cargo run --release`（默认读 `../vectors`）。
+- **Rust**：`interop/runner` 对原有 profile 独立实现，对 bulk 调主库 `TriVec`；`cd interop/runner && cargo run --release`（默认读 `../vectors`）。
 - **Go**：`other-languages/go/conformance_test.go` 读取同一组 JSON，覆盖 k3/kgate/pack5；不复制期望值。
 - **C**：`other-languages/c` 是 header-only core 切片；`make test` + `--bridge ... --profiles k3,kgate,pack5`（694/694）。
 - **汇编验证**：`other-languages/asm` 用 `--conformance` 覆盖 K3/Belnap4/pack5。

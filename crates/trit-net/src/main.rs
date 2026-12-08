@@ -48,9 +48,7 @@ fn format_cmd(args: &[String]) -> Result<(), String> {
             match args.iter().position(|arg| arg == "--out") {
                 Some(index) => {
                     let out = args.get(index + 1).ok_or("--out 缺少路径")?;
-                    if std::fs::symlink_metadata(out).is_ok_and(|m| m.file_type().is_symlink()) {
-                        return Err(format!("{out}: 输出是符号链接"));
-                    }
+                    trit_fsguard::reject_output(std::path::Path::new(out), "输出")?;
                     std::fs::write(out, &bytes)
                         .map_err(|error| format!("写入 {out} 失败：{error}"))?;
                     obj["out"] = serde_json::Value::String(out.clone());

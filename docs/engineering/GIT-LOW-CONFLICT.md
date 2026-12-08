@@ -25,7 +25,7 @@
 | 分支基线漂移 | PR 里混进别人的提交，`main..HEAD` 变空 | 同上 §1.5 | P0 |
 | 合并没有串行 | 两个 PR 分别绿，先后合并后 main 红 | 现有 MERGE-POLICY 只规定验证，不规定合并队列 | P0 |
 | 巨型文件/生成文件 | 一个文件几千行，任何改动都撞 | 仓库已有大量单文件模块和台账 | P1 |
-| 追加型文件被改写 | CHANGELOG、baseline 每次 main 前进就冲突 | `.gitattributes` 已用 `merge=union` / `json-union`，但只覆盖部分文件 | P1 |
+| 追加型文件被改写 | CHANGELOG、baseline 每次 main 前进就冲突 | `.gitattributes` 已用 `merge=union` / `json-union`：CHANGELOG、三本棘轮 baseline、`scripts/mutants/*.json`、`.agent/checks/registry.json` 都走 `scripts/merge_json_union.py`；文档表格与源码仍靠手工 | P1 |
 | 锁文件/格式化 | `Cargo.lock`、`cargo fmt` 互相覆盖 | 常见 | P1 |
 | 语义冲突 | 两边都能合并，但合起来行为错 | 目前无结构化合并 | P2 |
 
@@ -133,8 +133,8 @@ git merge-tree --write-tree origin/main HEAD
 | 文件类型 | 策略 | 说明 |
 |---|---|---|
 | 源码 `.rs` / `.py` / `.ts` | 正常 merge，不 union | union 会把两边冲突代码都留下 |
-| `CHANGELOG.md` | `merge=union` | 只允许在顶部追加整块；现有规则保留 |
-| `scripts/*baseline.json` | `merge=json-union` | 已有确定性驱动；测试面 max、预算 min |
+| `CHANGELOG.md` | `merge=union` | 只允许在顶部追加整块；每笔 PR 改走 `changelog.d/<slug>.md` 片段（见下） |
+| `scripts/*baseline.json`、`scripts/mutants/*.json`、`.agent/checks/registry.json` | `merge=json-union` | 驱动 `scripts/merge_json_union.py`：棘轮取 max/min；追加型清单按 name/id 三方并，判不清留给冲突 |
 | 生成文件 | 不提交，或 `linguist-generated` + CI 校验 | 生成物冲突没有语义，直接重生成 |
 | `Cargo.lock` | 不手工合 | 冲突时取一侧后 `cargo check` 重生成；指定一个 owner |
 | 二进制/数据库 | 不进 Git | `.wal`、`.sqlite`、CAS chunk、编译产物数据库都不提交 |
@@ -143,6 +143,7 @@ git merge-tree --write-tree origin/main HEAD
 仓库布局规则：
 
 - 一个模块一个文件，避免 3000 行单文件；不是为 Git 而拆，是为 review 和冲突隔离而拆。
+- CHANGELOG 片段：每个 PR 写一个 `changelog.d/<slug>.md`（一个 `###` 小节），收口时 `python scripts/docs_hygiene.py --fold` 聚合进 `## [Unreleased]`；`merge=union` 只作兜底。
 - 生成代码放 `generated/`，CI 检查“生成物与源一致”，不把生成物当手写文件合。
 - 大 JSON 拆成一条记录一个文件，或按稳定 key 排序；不要一个文件装整个数据库。
 - 格式化提交单独成批；不要和逻辑改动混在一个 PR。
@@ -207,9 +208,11 @@ git merge-tree --write-tree origin/main HEAD
 - 定位是“替代 Git 的候选”，不是 Git 兼容层。
 - 网络 v0 明文 HTTP、无 TLS、多 bearer token、无多租户。
 - Git 桥不保真 submodule、签名信任、附注标签 message。
-- `docs/engineering/VCS-BRANCH-ISSUES.md` 已记录 `pull` 不动 HEAD、ref 无 CAS、worktree 分支占用等问题。
+- `docs/engineering/VCS-BRANCH-ISSUES.md` 已记录 `pull` 不动 HEAD、worktree 分支占用等问题。其中「ref 无 CAS」
+  一条经 A458 源码勘查改成实测结论：那边有状态锁串行化 + `publish` 层快进门，缺的是分支维度的授权
+  （任何合法 token 可写任何分支），见那篇 §2.1、§3.2。
 
-**结论：** 把 `trit-vcs` 当“claim + 审计 + 结构化冲突”的实验室；主线继续 Git。等它的 ref CAS、TLS、Git 桥保真都过了验收，再讨论把某一条线切过去。
+**结论：** 把 `trit-vcs` 当“claim + 审计 + 结构化冲突”的实验室；主线继续 Git。等它的分支授权、TLS、Git 桥保真都过了验收，再讨论把某一条线切过去。
 
 ---
 

@@ -101,12 +101,12 @@ DURABILITY BOUNDARY (Windows, stated not hidden)
   power cut is a stated boundary. Process kills lose no OS-buffered writes, so
   in-simulator kill scenarios do exercise "a confirmed entry survives the crash".
 
-FORWARD INTERFACE (for tools/doctor.py, which does not know about this yet)
+CONSUMER INTERFACE (doctor：Rust `trit-doctor` 主入口，Python `tools/doctor.py` reference)
   Every simulate run writes the report JSON (default <cwd>/.agent/last-simchain.json,
   override with --report) carrying at least: seeds, faults, scenarios, invariants_ok,
-  violations, duration_s. doctor.py reads .agent/last-selftest.json the same way;
-  when it grows a simchain face it will read this file as-is. Machine-local state:
-  keep the path gitignored, like last-selftest.json.
+  violations, duration_s. Both doctor implementations read this file as-is for the
+  simchain face (the selftest face reads .agent/last-selftest.json the same way).
+  Machine-local state: keep the path gitignored, like last-selftest.json.
 
 EXIT  simulate: 0 every scenario held its invariants; 1 at least one violation was
       recorded (the report names them); 2 bad invocation. Output is pure ASCII.
@@ -126,6 +126,9 @@ import time
 from datetime import datetime
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
+import proc_tree  # noqa: E402  (same-directory tool, stdlib only; 超时杀进程树的实现口)
 PY = sys.executable
 AGENT_VERIFY = os.path.join(TOOLS, "agent_verify.py")
 ATTEST = os.path.join(TOOLS, "attest.py")
@@ -159,8 +162,8 @@ def ascii_of(text):
 def tool(args, timeout=120):
     """Run one real tool binary, black box. Returns (exit, stdout, stderr)."""
     try:
-        p = subprocess.run([PY] + list(args), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=timeout)
+        p = proc_tree.run([PY] + list(args), capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=timeout)
         return p.returncode, p.stdout or "", p.stderr or ""
     except subprocess.TimeoutExpired:
         return 124, "", "timeout"
@@ -235,7 +238,8 @@ def chain(scen, receipt_name, plan, extra=(), wait=True):
     if not wait:
         return subprocess.Popen([PY] + args, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True,
-                                encoding="utf-8", errors="replace")
+                                encoding="utf-8", errors="replace",
+                                **proc_tree.spawn_kwargs())
     return tool(args, timeout=180)
 
 
@@ -618,7 +622,14 @@ def scen_concurrent(seed, base, violations):
     t1.start(); t2.start(); t1.join(); t2.join()
     outs = {}
     for idx, p in procs.items():
-        o, e = p.communicate(timeout=180)
+        try:
+            o, e = p.communicate(timeout=180)
+        except subprocess.TimeoutExpired:
+            # 卡住的 agent_verify 会带着一整串 gate 子进程；只 kill 直接子进程的话
+            # 它们继续在台上跑，把后面场景的台账/锁状态一起搅脏。
+            proc_tree.kill_tree(p)
+            o, e = p.communicate()
+            o = (o or "") + "\n[timeout after 180s, process tree killed]"
         outs[idx] = (p.returncode, o or "", e or "")
     codes = sorted(idx for idx, r in outs.items() if r[0] == 0)
     if len(codes) != 1:
@@ -909,7 +920,7 @@ def main(argv):
             fh.write("\n")
         print(f"simchain: report written {a.report} "
               f"(seeds={a.runs} faults={len(fams)} violations={total['violations']} "
-              f"duration_s={duration}) -- forward interface for tools/doctor.py")
+              f"duration_s={duration}) -- simchain face evidence for doctor")
     except OSError as ex:
         print(f"simchain: report write failed ({ex})")
         return 1

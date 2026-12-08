@@ -1,0 +1,6 @@
+### Added（self_update 的载荷编译门与追加型台账面）
+
+- 新增载荷编译门 `--allow-payload-build`（默认关）：在隔离副本里跑 `cargo check --workspace --all-targets`（载荷带 `Cargo.lock` 才加 `--locked`，`--offline` 时加 `--offline`），红 ⇒ 不落地，`--check` 侧同样判红。**这一步会执行载荷的 build.rs 以及它拉起的任何程序**，正是「判定者不取载荷」要避免的，所以必须显式放行；副本里的载荷 cargo 配置在编译前同样被摘掉，超时（`TRIT_BUILD_TIMEOUT_SECS`，默认 1800 秒）算「没结论 = 红」。target 目录默认落在副本自己的暂存目录里，不用环境里的 `CARGO_TARGET_DIR`（本机那份是共享的，两个会话会抢同一把 target 锁，cargo 只等不编）；要图快用 `TRIT_BUILD_TARGET_DIR` 指共享目录，回执明说可能等锁。
+- 新增追加型台账面：`scripts/mutants/*.json`（按 `name`）与 `.agent/checks/registry.json`（按 `id`）按 git 对象逐条比。条目被删而它覆盖的代码还在载荷里（变异条目的 `file` 还在、登记条目的 `scope` 还匹配得上现存文件）⇒ 点名并拒绝落地，`--allow-ledger-drop` 才落；条目连同它覆盖的文件一起没了 ⇒ 合法删除，只报数；已有条目被改写 ⇒ 只报数（方向判不出）；判不出覆盖面的被删条目 ⇒ 按最坏处理。清单形状读不懂**只报数不拦**：拦了判定者（更新前的树）永远学不到新形状，而脏树不能改判定者、改了又变成「本地领先」，那就把更新路径锁死。真仓自比：117 处清单（116 份 mutants + 检查登记）逐条比过、`problems=[]`。
+- 副本祖先目录里的 `.cargo/config{,.toml}`（本机环境，不是载荷）现在会被点名：cargo 从 cwd 往上找配置，门与编译门都读得到，只报数不拦。
+- 自测 125/125（新增编译门夹具：默认关 / 带旗标红 / `--check` 判红 / 绿 / 只有测试目标编不过 / 载荷 cargo 配置先摘 / target 隔离 / 超时按红；追加型清单 9 个端到端场景）；变异门新增 12 条（合计 49 条）。真仓隔离编译门读数：副本里 50 个包全在，`cargo check --workspace --all-targets --locked` 冷 target 50.2 秒全绿、130 行 `Checking`、零 warning，target 0.83 GB 随副本一起删。

@@ -1,0 +1,13 @@
+[package]
+name = "trit-mdd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "多值决策图（MDD）与 GF(3)[x] 多模数残数验证"
+
+[dependencies]
+trit-core.workspace = true
+trit-eval.workspace = true
+thiserror = "2.0.21"

@@ -1,11 +1,7 @@
-//! 前沿设计门禁（`docs/specs/FRONTIER.md` 的机器可判部分）。
-//! 只判两件能机器判的事：默认件清单的字段完整性 + 路径存在；S 级任务包的四门槛覆盖。
-//! 它判不了「设计是否真的更前沿」——那靠评审与负结果（宪章 §3）。
-
-use std::path::{Path, PathBuf};
+//! 前沿设计门禁：默认件清单 + S 级四门槛；不判设计是否更前沿。
 
 use serde_json::Value;
-
+use std::path::{Path, PathBuf};
 const REQUIRED_TOOL_FIELDS: &[&str] = &[
     "name",
     "kind",
@@ -112,8 +108,9 @@ fn s_level_task_packages_carry_four_gates() {
             let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
                 continue;
             };
-            let is_task =
-                name.ends_with("-TASK.md") || (name.starts_with("S-") && name.ends_with(".md"));
+            let is_task = !name.contains("TEMPLATE")
+                && (name.ends_with("-TASK.md")
+                    || (name.starts_with("S-") && !name.contains("PLUS") && name.ends_with(".md")));
             if !is_task {
                 continue;
             }
@@ -138,5 +135,7 @@ fn s_level_task_packages_carry_four_gates() {
     );
 }
 
+#[path = "frontier_design/task_standard_gate.rs"]
+mod task_standard_gate;
 #[path = "frontier_design/validator.rs"]
 mod validator;

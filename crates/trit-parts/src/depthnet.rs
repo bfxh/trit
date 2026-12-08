@@ -259,7 +259,7 @@ impl DepthNet {
                 let _ = writeln!(s);
             }
         }
-        std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
+        trit_fsguard::save::write(path, &s, "深度网络")
     }
 
     pub fn load(path: &std::path::Path) -> Result<Self, String> {

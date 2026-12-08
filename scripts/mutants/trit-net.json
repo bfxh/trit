@@ -185,15 +185,15 @@
  },
  {
   "name": "net: 漂移门把 FPR 方向写反（变好才红，变坏放行）",
-  "file": "crates/trit-net/src/netsec/drift.rs",
-  "old": "                if dfpr > limits.max_fpr_delta {",
+  "file": "crates/trit-net/src/netsec/drift/mod.rs",
+  "old": "        if dfpr > limits.max_fpr_delta {",
   "new": "                if dfpr < -limits.max_fpr_delta {",
   "pkg": "trit-net",
   "filter": "fpr_rise_turns_red"
  },
  {
   "name": "net: 漂移门忽略结构性问题（缺 band/坏配置静默放行）",
-  "file": "crates/trit-net/src/netsec/drift.rs",
+  "file": "crates/trit-net/src/netsec/drift/mod.rs",
   "old": "    let red = !structural.is_empty() || bands.iter().any(|band| !band.reasons.is_empty());",
   "new": "    let red = bands.iter().any(|band| !band.reasons.is_empty());",
   "pkg": "trit-net",
@@ -246,5 +246,21 @@
   "new": "    let remaining = deadline - elapsed;",
   "pkg": "trit-net",
   "filter": "sleep_budget"
+ },
+ {
+  "name": "net: 逐特征维数不一致当成一致（只比公共前缀就放行）",
+  "file": "crates/trit-net/src/netsec/drift/features.rs",
+  "old": "    if before.len() != after.len() {",
+  "new": "    if before.len() == after.len() {",
+  "pkg": "trit-net",
+  "filter": "feature_dim_mismatch_fails_closed"
+ },
+ {
+  "name": "net: 逐特征阈值默认抬到 0（任何微小漂移都判红）",
+  "file": "crates/trit-net/src/netsec/drift/types.rs",
+  "old": "            max_feature_delta: 0.1,",
+  "new": "            max_feature_delta: 0.0,",
+  "pkg": "trit-net",
+  "filter": "feature_shift_within_limit_stays_green"
  }
 ]

@@ -23,16 +23,10 @@ impl TraceEventStore {
             path: temporary.display().to_string(),
             message: error.to_string(),
         })?;
-        match fs::rename(&temporary, &path) {
-            Ok(()) => Ok(()),
-            Err(_) => {
-                let _ = fs::remove_file(&path);
-                fs::rename(&temporary, &path).map_err(|error| Error::TraceIo {
-                    path: path.display().to_string(),
-                    message: error.to_string(),
-                })
-            }
-        }
+        crate::io_atomic::replace_file(&temporary, &path).map_err(|error| Error::TraceIo {
+            path: path.display().to_string(),
+            message: error.to_string(),
+        })
     }
 
     pub(super) fn read_watermark(&self) -> Result<Option<u64>, Error> {
