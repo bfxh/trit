@@ -1663,10 +1663,6 @@
       "lines": 22
     },
     {
-      "file": "crates/trit-cli/tests/prove_auto_six_cmd.rs",
-      "lines": 22
-    },
-    {
       "file": "crates/trit-cli/tests/prove_budget_cmd.rs",
       "lines": 63
     },
@@ -4161,10 +4157,6 @@
     {
       "file": "crates/trit-net/src/netsec/decision.rs",
       "lines": 70
-    },
-    {
-      "file": "crates/trit-net/src/netsec/drift.rs",
-      "lines": 182
     },
     {
       "file": "crates/trit-net/src/netsec/drift/features.rs",
