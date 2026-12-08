@@ -1,0 +1,98 @@
+[
+  {
+    "name": "doctor: 缓存写入不再建父目录",
+    "file": "crates/trit-doctor/src/cache.rs",
+    "old": "    if fs::create_dir_all(parent).is_err() {",
+    "new": "    if false {",
+    "pkg": "trit-doctor",
+    "filter": "write_json_creates_parent_and_round_trips"
+  },
+  {
+    "name": "doctor: counts 把 OK 记到 FAIL 桶",
+    "file": "crates/trit-doctor/src/face.rs",
+    "old": "                Status::Ok => 0,",
+    "new": "                Status::Ok => 2,",
+    "pkg": "trit-doctor",
+    "filter": "counts_bucket_by_status"
+  },
+  {
+    "name": "doctor: 树指纹截短到 15 位（与 Python 面不对齐）",
+    "file": "crates/trit-doctor/src/gates.rs",
+    "old": "    hash[..16].to_string()",
+    "new": "    hash[..15].to_string()",
+    "pkg": "trit-doctor",
+    "filter": "empty_tree_fingerprint_is_stable"
+  },
+  {
+    "name": "doctor: 非 git 工作树被判成 OK",
+    "file": "crates/trit-doctor/src/git.rs",
+    "old": "            Status::Unavailable,\n            \"git\",\n            \"not a git work tree\".to_string(),",
+    "new": "            Status::Ok,\n            \"git\",\n            \"not a git work tree\".to_string(),",
+    "pkg": "trit-doctor",
+    "filter": "non_repo_is_unavailable"
+  },
+  {
+    "name": "doctor: 未钉住的条目由 WARN 降成 OK",
+    "file": "crates/trit-doctor/src/ledger.rs",
+    "old": "    } else if !unpinned.is_empty() {\n        Status::Warn",
+    "new": "    } else if !unpinned.is_empty() {\n        Status::Ok",
+    "pkg": "trit-doctor",
+    "filter": "no_pin_is_warn_not_fail"
+  },
+  {
+    "name": "doctor: 台账目录名漂移（读不到 ERRORS.md）",
+    "file": "crates/trit-doctor/src/lib.rs",
+    "old": "\"docs\").join(\"ERRORS.md\")",
+    "new": "\"doc\").join(\"ERRORS.md\")",
+    "pkg": "trit-doctor",
+    "filter": "seven_faces_in_the_python_order"
+  },
+  {
+    "name": "doctor: --help 被忽略（直接开跑）",
+    "file": "crates/trit-doctor/src/main.rs",
+    "old": "            \"--help\" | \"-h\" => args.help = true,",
+    "new": "            \"--help\" | \"-h\" => args.help = false,",
+    "pkg": "trit-doctor",
+    "filter": "help_prints_usage"
+  },
+  {
+    "name": "doctor: 通配符不再支持 ?",
+    "file": "crates/trit-doctor/src/registry.rs",
+    "old": "pattern[pi] == '?'",
+    "new": "pattern[pi] == '#'",
+    "pkg": "trit-doctor",
+    "filter": "wildcard_matches_one_segment"
+  },
+  {
+    "name": "doctor: selftest 无失败也判 FAIL",
+    "file": "crates/trit-doctor/src/selftest.rs",
+    "old": "        if failed > 0 { Status::Fail } else { Status::Ok },",
+    "new": "        if failed >= 0 { Status::Fail } else { Status::Ok },",
+    "pkg": "trit-doctor",
+    "filter": "seven_faces_in_the_python_order"
+  },
+  {
+    "name": "doctor: 逐场景行核对放宽成只查左边界（漏报矛盾）",
+    "file": "crates/trit-doctor/src/simchain.rs",
+    "old": "        if row_bad != bad as usize {",
+    "new": "        if row_bad < bad as usize {",
+    "pkg": "trit-doctor",
+    "filter": "self_contradictory_report_is_not_green"
+  },
+  {
+    "name": "doctor: WARN 反序列化成 FAIL",
+    "file": "crates/trit-doctor/src/status.rs",
+    "old": "            \"WARN\" => Some(Self::Warn),",
+    "new": "            \"WARN\" => Some(Self::Fail),",
+    "pkg": "trit-doctor",
+    "filter": "four_values_round_trip"
+  },
+  {
+    "name": "doctor: civil_from_days 纪元常量偏一天",
+    "file": "crates/trit-doctor/src/time.rs",
+    "old": "    let z = days + 719_468;",
+    "new": "    let z = days + 719_469;",
+    "pkg": "trit-doctor",
+    "filter": "known_day_matches_civil_calendar"
+  }
+]

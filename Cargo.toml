@@ -31,7 +31,9 @@ members = [
     "crates/trit-mdd",
     "crates/trit-policy",
     "crates/trit-fmt",
+    "crates/trit-evidence",
     "crates/trit-belnap",
+
     "crates/trit-wasm",
     "crates/sansheng",
     "crates/trit-schedule",
@@ -52,6 +54,7 @@ members = [
     "crates/trit-re",
     "crates/trit-immune",
     "crates/trit-orch",
+    "crates/trit-doctor",
     "crates/trit-wspace",
     "crates/trit-splat",
     "crates/trit-embedded",

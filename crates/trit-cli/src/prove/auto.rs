@@ -18,11 +18,11 @@ use super::int::{self, ZJudged, ZVerdict};
 use super::modn::{self, ModJudged};
 use super::source::parse_source;
 use super::witness;
+use super::{PExpr, ProveArgs, base_json, emit};
 pub(super) use emit::{emit_degraded, emit_screened};
 
-use super::{PExpr, ProveArgs, base_json, emit};
-
 mod emit;
+mod multi;
 pub(crate) mod refuse;
 
 /// 预筛模数，`2^61 - 1`。
@@ -118,13 +118,13 @@ fn emit_integer(
             emit(&json, &text, opts)?;
             std::process::exit(2)
         }
-        ZVerdict::Unknown(reason) => emit_degraded(
-            screened,
-            &format!("整数展开溢出（{reason}）"),
-            left,
-            right,
-            opts,
-        ),
+        ZVerdict::Unknown(reason) => {
+            let reason = format!("整数展开溢出（{reason}）");
+            if multi::try_promote(&reason, left, right, opts)? {
+                return Ok(());
+            }
+            emit_degraded(screened, &reason, left, right, opts)
+        }
         ZVerdict::OverBudget { terms, limit } => emit_degraded(
             screened,
             &format!("预估 {terms} 项，超过 --max-terms {limit}"),

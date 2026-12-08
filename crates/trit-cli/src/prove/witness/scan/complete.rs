@@ -7,27 +7,20 @@
 use crate::prove::PExpr;
 use trit_mdd::VAR_COUNT;
 
+use super::cross;
 use super::degree::Degs;
-pub(in crate::prove) use super::degree::bounds;
 use super::outcome::Outcome;
+use super::spine::{column, plan};
 use super::walk::Grid;
 
-/// 取值列：21 个值管到 20 次——按次数取前 `d + 1` 个，幅值不超过 `ceil(d/2)`，值小才不易溢出。
-const SPINE: [i64; 21] = [
-    0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10,
-];
-
-/// 网格点数 `Π(d_i + 1)`。超出取值列或预算就返回 `None`——那一档只能抽样。
-pub(in crate::prove) fn plan(degs: &Degs, budget: usize) -> Option<usize> {
-    let mut points: usize = 1;
-    for &degree in degs {
-        let need = usize::try_from(degree).ok()?.checked_add(1)?;
-        if need > SPINE.len() {
-            return None;
-        }
-        points = points.checked_mul(need).filter(|&n| n <= budget)?;
+/// 两侧交叉相乘 `num_l * den_r - num_r * den_l` 后的逐变量次数上界。含除法也照样有界。
+/// 两侧结构相同时差就是零多项式，直接给 0 次——一整张网格省成 1 个点。
+pub(in crate::prove) fn bounds(left: &PExpr, right: &PExpr) -> Option<Degs> {
+    if left == right {
+        return Some([0; VAR_COUNT]);
     }
-    Some(points)
+    let ((ln, ld), (rn, rd)) = (cross::pair(left)?, cross::pair(right)?);
+    Some(cross::over(ln, rd, rn, ld))
 }
 
 /// 次数撑得起、预算也够时就穷举完；撑不起返回 `None`，让调用方退回抽样。
@@ -48,9 +41,9 @@ pub(in crate::prove) fn rerun(
 
 fn exhaust(left: &PExpr, right: &PExpr, degs: &Degs, points: usize) -> Outcome {
     let axes: Vec<usize> = (0..VAR_COUNT).filter(|&axis| degs[axis] > 0).collect();
-    let picks: Vec<&[i64]> = axes
+    let picks: Vec<Vec<i64>> = axes
         .iter()
-        .map(|&axis| &SPINE[..=degs[axis] as usize])
+        .map(|&axis| column(degs[axis] as usize + 1))
         .collect();
     let mut grid = Grid {
         left,

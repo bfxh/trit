@@ -3715,6 +3715,37 @@ exec 省略 `len` 之外的 padding 掩码写入（`view` 不读 padding），pa
   `selftest` 仍 675/675。
 - 文档：新增 `AGENT-CAPACITY.md`；`AGENT-COORDINATION.md`、`AGENT-GUARDRAILS.md`、
   `AGENTS.md`、`docs/README.md`、`docs/ERRORS.md` L157 同步。
+### Fixed（沙盒宿主写检测：并发只读 git 不再制造 `index.lock` 假阳性）
+
+- `tools/handoff.py` 的只读 git 调用统一设 `GIT_OPTIONAL_LOCKS=0`：`git status` / `git diff`
+  不再刷新 `.git/index`、不再留下 transient `.git/index.lock`。此前 40 沙盒矩阵并发时，
+  `tools/sandbox_run.py` 的 0.35 s settle 窗口会把并发读留下的 lock 误判成 `host-mutated`；
+  实测失败 case 的宿主前后指纹完全相同，只有 `index_lock_new=true / index_lock_stable=true`。
+- 压力验证：5 轮 × 8 个并发矩阵（1600 case）**0 失败**；单矩阵 40/40、hostwrite 5/5。
+  全量 selftest **676/0/0**，AN3 通过（修复前 675/1）。未放宽 `sandbox_run.py` 的锁判定窗口。
+
+### Added（Rust doctor 主入口：`trit-doctor` 七面 + Belnap 四值 + 同机 A/B）
+
+- 新增 `crates/trit-doctor`，并切换为 doctor 的主入口：`cargo install --path crates/trit-doctor --locked`
+  后直接跑 `trit-doctor`。复刻 `tools/doctor.py` 的七面（selftest / ledger / registry / backlog /
+  git / gates / simchain），输出同一份 `--json` schema。状态层用 `trit-belnap::B4`（OK=T、WARN=B、
+  FAIL=F、UNAVAILABLE=N），聚合算子 `B4::and`；不改 SHA-256 指纹、文件系统 stat 与 JSON 编码。
+- `tools/doctor.py` 保留为 reference oracle 与无 Rust 二进制的回退，不改成转发壳；两条实现独立，
+  A/B 继续当回归。`tools/selftest.ps1` 的 AI 组优先调用 release 二进制，cargo 可用但构建失败时
+  AI0 判红；无 cargo 的机器才回退 Python。AI 组 39/39 PASS（AI0 钉住构建，其余 38 条走
+  `trit-doctor.exe`）。
+- gates 面复用 `.agent/doctor-cache.json`（指纹算法逐字节对齐）；git 面冷跑 `git`，暖跑按
+  “树指纹 + HEAD + index + refs 树 + packed-refs”缓存到 `.agent/trit-doctor-git-cache.json`，
+  该文件进 `.gitignore`，不污染 `git status`。
+- `tools/doctor_ab.ps1`：可重跑的 Python/Rust 同机 A/B（暖态中位 < 0.15 s + 除顶层 `at` 外 JSON
+  逐字节一致）。切换当天旧树：Python 0.673 s / Rust 0.110 s（6.1×，n=7）；`--refresh` 1.393 s / 1.109 s
+  （1.26×，n=3）；真仓暖/暖与冷/冷 JSON 均一致，`--fingerprint` 同为 `aa2a0409faea0812`。
+  换基到 `main`（`6fc80401`）后 n=7 复测 Python 0.820 s / Rust 0.078 s（**10.56×**），冷态 n=3
+  1.720 s / 1.251 s（1.38×）；registry 命令探测按 token 去重、树指纹改用 `DirEntry::metadata()`，
+  暖态仍 PASS。
+- `cargo test -p trit-doctor` 16/16，clippy `-D warnings` 干净；release 二进制 4,598,936 字节。
+  边界：无 cargo 机器的预置二进制交付与校验和签名仍未定；坏 JSON 的错误文案因 serde 与 Python
+  解析器不同而不逐字一致，状态仍为 UNAVAILABLE。
 
 ### Added（入口加固第二轮：长 base64、跨段/多语言、二进制与宿主内容哈希）
 

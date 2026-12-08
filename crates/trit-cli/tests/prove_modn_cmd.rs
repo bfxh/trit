@@ -1,33 +1,16 @@
 //! `trit prove --mod-n` 的集成测试：`Z/nZ[x,y,z]` 后端。
 //!
-//! 这一份的重点是「定位」：它比 `--int` 弱（模 n 相等不等于整数恒等），但比
-//! `--int` 能判得多（每步取模，不溢出）。
+//! 这一份的重点是「定位」：默认比 `--int` 弱（模 n 相等不等于整数恒等），但每步取模
+//! 不溢出；系数界小到小于模数时，模结论会升成整数恒等。
 
-use std::path::PathBuf;
-use std::process::Command;
+#[path = "support/bin.rs"]
+#[allow(dead_code)]
+mod bin;
 
-fn trit_bin() -> PathBuf {
-    if let Ok(path) = std::env::var("CARGO_BIN_EXE_trit") {
-        return PathBuf::from(path);
-    }
-    let mut dir = std::env::current_exe().expect("current exe");
-    dir.pop();
-    if dir.ends_with("deps") {
-        dir.pop();
-    }
-    dir.join(format!("trit{}", std::env::consts::EXE_SUFFIX))
-}
+use bin::run;
 
-fn run(args: &[&str]) -> (String, String, i32) {
-    let output = Command::new(trit_bin())
-        .args(args)
-        .output()
-        .expect("failed to run trit binary");
-    (
-        String::from_utf8_lossy(&output.stdout).to_string(),
-        String::from_utf8_lossy(&output.stderr).to_string(),
-        output.status.code().unwrap_or(-1),
-    )
+fn prove_pair(modulus: &str, left: &str, right: &str) -> (String, String, i32) {
+    run(&["prove", "--mod-n", modulus, left, right])
 }
 
 #[test]
@@ -67,4 +50,21 @@ fn bad_modulus_is_rejected() {
     let (stdout, stderr, code) = run(&["prove", "--mod-n", "1", "x", "x"]);
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");
     assert!(stderr.contains("模数必须 ≥ 2"), "{stderr}");
+}
+
+#[test]
+fn a_bound_below_the_modulus_promotes_to_an_identity() {
+    // 2*3^30 < 2^61-1：界比模数小，模下相等只能是整数恒等。
+    let (stdout, stderr, code) = prove_pair("2305843009213693951", "(x+y+z)^30", "(z+y+x)^30");
+    assert_eq!(code, 0, "stderr={stderr}");
+    assert!(stdout.contains("这就是整数恒等"), "{stdout}");
+    assert!(!stdout.contains("不是整数恒等"), "{stdout}");
+}
+
+#[test]
+fn a_bound_past_the_modulus_keeps_the_weak_verdict() {
+    // 2*3^38 越过 2^61-1：界证不了，只能退回「模下相等」。
+    let (stdout, stderr, code) = prove_pair("2305843009213693951", "(x+y+z)^38", "(z+y+x)^38");
+    assert_eq!(code, 0, "stderr={stderr}");
+    assert!(stdout.contains("不是整数恒等"), "{stdout}");
 }

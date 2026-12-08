@@ -24,7 +24,7 @@ pub(in crate::prove) fn search(left: &PExpr, right: &PExpr, deep: bool) -> Optio
         usable: 0,
     };
     let wide = &all[..all.len().min(WIDE_MAX_AXES)];
-    let picks = vec![&WIDE[..]; wide.len()];
+    let picks = vec![WIDE.to_vec(); wide.len()];
     if let Some(found) = grid.walk(wide, &picks, 0) {
         return Some(found);
     }
@@ -33,6 +33,6 @@ pub(in crate::prove) fn search(left: &PExpr, right: &PExpr, deep: bool) -> Optio
     } else {
         &all[..all.len().min(DEEP_MAX_AXES)]
     };
-    let picks = vec![&POINTS[..]; near.len()];
+    let picks = vec![POINTS.to_vec(); near.len()];
     grid.walk(near, &picks, 0)
 }

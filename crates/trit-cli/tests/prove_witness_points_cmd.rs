@@ -27,20 +27,20 @@ fn run(args: &[&str]) -> (String, String, i32) {
     )
 }
 
-/// 六变量 11 次要 `12^6 = 2985984` 点：默认 `2^16` 和 `--witness-deep` 的 `6^8` 都装不下，
-/// 点名给 300 万点就判完。
+/// 六变量 11 次的两种写法要 `12^6 = 2985984` 点：默认 `2^16` 和 `--witness-deep` 的 `6^8`
+/// 都装不下，点名给 300 万点就判完。
 #[test]
 fn the_point_budget_knob_decides_beyond_the_deep_tier() {
-    let expr = "(x+y+z+w+u+v)^11";
-    let (_, _, code) = run(&["prove", "--witness", expr, expr]);
+    let (left, right) = ("(x+y+z+w+u+v)^11", "(v+u+w+z+y+x)^11");
+    let (_, _, code) = run(&["prove", "--witness", left, right]);
     assert_eq!(code, 1, "默认预算装不下 12^6，只能抽样");
     let (stdout, stderr, code) = run(&[
         "prove",
         "--witness",
         "--witness-points",
         "3000000",
-        expr,
-        expr,
+        left,
+        right,
     ]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("2985984 点"), "{stdout}");

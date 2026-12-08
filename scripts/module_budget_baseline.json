@@ -1312,7 +1312,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove.rs",
-      "lines": 450
+      "lines": 438
     },
     {
       "file": "crates/trit-cli/src/prove/ast.rs",
@@ -1327,6 +1327,10 @@
       "lines": 120
     },
     {
+      "file": "crates/trit-cli/src/prove/auto/multi.rs",
+      "lines": 28
+    },
+    {
       "file": "crates/trit-cli/src/prove/auto/refuse.rs",
       "lines": 46
     },
@@ -1336,7 +1340,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
-      "lines": 44
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-cli/src/prove/emit_out.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-cli/src/prove/expr_cost.rs",
@@ -1384,7 +1392,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn.rs",
-      "lines": 64
+      "lines": 34
     },
     {
       "file": "crates/trit-cli/src/prove/modn/ast.rs",
@@ -1392,7 +1400,19 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 95
+      "lines": 92
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi/moduli.rs",
+      "lines": 22
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
+      "lines": 25
     },
     {
       "file": "crates/trit-cli/src/prove/modn/fail.rs",
@@ -1403,16 +1423,68 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/multi.rs",
+      "lines": 92
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/multi/head.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/multi/parallel.rs",
+      "lines": 38
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/multi/width.rs",
+      "lines": 45
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/proven.rs",
-      "lines": 52
+      "lines": 50
     },
     {
       "file": "crates/trit-cli/src/prove/modn/run.rs",
       "lines": 73
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/show.rs",
+      "lines": 20
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/table.rs",
       "lines": 40
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/verdict.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide.rs",
+      "lines": 136
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide/order.rs",
+      "lines": 42
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide_l1_tests.rs",
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide_tests.rs",
+      "lines": 91
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/width.rs",
+      "lines": 23
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/width_tests.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-cli/src/prove/schema.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-cli/src/prove/source.rs",
@@ -1439,6 +1511,14 @@
       "lines": 91
     },
     {
+      "file": "crates/trit-cli/src/prove/witness/frac.rs",
+      "lines": 58
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/frac_tests.rs",
+      "lines": 52
+    },
+    {
       "file": "crates/trit-cli/src/prove/witness/missed.rs",
       "lines": 62
     },
@@ -1452,11 +1532,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan.rs",
-      "lines": 14
+      "lines": 13
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
-      "lines": 81
+      "lines": 74
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/complete_tests.rs",
@@ -1468,7 +1548,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/degree.rs",
-      "lines": 21
+      "lines": 9
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
@@ -1485,6 +1565,14 @@
     {
       "file": "crates/trit-cli/src/prove/witness/scan/ratio_tests.rs",
       "lines": 75
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/spine.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-cli/src/prove/witness/scan/spine_tests.rs",
+      "lines": 100
     },
     {
       "file": "crates/trit-cli/src/prove/witness/scan/sweep.rs",
@@ -1504,7 +1592,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/value.rs",
-      "lines": 51
+      "lines": 19
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
@@ -1539,12 +1627,28 @@
       "lines": 111
     },
     {
+      "file": "crates/trit-cli/tests/prove_auto_multi_cert_cmd.rs",
+      "lines": 25
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_auto_multi_cmd.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-cli/tests/prove_auto_scale_cmd.rs",
       "lines": 46
     },
     {
       "file": "crates/trit-cli/tests/prove_budget_cmd.rs",
       "lines": 63
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_schema_cmd.rs",
+      "lines": 63
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_shape_cmd.rs",
+      "lines": 57
     },
     {
       "file": "crates/trit-cli/tests/prove_cmd.rs",
@@ -1560,7 +1664,7 @@
     },
     {
       "file": "crates/trit-cli/tests/prove_modn_cert_cmd.rs",
-      "lines": 109
+      "lines": 106
     },
     {
       "file": "crates/trit-cli/tests/prove_modn_cert_modulus_cmd.rs",
@@ -1573,6 +1677,14 @@
     {
       "file": "crates/trit-cli/tests/prove_modn_div_cmd.rs",
       "lines": 43
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_multi_cmd.rs",
+      "lines": 67
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_parallel_cmd.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
@@ -1588,11 +1700,11 @@
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_degree_cmd.rs",
-      "lines": 47
+      "lines": 30
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_explicit_cmd.rs",
-      "lines": 59
+      "lines": 46
     },
     {
       "file": "crates/trit-cli/tests/prove_witness_grid_cmd.rs",
@@ -1601,6 +1713,10 @@
     {
       "file": "crates/trit-cli/tests/prove_witness_points_cmd.rs",
       "lines": 54
+    },
+    {
+      "file": "crates/trit-cli/tests/support/bin.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-cli/tests/topology.rs",
@@ -2507,6 +2623,66 @@
       "lines": 117
     },
     {
+      "file": "crates/trit-doctor/src/cache.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-doctor/src/face.rs",
+      "lines": 57
+    },
+    {
+      "file": "crates/trit-doctor/src/gates.rs",
+      "lines": 231
+    },
+    {
+      "file": "crates/trit-doctor/src/git.rs",
+      "lines": 272
+    },
+    {
+      "file": "crates/trit-doctor/src/ledger.rs",
+      "lines": 380
+    },
+    {
+      "file": "crates/trit-doctor/src/lib.rs",
+      "lines": 57
+    },
+    {
+      "file": "crates/trit-doctor/src/main.rs",
+      "lines": 203
+    },
+    {
+      "file": "crates/trit-doctor/src/registry.rs",
+      "lines": 289
+    },
+    {
+      "file": "crates/trit-doctor/src/selftest.rs",
+      "lines": 110
+    },
+    {
+      "file": "crates/trit-doctor/src/simchain.rs",
+      "lines": 217
+    },
+    {
+      "file": "crates/trit-doctor/src/status.rs",
+      "lines": 96
+    },
+    {
+      "file": "crates/trit-doctor/src/time.rs",
+      "lines": 49
+    },
+    {
+      "file": "crates/trit-doctor/tests/cli.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-doctor/tests/mem.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-doctor/tests/run.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-dot/src/bipolar.rs",
       "lines": 44
     },
@@ -2567,8 +2743,60 @@
       "lines": 470
     },
     {
+      "file": "crates/trit-eval/tests/eval_semantics.rs",
+      "lines": 425
+    },
+    {
       "file": "crates/trit-eval/tests/properties.rs",
       "lines": 149
+    },
+    {
+      "file": "crates/trit-evidence/src/claim.rs",
+      "lines": 52
+    },
+    {
+      "file": "crates/trit-evidence/src/consensus.rs",
+      "lines": 196
+    },
+    {
+      "file": "crates/trit-evidence/src/coverage.rs",
+      "lines": 122
+    },
+    {
+      "file": "crates/trit-evidence/src/junk.rs",
+      "lines": 154
+    },
+    {
+      "file": "crates/trit-evidence/src/lib.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-evidence/src/provenance.rs",
+      "lines": 143
+    },
+    {
+      "file": "crates/trit-evidence/tests/coverage.rs",
+      "lines": 104
+    },
+    {
+      "file": "crates/trit-evidence/tests/junk.rs",
+      "lines": 98
+    },
+    {
+      "file": "crates/trit-evidence/tests/oracle.rs",
+      "lines": 291
+    },
+    {
+      "file": "crates/trit-evidence/tests/perf.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-evidence/tests/properties.rs",
+      "lines": 153
+    },
+    {
+      "file": "crates/trit-evidence/tests/provenance.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-export/src/bin/gguf_verify.rs",
@@ -3137,6 +3365,10 @@
     {
       "file": "crates/trit-graph/tests/classifier_guards.rs",
       "lines": 173
+    },
+    {
+      "file": "crates/trit-graph/tests/graph_props.rs",
+      "lines": 597
     },
     {
       "file": "crates/trit-graph/tests/score_state.rs",
@@ -3728,7 +3960,11 @@
     },
     {
       "file": "crates/trit-machines/src/vm.rs",
-      "lines": 320
+      "lines": 203
+    },
+    {
+      "file": "crates/trit-machines/src/vm_tests.rs",
+      "lines": 293
     },
     {
       "file": "crates/trit-machines/tests/cli.rs",
@@ -4115,6 +4351,10 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-ops/tests/ops_numeric.rs",
+      "lines": 564
+    },
+    {
       "file": "crates/trit-ops/tests/quant_errors.rs",
       "lines": 48
     },
@@ -4240,7 +4480,11 @@
     },
     {
       "file": "crates/trit-orch/src/claim/core.rs",
-      "lines": 445
+      "lines": 418
+    },
+    {
+      "file": "crates/trit-orch/src/claim/core/paths.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-orch/src/context.rs",
@@ -4703,6 +4947,10 @@
       "lines": 43
     },
     {
+      "file": "crates/trit-orch/tests/claim_edges.rs",
+      "lines": 266
+    },
+    {
       "file": "crates/trit-orch/tests/claim_gate_parity.rs",
       "lines": 125
     },
@@ -4827,6 +5075,10 @@
       "lines": 39
     },
     {
+      "file": "crates/trit-orch/tests/lifecycle.rs",
+      "lines": 231
+    },
+    {
       "file": "crates/trit-orch/tests/obligations.rs",
       "lines": 2
     },
@@ -4837,6 +5089,10 @@
     {
       "file": "crates/trit-orch/tests/patch.rs",
       "lines": 318
+    },
+    {
+      "file": "crates/trit-orch/tests/plan_matrix.rs",
+      "lines": 150
     },
     {
       "file": "crates/trit-orch/tests/progress.rs",

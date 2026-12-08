@@ -49,13 +49,13 @@ fn the_fifth_variable_is_refuted_by_default() {
     assert!(stdout.contains("u = 2"), "{stdout}");
 }
 
-/// `(x+y+z+w+u)^9` 要 `10^5` 点，默认预算装不下；`--witness-deep` 把预算放到 `6^8` 就能判完。
+/// `(x+y+z+w+u)^9` 的两种写法要 `10^5` 点，默认预算装不下；`--witness-deep` 放到 `6^8` 就能判完。
 #[test]
 fn deep_budget_decides_what_the_default_cannot() {
-    let expr = "(x+y+z+w+u)^9";
-    let (_, _, code) = run(&["prove", "--witness", expr, expr]);
+    let (left, right) = ("(x+y+z+w+u)^9", "(w+z+y+x+u)^9");
+    let (_, _, code) = run(&["prove", "--witness", left, right]);
     assert_eq!(code, 1, "默认预算 65536 点装不下 10 万点");
-    let (stdout, stderr, code) = run(&["prove", "--witness", "--witness-deep", expr, expr]);
+    let (stdout, stderr, code) = run(&["prove", "--witness", "--witness-deep", left, right]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("完备网格"), "{stdout}");
 }
