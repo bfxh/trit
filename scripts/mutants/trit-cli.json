@@ -258,14 +258,14 @@
   {
     "name": "width: 界小于模数才升级，反转条件就永假",
     "file": "crates/trit-cli/src/prove/modn/width.rs",
-    "old": "    (total < u128::from(modulus)).then_some(total)",
-    "new": "    (total >= u128::from(modulus)).then_some(total)",
+    "old": "    if total < Wide::from_u128(u128::from(modulus)) {",
+    "new": "    if total > Wide::from_u128(u128::from(modulus)) {",
     "pkg": "trit-cli",
     "filter": "a_bound_below_the_modulus_promotes_to_an_identity"
   },
   {
     "name": "width: 乘方少算一次，界整体偏小",
-    "file": "crates/trit-cli/src/prove/modn/width.rs",
+    "file": "crates/trit-cli/src/prove/modn/wide.rs",
     "old": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(*exp),",
     "new": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(exp.saturating_sub(1)),",
     "pkg": "trit-cli",
