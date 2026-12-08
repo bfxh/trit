@@ -4144,7 +4144,11 @@
     },
     {
       "file": "crates/trit-net/src/netsec/calibrate.rs",
-      "lines": 560
+      "lines": 537
+    },
+    {
+      "file": "crates/trit-net/src/netsec/calibrate/report.rs",
+      "lines": 53
     },
     {
       "file": "crates/trit-net/src/netsec/dataset.rs",
@@ -4155,8 +4159,20 @@
       "lines": 70
     },
     {
-      "file": "crates/trit-net/src/netsec/drift.rs",
-      "lines": 182
+      "file": "crates/trit-net/src/netsec/drift/features.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-net/src/netsec/drift/limits.rs",
+      "lines": 35
+    },
+    {
+      "file": "crates/trit-net/src/netsec/drift/mod.rs",
+      "lines": 163
+    },
+    {
+      "file": "crates/trit-net/src/netsec/drift/types.rs",
+      "lines": 96
     },
     {
       "file": "crates/trit-net/src/netsec/features.rs",
@@ -4192,7 +4208,7 @@
     },
     {
       "file": "crates/trit-net/src/netsec_cli.rs",
-      "lines": 167
+      "lines": 156
     },
     {
       "file": "crates/trit-net/src/train.rs",
@@ -4212,7 +4228,15 @@
     },
     {
       "file": "crates/trit-net/tests/drift.rs",
-      "lines": 140
+      "lines": 114
+    },
+    {
+      "file": "crates/trit-net/tests/drift_features.rs",
+      "lines": 151
+    },
+    {
+      "file": "crates/trit-net/tests/drift_parse.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-net/tests/format_output_ancestor.rs",
