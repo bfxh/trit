@@ -2,8 +2,8 @@
 
 use std::fs;
 
+use serde_json::{Value, json};
 use trit_doctor::{Face, Status, cache};
-use serde_json::{json, Value};
 
 #[test]
 fn write_json_creates_parent_and_round_trips() {

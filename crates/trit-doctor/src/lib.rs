@@ -55,4 +55,3 @@ pub fn run(root: &Path, refresh: bool) -> Report {
         faces,
     }
 }
-
