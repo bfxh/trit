@@ -2645,6 +2645,10 @@ def self_test() -> int:
                                          ensure_ascii=False), encoding="utf-8")
 
         def rows21() -> list[dict]:
+            # 台账不存在要返回空集，不能在这里炸：辅助函数一抛 FileNotFoundError，
+            # 自测就在断言点名之前崩掉，变异门只能记成「崩溃判红」而非断言钉住。
+            if not hist21.is_file():
+                return []
             return [json.loads(line) for line in
                     hist21.read_text(encoding="utf-8").splitlines() if line.strip()]
 
