@@ -18,6 +18,7 @@ mod cli_certify;
 mod cli_gguf;
 mod cli_gradient;
 mod cli_learned;
+mod cli_mcp;
 mod cli_repair;
 mod cli_safetensors;
 mod cli_task;
@@ -93,16 +94,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         "unpack-artifact" => cli_wsp2::unpack(&args[1..]),
         "pack-model" => cli_wspm::pack(&args[1..]),
         "unpack-model" => cli_wspm::unpack(&args[1..]),
-        "mcp" => {
-            let parsed = parse(&args[1..], &[])?;
-            if let Some(root) = parsed.values.get("root") {
-                crate::mcp::load::set_root(root)?;
-            } else {
-                crate::mcp::load::refuse_wide_default_root()?;
-            }
-            crate::mcp::serve(std::io::stdin().lock(), std::io::stdout().lock())
-                .map_err(|error| error.to_string())
-        }
+        "mcp" => cli_mcp::run(&args[1..]),
         "--help" | "-h" | "help" => {
             println!("{USAGE}");
             Ok(())

@@ -100,6 +100,7 @@ pub mod dare;
 pub mod delta;
 pub mod edit;
 pub mod error;
+pub mod eval;
 pub mod explain;
 pub mod gptq;
 pub mod learned;

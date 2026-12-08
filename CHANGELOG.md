@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+### Changed（MCP：验证分层、引用复用、结构化错误、指标与并发 stdio）
+
+- 验证：新增 `eval` 模块，`wsp_verify` 与 CLI `verify` 从 5–6 次全量前向改为单次
+  `evaluate` 派生 exact/loss/accuracy/mismatches/signature/classification；新增 oracle
+  自审（重复/矛盾标注、域覆盖、多数类基线、Wilson 区间、固定 25% 留出集与 gap、
+  `verdict`/warnings）与统一 `verification` 块（oracle_valid / sample_sufficient /
+  behavior_exact / holdout_gap）。`verification.ok` 只在 oracle 有效、样本充足
+  （穷举或 ≥8）、loss=0、留出 gap≤0.05 时为 true，不再把“准确率高”当通过；
+  `wsp_repair found=false` 也返回 `ok=false`，不伪装“已验证修复”。
+- 验证策略：写工具支持 `verify=auto|structural|behavioral|strict`；`strict` 自动补
+  `require_after=true`，且 `verification.ok=false` 直接返回 `verification_failed`
+  + 完整 checks；`expect_state` 在补丁前拦截脏写；无 oracle 时明确标
+  `level=structural`，不伪装行为验证。
+- 输入契约：`tools/list` 的 JSON Schema 子集在运行时校验（type/required/properties/
+  additionalProperties/items/enum/min/max/minLength/maxLength），未知字段返回
+  `invalid_arguments` + `details.violations`；`artifact` 与 `path`、`oracle` 与
+  `oracle_ref` 均互斥。
+- 面向模型：`initialize` 返回中文 `instructions`；工具补 `title` 与 annotations；
+  错误统一为 `{"error":{code,message,hint,retryable,details}}`；输出 `_meta.usage`
+  给 bytes/tokens 粗估；超内联预算自动省略并给 `artifact_ref`。
+- 引用：新增 `w:` 工件与 `o:` oracle 的进程内 LRU 缓存（`TRIT_MCP_CACHE` 默认 32 条，
+  `TRIT_MCP_CACHE_BYTES` 默认 64 MiB；单条超限时至少保留一条），文本逐字节比对防碰撞；
+  `artifact_ref` / `oracle_ref` 省 token 与重复 parse，失效返回 `unknown_ref`。
+- 指标：新增 `wsp_stats`（请求/通知/解析失败/并发峰值、每工具 calls/errors/error_rate、
+  p50/mean/max/p95、8 个延迟桶、输出 bytes/tokens、两类缓存命中率、配置）。
+- 并发：新增 `serve_concurrent` worker 池（响应可乱序、按 id 配对）；CLI 支持
+  `mcp --concurrency N` 与 `TRIT_MCP_CONCURRENCY`；worker 上限 64。读侧改为 `fill_buf`
+  有界逐块收集，>32 MiB 的行边读边丢；多工请求队列用有界 `sync_channel`，不会因读快于
+  worker 而无限堆积。
+- 性能读数见 `docs/research/MCP-PERF.md`：单次评估 5.3–5.7×、引用复用 2.4–2.7×
+  （schema 缓存后）、`tools/list` 纯读绝对吞吐 16–18k req/s；`tools/call` 与
+  `tools/list` 的 schema 改为 `OnceLock` 缓存，不再每次重建 22 份 schema。
+  硬化边界见 `docs/research/MCP-HARDENING.md`。
+
 ### Changed（trit-build direct C）
 
 - direct C 第 64 轮：变量槽位 0 的叶子从 `v[0]` 改写为 `*v`，仍由 `n<N?0:` 守卫保证解引用前变量数足够；12 个字节样例各少 2 B（全常量样例不变），新增/更新字节门与三代数 C 对拍。
