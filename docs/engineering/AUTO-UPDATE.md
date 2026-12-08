@@ -16,6 +16,8 @@
 ```text
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
                       [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report|--no-deps-report]
+                      [--allow-payload-build] [--payload-build check|clippy|nextest] [--allow-ledger-drop]
+                      [--no-history] [--align-preview]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -48,6 +50,69 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   刷新判红时先按路径（只有那两个基线文件）收走本命令写的半套台账：跟踪过的 `checkout` 恢复、
   没跟踪过的删掉——不清走就轮不到自动回滚（脏守卫会把半套基线当成「别人的手活」拒绝回滚，
   留下一个滚不回去的树）。`--keep-on-red` 时反过来：半套基线连现场一起留着查证。
+- **fmt 门逐包跑，但覆盖面必须等于 `cargo fmt --all`**：根 workspace 的成员用 `cargo fmt -p <包>`；
+  **workspace 之外的路径依赖**（被 `exclude` 的 `third_party/` 之类）用 `cargo fmt --manifest-path <清单>`。
+  `--all` 会连那些包自己 workspace 里的全部成员（含从根不可达的）一起格式化，而
+  `cargo metadata --no-deps` 的 `packages` 里只有根成员，`cargo fmt -p <非成员>` 直接报
+  `not a member of the workspace` —— 只遍历根成员就是**本地绿、CI 的 `cargo fmt --all -- --check` 红**。
+  计划沿 `dependencies[].path` 逐层往外走（dev / build / 可选 / target 专属的路径依赖都在里面），
+  `cargo metadata` 读不到、输出解不开、计划为空 ⇒ 一律判红（空集不是绿）。
+- **载荷台账面单独判**：三本棘轮台账（`scripts/module_budget_baseline.json`、
+  `scripts/test_surface_baseline.json`、`scripts/docs_hygiene_baseline.json`）按 git 对象与更新前逐条比，
+  **更松**（行数上限抬高 / 预算线抬高 / 测试计数改小 / CHANGELOG 字节下限降低 / 盘符路径上限抬高，
+  含载荷新增的键）⇒ 点名具体条目并**拒绝落地**，没有放行旗标；台账被删、载荷新增、JSON 或形状读不懂
+  ⇒ 按最坏处理。这一面必须单独判的理由：审副本时判定者的 `scripts/` 整份盖进副本，
+  **载荷自己的台账在副本里根本不存在**，门读的是判定者的台账 —— 载荷把上限抬高在审的那一步完全隐形。
+  `--check` 只报告不判红（读数不是门），且同样只读 git 对象、不写工作区。
+- **追加型台账面**：`scripts/mutants/*.json`（按 `name`）与 `.agent/checks/registry.json`（按 `id`）
+  同样按 git 对象逐条比。**条目被删而它覆盖的代码还在载荷里**（变异条目的 `file` 还在、登记条目的
+  `scope` 还匹配得上现存文件）⇒ 点名并拒绝落地，`--allow-ledger-drop` 才落；条目连同它覆盖的文件
+  一起没了 ⇒ 合法删除，只报数；已有条目被改写 ⇒ 只报数（方向判不出）；判不出覆盖面的被删条目
+  ⇒ 按最坏处理。**清单形状读不懂只报数、不拦**：改形状的载荷一旦被拦，判定者（更新前的树）
+  永远学不到新形状，而脏树不能改判定者、改了又变成「本地领先」，那就把更新路径锁死了。
+- **载荷编译门**（`--allow-payload-build`，默认关）：在隔离副本里跑
+  `cargo check --workspace --all-targets`（载荷带 `Cargo.lock` 才加 `--locked`，`--offline` 时加
+  `--offline`），红 ⇒ 不落地，`--check` 侧同样判红（副本在仓库外，零写入自证不受影响）。
+  **这一步会执行载荷的 build.rs 以及它拉起的任何程序** —— 正是「判定者不取载荷」要避免的，
+  所以必须显式放行；副本里的载荷 cargo 配置先摘掉（摘不动就不跑、按红处理）；
+  超时按 `TRIT_BUILD_TIMEOUT_SECS`（默认 1800 秒）算「没结论 = 红」。
+  **target 目录默认落在副本自己的暂存目录里**（用完随副本删），不用环境里的 `CARGO_TARGET_DIR`：
+  本机那份是共享的，两个会话各跑一轮就抢同一把 target 锁，cargo 只等不编、编译门静默挂到超时
+  （变异门 2026-11-05 实测踩过）。图快可以 `TRIT_BUILD_TARGET_DIR` 指一个共享目录，回执会明说
+  「可能等锁」。
+- **副本祖先目录的 cargo 配置**只报数不拦：cargo 从 cwd 往上找 `.cargo/config{,.toml}`，
+  副本的祖先目录里若有这么一份（本机环境，不是载荷），编译门会读它 —— 回执里点名，不判红。
+- **单实例锁**（只有 `--apply` 抢）：锁文件落在**仓库外**的稳定根（`<系统盘>:\trit-audit`，
+  `TRIT_AUDIT_ROOT` 可覆盖），文件名按仓库绝对路径取哈希（不同仓库互不干扰），内容是
+  `{pid, host, branch, started, token}`，`O_EXCL` 抢。取舍写死成三条：
+  别人**还活着**（同 host 且 pid 在）⇒ 拒绝落地、HEAD 一动不动，回执点名 pid / 分支 / 起始时间，
+  让人等它结束；pid **已死**（残留锁）⇒ 接管并明说「旧锁 pid=… 已不在了」；
+  锁**读不懂**或**别的机器写的** ⇒ 判不出死活，按最坏处理拒绝并给路径让人手工清。
+  `--check` 只**报数**（「本轮读数可能与它交错」），不抢锁、不判红。
+  用完只删自己 token 的那把锁 —— token 对不上说明锁已被接管，别人的锁不许动。
+- **更新台账**（只有 `--apply` 写，`--no-history` 关）：同一个稳定根下按仓库取名的
+  **append-only** JSONL。start 行在**落地前**写（时间 / 仓库 / 分支 / 这次带的放行旗标），
+  end 行在**收尾**写（rc / relation / old→new / 落地后的 HEAD / 前 60 行回执）。
+  start 行写不进去 ⇒ **不落地**（这次更新会没记录，要落就显式 `--no-history`）；
+  end 行写不进去只大声报 —— 落地已经发生，不为记账回滚。
+  代价写在明处：`--apply` 从此不是零写入（`--check` 仍是），而台账在仓库外、可被手工改，
+  判定从不读它，它只做审计。
+- **分叉时的对齐预演**（`--align-preview`，读数不是门）：用 `git merge-tree --write-tree`
+  无副作用地算出 `merge(本地, origin)` 的结果树，物化成仓库外副本后跑同一套门
+  （判定者仍是当前树的 `scripts/`），回执明说**审的是「载荷＋你本地的提交」的混合树、不是纯载荷**，
+  并给「合并后门全绿 / 会红：<门名>」。有冲突 ⇒ **不跑门**：`merge-tree` 冲突时仍会写出一棵带
+  冲突标记的树并 rc=1，满树冲突标记不能当门读数。分叉照旧 rc=1 —— 预演不替你做 merge/rebase。
+  为保住 `--check` 的零写入，合并树写进**仓库外的临时对象库**（`GIT_OBJECT_DIRECTORY` +
+  alternates 指回仓库对象库），副本物化带同一份 env 才读得到，仓库 `count-objects` 一个字节都不多。
+- **编译门分级**（`--payload-build check|clippy|nextest`，默认 `check`）：
+  `check` = `cargo check --workspace --all-targets`；
+  `clippy` = `cargo clippy --workspace --all-targets -- -D warnings`；
+  `nextest` = `cargo nextest run --workspace`。档位越往后执行面越大：`nextest` **真跑载荷的
+  测试代码**，所以只在显式点名时用；档位起不来（没装 cargo-nextest 之类）算红；
+  回执里点名实际跑的命令；档位写错 ⇒ 用法错 rc2。
+- **回执编码**：python 门子进程另加 `PYTHONIOENCODING=utf-8`（中文 Windows 上子进程默认按
+  cp936 写管道），判定者先按 utf-8 严格解、解不动再按本机首选编码回退 —— 判定用的仍是 rc，
+  回执不再出现乱码行。
 
 ## 3. 与 trit-vcs 的关系
 
@@ -245,8 +310,38 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `registries.*`、`patch.*`、`net.git-fetch-with-cli`）⇒ 点名文件与键并拒绝落地。
   `--allow-payload-cargo-config` 才落，回执记「未隔离」。
 - 门红：rc=1、HEAD 一动不动、载荷文件没进来；落地后失败默认回滚，工作区又变脏时拒绝回滚。
+- 载荷台账：`--check` 明说倒退条目但仍 rc0（读数不是门）；`--apply` rc1、HEAD 一动不动；
+  台账被删 / JSON 读不懂 / 形状读不懂同样拒绝；三本都收紧（净变化更严）⇒ 照常落地。
+- fmt 覆盖面：嵌套 workspace 夹具（根 workspace `exclude` 掉 `third/`，`third/` 自带 3 个成员、
+  其中一个从根不可达）里，计划 = 根成员 + 路径依赖 workspace 的全部成员，workspace 外的包走
+  `--manifest-path`；把那个从根不可达的包改坏 ⇒ 逐包门与 `cargo fmt --all -- --check` 同红；
+  `cargo metadata` 读不懂 ⇒ fail-closed。
+- 追加型台账：`--check` 明说被删条目但仍 rc0；`--apply` 删掉「还覆盖现存代码」的条目 ⇒ rc1、HEAD 不动；
+  `--allow-ledger-drop` ⇒ 落地且回执照样点名；条目连同它覆盖的文件一起删 ⇒ 只报数并落地；
+  判不出覆盖面的被删条目 ⇒ 按最坏处理；整份清单被删 ⇒ 逐条点名；形状读不懂 ⇒ 只报数不拦；
+  追加条目 ⇒ 照常落地。
+- 载荷编译门：不带旗标 ⇒ 没有编译门，编不过的载荷照落（默认关）；带旗标 ⇒ 编译门红、不落地；
+  `--check` 带旗标同样判红且零写入；载荷能编译 ⇒ 绿并落地；只有测试目标编不过 ⇒ `--all-targets`
+  让它红；载荷带会绊倒编译的 `.cargo/config.toml` ⇒ 编译门先摘掉它、照样绿（配置面由落地前那一步
+  单独判）；副本祖先目录的 cargo 配置被点名；超时（把 `TRIT_BUILD_TIMEOUT_SECS` 压到 0.01 秒）
+  ⇒ rc1 且点名「没结论，按红处理」，进程树一起收掉（`subprocess.run(timeout=)` 只收直接子进程，
+  rustc 孙子进程会继续占核）。
+- 单实例锁：别的会话还活着 ⇒ rc1、HEAD 不动、锁文件不动；pid 已死 ⇒ 接管（回执点名）并照常落地、
+  锁用完即删；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝并给路径；`--check` 只报数、rc 不变、
+  不抢锁、不写台账。
+- 更新台账：一次 `--apply` 追加 start/end 两行且落在仓库外（仓库里没有台账文件）；end 行带
+  rc / old→new / 落地后的 HEAD / 门回执；start 行带分支与这次带的放行旗标；`--no-history` 照常
+  落地且行数不变；start 行写不进去（台账路径被占成目录）⇒ 不落地、HEAD 不动、锁也放掉。
+- 对齐预演：不带旗标 ⇒ 只有拒绝、没有预演；本地侧的红读得到（合并树含本地提交）、载荷侧的红也
+  读得到；两边改同一处 ⇒ 报冲突且**不跑门**；合并后门全绿 ⇒ 明说全绿但分叉照旧 rc1（预演不是门）；
+  预演前后仓库 `count-objects`、HEAD、`git status` 全不动（合并树写进仓库外的临时对象库）。
+- 编译门分级：`build_cmd` 三个档位逐字拼对（clippy 带 `-D warnings`、nextest 真跑测试）；
+  真夹具上 `--payload-build clippy` / `nextest` 都绿且回执点名实际跑的命令；
+  档位写错 ⇒ rc2 且一个门都不跑。
+- 回执编码：python 门子进程带 `PYTHONIOENCODING=utf-8`（回执里能读到自己带上了）；解不动的字节
+  不炸栈、按本机首选编码回退；非 utf-8 字节按本机首选编码解回来（中文回执不再变乱码）。
 
-`--apply` 实测（自测 77/77）：
+`--apply` 实测（自测 148/148）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -281,6 +376,63 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - cargo 配置的变异反证 6 条全抓：不摘配置 ⇒ 4 项红；带执行面也不拦 ⇒ 3 项红；只按叶子认键
   ⇒ 5 项红；`.cargo/` 路径判据只看首段（漏掉嵌套）⇒ 1 项红；与更新前相同也算新增面（假红）
   ⇒ 1 项红；读不懂就当无键放行（fail-open）⇒ 2 项红。
+- fmt 覆盖面（真仓）：计划 60 个包（50 个根成员 + `third_party/trit-db` 的 10 个包）；
+  `cargo fmt --all -v` 与逐包 `-v` 打印的文件集合各 567 个、双向零差 ⇒ 覆盖面等于 `--all`。
+  旧口径（只跑 50 个根成员）覆盖 539 个文件，**漏审 28 个文件**，全在那 10 个 workspace 外的包里
+  —— 本地绿、CI 红的那一类假绿。
+- 载荷台账（真仓自比）：三本台账都读得到、`problems=[]`；端到端 7 个场景逐条 rc1 + HEAD 不动 +
+  点名具体条目（上限抬高 / 计数改小 / 字节下限降低 / 盘符上限抬高 / 台账被删 / JSON 读不懂 /
+  形状读不懂），三本都收紧 ⇒ rc0 落地。变异门新增 7 条：fmt 不跑 workspace 外路径依赖、台账四类
+  倒退不判红、形状读不懂 fail-open、台账被删不算倒退。
+- 追加型台账（真仓自比）：117 处清单（116 份 `scripts/mutants/*.json` + `.agent/checks/registry.json`）
+  逐条比过、`problems=[]`；端到端 9 个场景（被删而代码还在 / `--allow-ledger-drop` 放行 /
+  连文件一起删 / 判不出覆盖面 / 登记 scope 已无文件 / 形状读不懂 / 追加条目 / 整份清单被删）。
+  变异门新增 12 条：编译门不跑、编译门红放行、丢 `--all-targets`、编译前不摘载荷 cargo 配置、
+  target 落进共享目录、编译门超时当绿、被删条目不拦、判不出覆盖面 fail-open、形状读不懂就拦、
+  `--allow-ledger-drop` 不放行、整份清单被删不算倒退、这一面没接进 `--apply`。
+- 载荷编译门（真仓）：副本里 50 个包全在（`cargo metadata --no-deps` packages=50、`crates/` 50 项、
+  `.gitattributes` 无 export-ignore），`cargo check --workspace --all-targets --locked` 冷 target
+  **50.2 秒全绿**、130 行 `Checking`、零 warning；target 落在副本自己的暂存目录里 0.83 GB，用完随
+  副本删（`cleaned: True`）。走环境里那个共享 `CARGO_TARGET_DIR` 只要 21.0 秒，但那正是两个会话
+  抢同一把 target 锁的形状，所以默认不那样。
+- 单实例锁（真夹具）：同 host 的活 pid 锁 ⇒ rc1、HEAD 不动、锁文件不动；pid 已死 ⇒ 回执
+  「接管：旧锁 pid=… 已不在了（残留锁）」并照常落地、锁用完即删；锁写成非 JSON ⇒ rc1 并给路径；
+  锁写别的 host ⇒ rc1；`--check` 见到活锁只多一行读数、rc 不变、不抢锁、台账不多写。
+- 更新台账（真夹具）：一次 `--apply` 追加 `start` / `end` 两行且落在仓库外（仓库里没有台账文件）；
+  end 行带 rc / old→new / 落地后的 HEAD / 门回执；start 行带分支与放行旗标（`["--offline"]`）；
+  `--no-history` 照常落地且行数不变；把台账路径占成目录 ⇒ rc1、HEAD 不动、锁也放掉。
+- 对齐预演（真夹具）：本地侧红与载荷侧红都读得到（合并树两边都在）；两边改同一处 ⇒ 报冲突且
+  **不跑门**；全绿 ⇒ 明说全绿而分叉照旧 rc1；仓库 `count-objects` 前后一致（夹具 13 → 13）。
+  合并树必须导到仓库外：带 `GIT_OBJECT_DIRECTORY` 实测 25 → 25，不带则 36 → 37。
+- 编译门分级（真夹具，零依赖 crate）：`--payload-build clippy` ⇒ 回执
+  `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` 绿；`nextest` ⇒
+  `cargo nextest run --workspace --locked --offline` 绿（真跑了载荷那 1 个测试）；档位写错 ⇒
+  rc2 且一个门都不跑。`nextest` 那条断言**按本机探测换形状**：探得到 `cargo nextest` 就钉「真跑且绿」，
+  探不到（CI runner 没装）就钉「档位起不来按红、回执点名 nextest」—— 产品行为不变（没跑过不等于绿），
+  但断言不把工具有没有装当前提；否则基线自测在那类机器上判红，变异门连一个变异都不给判决。
+  两支各自在本机跑过：装着 `cargo-nextest` 跑 148/148；把 nextest 所在的 `WinGet\Links` 摘出 PATH
+  （探测 rc101、`cargo` 仍在）再跑仍 148/148，走的是 else 支。
+- 回执编码（真夹具）：python 门子进程的回执里能读到自己带 `PYTHONIOENCODING=utf-8`；
+  `_decode(b"\x80abc")` 不炸栈；本机首选编码下的中文字节解回来仍是原文。
+- 变异门全量复跑（68 条，12 次分片逐条对账）：**68/68 抓住 —— 67 断言钉住 + 1 崩溃判红**，
+  存活 0、超时 0、无结论 0；每片回执都带「收尾自证：1 个被改过的文件全部回到开工原样」。
+  两处要指名：`python 门不带 PYTHONIOENCODING` 在 `9680f89d` 上是**存活**的——分片进程自己带
+  `PYTHONIOENCODING=utf-8`，那条自测靠环境继承蒙过去了；`33d8070f` 在自测里先把这个变量摘掉，
+  同一变异体才判 `147/148` 点名失败。`更新台账不写` 原先只记成崩溃判红——自测的 `rows21()` 读空
+  台账就抛 `FileNotFoundError`，断言来不及开口；`bf824c81` 让它读空返回 `[]` 后改成断言点名
+  （干净树 `--only 更新台账不写` 复跑：`实际 ([], True, False)`，rc0）。
+- 对齐 origin/main（60 个提交，`3134aa49`）：本分支只碰 6 个文件，与 main 那 399 个改动**零交集**
+  ⇒ merge 无冲突。合并树读数：`--check --offline` rc0（回执「本地领先 origin，无需更新」）、
+  `cargo fmt --check` **62 个包**全绿（对齐前 60，main 带进 2 个包）、六门全绿（module_budget
+  2176 文件 / docs_hygiene 150 篇 / hazard_gate 2068 文件 / layers 50 crate）、零写入自证逐字节一致，
+  自测仍 148/148。
+- 预演当时判红的 module_budget / test_surface / layers **不是载荷有问题**，是判定者自带旧基线：
+  `--align-preview` 按先审后落的口径用**当前树的 `scripts/`** 当判定者，而当前树那两份基线还停在
+  2020 文件，拿它审「载荷＋本地提交」的合并树（2176 文件、新 crate）必然红。合并把 main 更新过的
+  基线一起带进来，同一套门就绿 ⇒ 预演的红要读成「对齐时得连基线一起拿」，不能读成「红在载荷里」。
+- main 新增的 `output_write_gate.py` 只扫 `crates/**/src/**/*.rs` 的裸 `fs::write(` /
+  `File::create(`，基线里没有 python 侧条目 ⇒ 单实例锁与更新台账那两处写盘（落在 `TRIT_AUDIT_ROOT`）
+  **不在它的审面内**，别拿这道门的存在当作它审过新增写点。
 
 第一步（`--check`）实测读数：
 
@@ -310,15 +462,44 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   **只在经 `gitflow merge` 时生效**——在 GitHub 页面上手点合并、或直接 push main 都绕过它；
   **合进 main 的东西仍然会在下一次 `--check` 时被执行**（那时判定者就是当前树自己）。
   先审后落只堵住了「落地那一刻」的自判。
-- 载荷的 `.cargo/config{,.toml}`：**审与落两侧都堵住了读取面，但没证明执行面**。副本里那份在跑门
-  之前被摘掉；落地前比 blob，带执行/取源键就不落（§5）。没测到的是「这道门里的 cargo 真会跑载荷
-  指定的程序」：本机实测 `cargo fmt --check` 不调编译器（`rustc-wrapper` 指到 `.bat`/`python` 都不响），
-  `[env] RUSTC` 不参与 cargo 自身的编译器解析 ⇒ 夹具用「配置一读到就报错」的形状证明文件确实被读。
-  会真执行的是 `cargo build`（wrapper）、`cargo run/test`（runner）—— 本工具不跑这两条。
+- 载荷的 `.cargo/config{,.toml}`：**审与落两侧都堵住了读取面，执行面只堵到编译门这一层**。副本里那份在跑门
+  之前被摘掉；落地前比 blob，带执行/取源键就不落（§5）。`--allow-payload-build` 会在副本里跑
+  `cargo check` —— 那一步**真会执行** build.rs 与载荷指定的 wrapper/runner，所以默认关、必须显式放行，
+  且副本里的载荷配置在编译前同样被摘掉。没测到的是「编译门真会跑载荷指定的程序」：夹具只证明
+  「配置被摘掉后编译照绿」，反过来（不摘就红）由变异门那条「编译门不摘载荷 cargo 配置」钉住。
   载荷里嵌套的 `.cargo/config.toml` 门读不到（cwd 在副本根），但会随落地进到你的树里 ⇒ 这条
   由落地前的 blob 比对拦住，符号链接形状读不懂也按最坏处理。另一处没堵：副本的**祖先目录**
-  若有 `.cargo/config.toml`（TMPDIR 上头），门照样读得到，那是本机环境不是载荷；
-  `--allow-payload-cargo-config` 落地后同理由用户自负。
+  若有 `.cargo/config.toml`（TMPDIR 上头），门与编译门照样读得到，那是本机环境不是载荷 ——
+  现在只**报数点名**、不拦；`--allow-payload-cargo-config` 落地后同理由用户自负。
 - 隔离副本里没有 `.git`：将来接入「靠 git 元数据判定」的门时，这条口径必须重估。
+- 台账面现在覆盖三本棘轮台账 + 两类追加型清单（`scripts/mutants/*.json`、`.agent/checks/registry.json`）。
+  追加型按「被删条目是否还覆盖现存代码」判，删除本身是合法操作；**形状读不懂只报数不拦**
+  （拦了判定者永远学不到新形状，脏树不能改判定者、改了又变成「本地领先」）。三本棘轮台账相反：
+  形状读不懂按最坏处理，所以用 `caps` / `over_budget` 之外的私有形状写台账的树会被拦 ——
+  换形状要同时改这一面，落地只能手工快进。
+- 载荷编译门的覆盖面**仍不等于 CI**：`--payload-build` 现在分三档（`check` / `clippy` 带
+  `-D warnings` / `nextest` 真跑载荷测试），把「只保证编得过」收窄了一大截；CI 那边还剩 doc test、
+  按包开 feature 的构建（`trit-gpu`、`trit-parts-3d`、wasm target）没有对应档位。
+  另外 `--check` 侧只在可快进时跑（已最新 / 本地领先时没有载荷可编）。
+  `nextest` 这一档还多一层不确定：**它依赖跑判定者的机器装了 `cargo-nextest`**（CI runner 就没装）。
+  断言按本机探测换形状，所以「没装」时这一档对载荷测试代码的覆盖面是**零** —— 那条探测本身也没有
+  自己的变异（68 条不变），只被 if/else 两支断言的形状兜着。
+- **单实例锁的「活着」判定是保守的**：Windows 上用 `OpenProcess` 探 pid —— 进程已经退出但还有句柄
+  没关时会判成**活着**（实测：`Popen` 之后 `wait()` 但不关句柄，`_pid_alive` 仍为真）。
+  那种形状下锁会一直拒绝，回执会点名 pid 与路径让人手工清；这是 fail-closed 的代价，不是漏判。
+  跨机器的锁与读不懂的锁同样一律拒绝（判不出死活 ≠ 没有别的会话）。
+- **更新台账是新的信任面**：它落在仓库外、可被手工改写或删掉，判定从不读它（只做审计）；
+  代价是 `--apply` 从此不是零写入（`--check` 仍是）。end 行写不进去只报不滚 —— 落地已经发生，
+  不为记账回滚。
+- **对齐预演练的是混合树**：`merge(本地, origin)` 里既有载荷也有你本地的提交，语义比纯载荷复杂；
+  预演**不判红**（分叉照旧 rc1），不能替代「对齐之后重跑一遍门」。`merge-tree` 有冲突时不跑门
+  —— 冲突树满树冲突标记，当门读数只会给出假红/假绿。合并树写进仓库外的临时对象库才保住了
+  `--check` 的零写入（实测：带 `GIT_OBJECT_DIRECTORY` 时仓库 `count-objects` 25 → 25，
+  不带则 36 → 37）。
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。
+- 68 条里**只剩 1 条是崩溃判红**：`回执解码异常类型写错`（`except UnicodeDecodeError` 换成
+  `LookupError`）——它证明守卫移除会炸，不证明有断言钉住。要钉住得让自测的 `run_main` 吞掉 `main()`
+  里的在进程异常、折成 rc/回执，那会改掉 68 条共用的判定形状（崩溃这一类读数会整体消失）⇒ 必须全量
+  复跑，本轮没做，按崩溃判红披露。另一条 `更新台账不写` 已在 `bf824c81` 转成断言点名；它点名之后
+  自测仍会在下一条取 `rows21()[-1]` 处停下（空台账本就没有行可读），门按第一条 `FAIL` 记账。
