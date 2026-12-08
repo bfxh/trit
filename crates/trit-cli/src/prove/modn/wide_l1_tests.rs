@@ -44,9 +44,9 @@ fn a_division_weights_as_a_product() {
 
 #[test]
 fn a_bound_past_u128_is_still_representable() {
-    // `(x+y+z)^100` 的界约 2·3^100 ≈ 1e48，超出 u128，但 256 位里还装得下。
+    // `(x+y+z)^100` 的界约 2·3^100 ≈ 1e48，超出 u128，但 320 位里还装得下。
     assert!(l1_of("(x+y+z)^100").is_some());
-    // `(x+1)^1000` 的界是 2^1000，256 位装不下——必须老实报 `None`，
+    // `(x+1)^1000` 的界是 2^1000，320 位装不下——必须老实报 `None`，
     // 早先这里会静默截断成 0，把弱结论说成整数恒等。
     assert!(l1_of("(x+1)^1000").is_none());
     assert!(l1_of("(x+y+z)^400").is_none());
