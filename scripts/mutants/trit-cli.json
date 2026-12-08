@@ -405,7 +405,7 @@
     "old": "        match COMPANIONS.get(moduli.len() - 1) {",
     "new": "        match COMPANIONS.get(0) {",
     "pkg": "trit-cli",
-    "filter": "six_moduli_are_the_ceiling"
+    "filter": "seven_moduli_are_the_ceiling"
   },
   {
     "name": "auto/multi: 第四个模数和第三个重复",
@@ -413,7 +413,7 @@
     "old": "    2305843009213693967,",
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
-    "filter": "six_moduli_are_the_ceiling"
+    "filter": "seven_moduli_are_the_ceiling"
   },
   {
     "name": "schema: 认不出的格式版本也放行",
@@ -432,12 +432,12 @@
     "filter": "exponent_vectors_stop_at_the_last_nonzero_axis"
   },
   {
-    "name": "auto/multi: 第五个模数与第三模重复，六模就补不上",
+    "name": "auto/multi: 第五个模数与第三模重复，五模就补不上",
     "file": "crates/trit-cli/src/prove/auto/multi.rs",
     "old": "    2305843009213693973,",
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
-    "filter": "auto_escalates_to_six_moduli"
+    "filter": "auto_escalates_to_seven_moduli"
   },
   {
     "name": "modn/cert_multi: 复核套用生成的项数上限，复算表被截空",
@@ -446,5 +446,13 @@
     "new": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
+  },
+  {
+    "name": "auto/multi: 第七个模数与第六个重复，七模就补不上",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213694017,",
+    "new": "    2305843009213694009,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_seven_moduli"
   }
 ]
