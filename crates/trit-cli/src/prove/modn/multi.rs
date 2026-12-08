@@ -14,7 +14,7 @@ use crate::prove::{ProveArgs, base_json, emit};
 use width::{bound, coprime, product};
 
 mod head;
-mod parallel;
+pub(in crate::prove) mod parallel;
 pub(crate) mod width;
 
 pub(crate) fn run(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs) -> Result<()> {

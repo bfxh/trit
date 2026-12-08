@@ -1328,7 +1328,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/auto/multi.rs",
-      "lines": 28
+      "lines": 15
+    },
+    {
+      "file": "crates/trit-cli/src/prove/auto/multi/promote.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-cli/src/prove/auto/refuse.rs",
@@ -1627,12 +1631,16 @@
       "lines": 111
     },
     {
+      "file": "crates/trit-cli/tests/prove_auto_escalate_cmd.rs",
+      "lines": 23
+    },
+    {
       "file": "crates/trit-cli/tests/prove_auto_multi_cert_cmd.rs",
       "lines": 25
     },
     {
       "file": "crates/trit-cli/tests/prove_auto_multi_cmd.rs",
-      "lines": 36
+      "lines": 35
     },
     {
       "file": "crates/trit-cli/tests/prove_auto_scale_cmd.rs",

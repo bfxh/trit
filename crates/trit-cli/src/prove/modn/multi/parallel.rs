@@ -1,4 +1,4 @@
-//! 三个模数的展开彼此独立，各开一个线程跑；结果按模数顺序回填，语义与串行一致。
+//! 每个模数的展开彼此独立，各开一个线程跑；结果按模数顺序回填，语义与串行一致。
 
 use anyhow::{Result, anyhow};
 
@@ -6,7 +6,7 @@ use super::super::{ModJudged, ModVerdict, judge};
 
 /// 并行判完所有模数，再按顺序扫一遍：`Err` 与「第一个不成立」都取最小索引的那个，
 /// 这样错误文案与结论不会随线程完成顺序漂移。
-pub(super) fn judge_all(
+pub(in crate::prove) fn judge_all(
     left: &str,
     right: &str,
     moduli: &[u64],
