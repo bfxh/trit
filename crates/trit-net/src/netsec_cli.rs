@@ -103,50 +103,39 @@ pub fn bridge_cmd(args: &[String]) -> Result<(), String> {
 }
 
 /// `trit-net drift <基线.json> <当前.json> [--max-fpr-delta F] [--max-tpr-delta F]
-/// [--max-abstain-delta F]`：漂移门——基线与当前校准读数按 band 对账，
-/// 变坏超阈值即红（退出码非零），结构不对齐一律红（fail-closed）。
+/// [--max-abstain-delta F] [--max-feature-delta F] [--require-feature-hist]`：
+/// 漂移门——基线与当前校准读数按 band 对账，变坏超阈值即红（退出码非零），
+/// 结构不对齐一律红（fail-closed）。基线带 `feature_hist` 时做逐特征归因。
 pub fn drift_cmd(args: &[String]) -> Result<(), String> {
-    use trit_net::netsec::drift::{DriftLimits, drift_check, parse_report};
+    use trit_net::netsec::drift::{DriftLimits, drift_check, parse_limits, parse_report};
 
-    let mut baseline: Option<String> = None;
-    let mut current: Option<String> = None;
     let mut limits = DriftLimits::default();
+    let mut paths: Vec<String> = Vec::new();
     let mut index = 0;
     while index < args.len() {
-        let flag = args[index].clone();
-        match flag.as_str() {
-            "--max-fpr-delta" | "--max-tpr-delta" | "--max-abstain-delta" => {
-                index += 1;
-                let raw = args.get(index).ok_or_else(|| format!("{flag} 缺少参数"))?;
-                let value: f64 = raw.parse().map_err(|_| format!("{flag} 不是数字"))?;
-                match flag.as_str() {
-                    "--max-fpr-delta" => limits.max_fpr_delta = value,
-                    "--max-tpr-delta" => limits.max_tpr_delta = value,
-                    _ => limits.max_abstain_delta = value,
-                }
+        index = parse_limits(args, index, &mut limits)?;
+        while let Some(arg) = args.get(index) {
+            if arg.starts_with("--") {
+                break;
             }
-            other if other.starts_with("--") => return Err(format!("未知参数 {other}")),
-            other => {
-                if baseline.is_some() {
-                    if current.is_some() {
-                        return Err(format!("多余的参数 {other}"));
-                    }
-                    current = Some(other.to_string());
-                } else {
-                    baseline = Some(other.to_string());
-                }
-            }
+            paths.push(arg.clone());
+            index += 1;
         }
-        index += 1;
     }
-    let baseline =
-        baseline.ok_or("drift 需要 <基线.json> <当前.json>（calibrate --json 的输出）")?;
-    let current = current.ok_or("drift 需要 <当前.json>（calibrate --json 的输出）")?;
+    if paths.len() > 2 {
+        return Err(format!("多余的参数 {}", paths[2]));
+    }
+    let baseline = paths
+        .first()
+        .ok_or("drift 需要 <基线.json> <当前.json>（calibrate --json 的输出）")?;
+    let current = paths
+        .get(1)
+        .ok_or("drift 需要 <当前.json>（calibrate --json 的输出）")?;
     let read = |path: &String| {
         std::fs::read_to_string(path).map_err(|error| format!("读取 {path} 失败：{error}"))
     };
-    let base = parse_report(&read(&baseline)?).map_err(|error| format!("{baseline}：{error}"))?;
-    let now = parse_report(&read(&current)?).map_err(|error| format!("{current}：{error}"))?;
+    let base = parse_report(&read(baseline)?).map_err(|error| format!("{baseline}：{error}"))?;
+    let now = parse_report(&read(current)?).map_err(|error| format!("{current}：{error}"))?;
     let verdict = drift_check(&base, &now, limits);
     println!(
         "{}",
