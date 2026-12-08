@@ -417,6 +417,18 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   同一变异体才判 `147/148` 点名失败。`更新台账不写` 原先只记成崩溃判红——自测的 `rows21()` 读空
   台账就抛 `FileNotFoundError`，断言来不及开口；`bf824c81` 让它读空返回 `[]` 后改成断言点名
   （干净树 `--only 更新台账不写` 复跑：`实际 ([], True, False)`，rc0）。
+- 对齐 origin/main（60 个提交，`3134aa49`）：本分支只碰 6 个文件，与 main 那 399 个改动**零交集**
+  ⇒ merge 无冲突。合并树读数：`--check --offline` rc0（回执「本地领先 origin，无需更新」）、
+  `cargo fmt --check` **62 个包**全绿（对齐前 60，main 带进 2 个包）、六门全绿（module_budget
+  2176 文件 / docs_hygiene 150 篇 / hazard_gate 2068 文件 / layers 50 crate）、零写入自证逐字节一致，
+  自测仍 148/148。
+- 预演当时判红的 module_budget / test_surface / layers **不是载荷有问题**，是判定者自带旧基线：
+  `--align-preview` 按先审后落的口径用**当前树的 `scripts/`** 当判定者，而当前树那两份基线还停在
+  2020 文件，拿它审「载荷＋本地提交」的合并树（2176 文件、新 crate）必然红。合并把 main 更新过的
+  基线一起带进来，同一套门就绿 ⇒ 预演的红要读成「对齐时得连基线一起拿」，不能读成「红在载荷里」。
+- main 新增的 `output_write_gate.py` 只扫 `crates/**/src/**/*.rs` 的裸 `fs::write(` /
+  `File::create(`，基线里没有 python 侧条目 ⇒ 单实例锁与更新台账那两处写盘（落在 `TRIT_AUDIT_ROOT`）
+  **不在它的审面内**，别拿这道门的存在当作它审过新增写点。
 
 第一步（`--check`）实测读数：
 
