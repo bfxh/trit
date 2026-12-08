@@ -8,7 +8,7 @@ use super::super::super::modn::multi::parallel::judge_all;
 use super::super::super::modn::multi::width::{bound, product};
 use super::COMPANIONS;
 
-/// 三模起，界装不下就补 `COMPANIONS` 里的下一个；五模乘积 306 位，贴住 `Wide` 的 320 位。
+/// 三模起，界装不下就补 `COMPANIONS` 里的下一个；六模乘积 367 位，贴住 `Wide` 的 384 位。
 fn pick(left: &str, right: &str) -> Result<Vec<u64>> {
     let mut moduli = vec![super::super::PRE_SCREEN, COMPANIONS[0], COMPANIONS[1]];
     let Some(need) = bound(left, right)? else {
