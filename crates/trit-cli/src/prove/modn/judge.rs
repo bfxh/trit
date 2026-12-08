@@ -1,13 +1,12 @@
 //! `--mod-n` 的判定：有理式归约、分母检查、模展开与逐项比较。
 
-use anyhow::{Context, Result, bail};
-use trit_mdd::{Var, expand, variables};
-
 use super::super::PExpr;
 use super::super::expr_ops::{is_one, to_fraction};
 use super::super::source::parse_source;
 use super::ast::{is_zero, to_expr};
-use super::{ModJudged, ModVerdict};
+use super::{ModJudged, ModVerdict, width};
+use anyhow::{Context, Result, bail};
+use trit_mdd::{Var, expand, variables};
 
 /// 判定一次，不打印、不退出。`max_terms` 只约束这次要展开的规模：`None` 不限
 /// （流水线预筛用——它是降级结论的唯一来源，拒了没有退路），`Some(n)` 是显式预算。
@@ -24,8 +23,7 @@ pub(crate) fn judge(
     let rhs = parse_source(right).with_context(|| format!("右侧表达式 {right:?}"))?;
     let (lhs_num, lhs_den) = to_fraction(&lhs);
     let (rhs_num, rhs_den) = to_fraction(&rhs);
-    // 分母恒为零的式子没有定义。必须在交叉相乘之前查：否则两侧都乘成零，
-    // 任何东西都会被「证成」。
+    // 分母恒为零的式子没有定义。必须在交叉相乘之前查：否则两侧都乘成零，什么都「证成」。
     for (side, den) in [("左侧", &lhs_den), ("右侧", &rhs_den)] {
         if is_zero(den, modulus)? {
             bail!("{side}的分母在模 {modulus} 下恒为零，这个式子没有定义");
@@ -43,6 +41,7 @@ pub(crate) fn judge(
             vars: Vec::new(),
             ring: format!("Z/{modulus}Z"),
             rational,
+            wide: None,
             lhs: None,
             rhs: None,
             verdict: ModVerdict::OverBudget { terms, limit },
@@ -78,6 +77,7 @@ pub(crate) fn judge(
         vars,
         ring,
         rational,
+        wide: width::integer_bound(&cross_l, &cross_r, modulus),
         lhs: lhs_poly,
         rhs: rhs_poly,
         verdict,
