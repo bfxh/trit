@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 
 pub(super) fn render(left: &str, right: &str, judged: &ModJudged) -> Result<(Value, String)> {
     let lhs = judged.lhs.as_ref().context("证成时缺少展开式")?;
-    let rhs = judged.rhs.as_ref().context("证成时缺少展开式")?;
     let form = ["模展开", "有理式（交叉相乘）"][judged.rational as usize];
     let backend = format!("{} {form}", judged.ring);
     let bound = judged.wide;
@@ -29,7 +28,6 @@ pub(super) fn render(left: &str, right: &str, judged: &ModJudged) -> Result<(Val
         "coeff_order": "low-to-high",
         "integer_bound": bound,
         "lhs": terms_json(lhs),
-        "rhs": terms_json(rhs),
     });
     let mut text = String::new();
     let _ = writeln!(text, "证成：{left} ≡ {right}");

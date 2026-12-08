@@ -32,8 +32,7 @@ pub(crate) fn check(
     match verdict {
         "proven" => {
             let left = tables_at(certificate, "lhs")?;
-            let right = tables_at(certificate, "rhs")?;
-            if left.len() != moduli.len() || right.len() != moduli.len() {
+            if left.len() != moduli.len() {
                 bail!("证书里的表数与模数个数对不上");
             }
             for (index, &modulus) in moduli.iter().enumerate() {
@@ -46,11 +45,11 @@ pub(crate) fn check(
                 if recomputed_left != recomputed_right {
                     bail!("证书声称证成，但模 {modulus} 下两侧展开并不相等");
                 }
-                if terms_table(recomputed_left) != parse_table(&left[index], modulus)? {
-                    bail!("证书里模 {modulus} 的左侧表与复算结果不一致");
-                }
-                if terms_table(recomputed_right) != parse_table(&right[index], modulus)? {
-                    bail!("证书里模 {modulus} 的右侧表与复算结果不一致");
+                let recorded = parse_table(&left[index], modulus)?;
+                if terms_table(recomputed_left) != recorded
+                    || terms_table(recomputed_right) != recorded
+                {
+                    bail!("证书里模 {modulus} 的展开表与复算结果不一致");
                 }
             }
             tail::report_proven(lhs_src, rhs_src, &moduli, format)

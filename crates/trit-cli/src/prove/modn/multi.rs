@@ -72,10 +72,6 @@ pub(crate) fn render(
         .iter()
         .map(|j| terms_json(j.lhs.as_ref().expect("证成有左表")))
         .collect();
-    let rhs: Vec<_> = proven
-        .iter()
-        .map(|j| terms_json(j.rhs.as_ref().expect("证成有右表")))
-        .collect();
     json["certificate"] = json!({
         "kind": "modn-multi",
         "moduli": moduli,
@@ -83,7 +79,6 @@ pub(crate) fn render(
         "coeff_order": "low-to-high",
         "integer_bound": exact.as_ref().map(|value| value.to_string()),
         "lhs": lhs,
-        "rhs": rhs,
     });
     let mut text = String::new();
     let _ = writeln!(text, "证成：{left} ≡ {right}");

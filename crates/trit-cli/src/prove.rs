@@ -22,6 +22,7 @@ mod ast;
 mod auto;
 mod check;
 mod cli;
+mod emit_out;
 mod expr_cost;
 mod expr_ops;
 mod format;
@@ -39,6 +40,7 @@ pub(crate) use gf2args::Gf2Args;
 pub(crate) use limits::LimitArgs;
 
 use check::{check_gf2, check_gf3};
+use emit_out::emit;
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
 use source::{parse_source, to_poly2, to_poly3};
 
@@ -434,17 +436,4 @@ pub(super) fn poly2_from_json_list(field: Gf2, value: &Value) -> Result<Vec<Poly
         .iter()
         .map(|item| poly2_from_json(field, item))
         .collect()
-}
-fn emit(value: &Value, text: &str, opts: &ProveArgs) -> Result<()> {
-    let rendered = serde_json::to_string_pretty(value)?;
-    if let Some(path) = &opts.cert {
-        // 走 fsguard：证书路径可能指到符号链接，裸 `fs::write` 会写穿到包外。
-        trit_fsguard::save::write(path, &rendered, "证书文件").map_err(anyhow::Error::msg)?;
-    }
-    if opts.format == Format::Json {
-        println!("{rendered}");
-    } else {
-        print!("{text}");
-    }
-    Ok(())
 }

@@ -60,13 +60,10 @@ pub(crate) fn check_modn(
             if kind != Some("modn-expansion") {
                 bail!("证书种类应为 modn-expansion，收到 {kind:?}");
             }
-            let recorded_lhs = parse_table(&certificate["lhs"], modulus)?;
-            let recorded_rhs = parse_table(&certificate["rhs"], modulus)?;
-            if terms_table(&recomputed_lhs) != recorded_lhs {
-                bail!("证书里的左侧展开表与复算结果不一致");
-            }
-            if terms_table(&recomputed_rhs) != recorded_rhs {
-                bail!("证书里的右侧展开表与复算结果不一致");
+            let recorded = parse_table(&certificate["lhs"], modulus)?;
+            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded
+            {
+                bail!("证书里的展开表与复算结果不一致");
             }
             if recomputed_lhs != recomputed_rhs {
                 bail!("证书声称证成，但两侧展开并不相等");

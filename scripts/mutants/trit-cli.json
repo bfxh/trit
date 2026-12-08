@@ -74,8 +74,8 @@
   {
     "name": "modn: check 不比较左侧展开表",
     "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "            if terms_table(&recomputed_lhs) != recorded_lhs {",
-    "new": "            if false && terms_table(&recomputed_lhs) != recorded_lhs {",
+    "old": "            let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
+    "new": "            let recorded = terms_table(&recomputed_lhs);",
     "pkg": "trit-cli",
     "filter": "tampered_modn_certificate_is_rejected"
   },
@@ -356,6 +356,38 @@
     "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
     "old": "        Some(total) if product(moduli).is_some_and(|space| total < space) => {",
     "new": "        Some(total) if product(moduli).is_some_and(|space| total >= space) => {",
+    "pkg": "trit-cli",
+    "filter": "multi_certificate_check_recomputes_the_bound"
+  },
+  {
+    "name": "prove/emit_out: 证书退回缩进格式",
+    "file": "crates/trit-cli/src/prove/emit_out.rs",
+    "old": "        let compact = serde_json::to_string(value)?;",
+    "new": "        let compact = serde_json::to_string_pretty(value)?;",
+    "pkg": "trit-cli",
+    "filter": "certificate_is_compact_and_single_table"
+  },
+  {
+    "name": "modn/proven: 证书里丢掉展开表",
+    "file": "crates/trit-cli/src/prove/modn/proven.rs",
+    "old": "        \"lhs\": terms_json(lhs),",
+    "new": "        \"lhs\": json!([]),",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn/cert: 表与复算不一致也放行",
+    "file": "crates/trit-cli/src/prove/modn/cert.rs",
+    "old": "            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded",
+    "new": "            if terms_table(&recomputed_lhs) == recorded || terms_table(&recomputed_rhs) == recorded",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn/cert_multi: 表与复算不一致也放行",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
+    "old": "                if terms_table(recomputed_left) != recorded\n                    || terms_table(recomputed_right) != recorded",
+    "new": "                if terms_table(recomputed_left) == recorded\n                    || terms_table(recomputed_right) == recorded",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
   }
