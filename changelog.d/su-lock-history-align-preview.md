@@ -11,3 +11,8 @@
   是**判定者自带旧基线**（先审后落故意用当前树的 `scripts/`，基线还停在 2020 文件）去审合并树的必然
   结果，基线随 main 进来后同一套门绿；main 新增的 `output_write_gate` 只扫 Rust 裸写，锁与台账那两处
   python 写盘不在它审面内。
+- CI 反咬一口（已修）：`nextest` 档那条自测断言原本假设机器装了 `cargo-nextest`，GitHub runner 没装
+  ⇒ 基线自测 147/148 判红 ⇒ `mutation (changed crates)` 拒给任何变异判决、`agent checks` 的
+  C098 / C103 跟着红。断言改成按本机探测换形状（装了钉「真跑且绿」，没装钉「档位起不来按红且点名」），
+  产品侧「档位起不来算红」的口径不动。两支都在本机验过：装着 `cargo-nextest` 跑 148/148；把 nextest
+  所在的 `WinGet\Links` 摘出 PATH（探测 rc101、`cargo` 仍在）走 else 支再跑仍 148/148。

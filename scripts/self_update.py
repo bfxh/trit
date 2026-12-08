@@ -2816,6 +2816,15 @@ def self_test() -> int:
         # 编译门分级：check（默认）/ clippy（-D warnings）/ nextest（真跑载荷测试代码）。
         LIB27 = ("pub fn f() {}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() {}\n}\n")
 
+        def have_nextest(cwd: pathlib.Path) -> bool:
+            """本机能不能跑 `cargo nextest`：探不到就按「没有」，让断言换形状而不是判红。"""
+            try:
+                return subprocess.run(["cargo", "nextest", "--version"], cwd=str(cwd),
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                      timeout=180).returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                return False
+
         def crate_setup(w: pathlib.Path) -> None:
             (w / "src").mkdir(parents=True, exist_ok=True)
             (w / "Cargo.toml").write_text(
@@ -2848,9 +2857,17 @@ def self_test() -> int:
                   "门 载荷编译: 绿" in out), (0, True, True))
         rc, out = run_main(["--check", "--offline", "--payload-build", "nextest",
                             "--repo-root", str(ws27)])
-        check_at("编译门档位 nextest：真跑载荷的测试代码且全过 ⇒ 绿",
-                 (rc, "编译门档位：nextest（cargo nextest run --workspace" in out,
-                  "门 载荷编译: 绿" in out), (0, True, True))
+        # `cargo-nextest` 不是跑自测的机器上保证有的东西（GitHub runner 就没装）。断言一旦假设它
+        # 在，基线自测就会在那类机器上判红，而基线红 ⇒ 变异门一个变异都不给判决（先审后落拒的是自己）。
+        # 所以装了钉「真跑且绿」，没装钉「档位起不来按红」，两种形状都验、不靠环境蒙。
+        if have_nextest(ws27):
+            check_at("编译门档位 nextest：真跑载荷的测试代码且全过 ⇒ 绿",
+                     (rc, "编译门档位：nextest（cargo nextest run --workspace" in out,
+                      "门 载荷编译: 绿" in out), (0, True, True))
+        else:
+            check_at("编译门档位 nextest：本机没有 cargo-nextest ⇒ 档位起不来按红（没跑过不等于绿）",
+                     (rc, "编译门档位：nextest（cargo nextest run --workspace" in out,
+                      "门 载荷编译: 绿" not in out), (1, True, True))
         rc, out = run_main(["--check", "--offline", "--payload-build", "bogus",
                             "--repo-root", str(ws27)])
         check_at("--payload-build 档位写错 ⇒ 用法错 rc2，一个门都不跑",

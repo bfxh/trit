@@ -407,7 +407,11 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 编译门分级（真夹具，零依赖 crate）：`--payload-build clippy` ⇒ 回执
   `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` 绿；`nextest` ⇒
   `cargo nextest run --workspace --locked --offline` 绿（真跑了载荷那 1 个测试）；档位写错 ⇒
-  rc2 且一个门都不跑。
+  rc2 且一个门都不跑。`nextest` 那条断言**按本机探测换形状**：探得到 `cargo nextest` 就钉「真跑且绿」，
+  探不到（CI runner 没装）就钉「档位起不来按红、回执点名 nextest」—— 产品行为不变（没跑过不等于绿），
+  但断言不把工具有没有装当前提；否则基线自测在那类机器上判红，变异门连一个变异都不给判决。
+  两支各自在本机跑过：装着 `cargo-nextest` 跑 148/148；把 nextest 所在的 `WinGet\Links` 摘出 PATH
+  （探测 rc101、`cargo` 仍在）再跑仍 148/148，走的是 else 支。
 - 回执编码（真夹具）：python 门子进程的回执里能读到自己带 `PYTHONIOENCODING=utf-8`；
   `_decode(b"\x80abc")` 不炸栈；本机首选编码下的中文字节解回来仍是原文。
 - 变异门全量复跑（68 条，12 次分片逐条对账）：**68/68 抓住 —— 67 断言钉住 + 1 崩溃判红**，
@@ -477,6 +481,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `-D warnings` / `nextest` 真跑载荷测试），把「只保证编得过」收窄了一大截；CI 那边还剩 doc test、
   按包开 feature 的构建（`trit-gpu`、`trit-parts-3d`、wasm target）没有对应档位。
   另外 `--check` 侧只在可快进时跑（已最新 / 本地领先时没有载荷可编）。
+  `nextest` 这一档还多一层不确定：**它依赖跑判定者的机器装了 `cargo-nextest`**（CI runner 就没装）。
+  断言按本机探测换形状，所以「没装」时这一档对载荷测试代码的覆盖面是**零** —— 那条探测本身也没有
+  自己的变异（68 条不变），只被 if/else 两支断言的形状兜着。
 - **单实例锁的「活着」判定是保守的**：Windows 上用 `OpenProcess` 探 pid —— 进程已经退出但还有句柄
   没关时会判成**活着**（实测：`Popen` 之后 `wait()` 但不关句柄，`_pid_alive` 仍为真）。
   那种形状下锁会一直拒绝，回执会点名 pid 与路径让人手工清；这是 fail-closed 的代价，不是漏判。
