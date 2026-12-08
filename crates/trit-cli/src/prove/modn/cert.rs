@@ -1,6 +1,7 @@
 //! `--mod-n` 证书的复核：按证书里的模数重算，再比项表。
 //!
-//! 证书只证明「模 `n` 相等」。复核输出里带模数，就是为了不让这句话被读成整数恒等。
+//! 证书只证明「模 `n` 相等」。复核既重算这张表，也重算系数界：界小于模数时，
+//! 模相等就是整数恒等，那时才敢不改口。
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
@@ -25,8 +26,7 @@ pub(crate) fn check_modn(
     let modulus = certificate["modulus"]
         .as_u64()
         .context("证书缺少 certificate.modulus")?;
-    // 模数在 `field` 和 `certificate` 各存了一份。两处不一致说明文件被改过一半，
-    // 必须先拒——否则改一处模数就能让 `--check` 去复核另一个命题。
+    // 模数在 `field` 和 `certificate` 各存一份，不一致说明被改过一半，先拒。
     let field_modulus = value["field"]["modulus"]
         .as_u64()
         .context("证书缺少 field.modulus")?;
@@ -45,13 +45,13 @@ pub(crate) fn check_modn(
     } else {
         (parse_source(lhs_src)?, parse_source(rhs_src)?)
     };
+    let bound = super::width::integer_bound(&lhs, &rhs, modulus);
     let lhs = to_expr(&lhs)?;
     let rhs = to_expr(&rhs)?;
     let recomputed_lhs =
         expand(&lhs, modulus).map_err(|error| anyhow::anyhow!("复算左侧时模展开失败：{error}"))?;
     let recomputed_rhs =
         expand(&rhs, modulus).map_err(|error| anyhow::anyhow!("复算右侧时模展开失败：{error}"))?;
-
     let checked: Result<&'static str> = match verdict {
         "proven" => {
             if certificate["kind"].as_str() != Some("modn-expansion") {
@@ -87,9 +87,9 @@ pub(crate) fn check_modn(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(
-        checked,
-        &format!("Z/{modulus}Z 模展开（不是整数恒等）"),
-        format,
-    )
+    let tail = match bound {
+        Some(bound) => format!("，系数界 {bound} < {modulus} → 整数恒等"),
+        None => "（不是整数恒等）".to_string(),
+    };
+    report(checked, &format!("Z/{modulus}Z 模展开{tail}"), format)
 }
