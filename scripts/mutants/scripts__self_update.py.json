@@ -611,5 +611,59 @@
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "self-update: 审面对齐只报数不判红",
+    "file": "scripts/self_update.py",
+    "old": "        red.append(\"审面对齐 CI\")",
+    "new": "        pass",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 审面对齐漏掉 CI 新加的门",
+    "file": "scripts/self_update.py",
+    "old": "    drift = sorted(names - set(GATE_SCRIPTS) - set(GATE_EXEMPT))",
+    "new": "    drift = []",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 审面对齐允许豁免不写理由",
+    "file": "scripts/self_update.py",
+    "old": "    hollow = sorted(n for n, why in GATE_EXEMPT.items() if n in names and not str(why).strip())",
+    "new": "    hollow = []",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 审面对齐把读不出清单当成没得对齐",
+    "file": "scripts/self_update.py",
+    "old": "        return set(), \"workflow 里（非注释行）一个 scripts/*.py 都没点名 ⇒ 清单是空的，不是绿\"",
+    "new": "        return set(), \"\"",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 审面对齐把 workflow 注释行也算点名",
+    "file": "scripts/self_update.py",
+    "old": "            if ln.strip().startswith(\"#\"):",
+    "new": "            if False:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "self-update: 审面对齐只跑清单头一道门",
+    "file": "scripts/self_update.py",
+    "old": "    for script in GATE_SCRIPTS:",
+    "new": "    for script in GATE_SCRIPTS[:1]:",
+    "pkg": "scripts/self_update.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
