@@ -21,7 +21,7 @@ pub(in crate::prove) fn bound(left: &str, right: &str) -> Result<Option<Wide>> {
 }
 
 /// 模数乘积。两两互素时它等于最小公倍数：差在每个模数下为 0，等价于差被乘积整除。
-/// 256 位装不下就给 `None`（界再也证不了什么）。
+/// 320 位装不下就给 `None`（界再也证不了什么）。
 pub(in crate::prove) fn product(moduli: &[u64]) -> Option<Wide> {
     moduli
         .iter()

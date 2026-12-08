@@ -265,7 +265,7 @@
   },
   {
     "name": "width: 乘方少算一次，界整体偏小",
-    "file": "crates/trit-cli/src/prove/modn/wide.rs",
+    "file": "crates/trit-cli/src/prove/modn/wide/l1.rs",
     "old": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(*exp),",
     "new": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(exp.saturating_sub(1)),",
     "pkg": "trit-cli",
@@ -290,10 +290,10 @@
   {
     "name": "modn/wide: 越界预检放宽一位，高位 limbs 相乘就静默丢位",
     "file": "crates/trit-cli/src/prove/modn/wide.rs",
-    "old": "                if i + j >= 4 && left != 0 && right != 0 {",
-    "new": "                if i + j >= 5 && left != 0 && right != 0 {",
+    "old": "                if i + j >= LIMBS && left != 0 && right != 0 {",
+    "new": "                if i + j >= LIMBS + 1 && left != 0 && right != 0 {",
     "pkg": "trit-cli",
-    "filter": "squaring_the_top_limb_overflows"
+    "filter": "crossing_the_top_limb_is_none"
   },
   {
     "name": "modn/wide: 比较从低位段起判，大小顺序就反了",
@@ -322,8 +322,8 @@
   {
     "name": "modn/wide: 量级从低位段读起，1e55 被说成 1e19",
     "file": "crates/trit-cli/src/prove/modn/wide.rs",
-    "old": "        for (index, &limb) in self.0.iter().enumerate().rev() {\n            if limb != 0 {\n                return limb as f64 * 2f64.powi(64 * (index as i32));",
-    "new": "        for (index, &limb) in self.0.iter().enumerate() {\n            if limb != 0 {\n                return limb as f64 * 2f64.powi(64 * (index as i32));",
+    "old": "        let index = (0..LIMBS).rev().find(|&axis| self.0[axis] != 0)?;",
+    "new": "        let index = (0..LIMBS).find(|&axis| self.0[axis] != 0)?;",
     "pkg": "trit-cli",
     "filter": "magnitude_reads_the_top_limb_first"
   },
@@ -405,7 +405,7 @@
     "old": "        match COMPANIONS.get(moduli.len() - 1) {",
     "new": "        match COMPANIONS.get(0) {",
     "pkg": "trit-cli",
-    "filter": "four_moduli_are_the_ceiling"
+    "filter": "five_moduli_are_the_ceiling"
   },
   {
     "name": "auto/multi: 第四个模数和第三个重复",
@@ -413,7 +413,7 @@
     "old": "    2305843009213693967,",
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
-    "filter": "four_moduli_are_the_ceiling"
+    "filter": "five_moduli_are_the_ceiling"
   },
   {
     "name": "schema: 认不出的格式版本也放行",
@@ -430,5 +430,13 @@
     "new": "    &term[..]",
     "pkg": "trit-cli",
     "filter": "exponent_vectors_stop_at_the_last_nonzero_axis"
+  },
+  {
+    "name": "auto/multi: 第五个模数与第三模重复，互素检查就该拦下来",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213693973,",
+    "new": "    2305843009213693955,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_five_moduli"
   }
 ]

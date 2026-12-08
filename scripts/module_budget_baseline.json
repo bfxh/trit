@@ -1468,7 +1468,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/wide.rs",
-      "lines": 136
+      "lines": 126
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/wide/l1.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-cli/src/prove/modn/wide/order.rs",
@@ -1480,7 +1484,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/wide_tests.rs",
-      "lines": 91
+      "lines": 88
     },
     {
       "file": "crates/trit-cli/src/prove/modn/width.rs",
@@ -1640,7 +1644,11 @@
     },
     {
       "file": "crates/trit-cli/tests/prove_auto_escalate_cmd.rs",
-      "lines": 23
+      "lines": 13
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_auto_five_cmd.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-cli/tests/prove_auto_multi_cert_cmd.rs",
