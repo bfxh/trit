@@ -9,25 +9,16 @@ use std::fmt::Write as _;
 use anyhow::{Context, Result, bail};
 use serde_json::json;
 
-use super::{ModJudged, ModVerdict, describe, terms_json};
+use super::{ModJudged, describe, terms_json};
 use crate::prove::{ProveArgs, base_json, emit};
 use width::{bound, coprime, product};
 
 mod head;
+mod parallel;
 pub(crate) mod width;
 
 pub(crate) fn run(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs) -> Result<()> {
-    let mut proven: Vec<ModJudged> = Vec::new();
-    let mut bad: Option<u64> = None;
-    for &modulus in moduli {
-        let judged = super::judge(left, right, modulus, Some(opts.limits.max_terms))?;
-        if matches!(&judged.verdict, ModVerdict::Proven) {
-            proven.push(judged);
-        } else {
-            bad = Some(modulus);
-            break;
-        }
-    }
+    let (proven, bad) = parallel::judge_all(left, right, moduli, opts.limits.max_terms)?;
     // 一个模数就定了结论：反证照样可采信，判不了就如实报，都交给单模那条渲染。
     if let Some(modulus) = bad {
         return super::run::run_mod(left, right, &[modulus], opts);
