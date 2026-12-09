@@ -408,8 +408,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `swapTwoAt i` 把第 `i`/`i+1` 个单元换位，`preAct_swapTwoAt` 与
   `forward_swap_units_row_at` 证明单层和任意前缀/后缀的两层前向不变；
   `GaugeRule.forward_eq` 在 `Safe` 前提下证明任意输入前向不变，
-  `apply_swap_swap` 证明前两个单元连换两次回到原网；`setScale` 由
-  `forwardLayers_setScaleAt` 给三值前向恒等。仍只支持相邻 `i`/`i+1` 对，
+  `apply_swap_swap` / `apply_swap_swap_row` 证明前两个或任意第 `row` 个位置
+  连换两次回到原网；`swapTwoAt_swapTwoAt`、`Layer.swapRowsAtAdj_involutive`、
+  `Layer.swapColsAtAdj_involutive`、`swapAdjacentRowAt_prefix_involutive` 给
+  列表/单层/层表的对合；`setScale` 由 `forwardLayers_setScaleAt` 给三值前向恒等，
+  `setScaleAt_setScaleAt` / `apply_setScale_setScale` 证明后写覆盖先写，
+  `apply_seq_assoc` 证明 `seq` 的结合律。仍只支持相邻 `i`/`i+1` 对，
   不是任意 `i`/`j` 对；`setScale` 不检查正数/有限性，也没有 Rust 规则解析器。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与

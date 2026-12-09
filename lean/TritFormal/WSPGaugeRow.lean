@@ -35,6 +35,18 @@ theorem swapTwoAt_sum (i : Nat) (l : List Int) :
   rw [swapTwoAt, List.sum_append, swapTwo_sum, ← List.sum_append]
   rw [List.take_append_drop]
 
+/-- 第 `i` 个位置的换位是**对合**：换两次回到原列表。 -/
+theorem swapTwoAt_swapTwoAt : ∀ (i : Nat) (l : List α),
+    swapTwoAt i (swapTwoAt i l) = l
+  | 0, l => by
+      simp [swapTwoAt, swapTwo_swapTwo]
+  | n + 1, [] => by
+      simp [swapTwoAt, swapTwo]
+  | n + 1, a :: as => by
+      rw [swapTwoAt_succ_cons]
+      rw [swapTwoAt_succ_cons]
+      rw [swapTwoAt_swapTwoAt n as]
+
 /-- 两个等长列表，同一个位置换位后，`zipWith` 只是把结果也换位。 -/
 theorem zipWith_swapTwoAt_trit (f : Trit → Trit → Int) (i : Nat)
     {a b : List Trit} (hlen : a.length = b.length) (hi : i < a.length) :
@@ -121,6 +133,22 @@ theorem Layer.act_swapColsAtAdj (l : Layer) (i : Nat) (x : List Trit)
     exact hi))
 
 /-! ## 3. 网络：任意位置的两层换位 -/
+
+/-- 行换位是对合：换两次回到原层。 -/
+theorem Layer.swapRowsAtAdj_involutive (l : Layer) (i : Nat) :
+    (l.swapRowsAtAdj i).swapRowsAtAdj i = l := by
+  simp [Layer.swapRowsAtAdj, swapTwoAt_swapTwoAt]
+
+/-- 列换位是对合。 -/
+theorem Layer.swapColsAtAdj_involutive (l : Layer) (i : Nat) :
+    (l.swapColsAtAdj i).swapColsAtAdj i = l := by
+  simp only [Layer.swapColsAtAdj, List.map_map]
+  simp only [Function.comp_def]
+  have h : (fun row : List Trit => swapTwoAt i (swapTwoAt i row)) = id := by
+    funext row
+    exact swapTwoAt_swapTwoAt i row
+  rw [h]
+  simp
 
 /-- **规范自由度 2（任意相邻位置）**：第 `i` / `i+1` 个单元整行互换，同时把
 下一层对应两列互换，则任意输入上的网络输出逐位不变。 -/

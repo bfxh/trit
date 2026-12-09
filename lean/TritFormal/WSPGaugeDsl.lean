@@ -85,6 +85,16 @@ theorem swapAdjacentRowAt_prefix (pre post : List Layer) (L0 L1 : Layer) (row : 
       rw [swapAdjacentRowAt_succ_cons]
       rw [ih]
 
+/-- 第 `row` 个位置换位两次回到原层表。 -/
+theorem swapAdjacentRowAt_prefix_involutive (pre post : List Layer) (L0 L1 : Layer)
+    (row : Nat) :
+    swapAdjacentRowAt pre.length row
+      (swapAdjacentRowAt pre.length row (pre ++ L0 :: L1 :: post))
+      = pre ++ L0 :: L1 :: post := by
+  rw [swapAdjacentRowAt_prefix pre post L0 L1 row]
+  rw [swapAdjacentRowAt_prefix pre post (L0.swapRowsAtAdj row) (L1.swapColsAtAdj row) row]
+  rw [Layer.swapRowsAtAdj_involutive, Layer.swapColsAtAdj_involutive]
+
 /-! ## 2. scale 规则与规则组合 -/
 
 /-- 把第 `layer` 层第 `row` 个 scale 改成 `value`；越界时原样返回。 -/
@@ -107,6 +117,17 @@ theorem forwardLayers_setScaleAt (ls : List Layer) (layer row : Nat) (value : Ra
       | succ n =>
           simp only [setScaleAt, forwardLayers]
           rw [ih n (l.act x)]
+
+/-- 同一层同一行连续改两次 scale：最后一次覆盖前一次。 -/
+theorem setScaleAt_setScaleAt (ls : List Layer) (layer row : Nat) (v w : Rat) :
+    setScaleAt (setScaleAt ls layer row v) layer row w
+      = setScaleAt ls layer row w := by
+  induction ls generalizing layer with
+  | nil => rfl
+  | cons l ls ih =>
+      cases layer with
+      | zero => simp [setScaleAt, List.set_set]
+      | succ n => simp [setScaleAt, ih]
 
 /-- 结构级编辑规则。 -/
 inductive GaugeRule where
@@ -193,6 +214,25 @@ theorem apply_swap_swap (pre post : List Layer) (L0 L1 : Layer) :
       (GaugeRule.swapAdjacent pre.length)).apply
       ⟨pre ++ L0 :: L1 :: post⟩ = ⟨pre ++ L0 :: L1 :: post⟩ := by
   simp only [apply, swapAdjacentAt_prefix_involutive]
+
+/-- 任意第 `row` 个位置连换两次，网络逐位回到原样。 -/
+theorem apply_swap_swap_row (pre post : List Layer) (L0 L1 : Layer) (row : Nat) :
+    (GaugeRule.seq (GaugeRule.swapAdjacentRow pre.length row)
+      (GaugeRule.swapAdjacentRow pre.length row)).apply
+      ⟨pre ++ L0 :: L1 :: post⟩ = ⟨pre ++ L0 :: L1 :: post⟩ := by
+  simp only [apply, swapAdjacentRowAt_prefix_involutive]
+
+/-- 同一层同一行改两次 scale：最后一次覆盖前一次。 -/
+theorem apply_setScale_setScale (n : Net) (layer row : Nat) (v w : Rat) :
+    (GaugeRule.seq (GaugeRule.setScale layer row v)
+      (GaugeRule.setScale layer row w)).apply n =
+        (GaugeRule.setScale layer row w).apply n := by
+  simp only [apply, setScaleAt_setScaleAt]
+
+/-- `seq` 的结合律（定义上就是函数复合的结合）。 -/
+theorem apply_seq_assoc (a b c : GaugeRule) (n : Net) :
+    (GaugeRule.seq (GaugeRule.seq a b) c).apply n =
+      (GaugeRule.seq a (GaugeRule.seq b c)).apply n := rfl
 
 end GaugeRule
 

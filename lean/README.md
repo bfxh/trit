@@ -330,7 +330,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
-| WSPGaugeDsl | `GaugeRule.forward_eq` / `GaugeRule.apply_swap_swap` | 结构级 gauge DSL：换位 / `setScale` 的语义与组合 | `forward_swap_units_at` / `forward_swap_units_row_at` |
+| WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -619,6 +619,15 @@ inductive GaugeRule where
 / `swapAdjacentRowAt_prefix` 证明换位只动目标两层；`forwardLayers_setScaleAt`
 证明 scale 不出现在 `Layer.act` 里，所以 `setScale` 前向恒等。
 
+组合律也已补齐：`swapTwoAt_swapTwoAt` 证明任意位置的换位是对合；
+`Layer.swapRowsAtAdj_involutive` / `Layer.swapColsAtAdj_involutive` 给出单层的
+行、列对合；`swapAdjacentRowAt_prefix_involutive` 把它抬到「前缀 + 目标两层 +
+后缀」的层表。规则级对应 `GaugeRule.apply_swap_swap_row`：任意第 `row` 个位置
+连换两次，网络逐位回到原网。`setScaleAt_setScaleAt` /
+`apply_setScale_setScale` 证明同一层同一行连续改 scale 时**后写覆盖先写**；
+`apply_seq_assoc` 是 `seq` 的结合律。也就是说，换位是 involution，`setScale`
+是 last-write-wins，`seq` 是函数复合的结合——三条规则在语义上都能组合。
+
 主定理 `GaugeRule.forward_eq`：在 `Safe` 前提下，规则执行后**任意输入**上的
 前向输出逐位不变。对换位规则，`Safe` 要求层表能拆成 `pre ++ L0 :: L1 :: post`、
 `pre.length = k`、`L0` 的行/偏置等长、目标列在两个位置上都有定义、`L1` 的每行
@@ -629,9 +638,11 @@ inductive GaugeRule where
 
 边界：`swapAdjacentRow` 只支持相邻的 `i` / `i+1` 对，不是任意 `i` / `j` 对；
 `setScale` 在 Lean 里不检查正数/有限性，因为三值 `Layer.act` 根本不读 scale；
-`Safe` 是 Lean 命题，不是 Rust 侧可执行检查。Rust 的 `SetBias` / `NegateRow` /
-`SetTile` 还没有结构级规则，也没有 Rust 侧 DSL 解析器或规则级差分锚点。本模块
-关键定理 `#print axioms` 是 `[propext, Quot.sound]`，无 `Classical.choice`。
+`Safe` 是 Lean 命题，不是 Rust 侧可执行检查。已补的对合 / 覆盖律只覆盖
+`swapAdjacentRow` 与 `setScale`，`SetBias` / `NegateRow` / `SetTile` 还没有结构级
+规则，也没有 Rust 侧 DSL 解析器或规则级差分锚点。本模块关键定理 `#print axioms`
+是 `[propext, Quot.sound]`，无 `Classical.choice`；`swapTwoAt_swapTwoAt` 与
+`setScaleAt_setScaleAt` 只用到 `[propext]`。
 
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。

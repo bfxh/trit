@@ -590,10 +590,29 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 夹具上的具体展开锚点。关键定理 `#print axioms` 为 `[propext, Quot.sound]`，无
 `Classical.choice`。
 
+组合律（新增，2026-12-09）：
+
+| 定理 | 内容 |
+|---|---|
+| `swapTwoAt_swapTwoAt` | 任意第 `i` 个位置的换位是对合：`swapTwoAt i (swapTwoAt i l) = l` |
+| `Layer.swapRowsAtAdj_involutive` | 单层行换位换两次回原层 |
+| `Layer.swapColsAtAdj_involutive` | 单层列换位换两次回原层 |
+| `swapAdjacentRowAt_prefix_involutive` | 前缀 + 目标两层 + 后缀的层表，换两次回原表 |
+| `GaugeRule.apply_swap_swap_row` | 任意第 `row` 个位置连换两次，网络逐位回原网 |
+| `setScaleAt_setScaleAt` | 同一层同一行连续改 scale：后写覆盖先写 |
+| `GaugeRule.apply_setScale_setScale` | 规则级 last-write-wins |
+| `GaugeRule.apply_seq_assoc` | `seq` 的结合律（函数复合结合） |
+
+公理面：`swapTwoAt_swapTwoAt`、`setScaleAt_setScaleAt` 只有 `[propext]`；
+`apply_swap_swap_row`、`swapAdjacentRowAt_prefix_involutive` 为
+`[propext, Quot.sound]`；均无 `Classical.choice`。这些是**语义定律**，不是
+“Rust 已实现规则解析器”的证据——Rust 侧仍没有对应执行路径。
+
 边界：`swapAdjacentRow` 只支持相邻的 `i`/`i+1` 对，不是任意 `i`/`j` 对；
 `setScale` 在 Lean 里不检查正数/有限性（三值 `Layer.act` 不读 scale）；`Safe` 是
 Lean 命题，不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规则级差分锚点。
-`SetBias` / `NegateRow` / `SetTile` 等结构级规则仍未建模。
+`SetBias` / `NegateRow` / `SetTile` 等结构级规则仍未建模；已补的对合 / 覆盖律
+只覆盖 `swapAdjacentRow` 与 `setScale`。
 
 ## 11. 状态爆炸预算
 
