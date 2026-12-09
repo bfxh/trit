@@ -7971,6 +7971,10 @@
       "lines": 193
     },
     {
+      "file": "crates/trit-wspace/examples/mcp_bench_write.rs",
+      "lines": 143
+    },
+    {
       "file": "crates/trit-wspace/examples/program_xor.rs",
       "lines": 88
     },
