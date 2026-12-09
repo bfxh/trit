@@ -7,7 +7,7 @@ use crate::output::Format;
 use moduli::moduli_at;
 use proven::check as check_proven;
 
-mod digest_check;
+pub(super) mod digest_check;
 mod moduli;
 mod proven;
 mod tail;

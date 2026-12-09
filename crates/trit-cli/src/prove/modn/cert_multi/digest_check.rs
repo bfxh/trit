@@ -10,7 +10,7 @@ use super::super::digest;
 use super::super::table::terms_table;
 
 /// 证书有没有声明摘要表；声明了别的形态就直接拒，不让后面猜。
-pub(super) fn declares(certificate: &Value) -> Result<bool> {
+pub(crate) fn declares(certificate: &Value) -> Result<bool> {
     match certificate["tables"].as_str() {
         None => Ok(false),
         Some("sha256") => Ok(true),
@@ -19,7 +19,7 @@ pub(super) fn declares(certificate: &Value) -> Result<bool> {
 }
 
 /// 摘要形态先自检：每个模数一项，必须是 64 位十六进制——写成别的形状就拒。
-pub(super) fn validate(lhs: &[Value]) -> Result<()> {
+pub(crate) fn validate(lhs: &[Value]) -> Result<()> {
     for item in lhs {
         let text = item.as_str().context("摘要应为字符串")?;
         if text.len() != 64 || !text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
@@ -30,7 +30,7 @@ pub(super) fn validate(lhs: &[Value]) -> Result<()> {
 }
 
 /// 复算这张表，跟证书里记的那一条摘要对齐；对不上就点名是哪个模数。
-pub(super) fn matches(recorded: &Value, poly: &ModPoly, modulus: u64) -> Result<()> {
+pub(crate) fn matches(recorded: &Value, poly: &ModPoly, modulus: u64) -> Result<()> {
     let text = recorded.as_str().context("摘要应为字符串")?;
     if digest::table(&terms_table(poly)) == text {
         return Ok(());
