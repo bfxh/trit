@@ -10,7 +10,8 @@ use super::super::expr_ops::to_fraction;
 use super::super::report;
 use super::super::source::parse_source;
 use super::ast::to_expr;
-use super::table::{parse_table, term_from_json, terms_table};
+use super::cert_lhs::verify as verify_lhs;
+use super::table::term_from_json;
 use crate::output::Format;
 
 pub(crate) fn check_modn(
@@ -60,11 +61,7 @@ pub(crate) fn check_modn(
             if kind != Some("modn-expansion") {
                 bail!("证书种类应为 modn-expansion，收到 {kind:?}");
             }
-            let recorded = parse_table(&certificate["lhs"], modulus)?;
-            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded
-            {
-                bail!("证书里的展开表与复算结果不一致");
-            }
+            verify_lhs(certificate, &recomputed_lhs, &recomputed_rhs, modulus)?;
             if recomputed_lhs != recomputed_rhs {
                 bail!("证书声称证成，但两侧展开并不相等");
             }

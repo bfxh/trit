@@ -25,7 +25,7 @@ pub(crate) fn run_mod(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs)
     let mut text = String::new();
     let code = match &judged.verdict {
         ModVerdict::Proven => {
-            let (full, body) = super::proven::render(left, right, &judged)?;
+            let (full, body) = super::proven::render(left, right, &judged, opts)?;
             json = full;
             text = body;
             0

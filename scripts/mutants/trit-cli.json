@@ -73,9 +73,9 @@
   },
   {
     "name": "modn: check 不比较左侧展开表",
-    "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "            let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
-    "new": "            let recorded = terms_table(&recomputed_lhs);",
+    "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
+    "old": "    let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
+    "new": "    let recorded = terms_table(lhs);",
     "pkg": "trit-cli",
     "filter": "tampered_modn_certificate_is_rejected"
   },
@@ -370,16 +370,16 @@
   {
     "name": "modn/proven: 证书里丢掉展开表",
     "file": "crates/trit-cli/src/prove/modn/proven.rs",
-    "old": "        \"lhs\": terms_json(lhs),",
+    "old": "        \"lhs\": digest::lhs_item(lhs, opts.cert_digest),",
     "new": "        \"lhs\": json!([]),",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
   {
     "name": "modn/cert: 表与复算不一致也放行",
-    "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded",
-    "new": "            if terms_table(&recomputed_lhs) == recorded || terms_table(&recomputed_rhs) == recorded",
+    "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
+    "old": "    if terms_table(lhs) != recorded || terms_table(rhs) != recorded {",
+    "new": "    if terms_table(lhs) == recorded || terms_table(rhs) == recorded {",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
@@ -518,5 +518,13 @@
     "new": "    let _ = sorted.len();",
     "pkg": "trit-cli",
     "filter": "table_digest_ignores_input_order_but_not_content"
+  },
+  {
+    "name": "cert_lhs: 声明了摘要仍按表验",
+    "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
+    "old": "    if declares(certificate)? {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_single_modulus_digest_is_tiny_and_checks"
   }
 ]
