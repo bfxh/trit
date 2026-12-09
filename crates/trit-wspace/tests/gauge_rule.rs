@@ -59,7 +59,7 @@ fn apply_rule(net: &mut Net, text: &str) {
     rule.apply(net).unwrap();
 }
 
-fn test_row_key(layer: &Layer, row: usize) -> (Vec<i8>, u32) {
+fn test_row_key(layer: &Layer, row: usize) -> Vec<i8> {
     let mut key: Vec<i8> = layer
         .row(row)
         .unwrap()
@@ -67,10 +67,20 @@ fn test_row_key(layer: &Layer, row: usize) -> (Vec<i8>, u32) {
         .map(|trit| trit.to_i8())
         .collect();
     key.push(layer.bias_trit(row).unwrap().to_i8());
-    (key, layer.scale(row).unwrap().to_bits())
+    key
 }
 
 fn assert_canonical(net: &Net) {
+    for layer in 0..net.depth() {
+        let layer_ref = net.layer(layer).unwrap();
+        for row in 0..layer_ref.rows() {
+            assert_eq!(
+                layer_ref.scale(row),
+                Some(1.0),
+                "第 {layer} 层第 {row} 行 scale 未规范化"
+            );
+        }
+    }
     for layer in 0..net.depth().saturating_sub(1) {
         let layer = net.layer(layer).unwrap();
         for row in 0..layer.rows() {
@@ -345,4 +355,119 @@ fn normalize_rejects_residual_layers() {
     .unwrap();
     assert!(normalize(&net).is_err());
     assert!(normalize_rules(&net).is_err());
+}
+
+fn normalize_after_rule(net: &Net, text: &str) -> Net {
+    let mut transformed = net.clone();
+    apply_rule(&mut transformed, text);
+    normalize(&transformed).unwrap()
+}
+
+fn has_duplicate_hidden_rows(net: &Net) -> bool {
+    for layer in 0..net.depth().saturating_sub(1) {
+        let layer_ref = net.layer(layer).unwrap();
+        let mut keys: Vec<Vec<i8>> = (0..layer_ref.rows())
+            .map(|row| test_row_key(layer_ref, row))
+            .collect();
+        keys.sort();
+        if keys.windows(2).any(|window| window[0] == window[1]) {
+            return true;
+        }
+    }
+    false
+}
+
+fn has_zero_hidden_row(net: &Net) -> bool {
+    for layer in 0..net.depth().saturating_sub(1) {
+        let layer_ref = net.layer(layer).unwrap();
+        for row in 0..layer_ref.rows() {
+            let first = layer_ref
+                .row(row)
+                .unwrap()
+                .iter()
+                .copied()
+                .chain(std::iter::once(layer_ref.bias_trit(row).unwrap()))
+                .find(|trit| *trit != Trit::Zero);
+            if first.is_none() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn has_degenerate_hidden_rows(net: &Net) -> bool {
+    has_duplicate_hidden_rows(net) || has_zero_hidden_row(net)
+}
+
+#[test]
+fn normalize_is_invariant_under_single_gauge_rules() {
+    let before = three_layer_net();
+    let base = normalize(&before).unwrap();
+    for text in [
+        "swap-adjacent 0",
+        "swap-adjacent-row 0 0",
+        "swap-adjacent-row 0 1",
+        "negate-row 0 0",
+        "negate-row 0 2",
+        "set-scale 0 0 2.5",
+        "set-scale 1 1 0.5",
+        "set-scale 2 0 3.0",
+    ] {
+        assert_eq!(normalize_after_rule(&before, text), base, "规则 `{text}`");
+    }
+}
+
+#[test]
+fn normalize_is_invariant_under_gauge_rules_on_random_nets() {
+    for seed in 0..32 {
+        let before = Net::random(&[3, 4, 3, 2], seed).unwrap();
+        let base = normalize(&before).unwrap();
+        let mut texts = Vec::new();
+
+        for layer in 0..before.depth() {
+            let rows = before.layer(layer).unwrap().rows();
+            for row in 0..rows {
+                texts.push(format!("set-scale {layer} {row} 1.5"));
+            }
+            if layer + 1 == before.depth() {
+                continue;
+            }
+            for row in 0..rows.saturating_sub(1) {
+                texts.push(format!("swap-adjacent-row {layer} {row}"));
+            }
+            for row in 0..rows {
+                texts.push(format!("negate-row {layer} {row}"));
+            }
+            texts.push(format!("swap-adjacent {layer}"));
+        }
+
+        for text in texts {
+            let after = normalize_after_rule(&before, &text);
+            assert_forward_eq(&base, &after, 3);
+            if !has_degenerate_hidden_rows(&before) && !has_degenerate_hidden_rows(&base) {
+                assert_eq!(after, base, "seed {seed} 规则 `{text}`");
+            }
+        }
+    }
+}
+
+#[test]
+fn normalize_exact_invariance_has_degenerate_row_counterexamples() {
+    let duplicate = Net::random(&[3, 4, 3, 2], 20).unwrap();
+    assert!(
+        has_duplicate_hidden_rows(&duplicate),
+        "seed 20 应含重复隐藏行"
+    );
+    let base = normalize(&duplicate).unwrap();
+    let after = normalize_after_rule(&duplicate, "swap-adjacent-row 0 2");
+    assert_ne!(after, base, "重复行让精确规范形不唯一");
+    assert_forward_eq(&base, &after, 3);
+
+    let zero = Net::random(&[3, 4, 3, 2], 25).unwrap();
+    assert!(has_zero_hidden_row(&zero), "seed 25 应含全零隐藏行");
+    let base = normalize(&zero).unwrap();
+    let after = normalize_after_rule(&zero, "negate-row 0 0");
+    assert_ne!(after, base, "全零行使符号规范形不唯一");
+    assert_forward_eq(&base, &after, 3);
 }

@@ -657,22 +657,31 @@ Rust 侧执行路径见 `crates/trit-wspace/src/gauge.rs` 与 `tests/gauge_rule.
 
 ### 10.10 规范化：隐藏层的行序 + 行符号（2026-12-10）
 
-Rust `gauge::normalize_rules` 把已证规则组成确定性策略：对每个隐藏层
-`0..depth-1`，先逐行检查首个非零 `(权重, 偏置)`，为负则发 `negate-row`；再按
-`(权重, 偏置, scale bits)` 字典序，用 `swap-adjacent-row` 冒泡排序。从第 0 层
-推进到最后一层隐藏层，输出层不动。`normalize_rule` 把整个序列折叠成一条
-`seq`，仍走单个 `Patch` 事务；`normalize` 返回克隆后的规范网。带残差跳连的
-层直接拒绝，因为现有 gauge 引理不覆盖 `resid`。
+Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每一层（含输出层）
+的 scale 统一改成 1；再对每个隐藏层 `0..depth-1`，逐行检查首个非零
+`(权重, 偏置)`，为负则发 `negate-row`；最后按 `(权重, 偏置)` 字典序，用
+`swap-adjacent-row` 冒泡排序。从第 0 层推进到最后一层隐藏层，输出层不做行置换/
+取反，因为那会改变前向函数。`normalize_rule` 把整个序列折叠成一条 `seq`，仍走
+单个 `Patch` 事务；`normalize` 返回克隆后的规范网。带残差跳连的层直接拒绝，
+因为现有 gauge 引理不覆盖 `resid`。
 
-`tests/gauge_rule.rs` 新增三组测试：固定三层网的前向不变 / 规范形 / 幂等；
-16 个随机种子的 `[3,4,3,2]` 网前向不变 / 幂等；残差层拒绝。跨语言锚点新增
-`normalizeRule`，由 `GaugeDump.lean` 和 Rust example 各跑一遍，脚本当前输出
+`tests/gauge_rule.rs` 现有 16 条测试。规范化相关覆盖：固定三层网的前向不变 /
+规范形 / 幂等；32 个随机种子的 `[3,4,3,2]` 网前向不变 / 幂等 / 单条 gauge 规则
+后的前向等价；以及两条精确不变性的反例。跨语言锚点新增 `normalizeRule`，由
+`GaugeDump.lean` 和 Rust example 各跑一遍，脚本当前输出
 `25 条规则 / 567 个用例`。
 
+**负结果**：精确的 `normalize(g(n)) = normalize(n)` 对退化隐藏单元不成立。
+seed 20 的第 0 层有重复行，`swap-adjacent-row 0 2` 后规范网不同；seed 25 的
+第 0 层有全零行，`negate-row 0 0` 只翻下一层列、当前行不变，规范网也不同。
+两者前向仍相等，但表示不唯一。原因是行键无法区分“权重/偏置完全相同”的单元，
+也无法给全零行选符号；要补精确唯一性，得把出边列或下游结构纳入规范键，或把
+这些单元显式商掉。
+
 边界：规范化策略只在 Rust 侧实现，Lean 侧只有这台固定三层网的规则序列锚点，
-没有通用的“规范化后必为规范形”定理；不处理 `set-scale`，不处理输出层，
-相同权重/偏置的行用 scale 位模式做 tie-break。它证明的是“这串规则在固定网和
-16 个随机小网上保持前向”，不是任意网络的规范形唯一性。
+没有通用的“规范化后必为规范形”定理；输出层不排序，残差层拒绝。现在已处理
+scale，并对非退化网验证了单条 gauge 规则不变性，但退化行仍会让精确规范形不唯一，
+所以不能宣称任意网络的规范形唯一性。
 
 ## 11. 状态爆炸预算
 
@@ -831,10 +840,11 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   非有限 f32，`Safe` 与 `GaugeRule::check` 仍不是等价证明。Rust 解析器支持
   五种原子规则和二元 `seq (r1) (r2)`，但不是任意规则表达式；跨语言锚点是
   6 条 XOR 固定规则 + 18 条三层网扫描规则 + 1 条规范化序列，共 25 条规则 /
-  567 个用例，另有 XOR / 三层网与 16 个随机小网的规范化测试，不是任意网络的
+  567 个用例，另有 XOR / 三层网与 32 个随机小网的规范化测试，不是任意网络的
   refinement。
 - **规范化边界**：`gauge::normalize` 只在 Rust 侧实现，Lean 只有固定三层网的
-  `normalizeRule` 锚点；没有通用规范形/唯一性定理，不处理 `set-scale` 与输出层，
-  残差层直接拒绝。
-- `cargo test` 当前全绿；本轮 `tests/gauge_rule.rs` 13 条，仍不构成对提取器
+  `normalizeRule` 锚点；没有通用规范形/唯一性定理。scale 已统一为 1，但精确的
+  `normalize(g(n)) = normalize(n)` 在重复隐藏行（seed 20）和全零隐藏行
+  （seed 25）上失败，前向仍相等；输出层不排序，残差层直接拒绝。
+- `cargo test` 当前全绿；本轮 `tests/gauge_rule.rs` 16 条，仍不构成对提取器
   在大规模上的正确性证明。
