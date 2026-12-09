@@ -254,7 +254,8 @@ pwsh -File tools/thread-sweep.ps1 -Bench target/release/bench.exe        # 默�
 pwsh -File tools/thread-sweep.ps1 -Bench <bench> -Threads 1,2,4,8,16 -Rounds 5
 ```
 
-单趟扫描（131072×1024 流式，每格 5 轮 × 3 次中位数，负载记录在 `tools/thread-sweep.csv`）：
+单趟扫描（131072×1024 流式，每格 5 轮 × 3 次中位数，每档的负载百分比随表打印；脚本产物 CSV 落在
+`-OutDir`（默认脚本所在目录），是本地测量产物、不入库——仓库按 privacy 门禁不放数据文件）：
 
 | 线程 | f32 GMAC/s | 掩码 GMAC/s | 掩码 ×f32 | tryte ×f32 | 自动 ×f32 | 负载 |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -272,7 +273,7 @@ pwsh -File tools/thread-sweep.ps1 -Bench <bench> -Threads 1,2,4,8,16 -Rounds 5
 读法：**只看 `×f32` 列，不看绝对值**——f32 被内存墙锁在 5–8.4 GMAC/s，几乎不随线程变，
 而 trit 内核随线程近似线性涨到 16–20 线程，所以倍数在 14–20 线程档进入 20–24× 区间，
 再往上（22–24）因抢核回落。单趟扫描 ±25%，要看趋势请把 `-Rounds` 加到 5–7 并多跑几趟。
-（上表是**某一趟完整扫描**（`tools/thread-sweep.csv` 就是它的产物），每档一个进程只取一个读数；
+（上表是**某一趟完整扫描**（该趟的 CSV 由脚本 `-OutDir` 在本地生成、不入库），每档一个进程只取一个读数；
 上面「16 线程档」的 133.5–207.0 是 8 个独立进程的合计区间。同机、同二进制、同一份代码，差的全是负载。）
 
 **CI 里只做「非阻塞、仅记录」的 job**（`.github/workflows/trit-thread-sweep.yml`）：托管 runner
