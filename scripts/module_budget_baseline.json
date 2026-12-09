@@ -1396,7 +1396,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn.rs",
-      "lines": 34
+      "lines": 33
     },
     {
       "file": "crates/trit-cli/src/prove/modn/ast.rs",
@@ -1412,15 +1412,27 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
-      "lines": 59
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi/digest_check.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_multi/moduli.rs",
       "lines": 22
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/cert_multi/proven.rs",
+      "lines": 54
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
       "lines": 25
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/digest.rs",
+      "lines": 160
     },
     {
       "file": "crates/trit-cli/src/prove/modn/fail.rs",
@@ -1432,7 +1444,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/multi.rs",
-      "lines": 92
+      "lines": 91
     },
     {
       "file": "crates/trit-cli/src/prove/modn/multi/head.rs",
@@ -1681,6 +1693,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cert_coeff_cmd.rs",
       "lines": 43
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_digest_cmd.rs",
+      "lines": 69
     },
     {
       "file": "crates/trit-cli/tests/prove_cert_schema_cmd.rs",

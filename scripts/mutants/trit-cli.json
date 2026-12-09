@@ -385,9 +385,9 @@
   },
   {
     "name": "modn/cert_multi: 表与复算不一致也放行",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
-    "old": "                if terms_table(recomputed_left) != recorded\n                    || terms_table(recomputed_right) != recorded",
-    "new": "                if terms_table(recomputed_left) == recorded\n                    || terms_table(recomputed_right) == recorded",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/proven.rs",
+    "old": "        if terms_table(recomputed_left) != recorded || terms_table(recomputed_right) != recorded {",
+    "new": "        if terms_table(recomputed_left) == recorded || terms_table(recomputed_right) == recorded {",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
   },
@@ -441,9 +441,9 @@
   },
   {
     "name": "modn/cert_multi: 复核套用生成的项数上限，复算表被截空",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
-    "old": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, None)?;",
-    "new": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/proven.rs",
+    "old": "    let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, None)?;",
+    "new": "    let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
   },
@@ -496,11 +496,27 @@
     "filter": "prove::modn::b64::tests::values_round_trip"
   },
   {
-    "name": "schema: 版本号停在 3",
+    "name": "schema: 版本号停在 4",
     "file": "crates/trit-cli/src/prove/schema.rs",
-    "old": "pub(crate) const CURRENT: u64 = 4;",
-    "new": "pub(crate) const CURRENT: u64 = 3;",
+    "old": "pub(crate) const CURRENT: u64 = 5;",
+    "new": "pub(crate) const CURRENT: u64 = 4;",
     "pkg": "trit-cli",
-    "filter": "fresh_certificates_declare_schema_four"
+    "filter": "fresh_certificates_declare_schema_five"
+  },
+  {
+    "name": "摘要: 比对恒通过",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/digest_check.rs",
+    "old": "    if digest::table(&terms_table(poly)) == text {",
+    "new": "    if true {",
+    "pkg": "trit-cli",
+    "filter": "a_doctored_digest_is_rejected_by_modulus"
+  },
+  {
+    "name": "digest: 不排序，同一张表换个顺序就换摘要",
+    "file": "crates/trit-cli/src/prove/modn/digest.rs",
+    "old": "    sorted.sort();",
+    "new": "    let _ = sorted.len();",
+    "pkg": "trit-cli",
+    "filter": "table_digest_ignores_input_order_but_not_content"
   }
 ]

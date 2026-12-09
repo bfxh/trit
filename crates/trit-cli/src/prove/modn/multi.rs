@@ -9,7 +9,8 @@ use std::fmt::Write as _;
 use anyhow::{Context, Result, bail};
 use serde_json::json;
 
-use super::{ModJudged, describe, terms_json};
+use super::digest;
+use super::{ModJudged, describe};
 use crate::prove::{ProveArgs, base_json, emit};
 use width::{bound, coprime, product};
 
@@ -39,11 +40,8 @@ pub(crate) fn render(
     if !coprime(moduli) {
         bail!("多模数必须两两互素，否则最小公倍数不是乘积，结论推不过去");
     }
-    let ring = moduli
-        .iter()
-        .map(|m| format!("Z/{m}Z"))
-        .collect::<Vec<_>>()
-        .join("×");
+    let ring = moduli.iter().map(|m| format!("Z/{m}Z")).collect::<Vec<_>>();
+    let ring = ring.join("×");
     let mut json = base_json("modn", left, right, None);
     json["field"] = json!({
         "ring": format!("{ring}[{}]", first.vars.join(",")),
@@ -61,7 +59,7 @@ pub(crate) fn render(
     json["strength"] = json!(if exact.is_some() { "integer" } else { "modn" });
     let lhs: Vec<_> = proven
         .iter()
-        .map(|j| terms_json(j.lhs.as_ref().expect("证成有左表")))
+        .map(|j| digest::lhs_item(j.lhs.as_ref().expect("证成有左表"), opts.cert_digest))
         .collect();
     json["certificate"] = json!({
         "kind": "modn-multi",
@@ -71,6 +69,7 @@ pub(crate) fn render(
         "integer_bound": exact.as_ref().map(|value| value.to_string()),
         "lhs": lhs,
     });
+    digest::mark(&mut json["certificate"], opts.cert_digest);
     let mut text = String::new();
     let _ = writeln!(text, "证成：{left} ≡ {right}");
     text.push_str(&head::lines(
