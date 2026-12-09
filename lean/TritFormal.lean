@@ -19,6 +19,7 @@ import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
 import TritFormal.WSPPatchDsl
 import TritFormal.WSPGaugeRow
+import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPRepair
 import TritFormal.WSPAudit
@@ -68,7 +69,8 @@ TritFormal
 ├── TritFormal.WSP       权重空间编程语义（对应 trit-wspace::net 的前向）
 ├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
 ├── TritFormal.WSPGaugeRow  任意第 i/i+1 个单元的换位与两层前向不变
-├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 + scale 的语义与组合）
+├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
+├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）

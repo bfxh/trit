@@ -330,7 +330,8 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
-| WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` |
+| WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
+| WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -639,10 +640,39 @@ inductive GaugeRule where
 边界：`swapAdjacentRow` 只支持相邻的 `i` / `i+1` 对，不是任意 `i` / `j` 对；
 `setScale` 在 Lean 里不检查正数/有限性，因为三值 `Layer.act` 根本不读 scale；
 `Safe` 是 Lean 命题，不是 Rust 侧可执行检查。已补的对合 / 覆盖律只覆盖
-`swapAdjacentRow` 与 `setScale`，`SetBias` / `NegateRow` / `SetTile` 还没有结构级
-规则，也没有 Rust 侧 DSL 解析器或规则级差分锚点。本模块关键定理 `#print axioms`
-是 `[propext, Quot.sound]`，无 `Classical.choice`；`swapTwoAt_swapTwoAt` 与
-`setScaleAt_setScaleAt` 只用到 `[propext]`。
+`swapAdjacentRow` 与 `setScale`；`NegateRow` 已有前向不变语义，但取反两次的对合
+尚未证。`SetBias` / `SetTile` 还没有结构级规则，也没有 Rust 侧 DSL 解析器或
+规则级差分锚点。本模块关键定理 `#print axioms` 是 `[propext, Quot.sound]`，无
+`Classical.choice`；`swapTwoAt_swapTwoAt` 与 `setScaleAt_setScaleAt` 只用到
+`[propext]`。
+
+### 6.6 整行取反：`NegateRow`（2026-12-10）
+
+`WSPGaugeNeg` 新增第三条结构规则：把第 `k` 层第 `i` 个输出单元整行取反
+（权重行与偏置一起取反），同时把下一层第 `i` 列权重取反。单行取反后输出从
+`y` 变成 `-y`（零仍为 `Unknown`），下一层 `Σ v'_{r,c} y'_c` 逐项抵消，所以整网
+前向不变。
+
+关键定理：
+
+- `preAct_negateRow`：`preAct (w.map neg) x b.neg = -preAct w x b`；
+- `Layer.act_negateRowAt`：`(l.negateRowAt i).act x` 等于 `l.act x` 在第 `i`
+  个位置取反，其余逐位不变；
+- `preAct_negateCol` / `Layer.act_negateColAt`：下一层第 `i` 列取反、输入第 `i`
+  个位置取反时，pre-activation 与整层输出逐位不变；
+- `forward_negate_units_at`：任意前缀 / 后缀、任意输入上，取反两层后整条链输出
+  逐位不变；
+- `GaugeRule.negateRow`：结构级规则；`Safe` 要求目标层存在下一层、行索引在
+  `L0.w` 与 `L0.act (forwardLayers pre x)` 内、下一层每行列数匹配。
+
+`GaugeRule.forward_eq` 已覆盖 `negateRow` 分支；`xorNegate_apply` 是 XOR 夹具上的
+具体展开锚点，`xorNegate_forward` 在四个布尔输入上由内核 `decide` 验证取反后的
+XOR 网与原网逐点相同。关键定理 `#print axioms` 为 `[propext, Quot.sound]`，无
+`Classical.choice`。
+
+边界：`NegateRow` 只能作用于非末层（`Safe` 要求有 `L1`）；`Layer.negateRowAt`
+不检查 `i < rows` 的 Rust 侧 `rows` 元数据，只检查 `l.w.length`；取反两次的对合律
+尚未证。Rust 侧仍没有 `NegateRow` 规则解析器或规则级差分锚点。
 
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。

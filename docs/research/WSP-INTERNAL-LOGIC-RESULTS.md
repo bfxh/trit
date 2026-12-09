@@ -579,6 +579,7 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 | `nop` | 不改 | `apply_nop`：恒等 |
 | `swapAdjacent k` | 第 `k` 层前两行 + 第 `k+1` 层前两列互换 | `forward_eq`：任意输入上前向逐位不变 |
 | `swapAdjacentRow k i` | 第 `k` 层第 `i`/`i+1` 行 + 第 `k+1` 层第 `i`/`i+1` 列互换 | `forward_eq`：同上，任意 `i` |
+| `negateRow k i` | 第 `k` 层第 `i` 行取反 + 第 `k+1` 层第 `i` 列取反 | `forward_eq`：任意输入上前向逐位不变 |
 | `setScale k i v` | 改第 `k` 层第 `i` 个 scale | `forwardLayers_setScaleAt`：三值前向恒等 |
 | `seq r₁ r₂` | 先 `r₁` 后 `r₂` | `apply_seq` + `forward_eq` 的 `seq` 分支 |
 
@@ -611,8 +612,31 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 边界：`swapAdjacentRow` 只支持相邻的 `i`/`i+1` 对，不是任意 `i`/`j` 对；
 `setScale` 在 Lean 里不检查正数/有限性（三值 `Layer.act` 不读 scale）；`Safe` 是
 Lean 命题，不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规则级差分锚点。
-`SetBias` / `NegateRow` / `SetTile` 等结构级规则仍未建模；已补的对合 / 覆盖律
-只覆盖 `swapAdjacentRow` 与 `setScale`。
+`SetBias` / `SetTile` 等结构级规则仍未建模；已补的对合 / 覆盖律只覆盖
+`swapAdjacentRow` 与 `setScale`。
+
+### 10.9 整行取反：`NegateRow`（2026-12-10）
+
+`WSPGaugeNeg` 补了第三条结构规则：第 `k` 层第 `i` 个输出单元整行取反（权重行与
+偏置一起取反），同时把第 `k+1` 层第 `i` 列权重取反。核心引理：
+
+| 定理 | 内容 |
+|---|---|
+| `preAct_negateRow` | `preAct (w.map neg) x b.neg = -preAct w x b` |
+| `Layer.act_negateRowAt` | 单层第 `i` 行取反后，输出只在第 `i` 位取反 |
+| `preAct_negateCol` | 权重行与输入第 `i` 位同时取反，pre-activation 不变 |
+| `Layer.act_negateColAt` | 下一层第 `i` 列取反、输入第 `i` 位取反，整层输出逐位不变 |
+| `forward_negate_units_at` | 任意前缀 / 后缀、任意输入上，两层取反后整链输出逐位不变 |
+
+`GaugeRule.negateRow` 已接进 DSL：`negateRowAt_prefix` 证明只动目标两层，
+`GaugeRule.Safe` 要求目标层有下一层、行索引在 `L0.w` 与
+`L0.act (forwardLayers pre x)` 内、下一层每行列数匹配；`forward_eq` 覆盖该分支，
+`xorNegate_apply` 是 XOR 夹具上的展开锚点，`xorNegate_forward` 在四个布尔输入上
+由 `decide` 验证取反后的 XOR 网与原网逐点相同。关键定理 `#print axioms` 为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+边界：只作用于非末层；`Layer.negateRowAt` 只检查 `l.w.length`，不检查 Rust 侧
+`rows` 元数据；取反两次的对合律尚未证；没有 Rust 规则解析器或规则级差分锚点。
 
 ## 11. 状态爆炸预算
 

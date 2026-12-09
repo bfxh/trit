@@ -404,7 +404,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `apply_eq_applyAux_patch` 把规则语义接到 `WSPPatch` 事务，`apply_write_same` /
   `apply_write_get?_ne` 给同值保持与单坐标 frame，`apply_diffTo` 给等长时的精确到达；
   只覆盖 `SetTrit`，不含 Rust 的行级 / tile 级 / scale 编辑，也没有 Rust 侧 DSL
-  解析器或规则级差分锚点。结构级另有 `WSPGaugeRow` / `WSPGaugeDsl`：
+  解析器或规则级差分锚点。结构级另有 `WSPGaugeRow` / `WSPGaugeNeg` /
+  `WSPGaugeDsl`：
   `swapTwoAt i` 把第 `i`/`i+1` 个单元换位，`preAct_swapTwoAt` 与
   `forward_swap_units_row_at` 证明单层和任意前缀/后缀的两层前向不变；
   `GaugeRule.forward_eq` 在 `Safe` 前提下证明任意输入前向不变，
@@ -413,8 +414,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `Layer.swapColsAtAdj_involutive`、`swapAdjacentRowAt_prefix_involutive` 给
   列表/单层/层表的对合；`setScale` 由 `forwardLayers_setScaleAt` 给三值前向恒等，
   `setScaleAt_setScaleAt` / `apply_setScale_setScale` 证明后写覆盖先写，
-  `apply_seq_assoc` 证明 `seq` 的结合律。仍只支持相邻 `i`/`i+1` 对，
-  不是任意 `i`/`j` 对；`setScale` 不检查正数/有限性，也没有 Rust 规则解析器。
+  `apply_seq_assoc` 证明 `seq` 的结合律。`WSPGaugeNeg` 另补整行取反：
+  `preAct_negateRow` / `Layer.act_negateRowAt` / `Layer.act_negateColAt` 证明
+  单行取反与下一层整列取反的逐层语义，`forward_negate_units_at` 给任意前缀/后缀
+  的前向不变；`GaugeRule.negateRow` 的 `Safe` 要求目标层有下一层，因此只作用于
+  非末层。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；`setScale` 不检查
+  正数/有限性，也没有 Rust 规则解析器。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：
