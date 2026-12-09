@@ -1,6 +1,4 @@
-//! `prove --mod-n`：`Z/nZ[x,y,z]` 后端。
-//!
-//! 定位夹在 `--int` 与 `GF(3)` 之间：`--int` 最硬但必须展开、系数越过 `i128` 就报 `Unknown`；`GF(2)`/`GF(3)` 不展开、靠特征小。`Z/nZ` 每步取模，能判 `(x+1)^1000`。
+//! `prove --mod-n`：`Z/nZ[x,y,z]` 后端。定位夹在 `--int` 与 `GF(3)` 之间：`--int` 最硬但必须展开、系数越过 `i128` 就报 `Unknown`；`GF(2)`/`GF(3)` 不展开、靠特征小。`Z/nZ` 每步取模，能判 `(x+1)^1000`。
 //!
 //! 强弱方向决定结论怎么用：`Z` 上成立蕴含在 `Z/nZ` 上成立，所以这里的**证伪可以原样
 //! 采信**；反过来不成立，所以「证成」默认只说明模 `n` 相等。例外是系数界小到 `|c_i| < n`
@@ -16,6 +14,7 @@ mod ast;
 mod b64;
 mod cert;
 mod cert_multi;
+mod digest;
 mod fail;
 mod judge;
 pub(crate) mod multi;

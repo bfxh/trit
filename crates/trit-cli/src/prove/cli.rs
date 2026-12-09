@@ -1,11 +1,8 @@
 //! `trit prove` 的命令行参数。`#[command(flatten)]` 让 `main.rs` 只留一个变体头——那边贴着 787 行上限。
-use std::path::PathBuf;
-
-use clap::Args;
-
 use super::{Gf2Args, LimitArgs};
 use crate::output::Format;
-
+use clap::Args;
+use std::path::PathBuf;
 /// `trit prove` 的参数。
 #[derive(Debug, Args)]
 pub(crate) struct ProveArgs {
@@ -38,6 +35,9 @@ pub(crate) struct ProveArgs {
     pub(crate) format: Format,
     #[arg(long, value_name = "FILE")]
     pub(crate) cert: Option<PathBuf>,
+    /// 证书只存每模数一份 SHA-256 摘要（约 700 B），复核重算表再比摘要。
+    #[arg(long, requires = "cert")]
+    pub(crate) cert_digest: bool,
     #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert", "witness_points"])]
     pub(crate) check: Option<PathBuf>,
 }
