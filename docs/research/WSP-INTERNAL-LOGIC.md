@@ -9,6 +9,76 @@
 > 本文只写「怎么把读懂内部逻辑变成可判定问题」，不含实现；任何完成类的说法都不成立。
 > 论文分两类标注：**已核**＝取过 arXiv abs 页核对标题/摘要/会议；**仅标题**＝只在 arXiv
 > 检索页看到标题与摘要，未取 abs 页。
+>
+> **2026-12-08 Lean 锚点**：`lean/TritFormal/WSPLogic.lean` 已对 `at_least_two_ones`
+> 在声明域（长度 ≤ 3 的 15 个串）给出 L-C / L-D 的第一个可复算锚点：网络输出 = 三状态
+> 显式 DFA 的判决，层 1/层 2 的前激活 = 显式整数轨迹。它只覆盖小夹具/有限域，
+> 不改变本文“没有通用实现/提取算法”的边界；同时更正 benchmark 的 `states_ref=7`
+> 不是标准 DFA 最小性（三状态见证已入 Lean），并证明三状态下层 1 前激活决定 DFA 状态
+> （`hidden_to_state_conflicts=4` 只是 7 状态前缀树的伪影）。
+> L-D 的干预也已进 Lean：替换层 1 的 9 个 hidden 单元（三值）后，尾部前激活等于显式
+> `programPre`；并有一个具体承重单元见证、一个“15 串只有 8 类 hidden”的非单射负结果。
+> 第二案例 `WSPLogicXor` 用 `WSP.lean` 的 `xorNet`（2-bit parity）复现同一套
+> hidden→state→干预（2 hidden / 2 状态 / 2 单元 × 三值）；它是独立夹具，不是 benchmark
+> 的编译 parity 网络。
+> 第三组 `WSPLogicCompile` 把 `benchmarks/wsp-internal-logic/src/compile.rs::compile`
+> 照进 Lean，直接求值 benchmark 自己的 `parity` / `mod3` 程序（`max_len=3`）：
+> L-C、逐层状态轨迹、改状态位的承重见证都已证；但仍只覆盖 `compile` 展开式与固定长度，
+> 没有任意 DFA/任意 `max_len` 的编译器正确性，也没有 Rust refinement。
+> 第四组 `WSPLogicCell` 补另一条执行路径：`compile_cell` 的单步 cell 与
+> `recurrent::run` 的同一组权重复用，3 步串行轨迹/接受都已证，且 3 步轨迹已与
+> 展开式 `compile` 同步；另证任意合法 3 符号序列的任意长度 cell 轨迹 =
+> DFA 状态序列（`runCellVals_eq` / `*Cell_run_any`）。
+> 第五组 `WSPLogicCellWords` 把实际 `encode3` 串拆成 `symbolsOf` + `symBits`，
+> 证 `parity` / `mod3` 的 `runCellTrace` 对任意 `w`、任意 `n` = `stepVals` 的
+> DFA 状态 one-hot（`*Cell_trace_any`）。实际编码串这一侧的任意长度桥已证。
+> 第六组 `WSPLogicCellAccept` 再把接受接到最后状态：任意三值输入（含 `Unknown`）、
+> 任意 `n+1` 步的 `runCellAccept` = 显式 DFA 在 `w.take (n+1)` 上的 `run`
+>（两 DFA 的 `False` 分支恰好自环，所以 `Unknown` 与 End 落在同一转移）。
+> 第七组 `WSPLogicCellAny` 把 `compile_cell` 的单步正确性推广到**任意 DFA**：
+> `cell_step_any` 对任意 `d`、`q < accept.length`、`a < 3` 证 `Net.forward (compileCell d)`
+> 的 cell 输出 = `d.step3 q a` 的 one-hot；`cellL1_sum` / `cellL2_sum` 已 choice-free。
+> `runCellSymbols_any` / `runCellTrace_any` 进一步在状态数非空 + 状态闭合前提下，
+> 给任意合法 `Fin 3` 序列 / 实际 `encode3` 串的任意长度轨迹；初始状态固定为 0，
+> 闭合前提不可省。`runCellAccept_any` 把 `runCellAccept d w (n+1)` 接到
+> `d.run (w.take (n+1))`，另需 `d.start = 0` 与 `hstep`；`runCellAccept_any_binary`
+> 在 `w` 只含 `True`/`False` 时完全去掉 `hstep`，对 `d.start = 0` 的 DFA 二值输入
+> 直接成立；`runCellAccept_any_selfFalse` 把 `hstep`
+> 换成 `delta[q][0] = q`，覆盖 parity/mod3 与所有 `False` 分支自环的 DFA（含 `Unknown`），
+> 同样需 `d.start = 0`。
+> 状态闭合已从假设抬成 `Dfa.WF`（`start` 界内 + 每个状态两个 `delta` 目标界内）：
+> `Dfa.step3_lt_of_wf` 直接给出任意 `Fin 3` 的 `step3` 仍界内，`parityDfa_wf` /
+> `mod3Dfa_wf` 证明两个既有夹具确实良构；良构版
+> `runCellAccept_any_binary_wf`（二值输入，无需 `hstep`）、
+> `runCellAccept_any_selfFalse_wf`（`delta[q][0] = q`，覆盖 `Unknown`）与
+> `runCellAccept_any_wf`（需显式 `hstep`）已消掉 `hstart`/`hcl`，但仍需
+> `d.start = 0`。起点归一化版 `runCellAccept_any_binary_wf_normalized` /
+> `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`
+> 把目标改成 `{ d with start := 0 }.run (w.take (n+1))`，任意良构 `d` 不再需要
+> 原 `d.start = 0`；`Dfa.wf_setStart0` 保证改起点后仍良构。
+> `Dfa.WF` 的来源也接到 `dfa.rs::from_accepts` 的前缀树模型：
+> `prefixDfa` / `fromAccepts` 用 `pre`、`dead`、`pre.map accepts ++ [false]` 复刻构造，
+> `prefixDfa_delta_bound` 给子前缀下标与 `dead` 的界，`fromAccepts_wf` 证明
+> `fromAccepts len accepts` 必满足 `Dfa.WF`（choice-free；模型级，不是 Rust 源码 refinement）。
+> 三者都覆盖 `n+1` 步（至少 1 步）；0 步已由 `runCellAccept_zero` /
+> `runCellAccept_zero_eq_run`（`Dfa.WF` + `d.start = 0`）桥到 `d.run (w.take 0)`，
+> 对齐 Rust `initial_state(k)` 固定状态 0；`runCellAccept_zero_normalized` 对任意
+> 状态数非空的 `d` 改接 `{ d with start := 0 }.run`。`runCellTrace` 现在也固定从状态 0
+> 起步；接受桥额外带 `d.start = 0`，因为显式 `Dfa.run` 从 `d.start` 起步。
+> 轨迹结构另有 L-D 锚点：`stepVals_append` / `runCellSymbols_append` 把状态序列/轨迹
+> 按前缀切开，后缀从前缀末状态继续；`runCellSymbols_intervene` 证中间状态可干预：
+> 重置为任意 `q` 的 one-hot 后，前缀不变、后缀 = 从 `q` 出发的 DFA 状态序列。
+> 轨迹长度与编码也已核对：`runCellTrace_length` = `maxLen`，
+> `runCellSymbols_length` / `stepVals_length` / `runCellVals_length` = 符号数，
+> `stateBits_inj` 证界内不同状态的 one-hot 不会相同。
+> 三值一般 DFA 的 `False` 非自环
+> 情形有单步负结果 `nonSelfFalseDfa_unknown_ne` 与任意 `n > 0` 的整串族
+> `nonSelfFalseDfa_unknown_run_ne`（3 步 `nonSelfFalseDfa_unknown_run3_ne` 是特例）。
+> 另有 `WSPLogicCompileReadout` 的逐行读数与支撑集计数工具
+> （`Layer.act_getD` / `preAct_mkLayer` / `sum_range_support`），
+> 以及 `WSPLogicCell` 的 4 步固定桥和 `WSPLogicCellAny` 的任意 DFA 单步/轨迹/接受桥；
+> 任意 DFA 的**无条件**任意长度轨迹/接受、任意长度的 cell/展开式等价仍未证，
+> 也不是 Rust refinement。
 
 ## 0. 一句话
 
@@ -51,8 +121,8 @@
 |---|---|---|---|
 | L-A 特征 | 某方向/单元对应什么概念 | 探针/消融的相关性，只能给「相关」 | `probe`/`localize` |
 | L-B 电路 | 哪些单元经什么路径产生行为 | 消融后行为漂移是否显著 | `probe` 的粗版 |
-| L-C 逻辑 | 这段权重等价于什么**程序** | 存在 P 使穷举域上逐点相等 | **缺** |
-| L-D 轨迹 | 这次计算的中间状态序列是什么 | 每步可干预、可承重 | **缺** |
+| L-C 逻辑 | 这段权重等价于什么**程序** | 存在 P 使穷举域上逐点相等 | **通用缺**；已有 `at_least_two_ones`、2-bit XOR、benchmark `compile(parity,3)` / `compile(mod3,3)` 的 Lean 锚点 |
+| L-D 轨迹 | 这次计算的中间状态序列是什么 | 每步可干预、可承重 | **通用缺**；四个夹具的轨迹/状态位与 9/2/编译状态位干预已入 Lean |
 
 本文说的「读懂」指 **L-C + L-D**，形式化为两条同时成立：
 
@@ -141,6 +211,10 @@
 
 判据三条硬指标：`DIFF=0`；状态数等于 Myhill–Nerode 等价类数（即最小）；转移表逐项相等。
 
+> 注意：当前 `benchmarks/wsp-internal-logic` 的 `dfa::from_accepts` 是**前缀树 + `DEAD`**，
+> 不是这条路线说的 Myhill–Nerode 最小机；它报的 7 只能读作同构造前缀树的相对状态数。
+> 三状态 DFA 已在 Lean 中作为反例/见证（见 RESULTS §4）。
+
 这是「读出的是程序，不是特征」的最硬证据。
 
 ### 路线 2：中间状态的因果抽象（读思考链）
@@ -195,6 +269,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
 
 - **等价**：M0c 的三方差分全零，`DIFF=0`；
 - **最小**：状态数 = Myhill–Nerode 等价类数，且不存在更少状态的等价机；
+  当前 M0 的 `from_accepts` 是前缀树+DEAD，**未满足这一条**；三状态 DFA 只是“存在更少状态机”的
+  见证，不是通用最小化算法的实现。
 - **承重**：M0e 的干预预测一致率 100%（有一步不一致就说明 `φ` 选错了，重选而不是放宽判据）；
 - **闭环**：M0f 恢复率 100%；低于 100% 时按失败处理并写清哪一类程序恢复不了；
 - **可复算**：一条命令跑完，读数写进 `docs/research/WSP-INTERNAL-LOGIC-RESULTS.md`；
@@ -206,7 +282,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
 | 判据 | 读数 | 出处 |
 |---|---|---|
 | 提取 DFA 与网络逐串相等 | 10 个程序、`max_len` 1–14，`DIFF=0` | RESULTS §10 |
-| 状态数最小 | Moore 最小化 + 幂等测试 | RESULTS §5 |
+| 状态数最小 | **当前 M0 不满足**：`from_accepts` 是前缀树+DEAD，报的是构造相对状态数；三状态见证已入 Lean | RESULTS §4 |
 | 轨迹层信息瓶颈 | `hidden→out` 冲突 0 | RESULTS §8 |
 | 承重 | 手写网络 9/9；编译网络 OR 层逐层非零 | RESULTS §9 |
 | Tracr 闭环 | 10 程序 × 4 档域逐项相等 | RESULTS §10.4 |
@@ -259,9 +335,50 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
 
 ## 12. 未证栏
 
-- 本包没有代码；任何「已实现」都不成立。
-- 三值网络能否在 M0 的三个算法上都抽出小自动机**未验证**；§2.2 组的读数是在 f32 RNN 上，
-  三值前馈网的可提取性没有直接证据。
+- 本包没有通用实现/提取算法；只有 `lean/TritFormal/WSPLogic.lean` 的
+  `at_least_two_ones` 锚点、`WSPLogicXor.lean` 的 2-bit XOR 第二夹具，
+  `WSPLogicCompile.lean` 的 benchmark `compile(parity,3)` / `compile(mod3,3)`，
+  `WSPLogicCell.lean` 的 `compile_cell` / 3 步串行轨迹与任意合法符号序列，
+  以及 `WSPLogicCellWords.lean` 的实际 `encode3` 串任意长度轨迹、
+  `WSPLogicCellAccept.lean` 的任意三值输入任意步数接受、
+  `WSPLogicCellAny.lean` 的任意 DFA 单步、条件版任意长度轨迹与实际接受桥
+  （`runCellAccept_any` / `runCellAccept_any_binary` / `runCellAccept_any_selfFalse`，choice-free），
+  以及 `Dfa.WF` / `Dfa.step3_lt_of_wf` / `parityDfa_wf` / `mod3Dfa_wf` 与良构版
+  `runCellAccept_any_binary_wf` / `runCellAccept_any_selfFalse_wf` /
+  `runCellAccept_any_wf`（已消掉 `hstart`/`hcl`，但需 `d.start = 0`；二值输入无需 `hstep`）；
+  `Dfa.WF` 的来源另有 `prefixDfa_wf` / `fromAccepts_wf`，对 `dfa.rs::from_accepts`
+  的前缀树模型（`pre` + `dead` + 末尾 `false`）证明 transfers 全界内；这是模型级，不是
+  Rust 源码级 refinement。同一节另有表读数精确性：`prefixDfa_delta_getD` 展开单行转移，
+  `prefixDfa_accept_getD` / `fromAccepts_accept` 证明 `accept[prefixIndex pre w] = accepts w`，
+  `idxOf_lt_length_of_mem` 用 `List.findIdx_lt_length_of_exists` 避开
+  `List.idxOf_lt_length_iff` 的 `Classical.choice`；这一表读数已接到整串 `run`：
+  `fromAccepts_step_eq` 给单步状态，`fromAccepts_foldl_eq` 沿后缀归纳，
+  `fromAccepts_run_eq` 证明声明域 `allWords maxLen` 上
+  `(fromAccepts maxLen accepts).run w = accepts w`。仍是模型级，不是 Rust 源码级
+  `HashMap` refinement，也不覆盖域外输入；域外负结果
+  `fromAccepts_run_outside_counterexample` 给出 `maxLen=0` 的 `[True]` 落 `dead`。
+  `fromAccepts_program_exists` 把这条逐点等式抬成 L-C 的存在形式：对任意接受谓词，
+  存在良构显式 DFA 程序 `P`，在 `allWords maxLen` 上逐串等于该谓词。
+  cell 侧对应 `cell_LC_program_exists`：对任意良构 `d`，同一个
+  `P = { d with start := 0 }` 对所有 `max_len`（含 `0`）和所有二值 `w` 满足
+  `runCellAccept d w m = P.run (w.take m)`。三值版另把二值输入限制放开：
+  `cell_LC_program_exists_selfFalse`（`delta[q][0] = q`）与
+  `cell_LC_program_exists_hstep`（显式 `hstep`）覆盖含 `Unknown` 的任意输入。
+  Rust 侧 `from_accepts_is_well_formed` 与
+  `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
+  每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：
+  `genericCellWeights` 用 `decide` 证出 `compileCell` 的 176 个
+  `(rows, cols, 行主序权重, 偏置)` 整数，Rust `wsp_weights.rs` 断言同一串。
+  这把“同构造”抬成“固定夹具逐位相等”，但仍不是 Lean 模型 = Rust `compile_cell`
+  的任意 DFA/任意 `max_len` refinement；
+  三值一般 DFA 的 `False` 非自环情形有单步负结果 `nonSelfFalseDfa_unknown_ne`
+  与任意 `n > 0` 的整串族 `nonSelfFalseDfa_unknown_run_ne`（3 步
+  `nonSelfFalseDfa_unknown_run3_ne` 是特例）；任何「已实现」都不成立；
+  任意 DFA 的**无条件**任意长度/接受仍未证。
+- 三值网络能否在 M0 的三个算法上都抽出小自动机**通用未验证**；§2.2 组的读数是在 f32 RNN 上。
+  四个小锚点（`at_least_two_ones`、2-bit XOR、`compile(parity,3)`、`compile(mod3,3)`）
+  已有 Lean 锚点；另有 `compile_cell` 的 3 步串行锚点，但“三值前馈网的可提取性没有直接证据”仍适用于
+  一般网络与一般算法。
 - 「穷尽干预」的规模上界未算：干预对数是状态数 × 样本数，M0 规模内可行，放大后未知。
 - 最小 DFA 的唯一性（Myhill–Nerode）不等于人类可读性；把状态翻译成变量名这一步没有判据，
   目前只能人工命名后由干预验证。

@@ -316,6 +316,162 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | BalancedCodec | `eval_encodeNat` ★ | **Nat 全域编码求值还原** | — |
 | BalancedCodec | `eval_encodeInt` ★ | **Int 全域编码求值还原**（负数逐位取反） | — |
 | BalancedCodec | `decodeBE_encodeBE` ★ | **大端 `decode(encode(z)) = z`** | `balanced.rs` |
+| WSP | `toInt_inj` / `ofInt_toInt` / `neg_neg` / `cycle_cycle_cycle` | 带符号三值（`trit.rs`）的编码单射、往返、取反对合、`cycle` 三阶 | `trit.rs` |
+| WSP | `signOf_trichotomy` | `sign_of` 三支穷尽：零是**弃权**，不是 tie-break | `trit.rs::sign_of` |
+| WSP | `signOf_mul_pos` ★ | **正 scale 不改符号判决**：`λ > 0 ⇒ sign(λ·a) = sign(a)` | `net.rs` 规范自由度 1 |
+| WSP | `Layer.act_scale_indep` ★ | **改 `s` 不动任何输入上的输出**（`act` 定义里根本没有 `s`） | 同上 |
+| WSP | `xorNet_is_xor` | `examples/program_xor.rs` 那台网络在四个布尔输入上就是 XOR | `program_xor.rs` |
+| WSPGauge | `perm_sum_int` / `swapTwo_perm` / `swapTwo_swapTwo` | 排列保整数和；相邻换位是排列、是对合 | — |
+| WSPGauge | `preAct_swapTwo` | 入边与输入同时换位 ⇒ pre-activation 不变 | `net.rs::activate` |
+| WSPGauge | `Layer.act_swapRowsAdj` | 交换两层权重行 ⇒ 输出在同样两位互换 | `swap_rows` |
+| WSPGauge | `Layer.act_swapColsAdj` | 列换位 + 输入换位 ⇒ 输出逐位不变 | `transplant` |
+| WSPGauge | `forward_swap_units` ★ | **第 l 层两行 + 第 l+1 层两列 ⇒ 任意输入输出逐位不变** | `merge` 必须先消置换 |
+| WSPGauge | `Layer.swapRowsAdj_involutive` / `swapColsAdj_involutive` | 两条边都可逆（回滚逐位还原） | `swap_rows` 对合 |
+| WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
+| WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
+| WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
+| WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
+| WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
+| WSPVerify | `exact_iff` / `exactOn_iff` | **Bool 穷举判定 = 域上的全称命题**（`true ↔ ∀ x ∈ domain, f x = g x`） | `certify` / `verify` |
+| WSPVerify | `exact_allInputs` ★ | **有界穷举 ⇒ 任意宽度 `n` 的输入逐位相等**（不止枚举到的那几个） | `verify --exact` |
+| WSPVerify | `bounded_not_global` ★ | **有界等价推不出全域等价**：两台只差超域宽权重的网络逐位不同 | 负结果：宽度前提不可省 |
+| WSPPack | `unpackTrits_packTrits` / `pack4_lt` | 2-bit 打包往返（含非 4 倍数）；打包结果不溢出 `u8` | `wsp2/bytes.rs::pack_trits` |
+| WSPWire | `decLayer_encLayer` / `decFile_encFile` / `encFile_xorFile` | 单层与整文件往返；模型独立算出的 49 字节 = `to_wsp2` 实测输出 | `wsp2` / `wsp2/write.rs` |
+| WSPWire | `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_illShaped` | 负结果：校验和、magic、跨层形状任一不对都拒绝 | `Error` |
+| WSPPatch | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
+| WSPChecksum | `encFile_injective` / `fnv_ne_of_single_byte` / `fnv_not_injective` | 编码单射、单字节敏感性；负结果：FNV-1a 64 不是单射 | `to_wsp2` / `fnv` |
+| WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
+| WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
+| WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
+| WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
+| WSPSkip | `zero_layer_skip_identity` | 零层残差跳连是恒等（`y = sign(act + x)`） | `skip` 语义 |
+| WSPLogic | `atLeastTwoOnes_net_eq_dfa` / `atLeastTwoOnes_traces` | L-C/L-D 最小锚点（声明域 `allWords 3`，15 个串） | `cases.rs::at_least_two_ones` |
+| WSPLogic | `atLeastTwoOnes_hidden_not_injective` | 负结果：15 个串只有 8 类 hidden，L-D 是商映射 | `--trace` |
+| WSPLogicXor | `xor_net_eq_dfa` / `xor_net_eq_lang` / `xor_tailPre_eq_program` | 第二案例 2-bit parity 的 L-C/L-D，独立于 benchmark 编译网络 | `program_xor.rs` |
+| WSPLogicCompile | `parityNet3_eq_dfa` / `mod3Net3_eq_dfa` / `parityNet3_state_trace` | `compile.rs` 模型的 benchmark 编译网络 L-C/L-D（`max_len=3`） | `compile.rs` |
+| WSPLogicCell | `parityCell_step` / `parityCell_trace` / `runCellVals_eq` | `compile_cell` + `recurrent` 的 cell 单步、串行轨迹与任意合法符号序列 | `compile.rs::compile_cell` |
+| WSPLogicCell | `stateBits_inj` / `runCellAux_length` / `runCellTrace_length` / `stepVals_length` / `runCellVals_length` | **L-D 结构锚点**：one-hot 不合并界内状态；轨迹长度恰好等于步数/符号数 | `recurrent.rs::run` |
+| WSPLogicCellWords | `encode3_eq_symbolsOf` / `parityCell_trace_any` / `runCellSymbols_length` | 实际 `encode3` 串的逐位置桥；任意 `w`/`n` 的轨迹；符号轨迹长度 = 符号数 | `compile.rs::encode3` |
+| WSPLogicCellAccept | `parityCell_accept_any` / `mod3Cell_accept_any` / `nonSelfFalseDfa_unknown_ne` / `nonSelfFalseDfa_unknown_run3_ne` / `nonSelfFalseDfa_unknown_run_ne` | 任意三值输入的接受桥（两夹具）；负结果：`False` 非自环时 `Unknown` 不等价（单步 + 任意 `n > 0` 全 `Unknown` 族） | `recurrent.rs::run` |
+| WSPLogicCellAny | `cell_step_any` / `runCellSymbols_any` / `runCellTrace_any` | 任意 DFA 的 `compile_cell` 单步；`start` 界内 + 状态闭合下的任意长度轨迹 | `compile.rs::compile_cell` |
+| WSPLogicCellAccept | `stepVals_append` / `runCellSymbols_append` | **轨迹可切分（L-D）**：状态序列/轨迹按前缀切开，后缀从前缀末状态 `lastStep` / `runCellLast` 继续 | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellSymbols_intervene` | **中间状态干预（L-D）**：把 cell 状态重置为任意 `q` 的 one-hot，前缀不变，后缀 = 从 `q` 出发的 DFA 状态序列 | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellAccept_any` / `runCellAccept_any_binary` / `runCellAccept_any_selfFalse` | 任意 DFA 的接受桥：`hstep` 版；二值输入去掉 `hstep`；`False` 自环版覆盖 `Unknown`；均需 `d.start = 0`（显式 `Dfa.run` 从 `d.start` 起步） | `recurrent.rs::run` |
+| WSPLogic | `Dfa.WF` / `Dfa.step3_lt_of_wf` | **状态闭合良构性**：起始状态界内 + 每个状态两个转移目标界内 ⇒ `step3` 仍界内；`delta` 越界默认自环 | `Dfa` |
+| WSPLogicCompile | `parityDfa_wf` / `mod3Dfa_wf` | 两个既有夹具确实满足 `Dfa.WF`（不是假设） | `compile.rs` |
+| WSPLogicCompile | `prefixDfa_wf` / `fromAccepts_wf` | `Dfa.WF` 的来源：`dfa.rs::from_accepts` 的前缀树模型（`pre`/`dead`/`false` 接受态）必良构；choice-free | `dfa.rs::from_accepts` |
+| WSPLogicCompile | `prefixDfa_delta_getD` / `prefixDfa_accept_getD` / `fromAccepts_accept` | **精确表读数**：单行转移 = 两个子前缀查询；`accept[prefixIndex pre w] = accepts w`；`idxOf_lt_length_of_mem` 是 choice-free 的命中下标界 | `dfa.rs::from_accepts` |
+| WSPLogicCompile | `fromAccepts_run_eq` / `fromAccepts_step_eq` / `fromAccepts_foldl_eq` | **整串 run 等价**：声明域 `allWords maxLen` 上 `(fromAccepts maxLen accepts).run w = accepts w`；`allWords_prefix_closed` 供给 fold 的前缀闭包；仍是模型级，不是 Rust `HashMap` 源码级 refinement | `dfa.rs::from_accepts` |
+| WSPLogicCompile | `fromAccepts_program_exists` | **L-C 存在性**：对任意接受谓词和任意声明域长度，存在良构显式 DFA 程序 `P`，在 `allWords maxLen` 上逐串等于谓词 | `dfa.rs::from_accepts` |
+| WSPLogicCellAny | `cell_LC_program_exists` | **L-C cell 侧**：任意良构 DFA、任意 `max_len`（含 `0`）、任意二值输入，存在同一个良构显式程序 `P = { d with start := 0 }`，使 `runCellAccept d w m = P.run (w.take m)` | `recurrent.rs::run` |
+| WSPLogicCellAny | `cell_LC_program_exists_selfFalse` / `cell_LC_program_exists_hstep` | **L-C 三值版**：`delta[q][0] = q` 或显式 `hstep` 下，同一存在命题覆盖任意三值输入（含 `Unknown`），仍覆盖全部 `max_len` | `recurrent.rs::run` |
+| WSPLogicCompile | `fromAccepts_run_outside_counterexample` | **负结果**：`maxLen=0`、`w=[True]` 在声明域外，`run` 落 `dead` 为 `false`，`acceptsAll` 为 `true`；域外等价不成立 | `dfa.rs::from_accepts` |
+| WSPLogicCellAny | `runCellAccept_any_binary_wf` ★ / `runCellAccept_any_selfFalse_wf` / `runCellAccept_any_wf` | 良构版接受桥：`Dfa.WF` 消掉 `hstart`/`hcl`；二值输入无需 `hstep`，三值自环 DFA 走 `hfalse`；另需 `d.start = 0` | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellAccept_any_binary_wf_normalized` / `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized` | **起点归一化桥**：任意良构 `d` 的 cell 接受 = `{ d with start := 0 }.run (w.take (n+1))`；不再要求原 `d.start = 0` | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellAccept_zero` / `runCellAccept_zero_eq_run` / `runCellAccept_zero_normalized` / `acceptingStartDfa_zero` | **0 步桥**：`runCellAccept d w 0` 读 `stateBits d.accept.length 0`；`Dfa.WF` + `d.start = 0` 时等于 `d.run (w.take 0)`；`runCellAccept_zero_normalized` 对任意状态数非空的 `d` 把目标换成 `{ d with start := 0 }.run` | `recurrent.rs::run` |
+| WSPLogicCell | `runCellAccept_start_irrel` | **起点无关性**：改变 `d.start` 不改变 `runCellAccept` 的读数；cell 侧只依赖状态数、接受表与 delta，与 Rust 忽略 `Dfa.start` 一致 | `recurrent.rs::run` |
+| WSPLogicCellRefine | `genericCellWeights` | 固定 4 状态 DFA 的 `compileCell` 权重逐位锚点：176 个整数，Rust `wsp_weights.rs` 断言同一串 | `compile.rs::compile_cell` |
+
+WSP 三条的读法：`signOf_mul_pos` + `act_scale_indep` 合起来是规范自由度 1
+（scale 只在 f32 读数里起作用）；`forward_swap_units` 是自由度 2 的可执行版，
+它证明的是「两台权重逐位不同的网络可以是同一台函数」——所以 `merge` 得先消置换、
+`Oracle` 得按行为判等；`refXor/refMixed_*` 是语义模型与主库实现的对拍面，
+主库前向一改，`scripts/wsp_lean_align.py` 判红。
+
+WSPVerify 回答的是另一类问题：「`certify` 打出 `certified=true` 到底证明了什么」。
+`exact_allInputs` 说它等于**该宽度下所有输入**成立（不是抽样通过），
+`bounded_not_global` 说它**不等于**所有宽度成立——所以 `verify` 的结论必须带宽度。
+三条主定理的 `#print axioms` 都是 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.1 状态闭合：从假设到 DFA 良构性定理（2026-12-09）
+
+`Dfa.WF d` 的定义只有两条：`d.start < d.accept.length`，且每个
+`q < d.accept.length` 的两个 `delta` 目标都在界内。`delta` 的越界默认值是
+自环 `(q,q)`，所以“没有显式 delta”的状态本身不破坏良构性。
+`Dfa.step3_lt_of_wf` 直接给出任意 `Fin 3` 的 `step3` 仍落在状态数内；
+`parityDfa_wf` / `mod3Dfa_wf` 证明 benchmark 的两个既有夹具确实良构，
+不是把闭合当假设。`Dfa.WF` 的来源也接到了 `dfa.rs::from_accepts` 的 Lean 前缀树模型：
+`prefixDfa` 用 `pre`/`dead`/`pre.map accepts ++ [false]` 复刻构造，`prefixDfa_delta_bound`
+给出每个子前缀下标或 `dead` 的界，`fromAccepts_wf` 证明 `fromAccepts len accepts`
+必满足 `Dfa.WF`；`prefixIndex_lt_length_succ` 是自定义的 choice-free 下标界，
+`prefixIndex_eq_idxOf_of_mem` / `prefixIndex_eq_length_of_not_mem` 钉住
+“命中 = `idxOf`、缺失 = `dead`”的查询语义。这是**模型级**来源，不是 Rust 源码级 refinement。
+
+同一节还补了**表读数精确性**：`prefixDfa_delta_getD` 把 `q < pre.length` 的单行转移
+展开成 `pre[q]` 的两个子前缀查询；`prefixDfa_accept_getD` 证明 `w ∈ pre` 时
+`accept[prefixIndex pre w] = accepts w`；`fromAccepts_accept` 把它限制到声明域
+`allWords maxLen`。`idxOf_lt_length_of_mem` 用 choice-free 的
+`List.findIdx_lt_length_of_exists` 替换会带 `Classical.choice` 的
+`List.idxOf_lt_length_iff`。这些表读数现在接到整串 `run`：`fromAccepts_step_eq`
+证明一步后的状态就是 `p ++ [b]` 的前缀下标，`fromAccepts_foldl_eq` 把它沿后缀
+归纳，`fromAccepts_run_eq` 于是给出声明域上的
+`(fromAccepts maxLen accepts).run w = accepts w`（`w ∈ allWords maxLen`）。
+`allWords_prefix_closed` 是 fold 所需的前缀闭包；`idxOf_append_of_mem_left` 是
+choice-free 的 `idxOf` 追加引理，用来证明空串下标为 `0`。边界：仍只在声明域内、
+二值输入；不是 Rust `HashMap` 源码级 refinement，也不覆盖域外输入。
+域外还有负结果 `fromAccepts_run_outside_counterexample`：`maxLen=0`、`w=[True]`
+会落到 `dead`，`run` 为 `false` 而 `acceptsAll` 为 `true`。
+`fromAccepts_program_exists` 把上述逐点等式抬成 L-C 的存在形式：对任意接受谓词，
+存在一个良构显式 DFA 程序 `P`，在 `allWords maxLen` 上逐串等于谓词。
+
+轨迹结构补了两条 L-D 锚点：`stepVals_append` 与 `runCellSymbols_append` 把状态序列/
+cell 轨迹按前缀切开，后缀从前缀末状态 `lastStep` / `runCellLast` 继续；
+`runCellSymbols_intervene` 进一步给出**中间状态干预**：把 cell 状态重置为任意状态
+`q` 的 one-hot 后，前缀轨迹不变，后缀等于从 `q` 出发的显式 DFA 状态序列。因此中间
+状态不只是可读的，还是可承重的切点；但这仍是 `compileCell` 模型层，不是 Rust
+`recurrent::run` 的源码级 refinement。轨迹还核对了长度与编码：`runCellTrace_length`
+证明 `runCellTrace` 长度恰好是 `maxLen`，`runCellSymbols_length` / `stepVals_length` /
+`runCellVals_length` 证明符号级轨迹与状态序列长度都等于符号数；`stateBits_inj` 证明
+界内不同状态的 one-hot 不会相同，所以中间状态没有被编码合并。
+
+固定夹具的权重面也补了一条可复算锚点：`WSPLogicCellRefine.genericDfa` 是与 Rust
+`wsp_tests.rs` 同构的 4 状态手写 DFA；`cellWeights` 按 `rows, cols, 行主序权重, 偏置`
+平铺 `compileCell` 的两层，`genericCellWeights` 用 `decide` 证出 176 个整数与 Rust
+`compile_cell` 在同一夹具上的输出逐位相等；Rust 端 `wsp_weights.rs` 断言同一串。
+这把「同构造」升级成「固定夹具逐位相等」，但**仍不是任意 DFA/任意 `max_len` 的
+refinement 定理**；`Layer.s` 不入锚点，因为它不参与三值行为（`Layer.act_scale_indep`）。
+
+接受桥的当前口径：
+
+- `runCellAccept_any_binary_wf`：`Dfa.WF` + `d.start = 0` + 二值输入（每个 `t` 是
+  `False` 或 `True`）⇒ `runCellAccept d w (n+1) = d.run (w.take (n+1))`，
+  **不需要 `hstep`**；这是实际 DFA 输入域上最干净的 L-C 桥。
+- `runCellAccept_any_selfFalse_wf`：`Dfa.WF` + `d.start = 0` + 所有状态
+  `delta[q][0] = q` ⇒ 任意三值输入（含 `Unknown`）也满足同一等式；parity/mod3 是实例。
+- `runCellAccept_any_wf`：`Dfa.WF` + `d.start = 0` + 显式 `hstep`
+  （`d.step q t = d.step3 q (symbolValue t)`）⇒ 任意三值输入。
+- 三个桥都覆盖 `n+1` 步（至少 1 步；`n` 任意）；`runCellTrace` 已固定从状态 0
+  初始化，与 Rust `initial_state(k)` 一致；`d.start = 0` 是显式 `Dfa.run` 的起点条件。
+  0 步已单独补桥：`runCellAccept_zero` 读 `stateBits d.accept.length 0`，
+  `Dfa.WF` + `d.start = 0` 时 `runCellAccept_zero_eq_run` 给出
+  `runCellAccept d w 0 = d.run (w.take 0)`，`acceptingStartDfa_zero` 是具体实例；
+  `runCellAccept_zero_normalized` 另对任意状态数非空的 `d` 给出
+  `runCellAccept d w 0 = { d with start := 0 }.run (w.take 0)`。`runCellAccept_start_irrel`
+  另证 cell 侧接受完全不读 `d.start`，与 Rust 忽略 `Dfa.start` 一致。它们也都不是 Lean 模型 = Rust `compile_cell` 的 refinement。
+- 起点归一化：`runCellAccept_any_binary_wf_normalized` /
+  `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`
+  把目标改成 `{ d with start := 0 }.run (w.take (n+1))`，因此任意良构 `d` 都不再需要
+  原 `d.start = 0`；`Dfa.wf_setStart0` 保证改起点后仍良构。
+- L-C 存在形式：`cell_LC_program_exists` 对任意良构 `d` 给出一个统一的良构程序
+  `P = { d with start := 0 }`，使**所有** `max_len`（含 `0`）和所有二值 `w` 都满足
+  `runCellAccept d w m = P.run (w.take m)`；这把 0 步桥与 `n+1` 步归一化桥合并成一个
+  论文判据式的存在命题。
+- L-C 三值版：`cell_LC_program_exists_selfFalse` 在 `delta[q][0] = q` 下把同一存在命题
+  扩到任意三值输入（含 `Unknown`）；`cell_LC_program_exists_hstep` 用显式 `hstep`
+  覆盖更一般的三值情形。两者都不再要求二值 `w`，仍覆盖全部 `max_len`。
+
+仍未闭合的边界：`False` 分支非自环的 DFA 上，`Unknown` 会落到
+`delta[q][0]` 而不是 `step3` 的自环；`nonSelfFalseDfa_unknown_ne` 是单步反例，
+`nonSelfFalseDfa_unknown_run_ne` 把同一反例扩到任意 `n > 0` 个 `Unknown` 的整串
+（`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 的特例）。
+
+WSPWire 把线格式接上：`decLayer_encLayer` 是单层载荷的往返（`rest` 原样返回，
+所以能往上层归纳），`decFile_encFile` 是容器层往返。真正钉住实现的是
+`encFile_xorFile`——那 49 个字节是 `to_wsp2(&xor_net)` **写出来的**，
+Lean 这边用 `encFile` 独立算一遍、`by decide` 逐字节核；`scripts/wsp_lean_align.py`
+每次 CI 都重跑这条比对（`cargo run -p trit-wspace --example lean_vectors -- --wsp2`），
+主库改布局或模型算错一个字节都会红。WSPWire 的定理 `#print axioms` 同样是
+`[propext, Quot.sound]`（`encFile_xorFile` 只用 `[propext]`）。
 
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。
@@ -325,7 +481,8 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 ```bash
 # 本机 elan 在 ~/.elan/bin（未加入 PATH 时先临时加）
 export PATH="$USERPROFILE/.elan/bin:$PATH"
-python3 scripts/lean_align.py   # 先核对 Rust → Lean 真值表是否逐格一致
+python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
+python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
 cd lean
 lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
 ```
@@ -334,7 +491,10 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
 `require` 依赖（不装 Mathlib，全部用核心库 + `omega` 完成）。
 改了 `crates/trit-core/src/algebra.rs` / `value.rs` 的真值表后，先运行
 `python3 scripts/lean_align.py --write` 再 `lake build`；`GeneratedTables.lean`
-是生成物，不要手改。
+是生成物，不要手改。改了 `crates/trit-wspace/src/net.rs` 的前向语义后，同理先跑
+`python3 scripts/wsp_lean_align.py --write`；`WSPVectors.lean` 也是生成物。改了
+`audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
+`WSPAuditVectors.lean` 也是生成物。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
@@ -358,3 +518,76 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   归 `TERNARY-BOUNDARIES.md` 的 A/B/C/D 归因，需二进制基线。
 - **零依赖代价**：不装 Mathlib，因此没有分数域、多项式域工具；平衡三进制
   浮点（`trit-float`）的误差界证明需要更重的算术库，未做。
+- **WSP 的公理面**：WSP / WSPGauge / WSPVectors / WSPVerify / WSPLogic /
+  WSPLogicXor / WSPLogicCompile / WSPLogicCell / WSPLogicCellWords / WSPLogicCellAccept / WSPLogicCellAny / WSPLogicCellRefine 全部无 `sorryAx`，
+  实测**只依赖 `[propext, Quot.sound]`，无 `Classical.choice`**——包括
+  `forward_swap_units` / `forward_swap_units_at` / `preAct_of_perm_zip` /
+  `exact_allInputs` / `bounded_not_global` / `atLeastTwoOnes_net_eq_dfa` /
+  `net_forward_eq_trace_last` / `parityNet3_eq_lang` / `mod3Net3_eq_lang` /
+  `parityCell_trace` / `mod3Cell_trace` / `parityCell_trace_any` /
+  `mod3Cell_trace_any` / `cell_step_any` / `runCellAccept_any_binary_wf` /
+  `runCellAccept_any_selfFalse_wf` / `runCellAccept_any_wf` /
+  `runCellAccept_any_binary_wf_normalized` / `runCellAccept_any_wf_normalized` /
+  `runCellAccept_any_selfFalse_wf_normalized` / `Dfa.wf_setStart0` / `Dfa.step3_lt_of_wf` /
+  `runCellAccept_zero` / `runCellAccept_zero_eq_run` / `runCellAccept_zero_normalized` /
+  `acceptingStartDfa_zero` /
+  `runCellAccept_start_irrel` /
+  `parityDfa_wf` / `mod3Dfa_wf` / `prefixDfa_wf` / `fromAccepts_wf` / `genericCellWeights` /
+  `prefixDfa_delta_getD` / `prefixDfa_accept_getD` / `fromAccepts_accept` / `idxOf_lt_length_of_mem` /
+  `fromAccepts_step_eq` / `fromAccepts_foldl_eq` / `fromAccepts_run_eq` / `allWords_prefix_closed` /
+  `idxOf_append_of_mem_left` / `fromAccepts_run_outside_counterexample` /
+  `fromAccepts_program_exists` / `cell_LC_program_exists` /
+  `cell_LC_program_exists_selfFalse` / `cell_LC_program_exists_hstep` /
+  `stepVals_append` / `runCellSymbols_append` / `runCellSymbols_intervene` /
+  `stateBits_inj` / `runCellAux_length` / `runCellTrace_length` / `stepVals_length` /
+  `runCellVals_length` / `runCellSymbols_length`。
+  代价是换位引理按用途写成两条**单态**版（值域 `Int` / `Trit`）；
+  早先的全多态版本会带进 `Classical.choice`，已删除。
+- **WSP 未证栏（本轮收窄后）**：`Patch` 事务层与 `repair` 的最小编辑数最优性**已经建模**
+  （`WSPPatch` / `WSPDiff` / `WSPRepair`），剩下的缺口只有三处，且都写在对应模块的
+  文件头里：① 去重：原先 `repair.rs` 的 `visited: HashSet<u64>` 按 `Net::state_hash()`
+  判等，而 `state_hash` 不是单射（`fnv_not_injective`），去重原则上会误删状态；**本轮已换成
+  `HashSet<Box<[u8]>>` + `Net::state_key()`**（等键 ⟺ 状态逐位相同，`net/state.rs`），
+  哈希不再参与判等。`WSPRepair` 的层定义仍**不去重**（更保守），"去重不改变首次命中深度"
+  这条论证（相同状态有相同后继）**未形式化**，目前只由 `state_key` 的编码结构与单测承担；
+  ② 最小性原来只相对**给定候选编辑集**，现已抬成**全域最小**——`allCands n` 覆盖所有
+  坐标在界内的单点编辑，`search_minimal_all` 给出「任一能把 `goal` 做成的补丁长度
+  ≥ 首次命中层号」；仍然不含行级编辑（见文末 WSPPatch 边界）；
+  ③ 大网络的 `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs`
+  自己也没这么主张），模型只镜像小网络那条 BFS。任意非相邻置换、跨多层整链、
+  任意前后缀现在都有了（`preAct_of_perm_zip` / `forward_swap_units_at`），不再挂在未证栏。
+- **本轮新增的公理面事实（如实记录）**：`WSPDiff` / `WSPRepair` / `WSPChecksum` 的新定理
+  实测 `[propext, Quot.sound]`（`WSPRepair` 的 `layerAt_sound` / `layerAt_complete` /
+  `search_sound` 只有 `[propext]`）；但 `WSPPatch` §5 的 `applyAux_dedup` /
+  `dedup_coords_nodup` / `exists_dedup_patch` 与 `WSPDiff` 的 `apply_diffFrom` /
+  `diffFrom_eq_nil_iff` / `diff_spec` 带 `Classical.choice`。成因是 `by_cases` 在
+  `Ternary` 等式、列表成员的可判定性上插入了 `Classical.propDecidable`，
+  **不是**证明里显式调用选择公理；命题本身不受影响，但这几条不再可执行（noncomputable）。
+  若要把它们清零，得把那些 `by_cases` 换成构造性的 `cases` 分派——尚未做。
+- **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
+  「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
+  `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数
+  必须带宽度前提，不能当无条件的全域等价。此外 `allInputs n` 的枚举顺序是字典序，
+  与 Rust `Oracle` 的 `.all()` 顺序一致性只在 `wsp_lean_align.py` 的向量层面核对，
+  没有把「Rust 遍历顺序 = Lean `allInputs` 顺序」本身写成定理（顺序不影响 `all` 的结果，
+  但影响可复算的读数序列）。
+- **WSP 的形状前提**：模型只覆盖 `Layer::with_scales` 已接受的良构层（长度相符、
+  scale > 0、非空）；`zip` 截断、越界 `getD`、`bias_f32` 的 f32 读数不在模型里。
+
+- **DFA 接受桥的边界（2026-12-09）**：`runCellAccept_any_binary_wf` 已把二值输入上的
+  状态闭合从假设消掉；`runCellAccept_any_selfFalse_wf` 覆盖 `False` 自环 DFA 的
+  三值输入。`False` 非自环时 `Unknown` 仍不等价（单步负结果
+  `nonSelfFalseDfa_unknown_ne`），任意 `n > 0` 个 `Unknown` 的整串族已写
+  （`nonSelfFalseDfa_unknown_run_ne`；3 步 `nonSelfFalseDfa_unknown_run3_ne` 是特例）。`runCellAccept_any*` 都只覆盖
+  `n+1` 步（至少 1 步），且均需 `d.start = 0`；0 步已由 `runCellAccept_zero` /
+  `runCellAccept_zero_eq_run`（`d.start = 0`）桥到 `d.run []`；
+  固定 4 状态 DFA 已有
+  `WSPLogicCellRefine.genericCellWeights` 的 176 整数权重逐位锚点（对拍 Rust
+  `wsp_weights.rs`），但这仍不是任意 DFA/任意 `max_len` 的 Rust `compile_cell`
+  refinement 证明。三值一般 DFA 仍需 `hstep`，或先证明其 `False` 分支自环。
+- **Rust 初始化与 `d.start`**：Rust `recurrent::run` 用 `compile::initial_state(k)`
+  固定状态 0，不看 `Dfa.start`；Lean `runCellTrace` 也已固定从状态 0 起步，二者
+  初始化一致。接受桥仍带 `d.start = 0`，因为被比较的显式 `Dfa.run` 从 `d.start`
+  起步；benchmark 的 `from_accepts` 与既有夹具都是 `start = 0`，任意 `start` 对原
+  `d.run` 的等式未证。若要覆盖任意 `start`，用 §10.5 的起点归一化桥把比较对象换成
+  `{ d with start := 0 }.run`。

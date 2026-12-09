@@ -8,6 +8,30 @@ import TritFormal.TriVec
 import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
+import TritFormal.WSP
+import TritFormal.WSPGauge
+import TritFormal.WSPVectors
+import TritFormal.WSPVerify
+import TritFormal.WSPPack
+import TritFormal.WSPWire
+import TritFormal.WSPPatch
+import TritFormal.WSPChecksum
+import TritFormal.WSPDiff
+import TritFormal.WSPRepair
+import TritFormal.WSPAudit
+import TritFormal.WSPAuditVectors
+import TritFormal.WSPSkip
+import TritFormal.WSPSkipVectors
+import TritFormal.WSPRefactor
+import TritFormal.WSPLogic
+import TritFormal.WSPLogicXor
+import TritFormal.WSPLogicCompile
+import TritFormal.WSPLogicCompileReadout
+import TritFormal.WSPLogicCell
+import TritFormal.WSPLogicCellWords
+import TritFormal.WSPLogicCellAccept
+import TritFormal.WSPLogicCellAny
+import TritFormal.WSPLogicCellRefine
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -35,6 +59,142 @@ TritFormal
 ├── TritFormal.TriVec    整向量逐 lane 语义（对应 bulk.rs::TriVec）
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
-└── TritFormal.BalancedCodec  encode / decode 往返证明
+├── TritFormal.BalancedCodec  encode / decode 往返证明
+├── TritFormal.WSP       权重空间编程语义（对应 trit-wspace::net 的前向）
+├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
+├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
+├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
+├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
+├── TritFormal.WSPWire  整文件 WSP2 编解码往返 + 与实现逐字节对照
+├── TritFormal.WSPPatch Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
+├── TritFormal.WSPChecksum  WSP2 编码单射 + FNV 单字节敏感性 + 非单射（整族碰撞）
+├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）
+├── TritFormal.WSPRepair 逐层搜索的最小性（首次命中的层号 = 最小编辑数）
+├── TritFormal.WSPAudit  审计链（追加不变量 + 不重算链的单字节篡改；重封/碰撞两条反证）
+├── TritFormal.WSPRefactor  merge_vote 的 resid 保真 + 分片 split/join 的结构保真
+├── TritFormal.WSPLogic  L-C/L-D 最小锚点（DFA 程序等价 + 前激活轨迹）
+├── TritFormal.WSPLogicXor  第二案例：2-bit parity（xorNet）的 L-C/L-D + 干预
+├── TritFormal.WSPLogicCompile  `compile.rs` 模型 + benchmark 的 parity/mod3 编译网络锚点 + `from_accepts` 的 WF 来源
+├── TritFormal.WSPLogicCompileReadout  展开式层读数与支撑集计数工具
+├── TritFormal.WSPLogicCell  `compile_cell` + `recurrent` 串行 cell 模型（parity/mod3）
+├── TritFormal.WSPLogicCellWords  `encode3` ↔ `symbolsOf` 桥与实际串的任意长度轨迹
+├── TritFormal.WSPLogicCellAccept  实际接受：任意步数的最后状态与 DFA `run`（parity/mod3）
+├── TritFormal.WSPLogicCellAny  任意 DFA 的 compile_cell 单步 + 条件版任意长度轨迹 + 实际接受桥（choice-free；含 Dfa.WF 良构版）
+├── TritFormal.WSPLogicCellRefine  固定 4 状态 DFA 的 compile_cell 权重逐位锚点（176 个整数，对拍 Rust `wsp_weights.rs`）
 ```
+
+`TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
+是它的生成物（`lean_vectors.rs --skip`，`scripts/wsp_lean_align.py` 第四项比对）。
+
+`TritFormal.WSPRefactor` 把两条重构路径的保真约束抬成定理：`merge_vote` 的
+逐层 `resid` 一致/保留，以及 `artifact_shard` 的 `split → join` 取回原层。
+
+`TritFormal.WSPLogicXor` 是第二个 L-C/L-D 案例：`WSP.lean` 的 `xorNet`（2-bit parity）
+在四个布尔输入上 = 2 状态 DFA，并带 hidden→state 与 2 单元 × 三值干预锚点。
+它是独立夹具，不是 `benchmarks/wsp-internal-logic` 的编译 parity 网络。
+
+`TritFormal.WSPLogicCompile` 把 `benchmarks/wsp-internal-logic/src/compile.rs::compile`
+照进 Lean，并用它求值 benchmark 自己的 `parity` / `mod3` 程序（`max_len = 3`）：
+两条 L-C、两条逐层状态轨迹、两条承重干预。模型只覆盖 `compile` 展开式，不覆盖
+`compile_cell` / 任意 DFA / 任意 `max_len`；详见文件头边界。
+同一模块还把 `Dfa.WF` 的来源接到 `dfa.rs::from_accepts`：`prefixDfa` 是前缀树
+`pre` + `dead` 的 Lean 模型，`prefixDfa_delta_bound` / `fromAccepts_wf` 证明
+`from_accepts len accepts` 的转移目标全在 `pre.length + 1` 内、起始状态在界内；
+这是模型级来源，不是 Rust 源码级 refinement。同一节还证表读数精确性：
+`prefixDfa_delta_getD` 展开单行转移，`prefixDfa_accept_getD` / `fromAccepts_accept`
+把 `accept[prefixIndex pre w]` 化成 `accepts w`，`idxOf_lt_length_of_mem` 用
+choice-free 的 `List.findIdx_lt_length_of_exists` 避开 `List.idxOf_lt_length_iff` 的
+`Classical.choice`。表读数再接到整串 `run`：`fromAccepts_step_eq` 给单步状态，
+`fromAccepts_foldl_eq` 沿后缀归纳，`fromAccepts_run_eq` 证明声明域
+`allWords maxLen` 上 `(fromAccepts maxLen accepts).run w = accepts w`；仍是模型级，
+不是 Rust `HashMap` 源码级 refinement，也不覆盖域外输入。域外另有负结果
+`fromAccepts_run_outside_counterexample`：`maxLen=0` 的 `[True]` 落 `dead`，`run`
+与 `acceptsAll` 相反。`fromAccepts_program_exists` 把逐点等式抬成 L-C 存在形式：
+任意接受谓词都存在一个良构显式 DFA 程序，在 `allWords maxLen` 上逐串相等。
+
+`TritFormal.WSPLogicCompileReadout` 给任意长度桥备好逐行读数与支撑集计数：
+`Layer.act_getD`、`preAct_mkLayer` 把展开式层的第 `i` 行化到 `range cols` 上的
+点积和；`sum_range_support` 再把只在支撑集上非零的和化到支撑集。它是工具，
+不是桥本身：`compile` 的 OR 行仍要按 `sourcesFor` 做符号计数，这部分尚未成定理。
+
+`TritFormal.WSPLogicCell` 补上另一条执行路径：`compile_cell` 的单步 cell 与
+`recurrent::run` 的同一组权重复用。`parityCell_step` / `mod3Cell_step` 证单步
+`(q,a)` 转移，`parityCell_trace` / `mod3Cell_trace` 证 3 步串行轨迹 = DFA 状态
+one-hot，`*Cell_accept_eq_lang` 接到参考语言；`*Cell_trace_eq_compile4` 把
+cell ↔ 展开式 `compile` 的固定桥从 3 步推到 4 步；`runCellVals_eq` /
+`*Cell_run_any` 另证任意合法符号序列的任意长度轨迹。仍只覆盖 `parity`/`mod3`。
+
+`TritFormal.WSPLogicCellWords` 把 `encode3` 拆成 `symbolsOf` + `symBits`，并证
+`runCellTrace` 的任意长度轨迹 = `stepVals` 的 DFA 状态序列；`parityCell_trace_any` /
+`mod3Cell_trace_any` 对 `w` 与 `n` 都任意成立。它补的是实际编码串这一侧，
+仍不是任意 DFA/cell 的通用正确性，也不是 Rust refinement。
+
+`TritFormal.WSPLogicCellAccept` 再把实际接受接到最后状态：`runCellAccept` 的任意
+`n+1` 步等于最终 one-hot 状态的 `acceptsState`；**任意三值输入**（含 `Unknown`）时，
+`parityCell_accept_any` / `mod3Cell_accept_any` 等于显式 DFA 在 `w.take (n+1)`
+上的 `run`。这一步靠两 DFA 的 `delta` 在 `False` 上自环；对 `False` 目标非自环的
+一般 DFA，`Unknown` 仍不等价（负结果 `nonSelfFalseDfa_unknown_ne` 给单步反例，
+`nonSelfFalseDfa_unknown_run_ne` 给任意 `n > 0` 个 `Unknown` 的整串族）。
+仍只覆盖两个 DFA。
+
+`TritFormal.WSPLogicCellAny` 把 `compile_cell` 的单步正确性从 parity/mod3 推广到**任意 DFA**：
+`cell_step_any` 对任意 d、`q < accept.length`、`a < 3` 证
+`Net.forward (compileCell d) (cellInput ...) = stateBits ... (d.step3 q a)`。证明链
+`cellL1_sum` / `cellL2_sum` 改用 `Nat.div_lt_iff_lt_mul`、自定义 `hasTarget` 与支撑集计数，
+公理面 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。单步无条件；
+任意长度轨迹由 `runCellSymbols_any` / `runCellTrace_any` 在 **状态数非空 + 状态闭合**
+前提下给出（初始状态固定 0；任意合法 `Fin 3` 序列、实际 `encode3` 串）；
+`runCellAccept_any` 把
+`runCellAccept d w (n+1)` 接到 `d.run (w.take (n+1))`（另需 `d.start = 0` 与 `hstep`），
+`runCellAccept_any_binary` 在二值 `w` 上去掉 `hstep` 并对 `d.start = 0` 的 DFA 成立，
+`runCellAccept_any_selfFalse` 用 `delta[q][0] = q` 覆盖 parity/mod3 与所有 `False`
+分支自环的 DFA（含 `Unknown`），同样需 `d.start = 0`。
+轨迹结构还补了 L-D 的两条结构定理：`stepVals_append` / `runCellSymbols_append` 把状态
+序列与 cell 轨迹按前缀切开，后缀从前缀末状态继续；`runCellSymbols_intervene` 证中间
+状态可干预——重置为任意 `q` 的 one-hot 后，前缀不变、后缀 = 从 `q` 出发的 DFA 状态
+序列。轨迹长度与编码也钉住：`runCellTrace_length` = `maxLen`，
+`runCellSymbols_length` / `stepVals_length` / `runCellVals_length` = 符号数，
+`stateBits_inj` 证界内不同状态的 one-hot 不同。仍是 `compileCell` 模型层，不是 Rust refinement。仍不是无条件 L-C，也不是
+Rust refinement。
+0 步已单独补桥：`runCellAccept_zero` 读 `stateBits d.accept.length 0`；
+`Dfa.WF` + `d.start = 0` 时 `runCellAccept_zero_eq_run` 给出
+`runCellAccept d w 0 = d.run (w.take 0)`，`acceptingStartDfa_zero` 是具体实例；
+`runCellAccept_zero_normalized` 对任意状态数非空的 `d` 改接
+`{ d with start := 0 }.run`。`runCellAccept_start_irrel` 另证 cell 侧接受完全不读
+`d.start`，与 Rust 忽略 `Dfa.start` 一致。
+这条对齐 Rust `initial_state(k)` 固定状态 0。`runCellTrace` 已固定从状态 0 初始化，与 Rust `initial_state(k)` 一致；
+`n+1` 接受桥仍带 `d.start = 0`，因为显式 `Dfa.run` 从 `d.start` 起步。
+
+状态闭合已从假设抬成 `Dfa.WF`（`start` 界内 + 每个状态两个 `delta` 目标界内），
+`Dfa.step3_lt_of_wf` 直接把任意三符号的 `step3` 拉回界内，`parityDfa_wf` /
+`mod3Dfa_wf` 证明两个既有夹具确实良构。良构版接受桥
+`runCellAccept_any_binary_wf`（二值输入，无需 `hstep`）、
+`runCellAccept_any_selfFalse_wf`（`delta[q][0] = q`，覆盖 `Unknown`）与
+`runCellAccept_any_wf`（需显式 `hstep`）已消掉 `hstart`/`hcl`，但均需 `d.start = 0`；三个桥都仍是
+`n+1` 步（至少 1 步）；0 步由 `runCellAccept_zero` / `runCellAccept_zero_eq_run`
+（`d.start = 0`）桥到 `d.run []`，不是 Rust `compile_cell` 的 refinement。
+起点归一化版 `runCellAccept_any_binary_wf_normalized` /
+`runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`
+把目标改成 `{ d with start := 0 }.run (w.take (n+1))`，任意良构 `d` 不再需要原
+`d.start = 0`；`Dfa.wf_setStart0` 保证改起点后仍良构。
+`cell_LC_program_exists` 把 0 步与 `n+1` 步归一化桥合并成 L-C 存在形式：对任意
+良构 `d`，同一个 `P = { d with start := 0 }` 对全部 `max_len`（含 `0`）和全部二值
+`w` 满足 `runCellAccept d w m = P.run (w.take m)`。三值版由
+`cell_LC_program_exists_selfFalse`（`delta[q][0] = q`）与
+`cell_LC_program_exists_hstep`（显式 `hstep`）覆盖含 `Unknown` 的任意输入。
+三值一般 DFA 的 `False` 非自环情形有单步负结果
+`nonSelfFalseDfa_unknown_ne` 与任意 `n > 0` 的整串族
+`nonSelfFalseDfa_unknown_run_ne`（`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 特例）。
+
+`TritFormal.WSPLogicCellRefine` 新加一条**固定夹具的权重逐位锚点**：
+`genericDfa` 是 4 状态、每目标 2 源的手写 DFA，`cellWeights` 按
+`rows, cols, 行主序权重, 偏置` 平铺 `compileCell` 的两层；`genericCellWeights` 用
+`decide` 证出 176 个整数与 Rust `compile_cell` 在同一夹具上的输出逐位相等，
+Rust 端 `wsp_weights.rs` 断言同一串。它把「模型同构造」升级成「固定夹具逐位相等」，
+但仍不是任意 DFA/任意 `max_len` 的 refinement 定理；`Layer.s` 不入锚点，因为它
+不参与三值行为（`Layer.act_scale_indep`）。
+
+`TritFormal.WSPAuditVectors` 是生成物（`lean_vectors.rs --audit`，由
+`scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
+与链值，逐字节钉住 `audit.rs::chain_of`。
 -/
