@@ -558,5 +558,13 @@
     "new": "    #[arg(long, requires = \"cert\", conflicts_with_all = [\"gf2\", \"witness\"])]",
     "pkg": "trit-cli",
     "filter": "digest_with_gf3_is_rejected_at_the_cli"
+  },
+  {
+    "name": "复核: 判不了的记录也按后端分派",
+    "file": "crates/trit-cli/src/prove.rs",
+    "old": "    if value[\"certificate\"].is_null() {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_refused_record_is_not_a_certificate"
   }
 ]

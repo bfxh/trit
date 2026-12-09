@@ -1707,6 +1707,10 @@
       "lines": 63
     },
     {
+      "file": "crates/trit-cli/tests/prove_cert_check_unknown_cmd.rs",
+      "lines": 49
+    },
+    {
       "file": "crates/trit-cli/tests/prove_cert_coeff_cmd.rs",
       "lines": 43
     },
