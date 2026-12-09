@@ -1,25 +1,20 @@
-//! MCP 参数校验：按 `tools/list` 公布的 JSON Schema 在调用前验一遍。
-//!
-//! 以前参数错了要等工具执行到一半才炸，错误还是自然语言；模型不知道是哪个字段。
-//! 这里只实现 schema 子集（type / required / properties / additionalProperties /
-//! items / enum / minimum / maximum / exclusiveMaximum / minLength / maxLength），足够覆盖
-//! 本仓所有工具，并且**只信 schema**：schema 与运行时分叉会直接暴露在测试里。
-use super::error::ToolError;
 use serde_json::{Value, json};
+
 /// 单条参数违规。
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Violation {
+pub(super) struct Violation {
     /// 参数路径（如 `limit` / `tasks[2]`）。
-    pub path: String,
+    pub(super) path: String,
     /// 期望的类型/取值。
-    pub expected: String,
+    pub(super) expected: String,
     /// 实际 JSON 类型或值。
-    pub got: String,
+    pub(super) got: String,
     /// 给模型看的一句话。
-    pub message: String,
+    pub(super) message: String,
 }
+
 impl Violation {
-    fn new(
+    pub(super) fn new(
         path: impl Into<String>,
         expected: impl Into<String>,
         got: impl Into<String>,
@@ -32,7 +27,8 @@ impl Violation {
             message: message.into(),
         }
     }
-    fn to_value(&self) -> Value {
+
+    pub(super) fn to_value(&self) -> Value {
         json!({
             "path": self.path,
             "expected": self.expected,
@@ -41,73 +37,8 @@ impl Violation {
         })
     }
 }
-/// 按工具 schema 校验参数；返回可直接回给模型的违规列表。
-pub(crate) fn validate(schema: &Value, args: &Value) -> Result<(), ToolError> {
-    let mut violations = Vec::new();
-    validate_value("", schema, args, &mut violations, 0);
-    if let Some(props) = schema.get("properties").and_then(Value::as_object) {
-        // 跨字段：artifact 与 path 二选一。两者同时给会让“文本”和“文件”谁优先
-        // 变成隐式约定，模型很容易两边都填。
-        if props.contains_key("artifact") && props.contains_key("path") {
-            let artifact = args.get("artifact").is_some_and(|value| !value.is_null());
-            let path = args.get("path").is_some_and(|value| !value.is_null());
-            if artifact && path {
-                violations.push(Violation::new(
-                    "artifact|path",
-                    "二选一",
-                    "两个都给",
-                    "artifact 与 path 只能给一个；优先用 artifact_ref 或 WSP1 文本",
-                ));
-            }
-        }
-        if props.contains_key("oracle") && props.contains_key("oracle_ref") {
-            let oracle = args.get("oracle").is_some_and(|value| !value.is_null());
-            let reference = args.get("oracle_ref").is_some_and(|value| !value.is_null());
-            if oracle && reference {
-                violations.push(Violation::new(
-                    "oracle|oracle_ref",
-                    "二选一",
-                    "两个都给",
-                    "oracle 与 oracle_ref 只能给一个；ref 优先但显式拒绝更可预测",
-                ));
-            }
-        }
-        if let Some(artifact) = args.get("artifact").and_then(Value::as_str)
-            && artifact.trim().is_empty()
-        {
-            violations.push(Violation::new(
-                "artifact",
-                "非空字符串",
-                "空串",
-                "artifact 为空；传 WSP1 文本、文件路径或 artifact_ref",
-            ));
-        }
-    }
-    if violations.is_empty() {
-        return Ok(());
-    }
-    let count = violations.len();
-    let details = json!({
-        "violations": violations.iter().take(8).map(Violation::to_value).collect::<Vec<_>>(),
-        "count": count,
-    });
-    Err(ToolError::new(
-        "invalid_arguments",
-        format!(
-            "参数不合法：{}",
-            violations
-                .iter()
-                .take(3)
-                .map(|violation| format!("{}（{}）", violation.path, violation.message))
-                .collect::<Vec<_>>()
-                .join("；")
-        ),
-        "按 details.violations 逐项修正；required 字段必须有，未知字段删掉。",
-        true,
-    )
-    .with_details(details))
-}
-fn validate_value(
+
+pub(super) fn validate_value(
     path: &str,
     schema: &Value,
     value: &Value,
@@ -243,6 +174,49 @@ fn validate_value(
                         violations,
                         depth + 1,
                     );
+                }
+            }
+            if let Some(minimum) = schema.get("minItems").and_then(Value::as_u64)
+                && (items.len() as u64) < minimum
+            {
+                violations.push(Violation::new(
+                    display_path(path),
+                    format!("至少 {minimum} 项"),
+                    format!("{} 项", items.len()),
+                    format!("数组至少 {minimum} 项"),
+                ));
+            }
+            if let Some(maximum) = schema.get("maxItems").and_then(Value::as_u64)
+                && (items.len() as u64) > maximum
+            {
+                violations.push(Violation::new(
+                    display_path(path),
+                    format!("最多 {maximum} 项"),
+                    format!("{} 项", items.len()),
+                    format!("数组最多 {maximum} 项"),
+                ));
+            }
+            if schema
+                .get("uniqueItems")
+                .and_then(Value::as_bool)
+                .is_some_and(|unique| unique)
+            {
+                let mut duplicate = None;
+                'scan: for (index, item) in items.iter().enumerate() {
+                    for earlier in &items[..index] {
+                        if item == earlier {
+                            duplicate = Some(item);
+                            break 'scan;
+                        }
+                    }
+                }
+                if let Some(item) = duplicate {
+                    violations.push(Violation::new(
+                        display_path(path),
+                        "互不重复",
+                        compact(item),
+                        format!("数组元素重复：{}", compact(item)),
+                    ));
                 }
             }
         }

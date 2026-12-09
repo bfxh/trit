@@ -24,7 +24,8 @@
 
 `tools/list` 的 `inputSchema` 在运行时执行一个 JSON Schema 子集：
 `type` / `required` / `properties` / `additionalProperties` / `items` / `enum` /
-`minimum` / `maximum` / `exclusiveMaximum` / `minLength` / `maxLength`。
+`minimum` / `maximum` / `exclusiveMaximum` / `minLength` / `maxLength` /
+`minItems` / `maxItems` / `uniqueItems`。
 
 额外做跨字段检查：
 
