@@ -376,6 +376,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPLogicCompileAny | `compile_LC_program_exists` | **L-C 存在形式**：任意良构 `d`、任意 `max_len`，存在良构显式程序 `P`，在 `allWords maxLen` 上 `compileRun d maxLen w = P.run w` | `compile.rs::compile` + `dfa.rs::from_accepts` |
 | WSPLogicCompileAny | `compile_steps_lane_read` / `compile_suffix_lane` / `compile_suffix_forward` | **L-D 三件套**：任意前缀 lane 可读；任意 `start ≤ max_len` 重置为任意 `q < k` 后，剩余层输出 = 显式 `runFrom q` 在剩余串上的判决（可干预、可承重） | `compile.rs::compile` |
 | WSPLogicCompileAny | `compile_ignores_suffix` | **负结果（长度边界）**：`max_len ≤ w.length` 时追加任意后缀不改变输出；`compile` 只读前 `max_len` 个符号，不是任意长度 DFA | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_zero_init_cols` | **负结果（模型/实现分界）**：Lean `max_len=0` 仍构造 0 列层；Rust `Layer::new` 拒绝零列，所以实现侧权重检查从 `max_len=1` 起 | `compile.rs::compile` |
 
 WSP 三条的读法：`signOf_mul_pos` + `act_scale_indep` 合起来是规范自由度 1
 （scale 只在 f32 读数里起作用）；`forward_swap_units` 是自由度 2 的可执行版，
@@ -490,9 +491,9 @@ refinement 定理**；`Layer.s` 不入锚点，因为它不参与三值行为（
 `compile_run_eq` 把它折成布尔读数 `compileRun d maxLen w = d.run (w.take maxLen)`
 （二值 `w`）。L-C 的存在形式由 `compile_LC_program_exists` 给出：`P` 取
 `fromAccepts maxLen (fun u => d.run u)`，用 `fromAccepts_wf` 保证良构、
-`fromAccepts_run_eq` 保证声明域逐串相等；因此对任意良构 `d`、任意 `max_len`，
-存在显式程序在 `allWords maxLen` 上与 `compile` 读数一致。注意 `compile` 自身读的是
-`w.take maxLen`，所以 L-C 的声明域正是 `allWords maxLen`。
+`fromAccepts_run_eq` 保证声明域逐串相等；因此对任意良构 `d`、任意 `max_len`
+（模型层），存在显式程序在 `allWords maxLen` 上与 `compile` 读数一致。注意 `compile`
+自身读的是 `w.take maxLen`，所以 L-C 的声明域正是 `allWords maxLen`。
 
 L-D 由三段组成。`compile_steps_lane_read` 证任意 `n ≤ max_len` 的前缀 lane 等于
 `compileLane d maxLen (d.stateOf (w.take n)) w`，即每个中间状态都可读。
@@ -505,9 +506,15 @@ L-D 由三段组成。`compile_steps_lane_read` 证任意 `n ≤ max_len` 的前
 边界负结果是 `compile_ignores_suffix`：当 `max_len ≤ w.length` 时，
 `compileRun d maxLen (w ++ extra) = compileRun d maxLen w`。也就是说 `compile`
 只读前 `max_len` 个符号，追加后缀不改变输出；它**不是**任意长度 DFA，
-`max_len` 之外的输入必须由外层显式处理。这仍是 `compile` 模型层，不是 Rust
-`HashMap` 源码级 refinement；Rust 侧目前只有 `from_accepts` 的抽样锚点和固定 4 状态
-DFA 的 176 个权重整数锚点。
+`max_len` 之外的输入必须由外层显式处理。另一个边角是 `compile_zero_init_cols`：
+Lean 在 `max_len=0` 仍构造 0 列层，但 Rust `Layer::new` 拒绝零列，
+`compile.rs::compile` 对 `max_len=0` 返回 `Err`，所以 Rust 侧权重检查从
+`max_len=1` 起。这仍是 `compile` 模型层；Rust 侧另有
+`scripts/wsp_compile_refine.py` 的逐实例权重差分（全部 1/2 状态 DFA ×
+`max_len 1..=3` 有界穷举 + 固定种子 3..8 状态随机 DFA，550 个
+DFA×`max_len`、703818 个整数逐位一致），但它不是“任意 DFA 的源码级
+refinement 定理”；固定 4 状态 DFA 的 176 个整数锚点仍保留。`--corpus`
+可传入任意自备 DFA 语料做同一对拍。
 
 WSPWire 把线格式接上：`decLayer_encLayer` 是单层载荷的往返（`rest` 原样返回，
 所以能往上层归纳），`decFile_encFile` 是容器层往返。真正钉住实现的是
@@ -527,8 +534,10 @@ Lean 这边用 `encFile` 独立算一遍、`by decide` 逐字节核；`scripts/w
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
+python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
 lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
+lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdin 读 DFA 语料）
 ```
 
 工具链锁定在 `lean-toolchain`（`4.36.0`）；`lakefile.lean` 无任何

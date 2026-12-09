@@ -43,6 +43,10 @@
       "lines": 186
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/bin/compile_dump.rs",
+      "lines": 82
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/cases.rs",
       "lines": 59
     },

@@ -98,9 +98,11 @@ cargo test --release → 28 passed（当前；早期为 4 条）
 | 起点归一化接受桥 | 通过（`runCellAccept_any_binary_wf_normalized` / `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`：任意良构 `d` 的 cell 接受 = `{ d with start := 0 }.run (w.take (n+1))`；`Dfa.wf_setStart0` 保持良构） |
 | 0 步 cell 接受等价 | 通过（`runCellAccept_zero` 读 `stateBits d.accept.length 0`；`runCellAccept_zero_eq_run` 在 `Dfa.WF` + `d.start = 0` 下等于 `d.run (w.take 0)`；`runCellAccept_zero_normalized` 对任意状态数非空 `d` 改接 `{ d with start := 0 }.run`；`acceptingStartDfa_zero` 是具体例） |
 | cell 侧接受不读 `d.start` | 通过（`runCellAccept_start_irrel`：只依赖状态数、接受表与 delta；改变 `d.start` 不改变读数，对应 Rust 忽略 `Dfa.start`） |
-| 任意良构 DFA / 任意 `max_len` 的展开式 `compile` 整网 L-C | 通过（`WSPLogicCompileAny.lean`：`compile_layers_eq` 拆层表；`compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act` 逐层保持 `compileLane`；`compile_steps_lane` 给任意 `n ≤ max_len` 的前缀状态；`compile_forward_eq` / `compile_run_eq` 给整网输出；`compile_LC_program_exists` 给声明域 `allWords maxLen` 上的显式程序 `P`；全部 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`） |
+| 任意良构 DFA / 任意 `max_len` 的展开式 `compile` 整网 L-C | 通过（模型层；实现层 `max_len=0` 见下方负结果。`WSPLogicCompileAny.lean`：`compile_layers_eq` 拆层表；`compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act` 逐层保持 `compileLane`；`compile_steps_lane` 给任意 `n ≤ max_len` 的前缀状态；`compile_forward_eq` / `compile_run_eq` 给整网输出；`compile_LC_program_exists` 给声明域 `allWords maxLen` 上的显式程序 `P`；全部 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`） |
 | 展开式 `compile` 的 L-D：前缀可读、后缀可干预/可承重 | 通过（`compile_steps_lane_read` 读任意前缀 lane；`compile_suffix_lane` 切出第 `start` 步后的剩余层；`compile_suffix_forward` 在 `start ≤ max_len` 处重置为任意 `q < k` 后，剩余输出 = 显式 `runFrom q` 在剩余串上的判决） |
 | `compile` 的长度边界 | **负结果**：`compile_ignores_suffix`，`max_len ≤ w.length` 时 `compileRun d maxLen (w ++ extra) = compileRun d maxLen w`；只读前 `max_len` 个符号，不是任意长度 DFA |
+| Rust `compile` ↔ Lean `compile` 的权重级逐实例差分 | 通过（`scripts/wsp_compile_refine.py`：全部 1/2 状态 DFA × `max_len 1..=3` 有界穷举 + 固定种子 3..8 状态随机 DFA，550 个 DFA×`max_len`、703818 个整数逐位一致；`--negative` 自测能捕获篡改；`--corpus` 可对任意自备 DFA 语料复跑；**不是**任意 DFA 的源码级 refinement 定理） |
+| `max_len=0` 的模型/实现分界 | **负结果**：`compile_zero_init_cols`，Lean `max_len=0` 仍构造 0 列层；Rust `compile` 因 `Layer::new` 拒绝零列返回 `Err`，所以 Rust 侧权重检查从 `max_len=1` 起 |
 | cell ↔ 展开式 `compile` 的固定桥 | 3 步与 4 步通过（`*Cell_trace_eq_compile` / `*Cell_trace_eq_compile4`）；任意长度未证 |
 | 展开式层读数：`Layer.act` 逐行化到 `preAct` | 通过（`WSPLogicCompileReadout.lean`，工具，非桥本身） |
 | 符号计数：只在支撑集上非零的和 | 通过（`sum_range_support`；已用于 AND / OR / out 三层的逐行点积和，均带 `Nodup` 与越界前提） |
@@ -230,9 +232,17 @@ AND/OR、3 符号 one-hot、End 自环、OR 常量补扇入都与源码同构造
   即可干预、可承重。
 - 负结果（长度边界）：`compile_ignores_suffix`，`max_len ≤ w.length` 时追加任意后缀
   不改变 `compileRun`；`compile` 只读前 `max_len` 个符号，不是任意长度 DFA。
+  另一个分界是 `compile_zero_init_cols`：Lean 在 `max_len=0` 仍构造 0 列层，
+  Rust `Layer::new` 拒绝零列，`compile.rs::compile` 返回 `Err`，所以 Rust 权重检查
+  从 `max_len=1` 起。
+- 权重级逐实例差分：`scripts/wsp_compile_refine.py` 对全部 1/2 状态 DFA ×
+  `max_len 1..=3`（有界穷举）加固定种子 3..8 状态随机 DFA，调用真实
+  `compile.rs::compile` 与 Lean `compile`，550 个 DFA×`max_len`、703818 个整数
+  逐位一致；`--negative` 自测能捕获篡改，`--corpus` 可对任意自备 DFA 语料复跑。
+  它是可复算锚点，不是“任意 DFA 的源码级 refinement 定理”。
 - 仍未证：Rust `compile.rs::compile` 对任意 DFA 的权重输出 = Lean `compile` 的
-  refinement 定理；Rust 侧仍只有固定 4 状态 DFA 的 176 个整数锚点和 `from_accepts`
-  抽样锚点。
+  refinement 定理；上述差分只覆盖有限语料，Rust 侧另有固定 4 状态 DFA 的 176 个
+  整数锚点和 `from_accepts` 抽样锚点。
 
 ### 8.5 `compile_cell` + `recurrent`：串行执行
 
@@ -635,7 +645,11 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   起点归一化版把目标换成 `{ d with start := 0 }.run` 后覆盖任意良构 `d`。
 - **展开式 `compile` 的通用性边界**：模型层已对任意良构 DFA / 任意 `max_len`
   证出 L-C/L-D（`WSPLogicCompileAny`），但还没有 Rust `compile.rs::compile`
-  对任意 DFA 的权重级 refinement 定理；Rust 侧只有固定 4 状态 DFA 的 176 个整数
-  锚点和 `from_accepts` 抽样。另负结果 `compile_ignores_suffix` 说明 `compile`
-  只读前 `max_len` 个符号，追加后缀不改变输出，不能当任意长度 DFA。
+  对任意 DFA 的权重级 refinement 定理。Rust 侧现有
+  `scripts/wsp_compile_refine.py` 的逐实例差分（全部 1/2 状态 DFA ×
+  `max_len 1..=3` + 固定种子 3..8 状态随机 DFA，550 个 DFA×`max_len`、
+  703818 个整数逐位一致）；它是有限语料锚点，不是 universal refinement。
+  固定 4 状态 DFA 的 176 个整数锚点与 `from_accepts` 抽样锚点仍在。
+  负结果 `compile_ignores_suffix` 说明 `compile` 只读前 `max_len` 个符号；
+  `compile_zero_init_cols` 说明 Rust 实现拒绝 `max_len=0` 的 0 列层。
 - `cargo test` 当前 28 条；仍不构成对提取器在大规模上的正确性证明。

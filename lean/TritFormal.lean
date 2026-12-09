@@ -131,6 +131,8 @@ choice-free 的 `List.findIdx_lt_length_of_exists` 避开 `List.idxOf_lt_length_
 重置为任意 `q` 后，剩余层输出 = 显式 `runFrom q` 在剩余串上的判决（可干预、可承重）。
 负结果 `compile_ignores_suffix` 登记长度边界：`max_len ≤ w.length` 时追加后缀不改变
 输出，因此 `compile` 只覆盖前 `max_len` 个符号，不是任意长度 DFA。
+`compile_zero_init_cols` 另钉住 `max_len=0` 的模型/实现分界：Lean 模型仍构造 0 列层，
+Rust `Layer::new` 拒绝零列，故实现侧权重检查从 `max_len=1` 起。
 仍是 `compile` 模型层，不是 Rust `HashMap` 源码级 refinement。
 
 `TritFormal.WSPLogicCell` 补上另一条执行路径：`compile_cell` 的单步 cell 与

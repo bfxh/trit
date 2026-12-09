@@ -379,6 +379,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   均为 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。负结果
   `compile_ignores_suffix` 登记长度边界：`max_len ≤ w.length` 时追加后缀不改变输出。
   这些仍是 `compile` 模型层，不是 Rust `HashMap` / 权重级 refinement。
+  Rust 侧另有 `scripts/wsp_compile_refine.py` 的可复算权重差分：全部 1/2 状态 DFA ×
+  `max_len 1..=3`（有界穷举）加固定种子 3..8 状态随机 DFA，550 个 DFA×`max_len`、
+  703818 个整数与 Lean `compile` 逐位一致；`--negative` 自测能捕获篡改，
+  `--corpus` 可对任意自备 DFA 语料复跑。这不是 universal refinement，只是逐实例锚点。另一个负结果是 `compile_zero_init_cols`：
+  Lean 在 `max_len=0` 仍构造 0 列层，Rust `Layer::new` 拒绝零列并返回 `Err`，
+  所以 Rust 侧检查从 `max_len=1` 起。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

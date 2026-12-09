@@ -108,6 +108,10 @@ theorem compileInit_w_len (d : Dfa) (maxLen : Nat) :
 theorem compileInit_b_len (d : Dfa) (maxLen : Nat) :
     (compileInit d maxLen).b.length = (compileInit d maxLen).rows := by simp [compileInit, mkLayer]
 
+/-- `max_len = 0` 时 `compileInit` 的输入列数为 `0`。Lean 模型仍能构造这一层；
+Rust `Layer::new` 拒绝零列，所以**实现层**的 `compile` 要求 `1 ≤ max_len`。 -/
+theorem compile_zero_init_cols (d : Dfa) : (compileInit d 0).cols = 0 := by rfl
+
 theorem compileAnd_rows (d : Dfa) (maxLen step : Nat) :
     (compileAnd d maxLen step).rows = andWOf d maxLen := by simp [compileAnd, mkLayer]
 theorem compileAnd_cols (d : Dfa) (maxLen step : Nat) :
