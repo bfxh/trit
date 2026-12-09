@@ -33,7 +33,8 @@ fn a_single_modulus_digest_is_tiny_and_checks() {
     assert_eq!(value["certificate"]["kind"], "modn-expansion");
     assert_eq!(value["certificate"]["tables"], "sha256");
     let recorded = value["certificate"]["lhs"].as_str().expect("单模摘要");
-    assert_eq!(recorded.len(), 64);
+    let (count, hex) = recorded.split_once(':').expect("项数:摘要");
+    assert_eq!((count, hex.len()), ("861", 64));
     let (stdout, stderr, code) = bin::run(&["prove", "--check", cert.to_str().unwrap()]);
     assert_eq!(code, 0, "stdout={stdout} stderr={stderr}");
     assert!(stdout.contains("复核通过"), "{stdout}");
@@ -44,12 +45,11 @@ fn a_doctored_single_digest_is_rejected() {
     let cert = make_cert("single_digest_bad.json");
     let text = std::fs::read_to_string(&cert).expect("读证书");
     let mut value: Value = serde_json::from_str(&text).expect("证书是 JSON");
-    let recorded = value["certificate"]["lhs"]
-        .as_str()
-        .expect("摘要")
-        .to_string();
-    let head = if recorded.starts_with('0') { "1" } else { "0" };
-    value["certificate"]["lhs"] = Value::from(format!("{head}{}", &recorded[1..]));
+    let recorded = value["certificate"]["lhs"].clone();
+    let recorded = recorded.as_str().expect("摘要");
+    let (count, hex) = recorded.split_once(':').expect("项数:摘要");
+    let flip = if hex.ends_with('0') { "1" } else { "0" };
+    value["certificate"]["lhs"] = format!("{count}:{}{flip}", &hex[..63]).into();
     std::fs::write(&cert, serde_json::to_string(&value).expect("写回")).expect("写证书");
     let (stdout, stderr, code) = bin::run(&["prove", "--check", cert.to_str().unwrap()]);
     assert_eq!(code, 1, "stdout={stdout} stderr={stderr}");

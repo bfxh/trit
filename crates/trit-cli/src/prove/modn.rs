@@ -3,7 +3,6 @@
 //! 采信**；反过来不成立，所以「证成」默认只说明模 `n` 相等。例外是系数界小到 `|c_i| < n`
 //! 的时候——差只能是零，模结论就升回整数恒等，见 `width`；多个互素模数把这条界撑到
 //! 128 位以外，见 `multi`。
-//!
 //! 除法按交叉相乘归约：`a/b ≡ c/d` 判 `a*d ≡ c*b`。这是**充分**条件——证的是有理
 //! 函数恒等，不保证分母不为零处有定义；合数模下有零因子，交叉相乘也不是必要条件。
 //! 证书 `kind` 是 `modn-expansion` 而非 `expansion`，否则 `--check` 分不清一张系数
@@ -14,6 +13,7 @@ mod cert;
 mod cert_lhs;
 mod cert_multi;
 mod digest;
+mod digest_check;
 mod fail;
 mod judge;
 pub(crate) mod multi;

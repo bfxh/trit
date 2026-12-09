@@ -504,10 +504,10 @@
     "filter": "fresh_certificates_declare_schema_five"
   },
   {
-    "name": "摘要: 比对恒通过",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi/digest_check.rs",
-    "old": "    if digest::table(&terms_table(poly)) == text {",
-    "new": "    if true {",
+    "name": "摘要: 摘要不符也放行",
+    "file": "crates/trit-cli/src/prove/modn/digest_check.rs",
+    "old": "    if digest::table(&table) != hex {",
+    "new": "    if false {",
     "pkg": "trit-cli",
     "filter": "a_doctored_digest_is_rejected_by_modulus"
   },
@@ -526,5 +526,13 @@
     "new": "    if false {",
     "pkg": "trit-cli",
     "filter": "a_single_modulus_digest_is_tiny_and_checks"
+  },
+  {
+    "name": "摘要: 项数不符也放行",
+    "file": "crates/trit-cli/src/prove/modn/digest_check.rs",
+    "old": "    if let Some(count) = count.filter(|count| *count as usize != table.len()) {",
+    "new": "    if let Some(count) = count.filter(|_| false) {",
+    "pkg": "trit-cli",
+    "filter": "a_doctored_count_is_rejected_by_itself"
   }
 ]
