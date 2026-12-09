@@ -7,7 +7,6 @@
 //!
 //! 额外提供 [`audit`]：在报读数前先审 oracle 自身（重复输入、矛盾标注、域覆盖、
 //! 类别失衡、留出集差距、置信区间），避免把“弱验证集上的巧合”当成验证结论。
-
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
