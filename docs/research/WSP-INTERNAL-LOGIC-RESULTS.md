@@ -538,6 +538,32 @@ parity / mod3 / paren / four_sources / ends_with_1 / contains_01
 `Classical.choice`，与 `WSPLogicCompileAny` 的 choice-free 层不变式不同。还没有
 Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输出。
 
+### 10.7 逐点 edit DSL：规则语义与事务桥
+
+`WSPPatchDsl` 在 `WSPPatch` / `WSPDiff` 上定义一个四构造子规则：
+
+| 规则 | 语义 | 已证结论 |
+|---|---|---|
+| `nop` | 不改 | `apply_nop`：恒等 |
+| `write i t` | 把坐标 `i` 写成 `t` | `apply_write_same`（同值保持）；`apply_write_get?_ne`（其余坐标 frame） |
+| `diffTo target` | 从当前状态差分到 `target` | `apply_diffTo`：等长时恰好到达 `target` |
+| `seq r₁ r₂` | 先 `r₁` 后 `r₂` | `apply_seq`：组合语义 |
+
+`Rule.patch` 把规则编译成 `Patch`；`apply_eq_applyAux_patch` 证明
+`Rule.apply` 与 `applyAux s (Rule.patch s)` 逐坐标一致。于是规则直接复用
+`WSPPatch` 的事务执行：`Rule.run_applied_final` / `Rule.run_after_ok` /
+`Rule.run_final_cases` 给出成功、后置成立、回滚零改动三种结果。实现侧固定锚点
+`xorBreakRule_patch` / `xorBreakRule_apply` / `xorRestoreRule_apply` 与
+`breakPatch` / `xorState` 对齐；`xorRestoreRule_apply` 证明“破坏一格再用
+`diffTo` 差分回去”组合后回到原状态。
+
+边界：只覆盖逐点 `SetTrit`，Rust 的 `SetBias` / `SetScale` / `SwapRows` /
+`NegateRow` / `SetTile` / `FillTile` 未进模型；没有 Rust 侧 DSL 解析器或规则级
+差分锚点。`apply_diffTo` 依赖 `WSPDiff.diff_spec`，`#print axioms` 含
+`Classical.choice`；`apply_eq_applyAux_patch` / `apply_write_same` /
+`apply_write_get?_ne` 只有 `[propext]`。这是“规则语义已证”，不是
+“任意编辑程序都已验证”。
+
 ## 11. 状态爆炸预算
 
 `--budget` 用编译器的 `parity` 程序扫 `max_len = 1..=6`：
@@ -685,4 +711,8 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `extractDfa_run_eq` 只覆盖二值输入串。`k` 由调用方按 `d.accept.length` 传入，
   `maxLen=0` 无 OR 层不能读非自环转移；`extractDfa_*` 依赖 `Classical.choice`；
   也没有 Rust 权重级读回差分。任何“从任意 `Net` 自动 extract”都不成立。
+- **edit DSL 的边界**：`WSPPatchDsl` 只证了逐点 `nop` / `write` / `diffTo` / `seq`
+  的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进模型，
+  也没有 Rust 侧规则解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
+  `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已验证”。
 - `cargo test` 当前 28 条；仍不构成对提取器在大规模上的正确性证明。

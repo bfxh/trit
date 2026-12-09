@@ -17,6 +17,7 @@ import TritFormal.WSPWire
 import TritFormal.WSPPatch
 import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
+import TritFormal.WSPPatchDsl
 import TritFormal.WSPRepair
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
@@ -71,6 +72,7 @@ TritFormal
 ├── TritFormal.WSPPatch Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
 ├── TritFormal.WSPChecksum  WSP2 编码单射 + FNV 单字节敏感性 + 非单射（整族碰撞）
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）
+├── TritFormal.WSPPatchDsl  逐点 edit DSL（nop / write / diffTo / seq 的语义规则）
 ├── TritFormal.WSPRepair 逐层搜索的最小性（首次命中的层号 = 最小编辑数）
 ├── TritFormal.WSPAudit  审计链（追加不变量 + 不重算链的单字节篡改；重封/碰撞两条反证）
 ├── TritFormal.WSPRefactor  merge_vote 的 resid 保真 + 分片 split/join 的结构保真

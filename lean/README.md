@@ -341,6 +341,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPPatch | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
 | WSPChecksum | `encFile_injective` / `fnv_ne_of_single_byte` / `fnv_not_injective` | 编码单射、单字节敏感性；负结果：FNV-1a 64 不是单射 | `to_wsp2` / `fnv` |
 | WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
+| WSPPatchDsl | `apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo` | 逐点 edit DSL：`nop` / `write` / `diffTo` / `seq`；同值保持、单坐标 frame、精确 diff、组合语义 | `WSPPatch` / `WSPDiff` |
 | WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
 | WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
@@ -559,6 +560,39 @@ Lean 这边用 `encFile` 独立算一遍、`by decide` 逐字节核；`scripts/w
 主库改布局或模型算错一个字节都会红。WSPWire 的定理 `#print axioms` 同样是
 `[propext, Quot.sound]`（`encFile_xorFile` 只用 `[propext]`）。
 
+### 6.4 逐点 edit DSL：把“改权重”变成可组合规则（2026-12-09）
+
+`WSPPatchDsl` 在既有事务层上定义一个四构造子的 edit DSL：
+
+```lean
+inductive Rule where
+  | nop
+  | write (i : Nat) (t : Trit)
+  | diffTo (target : State)
+  | seq (first second : Rule)
+```
+
+`Rule.apply` 是规则的直接语义，`Rule.patch` 是它编译出的 `Patch`；`seq` 的第二段
+作用在第一段的结果上。核心桥 `apply_eq_applyAux_patch` 证明两者逐坐标一致，
+所以规则可以直接走 `WSPPatch` 的事务入口 `Rule.run`（校验 / 应用 / 后置 / 回滚）。
+
+每条规则都有对应的语义结论：`apply_nop` 是恒等；`apply_write_same` 证明写到当前值
+时状态逐坐标不变（语义保持）；`apply_write_get?_ne` 给出 frame——除目标坐标外，
+其余坐标都保持原值（可预测的局部变化）；`apply_diffTo` 在等长时恰好到达 `target`
+（不是“看起来像”的补丁）；`apply_seq` 是组合语义。事务侧另有
+`Rule.run_applied_final` / `Rule.run_after_ok` / `Rule.run_final_cases`：成功时
+最终状态就是 `Rule.apply` 的结果，失败或回滚时只可能是原状态，不会留下半改状态。
+实现侧锚点 `xorBreakRule_patch` / `xorBreakRule_apply` / `xorRestoreRule_apply`
+把规则编译出的补丁与既有 `breakPatch` / `xorState` 逐项对齐。
+
+边界：当前 DSL 只覆盖逐点 `SetTrit` 语义；Rust `edit.rs` 的 `SetBias` /
+`SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 没有进模型。
+它是 Lean 规则层，不是 Rust 侧 DSL 解析器；`apply_diffTo` 走 `WSPDiff`
+的 `diff_spec`，因此 `#print axioms` 是 `[propext, Classical.choice, Quot.sound]`
+（`apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` 只有
+`[propext]`）。`Rule.diffTo` 的精确到达需要源与目标等长；不等长时 `diff`
+只按公共前缀生成补丁，不主张到达。
+
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。
 
@@ -656,6 +690,12 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   `Ternary` 等式、列表成员的可判定性上插入了 `Classical.propDecidable`，
   **不是**证明里显式调用选择公理；命题本身不受影响，但这几条不再可执行（noncomputable）。
   若要把它们清零，得把那些 `by_cases` 换成构造性的 `cases` 分派——尚未做。
+- **edit DSL 的边界（2026-12-09）**：`WSPPatchDsl` 只覆盖逐点 `SetTrit` 语义
+  （`nop` / `write` / `diffTo` / `seq`），没有把 Rust `edit.rs` 的 `SetBias` /
+  `SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 建模；也没有 Rust
+  侧 DSL 解析器或规则级差分锚点。`Rule.diffTo` 的精确到达以源/目标等长为前提；
+  `apply_diffTo` 经 `WSPDiff.diff_spec` 带 `Classical.choice`，不是 choice-free。
+  这条 DSL 是“规则语义已证”，不是“任意编辑程序都已验证”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
   「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
   `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数
