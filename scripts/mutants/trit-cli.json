@@ -550,5 +550,13 @@
     "new": "    if false {",
     "pkg": "trit-cli",
     "filter": "an_integer_certificate_says_digest_is_ignored"
+  },
+  {
+    "name": "摘要: gf3 组合不被参数层拒",
+    "file": "crates/trit-cli/src/prove/cli.rs",
+    "old": "    #[arg(long, requires = \"cert\", conflicts_with_all = [\"gf2\", \"gf3\", \"witness\"])]",
+    "new": "    #[arg(long, requires = \"cert\", conflicts_with_all = [\"gf2\", \"witness\"])]",
+    "pkg": "trit-cli",
+    "filter": "digest_with_gf3_is_rejected_at_the_cli"
   }
 ]

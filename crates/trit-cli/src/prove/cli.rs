@@ -35,8 +35,8 @@ pub(crate) struct ProveArgs {
     pub(crate) format: Format,
     #[arg(long, value_name = "FILE")]
     pub(crate) cert: Option<PathBuf>,
-    /// 证书只存每模数一份 SHA-256 摘要（约 700 B），复核重算表再比摘要。
-    #[arg(long, requires = "cert")]
+    /// 只对模 n 证书有用：每模数存一份「项数:SHA-256」（约 450–750 B），复核重算表再比摘要；gf2/gf3/赋值网格没有项表，组合直接拒。
+    #[arg(long, requires = "cert", conflicts_with_all = ["gf2", "gf3", "witness"])]
     pub(crate) cert_digest: bool,
     #[arg(long, value_name = "FILE", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert", "witness_points"])]
     pub(crate) check: Option<PathBuf>,

@@ -1723,6 +1723,10 @@
       "lines": 81
     },
     {
+      "file": "crates/trit-cli/tests/prove_cert_digest_scope_cmd.rs",
+      "lines": 45
+    },
+    {
       "file": "crates/trit-cli/tests/prove_cert_digest_single_cmd.rs",
       "lines": 58
     },
