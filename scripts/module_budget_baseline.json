@@ -8287,8 +8287,12 @@
       "lines": 234
     },
     {
-      "file": "crates/trit-wspace/src/mcp/validate.rs",
-      "lines": 303
+      "file": "crates/trit-wspace/src/mcp/validate/mod.rs",
+      "lines": 141
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/validate/value.rs",
+      "lines": 277
     },
     {
       "file": "crates/trit-wspace/src/mcp/verify.rs",
@@ -8601,6 +8605,10 @@
     {
       "file": "crates/trit-wspace/tests/mcp_contract.rs",
       "lines": 345
+    },
+    {
+      "file": "crates/trit-wspace/tests/mcp_schema.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-wspace/tests/mcp_script.rs",
