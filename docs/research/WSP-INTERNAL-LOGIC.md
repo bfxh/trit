@@ -430,7 +430,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   取反/换位两次回原网、`seq` 与连续应用等价、越界/末层拒绝与事务失败不改网络。
   跨语言固定锚点 `lean/GaugeDump.lean` +
   `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
-  `scripts/wsp_gauge_align.py` 逐行比对（6 条规则 × 9 个输入 = 54 个用例）。
+  `scripts/wsp_gauge_align.py` 逐行比对：6 条 XOR 固定规则 + 18 条三层网
+  扫描规则 = 24 条规则 / 540 个用例。
   这些是固定夹具 + 小网穷举，不是任意 DFA/任意网络的 Rust 源码级 refinement。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与

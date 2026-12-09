@@ -7,8 +7,9 @@
 //! CASE <input> <output>
 //! ```
 //!
-//! 规则文本经 [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用；不是把
-//! Lean 的结论手抄一遍。
+//! 前半段是 XOR 网上的 6 条固定规则；后半段在三层网上枚举合法的
+//! `swap-adjacent-row` / `negate-row` / `set-scale` 位置，并加 3 条 `seq`
+//! 组合。规则文本都经 [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用。
 
 use trit_wspace::gauge::GaugeRule;
 use trit_wspace::{Layer, Net, Trit};
@@ -17,6 +18,15 @@ fn xor_net() -> Net {
     Net::new(vec![
         Layer::new(2, 2, &[-1, -1, -1, -1], &[-1, 1]).unwrap(),
         Layer::new(1, 2, &[-1, 1], &[-1]).unwrap(),
+    ])
+    .unwrap()
+}
+
+fn three_layer_net() -> Net {
+    Net::new(vec![
+        Layer::new(3, 3, &[-1, 0, 1, 0, 1, -1, 1, -1, 0], &[0, -1, 1]).unwrap(),
+        Layer::new(2, 3, &[1, -1, 0, -1, 0, 1], &[1, 0]).unwrap(),
+        Layer::new(1, 2, &[1, -1], &[0]).unwrap(),
     ])
     .unwrap()
 }
@@ -32,33 +42,75 @@ fn encode(trits: &[Trit]) -> String {
         .collect()
 }
 
-fn all_inputs2() -> Vec<Vec<Trit>> {
-    let mut inputs = Vec::new();
-    for a in Trit::ALL {
-        for b in Trit::ALL {
-            inputs.push(vec![a, b]);
+fn all_inputs(width: usize) -> Vec<Vec<Trit>> {
+    let mut inputs = vec![vec![]];
+    for _ in 0..width {
+        let mut next = Vec::new();
+        for prefix in &inputs {
+            for trit in Trit::ALL {
+                let mut input = prefix.clone();
+                input.push(trit);
+                next.push(input);
+            }
         }
+        inputs = next;
     }
     inputs
 }
 
-fn main() {
-    let rules = [
+fn fixed_rules() -> Vec<String> {
+    [
         "swap-adjacent 0",
         "swap-adjacent-row 0 0",
         "negate-row 0 0",
         "set-scale 0 0 2.5",
         "seq (swap-adjacent 0) (negate-row 0 0)",
         "seq (seq (swap-adjacent 0) (negate-row 0 0)) (set-scale 0 0 2.5)",
-    ];
+    ]
+    .iter()
+    .map(|text| (*text).to_string())
+    .collect()
+}
+
+fn sweep_rules() -> Vec<String> {
+    let mut rules = vec!["swap-adjacent 0".to_string()];
+    for row in 0..2 {
+        rules.push(format!("swap-adjacent-row 0 {row}"));
+    }
+    for row in 0..3 {
+        rules.push(format!("negate-row 0 {row}"));
+    }
+    for row in 0..3 {
+        rules.push(format!("set-scale 0 {row} 2.5"));
+    }
+    rules.push("swap-adjacent 1".to_string());
+    rules.push("swap-adjacent-row 1 0".to_string());
+    for row in 0..2 {
+        rules.push(format!("negate-row 1 {row}"));
+    }
+    for row in 0..2 {
+        rules.push(format!("set-scale 1 {row} 0.5"));
+    }
+    rules.push("seq (swap-adjacent-row 0 1) (negate-row 0 2)".to_string());
+    rules.push("seq (negate-row 0 0) (set-scale 0 1 0.5)".to_string());
+    rules.push("seq (swap-adjacent 1) (negate-row 1 0)".to_string());
+    rules
+}
+
+fn dump(net: &Net, inputs: &[Vec<Trit>], rules: &[String]) {
     for text in rules {
         println!("RULE {text}");
-        let mut net = xor_net();
+        let mut net = net.clone();
         let rule = GaugeRule::parse(text).expect("固定规则应能解析");
         rule.apply(&mut net).expect("固定规则应能应用");
-        for input in all_inputs2() {
-            let output = net.forward(&input).expect("固定输入应能前向");
-            println!("CASE {} {}", encode(&input), encode(&output));
+        for input in inputs {
+            let output = net.forward(input).expect("固定输入应能前向");
+            println!("CASE {} {}", encode(input), encode(&output));
         }
     }
+}
+
+fn main() {
+    dump(&xor_net(), &all_inputs(2), &fixed_rules());
+    dump(&three_layer_net(), &all_inputs(3), &sweep_rules());
 }

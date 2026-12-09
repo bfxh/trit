@@ -195,6 +195,43 @@ fn seq_matches_sequential_application_and_is_atomic() {
     assert_eq!(untouched, before);
 }
 
+fn sweep_rule_texts() -> Vec<String> {
+    let mut rules = vec!["swap-adjacent 0".to_string()];
+    for row in 0..2 {
+        rules.push(format!("swap-adjacent-row 0 {row}"));
+    }
+    for row in 0..3 {
+        rules.push(format!("negate-row 0 {row}"));
+    }
+    for row in 0..3 {
+        rules.push(format!("set-scale 0 {row} 2.5"));
+    }
+    rules.push("swap-adjacent 1".to_string());
+    rules.push("swap-adjacent-row 1 0".to_string());
+    for row in 0..2 {
+        rules.push(format!("negate-row 1 {row}"));
+    }
+    for row in 0..2 {
+        rules.push(format!("set-scale 1 {row} 0.5"));
+    }
+    rules.push("seq (swap-adjacent-row 0 1) (negate-row 0 2)".to_string());
+    rules.push("seq (negate-row 0 0) (set-scale 0 1 0.5)".to_string());
+    rules.push("seq (swap-adjacent 1) (negate-row 1 0)".to_string());
+    rules
+}
+
+#[test]
+fn all_valid_sweep_positions_preserve_forward() {
+    let before = three_layer_net();
+    for text in sweep_rule_texts() {
+        let mut net = before.clone();
+        let rule = GaugeRule::parse(&text).unwrap();
+        rule.check(&net).unwrap();
+        rule.apply(&mut net).unwrap();
+        assert_forward_eq(&before, &net, 3);
+    }
+}
+
 #[test]
 fn nested_seq_is_associative_on_network_effect() {
     let before = three_layer_net();
