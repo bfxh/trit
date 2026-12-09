@@ -38,6 +38,6 @@ fn absorbing_c_depends_on_the_algebra() {
 
         let b3 = emit(&expr, &vars, Algebra::Bochvar).expect("生成");
         assert!(b3.contains("T["), "{source} B3 应保留算子表: {b3}");
-        assert!(b3.contains("v[0]"), "{source}: {b3}");
+        assert!(b3.contains("*v"), "{source}: {b3}");
     }
 }

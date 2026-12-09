@@ -2,15 +2,24 @@
 //!
 //! decode 每 token 有上百次小矩阵向量乘，每次派发都唤醒 worker 的话，
 //! 调度开销会盖过收益。这里用 epoch + 自旋，单次派发约 1 µs。
-//!
-//! 实测依据：同机 SmolLM2-135M，rayon 逐 matvec 派发 1 线程 10.54 →
-//! 24 线程 7.60 tok/s（负收益）；换成本池后 1 线程 49.75 → 8 线程 79.9。
-
+//! 实测：同机 SmolLM2-135M，rayon 逐 matvec 派发 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；本池 1 线程 49.75 → 8 线程 79.9。
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-
 type Job = Arc<dyn Fn(usize) + Send + Sync>;
-
+/// 纯自旋次数上限；超过后让出时间片。派发间隔只有几微秒时纯自旋划算（约 1 µs/次），
+/// 但线程数接近逻辑核数时会与干活线程抢核；实测 24 线程 131072×1024 掉到 15 GMAC/s，
+/// 8 线程 111、16 线程 183。4096 次自旋约 2 µs，连续派发仍全程自旋。
+const BACKOFF_SPINS: u32 = 1 << 12;
+/// 空转一步：先自旋，超过上限后让出时间片。
+#[inline]
+fn wait_step(spins: &mut u32) {
+    if *spins < BACKOFF_SPINS {
+        *spins = spins.saturating_add(1);
+        std::hint::spin_loop();
+    } else {
+        std::thread::yield_now();
+    }
+}
 /// 固定大小的自旋线程池。
 pub struct Pool {
     n: usize,
@@ -24,7 +33,6 @@ pub struct Pool {
     /// 加锁把并发派发串行化（无竞争时约 20 ns）。
     run_lock: Mutex<()>,
 }
-
 impl Pool {
     /// 建池；`n` 个线程（含调用方主线程）。
     pub fn new(n: usize) -> Arc<Self> {
@@ -42,14 +50,16 @@ impl Pool {
             let me = Arc::clone(&pool);
             let handle = std::thread::spawn(move || {
                 let mut seen = 0u64;
+                let mut spins = 0u32;
                 loop {
                     loop {
                         let e = me.epoch.load(Ordering::Acquire);
                         if e != seen {
                             seen = e;
+                            spins = 0;
                             break;
                         }
-                        std::hint::spin_loop();
+                        wait_step(&mut spins);
                     }
                     let job = me.job.lock().unwrap().clone();
                     if let Some(f) = job {
@@ -67,13 +77,11 @@ impl Pool {
         }
         pool
     }
-
     /// 线程数。
     #[inline]
     pub fn threads(&self) -> usize {
         self.n
     }
-
     /// 把 `0..n` 分给各线程并等待全部完成。
     pub fn run<F>(&self, f: F)
     where
@@ -96,8 +104,9 @@ impl Pool {
             // worker 仍在通过裸指针写它 = use-after-free。先 catch，等齐 pending，清 job，
             // 到块外再 resume（此时已不持 run_lock，不会中毒）。
             let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job(0)));
+            let mut spins = 0u32;
             while self.pending.load(Ordering::Acquire) != 0 {
-                std::hint::spin_loop();
+                wait_step(&mut spins);
             }
             *self.job.lock().unwrap() = None;
             (main, self.panicked.load(Ordering::Acquire))
@@ -110,45 +119,37 @@ impl Pool {
         }
     }
 }
-
 static GLOBAL: OnceLock<Arc<Pool>> = OnceLock::new();
 static THREADS: AtomicUsize = AtomicUsize::new(8);
-
 /// 设置全局池线程数（首次取池前生效）。
 pub fn set_threads(n: usize) {
     THREADS.store(n.max(1), Ordering::Relaxed);
 }
-
 /// 取全局池。
 pub fn global() -> &'static Pool {
     GLOBAL.get_or_init(|| Pool::new(THREADS.load(Ordering::Relaxed)))
 }
-
 /// 裸指针包装：让闭包满足 `Send + Sync`。
 ///
 /// 正确性由 [`Pool::run`] 的完整屏障保证——返回前所有 worker 都已结束。
 #[derive(Clone, Copy)]
 pub struct Ptr<T>(*mut T);
-
 // SAFETY: 只在 `par_rows_mut` 内使用，每个 worker 只访问自己那一段。
 unsafe impl<T> Send for Ptr<T> {}
 // SAFETY: 同上；切片被按行切分，无重叠写。
 unsafe impl<T> Sync for Ptr<T> {}
-
 impl<T> Ptr<T> {
     /// 包装裸指针。
     #[inline]
     pub fn new(ptr: *mut T) -> Self {
         Ptr(ptr)
     }
-
     /// 取裸指针。
     #[inline]
     pub fn get(&self) -> *mut T {
         self.0
     }
 }
-
 /// 按行分给池里的线程，每个线程拿到自己那一段的裸指针。
 ///
 /// # Safety
@@ -177,6 +178,5 @@ where
         }
     });
 }
-
 #[cfg(test)]
 mod tests;

@@ -36,7 +36,7 @@ fn multilevel_single_use_cone_fits_one_statement() {
     );
     assert_eq!(source.matches("C t0=").count(), 0, "{source}");
     assert!(
-        source.contains("?0:T[3*-T[3*v[0]+v[1]+4]-v[2]+4];"),
+        source.contains("?0:T[3*-T[3**v+v[1]+4]-v[2]+4];"),
         "{source}"
     );
 }

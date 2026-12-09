@@ -308,7 +308,11 @@
     },
     {
       "file": "crates/trit-build/src/direct/emit/format.rs",
-      "lines": 22
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-build/src/direct/emit/format/slot.rs",
+      "lines": 9
     },
     {
       "file": "crates/trit-build/src/direct/emit/format/table.rs",
@@ -556,7 +560,7 @@
     },
     {
       "file": "crates/trit-build/src/direct/fold/simplify/xor2/tests.rs",
-      "lines": 129
+      "lines": 126
     },
     {
       "file": "crates/trit-build/src/direct/fold/tests.rs",
@@ -4336,11 +4340,11 @@
     },
     {
       "file": "crates/trit-ops/src/bench.rs",
-      "lines": 515
+      "lines": 506
     },
     {
       "file": "crates/trit-ops/src/bin/bench.rs",
-      "lines": 373
+      "lines": 369
     },
     {
       "file": "crates/trit-ops/src/bin/scorecard.rs",
@@ -4360,7 +4364,7 @@
     },
     {
       "file": "crates/trit-ops/src/gemv.rs",
-      "lines": 774
+      "lines": 725
     },
     {
       "file": "crates/trit-ops/src/gf3.rs",
@@ -7995,6 +7999,10 @@
       "lines": 285
     },
     {
+      "file": "crates/trit-wspace/examples/mcp_bench.rs",
+      "lines": 193
+    },
+    {
       "file": "crates/trit-wspace/examples/program_xor.rs",
       "lines": 88
     },
@@ -8084,7 +8092,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli.rs",
-      "lines": 651
+      "lines": 643
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_artifact_shard.rs",
@@ -8119,6 +8127,10 @@
       "lines": 166
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_mcp.rs",
+      "lines": 23
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_repair.rs",
       "lines": 64
     },
@@ -8144,7 +8156,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_verify.rs",
-      "lines": 47
+      "lines": 46
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_wsp2.rs",
@@ -8219,6 +8231,10 @@
       "lines": 224
     },
     {
+      "file": "crates/trit-wspace/src/eval.rs",
+      "lines": 664
+    },
+    {
       "file": "crates/trit-wspace/src/explain.rs",
       "lines": 136
     },
@@ -8264,27 +8280,59 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp.rs",
-      "lines": 657
+      "lines": 590
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/cache.rs",
+      "lines": 253
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/error.rs",
+      "lines": 139
     },
     {
       "file": "crates/trit-wspace/src/mcp/load.rs",
-      "lines": 93
+      "lines": 65
     },
     {
       "file": "crates/trit-wspace/src/mcp/load/fsread.rs",
       "lines": 145
     },
     {
+      "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
+      "lines": 515
+    },
+    {
       "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
-      "lines": 68
+      "lines": 62
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
       "lines": 639
     },
     {
+      "file": "crates/trit-wspace/src/mcp/metrics.rs",
+      "lines": 203
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/server.rs",
+      "lines": 234
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/validate.rs",
+      "lines": 303
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/verify.rs",
+      "lines": 201
+    },
+    {
       "file": "crates/trit-wspace/src/mcp_tools.rs",
-      "lines": 273
+      "lines": 143
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp_tools/catalog.rs",
+      "lines": 318
     },
     {
       "file": "crates/trit-wspace/src/merge.rs",
@@ -8581,6 +8629,10 @@
     {
       "file": "crates/trit-wspace/tests/mcp.rs",
       "lines": 719
+    },
+    {
+      "file": "crates/trit-wspace/tests/mcp_contract.rs",
+      "lines": 345
     },
     {
       "file": "crates/trit-wspace/tests/mcp_script.rs",

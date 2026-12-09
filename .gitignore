@@ -101,3 +101,7 @@ data-pipeline-out/
 
 # Lean 构建缓存（lake build 生成，不入库；lake-manifest.json 仍入库）
 interop/lean/.lake/
+
+# 线程扫描的原始数据产物（tools/thread-sweep.ps1 写入）：本机测量结果，按 privacy 门禁不入公开树
+tools/thread-sweep.csv
+tools/thread16-runs.csv

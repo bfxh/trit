@@ -127,6 +127,7 @@
  "script/secret_scan.py": 1,
  "script/secret_wiring.py": 1,
  "script/self_update.py": 1,
+ "script/semantics_drift.py": 0,
  "script/snapshot.py": 1,
  "script/split.py": 1,
  "script/sync_handoff_snapshot.py": 1,

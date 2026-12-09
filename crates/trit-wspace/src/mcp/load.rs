@@ -1,9 +1,5 @@
 //! mcp 的参数/路径装载（工作区根与只读装载在 `load/fsread.rs`）。
 
-use crate::codec::from_wsp;
-use crate::net::Net;
-use crate::oracle::Oracle;
-use crate::wire;
 use serde_json::Value;
 
 mod fsread;
@@ -21,57 +17,33 @@ pub(super) fn read_log(raw: &str) -> Result<String, String> {
     }
 }
 
-pub(super) fn load_optional(args: &Value) -> Result<Option<Net>, String> {
-    if args.get("artifact").is_some() || args.get("path").is_some() {
-        load(args).map(Some)
-    } else {
-        Ok(None)
-    }
-}
-
-pub(super) fn load(args: &Value) -> Result<Net, String> {
+/// 读取 `artifact` 或 `path` 的原始文本（可能是 `wsp1`、文件路径或 `w:` 引用）。
+pub(super) fn load_text(args: &Value) -> Result<String, String> {
     if let Some(raw) = args.get("artifact").and_then(Value::as_str) {
-        return parse_or_path(raw);
+        return text_of(raw);
     }
     if let Some(path) = args.get("path").and_then(Value::as_str) {
-        return read_path(path);
+        return read_text(&confined(path)?);
     }
-    Err("需要 artifact（WSP1 文本）或 path".into())
+    Err("需要 artifact（WSP1 文本 / 文件路径 / artifact_ref）或 path".into())
 }
 
-pub(super) fn load_key(args: &Value, key: &str) -> Result<Net, String> {
+/// 读取指定键的原始文本（`base` / `tuned` / `a` / `b` 等）。
+pub(super) fn load_key_text(args: &Value, key: &str) -> Result<String, String> {
     let raw = args
         .get(key)
         .and_then(Value::as_str)
         .ok_or_else(|| format!("需要 {key}"))?;
-    parse_or_path(raw)
+    text_of(raw)
 }
 
-pub(super) fn parse_or_path(raw: &str) -> Result<Net, String> {
-    let text = if raw.trim_start().starts_with("wsp1") || raw.contains('\n') {
-        raw.to_string()
+/// 字符串 → 文本：`wsp1` 或含换行按内联文本；否则按工作区文件路径读。
+pub(super) fn text_of(raw: &str) -> Result<String, String> {
+    if raw.trim_start().starts_with("wsp1") || raw.contains('\n') || raw.starts_with("w:") {
+        Ok(raw.to_string())
     } else {
-        read_text(&confined(raw)?)?
-    };
-    from_wsp(&text).map_err(err)
-}
-
-pub(super) fn read_path(path: &str) -> Result<Net, String> {
-    let text = read_text(&confined(path)?)?;
-    from_wsp(&text).map_err(err)
-}
-
-pub(super) fn required_oracle(args: &Value) -> Result<Oracle, String> {
-    let value = args
-        .get("oracle")
-        .ok_or_else(|| "需要 oracle".to_string())?;
-    wire::oracle_from_value(value).map_err(err)
-}
-
-pub(super) fn optional_oracle(args: &Value) -> Result<Option<Oracle>, String> {
-    args.get("oracle")
-        .map(|value| wire::oracle_from_value(value).map_err(err))
-        .transpose()
+        read_text(&confined(raw)?)
+    }
 }
 
 pub(super) fn flag(args: &Value, name: &str) -> bool {
