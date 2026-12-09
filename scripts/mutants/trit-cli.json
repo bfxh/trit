@@ -405,7 +405,7 @@
     "old": "        match COMPANIONS.get(moduli.len() - 1) {",
     "new": "        match COMPANIONS.get(0) {",
     "pkg": "trit-cli",
-    "filter": "seven_moduli_are_the_ceiling"
+    "filter": "eight_moduli_are_the_ceiling"
   },
   {
     "name": "auto/multi: 第四个模数和第三个重复",
@@ -413,7 +413,7 @@
     "old": "    2305843009213693967,",
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
-    "filter": "seven_moduli_are_the_ceiling"
+    "filter": "eight_moduli_are_the_ceiling"
   },
   {
     "name": "schema: 认不出的格式版本也放行",
@@ -454,6 +454,14 @@
     "new": "    2305843009213694009,",
     "pkg": "trit-cli",
     "filter": "auto_escalates_to_seven_moduli"
+  },
+  {
+    "name": "auto/multi: 第八个模数与第七个重复，八模就补不上",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213694087,",
+    "new": "    2305843009213694017,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_eight_moduli"
   },
   {
     "name": "modn/show: 系数写回十进制，编码白做",
