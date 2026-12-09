@@ -196,6 +196,27 @@ fn seq_matches_sequential_application_and_is_atomic() {
 }
 
 #[test]
+fn nested_seq_is_associative_on_network_effect() {
+    let before = three_layer_net();
+    let left_text = "seq (seq (swap-adjacent-row 0 1) (negate-row 0 2)) (set-scale 0 0 4.0)";
+    let right_text = "seq (swap-adjacent-row 0 1) (seq (negate-row 0 2) (set-scale 0 0 4.0))";
+
+    let mut left = before.clone();
+    GaugeRule::parse(left_text)
+        .unwrap()
+        .apply(&mut left)
+        .unwrap();
+    let mut right = before.clone();
+    GaugeRule::parse(right_text)
+        .unwrap()
+        .apply(&mut right)
+        .unwrap();
+
+    assert_eq!(left, right);
+    assert_forward_eq(&before, &left, 3);
+}
+
+#[test]
 fn repeated_structural_rules_round_trip_weights() {
     let before = three_layer_net();
     for text in [

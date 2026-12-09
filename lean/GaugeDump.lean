@@ -36,7 +36,10 @@ def rules : List (String × GaugeRule) :=
     ("negate-row 0 0", .negateRow 0 0),
     ("set-scale 0 0 2.5", .setScale 0 0 (5 / 2 : Rat)),
     ("seq (swap-adjacent 0) (negate-row 0 0)",
-      .seq (.swapAdjacent 0) (.negateRow 0 0)) ]
+      .seq (.swapAdjacent 0) (.negateRow 0 0)),
+    ("seq (seq (swap-adjacent 0) (negate-row 0 0)) (set-scale 0 0 2.5)",
+      .seq (.seq (.swapAdjacent 0) (.negateRow 0 0))
+        (.setScale 0 0 (5 / 2 : Rat))) ]
 
 end GaugeDump
 

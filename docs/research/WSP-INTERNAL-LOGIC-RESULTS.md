@@ -810,7 +810,7 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   对；`setScale` 在 Lean 不检查正数/有限性，Rust `Patch` 则校验；`Safe` 是 Lean
   命题，Rust `GaugeRule::check` 是可执行结构检查而非等价证明。Rust 解析器支持
   五种原子规则和二元 `seq (r1) (r2)`，但不是任意规则表达式；跨语言锚点是
-  5 条规则 × 9 个输入的固定夹具，另有 XOR / 三层网穷举测试，不是任意网络的
+  6 条规则 × 9 个输入的固定夹具，另有 XOR / 三层网穷举测试，不是任意网络的
   refinement。
-- `cargo test` 当前全绿；本轮新增 `tests/gauge_rule.rs` 8 条，仍不构成对提取器
+- `cargo test` 当前全绿；本轮新增 `tests/gauge_rule.rs` 9 条，仍不构成对提取器
   在大规模上的正确性证明。
