@@ -2,21 +2,25 @@
 trit-formal / WSPGaugeDsl.lean
 
 `WSPPatchDsl` 的规则是坐标级的：`write i t` 的语义是“一个点变成 `t`”，可预测但
-不携带结构含义。本文件抬到结构级：规则直接作用于网络层表，第一条规则是
-**隐藏单元换位**——
+不携带结构含义。本文件抬到结构级：规则直接作用于网络层表。
 
-- 第 `k` 层两个相邻输出单元整行互换（权重、偏置、scale 一起换）；
-- 第 `k+1` 层对应两列互换。
+换位规则有两条：
 
-`WSPGauge.forward_swap_units_at` 已证这在任意前缀/后缀、任意输入上逐位不变。
-本文件把它包成可组合的 `GaugeRule`：`nop` / `swapAdjacent k` / `seq`，并给
-`forward_eq`（规则执行后前向不变）与 `apply_swap_swap`（同一层连换两次回到原网）。
+- `swapAdjacent k`：第 `k` 层前两个输出单元整行互换 + 第 `k+1` 层前两列互换；
+- `swapAdjacentRow k i`：第 `k` 层第 `i`/`i+1` 个单元整行互换 + 第 `k+1` 层对应
+  两列互换。
 
-这不是 Rust 侧解析器，也没有覆盖 scale / 行取反 / tile；它只证明“结构级
-换位规则”的语义与组合，作为结构 DSL 的第一块。
+`WSPGauge.forward_swap_units_at` / `WSPGaugeRow.forward_swap_units_row_at` 已证
+这在任意前缀/后缀、任意输入上逐位不变。另有 `setScale`：只改 f32 读数的 scale，
+三值前向恒等。本文件把它们包成可组合的 `GaugeRule`：`nop` / `swapAdjacent` /
+`swapAdjacentRow` / `setScale` / `seq`，并给 `forward_eq`（规则执行后前向不变）与
+`apply_swap_swap`（前两个单元连换两次回到原网）。
+
+这不是 Rust 侧解析器，也没有覆盖 `SetBias` / `NegateRow` / `SetTile`；它只证明
+结构级换位与 scale 规则的语义和组合，作为结构 DSL 的第一块。
 -/
 
-import TritFormal.WSPGauge
+import TritFormal.WSPGaugeRow
 
 namespace TritFormal
 namespace WSP
@@ -56,7 +60,53 @@ theorem swapAdjacentAt_prefix_involutive (pre post : List Layer) (L0 L1 : Layer)
   rw [swapAdjacentAt_prefix pre post L0.swapRowsAdj L1.swapColsAdj]
   rw [Layer.swapRowsAdj_involutive, Layer.swapColsAdj_involutive]
 
-/-! ## 2. 规则与语义 -/
+/-- 在第 `layer` 层把第 `row` / `row+1` 个单元换位。 -/
+def swapAdjacentRowAt : Nat → Nat → List Layer → List Layer
+  | 0, _, [] => []
+  | 0, _, [l] => [l]
+  | 0, row, l0 :: l1 :: rest =>
+      l0.swapRowsAtAdj row :: l1.swapColsAtAdj row :: rest
+  | Nat.succ _, _, [] => []
+  | n + 1, row, l :: ls => l :: swapAdjacentRowAt n row ls
+
+/-- `k+1` 的展开式。 -/
+theorem swapAdjacentRowAt_succ_cons (n row : Nat) (l : Layer) (ls : List Layer) :
+    swapAdjacentRowAt (n + 1) row (l :: ls)
+      = l :: swapAdjacentRowAt n row ls := rfl
+
+/-- 在任意前后缀中，第 `pre.length` 层的第 `row` 个位置换位只动两层。 -/
+theorem swapAdjacentRowAt_prefix (pre post : List Layer) (L0 L1 : Layer) (row : Nat) :
+    swapAdjacentRowAt pre.length row (pre ++ L0 :: L1 :: post)
+      = pre ++ L0.swapRowsAtAdj row :: L1.swapColsAtAdj row :: post := by
+  induction pre with
+  | nil => rfl
+  | cons l pre ih =>
+      simp only [List.length_cons, List.cons_append]
+      rw [swapAdjacentRowAt_succ_cons]
+      rw [ih]
+
+/-! ## 2. scale 规则与规则组合 -/
+
+/-- 把第 `layer` 层第 `row` 个 scale 改成 `value`；越界时原样返回。 -/
+def setScaleAt : List Layer → Nat → Nat → Rat → List Layer
+  | [], _, _, _ => []
+  | l :: ls, 0, row, value => { l with s := l.s.set row value } :: ls
+  | l :: ls, n + 1, row, value => l :: setScaleAt ls n row value
+
+/-- scale 不出现在 `Layer.act` 里，所以改 scale 不改任意输入上的前向。 -/
+theorem forwardLayers_setScaleAt (ls : List Layer) (layer row : Nat) (value : Rat)
+    (x : List Trit) :
+    forwardLayers (setScaleAt ls layer row value) x = forwardLayers ls x := by
+  induction ls generalizing layer x with
+  | nil => rfl
+  | cons l ls ih =>
+      cases layer with
+      | zero =>
+          simp only [setScaleAt, forwardLayers]
+          rw [Layer.act_scale_indep]
+      | succ n =>
+          simp only [setScaleAt, forwardLayers]
+          rw [ih n (l.act x)]
 
 /-- 结构级编辑规则。 -/
 inductive GaugeRule where
@@ -64,6 +114,10 @@ inductive GaugeRule where
   | nop
   /-- 在第 `layer` 层交换相邻两个隐藏单元。 -/
   | swapAdjacent (layer : Nat)
+  /-- 在第 `layer` 层交换第 `row` / `row+1` 个隐藏单元。 -/
+  | swapAdjacentRow (layer row : Nat)
+  /-- 把第 `layer` 层第 `row` 个 scale 改成 `value`（只改 f32 读数）。 -/
+  | setScale (layer row : Nat) (value : Rat)
   /-- 先 `first`，再 `second`。 -/
   | seq (first second : GaugeRule)
 
@@ -73,6 +127,10 @@ namespace GaugeRule
 def apply : GaugeRule → Net → Net
   | .nop, n => n
   | .swapAdjacent k, n => { n with layers := swapAdjacentAt k n.layers }
+  | .swapAdjacentRow k row, n =>
+      { n with layers := swapAdjacentRowAt k row n.layers }
+  | .setScale k row value, n =>
+      { n with layers := setScaleAt n.layers k row value }
   | .seq first second, n => second.apply (first.apply n)
 
 /-- 规则可执行的结构前提（按输入 `x` 参数化，因为列数检查要看前缀的实际输出）。 -/
@@ -84,6 +142,15 @@ def Safe : GaugeRule → Net → List Trit → Prop
         pre.length = k ∧
         L0.w.length = L0.b.length ∧
         (∀ row ∈ L1.w, row.length = (L0.act (forwardLayers pre x)).length)
+  | .swapAdjacentRow k row, n, x =>
+      ∃ (pre post : List Layer) (L0 L1 : Layer),
+        n.layers = pre ++ L0 :: L1 :: post ∧
+        pre.length = k ∧
+        L0.w.length = L0.b.length ∧
+        row < L0.w.length ∧
+        (∀ r ∈ L1.w, r.length = (L0.act (forwardLayers pre x)).length) ∧
+        row < (L0.act (forwardLayers pre x)).length
+  | .setScale _ _ _, _, _ => True
   | .seq first second, n, x => first.Safe n x ∧ second.Safe (first.apply n) x
 
 /-- `nop` 是恒等。 -/
@@ -105,6 +172,15 @@ theorem forward_eq (r : GaugeRule) (n : Net) (x : List Trit) (h : r.Safe n x) :
       rw [hlayers, ← hlen]
       simp only [swapAdjacentAt_prefix]
       exact forward_swap_units_at pre post L0 L1 x h0 hrows
+  | swapAdjacentRow k row =>
+      rcases h with ⟨pre, post, L0, L1, hlayers, hlen, h0, hi0, hrows, hi1⟩
+      rw [apply]
+      simp only [Net.forward]
+      rw [hlayers, ← hlen]
+      simp only [swapAdjacentRowAt_prefix]
+      exact forward_swap_units_row_at pre post row L0 L1 x h0 hi0 hrows hi1
+  | setScale layer row value =>
+      simp only [apply, Net.forward, forwardLayers_setScaleAt]
   | seq first second ihFirst ihSecond =>
       rcases h with ⟨hFirst, hSecond⟩
       rw [apply]
@@ -129,6 +205,15 @@ def xorSwapped : Net where
 /-- 规则在 XOR 网上展开成具体的两层换位。 -/
 theorem xorSwap_apply :
     (GaugeRule.swapAdjacent 0).apply xorNet = xorSwapped := by
+  rfl
+
+/-- XOR 网第 0 层第 0 个 scale 改成 1 后的网络。 -/
+def xorScaled : Net where
+  layers := setScaleAt xorNet.layers 0 0 1
+
+/-- scale 规则在 XOR 网上展开成具体的单点改写。 -/
+theorem xorSetScale_apply :
+    (GaugeRule.setScale 0 0 1).apply xorNet = xorScaled := by
   rfl
 
 end GaugeDsl

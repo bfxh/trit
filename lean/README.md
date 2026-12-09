@@ -329,7 +329,8 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `Layer.swapRowsAdj_involutive` / `swapColsAdj_involutive` | 两条边都可逆（回滚逐位还原） | `swap_rows` 对合 |
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
-| WSPGaugeDsl | `GaugeRule.forward_eq` / `GaugeRule.apply_swap_swap` | 结构级 gauge DSL：相邻隐藏单元换位后任意输入前向不变；同一层换两次回到原网 | `forward_swap_units_at` |
+| WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
+| WSPGaugeDsl | `GaugeRule.forward_eq` / `GaugeRule.apply_swap_swap` | 结构级 gauge DSL：换位 / `setScale` 的语义与组合 | `forward_swap_units_at` / `forward_swap_units_row_at` |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -594,33 +595,43 @@ inductive Rule where
 `[propext]`）。`Rule.diffTo` 的精确到达需要源与目标等长；不等长时 `diff`
 只按公共前缀生成补丁，不主张到达。
 
-### 6.5 结构级 gauge DSL：换位规则与组合（2026-12-09）
+### 6.5 结构级 gauge DSL：换位 / scale 规则与组合（2026-12-09）
 
-`WSPGaugeDsl` 把编辑从“坐标 `i` 改成 `t`”抬到“第 `k` 层的前两个隐藏单元换位”：
+`WSPGaugeRow` 先把底层原语从“每层前两个单元”推广到任意第 `i` / `i+1` 个单元：
+`swapTwoAt i l = take i l ++ swapTwo (drop i l)`。`preAct_swapTwoAt` 证明同一个
+位置换位同时作用于权重行与输入时 pre-activation 不变；`Layer.act_swapRowsAtAdj`
+/ `Layer.act_swapColsAtAdj` 给出单层的行交换与列交换；`forward_swap_units_row_at`
+把它们接到任意前缀 / 后缀的两层网络，结论仍是任意输入上的输出逐位不变。
+
+`WSPGaugeDsl` 在这个结构层上定义规则：
 
 ```lean
 inductive GaugeRule where
   | nop
   | swapAdjacent (layer : Nat)
+  | swapAdjacentRow (layer row : Nat)
+  | setScale (layer row : Nat) (value : Rat)
   | seq (first second : GaugeRule)
 ```
 
-`swapAdjacentAt k` 改写第 `k` 层前两行（权重、偏置、scale）与第 `k+1` 层前两列；
-`swapAdjacentAt_prefix` 证明在任意前后缀中它恰好只动这两层。`GaugeRule.Safe` 是
-按输入参数化的结构前提：层表能拆成 `pre ++ L0 :: L1 :: post`、`pre.length = k`、
-`L0` 的行/偏置等长、`L1` 的每行长度等于 `L0` 在前缀输出上的实际长度。
+`swapAdjacent` 是第 `k` 层前两个单元；`swapAdjacentRow` 是第 `k` 层第 `row` /
+`row+1` 个单元；`setScale` 只改第 `k` 层第 `row` 个 scale。`swapAdjacentAt_prefix`
+/ `swapAdjacentRowAt_prefix` 证明换位只动目标两层；`forwardLayers_setScaleAt`
+证明 scale 不出现在 `Layer.act` 里，所以 `setScale` 前向恒等。
 
 主定理 `GaugeRule.forward_eq`：在 `Safe` 前提下，规则执行后**任意输入**上的
-前向输出逐位不变。证明直接复用 `WSPGauge.forward_swap_units_at`，所以任意前缀、
-任意后缀都覆盖。组合性由 `GaugeRule.apply_seq` 和 `forward_eq` 的 `seq` 分支给出；
-`GaugeRule.apply_swap_swap` 证明同一层连换两次逐位回到原网络（换位是对合），
-`xorSwap_apply` 把规则在 `xorNet` 上展开成具体的 `xorLayer0.swapRowsAdj` /
-`xorLayer1.swapColsAdj`。
+前向输出逐位不变。对换位规则，`Safe` 要求层表能拆成 `pre ++ L0 :: L1 :: post`、
+`pre.length = k`、`L0` 的行/偏置等长、目标列在两个位置上都有定义、`L1` 的每行
+长度等于 `L0` 在前缀输出上的实际长度；对 `setScale`，`Safe` 恒真。组合性由
+`apply_seq` 和 `forward_eq` 的 `seq` 分支给出；`GaugeRule.apply_swap_swap` 证明
+同一层前两个单元连换两次逐位回到原网，`xorSwap_apply` / `xorSetScale_apply` 是
+`xorNet` 上的具体展开锚点。
 
-边界：`swapAdjacent` 只动每层**前两个**单元，不是任意 `i`/`i+1` 对；`Safe` 是
-Lean 命题，不是 Rust 侧可执行检查；Rust 的 `SetBias` / `SetScale` / `NegateRow` /
-`SetTile` 还没有结构级规则，也没有 Rust 侧 DSL 解析器或规则级差分锚点。
-本模块的关键定理 `#print axioms` 是 `[propext, Quot.sound]`，无 `Classical.choice`。
+边界：`swapAdjacentRow` 只支持相邻的 `i` / `i+1` 对，不是任意 `i` / `j` 对；
+`setScale` 在 Lean 里不检查正数/有限性，因为三值 `Layer.act` 根本不读 scale；
+`Safe` 是 Lean 命题，不是 Rust 侧可执行检查。Rust 的 `SetBias` / `NegateRow` /
+`SetTile` 还没有结构级规则，也没有 Rust 侧 DSL 解析器或规则级差分锚点。本模块
+关键定理 `#print axioms` 是 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。
@@ -725,11 +736,12 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   侧 DSL 解析器或规则级差分锚点。`Rule.diffTo` 的精确到达以源/目标等长为前提；
   `apply_diffTo` 经 `WSPDiff.diff_spec` 带 `Classical.choice`，不是 choice-free。
   这条 DSL 是“规则语义已证”，不是“任意编辑程序都已验证”。
-- **结构级 gauge DSL 的边界（2026-12-09）**：`WSPGaugeDsl` 只证了“第 `k` 层前两个
-  单元换位 + 第 `k+1` 层前两列换位”的语义不变与对合；不是任意 `i`/`i+1` 单元对，
-  也没有 `SetScale` / `NegateRow` / `SetTile` 的结构级规则。`Safe` 是 Lean 命题，
-  不是 Rust 侧执行前的可判定检查；没有 Rust 规则解析器或规则级差分锚点。
-  这条是“一个结构规则已证”，不是“结构编辑 DSL 已完整”。
+- **结构级 gauge DSL 的边界（2026-12-09）**：`WSPGaugeDsl` 已把换位从“前两个
+  单元”推广到任意第 `i` / `i+1` 个单元，并加入 `setScale`（三值前向恒等）；
+  但仍不是任意 `i` / `j` 对，也没有 `SetBias` / `NegateRow` / `SetTile` 的结构级
+  规则。`setScale` 在 Lean 里不检查正数/有限性；`Safe` 是 Lean 命题，不是 Rust 侧
+  执行前的可判定检查；没有 Rust 规则解析器或规则级差分锚点。这条是“结构规则族
+  已证”，不是“结构编辑 DSL 已完整”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
   「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
   `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数

@@ -1,0 +1,158 @@
+/-
+trit-formal / WSPGaugeRow.lean
+
+`WSPGauge` 的换位原语只作用于每层前两个单元；本文件把它推广到第 `i` / `i+1`
+个单元。核心仍是同一置换同时作用于上一层输出行和下一层输入列：
+`preAct (swapTwoAt i w) (swapTwoAt i x) b = preAct w x b`。
+
+`swapTwoAt i l = take i l ++ swapTwo (drop i l)`：只在第 `i` 个位置做一次相邻
+换位，越界时原样返回。这里先证单层和两层前向，再接到任意前缀/后缀。
+-/
+
+import TritFormal.WSPGauge
+
+namespace TritFormal
+namespace WSP
+
+/-! ## 1. 第 i 个位置的相邻换位 -/
+
+/-- 把列表第 `i` 与 `i+1` 个元素互换；不足两个时原样返回。 -/
+def swapTwoAt (i : Nat) (l : List α) : List α :=
+  List.take i l ++ swapTwo (List.drop i l)
+
+/-- 第 0 个位置就是 `swapTwo`。 -/
+theorem swapTwoAt_zero (l : List α) : swapTwoAt 0 l = swapTwo l := by
+  simp [swapTwoAt]
+
+/-- 第 `n+1` 个位置：保留头，递归到尾部。 -/
+theorem swapTwoAt_succ_cons (n : Nat) (a : α) (l : List α) :
+    swapTwoAt (n + 1) (a :: l) = a :: swapTwoAt n l := by
+  simp [swapTwoAt]
+
+/-- 第 `i` 个位置的换位不改变列表和。 -/
+theorem swapTwoAt_sum (i : Nat) (l : List Int) :
+    (swapTwoAt i l).sum = l.sum := by
+  rw [swapTwoAt, List.sum_append, swapTwo_sum, ← List.sum_append]
+  rw [List.take_append_drop]
+
+/-- 两个等长列表，同一个位置换位后，`zipWith` 只是把结果也换位。 -/
+theorem zipWith_swapTwoAt_trit (f : Trit → Trit → Int) (i : Nat)
+    {a b : List Trit} (hlen : a.length = b.length) (hi : i < a.length) :
+    List.zipWith f (swapTwoAt i a) (swapTwoAt i b)
+      = swapTwoAt i (List.zipWith f a b) := by
+  induction i generalizing a b with
+  | zero =>
+      simp only [swapTwoAt_zero]
+      exact zipWith_swapTwo_trit f hlen
+  | succ n ih =>
+      cases a with
+      | nil => simp at hi
+      | cons x xs =>
+          cases b with
+          | nil => simp at hlen
+          | cons y ys =>
+              have hlen' : xs.length = ys.length := by simpa using hlen
+              have hi' : n < xs.length := by simpa using hi
+              simp only [swapTwoAt_succ_cons, List.zipWith_cons_cons]
+              rw [ih hlen' hi']
+
+/-- 行列表与偏置列表在同一个位置换位后，`zipWith` 只是把结果也换位。 -/
+theorem zipWith_swapTwoAt_rows (f : List Trit → Trit → Trit) (i : Nat)
+    {a : List (List Trit)} {b : List Trit} (hlen : a.length = b.length)
+    (hi : i < a.length) :
+    List.zipWith f (swapTwoAt i a) (swapTwoAt i b)
+      = swapTwoAt i (List.zipWith f a b) := by
+  induction i generalizing a b with
+  | zero =>
+      simp only [swapTwoAt_zero]
+      exact zipWith_swapTwo_rows f hlen
+  | succ n ih =>
+      cases a with
+      | nil => simp at hi
+      | cons x xs =>
+          cases b with
+          | nil => simp at hlen
+          | cons y ys =>
+              have hlen' : xs.length = ys.length := by simpa using hlen
+              have hi' : n < xs.length := by simpa using hi
+              simp only [swapTwoAt_succ_cons, List.zipWith_cons_cons]
+              rw [ih hlen' hi']
+
+/-- `preAct` 在第 `i` 个位置同时换位后逐值不变。 -/
+theorem preAct_swapTwoAt (i : Nat) (w x : List Trit) (b : Trit)
+    (hlen : w.length = x.length) (hi : i < w.length) :
+    preAct (swapTwoAt i w) (swapTwoAt i x) b = preAct w x b := by
+  unfold preAct
+  rw [zipWith_swapTwoAt_trit (fun a c => a.toInt * c.toInt) i hlen hi,
+    swapTwoAt_sum]
+
+/-! ## 2. 层：第 i 个位置的换位 -/
+
+/-- 交换一层第 `i` / `i+1` 个输出单元：两行权重、偏置、scale 一起换。 -/
+def Layer.swapRowsAtAdj (l : Layer) (i : Nat) : Layer where
+  rows := l.rows
+  cols := l.cols
+  w := swapTwoAt i l.w
+  b := swapTwoAt i l.b
+  s := swapTwoAt i l.s
+
+/-- 交换一层第 `i` / `i+1` 个输入单元（每行的第 `i` / `i+1` 列）。 -/
+def Layer.swapColsAtAdj (l : Layer) (i : Nat) : Layer :=
+  { l with w := l.w.map (fun row => swapTwoAt i row) }
+
+/-- 行换位后，输出只是第 `i` / `i+1` 个位置互换。 -/
+theorem Layer.act_swapRowsAtAdj (l : Layer) (i : Nat) (x : List Trit)
+    (hlen : l.w.length = l.b.length) (hi : i < l.w.length) :
+    (l.swapRowsAtAdj i).act x = swapTwoAt i (l.act x) := by
+  unfold Layer.act Layer.swapRowsAtAdj
+  exact zipWith_swapTwoAt_rows
+    (fun row bias => signOf (preAct row x bias)) i hlen hi
+
+/-- 列换位后，把输入也做同一个换位，输出逐位不变。 -/
+theorem Layer.act_swapColsAtAdj (l : Layer) (i : Nat) (x : List Trit)
+    (hlen : ∀ row ∈ l.w, row.length = x.length) (hi : i < x.length) :
+    (l.swapColsAtAdj i).act (swapTwoAt i x) = l.act x := by
+  unfold Layer.act Layer.swapColsAtAdj
+  rw [List.zipWith_map_left]
+  apply zipWith_ext_mem
+  intro row hrow bias _
+  exact congrArg signOf (preAct_swapTwoAt i row x bias (hlen row hrow) (by
+    rw [hlen row hrow]
+    exact hi))
+
+/-! ## 3. 网络：任意位置的两层换位 -/
+
+/-- **规范自由度 2（任意相邻位置）**：第 `i` / `i+1` 个单元整行互换，同时把
+下一层对应两列互换，则任意输入上的网络输出逐位不变。 -/
+theorem forward_swap_units_row (i : Nat) (L0 L1 : Layer) (x : List Trit)
+    (h0 : L0.w.length = L0.b.length)
+    (hi0 : i < L0.w.length)
+    (hrows : ∀ row ∈ L1.w, row.length = (L0.act x).length)
+    (hi1 : i < (L0.act x).length) :
+    Net.forward ⟨[L0.swapRowsAtAdj i, L1.swapColsAtAdj i]⟩ x
+      = Net.forward ⟨[L0, L1]⟩ x := by
+  simp only [Net.forward_cons, Net.forward_nil]
+  rw [Layer.act_swapRowsAtAdj L0 i x h0 hi0]
+  exact Layer.act_swapColsAtAdj L1 i (L0.act x) hrows hi1
+
+/-- **任意深度版**：第 `k` 层第 `i` / `i+1` 个单元换位，前缀/后缀任意。 -/
+theorem forward_swap_units_row_at (pre post : List Layer) (i : Nat)
+    (L0 L1 : Layer) (x : List Trit)
+    (h0 : L0.w.length = L0.b.length)
+    (hi0 : i < L0.w.length)
+    (hrows : ∀ row ∈ L1.w, row.length = (L0.act (forwardLayers pre x)).length)
+    (hi1 : i < (L0.act (forwardLayers pre x)).length) :
+    forwardLayers (pre ++ L0.swapRowsAtAdj i :: L1.swapColsAtAdj i :: post) x
+      = forwardLayers (pre ++ L0 :: L1 :: post) x := by
+  have e1 : L0.swapRowsAtAdj i :: L1.swapColsAtAdj i :: post
+      = [L0.swapRowsAtAdj i, L1.swapColsAtAdj i] ++ post := rfl
+  have e2 : L0 :: L1 :: post = [L0, L1] ++ post := rfl
+  have hp : forwardLayers [L0.swapRowsAtAdj i, L1.swapColsAtAdj i]
+      (forwardLayers pre x) =
+        forwardLayers [L0, L1] (forwardLayers pre x) :=
+    forward_swap_units_row i L0 L1 (forwardLayers pre x) h0 hi0 hrows hi1
+  rw [forwardLayers_append, forwardLayers_append, e1, e2, forwardLayers_append,
+    forwardLayers_append, hp]
+
+end WSP
+end TritFormal

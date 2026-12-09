@@ -404,10 +404,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `apply_eq_applyAux_patch` 把规则语义接到 `WSPPatch` 事务，`apply_write_same` /
   `apply_write_get?_ne` 给同值保持与单坐标 frame，`apply_diffTo` 给等长时的精确到达；
   只覆盖 `SetTrit`，不含 Rust 的行级 / tile 级 / scale 编辑，也没有 Rust 侧 DSL
-  解析器或规则级差分锚点。结构级另有 `WSPGaugeDsl`：`swapAdjacent k` 把第 `k`
-  层前两行与第 `k+1` 层前两列互换，`GaugeRule.forward_eq` 在 `Safe` 前提下证明
-  任意输入前向不变，`apply_swap_swap` 证明同层换两次回到原网；仍只覆盖前两个
-  单元，不是任意单元对，也没有 Rust 规则解析器。
+  解析器或规则级差分锚点。结构级另有 `WSPGaugeRow` / `WSPGaugeDsl`：
+  `swapTwoAt i` 把第 `i`/`i+1` 个单元换位，`preAct_swapTwoAt` 与
+  `forward_swap_units_row_at` 证明单层和任意前缀/后缀的两层前向不变；
+  `GaugeRule.forward_eq` 在 `Safe` 前提下证明任意输入前向不变，
+  `apply_swap_swap` 证明前两个单元连换两次回到原网；`setScale` 由
+  `forwardLayers_setScaleAt` 给三值前向恒等。仍只支持相邻 `i`/`i+1` 对，
+  不是任意 `i`/`j` 对；`setScale` 不检查正数/有限性，也没有 Rust 规则解析器。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：
