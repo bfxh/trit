@@ -1,5 +1,4 @@
 //! 项表的 SHA-256 摘要：`--cert-digest` 时证书只存摘要，复核重算表再比摘要。
-//!
 //! 摘要把「逐项比对」换成「整表比对」：丢掉出错的项号，仍保留模数级定位；可验证性也从
 //! 「表内容本身」退到「SHA-256 的抗碰撞性」——证书被改一个系数，摘要就对不上。
 
@@ -39,13 +38,13 @@ pub(super) fn table(terms: &[(Term, u64)]) -> String {
     hex(&sha256(&bytes))
 }
 
-/// 证书里 `lhs` 的一项：摘要模式给 SHA-256，否则给完整项表。
+/// 证书里 `lhs` 的一项：摘要模式给「项数:sha256」，否则给完整项表。
 pub(super) fn lhs_item(poly: &ModPoly, digest_mode: bool) -> Value {
-    if digest_mode {
-        table(&terms_table(poly)).into()
-    } else {
-        terms_json(poly)
+    if !digest_mode {
+        return terms_json(poly);
     }
+    let terms = terms_table(poly);
+    format!("{}:{}", terms.len(), table(&terms)).into()
 }
 
 /// 声明表形态：只有摘要模式才写，完整表的证书一个字不加。

@@ -6,7 +6,7 @@ use anyhow::{Result, bail};
 use serde_json::Value;
 use trit_mdd::ModPoly;
 
-use super::cert_multi::digest_check::{declares, matches, validate};
+use super::digest_check::{declares, matches, validate};
 use super::table::{parse_table, terms_table};
 
 pub(super) fn verify(

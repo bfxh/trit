@@ -3,9 +3,9 @@
 use anyhow::{Result, bail};
 use serde_json::Value;
 
+use super::super::digest_check::{declares, matches, validate};
 use super::super::multi::parallel::judge_all;
 use super::super::table::{parse_table, terms_table};
-use super::digest_check::{declares, matches, validate};
 use super::moduli::{moduli_at, tables_at};
 use super::tail;
 use crate::output::Format;
