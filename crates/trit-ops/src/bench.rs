@@ -1,14 +1,12 @@
 //! 基准：同一形状下比较 f32 / f16 / Q4_0 / 三值三条内核。
 //!
 //! 所有实现共用同一个自旋池与同一份激活，避免「换个线程模型就赢」的假结论。
-
 use crate::gemv::{Kernel, TernaryMatrix, TryteMatrix};
 use crate::pool::Ptr;
 use crate::shape::{check_gemv_shape, check_q4_shape};
 use crate::simd;
 use crate::trit::Trit;
 use std::time::Instant;
-
 /// 一次测量的结果。
 #[derive(Clone, Debug)]
 pub struct Measurement {
@@ -25,7 +23,6 @@ pub struct Measurement {
     /// 与标量参考的最大绝对误差（正确性证据）。
     pub max_err: f32,
 }
-
 /// f32 权重矩阵向量乘。
 pub fn gemv_f32(w: &[f32], rows: usize, cols: usize, x: &[f32], out: &mut [f32]) {
     check_gemv_shape(w.len(), rows, cols, x.len(), out.len());
@@ -73,7 +70,6 @@ pub fn gemv_q4(w: &[u8], rows: usize, cols: usize, x: &[f32], out: &mut [f32]) {
         }
     });
 }
-
 fn par_rows<F>(out: &mut [f32], f: F)
 where
     F: Fn(*mut f32, usize) + Send + Sync + 'static,
@@ -81,7 +77,6 @@ where
     // SAFETY: out 有 out.len() 个元素，各线程写不同行。
     unsafe { crate::pool::par_rows_mut(out.as_mut_ptr(), out.len(), f) };
 }
-
 /// 把 f32 权重按 Q4_0 打包（每块 32：f16 scale + 16 字节 nibble）。
 pub fn pack_q4(w: &[f32]) -> Vec<u8> {
     let mut out = Vec::with_capacity(w.len() / 32 * 18);
@@ -107,7 +102,6 @@ pub fn pack_q4(w: &[f32]) -> Vec<u8> {
     }
     out
 }
-
 /// f32 -> f16 位模式。
 pub fn to_f16(x: f32) -> u16 {
     let b = x.to_bits();
@@ -122,7 +116,6 @@ pub fn to_f16(x: f32) -> u16 {
         sign | ((e as u16) << 10) | mant
     }
 }
-
 /// 确定性伪随机三值权重。
 pub fn ternary_weights(rows: usize, cols: usize, seed: u64) -> Vec<Vec<Trit>> {
     let mut state = seed | 1;
@@ -140,7 +133,6 @@ pub fn ternary_weights(rows: usize, cols: usize, seed: u64) -> Vec<Vec<Trit>> {
         })
         .collect()
 }
-
 /// 预处理好的基准夹具：权重、激活、参考结果、各精度表示。
 ///
 /// 多轮测量时只建一次，避免把夹具构建时间算进任何一轮。
@@ -155,27 +147,22 @@ struct Prepared {
     rail: TernaryMatrix,
     trytes: TryteMatrix,
 }
-
 fn prepare(rows: usize, cols: usize) -> Prepared {
     let trits = ternary_weights(rows, cols, 0x9E37_79B9_7F4A_7C15);
     let x: Vec<f32> = (0..cols)
         .map(|i| ((i % 29) as f32 - 14.0) * 0.031)
         .collect();
-
     // 参考结果（标量）
     let mut reference = vec![0.0f32; rows];
     for (r, row) in trits.iter().enumerate() {
         reference[r] = row.iter().zip(&x).map(|(t, v)| t.get() as f32 * v).sum();
     }
-
     // 权重按各精度展开
     let f32_w: Vec<f32> = trits.iter().flatten().map(|t| t.get() as f32).collect();
     let f16_w: Vec<u16> = f32_w.iter().map(|v| to_f16(*v)).collect();
     let q4_w = pack_q4(&f32_w);
-
     let rail = TernaryMatrix::from_rows(&trits, cols);
     let trytes = TryteMatrix::from_rows(&trits, cols);
-
     Prepared {
         rows,
         cols,
@@ -188,10 +175,8 @@ fn prepare(rows: usize, cols: usize) -> Prepared {
         trytes,
     }
 }
-
 /// 一个内核的跑法。
 type KernelRun<'a> = Box<dyn FnMut(&mut [f32]) + 'a>;
-
 /// 把全部内核各测一遍（一个「轮次」）。
 ///
 /// `offset` 是内核顺序的轮转起点。只按轮次取中位数并不够：同一轮里顺序固定时，
@@ -207,7 +192,6 @@ fn run_all(p: &Prepared, iters: usize, offset: usize) -> Vec<Measurement> {
     let auto_uses_lut = rows >= crate::gemv::AUTO_LUT_ROWS
         && crate::pool::global().threads() <= crate::gemv::AUTO_LUT_MAX_THREADS;
     let auto_bpp = if auto_uses_lut { 0.2 } else { 0.25 };
-
     let mut kernels: Vec<(&str, f64, KernelRun<'_>)> = vec![
         (
             "f32  (4 B)",
@@ -253,7 +237,6 @@ fn run_all(p: &Prepared, iters: usize, offset: usize) -> Vec<Measurement> {
             }),
         ),
     ];
-
     let n = kernels.len();
     let macs = (rows * cols) as f64;
     let mut slots: Vec<Option<Measurement>> = (0..n).map(|_| None).collect();
@@ -283,13 +266,11 @@ fn run_all(p: &Prepared, iters: usize, offset: usize) -> Vec<Measurement> {
     }
     slots.into_iter().flatten().collect()
 }
-
 /// 在同一形状上跑完全部内核（单轮）。
 pub fn measure(rows: usize, cols: usize, iters: usize) -> Vec<Measurement> {
     let p = prepare(rows, cols);
     run_all(&p, iters, 0)
 }
-
 /// 多轮轮转测量：每轮把所有内核各测一遍，轮间交替。
 ///
 /// **为什么轮转**：顺序测量时，先测的内核拿到的机器状态和后测的不同——
@@ -317,7 +298,6 @@ pub fn measure_rounds(
     }
     median_per_kernel(&per_round, (rows * cols) as f64)
 }
-
 /// 对每个内核取各轮 `ns` 的中位数，并据此重算 GMAC/s 与带宽。
 fn median_per_kernel(rounds: &[Vec<Measurement>], macs: f64) -> Vec<Measurement> {
     let mut out = Vec::new();
@@ -340,7 +320,6 @@ fn median_per_kernel(rounds: &[Vec<Measurement>], macs: f64) -> Vec<Measurement>
     }
     out
 }
-
 /// 某内核各轮 GMAC/s 的最小值与最大值，用来报告波动幅度。
 pub fn round_spread(rounds: &[Vec<Measurement>], k: usize) -> (f64, f64) {
     let mut lo = f64::INFINITY;
@@ -351,7 +330,6 @@ pub fn round_spread(rounds: &[Vec<Measurement>], k: usize) -> (f64, f64) {
     }
     (lo, hi)
 }
-
 /// tryte 两种表粒度的成本分解（单位 ns/次 gemv）。
 pub struct SplitCost {
     /// 整字节表（243 项）建表。
@@ -365,7 +343,6 @@ pub struct SplitCost {
     /// 拆表查表（预计算映射）。
     pub lookup_split_map: f64,
 }
-
 /// 把 tryte 的一次 gemv 拆成「建表」和「查表」两段分别计时，两种表粒度都测。
 ///
 /// **建表用差分法**：`全量 gemv − 只查表 gemv`。直接计时建表会被编译器优化掉
@@ -380,14 +357,12 @@ pub fn tryte_split(rows: usize, cols: usize, iters: usize) -> SplitCost {
         .collect();
     let trytes = TryteMatrix::from_rows(&trits, cols);
     let mut out = vec![0.0f32; rows];
-
     // 整字节：全量
     let t = Instant::now();
     for _ in 0..iters {
         trytes.gemv(&x, &mut out);
     }
     let full_whole = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
-
     // 整字节：只查表
     let tables = trytes.build_tables(&x);
     let t = Instant::now();
@@ -395,14 +370,12 @@ pub fn tryte_split(rows: usize, cols: usize, iters: usize) -> SplitCost {
         trytes.gemv_with_tables(&tables, &mut out);
     }
     let lookup_whole = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
-
     // 拆表：全量
     let t = Instant::now();
     for _ in 0..iters {
         trytes.gemv_auto_split(&x, &mut out);
     }
     let full_split = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
-
     // 拆表：只查表
     let tables = trytes.build_tables_split(&x);
     let t = Instant::now();
@@ -410,14 +383,12 @@ pub fn tryte_split(rows: usize, cols: usize, iters: usize) -> SplitCost {
         trytes.gemv_with_split_tables(&tables, &mut out);
     }
     let lookup_split = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
-
     // 拆表：只查表（映射）
     let t = Instant::now();
     for _ in 0..iters {
         trytes.gemv_with_split_tables_map(&tables, &mut out);
     }
     let lookup_split_map = t.elapsed().as_secs_f64() * 1e9 / iters as f64;
-
     SplitCost {
         build_whole: (full_whole - lookup_whole).max(0.0),
         lookup_whole,
@@ -426,7 +397,6 @@ pub fn tryte_split(rows: usize, cols: usize, iters: usize) -> SplitCost {
         lookup_split_map,
     }
 }
-
 /// 拆表查表的两种实现逐轮配对：`% 9` / `/ 9` vs 预计算 243 项映射。
 ///
 /// 每轮交替先后顺序（奇数轮 A→B，偶数轮 B→A），把顺序偏差摊到两边。
@@ -440,14 +410,12 @@ pub fn tryte_split_lookup(
     let p = prepare(rows, cols);
     let tables = p.trytes.build_tables_split(&p.x);
     let mut out = vec![0.0f32; rows];
-
     // 先验证两种写法逐位一致；不一致时后面所有读数都没意义。
     let mut o_div = vec![0.0f32; rows];
     let mut o_map = vec![0.0f32; rows];
     p.trytes.gemv_with_split_tables(&tables, &mut o_div);
     p.trytes.gemv_with_split_tables_map(&tables, &mut o_map);
     assert_eq!(o_div, o_map, "映射表与 %9//9 结果必须逐位一致");
-
     let time_one = |iters: usize, out: &mut [f32], f: &mut dyn FnMut(&mut [f32])| {
         let t = Instant::now();
         for _ in 0..iters {
@@ -455,7 +423,6 @@ pub fn tryte_split_lookup(
         }
         t.elapsed().as_secs_f64() * 1e9 / iters as f64
     };
-
     let rounds = rounds.max(1);
     let mut divmod_ns = Vec::with_capacity(rounds);
     let mut map_ns = Vec::with_capacity(rounds);
@@ -477,7 +444,6 @@ pub fn tryte_split_lookup(
     }
     (divmod_ns, map_ns)
 }
-
 /// 掩码内核行阻塞的配对测量：单行 vs 两行共享 `x`。
 ///
 /// 每轮交替先后顺序；先断言两者输出逐位一致，否则读数没有意义。
@@ -489,7 +455,6 @@ pub fn mask_pair(rows: usize, cols: usize, iters: usize, rounds: usize) -> (Vec<
     p.rail.gemv_mask_single(&p.x, &mut single_out);
     p.rail.gemv_mask(&p.x, &mut pair_out);
     assert_eq!(single_out, pair_out, "两行共享 x 必须与单行逐位一致");
-
     let time_one = |iters: usize, out: &mut [f32], f: &mut dyn FnMut(&mut [f32])| {
         let t = Instant::now();
         for _ in 0..iters {
@@ -497,7 +462,6 @@ pub fn mask_pair(rows: usize, cols: usize, iters: usize, rounds: usize) -> (Vec<
         }
         t.elapsed().as_secs_f64() * 1e9 / iters as f64
     };
-
     let rounds = rounds.max(1);
     let mut single_ns = Vec::with_capacity(rounds);
     let mut pair_ns = Vec::with_capacity(rounds);
@@ -519,7 +483,6 @@ pub fn mask_pair(rows: usize, cols: usize, iters: usize, rounds: usize) -> (Vec<
     }
     (single_ns, pair_ns)
 }
-
 /// 把结果排成表。
 pub fn format_table(results: &[Measurement]) -> String {
     let base = results.first().map(|m| m.ns).unwrap_or(1.0);

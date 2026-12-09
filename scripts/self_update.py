@@ -106,6 +106,7 @@ GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
                 "model_status.py", "claims_evidence.py", "secret_scan.py",
                 "ci_integrity.py")
 GATE_EXEMPT = {
+    "semantics_drift.py": "CI 传 --bin target/release/trit 才有读数；审面零参数无法构建/运行",
     # —— CI 只跑它的 `--self-test`（工具自测），它本身不是判定门 ⇒ 没有门读数可对齐 ——
     "autoflow.py": "CI 只跑 --self-test，工具自测不是判定门",
     "deps.py": "CI 只跑 --self-test，工具自测不是判定门",

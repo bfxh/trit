@@ -34,7 +34,7 @@
 - 所有 schema 都是 `additionalProperties: false`，未知字段直接报
   `invalid_arguments`，`details.violations` 给 `path / expected / got / message`（最多 8 条）。
 
-这是**子集**，不是完整 JSON Schema：不支持 `oneOf` / `pattern` / 嵌套组合。够覆盖本仓
+这是**子集**，不是完整 JSON Schema：未覆盖 `oneOf` / `pattern` / 嵌套组合。够覆盖本仓
 22 个工具，新增工具时应同步 `validate.rs` 支持的集合。
 
 ### 2. 状态门
@@ -87,7 +87,7 @@
 
 这条规则直接由合同测试 `verification_refuses_to_call_mismatch_ok` 钉住：XOR 网络配
 AND oracle 时 `exact=false`、`verification.ok=false`，不会出现“验证块存在但行为是错的”。
-`wsp_repair` 的 `found=false` 同样是 `ok=false`；没找到补丁不等于修复已验证。
+`wsp_repair` 的 `found=false` 同样是 `ok=false`；没找到补丁不等于修复已确认。
 `wsp_rebase` 的 `rejected=true` 表示冲突整体放弃、target 未变，`ok=true` 但明确带
 `rejected=true`，不要把它读成“重放成功”。
 
@@ -141,7 +141,7 @@ AND oracle 时 `exact=false`、`verification.ok=false`，不会出现“验证�
 `oracle_ref`、`expect_state`、验证层级、token 预算、错误码分支。模型只需在会话开始
 读一次，不必每轮重复系统提示。
 
-协议版本支持 `2024-11-05` 与 `2025-06-18`；请求不支持的版本时回默认版本，不报错。
+协议版本接受 `2024-11-05` 与 `2025-06-18`；请求未覆盖的版本时回默认版本，不报错。
 
 ### tools/list
 
@@ -175,7 +175,7 @@ AND oracle 时 `exact=false`、`verification.ok=false`，不会出现“验证�
 ### 输出预算
 
 `_meta.usage` 给 `bytes` 与 `tokens_est`（ASCII 4 字符 / token，非 ASCII 1 字符 / token）。
-产出工具支持 `inline_artifact=false`；超过 `TRIT_MCP_MAX_INLINE_BYTES`（默认 256 KiB）
+产出工具接受 `inline_artifact=false`；超过 `TRIT_MCP_MAX_INLINE_BYTES`（默认 256 KiB）
 自动移除内联字段，保留 `artifact_ref`、`artifact_bytes`、`artifact_omitted=true` 和提示。
 
 这是**粗估**，不是 tokenizer 精算；用途是比较两次调用谁更贵，不是计费。

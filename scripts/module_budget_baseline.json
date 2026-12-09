@@ -308,7 +308,11 @@
     },
     {
       "file": "crates/trit-build/src/direct/emit/format.rs",
-      "lines": 22
+      "lines": 19
+    },
+    {
+      "file": "crates/trit-build/src/direct/emit/format/slot.rs",
+      "lines": 9
     },
     {
       "file": "crates/trit-build/src/direct/emit/format/table.rs",
@@ -556,7 +560,7 @@
     },
     {
       "file": "crates/trit-build/src/direct/fold/simplify/xor2/tests.rs",
-      "lines": 129
+      "lines": 126
     },
     {
       "file": "crates/trit-build/src/direct/fold/tests.rs",
@@ -4304,11 +4308,11 @@
     },
     {
       "file": "crates/trit-ops/src/bench.rs",
-      "lines": 515
+      "lines": 506
     },
     {
       "file": "crates/trit-ops/src/bin/bench.rs",
-      "lines": 373
+      "lines": 369
     },
     {
       "file": "crates/trit-ops/src/bin/scorecard.rs",
@@ -4328,7 +4332,7 @@
     },
     {
       "file": "crates/trit-ops/src/gemv.rs",
-      "lines": 774
+      "lines": 725
     },
     {
       "file": "crates/trit-ops/src/gf3.rs",
@@ -8196,7 +8200,7 @@
     },
     {
       "file": "crates/trit-wspace/src/eval.rs",
-      "lines": 665
+      "lines": 664
     },
     {
       "file": "crates/trit-wspace/src/explain.rs",
@@ -8284,7 +8288,7 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/validate.rs",
-      "lines": 316
+      "lines": 303
     },
     {
       "file": "crates/trit-wspace/src/mcp/verify.rs",

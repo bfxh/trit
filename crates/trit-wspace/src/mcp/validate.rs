@@ -78,15 +78,15 @@ pub(crate) fn validate(schema: &Value, args: &Value) -> Result<(), ToolError> {
                 ));
             }
         }
-        if let Some(artifact) = args.get("artifact").and_then(Value::as_str) {
-            if artifact.trim().is_empty() {
-                violations.push(Violation::new(
-                    "artifact",
-                    "非空字符串",
-                    "空串",
-                    "artifact 为空；传 WSP1 文本、文件路径或 artifact_ref",
-                ));
-            }
+        if let Some(artifact) = args.get("artifact").and_then(Value::as_str)
+            && artifact.trim().is_empty()
+        {
+            violations.push(Violation::new(
+                "artifact",
+                "非空字符串",
+                "空串",
+                "artifact 为空；传 WSP1 文本、文件路径或 artifact_ref",
+            ));
         }
     }
     if violations.is_empty() {
@@ -124,88 +124,83 @@ fn validate_value(
     if depth > 6 || violations.len() >= 32 {
         return;
     }
-    if let Some(expected) = schema.get("type").and_then(Value::as_str) {
-        if !matches_type(expected, value) {
-            violations.push(Violation::new(
-                display_path(path),
-                expected,
-                json_type(value),
-                format!("需要 {expected}，实际是 {}", json_type(value)),
-            ));
-            return;
-        }
+    if let Some(expected) = schema.get("type").and_then(Value::as_str)
+        && !matches_type(expected, value)
+    {
+        violations.push(Violation::new(
+            display_path(path),
+            expected,
+            json_type(value),
+            format!("需要 {expected}，实际是 {}", json_type(value)),
+        ));
+        return;
     }
-    if let Some(allowed) = schema.get("enum").and_then(Value::as_array) {
-        if !allowed.iter().any(|item| item == value) {
-            let expected = allowed.iter().map(compact).collect::<Vec<_>>().join(" | ");
-            violations.push(Violation::new(
-                display_path(path),
-                expected,
-                compact(value),
-                "取值不在枚举内",
-            ));
-        }
+    if let Some(allowed) = schema.get("enum").and_then(Value::as_array)
+        && !allowed.iter().any(|item| item == value)
+    {
+        let expected = allowed.iter().map(compact).collect::<Vec<_>>().join(" | ");
+        violations.push(Violation::new(
+            display_path(path),
+            expected,
+            compact(value),
+            "取值不在枚举内",
+        ));
     }
-    if let Some(minimum) = schema.get("minimum").and_then(Value::as_f64) {
-        if let Some(number) = value.as_f64() {
-            if number < minimum {
-                violations.push(Violation::new(
-                    display_path(path),
-                    format!(">= {minimum}"),
-                    compact(value),
-                    format!("小于下限 {minimum}"),
-                ));
-            }
-        }
+    if let Some(minimum) = schema.get("minimum").and_then(Value::as_f64)
+        && let Some(number) = value.as_f64()
+        && number < minimum
+    {
+        violations.push(Violation::new(
+            display_path(path),
+            format!(">= {minimum}"),
+            compact(value),
+            format!("小于下限 {minimum}"),
+        ));
     }
-    if let Some(maximum) = schema.get("maximum").and_then(Value::as_f64) {
-        if let Some(number) = value.as_f64() {
-            if number > maximum {
-                violations.push(Violation::new(
-                    display_path(path),
-                    format!("<= {maximum}"),
-                    compact(value),
-                    format!("超过上限 {maximum}"),
-                ));
-            }
-        }
+    if let Some(maximum) = schema.get("maximum").and_then(Value::as_f64)
+        && let Some(number) = value.as_f64()
+        && number > maximum
+    {
+        violations.push(Violation::new(
+            display_path(path),
+            format!("<= {maximum}"),
+            compact(value),
+            format!("超过上限 {maximum}"),
+        ));
     }
-    if let Some(maximum) = schema.get("exclusiveMaximum").and_then(Value::as_f64) {
-        if let Some(number) = value.as_f64() {
-            if number >= maximum {
-                violations.push(Violation::new(
-                    display_path(path),
-                    format!("< {maximum}"),
-                    compact(value),
-                    format!("必须严格小于 {maximum}"),
-                ));
-            }
-        }
+    if let Some(maximum) = schema.get("exclusiveMaximum").and_then(Value::as_f64)
+        && let Some(number) = value.as_f64()
+        && number >= maximum
+    {
+        violations.push(Violation::new(
+            display_path(path),
+            format!("< {maximum}"),
+            compact(value),
+            format!("必须严格小于 {maximum}"),
+        ));
     }
-    if let Some(minimum) = schema.get("minLength").and_then(Value::as_u64) {
-        if let Some(text) = value.as_str() {
-            if (text.chars().count() as u64) < minimum {
-                violations.push(Violation::new(
-                    display_path(path),
-                    format!("长度 >= {minimum}"),
-                    format!("长度 {}", text.chars().count()),
-                    "字符串太短",
-                ));
-            }
-        }
+    if let Some(minimum) = schema.get("minLength").and_then(Value::as_u64)
+        && let Some(text) = value.as_str()
+        && (text.chars().count() as u64) < minimum
+    {
+        violations.push(Violation::new(
+            display_path(path),
+            format!("长度 >= {minimum}"),
+            format!("长度 {}", text.chars().count()),
+            "字符串太短",
+        ));
     }
 
-    if let Some(maximum) = schema.get("maxLength").and_then(Value::as_u64) {
-        if let Some(text) = value.as_str() {
-            if (text.chars().count() as u64) > maximum {
-                violations.push(Violation::new(
-                    display_path(path),
-                    format!("长度 <= {maximum}"),
-                    format!("长度 {}", text.chars().count()),
-                    "字符串太长；检查是否把整段文本当成了引用",
-                ));
-            }
-        }
+    if let Some(maximum) = schema.get("maxLength").and_then(Value::as_u64)
+        && let Some(text) = value.as_str()
+        && (text.chars().count() as u64) > maximum
+    {
+        violations.push(Violation::new(
+            display_path(path),
+            format!("长度 <= {maximum}"),
+            format!("长度 {}", text.chars().count()),
+            "字符串太长；检查是否把整段文本当成了引用",
+        ));
     }
     match value {
         Value::Object(map) => {

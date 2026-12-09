@@ -14,22 +14,18 @@
 //! bench --rows 576 --cols 576 --split     # tryte 建表 vs 查表
 //! bench --rows 1024 --cols 576 --split-map --rounds 7   # 拆表查表：%9//9 vs 映射
 //! ```
-
 use std::io::Write;
-
 use trit_ops::bench::{
     Measurement, format_table, mask_pair, measure, measure_rounds, round_spread, tryte_split,
     tryte_split_lookup,
 };
 use trit_ops::pool;
 use trit_ops::shape::{arg_pair, arg_usize};
-
 /// 立即刷出，保证长跑时能看到进展。
 fn emit(line: &str) {
     println!("{line}");
     let _ = std::io::stdout().flush();
 }
-
 /// 轮转测量 + 逐轮打印，返回 (中位数表, 每轮原始数据)。
 fn run_rounds(
     rows: usize,
@@ -54,9 +50,9 @@ fn run_rounds(
     emit("");
     (med, history)
 }
-
 /// 内核名缩写，只为逐轮那行不至于太长。
-fn short_name(name: &str) -> &str {    const KEYS: [(&str, &str); 7] = [
+fn short_name(name: &str) -> &str {
+    const KEYS: [(&str, &str); 7] = [
         ("f32", "f32"),
         ("f16", "f16"),
         ("Q4_0", "q4"),
@@ -72,7 +68,6 @@ fn short_name(name: &str) -> &str {    const KEYS: [(&str, &str); 7] = [
     }
     name
 }
-
 /// 打印中位数表，并在有轮次数据时附上波动区间。
 fn print_median_table(med: &[Measurement], history: &[Vec<Measurement>]) {
     print!("{}", format_table(med));
@@ -90,7 +85,6 @@ fn print_median_table(med: &[Measurement], history: &[Vec<Measurement>]) {
         }
     }
 }
-
 /// 两个内核的逐轮配对比较 + 符号检验。
 fn print_pair(med: &[Measurement], history: &[Vec<Measurement>], a: &str, b: &str) {
     let find = |s: &str| med.iter().position(|m| m.name.contains(s));
@@ -132,7 +126,6 @@ fn print_pair(med: &[Measurement], history: &[Vec<Measurement>], a: &str, b: &st
         history.len()
     ));
 }
-
 /// 默认线程数：逻辑核数的 2/3，夹在 `[4, 16]`。
 ///
 /// 实测（131072×1024 流式、双导轨掩码）：8 线程 111 GMAC/s，14 线程 187，
@@ -144,7 +137,6 @@ fn default_threads() -> usize {
         .unwrap_or(8);
     (cores * 2 / 3).clamp(4, 16)
 }
-
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Err(message) = trit_ops::shape::check_bench_args(&args) {
@@ -157,7 +149,6 @@ fn main() {
         "线程 = {threads}，AVX2 = {}",
         trit_ops::simd::avx2()
     ));
-
     // tryte 建表 vs 查表分解
     if args.iter().any(|a| a == "--split") {
         let (rows, cols) = (
@@ -203,7 +194,6 @@ fn main() {
         ));
         return;
     }
-
     // 拆表查表：%9//9 vs 预计算映射
     if args.iter().any(|a| a == "--split-map") {
         let (rows, cols) = (
@@ -249,7 +239,6 @@ fn main() {
         emit(&format!("符号检验：映射更快的轮数 {wins}/{rounds}"));
         return;
     }
-
     // 掩码内核：单行 vs 两行共享 x
     if args.iter().any(|a| a == "--mask-pair") {
         let (rows, cols) = (
@@ -295,7 +284,6 @@ fn main() {
         emit(&format!("符号检验：两行更快的轮数 {wins}/{rounds}"));
         return;
     }
-
     if args.iter().any(|a| a == "--stream") {
         // 1.34 亿参数一次性过一遍：工作集远大于缓存，测的是内存墙。
         // 必须轮转：顺序测量时位置不同的同一段代码读数能差 25%
@@ -310,7 +298,6 @@ fn main() {
         print_median_table(&med, &history);
         return;
     }
-
     if let (Some(rows), Some(cols)) = (arg_usize(&args, "--rows"), arg_usize(&args, "--cols")) {
         let iters = arg_usize(&args, "--iters").unwrap_or(200);
         let rounds = arg_usize(&args, "--rounds").unwrap_or(1);
@@ -327,7 +314,6 @@ fn main() {
         }
         return;
     }
-
     // SmolLM2-135M：576 维、ff=1536、9/3 头、vocab=49152、30 层
     let shapes: [(&str, usize, usize, usize); 5] = [
         ("q/o 投影", 576, 576, 60),
@@ -337,7 +323,6 @@ fn main() {
         ("输出层", 49152, 576, 1),
     ];
     let rounds = arg_usize(&args, "--rounds").unwrap_or(1);
-
     let mut per_shape = Vec::new();
     for (name, rows, cols, count) in shapes {
         let macs = (rows * cols) as f64;
@@ -355,7 +340,6 @@ fn main() {
             per_shape.push((count, res));
         }
     }
-
     // 汇总：把每个形状的耗时按每 token 次数加权
     emit("\n=== 端到端折算（SmolLM2-135M decode，134.5M MAC/token）");
     let kernels = per_shape[0].1.len();
