@@ -564,6 +564,28 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 `apply_write_get?_ne` 只有 `[propext]`。这是“规则语义已证”，不是
 “任意编辑程序都已验证”。
 
+### 10.8 结构级 gauge DSL：换位规则的语义与组合
+
+`WSPGaugeDsl` 把上一节的坐标级规则抬到结构级：
+
+| 规则 | 作用 | 已证结论 |
+|---|---|---|
+| `nop` | 不改 | `apply_nop`：恒等 |
+| `swapAdjacent k` | 第 `k` 层前两行 + 第 `k+1` 层前两列互换 | `forward_eq`：任意输入上输出逐位不变 |
+| `seq r₁ r₂` | 先 `r₁` 后 `r₂` | `apply_seq` + `forward_eq` 的 `seq` 分支 |
+
+`swapAdjacentAt_prefix` 证明换位在任意前后缀中只动 `L0` / `L1` 两层；
+`GaugeRule.Safe` 是参数化前提（可拆成 `pre ++ L0 :: L1 :: post`、`pre.length = k`、
+行/偏置等长、下一层列数等于前缀实际输出长度）。`GaugeRule.forward_eq` 在这些前提
+下复用 `WSPGauge.forward_swap_units_at`，给出任意前缀/后缀的语义不变；
+`GaugeRule.apply_swap_swap` 证明同层换两次回到原网；`xorSwap_apply` 是 XOR 夹具
+上的具体展开锚点。关键定理 `#print axioms` 为 `[propext, Quot.sound]`，无
+`Classical.choice`。
+
+边界：只覆盖每层前两个单元的换位，不是任意 `i`/`i+1` 对；`Safe` 是 Lean 命题，
+不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规则级差分锚点。`SetBias` /
+`SetScale` / `NegateRow` / `SetTile` 等结构级规则仍未建模。
+
 ## 11. 状态爆炸预算
 
 `--budget` 用编译器的 `parity` 程序扫 `max_len = 1..=6`：
@@ -715,4 +737,7 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进模型，
   也没有 Rust 侧规则解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
   `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已验证”。
+- **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 只证了第 `k` 层前两个单元换位 +
+  第 `k+1` 层前两列的语义不变与对合，不是任意单元对；`Safe` 是 Lean 命题而非
+  Rust 可执行检查，也没有 Rust 规则解析或规则级差分锚点。
 - `cargo test` 当前 28 条；仍不构成对提取器在大规模上的正确性证明。

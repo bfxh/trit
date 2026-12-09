@@ -18,6 +18,7 @@ import TritFormal.WSPPatch
 import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
 import TritFormal.WSPPatchDsl
+import TritFormal.WSPGaugeDsl
 import TritFormal.WSPRepair
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
@@ -65,6 +66,7 @@ TritFormal
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
 ├── TritFormal.WSP       权重空间编程语义（对应 trit-wspace::net 的前向）
 ├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
+├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（相邻单元换位的语义与组合）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
