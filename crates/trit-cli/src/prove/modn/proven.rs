@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use super::super::{ProveArgs, base_json};
-use super::{ModJudged, digest};
+use super::ModJudged;
 
 pub(super) fn render(
     left: &str,
@@ -25,15 +25,10 @@ pub(super) fn render(
     json["degree_bound"] = json!(judged.need);
     json["verdict"] = json!("proven");
     json["strength"] = json!(if bound.is_some() { "integer" } else { "modn" });
-    json["certificate"] = json!({
-        "kind": "modn-expansion",
-        "modulus": judged.modulus,
-        "form": if judged.rational { "cross" } else { "direct" },
-        "coeff_order": "low-to-high",
-        "integer_bound": bound,
-        "lhs": digest::lhs_item(lhs, opts.cert_digest),
-    });
-    digest::mark(&mut json["certificate"], opts.cert_digest);
+    let form = if judged.rational { "cross" } else { "direct" };
+    json["certificate"] =
+        super::cert_build::expansion(judged.modulus, form, lhs, None, opts.cert_digest);
+    json["certificate"]["integer_bound"] = json!(bound);
     let text = super::proven_text::body(left, right, &backend, lhs, judged);
     Ok((json, text))
 }

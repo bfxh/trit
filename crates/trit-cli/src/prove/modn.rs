@@ -5,11 +5,11 @@
 //! 128 位以外，见 `multi`。
 //! 除法按交叉相乘归约：`a/b ≡ c/d` 判 `a*d ≡ c*b`。这是**充分**条件——证的是有理
 //! 函数恒等，不保证分母不为零处有定义；合数模下有零因子，交叉相乘也不是必要条件。
-//! 证书 `kind` 是 `modn-expansion` 而非 `expansion`，否则 `--check` 分不清一张系数
-//! 表是模 `n` 的还是整数展开的；多模数是 `modn-multi`，表按模数顺序排成数组。
+//! 证书 `kind` 是 `modn-expansion` 而非 `expansion`：`--check` 靠它区分模表与整数表；多模是 `modn-multi`，表按模数序排成数组。
 mod ast;
 mod b64;
 mod cert;
+mod cert_build;
 mod cert_lhs;
 mod cert_multi;
 mod digest;
@@ -26,8 +26,8 @@ mod verdict;
 pub(crate) mod wide;
 mod width;
 
-pub(crate) use cert::check_modn;
 pub(crate) use judge::judge;
 pub(crate) use run::run_mod;
 pub(super) use show::{describe, terms_json};
 pub(in crate::prove) use verdict::{ModJudged, ModVerdict};
+pub(crate) use {cert::check_modn, cert_build::expansion};

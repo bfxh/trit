@@ -92,14 +92,13 @@ pub(crate) fn emit_degraded(
     json["verdict"] = json!("proven");
     json["strength"] = json!("modn");
     json["route"] = json!("auto");
-    json["certificate"] = json!({
-        "kind": "modn-expansion",
-        "modulus": screened.modulus,
-        "form": if screened.rational { "cross" } else { "direct" },
-        "coeff_order": "low-to-high",
-        "lhs": modn::terms_json(lhs),
-        "rhs": modn::terms_json(rhs),
-    });
+    json["certificate"] = modn::expansion(
+        screened.modulus,
+        if screened.rational { "cross" } else { "direct" },
+        lhs,
+        Some(rhs),
+        opts.cert_digest,
+    );
     let mut text = String::new();
     let _ = writeln!(text, "模 n 下证成：{left} ≡ {right}");
     let _ = writeln!(

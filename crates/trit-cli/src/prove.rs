@@ -1,5 +1,4 @@
 //! `prove` 子命令：多项式恒等式判定与可复核证书。
-//!
 //! 六个后端（`gf3` / `gf2` / `z` / `modn` / `witness` / `auto`）共用一套输入语法与证书
 //! schema；不指定后端时走自动流水线：赋值反例 → 模 `n` 预筛 → 整数展开 → 溢出降级。
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
@@ -20,6 +19,7 @@ use crate::output::Format;
 
 mod ast;
 mod auto;
+mod cert_note;
 mod check;
 mod cli;
 mod emit_out;
