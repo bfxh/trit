@@ -377,6 +377,9 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPLogicCompileAny | `compile_steps_lane_read` / `compile_suffix_lane` / `compile_suffix_forward` | **L-D 三件套**：任意前缀 lane 可读；任意 `start ≤ max_len` 重置为任意 `q < k` 后，剩余层输出 = 显式 `runFrom q` 在剩余串上的判决（可干预、可承重） | `compile.rs::compile` |
 | WSPLogicCompileAny | `compile_ignores_suffix` | **负结果（长度边界）**：`max_len ≤ w.length` 时追加任意后缀不改变输出；`compile` 只读前 `max_len` 个符号，不是任意长度 DFA | `compile.rs::compile` |
 | WSPLogicCompileAny | `compile_zero_init_cols` | **负结果（模型/实现分界）**：Lean `max_len=0` 仍构造 0 列层；Rust `Layer::new` 拒绝零列，所以实现侧权重检查从 `max_len=1` 起 | `compile.rs::compile` |
+| WSPLogicCompileExtract | `readStart` / `readAccept` / `readTarget` / `readDfa` | **权重读回**：只读 init / OR / out 三层的偏置与第 0 行/第 `k` 行，恢复起点、接受集和 `k` 行转移表 | `compile.rs::compile` |
+| WSPLogicCompileExtract | `readDfa_compile` / `extractDfa_compile` / `extractDfa_compile_exact` | 读回 `compile d maxLen` = 源 `d` 的归一化版本：起点/接受集逐项相等，缺失 `delta` 补成 `step3 q 0/1`；若 `delta` 已给满 `k` 行则精确等于 `d` | `compile.rs::compile` |
+| WSPLogicCompileExtract | `readDfa_wf` / `readDfa_run_eq` / `extractDfa_wf` / `extractDfa_run_eq` | 读回结果良构；任意二值输入串上 `run` 与源 DFA 一致 | `compile.rs::compile` |
 
 WSP 三条的读法：`signOf_mul_pos` + `act_scale_indep` 合起来是规范自由度 1
 （scale 只在 f32 读数里起作用）；`forward_swap_units` 是自由度 2 的可执行版，
@@ -515,6 +518,38 @@ Lean 在 `max_len=0` 仍构造 0 列层，但 Rust `Layer::new` 拒绝零列，
 DFA×`max_len`、703818 个整数逐位一致），但它不是“任意 DFA 的源码级
 refinement 定理”；固定 4 状态 DFA 的 176 个整数锚点仍保留。`--corpus`
 可传入任意自备 DFA 语料做同一对拍。
+
+### 6.3 从 `compile` 权重读回 DFA（2026-12-09）
+
+`WSPLogicCompileExtract` 补的是 `compile` 的反方向。它不重新训练、不拟合，只按
+`compile` 自己写下的权重位置读数：`readStart` 在 init 层偏置前 `k` 行找唯一
+`.True`；`readAccept` 读 out 层第 0 行前 `k` 列；`readTarget` 在 OR 层前 `k` 行
+找第 `s = q*3+a` 列为 `.True` 的行号。`readDfa` 把三者拼成 `Dfa`，
+`extractDfa d maxLen` 是只给源 `d` 和 `maxLen` 的入口。
+
+主定理 `readDfa_compile` / `extractDfa_compile` 的结论不是 `= d`，而是
+`= { d with delta := normalizedDelta d }`：起点、接受集逐项相等，`delta` 的每个
+状态 `q` 取 `(d.step3 q 0, d.step3 q 1)`。这是 `Dfa.WF` 的口径决定的——
+`WF` 不要求 `delta.length = accept.length`，缺失项在原 `Dfa.step` 里本来就是
+自环 `(q,q)`，所以读回只能恢复到语义等价的归一化转移表。对每个显式给了
+`delta` 的 `d`，归一化版本与原表逐项相同；没有显式 `delta` 的状态则补自环。
+若 `d.delta.length = d.accept.length`（每行都显式给满），
+`extractDfa_compile_exact` 直接给 `extractDfa d maxLen = d`。
+
+`readDfa_wf` / `extractDfa_wf` 证明读回结果仍良构；`readDfa_run_eq` /
+`extractDfa_run_eq` 证明在任意二值输入串（`False`/`True`，不含 `Zero`）上
+`(extractDfa d maxLen).run w = d.run w`。`readDfa_run_eq` 不需要 `w.length ≤ maxLen`：
+读回的是 DFA 本身，不是展开网的前向；`compile` 自身仍只吃 `w.take maxLen`。
+
+边界要说清：第一，`k` 由 `d.accept.length` 传入，不由层表形状反推；当前没有
+`Net → Option Dfa` 的整网自动识别。第二，`maxLen=0` 时 `compile` 只有 init/out
+两层、没有 OR 层；`readDfa` 仍可在分解出的 `compileOr` 子层上构造，但
+`extractDfa d 0` 读的是分解函数而不是实际 `Net` 权重，不能当作 `maxLen=0` 的
+净读回；实际权重里没有可读的非自环转移。Rust `Layer::new` 也拒绝零列。第三，
+`extractDfa_*` 的 `#print axioms` 是 `[propext, Classical.choice, Quot.sound]`，
+不是 choice-free；`WSPLogicCompileAny` 的四类层不变式和 `compile_run_eq` 仍是
+`[propext, Quot.sound]`。第四，这是 Lean 模型层的读回定理，尚无对应的 Rust
+权重级读回差分锚点；`scripts/wsp_compile_refine.py` 仍只比对编译输出，不比对读回。
 
 WSPWire 把线格式接上：`decLayer_encLayer` 是单层载荷的往返（`rest` 原样返回，
 所以能往上层归纳），`decFile_encFile` 是容器层往返。真正钉住实现的是

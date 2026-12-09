@@ -511,6 +511,33 @@ parity / mod3 / paren / four_sources / ends_with_1 / contains_01
 
 `star8` 是最重的一档：9 源需要 8 个常量单元，`max_len = 3` 时 `and_w = 41`。
 
+### 10.6 读回方向：从 `compile` 权重恢复 DFA
+
+`WSPLogicCompileExtract` 只读 `compile` 的三层权重，不调用训练、不拟合：
+
+| 读数 | 位置 | 语义 |
+|---|---|---|
+| `readStart` | `compileInit.b` 前 `k` 行中唯一 `.True` | DFA 起点 |
+| `readAccept` | `compileOut.w` 第 0 行前 `k` 列 | 接受集 |
+| `readTarget` | `compileOr.w` 第 `j` 行第 `q*3+a` 列的 `.True` | `step3 q a = j` |
+| `readDfa` / `extractDfa` | 以上三者 | 读回的 `Dfa` |
+
+关键定理：`readDfa_compile` / `extractDfa_compile` 读回的不是原 `d`，而是
+`{ d with delta := normalizedDelta d }`；`normalizedDelta d` 对每个 `q < k` 取
+`(d.step3 q 0, d.step3 q 1)`。原因不是证明偷懒，而是 `Dfa.WF` 只约束
+`start < accept.length` 与每个显式/缺省 `delta` 目标界内，不要求
+`delta.length = accept.length`；缺失 `delta` 在 `Dfa.step` 里本来走自环
+`(q,q)`，所以归一化是能读到的**最精确**版本。若源 `d` 的 `delta` 已显式给满
+`k` 行，`extractDfa_compile_exact` 进一步给出 `extractDfa d maxLen = d`。
+`readDfa_wf` / `extractDfa_wf` 证明读回仍良构；`readDfa_run_eq` / `extractDfa_run_eq`
+证明任意二值串上 `run` 与源 DFA 一致。
+
+边界：`k` 由 `d.accept.length` 传入，不由层表形状反推；`maxLen=0` 时实际
+`compile` 没有 OR 层，`extractDfa d 0` 读的是分解出的 `compileOr` 子层，不是实际
+`Net` 权重，不能当作 `maxLen=0` 的净读回；`extractDfa_*` 的 `#print axioms` 含
+`Classical.choice`，与 `WSPLogicCompileAny` 的 choice-free 层不变式不同。还没有
+Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输出。
+
 ## 11. 状态爆炸预算
 
 `--budget` 用编译器的 `parity` 程序扫 `max_len = 1..=6`：
@@ -652,4 +679,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   固定 4 状态 DFA 的 176 个整数锚点与 `from_accepts` 抽样锚点仍在。
   负结果 `compile_ignores_suffix` 说明 `compile` 只读前 `max_len` 个符号；
   `compile_zero_init_cols` 说明 Rust 实现拒绝 `max_len=0` 的 0 列层。
+- **读回方向**：`WSPLogicCompileExtract` 的 `readDfa_compile` / `extractDfa_compile`
+  只证到归一化版本 `{ d with delta := normalizedDelta d }`，不是原 `d`；原因是
+  `Dfa.WF` 允许 `delta` 缺项，缺失项在 `step` 里本来走自环。`readDfa_run_eq` /
+  `extractDfa_run_eq` 只覆盖二值输入串。`k` 由调用方按 `d.accept.length` 传入，
+  `maxLen=0` 无 OR 层不能读非自环转移；`extractDfa_*` 依赖 `Classical.choice`；
+  也没有 Rust 权重级读回差分。任何“从任意 `Net` 自动 extract”都不成立。
 - `cargo test` 当前 28 条；仍不构成对提取器在大规模上的正确性证明。

@@ -28,6 +28,11 @@
 > `max_len`：层表拆成 `init :: 每步 [AND, OR] ++ out`，四类层保持
 > `compileLane`，整网输出 = `[d.run (w.take maxLen)]`，并给出 L-C 存在程序与
 > L-D 的前缀可读/后缀可干预桥；长度边界负结果 `compile_ignores_suffix` 另登记。
+> 反方向由 `WSPLogicCompileExtract` 补：只读 init / OR / out 三层权重，
+> `readDfa_compile` / `extractDfa_compile` 读回源 DFA 的归一化版本（缺失 `delta`
+> 补 `step3 q 0/1`），`extractDfa_wf` / `extractDfa_run_eq` 给良构与任意二值串
+> `run` 等价；`k` 由 `d.accept.length` 传入，`maxLen=0` 实际 `Net` 无 OR 层，
+> `extractDfa d 0` 读的是分解出的 `compileOr` 子层，不能读非自环转移。
 > 但仍无 Rust 权重级 refinement，也不是任意长度 DFA。
 > 第四组 `WSPLogicCell` 补另一条执行路径：`compile_cell` 的单步 cell 与
 > `recurrent::run` 的同一组权重复用，3 步串行轨迹/接受都已证，且 3 步轨迹已与
@@ -385,6 +390,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `--corpus` 可对任意自备 DFA 语料复跑。这不是 universal refinement，只是逐实例锚点。另一个负结果是 `compile_zero_init_cols`：
   Lean 在 `max_len=0` 仍构造 0 列层，Rust `Layer::new` 拒绝零列并返回 `Err`，
   所以 Rust 侧检查从 `max_len=1` 起。
+  读回方向已补模型层：`WSPLogicCompileExtract` 的 `readStart` / `readAccept` /
+  `readTarget` / `readDfa` 只读 `compileInit` / `compileOr` / `compileOut` 权重，
+  `readDfa_compile` / `extractDfa_compile` 证明读回 = 源 `d` 的归一化版本
+  （`{ d with delta := normalizedDelta d }`，缺失项补 `step3 q 0/1`），
+  `readDfa_wf` / `extractDfa_wf` 与 `readDfa_run_eq` / `extractDfa_run_eq` 给良构和
+  任意二值串 `run` 等价。口径限制：`k` 由 `d.accept.length` 传入，不由层表形状反推；
+  `maxLen=0` 实际 `Net` 没有 OR 层，`extractDfa d 0` 读的是分解出的 `compileOr`
+  子层，不能读非自环转移；`extractDfa_*` 的 `#print axioms` 含
+  `Classical.choice`（不是 choice-free）。这不是 Rust 权重级读回，也没有对应的
+  `compile_dump` 读回差分；`scripts/wsp_compile_refine.py` 仍只比对编译输出。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

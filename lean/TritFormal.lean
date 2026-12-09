@@ -33,6 +33,7 @@ import TritFormal.WSPLogicCellAccept
 import TritFormal.WSPLogicCellAny
 import TritFormal.WSPLogicCellRefine
 import TritFormal.WSPLogicCompileAny
+import TritFormal.WSPLogicCompileExtract
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -83,6 +84,7 @@ TritFormal
 ├── TritFormal.WSPLogicCellAny  任意 DFA 的 compile_cell 单步 + 条件版任意长度轨迹 + 实际接受桥（choice-free；含 Dfa.WF 良构版）
 ├── TritFormal.WSPLogicCellRefine  固定 4 状态 DFA 的 compile_cell 权重逐位锚点（176 个整数，对拍 Rust `wsp_weights.rs`）
 ├── TritFormal.WSPLogicCompileAny  任意良构 DFA / 任意 `max_len` 的 `compile` 整网 L-C/L-D（含长度边界负结果）
+├── TritFormal.WSPLogicCompileExtract  从 `compile` 的 init / OR / out 三层权重读回 DFA（归一化 `delta`）
 ```
 
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
@@ -134,6 +136,18 @@ choice-free 的 `List.findIdx_lt_length_of_exists` 避开 `List.idxOf_lt_length_
 `compile_zero_init_cols` 另钉住 `max_len=0` 的模型/实现分界：Lean 模型仍构造 0 列层，
 Rust `Layer::new` 拒绝零列，故实现侧权重检查从 `max_len=1` 起。
 仍是 `compile` 模型层，不是 Rust `HashMap` 源码级 refinement。
+
+`TritFormal.WSPLogicCompileExtract` 补反方向：`readStart` / `readAccept` / `readTarget`
+只读 `compileInit` / `compileOr` / `compileOut` 的权重，`readDfa` 拼回起点、接受集和
+`k` 行转移表；`readDfa_compile` 证明读回结果 = 源 `d` 的**归一化版本**（缺失
+`delta` 项补成 `step3 q 0/1`，因为 `Dfa.WF` 不要求 `delta.length = accept.length`），
+`readDfa_wf` / `readDfa_run_eq` 证良构与任意二值串上的 `run` 等价，`extractDfa` 是
+只给 `d` / `maxLen` 的入口；若 `d.delta` 已显式给满 `k` 行，
+`extractDfa_compile_exact` 进一步给 `extractDfa d maxLen = d`。边界：`k` 由
+`d.accept.length` 传入，不由层表形状反推；`maxLen=0` 时实际 `compile` 没有 OR 层，
+`extractDfa d 0` 读的是分解出的 `compileOr` 子层，不是实际 `Net` 权重（Rust
+`Layer::new` 也拒绝零列）。
+这是层表 API 的读回，不是任意 `Net` 自动识别 `k` / `maxLen` 的整网 `extract`。
 
 `TritFormal.WSPLogicCell` 补上另一条执行路径：`compile_cell` 的单步 cell 与
 `recurrent::run` 的同一组权重复用。`parityCell_step` / `mod3Cell_step` 证单步
