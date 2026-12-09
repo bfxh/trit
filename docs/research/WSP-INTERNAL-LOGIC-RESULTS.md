@@ -98,9 +98,12 @@ cargo test --release → 28 passed（当前；早期为 4 条）
 | 起点归一化接受桥 | 通过（`runCellAccept_any_binary_wf_normalized` / `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`：任意良构 `d` 的 cell 接受 = `{ d with start := 0 }.run (w.take (n+1))`；`Dfa.wf_setStart0` 保持良构） |
 | 0 步 cell 接受等价 | 通过（`runCellAccept_zero` 读 `stateBits d.accept.length 0`；`runCellAccept_zero_eq_run` 在 `Dfa.WF` + `d.start = 0` 下等于 `d.run (w.take 0)`；`runCellAccept_zero_normalized` 对任意状态数非空 `d` 改接 `{ d with start := 0 }.run`；`acceptingStartDfa_zero` 是具体例） |
 | cell 侧接受不读 `d.start` | 通过（`runCellAccept_start_irrel`：只依赖状态数、接受表与 delta；改变 `d.start` 不改变读数，对应 Rust 忽略 `Dfa.start`） |
+| 任意良构 DFA / 任意 `max_len` 的展开式 `compile` 整网 L-C | 通过（`WSPLogicCompileAny.lean`：`compile_layers_eq` 拆层表；`compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act` 逐层保持 `compileLane`；`compile_steps_lane` 给任意 `n ≤ max_len` 的前缀状态；`compile_forward_eq` / `compile_run_eq` 给整网输出；`compile_LC_program_exists` 给声明域 `allWords maxLen` 上的显式程序 `P`；全部 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`） |
+| 展开式 `compile` 的 L-D：前缀可读、后缀可干预/可承重 | 通过（`compile_steps_lane_read` 读任意前缀 lane；`compile_suffix_lane` 切出第 `start` 步后的剩余层；`compile_suffix_forward` 在 `start ≤ max_len` 处重置为任意 `q < k` 后，剩余输出 = 显式 `runFrom q` 在剩余串上的判决） |
+| `compile` 的长度边界 | **负结果**：`compile_ignores_suffix`，`max_len ≤ w.length` 时 `compileRun d maxLen (w ++ extra) = compileRun d maxLen w`；只读前 `max_len` 个符号，不是任意长度 DFA |
 | cell ↔ 展开式 `compile` 的固定桥 | 3 步与 4 步通过（`*Cell_trace_eq_compile` / `*Cell_trace_eq_compile4`）；任意长度未证 |
 | 展开式层读数：`Layer.act` 逐行化到 `preAct` | 通过（`WSPLogicCompileReadout.lean`，工具，非桥本身） |
-| 符号计数：只在支撑集上非零的和 | 通过（`sum_range_support`，仍需 `Nodup` 与越界前提；未接到 OR 行） |
+| 符号计数：只在支撑集上非零的和 | 通过（`sum_range_support`；已用于 AND / OR / out 三层的逐行点积和，均带 `Nodup` 与越界前提） |
 | 3 步 cell 轨迹与展开式 `compile` 同步 | 通过（`*Cell_trace_eq_compile`，固定 `max_len=3`） |
 | hidden 对输入是单射 | **否**：15 串只有 8 类（Lean `atLeastTwoOnes_hidden_not_injective`） |
 | 前缀树 Moore 最小化幂等（不是标准最小性判据） | 通过 |
@@ -199,9 +202,37 @@ AND/OR、3 符号 one-hot、End 自环、OR 常量补扇入都与源码同构造
 - L-D：`parityNet3_state_trace` / `mod3Net3_state_trace` ★ 证每步 OR 层前 2/3 个状态位
   = DFA 走完该步后的 one-hot；`parityNet3_intervention_flips` /
   `mod3Net3_intervention_flips` 在最后一步 OR 层改状态位，输出翻转。
-- 边界：只覆盖 `compile` 展开式与 `max_len=3`；`compile_cell` 由 §8.5 单独覆盖，
-  但任意 DFA/任意长度、Lean 模型 = Rust `compile` 的 refinement 都未证。
+- 边界：本模块只覆盖两条固定夹具与 `max_len=3`；任意良构 DFA / 任意 `max_len` 的
+  展开式 `compile` 由 §8.4.1 覆盖。仍**未证** Lean 模型 = Rust `compile` 的权重级
+  refinement（Rust 侧只有固定夹具形状/权重锚点与 `from_accepts` 抽样）。
   这是“benchmark 编译 parity 已做”的准确口径，不是编译器通用正确性。
+
+### 8.4.1 任意 DFA / 任意 `max_len` 的展开式 `compile`
+
+`lean/TritFormal/WSPLogicCompileAny.lean` 把 `WSPLogicCompile` 的固定夹具推广到任意
+良构 DFA 和任意 `max_len`，不再依赖 `parity` / `mod3`。
+
+- 层表分解：`compile_layers_eq` 证明 `(compile d maxLen).layers =
+  compileInit :: (每步 [compileAnd, compileOr]) ++ [compileOut]`，为“前 `n` 步”和
+  “从第 `start` 步起”提供 `forwardLayers_append` 切分。
+- 逐层不变式：`compileLane d maxLen q w = stateBits k q ++ encode3 w maxLen ++ 常量真`。
+  `compileInit_act` 从输入读出 `d.start` 的 one-hot；`compileAnd_act` 做状态/符号 AND；
+  `compileOr_act` 按 `delta` 推进；`compileOut_act` 输出接受真值。四类层都按状态段/
+  输入直通段/常量段三支求和，`#print axioms` 均为 `[propext, Quot.sound]`。
+- 整网 L-C：`compile_steps_lane` 给任意 `n ≤ max_len` 的前缀状态；
+  `compile_forward_eq` 证 `Net.forward (compile d maxLen) (encode3 w maxLen) =
+  [if d.run (w.take maxLen) then .True else .False]`；`compile_run_eq` 折成布尔读数；
+  `compile_LC_program_exists` 取 `P = fromAccepts maxLen (fun u => d.run u)`，
+  在声明域 `allWords maxLen` 上给出显式程序存在性。
+- 整网 L-D：`compile_steps_lane_read` 可读任意前缀 lane；`compile_suffix_lane` 切出
+  `start` 后的剩余层；`compile_suffix_forward` 允许在 `start` 处重置为任意 `q < k`，
+  剩余层输出 = 显式 `runFrom q ((w.drop start).take (max_len - start))` 的判决，
+  即可干预、可承重。
+- 负结果（长度边界）：`compile_ignores_suffix`，`max_len ≤ w.length` 时追加任意后缀
+  不改变 `compileRun`；`compile` 只读前 `max_len` 个符号，不是任意长度 DFA。
+- 仍未证：Rust `compile.rs::compile` 对任意 DFA 的权重输出 = Lean `compile` 的
+  refinement 定理；Rust 侧仍只有固定 4 状态 DFA 的 176 个整数锚点和 `from_accepts`
+  抽样锚点。
 
 ### 8.5 `compile_cell` + `recurrent`：串行执行
 
@@ -582,7 +613,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   第二夹具（`WSPLogicXor`）与 benchmark 的 `compile(parity,3)` / `compile(mod3,3)`
   （`WSPLogicCompile`）、`compile_cell` 的任意长度串行（`WSPLogicCell` /
   `WSPLogicCellWords`，含实际 `encode3` 串和 `WSPLogicCellAccept` 的任意步数
-  接受；`WSPLogicCellAny` 单步任意 DFA + 条件版任意长度轨迹 + 二值输入接受桥），但都仍是小规模/固定语言；3-bit 加法器、括号匹配、Tomita #3 都未做。
+  接受；`WSPLogicCellAny` 单步任意 DFA + 条件版任意长度轨迹 + 二值输入接受桥；
+  `WSPLogicCompileAny` 任意良构 DFA / 任意 `max_len` 的展开式 `compile` 整网
+  L-C/L-D），但都仍是模型层/小规模语言；3-bit 加法器、括号匹配、Tomita #3 都未做。
   M0f 另有 10 个程序（§10），但那是编译→提取闭环，不是本案例的泛化。
 - 7 个前缀树状态里哪些是「语言状态」、哪些是「域截断造成的」，目前只靠人工对照；三状态
   DFA 已给出声明域内的正确程序，但“状态命名”仍没有通用判据。
@@ -600,4 +633,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `d.start = 0`，因为被比较的显式 `Dfa.run` 从 `d.start` 起步；benchmark 的
   `from_accepts` 与既有夹具都是 `start = 0`，任意 `start` 对原 `d.run` 的等式未证；
   起点归一化版把目标换成 `{ d with start := 0 }.run` 后覆盖任意良构 `d`。
+- **展开式 `compile` 的通用性边界**：模型层已对任意良构 DFA / 任意 `max_len`
+  证出 L-C/L-D（`WSPLogicCompileAny`），但还没有 Rust `compile.rs::compile`
+  对任意 DFA 的权重级 refinement 定理；Rust 侧只有固定 4 状态 DFA 的 176 个整数
+  锚点和 `from_accepts` 抽样。另负结果 `compile_ignores_suffix` 说明 `compile`
+  只读前 `max_len` 个符号，追加后缀不改变输出，不能当任意长度 DFA。
 - `cargo test` 当前 28 条；仍不构成对提取器在大规模上的正确性证明。

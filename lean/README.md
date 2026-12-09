@@ -371,6 +371,11 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPLogicCellAny | `runCellAccept_zero` / `runCellAccept_zero_eq_run` / `runCellAccept_zero_normalized` / `acceptingStartDfa_zero` | **0 步桥**：`runCellAccept d w 0` 读 `stateBits d.accept.length 0`；`Dfa.WF` + `d.start = 0` 时等于 `d.run (w.take 0)`；`runCellAccept_zero_normalized` 对任意状态数非空的 `d` 把目标换成 `{ d with start := 0 }.run` | `recurrent.rs::run` |
 | WSPLogicCell | `runCellAccept_start_irrel` | **起点无关性**：改变 `d.start` 不改变 `runCellAccept` 的读数；cell 侧只依赖状态数、接受表与 delta，与 Rust 忽略 `Dfa.start` 一致 | `recurrent.rs::run` |
 | WSPLogicCellRefine | `genericCellWeights` | 固定 4 状态 DFA 的 `compileCell` 权重逐位锚点：176 个整数，Rust `wsp_weights.rs` 断言同一串 | `compile.rs::compile_cell` |
+| WSPLogicCompileAny | `compile_layers_eq` / `compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act` | **通用 `compile` 层不变式**：任意良构 DFA、任意 `max_len`，init/AND/OR/out 四类层都精确保持 `compileLane`（状态 one-hot ++ 输入 ++ 常量） | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_steps_lane` / `compile_forward_eq` / `compile_run_eq` | **整网 L-C 主体**：走任意 `n ≤ max_len` 步后的 lane = DFA 前 `n` 步状态；整网输出 = `[d.run (w.take maxLen)]`；布尔读数相等 | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_LC_program_exists` | **L-C 存在形式**：任意良构 `d`、任意 `max_len`，存在良构显式程序 `P`，在 `allWords maxLen` 上 `compileRun d maxLen w = P.run w` | `compile.rs::compile` + `dfa.rs::from_accepts` |
+| WSPLogicCompileAny | `compile_steps_lane_read` / `compile_suffix_lane` / `compile_suffix_forward` | **L-D 三件套**：任意前缀 lane 可读；任意 `start ≤ max_len` 重置为任意 `q < k` 后，剩余层输出 = 显式 `runFrom q` 在剩余串上的判决（可干预、可承重） | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_ignores_suffix` | **负结果（长度边界）**：`max_len ≤ w.length` 时追加任意后缀不改变输出；`compile` 只读前 `max_len` 个符号，不是任意长度 DFA | `compile.rs::compile` |
 
 WSP 三条的读法：`signOf_mul_pos` + `act_scale_indep` 合起来是规范自由度 1
 （scale 只在 f32 读数里起作用）；`forward_swap_units` 是自由度 2 的可执行版，
@@ -465,6 +470,45 @@ refinement 定理**；`Layer.s` 不入锚点，因为它不参与三值行为（
 `nonSelfFalseDfa_unknown_run_ne` 把同一反例扩到任意 `n > 0` 个 `Unknown` 的整串
 （`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 的特例）。
 
+### 6.2 任意 DFA / 任意 `max_len` 的 `compile` L-C/L-D（2026-12-09）
+
+`WSPLogicCompileAny` 把 `WSPLogicCompile` 的固定夹具推广到**任意良构 DFA** 和
+**任意 `max_len`**。第一步是把 `compile` 的层表拆成可归纳形状：
+`compile_layers_eq` 证明层表就是 `init :: 每步 [AND, OR] ++ out`，于是“前 `n` 步”
+和“从第 `start` 步起”都能用 `forwardLayers_append` 切开。
+
+逐层不变式是 `compileLane d maxLen q w = stateBits q ++ encode3 w maxLen ++ 常量真`：
+`compileInit_act` 从 `encode3 w maxLen` 读出 `d.start` 的 one-hot；
+`compileAnd_act` 把状态 one-hot 与符号位做 AND，得到单点
+`stateBits` 维度里的 one-hot；`compileOr_act` 再按 `delta` 把它推进到下一状态；
+`compileOut_act` 只读最终状态并输出接受真值。四类层的点积和都拆成状态段/输入直通段/
+常量段三支，`compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act`
+的 `#print axioms` 都是 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。
+
+整网结果是 `compile_forward_eq`：
+`Net.forward (compile d maxLen) (encode3 w maxLen) = [if d.run (w.take maxLen) then .True else .False]`，
+`compile_run_eq` 把它折成布尔读数 `compileRun d maxLen w = d.run (w.take maxLen)`
+（二值 `w`）。L-C 的存在形式由 `compile_LC_program_exists` 给出：`P` 取
+`fromAccepts maxLen (fun u => d.run u)`，用 `fromAccepts_wf` 保证良构、
+`fromAccepts_run_eq` 保证声明域逐串相等；因此对任意良构 `d`、任意 `max_len`，
+存在显式程序在 `allWords maxLen` 上与 `compile` 读数一致。注意 `compile` 自身读的是
+`w.take maxLen`，所以 L-C 的声明域正是 `allWords maxLen`。
+
+L-D 由三段组成。`compile_steps_lane_read` 证任意 `n ≤ max_len` 的前缀 lane 等于
+`compileLane d maxLen (d.stateOf (w.take n)) w`，即每个中间状态都可读。
+`compile_suffix_lane` 把“从第 `start` 步起”的剩余层拆出来；`compile_suffix_forward`
+进一步允许在 `start` 处把状态**重置为任意 `q < k`**，剩余层输出等于显式
+`runFrom q ((w.drop start).take (maxLen - start))` 的判决。这说明中间状态不只是可读，
+还是可干预、可承重的切点：前缀改变不影响后缀层的语义，后缀结果完全由重置状态和
+剩余串决定。
+
+边界负结果是 `compile_ignores_suffix`：当 `max_len ≤ w.length` 时，
+`compileRun d maxLen (w ++ extra) = compileRun d maxLen w`。也就是说 `compile`
+只读前 `max_len` 个符号，追加后缀不改变输出；它**不是**任意长度 DFA，
+`max_len` 之外的输入必须由外层显式处理。这仍是 `compile` 模型层，不是 Rust
+`HashMap` 源码级 refinement；Rust 侧目前只有 `from_accepts` 的抽样锚点和固定 4 状态
+DFA 的 176 个权重整数锚点。
+
 WSPWire 把线格式接上：`decLayer_encLayer` 是单层载荷的往返（`rest` 原样返回，
 所以能往上层归纳），`decFile_encFile` 是容器层往返。真正钉住实现的是
 `encFile_xorFile`——那 49 个字节是 `to_wsp2(&xor_net)` **写出来的**，
@@ -519,7 +563,7 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
 - **零依赖代价**：不装 Mathlib，因此没有分数域、多项式域工具；平衡三进制
   浮点（`trit-float`）的误差界证明需要更重的算术库，未做。
 - **WSP 的公理面**：WSP / WSPGauge / WSPVectors / WSPVerify / WSPLogic /
-  WSPLogicXor / WSPLogicCompile / WSPLogicCell / WSPLogicCellWords / WSPLogicCellAccept / WSPLogicCellAny / WSPLogicCellRefine 全部无 `sorryAx`，
+  WSPLogicXor / WSPLogicCompile / WSPLogicCell / WSPLogicCellWords / WSPLogicCellAccept / WSPLogicCellAny / WSPLogicCellRefine / WSPLogicCompileAny 全部无 `sorryAx`，
   实测**只依赖 `[propext, Quot.sound]`，无 `Classical.choice`**——包括
   `forward_swap_units` / `forward_swap_units_at` / `preAct_of_perm_zip` /
   `exact_allInputs` / `bounded_not_global` / `atLeastTwoOnes_net_eq_dfa` /
@@ -540,7 +584,11 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `cell_LC_program_exists_selfFalse` / `cell_LC_program_exists_hstep` /
   `stepVals_append` / `runCellSymbols_append` / `runCellSymbols_intervene` /
   `stateBits_inj` / `runCellAux_length` / `runCellTrace_length` / `stepVals_length` /
-  `runCellVals_length` / `runCellSymbols_length`。
+  `runCellVals_length` / `runCellSymbols_length` /
+  `compile_layers_eq` / `compileInit_act` / `compileAnd_act` / `compileOr_act` /
+  `compileOut_act` / `compile_steps_lane` / `compile_forward_eq` / `compile_run_eq` /
+  `compile_LC_program_exists` / `compile_steps_lane_read` / `compile_suffix_lane` /
+  `compile_suffix_forward` / `compile_ignores_suffix`。
   代价是换位引理按用途写成两条**单态**版（值域 `Int` / `Trit`）；
   早先的全多态版本会带进 `Classical.choice`，已删除。
 - **WSP 未证栏（本轮收窄后）**：`Patch` 事务层与 `repair` 的最小编辑数最优性**已经建模**
@@ -585,6 +633,14 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   `WSPLogicCellRefine.genericCellWeights` 的 176 整数权重逐位锚点（对拍 Rust
   `wsp_weights.rs`），但这仍不是任意 DFA/任意 `max_len` 的 Rust `compile_cell`
   refinement 证明。三值一般 DFA 仍需 `hstep`，或先证明其 `False` 分支自环。
+- **通用 `compile` 的边界（2026-12-09）**：`WSPLogicCompileAny` 已在模型层证出任意良构
+  DFA / 任意 `max_len` 的整网 L-C/L-D（`compile_forward_eq` / `compile_run_eq` /
+  `compile_LC_program_exists` / `compile_steps_lane_read` / `compile_suffix_forward`），
+  但这不是 Rust 权重级 refinement：Rust 侧仍只有固定 4 状态 DFA 的 176 个整数锚点
+  （`wsp_weights.rs`）与 `from_accepts` 的抽样锚点（`wsp_accepts.rs`），
+  没有“`compile.rs::compile` 对任意 DFA 产出的权重 = Lean `compile`”的定理。
+  另有长度边界负结果 `compile_ignores_suffix`：`max_len ≤ w.length` 时追加后缀
+  不改变输出，所以 `compile` 只读前 `max_len` 个符号，不能冒充任意长度 DFA。
 - **Rust 初始化与 `d.start`**：Rust `recurrent::run` 用 `compile::initial_state(k)`
   固定状态 0，不看 `Dfa.start`；Lean `runCellTrace` 也已固定从状态 0 起步，二者
   初始化一致。接受桥仍带 `d.start = 0`，因为被比较的显式 `Dfa.run` 从 `d.start`

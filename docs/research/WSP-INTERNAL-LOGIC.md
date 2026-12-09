@@ -23,8 +23,12 @@
 > 的编译 parity 网络。
 > 第三组 `WSPLogicCompile` 把 `benchmarks/wsp-internal-logic/src/compile.rs::compile`
 > 照进 Lean，直接求值 benchmark 自己的 `parity` / `mod3` 程序（`max_len=3`）：
-> L-C、逐层状态轨迹、改状态位的承重见证都已证；但仍只覆盖 `compile` 展开式与固定长度，
-> 没有任意 DFA/任意 `max_len` 的编译器正确性，也没有 Rust refinement。
+> L-C、逐层状态轨迹、改状态位的承重见证都已证；本组只固定 `max_len=3`。
+> 后续 `WSPLogicCompileAny` 已把同一 `compile` 展开式推广到任意良构 DFA / 任意
+> `max_len`：层表拆成 `init :: 每步 [AND, OR] ++ out`，四类层保持
+> `compileLane`，整网输出 = `[d.run (w.take maxLen)]`，并给出 L-C 存在程序与
+> L-D 的前缀可读/后缀可干预桥；长度边界负结果 `compile_ignores_suffix` 另登记。
+> 但仍无 Rust 权重级 refinement，也不是任意长度 DFA。
 > 第四组 `WSPLogicCell` 补另一条执行路径：`compile_cell` 的单步 cell 与
 > `recurrent::run` 的同一组权重复用，3 步串行轨迹/接受都已证，且 3 步轨迹已与
 > 展开式 `compile` 同步；另证任意合法 3 符号序列的任意长度 cell 轨迹 =
@@ -77,8 +81,9 @@
 > 另有 `WSPLogicCompileReadout` 的逐行读数与支撑集计数工具
 > （`Layer.act_getD` / `preAct_mkLayer` / `sum_range_support`），
 > 以及 `WSPLogicCell` 的 4 步固定桥和 `WSPLogicCellAny` 的任意 DFA 单步/轨迹/接受桥；
-> 任意 DFA 的**无条件**任意长度轨迹/接受、任意长度的 cell/展开式等价仍未证，
-> 也不是 Rust refinement。
+> 任意 DFA 的**无条件**任意长度轨迹/接受、任意长度的 cell ↔ 展开式等价仍未证；
+> 展开式 `compile` 自身的任意良构 DFA / 任意 `max_len` L-C/L-D 已由
+> `WSPLogicCompileAny` 在模型层证出，但仍不是 Rust refinement。
 
 ## 0. 一句话
 
@@ -121,8 +126,8 @@
 |---|---|---|---|
 | L-A 特征 | 某方向/单元对应什么概念 | 探针/消融的相关性，只能给「相关」 | `probe`/`localize` |
 | L-B 电路 | 哪些单元经什么路径产生行为 | 消融后行为漂移是否显著 | `probe` 的粗版 |
-| L-C 逻辑 | 这段权重等价于什么**程序** | 存在 P 使穷举域上逐点相等 | **通用缺**；已有 `at_least_two_ones`、2-bit XOR、benchmark `compile(parity,3)` / `compile(mod3,3)` 的 Lean 锚点 |
-| L-D 轨迹 | 这次计算的中间状态序列是什么 | 每步可干预、可承重 | **通用缺**；四个夹具的轨迹/状态位与 9/2/编译状态位干预已入 Lean |
+| L-C 逻辑 | 这段权重等价于什么**程序** | 存在 P 使穷举域上逐点相等 | 展开式 `compile` 的任意良构 DFA / 任意 `max_len` **已证**（`WSPLogicCompileAny`，模型层）；一般三值前馈网仍**通用缺**；另有 `at_least_two_ones`、2-bit XOR、`compile(parity,3)` / `compile(mod3,3)` 固定锚点 |
+| L-D 轨迹 | 这次计算的中间状态序列是什么 | 每步可干预、可承重 | 展开式 `compile` 的前缀可读/后缀重置已证（`compile_steps_lane_read` / `compile_suffix_forward`）；一般网络与 `compile_cell` 的无条件任意长度仍**通用缺**；`at_least_two_ones` 9 单元、2-bit XOR 2 单元与编译状态位干预已入 Lean |
 
 本文说的「读懂」指 **L-C + L-D**，形式化为两条同时成立：
 
@@ -364,6 +369,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `runCellAccept d w m = P.run (w.take m)`。三值版另把二值输入限制放开：
   `cell_LC_program_exists_selfFalse`（`delta[q][0] = q`）与
   `cell_LC_program_exists_hstep`（显式 `hstep`）覆盖含 `Unknown` 的任意输入。
+  展开式 `compile` 侧对应 `WSPLogicCompileAny`：`compile_layers_eq` 拆层表，
+  `compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act` 逐层保持
+  `compileLane`，`compile_steps_lane` / `compile_forward_eq` / `compile_run_eq`
+  给任意 `n ≤ max_len` 的前缀状态与整网输出，`compile_LC_program_exists` 对任意良构
+  `d`、任意 `max_len` 给出声明域 `allWords maxLen` 上的显式程序 `P`；
+  L-D 由 `compile_steps_lane_read` / `compile_suffix_lane` / `compile_suffix_forward`
+  覆盖前缀可读、后缀重置与显式 `runFrom` 的承重等价。四类层的 `#print axioms`
+  均为 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。负结果
+  `compile_ignores_suffix` 登记长度边界：`max_len ≤ w.length` 时追加后缀不改变输出。
+  这些仍是 `compile` 模型层，不是 Rust `HashMap` / 权重级 refinement。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：
@@ -374,7 +389,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   三值一般 DFA 的 `False` 非自环情形有单步负结果 `nonSelfFalseDfa_unknown_ne`
   与任意 `n > 0` 的整串族 `nonSelfFalseDfa_unknown_run_ne`（3 步
   `nonSelfFalseDfa_unknown_run3_ne` 是特例）；任何「已实现」都不成立；
-  任意 DFA 的**无条件**任意长度/接受仍未证。
+  cell 侧的**无条件**任意长度/接受仍未证；展开式 `compile` 的通用 L-C/L-D
+  已在模型层证出，但上面这条 Rust 权重级缺口仍在。
 - 三值网络能否在 M0 的三个算法上都抽出小自动机**通用未验证**；§2.2 组的读数是在 f32 RNN 上。
   四个小锚点（`at_least_two_ones`、2-bit XOR、`compile(parity,3)`、`compile(mod3,3)`）
   已有 Lean 锚点；另有 `compile_cell` 的 3 步串行锚点，但“三值前馈网的可提取性没有直接证据”仍适用于

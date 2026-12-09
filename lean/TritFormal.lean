@@ -32,6 +32,7 @@ import TritFormal.WSPLogicCellWords
 import TritFormal.WSPLogicCellAccept
 import TritFormal.WSPLogicCellAny
 import TritFormal.WSPLogicCellRefine
+import TritFormal.WSPLogicCompileAny
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -81,6 +82,7 @@ TritFormal
 ├── TritFormal.WSPLogicCellAccept  实际接受：任意步数的最后状态与 DFA `run`（parity/mod3）
 ├── TritFormal.WSPLogicCellAny  任意 DFA 的 compile_cell 单步 + 条件版任意长度轨迹 + 实际接受桥（choice-free；含 Dfa.WF 良构版）
 ├── TritFormal.WSPLogicCellRefine  固定 4 状态 DFA 的 compile_cell 权重逐位锚点（176 个整数，对拍 Rust `wsp_weights.rs`）
+├── TritFormal.WSPLogicCompileAny  任意良构 DFA / 任意 `max_len` 的 `compile` 整网 L-C/L-D（含长度边界负结果）
 ```
 
 `TritFormal.WSPSkip` 是残差**跳连**（`y = sign(act + x)`）的语义锚点，`WSPSkipVectors`
@@ -95,8 +97,8 @@ TritFormal
 
 `TritFormal.WSPLogicCompile` 把 `benchmarks/wsp-internal-logic/src/compile.rs::compile`
 照进 Lean，并用它求值 benchmark 自己的 `parity` / `mod3` 程序（`max_len = 3`）：
-两条 L-C、两条逐层状态轨迹、两条承重干预。模型只覆盖 `compile` 展开式，不覆盖
-`compile_cell` / 任意 DFA / 任意 `max_len`；详见文件头边界。
+两条 L-C、两条逐层状态轨迹、两条承重干预。本模块只固定这两条夹具；任意良构 DFA /
+任意 `max_len` 由 `TritFormal.WSPLogicCompileAny` 覆盖（见下）。
 同一模块还把 `Dfa.WF` 的来源接到 `dfa.rs::from_accepts`：`prefixDfa` 是前缀树
 `pre` + `dead` 的 Lean 模型，`prefixDfa_delta_bound` / `fromAccepts_wf` 证明
 `from_accepts len accepts` 的转移目标全在 `pre.length + 1` 内、起始状态在界内；
@@ -116,6 +118,20 @@ choice-free 的 `List.findIdx_lt_length_of_exists` 避开 `List.idxOf_lt_length_
 `Layer.act_getD`、`preAct_mkLayer` 把展开式层的第 `i` 行化到 `range cols` 上的
 点积和；`sum_range_support` 再把只在支撑集上非零的和化到支撑集。它是工具，
 不是桥本身：`compile` 的 OR 行仍要按 `sourcesFor` 做符号计数，这部分尚未成定理。
+
+`TritFormal.WSPLogicCompileAny` 把 `compile` 从固定夹具推到任意良构 DFA / 任意
+`max_len`：`compile_layers_eq` 把层表拆成 `init :: 每步 [AND, OR] ++ out`；
+`compileInit_act` / `compileAnd_act` / `compileOr_act` 逐层证不变式
+`compileLane d maxLen q w = DFA 状态 q 的 one-hot ++ encode3 ++ 常量`；
+`compile_steps_lane` 对任意 `n ≤ max_len` 给出走前 `n` 步后的精确 lane，
+`compile_forward_eq` 证整网输出 = `[d.run (w.take maxLen)]`，`compile_run_eq`
+给出布尔读数，`compile_LC_program_exists` 把声明域 `allWords maxLen` 上的 L-C
+抬成存在显式 DFA `P`。L-D 由三段组成：`compile_steps_lane_read` 可读任意前缀轨迹；
+`compile_suffix_lane` / `compile_suffix_forward` 证在任意 `start ≤ max_len` 处把状态
+重置为任意 `q` 后，剩余层输出 = 显式 `runFrom q` 在剩余串上的判决（可干预、可承重）。
+负结果 `compile_ignores_suffix` 登记长度边界：`max_len ≤ w.length` 时追加后缀不改变
+输出，因此 `compile` 只覆盖前 `max_len` 个符号，不是任意长度 DFA。
+仍是 `compile` 模型层，不是 Rust `HashMap` 源码级 refinement。
 
 `TritFormal.WSPLogicCell` 补上另一条执行路径：`compile_cell` 的单步 cell 与
 `recurrent::run` 的同一组权重复用。`parityCell_step` / `mod3Cell_step` 证单步
