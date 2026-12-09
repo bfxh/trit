@@ -82,6 +82,13 @@ fn parses_canonical_rules_and_rejects_bad_shapes() {
             value: 2.5
         }
     );
+    assert_eq!(
+        GaugeRule::parse("seq (swap-adjacent 0) (negate-row 0 0)").unwrap(),
+        GaugeRule::Seq {
+            first: Box::new(GaugeRule::SwapAdjacent { layer: 0 }),
+            second: Box::new(GaugeRule::NegateRow { layer: 0, row: 0 })
+        }
+    );
 
     assert!(GaugeRule::parse("").is_err());
     assert!(GaugeRule::parse("swap-adjacent").is_err());
@@ -89,6 +96,10 @@ fn parses_canonical_rules_and_rejects_bad_shapes() {
     assert!(GaugeRule::parse("negate-row 0").is_err());
     assert!(GaugeRule::parse("set-scale 0 0 nope").is_err());
     assert!(GaugeRule::parse("unknown 0").is_err());
+    assert!(GaugeRule::parse("seq nop nop").is_err());
+    assert!(GaugeRule::parse("seq (nop)").is_err());
+    assert!(GaugeRule::parse("seq (nop) (nop").is_err());
+    assert!(GaugeRule::parse("seq (nop) (nop) extra").is_err());
 }
 
 #[test]
@@ -156,6 +167,32 @@ fn invalid_rule_is_transactional_and_leaves_net_untouched() {
     let one_layer = Net::new(vec![Layer::new(1, 2, &[1, -1], &[0]).unwrap()]).unwrap();
     let rule = GaugeRule::parse("negate-row 0 0").unwrap();
     assert!(rule.check(&one_layer).is_err());
+}
+
+#[test]
+fn seq_matches_sequential_application_and_is_atomic() {
+    let before = three_layer_net();
+    let text = "seq (swap-adjacent-row 0 1) (negate-row 0 2)";
+    let rule = GaugeRule::parse(text).unwrap();
+
+    let mut composed = before.clone();
+    rule.apply(&mut composed).unwrap();
+
+    let mut sequential = before.clone();
+    apply_rule(&mut sequential, "swap-adjacent-row 0 1");
+    apply_rule(&mut sequential, "negate-row 0 2");
+
+    assert_eq!(composed, sequential);
+    assert_forward_eq(&before, &composed, 3);
+
+    let mut twice = before.clone();
+    apply_rule(&mut twice, "seq (negate-row 0 2) (negate-row 0 2)");
+    assert_eq!(twice, before);
+
+    let mut untouched = before.clone();
+    let invalid = GaugeRule::parse("seq (swap-adjacent-row 0 1) (negate-row 0 3)").unwrap();
+    assert!(invalid.apply(&mut untouched).is_err());
+    assert_eq!(untouched, before);
 }
 
 #[test]

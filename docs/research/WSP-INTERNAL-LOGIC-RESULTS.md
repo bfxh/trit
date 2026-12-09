@@ -615,7 +615,8 @@ Rust 侧执行路径见 `crates/trit-wspace/src/gauge.rs` 与 `tests/gauge_rule.
 `setScale` 在 Lean 里不检查正数/有限性（三值 `Layer.act` 不读 scale），Rust
 `Patch` 的 `SetScale` 校验则拒绝非正/非有限；`Safe` 是 Lean 命题，Rust 侧
 `GaugeRule::check` 是可执行结构检查，不是对 `Safe` 的等价性证明。Rust 解析器
-只支持原子规则，不解析 `seq`；`SetBias` / `SetTile` 等结构级规则仍未建模。
+支持五种原子规则和二元复合 `seq (r1) (r2)`，但不是任意规则表达式；
+`SetBias` / `SetTile` 等结构级规则仍未建模。
 
 ### 10.9 整行取反：`NegateRow`（2026-12-10）
 
@@ -807,8 +808,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
   `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
   对；`setScale` 在 Lean 不检查正数/有限性，Rust `Patch` 则校验；`Safe` 是 Lean
-  命题，Rust `GaugeRule::check` 是可执行结构检查而非等价证明。Rust 解析器只支持
-  原子规则，不解析 `seq`；跨语言锚点是 4 条规则 × 9 个输入的固定夹具，另有
-  XOR / 三层网穷举测试，不是任意网络的 refinement。
-- `cargo test` 当前全绿；本轮新增 `tests/gauge_rule.rs` 7 条，仍不构成对提取器
+  命题，Rust `GaugeRule::check` 是可执行结构检查而非等价证明。Rust 解析器支持
+  五种原子规则和二元 `seq (r1) (r2)`，但不是任意规则表达式；跨语言锚点是
+  5 条规则 × 9 个输入的固定夹具，另有 XOR / 三层网穷举测试，不是任意网络的
+  refinement。
+- `cargo test` 当前全绿；本轮新增 `tests/gauge_rule.rs` 8 条，仍不构成对提取器
   在大规模上的正确性证明。

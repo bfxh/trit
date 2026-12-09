@@ -48,6 +48,7 @@ fn main() {
         "swap-adjacent-row 0 0",
         "negate-row 0 0",
         "set-scale 0 0 2.5",
+        "seq (swap-adjacent 0) (negate-row 0 0)",
     ];
     for text in rules {
         println!("RULE {text}");

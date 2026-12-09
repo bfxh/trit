@@ -3,10 +3,11 @@
 //! 这层规则直接对应 Lean `TritFormal.WSPGaugeDsl.GaugeRule` 的结构语义：
 //!
 //! - `swap-adjacent k`：第 `k` 层前两行 + 第 `k+1` 层前两列互换；
-//! - `swap-adjacent-row k r`：第 `k` 层第 `r`/`r+1` 行 + 第 `k+1` 层第 `r`/`r+1`
-//!   列互换；
+//! - `swap-adjacent-row k r`：第 `k` 层第 `r`/`r+1` 行 + 第 `k+1` 层第
+//!   `r`/`r+1` 列互换；
 //! - `negate-row k r`：第 `k` 层第 `r` 行取反 + 第 `k+1` 层第 `r` 列取反；
-//! - `set-scale k r v`：只改第 `k` 层第 `r` 行的 f32 scale。
+//! - `set-scale k r v`：只改第 `k` 层第 `r` 行的 f32 scale；
+//! - `seq (r1) (r2)`：先 `r1` 再 `r2`，子规则仍共用一个事务。
 //!
 //! 解析只负责把文本变成规则；`check` / `apply` 才做可执行的结构检查。所有编辑
 //! 先由 [`GaugeRule::patch`] 拼成一个 [`Patch`]，再走 `Patch::apply` 的
@@ -52,6 +53,13 @@ pub enum GaugeRule {
         /// 新的有限正 scale。
         value: f32,
     },
+    /// 先执行 `first`，再执行 `second`。
+    Seq {
+        /// 第一条子规则。
+        first: Box<GaugeRule>,
+        /// 第二条子规则。
+        second: Box<GaugeRule>,
+    },
 }
 
 fn parse_err(msg: impl Into<String>) -> Error {
@@ -61,56 +69,116 @@ fn parse_err(msg: impl Into<String>) -> Error {
     }
 }
 
-fn parse_usize(text: &str, what: &str) -> Result<usize> {
-    text.parse::<usize>()
-        .map_err(|_| parse_err(format!("{what} 不是非负整数: `{text}`")))
-}
-
-fn next_index(parts: &mut std::str::SplitWhitespace<'_>, what: &str) -> Result<usize> {
-    parts
-        .next()
-        .ok_or_else(|| parse_err(format!("缺少 {what}")))
-        .and_then(|text| parse_usize(text, what))
-}
-
-fn ensure_done(parts: &mut std::str::SplitWhitespace<'_>) -> Result<()> {
-    if parts.next().is_some() {
-        return Err(parse_err("规则尾部还有多余参数"));
+fn tokenize(text: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    for ch in text.chars() {
+        match ch {
+            '(' | ')' => {
+                if !current.is_empty() {
+                    tokens.push(std::mem::take(&mut current));
+                }
+                tokens.push(ch.to_string());
+            }
+            ch if ch.is_whitespace() => {
+                if !current.is_empty() {
+                    tokens.push(std::mem::take(&mut current));
+                }
+            }
+            ch => current.push(ch),
+        }
     }
-    Ok(())
+    if !current.is_empty() {
+        tokens.push(current);
+    }
+    tokens
+}
+
+struct RuleParser<'a> {
+    tokens: &'a [String],
+    pos: usize,
+}
+
+impl<'a> RuleParser<'a> {
+    fn bump(&mut self, what: &str) -> Result<&'a str> {
+        let token = self
+            .tokens
+            .get(self.pos)
+            .ok_or_else(|| parse_err(format!("缺少 {what}")))?;
+        self.pos += 1;
+        Ok(token.as_str())
+    }
+
+    fn expect(&mut self, want: &str) -> Result<()> {
+        let got = self.bump(want)?;
+        if got != want {
+            return Err(parse_err(format!("期望 `{want}`，得到 `{got}`")));
+        }
+        Ok(())
+    }
+
+    fn nat(&mut self, what: &str) -> Result<usize> {
+        let text = self.bump(what)?;
+        text.parse::<usize>()
+            .map_err(|_| parse_err(format!("{what} 不是非负整数: `{text}`")))
+    }
+
+    fn rule(&mut self) -> Result<GaugeRule> {
+        let op = self.bump("规则")?;
+        match op {
+            "nop" => Ok(GaugeRule::Nop),
+            "swap-adjacent" => Ok(GaugeRule::SwapAdjacent {
+                layer: self.nat("layer")?,
+            }),
+            "swap-adjacent-row" => Ok(GaugeRule::SwapAdjacentRow {
+                layer: self.nat("layer")?,
+                row: self.nat("row")?,
+            }),
+            "negate-row" => Ok(GaugeRule::NegateRow {
+                layer: self.nat("layer")?,
+                row: self.nat("row")?,
+            }),
+            "set-scale" => {
+                let layer = self.nat("layer")?;
+                let row = self.nat("row")?;
+                let value = self
+                    .bump("scale value")?
+                    .parse::<f32>()
+                    .map_err(|_| parse_err("scale value 不是 f32"))?;
+                Ok(GaugeRule::SetScale { layer, row, value })
+            }
+            "seq" => {
+                self.expect("(")?;
+                let first = Box::new(self.rule()?);
+                self.expect(")")?;
+                self.expect("(")?;
+                let second = Box::new(self.rule()?);
+                self.expect(")")?;
+                Ok(GaugeRule::Seq { first, second })
+            }
+            other => Err(parse_err(format!("未知规则 `{other}`"))),
+        }
+    }
 }
 
 impl GaugeRule {
-    /// 解析单行结构规则；空白分隔，参数不足或多余都报 [`Error::Parse`]。
+    /// 解析单行结构规则。
+    ///
+    /// 原子规则用空白分隔；复合规则写成 `seq (<rule>) (<rule>)`，括号必须
+    /// 成对出现，例如 `seq (swap-adjacent 0) (negate-row 0 0)`。
     pub fn parse(text: &str) -> Result<Self> {
-        let mut parts = text.split_whitespace();
-        let op = parts.next().ok_or_else(|| parse_err("空规则"))?;
-        let rule = match op {
-            "nop" => Self::Nop,
-            "swap-adjacent" => Self::SwapAdjacent {
-                layer: next_index(&mut parts, "layer")?,
-            },
-            "swap-adjacent-row" => Self::SwapAdjacentRow {
-                layer: next_index(&mut parts, "layer")?,
-                row: next_index(&mut parts, "row")?,
-            },
-            "negate-row" => Self::NegateRow {
-                layer: next_index(&mut parts, "layer")?,
-                row: next_index(&mut parts, "row")?,
-            },
-            "set-scale" => {
-                let layer = next_index(&mut parts, "layer")?;
-                let row = next_index(&mut parts, "row")?;
-                let value = parts
-                    .next()
-                    .ok_or_else(|| parse_err("缺少 scale value"))?
-                    .parse::<f32>()
-                    .map_err(|_| parse_err("scale value 不是 f32"))?;
-                Self::SetScale { layer, row, value }
-            }
-            other => return Err(parse_err(format!("未知规则 `{other}`"))),
+        let tokens = tokenize(text);
+        if tokens.is_empty() {
+            return Err(parse_err("空规则"));
+        }
+        let mut parser = RuleParser {
+            tokens: &tokens,
+            pos: 0,
         };
-        ensure_done(&mut parts)?;
+        let rule = parser.rule()?;
+        if parser.pos != tokens.len() {
+            return Err(parse_err("规则尾部还有多余参数"));
+        }
         Ok(rule)
     }
 
@@ -125,6 +193,9 @@ impl GaugeRule {
             Self::Nop | Self::SetScale { .. } => {
                 return Err(parse_err("该规则没有下一层"));
             }
+            Self::Seq { .. } => {
+                return Err(parse_err("seq 没有单一下一层"));
+            }
         };
         net.layer(index).ok_or(Error::OutOfBounds {
             layer: index,
@@ -132,6 +203,7 @@ impl GaugeRule {
             col: 0,
         })
     }
+
     fn require_col(&self, layer: &Layer, layer_index: usize, col: usize) -> Result<()> {
         if col >= layer.cols() {
             return Err(Error::OutOfBounds {
@@ -235,6 +307,18 @@ impl GaugeRule {
                     to: value,
                 });
             }
+            Self::Seq {
+                ref first,
+                ref second,
+            } => {
+                let first_patch = first.patch(net)?;
+                let mut scratch = net.clone();
+                first_patch.apply(&mut scratch)?;
+                let second_patch = second.patch(&scratch)?;
+                let mut edits = first_patch.edits().to_vec();
+                edits.extend_from_slice(second_patch.edits());
+                return Ok(Patch::new(edits));
+            }
         }
         Ok(Patch::new(edits))
     }
@@ -272,6 +356,10 @@ impl fmt::Display for GaugeRule {
             Self::SetScale { layer, row, value } => {
                 write!(f, "set-scale {layer} {row} {value}")
             }
+            Self::Seq {
+                ref first,
+                ref second,
+            } => write!(f, "seq ({first}) ({second})"),
         }
     }
 }
