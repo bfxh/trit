@@ -9,9 +9,10 @@
 //!
 //! 前半段是 XOR 网上的 6 条固定规则；后半段在三层网上枚举合法的
 //! `swap-adjacent-row` / `negate-row` / `set-scale` 位置，并加 3 条 `seq`
-//! 组合。规则文本都经 [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用。
+//! 组合。最后一条是 `normalize_rule` 在同一个三层网上生成的规范化序列。
+//! 规则文本都经 [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用。
 
-use trit_wspace::gauge::GaugeRule;
+use trit_wspace::gauge::{normalize_rule, GaugeRule};
 use trit_wspace::{Layer, Net, Trit};
 
 fn xor_net() -> Net {
@@ -97,20 +98,32 @@ fn sweep_rules() -> Vec<String> {
     rules
 }
 
+fn dump_rule(net: &Net, inputs: &[Vec<Trit>], text: &str, rule: &GaugeRule) {
+    println!("RULE {text}");
+    let mut net = net.clone();
+    rule.apply(&mut net).expect("固定规则应能应用");
+    for input in inputs {
+        let output = net.forward(input).expect("固定输入应能前向");
+        println!("CASE {} {}", encode(input), encode(&output));
+    }
+}
+
 fn dump(net: &Net, inputs: &[Vec<Trit>], rules: &[String]) {
     for text in rules {
-        println!("RULE {text}");
-        let mut net = net.clone();
         let rule = GaugeRule::parse(text).expect("固定规则应能解析");
-        rule.apply(&mut net).expect("固定规则应能应用");
-        for input in inputs {
-            let output = net.forward(input).expect("固定输入应能前向");
-            println!("CASE {} {}", encode(input), encode(&output));
-        }
+        dump_rule(net, inputs, text, &rule);
     }
 }
 
 fn main() {
     dump(&xor_net(), &all_inputs(2), &fixed_rules());
     dump(&three_layer_net(), &all_inputs(3), &sweep_rules());
+
+    let rule = normalize_rule(&three_layer_net()).expect("规范化规则应能生成");
+    dump_rule(
+        &three_layer_net(),
+        &all_inputs(3),
+        &rule.to_string(),
+        &rule,
+    );
 }

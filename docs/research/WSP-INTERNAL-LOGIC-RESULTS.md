@@ -602,6 +602,7 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 | `GaugeRule.apply_swap_swap_row` | 任意第 `row` 个位置连换两次，网络逐位回原网 |
 | `setScaleAt_setScaleAt` | 同一层同一行连续改 scale：后写覆盖先写 |
 | `GaugeRule.apply_setScale_setScale` | 规则级 last-write-wins |
+| `GaugeRule.setScale_safe_iff` / `setScale_zero_not_safe` | `setScale` 的 `Safe` 等价于 `0 < value`，零 scale 被拒 |
 | `GaugeRule.apply_seq_assoc` | `seq` 的结合律（函数复合结合） |
 
 公理面：`swapTwoAt_swapTwoAt`、`setScaleAt_setScaleAt` 只有 `[propext]`；
@@ -612,11 +613,11 @@ Rust 侧执行路径见 `crates/trit-wspace/src/gauge.rs` 与 `tests/gauge_rule.
 “Lean 模型 = Rust 任意网络实现”的 refinement。
 
 边界：`swapAdjacentRow` 只支持相邻的 `i`/`i+1` 对，不是任意 `i`/`j` 对；
-`setScale` 在 Lean 里不检查正数/有限性（三值 `Layer.act` 不读 scale），Rust
-`Patch` 的 `SetScale` 校验则拒绝非正/非有限；`Safe` 是 Lean 命题，Rust 侧
-`GaugeRule::check` 是可执行结构检查，不是对 `Safe` 的等价性证明。Rust 解析器
-支持五种原子规则和二元复合 `seq (r1) (r2)`，但不是任意规则表达式；
-`SetBias` / `SetTile` 等结构级规则仍未建模。
+`setScale` 的 Lean `Safe` 现在要求 `0 < value`，与 Rust 的正 scale 约束对齐；
+`Rat` 的有限性自动成立，但 Rust `f32` 仍会额外拒绝 `inf`/`NaN`，所以不是逐位
+相同的 guard；`Safe` 是 Lean 命题，Rust 侧 `GaugeRule::check` 是可执行结构检查，
+不是对 `Safe` 的等价性证明。Rust 解析器支持五种原子规则和二元复合
+`seq (r1) (r2)`，但不是任意规则表达式；`SetBias` / `SetTile` 等结构级规则仍未建模。
 
 ### 10.9 整行取反：`NegateRow`（2026-12-10）
 
@@ -653,6 +654,25 @@ Rust 侧执行路径见 `crates/trit-wspace/src/gauge.rs` 与 `tests/gauge_rule.
 `GaugeRule::NegateRow` 的解析、`check` / `apply` 与 XOR / 三层网穷举测试，
 `scripts/wsp_gauge_align.py` 另比固定向量；这仍是固定夹具和小网穷举，不是任意
 网络的 Rust 源码级 refinement。
+
+### 10.10 规范化：隐藏层的行序 + 行符号（2026-12-10）
+
+Rust `gauge::normalize_rules` 把已证规则组成确定性策略：对每个隐藏层
+`0..depth-1`，先逐行检查首个非零 `(权重, 偏置)`，为负则发 `negate-row`；再按
+`(权重, 偏置, scale bits)` 字典序，用 `swap-adjacent-row` 冒泡排序。从第 0 层
+推进到最后一层隐藏层，输出层不动。`normalize_rule` 把整个序列折叠成一条
+`seq`，仍走单个 `Patch` 事务；`normalize` 返回克隆后的规范网。带残差跳连的
+层直接拒绝，因为现有 gauge 引理不覆盖 `resid`。
+
+`tests/gauge_rule.rs` 新增三组测试：固定三层网的前向不变 / 规范形 / 幂等；
+16 个随机种子的 `[3,4,3,2]` 网前向不变 / 幂等；残差层拒绝。跨语言锚点新增
+`normalizeRule`，由 `GaugeDump.lean` 和 Rust example 各跑一遍，脚本当前输出
+`25 条规则 / 567 个用例`。
+
+边界：规范化策略只在 Rust 侧实现，Lean 侧只有这台固定三层网的规则序列锚点，
+没有通用的“规范化后必为规范形”定理；不处理 `set-scale`，不处理输出层，
+相同权重/偏置的行用 scale 位模式做 tie-break。它证明的是“这串规则在固定网和
+16 个随机小网上保持前向”，不是任意网络的规范形唯一性。
 
 ## 11. 状态爆炸预算
 
@@ -807,10 +827,14 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已验证”。
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
   `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
-  对；`setScale` 在 Lean 不检查正数/有限性，Rust `Patch` 则校验；`Safe` 是 Lean
-  命题，Rust `GaugeRule::check` 是可执行结构检查而非等价证明。Rust 解析器支持
+  对；`setScale` 的 Lean `Safe` 已要求 `0 < value`，Rust `Patch` 还额外拒绝
+  非有限 f32，`Safe` 与 `GaugeRule::check` 仍不是等价证明。Rust 解析器支持
   五种原子规则和二元 `seq (r1) (r2)`，但不是任意规则表达式；跨语言锚点是
-  6 条 XOR 固定规则 + 18 条三层网扫描规则，共 24 条规则 / 540 个用例，另有
-  XOR / 三层网穷举测试，不是任意网络的 refinement。
-- `cargo test` 当前全绿；本轮新增 `tests/gauge_rule.rs` 10 条，仍不构成对提取器
+  6 条 XOR 固定规则 + 18 条三层网扫描规则 + 1 条规范化序列，共 25 条规则 /
+  567 个用例，另有 XOR / 三层网与 16 个随机小网的规范化测试，不是任意网络的
+  refinement。
+- **规范化边界**：`gauge::normalize` 只在 Rust 侧实现，Lean 只有固定三层网的
+  `normalizeRule` 锚点；没有通用规范形/唯一性定理，不处理 `set-scale` 与输出层，
+  残差层直接拒绝。
+- `cargo test` 当前全绿；本轮 `tests/gauge_rule.rs` 13 条，仍不构成对提取器
   在大规模上的正确性证明。

@@ -6,11 +6,11 @@ open TritFormal.WSP.GaugeDsl
 /-!
 # 结构级 gauge 规则差分锚点（Lean 侧）
 
-前半段是固定 XOR 网上的 6 条规则；后半段在固定三层网上枚举所有合法的
+前半段是固定 XOR 网上的 6 条规则；中段在固定三层网上枚举所有合法的
 `swap-adjacent-row` / `negate-row` / `set-scale` 位置，并加 3 条 `seq`
-组合。输出 `RULE` / `CASE` 行，Rust 侧
-`crates/trit-wspace/examples/gauge_rule_dump.rs` 输出同一格式；
-`scripts/wsp_gauge_align.py` 只做逐行字符串比较，不放前向逻辑。
+组合；末段是 `normalize_rule` 在同一张三层网上生成的规范化序列。输出
+`RULE` / `CASE` 行，Rust 侧 `crates/trit-wspace/examples/gauge_rule_dump.rs`
+输出同一格式；`scripts/wsp_gauge_align.py` 只做逐行字符串比较，不放前向逻辑。
 
 这不是任意网络的正确性证明；任意网络的前向不变由
 `WSPGaugeDsl.GaugeRule.forward_eq` 在 Lean 里证明，本文件只提供
@@ -117,6 +117,20 @@ def sweepRules : List (String × GaugeRule) :=
   swapRules ++ swapRowRules0 ++ negateRules0 ++ scaleRules0
     ++ swapRules1 ++ swapRowRules1 ++ negateRules1 ++ scaleRules1 ++ seqRules
 
+/-- `normalize_rule` 在固定三层网上生成的规范化序列。 -/
+def normalizeRule : GaugeRule :=
+  .seq
+    (.seq
+      (.seq
+        (.seq (.negateRow 0 0) (.swapAdjacentRow 0 0))
+        (.swapAdjacentRow 0 1))
+      (.negateRow 1 0))
+    (.swapAdjacentRow 1 0)
+
+def normalizeRules : List (String × GaugeRule) :=
+  [ ("seq (seq (seq (seq (negate-row 0 0) (swap-adjacent-row 0 0)) (swap-adjacent-row 0 1)) (negate-row 1 0)) (swap-adjacent-row 1 0)",
+      normalizeRule) ]
+
 def dumpRules (net : Net) (inputs : List (List Trit))
     (rules : List (String × GaugeRule)) : IO Unit := do
   for (text, rule) in rules do
@@ -130,3 +144,4 @@ end GaugeDump
 def main : IO Unit := do
   GaugeDump.dumpRules xorNet GaugeDump.allInputs2 GaugeDump.fixedRules
   GaugeDump.dumpRules GaugeDump.threeNet GaugeDump.allInputs3 GaugeDump.sweepRules
+  GaugeDump.dumpRules GaugeDump.threeNet GaugeDump.allInputs3 GaugeDump.normalizeRules

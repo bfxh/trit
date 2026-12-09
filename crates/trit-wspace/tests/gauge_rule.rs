@@ -7,7 +7,7 @@
 //! Lean 侧的 `GaugeRule` 模型与这些规则同名、同语义；固定 XOR 向量另由
 //! `scripts/wsp_gauge_align.py` 与 `GaugeDump.lean` 对齐。
 
-use trit_wspace::gauge::GaugeRule;
+use trit_wspace::gauge::{normalize, normalize_rule, normalize_rules, GaugeRule};
 use trit_wspace::{Layer, Net, Trit};
 
 fn xor_net() -> Net {
@@ -57,6 +57,39 @@ fn apply_rule(net: &mut Net, text: &str) {
     let rule = GaugeRule::parse(text).unwrap();
     rule.check(net).unwrap();
     rule.apply(net).unwrap();
+}
+
+fn test_row_key(layer: &Layer, row: usize) -> (Vec<i8>, u32) {
+    let mut key: Vec<i8> = layer
+        .row(row)
+        .unwrap()
+        .iter()
+        .map(|trit| trit.to_i8())
+        .collect();
+    key.push(layer.bias_trit(row).unwrap().to_i8());
+    (key, layer.scale(row).unwrap().to_bits())
+}
+
+fn assert_canonical(net: &Net) {
+    for layer in 0..net.depth().saturating_sub(1) {
+        let layer = net.layer(layer).unwrap();
+        for row in 0..layer.rows() {
+            let first = layer
+                .row(row)
+                .unwrap()
+                .iter()
+                .copied()
+                .chain(std::iter::once(layer.bias_trit(row).unwrap()))
+                .find(|trit| *trit != Trit::Zero);
+            assert_ne!(first, Some(Trit::Neg), "第 {row} 行符号未规范");
+        }
+        for row in 0..layer.rows().saturating_sub(1) {
+            assert!(
+                test_row_key(layer, row) <= test_row_key(layer, row + 1),
+                "第 {row} 行未按字典序排列"
+            );
+        }
+    }
 }
 
 #[test]
@@ -266,4 +299,50 @@ fn repeated_structural_rules_round_trip_weights() {
         apply_rule(&mut net, text);
         assert_ne!(net, before, "规则 `{text}` 应实际改权重/scale");
     }
+}
+
+#[test]
+fn normalize_canonicalizes_three_layer_net_and_is_idempotent() {
+    let before = three_layer_net();
+    let rules = normalize_rules(&before).unwrap();
+    assert!(!rules.is_empty(), "固定三层网应产生规范化规则");
+
+    let after = normalize(&before).unwrap();
+    assert_forward_eq(&before, &after, 3);
+    assert_canonical(&after);
+    assert!(
+        normalize_rules(&after).unwrap().is_empty(),
+        "规范形再规范化不应再产生规则"
+    );
+
+    let composed = normalize_rule(&before).unwrap();
+    let parsed = GaugeRule::parse(&composed.to_string()).unwrap();
+    let mut via_rule = before.clone();
+    parsed.apply(&mut via_rule).unwrap();
+    assert_eq!(via_rule, after, "折叠规则与逐条规范化应落到同一网络");
+}
+
+#[test]
+fn normalize_is_forward_invariant_and_idempotent_on_random_nets() {
+    for seed in 0..16 {
+        let before = Net::random(&[3, 4, 3, 2], seed).unwrap();
+        let after = normalize(&before).unwrap();
+        assert_forward_eq(&before, &after, 3);
+        assert_canonical(&after);
+        assert!(
+            normalize_rules(&after).unwrap().is_empty(),
+            "seed {seed} 的规范形不再产生规则"
+        );
+    }
+}
+
+#[test]
+fn normalize_rejects_residual_layers() {
+    let net = Net::new(vec![
+        Layer::new(2, 2, &[1, 0, 0, 1], &[0, 0]).unwrap().residual(),
+        Layer::new(1, 2, &[1, -1], &[0]).unwrap(),
+    ])
+    .unwrap();
+    assert!(normalize(&net).is_err());
+    assert!(normalize_rules(&net).is_err());
 }

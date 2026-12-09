@@ -19,6 +19,7 @@ use std::str::FromStr;
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
+use crate::trit::Trit;
 
 /// 一条结构级 gauge 规则。
 #[derive(Clone, Debug, PartialEq)]
@@ -334,6 +335,116 @@ impl GaugeRule {
         patch.apply(net)?;
         Ok(())
     }
+}
+
+/// 一行的规范排序键：权重、偏置、scale 位模式。
+///
+/// scale 只作为完全相同的权重/偏置行的确定性 tie-break；它不参与前向判决。
+fn row_key(layer: &Layer, row: usize) -> (Vec<i8>, u32) {
+    let mut key: Vec<i8> = layer
+        .row(row)
+        .expect("row in range")
+        .iter()
+        .map(|trit| trit.to_i8())
+        .collect();
+    key.push(layer.bias_trit(row).expect("row in range").to_i8());
+    (key, layer.scale(row).expect("row in range").to_bits())
+}
+
+/// 一行里第一个非零的三值量：先看权重，再看偏置。
+fn first_nonzero(layer: &Layer, row: usize) -> Option<Trit> {
+    let weights = layer.row(row)?;
+    weights
+        .iter()
+        .copied()
+        .chain(std::iter::once(layer.bias_trit(row)?))
+        .find(|trit| *trit != Trit::Zero)
+}
+
+/// 生成把隐藏层行序和行符号规范化的规则序列。
+///
+/// 对每个隐藏层 `k`（`0..depth-1`）依次做：
+///
+/// 1. 若第 `r` 行的首个非零 `(权重, 偏置)` 是 `Neg`，发一条
+///    `negate-row k r`；
+/// 2. 按 `(权重, 偏置, scale bits)` 的字典序，用 `swap-adjacent-row k j`
+///    做冒泡排序。
+///
+/// 从第 0 层推进到最后一层隐藏层：第 `k` 层的列置换/取反只会改第 `k+1`
+/// 层的输入侧，等处理到第 `k+1` 层时会被重新规范化。输出层不参与，因为
+/// 输出行置换/取反会改变前向函数。带残差跳连的层直接拒绝。
+pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
+    if let Some(layer) = net.layers().iter().position(Layer::is_residual) {
+        return Err(Error::Wire(format!(
+            "gauge normalization 不支持残差层（第 {layer} 层）"
+        )));
+    }
+
+    let hidden = net.depth().saturating_sub(1);
+    let mut scratch = net.clone();
+    let mut rules = Vec::new();
+
+    for layer in 0..hidden {
+        let rows = scratch.layer(layer).expect("layer index checked").rows();
+
+        for row in 0..rows {
+            let negate = matches!(
+                first_nonzero(scratch.layer(layer).expect("layer index checked"), row),
+                Some(Trit::Neg)
+            );
+            if negate {
+                let rule = GaugeRule::NegateRow { layer, row };
+                rule.apply(&mut scratch)?;
+                rules.push(rule);
+            }
+        }
+
+        let keys: Vec<(Vec<i8>, u32)> = (0..rows)
+            .map(|row| row_key(scratch.layer(layer).expect("layer index checked"), row))
+            .collect();
+        let mut order: Vec<usize> = (0..rows).collect();
+        for pass in 0..rows {
+            for j in 0..rows.saturating_sub(1).saturating_sub(pass) {
+                if keys[order[j]] > keys[order[j + 1]] {
+                    let rule = GaugeRule::SwapAdjacentRow { layer, row: j };
+                    rule.apply(&mut scratch)?;
+                    rules.push(rule);
+                    order.swap(j, j + 1);
+                }
+            }
+        }
+    }
+
+    Ok(rules)
+}
+
+/// 把规范化规则序列折叠成一条 `seq`；空序列返回 `nop`。
+///
+/// 折叠后的规则仍然只走一个 [`Patch`] 事务，失败时原网络不变。
+pub fn normalize_rule(net: &Net) -> Result<GaugeRule> {
+    let mut iter = normalize_rules(net)?.into_iter();
+    let Some(first) = iter.next() else {
+        return Ok(GaugeRule::Nop);
+    };
+    let mut rule = first;
+    for next in iter {
+        rule = GaugeRule::Seq {
+            first: Box::new(rule),
+            second: Box::new(next),
+        };
+    }
+    Ok(rule)
+}
+
+/// 返回按 [`normalize_rules`] 规范化后的网络；原网络不被修改。
+///
+/// 这是“隐藏层行置换 + 行取反”子群下的确定性规范形，不包含 `set-scale`，
+/// 也不处理输出层；相同权重/偏置但不同 scale 的行用 scale 位模式做 tie-break。
+pub fn normalize(net: &Net) -> Result<Net> {
+    let rule = normalize_rule(net)?;
+    let mut out = net.clone();
+    rule.apply(&mut out)?;
+    Ok(out)
 }
 
 impl FromStr for GaugeRule {

@@ -217,7 +217,7 @@ def Safe : GaugeRule → Net → List Trit → Prop
         row < L0.w.length ∧
         (∀ r ∈ L1.w, r.length = (L0.act (forwardLayers pre x)).length) ∧
         row < (L0.act (forwardLayers pre x)).length
-  | .setScale _ _ _, _, _ => True
+  | .setScale _ _ value, _, _ => 0 < value
   | .seq first second, n, x => first.Safe n x ∧ second.Safe (first.apply n) x
 
 /-- `nop` 是恒等。 -/
@@ -288,6 +288,16 @@ theorem apply_setScale_setScale (n : Net) (layer row : Nat) (v w : Rat) :
       (GaugeRule.setScale layer row w)).apply n =
         (GaugeRule.setScale layer row w).apply n := by
   simp only [apply, setScaleAt_setScaleAt]
+
+/-- `setScale` 的结构前提只剩正数约束；它与 Rust `SetScale` 的正 scale guard 对齐。 -/
+theorem setScale_safe_iff (n : Net) (x : List Trit) (layer row : Nat) (value : Rat) :
+    (GaugeRule.setScale layer row value).Safe n x ↔ 0 < value := Iff.rfl
+
+/-- 零 scale 不满足 `Safe`。 -/
+theorem setScale_zero_not_safe (n : Net) (x : List Trit) (layer row : Nat) :
+    ¬ (GaugeRule.setScale layer row 0).Safe n x := by
+  rw [setScale_safe_iff]
+  decide
 
 /-- `seq` 的结合律（定义上就是函数复合的结合）。 -/
 theorem apply_seq_assoc (a b c : GaugeRule) (n : Net) :

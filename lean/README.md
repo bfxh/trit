@@ -632,19 +632,18 @@ inductive GaugeRule where
 主定理 `GaugeRule.forward_eq`：在 `Safe` 前提下，规则执行后**任意输入**上的
 前向输出逐位不变。对换位规则，`Safe` 要求层表能拆成 `pre ++ L0 :: L1 :: post`、
 `pre.length = k`、`L0` 的行/偏置等长、目标列在两个位置上都有定义、`L1` 的每行
-长度等于 `L0` 在前缀输出上的实际长度；对 `setScale`，`Safe` 恒真。组合性由
-`apply_seq` 和 `forward_eq` 的 `seq` 分支给出；`GaugeRule.apply_swap_swap` 证明
-同一层前两个单元连换两次逐位回到原网，`xorSwap_apply` / `xorSetScale_apply` 是
-`xorNet` 上的具体展开锚点。
+长度等于 `L0` 在前缀输出上的实际长度；对 `setScale`，`Safe` 要求 `0 < value`。
+组合性由 `apply_seq` 和 `forward_eq` 的 `seq` 分支给出；
+`GaugeRule.apply_swap_swap` 证明同一层前两个单元连换两次逐位回到原网，
+`xorSwap_apply` / `xorSetScale_apply` 是 `xorNet` 上的具体展开锚点。
 
 边界：`swapAdjacentRow` 只支持相邻的 `i` / `i+1` 对，不是任意 `i` / `j` 对；
-`setScale` 在 Lean 里不检查正数/有限性，因为三值 `Layer.act` 根本不读 scale；
-`Safe` 是 Lean 命题，不是 Rust 侧可执行检查。已补的对合 / 覆盖律只覆盖
-`swapAdjacentRow` 与 `setScale`；`NegateRow` 已有前向不变语义，但取反两次的对合
-尚未证。`SetBias` / `SetTile` 还没有结构级规则，也没有 Rust 侧 DSL 解析器或
-规则级差分锚点。本模块关键定理 `#print axioms` 是 `[propext, Quot.sound]`，无
-`Classical.choice`；`swapTwoAt_swapTwoAt` 与 `setScaleAt_setScaleAt` 只用到
-`[propext]`。
+`setScale` 的 `Safe` 只要求正数，`Rat` 的有限性自动成立，但 Rust `f32` 还会拒绝
+`inf`/`NaN`，所以不是逐位相同的 guard；`Safe` 是 Lean 命题，不是 Rust 侧可执行
+检查。`NegateRow` 的前向不变与两次取反回原网都已证；`SetBias` / `SetTile`
+还没有结构级规则，Rust 侧 DSL 也不解析这两种。本模块关键定理 `#print axioms`
+是 `[propext, Quot.sound]`，无 `Classical.choice`；`swapTwoAt_swapTwoAt` 与
+`setScaleAt_setScaleAt` 只用到 `[propext]`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
@@ -780,12 +779,14 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   侧 DSL 解析器或规则级差分锚点。`Rule.diffTo` 的精确到达以源/目标等长为前提；
   `apply_diffTo` 经 `WSPDiff.diff_spec` 带 `Classical.choice`，不是 choice-free。
   这条 DSL 是“规则语义已证”，不是“任意编辑程序都已验证”。
-- **结构级 gauge DSL 的边界（2026-12-09）**：`WSPGaugeDsl` 已把换位从“前两个
-  单元”推广到任意第 `i` / `i+1` 个单元，并加入 `setScale`（三值前向恒等）；
-  但仍不是任意 `i` / `j` 对，也没有 `SetBias` / `NegateRow` / `SetTile` 的结构级
-  规则。`setScale` 在 Lean 里不检查正数/有限性；`Safe` 是 Lean 命题，不是 Rust 侧
-  执行前的可判定检查；没有 Rust 规则解析器或规则级差分锚点。这条是“结构规则族
-  已证”，不是“结构编辑 DSL 已完整”。
+- **结构级 gauge DSL 的边界（2026-12-10）**：`WSPGaugeDsl` 已把换位从“前两个
+  单元”推广到任意第 `i` / `i+1` 个单元，并加入 `setScale`（三值前向恒等）与
+  `negateRow`（整行取反 + 下一列取反）；`setScale` 的 `Safe` 要求 `0 < value`，
+  Rust `Patch` 还拒绝非有限 f32；`Safe` 是 Lean 命题，不是 Rust 侧执行前的
+  可判定检查。Rust 侧已有解析器、规范化策略和规则级差分锚点，但规范化本身只在
+  Rust 实现，Lean 只有固定网的 `normalizeRule` 锚点；`SetBias` / `SetTile` 仍未
+  建模。这条是“结构规则族 + 固定锚点”，不是“结构编辑 DSL 已完整”或“任意网络
+  规范形已证”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
   「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
   `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数

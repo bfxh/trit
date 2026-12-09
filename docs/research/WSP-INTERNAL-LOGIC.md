@@ -420,7 +420,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   非末层；`Layer.negateRowAt_involutive` / `Layer.negateColAt_involutive` /
   `negateRowAt_prefix_involutive` / `apply_negate_negate` 另给取反两次回到原层 /
   原网的对合律。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；Lean 侧
-  `setScale` 不检查正数/有限性。Rust 侧已补
+  `Safe` 对 `setScale` 要求 `0 < value`，与 Rust 的正 scale 约束对齐（`Rat` 的
+  有限性自动，但 Rust `f32` 还拒绝非有限值）。Rust 侧已补
   `crates/trit-wspace/src/gauge.rs`：`GaugeRule::parse` 支持 `nop` /
   `swap-adjacent` / `swap-adjacent-row` / `negate-row` / `set-scale` 五种原子
   规则，以及二元复合 `seq (r1) (r2)`；复合规则先对克隆网执行前半段，再计算
@@ -428,11 +429,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   再走事务校验；列侧改写用现有 `SetTile` 表达，不新增列级 `Edit`。
   `tests/gauge_rule.rs` 在 XOR 与三层网上穷举三值输入，覆盖前向不变、
   取反/换位两次回原网、`seq` 与连续应用等价、越界/末层拒绝与事务失败不改网络。
-  跨语言固定锚点 `lean/GaugeDump.lean` +
-  `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
+  另有 `gauge::normalize`：对隐藏层逐行翻正首个非零符号，再用
+  `swap-adjacent-row` 按字典序排序，折叠成一条 `seq` 事务；固定三层网和 16 个
+  随机小网测试前向不变与幂等，残差层拒绝。跨语言固定锚点
+  `lean/GaugeDump.lean` + `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
   `scripts/wsp_gauge_align.py` 逐行比对：6 条 XOR 固定规则 + 18 条三层网
-  扫描规则 = 24 条规则 / 540 个用例。
-  这些是固定夹具 + 小网穷举，不是任意 DFA/任意网络的 Rust 源码级 refinement。
+  扫描规则 + 1 条规范化序列 = 25 条规则 / 567 个用例。
+  这些是固定夹具 + 小网穷举，不是任意 DFA/任意网络的 Rust 源码级 refinement；
+  规范化也只在 Rust 侧有算法，Lean 只有固定网锚点。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：
