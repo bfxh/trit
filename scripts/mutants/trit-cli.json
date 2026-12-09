@@ -370,8 +370,8 @@
   {
     "name": "modn/proven: 证书里丢掉展开表",
     "file": "crates/trit-cli/src/prove/modn/proven.rs",
-    "old": "        \"lhs\": digest::lhs_item(lhs, opts.cert_digest),",
-    "new": "        \"lhs\": json!([]),",
+    "old": "    let form = if judged.rational { \"cross\" } else { \"direct\" };\n    json[\"certificate\"] =\n        super::cert_build::expansion(judged.modulus, form, lhs, None, opts.cert_digest);",
+    "new": "    json[\"certificate\"] = json!({ \"kind\": \"modn-expansion\" });",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
@@ -534,5 +534,21 @@
     "new": "    if let Some(count) = count.filter(|_| false) {",
     "pkg": "trit-cli",
     "filter": "a_doctored_count_is_rejected_by_itself"
+  },
+  {
+    "name": "摘要: 降级证书也落完整表",
+    "file": "crates/trit-cli/src/prove/modn/cert_build.rs",
+    "old": "    certificate[\"lhs\"] = digest::lhs_item(lhs, digest_mode);",
+    "new": "    certificate[\"lhs\"] = digest::lhs_item(lhs, false);",
+    "pkg": "trit-cli",
+    "filter": "a_degraded_auto_certificate_carries_digests"
+  },
+  {
+    "name": "摘要: 整数证书不告警",
+    "file": "crates/trit-cli/src/prove/cert_note.rs",
+    "old": "    if opts.cert_digest {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "an_integer_certificate_says_digest_is_ignored"
   }
 ]
