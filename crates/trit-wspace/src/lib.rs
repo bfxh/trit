@@ -102,6 +102,7 @@ pub mod edit;
 pub mod error;
 pub mod eval;
 pub mod explain;
+pub mod gauge;
 pub mod gptq;
 pub mod learned;
 pub mod localize;

@@ -403,9 +403,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   编辑方向另补了 `WSPPatchDsl`：`nop` / `write` / `diffTo` / `seq` 四种逐点规则，
   `apply_eq_applyAux_patch` 把规则语义接到 `WSPPatch` 事务，`apply_write_same` /
   `apply_write_get?_ne` 给同值保持与单坐标 frame，`apply_diffTo` 给等长时的精确到达；
-  只覆盖 `SetTrit`，不含 Rust 的行级 / tile 级 / scale 编辑，也没有 Rust 侧 DSL
-  解析器或规则级差分锚点。结构级另有 `WSPGaugeRow` / `WSPGaugeNeg` /
-  `WSPGaugeDsl`：
+  只覆盖 `SetTrit`，不含 Rust 的 tile 级 / scale 编辑；逐点 DSL 没有对应的 Rust
+  解析器。结构级另有 `WSPGaugeRow` / `WSPGaugeNeg` / `WSPGaugeDsl`：
   `swapTwoAt i` 把第 `i`/`i+1` 个单元换位，`preAct_swapTwoAt` 与
   `forward_swap_units_row_at` 证明单层和任意前缀/后缀的两层前向不变；
   `GaugeRule.forward_eq` 在 `Safe` 前提下证明任意输入前向不变，
@@ -420,8 +419,17 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   的前向不变；`GaugeRule.negateRow` 的 `Safe` 要求目标层有下一层，因此只作用于
   非末层；`Layer.negateRowAt_involutive` / `Layer.negateColAt_involutive` /
   `negateRowAt_prefix_involutive` / `apply_negate_negate` 另给取反两次回到原层 /
-  原网的对合律。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；`setScale` 不检查
-  正数/有限性，也没有 Rust 规则解析器。
+  原网的对合律。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；Lean 侧
+  `setScale` 不检查正数/有限性。Rust 侧已补
+  `crates/trit-wspace/src/gauge.rs`：`GaugeRule::parse` 支持 `nop` /
+  `swap-adjacent` / `swap-adjacent-row` / `negate-row` / `set-scale` 五种原子
+  规则（`seq` 由调用方连续 `apply` 组合），`check` / `apply` 先拼 `Patch` 再走
+  事务校验；列侧改写用现有 `SetTile` 表达，不新增列级 `Edit`。
+  `tests/gauge_rule.rs` 在 XOR 与三层网上穷举三值输入，覆盖前向不变、
+  取反/换位两次回原网、越界/末层拒绝与事务失败不改网络。跨语言固定锚点
+  `lean/GaugeDump.lean` + `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
+  `scripts/wsp_gauge_align.py` 逐行比对（4 条规则 × 9 个输入 = 36 个用例）。
+  这些是固定夹具 + 小网穷举，不是任意 DFA/任意网络的 Rust 源码级 refinement。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

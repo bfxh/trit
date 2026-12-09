@@ -558,11 +558,11 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 `diffTo` 差分回去”组合后回到原状态。
 
 边界：只覆盖逐点 `SetTrit`，Rust 的 `SetBias` / `SetScale` / `SwapRows` /
-`NegateRow` / `SetTile` / `FillTile` 未进模型；没有 Rust 侧 DSL 解析器或规则级
-差分锚点。`apply_diffTo` 依赖 `WSPDiff.diff_spec`，`#print axioms` 含
-`Classical.choice`；`apply_eq_applyAux_patch` / `apply_write_same` /
-`apply_write_get?_ne` 只有 `[propext]`。这是“规则语义已证”，不是
-“任意编辑程序都已验证”。
+`NegateRow` / `SetTile` / `FillTile` 未进逐点模型；逐点 DSL 没有 Rust 解析器或
+规则级差分锚点（结构级执行路径见 §10.8 / §10.9）。`apply_diffTo` 依赖
+`WSPDiff.diff_spec`，`#print axioms` 含 `Classical.choice`；`apply_eq_applyAux_patch` /
+`apply_write_same` / `apply_write_get?_ne` 只有 `[propext]`。这是“规则语义已证”，
+不是“任意编辑程序都已验证”。
 
 ### 10.8 结构级 gauge DSL：换位 / scale 的语义与组合
 
@@ -606,14 +606,16 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 
 公理面：`swapTwoAt_swapTwoAt`、`setScaleAt_setScaleAt` 只有 `[propext]`；
 `apply_swap_swap_row`、`swapAdjacentRowAt_prefix_involutive` 为
-`[propext, Quot.sound]`；均无 `Classical.choice`。这些是**语义定律**，不是
-“Rust 已实现规则解析器”的证据——Rust 侧仍没有对应执行路径。
+`[propext, Quot.sound]`；均无 `Classical.choice`。这些是 Lean 语义定律；
+Rust 侧执行路径见 `crates/trit-wspace/src/gauge.rs` 与 `tests/gauge_rule.rs`，
+固定向量锚点由 `scripts/wsp_gauge_align.py` 比对。但这仍不是
+“Lean 模型 = Rust 任意网络实现”的 refinement。
 
 边界：`swapAdjacentRow` 只支持相邻的 `i`/`i+1` 对，不是任意 `i`/`j` 对；
-`setScale` 在 Lean 里不检查正数/有限性（三值 `Layer.act` 不读 scale）；`Safe` 是
-Lean 命题，不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规则级差分锚点。
-`SetBias` / `SetTile` 等结构级规则仍未建模；已补的对合 / 覆盖律只覆盖
-`swapAdjacentRow` 与 `setScale`。
+`setScale` 在 Lean 里不检查正数/有限性（三值 `Layer.act` 不读 scale），Rust
+`Patch` 的 `SetScale` 校验则拒绝非正/非有限；`Safe` 是 Lean 命题，Rust 侧
+`GaugeRule::check` 是可执行结构检查，不是对 `Safe` 的等价性证明。Rust 解析器
+只支持原子规则，不解析 `seq`；`SetBias` / `SetTile` 等结构级规则仍未建模。
 
 ### 10.9 整行取反：`NegateRow`（2026-12-10）
 
@@ -646,8 +648,10 @@ Lean 命题，不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 边界：只作用于非末层；`Layer.negateRowAt` 只检查 `l.w.length`，不检查 Rust 侧
-`rows` 元数据；对合律是 Lean 语义，不替代 Rust 侧执行 guard；没有 Rust 规则解析器
-或规则级差分锚点。
+`rows` 元数据；对合律是 Lean 语义，不替代 Rust 侧执行 guard。Rust 侧已补
+`GaugeRule::NegateRow` 的解析、`check` / `apply` 与 XOR / 三层网穷举测试，
+`scripts/wsp_gauge_align.py` 另比固定向量；这仍是固定夹具和小网穷举，不是任意
+网络的 Rust 源码级 refinement。
 
 ## 11. 状态爆炸预算
 
@@ -797,11 +801,14 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `maxLen=0` 无 OR 层不能读非自环转移；`extractDfa_*` 依赖 `Classical.choice`；
   也没有 Rust 权重级读回差分。任何“从任意 `Net` 自动 extract”都不成立。
 - **edit DSL 的边界**：`WSPPatchDsl` 只证了逐点 `nop` / `write` / `diffTo` / `seq`
-  的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进模型，
-  也没有 Rust 侧规则解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
+  的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进逐点模型，
+  逐点 DSL 也没有 Rust 解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
   `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已验证”。
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
-  `i`/`i+1` 单元换位与 `setScale`（三值前向恒等），但不是任意 `i`/`j` 对；
-  `setScale` 不检查正数/有限性；`Safe` 是 Lean 命题而非 Rust 可执行检查，
-  也没有 Rust 规则解析或规则级差分锚点。
-- `cargo test` 当前 28 条；仍不构成对提取器在大规模上的正确性证明。
+  `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
+  对；`setScale` 在 Lean 不检查正数/有限性，Rust `Patch` 则校验；`Safe` 是 Lean
+  命题，Rust `GaugeRule::check` 是可执行结构检查而非等价证明。Rust 解析器只支持
+  原子规则，不解析 `seq`；跨语言锚点是 4 条规则 × 9 个输入的固定夹具，另有
+  XOR / 三层网穷举测试，不是任意网络的 refinement。
+- `cargo test` 当前全绿；本轮新增 `tests/gauge_rule.rs` 7 条，仍不构成对提取器
+  在大规模上的正确性证明。

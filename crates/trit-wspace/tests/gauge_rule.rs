@@ -1,0 +1,174 @@
+//! 结构级 gauge 规则的 Rust 侧差分锚点。
+//!
+//! 这里不证明任意网络——只做两件事：
+//! - 解析器把文本规则变成真实的结构编辑计划；
+//! - 在小网络的全部三值输入上，规则执行前后的 `Net::forward` 逐点相等。
+//!
+//! Lean 侧的 `GaugeRule` 模型与这些规则同名、同语义；固定 XOR 向量另由
+//! `scripts/wsp_gauge_align.py` 与 `GaugeDump.lean` 对齐。
+
+use trit_wspace::gauge::GaugeRule;
+use trit_wspace::{Layer, Net, Trit};
+
+fn xor_net() -> Net {
+    Net::new(vec![
+        Layer::new(2, 2, &[-1, -1, -1, -1], &[-1, 1]).unwrap(),
+        Layer::new(1, 2, &[-1, 1], &[-1]).unwrap(),
+    ])
+    .unwrap()
+}
+
+fn three_layer_net() -> Net {
+    Net::new(vec![
+        Layer::new(3, 3, &[-1, 0, 1, 0, 1, -1, 1, -1, 0], &[0, -1, 1]).unwrap(),
+        Layer::new(2, 3, &[1, -1, 0, -1, 0, 1], &[1, 0]).unwrap(),
+        Layer::new(1, 2, &[1, -1], &[0]).unwrap(),
+    ])
+    .unwrap()
+}
+
+fn all_inputs(width: usize) -> Vec<Vec<Trit>> {
+    let mut inputs = vec![vec![]];
+    for _ in 0..width {
+        let mut next = Vec::new();
+        for prefix in &inputs {
+            for trit in Trit::ALL {
+                let mut input = prefix.clone();
+                input.push(trit);
+                next.push(input);
+            }
+        }
+        inputs = next;
+    }
+    inputs
+}
+
+fn assert_forward_eq(before: &Net, after: &Net, width: usize) {
+    for input in all_inputs(width) {
+        assert_eq!(
+            before.forward(&input).unwrap(),
+            after.forward(&input).unwrap(),
+            "input {input:?} 上规则改变了前向"
+        );
+    }
+}
+
+fn apply_rule(net: &mut Net, text: &str) {
+    let rule = GaugeRule::parse(text).unwrap();
+    rule.check(net).unwrap();
+    rule.apply(net).unwrap();
+}
+
+#[test]
+fn parses_canonical_rules_and_rejects_bad_shapes() {
+    assert_eq!(GaugeRule::parse("nop").unwrap(), GaugeRule::Nop);
+    assert_eq!(
+        GaugeRule::parse("swap-adjacent 0").unwrap(),
+        GaugeRule::SwapAdjacent { layer: 0 }
+    );
+    assert_eq!(
+        GaugeRule::parse("swap-adjacent-row 1 2").unwrap(),
+        GaugeRule::SwapAdjacentRow { layer: 1, row: 2 }
+    );
+    assert_eq!(
+        GaugeRule::parse("negate-row 2 1").unwrap(),
+        GaugeRule::NegateRow { layer: 2, row: 1 }
+    );
+    assert_eq!(
+        GaugeRule::parse("set-scale 0 1 2.5").unwrap(),
+        GaugeRule::SetScale {
+            layer: 0,
+            row: 1,
+            value: 2.5
+        }
+    );
+
+    assert!(GaugeRule::parse("").is_err());
+    assert!(GaugeRule::parse("swap-adjacent").is_err());
+    assert!(GaugeRule::parse("swap-adjacent 0 extra").is_err());
+    assert!(GaugeRule::parse("negate-row 0").is_err());
+    assert!(GaugeRule::parse("set-scale 0 0 nope").is_err());
+    assert!(GaugeRule::parse("unknown 0").is_err());
+}
+
+#[test]
+fn swap_rules_preserve_forward_on_xor() {
+    let before = xor_net();
+    for text in ["swap-adjacent 0", "swap-adjacent-row 0 0"] {
+        let mut after = before.clone();
+        apply_rule(&mut after, text);
+        assert_forward_eq(&before, &after, 2);
+        assert_eq!(after.arch(), before.arch());
+    }
+}
+
+#[test]
+fn swap_rules_preserve_forward_on_three_layers_with_row_one() {
+    let before = three_layer_net();
+    let mut after = before.clone();
+    apply_rule(&mut after, "swap-adjacent-row 0 1");
+    assert_forward_eq(&before, &after, 3);
+
+    let mut twice = before.clone();
+    apply_rule(&mut twice, "swap-adjacent-row 0 1");
+    apply_rule(&mut twice, "swap-adjacent-row 0 1");
+    assert_eq!(twice, before);
+}
+
+#[test]
+fn negate_row_preserves_forward_and_is_an_involution() {
+    let before = three_layer_net();
+    let mut after = before.clone();
+    apply_rule(&mut after, "negate-row 0 2");
+    assert_forward_eq(&before, &after, 3);
+
+    let mut twice = before.clone();
+    apply_rule(&mut twice, "negate-row 0 2");
+    apply_rule(&mut twice, "negate-row 0 2");
+    assert_eq!(twice, before);
+}
+
+#[test]
+fn set_scale_changes_reading_not_forward_and_last_write_wins() {
+    let before = xor_net();
+    let mut after = before.clone();
+    apply_rule(&mut after, "set-scale 0 0 2.5");
+    assert_forward_eq(&before, &after, 2);
+    assert_eq!(after.layer(0).unwrap().scale(0), Some(2.5));
+
+    apply_rule(&mut after, "set-scale 0 0 3.5");
+    assert_eq!(after.layer(0).unwrap().scale(0), Some(3.5));
+}
+
+#[test]
+fn invalid_rule_is_transactional_and_leaves_net_untouched() {
+    let before = xor_net();
+    let mut net = before.clone();
+    let rule = GaugeRule::parse("negate-row 0 2").unwrap();
+    assert!(rule.apply(&mut net).is_err());
+    assert_eq!(net, before);
+
+    let mut net = before.clone();
+    let rule = GaugeRule::parse("set-scale 0 0 -1").unwrap();
+    assert!(rule.apply(&mut net).is_err());
+    assert_eq!(net, before);
+
+    let one_layer = Net::new(vec![Layer::new(1, 2, &[1, -1], &[0]).unwrap()]).unwrap();
+    let rule = GaugeRule::parse("negate-row 0 0").unwrap();
+    assert!(rule.check(&one_layer).is_err());
+}
+
+#[test]
+fn repeated_structural_rules_round_trip_weights() {
+    let before = three_layer_net();
+    for text in [
+        "swap-adjacent 0",
+        "swap-adjacent-row 0 1",
+        "negate-row 0 2",
+        "set-scale 0 1 4.0",
+    ] {
+        let mut net = before.clone();
+        apply_rule(&mut net, text);
+        assert_ne!(net, before, "规则 `{text}` 应实际改权重/scale");
+    }
+}
