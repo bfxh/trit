@@ -1,19 +1,19 @@
-//! 512 位无符号整数，外加沿着表达式树算系数界的 `l1`。
+//! 576 位无符号整数，外加沿着表达式树算系数界的 `l1`。
 //!
-//! 界 `2·3^n` 在 84 次就超出 `u128`，八个 `2^61` 量级模数的乘积是 489 位——两者都要在 128
+//! 界 `2·3^n` 在 84 次就超出 `u128`，九个 `2^61` 量级模数的乘积是 550 位——两者都要在 128
 //! 位之外比较。不做除法，只要加、乘、乘方和比较；表示不了的乘积返回 `None`，界就诚实证不了。
 
 mod order;
 
-/// 段数：8 段 = 512 位，装得下八模乘积（489 位）与 `2·3^307`（488 位）。
-const LIMBS: usize = 8;
+/// 段数：9 段 = 576 位，装得下九模乘积（550 位）与 `2·3^345`（548 位）。
+const LIMBS: usize = 9;
 
-/// 小端序八段：`0` 是最低位。溢出当 `None`，当上界用时只会更保守。
+/// 小端序九段：`0` 是最低位。溢出当 `None`，当上界用时只会更保守。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Wide([u64; LIMBS]);
 
 impl Wide {
-    pub(crate) const ONE: Wide = Wide([1, 0, 0, 0, 0, 0, 0, 0]);
+    pub(crate) const ONE: Wide = Wide([1, 0, 0, 0, 0, 0, 0, 0, 0]);
 
     pub(crate) fn from_u128(value: u128) -> Wide {
         let mut limbs = [0u64; LIMBS];
@@ -34,7 +34,7 @@ impl Wide {
     }
 
     pub(crate) fn checked_mul(self, other: Wide) -> Option<Wide> {
-        // 任意一对 limbs 的乘积落在第 `LIMBS` 段之外，结果就超过 512 位。这一关必须先过：
+        // 任意一对 limbs 的乘积落在第 `LIMBS` 段之外，结果就超过 576 位。这一关必须先过：
         // 只靠下文的进位判断会漏掉「高位 limbs 相乘」——那一项根本不进 `out`。
         for (i, &left) in self.0.iter().enumerate() {
             for (j, &right) in other.0.iter().enumerate() {
@@ -51,7 +51,7 @@ impl Wide {
                 out[i + j] = sum as u64;
                 carry = sum >> 64;
             }
-            // 这一段乘完还留着进位，说明结果已经越过 512 位。
+            // 这一段乘完还留着进位，说明结果已经越过 576 位。
             if carry != 0 {
                 return None;
             }
