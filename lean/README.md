@@ -667,12 +667,15 @@ inductive GaugeRule where
 
 `GaugeRule.forward_eq` 已覆盖 `negateRow` 分支；`xorNegate_apply` 是 XOR 夹具上的
 具体展开锚点，`xorNegate_forward` 在四个布尔输入上由内核 `decide` 验证取反后的
-XOR 网与原网逐点相同。关键定理 `#print axioms` 为 `[propext, Quot.sound]`，无
-`Classical.choice`。
+XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_involutive` /
+`Layer.negateColAt_involutive` 证明单层整行、整列取反两次回到原层，
+`negateRowAt_prefix_involutive` / `GaugeRule.apply_negate_negate` 把它抬到层表与
+规则级——同一位置连取反两次，网络逐位回到原网。关键定理 `#print axioms` 为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 边界：`NegateRow` 只能作用于非末层（`Safe` 要求有 `L1`）；`Layer.negateRowAt`
-不检查 `i < rows` 的 Rust 侧 `rows` 元数据，只检查 `l.w.length`；取反两次的对合律
-尚未证。Rust 侧仍没有 `NegateRow` 规则解析器或规则级差分锚点。
+不检查 `rows` 元数据，只检查 `l.w.length`；Rust 侧仍没有 `NegateRow` 规则解析器
+或规则级差分锚点。已补的取反对合律只证明 Lean 语义，不替代 Rust 侧执行 guard。
 
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。

@@ -92,6 +92,54 @@ theorem List.sum_map_neg (l : List Int) :
       simp [List.sum_cons, ih]
       omega
 
+/-- 在界内 `set` 后取同一位置，得到的正是刚写入的值。 -/
+theorem List.getD_set_same {α : Type} (l : List α) (i : Nat) (a d : α)
+    (hi : i < l.length) : (l.set i a).getD i d = a := by
+  induction i generalizing l with
+  | zero =>
+      cases l with
+      | nil => simp at hi
+      | cons x xs => simp [List.set, List.getD]
+  | succ n ih =>
+      cases l with
+      | nil => simp at hi
+      | cons x xs =>
+          simp only [List.length_cons] at hi
+          rw [List.set_cons_succ, List.getD_cons_succ]
+          exact ih xs (by omega)
+
+/-- 在界内把某位置写回它自己的值，列表不变。 -/
+theorem List.set_getD_same {α : Type} (l : List α) (i : Nat) (d : α)
+    (hi : i < l.length) : l.set i (l.getD i d) = l := by
+  induction i generalizing l with
+  | zero =>
+      cases l with
+      | nil => simp at hi
+      | cons x xs => simp [List.set, List.getD]
+  | succ n ih =>
+      cases l with
+      | nil => simp at hi
+      | cons x xs =>
+          simp only [List.length_cons] at hi
+          rw [List.set_cons_succ, List.getD_cons_succ]
+          rw [ih xs (by omega)]
+
+/-- 对合函数 `f` 连续两次写同一位置：第二次写回原值，列表回到原样。 -/
+theorem List.set_map_involutive {α : Type} (f : α → α)
+    (hf : ∀ a, f (f a) = a) (d : α) (l : List α) (i : Nat) :
+    (l.set i (f (l.getD i d))).set i
+      (f ((l.set i (f (l.getD i d))).getD i d)) = l := by
+  by_cases hi : i < l.length
+  · have hget : (l.set i (f (l.getD i d))).getD i d = f (l.getD i d) :=
+      List.getD_set_same l i _ d hi
+    rw [hget, hf]
+    rw [List.set_set]
+    exact List.set_getD_same l i d hi
+  · have hset : l.set i (f (l.getD i d)) = l :=
+      List.set_eq_of_length_le (by omega)
+    rw [hset]
+    exact hset
+
 /-! ## 2. 单行取反：pre-activation 逐值取负 -/
 
 /-- `signOf` 与三值取反交换：`signOf (-v) = (signOf v).neg`（零仍弃权）。 -/
@@ -155,6 +203,23 @@ theorem Layer.act_negateRowAt (l : Layer) (i : Nat) (x : List Trit)
     (hlen := hlen) (hi := hi)]
   rw [preAct_negateRow, signOf_negOf]
 
+/-- 整行取反是对合：同一位置连取反两次回到原层。 -/
+theorem Layer.negateRowAt_involutive (l : Layer) (i : Nat) :
+    (l.negateRowAt i).negateRowAt i = l := by
+  have hf : ∀ row : List Trit, (row.map Trit.neg).map Trit.neg = row := by
+    intro row
+    simp [List.map_map, Function.comp_def, Trit.neg_neg]
+  have hw : (l.w.set i (List.map Trit.neg (l.w.getD i ([] : List Trit)))).set i
+      (List.map Trit.neg
+        ((l.w.set i (List.map Trit.neg (l.w.getD i ([] : List Trit)))).getD i ([] : List Trit)))
+      = l.w :=
+    List.set_map_involutive (fun row : List Trit => row.map Trit.neg) hf [] l.w i
+  have hb : (l.b.set i ((l.b.getD i .Unknown).neg)).set i
+      (((l.b.set i ((l.b.getD i .Unknown).neg)).getD i .Unknown).neg) = l.b :=
+    List.set_map_involutive Trit.neg Trit.neg_neg .Unknown l.b i
+  unfold Layer.negateRowAt
+  rw [hw, hb]
+
 /-- 把下一层第 `i` 列权重取反（每行第 `i` 个元素取反），偏置与 scale 不动。 -/
 def Layer.negateColAt (l : Layer) (i : Nat) : Layer where
   rows := l.rows
@@ -162,6 +227,25 @@ def Layer.negateColAt (l : Layer) (i : Nat) : Layer where
   w := l.w.map (fun row => row.set i ((row.getD i .Unknown).neg))
   b := l.b
   s := l.s
+
+/-- 单行整列取反两次回到原行。 -/
+theorem negateCol_row_involutive (row : List Trit) (i : Nat) :
+    (row.set i ((row.getD i .Unknown).neg)).set i
+      (((row.set i ((row.getD i .Unknown).neg)).getD i .Unknown).neg) = row :=
+  List.set_map_involutive Trit.neg Trit.neg_neg .Unknown row i
+
+/-- 整列取反是对合：每行取反两次回到原层。 -/
+theorem Layer.negateColAt_involutive (l : Layer) (i : Nat) :
+    (l.negateColAt i).negateColAt i = l := by
+  simp only [Layer.negateColAt, List.map_map]
+  simp only [Function.comp_def]
+  have h : (fun row : List Trit =>
+      (row.set i ((row.getD i .Unknown).neg)).set i
+        (((row.set i ((row.getD i .Unknown).neg)).getD i .Unknown).neg)) = id := by
+    funext row
+    exact negateCol_row_involutive row i
+  rw [h]
+  simp
 
 /-- 单行取反后，若输入也把第 `i` 个位置取反，pre-activation 逐值不变。 -/
 theorem preAct_negateCol (i : Nat) (w x : List Trit) (b : Trit)

@@ -628,6 +628,16 @@ Lean 命题，不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规
 | `Layer.act_negateColAt` | 下一层第 `i` 列取反、输入第 `i` 位取反，整层输出逐位不变 |
 | `forward_negate_units_at` | 任意前缀 / 后缀、任意输入上，两层取反后整链输出逐位不变 |
 
+对合律（同批补）：
+
+| 定理 | 内容 |
+|---|---|
+| `List.set_map_involutive` | 对合函数 `f` 连续两次写同一位置，列表回到原样 |
+| `Layer.negateRowAt_involutive` | 单层第 `i` 行取反两次回到原层 |
+| `negateCol_row_involutive` / `Layer.negateColAt_involutive` | 单行 / 单层第 `i` 列取反两次回到原行 / 原层 |
+| `negateRowAt_prefix_involutive` | 任意前后缀中，目标两层取反两次回到原层表 |
+| `GaugeRule.apply_negate_negate` | 任意位置整行取反两次，网络逐位回到原网 |
+
 `GaugeRule.negateRow` 已接进 DSL：`negateRowAt_prefix` 证明只动目标两层，
 `GaugeRule.Safe` 要求目标层有下一层、行索引在 `L0.w` 与
 `L0.act (forwardLayers pre x)` 内、下一层每行列数匹配；`forward_eq` 覆盖该分支，
@@ -636,7 +646,8 @@ Lean 命题，不是 Rust 侧可执行 guard；没有 Rust 规则解析器或规
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 边界：只作用于非末层；`Layer.negateRowAt` 只检查 `l.w.length`，不检查 Rust 侧
-`rows` 元数据；取反两次的对合律尚未证；没有 Rust 规则解析器或规则级差分锚点。
+`rows` 元数据；对合律是 Lean 语义，不替代 Rust 侧执行 guard；没有 Rust 规则解析器
+或规则级差分锚点。
 
 ## 11. 状态爆炸预算
 

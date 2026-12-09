@@ -418,7 +418,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `preAct_negateRow` / `Layer.act_negateRowAt` / `Layer.act_negateColAt` 证明
   单行取反与下一层整列取反的逐层语义，`forward_negate_units_at` 给任意前缀/后缀
   的前向不变；`GaugeRule.negateRow` 的 `Safe` 要求目标层有下一层，因此只作用于
-  非末层。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；`setScale` 不检查
+  非末层；`Layer.negateRowAt_involutive` / `Layer.negateColAt_involutive` /
+  `negateRowAt_prefix_involutive` / `apply_negate_negate` 另给取反两次回到原层 /
+  原网的对合律。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；`setScale` 不检查
   正数/有限性，也没有 Rust 规则解析器。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与

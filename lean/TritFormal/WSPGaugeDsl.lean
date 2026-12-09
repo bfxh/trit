@@ -120,6 +120,15 @@ theorem negateRowAt_prefix (pre post : List Layer) (L0 L1 : Layer) (row : Nat) :
       rw [negateRowAt_succ_cons]
       rw [ih]
 
+/-- 任意位置整行取反两次，层表回到原样。 -/
+theorem negateRowAt_prefix_involutive (pre post : List Layer) (L0 L1 : Layer) (row : Nat) :
+    negateRowAt pre.length row
+      (negateRowAt pre.length row (pre ++ L0 :: L1 :: post))
+      = pre ++ L0 :: L1 :: post := by
+  rw [negateRowAt_prefix pre post L0 L1 row]
+  rw [negateRowAt_prefix pre post (L0.negateRowAt row) (L1.negateColAt row) row]
+  rw [Layer.negateRowAt_involutive, Layer.negateColAt_involutive]
+
 /-! ## 2. scale 规则与规则组合 -/
 
 /-- 把第 `layer` 层第 `row` 个 scale 改成 `value`；越界时原样返回。 -/
@@ -265,6 +274,13 @@ theorem apply_swap_swap_row (pre post : List Layer) (L0 L1 : Layer) (row : Nat) 
       (GaugeRule.swapAdjacentRow pre.length row)).apply
       ⟨pre ++ L0 :: L1 :: post⟩ = ⟨pre ++ L0 :: L1 :: post⟩ := by
   simp only [apply, swapAdjacentRowAt_prefix_involutive]
+
+/-- 任意第 `row` 个位置整行取反两次，网络逐位回到原样。 -/
+theorem apply_negate_negate (pre post : List Layer) (L0 L1 : Layer) (row : Nat) :
+    (GaugeRule.seq (GaugeRule.negateRow pre.length row)
+      (GaugeRule.negateRow pre.length row)).apply
+      ⟨pre ++ L0 :: L1 :: post⟩ = ⟨pre ++ L0 :: L1 :: post⟩ := by
+  simp only [apply, negateRowAt_prefix_involutive]
 
 /-- 同一层同一行改两次 scale：最后一次覆盖前一次。 -/
 theorem apply_setScale_setScale (n : Net) (layer row : Nat) (v w : Rat) :
