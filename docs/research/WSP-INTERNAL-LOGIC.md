@@ -434,7 +434,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `seq` 事务；固定三层网和 32 个随机小网测试前向不变、幂等与单条 gauge 规则
   不变性，残差层拒绝。但重复隐藏行（seed 20）和全零隐藏行（seed 25）会让精确
   的 `normalize(g(n)) = normalize(n)` 失败，前向仍相等，故仍不是任意网络的
-  规范形唯一性。跨语言固定锚点
+  规范形唯一性。后续把出边列加入排序键、对全零行按出边定符号，仍在 seed 16
+  的 `swap-adjacent-row 1 1` 上失败；改成迭代到不动点则在 64 轮内振荡。局部
+  tie-break 不足，需全局图规范化或显式商掉退化单元。跨语言固定锚点
   `lean/GaugeDump.lean` + `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
   `scripts/wsp_gauge_align.py` 逐行比对：6 条 XOR 固定规则 + 18 条三层网
   扫描规则 + 1 条规范化序列 = 25 条规则 / 567 个用例。
