@@ -2739,7 +2739,9 @@
     "crates/trit-net/src/netsec/drift/types.rs::type::CalibrationReport": 1,
     "crates/trit-net/src/netsec/drift/types.rs::type::DriftLimits": 5,
     "crates/trit-net/src/netsec/drift/types.rs::type::DriftVerdict": 4,
-    "crates/trit-net/src/netsec/drift/types.rs::type::FeatureShift": 3
+    "crates/trit-net/src/netsec/drift/types.rs::type::FeatureShift": 3,
+    "crates/trit-ir/src/enumerate.rs::type::Counterexample": 3,
+    "crates/trit-ir/src/enumerate.rs::type::EnumError": 0
   },
   "limit": 32,
   "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或 pub fn 数（impl）。只减不增；新类型首次登记不得高于 limit。",

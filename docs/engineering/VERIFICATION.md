@@ -150,6 +150,8 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 
 未验证（明确缺口）：
 
+- IR pass 的等价：`trit-sat` + `trit-bdd` 两条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
+  三者都是代码级证据，`Ir::eval` / `from_expr` 尚未进入 Verus/Lean 锚点；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
@@ -166,9 +168,11 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
    与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
    `#print axioms` 公理审计是下一轮。
-5. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
+5. **M3.6（下一步）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）、
+   CSE / 常量折叠保语义；把 IR 这段从“代码级枚举”升级成定理。
+6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
    报告与门禁。
-6. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
+7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
 ## 7. SIMD：口径拆分
 
