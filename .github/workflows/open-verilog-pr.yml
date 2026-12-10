@@ -1,0 +1,67 @@
+name: open-verilog-pr
+
+on:
+  push:
+    branches:
+      - ci/open-verilog
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > body.md <<'EOF'
+          ## 这个 PR 做了什么
+
+          Verilog 真值表从“每行一次 `propagate`”改成 64 行一块的位并行仿真：
+
+          - `trit-circuit` 新增 `simulate_output` / `simulate_outputs` 与 `NamedTable`：一次 `validate` + 一次 Kahn 拓扑排序，把网表编译成下标 + 9 项 LUT，信号压成 `pos` / `neg` 两根 `u64` 位平面。
+          - `trit-build::verilog::load` 与 `cross_check` 改用位并行表；表达式侧走 `bitplan::table`，不再逐行建 `Assignment`。
+          - `topological_order` 从 O(n²) 串比较改成 Kahn O(n + e)。
+          - 新增 8/10/12 变量基准与 1–5 输入、三种代数的逐行对拍测试。
+
+          ## 判据（可复算）
+
+          2 核 Linux VM / 3 GB，release，`--force --no-cache`；改前单次、改后 5 轮中位：
+
+          | 场景 | 改前 | 改后 |
+          |---|---:|---:|
+          | 8 输入 / 256 门 | 4.97s | 0.011s |
+          | 10 输入 / 256 门 | 45.38s | 0.017s |
+          | 12 输入 / 128 门 | 未跑完（外推 3–4 分钟） | 0.061s |
+          | 12 输入 / 2,000 门 | 不可行 | 0.176s |
+          | 12 输入 / 5,000 门 | 不可行 | 0.439s |
+
+          正确性：8 输入 / 256 门的 `truth.tritbin` SHA-256 与改前逐字节相同；`trit-circuit` 新测试对 1–5 输入、多组门链、K3/Ł3/B3 逐行对拍 `propagate`；`trit-build` 全量测试通过。
+
+          复算：
+
+          ```bash
+          cargo test -p trit-circuit -p trit-build
+          cargo test --release -p trit-build --test m1 -- --ignored --nocapture bench_verilog_table
+          ```
+
+          ## 门禁
+
+          - [x] `cargo fmt --all -- --check`
+          - [ ] `cargo clippy --workspace --all-targets -- -D warnings`
+          - [ ] `cargo test --workspace`
+          - [ ] MSRV 1.89（CI）
+          - [ ] 变异门（CI）
+          - [x] `python scripts/module_budget.py`
+          - [x] `python scripts/gitflow.py secret-scan --files ...`
+          - [x] base 是 `main`
+
+          ## 风险与回滚
+
+          只新增公开 API，未改现有 `propagate` 默认路径；`analyze` / `detect_faults` 仍是旧标量实现，下一 PR 再动。回滚直接 revert 本 PR。
+          EOF
+          gh pr create --repo bfxh/trit --base main --head perf/verilog-bitplan --title "perf(circuit): Verilog 真值表改为 64 行位并行" --body-file body.md
