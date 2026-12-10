@@ -676,7 +676,11 @@
     },
     {
       "file": "crates/trit-build/src/hdl.rs",
-      "lines": 145
+      "lines": 117
+    },
+    {
+      "file": "crates/trit-build/src/hdl/testbench.rs",
+      "lines": 138
     },
     {
       "file": "crates/trit-build/src/main.rs",
@@ -865,6 +869,10 @@
     {
       "file": "crates/trit-build/tests/hdl/regressions.rs",
       "lines": 88
+    },
+    {
+      "file": "crates/trit-build/tests/hdl/sampling.rs",
+      "lines": 35
     },
     {
       "file": "crates/trit-build/tests/lean.rs",

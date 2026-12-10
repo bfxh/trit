@@ -2,7 +2,6 @@
 //!
 //! 这个测试证明的是"生成的 design.v 能被独立 HDL 工具执行且逐行对拍"，
 //! 而不是再用 Rust 里的位级解释器自证。
-
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -98,6 +97,7 @@ fn verify_hdl_runs_a_real_simulator_for_every_algebra() {
     }
     let _ = fs::remove_dir_all(&dir);
 }
-
 #[path = "hdl/regressions.rs"]
 mod regressions;
+#[path = "hdl/sampling.rs"]
+mod sampling;
