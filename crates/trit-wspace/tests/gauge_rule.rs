@@ -7,7 +7,7 @@
 //! Lean 侧的 `GaugeRule` 模型与这些规则同名、同语义；固定 XOR 向量另由
 //! `scripts/wsp_gauge_align.py` 与 `GaugeDump.lean` 对齐。
 
-use trit_wspace::gauge::{normalize, normalize_rule, normalize_rules, GaugeRule};
+use trit_wspace::gauge::{canonicalize, normalize, normalize_rule, normalize_rules, GaugeRule};
 use trit_wspace::{Layer, Net, Trit};
 
 fn xor_net() -> Net {
@@ -363,6 +363,12 @@ fn normalize_after_rule(net: &Net, text: &str) -> Net {
     normalize(&transformed).unwrap()
 }
 
+fn canonicalize_after_rule(net: &Net, text: &str) -> Net {
+    let mut transformed = net.clone();
+    apply_rule(&mut transformed, text);
+    canonicalize(&transformed).unwrap()
+}
+
 fn has_duplicate_hidden_rows(net: &Net) -> bool {
     for layer in 0..net.depth().saturating_sub(1) {
         let layer_ref = net.layer(layer).unwrap();
@@ -470,4 +476,88 @@ fn normalize_exact_invariance_has_degenerate_row_counterexamples() {
     let after = normalize_after_rule(&zero, "negate-row 0 0");
     assert_ne!(after, base, "全零行使符号规范形不唯一");
     assert_forward_eq(&base, &after, 3);
+}
+
+#[test]
+fn canonicalize_is_exact_on_degenerate_rows() {
+    for (seed, text) in [(20, "swap-adjacent-row 0 2"), (25, "negate-row 0 0")] {
+        let before = Net::random(&[3, 4, 3, 2], seed).unwrap();
+        let base = canonicalize(&before).unwrap();
+        let after = canonicalize_after_rule(&before, text);
+        assert_eq!(after, base, "seed {seed} 的规范形应逐位相等");
+        assert_forward_eq(&base, &after, 3);
+        assert_eq!(canonicalize(&base).unwrap(), base, "规范形应幂等");
+    }
+}
+
+#[test]
+fn canonicalize_is_invariant_under_single_gauge_rules() {
+    let before = three_layer_net();
+    let base = canonicalize(&before).unwrap();
+    for text in [
+        "swap-adjacent 0",
+        "swap-adjacent-row 0 0",
+        "negate-row 0 0",
+        "set-scale 0 0 2.5",
+        "set-scale 2 0 3.0",
+        "seq (swap-adjacent 1) (negate-row 1 0)",
+    ] {
+        assert_eq!(
+            canonicalize_after_rule(&before, text),
+            base,
+            "规则 `{text}`"
+        );
+    }
+    assert_eq!(canonicalize(&base).unwrap(), base, "规范形应幂等");
+}
+
+#[test]
+fn canonicalize_is_forward_invariant_on_random_nets() {
+    for seed in 0u64..16 {
+        let before = Net::random(&[3, 4, 3, 2], seed).unwrap();
+        let base = canonicalize(&before).unwrap();
+        assert_forward_eq(&before, &base, 3);
+        assert_eq!(canonicalize(&base).unwrap(), base, "seed {seed} 应幂等");
+
+        for text in [
+            format!("swap-adjacent-row 0 {}", seed % 3),
+            format!("negate-row 1 {}", seed % 3),
+            "swap-adjacent 0".to_string(),
+        ] {
+            let after = canonicalize_after_rule(&before, &text);
+            assert_eq!(after, base, "seed {seed} 规则 `{text}`");
+        }
+    }
+}
+
+#[test]
+fn canonicalize_is_invariant_under_combined_gauge_rules() {
+    for seed in 0u64..8 {
+        let before = Net::random(&[3, 4, 3, 2], seed).unwrap();
+        let base = canonicalize(&before).unwrap();
+        let mut transformed = before.clone();
+        for layer in 0..before.depth().saturating_sub(1) {
+            let rows = before.layer(layer).unwrap().rows();
+            for row in 0..rows {
+                if (seed as usize + layer + row) % 2 == 1 {
+                    apply_rule(&mut transformed, &format!("negate-row {layer} {row}"));
+                }
+            }
+            if (seed as usize + layer).is_multiple_of(2) {
+                apply_rule(&mut transformed, &format!("swap-adjacent {layer}"));
+            }
+        }
+        let after = canonicalize(&transformed).unwrap();
+        assert_eq!(after, base, "seed {seed} 的复合 gauge 变换应落回同一代表");
+    }
+}
+
+#[test]
+fn canonicalize_rejects_too_many_candidates() {
+    let net = Net::new(vec![
+        Layer::new(8, 2, &[0; 16], &[0; 8]).unwrap(),
+        Layer::new(1, 8, &[0; 8], &[0]).unwrap(),
+    ])
+    .unwrap();
+    assert!(canonicalize(&net).is_err());
 }

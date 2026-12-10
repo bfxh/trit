@@ -783,10 +783,10 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   单元”推广到任意第 `i` / `i+1` 个单元，并加入 `setScale`（三值前向恒等）与
   `negateRow`（整行取反 + 下一列取反）；`setScale` 的 `Safe` 要求 `0 < value`，
   Rust `Patch` 还拒绝非有限 f32；`Safe` 是 Lean 命题，不是 Rust 侧执行前的
-  可判定检查。Rust 侧已有解析器、规范化策略和规则级差分锚点，但规范化本身只在
-  Rust 实现，Lean 只有固定网的 `normalizeRule` 锚点；`SetBias` / `SetTile` 仍未
-  建模。这条是“结构规则族 + 固定锚点”，不是“结构编辑 DSL 已完整”或“任意网络
-  规范形已证”。
+  可判定检查。Rust 侧已有解析器、快速归一、`canonicalize` 有界轨道枚举和规则级
+  差分锚点，但 `canonicalize` 的“最小元”只在 Rust 测试里验证，Lean 只有固定网的
+  `normalizeRule` 锚点；`SetBias` / `SetTile` 仍未建模。这条是“结构规则族 +
+  固定锚点”，不是“结构编辑 DSL 已完整”或“任意网络规范形已证”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
   「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
   `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数

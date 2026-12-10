@@ -12,6 +12,9 @@
 //! 解析只负责把文本变成规则；`check` / `apply` 才做可执行的结构检查。所有编辑
 //! 先由 [`GaugeRule::patch`] 拼成一个 [`Patch`]，再走 `Patch::apply` 的
 //! “全部校验后再逐条应用”事务语义——检查失败不会留下半改状态。
+//!
+//! [`canonicalize`] 是表示唯一的规范形：在隐藏层有符号置换的完整轨道上取
+//! 字典序最小网络；[`normalize`] 只是它的快速预归一化，本身不保证精确不变性。
 
 use std::fmt;
 use std::str::FromStr;
@@ -20,6 +23,9 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
+
+mod canonical;
+pub use canonical::canonicalize;
 
 /// 一条结构级 gauge 规则。
 #[derive(Clone, Debug, PartialEq)]
@@ -457,12 +463,14 @@ pub fn normalize_rule(net: &Net) -> Result<GaugeRule> {
     Ok(rule)
 }
 
-/// 返回按 [`normalize_rules`] 规范化后的网络；原网络不被修改。
+/// 快速预归一化：按 [`normalize_rules`] 执行一次行符号/行序修正；原网络不被修改。
 ///
 /// 所有 scale 统一为 1；隐藏层行取反到首个非零 `(权重, 偏置)` 为正，并按该
 /// 键字典序排序。它保持三值 `forward`，但会改变 f32 `readout` 的 scale 读数。
-/// 这是“隐藏层行置换 + 行取反 + 全层 scale”子群下的确定性代表；输出层不排序，
-/// 残差层被拒绝。
+/// 输出层不排序，残差层被拒绝。
+///
+/// 这不是表示唯一的规范形：重复行或全零行仍可能留下不同的行序/符号。需要精确
+/// 表示唯一时用 [`canonicalize`]。
 pub fn normalize(net: &Net) -> Result<Net> {
     let rule = normalize_rule(net)?;
     let mut out = net.clone();
