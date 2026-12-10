@@ -598,14 +598,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   满射的存在性证明走 core `List.erase` 长度定理，带 `Classical.choice`；可执行
   的 `unrank` / `permAt` / `maskBits` / `signedCandidate` 仍是 choice-free，
   `signedCandidate_surjective` / `bijective` 继承 choice 只用于覆盖性存在证明。
-  Rust 侧五个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
+  Rust 侧六个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
   `#eval` 生成的 37 个向量逐位核对 `permutation_at`；
   `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
   严格递增且 `next_permutation` 正好走到下一个编号；
   `factoradic_rank_round_trips_at_small_sizes` 在同一范围核对 rank 往返；
   `mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造复算
   `allMasks`；`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
-  `permutation_rank` 与掩码重建 `rank · 2^n + mask == index`。
+  `permutation_rank` 与掩码重建 `rank · 2^n + mask == index`；
+  `signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
+  比对生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

@@ -158,13 +158,15 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
 `[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带
 `Classical.choice`，`signedCandidate_surjective` / `signedCandidate_bijective`
-继承同一公理面，只影响覆盖性计数，不影响反排名与掩码计算本身。Rust 侧有五个
+继承同一公理面，只影响覆盖性计数，不影响反排名与掩码计算本身。Rust 侧有六个
 锚点：`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，
 断言 `permutation_at` 严格递增且 `next_permutation` 正好走到下一个；
 `factoradic_rank_round_trips_at_small_sizes` 在同一范围断言 rank 往返；
 `mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造复算
 `allMasks`；`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
-`permutation_rank` 与掩码重建 `rank · 2^n + mask == index`。
+`permutation_rank` 与掩码重建 `rank · 2^n + mask == index`；
+`signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边比对
+生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀

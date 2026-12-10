@@ -908,7 +908,9 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 `mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造复算
 `allMasks` 并逐位比对符号表；
 `signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
-`permutation_rank` 与掩码重建 `rank · 2^n + mask == index`。
+`permutation_rank` 与掩码重建 `rank · 2^n + mask == index`；
+`signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
+比对生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为

@@ -1006,7 +1006,7 @@ theorem permAt_enumerates_lex (n) :
 `signedCandidate_mem_signedOrbit` / `signedCandidate_inj` 不带。`layer_key` 的 f32
 尾部同样不在模型内。
 
-Rust 侧有五个差分锚点：
+Rust 侧有六个差分锚点：
 `factoradic_unrank_matches_lean_model_at_small_sizes` 的期望值由 Lean `#eval permAt`
 生成（3、4 行全部编号 + 5 行抽样共 37 个），逐位断言 `permutation_at` 命中；
 `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举**全部**编号，
@@ -1019,8 +1019,11 @@ Rust 侧有五个差分锚点：
 `signed_permutation_at(rows, mask).1` 的符号表命中，对应
 `allMasks_eq_map_maskBits`；`signed_candidate_index_round_trips_at_small_sizes`
 在 `0..=6` 行全编号上由 `permutation_rank` 与掩码重建
-`rank · 2^n + mask == index`，对应 `signedCandidate_bijective`。8 行 40320 个置换
-全查，不是抽样。
+`rank · 2^n + mask == index`，对应 `signedCandidate_bijective`；
+`signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
+逐位比对生产游标 `for_each_signed_permutation` 与 `signed_permutation_at`，不物化
+7 行 `645_120` 个候选，对应“过滤记编号、展开按编号复原”的顺序前提。8 行 40320
+个置换全查，不是抽样。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
