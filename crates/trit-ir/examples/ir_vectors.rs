@@ -1,8 +1,7 @@
-//! 输出 IR 证书向量：`<路径>\t<代数>\t<真值串>`。
+//! 输出 IR 证书向量：`<路径>\t<代数>\t<真值串>\t<节点表>`。
 //!
-//! 供 `scripts/ir_align.py` 与 Lean 侧（`lean/scripts/ir_vectors.lean`）逐字比对：
-//! 同一份证书文本，Rust 检查器先复核一遍，Lean 从文本独立解析、独立重算一遍，
-//! 两边打印的代数与真值串必须完全一致。Lean 不读这里的解析结果。
+//! 供 `scripts/ir_align.py` 与 Lean 侧（`lean/scripts/ir_vectors.lean`）逐字比对：同一份证书文本，
+//! Rust 检查器先复核，Lean 从文本独立解析、独立重算；四列必须完全一致，Lean 不读这里的解析结果。
 
 use std::fs;
 use std::process::ExitCode;
@@ -32,8 +31,9 @@ fn main() -> ExitCode {
             eprintln!("{path}: {err}");
             return ExitCode::FAILURE;
         }
+        let skeleton = trit_ir::skeleton::skeleton(&text).expect("节点表读不出来");
         println!(
-            "{path}\t{}\t{}",
+            "{path}\t{}\t{}\t{skeleton}",
             field(&text, "algebra "),
             field(&text, "truth ")
         );

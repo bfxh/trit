@@ -62,6 +62,14 @@ inductive Op where
   | equiv
   deriving DecidableEq, Repr
 
+/-- 二元算子的证书拼写（与 `trit-ir` 的 `op` 列一致）。 -/
+def Op.name : Op → String
+  | .and => "and"
+  | .or => "or"
+  | .xor => "xor"
+  | .implies => "implies"
+  | .equiv => "equiv"
+
 /-- 一个节点：常量、变量（已解析成变量表下标）、一元否定、二元算子。 -/
 inductive Node where
   /-- 常量 `0/1/2`。 -/
@@ -308,5 +316,16 @@ def truthOf (c : Cert) : Except String String := do
     let assign := (List.range n).map fun i => enc ((a / 3 ^ i) % 3)
     (nth? (evalAll c.alg assign c.nodes) c.root).getD .Unknown
   pure (String.ofList (results.map digitChar))
+
+/-- 节点表的规范视图：`var:a;const:2;and:0,1`。
+与 Rust 侧 `trit_ir::skeleton::skeleton` 逐字对应，但这里是从**解析后的结构**重排，
+不是抄原文——两侧解析器对同一份证书的结构理解必须一致。 -/
+def skeleton (c : Cert) : String :=
+  let one : Node → String
+    | .const v => s!"const:{v}"
+    | .var i => s!"var:{(nth? c.vars i).getD "?"}"
+    | .not a => s!"not:{a}"
+    | .bin op a b => s!"{op.name}:{a},{b}"
+  String.intercalate ";" (c.nodes.map one)
 
 end IrCert

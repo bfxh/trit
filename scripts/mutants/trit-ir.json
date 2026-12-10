@@ -106,5 +106,23 @@
     "pkg": "trit-ir",
     "filter": "cert_round_trips_and_checks",
     "runner": "cargo"
+  },
+  {
+    "name": "ir-skeleton: 变量节点取错字段（把行号当名字）",
+    "file": "crates/trit-ir/src/skeleton.rs",
+    "old": "                \"var\" => format!(\"var:{}\", t.get(2)?),",
+    "new": "                \"var\" => format!(\"var:{}\", t.get(1)?),",
+    "pkg": "trit-ir",
+    "filter": "skeleton_renders_each_node",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir-skeleton: 节点之间用逗号连接",
+    "file": "crates/trit-ir/src/skeleton.rs",
+    "old": "        .map(|rows| rows.join(\";\"))",
+    "new": "        .map(|rows| rows.join(\",\"))",
+    "pkg": "trit-ir",
+    "filter": "skeleton_renders_each_node",
+    "runner": "cargo"
   }
 ]

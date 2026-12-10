@@ -3,11 +3,11 @@
 //! IR 是**有序 arena**：子节点下标小于父节点（构造与 pass 保持），求值一趟线性扫描。
 
 #![forbid(unsafe_code)]
-
 pub mod cert;
 pub mod emit;
 pub mod enumerate;
 pub mod passes;
+pub mod skeleton;
 pub mod spec;
 
 use trit_core::algebra::Algebra;

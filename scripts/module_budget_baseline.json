@@ -4039,6 +4039,10 @@
       "lines": 432
     },
     {
+      "file": "crates/trit-ir/src/skeleton.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/trit-ir/src/spec.rs",
       "lines": 148
     },
@@ -4061,6 +4065,10 @@
     {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
+    },
+    {
+      "file": "crates/trit-ir/tests/skeleton.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-ir/tests/spec_demo.rs",
