@@ -225,7 +225,9 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 给出换位折叠后的下一层形状，`rulesSafeL_append_intro` 拼接两段，
 `candidateRules_safeL` 合成完整候选规则列表的安全。最后 `rulesSafeL_forward_eq` /
 `candidateRules_forward_eq` 接 `GaugeRule.forward_eq`：安全序列执行后整网前向输出
-逐位不变。这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 =
+`candidateLayer` 与前向不变合成一条结论（另需 `l.s` 与 `rows` 等长）。这些定理仍
+只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
 `[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带

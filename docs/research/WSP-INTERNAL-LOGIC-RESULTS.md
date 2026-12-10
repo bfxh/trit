@@ -958,7 +958,9 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 证两段序列分别安全，`fold_swap_shape` 给换位后的下一层形状，
 `rulesSafeL_append_intro` 拼接，`candidateRules_safeL` 合成完整候选规则列表的安全；
 `rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网
-前向输出逐位不变。这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 =
+`candidateLayer` 与前向不变合成一条结论（另需 `l.s` 与 `rows` 等长）。这些定理仍
+只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部不在模型内。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，

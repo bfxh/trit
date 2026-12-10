@@ -17,7 +17,9 @@ trit-formal / WSPGaugeRuleSafe.lean
 - `rulesSafeL_append_intro`：两段安全序列可拼接；
 - `candidateRules_safeL`：完整候选规则序列 `candidateRules` 整体安全；
 - `rulesSafeL_forward_eq` / `candidateRules_forward_eq`：安全序列执行后整网前向
-  输出不变。
+  输出不变；
+- `candidateRules_apply_target_and_forward_eq`：把目标层读数与前向不变合成一条
+  结论（另需 `l.s` 与 `rows` 等长）。
 
 边界：`Shape` 只覆盖 `Safe` 需要的行长条件，不覆盖 `scale` 的 f32 位模式、
 `bias_f32`、`resid`；端到端 `canonicalize` refinement 仍未证。所有定理无
@@ -251,6 +253,24 @@ theorem candidateRules_forward_eq (net : Net) (pre post : List Layer) (l L1 : La
   apply rulesSafeL_forward_eq
   rw [hlayers]
   exact candidateRules_safeL pre post l L1 index x hindex hshape
+
+/-- **候选规则序列的合成结论**：在 `Shape`、`s` 行长与候选编号有界下，执行完整
+    `candidateRules` 后，目标层恰好是 `candidateLayer`，且整网前向输出逐位不变。 -/
+theorem candidateRules_apply_target_and_forward_eq
+    (net : Net) (pre post : List Layer) (l L1 : Layer)
+    (index : Nat) (x : List Trit)
+    (hindex : index < fact l.rows * 2 ^ l.rows)
+    (hs : l.s.length = l.rows)
+    (hlayers : net.layers = pre ++ l :: L1 :: post)
+    (hshape : Shape l L1) :
+    ((candidateRules pre.length l.rows index).foldl (fun n r => r.apply n) net).layers[pre.length]? =
+        some (GaugeCandidate.candidateLayer l index) ∧
+      ((candidateRules pre.length l.rows index).foldl (fun n r => r.apply n) net).forward x =
+        net.forward x := by
+  constructor
+  · exact candidateRules_apply_target net pre post l L1 index hindex
+      hshape.1 hshape.2.1 hs hlayers
+  · exact candidateRules_forward_eq net pre post l L1 index x hlayers hindex hshape
 
 end GaugeRuleSafe
 end WSP

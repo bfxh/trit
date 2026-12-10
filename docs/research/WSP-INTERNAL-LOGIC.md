@@ -659,9 +659,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   推进层表，`swapRules_safeL` / `negRules_safeL` 证两段序列分别安全，
   `fold_swap_shape` 给换位后的下一层形状，`rulesSafeL_append_intro` 拼接，
   `candidateRules_safeL` 合成完整候选规则列表的安全；`rulesSafeL_forward_eq` /
-  `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变。
-  这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement
-  仍未证。
+  `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；
+  `candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向
+  不变合成一条结论（另需 `l.s` 与 `rows` 等长）。这些定理仍只有
+  `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement 仍未证。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

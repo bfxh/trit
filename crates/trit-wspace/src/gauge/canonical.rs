@@ -1736,6 +1736,35 @@ mod tests {
     }
 
     #[test]
+    fn candidate_rules_parse_and_check_before_apply() {
+        // Lean `WSPGaugeRuleSafe.candidateRules_safeL` 的可执行锚点：候选规则列表
+        // 里的每条原子规则都要能被 Rust 解析器读回，并在推进中的事务网通过
+        // `GaugeRule::check`；随后 `apply` 必须成功。五行的形状覆盖
+        // 5!·2^5 = 3840 个候选。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
+            let net = Net::random(shape, 0).unwrap();
+            let layer = 1usize;
+            let rows = net.layer(layer).unwrap().rows();
+            for index in 0..signed_permutation_count(rows).unwrap() {
+                let (perm, signs) = signed_permutation_at(rows, index);
+                let mut scratch = net.clone();
+                for rule in signed_permutation_rules(layer, &perm, &signs) {
+                    let text = rule.to_string();
+                    let parsed: GaugeRule = text.parse().expect("候选规则应可解析");
+                    assert_eq!(
+                        parsed, rule,
+                        "shape {shape:?} index {index}: 规则文本往返应保持相同规则"
+                    );
+                    parsed
+                        .check(&scratch)
+                        .expect("候选规则应在当前事务网上通过校验");
+                    parsed.apply(&mut scratch).expect("候选规则应可执行");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn candidate_layer_gather_matches_production_transform() {
         // Lean `WSPGaugeCandidate.signedLayer` / `candidateLayer` 的可复算锚点：
         // 按“输出第 r 行取源层第 perm[r] 行、signs[r] 决定整行取反”独立物化
