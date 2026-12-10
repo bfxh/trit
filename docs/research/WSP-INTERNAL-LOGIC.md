@@ -518,7 +518,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layer_filter_excludes_swapRowsAtAdj` 就是不需要外部假设的过滤版本。
   再往上是整条 DFS 链：`KeyLt.asymm` / `KeyLt.trichotomy` 之后，
   `levelwise_argmin_not_beaten` 用 `SearchOk` 把“每层取 argmin”描述成归纳结构，
-  证明逐层取最小层键拼出的键不会被任何组合严格击败。
+  证明逐层取最小层键拼出的键不会被任何组合严格击败；`exists_argmin` /
+  `searchOk_singleton` 进一步证 argmin 必存在，所以逐层过滤不会剪空一层。
   公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
   `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
   输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与

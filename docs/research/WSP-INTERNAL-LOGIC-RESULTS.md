@@ -793,7 +793,10 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 从模型内部拿到等长前提的过滤版本。再往上是整条 DFS 链：`KeyLt.asymm` 与
 `KeyLt.trichotomy`（等长三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
 `c` 是 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳证明
-“逐层取最小层键拼出的键不会被任何每层各选一个的组合严格击败”。公理面：
+“逐层取最小层键拼出的键不会被任何每层各选一个的组合严格击败”。`SearchOk` 的
+“本层 argmin”也不是假设：`exists_argmin` 证非空、等长候选表里必存在不被严格击败的
+元素（`KeyLt.trans` 串起“更小”），`searchOk_singleton` 把它接成 `SearchOk` 实例，
+所以逐层过滤不会剪空一层。公理面：
 `append_of_length_eq` / `append_same_left` /
 `layer_filter_excludes_candidate` / `layer_ties_must_both_survive` 只有 `[propext]`，
 `layerKey_length` / `layerKey_length_eq` / `equal_length_is_necessary` 为
@@ -806,7 +809,10 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 “层键更小 ⇒ 拼后缀后整键更小”在真实 `layer_key` 与 `Vec<i64>` 比较上成立。
 第二个锚点 `levelwise_argmin_leaf_is_global_min`：把 `[3,3,3,2]` 第 1、2 层的真实
 候选层键当独立维度（48 × 48），逐层取最小层键拼出的叶子在 2304 个组合里不被严格
-击败——这是抽象乘积上的锚点，不是整网穷举 oracle。
+击败——这是抽象乘积上的锚点，不是整网穷举 oracle。第三个锚点
+`layer_filter_keeps_exactly_the_minimal_candidates`：对 `[3,4,3,2]` / `[3,5,3,2]`
+的 4 个种子逐层枚举全部候选键，断言 `choices_at_min_layer_key` 返回的 kept 恰是
+达到最小层键的编号集合、且非空。
 不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
 尾部，不参与这条论证）；保长性质对单条原语成立且可复合，但“Rust 的每个轨道候选

@@ -17,7 +17,10 @@ trit-formal / WSPCanonicalKey.lean
 - `KeyLengthShape` 与 `Layer.swapRowsAdj_keyShape` / `Layer.swapRowsAtAdj_keyShape` /
   `Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape`：**行置换与取反确实保住
   层键长度**——等长前提不再是外部假设，而是本文件内的定理；
-- `KeyLt.asymm` / `KeyLt.trichotomy`：严格序不可逆；等长时更小 / 相等 / 更大三分；
+- `KeyLt.asymm` / `KeyLt.trans` / `KeyLt.trichotomy`：严格序不可逆、可传递；等长时
+  更小 / 相等 / 更大三分；
+- `exists_argmin`：非空、等长的候选键表里必存在一个不被任何键严格击败的 argmin，
+  `searchOk_singleton` 用它把“本层 argmin”从假设变成可构造——过滤不会剪空一层；
 - `levelwise_argmin_not_beaten`：把单步过滤抬到**整条 DFS 链**——只要每层取到该层
   最小层键，拼出的整键就不会被任何“每层各选一个候选”的组合严格击败；
 - `layer_filter_excludes_candidate`：把上面两条接到过滤这一步；
@@ -33,7 +36,9 @@ trit-formal / WSPCanonicalKey.lean
   代码结构事实，未在 Lean 里对 Rust 实现建模；
 - 搜索的其余部分——兄弟去重、层内下界、`MAX_SEARCH_NODES` / `MAX_SCAN_WORK` 预算
   ——在 Lean 侧仍无证明；`levelwise_argmin_not_beaten` 覆盖的是“逐层 min 的乘积”
-  这一抽象形状，Rust `search` 的节点去重与预算截断没有建模。
+  这一抽象形状，Rust `search` 的节点去重与预算截断没有建模；`exists_argmin` 证的是
+  argmin 存在，“Rust 的 `choices_at_min_layer_key` 恰好返回整个并列集”由 Rust 侧
+  锚点测试覆盖，不是 Lean 结论。
 -/
 
 import TritFormal.WSPGaugeDsl
@@ -81,6 +86,22 @@ theorem KeyLt.append_same_left (k : List Int) {x y : List Int} :
         | tail htail => exact ih.mp htail
       · intro h
         exact KeyLt.tail (ih.mpr h)
+
+/-- `KeyLt` 传递：字典序的严格部分。取层内最小元要用它把“更小”串起来。 -/
+theorem KeyLt.trans {a b c : List Int} (h1 : KeyLt a b) (h2 : KeyLt b c) : KeyLt a c := by
+  induction h1 generalizing c with
+  | head hab =>
+      cases h2 with
+      | head hbc => exact KeyLt.head (by omega)
+      | tail _ => exact KeyLt.head hab
+  | tail _ ih =>
+      cases h2 with
+      | head hbc => exact KeyLt.head hbc
+      | tail h2' => exact KeyLt.tail (ih h2')
+  | nil =>
+      cases h2 with
+      | head _ => exact KeyLt.nil
+      | tail _ => exact KeyLt.nil
 
 /-- `KeyLt` 是反对称的（严格序不可逆）。 -/
 theorem KeyLt.asymm {a b : List Int} (h : KeyLt a b) : ¬ KeyLt b a := by
@@ -354,6 +375,53 @@ theorem levelwise_argmin_not_beaten {levels : List (List (List Int))}
         exact ih ((KeyLt.append_same_left c).mp hlt)
       · exact KeyLt.asymm (KeyLt.append_of_length_eq hac (hlen c hc a ha) _ _) hlt
 
+/-! ## 6. 层内过滤不会把整层剪空 -/
+
+/-- **argmin 存在**：非空、等长的候选键表里必有一个键，不被表里任何键严格击败。
+这条让 `SearchOk` 的“本层 argmin”从假设变成可构造：过滤最多丢掉非最小元，永远
+至少留下一个。 -/
+theorem exists_argmin : ∀ (keys : List (List Int)), keys ≠ [] →
+    (∀ k ∈ keys, ∀ k' ∈ keys, k.length = k'.length) →
+    ∃ m ∈ keys, ∀ k ∈ keys, ¬ KeyLt k m
+  | [], hne, _ => absurd rfl hne
+  | [k], _, _ => ⟨k, List.mem_cons_self, by
+      intro x hx hlt
+      rcases List.mem_cons.mp hx with rfl | hnil
+      · exact KeyLt.asymm hlt hlt
+      · cases hnil⟩
+  | k :: k' :: ks, _, hlen => by
+      obtain ⟨m, hm, hmin⟩ :=
+        exists_argmin (k' :: ks) (List.cons_ne_nil k' ks) (by
+          intro a ha b hb
+          exact hlen a (List.mem_cons_of_mem k ha) b (List.mem_cons_of_mem k hb))
+      have hklen : k.length = m.length :=
+        hlen k (List.mem_cons_self) m (List.mem_cons_of_mem k hm)
+      rcases KeyLt.trichotomy hklen with hkm | heq | hmk
+      · refine ⟨k, List.mem_cons_self, ?_⟩
+        intro x hx hlt
+        rcases List.mem_cons.mp hx with rfl | hx'
+        · exact KeyLt.asymm hlt hlt
+        · exact hmin x hx' (KeyLt.trans hlt hkm)
+      · refine ⟨k, List.mem_cons_self, ?_⟩
+        intro x hx hlt
+        rcases List.mem_cons.mp hx with rfl | hx'
+        · exact KeyLt.asymm hlt hlt
+        · exact hmin x hx' (by rwa [heq] at hlt)
+      · refine ⟨m, List.mem_cons_of_mem k hm, ?_⟩
+        intro x hx hlt
+        rcases List.mem_cons.mp hx with rfl | hx'
+        · exact KeyLt.asymm hmk hlt
+        · exact hmin x hx' hlt
+
+/-- 单层版的落地：非空且等长的候选层，存在一个 argmin 使 `SearchOk` 可构造——
+“逐层 argmin 的叶子”不是凭空假设。 -/
+theorem searchOk_singleton {keys : List (List Int)} (hne : keys ≠ [])
+    (hlen : ∀ k ∈ keys, ∀ k' ∈ keys, k.length = k'.length) :
+    ∃ c, c ∈ keys ∧ SearchOk [keys] [c] [c] := by
+  obtain ⟨m, hm, hmin⟩ := exists_argmin keys hne hlen
+  exact ⟨m, hm, SearchOk.cons keys [] m [] m [] hlen hm hm hmin SearchOk.nil⟩
+
 end CanonicalKey
 end WSP
 end TritFormal
+
