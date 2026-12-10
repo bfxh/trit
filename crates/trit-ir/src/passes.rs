@@ -5,16 +5,17 @@
 //! 顺序口径：`Simplify` 复用 `trit-eval` 的表达式化简器，会先把 DAG 展开成树再重建，
 //! 因此它**必须排在 `Cse` 之前**；对同一条管道重跑时，最终 IR 不变，但中间节点数可能
 //! 先展开再合回（报告里的改写数不为 0 是正常的）。
-//! [`Pipeline::run_verified`] 在每一步之后用**两条独立 oracle**（`trit-sat` 符号判定 +
-//! `trit-bdd`）证明「新 IR ≡ 旧 IR」，任何一条判不等价、或 oracle 自己算不出来，都直接判红。
+//! [`Pipeline::run_verified`] 在每一步之后用**三条独立复核**（`trit-sat` 符号判定、
+//! `trit-bdd`、有界全枚举）证明「新 IR ≡ 旧 IR」，任何一条判不等价、或算不出来，都直接判红。
 
 use std::collections::{HashMap, HashSet};
 
 use trit_core::algebra::Algebra;
-use trit_core::ast::Expr;
 use trit_core::value::Ternary;
 
 use crate::{Ir, IrError, Node, NodeId, Op};
+
+pub use crate::enumerate::eval_matrix;
 
 /// pass 的运行上下文。
 #[derive(Clone, Copy, Debug)]
@@ -263,7 +264,7 @@ impl Pipeline {
     }
 }
 
-/// 双 oracle 等价验证：`trit-sat` 符号判定 + `trit-bdd`。
+/// 双求解器 + 有界枚举的等价复核（枚举在变量过多时自动跳过，由前两条兜底）。
 fn verify(before: &Ir, after: &Ir, alg: Algebra, pass: &'static str) -> Result<(), IrError> {
     let left = before.to_expr()?;
     let right = after.to_expr()?;
@@ -290,38 +291,13 @@ fn verify(before: &Ir, after: &Ir, alg: Algebra, pass: &'static str) -> Result<(
             oracle: "trit-bdd",
         });
     }
-    Ok(())
-}
-
-/// 测试与诊断用：把表达式按变量全集评估一遍（`3^vars`）。
-#[doc(hidden)]
-#[must_use]
-pub fn eval_matrix(expr: &Expr, alg: Algebra) -> Vec<Ternary> {
-    let mut vars = expr.variables();
-    vars.sort();
-    vars.dedup();
-    let total = 3usize.pow(vars.len() as u32);
-    let mut out = Vec::with_capacity(total);
-    for index in 0..total {
-        let mut rest = index;
-        let mut assignment = trit_eval::Assignment::new();
-        for name in &vars {
-            let value = match rest % 3 {
-                0 => Ternary::False,
-                1 => Ternary::Unknown,
-                _ => Ternary::True,
-            };
-            rest /= 3;
-            assignment.set(name.as_str(), value);
-        }
-        out.push(trit_eval::eval(expr, &assignment, alg));
-    }
-    out
+    crate::enumerate::verify_pass(before, after, alg, pass)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use trit_core::ast::Expr;
     use trit_core::parser::Parser;
 
     fn parse(text: &str) -> Expr {

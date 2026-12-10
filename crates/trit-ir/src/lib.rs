@@ -1,19 +1,15 @@
 //! 三值表达式的 DAG IR 与 pass 框架。
 //!
-//! 为什么需要它：`trit-eval` 已有成熟的**化简器**（代数感知的规则 + 语义常量检测），
-//! 但 `.tri`/TTIR 这条线缺三样东西：
-//!
-//! 1. **共享子表达式**（CSE）：重复子树只留一份，求值只走一遍；
-//! 2. **可插拔的 pass 编排**：每一步都有报告（节点数、改写数），可单独开关；
-//! 3. **fail-closed 的等价验证**：每个 pass 的结果必须被**两条独立 oracle**
-//!    （`trit-sat` 符号判定 + `trit-bdd`）证明与原式等价，否则拒绝提交。
-//!    “查不到（预算不够）”按判红处理——本仓口径：查不到 ≠ 没问题。
+//! `trit-eval` 已有化简器，但缺三样：共享子表达式（CSE）、可插拔 pass 编排、
+//! 每一步的独立复核。三条复核：`trit-sat` 符号判定 + `trit-bdd` + 有界全枚举；
+//! 任何一条判不等价或算不出来都判红——查不到 ≠ 没问题。
 //!
 //! IR 是**有序 arena**：子节点下标一定小于父节点下标（构造与所有 pass 都保持该不变量），
 //! 因此求值只需一趟线性扫描。DAG 通过共享下标表达。
 
 #![forbid(unsafe_code)]
 
+pub mod enumerate;
 pub mod passes;
 
 use trit_core::algebra::Algebra;
@@ -82,12 +78,7 @@ pub enum IrError {
     Limit(#[from] LimitError),
     /// 展开/递归深度超上限。
     #[error("IR 深度 {depth} 超过上限 {limit}（拒绝递归展开）")]
-    Depth {
-        /// 实际深度。
-        depth: usize,
-        /// 上限。
-        limit: usize,
-    },
+    Depth { depth: usize, limit: usize },
     /// 某个 pass 破坏了等价性。
     #[error("pass `{pass}` 破坏了等价性（{oracle} 判不等价）")]
     NotEquivalent {
@@ -96,6 +87,9 @@ pub enum IrError {
         /// 判不等价的 oracle。
         oracle: &'static str,
     },
+    /// 枚举复核发现反例（`pass` 名 + 第一条反例）。
+    #[error("pass `{0}` 枚举复核发现反例：{1:?}")]
+    Counterexample(&'static str, crate::enumerate::Counterexample),
     /// oracle 自身失败（预算不够等）；按“查不到 ≠ 没问题”判红。
     #[error("pass `{pass}` 的 oracle 失败：{detail}")]
     Oracle {

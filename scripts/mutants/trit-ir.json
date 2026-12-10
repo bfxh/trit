@@ -70,5 +70,14 @@
     "pkg": "trit-ir",
     "filter": "simplify_reduces_and_is_verified",
     "runner": "cargo"
+  },
+  {
+    "name": "ir: 枚举复核把不等价当等价",
+    "file": "crates/trit-ir/src/enumerate.rs",
+    "old": "        if left != right {",
+    "new": "        if false {",
+    "pkg": "trit-ir",
+    "filter": "equivalent_returns_the_first_counterexample",
+    "runner": "cargo"
   }
 ]
