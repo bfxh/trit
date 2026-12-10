@@ -1466,6 +1466,75 @@ mod tests {
     }
 
     #[test]
+    fn factoradic_rank_round_trips_at_small_sizes() {
+        // 对应 Lean `permAt_surjective` / `permAt_inj` 的逆：编号 -> 置换 ->
+        // `permutation_rank` 必须回到原编号。0..=8 行全编号穷举。
+        for rows in 0..=8usize {
+            for rank in 0..factorial(rows) {
+                let perm = permutation_at(rows, rank);
+                assert_eq!(
+                    permutation_rank(&perm),
+                    rank,
+                    "rows={rows} rank={rank} perm={perm:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn mask_bits_enumerates_all_masks_recursively() {
+        // 对应 Lean `WSPGaugeIndex.allMasks_eq_map_maskBits`：`allMasks` 是
+        // “低位在表头、false 在 true 前”的递归枚举，数值掩码 0..2^n 的顺序
+        // 必须逐位相同。这里用独立的递归构造，不复用 canonical.rs 的位运算。
+        fn reference_all_masks(n: usize) -> Vec<Vec<bool>> {
+            let mut out = vec![Vec::new()];
+            for _ in 0..n {
+                let mut next = Vec::with_capacity(out.len() * 2);
+                for bits in &out {
+                    let mut low = vec![false];
+                    low.extend_from_slice(bits);
+                    next.push(low);
+                    let mut high = vec![true];
+                    high.extend_from_slice(bits);
+                    next.push(high);
+                }
+                out = next;
+            }
+            out
+        }
+
+        for n in 0..=12usize {
+            let expected = reference_all_masks(n);
+            assert_eq!(expected.len(), 1usize << n);
+            for (mask, bits) in expected.iter().enumerate() {
+                let (_, signs) = signed_permutation_at(n, mask);
+                assert_eq!(&signs, bits, "rows={n} mask={mask}");
+            }
+        }
+    }
+
+    #[test]
+    fn signed_candidate_index_round_trips_at_small_sizes() {
+        // 对应 Lean `signedCandidate_bijective`：index 的高位是置换编号、
+        // 低位是掩码。用 `permutation_rank` 和掩码重建 index，0..=6 行全编号。
+        for rows in 0..=6usize {
+            let masks = 1usize << rows;
+            let count = factorial(rows) * masks;
+            for index in 0..count {
+                let (perm, signs) = signed_permutation_at(rows, index);
+                let mask = signs.iter().enumerate().fold(0usize, |acc, (bit, &on)| {
+                    if on { acc | (1usize << bit) } else { acc }
+                });
+                assert_eq!(
+                    permutation_rank(&perm) * masks + mask,
+                    index,
+                    "rows={rows} index={index}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn signed_permutation_enumeration_is_a_bijection_at_production_sizes() {
         // 生产边界放到 8 行后，枚举双射必须在 7、8 行上也成立：`n!·2^n` 个候选
         // 两两不同。10M 量级不再物化集合：利用枚举结构（置换字典序外层、符号

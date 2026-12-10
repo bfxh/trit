@@ -578,12 +578,27 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   / `permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` /
   `permAt_enumerates_lex` 证 `0..n!-1` 覆盖 `range n` 的全部排列，所以第 `r` 个
   恰好是字典序第 `r` 个；`permsOf` 的插入法顺序只用来计数，不再挡顺序对齐。
+  掩码侧同链：`maskBits_succ` 给头分解，`range_two_mul_flatMap` 把 `[2q, 2q+1]`
+  的平坦映射对齐到 `range (2n)`，`allMasks_eq_map_maskBits` 证
+  `allMasks n = (range (2^n)).map (maskBits n)`（低位在表头、`false` 在 `true`
+  前）；`maskBits_image_nodup` / `maskBits_inj` / `maskBits_mem_allMasks` /
+  `maskBits_surjective` 给出界内掩码与长度 `n` 布尔表的双射。于是
+  `signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))`
+  把 Rust `signed_permutation_at` 的高位 / 低位拆分抬成模型，
+  `signedCandidate_mem_signedOrbit` / `signedCandidate_inj` /
+  `signedCandidate_surjective` 合成 `signedCandidate_bijective`：
+  `0..n!·2^n-1` 与 `signedOrbit (range n)` 一一对应。
   满射的存在性证明走 core `List.erase` 长度定理，带 `Classical.choice`；可执行
-  的 `unrank` / `permAt` / `maskBits` 仍是 choice-free。
-  Rust 侧两个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
+  的 `unrank` / `permAt` / `maskBits` / `signedCandidate` 仍是 choice-free，
+  `signedCandidate_surjective` / `bijective` 继承 choice 只用于覆盖性存在证明。
+  Rust 侧五个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
   `#eval` 生成的 37 个向量逐位核对 `permutation_at`；
   `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
-  严格递增且 `next_permutation` 正好走到下一个编号。
+  严格递增且 `next_permutation` 正好走到下一个编号；
+  `factoradic_rank_round_trips_at_small_sizes` 在同一范围核对 rank 往返；
+  `mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造复算
+  `allMasks`；`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
+  `permutation_rank` 与掩码重建 `rank · 2^n + mask == index`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

@@ -881,12 +881,27 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 “排列 ∧ 长度”判据把 `(置换, 掩码)` 落回 `signedOrbit`（`permAt_mem_signedOrbit`）。
 顺序也已闭合：`unrank_zero` / `permAt_lex_strict` 证编号越大字典序越靠后，
 `permAt_surjective` / `permAt_enumerates_lex` 证编号覆盖全部排列，所以第 `r` 个
-恰好是字典序第 `r` 个；`permsOf` 的插入法顺序只用于计数。满射计数带
-`Classical.choice`，可执行的 `unrank` / `permAt` / `maskBits` 仍 choice-free。
+恰好是字典序第 `r` 个；`permsOf` 的插入法顺序只用于计数。掩码侧由
+`maskBits_succ` + `range_two_mul_flatMap` 对齐 `allMasks` 的递归展开，得到
+`allMasks_eq_map_maskBits`（低位在表头、`false` 在 `true` 前）；
+`maskBits_image_nodup` / `maskBits_inj` / `maskBits_mem_allMasks` /
+`maskBits_surjective` 给出界内掩码与长度 `n` 布尔表的双射。于是
+`signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))`
+把 Rust `signed_permutation_at` 的高位 / 低位拆分抬成模型，三条
+`signedCandidate_{mem_signedOrbit,inj,surjective}` 合成
+`signedCandidate_bijective`：`0..n!·2^n-1` 与 `signedOrbit (range n)` 一一对应。
+满射计数带 `Classical.choice`，可执行的 `unrank` / `permAt` / `maskBits` /
+`signedCandidate` 仍 choice-free。
 Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permAt`
 生成的 37 个向量（3、4 行全部编号 + 5 行抽样）逐位断言 `permutation_at` 命中；
 `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
-严格递增且 `next_permutation` 正好走到下一个编号。
+严格递增且 `next_permutation` 正好走到下一个编号；
+`factoradic_rank_round_trips_at_small_sizes` 在同一范围断言
+`permutation_rank(permutation_at(rows, rank)) == rank`；
+`mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造复算
+`allMasks` 并逐位比对符号表；
+`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
+`permutation_rank` 与掩码重建 `rank · 2^n + mask == index`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为
@@ -1111,7 +1126,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   编号与候选的对应函数已由 `WSPGaugeIndex` 覆盖（`unrank_perm` / `unrank_inj` /
   `permAt_mem_signedOrbit`），并已证到字典序：`permAt_lex_strict` 给严格递增，
   `permAt_surjective` / `permAt_enumerates_lex` 给覆盖，因此第 `r` 个恰好是字典序
-  第 `r` 个；满射计数带 `Classical.choice`，可执行路径不带。
+  第 `r` 个；掩码侧 `allMasks_eq_map_maskBits` 对齐递归枚举，`maskBits_inj` /
+  `maskBits_surjective` 给双射，`signedCandidate_bijective` 把
+  `0..n!·2^n-1` 与 `signedOrbit (range n)` 完整对应；满射计数带
+  `Classical.choice`，可执行路径不带。
   7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`

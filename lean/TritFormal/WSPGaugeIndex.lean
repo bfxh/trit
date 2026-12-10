@@ -12,10 +12,21 @@ Rust `signed_permutation_at` 用 `index / 2^n` 当置换编号、`index % 2^n` �
 - `unrank_lex_strict` / `permAt_lex_strict`：编号越大，置换在字典序中越靠后；
 - `permAt_surjective` / `permAt_enumerates_lex`：`0 .. n!-1` 的编号覆盖全部
   `range n` 的排列，且顺序就是字典序——第 `r` 个恰好是字典序第 `r` 个；
-- `permAt_mem_signedOrbit`：返回的置换与掩码落在 `signedOrbit` 里。
+- `allMasks_eq_map_maskBits`：数值掩码 `0 .. 2^n-1` 的位模式按“低位在表头”
+  枚举，与 `WSPGaugePerm.allMasks` 的递归顺序逐位相同；
+- `maskBits_inj` / `maskBits_surjective`：界内掩码与长度 `n` 的布尔表一一对应；
+- `permAt_mem_signedOrbit`：返回的置换与掩码落在 `signedOrbit` 里；
+- `signedCandidate` / `signedCandidate_bijective`：Rust 的
+  `signed_permutation_at(index)` 把高位当置换编号、低位当掩码，`0 .. n!·2^n-1`
+  与 `signedOrbit (range n)` 一一对应。
 
 配合 `WSPGaugePerm.signedOrbit_exact` 的 `n! · 2^n` 计数，这就把“编号 → 候选”
 完整接回了候选表模型。
+
+公理面：`permAt_surjective` 的计数反证、以及依赖它的
+`signedCandidate_surjective` / `signedCandidate_bijective` 带 `Classical.choice`；
+`permAt`、`maskBits`、`signedCandidate` 的可执行路径只有 `[propext, Quot.sound]`。
+choice 只用于“存在某个编号”的覆盖证明，不进入反排名计算。
 -/
 
 namespace TritFormal
@@ -476,6 +487,94 @@ theorem maskBits_getElem? {n mask i : Nat} (h : i < n) :
     (maskBits n mask)[i]? = some ((mask / 2 ^ i) % 2 == 1) := by
   simp [maskBits, h]
 
+/-- `maskBits` 的头分解：最低位在表头，高位是 `mask / 2` 的位。 -/
+theorem maskBits_succ (n mask : Nat) :
+    maskBits (n + 1) mask = ((mask % 2 == 1) :: maskBits n (mask / 2)) := by
+  rw [maskBits, List.range_succ_eq_map]
+  simp only [List.map_cons, List.map_map]
+  congr 1
+  · simp
+  · apply List.map_congr_left
+    intro i _
+    simp only [Function.comp_apply]
+    rw [Nat.pow_succ, Nat.div_div_eq_div_mul, Nat.mul_comm]
+
+/-- `(range n).flatMap (fun q => [2q, 2q+1]) = range (2n)`。 -/
+theorem range_two_mul_flatMap (n : Nat) :
+    (List.range n).flatMap (fun q => [2 * q, 2 * q + 1]) = List.range (2 * n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [List.range_succ, List.flatMap_append, ih]
+      rw [show 2 * (n + 1) = 2 * n + 2 by omega]
+      rw [List.range_succ, List.range_succ]
+      simp
+
+/-- **掩码编号就是 `allMasks` 的枚举顺序**：第 `mask` 个符号模式恰好是
+`maskBits n mask`，低位在表头。`allMasks` 的 cons 构造与此逐位对齐。 -/
+theorem allMasks_eq_map_maskBits (n : Nat) :
+    allMasks n = (List.range (2 ^ n)).map (maskBits n) := by
+  induction n with
+  | zero => simp [allMasks, maskBits]
+  | succ n ih =>
+      rw [allMasks, ih, List.flatMap_map]
+      rw [Nat.pow_succ']
+      rw [← range_two_mul_flatMap (2 ^ n)]
+      rw [List.map_flatMap]
+      simp only [List.map_cons, List.map_nil]
+      have hfun : (fun q => [maskBits (n + 1) (2 * q),
+          maskBits (n + 1) (2 * q + 1)]) =
+          (fun q => [false :: maskBits n q, true :: maskBits n q]) := by
+        funext q
+        rw [show maskBits (n + 1) (2 * q) = false :: maskBits n q by
+          rw [maskBits_succ]
+          have hmod : (2 * q) % 2 = 0 := Nat.mul_mod_right 2 q
+          have hdiv : (2 * q) / 2 = q := Nat.mul_div_right q (by omega)
+          rw [hmod, hdiv]
+          rfl]
+        rw [show maskBits (n + 1) (2 * q + 1) = true :: maskBits n q by
+          rw [maskBits_succ]
+          have hmod : (2 * q + 1) % 2 = 1 := by
+            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+          have hdiv : (2 * q + 1) / 2 = q := by
+            rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt (by omega), Nat.add_zero]
+          rw [hmod, hdiv]
+          rfl]
+      rw [hfun]
+
+/-- 界内掩码的位模式在 `allMasks n` 里。 -/
+theorem maskBits_mem_allMasks {n m : Nat} (hm : m < 2 ^ n) :
+    maskBits n m ∈ allMasks n := by
+  rw [allMasks_eq_map_maskBits]
+  exact List.mem_map.mpr ⟨m, List.mem_range.mpr hm, rfl⟩
+
+/-- 长度 `n` 的任意布尔表都来自唯一一个界内掩码。 -/
+theorem maskBits_surjective {n : Nat} {s : List Bool} (hs : s.length = n) :
+    ∃ m, m < 2 ^ n ∧ maskBits n m = s := by
+  have hmem : s ∈ ((List.range (2 ^ n)).map (maskBits n)) := by
+    rw [← allMasks_eq_map_maskBits]
+    exact mem_allMasks.mpr hs
+  rw [List.mem_map] at hmem
+  rcases hmem with ⟨m, hm, hms⟩
+  exact ⟨m, List.mem_range.mp hm, hms⟩
+
+/-- 掩码像无重复。 -/
+theorem maskBits_image_nodup (n : Nat) :
+    ((List.range (2 ^ n)).map (maskBits n)).Nodup := by
+  rw [← allMasks_eq_map_maskBits]
+  exact allMasks_nodup n
+
+/-- 界内掩码由位模式唯一决定。 -/
+theorem maskBits_inj {n m₁ m₂ : Nat} (h₁ : m₁ < 2 ^ n) (h₂ : m₂ < 2 ^ n)
+    (heq : maskBits n m₁ = maskBits n m₂) : m₁ = m₂ := by
+  have hnodup := maskBits_image_nodup n
+  have hlen₁ : m₁ < ((List.range (2 ^ n)).map (maskBits n)).length := by simpa using h₁
+  have hlen₂ : m₂ < ((List.range (2 ^ n)).map (maskBits n)).length := by simpa using h₂
+  have hget : ((List.range (2 ^ n)).map (maskBits n))[m₁] =
+      ((List.range (2 ^ n)).map (maskBits n))[m₂] := by
+    simpa [List.getElem_map, List.getElem_range, h₁, h₂] using heq
+  exact (List.Nodup.getElem_inj hnodup (hi := hlen₁) (hj := hlen₂)).mp hget
+
 /-- Rust `signed_permutation_at` 的返回值落在 `signedOrbit` 里。 -/
 theorem permAt_mem_signedOrbit {n rank mask : Nat} (hr : rank < fact n)
     (_hm : mask < 2 ^ n) :
@@ -485,6 +584,83 @@ theorem permAt_mem_signedOrbit {n rank mask : Nat} (hr : rank < fact n)
   · exact permAt_perm hr
   · rw [maskBits_length]
     exact (List.length_range (n := n)).symm
+
+/-- Rust `signed_permutation_at(index)` 的模型：高位 `index / 2^n` 是置换编号，
+低位 `index % 2^n` 是掩码。 -/
+def signedCandidate (n index : Nat) : List Nat × List Bool :=
+  (permAt n (index / 2 ^ n), maskBits n (index % 2 ^ n))
+
+/-- 界内 `index` 的候选落在 `signedOrbit` 里。 -/
+theorem signedCandidate_mem_signedOrbit {n index : Nat}
+    (h : index < fact n * 2 ^ n) :
+    signedCandidate n index ∈ signedOrbit (List.range n) := by
+  unfold signedCandidate
+  have hb : 0 < 2 ^ n := Nat.two_pow_pos n
+  have hr : index / 2 ^ n < fact n := by
+    exact div_lt_of_lt_mul (by simpa [Nat.mul_comm] using h)
+  have hm : index % 2 ^ n < 2 ^ n := Nat.mod_lt _ hb
+  exact permAt_mem_signedOrbit hr hm
+
+/-- 界内 `index` 由候选唯一决定：置换编号和掩码两段都单射。 -/
+theorem signedCandidate_inj {n i j : Nat} (hi : i < fact n * 2 ^ n)
+    (hj : j < fact n * 2 ^ n)
+    (heq : signedCandidate n i = signedCandidate n j) : i = j := by
+  unfold signedCandidate at heq
+  have hpair := Prod.mk.inj heq
+  rcases hpair with ⟨hperm, hmask⟩
+  have hb : 0 < 2 ^ n := Nat.two_pow_pos n
+  have hri : i / 2 ^ n < fact n :=
+    div_lt_of_lt_mul (by simpa [Nat.mul_comm] using hi)
+  have hrj : j / 2 ^ n < fact n :=
+    div_lt_of_lt_mul (by simpa [Nat.mul_comm] using hj)
+  have hmi : i % 2 ^ n < 2 ^ n := Nat.mod_lt _ hb
+  have hmj : j % 2 ^ n < 2 ^ n := Nat.mod_lt _ hb
+  have hrank : i / 2 ^ n = j / 2 ^ n := permAt_inj hri hrj hperm
+  have hmask' : i % 2 ^ n = j % 2 ^ n := maskBits_inj hmi hmj hmask
+  calc
+    i = 2 ^ n * (i / 2 ^ n) + i % 2 ^ n := (Nat.div_add_mod i (2 ^ n)).symm
+    _ = 2 ^ n * (j / 2 ^ n) + j % 2 ^ n := by rw [hrank, hmask']
+    _ = j := Nat.div_add_mod j (2 ^ n)
+
+/-- 每个 `signedOrbit` 元素都等于某个界内 `index` 的候选。 -/
+theorem signedCandidate_surjective {n : Nat} {x : List Nat × List Bool}
+    (hx : x ∈ signedOrbit (List.range n)) :
+    ∃ index, index < fact n * 2 ^ n ∧ signedCandidate n index = x := by
+  rcases x with ⟨p, s⟩
+  have hsnd := signedOrbit_sound hx
+  rcases hsnd with ⟨hp, hslen⟩
+  rcases permAt_surjective hp with ⟨r, hr, hpr⟩
+  have hslen' : s.length = n := by simpa using hslen
+  rcases maskBits_surjective hslen' with ⟨m, hm, hms⟩
+  let index := r * 2 ^ n + m
+  refine ⟨index, ?_, ?_⟩
+  · dsimp [index]
+    have hlt : r * 2 ^ n + m < r * 2 ^ n + 2 ^ n := Nat.add_lt_add_left hm _
+    have hle : r * 2 ^ n + 2 ^ n ≤ fact n * 2 ^ n := by
+      have hs : r + 1 ≤ fact n := Nat.succ_le_of_lt hr
+      have := Nat.mul_le_mul_right (2 ^ n) hs
+      simpa [Nat.add_mul] using this
+    exact Nat.lt_of_lt_of_le hlt hle
+  · dsimp [signedCandidate, index]
+    have hdiv : (r * 2 ^ n + m) / 2 ^ n = r := by
+      rw [Nat.mul_comm r (2 ^ n), Nat.mul_add_div (Nat.two_pow_pos n),
+        Nat.div_eq_of_lt hm, Nat.add_zero]
+    have hmod : (r * 2 ^ n + m) % 2 ^ n = m := by
+      rw [Nat.mul_comm r (2 ^ n), Nat.mul_add_mod, Nat.mod_eq_of_lt hm]
+    rw [hdiv, hmod, hpr, hms]
+
+/-- **精确的符号候选编号**：`0 .. n!·2^n-1` 与 `signedOrbit (range n)` 一一对应，
+`index` 的高位就是置换编号、低位就是掩码。 -/
+theorem signedCandidate_bijective (n : Nat) :
+    (∀ index, index < fact n * 2 ^ n →
+      signedCandidate n index ∈ signedOrbit (List.range n)) ∧
+    (∀ i j, i < fact n * 2 ^ n → j < fact n * 2 ^ n →
+      signedCandidate n i = signedCandidate n j → i = j) ∧
+    (∀ x, x ∈ signedOrbit (List.range n) →
+      ∃ index, index < fact n * 2 ^ n ∧ signedCandidate n index = x) :=
+  ⟨fun _ h => signedCandidate_mem_signedOrbit h,
+    fun _ _ hi hj heq => signedCandidate_inj hi hj heq,
+    fun _ hx => signedCandidate_surjective hx⟩
 
 end GaugeIndex
 end WSP

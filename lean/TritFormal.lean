@@ -75,7 +75,7 @@ TritFormal
 ├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
 ├── TritFormal.WSPGaugeRow  任意第 i/i+1 个单元的换位与两层前向不变
 ├── TritFormal.WSPGaugePerm  任意行置换 = 相邻换位的有限复合（规则序列覆盖置换轨道）
-├── TritFormal.WSPGaugeIndex  候选编号 ↔ 置换：factoradic 反排名、单射、满射与字典序
+├── TritFormal.WSPGaugeIndex  候选编号 ↔ 置换：factoradic 精确字典序枚举、掩码双射与符号编号
 ├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
@@ -143,12 +143,28 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 顺序也已经补齐：`unrank_zero` 给编号 0 返回原表，`unrank_lex_strict` /
 `permAt_lex_strict` 证编号越大字典序越靠后；`permAt_surjective` 与
 `permAt_enumerates_lex` 证 `0 .. n!-1` 的编号覆盖 `range n` 的全部排列。
-两者合起来就是“第 `r` 个恰好等于字典序第 `r` 个”，不再只是单射。可执行部分
-（`unrank` / `permAt` / `maskBits`）的公理面仍是 `[propext, Quot.sound]`；
-满射的存在性证明走 core `List.erase` 的长度定理，带 `Classical.choice`，只影响
-这条计数引理，不影响反排名函数本身。Rust 侧
-`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
-`permutation_at` 严格递增，且 `next_permutation` 正好从第 `r` 个走到第 `r+1` 个。
+两者合起来就是“第 `r` 个恰好等于字典序第 `r` 个”，不再只是单射。
+
+掩码侧也接了同一条编号链：`maskBits_succ` 给头分解，
+`range_two_mul_flatMap` 把 `[2q, 2q+1]` 的平坦映射对齐到 `range (2n)`，
+`allMasks_eq_map_maskBits` 证 `allMasks n = (range (2^n)).map (maskBits n)`
+（低位在表头、`false` 在 `true` 前）；`maskBits_image_nodup`、`maskBits_inj`、
+`maskBits_mem_allMasks`、`maskBits_surjective` 给出界内掩码与长度 `n` 布尔表的
+双射。于是 `signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))`
+把 Rust `signed_permutation_at` 的高位 / 低位拆分抬成模型，
+`signedCandidate_mem_signedOrbit`、`signedCandidate_inj`、`signedCandidate_surjective`
+合成 `signedCandidate_bijective`：`0 .. n!·2^n-1` 与 `signedOrbit (range n)` 一一对应。
+
+可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
+`[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带
+`Classical.choice`，`signedCandidate_surjective` / `signedCandidate_bijective`
+继承同一公理面，只影响覆盖性计数，不影响反排名与掩码计算本身。Rust 侧有五个
+锚点：`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，
+断言 `permutation_at` 严格递增且 `next_permutation` 正好走到下一个；
+`factoradic_rank_round_trips_at_small_sizes` 在同一范围断言 rank 往返；
+`mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造复算
+`allMasks`；`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
+`permutation_rank` 与掩码重建 `rank · 2^n + mask == index`。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀

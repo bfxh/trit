@@ -331,7 +331,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` / `swapTwoAt_eq_self_of_getElem?_eq` / `Layer.swapRowsAtAdj_eq_self` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变；相邻两位内容相同时换位在本层是**恒等**（同内容行不能靠“本层不变”在枚举阶段去重：规则还会换下一层的列） | `swapTwoAt` |
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
-| WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `permAt_mem_signedOrbit` / `maskBits_getElem?` / `range_nodup` | **factoradic 反排名是精确的字典序枚举**：`unrank` 按 `r / (n-1)!` 选首位、余数递归，`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列，因此第 `r` 个恰好是字典序第 `r` 个；`permAt` + `maskBits` 把 `(置换, 掩码)` 接回 `signedOrbit` | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序穷举在 Rust 侧；满射计数带 `Classical.choice`，可执行路径不带 |
+| WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `allMasks_eq_map_maskBits` / `maskBits_inj` / `maskBits_surjective` / `signedCandidate_bijective` | **factoradic 反排名是精确的字典序枚举，掩码编号与 `allMasks` 逐位对齐，`signedCandidate` 把 `0..n!·2^n-1` 双射到 `signedOrbit`**：`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列；`allMasks_eq_map_maskBits` 把数值掩码的位模式对齐到递归 `allMasks`，`maskBits_inj` / `maskBits_surjective` 给出界内掩码与布尔表的双射；`signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))` 及其 `bijective` 把 Rust 的编号路径完整接回候选表 | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序与 rank 往返 + 0..=12 行掩码递归枚举 + 0..=6 行符号编号往返；满射计数带 `Classical.choice`，可执行路径不带 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
@@ -910,6 +910,50 @@ theorem unrank_inj {l} (hl : l.Nodup) (hr₁ : r₁ < fact l.length)
 `mem_signedOrbit` 的“排列 ∧ 长度”判据把 `(permAt n rank, maskBits n mask)` 落回
 `signedOrbit`。
 
+**掩码编号与 `allMasks` 逐位对齐。** `maskBits` 是低位在表头（`i` 从 0 起），
+`allMasks` 的递归构造也是把新位放在表头、`false` 在 `true` 前。先证头分解
+`maskBits_succ : maskBits (n+1) mask = (mask % 2 == 1) :: maskBits n (mask / 2)`，
+再用辅助等式 `range_two_mul_flatMap : (range n).flatMap (fun q => [2q, 2q+1]) =
+range (2n)` 把 `allMasks` 的双重展开对齐到数值枚举：
+
+```lean
+theorem allMasks_eq_map_maskBits (n) :
+    allMasks n = (List.range (2 ^ n)).map (maskBits n)
+```
+
+由此 `maskBits_image_nodup` 直接由 `allMasks_nodup` 得到；`maskBits_inj` 用
+`List.Nodup.getElem_inj` 把“位模式相同”压回“编号相同”；反方向
+`maskBits_surjective` 走 `mem_allMasks` 的“长度 = n”判据，从 `mem_map` 取出编号。
+这一组四条的公理面都是 `[propext, Quot.sound]`。
+
+**Rust 的 `signedCandidate` 索引模型。** 把 `signed_permutation_at` 写成
+
+```lean
+def signedCandidate (n index : Nat) : List Nat × List Bool :=
+  (permAt n (index / 2 ^ n), maskBits n (index % 2 ^ n))
+```
+
+`Nat.div_add_mod` 给出两段拼接：`signedCandidate_mem_signedOrbit` 用
+`div_lt_of_lt_mul` 把 `index < n! · 2^n` 拆成 `rank < n!` 与 `mask < 2^n`；
+`signedCandidate_inj` 分别用 `permAt_inj`、`maskBits_inj` 得到两段相等，再由
+`Nat.div_add_mod` 拼回 `index`；`signedCandidate_surjective` 用
+`permAt_surjective` + `maskBits_surjective` 构造 `index = r · 2^n + m`，并用
+`Nat.mul_add_div` / `Nat.mul_add_mod` 证两段正好还原。三条合起来即
+
+```lean
+theorem signedCandidate_bijective (n) :
+    (∀ index, index < fact n * 2 ^ n →
+      signedCandidate n index ∈ signedOrbit (List.range n)) ∧
+    (∀ i j, i < fact n * 2 ^ n → j < fact n * 2 ^ n →
+      signedCandidate n i = signedCandidate n j → i = j) ∧
+    (∀ x, x ∈ signedOrbit (List.range n) →
+      ∃ index, index < fact n * 2 ^ n ∧ signedCandidate n index = x)
+```
+
+也就是说 `0 .. n!·2^n-1` 与 `signedOrbit (range n)` 一一对应，编号高位就是置换
+编号、低位就是符号掩码，和 Rust 的 `rank = index / 2^n`、`mask = index % 2^n`
+完全同构。
+
 两个 core 引理在这里带 `Classical.choice`，已换成局部 choice-free 版本：
 `Nat.div_lt_of_lt_mul`（改用 `Nat.div_mul_le_self` + `Nat.mul_le_mul_right` 反证）
 与 `List.nodup_range`（改用 `List.range_succ` + `List.nodup_append` 归纳，局部名
@@ -949,14 +993,26 @@ theorem permAt_enumerates_lex (n) :
 
 满射的计数证明走 core `List.erase` 长度定理，公理面因此带 `Classical.choice`；
 它只证明“存在某个编号”，`unrank` / `permAt` / `maskBits` 的可执行路径仍是
-`[propext, Quot.sound]`。`layer_key` 的 f32 尾部同样不在模型内。
+`[propext, Quot.sound]`。`signedCandidate_surjective` / `signedCandidate_bijective`
+因为调用 `permAt_surjective` 也带 `Classical.choice`，同样只用于覆盖性存在证明；
+`signedCandidate_mem_signedOrbit` / `signedCandidate_inj` 不带。`layer_key` 的 f32
+尾部同样不在模型内。
 
-Rust 侧有两个差分锚点：
+Rust 侧有五个差分锚点：
 `factoradic_unrank_matches_lean_model_at_small_sizes` 的期望值由 Lean `#eval permAt`
 生成（3、4 行全部编号 + 5 行抽样共 37 个），逐位断言 `permutation_at` 命中；
 `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举**全部**编号，
 断言 `permutation_at` 严格递增，且 `next_permutation` 正好从第 `r` 个走到第
-`r+1` 个。8 行 40320 个置换全查，不是抽样。
+`r+1` 个；`factoradic_rank_round_trips_at_small_sizes` 在 `0..=8` 行全编号上断言
+`permutation_rank(permutation_at(rows, rank)) == rank`，是 `permAt_surjective` /
+`permAt_inj` 的逆函数锚点；
+`mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造
+（低位在表头、`false` 在 `true` 前）复算 `allMasks`，逐位断言
+`signed_permutation_at(rows, mask).1` 的符号表命中，对应
+`allMasks_eq_map_maskBits`；`signed_candidate_index_round_trips_at_small_sizes`
+在 `0..=6` 行全编号上由 `permutation_rank` 与掩码重建
+`rank · 2^n + mask == index`，对应 `signedCandidate_bijective`。8 行 40320 个置换
+全查，不是抽样。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
