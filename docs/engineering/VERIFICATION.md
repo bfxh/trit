@@ -168,6 +168,8 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   `scripts/cert_manifest_gate.py` 走一遍生成 → 写清单 → 按清单复核 → 篡改一份必须整批退 1；
   Lean 锚点（`lean/TritFormal/IrCert.lean`）只从证书文本独立解析、独立重算，`scripts/ir_align.py`
   把它的输出与 Rust 检查器逐字比对——两套实现不共享解析代码，同一个解析 bug 不会让两边一起错；
+  比对对象既包括仓库里的 11 份固定语料，也包括运行期用 `trit ir cert` 现写的 9 份（三个代数、
+  括号与优先级、常量、单双目），后者压的是**写入器打印出来的文本**，语料本身压不到这一侧；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
