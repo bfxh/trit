@@ -92,6 +92,11 @@ def layerCandidates (l : Layer) : List Layer :=
   (signedOrbit (List.range l.rows)).map (fun c =>
     signedLayer l (fun r => c.1.getD r 0) (fun r => c.2.getD r false))
 
+/-- 物化候选表的长度：仍然是精确的 `rows! · 2^rows`（映射不改变长度）。 -/
+theorem layerCandidates_length (l : Layer) :
+    (layerCandidates l).length = fact l.rows * 2 ^ l.rows := by
+  simp [layerCandidates, signedOrbit_len]
+
 theorem getD_eq_getElem {α : Type} [Inhabited α] {l : List α} {i : Nat}
     (h : i < l.length) (d : α) : l.getD i d = l[i] := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
@@ -105,6 +110,51 @@ theorem map_finRange_getD {α : Type} [Inhabited α] (p : List α) (d : α) :
     rw [List.getElem_map, List.getElem_finRange]
     rw [getD_eq_getElem (by simpa using hi2)]
     simp
+
+theorem map_finRange_getElem {α : Type} (p : List α) :
+    (List.finRange p.length).map (fun r => p[r.val]) = p := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi1 hi2
+    rw [List.getElem_map, List.getElem_finRange]
+    simp
+
+theorem map_finRange_getElem_of_length {α : Type} {p : List α} {n : Nat}
+    (h : p.length = n) : (List.finRange n).map (fun r => p[r.val]) = p := by
+  subst n
+  exact map_finRange_getElem p
+
+theorem rowAt_eq_getD (w : List (List Trit)) (i : Nat) : rowAt w i = w.getD i [] := by
+  unfold rowAt
+  rw [List.getD_eq_getElem?_getD]
+  cases w[i]? <;> rfl
+
+theorem biasAt_eq_getD (b : List Trit) (i : Nat) : biasAt b i = b.getD i .Unknown := by
+  unfold biasAt
+  rw [List.getD_eq_getElem?_getD]
+  cases b[i]? <;> rfl
+
+theorem scaleAt_eq_getD (s : List Rat) (i : Nat) : scaleAt s i = s.getD i 1 := by
+  unfold scaleAt
+  rw [List.getD_eq_getElem?_getD]
+  cases s[i]? <;> rfl
+
+/-- 编号 0 的候选层就是原层：恒等置换 + 全 `false` 掩码。 -/
+theorem candidateLayer_zero (l : Layer)
+    (hw : l.w.length = l.rows) (hb : l.b.length = l.rows)
+    (hs : l.s.length = l.rows) : candidateLayer l 0 = l := by
+  cases l with
+  | mk rows cols w b s =>
+    dsimp at hw hb hs
+    simp only [candidateLayer, signedLayer, candidatePerm, candidateSigns,
+      signedCandidate, Nat.zero_div, Nat.zero_mod]
+    rw [permAt_zero]
+    simp [maskBits, signedRow, signedBias, rowAt_eq_getD, biasAt_eq_getD,
+      scaleAt_eq_getD, hw, hb, hs]
+    refine ⟨?_, ?_, ?_⟩
+    · exact map_finRange_getElem_of_length hw
+    · exact map_finRange_getElem_of_length hb
+    · exact map_finRange_getElem_of_length hs
 
 theorem rowAt_length_of_lt {w : List (List Trit)} {i : Nat} (h : i < w.length) :
     (rowAt w i).length = (w[i]).length := by

@@ -917,9 +917,11 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 `signedOrbit (range rows)` 的物化像里，`signedLayer_keyShape` /
 `layerCandidates_keyShape` 证任意候选层与本层层键等长（`KeyLengthShape`），
 逐层过滤的等长前提因此对真实候选成立。两条主定理只有 `[propext, Quot.sound]`，
-无 `Classical.choice`。Rust 锚点
-`candidate_layer_gather_matches_production_transform` 在 3/4/5 行层上按
-`perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位对拍。
+无 `Classical.choice`；`candidateLayer_zero` 证编号 0 在 `w` / `b` / `s` 长度一致
+时就是原层，`layerCandidates_length` 证物化候选表仍恰有 `rows!·2^rows` 个元素。
+Rust 锚点 `candidate_layer_gather_matches_production_transform` 在 3/4/5 行层上按
+`perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位对拍；
+`signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部不在模型内。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，

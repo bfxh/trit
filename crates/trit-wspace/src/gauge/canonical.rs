@@ -1754,6 +1754,32 @@ mod tests {
     }
 
     #[test]
+    fn signed_candidate_zero_is_the_identity_transform() {
+        // Lean `WSPGaugeCandidate.candidateLayer_zero` 的可复算锚点：编号 0 是
+        // 恒等置换 + 全 false 掩码，作用到任意层应逐位回到原层（含 scale）。
+        for rows in 0..=8usize {
+            let (perm, signs) = signed_permutation_at(rows, 0);
+            assert_eq!(perm, (0..rows).collect::<Vec<_>>(), "rows={rows}");
+            assert!(signs.iter().all(|&sign| !sign), "rows={rows}");
+        }
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
+            for seed in 0u64..3 {
+                let net = Net::random(shape, seed).unwrap();
+                for layer_index in 0..shape.len() - 1 {
+                    let layer = net.layer(layer_index).unwrap();
+                    let identity: Vec<usize> = (0..layer.rows()).collect();
+                    let no_signs = vec![false; layer.rows()];
+                    assert_eq!(
+                        signed_permutation_layer(layer, &identity, &no_signs),
+                        *layer,
+                        "shape {shape:?} seed {seed} layer {layer_index}: 编号 0 应不动层"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn column_permutation_changes_kept_set() {
         // 负结果登记：不能按“层号 + 行数”跨父节点缓存 kept 编号表。
         // 父节点的行置换会在子层上诱导列置换（`swap-adjacent-row k r` 同时换

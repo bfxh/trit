@@ -615,9 +615,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `signedCandidate` 两段实例化；`candidateLayer_mem_layerCandidates` 证每个界内
   编号都落在 `signedOrbit (range rows)` 的物化像里，`signedLayer_keyShape` /
   `layerCandidates_keyShape` 证任意候选层与本层层键等长（`KeyLengthShape`），
-  于是逐层过滤的等长前提对真实候选成立。两条主定理只有
-  `[propext, Quot.sound]`，无 `Classical.choice`。仍未证候选层两两不同，也未证
-  Rust `canonicalize` 的端到端 refinement；`layerKey` 的 f32 尾部不在模型内。
+  于是逐层过滤的等长前提对真实候选成立。`candidateLayer_zero` 证编号 0 在
+  `w` / `b` / `s` 长度一致时就是原层，`layerCandidates_length` 证物化候选表仍恰有
+  `rows!·2^rows` 个元素。两条主定理只有 `[propext, Quot.sound]`，无
+  `Classical.choice`。仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端
+  refinement；`layerKey` 的 f32 尾部不在模型内。Rust 侧另加
+  `signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
