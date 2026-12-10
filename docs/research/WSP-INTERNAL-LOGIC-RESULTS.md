@@ -665,7 +665,7 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 单个 `Patch` 事务；`normalize` 返回克隆后的规范网。带残差跳连的层直接拒绝，
 因为现有 gauge 引理不覆盖 `resid`。
 
-`tests/gauge_rule.rs` 现有 22 条测试。`normalize` 侧覆盖固定三层网和 32 个随机
+`tests/gauge_rule.rs` 现有 23 条测试。`normalize` 侧覆盖固定三层网和 32 个随机
 种子的前向不变 / 幂等 / 单条 gauge 规则不变性，并保留两条退化反例。跨语言锚点
 `normalizeRule` 和 `canonical-net` 固定代表由 `GaugeDump.lean` 和 Rust example
 各跑一遍，脚本当前输出 `26 条规则 / 594 个用例`。
@@ -680,6 +680,13 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 候选数上限 `500_000`，超限直接报错。`canonicalize_with_rules` 另把整条路径
 折叠成一条 `seq` 规则，测试在固定网和 8 个随机网上确认
 `rule.apply(原网)` 与原网逐位得到同一规范网；它仍受同一候选上限约束。
+搜索按层构造规范键并做前缀剪枝：已完成层的前缀已经严格大于当前最优前缀时，
+整棵子树不可能再成为最小元，直接剪掉。剪枝条件只依赖字典序前缀，不引入近似；
+`Canonicalization` 同时返回全轨道候选数 `candidates`、实际叶节点数 `visited`
+和剪枝节点数 `pruned`。内部测试用独立的全枚举实现作为 oracle，在 16 个
+`[3,3,3,2]` 随机网上逐位对拍；新增 5 行隐藏层网测试，候选数 `184_320`，
+剪枝后 `visited < candidates`。这把 4 行网测试的实际运行时间从数秒降到
+亚秒级，但没有改变候选上限或算法的最坏复杂度。
 
 **局部 tie-break 负结果**：在 `normalize` 上试过把下一层对应列加入排序键，并对
 全零行按出边首个非零定符号，仍在 seed 16 的 `swap-adjacent-row 1 1` 上失去精确

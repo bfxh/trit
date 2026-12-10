@@ -532,6 +532,24 @@ fn canonicalize_with_rules_replays_the_exact_canonical_net() {
 }
 
 #[test]
+fn canonicalize_handles_five_hidden_rows_with_pruning() {
+    let before = Net::random(&[3, 5, 3, 2], 0).unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 184_320);
+    assert!(canonical.pruned > 0, "5 行网应触发前缀剪枝");
+    assert!(
+        canonical.visited < canonical.candidates,
+        "不应访问全部叶节点"
+    );
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
+}
+
+#[test]
 fn canonicalize_is_invariant_under_single_gauge_rules() {
     let before = three_layer_net();
     let base = canonicalize(&before).unwrap();

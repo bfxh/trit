@@ -2,8 +2,11 @@
 //!
 //! 这是一个有限、精确的定义：先 [`crate::gauge::normalize`] 把 scale 归一并落
 //! 到轨道上的任意一点，再枚举每个隐藏层的全部有符号置换，最后按序列化键取最小。
-//! 因此 `canonicalize(g(n)) = canonicalize(n)` 对 `swap-adjacent-row` /
-//! `negate-row` / `set-scale` 生成的 gauge 变换成立，包括重复行和全零行。
+//! 搜索按层构造规范键：已完成层的前缀已经严格大于当前最优前缀时，整棵子树
+//! 都不可能再成为最小元，因此可以直接剪掉；这不改变最小元，只是省掉全笛卡尔
+//! 积中的无效分支。`canonicalize(g(n)) = canonicalize(n)` 对
+//! `swap-adjacent-row` / `negate-row` / `set-scale` 生成的 gauge 变换成立，
+//! 包括重复行和全零行。
 //!
 //! 代价是候选数 = ∏(rows! · 2^rows)；超过 [`MAX_CANDIDATES`] 直接报错，不静默
 //! 退化成启发式。输出层没有行置换/取反；残差层不支持。
@@ -22,6 +25,18 @@ pub struct Canonicalization {
     pub net: Net,
     /// 一条 `seq` 规则；`rule.apply(原网)` 应逐位得到 `net`。
     pub rule: GaugeRule,
+    /// 全轨道候选总数；超过 [`MAX_CANDIDATES`] 时不会开始搜索。
+    pub candidates: usize,
+    /// 实际计算了完整规范键的叶节点数。
+    pub visited: usize,
+    /// 因前缀已大于当前最优前缀而剪掉的搜索节点数。
+    pub pruned: usize,
+}
+
+#[derive(Default)]
+struct SearchStats {
+    leaves: usize,
+    pruned: usize,
 }
 
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
@@ -32,8 +47,13 @@ pub fn canonicalize(net: &Net) -> Result<Net> {
     canonicalize_with_rules(net).map(|canonical| canonical.net)
 }
 
-/// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则。
+/// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则，以及搜索计数。
 pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
+    let mut stats = SearchStats::default();
+    canonicalize_impl(net, &mut stats)
+}
+
+fn canonicalize_impl(net: &Net, stats: &mut SearchStats) -> Result<Canonicalization> {
     let pre = normalize_rule(net)?;
     let mut base = net.clone();
     pre.apply(&mut base)?;
@@ -75,12 +95,15 @@ pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
         vec![pre]
     };
     let mut best: Option<(Vec<i64>, Net, Vec<GaugeRule>)> = None;
-    search(&base, 0, hidden, &choices, &mut path, &mut best)?;
+    search(&base, 0, hidden, &choices, &mut path, &mut best, stats)?;
 
     let (_, net, rules) = best.expect("至少有一个候选");
     Ok(Canonicalization {
         net,
         rule: compose_rules(rules),
+        candidates: total,
+        visited: stats.leaves,
+        pruned: stats.pruned,
     })
 }
 
@@ -91,8 +114,18 @@ fn search(
     choices: &[Vec<(Vec<usize>, Vec<bool>)>],
     path: &mut Vec<GaugeRule>,
     best: &mut Option<(Vec<i64>, Net, Vec<GaugeRule>)>,
+    stats: &mut SearchStats,
 ) -> Result<()> {
+    if let Some((best_key, _, _)) = best.as_ref() {
+        let prefix = net_key_layers(net, layer);
+        if prefix.as_slice() > &best_key[..prefix.len()] {
+            stats.pruned += 1;
+            return Ok(());
+        }
+    }
+
     if layer == hidden {
+        stats.leaves += 1;
         let key = net_key(net);
         if best.as_ref().is_none_or(|(best_key, _, _)| key < *best_key) {
             *best = Some((key, net.clone(), path.clone()));
@@ -107,7 +140,7 @@ fn search(
         for rule in &rules {
             rule.apply(&mut transformed)?;
         }
-        search(&transformed, layer + 1, hidden, choices, path, best)?;
+        search(&transformed, layer + 1, hidden, choices, path, best, stats)?;
         path.truncate(path.len() - rules.len());
     }
     Ok(())
@@ -196,8 +229,12 @@ fn permutations(rows: usize) -> Vec<Vec<usize>> {
 }
 
 fn net_key(net: &Net) -> Vec<i64> {
+    net_key_layers(net, net.depth())
+}
+
+fn net_key_layers(net: &Net, layers: usize) -> Vec<i64> {
     let mut key = Vec::new();
-    for layer in net.layers() {
+    for layer in net.layers().iter().take(layers) {
         key.push(layer.rows() as i64);
         key.push(layer.cols() as i64);
         for trit in layer.trits() {
@@ -215,4 +252,64 @@ fn net_key(net: &Net) -> Vec<i64> {
         key.push(layer.is_residual() as i64);
     }
     key
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn brute_force(net: &Net) -> Result<Net> {
+        let pre = normalize_rule(net)?;
+        let mut base = net.clone();
+        pre.apply(&mut base)?;
+        let hidden = net.depth().saturating_sub(1);
+        let choices: Vec<Vec<(Vec<usize>, Vec<bool>)>> = (0..hidden)
+            .map(|layer| signed_permutations(base.layer(layer).unwrap().rows()))
+            .collect();
+        let mut best = None;
+        brute_search(&base, 0, hidden, &choices, &mut best)?;
+        Ok(best.expect("至少有一个候选"))
+    }
+
+    fn brute_search(
+        net: &Net,
+        layer: usize,
+        hidden: usize,
+        choices: &[Vec<(Vec<usize>, Vec<bool>)>],
+        best: &mut Option<Net>,
+    ) -> Result<()> {
+        if layer == hidden {
+            if best
+                .as_ref()
+                .is_none_or(|best| net_key(net) < net_key(best))
+            {
+                *best = Some(net.clone());
+            }
+            return Ok(());
+        }
+        for (perm, signs) in &choices[layer] {
+            let rules = signed_permutation_rules(layer, perm, signs);
+            let mut transformed = net.clone();
+            for rule in &rules {
+                rule.apply(&mut transformed)?;
+            }
+            brute_search(&transformed, layer + 1, hidden, choices, best)?;
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn prefix_pruning_matches_exhaustive_search_and_actually_prunes() {
+        let mut total_pruned = 0;
+        for seed in 0u64..16 {
+            let net = Net::random(&[3, 3, 3, 2], seed).unwrap();
+            let mut stats = SearchStats::default();
+            let pruned = canonicalize_impl(&net, &mut stats).unwrap();
+            let exhaustive = brute_force(&net).unwrap();
+            assert_eq!(pruned.net, exhaustive, "seed {seed} 的剪枝结果应等于全枚举");
+            assert_eq!(pruned.candidates, 2304, "seed {seed} 轨道大小");
+            total_pruned += pruned.pruned;
+        }
+        assert!(total_pruned > 0, "前缀剪枝应实际发生");
+    }
 }
