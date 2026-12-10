@@ -3923,6 +3923,10 @@
       "lines": 106
     },
     {
+      "file": "crates/trit-ir/examples/tspec_check.rs",
+      "lines": 31
+    },
+    {
       "file": "crates/trit-ir/src/enumerate.rs",
       "lines": 145
     },
@@ -3935,12 +3939,20 @@
       "lines": 432
     },
     {
+      "file": "crates/trit-ir/src/spec.rs",
+      "lines": 512
+    },
+    {
       "file": "crates/trit-ir/tests/enumeration.rs",
       "lines": 93
     },
     {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
+    },
+    {
+      "file": "crates/trit-ir/tests/spec_demo.rs",
+      "lines": 58
     },
     {
       "file": "crates/trit-learn/src/activation.rs",

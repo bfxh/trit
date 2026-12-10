@@ -1,8 +1,7 @@
 //! 三值表达式的 DAG IR 与 pass 框架。
 //!
-//! `trit-eval` 已有化简器，但缺三样：共享子表达式（CSE）、可插拔 pass 编排、
-//! 每一步的独立复核。三条复核：`trit-sat` 符号判定 + `trit-bdd` + 有界全枚举；
-//! 任何一条判不等价或算不出来都判红——查不到 ≠ 没问题。
+//! `trit-eval` 已有化简器，但缺 CSE、可插拔 pass 编排、每步独立复核。三条复核：
+//! `trit-sat` 符号判定 + `trit-bdd` + 有界全枚举；任何一条判不等价或算不出来都判红。
 //!
 //! IR 是**有序 arena**：子节点下标一定小于父节点下标（构造与所有 pass 都保持该不变量），
 //! 因此求值只需一趟线性扫描。DAG 通过共享下标表达。
@@ -11,6 +10,7 @@
 
 pub mod enumerate;
 pub mod passes;
+pub mod spec;
 
 use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;
