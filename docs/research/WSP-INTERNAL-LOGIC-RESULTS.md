@@ -860,8 +860,10 @@ Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上
 “两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
 `adjacent_swap_rules_realize_signed_permutation` 把规则序列与直接构造在
 `[3,4,3,2]` 的 384 个候选上逐位核过；
-`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状，Rust `search` 的
-兄弟去重、层内下界与两条预算都没有 Lean 侧证明。
+`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状；Rust `search` 的
+兄弟去重也已建模（`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出
+可达键集合相等，`dedupBySub_lower_bound` / `..._of_full` 给出下界不变——前提只有
+“子树键是状态的函数”）；层内下界与两条预算仍没有 Lean 侧证明。
 
 ## 11. 状态爆炸预算
 

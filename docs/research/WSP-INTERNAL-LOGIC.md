@@ -549,8 +549,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   证能插回原位），所以 `mem_permsOf` 是双向的、`mem_signedOrbit` 写成“原表的
   排列 ∧ 长度正确的符号模式”；未证的是 `permsOf` 无重复（去重由 Rust 穷举锚点
   覆盖），未建模的是编号与
-  候选的具体对应函数（编号只决定遍历顺序），兄弟去重与两条预算
-  都没有 Lean 侧证明；首行预筛不再是缺口（`first_row_filter_excludes_candidate`）。
+  候选的具体对应函数（编号只决定遍历顺序）；兄弟去重已由同文件 §7 覆盖
+  （`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出可达键集合
+  相等，`dedupBySub_lower_bound` 两个方向给出下界不变，前提只有“子树键是状态的
+  函数”），仍没有 Lean 侧证明的只剩两条运行预算；首行预筛不再是缺口
+  （`first_row_filter_excludes_candidate`）。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

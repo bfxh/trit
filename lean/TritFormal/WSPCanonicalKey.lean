@@ -445,6 +445,82 @@ theorem searchOk_singleton {keys : List (List Int)} (hne : keys ≠ [])
   obtain ⟨m, hm, hmin⟩ := exists_argmin keys hne hlen
   exact ⟨m, hm, SearchOk.cons keys [] m [] m [] hlen hm hm hmin SearchOk.nil⟩
 
+/-! ### §7 兄弟状态去重不改变最小键
+
+Rust `canonical` 在兄弟分支较多时按 `net_key` 去重：变换后的网络逐位相同时只展开
+第一条路径（`Canonicalization::deduped`）。这一节把“子树键”抽象成
+`sub : σ → List (List Int)`，证明按 `sub` 值保留首次出现不会丢掉任何可达键，
+因此不改变任何下界与最小元。唯一的前提是 `sub` 是状态的函数——同一状态给出同一
+子树键，这正是 `net_key` 的用法。 -/
+
+variable {σ : Type}
+
+/-- 兄弟去重：按 `sub` 值的首次出现保留一个代表。 -/
+def dedupBySub (sub : σ → List (List Int)) : List σ → List σ
+  | [] => []
+  | x :: xs =>
+      if xs.any (fun y => decide (sub y = sub x)) then dedupBySub sub xs
+      else x :: dedupBySub sub xs
+
+/-- 去重结果只可能变少，不会凭空造出兄弟。 -/
+theorem mem_dedupBySub {sub : σ → List (List Int)} {x : σ} {l : List σ}
+    (h : x ∈ dedupBySub sub l) : x ∈ l := by
+  induction l with
+  | nil => simp [dedupBySub] at h
+  | cons y ys ih =>
+      simp only [dedupBySub] at h
+      split at h
+      · exact List.mem_cons_of_mem y (ih h)
+      · rcases List.mem_cons.mp h with rfl | h'
+        · exact List.mem_cons_self
+        · exact List.mem_cons_of_mem y (ih h')
+
+/-- 每个兄弟都能在去重结果里找到一个同子树键的代表。 -/
+theorem exists_mem_dedupBySub_of_mem {sub : σ → List (List Int)} {x : σ} {l : List σ}
+    (h : x ∈ l) : ∃ y, y ∈ dedupBySub sub l ∧ sub y = sub x := by
+  induction l generalizing x with
+  | nil => simp at h
+  | cons z zs ih =>
+      simp only [dedupBySub]
+      split
+      · rename_i hany
+        rcases List.mem_cons.mp h with hxz | h'
+        · obtain ⟨w, hw, hwz⟩ := List.any_eq_true.mp hany
+          obtain ⟨v, hv, hvz⟩ := ih hw
+          have hwz' : sub w = sub z := of_decide_eq_true hwz
+          exact ⟨v, hv, by rw [hxz, ← hwz']; exact hvz⟩
+        · exact ih h'
+      · rcases List.mem_cons.mp h with hxz | h'
+        · exact ⟨z, List.mem_cons_self, by rw [hxz]⟩
+        · obtain ⟨v, hv, hvz⟩ := ih h'
+          exact ⟨v, List.mem_cons_of_mem z hv, hvz⟩
+
+/-- 去重不改变可达键集合。 -/
+theorem mem_flatMap_dedupBySub {sub : σ → List (List Int)} {k : List Int} {l : List σ} :
+    k ∈ (dedupBySub sub l).flatMap sub ↔ k ∈ l.flatMap sub := by
+  constructor
+  · intro h
+    obtain ⟨x, hx, hkx⟩ := List.mem_flatMap.mp h
+    exact List.mem_flatMap.mpr ⟨x, mem_dedupBySub hx, hkx⟩
+  · intro h
+    obtain ⟨x, hx, hkx⟩ := List.mem_flatMap.mp h
+    obtain ⟨y, hy, hky⟩ := exists_mem_dedupBySub_of_mem hx
+    exact List.mem_flatMap.mpr ⟨y, hy, by rw [hky]; exact hkx⟩
+
+/-- 只展开每个子树键的第一条路径，下界不变，因此最小元不变。 -/
+theorem dedupBySub_lower_bound {sub : σ → List (List Int)} {m : List Int} {l : List σ}
+    (h : ∀ k ∈ (dedupBySub sub l).flatMap sub, ¬ KeyLt k m) :
+    ∀ k ∈ l.flatMap sub, ¬ KeyLt k m := by
+  intro k hk
+  exact h k ((mem_flatMap_dedupBySub (sub := sub) (l := l)).mpr hk)
+
+/-- 反方向：全集的任何下界也是去重集的下界（去重集只取子集）。 -/
+theorem dedupBySub_lower_bound_of_full {sub : σ → List (List Int)} {m : List Int}
+    {l : List σ} (h : ∀ k ∈ l.flatMap sub, ¬ KeyLt k m) :
+    ∀ k ∈ (dedupBySub sub l).flatMap sub, ¬ KeyLt k m := by
+  intro k hk
+  exact h k ((mem_flatMap_dedupBySub (sub := sub) (l := l)).mp hk)
+
 end CanonicalKey
 end WSP
 end TritFormal

@@ -333,7 +333,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `perm_mem_permsOf` / `mem_permsOf` / `mem_signedOrbit` / `signedOrbit_sound` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个元素、成员关系双向（枚举既讲真、也不遗漏） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
-| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛与递归搜索 |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、兄弟去重与递归搜索 |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -703,7 +703,17 @@ f32（它们同样是每层定长尾部，不参与这条论证）；置换这�
 未建模的是编号与候选的具体对应函数（编号只是遍历顺序，不承载数学内容）；
 首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（层内下界这一条不再算缺口）；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
-形状，Rust `search` 的兄弟去重与两条运行预算仍没有建模。
+形状，Rust `search` 的兄弟去重已由 §7 覆盖；两条运行预算仍没有建模——它们只决定
+“报错还是返回”，任何成功返回都仍然是同一个精确最小元。
+
+兄弟去重（`search` 里的 `deduped`）现在也有模型：`dedupBySub sub l` 按“子树键”
+`sub` 的首次出现保留一个代表；`mem_dedupBySub` 证去重结果是原表的子表，
+`exists_mem_dedupBySub_of_mem` 证每个兄弟在去重表里都能找到同键代表，
+`mem_flatMap_dedupBySub` 于是给出两张表的可达键集合相等，
+`dedupBySub_lower_bound` / `dedupBySub_lower_bound_of_full` 两个方向说明任何下界、
+因而最小元都不变。前提只有一条：`sub` 是状态的函数——同一状态给出同一子树键，
+这正是 Rust 用 `net_key` 去重的用法。公理面 `[propext, Quot.sound]`，无
+`Classical.choice`、无 `sorry`。
 
 ### 6.5.2 任意行置换 = 相邻换位 + 轨道计数：`WSPGaugePerm`（2026-12-10）
 
