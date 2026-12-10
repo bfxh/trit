@@ -21,10 +21,14 @@ trit-formal / WSPGaugeRule.lean
 - `applyNegs_eq_signedLayer`：任意一串 `negate-row` 作用在候选层上，仍是候选层，
   最终符号位由折叠翻转给出；
 - `applySwaps_applyNegs_eq_signedLayer_false`：先做相邻换位、再做任意取反序列，
-  结果就是置换由换位序列给出、符号位由取反折叠给出的候选层。
+  结果就是置换由换位序列给出、符号位由取反折叠给出的候选层；
+- `exists_applyNegs_eq_signedLayer`：任意符号位 `signs` 都能由一串 `negate-row`
+  从全 `false` 的候选层得到；
+- `exists_applySwaps_applyNegs_eq_signedLayer`：任意置换 `p` 和任意符号位 `signs`
+  都能由「相邻换位序列 + 取反序列」得到对应的 `signedLayer`。
 
-边界：`applySwaps_applyNegs_eq_signedLayer_false` 的符号位仍是折叠表达式；把任意
-`signs` 化成具体取反序列尚未形式化。整条规则序列的可复算对拍仍在 Rust 侧
+边界：这是规则序列的**存在性**，不直接给出 Rust 候选表按编号取序列的算法；端到端
+`canonicalize` refinement 仍未证。整条规则序列的可复算对拍仍在 Rust 侧
 `adjacent_swap_rules_realize_signed_permutation`。本文件的定理不依赖
 `Classical.choice`。
 -/
@@ -423,7 +427,129 @@ theorem applySwaps_applyNegs_eq_signedLayer_false (l : Layer) (sidxs nidxs : Lis
   rw [applySwaps_eq_signedLayer_false l sidxs hw hb hs]
   exact applyNegs_eq_signedLayer l _ (fun _ => false) nidxs hbound
 
+/-- 候选层只依赖符号位在 `0..rows-1` 上的取值。 -/
+theorem signedLayer_congr (l : Layer) (p : Nat → Nat) {s1 s2 : Nat → Bool}
+    (h : ∀ r < l.rows, s1 r = s2 r) :
+    signedLayer l p s1 = signedLayer l p s2 := by
+  cases l with
+  | mk rows cols w b s =>
+    simp only [signedLayer]
+    rw [Layer.mk.injEq]
+    refine ⟨rfl, rfl, ?_, ?_, rfl⟩
+    · apply List.map_congr_left
+      intro r hr
+      have hr' : r.val < rows := by simp
+      rw [h r.val hr']
+    · apply List.map_congr_left
+      intro r hr
+      have hr' : r.val < rows := by simp
+      rw [h r.val hr']
+
+/-- 取反序列可拼接。 -/
+theorem applyNegs_append (xs ys : List Nat) (l : Layer) :
+    l.applyNegs (xs ++ ys) = (l.applyNegs xs).applyNegs ys := by
+  induction xs generalizing l with
+  | nil => rfl
+  | cons i is ih => simp [Layer.applyNegs_cons, ih]
+
+/-- 按行号从小到大收集需要取反的行。 -/
+def negListFrom (signs : Nat → Bool) : Nat → List Nat
+  | 0 => []
+  | n + 1 => negListFrom signs n ++ (if signs n then [n] else [])
+
+theorem mem_negListFrom_lt (signs : Nat → Bool) :
+    ∀ {n i : Nat}, i ∈ negListFrom signs n → i < n := by
+  intro n
+  induction n with
+  | zero =>
+      intro i hi
+      simp [negListFrom] at hi
+  | succ n ih =>
+      intro i hi
+      simp [negListFrom] at hi
+      rcases hi with hi | hi
+      · exact Nat.lt_succ_of_lt (ih hi)
+      · by_cases h : signs n = true
+        · simp [h] at hi
+          subst i
+          exact Nat.lt_succ_self n
+        · simp [h] at hi
+
+/-- 前 `n` 行的取反序列，把全 `false` 的符号位翻成 `signs` 在前 `n` 行的值。 -/
+theorem applyNegs_negListFrom (l : Layer) (p : Nat → Nat) (signs : Nat → Bool) :
+    ∀ n, n ≤ l.rows →
+      (signedLayer l p (fun _ => false)).applyNegs (negListFrom signs n) =
+        signedLayer l p (fun r => if r < n then signs r else false) := by
+  intro n
+  induction n with
+  | zero =>
+      intro _hn
+      simp only [negListFrom, Layer.applyNegs_nil]
+      apply signedLayer_congr
+      intro r hr
+      simp
+  | succ n ih =>
+      intro hn
+      have hnlt : n < l.rows := Nat.lt_of_succ_le hn
+      rw [negListFrom, applyNegs_append, ih (Nat.le_of_lt hnlt)]
+      by_cases hsign : signs n = true
+      · rw [ite_eq_left hsign]
+        rw [Layer.applyNegs_cons, Layer.applyNegs_nil]
+        rw [negateRowAt_signedLayer _ _ _ n hnlt]
+        apply signedLayer_congr
+        intro r hr
+        by_cases hrn : r = n
+        · subst r
+          simp [hsign]
+        · by_cases hlt : r < n
+          · have hlt' : r < n + 1 := Nat.lt_succ_of_lt hlt
+            simp [hrn, hlt, hlt']
+          · have hge' : ¬ r < n + 1 := by omega
+            simp [hrn, hlt, hge']
+      · rw [ite_eq_right hsign]
+        rw [Layer.applyNegs_nil]
+        apply signedLayer_congr
+        intro r hr
+        by_cases hrn : r = n
+        · subst r
+          simp [hsign]
+        · by_cases hlt : r < n
+          · have hlt' : r < n + 1 := Nat.lt_succ_of_lt hlt
+            simp [hrn, hlt, hlt']
+          · have hge' : ¬ r < n + 1 := by omega
+            simp [hrn, hlt, hge']
+
+/-- 任意符号位都能由一串 `negate-row` 从全 `false` 的候选层得到。 -/
+theorem exists_applyNegs_eq_signedLayer (l : Layer) (p : Nat → Nat) (signs : Nat → Bool) :
+    ∃ nidxs : List Nat,
+      (∀ i ∈ nidxs, i < l.rows) ∧
+        (signedLayer l p (fun _ => false)).applyNegs nidxs = signedLayer l p signs := by
+  refine ⟨negListFrom signs l.rows, ?_, ?_⟩
+  · intro i hi
+    exact Nat.lt_of_lt_of_le (mem_negListFrom_lt signs hi) (Nat.le_refl l.rows)
+  · rw [applyNegs_negListFrom l p signs l.rows (Nat.le_refl _)]
+    apply signedLayer_congr
+    intro r hr
+    simp [hr]
+
+/-- **任意带符号候选层 = 相邻换位序列 + 取反序列**：给定置换 `p` 和任意符号位
+`signs`，都存在一组 `swap-adjacent-row` 和一组 `negate-row`，把原层变成对应的
+`signedLayer`。 -/
+theorem exists_applySwaps_applyNegs_eq_signedLayer (l : Layer) (p : List Nat)
+    (signs : Nat → Bool) (hp : List.Perm p (List.range l.rows))
+    (hw : l.w.length = l.rows) (hb : l.b.length = l.rows) (hs : l.s.length = l.rows) :
+    ∃ sidxs nidxs : List Nat,
+      (l.applySwaps sidxs).applyNegs nidxs =
+        signedLayer l (fun r => p.getD r 0) signs := by
+  obtain ⟨sidxs, hsw⟩ := exists_applySwaps_eq_signedLayer_false l p hp hw hb hs
+  obtain ⟨nidxs, _hbound, hneg⟩ :=
+    exists_applyNegs_eq_signedLayer l (fun r => p.getD r 0) signs
+  refine ⟨sidxs, nidxs, ?_⟩
+  rw [hsw, hneg]
+
 end GaugeRuleBridge
 end WSP
 end TritFormal
+
+
 

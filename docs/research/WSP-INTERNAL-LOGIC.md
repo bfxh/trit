@@ -633,10 +633,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   具体换位组。单行取反由 `negateRowAt_eq_signedLayer_single` 接上，
   `negateRowAt_signedLayer` 把任意候选层的单行取反化成符号位翻转，
   `applyNegs_eq_signedLayer` 再把任意一串取反化成符号位折叠，
-  `applySwaps_applyNegs_eq_signedLayer_false` 把换位与取反拼成同一个候选层。这些
-  定理都只有 `[propext, Quot.sound]`，不依赖 `Classical.choice`；合成定理的符号位
-  仍是折叠表达式，把任意 `signs` 化成具体取反序列尚未形式化，整条规则序列对拍仍在
-  Rust `adjacent_swap_rules_realize_signed_permutation`。
+  `applySwaps_applyNegs_eq_signedLayer_false` 把换位与取反拼成同一个候选层；
+  `exists_applyNegs_eq_signedLayer` 与 `exists_applySwaps_applyNegs_eq_signedLayer`
+  进一步证明任意 `signs`、任意 `List.Perm p (range rows)` 都存在具体的取反、换位
+  序列。这些定理都只有 `[propext, Quot.sound]`，不依赖 `Classical.choice`；这是
+  规则序列的存在性，不直接给出 Rust 候选表按编号取序列的算法，端到端
+  `canonicalize` refinement 仍未证，整条规则序列对拍仍在 Rust
+  `adjacent_swap_rules_realize_signed_permutation`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

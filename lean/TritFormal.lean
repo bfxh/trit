@@ -184,10 +184,12 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `List.Perm p (range rows)` 变成一组具体换位。`Layer.applyNegs` 再做任意一串
 `negate-row`：`negateRowAt_signedLayer` 把单行取反化成符号位翻转，
 `applyNegs_eq_signedLayer` 把整串取反化成符号位的折叠，最后
-`applySwaps_applyNegs_eq_signedLayer_false` 把换位与取反拼成同一个候选层。这些
-主定理都只有 `[propext, Quot.sound]`，不依赖 `Classical.choice`。边界：合成定理的
-符号位仍是折叠表达式，把任意 `signs` 化成具体取反序列尚未形式化；整条规则序列的
-可复算对拍仍在 Rust 侧
+`applySwaps_applyNegs_eq_signedLayer_false` 把换位与取反拼成同一个候选层；
+`exists_applyNegs_eq_signedLayer` 与 `exists_applySwaps_applyNegs_eq_signedLayer`
+进一步证明任意 `signs`、任意 `List.Perm p (range rows)` 都存在具体的取反序列和
+换位序列。这些主定理都只有 `[propext, Quot.sound]`，不依赖 `Classical.choice`。
+边界：这是规则序列的存在性，不直接给出 Rust 候选表按编号取序列的算法；端到端
+`canonicalize` refinement 仍未证，整条规则序列的可复算对拍仍在 Rust 侧
 `adjacent_swap_rules_realize_signed_permutation`。
 
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
