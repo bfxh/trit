@@ -1,6 +1,6 @@
 //! 电路图算法：环检测、拓扑序、扇出统计。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use super::types::{Circuit, CircuitError};
 
@@ -73,34 +73,32 @@ pub(crate) fn fanout_counts(circuit: &Circuit) -> BTreeMap<String, usize> {
 }
 
 pub(crate) fn topological_order(circuit: &Circuit) -> Result<Vec<usize>, CircuitError> {
-    let driven: BTreeSet<String> = circuit
-        .gates
-        .iter()
-        .map(|g| g.output.name().to_string())
-        .collect();
-    let mut pending: Vec<(usize, usize, Vec<String>)> = Vec::new();
-    for (i, gate) in circuit.gates.iter().enumerate() {
-        let deps: Vec<String> = gate
-            .inputs
-            .iter()
-            .filter(|s| driven.contains(s.name()))
-            .map(|s| s.name().to_string())
-            .collect();
-        pending.push((i, deps.len(), deps));
+    // Kahn：名字只在建图时查一次，之后全按下标走。旧实现对每个未排序门反复
+    // 线性 `order.contains(i)` + 串比较，n 个门就是 O(n²)，大网表上比仿真本身还贵。
+    let mut driver_of: HashMap<&str, usize> = HashMap::with_capacity(circuit.gates.len());
+    for (index, gate) in circuit.gates.iter().enumerate() {
+        driver_of.insert(gate.output.name(), index);
     }
-    let mut order: Vec<usize> = Vec::with_capacity(circuit.gates.len());
-    // 初始只能包含“不依赖任何门输出”的源；把全部门输出预置进来会让排序退化成声明序。
-    let mut resolved: BTreeSet<String> = BTreeSet::new();
-    let mut guard = 0usize;
-    while order.len() < circuit.gates.len() && guard <= circuit.gates.len() {
-        guard += 1;
-        for (i, _dep_count, deps) in &pending {
-            if order.contains(i) {
-                continue;
+    let mut indegree = vec![0usize; circuit.gates.len()];
+    let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); circuit.gates.len()];
+    for (index, gate) in circuit.gates.iter().enumerate() {
+        for input in &gate.inputs {
+            if let Some(&driver) = driver_of.get(input.name()) {
+                indegree[index] += 1;
+                dependents[driver].push(index);
             }
-            if deps.iter().all(|d| resolved.contains(d)) {
-                order.push(*i);
-                resolved.insert(circuit.gates[*i].output.name().to_string());
+        }
+    }
+    let mut queue: VecDeque<usize> = (0..circuit.gates.len())
+        .filter(|&index| indegree[index] == 0)
+        .collect();
+    let mut order: Vec<usize> = Vec::with_capacity(circuit.gates.len());
+    while let Some(index) = queue.pop_front() {
+        order.push(index);
+        for &next in &dependents[index] {
+            indegree[next] -= 1;
+            if indegree[next] == 0 {
+                queue.push_back(next);
             }
         }
     }

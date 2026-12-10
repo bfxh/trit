@@ -1,9 +1,9 @@
 //! 不依赖 SAT 的公开 API。
-
 pub use crate::circuit::{
     Bus, Circuit, CircuitError, CircuitReport, DEFAULT_EXACT_BUDGET, ExactPropagation, Fault, Gate,
-    GateKind, Propagation, Signal, SimulationRow, UntestableReason, analyze, analyze_faults,
-    propagate, propagate_exact, propagate_exact_with_jobs,
+    GateKind, NamedTable, Propagation, Signal, SimulationRow, UntestableReason, analyze,
+    analyze_faults, propagate, propagate_exact, propagate_exact_with_jobs, simulate_output,
+    simulate_outputs,
 };
 pub use crate::map::{
     CellLibrary, CellTiming, MapError, MapStrategy, to_cells, to_cells_with_load, to_nand_only,

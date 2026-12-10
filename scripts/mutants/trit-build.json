@@ -114,7 +114,7 @@
  {
   "name": "verilog: 对拍不一致不报错",
   "file": "crates/trit-build/src/verilog.rs",
-  "old": "        if actual != *expected {",
+  "old": "        if actual != wanted {",
   "new": "        if false {",
   "pkg": "trit-build",
   "filter": "cross_check_rejects_wrong_expression"
