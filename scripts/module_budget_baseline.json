@@ -1292,7 +1292,7 @@
     },
     {
       "file": "crates/trit-cli/src/commands/ir.rs",
-      "lines": 103
+      "lines": 104
     },
     {
       "file": "crates/trit-cli/src/commands/map.rs",
@@ -1388,7 +1388,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/check_entry.rs",
-      "lines": 73
+      "lines": 79
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1699,20 +1699,12 @@
       "lines": 66
     },
     {
-      "file": "crates/trit-cli/src/stdin_io.rs",
-      "lines": 28
-    },
-    {
       "file": "crates/trit-cli/src/timeout.rs",
       "lines": 31
     },
     {
       "file": "crates/trit-cli/tests/capacity_exec.rs",
       "lines": 106
-    },
-    {
-      "file": "crates/trit-cli/tests/cert_stdin_cmd.rs",
-      "lines": 100
     },
     {
       "file": "crates/trit-cli/tests/cli.rs",
@@ -2148,11 +2140,23 @@
     },
     {
       "file": "crates/trit-count/src/dpll.rs",
-      "lines": 314
+      "lines": 197
+    },
+    {
+      "file": "crates/trit-count/src/dpll/components.rs",
+      "lines": 118
+    },
+    {
+      "file": "crates/trit-count/src/dpll/heuristic.rs",
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-count/src/dpll/occurrence.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-count/src/dpll/residue.rs",
-      "lines": 194
+      "lines": 163
     },
     {
       "file": "crates/trit-count/src/dpll/saturate.rs",
@@ -2164,7 +2168,11 @@
     },
     {
       "file": "crates/trit-count/src/dpll/tests.rs",
-      "lines": 116
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-count/src/dpll/tests/components.rs",
+      "lines": 63
     },
     {
       "file": "crates/trit-count/src/gpu.rs",

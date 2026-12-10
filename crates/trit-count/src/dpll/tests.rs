@@ -1,7 +1,10 @@
 //! `dpll` 的不变量测试：残基表形状、换号、单位子句插拔、组件变量去重与排序。`trit-count` 的
 //! 穷举对拍（`tests/cnf_fuzz.rs`）跑得慢，这些断言负责在毫秒内把结构性问题钉住。
 
+use super::components::union;
 use super::*;
+
+mod components;
 
 /// 表格不变量：第 0 段永远是占位空段、`starts` 末位哨兵等于文字总数、真实段按字典序有序。
 ///
@@ -43,46 +46,9 @@ fn residue_preserves_the_table_invariants() {
     let nested = normalize(&[vec![-1, 2], vec![1], vec![2, -3], vec![-2, 3, -4]], 4);
     let table = Table::from_nested(&nested);
     assert_invariants(&table, "建表");
-    let (numbered, m, assigned) = residue(&table, 4).expect("可满足");
+    let (numbered, m, assigned, _parent) = residue(&table, 4).expect("可满足");
     assert_eq!((m, assigned), (2, 2), "1 与 2 被强制赋值，只剩 3、4");
     assert_invariants(&numbered, "residue");
-}
-#[test]
-fn renumber_preserves_the_table_invariants() {
-    let nested = normalize(&[vec![1, 2], vec![-2], vec![3, 4], vec![-4, 3]], 4);
-    let table = Table::from_nested(&nested);
-    let parts = decompose(&table, 4).expect("两个互不相干的组件");
-    assert_eq!(parts.len(), 2);
-    for (vars, indices) in &parts {
-        let local = renumber(&table, indices, vars);
-        assert_eq!(local.len(), indices.len(), "组件里的子句数不能被改写");
-        assert_invariants(&local, "renumber");
-    }
-}
-#[test]
-fn decompose_vars_are_unique_and_ascending() {
-    // 同一组件里两条子句共用变量，收集时必然出现重复；`renumber` 的编号依赖
-    // 「变量升序且不重复」这一点，否则同一个变量会拿到两个新号（残基会被悄悄改坏，
-    // 计数偏大偏小都有可能）。
-    let nested = normalize(
-        &[
-            vec![1, 2],
-            vec![-1, 3],
-            vec![2, -3],
-            vec![4, 5],
-            vec![5, -6],
-        ],
-        6,
-    );
-    let table = Table::from_nested(&nested);
-    let parts = decompose(&table, 6).expect("两个互不相干的组件");
-    assert_eq!(parts.len(), 2, "1-2-3 与 4-5-6 是两组");
-    for (vars, _) in &parts {
-        let mut expected = vars.clone();
-        expected.sort_unstable();
-        expected.dedup();
-        assert_eq!(vars, &expected, "组件变量必须升序且不重复");
-    }
 }
 
 #[test]
