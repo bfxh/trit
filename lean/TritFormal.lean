@@ -162,7 +162,9 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `TritFormal.WSPGaugeCandidate` 把编号继续接到真实 `Layer` 变换：`signedLayer` 按
 `p r` 取源行、按 `signs r` 决定是否整行取反，`candidateLayer` 用
 `signedCandidate` 的两段直接实例化；`candidateLayer_mem_layerCandidates` 证每个界内
-编号都落在 `signedOrbit (range rows)` 的物化像里。`signedLayer_keyShape` /
+编号都落在 `signedOrbit (range rows)` 的物化像里；`mem_layerCandidates` 给出反向的
+精确成员刻画——表里每个层都恰好是某个带正确长度 `(p, s)` 的 `signedLayer` 像。
+`signedLayer_keyShape` /
 `layerCandidates_keyShape` 进一步证任意候选层与本层层键等长
 （`KeyLengthShape`），于是 `WSPCanonicalKey` 的逐层过滤前提对真实候选成立，不再
 是外部假设；`candidateLayer_zero` 证编号 0 在 `w` / `b` / `s` 长度一致时就是原层，
