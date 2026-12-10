@@ -62,7 +62,7 @@ pub(super) fn check_gf3(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(checked, "gf3", format)
+    report(checked, "gf3", None, format)
 }
 
 pub(super) fn check_gf2(
@@ -110,5 +110,5 @@ pub(super) fn check_gf2(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(checked, "gf2", format)
+    report(checked, "gf2", None, format)
 }

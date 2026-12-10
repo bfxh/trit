@@ -574,5 +574,13 @@
     "new": "    let form = if false {",
     "pkg": "trit-cli",
     "filter": "a_digest_single_certificate_says_so"
+  },
+  {
+    "name": "复核: JSON 的 tables 永远说完整表",
+    "file": "crates/trit-cli/src/prove/report.rs",
+    "old": "                Some(\"sha256\") => \"sha256\",",
+    "new": "                Some(\"sha256\") => \"full\",",
+    "pkg": "trit-cli",
+    "filter": "a_digest_certificate_reports_sha256_tables"
   }
 ]

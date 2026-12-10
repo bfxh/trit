@@ -1,8 +1,8 @@
-//! `--check` 人读输出里的表形态：摘要还是完整项表，各多少项。
+//! `--check` 的输出里的表形态：摘要还是完整项表，各多少项。
 
 use serde_json::Value;
 
-/// 单模的 `lhs` 是一张表，多模是按模数排成的数组：取第一张表的项数。
+/// 单模的 `lhs` 是一张表，多模按模数排成数组：取第一张表的项数。
 pub(super) fn note(certificate: &Value) -> String {
     let lhs = &certificate["lhs"];
     let multi = certificate["kind"].as_str() == Some("modn-multi");

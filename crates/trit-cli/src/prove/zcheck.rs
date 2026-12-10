@@ -62,5 +62,5 @@ pub(crate) fn check_z(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(checked, "z", format)
+    report(checked, "z", None, format)
 }
