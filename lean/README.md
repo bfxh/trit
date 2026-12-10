@@ -333,7 +333,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
-| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
 | WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
 | WSPBudgetPair | `walk_contract` ★ / `walk_bounds` / `walk_short_fails` / `walk_complete` | **两条预算的联合契约**：内部节点带本层候选数当扫描代价、叶子零代价，DFS 同时扣节点与扫描；成功 ⇔ 两条预算都不低于树的总量且返回的键表恰为全部叶子键；成功自带两条预算证书，任一不足只能报错，两够必成功 | `MAX_SEARCH_NODES` + `MAX_SCAN_WORK` 的语义（`canonicalize` 的 `stats.nodes` / `stats.scanned`），Rust 锚点 `bounded_success_returns_the_unbounded_result` |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
@@ -668,6 +668,12 @@ inductive KeyLt : List Int → List Int → Prop
 假设（尾部等长由前提经 `Nat.add_right_cancel` 得到），`nil` 分支与等长前提矛盾。
 `KeyLt.append_same_left` 是配套的另一半：`KeyLt (k ++ x) (k ++ y) ↔ KeyLt x y`，
 即层键相等时先后完全由后缀决定——所以并列候选不能只留一条。
+`KeyLt.append_same_right` 补上尾部相同的情形：等长键拼上同一个后缀不改变序
+（`KeyLt a b ↔ KeyLt (a ++ s) (b ++ s)`）。这正是“`normalize` 后同一层所有候选的
+`scale` 全是 1.0、`bias_f32` 为空、`resid` 为假，所以层键尾部逐位相同、比较完全由
+三值权重 + 三值偏置前缀决定”的依据；Rust 锚点
+`layer_key_tail_is_constant_for_normalized_networks` 核对这个前提。等长前提同样不能
+去掉：`[0] < [0, 5]`，但拼上 `[9]` 后 `[0, 9] > [0, 5, 9]`。
 `equal_length_is_necessary` 给反例说明这个前提不能去掉：`[0] < [0, -1]`，但
 `[0, 5]` 与 `[0, -1]` 相比反而更大。`layerKey` 是与 Rust `layer_key` 同序的骨架
 （`rows`、`cols`、行主序权重、偏置），`layerKey_length` 给出它的长度式，
@@ -1067,3 +1073,4 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   起步；benchmark 的 `from_accepts` 与既有夹具都是 `start = 0`，任意 `start` 对原
   `d.run` 的等式未证。若要覆盖任意 `start`，用 §10.5 的起点归一化桥把比较对象换成
   `{ d with start := 0 }.run`。
+

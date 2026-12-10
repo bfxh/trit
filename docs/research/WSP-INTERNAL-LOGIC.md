@@ -547,7 +547,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
   `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
   输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
-  `resid` 不在 Lean 模型内；置换这一半已由 `WSPGaugePerm` 的
+  `resid` 不在 Lean 模型内；不过对 `normalize` 之后的普通网这三段是**逐位恒定**的
+  尾部（scale 全 1.0、`bias_f32` 为空、`resid` 假），`KeyLt.append_same_right`
+  于是证明“等长键拼上同一个后缀不改变序”，即比较完全由三值权重 + 三值偏置前缀
+  决定，模型忽略尾部不丢判别力；Rust 锚点
+  `layer_key_tail_is_constant_for_normalized_networks` 核对这个前提。带非空
+  `bias_f32` 的网仍是边界：尾部会随行置换移动，键的并列由它决定。置换这一半已由
+  `WSPGaugePerm` 的
   `perm_reachable_by_adjacent_swaps` 覆盖（任意 `List.Perm` = 相邻换位复合），
   候选表的规模由同文件的 `signedOrbit_len` 覆盖（`inserts` / `permsOf` 数出 `n!`，
   `allMasks` 数出 `2^n`，笛卡尔积得 `n! · 2^n`，与 `signed_permutation_count`

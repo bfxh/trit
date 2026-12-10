@@ -1141,6 +1141,58 @@ mod tests {
     }
 
     #[test]
+    fn layer_key_tail_is_constant_for_normalized_networks() {
+        // Lean `KeyLt.append_same_right` 的 Rust 前提：`normalize` 后 scale 全为
+        // 1.0、`bias_f32` 为空、残差为假，所以同层每个候选的层键定长尾部逐位
+        // 相同；于是层键的先后完全由“三值权重 + 三值偏置”前缀决定，Lean 模型
+        // 忽略尾部不丢判别力。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 2], &[3, 4, 2]] {
+            for seed in 0u64..3 {
+                let base = crate::gauge::normalize(&Net::random(shape, seed).unwrap()).unwrap();
+                for layer_index in 0..base.depth() - 1 {
+                    let layer = base.layer(layer_index).unwrap();
+                    assert!(
+                        layer.scales().iter().all(|&scale| scale == 1.0),
+                        "{shape:?} seed {seed} 层 {layer_index}: normalize 后 scale 应全为 1"
+                    );
+                    assert!(
+                        layer.bias_f32().is_empty(),
+                        "{shape:?} seed {seed} 层 {layer_index}: 随机网不应带 bias_f32"
+                    );
+                    assert!(!layer.is_residual(), "隐藏层不应是残差层");
+                    let rows = layer.rows();
+                    let count = signed_permutation_count(rows).unwrap();
+                    let prefix_len = 2 + rows * layer.cols() + rows;
+                    let keys: Vec<Vec<i64>> = (0..count)
+                        .step_by(7.max(count / 32))
+                        .map(|index| {
+                            let (perm, signs) = signed_permutation_at(rows, index);
+                            layer_key(&signed_permutation_layer(layer, &perm, &signs))
+                        })
+                        .collect();
+                    let tail = keys[0][prefix_len..].to_vec();
+                    for key in &keys {
+                        assert_eq!(
+                            &key[prefix_len..],
+                            tail.as_slice(),
+                            "{shape:?} seed {seed} 层 {layer_index}: 尾部应逐位相同"
+                        );
+                    }
+                    for (index, left) in keys.iter().enumerate() {
+                        for right in &keys[index + 1..] {
+                            assert_eq!(
+                                left.cmp(right),
+                                left[..prefix_len].cmp(&right[..prefix_len]),
+                                "{shape:?} seed {seed} 层 {layer_index}: 尾部相同时比较应只由前缀决定"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn levelwise_argmin_leaf_is_global_min() {
         // Lean `CanonicalKey.levelwise_argmin_not_beaten` 的锚点：把两层真实候选
         // 层键当独立维度（48 × 48 = 2304 个组合），拼出“逐层取最小层键”的叶子，

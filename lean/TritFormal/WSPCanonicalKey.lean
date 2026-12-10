@@ -120,6 +120,35 @@ theorem KeyLt.asymm {a b : List Int} (h : KeyLt a b) : ¬ KeyLt b a := by
       intro hba
       cases hba
 
+/-- **等长键拼上相同后缀不改变序**：`scale` / `bias_f32` / `resid` 这些定长尾部
+在所有候选上逐位相同时，比较完全由前缀（三值权重 + 三值偏置）决定。
+等长前提不能去：`[0] < [0, 5]`，但拼上 `[9]` 后 `[0, 9] > [0, 5, 9]`。 -/
+theorem KeyLt.append_same_right {a b : List Int} (hlen : a.length = b.length) (s : List Int) :
+    KeyLt a b ↔ KeyLt (a ++ s) (b ++ s) := by
+  constructor
+  · intro h
+    induction h with
+    | head hab => exact KeyLt.head hab
+    | tail _ ih => exact KeyLt.tail (ih (by simpa using hlen))
+    | nil => exact absurd hlen.symm (Nat.succ_ne_zero _)
+  · intro h
+    induction a generalizing b with
+    | nil =>
+        cases b with
+        | nil =>
+            have h' : KeyLt s s := h
+            exact absurd h' (KeyLt.asymm h')
+        | cons y ys => exact Nat.noConfusion hlen
+    | cons x xs ih =>
+        cases b with
+        | nil => exact Nat.noConfusion hlen
+        | cons y ys =>
+            have hlen' : xs.length = ys.length := by simpa using hlen
+            simp only [List.cons_append] at h
+            cases h with
+            | head hab => exact KeyLt.head hab
+            | tail htail => exact KeyLt.tail (ih hlen' htail)
+
 /-- 等长时 `KeyLt` 满足三分：更小、相等、更大必居其一。搜索取 min 需要它。
 不可达分支写 `Nat.noConfusion h` 而不是 `simp at h`——实测后者会把
 `Classical.choice` 带进公理面。 -/

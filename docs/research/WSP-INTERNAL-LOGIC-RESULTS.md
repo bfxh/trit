@@ -675,7 +675,11 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 个候选），按包含 shape / 权重 / 偏置 / scale bits / `bias_f32` bits / resid 的
 序列化键取字典序最小。因此它是有限轨道上的精确最小元，
 `canonicalize(g(n)) = canonicalize(n)` 对 `swap-adjacent-row`、`negate-row`、
-`set-scale` 及其复合成立，重复行和全零行也被覆盖。测试覆盖固定三层网的 6 条
+`set-scale` 及其复合成立，重复行和全零行也被覆盖。`normalize` 之后普通网（无
+`bias_f32`）的 scale 全为 1.0、`resid` 为假，键的定长尾部因此逐位恒定；Lean
+`KeyLt.append_same_right`（等长键拼上相同后缀不改变序）加 Rust 锚点
+`layer_key_tail_is_constant_for_normalized_networks` 说明比较只看三值权重 + 偏置
+前缀，模型忽略尾部不丢判别力。测试覆盖固定三层网的 6 条
 单规则、8 个随机网的单规则 / 复合规则、seed 20 / 25 两个退化反例，以及幂等；
 候选预算按**单层候选数**计：`MAX_LAYER_CANDIDATES = 12_000_000`，可覆盖
 `6 行 + 3 行` 隐藏层中最大的 `46_080`、`7 行单隐层` 的 `645_120`，也覆盖
