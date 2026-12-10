@@ -15,7 +15,12 @@ trit-formal / WSPGaugeCandidate.lean
   `signedOrbit` 的像里——编号、枚举表、真实层三者对齐；
 - `signedLayer_keyShape` / `layerCandidates_keyShape`：任意候选层与本层
   层键等长（`KeyLengthShape`），所以 `WSPCanonicalKey` 的逐层过滤前提
-  对真实候选成立，不是外部假设。
+  对真实候选成立，不是外部假设；
+- `candidateLayer_zero` / `layerCandidates_length`：编号 0 是恒等变换，
+  物化候选表仍恰有 `rows!·2^rows` 个元素；
+- `candidateLayer_w_decomp` / `candidate_first_row_filter`：候选层首行分解，
+  并把 `WSPCanonicalKey.first_row_filter_excludes_candidate` 实例化到真实候选——
+  带符号首行严格更大的候选，整条层键也严格更大（Rust 首行预筛的 Lean 版）。
 
 边界，不夸大：
 
@@ -87,6 +92,11 @@ def candidateLayer (l : Layer) (index : Nat) : Layer :=
     (fun r => (candidatePerm l.rows index).getD r 0)
     (fun r => (candidateSigns l.rows index).getD r false)
 
+/-- 候选层的第一行（带符号）。 -/
+def candidateFirstRow (l : Layer) (index : Nat) : List Trit :=
+  signedRow (rowAt l.w ((candidatePerm l.rows index).getD 0 0))
+    ((candidateSigns l.rows index).getD 0 false)
+
 /-- 按 `signedOrbit` 的枚举物化一层全部候选层。 -/
 def layerCandidates (l : Layer) : List Layer :=
   (signedOrbit (List.range l.rows)).map (fun c =>
@@ -155,6 +165,19 @@ theorem candidateLayer_zero (l : Layer)
     · exact map_finRange_getElem_of_length hw
     · exact map_finRange_getElem_of_length hb
     · exact map_finRange_getElem_of_length hs
+
+/-- 候选层非空时的首行分解：第 0 行就是 `candidateFirstRow`。 -/
+theorem candidateLayer_w_decomp (l : Layer) (index : Nat) (hrows : 0 < l.rows) :
+    (candidateLayer l index).w =
+      candidateFirstRow l index ::
+        (List.finRange (l.rows - 1)).map (fun r =>
+          signedRow (rowAt l.w ((candidatePerm l.rows index).getD (r.val + 1) 0))
+            ((candidateSigns l.rows index).getD (r.val + 1) false)) := by
+  cases l with
+  | mk rows cols w b s =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hrows)
+    simp [candidateFirstRow, candidateLayer, signedLayer, List.finRange_succ, List.map_map,
+      Function.comp_def]
 
 theorem rowAt_length_of_lt {w : List (List Trit)} {i : Nat} (h : i < w.length) :
     (rowAt w i).length = (w[i]).length := by
@@ -241,6 +264,35 @@ theorem perm_getD_lt {p : List Nat} {n r : Nat} (hp : p.Perm (List.range n))
 theorem candidatePerm_lt {n index r : Nat} (h : index < fact n * 2 ^ n) (hr : r < n) :
     (candidatePerm n index).getD r 0 < n :=
   perm_getD_lt (candidatePerm_perm h) hr
+
+/-- 候选首行的行长就是本层列数。 -/
+theorem candidateFirstRow_length (l : Layer) (index : Nat)
+    (hrows : 0 < l.rows) (hindex : index < fact l.rows * 2 ^ l.rows)
+    (hw_len : l.w.length = l.rows)
+    (hrow : ∀ row ∈ l.w, row.length = l.cols) :
+    (candidateFirstRow l index).length = l.cols := by
+  unfold candidateFirstRow
+  rw [signedRow_length]
+  exact hrow _ (rowAt_mem_of_lt (by rw [hw_len]; exact candidatePerm_lt hindex hrows))
+
+/-- **候选层首行预筛**：同层两候选的带符号首行严格更大时，整条层键也严格更大。 -/
+theorem candidate_first_row_filter
+    {l : Layer} {i j : Nat} (hrows : 0 < l.rows)
+    (hi : i < fact l.rows * 2 ^ l.rows)
+    (hj : j < fact l.rows * 2 ^ l.rows)
+    (hw_len : l.w.length = l.rows)
+    (hrow : ∀ row ∈ l.w, row.length = l.cols)
+    (hlt : KeyLt ((candidateFirstRow l i).map Trit.toInt)
+      ((candidateFirstRow l j).map Trit.toInt)) :
+    KeyLt (layerKey (candidateLayer l i)) (layerKey (candidateLayer l j)) := by
+  apply first_row_filter_excludes_candidate
+    (hmin := candidateLayer_w_decomp l i hrows)
+    (hcand := candidateLayer_w_decomp l j hrows)
+  · rfl
+  · rfl
+  · exact candidateFirstRow_length l i hrows hi hw_len hrow
+  · exact candidateFirstRow_length l j hrows hj hw_len hrow
+  · exact hlt
 
 theorem candidateSigns_length (n index : Nat) :
     (candidateSigns n index).length = n := by
