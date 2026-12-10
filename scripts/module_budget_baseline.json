@@ -1292,7 +1292,11 @@
     },
     {
       "file": "crates/trit-cli/src/commands/ir.rs",
-      "lines": 103
+      "lines": 71
+    },
+    {
+      "file": "crates/trit-cli/src/commands/ir/check.rs",
+      "lines": 105
     },
     {
       "file": "crates/trit-cli/src/commands/map.rs",
@@ -1384,11 +1388,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/check.rs",
-      "lines": 114
+      "lines": 112
+    },
+    {
+      "file": "crates/trit-cli/src/prove/check_batch.rs",
+      "lines": 119
     },
     {
       "file": "crates/trit-cli/src/prove/check_entry.rs",
-      "lines": 73
+      "lines": 47
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1456,7 +1464,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 88
+      "lines": 87
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_build.rs",
@@ -1472,7 +1480,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
-      "lines": 31
+      "lines": 25
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_multi/moduli.rs",
@@ -1480,7 +1488,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_multi/proven.rs",
-      "lines": 53
+      "lines": 47
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
@@ -1576,7 +1584,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/report.rs",
-      "lines": 29
+      "lines": 26
     },
     {
       "file": "crates/trit-cli/src/prove/schema.rs",
@@ -1604,7 +1612,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/witness/check.rs",
-      "lines": 87
+      "lines": 86
     },
     {
       "file": "crates/trit-cli/src/prove/witness/emit.rs",
@@ -1696,7 +1704,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
-      "lines": 66
+      "lines": 60
     },
     {
       "file": "crates/trit-cli/src/stdin_io.rs",
@@ -1709,6 +1717,10 @@
     {
       "file": "crates/trit-cli/tests/capacity_exec.rs",
       "lines": 106
+    },
+    {
+      "file": "crates/trit-cli/tests/cert_batch_cmd.rs",
+      "lines": 124
     },
     {
       "file": "crates/trit-cli/tests/cert_stdin_cmd.rs",

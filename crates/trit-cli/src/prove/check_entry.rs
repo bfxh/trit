@@ -1,51 +1,25 @@
-//! `prove --check` 的入口：读证书、按 `backend` 分派；`-f json` 时失败也出结构化对象。
+//! `prove --check` 的单份复核：读证书、按 `backend` 分派重算。
 
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::check::{check_gf2, check_gf3};
+use super::check_batch::{inspect, print_single, refuse};
+use super::report::Note;
 use super::{modn, schema, witness, zcheck};
 use crate::output::Format;
 
 pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
-    let (name, text) = match crate::stdin_io::read(path) {
-        Ok(pair) => pair,
-        Err(message) => return fail(format, "io", &message),
-    };
-    let value: Value = match serde_json::from_str(&text) {
-        Ok(value) => value,
-        Err(error) => {
-            return fail(
-                format,
-                "invalid-json",
-                &format!("证书 {name} 不是合法 JSON: {error}"),
-            );
-        }
-    };
-    let reason = match value["certificate"].is_null() {
-        true => "not-a-certificate",
-        false => "check-failed",
-    };
-    match verify(&value, format) {
-        Ok(()) => Ok(()),
-        Err(error) => fail(format, reason, &format!("{error:#}")),
+    match inspect(path) {
+        Ok((_, note)) => print_single(&note, format),
+        Err(refusal) => refuse(format, &refusal),
     }
 }
 
-/// 失败出口：文本模式照旧只写 stderr；JSON 模式给脚本一个可解析的对象，退出码仍是 1。
-fn fail(format: Format, reason: &str, message: &str) -> Result<()> {
-    if format == Format::Json {
-        let body = json!({"checked": false, "error": message, "reason": reason});
-        println!("{}", serde_json::to_string_pretty(&body)?);
-    } else {
-        eprintln!("复核失败：{message}");
-    }
-    std::process::exit(1)
-}
-
-fn verify(value: &Value, format: Format) -> Result<()> {
+/// 按证书自己写的 `backend` 分派：这里不猜、不降级，认不出来就退。
+pub(crate) fn evaluate(value: &Value) -> Result<Note> {
     let backend = value["backend"].as_str().context("证书缺少 backend")?;
     let lhs_src = value["statement"]["lhs"]
         .as_str()
@@ -63,11 +37,11 @@ fn verify(value: &Value, format: Format) -> Result<()> {
     schema::verify(value)?;
 
     match backend {
-        "gf3" => check_gf3(value, lhs_src, rhs_src, verdict, format),
-        "gf2" => check_gf2(value, lhs_src, rhs_src, verdict, format),
-        "z" => zcheck::check_z(value, lhs_src, rhs_src, verdict, format),
-        "modn" => modn::check_modn(value, lhs_src, rhs_src, verdict, format),
-        "witness" => witness::check_witness(value, lhs_src, rhs_src, verdict, format),
+        "gf3" => check_gf3(value, lhs_src, rhs_src, verdict),
+        "gf2" => check_gf2(value, lhs_src, rhs_src, verdict),
+        "z" => zcheck::check_z(value, lhs_src, rhs_src, verdict),
+        "modn" => modn::check_modn(value, lhs_src, rhs_src, verdict),
+        "witness" => witness::check_witness(value, lhs_src, rhs_src, verdict),
         other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness"),
     }
 }

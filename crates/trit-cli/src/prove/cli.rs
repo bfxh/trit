@@ -38,6 +38,6 @@ pub(crate) struct ProveArgs {
     /// 只对模 n 证书有用：每模数存一份「项数:SHA-256」（约 450–750 B），复核重算表再比摘要；gf2/gf3/赋值网格没有项表，组合直接拒。
     #[arg(long, requires = "cert", conflicts_with_all = ["gf2", "gf3", "witness"])]
     pub(crate) cert_digest: bool,
-    #[arg(long, value_name = "FILE", help = "复核已有证书；写 `-` 从标准输入读", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert", "witness_points"])]
-    pub(crate) check: Option<PathBuf>,
+    #[arg(long, value_name = "FILE", num_args = 1.., help = "复核已有证书，可给多份；写 `-` 从标准输入读", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert", "witness_points"])]
+    pub(crate) check: Vec<PathBuf>,
 }

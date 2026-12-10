@@ -18,6 +18,7 @@ mod ast;
 mod auto;
 mod cert_note;
 mod check;
+mod check_batch;
 mod check_entry;
 mod cli;
 mod emit_out;
@@ -36,18 +37,17 @@ mod witness;
 mod zcheck;
 pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs, report::report};
 
-use check_entry::cmd_check;
 use emit_out::emit;
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
 use source::{parse_source, to_poly2, to_poly3};
 
 /// `prove` 的入口。
 pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
-    if let Some(path) = &args.check {
-        return cmd_check(path, args.format);
+    if !args.check.is_empty() {
+        return check_batch::cmd_checks(&args.check, args.format);
     }
     let (Some(left), Some(right)) = (&args.left, &args.right) else {
-        bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>");
+        bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>…");
     };
     // 显式后端不设上界：那是用户点名的路径，挡掉等于拿走能力；只在超界时提醒一句。
     if args.int || !args.mod_n.is_empty() || args.gf2 || args.gf3 {

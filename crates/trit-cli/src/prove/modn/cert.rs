@@ -5,23 +5,22 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use trit_mdd::expand;
 
+use super::super::report::Note;
 use super::super::{PExpr, expr_ops::to_fraction, report, source::parse_source};
 use super::ast::to_expr;
 use super::cert_form::note;
 use super::cert_lhs::verify as verify_lhs;
 use super::table::term_from_json;
-use crate::output::Format;
 
 pub(crate) fn check_modn(
     value: &Value,
     lhs_src: &str,
     rhs_src: &str,
     verdict: &str,
-    format: Format,
-) -> Result<()> {
+) -> Result<Note> {
     // 多模证书是另一份格式：模数是一列，表也按模数排成数组。
     if value["certificate"]["kind"].as_str() == Some("modn-multi") {
-        return super::cert_multi::check(value, lhs_src, rhs_src, verdict, format);
+        return super::cert_multi::check(value, lhs_src, rhs_src, verdict);
     }
     let certificate = &value["certificate"];
     let modulus = certificate["modulus"]
@@ -84,5 +83,5 @@ pub(crate) fn check_modn(
         None => "（不是整数恒等）".to_string(),
     };
     let label = format!("Z/{modulus}Z 模展开，{}{tail}", note(certificate));
-    report(checked, &label, Some(certificate), format)
+    report(checked, &label, Some(certificate))
 }
