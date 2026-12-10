@@ -332,6 +332,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` / `swapTwoAt_eq_self_of_getElem?_eq` / `Layer.swapRowsAtAdj_eq_self` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变；相邻两位内容相同时换位在本层是**恒等**（同内容行不能靠“本层不变”在枚举阶段去重：规则还会换下一层的列） | `swapTwoAt` |
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `allMasks_eq_map_maskBits` / `maskBits_inj` / `maskBits_surjective` / `signedCandidate_bijective` | **factoradic 反排名是精确的字典序枚举，掩码编号与 `allMasks` 逐位对齐，`signedCandidate` 把 `0..n!·2^n-1` 双射到 `signedOrbit`**：`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列；`allMasks_eq_map_maskBits` 把数值掩码的位模式对齐到递归 `allMasks`，`maskBits_inj` / `maskBits_surjective` 给出界内掩码与布尔表的双射；`signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))` 及其 `bijective` 把 Rust 的编号路径完整接回候选表 | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序与 rank 往返 + 0..=12 行掩码递归枚举 + 0..=6 行符号编号往返；满射计数带 `Classical.choice`，可执行路径不带 |
+| WSPGaugeCandidate | `signedLayer_keyShape` / `candidateLayer_mem_layerCandidates` / `layerCandidates_keyShape` | **候选编号落到真实 `Layer`**：`signedLayer` 按 `p r` 取源行、按 `signs r` 决定整行取反，`candidateLayer` 用 `signedCandidate` 两段实例化；每个界内编号都在 `signedOrbit (range rows)` 的物化像里，任意枚举候选与本层层键等长（`KeyLengthShape`），逐层过滤前提对真实候选成立 | `signed_permutation_layer`；`candidate_layer_gather_matches_production_transform` 用 `perm` / `signs` 独立物化并与生产变换逐位对拍 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `layerwise_argmin_is_global_min` / `exists_global_minimum` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链；`ChoicesOf` / `LayerwiseArgmin` 把任意完整路径与逐层 argmin 分开，`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意 `ChoicesOf` 路径严格击败，`exists_layerwise_argmin` / `exists_global_minimum` 证前提对任意非空等长层栈可构造；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
@@ -1006,7 +1007,7 @@ theorem permAt_enumerates_lex (n) :
 `signedCandidate_mem_signedOrbit` / `signedCandidate_inj` 不带。`layer_key` 的 f32
 尾部同样不在模型内。
 
-Rust 侧有六个差分锚点：
+Rust 侧有七个差分锚点：
 `factoradic_unrank_matches_lean_model_at_small_sizes` 的期望值由 Lean `#eval permAt`
 生成（3、4 行全部编号 + 5 行抽样共 37 个），逐位断言 `permutation_at` 命中；
 `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举**全部**编号，
@@ -1023,7 +1024,42 @@ Rust 侧有六个差分锚点：
 `signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
 逐位比对生产游标 `for_each_signed_permutation` 与 `signed_permutation_at`，不物化
 7 行 `645_120` 个候选，对应“过滤记编号、展开按编号复原”的顺序前提。8 行 40320
-个置换全查，不是抽样。
+个置换全查，不是抽样；`candidate_layer_gather_matches_production_transform` 在
+3/4/5 行层上按 `perm` / `signs` 独立物化候选层（输出第 `r` 行取源第 `perm[r]`
+行、再按 `signs[r]` 取反），与生产 `signed_permutation_layer` 的逐步 swap +
+negate 逐位对拍，对应 `WSPGaugeCandidate.signedLayer` / `candidateLayer`。
+
+### 6.5.5 候选编号 → 真实层：`WSPGaugeCandidate`（2026-12-11）
+
+§6.5.4 只证到“编号 ↔ `(置换, 符号模式)`”，真实 `Layer` 还没接上。`WSPGaugeCandidate`
+把这一步补成模型：
+
+```lean
+def signedLayer (l : Layer) (p : Nat → Nat) (signs : Nat → Bool) : Layer where
+  rows := l.rows
+  cols := l.cols
+  w := (List.finRange l.rows).map (fun r =>
+    signedRow (rowAt l.w (p r.val)) (signs r.val))
+  b := (List.finRange l.rows).map (fun r =>
+    signedBias (biasAt l.b (p r.val)) (signs r.val))
+  s := (List.finRange l.rows).map (fun r => scaleAt l.s (p r.val))
+
+def candidateLayer (l : Layer) (index : Nat) : Layer :=
+  signedLayer l
+    (fun r => (candidatePerm l.rows index).getD r 0)
+    (fun r => (candidateSigns l.rows index).getD r false)
+```
+
+`candidateLayer_mem_layerCandidates` 用 `signedCandidate_mem_signedOrbit` 证每个
+`index < rows! · 2^rows` 的候选层都落在 `signedOrbit (range rows)` 的物化像
+`layerCandidates l` 里——编号、枚举表、真实层三者对齐。`signedLayer_keyShape` 证
+`p` 覆盖全部行号时候选层与本层层键等长（`KeyLengthShape`），
+`layerCandidates_keyShape` 把它推广到任意枚举候选；于是 `WSPCanonicalKey` 的
+逐层过滤前提对真实候选成立，不再需要外部假设。两条主定理都只有
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+边界：这里没有证候选层两两不同，也没有证 Rust `canonicalize` 的端到端 refinement；
+`scale` 的 f32 位模式、`bias_f32`、`resid` 仍不在 `layerKey` 模型内。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

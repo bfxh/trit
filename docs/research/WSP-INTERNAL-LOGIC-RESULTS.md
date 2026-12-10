@@ -911,6 +911,17 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 `permutation_rank` 与掩码重建 `rank · 2^n + mask == index`；
 `signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
 比对生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选。
+编号到真实 `Layer` 的桥接由 `WSPGaugeCandidate` 补上：`signedLayer` 按 `p r`
+取源行、按 `signs r` 决定整行取反，`candidateLayer` 用 `signedCandidate` 两段
+实例化；`candidateLayer_mem_layerCandidates` 证每个界内编号都落在
+`signedOrbit (range rows)` 的物化像里，`signedLayer_keyShape` /
+`layerCandidates_keyShape` 证任意候选层与本层层键等长（`KeyLengthShape`），
+逐层过滤的等长前提因此对真实候选成立。两条主定理只有 `[propext, Quot.sound]`，
+无 `Classical.choice`。Rust 锚点
+`candidate_layer_gather_matches_production_transform` 在 3/4/5 行层上按
+`perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位对拍。
+仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
+`layerKey` 的 f32 尾部不在模型内。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为
@@ -1141,7 +1152,12 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   第 `r` 个；掩码侧 `allMasks_eq_map_maskBits` 对齐递归枚举，`maskBits_inj` /
   `maskBits_surjective` 给双射，`signedCandidate_bijective` 把
   `0..n!·2^n-1` 与 `signedOrbit (range n)` 完整对应；满射计数带
-  `Classical.choice`，可执行路径不带。
+  `Classical.choice`，可执行路径不带；编号到真实 `Layer` 的变换由
+  `WSPGaugeCandidate.signedLayer` / `candidateLayer` 接上，
+  `candidateLayer_mem_layerCandidates` 证编号落在 `signedOrbit` 的物化像里，
+  `layerCandidates_keyShape` 证任意候选层与本层层键等长（`KeyLengthShape`），
+  Rust 锚点 `candidate_layer_gather_matches_production_transform` 与生产变换逐位
+  对拍。
   7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`

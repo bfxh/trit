@@ -24,6 +24,7 @@ import TritFormal.WSPGaugeIndex
 import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
+import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
@@ -79,6 +80,7 @@ TritFormal
 ├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
+├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
@@ -155,10 +157,21 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `signedCandidate_mem_signedOrbit`、`signedCandidate_inj`、`signedCandidate_surjective`
 合成 `signedCandidate_bijective`：`0 .. n!·2^n-1` 与 `signedOrbit (range n)` 一一对应。
 
+`TritFormal.WSPGaugeCandidate` 把编号继续接到真实 `Layer` 变换：`signedLayer` 按
+`p r` 取源行、按 `signs r` 决定是否整行取反，`candidateLayer` 用
+`signedCandidate` 的两段直接实例化；`candidateLayer_mem_layerCandidates` 证每个界内
+编号都落在 `signedOrbit (range rows)` 的物化像里。`signedLayer_keyShape` /
+`layerCandidates_keyShape` 进一步证任意候选层与本层层键等长
+（`KeyLengthShape`），于是 `WSPCanonicalKey` 的逐层过滤前提对真实候选成立，不再
+是外部假设；这两条只有 `[propext, Quot.sound]`。Rust 侧新增
+`candidate_layer_gather_matches_production_transform`：用 `perm` / `signs` 独立按
+“输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
+逐步 swap + negate 逐位对拍。
+
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
 `[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带
 `Classical.choice`，`signedCandidate_surjective` / `signedCandidate_bijective`
-继承同一公理面，只影响覆盖性计数，不影响反排名与掩码计算本身。Rust 侧有六个
+继承同一公理面，只影响覆盖性计数，不影响反排名与掩码计算本身。Rust 侧有七个
 锚点：`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，
 断言 `permutation_at` 严格递增且 `next_permutation` 正好走到下一个；
 `factoradic_rank_round_trips_at_small_sizes` 在同一范围断言 rank 往返；
@@ -166,7 +179,9 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `allMasks`；`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
 `permutation_rank` 与掩码重建 `rank · 2^n + mask == index`；
 `signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边比对
-生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选。
+生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选；
+`candidate_layer_gather_matches_production_transform` 在 3/4/5 行层上用
+`perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位对拍。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀

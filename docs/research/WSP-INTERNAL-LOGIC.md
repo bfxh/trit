@@ -598,7 +598,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   满射的存在性证明走 core `List.erase` 长度定理，带 `Classical.choice`；可执行
   的 `unrank` / `permAt` / `maskBits` / `signedCandidate` 仍是 choice-free，
   `signedCandidate_surjective` / `bijective` 继承 choice 只用于覆盖性存在证明。
-  Rust 侧六个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
+  Rust 侧七个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
   `#eval` 生成的 37 个向量逐位核对 `permutation_at`；
   `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
   严格递增且 `next_permutation` 正好走到下一个编号；
@@ -607,7 +607,17 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `allMasks`；`signed_candidate_index_round_trips_at_small_sizes` 在 `0..=6` 行由
   `permutation_rank` 与掩码重建 `rank · 2^n + mask == index`；
   `signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
-  比对生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选。
+  比对生产游标与 `signed_permutation_at`，不物化 7 行 `645_120` 个候选；
+  `candidate_layer_gather_matches_production_transform` 在 3/4/5 行层上按
+  `perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位对拍。
+  编号到真实 `Layer` 的桥接由 `WSPGaugeCandidate` 补上：`signedLayer` 按
+  `p r` 取源行、按 `signs r` 决定整行取反，`candidateLayer` 用
+  `signedCandidate` 两段实例化；`candidateLayer_mem_layerCandidates` 证每个界内
+  编号都落在 `signedOrbit (range rows)` 的物化像里，`signedLayer_keyShape` /
+  `layerCandidates_keyShape` 证任意候选层与本层层键等长（`KeyLengthShape`），
+  于是逐层过滤的等长前提对真实候选成立。两条主定理只有
+  `[propext, Quot.sound]`，无 `Classical.choice`。仍未证候选层两两不同，也未证
+  Rust `canonicalize` 的端到端 refinement；`layerKey` 的 f32 尾部不在模型内。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

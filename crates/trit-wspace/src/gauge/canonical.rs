@@ -1710,6 +1710,50 @@ mod tests {
     }
 
     #[test]
+    fn candidate_layer_gather_matches_production_transform() {
+        // Lean `WSPGaugeCandidate.signedLayer` / `candidateLayer` 的可复算锚点：
+        // 按“输出第 r 行取源层第 perm[r] 行、signs[r] 决定整行取反”独立物化
+        // 候选层，和生产 `signed_permutation_layer`（逐步 swap + negate）逐位对拍。
+        // 这里不调用 `signed_permutation_layer` 的内部逻辑，只共享编号复原。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
+            for seed in 0u64..3 {
+                let net = Net::random(shape, seed).unwrap();
+                for layer_index in 0..shape.len() - 1 {
+                    let layer = net.layer(layer_index).unwrap();
+                    let rows = layer.rows();
+                    let cols = layer.cols();
+                    let count = signed_permutation_count(rows).unwrap();
+                    for index in 0..count {
+                        let (perm, signs) = signed_permutation_at(rows, index);
+                        let mut weights = Vec::with_capacity(rows * cols);
+                        let mut bias = Vec::with_capacity(rows);
+                        let mut scales = Vec::with_capacity(rows);
+                        for target in 0..rows {
+                            let source = perm[target];
+                            let row = layer.row(source).expect("perm 应覆盖每个行号");
+                            for &trit in row {
+                                let signed = if signs[target] { trit.neg() } else { trit };
+                                weights.push(signed.to_i8());
+                            }
+                            let b = layer.bias()[source];
+                            bias.push(if signs[target] { b.neg() } else { b }.to_i8());
+                            scales.push(layer.scales()[source]);
+                        }
+                        let gathered =
+                            Layer::with_scales(rows, cols, &weights, &bias, scales).unwrap();
+                        let production = signed_permutation_layer(layer, &perm, &signs);
+                        assert_eq!(
+                            gathered, production,
+                            "shape {shape:?} seed {seed} layer {layer_index} index {index}: \
+                             直接按 perm/signs 物化应与生产变换逐位相同"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn column_permutation_changes_kept_set() {
         // 负结果登记：不能按“层号 + 行数”跨父节点缓存 kept 编号表。
         // 父节点的行置换会在子层上诱导列置换（`swap-adjacent-row k r` 同时换
