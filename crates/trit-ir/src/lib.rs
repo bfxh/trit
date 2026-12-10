@@ -1,13 +1,11 @@
-//! 三值表达式的 DAG IR 与 pass 框架。
-//!
-//! `trit-eval` 已有化简器，但缺 CSE、可插拔 pass 编排、每步独立复核。三条复核：
-//! `trit-sat` 符号判定 + `trit-bdd` + 有界全枚举；任何一条判不等价或算不出来都判红。
-//!
-//! IR 是**有序 arena**：子节点下标一定小于父节点下标（构造与所有 pass 都保持该不变量），
-//! 因此求值只需一趟线性扫描。DAG 通过共享下标表达。
+//! 三值表达式的 DAG IR、pass 框架与 `.tspec` 前端。
+//! 三条复核：`trit-sat` 符号判定 + `trit-bdd` + 有界全枚举；判不等价或算不出来都判红。
+//! `trit-eval` 已有化简器，这里补 CSE、pass 编排与每步独立复核。
+//! IR 是**有序 arena**：子节点下标小于父节点（构造与 pass 保持），求值一趟线性扫描。
 
 #![forbid(unsafe_code)]
 
+pub mod emit;
 pub mod enumerate;
 pub mod passes;
 pub mod spec;

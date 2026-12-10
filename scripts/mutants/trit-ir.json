@@ -82,11 +82,20 @@
   },
   {
     "name": "ir: .tspec 丢掉实参替换",
-    "file": "crates/trit-ir/src/spec.rs",
+    "file": "crates/trit-ir/src/spec/lower.rs",
     "old": "        Expr::Var(name) => Expr::Var(map.get(name).cloned().unwrap_or_else(|| name.clone())),",
     "new": "        Expr::Var(name) => Expr::Var(name.clone()),",
     "pkg": "trit-ir",
     "filter": "renamed_inputs_are_substituted",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir: 产物打印把合取写成析取",
+    "file": "crates/trit-ir/src/emit.rs",
+    "old": "            Op::And => self.and,",
+    "new": "            Op::And => self.or,",
+    "pkg": "trit-ir",
+    "filter": "demo_emits_and_verifies_both_targets",
     "runner": "cargo"
   }
 ]
