@@ -538,7 +538,11 @@ fn canonicalize_handles_five_hidden_rows_with_pruning() {
     let canonical = canonicalize_with_rules(&before).unwrap();
 
     assert_eq!(canonical.candidates, 184_320);
-    assert!(canonical.pruned > 0, "5 行网应触发前缀剪枝");
+    assert!(canonical.filtered > 0, "5 行网应有候选被逐层最小键过滤");
+    assert!(
+        canonical.filtered + canonical.pruned > 0,
+        "轨道应被过滤或剪枝收窄"
+    );
     assert!(
         canonical.visited < canonical.candidates,
         "不应访问全部叶节点"
@@ -616,6 +620,25 @@ fn canonicalize_accepts_seven_plus_six_hidden_rows_under_node_budget() {
         "总候选数可以超过单层上限"
     );
     assert!(canonical.filtered > 0);
+    assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
+    assert!(canonical.visited < canonical.candidates);
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
+}
+
+#[test]
+fn canonicalize_accepts_seven_plus_seven_hidden_rows_under_node_budget() {
+    let before = Net::random(&[3, 7, 7, 2], 0).unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 416_179_814_400);
+    assert!(
+        canonical.filtered > canonical.expanded,
+        "过滤应吃掉绝大多数候选"
+    );
     assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
     assert!(canonical.visited < canonical.candidates);
 

@@ -11,12 +11,15 @@
 //! 代价是单层候选数 = rows! · 2^rows；超过 [`MAX_LAYER_CANDIDATES`] 直接
 //! 报错，不静默退化成启发式。全轨道候选总数是各层候选数的乘积，可以超过这个
 //! 单层上限；搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
-//! 前缀剪枝失效的网络跑满全轨道。根层先精确求出全轨道最小的首层键，只把达到
-//! 该键的候选送入递归；首层键更大的候选不可能成为全局最小元，因此这不是近似，
-//! 但能避免 7 行单隐层的 `645_120` 个根候选单独撞穿节点预算。同层候选数较大时，
-//! 变换后的网络逐位相同就只保留第一条路径；这仍是精确搜索，只是合并了重复子树。
-//! 前缀相等时还会计算当前层所有有符号置换的最小层键，作为可采纳下界；下界已
-//! 高于最优同层键就剪掉。输出层没有行置换/取反；残差层不支持。
+//! 前缀剪枝失效的网络跑满全轨道。
+//!
+//! 三个精确过滤器叠在一起，都不改变最小元：
+//! - 每层先只保留达到本层最小层键的候选（全局键以逐层键为前缀，层键更大的候选
+//!   不可能成为全局最小元）。7 行单隐层的 `645_120` 个根候选因此只剩个位数；
+//! - 同层候选数较大时，变换后的网络逐位相同就只保留第一条路径，合并重复子树；
+//! - 前缀相等时再算当前层的最小层键下界，下界已高于最优同层键就剪掉。
+//!
+//! 输出层没有行置换/取反；残差层不支持。
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -37,8 +40,8 @@ pub const MAX_CANDIDATES: usize = MAX_LAYER_CANDIDATES;
 pub const MAX_SEARCH_NODES: usize = 500_000;
 
 /// 只有候选数达到这个量级的兄弟分支才启用状态去重，避免小层付出无谓的
-/// 全网络键计算开销。根层用过滤前的候选数判断：精确过滤可能把根分支降到
-/// 阈值以下，但剩余分支仍可能有大量重复状态。
+/// 全网络键计算开销。判断用的是层内最小键过滤前的候选数：过滤后分支所剩无几，
+/// 但剩余分支仍可能有大量重复状态。
 const DEDUP_MIN_CHOICES: usize = 1024;
 
 /// 层内下界只在这一量级的剩余排列上计算；大层的前缀剪枝已经足够，逐候选
@@ -67,7 +70,7 @@ pub struct Canonicalization {
     pub deduped: usize,
     /// 因层内下界已高于当前最优层键而剪掉的搜索节点数；是 `pruned` 的子集。
     pub bounded: usize,
-    /// 根层中因首层键不是全轨道最小而被直接过滤掉的候选数。
+    /// 各层中因本层层键不是全轨道最小而被直接过滤掉的候选数。
     /// 这些候选没有进入递归搜索，因此不计入 `expanded`。
     pub filtered: usize,
 }
@@ -127,7 +130,7 @@ fn canonicalize_impl(
         total = total.saturating_mul(count);
     }
 
-    let mut choices: Vec<Vec<(Vec<usize>, Vec<bool>)>> = (0..hidden)
+    let choices: Vec<Vec<(Vec<usize>, Vec<bool>)>> = (0..hidden)
         .map(|layer| {
             signed_permutations(
                 base.layer(layer)
@@ -136,22 +139,6 @@ fn canonicalize_impl(
             )
         })
         .collect();
-    let root_choices = choices.first().map_or(0, Vec::len);
-
-    // 全局键以首层键开头：首层键大于全轨道最小值的候选不可能成为全局最小元。
-    // 这里先精确求出首层最小键，只把达到该键的候选送入递归。否则 7 行单隐层
-    // 的 645_120 个根候选会在本层单独撞穿节点预算，后续搜索根本没有机会开始。
-    let filtered = if hidden == 0 {
-        0
-    } else {
-        let (root, skipped) = root_choices_at_min_key(
-            base.layer(0).expect("hidden layer index checked"),
-            &choices[0],
-        );
-        choices[0] = root;
-        skipped
-    };
-    stats.filtered = filtered;
 
     let mut path = if matches!(&pre, GaugeRule::Nop) {
         Vec::new()
@@ -162,7 +149,6 @@ fn canonicalize_impl(
     let context = SearchContext {
         hidden,
         choices: &choices,
-        root_choices,
         max_nodes,
     };
     search(&base, 0, &mut path, &mut best, stats, &context)?;
@@ -184,7 +170,6 @@ fn canonicalize_impl(
 struct SearchContext<'a> {
     hidden: usize,
     choices: &'a [Vec<(Vec<usize>, Vec<bool>)>],
-    root_choices: usize,
     max_nodes: usize,
 }
 
@@ -238,10 +223,19 @@ fn search(
         return Ok(());
     }
 
-    let mut seen = (context.choices[layer].len() >= DEDUP_MIN_CHOICES
-        || (layer == 0 && context.root_choices >= DEDUP_MIN_CHOICES))
-        .then(HashSet::new);
-    for (perm, signs) in &context.choices[layer] {
+    // 全局键是逐层键的拼接：同一节点上层键更大的候选不可能成为全局最小元，
+    // 所以每层都只保留达到本层最小层键的候选。这一步是精确的，逐层做下来
+    // 7+7 这种深网不必为第二层的每个候选分配一次网络副本。
+    let layer_all = context.choices[layer].len();
+    let (kept, skipped) = choices_at_min_layer_key(
+        net.layer(layer).expect("层号已检查"),
+        &context.choices[layer],
+    );
+    stats.filtered += skipped;
+
+    let mut seen = (layer_all >= DEDUP_MIN_CHOICES).then(HashSet::new);
+    for &index in &kept {
+        let (perm, signs) = &context.choices[layer][index];
         let rules = signed_permutation_rules(layer, perm, signs);
         let mut transformed = net.clone();
         path.extend(rules.iter().cloned());
@@ -298,24 +292,57 @@ fn min_layer_key(layer: &Layer, choices: &[(Vec<usize>, Vec<bool>)]) -> Vec<i64>
     best.expect("每层至少有一个有符号置换")
 }
 
-fn root_choices_at_min_key(
-    layer: &Layer,
-    choices: &[SignedPermutation],
-) -> (Vec<SignedPermutation>, usize) {
-    let mut best_key: Option<Vec<i64>> = None;
-    let mut best_choices = Vec::new();
-    for choice in choices {
-        let key = layer_key(&signed_permutation_layer(layer, &choice.0, &choice.1));
-        if best_key.as_ref().is_none_or(|best| key < *best) {
-            best_key = Some(key);
-            best_choices.clear();
-            best_choices.push(choice.clone());
-        } else if best_key.as_ref().is_some_and(|best| key == *best) {
-            best_choices.push(choice.clone());
+/// 该层达到最小层键的全部有符号置换下标，以及被过滤掉的候选数。
+///
+/// 全局键是逐层键的拼接，而层键在 `rows`/`cols` 之后紧接着就是第 0 行的三值
+/// 权重：首行严格更大的候选不可能达到本层最小键。先用 `rows × 2` 个首行组合
+/// 做廉价预筛，再只对预筛存活者计算完整层键，避免为每个候选都克隆整层。
+fn choices_at_min_layer_key(layer: &Layer, choices: &[SignedPermutation]) -> (Vec<usize>, usize) {
+    let rows = layer.rows();
+    if rows == 0 || choices.is_empty() {
+        return ((0..choices.len()).collect(), 0);
+    }
+
+    let mut first_rows: Vec<Vec<i8>> = Vec::with_capacity(rows * 2);
+    let mut best_row: Option<Vec<i8>> = None;
+    for row in 0..rows {
+        let weights = layer.row(row).expect("行号已检查");
+        for sign in 0..2usize {
+            let key: Vec<i8> = weights
+                .iter()
+                .map(|trit| {
+                    let signed = if sign == 1 { trit.neg() } else { *trit };
+                    signed.to_i8()
+                })
+                .collect();
+            if best_row.as_ref().is_none_or(|best| key < *best) {
+                best_row = Some(key.clone());
+            }
+            first_rows.push(key);
         }
     }
-    let skipped = choices.len() - best_choices.len();
-    (best_choices, skipped)
+    let best_row = best_row.expect("rows > 0 时至少有 rows × 2 个首行组合");
+    let allowed: Vec<bool> = first_rows.iter().map(|key| key == &best_row).collect();
+
+    let mut best_key: Option<Vec<i64>> = None;
+    let mut kept: Vec<usize> = Vec::new();
+    for (index, (perm, signs)) in choices.iter().enumerate() {
+        if !allowed[perm[0] * 2 + usize::from(signs[0])] {
+            continue;
+        }
+        let key = layer_key(&signed_permutation_layer(layer, perm, signs));
+        match best_key.as_ref().map(|best| key.cmp(best)) {
+            None | Some(Ordering::Less) => {
+                best_key = Some(key);
+                kept.clear();
+                kept.push(index);
+            }
+            Some(Ordering::Equal) => kept.push(index),
+            Some(Ordering::Greater) => {}
+        }
+    }
+    let skipped = choices.len() - kept.len();
+    (kept, skipped)
 }
 
 fn signed_permutation_rules(layer: usize, perm: &[usize], signs: &[bool]) -> Vec<GaugeRule> {
@@ -492,6 +519,53 @@ mod tests {
             total_pruned += pruned.pruned;
         }
         assert!(total_pruned > 0, "前缀剪枝应实际发生");
+    }
+
+    #[test]
+    #[ignore = "manual four-row two-hidden-layer oracle; 147_456 leaf candidates"]
+    fn four_row_deep_filter_matches_exhaustive() {
+        // 逐层最小键过滤在第二层也生效，这里用 4 行双隐层网（384² = 147_456 个
+        // 叶候选）与全枚举逐位对拍，覆盖“首层键相同但列序不同”的分支。
+        for seed in 0u64..4 {
+            let net = Net::random(&[3, 4, 4, 2], seed).unwrap();
+            let mut stats = SearchStats::default();
+            let canonical =
+                canonicalize_impl(&net, &mut stats, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES)
+                    .unwrap();
+            let exhaustive = brute_force(&net).unwrap();
+            assert_eq!(
+                canonical.net, exhaustive,
+                "seed {seed} 的逐层过滤结果应等于全枚举"
+            );
+            assert_eq!(canonical.candidates, 147_456, "seed {seed} 轨道大小");
+        }
+    }
+
+    #[test]
+    #[ignore = "manual deep seven-row gauge invariance; ~1s per canonical net"]
+    fn deep_seven_row_filter_is_gauge_invariant() {
+        // 7+6 和 7+7 没有可枚举的 oracle，用 gauge 不变性替代：若逐层最小键过滤
+        // 丢掉过最小元，任意 gauge 变换后的规范形就会分叉。
+        for arch in [[3, 7, 6, 2], [3, 7, 7, 2]] {
+            let net = Net::random(&arch, 0).unwrap();
+            let base = canonicalize(&net).unwrap();
+            assert_eq!(canonicalize(&base).unwrap(), base, "{arch:?} 应幂等");
+            for text in [
+                "swap-adjacent 0",
+                "swap-adjacent-row 1 3",
+                "negate-row 1 5",
+                "negate-row 0 2",
+                "set-scale 0 4 2.5",
+            ] {
+                let mut moved = net.clone();
+                GaugeRule::parse(text).unwrap().apply(&mut moved).unwrap();
+                assert_eq!(
+                    canonicalize(&moved).unwrap(),
+                    base,
+                    "{arch:?} 规则 `{text}`"
+                );
+            }
+        }
     }
 
     #[test]
@@ -700,7 +774,7 @@ mod tests {
         let canonical =
             canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
         let exhaustive = brute_force(&net).unwrap();
-        assert_eq!(canonical.net, exhaustive, "根层过滤必须与全枚举一致");
+        assert_eq!(canonical.net, exhaustive, "逐层最小键过滤必须与全枚举一致");
     }
 
     #[test]
