@@ -133,11 +133,13 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 层键相等时先后由后缀决定（并列候选必须全部保留），`equal_length_is_necessary` 用反例
 说明等长前提不能去掉。等长前提本身也已证：`KeyLengthShape` 加四条 `*_keyShape`
 （换位 / 取反保行长之和与偏置长度），`exists_argmin` 证非空等长候选表必有 argmin，
-`levelwise_argmin_not_beaten` 把结论沿层数归纳到整条 DFS 链。公理面 `[propext]`
+`levelwise_argmin_not_beaten` 把结论沿层数归纳到整条 DFS 链。
+`layerKey_row_decomp` + `first_row_filter_excludes_candidate` 把同一序论证下推到首行：
+同层同形状、首行行键严格更大的候选整条层键也严格更大，这就是 Rust 预筛
+（按首行行号 × 符号位查表）的依据。公理面 `[propext]`
 （长度、反例与序引理另有 `Quot.sound`），无 `Classical.choice`。边界：这是键拼接的
 序这一层，不是“`canonicalize` 输出全局最小元”的定理；Rust `layer_key` 的
 `scale` / `bias_f32` / `resid` 段不在模型内，兄弟去重与两条预算在 Lean 侧无证明。
-
 `TritFormal.WSPLogicXor` 是第二个 L-C/L-D 案例：`WSP.lean` 的 `xorNet`（2-bit parity）
 在四个布尔输入上 = 2 状态 DFA，并带 hidden→state 与 2 单元 × 三值干预锚点。
 它是独立夹具，不是 `benchmarks/wsp-internal-logic` 的编译 parity 网络。

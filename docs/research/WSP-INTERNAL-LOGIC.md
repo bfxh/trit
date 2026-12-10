@@ -520,6 +520,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `levelwise_argmin_not_beaten` 用 `SearchOk` 把“每层取 argmin”描述成归纳结构，
   证明逐层取最小层键拼出的键不会被任何组合严格击败；`exists_argmin` /
   `searchOk_singleton` 进一步证 argmin 必存在，所以逐层过滤不会剪空一层。
+  同一论证也下推到首行：`layerKey_row_decomp` 把层键拆成 `rows :: cols :: 首行 ++ 其余`，
+  `first_row_filter_excludes_candidate` 说明同层同形状、首行行键严格更大的候选整条
+  层键也严格更大——Rust `choices_at_min_layer_key` 的“首行行号 × 符号位”查表预筛
+  由此有了 Lean 依据（原本它是算法里唯一没有模型支撑的剪枝）。
   公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
   `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
   输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
@@ -533,8 +537,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   证能插回原位），所以 `mem_permsOf` 是双向的、`mem_signedOrbit` 写成“原表的
   排列 ∧ 长度正确的符号模式”；未证的是 `permsOf` 无重复（去重由 Rust 穷举锚点
   覆盖），未建模的是编号与
-  候选的具体对应函数（编号只决定遍历顺序），兄弟去重、层内下界与两条预算
-  都没有 Lean 侧证明。
+  候选的具体对应函数（编号只决定遍历顺序），兄弟去重与两条预算
+  都没有 Lean 侧证明；首行预筛不再是缺口（`first_row_filter_excludes_candidate`）。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

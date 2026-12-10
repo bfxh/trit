@@ -812,7 +812,12 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 击败——这是抽象乘积上的锚点，不是整网穷举 oracle。第三个锚点
 `layer_filter_keeps_exactly_the_minimal_candidates`：对 `[3,4,3,2]` / `[3,5,3,2]`
 的 4 个种子逐层枚举全部候选键，断言 `choices_at_min_layer_key` 返回的 kept 恰是
-达到最小层键的编号集合、且非空。
+达到最小层键的编号集合、且非空。第四个锚点
+`first_row_prefilter_never_drops_the_minimum`：独立重算“首行行号 × 符号位”的行键
+（不复用生产预筛代码），断言凡被预筛丢掉的候选，其层键都严格大于全局最小层键、
+也不在 kept 里；夹具里预筛确实丢掉过候选（非空断言），对应 Lean
+`CanonicalKey.first_row_filter_excludes_candidate`（`layerKey_row_decomp` 把层键拆成
+`rows :: cols :: 首行 ++ 其余`）。
 不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
 尾部，不参与这条论证）；保长性质对单条原语成立且可复合；置换这一半另由

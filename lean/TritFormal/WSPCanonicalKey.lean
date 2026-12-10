@@ -334,6 +334,30 @@ theorem layer_ties_must_both_survive {l : Layer} {x y : List Int}
     KeyLt (layerKey l ++ x) (layerKey l ++ y) :=
   KeyLt.append_same_left (layerKey l) |>.mpr hlt
 
+/-- 层键拆成“`rows` / `cols` / 首行 / 其余”：首行是权重段的前缀，所以同一层内
+两候选的形状相同时，首行比较就是整条层键比较的第一步。Rust
+`choices_at_min_layer_key` 的预筛（按首行行号 × 符号位查表）靠的就是这一条。 -/
+theorem layerKey_row_decomp {l : Layer} {row : List Trit} {rest : List (List Trit)}
+    (hw : l.w = row :: rest) :
+    layerKey l =
+      (l.rows : Int) :: (l.cols : Int) ::
+        (row.map Trit.toInt ++ (weightKey rest ++ l.b.map Trit.toInt)) := by
+  simp [layerKey, hw, weightKey, List.append_assoc]
+
+/-- **首行预筛**：同一层内两候选形状相同、首行（带符号）严格更大时，整条层键也
+严格更大——所以按首行行键查表丢掉的候选不可能达到本层最小层键。
+行长前提 `row.length = l.cols` 就是 Rust 侧 `Layer` 的不变量，这里显式带上。 -/
+theorem first_row_filter_excludes_candidate
+    {lmin lcand : Layer} {rowMin rowCand : List Trit} {restMin restCand : List (List Trit)}
+    (hmin : lmin.w = rowMin :: restMin) (hcand : lcand.w = rowCand :: restCand)
+    (hrows : lmin.rows = lcand.rows) (hcols : lmin.cols = lcand.cols)
+    (hminlen : rowMin.length = lmin.cols) (hcandlen : rowCand.length = lcand.cols)
+    (hlt : KeyLt (rowMin.map Trit.toInt) (rowCand.map Trit.toInt)) :
+    KeyLt (layerKey lmin) (layerKey lcand) := by
+  rw [layerKey_row_decomp hmin, layerKey_row_decomp hcand, hrows, hcols]
+  refine KeyLt.tail (KeyLt.tail ?_)
+  exact KeyLt.append_of_length_eq hlt (by simp [hminlen, hcandlen, hcols]) _ _
+
 /-! ## 5. 整棵搜索树：逐层 argmin 的叶子不会被严格击败 -/
 
 /-- 若干层的键按顺序拼接。 -/

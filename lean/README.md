@@ -333,7 +333,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `perm_mem_permsOf` / `mem_permsOf` / `mem_signedOrbit` / `signedOrbit_sound` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个元素、成员关系双向（枚举既讲真、也不遗漏） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
-| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空 | `gauge::canonicalize` 的层内最小键过滤与递归搜索 |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛与递归搜索 |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -677,6 +677,12 @@ inductive KeyLt : List Int → List Int → Prop
 就是从模型内部拿到等长前提的版本。最后 `layer_filter_excludes_candidate` 把结论
 接到过滤这一步。
 
+同一论证还下推到首行：Rust 在枚举每个候选之前先用“首行行号 × 符号位”（`rows × 2`
+个组合）的行键做一次查表预筛，丢掉首行严格更大的候选。`layerKey_row_decomp` 把层键
+拆成 `rows :: cols :: 首行 ++ 其余`，`first_row_filter_excludes_candidate` 说明同一层内
+形状相同、首行行键严格更大时整条层键也严格更大——依据仍是 `append_of_length_eq`，
+只是把等长前提用在首行（`row.length = cols` 这一条 Rust `Layer` 不变量显式作为假设）。
+
 再往上一步是整条 DFS 链：`KeyLt.asymm`（严格序不可逆）与 `KeyLt.trichotomy`
 （等长时更小 / 相等 / 更大三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
 `c` 是本层 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳
@@ -695,8 +701,9 @@ inductive KeyLt : List Int → List Int → Prop
 f32（它们同样是每层定长尾部，不参与这条论证）；置换这一半已由下一节的
 `perm_reachable_by_adjacent_swaps` 覆盖，候选表的计数由 `signedOrbit_len` 覆盖，
 未建模的是编号与候选的具体对应函数（编号只是遍历顺序，不承载数学内容）；
+首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（层内下界这一条不再算缺口）；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
-形状，Rust `search` 的兄弟去重、层内下界与两条运行预算都没有建模。
+形状，Rust `search` 的兄弟去重与两条运行预算仍没有建模。
 
 ### 6.5.2 任意行置换 = 相邻换位 + 轨道计数：`WSPGaugePerm`（2026-12-10）
 
@@ -925,8 +932,9 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32`、`resid` 段不在 Lean 模型
   内（它们只是等长定长尾部）；`exists_argmin` 证的是 argmin 存在，“Rust
   `choices_at_min_layer_key` 返回的 kept 恰为并列集”由 Rust 锚点测试覆盖，不是
-  Lean 结论；兄弟去重、层内下界与 `MAX_SEARCH_NODES` / `MAX_SCAN_WORK` 两条预算
-  都没有 Lean 侧证明。
+  Lean 结论；首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（锚点
+  `first_row_prefilter_never_drops_the_minimum`），兄弟去重与 `MAX_SEARCH_NODES` /
+  `MAX_SCAN_WORK` 两条预算仍没有 Lean 侧证明。
   因此这条是“过滤 + 逐层取 min 的递归在抽象乘积上成立”，不是
   “`canonicalize` 输出全局最小元”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与

@@ -1064,6 +1064,73 @@ mod tests {
     }
 
     #[test]
+    fn first_row_prefilter_never_drops_the_minimum() {
+        // Lean `WSPCanonicalKey.first_row_filter_excludes_candidate` 的可复算锚点：
+        // 预筛用“首行行号 × 符号位”的行键（`rows × 2` 个组合）取最小，只放行达到
+        // 这个最小行键的候选。这里独立重算行键（不复用生产预筛代码），断言凡是被
+        // 预筛丢掉的候选，其层键都严格大于全局最小层键，因而丢掉它们不改变最小元。
+        let mut disallowed_total = 0usize;
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
+            for seed in 0u64..4 {
+                let net = Net::random(shape, seed).unwrap();
+                for layer_index in 1..shape.len() - 1 {
+                    let layer = net.layer(layer_index).unwrap();
+                    let rows = layer.rows();
+                    let count = signed_permutation_count(rows).unwrap();
+                    let row_keys: Vec<Vec<i8>> = (0..rows)
+                        .flat_map(|row| {
+                            let weights = layer.row(row).expect("行号已检查");
+                            (0..2usize).map(move |sign| {
+                                weights
+                                    .iter()
+                                    .map(|trit| {
+                                        let signed = if sign == 1 { trit.neg() } else { *trit };
+                                        signed.to_i8()
+                                    })
+                                    .collect::<Vec<i8>>()
+                            })
+                        })
+                        .collect();
+                    let best_row = row_keys.iter().min().expect("至少一行").clone();
+                    let keys: Vec<Vec<i64>> = (0..count)
+                        .map(|i| {
+                            let (perm, signs) = signed_permutation_at(rows, i);
+                            layer_key(&signed_permutation_layer(layer, &perm, &signs))
+                        })
+                        .collect();
+                    let best = keys.iter().min().expect("候选数非零").clone();
+                    let (kept, _) = choices_at_min_layer_key(layer, rows);
+                    let is_allowed = |index: usize| {
+                        let (perm, signs) = signed_permutation_at(rows, index);
+                        row_keys[perm[0] * 2 + usize::from(signs[0])] == best_row
+                    };
+                    for index in 0..count {
+                        if !is_allowed(index) {
+                            disallowed_total += 1;
+                            assert!(
+                                keys[index] > best,
+                                "shape {shape:?} seed {seed} layer {layer_index}: 被预筛丢掉的候选不应达到最小层键"
+                            );
+                            assert!(
+                                !kept.contains(&index),
+                                "shape {shape:?} seed {seed} layer {layer_index}: kept 不应含被预筛丢掉的编号"
+                            );
+                        }
+                    }
+                    assert!(
+                        kept.iter().all(|&index| is_allowed(index)),
+                        "shape {shape:?} seed {seed} layer {layer_index}: kept 必须全部通过预筛"
+                    );
+                }
+            }
+        }
+        assert!(
+            disallowed_total > 0,
+            "预筛夹具必须真的丢掉过候选，否则锚点是空的"
+        );
+    }
+
+    #[test]
     fn signed_permutation_enumeration_is_a_bijection() {
         // Lean `WSPGaugePerm.signedOrbit_len` 的可复算锚点：候选表大小 = n! · 2^n，
         // 且 (置换, 符号位) 整体两两不同——枚举与 `Perm × Bool^n` 等势，不重不漏。
