@@ -1030,6 +1030,8 @@ def lean_scope_decision(root: pathlib.Path, state: dict) -> tuple[bool, list[str
     path = root / "scripts" / "lean_scope.py"
     if not path.is_file():
         return True, ["<scripts/lean_scope.py 读不到 ⇒ 按触碰证明域处理（读不到不等于没有）>"]
+    saved_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True  # 只读判定：落 __pycache__ 会把树弄脏（--check 承诺零写，落地后也要求工作区干净）
     try:
         import importlib.util
 
@@ -1039,6 +1041,8 @@ def lean_scope_decision(root: pathlib.Path, state: dict) -> tuple[bool, list[str
         verdict = module.decide(root, state.get("old", ""), state.get("new", "HEAD"))
     except Exception as exc:  # noqa: BLE001 —— 判不了就按最坏处理
         return True, [f"<lean_scope 判作用域失败（{type(exc).__name__}: {exc}）⇒ 按触碰处理>"]
+    finally:
+        sys.dont_write_bytecode = saved_bytecode
     note = f"Lean 作用域：{verdict.get('reason', '')}"
     hits = list(verdict.get("hits") or [])
     if hits:
