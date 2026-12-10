@@ -1,20 +1,18 @@
 //! `trit prove` 的命令行参数。`#[command(flatten)]` 让 `main.rs` 只留一个变体头——那边贴着 787 行上限。
+use super::check_batch::ManifestArgs;
 use super::{Gf2Args, LimitArgs};
 use crate::output::Format;
-use clap::Args;
 use std::path::PathBuf;
 /// `trit prove` 的参数。
-#[derive(Debug, Args)]
+#[derive(Debug, clap::Args)]
 pub(crate) struct ProveArgs {
     #[arg(allow_hyphen_values = true)]
     pub(crate) left: Option<String>,
     #[arg(allow_hyphen_values = true)]
     pub(crate) right: Option<String>,
-    /// 用 `GF(2^k)[x]` 后端。
-    #[arg(long)]
+    #[arg(long, help = "用 `GF(2^k)[x]` 后端")]
     pub(crate) gf2: bool,
-    /// 用 `GF(3)[x]` 后端（不指定后端时的老默认，现在是自动流水线）。
-    #[arg(long, conflicts_with_all = ["gf2", "int", "mod_n"])]
+    #[arg(long, help = "用 `GF(3)[x]` 后端（不指定后端时的老默认，现在是自动流水线）", conflicts_with_all = ["gf2", "int", "mod_n"])]
     pub(crate) gf3: bool,
     /// 用 `Z[x]` 后端：整数展开、逐系数比较。结论最强，但必须展开。
     #[arg(long, conflicts_with = "gf2")]
@@ -40,4 +38,6 @@ pub(crate) struct ProveArgs {
     pub(crate) cert_digest: bool,
     #[arg(long, value_name = "FILE", num_args = 1.., help = "复核已有证书，可给多份；写 `-` 从标准输入读", conflicts_with_all = ["left", "right", "gf2", "gf3", "int", "mod_n", "modulus", "budget", "cert", "witness_points"])]
     pub(crate) check: Vec<PathBuf>,
+    #[command(flatten)]
+    pub(crate) manifest: ManifestArgs,
 }

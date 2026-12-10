@@ -4,9 +4,8 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Args, Subcommand};
-use trit_ir::Ir;
-use trit_ir::cert;
 
+mod cert;
 mod check;
 
 /// `trit ir` 的两个动作。
@@ -32,8 +31,11 @@ pub(crate) struct CertArgs {
 #[derive(Debug, Args)]
 pub(crate) struct CheckArgs {
     /// 证书路径，可给多份；写 `-` 从标准输入读。
-    #[arg(value_name = "FILE", num_args = 1..)]
+    #[arg(value_name = "FILE", num_args = 1.., required_unless_present = "manifest")]
     paths: Vec<PathBuf>,
+    /// 按清单复核：每行一份证书路径，相对清单所在目录解析；`#` 开头与空行跳过。
+    #[arg(long, value_name = "FILE", conflicts_with = "paths")]
+    manifest: Option<PathBuf>,
     /// 机器可读输出。
     #[arg(long)]
     json: bool,
@@ -41,31 +43,7 @@ pub(crate) struct CheckArgs {
 
 pub(crate) fn cmd_ir(cmd: &IrCommand, algebra: &str) -> Result<()> {
     match cmd {
-        IrCommand::Cert(args) => certify(args, algebra),
+        IrCommand::Cert(args) => cert::run(args, algebra),
         IrCommand::Check(args) => check::run(args),
     }
-}
-
-fn certify(args: &CertArgs, algebra: &str) -> Result<()> {
-    let alg = crate::resolve_algebra(algebra)?;
-    let expr = crate::parse_expr(&args.expression)?;
-    let ir = Ir::from_expr(&expr)?;
-    let text = cert::render(&ir, alg)?;
-    let digits = text
-        .rsplit_once("truth ")
-        .map_or(0, |(_, tail)| tail.trim().len());
-    match &args.out {
-        Some(path) => {
-            trit_fsguard::save::write(path, &text, "IR 证书").map_err(anyhow::Error::msg)?;
-            println!(
-                "写入 {}：{} 节点，{} 位真值串（{}）",
-                path.display(),
-                ir.node_count(),
-                digits,
-                algebra
-            );
-        }
-        None => print!("{text}"),
-    }
-    Ok(())
 }
