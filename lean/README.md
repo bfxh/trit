@@ -329,7 +329,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `Layer.swapRowsAdj_involutive` / `swapColsAdj_involutive` | 两条边都可逆（回滚逐位还原） | `swap_rows` 对合 |
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
-| WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
+| WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` / `swapTwoAt_eq_self_of_getElem?_eq` / `Layer.swapRowsAtAdj_eq_self` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变；相邻两位内容相同时换位在本层是**恒等**（同内容行不能靠“本层不变”在枚举阶段去重：规则还会换下一层的列） | `swapTwoAt` |
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `perm_mem_permsOf` / `mem_permsOf` / `mem_signedOrbit` / `signedOrbit_sound` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个元素、成员关系双向（枚举既讲真、也不遗漏） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |

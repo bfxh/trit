@@ -762,8 +762,10 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 同时会把第 `k+1` 层的第 `r`/`r+1` 列一起换，同内容行让第 `k` 层逐位不变，但下一层
 这两列通常不同，于是两个候选的网络并不相同、子树不能合并。机制钉在常驻测试
 `identical_hidden_rows_still_need_their_own_subtree`（本层相等、下一层不等、整网键
-不等）。所以退化网只能靠展开后的兄弟状态去重合并，枚举阶段的去重仅对“整网逐位
-相同”成立。
+不等），Lean 侧对应 `WSPGaugeRow` 的两条引理：`swapTwoAt_eq_self_of_getElem?_eq`
+（相邻两位相等时 `swapTwoAt` 不动列表）与 `Layer.swapRowsAtAdj_eq_self`
+（同内容行的相邻换位在本层是恒等，公理面 `[propext]`）。所以退化网只能靠展开后的
+兄弟状态去重合并，枚举阶段的去重仅对“整网逐位相同”成立。
 
 **局部 tie-break 负结果**：在 `normalize` 上试过把下一层对应列加入排序键，并对
 全零行按出边首个非零定符号，仍在 seed 16 的 `swap-adjacent-row 1 1` 上失去精确

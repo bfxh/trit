@@ -29,6 +29,38 @@ theorem swapTwoAt_succ_cons (n : Nat) (a : α) (l : List α) :
     swapTwoAt (n + 1) (a :: l) = a :: swapTwoAt n l := by
   simp [swapTwoAt]
 
+/-- 相邻两位相同时，`swapTwo` 不动列表。 -/
+theorem swapTwo_eq_self_of_head_eq {a : α} (t : List α) :
+    swapTwo (a :: a :: t) = a :: a :: t := rfl
+
+/-- 第 `i` 与 `i+1` 位相等时 `swapTwoAt` 不动列表：同内容行的换位在本层是恒等。
+这也是“枚举阶段不能按同内容行去重”的一半理由——本层不变，但规则还会换下一层的
+对应列（见 `gauge.rs` 的 `SwapAdjacentRow`）。 -/
+theorem swapTwoAt_eq_self_of_getElem?_eq {l : List α} {i : Nat}
+    (h : l[i]? = l[i + 1]?) : swapTwoAt i l = l := by
+  rw [swapTwoAt]
+  have hdrop : swapTwo (List.drop i l) = List.drop i l := by
+    cases hd : List.drop i l with
+    | nil => rfl
+    | cons a t =>
+        cases t with
+        | nil => rfl
+        | cons b rest =>
+            have hhead : a = b := by
+              have ha : l[i]? = some a := by
+                have hstep := List.getElem?_drop (xs := l) (i := i) (j := 0)
+                rw [hd] at hstep
+                exact hstep.symm
+              have hb : l[i + 1]? = some b := by
+                have hstep := List.getElem?_drop (xs := l) (i := i) (j := 1)
+                rw [hd] at hstep
+                exact hstep.symm
+              rw [ha, hb] at h
+              exact Option.some.inj h
+            subst hhead
+            rfl
+  rw [hdrop, List.take_append_drop]
+
 /-- 第 `i` 个位置的换位不改变列表和。 -/
 theorem swapTwoAt_sum (i : Nat) (l : List Int) :
     (swapTwoAt i l).sum = l.sum := by
@@ -138,6 +170,18 @@ theorem Layer.act_swapColsAtAdj (l : Layer) (i : Nat) (x : List Trit)
 theorem Layer.swapRowsAtAdj_involutive (l : Layer) (i : Nat) :
     (l.swapRowsAtAdj i).swapRowsAtAdj i = l := by
   simp [Layer.swapRowsAtAdj, swapTwoAt_swapTwoAt]
+
+/-- 同内容行的相邻换位在本层是恒等：`w`、`b`、`s` 三处相邻两位都相等时
+`swapRowsAtAdj` 不动这一层。这正是“枚举阶段不能按同内容行去重”的一半理由——
+本层逐位不变，但 `swap-adjacent-row` 规则还会把下一层的对应两列一起换，
+所以两个候选的网络并不相同（Rust 侧常驻测试
+`identical_hidden_rows_still_need_their_own_subtree` 钉住整网键不同）。 -/
+theorem Layer.swapRowsAtAdj_eq_self {l : Layer} {i : Nat}
+    (hw : l.w[i]? = l.w[i + 1]?) (hb : l.b[i]? = l.b[i + 1]?)
+    (hs : l.s[i]? = l.s[i + 1]?) : l.swapRowsAtAdj i = l := by
+  cases l
+  simp only [Layer.swapRowsAtAdj, swapTwoAt_eq_self_of_getElem?_eq hw,
+    swapTwoAt_eq_self_of_getElem?_eq hb, swapTwoAt_eq_self_of_getElem?_eq hs]
 
 /-- 列换位是对合。 -/
 theorem Layer.swapColsAtAdj_involutive (l : Layer) (i : Nat) :
