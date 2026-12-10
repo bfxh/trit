@@ -722,6 +722,33 @@ fn canonicalize_rejects_too_many_candidates() {
 }
 
 #[test]
+#[ignore = "manual degenerate eight-row acceptance; 13.8 s in debug, 1.4 s in release"]
+fn canonicalize_accepts_degenerate_eight_hidden_rows_under_budgets() {
+    // 退化网：8 条隐藏行完全相同，输出层列不对称（最坏情况，兄弟去重只能合并
+    // 一部分）。实测 release 约 1.37 秒，瓶颈是根层扫满 10_321_920 个候选；
+    // 这里确认生产预算下仍成功、规则重放逐位一致。
+    let row = [1i8, 0, -1];
+    let weights: Vec<i8> = (0..8).flat_map(|_| row).collect();
+    let out_weights: Vec<i8> = (0..16).map(|i| [1i8, 0, -1][(i * 7 + 1) % 3]).collect();
+    let before = Net::new(vec![
+        Layer::new(8, 3, &weights, &[0; 8]).unwrap(),
+        Layer::new(2, 8, &out_weights, &[0; 2]).unwrap(),
+    ])
+    .unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 10_321_920);
+    assert!(canonical.scanned <= MAX_SCAN_WORK, "扫描量应在预算内");
+    assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
+    assert!(canonical.deduped > 0, "退化网应命中兄弟去重");
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
+}
+
+#[test]
 fn canonicalize_accepts_eight_hidden_rows_under_budgets() {
     // 8 行单层 10_321_920 个候选：候选按编号惰性生成，不再整层物化，
     // 因此这一档在单层上限与扫描预算内可算。

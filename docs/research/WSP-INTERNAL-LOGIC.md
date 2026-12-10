@@ -502,7 +502,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   8 行退化网已实测（`measure_degenerate_eight_hidden_rows`，release）：输出层列对称
   时 `expanded = 2`、`deduped = 40_319`、`1.37 s`，列不对称时 `expanded = 561`、
   `deduped = 39_760`、`1.37 s`——瓶颈是根层扫 `10_321_920` 个候选，不是展开。
-  所以 8 行保留在界内、接受约 1.4 秒，不做按层内容的缓存。枚举阶段按“同内容行”去重
+  生产预算下的验收锚点是 `canonicalize_accepts_degenerate_eight_hidden_rows_under_budgets`
+  （release `1.38 s`；debug `13.8 s` 故标 `#[ignore]`）。所以 8 行保留在界内、
+  接受约 1.4 秒，不做按层内容的缓存。枚举阶段按“同内容行”去重
   也不成立——换行会同时换
   下一层对应列，本层相同但整网不同（`identical_hidden_rows_still_need_their_own_subtree`；
   Lean 侧 `Layer.swapRowsAtAdj_eq_self` 证同内容行换位在本层恒等），

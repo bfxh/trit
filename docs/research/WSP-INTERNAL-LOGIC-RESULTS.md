@@ -792,7 +792,10 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 退化 8 行已实测（`measure_degenerate_eight_hidden_rows`，release，`usize::MAX` 单层
 上限只为测量）：输出层列对称时 `expanded = 2`、`deduped = 40_319`、`1.37 s`；输出层
 列不对称时 `expanded = 561`、`deduped = 39_760`、`1.37 s`。瓶颈是根层把 `10_321_920`
-个候选扫一遍（`scanned = 10_321_920`），不是展开。结论：**保留 8 行在界内，接受约
+个候选扫一遍（`scanned = 10_321_920`），不是展开。生产预算下的验收锚点是
+`canonicalize_accepts_degenerate_eight_hidden_rows_under_budgets`（release `1.38 s`，
+debug `13.8 s` 故标 `#[ignore]`）：`scanned <= MAX_SCAN_WORK`、`expanded <
+MAX_SEARCH_NODES`、`deduped > 0`、规则重放逐位一致。结论：**保留 8 行在界内，接受约
 1.4 秒**；按层内容作纯函数缓存的收益只在“同一层内容被多个父节点重复访问”时出现，
 而这只在更深的退化网里可能发生，当前不做。随机 8 行仍为 `167..=328 ms`。
 
@@ -1083,6 +1086,7 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
-  毫秒；9 行单层仍被单层上限拒绝。输出层不排序，残差层直接拒绝。
+  毫秒（退化网约 `1.37` 秒，已实测并接受）；9 行单层仍被单层上限拒绝。输出层不排序，
+  残差层直接拒绝。
 - `cargo test` 当前全绿；本轮 `tests/gauge_rule.rs` 29 条，仍不构成对提取器
   在大规模上的正确性证明。
