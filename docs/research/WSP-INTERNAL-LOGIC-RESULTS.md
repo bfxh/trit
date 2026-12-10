@@ -930,8 +930,8 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
 精确化成 `FullKeyMin`；`candidateKeys` / `candidateKeys_equal_length` 把候选键表
 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
-这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
-`choices_at_min_layer_key` 的 refinement 仍未建模。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；首行预筛的谓词
+语义已建模，但把预筛分支接进同一遍扫描仍未建模。
 
 `WSPGaugeChoice` 把计算出的最小值接到同一套候选编号：`KeyLt_iff_lt` 对齐
 `KeyLt` 与 `List Int` 的 `<`，`keyLtBool` 用 `decide` 给出可执行比较；
@@ -942,7 +942,17 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 `keptByMinKey_iff_fullKeyMin` 证其成员恰为 `FullKeyMin`，
 `keptByMinKey_subset_firstRowMin` 证这些候选全部通过首行预筛。主定理仍为
 `[propext, Quot.sound]`，无 `Classical.choice`；`keptByMinKey` 建模的是集合结果，
-不是 Rust 的逐行一遍扫描循环。
+其一遍扫描实现由 `WSPGaugeScan` 覆盖。
+
+`WSPGaugeScan` 把 `choices_at_min_layer_key` 的 best/kept 循环抬成从左到右的
+扫描：`scanChoices` 维护当前最小键 `best` 和达到它的编号表 `kept`，`ScanInv` /
+`scanChoices_inv` 是循环不变量，`scanChoices_kept_iff_key` 证扫描结束时 `kept`
+恰是键等于 `best` 的候选，`scanChoices_best_eq_candidateMinKey` 把 `best` 接到
+`candidateMinKey`，`scanChoices_kept_iff_fullKeyMin` 得到 `kept` 恰是
+`FullKeyMin` 集合；`exists_scanChoices_best_and_kept_fullKeyMin` 去掉预给 `best`
+的前提，直接给出扫描结果的存在版。`range_nodup_choiceFree` 避开库中
+`List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
+边界：扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是

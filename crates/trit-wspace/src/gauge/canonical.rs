@@ -1253,11 +1253,12 @@ mod tests {
 
     #[test]
     fn layer_filter_keeps_exactly_the_minimal_candidates() {
-        // Lean `CanonicalKey.exists_argmin` / `searchOk_singleton` 与
-        // `WSPGaugeChoice.keptByMinKey_iff_fullKeyMin` 的可复算锚点：非空、
+        // Lean `CanonicalKey.exists_argmin` / `searchOk_singleton`、
+        // `WSPGaugeChoice.keptByMinKey_iff_fullKeyMin` 与
+        // `WSPGaugeScan.scanChoices_kept_iff_fullKeyMin` 的可复算锚点：非空、
         // 等长的候选层里 argmin 一定存在，所以逐层最小键过滤不会把一层剪空。
         // 这里对生产用的 `choices_at_min_layer_key` 断言 kept 恰是达到最小层键的
-        // 全部候选编号（非空且不多不少）。
+        // 全部候选编号（非空且不多不少），并核对 skipped 与 kept 的长度互补。
         for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
             for seed in 0u64..4 {
                 let net = Net::random(shape, seed).unwrap();
@@ -1273,7 +1274,7 @@ mod tests {
                         .collect();
                     let best = keys.iter().min().expect("候选数非零").clone();
                     let expected: Vec<usize> = (0..count).filter(|&i| keys[i] == best).collect();
-                    let (kept, _) = choices_at_min_layer_key(layer, rows);
+                    let (kept, skipped) = choices_at_min_layer_key(layer, rows);
                     assert!(
                         !kept.is_empty(),
                         "shape {shape:?} seed {seed} layer {index}: 剪空"
@@ -1281,6 +1282,11 @@ mod tests {
                     assert_eq!(
                         kept, expected,
                         "shape {shape:?} seed {seed} layer {index}: kept 应恰为最小键集合"
+                    );
+                    assert_eq!(
+                        skipped,
+                        count - kept.len(),
+                        "shape {shape:?} seed {seed} layer {index}: skipped 应补足候选总数"
                     );
                 }
             }

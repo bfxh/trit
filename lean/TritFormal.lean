@@ -27,6 +27,7 @@ import TritFormal.WSPCanonicalKey
 import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPGaugePrefilter
 import TritFormal.WSPGaugeChoice
+import TritFormal.WSPGaugeScan
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -89,6 +90,7 @@ TritFormal
 ├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
 ├── TritFormal.WSPGaugePrefilter  首行预筛 + 整键最小的集合语义（不丢最小元、不剪空）
 ├── TritFormal.WSPGaugeChoice  min_layer_key 下界 + choices_at_min_layer_key 的 kept 精确性
+├── TritFormal.WSPGaugeScan  choices_at_min_layer_key 的 best/kept 左到右一遍扫描（kept = FullKeyMin）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -194,8 +196,8 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
 精确化成 `FullKeyMin`。`candidateKeys` / `candidateKeys_equal_length` 把候选键表
 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
-这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
-`choices_at_min_layer_key` 的 refinement 仍未建模。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；首行预筛的谓词
+语义已建模，但把预筛分支接进同一遍扫描仍未建模。
 
 `TritFormal.WSPGaugeChoice` 把**计算出的最小值**接到同一套候选编号上：
 `KeyLt_iff_lt` 证自定义 `KeyLt` 与 `List Int` 自带字典序一致，`keyLtBool` 用
@@ -206,7 +208,16 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `keptByMinKey` 按“层键等于算出的最小值”收集编号，`keptByMinKey_iff_fullKeyMin`
 证收集结果恰是 `FullKeyMin` 集合，`keptByMinKey_subset_firstRowMin` 进一步说明
 这些候选全部通过首行预筛。这些定理仍只有 `[propext, Quot.sound]`；`keptByMinKey`
-建模的是集合结果，不是 `choices_at_min_layer_key` 的逐行一遍扫描循环。
+建模的是集合结果，其一遍扫描实现由 `WSPGaugeScan` 覆盖。
+
+`TritFormal.WSPGaugeScan` 把 `choices_at_min_layer_key` 的 **best/kept 循环**抬成
+从左到右的扫描：`scanChoices` 维护当前最小键 `best` 和达到它的编号表 `kept`，
+`ScanInv` / `scanChoices_inv` 是循环不变量，`scanChoices_kept_iff_key` 证扫描
+结束时 `kept` 恰是键等于 `best` 的候选，`scanChoices_best_eq_candidateMinKey`
+把 `best` 接到 `candidateMinKey`，最后 `scanChoices_kept_iff_fullKeyMin` 得到
+`kept` 恰是 `FullKeyMin` 集合。`range_nodup_choiceFree` 避开库中
+`List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
+边界是扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
