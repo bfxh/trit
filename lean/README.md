@@ -335,6 +335,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
 | WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
+| WSPBudgetPair | `walk_contract` ★ / `walk_bounds` / `walk_short_fails` / `walk_complete` | **两条预算的联合契约**：内部节点带本层候选数当扫描代价、叶子零代价，DFS 同时扣节点与扫描；成功 ⇔ 两条预算都不低于树的总量且返回的键表恰为全部叶子键；成功自带两条预算证书，任一不足只能报错，两够必成功 | `MAX_SEARCH_NODES` + `MAX_SCAN_WORK` 的语义（`canonicalize` 的 `stats.nodes` / `stats.scanned`），Rust 锚点 `bounded_success_returns_the_unbounded_result` |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -716,8 +717,8 @@ f32（它们同样是每层定长尾部，不参与这条论证）；置换这�
 `layer_lower_bound_excludes_candidate` 覆盖（前提里的“`lb` 是下界”由
 `exists_layer_lower_bound` 供给，不再算缺口）；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
-形状，Rust `search` 的兄弟去重已由 §7 覆盖；节点预算的契约由下一节的 `WSPBudget`
-覆盖——预算只决定报错还是返回，任何成功返回都仍然是同一个精确最小元。
+形状，Rust `search` 的兄弟去重已由 §7 覆盖；预算的契约由下一节的 `WSPBudget` /
+`WSPBudgetPair` 覆盖——预算只决定报错还是返回，任何成功返回都仍然是同一个精确最小元。
 
 兄弟去重（`search` 里的 `deduped`）现在也有模型：`dedupBySub sub l` 按“子树键”
 `sub` 的首次出现保留一个代表；`mem_dedupBySub` 证去重结果是原表的子表，
@@ -728,11 +729,11 @@ f32（它们同样是每层定长尾部，不参与这条论证）；置换这�
 这正是 Rust 用 `net_key` 去重的用法。公理面 `[propext, Quot.sound]`，无
 `Classical.choice`、无 `sorry`。
 
-### 6.5.3 预算只决定报错还是返回：`WSPBudget`（2026-12-10）
+### 6.5.3 预算只决定报错还是返回：`WSPBudget` / `WSPBudgetPair`（2026-12-10）
 
 `canonicalize` 的两条运行预算不是数学命题，而是行为契约：不够就报错，够就返回与
-无界搜索完全相同的结果。`WSPBudget` 用一棵抽象树 + 显式栈 DFS 建模：每访问一个
-节点消耗一格 `fuel`，耗尽返回 `none`。
+无界搜索完全相同的结果。`WSPBudget` 先建模**节点预算**：一棵抽象树 + 显式栈 DFS，
+每访问一个节点消耗一格 `fuel`，耗尽返回 `none`。
 
 ```lean
 inductive SearchTree where
@@ -752,11 +753,37 @@ def walk : Nat → List SearchTree → Option (List (List Int))  -- 逐节点扣
 walk fuel [t] = some ks ↔ ks = t.keys ∧ t.visitCount ≤ fuel
 ```
 
-即“成功 ⇔ 燃料够，且答案恰为全部叶子键”。公理面 `[propext, Quot.sound]`。
+`WSPBudgetPair` 再把**扫描预算**并进来：内部节点带本层候选数当扫描代价，叶子代价
+为零，`walk nodes scans stack` 同时扣两条预算，任一不足返回 `none`：
 
-边界：这是**节点预算**（`MAX_SEARCH_NODES`）的模型；`MAX_SCAN_WORK` 计的是每层
-过滤累计扫描的候选数，与节点计数不同构，只共享同一条契约形状，没有单独建模。
-模型也没有覆盖“报错文案与 `stats` 计数”——那几条由 Rust 测试
+```lean
+inductive CostTree where
+  | leaf (key : List Int)
+  | node (scan : Nat) (children : List CostTree)
+
+def walk : Nat → Nat → List CostTree → Option (List (List Int))
+```
+
+`walk_keys` / `walk_mono` 与单预算版同形；`walk_bounds` 给出“成功 ⇒ 节点数与扫描量
+都不超”的两条证书（正是 Rust 在 `canonicalize_impl` 里检查的那两条）；
+`walk_short_fails` 是它的逆否：任一预算不足只能报错；`walk_complete` 证两条都够时
+一定成功。主定理 `walk_contract`：
+
+```lean
+walk nodes scans [t] = some ks ↔
+  ks = t.keys ∧ t.visitCount ≤ nodes ∧ t.scanWork ≤ scans
+```
+
+即“成功 ⇔ 两条预算都够，且答案恰为全部叶子键”。两个文件的公理面都是
+`[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。
+
+Rust 侧的行为锚点是 `bounded_success_returns_the_unbounded_result`：对四种形状 ×
+三个种子，先无界搜索拿到 `nodes` / `scanned`，再用这两个实测值当预算——必须成功、
+规范网逐位相同、两条计数相同；任一预算少一格必须报错，不能返回另一个网。
+
+边界：`WSPBudgetPair` 的扫描代价是每个抽象节点自带的常数，模型没有把“某个具体
+`Net` 的某层候选数”对应到节点代价——那是 Rust 侧的构造（`layer_choices`），由上面的
+锚点测试盯着。模型也没有覆盖“报错文案与 `stats` 计数”——那几条由 Rust 测试
 `node_budget_rejects_instead_of_falling_back` /
 `scan_budget_rejects_instead_of_falling_back` /
 `single_layer_budget_rejects_nine_rows_before_searching` 覆盖。
@@ -996,8 +1023,11 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   Lean 结论；首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（锚点
   `first_row_prefilter_never_drops_the_minimum`）；兄弟去重由 `WSPCanonicalKey` §7
   覆盖；节点预算的"报错还是返回"由 `WSPBudget.walk_contract` 覆盖（抽象树 + fuel，
-  成功 ⇔ 燃料够且返回值恰为全部叶子键）。`MAX_SCAN_WORK` 的"每节点扫一层"计量口径
-  不与节点计数同构，只共享同一条契约形状，没有单独建模。
+  成功 ⇔ 燃料够且返回值恰为全部叶子键），两条预算的联合契约由
+  `WSPBudgetPair.walk_contract` 覆盖（内部节点带扫描代价，成功 ⇔ 两条预算都够且
+  返回值恰为全部叶子键；Rust 锚点 `bounded_success_returns_the_unbounded_result`
+  用无界搜索实测值当预算，少一格必报错）。模型没有把“具体 `Net` 的层候选数”对应到
+  节点代价，那一层由 Rust `layer_choices` 构造 + 锚点测试覆盖。
   因此这条是“过滤 + 逐层取 min 的递归在抽象乘积上成立”，不是
   “`canonicalize` 输出全局最小元”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与

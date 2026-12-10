@@ -561,12 +561,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   （`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出可达键集合
   相等，`dedupBySub_lower_bound` 两个方向给出下界不变，前提只有“子树键是状态的
   函数”）；节点预算的契约由 `WSPBudget.walk_contract` 覆盖（抽象树 + 逐节点 fuel：
-  成功 ⇔ 燃料够，且返回值恰为全部叶子键，`walk_short_fails` 排除“半途而废”）；首行预筛
+  成功 ⇔ 燃料够，且返回值恰为全部叶子键，`walk_short_fails` 排除“半途而废”）；两条
+  预算的联合契约由 `WSPBudgetPair.walk_contract` 覆盖（内部节点带本层候选数当扫描代价、
+  叶子零代价，`walk_bounds` 给出成功自带的两条预算证书，`walk_complete` 给出两够必成功，
+  返回值仍是全部叶子键）；Rust 锚点 `bounded_success_returns_the_unbounded_result`
+  用无界搜索实测的 `nodes` / `scanned` 当预算，断言成功结果逐位相同、少一格必报错；
+  首行预筛
   不再是缺口（`first_row_filter_excludes_candidate`），层内下界也补上
   （`IsLayerLowerBound` + `layer_lower_bound_excludes_candidate` /
   `..._full_key`：`best` 严格小于下界时整层候选都更大、整棵子树可剪，
   `exists_layer_lower_bound` 说明 `min_layer_key` 的 argmin 满足前提）；
-  `MAX_SCAN_WORK` 的累计扫描计量与节点计数不同构、未单独建模。
+  模型仍未覆盖“某个具体 `Net` 的层候选数如何对应到节点代价”——那是 Rust 的
+  `layer_choices` 构造，由上述锚点测试盯着。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

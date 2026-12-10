@@ -24,6 +24,7 @@ import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPBudget
+import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors

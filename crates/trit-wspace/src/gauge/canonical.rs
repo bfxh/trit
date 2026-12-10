@@ -721,6 +721,59 @@ mod tests {
     }
 
     #[test]
+    fn bounded_success_returns_the_unbounded_result() {
+        // 预算契约的 Rust 锚点：把无界搜索实测出的节点数/扫描量当预算，恰好够
+        // 就必须成功、且与无界搜索逐位相同；少一格就必须报错，不能返回另一个网。
+        for shape in [
+            &[3usize, 3, 3, 2][..],
+            &[3, 4, 3, 2],
+            &[3, 4, 2],
+            &[3, 5, 2],
+        ] {
+            for seed in 0u64..3 {
+                let net = Net::random(shape, seed).unwrap();
+                let mut wide = SearchStats::default();
+                let unbounded =
+                    canonicalize_impl(&net, &mut wide, usize::MAX, usize::MAX, usize::MAX).unwrap();
+
+                let mut tight = SearchStats::default();
+                let bounded =
+                    canonicalize_impl(&net, &mut tight, usize::MAX, wide.nodes, wide.scanned)
+                        .unwrap();
+                assert_eq!(
+                    bounded.net, unbounded.net,
+                    "{shape:?} seed {seed}: 预算够时的结果必须与无界搜索一致"
+                );
+                assert_eq!(
+                    tight.nodes, wide.nodes,
+                    "{shape:?} seed {seed}: 节点数应相同"
+                );
+                assert_eq!(
+                    tight.scanned, wide.scanned,
+                    "{shape:?} seed {seed}: 扫描量应相同"
+                );
+
+                let mut replayed = net.clone();
+                bounded.rule.apply(&mut replayed).unwrap();
+                assert_eq!(replayed, bounded.net, "{shape:?} seed {seed}: 规则重放");
+
+                let mut short = SearchStats::default();
+                assert!(
+                    canonicalize_impl(&net, &mut short, usize::MAX, wide.nodes - 1, usize::MAX)
+                        .is_err(),
+                    "{shape:?} seed {seed}: 节点预算少一格应报错"
+                );
+                let mut short = SearchStats::default();
+                assert!(
+                    canonicalize_impl(&net, &mut short, usize::MAX, usize::MAX, wide.scanned - 1)
+                        .is_err(),
+                    "{shape:?} seed {seed}: 扫描预算少一格应报错"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn single_layer_budget_rejects_nine_rows_before_searching() {
         // 产品边界：9 行单层的候选数是 185_794_560，超过 `MAX_LAYER_CANDIDATES`
         // （12_000_000），`canonicalize` 明确拒绝，错误信息带层号、候选数与上限。

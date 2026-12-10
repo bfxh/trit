@@ -876,7 +876,15 @@ Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上
 “子树键是状态的函数”）；节点预算的行为契约也建模了：`WSPBudget.walk_contract`
 证明“成功 ⇔ 燃料够，且返回值恰为全部叶子键”（`walk_keys` 成功⇒内容不变、
 `walk_short_fails` 不足⇒报错、`walk_complete`/`walk_mono` 够⇒成功且结果不变）；
-`MAX_SCAN_WORK` 的累计扫描计量与节点计数不同构，只共享同一条契约形状，未单独建模。
+两条预算的联合契约由 `WSPBudgetPair` 覆盖：内部节点带本层候选数当扫描代价、叶子零
+代价，`walk_bounds` 证成功自带“节点数与扫描量都不超”两条证书，
+`walk_short_fails` 取逆否得“任一不足必报错”，`walk_complete` 证两够必成功，
+`walk_contract` 给出
+`walk nodes scans [t] = some ks ↔ ks = t.keys ∧ t.visitCount ≤ nodes ∧ t.scanWork ≤ scans`。
+Rust 锚点 `bounded_success_returns_the_unbounded_result` 在四种形状 × 三个种子上
+用无界搜索实测的 `nodes` / `scanned` 当预算，断言成功结果逐位相同、两条计数相同、
+任一预算少一格必报错。仍未建模的是“具体 `Net` 的层候选数如何对应到节点代价”——
+那是 Rust 的 `layer_choices` 构造，由该锚点测试盯着。
 
 层内下界（`min_layer_key` + `layer_lower_bound > best_layer` 的 `stats.bounded`）也已
 进 Lean：`IsLayerLowerBound S lb` 只要求没有候选键严格小于 `lb`；
