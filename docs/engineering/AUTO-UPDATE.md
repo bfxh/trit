@@ -17,7 +17,7 @@
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
                       [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report|--no-deps-report]
                       [--allow-payload-build] [--payload-build check|clippy|nextest] [--allow-ledger-drop]
-                      [--no-history] [--align-preview] [--no-lean]
+                      [--no-history] [--align-preview] [--preview] [--no-lean]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -33,6 +33,10 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
 
 - `--check` 只做预检 + fetch + 审当前检出，不落地；`--apply` 先审后落 + 依赖 fetch，台账默认不动。
+- **`--preview`（只配 `--check`）**：可快进时把新树 `git archive` 到仓库外副本，用**当前判定者**的
+  脚本跑同一套门，回执给「预览绿 / 预览红：哪些门」。这样定时 `--check` 不只报「有更新」，还报
+  「这次更新过不过得了门」。仓库零写入（副本落在 `trit-audit`，用完即删）；Lean 门与编译门仍只在
+  落地后跑（它们要执行载荷代码）。分叉 / 已最新 ⇒ 明说「没得预览（不是绿）」。
 - 默认不自动提交、不自动推、不自动合并；“一键更新”指**工作区与门**，不是替用户做发布决定。
 - 脏工作区一律拒绝（与 `trit-vcs pull` 的“脏则拒”口径一致）。
 - **判定者不取载荷**：刚快进下来的 `scripts/*.py` 属于被审数据。门清单按判定者树里是否存在
@@ -370,7 +374,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `privacy_scan.py` 裸跑要 `.git`（`git ls-files` 取公开面），无 `.git` 的副本实测 rc1
   「privacy: 需要在 git 仓库里跑」⇒ 进豁免名单而不是审面。
 
-`--apply` 实测（自测 160/160，2026-12-11 本机；Lean 门 4 条用例在末尾）：
+`--apply` 实测（自测 163/163，2026-12-11 本机；Lean 门 4 条用例 + `--preview` 3 条在末尾）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -488,6 +492,8 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 门清单按存在性挑：`cargo fmt --all -- --check` + module_budget / test_surface /
   docs_hygiene / doc_pointers / hazard_gate / layers；空集明说「不是绿」。
 
+- `--preview`（2026-12-11 实测）：落后一个提交、载荷新增未登记脚本 ⇒ 不带旗标 rc0（不审新树），
+  带 `--preview` rc1 并点名 `test_surface`；`git status --porcelain` 前后一致（副本在仓库外）。
 - 证明完整性（`lean_axioms.py`，2026-12-11 实测）：真仓 55 个 `.lean`、562 条 theorem，
   `sorry`/`admit` 0、`axiom` 0、`native_decide` 20 对基线 20 ⇒ 绿；往任一文件加一行
   `by sorry` ⇒ rc1 并点名 `路径:行`（同一棵树 `lake build` 仍 rc0 —— 这条门补的正是编译管不到的那一面）。

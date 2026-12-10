@@ -5,7 +5,7 @@
   python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>]
                         [--deps-report|--no-deps-report] [--allow-payload-build]
                         [--payload-build check|clippy|nextest] [--allow-ledger-drop]
-                        [--align-preview] [--no-lean]
+                        [--align-preview] [--preview] [--no-lean]
   python scripts/self_update.py --apply [--offline] [--base main] [--keep-on-red]
                         [--allow-payload-cargo-config] [--refresh-ledgers]
                         [--deps-report|--no-deps-report] [--allow-payload-build]
@@ -1195,7 +1195,8 @@ def deps_report(root: pathlib.Path, lines: list[str], offline: bool) -> None:
 def check(root: pathlib.Path, offline: bool, base: str,
           deps_report_flag: bool = False, allow_build: bool = False,
           allow_drop: bool = False, build_level: str = "check",
-          align_preview_flag: bool = False, lean_after: bool = True) -> tuple[int, list[str]]:
+          align_preview_flag: bool = False, lean_after: bool = True,
+          preview_payload: bool = False) -> tuple[int, list[str]]:
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
         if align_preview_flag and state.get("relation") == "diverged":
@@ -1214,6 +1215,19 @@ def check(root: pathlib.Path, offline: bool, base: str,
     if deps_report_flag:
         deps_report(root, lines, offline)
     red = run_gates(root, lines)
+    if preview_payload and not red:
+        if state.get("relation") == "fast-forward":
+            q, err = quarantine(root, state["new"])
+            if q is None:
+                return 1, lines + [f"FAIL 预览：隔离副本建不起来（{err}）⇒ 新树没审过"]
+            lines.append(f"预览：用当前判定者脚本审 {state['new'][:12]}（仓库外副本，仓库零写入）")
+            red_preview = run_gates(q, lines, judge=root)
+            unquarantine(root, q)
+            if red_preview:
+                return 1, lines + [f"FAIL 预览红：这次更新落地会被拒（门：{', '.join(red_preview)}）"]
+            lines.append("预览绿：新树过得了当前这套门（Lean 门与编译门仍只在落地后跑）")
+        else:
+            lines.append("预览：本次没有可快进的新树 ⇒ 没得预览（不是绿）")
     if allow_build and state["relation"] == "fast-forward" and not red:
         red += build_gate_on_payload(root, state, lines, offline, build_level)
     _, after = git(root, "status", "--porcelain")
@@ -1704,7 +1718,7 @@ def main(argv: list[str]) -> int:
             "[--keep-on-red] [--allow-payload-cargo-config] [--refresh-ledgers] "
             "[--deps-report|--no-deps-report] [--allow-payload-build] "
             "[--payload-build check|clippy|nextest] [--allow-ledger-drop] "
-            "[--no-history] [--align-preview] [--no-lean] [--repo-root <路径>]")
+            "[--no-history] [--align-preview] [--preview] [--no-lean] [--repo-root <路径>]")
         return 2
     build_level = value("--payload-build", "check")
     if build_level not in BUILD_LEVELS:
@@ -1728,6 +1742,11 @@ def main(argv: list[str]) -> int:
         say("提示：--allow-ledger-drop ⇒ 追加型清单（mutants / 检查登记）被删的条目照落，回执点名")
     if "--align-preview" in argv:
         say("提示：--align-preview ⇒ 分叉时预演 merge(本地, origin) 的门读数（读数不是门）")
+    if "--preview" in argv:
+        if apply_mode:
+            say("用法：--preview 只用于 --check（落地前的预演；--apply 自己就会先审后落）")
+            return 2
+        say("提示：--preview ⇒ 快进前把新树物化到仓库外副本跑一遍门（仓库零写入；读数不是绿）")
     if apply_mode and "--no-history" in argv:
         say("提示：--no-history ⇒ 本次不写更新台账（仓库外的 append-only 记录）")
     lean_after = "--no-lean" not in argv
@@ -1756,7 +1775,7 @@ def main(argv: list[str]) -> int:
                           build_level, "--no-history" not in argv, preview, lean_after)
     else:
         rc, lines = check(root.resolve(), offline, base, depsr, allow_build, allow_drop,
-                          build_level, preview, lean_after)
+                          build_level, preview, lean_after, "--preview" in argv)
     for line in lines:
         say(line)
     return rc
@@ -1841,6 +1860,37 @@ def self_test() -> int:
         sh(clone2, "push", "-q", "origin", "main")
         rc, out = run_main(["--check", "--repo-root", str(ws)])
         check_at("落后可快进 ⇒ 绿并明说", (rc, "可快进" in out), (0, True))
+
+        # --preview：快进前把新树物化到仓库外副本跑门（仓库零写入）。判据用真 test_surface：
+        # 载荷加一个没登记的 script/foo.py ⇒ 新树红；当前树（没有 foo.py）仍绿。
+        ws_prev, remote_prev = tmp / "ws_prev", tmp / "remote_prev.git"
+        mk_repo(ws_prev)
+        (ws_prev / "scripts").mkdir()
+        shutil.copy2(pathlib.Path(__file__).resolve().parents[1] / "scripts" / "test_surface.py",
+                     ws_prev / "scripts" / "test_surface.py")
+        (ws_prev / "scripts" / "test_surface_baseline.json").write_text(
+            '{"script/test_surface.py": 1}\n', encoding="utf-8")
+        sh(ws_prev, "add", "-A")
+        sh(ws_prev, "commit", "-q", "-m", "gate")
+        with_remote(ws_prev, remote_prev)
+        clone_prev = tmp / "clone_prev"
+        sh(tmp, "clone", "-q", str(remote_prev), str(clone_prev))
+        sh(clone_prev, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone_prev, "config", "user.email", "t@t")
+        sh(clone_prev, "config", "user.name", "t")
+        (clone_prev / "scripts" / "foo.py").write_text("def test_foo():\n    assert 1 == 1\n",
+                                                       encoding="utf-8")
+        sh(clone_prev, "add", "-A")
+        sh(clone_prev, "commit", "-q", "-m", "unregistered")
+        sh(clone_prev, "push", "-q", "origin", "main")
+        before_prev = git(ws_prev, "status", "--porcelain")[1]
+        rc, out = run_main(["--check", "--repo-root", str(ws_prev)])
+        check_at("预览：不带 --preview 时不审新树", (rc, "预览" in out), (0, False))
+        rc, out = run_main(["--check", "--preview", "--repo-root", str(ws_prev)])
+        check_at("预览：新树门红 ⇒ rc1 并点名原因",
+                 (rc, "预览红" in out, "test_surface" in out), (1, True, True))
+        check_at("预览：零写入（status 前后一致）",
+                 git(ws_prev, "status", "--porcelain")[1], before_prev)
 
         (ws / "local.txt").write_text("local\n", encoding="utf-8")
         sh(ws, "add", "local.txt")

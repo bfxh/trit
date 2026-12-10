@@ -1891,7 +1891,8 @@
       "added": "2026-12-03T05:30:22+08:00",
       "run": "python scripts/self_update.py --self-test",
       "shell": "bash",
-      "expect_exit": 0
+      "expect_exit": 0,
+      "timeout_s": 1500
     },
     {
       "id": "C101",
@@ -2025,7 +2026,8 @@
       "added": "2026-12-03T20:20:53+08:00",
       "run": "python scripts/self_update.py --self-test",
       "shell": "bash",
-      "expect_exit": 0
+      "expect_exit": 0,
+      "timeout_s": 1500
     },
     {
       "id": "C106",
