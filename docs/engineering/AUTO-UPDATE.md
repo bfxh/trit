@@ -27,7 +27,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
-| 5a Lean 门 | 载荷触碰证明域（`.github/lean-scope.txt`）时，落地后跑 `lake build` + 存在的 `lean_align.py` / `wsp_lean_align.py`；`--no-lean` 显式跳过（记台账） | 红 ⇒ 默认自动回滚 |
+| 5a Lean 门 | 载荷触碰证明域（`.github/lean-scope.txt`）时，落地后跑 `lake build` + 存在的 `lean_axioms.py` / `lean_align.py` / `wsp_lean_align.py`；`--no-lean` 显式跳过（记台账） | 红 ⇒ 默认自动回滚 |
 | 5b 台账刷新 | `--refresh-ledgers`（默认关）：落地后跑 `module_budget.py --update` 与 `test_surface.py --update` 收紧棘轮 | 任一 rc≠0 ⇒ 先按路径收走本命令自己写的基线，再默认回滚 |
 | 5c 依赖报告 | `--deps-report`（默认开，`--no-deps-report` 关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
 | 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
@@ -90,6 +90,11 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   这棵树已经是你的，跑的是本地验证，不是替载荷背书。红 ⇒ 走默认自动回滚（`--keep-on-red` 只留现场）。
   没装 `lake` ⇒ 红（没跑过不等于绿）：装 elan，或显式 `--no-lean`。
   `TRIT_LAKE_BIN` 可指定 lake（允许带参数，自测用桩），超时按 `TRIT_LEAN_TIMEOUT_SECS`（默认 1800 秒）。
+  同一道门落地后还跑 `lean_axioms.py`（存在就跑）：`sorry` / `admit` / `axiom` 一律红 ——
+  `lake build` 对 `sorry` 只给 warning、退出码照样 0，「编得过」不等于「证得对」；
+  `native_decide` 按 `scripts/lean_native_decide_baseline.json` 做棘轮（只许减，抬高要
+  `--update --force` 并在 PR 里说明）。这个闸的基线是**载荷自己的**，所以它不进落地前的审面：
+  审副本里 `scripts/` 被判定者整份盖掉，拿判定者基线判会把合法的「抬基线 + 加 native_decide」误杀。
 - **CI 的 lean job 与本地同一张清单**：`lean.yml` 在 `pull_request` 上不按 `paths` 过滤
   （路径过滤会让必需检查在无关 PR 上永远等不到），由 `lean_scope.py` 判作用域后决定跑不跑；
   它已进 `.github/required-checks.txt`，合并路径不再能跳过证明。每周一另有一次定时跑，
@@ -483,6 +488,16 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 门清单按存在性挑：`cargo fmt --all -- --check` + module_budget / test_surface /
   docs_hygiene / doc_pointers / hazard_gate / layers；空集明说「不是绿」。
 
+- 证明完整性（`lean_axioms.py`，2026-12-11 实测）：真仓 55 个 `.lean`、562 条 theorem，
+  `sorry`/`admit` 0、`axiom` 0、`native_decide` 20 对基线 20 ⇒ 绿；往任一文件加一行
+  `by sorry` ⇒ rc1 并点名 `路径:行`（同一棵树 `lake build` 仍 rc0 —— 这条门补的正是编译管不到的那一面）。
+  `native_decide` 多一处而不动基线 ⇒ 红；`--update` 不加 `--force` 拒绝抬基线，`--force` 才落盘。
+- 证明域死条目（`lean_scope.py --verify`）：真仓 12 条 pattern 全命中 ⇒ rc0；把
+  `scripts/wsp_lean_align.py` 这种不存在的路径塞回去 ⇒ `dead=…` 并 rc1。顺带修掉 `normalize()`
+  里 `lstrip("./")` 会吃掉 `.github` 前缀的 bug（此前这类 pattern 看着命中，实际按 `github/…` 在匹配）。
+- 未证明面单列：`.github/lean-pending.txt` 的 8 条 trit-wspace 路径不再进证明域，lean job 每轮打
+  notice；改这些路径不再产生「跑了别的证明然后绿」的假读数。
+
 ## 6. 未证栏
 
 - 台账再生成已接进 `--apply`（`--refresh-ledgers`，默认关）：落地后跑 `module_budget.py --update` 与
@@ -547,10 +562,16 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   不带则 36 → 37）。
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
 - Lean 门的覆盖面只到 `.github/lean-scope.txt` 列出的路径：清单漏一行（新 crate / 新生成器）
-  就会静默跳过。「读不到清单 ⇒ 全跑」有兜底，但「清单少一条」没有独立反证 —— 加生成器时
-  要同时加清单（`lean_scope.py --self-test` 只钉 glob 语义，钉不了覆盖面该有哪些路径）。
-  `wsp_lean_align.py` 在主库还不存在（另一条分支在做），CI 与本地都按存在性调用：有就跑，
-  没有就只剩 `lake build` —— 那一步只证明定理仍编译，不证明 Rust 向量与 Lean 生成物一致。
+  就会静默跳过——「读不到清单 ⇒ 全跑」有兜底，「清单少一条」仍然没有独立反证。
+  `lean_scope.py --verify` 只拦得住另一半：pattern 一条都命中不到 tracked 文件（拼错 / 目录搬走 /
+  文件已删）判红，CI 每轮跑。它拦不住「该加而没加」——加生成器时仍要同时加清单。
+- **trit-wspace 没有 Lean 证明，这是已知缺口，不是已验**：清单里那 8 条 WSP 路径曾经在证明域里，
+  结果改 WSP 只会跑一遍 trit-core 的真值表然后绿。现在它们搬到 `.github/lean-pending.txt`，
+  lean job 每轮打 notice 点名；搬回证明域的前提是先有 `lean/TritFormal/WSP*.lean` 与
+  `scripts/wsp_lean_align.py` 的向量比对——两个都不存在。写这套证明是下一步真正的工作量。
+- 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
+  `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
+
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。
 - 74 条里**只剩 1 条是崩溃判红**：`回执解码异常类型写错`（`except UnicodeDecodeError` 换成
   `LookupError`）——它证明守卫移除会炸，不证明有断言钉住。要钉住得让自测的 `run_main` 吞掉 `main()`

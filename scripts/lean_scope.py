@@ -9,6 +9,7 @@
   python3 scripts/lean_scope.py --base FETCH_HEAD --github-output   # 判 FETCH_HEAD..HEAD
   python3 scripts/lean_scope.py --base origin/main --json           # 机器读数
   python3 scripts/lean_scope.py --files lean/TritFormal/Trit.lean   # 直接判给定路径（调试）
+  python3 scripts/lean_scope.py --verify                            # 清单死条目自检（CI 每轮跑）
   python3 scripts/lean_scope.py                                     # 没有 base ⇒ 全跑
   python3 scripts/lean_scope.py --self-test
 
@@ -66,7 +67,8 @@ def glob_regex(pattern: str) -> re.Pattern[str]:
 
 
 def normalize(path: str) -> str:
-    return path.replace("\\", "/").lstrip("./")
+    rel = path.replace("\\", "/")
+    return rel[2:] if rel.startswith("./") else rel
 
 
 def match(path: str, patterns: list[str]) -> str:
@@ -88,6 +90,32 @@ def changed_between(root: pathlib.Path, old: str, new: str) -> tuple[int, list[s
     if proc.returncode != 0:
         return proc.returncode, [], text.strip()[-200:]
     return 0, [line.strip() for line in text.splitlines() if line.strip()], ""
+
+
+def tracked_files(root: pathlib.Path) -> tuple[list[str] | None, str]:
+    """`git ls-files -z` 取 tracked 路径；失败返回 (None, 说明)。"""
+    proc = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    text = proc.stdout.decode("utf-8", "replace")
+    if proc.returncode != 0:
+        return None, text.strip()[-200:]
+    return [path for path in text.split("\0") if path], ""
+
+
+def dead_patterns(root: pathlib.Path, patterns: list[str]) -> tuple[list[str], str]:
+    """清单里一条 tracked 文件都没命中的 pattern（拼错 / 目录搬走 / 文件已删）。
+
+    为什么要有这一条：清单少一条不会让任何门变红 —— 覆盖面貌似完整，实际静默归零。
+    实测踩过：`scripts/wsp_lean_align.py` 与 `crates/trit-wspace/examples/lean_vectors.rs`
+    在清单里躺了很久，两个文件都不存在。
+    """
+    files, err = tracked_files(root)
+    if files is None:
+        return [], err
+    return [pattern for pattern in patterns
+            if not any(glob_regex(normalize(pattern)).match(normalize(path)) for path in files)], ""
 
 
 def decide(root: pathlib.Path, old: str = "", new: str = "HEAD") -> dict:
@@ -155,6 +183,9 @@ def self_test() -> int:
     check("精确路径命中", match("crates/trit-core/src/algebra.rs",
                               ["crates/trit-core/src/algebra.rs"]), "crates/trit-core/src/algebra.rs")
     check("反斜杠归一", match(r"lean\TritFormal\Trit.lean", ["lean/**"]), "lean/**")
+    check("点目录前缀不被吃掉（.github 不是 github）",
+          normalize(".github/lean-scope.txt"), ".github/lean-scope.txt")
+    check("只有 ./ 前缀被剥掉", normalize("./lean/Trit.lean"), "lean/Trit.lean")
     check("未命中返回空", match("README.md", ["lean/**"]), "")
 
     import tempfile
@@ -188,6 +219,12 @@ def self_test() -> int:
         (repo / "README.md").write_text("b\n", encoding="utf-8")
         g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "readme")
         check("只改清单外文件 ⇒ 不触碰", decide(repo, "HEAD~1", "HEAD")["relevant"], False)
+        check("死条目自检：全命中 ⇒ 没有 dead",
+              dead_patterns(repo, ["lean/**", ".github/lean-scope.txt"])[0], [])
+        check("死条目自检：拼错的 pattern 被点名",
+              dead_patterns(repo, ["lean/**", "leanx/**"])[0], ["leanx/**"])
+        check("死条目自检：没有 git ⇒ 明说判不出（不静默当绿）",
+              dead_patterns(root, ["lean/**"])[1] != "", True)
 
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
@@ -207,6 +244,19 @@ def main(argv: list[str]) -> int:
         return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else default
 
     root = pathlib.Path(value("--root")) if "--root" in argv else ROOT
+    if "--verify" in argv:
+        patterns = load_patterns(root)
+        if not patterns:
+            print(f"FAIL 清单 {SCOPE_FILE.as_posix()} 读不到或为空 ⇒ 没得验证")
+            return 1
+        dead, err = dead_patterns(root, patterns)
+        if err:
+            print(f"FAIL git ls-files 失败（{err}）⇒ 判不出清单死条目")
+            return 1
+        for pattern in dead:
+            print(f"dead={pattern}")
+        print(f"{len(patterns)} 条 pattern，命中 tracked 文件的 {len(patterns) - len(dead)} 条")
+        return 1 if dead else 0
     if "--files" in argv:
         patterns = load_patterns(root)
         hits = [path for path in argv[argv.index("--files") + 1:] if match(path, patterns)]

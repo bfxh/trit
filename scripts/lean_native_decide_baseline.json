@@ -1,0 +1,10 @@
+{
+ "native_decide": 20,
+ "per_file": {
+  "lean/TritFormal/BalancedCodec.lean": 3,
+  "lean/TritFormal/TriPlaneBinary.lean": 2,
+  "lean/TritFormal/TriPlaneBool.lean": 9,
+  "lean/TritFormal/TriPlaneShape.lean": 3,
+  "lean/TritFormal/TriPlaneWord.lean": 3
+ }
+}
