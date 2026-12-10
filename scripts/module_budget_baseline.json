@@ -4007,6 +4007,10 @@
       "lines": 106
     },
     {
+      "file": "crates/trit-ir/examples/ir_vectors.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-ir/examples/tspec_check.rs",
       "lines": 31
     },

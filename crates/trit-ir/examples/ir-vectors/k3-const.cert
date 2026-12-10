@@ -1,0 +1,13 @@
+# trit-ir-cert 1
+algebra k3
+vars a b
+nodes 7
+0 var a
+1 const 2
+2 and 0 1
+3 var b
+4 const 0
+5 and 3 4
+6 or 2 5
+root 6
+truth 012012012

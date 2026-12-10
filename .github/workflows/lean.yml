@@ -87,3 +87,10 @@ jobs:
           test: "false"
           lint: "false"
           use-mathlib-cache: "false"
+
+      # IR 证书的独立锚点：Rust 检查器复核过的真值串，Lean 只从证书文本独立重算一遍，
+      # 两侧输出必须逐字一致。单份/批量/清单的判定在 crates/trit-cli/tests/ 里；
+      # 这里补的是「两套实现不许一起错」。
+      - name: Verify IR certificates against the Lean anchor
+        if: steps.scope.outputs.relevant == 'true'
+        run: python3 scripts/ir_align.py
