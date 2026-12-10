@@ -334,7 +334,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `allMasks_eq_map_maskBits` / `maskBits_inj` / `maskBits_surjective` / `signedCandidate_bijective` | **factoradic 反排名是精确的字典序枚举，掩码编号与 `allMasks` 逐位对齐，`signedCandidate` 把 `0..n!·2^n-1` 双射到 `signedOrbit`**：`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列；`allMasks_eq_map_maskBits` 把数值掩码的位模式对齐到递归 `allMasks`，`maskBits_inj` / `maskBits_surjective` 给出界内掩码与布尔表的双射；`signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))` 及其 `bijective` 把 Rust 的编号路径完整接回候选表 | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序与 rank 往返 + 0..=12 行掩码递归枚举 + 0..=6 行符号编号往返；满射计数带 `Classical.choice`，可执行路径不带 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
-| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `layerwise_argmin_is_global_min` / `exists_global_minimum` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链；`ChoicesOf` / `LayerwiseArgmin` 把任意完整路径与逐层 argmin 分开，`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意 `ChoicesOf` 路径严格击败，`exists_layerwise_argmin` / `exists_global_minimum` 证前提对任意非空等长层栈可构造；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
 | WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
 | WSPBudgetPair | `walk_contract` ★ / `walk_bounds` / `walk_short_fails` / `walk_complete` | **两条预算的联合契约**：内部节点带本层候选数当扫描代价、叶子零代价，DFS 同时扣节点与扫描；成功 ⇔ 两条预算都不低于树的总量且返回的键表恰为全部叶子键；成功自带两条预算证书，任一不足只能报错，两够必成功 | `MAX_SEARCH_NODES` + `MAX_SCAN_WORK` 的语义（`canonicalize` 的 `stats.nodes` / `stats.scanned`），Rust 锚点 `bounded_success_returns_the_unbounded_result` |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
@@ -710,22 +710,30 @@ inductive KeyLt : List Int → List Int → Prop
 首层相等交给 `append_same_left` 转成后缀比较、首层更大由 `append_of_length_eq` 得到
 整键更大再与假设冲突。
 
-`SearchOk` 的“本层 argmin”也不再是凭空假设：`exists_argmin` 证非空、等长的候选键表
-里必存在一个不被任何键严格击败的元素（`KeyLt.trans` 用来把“更小”串起来），
-`searchOk_singleton` 把它接成 `SearchOk` 实例——所以逐层最小键过滤永远不会把一层
-剪空，argmin 叶子总是存在。
+但 `SearchOk` 只固定了一条替代链。`ChoicesOf` 把“任意一条完整路径（每层各选一个
+候选）”单独定义，`LayerwiseArgmin` 定义逐层 argmin，`LayerwiseArgmin.toSearchOk`
+说明后者是前者的特例。`layerwise_argmin_is_global_min` 对**任意** `ChoicesOf` 路径
+证明 `¬ KeyLt (concatKeys alt) (concatKeys chosen)`——这才是“搜索返回全局最小元”的
+完整抽象表述，归纳仍是首层更小 / 相等 / 更大三条岔路。
 
-边界：这是键拼接的序这一层，不是“`canonicalize` 输出全局最小元”的定理。Rust
-`layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32` 位模式与 `resid`，Lean 模型不含
-f32（它们同样是每层定长尾部，不参与这条论证）；置换这一半已由下一节的
-`perm_reachable_by_adjacent_swaps` 覆盖，候选表的计数由 `signedOrbit_len` 覆盖，
-未建模的是编号与候选的具体对应函数（编号只是遍历顺序，不承载数学内容）；
-首行预筛已由 `first_row_filter_excludes_candidate` 覆盖，层内下界已由
-`layer_lower_bound_excludes_candidate` 覆盖（前提里的“`lb` 是下界”由
-`exists_layer_lower_bound` 供给，不再算缺口）；
-`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
-形状，Rust `search` 的兄弟去重已由 §7 覆盖；预算的契约由下一节的 `WSPBudget` /
-`WSPBudgetPair` 覆盖——预算只决定报错还是返回，任何成功返回都仍然是同一个精确最小元。
+`LayerwiseArgmin` 的前提也不再是凭空假设：`exists_argmin` 证非空、等长的候选键表
+里必存在一个不被任何键严格击败的元素（`KeyLt.trans` 用来把“更小”串起来），
+`searchOk_singleton` 把它接成单层 `SearchOk` 实例；`exists_layerwise_argmin` 沿层数
+递归，每层用一次 `exists_argmin`，构造出任意深度的整条链；`exists_global_minimum`
+再把存在性与全局最小性合成一条定理：**任意非空、等长的层栈都有一个逐层 argmin，
+且不被任何完整路径严格击败**。公理面 `[propext, Quot.sound]`，无
+`Classical.choice`、无 `sorry`。
+
+边界：抽象搜索层已经证到“逐层 argmin = 全局最小”，但这不是 Rust `canonicalize`
+的端到端 refinement 定理。Rust `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32`
+位模式与 `resid`，Lean 模型不含 f32（它们同样是每层定长尾部，不参与这条论证）；
+置换这一半由 §6.5.2 覆盖，候选编号与 `(置换, 掩码)` 的对应由 §6.5.4 的
+`signedCandidate_bijective` 覆盖；首行预筛、层内下界、兄弟去重分别由
+`first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` /
+`dedupBySub_lower_bound` 覆盖；预算的契约由下一节的 `WSPBudget` / `WSPBudgetPair`
+覆盖——预算只决定报错还是返回，任何成功返回都仍是同一个精确最小元。仍未建模的是
+Rust `search` 的具体状态转移、`layer_choices` 的候选数到节点代价的映射，以及
+`choices_at_min_layer_key` 的首行预筛实现——这些由 Rust 侧锚点测试盯着。
 
 兄弟去重（`search` 里的 `deduped`）现在也有模型：`dedupBySub sub l` 按“子树键”
 `sub` 的首次出现保留一个代表；`mem_dedupBySub` 证去重结果是原表的子表，

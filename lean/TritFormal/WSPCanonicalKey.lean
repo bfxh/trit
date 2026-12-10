@@ -23,22 +23,29 @@ trit-formal / WSPCanonicalKey.lean
   `searchOk_singleton` 用它把“本层 argmin”从假设变成可构造——过滤不会剪空一层；
 - `levelwise_argmin_not_beaten`：把单步过滤抬到**整条 DFS 链**——只要每层取到该层
   最小层键，拼出的整键就不会被任何“每层各选一个候选”的组合严格击败；
+- `ChoicesOf` / `LayerwiseArgmin`：把“任意一条完整路径”和“逐层 argmin”分开定义，
+  `LayerwiseArgmin.toSearchOk` 说明后者是前者的特例；
+- `layerwise_argmin_is_global_min`：对**任意** `ChoicesOf` 路径，逐层 argmin 的拼接
+  都不被严格击败——这是“搜索返回全局最小元”在抽象搜索层的完整表述；
+- `exists_layerwise_argmin` / `exists_global_minimum`：非空、等长的层栈一定能构造出
+  逐层 argmin，因此上面的全局最小性不是空前提；
 - `layer_filter_excludes_candidate`：把上面两条接到过滤这一步；
 - `equal_length_is_necessary`：等长前提不能去掉，否则命题为假（反例）。
 
 边界，不夸大：
 
-- 这是**键拼接的序**这一层的定理，不是“`canonicalize` 输出全局最小元”的定理；
+- 抽象搜索层已经证到“逐层 argmin = 全局最小”；但这不是“Rust `canonicalize` 输出
+  全局最小元”的端到端 refinement 定理；
 - Rust 的 `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32` 位模式与 `resid` 标记，
   Lean 模型不含 f32，本文件只用“每层键等长 + 逐层拼接”这一结构；
 - 保长性质对单个原语成立、且经 `KeyLengthShape.trans` 可沿任意有限步复合；但
   “Rust 的 `signed_permutation_layer` 每个候选都是这些原语的有限复合”这一步是
   代码结构事实，未在 Lean 里对 Rust 实现建模；
-- 搜索的其余部分——兄弟去重、层内下界、`MAX_SEARCH_NODES` / `MAX_SCAN_WORK` 预算
-  ——在 Lean 侧仍无证明；`levelwise_argmin_not_beaten` 覆盖的是“逐层 min 的乘积”
-  这一抽象形状，Rust `search` 的节点去重与预算截断没有建模；`exists_argmin` 证的是
-  argmin 存在，“Rust 的 `choices_at_min_layer_key` 恰好返回整个并列集”由 Rust 侧
-  锚点测试覆盖，不是 Lean 结论。
+- 兄弟去重由 `dedupBySub_lower_bound` 覆盖；层内下界由 `exists_layer_lower_bound` /
+  `layer_lower_bound_excludes_full_key` 覆盖；节点 / 扫描预算的抽象燃料契约由
+  `WSPBudget.walk_contract` 覆盖。仍未建模的是 Rust `search` 的具体状态转移、
+  `layer_choices` 的候选数到节点代价的映射，以及 `choices_at_min_layer_key` 的首行
+  预筛实现细节——这些由 Rust 侧锚点测试盯着，不是 Lean 结论。
 -/
 
 import TritFormal.WSPGaugeDsl
@@ -447,6 +454,30 @@ inductive SearchOk : List (List (List Int)) → List (List Int) → List (List I
       SearchOk levels cs as →
       SearchOk (level :: levels) (c :: cs) (a :: as)
 
+/-- 每一层各选一个候选键，长度与层数一致。这是“任意一条完整搜索路径”的抽象。 -/
+inductive ChoicesOf : List (List (List Int)) → List (List Int) → Prop
+  /-- 空树。 -/
+  | nil : ChoicesOf [] []
+  /-- 本层任取一个候选，其余层递归。 -/
+  | cons (level : List (List Int)) (levels : List (List (List Int)))
+      (k : List Int) (ks : List (List Int)) :
+      k ∈ level → ChoicesOf levels ks → ChoicesOf (level :: levels) (k :: ks)
+
+/-- 逐层 argmin：每层候选等长，`c` 是本层最小键，其余层递归。
+与 `SearchOk` 的区别是这里不预置“替代路径”，而是让全局最小性对**任意**
+`ChoicesOf` 路径成立。 -/
+inductive LayerwiseArgmin : List (List (List Int)) → List (List Int) → Prop
+  /-- 空树。 -/
+  | nil : LayerwiseArgmin [] []
+  /-- 逐层推进：本层候选等长、`c` 是 argmin，其余层递归。 -/
+  | cons (level : List (List Int)) (levels : List (List (List Int)))
+      (c : List Int) (cs : List (List Int)) :
+      (∀ k ∈ level, ∀ k' ∈ level, k.length = k'.length) →
+      c ∈ level →
+      (∀ k ∈ level, ¬ KeyLt k c) →
+      LayerwiseArgmin levels cs →
+      LayerwiseArgmin (level :: levels) (c :: cs)
+
 /-- **整条 DFS 链**：只要每层都取到该层的最小层键，拼出的整键就不会被任何“每层
 各选一个候选”的组合严格击败。单步版是 `layer_filter_excludes_candidate`，这里沿
 层数归纳：首层更小直接违背 argmin；首层相等则先后完全由后缀决定，交给归纳假设；
@@ -466,6 +497,41 @@ theorem levelwise_argmin_not_beaten {levels : List (List (List Int))}
       · rw [heq] at hlt
         exact ih ((KeyLt.append_same_left c).mp hlt)
       · exact KeyLt.asymm (KeyLt.append_of_length_eq hac (hlen c hc a ha) _ _) hlt
+
+/-- 逐层 argmin 是 `SearchOk` 的特例（把“替代路径”取成同一条链）。 -/
+theorem LayerwiseArgmin.toSearchOk {levels : List (List (List Int))}
+    {chosen : List (List Int)} (h : LayerwiseArgmin levels chosen) :
+    SearchOk levels chosen chosen := by
+  induction h with
+  | nil => exact SearchOk.nil
+  | cons level levels c cs hlen hc hmin _ ih =>
+      exact SearchOk.cons level levels c cs c cs hlen hc hc hmin ih
+
+/-- **抽象搜索的全局最小性**：若每层都取本层 argmin，则拼出的整键不会被
+**任意**一条完整路径（每层各选一个候选）严格击败。`levelwise_argmin_not_beaten`
+只对一条预先给定的替代链成立；这里把替代链量化掉，才对应“搜索返回全局最小元”
+这句话。 -/
+theorem layerwise_argmin_is_global_min {levels : List (List (List Int))}
+    {chosen : List (List Int)} (h : LayerwiseArgmin levels chosen) :
+    ∀ alt, ChoicesOf levels alt → ¬ KeyLt (concatKeys alt) (concatKeys chosen) := by
+  induction h with
+  | nil =>
+      intro alt halt
+      cases halt with
+      | nil =>
+          intro hlt
+          cases hlt
+  | cons level levels c cs hlen hc hmin _ ih =>
+      intro alt halt
+      cases halt with
+      | cons level' levels' a as ha htail =>
+          intro hlt
+          change KeyLt (a ++ concatKeys as) (c ++ concatKeys cs) at hlt
+          rcases KeyLt.trichotomy (hlen a ha c hc) with hca | heq | hac
+          · exact hmin a ha hca
+          · rw [heq] at hlt
+            exact ih as htail ((KeyLt.append_same_left c).mp hlt)
+          · exact KeyLt.asymm (KeyLt.append_of_length_eq hac (hlen c hc a ha) _ _) hlt
 
 /-! ## 6. 层内过滤不会把整层剪空 -/
 
@@ -512,6 +578,42 @@ theorem searchOk_singleton {keys : List (List Int)} (hne : keys ≠ [])
     ∃ c, c ∈ keys ∧ SearchOk [keys] [c] [c] := by
   obtain ⟨m, hm, hmin⟩ := exists_argmin keys hne hlen
   exact ⟨m, hm, SearchOk.cons keys [] m [] m [] hlen hm hm hmin SearchOk.nil⟩
+
+/-- **任意深度都能构造逐层 argmin**：每层非空且层内候选等长时，逐层取
+`exists_argmin` 就得到一条 `LayerwiseArgmin` 链。 -/
+theorem exists_layerwise_argmin (levels : List (List (List Int)))
+    (hne : ∀ level ∈ levels, level ≠ [])
+    (hlen : ∀ level ∈ levels, ∀ k ∈ level, ∀ k' ∈ level,
+      k.length = k'.length) :
+    ∃ chosen, LayerwiseArgmin levels chosen := by
+  induction levels with
+  | nil => exact ⟨[], LayerwiseArgmin.nil⟩
+  | cons level levels ih =>
+      have hlevel : level ≠ [] := hne level (by simp)
+      obtain ⟨c, hc, hmin⟩ := exists_argmin level hlevel (by
+        intro k hk k' hk'
+        exact hlen level (by simp) k hk k' hk')
+      obtain ⟨cs, hcs⟩ := ih
+        (by intro l hl; exact hne l (List.mem_cons_of_mem level hl))
+        (by
+          intro l hl k hk k' hk'
+          exact hlen l (List.mem_cons_of_mem level hl) k hk k' hk')
+      exact ⟨c :: cs, LayerwiseArgmin.cons level levels c cs
+        (by intro k hk k' hk'; exact hlen level (by simp) k hk k' hk')
+        hc hmin hcs⟩
+
+/-- **抽象搜索层的最小元存在且全局最小**：非空、等长的层栈必有一条逐层
+argmin 链，且它不被任何完整路径严格击败。这是 `canonicalize` 逐层过滤的
+抽象正确性；具体 `Net`、f32 尾部与预算截断仍在模型外。 -/
+theorem exists_global_minimum (levels : List (List (List Int)))
+    (hne : ∀ level ∈ levels, level ≠ [])
+    (hlen : ∀ level ∈ levels, ∀ k ∈ level, ∀ k' ∈ level,
+      k.length = k'.length) :
+    ∃ chosen, LayerwiseArgmin levels chosen ∧
+      ∀ alt, ChoicesOf levels alt →
+        ¬ KeyLt (concatKeys alt) (concatKeys chosen) := by
+  obtain ⟨chosen, hchosen⟩ := exists_layerwise_argmin levels hne hlen
+  exact ⟨chosen, hchosen, layerwise_argmin_is_global_min hchosen⟩
 
 /-- 枚举出的 argmin 就是层内下界：`min_layer_key` 的前提是候选非空、等长，
 所以 Rust 侧那个"下界"确实是 `IsLayerLowerBound`。 -/

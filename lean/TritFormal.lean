@@ -174,12 +174,17 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 说明等长前提不能去掉。等长前提本身也已证：`KeyLengthShape` 加四条 `*_keyShape`
 （换位 / 取反保行长之和与偏置长度），`exists_argmin` 证非空等长候选表必有 argmin，
 `levelwise_argmin_not_beaten` 把结论沿层数归纳到整条 DFS 链。
+`ChoicesOf` / `LayerwiseArgmin` 把“任意一条完整路径”与“逐层 argmin”分开定义，
+`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意完整路径严格击败，
+`exists_layerwise_argmin` / `exists_global_minimum` 证这一前提对任意非空等长层栈
+都可构造——抽象搜索层的“逐层 argmin = 全局最小”已经闭合。
 `layerKey_row_decomp` + `first_row_filter_excludes_candidate` 把同一序论证下推到首行：
 同层同形状、首行行键严格更大的候选整条层键也严格更大，这就是 Rust 预筛
-（按首行行号 × 符号位查表）的依据。公理面 `[propext]`
-（长度、反例与序引理另有 `Quot.sound`），无 `Classical.choice`。边界：这是键拼接的
-序这一层，不是“`canonicalize` 输出全局最小元”的定理；Rust `layer_key` 的
-`scale` / `bias_f32` / `resid` 段不在模型内，兄弟去重与两条预算在 Lean 侧无证明。
+（按首行行号 × 符号位查表）的依据。公理面无 `Classical.choice`；新增全局最小性
+为 `[propext, Quot.sound]`。边界：这不是 Rust `canonicalize` 的端到端 refinement
+定理；`layer_key` 的 `scale` / `bias_f32` / `resid` 段不在模型内，兄弟去重与层内
+下界已由 `dedupBySub_lower_bound` / `exists_layer_lower_bound` 覆盖，但 `search`
+的具体状态转移、`layer_choices` 的代价映射与首行预筛实现仍由 Rust 锚点盯着。
 `TritFormal.WSPLogicXor` 是第二个 L-C/L-D 案例：`WSP.lean` 的 `xorNet`（2-bit parity）
 在四个布尔输入上 = 2 状态 DFA，并带 hidden→state 与 2 单元 × 三值干预锚点。
 它是独立夹具，不是 `benchmarks/wsp-internal-logic` 的编译 parity 网络。

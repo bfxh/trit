@@ -777,9 +777,13 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 这说明局部行键 + 出边列不足以做全局规范形，必须像 `canonicalize` 一样枚举整个
 轨道，或显式商掉退化单元。
 
-边界：`canonicalize` 是 Rust 侧的有界暴力枚举，Lean 侧只有固定三层网的
-`normalizeRule` 和 `canonical-net` 读数锚点，**没有“输出 = 全局最小元”的定理**；
-逐层过滤用的那条论证已单独抬成定理（见下段），但它只是键拼接的序这一层。任一隐藏层
+边界：`canonicalize` 是 Rust 侧的有界暴力枚举。Lean 侧现在已有**抽象搜索层的
+全局最小性**：`ChoicesOf` 定义任意完整路径，`LayerwiseArgmin` 定义逐层 argmin，
+`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任何完整路径严格击败，
+`exists_global_minimum` 证任意非空等长层栈都能构造出这样一条链（公理面
+`[propext, Quot.sound]`，无 choice）。但它仍不是 Rust `canonicalize` 的端到端
+refinement 定理：`Net` 的具体状态转移、`layer_key` 的 f32 尾部、`layer_choices`
+的候选数到节点代价映射与预算截断不在模型内。任一隐藏层
 的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
 过滤累计扫描超过 `64_000_000` 的网络会被拒绝。全轨道总候选数可以超过
 `12_000_000`，例如 7+3、7+6 和 7+7 隐藏层；总乘积本身不是拒绝条件。
@@ -855,9 +859,12 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 也不在 kept 里；夹具里预筛确实丢掉过候选（非空断言），对应 Lean
 `CanonicalKey.first_row_filter_excludes_candidate`（`layerKey_row_decomp` 把层键拆成
 `rows :: cols :: 首行 ++ 其余`）。
-不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
+不夸大的部分：抽象搜索层的“逐层 argmin = 全局最小”已由
+`LayerwiseArgmin` / `layerwise_argmin_is_global_min` / `exists_global_minimum`
+证明；但这不是 Rust `canonicalize` 的端到端 refinement 定理——`layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
-尾部，不参与这条论证）；保长性质对单条原语成立且可复合；置换这一半另由
+尾部，不参与这条论证），`search` 的状态转移、`layer_choices` 的代价映射与预算截断
+也未建模；保长性质对单条原语成立且可复合；置换这一半另由
 `lean/TritFormal/WSPGaugePerm.lean` 的 `perm_reachable_by_adjacent_swaps` 覆盖——
 任意 `List.Perm` 都是有限个 `swapTwoAt` 的复合，对应 `signed_permutation_rules` 的
 换位部分；候选表的规模也落在同一文件：`inserts` / `permsOf` 用插入法枚举排列、
@@ -1106,8 +1113,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   重复隐藏行（seed 20）和全零隐藏行（seed 25）上失败。新增 `gauge::canonicalize`
   对隐藏层全轨道做有界枚举，按序列化键取最小元，固定三层网、16 个随机小网和
   seed 20 / 25 都通过精确不变性；单层候选数上限 `12_000_000`、搜索节点上限
-  `500_000`、各层过滤累计扫描上限 `64_000_000`，超限报错；Lean 侧已证逐层过滤用的
-  键前缀单调性（`WSPCanonicalKey`），但没有“输出 = 全局最小元”的定理。逐层最小层键
+  `500_000`、各层过滤累计扫描上限 `64_000_000`，超限报错；Lean 侧已证抽象搜索层的
+  全局最小性（`ChoicesOf` / `LayerwiseArgmin` / `layerwise_argmin_is_global_min` /
+  `exists_global_minimum`，公理面 `[propext, Quot.sound]`，无 `Classical.choice`），
+  但没有 Rust `canonicalize` 的端到端 refinement 定理。逐层最小层键
   过滤之后，7 行单隐层的 `645_120` 个候选、7+3 / 7+6 / 7+7
   隐藏层（总候选乘积 `30_965_760` / `29_727_129_600` / `416_179_814_400`）都已
   在节点预算内完成，`expanded` 分别为 `7` / `13` / `9`。过滤靠“全局键以逐层键为
@@ -1116,7 +1125,8 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `CanonicalKey.layer_filter_excludes_candidate`（公理面 `[propext]`，无
   `Classical.choice`），层键等长前提也已由 `KeyLengthShape` 加四条 `*_keyShape`
   （换位 / 取反保行长之和与偏置长度）从模型内部给出、可经 `KeyLengthShape.trans`
-  复合；但 Lean 仍没有“输出 = 全局最小元”的定理；置换这一半已由
+  复合；`layer_choices` 的代价映射、`search` 的具体状态转移与预算截断仍未建模；
+  置换这一半已由
   `WSPGaugePerm.perm_reachable_by_adjacent_swaps` 证（任意 `List.Perm` = 相邻换位
   复合），轨道规模由 `WSPGaugePerm.signedOrbit_len` 证成 `n! · 2^n`（`permsOf_len`
   / `allMasks_len` 分别数出 `n!` 与 `2^n`），成员关系双向（`mem_permsOf` /

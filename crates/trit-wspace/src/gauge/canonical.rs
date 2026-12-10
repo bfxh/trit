@@ -627,6 +627,31 @@ mod tests {
     }
 
     #[test]
+    fn signed_permutation_cursor_matches_index_at_seven_rows() {
+        // `for_each_signed_permutation` 是生产过滤用的游标，`signed_permutation_at`
+        // 是展开阶段按 kept 编号复原的随机访问。7 行有 645_120 个候选，不整层
+        // 物化：边枚举边逐位比对，避免测试自己占几十 MB。
+        for rows in 0..=7usize {
+            let count = signed_permutation_count(rows).unwrap();
+            let mut visited = 0usize;
+            for_each_signed_permutation(rows, |index, perm, signs| {
+                assert_eq!(index, visited, "rows={rows} 的编号应连续");
+                let (expected_perm, expected_signs) = signed_permutation_at(rows, index);
+                assert_eq!(perm, expected_perm.as_slice(), "rows={rows} index={index}");
+                assert_eq!(
+                    signs,
+                    expected_signs.as_slice(),
+                    "rows={rows} index={index}"
+                );
+                visited += 1;
+                Ok(())
+            })
+            .unwrap();
+            assert_eq!(visited, count, "rows={rows} 应枚举完整轨道");
+        }
+    }
+
+    #[test]
     fn prefix_pruning_matches_exhaustive_search_and_actually_prunes() {
         let mut total_pruned = 0;
         for seed in 0u64..16 {

@@ -538,19 +538,26 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layer_filter_excludes_swapRowsAtAdj` 就是不需要外部假设的过滤版本。
   再往上是整条 DFS 链：`KeyLt.asymm` / `KeyLt.trichotomy` 之后，
   `levelwise_argmin_not_beaten` 用 `SearchOk` 把“每层取 argmin”描述成归纳结构，
-  证明逐层取最小层键拼出的键不会被任何组合严格击败；`exists_argmin` /
-  `searchOk_singleton` 进一步证 argmin 必存在，所以逐层过滤不会剪空一层。
+  证明逐层取最小层键拼出的键不会被给定的替代链严格击败。`SearchOk` 只固定一条
+  替代链；`ChoicesOf` 把“任意完整路径（每层各选一个候选）”单独定义，
+  `LayerwiseArgmin` 定义逐层 argmin，`LayerwiseArgmin.toSearchOk` 说明后者是前者的
+  特例，`layerwise_argmin_is_global_min` 对**任意** `ChoicesOf` 路径证明逐层 argmin
+  的拼接不被严格击败——这是“搜索返回全局最小元”的完整抽象表述。
+  `exists_argmin` / `searchOk_singleton` 证 argmin 必存在，所以逐层过滤不会剪空
+  一层；`exists_layerwise_argmin` 沿层数递归构造整条链，`exists_global_minimum`
+  把存在性与全局最小性合成一条定理：任意非空、等长的层栈都有逐层 argmin，且不被
+  任何完整路径严格击败。
   同一论证也下推到首行：`layerKey_row_decomp` 把层键拆成 `rows :: cols :: 首行 ++ 其余`，
   `first_row_filter_excludes_candidate` 说明同层同形状、首行行键严格更大的候选整条
   层键也严格更大——Rust `choices_at_min_layer_key` 的“首行行号 × 符号位”查表预筛
   由此有了 Lean 依据（原本它是算法里唯一没有模型支撑的剪枝）。
-  公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
-  `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
-  输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
-  `resid` 不在 Lean 模型内；不过对 `normalize` 之后的普通网这三段是**逐位恒定**的
-  尾部（scale 全 1.0、`bias_f32` 为空、`resid` 假），`KeyLt.append_same_right`
-  于是证明“等长键拼上同一个后缀不改变序”，即比较完全由三值权重 + 三值偏置前缀
-  决定，模型忽略尾部不丢判别力；Rust 锚点
+  公理面无 `Classical.choice`、无 `sorry`（新增全局最小性为
+  `[propext, Quot.sound]`）。抽象搜索层已经证到“逐层 argmin = 全局最小”，但这不是
+  Rust `canonicalize` 的端到端 refinement 定理：Rust `layer_key` 里 `scale` 的 f32
+  位模式、`bias_f32` 与 `resid` 不在 Lean 模型内；不过对 `normalize` 之后的普通网
+  这三段是**逐位恒定**的尾部（scale 全 1.0、`bias_f32` 为空、`resid` 假），
+  `KeyLt.append_same_right` 于是证明“等长键拼上同一个后缀不改变序”，即比较完全由
+  三值权重 + 三值偏置前缀决定，模型忽略尾部不丢判别力；Rust 锚点
   `layer_key_tail_is_constant_for_normalized_networks` 核对这个前提。带非空
   `bias_f32` 的网仍是边界：尾部会随行置换移动，键的并列由它决定。置换这一半已由
   `WSPGaugePerm` 的
