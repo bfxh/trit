@@ -503,7 +503,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   时 `expanded = 2`、`deduped = 40_319`、`1.37 s`，列不对称时 `expanded = 561`、
   `deduped = 39_760`、`1.37 s`——瓶颈是根层扫 `10_321_920` 个候选，不是展开。
   生产预算下的验收锚点是 `canonicalize_accepts_degenerate_eight_hidden_rows_under_budgets`
-  （release `1.38 s`；debug `13.8 s` 故标 `#[ignore]`）。所以 8 行保留在界内、
+  （release `1.38 s`；debug `13.8 s` 故标 `#[ignore]`）。同一轨道的验收锚点是
+  `canonical_form_is_orbit_invariant_at_eight_rows`（release `1.18 s`）：规范网
+  再规范不动，换位 + 取反 + 改 scale 后仍落到同一规范网。所以 8 行保留在界内、
   接受约 1.4 秒，不做按层内容的缓存。枚举阶段按“同内容行”去重
   也不成立——换行会同时换
   下一层对应列，本层相同但整网不同（`identical_hidden_rows_still_need_their_own_subtree`；

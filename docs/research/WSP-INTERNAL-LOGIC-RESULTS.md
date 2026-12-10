@@ -795,7 +795,9 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 个候选扫一遍（`scanned = 10_321_920`），不是展开。生产预算下的验收锚点是
 `canonicalize_accepts_degenerate_eight_hidden_rows_under_budgets`（release `1.38 s`，
 debug `13.8 s` 故标 `#[ignore]`）：`scanned <= MAX_SCAN_WORK`、`expanded <
-MAX_SEARCH_NODES`、`deduped > 0`、规则重放逐位一致。结论：**保留 8 行在界内，接受约
+MAX_SEARCH_NODES`、`deduped > 0`、规则重放逐位一致。同一轨道的验收锚点是
+`canonical_form_is_orbit_invariant_at_eight_rows`（release `1.18 s`）：8 行规范网
+再规范一次不动，且换位 + 取反 + 改 scale 之后的网仍落到逐位相同的规范网。结论：**保留 8 行在界内，接受约
 1.4 秒**；按层内容作纯函数缓存的收益只在“同一层内容被多个父节点重复访问”时出现，
 而这只在更深的退化网里可能发生，当前不做。随机 8 行仍为 `167..=328 ms`。
 

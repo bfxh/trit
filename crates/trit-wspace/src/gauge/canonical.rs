@@ -1628,6 +1628,36 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "manual eight-row orbit check; about 4 s in release"]
+    fn canonical_form_is_orbit_invariant_at_eight_rows() {
+        // 生产刚放开的 8 行网：同一 gauge 轨道必须落到逐位相同的最小代表，
+        // 且规范形幂等。小网的同类断言在 `canonicalize_is_invariant_*` 里，
+        // 这里只把它抬到 10_321_920 个候选的规模上跑一遍。
+        let base = Net::random(&[3, 8, 2], 0).unwrap();
+        let canonical = canonicalize(&base).unwrap();
+
+        let again = canonicalize(&canonical).unwrap();
+        assert_eq!(again, canonical, "8 行规范网应幂等");
+
+        let mut moved = base.clone();
+        for rule in [
+            GaugeRule::SwapAdjacentRow { layer: 0, row: 2 },
+            GaugeRule::NegateRow { layer: 0, row: 5 },
+            GaugeRule::SetScale {
+                layer: 0,
+                row: 1,
+                value: 2.5,
+            },
+            GaugeRule::SwapAdjacentRow { layer: 0, row: 6 },
+        ] {
+            rule.apply(&mut moved).unwrap();
+        }
+        assert_ne!(moved, base, "变换应实际改变表示");
+        let other = canonicalize(&moved).unwrap();
+        assert_eq!(other, canonical, "同一 gauge 轨道应落到逐位相同的最小代表");
+    }
+
+    #[test]
     #[ignore = "manual eight-row single-layer measurement; bypasses per-layer candidate cap"]
     fn measure_eight_hidden_rows() {
         // 惰性编号让 8 行层（10_321_920 个候选）不再需要物化，这里测它是否
