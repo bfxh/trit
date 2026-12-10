@@ -5,17 +5,11 @@ use serde_json::Value;
 
 use super::int::{mul, parse_i128_field, term_from_json, terms_from_json, to_rat};
 use super::report;
+use super::report::Note;
 use super::source::parse_source;
-use crate::output::Format;
 
 /// `--check` 的 `Z` 分支：重算两侧（同样先交叉相乘），逐项比对证书里的展开表。
-pub(crate) fn check_z(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
+pub(crate) fn check_z(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) -> Result<Note> {
     let lhs_rat = to_rat(&parse_source(lhs_src)?);
     let rhs_rat = to_rat(&parse_source(rhs_src)?);
     let lhs = mul(lhs_rat.num, rhs_rat.den);
@@ -62,5 +56,5 @@ pub(crate) fn check_z(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(checked, "z", None, format)
+    report(checked, "z", None)
 }

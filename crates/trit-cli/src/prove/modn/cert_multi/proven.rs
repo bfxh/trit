@@ -5,17 +5,11 @@ use super::super::multi::parallel::judge_all;
 use super::super::table::{parse_table, terms_table};
 use super::moduli::{moduli_at, tables_at};
 use super::tail;
-use crate::output::Format;
+use crate::prove::report::Note;
 use anyhow::{Result, bail};
 use serde_json::Value;
 
-pub(super) fn check(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
+pub(super) fn check(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) -> Result<Note> {
     if verdict != "proven" {
         bail!("证书结论 {verdict:?} 没有可复核的证明");
     }
@@ -49,5 +43,5 @@ pub(super) fn check(
             bail!("证书里模 {} 的展开表与复算结果不一致", moduli[index]);
         }
     }
-    tail::report_proven(lhs_src, rhs_src, &moduli, certificate, format)
+    tail::report_proven(lhs_src, rhs_src, &moduli, certificate)
 }

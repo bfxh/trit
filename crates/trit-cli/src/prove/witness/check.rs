@@ -9,8 +9,8 @@ use super::Witness;
 use super::eval;
 use super::point::{point_from_json, render_point};
 use super::scan::{self, Outcome};
-use crate::output::Format;
 use crate::prove::PExpr;
+use crate::prove::report::Note;
 use crate::prove::source::parse_source;
 
 pub(crate) fn check_witness(
@@ -18,19 +18,18 @@ pub(crate) fn check_witness(
     lhs_src: &str,
     rhs_src: &str,
     verdict: &str,
-    format: Format,
-) -> Result<()> {
+) -> Result<Note> {
     let lhs = parse_source(lhs_src)?;
     let rhs = parse_source(rhs_src)?;
     match verdict {
-        "refuted" => check_refuted(value, &lhs, &rhs, format),
-        "proven" => check_grid(value, &lhs, &rhs, format),
+        "refuted" => check_refuted(value, &lhs, &rhs),
+        "proven" => check_grid(value, &lhs, &rhs),
         other => bail!("赋值证书结论 {other:?} 既不是反例也不是完备网格"),
     }
 }
 
 /// 反例只要代入能复算就行——这一层不信任「当初怎么找到这个点」。
-fn check_refuted(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result<()> {
+fn check_refuted(value: &Value, lhs: &PExpr, rhs: &PExpr) -> Result<Note> {
     let point = point_from_json(&value["counterexample"]["point"])?;
     let left = eval(lhs, &point).context("代入左侧失败（溢出）")?;
     let right = eval(rhs, &point).context("代入右侧失败（溢出）")?;
@@ -48,12 +47,12 @@ fn check_refuted(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Res
         bail!("证书里的数值与复算结果不一致：左 = {left}，右 = {right}");
     }
     let shown = format!("整数赋值（x={}, y={}, z={}）", point[0], point[1], point[2]);
-    report(Ok("refuted"), &shown, None, format)
+    report(Ok("refuted"), &shown, None)
 }
 
 /// 完备网格的证书不记「谁来算」，只记次数和点数。次数先从源码重算一遍再比对：
 /// 否则把次数改小、把网格改短，就能让一个不恒等的式子过审。
-fn check_grid(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result<()> {
+fn check_grid(value: &Value, lhs: &PExpr, rhs: &PExpr) -> Result<Note> {
     let certificate = &value["certificate"];
     let recorded = degs_from_json(&certificate["degs"])?;
     let points = usize::try_from(certificate["points"].as_u64().context("证书缺少 points")?)?;
@@ -62,7 +61,7 @@ fn check_grid(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result
         bail!("证书里的次数 {recorded:?} 与复算出的上界 {truth:?} 不一致");
     }
     match scan::rerun(lhs, rhs, &truth, points) {
-        Some(Outcome::Proved { .. }) => report(Ok("proven"), "witness", None, format),
+        Some(Outcome::Proved { .. }) => report(Ok("proven"), "witness", None),
         Some(Outcome::Refuted(found)) => {
             bail!("证书声称网格穷举过，但点 {:?} 上两侧不等", found.point)
         }

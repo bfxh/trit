@@ -1,16 +1,16 @@
-//! `dpll` 的不变量测试：残基表形状、换号、单位子句插拔、组件变量去重与排序。`trit-count` 的
-//! 穷举对拍（`tests/cnf_fuzz.rs`）跑得慢，这些断言负责在毫秒内把结构性问题钉住。
+//! `dpll` 的不变量测试：残基表形状、换号、单位子句插拔、组件变量去重与排序。穷举对拍
+//! （`tests/cnf_fuzz.rs`）跑得慢，这些断言负责在毫秒内把结构性问题钉住。
 
 use super::components::union;
+use super::scratch::Scratch;
 use super::*;
 
 mod components;
 
 /// 表格不变量：第 0 段永远是占位空段、`starts` 末位哨兵等于文字总数、真实段按字典序有序。
 ///
-/// 这条不是装饰：扁平化第一版就是 `sort()` 重建表时少写了一个 0，第一条真实子句被当成
-/// 占位丢掉，症状是计数偏大 —— 靠 `cnf_fuzz` 的穷举对拍才发现。把不变量在这里直接钉住，
-/// 下次不必等对拍跑完才报红。
+/// 这条不是装饰：扁平化第一版就是 `sort()` 重建表时少写了一个 0，第一条真实子句被当成占位丢掉，
+/// 症状是计数偏大 —— 靠 `cnf_fuzz` 的穷举对拍才发现。把不变量在这里直接钉住，下次不必等对拍。
 fn assert_invariants(table: &Table, context: &str) {
     assert!(
         table.clause(0).is_empty(),
@@ -42,11 +42,11 @@ fn assert_invariants(table: &Table, context: &str) {
 
 #[test]
 fn residue_preserves_the_table_invariants() {
-    // 一组会触发强制闭包 + 换号 + 重排的子句：[-1,2] 与 [1] 一起把 2 逼成单位传播。
     let nested = normalize(&[vec![-1, 2], vec![1], vec![2, -3], vec![-2, 3, -4]], 4);
     let table = Table::from_nested(&nested);
     assert_invariants(&table, "建表");
-    let (numbered, m, assigned, _parent) = residue(&table, 4).expect("可满足");
+    let (numbered, m, assigned, _parent) =
+        residue(&table, 4, &mut Scratch::default()).expect("可满足");
     assert_eq!((m, assigned), (2, 2), "1 与 2 被强制赋值，只剩 3、4");
     assert_invariants(&numbered, "residue");
 }

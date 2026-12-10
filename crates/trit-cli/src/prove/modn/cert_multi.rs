@@ -3,7 +3,7 @@
 use anyhow::{Result, bail};
 use serde_json::Value;
 
-use crate::output::Format;
+use crate::prove::report::Note;
 use moduli::moduli_at;
 use proven::check as check_proven;
 
@@ -11,13 +11,7 @@ mod moduli;
 mod proven;
 mod tail;
 
-pub(crate) fn check(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
+pub(crate) fn check(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) -> Result<Note> {
     let certificate = &value["certificate"];
     let moduli = moduli_at(&certificate["moduli"], "certificate.moduli")?;
     if moduli.len() < 2 {
@@ -27,5 +21,5 @@ pub(crate) fn check(
     if field != moduli {
         bail!("证书里的 certificate.moduli 与 field.moduli 不一致");
     }
-    check_proven(value, lhs_src, rhs_src, verdict, format)
+    check_proven(value, lhs_src, rhs_src, verdict)
 }
