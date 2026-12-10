@@ -871,6 +871,10 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 （factoradic 排名 / odometer 游标）与候选的具体对应函数——编号只决定遍历顺序，
 Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
 “两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
+`signed_permutation_enumeration_is_a_bijection_at_production_sizes` 把双射扩到
+7、8 行：利用枚举结构（置换字典序外层、符号掩码 `0..2^n` 内层）给每个
+(置换编号, 掩码) 分配唯一槽位，用位图查重而不物化 10M 个候选，并抽样核对
+`signed_permutation_at(index)` 落在编号 `index` 的槽位上，
 `adjacent_swap_rules_realize_signed_permutation` 把规则序列与直接构造在
 `[3,4,3,2]` 的 384 个候选上逐位核过；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状；Rust `search` 的

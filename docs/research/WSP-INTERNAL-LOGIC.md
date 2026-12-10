@@ -558,7 +558,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   于是不同源排列的插入块不相交，`permsOf_nodup` 由 `nodup_flatMap_of_disjoint`
   拼出；`allMasks_nodup` / `signedOrbit_nodup` 同理，`signedOrbit_exact` 给出
   “长度 = `n! · 2^n` 且 `Nodup`”——精确计数，不再依赖 `rows ≤ 6` 的穷举锚点；
-  未建模的是编号与
+  Rust 侧双射复核扩到 7、8 行
+  （`signed_permutation_enumeration_is_a_bijection_at_production_sizes`：按
+  置换字典序外层 + 符号掩码内层的结构分配唯一槽位、位图查重，并抽样核对
+  `signed_permutation_at(index)` 的编号）；未建模的是编号与
   候选的具体对应函数（编号只决定遍历顺序）；兄弟去重已由同文件 §7 覆盖
   （`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出可达键集合
   相等，`dedupBySub_lower_bound` 两个方向给出下界不变，前提只有“子树键是状态的

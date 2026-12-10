@@ -1320,6 +1320,103 @@ mod tests {
         assert!(checked > 0, "锚点必须真的比过候选，否则是空的");
     }
 
+    /// 字典序置换在 `n!` 个排列里的编号（factoradic 反排名）。
+    ///
+    /// 只给测试用：把枚举出的置换压成 `0..n!` 的槽位，便于用位图查重。
+    fn permutation_rank(perm: &[usize]) -> usize {
+        let n = perm.len();
+        let mut used = vec![false; n];
+        let mut rank = 0usize;
+        for (position, &value) in perm.iter().enumerate() {
+            assert!(value < n, "置换元素应在 0..{n} 内");
+            assert!(!used[value], "置换不得重复使用行号");
+            let smaller = (0..value).filter(|&candidate| !used[candidate]).count();
+            rank += smaller * factorial(n - 1 - position);
+            used[value] = true;
+        }
+        rank
+    }
+
+    #[test]
+    fn signed_permutation_enumeration_is_a_bijection_at_production_sizes() {
+        // 生产边界放到 8 行后，枚举双射必须在 7、8 行上也成立：`n!·2^n` 个候选
+        // 两两不同。10M 量级不再物化集合：利用枚举结构（置换字典序外层、符号
+        // 掩码 `0..2^n` 内层），给每个 (置换编号, 掩码) 分配唯一槽位，用位图查重。
+        for rows in [7usize, 8] {
+            let fact = factorial(rows);
+            let masks = 1usize << rows;
+            let expected = fact * masks;
+            assert_eq!(expected, signed_permutation_count(rows).unwrap());
+            let mut slots = vec![false; expected];
+            let mut ranks = vec![false; fact];
+            let mut block_ranks: Vec<usize> = Vec::with_capacity(fact);
+            let mut current_perm: Vec<usize> = Vec::new();
+            let mut current_rank = 0usize;
+            let mut visited = 0usize;
+            for_each_signed_permutation(rows, |index, perm, signs| {
+                assert_eq!(index, visited, "rows={rows} 的编号应连续");
+                let mask = signs.iter().enumerate().fold(0usize, |acc, (bit, &on)| {
+                    if on { acc | (1usize << bit) } else { acc }
+                });
+                assert_eq!(
+                    mask,
+                    index % masks,
+                    "rows={rows} 同一置换块内掩码应按 0..2^n 递增"
+                );
+                if mask == 0 {
+                    current_rank = permutation_rank(perm);
+                    assert!(current_rank < fact, "rows={rows} 置换编号应在 n! 内");
+                    assert!(!ranks[current_rank], "rows={rows} 置换不得重复");
+                    ranks[current_rank] = true;
+                    block_ranks.push(current_rank);
+                    current_perm.clear();
+                    current_perm.extend_from_slice(perm);
+                } else {
+                    assert_eq!(
+                        perm,
+                        current_perm.as_slice(),
+                        "rows={rows} 同一置换块内置换应不变"
+                    );
+                }
+                let slot = current_rank * masks + mask;
+                assert!(!slots[slot], "rows={rows} 候选 (置换, 符号位) 不得重复");
+                slots[slot] = true;
+                visited += 1;
+                Ok(())
+            })
+            .unwrap();
+            assert_eq!(visited, expected, "rows={rows} 的候选总数应为 n!·2^n");
+            assert!(
+                slots.iter().all(|&seen| seen),
+                "rows={rows} 的槽位应被候选填满（不遗漏）"
+            );
+            assert!(
+                ranks.iter().all(|&seen| seen),
+                "rows={rows} 的置换应覆盖全部 n! 个"
+            );
+            assert_eq!(block_ranks.len(), fact);
+
+            // 抽样核对随机访问：`signed_permutation_at(index)` 必须落在编号 index
+            // 对应的槽位上，而不是仅仅回到某个合法候选。
+            let step = (expected / 2048).max(1);
+            for index in (0..expected)
+                .step_by(step)
+                .chain(std::iter::once(expected - 1))
+            {
+                let (perm, signs) = signed_permutation_at(rows, index);
+                let mask = signs.iter().enumerate().fold(0usize, |acc, (bit, &on)| {
+                    if on { acc | (1usize << bit) } else { acc }
+                });
+                assert_eq!(mask, index % masks, "rows={rows} index={index} 掩码错位");
+                assert_eq!(
+                    permutation_rank(&perm),
+                    block_ranks[index / masks],
+                    "rows={rows} index={index} 置换编号错位"
+                );
+            }
+        }
+    }
+
     #[test]
     fn signed_permutation_enumeration_is_a_bijection() {
         // Lean `WSPGaugePerm.signedOrbit_len` 的可复算锚点：候选表大小 = n! · 2^n，

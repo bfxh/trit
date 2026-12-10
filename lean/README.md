@@ -854,8 +854,10 @@ theorem eraseFirst_mem_inserts {p : List α} (h : a ∈ p) :
 拼出。`allMasks_nodup` 对长度归纳：同一 `s` 的两个模式尾相同，不同 `s` 的块必不
 相交；`signedOrbit_nodup` 用“首分量就是源排列”判块间不交、块内用 `(p, ·)` 单射。
 所以 `n! · 2^n` 是精确计数而不是上限（`signedOrbit_exact` 同时给出长度与
-`Nodup`），Rust 侧 `signed_permutation_enumeration_is_a_bijection` 仍作为
-`rows ≤ 6` 的可执行复核。
+`Nodup`），Rust 侧另有两个可执行复核：`signed_permutation_enumeration_is_a_bijection`
+在 `rows ≤ 6` 上物化集合查重，`signed_permutation_enumeration_is_a_bijection_at_production_sizes`
+在 7、8 行上用 factoradic 编号 + 位图查重（不物化 10M 个候选），并抽样核对
+`signed_permutation_at(index)` 落在编号 `index` 的槽位上。
 
 符号位不在这里——`negate-row` 逐行取反本来就能给出任意符号模式，不需要定理。仍未
 建模的是 Rust 的候选编号（factoradic 排名 / odometer 游标）与 `List.Perm × Bool^n`
