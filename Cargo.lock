@@ -2414,6 +2414,7 @@ dependencies = [
  "trit-count",
  "trit-eval",
  "trit-fsguard",
+ "trit-ir",
  "trit-log",
  "trit-mdd",
  "trit-policy",
