@@ -79,5 +79,14 @@
     "pkg": "trit-ir",
     "filter": "equivalent_returns_the_first_counterexample",
     "runner": "cargo"
+  },
+  {
+    "name": "ir: .tspec 丢掉实参替换",
+    "file": "crates/trit-ir/src/spec.rs",
+    "old": "        Expr::Var(name) => Expr::Var(map.get(name).cloned().unwrap_or_else(|| name.clone())),",
+    "new": "        Expr::Var(name) => Expr::Var(name.clone()),",
+    "pkg": "trit-ir",
+    "filter": "renamed_inputs_are_substituted",
+    "runner": "cargo"
   }
 ]
