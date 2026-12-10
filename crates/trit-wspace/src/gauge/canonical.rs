@@ -665,11 +665,12 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "manual seven-plus-three measurement; bypasses per-layer candidate cap"]
-    fn measure_seven_plus_three_hidden_rows() {
+    #[ignore = "manual seven-plus-tail measurement; bypasses per-layer candidate cap"]
+    fn measure_seven_plus_tail_hidden_rows() {
         for (name, arch, tail_rows) in [
             ("seven-plus-three", [3, 7, 3, 2], 3usize),
             ("seven-plus-six", [3, 7, 6, 2], 6usize),
+            ("seven-plus-seven", [3, 7, 7, 2], 7usize),
         ] {
             let net = Net::random(&arch, 0).unwrap();
             let mut stats = SearchStats::default();
