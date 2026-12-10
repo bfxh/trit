@@ -7,7 +7,9 @@
 //! Lean 侧的 `GaugeRule` 模型与这些规则同名、同语义；固定 XOR 向量另由
 //! `scripts/wsp_gauge_align.py` 与 `GaugeDump.lean` 对齐。
 
-use trit_wspace::gauge::{canonicalize, normalize, normalize_rule, normalize_rules, GaugeRule};
+use trit_wspace::gauge::{
+    canonicalize, canonicalize_with_rules, normalize, normalize_rule, normalize_rules, GaugeRule,
+};
 use trit_wspace::{Layer, Net, Trit};
 
 fn xor_net() -> Net {
@@ -487,7 +489,46 @@ fn canonicalize_is_exact_on_degenerate_rows() {
         assert_eq!(after, base, "seed {seed} 的规范形应逐位相等");
         assert_forward_eq(&base, &after, 3);
         assert_eq!(canonicalize(&base).unwrap(), base, "规范形应幂等");
+
+        let canonical = canonicalize_with_rules(&before).unwrap();
+        let mut replayed = before.clone();
+        canonical.rule.apply(&mut replayed).unwrap();
+        assert_eq!(
+            replayed, canonical.net,
+            "seed {seed} 的退化轨道也应能由规则重放"
+        );
     }
+}
+
+#[test]
+fn canonicalize_with_rules_replays_the_exact_canonical_net() {
+    for seed in 0u64..8 {
+        let before = Net::random(&[3, 4, 3, 2], seed).unwrap();
+        let canonical = canonicalize_with_rules(&before).unwrap();
+        assert_eq!(
+            canonical.net,
+            canonicalize(&before).unwrap(),
+            "seed {seed} 的规则版与网版规范形应一致"
+        );
+
+        let mut replayed = before.clone();
+        canonical.rule.apply(&mut replayed).unwrap();
+        assert_eq!(replayed, canonical.net, "seed {seed} 规则应逐位重放规范网");
+        assert_forward_eq(&before, &replayed, 3);
+
+        let reparsed = GaugeRule::parse(&canonical.rule.to_string()).unwrap();
+        assert_eq!(reparsed, canonical.rule, "seed {seed} 规则文本应可往返");
+        let mut replayed_from_text = before.clone();
+        reparsed.apply(&mut replayed_from_text).unwrap();
+        assert_eq!(replayed_from_text, canonical.net);
+    }
+
+    let before = three_layer_net();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_eq!(canonical.net, canonicalize(&before).unwrap());
 }
 
 #[test]

@@ -436,7 +436,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   的 `normalize(g(n)) = normalize(n)` 失败。`gauge::canonicalize` 改为对每个
   隐藏层的全部“行置换 × 行取反”轨道做有界枚举，按序列化键取字典序最小元；它
   在固定网、16 个随机网和 seed 20 / 25 上通过精确不变性，候选数上限 500_000。
-  这是 Rust 侧的有界暴力枚举，不是 Lean 最小元定理，也不是任意规模算法。
+  `canonicalize_with_rules` 返回同一规范网，并把 `normalize_rule` 与逐层有符号
+  置换折叠成一条可重放的 `seq` 规则；固定网和 8 个随机网测试确认
+  `rule.apply(原网)` 逐位等于规范网。两者都是有界枚举，不是 Lean 最小元定理，
+  也不是任意规模算法。
   局部 tie-break 的失败尝试（出边列、全零行定符号、迭代到不动点）已登记在
   RESULTS；它们说明必须枚举整个轨道，而不是再加行键。跨语言固定锚点
   `lean/GaugeDump.lean` + `crates/trit-wspace/examples/gauge_rule_dump.rs` 由

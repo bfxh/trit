@@ -9,18 +9,35 @@
 //! 退化成启发式。输出层没有行置换/取反；残差层不支持。
 
 use crate::error::{Error, Result};
-use crate::gauge::{normalize, GaugeRule};
+use crate::gauge::{normalize_rule, GaugeRule};
 use crate::net::Net;
 
 /// 候选网络上限；超过则拒绝，避免把阶乘枚举伪装成通用算法。
 pub const MAX_CANDIDATES: usize = 500_000;
 
+/// `canonicalize` 的结果：规范网络 + 从原网到规范网的一条规则。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Canonicalization {
+    /// 轨道上的字典序最小代表。
+    pub net: Net,
+    /// 一条 `seq` 规则；`rule.apply(原网)` 应逐位得到 `net`。
+    pub rule: GaugeRule,
+}
+
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
 ///
 /// 规范键包含每层的 shape、全部三值权重、偏置、scale 位模式、`bias_f32`
-/// 位模式和残差标记。`normalize` 已把 scale 统一为 1。
+/// 位模式和残差标记。`normalize_rule` 已把 scale 统一为 1。
 pub fn canonicalize(net: &Net) -> Result<Net> {
-    let base = normalize(net)?;
+    canonicalize_with_rules(net).map(|canonical| canonical.net)
+}
+
+/// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则。
+pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
+    let pre = normalize_rule(net)?;
+    let mut base = net.clone();
+    pre.apply(&mut base)?;
+
     let hidden = net.depth().saturating_sub(1);
 
     let mut total = 1usize;
@@ -52,9 +69,19 @@ pub fn canonicalize(net: &Net) -> Result<Net> {
         })
         .collect();
 
-    let mut best: Option<(Vec<i64>, Net)> = None;
-    search(&base, 0, hidden, &choices, &mut best)?;
-    Ok(best.expect("至少有一个候选").1)
+    let mut path = if matches!(&pre, GaugeRule::Nop) {
+        Vec::new()
+    } else {
+        vec![pre]
+    };
+    let mut best: Option<(Vec<i64>, Net, Vec<GaugeRule>)> = None;
+    search(&base, 0, hidden, &choices, &mut path, &mut best)?;
+
+    let (_, net, rules) = best.expect("至少有一个候选");
+    Ok(Canonicalization {
+        net,
+        rule: compose_rules(rules),
+    })
 }
 
 fn search(
@@ -62,26 +89,67 @@ fn search(
     layer: usize,
     hidden: usize,
     choices: &[Vec<(Vec<usize>, Vec<bool>)>],
-    best: &mut Option<(Vec<i64>, Net)>,
+    path: &mut Vec<GaugeRule>,
+    best: &mut Option<(Vec<i64>, Net, Vec<GaugeRule>)>,
 ) -> Result<()> {
     if layer == hidden {
         let key = net_key(net);
-        if best.as_ref().is_none_or(|(best_key, _)| key < *best_key) {
-            *best = Some((key, net.clone()));
+        if best.as_ref().is_none_or(|(best_key, _, _)| key < *best_key) {
+            *best = Some((key, net.clone(), path.clone()));
         }
         return Ok(());
     }
 
     for (perm, signs) in &choices[layer] {
-        let mut transformed = net.permute_rows(layer, perm)?;
-        for (row, &negate) in signs.iter().enumerate() {
-            if negate {
-                GaugeRule::NegateRow { layer, row }.apply(&mut transformed)?;
-            }
+        let rules = signed_permutation_rules(layer, perm, signs);
+        let mut transformed = net.clone();
+        path.extend(rules.iter().cloned());
+        for rule in &rules {
+            rule.apply(&mut transformed)?;
         }
-        search(&transformed, layer + 1, hidden, choices, best)?;
+        search(&transformed, layer + 1, hidden, choices, path, best)?;
+        path.truncate(path.len() - rules.len());
     }
     Ok(())
+}
+
+fn signed_permutation_rules(layer: usize, perm: &[usize], signs: &[bool]) -> Vec<GaugeRule> {
+    let rows = perm.len();
+    let mut order: Vec<usize> = (0..rows).collect();
+    let mut rules = Vec::new();
+
+    for (target, &wanted) in perm.iter().enumerate() {
+        let mut position = order
+            .iter()
+            .position(|&row| row == wanted)
+            .expect("permutation 包含每个行号");
+        while position > target {
+            rules.push(GaugeRule::SwapAdjacentRow {
+                layer,
+                row: position - 1,
+            });
+            order.swap(position - 1, position);
+            position -= 1;
+        }
+    }
+    for (row, &negate) in signs.iter().enumerate() {
+        if negate {
+            rules.push(GaugeRule::NegateRow { layer, row });
+        }
+    }
+    rules
+}
+
+fn compose_rules(mut rules: Vec<GaugeRule>) -> GaugeRule {
+    let Some(first) = rules.drain(..1).next() else {
+        return GaugeRule::Nop;
+    };
+    rules
+        .into_iter()
+        .fold(first, |first, second| GaugeRule::Seq {
+            first: Box::new(first),
+            second: Box::new(second),
+        })
 }
 
 fn signed_permutation_count(rows: usize) -> Option<usize> {

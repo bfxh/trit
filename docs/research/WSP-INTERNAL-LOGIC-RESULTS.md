@@ -665,7 +665,7 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 单个 `Patch` 事务；`normalize` 返回克隆后的规范网。带残差跳连的层直接拒绝，
 因为现有 gauge 引理不覆盖 `resid`。
 
-`tests/gauge_rule.rs` 现有 21 条测试。`normalize` 侧覆盖固定三层网和 32 个随机
+`tests/gauge_rule.rs` 现有 22 条测试。`normalize` 侧覆盖固定三层网和 32 个随机
 种子的前向不变 / 幂等 / 单条 gauge 规则不变性，并保留两条退化反例。跨语言锚点
 `normalizeRule` 和 `canonical-net` 固定代表由 `GaugeDump.lean` 和 Rust example
 各跑一遍，脚本当前输出 `26 条规则 / 594 个用例`。
@@ -677,7 +677,9 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 `canonicalize(g(n)) = canonicalize(n)` 对 `swap-adjacent-row`、`negate-row`、
 `set-scale` 及其复合成立，重复行和全零行也被覆盖。测试覆盖固定三层网的 6 条
 单规则、8 个随机网的单规则 / 复合规则、seed 20 / 25 两个退化反例，以及幂等；
-候选数上限 `500_000`，超限直接报错。
+候选数上限 `500_000`，超限直接报错。`canonicalize_with_rules` 另把整条路径
+折叠成一条 `seq` 规则，测试在固定网和 8 个随机网上确认
+`rule.apply(原网)` 与原网逐位得到同一规范网；它仍受同一候选上限约束。
 
 **局部 tie-break 负结果**：在 `normalize` 上试过把下一层对应列加入排序键，并对
 全零行按出边首个非零定符号，仍在 seed 16 的 `swap-adjacent-row 1 1` 上失去精确
