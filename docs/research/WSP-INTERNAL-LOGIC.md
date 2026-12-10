@@ -506,7 +506,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `scripts/wsp_gauge_align.py` 逐行比对：6 条 XOR 固定规则 + 18 条三层网
   扫描规则 + 1 条规范化序列 + 1 条 `canonical-net` = 26 条规则 / 594 个用例。
   这些是固定夹具 + 小网穷举，不是任意 DFA/任意网络的 Rust 源码级 refinement；
-  规范化也只在 Rust 侧有算法，Lean 只有固定网锚点。
+  规范化本身仍只在 Rust 侧有算法。Lean 侧新增 `WSPCanonicalKey.lean`，把逐层过滤
+  用的那条论证抬成定理：`KeyLt.append_of_length_eq`（等长前缀严格更小 ⇒ 拼上任意
+  后缀仍严格更小）、`layer_filter_excludes_candidate`（层键更大的候选不可能成为
+  全局最小元）、`KeyLt.append_same_left`（层键相等时先后由后缀决定，所以并列候选
+  必须全部保留），并有反例 `equal_length_is_necessary` 说明等长前提不能去掉。
+  公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
+  `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
+  输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
+  `resid` 不在 Lean 模型内，行置换保持层键等长这一前提也仍是假设，兄弟去重、层内
+  下界与两条预算都没有 Lean 侧证明。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

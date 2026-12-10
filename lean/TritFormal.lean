@@ -21,6 +21,7 @@ import TritFormal.WSPPatchDsl
 import TritFormal.WSPGaugeRow
 import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
+import TritFormal.WSPCanonicalKey
 import TritFormal.WSPRepair
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
@@ -71,6 +72,7 @@ TritFormal
 ├── TritFormal.WSPGaugeRow  任意第 i/i+1 个单元的换位与两层前向不变
 ├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
+├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
@@ -100,6 +102,16 @@ TritFormal
 
 `TritFormal.WSPRefactor` 把两条重构路径的保真约束抬成定理：`merge_vote` 的
 逐层 `resid` 一致/保留，以及 `artifact_shard` 的 `split → join` 取回原层。
+
+`TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
+`KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀
+严格更小 ⇒ 拼上任意后缀仍严格更小，`layer_filter_excludes_candidate` 用真实 `Layer`
+的层键骨架实例化“层键更大的候选不可能成为全局最小元”，`KeyLt.append_same_left` 证
+层键相等时先后由后缀决定（并列候选必须全部保留），`equal_length_is_necessary` 用反例
+说明等长前提不能去掉。公理面 `[propext]`（长度与反例引理另有 `Quot.sound`），无
+`Classical.choice`。边界：这是键拼接的序这一层，不是“`canonicalize` 输出全局最小元”
+的定理；Rust `layer_key` 的 `scale` / `bias_f32` / `resid` 段不在模型内，行置换保持
+层键等长仍作假设，兄弟去重与两条预算在 Lean 侧无证明。
 
 `TritFormal.WSPLogicXor` 是第二个 L-C/L-D 案例：`WSP.lean` 的 `xorNet`（2-bit parity）
 在四个布尔输入上 = 2 状态 DFA，并带 hidden→state 与 2 单元 × 三值干预锚点。

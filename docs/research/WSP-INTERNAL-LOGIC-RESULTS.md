@@ -762,8 +762,9 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 轨道，或显式商掉退化单元。
 
 边界：`canonicalize` 是 Rust 侧的有界暴力枚举，Lean 侧只有固定三层网的
-`normalizeRule` 和 `canonical-net` 读数锚点，没有“最小元”定理；任一隐藏层的
-候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
+`normalizeRule` 和 `canonical-net` 读数锚点，**没有“输出 = 全局最小元”的定理**；
+逐层过滤用的那条论证已单独抬成定理（见下段），但它只是键拼接的序这一层。任一隐藏层
+的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
 过滤累计扫描超过 `64_000_000` 的网络会被拒绝。全轨道总候选数可以超过
 `12_000_000`，例如 7+3、7+6 和 7+7 隐藏层；总乘积本身不是拒绝条件。
 惰性生成已落地：置换与取反掩码按编号游标枚举，过滤只记编号、展开再按编号复原，
@@ -774,6 +775,27 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 缓存才成立，而非退化网的层内容逐父节点不同。退化网（所有隐藏行完全相同）仍要为每个
 候选构造一次变换后的网络键才能发现重复，8 行这种网会慢到秒级但不报错。输出层不排序，
 残差层拒绝；`bias_f32` 只进入键，不参与 gauge 语义。
+
+**逐层过滤的 Lean 定理**：`lean/TritFormal/WSPCanonicalKey.lean` 把“层键更大的候选
+不可能成为全局最小元”抬高一层。`KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序
+（`[]` 小于任何非空表，其余逐位比）；`KeyLt.append_of_length_eq` 证等长前缀严格更小
+⇒ 拼上任意后缀仍严格更小；`layer_filter_excludes_candidate` 直接用真实 `Layer` 的层键
+骨架（`layerKey` = `rows`、`cols`、行主序权重、偏置）实例化这条结论；
+`KeyLt.append_same_left` 证层键相等时先后完全由后缀决定，所以并列候选必须全部保留
+（过滤不能只留一条）；`equal_length_is_necessary` 给反例说明等长前提不能去掉——
+`[0] < [0, -1]` 但 `[0, 5] > [0, -1]`。`layerKey_length` / `layerKey_length_eq` 把
+“同形状层键等长”写成可用的前提。公理面：`append_of_length_eq` / `append_same_left` /
+`layer_filter_excludes_candidate` / `layer_ties_must_both_survive` 只有 `[propext]`，
+`layerKey_length` / `layerKey_length_eq` / `equal_length_is_necessary` 为
+`[propext, Quot.sound]`，全部无 `Classical.choice`、无 `sorry`，`lake build` 86 个
+job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_order_extends`：
+在 `[3,4,3,2]` 的 4 个种子上取 64 个候选层键，断言同层候选层键彼此等长、且
+“层键更小 ⇒ 拼后缀后整键更小”在真实 `layer_key` 与 `Vec<i64>` 比较上成立。
+不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
+`scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
+尾部，不参与这条论证）；行置换保持层键等长这一前提仍是假设（未证 `swapRowsAdj`
+保 `w.map List.length` / `b.length`）；兄弟去重、层内下界与两条预算都没有 Lean
+侧证明。
 
 ## 11. 状态爆炸预算
 
@@ -939,12 +961,17 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   重复隐藏行（seed 20）和全零隐藏行（seed 25）上失败。新增 `gauge::canonicalize`
   对隐藏层全轨道做有界枚举，按序列化键取最小元，固定三层网、16 个随机小网和
   seed 20 / 25 都通过精确不变性；单层候选数上限 `12_000_000`、搜索节点上限
-  `500_000`、各层过滤累计扫描上限 `64_000_000`，超限报错，Lean 侧没有对应的最小元
-  定理。逐层最小层键过滤之后，7 行单隐层的 `645_120` 个候选、7+3 / 7+6 / 7+7
+  `500_000`、各层过滤累计扫描上限 `64_000_000`，超限报错；Lean 侧已证逐层过滤用的
+  键前缀单调性（`WSPCanonicalKey`），但没有“输出 = 全局最小元”的定理。逐层最小层键
+  过滤之后，7 行单隐层的 `645_120` 个候选、7+3 / 7+6 / 7+7
   隐藏层（总候选乘积 `30_965_760` / `29_727_129_600` / `416_179_814_400`）都已
   在节点预算内完成，`expanded` 分别为 `7` / `13` / `9`。过滤靠“全局键以逐层键为
-  前缀”排除候选，不改变最小元，但没有 Lean 侧的证明；7+6 / 7+7 只能用 gauge
-  不变性代替全枚举 oracle。候选已改为按编号游标惰性枚举（7 行层不再需要约
+  前缀”排除候选，不改变最小元：这条论证现在有 Lean 侧的
+  `CanonicalKey.KeyLt.append_of_length_eq` 与
+  `CanonicalKey.layer_filter_excludes_candidate`（公理面 `[propext]`，无
+  `Classical.choice`），但 Lean 仍没有“输出 = 全局最小元”的定理，层键等长前提里
+  “行置换保持等长”也仍是假设；7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
+  候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
   毫秒；9 行单层仍被单层上限拒绝。输出层不排序，残差层直接拒绝。
 - `cargo test` 当前全绿；本轮 `tests/gauge_rule.rs` 29 条，仍不构成对提取器

@@ -933,6 +933,47 @@ mod tests {
     }
 
     #[test]
+    fn layer_key_lengths_match_and_prefix_order_extends() {
+        // Lean `CanonicalKey.KeyLt.append_of_length_eq` 的可复算锚点：
+        // 同一层的候选层键彼此等长（等长前提在真实编码上成立），且层键严格更大时，
+        // 拼上任意后缀后的整键仍严格更大。这不是证明，只是把 Lean 的抽象命题在
+        // Rust 真正用的 `layer_key` / `Vec<i64>` 比较上跑一遍。
+        for seed in 0u64..4 {
+            let net = Net::random(&[3, 4, 3, 2], seed).unwrap();
+            let layer = net.layer(1).unwrap();
+            let rows = layer.rows();
+            let count = signed_permutation_count(rows).unwrap();
+            let keys: Vec<Vec<i64>> = (0..count)
+                .step_by(7.max(count / 64))
+                .map(|index| {
+                    let (perm, signs) = signed_permutation_at(rows, index);
+                    layer_key(&signed_permutation_layer(layer, &perm, &signs))
+                })
+                .collect();
+            let key_len = keys[0].len();
+            assert!(
+                keys.iter().all(|key| key.len() == key_len),
+                "seed {seed}: 同层候选层键应等长"
+            );
+            for left_key in &keys {
+                for right_key in &keys {
+                    if left_key >= right_key {
+                        continue;
+                    }
+                    let mut left = left_key.clone();
+                    left.extend_from_slice(&[0, -1, 1]);
+                    let mut right = right_key.clone();
+                    right.extend_from_slice(&[-1]);
+                    assert!(
+                        left < right,
+                        "seed {seed}: 等长层键更小，拼上任意后缀后应仍更小"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn column_permutation_changes_kept_set() {
         // 负结果登记：不能按“层号 + 行数”跨父节点缓存 kept 编号表。
         // 父节点的行置换会在子层上诱导列置换（`swap-adjacent-row k r` 同时换
