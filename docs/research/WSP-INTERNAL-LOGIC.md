@@ -511,11 +511,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   后缀仍严格更小）、`layer_filter_excludes_candidate`（层键更大的候选不可能成为
   全局最小元）、`KeyLt.append_same_left`（层键相等时先后由后缀决定，所以并列候选
   必须全部保留），并有反例 `equal_length_is_necessary` 说明等长前提不能去掉。
+  等长前提本身也已证：`KeyLengthShape`（行长之和 + 偏置长度）加
+  `Layer.swapRowsAdj_keyShape` / `Layer.swapRowsAtAdj_keyShape` /
+  `Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape`，说明换位与取反都保住
+  这个不变量，`KeyLengthShape.trans` 让它沿有限步复合传递，
+  `layer_filter_excludes_swapRowsAtAdj` 就是不需要外部假设的过滤版本。
   公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
   `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
   输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
-  `resid` 不在 Lean 模型内，行置换保持层键等长这一前提也仍是假设，兄弟去重、层内
-  下界与两条预算都没有 Lean 侧证明。
+  `resid` 不在 Lean 模型内，“Rust 候选 = 这些原语的有限复合”这一步未对 Rust 实现
+  建模，兄弟去重、层内下界与两条预算都没有 Lean 侧证明。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

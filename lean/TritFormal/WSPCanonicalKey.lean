@@ -14,6 +14,9 @@ trit-formal / WSPCanonicalKey.lean
 - `KeyLt.append_same_left`：层键相等时先后完全由后缀决定，所以并列候选必须全部
   保留（过滤不能只留一个）；
 - `layerKey` / `layerKey_length_eq`：真实 `Layer` 的层键骨架与“同形状等长”前提；
+- `KeyLengthShape` 与 `Layer.swapRowsAdj_keyShape` / `Layer.swapRowsAtAdj_keyShape` /
+  `Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape`：**行置换与取反确实保住
+  层键长度**——等长前提不再是外部假设，而是本文件内的定理；
 - `layer_filter_excludes_candidate`：把上面两条接到过滤这一步；
 - `equal_length_is_necessary`：等长前提不能去掉，否则命题为假（反例）。
 
@@ -22,8 +25,9 @@ trit-formal / WSPCanonicalKey.lean
 - 这是**键拼接的序**这一层的定理，不是“`canonicalize` 输出全局最小元”的定理；
 - Rust 的 `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32` 位模式与 `resid` 标记，
   Lean 模型不含 f32，本文件只用“每层键等长 + 逐层拼接”这一结构；
-- 行置换保持 `w` 的逐行长度与 `b` 的长度（即 `layerKey_length_eq` 的前提）本文件
-  没有证，`swapRowsAdj` 的这一性质仍是假设；
+- 保长性质对单个原语成立、且经 `KeyLengthShape.trans` 可沿任意有限步复合；但
+  “Rust 的 `signed_permutation_layer` 每个候选都是这些原语的有限复合”这一步是
+  代码结构事实，未在 Lean 里对 Rust 实现建模；
 - 搜索的其余部分——兄弟去重、层内下界、`MAX_SEARCH_NODES` / `MAX_SCAN_WORK` 预算
   ——在 Lean 侧仍无证明。
 -/
@@ -87,7 +91,122 @@ theorem equal_length_is_necessary :
         cases htail with
         | head hab => omega
 
-/-! ## 2. 层键骨架与等长前提 -/
+/-! ## 2. 轨道变换保持层键长度 -/
+
+/-- 交换前两个元素与 `map` 可交换。 -/
+theorem swapTwo_map (f : α → β) (l : List α) : (swapTwo l).map f = swapTwo (l.map f) := by
+  cases l with
+  | nil => rfl
+  | cons a t =>
+      cases t with
+      | nil => rfl
+      | cons b u => rfl
+
+/-- 交换前两个元素不改长度。 -/
+theorem swapTwo_length (l : List α) : (swapTwo l).length = l.length := by
+  cases l with
+  | nil => rfl
+  | cons a t =>
+      cases t with
+      | nil => rfl
+      | cons b u => rfl
+
+/-- 交换前两个元素不改 `Nat` 列表的和。 -/
+theorem swapTwo_sum_nat : ∀ l : List Nat, (swapTwo l).sum = l.sum
+  | [] => rfl
+  | [_] => rfl
+  | a :: b :: u => by
+      show b + (a + u.sum) = a + (b + u.sum)
+      omega
+
+/-- 第 `i` 个位置的换位与 `map` 可交换。 -/
+theorem swapTwoAt_map (f : α → β) (i : Nat) (l : List α) :
+    (swapTwoAt i l).map f = swapTwoAt i (l.map f) := by
+  induction l generalizing i with
+  | nil => cases i <;> rfl
+  | cons a t ih =>
+      cases i with
+      | zero => exact swapTwo_map f (a :: t)
+      | succ n => simp [swapTwoAt_succ_cons, ih n]
+
+/-- 第 `i` 个位置的换位不改长度。 -/
+theorem swapTwoAt_length (i : Nat) (l : List α) : (swapTwoAt i l).length = l.length := by
+  rw [swapTwoAt, List.length_append, swapTwo_length, List.length_take, List.length_drop]
+  omega
+
+/-- 第 `i` 个位置的换位不改 `Nat` 列表的和。 -/
+theorem swapTwoAt_sum_nat (i : Nat) (l : List Nat) : (swapTwoAt i l).sum = l.sum := by
+  rw [swapTwoAt, List.sum_append, swapTwo_sum_nat, ← List.sum_append, List.take_append_drop]
+
+/-- 层键长度不变量：各行权重长度之和与偏置长度。`layerKey` 的长度只依赖这两项，
+所以轨道变换只要保住这两项，候选层键就与本层任意代表等长。 -/
+def KeyLengthShape (l1 l2 : Layer) : Prop :=
+  (l1.w.map List.length).sum = (l2.w.map List.length).sum ∧
+    l1.b.length = l2.b.length
+
+/-- 不变量自反。 -/
+theorem KeyLengthShape.refl (l : Layer) : KeyLengthShape l l := ⟨rfl, rfl⟩
+
+/-- 不变量可传递：逐条规则保住它，整条 `seq` 路径就保住它。 -/
+theorem KeyLengthShape.trans {l1 l2 l3 : Layer}
+    (h12 : KeyLengthShape l1 l2) (h23 : KeyLengthShape l2 l3) : KeyLengthShape l1 l3 :=
+  ⟨h12.1.trans h23.1, h12.2.trans h23.2⟩
+
+/-- 不变量对称。 -/
+theorem KeyLengthShape.symm {l1 l2 : Layer} (h : KeyLengthShape l1 l2) :
+    KeyLengthShape l2 l1 :=
+  ⟨h.1.symm, h.2.symm⟩
+
+/-- 交换前两个隐藏单元保住层键长度不变量。 -/
+theorem Layer.swapRowsAdj_keyShape (l : Layer) : KeyLengthShape l l.swapRowsAdj := by
+  constructor
+  · show (l.w.map List.length).sum = ((swapTwo l.w).map List.length).sum
+    rw [swapTwo_map, swapTwo_sum_nat]
+  · show l.b.length = (swapTwo l.b).length
+    rw [swapTwo_length]
+
+/-- 交换第 `i` / `i+1` 个隐藏单元保住层键长度不变量。 -/
+theorem Layer.swapRowsAtAdj_keyShape (l : Layer) (i : Nat) :
+    KeyLengthShape l (l.swapRowsAtAdj i) := by
+  constructor
+  · show (l.w.map List.length).sum = ((swapTwoAt i l.w).map List.length).sum
+    rw [swapTwoAt_map, swapTwoAt_sum_nat]
+  · show l.b.length = (swapTwoAt i l.b).length
+    rw [swapTwoAt_length]
+
+/-- 把第 `i` 行换成长度相同的行，不改各行长度之和。 -/
+theorem sum_map_length_set : ∀ (w : List (List Trit)) (i : Nat) (row : List Trit),
+    row.length = (w.getD i []).length →
+    ((w.set i row).map List.length).sum = (w.map List.length).sum
+  | [], i, _, _ => by cases i <;> rfl
+  | r :: rest, 0, row, hlen => by
+      rw [List.getD_cons_zero] at hlen
+      simp only [List.set_cons_zero, List.map_cons, List.sum_cons, hlen]
+  | r :: rest, n + 1, row, hlen => by
+      rw [List.getD_cons_succ] at hlen
+      simp only [List.set_cons_succ, List.map_cons, List.sum_cons]
+      rw [sum_map_length_set rest n row hlen]
+
+/-- 整行取反保住层键长度不变量：行长度不变，偏置长度不变。 -/
+theorem Layer.negateRowAt_keyShape (l : Layer) (i : Nat) :
+    KeyLengthShape l (l.negateRowAt i) := by
+  constructor
+  · show (l.w.map List.length).sum =
+      (((l.w.set i ((l.w.getD i []).map Trit.neg)).map List.length).sum)
+    rw [sum_map_length_set l.w i ((l.w.getD i []).map Trit.neg) (by simp)]
+  · show l.b.length = (l.b.set i ((l.b.getD i .Unknown).neg)).length
+    rw [List.length_set]
+
+/-- 整列取反保住层键长度不变量：每行只改一个位置的值，行长度不变。 -/
+theorem Layer.negateColAt_keyShape (l : Layer) (i : Nat) :
+    KeyLengthShape l (l.negateColAt i) := by
+  constructor
+  · show (l.w.map List.length).sum =
+      (((l.w.map (fun row => row.set i ((row.getD i .Unknown).neg))).map List.length).sum)
+    simp only [List.map_map, Function.comp_def, List.length_set]
+  · exact rfl
+
+/-! ## 3. 层键骨架与等长前提 -/
 
 /-- 行主序权重键。 -/
 def weightKey : List (List Trit) → List Int
@@ -113,15 +232,18 @@ theorem layerKey_length (l : Layer) :
   simp [layerKey, weightKey_length]
   omega
 
-/-- 权重逐行长度与偏置长度相同的两层层键等长。行置换只重排 `w` 与 `b`，因此保持
-这两个前提（该性质本文件未证，见文件头边界）。 -/
-theorem layerKey_length_eq {l1 l2 : Layer}
-    (hw : l1.w.map List.length = l2.w.map List.length)
-    (hb : l1.b.length = l2.b.length) :
+/-- 保住层键长度不变量的两层层键等长。 -/
+theorem layerKey_length_eq {l1 l2 : Layer} (h : KeyLengthShape l1 l2) :
     (layerKey l1).length = (layerKey l2).length := by
-  rw [layerKey_length, layerKey_length, hw, hb]
+  rw [layerKey_length, layerKey_length, h.1, h.2]
 
-/-! ## 3. 逐层过滤的可靠性 -/
+/-- 相邻换位后本层层键等长：过滤所需的等长前提由 `Layer.swapRowsAtAdj_keyShape`
+直接给出，不需要外部假设。 -/
+theorem layerKey_length_swapRowsAtAdj (l : Layer) (i : Nat) :
+    (layerKey (l.swapRowsAtAdj i)).length = (layerKey l).length :=
+  layerKey_length_eq (Layer.swapRowsAtAdj_keyShape l i).symm
+
+/-! ## 4. 逐层过滤的可靠性 -/
 
 /-- **逐层过滤**：若候选 `lcand` 的层键严格大于本层最小层键（来自 `lmin`），则任何
 以最小层键开头的整键都严格小于它——`lcand` 不可能成为全局最小元，可以整层丢掉。 -/
@@ -130,6 +252,14 @@ theorem layer_filter_excludes_candidate {lmin lcand : Layer} {bestSuffix candSuf
     (hlt : KeyLt (layerKey lmin) (layerKey lcand)) :
     KeyLt (layerKey lmin ++ bestSuffix) (layerKey lcand ++ candSuffix) :=
   KeyLt.append_of_length_eq hlt hlen bestSuffix candSuffix
+
+/-- 等长前提由轨道内部给出的版本：`lmin`、`lcand` 只差一层相邻换位时，
+`hlen` 不再是假设，而是 `Layer.swapRowsAtAdj_keyShape` 的推论。 -/
+theorem layer_filter_excludes_swapRowsAtAdj {l : Layer} {i : Nat} {bestSuffix candSuffix : List Int}
+    (hlt : KeyLt (layerKey l) (layerKey (l.swapRowsAtAdj i))) :
+    KeyLt (layerKey l ++ bestSuffix) (layerKey (l.swapRowsAtAdj i) ++ candSuffix) :=
+  layer_filter_excludes_candidate
+    (layerKey_length_eq (Layer.swapRowsAtAdj_keyShape l i)) hlt
 
 /-- 同一实例的并列版：层键相等时，两个候选谁更小要看后缀，所以两者都要进入下一层。 -/
 theorem layer_ties_must_both_survive {l : Layer} {x y : List Int}

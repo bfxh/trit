@@ -934,15 +934,25 @@ mod tests {
 
     #[test]
     fn layer_key_lengths_match_and_prefix_order_extends() {
-        // Lean `CanonicalKey.KeyLt.append_of_length_eq` 的可复算锚点：
-        // 同一层的候选层键彼此等长（等长前提在真实编码上成立），且层键严格更大时，
-        // 拼上任意后缀后的整键仍严格更大。这不是证明，只是把 Lean 的抽象命题在
-        // Rust 真正用的 `layer_key` / `Vec<i64>` 比较上跑一遍。
+        // Lean `CanonicalKey` 的可复算锚点：
+        // - `layerKey_length`：层键长度只由 `rows`、`cols`、行长之和、偏置长度与定长
+        //   尾部（scales / bias_f32 / resid）决定，与本层取哪个轨道候选无关；
+        // - `Layer.swapRowsAtAdj_keyShape` / `Layer.negateRowAt_keyShape`：换位与取反
+        //   保住这两个不变量，所以“同层候选层键彼此等长”不是假设；
+        // - `KeyLt.append_of_length_eq`：层键严格更大时，拼上任意后缀后的整键仍更大。
+        // 这不是证明，只是把 Lean 的抽象命题在 Rust 真正用的 `layer_key` /
+        // `Vec<i64>` 比较上跑一遍。
         for seed in 0u64..4 {
             let net = Net::random(&[3, 4, 3, 2], seed).unwrap();
             let layer = net.layer(1).unwrap();
             let rows = layer.rows();
             let count = signed_permutation_count(rows).unwrap();
+            let expected = 2
+                + layer.rows() * layer.cols()
+                + layer.rows()
+                + layer.scales().len()
+                + layer.bias_f32().len()
+                + 1;
             let keys: Vec<Vec<i64>> = (0..count)
                 .step_by(7.max(count / 64))
                 .map(|index| {
@@ -951,9 +961,20 @@ mod tests {
                 })
                 .collect();
             let key_len = keys[0].len();
+            assert_eq!(
+                key_len, expected,
+                "seed {seed}: 层键长度应等于 2 + rows*cols + |b| + 定长尾部"
+            );
             assert!(
                 keys.iter().all(|key| key.len() == key_len),
                 "seed {seed}: 同层候选层键应等长"
+            );
+            let identity: Vec<usize> = (0..rows).collect();
+            let all_negated = vec![true; rows];
+            assert_eq!(
+                layer_key(&signed_permutation_layer(layer, &identity, &all_negated)).len(),
+                key_len,
+                "seed {seed}: 全行取反应保层键长度"
             );
             for left_key in &keys {
                 for right_key in &keys {

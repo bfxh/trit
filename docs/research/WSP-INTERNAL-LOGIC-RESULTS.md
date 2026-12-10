@@ -784,18 +784,26 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 `KeyLt.append_same_left` 证层键相等时先后完全由后缀决定，所以并列候选必须全部保留
 （过滤不能只留一条）；`equal_length_is_necessary` 给反例说明等长前提不能去掉——
 `[0] < [0, -1]` 但 `[0, 5] > [0, -1]`。`layerKey_length` / `layerKey_length_eq` 把
-“同形状层键等长”写成可用的前提。公理面：`append_of_length_eq` / `append_same_left` /
+“同形状层键等长”写成可用的前提；这个前提已不再是假设：`KeyLengthShape` 把它收成
+谓词（行长之和 + 偏置长度），`Layer.swapRowsAdj_keyShape` /
+`Layer.swapRowsAtAdj_keyShape` / `Layer.negateRowAt_keyShape` /
+`Layer.negateColAt_keyShape` 证明换位与取反都保住它（`swapTwoAt_map` /
+`swapTwoAt_length` / `swapTwoAt_sum_nat` / `sum_map_length_set` 是底层引理），
+`KeyLengthShape.trans` 支持有限步复合，`layer_filter_excludes_swapRowsAtAdj` 就是
+从模型内部拿到等长前提的过滤版本。公理面：`append_of_length_eq` / `append_same_left` /
 `layer_filter_excludes_candidate` / `layer_ties_must_both_survive` 只有 `[propext]`，
 `layerKey_length` / `layerKey_length_eq` / `equal_length_is_necessary` 为
+`[propext, Quot.sound]`，四条 `*_keyShape` 与两条过滤辅助定理也不超过
 `[propext, Quot.sound]`，全部无 `Classical.choice`、无 `sorry`，`lake build` 86 个
 job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_order_extends`：
-在 `[3,4,3,2]` 的 4 个种子上取 64 个候选层键，断言同层候选层键彼此等长、且
+在 `[3,4,3,2]` 的 4 个种子上取 64 个候选层键，断言层键长度等于
+`2 + rows*cols + |b| + 定长尾部`、同层候选层键彼此等长（含全行取反的候选）、且
 “层键更小 ⇒ 拼后缀后整键更小”在真实 `layer_key` 与 `Vec<i64>` 比较上成立。
 不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
-尾部，不参与这条论证）；行置换保持层键等长这一前提仍是假设（未证 `swapRowsAdj`
-保 `w.map List.length` / `b.length`）；兄弟去重、层内下界与两条预算都没有 Lean
-侧证明。
+尾部，不参与这条论证）；保长性质对单条原语成立且可复合，但“Rust 的每个轨道候选
+都是这些原语的有限复合”是代码结构事实，未在 Lean 里对 Rust 实现建模；兄弟去重、
+层内下界与两条预算都没有 Lean 侧证明。
 
 ## 11. 状态爆炸预算
 
@@ -969,8 +977,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   前缀”排除候选，不改变最小元：这条论证现在有 Lean 侧的
   `CanonicalKey.KeyLt.append_of_length_eq` 与
   `CanonicalKey.layer_filter_excludes_candidate`（公理面 `[propext]`，无
-  `Classical.choice`），但 Lean 仍没有“输出 = 全局最小元”的定理，层键等长前提里
-  “行置换保持等长”也仍是假设；7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
+  `Classical.choice`），层键等长前提也已由 `KeyLengthShape` 加四条 `*_keyShape`
+  （换位 / 取反保行长之和与偏置长度）从模型内部给出、可经 `KeyLengthShape.trans`
+  复合；但 Lean 仍没有“输出 = 全局最小元”的定理，且“Rust 候选 = 这些原语的有限
+  复合”未对 Rust 实现建模；7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
   毫秒；9 行单层仍被单层上限拒绝。输出层不排序，残差层直接拒绝。
