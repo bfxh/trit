@@ -1,25 +1,19 @@
 name: lean
 
+# Lean 证明锚点的唯一 CI 入口。三条设计决定：
+#   1) pull_request 上**不按 paths 过滤**：路径过滤会让「必需检查」在无关 PR 上永远等不到
+#      （ci_integrity.py 文件头点名的反例），Lean 就永远进不了合并门槛。无关改动由 scope
+#      步骤几秒内明说「未触碰证明域」并成功；触碰了才装 Rust/Lean 跑全量。
+#   2) 证明域清单只在 `.github/lean-scope.txt` 一处，scope 步骤与 self_update 的落地后
+#      Lean 门都读它 —— 加覆盖面只改清单，不在这里抄路径。
+#   3) 每周一固定跑一次：没有 PR 也要抓证明腐烂（工具链漂移 / 漏登记的路径）。
+
 on:
   pull_request:
-    paths:
-      - "lean/**"
-      - "crates/trit-core/src/algebra.rs"
-      - "crates/trit-core/src/value.rs"
-      - "crates/trit-core/src/bits.rs"
-      - "crates/trit-core/examples/lean_tables.rs"
-      - "scripts/lean_align.py"
-      - ".github/workflows/lean.yml"
   push:
     branches: [main]
-    paths:
-      - "lean/**"
-      - "crates/trit-core/src/algebra.rs"
-      - "crates/trit-core/src/value.rs"
-      - "crates/trit-core/src/bits.rs"
-      - "crates/trit-core/examples/lean_tables.rs"
-      - "scripts/lean_align.py"
-      - ".github/workflows/lean.yml"
+  schedule:
+    - cron: "23 3 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -40,16 +34,40 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      - name: Decide scope (proof domain touched?)
+        id: scope
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+            python3 scripts/lean_scope.py --base FETCH_HEAD --github-output
+          else
+            python3 scripts/lean_scope.py --github-output
+          fi
+
+      - name: 未触碰证明域 ⇒ 明说不跑（不是绿，是没这项）
+        if: steps.scope.outputs.relevant != 'true'
+        run: |
+          echo "::notice::本次改动不触碰 Lean 证明域（清单 .github/lean-scope.txt）⇒ 没有跑证明"
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        if: steps.scope.outputs.relevant == 'true'
         with:
           toolchain: stable
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: steps.scope.outputs.relevant == 'true'
 
       - name: Verify Rust → Lean truth-table alignment
+        if: steps.scope.outputs.relevant == 'true'
         run: python3 scripts/lean_align.py
 
+      - name: Verify trit-wspace → Lean WSP vector alignment
+        if: steps.scope.outputs.relevant == 'true' && hashFiles('scripts/wsp_lean_align.py') != ''
+        run: python3 scripts/wsp_lean_align.py
+
       - name: Build Lean proofs
+        if: steps.scope.outputs.relevant == 'true'
         uses: leanprover/lean-action@498ce7030982ff0e0cecd98a8f5a7c90615b4e41 # v1.7.1
         with:
           lake-package-directory: lean

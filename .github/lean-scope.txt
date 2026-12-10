@@ -1,0 +1,33 @@
+# Lean 证明域：改动这些路径 ⇒ 必须跑 Lean 验证（CI 的 lean job + self_update 落地后的 Lean 门）。
+#
+# 这张清单是**唯一来源**：不要在 .github/workflows/lean.yml 里再抄一份路径。
+# 加减覆盖面只改这里；scripts/lean_scope.py 是唯一的解释器（CI 与 self_update 都用它）。
+#
+# 语法：git 风格 glob；`**` 跨目录，`*` 不跨 `/`，`?` 单字符；`#` 开头是注释。
+# 读不到这份清单时，两边都按「全跑」处理（读不到不等于没有）。
+
+# Lean 证明本体
+lean/**
+
+# trit-core：三值真值表 / 位平面（GeneratedTables.lean 由 Rust 生成器镜像）
+crates/trit-core/src/algebra.rs
+crates/trit-core/src/value.rs
+crates/trit-core/src/bits.rs
+crates/trit-core/examples/lean_tables.rs
+
+# trit-wspace：WSP 前向 / 编辑 / 修复 / wsp2（lean/TritFormal/WSP*.lean 的 Rust 对照面）
+crates/trit-wspace/src/net.rs
+crates/trit-wspace/src/trit.rs
+crates/trit-wspace/src/edit.rs
+crates/trit-wspace/src/program.rs
+crates/trit-wspace/src/repair.rs
+crates/trit-wspace/src/wsp2.rs
+crates/trit-wspace/src/wsp2/**
+crates/trit-wspace/examples/lean_vectors.rs
+
+# 对齐器与作用域本身：改它们等于改证明口径
+scripts/lean_align.py
+scripts/wsp_lean_align.py
+scripts/lean_scope.py
+.github/lean-scope.txt
+.github/workflows/lean.yml
