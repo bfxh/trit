@@ -640,7 +640,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `WSPGaugeRuleAlg` 再把存在性变成可执行序列：`bubbleToFront` 把目标行冒泡到表头
   并返回换位下标，`permSwapsAux` 按置换逐项冒泡，`permSwapsAux_eq` 证它把 `order`
   变成任意 `perm`；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` /
-  `candidateSigns` 直接生成规则序列，`candidateSwaps_applyNegs_eq_candidateLayer`
+  `candidateSigns` 直接生成规则序列，`candidateSwaps_lt` / `candidateNegs_lt` 证
+  两段序列的每个下标都 `< rows`，`candidateSwaps_applyNegs_eq_candidateLayer`
   证「候选编号 → 具体 swap + negate 序列 → 真实候选层」逐位相同。规则顺序对齐
   Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取反），两条主定理
   仍只有 `[propext, Quot.sound]`。边界：端到端 `canonicalize` refinement 仍未证，

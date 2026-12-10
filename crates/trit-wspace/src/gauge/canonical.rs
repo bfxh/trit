@@ -1713,6 +1713,29 @@ mod tests {
     }
 
     #[test]
+    fn signed_permutation_rules_stay_in_bounds() {
+        // Lean `WSPGaugeRuleAlg.candidateSwaps_lt` / `candidateNegs_lt` 的可复算锚点：
+        // 枚举 0..=6 行的全部候选，生成的 swap / negate 下标必须落在本层行数内。
+        for rows in 0usize..=6 {
+            let count = signed_permutation_count(rows).unwrap();
+            for index in 0..count {
+                let (perm, signs) = signed_permutation_at(rows, index);
+                for rule in signed_permutation_rules(0, &perm, &signs) {
+                    match rule {
+                        GaugeRule::SwapAdjacentRow { row: at, .. } => {
+                            assert!(at + 1 < rows, "rows {rows} index {index}: swap {at} 越界");
+                        }
+                        GaugeRule::NegateRow { row: at, .. } => {
+                            assert!(at < rows, "rows {rows} index {index}: negate {at} 越界");
+                        }
+                        other => panic!("rows {rows} index {index}: 意外规则 {other:?}"),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn candidate_layer_gather_matches_production_transform() {
         // Lean `WSPGaugeCandidate.signedLayer` / `candidateLayer` 的可复算锚点：
         // 按“输出第 r 行取源层第 perm[r] 行、signs[r] 决定整行取反”独立物化

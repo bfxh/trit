@@ -195,6 +195,7 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 从当前位置冒泡到表头并返回途中换位，`permSwapsAux` 按置换逐项冒泡，
 `permSwapsAux_eq` 证它把 `order` 变成任意 `perm`；`candidateSwaps` 与
 `candidateNegs` 直接由 `candidatePerm` / `candidateSigns` 生成规则序列，
+`candidateSwaps_lt` / `candidateNegs_lt` 证两段序列的每个下标都 `< rows`，
 `candidateSwaps_applyNegs_eq_candidateLayer` 证「候选编号 → 具体 swap + negate
 序列 → 真实候选层」逐位相同。规则顺序与 Rust `signed_permutation_rules` 一致
 （先逐项冒泡换位，再按行号升序取反），两条主定理仍只有

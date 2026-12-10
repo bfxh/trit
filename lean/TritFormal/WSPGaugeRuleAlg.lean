@@ -12,6 +12,8 @@ trit-formal / WSPGaugeRuleAlg.lean
 - `permSwapsAux_eq`：若 `perm` 是 `order` 的排列，则这串换位把 `order` 变成
   `perm`；
 - `candidateSwaps` / `candidateNegs`：候选编号对应的换位序列与取反序列；
+- `candidateSwaps_lt` / `candidateNegs_lt`：两段序列的每个下标都 `< rows`，
+  规则执行不会越界；
 - `candidateSwaps_applyNegs_eq_candidateLayer`：候选编号 → 具体规则序列 → 真实
   `Layer`，与 `candidateLayer` 逐位相同。
 
@@ -106,6 +108,64 @@ theorem permSwapsAux_eq (perm order : List Nat) (h : perm.Perm order) :
       rw [hb]
       rw [WSP.applySwaps_append, happly, WSP.applySwaps_succ_cons, ih rest0 hrest]
 
+/-- 冒泡返回的换位下标都在原表范围内。 -/
+theorem bubbleToFront_swaps_lt (wanted : Nat) :
+    ∀ {order rest : List Nat} {swaps : List Nat},
+      bubbleToFront wanted order = (rest, swaps) →
+      ∀ i ∈ swaps, i < order.length := by
+  intro order
+  induction order with
+  | nil =>
+      intro rest swaps hpair i hi
+      unfold bubbleToFront at hpair
+      cases hpair
+      cases hi
+  | cons x xs ih =>
+      intro rest swaps hpair i hi
+      by_cases hx : x = wanted
+      · subst x
+        unfold bubbleToFront at hpair
+        rw [ite_eq_left rfl] at hpair
+        cases hpair
+        cases hi
+      · obtain ⟨rest0, swaps0, hb⟩ : ∃ r s, bubbleToFront wanted xs = (r, s) := ⟨_, _, rfl⟩
+        unfold bubbleToFront at hpair
+        rw [ite_eq_right hx] at hpair
+        rw [hb] at hpair
+        cases hpair
+        simp only [List.mem_append, List.mem_map, List.mem_singleton] at hi
+        rcases hi with ⟨j, hj, hji⟩ | rfl
+        · have hjlt : j < xs.length := ih hb j hj
+          simp at hji ⊢
+          omega
+        · simp
+
+/-- 置换规则序列的每个下标都在原表范围内。 -/
+theorem permSwapsAux_swaps_lt (perm order : List Nat) (h : perm.Perm order) :
+    ∀ i ∈ permSwapsAux perm order, i < order.length := by
+  induction perm generalizing order with
+  | nil =>
+      intro i hi
+      simp [permSwapsAux] at hi
+  | cons w rest ih =>
+      have hw : w ∈ order := h.mem_iff.mp (by simp)
+      obtain ⟨rest0, swaps0, hb⟩ : ∃ r s, bubbleToFront w order = (r, s) := ⟨_, _, rfl⟩
+      obtain ⟨_happly, hperm⟩ := bubbleToFront_spec w hb hw
+      have hrest : rest.Perm rest0 := List.Perm.cons_inv (h.trans hperm)
+      have hlen : order.length = rest0.length + 1 := by
+        have := hperm.length_eq
+        simp at this
+        omega
+      intro i hi
+      unfold permSwapsAux at hi
+      rw [hb] at hi
+      rw [List.mem_append, List.mem_map] at hi
+      rcases hi with hi | ⟨j, hj, hji⟩
+      · have := bubbleToFront_swaps_lt w hb i hi
+        omega
+      · have := ih rest0 hrest j hj
+        omega
+
 /-! ## 3. 候选编号对应的规则序列 -/
 
 /-- 候选编号的换位序列：把 `candidatePerm n index` 从恒等顺序冒泡出来。 -/
@@ -120,6 +180,20 @@ def candidateNegs (n index : Nat) : List Nat :=
 theorem candidateSwaps_apply (n index : Nat) (h : index < fact n * 2 ^ n) :
     WSP.applySwaps (candidateSwaps n index) (List.range n) = candidatePerm n index :=
   permSwapsAux_eq _ _ (candidatePerm_perm h)
+
+/-- `candidateSwaps` 的每个下标都在 `0 .. n-1` 内，规则序列不会越界。 -/
+theorem candidateSwaps_lt (n index : Nat) (h : index < fact n * 2 ^ n) :
+    ∀ i ∈ candidateSwaps n index, i < n := by
+  intro i hi
+  have := permSwapsAux_swaps_lt _ _ (candidatePerm_perm h) i hi
+  simpa [candidateSwaps] using this
+
+/-- `candidateNegs` 的每个下标都在 `0 .. n-1` 内。 -/
+theorem candidateNegs_lt (n index : Nat) :
+    ∀ i ∈ candidateNegs n index, i < n := by
+  intro i hi
+  unfold candidateNegs at hi
+  exact GaugeRuleBridge.mem_negListFrom_lt _ hi
 
 /-- **候选编号 → 具体规则序列 → 真实候选层**：只要 `index` 在候选总数内、
     `w` / `b` / `s` 与 `rows` 等长，先执行 `candidateSwaps`、再执行
@@ -150,3 +224,5 @@ theorem candidateSwaps_applyNegs_eq_candidateLayer (l : Layer) (index : Nat)
 end GaugeRuleAlg
 end WSP
 end TritFormal
+
+
