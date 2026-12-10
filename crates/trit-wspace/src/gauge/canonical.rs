@@ -933,6 +933,44 @@ mod tests {
     }
 
     #[test]
+    fn column_permutation_changes_kept_set() {
+        // 负结果登记：不能按“层号 + 行数”跨父节点缓存 kept 编号表。
+        // 父节点的行置换会在子层上诱导列置换（`swap-adjacent-row k r` 同时换
+        // 第 k+1 层的第 r/r+1 列），而 kept 是全轨道层键取最小后的编号集合；
+        // 层键是行主序的位置序列，列序一变比较顺序就变，集合随之改变。这里对
+        // 4×3 双隐层网把第 1 层整体左右翻转，逐种子检验集合确实变了。
+        // 正确的缓存键只能是层内容的纯函数（内容相同才可复用），而不同父节点
+        // 的层内容通常不同，命中率对非退化网接近零。
+        let mut changed = 0;
+        for seed in 0u64..6 {
+            let net = Net::random(&[3, 4, 3, 2], seed).unwrap();
+            let layer = net.layer(1).unwrap();
+            let rows = layer.rows();
+            let cols = layer.cols();
+            let (kept, _) = choices_at_min_layer_key(layer, rows);
+
+            let mut weights = Vec::with_capacity(rows * cols);
+            for row in 0..rows {
+                let source = layer.row(row).unwrap();
+                for col in 0..cols {
+                    weights.push(source[cols - 1 - col].to_i8());
+                }
+            }
+            let bias: Vec<i8> = layer.bias().iter().map(|trit| trit.to_i8()).collect();
+            let flipped = Layer::new(rows, cols, &weights, &bias).unwrap();
+            let (kept_flipped, _) = choices_at_min_layer_key(&flipped, rows);
+            if kept != kept_flipped {
+                changed += 1;
+            }
+        }
+        assert_eq!(
+            changed, 6,
+            "6 个种子的 kept 集合都应在列置换后改变；若这里失败，说明“按层号缓存”\
+             的前提可能成立，需要重新评估"
+        );
+    }
+
+    #[test]
     #[ignore = "manual seven-row exhaustive oracle; 645_120 leaf candidates"]
     fn seven_row_root_filter_matches_exhaustive() {
         let net = Net::random(&[3, 7, 2], 0).unwrap();
