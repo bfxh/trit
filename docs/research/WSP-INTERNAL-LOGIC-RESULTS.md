@@ -869,8 +869,19 @@ Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上
 “子树键是状态的函数”）；节点预算的行为契约也建模了：`WSPBudget.walk_contract`
 证明“成功 ⇔ 燃料够，且返回值恰为全部叶子键”（`walk_keys` 成功⇒内容不变、
 `walk_short_fails` 不足⇒报错、`walk_complete`/`walk_mono` 够⇒成功且结果不变）；
-`MAX_SCAN_WORK` 的累计扫描计量与节点计数不同构，只共享同一条契约形状，未单独建模；
-层内下界仍没有 Lean 侧证明。
+`MAX_SCAN_WORK` 的累计扫描计量与节点计数不同构，只共享同一条契约形状，未单独建模。
+
+层内下界（`min_layer_key` + `layer_lower_bound > best_layer` 的 `stats.bounded`）也已
+进 Lean：`IsLayerLowerBound S lb` 只要求没有候选键严格小于 `lb`；
+`layer_lower_bound_excludes_candidate` 用 `KeyLt.trichotomy` 三分（更小违背下界、
+相等退化成 `best < lb`、更大由 `KeyLt.trans` 串起来）证明 `KeyLt best lb` 时本层每个
+候选都严格大于 `best`；`layer_lower_bound_excludes_full_key` 再拼上等长前缀与任意
+后缀，说明整棵子树可以被剪掉；`exists_layer_lower_bound` 用 `exists_argmin` 说明
+`min_layer_key` 枚举出的 argmin 满足这个前提。可执行锚点
+`layer_lower_bound_is_the_true_minimum_and_prunes_nothing_smaller`：在 `[3,4,2]` /
+`[3,5,2]` 各 4 个种子的每个隐藏层上独立重算候选层键，断言 `min_layer_key` 等于真实
+最小值，并把末位减一得到严格更小的 `best`，断言每个候选层键都严格大于它。
+公理面 `[propext, Quot.sound]`。
 
 ## 11. 状态爆炸预算
 

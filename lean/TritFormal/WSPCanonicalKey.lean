@@ -358,6 +358,45 @@ theorem first_row_filter_excludes_candidate
   refine KeyLt.tail (KeyLt.tail ?_)
   exact KeyLt.append_of_length_eq hlt (by simp [hminlen, hcandlen, hcols]) _ _
 
+/-! ## 4.5 层内下界：`min_layer_key` 剪枝的根据
+
+Rust 在“前缀已相等”时再算一步：若本层全部候选的层键最小值 `lb` 已经严格大于当前
+最优层键 `best`，整棵子树直接剪掉（`stats.bounded`）。这一节把这一步抬成定理：
+`lb` 是下界（没有候选严格小于它）就够，不需要知道它是枚举出来的那个最小值。 -/
+
+/-- `lb` 是候选键集合 `S` 的下界：没有候选键严格小于它。 -/
+def IsLayerLowerBound (S : List (List Int)) (lb : List Int) : Prop :=
+  ∀ k ∈ S, ¬ KeyLt k lb
+
+/-- **层内下界剪枝**：`best` 严格小于下界 `lb` 时，本层没有任何候选能打败 `best`。
+这就是 Rust `layer_lower_bound > best_layer` 那条 `stats.bounded` 剪枝的数学内容。 -/
+theorem layer_lower_bound_excludes_candidate {S : List (List Int)} {lb best : List Int}
+    (hbound : IsLayerLowerBound S lb)
+    (hlen : ∀ k ∈ S, k.length = lb.length)
+    (hlt : KeyLt best lb) :
+    ∀ k ∈ S, KeyLt best k := by
+  intro k hk
+  rcases KeyLt.trichotomy (b := lb) (hlen k hk) with h | h | h
+  · exact absurd h (hbound k hk)
+  · rw [h]
+    exact hlt
+  · exact KeyLt.trans hlt h
+
+/-- 拼上等长前缀与任意后缀后结论不变：整棵子树都不含更小的整键。 -/
+theorem layer_lower_bound_excludes_full_key {S : List (List Int)} {lb best pre : List Int}
+    (hbound : IsLayerLowerBound S lb)
+    (hlen : ∀ k ∈ S, k.length = lb.length)
+    (hbestlen : best.length = lb.length)
+    (hlt : KeyLt best lb) :
+    ∀ k ∈ S, ∀ bestSuffix candSuffix : List Int,
+      KeyLt (pre ++ best ++ bestSuffix) (pre ++ k ++ candSuffix) := by
+  intro k hk bestSuffix candSuffix
+  have hklt : KeyLt best k := layer_lower_bound_excludes_candidate hbound hlen hlt k hk
+  have hlenEq : best.length = k.length := by rw [hbestlen, hlen k hk]
+  have hpre : KeyLt (pre ++ best) (pre ++ k) :=
+    (KeyLt.append_same_left pre).mpr hklt
+  exact KeyLt.append_of_length_eq hpre (by simp [hlenEq]) bestSuffix candSuffix
+
 /-! ## 5. 整棵搜索树：逐层 argmin 的叶子不会被严格击败 -/
 
 /-- 若干层的键按顺序拼接。 -/
@@ -444,6 +483,13 @@ theorem searchOk_singleton {keys : List (List Int)} (hne : keys ≠ [])
     ∃ c, c ∈ keys ∧ SearchOk [keys] [c] [c] := by
   obtain ⟨m, hm, hmin⟩ := exists_argmin keys hne hlen
   exact ⟨m, hm, SearchOk.cons keys [] m [] m [] hlen hm hm hmin SearchOk.nil⟩
+
+/-- 枚举出的 argmin 就是层内下界：`min_layer_key` 的前提是候选非空、等长，
+所以 Rust 侧那个"下界"确实是 `IsLayerLowerBound`。 -/
+theorem exists_layer_lower_bound {S : List (List Int)} (hne : S ≠ [])
+    (hlen : ∀ k ∈ S, ∀ k' ∈ S, k.length = k'.length) :
+    ∃ lb ∈ S, IsLayerLowerBound S lb :=
+  exists_argmin S hne hlen
 
 /-! ### §7 兄弟状态去重不改变最小键
 

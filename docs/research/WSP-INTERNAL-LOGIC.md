@@ -558,8 +558,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   相等，`dedupBySub_lower_bound` 两个方向给出下界不变，前提只有“子树键是状态的
   函数”）；节点预算的契约由 `WSPBudget.walk_contract` 覆盖（抽象树 + 逐节点 fuel：
   成功 ⇔ 燃料够，且返回值恰为全部叶子键，`walk_short_fails` 排除“半途而废”）；首行预筛
-  不再是缺口（`first_row_filter_excludes_candidate`），`MAX_SCAN_WORK` 的累计扫描
-  计量与节点计数不同构、未单独建模。
+  不再是缺口（`first_row_filter_excludes_candidate`），层内下界也补上
+  （`IsLayerLowerBound` + `layer_lower_bound_excludes_candidate` /
+  `..._full_key`：`best` 严格小于下界时整层候选都更大、整棵子树可剪，
+  `exists_layer_lower_bound` 说明 `min_layer_key` 的 argmin 满足前提）；
+  `MAX_SCAN_WORK` 的累计扫描计量与节点计数不同构、未单独建模。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

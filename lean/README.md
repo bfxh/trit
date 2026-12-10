@@ -333,7 +333,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
-| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、兄弟去重与递归搜索 |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
 | WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
@@ -684,6 +684,16 @@ inductive KeyLt : List Int → List Int → Prop
 形状相同、首行行键严格更大时整条层键也严格更大——依据仍是 `append_of_length_eq`，
 只是把等长前提用在首行（`row.length = cols` 这一条 Rust `Layer` 不变量显式作为假设）。
 
+层内下界（`min_layer_key` + `layer_lower_bound > best_layer` 的 `stats.bounded` 剪枝）
+也接上了：`IsLayerLowerBound S lb` 只要求“没有候选键严格小于 `lb`”，
+`layer_lower_bound_excludes_candidate` 用 `KeyLt.trichotomy` 三分证明
+`KeyLt best lb` 时本层每个候选都严格大于 `best`；`layer_lower_bound_excludes_full_key`
+再把结论拼上等长前缀与任意后缀——剪掉整棵子树不可能丢掉更小的整键。
+`exists_layer_lower_bound` 说明 `min_layer_key` 枚举出的 argmin 确实满足这个前提，
+所以剪枝的输入是模型内可构造的，不是外部假设。可执行锚点
+`layer_lower_bound_is_the_true_minimum_and_prunes_nothing_smaller` 独立重算候选层键，
+断言 `min_layer_key` 等于真实最小值、且末位减一的 `best` 严格小于每个候选。
+
 再往上一步是整条 DFS 链：`KeyLt.asymm`（严格序不可逆）与 `KeyLt.trichotomy`
 （等长时更小 / 相等 / 更大三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
 `c` 是本层 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳
@@ -702,7 +712,9 @@ inductive KeyLt : List Int → List Int → Prop
 f32（它们同样是每层定长尾部，不参与这条论证）；置换这一半已由下一节的
 `perm_reachable_by_adjacent_swaps` 覆盖，候选表的计数由 `signedOrbit_len` 覆盖，
 未建模的是编号与候选的具体对应函数（编号只是遍历顺序，不承载数学内容）；
-首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（层内下界这一条不再算缺口）；
+首行预筛已由 `first_row_filter_excludes_candidate` 覆盖，层内下界已由
+`layer_lower_bound_excludes_candidate` 覆盖（前提里的“`lb` 是下界”由
+`exists_layer_lower_bound` 供给，不再算缺口）；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
 形状，Rust `search` 的兄弟去重已由 §7 覆盖；节点预算的契约由下一节的 `WSPBudget`
 覆盖——预算只决定报错还是返回，任何成功返回都仍然是同一个精确最小元。

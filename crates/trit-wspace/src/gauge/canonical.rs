@@ -1223,6 +1223,50 @@ mod tests {
     }
 
     #[test]
+    fn layer_lower_bound_is_the_true_minimum_and_prunes_nothing_smaller() {
+        // Lean `WSPCanonicalKey.layer_lower_bound_excludes_candidate` /
+        // `layer_lower_bound_excludes_full_key` 的可复算锚点：`min_layer_key` 必须
+        // 等于本层全部候选层键的最小值（下界确为下界）；再取一个等长、末位减一的
+        // `best`（严格更小），断言每个候选层键都严格大于 `best`——所以
+        // `layer_lower_bound > best_layer` 时剪掉整棵子树不可能丢掉更小的整键。
+        let mut checked = 0usize;
+        for shape in [&[3usize, 4, 2][..], &[3, 5, 2][..]] {
+            for seed in 0u64..4 {
+                let net = Net::random(shape, seed).unwrap();
+                for layer_index in 0..shape.len() - 1 {
+                    let layer = net.layer(layer_index).unwrap();
+                    let rows = layer.rows();
+                    let count = signed_permutation_count(rows).unwrap();
+                    let keys: Vec<Vec<i64>> = (0..count)
+                        .map(|index| {
+                            let (perm, signs) = signed_permutation_at(rows, index);
+                            layer_key(&signed_permutation_layer(layer, &perm, &signs))
+                        })
+                        .collect();
+                    let bound = min_layer_key(layer, rows, count);
+                    assert_eq!(
+                        &bound,
+                        keys.iter().min().expect("候选数非零"),
+                        "shape {shape:?} seed {seed} layer {layer_index}: 下界应是真实最小值"
+                    );
+                    let mut best = bound.clone();
+                    *best.last_mut().expect("层键非空") -= 1;
+                    assert!(best < bound, "末位减一应严格更小");
+                    for (index, key) in keys.iter().enumerate() {
+                        assert!(
+                            best < *key,
+                            "shape {shape:?} seed {seed} layer {layer_index}: \
+                             更小的 best 应严格小于候选 {index}"
+                        );
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert!(checked > 0, "锚点必须真的比过候选，否则是空的");
+    }
+
+    #[test]
     fn signed_permutation_enumeration_is_a_bijection() {
         // Lean `WSPGaugePerm.signedOrbit_len` 的可复算锚点：候选表大小 = n! · 2^n，
         // 且 (置换, 符号位) 整体两两不同——枚举与 `Perm × Bool^n` 等势，不重不漏。
