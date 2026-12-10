@@ -2187,16 +2187,20 @@
       "lines": 31
     },
     {
-      "file": "crates/trit-count/src/dpll/occurrence.rs",
-      "lines": 56
+      "file": "crates/trit-count/src/dpll/propagate.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-count/src/dpll/residue.rs",
-      "lines": 163
+      "lines": 98
     },
     {
       "file": "crates/trit-count/src/dpll/saturate.rs",
       "lines": 45
+    },
+    {
+      "file": "crates/trit-count/src/dpll/scratch.rs",
+      "lines": 88
     },
     {
       "file": "crates/trit-count/src/dpll/table.rs",
