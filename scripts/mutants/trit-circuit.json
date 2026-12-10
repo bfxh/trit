@@ -169,7 +169,7 @@
  },
  {
   "name": "circuit: 不可观测误判为被遮蔽",
-  "file": "crates/trit-circuit/src/circuit/sim/table/analysis.rs",
+  "file": "crates/trit-circuit/src/circuit/sim/table/fault.rs",
   "old": "                } else if reachable.contains(gate.output.name()) {",
   "new": "                } else if true {",
   "pkg": "trit-circuit",
@@ -830,5 +830,29 @@
   "new": "    let _ = &circuit;",
   "pkg": "trit-circuit",
   "filter": "parse_rejects_names_that_to_blif_cannot_roundtrip"
+ },
+ {
+  "name": "fault: 锥重算时把故障值注进锥里每一道门",
+  "file": "crates/trit-circuit/src/circuit/sim/table/fault.rs",
+  "old": "        let pin = if index == fault_gate { forced } else { None };",
+  "new": "        let pin = forced;",
+  "pkg": "trit-circuit",
+  "filter": "fault_report_matches_scalar_simulation"
+ },
+ {
+  "name": "fault: witness 取最后一位而不是第一个区分向量",
+  "file": "crates/trit-circuit/src/circuit/sim/table/fault.rs",
+  "old": "                    probe.witness[polarity] = Some((start + diff.trailing_zeros() as usize) as u64);",
+  "new": "                    probe.witness[polarity] =\n                        Some((start + 63 - diff.leading_zeros() as usize) as u64);",
+  "pkg": "trit-circuit",
+  "filter": "fault_report_matches_scalar_simulation"
+ },
+ {
+  "name": "fault: 输出域不记 Unknown（当成只剩真假两值）",
+  "file": "crates/trit-circuit/src/circuit/sim/table/analysis.rs",
+  "old": "            if (!(plane.pos | plane.neg) & used) != 0 {",
+  "new": "            if false {",
+  "pkg": "trit-circuit",
+  "filter": "output_domains_match_scalar_enumeration"
  }
 ]
