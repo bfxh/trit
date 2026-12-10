@@ -23,6 +23,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Windows 的默认控制台编码是 cp1252，本脚本会打中文摘要；固定成 UTF-8 免得好消息也变成红。
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 
 def fail(message: str) -> None:
     sys.stderr.write(f"证书清单门：{message}\n")
