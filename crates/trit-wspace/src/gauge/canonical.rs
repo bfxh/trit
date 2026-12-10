@@ -354,6 +354,54 @@ mod tests {
     }
 
     #[test]
+    fn repeated_six_row_net_is_exact_under_node_budget() {
+        let row = [1, 0, -1];
+        let mut weights = Vec::new();
+        for _ in 0..6 {
+            weights.extend_from_slice(&row);
+        }
+        let mut outgoing = Vec::new();
+        for _ in 0..3 {
+            outgoing.extend_from_slice(&[1, -1, 0, 1, -1, 0]);
+        }
+        let net = Net::new(vec![
+            crate::net::Layer::new(6, 3, &weights, &[0; 6]).unwrap(),
+            crate::net::Layer::new(3, 6, &outgoing, &[0; 3]).unwrap(),
+            crate::net::Layer::new(2, 3, &[0; 6], &[0; 2]).unwrap(),
+        ])
+        .unwrap();
+
+        let mut stats = SearchStats::default();
+        let canonical =
+            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        assert_eq!(canonical.candidates, 2_211_840);
+        assert!(canonical.expanded <= MAX_SEARCH_NODES);
+        assert!(
+            canonical.visited < canonical.candidates,
+            "重复行也要靠前缀剪枝收窄"
+        );
+
+        let mut replayed = net.clone();
+        canonical.rule.apply(&mut replayed).unwrap();
+        assert_eq!(replayed, canonical.net);
+    }
+
+    #[test]
+    fn symmetric_six_row_net_is_stopped_by_node_budget() {
+        let net = Net::new(vec![
+            crate::net::Layer::new(6, 3, &[0; 18], &[0; 6]).unwrap(),
+            crate::net::Layer::new(3, 6, &[0; 18], &[0; 3]).unwrap(),
+            crate::net::Layer::new(2, 3, &[0; 6], &[0; 2]).unwrap(),
+        ])
+        .unwrap();
+        let mut stats = SearchStats::default();
+        let err =
+            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap_err();
+        assert!(matches!(err, Error::Wire(_)), "节点预算应报 Wire 错误");
+        assert_eq!(stats.nodes, MAX_SEARCH_NODES + 1);
+    }
+
+    #[test]
     #[ignore = "manual six-row measurement; bypasses MAX_CANDIDATES"]
     fn measure_six_hidden_rows() {
         // 仅用于测量：故意绕开生产候选上限，不代表 canonicalize 已接受这一规模。
