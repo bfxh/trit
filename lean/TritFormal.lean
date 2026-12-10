@@ -20,6 +20,7 @@ import TritFormal.WSPDiff
 import TritFormal.WSPPatchDsl
 import TritFormal.WSPGaugeRow
 import TritFormal.WSPGaugePerm
+import TritFormal.WSPGaugeIndex
 import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
@@ -74,6 +75,7 @@ TritFormal
 ├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
 ├── TritFormal.WSPGaugeRow  任意第 i/i+1 个单元的换位与两层前向不变
 ├── TritFormal.WSPGaugePerm  任意行置换 = 相邻换位的有限复合（规则序列覆盖置换轨道）
+├── TritFormal.WSPGaugeIndex  候选编号 ↔ 置换：factoradic 反排名的单射与轨道成员
 ├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
@@ -125,8 +127,20 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `eraseFirst_mem_inserts` 证把 `a` 插回原位能复现原表——于是每个排列都落在
 `permsOf l` 里；`mem_permsOf` 因此是双向的，`mem_signedOrbit` 把成员关系写成
 “原表的排列 ∧ 长度正确的符号模式”。注意：这条链没有证 `permsOf` 无重复，
-去重由 Rust 侧 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6`
+去重由 Rust 侧 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 8`
 穷举断言。
+
+`TritFormal.WSPGaugeIndex` 把 Rust `permutation_at` 的 factoradic 反排名抬成模型：
+`removeAt` 删掉第 `q` 个剩余元素（`removeAt_length_of_lt` 证长度恰好减一，
+`removeAt_nodup` 保无重复），`unrank` 按 `r / (n-1)!` 选首位、余数递归；
+`unrank_cons` 是它的展开方程。`unrank_perm` 证界内编号返回的确实是原表的一个
+`List.Perm`，`unrank_inj` 证 `rank < n!` 时反排名单射——不同编号不会撞到同一个
+置换。`permAt` 把定义域固定成 `List.range n`，`maskBits` 按低位优先展开长度 `n`
+的符号模式（`maskBits_getElem?` 证第 `i` 位就是 `(mask >> i) & 1`），
+`permAt_mem_signedOrbit` 把 `(置换, 掩码)` 落回 `signedOrbit`
+（用 `mem_signedOrbit` 的“排列 ∧ 长度”判据）。边界：本文件只证单射与成员，
+不证“第 k 个恰好等于字典序第 k 个”；`permsOf` 的枚举顺序与 Rust 的字典序不同，
+编号顺序的对应仍留给 Rust 侧逐位锚点。公理面 `[propext, Quot.sound]`。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀

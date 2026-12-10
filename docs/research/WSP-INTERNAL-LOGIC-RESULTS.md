@@ -873,9 +873,21 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 `eraseFirst_inserts`（插进去再抹掉首个 `a` 回到原表）、`nodup_flatMap_of_disjoint`
 （块两两不交时 `flatMap` 保 `Nodup`）拼出 `permsOf_nodup`；`allMasks_nodup` 对
 长度归纳；`signedOrbit_nodup` 用首分量判块间不交，`signedOrbit_exact` 于是给出
-“长度 = `n! · 2^n` 且 `Nodup`”——`n! · 2^n` 是精确计数，不再是上限。未建模的是编号
-（factoradic 排名 / odometer 游标）与候选的具体对应函数——编号只决定遍历顺序，
-Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
+“长度 = `n! · 2^n` 且 `Nodup`”——`n! · 2^n` 是精确计数，不再是上限。编号
+（factoradic 排名 / odometer 游标）与候选的对应函数由 `WSPGaugeIndex` 补上：
+`unrank` 按 `r / (n-1)!` 选首位、余数递归，`unrank_perm` 证界内编号返回真置换，
+`unrank_inj` 证 `rank < n!` 时单射，`permAt` + `maskBits`（`maskBits_getElem?`
+证第 `i` 位就是 `(mask >> i) & 1`）用 `mem_signedOrbit` 的
+“排列 ∧ 长度”判据把 `(置换, 掩码)` 落回 `signedOrbit`
+（`permAt_mem_signedOrbit`）；仍不证“第 k 个恰好等于字典序第 k 个”（`permsOf`
+的插入法顺序与 Rust 字典序不同），编号顺序由 Rust 侧锚点盯；Rust
+`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permAt`
+生成的 37 个向量（3、4 行全部编号 + 5 行抽样）逐位断言 `permutation_at` 命中。
+`Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
+已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
+`nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），新定理公理面仍为
+`[propext, Quot.sound]`。Rust 锚点
+`signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
 “两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
 `signed_permutation_enumeration_is_a_bijection_at_production_sizes` 把双射扩到
 7、8 行：利用枚举结构（置换字典序外层、符号掩码 `0..2^n` 内层）给每个
@@ -1092,7 +1104,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `mem_signedOrbit`：既不重讲真、也不遗漏，靠 `eraseFirst` 删首个元素的归纳），
   且 `permsOf_nodup` / `signedOrbit_exact` 证成两两不同（`inserts_nodup` +
   `eraseFirst_inserts` + `nodup_flatMap_of_disjoint`），`n! · 2^n` 是精确计数；
-  未建模的是编号与候选的具体对应函数（编号只决定顺序）；
+  编号与候选的对应函数已由 `WSPGaugeIndex` 覆盖（`unrank_perm` / `unrank_inj` /
+  `permAt_mem_signedOrbit`）；仍未证“第 k 个恰好等于字典序第 k 个”（`permsOf`
+  顺序不同），编号顺序由 Rust 7/8 行位图锚点盯；
   7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
