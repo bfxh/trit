@@ -14,6 +14,8 @@ trit-formal / WSPGaugeRuleAlg.lean
 - `candidateSwaps` / `candidateNegs`：候选编号对应的换位序列与取反序列；
 - `candidateSwaps_lt` / `candidateNegs_lt`：两段序列的每个下标都 `< rows`，
   规则执行不会越界；
+- `candidateNegs_nodup`：取反序列不含重复行；
+- `applyNegs_candidateNegs`：取反序列把全 `false` 的符号位翻成候选符号表；
 - `candidateSwaps_applyNegs_eq_candidateLayer`：候选编号 → 具体规则序列 → 真实
   `Layer`，与 `candidateLayer` 逐位相同。
 
@@ -166,6 +168,29 @@ theorem permSwapsAux_swaps_lt (perm order : List Nat) (h : perm.Perm order) :
       · have := ih rest0 hrest j hj
         omega
 
+/-- `negListFrom` 不会重复收集同一行。 -/
+theorem negListFrom_nodup (signs : Nat → Bool) :
+    ∀ n, (GaugeRuleBridge.negListFrom signs n).Nodup := by
+  intro n
+  induction n with
+  | zero => simp [GaugeRuleBridge.negListFrom]
+  | succ n ih =>
+      rw [GaugeRuleBridge.negListFrom]
+      rw [List.nodup_append]
+      refine ⟨ih, ?_, ?_⟩
+      · by_cases h : signs n = true
+        · rw [ite_eq_left h]
+          simp
+        · rw [ite_eq_right h]
+          simp
+      · intro a ha b hb
+        have hab : a < n := GaugeRuleBridge.mem_negListFrom_lt signs ha
+        by_cases h : signs n = true
+        · rw [ite_eq_left h, List.mem_singleton] at hb
+          omega
+        · rw [ite_eq_right h] at hb
+          cases hb
+
 /-! ## 3. 候选编号对应的规则序列 -/
 
 /-- 候选编号的换位序列：把 `candidatePerm n index` 从恒等顺序冒泡出来。 -/
@@ -195,6 +220,22 @@ theorem candidateNegs_lt (n index : Nat) :
   unfold candidateNegs at hi
   exact GaugeRuleBridge.mem_negListFrom_lt _ hi
 
+/-- `candidateNegs` 不含重复行，不会对同一行取反两次。 -/
+theorem candidateNegs_nodup (n index : Nat) :
+    (candidateNegs n index).Nodup := by
+  unfold candidateNegs
+  exact negListFrom_nodup _ n
+
+/-- `candidateNegs` 把全 `false` 的符号位翻成候选的符号表。 -/
+theorem applyNegs_candidateNegs (l : Layer) (p : Nat → Nat) (index : Nat) :
+    (signedLayer l p (fun _ => false)).applyNegs (candidateNegs l.rows index) =
+      signedLayer l p (fun r => (candidateSigns l.rows index).getD r false) := by
+  unfold candidateNegs
+  rw [GaugeRuleBridge.applyNegs_negListFrom l p _ l.rows (Nat.le_refl _)]
+  apply GaugeRuleBridge.signedLayer_congr
+  intro r hr
+  simp [hr]
+
 /-- **候选编号 → 具体规则序列 → 真实候选层**：只要 `index` 在候选总数内、
     `w` / `b` / `s` 与 `rows` 等长，先执行 `candidateSwaps`、再执行
     `candidateNegs`，得到的层与 `candidateLayer l index` 完全相同。 -/
@@ -211,18 +252,14 @@ theorem candidateSwaps_applyNegs_eq_candidateLayer (l : Layer) (index : Nat)
   rw [GaugeRuleBridge.applySwaps_applyNegs_eq_signedLayer_false l _ _ hw hb hs hbound]
   rw [candidateSwaps_apply l.rows index h]
   unfold candidateLayer
-  have hneg := GaugeRuleBridge.applyNegs_eq_signedLayer l
+  rw [← GaugeRuleBridge.applyNegs_eq_signedLayer l
     (fun r => (candidatePerm l.rows index).getD r 0)
-    (fun _ => false) (candidateNegs l.rows index) hbound
-  rw [← hneg]
-  unfold candidateNegs
-  rw [GaugeRuleBridge.applyNegs_negListFrom l _ _ l.rows (Nat.le_refl _)]
-  apply GaugeRuleBridge.signedLayer_congr
-  intro r hr
-  simp [hr]
+    (fun _ => false) (candidateNegs l.rows index) hbound]
+  rw [applyNegs_candidateNegs]
 
 end GaugeRuleAlg
 end WSP
 end TritFormal
+
 
 

@@ -1129,6 +1129,8 @@ def bubbleToFront (wanted : Nat) : List Nat → List Nat × List Nat
   候选编号的换位序列与取反序列；
 - `candidateSwaps_lt` / `candidateNegs_lt`：两段序列的每个下标都 `< rows`，规则
   执行不会越界；
+- `candidateNegs_nodup`：取反序列不含重复行；
+- `applyNegs_candidateNegs`：取反序列把全 `false` 的符号位翻成候选符号表；
 - `candidateSwaps_applyNegs_eq_candidateLayer`：编号在候选总数内、`w` / `b` / `s`
   与 `rows` 等长时，先执行 `candidateSwaps`、再执行 `candidateNegs`，得到的层与
   `candidateLayer l index` 逐位相同。
