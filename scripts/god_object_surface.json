@@ -441,6 +441,8 @@
     "crates/trit-count/src/dpll.rs::type::Counter": 0,
     "crates/trit-count/src/dpll.rs::type::Table": 0,
     "crates/trit-count/src/dpll/saturate.rs::impl::Counter": 0,
+    "crates/trit-count/src/dpll/table.rs::impl::Table": 0,
+    "crates/trit-count/src/dpll/table.rs::type::Table": 0,
     "crates/trit-count/src/gpu.rs::type::Gpu": 0,
     "crates/trit-count/src/gpu.rs::type::Op": 0,
     "crates/trit-count/src/gpu.rs::type::Params": 0,
