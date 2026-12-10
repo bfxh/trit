@@ -10,17 +10,16 @@ use trit_mdd::{
 };
 
 use super::format::parse_u16;
+use super::report::{Note, report};
 use super::source::{parse_source, to_poly2, to_poly3};
-use super::{poly2_from_json, poly2_from_json_list, poly3_from_json, poly3_from_json_list, report};
-use crate::output::Format;
+use super::{poly2_from_json, poly2_from_json_list, poly3_from_json, poly3_from_json_list};
 
 pub(super) fn check_gf3(
     value: &Value,
     lhs_src: &str,
     rhs_src: &str,
     verdict: &str,
-    format: Format,
-) -> Result<()> {
+) -> Result<Note> {
     let lhs = to_poly3(&parse_source(lhs_src)?)?;
     let rhs = to_poly3(&parse_source(rhs_src)?)?;
     let checked: Result<&'static str> = match verdict {
@@ -62,7 +61,7 @@ pub(super) fn check_gf3(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(checked, "gf3", None, format)
+    report(checked, "gf3", None)
 }
 
 pub(super) fn check_gf2(
@@ -70,8 +69,7 @@ pub(super) fn check_gf2(
     lhs_src: &str,
     rhs_src: &str,
     verdict: &str,
-    format: Format,
-) -> Result<()> {
+) -> Result<Note> {
     let field = value["field"].as_object().context("证书缺少 field")?;
     let width = field["width"].as_u64().context("证书缺少 field.width")?;
     let width = u8::try_from(width).context("field.width 超出 u8")?;
@@ -110,5 +108,5 @@ pub(super) fn check_gf2(
         }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
-    report(checked, "gf2", None, format)
+    report(checked, "gf2", None)
 }

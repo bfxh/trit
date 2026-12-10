@@ -335,6 +335,7 @@
     "crates/trit-cli/src/output.rs::type::Format": 0,
     "crates/trit-cli/src/prove/ast.rs::type::PExpr": 0,
     "crates/trit-cli/src/prove/cli.rs::type::ProveArgs": 0,
+    "crates/trit-cli/src/prove/check_batch.rs::type::Refusal": 0,
     "crates/trit-cli/src/prove/expr_cost.rs::impl::PExpr": 0,
     "crates/trit-cli/src/prove/expr_ops.rs::impl::PExpr": 0,
     "crates/trit-cli/src/prove/gf2args.rs::type::Gf2Args": 0,

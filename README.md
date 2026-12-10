@@ -343,6 +343,7 @@ cargo run --release -p trit-cli -- quantify "a | !a" --vars a --kind forall
 cargo run --release -p trit-cli -- verify examples/policy.json
 cargo run --release -p trit-cli -- ir cert "(a & b) | (a & c) | (b & c)" -o maj3.cert  # 节点表 + 27 位真值串
 cargo run --release -p trit-cli -- ir check maj3.cert                              # 重建 DAG、重算并逐位比对
+cargo run --release -p trit-cli -- ir check a.cert b.cert                          # 多份：逐份 OK/FAIL，末尾汇总
 cargo run --release -p trit-cli -- ir cert "a & b" | cargo run --release -p trit-cli -- ir check -  # `-` 读标准输入
 cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # 默认：自动流水线
 cargo run --release -p trit-cli -- prove "(x+1)^1000" "(x+1)^1000"                # 三模下相等（界 2^1001 装不下）
@@ -361,7 +362,8 @@ cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"            
 cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"              # 证伪：x 的系数是 128
 cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
 cargo run --release -p trit-cli -- prove --check cert.json                     # 只读证书复算
-cargo run --release -p trit-cli -- prove --check - < cert.json                 # `-` 读标准输入
+cargo run --release -p trit-cli -- prove --check a.json b.json c.json           # 多份：逐份 OK/FAIL，末尾汇总，任一失败退出 1
+cargo run --release -p trit-cli -- prove --check - < cert.json                 # `-` 读标准输入（只能单独用）
 ```
 
 `--algebra` / `-a` 选 `kleene`（默认）、`lukasiewicz`、`bochvar`；不等价退出码为 `2`。

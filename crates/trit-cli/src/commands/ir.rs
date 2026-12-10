@@ -7,6 +7,8 @@ use clap::{Args, Subcommand};
 use trit_ir::Ir;
 use trit_ir::cert;
 
+mod check;
+
 /// `trit ir` 的两个动作。
 #[derive(Debug, Subcommand)]
 pub(crate) enum IrCommand {
@@ -29,8 +31,9 @@ pub(crate) struct CertArgs {
 /// `check` 的参数。
 #[derive(Debug, Args)]
 pub(crate) struct CheckArgs {
-    /// 证书路径；写 `-` 从标准输入读。
-    path: PathBuf,
+    /// 证书路径，可给多份；写 `-` 从标准输入读。
+    #[arg(value_name = "FILE", num_args = 1..)]
+    paths: Vec<PathBuf>,
     /// 机器可读输出。
     #[arg(long)]
     json: bool,
@@ -39,7 +42,7 @@ pub(crate) struct CheckArgs {
 pub(crate) fn cmd_ir(cmd: &IrCommand, algebra: &str) -> Result<()> {
     match cmd {
         IrCommand::Cert(args) => certify(args, algebra),
-        IrCommand::Check(args) => check(args),
+        IrCommand::Check(args) => check::run(args),
     }
 }
 
@@ -65,39 +68,4 @@ fn certify(args: &CertArgs, algebra: &str) -> Result<()> {
         None => print!("{text}"),
     }
     Ok(())
-}
-
-fn check(args: &CheckArgs) -> Result<()> {
-    let (name, text) = crate::stdin_io::read(&args.path).map_err(anyhow::Error::msg)?;
-    match cert::check(&text) {
-        Ok(report) => {
-            if args.json {
-                println!(
-                    "{}",
-                    serde_json::json!({
-                        "ok": true,
-                        "algebra": format!("{:?}", report.algebra),
-                        "vars": report.vars.len(),
-                        "nodes": report.nodes,
-                        "root": report.root,
-                        "assignments": report.assignments,
-                    })
-                );
-            } else {
-                println!("OK   {name}：{report}");
-            }
-            Ok(())
-        }
-        Err(err) => {
-            if args.json {
-                println!(
-                    "{}",
-                    serde_json::json!({"ok": false, "error": err.to_string()})
-                );
-            } else {
-                println!("FAIL {name}：{err}");
-            }
-            std::process::exit(1);
-        }
-    }
 }
