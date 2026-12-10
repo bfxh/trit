@@ -154,6 +154,9 @@ GATE_EXEMPT = {
     "lean_scope.py": "按 .github/lean-scope.txt 判作用域，是判据的输入面不是判定门；"
                      "零参数只打印读数，不产红绿",
     "verify.py": "verus 门，CI 带 --install/--json，要 verus 工具链且要编译载荷 ⇒ 判定者不取载荷",
+    "cert_manifest_gate.py": "零参数形态先 `cargo build -p trit-cli` 再跑真二进制，"
+                             "等于在被审树里编译并执行载荷（判定者不取载荷）；"
+                             "CI 里它是测试 job 的一步，生成物只落临时目录",
 }
 CARGO_CONFIG_NAMES = ("config", "config.toml")
 _EXEC_PARTS = ("runner", "rustc-wrapper", "rustdoc-wrapper", "rustflags")

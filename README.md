@@ -364,7 +364,7 @@ cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"            
 cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
 cargo run --release -p trit-cli -- prove --check cert.json                     # 只读证书复算
 cargo run --release -p trit-cli -- prove --check a.json b.json c.json           # 多份：逐份 OK/FAIL，末尾汇总，任一失败退出 1
-cargo run --release -p trit-cli -- prove --check --manifest certs.list          # 按清单：每行一份路径，相对清单目录
+cargo run --release -p trit-cli -- prove --manifest certs.list                    # 按清单：每行一份路径，相对清单目录
 cargo run --release -p trit-cli -- prove --check - < cert.json                 # `-` 读标准输入（只能单独用）
 ```
 
