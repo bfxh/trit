@@ -16,10 +16,15 @@ trit-formal / WSPGaugeRule.lean
 - `exists_applySwaps_eq_signedLayer_false`：任意 `List.Perm p (range rows)` 都能
   找到一组相邻换位，把原层变成 `p` 对应的无符号候选层；
 - `negateRowAt_eq_signedLayer_single`：单行取反 `l.negateRowAt i` 就是恒等置换、
-  只在该行置符号位的候选层。
+  只在该行置符号位的候选层；
+- `negateRowAt_signedLayer`：单行取反作用在任意候选层上，等于翻转该行符号位；
+- `applyNegs_eq_signedLayer`：任意一串 `negate-row` 作用在候选层上，仍是候选层，
+  最终符号位由折叠翻转给出；
+- `applySwaps_applyNegs_eq_signedLayer_false`：先做相邻换位、再做任意取反序列，
+  结果就是置换由换位序列给出、符号位由取反折叠给出的候选层。
 
-边界：多行取反的序列合成尚未形式化；整条 `swap-adjacent-row` + `negate-row`
-规则序列的可复算对拍仍在 Rust 侧
+边界：`applySwaps_applyNegs_eq_signedLayer_false` 的符号位仍是折叠表达式；把任意
+`signs` 化成具体取反序列尚未形式化。整条规则序列的可复算对拍仍在 Rust 侧
 `adjacent_swap_rules_realize_signed_permutation`。本文件的定理不依赖
 `Classical.choice`。
 -/
@@ -77,6 +82,15 @@ theorem applySwaps_cons (i : Nat) (is : List Nat) (l : Layer) :
   induction idxs generalizing l with
   | nil => rfl
   | cons i is ih => rw [applySwaps_cons, ih]; simp [Layer.swapRowsAtAdj]
+
+/-- 依次按 `idxs` 做整行取反。 -/
+def applyNegs (idxs : List Nat) (l : Layer) : Layer :=
+  idxs.foldl (fun acc i => acc.negateRowAt i) l
+
+@[simp] theorem applyNegs_nil (l : Layer) : l.applyNegs [] = l := rfl
+
+theorem applyNegs_cons (i : Nat) (is : List Nat) (l : Layer) :
+    l.applyNegs (i :: is) = (l.negateRowAt i).applyNegs is := rfl
 
 end Layer
 
@@ -292,6 +306,122 @@ theorem negateRowAt_eq_signedLayer_single (l : Layer) (i : Nat)
         rw [List.length_map, List.length_finRange] at hj2
         rw [List.getElem_map, List.getElem_finRange]
         rw [scaleAt_eq_getD, Fin.val_cast, getD_eq_getElem' s j 1 hj1]
+
+/-- 按符号位取反一行后，再整行取反，等于翻转符号位。 -/
+theorem signedRow_neg (row : List Trit) (b : Bool) :
+    (signedRow row b).map Trit.neg = signedRow row (!b) := by
+  cases b <;> simp [signedRow, List.map_map, Function.comp_def, Trit.neg_neg]
+
+/-- 按符号位取反一个偏置后，再取反，等于翻转符号位。 -/
+theorem signedBias_neg (x : Trit) (b : Bool) :
+    (signedBias x b).neg = signedBias x (!b) := by
+  cases b <;> simp [signedBias, Trit.neg_neg]
+
+/-- `signedLayer` 的 `w` 表在第 `i` 行（`i < rows`）的 `getD` 展开。 -/
+theorem signedLayer_w_getD (l : Layer) (p : Nat → Nat) (signs : Nat → Bool)
+    (i : Nat) (hi : i < l.rows) :
+    (List.map (fun r : Fin l.rows => signedRow (rowAt l.w (p r.val)) (signs r.val))
+      (List.finRange l.rows)).getD i [] =
+      signedRow (rowAt l.w (p i)) (signs i) := by
+  rw [getD_eq_getElem' _ _ _ (by simp [hi])]
+  rw [List.getElem_map, List.getElem_finRange]
+  rw [Fin.val_cast, Fin.val_mk]
+
+/-- `signedLayer` 的 `b` 表在第 `i` 行的 `getD` 展开。 -/
+theorem signedLayer_b_getD (l : Layer) (p : Nat → Nat) (signs : Nat → Bool)
+    (i : Nat) (hi : i < l.rows) :
+    (List.map (fun r : Fin l.rows => signedBias (biasAt l.b (p r.val)) (signs r.val))
+      (List.finRange l.rows)).getD i .Unknown =
+      signedBias (biasAt l.b (p i)) (signs i) := by
+  rw [getD_eq_getElem' _ _ _ (by simp [hi])]
+  rw [List.getElem_map, List.getElem_finRange]
+  rw [Fin.val_cast, Fin.val_mk]
+
+/-- **单行取反作用在候选层上**：把第 `i` 行的符号位翻转。 -/
+theorem negateRowAt_signedLayer (l : Layer) (p : Nat → Nat) (signs : Nat → Bool)
+    (i : Nat) (hi : i < l.rows) :
+    (signedLayer l p signs).negateRowAt i =
+      signedLayer l p (fun r => if r = i then !signs r else signs r) := by
+  cases l with
+  | mk rows cols w b s =>
+    dsimp at hi ⊢
+    simp only [Layer.negateRowAt, signedLayer] at ⊢
+    rw [Layer.mk.injEq]
+    refine ⟨rfl, rfl, ?_, ?_, ?_⟩
+    · apply List.ext_getElem
+      · rw [List.length_set, List.length_map, List.length_finRange,
+          List.length_map, List.length_finRange]
+      · intro j hj1 hj2
+        rw [List.length_map, List.length_finRange] at hj2
+        rw [List.getElem_map, List.getElem_finRange]
+        rw [List.getElem_set (l := List.map (fun r : Fin rows =>
+          signedRow (rowAt w (p r.val)) (signs r.val)) (List.finRange rows))
+          (i := i) (a := List.map Trit.neg ((List.map (fun r : Fin rows =>
+            signedRow (rowAt w (p r.val)) (signs r.val)) (List.finRange rows)).getD i []))
+          (j := j) hj1]
+        by_cases h : i = j
+        · subst j
+          rw [ite_eq_left rfl]
+          rw [signedLayer_w_getD (⟨rows, cols, w, b, s⟩ : Layer) p signs i hi]
+          rw [signedRow_neg]
+          rw [Fin.val_cast, Fin.val_mk, ite_eq_left rfl]
+        · have h' : ¬ j = i := fun hh => h hh.symm
+          rw [ite_eq_right h]
+          rw [List.getElem_map, List.getElem_finRange, Fin.val_cast, Fin.val_mk,
+            ite_eq_right h']
+    · apply List.ext_getElem
+      · rw [List.length_set, List.length_map, List.length_finRange,
+          List.length_map, List.length_finRange]
+      · intro j hj1 hj2
+        rw [List.length_map, List.length_finRange] at hj2
+        rw [List.getElem_map, List.getElem_finRange]
+        rw [List.getElem_set (l := List.map (fun r : Fin rows =>
+          signedBias (biasAt b (p r.val)) (signs r.val)) (List.finRange rows))
+          (i := i) (a := ((List.map (fun r : Fin rows =>
+            signedBias (biasAt b (p r.val)) (signs r.val)) (List.finRange rows)).getD i .Unknown).neg)
+          (j := j) hj1]
+        by_cases h : i = j
+        · subst j
+          rw [ite_eq_left rfl]
+          rw [signedLayer_b_getD (⟨rows, cols, w, b, s⟩ : Layer) p signs i hi]
+          rw [signedBias_neg]
+          rw [Fin.val_cast, Fin.val_mk, ite_eq_left rfl]
+        · have h' : ¬ j = i := fun hh => h hh.symm
+          rw [ite_eq_right h]
+          rw [List.getElem_map, List.getElem_finRange, Fin.val_cast, Fin.val_mk,
+            ite_eq_right h']
+    · apply List.ext_getElem
+      · rfl
+      · intro j hj1 hj2
+        rfl
+
+/-- 任意一串整行取反作用在候选层上，仍然是候选层；符号位由折叠翻转给出。 -/
+theorem applyNegs_eq_signedLayer (l : Layer) (p : Nat → Nat) (signs : Nat → Bool)
+    (idxs : List Nat) (hbound : ∀ i ∈ idxs, i < l.rows) :
+    (signedLayer l p signs).applyNegs idxs =
+      signedLayer l p
+        (idxs.foldl (fun s i => fun r => if r = i then !s r else s r) signs) := by
+  induction idxs generalizing signs with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyNegs_cons, negateRowAt_signedLayer _ _ _ i (hbound i (by simp))]
+      rw [ih (fun r => if r = i then !signs r else signs r)
+        (fun j hj => hbound j (List.mem_cons_of_mem i hj))]
+      rfl
+
+/-- **换位序列 + 取反序列 = 带符号候选层**：先做 `swap-adjacent-row` 的整行
+换位，再做任意一串 `negate-row`，结果仍是 `signedLayer`，置换由换位序列给出、
+符号位由取反序列折叠给出。 -/
+theorem applySwaps_applyNegs_eq_signedLayer_false (l : Layer) (sidxs nidxs : List Nat)
+    (hw : l.w.length = l.rows) (hb : l.b.length = l.rows) (hs : l.s.length = l.rows)
+    (hbound : ∀ i ∈ nidxs, i < l.rows) :
+    (l.applySwaps sidxs).applyNegs nidxs =
+      signedLayer l
+        (fun r => (WSP.applySwaps sidxs (List.range l.rows)).getD r 0)
+        (nidxs.foldl (fun s i => fun r => if r = i then !s r else s r)
+          (fun _ => false)) := by
+  rw [applySwaps_eq_signedLayer_false l sidxs hw hb hs]
+  exact applyNegs_eq_signedLayer l _ (fun _ => false) nidxs hbound
 
 end GaugeRuleBridge
 end WSP

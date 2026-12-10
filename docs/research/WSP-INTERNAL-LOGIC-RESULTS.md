@@ -929,8 +929,11 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 `p = applySwaps idxs (range rows)` 的无符号候选层，
 `exists_applySwaps_eq_signedLayer_false` 把任意 `List.Perm p (range rows)` 变成
 具体换位组；`negateRowAt_eq_signedLayer_single` 证单行 `negate-row` 恰好是恒等置换、
-只在该行置符号位的候选层。三条主定理都只有 `[propext, Quot.sound]`，无
-`Classical.choice`。边界：多行取反的序列合成尚未形式化，整条规则序列对拍仍在 Rust
+只在该行置符号位的候选层，`negateRowAt_signedLayer` 把任意候选层的单行取反化成
+符号位翻转，`applyNegs_eq_signedLayer` 把任意一串取反化成符号位折叠，
+`applySwaps_applyNegs_eq_signedLayer_false` 把换位与取反拼成同一个候选层。这些定理
+都只有 `[propext, Quot.sound]`，无 `Classical.choice`。边界：合成定理的符号位仍是
+折叠表达式，把任意 `signs` 化成具体取反序列尚未形式化，整条规则序列对拍仍在 Rust
 `adjacent_swap_rules_realize_signed_permutation`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部不在模型内。

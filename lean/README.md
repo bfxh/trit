@@ -333,7 +333,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `allMasks_eq_map_maskBits` / `maskBits_inj` / `maskBits_surjective` / `signedCandidate_bijective` | **factoradic 反排名是精确的字典序枚举，掩码编号与 `allMasks` 逐位对齐，`signedCandidate` 把 `0..n!·2^n-1` 双射到 `signedOrbit`**：`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列；`allMasks_eq_map_maskBits` 把数值掩码的位模式对齐到递归 `allMasks`，`maskBits_inj` / `maskBits_surjective` 给出界内掩码与布尔表的双射；`signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))` 及其 `bijective` 把 Rust 的编号路径完整接回候选表 | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序与 rank 往返 + 0..=12 行掩码递归枚举 + 0..=6 行符号编号往返；满射计数带 `Classical.choice`，可执行路径不带 |
 | WSPGaugeCandidate | `signedLayer_keyShape` / `candidateLayer_mem_layerCandidates` / `mem_layerCandidates` / `layerCandidates_keyShape` / `candidateLayer_zero` / `layerCandidates_length` / `candidate_first_row_filter` | **候选编号落到真实 `Layer`**：`signedLayer` 按 `p r` 取源行、按 `signs r` 决定整行取反，`candidateLayer` 用 `signedCandidate` 两段实例化；每个界内编号都在 `signedOrbit (range rows)` 的物化像里，`mem_layerCandidates` 给出双向成员刻画，任意枚举候选与本层层键等长（`KeyLengthShape`），逐层过滤前提对真实候选成立 | `signed_permutation_layer`；`candidate_layer_gather_matches_production_transform` 用 `perm` / `signs` 独立物化并与生产变换逐位对拍；`signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换 |
-| WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_eq_signedLayer_single` / `Layer.applySwaps_w` / `_b` / `_s` | **候选层 = 相邻换位 + 单行取反**：`Layer.applySwaps` 依次做整行换位，三张行表分别等于 `WSP.applySwaps` 作用在原行表上；`w` / `b` / `s` 长度一致时换位结果就是 `p = applySwaps idxs (range rows)` 的无符号候选层，任意 `List.Perm p (range rows)` 都能找到具体换位组；单行 `negateRowAt` 恰好是恒等置换、只在该行置符号位的候选层 | `swap-adjacent-row` 的换位半条 + `negate-row` 的单行符号半条；多行取反序列尚未合成，整条规则序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
+| WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `applySwaps_applyNegs_eq_signedLayer_false` | **候选层 = 相邻换位 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`w` / `b` / `s` 长度一致时换位结果就是 `p = applySwaps idxs (range rows)` 的无符号候选层，任意 `List.Perm p (range rows)` 都能找到具体换位组；`Layer.applyNegs` 再做任意一串 `negate-row`，单行取反化作符号位翻转，整串取反化为符号位折叠，换位与取反拼成同一个候选层 | `swap-adjacent-row` + `negate-row` 的规则序列；符号位仍是折叠表达式，任意 `signs` 到具体取反序列的转化尚未形式化，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `layerwise_argmin_is_global_min` / `exists_global_minimum` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链；`ChoicesOf` / `LayerwiseArgmin` 把任意完整路径与逐层 argmin 分开，`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意 `ChoicesOf` 路径严格击败，`exists_layerwise_argmin` / `exists_global_minimum` 证前提对任意非空等长层栈可构造；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
@@ -1075,10 +1075,10 @@ swap + negate 逐位对拍；`signed_candidate_zero_is_the_identity_transform` �
 边界：这里没有证候选层两两不同，也没有证 Rust `canonicalize` 的端到端 refinement；
 `scale` 的 f32 位模式、`bias_f32`、`resid` 仍不在 `layerKey` 模型内。
 
-### 6.5.6 候选层 → 相邻换位 + 单行取反：`WSPGaugeRule`（2026-12-11）
+### 6.5.6 候选层 → 相邻换位 + 取反序列：`WSPGaugeRule`（2026-12-11）
 
 §6.5.5 已经把编号落到真实 `Layer`，但还没说这个 `Layer` 能由结构规则做出来。
-`WSPGaugeRule` 补置换半条与单行符号半条：
+`WSPGaugeRule` 补置换半条与整串符号半条：
 
 ```lean
 def Layer.applySwaps (idxs : List Nat) (l : Layer) : Layer :=
@@ -1092,11 +1092,17 @@ def Layer.applySwaps (idxs : List Nat) (l : Layer) : Layer :=
 - `exists_applySwaps_eq_signedLayer_false`：任意 `List.Perm p (range rows)` 都存在
   一组 `idxs`，把原层换成 `p` 对应的无符号候选层；
 - `negateRowAt_eq_signedLayer_single`：单行取反 `l.negateRowAt i` 就是恒等置换、
-  只在该行置符号位的候选层 `signedLayer l (fun r => r) (fun r => r == i)`。
+  只在该行置符号位的候选层；
+- `negateRowAt_signedLayer`：单行取反作用在任意候选层上，等于翻转该行符号位；
+- `applyNegs_eq_signedLayer`：任意一串 `negate-row` 作用在候选层上，仍是候选层，
+  最终符号位由折叠翻转给出；
+- `applySwaps_applyNegs_eq_signedLayer_false`：先做相邻换位、再做任意取反序列，
+  结果就是置换由换位序列给出、符号位由取反折叠给出的候选层。
 
-多行取反的序列合成尚未形式化；整条 `swap-adjacent-row` + `negate-row` 的可复算
-对拍仍在 Rust 侧 `adjacent_swap_rules_realize_signed_permutation`。这几条定理的
-公理面都只有 `[propext, Quot.sound]`。
+合成定理的符号位仍是折叠表达式；把任意 `signs` 化成具体取反序列尚未形式化，
+整条 `swap-adjacent-row` + `negate-row` 的可复算对拍仍在 Rust 侧
+`adjacent_swap_rules_realize_signed_permutation`。这些定理的公理面都只有
+`[propext, Quot.sound]`。
 
 这条定理把 `swap-adjacent-row` 的换位半条接上了 `signedLayer`。符号位（`negate-row`）
 还没有 Lean 侧的同类分解，整条 `swap-adjacent-row` + `negate-row` 规则序列仍由 Rust
