@@ -934,10 +934,15 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 `applySwaps_applyNegs_eq_signedLayer_false` 把换位与取反拼成同一个候选层；
 `exists_applyNegs_eq_signedLayer` 与 `exists_applySwaps_applyNegs_eq_signedLayer`
 进一步证明任意 `signs`、任意 `List.Perm p (range rows)` 都存在具体的取反、换位
-序列。这些定理都只有 `[propext, Quot.sound]`，无 `Classical.choice`。边界：这是
-规则序列的存在性，不直接给出 Rust 候选表按编号取序列的算法，端到端
-`canonicalize` refinement 仍未证，整条规则序列对拍仍在 Rust
-`adjacent_swap_rules_realize_signed_permutation`。
+序列。这些定理都只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+`WSPGaugeRuleAlg` 再把存在性变成可执行序列：`bubbleToFront` 把目标行冒泡到表头
+并返回换位下标，`permSwapsAux` 按置换逐项冒泡，`permSwapsAux_eq` 证它把 `order`
+变成任意 `perm`；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` /
+`candidateSigns` 直接生成规则序列，`candidateSwaps_applyNegs_eq_candidateLayer`
+证「候选编号 → 具体 swap + negate 序列 → 真实候选层」逐位相同。规则顺序对齐
+Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取反），两条主定理
+仍只有 `[propext, Quot.sound]`。边界：端到端 `canonicalize` refinement 仍未证，
+整条规则序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部不在模型内。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，

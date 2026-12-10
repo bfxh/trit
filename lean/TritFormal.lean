@@ -26,6 +26,7 @@ import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPGaugeRule
+import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
@@ -83,6 +84,7 @@ TritFormal
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
 ├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
+├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
@@ -188,9 +190,16 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `exists_applyNegs_eq_signedLayer` 与 `exists_applySwaps_applyNegs_eq_signedLayer`
 进一步证明任意 `signs`、任意 `List.Perm p (range rows)` 都存在具体的取反序列和
 换位序列。这些主定理都只有 `[propext, Quot.sound]`，不依赖 `Classical.choice`。
-边界：这是规则序列的存在性，不直接给出 Rust 候选表按编号取序列的算法；端到端
-`canonicalize` refinement 仍未证，整条规则序列的可复算对拍仍在 Rust 侧
-`adjacent_swap_rules_realize_signed_permutation`。
+
+`TritFormal.WSPGaugeRuleAlg` 把上述存在性变成可执行序列：`bubbleToFront` 把目标行
+从当前位置冒泡到表头并返回途中换位，`permSwapsAux` 按置换逐项冒泡，
+`permSwapsAux_eq` 证它把 `order` 变成任意 `perm`；`candidateSwaps` 与
+`candidateNegs` 直接由 `candidatePerm` / `candidateSigns` 生成规则序列，
+`candidateSwaps_applyNegs_eq_candidateLayer` 证「候选编号 → 具体 swap + negate
+序列 → 真实候选层」逐位相同。规则顺序与 Rust `signed_permutation_rules` 一致
+（先逐项冒泡换位，再按行号升序取反），两条主定理仍只有
+`[propext, Quot.sound]`。边界：端到端 `canonicalize` refinement 仍未证，整条规则
+序列的可复算对拍仍在 Rust 侧 `adjacent_swap_rules_realize_signed_permutation`。
 
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
 `[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带
