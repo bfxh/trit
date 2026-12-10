@@ -10,6 +10,7 @@ mod ast;
 mod b64;
 mod cert;
 mod cert_build;
+mod cert_form;
 mod cert_lhs;
 mod cert_multi;
 mod digest;
@@ -26,8 +27,7 @@ mod verdict;
 pub(crate) mod wide;
 mod width;
 
-pub(crate) use judge::judge;
-pub(crate) use run::run_mod;
 pub(super) use show::{describe, terms_json};
 pub(in crate::prove) use verdict::{ModJudged, ModVerdict};
 pub(crate) use {cert::check_modn, cert_build::expansion};
+pub(crate) use {judge::judge, run::run_mod};
