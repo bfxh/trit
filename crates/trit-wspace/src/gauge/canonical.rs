@@ -736,6 +736,52 @@ mod tests {
     }
 
     #[test]
+    fn identical_hidden_rows_still_need_their_own_subtree() {
+        // 负结果登记：不能用“同内容行互换得到同一层”在枚举阶段做去重。
+        // `swap-adjacent-row k r` 换第 k 层第 r/r+1 行的同时，会把第 k+1 层的
+        // 第 r/r+1 列一起换（`gauge.rs` 的 `SwapAdjacentRow` 分支）；同内容行让第
+        // k 层逐位不变，但下一层这两列通常不同，所以两个候选得到的网络并不相同、
+        // 子树不能合并。试过在 `choices_at_min_layer_key` 里按“同类行号递增”只留
+        // 代表，`prefix_pruning_matches_exhaustive_search_and_actually_prunes`
+        // 在 seed 15 上立刻给出不同的最小元——这里把机制钉成一个常驻测试。
+        let row = [1, 0, -1];
+        let mut weights = Vec::new();
+        for _ in 0..6 {
+            weights.extend_from_slice(&row);
+        }
+        let mut outgoing = Vec::new();
+        for _ in 0..3 {
+            outgoing.extend_from_slice(&[1, -1, 0, 1, -1, 0]);
+        }
+        let net = Net::new(vec![
+            crate::net::Layer::new(6, 3, &weights, &[0; 6]).unwrap(),
+            crate::net::Layer::new(3, 6, &outgoing, &[0; 3]).unwrap(),
+            crate::net::Layer::new(2, 3, &[0; 6], &[0; 2]).unwrap(),
+        ])
+        .unwrap();
+
+        let mut swapped = net.clone();
+        GaugeRule::SwapAdjacentRow { layer: 0, row: 0 }
+            .apply(&mut swapped)
+            .unwrap();
+        assert_eq!(
+            net.layer(0).unwrap(),
+            swapped.layer(0).unwrap(),
+            "同内容行换位后本层应逐位不变"
+        );
+        assert_ne!(
+            net.layer(1).unwrap(),
+            swapped.layer(1).unwrap(),
+            "下一层对应两列被一起换掉"
+        );
+        assert_ne!(
+            net_key(&net),
+            net_key(&swapped),
+            "整网键因此不同，不能把这类候选当作重复而跳过"
+        );
+    }
+
+    #[test]
     fn repeated_six_row_net_is_exact_under_node_budget() {
         let row = [1, 0, -1];
         let mut weights = Vec::new();
