@@ -1,16 +1,7 @@
 //! 三值逻辑分析器 —— 命令行入口。
 //!
-//! 子命令：
-//!
-//! - `eval`：在给定赋值下求值
-//! - `table`：生成完整真值表
-//! - `equiv`：判定两个表达式是否逻辑等价
-//! - `quantify`：对三值变量做存在/全称量化
-//! - `simplify`：化简表达式
-//! - `circuit`：分析三值门级网表（`--assign` 对一条含 X 的输入向量做单遍传播）
-//! - `belnap`：Belnap 四值（`T`/`F`/`B`/`N`）的 opt-in 求值、真值表与等价
-//! - `prove`：判定 `GF(3)[x]` / `GF(2^k)[x]` / `Z[x]` 上的多项式恒等式，出可复核证书
-//! - `repl`：交互式会话
+//! 子命令：`eval` / `table` / `equiv` / `quantify` / `simplify` / `circuit` / `belnap` /
+//! `prove` / `ir`（IR 证书）/ `repl`，另有 `capacity` / `exec` / `check` / `map` / `schedule` 等工程命令。
 
 #![forbid(unsafe_code)]
 
@@ -411,6 +402,12 @@ enum Commands {
         #[command(flatten)]
         args: prove::ProveArgs,
     },
+    /// IR 证书：把 DAG 与真值表指纹写成文本，或离线复核一份证书。
+    Ir {
+        /// 子命令。
+        #[command(subcommand)]
+        cmd: commands::ir::IrCommand,
+    },
     /// 交互式会话：逐行输入表达式，直接看到真值表。
     Repl {
         /// 启动时使用的语义。
@@ -638,6 +635,7 @@ fn run(cli: Cli) -> Result<()> {
             json,
         } => commands::verify::cmd_verify(&path, &engine, &bdd_order, bdd_max_nodes, jobs, json),
         Commands::Prove { args } => prove::cmd_prove(&args),
+        Commands::Ir { cmd } => commands::ir::cmd_ir(&cmd, &cli.algebra),
         Commands::Belnap { cmd } => commands::belnap::cmd_belnap(cmd),
         Commands::Repl { algebra } => {
             let alg_name = algebra.unwrap_or(cli.algebra);

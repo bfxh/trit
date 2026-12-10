@@ -114,7 +114,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-export` | 三值权重 GGUF 容器：GGUF v3 最小子集 + `trit-codec` 5 trits/byte |
 | `trit-fuzz` | 测试语料底件：确定性三值向量 / 表达式 / CNF 子句集（只喂测试与 fuzz，不进产品路径） |
 | `trit-immune` | 免疫系统核心：`{-1,0,+1}` 裁决 + DeltaDB 式因果 DAG（K3） |
-| `trit-ir` | 三值表达式的 DAG IR、pass 框架与 `.tspec` 前端（CSE + 双求解器 + 有界全枚举；C/Lean 产物往返复核） |
+| `trit-ir` | 三值表达式的 DAG IR、pass 框架、`.tspec` 前端与 IR 证书（CSE + 双求解器 + 有界全枚举；C/Lean 产物往返复核；`trit ir cert` / `trit ir check` 离线复核） |
 | `trit-learn` | 三值训练原语与神经组件：量化、STE 三变体、scale 梯度；批量 QAT 全连接层、损失/激活/优化器（实验层共用） |
 | `trit-mdd` | 多值决策图（多进制打包）+ GF(3)[x] / GF(2^k)[x] 多模数残数：三值等价判定与算术/编码恒等式，产出可复算证书 |
 | `trit-mmap` | 只读文件映射：Unix `mmap` / Windows `CreateFileMapping` |
@@ -341,6 +341,8 @@ cargo run --release -p trit-cli -- equiv --symbolic --minimize "a & (b | !b)" "0
 cargo run --release -p trit-cli -- equiv --bdd "a & (b | c)" "(a & b) | (a & c)"
 cargo run --release -p trit-cli -- quantify "a | !a" --vars a --kind forall
 cargo run --release -p trit-cli -- verify examples/policy.json
+cargo run --release -p trit-cli -- ir cert "(a & b) | (a & c) | (b & c)" -o maj3.cert  # 节点表 + 27 位真值串
+cargo run --release -p trit-cli -- ir check maj3.cert                              # 重建 DAG、重算并逐位比对
 cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # 默认：自动流水线
 cargo run --release -p trit-cli -- prove "(x+1)^1000" "(x+1)^1000"                # 三模下相等（界 2^1001 装不下）
 cargo run --release -p trit-cli -- prove --gf3 "..." "..."                        # 老三值后端

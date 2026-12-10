@@ -157,6 +157,10 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   读回、重建 IR、再枚举一次（不等价就不落文件）。示例 `crates/trit-ir/examples/maj3.tspec`，
   `examples/tspec_emit.rs --check` 会在本机有 `cc` / `lean` 时真编译、真证明；
   构件本身的可信度仍取决于 C 编译器与 Lean 内核，不在本仓库的证书范围内；
+- IR 证书（`trit ir cert` / `trit ir check`）：证书文本只写**能重算的输入**——变量表、每个
+  节点的算子与子节点下标、根、`3^n` 真值串；`check` 重建 DAG、校验 arena 不变量与变量表，
+  再重算真值表逐位比对。它判的是“证书与这份 DAG 对不上/被改过”，**不判**生成者当初
+  有没有算错别的，也不覆盖 C 编译器与 Lean 内核；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。

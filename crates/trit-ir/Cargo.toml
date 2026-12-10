@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "三值表达式的 DAG IR、pass 框架与 .tspec 前端（CSE + 双求解器 + 有界全枚举；C/Lean 产物往返复核）"
+description = "三值表达式的 DAG IR、pass 框架、.tspec 前端与 IR 证书（CSE + 双求解器 + 有界全枚举；C/Lean 产物往返复核）"
 
 [dependencies]
 trit-core.workspace = true
