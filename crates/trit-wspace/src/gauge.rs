@@ -25,7 +25,9 @@ use crate::net::{Layer, Net};
 use crate::trit::Trit;
 
 mod canonical;
-pub use canonical::{canonicalize, canonicalize_with_rules, Canonicalization};
+pub use canonical::{
+    canonicalize, canonicalize_with_rules, Canonicalization, MAX_CANDIDATES, MAX_SEARCH_NODES,
+};
 
 /// 一条结构级 gauge 规则。
 #[derive(Clone, Debug, PartialEq)]

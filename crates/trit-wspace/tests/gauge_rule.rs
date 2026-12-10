@@ -9,6 +9,7 @@
 
 use trit_wspace::gauge::{
     canonicalize, canonicalize_with_rules, normalize, normalize_rule, normalize_rules, GaugeRule,
+    MAX_SEARCH_NODES,
 };
 use trit_wspace::{Layer, Net, Trit};
 
@@ -542,6 +543,22 @@ fn canonicalize_handles_five_hidden_rows_with_pruning() {
         canonical.visited < canonical.candidates,
         "不应访问全部叶节点"
     );
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
+}
+
+#[test]
+fn canonicalize_accepts_six_hidden_rows_under_node_budget() {
+    let before = Net::random(&[3, 6, 3, 2], 0).unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 2_211_840);
+    assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
+    assert!(canonical.pruned > 0);
+    assert!(canonical.visited < canonical.candidates);
 
     let mut replayed = before.clone();
     canonical.rule.apply(&mut replayed).unwrap();

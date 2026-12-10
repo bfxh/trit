@@ -9,14 +9,19 @@
 //! 包括重复行和全零行。
 //!
 //! 代价是候选数 = ∏(rows! · 2^rows)；超过 [`MAX_CANDIDATES`] 直接报错，不静默
-//! 退化成启发式。输出层没有行置换/取反；残差层不支持。
+//! 退化成启发式。搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
+//! 前缀剪枝失效的网络跑满全轨道。输出层没有行置换/取反；残差层不支持。
 
 use crate::error::{Error, Result};
 use crate::gauge::{normalize_rule, GaugeRule};
 use crate::net::Net;
 
-/// 候选网络上限；超过则拒绝，避免把阶乘枚举伪装成通用算法。
-pub const MAX_CANDIDATES: usize = 500_000;
+/// 候选网络上限；覆盖 6 行 + 3 行隐藏层的 `2_211_840` 个候选，但仍拒绝 7 行
+/// 隐藏层组合。超过则拒绝，避免把阶乘枚举伪装成通用算法。
+pub const MAX_CANDIDATES: usize = 2_500_000;
+
+/// 搜索展开节点上限；超过直接报错，避免前缀剪枝失效时跑满整个候选轨道。
+pub const MAX_SEARCH_NODES: usize = 500_000;
 
 /// `canonicalize` 的结果：规范网络 + 从原网到规范网的一条规则。
 #[derive(Clone, Debug, PartialEq)]
@@ -27,6 +32,8 @@ pub struct Canonicalization {
     pub rule: GaugeRule,
     /// 全轨道候选总数；超过 [`MAX_CANDIDATES`] 时不会开始搜索。
     pub candidates: usize,
+    /// 进入搜索递归的节点总数，包括被前缀剪枝的节点。
+    pub expanded: usize,
     /// 实际计算了完整规范键的叶节点数。
     pub visited: usize,
     /// 因前缀已大于当前最优前缀而剪掉的搜索节点数。
@@ -37,6 +44,7 @@ pub struct Canonicalization {
 struct SearchStats {
     leaves: usize,
     pruned: usize,
+    nodes: usize,
 }
 
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
@@ -50,13 +58,14 @@ pub fn canonicalize(net: &Net) -> Result<Net> {
 /// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则，以及搜索计数。
 pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
     let mut stats = SearchStats::default();
-    canonicalize_impl(net, &mut stats, MAX_CANDIDATES)
+    canonicalize_impl(net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES)
 }
 
 fn canonicalize_impl(
     net: &Net,
     stats: &mut SearchStats,
     max_candidates: usize,
+    max_nodes: usize,
 ) -> Result<Canonicalization> {
     let pre = normalize_rule(net)?;
     let mut base = net.clone();
@@ -99,27 +108,45 @@ fn canonicalize_impl(
         vec![pre]
     };
     let mut best: Option<(Vec<i64>, Net, Vec<GaugeRule>)> = None;
-    search(&base, 0, hidden, &choices, &mut path, &mut best, stats)?;
+    let context = SearchContext {
+        hidden,
+        choices: &choices,
+        max_nodes,
+    };
+    search(&base, 0, &mut path, &mut best, stats, &context)?;
 
     let (_, net, rules) = best.expect("至少有一个候选");
     Ok(Canonicalization {
         net,
         rule: compose_rules(rules),
         candidates: total,
+        expanded: stats.nodes,
         visited: stats.leaves,
         pruned: stats.pruned,
     })
 }
 
+struct SearchContext<'a> {
+    hidden: usize,
+    choices: &'a [Vec<(Vec<usize>, Vec<bool>)>],
+    max_nodes: usize,
+}
+
 fn search(
     net: &Net,
     layer: usize,
-    hidden: usize,
-    choices: &[Vec<(Vec<usize>, Vec<bool>)>],
     path: &mut Vec<GaugeRule>,
     best: &mut Option<(Vec<i64>, Net, Vec<GaugeRule>)>,
     stats: &mut SearchStats,
+    context: &SearchContext<'_>,
 ) -> Result<()> {
+    stats.nodes += 1;
+    if stats.nodes > context.max_nodes {
+        return Err(Error::Wire(format!(
+            "gauge canonicalization 搜索节点超过上限 {}",
+            context.max_nodes
+        )));
+    }
     if let Some((best_key, _, _)) = best.as_ref() {
         let prefix = net_key_layers(net, layer);
         if prefix.as_slice() > &best_key[..prefix.len()] {
@@ -128,7 +155,7 @@ fn search(
         }
     }
 
-    if layer == hidden {
+    if layer == context.hidden {
         stats.leaves += 1;
         let key = net_key(net);
         if best.as_ref().is_none_or(|(best_key, _, _)| key < *best_key) {
@@ -137,14 +164,14 @@ fn search(
         return Ok(());
     }
 
-    for (perm, signs) in &choices[layer] {
+    for (perm, signs) in &context.choices[layer] {
         let rules = signed_permutation_rules(layer, perm, signs);
         let mut transformed = net.clone();
         path.extend(rules.iter().cloned());
         for rule in &rules {
             rule.apply(&mut transformed)?;
         }
-        search(&transformed, layer + 1, hidden, choices, path, best, stats)?;
+        search(&transformed, layer + 1, path, best, stats, context)?;
         path.truncate(path.len() - rules.len());
     }
     Ok(())
@@ -308,13 +335,22 @@ mod tests {
         for seed in 0u64..16 {
             let net = Net::random(&[3, 3, 3, 2], seed).unwrap();
             let mut stats = SearchStats::default();
-            let pruned = canonicalize_impl(&net, &mut stats, usize::MAX).unwrap();
+            let pruned = canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX).unwrap();
             let exhaustive = brute_force(&net).unwrap();
             assert_eq!(pruned.net, exhaustive, "seed {seed} 的剪枝结果应等于全枚举");
             assert_eq!(pruned.candidates, 2304, "seed {seed} 轨道大小");
             total_pruned += pruned.pruned;
         }
         assert!(total_pruned > 0, "前缀剪枝应实际发生");
+    }
+
+    #[test]
+    fn node_budget_rejects_instead_of_falling_back() {
+        let net = Net::random(&[3, 3, 3, 2], 1).unwrap();
+        let mut stats = SearchStats::default();
+        let err = canonicalize_impl(&net, &mut stats, usize::MAX, 1).unwrap_err();
+        assert!(matches!(err, Error::Wire(_)), "节点预算应报 Wire 错误");
+        assert!(stats.nodes > 1, "预算检查应发生在递归搜索中");
     }
 
     #[test]
@@ -325,12 +361,12 @@ mod tests {
             let net = Net::random(&[3, 6, 3, 2], seed).unwrap();
             let mut stats = SearchStats::default();
             let started = std::time::Instant::now();
-            let result = canonicalize_impl(&net, &mut stats, usize::MAX).unwrap();
+            let result = canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX).unwrap();
             let elapsed = started.elapsed();
 
             eprintln!(
-                "six-row seed={seed}: candidates={} visited={} pruned={} elapsed={:?}",
-                result.candidates, result.visited, result.pruned, elapsed
+                "six-row seed={seed}: candidates={} expanded={} visited={} pruned={} elapsed={:?}",
+                result.candidates, result.expanded, result.visited, result.pruned, elapsed
             );
 
             let mut replayed = net.clone();
