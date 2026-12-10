@@ -789,6 +789,14 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 “同内容行”去重也不成立（本轮负结果，见上），只能靠展开后的兄弟状态合并。输出层不排序，
 残差层拒绝；`bias_f32` 只进入键，不参与 gauge 语义。
 
+产品口径已固定（`canonical.rs` 模块文档同载）：`canonicalize` 保持显式精确 API，
+不替换 `normalize`——`normalize` 永远成功且快，`canonicalize` 有秒级代价并可能因预算
+报错；9 行单层是明确边界，报错带层号、候选数 `185794560` 与上限 `12000000`，且在搜索
+开始前就拒绝（`stats.nodes == 0`，`single_layer_budget_rejects_nine_rows_before_searching`），
+不静默退回启发式；只枚举隐藏层，因为输出层行是带标签输出单元，置换会改变语义；残差层
+拒绝，因为 `y = sign(act(x) + x)` 把输入直接加进输出，行置换/取反不再构成 gauge；
+`bias_f32` 进键的理由是它是导出读数，键里带位模式才能不把“同权重不同读数”判成等价。
+
 **逐层过滤的 Lean 定理**：`lean/TritFormal/WSPCanonicalKey.lean` 把“层键更大的候选
 不可能成为全局最小元”抬高一层。`KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序
 （`[]` 小于任何非空表，其余逐位比）；`KeyLt.append_of_length_eq` 证等长前缀严格更小

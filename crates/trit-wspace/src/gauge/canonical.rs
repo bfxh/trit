@@ -24,6 +24,18 @@
 //! - 前缀相等时再算当前层的最小层键下界，下界已高于最优同层键就剪掉。
 //!
 //! 输出层没有行置换/取反；残差层不支持。
+//!
+//! 产品口径（2026-12-10 定）：
+//! - [`canonicalize`] 保持**显式**精确 API，不替换 [`crate::gauge::normalize`]：
+//!   `normalize` 是永远成功且快的启发式，`canonicalize` 有秒级代价、还可能因预算
+//!   报错，把它设成默认会让普通调用方承担不必要的失败面；
+//! - 单层 9 行（`185_794_560` 个候选）是明确边界：报错并给出层号、候选数与上限，
+//!   不静默退回启发式；8 行（`10_321_920`）在界内；
+//! - 只枚举隐藏层：输出层的行是带标签的输出单元，置换会改变语义；
+//! - 残差层直接拒绝：`y = sign(act(x) + x)` 把输入直接加进输出，行置换/取反不再
+//!   构成 gauge；
+//! - `bias_f32` 只进规范键、不参与 gauge 语义：它是导出用的读数，键里带位模式是
+//!   为了不把“同权重不同读数”误判为等价。
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -705,6 +717,40 @@ mod tests {
             other => panic!("扫描预算应报 Wire 错误，实际 {other:?}"),
         }
         assert!(stats.scanned > 1000, "扫描计数应已超过预算");
+    }
+
+    #[test]
+    fn single_layer_budget_rejects_nine_rows_before_searching() {
+        // 产品边界：9 行单层的候选数是 185_794_560，超过 `MAX_LAYER_CANDIDATES`
+        // （12_000_000），`canonicalize` 明确拒绝，错误信息带层号、候选数与上限。
+        // 8 行单层的 10_321_920 仍在界内，由
+        // `canonicalize_accepts_eight_hidden_rows_under_budgets` 覆盖。
+        let net = Net::random(&[3, 9, 2], 0).unwrap();
+        let mut stats = SearchStats::default();
+        let err = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_LAYER_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap_err();
+        match err {
+            Error::Wire(message) => {
+                assert!(
+                    message.contains("185794560"),
+                    "错误信息应带候选数：{message}"
+                );
+                assert!(message.contains("12000000"), "错误信息应带上限：{message}");
+                assert!(message.contains("第 0 层"), "错误信息应带层号：{message}");
+                assert!(
+                    message.contains("单层上限"),
+                    "错误信息应说明边界：{message}"
+                );
+            }
+            other => panic!("单层候选超限应报 Wire 错误，实际 {other:?}"),
+        }
+        assert_eq!(stats.nodes, 0, "超限应在开始搜索之前拒绝");
     }
 
     #[test]

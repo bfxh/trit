@@ -503,6 +503,15 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   下一层对应列，本层相同但整网不同（`identical_hidden_rows_still_need_their_own_subtree`；
   Lean 侧 `Layer.swapRowsAtAdj_eq_self` 证同内容行换位在本层恒等），
   所以只能在展开后靠兄弟状态合并。
+  产品口径也随之固定（`canonicalize` 模块文档同步写了一份）：`canonicalize` 保持
+  显式精确 API，不替换 `normalize`——后者永远成功且快，前者有秒级代价并可能因预算
+  报错，设成默认会让普通调用方多一个失败面；9 行单层是明确边界，报错带层号、候选数
+  `185794560` 与上限 `12000000`，且发生在搜索开始之前（`stats.nodes == 0`，
+  `single_layer_budget_rejects_nine_rows_before_searching`），不静默退化成启发式；
+  只枚举隐藏层，因为输出层的行是带标签的输出单元，置换会改变语义；残差层直接拒绝，
+  因为 `y = sign(act(x) + x)` 把输入直接加进输出，行置换/取反不再构成 gauge；
+  `bias_f32` 只进规范键、不参与语义，键里带位模式是为了不把“同权重不同读数”误判
+  为等价。
   局部 tie-break 的失败尝试（出边列、全零行定符号、迭代到不动点）已登记在
   RESULTS；它们说明必须枚举整个轨道，而不是再加行键。跨语言固定锚点
   `lean/GaugeDump.lean` + `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
