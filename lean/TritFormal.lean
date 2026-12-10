@@ -27,6 +27,7 @@ import TritFormal.WSPCanonicalKey
 import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
+import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
@@ -85,6 +86,7 @@ TritFormal
 ├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
+├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
@@ -203,6 +205,16 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 （先逐项冒泡换位，再按行号升序取反），两条主定理仍只有
 `[propext, Quot.sound]`。边界：端到端 `canonicalize` refinement 仍未证，整条规则
 序列的可复算对拍仍在 Rust 侧 `adjacent_swap_rules_realize_signed_permutation`。
+
+`TritFormal.WSPGaugeRuleNet` 再把序列抬到事务层：`candidateRules` 把
+`candidateSwaps` / `candidateNegs` 包成真实 `GaugeRule` 列表，
+`fold_swapAdjacentRowAt_prefix` / `fold_negateRowAt_prefix` 证连续规则只把目标层
+换成 `Layer.applySwaps` / `Layer.applyNegs`，后缀仍可分解为「下一层 + 余层」；
+`candidateRules_apply_target` 证若 `net.layers` 在 `pre` 之后是目标层 `l` 和下一层
+`L1`，执行完整规则列表后第 `pre.length` 层就是 `candidateLayer l index`。这直接
+对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；主定理仍只有
+`[propext, Quot.sound]`，端到端 `canonicalize` refinement 与 `Safe` 前提的完整推导
+仍未证。
 
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
 `[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带

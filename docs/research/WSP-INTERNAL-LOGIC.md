@@ -648,6 +648,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取反），两条主定理
   仍只有 `[propext, Quot.sound]`。边界：端到端 `canonicalize` refinement 仍未证，
   整条规则序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation`。
+  `WSPGaugeRuleNet` 再把序列抬到 `Net` 事务层：`candidateRules` 把两段序列包成
+  真实 `GaugeRule` 列表，`fold_swapAdjacentRowAt_prefix` /
+  `fold_negateRowAt_prefix` 证连续规则只把目标层换成 `Layer.applySwaps` /
+  `Layer.applyNegs`，`candidateRules_apply_target` 证 `net.layers = pre ++ l :: L1
+  :: post` 时执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`；主定理
+  仍只有 `[propext, Quot.sound]`，`Safe` 前提与端到端 refinement 仍未证。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
