@@ -1253,10 +1253,11 @@ mod tests {
 
     #[test]
     fn layer_filter_keeps_exactly_the_minimal_candidates() {
-        // Lean `CanonicalKey.exists_argmin` / `searchOk_singleton` 的锚点：非空、
+        // Lean `CanonicalKey.exists_argmin` / `searchOk_singleton` 与
+        // `WSPGaugeChoice.keptByMinKey_iff_fullKeyMin` 的可复算锚点：非空、
         // 等长的候选层里 argmin 一定存在，所以逐层最小键过滤不会把一层剪空。
         // 这里对生产用的 `choices_at_min_layer_key` 断言 kept 恰是达到最小层键的
-        // 编号集合（非空且不多不少）。
+        // 全部候选编号（非空且不多不少）。
         for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
             for seed in 0u64..4 {
                 let net = Net::random(shape, seed).unwrap();
@@ -1356,7 +1357,9 @@ mod tests {
     #[test]
     fn layer_lower_bound_is_the_true_minimum_and_prunes_nothing_smaller() {
         // Lean `WSPCanonicalKey.layer_lower_bound_excludes_candidate` /
-        // `layer_lower_bound_excludes_full_key` 的可复算锚点：`min_layer_key` 必须
+        // `layer_lower_bound_excludes_full_key` 与
+        // `WSPGaugeChoice.candidateMinKey_isLayerLowerBound` /
+        // `candidateMinKey_prunes` 的可复算锚点：`min_layer_key` 必须
         // 等于本层全部候选层键的最小值（下界确为下界）；再取一个等长、末位减一的
         // `best`（严格更小），断言每个候选层键都严格大于 `best`——所以
         // `layer_lower_bound > best_layer` 时剪掉整棵子树不可能丢掉更小的整键。

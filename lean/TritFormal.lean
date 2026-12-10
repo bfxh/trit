@@ -26,6 +26,7 @@ import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPGaugePrefilter
+import TritFormal.WSPGaugeChoice
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -87,6 +88,7 @@ TritFormal
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
 ├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
 ├── TritFormal.WSPGaugePrefilter  首行预筛 + 整键最小的集合语义（不丢最小元、不剪空）
+├── TritFormal.WSPGaugeChoice  min_layer_key 下界 + choices_at_min_layer_key 的 kept 精确性
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -194,6 +196,17 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
 `choices_at_min_layer_key` 的 refinement 仍未建模。
+
+`TritFormal.WSPGaugeChoice` 把**计算出的最小值**接到同一套候选编号上：
+`KeyLt_iff_lt` 证自定义 `KeyLt` 与 `List Int` 自带字典序一致，`keyLtBool` 用
+`decide` 给出可执行比较；`keyMin?` / `candidateMinKey` 是不带 `Classical.choice`
+的最小键计算，`candidateMinKey_isLayerLowerBound`
+证它确实是 `candidateKeys` 的层内下界，`candidateMinKey_prunes` 把它代入
+`layer_lower_bound_excludes_full_key`，成为 Rust `min_layer_key` 剪枝的 Lean 版。
+`keptByMinKey` 按“层键等于算出的最小值”收集编号，`keptByMinKey_iff_fullKeyMin`
+证收集结果恰是 `FullKeyMin` 集合，`keptByMinKey_subset_firstRowMin` 进一步说明
+这些候选全部通过首行预筛。这些定理仍只有 `[propext, Quot.sound]`；`keptByMinKey`
+建模的是集合结果，不是 `choices_at_min_layer_key` 的逐行一遍扫描循环。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

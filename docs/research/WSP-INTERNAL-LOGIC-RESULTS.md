@@ -933,6 +933,17 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
 `choices_at_min_layer_key` 的 refinement 仍未建模。
 
+`WSPGaugeChoice` 把计算出的最小值接到同一套候选编号：`KeyLt_iff_lt` 对齐
+`KeyLt` 与 `List Int` 的 `<`，`keyLtBool` 用 `decide` 给出可执行比较；
+`keyMin?` / `candidateMinKey` 是不带 choice 的最小键计算，
+`candidateMinKey_isLayerLowerBound` 证它是 `candidateKeys` 的层内下界，
+`candidateMinKey_prunes` 把它代入 `layer_lower_bound_excludes_full_key`，对应
+Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集编号，
+`keptByMinKey_iff_fullKeyMin` 证其成员恰为 `FullKeyMin`，
+`keptByMinKey_subset_firstRowMin` 证这些候选全部通过首行预筛。主定理仍为
+`[propext, Quot.sound]`，无 `Classical.choice`；`keptByMinKey` 建模的是集合结果，
+不是 Rust 的逐行一遍扫描循环。
+
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是
 `p = applySwaps idxs (range rows)` 的无符号候选层，

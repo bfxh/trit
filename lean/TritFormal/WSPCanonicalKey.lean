@@ -45,7 +45,8 @@ trit-formal / WSPCanonicalKey.lean
   `layer_lower_bound_excludes_full_key` 覆盖；节点 / 扫描预算的抽象燃料契约由
   `WSPBudget.walk_contract` 覆盖。仍未建模的是 Rust `search` 的具体状态转移、
   `layer_choices` 的候选数到节点代价的映射，以及 `choices_at_min_layer_key` 的逐行
-  实现；首行预筛与整键最小的集合语义已由 `WSPGaugePrefilter` 覆盖。
+  一遍扫描循环；计算出的最小键与 `kept` 集合已由 `WSPGaugeChoice` 覆盖，首行预筛
+  与整键最小的集合语义已由 `WSPGaugePrefilter` 覆盖。
 -/
 
 import TritFormal.WSPGaugeDsl

@@ -635,6 +635,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
   `choices_at_min_layer_key` 的 refinement 仍未建模。
 
+  `WSPGaugeChoice` 把“算出的最小值”接到同一套候选编号：
+  `KeyLt_iff_lt` 把自定义字典序对齐到 `List Int` 自带 `<`，`keyLtBool` 用
+  `decide` 给出可执行比较（`keyLtBool_eq_true_iff`，公理面只有 `[propext]`）；
+  `keyMin?` / `candidateMinKey` 是 choice-free 的列表最小键计算，
+  `candidateMinKey_isLayerLowerBound` 证它属于候选键表且是 `IsLayerLowerBound`，
+  `candidateMinKey_prunes` 把它代入 `layer_lower_bound_excludes_full_key`，成为
+  Rust `min_layer_key` 剪枝的 Lean 版；`keptByMinKey` 按层键等于最小值收集编号，
+  `keptByMinKey_iff_fullKeyMin` 证其成员恰为 `FullKeyMin`，
+  `keptByMinKey_subset_firstRowMin` 证这些候选全部通过首行预筛。上述主定理仍为
+  `[propext, Quot.sound]`，无 `Classical.choice`；`keptByMinKey` 建模集合结果，
+  不是逐行一遍扫描循环。
+
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，
