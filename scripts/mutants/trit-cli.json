@@ -561,7 +561,7 @@
   },
   {
     "name": "复核: 判不了的记录也按后端分派",
-    "file": "crates/trit-cli/src/prove.rs",
+    "file": "crates/trit-cli/src/prove/check_entry.rs",
     "old": "    if value[\"certificate\"].is_null() {",
     "new": "    if false {",
     "pkg": "trit-cli",
@@ -590,5 +590,13 @@
     "new": "        Value::Array(terms) => Some(0),",
     "pkg": "trit-cli",
     "filter": "a_full_certificate_reports_items"
+  },
+  {
+    "name": "复核: JSON 失败也说 checked 为 true",
+    "file": "crates/trit-cli/src/prove/check_entry.rs",
+    "old": "        let body = json!({\"checked\": false, \"error\": message, \"reason\": reason});",
+    "new": "        let body = json!({\"checked\": true, \"error\": message, \"reason\": reason});",
+    "pkg": "trit-cli",
+    "filter": "a_record_without_certificate_reports_its_reason"
   }
 ]

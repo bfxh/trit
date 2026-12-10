@@ -146,6 +146,8 @@ u16 小端 + 系数 u64 小端」排序后喂 SHA-256，生成与复核走同一
 `（3 个模数，摘要表 6670 项）`；不带 `--cert-digest` 时写 `完整表`。`-f json` 在
 `checked` / `backend` / `verdict` 之外加 `"tables": "sha256" | "full"` 与 `"items": 6670`
 （每张表的项数），脚本不必再猜文本；gf2 / gf3 / z / witness 没有这张表，不带这两个键。
+失败也出对象：`{"checked": false, "error": "…", "reason": "io" | "invalid-json" |
+"not-a-certificate" | "check-failed"}`，退出码仍是 `1`；文本模式仍是 stderr 的「复核失败：…」。
 
 ## 体积
 

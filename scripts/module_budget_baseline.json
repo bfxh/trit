@@ -1312,7 +1312,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove.rs",
-      "lines": 421
+      "lines": 385
     },
     {
       "file": "crates/trit-cli/src/prove/ast.rs",
@@ -1345,6 +1345,10 @@
     {
       "file": "crates/trit-cli/src/prove/check.rs",
       "lines": 114
+    },
+    {
+      "file": "crates/trit-cli/src/prove/check_entry.rs",
+      "lines": 79
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1532,7 +1536,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/report.rs",
-      "lines": 35
+      "lines": 29
     },
     {
       "file": "crates/trit-cli/src/prove/schema.rs",
@@ -1761,6 +1765,10 @@
     {
       "file": "crates/trit-cli/tests/prove_check_form_cmd.rs",
       "lines": 62
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_check_json_error_cmd.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-cli/tests/prove_check_json_items_cmd.rs",

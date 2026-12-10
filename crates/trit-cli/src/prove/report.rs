@@ -12,13 +12,7 @@ pub(crate) fn report(
     certificate: Option<&Value>,
     format: Format,
 ) -> Result<()> {
-    let kind = match checked {
-        Ok(kind) => kind,
-        Err(error) => {
-            eprintln!("复核失败：{error:#}");
-            std::process::exit(1)
-        }
-    };
+    let kind = checked?;
     if format == Format::Json {
         let mut body = json!({"checked": true, "backend": backend, "verdict": kind});
         if let Some(certificate) = certificate {
