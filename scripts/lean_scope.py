@@ -166,6 +166,29 @@ def self_test() -> int:
         check("读清单跳过注释与空行", load_patterns(root), ["lean/**"])
         check("没有 base ⇒ 按全跑", decide(root)["relevant"], True)
 
+        # 真 git 夹具：判 old..new 的改动面（--no-verify 跳过全局钩子）
+        repo = root / "repo"
+        repo.mkdir()
+
+        def g(*args: str) -> None:
+            subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t",
+                            *args], check=True, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+
+        g("init", "-q")
+        (repo / "README.md").write_text("a\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "a")
+        (repo / "lean").mkdir()
+        (repo / "lean" / "X.lean").write_text("-- x\n", encoding="utf-8")
+        (repo / ".github").mkdir()
+        (repo / ".github" / "lean-scope.txt").write_text("lean/**\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "lean")
+        check("改 lean 文件 ⇒ 触碰", decide(repo, "HEAD~1", "HEAD")["relevant"], True)
+        check("同一提交 ⇒ 不触碰", decide(repo, "HEAD", "HEAD")["relevant"], False)
+        (repo / "README.md").write_text("b\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "readme")
+        check("只改清单外文件 ⇒ 不触碰", decide(repo, "HEAD~1", "HEAD")["relevant"], False)
+
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
         return 1

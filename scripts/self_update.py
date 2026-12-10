@@ -1101,10 +1101,10 @@ def lean_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
     if rc != 0:
         red.append("Lean")
     for script in ("lean_align.py", "wsp_lean_align.py"):
-        path = root / "scripts" / script
-        if not path.is_file():
+        script_path = root / "scripts" / script
+        if not script_path.is_file():
             continue
-        rc, out, timed_out = run_timed([sys.executable, str(path)], root,
+        rc, out, timed_out = run_timed([sys.executable, str(script_path)], root,
                                        LEAN_TIMEOUT_SECS, _gate_env())
         tail = out.strip().splitlines()[-1] if out.strip() else ""
         lines.append(f"门 Lean {script}: {'绿' if rc == 0 else '红'}（rc={rc}）"
