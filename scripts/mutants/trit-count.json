@@ -42,8 +42,8 @@
  {
   "name": "count: 组件乘积被最后一块覆盖",
   "file": "crates/trit-count/src/dpll.rs",
-  "old": "                let part = self.count_core(&local, part_vars.len());\n                product = self.mul(product, part);",
-  "new": "                let part = self.count_core(&local, part_vars.len());\n                product = part;",
+  "old": "                let (local, vars) = renumber(&numbered, &indices, &mut seen, &mut map);\n                let part = self.count_core(&local, vars);\n                product = self.mul(product, part);",
+  "new": "                let (local, vars) = renumber(&numbered, &indices, &mut seen, &mut map);\n                let part = self.count_core(&local, vars);\n                product = part;",
   "pkg": "trit-count",
   "filter": "component_product_multiplies_independent_parts"
  },

@@ -45,15 +45,28 @@
 //! 之前（分解过的节点从不写缓存，「能分解」与「键已存在」互斥，语义上成立）—— 实测
 //! 25.2~26.2 µs，更慢：命中的都是深层小表，省下的分解很便宜；反倒让 344 个分解节点
 //! 多付了一次大表的键哈希。
+//!
+//! 2026-12-10 再一刀：把「每节点三遍全表」并成两遍 —— `residue` 写残基时顺手并连通块
+//! （`parent` 直接带走），`decompose` 不再为「谁跟谁连通」单走一趟；组件变量集合与换号交给
+//! `renumber` 在同一趟里算（`seen` / `map` 跨组件复用，不再每组件一次收集 + 排序 + 分配）。
+//! 匹配族交错 5 轮：本轮 **19.4 → 17.5 µs/节点（1.11×）**，累计（含 #1221）23.6 → 17.5（1.35×），
+//! 8 对 6.8 → 5.6，八档全部 −12%～−18%，四个计数逐位不变。
+//! 仍未动的：`residue` 每节点十几笔分配（`counts` / `occ_pos` / `occ_neg` …），按 allocs/节点
+//! 量过只值 ~1.5 µs，不划算。
 
 use std::collections::HashMap;
 
 use crate::cnf::Cnf;
 
+mod components;
+mod heuristic;
+mod occurrence;
 mod residue;
 mod saturate;
 mod table;
 
+use components::{decompose, renumber};
+use heuristic::{cache_key, choose_var};
 use residue::residue;
 use table::Table;
 
@@ -115,7 +128,7 @@ impl Counter {
         self.stats.nodes += 1;
         // 进来的子句表已经是规范形（见 `count_cnf` 与 `insert_unit`），不再逐节点重排。
         // residue 顺手把变量压成 1..=m 的新编号：省掉一次全表复制与一次重排。
-        let (mut numbered, m, assigned) = match residue(clauses, k) {
+        let (mut numbered, m, assigned, parent) = match residue(clauses, k) {
             Some(got) => got,
             None => return 0,
         };
@@ -125,12 +138,16 @@ impl Counter {
             return free_factor;
         }
 
-        if let Some(parts) = decompose(&numbered, m) {
+        if let Some(parts) = decompose(&numbered, parent) {
             self.stats.components += 1;
             let mut product = free_factor;
-            for (part_vars, part_indices) in parts {
-                let local = renumber(&numbered, &part_indices, &part_vars);
-                let part = self.count_core(&local, part_vars.len());
+            // 一份 scratch 走完所有组件：变量集合与发号由 `renumber` 顺手算出来，
+            // 不必先给每个组件收集一遍变量再排序。
+            let mut seen = vec![false; m + 1];
+            let mut map = vec![0i32; m + 1];
+            for indices in parts {
+                let (local, vars) = renumber(&numbered, &indices, &mut seen, &mut map);
+                let part = self.count_core(&local, vars);
                 product = self.mul(product, part);
             }
             return product;
@@ -174,140 +191,6 @@ fn normalize(clauses: &[Vec<i32>], k: usize) -> Vec<Vec<i32>> {
     }
     out.sort();
     out
-}
-
-/// 把组件的文字换成 `1..=vars.len()` 的新号，产出一张带第 0 段占位的新表。
-/// `indices` 是父表的**段下标**，所以这里不再逐条子句克隆出新的 `Vec`。
-fn renumber(source: &Table, indices: &[usize], vars: &[usize]) -> Table {
-    let max = vars.iter().copied().max().unwrap_or(0);
-    let mut map = vec![0i32; max + 1];
-    for (index, &var) in vars.iter().enumerate() {
-        map[var] = (index + 1) as i32;
-    }
-    let literals: usize = indices
-        .iter()
-        .map(|&index| source.clause(index).len())
-        .sum();
-    let mut out = Table {
-        lits: Vec::with_capacity(literals),
-        starts: Vec::with_capacity(indices.len() + 2),
-    };
-    out.starts.push(0);
-    out.starts.push(0);
-    for &index in indices {
-        for &lit in source.clause(index) {
-            let mapped = map[lit.unsigned_abs() as usize];
-            debug_assert!(mapped != 0);
-            out.lits.push(if lit > 0 { mapped } else { -mapped });
-        }
-        let end = out.lits.len() as u32;
-        out.starts.push(end);
-    }
-    out.sort();
-    out
-}
-
-/// A connected component: its variables and its clause indices into the parent table.
-type Component = (Vec<usize>, Vec<usize>);
-
-/// Splits a CNF into connected components when there is more than one.
-fn decompose(clauses: &Table, k: usize) -> Option<Vec<Component>> {
-    if k == 0 {
-        return None;
-    }
-    let mut parent: Vec<usize> = (0..=k).collect();
-    fn find(parent: &mut [usize], mut x: usize) -> usize {
-        while parent[x] != x {
-            parent[x] = parent[parent[x]];
-            x = parent[x];
-        }
-        x
-    }
-    fn union(parent: &mut [usize], a: usize, b: usize) {
-        let ra = find(parent, a);
-        let rb = find(parent, b);
-        if ra != rb {
-            parent[ra] = rb;
-        }
-    }
-    for clause in clauses.iter() {
-        let first = clause[0].unsigned_abs() as usize;
-        for lit in &clause[1..] {
-            union(&mut parent, first, lit.unsigned_abs() as usize);
-        }
-    }
-
-    // 组件只带**段下标**，克隆留给 `renumber`：分解一个 500 条子句的节点时，
-    // 这里省下的是 500 次 `Vec` 分配，不是扫描。
-    //
-    // 分组用「根变量 → 组号」数组而不是 `HashMap`：根必然是 0..=k 的变量号，直接下标即可。
-    // 原来每条子句都要做一次 SipHash 查表，而节点数远多于「真的分裂成多组件」的次数：
-    // 匹配族同一份例子 40 对 µs/节点 26.7 → 23.8（省下的 2.9 µs 全在这一步），
-    // 节点 / 分支 / 组件 / 缓存四个计数逐位不变。试过的反面：给缓存键换 Fx 哈希、
-    // 去掉 `residue` 的段视图摊平，两刀都更慢（31.9 / 24.5 µs），没有采纳。
-    let mut group_of_root = vec![u32::MAX; k + 1];
-    let mut groups: Vec<Vec<usize>> = Vec::new();
-    for (segment, clause) in (1..).zip(clauses.iter()) {
-        let root = find(&mut parent, clause[0].unsigned_abs() as usize);
-        let slot = &mut group_of_root[root];
-        if *slot == u32::MAX {
-            *slot = groups.len() as u32;
-            groups.push(Vec::new());
-        }
-        groups[*slot as usize].push(segment);
-    }
-    if groups.len() <= 1 {
-        return None;
-    }
-    let mut out = Vec::with_capacity(groups.len());
-    // 组里的变量去重后再排：分量内部的重复文字远多于不同变量（匹配族同一节点 5 倍上下），
-    // 先按「见过没」挡掉重复再排，比较次数从 L·logL 掉到 V·logV。编号顺序仍是升序，
-    // 所以换号结果与逐条收集再排序去重**逐位相同**（四个计数不变）。
-    let mut seen = vec![false; k + 1];
-    for indices in groups {
-        let mut vars: Vec<usize> = Vec::new();
-        for &segment in &indices {
-            for lit in clauses.clause(segment) {
-                let var = lit.unsigned_abs() as usize;
-                if !seen[var] {
-                    seen[var] = true;
-                    vars.push(var);
-                }
-            }
-        }
-        vars.sort_unstable();
-        for &var in &vars {
-            seen[var] = false;
-        }
-        out.push((vars, indices));
-    }
-    Some(out)
-}
-
-/// Picks the most frequent variable; ties go to the lowest index.
-fn choose_var(clauses: &Table, k: usize) -> usize {
-    let mut score = vec![0u32; k + 1];
-    for clause in clauses.iter() {
-        let weight = 1u32 << (10 - clause.len().min(10));
-        for &lit in clause {
-            score[lit.unsigned_abs() as usize] += weight;
-        }
-    }
-    (1..=k)
-        .max_by_key(|&var| (score[var], std::cmp::Reverse(var)))
-        .expect("nonempty component")
-}
-
-/// Canonical cache key: variable count, clause count, then clauses.
-fn cache_key(clauses: &Table, k: usize) -> Vec<i32> {
-    let mut key = Vec::with_capacity(2 + clauses.literals() + clauses.len());
-    key.push(k as i32);
-    key.push(clauses.len() as i32);
-    for clause in clauses.iter() {
-        key.push(clause.len() as i32);
-        key.extend_from_slice(clause);
-    }
-    key
 }
 
 #[cfg(test)]

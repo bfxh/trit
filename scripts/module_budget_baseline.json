@@ -2148,11 +2148,23 @@
     },
     {
       "file": "crates/trit-count/src/dpll.rs",
-      "lines": 314
+      "lines": 197
+    },
+    {
+      "file": "crates/trit-count/src/dpll/components.rs",
+      "lines": 118
+    },
+    {
+      "file": "crates/trit-count/src/dpll/heuristic.rs",
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-count/src/dpll/occurrence.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-count/src/dpll/residue.rs",
-      "lines": 194
+      "lines": 163
     },
     {
       "file": "crates/trit-count/src/dpll/saturate.rs",
@@ -2164,7 +2176,11 @@
     },
     {
       "file": "crates/trit-count/src/dpll/tests.rs",
-      "lines": 116
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-count/src/dpll/tests/components.rs",
+      "lines": 63
     },
     {
       "file": "crates/trit-count/src/gpu.rs",

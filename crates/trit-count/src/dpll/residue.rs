@@ -4,61 +4,21 @@
 //! 不碰搜索与缓存。
 
 use super::Table;
-
-/// 每个变量的出现表起点（长度 k+2，末位是总长哨兵）。
-fn prefix_offsets(lengths: &[u32]) -> Vec<u32> {
-    let mut start = vec![0u32; lengths.len() + 1];
-    for (index, &amount) in lengths.iter().enumerate() {
-        start[index + 1] = start[index] + amount;
-    }
-    start[..lengths.len()].to_vec()
-}
+use super::components::union;
+use super::occurrence;
 
 /// 计数器式单位传播 + 残基构造，**一趟**做完（旧写法每个节点要对全表反复扫描：
 /// `normalize` 重排全部子句、`propagate` 全表迭代、再全表构造残基）。
 ///
-/// 返回 `(带第 0 段占位的新子句表, 出现变量数, 已赋值变量数)`；出现冲突返回 `None`。
+/// 返回 `(带第 0 段占位的新子句表, 出现变量数, 已赋值变量数, 连通块并查集)`；出现冲突返回 `None`。
 /// 单位传播的强制闭包与顺序无关（合流），所以残基与旧的两段实现逐位相同——
 /// 这一点由「节点数 / 分支数 / 组件数 / 缓存命中数全等」的实测对拍钉住，不是口头保证。
-pub(super) fn residue(clauses: &Table, k: usize) -> Option<(Table, usize, usize)> {
+pub(super) fn residue(clauses: &Table, k: usize) -> Option<(Table, usize, usize, Vec<usize>)> {
     // 先做一次「段视图」展平（1 次分配），后面全部按下标访问，
     // 于是这份表内部不再有 `Vec<Vec<..>>` 的每条子句一次分配。
     let open: Vec<&[i32]> = clauses.iter().collect();
     // 出现表用扁平数组 + 前缀偏移（CSR），每节点只 3 次分配，不是 2(k+1) 次小 Vec。
-    let mut counts: Vec<u32> = Vec::with_capacity(open.len());
-    let mut pos_len = vec![0u32; k + 2];
-    let mut neg_len = vec![0u32; k + 2];
-    let mut literals = 0usize;
-    for &clause in &open {
-        counts.push(clause.len() as u32);
-        literals += clause.len();
-        for &lit in clause {
-            let var = lit.unsigned_abs() as usize;
-            if lit > 0 {
-                pos_len[var] += 1;
-            } else {
-                neg_len[var] += 1;
-            }
-        }
-    }
-    let pos_start = prefix_offsets(&pos_len);
-    let neg_start = prefix_offsets(&neg_len);
-    let mut pos_at = pos_start.clone();
-    let mut neg_at = neg_start.clone();
-    let mut occ_pos = vec![0u32; literals];
-    let mut occ_neg = vec![0u32; literals];
-    for (index, &clause) in open.iter().enumerate() {
-        for &lit in clause {
-            let var = lit.unsigned_abs() as usize;
-            if lit > 0 {
-                occ_pos[pos_at[var] as usize] = index as u32;
-                pos_at[var] += 1;
-            } else {
-                occ_neg[neg_at[var] as usize] = index as u32;
-                neg_at[var] += 1;
-            }
-        }
-    }
+    let (mut counts, pos_start, neg_start, occ_pos, occ_neg) = occurrence::build(&open, k);
 
     let mut assign = vec![0i8; k + 1];
     let mut satisfied = vec![false; open.len()];
@@ -173,7 +133,9 @@ pub(super) fn residue(clauses: &Table, k: usize) -> Option<(Table, usize, usize)
     };
     numbered.starts.push(0);
     numbered.starts.push(0);
+    let mut parent: Vec<usize> = (0..=m).collect();
     for &index in &keep {
+        let mut anchor = 0usize;
         for &lit in open[index] {
             let var = lit.unsigned_abs() as usize;
             if assign[var] != 0 {
@@ -182,6 +144,13 @@ pub(super) fn residue(clauses: &Table, k: usize) -> Option<(Table, usize, usize)
             let mapped = map[var];
             debug_assert!(mapped != 0, "残基里的变量必须拿到新号");
             numbered.lits.push(if lit > 0 { mapped } else { -mapped });
+            if anchor == 0 {
+                anchor = mapped as usize;
+            } else {
+                // 连通块并查集在这里顺手做掉：这一趟本来就要摸每个残基文字，
+                // `decompose` 于是不必再为「哪些变量连通」单走一遍全表。
+                union(&mut parent, anchor, mapped as usize);
+            }
         }
         let end = numbered.lits.len() as u32;
         numbered.starts.push(end);
@@ -190,5 +159,5 @@ pub(super) fn residue(clauses: &Table, k: usize) -> Option<(Table, usize, usize)
     // 会被子句首文字的**符号**翻转（实测反例 [3,4,-7] 排在 [-1,-2] 之前），
     // 所以这里不能省。省掉的只有 renumber 的那次全表拷贝。
     numbered.sort();
-    Some((numbered, m, assigned))
+    Some((numbered, m, assigned, parent))
 }
