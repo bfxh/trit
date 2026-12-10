@@ -17,7 +17,7 @@
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
                       [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report|--no-deps-report]
                       [--allow-payload-build] [--payload-build check|clippy|nextest] [--allow-ledger-drop]
-                      [--no-history] [--align-preview]
+                      [--no-history] [--align-preview] [--no-lean]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -27,6 +27,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
+| 5a Lean 门 | 载荷触碰证明域（`.github/lean-scope.txt`）时，落地后跑 `lake build` + 存在的 `lean_align.py` / `wsp_lean_align.py`；`--no-lean` 显式跳过（记台账） | 红 ⇒ 默认自动回滚 |
 | 5b 台账刷新 | `--refresh-ledgers`（默认关）：落地后跑 `module_budget.py --update` 与 `test_surface.py --update` 收紧棘轮 | 任一 rc≠0 ⇒ 先按路径收走本命令自己写的基线，再默认回滚 |
 | 5c 依赖报告 | `--deps-report`（默认开，`--no-deps-report` 关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
 | 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
@@ -82,6 +83,17 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   「可能等锁」。
 - **副本祖先目录的 cargo 配置**只报数不拦：cargo 从 cwd 往上找 `.cargo/config{,.toml}`，
   副本的祖先目录里若有这么一份（本机环境，不是载荷），编译门会读它 —— 回执里点名，不判红。
+- **Lean 门**（默认开，`--no-lean` 关并记进更新台账）：作用域清单只有一处 ——
+  `.github/lean-scope.txt`，CI 的 lean job 与 `self_update` 都通过 `scripts/lean_scope.py` 读它。
+  为什么放在**落地后**：`lean_align.py` / `wsp_lean_align.py` 都要 `cargo run` 载荷代码，
+  落地前跑就违反「判定者不取载荷」；`lake build` 在 elaboration 阶段还会执行 `#eval`。落地之后
+  这棵树已经是你的，跑的是本地验证，不是替载荷背书。红 ⇒ 走默认自动回滚（`--keep-on-red` 只留现场）。
+  没装 `lake` ⇒ 红（没跑过不等于绿）：装 elan，或显式 `--no-lean`。
+  `TRIT_LAKE_BIN` 可指定 lake（允许带参数，自测用桩），超时按 `TRIT_LEAN_TIMEOUT_SECS`（默认 1800 秒）。
+- **CI 的 lean job 与本地同一张清单**：`lean.yml` 在 `pull_request` 上不按 `paths` 过滤
+  （路径过滤会让必需检查在无关 PR 上永远等不到），由 `lean_scope.py` 判作用域后决定跑不跑；
+  它已进 `.github/required-checks.txt`，合并路径不再能跳过证明。每周一另有一次定时跑，
+  抓「没人改也会烂」的证明（工具链漂移 / 漏登记的路径）。
 - **单实例锁**（只有 `--apply` 抢）：锁文件落在**仓库外**的稳定根（`<系统盘>:\trit-audit`，
   `TRIT_AUDIT_ROOT` 可覆盖），文件名按仓库绝对路径取哈希（不同仓库互不干扰），内容是
   `{pid, host, branch, started, token}`，`O_EXCL` 抢。取舍写死成三条：
@@ -326,6 +338,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   单独判）；副本祖先目录的 cargo 配置被点名；超时（把 `TRIT_BUILD_TIMEOUT_SECS` 压到 0.01 秒）
   ⇒ rc1 且点名「没结论，按红处理」，进程树一起收掉（`subprocess.run(timeout=)` 只收直接子进程，
   rustc 孙子进程会继续占核）。
+- Lean 门（真夹具）：载荷只改 `README.md` ⇒ 明说「未触碰证明域」、不跑、rc0；
+  载荷改 `lean/**` ⇒ 落地后跑 `lake build` + 存在的对齐脚本（`TRIT_LAKE_BIN` 指桩），
+  回执有 `门 Lean lake build: 绿`；桩判红 ⇒ rc1 且默认回滚到旧 SHA；
+  `--no-lean` ⇒ 明确写「没证明，不是绿」并照落（更新台账 start 行带 `--no-lean`）。
 - 单实例锁：别的会话还活着 ⇒ rc1、HEAD 不动、锁文件不动；pid 已死 ⇒ 接管（回执点名）并照常落地、
   锁用完即删；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝并给路径；`--check` 只报数、rc 不变、
   不抢锁、不写台账。
@@ -349,7 +365,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `privacy_scan.py` 裸跑要 `.git`（`git ls-files` 取公开面），无 `.git` 的副本实测 rc1
   「privacy: 需要在 git 仓库里跑」⇒ 进豁免名单而不是审面。
 
-`--apply` 实测（自测 148/148）：
+`--apply` 实测（自测 160/160，2026-12-11 本机；Lean 门 4 条用例在末尾）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -530,6 +546,11 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `--check` 的零写入（实测：带 `GIT_OBJECT_DIRECTORY` 时仓库 `count-objects` 25 → 25，
   不带则 36 → 37）。
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
+- Lean 门的覆盖面只到 `.github/lean-scope.txt` 列出的路径：清单漏一行（新 crate / 新生成器）
+  就会静默跳过。「读不到清单 ⇒ 全跑」有兜底，但「清单少一条」没有独立反证 —— 加生成器时
+  要同时加清单（`lean_scope.py --self-test` 只钉 glob 语义，钉不了覆盖面该有哪些路径）。
+  `wsp_lean_align.py` 在主库还不存在（另一条分支在做），CI 与本地都按存在性调用：有就跑，
+  没有就只剩 `lake build` —— 那一步只证明定理仍编译，不证明 Rust 向量与 Lean 生成物一致。
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。
 - 74 条里**只剩 1 条是崩溃判红**：`回执解码异常类型写错`（`except UnicodeDecodeError` 换成
   `LookupError`）——它证明守卫移除会炸，不证明有断言钉住。要钉住得让自测的 `run_main` 吞掉 `main()`
