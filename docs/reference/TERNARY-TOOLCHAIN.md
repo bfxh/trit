@@ -318,6 +318,9 @@ release 本机多次重复（Windows 24 核，旧/新各 5 次以上，2026-12-0
 | 5 | e-graph 无饱和/代价 | 跑到不动点（轮数/节点上限兜底），清单报 `saturated`/`rounds`/`eNodes`；`--cost nodes|gates|area|latency` | 同一 e-class：nodes/latency 选 `a≡b`（3 节点 / 深度 1），gates/area 选 `(a∧b)∧c`（2 门 / 面积 4 半单位）——测试钉住 |
 | 6 | 位并行单线程 | 按 64 行对齐切块，`std::thread` 并行；`--threads 0` 自动 | 12 变量：23.7 ms → **3.74 ms（6.3×）**；1/2/3/4/8/auto 线程逐 trit 相同 |
 
+`--verify-hdl` 默认仍全量跑 `3^n` 行；交互调试可设 `TRIT_HDL_SAMPLE=N`，按
+`ceil(rows/N)` 步长抽样约 N 行，并补检末行。抽样只缩短 HDL 侧仿真，Rust 真值表照旧全量。
+
 ```bash
 # 3) 真 HDL（本机 iverilog 14；没有则测试自动跳过）
 cargo test -p trit-build --test hdl

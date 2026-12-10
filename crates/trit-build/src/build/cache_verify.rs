@@ -51,7 +51,7 @@ pub(crate) fn revalidate(
         let truth = fs::read(out_dir.join("truth.tritbin"))
             .with_context(|| "缓存命中但缺少 truth.tritbin，无法重建 HDL 验证")?;
         let (values, vars, _) = trb::decode(&truth)?;
-        let testbench = hdl::testbench(&vars, &values);
+        let testbench = hdl::testbench(&vars, &values)?;
         let expected = hdl::expected_mem(&values);
         let tb_hash =
             artifacts::write_artifact(store, &out_dir.join("design_tb.v"), testbench.as_bytes())?;

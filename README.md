@@ -988,6 +988,7 @@ OK     free slot must not reject on unknown hopelessness
   `TRB2` v3（含变量名）/CSV/`lookup.c`/`direct.c`（`--backend direct|both` 直算，交换律 CSE + DCE）/双导轨 Verilog/WGSL 查表内核；
   默认只写规范产物（`expr.txt` + `truth.tritbin` + `build.json`），`--full` 写 CSV/lookup/direct/design.v；
   `trit-build <src> [--out DIR] [--full|--compact] [--check] [--decode BLOB] [--no-cache] [--cache stats|gc|prune|top] [--cache-keep N] [--cache-max-bytes BYTES] [--cache-top N] [--cache-prune-after] [--emit-verilog] [--verify-hdl] [--emit-gpu] [--backend table|direct|both] [--verify-c] [--threads N]`；
+  交互调试时可用 `TRIT_HDL_SAMPLE=N` 让 `--verify-hdl` 只抽约 N 行跑 iverilog（末行总会补检），不设置仍全量；
   为什么只做这一层、哪部分仍靠 LLVM/Rust 见 [docs/reference/TERNARY-TOOLCHAIN.md](docs/reference/TERNARY-TOOLCHAIN.md)。
 - 三进制训练实验（`trit-train`）：三值 STE（Identity/Clipped/Soft）+ 每行 scale、
   位平面 ALU（Kleene/Łukasiewicz/Bochvar）+ 并发/预取剖析。边界与读数见
