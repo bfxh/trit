@@ -4151,6 +4151,10 @@
       "lines": 188
     },
     {
+      "file": "crates/trit-lsp/src/doc_cache.rs",
+      "lines": 33
+    },
+    {
       "file": "crates/trit-lsp/src/framing.rs",
       "lines": 76
     },

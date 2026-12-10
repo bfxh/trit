@@ -1089,6 +1089,8 @@
     "crates/trit-lsp/src/analysis.rs::impl::Diagnostic": 0,
     "crates/trit-lsp/src/analysis.rs::type::Analysis": 4,
     "crates/trit-lsp/src/analysis.rs::type::Diagnostic": 4,
+    "crates/trit-lsp/src/doc_cache.rs::impl::DocCache": 2,
+    "crates/trit-lsp/src/doc_cache.rs::type::DocCache": 0,
     "crates/trit-lsp/src/lex/mod.rs::impl::OpInfo": 1,
     "crates/trit-lsp/src/lex/mod.rs::type::Kind": 0,
     "crates/trit-lsp/src/lex/mod.rs::type::OpInfo": 6,
