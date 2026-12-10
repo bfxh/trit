@@ -298,5 +298,123 @@ theorem mem_signedOrbit [DecidableEq α] {xs p : List α} {s : List Bool} :
     simp only [signedOrbit, List.mem_flatMap, List.mem_map]
     exact ⟨p, mem_permsOf.mpr hp, s, mem_allMasks.mpr hs, rfl⟩
 
+/-! ## 6. 枚举不重复：`n! · 2^n` 个候选两两不同
+
+§3 只数了长度，§5 只证了不遗漏。这一节补上最后一格：原表无重复时，`permsOf`
+与 `signedOrbit` 枚举出的候选两两不同，所以“轨道大小 = `n! · 2^n`”不是上限而是
+精确计数——Rust 侧只在 `rows ≤ 6` 上穷举核过，这里是任意长度。 -/
+
+universe u
+
+/-- 兄弟块互不相交时，`flatMap` 保 `Nodup`。 -/
+theorem nodup_flatMap_of_disjoint {β : Type u} :
+    ∀ {L : List α} {f : α → List β}, L.Nodup →
+      (∀ p ∈ L, (f p).Nodup) →
+      (∀ p ∈ L, ∀ q ∈ L, p ≠ q → ∀ y, y ∈ f p → y ∈ f q → False) →
+      (L.flatMap f).Nodup
+  | [], _, _, _, _ => by simp
+  | p :: ps, f, hL, hf, hd => by
+      rw [List.flatMap_cons]
+      have hsplit := List.nodup_cons.mp hL
+      refine List.nodup_append.mpr ⟨hf p (List.mem_cons_self ..), ?_, ?_⟩
+      · exact nodup_flatMap_of_disjoint hsplit.2
+          (fun q hq => hf q (List.mem_cons_of_mem p hq))
+          (fun q hq r hr => hd q (List.mem_cons_of_mem p hq) r (List.mem_cons_of_mem p hr))
+      · intro y hy z hz hyz
+        subst hyz
+        obtain ⟨q, hq, hzq⟩ := List.mem_flatMap.mp hz
+        exact hd p (List.mem_cons_self ..) q (List.mem_cons_of_mem p hq)
+          (fun hpq => hsplit.1 (hpq ▸ hq)) y hy hzq
+
+/-- 往一张不含 `a` 的无重复表里插 `a`，各位置的结果两两不同。 -/
+theorem inserts_nodup [DecidableEq α] (a : α) :
+    ∀ {l : List α}, a ∉ l → l.Nodup → (inserts a l).Nodup
+  | [], _, _ => by simp [inserts]
+  | x :: xs, ha, hl => by
+      have hx : x ≠ a := fun h => ha (h ▸ List.mem_cons_self)
+      have hxs : xs.Nodup := (List.nodup_cons.mp hl).2
+      have ha' : a ∉ xs := fun h => ha (List.mem_cons_of_mem x h)
+      rw [inserts]
+      refine List.Pairwise.cons ?_ ?_
+      · intro ys hys hEq
+        obtain ⟨ys', -, rfl⟩ := List.mem_map.mp hys
+        exact hx (List.cons.inj hEq).1.symm
+      · exact List.Pairwise.map (fun ys => x :: ys)
+          (fun a b hab h => hab (List.cons.inj h).2) (inserts_nodup a ha' hxs)
+
+/-- 表里没有 `a` 时，把 `a` 插进去再抹掉首个 `a`，回到原表——所以插入结果
+反推出唯一的源排列，不同排列的插入块互不相交。 -/
+theorem eraseFirst_inserts [DecidableEq α] {a : α} :
+    ∀ {p : List α}, a ∉ p → ∀ {y : List α}, y ∈ inserts a p → eraseFirst a y = p
+  | [], _, y, hy => by
+      simp [inserts] at hy
+      subst hy
+      simp [eraseFirst]
+  | x :: xs, ha, y, hy => by
+      have hx : x ≠ a := fun h => ha (h ▸ List.mem_cons_self)
+      have ha' : a ∉ xs := fun h => ha (List.mem_cons_of_mem x h)
+      rw [inserts] at hy
+      rcases List.mem_cons.mp hy with rfl | hy'
+      · simp [eraseFirst]
+      · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy'
+        rw [eraseFirst_cons_of_ne hx, eraseFirst_inserts ha' hz]
+
+/-- 原表无重复时，`permsOf` 枚举出的排列两两不同。 -/
+theorem permsOf_nodup [DecidableEq α] (l : List α) (hl : l.Nodup) :
+    (permsOf l).Nodup := by
+  induction l with
+  | nil => simp [permsOf]
+  | cons x xs ih =>
+      have hx : x ∉ xs := (List.nodup_cons.mp hl).1
+      have hxs : xs.Nodup := (List.nodup_cons.mp hl).2
+      rw [permsOf]
+      refine nodup_flatMap_of_disjoint (L := permsOf xs) (f := inserts x) (ih hxs) ?_ ?_
+      · intro p hp
+        have hperm : List.Perm p xs := mem_permsOf.mp hp
+        refine inserts_nodup x (fun h => hx (hperm.mem_iff.mp h)) ?_
+        exact hperm.nodup_iff.mpr hxs
+      · intro p hp q hq hpq y hyp hyq
+        have hpperm : List.Perm p xs := mem_permsOf.mp hp
+        have hqperm : List.Perm q xs := mem_permsOf.mp hq
+        have hpx : x ∉ p := fun h => hx (hpperm.mem_iff.mp h)
+        have hqx : x ∉ q := fun h => hx (hqperm.mem_iff.mp h)
+        exact hpq ((eraseFirst_inserts hpx hyp).symm.trans (eraseFirst_inserts hqx hyq))
+
+/-- 长度 `n` 的符号模式两两不同。 -/
+theorem allMasks_nodup : ∀ n, (allMasks n).Nodup
+  | 0 => by simp [allMasks]
+  | n + 1 => by
+      rw [allMasks]
+      refine nodup_flatMap_of_disjoint (L := allMasks n)
+        (f := fun s => [false :: s, true :: s]) (allMasks_nodup n) ?_ ?_
+      · intro s _
+        simp
+      · intro s _ t _ hst y hy hyt
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hy hyt
+        rcases hy with rfl | rfl <;> rcases hyt with h | h
+        · exact hst (List.cons.inj h).2
+        · cases (List.cons.inj h).1
+        · cases (List.cons.inj h).1
+        · exact hst (List.cons.inj h).2
+
+/-- 完整候选表 `signedOrbit` 无重复：`n! · 2^n` 是精确计数。 -/
+theorem signedOrbit_nodup [DecidableEq α] {xs : List α} (h : xs.Nodup) :
+    (signedOrbit xs).Nodup := by
+  rw [signedOrbit]
+  refine nodup_flatMap_of_disjoint (L := permsOf xs)
+    (f := fun p => (allMasks xs.length).map (fun s => (p, s))) (permsOf_nodup xs h) ?_ ?_
+  · intro p _
+    exact List.Pairwise.map (fun s => (p, s))
+      (fun a b hab hm => hab (Prod.mk.inj hm).2) (allMasks_nodup xs.length)
+  · intro p _ q _ hpq y hy hyq
+    obtain ⟨s, -, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨t, -, hyt⟩ := List.mem_map.mp hyq
+    exact hpq ((Prod.mk.inj hyt).1).symm
+
+/-- 不遗漏 + 不重复 + 计数：`signedOrbit` 恰好列出 `n! · 2^n` 个互不相同的候选。 -/
+theorem signedOrbit_exact [DecidableEq α] {xs : List α} (h : xs.Nodup) :
+    (signedOrbit xs).length = fact xs.length * 2 ^ xs.length ∧ (signedOrbit xs).Nodup :=
+  ⟨signedOrbit_len xs, signedOrbit_nodup h⟩
+
 end WSP
 end TritFormal

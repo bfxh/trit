@@ -547,8 +547,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   刻画，`perm_mem_permsOf` 补上反方向：每个 `List.Perm p l` 都落在 `permsOf l`
   里（`eraseFirst` 删首个元素，`eraseFirst_perm` 证置换保持、`eraseFirst_mem_inserts`
   证能插回原位），所以 `mem_permsOf` 是双向的、`mem_signedOrbit` 写成“原表的
-  排列 ∧ 长度正确的符号模式”；未证的是 `permsOf` 无重复（去重由 Rust 穷举锚点
-  覆盖），未建模的是编号与
+  排列 ∧ 长度正确的符号模式”；`permsOf` 无重复也已证（§6）：`inserts_nodup`
+  判各插入位置互不相同，`eraseFirst_inserts` 证插进去再抹掉首个元素回到原表，
+  于是不同源排列的插入块不相交，`permsOf_nodup` 由 `nodup_flatMap_of_disjoint`
+  拼出；`allMasks_nodup` / `signedOrbit_nodup` 同理，`signedOrbit_exact` 给出
+  “长度 = `n! · 2^n` 且 `Nodup`”——精确计数，不再依赖 `rows ≤ 6` 的穷举锚点；
+  未建模的是编号与
   候选的具体对应函数（编号只决定遍历顺序）；兄弟去重已由同文件 §7 覆盖
   （`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出可达键集合
   相等，`dedupBySub_lower_bound` 两个方向给出下界不变，前提只有“子树键是状态的

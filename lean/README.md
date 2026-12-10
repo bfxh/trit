@@ -330,7 +330,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` / `swapTwoAt_eq_self_of_getElem?_eq` / `Layer.swapRowsAtAdj_eq_self` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变；相邻两位内容相同时换位在本层是**恒等**（同内容行不能靠“本层不变”在枚举阶段去重：规则还会换下一层的列） | `swapTwoAt` |
-| WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `perm_mem_permsOf` / `mem_permsOf` / `mem_signedOrbit` / `signedOrbit_sound` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个元素、成员关系双向（枚举既讲真、也不遗漏） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
+| WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、兄弟去重与递归搜索 |
@@ -773,11 +773,16 @@ theorem eraseFirst_mem_inserts {p : List α} (h : a ∈ p) :
 `map (x :: ·)`。于是 `mem_permsOf : p ∈ permsOf l ↔ List.Perm p l` 双向成立，
 `mem_signedOrbit` 得到成员刻画“原表的排列 ∧ 长度正确的符号模式”。
 
-边界：这一链没有证 `permsOf` 无重复（那需要鸽笼原理或插入位置唯一性）。过滤只
-收集达到最小层键的编号，重复不改变正确性、只浪费枚举，所以这里刻意停在
-“无遗漏 + 计数”，去重由 Rust 侧 `signed_permutation_enumeration_is_a_bijection`
-在 `rows ≤ 6` 穷举断言。此外 `eraseFirst` 需要 `[DecidableEq α]`，这是本文件唯一
-用到可判定相等的地方。
+边界：`eraseFirst` 需要 `[DecidableEq α]`，这是本文件唯一用到可判定相等的地方。
+`permsOf` 的无重复现在也证了（§6）：`inserts_nodup` 说明往不含 `a` 的无重复表里
+插 `a`、各位置的结果互不相同（首元素用 `List.Pairwise.cons` 判，块内用
+`List.Pairwise.map`）；`eraseFirst_inserts` 说明插进去再抹掉首个 `a` 回到原表，
+于是不同源排列的插入块两两不相交，`permsOf_nodup` 由 `nodup_flatMap_of_disjoint`
+拼出。`allMasks_nodup` 对长度归纳：同一 `s` 的两个模式尾相同，不同 `s` 的块必不
+相交；`signedOrbit_nodup` 用“首分量就是源排列”判块间不交、块内用 `(p, ·)` 单射。
+所以 `n! · 2^n` 是精确计数而不是上限（`signedOrbit_exact` 同时给出长度与
+`Nodup`），Rust 侧 `signed_permutation_enumeration_is_a_bijection` 仍作为
+`rows ≤ 6` 的可执行复核。
 
 符号位不在这里——`negate-row` 逐行取反本来就能给出任意符号模式，不需要定理。仍未
 建模的是 Rust 的候选编号（factoradic 排名 / odometer 游标）与 `List.Perm × Bool^n`
@@ -935,10 +940,10 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   `Quot.sound`），无 `Classical.choice`、无 `sorry`。等长前提已由模型内部给出：`KeyLengthShape` 加
   四条 `*_keyShape`（`swapRowsAdj` / `swapRowsAtAdj` / `negateRowAt` / `negateColAt`）
   证明换位与取反保住行长之和与偏置长度，`KeyLengthShape.trans` 支持有限步复合；
-  置换这一半已由 6.5.2 的 `perm_reachable_by_adjacent_swaps` 证，候选表的规模与
-  成员关系由同节的 `signedOrbit_len` / `mem_signedOrbit` 给出（无重复未证，
-  Rust 侧 `rows ≤ 6` 穷举覆盖），未建模的是 Rust
-  候选编号枚举与 `List.Perm` 的对应。它只覆盖**键拼接的序**：
+  置换这一半已由 6.5.2 的 `perm_reachable_by_adjacent_swaps` 证，候选表的规模、
+  成员关系与两两不同由同节的 `signedOrbit_len` / `mem_signedOrbit` /
+  `permsOf_nodup` / `signedOrbit_exact` 给出（`n! · 2^n` 是精确计数），未建模的是
+  Rust 候选编号枚举与 `List.Perm` 的对应。它只覆盖**键拼接的序**：
   Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32`、`resid` 段不在 Lean 模型
   内（它们只是等长定长尾部）；`exists_argmin` 证的是 argmin 存在，“Rust
   `choices_at_min_layer_key` 返回的 kept 恰为并列集”由 Rust 锚点测试覆盖，不是

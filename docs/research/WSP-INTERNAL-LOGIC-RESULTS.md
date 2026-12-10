@@ -852,9 +852,12 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 归纳，`a :: l` 的任一排列删掉首个 `a`（`eraseFirst`）后仍是 `l` 的排列
 （`eraseFirst_perm`），按归纳假设落进 `permsOf l`，再插回原位
 （`eraseFirst_mem_inserts`）即得，于是 `mem_permsOf` 双向成立、
-`mem_signedOrbit` 写成“原表的排列 ∧ 长度正确的符号模式”；未证的是
-`permsOf` 无重复（过滤只收集最小层键的编号，重复不影响正确性，去重由
-`rows ≤ 6` 穷举锚点覆盖）；未建模的是编号
+`mem_signedOrbit` 写成“原表的排列 ∧ 长度正确的符号模式”。不重复也补上了：
+`inserts_nodup`（往不含 `a` 的无重复表里插 `a`，各位置互不相同）、
+`eraseFirst_inserts`（插进去再抹掉首个 `a` 回到原表）、`nodup_flatMap_of_disjoint`
+（块两两不交时 `flatMap` 保 `Nodup`）拼出 `permsOf_nodup`；`allMasks_nodup` 对
+长度归纳；`signedOrbit_nodup` 用首分量判块间不交，`signedOrbit_exact` 于是给出
+“长度 = `n! · 2^n` 且 `Nodup`”——`n! · 2^n` 是精确计数，不再是上限。未建模的是编号
 （factoradic 排名 / odometer 游标）与候选的具体对应函数——编号只决定遍历顺序，
 Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
 “两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
@@ -1044,7 +1047,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   复合），轨道规模由 `WSPGaugePerm.signedOrbit_len` 证成 `n! · 2^n`（`permsOf_len`
   / `allMasks_len` 分别数出 `n!` 与 `2^n`），成员关系双向（`mem_permsOf` /
   `mem_signedOrbit`：既不重讲真、也不遗漏，靠 `eraseFirst` 删首个元素的归纳），
-  未证 `permsOf` 无重复、未建模编号与候选的具体对应函数（编号只决定顺序）；
+  且 `permsOf_nodup` / `signedOrbit_exact` 证成两两不同（`inserts_nodup` +
+  `eraseFirst_inserts` + `nodup_flatMap_of_disjoint`），`n! · 2^n` 是精确计数；
+  未建模的是编号与候选的具体对应函数（编号只决定顺序）；
   7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
