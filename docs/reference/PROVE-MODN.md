@@ -144,8 +144,8 @@ u16 小端 + 系数 u64 小端」排序后喂 SHA-256，生成与复核走同一
 「未知后端 auto」——那种文件本来就没有可复核的东西。
 人读输出还带表形态：`Z/…Z 模展开，摘要表 6670 项（不是整数恒等）`；多模是
 `（3 个模数，摘要表 6670 项）`；不带 `--cert-digest` 时写 `完整表`。`-f json` 在
-`checked` / `backend` / `verdict` 之外加 `"tables": "sha256" | "full"`，脚本不必再猜文本；
-gf2 / gf3 / z / witness 没有这张表，不带该键。
+`checked` / `backend` / `verdict` 之外加 `"tables": "sha256" | "full"` 与 `"items": 6670`
+（每张表的项数），脚本不必再猜文本；gf2 / gf3 / z / witness 没有这张表，不带这两个键。
 
 ## 体积
 

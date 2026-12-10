@@ -1763,6 +1763,10 @@
       "lines": 62
     },
     {
+      "file": "crates/trit-cli/tests/prove_check_json_items_cmd.rs",
+      "lines": 72
+    },
+    {
       "file": "crates/trit-cli/tests/prove_check_json_tables_cmd.rs",
       "lines": 75
     },
