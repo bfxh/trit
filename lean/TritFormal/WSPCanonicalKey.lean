@@ -17,6 +17,9 @@ trit-formal / WSPCanonicalKey.lean
 - `KeyLengthShape` 与 `Layer.swapRowsAdj_keyShape` / `Layer.swapRowsAtAdj_keyShape` /
   `Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape`：**行置换与取反确实保住
   层键长度**——等长前提不再是外部假设，而是本文件内的定理；
+- `KeyLt.asymm` / `KeyLt.trichotomy`：严格序不可逆；等长时更小 / 相等 / 更大三分；
+- `levelwise_argmin_not_beaten`：把单步过滤抬到**整条 DFS 链**——只要每层取到该层
+  最小层键，拼出的整键就不会被任何“每层各选一个候选”的组合严格击败；
 - `layer_filter_excludes_candidate`：把上面两条接到过滤这一步；
 - `equal_length_is_necessary`：等长前提不能去掉，否则命题为假（反例）。
 
@@ -29,7 +32,8 @@ trit-formal / WSPCanonicalKey.lean
   “Rust 的 `signed_permutation_layer` 每个候选都是这些原语的有限复合”这一步是
   代码结构事实，未在 Lean 里对 Rust 实现建模；
 - 搜索的其余部分——兄弟去重、层内下界、`MAX_SEARCH_NODES` / `MAX_SCAN_WORK` 预算
-  ——在 Lean 侧仍无证明。
+  ——在 Lean 侧仍无证明；`levelwise_argmin_not_beaten` 覆盖的是“逐层 min 的乘积”
+  这一抽象形状，Rust `search` 的节点去重与预算截断没有建模。
 -/
 
 import TritFormal.WSPGaugeDsl
@@ -77,6 +81,48 @@ theorem KeyLt.append_same_left (k : List Int) {x y : List Int} :
         | tail htail => exact ih.mp htail
       · intro h
         exact KeyLt.tail (ih.mpr h)
+
+/-- `KeyLt` 是反对称的（严格序不可逆）。 -/
+theorem KeyLt.asymm {a b : List Int} (h : KeyLt a b) : ¬ KeyLt b a := by
+  induction h with
+  | head hab =>
+      intro hba
+      cases hba with
+      | head hba' => omega
+      | tail _ => omega
+  | tail _ ih =>
+      intro hba
+      cases hba with
+      | head hab => omega
+      | tail hba' => exact ih hba'
+  | nil =>
+      intro hba
+      cases hba
+
+/-- 等长时 `KeyLt` 满足三分：更小、相等、更大必居其一。搜索取 min 需要它。
+不可达分支写 `Nat.noConfusion h` 而不是 `simp at h`——实测后者会把
+`Classical.choice` 带进公理面。 -/
+theorem KeyLt.trichotomy {b : List Int} :
+    ∀ {a : List Int}, a.length = b.length → KeyLt a b ∨ a = b ∨ KeyLt b a
+  | [], h => by
+      cases b with
+      | nil => exact Or.inr (Or.inl rfl)
+      | cons y ys => exact Nat.noConfusion h
+  | x :: as, h => by
+      cases b with
+      | nil => exact Nat.noConfusion h
+      | cons y bs =>
+          have hlen : as.length = bs.length := by simpa using h
+          by_cases hlt : x < y
+          · exact Or.inl (KeyLt.head hlt)
+          · by_cases heq : x = y
+            · rw [heq]
+              rcases KeyLt.trichotomy (b := bs) (a := as) hlen with h' | h' | h'
+              · exact Or.inl (KeyLt.tail h')
+              · exact Or.inr (Or.inl (by rw [h']))
+              · exact Or.inr (Or.inr (KeyLt.tail h'))
+            · have hgt : y < x := by omega
+              exact Or.inr (Or.inr (KeyLt.head hgt))
 
 /-- 等长前提不能去掉：`[0]` 是 `[0, -1]` 的前缀（严格更小），但拼上 `[5]` 与 `[]`
 之后反而更大。层键长度随形状变化时，“更大的层键可以丢掉”就不成立。 -/
@@ -266,6 +312,47 @@ theorem layer_ties_must_both_survive {l : Layer} {x y : List Int}
     (hlt : KeyLt x y) :
     KeyLt (layerKey l ++ x) (layerKey l ++ y) :=
   KeyLt.append_same_left (layerKey l) |>.mpr hlt
+
+/-! ## 5. 整棵搜索树：逐层 argmin 的叶子不会被严格击败 -/
+
+/-- 若干层的键按顺序拼接。 -/
+def concatKeys : List (List Int) → List Int
+  | [] => []
+  | k :: ks => k ++ concatKeys ks
+
+/-- 搜索树的一层描述：`level` 内候选键彼此等长，`c` 是该层 argmin，`a` 是任意替代。
+`chosen` / `alt` 与 `levels` 等长。 -/
+inductive SearchOk : List (List (List Int)) → List (List Int) → List (List Int) → Prop
+  /-- 空树。 -/
+  | nil : SearchOk [] [] []
+  /-- 逐层推进：本层候选等长、`c` 是 argmin、`a` 是任意替代，其余交给递归。 -/
+  | cons (level : List (List Int)) (levels : List (List (List Int)))
+      (c : List Int) (cs : List (List Int)) (a : List Int) (as : List (List Int)) :
+      (∀ k ∈ level, ∀ k' ∈ level, k.length = k'.length) →
+      c ∈ level → a ∈ level →
+      (∀ k ∈ level, ¬ KeyLt k c) →
+      SearchOk levels cs as →
+      SearchOk (level :: levels) (c :: cs) (a :: as)
+
+/-- **整条 DFS 链**：只要每层都取到该层的最小层键，拼出的整键就不会被任何“每层
+各选一个候选”的组合严格击败。单步版是 `layer_filter_excludes_candidate`，这里沿
+层数归纳：首层更小直接违背 argmin；首层相等则先后完全由后缀决定，交给归纳假设；
+首层更大则由 `append_of_length_eq` 得到“整键更大”，与假设冲突。 -/
+theorem levelwise_argmin_not_beaten {levels : List (List (List Int))}
+    {chosen alt : List (List Int)} (h : SearchOk levels chosen alt) :
+    ¬ KeyLt (concatKeys alt) (concatKeys chosen) := by
+  induction h with
+  | nil =>
+      intro hlt
+      cases hlt
+  | cons level levels c cs a as hlen hc ha hmin _ ih =>
+      intro hlt
+      change KeyLt (a ++ concatKeys as) (c ++ concatKeys cs) at hlt
+      rcases KeyLt.trichotomy (hlen a ha c hc) with hca | heq | hac
+      · exact hmin a ha hca
+      · rw [heq] at hlt
+        exact ih ((KeyLt.append_same_left c).mp hlt)
+      · exact KeyLt.asymm (KeyLt.append_of_length_eq hac (hlen c hc a ha) _ _) hlt
 
 end CanonicalKey
 end WSP

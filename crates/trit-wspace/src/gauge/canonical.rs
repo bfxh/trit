@@ -995,6 +995,40 @@ mod tests {
     }
 
     #[test]
+    fn levelwise_argmin_leaf_is_global_min() {
+        // Lean `CanonicalKey.levelwise_argmin_not_beaten` 的锚点：把两层真实候选
+        // 层键当独立维度（48 × 48 = 2304 个组合），拼出“逐层取最小层键”的叶子，
+        // 断言它不被任何组合严格击败。这是抽象乘积上的锚点，不是整网
+        // `canonicalize` 的穷举 oracle。
+        for seed in 0u64..3 {
+            let net = Net::random(&[3, 3, 3, 2], seed).unwrap();
+            let keys_at = |index: usize| -> Vec<Vec<i64>> {
+                let layer = net.layer(index).unwrap();
+                let count = signed_permutation_count(layer.rows()).unwrap();
+                (0..count)
+                    .map(|i| {
+                        let (perm, signs) = signed_permutation_at(layer.rows(), i);
+                        layer_key(&signed_permutation_layer(layer, &perm, &signs))
+                    })
+                    .collect()
+            };
+            let level0 = keys_at(1);
+            let level1 = keys_at(2);
+            let min0 = level0.iter().min().expect("层 1 至少一个候选");
+            let best_suffix = level1.iter().min().expect("层 2 至少一个候选");
+            let mut leaf = min0.clone();
+            leaf.extend(best_suffix.iter().copied());
+            for left in &level0 {
+                for right in &level1 {
+                    let mut key = left.clone();
+                    key.extend(right.iter().copied());
+                    assert!(leaf <= key, "seed {seed}: 逐层 argmin 叶子不应被严格击败");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn column_permutation_changes_kept_set() {
         // 负结果登记：不能按“层号 + 行数”跨父节点缓存 kept 编号表。
         // 父节点的行置换会在子层上诱导列置换（`swap-adjacent-row k r` 同时换

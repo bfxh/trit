@@ -790,20 +790,29 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 `Layer.negateColAt_keyShape` 证明换位与取反都保住它（`swapTwoAt_map` /
 `swapTwoAt_length` / `swapTwoAt_sum_nat` / `sum_map_length_set` 是底层引理），
 `KeyLengthShape.trans` 支持有限步复合，`layer_filter_excludes_swapRowsAtAdj` 就是
-从模型内部拿到等长前提的过滤版本。公理面：`append_of_length_eq` / `append_same_left` /
+从模型内部拿到等长前提的过滤版本。再往上是整条 DFS 链：`KeyLt.asymm` 与
+`KeyLt.trichotomy`（等长三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
+`c` 是 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳证明
+“逐层取最小层键拼出的键不会被任何每层各选一个的组合严格击败”。公理面：
+`append_of_length_eq` / `append_same_left` /
 `layer_filter_excludes_candidate` / `layer_ties_must_both_survive` 只有 `[propext]`，
 `layerKey_length` / `layerKey_length_eq` / `equal_length_is_necessary` 为
-`[propext, Quot.sound]`，四条 `*_keyShape` 与两条过滤辅助定理也不超过
-`[propext, Quot.sound]`，全部无 `Classical.choice`、无 `sorry`，`lake build` 86 个
+`[propext, Quot.sound]`，四条 `*_keyShape`、`KeyLt.asymm` / `KeyLt.trichotomy` 与
+两条过滤辅助定理也不超过 `[propext, Quot.sound]`，`levelwise_argmin_not_beaten`
+同样如此，全部无 `Classical.choice`、无 `sorry`，`lake build` 86 个
 job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_order_extends`：
 在 `[3,4,3,2]` 的 4 个种子上取 64 个候选层键，断言层键长度等于
 `2 + rows*cols + |b| + 定长尾部`、同层候选层键彼此等长（含全行取反的候选）、且
 “层键更小 ⇒ 拼后缀后整键更小”在真实 `layer_key` 与 `Vec<i64>` 比较上成立。
+第二个锚点 `levelwise_argmin_leaf_is_global_min`：把 `[3,3,3,2]` 第 1、2 层的真实
+候选层键当独立维度（48 × 48），逐层取最小层键拼出的叶子在 2304 个组合里不被严格
+击败——这是抽象乘积上的锚点，不是整网穷举 oracle。
 不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
 尾部，不参与这条论证）；保长性质对单条原语成立且可复合，但“Rust 的每个轨道候选
-都是这些原语的有限复合”是代码结构事实，未在 Lean 里对 Rust 实现建模；兄弟去重、
-层内下界与两条预算都没有 Lean 侧证明。
+都是这些原语的有限复合”是代码结构事实，未在 Lean 里对 Rust 实现建模；
+`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状，Rust `search` 的
+兄弟去重、层内下界与两条预算都没有 Lean 侧证明。
 
 ## 11. 状态爆炸预算
 

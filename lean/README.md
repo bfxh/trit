@@ -332,7 +332,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
-| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `layer_filter_excludes_swapRowsAtAdj` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设 | `gauge::canonicalize` 的层内最小键过滤 |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败 | `gauge::canonicalize` 的层内最小键过滤与递归搜索 |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -676,11 +676,20 @@ inductive KeyLt : List Int → List Int → Prop
 就是从模型内部拿到等长前提的版本。最后 `layer_filter_excludes_candidate` 把结论
 接到过滤这一步。
 
+再往上一步是整条 DFS 链：`KeyLt.asymm`（严格序不可逆）与 `KeyLt.trichotomy`
+（等长时更小 / 相等 / 更大三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
+`c` 是本层 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳
+证明：只要每层都取到该层最小层键，`concatKeys` 拼出的整键就不会被任何“每层各选
+一个候选”的组合严格击败。归纳的三条岔路正好对应单步引理：首层更小违背 argmin、
+首层相等交给 `append_same_left` 转成后缀比较、首层更大由 `append_of_length_eq` 得到
+整键更大再与假设冲突。
+
 边界：这是键拼接的序这一层，不是“`canonicalize` 输出全局最小元”的定理。Rust
 `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32` 位模式与 `resid`，Lean 模型不含
 f32（它们同样是每层定长尾部，不参与这条论证）；保长性质对单条原语成立、且可复合，
 但“Rust 的每个轨道候选都是这些原语的有限复合”是代码结构事实，未在 Lean 里对 Rust
-实现建模；兄弟去重、层内下界与两条运行预算在 Lean 侧都没有证明。
+实现建模；`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状，Rust
+`search` 的兄弟去重、层内下界与两条运行预算都没有建模。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
@@ -828,7 +837,8 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 - **规范键前缀序的边界（2026-12-10）**：`WSPCanonicalKey` 已证
   `KeyLt.append_of_length_eq`（等长前缀严格更小 ⇒ 拼上任意后缀仍严格更小）与
   `layer_filter_excludes_candidate`（层键更大的候选不可能成为全局最小元），
-  公理面 `[propext]`（`layerKey_length` / 反例引理另有 `Quot.sound`），无
+  公理面 `[propext]`（`layerKey_length` / 反例引理 / `KeyLt.trichotomy` /
+  `levelwise_argmin_not_beaten` 另有 `Quot.sound`），无
   `Classical.choice`、无 `sorry`。等长前提已由模型内部给出：`KeyLengthShape` 加
   四条 `*_keyShape`（`swapRowsAdj` / `swapRowsAtAdj` / `negateRowAt` / `negateColAt`）
   证明换位与取反保住行长之和与偏置长度，`KeyLengthShape.trans` 支持有限步复合；
@@ -836,7 +846,8 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32`、`resid` 段不在 Lean 模型
   内（它们只是等长定长尾部）；兄弟去重、层内下界与 `MAX_SEARCH_NODES` /
   `MAX_SCAN_WORK` 两条预算都没有 Lean 侧证明。
-  因此这条是“过滤这一步的论证成立”，不是“`canonicalize` 输出全局最小元”。
+  因此这条是“过滤 + 逐层取 min 的递归在抽象乘积上成立”，不是
+  “`canonicalize` 输出全局最小元”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
   「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
   `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数
