@@ -669,8 +669,8 @@
   {
     "name": "self-update: Lean 落地红不回滚",
     "file": "scripts/self_update.py",
-    "old": "    if rc != 0:\n        red.append(\"Lean\")\n    for script in (\"lean_align.py\", \"wsp_lean_align.py\"):",
-    "new": "    if False:\n        red.append(\"Lean\")\n    for script in (\"lean_align.py\", \"wsp_lean_align.py\"):",
+    "old": "    if rc != 0:\n        red.append(\"Lean\")\n    for script in (\"lean_axioms.py\", \"lean_align.py\", \"wsp_lean_align.py\"):",
+    "new": "    if False:\n        red.append(\"Lean\")\n    for script in (\"lean_axioms.py\", \"lean_align.py\", \"wsp_lean_align.py\"):",
     "pkg": "scripts/self_update.py",
     "filter": "",
     "runner": "python"

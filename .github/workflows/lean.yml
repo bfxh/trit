@@ -45,6 +45,19 @@ jobs:
             python3 scripts/lean_scope.py --github-output
           fi
 
+      - name: 证明完整性（sorry/admit/axiom 一律红；native_decide 棘轮）
+        run: python3 scripts/lean_axioms.py
+
+      - name: 证明域清单没有死条目（每条 pattern 至少命中一个 tracked 文件）
+        run: python3 scripts/lean_scope.py --verify
+
+      - name: 已知未证明面（缺口，不是绿）
+        run: |
+          set -euo pipefail
+          count=$(grep -vc '^#\|^$' .github/lean-pending.txt)
+          echo "::notice::已知未证明面 ${count} 条（WSP），本 job 不验它们，见 .github/lean-pending.txt"
+          grep -v '^#' .github/lean-pending.txt | grep -v '^$' | sed 's/^/  /'
+
       - name: 未触碰证明域 ⇒ 明说不跑（不是绿，是没这项）
         if: steps.scope.outputs.relevant != 'true'
         run: |

@@ -5,6 +5,11 @@
 #
 # 语法：git 风格 glob；`**` 跨目录，`*` 不跨 `/`，`?` 单字符；`#` 开头是注释。
 # 读不到这份清单时，两边都按「全跑」处理（读不到不等于没有）。
+# 每条 pattern 都必须命中 tracked 文件（`lean_scope.py --verify`，CI 每轮跑）：
+# 一条都不命中的是死条目 —— 清单看着完整，覆盖面已经静默归零。
+#
+# 只写**真有证明**的面。还没有 Lean 证明的路径放 .github/lean-pending.txt，别写进来：
+# 写进来只会让 lean job 跑一遍 trit-core 的定理然后绿，看起来像验过了。
 
 # Lean 证明本体
 lean/**
@@ -15,19 +20,11 @@ crates/trit-core/src/value.rs
 crates/trit-core/src/bits.rs
 crates/trit-core/examples/lean_tables.rs
 
-# trit-wspace：WSP 前向 / 编辑 / 修复 / wsp2（lean/TritFormal/WSP*.lean 的 Rust 对照面）
-crates/trit-wspace/src/net.rs
-crates/trit-wspace/src/trit.rs
-crates/trit-wspace/src/edit.rs
-crates/trit-wspace/src/program.rs
-crates/trit-wspace/src/repair.rs
-crates/trit-wspace/src/wsp2.rs
-crates/trit-wspace/src/wsp2/**
-crates/trit-wspace/examples/lean_vectors.rs
-
-# 对齐器与作用域本身：改它们等于改证明口径
+# 对齐器、完整性闸与作用域本身：改它们等于改证明口径
 scripts/lean_align.py
-scripts/wsp_lean_align.py
+scripts/lean_axioms.py
+scripts/lean_native_decide_baseline.json
 scripts/lean_scope.py
 .github/lean-scope.txt
+.github/lean-pending.txt
 .github/workflows/lean.yml
