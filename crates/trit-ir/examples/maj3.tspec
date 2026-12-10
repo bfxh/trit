@@ -1,0 +1,20 @@
+# maj3.tspec — 三值多数门的端到端示例
+# .tspec -> IR -> 3^n 全枚举复核
+
+algebra k3
+
+# 电路：三个输入、一个输出
+circuit maj3(a, b, c) -> t {
+  # DNF 写法
+  t = (a & b) | (a & c) | (b & c)
+}
+
+# 断言：与 CNF 写法在全部 3^3 个赋值上等价
+assert equiv maj3(a, b, c) = (a | b) & (a | c) & (b | c)
+
+# 通过：27 个赋值逐点一致
+# 失败：打印第一条反例（变量取值 + 两侧结果）
+
+# 这就是 .tspec -> IR -> 全枚举的第一段闭环
+# 下一步：同一份规格再接 C 片段与 Lean 定理
+# end
