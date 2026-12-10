@@ -63,7 +63,7 @@ def self_test() -> int:
 
     bad = [label for label, ok in checks if not ok]
     for label in bad:
-        sys.stderr.write(f"自测失败：{label}\n")
+        print(f"FAIL {label}")
     print(f"self-test: {len(checks) - len(bad)}/{len(checks)} passed")
     return 1 if bad else 0
 
