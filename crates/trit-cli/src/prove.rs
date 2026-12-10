@@ -321,6 +321,12 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
         .as_str()
         .context("证书缺少 statement.rhs")?;
     let verdict = value["verdict"].as_str().context("证书缺少 verdict")?;
+    if value["certificate"].is_null() {
+        bail!(
+            "这份文件不是证书：结论 {verdict}、原因 {}；本次没有产出证书，无从复核",
+            value["reason"]["kind"].as_str().unwrap_or("未写")
+        );
+    }
     schema::verify(&value)?;
 
     match backend {
@@ -337,14 +343,8 @@ pub(super) fn report(checked: Result<&'static str>, backend: &str, format: Forma
     match checked {
         Ok(kind) => {
             if format == Format::Json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&json!({
-                        "checked": true,
-                        "backend": backend,
-                        "verdict": kind,
-                    }))?
-                );
+                let body = json!({"checked": true, "backend": backend, "verdict": kind});
+                println!("{}", serde_json::to_string_pretty(&body)?);
             } else {
                 println!("复核通过：{backend} / {kind}");
             }
