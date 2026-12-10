@@ -84,5 +84,5 @@ pub(crate) fn check_modn(
         None => "（不是整数恒等）".to_string(),
     };
     let label = format!("Z/{modulus}Z 模展开，{}{tail}", note(certificate));
-    report(checked, &label, format)
+    report(checked, &label, Some(certificate), format)
 }

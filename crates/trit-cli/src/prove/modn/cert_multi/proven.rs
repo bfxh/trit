@@ -1,6 +1,5 @@
 //! 「证成」的复核：每个模数各重算一次，再比各自的表（摘要模式比摘要）。
 
-use super::super::cert_form::note;
 use super::super::digest_check::{declares, matches, validate};
 use super::super::multi::parallel::judge_all;
 use super::super::table::{parse_table, terms_table};
@@ -50,5 +49,5 @@ pub(super) fn check(
             bail!("证书里模 {} 的展开表与复算结果不一致", moduli[index]);
         }
     }
-    tail::report_proven(lhs_src, rhs_src, &moduli, &note(certificate), format)
+    tail::report_proven(lhs_src, rhs_src, &moduli, certificate, format)
 }

@@ -48,7 +48,7 @@ fn check_refuted(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Res
         bail!("证书里的数值与复算结果不一致：左 = {left}，右 = {right}");
     }
     let shown = format!("整数赋值（x={}, y={}, z={}）", point[0], point[1], point[2]);
-    report(Ok("refuted"), &shown, format)
+    report(Ok("refuted"), &shown, None, format)
 }
 
 /// 完备网格的证书不记「谁来算」，只记次数和点数。次数先从源码重算一遍再比对：
@@ -62,7 +62,7 @@ fn check_grid(value: &Value, lhs: &PExpr, rhs: &PExpr, format: Format) -> Result
         bail!("证书里的次数 {recorded:?} 与复算出的上界 {truth:?} 不一致");
     }
     match scan::rerun(lhs, rhs, &truth, points) {
-        Some(Outcome::Proved { .. }) => report(Ok("proven"), "witness", format),
+        Some(Outcome::Proved { .. }) => report(Ok("proven"), "witness", None, format),
         Some(Outcome::Refuted(found)) => {
             bail!("证书声称网格穷举过，但点 {:?} 上两侧不等", found.point)
         }

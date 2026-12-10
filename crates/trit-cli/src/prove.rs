@@ -30,12 +30,13 @@ mod gf2args;
 mod int;
 mod limits;
 mod modn;
+mod report;
 mod schema;
 mod source;
 mod warn;
 mod witness;
 mod zcheck;
-pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs};
+pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs, report::report};
 
 use check::{check_gf2, check_gf3};
 use emit_out::emit;
@@ -336,24 +337,6 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
         "modn" => modn::check_modn(&value, lhs_src, rhs_src, verdict, format),
         "witness" => witness::check_witness(&value, lhs_src, rhs_src, verdict, format),
         other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness"),
-    }
-}
-
-pub(super) fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Result<()> {
-    match checked {
-        Ok(kind) => {
-            if format == Format::Json {
-                let body = json!({"checked": true, "backend": backend, "verdict": kind});
-                println!("{}", serde_json::to_string_pretty(&body)?);
-            } else {
-                println!("复核通过：{backend} / {kind}");
-            }
-            Ok(())
-        }
-        Err(error) => {
-            eprintln!("复核失败：{error:#}");
-            std::process::exit(1)
-        }
     }
 }
 

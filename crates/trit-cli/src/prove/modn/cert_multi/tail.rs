@@ -1,16 +1,15 @@
 //! 复核结论的强度后缀：界小于多模乘积才是整数恒等，否则只能算模下相等。复核器自己重算界，不读证书里的 `integer_bound`。
-use anyhow::Result;
-
 use super::super::super::report;
+use super::super::cert_form::note;
 use super::super::multi::width::{bound, product};
-use crate::output::Format;
+use anyhow::Result;
 
 pub(super) fn report_proven(
     left: &str,
     right: &str,
     moduli: &[u64],
-    form: &str,
-    format: Format,
+    certificate: &serde_json::Value,
+    format: crate::output::Format,
 ) -> Result<()> {
     let parts: Vec<String> = moduli.iter().map(|m| format!("Z/{m}Z")).collect();
     let ring = parts.join("×");
@@ -20,6 +19,7 @@ pub(super) fn report_proven(
         }
         _ => "（不是整数恒等）".to_string(),
     };
-    let note = format!("{ring} 模展开（{} 个模数，{form}）{tail}", moduli.len());
-    report(Ok("proven"), &note, format)
+    let text = note(certificate);
+    let label = format!("{ring} 模展开（{} 个模数，{text}）{tail}", moduli.len());
+    report(Ok("proven"), &label, Some(certificate), format)
 }
