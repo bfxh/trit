@@ -25,6 +25,7 @@ import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPGaugeCandidate
+import TritFormal.WSPGaugePrefilter
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -85,6 +86,7 @@ TritFormal
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
 ├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
+├── TritFormal.WSPGaugePrefilter  首行预筛 + 整键最小的集合语义（不丢最小元、不剪空）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -182,6 +184,16 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
+
+`TritFormal.WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合
+语义：`FullKeyMin l i` 表示候选 `i` 的整条层键不被任何候选严格击败，
+`FirstRowMin l i` 表示其带符号首行键不被任何候选严格击败；
+`fullKeyMin_implies_firstRowMin` 用 `candidate_first_row_filter` 证明首行预筛不会
+丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
+精确化成 `FullKeyMin`。`candidateKeys` / `candidateKeys_equal_length` 把候选键表
+接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
+`choices_at_min_layer_key` 的 refinement 仍未建模。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

@@ -924,6 +924,15 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 层上按 `perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位
 对拍；`signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换。
 
+`WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合语义：
+`FullKeyMin l i` 是整条层键的 argmin，`FirstRowMin l i` 是带符号首行键的 argmin；
+`fullKeyMin_implies_firstRowMin` 用 `candidate_first_row_filter` 证明首行预筛不会
+丢掉全键最小元，`keptByLayerFilter_iff_fullKeyMin` 把“首行预筛通过 ∧ 整键最小”
+精确化成 `FullKeyMin`；`candidateKeys` / `candidateKeys_equal_length` 把候选键表
+接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；逐行实现与 Rust
+`choices_at_min_layer_key` 的 refinement 仍未建模。
+
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是
 `p = applySwaps idxs (range rows)` 的无符号候选层，
