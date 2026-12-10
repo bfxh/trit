@@ -12,8 +12,8 @@ trit-formal / WSPGaugeRuleNet.lean
 - `candidateRules_apply_target`：把该列表作用在 `Net` 上，目标层就是
   `candidateLayer`。
 
-边界：这里只证目标层的读数，下一层的列换位 / 列取反仍由规则自身完成；端到端
-`canonicalize` refinement 与 `Safe` 前提的完整推导仍未证。所有定理无
+边界：这里只证目标层的读数，下一层的列换位 / 列取反仍由规则自身完成；`Safe`
+前提见 `WSPGaugeRuleSafe`，端到端 `canonicalize` refinement 仍未证。所有定理无
 `Classical.choice`。
 -/
 

@@ -653,7 +653,15 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `fold_negateRowAt_prefix` 证连续规则只把目标层换成 `Layer.applySwaps` /
   `Layer.applyNegs`，`candidateRules_apply_target` 证 `net.layers = pre ++ l :: L1
   :: post` 时执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`；主定理
-  仍只有 `[propext, Quot.sound]`，`Safe` 前提与端到端 refinement 仍未证。
+  仍只有 `[propext, Quot.sound]`。`WSPGaugeRuleSafe` 补上 `Safe` 前提：`Shape l L1`
+  给目标层与下一层的行长约束，`shape_swap` / `shape_negate` 保持形状，
+  `swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条
+  推进层表，`swapRules_safeL` / `negRules_safeL` 证两段序列分别安全，
+  `fold_swap_shape` 给换位后的下一层形状，`rulesSafeL_append_intro` 拼接，
+  `candidateRules_safeL` 合成完整候选规则列表的安全；`rulesSafeL_forward_eq` /
+  `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变。
+  这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement
+  仍未证。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
