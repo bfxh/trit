@@ -83,27 +83,4 @@ impl Table {
             *start -= 1;
         }
     }
-
-    /// 按切片字典序重排真实子句（第 0 段的占位不动）。
-    pub(super) fn sort(&mut self) {
-        let mut order: Vec<usize> = (1..=self.len()).collect();
-        order.sort_by(|&left, &right| {
-            let (a, b) = (self.starts[left] as usize, self.starts[left + 1] as usize);
-            let (c, d) = (self.starts[right] as usize, self.starts[right + 1] as usize);
-            self.lits[a..b].cmp(&self.lits[c..d])
-        });
-        let mut lits = Vec::with_capacity(self.lits.len());
-        let mut starts = Vec::with_capacity(self.starts.len());
-        // 重排会重建整张表，第 0 段的占位必须一起重建：少写一个 0 就等于把第一条
-        // 真实子句当成占位丢掉（实测症状是计数偏大，被 cnf_fuzz 的穷举对拍当场抓住）。
-        starts.push(0u32);
-        starts.push(0u32);
-        for &segment in &order {
-            lits.extend_from_slice(self.clause(segment));
-            let end = lits.len() as u32;
-            starts.push(end);
-        }
-        self.lits = lits;
-        self.starts = starts;
-    }
 }
