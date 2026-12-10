@@ -10,7 +10,11 @@
 //!
 //! 代价是候选数 = ∏(rows! · 2^rows)；超过 [`MAX_CANDIDATES`] 直接报错，不静默
 //! 退化成启发式。搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
-//! 前缀剪枝失效的网络跑满全轨道。输出层没有行置换/取反；残差层不支持。
+//! 前缀剪枝失效的网络跑满全轨道。同层候选数较大时，变换后的网络逐位相同就只
+//! 保留第一条路径；这仍是精确搜索，只是合并了重复子树。输出层没有行置换/取反；
+//! 残差层不支持。
+
+use std::collections::HashSet;
 
 use crate::error::{Error, Result};
 use crate::gauge::{normalize_rule, GaugeRule};
@@ -22,6 +26,10 @@ pub const MAX_CANDIDATES: usize = 2_500_000;
 
 /// 搜索展开节点上限；超过直接报错，避免前缀剪枝失效时跑满整个候选轨道。
 pub const MAX_SEARCH_NODES: usize = 500_000;
+
+/// 只有候选数达到这个量级的兄弟分支才启用状态去重，避免小层付出无谓的
+/// 全网络键计算开销。
+const DEDUP_MIN_CHOICES: usize = 1024;
 
 /// `canonicalize` 的结果：规范网络 + 从原网到规范网的一条规则。
 #[derive(Clone, Debug, PartialEq)]
@@ -38,6 +46,8 @@ pub struct Canonicalization {
     pub visited: usize,
     /// 因前缀已大于当前最优前缀而剪掉的搜索节点数。
     pub pruned: usize,
+    /// 因与同层前一个候选产生完全相同网络而合并掉的候选数。
+    pub deduped: usize,
 }
 
 #[derive(Default)]
@@ -45,6 +55,7 @@ struct SearchStats {
     leaves: usize,
     pruned: usize,
     nodes: usize,
+    deduped: usize,
 }
 
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
@@ -123,6 +134,7 @@ fn canonicalize_impl(
         expanded: stats.nodes,
         visited: stats.leaves,
         pruned: stats.pruned,
+        deduped: stats.deduped,
     })
 }
 
@@ -164,12 +176,22 @@ fn search(
         return Ok(());
     }
 
+    let mut seen = (context.choices[layer].len() >= DEDUP_MIN_CHOICES).then(HashSet::new);
     for (perm, signs) in &context.choices[layer] {
         let rules = signed_permutation_rules(layer, perm, signs);
         let mut transformed = net.clone();
         path.extend(rules.iter().cloned());
         for rule in &rules {
             rule.apply(&mut transformed)?;
+        }
+        if let Some(seen) = &mut seen {
+            // `net_key` 序列化每层的全部字段，键相等即网络逐位相同；
+            // 相同网络的剩余子树完全重复，只需保留第一条路径。
+            if !seen.insert(net_key(&transformed)) {
+                stats.deduped += 1;
+                path.truncate(path.len() - rules.len());
+                continue;
+            }
         }
         search(&transformed, layer + 1, path, best, stats, context)?;
         path.truncate(path.len() - rules.len());
@@ -205,9 +227,10 @@ fn signed_permutation_rules(layer: usize, perm: &[usize], signs: &[bool]) -> Vec
 }
 
 fn compose_rules(mut rules: Vec<GaugeRule>) -> GaugeRule {
-    let Some(first) = rules.drain(..1).next() else {
+    if rules.is_empty() {
         return GaugeRule::Nop;
-    };
+    }
+    let first = rules.remove(0);
     rules
         .into_iter()
         .fold(first, |first, second| GaugeRule::Seq {
@@ -354,6 +377,28 @@ mod tests {
     }
 
     #[test]
+    fn sibling_state_dedup_matches_exhaustive_search() {
+        let row = [1, 0, -1];
+        let mut weights = Vec::new();
+        for _ in 0..5 {
+            weights.extend_from_slice(&row);
+        }
+        let net = Net::new(vec![
+            crate::net::Layer::new(5, 3, &weights, &[0; 5]).unwrap(),
+            crate::net::Layer::new(2, 5, &[0; 10], &[0; 2]).unwrap(),
+        ])
+        .unwrap();
+
+        let mut stats = SearchStats::default();
+        let canonical =
+            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        let exhaustive = brute_force(&net).unwrap();
+        assert_eq!(canonical.net, exhaustive, "去重结果应等于全枚举");
+        assert_eq!(canonical.candidates, 3840, "5 行单隐藏层轨道大小");
+        assert!(canonical.deduped > 0, "重复行应触发兄弟状态去重");
+    }
+
+    #[test]
     fn repeated_six_row_net_is_exact_under_node_budget() {
         let row = [1, 0, -1];
         let mut weights = Vec::new();
@@ -387,7 +432,7 @@ mod tests {
     }
 
     #[test]
-    fn symmetric_six_row_net_is_stopped_by_node_budget() {
+    fn symmetric_six_row_net_is_collapsed_by_state_dedup() {
         let net = Net::new(vec![
             crate::net::Layer::new(6, 3, &[0; 18], &[0; 6]).unwrap(),
             crate::net::Layer::new(3, 6, &[0; 18], &[0; 3]).unwrap(),
@@ -395,10 +440,18 @@ mod tests {
         ])
         .unwrap();
         let mut stats = SearchStats::default();
-        let err =
-            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap_err();
-        assert!(matches!(err, Error::Wire(_)), "节点预算应报 Wire 错误");
-        assert_eq!(stats.nodes, MAX_SEARCH_NODES + 1);
+        let canonical =
+            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        assert_eq!(canonical.candidates, 2_211_840);
+        assert!(canonical.deduped > 0, "全零网的兄弟分支应在进入搜索前合并");
+        assert!(
+            canonical.expanded < MAX_SEARCH_NODES,
+            "去重后不应再撞节点预算"
+        );
+
+        let mut replayed = net.clone();
+        canonical.rule.apply(&mut replayed).unwrap();
+        assert_eq!(replayed, canonical.net);
     }
 
     #[test]
@@ -413,8 +466,13 @@ mod tests {
             let elapsed = started.elapsed();
 
             eprintln!(
-                "six-row seed={seed}: candidates={} expanded={} visited={} pruned={} elapsed={:?}",
-                result.candidates, result.expanded, result.visited, result.pruned, elapsed
+                "six-row seed={seed}: candidates={} expanded={} visited={} pruned={} deduped={} elapsed={:?}",
+                result.candidates,
+                result.expanded,
+                result.visited,
+                result.pruned,
+                result.deduped,
+                elapsed
             );
 
             let mut replayed = net.clone();
