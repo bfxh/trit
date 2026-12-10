@@ -157,6 +157,8 @@ GATE_EXEMPT = {
     "cert_manifest_gate.py": "零参数形态先 `cargo build -p trit-cli` 再跑真二进制，"
                              "等于在被审树里编译并执行载荷（判定者不取载荷）；"
                              "CI 里它是测试 job 的一步，生成物只落临时目录",
+    "ir_align.py": "要 `cargo run` 与 `lake build/--run` 两侧都跑，等于在审面里编译并执行"
+                   "两套载荷（判定者不取载荷）；CI 里它是 lean job 的一步，需要 Lean 工具链",
 }
 CARGO_CONFIG_NAMES = ("config", "config.toml")
 _EXEC_PARTS = ("runner", "rustc-wrapper", "rustdoc-wrapper", "rustflags")

@@ -28,3 +28,9 @@ scripts/lean_scope.py
 .github/lean-scope.txt
 .github/lean-pending.txt
 .github/workflows/lean.yml
+# trit-ir 证书：Lean 侧独立解析 + 重算（scripts/ir_align.py 与 examples/ir-vectors 语料）
+crates/trit-ir/src/cert.rs
+crates/trit-ir/src/enumerate.rs
+crates/trit-ir/examples/ir_vectors.rs
+crates/trit-ir/examples/ir-vectors/**
+scripts/ir_align.py
