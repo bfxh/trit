@@ -623,6 +623,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   也未证 Rust `canonicalize` 的端到端 refinement；`layerKey` 的 f32 尾部不在模型
   内。Rust 侧另加 `signed_candidate_zero_is_the_identity_transform` 核对编号 0 的
   恒等变换。
+
+  相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
+  `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
+  `p = applySwaps idxs (range rows)` 的无符号候选层，
+  `exists_applySwaps_eq_signedLayer_false` 把任意 `List.Perm p (range rows)` 变成
+  具体换位组。两条主定理只有 `[propext, Quot.sound]`；符号位（`negate-row`）仍
+  未在 Lean 侧分解，整条规则序列对拍仍在 Rust
+  `adjacent_swap_rules_realize_signed_permutation`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

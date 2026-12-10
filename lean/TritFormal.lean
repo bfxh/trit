@@ -25,6 +25,7 @@ import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPGaugeCandidate
+import TritFormal.WSPGaugeRule
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
@@ -81,6 +82,7 @@ TritFormal
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
 ├── TritFormal.WSPGaugeCandidate  候选编号 → 真实 Layer 变换（signedLayer / candidateLayer，层键形状保持）
+├── TritFormal.WSPGaugeRule  无符号候选层 = 相邻换位序列（applySwaps → signedLayer）
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
@@ -172,6 +174,15 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `signed_candidate_zero_is_the_identity_transform`：前者用 `perm` / `signs` 独立按
 “输出第 `r` 行取源第 `perm[r]` 行”物化，和生产 `signed_permutation_layer` 的
 逐步 swap + negate 逐位对拍；后者核对编号 0 的恒等变换。
+
+`TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
+`swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
+`w` / `b` / `s` 长度一致时，换位结果就是 `p = applySwaps idxs (range rows)` 的
+无符号候选层；`exists_applySwaps_eq_signedLayer_false` 把任意
+`List.Perm p (range rows)` 变成一组具体换位。两条主定理只有
+`[propext, Quot.sound]`。边界：只覆盖置换这一半，`negate-row` 的符号位尚未接到
+`signedLayer`；整条 `swap-adjacent-row` + `negate-row` 的可复算对拍仍在 Rust 侧
+`adjacent_swap_rules_realize_signed_permutation`。
 
 可执行部分（`unrank` / `permAt` / `maskBits` / `signedCandidate`）的公理面仍是
 `[propext, Quot.sound]`；满射的存在性证明走 core `List.erase` 的长度定理，带
