@@ -1,21 +1,47 @@
-//! `prove --check` 的单份复核：读证书、按 `backend` 分派重算。
+//! `--check` 的输出与分派：单份一行（JSON 一份对象）、失败出口、按 `backend` 重算。
 
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::check::{check_gf2, check_gf3};
-use super::check_batch::{inspect, print_single, refuse};
+use super::check_batch::{Refusal, inspect};
 use super::report::Note;
 use super::{modn, schema, witness, zcheck};
 use crate::output::Format;
 
-pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
+/// 单份入口：输出与批量之前逐字一致，失败退出 1。
+pub(crate) fn cmd(path: &Path, format: Format) -> Result<()> {
     match inspect(path) {
         Ok((_, note)) => print_single(&note, format),
         Err(refusal) => refuse(format, &refusal),
     }
+}
+
+/// 单份输出：文本一行；JSON 一份对象，形状与批量之前完全一致。
+pub(crate) fn print_single((line, body): &Note, format: Format) -> Result<()> {
+    if format == Format::Json {
+        println!("{}", serde_json::to_string_pretty(body)?);
+    } else {
+        println!("复核通过：{line}");
+    }
+    Ok(())
+}
+
+/// 失败出口：文本模式照旧只写 stderr；JSON 模式给脚本一个可解析的对象，退出码仍是 1。
+pub(crate) fn refuse(format: Format, refusal: &Refusal) -> Result<()> {
+    if format == Format::Json {
+        let body = json!({
+            "checked": false,
+            "error": refusal.message,
+            "reason": refusal.reason,
+        });
+        println!("{}", serde_json::to_string_pretty(&body)?);
+    } else {
+        eprintln!("复核失败：{}", refusal.message);
+    }
+    std::process::exit(1)
 }
 
 /// 按证书自己写的 `backend` 分派：这里不猜、不降级，认不出来就退。

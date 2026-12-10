@@ -561,7 +561,7 @@
   },
   {
     "name": "复核: 判不了的记录也按后端分派",
-    "file": "crates/trit-cli/src/prove/check_entry.rs",
+    "file": "crates/trit-cli/src/prove/check_out.rs",
     "old": "    if value[\"certificate\"].is_null() {",
     "new": "    if false {",
     "pkg": "trit-cli",
@@ -593,7 +593,7 @@
   },
   {
     "name": "复核: JSON 失败也说 checked 为 true",
-    "file": "crates/trit-cli/src/prove/check_batch.rs",
+    "file": "crates/trit-cli/src/prove/check_out.rs",
     "old": "            \"checked\": false,\n            \"error\": refusal.message,",
     "new": "            \"checked\": true,\n            \"error\": refusal.message,",
     "pkg": "trit-cli",
@@ -615,6 +615,15 @@
     "new": "    if failed > 1 {\n        std::process::exit(1);",
     "pkg": "trit-cli",
     "filter": "one_bad_certificate_fails_the_whole_batch",
+    "runner": "cargo"
+  },
+  {
+    "name": "清单: 注释行也当证书路径",
+    "file": "crates/trit-cli/src/prove/check_batch/manifest.rs",
+    "old": "        if line.is_empty() || line.starts_with('#') {",
+    "new": "        if line.is_empty() {",
+    "pkg": "trit-cli",
+    "filter": "a_manifest_lists_relative_certs_and_summarizes",
     "runner": "cargo"
   }
 ]

@@ -5,9 +5,13 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 use serde_json::Value;
 
-use super::check_entry::evaluate;
+use super::check_out::{cmd, evaluate};
 use super::report::Note;
 use crate::output::Format;
+
+mod manifest;
+
+pub(crate) use manifest::{ManifestArgs, read as read_manifest};
 
 /// 一次复核失败：`reason` 给脚本，`message` 给人。
 pub(crate) struct Refusal {
@@ -38,38 +42,16 @@ pub(crate) fn inspect(path: &Path) -> Result<(String, Note), Refusal> {
         })
 }
 
-/// 单份输出：文本一行；JSON 一份对象，形状与批量之前完全一致。
-pub(crate) fn print_single((line, body): &Note, format: Format) -> Result<()> {
-    if format == Format::Json {
-        println!("{}", serde_json::to_string_pretty(body)?);
-    } else {
-        println!("复核通过：{line}");
-    }
-    Ok(())
-}
-
-/// 失败出口：文本模式照旧只写 stderr；JSON 模式给脚本一个可解析的对象，退出码仍是 1。
-pub(crate) fn refuse(format: Format, refusal: &Refusal) -> Result<()> {
-    if format == Format::Json {
-        let body = serde_json::json!({
-            "checked": false,
-            "error": refusal.message,
-            "reason": refusal.reason,
-        });
-        println!("{}", serde_json::to_string_pretty(&body)?);
-    } else {
-        eprintln!("复核失败：{}", refusal.message);
-    }
-    std::process::exit(1)
-}
-
-/// 批量：两份以上才走这里；单份转给 `cmd_check`，输出一个字都不变。
-pub(crate) fn cmd_checks(paths: &[PathBuf], format: Format) -> Result<()> {
-    if let [path] = paths {
-        return super::check_entry::cmd_check(path, format);
+/// 多份：逐份一行，末尾汇总；`manifest` 是清单来源，给了就始终按批量印。
+pub(crate) fn run(paths: &[PathBuf], format: Format, manifest: Option<&Path>) -> Result<()> {
+    if let (None, [path]) = (manifest, paths) {
+        return cmd(path, format);
     }
     if paths.iter().any(|path| path.as_os_str() == "-") {
         bail!("标准输入只能单独复核：`--check -` 不能和其他文件并列");
+    }
+    if let Some(manifest) = manifest.filter(|_| format != Format::Json) {
+        println!("清单 {}：{} 份", manifest.display(), paths.len());
     }
     let (mut passed, mut failed) = (0usize, 0usize);
     let mut items = Vec::new();
@@ -101,13 +83,16 @@ pub(crate) fn cmd_checks(paths: &[PathBuf], format: Format) -> Result<()> {
         }
     }
     if format == Format::Json {
-        let body = serde_json::json!({
+        let mut body = serde_json::json!({
             "checked": failed == 0,
             "total": paths.len(),
             "passed": passed,
             "failed": failed,
             "items": items,
         });
+        if let Some(manifest) = manifest {
+            body["manifest"] = serde_json::json!(manifest.display().to_string());
+        }
         println!("{}", serde_json::to_string_pretty(&body)?);
     } else {
         println!("{} 份：{passed} 通过，{failed} 失败", paths.len());
@@ -116,4 +101,12 @@ pub(crate) fn cmd_checks(paths: &[PathBuf], format: Format) -> Result<()> {
         std::process::exit(1);
     }
     Ok(())
+}
+
+/// 复核入口：给了清单就按清单展开，否则按显式路径；单份仍转给 `cmd_check`。
+pub(crate) fn cmd_checks(paths: &[PathBuf], manifest: Option<&Path>, format: Format) -> Result<()> {
+    match manifest {
+        Some(path) => run(&read_manifest(path)?, format, Some(path)),
+        None => run(paths, format, None),
+    }
 }

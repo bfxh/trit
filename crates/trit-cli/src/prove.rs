@@ -18,8 +18,8 @@ mod ast;
 mod auto;
 mod cert_note;
 mod check;
-mod check_batch;
-mod check_entry;
+pub(crate) mod check_batch;
+mod check_out;
 mod cli;
 mod emit_out;
 mod expr_cost;
@@ -43,8 +43,8 @@ use source::{parse_source, to_poly2, to_poly3};
 
 /// `prove` 的入口。
 pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
-    if !args.check.is_empty() {
-        return check_batch::cmd_checks(&args.check, args.format);
+    if !args.check.is_empty() || args.manifest.path().is_some() {
+        return check_batch::cmd_checks(&args.check, args.manifest.path(), args.format);
     }
     let (Some(left), Some(right)) = (&args.left, &args.right) else {
         bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>…");

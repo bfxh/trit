@@ -1292,11 +1292,19 @@
     },
     {
       "file": "crates/trit-cli/src/commands/ir.rs",
-      "lines": 71
+      "lines": 49
+    },
+    {
+      "file": "crates/trit-cli/src/commands/ir/cert.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-cli/src/commands/ir/check.rs",
-      "lines": 105
+      "lines": 97
+    },
+    {
+      "file": "crates/trit-cli/src/commands/ir/check/single.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-cli/src/commands/map.rs",
@@ -1392,11 +1400,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/check_batch.rs",
-      "lines": 119
+      "lines": 112
     },
     {
-      "file": "crates/trit-cli/src/prove/check_entry.rs",
-      "lines": 47
+      "file": "crates/trit-cli/src/prove/check_batch/manifest.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-cli/src/prove/check_out.rs",
+      "lines": 73
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1721,6 +1733,10 @@
     {
       "file": "crates/trit-cli/tests/cert_batch_cmd.rs",
       "lines": 124
+    },
+    {
+      "file": "crates/trit-cli/tests/cert_manifest_cmd.rs",
+      "lines": 123
     },
     {
       "file": "crates/trit-cli/tests/cert_stdin_cmd.rs",

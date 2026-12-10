@@ -1,6 +1,6 @@
-//! `trit ir check`：单份照旧，多份逐份一行再汇总；任一份不符整体退出 1。
+//! `trit ir check`：单份照旧，多份逐行再汇总；`--manifest` 从清单展开路径。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -8,28 +8,41 @@ use trit_ir::cert::{self, Report};
 
 use super::CheckArgs;
 
+mod single;
+
 pub(super) fn run(args: &CheckArgs) -> Result<()> {
-    if let [path] = args.paths.as_slice() {
-        return single(path, args.json);
+    if let Some(manifest) = &args.manifest {
+        let paths = crate::prove::check_batch::read_manifest(manifest)?;
+        return batch(&paths, args.json, Some(manifest));
     }
-    if args.paths.iter().any(|path| path.as_os_str() == "-") {
+    match args.paths.as_slice() {
+        [path] => single::run(path, args.json),
+        paths => batch(paths, args.json, None),
+    }
+}
+
+fn batch(paths: &[PathBuf], json_out: bool, manifest: Option<&Path>) -> Result<()> {
+    if paths.iter().any(|path| path.as_os_str() == "-") {
         anyhow::bail!("标准输入只能单独复核：`ir check -` 不能和其他文件并列");
+    }
+    if let Some(manifest) = manifest.filter(|_| !json_out) {
+        println!("清单 {}：{} 份", manifest.display(), paths.len());
     }
     let (mut passed, mut failed) = (0usize, 0usize);
     let mut items = Vec::new();
-    for path in &args.paths {
+    for path in paths {
         match inspect(path) {
             Ok((name, report)) => {
                 passed += 1;
-                if args.json {
-                    items.push(ok_body(&name, &report));
+                if json_out {
+                    items.push(body(Some(&name), &report));
                 } else {
                     println!("OK   {name}：{report}");
                 }
             }
             Err((name, error)) => {
                 failed += 1;
-                if args.json {
+                if json_out {
                     items.push(json!({"path": name, "ok": false, "error": error}));
                 } else {
                     println!("FAIL {name}：{error}");
@@ -37,17 +50,20 @@ pub(super) fn run(args: &CheckArgs) -> Result<()> {
             }
         }
     }
-    if args.json {
-        let body = json!({
+    if json_out {
+        let mut value = json!({
             "ok": failed == 0,
-            "total": args.paths.len(),
+            "total": paths.len(),
             "passed": passed,
             "failed": failed,
             "items": items,
         });
-        println!("{}", serde_json::to_string_pretty(&body)?);
+        if let Some(manifest) = manifest {
+            value["manifest"] = json!(manifest.display().to_string());
+        }
+        println!("{}", serde_json::to_string_pretty(&value)?);
     } else {
-        println!("{} 份：{passed} 通过，{failed} 失败", args.paths.len());
+        println!("{} 份：{passed} 通过，{failed} 失败", paths.len());
     }
     if failed > 0 {
         std::process::exit(1);
@@ -55,30 +71,8 @@ pub(super) fn run(args: &CheckArgs) -> Result<()> {
     Ok(())
 }
 
-/// 单份：输出与批量之前逐字一致（`OK`/`FAIL` 一行，失败退出 1）。
-fn single(path: &Path, json_out: bool) -> Result<()> {
-    match inspect(path) {
-        Ok((name, report)) => {
-            if json_out {
-                println!("{}", report_body(&report));
-            } else {
-                println!("OK   {name}：{report}");
-            }
-            Ok(())
-        }
-        Err((name, error)) => {
-            if json_out {
-                println!("{}", json!({"ok": false, "error": error}));
-            } else {
-                println!("FAIL {name}：{error}");
-            }
-            std::process::exit(1)
-        }
-    }
-}
-
 /// 读一份证书并复核；失败时连展示名一起带出，批量才能逐行写清是谁。
-fn inspect(path: &Path) -> std::result::Result<(String, Report), (String, String)> {
+pub(super) fn inspect(path: &Path) -> std::result::Result<(String, Report), (String, String)> {
     let (name, text) =
         crate::stdin_io::read(path).map_err(|message| (path.display().to_string(), message))?;
     match cert::check(&text) {
@@ -87,19 +81,17 @@ fn inspect(path: &Path) -> std::result::Result<(String, Report), (String, String
     }
 }
 
-fn ok_body(name: &str, report: &Report) -> Value {
-    let mut body = report_body(report);
-    body["path"] = json!(name);
-    body
-}
-
-fn report_body(report: &Report) -> Value {
-    json!({
+pub(super) fn body(name: Option<&str>, report: &Report) -> Value {
+    let mut value = json!({
         "ok": true,
         "algebra": format!("{:?}", report.algebra),
         "vars": report.vars.len(),
         "nodes": report.nodes,
         "root": report.root,
         "assignments": report.assignments,
-    })
+    });
+    if let Some(name) = name {
+        value["path"] = json!(name);
+    }
+    value
 }
