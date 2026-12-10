@@ -129,7 +129,7 @@
  },
  {
   "name": "dpll: 已满足的子句照旧扣计数（假冲突）",
-  "file": "crates/trit-count/src/dpll.rs",
+  "file": "crates/trit-count/src/dpll/residue.rs",
   "old": "            if satisfied[clause as usize] {\n                continue;\n            }",
   "new": "            if false {\n                continue;\n            }",
   "pkg": "trit-count",
@@ -137,7 +137,7 @@
  },
  {
   "name": "dpll: 正负出现表互换（满足当饿死）",
-  "file": "crates/trit-count/src/dpll.rs",
+  "file": "crates/trit-count/src/dpll/residue.rs",
   "old": "        let (fill_from, fill_to, starve_from, starve_to) = if value == 1 {",
   "new": "        let (fill_from, fill_to, starve_from, starve_to) = if value == -1 {",
   "pkg": "trit-count",
@@ -145,7 +145,7 @@
  },
  {
   "name": "dpll: 单位判定阈值写成 2（强行任意赋值）",
-  "file": "crates/trit-count/src/dpll.rs",
+  "file": "crates/trit-count/src/dpll/residue.rs",
   "old": "            if *slot == 1 {",
   "new": "            if *slot == 2 {",
   "pkg": "trit-count",
@@ -153,7 +153,7 @@
  },
  {
   "name": "dpll: 已赋值计数不累加（自由变量算多）",
-  "file": "crates/trit-count/src/dpll.rs",
+  "file": "crates/trit-count/src/dpll/residue.rs",
   "old": "        assigned += 1;",
   "new": "        assigned += 0;",
   "pkg": "trit-count",
