@@ -9,10 +9,10 @@
 //!
 //! 前半段是 XOR 网上的 6 条固定规则；后半段在三层网上枚举合法的
 //! `swap-adjacent-row` / `negate-row` / `set-scale` 位置，并加 3 条 `seq`
-//! 组合。最后一条是 `normalize_rule` 在同一个三层网上生成的规范化序列。
-//! 规则文本都经 [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用。
+//! 组合；最后是 `normalize_rule` 和 `canonicalize` 的固定锚点。规则文本都经
+//! [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用。
 
-use trit_wspace::gauge::{normalize_rule, GaugeRule};
+use trit_wspace::gauge::{canonicalize, normalize_rule, GaugeRule};
 use trit_wspace::{Layer, Net, Trit};
 
 fn xor_net() -> Net {
@@ -108,6 +108,14 @@ fn dump_rule(net: &Net, inputs: &[Vec<Trit>], text: &str, rule: &GaugeRule) {
     }
 }
 
+fn dump_net(net: &Net, inputs: &[Vec<Trit>], text: &str) {
+    println!("RULE {text}");
+    for input in inputs {
+        let output = net.forward(input).expect("固定输入应能前向");
+        println!("CASE {} {}", encode(input), encode(&output));
+    }
+}
+
 fn dump(net: &Net, inputs: &[Vec<Trit>], rules: &[String]) {
     for text in rules {
         let rule = GaugeRule::parse(text).expect("固定规则应能解析");
@@ -126,4 +134,7 @@ fn main() {
         &rule.to_string(),
         &rule,
     );
+
+    let canonical = canonicalize(&three_layer_net()).expect("规范形应能生成");
+    dump_net(&canonical, &all_inputs(3), "canonical-net");
 }

@@ -667,8 +667,8 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 
 `tests/gauge_rule.rs` 现有 21 条测试。`normalize` 侧覆盖固定三层网和 32 个随机
 种子的前向不变 / 幂等 / 单条 gauge 规则不变性，并保留两条退化反例。跨语言锚点
-`normalizeRule` 由 `GaugeDump.lean` 和 Rust example 各跑一遍，脚本当前输出
-`25 条规则 / 567 个用例`。
+`normalizeRule` 和 `canonical-net` 固定代表由 `GaugeDump.lean` 和 Rust example
+各跑一遍，脚本当前输出 `26 条规则 / 594 个用例`。
 
 **精确表示唯一性**：新增 `gauge::canonicalize`。它先在 `normalize` 的任意轨道点
 上把所有 scale 归一，再枚举每个隐藏层的全部“行置换 × 行取反”（`rows! · 2^rows`
@@ -686,8 +686,9 @@ Rust `gauge::normalize_rules` 把已证规则组成确定性策略：先把每�
 轨道，或显式商掉退化单元。
 
 边界：`canonicalize` 是 Rust 侧的有界暴力枚举，Lean 侧只有固定三层网的
-`normalizeRule` 锚点，没有“最小元”定理；候选数超过 `500_000` 的网络会被拒绝。
-输出层不排序，残差层拒绝；`bias_f32` 只进入键，不参与 gauge 语义。
+`normalizeRule` 和 `canonical-net` 读数锚点，没有“最小元”定理；候选数超过
+`500_000` 的网络会被拒绝。输出层不排序，残差层拒绝；`bias_f32` 只进入键，
+不参与 gauge 语义。
 
 ## 11. 状态爆炸预算
 
@@ -845,9 +846,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   对；`setScale` 的 Lean `Safe` 已要求 `0 < value`，Rust `Patch` 还额外拒绝
   非有限 f32，`Safe` 与 `GaugeRule::check` 仍不是等价证明。Rust 解析器支持
   五种原子规则和二元 `seq (r1) (r2)`，但不是任意规则表达式；跨语言锚点是
-  6 条 XOR 固定规则 + 18 条三层网扫描规则 + 1 条规范化序列，共 25 条规则 /
-  567 个用例，另有 XOR / 三层网与 32 个随机小网的规范化测试，不是任意网络的
-  refinement。
+  6 条 XOR 固定规则 + 18 条三层网扫描规则 + 1 条规范化序列 + 1 条
+  `canonical-net`，共 26 条规则 / 594 个用例，另有 XOR / 三层网与 32 个随机
+  小网的规范化测试，不是任意网络的 refinement。
 - **规范化边界**：`gauge::normalize` 是快速启发式，只在 Rust 侧实现，Lean 只有
   固定三层网的 `normalizeRule` 锚点；精确的 `normalize(g(n)) = normalize(n)` 在
   重复隐藏行（seed 20）和全零隐藏行（seed 25）上失败。新增 `gauge::canonicalize`

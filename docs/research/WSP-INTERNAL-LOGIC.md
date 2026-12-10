@@ -441,7 +441,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   RESULTS；它们说明必须枚举整个轨道，而不是再加行键。跨语言固定锚点
   `lean/GaugeDump.lean` + `crates/trit-wspace/examples/gauge_rule_dump.rs` 由
   `scripts/wsp_gauge_align.py` 逐行比对：6 条 XOR 固定规则 + 18 条三层网
-  扫描规则 + 1 条规范化序列 = 25 条规则 / 567 个用例。
+  扫描规则 + 1 条规范化序列 + 1 条 `canonical-net` = 26 条规则 / 594 个用例。
   这些是固定夹具 + 小网穷举，不是任意 DFA/任意网络的 Rust 源码级 refinement；
   规范化也只在 Rust 侧有算法，Lean 只有固定网锚点。
   Rust 侧 `from_accepts_is_well_formed` 与
