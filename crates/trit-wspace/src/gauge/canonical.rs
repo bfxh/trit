@@ -11,14 +11,16 @@
 //! 代价是候选数 = ∏(rows! · 2^rows)；超过 [`MAX_CANDIDATES`] 直接报错，不静默
 //! 退化成启发式。搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
 //! 前缀剪枝失效的网络跑满全轨道。同层候选数较大时，变换后的网络逐位相同就只
-//! 保留第一条路径；这仍是精确搜索，只是合并了重复子树。输出层没有行置换/取反；
-//! 残差层不支持。
+//! 保留第一条路径；这仍是精确搜索，只是合并了重复子树。前缀相等时还会计算
+//! 当前层所有有符号置换的最小层键，作为可采纳下界；下界已高于最优同层键就剪掉。
+//! 输出层没有行置换/取反；残差层不支持。
 
+use std::cmp::Ordering;
 use std::collections::HashSet;
 
 use crate::error::{Error, Result};
 use crate::gauge::{normalize_rule, GaugeRule};
-use crate::net::Net;
+use crate::net::{Layer, Net};
 
 /// 候选网络上限；覆盖 6 行 + 3 行隐藏层的 `2_211_840` 个候选，但仍拒绝 7 行
 /// 隐藏层组合。超过则拒绝，避免把阶乘枚举伪装成通用算法。
@@ -30,6 +32,10 @@ pub const MAX_SEARCH_NODES: usize = 500_000;
 /// 只有候选数达到这个量级的兄弟分支才启用状态去重，避免小层付出无谓的
 /// 全网络键计算开销。
 const DEDUP_MIN_CHOICES: usize = 1024;
+
+/// 层内下界只在这一量级的剩余排列上计算；大层的前缀剪枝已经足够，逐候选
+/// 求下界反而会把根层扫描变成平方级。
+const LOOKAHEAD_MAX_CHOICES: usize = 1024;
 
 /// `canonicalize` 的结果：规范网络 + 从原网到规范网的一条规则。
 #[derive(Clone, Debug, PartialEq)]
@@ -48,6 +54,8 @@ pub struct Canonicalization {
     pub pruned: usize,
     /// 因与同层前一个候选产生完全相同网络而合并掉的候选数。
     pub deduped: usize,
+    /// 因层内下界已高于当前最优层键而剪掉的搜索节点数；是 `pruned` 的子集。
+    pub bounded: usize,
 }
 
 #[derive(Default)]
@@ -56,6 +64,7 @@ struct SearchStats {
     pruned: usize,
     nodes: usize,
     deduped: usize,
+    bounded: usize,
 }
 
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
@@ -135,6 +144,7 @@ fn canonicalize_impl(
         visited: stats.leaves,
         pruned: stats.pruned,
         deduped: stats.deduped,
+        bounded: stats.bounded,
     })
 }
 
@@ -159,11 +169,29 @@ fn search(
             context.max_nodes
         )));
     }
-    if let Some((best_key, _, _)) = best.as_ref() {
+    if let Some((best_key, best_net, _)) = best.as_ref() {
         let prefix = net_key_layers(net, layer);
-        if prefix.as_slice() > &best_key[..prefix.len()] {
+        let ordering = prefix.as_slice().cmp(&best_key[..prefix.len()]);
+        if ordering == Ordering::Greater {
             stats.pruned += 1;
             return Ok(());
+        }
+        if ordering == Ordering::Equal
+            && layer < context.hidden
+            && context.choices[layer].len() <= LOOKAHEAD_MAX_CHOICES
+        {
+            // 当前层之后的剩余动作都改不到已完成层。若连本层所有有符号置换
+            // 的最小键都大于当前最优，整棵子树不可能再追平，直接剪掉。
+            let best_layer = layer_key(best_net.layer(layer).expect("层号已检查"));
+            let layer_lower_bound = min_layer_key(
+                net.layer(layer).expect("层号已检查"),
+                &context.choices[layer],
+            );
+            if layer_lower_bound > best_layer {
+                stats.pruned += 1;
+                stats.bounded += 1;
+                return Ok(());
+            }
         }
     }
 
@@ -197,6 +225,41 @@ fn search(
         path.truncate(path.len() - rules.len());
     }
     Ok(())
+}
+
+fn signed_permutation_layer(layer: &Layer, perm: &[usize], signs: &[bool]) -> Layer {
+    let rows = perm.len();
+    let mut candidate = layer.clone();
+    let mut order: Vec<usize> = (0..rows).collect();
+
+    for (target, &wanted) in perm.iter().enumerate() {
+        let mut position = order
+            .iter()
+            .position(|&row| row == wanted)
+            .expect("permutation 包含每个行号");
+        while position > target {
+            candidate.swap_rows(position - 1, position);
+            order.swap(position - 1, position);
+            position -= 1;
+        }
+    }
+    for (row, &negate) in signs.iter().enumerate() {
+        if negate {
+            candidate.negate_row(row);
+        }
+    }
+    candidate
+}
+
+fn min_layer_key(layer: &Layer, choices: &[(Vec<usize>, Vec<bool>)]) -> Vec<i64> {
+    let mut best: Option<Vec<i64>> = None;
+    for (perm, signs) in choices {
+        let key = layer_key(&signed_permutation_layer(layer, perm, signs));
+        if best.as_ref().is_none_or(|best| key < *best) {
+            best = Some(key);
+        }
+    }
+    best.expect("每层至少有一个有符号置换")
 }
 
 fn signed_permutation_rules(layer: usize, perm: &[usize], signs: &[bool]) -> Vec<GaugeRule> {
@@ -289,22 +352,30 @@ fn net_key(net: &Net) -> Vec<i64> {
 fn net_key_layers(net: &Net, layers: usize) -> Vec<i64> {
     let mut key = Vec::new();
     for layer in net.layers().iter().take(layers) {
-        key.push(layer.rows() as i64);
-        key.push(layer.cols() as i64);
-        for trit in layer.trits() {
-            key.push(trit.to_i8() as i64);
-        }
-        for trit in layer.bias() {
-            key.push(trit.to_i8() as i64);
-        }
-        for scale in layer.scales() {
-            key.push(scale.to_bits() as i64);
-        }
-        for bias in layer.bias_f32() {
-            key.push(bias.to_bits() as i64);
-        }
-        key.push(layer.is_residual() as i64);
+        key.extend(layer_key(layer));
     }
+    key
+}
+
+fn layer_key(layer: &Layer) -> Vec<i64> {
+    let mut key = Vec::with_capacity(
+        2 + layer.rows() * layer.cols() + 2 * layer.rows() + layer.bias_f32().len(),
+    );
+    key.push(layer.rows() as i64);
+    key.push(layer.cols() as i64);
+    for trit in layer.trits() {
+        key.push(trit.to_i8() as i64);
+    }
+    for trit in layer.bias() {
+        key.push(trit.to_i8() as i64);
+    }
+    for scale in layer.scales() {
+        key.push(scale.to_bits() as i64);
+    }
+    for bias in layer.bias_f32() {
+        key.push(bias.to_bits() as i64);
+    }
+    key.push(layer.is_residual() as i64);
     key
 }
 
@@ -455,6 +526,30 @@ mod tests {
     }
 
     #[test]
+    fn zero_first_layer_is_exact_under_node_budget() {
+        let outgoing = [1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1];
+        let net = Net::new(vec![
+            crate::net::Layer::new(6, 3, &[0; 18], &[0; 6]).unwrap(),
+            crate::net::Layer::new(3, 6, &outgoing, &[0; 3]).unwrap(),
+            crate::net::Layer::new(2, 3, &[0; 6], &[0; 2]).unwrap(),
+        ])
+        .unwrap();
+        let mut stats = SearchStats::default();
+        let canonical =
+            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        assert_eq!(canonical.candidates, 2_211_840);
+        assert!(canonical.bounded > 0, "零首层应触发层内下界剪枝");
+        assert!(
+            canonical.expanded < MAX_SEARCH_NODES,
+            "层内下界应把搜索压回节点预算内"
+        );
+
+        let mut replayed = net.clone();
+        canonical.rule.apply(&mut replayed).unwrap();
+        assert_eq!(replayed, canonical.net);
+    }
+
+    #[test]
     #[ignore = "manual six-row measurement; bypasses MAX_CANDIDATES"]
     fn measure_six_hidden_rows() {
         // 仅用于测量：故意绕开生产候选上限，不代表 canonicalize 已接受这一规模。
@@ -466,12 +561,13 @@ mod tests {
             let elapsed = started.elapsed();
 
             eprintln!(
-                "six-row seed={seed}: candidates={} expanded={} visited={} pruned={} deduped={} elapsed={:?}",
+                "six-row seed={seed}: candidates={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?}",
                 result.candidates,
                 result.expanded,
                 result.visited,
                 result.pruned,
                 result.deduped,
+                result.bounded,
                 elapsed
             );
 
