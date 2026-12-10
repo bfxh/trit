@@ -117,7 +117,14 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `signedOrbit_len` 合起来得 `n! · 2^n`——与 Rust `signed_permutation_count` 同一公式。
 可靠性一并给了：`perm_of_mem_permsOf` 证枚举出的每个列表都是原表的 `List.Perm`，
 `mem_allMasks` 证 `allMasks n` 的成员恰是长度为 `n` 的符号模式，
-`signedOrbit_sound` 把两条合成“每个候选都是真候选”。
+`signedOrbit_sound` 把两条合成“每个候选都是真候选”。反方向（不遗漏）由
+`perm_mem_permsOf` 给出：对 `l` 归纳，`a :: l` 的任一排列删掉首个 `a`
+（`eraseFirst`）后仍是 `l` 的排列——`eraseFirst_perm` 证置换保持这一步，
+`eraseFirst_mem_inserts` 证把 `a` 插回原位能复现原表——于是每个排列都落在
+`permsOf l` 里；`mem_permsOf` 因此是双向的，`mem_signedOrbit` 把成员关系写成
+“原表的排列 ∧ 长度正确的符号模式”。注意：这条链没有证 `permsOf` 无重复，
+去重由 Rust 侧 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6`
+穷举断言。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀

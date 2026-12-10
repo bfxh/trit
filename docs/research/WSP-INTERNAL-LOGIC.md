@@ -528,7 +528,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   候选表的规模由同文件的 `signedOrbit_len` 覆盖（`inserts` / `permsOf` 数出 `n!`，
   `allMasks` 数出 `2^n`，笛卡尔积得 `n! · 2^n`，与 `signed_permutation_count`
   同公式，`perm_of_mem_permsOf` / `mem_allMasks` / `signedOrbit_sound` 给出成员
-  刻画），未建模的是编号与
+  刻画，`perm_mem_permsOf` 补上反方向：每个 `List.Perm p l` 都落在 `permsOf l`
+  里（`eraseFirst` 删首个元素，`eraseFirst_perm` 证置换保持、`eraseFirst_mem_inserts`
+  证能插回原位），所以 `mem_permsOf` 是双向的、`mem_signedOrbit` 写成“原表的
+  排列 ∧ 长度正确的符号模式”；未证的是 `permsOf` 无重复（去重由 Rust 穷举锚点
+  覆盖），未建模的是编号与
   候选的具体对应函数（编号只决定遍历顺序），兄弟去重、层内下界与两条预算
   都没有 Lean 侧证明。
   Rust 侧 `from_accepts_is_well_formed` 与

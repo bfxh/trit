@@ -822,7 +822,13 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 `allMasks` 按长度枚举符号模式，`signedOrbit_len` 证 `n! · 2^n`（与
 `signed_permutation_count` 同一公式），`perm_of_mem_permsOf` / `mem_allMasks` 给出
 “枚举出的每个排列都是真排列、每个符号模式长度都正确”的成员刻画
-（`signedOrbit_sound` 是两者的合成）；未建模的是编号
+（`signedOrbit_sound` 是两者的合成）；不遗漏由 `perm_mem_permsOf` 覆盖：对 `l`
+归纳，`a :: l` 的任一排列删掉首个 `a`（`eraseFirst`）后仍是 `l` 的排列
+（`eraseFirst_perm`），按归纳假设落进 `permsOf l`，再插回原位
+（`eraseFirst_mem_inserts`）即得，于是 `mem_permsOf` 双向成立、
+`mem_signedOrbit` 写成“原表的排列 ∧ 长度正确的符号模式”；未证的是
+`permsOf` 无重复（过滤只收集最小层键的编号，重复不影响正确性，去重由
+`rows ≤ 6` 穷举锚点覆盖）；未建模的是编号
 （factoradic 排名 / odometer 游标）与候选的具体对应函数——编号只决定遍历顺序，
 Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
 “两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
@@ -1008,9 +1014,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   复合；但 Lean 仍没有“输出 = 全局最小元”的定理；置换这一半已由
   `WSPGaugePerm.perm_reachable_by_adjacent_swaps` 证（任意 `List.Perm` = 相邻换位
   复合），轨道规模由 `WSPGaugePerm.signedOrbit_len` 证成 `n! · 2^n`（`permsOf_len`
-  / `allMasks_len` 分别数出 `n!` 与 `2^n`，`perm_of_mem_permsOf` / `mem_allMasks`
-  给出成员刻画），未建模的是编号与候选的具体对应函数（编号只决定顺序）；7+6 / 7+7
-  只能用 gauge 不变性代替全枚举 oracle。
+  / `allMasks_len` 分别数出 `n!` 与 `2^n`），成员关系双向（`mem_permsOf` /
+  `mem_signedOrbit`：既不重讲真、也不遗漏，靠 `eraseFirst` 删首个元素的归纳），
+  未证 `permsOf` 无重复、未建模编号与候选的具体对应函数（编号只决定顺序）；
+  7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
   毫秒；9 行单层仍被单层上限拒绝。输出层不排序，残差层直接拒绝。

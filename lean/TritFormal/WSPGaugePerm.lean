@@ -14,6 +14,11 @@ trit-formal / WSPGaugePerm.lean
 - `cons`：表头不动，尾部下标整体右移一位（`swapTwoAt_succ_cons`）；
 - `swap`：一次 `swapTwoAt 0`；
 - `trans`：两段下标表拼接（`List.foldl_append`）。
+
+后两节把 `signed_permutation_rules` 依赖的候选表本身也建模：§3 用插入法
+（`inserts` / `permsOf`）与按长度的掩码表（`allMasks`）数出候选数 `n! · 2^n`，
+§5 反过来证不遗漏——每个 `List.Perm p l` 都出现在 `permsOf l` 里，于是
+`signedOrbit` 的成员恰好是“原表的排列 × 长度正确的符号模式”。
 -/
 
 import TritFormal.WSPGaugeRow
@@ -199,6 +204,99 @@ theorem signedOrbit_sound {xs p : List α} {s : List Bool}
   obtain ⟨q, hq, r, hr, hqr⟩ := h
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj hqr
   exact ⟨perm_of_mem_permsOf hq, mem_allMasks.mp hr⟩
+
+/-! ## 5. 枚举不遗漏：每个排列都出现在 `permsOf` 里 -/
+
+/-- 去掉 `l` 中第一次出现的 `a`。 -/
+def eraseFirst [DecidableEq α] (a : α) : List α → List α
+  | [] => []
+  | x :: xs => if x = a then xs else x :: eraseFirst a xs
+
+theorem eraseFirst_self [DecidableEq α] (a : α) (l : List α) :
+    eraseFirst a (a :: l) = l := by
+  simp [eraseFirst]
+
+/-- 去掉首个 `a` 只在表头不同，其余逐位保留。 -/
+theorem eraseFirst_cons_of_ne [DecidableEq α] {a x : α} (h : x ≠ a) (xs : List α) :
+    eraseFirst a (x :: xs) = x :: eraseFirst a xs := by
+  simp [eraseFirst, h]
+
+/-- 每个位置插一次 `a`，结果里一定含 `a :: l`。 -/
+theorem mem_cons_inserts (a : α) (l : List α) : a :: l ∈ inserts a l := by
+  induction l with
+  | nil => simp [inserts]
+  | cons x xs _ => simp [inserts]
+
+/-- 置换保持“去掉首个 `a`”的结果。 -/
+theorem eraseFirst_perm [DecidableEq α] {a : α} {p q : List α} (h : List.Perm p q) :
+    List.Perm (eraseFirst a p) (eraseFirst a q) := by
+  induction h with
+  | nil => exact List.Perm.nil
+  | cons b h ih =>
+      by_cases hb : b = a
+      · simpa [eraseFirst, hb] using h
+      · simpa [eraseFirst_cons_of_ne hb] using List.Perm.cons b ih
+  | swap x y l =>
+      by_cases hx : x = a
+      · by_cases hy : y = a
+        · rw [hx, hy]
+        · rw [hx]
+          simp [eraseFirst_cons_of_ne hy, eraseFirst_self]
+      · by_cases hy : y = a
+        · rw [hy]
+          simp [eraseFirst_cons_of_ne hx, eraseFirst_self]
+        · simp only [eraseFirst_cons_of_ne hy, eraseFirst_cons_of_ne hx]
+          exact List.Perm.swap x y (eraseFirst a l)
+  | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
+
+/-- 把 `a` 插回它被删掉的那个位置，正好复现原表。 -/
+theorem eraseFirst_mem_inserts [DecidableEq α] {a : α} :
+    ∀ {p : List α}, a ∈ p → p ∈ inserts a (eraseFirst a p)
+  | [], ha => by simp at ha
+  | x :: xs, ha => by
+      by_cases hx : x = a
+      · rw [hx, eraseFirst_self]
+        exact mem_cons_inserts a xs
+      · have hax : a ∈ xs := by
+          rcases List.mem_cons.mp ha with h | h
+          · exact absurd h.symm hx
+          · exact h
+        rw [eraseFirst_cons_of_ne hx]
+        exact List.mem_cons_of_mem _
+          (List.mem_map.mpr ⟨xs, eraseFirst_mem_inserts hax, rfl⟩)
+
+/-- 枚举不遗漏：每个 `List.Perm p l` 都在 `permsOf l` 里。
+证明对 `l` 归纳：`a :: l` 的任一排列删掉首个 `a` 后是 `l` 的排列，
+按归纳假设落在 `permsOf l`，再把 `a` 插回原位即得。 -/
+theorem perm_mem_permsOf [DecidableEq α] {l : List α} :
+    ∀ {p : List α}, List.Perm p l → p ∈ permsOf l := by
+  induction l with
+  | nil =>
+      intro p h
+      have hp : p = [] := List.perm_nil.mp h
+      subst hp
+      simp [permsOf]
+  | cons a l ih =>
+      intro p h
+      have ha : a ∈ p := h.mem_iff.mpr List.mem_cons_self
+      have hdel : List.Perm (eraseFirst a p) l := by
+        have h' := eraseFirst_perm (a := a) h
+        rwa [eraseFirst_self] at h'
+      exact List.mem_flatMap.mpr ⟨eraseFirst a p, ih hdel, eraseFirst_mem_inserts ha⟩
+
+/-- `permsOf l` 的成员恰好是 `l` 的排列：不重（上一条）也不漏（本条）。 -/
+theorem mem_permsOf [DecidableEq α] {l p : List α} :
+    p ∈ permsOf l ↔ List.Perm p l :=
+  ⟨perm_of_mem_permsOf, perm_mem_permsOf⟩
+
+/-- `signedOrbit` 的成员恰好是“原表的排列 × 长度正确的符号模式”。 -/
+theorem mem_signedOrbit [DecidableEq α] {xs p : List α} {s : List Bool} :
+    (p, s) ∈ signedOrbit xs ↔ List.Perm p xs ∧ s.length = xs.length := by
+  constructor
+  · exact signedOrbit_sound
+  · rintro ⟨hp, hs⟩
+    simp only [signedOrbit, List.mem_flatMap, List.mem_map]
+    exact ⟨p, mem_permsOf.mpr hp, s, mem_allMasks.mpr hs, rfl⟩
 
 end WSP
 end TritFormal
