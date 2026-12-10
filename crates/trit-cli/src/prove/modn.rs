@@ -10,7 +10,7 @@ mod ast;
 mod b64;
 mod cert;
 mod cert_build;
-mod cert_form;
+pub(crate) mod cert_form;
 mod cert_lhs;
 mod cert_multi;
 mod digest;
