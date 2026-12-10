@@ -6,7 +6,6 @@
 //! 这里判的是**多项式环**上的恒等式。三条不变量：判定当场自检；证书**自包含**；退出码 `0` / `2` / `1` 三态。
 
 use std::fmt::Write as _;
-use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
@@ -15,12 +14,11 @@ use trit_mdd::{
     expr2, prove_poly_identity, prove_poly2_identity, verify_identity, verify_residue_cert2,
 };
 
-use crate::output::Format;
-
 mod ast;
 mod auto;
 mod cert_note;
 mod check;
+mod check_entry;
 mod cli;
 mod emit_out;
 mod expr_cost;
@@ -38,7 +36,7 @@ mod witness;
 mod zcheck;
 pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs, report::report};
 
-use check::{check_gf2, check_gf3};
+use check_entry::cmd_check;
 use emit_out::emit;
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
 use source::{parse_source, to_poly2, to_poly3};
@@ -303,40 +301,6 @@ fn run_gf2(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
         Ok(())
     } else {
         std::process::exit(code)
-    }
-}
-
-// ------------------------------------------------------------------ 证书复核
-
-/// `--check`：只读一份证书文件，重建后端与方案后复算。
-pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("无法读取证书 {}", path.display()))?;
-    let value: Value = serde_json::from_str(&text)
-        .with_context(|| format!("证书 {} 不是合法 JSON", path.display()))?;
-    let backend = value["backend"].as_str().context("证书缺少 backend")?;
-    let lhs_src = value["statement"]["lhs"]
-        .as_str()
-        .context("证书缺少 statement.lhs")?;
-    let rhs_src = value["statement"]["rhs"]
-        .as_str()
-        .context("证书缺少 statement.rhs")?;
-    let verdict = value["verdict"].as_str().context("证书缺少 verdict")?;
-    if value["certificate"].is_null() {
-        bail!(
-            "这份文件不是证书：结论 {verdict}、原因 {}；本次没有产出证书，无从复核",
-            value["reason"]["kind"].as_str().unwrap_or("未写")
-        );
-    }
-    schema::verify(&value)?;
-
-    match backend {
-        "gf3" => check_gf3(&value, lhs_src, rhs_src, verdict, format),
-        "gf2" => check_gf2(&value, lhs_src, rhs_src, verdict, format),
-        "z" => zcheck::check_z(&value, lhs_src, rhs_src, verdict, format),
-        "modn" => modn::check_modn(&value, lhs_src, rhs_src, verdict, format),
-        "witness" => witness::check_witness(&value, lhs_src, rhs_src, verdict, format),
-        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness"),
     }
 }
 
