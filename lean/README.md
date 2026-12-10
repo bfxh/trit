@@ -330,6 +330,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
+| WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `applySwaps_append` / `applySwaps_succ_cons` | **任意 `List.Perm` 都能写成相邻换位的有限复合**：`swap-adjacent-row` 规则序列覆盖整条行置换轨道 | `signed_permutation_rules` 的换位部分 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空 | `gauge::canonicalize` 的层内最小键过滤与递归搜索 |
@@ -691,10 +692,32 @@ inductive KeyLt : List Int → List Int → Prop
 
 边界：这是键拼接的序这一层，不是“`canonicalize` 输出全局最小元”的定理。Rust
 `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32` 位模式与 `resid`，Lean 模型不含
-f32（它们同样是每层定长尾部，不参与这条论证）；保长性质对单条原语成立、且可复合，
-但“Rust 的每个轨道候选都是这些原语的有限复合”是代码结构事实，未在 Lean 里对 Rust
-实现建模；`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状，Rust
-`search` 的兄弟去重、层内下界与两条运行预算都没有建模。
+f32（它们同样是每层定长尾部，不参与这条论证）；置换这一半已由下一节的
+`perm_reachable_by_adjacent_swaps` 覆盖，未建模的是 Rust 候选编号枚举与
+`List.Perm` 的对应；`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
+形状，Rust `search` 的兄弟去重、层内下界与两条运行预算都没有建模。
+
+### 6.5.2 任意行置换 = 相邻换位：`WSPGaugePerm`（2026-12-10）
+
+`canonicalize` 的候选枚举里有隐含前提：Rust 用 `swap-adjacent-row` 规则序列
+（`signed_permutation_rules`）复现任意行置换与符号模式，所以“相邻换位能生成整个
+置换群”必须成立。`WSPGaugePerm` 把它抬成定理：
+
+```lean
+def applySwaps (idxs : List Nat) (l : List α) : List α :=
+  idxs.foldl (fun acc i => swapTwoAt i acc) l
+
+theorem perm_reachable_by_adjacent_swaps {l l' : List α} (h : List.Perm l l') :
+    ∃ idxs : List Nat, applySwaps idxs l = l'
+```
+
+证明按 `List.Perm` 的四个构造子归纳：`nil` 取空下标表；`cons` 保持表头、把尾部下标
+整体右移一位（`applySwaps_succ_cons`，底层就是 `swapTwoAt_succ_cons`）；`swap` 取
+`[0]`；`trans` 把两段下标表拼接（`applySwaps_append`，底层是 `List.foldl_append`）。
+
+边界：这是置换这一半。符号位不在这里——`negate-row` 逐行取反本来就能给出任意符号
+模式，不需要定理。仍未建模的是 Rust 的候选编号枚举（factoradic / odometer）与
+`List.Perm` 之间的对应，以及 `layer_key` 的 f32 尾部。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
@@ -847,7 +870,8 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   `Quot.sound`），无 `Classical.choice`、无 `sorry`。等长前提已由模型内部给出：`KeyLengthShape` 加
   四条 `*_keyShape`（`swapRowsAdj` / `swapRowsAtAdj` / `negateRowAt` / `negateColAt`）
   证明换位与取反保住行长之和与偏置长度，`KeyLengthShape.trans` 支持有限步复合；
-  未建模的是“Rust 每个候选 = 这些原语的有限复合”这一步。它只覆盖**键拼接的序**：
+  置换这一半已由 6.5.2 的 `perm_reachable_by_adjacent_swaps` 证，未建模的是 Rust
+  候选编号枚举与 `List.Perm` 的对应。它只覆盖**键拼接的序**：
   Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32`、`resid` 段不在 Lean 模型
   内（它们只是等长定长尾部）；`exists_argmin` 证的是 argmin 存在，“Rust
   `choices_at_min_layer_key` 返回的 kept 恰为并列集”由 Rust 锚点测试覆盖，不是

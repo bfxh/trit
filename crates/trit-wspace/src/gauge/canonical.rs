@@ -1064,6 +1064,32 @@ mod tests {
     }
 
     #[test]
+    fn adjacent_swap_rules_realize_signed_permutation() {
+        // Lean `WSPGaugePerm.perm_reachable_by_adjacent_swaps` 的可复算锚点：
+        // `signed_permutation_rules` 用相邻换位与整行取反拼出变换，应用这条规则
+        // 序列得到的层必须与 `signed_permutation_layer` 直接构造的层逐位相同。
+        for seed in 0u64..3 {
+            let net = Net::random(&[3, 4, 3, 2], seed).unwrap();
+            let layer = net.layer(1).unwrap();
+            let rows = layer.rows();
+            let count = signed_permutation_count(rows).unwrap();
+            for index in 0..count {
+                let (perm, signs) = signed_permutation_at(rows, index);
+                let direct = signed_permutation_layer(layer, &perm, &signs);
+                let mut via_rules = net.clone();
+                for rule in signed_permutation_rules(1, &perm, &signs) {
+                    rule.apply(&mut via_rules).unwrap();
+                }
+                assert_eq!(
+                    via_rules.layer(1).unwrap(),
+                    &direct,
+                    "seed {seed} index {index}: 规则序列应复现同一层"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn column_permutation_changes_kept_set() {
         // 负结果登记：不能按“层号 + 行数”跨父节点缓存 kept 编号表。
         // 父节点的行置换会在子层上诱导列置换（`swap-adjacent-row k r` 同时换

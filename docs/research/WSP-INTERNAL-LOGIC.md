@@ -523,8 +523,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   公理面为 `[propext]`（`equal_length_is_necessary` 等用到 `Quot.sound`），无
   `Classical.choice`、无 `sorry`。但这只是**键拼接的序**这一层，不是“`canonicalize`
   输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
-  `resid` 不在 Lean 模型内，“Rust 候选 = 这些原语的有限复合”这一步未对 Rust 实现
-  建模，兄弟去重、层内下界与两条预算都没有 Lean 侧证明。
+  `resid` 不在 Lean 模型内；置换这一半已由 `WSPGaugePerm` 的
+  `perm_reachable_by_adjacent_swaps` 覆盖（任意 `List.Perm` = 相邻换位复合），
+  未建模的是 Rust 候选编号枚举与 `List.Perm` 的对应，兄弟去重、层内下界与两条预算
+  都没有 Lean 侧证明。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与
   每步 one-hot 轨迹；`WSPLogicCellRefine.lean` 另给同一台 4 状态 DFA 的固定权重锚点：

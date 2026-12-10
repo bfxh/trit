@@ -815,8 +815,12 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 达到最小层键的编号集合、且非空。
 不夸大的部分：这不是“`canonicalize` 输出全局最小元”的定理——Rust `layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
-尾部，不参与这条论证）；保长性质对单条原语成立且可复合，但“Rust 的每个轨道候选
-都是这些原语的有限复合”是代码结构事实，未在 Lean 里对 Rust 实现建模；
+尾部，不参与这条论证）；保长性质对单条原语成立且可复合；置换这一半另由
+`lean/TritFormal/WSPGaugePerm.lean` 的 `perm_reachable_by_adjacent_swaps` 覆盖——
+任意 `List.Perm` 都是有限个 `swapTwoAt` 的复合，对应 `signed_permutation_rules` 的
+换位部分；未建模的是 Rust 候选编号枚举（factoradic / odometer）与 `List.Perm` 的
+对应，Rust 锚点 `adjacent_swap_rules_realize_signed_permutation` 把这条对应在
+`[3,4,3,2]` 的 384 个候选上逐位核过；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状，Rust `search` 的
 兄弟去重、层内下界与两条预算都没有 Lean 侧证明。
 
@@ -994,8 +998,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `CanonicalKey.layer_filter_excludes_candidate`（公理面 `[propext]`，无
   `Classical.choice`），层键等长前提也已由 `KeyLengthShape` 加四条 `*_keyShape`
   （换位 / 取反保行长之和与偏置长度）从模型内部给出、可经 `KeyLengthShape.trans`
-  复合；但 Lean 仍没有“输出 = 全局最小元”的定理，且“Rust 候选 = 这些原语的有限
-  复合”未对 Rust 实现建模；7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
+  复合；但 Lean 仍没有“输出 = 全局最小元”的定理；置换这一半已由
+  `WSPGaugePerm.perm_reachable_by_adjacent_swaps` 证（任意 `List.Perm` = 相邻换位
+  复合），未建模的是 Rust 候选编号枚举与 `List.Perm` 的对应；7+6 / 7+7 只能用
+  gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
   毫秒；9 行单层仍被单层上限拒绝。输出层不排序，残差层直接拒绝。

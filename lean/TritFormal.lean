@@ -19,6 +19,7 @@ import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
 import TritFormal.WSPPatchDsl
 import TritFormal.WSPGaugeRow
+import TritFormal.WSPGaugePerm
 import TritFormal.WSPGaugeNeg
 import TritFormal.WSPGaugeDsl
 import TritFormal.WSPCanonicalKey
@@ -70,6 +71,7 @@ TritFormal
 ├── TritFormal.WSP       权重空间编程语义（对应 trit-wspace::net 的前向）
 ├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
 ├── TritFormal.WSPGaugeRow  任意第 i/i+1 个单元的换位与两层前向不变
+├── TritFormal.WSPGaugePerm  任意行置换 = 相邻换位的有限复合（规则序列覆盖置换轨道）
 ├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
@@ -103,15 +105,23 @@ TritFormal
 `TritFormal.WSPRefactor` 把两条重构路径的保真约束抬成定理：`merge_vote` 的
 逐层 `resid` 一致/保留，以及 `artifact_shard` 的 `split → join` 取回原层。
 
+`TritFormal.WSPGaugePerm` 补上“规则序列覆盖置换轨道”这一半：`applySwaps` 把下标表
+折成相邻换位的复合，`perm_reachable_by_adjacent_swaps` 证 `List.Perm l l'` 蕴含存在
+下标表把 `l` 换成 `l'`——所以 `swap-adjacent-row` 规则能复现任意行置换（符号位由
+`negate-row` 直接给出）。证明按 `List.Perm` 的 `nil` / `cons` / `swap` / `trans`
+四个构造子归纳，`cons` 分支把尾部下标整体右移一位，`trans` 分支拼接两段下标表。
+
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀
 严格更小 ⇒ 拼上任意后缀仍严格更小，`layer_filter_excludes_candidate` 用真实 `Layer`
 的层键骨架实例化“层键更大的候选不可能成为全局最小元”，`KeyLt.append_same_left` 证
 层键相等时先后由后缀决定（并列候选必须全部保留），`equal_length_is_necessary` 用反例
-说明等长前提不能去掉。公理面 `[propext]`（长度与反例引理另有 `Quot.sound`），无
-`Classical.choice`。边界：这是键拼接的序这一层，不是“`canonicalize` 输出全局最小元”
-的定理；Rust `layer_key` 的 `scale` / `bias_f32` / `resid` 段不在模型内，行置换保持
-层键等长仍作假设，兄弟去重与两条预算在 Lean 侧无证明。
+说明等长前提不能去掉。等长前提本身也已证：`KeyLengthShape` 加四条 `*_keyShape`
+（换位 / 取反保行长之和与偏置长度），`exists_argmin` 证非空等长候选表必有 argmin，
+`levelwise_argmin_not_beaten` 把结论沿层数归纳到整条 DFS 链。公理面 `[propext]`
+（长度、反例与序引理另有 `Quot.sound`），无 `Classical.choice`。边界：这是键拼接的
+序这一层，不是“`canonicalize` 输出全局最小元”的定理；Rust `layer_key` 的
+`scale` / `bias_f32` / `resid` 段不在模型内，兄弟去重与两条预算在 Lean 侧无证明。
 
 `TritFormal.WSPLogicXor` 是第二个 L-C/L-D 案例：`WSP.lean` 的 `xorNet`（2-bit parity）
 在四个布尔输入上 = 2 状态 DFA，并带 hidden→state 与 2 单元 × 三值干预锚点。
