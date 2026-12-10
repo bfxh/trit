@@ -2136,7 +2136,11 @@
     },
     {
       "file": "crates/trit-count/src/dpll.rs",
-      "lines": 572
+      "lines": 314
+    },
+    {
+      "file": "crates/trit-count/src/dpll/residue.rs",
+      "lines": 194
     },
     {
       "file": "crates/trit-count/src/dpll/saturate.rs",
@@ -2145,6 +2149,10 @@
     {
       "file": "crates/trit-count/src/dpll/table.rs",
       "lines": 109
+    },
+    {
+      "file": "crates/trit-count/src/dpll/tests.rs",
+      "lines": 116
     },
     {
       "file": "crates/trit-count/src/gpu.rs",
