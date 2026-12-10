@@ -145,11 +145,19 @@
  },
  {
   "name": "hdl: expected.mem 把 True 编成 Unknown",
-  "file": "crates/trit-build/src/hdl.rs",
+  "file": "crates/trit-build/src/hdl/testbench.rs",
   "old": "        Ternary::True => 2,",
   "new": "        Ternary::True => 0,",
   "pkg": "trit-build",
   "filter": "hdl::tests::expected_mem_encodes_rails"
+ },
+ {
+  "name": "hdl: 抽样步长永远 1",
+  "file": "crates/trit-build/src/hdl.rs",
+  "old": "        rows.div_ceil(requested).max(1)",
+  "new": "        1",
+  "pkg": "trit-build",
+  "filter": "hdl::tests::sample_stride_is_bounded"
  },
  {
   "name": "gpu: 真值表位平面把 True 写进负轨",
