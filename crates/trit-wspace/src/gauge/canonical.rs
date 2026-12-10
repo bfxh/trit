@@ -30,7 +30,8 @@
 //!   `normalize` 是永远成功且快的启发式，`canonicalize` 有秒级代价、还可能因预算
 //!   报错，把它设成默认会让普通调用方承担不必要的失败面；
 //! - 单层 9 行（`185_794_560` 个候选）是明确边界：报错并给出层号、候选数与上限，
-//!   不静默退回启发式；8 行（`10_321_920`）在界内；
+//!   不静默退回启发式；8 行（`10_321_920`）在界内，实测 release 下随机网
+//!   `167..=328 ms`、退化网（隐藏行全同）约 `1.37 s`，接受这个秒级代价；
 //! - 只枚举隐藏层：输出层的行是带标签的输出单元，置换会改变语义；
 //! - 残差层直接拒绝：`y = sign(act(x) + x)` 把输入直接加进输出，行置换/取反不再
 //!   构成 gauge；
@@ -1420,6 +1421,59 @@ mod tests {
                 elapsed,
                 result.as_ref().map(|canonical| canonical.candidates)
             );
+        }
+    }
+
+    #[test]
+    #[ignore = "manual degenerate eight-row measurement; bypasses per-layer candidate cap"]
+    fn measure_degenerate_eight_hidden_rows() {
+        // 退化网：8 条隐藏行完全相同。行置换不改变隐藏层本身，但会把下一层的
+        // 列一起换——输出层若列对称（全零）就整网相同，兄弟去重能合并；若输出层
+        // 列不对称，候选网两两不同，去重帮不上忙。两种都测，用来决定 8 行退化网
+        // 是接受秒级还是收紧边界。
+        let row = [1i8, 0, -1];
+        for (name, out_weights) in [
+            ("symmetric", vec![0i8; 16]),
+            (
+                "asymmetric",
+                (0..16)
+                    .map(|i| [1i8, 0, -1][(i * 7 + 1) % 3])
+                    .collect::<Vec<i8>>(),
+            ),
+        ] {
+            let weights: Vec<i8> = (0..8).flat_map(|_| row).collect();
+            let net = Net::new(vec![
+                crate::net::Layer::new(8, 3, &weights, &[0; 8]).unwrap(),
+                crate::net::Layer::new(2, 8, &out_weights, &[0; 2]).unwrap(),
+            ])
+            .unwrap();
+            let mut stats = SearchStats::default();
+            let started = std::time::Instant::now();
+            let result = canonicalize_impl(
+                &net,
+                &mut stats,
+                usize::MAX,
+                MAX_SEARCH_NODES,
+                MAX_SCAN_WORK,
+            );
+            let elapsed = started.elapsed();
+            eprintln!(
+                "degenerate-eight {name}: candidates={} scanned={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
+                signed_permutation_count(8).unwrap(),
+                stats.scanned,
+                stats.filtered,
+                stats.nodes,
+                stats.leaves,
+                stats.pruned,
+                stats.deduped,
+                stats.bounded,
+                elapsed,
+                result.as_ref().map(|canonical| canonical.candidates)
+            );
+            let canonical = result.unwrap();
+            let mut replayed = net.clone();
+            canonical.rule.apply(&mut replayed).unwrap();
+            assert_eq!(replayed, canonical.net, "{name}: 规则重放应逐位一致");
         }
     }
 
