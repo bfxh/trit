@@ -3927,12 +3927,20 @@
       "lines": 31
     },
     {
+      "file": "crates/trit-ir/examples/tspec_emit.rs",
+      "lines": 175
+    },
+    {
+      "file": "crates/trit-ir/src/emit.rs",
+      "lines": 579
+    },
+    {
       "file": "crates/trit-ir/src/enumerate.rs",
       "lines": 145
     },
     {
       "file": "crates/trit-ir/src/lib.rs",
-      "lines": 402
+      "lines": 400
     },
     {
       "file": "crates/trit-ir/src/passes.rs",
@@ -3940,7 +3948,15 @@
     },
     {
       "file": "crates/trit-ir/src/spec.rs",
-      "lines": 512
+      "lines": 148
+    },
+    {
+      "file": "crates/trit-ir/src/spec/lower.rs",
+      "lines": 413
+    },
+    {
+      "file": "crates/trit-ir/tests/emit_demo.rs",
+      "lines": 136
     },
     {
       "file": "crates/trit-ir/tests/enumeration.rs",

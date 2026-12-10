@@ -153,7 +153,10 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 - IR pass 的等价：`trit-sat` + `trit-bdd` 两条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
   三者都是代码级证据，`Ir::eval` / `from_expr` 尚未进入 Verus/Lean 锚点；
 - `.tspec` 前端：解析 `algebra` / `circuit` / `assert equiv`，实参按形参替换后复用同一条 IR
-  路径与全枚举复核；示例 `crates/trit-ir/examples/maj3.tspec`，C / Lean 产物还没接上；
+  路径与全枚举复核；同一份规格还能生成 C 片段与 Lean 定理，两个目标都在**生成时**把正文
+  读回、重建 IR、再枚举一次（不等价就不落文件）。示例 `crates/trit-ir/examples/maj3.tspec`，
+  `examples/tspec_emit.rs --check` 会在本机有 `cc` / `lean` 时真编译、真证明；
+  构件本身的可信度仍取决于 C 编译器与 Lean 内核，不在本仓库的证书范围内；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
