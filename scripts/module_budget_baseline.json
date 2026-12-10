@@ -2136,11 +2136,15 @@
     },
     {
       "file": "crates/trit-count/src/dpll.rs",
-      "lines": 652
+      "lines": 572
     },
     {
       "file": "crates/trit-count/src/dpll/saturate.rs",
       "lines": 45
+    },
+    {
+      "file": "crates/trit-count/src/dpll/table.rs",
+      "lines": 109
     },
     {
       "file": "crates/trit-count/src/gpu.rs",

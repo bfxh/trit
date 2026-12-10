@@ -27,12 +27,24 @@
 //! 第一版死在占位段上：`Table::sort` 重建表时少写一个 0，第一条真实子句被当成占位丢掉，
 //! 症状是计数偏大（`tests/cnf_fuzz.rs` 的 432 条里有 88 条与穷举不一致）。
 //! 现在由 `dpll::tests` 的四条不变量测试直接钉住，并已用"少写那个 0"的变异反证过它们真会红。
+//!
+//! 2026-12-10 再一刀：组件分组从 `HashMap<根变量, Vec<段下标>>` 换成「根变量 → 组号」数组。
+//! 根必然是 `0..=k` 的变量号，直接下标就够，省掉每节点每条子句一次 SipHash 查表；而节点数
+//! 远多于真的分裂成多组件的次数（40 对：1163 节点 / 344 次组件）。匹配族交错 6 轮：
+//! **µs/节点 26.7 → 23.4~23.8（1.14×）**，40 对 31.1 → 27.2~27.7 ms，8 对 8.3 → 6.8~6.9 µs，
+//! 节点 / 分支 / 组件 / 缓存四个计数逐位不变。
+//! 试过并否掉的两刀（都量过，写在这里免得下次再走）：给缓存键换 Fx 风格逐元素哈希
+//! （31.9 µs/节点 —— 逐元素乘转的依赖链比 SipHash 的 8 字节压缩还慢）；把 `residue` 的
+//! 段视图摊平换成按需 `Table::clause`（24.5 µs/节点 —— 热循环里两次段表查表比一次连续读贵）。
 
 use std::collections::HashMap;
 
 use crate::cnf::Cnf;
 
 mod saturate;
+mod table;
+
+use table::Table;
 
 /// Solver counters.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -61,110 +73,6 @@ pub struct CountResult {
     pub count: u128,
     /// Solver counters.
     pub stats: CountStats,
-}
-
-/// 扁平子句表：`lits` 按 `starts` 分段，段内文字有序，段与段之间按切片字典序有序。
-///
-/// **第 0 段永远是空段**，它是分支时插单位子句的位置：单位子句插进来不用挪动任何已有
-/// 文字之外的东西（只多搬一次尾巴），同时保住「整表有序」这个不变量 —— `cache_key` 的
-/// 规范形依赖它。子句数与遍历都从第 1 段开始算。
-#[derive(Clone, Debug)]
-struct Table {
-    lits: Vec<i32>,
-    /// 长度 = 段数 + 1，末位是 `lits.len()`。
-    starts: Vec<u32>,
-}
-
-impl Table {
-    /// 由嵌套子句表建表；第 0 段的占位由本方法补上。
-    fn from_nested(clauses: &[Vec<i32>]) -> Self {
-        let literals: usize = clauses.iter().map(Vec::len).sum();
-        let mut table = Self {
-            lits: Vec::with_capacity(literals),
-            starts: Vec::with_capacity(clauses.len() + 2),
-        };
-        table.starts.push(0);
-        table.starts.push(0);
-        for clause in clauses {
-            table.lits.extend_from_slice(clause);
-            let end = table.lits.len() as u32;
-            table.starts.push(end);
-        }
-        table
-    }
-
-    /// 真实子句数（不含第 0 段的占位）。
-    fn len(&self) -> usize {
-        self.starts.len() - 2
-    }
-
-    /// 全部文字数（占位段是空的，所以直接就是 `lits` 的长度）。
-    fn literals(&self) -> usize {
-        self.lits.len()
-    }
-
-    fn clause(&self, segment: usize) -> &[i32] {
-        let from = self.starts[segment] as usize;
-        let to = self.starts[segment + 1] as usize;
-        &self.lits[from..to]
-    }
-
-    /// 遍历真实子句（第 1 段起）。
-    fn iter(&self) -> impl Iterator<Item = &[i32]> {
-        (1..self.starts.len() - 1).map(|segment| self.clause(segment))
-    }
-
-    /// 把单位子句插回有序位置，返回它所在的下标（调用方递归完要原位摘掉，表格才能复用）。
-    fn insert_unit(&mut self, lit: i32) -> usize {
-        let unit = [lit];
-        // 整表有序，所以「小于单位子句的真实段数」就是插入点；+1 跳过第 0 段的占位。
-        let at = 1 + self
-            .iter()
-            .take_while(|clause| *clause < unit.as_slice())
-            .count();
-        let from = self.starts[at] as usize;
-        self.lits.insert(from, lit);
-        for start in &mut self.starts[at + 1..] {
-            *start += 1;
-        }
-        self.starts.insert(at + 1, self.starts[at] + 1);
-        at
-    }
-
-    /// 摘掉 `insert_unit` 插进去的那一段。
-    fn remove_unit(&mut self, at: usize) {
-        let from = self.starts[at] as usize;
-        let to = self.starts[at + 1] as usize;
-        debug_assert_eq!(to - from, 1, "摘掉的必须是单位子句");
-        self.lits.drain(from..to);
-        self.starts.remove(at + 1);
-        for start in &mut self.starts[at + 1..] {
-            *start -= 1;
-        }
-    }
-
-    /// 按切片字典序重排真实子句（第 0 段的占位不动）。
-    fn sort(&mut self) {
-        let mut order: Vec<usize> = (1..=self.len()).collect();
-        order.sort_by(|&left, &right| {
-            let (a, b) = (self.starts[left] as usize, self.starts[left + 1] as usize);
-            let (c, d) = (self.starts[right] as usize, self.starts[right + 1] as usize);
-            self.lits[a..b].cmp(&self.lits[c..d])
-        });
-        let mut lits = Vec::with_capacity(self.lits.len());
-        let mut starts = Vec::with_capacity(self.starts.len());
-        // 重排会重建整张表，第 0 段的占位必须一起重建：少写一个 0 就等于把第一条
-        // 真实子句当成占位丢掉（实测症状是计数偏大，被 cnf_fuzz 的穷举对拍当场抓住）。
-        starts.push(0u32);
-        starts.push(0u32);
-        for &segment in &order {
-            lits.extend_from_slice(self.clause(segment));
-            let end = lits.len() as u32;
-            starts.push(end);
-        }
-        self.lits = lits;
-        self.starts = starts;
-    }
 }
 
 /// Counts all satisfying assignments of `cnf`.
@@ -508,16 +416,28 @@ fn decompose(clauses: &Table, k: usize) -> Option<Vec<Component>> {
 
     // 组件只带**段下标**，克隆留给 `renumber`：分解一个 500 条子句的节点时，
     // 这里省下的是 500 次 `Vec` 分配，不是扫描。
-    let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
+    //
+    // 分组用「根变量 → 组号」数组而不是 `HashMap`：根必然是 0..=k 的变量号，直接下标即可。
+    // 原来每条子句都要做一次 SipHash 查表，而节点数远多于「真的分裂成多组件」的次数：
+    // 匹配族同一份例子 40 对 µs/节点 26.7 → 23.8（省下的 2.9 µs 全在这一步），
+    // 节点 / 分支 / 组件 / 缓存四个计数逐位不变。试过的反面：给缓存键换 Fx 哈希、
+    // 去掉 `residue` 的段视图摊平，两刀都更慢（31.9 / 24.5 µs），没有采纳。
+    let mut group_of_root = vec![u32::MAX; k + 1];
+    let mut groups: Vec<Vec<usize>> = Vec::new();
     for (segment, clause) in (1..).zip(clauses.iter()) {
         let root = find(&mut parent, clause[0].unsigned_abs() as usize);
-        groups.entry(root).or_default().push(segment);
+        let slot = &mut group_of_root[root];
+        if *slot == u32::MAX {
+            *slot = groups.len() as u32;
+            groups.push(Vec::new());
+        }
+        groups[*slot as usize].push(segment);
     }
     if groups.len() <= 1 {
         return None;
     }
     let mut out = Vec::with_capacity(groups.len());
-    for (_, indices) in groups {
+    for indices in groups {
         let mut vars: Vec<usize> = indices
             .iter()
             .flat_map(|&segment| {
