@@ -570,17 +570,23 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   （`signed_permutation_enumeration_is_a_bijection_at_production_sizes`：按
   置换字典序外层 + 符号掩码内层的结构分配唯一槽位、位图查重，并抽样核对
   `signed_permutation_at(index)` 的编号）；编号与候选的具体对应函数已由
-  `WSPGaugeIndex` 补上：`removeAt` / `unrank` 按 factoradic 反排名取置换，
-  `unrank_perm` 证界内编号返回真置换，`unrank_inj` 证 `rank < n!` 时单射，
+  `WSPGaugeIndex` 补上并推进到字典序：`removeAt` / `unrank` 按 factoradic 反排名
+  取置换，`unrank_perm` 证界内编号返回真置换，`unrank_inj` 证 `rank < n!` 时单射，
   `permAt` + `maskBits` 把 `(置换, 掩码)` 接回 `signedOrbit`
   （`permAt_mem_signedOrbit`；`maskBits_getElem?` 证第 `i` 位就是
-  `(mask >> i) & 1`）；仍不证“第 k 个恰好等于字典序第 k 个”：`permsOf`
-  的插入法顺序与 Rust 字典序不同，编号顺序由 Rust 侧 7/8 行位图锚点盯；
-  Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 另用 Lean `#eval`
-  生成的 37 个向量逐位核对 `permutation_at`；
+  `(mask >> i) & 1`）。编号顺序也已闭合：`unrank_zero` + `unrank_lex_strict`
+  / `permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` /
+  `permAt_enumerates_lex` 证 `0..n!-1` 覆盖 `range n` 的全部排列，所以第 `r` 个
+  恰好是字典序第 `r` 个；`permsOf` 的插入法顺序只用来计数，不再挡顺序对齐。
+  满射的存在性证明走 core `List.erase` 长度定理，带 `Classical.choice`；可执行
+  的 `unrank` / `permAt` / `maskBits` 仍是 choice-free。
+  Rust 侧两个锚点：`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean
+  `#eval` 生成的 37 个向量逐位核对 `permutation_at`；
+  `factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
+  严格递增且 `next_permutation` 正好走到下一个编号。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
-  已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`，新定理公理面仍为
-  `[propext, Quot.sound]`；兄弟去重已由同文件 §7 覆盖
+  已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
+  §7 覆盖
   （`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出可达键集合
   相等，`dedupBySub_lower_bound` 两个方向给出下界不变，前提只有“子树键是状态的
   函数”）；节点预算的契约由 `WSPBudget.walk_contract` 覆盖（抽象树 + 逐节点 fuel：

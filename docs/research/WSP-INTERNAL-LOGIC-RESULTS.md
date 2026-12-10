@@ -874,18 +874,22 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 （块两两不交时 `flatMap` 保 `Nodup`）拼出 `permsOf_nodup`；`allMasks_nodup` 对
 长度归纳；`signedOrbit_nodup` 用首分量判块间不交，`signedOrbit_exact` 于是给出
 “长度 = `n! · 2^n` 且 `Nodup`”——`n! · 2^n` 是精确计数，不再是上限。编号
-（factoradic 排名 / odometer 游标）与候选的对应函数由 `WSPGaugeIndex` 补上：
-`unrank` 按 `r / (n-1)!` 选首位、余数递归，`unrank_perm` 证界内编号返回真置换，
-`unrank_inj` 证 `rank < n!` 时单射，`permAt` + `maskBits`（`maskBits_getElem?`
-证第 `i` 位就是 `(mask >> i) & 1`）用 `mem_signedOrbit` 的
-“排列 ∧ 长度”判据把 `(置换, 掩码)` 落回 `signedOrbit`
-（`permAt_mem_signedOrbit`）；仍不证“第 k 个恰好等于字典序第 k 个”（`permsOf`
-的插入法顺序与 Rust 字典序不同），编号顺序由 Rust 侧锚点盯；Rust
-`factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permAt`
-生成的 37 个向量（3、4 行全部编号 + 5 行抽样）逐位断言 `permutation_at` 命中。
+（factoradic 排名 / odometer 游标）与候选的对应函数由 `WSPGaugeIndex` 补上并
+推进到字典序：`unrank` 按 `r / (n-1)!` 选首位、余数递归，`unrank_perm` 证界内
+编号返回真置换，`unrank_inj` 证 `rank < n!` 时单射，`permAt` + `maskBits`
+（`maskBits_getElem?` 证第 `i` 位就是 `(mask >> i) & 1`）用 `mem_signedOrbit` 的
+“排列 ∧ 长度”判据把 `(置换, 掩码)` 落回 `signedOrbit`（`permAt_mem_signedOrbit`）。
+顺序也已闭合：`unrank_zero` / `permAt_lex_strict` 证编号越大字典序越靠后，
+`permAt_surjective` / `permAt_enumerates_lex` 证编号覆盖全部排列，所以第 `r` 个
+恰好是字典序第 `r` 个；`permsOf` 的插入法顺序只用于计数。满射计数带
+`Classical.choice`，可执行的 `unrank` / `permAt` / `maskBits` 仍 choice-free。
+Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permAt`
+生成的 37 个向量（3、4 行全部编号 + 5 行抽样）逐位断言 `permutation_at` 命中；
+`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
+严格递增且 `next_permutation` 正好走到下一个编号。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
-`nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），新定理公理面仍为
+`nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为
 `[propext, Quot.sound]`。Rust 锚点
 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
 “两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
@@ -1105,8 +1109,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   且 `permsOf_nodup` / `signedOrbit_exact` 证成两两不同（`inserts_nodup` +
   `eraseFirst_inserts` + `nodup_flatMap_of_disjoint`），`n! · 2^n` 是精确计数；
   编号与候选的对应函数已由 `WSPGaugeIndex` 覆盖（`unrank_perm` / `unrank_inj` /
-  `permAt_mem_signedOrbit`）；仍未证“第 k 个恰好等于字典序第 k 个”（`permsOf`
-  顺序不同），编号顺序由 Rust 7/8 行位图锚点盯；
+  `permAt_mem_signedOrbit`），并已证到字典序：`permAt_lex_strict` 给严格递增，
+  `permAt_surjective` / `permAt_enumerates_lex` 给覆盖，因此第 `r` 个恰好是字典序
+  第 `r` 个；满射计数带 `Classical.choice`，可执行路径不带。
   7+6 / 7+7 只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`

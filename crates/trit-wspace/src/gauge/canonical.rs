@@ -1442,6 +1442,30 @@ mod tests {
     }
 
     #[test]
+    fn factoradic_unrank_is_strictly_lexicographic() {
+        // 对应 Lean `WSPGaugeIndex.permAt_lex_strict`：编号越大，置换在字典序中
+        // 越靠后；并且 `next_permutation` 正好从第 r 个走到第 r+1 个。0..=8 行
+        // 全编号穷举，8 行也只有 40320 个，不是抽样。
+        for rows in 0..=8usize {
+            let count = factorial(rows);
+            let mut previous: Option<Vec<usize>> = None;
+            for rank in 0..count {
+                let current = permutation_at(rows, rank);
+                if let Some(prev) = previous {
+                    assert!(
+                        prev < current,
+                        "rows={rows} rank={rank}: {prev:?} 不小于 {current:?}"
+                    );
+                    let mut successor = prev;
+                    assert!(next_permutation(&mut successor), "rows={rows} rank={rank}");
+                    assert_eq!(successor, current, "rows={rows} rank={rank}");
+                }
+                previous = Some(current);
+            }
+        }
+    }
+
+    #[test]
     fn signed_permutation_enumeration_is_a_bijection_at_production_sizes() {
         // 生产边界放到 8 行后，枚举双射必须在 7、8 行上也成立：`n!·2^n` 个候选
         // 两两不同。10M 量级不再物化集合：利用枚举结构（置换字典序外层、符号

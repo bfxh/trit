@@ -9,11 +9,13 @@ Rust `signed_permutation_at` 用 `index / 2^n` 当置换编号、`index % 2^n` �
 
 - `unrank_perm`：界内编号返回的确实是一个行置换（`List.Perm`）；
 - `unrank_inj`：`rank < n!` 时反排名是单射——不同编号不会撞到同一个置换；
+- `unrank_lex_strict` / `permAt_lex_strict`：编号越大，置换在字典序中越靠后；
+- `permAt_surjective` / `permAt_enumerates_lex`：`0 .. n!-1` 的编号覆盖全部
+  `range n` 的排列，且顺序就是字典序——第 `r` 个恰好是字典序第 `r` 个；
 - `permAt_mem_signedOrbit`：返回的置换与掩码落在 `signedOrbit` 里。
 
 配合 `WSPGaugePerm.signedOrbit_exact` 的 `n! · 2^n` 计数，这就把“编号 → 候选”
-接回了候选表模型。剩余边界：Rust 的编号顺序是字典序，本文件只证单射与成员，
-不证“第 k 个恰好等于字典序第 k 个”。
+完整接回了候选表模型。
 -/
 
 namespace TritFormal
@@ -245,6 +247,110 @@ theorem unrank_inj {l : List Nat} {r₁ r₂ : Nat} (hl : l.Nodup)
     (heq : unrank l r₁ = unrank l r₂) : r₁ = r₂ :=
   unrank_inj_aux l.length l rfl hl r₁ r₂ h1 h2 heq
 
+/-- 编号 0 返回原表本身（枚举的首项）。 -/
+theorem unrank_zero (l : List Nat) : unrank l 0 = l := by
+  induction l with
+  | nil => simp [unrank]
+  | cons x xs ih =>
+      have hq : 0 / fact xs.length < (x :: xs).length := by
+        simp [List.length_cons]
+      rw [unrank_cons hq]
+      simp [removeAt, ih]
+
+/-- 删元素保严格递增（`Pairwise (· < ·)`）。 -/
+theorem removeAt_pairwise_lt {l : List Nat} (hs : l.Pairwise (· < ·)) (q : Nat) :
+    (removeAt l q).Pairwise (· < ·) := by
+  induction l generalizing q with
+  | nil => simp [removeAt]
+  | cons x xs ih =>
+      cases q with
+      | zero => simpa [removeAt] using hs.tail
+      | succ q =>
+          rw [removeAt]
+          refine List.Pairwise.cons ?_ (ih hs.tail q)
+          intro a ha
+          exact (List.pairwise_cons.mp hs).1 a (removeAt_mem ha)
+
+/-- 首元素相等时，把严格的字典序抬到 `a :: ·` 上（两侧首元素相同）。 -/
+theorem lex_cons_of_eq {a b : Nat} (hab : a = b) {l₁ l₂ : List Nat}
+    (h : List.Lex (· < ·) l₁ l₂) : List.Lex (· < ·) (a :: l₁) (b :: l₂) := by
+  subst hab
+  exact List.Lex.cons h
+
+/-- **反排名保字典序**：严格有序表上，编号越大，置换在字典序中越靠后。 -/
+theorem unrank_lex_strict_aux (n : Nat) :
+    ∀ (l : List Nat), l.length = n → l.Pairwise (· < ·) →
+      ∀ {r r' : Nat}, r < r' → r' < fact n →
+        List.Lex (· < ·) (unrank l r) (unrank l r') := by
+  induction n with
+  | zero =>
+      intro l _ _ r r' _ hr'
+      have hr1 : r' < 1 := by simpa [fact] using hr'
+      exact False.elim (by omega)
+  | succ n ih =>
+      intro l hlen hs r r' hr hr'
+      cases l with
+      | nil => exact Nat.noConfusion hlen
+      | cons x xs =>
+          have hxs : xs.length = n := by simpa using hlen
+          have hb : 0 < fact xs.length := fact_pos _
+          have hr'_n : r' < (n + 1) * fact n := by
+            rw [fact_succ] at hr'
+            exact hr'
+          have hr'_b : r' < (xs.length + 1) * fact xs.length := by
+            simpa [hxs] using hr'_n
+          have hr_b : r < (xs.length + 1) * fact xs.length := Nat.lt_trans hr hr'_b
+          have hq : r / fact xs.length < (x :: xs).length := by
+            rw [List.length_cons]
+            exact div_lt_of_lt_mul (by simpa [Nat.mul_comm] using hr_b)
+          have hq' : r' / fact xs.length < (x :: xs).length := by
+            rw [List.length_cons]
+            exact div_lt_of_lt_mul (by simpa [Nat.mul_comm] using hr'_b)
+          rw [unrank_cons hq, unrank_cons hq']
+          have hqle : r / fact xs.length ≤ r' / fact xs.length :=
+            Nat.div_le_div_right (Nat.le_of_lt hr)
+          rcases Nat.lt_or_eq_of_le hqle with hlt | heq
+          · refine List.Lex.rel ?_
+            exact (List.pairwise_iff_getElem.mp hs) _ _ hq hq' hlt
+          · have hhead : (x :: xs)[r / fact xs.length] =
+                (x :: xs)[r' / fact xs.length] := by
+              have h1 := List.getElem?_eq_getElem hq
+              have h2 := List.getElem?_eq_getElem hq'
+              have hqeq : (x :: xs)[r / fact xs.length]? =
+                  (x :: xs)[r' / fact xs.length]? := by
+                rw [heq]
+              have : some ((x :: xs)[r / fact xs.length]) =
+                  some ((x :: xs)[r' / fact xs.length]) := by
+                rw [← h1, ← h2]
+                exact hqeq
+              exact Option.some.inj this
+            have hrest_eq : removeAt (x :: xs) (r / fact xs.length) =
+                removeAt (x :: xs) (r' / fact xs.length) :=
+              congrArg (fun k => removeAt (x :: xs) k) heq
+            have hmod_lt : r % fact xs.length < r' % fact xs.length := by
+              have hd1 := Nat.div_add_mod r (fact xs.length)
+              have hd2 := Nat.div_add_mod r' (fact xs.length)
+              rw [← heq] at hd2
+              have hb1 := Nat.mod_lt r hb
+              have hb2 := Nat.mod_lt r' hb
+              omega
+            have hrest_len : (removeAt (x :: xs) (r / fact xs.length)).length = n := by
+              rw [removeAt_length_of_lt hq, List.length_cons, hxs]
+              omega
+            have hrest_pairwise : (removeAt (x :: xs) (r / fact xs.length)).Pairwise (· < ·) :=
+              removeAt_pairwise_lt hs _
+            have hmod_bound : r' % fact xs.length < fact n := by
+              simpa [hxs] using Nat.mod_lt r' hb
+            rw [← hrest_eq]
+            exact lex_cons_of_eq hhead
+              (ih (removeAt (x :: xs) (r / fact xs.length)) hrest_len hrest_pairwise
+                hmod_lt hmod_bound)
+
+theorem unrank_lex_strict {l : List Nat} (hs : l.Pairwise (· < ·)) {r r' : Nat}
+    (hr : r < r') (hr' : r' < fact l.length) :
+    List.Lex (· < ·) (unrank l r) (unrank l r') :=
+  unrank_lex_strict_aux l.length l rfl hs hr hr'
+
 /-- `List.range n` 无重复，choice-free 版本（core 的 `List.nodup_range` 带 `Classical.choice`）。 -/
 theorem range_nodup : ∀ n : Nat, (List.range n).Nodup
   | 0 => by rw [List.range_zero]; exact List.nodup_nil
@@ -258,6 +364,13 @@ theorem range_nodup : ∀ n : Nat, (List.range n).Nodup
         have := List.mem_range.mp ha
         omega
 
+/-- `List.range n` 严格递增（choice-free）。 -/
+theorem range_pairwise_lt (n : Nat) : (List.range n).Pairwise (· < ·) := by
+  rw [List.pairwise_iff_getElem]
+  intro i j hi hj hij
+  rw [List.getElem_range hi, List.getElem_range hj]
+  exact hij
+
 /-- Rust `permutation_at` 的模型：`range n` 上按 factoradic 反排名取置换。 -/
 def permAt (n rank : Nat) : List Nat :=
   unrank (List.range n) rank
@@ -269,6 +382,87 @@ theorem permAt_inj {n : Nat} {r₁ r₂ : Nat} (h1 : r₁ < fact n) (h2 : r₂ <
     (heq : permAt n r₁ = permAt n r₂) : r₁ = r₂ :=
   unrank_inj_aux n (List.range n) (List.length_range (n := n)) (range_nodup n)
     r₁ r₂ h1 h2 heq
+
+theorem permAt_zero (n : Nat) : permAt n 0 = List.range n :=
+  unrank_zero _
+
+/-- **编号顺序保字典序**：`permAt n` 随编号严格递增。 -/
+theorem permAt_lex_strict {n r r' : Nat} (hr : r < r') (hr' : r' < fact n) :
+    List.Lex (· < ·) (permAt n r) (permAt n r') :=
+  unrank_lex_strict_aux n (List.range n) (List.length_range (n := n))
+    (range_pairwise_lt n) hr (by simpa using hr')
+
+/-- 编号像无重复：`permAt n` 在 `0 .. n!-1` 上单射。 -/
+theorem permAt_image_nodup (n : Nat) :
+    ((List.range (fact n)).map (permAt n)).Nodup := by
+  unfold List.Nodup
+  rw [List.pairwise_map]
+  rw [List.pairwise_iff_getElem]
+  intro i j hi hj hij
+  have hi' : i < fact n := by simpa using hi
+  have hj' : j < fact n := by simpa using hj
+  intro heq
+  have heq' : permAt n i = permAt n j := by simpa using heq
+  have : i = j := permAt_inj hi' hj' heq'
+  omega
+
+/-- 编号像落在 `permsOf (range n)` 里。 -/
+theorem permAt_image_subset_permsOf (n : Nat) :
+    ((List.range (fact n)).map (permAt n)) ⊆ permsOf (List.range n) := by
+  intro q hq
+  rw [List.mem_map] at hq
+  rcases hq with ⟨r, hr, rfl⟩
+  exact mem_permsOf.mpr (permAt_perm (List.mem_range.mp hr))
+
+/-- `permsOf (range n)` 的每个元素都在编号像里。
+
+证明用计数：若某个排列 `p` 缺失，编号像就落在 `permsOf` 删掉 `p` 的子表里；
+像与 `permsOf` 都无重复、长度都是 `n!`，删一个元素后长度只剩 `n!-1`，
+和子表长度不等式矛盾。
+
+这条计数引理走 core 的 `List.erase` 长度定理，公理面带 `Classical.choice`；
+它只用于“存在某个编号”的证明，`unrank` / `permAt` 的可执行路径仍是 choice-free。 -/
+theorem permAt_mem_image_of_mem_permsOf {n : Nat} {p : List Nat}
+    (hp : p ∈ permsOf (List.range n)) :
+    p ∈ ((List.range (fact n)).map (permAt n)) := by
+  by_cases hmem : p ∈ ((List.range (fact n)).map (permAt n))
+  · exact hmem
+  exfalso
+  have hnot := hmem
+  have hsubset : ((List.range (fact n)).map (permAt n)) ⊆
+      (permsOf (List.range n)).erase p := by
+    intro q hq
+    have hqperm : q ∈ permsOf (List.range n) := permAt_image_subset_permsOf n hq
+    have hne : q ≠ p := by
+      intro heq
+      exact hnot (heq ▸ hq)
+    exact (List.mem_erase_of_ne hne).mpr hqperm
+  have hle := List.Nodup.length_le_of_subset (permAt_image_nodup n) hsubset
+  have himg_len : ((List.range (fact n)).map (permAt n)).length = fact n := by simp
+  have herase_len : ((permsOf (List.range n)).erase p).length =
+      (permsOf (List.range n)).length - 1 := List.length_erase_of_mem hp
+  have hperms_len : (permsOf (List.range n)).length = fact n := by
+    rw [permsOf_len, List.length_range]
+  rw [himg_len, herase_len, hperms_len] at hle
+  have hpos := fact_pos n
+  omega
+
+/-- 编号 `0 .. n!-1` 覆盖 `range n` 的全部排列。 -/
+theorem permAt_surjective {n : Nat} {p : List Nat} (hp : p.Perm (List.range n)) :
+    ∃ r, r < fact n ∧ permAt n r = p := by
+  have hmem : p ∈ ((List.range (fact n)).map (permAt n)) :=
+    permAt_mem_image_of_mem_permsOf (mem_permsOf.mpr hp)
+  rw [List.mem_map] at hmem
+  rcases hmem with ⟨r, hr, hpr⟩
+  exact ⟨r, List.mem_range.mp hr, hpr⟩
+
+/-- **精确的字典序枚举**：`0 .. n!-1` 的编号既覆盖全部排列，又严格按字典序
+递增。因此 `permAt n r` 就是全部排列按字典序排好后的第 `r` 个（0 起）。 -/
+theorem permAt_enumerates_lex (n : Nat) :
+    (∀ p : List Nat, p.Perm (List.range n) → ∃ r, r < fact n ∧ permAt n r = p) ∧
+    (∀ r r', r < r' → r' < fact n →
+      List.Lex (· < ·) (permAt n r) (permAt n r')) :=
+  ⟨fun _ hp => permAt_surjective hp, fun _ _ hr hr' => permAt_lex_strict hr hr'⟩
 
 /-- 长度 `n` 的符号模式，第 `i` 位取 `mask` 的第 `i` 个二进制位。 -/
 def maskBits (n mask : Nat) : List Bool :=
@@ -295,12 +489,3 @@ theorem permAt_mem_signedOrbit {n rank mask : Nat} (hr : rank < fact n)
 end GaugeIndex
 end WSP
 end TritFormal
-
-
-
-
-
-
-
-
-

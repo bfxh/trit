@@ -331,7 +331,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` / `swapTwoAt_eq_self_of_getElem?_eq` / `Layer.swapRowsAtAdj_eq_self` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变；相邻两位内容相同时换位在本层是**恒等**（同内容行不能靠“本层不变”在枚举阶段去重：规则还会换下一层的列） | `swapTwoAt` |
 | WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
-| WSPGaugeIndex | `unrank_perm` / `unrank_inj` ★ / `permAt_mem_signedOrbit` / `maskBits_getElem?` / `range_nodup` | **factoradic 反排名落在轨道里且界内单射**：`unrank` 按 `r / (n-1)!` 选首位、余数递归，`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt` + `maskBits` 把 `(置换, 掩码)` 接回 `signedOrbit`，`maskBits_getElem?` 证第 `i` 位就是 `mask >> i & 1`（写成 `(mask / 2^i) % 2`） | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；7/8 行位图锚点在 Rust 侧 |
+| WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `permAt_mem_signedOrbit` / `maskBits_getElem?` / `range_nodup` | **factoradic 反排名是精确的字典序枚举**：`unrank` 按 `r / (n-1)!` 选首位、余数递归，`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列，因此第 `r` 个恰好是字典序第 `r` 个；`permAt` + `maskBits` 把 `(置换, 掩码)` 接回 `signedOrbit` | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序穷举在 Rust 侧；满射计数带 `Classical.choice`，可执行路径不带 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
@@ -918,13 +918,45 @@ theorem unrank_inj {l} (hl : l.Nodup) (hr₁ : r₁ < fact l.length)
 `unrank_perm` / `unrank_inj` / `permAt_mem_signedOrbit` 的公理面都是
 `[propext, Quot.sound]`。
 
-边界：本文件只证“界内编号给出真置换、不同编号不撞、结果落在轨道里”，不证
-“第 k 个恰好等于字典序第 k 个”。`permsOf` 的枚举顺序（插入法）与 Rust 的
-字典序不同，编号顺序的逐位对应仍由 Rust 侧 7/8 行位图锚点与
-`permutation_rank` 复核；`layer_key` 的 f32 尾部同样不在模型内。
-Rust 侧另加 `factoradic_unrank_matches_lean_model_at_small_sizes`：期望值由
-Lean `#eval permAt` 生成（3、4 行全部编号 + 5 行抽样共 37 个），逐位断言
-`permutation_at` 命中，作为两个实现的差分锚点。
+**编号顺序已经补成精确的字典序枚举。** 先证严格递增：`unrank_zero` 给编号 0
+返回原表；`removeAt_pairwise_lt` 证删元素保严格递增；`lex_cons_of_eq` 把首元素
+相等的 `List.Lex` 抬到 `a :: ·`；对表长归纳得到 `unrank_lex_strict`，再在
+`range n` 上用 `range_pairwise_lt` 实例化成
+
+```lean
+theorem permAt_lex_strict {n r r'} (hr : r < r') (hr' : r' < fact n) :
+    List.Lex (· < ·) (permAt n r) (permAt n r')
+```
+
+再证覆盖：`permAt_image_nodup` 由 `permAt_inj` 得编号像无重复，
+`permAt_image_subset_permsOf` 由 `permAt_perm` 得像落在 `permsOf (range n)` 里；
+`permAt_mem_image_of_mem_permsOf` 用计数反证——若某个排列缺失，像就落在
+`permsOf` 删掉它的子表里，而像无重复、两边长度都是 `n!`，删一个后只剩
+`n!-1`，与 `List.Nodup.length_le_of_subset` 矛盾。由此
+
+```lean
+theorem permAt_surjective {n} {p} (hp : p.Perm (List.range n)) :
+    ∃ r, r < fact n ∧ permAt n r = p
+theorem permAt_enumerates_lex (n) :
+    (∀ p, p.Perm (List.range n) → ∃ r, r < fact n ∧ permAt n r = p) ∧
+    (∀ r r', r < r' → r' < fact n →
+      List.Lex (· < ·) (permAt n r) (permAt n r'))
+```
+
+严格递增 + 覆盖合起来就是“`permAt n r` 恰好是全部排列按字典序的第 `r` 个（0 起）”。
+`permsOf` 的插入法顺序不再是对齐障碍：这里只借它做集合计数，顺序完全由
+`permAt_lex_strict` 给出。
+
+满射的计数证明走 core `List.erase` 长度定理，公理面因此带 `Classical.choice`；
+它只证明“存在某个编号”，`unrank` / `permAt` / `maskBits` 的可执行路径仍是
+`[propext, Quot.sound]`。`layer_key` 的 f32 尾部同样不在模型内。
+
+Rust 侧有两个差分锚点：
+`factoradic_unrank_matches_lean_model_at_small_sizes` 的期望值由 Lean `#eval permAt`
+生成（3、4 行全部编号 + 5 行抽样共 37 个），逐位断言 `permutation_at` 命中；
+`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举**全部**编号，
+断言 `permutation_at` 严格递增，且 `next_permutation` 正好从第 `r` 个走到第
+`r+1` 个。8 行 40320 个置换全查，不是抽样。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

@@ -75,7 +75,7 @@ TritFormal
 ├── TritFormal.WSPGauge  两条规范自由度（正 scale / 隐藏单元置换）
 ├── TritFormal.WSPGaugeRow  任意第 i/i+1 个单元的换位与两层前向不变
 ├── TritFormal.WSPGaugePerm  任意行置换 = 相邻换位的有限复合（规则序列覆盖置换轨道）
-├── TritFormal.WSPGaugeIndex  候选编号 ↔ 置换：factoradic 反排名的单射与轨道成员
+├── TritFormal.WSPGaugeIndex  候选编号 ↔ 置换：factoradic 反排名、单射、满射与字典序
 ├── TritFormal.WSPGaugeNeg  第 i 个单元整行取反 + 下一层第 i 列取反的前向不变
 ├── TritFormal.WSPGaugeDsl  结构级 gauge edit DSL（换位 / 取反 / scale 的语义与组合）
 ├── TritFormal.WSPCanonicalKey  规范键拼接的字典序单调性（逐层过滤为何不丢最小元）
@@ -138,9 +138,17 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 置换。`permAt` 把定义域固定成 `List.range n`，`maskBits` 按低位优先展开长度 `n`
 的符号模式（`maskBits_getElem?` 证第 `i` 位就是 `(mask >> i) & 1`），
 `permAt_mem_signedOrbit` 把 `(置换, 掩码)` 落回 `signedOrbit`
-（用 `mem_signedOrbit` 的“排列 ∧ 长度”判据）。边界：本文件只证单射与成员，
-不证“第 k 个恰好等于字典序第 k 个”；`permsOf` 的枚举顺序与 Rust 的字典序不同，
-编号顺序的对应仍留给 Rust 侧逐位锚点。公理面 `[propext, Quot.sound]`。
+（用 `mem_signedOrbit` 的“排列 ∧ 长度”判据）。
+
+顺序也已经补齐：`unrank_zero` 给编号 0 返回原表，`unrank_lex_strict` /
+`permAt_lex_strict` 证编号越大字典序越靠后；`permAt_surjective` 与
+`permAt_enumerates_lex` 证 `0 .. n!-1` 的编号覆盖 `range n` 的全部排列。
+两者合起来就是“第 `r` 个恰好等于字典序第 `r` 个”，不再只是单射。可执行部分
+（`unrank` / `permAt` / `maskBits`）的公理面仍是 `[propext, Quot.sound]`；
+满射的存在性证明走 core `List.erase` 的长度定理，带 `Classical.choice`，只影响
+这条计数引理，不影响反排名函数本身。Rust 侧
+`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举全部编号，断言
+`permutation_at` 严格递增，且 `next_permutation` 正好从第 `r` 个走到第 `r+1` 个。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀
