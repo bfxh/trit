@@ -598,5 +598,14 @@
     "new": "        let body = json!({\"checked\": true, \"error\": message, \"reason\": reason});",
     "pkg": "trit-cli",
     "filter": "a_record_without_certificate_reports_its_reason"
+  },
+  {
+    "name": "入口: 把 - 当普通文件名，管道进来的证书读不到",
+    "file": "crates/trit-cli/src/stdin_io.rs",
+    "old": "    path.as_os_str() == \"-\"",
+    "new": "    let _ = path;\n    false",
+    "pkg": "trit-cli",
+    "filter": "an_ir_certificate_piped_on_stdin_passes",
+    "runner": "cargo"
   }
 ]
