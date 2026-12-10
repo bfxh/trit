@@ -43,5 +43,23 @@
     "pkg": "scripts/lean_scope.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "lean-scope: 死条目不再点名",
+    "file": "scripts/lean_scope.py",
+    "old": "            if not any(glob_regex(normalize(pattern)).match(normalize(path)) for path in files)], \"\"",
+    "new": "            if True], \"\"",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 归一回到 lstrip（吃 .github 前缀）",
+    "file": "scripts/lean_scope.py",
+    "old": "    return rel[2:] if rel.startswith(\"./\") else rel",
+    "new": "    return rel.lstrip(\"./\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

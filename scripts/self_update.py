@@ -145,6 +145,10 @@ GATE_EXEMPT = {
                      "**执行载荷代码**（判定者不取载荷），所以它进不了落地前的审面；"
                      "CI 里由 lean.yml 常驻 job 按 .github/lean-scope.txt 判作用域后跑，"
                      "落地后由 self_update 的「Lean 门」在同一棵树上补证（见 Lean 门口径）",
+    "lean_axioms.py": "只读扫文本，但判据带**载荷自己的**棘轮基线"
+                      "（scripts/lean_native_decide_baseline.json）：审副本里 scripts/ 会被判定者整份盖掉，"
+                      "拿判定者基线判载荷，会把「抬基线 + 加 native_decide」这种合法改动误杀。"
+                      "CI 每轮跑（lean.yml），落地后由 Lean 门在同一棵树上补证",
     "wsp_lean_align.py": "同 lean_align.py：要先 cargo run 载荷的 lean_vectors 例子；"
                          "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
     "lean_scope.py": "按 .github/lean-scope.txt 判作用域，是判据的输入面不是判定门；"
@@ -1104,7 +1108,7 @@ def lean_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
                  + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
     if rc != 0:
         red.append("Lean")
-    for script in ("lean_align.py", "wsp_lean_align.py"):
+    for script in ("lean_axioms.py", "lean_align.py", "wsp_lean_align.py"):
         script_path = root / "scripts" / script
         if not script_path.is_file():
             continue
