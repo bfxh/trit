@@ -866,7 +866,11 @@ Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状；Rust `search` 的
 兄弟去重也已建模（`dedupBySub` 按子树键保留首次出现，`mem_flatMap_dedupBySub` 给出
 可达键集合相等，`dedupBySub_lower_bound` / `..._of_full` 给出下界不变——前提只有
-“子树键是状态的函数”）；层内下界与两条预算仍没有 Lean 侧证明。
+“子树键是状态的函数”）；节点预算的行为契约也建模了：`WSPBudget.walk_contract`
+证明“成功 ⇔ 燃料够，且返回值恰为全部叶子键”（`walk_keys` 成功⇒内容不变、
+`walk_short_fails` 不足⇒报错、`walk_complete`/`walk_mono` 够⇒成功且结果不变）；
+`MAX_SCAN_WORK` 的累计扫描计量与节点计数不同构，只共享同一条契约形状，未单独建模；
+层内下界仍没有 Lean 侧证明。
 
 ## 11. 状态爆炸预算
 

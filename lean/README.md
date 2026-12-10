@@ -334,6 +334,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `first_row_filter_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、兄弟去重与递归搜索 |
+| WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
 | WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
@@ -703,8 +704,8 @@ f32（它们同样是每层定长尾部，不参与这条论证）；置换这�
 未建模的是编号与候选的具体对应函数（编号只是遍历顺序，不承载数学内容）；
 首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（层内下界这一条不再算缺口）；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
-形状，Rust `search` 的兄弟去重已由 §7 覆盖；两条运行预算仍没有建模——它们只决定
-“报错还是返回”，任何成功返回都仍然是同一个精确最小元。
+形状，Rust `search` 的兄弟去重已由 §7 覆盖；节点预算的契约由下一节的 `WSPBudget`
+覆盖——预算只决定报错还是返回，任何成功返回都仍然是同一个精确最小元。
 
 兄弟去重（`search` 里的 `deduped`）现在也有模型：`dedupBySub sub l` 按“子树键”
 `sub` 的首次出现保留一个代表；`mem_dedupBySub` 证去重结果是原表的子表，
@@ -714,6 +715,39 @@ f32（它们同样是每层定长尾部，不参与这条论证）；置换这�
 因而最小元都不变。前提只有一条：`sub` 是状态的函数——同一状态给出同一子树键，
 这正是 Rust 用 `net_key` 去重的用法。公理面 `[propext, Quot.sound]`，无
 `Classical.choice`、无 `sorry`。
+
+### 6.5.3 预算只决定报错还是返回：`WSPBudget`（2026-12-10）
+
+`canonicalize` 的两条运行预算不是数学命题，而是行为契约：不够就报错，够就返回与
+无界搜索完全相同的结果。`WSPBudget` 用一棵抽象树 + 显式栈 DFS 建模：每访问一个
+节点消耗一格 `fuel`，耗尽返回 `none`。
+
+```lean
+inductive SearchTree where
+  | leaf (key : List Int)
+  | node (children : List SearchTree)
+
+def walk : Nat → List SearchTree → Option (List (List Int))  -- 逐节点扣燃料
+```
+
+`walk_keys`：任何成功返回的键表恰好是栈上全部叶子键——预算多少都不改变内容。
+`walk_short_fails`：燃料不足一定 `none`，不存在“悄悄返回一半”的路径。
+`walk_mono`：多给的燃料不改变返回值。`walk_complete`：燃料够就一定成功（按
+`stackWork` 强归纳，节点分支把 `cs ++ rest` 的总工作量算成 `sum + rest`）。
+主定理 `walk_contract` 把三条拧成一个双向命题：
+
+```lean
+walk fuel [t] = some ks ↔ ks = t.keys ∧ t.visitCount ≤ fuel
+```
+
+即“成功 ⇔ 燃料够，且答案恰为全部叶子键”。公理面 `[propext, Quot.sound]`。
+
+边界：这是**节点预算**（`MAX_SEARCH_NODES`）的模型；`MAX_SCAN_WORK` 计的是每层
+过滤累计扫描的候选数，与节点计数不同构，只共享同一条契约形状，没有单独建模。
+模型也没有覆盖“报错文案与 `stats` 计数”——那几条由 Rust 测试
+`node_budget_rejects_instead_of_falling_back` /
+`scan_budget_rejects_instead_of_falling_back` /
+`single_layer_budget_rejects_nine_rows_before_searching` 覆盖。
 
 ### 6.5.2 任意行置换 = 相邻换位 + 轨道计数：`WSPGaugePerm`（2026-12-10）
 
@@ -948,8 +982,10 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   内（它们只是等长定长尾部）；`exists_argmin` 证的是 argmin 存在，“Rust
   `choices_at_min_layer_key` 返回的 kept 恰为并列集”由 Rust 锚点测试覆盖，不是
   Lean 结论；首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（锚点
-  `first_row_prefilter_never_drops_the_minimum`），兄弟去重与 `MAX_SEARCH_NODES` /
-  `MAX_SCAN_WORK` 两条预算仍没有 Lean 侧证明。
+  `first_row_prefilter_never_drops_the_minimum`）；兄弟去重由 `WSPCanonicalKey` §7
+  覆盖；节点预算的"报错还是返回"由 `WSPBudget.walk_contract` 覆盖（抽象树 + fuel，
+  成功 ⇔ 燃料够且返回值恰为全部叶子键）。`MAX_SCAN_WORK` 的"每节点扫一层"计量口径
+  不与节点计数同构，只共享同一条契约形状，没有单独建模。
   因此这条是“过滤 + 逐层取 min 的递归在抽象乘积上成立”，不是
   “`canonicalize` 输出全局最小元”。
 - **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
