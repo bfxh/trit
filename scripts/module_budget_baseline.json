@@ -1412,11 +1412,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 89
+      "lines": 88
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_build.rs",
       "lines": 30
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert_form.rs",
+      "lines": 32
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
@@ -1749,6 +1753,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cert_tamper_cmd.rs",
       "lines": 32
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_check_form_cmd.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-cli/tests/prove_cmd.rs",

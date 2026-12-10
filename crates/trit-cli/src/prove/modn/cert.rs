@@ -5,11 +5,9 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use trit_mdd::expand;
 
-use super::super::PExpr;
-use super::super::expr_ops::to_fraction;
-use super::super::report;
-use super::super::source::parse_source;
+use super::super::{PExpr, expr_ops::to_fraction, report, source::parse_source};
 use super::ast::to_expr;
+use super::cert_form::note;
 use super::cert_lhs::verify as verify_lhs;
 use super::table::term_from_json;
 use crate::output::Format;
@@ -85,5 +83,6 @@ pub(crate) fn check_modn(
         Some(bound) => format!("，系数界 {bound} < {modulus} → 整数恒等"),
         None => "（不是整数恒等）".to_string(),
     };
-    report(checked, &format!("Z/{modulus}Z 模展开{tail}"), format)
+    let label = format!("Z/{modulus}Z 模展开，{}{tail}", note(certificate));
+    report(checked, &label, format)
 }
