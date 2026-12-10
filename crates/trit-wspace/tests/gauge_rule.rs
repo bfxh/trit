@@ -8,8 +8,8 @@
 //! `scripts/wsp_gauge_align.py` 与 `GaugeDump.lean` 对齐。
 
 use trit_wspace::gauge::{
-    GaugeRule, MAX_SEARCH_NODES, canonicalize, canonicalize_with_rules, normalize, normalize_rule,
-    normalize_rules,
+    GaugeRule, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES, canonicalize, canonicalize_with_rules,
+    normalize, normalize_rule, normalize_rules,
 };
 use trit_wspace::{Layer, Net, Trit};
 
@@ -576,6 +576,46 @@ fn canonicalize_accepts_seven_hidden_rows_under_node_budget() {
         canonical.filtered > 0,
         "根层过滤应跳过首层键不是最小值的候选"
     );
+    assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
+    assert!(canonical.visited < canonical.candidates);
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
+}
+
+#[test]
+fn canonicalize_accepts_seven_plus_three_hidden_rows_under_node_budget() {
+    let before = Net::random(&[3, 7, 3, 2], 0).unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 30_965_760);
+    assert!(
+        canonical.candidates > MAX_LAYER_CANDIDATES,
+        "总候选数可以超过单层上限"
+    );
+    assert!(canonical.filtered > 0);
+    assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
+    assert!(canonical.visited < canonical.candidates);
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
+}
+
+#[test]
+fn canonicalize_accepts_seven_plus_six_hidden_rows_under_node_budget() {
+    let before = Net::random(&[3, 7, 6, 2], 0).unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 29_727_129_600);
+    assert!(
+        canonical.candidates > MAX_LAYER_CANDIDATES,
+        "总候选数可以超过单层上限"
+    );
+    assert!(canonical.filtered > 0);
     assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
     assert!(canonical.visited < canonical.candidates);
 

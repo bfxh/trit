@@ -8,8 +8,9 @@
 //! `swap-adjacent-row` / `negate-row` / `set-scale` 生成的 gauge 变换成立，
 //! 包括重复行和全零行。
 //!
-//! 代价是候选数 = ∏(rows! · 2^rows)；超过 [`MAX_CANDIDATES`] 直接报错，不静默
-//! 退化成启发式。搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
+//! 代价是单层候选数 = rows! · 2^rows；超过 [`MAX_LAYER_CANDIDATES`] 直接
+//! 报错，不静默退化成启发式。全轨道候选总数是各层候选数的乘积，可以超过这个
+//! 单层上限；搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
 //! 前缀剪枝失效的网络跑满全轨道。根层先精确求出全轨道最小的首层键，只把达到
 //! 该键的候选送入递归；首层键更大的候选不可能成为全局最小元，因此这不是近似，
 //! 但能避免 7 行单隐层的 `645_120` 个根候选单独撞穿节点预算。同层候选数较大时，
@@ -24,10 +25,13 @@ use crate::error::{Error, Result};
 use crate::gauge::{GaugeRule, normalize_rule};
 use crate::net::{Layer, Net};
 
-/// 候选网络上限；覆盖 6 行 + 3 行隐藏层的 `2_211_840` 个候选，也覆盖 7 行
-/// 单隐层的 `645_120` 个候选；7 行多隐层的候选乘积仍会被拒绝。超过则拒绝，
-/// 避免把阶乘枚举伪装成通用算法。
-pub const MAX_CANDIDATES: usize = 2_500_000;
+/// 单层候选数上限；覆盖 6 行 + 3 行隐藏层中最大的 `46_080`，也覆盖 7 行
+/// 单隐层的 `645_120`。8 行单层的 `10_321_920` 会被拒绝。全轨道总候选数是各层
+/// 候选数的乘积，可能远大于这个值；真正限制搜索的是 [`MAX_SEARCH_NODES`]。
+pub const MAX_LAYER_CANDIDATES: usize = 2_500_000;
+
+/// 兼容名：等于 [`MAX_LAYER_CANDIDATES`]。
+pub const MAX_CANDIDATES: usize = MAX_LAYER_CANDIDATES;
 
 /// 搜索展开节点上限；超过直接报错，避免前缀剪枝失效时跑满整个候选轨道。
 pub const MAX_SEARCH_NODES: usize = 500_000;
@@ -50,7 +54,8 @@ pub struct Canonicalization {
     pub net: Net,
     /// 一条 `seq` 规则；`rule.apply(原网)` 应逐位得到 `net`。
     pub rule: GaugeRule,
-    /// 全轨道候选总数；超过 [`MAX_CANDIDATES`] 时不会开始搜索。
+    /// 全轨道候选总数（各层候选数的乘积，饱和）；单层候选数超过
+    /// [`MAX_LAYER_CANDIDATES`] 时不会开始搜索。
     pub candidates: usize,
     /// 进入搜索递归的节点总数，包括被前缀剪枝的节点。
     pub expanded: usize,
@@ -88,13 +93,13 @@ pub fn canonicalize(net: &Net) -> Result<Net> {
 /// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则，以及搜索计数。
 pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
     let mut stats = SearchStats::default();
-    canonicalize_impl(net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES)
+    canonicalize_impl(net, &mut stats, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES)
 }
 
 fn canonicalize_impl(
     net: &Net,
     stats: &mut SearchStats,
-    max_candidates: usize,
+    max_layer_candidates: usize,
     max_nodes: usize,
 ) -> Result<Canonicalization> {
     let pre = normalize_rule(net)?;
@@ -114,12 +119,12 @@ fn canonicalize_impl(
                 "gauge canonicalization 第 {layer} 层 rows={rows} 的候选数溢出"
             ))
         })?;
-        total = total.saturating_mul(count);
-        if total > max_candidates {
+        if count > max_layer_candidates {
             return Err(Error::Wire(format!(
-                "gauge canonicalization 候选数 {total} 超过上限 {max_candidates}"
+                "gauge canonicalization 第 {layer} 层候选数 {count} 超过单层上限 {max_layer_candidates}"
             )));
         }
+        total = total.saturating_mul(count);
     }
 
     let mut choices: Vec<Vec<(Vec<usize>, Vec<bool>)>> = (0..hidden)
@@ -654,6 +659,33 @@ mod tests {
                 stats.deduped,
                 stats.bounded,
                 started.elapsed(),
+                result.as_ref().map(|canonical| canonical.candidates)
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "manual seven-plus-three measurement; bypasses per-layer candidate cap"]
+    fn measure_seven_plus_three_hidden_rows() {
+        for (name, arch, tail_rows) in [
+            ("seven-plus-three", [3, 7, 3, 2], 3usize),
+            ("seven-plus-six", [3, 7, 6, 2], 6usize),
+        ] {
+            let net = Net::random(&arch, 0).unwrap();
+            let mut stats = SearchStats::default();
+            let started = std::time::Instant::now();
+            let result = canonicalize_impl(&net, &mut stats, usize::MAX, MAX_SEARCH_NODES);
+            let elapsed = started.elapsed();
+            eprintln!(
+                "{name} seed=0: candidates={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
+                signed_permutation_count(7).unwrap() * signed_permutation_count(tail_rows).unwrap(),
+                stats.filtered,
+                stats.nodes,
+                stats.leaves,
+                stats.pruned,
+                stats.deduped,
+                stats.bounded,
+                elapsed,
                 result.as_ref().map(|canonical| canonical.candidates)
             );
         }
