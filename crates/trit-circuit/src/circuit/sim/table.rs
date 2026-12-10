@@ -19,10 +19,10 @@ use super::super::validate::validate;
 
 mod analysis;
 mod eval;
+mod fault;
 mod ternary;
-use self::eval::eval_gates;
-use self::ternary::fill_ternary_planes;
-pub(crate) use analysis::{detect_faults_bitplan, output_domains};
+use self::{eval::eval_gates, ternary::fill_ternary_planes};
+pub(crate) use {analysis::output_domains, fault::detect_faults_bitplan};
 
 const ROWS: usize = 64;
 
