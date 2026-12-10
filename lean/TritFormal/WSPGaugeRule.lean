@@ -2,8 +2,8 @@
 trit-formal / WSPGaugeRule.lean
 
 `WSPGaugeCandidate` 把候选编号落成真实 `Layer` 变换；`WSPGaugeDsl` 把结构规则
-落成 `Net → Net`。本文件接中间一段：**不取反的候选层，恰好是若干次
-`swap-adjacent-row` 的作用结果**。
+落成 `Net → Net`。本文件接中间一段：**候选层恰好由 `swap-adjacent-row` 与
+`negate-row` 两类结构规则生成**。
 
 精确地说，`Layer.applySwaps idxs` 按 `idxs` 依次做 `Layer.swapRowsAtAdj`，本文件
 证明：
@@ -14,10 +14,12 @@ trit-formal / WSPGaugeRule.lean
   `l.rows`，则 `l.applySwaps idxs` 就是候选层
   `signedLayer l (applySwaps idxs (range rows)) (fun _ => false)`；
 - `exists_applySwaps_eq_signedLayer_false`：任意 `List.Perm p (range rows)` 都能
-  找到一组相邻换位，把原层变成 `p` 对应的无符号候选层。
+  找到一组相邻换位，把原层变成 `p` 对应的无符号候选层；
+- `negateRowAt_eq_signedLayer_single`：单行取反 `l.negateRowAt i` 就是恒等置换、
+  只在该行置符号位的候选层。
 
-边界：这里只覆盖置换这一半，`negate-row` 的符号位尚未接到 `signedLayer`；整条
-`swap-adjacent-row` + `negate-row` 规则序列的可复算对拍仍在 Rust 侧
+边界：多行取反的序列合成尚未形式化；整条 `swap-adjacent-row` + `negate-row`
+规则序列的可复算对拍仍在 Rust 侧
 `adjacent_swap_rules_realize_signed_permutation`。本文件的定理不依赖
 `Classical.choice`。
 -/
@@ -216,6 +218,82 @@ theorem exists_applySwaps_eq_signedLayer_false (l : Layer) (p : List Nat)
   rw [applySwaps_eq_signedLayer_false l idxs hw hb hs]
   rw [← hidx]
 
+/-! ### 单行取反 -/
+
+/-- 不依赖 `Inhabited` 的 `getD` 取值。`Trit` 没有 `Inhabited` 实例，所以
+`GaugeCandidate.getD_eq_getElem` 不能直接用于 `List Trit`。 -/
+theorem getD_eq_getElem' {α : Type} (l : List α) (i : Nat) (d : α)
+    (h : i < l.length) : l.getD i d = l[i] := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
+  rfl
+
+/-- `Nat` 的自等 `BEq`，绕开 `LawfulBEq` 实例里带 `Classical.choice` 的
+`Nat.instTransOrd`。 -/
+theorem beq_self_nat (i : Nat) : (i == i) = true := by
+  rw [show (i == i) = decide (i = i) from rfl]
+  rw [decide_eq_true_eq]
+
+/-- `Nat` 的不等 `BEq`，同样绕开 `LawfulBEq` 实例。 -/
+theorem beq_eq_false_nat {i j : Nat} (h : ¬ j = i) : (j == i) = false := by
+  rw [show (j == i) = decide (j = i) from rfl]
+  rw [decide_eq_false_iff_not]
+  exact h
+
+/-- **单行取反 = 恒等置换 + 只在该行取反的候选层**。 -/
+theorem negateRowAt_eq_signedLayer_single (l : Layer) (i : Nat)
+    (hrows : i < l.rows) (hw : l.w.length = l.rows) (hb : l.b.length = l.rows)
+    (hs : l.s.length = l.rows) :
+    l.negateRowAt i =
+      signedLayer l (fun r => r) (fun r => r == i) := by
+  cases l with
+  | mk rows cols w b s =>
+    dsimp at hrows hw hb hs ⊢
+    simp only [Layer.negateRowAt, signedLayer] at ⊢
+    rw [Layer.mk.injEq]
+    refine ⟨rfl, rfl, ?_, ?_, ?_⟩
+    · apply List.ext_getElem
+      · rw [List.length_set, List.length_map, List.length_finRange]
+        exact hw
+      · intro j hj1 hj2
+        rw [List.length_map, List.length_finRange] at hj2
+        have hjw : j < w.length := by simpa [List.length_set] using hj1
+        rw [List.getElem_map, List.getElem_finRange]
+        rw [List.getElem_set (l := w) (i := i) (a := (w.getD i []).map Trit.neg) (j := j) hj1]
+        by_cases h : i = j
+        · subst j
+          rw [ite_eq_left rfl, signedRow, rowAt_eq_getD, Fin.val_cast, beq_self_nat i,
+            ite_eq_left rfl]
+        · have h' : ¬ j = i := fun hh => h hh.symm
+          have hbeq : (j == i) = false := beq_eq_false_nat h'
+          rw [ite_eq_right h, signedRow, rowAt_eq_getD, Fin.val_cast, hbeq,
+            ite_eq_right Bool.false_ne_true,
+            getD_eq_getElem' w j [] hjw]
+    · apply List.ext_getElem
+      · rw [List.length_set, List.length_map, List.length_finRange]
+        exact hb
+      · intro j hj1 hj2
+        rw [List.length_map, List.length_finRange] at hj2
+        have hjb : j < b.length := by simpa [List.length_set] using hj1
+        rw [List.getElem_map, List.getElem_finRange]
+        rw [List.getElem_set (l := b) (i := i) (a := (b.getD i .Unknown).neg) (j := j) hj1]
+        by_cases h : i = j
+        · subst j
+          rw [ite_eq_left rfl, signedBias, Fin.val_cast, beq_self_nat i, ite_eq_left rfl,
+            biasAt_eq_getD]
+        · have h' : ¬ j = i := fun hh => h hh.symm
+          have hbeq : (j == i) = false := beq_eq_false_nat h'
+          rw [ite_eq_right h, signedBias, Fin.val_cast, Fin.val_mk, hbeq,
+            ite_eq_right Bool.false_ne_true, biasAt_eq_getD,
+            getD_eq_getElem' b j .Unknown hjb]
+    · apply List.ext_getElem
+      · rw [List.length_map, List.length_finRange]
+        exact hs
+      · intro j hj1 hj2
+        rw [List.length_map, List.length_finRange] at hj2
+        rw [List.getElem_map, List.getElem_finRange]
+        rw [scaleAt_eq_getD, Fin.val_cast, getD_eq_getElem' s j 1 hj1]
+
 end GaugeRuleBridge
 end WSP
 end TritFormal
+

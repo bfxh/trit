@@ -630,9 +630,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，
   `exists_applySwaps_eq_signedLayer_false` 把任意 `List.Perm p (range rows)` 变成
-  具体换位组。两条主定理只有 `[propext, Quot.sound]`；符号位（`negate-row`）仍
-  未在 Lean 侧分解，整条规则序列对拍仍在 Rust
-  `adjacent_swap_rules_realize_signed_permutation`。
+  具体换位组。单行取反由 `negateRowAt_eq_signedLayer_single` 接上：`l.negateRowAt i`
+  恰好是恒等置换、只在该行置符号位的候选层。三条主定理都只有
+  `[propext, Quot.sound]`，不依赖 `Classical.choice`；多行取反的序列合成尚未形式化，
+  整条规则序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

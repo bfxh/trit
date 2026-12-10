@@ -924,12 +924,13 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 层上按 `perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 逐位
 对拍；`signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换。
 
-`WSPGaugeRule` 再补置换半条：`Layer.applySwaps` 依次做整行换位，
+`WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是
 `p = applySwaps idxs (range rows)` 的无符号候选层，
 `exists_applySwaps_eq_signedLayer_false` 把任意 `List.Perm p (range rows)` 变成
-具体换位组；两条主定理只有 `[propext, Quot.sound]`，无 `Classical.choice`。
-边界：`negate-row` 的符号位尚未接到 `signedLayer`，整条规则序列对拍仍在 Rust
+具体换位组；`negateRowAt_eq_signedLayer_single` 证单行 `negate-row` 恰好是恒等置换、
+只在该行置符号位的候选层。三条主定理都只有 `[propext, Quot.sound]`，无
+`Classical.choice`。边界：多行取反的序列合成尚未形式化，整条规则序列对拍仍在 Rust
 `adjacent_swap_rules_realize_signed_permutation`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部不在模型内。
