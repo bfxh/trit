@@ -50,10 +50,14 @@ pub fn canonicalize(net: &Net) -> Result<Net> {
 /// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则，以及搜索计数。
 pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
     let mut stats = SearchStats::default();
-    canonicalize_impl(net, &mut stats)
+    canonicalize_impl(net, &mut stats, MAX_CANDIDATES)
 }
 
-fn canonicalize_impl(net: &Net, stats: &mut SearchStats) -> Result<Canonicalization> {
+fn canonicalize_impl(
+    net: &Net,
+    stats: &mut SearchStats,
+    max_candidates: usize,
+) -> Result<Canonicalization> {
     let pre = normalize_rule(net)?;
     let mut base = net.clone();
     pre.apply(&mut base)?;
@@ -72,9 +76,9 @@ fn canonicalize_impl(net: &Net, stats: &mut SearchStats) -> Result<Canonicalizat
             ))
         })?;
         total = total.saturating_mul(count);
-        if total > MAX_CANDIDATES {
+        if total > max_candidates {
             return Err(Error::Wire(format!(
-                "gauge canonicalization 候选数 {total} 超过上限 {MAX_CANDIDATES}"
+                "gauge canonicalization 候选数 {total} 超过上限 {max_candidates}"
             )));
         }
     }
@@ -304,12 +308,34 @@ mod tests {
         for seed in 0u64..16 {
             let net = Net::random(&[3, 3, 3, 2], seed).unwrap();
             let mut stats = SearchStats::default();
-            let pruned = canonicalize_impl(&net, &mut stats).unwrap();
+            let pruned = canonicalize_impl(&net, &mut stats, usize::MAX).unwrap();
             let exhaustive = brute_force(&net).unwrap();
             assert_eq!(pruned.net, exhaustive, "seed {seed} 的剪枝结果应等于全枚举");
             assert_eq!(pruned.candidates, 2304, "seed {seed} 轨道大小");
             total_pruned += pruned.pruned;
         }
         assert!(total_pruned > 0, "前缀剪枝应实际发生");
+    }
+
+    #[test]
+    #[ignore = "manual six-row measurement; bypasses MAX_CANDIDATES"]
+    fn measure_six_hidden_rows() {
+        // 仅用于测量：故意绕开生产候选上限，不代表 canonicalize 已接受这一规模。
+        for seed in 0u64..8 {
+            let net = Net::random(&[3, 6, 3, 2], seed).unwrap();
+            let mut stats = SearchStats::default();
+            let started = std::time::Instant::now();
+            let result = canonicalize_impl(&net, &mut stats, usize::MAX).unwrap();
+            let elapsed = started.elapsed();
+
+            eprintln!(
+                "six-row seed={seed}: candidates={} visited={} pruned={} elapsed={:?}",
+                result.candidates, result.visited, result.pruned, elapsed
+            );
+
+            let mut replayed = net.clone();
+            result.rule.apply(&mut replayed).unwrap();
+            assert_eq!(replayed, result.net);
+        }
     }
 }
