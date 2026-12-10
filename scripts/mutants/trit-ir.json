@@ -97,5 +97,14 @@
     "pkg": "trit-ir",
     "filter": "demo_emits_and_verifies_both_targets",
     "runner": "cargo"
+  },
+  {
+    "name": "ir: 证书读回把合取写成析取",
+    "file": "crates/trit-ir/src/cert.rs",
+    "old": "                \"and\" => Op::And,",
+    "new": "                \"and\" => Op::Or,",
+    "pkg": "trit-ir",
+    "filter": "cert_round_trips_and_checks",
+    "runner": "cargo"
   }
 ]

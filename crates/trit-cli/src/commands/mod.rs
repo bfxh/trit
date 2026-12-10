@@ -1,5 +1,4 @@
 //! 子命令实现：main 只保留 CLI 定义与分发。
-
 pub(crate) mod atpg;
 pub(crate) mod belnap;
 pub(crate) mod bridge;
@@ -10,6 +9,7 @@ pub(crate) mod count;
 pub(crate) mod equiv;
 pub(crate) mod eval;
 pub(crate) mod exec;
+pub(crate) mod ir;
 pub(crate) mod map;
 pub(crate) mod netlist;
 pub(crate) mod quantify;

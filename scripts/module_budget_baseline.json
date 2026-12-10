@@ -1291,6 +1291,10 @@
       "lines": 73
     },
     {
+      "file": "crates/trit-cli/src/commands/ir.rs",
+      "lines": 104
+    },
+    {
       "file": "crates/trit-cli/src/commands/map.rs",
       "lines": 40
     },
@@ -1336,7 +1340,7 @@
     },
     {
       "file": "crates/trit-cli/src/main.rs",
-      "lines": 734
+      "lines": 732
     },
     {
       "file": "crates/trit-cli/src/netlist_io.rs",
@@ -3943,6 +3947,10 @@
       "lines": 175
     },
     {
+      "file": "crates/trit-ir/src/cert.rs",
+      "lines": 489
+    },
+    {
       "file": "crates/trit-ir/src/emit.rs",
       "lines": 579
     },
@@ -3965,6 +3973,10 @@
     {
       "file": "crates/trit-ir/src/spec/lower.rs",
       "lines": 413
+    },
+    {
+      "file": "crates/trit-ir/tests/cert_demo.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-ir/tests/emit_demo.rs",
