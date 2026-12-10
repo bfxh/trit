@@ -26,8 +26,8 @@ use crate::trit::Trit;
 
 mod canonical;
 pub use canonical::{
-    Canonicalization, MAX_CANDIDATES, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES, canonicalize,
-    canonicalize_with_rules,
+    Canonicalization, MAX_CANDIDATES, MAX_LAYER_CANDIDATES, MAX_SCAN_WORK, MAX_SEARCH_NODES,
+    canonicalize, canonicalize_with_rules,
 };
 
 /// 一条结构级 gauge 规则。

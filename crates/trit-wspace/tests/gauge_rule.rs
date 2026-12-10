@@ -8,8 +8,8 @@
 //! `scripts/wsp_gauge_align.py` 与 `GaugeDump.lean` 对齐。
 
 use trit_wspace::gauge::{
-    GaugeRule, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES, canonicalize, canonicalize_with_rules,
-    normalize, normalize_rule, normalize_rules,
+    GaugeRule, MAX_LAYER_CANDIDATES, MAX_SCAN_WORK, MAX_SEARCH_NODES, canonicalize,
+    canonicalize_with_rules, normalize, normalize_rule, normalize_rules,
 };
 use trit_wspace::{Layer, Net, Trit};
 
@@ -712,10 +712,36 @@ fn canonicalize_is_invariant_under_combined_gauge_rules() {
 
 #[test]
 fn canonicalize_rejects_too_many_candidates() {
+    // 9 行单层的候选数是 9! · 2^9 = 185_794_560，超过单层上限，必须明确报错。
     let net = Net::new(vec![
-        Layer::new(8, 2, &[0; 16], &[0; 8]).unwrap(),
-        Layer::new(1, 8, &[0; 8], &[0]).unwrap(),
+        Layer::new(9, 2, &[0; 18], &[0; 9]).unwrap(),
+        Layer::new(1, 9, &[0; 9], &[0]).unwrap(),
     ])
     .unwrap();
     assert!(canonicalize(&net).is_err());
+}
+
+#[test]
+fn canonicalize_accepts_eight_hidden_rows_under_budgets() {
+    // 8 行单层 10_321_920 个候选：候选按编号惰性生成，不再整层物化，
+    // 因此这一档在单层上限与扫描预算内可算。
+    let before = Net::random(&[3, 8, 2], 0).unwrap();
+    let canonical = canonicalize_with_rules(&before).unwrap();
+
+    assert_eq!(canonical.candidates, 10_321_920);
+    assert!(
+        canonical.candidates <= MAX_LAYER_CANDIDATES,
+        "8 行应在单层上限内"
+    );
+    assert!(canonical.scanned <= MAX_SCAN_WORK, "扫描量应在预算内");
+    assert!(
+        canonical.filtered > canonical.expanded,
+        "过滤应吃掉绝大多数候选"
+    );
+    assert!(canonical.expanded < MAX_SEARCH_NODES, "节点预算应留有余量");
+
+    let mut replayed = before.clone();
+    canonical.rule.apply(&mut replayed).unwrap();
+    assert_eq!(replayed, canonical.net);
+    assert_forward_eq(&before, &canonical.net, 3);
 }

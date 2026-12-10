@@ -8,10 +8,14 @@
 //! `swap-adjacent-row` / `negate-row` / `set-scale` 生成的 gauge 变换成立，
 //! 包括重复行和全零行。
 //!
-//! 代价是单层候选数 = rows! · 2^rows；超过 [`MAX_LAYER_CANDIDATES`] 直接
-//! 报错，不静默退化成启发式。全轨道候选总数是各层候选数的乘积，可以超过这个
-//! 单层上限；搜索展开节点另有 [`MAX_SEARCH_NODES`] 上限，防止对称性极强、
-//! 前缀剪枝失效的网络跑满全轨道。
+//! 单层候选数是 rows! · 2^rows，但候选从不整层物化：置换按字典序滚动、取反
+//! 掩码按二进制递增，用游标枚举（见 [`for_each_signed_permutation`]）；过滤阶段
+//! 只记候选编号，展开阶段再用 factoradic 反排名按编号取回第 k 个
+//! （见 [`signed_permutation_at`]）。7 行层的 `645_120` 个候选因此不再需要约
+//! 92 MB 的临时内存。超过 [`MAX_LAYER_CANDIDATES`] 直接报错，不静默退化成启发式。
+//! 全轨道候选总数是各层候选数的乘积，可以超过这个单层上限；搜索展开节点另有
+//! [`MAX_SEARCH_NODES`] 上限，各层过滤累计扫描另有 [`MAX_SCAN_WORK`] 上限，防止
+//! 对称性极强、前缀剪枝失效的网络把时间耗在重复扫描上。
 //!
 //! 三个精确过滤器叠在一起，都不改变最小元：
 //! - 每层先只保留达到本层最小层键的候选（全局键以逐层键为前缀，层键更大的候选
@@ -28,16 +32,22 @@ use crate::error::{Error, Result};
 use crate::gauge::{GaugeRule, normalize_rule};
 use crate::net::{Layer, Net};
 
-/// 单层候选数上限；覆盖 6 行 + 3 行隐藏层中最大的 `46_080`，也覆盖 7 行
-/// 单隐层的 `645_120`。8 行单层的 `10_321_920` 会被拒绝。全轨道总候选数是各层
-/// 候选数的乘积，可能远大于这个值；真正限制搜索的是 [`MAX_SEARCH_NODES`]。
-pub const MAX_LAYER_CANDIDATES: usize = 2_500_000;
+/// 单层候选数上限；覆盖 6 行 + 3 行隐藏层中最大的 `46_080`、7 行单隐层的
+/// `645_120`，以及 8 行单层的 `10_321_920`。9 行单层的 `185_794_560` 会被拒绝。
+/// 全轨道总候选数是各层候选数的乘积，可能远大于这个值；真正限制搜索的是
+/// [`MAX_SEARCH_NODES`] 与 [`MAX_SCAN_WORK`]。
+pub const MAX_LAYER_CANDIDATES: usize = 12_000_000;
 
 /// 兼容名：等于 [`MAX_LAYER_CANDIDATES`]。
 pub const MAX_CANDIDATES: usize = MAX_LAYER_CANDIDATES;
 
 /// 搜索展开节点上限；超过直接报错，避免前缀剪枝失效时跑满整个候选轨道。
 pub const MAX_SEARCH_NODES: usize = 500_000;
+
+/// 各层最小键过滤的累计扫描上限（按候选计，见 [`Canonicalization::scanned`]）。
+/// 候选不再物化，所以单层上限只管“一层有多大”，耗时取决于各节点各扫一层之和；
+/// 8 行单层约 `10_321_920`，8+8 约 `3 × 10_321_920`，这里留了约两倍余量。
+pub const MAX_SCAN_WORK: usize = 64_000_000;
 
 /// 只有候选数达到这个量级的兄弟分支才启用状态去重，避免小层付出无谓的
 /// 全网络键计算开销。判断用的是层内最小键过滤前的候选数：过滤后分支所剩无几，
@@ -73,6 +83,9 @@ pub struct Canonicalization {
     /// 各层中因本层层键不是全轨道最小而被直接过滤掉的候选数。
     /// 这些候选没有进入递归搜索，因此不计入 `expanded`。
     pub filtered: usize,
+    /// 各层最小键过滤实际比较过的候选数之和（按节点×候选计）。这是过滤的
+    /// 线性工作量：候选按编号惰性生成，扫一遍只有两次整数除法。
+    pub scanned: usize,
 }
 
 #[derive(Default)]
@@ -83,6 +96,7 @@ struct SearchStats {
     deduped: usize,
     bounded: usize,
     filtered: usize,
+    scanned: usize,
 }
 
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
@@ -96,7 +110,13 @@ pub fn canonicalize(net: &Net) -> Result<Net> {
 /// 与 [`canonicalize`] 相同，但同时返回从原网到规范网的规则，以及搜索计数。
 pub fn canonicalize_with_rules(net: &Net) -> Result<Canonicalization> {
     let mut stats = SearchStats::default();
-    canonicalize_impl(net, &mut stats, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES)
+    canonicalize_impl(
+        net,
+        &mut stats,
+        MAX_LAYER_CANDIDATES,
+        MAX_SEARCH_NODES,
+        MAX_SCAN_WORK,
+    )
 }
 
 fn canonicalize_impl(
@@ -104,6 +124,7 @@ fn canonicalize_impl(
     stats: &mut SearchStats,
     max_layer_candidates: usize,
     max_nodes: usize,
+    max_scan_work: usize,
 ) -> Result<Canonicalization> {
     let pre = normalize_rule(net)?;
     let mut base = net.clone();
@@ -130,13 +151,12 @@ fn canonicalize_impl(
         total = total.saturating_mul(count);
     }
 
-    let choices: Vec<Vec<(Vec<usize>, Vec<bool>)>> = (0..hidden)
+    // 只记录各层行数：候选按编号惰性生成，不整层物化。
+    let rows: Vec<usize> = (0..hidden)
         .map(|layer| {
-            signed_permutations(
-                base.layer(layer)
-                    .expect("hidden layer index checked")
-                    .rows(),
-            )
+            base.layer(layer)
+                .expect("hidden layer index checked")
+                .rows()
         })
         .collect();
 
@@ -148,8 +168,9 @@ fn canonicalize_impl(
     let mut best: Option<(Vec<i64>, Net, Vec<GaugeRule>)> = None;
     let context = SearchContext {
         hidden,
-        choices: &choices,
+        rows: &rows,
         max_nodes,
+        max_scan_work,
     };
     search(&base, 0, &mut path, &mut best, stats, &context)?;
 
@@ -164,13 +185,16 @@ fn canonicalize_impl(
         deduped: stats.deduped,
         bounded: stats.bounded,
         filtered: stats.filtered,
+        scanned: stats.scanned,
     })
 }
 
 struct SearchContext<'a> {
     hidden: usize,
-    choices: &'a [Vec<(Vec<usize>, Vec<bool>)>],
+    /// 各隐藏层的行数；该层候选数为 `signed_permutation_count(rows)`。
+    rows: &'a [usize],
     max_nodes: usize,
+    max_scan_work: usize,
 }
 
 fn search(
@@ -197,14 +221,15 @@ fn search(
         }
         if ordering == Ordering::Equal
             && layer < context.hidden
-            && context.choices[layer].len() <= LOOKAHEAD_MAX_CHOICES
+            && layer_choices(context, layer) <= LOOKAHEAD_MAX_CHOICES
         {
             // 当前层之后的剩余动作都改不到已完成层。若连本层所有有符号置换
             // 的最小键都大于当前最优，整棵子树不可能再追平，直接剪掉。
             let best_layer = layer_key(best_net.layer(layer).expect("层号已检查"));
             let layer_lower_bound = min_layer_key(
                 net.layer(layer).expect("层号已检查"),
-                &context.choices[layer],
+                context.rows[layer],
+                layer_choices(context, layer),
             );
             if layer_lower_bound > best_layer {
                 stats.pruned += 1;
@@ -226,17 +251,22 @@ fn search(
     // 全局键是逐层键的拼接：同一节点上层键更大的候选不可能成为全局最小元，
     // 所以每层都只保留达到本层最小层键的候选。这一步是精确的，逐层做下来
     // 7+7 这种深网不必为第二层的每个候选分配一次网络副本。
-    let layer_all = context.choices[layer].len();
-    let (kept, skipped) = choices_at_min_layer_key(
-        net.layer(layer).expect("层号已检查"),
-        &context.choices[layer],
-    );
+    let rows = context.rows[layer];
+    let layer_all = layer_choices(context, layer);
+    let (kept, skipped) = choices_at_min_layer_key(net.layer(layer).expect("层号已检查"), rows);
     stats.filtered += skipped;
+    stats.scanned += layer_all;
+    if stats.scanned > context.max_scan_work {
+        return Err(Error::Wire(format!(
+            "gauge canonicalization 最小键过滤累计扫描 {} 超过上限 {}",
+            stats.scanned, context.max_scan_work
+        )));
+    }
 
     let mut seen = (layer_all >= DEDUP_MIN_CHOICES).then(HashSet::new);
     for &index in &kept {
-        let (perm, signs) = &context.choices[layer][index];
-        let rules = signed_permutation_rules(layer, perm, signs);
+        let (perm, signs) = signed_permutation_at(rows, index);
+        let rules = signed_permutation_rules(layer, &perm, &signs);
         let mut transformed = net.clone();
         path.extend(rules.iter().cloned());
         for rule in &rules {
@@ -281,10 +311,15 @@ fn signed_permutation_layer(layer: &Layer, perm: &[usize], signs: &[bool]) -> La
     candidate
 }
 
-fn min_layer_key(layer: &Layer, choices: &[(Vec<usize>, Vec<bool>)]) -> Vec<i64> {
+fn layer_choices(context: &SearchContext<'_>, layer: usize) -> usize {
+    signed_permutation_count(context.rows[layer]).expect("构造 context 前已检查候选数不溢出")
+}
+
+fn min_layer_key(layer: &Layer, rows: usize, count: usize) -> Vec<i64> {
     let mut best: Option<Vec<i64>> = None;
-    for (perm, signs) in choices {
-        let key = layer_key(&signed_permutation_layer(layer, perm, signs));
+    for index in 0..count {
+        let (perm, signs) = signed_permutation_at(rows, index);
+        let key = layer_key(&signed_permutation_layer(layer, &perm, &signs));
         if best.as_ref().is_none_or(|best| key < *best) {
             best = Some(key);
         }
@@ -292,19 +327,65 @@ fn min_layer_key(layer: &Layer, choices: &[(Vec<usize>, Vec<bool>)]) -> Vec<i64>
     best.expect("每层至少有一个有符号置换")
 }
 
-/// 该层达到最小层键的全部有符号置换下标，以及被过滤掉的候选数。
+/// 按编号顺序枚举该层的全部有符号置换，不物化：置换按字典序滚动，掩码按二进制
+/// 递增。编号与 [`signed_permutation_at`] 完全一致，所以过滤阶段记下的编号可以
+/// 在展开阶段随机访问复原。
+fn for_each_signed_permutation(
+    rows: usize,
+    mut visit: impl FnMut(usize, &[usize], &[bool]) -> Result<()>,
+) -> Result<()> {
+    let masks = 1usize << rows;
+    let sign_sets: Vec<Vec<bool>> = (0..masks)
+        .map(|mask| (0..rows).map(|row| mask & (1usize << row) != 0).collect())
+        .collect();
+    let mut perm: Vec<usize> = (0..rows).collect();
+    let mut index = 0usize;
+    loop {
+        for signs in &sign_sets {
+            visit(index, &perm, signs)?;
+            index += 1;
+        }
+        if !next_permutation(&mut perm) {
+            break;
+        }
+    }
+    Ok(())
+}
+
+fn next_permutation(perm: &mut [usize]) -> bool {
+    if perm.len() < 2 {
+        return false;
+    }
+    let mut pivot = perm.len() - 1;
+    while pivot > 0 && perm[pivot - 1] >= perm[pivot] {
+        pivot -= 1;
+    }
+    if pivot == 0 {
+        return false;
+    }
+    let mut swap = perm.len() - 1;
+    while perm[swap] <= perm[pivot - 1] {
+        swap -= 1;
+    }
+    perm.swap(pivot - 1, swap);
+    perm[pivot..].reverse();
+    true
+}
+
+/// 该层达到最小层键的全部候选编号，以及被过滤掉的候选数。
 ///
 /// 全局键是逐层键的拼接，而层键在 `rows`/`cols` 之后紧接着就是第 0 行的三值
-/// 权重：首行严格更大的候选不可能达到本层最小键。先用 `rows × 2` 个首行组合
-/// 做廉价预筛，再只对预筛存活者计算完整层键，避免为每个候选都克隆整层。
-fn choices_at_min_layer_key(layer: &Layer, choices: &[SignedPermutation]) -> (Vec<usize>, usize) {
-    let rows = layer.rows();
-    if rows == 0 || choices.is_empty() {
-        return ((0..choices.len()).collect(), 0);
+/// 权重：首行严格更大的候选不可能达到本层最小键。枚举时首行行号与首行取反位
+/// 都是当前游标的一部分，所以预筛只是一次数组查表，既不用构造置换副本，也不用
+/// 克隆层。
+fn choices_at_min_layer_key(layer: &Layer, rows: usize) -> (Vec<usize>, usize) {
+    let count = signed_permutation_count(rows).expect("调用方已检查候选数不溢出");
+    if rows == 0 || count == 0 {
+        return ((0..count).collect(), 0);
     }
 
-    let mut first_rows: Vec<Vec<i8>> = Vec::with_capacity(rows * 2);
     let mut best_row: Option<Vec<i8>> = None;
+    let mut row_keys: Vec<Vec<i8>> = Vec::with_capacity(rows * 2);
     for row in 0..rows {
         let weights = layer.row(row).expect("行号已检查");
         for sign in 0..2usize {
@@ -318,17 +399,17 @@ fn choices_at_min_layer_key(layer: &Layer, choices: &[SignedPermutation]) -> (Ve
             if best_row.as_ref().is_none_or(|best| key < *best) {
                 best_row = Some(key.clone());
             }
-            first_rows.push(key);
+            row_keys.push(key);
         }
     }
     let best_row = best_row.expect("rows > 0 时至少有 rows × 2 个首行组合");
-    let allowed: Vec<bool> = first_rows.iter().map(|key| key == &best_row).collect();
+    let allowed: Vec<bool> = row_keys.iter().map(|key| key == &best_row).collect();
 
     let mut best_key: Option<Vec<i64>> = None;
     let mut kept: Vec<usize> = Vec::new();
-    for (index, (perm, signs)) in choices.iter().enumerate() {
+    for_each_signed_permutation(rows, |index, perm, signs| {
         if !allowed[perm[0] * 2 + usize::from(signs[0])] {
-            continue;
+            return Ok(());
         }
         let key = layer_key(&signed_permutation_layer(layer, perm, signs));
         match best_key.as_ref().map(|best| key.cmp(best)) {
@@ -340,8 +421,11 @@ fn choices_at_min_layer_key(layer: &Layer, choices: &[SignedPermutation]) -> (Ve
             Some(Ordering::Equal) => kept.push(index),
             Some(Ordering::Greater) => {}
         }
-    }
-    let skipped = choices.len() - kept.len();
+        Ok(())
+    })
+    .expect("枚举不会失败");
+
+    let skipped = count - kept.len();
     (kept, skipped)
 }
 
@@ -393,39 +477,45 @@ fn signed_permutation_count(rows: usize) -> Option<usize> {
     count.checked_mul(1usize.checked_shl(rows as u32)?)
 }
 
-fn signed_permutations(rows: usize) -> Vec<(Vec<usize>, Vec<bool>)> {
-    let permutations = permutations(rows);
+/// 第 `index` 个有符号置换：置换按字典序，掩码低 `rows` 位是各行是否取反。
+/// 编号顺序与 [`signed_permutations`] 完全一致，因此过滤阶段记下的编号可以
+/// 在展开阶段直接复原。
+fn signed_permutation_at(rows: usize, index: usize) -> SignedPermutation {
     let masks = 1usize << rows;
-    let mut result = Vec::with_capacity(permutations.len().saturating_mul(masks));
-    for perm in permutations {
-        for mask in 0..masks {
-            let signs = (0..rows).map(|row| mask & (1usize << row) != 0).collect();
-            result.push((perm.clone(), signs));
-        }
-    }
-    result
+    let rank = index / masks;
+    let mask = index % masks;
+    let perm = permutation_at(rows, rank);
+    let signs = (0..rows).map(|row| mask & (1usize << row) != 0).collect();
+    (perm, signs)
 }
 
-fn permutations(rows: usize) -> Vec<Vec<usize>> {
-    fn visit(prefix: &mut Vec<usize>, remaining: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
-        if remaining.is_empty() {
-            out.push(prefix.clone());
-            return;
-        }
-        for index in 0..remaining.len() {
-            let value = remaining.remove(index);
-            prefix.push(value);
-            visit(prefix, remaining, out);
-            prefix.pop();
-            remaining.insert(index, value);
-        }
-    }
-
-    let mut out = Vec::new();
-    let mut prefix = Vec::with_capacity(rows);
+/// 字典序第 `rank` 个置换（factoradic 反排名）。`rows` 很小时逐项取模即可，
+/// 不需要阶乘表。
+fn permutation_at(rows: usize, rank: usize) -> Vec<usize> {
     let mut remaining: Vec<usize> = (0..rows).collect();
-    visit(&mut prefix, &mut remaining, &mut out);
-    out
+    let mut perm = Vec::with_capacity(rows);
+    let mut rank = rank;
+    for position in 0..rows {
+        let block = factorial(rows - position - 1);
+        let pick = rank / block;
+        rank %= block;
+        perm.push(remaining.remove(pick));
+    }
+    perm
+}
+
+fn factorial(value: usize) -> usize {
+    (1..=value).product()
+}
+
+/// 整层物化，仅供测试里的全枚举 oracle 使用；生产路径走
+/// [`signed_permutation_at`]。
+#[cfg(test)]
+fn signed_permutations(rows: usize) -> Vec<SignedPermutation> {
+    let count = signed_permutation_count(rows).expect("测试网的行数不会溢出");
+    (0..count)
+        .map(|index| signed_permutation_at(rows, index))
+        .collect()
 }
 
 fn net_key(net: &Net) -> Vec<i64> {
@@ -507,12 +597,30 @@ mod tests {
     }
 
     #[test]
+    fn signed_permutation_enumeration_matches_index_order() {
+        // 过滤阶段用游标枚举记编号，展开阶段用编号随机访问；两者顺序必须逐位一致，
+        // 否则 kept 里的编号会指向别的候选。
+        for rows in 0..=4usize {
+            let materialized = signed_permutations(rows);
+            let mut seen = Vec::new();
+            for_each_signed_permutation(rows, |index, perm, signs| {
+                assert_eq!(index, seen.len(), "rows={rows} 的编号应连续");
+                seen.push((perm.to_vec(), signs.to_vec()));
+                Ok(())
+            })
+            .unwrap();
+            assert_eq!(seen, materialized, "rows={rows} 枚举顺序应与编号一致");
+        }
+    }
+
+    #[test]
     fn prefix_pruning_matches_exhaustive_search_and_actually_prunes() {
         let mut total_pruned = 0;
         for seed in 0u64..16 {
             let net = Net::random(&[3, 3, 3, 2], seed).unwrap();
             let mut stats = SearchStats::default();
-            let pruned = canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX).unwrap();
+            let pruned =
+                canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX, usize::MAX).unwrap();
             let exhaustive = brute_force(&net).unwrap();
             assert_eq!(pruned.net, exhaustive, "seed {seed} 的剪枝结果应等于全枚举");
             assert_eq!(pruned.candidates, 2304, "seed {seed} 轨道大小");
@@ -529,9 +637,14 @@ mod tests {
         for seed in 0u64..4 {
             let net = Net::random(&[3, 4, 4, 2], seed).unwrap();
             let mut stats = SearchStats::default();
-            let canonical =
-                canonicalize_impl(&net, &mut stats, MAX_LAYER_CANDIDATES, MAX_SEARCH_NODES)
-                    .unwrap();
+            let canonical = canonicalize_impl(
+                &net,
+                &mut stats,
+                MAX_LAYER_CANDIDATES,
+                MAX_SEARCH_NODES,
+                MAX_SCAN_WORK,
+            )
+            .unwrap();
             let exhaustive = brute_force(&net).unwrap();
             assert_eq!(
                 canonical.net, exhaustive,
@@ -572,9 +685,26 @@ mod tests {
     fn node_budget_rejects_instead_of_falling_back() {
         let net = Net::random(&[3, 3, 3, 2], 1).unwrap();
         let mut stats = SearchStats::default();
-        let err = canonicalize_impl(&net, &mut stats, usize::MAX, 1).unwrap_err();
+        let err = canonicalize_impl(&net, &mut stats, usize::MAX, 1, usize::MAX).unwrap_err();
         assert!(matches!(err, Error::Wire(_)), "节点预算应报 Wire 错误");
         assert!(stats.nodes > 1, "预算检查应发生在递归搜索中");
+    }
+
+    #[test]
+    fn scan_budget_rejects_instead_of_falling_back() {
+        let net = Net::random(&[3, 7, 2], 0).unwrap();
+        let mut stats = SearchStats::default();
+        let err = canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX, 1000).unwrap_err();
+        match err {
+            Error::Wire(message) => {
+                assert!(
+                    message.contains("扫描"),
+                    "错误信息应说明扫描预算：{message}"
+                )
+            }
+            other => panic!("扫描预算应报 Wire 错误，实际 {other:?}"),
+        }
+        assert!(stats.scanned > 1000, "扫描计数应已超过预算");
     }
 
     #[test]
@@ -591,8 +721,14 @@ mod tests {
         .unwrap();
 
         let mut stats = SearchStats::default();
-        let canonical =
-            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        let canonical = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap();
         let exhaustive = brute_force(&net).unwrap();
         assert_eq!(canonical.net, exhaustive, "去重结果应等于全枚举");
         assert_eq!(canonical.candidates, 3840, "5 行单隐藏层轨道大小");
@@ -618,8 +754,14 @@ mod tests {
         .unwrap();
 
         let mut stats = SearchStats::default();
-        let canonical =
-            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        let canonical = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap();
         assert_eq!(canonical.candidates, 2_211_840);
         assert!(canonical.expanded <= MAX_SEARCH_NODES);
         assert!(
@@ -641,8 +783,14 @@ mod tests {
         ])
         .unwrap();
         let mut stats = SearchStats::default();
-        let canonical =
-            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        let canonical = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap();
         assert_eq!(canonical.candidates, 2_211_840);
         assert!(canonical.deduped > 0, "全零网的兄弟分支应在进入搜索前合并");
         assert!(
@@ -665,8 +813,14 @@ mod tests {
         ])
         .unwrap();
         let mut stats = SearchStats::default();
-        let canonical =
-            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        let canonical = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap();
         assert_eq!(canonical.candidates, 2_211_840);
         assert!(canonical.bounded > 0, "零首层应触发层内下界剪枝");
         assert!(
@@ -722,7 +876,13 @@ mod tests {
         ] {
             let mut stats = SearchStats::default();
             let started = std::time::Instant::now();
-            let result = canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES);
+            let result = canonicalize_impl(
+                &net,
+                &mut stats,
+                MAX_CANDIDATES,
+                MAX_SEARCH_NODES,
+                MAX_SCAN_WORK,
+            );
             eprintln!(
                 "six-row {name}: candidates={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
                 result.as_ref().map_or(0, |canonical| canonical.candidates),
@@ -749,7 +909,13 @@ mod tests {
             let net = Net::random(&arch, 0).unwrap();
             let mut stats = SearchStats::default();
             let started = std::time::Instant::now();
-            let result = canonicalize_impl(&net, &mut stats, usize::MAX, MAX_SEARCH_NODES);
+            let result = canonicalize_impl(
+                &net,
+                &mut stats,
+                usize::MAX,
+                MAX_SEARCH_NODES,
+                MAX_SCAN_WORK,
+            );
             let elapsed = started.elapsed();
             eprintln!(
                 "{name} seed=0: candidates={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
@@ -771,8 +937,14 @@ mod tests {
     fn seven_row_root_filter_matches_exhaustive() {
         let net = Net::random(&[3, 7, 2], 0).unwrap();
         let mut stats = SearchStats::default();
-        let canonical =
-            canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES).unwrap();
+        let canonical = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap();
         let exhaustive = brute_force(&net).unwrap();
         assert_eq!(canonical.net, exhaustive, "逐层最小键过滤必须与全枚举一致");
     }
@@ -784,12 +956,19 @@ mod tests {
             let net = Net::random(&[3, 7, 2], seed).unwrap();
             let mut stats = SearchStats::default();
             let started = std::time::Instant::now();
-            let result = canonicalize_impl(&net, &mut stats, MAX_CANDIDATES, MAX_SEARCH_NODES);
+            let result = canonicalize_impl(
+                &net,
+                &mut stats,
+                MAX_CANDIDATES,
+                MAX_SEARCH_NODES,
+                MAX_SCAN_WORK,
+            );
             let elapsed = started.elapsed();
 
             eprintln!(
-                "seven-row seed={seed}: candidates={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
+                "seven-row seed={seed}: candidates={} scanned={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
                 signed_permutation_count(7).unwrap(),
+                stats.scanned,
                 stats.filtered,
                 stats.nodes,
                 stats.leaves,
@@ -803,6 +982,43 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "manual eight-row single-layer measurement; bypasses per-layer candidate cap"]
+    fn measure_eight_hidden_rows() {
+        // 惰性编号让 8 行层（10_321_920 个候选）不再需要物化，这里测它是否
+        // 在扫描预算内真的可算：4 个随机网 + 规则重放。
+        for seed in 0u64..4 {
+            let net = Net::random(&[3, 8, 2], seed).unwrap();
+            let mut stats = SearchStats::default();
+            let started = std::time::Instant::now();
+            let result = canonicalize_impl(
+                &net,
+                &mut stats,
+                usize::MAX,
+                MAX_SEARCH_NODES,
+                MAX_SCAN_WORK,
+            );
+            let elapsed = started.elapsed();
+            eprintln!(
+                "eight-row seed={seed}: candidates={} scanned={} filtered={} expanded={} visited={} pruned={} deduped={} bounded={} elapsed={:?} result={:?}",
+                signed_permutation_count(8).unwrap(),
+                stats.scanned,
+                stats.filtered,
+                stats.nodes,
+                stats.leaves,
+                stats.pruned,
+                stats.deduped,
+                stats.bounded,
+                elapsed,
+                result.as_ref().map(|canonical| canonical.candidates)
+            );
+            let canonical = result.unwrap();
+            let mut replayed = net.clone();
+            canonical.rule.apply(&mut replayed).unwrap();
+            assert_eq!(replayed, canonical.net, "seed {seed} 规则重放应逐位一致");
+        }
+    }
+
+    #[test]
     #[ignore = "manual six-row measurement; bypasses MAX_CANDIDATES"]
     fn measure_six_hidden_rows() {
         // 仅用于测量：故意绕开生产候选上限，不代表 canonicalize 已接受这一规模。
@@ -810,7 +1026,8 @@ mod tests {
             let net = Net::random(&[3, 6, 3, 2], seed).unwrap();
             let mut stats = SearchStats::default();
             let started = std::time::Instant::now();
-            let result = canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX).unwrap();
+            let result =
+                canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX, usize::MAX).unwrap();
             let elapsed = started.elapsed();
 
             eprintln!(
