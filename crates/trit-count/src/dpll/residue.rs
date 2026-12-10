@@ -93,6 +93,6 @@ pub(super) fn residue(
     // 换号之后必须重排：老号→新号对「同一子句内部」是单调的，但整张表的字典序
     // 会被子句首文字的**符号**翻转（实测反例 [3,4,-7] 排在 [-1,-2] 之前），
     // 所以这里不能省。省掉的只有 renumber 的那次全表拷贝。
-    numbered.sort();
+    super::order::canonicalize(&mut numbered, scratch);
     Some((numbered, m, assigned, parent))
 }

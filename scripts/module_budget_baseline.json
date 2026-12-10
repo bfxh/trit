@@ -2187,6 +2187,10 @@
       "lines": 31
     },
     {
+      "file": "crates/trit-count/src/dpll/order.rs",
+      "lines": 31
+    },
+    {
       "file": "crates/trit-count/src/dpll/propagate.rs",
       "lines": 97
     },
@@ -2200,11 +2204,11 @@
     },
     {
       "file": "crates/trit-count/src/dpll/scratch.rs",
-      "lines": 88
+      "lines": 87
     },
     {
       "file": "crates/trit-count/src/dpll/table.rs",
-      "lines": 109
+      "lines": 86
     },
     {
       "file": "crates/trit-count/src/dpll/tests.rs",

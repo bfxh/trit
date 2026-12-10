@@ -1,12 +1,8 @@
 //! 每节点复用的临时数组：残基那一趟要十几块短命缓冲，反复 `vec!` 等于每节点付一次
 //! malloc/free 的固定成本。
 //!
-//! 这些缓冲在 `residue` 返回后就没用了（残基表与并查集是另外的所有权），所以挂在
-//! `Counter` 上跨节点复用：深度优先搜索同一时刻只有一条路径在用它们，父节点在子节点
-//! 跑完之前不会再摸这些缓冲。
-//!
-//! 剩下的每节点分配只有真正要活过递归的那几块：`numbered` 的两条 `Vec`、`parent`、
-//! 以及缓存键。
+//! 这些缓冲在 `residue` 返回后就没用了，所以挂在 `Counter` 上跨节点复用：搜索同时
+//! 只有一条路径在跑，父节点在子节点跑完之前不会再摸它们。
 
 /// `residue` 的临时缓冲。容量只增不减，每次按需 `resize` 并清零。
 #[derive(Default)]
@@ -22,6 +18,9 @@ pub(super) struct Scratch {
     pub(super) neg_start: Vec<u32>,
     pub(super) occ_pos: Vec<u32>,
     pub(super) occ_neg: Vec<u32>,
+    pub(super) order: Vec<usize>,
+    pub(super) sort_lits: Vec<i32>,
+    pub(super) sort_starts: Vec<u32>,
     pos_at: Vec<u32>,
     neg_at: Vec<u32>,
 }

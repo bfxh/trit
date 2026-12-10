@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""证书流水线的端到端复核：生成 → 写清单 → 按清单复核 → 篡改必须红。
+
+用法：`python3 scripts/cert_manifest_gate.py`（仓库根执行，PATH 里要有 cargo）。
+
+单份、批量、清单各自的判定已由 `crates/trit-cli/tests/cert_*_cmd.rs` 覆盖；
+这里补的是换目录、真二进制、真文件这一层：
+
+- 清单里的相对路径按清单所在目录解析，不看当前工作目录；
+- 一份清单能同时复核 IR 证书与 prove 证书两类产物；
+- 篡改任一份，整批退出 1 —— 批量「全过才算过」不是口号；
+- 重复条目、空清单被拒，清单自身的错误不被当成证书失败。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def fail(message: str) -> None:
+    sys.stderr.write(f"证书清单门：{message}\n")
+    raise SystemExit(1)
+
+
+def build() -> Path:
+    """构建 trit 并返回二进制路径（尊重 CARGO_TARGET_DIR）。"""
+    proc = subprocess.run(
+        ["cargo", "build", "--quiet", "--locked", "-p", "trit-cli"],
+        cwd=ROOT,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stdout)
+        sys.stderr.write(proc.stderr)
+        fail("cargo build -p trit-cli 失败")
+    target = Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
+    if not target.is_absolute():
+        target = ROOT / target
+    exe = target / "debug" / ("trit.exe" if sys.platform == "win32" else "trit")
+    if not exe.exists():
+        fail(f"构建后仍找不到二进制：{exe}")
+    return exe
+
+
+def trit(exe: Path, args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [str(exe), *args],
+        cwd=cwd,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+    )
+
+
+def expect(
+    name: str,
+    proc: subprocess.CompletedProcess[str],
+    code: int,
+    *needles: str,
+) -> str:
+    out = proc.stdout + proc.stderr
+    if proc.returncode != code:
+        fail(f"{name}：期望退出 {code}，实际 {proc.returncode}\n{out}")
+    for needle in needles:
+        if needle not in out:
+            fail(f"{name}：输出里没有「{needle}」\n{out}")
+    return proc.stdout
+
+
+def tamper_truth(text: str) -> str:
+    """翻掉证书最后一行真值串的最后一位。"""
+    lines = text.rstrip("\n").split("\n")
+    tail = lines[-1]
+    lines[-1] = tail[:-1] + ("0" if tail[-1] != "0" else "1")
+    return "\n".join(lines) + "\n"
+
+
+def tamper_coefficient(text: str) -> str:
+    """改掉 prove 证书里一个系数（只改第一次出现）。"""
+    return text.replace('"1,1,0":"2"', '"1,1,0":"3"', 1)
+
+
+def ok_count(out: str) -> int:
+    return out.count("OK   ")
+
+
+def self_test() -> int:
+    """纯 Python 的小夹具：篡改与计数本身要能判对，且只改该改的地方。"""
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, cond))
+
+    flipped = tamper_truth("# c\ntruth 012\n")
+    check("翻最后一位", flipped == "# c\ntruth 010\n")
+    check("中间行不动", tamper_truth("truth 111\nroot 3\n").startswith("truth 111\n"))
+    check("单行证书也能翻", tamper_truth("truth 2") == "truth 0\n")
+
+    tampered = tamper_coefficient('{"1,1,0":"2","2,0,0":"1"}')
+    check("改系数", '"1,1,0":"3"' in tampered)
+    check("其余系数不动", '"2,0,0":"1"' in tampered)
+    check("没有该系数时原样", tamper_coefficient('{"a":"1"}') == '{"a":"1"}')
+
+    check("数 OK 行", ok_count("OK   a\nOK   b\nFAIL c\n") == 2)
+    check("FAIL 不算 OK", ok_count("FAIL OK   x\n") == 1)
+
+    bad = [label for label, ok in checks if not ok]
+    for label in bad:
+        sys.stderr.write(f"自测失败：{label}\n")
+    print(f"self-test: {len(checks) - len(bad)}/{len(checks)} passed")
+    return 1 if bad else 0
+
+
+def main() -> None:
+    if self_test() != 0:
+        raise SystemExit(1)
+    exe = build()
+    with tempfile.TemporaryDirectory(prefix="trit-cert-manifest-") as tmp:
+        root = Path(tmp)
+        (root / "certs" / "ir").mkdir(parents=True)
+        (root / "certs" / "prove").mkdir(parents=True)
+
+        # 三类 IR 证书：默认 kleene、lukasiewicz、bochvar，各自一份。
+        for name, expr, algebra in [
+            ("kleene.cert", "(a & b) | (a & c) | (b & c)", None),
+            ("luka.cert", "(a | b) & !c", "lukasiewicz"),
+            ("boch.cert", "!(a & b) | c", "bochvar"),
+        ]:
+            args = ["ir", "cert", expr, "-o", f"certs/ir/{name}"]
+            if algebra:
+                args += ["-a", algebra]
+            expect(f"生成 {name}", trit(exe, args, root), 0, "写入")
+
+        # 两类 prove 证书：整数恒等与模 7 展开。
+        expect(
+            "生成整数证书",
+            trit(
+                exe,
+                [
+                    "prove",
+                    "(x+y)^2",
+                    "(x^2+2*x*y+y^2)",
+                    "--cert",
+                    "certs/prove/expansion.json",
+                ],
+                root,
+            ),
+            0,
+            "可复核",
+        )
+        expect(
+            "生成模 7 证书",
+            trit(
+                exe,
+                [
+                    "prove",
+                    "(x+y)^3",
+                    "(x^3+3*x^2*y+3*x*y^2+y^3)",
+                    "--mod-n",
+                    "7",
+                    "--cert",
+                    "certs/prove/mod7.json",
+                ],
+                root,
+            ),
+            0,
+            "可复核",
+        )
+
+        ir_list = root / "ir.list"
+        ir_list.write_text(
+            "# IR 证书：路径相对本清单所在目录\n"
+            "certs/ir/kleene.cert\n"
+            "\n"
+            "certs/ir/luka.cert\n"
+            "certs/ir/boch.cert\n",
+            encoding="utf-8",
+        )
+        prove_list = root / "prove.list"
+        prove_list.write_text(
+            "# prove 证书\ncerts/prove/expansion.json\ncerts/prove/mod7.json\n",
+            encoding="utf-8",
+        )
+
+        # 工作目录故意设成仓库根：清单必须自己解析出证书，不靠 cwd。
+        out = expect(
+            "ir 清单复核",
+            trit(exe, ["ir", "check", "--manifest", str(ir_list)], ROOT),
+            0,
+            "3 份：3 通过，0 失败",
+        )
+        if ok_count(out) != 3:
+            fail(f"ir 清单复核：期望 3 行 OK\n{out}")
+
+        raw = expect(
+            "ir 清单 JSON",
+            trit(exe, ["ir", "check", "--manifest", str(ir_list), "--json"], ROOT),
+            0,
+            '"manifest"',
+        )
+        value = json.loads(raw)
+        if value.get("passed") != 3 or value.get("ok") is not True:
+            fail(f"ir 清单 JSON：字段不对\n{raw}")
+        if Path(value["manifest"]).resolve() != ir_list.resolve():
+            fail(f"ir 清单 JSON：manifest 字段不是清单路径\n{raw}")
+
+        out = expect(
+            "prove 清单复核",
+            trit(exe, ["prove", "--manifest", str(prove_list)], ROOT),
+            0,
+            "2 份：2 通过，0 失败",
+        )
+        if ok_count(out) != 2:
+            fail(f"prove 清单复核：期望 2 行 OK\n{out}")
+
+        # 篡改一份 IR 证书的最后一位真值：整批必须失败并点名这一份。
+        victim = root / "certs" / "ir" / "kleene.cert"
+        original = victim.read_text(encoding="utf-8")
+        victim.write_text(tamper_truth(original), encoding="utf-8")
+        out = expect(
+            "篡改 IR 证书",
+            trit(exe, ["ir", "check", "--manifest", str(ir_list)], ROOT),
+            1,
+            "2 通过，1 失败",
+        )
+        if out.count("FAIL ") != 1:
+            fail(f"篡改 IR 证书：期望 2 行 FAIL\n{out}")
+        victim.write_text(original, encoding="utf-8")
+
+        # 篡改一份 prove 证书的系数：同样整批失败。
+        prove_victim = root / "certs" / "prove" / "expansion.json"
+        original = prove_victim.read_text(encoding="utf-8")
+        prove_victim.write_text(tamper_coefficient(original), encoding="utf-8")
+        expect(
+            "篡改 prove 证书",
+            trit(exe, ["prove", "--manifest", str(prove_list)], ROOT),
+            1,
+            "1 通过，1 失败",
+        )
+        prove_victim.write_text(original, encoding="utf-8")
+
+        # 清单自身的错误：重复条目、空清单，都必须被拒而不是算成证书失败。
+        dup = root / "dup.list"
+        dup.write_text("certs/ir/kleene.cert\ncerts/ir/kleene.cert\n", encoding="utf-8")
+        expect(
+            "重复条目",
+            trit(exe, ["ir", "check", "--manifest", str(dup)], ROOT),
+            1,
+            "重复",
+        )
+        empty = root / "empty.list"
+        empty.write_text("# 只有注释\n\n", encoding="utf-8")
+        expect(
+            "空清单",
+            trit(exe, ["prove", "--manifest", str(empty)], ROOT),
+            1,
+            "没有证书",
+        )
+
+    print("证书清单门：3 份 IR + 2 份 prove 全过；篡改各退 1；重复与空清单被拒")
+
+
+if __name__ == "__main__":
+    main()

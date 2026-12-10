@@ -31,7 +31,7 @@
 
 `agent-quality.yml` 用路径过滤而不是全量触发：它依赖 `openpyxl` 安装，且只在
 work-bench / PTC 相关文件变化时才需要重跑。全仓库 Rust 测试仍由 `ci.yml` 的
-`check` 与 `release.yml` 的 host test 覆盖。
+`check` 与 `release.yml` 的 host test 覆盖；证书流水线（生成 → 清单 → 按清单复核 → 篡改必须红）由 `scripts/cert_manifest_gate.py` 在同一 job 里跑。
 
 ## 3. 统一质量门
 
