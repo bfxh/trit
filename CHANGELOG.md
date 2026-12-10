@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Fixed（trit-build：Verilog 真值表逐行标量 → 64 行位并行）
+
+- 现象：同一张 12 变量真值表，`.tri` 链路 0.07s；Verilog 链路 8 输入 / 256 门 4.97s、
+  10 输入 / 256 门 45.38s，12 输入按 `3^n × 门数` 外推要 3–4 分钟。
+- 根因：`verilog::load` 每行都调一次 `propagate`，于是 `validate + is_acyclic +
+  topological_order` 被重跑 `3^n` 次；旧拓扑排序是 O(n²) 串比较；每行还建
+  `BTreeMap<String, _>` 与每门 `BTreeSet<String>` origins。
+- 改法：`trit-circuit` 新增 `simulate_output` / `simulate_outputs`，一次校验 + 一次
+  Kahn 排序，网表编译成下标 + 9 项 LUT，按 64 行一块压 `pos` / `neg` 位平面；
+  `verilog::load` 与 `cross_check` 改用位并行表；`topological_order` 改 O(n + e)。
+- 读数（2 核 VM）：8/256 4.97s → 0.011s（5 轮中位）；10/256 45.38s → 0.017s；
+  12/5,000 门 0.439s、峰值 20 MB；8/256 的 `truth.tritbin` 与改前逐字节相同。
+- 边界：仍只覆盖完整 3ⁿ 表且上限 12 变量；`analyze` 的 3ⁿ 枚举与故障注入、
+  `--verify-hdl` 的 iverilog 真仿真不在本次范围。详见 `docs/engineering/BUILD-PERF.md` §11。
+
 ### Added（reference/：三值算子成绩单）
 
 - 新增 `crates/trit-ops/src/bin/scorecard.rs` 与 `docs/reference/SCORECARD.md`：

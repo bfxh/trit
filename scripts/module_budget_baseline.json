@@ -732,7 +732,7 @@
     },
     {
       "file": "crates/trit-build/src/verilog.rs",
-      "lines": 137
+      "lines": 120
     },
     {
       "file": "crates/trit-build/tests/artifact_matrix.rs",
@@ -741,6 +741,10 @@
     {
       "file": "crates/trit-build/tests/artifact_matrix/heavy.rs",
       "lines": 7
+    },
+    {
+      "file": "crates/trit-build/tests/bench_verilog.rs",
+      "lines": 79
     },
     {
       "file": "crates/trit-build/tests/build.rs",
@@ -968,11 +972,11 @@
     },
     {
       "file": "crates/trit-circuit/src/circuit/analyze.rs",
-      "lines": 197
+      "lines": 81
     },
     {
       "file": "crates/trit-circuit/src/circuit/api.rs",
-      "lines": 10
+      "lines": 9
     },
     {
       "file": "crates/trit-circuit/src/circuit/equiv.rs",
@@ -980,7 +984,7 @@
     },
     {
       "file": "crates/trit-circuit/src/circuit/graph.rs",
-      "lines": 111
+      "lines": 109
     },
     {
       "file": "crates/trit-circuit/src/circuit/mod.rs",
@@ -993,6 +997,22 @@
     {
       "file": "crates/trit-circuit/src/circuit/sim/inputs.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-circuit/src/circuit/sim/table.rs",
+      "lines": 427
+    },
+    {
+      "file": "crates/trit-circuit/src/circuit/sim/table/analysis.rs",
+      "lines": 180
+    },
+    {
+      "file": "crates/trit-circuit/src/circuit/sim/table/eval.rs",
+      "lines": 70
+    },
+    {
+      "file": "crates/trit-circuit/src/circuit/sim/table/ternary.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-circuit/src/circuit/sim_tests.rs",

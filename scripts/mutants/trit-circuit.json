@@ -169,7 +169,7 @@
  },
  {
   "name": "circuit: 不可观测误判为被遮蔽",
-  "file": "crates//trit-circuit//src//circuit//analyze.rs",
+  "file": "crates/trit-circuit/src/circuit/sim/table/analysis.rs",
   "old": "                } else if reachable.contains(gate.output.name()) {",
   "new": "                } else if true {",
   "pkg": "trit-circuit",
@@ -185,9 +185,9 @@
  },
  {
   "name": "circuit: 拓扑排序退回声明序",
-  "file": "crates//trit-circuit//src//circuit//graph.rs",
-  "old": "            if deps.iter().all(|d| resolved.contains(d)) {",
-  "new": "            if true {",
+  "file": "crates/trit-circuit/src/circuit/graph.rs",
+  "old": "        driver_of.insert(gate.output.name(), index);",
+  "new": "        if false { driver_of.insert(gate.output.name(), index); }",
   "pkg": "trit-circuit",
   "filter": "evaluation_is_independent_of_gate_declaration_order"
  },

@@ -1,8 +1,10 @@
 //! 索引化仿真器与单向量三值传播。
 
 mod inputs;
-
+mod table;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+pub use table::{NamedTable, simulate_output, simulate_outputs};
+pub(crate) use table::{detect_faults_bitplan, output_domains};
 
 use trit_core::algebra::Algebra;
 use trit_core::value::Ternary;
@@ -10,7 +12,6 @@ use trit_core::value::Ternary;
 use super::graph::topological_order;
 use super::types::{Circuit, CircuitError, ExactPropagation, GateKind, Propagation};
 use super::validate::validate;
-
 /// 给定一条主输入赋值，做一遍三值传播。
 ///
 /// - 必须给全所有主输入；缺一个就报 [`CircuitError::MissingInput`]。
@@ -33,7 +34,6 @@ pub fn propagate(
             return Err(CircuitError::UnknownInput(key.clone()));
         }
     }
-
     let mut signals: BTreeMap<String, Ternary> = BTreeMap::new();
     let mut origins: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for inp in &circuit.inputs {
@@ -46,7 +46,6 @@ pub fn propagate(
         };
         origins.insert(inp.name().to_string(), from);
     }
-
     let mut masked: Vec<String> = Vec::new();
     for idx in topological_order(circuit)? {
         let gate = &circuit.gates[idx];
@@ -77,7 +76,6 @@ pub fn propagate(
         }
         signals.insert(gate.output.name().to_string(), value);
     }
-
     let mut outputs: BTreeMap<String, Ternary> = BTreeMap::new();
     let mut output_origins: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for o in &circuit.outputs {
@@ -90,7 +88,6 @@ pub fn propagate(
             origins.get(o.name()).cloned().unwrap_or_default(),
         );
     }
-
     Ok(Propagation {
         algebra: alg,
         inputs: assignment.clone(),
@@ -125,7 +122,6 @@ pub fn propagate_exact(
 ) -> Result<ExactPropagation, CircuitError> {
     propagate_exact_with_jobs(circuit, assignment, alg, max_completions, 1)
 }
-
 /// 同 [`propagate_exact`]，但可指定并行度。
 ///
 /// 完成之间是独立的，按块分给 `jobs` 个线程（`0` = 自动，见
@@ -221,7 +217,6 @@ pub fn propagate_exact_with_jobs(
         unknown_inputs,
     })
 }
-
 /// 槽位顺序：主输入在前，门输出按出现顺序，与 [`Simulator`] 的索引一致。
 fn slot_names(circuit: &Circuit) -> Result<Vec<String>, CircuitError> {
     let simulator = Simulator::new(circuit, Algebra::Kleene)?;
@@ -326,6 +321,7 @@ struct CompiledGate {
 pub(crate) struct Simulator<'a> {
     index: HashMap<&'a str, usize>,
     inputs: Vec<usize>,
+    #[cfg(feature = "sat")]
     outputs: Vec<usize>,
     gates: Vec<CompiledGate>,
     values: Vec<Ternary>,
@@ -349,6 +345,7 @@ impl<'a> Simulator<'a> {
             }
         }
         let inputs = circuit.inputs.iter().map(|s| index[s.name()]).collect();
+        #[cfg(feature = "sat")]
         let outputs = circuit.outputs.iter().map(|s| index[s.name()]).collect();
         let mut gates = Vec::with_capacity(order.len());
         for original in order {
@@ -399,6 +396,7 @@ impl<'a> Simulator<'a> {
         Ok(Self {
             index,
             inputs,
+            #[cfg(feature = "sat")]
             outputs,
             gates,
             values: vec![Ternary::Unknown; next],
@@ -414,10 +412,12 @@ impl<'a> Simulator<'a> {
         self.index.get(name).copied()
     }
 
+    #[cfg(feature = "sat")]
     pub(crate) fn output_indices(&self) -> &[usize] {
         &self.outputs
     }
 
+    #[cfg(feature = "sat")]
     pub(crate) fn eval_binary(
         &mut self,
         mask: u64,

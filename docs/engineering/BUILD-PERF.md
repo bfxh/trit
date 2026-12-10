@@ -283,3 +283,57 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 `wt_target.py` 增加 `.trit-cache` 巡检：`--status --sizes --cache-report` 报告目录、manifest 数和体积；`--prune-caches --cache-keep N [--cache-max-bytes M]` 显式调用 `trit-build --cache prune`，不删任何东西除非显式加 `--prune-caches`。公共 CI 不持久化 `out/`，所以 CI 不跑真实 prune；`.github/workflows/ci.yml` 新增无条件的 `wt_target --self-test` 门，覆盖 prune 参数拼装、每个缓存目录调用一次和缺 `trit-build` 失败分支，脚本单独改动也能被拦住。跨 job 保留产物的流水线可在构建命令后加 `--cache-prune-after --cache-keep N`，或单独跑 `--cache prune` / `wt_target` 巡检。
 
 2026-11-29 测试补强：`trit-build` 从 191 增到 **227 passed / 1 ignored**，新增 36 个测试；其中 54 组随机表达式在 kleene/lukasiewicz/bochvar 上用独立 `trit_eval` oracle 逐行对拍，另有缓存多清单/预算/损坏恢复、CLI 契约和 `wt_target` 27/27 自测。
+
+## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
+
+**现象**：同一个 3ⁿ 真值表，`.tri` 表达式链路 12 变量 / 531,441 行只要 **0.07s**；
+Verilog 网表链路 8 输入 / 256 门要 **4.97s**，10 输入 / 256 门 **45.38s**，
+按 `3^n × 门数` 外推 12 输入要 **3–4 分钟**。门数再大就是"卡爆"。
+
+**根因**（不是"三值运算慢"，是三笔重复账）：
+
+1. `trit-build::verilog::load` 对每一行调用一次 `propagate`，于是
+   `validate + is_acyclic + topological_order` 被重跑 `3^n` 次；
+2. 旧的 `topological_order` 实现是 `while` 里对全部未排序门反复 `order.contains(i)`，
+   n 个门就是 O(n²) 串比较；
+3. `propagate` 每行都建 `BTreeMap<String, Ternary>` 信号表和每门一个
+   `BTreeSet<String>` origins——行数一上去，分配与字符串比较成为主成本。
+
+**改法**：
+
+- `trit-circuit` 新增 `simulate_output` / `simulate_outputs`：一次 `validate` + 一次
+  Kahn 拓扑排序，把网表编译成"下标 + 9 项 LUT"；仿真按 **64 行一块**，每个信号
+  压成 `pos` / `neg` 两根 `u64` 位平面。内存只跟信号数有关
+  （`16 B × 信号数`），不跟行数有关；12 输入 / 5,000 门峰值 **20 MB**。
+- `topological_order` 改成 Kahn：名字只在建图时查一次，之后全按下标走，O(n + e)。
+- `trit-build::verilog::load` 改用位并行表；`cross_check` 的表达式侧也改用
+  `bitplan::table`，不再逐行建 `Assignment` 标量求值。
+- 行序与 `bitplan` 保持同一口径：code 以 3 为基，第一个主输入最低位，
+  0 / 1 / 2 = False / Unknown / True。
+
+**读数**（2 核 Linux VM / 3 GB，release；`--force --no-cache`；改后为 5 轮中位，改前为单次）：
+
+| 场景 | 改前 | 改后 | 倍数 |
+|---|---|---|---|
+| 8 输入 / 256 门 | 4.97s | **0.011s** | 452× |
+| 10 输入 / 256 门 | 45.38s | **0.017s** | 2,669× |
+| 12 输入 / 128 门 | 未跑完（外推 3–4 分钟） | **0.061s** | — |
+| 12 输入 / 2,000 门 | 不可行（`3^n × 门数`） | **0.176s** | — |
+| 12 输入 / 5,000 门 | 不可行 | **0.439s** | — |
+
+- 正确性：8 输入 / 256 门的 `truth.tritbin` SHA-256 与改前逐字节相同
+  （`164f1a1b3b7c61fc`）；`trit-circuit` 新增测试对 1–5 输入、多组门链、三种语义
+  逐行对拍 `propagate`；`trit-build` 全量测试通过。
+- 复算：`cargo test --release -p trit-build --test m1 -- --ignored --nocapture bench_verilog_table`
+  打印 12 输入 / 256 门墙钟；手工口径见本节表格上方命令。
+
+**边界与负结果（不能顺手说成"全都快了"）**：
+
+- 位并行只覆盖"完整 3ⁿ 表"，构建上限仍是 12 变量；`MAX_BUILD_VARS` 没有放宽。
+- `trit-circuit::analyze` 的 3ⁿ 输出域枚举仍是逐行 `BTreeMap`，本次**没有**改；
+  10 输入上限下的分析/故障注入仍是慢路径。`detect_faults` 的 `2^n × 故障数`
+  也没有动。
+- `--verify-hdl` 的 iverilog 真仿真是外部事件驱动仿真，531,441 行本来就慢；
+  本次没有、也不能用位并行替代它。
+- 以上读数来自 2 核 VM，不能直接外推到 24 核主机；倍数主要来自去掉
+  `3^n` 次重复校验/排序与字符串分配，属于算法级，不是常数因子调参。
