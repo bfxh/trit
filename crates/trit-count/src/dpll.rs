@@ -2,11 +2,10 @@
 //!
 //! The solver is deliberately small: unit propagation, connected-component
 //! decomposition, a canonical residual key, and a memo table.  It is not a
-//! competing SAT solver; it is the counting reference for the prototype.
+//! competing SAT solver but the counting reference for the prototype.
 //!
-//! 每节点的传播走 `residue`：计数器 + 扁平出现表（CSR），一趟同时做完强制闭包与残基构造，
-//! 子句表进入时已是规范形（`count_cnf` 整理一次，分支用 `insert_unit` 插回有序位置），
-//! 不再逐节点重排全表。实测（匹配族，交错 6 轮，节点/分支/组件/缓存逐位不变）：**1.21×**。
+//! 每节点的传播走 `residue`：计数器 + 扁平出现表（CSR），一趟做完强制闭包与残基构造；子句表进入时已是规范形（`count_cnf` 整理一次，分支用 `insert_unit` 插回有序位置），
+//! 不再逐节点重排全表（定序交给 `order`，缓冲复用）。实测（匹配族，交错 6 轮，节点/分支/组件/缓存逐位不变）：**1.21×**。
 //! 第一版只换成计数器传播但用 `Vec<Vec<u32>>` 出现表，实测仅 1.05× —— 瓶颈是
 //! **每节点 2(k+1) 次小分配**而不是扫描次数，扁平化才拿到收益。
 //! 消融实测（同一份例子，把 `decompose` 强制走 `None`）否证了"省掉分解/拷贝是下一刀"的猜想：
@@ -57,6 +56,7 @@ use crate::cnf::Cnf;
 
 mod components;
 mod heuristic;
+mod order;
 mod propagate;
 mod residue;
 mod saturate;
