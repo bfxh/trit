@@ -1064,6 +1064,50 @@ mod tests {
     }
 
     #[test]
+    fn signed_permutation_enumeration_is_a_bijection() {
+        // Lean `WSPGaugePerm.signedOrbit_len` 的可复算锚点：候选表大小 = n! · 2^n，
+        // 且 (置换, 符号位) 整体两两不同——枚举与 `Perm × Bool^n` 等势，不重不漏。
+        // 这也保证 `kept` 里的编号不会指向重复候选。
+        use std::collections::BTreeSet;
+        for rows in 0..=6usize {
+            let mut seen: BTreeSet<(Vec<usize>, Vec<bool>)> = BTreeSet::new();
+            let mut perms: BTreeSet<Vec<usize>> = BTreeSet::new();
+            let mut masks: BTreeSet<Vec<bool>> = BTreeSet::new();
+            let mut visited = 0usize;
+            for_each_signed_permutation(rows, |_, perm, signs| {
+                assert_eq!(perm.len(), rows, "rows={rows} 置换长度");
+                assert_eq!(signs.len(), rows, "rows={rows} 符号位长度");
+                let mut sorted = perm.to_vec();
+                sorted.sort_unstable();
+                assert_eq!(
+                    sorted,
+                    (0..rows).collect::<Vec<_>>(),
+                    "rows={rows} 置换必须覆盖每个行号"
+                );
+                assert!(
+                    seen.insert((perm.to_vec(), signs.to_vec())),
+                    "rows={rows} 候选 (置换, 符号位) 不得重复"
+                );
+                perms.insert(perm.to_vec());
+                masks.insert(signs.to_vec());
+                visited += 1;
+                Ok(())
+            })
+            .unwrap();
+            let expected = factorial(rows) * (1usize << rows);
+            assert_eq!(visited, expected, "rows={rows} 的候选总数应为 n!·2^n");
+            assert_eq!(visited, signed_permutation_count(rows).unwrap());
+            assert_eq!(perms.len(), factorial(rows), "rows={rows} 置换数应为 n!");
+            assert_eq!(
+                masks.len(),
+                1usize << rows,
+                "rows={rows} 符号模式数应为 2^n"
+            );
+            assert_eq!(seen.len(), expected, "rows={rows} 去重后不应变少");
+        }
+    }
+
+    #[test]
     fn adjacent_swap_rules_realize_signed_permutation() {
         // Lean `WSPGaugePerm.perm_reachable_by_adjacent_swaps` 的可复算锚点：
         // `signed_permutation_rules` 用相邻换位与整行取反拼出变换，应用这条规则

@@ -66,5 +66,139 @@ theorem perm_reachable_by_adjacent_swaps {l l' : List α} (h : List.Perm l l') :
       obtain ⟨idxs₂, h₂⟩ := ih₂
       exact ⟨idxs₁ ++ idxs₂, by rw [applySwaps_append, h₁, h₂]⟩
 
+/-! ## 3. 枚举的基数：`n! · 2^n` -/
+
+/-- 阶乘（core 里没有 `Nat.factorial`，自己定义一份）。 -/
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+
+theorem fact_succ (n : Nat) : fact (n + 1) = (n + 1) * fact n := rfl
+
+
+/-- 把 `a` 插到 `l` 的每个位置（含首尾）。 -/
+def inserts (a : α) : List α → List (List α)
+  | [] => [[a]]
+  | x :: xs => (a :: x :: xs) :: (inserts a xs).map (fun ys => x :: ys)
+
+/-- 插入法枚举所有排列。 -/
+def permsOf : List α → List (List α)
+  | [] => [[]]
+  | x :: xs => (permsOf xs).flatMap (inserts x)
+
+/-- 长度 `n` 的全部符号模式。 -/
+def allMasks : Nat → List (List Bool)
+  | 0 => [[]]
+  | n + 1 => (allMasks n).flatMap (fun s => [false :: s, true :: s])
+
+/-- 行置换 × 符号模式的完整候选表（对应 Rust 的编号枚举）。 -/
+def signedOrbit (xs : List α) : List (List α × List Bool) :=
+  (permsOf xs).flatMap (fun p => (allMasks xs.length).map (fun s => (p, s)))
+
+/-- 固定长度的 `flatMap` 计数。 -/
+theorem flatMap_len_eq (l : List α) (f : α → List β) (n : Nat)
+    (h : ∀ a ∈ l, (f a).length = n) : (l.flatMap f).length = l.length * n := by
+  induction l with
+  | nil => simp
+  | cons a as ih =>
+      rw [List.flatMap_cons, List.length_append, h a List.mem_cons_self,
+        ih (fun b hb => h b (List.mem_cons_of_mem a hb)), List.length_cons, Nat.succ_mul]
+      omega
+
+/-- 每个位置插一次，长度恰好 +1。 -/
+theorem inserts_len (a : α) (l : List α) : (inserts a l).length = l.length + 1 := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [inserts, List.length_cons, List.length_map, ih]
+
+/-- `inserts` 只产出原表的排列。 -/
+theorem perm_of_mem_inserts {a : α} : ∀ {l p : List α}, p ∈ inserts a l → List.Perm p (a :: l)
+  | [], p, hp => by
+      simp only [inserts, List.mem_singleton] at hp
+      rw [hp]
+  | x :: xs, p, hp => by
+      simp only [inserts, List.mem_cons, List.mem_map] at hp
+      rcases hp with rfl | ⟨q, hq, rfl⟩
+      · exact List.Perm.refl _
+      · exact (List.Perm.cons x (perm_of_mem_inserts hq)).trans (List.Perm.swap a x xs)
+
+/-- `permsOf` 只产出原表的排列。 -/
+theorem perm_of_mem_permsOf : ∀ {l p : List α}, p ∈ permsOf l → List.Perm p l
+  | [], p, hp => by
+      simp only [permsOf, List.mem_singleton] at hp
+      rw [hp]
+  | x :: xs, p, hp => by
+      simp only [permsOf, List.mem_flatMap] at hp
+      obtain ⟨q, hq, hpq⟩ := hp
+      exact (perm_of_mem_inserts hpq).trans (List.Perm.cons x (perm_of_mem_permsOf hq))
+
+/-- 插入法枚举恰好 `n!` 个排列。 -/
+theorem permsOf_len (l : List α) : (permsOf l).length = fact l.length := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+      have hlen : ∀ p ∈ permsOf xs, (inserts x p).length = xs.length + 1 := by
+        intro p hp
+        rw [inserts_len, (perm_of_mem_permsOf hp).length_eq]
+      rw [permsOf, flatMap_len_eq _ _ _ hlen, ih, List.length_cons, fact_succ]
+      exact Nat.mul_comm _ _
+
+/-- 长度 `n` 的符号模式恰好 `2^n` 个。 -/
+theorem allMasks_len : ∀ n : Nat, (allMasks n).length = 2 ^ n
+  | 0 => rfl
+  | n + 1 => by
+      rw [allMasks, flatMap_len_eq (allMasks n) (fun s => [false :: s, true :: s]) 2 (by
+        intro s _
+        rfl), allMasks_len n, Nat.pow_succ]
+
+/-- 完整候选表的大小是 `n! · 2^n`——与 Rust `signed_permutation_count` 的公式一致。 -/
+theorem signedOrbit_len (xs : List α) :
+    (signedOrbit xs).length = fact xs.length * 2 ^ xs.length := by
+  rw [signedOrbit, flatMap_len_eq (permsOf xs) (fun p => (allMasks xs.length).map (fun s => (p, s)))
+    (2 ^ xs.length) (by
+      intro p _
+      simp [allMasks_len]), permsOf_len]
+
+/-- 符号模式表的成员恰好是“长度 = n”的那些。 -/
+theorem mem_allMasks {s : List Bool} : ∀ {n : Nat}, s ∈ allMasks n ↔ s.length = n
+  | 0 => by
+      constructor
+      · intro h
+        simp only [allMasks, List.mem_singleton] at h
+        rw [h]
+        rfl
+      · intro h
+        have hs : s = [] := List.length_eq_zero_iff.mp h
+        simp only [allMasks, List.mem_singleton]
+        exact hs
+  | n + 1 => by
+      constructor
+      · intro h
+        simp only [allMasks, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at h
+        obtain ⟨t, ht, rfl | rfl⟩ := h
+        · rw [List.length_cons, (mem_allMasks.mp ht)]
+        · rw [List.length_cons, (mem_allMasks.mp ht)]
+      · intro h
+        cases s with
+        | nil => exact Nat.noConfusion h
+        | cons b t =>
+            have hlen : t.length = n := by simpa using h
+            cases b with
+            | false =>
+                simp only [allMasks, List.mem_flatMap]
+                exact ⟨t, mem_allMasks.mpr hlen, by simp⟩
+            | true =>
+                simp only [allMasks, List.mem_flatMap]
+                exact ⟨t, mem_allMasks.mpr hlen, by simp⟩
+
+/-- 枚举出的每个候选都是真候选：置换是原表的排列，符号模式长度等于行数。 -/
+theorem signedOrbit_sound {xs p : List α} {s : List Bool}
+    (h : (p, s) ∈ signedOrbit xs) : List.Perm p xs ∧ s.length = xs.length := by
+  simp only [signedOrbit, List.mem_flatMap, List.mem_map] at h
+  obtain ⟨q, hq, r, hr, hqr⟩ := h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hqr
+  exact ⟨perm_of_mem_permsOf hq, mem_allMasks.mp hr⟩
+
 end WSP
 end TritFormal

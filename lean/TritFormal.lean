@@ -110,6 +110,14 @@ TritFormal
 下标表把 `l` 换成 `l'`——所以 `swap-adjacent-row` 规则能复现任意行置换（符号位由
 `negate-row` 直接给出）。证明按 `List.Perm` 的 `nil` / `cons` / `swap` / `trans`
 四个构造子归纳，`cons` 分支把尾部下标整体右移一位，`trans` 分支拼接两段下标表。
+同一文件还给了枚举的计数模型：`inserts` / `permsOf` 逐个位置插入枚举排列，
+`allMasks` 按长度枚举符号模式，`signedOrbit` 取二者笛卡尔积；
+`permsOf_len` 证 `permsOf l` 恰有 `l.length!` 个元素（`fact` 为自带阶乘，
+core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个，
+`signedOrbit_len` 合起来得 `n! · 2^n`——与 Rust `signed_permutation_count` 同一公式。
+可靠性一并给了：`perm_of_mem_permsOf` 证枚举出的每个列表都是原表的 `List.Perm`，
+`mem_allMasks` 证 `allMasks n` 的成员恰是长度为 `n` 的符号模式，
+`signedOrbit_sound` 把两条合成“每个候选都是真候选”。
 
 `TritFormal.WSPCanonicalKey` 把 `gauge::canonicalize` 逐层过滤用的那条论证抬成定理：
 `KeyLt` 是与 Rust `Vec<i64>::cmp` 同序的字典序，`KeyLt.append_of_length_eq` 证等长前缀

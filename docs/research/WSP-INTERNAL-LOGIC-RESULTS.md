@@ -818,8 +818,15 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 尾部，不参与这条论证）；保长性质对单条原语成立且可复合；置换这一半另由
 `lean/TritFormal/WSPGaugePerm.lean` 的 `perm_reachable_by_adjacent_swaps` 覆盖——
 任意 `List.Perm` 都是有限个 `swapTwoAt` 的复合，对应 `signed_permutation_rules` 的
-换位部分；未建模的是 Rust 候选编号枚举（factoradic / odometer）与 `List.Perm` 的
-对应，Rust 锚点 `adjacent_swap_rules_realize_signed_permutation` 把这条对应在
+换位部分；候选表的规模也落在同一文件：`inserts` / `permsOf` 用插入法枚举排列、
+`allMasks` 按长度枚举符号模式，`signedOrbit_len` 证 `n! · 2^n`（与
+`signed_permutation_count` 同一公式），`perm_of_mem_permsOf` / `mem_allMasks` 给出
+“枚举出的每个排列都是真排列、每个符号模式长度都正确”的成员刻画
+（`signedOrbit_sound` 是两者的合成）；未建模的是编号
+（factoradic 排名 / odometer 游标）与候选的具体对应函数——编号只决定遍历顺序，
+Rust 锚点 `signed_permutation_enumeration_is_a_bijection` 在 `rows ≤ 6` 上把
+“两两不同 + 总数 = `n! · 2^n` + 置换覆盖每个行号 + 与编号随机访问逐位一致”核过，
+`adjacent_swap_rules_realize_signed_permutation` 把规则序列与直接构造在
 `[3,4,3,2]` 的 384 个候选上逐位核过；
 `levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象形状，Rust `search` 的
 兄弟去重、层内下界与两条预算都没有 Lean 侧证明。
@@ -1000,8 +1007,10 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   （换位 / 取反保行长之和与偏置长度）从模型内部给出、可经 `KeyLengthShape.trans`
   复合；但 Lean 仍没有“输出 = 全局最小元”的定理；置换这一半已由
   `WSPGaugePerm.perm_reachable_by_adjacent_swaps` 证（任意 `List.Perm` = 相邻换位
-  复合），未建模的是 Rust 候选编号枚举与 `List.Perm` 的对应；7+6 / 7+7 只能用
-  gauge 不变性代替全枚举 oracle。
+  复合），轨道规模由 `WSPGaugePerm.signedOrbit_len` 证成 `n! · 2^n`（`permsOf_len`
+  / `allMasks_len` 分别数出 `n!` 与 `2^n`，`perm_of_mem_permsOf` / `mem_allMasks`
+  给出成员刻画），未建模的是编号与候选的具体对应函数（编号只决定顺序）；7+6 / 7+7
+  只能用 gauge 不变性代替全枚举 oracle。
   候选已改为按编号游标惰性枚举（7 行层不再需要约
   `92 MB`），8 行单层 `10_321_920` 因此进入生产路径，release 约 `167..=328`
   毫秒；9 行单层仍被单层上限拒绝。输出层不排序，残差层直接拒绝。

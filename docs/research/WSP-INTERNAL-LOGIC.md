@@ -525,7 +525,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   输出全局最小元”的定理：Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32` 与
   `resid` 不在 Lean 模型内；置换这一半已由 `WSPGaugePerm` 的
   `perm_reachable_by_adjacent_swaps` 覆盖（任意 `List.Perm` = 相邻换位复合），
-  未建模的是 Rust 候选编号枚举与 `List.Perm` 的对应，兄弟去重、层内下界与两条预算
+  候选表的规模由同文件的 `signedOrbit_len` 覆盖（`inserts` / `permsOf` 数出 `n!`，
+  `allMasks` 数出 `2^n`，笛卡尔积得 `n! · 2^n`，与 `signed_permutation_count`
+  同公式，`perm_of_mem_permsOf` / `mem_allMasks` / `signedOrbit_sound` 给出成员
+  刻画），未建模的是编号与
+  候选的具体对应函数（编号只决定遍历顺序），兄弟去重、层内下界与两条预算
   都没有 Lean 侧证明。
   Rust 侧 `from_accepts_is_well_formed` 与
   `generic_dfa_cell_matches_run` 只是抽样夹具，后者覆盖一台手写 4 状态 DFA 的接受与

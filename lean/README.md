@@ -330,7 +330,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
 | WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
 | WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变 | `swapTwoAt` |
-| WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `applySwaps_append` / `applySwaps_succ_cons` | **任意 `List.Perm` 都能写成相邻换位的有限复合**：`swap-adjacent-row` 规则序列覆盖整条行置换轨道 | `signed_permutation_rules` 的换位部分 |
+| WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_len` / `allMasks_len` / `perm_of_mem_permsOf` / `mem_allMasks` / `signedOrbit_sound` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个元素、每个元素都是“真排列 + 长度正确的符号模式” | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 四条 `*_keyShape` 证换位/取反保住行长之和与偏置长度，等长前提不再是假设；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链：逐层取最小层键的叶子不被任何组合严格击败；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空 | `gauge::canonicalize` 的层内最小键过滤与递归搜索 |
@@ -693,11 +693,12 @@ inductive KeyLt : List Int → List Int → Prop
 边界：这是键拼接的序这一层，不是“`canonicalize` 输出全局最小元”的定理。Rust
 `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32` 位模式与 `resid`，Lean 模型不含
 f32（它们同样是每层定长尾部，不参与这条论证）；置换这一半已由下一节的
-`perm_reachable_by_adjacent_swaps` 覆盖，未建模的是 Rust 候选编号枚举与
-`List.Perm` 的对应；`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
+`perm_reachable_by_adjacent_swaps` 覆盖，候选表的计数由 `signedOrbit_len` 覆盖，
+未建模的是编号与候选的具体对应函数（编号只是遍历顺序，不承载数学内容）；
+`levelwise_argmin_not_beaten` 覆盖“逐层 min 的乘积”这一抽象
 形状，Rust `search` 的兄弟去重、层内下界与两条运行预算都没有建模。
 
-### 6.5.2 任意行置换 = 相邻换位：`WSPGaugePerm`（2026-12-10）
+### 6.5.2 任意行置换 = 相邻换位 + 轨道计数：`WSPGaugePerm`（2026-12-10）
 
 `canonicalize` 的候选枚举里有隐含前提：Rust 用 `swap-adjacent-row` 规则序列
 （`signed_permutation_rules`）复现任意行置换与符号模式，所以“相邻换位能生成整个
@@ -715,9 +716,32 @@ theorem perm_reachable_by_adjacent_swaps {l l' : List α} (h : List.Perm l l') :
 整体右移一位（`applySwaps_succ_cons`，底层就是 `swapTwoAt_succ_cons`）；`swap` 取
 `[0]`；`trans` 把两段下标表拼接（`applySwaps_append`，底层是 `List.foldl_append`）。
 
+同一文件还有枚举的计数模型，把“轨道多大”抬成定理：
+
+```lean
+def inserts (a : α) : List α → List (List α)          -- 把 a 插到每个位置
+def permsOf : List α → List (List α)                  -- 插入法枚举排列
+def allMasks : Nat → List (List Bool)                 -- 按长度枚举符号模式
+def signedOrbit (xs : List α) : List (List α × List Bool) :=
+  (permsOf xs).flatMap (fun p => (allMasks xs.length).map (fun s => (p, s)))
+
+theorem signedOrbit_len (xs : List α) :
+    (signedOrbit xs).length = fact xs.length * 2 ^ xs.length
+```
+
+`flatMap_len_eq` 是计数主干（定长 `flatMap` 的长度 = 外层长度 × 块长），
+`inserts_len` 证每个位置插一次恰好 +1，`permsOf_len` 归纳出 `n!`（`fact` 是自带
+阶乘，core 没有 `Nat.factorial`），`allMasks_len` 归纳出 `2^n`，`signedOrbit_len`
+合成 `n! · 2^n`——与 Rust `signed_permutation_count` 同一公式。可靠性两条：
+`perm_of_mem_permsOf` 证枚举出的每个列表都是原表的 `List.Perm`（`inserts` 那一步
+要把 `x :: q ~ x :: a :: xs` 用 `List.Perm.swap` 转成 `~ a :: x :: xs`），
+`mem_allMasks` 证 `allMasks n` 的成员恰是长度为 `n` 的符号模式，`signedOrbit_sound`
+把两条合成“`signedOrbit` 的每个元素都是真候选”。
+
 边界：这是置换这一半。符号位不在这里——`negate-row` 逐行取反本来就能给出任意符号
-模式，不需要定理。仍未建模的是 Rust 的候选编号枚举（factoradic / odometer）与
-`List.Perm` 之间的对应，以及 `layer_key` 的 f32 尾部。
+模式，不需要定理。仍未建模的是 Rust 的候选编号（factoradic 排名 / odometer 游标）
+与 `List.Perm × Bool^n` 之间的具体对应函数——编号只决定遍历顺序，不决定集合内容，
+集合层面的等势由上面的计数与成员刻画给出；`layer_key` 的 f32 尾部同样不在模型内。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
