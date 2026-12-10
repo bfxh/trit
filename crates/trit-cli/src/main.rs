@@ -1,7 +1,6 @@
 //! 三值逻辑分析器 —— 命令行入口。
 //!
-//! 子命令：`eval` / `table` / `equiv` / `quantify` / `simplify` / `circuit` / `belnap` /
-//! `prove` / `ir`（IR 证书）/ `repl`，另有 `capacity` / `exec` / `check` / `map` / `schedule` 等工程命令。
+//! 子命令：`eval` / `table` / `equiv` / `quantify` / `simplify` / `circuit` / `belnap` / `prove` / `ir`（IR 证书）/ `repl`，另有 `capacity` / `exec` / `check` / `map` / `schedule` 等工程命令。
 
 #![forbid(unsafe_code)]
 
@@ -10,6 +9,7 @@ mod commands;
 mod netlist_io;
 mod output;
 mod prove;
+mod stdin_io;
 mod timeout;
 
 pub(crate) use netlist_io::{load_circuit, load_timing_constraints, timing_model};

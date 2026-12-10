@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use clap::{Args, Subcommand};
 use trit_ir::Ir;
 use trit_ir::cert;
@@ -29,7 +29,7 @@ pub(crate) struct CertArgs {
 /// `check` 的参数。
 #[derive(Debug, Args)]
 pub(crate) struct CheckArgs {
-    /// 证书文件路径。
+    /// 证书路径；写 `-` 从标准输入读。
     path: PathBuf,
     /// 机器可读输出。
     #[arg(long)]
@@ -68,8 +68,7 @@ fn certify(args: &CertArgs, algebra: &str) -> Result<()> {
 }
 
 fn check(args: &CheckArgs) -> Result<()> {
-    let text = std::fs::read_to_string(&args.path)
-        .with_context(|| format!("读不了 {}", args.path.display()))?;
+    let (name, text) = crate::stdin_io::read(&args.path).map_err(anyhow::Error::msg)?;
     match cert::check(&text) {
         Ok(report) => {
             if args.json {
@@ -85,7 +84,7 @@ fn check(args: &CheckArgs) -> Result<()> {
                     })
                 );
             } else {
-                println!("OK   {}：{report}", args.path.display());
+                println!("OK   {name}：{report}");
             }
             Ok(())
         }
@@ -96,7 +95,7 @@ fn check(args: &CheckArgs) -> Result<()> {
                     serde_json::json!({"ok": false, "error": err.to_string()})
                 );
             } else {
-                println!("FAIL {}：{err}", args.path.display());
+                println!("FAIL {name}：{err}");
             }
             std::process::exit(1);
         }

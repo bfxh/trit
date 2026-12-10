@@ -10,15 +10,9 @@ use super::{modn, schema, witness, zcheck};
 use crate::output::Format;
 
 pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) => {
-            return fail(
-                format,
-                "io",
-                &format!("无法读取证书 {}: {error}", path.display()),
-            );
-        }
+    let (name, text) = match crate::stdin_io::read(path) {
+        Ok(pair) => pair,
+        Err(message) => return fail(format, "io", &message),
     };
     let value: Value = match serde_json::from_str(&text) {
         Ok(value) => value,
@@ -26,7 +20,7 @@ pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
             return fail(
                 format,
                 "invalid-json",
-                &format!("证书 {} 不是合法 JSON: {error}", path.display()),
+                &format!("证书 {name} 不是合法 JSON: {error}"),
             );
         }
     };
