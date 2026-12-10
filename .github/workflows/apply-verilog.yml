@@ -1,0 +1,32 @@
+name: apply-verilog
+
+on:
+  push:
+    branches:
+      - ci/apply-verilog
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download patch
+        run: curl -fsSL https://aka.doubaocdn.com/s/R3Au80n26r -o verilog.patch
+      - name: Apply patch
+        run: |
+          git apply --check verilog.patch
+          git apply verilog.patch
+          rm -f verilog.patch
+      - name: Commit and create perf branch
+        run: |
+          git config user.name "bfxh"
+          git config user.email "lb139c@qq.com"
+          git add -A
+          git commit -m "perf(circuit): Verilog 真值表改 64 行位并行" -m "verilog::load 与 cross_check 改用 simulate_output/bitplan，网表只校验/排序一次；拓扑排序改 Kahn；新增 8/10/12 变量基准。"
+          git push origin HEAD:perf/verilog-bitplan
