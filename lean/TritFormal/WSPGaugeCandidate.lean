@@ -12,7 +12,8 @@ trit-formal / WSPGaugeCandidate.lean
 
 - `signedLayer` / `candidateLayer`：候选层的行主序物化；
 - `candidateLayer_mem_layerCandidates`：界内编号对应的候选层落在
-  `signedOrbit` 的像里——编号、枚举表、真实层三者对齐；
+  `signedOrbit` 的像里——编号、枚举表、真实层三者对齐；`mem_layerCandidates`
+  给出反向的精确成员刻画：表里每个层都恰好是某个“行置换 × 符号模式”的像；
 - `signedLayer_keyShape` / `layerCandidates_keyShape`：任意候选层与本层
   层键等长（`KeyLengthShape`），所以 `WSPCanonicalKey` 的逐层过滤前提
   对真实候选成立，不是外部假设；
@@ -335,6 +336,25 @@ theorem candidateLayer_mem_layerCandidates (l : Layer) (index : Nat)
   apply List.mem_map.mpr
   exact ⟨signedCandidate l.rows index,
     signedCandidate_mem_signedOrbit hindex, rfl⟩
+
+/-- **候选表的成员刻画**：`layerCandidates l` 恰好是所有“行置换 × 符号模式”作用
+到 `l` 上的像，不重不漏。 -/
+theorem mem_layerCandidates {l c : Layer} :
+    c ∈ layerCandidates l ↔
+      ∃ (p : List Nat) (s : List Bool),
+        List.Perm p (List.range l.rows) ∧ s.length = l.rows ∧
+          c = signedLayer l (fun r => p.getD r 0) (fun r => s.getD r false) := by
+  constructor
+  · intro hc
+    unfold layerCandidates at hc
+    rcases List.mem_map.mp hc with ⟨⟨p, s⟩, hmem, rfl⟩
+    have hs' : s.length = l.rows := by
+      simpa using (mem_signedOrbit.mp hmem).2
+    exact ⟨p, s, (mem_signedOrbit.mp hmem).1, hs', rfl⟩
+  · rintro ⟨p, s, hp, hs, rfl⟩
+    unfold layerCandidates
+    exact List.mem_map.mpr
+      ⟨(p, s), mem_signedOrbit.mpr ⟨hp, by simpa using hs⟩, rfl⟩
 
 theorem layerCandidates_keyShape (l : Layer)
     (hw_len : l.w.length = l.rows) (hb_len : l.b.length = l.rows)
