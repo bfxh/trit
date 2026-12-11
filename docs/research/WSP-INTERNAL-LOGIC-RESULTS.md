@@ -988,8 +988,13 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 对任意初始状态证它等于对 `List.filter allowed xs` 调 `scanChoices`；
 `scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到 `filteredIndices`
 版结果，`scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` 与存在版给出
-内联扫描的 `kept ↔ FullKeyMin`。边界是未建模 `skipped` 计数、迭代器与预算截断；
-主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+内联扫描的 `kept ↔ FullKeyMin`。`choicesAtMinLayerKey` 按 Rust 返回
+`(kept, skipped)`，`choicesAtMinLayerKey_skipped` 证
+`skipped = count - kept.length`，并明确它包含“通过预筛但键非最小”的候选；
+`scanChoicesAllowedBounded` 建模单层扫描预算，
+`scanChoicesAllowedBounded_eq_none_iff` 证超预算返回 `none` 且没有部分结果。
+边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是

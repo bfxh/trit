@@ -730,6 +730,8 @@ mod tests {
 
     #[test]
     fn scan_budget_rejects_instead_of_falling_back() {
+        // Lean `WSPGaugeInlineScan.scanChoicesAllowedBounded_eq_none_iff` 的锚点：
+        // 预算不足时返回拒绝，不返回部分扫描结果。
         let net = Net::random(&[3, 7, 2], 0).unwrap();
         let mut stats = SearchStats::default();
         let err = canonicalize_impl(&net, &mut stats, usize::MAX, usize::MAX, 1000).unwrap_err();
@@ -1285,6 +1287,8 @@ mod tests {
                         kept, expected,
                         "shape {shape:?} seed {seed} layer {index}: kept 应恰为最小键集合"
                     );
+                    // Lean `WSPGaugeInlineScan.choicesAtMinLayerKey_skipped` 的锚点：
+                    // `skipped` 精确补足候选总数，包含通过预筛但键非最小的候选。
                     assert_eq!(
                         skipped,
                         count - kept.len(),

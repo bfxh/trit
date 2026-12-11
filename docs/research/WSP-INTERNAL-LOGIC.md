@@ -694,7 +694,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `List.filter allowed xs` 调 `scanChoices`，证明只按 `allowed i` 分两支并用归纳
   假设；`scanChoicesAllowed_rowAllowed_eq_filtered` 把 `rowAllowed` 接到行表最小值，
   `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` 与存在版给出内联扫描
-  的 `kept ↔ FullKeyMin`。边界是未建模 `skipped` 计数、迭代器与预算截断；主定理为
+  的 `kept ↔ FullKeyMin`。`choicesAtMinLayerKey` 按 Rust 返回 `(kept, skipped)`，
+  `choicesAtMinLayerKey_skipped` 证 `skipped = count - kept.length`，并明确它包含
+  “通过预筛但键非最小”的候选；`scanChoicesAllowedBounded` 建模单层扫描预算，
+  `scanChoicesAllowedBounded_eq_none_iff` 证超预算返回 `none` 且没有部分结果。
+  边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
   `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，

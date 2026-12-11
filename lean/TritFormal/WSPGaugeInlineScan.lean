@@ -15,12 +15,18 @@ Rust `choices_at_min_layer_key` 的预筛与 best/kept 收集在同一遍循环�
 - `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin`：内联扫描的 `kept`
   恰是 `FullKeyMin` 集合；
 - `exists_scanChoicesAllowed_with_rowPrefilter_best_and_kept_fullKeyMin`：存在版，
-  不需要预先给出 `best`。
+  不需要预先给出 `best`；
+- `choicesAtMinLayerKey`：按 Rust 返回 `(kept, skipped)`，`skipped` 精确取
+  `candidateCount - kept.length`；
+- `scanChoicesAllowedBounded`：逐层预算包装，扫描量超预算返回 `none`，不静默回退。
 
-边界：内联扫描仍是 Lean 的纯函数递归，没有建模 Rust 的 `skipped` 计数、迭代器
-和预算截断；`rowAllowed` 仍按候选编号查 `firstRowKey`，没有单独建模
-`perm[0] * 2 + sign[0]` 的行表下标算术。`layerKey` 仍不含 `scale` 的 f32 位模式、
-`bias_f32`、`resid`。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+边界：`choicesAtMinLayerKey` 的 `skipped` 与 Rust 末尾的
+`count - kept.len()` 同式，包含“通过预筛但键不是最小”的候选，不只是预筛丢弃数。
+`scanChoicesAllowedBounded` 只建模单层 `scanned > max_scan_work` 的拒绝；`search`
+的累计扫描预算、节点预算与剪枝状态转移仍未建模。`rowAllowed` 仍按候选编号查
+`firstRowKey`，没有单独建模 `perm[0] * 2 + sign[0]` 的行表下标算术。`layerKey`
+仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
 import TritFormal.WSPGaugeRowTable
@@ -146,6 +152,63 @@ theorem exists_scanChoicesAllowed_with_rowPrefilter_best_and_kept_fullKeyMin
           (filteredIndices l (firstRowAllowed l)) none []).2 from
       congrArg Prod.snd hpair]
     exact hkept' i
+
+/-- Rust `choices_at_min_layer_key` 的返回值：达到最小层键的候选编号，以及
+    `skipped = count - kept.length`。注意 `skipped` 包含所有未留在 `kept` 的
+    候选，不只是首行预筛丢弃的候选。 -/
+def choicesAtMinLayerKey (l : Layer) : List Nat × Nat :=
+  let kept := (scanChoicesAllowed (fun i => layerKey (candidateLayer l i))
+    (rowAllowed l) (List.range (candidateCount l)) none []).2
+  (kept, candidateCount l - kept.length)
+
+/-- `skipped` 与 Rust 的 `count - kept.len()` 同式。 -/
+theorem choicesAtMinLayerKey_skipped (l : Layer) :
+    (choicesAtMinLayerKey l).2 =
+      candidateCount l - (choicesAtMinLayerKey l).1.length := rfl
+
+/-- `choicesAtMinLayerKey` 的 `kept` 精确性，由内联扫描主定理直接得到。 -/
+theorem choicesAtMinLayerKey_kept_iff_fullKeyMin {l : Layer} {b : List Int}
+    (hbest : (scanChoicesAllowed (fun i => layerKey (candidateLayer l i))
+      (rowAllowed l) (List.range (candidateCount l)) none []).1 = some b)
+    (hrows : 0 < l.rows) (hw : l.w.length = l.rows)
+    (hb : l.b.length = l.rows)
+    (hrow : ∀ row ∈ l.w, row.length = l.cols) :
+    ∀ i, i ∈ (choicesAtMinLayerKey l).1 ↔ FullKeyMin l i := by
+  simpa [choicesAtMinLayerKey] using
+    scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin hbest hrows hw hb hrow
+
+/-- 单层扫描预算包装：扫描量 `xs.length` 超过 `budget` 时返回 `none`，
+    否则返回内联扫描结果。对应 Rust 在进入候选循环前比较
+    `stats.scanned > max_scan_work` 并报错，而不是静默回退。 -/
+def scanChoicesAllowedBounded (keys : Nat → List Int) (allowed : Nat → Bool)
+    (budget : Nat) (xs : List Nat) (best : Option (List Int)) (kept : List Nat) :
+    Option (Option (List Int) × List Nat) :=
+  if xs.length ≤ budget then some (scanChoicesAllowed keys allowed xs best kept) else none
+
+/-- 预算足够时，包装器恰好返回内联扫描结果。 -/
+theorem scanChoicesAllowedBounded_eq_some_iff (keys : Nat → List Int)
+    (allowed : Nat → Bool) (budget : Nat) (xs : List Nat)
+    (best : Option (List Int)) (kept : List Nat)
+    (r : Option (List Int) × List Nat) :
+    scanChoicesAllowedBounded keys allowed budget xs best kept = some r ↔
+      xs.length ≤ budget ∧ r = scanChoicesAllowed keys allowed xs best kept := by
+  rw [scanChoicesAllowedBounded]
+  by_cases h : xs.length ≤ budget
+  · simp [h, eq_comm]
+  · simp [h]
+
+/-- 预算不足时包装器返回 `none`，没有可用的部分结果。 -/
+theorem scanChoicesAllowedBounded_eq_none_iff (keys : Nat → List Int)
+    (allowed : Nat → Bool) (budget : Nat) (xs : List Nat)
+    (best : Option (List Int)) (kept : List Nat) :
+    scanChoicesAllowedBounded keys allowed budget xs best kept = none ↔
+      budget < xs.length := by
+  rw [scanChoicesAllowedBounded]
+  by_cases h : xs.length ≤ budget
+  · simp [h]
+  · simp [h]
+    omega
+
 end GaugeInline
 end WSP
 end TritFormal
