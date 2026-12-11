@@ -6,7 +6,7 @@ pub fn head() -> String {
         "/-\n自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`\n\
          来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo`）\n-/\n\
          import TritFormal.WspCore\nimport TritFormal.WspPatch\nimport TritFormal.WspJournal\n\
-         import TritFormal.WspNet\n\nnamespace WspVectors\n\nopen WTrit\n\n",
+         import TritFormal.WspNetJournal\nimport TritFormal.WspNet\n\nnamespace WspVectors\n\nopen WTrit\n\n",
     )
 }
 

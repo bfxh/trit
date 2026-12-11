@@ -5,6 +5,7 @@
 import TritFormal.WspCore
 import TritFormal.WspPatch
 import TritFormal.WspJournal
+import TritFormal.WspNetJournal
 import TritFormal.WspNet
 
 namespace WspVectors
@@ -192,6 +193,71 @@ def journalCases : List JournalCase := [
     afterW := some [.neg, .neg, .pos], afterB := some [.neg, .zero, .pos],
     revertW := some [.pos, .neg, .zero], revertB := some [.neg, .zero, .pos] }
 ]
+
+/-- 多层撤销用例：`Edit.layer` 真定位，整网快照在 `Journal::undo` 后逐层比对。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure NetJournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层。 -/
+  l1 : WLayer
+  /-- 次层。 -/
+  l2 : WLayer
+  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
+  edits : List (Nat × WEdit)
+  /-- Rust 侧应用后的整网快照。 -/
+  after : Option (List (List WTrit × List WTrit))
+  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
+  revert : Option (List (List WTrit × List WTrit))
+  deriving DecidableEq, Repr
+
+/-- 两层装成层表。 -/
+def NetJournalCase.net (c : NetJournalCase) : WLayers := [c.l1, c.l2]
+
+/-- 整网快照视图：逐层 `(权重, 偏置)`。 -/
+def NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit) :=
+  n.map (fun L => (L.w, L.b))
+
+/-- Lean 重算跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
+def NetJournalCase.agree (c : NetJournalCase) : Bool :=
+  let net := c.net
+  match applyAllNJ net c.edits with
+  | none => c.after == none && c.revert == none
+  | some p =>
+      c.after == some (NetJournalCase.view p.1) &&
+        c.revert == some (NetJournalCase.view net) &&
+        (applyAllN p.1 p.2.reverse).map NetJournalCase.view == some (NetJournalCase.view net)
+
+/-- Rust 侧跑出来的多层撤销用例。 -/
+def netJournalCases : List NetJournalCase := [
+  { name := "net_journal_two_layers",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    edits := [(0, .trit 0 0 .neg), (1, .trit 0 1 .pos)],
+    after := some [([.neg, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .pos], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+  { name := "net_journal_same_cell",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    edits := [(1, .trit 0 0 .pos), (1, .trit 0 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.neg, .neg], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+  { name := "net_journal_bias",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos]), ([.pos, .neg], [.neg])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+  { name := "net_journal_layer_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    edits := [(2, .trit 0 0 .pos)],
+    after := none, revert := none },
+  { name := "net_journal_col_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    edits := [(1, .trit 0 2 .pos)],
+    after := none, revert := none },
+  { name := "net_journal_empty",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    edits := [],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] }
+]
+
+/-- 多层撤销与 Rust 一致：跨层应用与逆序撤销后整网快照逐层相同。 -/
+theorem net_journal_agree : netJournalCases.all NetJournalCase.agree = true := by decide
 
 /-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
 输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
