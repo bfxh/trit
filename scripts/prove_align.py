@@ -315,7 +315,16 @@ def main() -> int:
             print("prove 锚点：本机没有 lake/lean，跳过 Lean 侧（CI 的 lean job 会跑）")
             return 0
         lean_dir = ROOT / "lean"
-        build = run([lake, "build", "TritFormal.ProveCert", "TritFormal.ModNCert"], lean_dir)
+        build = run(
+            [
+                lake,
+                "build",
+                "TritFormal.ProveCert",
+                "TritFormal.ModNCert",
+                "TritFormal.WitnessCert",
+            ],
+            lean_dir,
+        )
         if build.returncode != 0:
             sys.stderr.write(build.stdout)
             sys.stderr.write(build.stderr)
