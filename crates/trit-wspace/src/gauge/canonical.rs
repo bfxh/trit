@@ -1395,7 +1395,6 @@ mod tests {
                             assert!(layer >= current_layer);
                             if layer > current_layer {
                                 current_layer = layer;
-                                phase = 0;
                                 last_scale_row = None;
                             }
                             phase = 2;

@@ -524,3 +524,35 @@ impl fmt::Display for GaugeRule {
         }
     }
 }
+
+#[cfg(test)]
+mod normalize_tests {
+    use super::*;
+
+    #[test]
+    fn normalize_sorts_hidden_rows_and_flips_first_nonzero() {
+        // `normalize_rules` 的排序/取反正确性目前没有 Lean 排序证明，这里用
+        // oracle 测试锚定：隐藏层按 `row_key` 升序，且首个非零不再是 Neg。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 2], &[3, 4, 4, 2]] {
+            for seed in 0u64..4 {
+                let net = Net::random(shape, seed).unwrap();
+                let normalized = normalize(&net).unwrap();
+                for layer in 0..normalized.depth().saturating_sub(1) {
+                    let l = normalized.layer(layer).unwrap();
+                    for row in 0..l.rows().saturating_sub(1) {
+                        assert!(
+                            row_key(l, row) <= row_key(l, row + 1),
+                            "{shape:?} seed {seed} layer {layer}: 第 {row} 行键大于下一行"
+                        );
+                    }
+                    for row in 0..l.rows() {
+                        assert!(
+                            !matches!(first_nonzero(l, row), Some(Trit::Neg)),
+                            "{shape:?} seed {seed} layer {layer} row {row}: 首个非零仍为 Neg"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

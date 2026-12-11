@@ -1170,8 +1170,10 @@ Rust 形状规则表代入递归定理。
 范围区分：scale 均匀性对 `swaps` 的具体内容不敏感，定理对任意
 `swaps : Nat → List Nat` 成立，Rust 冒泡 pass 的真实换位序列无需在 Lean
 里重新生成也自动被覆盖。边界转为**行序规范形**：`row_key` 的字典序比较与
-冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行按 `row_key` 升序”。
-Rust `normalize_rules_are_blocked_by_layer_and_phase` 锚定规则表的逐层分块
+冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行按 `row_key` 升序”；
+Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
+该性质（隐藏层行键升序、首个非零不再为 Neg）。Rust
+`normalize_rules_are_blocked_by_layer_and_phase` 锚定规则表的逐层分块
 顺序（每层先 scale，再取反，最后换位；输出层只有 scale），对应
 `normalizeRuleListRows` 的拼接形状；`first_nonzero` 的取反选择与规则形状
 已经建模。Rust
