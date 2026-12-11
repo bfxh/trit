@@ -589,7 +589,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `WspPatch.lean` 覆盖（整批越界 ⇒ `none`，不存在半改状态）；撤销面由 `WspJournal.lean`
   覆盖（`SetTrit` / `SetBias` 两类逐点编辑：`applyAllWJ` 正序记日志、`Journal::undo` 逆序
   写回，`applyAllWJ_revert` 证明一定逐位还原、`applyAllWJ_length` 证明日志条数等于编辑条数；
-  Rust 侧 `journalCases` 真跑 apply→undo，生成器里断言权重与偏置都回到原样）；相邻层
+  Rust 侧 `journalCases` 真跑 apply→undo，生成器里断言权重与偏置都回到原样）；多层撤销由
+  `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
+  一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）；相邻层
   `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`。
   `src/edit.rs`（`SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 的日志项）、
