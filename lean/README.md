@@ -1610,7 +1610,15 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   单条 `GaugeRule`，`applyRules_uniform` 再抬到任意规则表；
   `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。于是 normalize 的
   scale 段与其后的取反/换位规则，只要规则表中没有其他 scale 值，就不会破坏
-  均匀 1。
+  均匀 1；
+- `PrefixUniform` / `prefixUniform_swapAdjacentRowAt` /
+  `prefixUniform_negateRowAt`：逐层交错时只需“前 `k` 层已均匀”的前缀不变量；
+  第 `k` 层结构规则只改本层行与下一层列，下一层列不碰 `s`，所以
+  `pre ++ [l]` 前缀保持均匀；
+- `structuralRules_prefixUniform` / `scaleThenStructural_prefixUniform`：把
+  “本层逐行 scale 归一 + 同层结构规则”作为一个块，证块后前缀多一层且均匀
+  为 1。这正对应 Rust `normalize_rules` 的逐层交错顺序；剩余边界是把这个
+  块沿整条层表递归拼成完整规则表。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
@@ -1621,11 +1629,12 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 `unitScaleLayer`；`stateUniformScale_unitScale` 再给任意层表逐层归一后
 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 因而不再需要入口
 假设。结构规则的均匀保持已抬到 `GaugeRule` 与规则表（`gaugeRule_apply_uniform` /
-`applyRules_uniform`），但整条 `normalize_rules` 的**逐层交错规则表**尚未在
-Lean 中按 Rust 的 `first_nonzero` / `row_key` 选择过程生成；目前只证“任何只含
-`setScale ... 1`、取反与换位的规则表都保持均匀 1”。Rust
-`normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含这些规则。
-Rust 侧
+`applyRules_uniform`），并进一步证了“本层 scale 归一 + 同层结构规则”这一块
+保持前缀均匀（`scaleThenStructural_prefixUniform`）。但整条 `normalize_rules`
+的逐层交错规则表尚未在 Lean 中按 Rust 的 `first_nonzero` / `row_key` 选择过程
+生成，也还没有把上述块沿整条层表递归拼成完整规则表。Rust
+`normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
+`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。Rust 侧
 `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层
 scale 全为 1。端到端逐网相等继续由 Rust
 `five_row_state_dedup_matches_exhaustive_search` 等测试锚定。主定理均为

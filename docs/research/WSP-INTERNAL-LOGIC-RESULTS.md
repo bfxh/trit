@@ -1134,12 +1134,18 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 证取反/换位不破坏均匀 scale；`Layer.setScale_uniform` / `setScaleAt_uniform`
 证覆盖成 `q` 仍均匀为 `q`。`RulePreservesUniform` 静态化条件，
 `gaugeRule_apply_uniform` 证单条规则保持，`applyRules_uniform` 沿规则表归纳，
-`scaleRulesUpTo_preserves` 证逐行 scale 序列满足它。
+`scaleRulesUpTo_preserves` 证逐行 scale 序列满足它。逐层交错用 `PrefixUniform`
+记录“前 `k` 层已均匀”：`prefixUniform_swapAdjacentRowAt` /
+`prefixUniform_negateRowAt` 证第 `k` 层结构规则只改本层行与下一层列，下一层列
+不碰 `s`，故 `pre ++ [l]` 前缀保持均匀；`structuralRules_prefixUniform` 沿同层
+规则表归纳，`scaleThenStructural_prefixUniform` 把“本层 scale 归一 + 同层结构
+规则”合成一个块，块后前缀多一层且均匀为 1。
 边界：整条 `normalize_rules` 的逐层交错规则表尚未按 Rust 的
-`first_nonzero` / `row_key` 选择过程在 Lean 中生成；目前只证任何只含
-`setScale ... 1`、取反与换位的规则表都保持均匀 1。Rust
-`normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含这些
-规则。Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后
+`first_nonzero` / `row_key` 选择过程在 Lean 中生成，也还没有把上述块沿整条
+层表递归拼成完整规则表。Rust
+`normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
+`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。
+Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后
 每层 scale 全为 1。
 边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由
 `WSPGaugeFullKey` 尾部模型锚定；端到端逐网相等仍靠 Rust oracle 测试。

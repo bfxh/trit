@@ -1491,6 +1491,152 @@ theorem scaleRulesUpTo_preserves (layer : Nat) :
   | 0 => trivial
   | k + 1 => ⟨scaleRulesUpTo_preserves layer k, rfl⟩
 
+/-- 前 `n` 层 scale 均匀。`normalize_rules` 逐层推进时只需这个前缀不变量。 -/
+def PrefixUniform (q : Rat) (L : List Layer) (n : Nat) : Prop :=
+  ∀ l ∈ L.take n, LayerUniformScale q l
+
+theorem prefixUniform_append_cons (pre post : List Layer) (l : Layer) {q : Rat} :
+    PrefixUniform q (pre ++ l :: post) pre.length ↔
+      ∀ x ∈ pre, LayerUniformScale q x := by
+  unfold PrefixUniform
+  rw [List.take_left]
+
+theorem prefixUniform_succ_of_append (pre post : List Layer) (l : Layer) {q : Rat}
+    (hpre : PrefixUniform q (pre ++ l :: post) pre.length)
+    (hl : LayerUniformScale q l) :
+    PrefixUniform q (pre ++ l :: post) (pre.length + 1) := by
+  unfold PrefixUniform at *
+  intro x hx
+  have htake : (pre ++ l :: post).take (pre.length + 1) = pre ++ [l] := by
+    rw [List.take_append, List.take_of_length_le (by omega)]
+    simp
+  rw [htake] at hx
+  rcases List.mem_append.mp hx with hx | hx
+  · exact hpre x (by simpa [List.take_left] using hx)
+  · simp only [List.mem_singleton] at hx
+    subst x
+    exact hl
+
+/-- 一条 `swapAdjacentRow` 只改当前层与下一层列，前缀 `pre ++ [l]` 仍均匀。 -/
+theorem prefixUniform_swapAdjacentRowAt (pre post : List Layer) (l L1 : Layer)
+    (row : Nat) {q : Rat}
+    (hpre : PrefixUniform q (pre ++ l :: L1 :: post) pre.length)
+    (hl : LayerUniformScale q l) :
+    PrefixUniform q (swapAdjacentRowAt pre.length row (pre ++ l :: L1 :: post))
+      (pre.length + 1) := by
+  rw [swapAdjacentRowAt_prefix]
+  have htake : (pre ++ l.swapRowsAtAdj row :: L1.swapColsAtAdj row :: post).take
+      (pre.length + 1) = pre ++ [l.swapRowsAtAdj row] := by
+    rw [List.take_append, List.take_of_length_le (by omega)]
+    simp
+  unfold PrefixUniform at *
+  intro x hx
+  rw [htake] at hx
+  rcases List.mem_append.mp hx with hx | hx
+  · exact hpre x (by simpa [List.take_left] using hx)
+  · simp only [List.mem_singleton] at hx
+    subst x
+    exact Layer.swapRowsAtAdj_uniform row hl
+
+/-- 一条 `negateRow` 只改当前层与下一层列，前缀 `pre ++ [l]` 仍均匀。 -/
+theorem prefixUniform_negateRowAt (pre post : List Layer) (l L1 : Layer)
+    (row : Nat) {q : Rat}
+    (hpre : PrefixUniform q (pre ++ l :: L1 :: post) pre.length)
+    (hl : LayerUniformScale q l) :
+    PrefixUniform q (negateRowAt pre.length row (pre ++ l :: L1 :: post))
+      (pre.length + 1) := by
+  rw [negateRowAt_prefix]
+  have htake : (pre ++ l.negateRowAt row :: L1.negateColAt row :: post).take
+      (pre.length + 1) = pre ++ [l.negateRowAt row] := by
+    rw [List.take_append, List.take_of_length_le (by omega)]
+    simp
+  unfold PrefixUniform at *
+  intro x hx
+  rw [htake] at hx
+  rcases List.mem_append.mp hx with hx | hx
+  · exact hpre x (by simpa [List.take_left] using hx)
+  · simp only [List.mem_singleton] at hx
+    subst x
+    exact Layer.negateRowAt_uniform row hl
+
+/-- 同层结构规则表保持 `pre ++ [l]` 前缀均匀。 -/
+theorem structuralRules_prefixUniform (pre post : List Layer) (l L1 : Layer)
+    (rules : List GaugeRule) {q : Rat}
+    (hpre : PrefixUniform q (pre ++ l :: L1 :: post) pre.length)
+    (hl : LayerUniformScale q l)
+    (hrules : ∀ r ∈ rules,
+      (∃ row, r = GaugeRule.swapAdjacentRow pre.length row) ∨
+      (∃ row, r = GaugeRule.negateRow pre.length row)) :
+    PrefixUniform q
+      (applyRules rules (⟨pre ++ l :: L1 :: post⟩ : Net)).layers
+      (pre.length + 1) := by
+  induction rules generalizing l L1 post with
+  | nil =>
+      simpa [applyRules] using
+        prefixUniform_succ_of_append pre (L1 :: post) l hpre hl
+  | cons r rs ih =>
+      have hr := hrules r (by simp)
+      have hrest : ∀ x ∈ rs,
+          (∃ row, x = GaugeRule.swapAdjacentRow pre.length row) ∨
+          (∃ row, x = GaugeRule.negateRow pre.length row) := by
+        intro x hx
+        exact hrules x (by simp [hx])
+      rcases hr with ⟨row, rfl⟩ | ⟨row, rfl⟩
+      · have hnet :
+            GaugeRule.apply (GaugeRule.swapAdjacentRow pre.length row)
+              (⟨pre ++ l :: L1 :: post⟩ : Net) =
+              (⟨pre ++ l.swapRowsAtAdj row :: L1.swapColsAtAdj row :: post⟩ : Net) := by
+          simp [GaugeRule.apply, swapAdjacentRowAt_prefix]
+        simp only [applyRules, List.foldl_cons, hnet]
+        have hpre' :
+            PrefixUniform q
+              (pre ++ l.swapRowsAtAdj row :: L1.swapColsAtAdj row :: post)
+              pre.length :=
+          (prefixUniform_append_cons pre (L1.swapColsAtAdj row :: post)
+            (l.swapRowsAtAdj row)).2
+            ((prefixUniform_append_cons pre (L1 :: post) l).1 hpre)
+        refine ih (l := l.swapRowsAtAdj row) (L1 := L1.swapColsAtAdj row)
+          (post := post) hpre' (Layer.swapRowsAtAdj_uniform row hl) hrest
+      · have hnet :
+            GaugeRule.apply (GaugeRule.negateRow pre.length row)
+              (⟨pre ++ l :: L1 :: post⟩ : Net) =
+              (⟨pre ++ l.negateRowAt row :: L1.negateColAt row :: post⟩ : Net) := by
+          simp [GaugeRule.apply, negateRowAt_prefix]
+        simp only [applyRules, List.foldl_cons, hnet]
+        have hpre' :
+            PrefixUniform q
+              (pre ++ l.negateRowAt row :: L1.negateColAt row :: post)
+              pre.length :=
+          (prefixUniform_append_cons pre (L1.negateColAt row :: post)
+            (l.negateRowAt row)).2
+            ((prefixUniform_append_cons pre (L1 :: post) l).1 hpre)
+        refine ih (l := l.negateRowAt row) (L1 := L1.negateColAt row)
+          (post := post) hpre' (Layer.negateRowAt_uniform row hl) hrest
+
+/-- 当前层逐行 scale 归一后，再接同层结构规则，前缀 `pre ++ [l]` 均匀为 1。 -/
+theorem scaleThenStructural_prefixUniform (pre post : List Layer) (l L1 : Layer)
+    (rules : List GaugeRule)
+    (hpre : PrefixUniform 1 (pre ++ l :: L1 :: post) pre.length)
+    (hshape : l.s.length = l.rows)
+    (hrules : ∀ r ∈ rules,
+      (∃ row, r = GaugeRule.swapAdjacentRow pre.length row) ∨
+      (∃ row, r = GaugeRule.negateRow pre.length row)) :
+    PrefixUniform 1
+      (applyRules rules
+        ((scaleRulesUpTo pre.length l.rows).apply
+          (⟨pre ++ l :: L1 :: post⟩ : Net))).layers
+      (pre.length + 1) := by
+  have hscale : (scaleRulesUpTo pre.length l.rows).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net) =
+      (⟨pre ++ unitScaleLayer l :: L1 :: post⟩ : Net) := by
+    simpa using scaleRulesUpTo_eq_unitScale pre (L1 :: post) l hshape
+  rw [hscale]
+  have hpre' : PrefixUniform 1 (pre ++ unitScaleLayer l :: L1 :: post) pre.length :=
+    (prefixUniform_append_cons pre (L1 :: post) (unitScaleLayer l)).2
+      ((prefixUniform_append_cons pre (L1 :: post) l).1 hpre)
+  exact structuralRules_prefixUniform pre post (unitScaleLayer l) L1 rules
+    hpre' (unitScaleLayer_uniform l) hrules
+
 /-- scale 归一不改变任意输入上的前向。 -/
 theorem forwardLayers_unitScale : ∀ (L : List Layer) (x : List Trit),
     forwardLayers (L.map unitScaleLayer) x = forwardLayers L x
