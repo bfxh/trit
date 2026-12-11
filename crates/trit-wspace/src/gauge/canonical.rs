@@ -280,6 +280,10 @@ fn search(
     // `scanned = filtered + deduped + expanded`。
     stats.filtered += skipped;
     stats.scanned += layer_all;
+    // `WSPCanonicalStateSearch.keyCostTree` 把去重过滤搜索树铺成
+    // `BudgetPair.CostTree`；`scanWork_keyCostTree` / `walk_keyCostTree_contract`
+    // 证累计扫描量恰是 `scannedTotal`，且 `BudgetPair.walk` 成功当且仅当扫描预算
+    // 覆盖它（另需节点预算）。
     if stats.scanned > context.max_scan_work {
         return Err(Error::Wire(format!(
             "gauge canonicalization 最小键过滤累计扫描 {} 超过上限 {}",

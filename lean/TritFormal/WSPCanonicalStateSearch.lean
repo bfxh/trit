@@ -48,6 +48,11 @@ trit-formal / WSPCanonicalStateSearch.lean
   单节点 `扫描 = 过滤 + 去重 + 展开`，对应 Rust `stats` 的四个计数；
 - `scannedTotal` / `filteredTotal` / `dedupedTotal` / `keptTotal` /
   `scannedTotal_eq_sum`：整棵过滤搜索树上的同一守恒；
+- `keyCostTree`：把去重过滤搜索树铺成 `BudgetPair.CostTree`，内部节点扫描代价是
+  本层候选总数；
+- `scanWork_keyCostTree` / `walk_keyCostTree_contract`：`CostTree` 的累计扫描量
+  恰是 `scannedTotal`，`BudgetPair.walk` 成功当且仅当扫描预算覆盖它（另需节点
+  预算），返回值就是全部叶子键；
 - `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 单射时同余前提自动成立。
 
 剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
@@ -56,6 +61,7 @@ trit-formal / WSPCanonicalStateSearch.lean
 
 import TritFormal.WSPCanonicalLayerSearch
 import TritFormal.WSPGaugeRuleNet
+import TritFormal.WSPBudgetPair
 
 set_option autoImplicit false
 
@@ -646,6 +652,50 @@ theorem scannedTotal_eq_sum (step : σ → List (List Int × σ)) (key : σ → 
         (fun c => keptTotal step key n c.2)
         (fun c _ => scannedTotal_eq_sum step key n c.2)
       omega
+
+/-- 把去重过滤搜索树铺成带扫描代价的 `CostTree`：内部节点的扫描代价是本层候选
+    总数，子节点是去重后的保留分支。`pre` 是已拼接的前缀键。 -/
+def keyCostTree (pre : List Int) (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int) :
+    Nat → σ → BudgetPair.CostTree
+  | 0, s => .leaf (pre ++ finish s)
+  | n + 1, s =>
+      .node (step s).length
+        ((dedupBranches key (minBranches step s)).map
+          (fun c => keyCostTree (pre ++ c.1) step key finish n c.2))
+
+/-- `CostTree` 的累计扫描量恰好等于 `scannedTotal`。 -/
+theorem scanWork_keyCostTree (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int) :
+    ∀ (n : Nat) (pre : List Int) (s : σ),
+      (keyCostTree pre step key finish n s).scanWork
+        = scannedTotal step key n s := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s
+      simp [keyCostTree, scannedTotal, BudgetPair.CostTree.scanWork]
+  | succ n ihn =>
+      intro pre s
+      simp only [keyCostTree, BudgetPair.CostTree.scanWork, scannedTotal]
+      congr 1
+      induction (dedupBranches key (minBranches step s)) with
+      | nil => simp
+      | cons c cs ihcs =>
+          simp only [List.map_cons, List.sum_cons, List.foldr_cons]
+          rw [ihn (pre ++ c.1) c.2, ihcs]
+
+/-- **扫描预算契约**：`BudgetPair.walk` 在这棵树上的成功条件恰好是
+    `扫描预算 ≥ scannedTotal`（外加上界与节点预算），返回值就是全部叶子键。 -/
+theorem walk_keyCostTree_contract (pre : List Int)
+    (step : σ → List (List Int × σ)) (key : σ → List Int)
+    (finish : σ → List Int) (nodes scans : Nat) (n : Nat) (s : σ)
+    (ks : List (List Int)) :
+    BudgetPair.walk nodes scans [keyCostTree pre step key finish n s] = some ks ↔
+      ks = (keyCostTree pre step key finish n s).keys
+        ∧ (keyCostTree pre step key finish n s).visitCount ≤ nodes
+        ∧ scannedTotal step key n s ≤ scans := by
+  rw [BudgetPair.walk_contract, scanWork_keyCostTree step key finish n pre s]
 
 /-- 去重后的 `(分支键, 子状态键)` 表不含重复项。 -/
 theorem dedupBranches_pairs_nodup (key : σ → List Int) (bs : List (List Int × σ)) :

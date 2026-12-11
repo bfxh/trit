@@ -1086,7 +1086,10 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `filtered_add_deduped_add_kept` 给出单节点 `扫描 = 过滤 + 去重 + 展开` 的计数守恒
 （对应 Rust `stats.scanned` / `filtered` / `deduped` 与子节点数），
 `scannedTotal` / `filteredTotal` / `dedupedTotal` / `keptTotal` 与
-`scannedTotal_eq_sum` 把同一守恒沿过滤搜索树累加，
+`scannedTotal_eq_sum` 把同一守恒沿过滤搜索树累加，`keyCostTree` /
+`scanWork_keyCostTree` / `walk_keyCostTree_contract` 把累计扫描量接成
+`BudgetPair.CostTree` 的 `scanWork`，并证 `BudgetPair.walk` 成功当且仅当扫描预算
+覆盖 `scannedTotal`（另需节点预算），
 `keyMin?_dedupPaths_eq_layerPaths_of_injective`
 在 `key` 单射时直接消掉 `hcong`。边界：`key` 是抽象代表元，`net_key` 去重的单射性
 未证；`Net` 的 `stats` 与累计预算未进入模型。主定理为 `[propext, Quot.sound]`，
