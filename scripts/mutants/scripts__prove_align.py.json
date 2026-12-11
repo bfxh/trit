@@ -34,5 +34,23 @@
     "pkg": "scripts/prove_align.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "prove-align: 反例点坐标顺序写反",
+    "file": "scripts/prove_align.py",
+    "old": "f\"{point['x']},{point['y']},{point['z']}\",",
+    "new": "f\"{point['y']},{point['x']},{point['z']}\",",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 不接受证伪的退出码 2",
+    "file": "scripts/prove_align.py",
+    "old": "return returncode in (0, 2) and exists",
+    "new": "return returncode == 0 and exists",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
