@@ -843,8 +843,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   均匀；`structuralRules_prefixUniform` 沿同层规则表归纳，
   `scaleThenStructural_prefixUniform` 再把“本层 scale 归一 + 同层结构规则”
   合成一个块，块后前缀多一层且均匀为 1。`applyRules_append` 给递归拼接提供
-  复合律；`Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` /
-  `swapColsAdj_shaped` / `negateRowAt_shaped` 证结构规则保住 `LayerShaped`，
+  复合律；`swapAdjacentAt_length` / `swapAdjacentRowAt_length` /
+  `negateRowAt_length` / `setScaleAt_length` / `GaugeRule.apply_layers_length` /
+  `applyRules_layers_length` 证规则不改层数，给递归的 `take/drop` 算术提供依据。
+  `Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` / `swapColsAdj_shaped` /
+  `negateRowAt_shaped` 证结构规则保住 `LayerShaped`，
   `swapAdjacentAt_shaped` / `swapAdjacentRowAt_shaped` / `negateRowAt_shaped`
   再抬到 `StateShaped`，`structuralRules_shaped` 证同层结构规则表整体保形状。
   剩余边界是把这个块沿整条层表递归拼成完整规则表，并按 Rust 的

@@ -1620,6 +1620,10 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   为 1。这正对应 Rust `normalize_rules` 的逐层交错顺序；剩余边界是把这个
   块沿整条层表递归拼成完整规则表；
 - `applyRules_append`：规则表拼接对应函数复合，给递归拼接提供代数律；
+- `swapAdjacentAt_length` / `swapAdjacentRowAt_length` / `negateRowAt_length` /
+  `setScaleAt_length` / `GaugeRule.apply_layers_length` /
+  `applyRules_layers_length`：结构规则与 scale 规则都不改层数，给递归时
+  `take/drop` 的层数算术提供依据；
 - `Layer.swapRowsAdj_shaped` / `Layer.swapRowsAtAdj_shaped` /
   `Layer.swapColsAdj_shaped` / `Layer.negateRowAt_shaped`：结构规则保住
   `LayerShaped`；`swapAdjacentAt_shaped` / `swapAdjacentRowAt_shaped` /

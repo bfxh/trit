@@ -1141,6 +1141,9 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 均匀；`structuralRules_prefixUniform` 沿同层规则表归纳，
 `scaleThenStructural_prefixUniform` 把“本层 scale 归一 + 同层结构规则”合成
 一个块，块后前缀多一层且均匀为 1。`applyRules_append` 给递归拼接提供复合律；
+`swapAdjacentAt_length` / `swapAdjacentRowAt_length` / `negateRowAt_length` /
+`setScaleAt_length` / `GaugeRule.apply_layers_length` /
+`applyRules_layers_length` 证规则不改层数，给递归的 `take/drop` 算术提供依据；
 `Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` / `swapColsAdj_shaped` /
 `negateRowAt_shaped` 证结构规则保住 `LayerShaped`，`swapAdjacentAt_shaped` /
 `swapAdjacentRowAt_shaped` / `negateRowAt_shaped` 再抬到 `StateShaped`，

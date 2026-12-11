@@ -1447,6 +1447,64 @@ theorem setScaleAt_uniform (ls : List Layer) (layer row : Nat) {q : Rat}
           · exact h _ (by simp)
           · exact ih layer (fun y hy => h y (by simp [hy])) x hx
 
+/-- 层表级换位不改层数。 -/
+theorem swapAdjacentAt_length (k : Nat) (L : List Layer) :
+    (swapAdjacentAt k L).length = L.length := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons l1 rest => rfl
+  | succ k ih =>
+      cases L with
+      | nil => rfl
+      | cons l rest => simp [swapAdjacentAt_succ_cons, ih]
+
+/-- 层表级指定行换位不改层数。 -/
+theorem swapAdjacentRowAt_length (k row : Nat) (L : List Layer) :
+    (swapAdjacentRowAt k row L).length = L.length := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons l1 rest => rfl
+  | succ k ih =>
+      cases L with
+      | nil => rfl
+      | cons l rest => simp [swapAdjacentRowAt_succ_cons, ih]
+
+/-- 层表级整行取反不改层数。 -/
+theorem negateRowAt_length (k row : Nat) (L : List Layer) :
+    (negateRowAt k row L).length = L.length := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons l1 rest => rfl
+  | succ k ih =>
+      cases L with
+      | nil => rfl
+      | cons l rest => simp [negateRowAt_succ_cons, ih]
+
+/-- 改 scale 不改层数。 -/
+theorem setScaleAt_length (L : List Layer) (layer row : Nat) (value : Rat) :
+    (setScaleAt L layer row value).length = L.length := by
+  induction L generalizing layer with
+  | nil => rfl
+  | cons l ls ih =>
+      cases layer with
+      | zero => rfl
+      | succ layer => simp [setScaleAt, ih]
+
 /-- 一条规则保持“所有层 scale 都等于 `q`”的静态条件。 -/
 def RulePreservesUniform (q : Rat) : GaugeRule → Prop
   | .nop => True
@@ -1487,6 +1545,31 @@ theorem applyRules_append (first second : List GaugeRule) (n : Net) :
   | cons r rs ih =>
       simp only [List.cons_append, applyRules, List.foldl_cons]
       exact ih (r.apply n)
+
+/-- 任意 `GaugeRule` 不改层数。 -/
+theorem GaugeRule.apply_layers_length (r : GaugeRule) (n : Net) :
+    (r.apply n).layers.length = n.layers.length := by
+  induction r generalizing n with
+  | nop => rfl
+  | swapAdjacent k =>
+      simp [GaugeRule.apply, swapAdjacentAt_length]
+  | swapAdjacentRow k row =>
+      simp [GaugeRule.apply, swapAdjacentRowAt_length]
+  | negateRow k row =>
+      simp [GaugeRule.apply, negateRowAt_length]
+  | setScale k row value =>
+      simp [GaugeRule.apply, setScaleAt_length]
+  | seq first second ihFirst ihSecond =>
+      simp [GaugeRule.apply, ihFirst, ihSecond]
+
+/-- 任意规则表不改层数。 -/
+theorem applyRules_layers_length (rules : List GaugeRule) (n : Net) :
+    (applyRules rules n).layers.length = n.layers.length := by
+  induction rules generalizing n with
+  | nil => rfl
+  | cons r rs ih =>
+      change (applyRules rs (r.apply n)).layers.length = n.layers.length
+      rw [ih, GaugeRule.apply_layers_length]
 
 theorem applyRules_uniform {q : Rat} :
     ∀ (rules : List GaugeRule) {n : Net},
