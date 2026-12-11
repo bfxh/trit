@@ -934,9 +934,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   保持任意输入上的前向输出。Rust
   `normalize_rules_check_before_apply_on_evolving_net` 逐条在 evolving scratch
   上先 `check` 再 `apply`，并断言整串执行后前向不变。
-  边界是**逐块**安全：整条递归 `normalizeRuleListRows` 的安全还需把相邻层
-  `Shape` 沿 `take/drop` 传下去；`Safe` 也不是 Rust `GaugeRule::check` 的逐位
-  等价。这些定理仍只有
+  边界：逐层块已闭合到 `scaleThenStruct_safeL_stackShaped`（先 scale、再任意
+  有界结构表，整体 `RulesSafeL` 且保持 `StackShaped`）；整条递归
+  `normalizeRuleListRows` 的安全仍差显式携带当前层 / 下一层、并证明结构块只改
+  这两层而尾部 `rest` 原样保留，才能把归纳推进到 `k+1`；`Safe` 也不是 Rust
+  `GaugeRule::check` 的逐位等价。这些定理仍只有
   `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement 仍未证。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件

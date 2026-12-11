@@ -1210,13 +1210,26 @@ normalize 侧的两类块也补了安全：
   取反规则表安全；
 - `fold_negate_shape` / `applyNegs_rows`：取反折叠保持 `Shape`，且不改行数；
 - `structuralRulesFor_safeL`：一层的“取反 + 任意有界相邻换位”结构块整体安全；
+- `StackShaped`：整栈“每层 `LayerShaped` + 每对相邻层 `Shape`”的不变量；
+  `stackShaped_swapPair` / `stackShaped_negatePair` 证明行换位、整行取反都在
+  任意前缀处保持它；
+- `swapRules_stackShaped` / `negRules_stackShaped` / `structuralRulesFor_stackShaped`：
+  整段换位、取反、完整结构块保持 `StackShaped`；
+- `scaleRulesUpTo_stackShaped` / `scaleRulesUpTo_stackShaped_single`：逐行 scale
+  归一在“有下一层”与“最后一层”两种情形下都保持 `StackShaped`；
+- `structRules_safeL_stackShaped`：任意只含行换位 / 行取反、且行下标有界的
+  结构规则表，既整体 `RulesSafeL` 又保持 `StackShaped`；
+- `scaleThenStruct_safeL_stackShaped`：把“先 scale、再任意有界结构表”合成
+  一层完整的 `RulesSafeL + StackShaped` 结论；
 - `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq`：scale 块与结构块
   分别保持任意输入上的前向输出。
 - Rust `normalize_rules_check_before_apply_on_evolving_net` 逐条在 evolving
   scratch 上先 `check` 再 `apply`，并断言整串执行后前向不变。
 
-边界：这些是**逐块**安全；整条递归 `normalizeRuleListRows` 的安全还需要把
-相邻层的 `Shape` 沿 `take/drop` 传下去，尚未合入。`Safe` 是 Lean 命题，不是
+边界：逐层块已经闭合到 `scaleThenStruct_safeL_stackShaped`；整条递归
+`normalizeRuleListRows` 的 `RulesSafeL` 还需要在归纳里显式携带“当前层 / 下一层”
+并证明结构块只改这两层、尾部 `rest` 原样保留，才能把 `StackShaped` 与行数
+等式接到下一层 `k+1`，尚未合入。`Safe` 是 Lean 命题，不是
 Rust `GaugeRule::check` 的逐位等价；`Shape` 只覆盖行长条件，不覆盖 `scale` 的
 f32 位模式、`bias_f32`、`resid`；端到端 `canonicalize` refinement 仍未证。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
@@ -1669,7 +1682,18 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 - `structuralRuleTable`：按层表逐层取 `structuralRulesFor`，最后一层不取；
   `structuralRuleTable_allowed` 证整张逐层规则表满足递归定理的前提；
 - `normalizeRuleListRows_stateUniform_rustShape`：把上述 Rust 形状的结构规则表
-  直接代入递归定理，得任意形状良好的层表经该表归一后整栈 scale 均为 1。
+  直接代入递归定理，得任意形状良好的层表经该表归一后整栈 scale 均为 1；
+- `StackShaped`：递归安全所需的整栈不变量，逐层 `LayerShaped` 加每对相邻层
+  `Shape`；`stackShaped_swapPair` / `stackShaped_negatePair` 在任意前缀处保持它，
+  `swapRules_stackShaped` / `negRules_stackShaped` / `structuralRulesFor_stackShaped`
+  把保持性抬到整段结构块；
+- `scaleRulesUpTo_stackShaped` / `scaleRulesUpTo_stackShaped_single`：逐行 scale
+  归一在“有下一层”与“最后一层”两种情形下都保持 `StackShaped`；
+- `structRules_safeL_stackShaped`：任意只含行换位 / 行取反、且行下标有界的
+  结构规则表，既整体 `RulesSafeL` 又保持 `StackShaped`；
+- `scaleThenStruct_safeL_stackShaped`：把“先 scale、再任意有界结构表”合成
+  单层完整的 `RulesSafeL + StackShaped` 结论，递归规则表只差把这条单层结论
+  沿层表归纳下去。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
@@ -1687,6 +1711,11 @@ Rust 的“逐行取反 + 相邻行换位”规则形状接上，`normalizeRuleL
 直接覆盖这一类规则表。这里有一个关键的范围区分：**scale 均匀性对
 `swaps` 的具体内容不敏感**，定理对任意 `swaps : Nat → List Nat` 成立，因此
 Rust 冒泡 pass 产出的真实换位序列无需在 Lean 里重新生成，也自动被覆盖。
+安全侧现在已从“逐块”推进到“单层 scale + 任意有界结构表”
+（`scaleThenStruct_safeL_stackShaped`），并证明整栈 `StackShaped` 在这些
+块下保持；整条递归 `normalizeRuleListRows` 的 `RulesSafeL` 仍差最后一步：
+归纳时显式携带当前层 / 下一层，并证明结构块只改这两层、尾部 `rest` 原样保留，
+才能把 `StackShaped` 与行数等式接到下一层。
 真正尚未闭合的是**行序规范形**：`rowKey` 与 `SortedRowKeys` 已在 Lean 里
 定义（`rowKey_length_eq` 给界内行长 = `cols + 1`），但 `row_key` 的字典序
 比较与冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行满足

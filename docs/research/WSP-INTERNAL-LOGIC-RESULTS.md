@@ -1236,8 +1236,11 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq` 再给两块各自保持
 任意输入上的前向输出。Rust `normalize_rules_check_before_apply_on_evolving_net`
 逐条在 evolving scratch 上先 `check` 再 `apply`，并断言整串执行后前向不变。
-边界是逐块安全：整条递归 `normalizeRuleListRows` 的安全还需把相邻层 `Shape`
-沿 `take/drop` 传下去；`Safe` 也不是 Rust `GaugeRule::check` 的逐位等价。
+边界：逐层块已闭合到 `scaleThenStruct_safeL_stackShaped`（先 scale、再任意
+有界结构表，整体 `RulesSafeL` 且保持 `StackShaped`）；整条递归
+`normalizeRuleListRows` 的安全仍差显式携带当前层 / 下一层、并证明结构块只改
+这两层而尾部 `rest` 原样保留，才能把归纳推进到 `k+1`；`Safe` 也不是
+Rust `GaugeRule::check` 的逐位等价。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
