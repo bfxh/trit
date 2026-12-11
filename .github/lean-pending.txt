@@ -12,10 +12,8 @@
 # 清单条目同样要命中 tracked 文件；改 WSP 不触发任何证明，这是已知缺口，不是绿。
 
 crates/trit-wspace/src/net.rs
-crates/trit-wspace/src/trit.rs
 crates/trit-wspace/src/edit.rs
 crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/**
-crates/trit-wspace/examples/lean_vectors.rs

@@ -22,6 +22,7 @@ crates/trit-core/examples/lean_tables.rs
 
 # 对齐器、完整性闸与作用域本身：改它们等于改证明口径
 scripts/lean_align.py
+scripts/wsp_lean_align.py
 scripts/lean_axioms.py
 scripts/lean_native_decide_baseline.json
 scripts/lean_scope.py
@@ -40,3 +41,8 @@ crates/trit-cli/src/prove/zcheck.rs
 crates/trit-cli/src/prove/int/**
 crates/trit-cli/src/prove/modn/**
 scripts/prove_align.py
+
+# trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）与
+# Rust Patch 实跑向量（WspVectors.lean，由 examples/lean_vectors.rs 生成）
+crates/trit-wspace/src/trit.rs
+crates/trit-wspace/examples/lean_vectors.rs

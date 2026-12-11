@@ -2244,6 +2244,8 @@
     "crates/trit-wspace/examples/evolution/metrics.rs::type::Metrics": 0,
     "crates/trit-wspace/examples/evolution/metrics.rs::type::Rng": 0,
     "crates/trit-wspace/examples/identity_lock/main.rs::type::Rng": 0,
+    "crates/trit-wspace/examples/lean_vectors.rs::impl::LayerSpec": 0,
+    "crates/trit-wspace/examples/lean_vectors.rs::type::LayerSpec": 0,
     "crates/trit-wspace/examples/redteam_flip.rs::type::Rng": 0,
     "crates/trit-wspace/examples/redteam_probe/metrics.rs::impl::Metrics": 0,
     "crates/trit-wspace/examples/redteam_probe/metrics.rs::type::Metrics": 0,
