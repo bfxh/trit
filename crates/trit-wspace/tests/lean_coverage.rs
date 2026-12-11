@@ -14,10 +14,9 @@ enum Coverage {
 /// 覆盖归类；`match` 是穷举的，加 `Edit` 变体会在这里编译失败。
 fn coverage(edit: &Edit) -> Coverage {
     match edit {
-        Edit::SetTrit { .. } | Edit::SetBias { .. } => Coverage::Modeled,
+        Edit::SetTrit { .. } | Edit::SetBias { .. } | Edit::NegateRow { .. } => Coverage::Modeled,
         Edit::SetScale { .. }
         | Edit::SwapRows { .. }
-        | Edit::NegateRow { .. }
         | Edit::SetTile { .. }
         | Edit::FillTile { .. } => Coverage::Pending,
     }
@@ -104,7 +103,7 @@ fn every_edit_variant_is_classified() {
     }
     assert_eq!(
         pending,
-        vec!["SetScale", "SwapRows", "NegateRow", "SetTile", "FillTile"],
+        vec!["SetScale", "SwapRows", "SetTile", "FillTile"],
         "未证变体集合变了：同步 lean-pending.txt 与证明域"
     );
 }

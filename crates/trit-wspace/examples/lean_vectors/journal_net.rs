@@ -1,9 +1,7 @@
 //! 多层撤销向量段：带 `layer` 的逐点编辑，整网快照在 `Journal::undo` 后逐层还原。
-
-use trit_wspace::{Edit, Layer, Net, Patch, Trit};
-
-use super::{WEdit, b, lit, t};
+use super::{WEdit, b, lit, n, t};
 use crate::model::{LayerSpec, lean_trits};
+use trit_wspace::{Edit, Layer, Net, Patch, Trit};
 
 /// `(layer, WEdit)` → Rust 编辑。
 fn edit_at(layer: usize, e: &WEdit) -> Edit {
@@ -15,6 +13,7 @@ fn edit_at(layer: usize, e: &WEdit) -> Edit {
             to,
         },
         WEdit::Bias(row, to) => Edit::SetBias { layer, row, to },
+        WEdit::NegateRow(row) => Edit::NegateRow { layer, row },
     }
 }
 
@@ -138,6 +137,7 @@ pub fn nets(l1: &LayerSpec, l2: &LayerSpec) -> Vec<String> {
             l2,
             &[(0, b(0, Trit::Pos)), (1, b(0, Trit::Neg))],
         ),
+        case("net_journal_negate", l1, l2, &[(0, n(1)), (1, n(0))]),
         case("net_journal_layer_oob", l1, l2, &[(2, t(0, 0, Trit::Pos))]),
         case("net_journal_col_oob", l1, l2, &[(1, t(0, 2, Trit::Pos))]),
         case("net_journal_empty", l1, l2, &[]),
