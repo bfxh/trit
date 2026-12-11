@@ -56,8 +56,8 @@ def load_pending(root: pathlib.Path) -> list[str]:
         text = path.read_text(encoding="utf-8")
     except OSError:
         return []
-    return [line.strip() for line in text.splitlines()
-            if line.strip() and not line.strip().startswith("#")]
+    rows = [line.strip() for line in text.splitlines()]
+    return [row for row in rows if row and not row.startswith("#")]
 
 
 def glob_regex(pattern: str) -> re.Pattern[str]:
