@@ -1,0 +1,266 @@
+import TritFormal.WSPCanonicalStateSearch
+
+namespace TritFormal
+namespace WSP
+namespace CanonicalKey
+
+open TritFormal.WSP.GaugeSearch.StateSearch
+open TritFormal.WSP.GaugeChoice
+
+/-! ## 1. 行主序权重键的单射性 -/
+
+/-- 三值行编码单射。 -/
+theorem map_toInt_inj : ∀ {a b : List Trit},
+    a.map Trit.toInt = b.map Trit.toInt → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp at h
+  | _ :: _, [], h => by simp at h
+  | a :: as, b :: bs, h => by
+      simp only [List.map_cons, List.cons.injEq] at h
+      obtain ⟨ha, htail⟩ := h
+      rw [Trit.toInt_inj a b ha, map_toInt_inj htail]
+
+/-- 各行等长时，行长之和 = 行数 × 行长。 -/
+theorem sum_map_length_eq_length_mul : ∀ (w : List (List Trit)) (c : Nat),
+    (∀ r ∈ w, r.length = c) → (w.map List.length).sum = w.length * c
+  | [], _, _ => by simp
+  | r :: rs, c, h => by
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      rw [h r (by simp),
+        sum_map_length_eq_length_mul rs c (fun x hx => h x (by simp [hx]))]
+      rw [Nat.succ_mul]
+      omega
+
+/-- `weightKey` 在“行数相同、每行等宽”的层上单射。 -/
+theorem weightKey_inj_aux : ∀ (w1 w2 : List (List Trit)) (c : Nat),
+    (∀ r ∈ w1, r.length = c) →
+    (∀ r ∈ w2, r.length = c) →
+    w1.length = w2.length →
+    weightKey w1 = weightKey w2 → w1 = w2
+  | [], w2, _, _, _, hlen, _ => by
+      have hw2 : w2 = [] := List.eq_nil_of_length_eq_zero (by simpa using hlen.symm)
+      subst hw2
+      rfl
+  | r1 :: rest1, w2, c, h1, h2, hlen, h => by
+      cases w2 with
+      | nil => simp at hlen
+      | cons r2 rest2 =>
+          simp only [weightKey] at h
+          have hr1 : r1.length = c := h1 r1 (by simp)
+          have hr2 : r2.length = c := h2 r2 (by simp)
+          have hlenmap : (r1.map Trit.toInt).length = (r2.map Trit.toInt).length := by
+            simp [hr1, hr2]
+          obtain ⟨hr, hrest⟩ := List.append_inj h hlenmap
+          have hw : r1 = r2 := map_toInt_inj hr
+          subst hw
+          have hlen_rest : rest1.length = rest2.length := by simpa using hlen
+          have hrest_eq : rest1 = rest2 :=
+            weightKey_inj_aux rest1 rest2 c
+              (fun r hr => h1 r (by simp [hr]))
+              (fun r hr => h2 r (by simp [hr]))
+              hlen_rest hrest
+          rw [hrest_eq]
+
+/-! ## 2. 层键骨架的单射性 -/
+
+/-- 形状合法的两层，`layerKey` 相等时 `rows` / `cols` / `w` / `b` 全部相等。
+    `layerKey` 不含 `s`，所以这一条只覆盖骨架字段。 -/
+theorem layerKey_inj_of_shaped {l1 l2 : Layer}
+    (h1 : LayerShaped l1) (h2 : LayerShaped l2)
+    (h : layerKey l1 = layerKey l2) :
+    l1.rows = l2.rows ∧ l1.cols = l2.cols ∧ l1.w = l2.w ∧ l1.b = l2.b := by
+  simp only [layerKey, List.cons.injEq] at h
+  obtain ⟨hrowsI, hcolsI, hrest⟩ := h
+  have hrows : l1.rows = l2.rows := by omega
+  have hcols : l1.cols = l2.cols := by omega
+  have hwlen1 : (weightKey l1.w).length = l1.rows * l1.cols := by
+    rw [weightKey_length, sum_map_length_eq_length_mul l1.w l1.cols h1.2.2.1, h1.1]
+  have hwlen2 : (weightKey l2.w).length = l2.rows * l2.cols := by
+    rw [weightKey_length, sum_map_length_eq_length_mul l2.w l2.cols h2.2.2.1, h2.1]
+  have hwlen : (weightKey l1.w).length = (weightKey l2.w).length := by
+    rw [hwlen1, hwlen2, hrows, hcols]
+  obtain ⟨hwk, hbmap⟩ := List.append_inj hrest hwlen
+  refine ⟨hrows, hcols, ?_, map_toInt_inj hbmap⟩
+  exact weightKey_inj_aux l1.w l2.w l1.cols h1.2.2.1
+    (fun r hr => by rw [h2.2.2.1 r hr, ← hcols])
+    (by rw [h1.1, h2.1, hrows]) hwk
+
+/-! ## 3. scale 尾部与完整层键 -/
+
+/-- 有理 scale 的 `(分子, 分母)` 编码。 -/
+def scaleKey (q : Rat) : List Int := [q.num, q.den]
+
+/-- 一串 scale 的拼接编码。 -/
+def scaleKeys (s : List Rat) : List Int := s.flatMap scaleKey
+
+theorem scaleKey_inj {q1 q2 : Rat} (h : scaleKey q1 = scaleKey q2) : q1 = q2 := by
+  simp only [scaleKey, List.cons.injEq] at h
+  obtain ⟨hnum, hden, -⟩ := h
+  exact Rat.ext hnum (Int.ofNat.inj hden)
+
+theorem scaleKey_ne_nil (q : Rat) : scaleKey q ≠ [] := by simp [scaleKey]
+
+theorem scaleKeys_inj : ∀ (s1 s2 : List Rat), scaleKeys s1 = scaleKeys s2 → s1 = s2
+  | [], [], _ => rfl
+  | [], q :: qs, h => by
+      have hq : scaleKey q = [] := by
+        have hh := h
+        simp [scaleKeys] at hh
+        exact hh.1
+      exact absurd hq (scaleKey_ne_nil q)
+  | q :: qs, [], h => by
+      have hq : scaleKey q = [] := by
+        have hh := h
+        simp [scaleKeys] at hh
+        exact hh.1
+      exact absurd hq (scaleKey_ne_nil q)
+  | q1 :: qs1, q2 :: qs2, h => by
+      simp only [scaleKeys, List.flatMap_cons] at h
+      have hlen : (scaleKey q1).length = (scaleKey q2).length := by simp [scaleKey]
+      obtain ⟨hq, htail⟩ := List.append_inj h hlen
+      rw [scaleKey_inj hq, scaleKeys_inj qs1 qs2 htail]
+
+theorem scaleKeys_length : ∀ s : List Rat, (scaleKeys s).length = 2 * s.length
+  | [] => rfl
+  | q :: qs => by
+      simp only [scaleKeys, List.flatMap_cons, List.length_append, List.length_cons]
+      change 2 + (scaleKeys qs).length = 2 * (qs.length + 1)
+      rw [scaleKeys_length qs]
+      omega
+
+/-- 与 Rust `layer_key` 同序的完整层键：骨架后接 scale 的分子/分母。 -/
+def fullLayerKey (l : Layer) : List Int := layerKey l ++ scaleKeys l.s
+
+/-- 形状合法、且 `s` 与行数等长时，完整层键长度只由 `rows` / `cols` 决定。 -/
+theorem layerKey_length_closed (l : Layer) (h : LayerShaped l) :
+    (layerKey l).length = 2 + l.rows * l.cols + l.rows := by
+  rw [layerKey_length, sum_map_length_eq_length_mul l.w l.cols h.2.2.1, h.1, h.2.1]
+
+theorem fullLayerKey_length_closed (l : Layer) (h : LayerShaped l)
+    (hs : l.s.length = l.rows) :
+    (fullLayerKey l).length = 2 + l.rows * l.cols + 3 * l.rows := by
+  rw [fullLayerKey, List.length_append, layerKey_length_closed l h, scaleKeys_length, hs]
+  omega
+
+/-- 形状合法且 `s` 与行数等长时，完整层键相等即整层相等。 -/
+theorem fullLayerKey_inj_of_shaped {l1 l2 : Layer}
+    (h1 : LayerShaped l1) (h2 : LayerShaped l2)
+    (hs1 : l1.s.length = l1.rows) (hs2 : l2.s.length = l2.rows)
+    (h : fullLayerKey l1 = fullLayerKey l2) : l1 = l2 := by
+  have h0 := h
+  simp only [fullLayerKey, layerKey, List.cons_append, List.cons.injEq] at h
+  obtain ⟨hrowsI, hcolsI, -⟩ := h
+  have hrows : l1.rows = l2.rows := by omega
+  have hcols : l1.cols = l2.cols := by omega
+  have hlen1 := layerKey_length_closed l1 h1
+  have hlen2 := layerKey_length_closed l2 h2
+  have hlen : (layerKey l1).length = (layerKey l2).length := by
+    rw [hlen1, hlen2, hrows, hcols]
+  change layerKey l1 ++ scaleKeys l1.s = layerKey l2 ++ scaleKeys l2.s at h0
+  obtain ⟨hkey, hscale⟩ := List.append_inj h0 hlen
+  obtain ⟨hr, hc, hw, hb⟩ := layerKey_inj_of_shaped h1 h2 hkey
+  have hss : l1.s = l2.s := scaleKeys_inj l1.s l2.s hscale
+  rcases l1 with ⟨r1, c1, w1, b1, s1⟩
+  rcases l2 with ⟨r2, c2, w2, b2, s2⟩
+  simp_all
+
+/-! ## 4. 整网键与单射性 -/
+
+/-- 整网键：逐层完整层键的拼接，对应 Rust `net_key`。 -/
+def netKey (L : List Layer) : List Int := concatKeys (L.map fullLayerKey)
+
+theorem netKey_nil : netKey [] = [] := rfl
+
+theorem netKey_cons (l : Layer) (ls : List Layer) :
+    netKey (l :: ls) = fullLayerKey l ++ netKey ls := rfl
+
+theorem fullLayerKey_ne_nil (l : Layer) : fullLayerKey l ≠ [] := by
+  simp [fullLayerKey, layerKey]
+
+/-- **整网键单射**：在形状合法的层栈上，`netKey` 相等即层栈相等。 -/
+theorem netKey_inj_of_state_shaped : ∀ (L1 L2 : List Layer),
+    StateShaped L1 → StateShaped L2 → netKey L1 = netKey L2 → L1 = L2
+  | [], L2, _, _, h => by
+      cases L2 with
+      | nil => rfl
+      | cons l ls =>
+          have hne : netKey (l :: ls) ≠ [] := by
+            simp [netKey_cons, fullLayerKey_ne_nil]
+          exact absurd h.symm (by simpa [netKey_nil] using hne)
+  | l1 :: ls1, L2, h1, h2, h => by
+      cases L2 with
+      | nil =>
+          have hne : netKey (l1 :: ls1) ≠ [] := by
+            simp [netKey_cons, fullLayerKey_ne_nil]
+          exact absurd h (by simpa [netKey_nil] using hne)
+      | cons l2 ls2 =>
+          have h0 : fullLayerKey l1 ++ netKey ls1 = fullLayerKey l2 ++ netKey ls2 := by
+            simpa [netKey_cons] using h
+          have hhead := h0
+          simp only [fullLayerKey, layerKey, List.append_assoc, List.cons_append,
+            List.cons.injEq] at hhead
+          obtain ⟨hrowsI, hcolsI, -⟩ := hhead
+          have hrows : l1.rows = l2.rows := by omega
+          have hcols : l1.cols = l2.cols := by omega
+          have hsl1 : l1.s.length = l1.rows := (h1 l1 (by simp)).2.2.2
+          have hsl2 : l2.s.length = l2.rows := (h2 l2 (by simp)).2.2.2
+          have hlen1 := fullLayerKey_length_closed l1 (h1 l1 (by simp)) hsl1
+          have hlen2 := fullLayerKey_length_closed l2 (h2 l2 (by simp)) hsl2
+          have hlen : (fullLayerKey l1).length = (fullLayerKey l2).length := by
+            rw [hlen1, hlen2, hrows, hcols]
+          obtain ⟨hkey, htail⟩ := List.append_inj h0 hlen
+          have hl : l1 = l2 := fullLayerKey_inj_of_shaped
+            (h1 l1 (by simp)) (h2 l2 (by simp)) hsl1 hsl2 hkey
+          subst hl
+          have hls : ls1 = ls2 :=
+            netKey_inj_of_state_shaped ls1 ls2
+              (fun l hl => h1 l (by simp [hl]))
+              (fun l hl => h2 l (by simp [hl])) htail
+          rw [hls]
+
+/-! ## 5. 接回 `search`：`netKey` 去重与有界预算 -/
+
+/-- **`net_key` 去重不改变过滤搜索的最小键**：在真实层栈上，把 Rust `net_key`
+    当作兄弟去重的键，去重后的 `keyMin?` 与去重前相同。形状不变量由
+    `layerBranches_child_shaped` 沿搜索树保持，`netKey_inj_of_state_shaped`
+    提供键相等 ⇒ 状态相等。 -/
+theorem layerBranches_dedup_min_eq {n : Nat} {L : List Layer}
+    (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
+    keyMin? ((dedupPathsFrom layerBranches netKey layerFinish n L).map concatKeys)
+      = keyMin? ((layerPathsFrom layerBranches layerFinish n L).map concatKeys) := by
+  exact keyMin?_dedupPaths_eq_layerPaths_of_injective_inv
+    (Inv := StateShaped)
+    (fun t ht c hc => layerBranches_child_shaped ht hc)
+    (fun t ht t' ht' h => netKey_inj_of_state_shaped t t' ht ht' h)
+    hshape (live_layerBranches n L hlen hshape)
+
+/-- **有界 `walk` 返回的最小键 = 过滤搜索的最小键**：扫描/节点预算足够时，
+    `keyCostTree` 上的 `walk` 返回值与 `layerBranches` 去重过滤搜索同最小键。 -/
+theorem layerBranches_walk_min {nodes scans n : Nat} {L : List Layer}
+    {ks : List (List Int)}
+    (hwalk : BudgetPair.walk nodes scans
+      [keyCostTree [] layerBranches netKey layerFinish n L] = some ks)
+    (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
+    keyMin? ks = keyMin? ((layerPathsFrom layerBranches layerFinish n L).map concatKeys) := by
+  rw [walk_keyCostTree_keys layerBranches netKey layerFinish hwalk,
+    layerBranches_dedup_min_eq hlen hshape]
+
+/-- **端到端有界精确性**：预算足够时，`keyCostTree` 上 `walk` 返回的最小键
+    等于全候选路径（`pathsFrom`，即逐层所有 signed permutation 的全枚举）的
+    最小键。这把 Rust `search` 的“过滤 + 去重 + 预算截断”与 `brute_force`
+    的 oracle 接在同一个 `keyMin?` 上。 -/
+theorem layerBranches_walk_min_all {nodes scans n : Nat} {L : List Layer}
+    {ks : List (List Int)}
+    (hwalk : BudgetPair.walk nodes scans
+      [keyCostTree [] layerBranches netKey layerFinish n L] = some ks)
+    (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
+    keyMin? ks = keyMin? ((pathsFrom layerBranches layerFinish n L).map concatKeys) := by
+  rw [layerBranches_walk_min hwalk hlen hshape, layerBranches_min_eq hlen hshape]
+
+end CanonicalKey
+end WSP
+end TritFormal
+
+
+
+

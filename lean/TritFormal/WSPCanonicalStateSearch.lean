@@ -972,6 +972,131 @@ theorem keyMin?_dedupPaths_eq_layerPaths_of_injective
   refine keyMin?_dedupPaths_eq_layerPaths (fun t t' h => ?_) hlive
   rw [hinj t t' h]
 
+/-- 带可达不变量的去重覆盖：只需在 `Inv` 状态上假设键相等蕴含子树相同。 -/
+theorem exists_dedupPath_value_eq_inv {Inv : σ → Prop}
+    {step : σ → List (List Int × σ)} {key : σ → List Int} {finish : σ → List Int}
+    (hpres : ∀ t, Inv t → ∀ c ∈ step t, Inv c.2)
+    (hcong : ∀ t, Inv t → ∀ t', Inv t' → key t = key t' →
+      ∀ {m : Nat} {p : List (List Int)},
+        p ∈ layerPathsFrom step finish m t ↔
+          p ∈ layerPathsFrom step finish m t') :
+    ∀ {n : Nat} {s : σ} {p : List (List Int)},
+      Inv s → p ∈ layerPathsFrom step finish n s →
+        ∃ q ∈ dedupPathsFrom step key finish n s,
+          concatKeys q = concatKeys p := by
+  intro n
+  induction n with
+  | zero =>
+      intro s p hinv hp
+      simp [layerPathsFrom] at hp
+      subst hp
+      exact ⟨[finish s], by simp [dedupPathsFrom], rfl⟩
+  | succ n ih =>
+      intro s p hinv hp
+      rw [mem_layerPathsFrom_succ] at hp
+      obtain ⟨c, hc, q, hq, rfl⟩ := hp
+      obtain ⟨c', hc', hbr, hkey⟩ := exists_mem_dedupBranches (minBranches step s) hc
+      have hc'inv : Inv c'.2 := hpres s hinv c'
+        (minBranches_subset (dedupBranches_subset (minBranches step s) hc'))
+      have hcinv : Inv c.2 := hpres s hinv c (minBranches_subset hc)
+      have hq' : q ∈ layerPathsFrom step finish n c'.2 :=
+        (hcong c'.2 hc'inv c.2 hcinv hkey).mpr hq
+      obtain ⟨q', hq'mem, hq'val⟩ := ih hc'inv hq'
+      refine ⟨c'.1 :: q',
+        mem_dedupPathsFrom_succ.mpr ⟨c', hc', q', hq'mem, rfl⟩, ?_⟩
+      simp only [concatKeys, hbr, hq'val]
+
+/-- 带可达不变量的“兄弟去重不改变最小键”。 -/
+theorem keyMin?_dedupPaths_eq_layerPaths_inv {Inv : σ → Prop}
+    {step : σ → List (List Int × σ)} {key : σ → List Int} {finish : σ → List Int}
+    (hpres : ∀ t, Inv t → ∀ c ∈ step t, Inv c.2)
+    (hcong : ∀ t, Inv t → ∀ t', Inv t' → key t = key t' →
+      ∀ {m : Nat} {p : List (List Int)},
+        p ∈ layerPathsFrom step finish m t ↔
+          p ∈ layerPathsFrom step finish m t')
+    {n : Nat} {s : σ} (hinv : Inv s) (hlive : Live step n s) :
+    keyMin? ((dedupPathsFrom step key finish n s).map concatKeys)
+      = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  have hLne : layerPathsFrom step finish n s ≠ [] := live_layerPathsFrom hlive
+  obtain ⟨pL0, hpL0⟩ := List.exists_mem_of_ne_nil _ hLne
+  obtain ⟨q0, hq0, _⟩ := exists_dedupPath_value_eq_inv hpres hcong hinv hpL0
+  have hDne : dedupPathsFrom step key finish n s ≠ [] := by
+    intro hnil
+    rw [hnil] at hq0
+    simp at hq0
+  have hDmap : (dedupPathsFrom step key finish n s).map concatKeys ≠ [] := by
+    cases h : dedupPathsFrom step key finish n s with
+    | nil => exact absurd h hDne
+    | cons p ps => simp
+  have hLmap : (layerPathsFrom step finish n s).map concatKeys ≠ [] := by
+    cases h : layerPathsFrom step finish n s with
+    | nil => exact absurd h hLne
+    | cons p ps => simp
+  obtain ⟨mD, hmD⟩ := keyMin?_some_of_ne_nil hDmap
+  obtain ⟨mL, hmL⟩ := keyMin?_some_of_ne_nil hLmap
+  obtain ⟨pD, hpD, hpDm⟩ := List.mem_map.mp (keyMin?_mem hmD)
+  have hanti1 : ¬ KeyLt mD mL := by
+    have hlow := keyMin?_isLowerBound hmL (concatKeys pD)
+      (List.mem_map.mpr
+        ⟨pD, dedupPathsFrom_subset_layerPaths hpD, rfl⟩)
+    simpa [hpDm] using hlow
+  obtain ⟨pL, hpL, hpLm⟩ := List.mem_map.mp (keyMin?_mem hmL)
+  obtain ⟨qD, hqD, hqDval⟩ := exists_dedupPath_value_eq_inv hpres hcong hinv hpL
+  have hanti2 : ¬ KeyLt mL mD := by
+    have hlow := keyMin?_isLowerBound hmD (concatKeys qD)
+      (List.mem_map.mpr ⟨qD, hqD, rfl⟩)
+    simpa [hqDval, hpLm] using hlow
+  have heq : mD = mL := by
+    rcases KeyLt.trichotomy_total mD mL with h | h | h
+    · exact absurd h hanti1
+    · exact h
+    · exact absurd h hanti2
+  rw [hmD, hmL, heq]
+
+/-- 带不变量的单射版本：`key` 只需在 `Inv` 状态之间单射。 -/
+theorem keyMin?_dedupPaths_eq_layerPaths_of_injective_inv {Inv : σ → Prop}
+    {step : σ → List (List Int × σ)} {key : σ → List Int} {finish : σ → List Int}
+    (hpres : ∀ t, Inv t → ∀ c ∈ step t, Inv c.2)
+    (hinj : ∀ t, Inv t → ∀ t', Inv t' → key t = key t' → t = t')
+    {n : Nat} {s : σ} (hinv : Inv s) (hlive : Live step n s) :
+    keyMin? ((dedupPathsFrom step key finish n s).map concatKeys)
+      = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  refine keyMin?_dedupPaths_eq_layerPaths_inv hpres (fun t ht t' ht' h => ?_) hinv hlive
+  rw [hinj t ht t' ht' h]
+
+/-- **预算不足即报错**：`walk` 返回 `none` 当且仅当至少一条预算没覆盖树的总量。 -/
+theorem walk_none_iff {nodes scans : Nat} {t : BudgetPair.CostTree} :
+    BudgetPair.walk nodes scans [t] = none ↔
+      ¬ (t.visitCount ≤ nodes ∧ t.scanWork ≤ scans) := by
+  constructor
+  · intro hnone hb
+    obtain ⟨ks, hsome⟩ := BudgetPair.walk_complete nodes [t] scans
+      (by simpa [BudgetPair.stackNodes] using hb.1)
+      (by simpa [BudgetPair.stackScan] using hb.2)
+    rw [hnone] at hsome
+    simp at hsome
+  · intro hbad
+    cases hw : BudgetPair.walk nodes scans [t] with
+    | none => rfl
+    | some ks =>
+        have hb := BudgetPair.walk_contract.mp hw
+        exact absurd ⟨hb.2.1, hb.2.2⟩ hbad
+
+/-- **扫描树预算不足即报错**：`walk` 在 `keyCostTree` 上返回 `none` 当且仅当
+    节点预算没覆盖 `visitCount`，或扫描预算没覆盖 `scannedTotal`。 -/
+theorem walk_keyCostTree_none_iff (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int)
+    {nodes scans : Nat} {n : Nat} {s : σ} :
+    BudgetPair.walk nodes scans [keyCostTree [] step key finish n s] = none ↔
+      ¬ ((keyCostTree [] step key finish n s).visitCount ≤ nodes ∧
+          scannedTotal step key n s ≤ scans) := by
+  rw [walk_none_iff]
+  constructor
+  · rintro h ⟨hn, hs⟩
+    exact h ⟨hn, by rwa [scanWork_keyCostTree]⟩
+  · rintro h ⟨hn, hs⟩
+    exact h ⟨hn, by rwa [← scanWork_keyCostTree]⟩
+
 /-- **有界搜索的最小键**：扫描/节点预算足够时，`BudgetPair.walk` 返回的键表
     与去重过滤搜索的最小键相同（在同余前提 `hcong` 下）。 -/
 theorem walk_keyCostTree_min (step : σ → List (List Int × σ))
@@ -1052,10 +1177,10 @@ theorem layerBranches_uniform_of_shape {l L1 : Layer} {post : List Layer}
 
 /-! ## 形状不变量：把 `Live` 与分支键等长从真实层形状推出来 -/
 
-/-- 单层形状：权重行数、偏置行数都等于 `rows`，每行宽度等于 `cols`。 -/
+/-- 单层形状：权重行数、偏置行数、`s` 长度都等于 `rows`，每行宽度等于 `cols`。 -/
 def LayerShaped (l : Layer) : Prop :=
   l.w.length = l.rows ∧ l.b.length = l.rows ∧
-    ∀ row ∈ l.w, row.length = l.cols
+    (∀ row ∈ l.w, row.length = l.cols) ∧ l.s.length = l.rows
 
 /-- 整个层栈的形状：每一层都形状合法。 -/
 def StateShaped (L : List Layer) : Prop := ∀ l ∈ L, LayerShaped l
@@ -1063,8 +1188,8 @@ def StateShaped (L : List Layer) : Prop := ∀ l ∈ L, LayerShaped l
 /-- 列换位保住层形状。 -/
 theorem Layer.swapColsAtAdj_shaped (l : Layer) (i : Nat) :
     LayerShaped l → LayerShaped (l.swapColsAtAdj i) := by
-  rintro ⟨hw, hb, hrow⟩
-  refine ⟨?_, ?_, ?_⟩
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · show (l.w.map (fun row => swapTwoAt i row)).length = l.rows
     simp [hw]
   · exact hb
@@ -1073,12 +1198,13 @@ theorem Layer.swapColsAtAdj_shaped (l : Layer) (i : Nat) :
     obtain ⟨r, hr, rfl⟩ := hmem
     rw [swapTwoAt_length]
     exact hrow r hr
+  · simpa [Layer.swapColsAtAdj] using hs
 
 /-- 列取反保住层形状。 -/
 theorem Layer.negateColAt_shaped (l : Layer) (i : Nat) :
     LayerShaped l → LayerShaped (l.negateColAt i) := by
-  rintro ⟨hw, hb, hrow⟩
-  refine ⟨?_, ?_, ?_⟩
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · show (l.w.map (fun row => row.set i ((row.getD i .Unknown).neg))).length = l.rows
     simp [hw]
   · exact hb
@@ -1087,6 +1213,7 @@ theorem Layer.negateColAt_shaped (l : Layer) (i : Nat) :
     obtain ⟨r, hr, rfl⟩ := hmem
     rw [List.length_set]
     exact hrow r hr
+  · simpa [Layer.negateColAt] using hs
 
 /-- 整串列换位保住层形状。 -/
 theorem Layer.applyColSwaps_shaped (l : Layer) :
@@ -1108,8 +1235,8 @@ theorem Layer.applyColNegs_shaped (l : Layer) :
 theorem candidateLayer_shaped {l : Layer} {i : Nat}
     (hi : i < candidateCount l) (h : LayerShaped l) :
     LayerShaped (candidateLayer l i) := by
-  rcases h with ⟨hw, hb, hrow⟩
-  refine ⟨?_, ?_, ?_⟩
+  rcases h with ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact signedLayer_w_length l
       (fun r => (candidatePerm l.rows i).getD r 0)
       (fun r => (candidateSigns l.rows i).getD r false)
@@ -1125,6 +1252,7 @@ theorem candidateLayer_shaped {l : Layer} {i : Nat}
       (p := fun r => (candidatePerm l.rows i).getD r 0)
       (signs := fun r => (candidateSigns l.rows i).getD r false) hp hrow row hmem
     exact hrow'
+  · simp [candidateLayer, signedLayer]
 
 /-- 下一层的列动作保住层形状。 -/
 theorem candidateNextLayer_shaped {l L1 : Layer} {i : Nat}
@@ -1169,7 +1297,7 @@ theorem layerBranches_uniform_of_state {t : List Layer} (ht : StateShaped t) :
       | cons L1 post =>
           intro c hc c' hc'
           exact layerBranches_uniform_of_shape (l := l) (L1 := L1) (post := post)
-            (ht l (by simp)).1 (ht l (by simp)).2.1 (ht l (by simp)).2.2 c hc c' hc'
+            (ht l (by simp)).1 (ht l (by simp)).2.1 (ht l (by simp)).2.2.1 c hc c' hc'
 
 /-- **形状合法且有足够层数时，`layerBranches` 是活的**。 -/
 theorem live_layerBranches : ∀ (n : Nat) (L : List Layer),

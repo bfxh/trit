@@ -283,9 +283,10 @@ fn search(
     // `WSPCanonicalStateSearch.keyCostTree` 把去重过滤搜索树铺成
     // `BudgetPair.CostTree`；`scanWork_keyCostTree` / `walk_keyCostTree_contract`
     // 证累计扫描量恰是 `scannedTotal`，且 `BudgetPair.walk` 成功当且仅当扫描预算
-    // 覆盖它（另需节点预算）。`keys_keyCostTree` 证树叶键表恰是去重路径的拼接键，
-    // `walk_keyCostTree_min` / `exists_walk_keyCostTree_min` 证预算足够时返回的
-    // `keyMin?` 仍是过滤搜索的最小键。
+    // 覆盖它（另需节点预算）。`walk_keyCostTree_none_iff` 是失败侧契约：预算不足
+    // 恰好返回 `none`，不会静默回退。`keys_keyCostTree` 证树叶键表恰是去重路径的
+    // 拼接键，`walk_keyCostTree_min` / `layerBranches_walk_min_all` 证预算足够时
+    // 返回的 `keyMin?` 仍是过滤搜索、乃至全候选路径的最小键。
     if stats.scanned > context.max_scan_work {
         return Err(Error::Wire(format!(
             "gauge canonicalization 最小键过滤累计扫描 {} 超过上限 {}",
@@ -309,9 +310,10 @@ fn search(
             // `(分支键, 子状态键)` 保留第一次出现的兄弟去重；
             // `exists_mem_dedupBranches` 证被去掉的分支都有同键保留分支，
             // `keyMin?_dedupPaths_eq_layerPaths` 在“键相等 ⇒ 子树相同”的 `hcong`
-            // 下证去重不改变最小键；`keyMin?_dedupPaths_eq_layerPaths_of_injective`
-            // 把它进一步降到“`net_key` 单射”。这里 `net_key` 的全字段序列化正是
-            // 该前提的 Rust 锚点。
+            // 下证去重不改变最小键。`WSPCanonicalNetKey.netKey_inj_of_state_shaped`
+            // 证形状合法的层栈上 `net_key` 相等即层栈相等，
+            // `layerBranches_dedup_min_eq` 据此把 `hcong` 彻底消掉：Rust `net_key`
+            // 去重不改变过滤搜索的最小键。
             if !seen.insert(net_key(&transformed)) {
                 stats.deduped += 1;
                 path.truncate(path.len() - rules.len());

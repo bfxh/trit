@@ -37,6 +37,7 @@ import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPCanonicalPrefix
 import TritFormal.WSPCanonicalLayerSearch
 import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet

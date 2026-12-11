@@ -793,8 +793,22 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   路径的拼接键，`walk_keyCostTree_min` / `exists_walk_keyCostTree_min` 进一步证
   预算足够时返回的 `keyMin?` 仍是过滤搜索的最小键，
   `keyMin?_dedupPaths_eq_layerPaths_of_injective` 在 `key` 单射时直接消掉 `hcong`。
-  边界：`key` 是抽象代表元，`net_key` 去重的单射性未证；`Net` 的 `stats` 与累计
-  预算未进入模型。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+  边界：`key` 是抽象代表元，这一段只给抽象层结论；真实 `net_key` 的单射见下段。
+  `Net` 的 `stats` 与累计预算未进入模型。主定理为 `[propext, Quot.sound]`，无
+  `Classical.choice`。
+
+  `WSPCanonicalNetKey` 补上 `net_key` 单射：`map_toInt_inj` /
+  `weightKey_inj_aux` 证行主序权重键在等宽行上单射，`layerKey_inj_of_shaped` 证
+  形状合法的两层骨架键相等即 `rows`/`cols`/`w`/`b` 相等，`scaleKeys_inj` 证
+  `s` 的分子/分母编码单射，`fullLayerKey_inj_of_shaped` 与
+  `netKey_inj_of_state_shaped` 把单射抬到完整层键与整网键。
+  `layerBranches_dedup_min_eq` 据此消掉 `hcong`，证 `net_key` 去重不改变过滤
+  搜索最小键；`walk_keyCostTree_none_iff` 证预算不足恰好 `none`，
+  `layerBranches_walk_min_all` 证有界 `walk` 的最小键等于全候选路径最小键。
+  边界：`netKey` 只覆盖 Lean `Layer` 的字段，`bias_f32` / 残差仍由
+  `WSPGaugeFullKey` 尾部模型锚定；含 scale 尾的整网键与骨架键的序一致性未证，
+  端到端逐网相等仍靠 Rust oracle 测试。主定理为 `[propext, Quot.sound]`，无
+  `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
