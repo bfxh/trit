@@ -36,6 +36,10 @@ trit-formal / WSPCanonicalStateSearch.lean
   `keyMin?_dedupPaths_eq_layerPaths`：同余前提下去重不改变最小键；
 - `dedupBranches_ne_nil` / `live_dedupPathsFrom`：去重不会把非空分支表或活状态
   的路径表剪空；
+- `dedupBranches_length_le` / `dedupBranches_length_add_dropped`：去重不增长度，
+  长度差就是 `stats.deduped` 在该层跳过的分支数；
+- `dedupBranches_pairs_nodup` / `mem_pair_dedupBranches`：去重后的
+  `(分支键, 子状态键)` 表无重复，且成员集合与输入完全相同；
 - `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 单射时同余前提自动成立。
 
 剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
@@ -503,6 +507,69 @@ decreasing_by
   simp
   have := removePair_length_le key (b0.1, key b0.2) rest
   omega
+
+/-- 去重不增加长度：`bs.length - dedupBranches.length` 就是 Rust `stats.deduped`
+    在这一层跳过的分支数。 -/
+theorem dedupBranches_length_le (key : σ → List Int) (bs : List (List Int × σ)) :
+    (dedupBranches key bs).length ≤ bs.length := by
+  match bs with
+  | [] => simp [dedupBranches]
+  | b0 :: rest =>
+      rw [dedupBranches]
+      simp only [List.length_cons]
+      have h1 := dedupBranches_length_le key (removePair key (b0.1, key b0.2) rest)
+      have h2 := removePair_length_le key (b0.1, key b0.2) rest
+      omega
+termination_by bs.length
+decreasing_by
+  simp
+  have := removePair_length_le key (b0.1, key b0.2) rest
+  omega
+
+/-- 跳过的分支数恰好是长度差。 -/
+theorem dedupBranches_length_add_dropped (key : σ → List Int)
+    (bs : List (List Int × σ)) :
+    (dedupBranches key bs).length
+        + (bs.length - (dedupBranches key bs).length) = bs.length :=
+  Nat.add_sub_of_le (dedupBranches_length_le key bs)
+
+/-- 去重后的 `(分支键, 子状态键)` 表不含重复项。 -/
+theorem dedupBranches_pairs_nodup (key : σ → List Int) (bs : List (List Int × σ)) :
+    ((dedupBranches key bs).map (fun b => (b.1, key b.2))).Nodup := by
+  match bs with
+  | [] => simp [dedupBranches]
+  | b0 :: rest =>
+      rw [dedupBranches]
+      simp only [List.map_cons, List.nodup_cons]
+      constructor
+      · intro hmem
+        obtain ⟨b', hb', hpair⟩ := List.mem_map.mp hmem
+        have hb'bs :=
+          dedupBranches_subset (removePair key (b0.1, key b0.2) rest) hb'
+        exact (mem_removePair.mp hb'bs).2 hpair
+      · exact dedupBranches_pairs_nodup key (removePair key (b0.1, key b0.2) rest)
+termination_by bs.length
+decreasing_by
+  simp
+  have := removePair_length_le key (b0.1, key b0.2) rest
+  omega
+
+/-- 去重恰好保留 `bs` 中出现的 `(分支键, 子状态键)` 集合：成员关系双向保持。 -/
+theorem mem_pair_dedupBranches {key : σ → List Int}
+    {bs : List (List Int × σ)} {b : List Int × σ} :
+    (b.1, key b.2) ∈ (dedupBranches key bs).map (fun x => (x.1, key x.2)) ↔
+      (b.1, key b.2) ∈ bs.map (fun x => (x.1, key x.2)) := by
+  constructor
+  · intro hmem
+    obtain ⟨b', hb', hpair⟩ := List.mem_map.mp hmem
+    exact List.mem_map.mpr
+      ⟨b', dedupBranches_subset bs hb', hpair⟩
+  · intro hmem
+    obtain ⟨b', hb', hpair⟩ := List.mem_map.mp hmem
+    obtain ⟨b'', hb'', hfst, hsnd⟩ := exists_mem_dedupBranches bs hb'
+    refine List.mem_map.mpr ⟨b'', hb'', ?_⟩
+    rw [← hpair, hfst, hsnd]
+
 /-- 每步只走去重后的 `minBranches` 的路径。 -/
 def dedupPathsFrom (step : σ → List (List Int × σ)) (key : σ → List Int)
     (finish : σ → List Int) : Nat → σ → List (List (List Int))

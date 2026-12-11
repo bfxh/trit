@@ -778,6 +778,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `exists_dedupPath_value_eq` 与 `keyMin?_dedupPaths_eq_layerPaths` 在“子状态键
   相等蕴含子树路径集合相同”的同余前提（`hcong`）下证去重不改变每条路径的值与最小
   键；`dedupBranches_ne_nil` / `live_dedupPathsFrom` 证去重不剪空，
+  `dedupBranches_length_le` / `dedupBranches_length_add_dropped` 把长度差接到
+  `stats.deduped`，`dedupBranches_pairs_nodup` / `mem_pair_dedupBranches` 证去重后的
+  pair 表无重复且成员集合与输入相同，
   `keyMin?_dedupPaths_eq_layerPaths_of_injective` 在 `key` 单射时直接消掉 `hcong`。
   边界：`key` 是抽象代表元，`net_key` 去重的单射性未证；`Net` 的 `stats` 与累计
   预算未进入模型。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
