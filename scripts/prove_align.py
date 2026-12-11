@@ -5,10 +5,12 @@
 
 被比对的两侧：
 
-- Rust：`trit prove` 现写的 `kind=expansion` 证书 —— 证书里的 `certificate.lhs/rhs`
-  是它算出的展开表（键是三个槽位的指数，值是整数系数）；
-- Lean：`lake env lean --run scripts/prove_vectors.lean` —— **只从证书文本**解析，
-  用自己的多项式引擎把 `statement.lhs/rhs` 重新展开，再与证书里的表逐项比对，
+- Rust：`trit prove` 现写的两类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
+  是整数展开表（键是三个槽位的指数，值是整数系数）；`kind=modn-expansion` 的
+  `certificate.lhs` 是 `[[指数...], "系数"]` 数组（系数 base64url 6 bit 编码）；
+- Lean：`lake env lean --run scripts/prove_vectors.lean` /
+  `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
+  `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对，
   打印同一组规范形。
 
 两侧打印的行必须完全一致（路径、kind、左展开、右展开）。任何一行不同都判红：
@@ -40,6 +42,18 @@ CASES: list[tuple[str, str]] = [
     ("((x+1)*(y+1))^2", "x^2*y^2+2*x^2*y+x^2+2*x*y^2+4*x*y+2*x+y^2+2*y+1"),
 ]
 
+# 模 n 证书：证书只落左侧一张表（两侧相等），系数是 6 bit 编码；模数不小于 5，
+# 覆盖「模下相等但不是整数恒等」的典型例子（(x+1)^p ≡ x^p+1）。
+MOD_CASES: list[tuple[str, str, int]] = [
+    ("(x+1)^7", "x^7+1", 7),
+    ("(x+y)^2", "x^2+2*x*y+y^2", 5),
+    ("(x+y+z)^3", "x^3+y^3+z^3+3*x^2*y+3*x^2*z+3*x*y^2+3*x*z^2+3*y^2*z+3*y*z^2+6*x*y*z", 11),
+    ("(2*x+3)*(x+5)", "2*x^2+13*x+15", 13),
+    ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", 7),
+]
+
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
 
 def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=cwd, text=True, encoding="utf-8", capture_output=True)
@@ -63,21 +77,51 @@ def canonical(table: dict[str, str]) -> str:
     )
 
 
+def decode_coeff(text: str) -> int:
+    """证书系数：base64url 6 bit 变长编码（大端），旧证书也接受十进制整数。"""
+    if text.isdigit():
+        return int(text)
+    value = 0
+    for ch in text:
+        index = ALPHABET.find(ch)
+        if index < 0:
+            raise ValueError(f"系数编码含字母表之外的字符：{ch!r}")
+        value = value * 64 + index
+    return value
+
+
+def canonical_rows(rows: list) -> str:
+    """模 n 项表压成同一规范形：指数补 3 槽位、升序、零系数删掉。"""
+    items: list[tuple[tuple[int, ...], int]] = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 2:
+            raise ValueError(f"项表元素不是二元组：{row!r}")
+        exps = [int(e) for e in row[0]]
+        if len(exps) > 3:
+            raise ValueError(f"指数超过 3 个槽位：{exps!r}")
+        exps = exps + [0] * (3 - len(exps))
+        value = decode_coeff(str(row[1]))
+        if value == 0:
+            continue
+        items.append((tuple(exps), value))
+    items.sort(key=lambda item: item[0])
+    return ";".join(
+        ",".join(str(e) for e in exps) + ":" + str(value) for exps, value in items
+    )
+
+
 def generated_line(path: Path) -> str:
     """读一份 Rust 现写的证书，压成与 Lean 侧同形的一行。"""
     data = json.loads(path.read_text(encoding="utf-8"))
     cert = data["certificate"]
     kind = cert["kind"]
-    if kind != "expansion":
-        raise ValueError(f"{path.name} 的 kind 不是 expansion：{kind!r}")
-    return "\t".join(
-        [
-            str(path),
-            kind,
-            canonical(cert["lhs"]),
-            canonical(cert["rhs"]),
-        ]
-    )
+    if kind == "expansion":
+        return "\t".join([str(path), kind, canonical(cert["lhs"]), canonical(cert["rhs"])])
+    if kind == "modn-expansion":
+        return "\t".join(
+            [str(path), kind, str(int(cert["modulus"])), canonical_rows(cert["lhs"])]
+        )
+    raise ValueError(f"{path.name} 的 kind 不是锚点认识的种类：{kind!r}")
 
 
 def lines_of(proc: subprocess.CompletedProcess[str]) -> list[str]:
@@ -97,23 +141,36 @@ def diff(expected: list[str], actual: list[str]) -> list[str]:
     return out
 
 
-def generate(out_dir: Path) -> list[Path] | None:
-    """用真实的 `trit prove` 写出证书，返回路径；失败返回 None。"""
-    made: list[Path] = []
+def write_cert(out_dir: Path, name: str, lhs: str, rhs: str, mod_n: int | None) -> Path | None:
+    path = out_dir / name
+    cmd = ["cargo", "run", "--quiet", "--locked", "-p", "trit-cli", "--",
+           "prove", lhs, rhs, "--cert", str(path)]
+    if mod_n is not None:
+        cmd.extend(["--mod-n", str(mod_n)])
+    proc = run(cmd, ROOT)
+    if proc.returncode != 0 or not path.is_file():
+        sys.stderr.write(proc.stdout)
+        sys.stderr.write(proc.stderr)
+        sys.stderr.write(f"prove 锚点：现写证书失败（`{lhs}` ≡ `{rhs}`）\n")
+        return None
+    return path
+
+
+def generate(out_dir: Path) -> tuple[list[Path], list[Path]] | None:
+    """用真实的 `trit prove` 写出两类证书，返回（整数展开，模 n）；失败返回 None。"""
+    poly: list[Path] = []
     for index, (lhs, rhs) in enumerate(CASES, start=1):
-        path = out_dir / f"prove-{index:02d}.json"
-        proc = run(
-            ["cargo", "run", "--quiet", "--locked", "-p", "trit-cli", "--",
-             "prove", lhs, rhs, "--cert", str(path)],
-            ROOT,
-        )
-        if proc.returncode != 0 or not path.is_file():
-            sys.stderr.write(proc.stdout)
-            sys.stderr.write(proc.stderr)
-            sys.stderr.write(f"prove 锚点：现写证书失败（`{lhs}` ≡ `{rhs}`）\n")
+        made = write_cert(out_dir, f"prove-{index:02d}.json", lhs, rhs, None)
+        if made is None:
             return None
-        made.append(path)
-    return made
+        poly.append(made)
+    modn: list[Path] = []
+    for index, (lhs, rhs, mod_n) in enumerate(MOD_CASES, start=1):
+        made = write_cert(out_dir, f"modn-{index:02d}.json", lhs, rhs, mod_n)
+        if made is None:
+            return None
+        modn.append(made)
+    return poly, modn
 
 
 def self_test() -> int:
@@ -129,6 +186,13 @@ def self_test() -> int:
     check("三位槽检查", _raises(lambda: canonical({"0,2": "1"})))
     check("差异能看出来", bool(diff(["a"], ["b"])))
     check("相同则无差异", diff(["a"], ["a"]) == [])
+    check("系数 B=1", decode_coeff("B") == 1)
+    check("系数 D=3", decode_coeff("D") == 3)
+    check("系数两字符", decode_coeff("BB") == 65)
+    check("系数旧十进制", decode_coeff("13") == 13)
+    check("项表补零", canonical_rows([[["0", "2"], "B"], [[], "C"]]) == "0,0,0:2;0,2,0:1")
+    check("项表零系数删掉", canonical_rows([[["0"], "A"]]) == "")
+    check("项表槽位上限", _raises(lambda: canonical_rows([[["0", "0", "0", "0"], "B"]])))
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -154,11 +218,12 @@ def main() -> int:
         return self_test()
 
     with tempfile.TemporaryDirectory(prefix="trit-prove-align-") as tmp:
-        generated = generate(Path(tmp))
-        if generated is None:
+        made = generate(Path(tmp))
+        if made is None:
             return 1
+        poly, modn = made
         try:
-            expected = [generated_line(path) for path in generated]
+            expected = [generated_line(path) for path in poly + modn]
         except (ValueError, KeyError, json.JSONDecodeError) as err:
             sys.stderr.write(f"prove 锚点：证书结构不对：{err}\n")
             return 1
@@ -168,28 +233,37 @@ def main() -> int:
             print("prove 锚点：本机没有 lake/lean，跳过 Lean 侧（CI 的 lean job 会跑）")
             return 0
         lean_dir = ROOT / "lean"
-        build = run([lake, "build", "TritFormal.ProveCert"], lean_dir)
+        build = run([lake, "build", "TritFormal.ProveCert", "TritFormal.ModNCert"], lean_dir)
         if build.returncode != 0:
             sys.stderr.write(build.stdout)
             sys.stderr.write(build.stderr)
-            sys.stderr.write("prove 锚点：lake build TritFormal.ProveCert 失败\n")
+            sys.stderr.write("prove 锚点：lake build 失败\n")
             return 1
-        lean = run(
-            [lake, "env", "lean", "--run", "scripts/prove_vectors.lean", *map(str, generated)],
-            lean_dir,
-        )
-        if lean.returncode != 0:
-            sys.stderr.write(lean.stdout)
-            sys.stderr.write(lean.stderr)
-            sys.stderr.write("prove 锚点：Lean 侧解析或重算失败\n")
-            return 1
+        actual: list[str] = []
+        for script, paths in (
+            ("scripts/prove_vectors.lean", poly),
+            ("scripts/modn_vectors.lean", modn),
+        ):
+            lean = run(
+                [lake, "env", "lean", "--run", script, *map(str, paths)],
+                lean_dir,
+            )
+            if lean.returncode != 0:
+                sys.stderr.write(lean.stdout)
+                sys.stderr.write(lean.stderr)
+                sys.stderr.write(f"prove 锚点：Lean 侧（{script}）解析或重算失败\n")
+                return 1
+            actual.extend(lines_of(lean))
 
-        problems = diff(expected, lines_of(lean))
+        problems = diff(expected, actual)
         if problems:
             sys.stderr.write("\n".join(problems) + "\n")
-            sys.stderr.write(f"prove 锚点：{len(generated)} 份证书里两侧输出不一致\n")
+            sys.stderr.write(f"prove 锚点：{len(poly) + len(modn)} 份证书里两侧输出不一致\n")
             return 1
-    print(f"prove 锚点：{len(generated)} 份现写证书，Rust 与 Lean 逐字一致")
+    print(
+        f"prove 锚点：{len(poly)} 份整数展开 + {len(modn)} 份模 n 证书，"
+        "Rust 与 Lean 逐字一致"
+    )
     return 0
 
 
