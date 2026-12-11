@@ -43,5 +43,5 @@ pub(super) fn check(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) 
             bail!("证书里模 {} 的展开表与复算结果不一致", moduli[index]);
         }
     }
-    tail::report_proven(lhs_src, rhs_src, &moduli, certificate)
+    tail::report_proven(lhs_src, rhs_src, &moduli, value)
 }
