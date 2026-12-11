@@ -116,6 +116,7 @@
  "script/pr_hygiene.py": 1,
  "script/prep_textures.py": 0,
  "script/privacy_scan.py": 1,
+ "script/prove_align.py": 1,
  "script/publish.sh": 0,
  "script/publish_graph.py": 1,
  "script/quilt_class_sweep.py": 0,
