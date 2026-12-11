@@ -1,6 +1,7 @@
 import TritFormal.WSPCanonicalStateSearch
 import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRuleAlg
+import TritFormal.WSPGaugeRuleSafe
 
 /-!
 # 行序规范形：可执行的行键排序
@@ -340,6 +341,79 @@ theorem sortLayer_eq_self_of_sorted (l : Layer) (hshape : LayerShaped l)
   · rw [map_getD_range_of_length hb]
   · rw [map_getD_range_of_length hs]
 
+/-- 整行取反不改行数。 -/
+theorem applyNegs_rows (idxs : List Nat) (l : Layer) :
+    (l.applyNegs idxs).rows = l.rows := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih => rw [Layer.applyNegs_cons, ih]; rfl
+
+/-- 整行取反不改 `s`。 -/
+theorem applyNegs_s (idxs : List Nat) (l : Layer) :
+    (l.applyNegs idxs).s = l.s := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih => rw [Layer.applyNegs_cons, ih]; rfl
+
+/-- 均匀 scale 经排序后仍是均匀 scale。 -/
+theorem sortLayer_uniform (l : Layer) (h : LayerUniformScale 1 l) :
+    LayerUniformScale 1 (sortLayer l) := by
+  unfold LayerUniformScale at h ⊢
+  simp only [sortLayer]
+  rw [h]
+  have hmap : (fun (i : Nat) => (List.replicate l.rows (1 : Rat)).getD i 1) =
+      fun _ => (1 : Rat) := by
+    funext i
+    rw [getD_replicate]
+  rw [hmap, List.map_const', rowOrder_length]
+
+/-- 整行取反不改 `s`，所以保持均匀 scale。 -/
+theorem applyNegs_uniform (l : Layer) (rows : List Nat)
+    (h : LayerUniformScale 1 l) :
+    LayerUniformScale 1 (l.applyNegs rows) := by
+  unfold LayerUniformScale at h ⊢
+  rw [applyNegs_s, applyNegs_rows, h]
+
+/-- **整层规范化块的精确目标**：先把该层所有 scale 置 1，再取反、按
+`sortSwaps` 换位，目标层正好是 `sortLayer (unitScaleLayer l).applyNegs ...`，
+且满足行序规范形与均匀 scale。 -/
+theorem normalizeLayer_target_sorted (pre post : List Layer) (l L1 : Layer)
+    (h : LayerShaped l) :
+    (applyRules
+      ([scaleRulesUpTo pre.length l.rows] ++
+        structuralRulesFor (unitScaleLayer l) pre.length
+          (sortSwaps ((unitScaleLayer l).applyNegs
+            (negateRows (unitScaleLayer l)))))
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers[pre.length]? =
+        some (sortLayer ((unitScaleLayer l).applyNegs
+          (negateRows (unitScaleLayer l)))) ∧
+      SortedRowKeys (sortLayer ((unitScaleLayer l).applyNegs
+        (negateRows (unitScaleLayer l)))) ∧
+      LayerUniformScale 1 (sortLayer ((unitScaleLayer l).applyNegs
+        (negateRows (unitScaleLayer l)))) := by
+  have hs : l.s.length = l.rows := h.2.2.2
+  have hshape0 : LayerShaped (unitScaleLayer l) := by
+    rw [← setScalesOneLayer_eq_unitScale l hs]
+    exact GaugeRuleSafe.setScalesOneLayer_shaped l l.rows h
+  have hscale : (applyRules [scaleRulesUpTo pre.length l.rows]
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers =
+      pre ++ unitScaleLayer l :: L1 :: post := by
+    simpa [applyRules] using congrArg (fun n : Net => n.layers)
+      (scaleRulesUpTo_eq_unitScale pre (L1 :: post) l hs)
+  have hscaleNet : applyRules [scaleRulesUpTo pre.length l.rows]
+      (⟨pre ++ l :: L1 :: post⟩ : Net) =
+      (⟨pre ++ unitScaleLayer l :: L1 :: post⟩ : Net) := by
+    rw [TritFormal.WSP.Net.mk.injEq]
+    exact hscale
+  have hstruct := structuralRulesFor_target_sorted pre post (unitScaleLayer l) L1
+    pre.length rfl hshape0
+  refine ⟨?_, hstruct.2, ?_⟩
+  · rw [applyRules_append, hscaleNet]
+    exact hstruct.1
+  · apply sortLayer_uniform
+    apply applyNegs_uniform
+    exact unitScaleLayer_uniform l
+
 /-- **排序幂等**：行序规范形是排序的不动点。 -/
 theorem sortLayer_idem (l : Layer) :
     sortLayer (sortLayer l) = sortLayer l := by
@@ -363,18 +437,6 @@ theorem sortLayer_idem (l : Layer) :
     rw [hord, map_getD_range_of_length hblen]
   · simp only [sortLayer]
     rw [hord, map_getD_range_of_length hslen']
-
-/-- 均匀 scale 经排序后仍是均匀 scale。 -/
-theorem sortLayer_uniform (l : Layer) (h : LayerUniformScale 1 l) :
-    LayerUniformScale 1 (sortLayer l) := by
-  unfold LayerUniformScale at h ⊢
-  simp only [sortLayer]
-  rw [h]
-  have hmap : (fun (i : Nat) => (List.replicate l.rows (1 : Rat)).getD i 1) =
-      fun _ => (1 : Rat) := by
-    funext i
-    rw [getD_replicate]
-  rw [hmap, List.map_const', rowOrder_length]
 
 end StateSearch
 end GaugeSearch
