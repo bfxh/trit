@@ -783,7 +783,7 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 `exists_global_minimum` 证任意非空等长层栈都能构造出这样一条链（公理面
 `[propext, Quot.sound]`，无 choice）。但它仍不是 Rust `canonicalize` 的端到端
 refinement 定理：`Net` 的具体状态转移（剪枝与 incumbent 更新的控制骨架已由
-`WSPCanonicalSearch` 覆盖，前缀与层下界两条早退的子树精确性由 `WSPCanonicalPrefix` 覆盖，逐层 argmin 过滤的可执行枚举由 `WSPCanonicalLayerSearch` 覆盖，状态依赖分支由 `WSPCanonicalStateSearch` 覆盖单步 argmin，但尚未接真实 `Net`）、`layer_key` 的 f32 尾部结构（已抽成
+`WSPCanonicalSearch` 覆盖，前缀与层下界两条早退的子树精确性由 `WSPCanonicalPrefix` 覆盖，逐层 argmin 过滤的可执行枚举由 `WSPCanonicalLayerSearch` 覆盖，状态依赖分支由 `WSPCanonicalStateSearch` 覆盖单步 argmin 与保留子树全局最小（前提是存活与等长），但尚未接真实 `Net`）、`layer_key` 的 f32 尾部结构（已抽成
 `WSPGaugeFullKey`，但实际位模式转换仍未证）、`layer_choices` 的候选数到节点代价
 映射与预算截断不在模型内。任一隐藏层
 的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
@@ -1063,9 +1063,12 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `layerBranches` 的分支键是 `layerKey (candidateLayer l i)`，子状态是
 `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
 `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
-`layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。边界：这里只证单步
-argmin 保留；并列最小键可能通向不同子状态，全局最小路径仍需在并列子树之间再取
-最小；`Net`/`dedup`/`stats`/累计预算未进入模型。主定理为
+`layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。`Live` / `live_paths` /
+`live_layerPathsFrom` 证每步有分支时路径表不空；`exists_layerPath_not_lt` 证任一条
+完整路径都被某条保留路径严格更小或不被它更大；`exists_layerPath_global_min` 在
+分支键等长、完整路径整键等长时，在保留子树中再取一次最小，得到不被任何完整路径
+严格击败的保留路径，补上“并列最小键通向不同子状态”的缺口。这三个前提尚未由真实
+形状不变量自动推出；`Net`/`dedup`/`stats`/累计预算未进入模型。主定理为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，

@@ -16,11 +16,15 @@ trit-formal / WSPCanonicalStateSearch.lean
   转移：分支键是 `layerKey (candidateLayer l i)`，子状态是
   `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
 - `layerBranches_keys`：分支键表恰是 `candidateKeys l`；
-- `layerBranches_uniform_of_shape`：本层形状合法时，各分支键等长。
+- `layerBranches_uniform_of_shape`：本层形状合法时，各分支键等长；
+- `Live` / `live_paths` / `live_layerPathsFrom`：每一步都有分支时，两条路径表都
+  不会被剪空；
+- `exists_layerPath_not_lt`：非最小分支可被某条保留路径严格击败；
+- `exists_layerPath_global_min`：并列最小键通向不同子状态时，在保留子树中再取
+  一次最小，就得到不被任何完整路径严格击败的保留路径。
 
-这里只证“单步保留 argmin 分支”的精确性；状态依赖的并列最小键可能通向不同子
-状态，要得到全局最小路径还需要在并列分支的子树之间再取最小，这一步尚未形式化。
-`Net` 的 `dedup`、`stats`、累计预算也不在这个模型内。
+剩余边界：`Live`、每步分支键等长、所有完整路径整键等长这三个前提尚未由真实层的
+形状不变量自动推出；`Net` 的 `dedup`、`stats`、累计预算也不在这个模型内。
 -/
 
 import TritFormal.WSPCanonicalLayerSearch
@@ -154,6 +158,163 @@ theorem layerPathsFrom_subset_paths {step : σ → List (List Int × σ)}
       obtain ⟨c, hc, q, hq, rfl⟩ := hp
       exact mem_pathsFrom_succ.mpr
         ⟨c, minBranches_subset hc, q, ih c.2 q hq, rfl⟩
+
+/-- 从状态 `s` 出发再走 `n` 步仍至少有一条路：每一步都有分支，且每个分支的子状态
+    在剩余步数里仍活着。 -/
+def Live (step : σ → List (List Int × σ)) : Nat → σ → Prop
+  | 0, _ => True
+  | n + 1, s => step s ≠ [] ∧ ∀ c ∈ step s, Live step n c.2
+
+/-- 活状态上 `pathsFrom` 非空。 -/
+theorem live_paths {step : σ → List (List Int × σ)} {finish : σ → List Int} :
+    ∀ {n : Nat} {s : σ}, Live step n s → pathsFrom step finish n s ≠ [] := by
+  intro n
+  induction n with
+  | zero =>
+      intro s _
+      simp [pathsFrom]
+  | succ n ih =>
+      intro s hlive
+      obtain ⟨hne, hrec⟩ := hlive
+      have ⟨c, hc⟩ : ∃ c, c ∈ step s := by
+        cases h : step s with
+        | nil => exact absurd h hne
+        | cons c cs => exact ⟨c, by simp⟩
+      have hqne : pathsFrom step finish n c.2 ≠ [] := ih (hrec c hc)
+      obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ hqne
+      have hmem : c.1 :: q ∈ pathsFrom step finish (n + 1) s :=
+        mem_pathsFrom_succ.mpr ⟨c, hc, q, hq, rfl⟩
+      intro hnil
+      rw [hnil] at hmem
+      simp at hmem
+
+/-- 活状态上 `layerPathsFrom` 非空：过滤不会把路径表剪空。 -/
+theorem live_layerPathsFrom {step : σ → List (List Int × σ)}
+    {finish : σ → List Int} :
+    ∀ {n : Nat} {s : σ}, Live step n s → layerPathsFrom step finish n s ≠ [] := by
+  intro n
+  induction n with
+  | zero =>
+      intro s _
+      simp [layerPathsFrom]
+  | succ n ih =>
+      intro s hlive
+      obtain ⟨hne, hrec⟩ := hlive
+      obtain ⟨b, hb, _⟩ := minBranches_best (step := step) hne
+      have hqne : layerPathsFrom step finish n b.2 ≠ [] :=
+        ih (hrec b (minBranches_subset hb))
+      obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ hqne
+      have hmem : b.1 :: q ∈ layerPathsFrom step finish (n + 1) s :=
+        mem_layerPathsFrom_succ.mpr ⟨b, hb, q, hq, rfl⟩
+      intro hnil
+      rw [hnil] at hmem
+      simp at hmem
+
+/-- **非最小分支可被某个保留路径严格击败**：只要每步分支键等长，`pathsFrom` 中
+    任一条完整路径都被某条 `layerPathsFrom` 的路径严格更小，或至少不被它更大。
+    这是“丢弃非 argmin 分支不丢全局最小”的逐分支根据。 -/
+theorem exists_layerPath_not_lt {step : σ → List (List Int × σ)}
+    {finish : σ → List Int} :
+    ∀ {n : Nat} {s : σ} {alt : List (List Int)},
+      Live step n s →
+      (∀ t, ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length) →
+      alt ∈ pathsFrom step finish n s →
+      ∃ p ∈ layerPathsFrom step finish n s,
+        ¬ KeyLt (concatKeys alt) (concatKeys p) := by
+  intro n
+  induction n with
+  | zero =>
+      intro s alt _ _ halt
+      simp [pathsFrom] at halt
+      subst halt
+      exact ⟨[finish s], by simp [layerPathsFrom],
+        fun h => KeyLt.asymm h h⟩
+  | succ n ih =>
+      intro s alt hlive huni halt
+      rw [mem_pathsFrom_succ] at halt
+      obtain ⟨c, hc, q, hq, rfl⟩ := halt
+      obtain ⟨hne, hrec⟩ := hlive
+      have hmap : (step s).map (fun x => x.1) ≠ [] := by
+        intro hnil
+        apply hne
+        cases h : step s with
+        | nil => rfl
+        | cons d ds => simp [h] at hnil
+      obtain ⟨m, hm⟩ := keyMin?_some_of_ne_nil hmap
+      have hmem : m ∈ (step s).map (fun x => x.1) := keyMin?_mem hm
+      rcases List.mem_map.mp hmem with ⟨b, hb, hbm⟩
+      have hbmin : b ∈ minBranches step s :=
+        (mem_minBranches_of (step := step) hm).mpr ⟨hb, hbm⟩
+      by_cases hcmin : c.1 = m
+      · have hcmem : c ∈ minBranches step s :=
+          (mem_minBranches_of (step := step) hm).mpr ⟨hc, hcmin⟩
+        obtain ⟨p, hp, hnot⟩ := ih (hrec c hc) huni hq
+        refine ⟨c.1 :: p, mem_layerPathsFrom_succ.mpr ⟨c, hcmem, p, hp, rfl⟩, ?_⟩
+        intro hlt
+        have htail : KeyLt (concatKeys q) (concatKeys p) := by
+          have h' : KeyLt (c.1 ++ concatKeys q) (c.1 ++ concatKeys p) := by
+            simpa [concatKeys] using hlt
+          exact (KeyLt.append_same_left c.1).mp h'
+        exact hnot htail
+      · have hbc : b.1 ≠ c.1 := by
+          rw [hbm]
+          exact fun h => hcmin h.symm
+        have hlen : b.1.length = c.1.length := huni s b hb c hc
+        have hlt_bc : KeyLt b.1 c.1 := by
+          rcases KeyLt.trichotomy (b := c.1) (a := b.1) hlen with h | h | h
+          · exact h
+          · exact absurd h hbc
+          · exact absurd h (minBranches_min hbmin c hc)
+        have hqne : layerPathsFrom step finish n b.2 ≠ [] :=
+          live_layerPathsFrom (hrec b hb)
+        obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil _ hqne
+        refine ⟨b.1 :: p, mem_layerPathsFrom_succ.mpr ⟨b, hbmin, p, hp, rfl⟩, ?_⟩
+        have hlt : KeyLt (concatKeys (b.1 :: p)) (concatKeys (c.1 :: q)) := by
+          have h' := KeyLt.append_of_length_eq hlt_bc hlen (concatKeys p) (concatKeys q)
+          simpa [concatKeys] using h'
+        exact fun hcontra => KeyLt.asymm hlt hcontra
+
+/-- **状态依赖并列分支的全局最小**：在“每步分支键等长、所有完整路径的整键等长”
+    的前提下，`layerPathsFrom` 中存在一条路径，它不被 `pathsFrom` 中任何完整路径
+    严格击败。并列最小键通向不同子状态时，只需要在保留子树中再取一次最小。 -/
+theorem exists_layerPath_global_min {step : σ → List (List Int × σ)}
+    {finish : σ → List Int} {n : Nat} {s : σ}
+    (hlive : Live step n s)
+    (huni : ∀ t, ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length)
+    (hval : ∀ p ∈ pathsFrom step finish n s, ∀ q ∈ pathsFrom step finish n s,
+      (concatKeys p).length = (concatKeys q).length) :
+    ∃ p ∈ layerPathsFrom step finish n s,
+      ∀ alt ∈ pathsFrom step finish n s,
+        ¬ KeyLt (concatKeys alt) (concatKeys p) := by
+  have hkne : layerPathsFrom step finish n s ≠ [] := live_layerPathsFrom hlive
+  have hmapne : (layerPathsFrom step finish n s).map concatKeys ≠ [] := by
+    intro hnil
+    apply hkne
+    cases h : layerPathsFrom step finish n s with
+    | nil => rfl
+    | cons p ps =>
+        have hmem : concatKeys p ∈
+            (layerPathsFrom step finish n s).map concatKeys := by simp [h]
+        rw [hnil] at hmem
+        simp at hmem
+  obtain ⟨m, hm⟩ := keyMin?_some_of_ne_nil hmapne
+  have hmem : m ∈ (layerPathsFrom step finish n s).map concatKeys := keyMin?_mem hm
+  rcases List.mem_map.mp hmem with ⟨p0, hp0, hp0m⟩
+  refine ⟨p0, hp0, ?_⟩
+  intro alt halt hlt
+  obtain ⟨p1, hp1, hnot1⟩ := exists_layerPath_not_lt hlive huni halt
+  have hmin1 : ¬ KeyLt (concatKeys p1) (concatKeys p0) := by
+    have hlow := keyMin?_isLowerBound hm (concatKeys p1)
+      (List.mem_map.mpr ⟨p1, hp1, rfl⟩)
+    simpa [← hp0m] using hlow
+  have hlen01 : (concatKeys p0).length = (concatKeys p1).length :=
+    hval p0 (layerPathsFrom_subset_paths n s p0 hp0)
+      p1 (layerPathsFrom_subset_paths n s p1 hp1)
+  rcases KeyLt.trichotomy (b := concatKeys p1) (a := concatKeys p0) hlen01 with
+    h01 | heq | h10
+  · exact hnot1 (KeyLt.trans hlt h01)
+  · exact hnot1 (by rw [heq] at hlt; exact hlt)
+  · exact hmin1 h10
 
 end Generic
 

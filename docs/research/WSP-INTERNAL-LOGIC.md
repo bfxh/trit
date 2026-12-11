@@ -763,9 +763,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
   `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
   `layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。边界：这里只证
-  单步 argmin 保留；并列最小键可能通向不同子状态，全局最小路径仍需在并列子树
-  之间再取最小；`Net`/`dedup`/`stats`/累计预算未进入模型。主定理为
-  `[propext, Quot.sound]`，无 `Classical.choice`。
+  单步 argmin 保留；`Live` / `live_paths` / `live_layerPathsFrom` 证每步有分支时
+  路径表不空；`exists_layerPath_not_lt` 证任一条完整路径都被某条保留路径严格更小
+  或不被它更大；`exists_layerPath_global_min` 在分支键等长、完整路径整键等长时，
+  在保留子树中再取一次最小，得到不被任何完整路径严格击败的保留路径，补上“并列
+  最小键通向不同子状态”的缺口。这三个前提尚未由真实形状不变量自动推出；
+  `Net`/`dedup`/`stats`/累计预算未进入模型。主定理为 `[propext, Quot.sound]`，
+  无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是

@@ -336,9 +336,13 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `layerKey (candidateLayer l i)`，子状态取成
 `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
 `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
-`layerBranches_uniform_of_shape` 在层形状合法时证各分支键等长。这里只证单步
-保留 argmin 的精确性；并列最小键可能通向不同子状态，全局最小路径仍需在并列
-子树之间再取最小。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+`layerBranches_uniform_of_shape` 在层形状合法时证各分支键等长。
+`Live` / `live_paths` / `live_layerPathsFrom` 证每步都有分支时两条路径表不会被剪空；
+`exists_layerPath_not_lt` 证任一条完整路径都被某条保留路径严格更小，或至少不被它
+更大；`exists_layerPath_global_min` 在分支键等长、完整路径整键等长时，把
+“并列最小键通向不同子状态”的缺口补上：在保留子树中再取一次最小，就得到不被任何
+完整路径严格击败的保留路径。三个前提尚未由真实形状不变量自动推出。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
