@@ -1617,18 +1617,32 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   下一层列不碰 `s`，所以 `pre ++ [l]` 前缀保持均匀；
 - `structuralRules_prefixUniform` / `scaleThenStructural_prefixUniform`：把
   “本层逐行 scale 归一 + 同层结构规则”作为一个块，证块后前缀多一层且均匀
-  为 1。这正对应 Rust `normalize_rules` 的逐层交错顺序；剩余边界是把这个
-  块沿整条层表递归拼成完整规则表；
+  为 1。这正对应 Rust `normalize_rules` 的逐层交错顺序；
 - `applyRules_append`：规则表拼接对应函数复合，给递归拼接提供代数律；
 - `swapAdjacentAt_length` / `swapAdjacentRowAt_length` / `negateRowAt_length` /
   `setScaleAt_length` / `GaugeRule.apply_layers_length` /
   `applyRules_layers_length`：结构规则与 scale 规则都不改层数，给递归时
   `take/drop` 的层数算术提供依据；
+- `swapAdjacentAt_rows` / `swapAdjacentRowAt_rows` / `negateRowAt_rows` /
+  `setScaleAt_rows`：结构规则与 scale 规则都不改各层的 `rows` 投影；
+  `GaugeRule.apply_rows` / `applyRules_rows` 抬到任意规则表，于是递归后继层
+  的 `rows` 表与原始层表逐位相同；
 - `Layer.swapRowsAdj_shaped` / `Layer.swapRowsAtAdj_shaped` /
   `Layer.swapColsAdj_shaped` / `Layer.negateRowAt_shaped`：结构规则保住
   `LayerShaped`；`swapAdjacentAt_shaped` / `swapAdjacentRowAt_shaped` /
   `negateRowAt_shaped` 再抬到整栈 `StateShaped`，`structuralRules_shaped`
-  证同层结构规则表整体保形状，为递归时维护后缀形状准备。
+  证同层结构规则表整体保形状；`stateShaped_unitScaleAt_head` 单独覆盖
+  “只把当前层 scale 归一”后的整栈形状；
+- `normalizeRuleListRows`：只按各层 `rows` 表生成的递归规则表，每层是
+  `[scaleRulesUpTo k rows] ++ struct k`，最后一层只做 scale，结构与
+  Rust `normalize_rules` 的逐层交错一致；
+- `normalizeRuleListRows_prefixUniform`：对任意逐层结构规则表 `struct`
+  （每层只含该层的 `swapAdjacent` / `swapAdjacentRow` / `negateRow`），
+  只要入口前缀均匀且整栈形状良好，执行完整递归规则表后前缀扩到
+  `k + L.length`；证明用 `take (k+1)` / `drop (k+1)` 拆出块后的新前缀与
+  后缀，再用 `applyRules_rows` 把后缀 `rows` 表接回 `ih`；
+- `normalizeRuleListRows_stateUniform`：取空前缀与 `k = 0`，任意形状良好的
+  层表经这条递归规则表归一后，所有 scale 都是 1。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
@@ -1639,10 +1653,11 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 `unitScaleLayer`；`stateUniformScale_unitScale` 再给任意层表逐层归一后
 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 因而不再需要入口
 假设。结构规则的均匀保持已抬到 `GaugeRule` 与规则表（`gaugeRule_apply_uniform` /
-`applyRules_uniform`），并进一步证了“本层 scale 归一 + 同层结构规则”这一块
-保持前缀均匀（`scaleThenStructural_prefixUniform`）。但整条 `normalize_rules`
-的逐层交错规则表尚未在 Lean 中按 Rust 的 `first_nonzero` / `row_key` 选择过程
-生成，也还没有把上述块沿整条层表递归拼成完整规则表。Rust
+`applyRules_uniform`），递归规则表也已闭合到 `normalizeRuleListRows_stateUniform`：
+不再需要“前缀已经均匀”作为外部前提，任意形状良好的层表执行完整递归表后
+整栈 scale 均为 1。仍未闭合的是规则表的**生成**：Lean 里的 `struct k` 仍是
+参数，尚未按 Rust 的 `first_nonzero` / `row_key` 选择过程生成，也尚未证明
+该选择只产生 `swapAdjacent` / `swapAdjacentRow` / `negateRow`。Rust
 `normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。Rust 侧
 `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层

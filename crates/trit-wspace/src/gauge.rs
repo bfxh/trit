@@ -391,6 +391,11 @@ fn first_nonzero(layer: &Layer, row: usize) -> Option<Trit> {
 /// `applyRules_uniform`：`NegateRow` 与 `SwapAdjacentRow` 保持均匀 scale，
 /// 所以整张规则表不会把 scale 改回非 1 值；`canonical.rs` 的
 /// `normalize_rules_only_use_uniform_preserving_edits` 逐条检查生成表。
+/// 整条逐层交错规则表的递归拼接对应 `StateSearch.normalizeRuleListRows`；
+/// `normalizeRuleListRows_prefixUniform` 证前缀均匀沿层表推进，
+/// `normalizeRuleListRows_stateUniform` 证任意形状良好的层表执行完整表后
+/// 整栈 scale 全为 1。Lean 把每层结构规则表抽象为 `struct k`，本函数的
+/// `first_nonzero` / `row_key` 选择过程尚未形式化。
 pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
     if let Some(layer) = net.layers().iter().position(Layer::is_residual) {
         return Err(Error::Wire(format!(

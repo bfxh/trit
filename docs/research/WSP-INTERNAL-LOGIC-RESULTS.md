@@ -1143,14 +1143,25 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 一个块，块后前缀多一层且均匀为 1。`applyRules_append` 给递归拼接提供复合律；
 `swapAdjacentAt_length` / `swapAdjacentRowAt_length` / `negateRowAt_length` /
 `setScaleAt_length` / `GaugeRule.apply_layers_length` /
-`applyRules_layers_length` 证规则不改层数，给递归的 `take/drop` 算术提供依据；
+`applyRules_layers_length` 证规则不改层数；`swapAdjacentAt_rows` /
+`swapAdjacentRowAt_rows` / `negateRowAt_rows` / `setScaleAt_rows` 证规则不改
+各层 `rows`，`GaugeRule.apply_rows` / `applyRules_rows` 抬到任意规则表，
+给递归的后继层 `rows` 表提供不变量；
 `Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` / `swapColsAdj_shaped` /
 `negateRowAt_shaped` 证结构规则保住 `LayerShaped`，`swapAdjacentAt_shaped` /
 `swapAdjacentRowAt_shaped` / `negateRowAt_shaped` 再抬到 `StateShaped`，
-`structuralRules_shaped` 证同层结构规则表整体保形状。
-边界：整条 `normalize_rules` 的逐层交错规则表尚未按 Rust 的
-`first_nonzero` / `row_key` 选择过程在 Lean 中生成，也还没有把上述块沿整条
-层表递归拼成完整规则表。Rust
+`structuralRules_shaped` 证同层结构规则表整体保形状；
+`stateShaped_unitScaleAt_head` 单独覆盖当前层 scale 归一后的整栈形状。
+`normalizeRuleListRows` 按各层 `rows` 表递归生成 `[scaleRulesUpTo k rows] ++
+struct k`，最后一层只做 scale；`normalizeRuleListRows_prefixUniform` 对任意
+逐层结构规则表把前缀均匀从 `k` 推到 `k + L.length`，递归步用
+`take (k+1)` / `drop (k+1)` 拆出新前缀与后缀，并用 `applyRules_rows` 把后缀
+`rows` 表接回 `ih`。取空前缀、`k = 0` 得
+`normalizeRuleListRows_stateUniform`：任意形状良好的层表经完整递归表归一后
+整栈 scale 全为 1。
+边界：规则表的**生成**尚未按 Rust 的 `first_nonzero` / `row_key` 选择过程在
+Lean 中建模，`struct k` 仍是参数，也尚未证明该选择只产生
+`swapAdjacent` / `swapAdjacentRow` / `negateRow`。Rust
 `normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。
 Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后

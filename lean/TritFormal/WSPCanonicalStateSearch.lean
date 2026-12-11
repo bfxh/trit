@@ -1571,6 +1571,87 @@ theorem applyRules_layers_length (rules : List GaugeRule) (n : Net) :
       change (applyRules rs (r.apply n)).layers.length = n.layers.length
       rw [ih, GaugeRule.apply_layers_length]
 
+/-- 层表级换位不改各层的 `rows` 投影。 -/
+theorem swapAdjacentAt_rows (k : Nat) (L : List Layer) :
+    (swapAdjacentAt k L).map (fun l => l.rows) = L.map (fun l => l.rows) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons l1 rest => rfl
+  | succ k ih =>
+      cases L with
+      | nil => rfl
+      | cons l rest => simp [swapAdjacentAt_succ_cons, ih]
+
+/-- 层表级指定行换位不改 `rows` 投影。 -/
+theorem swapAdjacentRowAt_rows (k row : Nat) (L : List Layer) :
+    (swapAdjacentRowAt k row L).map (fun l => l.rows) = L.map (fun l => l.rows) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons l1 rest => rfl
+  | succ k ih =>
+      cases L with
+      | nil => rfl
+      | cons l rest => simp [swapAdjacentRowAt_succ_cons, ih]
+
+/-- 层表级整行取反不改 `rows` 投影。 -/
+theorem negateRowAt_rows (k row : Nat) (L : List Layer) :
+    (negateRowAt k row L).map (fun l => l.rows) = L.map (fun l => l.rows) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons l1 rest => rfl
+  | succ k ih =>
+      cases L with
+      | nil => rfl
+      | cons l rest => simp [negateRowAt_succ_cons, ih]
+
+/-- 改 scale 不改 `rows` 投影。 -/
+theorem setScaleAt_rows (L : List Layer) (layer row : Nat) (value : Rat) :
+    (setScaleAt L layer row value).map (fun l => l.rows) = L.map (fun l => l.rows) := by
+  induction L generalizing layer with
+  | nil => rfl
+  | cons l ls ih =>
+      cases layer with
+      | zero => rfl
+      | succ layer => simp [setScaleAt, ih]
+
+/-- 任意 gauge 规则都不改各层的 `rows` 投影。 -/
+theorem GaugeRule.apply_rows (r : GaugeRule) (n : Net) :
+    (r.apply n).layers.map (fun l => l.rows) = n.layers.map (fun l => l.rows) := by
+  induction r generalizing n with
+  | nop => rfl
+  | swapAdjacent k => simp [GaugeRule.apply, swapAdjacentAt_rows]
+  | swapAdjacentRow k row => simp [GaugeRule.apply, swapAdjacentRowAt_rows]
+  | negateRow k row => simp [GaugeRule.apply, negateRowAt_rows]
+  | setScale k row value => simp [GaugeRule.apply, setScaleAt_rows]
+  | seq first second ihFirst ihSecond =>
+      simp [GaugeRule.apply, ihFirst, ihSecond]
+
+/-- 任意规则表都不改各层的 `rows` 投影。 -/
+theorem applyRules_rows (rules : List GaugeRule) (n : Net) :
+    (applyRules rules n).layers.map (fun l => l.rows) =
+      n.layers.map (fun l => l.rows) := by
+  induction rules generalizing n with
+  | nil => rfl
+  | cons r rs ih =>
+      change (applyRules rs (r.apply n)).layers.map (fun l => l.rows) =
+        n.layers.map (fun l => l.rows)
+      rw [ih, GaugeRule.apply_rows]
+
 theorem applyRules_uniform {q : Rat} :
     ∀ (rules : List GaugeRule) {n : Net},
       (∀ r ∈ rules, RulePreservesUniform q r) →
@@ -2789,6 +2870,234 @@ theorem layerBranches_min_eq {n : Nat} {L : List Layer}
     (live_layerBranches n L hlen hshape)
     (fun t ht c hc c' hc' => layerBranches_uniform_of_state ht c hc c' hc')
 
+
+def normalizeRuleListRows (struct : Nat → List GaugeRule) :
+    List Nat → Nat → List GaugeRule
+  | [], _ => []
+  | [rows], k => [scaleRulesUpTo k rows]
+  | rows :: rows1 :: rest, k =>
+      [scaleRulesUpTo k rows] ++ struct k ++
+        normalizeRuleListRows struct (rows1 :: rest) (k + 1)
+
+/-- 把首层单独 scale 成 1 仍保持整栈形状。 -/
+theorem stateShaped_unitScaleAt_head (pre restL : List Layer) (l x : Layer) :
+    StateShaped (pre ++ l :: x :: restL) →
+    StateShaped (pre ++ unitScaleLayer l :: x :: restL) := by
+  intro h y hy
+  rcases List.mem_append.mp hy with hy | hy
+  · exact h y (by simp [hy])
+  · simp only [List.mem_cons] at hy
+    rcases hy with rfl | rfl | hy
+    · exact unitScaleLayer_shaped l (h l (by simp))
+    · exact h y (by simp)
+    · exact h y (by simp [hy])
+
+theorem normalizeRuleListRows_prefixUniform
+    (struct : Nat → List GaugeRule)
+    (hstruct : ∀ k r, r ∈ struct k →
+      r = GaugeRule.swapAdjacent k ∨
+      (∃ row, r = GaugeRule.swapAdjacentRow k row) ∨
+      (∃ row, r = GaugeRule.negateRow k row)) :
+    ∀ (rowsList : List Nat) (L : List Layer) (pre : List Layer) (k : Nat),
+      rowsList = L.map (fun l => l.rows) →
+      pre.length = k →
+      PrefixUniform 1 (pre ++ L) k →
+      StateShaped (pre ++ L) →
+      PrefixUniform 1
+        (applyRules (normalizeRuleListRows struct rowsList k)
+          (⟨pre ++ L⟩ : Net)).layers
+        (k + L.length) := by
+  intro rowsList
+  induction rowsList with
+  | nil =>
+      intro L pre k hrows hlen hpre hstate
+      cases L with
+      | nil =>
+          simpa [normalizeRuleListRows, applyRules] using hpre
+      | cons l rest =>
+          simp at hrows
+  | cons rows rest ih =>
+      cases rest with
+      | nil =>
+          intro L pre k hrows hlen hpre hstate
+          cases L with
+          | nil => simp at hrows
+          | cons l restL =>
+              cases restL with
+              | nil =>
+                  simp only [List.map_cons, List.map_nil,
+                    List.cons.injEq, and_true] at hrows
+                  subst rows
+                  have hlshape : l.s.length = l.rows :=
+                    (hstate l (by simp)).2.2.2
+                  have hscale := scaleRulesUpTo_apply_prefix pre [] l l.rows
+                  rw [hlen] at hscale
+                  change PrefixUniform 1
+                    ((scaleRulesUpTo k l.rows).apply
+                      (⟨pre ++ [l]⟩ : Net)).layers (k + 1)
+                  rw [hscale]
+                  have hpre' : PrefixUniform 1
+                      (pre ++ [setScalesOneLayer l l.rows]) pre.length :=
+                    (prefixUniform_append_cons pre [] (setScalesOneLayer l l.rows)).2
+                      ((prefixUniform_append_cons pre [] l).1
+                        (by simpa [← hlen] using hpre))
+                  have := prefixUniform_succ_of_append pre []
+                    (setScalesOneLayer l l.rows) hpre'
+                    (setScalesOneLayer_uniform l hlshape)
+                  simpa [hlen] using this
+              | cons l1 restL => simp at hrows
+      | cons rows1 rest =>
+          have mainCase : ∀ (l x : Layer) (restL pre : List Layer) (k : Nat),
+              rows :: rows1 :: rest = (l :: x :: restL).map (fun l => l.rows) →
+              pre.length = k →
+              PrefixUniform 1 (pre ++ l :: x :: restL) k →
+              StateShaped (pre ++ l :: x :: restL) →
+              PrefixUniform 1
+                (applyRules (normalizeRuleListRows struct (rows :: rows1 :: rest) k)
+                  (⟨pre ++ l :: x :: restL⟩ : Net)).layers
+                (k + (l :: x :: restL).length) := by
+            intro l x restL pre k hrows hlen hpre hstate
+            rw [List.map_cons, List.map_cons] at hrows
+            injection hrows with hrow hrowsTail
+            injection hrowsTail with hrow1 hrowsRest
+            let n0 : Net := ⟨pre ++ l :: x :: restL⟩
+            let n2 : Net :=
+              applyRules (struct k) ((scaleRulesUpTo k l.rows).apply n0)
+            have hlshape : l.s.length = l.rows :=
+              (hstate l (by simp)).2.2.2
+            have hpre0 : PrefixUniform 1
+                (pre ++ l :: x :: restL) pre.length := by
+              simpa [← hlen] using hpre
+            have hstructAt : ∀ r ∈ struct k,
+                r = GaugeRule.swapAdjacent pre.length ∨
+                (∃ row, r = GaugeRule.swapAdjacentRow pre.length row) ∨
+                (∃ row, r = GaugeRule.negateRow pre.length row) := by
+              intro r hr
+              simpa [hlen] using hstruct k r hr
+            have hblock : PrefixUniform 1 n2.layers (k + 1) := by
+              have hb := scaleThenStructural_prefixUniform pre restL l x
+                (struct k) hpre0 hlshape hstructAt
+              simpa [n2, n0, hlen] using hb
+            have hstateScale : StateShaped
+                (pre ++ unitScaleLayer l :: x :: restL) :=
+              stateShaped_unitScaleAt_head pre restL l x hstate
+            have hscaleEq : (scaleRulesUpTo k l.rows).apply n0 =
+                (⟨pre ++ unitScaleLayer l :: x :: restL⟩ : Net) := by
+              have hb := scaleRulesUpTo_eq_unitScale pre (x :: restL) l hlshape
+              simpa [n0, hlen] using hb
+            have hstate2 : StateShaped n2.layers := by
+              have hb := structuralRules_shaped pre restL
+                (unitScaleLayer l) x (struct k) hstateScale hstructAt
+              simpa [n2, hscaleEq] using hb
+            have hlen2 : n2.layers.length =
+                (pre ++ l :: x :: restL).length := by
+              change (applyRules (struct k)
+                ((scaleRulesUpTo k l.rows).apply n0)).layers.length =
+                  (pre ++ l :: x :: restL).length
+              rw [applyRules_layers_length, GaugeRule.apply_layers_length]
+            let pre' : List Layer := n2.layers.take (k + 1)
+            let suf : List Layer := n2.layers.drop (k + 1)
+            have htake : pre' ++ suf = n2.layers := by
+              simp [pre', suf]
+            have hge : k + 1 ≤ n2.layers.length := by
+              rw [hlen2]
+              simp [hlen]
+            have hpreLen : pre'.length = k + 1 := by
+              simp only [pre', List.length_take]
+              exact Nat.min_eq_left hge
+            have hpreSuf : PrefixUniform 1 (pre' ++ suf) (k + 1) := by
+              rw [htake]
+              exact hblock
+            have hstateSuf : StateShaped (pre' ++ suf) := by
+              rw [htake]
+              exact hstate2
+            have hmapN2 : n2.layers.map (fun y => y.rows) =
+                pre.map (fun y => y.rows) ++
+                  l.rows :: x.rows :: restL.map (fun y => y.rows) := by
+              change (applyRules (struct k)
+                ((scaleRulesUpTo k l.rows).apply n0)).layers.map
+                  (fun y => y.rows) = _
+              rw [applyRules_rows, GaugeRule.apply_rows]
+              simp [n0]
+            have hdropMap : suf.map (fun y => y.rows) =
+                (n2.layers.map (fun y => y.rows)).drop (k + 1) := by
+              rw [List.map_drop]
+            have hdrop : (n2.layers.map (fun y => y.rows)).drop (k + 1) =
+                x.rows :: restL.map (fun y => y.rows) := by
+              rw [hmapN2, List.drop_append]
+              have hpreMapLen : (pre.map (fun y => y.rows)).length = k := by
+                simp [hlen]
+              rw [List.drop_eq_nil_of_le (by omega)]
+              simp [hpreMapLen]
+            have hrowsSuf : rows1 :: rest = suf.map (fun y => y.rows) := by
+              rw [hdropMap, hdrop, ← hrow1, ← hrowsRest]
+            have ihs := ih suf pre' (k + 1) hrowsSuf hpreLen hpreSuf hstateSuf
+            have hsufLen : suf.length = (x :: restL).length := by
+              simp only [suf, List.length_drop]
+              rw [hlen2]
+              simp [hlen]
+              omega
+            have harith : (k + 1) + suf.length =
+                k + (l :: x :: restL).length := by
+              rw [hsufLen]
+              simp
+              omega
+            change PrefixUniform 1
+              (applyRules
+                ([scaleRulesUpTo k rows] ++ struct k ++
+                  normalizeRuleListRows struct (rows1 :: rest) (k + 1)) n0).layers
+              (k + (l :: x :: restL).length)
+            have hstep : applyRules
+                ([scaleRulesUpTo k rows] ++ struct k ++
+                  normalizeRuleListRows struct (rows1 :: rest) (k + 1)) n0 =
+                applyRules (normalizeRuleListRows struct (rows1 :: rest) (k + 1)) n2 := by
+              rw [applyRules_append, applyRules_append, hrow]
+              rfl
+            rw [hstep]
+            have hrecN2 : PrefixUniform 1
+                (applyRules (normalizeRuleListRows struct (rows1 :: rest) (k + 1))
+                  n2).layers ((k + 1) + suf.length) := by
+              simpa [n2, n0, htake] using ihs
+            simpa [harith] using hrecN2
+          intro L pre k hrows hlen hpre hstate
+          cases L with
+          | nil => simp at hrows
+          | cons l restL =>
+              cases restL with
+              | nil => simp at hrows
+              | cons _ _ =>
+                  exact mainCase l _ _ pre k hrows hlen hpre hstate
+
+/-- 全前缀均匀就是整栈均匀。 -/
+theorem prefixUniform_full {q : Rat} {L : List Layer}
+    (h : StateUniformScale q L) : PrefixUniform q L L.length := by
+  intro l hl
+  exact h l (by simpa using hl)
+
+/-- 整栈均匀也可写成全前缀均匀。 -/
+theorem stateUniformScale_prefixUniform_full {q : Rat} {L : List Layer}
+    (h : PrefixUniform q L L.length) : StateUniformScale q L := by
+  intro l hl
+  exact h l (by simpa using hl)
+
+/-- 任意形状良好的层表，经任意逐层结构规则表归一后，所有 scale 都是 1。 -/
+theorem normalizeRuleListRows_stateUniform
+    (struct : Nat → List GaugeRule)
+    (hstruct : ∀ k r, r ∈ struct k →
+      r = GaugeRule.swapAdjacent k ∨
+      (∃ row, r = GaugeRule.swapAdjacentRow k row) ∨
+      (∃ row, r = GaugeRule.negateRow k row))
+    (L : List Layer) (hstate : StateShaped L) :
+    StateUniformScale 1
+      (applyRules
+        (normalizeRuleListRows struct (L.map (fun l => l.rows)) 0)
+        (⟨L⟩ : Net)).layers := by
+  apply stateUniformScale_prefixUniform_full
+  have h0 : PrefixUniform 1 ([] ++ L) 0 := by simp [PrefixUniform]
+  have h := normalizeRuleListRows_prefixUniform struct hstruct
+    (L.map (fun l => l.rows)) L [] 0 rfl rfl h0 hstate
+  rw [applyRules_layers_length]
+  simpa using h
 end StateSearch
 end GaugeSearch
 end WSP
