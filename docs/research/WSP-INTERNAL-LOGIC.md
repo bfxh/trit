@@ -889,10 +889,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   取反 + `sortSwaps` 换位”的整层块一次执行后的目标层证成
   `sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))`，
   且同时满足 `SortedRowKeys` 与 `LayerUniformScale 1`；`normalizeLayerStep_safe_forward`
-  进一步证明同一整层块 `RulesSafeL` 且保持整网前向输出逐位不变。仍未闭合的是
-  多层的状态依赖：递归 `normalizeRuleListRows` 的 `struct` 仍是固定规则表，而
-  真实 normalize 的 `swaps` 依赖前一层列取反后的当前 `scratch` 层；Rust 自己的
-  逐 pass 冒泡序列也尚未逐步对拍。Rust
+  进一步证明同一整层块 `RulesSafeL` 且保持整网前向输出逐位不变。
+  状态依赖多层也已闭合：`layerNormalizeSwaps` 依据当前层取反后的行序生成换位，
+  `layerNormalizeNext` 对下一层做列取反 + 列换位，
+  `normalizeLayersStateful` / `normalizeRuleListStateful` 用“已处理前缀 `pre` +
+  当前层 + 剩余层”递归，`normalizeRuleListStateful_layers` 证执行后的层表精确
+  等于语义模型，`normalizeRuleListStateful_safeL` 证整体 `RulesSafeL`（归纳中
+  显式携带块后形状），`normalizeRulesStateful_forward_eq` 把整表前向不变接上。
+  仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍。Rust
   `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle
   测试锚定该性质（隐藏层行键升序、首个非零不再为 Neg），
   `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
