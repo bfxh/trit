@@ -805,10 +805,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layerBranches_dedup_min_eq` 据此消掉 `hcong`，证 `net_key` 去重不改变过滤
   搜索最小键；`walk_keyCostTree_none_iff` 证预算不足恰好 `none`，
   `layerBranches_walk_min_all` 证有界 `walk` 的最小键等于全候选路径最小键。
-  边界：`netKey` 只覆盖 Lean `Layer` 的字段，`bias_f32` / 残差仍由
-  `WSPGaugeFullKey` 尾部模型锚定；含 scale 尾的整网键与骨架键的序一致性未证，
-  端到端逐网相等仍靠 Rust oracle 测试。主定理为 `[propext, Quot.sound]`，无
-  `Classical.choice`。
+  `concatKeys_map_append_tail_lt_iff` 证逐块同尾拼接保持 `KeyLt`，
+  `netKey_eq_concatKeys_append_tail_of_uniform` 把同尾整网键展开成逐块拼接，
+  `netKey_lt_iff_skeleton_lt_of_uniform` 在“同尾 + 逐位层键等长”下证整网键
+  的严格序等价于骨架键拼接的严格序。边界：`netKey` 只覆盖 Lean `Layer` 的字段，
+  `bias_f32` / 残差仍由 `WSPGaugeFullKey` 尾部模型锚定；逐位层键等长仍是显式
+  前提，从真实候选路径的维度对齐不变量推出它尚未形式化，端到端逐网相等仍靠
+  Rust oracle 测试。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是

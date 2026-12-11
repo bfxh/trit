@@ -218,7 +218,97 @@ theorem netKey_inj_of_state_shaped : ∀ (L1 L2 : List Layer),
               (fun l hl => h2 l (by simp [hl])) htail
           rw [hls]
 
-/-! ## 5. 接回 `search`：`netKey` 去重与有界预算 -/
+/-! ## 5. 逐块同尾拼接保持字典序 -/
+
+/-- **逐块同尾拼接保持 `KeyLt`**：两块表逐位等长时，给每块尾部拼同一个 `tail`
+    不改变整串拼接键的先后。这是把含 scale 尾的 `netKey` 与骨架键的序对上的
+    块分解引理；逐位等长前提对应真实搜索里“每条候选层栈同位置形状相同”。 -/
+theorem concatKeys_map_append_tail_lt_iff (tail : List Int) :
+    ∀ (bs1 bs2 : List (List Int)),
+      bs1.length = bs2.length →
+      (∀ (i : Nat) (_hi : i < bs1.length),
+        (bs1.getD i []).length = (bs2.getD i []).length) →
+      (KeyLt (concatKeys (bs1.map (fun b => b ++ tail)))
+             (concatKeys (bs2.map (fun b => b ++ tail))) ↔
+       KeyLt (concatKeys bs1) (concatKeys bs2))
+  | [], [], _, _ => by simp [concatKeys]
+  | [], _ :: _, hlen, _ => by cases hlen
+  | _ :: _, [], hlen, _ => by cases hlen
+  | b1 :: bs1, b2 :: bs2, hlen, hlens => by
+      have hlen0 : b1.length = b2.length := by
+        simpa using hlens 0 (by simp)
+      have hlenTail : bs1.length = bs2.length := by simpa using hlen
+      have hlensTail : ∀ (i : Nat), i < bs1.length →
+          (bs1.getD i []).length = (bs2.getD i []).length := by
+        intro i hi
+        simpa using hlens (i + 1) (by simp [hi])
+      have ih := concatKeys_map_append_tail_lt_iff tail bs1 bs2 hlenTail hlensTail
+      simp only [List.map_cons, concatKeys]
+      rcases KeyLt.trichotomy (a := b1) (b := b2) hlen0 with hlt | heq | hgt
+      · constructor
+        · intro _
+          exact KeyLt.append_of_length_eq hlt hlen0 _ _
+        · intro _
+          have hb : KeyLt (b1 ++ tail) (b2 ++ tail) :=
+            KeyLt.append_of_length_eq hlt hlen0 tail tail
+          exact KeyLt.append_of_length_eq hb (by simp [hlen0]) _ _
+      · subst b2
+        rw [List.append_assoc, List.append_assoc, KeyLt.append_same_left b1,
+          KeyLt.append_same_left tail, KeyLt.append_same_left b1]
+        exact ih
+      · constructor
+        · intro h
+          have h' : KeyLt ((b2 ++ tail) ++
+              concatKeys (List.map (fun b => b ++ tail) bs2))
+              ((b1 ++ tail) ++
+              concatKeys (List.map (fun b => b ++ tail) bs1)) := by
+            simpa [List.append_assoc] using
+              (KeyLt.append_of_length_eq hgt hlen0.symm
+                (tail ++ concatKeys (List.map (fun b => b ++ tail) bs2))
+                (tail ++ concatKeys (List.map (fun b => b ++ tail) bs1)))
+          exact absurd h' (KeyLt.asymm h)
+        · intro h
+          have h' : KeyLt (b2 ++ concatKeys bs2) (b1 ++ concatKeys bs1) :=
+            KeyLt.append_of_length_eq hgt hlen0.symm _ _
+          exact absurd h' (KeyLt.asymm h)
+
+/-- **同尾时 `netKey` 的逐块展开**：所有层的 `scaleKeys` 都等于同一个 `tail`
+    时，整网键就是每层层键骨架后接 `tail` 的拼接。 -/
+theorem netKey_eq_concatKeys_append_tail_of_uniform {L : List Layer} {tail : List Int}
+    (h : ∀ l ∈ L, scaleKeys l.s = tail) :
+    netKey L = concatKeys (L.map (fun l => layerKey l ++ tail)) := by
+  unfold netKey
+  congr 1
+  exact List.map_congr_left (fun l hl => by rw [fullLayerKey, h l hl])
+
+/-- **同尾整网键与骨架键的序等价**：两层栈逐位等长且每层 scale 尾相同，
+    则 `netKey` 的严格序等价于层键骨架拼接的严格序。逐位等长由真实搜索的
+    对齐不变量提供，这里把它留成显式前提。 -/
+theorem netKey_lt_iff_skeleton_lt_of_uniform {L1 L2 : List Layer} {tail : List Int}
+    (h1 : ∀ l ∈ L1, scaleKeys l.s = tail)
+    (h2 : ∀ l ∈ L2, scaleKeys l.s = tail)
+    (hlen : L1.length = L2.length)
+    (hlenk : ∀ (i : Nat) (_hi : i < (L1.map layerKey).length),
+      ((L1.map layerKey).getD i []).length =
+      ((L2.map layerKey).getD i []).length) :
+    KeyLt (netKey L1) (netKey L2) ↔
+      KeyLt (concatKeys (L1.map layerKey)) (concatKeys (L2.map layerKey)) := by
+  rw [netKey_eq_concatKeys_append_tail_of_uniform h1,
+      netKey_eq_concatKeys_append_tail_of_uniform h2]
+  have hmap1 : List.map (fun l : Layer => layerKey l ++ tail) L1 =
+      List.map (fun b : List Int => b ++ tail) (L1.map layerKey) := by
+    rw [List.map_map]; rfl
+  have hmap2 : List.map (fun l : Layer => layerKey l ++ tail) L2 =
+      List.map (fun b : List Int => b ++ tail) (L2.map layerKey) := by
+    rw [List.map_map]; rfl
+  rw [hmap1, hmap2]
+  exact concatKeys_map_append_tail_lt_iff tail (L1.map layerKey) (L2.map layerKey)
+    (by simpa using hlen) hlenk
+
+/-- 空层栈的骨架键。 -/
+theorem skeletonKey_nil : concatKeys (([].map layerKey) : List (List Int)) = [] := rfl
+
+/-! ## 6. 接回 `search`：`netKey` 去重与有界预算 -/
 
 /-- **`net_key` 去重不改变过滤搜索的最小键**：在真实层栈上，把 Rust `net_key`
     当作兄弟去重的键，去重后的 `keyMin?` 与去重前相同。形状不变量由

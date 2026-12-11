@@ -557,6 +557,9 @@ fn signed_permutations(rows: usize) -> Vec<SignedPermutation> {
         .collect()
 }
 
+/// 整网键：逐层完整层键拼接。Lean 侧 `netKey` 的整网序已在
+/// `WSPCanonicalNetKey.netKey_lt_iff_skeleton_lt_of_uniform` 中与骨架键对齐
+/// （所有层同 scale 尾 + 逐位层键等长）。
 fn net_key(net: &Net) -> Vec<i64> {
     net_key_layers(net, net.depth())
 }
