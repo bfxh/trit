@@ -38,6 +38,7 @@ scripts/ir_align.py
 
 # trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
 crates/trit-cli/src/prove/zcheck.rs
+crates/trit-cli/src/prove/zcheck/**
 crates/trit-cli/src/prove/int/**
 crates/trit-cli/src/prove/modn/**
 crates/trit-cli/src/prove/witness/**
