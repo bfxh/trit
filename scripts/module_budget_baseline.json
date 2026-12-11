@@ -8236,11 +8236,19 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal.rs",
-      "lines": 74
+      "lines": 54
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_case.rs",
+      "lines": 65
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_cases.rs",
       "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_render.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/model.rs",
