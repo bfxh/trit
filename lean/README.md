@@ -1849,7 +1849,10 @@ scale 全为 1。端到端逐网相等继续由 Rust
   折叠的 `apply` 等于按表顺序执行，对应 Rust `normalize_rule` 的折叠结构；
 - `normalizeNet` / `normalizeNet_layers` / `normalizeNet_forward` /
   `normalizeNet_target_sorted`：`normalize` 的端到端模型——层表精确等于
-  `normalizeLayers`、前向逐位不变、隐藏层有序且全层 scale 为 1。
+  `normalizeLayers`、前向逐位不变、隐藏层有序且全层 scale 为 1；
+- `foldl_seq_safe` / `rulesSafeL_foldSeqRules_safe` / `normalizeNet_rule_safe`：
+  `RulesSafeL` 逐条安全可传到 `normalize_rule` 折出的单条规则 `Safe`，即
+  Rust `GaugeRule::check` 作用的对象。
 
 边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean `sortSwaps` 逐步
 对拍；`GaugeRule.Safe` 与 Rust `GaugeRule::check` 的逐位等价、`bias_f32` /

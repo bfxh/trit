@@ -1200,8 +1200,11 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 `normalize` 也已建模：`foldl_seq_apply` / `foldSeqRules_apply` 证左嵌套 `Seq`
 折叠等价于按表执行，`normalizeNet_layers` 证 `normalizeNet` 的层表精确等于
 `normalizeLayers`，`normalizeNet_forward` 证前向逐位不变，
-`normalizeNet_target_sorted` 给隐藏层有序与全层 scale 为 1。仍未闭合
-的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍。
+`normalizeNet_target_sorted` 给隐藏层有序与全层 scale 为 1。单条规则的 `Safe`
+也接上了：`foldl_seq_safe` / `rulesSafeL_foldSeqRules_safe` 把 `RulesSafeL`
+传到左嵌套 `seq`，`normalizeNet_rule_safe` 给出 Rust `normalize_rule` 返回规则
+上的 `Safe`。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步
+对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），
 `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
