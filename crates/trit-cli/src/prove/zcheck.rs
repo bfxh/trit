@@ -1,9 +1,11 @@
 //! `--check` 的 `Z` 分支：重算两侧（同样先交叉相乘），逐项比对证书里的展开表。
 
+mod refuted;
+
 use anyhow::{Result, bail};
 use serde_json::Value;
 
-use super::int::{mul, parse_i128_field, term_from_json, terms_from_json, to_rat};
+use super::int::{mul, terms_from_json, to_rat};
 use super::report;
 use super::report::Note;
 use super::source::parse_source;
@@ -42,18 +44,7 @@ pub(crate) fn check_z(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str
             }
             Ok("proven")
         }
-        "refuted" => {
-            let counterexample = &value["counterexample"];
-            let term = term_from_json(&counterexample["term"])?;
-            let recorded_lhs = parse_i128_field(&counterexample["lhs"], "反例 lhs")?;
-            let recorded_rhs = parse_i128_field(&counterexample["rhs"], "反例 rhs")?;
-            match recomputed_lhs.first_difference(&recomputed_rhs) {
-                Some((actual, l, r))
-                    if actual == term && l == recorded_lhs && r == recorded_rhs => {}
-                _ => bail!("证书里的反例与复算结果不一致"),
-            }
-            Ok("refuted")
-        }
+        "refuted" => refuted::check(value, &recomputed_lhs, &recomputed_rhs),
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
     report(checked, "z", None)

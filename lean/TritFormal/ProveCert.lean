@@ -387,4 +387,125 @@ def verify (c : CertInfo) : Except String (String × String) := do
     throw s!"交叉相乘后两侧不相等：{render crossL} ≠ {render crossR}"
   pure (render crossL, render crossR)
 
+/-! ## 证伪证书（`verdict = "refuted"`）
+
+证伪也落 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`。
+锚点按 `prove/zcheck.rs` 的顺序复核：先逐项复算两张表，再按指数向量字典序找**第一个**
+系数不同的项，要求它就是证书点名的项、两个系数也与记录一致。
+-/
+
+/-- 证伪证书里与锚点有关的部分。 -/
+structure RefInfo where
+  /-- 变量表。 -/
+  vars : List String
+  /-- 左侧语句原文。 -/
+  lhsStmt : String
+  /-- 右侧语句原文。 -/
+  rhsStmt : String
+  /-- 证书记录的左侧展开表。 -/
+  lhsMap : Poly
+  /-- 证书记录的右侧展开表。 -/
+  rhsMap : Poly
+  /-- 证书点名的项（指数向量，已补到 3 槽）。 -/
+  term : List Nat
+  /-- 记录的左侧系数原文。 -/
+  lhsText : String
+  /-- 记录的右侧系数原文。 -/
+  rhsText : String
+  deriving Repr
+
+/-- 指数向量渲染：`1,0,0`。 -/
+def renderExps (xs : List Nat) : String := String.intercalate "," (xs.map toString)
+
+/-- 把指数向量补到 3 槽；超过 3 槽时只允许尾部全零。 -/
+def padTerm (xs : List Nat) : Option (List Nat) :=
+  match xs with
+  | [] => some [0, 0, 0]
+  | [a] => some [a, 0, 0]
+  | [a, b] => some [a, b, 0]
+  | [a, b, c] => some [a, b, c]
+  | a :: b :: c :: rest =>
+      if rest.all (fun x => x = 0) then some [a, b, c] else none
+
+/-- 空白字符。 -/
+def isSpace (c : Char) : Bool := c = ' ' || c = '\t' || c = '\n' || c = '\r'
+
+/-- 去掉首尾空白。 -/
+def trimSpace (s : List Char) : List Char :=
+  (s.dropWhile isSpace).reverse.dropWhile isSpace |>.reverse
+
+/-- 取 `[1,0,0]` 形式的自然数数组（从 `afterKey "term"` 之后的文本起）。 -/
+def parseTermText (text : String) : Option (List Nat) :=
+  let cs := (skip text.toList).dropWhile fun c => c ≠ '['
+  match cs with
+  | [] => none
+  | _ :: rest =>
+      let body := rest.takeWhile fun c => c ≠ ']'
+      match rest.drop body.length with
+      | ']' :: _ =>
+          ((String.ofList body).splitOn ",").mapM fun part =>
+            String.toNat? (String.ofList (trimSpace part.toList))
+      | _ => none
+
+/-- 解析一份证伪证书。 -/
+def parseRefuted (text : String) : Except String RefInfo := do
+  let c ← parse text
+  let verdict ← strValue "verdict" text
+  unless verdict == "refuted" do
+    throw s!"锚点只认 verdict=refuted，收到 {verdict}"
+  let tail ← (afterKey "counterexample" text).elim (throw "缺 counterexample") pure
+  let tailText := String.ofList tail.toList
+  let kind ← strValue "kind" tailText
+  unless kind == "coefficient-mismatch" do
+    throw s!"反例种类应为 coefficient-mismatch，收到 {kind}"
+  let termText ← (afterKey "term" tailText).elim (throw "缺 counterexample.term") pure
+  let rawTerm ← (parseTermText termText).elim (throw "counterexample.term 不是自然数数组") pure
+  let term ← (padTerm rawTerm).elim (throw "反例项超过 3 个槽位") pure
+  let lhsText ← strValue "lhs" tailText
+  let rhsText ← strValue "rhs" tailText
+  pure
+    { vars := c.vars
+      lhsStmt := c.lhsStmt
+      rhsStmt := c.rhsStmt
+      lhsMap := c.lhsMap
+      rhsMap := c.rhsMap
+      term
+      lhsText
+      rhsText }
+
+/-- 按指数向量字典序找第一个系数不同的项。 -/
+def firstDiff : Poly → Poly → Option (List Nat × Int × Int)
+  | [], [] => none
+  | m :: _, [] => some (m.exps, m.coeff, 0)
+  | [], n :: _ => some (n.exps, 0, n.coeff)
+  | m :: ms, n :: ns =>
+      if lexLt m.exps n.exps then some (m.exps, m.coeff, 0)
+      else if lexLt n.exps m.exps then some (n.exps, 0, n.coeff)
+      else if m.coeff = n.coeff then firstDiff ms ns
+      else some (m.exps, m.coeff, n.coeff)
+
+/-- 复核一份证伪证书：先复算两张表，再找第一个系数不同的项与记录比对。 -/
+def verifyRefuted (c : RefInfo) : Except String (String × String × String) := do
+  let lhs ← parseRatStatement c.vars c.lhsStmt
+  let rhs ← parseRatStatement c.vars c.rhsStmt
+  let crossL := mul lhs.num rhs.den
+  let crossR := mul rhs.num lhs.den
+  unless crossL == c.lhsMap do
+    throw s!"左侧交叉相乘后不一致：重算 {render crossL} / 证书 {render c.lhsMap}"
+  unless crossR == c.rhsMap do
+    throw s!"右侧交叉相乘后不一致：重算 {render crossR} / 证书 {render c.rhsMap}"
+  match firstDiff crossL crossR with
+  | none => throw "证书声称证伪，但两侧交叉相乘后完全相等"
+  | some (term, l, r) =>
+      unless term == c.term do
+        throw s!"反例项不一致：重算 {renderExps term} / 证书 {renderExps c.term}"
+      match String.toInt? c.lhsText, String.toInt? c.rhsText with
+      | some recordedL, some recordedR =>
+          unless l == recordedL do
+            throw s!"反例左侧系数不一致：重算 {l} / 证书 {c.lhsText}"
+          unless r == recordedR do
+            throw s!"反例右侧系数不一致：重算 {r} / 证书 {c.rhsText}"
+      | _, _ => throw "反例系数不是十进制整数"
+      pure (renderExps term, c.lhsText, c.rhsText)
+
 end ProveCert

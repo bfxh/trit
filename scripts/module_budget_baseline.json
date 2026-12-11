@@ -1372,7 +1372,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/auto.rs",
-      "lines": 166
+      "lines": 135
     },
     {
       "file": "crates/trit-cli/src/prove/auto/emit.rs",
@@ -1389,6 +1389,10 @@
     {
       "file": "crates/trit-cli/src/prove/auto/refuse.rs",
       "lines": 46
+    },
+    {
+      "file": "crates/trit-cli/src/prove/auto/refuted.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-cli/src/prove/cert_note.rs",
@@ -1440,11 +1444,15 @@
     },
     {
       "file": "crates/trit-cli/src/prove/int.rs",
-      "lines": 96
+      "lines": 48
     },
     {
       "file": "crates/trit-cli/src/prove/int/cert.rs",
       "lines": 64
+    },
+    {
+      "file": "crates/trit-cli/src/prove/int/judge.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-cli/src/prove/int/rat.rs",
@@ -1456,7 +1464,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/int/run.rs",
-      "lines": 128
+      "lines": 109
+    },
+    {
+      "file": "crates/trit-cli/src/prove/int/run/refuted.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-cli/src/prove/limits.rs",
@@ -1716,7 +1728,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
-      "lines": 60
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-cli/src/prove/zcheck/refuted.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-cli/src/stdin_io.rs",
@@ -1861,6 +1877,10 @@
     {
       "file": "crates/trit-cli/tests/prove_int_cmd.rs",
       "lines": 100
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_int_refuted_cmd.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-cli/tests/prove_modn_budget_cmd.rs",
