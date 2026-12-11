@@ -208,6 +208,30 @@ theorem applyRules_structuralRulesFor_target
   rw [hswap]
   rw [GaugeRuleNet.getElem?_append_cons]
 
+/-- 一层完整结构规则表执行后的**整张层表**：目标层与下一层都被精确改写，
+    其余层原样保留。 -/
+theorem applyRules_structuralRulesFor_layers
+    (pre post : List Layer) (l L1 : Layer) (k : Nat) (swaps : List Nat)
+    (hlen : pre.length = k) :
+    (applyRules (structuralRulesFor l k swaps)
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers =
+      pre ++ (l.applyNegs (negateRows l)).applySwaps swaps ::
+        (L1.applyColNegs (negateRows l)).applyColSwaps swaps :: post := by
+  have hneg := applyRules_negateRulesFor_layers pre post l L1 k hlen
+  have hswap : (applyRules
+      (swaps.map (fun row => GaugeRule.swapAdjacentRow k row))
+      (applyRules (negateRulesFor l k) (⟨pre ++ l :: L1 :: post⟩ : Net))).layers =
+      pre ++ (l.applyNegs (negateRows l)).applySwaps swaps ::
+        (L1.applyColNegs (negateRows l)).applyColSwaps swaps :: post := by
+    unfold applyRules at hneg ⊢
+    rw [GaugeRuleNet.foldl_swapRules_layers]
+    rw [hneg]
+    simpa [hlen] using GaugeRuleNet.fold_swapAdjacentRowAt_prefix_exact
+      pre post (l.applyNegs (negateRows l)) (L1.applyColNegs (negateRows l)) swaps
+  unfold structuralRulesFor
+  rw [applyRules_append]
+  exact hswap
+
 /-- **带取反的行序规范形**：先取反、再按 `sortSwaps` 换位后的层满足
     `SortedRowKeys`。 -/
 theorem sorted_applyNegs_sortSwaps
@@ -474,6 +498,37 @@ theorem normalizeLayerStep_safe_forward (pre post : List Layer) (l L1 : Layer)
             (negateRows (unitScaleLayer l)))))
       (⟨pre ++ l :: L1 :: post⟩ : Net) x hsafe)
 
+/-- 整层规范化块执行后的**整张层表**。 -/
+theorem normalizeLayerBlock_layers (pre post : List Layer) (l L1 : Layer)
+    (h : LayerShaped l) :
+    (applyRules
+      ([scaleRulesUpTo pre.length l.rows] ++
+        structuralRulesFor (unitScaleLayer l) pre.length
+          (sortSwaps ((unitScaleLayer l).applyNegs
+            (negateRows (unitScaleLayer l)))))
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers =
+      pre ++ sortLayer ((unitScaleLayer l).applyNegs
+        (negateRows (unitScaleLayer l))) ::
+        (L1.applyColNegs (negateRows (unitScaleLayer l))).applyColSwaps
+          (sortSwaps ((unitScaleLayer l).applyNegs
+            (negateRows (unitScaleLayer l)))) :: post := by
+  have hs : l.s.length = l.rows := h.2.2.2
+  have hshape0 : LayerShaped (unitScaleLayer l) := by
+    rw [← setScalesOneLayer_eq_unitScale l hs]
+    exact GaugeRuleSafe.setScalesOneLayer_shaped l l.rows h
+  have hscaleNet : applyRules [scaleRulesUpTo pre.length l.rows]
+      (⟨pre ++ l :: L1 :: post⟩ : Net) =
+      (⟨pre ++ unitScaleLayer l :: L1 :: post⟩ : Net) := by
+    rw [TritFormal.WSP.Net.mk.injEq]
+    simpa [applyRules] using congrArg (fun n : Net => n.layers)
+      (scaleRulesUpTo_eq_unitScale pre (L1 :: post) l hs)
+  rw [applyRules_append, hscaleNet]
+  rw [applyRules_structuralRulesFor_layers pre post (unitScaleLayer l) L1
+    pre.length _ rfl]
+  rw [← sortLayer_eq_applySwaps ((unitScaleLayer l).applyNegs
+    (negateRows (unitScaleLayer l)))
+    (applyNegs_shaped (negateRows (unitScaleLayer l)) (unitScaleLayer l) hshape0)]
+
 /-- **排序幂等**：行序规范形是排序的不动点。 -/
 theorem sortLayer_idem (l : Layer) :
     sortLayer (sortLayer l) = sortLayer l := by
@@ -497,6 +552,226 @@ theorem sortLayer_idem (l : Layer) :
     rw [hord, map_getD_range_of_length hblen]
   · simp only [sortLayer]
     rw [hord, map_getD_range_of_length hslen']
+
+/-- 一层 normalize 的冒泡换位序列（基于置 1 后、取反后的当前层）。 -/
+def layerNormalizeSwaps (l : Layer) : List Nat :=
+  sortSwaps ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))
+
+/-- 一层 normalize 后的目标层。 -/
+def layerNormalizeTarget (l : Layer) : Layer :=
+  sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))
+
+/-- 一层 normalize 对下一层的列动作。 -/
+def layerNormalizeNext (l L1 : Layer) : Layer :=
+  (L1.applyColNegs (negateRows (unitScaleLayer l))).applyColSwaps
+    (layerNormalizeSwaps l)
+
+/-- 语义上的逐层 normalize 结果：隐藏层做 scale→取反→排序，输出层只做
+scale；下一层同步做列取反与列换位。用“当前层 + 剩余层”递归，剩余列表严格变小。 -/
+def normalizeLayersStateful : Layer → List Layer → List Layer
+  | l, [] => [unitScaleLayer l]
+  | l, L1 :: rest =>
+      layerNormalizeTarget l :: normalizeLayersStateful (layerNormalizeNext l L1) rest
+
+/-- 整条层表的语义 normalize。 -/
+def normalizeLayers : List Layer → List Layer
+  | [] => []
+  | l :: rest => normalizeLayersStateful l rest
+
+/-- 状态依赖的规则表：每层的 swaps 由**当前**层（前一层列动作之后）算出，
+不再像 `normalizeRuleListRows` 那样使用固定 `struct`。`pre` 是已经处理完的
+前缀，规则下标始终是 `pre.length`。 -/
+def normalizeRuleListStateful :
+    List Layer → Layer → List Layer → List GaugeRule
+  | _pre, l, [] => [scaleRulesUpTo _pre.length l.rows]
+  | pre, l, L1 :: rest =>
+      [scaleRulesUpTo pre.length l.rows] ++
+        structuralRulesFor (unitScaleLayer l) pre.length (layerNormalizeSwaps l) ++
+        normalizeRuleListStateful (pre ++ [layerNormalizeTarget l])
+          (layerNormalizeNext l L1) rest
+
+/-- 从空前缀开始的状态依赖规则表。 -/
+def normalizeRulesStateful (pre : List Layer) : List Layer → List GaugeRule
+  | [] => []
+  | l :: rest => normalizeRuleListStateful pre l rest
+
+/-- 整层规范化块执行后仍保持层栈形状（状态依赖规则表递归需要）。 -/
+theorem normalizeLayerBlock_stackShaped (pre post : List Layer) (l L1 : Layer)
+    (h : GaugeRuleSafe.StackShaped (pre ++ l :: L1 :: post)) :
+    GaugeRuleSafe.StackShaped
+      (applyRules
+        ([scaleRulesUpTo pre.length l.rows] ++
+          structuralRulesFor (unitScaleLayer l) pre.length (layerNormalizeSwaps l))
+        (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  have hstate := GaugeRuleSafe.stackShaped_stateShaped _ h
+  have hl : LayerShaped l := hstate l (by simp)
+  have hs : l.s.length = l.rows := hl.2.2.2
+  have hbound : ∀ i ∈ layerNormalizeSwaps l, i < l.rows := by
+    intro i hi
+    simp only [layerNormalizeSwaps] at hi
+    simpa [unitScaleLayer, applyNegs_rows] using
+      sortSwaps_lt ((unitScaleLayer l).applyNegs
+        (negateRows (unitScaleLayer l))) i hi
+  have hsafe := (GaugeRuleSafe.normalizeLayer_safeL_stackShaped pre post l L1
+    pre.length (layerNormalizeSwaps l) [] rfl h hbound).2
+  have hEq : structuralRulesFor (unitScaleLayer l) pre.length
+      (layerNormalizeSwaps l) =
+      structuralRulesFor l pre.length (layerNormalizeSwaps l) :=
+    structuralRulesFor_unitScale l hs pre.length _
+  simpa [hEq] using hsafe
+
+/-- **状态依赖规则表的精确层结果**：逐层块执行后，层表正好是语义
+`normalizeLayersStateful`。 -/
+theorem normalizeRuleListStateful_layers (pre : List Layer) (l : Layer)
+    (rest : List Layer)
+    (h : GaugeRuleSafe.StackShaped (pre ++ l :: rest)) :
+    (applyRules (normalizeRuleListStateful pre l rest)
+      (⟨pre ++ l :: rest⟩ : Net)).layers =
+      pre ++ normalizeLayersStateful l rest := by
+  induction rest generalizing pre l with
+  | nil =>
+      have hstate := GaugeRuleSafe.stackShaped_stateShaped _ h
+      have hl : LayerShaped l := hstate l (by simp)
+      have hs : l.s.length = l.rows := hl.2.2.2
+      simpa [normalizeRuleListStateful, normalizeLayersStateful, applyRules]
+        using congrArg (fun n : Net => n.layers)
+          (scaleRulesUpTo_eq_unitScale pre [] l hs)
+  | cons L1 rest ih =>
+      have hstate := GaugeRuleSafe.stackShaped_stateShaped _ h
+      have hl : LayerShaped l := hstate l (by simp)
+      have hblock := normalizeLayerBlock_layers pre rest l L1 hl
+      have hblockNet :
+          applyRules
+            ([scaleRulesUpTo pre.length l.rows] ++
+              structuralRulesFor (unitScaleLayer l) pre.length
+                (layerNormalizeSwaps l))
+            (⟨pre ++ l :: L1 :: rest⟩ : Net) =
+          (⟨pre ++ layerNormalizeTarget l :: layerNormalizeNext l L1 :: rest⟩ : Net) := by
+        rw [TritFormal.WSP.Net.mk.injEq]
+        simpa [layerNormalizeTarget, layerNormalizeNext, layerNormalizeSwaps] using hblock
+      have hblock' : (applyRules
+            ([scaleRulesUpTo pre.length l.rows] ++
+              structuralRulesFor (unitScaleLayer l) pre.length
+                (layerNormalizeSwaps l))
+            (⟨pre ++ l :: L1 :: rest⟩ : Net)).layers =
+          pre ++ layerNormalizeTarget l :: layerNormalizeNext l L1 :: rest := by
+        simpa [layerNormalizeTarget, layerNormalizeNext, layerNormalizeSwaps] using hblock
+      have hstackBlock : GaugeRuleSafe.StackShaped
+          (pre ++ layerNormalizeTarget l :: layerNormalizeNext l L1 :: rest) := by
+        rw [← hblock']
+        exact normalizeLayerBlock_stackShaped pre rest l L1 h
+      have hassoc : pre ++ layerNormalizeTarget l :: layerNormalizeNext l L1 :: rest =
+          (pre ++ [layerNormalizeTarget l]) ++ layerNormalizeNext l L1 :: rest := by
+        simp [List.append_assoc]
+      rw [show normalizeRuleListStateful pre l (L1 :: rest) =
+          ([scaleRulesUpTo pre.length l.rows] ++
+            structuralRulesFor (unitScaleLayer l) pre.length (layerNormalizeSwaps l)) ++
+            normalizeRuleListStateful (pre ++ [layerNormalizeTarget l])
+              (layerNormalizeNext l L1) rest by rfl]
+      rw [applyRules_append, hblockNet, hassoc]
+      have hstackBlock' : GaugeRuleSafe.StackShaped
+          ((pre ++ [layerNormalizeTarget l]) ++
+            layerNormalizeNext l L1 :: rest) := by
+        simpa [List.append_assoc] using hstackBlock
+      rw [ih (pre ++ [layerNormalizeTarget l]) (layerNormalizeNext l L1) hstackBlock']
+      simp [normalizeLayersStateful]
+
+/-- **状态依赖规则表整体安全**：每层块安全，且块后层栈仍形状良好，因此
+可以递归接下去。 -/
+theorem normalizeRuleListStateful_safeL (pre : List Layer) (l : Layer)
+    (rest : List Layer) (x : List Trit)
+    (h : GaugeRuleSafe.StackShaped (pre ++ l :: rest)) :
+    GaugeRuleSafe.RulesSafeL (normalizeRuleListStateful pre l rest)
+      (pre ++ l :: rest) x := by
+  induction rest generalizing pre l with
+  | nil =>
+      have hstate := GaugeRuleSafe.stackShaped_stateShaped _ h
+      have hl : LayerShaped l := hstate l (by simp)
+      have hs : l.s.length = l.rows := hl.2.2.2
+      simp only [normalizeRuleListStateful]
+      refine GaugeRuleSafe.rulesSafeL_singleton _ _ x ?_
+      simpa using GaugeRuleSafe.scaleRulesUpTo_safe
+        (⟨pre ++ [l]⟩ : Net) x pre.length l.rows
+  | cons L1 rest ih =>
+      have hstate := GaugeRuleSafe.stackShaped_stateShaped _ h
+      have hl : LayerShaped l := hstate l (by simp)
+      have hblock := normalizeLayerBlock_layers pre rest l L1 hl
+      have hblock' : (applyRules
+            ([scaleRulesUpTo pre.length l.rows] ++
+              structuralRulesFor (unitScaleLayer l) pre.length
+                (layerNormalizeSwaps l))
+            (⟨pre ++ l :: L1 :: rest⟩ : Net)).layers =
+          pre ++ layerNormalizeTarget l :: layerNormalizeNext l L1 :: rest := by
+        simpa [layerNormalizeTarget, layerNormalizeNext, layerNormalizeSwaps] using hblock
+      have hstackBlock : GaugeRuleSafe.StackShaped
+          (pre ++ layerNormalizeTarget l :: layerNormalizeNext l L1 :: rest) := by
+        rw [← hblock']
+        exact normalizeLayerBlock_stackShaped pre rest l L1 h
+      have hstackBlock' : GaugeRuleSafe.StackShaped
+          ((pre ++ [layerNormalizeTarget l]) ++
+            layerNormalizeNext l L1 :: rest) := by
+        simpa [List.append_assoc] using hstackBlock
+      have hblockSafe : GaugeRuleSafe.RulesSafeL
+          ([scaleRulesUpTo pre.length l.rows] ++
+            structuralRulesFor (unitScaleLayer l) pre.length
+              (layerNormalizeSwaps l))
+          (pre ++ l :: L1 :: rest) x := by
+        simpa [layerNormalizeSwaps] using
+          (normalizeLayerStep_safe_forward pre rest l L1 x h).1
+      have htail : GaugeRuleSafe.RulesSafeL
+          (normalizeRuleListStateful (pre ++ [layerNormalizeTarget l])
+            (layerNormalizeNext l L1) rest)
+          (GaugeRuleSafe.ApplyRules
+            ([scaleRulesUpTo pre.length l.rows] ++
+              structuralRulesFor (unitScaleLayer l) pre.length
+                (layerNormalizeSwaps l))
+            (pre ++ l :: L1 :: rest)) x := by
+        rw [show GaugeRuleSafe.ApplyRules
+              ([scaleRulesUpTo pre.length l.rows] ++
+                structuralRulesFor (unitScaleLayer l) pre.length
+                  (layerNormalizeSwaps l))
+              (pre ++ l :: L1 :: rest) =
+            pre ++ layerNormalizeTarget l ::
+              layerNormalizeNext l L1 :: rest from hblock']
+        simpa [List.append_assoc] using
+          ih (pre ++ [layerNormalizeTarget l]) (layerNormalizeNext l L1) hstackBlock'
+      rw [show normalizeRuleListStateful pre l (L1 :: rest) =
+          ([scaleRulesUpTo pre.length l.rows] ++
+            structuralRulesFor (unitScaleLayer l) pre.length
+              (layerNormalizeSwaps l)) ++
+            normalizeRuleListStateful (pre ++ [layerNormalizeTarget l])
+              (layerNormalizeNext l L1) rest by rfl]
+      exact GaugeRuleSafe.rulesSafeL_append_intro _ _ _ _ hblockSafe htail
+
+/-- 从空前缀开始的整表精确结果。 -/
+theorem normalizeRulesStateful_layers (pre : List Layer) (L : List Layer)
+    (h : GaugeRuleSafe.StackShaped (pre ++ L)) :
+    (applyRules (normalizeRulesStateful pre L)
+      (⟨pre ++ L⟩ : Net)).layers = pre ++ normalizeLayers L := by
+  cases L with
+  | nil => rfl
+  | cons l rest =>
+      simpa [normalizeRulesStateful, normalizeLayers] using
+        normalizeRuleListStateful_layers pre l rest h
+
+/-- 从空前缀开始的整表安全。 -/
+theorem normalizeRulesStateful_safeL (pre : List Layer) (L : List Layer)
+    (x : List Trit) (h : GaugeRuleSafe.StackShaped (pre ++ L)) :
+    GaugeRuleSafe.RulesSafeL (normalizeRulesStateful pre L) (pre ++ L) x := by
+  cases L with
+  | nil => trivial
+  | cons l rest =>
+      simpa [normalizeRulesStateful] using
+        normalizeRuleListStateful_safeL pre l rest x h
+
+/-- 从空前缀开始的整表保持前向输出。 -/
+theorem normalizeRulesStateful_forward_eq (pre : List Layer) (L : List Layer)
+    (x : List Trit) (h : GaugeRuleSafe.StackShaped (pre ++ L)) :
+    (applyRules (normalizeRulesStateful pre L)
+      (⟨pre ++ L⟩ : Net)).forward x = (⟨pre ++ L⟩ : Net).forward x := by
+  simpa [applyRules] using
+    GaugeRuleSafe.rulesSafeL_forward_eq (normalizeRulesStateful pre L)
+      (⟨pre ++ L⟩ : Net) x (normalizeRulesStateful_safeL pre L x h)
 
 end StateSearch
 end GaugeSearch
