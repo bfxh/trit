@@ -1224,8 +1224,14 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `rulesSafeL_append_intro` 拼接，`candidateRules_safeL` 合成完整候选规则列表的安全；
 `rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网
 前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 =
-`candidateLayer` 与前向不变合成一条结论（另需 `l.s` 与 `rows` 等长）。这些定理仍
-只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+`candidateLayer` 与前向不变合成一条结论（另需 `l.s` 与 `rows` 等长）。normalize
+侧补了逐块安全：`setScaleOne_safe` / `scaleRulesUpTo_safe` 证 scale 块安全，
+`negateRows_lt` / `negateRulesFor_safeL` 证取反块安全，
+`fold_negate_shape` / `applyNegs_rows` 给取反后的形状与行数，
+`structuralRulesFor_safeL` 把“取反 + 任意有界相邻换位”整块接到 `RulesSafeL`。
+边界是逐块安全：整条递归 `normalizeRuleListRows` 的安全还需把相邻层 `Shape`
+沿 `take/drop` 传下去；`Safe` 也不是 Rust `GaugeRule::check` 的逐位等价。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
 仍不在模型内。

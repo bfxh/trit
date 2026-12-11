@@ -28,6 +28,7 @@ trit-formal / WSPGaugeRuleSafe.lean
 
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeDsl
+import TritFormal.WSPCanonicalStateSearch
 
 set_option autoImplicit false
 
@@ -38,6 +39,7 @@ namespace GaugeRuleSafe
 open GaugeDsl
 open GaugeRuleNet
 open GaugeRuleAlg
+open GaugeSearch.StateSearch
 
 /-! ## 1. 形状谓词与单条规则的安全 -/
 
@@ -271,6 +273,92 @@ theorem candidateRules_apply_target_and_forward_eq
   · exact candidateRules_apply_target net pre post l L1 index hindex
       hshape.1 hshape.2.1 hs hlayers
   · exact candidateRules_forward_eq net pre post l L1 index x hlayers hindex hshape
+
+/-! ## 4. normalize 规则表的安全：scale 块与结构块 -/
+
+/-- `setScale 1` 在任何网上都安全（`Safe` 对 scale 只要求值为正）。 -/
+theorem setScaleOne_safe (n : Net) (x : List Trit) (layer row : Nat) :
+    (GaugeRule.setScale layer row 1).Safe n x := by
+  change (0 : Rat) < 1
+  decide
+
+/-- 逐行 scale 归一规则序列整体安全；`Safe` 不依赖层表状态。 -/
+theorem scaleRulesUpTo_safe (n : Net) (x : List Trit) (layer k : Nat) :
+    (scaleRulesUpTo layer k).Safe n x := by
+  induction k with
+  | zero => trivial
+  | succ k ih => exact ⟨ih, setScaleOne_safe n x layer k⟩
+
+/-- `negateRows` 的每个行号都在层内。 -/
+theorem negateRows_lt {l : Layer} {row : Nat} (h : row ∈ negateRows l) :
+    row < l.rows := by
+  unfold negateRows at h
+  have := (List.mem_filter.mp h).1
+  simpa using this
+
+/-- 一层的取反规则表整体安全。 -/
+theorem negateRulesFor_safeL (pre post : List Layer) (l L1 : Layer) (k : Nat)
+    (x : List Trit) (hlen : pre.length = k) (hshape : Shape l L1) :
+    RulesSafeL (negateRulesFor l k) (pre ++ l :: L1 :: post) x := by
+  unfold negateRulesFor
+  have h := negRules_safeL pre post l L1 (negateRows l) x hshape
+    (fun row hrow => negateRows_lt hrow)
+  simpa [hlen] using h
+
+/-- 取反折叠后目标层与下一层仍满足 `Shape`。 -/
+theorem fold_negate_shape (pre post : List Layer) (l L1 : Layer) (idxs : List Nat)
+    (hshape : Shape l L1) :
+    ∃ L1' post',
+      idxs.foldl (fun ls i => negateRowAt pre.length i ls)
+        (pre ++ l :: L1 :: post) = pre ++ l.applyNegs idxs :: L1' :: post' ∧
+      Shape (l.applyNegs idxs) L1' := by
+  induction idxs generalizing l L1 post with
+  | nil => exact ⟨L1, post, rfl, hshape⟩
+  | cons i is ih =>
+      rw [List.foldl_cons, negateRowAt_prefix]
+      obtain ⟨L1', post', hfold, hshape'⟩ := ih (post := post)
+        (L1 := L1.negateColAt i) (l := l.negateRowAt i) (shape_negate l L1 i hshape)
+      refine ⟨L1', post', ?_, ?_⟩
+      · rw [hfold, ← Layer.applyNegs_cons]
+      · simpa [Layer.applyNegs_cons] using hshape'
+
+/-- `applyNegs` 不改层行数。 -/
+theorem applyNegs_rows (idxs : List Nat) (l : Layer) :
+    (l.applyNegs idxs).rows = l.rows := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih => rw [Layer.applyNegs_cons, ih]; rfl
+
+/-- 一层完整结构规则表（取反 + 相邻换位）整体安全。 -/
+theorem structuralRulesFor_safeL (pre post : List Layer) (l L1 : Layer)
+    (k : Nat) (swaps : List Nat) (x : List Trit)
+    (hlen : pre.length = k) (hshape : Shape l L1)
+    (hbound : ∀ i ∈ swaps, i < l.rows) :
+    RulesSafeL (structuralRulesFor l k swaps) (pre ++ l :: L1 :: post) x := by
+  unfold structuralRulesFor
+  have hneg : RulesSafeL (negateRulesFor l k) (pre ++ l :: L1 :: post) x :=
+    negateRulesFor_safeL pre post l L1 k x hlen hshape
+  obtain ⟨L1', post', hfold, hshape'⟩ :=
+    fold_negate_shape pre post l L1 (negateRows l) hshape
+  have hswap : RulesSafeL
+      (swaps.map (fun row => GaugeRule.swapAdjacentRow k row))
+      (ApplyRules (negateRulesFor l k) (pre ++ l :: L1 :: post)) x := by
+    have hfold' : List.foldl (fun ls i => negateRowAt k i ls)
+        (pre ++ l :: L1 :: post) (negateRows l) =
+        pre ++ l.applyNegs (negateRows l) :: L1' :: post' := by
+      simpa [hlen] using hfold
+    have hlayers : ApplyRules (negateRulesFor l k) (pre ++ l :: L1 :: post) =
+        pre ++ l.applyNegs (negateRows l) :: L1' :: post' := by
+      simp [ApplyRules, negateRulesFor, foldl_negateRules_layers, hfold']
+    rw [hlayers]
+    have h := swapRules_safeL pre post' (l.applyNegs (negateRows l)) L1' swaps x hshape'
+      (fun i hi => by
+        rw [applyNegs_rows]
+        exact hbound i hi)
+    simpa [hlen] using h
+  exact rulesSafeL_append_intro (negateRulesFor l k)
+    (swaps.map (fun row => GaugeRule.swapAdjacentRow k row))
+    (pre ++ l :: L1 :: post) x hneg hswap
 
 end GaugeRuleSafe
 end WSP

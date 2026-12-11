@@ -922,7 +922,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `candidateRules_safeL` 合成完整候选规则列表的安全；`rulesSafeL_forward_eq` /
   `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；
   `candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向
-  不变合成一条结论（另需 `l.s` 与 `rows` 等长）。这些定理仍只有
+  不变合成一条结论（另需 `l.s` 与 `rows` 等长）。normalize 侧补了逐块安全：
+  `setScaleOne_safe` / `scaleRulesUpTo_safe` 证 scale 块安全，
+  `negateRows_lt` / `negateRulesFor_safeL` 证取反块安全，
+  `fold_negate_shape` / `applyNegs_rows` 给取反后的形状与行数，
+  `structuralRulesFor_safeL` 把“取反 + 任意有界相邻换位”整块接到 `RulesSafeL`。
+  边界是**逐块**安全：整条递归 `normalizeRuleListRows` 的安全还需把相邻层
+  `Shape` 沿 `take/drop` 传下去；`Safe` 也不是 Rust `GaugeRule::check` 的逐位
+  等价。这些定理仍只有
   `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement 仍未证。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件

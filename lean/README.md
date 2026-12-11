@@ -1202,9 +1202,20 @@ def bubbleToFront (wanted : Nat) : List Nat → List Nat × List Nat
 - `candidateRules_apply_target_and_forward_eq`：把“目标层 = `candidateLayer`”与
   “整网前向不变”合成一条结论（另需 `l.s` 与 `rows` 等长）。
 
-边界：`Shape` 只覆盖 `Safe` 需要的行长条件，不覆盖 `scale` 的 f32 位模式、
-`bias_f32`、`resid`；端到端 `canonicalize` refinement 仍未证。这些定理仍只有
-`[propext, Quot.sound]`，无 `Classical.choice`。
+normalize 侧的两类块也补了安全：
+
+- `setScaleOne_safe` / `scaleRulesUpTo_safe`：`setScale 1` 与逐行 scale 归一
+  规则序列整体 `Safe`；
+- `negateRows_lt` / `negateRulesFor_safeL`：`negateRows` 只在层内取行，整段
+  取反规则表安全；
+- `fold_negate_shape` / `applyNegs_rows`：取反折叠保持 `Shape`，且不改行数；
+- `structuralRulesFor_safeL`：一层的“取反 + 任意有界相邻换位”结构块整体安全。
+
+边界：这些是**逐块**安全；整条递归 `normalizeRuleListRows` 的安全还需要把
+相邻层的 `Shape` 沿 `take/drop` 传下去，尚未合入。`Safe` 是 Lean 命题，不是
+Rust `GaugeRule::check` 的逐位等价；`Shape` 只覆盖行长条件，不覆盖 `scale` 的
+f32 位模式、`bias_f32`、`resid`；端到端 `canonicalize` refinement 仍未证。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.5.10 首行预筛与整键最小：`WSPGaugePrefilter`（2026-12-11）
 
