@@ -55,6 +55,7 @@ import TritFormal.WspTile
 import TritFormal.WspPatch
 import TritFormal.WspPatchAll
 import TritFormal.WspNetEdit
+import TritFormal.WspNetEditChecked
 import TritFormal.WspUsize
 import TritFormal.WspJournal
 import TritFormal.WspNetJournal
