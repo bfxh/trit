@@ -75,6 +75,7 @@ open GaugeChoice
 open GaugePrefilter
 open GaugeCandidate
 open GaugeRuleNet
+open GaugeDsl
 
 section Generic
 
@@ -1169,6 +1170,98 @@ def StateUniformScale (q : Rat) (L : List Layer) : Prop :=
 /-- `normalize_rules` 的 scale 部分：把一层所有行的 scale 统一改成 1。 -/
 def unitScaleLayer (l : Layer) : Layer :=
   { l with s := List.replicate l.rows 1 }
+
+/-- 逐行把前 `k` 个 scale 改成 1 的迭代（对应 Rust 的 `for row in 0..rows`）。 -/
+def setOnes (s : List Rat) : Nat → List Rat
+  | 0 => s
+  | k + 1 => (setOnes s k).set k 1
+
+/-- 前 `k` 个位置逐行改 1 后，`s` 是 `k` 个 1 加原列表的剩余段。 -/
+theorem setOnes_eq_replicate (s : List Rat) :
+    ∀ k, k ≤ s.length →
+      setOnes s k = List.replicate k 1 ++ s.drop k := by
+  intro k
+  induction k with
+  | zero =>
+      intro _hk
+      simp [setOnes]
+  | succ k ih =>
+      intro hk
+      have hk' : k ≤ s.length := by omega
+      have hklt : k < s.length := by omega
+      change (setOnes s k).set k 1 =
+        List.replicate (k + 1) 1 ++ s.drop (k + 1)
+      rw [ih hk']
+      rw [List.set_append_right k 1 (by simp)]
+      simp only [List.length_replicate, Nat.sub_self]
+      have hdrop : s.drop k = s[k] :: s.drop (k + 1) :=
+        (List.getElem_cons_drop (as := s) hklt).symm
+      rw [hdrop, List.set_cons_zero]
+      simp [List.replicate_succ', List.append_assoc]
+
+/-- 把一层的前 `k` 个 scale 改成 1，其余字段不动。 -/
+def setScalesOneLayer (l : Layer) (k : Nat) : Layer :=
+  { l with s := setOnes l.s k }
+
+theorem setScalesOneLayer_s (l : Layer) (k : Nat) :
+    (setScalesOneLayer l k).s = setOnes l.s k := rfl
+
+theorem setScalesOneLayer_rows (l : Layer) (k : Nat) :
+    (setScalesOneLayer l k).rows = l.rows := rfl
+
+/-- 逐行改 1 到 `rows` 后，与 `unitScaleLayer` 的记录完全相同。 -/
+theorem setScalesOneLayer_eq_unitScale (l : Layer) (h : l.s.length = l.rows) :
+    setScalesOneLayer l l.rows = unitScaleLayer l := by
+  have hs : (setScalesOneLayer l l.rows).s = (unitScaleLayer l).s := by
+    change setOnes l.s l.rows = List.replicate l.rows 1
+    rw [setOnes_eq_replicate l.s l.rows (by omega)]
+    rw [List.drop_eq_nil_of_le (by omega)]
+    simp
+  cases l
+  simpa [setScalesOneLayer, unitScaleLayer] using hs
+
+/-- 逐行改 `scale` 的规则序列：从第 0 行到第 `k-1` 行依次 `setScale ... 1`。 -/
+def scaleRulesUpTo (layer : Nat) : Nat → GaugeRule
+  | 0 => .nop
+  | k + 1 => .seq (scaleRulesUpTo layer k) (.setScale layer k 1)
+
+/-- `setScaleAt` 在任意前后缀中只改目标层。 -/
+theorem setScaleAt_prefix (pre post : List Layer) (l : Layer) (k : Nat) (v : Rat) :
+    setScaleAt (pre ++ l :: post) pre.length k v =
+      pre ++ { l with s := l.s.set k v } :: post := by
+  induction pre with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.length_cons, List.cons_append, setScaleAt]
+      rw [ih]
+
+/-- 规则序列 `scaleRulesUpTo` 恰好把目标层的前 `k` 个 scale 改成 1。 -/
+theorem scaleRulesUpTo_apply_prefix (pre post : List Layer) (l : Layer) (k : Nat) :
+    (scaleRulesUpTo pre.length k).apply { layers := pre ++ l :: post } =
+      { layers := pre ++ setScalesOneLayer l k :: post } := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      simp only [scaleRulesUpTo, GaugeRule.apply, ih, setScaleAt_prefix]
+      rfl
+
+/-- 对任意层位置与任意前后缀，逐行规则序列执行后该层正好是 `unitScaleLayer`。 -/
+theorem scaleRulesUpTo_eq_unitScale (pre post : List Layer) (l : Layer)
+    (h : l.s.length = l.rows) :
+    (scaleRulesUpTo pre.length l.rows).apply
+        { layers := pre ++ l :: post } =
+      { layers := pre ++ unitScaleLayer l :: post } := by
+  rw [scaleRulesUpTo_apply_prefix, setScalesOneLayer_eq_unitScale l h]
+
+/-- 行数等于 `s` 长度时，逐行改 1 后整层 scale 均匀为 1。 -/
+theorem setScalesOneLayer_uniform (l : Layer) (h : l.s.length = l.rows) :
+    LayerUniformScale 1 (setScalesOneLayer l l.rows) := by
+  unfold LayerUniformScale
+  change setOnes l.s l.rows = List.replicate l.rows 1
+  rw [setOnes_eq_replicate l.s l.rows (by omega)]
+  rw [List.drop_eq_nil_of_le (by omega)]
+  simp
+
 
 theorem unitScaleLayer_uniform (l : Layer) : LayerUniformScale 1 (unitScaleLayer l) := rfl
 

@@ -384,8 +384,9 @@ fn first_nonzero(layer: &Layer, row: usize) -> Option<Trit> {
 /// 因为那会改变前向函数；但它的 scale 也只影响 f32 读数，统一改成 1。
 /// 带残差跳连的层直接拒绝。
 ///
-/// Lean 锚点：本函数的 scale 部分对应 `StateSearch.unitScaleLayer`；
-/// `stateUniformScale_unitScale` 证归一后整栈 scale 均匀为 1。
+/// Lean 锚点：本函数的 scale 部分逐行对应 `StateSearch.scaleRulesUpTo`；
+/// `scaleRulesUpTo_eq_unitScale` 证该规则序列执行完恰好得到
+/// `unitScaleLayer`，`stateUniformScale_unitScale` 再给整栈均匀为 1。
 pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
     if let Some(layer) = net.layers().iter().position(Layer::is_residual) {
         return Err(Error::Wire(format!(

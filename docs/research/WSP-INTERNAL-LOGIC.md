@@ -823,11 +823,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   归纳到叶子，`layerFullPaths_lt_iff_of_uniform` 因此给出真实路径
   `(骨架 ++ 尾)` 与骨架的整串序等价，块长与尾相等均不再是外部前提。
   `unitScaleLayer` 把 `normalize_rules` 的 scale 后置条件建模为每层
-  `s = replicate rows 1`；`stateUniformScale_unitScale` 证任意层表逐层归一后
-  自动 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 不再要求入口
-  假设。Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize
-  后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。主定理为
-  `[propext, Quot.sound]`，无 `Classical.choice`。
+  `s = replicate rows 1`；`setOnes` / `setScalesOneLayer` 逐行改 1，
+  `scaleRulesUpTo` 是对应的 `setScale` 规则序列，`scaleRulesUpTo_eq_unitScale`
+  证它执行完恰好得到 `unitScaleLayer`；`stateUniformScale_unitScale` 证任意
+  层表逐层归一后自动 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale`
+  不再要求入口假设。Rust `layer_key_tail_is_constant_for_normalized_networks`
+  断言 normalize 后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。
+  主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是

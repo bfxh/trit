@@ -1606,12 +1606,13 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
 和 Rust 测试锚定。完整路径的“逐位层键等长”与“逐位 scale 尾相等”现均由
-`StateShaped` + `StateUniformScale` 从真实候选路径推出；`unitScaleLayer` 把
-`normalize_rules` 的 scale 后置条件建模为“每层 `s = replicate rows 1`”，
-`stateUniformScale_unitScale` 证任意层表逐层归一后自动满足均匀 scale，
-`layerFullPaths_lt_iff_unitScale` 因而不再需要入口假设。Rust 侧
-`layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层
-scale 全为 1。端到端逐网相等继续由 Rust
+`StateShaped` + `StateUniformScale` 从真实候选路径推出。`setOnes` /
+`setScalesOneLayer` 逐行把 scale 改成 1，`scaleRulesUpTo` 是对应的
+`setScale` 规则序列，`scaleRulesUpTo_eq_unitScale` 证它执行完恰好得到
+`unitScaleLayer`；`stateUniformScale_unitScale` 再给任意层表逐层归一后
+`StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 因而不再需要入口
+假设。Rust 侧 `layer_key_tail_is_constant_for_normalized_networks` 断言
+normalize 后每层 scale 全为 1。端到端逐网相等继续由 Rust
 `five_row_state_dedup_matches_exhaustive_search` 等测试锚定。主定理均为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
