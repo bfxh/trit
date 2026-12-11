@@ -586,13 +586,16 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - **trit-wspace 只认领了一小块，别把整个 crate 当已验**：`src/trit.rs` 的三值权重语义
   （取反对合、整数读数、`ofInt` / `toInt` / `sign_of`）由 `lean/TritFormal/WspCore.lean` 覆盖，
   并由 `WspVectors.lean` 的 Rust 实跑向量 `decide` 对齐；`SetTrit` 组成的补丁事务由
-  `WspPatch.lean` 覆盖（整批越界 ⇒ `none`，不存在半改状态）；相邻层 `rows = cols` 与
-  `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即 `none`），两层网络的
-  实跑输出与 Lean 重算比在同一张向量表里的 `netCases`。
-  `src/edit.rs`（其余五种编辑、Journal 多条撤销）、`net.rs` 的 f32 读数/`scales`/批量前向、
-  `repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，lean job 每轮打 notice；改它们会跑
-  WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的前提是模型先覆盖对应语义，
-  不是把路径写回清单。
+  `WspPatch.lean` 覆盖（整批越界 ⇒ `none`，不存在半改状态）；撤销面由 `WspJournal.lean`
+  覆盖（`SetTrit` / `SetBias` 两类逐点编辑：`applyAllWJ` 正序记日志、`Journal::undo` 逆序
+  写回，`applyAllWJ_revert` 证明一定逐位还原、`applyAllWJ_length` 证明日志条数等于编辑条数；
+  Rust 侧 `journalCases` 真跑 apply→undo，生成器里断言权重与偏置都回到原样）；相邻层
+  `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
+  `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`。
+  `src/edit.rs`（`SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 的日志项）、
+  `net.rs` 的 f32 读数/`scales`/批量前向、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
+  lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
+  前提是模型先覆盖对应语义，不是把路径写回清单。
 - 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
   `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
 

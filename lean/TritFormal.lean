@@ -50,6 +50,7 @@ import TritFormal.TriPlaneCountTryDelta
 import TritFormal.GeneratedTables
 import TritFormal.WspCore
 import TritFormal.WspPatch
+import TritFormal.WspJournal
 import TritFormal.WspNet
 import TritFormal.WspVectors
 import TritFormal.Balanced
@@ -133,6 +134,7 @@ TritFormal
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.WspCore  权重工件：三值权重 / 层良构 / 写下标 / 逐位回滚
 ├── TritFormal.WspPatch  补丁事务：整批越界即 `none`，不写半张
+├── TritFormal.WspJournal  撤销日志：`Journal::undo` 逆序写回，逐位还原
 ├── TritFormal.WspNet   前馈：相邻层相接 + `sign(Σ w·x + b)` 逐层
 ├── TritFormal.WspVectors  Rust 实跑向量（examples/lean_vectors.rs 生成）
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
