@@ -1376,7 +1376,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/auto/emit.rs",
-      "lines": 119
+      "lines": 114
     },
     {
       "file": "crates/trit-cli/src/prove/auto/multi.rs",
@@ -1488,7 +1488,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 87
+      "lines": 83
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert/refuted.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_build.rs",
@@ -1559,8 +1563,12 @@
       "lines": 35
     },
     {
+      "file": "crates/trit-cli/src/prove/modn/refuted.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-cli/src/prove/modn/run.rs",
-      "lines": 73
+      "lines": 68
     },
     {
       "file": "crates/trit-cli/src/prove/modn/show.rs",
@@ -1909,6 +1917,10 @@
     {
       "file": "crates/trit-cli/tests/prove_modn_parallel_cmd.rs",
       "lines": 41
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_modn_refuted_cmd.rs",
+      "lines": 84
     },
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",

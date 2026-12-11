@@ -100,7 +100,7 @@ partial def parseExpsGo (acc : List Nat) (s : List Char) :
 
 /-- 读指数数组 `[0,2,0]` 或 `[]`。 -/
 def parseExps (s : List Char) : Option (List Nat × List Char) :=
-  parseExpsGo [] (dropBracket s)
+  parseExpsGo [] (dropBracket (skip s))
 
 /-- 读一张项表的循环体。 -/
 partial def parseRowsGo (acc : List (List Nat × String)) (s : List Char) :
@@ -126,7 +126,7 @@ partial def parseRowsGo (acc : List (List Nat × String)) (s : List Char) :
 
 /-- 读一张项表：`[[[0,2],"B"], ...]`。 -/
 def parseRows (s : List Char) : Option (List (List Nat × String) × List Char) :=
-  parseRowsGo [] (dropBracket s)
+  parseRowsGo [] (dropBracket (skip s))
 
 /-- 指数补到 3 槽位（证书只写到最后一个非零位）。 -/
 def pad3 (exps : List Nat) : List Nat :=
@@ -179,7 +179,7 @@ partial def parseNatListGo (acc : List Nat) (s : List Char) :
 
 /-- 读一列数字：`[5,7]`。 -/
 def parseNatList (s : List Char) : Option (List Nat × List Char) :=
-  parseNatListGo [] (dropBracket s)
+  parseNatListGo [] (dropBracket (skip s))
 
 /-- 读一列项表：`[[[...]], [[...]]]`。 -/
 partial def parseTablesGo (acc : List (List (List Nat × String))) (s : List Char) :
@@ -197,7 +197,7 @@ partial def parseTablesGo (acc : List (List (List Nat × String))) (s : List Cha
 /-- 读一列项表。 -/
 def parseTables (s : List Char) :
     Option (List (List (List Nat × String)) × List Char) :=
-  parseTablesGo [] (dropBracket s)
+  parseTablesGo [] (dropBracket (skip s))
 
 /-- 三份证书共用的字段。 -/
 structure Common where
@@ -323,5 +323,99 @@ def verify (c : ModCert) : Except String (List (Nat × String)) := do
       throw s!"模 {modulus} 交叉相乘后两侧不相等：{render lhs} ≠ {render rhs}"
     out := out ++ [(modulus, render lhs)]
   pure out
+
+/-- 证伪证书里与锚点有关的部分：单模、两侧各一张表、一条反例。 -/
+structure RefCert where
+  /-- 模数（`certificate` 与 `counterexample` 各记一份，必须一致）。 -/
+  modulus : Nat
+  /-- 变量表。 -/
+  vars : List String
+  /-- 左侧语句原文。 -/
+  lhsStmt : String
+  /-- 右侧语句原文。 -/
+  rhsStmt : String
+  /-- 证书记录的两张表（交叉相乘后的展开）。 -/
+  lhsTable : Poly
+  /-- 证书记录的右侧表。 -/
+  rhsTable : Poly
+  /-- 反例点名的项（指数向量，已补到 3 槽）。 -/
+  term : List Nat
+  /-- 记录的左侧系数。 -/
+  coeffL : Nat
+  /-- 记录的右侧系数。 -/
+  coeffR : Nat
+  deriving Repr
+
+/-- 取一个自然数字段：`"lhs": 3` 与 `"lhs": "3"` 两种写法都认。 -/
+def natField (key : String) (text : String) : Except String (Nat × String) := do
+  let rest ← (afterKey key text).elim (throw s!"缺 {key}") pure
+  match parseToken rest.toList with
+  | none => throw s!"{key} 不是数字"
+  | some (token, rest) =>
+      match String.toNat? token with
+      | some value => pure (value, String.ofList rest)
+      | none => throw s!"{key} 不是自然数：{token}"
+
+/-- 解析一份模 `n` 的证伪证书。 -/
+def parseRefutedCert (text : String) : Except String RefCert := do
+  let form ← strValue "form" text
+  if form ≠ "cross" then throw s!"锚点只认 form=cross，收到 {form}"
+  let order ← strValue "coeff_order" text
+  if order ≠ "low-to-high" then throw s!"锚点只认 coeff_order=low-to-high，收到 {order}"
+  let verdict ← strValue "verdict" text
+  unless verdict == "refuted" do
+    throw s!"锚点只认 verdict=refuted，收到 {verdict}"
+  let single ← parseSingle text
+  let modulus ← match single.moduli with
+    | [m] => pure m
+    | other => throw s!"证伪证书只认单模，收到 {other.length} 个模数"
+  let lhsTable ← match single.tables with
+    | [table] => pure table
+    | other => throw s!"证伪证书只认一张左侧表，收到 {other.length} 张"
+  let rhsTable ← single.rhsTable.elim (throw "证伪证书必须两侧各落一张表") pure
+  let tail ← (afterKey "counterexample" text).elim (throw "缺 counterexample") pure
+  let tailText := String.ofList tail.toList
+  let kind ← strValue "kind" tailText
+  unless kind == "coefficient-mismatch" do
+    throw s!"反例种类应为 coefficient-mismatch，收到 {kind}"
+  let (refModulus, _) ← natField "modulus" tailText
+  if refModulus ≠ modulus then
+    throw s!"反例里的 modulus 与 certificate.modulus 不一致：{refModulus} vs {modulus}"
+  let termText ← (afterKey "term" tailText).elim (throw "缺 counterexample.term") pure
+  let rawTerm ← (parseTermText termText).elim (throw "counterexample.term 不是自然数数组") pure
+  let term ← (padTerm rawTerm).elim (throw "反例项超过 3 个槽位") pure
+  let (coeffL, _) ← natField "lhs" tailText
+  let (coeffR, _) ← natField "rhs" tailText
+  pure
+    { modulus
+      vars := single.vars
+      lhsStmt := single.lhsStmt
+      rhsStmt := single.rhsStmt
+      lhsTable
+      rhsTable
+      term
+      coeffL
+      coeffR }
+
+/-- 复核一份模 `n` 证伪证书：先复算两张表，再找第一个系数不同的项与记录比对。 -/
+def verifyRefuted (c : RefCert) : Except String (Nat × List Nat × Nat × Nat) := do
+  let lhsRat ← parseRatStatement c.vars c.lhsStmt
+  let rhsRat ← parseRatStatement c.vars c.rhsStmt
+  let lhs := reduceMod c.modulus (mul lhsRat.num rhsRat.den)
+  let rhs := reduceMod c.modulus (mul rhsRat.num lhsRat.den)
+  unless lhs == c.lhsTable do
+    throw s!"模 {c.modulus} 左侧展开表不一致：重算 {render lhs} / 证书 {render c.lhsTable}"
+  unless rhs == c.rhsTable do
+    throw s!"模 {c.modulus} 右侧展开表不一致：重算 {render rhs} / 证书 {render c.rhsTable}"
+  match firstDiff lhs rhs with
+  | none => throw "证书声称证伪，但模下两侧完全相等"
+  | some (term, l, r) =>
+      unless term == c.term do
+        throw s!"反例项不一致：重算 {renderExps term} / 证书 {renderExps c.term}"
+      unless l == Int.ofNat c.coeffL do
+        throw s!"反例左侧系数不一致：重算 {l} / 证书 {c.coeffL}"
+      unless r == Int.ofNat c.coeffR do
+        throw s!"反例右侧系数不一致：重算 {r} / 证书 {c.coeffR}"
+  pure (c.modulus, c.term, c.coeffL, c.coeffR)
 
 end ModNCert

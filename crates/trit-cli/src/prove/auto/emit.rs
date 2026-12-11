@@ -29,13 +29,8 @@ pub(crate) fn emit_screened(
             json["verdict"] = json!("refuted");
             json["strength"] = json!("integer");
             json["route"] = json!("auto");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "modulus": judged.modulus,
-                "term": term,
-                "lhs": lhs,
-                "rhs": rhs,
-            });
+            json["certificate"] = modn::refuted::certificate(judged);
+            json["counterexample"] = modn::refuted::counterexample(judged);
             let mut text = String::new();
             let _ = writeln!(text, "证伪：{left} ≢ {right}");
             let _ = writeln!(text, "  后端：{} 模展开（自动流水线预筛）", judged.ring);

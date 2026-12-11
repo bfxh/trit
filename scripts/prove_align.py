@@ -76,6 +76,15 @@ MOD_CASES: list[tuple[str, str, int]] = [
     ("(x-y)^2", "x^2-2*x*y+y^2", 7),
 ]
 
+# 模 n 证伪证书：`--mod-n` 判不等时也落两张表（`verdict=refuted`），
+# 反例点名第一个系数不同的项与两侧系数（都已取过模，落在 `[0, n)`）。
+MOD_REFUTED_CASES: list[tuple[str, str, int]] = [
+    ("(x+1)^3", "x^3+1", 7),
+    ("(x-y)^2", "x^2+y^2", 5),
+    ("1/x", "1/(x+1)", 7),
+    ("(x+y)^2", "x^2+y^2", 11),
+]
+
 # 多模证书：`--mod-n 5,7` 会落 kind=modn-multi，一张表按模数排成数组。
 MULTI_CASES: list[tuple[str, str, list[int]]] = [
     ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", [5, 7]),
@@ -156,10 +165,13 @@ def canonical_rows(rows: list) -> str:
 def generated_lines(path: Path) -> list[str]:
     """读一份 Rust 现写的证书，压成与 Lean 侧同形的行（多模每个模数一行）。"""
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("verdict") == "refuted" and "term" in data.get("counterexample", {}):
-        return [int_refuted_line(path, data)]
     cert = data["certificate"]
     kind = cert["kind"]
+    if data.get("verdict") == "refuted" and "term" in data.get("counterexample", {}):
+        if kind == "expansion":
+            return [int_refuted_line(path, data)]
+        if kind == "modn-expansion":
+            return [modn_refuted_line(path, data)]
     if kind == "expansion":
         return [
             "\t".join([str(path), kind, canonical(cert["lhs"]), canonical(cert["rhs"])])
@@ -199,20 +211,42 @@ def witness_line(path: Path, data: dict) -> str:
     )
 
 
-def int_refuted_line(path: Path, data: dict) -> str:
-    """证伪证书压成一行：路径、verdict、项（3 槽）、左右系数。"""
-    cex = data["counterexample"]
-    term = [int(slot) for slot in cex["term"]]
+def padded_term(path: Path, raw: list[int]) -> list[int]:
+    """把证书里的指数向量补到 3 槽；超过 3 槽时只允许尾部全零。"""
+    term = [int(slot) for slot in raw]
     if len(term) < 3:
         term = term + [0] * (3 - len(term))
     if len(term) > 3:
         if any(slot != 0 for slot in term[3:]):
             raise ValueError(f"{path.name} 的反例项超过 3 个槽位：{term!r}")
         term = term[:3]
+    return term
+
+
+def int_refuted_line(path: Path, data: dict) -> str:
+    """证伪证书压成一行：路径、verdict、项（3 槽）、左右系数。"""
+    cex = data["counterexample"]
+    term = padded_term(path, cex["term"])
     return "\t".join(
         [
             str(path),
             "refuted",
+            ",".join(str(slot) for slot in term),
+            str(cex["lhs"]),
+            str(cex["rhs"]),
+        ]
+    )
+
+
+def modn_refuted_line(path: Path, data: dict) -> str:
+    """模 n 证伪压成一行：路径、verdict、模数、项（3 槽）、左右系数。"""
+    cex = data["counterexample"]
+    term = padded_term(path, cex["term"])
+    return "\t".join(
+        [
+            str(path),
+            "refuted",
+            str(int(data["certificate"]["modulus"])),
             ",".join(str(slot) for slot in term),
             str(cex["lhs"]),
             str(cex["rhs"]),
@@ -270,8 +304,8 @@ def write_cert(
 
 def generate(
     out_dir: Path,
-) -> tuple[list[Path], list[Path], list[Path], list[Path], list[Path]] | None:
-    """用真实的 `trit prove` 写出五类证书；失败返回 None。"""
+) -> tuple[list[Path], list[Path], list[Path], list[Path], list[Path], list[Path]] | None:
+    """用真实的 `trit prove` 写出六类证书；失败返回 None。"""
     poly: list[Path] = []
     for index, (lhs, rhs) in enumerate(CASES, start=1):
         made = write_cert(out_dir, f"prove-{index:02d}.json", lhs, rhs, None)
@@ -292,6 +326,12 @@ def generate(
         if made is None:
             return None
         modn.append(made)
+    modn_refuted: list[Path] = []
+    for index, (lhs, rhs, mod_n) in enumerate(MOD_REFUTED_CASES, start=1):
+        made = write_cert(out_dir, f"modn-refuted-{index:02d}.json", lhs, rhs, mod_n)
+        if made is None:
+            return None
+        modn_refuted.append(made)
     multi: list[Path] = []
     for index, (lhs, rhs, moduli) in enumerate(MULTI_CASES, start=1):
         made = write_cert(out_dir, f"multi-{index:02d}.json", lhs, rhs, moduli)
@@ -304,7 +344,7 @@ def generate(
         if made is None:
             return None
         witness.append(made)
-    return poly, int_refuted, modn, multi, witness
+    return poly, int_refuted, modn, modn_refuted, multi, witness
 
 
 def self_test() -> int:
@@ -360,6 +400,27 @@ def self_test() -> int:
     )
     check("证伪退 2 也认", cert_ok(2, True))
     check("没写盘不认", cert_ok(0, False) is False)
+    sample_mod_ref = {
+        "verdict": "refuted",
+        "certificate": {"kind": "modn-expansion", "modulus": 7},
+        "counterexample": {"term": [1, 0, 0, 0, 0, 0, 0, 0], "lhs": 3, "rhs": 0},
+    }
+    check(
+        "模证伪一行",
+        modn_refuted_line(Path("m.json"), sample_mod_ref) == "m.json\trefuted\t7\t1,0,0\t3\t0",
+    )
+    check(
+        "模证伪项补槽",
+        modn_refuted_line(
+            Path("m.json"),
+            {
+                "verdict": "refuted",
+                "certificate": {"kind": "modn-expansion", "modulus": 5},
+                "counterexample": {"term": [0, 1], "lhs": 2, "rhs": 0},
+            },
+        )
+        == "m.json\trefuted\t5\t0,1,0\t2\t0",
+    )
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -388,10 +449,10 @@ def main() -> int:
         made = generate(Path(tmp))
         if made is None:
             return 1
-        poly, int_refuted, modn, multi, witness = made
+        poly, int_refuted, modn, modn_refuted, multi, witness = made
         try:
             expected: list[str] = []
-            for path in poly + int_refuted + modn + multi + witness:
+            for path in poly + int_refuted + modn + modn_refuted + multi + witness:
                 expected.extend(generated_lines(path))
         except (ValueError, KeyError, json.JSONDecodeError) as err:
             sys.stderr.write(f"prove 锚点：证书结构不对：{err}\n")
@@ -420,7 +481,7 @@ def main() -> int:
         actual: list[str] = []
         for script, paths in (
             ("scripts/prove_vectors.lean", poly + int_refuted),
-            ("scripts/modn_vectors.lean", modn + multi),
+            ("scripts/modn_vectors.lean", modn + modn_refuted + multi),
             ("scripts/witness_vectors.lean", witness),
         ):
             lean = run(
@@ -438,13 +499,15 @@ def main() -> int:
         if problems:
             sys.stderr.write("\n".join(problems) + "\n")
             sys.stderr.write(
-                f"prove 锚点：{len(poly) + len(int_refuted) + len(modn) + len(multi) + len(witness)} "
+                f"prove 锚点："
+                f"{len(poly) + len(int_refuted) + len(modn) + len(modn_refuted) + len(multi) + len(witness)} "
                 "份证书里两侧输出不一致\n"
             )
             return 1
     print(
         f"prove 锚点：{len(poly)} 份整数/有理展开 + {len(int_refuted)} 份整数证伪 + "
-        f"{len(modn)} 份模 n + {len(multi)} 份多模 + {len(witness)} 份反例证书，"
+        f"{len(modn)} 份模 n + {len(modn_refuted)} 份模 n 证伪 + {len(multi)} 份多模 + "
+        f"{len(witness)} 份反例证书，"
         "Rust 与 Lean 逐字一致"
     )
     return 0
