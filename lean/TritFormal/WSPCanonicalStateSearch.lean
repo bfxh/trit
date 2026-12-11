@@ -1146,6 +1146,67 @@ def layerBranches : List Layer → List (List Int × List Layer)
          candidateLayer l i :: candidateNextLayer L1 l i :: post))
   | _ => []
 
+/-- 层的维度指纹：`rows × cols`。候选层与列动作只改内容，不改这个指纹。 -/
+def layerDims (l : Layer) : Nat × Nat := (l.rows, l.cols)
+
+/-- 两个层栈逐位同维度。 -/
+def StateDimsEq (L S : List Layer) : Prop :=
+  S.map layerDims = L.map layerDims
+
+theorem StateDimsEq.refl (L : List Layer) : StateDimsEq L L := rfl
+
+theorem StateDimsEq.symm {L S : List Layer} (h : StateDimsEq L S) :
+    StateDimsEq S L := Eq.symm h
+
+theorem StateDimsEq.trans {A B C : List Layer}
+    (h1 : StateDimsEq A B) (h2 : StateDimsEq B C) : StateDimsEq A C :=
+  Eq.trans h2 h1
+
+theorem StateDimsEq.length_eq {L S : List Layer} (h : StateDimsEq L S) :
+    S.length = L.length := by
+  have := congrArg List.length h
+  simpa [StateDimsEq] using this
+
+theorem StateDimsEq.drop {L S : List Layer} (h : StateDimsEq L S) (k : Nat) :
+    StateDimsEq (L.drop k) (S.drop k) := by
+  unfold StateDimsEq at *
+  rw [List.map_drop, List.map_drop, h]
+
+theorem Layer.applyColSwaps_dims (idxs : List Nat) (l : Layer) :
+    layerDims (l.applyColSwaps idxs) = layerDims l := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColSwaps_cons, ih]
+      rfl
+
+theorem Layer.applyColNegs_dims (idxs : List Nat) (l : Layer) :
+    layerDims (l.applyColNegs idxs) = layerDims l := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColNegs_cons, ih]
+      rfl
+
+/-- `layerBranches` 的每个子状态与原状态逐位同维度。 -/
+theorem layerBranches_child_dims {L : List Layer} {c : List Int × List Layer}
+    (hc : c ∈ layerBranches L) : StateDimsEq L c.2 := by
+  cases L with
+  | nil => simp [layerBranches] at hc
+  | cons l L' =>
+      cases L' with
+      | nil => simp [layerBranches] at hc
+      | cons L1 post =>
+          simp only [layerBranches, List.mem_map] at hc
+          obtain ⟨i, _hi, rfl⟩ := hc
+          change layerDims (candidateLayer l i) ::
+              layerDims (candidateNextLayer L1 l i) :: List.map layerDims post =
+            layerDims l :: layerDims L1 :: List.map layerDims post
+          rw [show layerDims (candidateLayer l i) = layerDims l from rfl,
+              show layerDims (candidateNextLayer L1 l i) = layerDims L1 from by
+                unfold candidateNextLayer
+                rw [Layer.applyColNegs_dims, Layer.applyColSwaps_dims]]
+
 /-- 层表状态的叶子键：最后一层（输出层）的层键。 -/
 def layerFinish : List Layer → List Int
   | [] => []
@@ -1298,6 +1359,179 @@ theorem layerBranches_uniform_of_state {t : List Layer} (ht : StateShaped t) :
           intro c hc c' hc'
           exact layerBranches_uniform_of_shape (l := l) (L1 := L1) (post := post)
             (ht l (by simp)).1 (ht l (by simp)).2.1 (ht l (by simp)).2.2.1 c hc c' hc'
+
+/-- 各行等长时行长之和等于行数乘行宽（本文件内的局部副本）。 -/
+theorem sum_length_eq_length_mul_local : ∀ (w : List (List Trit)) (c : Nat),
+    (∀ r ∈ w, r.length = c) → (w.map List.length).sum = w.length * c
+  | [], _, _ => by simp
+  | r :: rs, c, h => by
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      rw [h r (by simp),
+        sum_length_eq_length_mul_local rs c (fun x hx => h x (by simp [hx]))]
+      rw [Nat.succ_mul]
+      omega
+
+/-- 形状合法层的层键长度只由 `rows` / `cols` 决定。 -/
+theorem layerKey_length_of_shaped (l : Layer) (h : LayerShaped l) :
+    (layerKey l).length = 2 + l.rows * l.cols + l.rows := by
+  rw [layerKey_length, sum_length_eq_length_mul_local l.w l.cols h.2.2.1, h.1, h.2.1]
+
+/-- `layerFinish` 的长度只由最后一层的维度决定：逐位同维度、两边形状合法时，
+    叶子键长度相同。 -/
+theorem layerFinish_length_eq_of_dims (L S : List Layer)
+    (hL : StateShaped L) (hS : StateShaped S) (h : StateDimsEq L S) :
+    (layerFinish L).length = (layerFinish S).length := by
+  induction L generalizing S with
+  | nil =>
+      cases S with
+      | nil => rfl
+      | cons s ss =>
+          have hlen := StateDimsEq.length_eq h
+          have hlen0 := hlen
+          simp only [List.length_cons, List.length_nil] at hlen0
+          omega
+  | cons l ls ih =>
+      cases S with
+      | nil =>
+          have hlen := StateDimsEq.length_eq h
+          have hlen0 := hlen
+          simp only [List.length_cons, List.length_nil] at hlen0
+          omega
+      | cons s ss =>
+          cases ls with
+          | nil =>
+              cases ss with
+              | nil =>
+                  simp only [layerFinish]
+                  rw [layerKey_length_of_shaped l (hL l (by simp)),
+                      layerKey_length_of_shaped s (hS s (by simp))]
+                  have hd : layerDims s = layerDims l := by
+                    simpa [StateDimsEq] using h
+                  have hr : s.rows = l.rows := by
+                    simpa [layerDims] using congrArg Prod.fst hd
+                  have hc : s.cols = l.cols := by
+                    simpa [layerDims] using congrArg Prod.snd hd
+                  rw [hr, hc]
+              | cons s2 ss2 =>
+                  have hlen := StateDimsEq.length_eq h
+                  have hlen0 := hlen
+                  simp only [List.length_cons, List.length_nil] at hlen0
+                  omega
+          | cons l2 ls =>
+              cases ss with
+              | nil =>
+                  have hlen := StateDimsEq.length_eq h
+                  have hlen0 := hlen
+                  simp only [List.length_cons, List.length_nil] at hlen0
+                  omega
+              | cons s2 ss2 =>
+                  simp only [layerFinish]
+                  exact ih (s2 :: ss2)
+                    (fun x hx => hL x (by simp [hx]))
+                    (fun x hx => hS x (by simp [hx]))
+                    (by simpa using StateDimsEq.drop h 1)
+
+/-- 两个层栈头层同维度、两边形状合法时，`layerBranches` 的分支键等长。 -/
+theorem layerBranches_key_length_eq_of_head_dims
+    {l L1 : Layer} {post : List Layer} {s S1 : Layer} {spost : List Layer}
+    (hl : LayerShaped l) (hs : LayerShaped s) (hd : layerDims l = layerDims s) :
+    ∀ c ∈ layerBranches (l :: L1 :: post),
+    ∀ d ∈ layerBranches (s :: S1 :: spost), c.1.length = d.1.length := by
+  intro c hc d hdmem
+  simp only [layerBranches, List.mem_map] at hc hdmem
+  obtain ⟨i, hi, rfl⟩ := hc
+  obtain ⟨j, hj, rfl⟩ := hdmem
+  have hci : i < candidateCount l := List.mem_range.mp hi
+  have hcj : j < candidateCount s := List.mem_range.mp hj
+  rw [layerKey_length_of_shaped _ (candidateLayer_shaped hci hl),
+      layerKey_length_of_shaped _ (candidateLayer_shaped hcj hs)]
+  change 2 + l.rows * l.cols + l.rows = 2 + s.rows * s.cols + s.rows
+  rw [show l.rows = s.rows from by simpa [layerDims] using congrArg Prod.fst hd,
+      show l.cols = s.cols from by simpa [layerDims] using congrArg Prod.snd hd]
+
+/-- **逐位同维的两条层栈，其固定深度路径的块长表相同**：这是“逐位层键
+    等长”前提的来源；`layerBranches` 保维度，因此每个分支键与叶子键的长度
+    只由起始栈对应位置的维度决定。 -/
+theorem layerBranches_blockLengths_eq_of_dims {n : Nat} :
+    ∀ (L S : List Layer), StateShaped L → StateShaped S → StateDimsEq L S →
+    ∀ p ∈ pathsFrom layerBranches layerFinish n L,
+    ∀ q ∈ pathsFrom layerBranches layerFinish n S,
+      p.map List.length = q.map List.length := by
+  induction n with
+  | zero =>
+      intro L S hL hS hd p hp q hq
+      simp only [pathsFrom, List.mem_singleton] at hp hq
+      rw [hp, hq]
+      simp only [List.map_cons, List.map_nil]
+      rw [layerFinish_length_eq_of_dims L S hL hS hd]
+  | succ n ih =>
+      intro L S hL hS hd p hp q hq
+      cases L with
+      | nil => simp [layerBranches, pathsFrom] at hp
+      | cons l rest =>
+          cases rest with
+          | nil => simp [layerBranches, pathsFrom] at hp
+          | cons L1 post =>
+              cases S with
+              | nil =>
+                  have hlen := StateDimsEq.length_eq hd
+                  have hlen0 := hlen
+                  simp only [List.length_cons, List.length_nil] at hlen0
+                  omega
+              | cons s srest =>
+                  cases srest with
+                  | nil =>
+                      have hlen := StateDimsEq.length_eq hd
+                      have hlen0 := hlen
+                      simp only [List.length_cons, List.length_nil] at hlen0
+                      omega
+                  | cons S1 spost =>
+                      rw [mem_pathsFrom_succ] at hp hq
+                      obtain ⟨c, hc, pc, hpc, rfl⟩ := hp
+                      obtain ⟨d, hdmem, qc, hqc, rfl⟩ := hq
+                      have hc_shaped : StateShaped c.2 := layerBranches_child_shaped hL hc
+                      have hd_shaped : StateShaped d.2 := layerBranches_child_shaped hS hdmem
+                      have hcd : StateDimsEq c.2 d.2 := by
+                        unfold StateDimsEq
+                        have hc_eq : c.2.map layerDims =
+                            (l :: L1 :: post).map layerDims :=
+                          layerBranches_child_dims hc
+                        have hd_eq : d.2.map layerDims =
+                            (s :: S1 :: spost).map layerDims :=
+                          layerBranches_child_dims hdmem
+                        have hLS : (s :: S1 :: spost).map layerDims =
+                            (l :: L1 :: post).map layerDims := hd
+                        exact hd_eq.trans (hLS.trans hc_eq.symm)
+                      have hhead : layerDims l = layerDims s := by
+                        have hhead' := congrArg List.head? hd
+                        simpa [StateDimsEq] using hhead'.symm
+                      have hkey : c.1.length = d.1.length :=
+                        layerBranches_key_length_eq_of_head_dims
+                          (L1 := L1) (post := post) (S1 := S1) (spost := spost)
+                          (hL l (by simp)) (hS s (by simp)) hhead c hc d hdmem
+                      have htail := ih c.2 d.2 hc_shaped hd_shaped hcd pc hpc qc hqc
+                      simp only [List.map_cons]
+                      rw [hkey, htail]
+
+theorem getD_map_length (p : List (List Int)) (i : Nat) :
+    (p.map List.length).getD i 0 = (p.getD i []).length := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]
+  cases h : p[i]? with
+  | none => simp [List.getElem?_map, h]
+  | some b => simp [List.getElem?_map, h]
+
+/-- **逐位块长相等**：同一形状合法层栈的两条固定深度路径，逐位块长相同。 -/
+theorem layerBranches_blockLengths_getD {n : Nat} {L : List Layer}
+    (hL : StateShaped L) {p q : List (List Int)}
+    (hp : p ∈ pathsFrom layerBranches layerFinish n L)
+    (hq : q ∈ pathsFrom layerBranches layerFinish n L) :
+    ∀ i, i < p.length → (p.getD i []).length = (q.getD i []).length := by
+  have hlenmap := layerBranches_blockLengths_eq_of_dims L L hL hL
+    (StateDimsEq.refl L) p hp q hq
+  intro i _hi
+  have hget : (p.map List.length).getD i 0 = (q.map List.length).getD i 0 := by
+    rw [hlenmap]
+  rwa [getD_map_length, getD_map_length] at hget
 
 /-- **形状合法且有足够层数时，`layerBranches` 是活的**。 -/
 theorem live_layerBranches : ∀ (n : Nat) (L : List Layer),

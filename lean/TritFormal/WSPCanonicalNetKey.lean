@@ -305,6 +305,24 @@ theorem netKey_lt_iff_skeleton_lt_of_uniform {L1 L2 : List Layer} {tail : List I
   exact concatKeys_map_append_tail_lt_iff tail (L1.map layerKey) (L2.map layerKey)
     (by simpa using hlen) hlenk
 
+/-- **真实路径的逐位块长前提已消掉**：同一形状合法层栈的两条固定深度路径，
+    给每块拼同一个 `tail` 不改变整串键的 `KeyLt`。块长逐位相等由
+    `layerBranches_blockLengths_getD` 提供，不再作为外部前提。 -/
+theorem layerBranches_path_blocks_lt_iff {n : Nat} {L : List Layer}
+    (hL : StateShaped L) {p q : List (List Int)}
+    (hp : p ∈ pathsFrom layerBranches layerFinish n L)
+    (hq : q ∈ pathsFrom layerBranches layerFinish n L) (tail : List Int) :
+    KeyLt (concatKeys (p.map (fun b => b ++ tail)))
+          (concatKeys (q.map (fun b => b ++ tail))) ↔
+      KeyLt (concatKeys p) (concatKeys q) := by
+  have hlenmap := layerBranches_blockLengths_eq_of_dims L L hL hL
+    (StateDimsEq.refl L) p hp q hq
+  have hlen : p.length = q.length := by
+    have := congrArg List.length hlenmap
+    simpa using this
+  exact concatKeys_map_append_tail_lt_iff tail p q hlen
+    (layerBranches_blockLengths_getD hL hp hq)
+
 /-- 空层栈的骨架键。 -/
 theorem skeletonKey_nil : concatKeys (([].map layerKey) : List (List Int)) = [] := rfl
 

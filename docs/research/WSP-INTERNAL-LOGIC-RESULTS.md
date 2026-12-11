@@ -1109,10 +1109,14 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `concatKeys_map_append_tail_lt_iff` 证逐块同尾拼接保持 `KeyLt`，
 `netKey_eq_concatKeys_append_tail_of_uniform` 把同尾整网键展开成逐块拼接，
 `netKey_lt_iff_skeleton_lt_of_uniform` 在“同尾 + 逐位层键等长”下证整网键的
-严格序等价于骨架键拼接的严格序。边界：`netKey` 只覆盖 Lean `Layer` 字段，
-`bias_f32` / 残差仍由 `WSPGaugeFullKey` 尾部模型锚定；逐位层键等长仍是显式
-前提，从真实候选路径的维度对齐不变量推出它尚未形式化，端到端逐网相等仍靠
-Rust oracle 测试。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+严格序等价于骨架键拼接的严格序。`layerDims` / `StateDimsEq` 记录逐位维度，
+`layerBranches_child_dims` 证候选分支保维度，
+`layerBranches_blockLengths_eq_of_dims` / `layerBranches_blockLengths_getD`
+据此推出逐位块长相等，`layerBranches_path_blocks_lt_iff` 把真实路径的逐位
+等长前提消掉。边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由
+`WSPGaugeFullKey` 尾部模型锚定；路径只记录层键骨架，不记录逐块 `scaleKeys`
+尾，因此“所有块同尾”仍是显式 `tail` 前提，端到端逐网相等仍靠 Rust oracle
+测试。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是
