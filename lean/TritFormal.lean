@@ -48,6 +48,8 @@ import TritFormal.TriPlaneCountTwoKnown
 import TritFormal.TriPlaneCountTwoMixed
 import TritFormal.TriPlaneCountTryDelta
 import TritFormal.GeneratedTables
+import TritFormal.WspCore
+import TritFormal.WspVectors
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
 import TritFormal.BalancedString
@@ -125,6 +127,8 @@ TritFormal
 ├── TritFormal.TriPlaneCountTwoMixed  一已知一 Unknown 的精确计数增量
 ├── TritFormal.TriPlaneCountTryDelta  trySet 成功路径的 countUnknowns 增量
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
+├── TritFormal.WspCore  权重工件：三值权重 / 层良构 / 写下标 / 逐位回滚
+├── TritFormal.WspVectors  Rust 实跑向量（examples/lean_vectors.rs 生成）
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
 └── TritFormal.BalancedString  字符解析 / 空串 / 非法字符 / i64 溢出

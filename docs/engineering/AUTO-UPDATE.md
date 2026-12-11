@@ -571,10 +571,12 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   就会静默跳过——「读不到清单 ⇒ 全跑」有兜底，「清单少一条」仍然没有独立反证。
   `lean_scope.py --verify` 只拦得住另一半：pattern 一条都命中不到 tracked 文件（拼错 / 目录搬走 /
   文件已删）判红，CI 每轮跑。它拦不住「该加而没加」——加生成器时仍要同时加清单。
-- **trit-wspace 没有 Lean 证明，这是已知缺口，不是已验**：清单里那 8 条 WSP 路径曾经在证明域里，
-  结果改 WSP 只会跑一遍 trit-core 的真值表然后绿。现在它们搬到 `.github/lean-pending.txt`，
-  lean job 每轮打 notice 点名；搬回证明域的前提是先有 `lean/TritFormal/WSP*.lean` 与
-  `scripts/wsp_lean_align.py` 的向量比对——两个都不存在。写这套证明是下一步真正的工作量。
+- **trit-wspace 只认领了一小块，别把整个 crate 当已验**：`src/trit.rs` 的三值权重语义
+  （取反对合、整数读数、`ofInt` / `toInt` / `sign_of`）由 `lean/TritFormal/WspCore.lean` 覆盖，
+  并由 `WspVectors.lean` 的 Rust 实跑向量 `decide` 对齐；`src/edit.rs`（六种编辑、整批预校验、
+  Journal 多条撤销）、`net.rs` 的相邻层形状与前向、`repair.rs`、`wsp2.rs` 仍在
+  `.github/lean-pending.txt`，lean job 每轮打 notice。搬回证明域的前提是模型先覆盖对应语义，
+  不是把路径写回清单。
 - 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
   `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
 
