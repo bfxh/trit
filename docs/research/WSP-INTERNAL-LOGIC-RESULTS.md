@@ -783,7 +783,7 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 `exists_global_minimum` 证任意非空等长层栈都能构造出这样一条链（公理面
 `[propext, Quot.sound]`，无 choice）。但它仍不是 Rust `canonicalize` 的端到端
 refinement 定理：`Net` 的具体状态转移（剪枝与 incumbent 更新的控制骨架已由
-`WSPCanonicalSearch` 覆盖，但尚未接真实 `Net`）、`layer_key` 的 f32 尾部结构（已抽成
+`WSPCanonicalSearch` 覆盖，前缀与层下界两条早退的子树精确性由 `WSPCanonicalPrefix` 覆盖，但尚未接真实 `Net`）、`layer_key` 的 f32 尾部结构（已抽成
 `WSPGaugeFullKey`，但实际位模式转换仍未证）、`layer_choices` 的候选数到节点代价
 映射与预算截断不在模型内。任一隐藏层
 的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
@@ -867,7 +867,8 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段的**结构**已由
 `WSPGaugeFullKey.fullLayerKey` 抽成显式尾部，实际位模式取值仍不在 Lean 内
 （它们只是等长定长尾部，不参与这条论证）；`search` 的剪枝与 incumbent 更新
-骨架已由 `WSPCanonicalSearch.visit_sound` 覆盖，但它还没有和真实 `Net` 状态、
+骨架已由 `WSPCanonicalSearch.visit_sound` 覆盖，前缀与层下界两条早退的子树精确性另由
+`WSPCanonicalPrefix.PruneAt.all_above` 覆盖，但它们还没有和真实 `Net` 状态、
 `layer_choices` 的代价映射与累计预算合成同一个状态机；保长性质对单条原语成立且
 可复合；置换这一半另由
 `lean/TritFormal/WSPGaugePerm.lean` 的 `perm_reachable_by_adjacent_swaps` 覆盖——
@@ -1030,6 +1031,18 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `stats`、`dedup` 和规则应用；`nodes` / `visitBounded` 建模累计节点预算，
 `visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算不少于节点数时一定成功；累计扫描预算
 仍由 `WSPBudget` / `WSPBudgetPair` 单独证明。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+`WSPCanonicalPrefix` 补 `search` 的两条早退：`PrefixOf` 固定前缀关系，
+`KeyLt.append_right` 证前缀更小时拼任意后缀仍更小；`Subtree` 把一个搜索节点下的
+全部叶子连同完成前缀 `pre`、本层候选表 `level`、保留分支候选 `candidates` 一起
+表示，`leaf_prefix` 证每个叶子都经某个本层候选延伸 `pre`。`Subtree.prefix_prune`
+证 incumbent 严格小于 `pre` 时子树没有更优叶子；`Subtree.layer_lower_prune` 用
+`layer_lower_bound_excludes_full_key` 证当前层键严格小于本层下界时子树没有更优
+叶子；`PruneAt` 把两条早退写成证书，`PruneAt.all_above` 证任一证书都精确。
+`candidates` 表示已过滤到本层最小键的分支，过滤精确性仍由 `WSPCanonicalKey` 与
+`WSPGaugeInlineScan` 负责；这里不重建 `Net`、`layer_choices`、`dedup`、`stats`，
+也未与节点预算合成同一递归状态机。主定理为 `[propext, Quot.sound]`，无
+`Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是

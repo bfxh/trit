@@ -731,6 +731,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算不少于节点数时一定成功；累计扫描预算
   仍由 `WSPBudget` / `WSPBudgetPair` 单独证明。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
+  `WSPCanonicalPrefix` 补 `search` 的两条早退：`PrefixOf` 固定前缀关系，
+  `KeyLt.append_right` 证前缀更小时拼任意后缀仍更小；`Subtree` 把一个搜索节点下的
+  全部叶子连同完成前缀 `pre`、本层候选表 `level`、保留分支候选 `candidates` 一起
+  表示，`leaf_prefix` 证每个叶子都经某个本层候选延伸 `pre`。`Subtree.prefix_prune`
+  证 incumbent 严格小于 `pre` 时子树没有更优叶子；`Subtree.layer_lower_prune` 用
+  `layer_lower_bound_excludes_full_key` 证当前层键严格小于本层下界时子树没有更优
+  叶子；`PruneAt` 把两条早退写成证书，`PruneAt.all_above` 证任一证书都精确。
+  `candidates` 表示已过滤到本层最小键的分支，过滤精确性仍由 `WSPCanonicalKey` 与
+  `WSPGaugeInlineScan` 负责；这里不重建 `Net`、`layer_choices`、`dedup`、`stats`，
+  也未与节点预算合成同一递归状态机。主定理为 `[propext, Quot.sound]`，无
+  `Classical.choice`。
+
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，

@@ -34,6 +34,7 @@ import TritFormal.WSPGaugeInlineScan
 import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPCanonicalSearch
+import TritFormal.WSPCanonicalPrefix
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -103,6 +104,7 @@ TritFormal
 ├── TritFormal.WSPGaugeFullKey  层键三值前缀 + f32 尾部（尾部只在平局时判别）
 ├── TritFormal.WSPGaugeFullKeyScan  尾部恒定时完整键 kept = 前缀 argmin
 ├── TritFormal.WSPCanonicalSearch  抽象搜索树：下界剪枝 + incumbent 更新不丢更优叶
+├── TritFormal.WSPCanonicalPrefix  带完成前缀的搜索子树：前缀剪枝 + 层下界剪枝证书
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -300,6 +302,16 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 建模；累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模，尚未与节点预算合成
 同一个状态机。本模块尚未把 `visit` 与真实 `Net`、`layer_choices` 状态逐步对应。
 主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+`TritFormal.WSPCanonicalPrefix` 补 `search` 的两条早退：`PrefixOf` 与
+`KeyLt.append_right` 固定“前缀更小则拼任意后缀仍更小”；`Subtree` 把一个搜索
+节点下的全部叶子连同完成前缀 `pre`、本层候选表 `level`、保留分支候选
+`candidates` 一起表示，`leaf_prefix` 证每个叶子都经某个本层候选延伸 `pre`。
+`Subtree.prefix_prune` 证 incumbent 严格小于 `pre` 时子树没有更优叶子；
+`Subtree.layer_lower_prune` 用 `layer_lower_bound_excludes_full_key` 证当前层键
+严格小于本层下界时子树没有更优叶子；`PruneAt` 把两条早退写成证书，
+`PruneAt.all_above` 证任一证书都精确。主定理为 `[propext, Quot.sound]`，无
+`Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

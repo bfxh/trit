@@ -226,6 +226,8 @@ fn search(
         )));
     }
     if let Some((best_key, best_net, _)) = best.as_ref() {
+        // Lean `WSPCanonicalPrefix.PruneAt.all_above` 覆盖下面两条早退：
+        // `byPrefix` 对应前缀更大，`byLower` 对应层下界仍大于 `best_layer`。
         let prefix = net_key_layers(net, layer);
         let ordering = prefix.as_slice().cmp(&best_key[..prefix.len()]);
         if ordering == Ordering::Greater {
