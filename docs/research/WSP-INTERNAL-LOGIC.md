@@ -870,17 +870,23 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   代入递归定理。
   范围区分：scale 均匀性对 `swaps` 的具体内容不敏感，定理对任意
   `swaps : Nat → List Nat` 成立，Rust 冒泡 pass 的真实换位序列无需在 Lean
-  里重新生成也自动被覆盖。行序规范形已推进到可执行比较器 + 具体排序排列：
+  里重新生成也自动被覆盖。行序规范形已推进到可执行比较器 + 具体排序排列 +
+  不动点：
   `WSPGaugeRowSort` 的 `RowKeyLe` / `rowKeyLeBool` 把 `row_key` 字典序做成
   choice-free 的 Bool 比较（`rowKeyLeBool_eq_true_iff`、`rowKeyLe_trans` /
   `rowKeyLe_total`），`rowOrder` 用 `List.mergeSort` 给出排列，
-  `sortLayer_sorted` 证 `SortedRowKeys (sortLayer l)`，
+  `sortLayer_sorted` 证 `SortedRowKeys (sortLayer l)`（逐对序），
   `sortLayer_eq_applySwaps` 把该排列实现成具体相邻换位序列，
   `structuralRulesFor_target_sorted` 再把“取反 + swap”的单层结构块接到真实
-  `GaugeRule` 执行后的目标层。仍未闭合的是 Rust 自己的冒泡 pass：当前排序
-  正确性证的是 `mergeSort` 排列，`normalize_rules` 的逐 pass 冒泡序列尚未逐步
-  对拍；递归 `normalizeRuleListRows` 的 `struct` 也仍是固定规则表，而真实
-  normalize 的 `swaps` 依赖当前 `scratch` 层。Rust
+  `GaugeRule` 执行后的目标层。
+  `rowKey_eq_row` 证等键行在均匀 scale 下完全相同，`sortLayer_shaped` /
+  `sortLayer_uniform` 证排序保持形状与均匀 scale，`rowOrder_sortLayer` /
+  `sortLayer_idem` 证 `sortLayer (sortLayer l) = sortLayer l`，即行序规范形
+  是排序的不动点，对应 Rust `normalize_is_idempotent_on_random_nets` 的行序
+  部分。仍未闭合的是 Rust 自己的冒泡 pass：当前排序正确性证的是 `mergeSort`
+  排列，`normalize_rules` 的逐 pass 冒泡序列尚未逐步对拍；递归
+  `normalizeRuleListRows` 的 `struct` 也仍是固定规则表，而真实 normalize 的
+  `swaps` 依赖当前 `scratch` 层。Rust
   `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle
   测试锚定该性质（隐藏层行键升序、首个非零不再为 Neg），
   `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。

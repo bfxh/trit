@@ -1773,6 +1773,8 @@ scale 全为 1。端到端逐网相等继续由 Rust
   `rowOrder_perm` / `rowOrder_length` / `rowOrder_lt` 证它是 `range` 的排列；
 - `sortLayer`：按 `rowOrder` 同步重排 `w` / `b` / `s`；
   `sortLayer_rowKey` 证排序后第 `k` 行的键就是原层第 `rowOrder[k]` 行的键；
+- `SortedRowKeys` 用 `List.range l.rows` 上的逐对 `RowKeyLe` 表达（强于相邻序），
+  以便直接接 `List.mergeSort` 的 `Pairwise` 正确性；
 - `sortLayer_sorted`：`SortedRowKeys (sortLayer l)`；
 - `sortSwaps` / `sortLayer_eq_applySwaps`：把 `rowOrder` 实现成
   `permSwapsAux` 产生的具体相邻换位序列，排序层恰好是 `applySwaps` 的结果；
@@ -1782,7 +1784,16 @@ scale 全为 1。端到端逐网相等继续由 Rust
 - `applyRules_negateRulesFor_layers` / `applyRules_structuralRulesFor_target`：
   一层取反规则表、以及“取反 + 换位”完整结构规则表执行后的精确层表；
 - `structuralRulesFor_target_sorted`：结构块执行后目标层就是
-  `sortLayer (l.applyNegs (negateRows l))`，且满足 `SortedRowKeys`。
+  `sortLayer (l.applyNegs (negateRows l))`，且满足 `SortedRowKeys`；
+- `rowKey_eq_w_b` / `rowKey_eq_row`：等行键意味着 `w` / `b` 相同；在均匀
+  scale 下 `s` 也相同，所以等键行在排序中不可区分；
+- `sortLayer_shaped` / `sortLayer_uniform`：排序保持 `LayerShaped` 与
+  `LayerUniformScale 1`；
+- `range_map_getD` / `map_getD_range_of_length`：`range length` 上的 `getD`
+  还原整个列表；
+- `rowOrder_sortLayer` / `sortLayer_idem`：已排序层的 `rowOrder` 就是
+  `range`，且 `sortLayer (sortLayer l) = sortLayer l`——行序规范形是排序的
+  不动点，对应 Rust `normalize_is_idempotent_on_random_nets` 的行序部分。
 
 边界：排序正确性证的是 `mergeSort` 排列，不是 Rust `normalize_rules` 的
 逐 pass 冒泡；`sortSwaps` 也只在单层块里接上，尚未生成状态依赖的
