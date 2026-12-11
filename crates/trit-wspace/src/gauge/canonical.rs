@@ -139,6 +139,10 @@ fn canonicalize_impl(
     max_nodes: usize,
     max_scan_work: usize,
 ) -> Result<Canonicalization> {
+    // Lean 锚点：`normalize_rules` 的 scale 部分由
+    // `StateSearch.unitScaleLayer` 建模；`stateUniformScale_unitScale` 证任意
+    // 层表归一后 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale`
+    // 因而无需再假设均匀 scale。
     let pre = normalize_rule(net)?;
     let mut base = net.clone();
     pre.apply(&mut base)?;

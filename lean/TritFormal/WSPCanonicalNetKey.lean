@@ -446,6 +446,22 @@ theorem layerFullPaths_lt_iff_of_uniform {n : Nat} {L : List Layer} {q : Rat}
     (layerFullPaths_tail_eq_of_dims_uniform (n := n) (q := q)
       L L (StateDimsEq.refl L) hU hU p hp r hr)
 
+/-- **`normalize_rules` 的 scale 归一后无需再假设均匀 scale**：任意形状合法的
+    层栈逐层 `unitScaleLayer` 后，`layerFullPaths_lt_iff_of_uniform` 自动适用。 -/
+theorem layerFullPaths_lt_iff_unitScale {n : Nat} {L : List Layer}
+    (hL : StateShaped L)
+    {p r : List (List Int × List Int)}
+    (hp : p ∈ fullPathsFrom layerFullBranches layerFinishFull n
+      (L.map unitScaleLayer))
+    (hr : r ∈ fullPathsFrom layerFullBranches layerFinishFull n
+      (L.map unitScaleLayer)) :
+    KeyLt (concatKeys (p.map (fun b => b.1 ++ b.2)))
+          (concatKeys (r.map (fun b => b.1 ++ b.2))) ↔
+      KeyLt (concatKeys (p.map (fun b => b.1)))
+            (concatKeys (r.map (fun b => b.1))) :=
+  layerFullPaths_lt_iff_of_uniform (stateShaped_unitScale hL)
+    (stateUniformScale_unitScale L) hp hr
+
 /-- 空层栈的骨架键。 -/
 theorem skeletonKey_nil : concatKeys (([].map layerKey) : List (List Int)) = [] := rfl
 

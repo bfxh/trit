@@ -1166,6 +1166,33 @@ def LayerUniformScale (q : Rat) (l : Layer) : Prop :=
 def StateUniformScale (q : Rat) (L : List Layer) : Prop :=
   ∀ l ∈ L, LayerUniformScale q l
 
+/-- `normalize_rules` 的 scale 部分：把一层所有行的 scale 统一改成 1。 -/
+def unitScaleLayer (l : Layer) : Layer :=
+  { l with s := List.replicate l.rows 1 }
+
+theorem unitScaleLayer_uniform (l : Layer) : LayerUniformScale 1 (unitScaleLayer l) := rfl
+
+/-- 任意层表逐层做 scale 归一后，整栈均匀为 1。 -/
+theorem stateUniformScale_unitScale (L : List Layer) :
+    StateUniformScale 1 (L.map unitScaleLayer) := by
+  intro l hl
+  obtain ⟨l0, _hl0, rfl⟩ := List.mem_map.mp hl
+  exact unitScaleLayer_uniform l0
+
+/-- scale 归一不改变任意输入上的前向。 -/
+theorem forwardLayers_unitScale : ∀ (L : List Layer) (x : List Trit),
+    forwardLayers (L.map unitScaleLayer) x = forwardLayers L x
+  | [], _ => rfl
+  | l :: ls, x => by
+      simp only [List.map_cons, forwardLayers]
+      rw [show (unitScaleLayer l).act x = l.act x from
+        Layer.act_scale_indep l (List.replicate l.rows 1) x]
+      exact forwardLayers_unitScale ls (l.act x)
+
+theorem Net.forward_unitScale (n : Net) (x : List Trit) :
+    ({ layers := n.layers.map unitScaleLayer } : Net).forward x = n.forward x :=
+  forwardLayers_unitScale n.layers x
+
 /-- 携带骨架块与 scale 尾块的真实分支。 -/
 def layerFullBranches : List Layer → List ((List Int × List Int) × List Layer)
   | l :: L1 :: post =>
@@ -1205,6 +1232,18 @@ theorem StateDimsEq.drop {L S : List Layer} (h : StateDimsEq L S) (k : Nat) :
     StateDimsEq (L.drop k) (S.drop k) := by
   unfold StateDimsEq at *
   rw [List.map_drop, List.map_drop, h]
+
+theorem layerDims_unitScale (l : Layer) :
+    layerDims (unitScaleLayer l) = layerDims l := rfl
+
+/-- 逐层做 scale 归一不改变层栈的维度指纹。 -/
+theorem stateDimsEq_unitScale (L : List Layer) :
+    StateDimsEq (L.map unitScaleLayer) L := by
+  unfold StateDimsEq
+  rw [List.map_map]
+  apply List.map_congr_left
+  intro l _hl
+  rfl
 
 theorem Layer.applyColSwaps_dims (idxs : List Nat) (l : Layer) :
     layerDims (l.applyColSwaps idxs) = layerDims l := by
@@ -1573,6 +1612,19 @@ def LayerShaped (l : Layer) : Prop :=
 
 /-- 整个层栈的形状：每一层都形状合法。 -/
 def StateShaped (L : List Layer) : Prop := ∀ l ∈ L, LayerShaped l
+
+/-- scale 归一保住单层形状：`w` / `b` / 行宽都不动，`s` 长度变成 `rows`。 -/
+theorem unitScaleLayer_shaped (l : Layer) :
+    LayerShaped l → LayerShaped (unitScaleLayer l) := by
+  rintro ⟨hw, hb, hrow, _hs⟩
+  exact ⟨hw, hb, hrow, by simp [unitScaleLayer]⟩
+
+/-- 逐层 scale 归一保住整栈形状。 -/
+theorem stateShaped_unitScale {L : List Layer} (h : StateShaped L) :
+    StateShaped (L.map unitScaleLayer) := by
+  intro l hl
+  obtain ⟨l0, hl0, rfl⟩ := List.mem_map.mp hl
+  exact unitScaleLayer_shaped l0 (h l0 hl0)
 
 /-- 列换位保住层形状。 -/
 theorem Layer.swapColsAtAdj_shaped (l : Layer) (i : Nat) :

@@ -1122,10 +1122,14 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `layerFinishFull_snd_eq_of_dims_uniform` 证叶子尾相同，
 `layerFullPaths_tail_eq_of_dims_uniform` 再沿完整路径归纳到叶子，
 `layerFullPaths_lt_iff_of_uniform` 因此给出真实路径 `(骨架 ++ 尾)` 与骨架的
-整串序等价，块长与尾相等均不再是外部前提。
+整串序等价，块长与尾相等均不再是外部前提。`unitScaleLayer` 把
+`normalize_rules` 的 scale 后置条件建模为每层 `s = replicate rows 1`；
+`stateUniformScale_unitScale` 证任意层表逐层归一后自动 `StateUniformScale 1`，
+`layerFullPaths_lt_iff_unitScale` 不再要求入口假设。Rust
+`layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层
+scale 全为 1。
 边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由
-`WSPGaugeFullKey` 尾部模型锚定；均匀 scale 仍是入口假设（`normalize` 后的
-真实网满足），尚未从任意网自动导出。端到端逐网相等仍靠 Rust oracle 测试。
+`WSPGaugeFullKey` 尾部模型锚定；端到端逐网相等仍靠 Rust oracle 测试。
 主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
