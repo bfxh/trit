@@ -1592,16 +1592,20 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   把骨架投影映回 `pathsFrom`；
 - `concatKeys_map_pair_append_lt_iff` / `layerFullPaths_lt_iff`：逐块尾版本，
   逐位块长和逐位尾相等时，`(骨架 ++ 尾)` 的整串序等价于骨架序；
-- `layerTail_eq_scaleKeys`：路径模型里的尾与 `scaleKeys` 完全一致。
+- `layerTail_eq_scaleKeys`：路径模型里的尾与 `scaleKeys` 完全一致；
+- `LayerUniformScale` / `StateUniformScale` / `candidateLayer_uniform` /
+  `candidateNextLayer_uniform`：每层 scale 全相同时，候选层与下一层列动作
+  都保持该不变量；`candidateLayer_tail_eq_of_uniform` 证同层候选的尾与编号无关。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
 和 Rust 测试锚定。逐位层键等长已由
 `layerBranches_blockLengths_getD` 从真实候选路径的维度不变量推出；携带
-`scale` 尾的路径模型也已建立。剩余前提是两条完整路径的 `p.map snd = q.map snd`
-（逐位尾相等），需要“每层 scale 全相同”的不变量来证候选操作保持它。端到端
-逐网相等继续由 Rust `five_row_state_dedup_matches_exhaustive_search` 等测试锚定。
-主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
+`scale` 尾的路径模型与均匀 scale 的保持引理也已建立。剩余前提是整条完整路径
+的 `p.map snd = q.map snd`（逐位尾相等），需要把 `StateUniformScale` 与
+`StateDimsEq` 沿 `fullPathsFrom` 归纳到叶子。端到端逐网相等继续由 Rust
+`five_row_state_dedup_matches_exhaustive_search` 等测试锚定。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

@@ -1118,8 +1118,10 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 把骨架投影映回 `pathsFrom`；`concatKeys_map_pair_append_lt_iff` /
 `layerFullPaths_lt_iff` 在逐位块长与逐位尾相等时证完整键序 = 骨架序。
 边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由
-`WSPGaugeFullKey` 尾部模型锚定；剩余前提是完整路径的逐位尾相等，需要
-“每层 scale 全相同”的不变量来证候选操作保持它，端到端逐网相等仍靠 Rust
+`WSPGaugeFullKey` 尾部模型锚定；`LayerUniformScale` / `StateUniformScale`
+与 `candidateLayer_uniform` / `candidateNextLayer_uniform` /
+`candidateLayer_tail_eq_of_uniform` 已把“每层 scale 全相同”的保持性接到
+候选操作，但整条完整路径的逐位尾相等尚未形式化。端到端逐网相等仍靠 Rust
 oracle 测试。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，

@@ -1159,6 +1159,13 @@ def layerBranches : List Layer → List (List Int × List Layer)
 def layerTail (l : Layer) : List Int :=
   l.s.flatMap (fun q => [(q.num : Int), q.den])
 
+/-- 每层 scale 全部相同：`s` 是 `rows` 个同一个有理数。 -/
+def LayerUniformScale (q : Rat) (l : Layer) : Prop :=
+  l.s = List.replicate l.rows q
+
+def StateUniformScale (q : Rat) (L : List Layer) : Prop :=
+  ∀ l ∈ L, LayerUniformScale q l
+
 /-- 携带骨架块与 scale 尾块的真实分支。 -/
 def layerFullBranches : List Layer → List ((List Int × List Int) × List Layer)
   | l :: L1 :: post =>
@@ -1233,6 +1240,106 @@ theorem layerBranches_child_dims {L : List Layer} {c : List Int × List Layer}
               show layerDims (candidateNextLayer L1 l i) = layerDims L1 from by
                 unfold candidateNextLayer
                 rw [Layer.applyColNegs_dims, Layer.applyColSwaps_dims]]
+
+theorem Layer.applyColSwaps_rows (idxs : List Nat) (l : Layer) :
+    (l.applyColSwaps idxs).rows = l.rows := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColSwaps_cons, ih]
+      rfl
+
+theorem Layer.applyColNegs_rows (idxs : List Nat) (l : Layer) :
+    (l.applyColNegs idxs).rows = l.rows := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColNegs_cons, ih]
+      rfl
+
+theorem Layer.applyColSwaps_s (idxs : List Nat) (l : Layer) :
+    (l.applyColSwaps idxs).s = l.s := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColSwaps_cons, ih]
+      rfl
+
+theorem Layer.applyColNegs_s (idxs : List Nat) (l : Layer) :
+    (l.applyColNegs idxs).s = l.s := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColNegs_cons, ih]
+      rfl
+
+theorem candidateLayer_uniform {l : Layer} {q : Rat} {i : Nat}
+    (hi : i < candidateCount l) (h : LayerUniformScale q l) :
+    LayerUniformScale q (candidateLayer l i) := by
+  unfold LayerUniformScale at *
+  rw [candidateLayer]
+  simp only [signedLayer]
+  rw [h]
+  have hpoint : ∀ r : Fin l.rows,
+      scaleAt (List.replicate l.rows q)
+        ((candidatePerm l.rows i).getD r.val 0) = q := by
+    intro r
+    have hplt : (candidatePerm l.rows i).getD r.val 0 < l.rows :=
+      candidatePerm_lt (by simpa [candidateCount] using hi) r.isLt
+    have hplt' : (candidatePerm l.rows i)[r.val]?.getD 0 < l.rows := by
+      simpa [List.getD_eq_getElem?_getD] using hplt
+    unfold scaleAt
+    rw [List.getElem?_replicate]
+    simp [hplt']
+  calc
+    (List.finRange l.rows).map (fun r =>
+        scaleAt (List.replicate l.rows q)
+          ((candidatePerm l.rows i).getD r.val 0))
+        = (List.finRange l.rows).map (Function.const (Fin l.rows) q) := by
+          apply List.map_congr_left
+          intro r _hr
+          exact hpoint r
+    _ = List.replicate (List.finRange l.rows).length q := List.map_const
+    _ = List.replicate l.rows q := by simp
+
+theorem candidateNextLayer_uniform {L1 : Layer} {q : Rat}
+    (h : LayerUniformScale q L1) (l : Layer) (i : Nat) :
+    LayerUniformScale q (candidateNextLayer L1 l i) := by
+  unfold LayerUniformScale at h ⊢
+  unfold candidateNextLayer
+  rw [Layer.applyColNegs_s, Layer.applyColSwaps_s,
+      Layer.applyColNegs_rows, Layer.applyColSwaps_rows]
+  exact h
+
+theorem layerFullBranches_child_uniform {L : List Layer} {q : Rat}
+    (h : StateUniformScale q L) {c : (List Int × List Int) × List Layer}
+    (hc : c ∈ layerFullBranches L) : StateUniformScale q c.2 := by
+  cases L with
+  | nil => simp [layerFullBranches] at hc
+  | cons l rest =>
+      cases rest with
+      | nil => simp [layerFullBranches] at hc
+      | cons L1 post =>
+          simp only [layerFullBranches, List.mem_map] at hc
+          obtain ⟨i, hi, rfl⟩ := hc
+          intro x hx
+          simp only [List.mem_cons] at hx
+          rcases hx with rfl | rfl | hx
+          · exact candidateLayer_uniform (List.mem_range.mp hi) (h l (by simp))
+          · exact candidateNextLayer_uniform (h L1 (by simp)) l i
+          · exact h x (by simp [hx])
+
+/-- 同层 scale 全相同时，候选层的尾与候选编号无关。 -/
+theorem candidateLayer_tail_eq_of_uniform {l : Layer} {q : Rat}
+    (h : LayerUniformScale q l) {i j : Nat}
+    (hi : i < candidateCount l) (hj : j < candidateCount l) :
+    layerTail (candidateLayer l i) = layerTail (candidateLayer l j) := by
+  have hi' := candidateLayer_uniform hi h
+  have hj' := candidateLayer_uniform hj h
+  unfold layerTail
+  rw [hi', hj']
+  rw [show (candidateLayer l i).rows = l.rows from rfl,
+      show (candidateLayer l j).rows = l.rows from rfl]
 
 /-- 层表状态的叶子键：最后一层（输出层）的层键。 -/
 def layerFinish : List Layer → List Int
