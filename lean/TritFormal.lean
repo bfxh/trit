@@ -50,6 +50,7 @@ import TritFormal.TriPlaneCountTryDelta
 import TritFormal.GeneratedTables
 import TritFormal.WspCore
 import TritFormal.WspRow
+import TritFormal.WspSwap
 import TritFormal.WspPatch
 import TritFormal.WspJournal
 import TritFormal.WspNetJournal
@@ -136,6 +137,7 @@ TritFormal
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
 ├── TritFormal.WspCore  权重工件：三值权重 / 层良构 / 写下标 / 逐位回滚
 ├── TritFormal.WspRow   行取反：逐元素对合 / 整行两次取反回原层
+├── TritFormal.WspSwap  行交换：w 分段对合 / b 与 f32 payload 同型置换 / 两次交换回原层
 ├── TritFormal.WspPatch  补丁事务：整批越界即 `none`，不写半张
 ├── TritFormal.WspJournal  撤销日志：`Journal::undo` 逆序写回，逐位还原
 ├── TritFormal.WspNetJournal  多层撤销：`Edit.layer` 定位，跨层日志逆序还原

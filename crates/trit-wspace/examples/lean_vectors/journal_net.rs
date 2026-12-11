@@ -1,8 +1,7 @@
 //! 多层撤销向量段：带 `layer` 的逐点编辑，整网快照在 `Journal::undo` 后逐层还原。
-use super::{WEdit, b, lit, n, t};
+use super::{WEdit, b, lit, n, s, t};
 use crate::model::{LayerSpec, lean_trits};
 use trit_wspace::{Edit, Layer, Net, Patch, Trit};
-
 /// `(layer, WEdit)` → Rust 编辑。
 fn edit_at(layer: usize, e: &WEdit) -> Edit {
     match *e {
@@ -14,14 +13,13 @@ fn edit_at(layer: usize, e: &WEdit) -> Edit {
         },
         WEdit::Bias(row, to) => Edit::SetBias { layer, row, to },
         WEdit::NegateRow(row) => Edit::NegateRow { layer, row },
+        WEdit::SwapRows(a, b) => Edit::SwapRows { layer, a, b },
     }
 }
-
 /// `(layer, WEdit)` → Lean 字面量。
 fn lit_at(layer: usize, e: &WEdit) -> String {
     format!("({layer}, {})", lit(e))
 }
-
 /// 一层 `(权重, 偏置)` 快照。
 fn layer_snap(l: &Layer) -> (Vec<Trit>, Vec<Trit>) {
     let b: Vec<Trit> = (0..l.rows())
@@ -29,7 +27,6 @@ fn layer_snap(l: &Layer) -> (Vec<Trit>, Vec<Trit>) {
         .collect();
     (l.trits().to_vec(), b)
 }
-
 /// 整网快照：逐层 `(权重, 偏置)`。
 pub type NetSnap = Vec<(Vec<Trit>, Vec<Trit>)>;
 fn snap(net: &Net) -> NetSnap {
@@ -61,12 +58,14 @@ fn build(l1: &LayerSpec, l2: &LayerSpec) -> Net {
 /// 真跑 `Patch::apply` → `Journal::undo`，断言整网回到原样。
 fn roundtrip(net: &mut Net, edits: &[(usize, WEdit)]) -> (Option<NetSnap>, Option<NetSnap>) {
     let before = snap(net);
+    let full = net.layers().to_vec();
     let rs: Vec<Edit> = edits.iter().map(|(l, e)| edit_at(*l, e)).collect();
     match Patch::new(rs).apply(net) {
         Ok(journal) => {
             let after = snap(net);
             journal.undo(net);
             let revert = snap(net);
+            assert_eq!(net.layers(), full.as_slice(), "整层（含 f32）没有逐层还原");
             assert_eq!(revert, before, "多层 Journal::undo 没有回到补丁前的网络");
             (Some(after), Some(revert))
         }
@@ -138,6 +137,7 @@ pub fn nets(l1: &LayerSpec, l2: &LayerSpec) -> Vec<String> {
             &[(0, b(0, Trit::Pos)), (1, b(0, Trit::Neg))],
         ),
         case("net_journal_negate", l1, l2, &[(0, n(1)), (1, n(0))]),
+        case("net_journal_swap", l1, l2, &[(0, s(0, 1)), (1, s(0, 0))]),
         case("net_journal_layer_oob", l1, l2, &[(2, t(0, 0, Trit::Pos))]),
         case("net_journal_col_oob", l1, l2, &[(1, t(0, 2, Trit::Pos))]),
         case("net_journal_empty", l1, l2, &[]),

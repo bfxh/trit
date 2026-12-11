@@ -8991,6 +8991,10 @@
       "lines": 382
     },
     {
+      "file": "crates/trit-wspace/tests/swap_rows_f32.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-wspace/tests/task.rs",
       "lines": 694
     },
