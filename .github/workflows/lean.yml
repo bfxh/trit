@@ -7,6 +7,9 @@ name: lean
 #   2) 证明域清单只在 `.github/lean-scope.txt` 一处，scope 步骤与 self_update 的落地后
 #      Lean 门都读它 —— 加覆盖面只改清单，不在这里抄路径。
 #   3) 每周一固定跑一次：没有 PR 也要抓证明腐烂（工具链漂移 / 漏登记的路径）。
+#   4) 未证明面（`.github/lean-pending.txt`）被改时不装没看见：不跑证明（那里没有证明），
+#      但必须跑 WSP 向量对齐 + 只建 WspVectors —— 否则 Rust 语义改了、Lean 向量没跟上，
+#      这张缺口清单就从「已知」变成「未知」。
 
 on:
   pull_request:
@@ -59,24 +62,29 @@ jobs:
           grep -v '^#' .github/lean-pending.txt | grep -v '^$' | sed 's/^/  /'
 
       - name: 未触碰证明域 ⇒ 明说不跑（不是绿，是没这项）
-        if: steps.scope.outputs.relevant != 'true'
+        if: steps.scope.outputs.relevant != 'true' && steps.scope.outputs.align != 'true'
         run: |
           echo "::notice::本次改动不触碰 Lean 证明域（清单 .github/lean-scope.txt）⇒ 没有跑证明"
 
+      - name: 只触碰未证明面 ⇒ 只跑 WSP 对齐（不是绿）
+        if: steps.scope.outputs.relevant != 'true' && steps.scope.outputs.align == 'true'
+        run: |
+          echo "::notice::改动落在未证明面（.github/lean-pending.txt）⇒ 不跑证明，只跑 WSP 向量对齐 + 建 WspVectors；对齐不是绿"
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        if: steps.scope.outputs.relevant == 'true'
+        if: steps.scope.outputs.relevant == 'true' || steps.scope.outputs.align == 'true'
         with:
           toolchain: stable
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        if: steps.scope.outputs.relevant == 'true'
+        if: steps.scope.outputs.relevant == 'true' || steps.scope.outputs.align == 'true'
 
       - name: Verify Rust → Lean truth-table alignment
         if: steps.scope.outputs.relevant == 'true'
         run: python3 scripts/lean_align.py
 
       - name: Verify trit-wspace → Lean WSP vector alignment
-        if: steps.scope.outputs.relevant == 'true' && hashFiles('scripts/wsp_lean_align.py') != ''
+        if: (steps.scope.outputs.relevant == 'true' || steps.scope.outputs.align == 'true') && hashFiles('scripts/wsp_lean_align.py') != ''
         run: python3 scripts/wsp_lean_align.py
 
       - name: Build Lean proofs
@@ -87,6 +95,23 @@ jobs:
           test: "false"
           lint: "false"
           use-mathlib-cache: "false"
+
+      # 未证明面被改时只装工具链、不整包构建：跑全量等于拿别的证明冒充这里验过。
+      - name: Set up Lean（未证明面：只装工具链）
+        if: steps.scope.outputs.relevant != 'true' && steps.scope.outputs.align == 'true'
+        uses: leanprover/lean-action@498ce7030982ff0e0cecd98a8f5a7c90615b4e41 # v1.7.1
+        with:
+          lake-package-directory: lean
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+
+      - name: Build WSP Lean anchors（只建这一块）
+        if: steps.scope.outputs.relevant != 'true' && steps.scope.outputs.align == 'true'
+        run: |
+          set -euo pipefail
+          cd lean && lake build TritFormal.WspVectors
 
       # IR 证书的独立锚点：Rust 检查器复核过的真值串，Lean 只从证书文本独立重算一遍，
       # 两侧输出必须逐字一致。单份/批量/清单的判定在 crates/trit-cli/tests/ 里；

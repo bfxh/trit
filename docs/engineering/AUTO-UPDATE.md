@@ -27,7 +27,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
-| 5a Lean 门 | 载荷触碰证明域（`.github/lean-scope.txt`）时，落地后跑 `lake build` + 存在的 `lean_axioms.py` / `lean_align.py` / `wsp_lean_align.py`；`--no-lean` 显式跳过（记台账） | 红 ⇒ 默认自动回滚 |
+| 5a Lean 门 | 载荷触碰证明域（`.github/lean-scope.txt`）时，落地后跑 `lake build` + 存在的 `lean_axioms.py` / `lean_align.py` / `wsp_lean_align.py`；只触碰**未证明面**（`.github/lean-pending.txt`）时跑窄门：`wsp_lean_align.py` + 只建 `TritFormal.WspVectors`；`--no-lean` 显式跳过（记台账） | 红 ⇒ 默认自动回滚 |
 | 5b 台账刷新 | `--refresh-ledgers`（默认关）：落地后跑 `module_budget.py --update` 与 `test_surface.py --update` 收紧棘轮 | 任一 rc≠0 ⇒ 先按路径收走本命令自己写的基线，再默认回滚 |
 | 5c 依赖报告 | `--deps-report`（默认开，`--no-deps-report` 关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
 | 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
@@ -94,6 +94,10 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   这棵树已经是你的，跑的是本地验证，不是替载荷背书。红 ⇒ 走默认自动回滚（`--keep-on-red` 只留现场）。
   没装 `lake` ⇒ 红（没跑过不等于绿）：装 elan，或显式 `--no-lean`。
   `TRIT_LAKE_BIN` 可指定 lake（允许带参数，自测用桩），超时按 `TRIT_LEAN_TIMEOUT_SECS`（默认 1800 秒）。
+  只触碰**未证明面**（`.github/lean-pending.txt`）时跑窄门：`wsp_lean_align.py` + 只建
+  `TritFormal.WspVectors`。为什么不跑全量：那些路径还没有证明，跑整包等于拿别的证明冒充；
+  为什么还得跑：Rust 语义改了、Lean 向量没跟上，缺口清单就从「已知」变成「未知」。
+  窄门同样没装 `lake` ⇒ 红。
   同一道门落地后还跑 `lean_axioms.py`（存在就跑）：`sorry` / `admit` / `axiom` 一律红 ——
   `lake build` 对 `sorry` 只给 warning、退出码照样 0，「编得过」不等于「证得对」；
   `native_decide` 按 `scripts/lean_native_decide_baseline.json` 做棘轮（只许减，抬高要
@@ -505,8 +509,11 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 证明域死条目（`lean_scope.py --verify`）：真仓 12 条 pattern 全命中 ⇒ rc0；把
   `scripts/wsp_lean_align.py` 这种不存在的路径塞回去 ⇒ `dead=…` 并 rc1。顺带修掉 `normalize()`
   里 `lstrip("./")` 会吃掉 `.github` 前缀的 bug（此前这类 pattern 看着命中，实际按 `github/…` 在匹配）。
-- 未证明面单列：`.github/lean-pending.txt` 的 8 条 trit-wspace 路径不再进证明域，lean job 每轮打
-  notice；改这些路径不再产生「跑了别的证明然后绿」的假读数。
+- 未证明面单列：`.github/lean-pending.txt` 的 trit-wspace 路径不再进证明域，lean job 每轮打
+  notice；改这些路径不再产生「跑了别的证明然后绿」的假读数。清单本身也有闸
+  （`lean_scope.py --verify`）：文件缺失 / 一条 tracked 文件都不命中的死条目 / 与证明域重叠
+  （同一路径既说已证又说没证）一律判红；改 pending 路径时 lean job 跑 `align`：
+  `wsp_lean_align.py` + 只建 `WspVectors`，不跑证明，也不冒充绿。
 
 ## 6. 未证栏
 
@@ -573,8 +580,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
 - Lean 门的覆盖面只到 `.github/lean-scope.txt` 列出的路径：清单漏一行（新 crate / 新生成器）
   就会静默跳过——「读不到清单 ⇒ 全跑」有兜底，「清单少一条」仍然没有独立反证。
-  `lean_scope.py --verify` 只拦得住另一半：pattern 一条都命中不到 tracked 文件（拼错 / 目录搬走 /
-  文件已删）判红，CI 每轮跑。它拦不住「该加而没加」——加生成器时仍要同时加清单。
+  `lean_scope.py --verify` 拦得住另一半：pattern 一条都命中不到 tracked 文件（拼错 / 目录搬走 /
+  文件已删）判红，CI 每轮跑；未证明面清单也按同一套审（缺失 / 死条目 / 与证明域重叠）。
+  它仍然拦不住「该加而没加」——加生成器时仍要同时加清单。
 - **trit-wspace 只认领了一小块，别把整个 crate 当已验**：`src/trit.rs` 的三值权重语义
   （取反对合、整数读数、`ofInt` / `toInt` / `sign_of`）由 `lean/TritFormal/WspCore.lean` 覆盖，
   并由 `WspVectors.lean` 的 Rust 实跑向量 `decide` 对齐；`SetTrit` 组成的补丁事务由
@@ -586,7 +594,8 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`。
   `src/edit.rs`（`SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 的日志项）、
   `net.rs` 的 f32 读数/`scales`/批量前向、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
-  lean job 每轮打 notice。搬回证明域的前提是模型先覆盖对应语义，不是把路径写回清单。
+  lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
+  前提是模型先覆盖对应语义，不是把路径写回清单。
 - 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
   `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
 
