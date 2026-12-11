@@ -3184,6 +3184,43 @@ def SortedRowKeys (l : Layer) : Prop :=
   List.Pairwise (fun i j => RowKeyLe (rowKey l i) (rowKey l j))
     (List.range l.rows)
 
+/-- `SortedRowKeys` 与“相邻行键非降”等价；后者正是 Rust oracle 测试的形状。 -/
+theorem sortedRowKeys_iff_adjacent (l : Layer) :
+    SortedRowKeys l ↔
+      ∀ r, r + 1 < l.rows → RowKeyLe (rowKey l r) (rowKey l (r + 1)) := by
+  constructor
+  · intro h r hr
+    rw [SortedRowKeys] at h
+    have hrel := (List.pairwise_iff_getElem.mp h) r (r + 1)
+      (by simpa [List.length_range] using (by omega : r < l.rows))
+      (by simpa [List.length_range] using (by omega : r + 1 < l.rows))
+      (by omega)
+    simpa [List.getElem_range] using hrel
+  · intro h
+    rw [SortedRowKeys]
+    apply List.pairwise_iff_getElem.mpr
+    intro i j hi hj hij
+    have hi' : i < l.rows := by simpa using hi
+    have hj' : j < l.rows := by simpa using hj
+    have hchain : ∀ d j, j = i + d → j < l.rows →
+        RowKeyLe (rowKey l i) (rowKey l j) := by
+      intro d
+      induction d with
+      | zero =>
+          intro j hj _
+          subst j
+          simpa using rowKeyLe_refl (rowKey l i)
+      | succ d ih =>
+          intro j hj hjlt
+          have hprev : RowKeyLe (rowKey l i) (rowKey l (i + d)) :=
+            ih (i + d) rfl (by omega)
+          have hadj : RowKeyLe (rowKey l (i + d)) (rowKey l (i + d + 1)) :=
+            h (i + d) (by omega)
+          rw [show j = i + d + 1 by omega]
+          exact rowKeyLe_trans hprev hadj
+    have hres := hchain (j - i) j (by omega) hj'
+    simpa [List.getElem_range] using hres
+
 /-- 需要整行取反的行号表：首个非零为 `False` 的行。 -/
 def negateRows (l : Layer) : List Nat :=
   (List.range l.rows).filter (fun row =>
