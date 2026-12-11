@@ -8304,31 +8304,47 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_case.rs",
-      "lines": 65
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_case_snap.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_cases.rs",
       "lines": 33
     },
     {
-      "file": "crates/trit-wspace/examples/lean_vectors/journal_edit.rs",
-      "lines": 2
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_net.rs",
+      "lines": 133
     },
     {
-      "file": "crates/trit-wspace/examples/lean_vectors/journal_net.rs",
-      "lines": 145
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_net_snap.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_render.rs",
       "lines": 24
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_scale_cases.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_tile.rs",
-      "lines": 77
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_tile_ops.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/model.rs",
-      "lines": 68
+      "lines": 54
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/model_scale.rs",
+      "lines": 46
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/net.rs",

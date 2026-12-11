@@ -1,5 +1,7 @@
 //! 生成器的公共部分：三值 → Lean 字面量、层夹具。
 
+mod model_scale;
+
 use trit_wspace::{Layer, Net, Trit};
 
 /// 一个三值 → Lean 构造子（`.neg` / `.zero` / `.pos`）。
@@ -46,23 +48,7 @@ impl LayerSpec {
 
     /// 一层。
     pub fn layer(&self) -> Layer {
-        Layer::new(self.rows, self.cols, &self.w, &self.b).expect("夹具层必须合法")
-    }
-
-    /// Lean 记录字面量：`{ rows := …, cols := …, w := …, b := … }`。
-    pub fn record(&self) -> String {
-        format!("{{ {}, {} }}", self.shape(), self.body())
-    }
-
-    /// 形状字段。
-    pub fn shape(&self) -> String {
-        format!("rows := {}, cols := {}", self.rows, self.cols)
-    }
-
-    /// 权重/偏置字段。
-    pub fn body(&self) -> String {
-        let w: Vec<Trit> = self.w.iter().map(|&v| Trit::from_i8(v).unwrap()).collect();
-        let b: Vec<Trit> = self.b.iter().map(|&v| Trit::from_i8(v).unwrap()).collect();
-        format!("w := {}, b := {}", lean_trits(&w), lean_trits(&b))
+        Layer::with_scales(self.rows, self.cols, &self.w, &self.b, self.scales())
+            .expect("夹具层必须合法")
     }
 }

@@ -21,8 +21,9 @@ trit-formal / WspNetJournal.lean
 
 覆盖边界：`NegateRow` 的原子语义与对合在 `WspRow.lean`，日志项由 `WEdit.negateRow` 承载；
 `SwapRows` 的原子语义、良构保持与对合在 `WspSwap.lean`，日志项由 `WEdit.swapRows` 承载；
-`SetScale`（f32）/`SetTile`/`FillTile` 仍不在模型里，
-`edit.rs` 继续留在 `.github/lean-pending.txt`。
+`SetScale` 的位模式定位写在 `WspCore.lean`，日志项由 `WEdit.setScale` 承载；
+`SetTile`/`FillTile` 在 `WspTile.lean`。`net.rs` 的 f32 读数/乘法仍不在模型里，
+`net.rs` 继续留在 `.github/lean-pending.txt`。
 -/
 
 import TritFormal.WspJournal
