@@ -530,6 +530,25 @@ mod normalize_tests {
     use super::*;
 
     #[test]
+    fn normalize_is_idempotent_on_random_nets() {
+        // normalize 的契约是“快而永远成功的预归一化”：scale 全 1、隐藏层行
+        // 已取反并排序，所以第二次 normalize 不应再产生任何改写。
+        for shape in [
+            &[3usize, 4, 3, 2][..],
+            &[3, 5, 2],
+            &[3, 4, 2],
+            &[4, 4, 4, 2],
+        ] {
+            for seed in 0u64..4 {
+                let net = Net::random(shape, seed).unwrap();
+                let once = normalize(&net).unwrap();
+                let twice = normalize(&once).unwrap();
+                assert_eq!(twice, once, "{shape:?} seed {seed}: normalize 应幂等");
+            }
+        }
+    }
+
+    #[test]
     fn normalize_sorts_hidden_rows_and_flips_first_nonzero() {
         // `normalize_rules` 的排序/取反正确性目前没有 Lean 排序证明，这里用
         // oracle 测试锚定：隐藏层按 `row_key` 升序，且首个非零不再是 Neg。

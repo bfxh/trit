@@ -1692,7 +1692,9 @@ Rust 冒泡 pass 产出的真实换位序列无需在 Lean 里重新生成，也
 比较与冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行满足
 `SortedRowKeys`”这一性质；
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试
-锚定该性质（隐藏层行键升序、首个非零不再为 Neg）。Rust
+锚定该性质（隐藏层行键升序、首个非零不再为 Neg）；
+`normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写，
+即第一遍已经到达该启发式的不动点。Rust
 `normalize_rules_are_blocked_by_layer_and_phase` 现在锚定规则表的
 逐层分块顺序（每层先 scale，再取反，最后换位；输出层只有 scale），正好
 对应 `normalizeRuleListRows` 的拼接形状。`first_nonzero` 的取反选择与规则
