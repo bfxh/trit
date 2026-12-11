@@ -8244,7 +8244,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/patch.rs",
-      "lines": 89
+      "lines": 55
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/patch_cases.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/single.rs",

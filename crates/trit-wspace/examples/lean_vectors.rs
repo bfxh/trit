@@ -20,18 +20,18 @@ mod model;
 mod net;
 #[path = "lean_vectors/patch.rs"]
 mod patch;
+#[path = "lean_vectors/patch_cases.rs"]
+mod patch_cases;
 #[path = "lean_vectors/single.rs"]
 mod single;
 
 fn main() {
     let (wide, narrow) = single::fixtures();
     let (net_l1, net_l2) = net::fixtures();
-
     let single_cases = single::cases(&wide, &narrow);
     let sign_rows = single::sign_rows(&[-9, -1, 0, 1, 4, 127, -128]);
-    let patch_cases = patch::cases(&wide, &narrow);
+    let patch_cases = patch_cases::cases(&wide, &narrow);
     let net_cases = net::cases(&net_l1, &net_l2);
-
     let mut out = String::from(
         "/-\n自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`\n\
          来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply`）\n-/\n\
