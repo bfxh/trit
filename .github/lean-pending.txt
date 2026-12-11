@@ -21,11 +21,12 @@
 #   WspPatch.lean —— 由 SetTrit 组成的补丁事务（整批越界即 none）
 #   WspRow.lean   —— NegateRow 的逐元素行取反与两次取反回原层
 #   WspSwap.lean  —— SwapRows 的 w/b 行置换与两次交换回原层（f32 作不透明 payload）
-#   WspJournal.lean —— SetTrit / SetBias / NegateRow / SwapRows 的撤销日志（逆序写回还原 + 条数）
+#   WspTile.lean  —— SetTile / FillTile 的矩形索引表、写入与撤销（整层逐位还原）
+#   WspJournal.lean —— SetTrit / SetBias / NegateRow / SwapRows / SetTile / FillTile 的撤销日志
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
-#   edit.rs 的 SetScale / SetTile / FillTile 与它们的日志项、
-#   net.rs 的 f32 读数 / scales、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
+#   edit.rs 的 SetScale、net.rs 的 f32 读数 / scales、repair.rs、wsp2* 仍没有模型
+#   —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/edit.rs

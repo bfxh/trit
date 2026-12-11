@@ -8,8 +8,10 @@ trit-formal / WspJournal.lean
 模型：
 
 - `WEdit`：一条编辑——写权重（`setTrit`）、写偏置（`setBias`）、整行取反
-  （`negateRow`，靠 `WspRow.negateRow_revert` 的对合撤销）或行交换
-  （`swapRows`，靠 `WspSwap.swapRows_revert` 的对合撤销，日志项不存旧值）；
+  （`negateRow`，靠 `WspRow.negateRow_revert` 的对合撤销）、行交换
+  （`swapRows`，靠 `WspSwap.swapRows_revert` 的对合撤销，日志项不存旧值）、
+  矩形块写入（`setTile` / `fillTile`，靠 `WspTile` 的索引表与旧值写回，
+  日志项存旧值）；
 - `undoOfW L e`：在 `L` 上执行 `e` 的撤销记录——同位置、旧值（取反/交换记录自身）；索引越界返回 `none`；
 - `applyAllW L es`：顺序应用，任一步失败整批 `none`（与 `WspPatch.applyAll` 的事务语义一致；
   写权重不会改形状，所以前一步的在界判断对后一步照样成立）；
@@ -19,21 +21,26 @@ trit-formal / WspJournal.lean
 证明了什么：
 
 - `applyOne_undoW`：撤销记录写回刚被写过的层，逐位还原（写权重/偏置走 `setTrit_revert` /
-  `setBias_revert`，行取反走 `negateRow_revert`，行交换走 `swapRows_revert`）；
+  `setBias_revert`，行取反走 `negateRow_revert`，行交换走 `swapRows_revert`，
+  矩形块走 `setTile_revert` / `fillTile_revert`）；
 - `applyAllWJ_revert`：只要 `applyAllWJ L es = some (L', back)`，则
   `applyAllW L' back.reverse = some L`——补丁成功应用后，按日志逆序撤销一定逐位还原。
   这是 `Journal` 对逐点编辑承诺的“可撤销”，不是“撤销函数看着对”；
 - `applyAllWJ_length`：日志条数恒等于编辑条数——没有编辑被静默丢掉。
 
-覆盖边界：`SetTrit` / `SetBias` / `NegateRow` / `SwapRows` 已覆盖；`SetScale`（f32）/
-`SetTile` / `FillTile` 的撤销记录不在本文件，`edit.rs` 仍留在 `.github/lean-pending.txt`。
+覆盖边界：`SetTrit` / `SetBias` / `NegateRow` / `SwapRows` / `SetTile` / `FillTile`
+的撤销记录已覆盖；`SetScale`（f32）的撤销记录不在本文件。
 -/
 
 import TritFormal.WspRow
 import TritFormal.WspSwap
+import TritFormal.WspTile
 
-/-- 一条编辑：写一个权重、写一个偏置、整行取反或交换两行
-（对应 `Edit::SetTrit` / `Edit::SetBias` / `Edit::NegateRow` / `Edit::SwapRows`）。 -/
+open TritFormal
+
+/-- 一条编辑：写一个权重、写一个偏置、整行取反、交换两行，或写一个矩形块
+（对应 `Edit::SetTrit` / `Edit::SetBias` / `Edit::NegateRow` / `Edit::SwapRows` /
+`Edit::SetTile` / `Edit::FillTile`）。 -/
 inductive WEdit where
   /-- 写权重：(行, 列, 目标值)。 -/
   | trit (row col : Nat) (to : WTrit)
@@ -43,22 +50,39 @@ inductive WEdit where
   | negateRow (row : Nat)
   /-- 交换两行：(行 a, 行 b)。 -/
   | swapRows (a b : Nat)
+  /-- 矩形块写入：(起始行, 行数, 起始列, 列数, 行主序值表)。 -/
+  | setTile (rowStart rows colStart cols : Nat) (values : List WTrit)
+  /-- 矩形块填充：(起始行, 行数, 起始列, 列数, 目标值)。 -/
+  | fillTile (rowStart rows colStart cols : Nat) (to : WTrit)
   deriving DecidableEq, Repr
 
 /-- 执行一条编辑：写权重走 `setTrit`，写偏置走 `setBias`，行取反走 `negateRow`，
-行交换走 `swapRows`；越界即 `none`。 -/
+行交换走 `swapRows`，矩形块走 `WspTile.setTile` / `WspTile.fillTile`；越界即 `none`。 -/
 def applyW (L : WLayer) : WEdit → Option WLayer
   | .trit row col to => L.setTrit row col to
   | .bias row to => L.setBias row to
   | .negateRow row => L.negateRow row
   | .swapRows a b => L.swapRows a b
+  | .setTile row rows cs cols values => WTile.setTile L row rows cs cols values
+  | .fillTile row rows cs cols to => WTile.fillTile L row rows cs cols to
 
-/-- 一条编辑的撤销记录：同位置写回旧值（取反/交换记录自身）；索引越界返回 `none`。 -/
+/-- 一条编辑的撤销记录：同位置写回旧值（取反/交换记录自身，矩形块存旧值表）；
+索引越界返回 `none`。 -/
 def undoOfW (L : WLayer) : WEdit → Option WEdit
   | .trit row col _ => (L.w[row * L.cols + col]?).map (fun old => .trit row col old)
   | .bias row _ => (L.b[row]?).map (fun old => .bias row old)
   | .negateRow row => if row < L.rows then some (.negateRow row) else none
   | .swapRows a b => (L.swapRows a b).map (fun _ => .swapRows a b)
+  | .setTile row rows cs cols values =>
+      if _h : WTile.tileFits L row rows cs cols ∧ values.length = rows * cols then
+        some (.setTile row rows cs cols (WTile.readTile L row rows cs cols))
+      else
+        none
+  | .fillTile row rows cs cols _ =>
+      if _h : WTile.tileFits L row rows cs cols then
+        some (.setTile row rows cs cols (WTile.readTile L row rows cs cols))
+      else
+        none
 
 /-- 顺序应用（事务式：任一步失败整批 `none`）。 -/
 def applyAllW : WLayer → List WEdit → Option WLayer
@@ -104,6 +128,26 @@ theorem applyOne_undoW {L L' : WLayer} {e back : WEdit}
       simp only [undoOfW] at hu
       rcases Option.map_eq_some_iff.mp hu with ⟨L0, hswap, rfl⟩
       exact WLayer.swapRows_revert ha
+  | setTile row rows cs cols values =>
+      simp only [undoOfW] at hu
+      split at hu
+      · rename_i hg
+        simp only [Option.some.injEq] at hu
+        subst hu
+        have ha' : WTile.setTile L row rows cs cols values = some L' := by
+          simpa [applyW] using ha
+        simpa [applyW] using WTile.setTile_revert ha'
+      · simp at hu
+  | fillTile row rows cs cols to =>
+      simp only [undoOfW] at hu
+      split at hu
+      · rename_i hg
+        simp only [Option.some.injEq] at hu
+        subst hu
+        have ha' : WTile.fillTile L row rows cs cols to = some L' := by
+          simpa [applyW] using ha
+        simpa [applyW] using WTile.fillTile_revert ha'
+      · simp at hu
 
 /-- 顺序应用可拼接：先跑前段，再把后段接到结果层上。 -/
 theorem applyAllW_append (L : WLayer) (xs ys : List WEdit) :
@@ -184,3 +228,4 @@ theorem applyAllWJ_length {L L' : WLayer} {es back : List WEdit}
     (h : applyAllWJ L es = some (L', back)) :
     back.length = es.length :=
   applyAllWJ_length_aux L es L' back h
+

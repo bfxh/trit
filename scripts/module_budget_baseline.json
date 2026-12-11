@@ -8284,7 +8284,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal.rs",
-      "lines": 20
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_bridge.rs",
+      "lines": 10
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_case.rs",
@@ -8296,7 +8300,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_edit.rs",
-      "lines": 47
+      "lines": 2
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_net.rs",
@@ -8305,6 +8309,10 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal_render.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/journal_tile.rs",
+      "lines": 77
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/model.rs",

@@ -1,21 +1,7 @@
 //! 多层撤销向量段：带 `layer` 的逐点编辑，整网快照在 `Journal::undo` 后逐层还原。
-use super::{WEdit, b, lit, n, s, t};
+use super::{WEdit, b, edit_at, ft, lit, n, s, st, t};
 use crate::model::{LayerSpec, lean_trits};
 use trit_wspace::{Edit, Layer, Net, Patch, Trit};
-/// `(layer, WEdit)` → Rust 编辑。
-fn edit_at(layer: usize, e: &WEdit) -> Edit {
-    match *e {
-        WEdit::Trit(row, col, to) => Edit::SetTrit {
-            layer,
-            row,
-            col,
-            to,
-        },
-        WEdit::Bias(row, to) => Edit::SetBias { layer, row, to },
-        WEdit::NegateRow(row) => Edit::NegateRow { layer, row },
-        WEdit::SwapRows(a, b) => Edit::SwapRows { layer, a, b },
-    }
-}
 /// `(layer, WEdit)` → Lean 字面量。
 fn lit_at(layer: usize, e: &WEdit) -> String {
     format!("({layer}, {})", lit(e))
@@ -32,7 +18,6 @@ pub type NetSnap = Vec<(Vec<Trit>, Vec<Trit>)>;
 fn snap(net: &Net) -> NetSnap {
     net.layers().iter().map(layer_snap).collect()
 }
-
 /// 快照 → Lean 列表字面量。
 fn list(ss: &[(Vec<Trit>, Vec<Trit>)]) -> String {
     let rows: Vec<String> = ss
@@ -138,6 +123,21 @@ pub fn nets(l1: &LayerSpec, l2: &LayerSpec) -> Vec<String> {
         ),
         case("net_journal_negate", l1, l2, &[(0, n(1)), (1, n(0))]),
         case("net_journal_swap", l1, l2, &[(0, s(0, 1)), (1, s(0, 0))]),
+        case(
+            "net_journal_tile",
+            l1,
+            l2,
+            &[
+                (0, st(0, 1, 1, 2, &[Trit::Pos, Trit::Neg])),
+                (1, ft(0, 1, 0, 2, Trit::Neg)),
+            ],
+        ),
+        case(
+            "net_journal_tile_oob",
+            l1,
+            l2,
+            &[(0, st(1, 2, 0, 1, &[Trit::Pos, Trit::Neg]))],
+        ),
         case("net_journal_layer_oob", l1, l2, &[(2, t(0, 0, Trit::Pos))]),
         case("net_journal_col_oob", l1, l2, &[(1, t(0, 2, Trit::Pos))]),
         case("net_journal_empty", l1, l2, &[]),
