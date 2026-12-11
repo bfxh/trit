@@ -514,6 +514,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （`lean_scope.py --verify`）：文件缺失 / 一条 tracked 文件都不命中的死条目 / 与证明域重叠
   （同一路径既说已证又说没证）一律判红；改 pending 路径时 lean job 跑 `align`：
   `wsp_lean_align.py` + 只建 `WspVectors`，不跑证明，也不冒充绿。
+- **拆文件盲区**：清单命中的 Rust 文件若声明 `mod foo;`，`foo` 子模块也必须被 scope 或
+  pending 命中；`edit.rs` / `repair.rs` 拆出的 `edit/**` / `repair/**` 因此补进 pending，
+  `zcheck` 拆出的子模块补进 scope。只跳过 `mod tests;`（测试不改变证明口径）。这条由
+  `lean_scope.py --verify` 直接判，不依赖人工记得改清单。
 
 ## 6. 未证栏
 
@@ -612,8 +616,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
   生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
-  `src/edit.rs` 的 `usize` 溢出边界与 `Patch` 整批预校验的 Rust 细节、
-  `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
+  `src/edit.rs`（含 `edit/**` 拆分子模块）的 `usize` 溢出边界与 `Patch` 整批预校验的 Rust 细节、
+  `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、`wsp2.rs` 仍在
+  `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
   前提是模型先覆盖对应语义，不是把路径写回清单。
 - **编辑面有穷举台账**：`crates/trit-wspace/tests/lean_coverage.rs` 对 `Edit` 做穷举 `match`，
