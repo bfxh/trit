@@ -1076,9 +1076,11 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `(分支键, 子状态键)` 保留第一次出现；`exists_mem_dedupBranches` 证被去掉的分支都
 有同键保留分支，`dedupPathsFrom` 是去重后的路径表，`exists_dedupPath_value_eq` 与
 `keyMin?_dedupPaths_eq_layerPaths` 在“子状态键相等蕴含子树路径集合相同”的同余前提
-（`hcong`）下证去重不改变每条路径的值与最小键。边界：`key` 是抽象代表元，
-`net_key` 去重还需碰撞自由前提；`Net` 的 `stats` 与累计预算未进入模型。主定理为
-`[propext, Quot.sound]`，无 `Classical.choice`。
+（`hcong`）下证去重不改变每条路径的值与最小键；`dedupBranches_ne_nil` /
+`live_dedupPathsFrom` 证去重不剪空，`keyMin?_dedupPaths_eq_layerPaths_of_injective`
+在 `key` 单射时直接消掉 `hcong`。边界：`key` 是抽象代表元，`net_key` 去重的单射性
+未证；`Net` 的 `stats` 与累计预算未进入模型。主定理为 `[propext, Quot.sound]`，
+无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是

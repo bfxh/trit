@@ -300,8 +300,9 @@ fn search(
             // `(分支键, 子状态键)` 保留第一次出现的兄弟去重；
             // `exists_mem_dedupBranches` 证被去掉的分支都有同键保留分支，
             // `keyMin?_dedupPaths_eq_layerPaths` 在“键相等 ⇒ 子树相同”的 `hcong`
-            // 下证去重不改变最小键——这里 `net_key` 的全字段序列化正是该前提的
-            // Rust 锚点。
+            // 下证去重不改变最小键；`keyMin?_dedupPaths_eq_layerPaths_of_injective`
+            // 把它进一步降到“`net_key` 单射”。这里 `net_key` 的全字段序列化正是
+            // 该前提的 Rust 锚点。
             if !seen.insert(net_key(&transformed)) {
                 stats.deduped += 1;
                 path.truncate(path.len() - rules.len());

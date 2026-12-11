@@ -33,7 +33,10 @@ trit-formal / WSPCanonicalStateSearch.lean
 - `removePair` / `dedupBranches`：按 `(分支键, 子状态键)` 的兄弟去重，保留第一次
   出现；`exists_mem_dedupBranches`：被去掉的分支都有同键保留分支；
 - `dedupPathsFrom` / `exists_dedupPath_value_eq` /
-  `keyMin?_dedupPaths_eq_layerPaths`：同余前提下去重不改变最小键。
+  `keyMin?_dedupPaths_eq_layerPaths`：同余前提下去重不改变最小键；
+- `dedupBranches_ne_nil` / `live_dedupPathsFrom`：去重不会把非空分支表或活状态
+  的路径表剪空；
+- `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 单射时同余前提自动成立。
 
 剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
 自由前提（`hcong`）。`Net` 的 `stats` 与累计预算仍不在这个模型里。
@@ -463,6 +466,13 @@ decreasing_by
   have := removePair_length_le key (b0.1, key b0.2) rest
   omega
 
+/-- 非空分支表去重后仍非空：去重至少留下第一条分支。 -/
+theorem dedupBranches_ne_nil {key : σ → List Int} (bs : List (List Int × σ))
+    (h : bs ≠ []) : dedupBranches key bs ≠ [] := by
+  cases bs with
+  | nil => exact absurd rfl h
+  | cons b rest => simp [dedupBranches]
+
 /-- 每个被去掉的分支都有一个保留下来的分支，分支键与子状态键都相同。 -/
 theorem exists_mem_dedupBranches {key : σ → List Int}
     (bs : List (List Int × σ)) :
@@ -532,6 +542,35 @@ theorem dedupPathsFrom_subset_layerPaths {step : σ → List (List Int × σ)}
       obtain ⟨c, hc, q, hq, rfl⟩ := hp
       exact mem_layerPathsFrom_succ.mpr
         ⟨c, dedupBranches_subset (minBranches step s) hc, q, ih hq, rfl⟩
+
+/-- 活状态上 `dedupPathsFrom` 非空：兄弟去重不会把路径表剪空。 -/
+theorem live_dedupPathsFrom {step : σ → List (List Int × σ)}
+    {key : σ → List Int} {finish : σ → List Int} :
+    ∀ {n : Nat} {s : σ}, Live step n s → dedupPathsFrom step key finish n s ≠ [] := by
+  intro n
+  induction n with
+  | zero =>
+      intro s _
+      simp [dedupPathsFrom]
+  | succ n ih =>
+      intro s hlive
+      obtain ⟨hne, hrec⟩ := hlive
+      obtain ⟨b, hb, _⟩ := minBranches_best (step := step) hne
+      have hbne : minBranches step s ≠ [] := by
+        intro hnil
+        rw [hnil] at hb
+        simp at hb
+      have hdne : dedupBranches key (minBranches step s) ≠ [] :=
+        dedupBranches_ne_nil (minBranches step s) hbne
+      obtain ⟨c, hc⟩ := List.exists_mem_of_ne_nil _ hdne
+      have hqne : dedupPathsFrom step key finish n c.2 ≠ [] :=
+        ih (hrec c (minBranches_subset (dedupBranches_subset (minBranches step s) hc)))
+      obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ hqne
+      have hmem : c.1 :: q ∈ dedupPathsFrom step key finish (n + 1) s :=
+        mem_dedupPathsFrom_succ.mpr ⟨c, hc, q, hq, rfl⟩
+      intro hnil
+      rw [hnil] at hmem
+      simp at hmem
 
 /-- **去重覆盖每条保留路径的值**：若子状态键相等蕴含子树路径集合相同，则每条
     `layerPathsFrom` 路径都有一条 `dedupPathsFrom` 路径与它整键相同。 -/
@@ -610,6 +649,18 @@ theorem keyMin?_dedupPaths_eq_layerPaths {step : σ → List (List Int × σ)}
     · exact h
     · exact absurd h hanti2
   rw [hmD, hmL, heq]
+
+/-- **键单射时同余前提自动成立**：若 `key` 在状态上单射，则兄弟去重不改变最小
+    键，`hcong` 不再是额外假设。Rust `net_key` 的全字段序列化就是这条单射性的
+    预期见证。 -/
+theorem keyMin?_dedupPaths_eq_layerPaths_of_injective
+    {step : σ → List (List Int × σ)} {key : σ → List Int} {finish : σ → List Int}
+    (hinj : ∀ t t', key t = key t' → t = t')
+    {n : Nat} {s : σ} (hlive : Live step n s) :
+    keyMin? ((dedupPathsFrom step key finish n s).map concatKeys)
+      = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  refine keyMin?_dedupPaths_eq_layerPaths (fun t t' h => ?_) hlive
+  rw [hinj t t' h]
 
 end Generic
 

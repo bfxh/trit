@@ -777,8 +777,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   分支都有同键保留分支，`dedupPathsFrom` 是去重后的路径表，
   `exists_dedupPath_value_eq` 与 `keyMin?_dedupPaths_eq_layerPaths` 在“子状态键
   相等蕴含子树路径集合相同”的同余前提（`hcong`）下证去重不改变每条路径的值与最小
-  键。边界：`key` 是抽象代表元，`net_key` 去重还需碰撞自由前提；`Net` 的 `stats`
-  与累计预算未进入模型。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+  键；`dedupBranches_ne_nil` / `live_dedupPathsFrom` 证去重不剪空，
+  `keyMin?_dedupPaths_eq_layerPaths_of_injective` 在 `key` 单射时直接消掉 `hcong`。
+  边界：`key` 是抽象代表元，`net_key` 去重的单射性未证；`Net` 的 `stats` 与累计
+  预算未进入模型。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
