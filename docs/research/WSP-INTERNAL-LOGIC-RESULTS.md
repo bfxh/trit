@@ -1128,6 +1128,16 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `setScale` 规则序列，`scaleRulesUpTo_eq_unitScale` 证它执行完恰好得到
 `unitScaleLayer`；`stateUniformScale_unitScale` 证任意层表逐层归一后自动
 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 不再要求入口假设。
+结构规则的保持已抬到规则级：`swapTwo_replicate` / `swapTwoAt_replicate` 证
+全相同列表的相邻交换仍是原列表，`Layer.swapRowsAdj_uniform` 等六个层引理与
+`swapAdjacentAt_uniform` / `swapAdjacentRowAt_uniform` / `negateRowAt_uniform`
+证取反/换位不破坏均匀 scale；`Layer.setScale_uniform` / `setScaleAt_uniform`
+证覆盖成 `q` 仍均匀为 `q`。`RulePreservesUniform` 静态化条件，
+`gaugeRule_apply_uniform` 证单条规则保持，`applyRules_uniform` 沿规则表归纳，
+`scaleRulesUpTo_preserves` 证逐行 scale 序列满足它。
+边界：整条 `normalize_rules` 的逐层交错规则表尚未按 Rust 的
+`first_nonzero` / `row_key` 选择过程在 Lean 中生成；目前只证任何只含
+`setScale ... 1`、取反与换位的规则表都保持均匀 1。
 Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后
 每层 scale 全为 1。
 边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由

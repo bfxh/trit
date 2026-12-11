@@ -1601,7 +1601,16 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 - `layerFullPaths_tail_eq_of_dims_uniform`：把上述不变量沿 `fullPathsFrom`
   归纳到叶子，得两条完整路径逐位尾相等；
 - `layerFullPaths_lt_iff_of_uniform`：真实层栈上的完整路径 `(骨架 ++ 尾)`
-  整串序等价于骨架序，块长与尾相等都不再作为外部前提。
+  整串序等价于骨架序，块长与尾相等都不再作为外部前提；
+- `swapTwo_replicate` / `swapTwoAt_replicate` / `Layer.*_uniform` /
+  `swapAdjacentAt_uniform` / `swapAdjacentRowAt_uniform` /
+  `negateRowAt_uniform`：结构规则在“每层 scale 全相同”下保持该不变量；
+- `Layer.setScale_uniform` / `setScaleAt_uniform`：把某行 scale 覆盖成 `q` 仍保持
+  “每层全为 `q`”；`RulePreservesUniform` / `gaugeRule_apply_uniform` 把它抬到
+  单条 `GaugeRule`，`applyRules_uniform` 再抬到任意规则表；
+  `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。于是 normalize 的
+  scale 段与其后的取反/换位规则，只要规则表中没有其他 scale 值，就不会破坏
+  均匀 1。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
@@ -1611,8 +1620,12 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 `setScale` 规则序列，`scaleRulesUpTo_eq_unitScale` 证它执行完恰好得到
 `unitScaleLayer`；`stateUniformScale_unitScale` 再给任意层表逐层归一后
 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 因而不再需要入口
-假设。Rust 侧 `layer_key_tail_is_constant_for_normalized_networks` 断言
-normalize 后每层 scale 全为 1。端到端逐网相等继续由 Rust
+假设。结构规则的均匀保持已抬到 `GaugeRule` 与规则表（`gaugeRule_apply_uniform` /
+`applyRules_uniform`），但整条 `normalize_rules` 的**逐层交错规则表**尚未在
+Lean 中按 Rust 的 `first_nonzero` / `row_key` 选择过程生成；目前只证“任何只含
+`setScale ... 1`、取反与换位的规则表都保持均匀 1”。Rust 侧
+`layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层
+scale 全为 1。端到端逐网相等继续由 Rust
 `five_row_state_dedup_matches_exhaustive_search` 等测试锚定。主定理均为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 

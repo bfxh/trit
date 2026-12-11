@@ -1272,6 +1272,225 @@ theorem stateUniformScale_unitScale (L : List Layer) :
   obtain ⟨l0, _hl0, rfl⟩ := List.mem_map.mp hl
   exact unitScaleLayer_uniform l0
 
+/-- 全相同的列表做一次相邻交换仍是原列表。 -/
+theorem swapTwo_replicate {α : Type} (n : Nat) (a : α) :
+    swapTwo (List.replicate n a) = List.replicate n a := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+      cases n with
+      | zero => rfl
+      | succ n => rfl
+
+/-- 全相同的列表在第 `i` 位做相邻交换仍是原列表。 -/
+theorem swapTwoAt_replicate {α : Type} (i n : Nat) (a : α) :
+    swapTwoAt i (List.replicate n a) = List.replicate n a := by
+  unfold swapTwoAt
+  rw [List.take_replicate, List.drop_replicate, swapTwo_replicate]
+  by_cases hi : i ≤ n
+  · rw [Nat.min_eq_left hi, List.replicate_append_replicate]
+    congr 1
+    omega
+  · have hge : n ≤ i := by omega
+    rw [Nat.min_eq_right hge, Nat.sub_eq_zero_of_le hge]
+    simp
+
+theorem Layer.swapRowsAdj_uniform {q : Rat} {l : Layer}
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q l.swapRowsAdj := by
+  unfold LayerUniformScale Layer.swapRowsAdj at *
+  rw [h, swapTwo_replicate]
+
+theorem Layer.swapColsAdj_uniform {q : Rat} {l : Layer}
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q l.swapColsAdj := by
+  simpa [LayerUniformScale, Layer.swapColsAdj] using h
+
+theorem Layer.swapRowsAtAdj_uniform {q : Rat} {l : Layer} (i : Nat)
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q (l.swapRowsAtAdj i) := by
+  unfold LayerUniformScale Layer.swapRowsAtAdj at *
+  rw [h, swapTwoAt_replicate]
+
+theorem Layer.swapColsAtAdj_uniform {q : Rat} {l : Layer} (i : Nat)
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q (l.swapColsAtAdj i) := by
+  simpa [LayerUniformScale, Layer.swapColsAtAdj] using h
+
+theorem Layer.negateRowAt_uniform {q : Rat} {l : Layer} (i : Nat)
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q (l.negateRowAt i) := by
+  simpa [LayerUniformScale, Layer.negateRowAt] using h
+
+theorem Layer.negateColAt_uniform {q : Rat} {l : Layer} (i : Nat)
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q (l.negateColAt i) := by
+  simpa [LayerUniformScale, Layer.negateColAt] using h
+
+theorem swapAdjacentAt_uniform (k : Nat) {q : Rat} {L : List Layer}
+    (h : StateUniformScale q L) :
+    StateUniformScale q (swapAdjacentAt k L) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => simpa [swapAdjacentAt] using h
+      | cons l rest =>
+          cases rest with
+          | nil => simpa [swapAdjacentAt] using h
+          | cons l1 rest =>
+              intro x hx
+              simp only [swapAdjacentAt, List.mem_cons] at hx ⊢
+              rcases hx with rfl | rfl | hx
+              · exact Layer.swapRowsAdj_uniform (h l (by simp))
+              · exact Layer.swapColsAdj_uniform (h l1 (by simp))
+              · exact h x (by simp [hx])
+  | succ k ih =>
+      cases L with
+      | nil => simpa [swapAdjacentAt] using h
+      | cons _ rest =>
+          intro z hz
+          rw [swapAdjacentAt_succ_cons] at hz
+          rcases List.mem_cons.mp hz with rfl | hz'
+          · exact h z (by simp)
+          · exact ih (fun w hw => h w (by simp [hw])) z hz'
+
+theorem swapAdjacentRowAt_uniform (k row : Nat) {q : Rat} {L : List Layer}
+    (h : StateUniformScale q L) :
+    StateUniformScale q (swapAdjacentRowAt k row L) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => simpa [swapAdjacentRowAt] using h
+      | cons l rest =>
+          cases rest with
+          | nil => simpa [swapAdjacentRowAt] using h
+          | cons l1 rest =>
+              intro x hx
+              simp only [swapAdjacentRowAt, List.mem_cons] at hx ⊢
+              rcases hx with rfl | rfl | hx
+              · exact Layer.swapRowsAtAdj_uniform row (h l (by simp))
+              · exact Layer.swapColsAtAdj_uniform row (h l1 (by simp))
+              · exact h x (by simp [hx])
+  | succ k ih =>
+      cases L with
+      | nil => simpa [swapAdjacentRowAt] using h
+      | cons _ rest =>
+          intro z hz
+          rw [swapAdjacentRowAt_succ_cons] at hz
+          rcases List.mem_cons.mp hz with rfl | hz'
+          · exact h z (by simp)
+          · exact ih (fun w hw => h w (by simp [hw])) z hz'
+
+theorem negateRowAt_uniform (k row : Nat) {q : Rat} {L : List Layer}
+    (h : StateUniformScale q L) :
+    StateUniformScale q (negateRowAt k row L) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => simpa [negateRowAt] using h
+      | cons l rest =>
+          cases rest with
+          | nil => simpa [negateRowAt] using h
+          | cons l1 rest =>
+              intro x hx
+              simp only [negateRowAt, List.mem_cons] at hx ⊢
+              rcases hx with rfl | rfl | hx
+              · exact Layer.negateRowAt_uniform row (h l (by simp))
+              · exact Layer.negateColAt_uniform row (h l1 (by simp))
+              · exact h x (by simp [hx])
+  | succ k ih =>
+      cases L with
+      | nil => simpa [negateRowAt] using h
+      | cons _ rest =>
+          intro z hz
+          rw [negateRowAt_succ_cons] at hz
+          rcases List.mem_cons.mp hz with rfl | hz'
+          · exact h z (by simp)
+          · exact ih (fun w hw => h w (by simp [hw])) z hz'
+
+/-- 全相同列表上用同一个值覆盖任一位置仍是原列表。 -/
+theorem list_set_replicate_self {α : Type} (n i : Nat) (a : α) :
+    (List.replicate n a).set i a = List.replicate n a := by
+  simp
+
+theorem Layer.setScale_uniform {q : Rat} {l : Layer} (row : Nat)
+    (h : LayerUniformScale q l) :
+    LayerUniformScale q { l with s := l.s.set row q } := by
+  unfold LayerUniformScale at *
+  rw [h]
+  exact list_set_replicate_self l.rows row q
+
+theorem setScaleAt_uniform (ls : List Layer) (layer row : Nat) {q : Rat}
+    (h : StateUniformScale q ls) :
+    StateUniformScale q (setScaleAt ls layer row q) := by
+  induction ls generalizing layer with
+  | nil => simpa [setScaleAt] using h
+  | cons _ ls ih =>
+      cases layer with
+      | zero =>
+          intro x hx
+          simp only [setScaleAt, List.mem_cons] at hx ⊢
+          rcases hx with rfl | hx
+          · exact Layer.setScale_uniform row (h _ (by simp))
+          · exact h x (by simp [hx])
+      | succ layer =>
+          intro x hx
+          simp only [setScaleAt] at hx ⊢
+          rcases List.mem_cons.mp hx with rfl | hx
+          · exact h _ (by simp)
+          · exact ih layer (fun y hy => h y (by simp [hy])) x hx
+
+/-- 一条规则保持“所有层 scale 都等于 `q`”的静态条件。 -/
+def RulePreservesUniform (q : Rat) : GaugeRule → Prop
+  | .nop => True
+  | .swapAdjacent _ => True
+  | .swapAdjacentRow _ _ => True
+  | .negateRow _ _ => True
+  | .setScale _ _ value => value = q
+  | .seq first second =>
+      RulePreservesUniform q first ∧ RulePreservesUniform q second
+
+/-- 结构规则与 `setScale ... q` 都保持均匀 scale。 -/
+theorem gaugeRule_apply_uniform {q : Rat} (r : GaugeRule) {n : Net}
+    (hr : RulePreservesUniform q r) (h : StateUniformScale q n.layers) :
+    StateUniformScale q (r.apply n).layers := by
+  induction r generalizing n with
+  | nop => simpa [GaugeRule.apply] using h
+  | swapAdjacent k =>
+      simpa [GaugeRule.apply] using swapAdjacentAt_uniform k h
+  | swapAdjacentRow k row =>
+      simpa [GaugeRule.apply] using swapAdjacentRowAt_uniform k row h
+  | negateRow k row =>
+      simpa [GaugeRule.apply] using negateRowAt_uniform k row h
+  | setScale k row value =>
+      simp only [RulePreservesUniform] at hr
+      subst value
+      simpa [GaugeRule.apply] using setScaleAt_uniform n.layers k row h
+  | seq first second ihFirst ihSecond =>
+      exact ihSecond hr.2 (ihFirst hr.1 h)
+
+/-- 顺序执行规则表。 -/
+def applyRules (rules : List GaugeRule) (n : Net) : Net :=
+  rules.foldl (fun n r => r.apply n) n
+
+theorem applyRules_uniform {q : Rat} :
+    ∀ (rules : List GaugeRule) {n : Net},
+      (∀ r ∈ rules, RulePreservesUniform q r) →
+      StateUniformScale q n.layers →
+      StateUniformScale q (applyRules rules n).layers
+  | [], _, _, h => h
+  | r :: rs, n, hr, h => by
+      simp only [applyRules, List.foldl_cons]
+      exact applyRules_uniform rs
+        (fun x hx => hr x (by simp [hx]))
+        (gaugeRule_apply_uniform r (hr r (by simp)) h)
+
+/-- 逐行 scale 规则表保持“均匀为 1”的条件。 -/
+theorem scaleRulesUpTo_preserves (layer : Nat) :
+    ∀ k, RulePreservesUniform 1 (scaleRulesUpTo layer k)
+  | 0 => trivial
+  | k + 1 => ⟨scaleRulesUpTo_preserves layer k, rfl⟩
+
 /-- scale 归一不改变任意输入上的前向。 -/
 theorem forwardLayers_unitScale : ∀ (L : List Layer) (x : List Trit),
     forwardLayers (L.map unitScaleLayer) x = forwardLayers L x

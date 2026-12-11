@@ -827,7 +827,19 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `scaleRulesUpTo` 是对应的 `setScale` 规则序列，`scaleRulesUpTo_eq_unitScale`
   证它执行完恰好得到 `unitScaleLayer`；`stateUniformScale_unitScale` 证任意
   层表逐层归一后自动 `StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale`
-  不再要求入口假设。Rust `layer_key_tail_is_constant_for_normalized_networks`
+  不再要求入口假设。结构规则的均匀保持也已抬到规则级：`swapTwo_replicate` /
+  `swapTwoAt_replicate` 证全相同列表做相邻交换仍是原列表，
+  `Layer.swapRowsAdj_uniform` / `Layer.swapColsAdj_uniform` /
+  `Layer.swapRowsAtAdj_uniform` / `Layer.swapColsAtAdj_uniform` /
+  `Layer.negateRowAt_uniform` / `Layer.negateColAt_uniform` 逐层保持，
+  `swapAdjacentAt_uniform` / `swapAdjacentRowAt_uniform` / `negateRowAt_uniform`
+  沿层位置归纳到状态；`Layer.setScale_uniform` / `setScaleAt_uniform` 证把某行
+  覆盖成 `q` 仍保持“每层全为 `q`”。`RulePreservesUniform` 把条件静态化，
+  `gaugeRule_apply_uniform` 证单条规则保持，`applyRules_uniform` 沿规则表归纳；
+  `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。剩余边界是整条
+  `normalize_rules` 的逐层交错规则表尚未按 Rust 的 `first_nonzero` / `row_key`
+  选择过程在 Lean 中生成；目前只证任何只含 `setScale ... 1`、取反与换位的
+  规则表都保持均匀 1。Rust `layer_key_tail_is_constant_for_normalized_networks`
   断言 normalize 后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。
   主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
