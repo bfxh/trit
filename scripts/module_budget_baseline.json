@@ -8232,7 +8232,27 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
-      "lines": 167
+      "lines": 56
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/model.rs",
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/net.rs",
+      "lines": 86
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/patch.rs",
+      "lines": 55
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/patch_cases.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/single.rs",
+      "lines": 111
     },
     {
       "file": "crates/trit-wspace/examples/program_xor.rs",

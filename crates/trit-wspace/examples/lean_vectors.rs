@@ -4,164 +4,53 @@
 //! 用法：`cargo run --quiet --locked -p trit-wspace --example lean_vectors`
 //! （`scripts/wsp_lean_align.py` 调用；`--write` 时把输出写回 Lean 文件）。
 //!
-//! 每条用例只做一件事：给定层形状、权重、偏置和一条 `SetTrit` / `SetBias`，
-//! 打印 Patch 应用后的权重（或 `none` 表示越界被拒）。Lean 侧用
-//! `WspCore.WLayer.setTrit` 重算并 `decide` 比对。
+//! 三段：
+//! - 单编辑（`Case`）：一条 `SetTrit` + 一条 `SetBias`，Lean 用
+//!   `WspCore.WLayer.setTrit` 重算；
+//! - 补丁（`PatchCase`）：多条 `SetTrit`，Rust `Patch::apply` 先整批校验再逐条写，
+//!   任何一条越界整批报错；Lean 用 `WspPatch.applyAll` 重算；
+//! - 前向（`NetCase`）：两层网络真跑 `Net::new` / `Net::forward`，Lean 用
+//!   `WspNet.WNet.forward` 重算（含输入长度不对即 `none`）。
+//!
+//! 生成器按段拆在 `examples/lean_vectors/` 里，避免单文件越过模块预算。
 
-use trit_wspace::{Edit, Layer, Net, Patch, Trit};
-
-fn lean_trit(t: Trit) -> &'static str {
-    match t {
-        Trit::Neg => ".neg",
-        Trit::Zero => ".zero",
-        Trit::Pos => ".pos",
-    }
-}
-
-fn lean_trits(ts: &[Trit]) -> String {
-    let body: Vec<&str> = ts.iter().map(|&t| lean_trit(t)).collect();
-    format!("[{}]", body.join(", "))
-}
-
-fn i8s(ts: &[Trit]) -> Vec<i8> {
-    ts.iter().map(|&t| t.to_i8()).collect()
-}
-
-/// 一层的固定形状与内容：`(rows, cols, w, b)`。
-struct LayerSpec {
-    rows: usize,
-    cols: usize,
-    w: Vec<i8>,
-    b: Vec<i8>,
-}
-
-impl LayerSpec {
-    fn net(&self) -> Net {
-        let layer = Layer::new(self.rows, self.cols, &self.w, &self.b).expect("夹具层必须合法");
-        Net::new(vec![layer]).expect("夹具网络必须合法")
-    }
-
-    fn shape(&self) -> String {
-        format!("rows := {}, cols := {}", self.rows, self.cols)
-    }
-
-    fn body(&self) -> String {
-        let w: Vec<Trit> = self.w.iter().map(|&v| Trit::from_i8(v).unwrap()).collect();
-        let b: Vec<Trit> = self.b.iter().map(|&v| Trit::from_i8(v).unwrap()).collect();
-        format!("w := {}, b := {}", lean_trits(&w), lean_trits(&b))
-    }
-}
-
-fn set_trit(spec: &LayerSpec, row: usize, col: usize, to: Trit) -> Option<Vec<Trit>> {
-    let mut net = spec.net();
-    let edit = Edit::SetTrit {
-        layer: 0,
-        row,
-        col,
-        to,
-    };
-    Patch::new(vec![edit]).apply(&mut net).ok()?;
-    Some(net.layer(0).expect("单层网络").trits().to_vec())
-}
-
-fn set_bias(spec: &LayerSpec, row: usize, to: Trit) -> Option<Vec<Trit>> {
-    let mut net = spec.net();
-    let edit = Edit::SetBias { layer: 0, row, to };
-    Patch::new(vec![edit]).apply(&mut net).ok()?;
-    Some(net.layer(0).expect("单层网络").bias().to_vec())
-}
-
-fn option_trits(value: &Option<Vec<Trit>>) -> String {
-    match value {
-        Some(ts) => format!("some {}", lean_trits(ts)),
-        None => "none".to_string(),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn case(
-    name: &str,
-    spec: &LayerSpec,
-    row: usize,
-    col: usize,
-    to: Trit,
-    bias_row: usize,
-    bias_to: Trit,
-) -> String {
-    let w = set_trit(spec, row, col, to);
-    let b = set_bias(spec, bias_row, bias_to);
-    format!(
-        "  {{ name := \"{name}\", {}, {},\n    row := {row}, col := {col}, to := {},\n    expectedW := {},\n    biasRow := {bias_row}, biasTo := {}, expectedB := {} }}",
-        spec.shape(),
-        spec.body(),
-        lean_trit(to),
-        option_trits(&w),
-        lean_trit(bias_to),
-        option_trits(&b)
-    )
-}
+#[path = "lean_vectors/model.rs"]
+mod model;
+#[path = "lean_vectors/net.rs"]
+mod net;
+#[path = "lean_vectors/patch.rs"]
+mod patch;
+#[path = "lean_vectors/patch_cases.rs"]
+mod patch_cases;
+#[path = "lean_vectors/single.rs"]
+mod single;
 
 fn main() {
-    let wide = LayerSpec {
-        rows: 2,
-        cols: 3,
-        w: i8s(&[
-            Trit::Neg,
-            Trit::Zero,
-            Trit::Pos,
-            Trit::Pos,
-            Trit::Neg,
-            Trit::Zero,
-        ]),
-        b: i8s(&[Trit::Zero, Trit::Pos]),
-    };
-    let narrow = LayerSpec {
-        rows: 3,
-        cols: 1,
-        w: i8s(&[Trit::Pos, Trit::Neg, Trit::Zero]),
-        b: i8s(&[Trit::Neg, Trit::Zero, Trit::Pos]),
-    };
-
-    let cases = [
-        case("set_trit_corner", &wide, 0, 0, Trit::Pos, 0, Trit::Neg),
-        case("set_trit_inner", &wide, 1, 2, Trit::Neg, 1, Trit::Zero),
-        case("set_trit_col_oob", &wide, 0, 3, Trit::Pos, 0, Trit::Pos),
-        case("set_trit_row_oob", &wide, 2, 0, Trit::Pos, 2, Trit::Pos),
-        case("set_trit_narrow", &narrow, 2, 0, Trit::Pos, 0, Trit::Pos),
-    ];
-
-    println!(
+    let (wide, narrow) = single::fixtures();
+    let (net_l1, net_l2) = net::fixtures();
+    let single_cases = single::cases(&wide, &narrow);
+    let sign_rows = single::sign_rows(&[-9, -1, 0, 1, 4, 127, -128]);
+    let patch_cases = patch_cases::cases(&wide, &narrow);
+    let net_cases = net::cases(&net_l1, &net_l2);
+    let mut out = String::from(
         "/-\n自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`\n\
          来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply`）\n-/\n\
-         import TritFormal.WspCore\n\nnamespace WspVectors\n\nopen WTrit\n\n\
-         /-- 一条 `SetTrit` + 一条 `SetBias` 的 Rust 侧结果。`none` 表示越界被拒。 -/\n\
-         structure Case where\n  /-- 用例名。 -/\n  name : String\n  /-- 行数。 -/\n  rows : Nat\n  /-- 列数。 -/\n  cols : Nat\n  /-- 权重，行主序。 -/\n  w : List WTrit\n  /-- 偏置。 -/\n  b : List WTrit\n  /-- 权重行号。 -/\n  row : Nat\n  /-- 权重列号。 -/\n  col : Nat\n  /-- 目标权重。 -/\n  to : WTrit\n  /-- Rust 侧写权重后的整层权重。 -/\n  expectedW : Option (List WTrit)\n  /-- 偏置行号。 -/\n  biasRow : Nat\n  /-- 目标偏置。 -/\n  biasTo : WTrit\n  /-- Rust 侧写偏置后的整层偏置。 -/\n  expectedB : Option (List WTrit)\n  deriving DecidableEq, Repr\n\n\
-         /-- Lean 模型重算，与 Rust 期望逐字段比。 -/\n\
-         def Case.agree (c : Case) : Bool :=\n  \
-         let L : WLayer := {{ rows := c.rows, cols := c.cols, w := c.w, b := c.b }}\n  \
-         (c.expectedW == (L.setTrit c.row c.col c.to).map (fun L' => L'.w)) &&\n  \
-         (c.expectedB == (L.setBias c.biasRow c.biasTo).map (fun L' => L'.b))\n\n\
-         /-- Rust 侧 `Trit::sign_of` 的整数读数：`(输入, 输出的 i8)`。 -/\n\
-         def signCases : List (Int × Int) := ["
+         import TritFormal.WspCore\nimport TritFormal.WspPatch\nimport TritFormal.WspNet\n\nnamespace WspVectors\n\nopen WTrit\n\n",
     );
-
-    let inputs: [i32; 7] = [-9, -1, 0, 1, 4, 127, -128];
-    let rows: Vec<String> = inputs
-        .iter()
-        .map(|&n| format!("({n}, {})", Trit::sign_of(n).to_i8()))
-        .collect();
-    println!("{}]", rows.join(", "));
-
-    println!("\n/-- Rust 侧跑出来的用例。 -/\ndef cases : List Case := [");
-    println!("{}", cases.join(",\n"));
-    println!("\n]");
-
-    println!(
-        "\n/-- 模型与 Rust 向量逐条一致：`decide` 穷举这些有限用例。 -/\n\
+    out.push_str(&single::render(&single_cases, &sign_rows));
+    out.push_str(&patch::render(&patch_cases));
+    out.push_str(&net::render(&net_cases));
+    out.push_str(
+        "\n/-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/\n\
+         theorem patch_agree : patchCases.all PatchCase.agree = true := by decide\n\n\
+         /-- 前向与 Rust 一致：逐层 `sign(Σ w·x + b)`，长度不对即 `none`。 -/\n\
+         theorem net_agree : netCases.all NetCase.agree = true := by decide\n\n\
+         /-- 模型与 Rust 向量逐条一致：`decide` 穷举这些有限用例。 -/\n\
          theorem vectors_agree : cases.all Case.agree = true := by decide\n\n\
          /-- `signOf` 的整数读数与 Rust `sign_of` 一致。 -/\n\
          theorem sign_agree :\n    \
          signCases.all (fun (n, r) => WTrit.toInt (WTrit.signOf n) == r) = true := by\n  decide\n\n\
-         end WspVectors"
+         end WspVectors",
     );
+    print!("{out}");
 }
