@@ -839,7 +839,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。剩余边界是整条
   `normalize_rules` 的逐层交错规则表尚未按 Rust 的 `first_nonzero` / `row_key`
   选择过程在 Lean 中生成；目前只证任何只含 `setScale ... 1`、取反与换位的
-  规则表都保持均匀 1。Rust `layer_key_tail_is_constant_for_normalized_networks`
+  规则表都保持均匀 1。Rust
+  `normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含这些
+  规则。Rust `layer_key_tail_is_constant_for_normalized_networks`
   断言 normalize 后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。
   主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 

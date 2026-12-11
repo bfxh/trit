@@ -42,7 +42,7 @@ use std::cmp::Ordering;
 use std::collections::HashSet;
 
 use crate::error::{Error, Result};
-use crate::gauge::{GaugeRule, normalize_rule};
+use crate::gauge::{GaugeRule, normalize_rule, normalize_rules};
 use crate::net::{Layer, Net};
 
 /// 单层候选数上限；覆盖 6 行 + 3 行隐藏层中最大的 `46_080`、7 行单隐层的
@@ -1321,6 +1321,33 @@ mod tests {
                                 "{shape:?} seed {seed} 层 {layer_index}: 尾部相同时比较应只由前缀决定"
                             );
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn normalize_rules_only_use_uniform_preserving_edits() {
+        // Lean `StateSearch.RulePreservesUniform` / `applyRules_uniform` 的锚点：
+        // normalize 生成的规则表只含 `SetScale { value: 1.0 }`、`NegateRow`
+        // 与 `SwapAdjacentRow`。因此只要 Lean 侧证这三类规则在均匀 scale 下
+        // 保持均匀，整张规则表就不会引入非 1 的 scale 读数。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 2], &[3, 4, 2]] {
+            for seed in 0u64..3 {
+                let net = Net::random(shape, seed).unwrap();
+                for rule in normalize_rules(&net).unwrap() {
+                    match rule {
+                        GaugeRule::SetScale { value, .. } => assert_eq!(
+                            value, 1.0,
+                            "{shape:?} seed {seed}: normalize 只应把 scale 设成 1"
+                        ),
+                        GaugeRule::Nop
+                        | GaugeRule::NegateRow { .. }
+                        | GaugeRule::SwapAdjacentRow { .. } => {}
+                        other => panic!(
+                            "{shape:?} seed {seed}: normalize 不应生成规则 {other:?}"
+                        ),
                     }
                 }
             }

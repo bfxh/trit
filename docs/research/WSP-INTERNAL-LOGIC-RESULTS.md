@@ -1137,8 +1137,9 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `scaleRulesUpTo_preserves` 证逐行 scale 序列满足它。
 边界：整条 `normalize_rules` 的逐层交错规则表尚未按 Rust 的
 `first_nonzero` / `row_key` 选择过程在 Lean 中生成；目前只证任何只含
-`setScale ... 1`、取反与换位的规则表都保持均匀 1。
-Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后
+`setScale ... 1`、取反与换位的规则表都保持均匀 1。Rust
+`normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含这些
+规则。Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后
 每层 scale 全为 1。
 边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由
 `WSPGaugeFullKey` 尾部模型锚定；端到端逐网相等仍靠 Rust oracle 测试。
