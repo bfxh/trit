@@ -3176,9 +3176,13 @@ theorem rowKeyLe_total : ∀ a b : List Int, RowKeyLe a b ∨ RowKeyLe b a
           · exact Or.inr (Or.inr ⟨rfl, h'⟩)
         · exact Or.inr (Or.inl (by omega))
 
-/-- 隐藏层行键按非降序排列；这是 normalize 的行序规范形目标。 -/
+/-- 隐藏层行键按非降序排列；这是 normalize 的行序规范形目标。
+
+用 `List.range l.rows` 上的逐对序表达，强于相邻序，便于把
+`mergeSort` 的 `Pairwise` 正确性直接接上。 -/
 def SortedRowKeys (l : Layer) : Prop :=
-  ∀ r, r + 1 < l.rows → RowKeyLe (rowKey l r) (rowKey l (r + 1))
+  List.Pairwise (fun i j => RowKeyLe (rowKey l i) (rowKey l j))
+    (List.range l.rows)
 
 /-- 需要整行取反的行号表：首个非零为 `False` 的行。 -/
 def negateRows (l : Layer) : List Nat :=

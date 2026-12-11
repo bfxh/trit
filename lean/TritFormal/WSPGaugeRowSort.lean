@@ -1,4 +1,5 @@
 import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRuleAlg
 
 /-!
@@ -101,18 +102,26 @@ theorem sortLayer_rowKey (l : Layer) (k : Nat) (hk : k < l.rows) :
 
 /-- **行序规范形**：按 `rowOrder` 重排后的层满足 `SortedRowKeys`。 -/
 theorem sortLayer_sorted (l : Layer) : SortedRowKeys (sortLayer l) := by
-  intro r hr
-  have hr0 : r + 1 < l.rows := by simpa [sortLayer] using hr
-  have hr' : r + 1 < (rowOrder l).length := by
-    simpa [rowOrder_length l] using hr0
-  have hlenMap : r + 1 < ((rowOrder l).map (rowKey l)).length := by
-    simpa [List.length_map] using hr'
+  rw [SortedRowKeys]
+  apply List.pairwise_iff_getElem.mpr
+  intro i j hi hj hij
+  simp only [sortLayer, List.length_range] at hi hj
+  have hi0 : i < l.rows := hi
+  have hj0 : j < l.rows := hj
+  have hi' : i < (rowOrder l).length := by
+    simpa [rowOrder_length l] using hi0
+  have hj' : j < (rowOrder l).length := by
+    simpa [rowOrder_length l] using hj0
+  have hlenMap : j < ((rowOrder l).map (rowKey l)).length := by
+    simpa [List.length_map] using hj'
   have hrel := (List.pairwise_iff_getElem.mp (rowOrder_keys_pairwise l))
-    r (r + 1) (by omega) hlenMap (by omega)
+    i j (by omega) hlenMap hij
   simp only [List.getElem_map] at hrel
-  rw [sortLayer_rowKey l r (by omega), sortLayer_rowKey l (r + 1) hr0]
+  rw [List.getElem_range (by simpa [sortLayer] using hi),
+    List.getElem_range (by simpa [sortLayer] using hj)]
+  rw [sortLayer_rowKey l i hi0, sortLayer_rowKey l j hj0]
   rw [getD_eq_getElem_of_lt (l := rowOrder l) 0 (by omega),
-    getD_eq_getElem_of_lt (l := rowOrder l) 0 hr']
+    getD_eq_getElem_of_lt (l := rowOrder l) 0 hj']
   exact hrel
 
 /-- 把 `range rows` 排成 `rowOrder` 的具体相邻换位序列。 -/
@@ -219,7 +228,135 @@ theorem structuralRulesFor_target_sorted
       (applyNegs_shaped (negateRows l) l h)]
   · exact sortLayer_sorted _
 
+/-- 行键相等 ⇒ 两行的权重与偏置逐位相同。`rowKey` 是“权重行 ++ 偏置”的
+    `Int` 编码，`Trit.toInt` 单射，所以等键行在 `w` / `b` 上完全同一。 -/
+theorem rowKey_eq_w_b (l : Layer) {i j : Nat}
+    (h : rowKey l i = rowKey l j) :
+    l.w.getD i [] = l.w.getD j [] ∧
+      l.b.getD i .Unknown = l.b.getD j .Unknown := by
+  unfold rowKey at h
+  have hlen : ((l.w.getD i []).map Trit.toInt).length =
+      ((l.w.getD j []).map Trit.toInt).length := by
+    have hlen' : ((l.w.getD i []).map Trit.toInt).length + 1 =
+        ((l.w.getD j []).map Trit.toInt).length + 1 := by
+      simpa [List.length_append] using congrArg List.length h
+    omega
+  obtain ⟨hprefix, htail⟩ := List.append_inj h hlen
+  constructor
+  · exact CanonicalKey.map_toInt_inj hprefix
+  · have hb : (l.b.getD i .Unknown).toInt = (l.b.getD j .Unknown).toInt := by
+      simpa using htail
+    exact Trit.toInt_inj _ _ hb
+
+/-- `replicate` 的界内/界外 `getD` 都返回默认值。 -/
+theorem getD_replicate (n i : Nat) (a : Rat) :
+    (List.replicate n a).getD i a = a := by
+  rw [List.getD_eq_getElem?_getD]
+  by_cases h : i < n
+  · rw [List.getElem?_eq_getElem (by simpa using h), List.getElem_replicate]
+    rfl
+  · rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt h)]
+    rfl
+
+/-- 均匀 scale 下，等行键的两行在 `w` / `b` / `s` 上完全同一。 -/
+theorem rowKey_eq_row (l : Layer) (hscale : LayerUniformScale 1 l)
+    {i j : Nat} (h : rowKey l i = rowKey l j) :
+    l.w.getD i [] = l.w.getD j [] ∧
+      l.b.getD i .Unknown = l.b.getD j .Unknown ∧
+      l.s.getD i 1 = l.s.getD j 1 := by
+  rcases rowKey_eq_w_b l h with ⟨hw, hb⟩
+  refine ⟨hw, hb, ?_⟩
+  unfold LayerUniformScale at hscale
+  rw [hscale, getD_replicate, getD_replicate]
+
+/-- `range length` 上的 `getD` 还原整个列表。 -/
+theorem range_map_getD {α : Type} (l : List α) (d : α) :
+    (List.range l.length).map (fun i => l.getD i d) = l := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+      rw [List.length_cons, List.range_succ_eq_map]
+      simp only [List.map_cons, List.getD_cons_zero]
+      rw [List.map_map]
+      have hcomp : ((fun i => (a :: t).getD i d) ∘ Nat.succ) =
+          fun i => t.getD i d := by
+        funext i
+        simp [Function.comp]
+      rw [hcomp, ih]
+
+/-- 长度已知时，用 `range` 上的 `getD` 还原列表。 -/
+theorem map_getD_range_of_length {α : Type} {l : List α} {n : Nat}
+    (h : l.length = n) (d : α) :
+    (List.range n).map (fun i => l.getD i d) = l := by
+  rw [← h]
+  exact range_map_getD l d
+
+/-- 已排序的层再排序，`rowOrder` 就是恒等排列。 -/
+theorem rowOrder_sortLayer (l : Layer) :
+    rowOrder (sortLayer l) = List.range l.rows := by
+  unfold rowOrder
+  apply List.mergeSort_of_pairwise
+  have hs : List.Pairwise (fun i j => RowKeyLe (rowKey (sortLayer l) i)
+      (rowKey (sortLayer l) j)) (List.range (sortLayer l).rows) := by
+    simpa [SortedRowKeys] using sortLayer_sorted l
+  simpa [sortLayer] using
+    (List.Pairwise.imp (fun {a b} hab =>
+      (rowKeyLeBool_eq_true_iff (rowKey (sortLayer l) a)
+        (rowKey (sortLayer l) b)).mpr hab) hs)
+
+/-- 排序保持层形状。 -/
+theorem sortLayer_shaped (l : Layer) (h : LayerShaped l) :
+    LayerShaped (sortLayer l) := by
+  rcases h with ⟨hw, hb, hrows, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [sortLayer, rowOrder_length]
+  · simp [sortLayer, rowOrder_length]
+  · intro row hrow
+    simp only [sortLayer, List.mem_map] at hrow
+    rcases hrow with ⟨i, hi, rfl⟩
+    have hi' : i < l.rows := rowOrder_lt l i hi
+    rw [getD_eq_getElem_of_lt (l := l.w) [] (by omega)]
+    exact hrows _ (List.getElem_mem (by omega))
+  · simp [sortLayer, rowOrder_length]
+
+/-- **排序幂等**：行序规范形是排序的不动点。 -/
+theorem sortLayer_idem (l : Layer) :
+    sortLayer (sortLayer l) = sortLayer l := by
+  have hord := rowOrder_sortLayer l
+  rcases l with ⟨rows, cols, w, b, s⟩
+  simp only [sortLayer] at hord
+  have hwlen : (List.map (fun i => w.getD i [])
+      (rowOrder { rows := rows, cols := cols, w := w, b := b, s := s })).length = rows := by
+    simp [rowOrder_length]
+  have hblen : (List.map (fun i => b.getD i Ternary.Unknown)
+      (rowOrder { rows := rows, cols := cols, w := w, b := b, s := s })).length = rows := by
+    simp [rowOrder_length]
+  have hslen' : (List.map (fun i => s.getD i 1)
+      (rowOrder { rows := rows, cols := cols, w := w, b := b, s := s })).length = rows := by
+    simp [rowOrder_length]
+  rw [TritFormal.WSP.Layer.mk.injEq]
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩
+  · simp only [sortLayer]
+    rw [hord, map_getD_range_of_length hwlen]
+  · simp only [sortLayer]
+    rw [hord, map_getD_range_of_length hblen]
+  · simp only [sortLayer]
+    rw [hord, map_getD_range_of_length hslen']
+
+/-- 均匀 scale 经排序后仍是均匀 scale。 -/
+theorem sortLayer_uniform (l : Layer) (h : LayerUniformScale 1 l) :
+    LayerUniformScale 1 (sortLayer l) := by
+  unfold LayerUniformScale at h ⊢
+  simp only [sortLayer]
+  rw [h]
+  have hmap : (fun (i : Nat) => (List.replicate l.rows (1 : Rat)).getD i 1) =
+      fun _ => (1 : Rat) := by
+    funext i
+    rw [getD_replicate]
+  rw [hmap, List.map_const', rowOrder_length]
+
 end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
