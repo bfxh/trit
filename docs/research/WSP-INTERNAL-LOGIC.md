@@ -926,7 +926,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `setScaleOne_safe` / `scaleRulesUpTo_safe` 证 scale 块安全，
   `negateRows_lt` / `negateRulesFor_safeL` 证取反块安全，
   `fold_negate_shape` / `applyNegs_rows` 给取反后的形状与行数，
-  `structuralRulesFor_safeL` 把“取反 + 任意有界相邻换位”整块接到 `RulesSafeL`。
+  `structuralRulesFor_safeL` 把“取反 + 任意有界相邻换位”整块接到 `RulesSafeL`，
+  `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq` 再给两块各自
+  保持任意输入上的前向输出。
   边界是**逐块**安全：整条递归 `normalizeRuleListRows` 的安全还需把相邻层
   `Shape` 沿 `take/drop` 传下去；`Safe` 也不是 Rust `GaugeRule::check` 的逐位
   等价。这些定理仍只有

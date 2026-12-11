@@ -1209,7 +1209,9 @@ normalize 侧的两类块也补了安全：
 - `negateRows_lt` / `negateRulesFor_safeL`：`negateRows` 只在层内取行，整段
   取反规则表安全；
 - `fold_negate_shape` / `applyNegs_rows`：取反折叠保持 `Shape`，且不改行数；
-- `structuralRulesFor_safeL`：一层的“取反 + 任意有界相邻换位”结构块整体安全。
+- `structuralRulesFor_safeL`：一层的“取反 + 任意有界相邻换位”结构块整体安全；
+- `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq`：scale 块与结构块
+  分别保持任意输入上的前向输出。
 
 边界：这些是**逐块**安全；整条递归 `normalizeRuleListRows` 的安全还需要把
 相邻层的 `Shape` 沿 `take/drop` 传下去，尚未合入。`Safe` 是 Lean 命题，不是

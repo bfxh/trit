@@ -360,6 +360,24 @@ theorem structuralRulesFor_safeL (pre post : List Layer) (l L1 : Layer)
     (swaps.map (fun row => GaugeRule.swapAdjacentRow k row))
     (pre ++ l :: L1 :: post) x hneg hswap
 
+/-- 逐行 scale 归一不改变任意输入上的前向输出。 -/
+theorem scaleRulesUpTo_forward_eq (n : Net) (x : List Trit) (layer k : Nat) :
+    ((scaleRulesUpTo layer k).apply n).forward x = n.forward x :=
+  GaugeRule.forward_eq (scaleRulesUpTo layer k) n x
+    (scaleRulesUpTo_safe n x layer k)
+
+/-- 一层结构块（取反 + 相邻换位）在 `Shape` 与下标有界下保持前向输出。 -/
+theorem structuralRulesFor_forward_eq (net : Net) (pre post : List Layer)
+    (l L1 : Layer) (k : Nat) (swaps : List Nat) (x : List Trit)
+    (hlayers : net.layers = pre ++ l :: L1 :: post)
+    (hlen : pre.length = k) (hshape : Shape l L1)
+    (hbound : ∀ i ∈ swaps, i < l.rows) :
+    ((structuralRulesFor l k swaps).foldl (fun n r => r.apply n) net).forward x =
+      net.forward x := by
+  apply rulesSafeL_forward_eq
+  rw [hlayers]
+  exact structuralRulesFor_safeL pre post l L1 k swaps x hlen hshape hbound
+
 end GaugeRuleSafe
 end WSP
 end TritFormal
