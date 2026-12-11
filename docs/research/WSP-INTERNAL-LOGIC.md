@@ -817,11 +817,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   把骨架投影映回 `pathsFrom`；`concatKeys_map_pair_append_lt_iff` /
   `layerFullPaths_lt_iff` 在逐位块长与逐位尾相等时证完整键序 = 骨架序。
   边界：`netKey` 只覆盖 Lean `Layer` 的字段，`bias_f32` / 残差仍由
-  `WSPGaugeFullKey` 尾部模型锚定；`LayerUniformScale` / `StateUniformScale`
-  与 `candidateLayer_uniform` / `candidateNextLayer_uniform` /
-  `candidateLayer_tail_eq_of_uniform` 已把“每层 scale 全相同”的保持性接到
-  候选操作，但整条完整路径的逐位尾相等尚未形式化。端到端逐网相等仍靠 Rust
-  oracle 测试。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+  `WSPGaugeFullKey` 尾部模型锚定。`LayerUniformScale` / `StateUniformScale`
+  与 `candidateLayer_uniform` / `candidateNextLayer_uniform` 把均匀 scale
+  保持到候选分支，`layerFullPaths_tail_eq_of_dims_uniform` 再把它沿完整路径
+  归纳到叶子，`layerFullPaths_lt_iff_of_uniform` 因此给出真实路径
+  `(骨架 ++ 尾)` 与骨架的整串序等价，块长与尾相等均不再是外部前提。均匀
+  scale 仍是入口假设（`normalize` 后的真实网满足），尚未从任意网自动导出。
+  端到端逐网相等仍靠 Rust oracle 测试。主定理为 `[propext, Quot.sound]`，
+  无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是

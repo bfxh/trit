@@ -1341,6 +1341,14 @@ theorem candidateLayer_tail_eq_of_uniform {l : Layer} {q : Rat}
   rw [show (candidateLayer l i).rows = l.rows from rfl,
       show (candidateLayer l j).rows = l.rows from rfl]
 
+/-- 同层 scale 全相同时，层的 scale 尾只由 `rows` 与公共有理数决定。 -/
+theorem layerTail_eq_of_uniform_rows {l s : Layer} {q : Rat}
+    (hl : LayerUniformScale q l) (hs : LayerUniformScale q s)
+    (hr : l.rows = s.rows) :
+    layerTail l = layerTail s := by
+  unfold layerTail LayerUniformScale at *
+  rw [hl, hs, hr]
+
 /-- 层表状态的叶子键：最后一层（输出层）的层键。 -/
 def layerFinish : List Layer → List Int
   | [] => []
@@ -1358,11 +1366,58 @@ theorem layerFinishFull_fst (L : List Layer) :
           simp only [layerFinishFull, layerFinish]
           exact ih
 
-theorem layerFullBranches_skeleton : ∀ L : List Layer,
-    (layerFullBranches L).map (fun c => (c.1.1, c.2)) = layerBranches L
-  | [] => rfl
-  | [_] => rfl
-  | _ :: _ :: _ => by simp [layerFullBranches, layerBranches]
+/-- 逐位同维、两边 scale 都均匀时，叶子 scale 尾相同；这是 `fullPathsFrom`
+    在零步处的尾相等。 -/
+theorem layerFinishFull_snd_eq_of_dims_uniform (L S : List Layer) {q : Rat}
+    (hd : StateDimsEq L S) (hL : StateUniformScale q L)
+    (hS : StateUniformScale q S) :
+    (layerFinishFull L).2 = (layerFinishFull S).2 := by
+  induction L generalizing S with
+  | nil =>
+      cases S with
+      | nil => rfl
+      | cons s ss =>
+          have hlen := StateDimsEq.length_eq hd
+          have hlen0 := hlen
+          simp only [List.length_cons, List.length_nil] at hlen0
+          omega
+  | cons l ls ih =>
+      cases S with
+      | nil =>
+          have hlen := StateDimsEq.length_eq hd
+          have hlen0 := hlen
+          simp only [List.length_cons, List.length_nil] at hlen0
+          omega
+      | cons s ss =>
+          cases ls with
+          | nil =>
+              cases ss with
+              | nil =>
+                  simp only [layerFinishFull]
+                  have hdhead : layerDims s = layerDims l := by
+                    simpa [StateDimsEq] using hd
+                  have hr : l.rows = s.rows := by
+                    rw [show l.rows = (layerDims l).1 from rfl,
+                        show s.rows = (layerDims s).1 from rfl, hdhead]
+                  exact layerTail_eq_of_uniform_rows (hL l (by simp))
+                    (hS s (by simp)) hr
+              | cons s2 ss2 =>
+                  have hlen := StateDimsEq.length_eq hd
+                  have hlen0 := hlen
+                  simp only [List.length_cons, List.length_nil] at hlen0
+                  omega
+          | cons l2 ls =>
+              cases ss with
+              | nil =>
+                  have hlen := StateDimsEq.length_eq hd
+                  have hlen0 := hlen
+                  simp only [List.length_cons, List.length_nil] at hlen0
+                  omega
+              | cons s2 ss2 =>
+                  simp only [layerFinishFull]
+                  exact ih (s2 :: ss2) (by simpa using StateDimsEq.drop hd 1)
+                    (fun x hx => hL x (by simp [hx]))
+                    (fun x hx => hS x (by simp [hx]))
 
 theorem mem_layerBranches_of_mem_layerFullBranches {L : List Layer}
     {c : (List Int × List Int) × List Layer}
@@ -1376,6 +1431,92 @@ theorem mem_layerBranches_of_mem_layerFullBranches {L : List Layer}
           simp only [layerFullBranches, layerBranches, List.mem_map] at hc ⊢
           obtain ⟨i, hi, rfl⟩ := hc
           exact ⟨i, hi, rfl⟩
+
+/-- **逐位尾相等**：两条逐位同维、scale 都均匀的层栈，其固定深度完整路径
+    的 scale 尾表逐位相同。 -/
+theorem layerFullPaths_tail_eq_of_dims_uniform {n : Nat} {q : Rat} :
+    ∀ (L S : List Layer), StateDimsEq L S →
+      StateUniformScale q L → StateUniformScale q S →
+    ∀ p ∈ fullPathsFrom layerFullBranches layerFinishFull n L,
+    ∀ r ∈ fullPathsFrom layerFullBranches layerFinishFull n S,
+      p.map (fun b => b.2) = r.map (fun b => b.2) := by
+  induction n with
+  | zero =>
+      intro L S hd hL hS p hp r hr
+      simp only [fullPathsFrom, List.mem_singleton] at hp hr
+      rw [hp, hr]
+      simp only [List.map_cons, List.map_nil]
+      rw [layerFinishFull_snd_eq_of_dims_uniform L S hd hL hS]
+  | succ n ih =>
+      intro L S hd hL hS p hp r hr
+      cases L with
+      | nil => simp [layerFullBranches, fullPathsFrom] at hp
+      | cons l rest =>
+          cases rest with
+          | nil => simp [layerFullBranches, fullPathsFrom] at hp
+          | cons L1 post =>
+              cases S with
+              | nil =>
+                  have hlen := StateDimsEq.length_eq hd
+                  have hlen0 := hlen
+                  simp only [List.length_cons, List.length_nil] at hlen0
+                  omega
+              | cons s srest =>
+                  cases srest with
+                  | nil =>
+                      have hlen := StateDimsEq.length_eq hd
+                      have hlen0 := hlen
+                      simp only [List.length_cons, List.length_nil] at hlen0
+                      omega
+                  | cons S1 spost =>
+                      simp only [fullPathsFrom, List.mem_flatMap, List.mem_map] at hp hr
+                      obtain ⟨c, hc, pc, hpc, rfl⟩ := hp
+                      obtain ⟨d, hdmem, rc, hrc, rfl⟩ := hr
+                      have hcB := mem_layerBranches_of_mem_layerFullBranches hc
+                      have hdB := mem_layerBranches_of_mem_layerFullBranches hdmem
+                      have hcU := layerFullBranches_child_uniform hL hc
+                      have hdU := layerFullBranches_child_uniform hS hdmem
+                      have hcd : StateDimsEq c.2 d.2 := by
+                        unfold StateDimsEq
+                        have hc_eq : c.2.map layerDims =
+                            (l :: L1 :: post).map layerDims :=
+                          layerBranches_child_dims hcB
+                        have hd_eq : d.2.map layerDims =
+                            (s :: S1 :: spost).map layerDims :=
+                          layerBranches_child_dims hdB
+                        have hLS : (s :: S1 :: spost).map layerDims =
+                            (l :: L1 :: post).map layerDims := hd
+                        exact hd_eq.trans (hLS.trans hc_eq.symm)
+                      have hhead : layerDims l = layerDims s := by
+                        have hhead' := congrArg List.head? hd
+                        simpa [StateDimsEq] using hhead'.symm
+                      have hrows : l.rows = s.rows := by
+                        simpa [layerDims] using congrArg Prod.fst hhead
+                      have htail : c.1.2 = d.1.2 := by
+                        have hc' := hc
+                        have hd' := hdmem
+                        simp only [layerFullBranches, List.mem_map] at hc' hd'
+                        obtain ⟨i, hi, rfl⟩ := hc'
+                        obtain ⟨j, hj, rfl⟩ := hd'
+                        have hcu := candidateLayer_uniform (List.mem_range.mp hi)
+                          (hL l (by simp))
+                        have hdu := candidateLayer_uniform (List.mem_range.mp hj)
+                          (hS s (by simp))
+                        have hcr : (candidateLayer l i).rows =
+                            (candidateLayer s j).rows := by
+                          rw [show (candidateLayer l i).rows = l.rows from rfl,
+                              show (candidateLayer s j).rows = s.rows from rfl,
+                              hrows]
+                        exact layerTail_eq_of_uniform_rows hcu hdu hcr
+                      have hrec := ih c.2 d.2 hcd hcU hdU pc hpc rc hrc
+                      simp only [List.map_cons]
+                      rw [htail, hrec]
+
+theorem layerFullBranches_skeleton : ∀ L : List Layer,
+    (layerFullBranches L).map (fun c => (c.1.1, c.2)) = layerBranches L
+  | [] => rfl
+  | [_] => rfl
+  | _ :: _ :: _ => by simp [layerFullBranches, layerBranches]
 
 theorem mem_pathsFrom_of_mem_fullPathsFrom {n : Nat} {L : List Layer}
     {p : List (List Int × List Int)}

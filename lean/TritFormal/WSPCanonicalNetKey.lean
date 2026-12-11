@@ -422,6 +422,30 @@ theorem layerFullPaths_lt_iff {p q : List (List Int × List Int)}
     have := congrArg (fun xs => xs.getD i []) htail
     rwa [getD_map_snd p i, getD_map_snd q i] at this
 
+/-- **真实完整路径的序已闭合**：形状合法、每层 scale 均匀的同一层栈，两条
+    固定深度完整路径的 `(骨架 ++ 尾)` 整串序等价于骨架序。块长由
+    `layerBranches_blockLengths_getD` 提供，尾相等由
+    `layerFullPaths_tail_eq_of_dims_uniform` 提供，不再作为外部前提。 -/
+theorem layerFullPaths_lt_iff_of_uniform {n : Nat} {L : List Layer} {q : Rat}
+    (hL : StateShaped L) (hU : StateUniformScale q L)
+    {p r : List (List Int × List Int)}
+    (hp : p ∈ fullPathsFrom layerFullBranches layerFinishFull n L)
+    (hr : r ∈ fullPathsFrom layerFullBranches layerFinishFull n L) :
+    KeyLt (concatKeys (p.map (fun b => b.1 ++ b.2)))
+          (concatKeys (r.map (fun b => b.1 ++ b.2))) ↔
+      KeyLt (concatKeys (p.map (fun b => b.1)))
+            (concatKeys (r.map (fun b => b.1))) := by
+  have hblock : p.map (fun b => b.1.length) = r.map (fun b => b.1.length) := by
+    have := layerBranches_blockLengths_eq_of_dims L L hL hL (StateDimsEq.refl L)
+      (p.map (fun b => b.1)) (mem_pathsFrom_of_mem_fullPathsFrom hp)
+      (r.map (fun b => b.1)) (mem_pathsFrom_of_mem_fullPathsFrom hr)
+    change p.map (List.length ∘ fun b => b.1) =
+      r.map (List.length ∘ fun b => b.1)
+    simpa [List.map_map] using this
+  exact layerFullPaths_lt_iff hblock
+    (layerFullPaths_tail_eq_of_dims_uniform (n := n) (q := q)
+      L L (StateDimsEq.refl L) hU hU p hp r hr)
+
 /-- 空层栈的骨架键。 -/
 theorem skeletonKey_nil : concatKeys (([].map layerKey) : List (List Int)) = [] := rfl
 
