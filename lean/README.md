@@ -1622,7 +1622,8 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 - `applyRules_append`：规则表拼接对应函数复合，给递归拼接提供代数律；
 - `Layer.swapRowsAdj_shaped` / `Layer.swapRowsAtAdj_shaped` /
   `Layer.swapColsAdj_shaped` / `Layer.negateRowAt_shaped`：结构规则保住
-  `LayerShaped`，为递归时维护后缀形状准备。
+  `LayerShaped`；`swapAdjacentAt_shaped` / `swapAdjacentRowAt_shaped` /
+  `negateRowAt_shaped` 再抬到整栈 `StateShaped`，为递归时维护后缀形状准备。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型

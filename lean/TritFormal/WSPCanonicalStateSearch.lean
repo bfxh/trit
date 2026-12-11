@@ -2236,6 +2236,87 @@ theorem Layer.negateRowAt_shaped (l : Layer) (i : Nat) :
       exact hrow row hmem_set
   · simpa [Layer.negateRowAt] using hs
 
+/-- 整层换位保住整栈形状。 -/
+theorem swapAdjacentAt_shaped (k : Nat) {L : List Layer}
+    (h : StateShaped L) : StateShaped (swapAdjacentAt k L) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => simpa [swapAdjacentAt] using h
+      | cons l rest =>
+          cases rest with
+          | nil => simpa [swapAdjacentAt] using h
+          | cons l1 rest =>
+              intro x hx
+              simp only [swapAdjacentAt, List.mem_cons] at hx ⊢
+              rcases hx with rfl | rfl | hx
+              · exact Layer.swapRowsAdj_shaped l (h l (by simp))
+              · exact Layer.swapColsAdj_shaped l1 (h l1 (by simp))
+              · exact h x (by simp [hx])
+  | succ k ih =>
+      cases L with
+      | nil => simpa [swapAdjacentAt] using h
+      | cons _ rest =>
+          intro z hz
+          rw [swapAdjacentAt_succ_cons] at hz
+          rcases List.mem_cons.mp hz with rfl | hz'
+          · exact h z (by simp)
+          · exact ih (fun w hw => h w (by simp [hw])) z hz'
+
+/-- 指定行换位保住整栈形状。 -/
+theorem swapAdjacentRowAt_shaped (k row : Nat) {L : List Layer}
+    (h : StateShaped L) : StateShaped (swapAdjacentRowAt k row L) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => simpa [swapAdjacentRowAt] using h
+      | cons l rest =>
+          cases rest with
+          | nil => simpa [swapAdjacentRowAt] using h
+          | cons l1 rest =>
+              intro x hx
+              simp only [swapAdjacentRowAt, List.mem_cons] at hx ⊢
+              rcases hx with rfl | rfl | hx
+              · exact Layer.swapRowsAtAdj_shaped l row (h l (by simp))
+              · exact Layer.swapColsAtAdj_shaped l1 row (h l1 (by simp))
+              · exact h x (by simp [hx])
+  | succ k ih =>
+      cases L with
+      | nil => simpa [swapAdjacentRowAt] using h
+      | cons _ rest =>
+          intro z hz
+          rw [swapAdjacentRowAt_succ_cons] at hz
+          rcases List.mem_cons.mp hz with rfl | hz'
+          · exact h z (by simp)
+          · exact ih (fun w hw => h w (by simp [hw])) z hz'
+
+/-- 整行取反保住整栈形状。 -/
+theorem negateRowAt_shaped (k row : Nat) {L : List Layer}
+    (h : StateShaped L) : StateShaped (negateRowAt k row L) := by
+  induction k generalizing L with
+  | zero =>
+      cases L with
+      | nil => simpa [negateRowAt] using h
+      | cons l rest =>
+          cases rest with
+          | nil => simpa [negateRowAt] using h
+          | cons l1 rest =>
+              intro x hx
+              simp only [negateRowAt, List.mem_cons] at hx ⊢
+              rcases hx with rfl | rfl | hx
+              · exact Layer.negateRowAt_shaped l row (h l (by simp))
+              · exact Layer.negateColAt_shaped l1 row (h l1 (by simp))
+              · exact h x (by simp [hx])
+  | succ k ih =>
+      cases L with
+      | nil => simpa [negateRowAt] using h
+      | cons _ rest =>
+          intro z hz
+          rw [negateRowAt_succ_cons] at hz
+          rcases List.mem_cons.mp hz with rfl | hz'
+          · exact h z (by simp)
+          · exact ih (fun w hw => h w (by simp [hw])) z hz'
+
 /-- 整串列换位保住层形状。 -/
 theorem Layer.applyColSwaps_shaped (l : Layer) :
     ∀ idxs : List Nat, LayerShaped l → LayerShaped (l.applyColSwaps idxs)
