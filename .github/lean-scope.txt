@@ -40,6 +40,7 @@ scripts/ir_align.py
 crates/trit-cli/src/prove/zcheck.rs
 crates/trit-cli/src/prove/int/**
 crates/trit-cli/src/prove/modn/**
+crates/trit-cli/src/prove/witness/**
 scripts/prove_align.py
 
 # trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）、

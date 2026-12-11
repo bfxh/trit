@@ -10,7 +10,8 @@ import TritFormal.ProveCert
 系数是 base64url 字母表上的 6 bit 变长编码（`A=0, B=1, …, _=63`，大端）。
 接受 `kind="modn-expansion"`（单模，一张表）与 `kind="modn-multi"`（多模，
 `moduli` 一列 + `lhs` 按模数排成表数组）；`form="cross"`、`coeff_order="low-to-high"`。
-语句里出现除法（`/`）直接报错——交叉相乘的有理式语义不在本轮锚点范围内。
+语句里出现除法时按有理式交叉相乘：`a/b ≡ c/d` 比的是 `a*d` 与 `c*b`，
+`form="cross"` 就是这件事；不保证两侧在分母为零的点上有定义。
 -/
 
 open ProveCert
@@ -207,7 +208,7 @@ structure Common where
   /-- 右侧语句原文。 -/
   rhsStmt : String
 
-/-- 读变量表、两侧语句；含除法的语句直接拒。 -/
+/-- 读变量表、两侧语句。 -/
 def parseCommon (text : String) : Except String Common := do
   let varsText ← (afterKey "vars" text).elim (throw "缺 field.vars") pure
   let varsArr := match skip varsText.toList with
@@ -219,8 +220,6 @@ def parseCommon (text : String) : Except String Common := do
   let stmt ← (afterKey "statement" text).elim (throw "缺 statement") pure
   let lhsStmt ← strValue "lhs" (String.ofList stmt.toList)
   let rhsStmt ← strValue "rhs" (String.ofList stmt.toList)
-  if lhsStmt.toList.contains '/' || rhsStmt.toList.contains '/' then
-    throw "锚点不覆盖含除法的语句（交叉相乘的有理式语义）"
   pure { vars, lhsStmt, rhsStmt }
 
 /-- 解析单模证书。 -/
@@ -303,23 +302,25 @@ def parse (text : String) : Except String ModCert := do
 def reduceMod (modulus : Nat) (p : Poly) : Poly :=
   norm (p.map fun m => { m with coeff := Int.ofNat (m.coeff.emod (Int.ofNat modulus)).toNat })
 
-/-- 复核一份证书：每个模数下两侧语句各自展开，与证书记录的表逐项比对。 -/
+/-- 复核一份证书：两侧先交叉相乘，每个模数下各降一次模，与证书记录的表逐项比对。 -/
 def verify (c : ModCert) : Except String (List (Nat × String)) := do
-  let lhsRaw ← parseStatement c.vars c.lhsStmt
-  let rhsRaw ← parseStatement c.vars c.rhsStmt
+  let lhsRat ← parseRatStatement c.vars c.lhsStmt
+  let rhsRat ← parseRatStatement c.vars c.rhsStmt
+  let lhsRaw := mul lhsRat.num rhsRat.den
+  let rhsRaw := mul rhsRat.num lhsRat.den
   let mut out : List (Nat × String) := []
   for (modulus, table) in c.moduli.zip c.tables do
     let lhs := reduceMod modulus lhsRaw
     let rhs := reduceMod modulus rhsRaw
     unless lhs == table do
-      throw s!"模 {modulus} 左侧展开不一致：重算 {render lhs} / 证书 {render table}"
+      throw s!"模 {modulus} 交叉相乘后左侧不一致：重算 {render lhs} / 证书 {render table}"
     match c.rhsTable with
     | some recorded =>
         unless rhs == recorded do
-          throw s!"模 {modulus} 右侧展开不一致：重算 {render rhs} / 证书 {render recorded}"
+          throw s!"模 {modulus} 交叉相乘后右侧不一致：重算 {render rhs} / 证书 {render recorded}"
     | none => pure ()
     unless lhs == rhs do
-      throw s!"模 {modulus} 两侧展开不相等：{render lhs} ≠ {render rhs}"
+      throw s!"模 {modulus} 交叉相乘后两侧不相等：{render lhs} ≠ {render rhs}"
     out := out ++ [(modulus, render lhs)]
   pure out
 

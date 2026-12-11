@@ -8,9 +8,10 @@ trit-formal / ProveCert.lean
 与 `crates/trit-cli/src/prove/zcheck.rs` 不共享任何代码：那边用 `Poly`（i128 系数、哈希表），
 这边用有序 `List Mono`（`Int` 系数）；同一个展开 bug 不会让两边一起错。
 
-覆盖边界（有意收窄）：只支持 `+ * ^`、整数常量、变量与括号，变量数 ≤ 3，指数是自然数；
-证书只认 `kind = "expansion"`（整数环）。`modn`、`gf2`、`gf3`、`witness` 与有理式交叉相乘
-不在本轮，遇到直接报错而不是假装通过。
+覆盖边界（有意收窄）：支持 `+ - * / ^`、整数常量、变量与括号，变量数 ≤ 3，指数是自然数；
+证书只认 `kind = "expansion"`（整数环）。含除法时按有理式交叉相乘：`a/b ≡ c/d` 比的是
+`a*d` 与 `c*b`，不保证两侧在分母为零的点上有定义。`modn`、`gf2`、`gf3`、`witness`
+不在本轮。
 -/
 namespace ProveCert
 
@@ -110,45 +111,102 @@ def takeName (s : List Char) : String × List Char :=
   let cs := s.takeWhile fun c => isAlpha c || (c ≥ '0' && c ≤ '9')
   (String.ofList cs, s.drop cs.length)
 
-mutual
-  /-- `expr := term ('+' term)*`。 -/
-  partial def parseExpr (vars : List String) (s : List Char) : Except String (Poly × List Char) := do
-    let (p, s) ← parseTerm vars s
-    let s := skip s
-    match s with
-    | '+' :: rest =>
-        let (q, rest) ← parseExpr vars rest
-        pure (add p q, rest)
-    | _ => pure (p, s)
+/-- 有理式：分子/分母都是多项式。 -/
+structure RatPoly where
+  /-- 分子。 -/
+  num : Poly
+  /-- 分母。 -/
+  den : Poly
 
-  /-- `term := factor ('*' factor)*`。 -/
-  partial def parseTerm (vars : List String) (s : List Char) : Except String (Poly × List Char) := do
-    let (p, s) ← parseFactor vars s
-    let rec go (p : Poly) (s : List Char) : Except String (Poly × List Char) := do
+/-- 多项式 1。 -/
+def onePoly : Poly := [{ exps := [0, 0, 0], coeff := 1 }]
+
+/-- 多项式取负。 -/
+def neg (p : Poly) : Poly := norm (p.map fun m => { m with coeff := -m.coeff })
+
+/-- 有理式乘法；分子/分母里的 1 由 `mul` 消掉。 -/
+def ratMul (a b : RatPoly) : RatPoly :=
+  { num := mul a.num b.num, den := mul a.den b.den }
+
+/-- 有理式加法：通分。 -/
+def ratAdd (a b : RatPoly) : RatPoly :=
+  { num := add (mul a.num b.den) (mul b.num a.den), den := mul a.den b.den }
+
+/-- 有理式减法：通分。 -/
+def ratSub (a b : RatPoly) : RatPoly :=
+  { num := add (mul a.num b.den) (neg (mul b.num a.den)), den := mul a.den b.den }
+
+/-- 有理式除法：除以一个式子等于乘它的倒数。 -/
+def ratDiv (a b : RatPoly) : RatPoly :=
+  { num := mul a.num b.den, den := mul a.den b.num }
+
+/-- 有理式幂。 -/
+def ratPow (a : RatPoly) : Nat → RatPoly
+  | 0 => { num := onePoly, den := onePoly }
+  | n + 1 => ratMul (ratPow a n) a
+
+mutual
+  /-- `expr := term (('+'|'-') term)*`，左结合。 -/
+  partial def parseRatExpr (vars : List String) (s : List Char) :
+      Except String (RatPoly × List Char) := do
+    let (p, s) ← parseRatTerm vars s
+    let rec go (p : RatPoly) (s : List Char) : Except String (RatPoly × List Char) := do
       let s := skip s
       match s with
-      | '*' :: rest =>
-          let (q, rest) ← parseFactor vars rest
-          go (mul p q) rest
+      | '+' :: rest =>
+          let (q, rest) ← parseRatTerm vars rest
+          go (ratAdd p q) rest
+      | '-' :: rest =>
+          let (q, rest) ← parseRatTerm vars rest
+          go (ratSub p q) rest
       | _ => pure (p, s)
     go p s
 
+  /-- `term := unary (('*'|'/') unary)*`，左结合。 -/
+  partial def parseRatTerm (vars : List String) (s : List Char) :
+      Except String (RatPoly × List Char) := do
+    let (p, s) ← parseRatUnary vars s
+    let rec go (p : RatPoly) (s : List Char) : Except String (RatPoly × List Char) := do
+      let s := skip s
+      match s with
+      | '*' :: rest =>
+          let (q, rest) ← parseRatUnary vars rest
+          go (ratMul p q) rest
+      | '/' :: rest =>
+          let (q, rest) ← parseRatUnary vars rest
+          go (ratDiv p q) rest
+      | _ => pure (p, s)
+    go p s
+
+  /-- `unary := '-' unary | factor`；`-x^2` 是 `-(x^2)`。 -/
+  partial def parseRatUnary (vars : List String) (s : List Char) :
+      Except String (RatPoly × List Char) :=
+    let s := skip s
+    match s with
+    | '-' :: rest =>
+        match (parseRatUnary vars rest : Except String (RatPoly × List Char)) with
+        | .error err => .error err
+        | .ok (p, rest) => pure ({ num := neg p.num, den := p.den }, rest)
+    | _ => parseRatFactor vars s
+
   /-- `factor := atom ('^' nat)?`。 -/
-  partial def parseFactor (vars : List String) (s : List Char) : Except String (Poly × List Char) := do
-    let (p, s) ← parseAtom vars s
+  partial def parseRatFactor (vars : List String) (s : List Char) :
+      Except String (RatPoly × List Char) := do
+    let (p, s) ← parseRatAtom vars s
     let s := skip s
     match s with
     | '^' :: rest =>
         let (n, rest) := takeNat (skip rest)
-        pure (pow p n, rest)
+        pure (ratPow p n, rest)
     | _ => pure (p, s)
 
   /-- `atom := '(' expr ')' | nat | ident`。 -/
-  partial def parseAtom (vars : List String) (s : List Char) : Except String (Poly × List Char) :=
+  partial def parseRatAtom (vars : List String) (s : List Char) :
+      Except String (RatPoly × List Char) :=
     let s := skip s
     match s with
     | '(' :: rest =>
-        match (parseExpr vars rest : Except String (Poly × List Char)) with
+        match (parseRatExpr vars rest : Except String (RatPoly × List Char)) with
         | .error err => .error err
         | .ok (p, rest) =>
             match skip rest with
@@ -157,20 +215,31 @@ mutual
     | c :: rest =>
         if c ≥ '0' && c ≤ '9' then
           let (n, rest) := takeNat (c :: rest)
-          pure (ofInt (Int.ofNat n), rest)
+          pure ({ num := ofInt (Int.ofNat n), den := onePoly }, rest)
         else if isAlpha c then
           let (name, rest) := takeName (c :: rest)
           match findVar vars name with
-          | some i => pure (varAt i, rest)
+          | some i => pure ({ num := varAt i, den := onePoly }, rest)
           | none => throw s!"未知变量 {name}"
         else throw s!"意外的字符 {c}"
     | [] => throw "表达式提前结束"
 end
 
-/-- 解析整条语句；必须正好吃完。 -/
+/-- 解析整条语句为有理式；必须正好吃完。 -/
+def parseRatStatement (vars : List String) (text : String) : Except String RatPoly := do
+  let (p, rest) ← parseRatExpr vars (skip text.toList)
+  if !(skip rest).isEmpty then
+    throw s!"语句有未解析的尾巴：{String.ofList (skip rest)}"
+  if p.den.isEmpty then
+    throw "语句的分母恒为零，这个式子没有定义"
+  pure p
+
+/-- 解析整条语句为多项式；含除法的语句直接拒（只给 witness 锚点用）。 -/
 def parseStatement (vars : List String) (text : String) : Except String Poly := do
-  let (p, rest) ← parseExpr vars (skip text.toList)
-  if (skip rest).isEmpty then pure p else throw s!"语句有未解析的尾巴：{String.ofList (skip rest)}"
+  let p ← parseRatStatement vars text
+  unless p.den == onePoly do
+    throw "语句含除法：这个锚点只复核纯多项式证书"
+  pure p.num
 
 /-- 在一段字符流里找子串，返回其后的内容。 -/
 def afterSub (needle : List Char) : List Char → Option (List Char)
@@ -305,14 +374,17 @@ def parse (text : String) : Except String CertInfo := do
 def verify (c : CertInfo) : Except String (String × String) := do
   if c.kind ≠ "expansion" then
     throw s!"锚点只认 kind=expansion，收到 {c.kind}"
-  let lhs ← parseStatement c.vars c.lhsStmt
-  let rhs ← parseStatement c.vars c.rhsStmt
-  unless lhs == c.lhsMap do
-    throw s!"左侧展开不一致：重算 {render lhs} / 证书 {render c.lhsMap}"
-  unless rhs == c.rhsMap do
-    throw s!"右侧展开不一致：重算 {render rhs} / 证书 {render c.rhsMap}"
-  unless lhs == rhs do
-    throw s!"两侧展开不相等：{render lhs} ≠ {render rhs}"
-  pure (render lhs, render rhs)
+  let lhs ← parseRatStatement c.vars c.lhsStmt
+  let rhs ← parseRatStatement c.vars c.rhsStmt
+  -- 交叉相乘：`lhs.num/rhs.den` 与 `rhs.num/lhs.den`，分母不留在表里。
+  let crossL := mul lhs.num rhs.den
+  let crossR := mul rhs.num lhs.den
+  unless crossL == c.lhsMap do
+    throw s!"左侧交叉相乘后不一致：重算 {render crossL} / 证书 {render c.lhsMap}"
+  unless crossR == c.rhsMap do
+    throw s!"右侧交叉相乘后不一致：重算 {render crossR} / 证书 {render c.rhsMap}"
+  unless crossL == crossR do
+    throw s!"交叉相乘后两侧不相等：{render crossL} ≠ {render crossR}"
+  pure (render crossL, render crossR)
 
 end ProveCert
