@@ -2426,6 +2426,7 @@
     "crates/trit-wspace/tests/gptq_bits.rs::type::Rng": 0,
     "crates/trit-wspace/tests/gptq_group.rs::type::Rng": 0,
     "crates/trit-wspace/tests/gradient.rs::type::Rng": 0,
+    "crates/trit-wspace/tests/lean_coverage.rs::type::Coverage": 0,
     "crates/trit-wspace/tests/learned.rs::type::Rng": 0,
     "crates/trit-wspace/tests/residual.rs::type::Rng": 0,
     "other-languages/asm/src/belnap4.rs::impl::Plane4": 0,
