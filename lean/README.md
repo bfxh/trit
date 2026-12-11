@@ -1799,7 +1799,10 @@ scale 全为 1。端到端逐网相等继续由 Rust
 - `normalizeLayer_target_sorted`：把“逐行 `setScale` 到 1 + 取反 +
   `sortSwaps` 换位”的整层块一次执行后，目标层精确等于
   `sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))`，
-  且同时满足 `SortedRowKeys` 与 `LayerUniformScale 1`。
+  且同时满足 `SortedRowKeys` 与 `LayerUniformScale 1`；
+- `sortSwaps_lt`：`sortSwaps` 的每个下标都在行范围内；
+- `normalizeLayerStep_safe_forward`：同一整层块既 `RulesSafeL`，又保持整网
+  前向输出逐位不变。
 
 边界：排序正确性证的是 `mergeSort` 排列，不是 Rust `normalize_rules` 的
 逐 pass 冒泡；`sortSwaps` 也只在单层块里接上，尚未生成状态依赖的
