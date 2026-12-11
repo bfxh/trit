@@ -1775,6 +1775,8 @@ scale 全为 1。端到端逐网相等继续由 Rust
   `sortLayer_rowKey` 证排序后第 `k` 行的键就是原层第 `rowOrder[k]` 行的键；
 - `SortedRowKeys` 用 `List.range l.rows` 上的逐对 `RowKeyLe` 表达（强于相邻序），
   以便直接接 `List.mergeSort` 的 `Pairwise` 正确性；
+- `sortedRowKeys_iff_adjacent`：逐对序与“相邻行键非降”等价，后者正是 Rust
+  oracle 测试检查的形状；
 - `sortLayer_sorted`：`SortedRowKeys (sortLayer l)`；
 - `sortSwaps` / `sortLayer_eq_applySwaps`：把 `rowOrder` 实现成
   `permSwapsAux` 产生的具体相邻换位序列，排序层恰好是 `applySwaps` 的结果；

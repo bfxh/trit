@@ -876,6 +876,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   choice-free 的 Bool 比较（`rowKeyLeBool_eq_true_iff`、`rowKeyLe_trans` /
   `rowKeyLe_total`），`rowOrder` 用 `List.mergeSort` 给出排列，
   `sortLayer_sorted` 证 `SortedRowKeys (sortLayer l)`（逐对序），
+  `sortedRowKeys_iff_adjacent` 把它与 Rust oracle 测试检查的“相邻行键非降”
+  接上，
   `sortLayer_eq_applySwaps` 把该排列实现成具体相邻换位序列，
   `structuralRulesFor_target_sorted` 再把“取反 + swap”的单层结构块接到真实
   `GaugeRule` 执行后的目标层。
