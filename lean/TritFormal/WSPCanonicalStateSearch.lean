@@ -22,13 +22,14 @@ trit-formal / WSPCanonicalStateSearch.lean
 - `exists_layerPath_not_lt`：非最小分支可被某条保留路径严格击败；
 - `exists_layerPath_global_min`：并列最小键通向不同子状态时，在保留子树中再取
   一次最小，就得到不被任何完整路径严格击败的保留路径；
+- `keyMin?_layerPaths_eq_keyMin?_paths`：过滤搜索算出的最小键等于全路径最小键；
 - `LayerShaped` / `StateShaped`：单层与层栈的形状不变量；
 - `Layer.swapColsAtAdj_shaped` / `applyColSwaps_shaped` / `applyColNegs_shaped` /
   `candidateLayer_shaped` / `candidateNextLayer_shaped`：候选与原语都保住形状；
-- `layerBranches_shaped` / `live_layerBranches`：`layerBranches` 的每个子状态都
-  保持形状，且层数足够时是活的；
-- `layerBranches_exists_global_min`：真实层栈上“保留子树中存在全局最小路径”的
-  实例。
+- `layerBranches_shaped` / `layerBranches_child_shaped` / `live_layerBranches`：
+  `layerBranches` 的每个子状态都保持形状，且层数足够时是活的；
+- `layerBranches_exists_global_min` / `layerBranches_min_eq`：真实层栈上“保留子树
+  中存在全局最小路径”与“best 值等于全枚举最小键”的实例。
 
 剩余边界：`Net` 的 `dedup`、`stats`、累计预算仍不在这个模型里。
 -/
@@ -323,6 +324,52 @@ theorem exists_layerPath_global_min {step : σ → List (List Int × σ)}
   · exact hnot1 (by rw [heq] at hlt; exact hlt)
   · exact hmin1 h10
 
+/-- **过滤搜索算出的最小键等于全路径最小键**：在 `Inv` 与存活、等长前提下，
+    `layerPathsFrom` 的 `keyMin?` 与 `pathsFrom` 的 `keyMin?` 相等。这把
+    “存在一条不被击败的保留路径”升级成“Rust `search` 返回的 best 值就是全局
+    最小键”。 -/
+theorem keyMin?_layerPaths_eq_keyMin?_paths {step : σ → List (List Int × σ)}
+    {finish : σ → List Int} {Inv : σ → Prop} {n : Nat} {s : σ}
+    (hinv : Inv s)
+    (hpres : ∀ t, Inv t → ∀ c ∈ step t, Inv c.2)
+    (hlive : Live step n s)
+    (huni : ∀ t, Inv t → ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length) :
+    keyMin? ((layerPathsFrom step finish n s).map concatKeys)
+      = keyMin? ((pathsFrom step finish n s).map concatKeys) := by
+  have hkne : layerPathsFrom step finish n s ≠ [] := live_layerPathsFrom hlive
+  have hkmap : (layerPathsFrom step finish n s).map concatKeys ≠ [] := by
+    cases h : layerPathsFrom step finish n s with
+    | nil => exact absurd h hkne
+    | cons p ps => simp
+  have hamap : (pathsFrom step finish n s).map concatKeys ≠ [] := by
+    cases h : pathsFrom step finish n s with
+    | nil => exact absurd h (live_paths hlive)
+    | cons p ps => simp
+  obtain ⟨mK, hmK⟩ := keyMin?_some_of_ne_nil hkmap
+  obtain ⟨mA, hmA⟩ := keyMin?_some_of_ne_nil hamap
+  obtain ⟨pK, hpK, hpKm⟩ := List.mem_map.mp (keyMin?_mem hmK)
+  have hanti1 : ¬ KeyLt mK mA := by
+    have hlow := keyMin?_isLowerBound hmA (concatKeys pK)
+      (List.mem_map.mpr ⟨pK, layerPathsFrom_subset_paths n s pK hpK, rfl⟩)
+    simpa [hpKm] using hlow
+  obtain ⟨alt, halt, haltm⟩ := List.mem_map.mp (keyMin?_mem hmA)
+  obtain ⟨p1, hp1, hnot1⟩ := exists_layerPath_not_lt hinv hpres hlive huni halt
+  have hlow1 : ¬ KeyLt (concatKeys p1) mK :=
+    keyMin?_isLowerBound hmK (concatKeys p1) (List.mem_map.mpr ⟨p1, hp1, rfl⟩)
+  have hanti2 : ¬ KeyLt mA mK := by
+    intro hlt
+    have hlt' : KeyLt (concatKeys alt) mK := by simpa [haltm] using hlt
+    rcases KeyLt.trichotomy_total (concatKeys alt) (concatKeys p1) with h | h | h
+    · exact hnot1 h
+    · exact hlow1 (by simpa [h] using hlt')
+    · exact hlow1 (KeyLt.trans h hlt')
+  have heq : mK = mA := by
+    rcases KeyLt.trichotomy_total mK mA with h | h | h
+    · exact absurd h hanti1
+    · exact h
+    · exact absurd h hanti2
+  rw [hmK, hmA, heq]
+
 end Generic
 
 /-! ## 具体层表状态：`candidateKeys` + `candidateNextLayer` -/
@@ -463,6 +510,29 @@ theorem layerBranches_shaped {l L1 : Layer} {post : List Layer}
   · exact candidateNextLayer_shaped (l := l) (L1 := L1) (i := i) (h L1 (by simp))
   · exact h x (by simp [hx])
 
+/-- `layerBranches` 的每个子状态都保住层栈形状（按状态形状分情况）。 -/
+theorem layerBranches_child_shaped {t : List Layer} (ht : StateShaped t)
+    {c : List Int × List Layer} (hc : c ∈ layerBranches t) : StateShaped c.2 := by
+  cases t with
+  | nil => simp [layerBranches] at hc
+  | cons l rest =>
+      cases rest with
+      | nil => simp [layerBranches] at hc
+      | cons L1 post => exact layerBranches_shaped ht hc
+
+/-- 形状合法的层栈上，`layerBranches` 的分支键等长。 -/
+theorem layerBranches_uniform_of_state {t : List Layer} (ht : StateShaped t) :
+    ∀ c ∈ layerBranches t, ∀ c' ∈ layerBranches t, c.1.length = c'.1.length := by
+  cases t with
+  | nil => intro c hc; simp [layerBranches] at hc
+  | cons l rest =>
+      cases rest with
+      | nil => intro c hc; simp [layerBranches] at hc
+      | cons L1 post =>
+          intro c hc c' hc'
+          exact layerBranches_uniform_of_shape (l := l) (L1 := L1) (post := post)
+            (ht l (by simp)).1 (ht l (by simp)).2.1 (ht l (by simp)).2.2 c hc c' hc'
+
 /-- **形状合法且有足够层数时，`layerBranches` 是活的**。 -/
 theorem live_layerBranches : ∀ (n : Nat) (L : List Layer),
     n + 1 ≤ L.length → StateShaped L → Live layerBranches n L := by
@@ -513,27 +583,27 @@ theorem layerBranches_exists_global_min {n : Nat} {L : List Layer}
   apply exists_layerPath_global_min (Inv := StateShaped)
   · exact hshape
   · intro t ht c hc
-    cases t with
-    | nil => simp [layerBranches] at hc
-    | cons l rest =>
-        cases rest with
-        | nil => simp [layerBranches] at hc
-        | cons L1 post => exact layerBranches_shaped ht hc
+    exact layerBranches_child_shaped ht hc
   · exact live_layerBranches n L hlen hshape
   · intro t ht c hc c' hc'
-    cases t with
-    | nil => simp [layerBranches] at hc
-    | cons l rest =>
-        cases rest with
-        | nil => simp [layerBranches] at hc
-        | cons L1 post =>
-            exact layerBranches_uniform_of_shape (l := l) (L1 := L1) (post := post)
-              (ht l (by simp)).1 (ht l (by simp)).2.1 (ht l (by simp)).2.2 c hc c' hc'
+    exact layerBranches_uniform_of_state ht c hc c' hc'
+
+/-- **真实层栈的最小键等式**：`layerPathsFrom` 的 `keyMin?` 等于 `pathsFrom` 的
+    `keyMin?`。这是 Rust `search` 返回的 best 值等于全枚举全局最小键的层表模型。 -/
+theorem layerBranches_min_eq {n : Nat} {L : List Layer}
+    (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
+    keyMin? ((layerPathsFrom layerBranches layerFinish n L).map concatKeys)
+      = keyMin? ((pathsFrom layerBranches layerFinish n L).map concatKeys) := by
+  exact keyMin?_layerPaths_eq_keyMin?_paths hshape
+    (fun t ht c hc => layerBranches_child_shaped ht hc)
+    (live_layerBranches n L hlen hshape)
+    (fun t ht c hc c' hc' => layerBranches_uniform_of_state ht c hc c' hc')
 
 end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
 
 
 

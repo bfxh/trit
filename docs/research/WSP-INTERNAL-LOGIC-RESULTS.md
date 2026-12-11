@@ -1070,7 +1070,8 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 任何完整路径严格击败的保留路径。`LayerShaped` / `StateShaped` 写成形状不变量，
 `candidateLayer_shaped` / `candidateNextLayer_shaped` 证候选与列动作都保住它，
 `live_layerBranches` 证层数足够时状态机是活的，`layerBranches_exists_global_min`
-给出真实层栈上的全局最小实例；`KeyLt.trichotomy_total` 提供无长度前提的三分。
+给出真实层栈上的全局最小实例，`layerBranches_min_eq` 进一步证过滤搜索的 `keyMin?`
+等于全路径的 `keyMin?`。`KeyLt.trichotomy_total` 提供无长度前提的三分。
 `Net`/`dedup`/`stats`/累计预算未进入模型。主定理为 `[propext, Quot.sound]`，
 无 `Classical.choice`。
 

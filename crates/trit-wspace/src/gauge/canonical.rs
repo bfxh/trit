@@ -270,7 +270,8 @@ fn search(
     // `exists_layerPaths_global_min` 覆盖“只递归 kept 候选”的精确性；
     // `WSPCanonicalStateSearch.layerBranches` 把 `candidateNextLayer` 接回
     // `candidateKeys`，`layerBranches_exists_global_min` 在 `LayerShaped` /
-    // `StateShaped` 下证保留子树中存在全局最小路径。
+    // `StateShaped` 下证保留子树中存在全局最小路径，`layerBranches_min_eq` 证
+    // 过滤搜索的 `keyMin?` 等于全路径的 `keyMin?`。
     let rows = context.rows[layer];
     let layer_all = layer_choices(context, layer);
     let (kept, skipped) = choices_at_min_layer_key(net.layer(layer).expect("层号已检查"), rows);
