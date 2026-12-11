@@ -96,6 +96,25 @@ def applyNegs (idxs : List Nat) (l : Layer) : Layer :=
 theorem applyNegs_cons (i : Nat) (is : List Nat) (l : Layer) :
     l.applyNegs (i :: is) = (l.negateRowAt i).applyNegs is := rfl
 
+/-- 依次按 `idxs` 做整列相邻换位。这是 `swap-adjacent-row` 对下一层诱导出的
+    列动作。 -/
+def applyColSwaps (idxs : List Nat) (l : Layer) : Layer :=
+  idxs.foldl (fun acc i => acc.swapColsAtAdj i) l
+
+@[simp] theorem applyColSwaps_nil (l : Layer) : l.applyColSwaps [] = l := rfl
+
+theorem applyColSwaps_cons (i : Nat) (is : List Nat) (l : Layer) :
+    l.applyColSwaps (i :: is) = (l.swapColsAtAdj i).applyColSwaps is := rfl
+
+/-- 依次按 `idxs` 做整列取反。这是 `negate-row` 对下一层诱导出的列动作。 -/
+def applyColNegs (idxs : List Nat) (l : Layer) : Layer :=
+  idxs.foldl (fun acc i => acc.negateColAt i) l
+
+@[simp] theorem applyColNegs_nil (l : Layer) : l.applyColNegs [] = l := rfl
+
+theorem applyColNegs_cons (i : Nat) (is : List Nat) (l : Layer) :
+    l.applyColNegs (i :: is) = (l.negateColAt i).applyColNegs is := rfl
+
 end Layer
 
 namespace GaugeRuleBridge

@@ -1765,6 +1765,8 @@ mod tests {
         // Lean `WSPGaugeRuleAlg.candidateSwaps_applyNegs_eq_candidateLayer` 的可复算
         // 锚点：`signed_permutation_rules` 用相邻换位与整行取反拼出变换，应用这条
         // 规则序列得到的层必须与 `signed_permutation_layer` 直接构造的层逐位相同。
+        // `WSPGaugeRuleNet.candidateRules_apply_next` 进一步给出同一序列对下一层的
+        // 精确列变换（`candidateNextLayer`）。
         // 五行的形状覆盖 5!·2^5 = 3840 个候选。
         for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 3, 2][..]] {
             for seed in 0u64..3 {

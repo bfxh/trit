@@ -1080,9 +1080,13 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `WSPGaugeRuleNet` 再把序列抬到 `Net` 事务层：`candidateRules` 把两段序列包成
 真实 `GaugeRule` 列表，`fold_swapAdjacentRowAt_prefix` /
 `fold_negateRowAt_prefix` 证连续规则只把目标层换成 `Layer.applySwaps` /
-`Layer.applyNegs`，`candidateRules_apply_target` 证 `net.layers = pre ++ l :: L1
-:: post` 时执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`；主定理
-仍只有 `[propext, Quot.sound]`。
+`Layer.applyNegs`；精确版 `fold_swapAdjacentRowAt_prefix_exact` /
+`fold_negateRowAt_prefix_exact` 同时给出下一层的 `Layer.applyColSwaps` /
+`Layer.applyColNegs`，余层完全不变。`candidateRules_apply_target` 证
+`net.layers = pre ++ l :: L1 :: post` 时执行完整列表后第 `pre.length` 层就是
+`candidateLayer l index`；`candidateRules_apply_next` 进一步证下一层就是
+`candidateNextLayer L1 l index`（先列换位、再列取反）。主定理仍只有
+`[propext, Quot.sound]`。
 `WSPGaugeRuleSafe` 补上 `Safe` 前提：`Shape l L1` 给目标层与下一层行长约束，
 `shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条
 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，`swapRules_safeL` / `negRules_safeL`

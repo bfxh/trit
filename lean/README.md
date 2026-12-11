@@ -346,7 +346,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPCanonicalLayerSearch | `exists_layerPaths_global_min` ★ / `layerPaths_mem_global_min` / `layerPaths_pathArgmin` / `keysAtMin_min` | **逐层 argmin 过滤的可执行枚举**：`keysAtMin` 先用 `keyMin?` 算最小值，再保留全部并列最小候选；`allPaths` 是每层任取一个候选的全部完整路径，`layerPaths` 是每层只从 `keysAtMin` 取候选的全部完整路径；`keysAtMin_subset` / `keysAtMin_min` 证保留候选属于本层且本层没有更小键；`layerPaths_pathArgmin` 证每条保留路径逐层都是 argmin；`layerPaths_mem_global_min` 证它不被 `allPaths` 中任何完整路径严格击败；`exists_layerPaths` / `exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且全局最小的路径 | Rust `search` 每层调用 `choices_at_min_layer_key` 后只递归 `kept` 候选；`levels` 仍是抽象逐层候选键表，下一层候选随上一层选择变化、`Net`/`dedup`/`stats` 与累计预算未进入模型 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
-| WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `fold_swapAdjacentRowAt_prefix` / `fold_negateRowAt_prefix` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`，后缀仍可分解；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
+| WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
@@ -1162,13 +1162,20 @@ def bubbleToFront (wanted : Nat) : List Nat → List Nat × List Nat
 - `fold_swapAdjacentRowAt_prefix`：连续 `swapAdjacentRowAt` 只把目标层换成
   `Layer.applySwaps` 的结果，后缀仍可分解为「下一层 + 余层」；
 - `fold_negateRowAt_prefix`：取反序列同理，只把目标层换成 `Layer.applyNegs`；
+- `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact`：把「下一
+  层」也精确写出来——下一层分别做 `Layer.applyColSwaps` / `Layer.applyColNegs`，
+  余层完全不变；
+- `candidateNextLayer`：候选编号作用后下一层的列动作，先按 `candidateSwaps` 换列、
+  再按 `candidateNegs` 取反；
 - `candidateRules_apply_target`：若 `net.layers = pre ++ l :: L1 :: post`，执行完整
-  规则列表后第 `pre.length` 层就是 `candidateLayer l index`。
+  规则列表后第 `pre.length` 层就是 `candidateLayer l index`；
+- `candidateRules_apply_next`：同一规则列表还把下一层精确变成
+  `candidateNextLayer L1 l index`，余层不变。
 
 这正对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍：规则
-列表经 `GaugeRule::apply` 作用在 `Net` 上，目标层与直接构造的候选层逐位相同。
-主定理只有 `[propext, Quot.sound]`；`Safe` 前提见 §6.5.9，端到端 `canonicalize`
-refinement 仍未证。
+列表经 `GaugeRule::apply` 作用在 `Net` 上，目标层与直接构造的候选层逐位相同，
+下一层的列置换 / 列取反也有了 Lean 公式。主定理只有 `[propext, Quot.sound]`；
+`Safe` 前提见 §6.5.9，端到端 `canonicalize` refinement 仍未证。
 
 ### 6.5.9 候选规则序列的 `Safe` 前提：`WSPGaugeRuleSafe`（2026-12-11）
 

@@ -354,9 +354,13 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `candidateSwaps` / `candidateNegs` 包成真实 `GaugeRule` 列表，
 `fold_swapAdjacentRowAt_prefix` / `fold_negateRowAt_prefix` 证连续规则只把目标层
 换成 `Layer.applySwaps` / `Layer.applyNegs`，后缀仍可分解为「下一层 + 余层」；
+精确版 `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` 同时
+给出下一层的 `Layer.applyColSwaps` / `Layer.applyColNegs`，余层完全不变。
 `candidateRules_apply_target` 证若 `net.layers` 在 `pre` 之后是目标层 `l` 和下一层
-`L1`，执行完整规则列表后第 `pre.length` 层就是 `candidateLayer l index`。这直接
-对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；主定理仍只有
+`L1`，执行完整规则列表后第 `pre.length` 层就是 `candidateLayer l index`；
+`candidateRules_apply_next` 进一步证下一层就是 `candidateNextLayer L1 l index`
+（先按 `candidateSwaps` 换列，再按 `candidateNegs` 取反）。这直接对应 Rust
+`adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；主定理仍只有
 `[propext, Quot.sound]`，端到端 `canonicalize` refinement 仍未证。
 
 `TritFormal.WSPGaugeRuleSafe` 补上这条规则列表的 **`Safe` 前提**：`Shape l L1` 要求

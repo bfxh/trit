@@ -60,6 +60,34 @@ theorem fold_negateRowAt_prefix (pre post : List Layer) (l L1 : Layer)
       refine ⟨L1', post', ?_⟩
       rw [h, ← Layer.applyNegs_cons]
 
+/-- 连续 `swapAdjacentRowAt` 的精确层表：目标层做行换位，下一层做同序列列换位，
+    余层完全不变。 -/
+theorem fold_swapAdjacentRowAt_prefix_exact (pre post : List Layer) (l L1 : Layer)
+    (idxs : List Nat) :
+    idxs.foldl (fun ls i => swapAdjacentRowAt pre.length i ls)
+      (pre ++ l :: L1 :: post) =
+      pre ++ l.applySwaps idxs :: L1.applyColSwaps idxs :: post := by
+  induction idxs generalizing l L1 with
+  | nil => rfl
+  | cons i is ih =>
+      rw [List.foldl_cons, swapAdjacentRowAt_prefix]
+      rw [Layer.applySwaps_cons, Layer.applyColSwaps_cons]
+      exact ih (l.swapRowsAtAdj i) (L1.swapColsAtAdj i)
+
+/-- 连续 `negateRowAt` 的精确层表：目标层做行取反，下一层做同序列列取反，余层
+    完全不变。 -/
+theorem fold_negateRowAt_prefix_exact (pre post : List Layer) (l L1 : Layer)
+    (idxs : List Nat) :
+    idxs.foldl (fun ls i => negateRowAt pre.length i ls)
+      (pre ++ l :: L1 :: post) =
+      pre ++ l.applyNegs idxs :: L1.applyColNegs idxs :: post := by
+  induction idxs generalizing l L1 with
+  | nil => rfl
+  | cons i is ih =>
+      rw [List.foldl_cons, negateRowAt_prefix]
+      rw [Layer.applyNegs_cons, Layer.applyColNegs_cons]
+      exact ih (l.negateRowAt i) (L1.negateColAt i)
+
 /-- 在前缀之后取第 `pre.length` 个元素，就是被前缀挡住的那个元素。 -/
 theorem getElem?_append_cons (pre : List Layer) (x : Layer) (tail : List Layer) :
     (pre ++ x :: tail)[pre.length]? = some x := by
@@ -126,6 +154,35 @@ theorem candidateRules_apply_target (net : Net) (pre post : List Layer)
   rw [foldl_negateRules_layers, hswap_layers, hn]
   rw [candidateSwaps_applyNegs_eq_candidateLayer l index hindex hw hb hs]
   exact getElem?_append_cons _ _ _
+
+/-- 候选编号作用后，下一层的列动作：先按 `candidateSwaps` 换列，再按
+    `candidateNegs` 取反。 -/
+def candidateNextLayer (L1 l : Layer) (index : Nat) : Layer :=
+  (L1.applyColSwaps (candidateSwaps l.rows index)).applyColNegs
+    (candidateNegs l.rows index)
+
+/-- **候选规则同时给出下一层的精确列变换**：执行候选规则后，目标层是
+    `candidateLayer`，下一层恰好是 `candidateNextLayer`，余层不变。 -/
+theorem candidateRules_apply_next (net : Net) (pre post : List Layer)
+    (l L1 : Layer) (index : Nat)
+    (hindex : index < fact l.rows * 2 ^ l.rows)
+    (hw : l.w.length = l.rows) (hb : l.b.length = l.rows)
+    (hs : l.s.length = l.rows)
+    (hlayers : net.layers = pre ++ l :: L1 :: post) :
+    ((candidateRules pre.length l.rows index).foldl (fun n r => r.apply n) net).layers =
+      pre ++ GaugeCandidate.candidateLayer l index ::
+        candidateNextLayer L1 l index :: post := by
+  have hswap_layers :
+      (((candidateSwaps l.rows index).map
+        (fun i => GaugeRule.swapAdjacentRow pre.length i)).foldl
+          (fun n r => r.apply n) net).layers =
+        pre ++ l.applySwaps (candidateSwaps l.rows index) ::
+          L1.applyColSwaps (candidateSwaps l.rows index) :: post := by
+    rw [foldl_swapRules_layers, hlayers, fold_swapAdjacentRowAt_prefix_exact]
+  rw [candidateRules, List.foldl_append]
+  rw [foldl_negateRules_layers, hswap_layers, fold_negateRowAt_prefix_exact]
+  rw [candidateSwaps_applyNegs_eq_candidateLayer l index hindex hw hb hs]
+  rfl
 
 end GaugeRuleNet
 end WSP
