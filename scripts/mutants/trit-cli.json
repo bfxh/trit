@@ -657,5 +657,21 @@
     "new": "    if false && ring != ring_prefix && ring != named {",
     "pkg": "trit-cli",
     "filter": "a_modn_certificate_recomputes_its_variable_table"
+  },
+  {
+    "name": "modn: 交叉相乘不判模数素性",
+    "file": "crates/trit-cli/src/prove/modn/cert/cross/den.rs",
+    "old": "    if !is_prime(modulus) {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_division_certificate_needs_a_prime_modulus"
+  },
+  {
+    "name": "modn: 交叉相乘不判分母恒为零",
+    "file": "crates/trit-cli/src/prove/modn/cert/cross/den.rs",
+    "old": "        if poly.is_zero() {",
+    "new": "        if false {",
+    "pkg": "trit-cli",
+    "filter": "a_division_certificate_needs_a_nonzero_denominator"
   }
 ]
