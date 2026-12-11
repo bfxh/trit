@@ -1080,7 +1080,9 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `live_dedupPathsFrom` 证去重不剪空，`dedupBranches_length_le` /
 `dedupBranches_length_add_dropped` 把长度差接到 `stats.deduped`，
 `dedupBranches_pairs_nodup` / `mem_pair_dedupBranches` 证去重后的 pair 表无重复且
-成员集合与输入相同，`keyMin?_dedupPaths_eq_layerPaths_of_injective`
+成员集合与输入相同，`removePair_eq_self_of_not_mem_pair` /
+`dedupBranches_eq_self_of_pairs_nodup` / `dedupBranches_idem` 证无重复时删除与去重
+都是恒等、且去重幂等，`keyMin?_dedupPaths_eq_layerPaths_of_injective`
 在 `key` 单射时直接消掉 `hcong`。边界：`key` 是抽象代表元，`net_key` 去重的单射性
 未证；`Net` 的 `stats` 与累计预算未进入模型。主定理为 `[propext, Quot.sound]`，
 无 `Classical.choice`。

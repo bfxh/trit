@@ -40,6 +40,9 @@ trit-formal / WSPCanonicalStateSearch.lean
   长度差就是 `stats.deduped` 在该层跳过的分支数；
 - `dedupBranches_pairs_nodup` / `mem_pair_dedupBranches`：去重后的
   `(分支键, 子状态键)` 表无重复，且成员集合与输入完全相同；
+- `removePair_eq_self_of_not_mem_pair` / `dedupBranches_eq_self_of_pairs_nodup`：
+  pair 表已无重复时删除与去重都是恒等；
+- `dedupBranches_idem`：兄弟去重幂等；
 - `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 单射时同余前提自动成立。
 
 剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
@@ -570,6 +573,39 @@ theorem mem_pair_dedupBranches {key : σ → List Int}
     refine List.mem_map.mpr ⟨b'', hb'', ?_⟩
     rw [← hpair, hfst, hsnd]
 
+/-- 若 `p` 不在分支的 pair 表里，`removePair` 是恒等。 -/
+theorem removePair_eq_self_of_not_mem_pair {key : σ → List Int}
+    {p : List Int × List Int} :
+    ∀ (bs : List (List Int × σ)),
+      p ∉ bs.map (fun b => (b.1, key b.2)) → removePair key p bs = bs
+  | [], _ => rfl
+  | b :: rest, h => by
+      have hb : (b.1, key b.2) ≠ p := by
+        intro heq
+        exact h (List.mem_map.mpr ⟨b, List.mem_cons_self, heq⟩)
+      have hrest : p ∉ rest.map (fun x => (x.1, key x.2)) := by
+        intro hmem
+        obtain ⟨x, hx, hpx⟩ := List.mem_map.mp hmem
+        exact h (List.mem_map.mpr ⟨x, List.mem_cons_of_mem _ hx, hpx⟩)
+      simp [removePair, hb, removePair_eq_self_of_not_mem_pair rest hrest]
+
+/-- pair 表无重复时，兄弟去重是恒等。 -/
+theorem dedupBranches_eq_self_of_pairs_nodup (key : σ → List Int) :
+    ∀ (bs : List (List Int × σ)),
+      (bs.map (fun b => (b.1, key b.2))).Nodup → dedupBranches key bs = bs
+  | [], _ => by simp [dedupBranches]
+  | b :: rest, h => by
+      rw [dedupBranches]
+      simp only [List.map_cons, List.nodup_cons] at h
+      rw [removePair_eq_self_of_not_mem_pair rest h.1,
+        dedupBranches_eq_self_of_pairs_nodup key rest h.2]
+
+/-- 兄弟去重幂等：重复调用不会继续删分支。 -/
+theorem dedupBranches_idem (key : σ → List Int) (bs : List (List Int × σ)) :
+    dedupBranches key (dedupBranches key bs) = dedupBranches key bs :=
+  dedupBranches_eq_self_of_pairs_nodup key (dedupBranches key bs)
+    (dedupBranches_pairs_nodup key bs)
+
 /-- 每步只走去重后的 `minBranches` 的路径。 -/
 def dedupPathsFrom (step : σ → List (List Int × σ)) (key : σ → List Int)
     (finish : σ → List Int) : Nat → σ → List (List (List Int))
@@ -962,6 +998,7 @@ end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
 
 
 
