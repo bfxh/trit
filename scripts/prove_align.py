@@ -5,11 +5,12 @@
 
 被比对的两侧：
 
-- Rust：`trit prove` 现写的三类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
-  是整数展开表（键是三个槽位的指数，值是整数系数）；`kind=modn-expansion` 的
+- Rust：`trit prove` 现写的四类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
+  是整数或有理展开表（键是三个槽位的指数，值是整数系数）；`kind=modn-expansion` 的
   `certificate.lhs` 是 `[[指数...], "系数"]` 数组（系数 base64url 6 bit 编码）；
   `kind=modn-multi` 是 `certificate.moduli` 一列 + 同长的 `lhs` 表数组；
-  `kind=witness` 是反例证书：`counterexample.point` 与记录的两个整数值；
+  `kind=witness` 是反例证书：`counterexample.point` 与记录的两个整数值。
+  含除法的语句在整数/模 n 证书里是交叉相乘后的展开表，不再是分母形式；
 - Lean：`lake env lean --run scripts/prove_vectors.lean` /
   `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
   `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对，
@@ -32,6 +33,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # 现写现比：覆盖双目、括号与优先级、三元展开、带系数常量、九项展开。
+# 末尾三条含除法：`trit prove` 会把 `a/b ≡ c/d` 归约成 `a*d ≡ c*b`，
+# 证书里两张表都是交叉相乘后的展开，Lean 侧走同一套有理式语义。
 CASES: list[tuple[str, str]] = [
     ("(x+y)^2", "x^2+2*x*y+y^2"),
     ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3"),
@@ -42,6 +45,11 @@ CASES: list[tuple[str, str]] = [
     ("(x+y)^2*(x+y)", "x^3+3*x^2*y+3*x*y^2+y^3"),
     ("(x+y)*(x+y)", "x^2+2*x*y+y^2"),
     ("((x+1)*(y+1))^2", "x^2*y^2+2*x^2*y+x^2+2*x*y^2+4*x*y+2*x+y^2+2*y+1"),
+    ("1/x+1/y", "(x+y)/(x*y)"),
+    ("(x^2-1)/(x-1)", "x+1"),
+    ("(x+1)/(x-1)", "(x^2+2*x+1)/(x^2-1)"),
+    ("(x-y)^2", "x^2-2*x*y+y^2"),
+    ("x/y/z", "x/(y*z)"),
 ]
 
 # 模 n 证书：证书只落左侧一张表（两侧相等），系数是 6 bit 编码；模数不小于 5，
@@ -52,6 +60,9 @@ MOD_CASES: list[tuple[str, str, int]] = [
     ("(x+y+z)^3", "x^3+y^3+z^3+3*x^2*y+3*x^2*z+3*x*y^2+3*x*z^2+3*y^2*z+3*y*z^2+6*x*y*z", 11),
     ("(2*x+3)*(x+5)", "2*x^2+13*x+15", 13),
     ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", 7),
+    ("1/x+1/y", "(x+y)/(x*y)", 7),
+    ("(x^2-1)/(x-1)", "x+1", 11),
+    ("(x-y)^2", "x^2-2*x*y+y^2", 7),
 ]
 
 # 多模证书：`--mod-n 5,7` 会落 kind=modn-multi，一张表按模数排成数组。
@@ -59,6 +70,7 @@ MULTI_CASES: list[tuple[str, str, list[int]]] = [
     ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", [5, 7]),
     ("(x+y+z)^3", "x^3+y^3+z^3+3*x^2*y+3*x^2*z+3*x*y^2+3*x*z^2+3*y^2*z+3*y*z^2+6*x*y*z", [7, 11]),
     ("(2*x+3)*(x+5)", "2*x^2+13*x+15", [5, 13]),
+    ("1/x+1/y", "(x+y)/(x*y)", [5, 7]),
 ]
 
 # 反例证书：`trit prove` 证伪时落 kind=witness（退出码 2，不是 1）。
@@ -356,7 +368,7 @@ def main() -> int:
             )
             return 1
     print(
-        f"prove 锚点：{len(poly)} 份整数展开 + {len(modn)} 份模 n + "
+        f"prove 锚点：{len(poly)} 份整数/有理展开 + {len(modn)} 份模 n + "
         f"{len(multi)} 份多模 + {len(witness)} 份反例证书，Rust 与 Lean 逐字一致"
     )
     return 0
