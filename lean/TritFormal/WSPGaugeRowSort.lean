@@ -129,6 +129,13 @@ theorem sortLayer_sorted (l : Layer) : SortedRowKeys (sortLayer l) := by
 def sortSwaps (l : Layer) : List Nat :=
   GaugeRuleAlg.permSwapsAux (rowOrder l) (List.range l.rows)
 
+/-- `sortSwaps` 的每个换位下标都在行范围内。 -/
+theorem sortSwaps_lt (l : Layer) : ∀ i ∈ sortSwaps l, i < l.rows := by
+  intro i hi
+  have := GaugeRuleAlg.permSwapsAux_swaps_lt (rowOrder l) (List.range l.rows)
+    (rowOrder_perm l) i hi
+  simpa using this
+
 /-- `sortLayer` 恰好由 `sortSwaps` 的整行相邻换位得到。 -/
 theorem sortLayer_eq_applySwaps (l : Layer) (h : LayerShaped l) :
     sortLayer l = l.applySwaps (sortSwaps l) := by
@@ -413,6 +420,59 @@ theorem normalizeLayer_target_sorted (pre post : List Layer) (l L1 : Layer)
   · apply sortLayer_uniform
     apply applyNegs_uniform
     exact unitScaleLayer_uniform l
+
+/-- 先置 1 再生成结构规则表，与直接按原层生成相同（行键不看 `s`）。 -/
+theorem structuralRulesFor_unitScale (l : Layer) (h : l.s.length = l.rows)
+    (k : Nat) (swaps : List Nat) :
+    structuralRulesFor (unitScaleLayer l) k swaps = structuralRulesFor l k swaps := by
+  rw [← setScalesOneLayer_eq_unitScale l h]
+  exact GaugeRuleSafe.structuralRulesFor_setScalesOneLayer l l.rows k swaps
+
+/-- **一层 normalize 步骤**：整层规则表（scale 到 1 + 取反 + `sortSwaps`）
+既 `RulesSafeL`，又保持整网前向输出。 -/
+theorem normalizeLayerStep_safe_forward (pre post : List Layer) (l L1 : Layer)
+    (x : List Trit) (hstack : GaugeRuleSafe.StackShaped (pre ++ l :: L1 :: post)) :
+    GaugeRuleSafe.RulesSafeL
+      ([scaleRulesUpTo pre.length l.rows] ++
+        structuralRulesFor (unitScaleLayer l) pre.length
+          (sortSwaps ((unitScaleLayer l).applyNegs
+            (negateRows (unitScaleLayer l)))))
+      (pre ++ l :: L1 :: post) x ∧
+      (applyRules
+        ([scaleRulesUpTo pre.length l.rows] ++
+          structuralRulesFor (unitScaleLayer l) pre.length
+            (sortSwaps ((unitScaleLayer l).applyNegs
+              (negateRows (unitScaleLayer l)))))
+        (⟨pre ++ l :: L1 :: post⟩ : Net)).forward x =
+        (⟨pre ++ l :: L1 :: post⟩ : Net).forward x := by
+  have hstate := GaugeRuleSafe.stackShaped_stateShaped _ hstack
+  have hl : LayerShaped l := hstate l (by simp)
+  have hs : l.s.length = l.rows := hl.2.2.2
+  have hbound : ∀ i ∈ sortSwaps ((unitScaleLayer l).applyNegs
+      (negateRows (unitScaleLayer l))), i < l.rows := by
+    intro i hi
+    simpa [unitScaleLayer, applyNegs_rows] using
+      sortSwaps_lt ((unitScaleLayer l).applyNegs
+        (negateRows (unitScaleLayer l))) i hi
+  have hsafe := (GaugeRuleSafe.normalizeLayer_safeL_stackShaped pre post l L1
+    pre.length (sortSwaps ((unitScaleLayer l).applyNegs
+      (negateRows (unitScaleLayer l)))) x rfl hstack hbound).1
+  have hEq : structuralRulesFor (unitScaleLayer l) pre.length
+      (sortSwaps ((unitScaleLayer l).applyNegs
+        (negateRows (unitScaleLayer l)))) =
+      structuralRulesFor l pre.length
+        (sortSwaps ((unitScaleLayer l).applyNegs
+          (negateRows (unitScaleLayer l)))) :=
+    structuralRulesFor_unitScale l hs pre.length _
+  rw [hEq]
+  refine ⟨hsafe, ?_⟩
+  simpa [applyRules] using
+    (GaugeRuleSafe.rulesSafeL_forward_eq
+      ([scaleRulesUpTo pre.length l.rows] ++
+        structuralRulesFor l pre.length
+          (sortSwaps ((unitScaleLayer l).applyNegs
+            (negateRows (unitScaleLayer l)))))
+      (⟨pre ++ l :: L1 :: post⟩ : Net) x hsafe)
 
 /-- **排序幂等**：行序规范形是排序的不动点。 -/
 theorem sortLayer_idem (l : Layer) :
