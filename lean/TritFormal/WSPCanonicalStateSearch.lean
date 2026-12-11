@@ -1546,6 +1546,31 @@ theorem applyRules_append (first second : List GaugeRule) (n : Net) :
       simp only [List.cons_append, applyRules, List.foldl_cons]
       exact ih (r.apply n)
 
+/-- 左嵌套 `seq` 折叠的 `apply` 等于按表顺序执行。对应 Rust `normalize_rule`
+用 `Seq { first, second }` 逐个包住已生成规则的结构。 -/
+theorem foldl_seq_apply (rs : List GaugeRule) (r : GaugeRule) (n : Net) :
+    (rs.foldl (fun acc next => GaugeRule.seq acc next) r).apply n =
+      applyRules rs (r.apply n) := by
+  induction rs generalizing r n with
+  | nil => rfl
+  | cons s ss ih =>
+      simp only [List.foldl_cons, applyRules]
+      rw [ih (GaugeRule.seq r s) n]
+      rfl
+
+/-- 把规则表折成一条规则；空表为 `nop`，非空表按 Rust `normalize_rule` 的
+左嵌套 `seq` 结构。 -/
+def foldSeqRules : List GaugeRule → GaugeRule
+  | [] => .nop
+  | r :: rs => rs.foldl (fun acc next => GaugeRule.seq acc next) r
+
+theorem foldSeqRules_apply (rules : List GaugeRule) (n : Net) :
+    (foldSeqRules rules).apply n = applyRules rules n := by
+  cases rules with
+  | nil => rfl
+  | cons r rs =>
+      exact foldl_seq_apply rs r n
+
 /-- 任意 `GaugeRule` 不改层数。 -/
 theorem GaugeRule.apply_layers_length (r : GaugeRule) (n : Net) :
     (r.apply n).layers.length = n.layers.length := by

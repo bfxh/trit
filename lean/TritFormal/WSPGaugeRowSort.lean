@@ -834,6 +834,35 @@ theorem normalizeRulesStateful_forward_eq (pre : List Layer) (L : List Layer)
     GaugeRuleSafe.rulesSafeL_forward_eq (normalizeRulesStateful pre L)
       (⟨pre ++ L⟩ : Net) x (normalizeRulesStateful_safeL pre L x h)
 
+/-- Rust `normalize` 的模型：生成状态依赖规则表，按 `normalize_rule` 的左嵌套
+`seq` 折成一条规则，再作用到原网。 -/
+def normalizeNet (L : List Layer) : Net :=
+  (foldSeqRules (normalizeRulesStateful [] L)).apply (⟨L⟩ : Net)
+
+/-- 模型 `normalize` 的层表精确等于语义逐层规范化结果。 -/
+theorem normalizeNet_layers (L : List Layer)
+    (h : GaugeRuleSafe.StackShaped L) :
+    (normalizeNet L).layers = normalizeLayers L := by
+  unfold normalizeNet
+  rw [foldSeqRules_apply]
+  exact normalizeRulesStateful_layers [] L (by simpa using h)
+
+/-- 模型 `normalize` 保持整网前向输出逐位不变。 -/
+theorem normalizeNet_forward (L : List Layer) (x : List Trit)
+    (h : GaugeRuleSafe.StackShaped L) :
+    (normalizeNet L).forward x = (⟨L⟩ : Net).forward x := by
+  unfold normalizeNet
+  rw [foldSeqRules_apply]
+  exact normalizeRulesStateful_forward_eq [] L x (by simpa using h)
+
+/-- 模型 `normalize` 的隐藏层行序规范形与全层 scale 均匀性。 -/
+theorem normalizeNet_target_sorted (L : List Layer)
+    (h : GaugeRuleSafe.StackShaped L) :
+    SortedExceptLast (normalizeNet L).layers ∧
+      (∀ y ∈ (normalizeNet L).layers, LayerUniformScale 1 y) := by
+  rw [normalizeNet_layers L h]
+  exact ⟨normalizeLayers_sortedExceptLast L, normalizeLayers_uniform L⟩
+
 /-- 状态依赖规则表执行后，输出层表正好是语义 normalize 的结果；因此隐藏层
 有序、所有层 scale 全为 1 都可直接继承。 -/
 theorem normalizeRulesStateful_target_sorted (L : List Layer)
