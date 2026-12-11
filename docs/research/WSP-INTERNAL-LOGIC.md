@@ -936,8 +936,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   上先 `check` 再 `apply`，并断言整串执行后前向不变。
   边界：逐层块已闭合到 `scaleThenStruct_safeL_stackShaped`（先 scale、再任意
   有界结构表，整体 `RulesSafeL` 且保持 `StackShaped`）；整条递归
-  `normalizeRuleListRows` 的安全仍差显式携带当前层 / 下一层、并证明结构块只改
-  这两层而尾部 `rest` 原样保留，才能把归纳推进到 `k+1`；`Safe` 也不是 Rust
+  `normalizeRuleListRows` 也已闭合：`applyRules_struct_prefix` 证结构块只改
+  当前两层而尾部 `rest` 原样保留，`normalizeRuleListRows_safeL_stackShaped`
+  用 `orig` / `cur` 两套逐层 `rows` 相同的层表归纳，把 `StackShaped` 接到
+  `k+1`；`normalizeRuleListRows_structuralRuleTable_safeL_stackShaped` 直接
+  覆盖 Rust 形状规则表。`Safe` 仍不是 Rust
   `GaugeRule::check` 的逐位等价。这些定理仍只有
   `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement 仍未证。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
