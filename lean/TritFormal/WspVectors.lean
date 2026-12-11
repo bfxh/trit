@@ -126,7 +126,7 @@ def patchCases : List PatchCase := [
     expectedW := none }
 ]
 
-/-- 一次补丁的 Rust 实跑：应用后的权重/偏置与 `Journal::undo` 之后的权重/偏置。
+/-- 一次补丁的 Rust 实跑：应用后的权重/偏置/scale 与 `Journal::undo` 之后的快照。
 被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
 structure JournalCase where
   /-- 用例名。 -/
@@ -139,59 +139,75 @@ structure JournalCase where
   w : List WTrit
   /-- 偏置。 -/
   b : List WTrit
+  /-- scale 的 f32 位模式。 -/
+  scales : List UInt32
   /-- 补丁内容，按应用顺序。 -/
   edits : List WEdit
   /-- Rust 侧应用后的整层权重。 -/
   afterW : Option (List WTrit)
   /-- Rust 侧应用后的整层偏置。 -/
   afterB : Option (List WTrit)
+  /-- Rust 侧应用后的整层 scale。 -/
+  afterS : Option (List UInt32)
   /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
   revertW : Option (List WTrit)
   /-- Rust 侧撤销后的整层偏置（应等于原 `b`）。 -/
   revertB : Option (List WTrit)
+  /-- Rust 侧撤销后的整层 scale（应等于原 `scales`）。 -/
+  revertS : Option (List UInt32)
   deriving DecidableEq, Repr
 
 /-- Lean 重算日志并逆序撤销，与 Rust 实跑逐条比：应用结果、撤销结果都要一致。 -/
 def JournalCase.agree (c : JournalCase) : Bool :=
-  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b, scales := c.scales }
   match applyAllWJ L c.edits with
   | none =>
-      c.afterW == none && c.afterB == none && c.revertW == none && c.revertB == none
+      c.afterW == none && c.afterB == none && c.afterS == none &&
+        c.revertW == none && c.revertB == none && c.revertS == none
   | some p =>
-      c.afterW == some p.1.w && c.afterB == some p.1.b &&
-        c.revertW == some L.w && c.revertB == some L.b &&
-        (applyAllW p.1 p.2.reverse).map (fun L0 => (L0.w, L0.b)) == some (L.w, L.b)
+      c.afterW == some p.1.w && c.afterB == some p.1.b && c.afterS == some p.1.scales &&
+        c.revertW == some L.w && c.revertB == some L.b && c.revertS == some L.scales &&
+        (applyAllW p.1 p.2.reverse).map (fun L0 => (L0.w, L0.b, L0.scales)) ==
+          some (L.w, L.b, L.scales)
 
 /-- Rust 侧跑出来的撤销用例。 -/
 def journalCases : List JournalCase := [
-  { name := "journal_two", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+  { name := "journal_two", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
     edits := [.trit 0 0 .pos, .trit 1 2 .neg],
-    afterW := some [.pos, .zero, .pos, .pos, .neg, .neg], afterB := some [.zero, .pos],
-    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos] },
-  { name := "journal_same", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    afterW := some [.pos, .zero, .pos, .pos, .neg, .neg], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_same", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
     edits := [.trit 0 1 .pos, .trit 0 1 .neg],
-    afterW := some [.neg, .neg, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos],
-    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos] },
-  { name := "journal_bias", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    afterW := some [.neg, .neg, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_bias", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
     edits := [.bias 0 .neg, .bias 1 .pos],
-    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.neg, .pos],
-    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos] },
-  { name := "journal_mixed", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.neg, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_mixed", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
     edits := [.trit 0 0 .neg, .bias 1 .pos],
-    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos],
-    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos] },
-  { name := "journal_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
     edits := [.trit 0 3 .pos],
-    afterW := none, afterB := none,
-    revertW := none, revertB := none },
-  { name := "journal_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    afterW := none, afterB := none, afterS := none,
+    revertW := none, revertB := none, revertS := none },
+  { name := "journal_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
     edits := [],
-    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos],
-    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos] },
-  { name := "journal_narrow", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_narrow", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos], scales := [1065353216, 1073741824, 1077936128],
     edits := [.trit 0 0 .neg, .bias 1 .zero, .trit 2 0 .pos],
-    afterW := some [.neg, .neg, .pos], afterB := some [.neg, .zero, .pos],
-    revertW := some [.pos, .neg, .zero], revertB := some [.neg, .zero, .pos] }
+    afterW := some [.neg, .neg, .pos], afterB := some [.neg, .zero, .pos], afterS := some [1065353216, 1073741824, 1077936128],
+    revertW := some [.pos, .neg, .zero], revertB := some [.neg, .zero, .pos], revertS := some [1065353216, 1073741824, 1077936128] },
+  { name := "journal_scale", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.setScale 0 1077936128, .setScale 1 1056964608],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1077936128, 1056964608],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_scale_bad", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.setScale 0 2143289344],
+    afterW := none, afterB := none, afterS := none,
+    revertW := none, revertB := none, revertS := none }
 ]
 
 /-- 多层撤销用例：`Edit.layer` 真定位，整网快照在 `Journal::undo` 后逐层比对。
@@ -206,17 +222,17 @@ structure NetJournalCase where
   /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
   edits : List (Nat × WEdit)
   /-- Rust 侧应用后的整网快照。 -/
-  after : Option (List (List WTrit × List WTrit))
+  after : Option (List (List WTrit × List WTrit × List UInt32))
   /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
-  revert : Option (List (List WTrit × List WTrit))
+  revert : Option (List (List WTrit × List WTrit × List UInt32))
   deriving DecidableEq, Repr
 
 /-- 两层装成层表。 -/
 def NetJournalCase.net (c : NetJournalCase) : WLayers := [c.l1, c.l2]
 
-/-- 整网快照视图：逐层 `(权重, 偏置)`。 -/
-def NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit) :=
-  n.map (fun L => (L.w, L.b))
+/-- 整网快照视图：逐层 `(权重, 偏置, scale)`。 -/
+def NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit × List UInt32) :=
+  n.map (fun L => (L.w, L.b, L.scales))
 
 /-- Lean 重算跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
 def NetJournalCase.agree (c : NetJournalCase) : Bool :=
@@ -231,45 +247,57 @@ def NetJournalCase.agree (c : NetJournalCase) : Bool :=
 /-- Rust 侧跑出来的多层撤销用例。 -/
 def netJournalCases : List NetJournalCase := [
   { name := "net_journal_two_layers",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(0, .trit 0 0 .neg), (1, .trit 0 1 .pos)],
-    after := some [([.neg, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .pos], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+    after := some [([.neg, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .pos], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
   { name := "net_journal_same_cell",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(1, .trit 0 0 .pos), (1, .trit 0 0 .neg)],
-    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.neg, .neg], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.neg, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
   { name := "net_journal_bias",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
-    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos]), ([.pos, .neg], [.neg])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.neg], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
   { name := "net_journal_negate",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(0, .negateRow 1), (1, .negateRow 0)],
-    after := some [([.pos, .neg, .zero, .pos, .zero, .neg], [.neg, .neg]), ([.neg, .pos], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+    after := some [([.pos, .neg, .zero, .pos, .zero, .neg], [.neg, .neg], [1065353216, 1073741824]), ([.neg, .pos], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
   { name := "net_journal_swap",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(0, .swapRows 0 1), (1, .swapRows 0 0)],
-    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg]), ([.pos, .neg], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1065353216]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setScale 0 1077936128), (1, .setScale 0 1056964608)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1077936128, 1073741824]), ([.pos, .neg], [.zero], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale_swap",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .swapRows 0 1), (0, .setScale 0 1082130432)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1082130432, 1065353216]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale_bad",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setScale 0 2139095040)],
+    after := none, revert := none },
   { name := "net_journal_tile",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(0, .setTile 0 1 1 2 [.pos, .neg]), (1, .fillTile 0 1 0 2 .neg)],
-    after := some [([.pos, .pos, .neg, .neg, .zero, .pos], [.neg, .pos]), ([.neg, .neg], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] },
+    after := some [([.pos, .pos, .neg, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.neg, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
   { name := "net_journal_tile_oob",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(0, .setTile 1 2 0 1 [.pos, .neg])],
     after := none, revert := none },
   { name := "net_journal_layer_oob",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(2, .trit 0 0 .pos)],
     after := none, revert := none },
   { name := "net_journal_col_oob",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [(1, .trit 0 2 .pos)],
     after := none, revert := none },
   { name := "net_journal_empty",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     edits := [],
-    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos]), ([.pos, .neg], [.zero])] }
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] }
 ]
 
 /-- 多层撤销与 Rust 一致：跨层应用与逆序撤销后整网快照逐层相同。 -/
@@ -302,14 +330,14 @@ def NetCase.agree (c : NetCase) : Bool :=
 /-- Rust 侧跑出来的前向用例。 -/
 def netCases : List NetCase := [
   { name := "net_two_layers",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] },
-    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     hn := by decide,
     inputs := [[.pos, .pos, .neg], [.neg, .neg, .neg], [.zero, .zero, .zero], [.pos, .neg, .pos]],
     expected := [some [.zero], some [.neg], some [.neg], some [.zero]] },
   { name := "net_input_short",
-    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] },
-    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
     hn := by decide,
     inputs := [[.pos]],
     expected := [none] }

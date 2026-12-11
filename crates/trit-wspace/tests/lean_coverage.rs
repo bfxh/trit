@@ -1,5 +1,4 @@
 //! 编辑面 → 证明域的覆盖台账：新增 `Edit` 变体必须在这里归类，否则编译不过。
-
 use trit_wspace::{Edit, Trit};
 
 /// 一条编辑在 Lean 证明域里的状态。
@@ -7,7 +6,8 @@ use trit_wspace::{Edit, Trit};
 enum Coverage {
     /// 已有模型与定理（`WspJournal.lean` / `WspNetJournal.lean`）。
     Modeled,
-    /// 只有 `.github/lean-pending.txt` 里的缺口说明。
+    /// 只有 `.github/lean-pending.txt` 里的缺口说明（当前七种变体都已建模，保留给未来变体）。
+    #[allow(dead_code)]
     Pending,
 }
 /// 覆盖归类；`match` 是穷举的，加 `Edit` 变体会在这里编译失败。
@@ -15,11 +15,11 @@ fn coverage(edit: &Edit) -> Coverage {
     match edit {
         Edit::SetTrit { .. }
         | Edit::SetBias { .. }
+        | Edit::SetScale { .. }
         | Edit::NegateRow { .. }
         | Edit::SwapRows { .. }
         | Edit::SetTile { .. }
         | Edit::FillTile { .. } => Coverage::Modeled,
-        Edit::SetScale { .. } => Coverage::Pending,
     }
 }
 /// 每个变体一条代表（名字与 `lean-pending.txt` 的写法一致）。
@@ -103,7 +103,7 @@ fn every_edit_variant_is_classified() {
     }
     assert_eq!(
         pending,
-        vec!["SetScale"],
+        Vec::<&str>::new(),
         "未证变体集合变了：同步 lean-pending.txt 与证明域"
     );
 }
