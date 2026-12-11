@@ -267,7 +267,9 @@ fn search(
     // 所以每层都只保留达到本层最小层键的候选。这一步是精确的，逐层做下来
     // 7+7 这种深网不必为第二层的每个候选分配一次网络副本。
     // Lean `WSPCanonicalLayerSearch.layerPaths_mem_global_min` /
-    // `exists_layerPaths_global_min` 覆盖“只递归 kept 候选”的精确性。
+    // `exists_layerPaths_global_min` 覆盖“只递归 kept 候选”的精确性；
+    // `WSPCanonicalStateSearch.layerBranches` 把 `candidateNextLayer` 接回
+    // `candidateKeys`，给出状态依赖分支。
     let rows = context.rows[layer];
     let layer_all = layer_choices(context, layer);
     let (kept, skipped) = choices_at_min_layer_key(net.layer(layer).expect("层号已检查"), rows);

@@ -36,6 +36,7 @@ import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPCanonicalPrefix
 import TritFormal.WSPCanonicalLayerSearch
+import TritFormal.WSPCanonicalStateSearch
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -107,6 +108,7 @@ TritFormal
 ├── TritFormal.WSPCanonicalSearch  抽象搜索树：下界剪枝 + incumbent 更新不丢更优叶
 ├── TritFormal.WSPCanonicalPrefix  带完成前缀的搜索子树：前缀剪枝 + 层下界剪枝证书
 ├── TritFormal.WSPCanonicalLayerSearch  逐层 argmin 过滤的可执行枚举 + 全局最小性
+├── TritFormal.WSPCanonicalStateSearch  状态依赖分支：candidateKeys + candidateNextLayer
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -324,6 +326,19 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 中任何完整路径严格击败；`exists_layerPaths` 与
 `exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且
 全局最小的路径。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+`TritFormal.WSPCanonicalStateSearch` 把“下一层候选依赖上一层选择”显式参数化：
+`pathsFrom step finish n s` 从状态 `s` 出发按 `step` 任选分支走 `n` 步，
+`minBranches step s` 只保留本步最小层键的分支，`layerPathsFrom` 是每步只走
+`minBranches` 的路径。`layerPathsFrom_subset_paths` 证过滤路径仍是完整路径；
+`minBranches_best` 证本步非空时至少留下一个最小分支，且本步没有分支的层键严格
+小于它。具体层表实例 `layerBranches` 把分支键取成
+`layerKey (candidateLayer l i)`，子状态取成
+`candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+`layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
+`layerBranches_uniform_of_shape` 在层形状合法时证各分支键等长。这里只证单步
+保留 argmin 的精确性；并列最小键可能通向不同子状态，全局最小路径仍需在并列
+子树之间再取最小。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

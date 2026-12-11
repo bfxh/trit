@@ -754,6 +754,19 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   下一层候选随上一层选择改变、`Net`/`dedup`/`stats` 与累计预算未进入模型。主定理
   为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
+  `WSPCanonicalStateSearch` 把“下一层候选依赖上一层选择”显式参数化：
+  `pathsFrom step finish n s` 按 `step` 任选分支走 `n` 步；`minBranches step s`
+  只保留本步最小层键的分支；`layerPathsFrom` 每步只走 `minBranches`。
+  `layerPathsFrom_subset_paths` 证过滤路径仍是完整路径；`minBranches_best` 证本步
+  非空时至少留下一个最小分支，且本步没有分支的层键严格小于它。具体实例
+  `layerBranches` 的分支键是 `layerKey (candidateLayer l i)`，子状态是
+  `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+  `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
+  `layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。边界：这里只证
+  单步 argmin 保留；并列最小键可能通向不同子状态，全局最小路径仍需在并列子树
+  之间再取最小；`Net`/`dedup`/`stats`/累计预算未进入模型。主定理为
+  `[propext, Quot.sound]`，无 `Classical.choice`。
+
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，
