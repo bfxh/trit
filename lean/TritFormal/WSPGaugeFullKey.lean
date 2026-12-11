@@ -102,6 +102,22 @@ theorem fullLayerKey_lt_iff {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
       rw [← heq]
       exact hfull
 
+/-- 前缀等长且尾部逐位相同时，完整键的严格序完全退化到前缀。 -/
+theorem fullLayerKey_lt_iff_of_tail_eq {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
+    (hlen : (layerKey l1).length = (layerKey l2).length)
+    (ht : t1.toKey = t2.toKey) :
+    KeyLt (fullLayerKey l1 t1) (fullLayerKey l2 t2) ↔
+      KeyLt (layerKey l1) (layerKey l2) := by
+  rw [fullLayerKey_lt_iff hlen]
+  constructor
+  · intro h
+    rcases h with hbase | ⟨_, htail⟩
+    · exact hbase
+    · rw [ht] at htail
+      exact absurd htail (KeyLt.asymm htail)
+  · intro h
+    exact Or.inl h
+
 /-- 前缀等长时，完整键相等等价于前缀相等且尾部相等。 -/
 theorem fullLayerKey_eq_iff {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
     (hlen : (layerKey l1).length = (layerKey l2).length) :

@@ -1206,6 +1206,9 @@ mod tests {
 
     #[test]
     fn layer_key_tail_is_constant_for_normalized_networks() {
+        // Lean `WSPGaugeFullKeyScan.choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail`
+        // 的锚点：`normalize` 后尾部逐位恒定，完整键的 argmin 与前缀 argmin 相同，
+        // 所以 `choices_at_min_layer_key` 的前缀 `kept` 可以直接用于完整键语义。
         // Lean `KeyLt.append_same_right` 的 Rust 前提：`normalize` 后 scale 全为
         // 1.0、`bias_f32` 为空、残差为假，所以同层每个候选的层键定长尾部逐位
         // 相同；于是层键的先后完全由“三值权重 + 三值偏置”前缀决定，Lean 模型

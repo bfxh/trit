@@ -710,6 +710,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   完全相等的平局里参与，实际位模式取值由 Rust 测试锚定。主定理为
   `[propext, Quot.sound]`，无 `Classical.choice`。
 
+  `WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：`FullKeyMinWithTail`
+  用 `fullLayerKey` 定义完整键层内最小元；`candidateLayer_key_length_eq` 证同层
+  候选前缀等长；`fullKeyMinWithTail_iff_fullKeyMin` 证尾部逐位相同时完整键
+  argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 与
+  存在版把 `kept` 接到完整键语义。这覆盖 `normalize` 之后的普通网；非归一化网的
+  尾部随行置换变化，不在覆盖范围。主定理为 `[propext, Quot.sound]`，无
+  `Classical.choice`。
+
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，

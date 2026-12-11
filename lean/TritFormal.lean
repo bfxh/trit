@@ -32,6 +32,7 @@ import TritFormal.WSPGaugeFilterScan
 import TritFormal.WSPGaugeRowTable
 import TritFormal.WSPGaugeInlineScan
 import TritFormal.WSPGaugeFullKey
+import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -99,6 +100,7 @@ TritFormal
 ├── TritFormal.WSPGaugeRowTable  候选首行键表 = rows × 2 行键表（best_row 等价）
 ├── TritFormal.WSPGaugeInlineScan  一遍循环内跳过 allowed=false（kept = FullKeyMin）
 ├── TritFormal.WSPGaugeFullKey  层键三值前缀 + f32 尾部（尾部只在平局时判别）
+├── TritFormal.WSPGaugeFullKeyScan  尾部恒定时完整键 kept = 前缀 argmin
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -267,6 +269,13 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。也就是说，f32 尾部只在
 前缀完全相等的平局里参与；实际 `f32::to_bits`、`bias_f32` 与 `resid` 的取值仍由
 Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+`TritFormal.WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：若同层
+全部候选共享同一个 f32 尾部（`normalize` 之后的普通网），
+`FullKeyMinWithTail` 与三值前缀的 `FullKeyMin` 等价，
+`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 证 `kept` 在完整键语义下仍精确；
+存在版不需要预先给出 `best`。非归一化网的尾部随行置换变化，必须用
+`WSPGaugeFullKey.fullLayerKey_lt_iff` 的完整分解，不在这个模块的覆盖范围内。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
