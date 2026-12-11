@@ -1540,6 +1540,11 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 - `scanWork_keyCostTree` / `walk_keyCostTree_contract`：`CostTree` 的累计扫描量
   恰是 `scannedTotal`，`BudgetPair.walk` 成功当且仅当扫描预算覆盖它（另需节点
   预算），返回值就是全部叶子键；
+- `keys_keyCostTree` / `keys_keyCostTree_nil`：`CostTree.keys` 恰是去重路径表的
+  拼接键（`pre ++ concatKeys p`，空前缀时就是 `concatKeys p`）；
+- `walk_keyCostTree_keys` / `walk_keyCostTree_min` / `exists_walk_keyCostTree_min`：
+  有界 `walk` 返回的键表就是去重路径键表；预算覆盖 `visitCount` 与 `scannedTotal`
+  时，返回键表的 `keyMin?` 等于 `layerPathsFrom` 的最小键；
 - `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 在状态上单射时，同余前提
   自动成立，去重不改变最小键。
 

@@ -775,6 +775,52 @@ def dedupPathsFrom (step : σ → List (List Int × σ)) (key : σ → List Int)
       (dedupBranches key (minBranches step s)).flatMap (fun c =>
         (dedupPathsFrom step key finish n c.2).map (fun p => c.1 :: p))
 
+/-- `keyCostTree` 的叶子键表恰是去重路径表的拼接键（带前缀 `pre`）。 -/
+theorem keys_keyCostTree (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int) :
+    ∀ (n : Nat) (pre : List Int) (s : σ),
+      (keyCostTree pre step key finish n s).keys
+        = (dedupPathsFrom step key finish n s).map
+            (fun p => pre ++ concatKeys p) := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s
+      simp [keyCostTree, dedupPathsFrom, BudgetPair.CostTree.keys, concatKeys]
+  | succ n ihn =>
+      intro pre s
+      simp only [keyCostTree, dedupPathsFrom, BudgetPair.CostTree.keys]
+      rw [List.flatMap_map, List.map_flatMap]
+      induction (dedupBranches key (minBranches step s)) with
+      | nil => simp
+      | cons c cs ihcs =>
+          simp only [List.flatMap_cons]
+          have hchild := ihn (pre ++ c.1) c.2
+          have hcons : ∀ p : List (List Int),
+              (pre ++ c.1) ++ concatKeys p = pre ++ concatKeys (c.1 :: p) := by
+            intro p
+            rw [show concatKeys (c.1 :: p) = c.1 ++ concatKeys p from rfl,
+              List.append_assoc]
+          rw [hchild, List.map_congr_left (fun p _ => hcons p), ihcs, List.map_map]
+          rfl
+
+/-- 空前缀版：`keyCostTree` 的叶子键表恰是去重路径的拼接键表。 -/
+theorem keys_keyCostTree_nil (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int) (n : Nat) (s : σ) :
+    (keyCostTree [] step key finish n s).keys
+      = (dedupPathsFrom step key finish n s).map concatKeys := by
+  rw [keys_keyCostTree]
+  simp
+
+/-- 有界 `walk` 成功返回的键表就是去重路径的拼接键表。 -/
+theorem walk_keyCostTree_keys (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int)
+    {nodes scans : Nat} {n : Nat} {s : σ} {ks : List (List Int)}
+    (hwalk : BudgetPair.walk nodes scans [keyCostTree [] step key finish n s] = some ks) :
+    ks = (dedupPathsFrom step key finish n s).map concatKeys := by
+  have hks := (BudgetPair.walk_contract.mp hwalk).1
+  rw [hks, keys_keyCostTree_nil]
+
 /-- `dedupPathsFrom` 在 `n+1` 步的成员分解。 -/
 theorem mem_dedupPathsFrom_succ {step : σ → List (List Int × σ)}
     {key : σ → List Int} {finish : σ → List Int} {n : Nat} {s : σ}
@@ -925,6 +971,42 @@ theorem keyMin?_dedupPaths_eq_layerPaths_of_injective
       = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
   refine keyMin?_dedupPaths_eq_layerPaths (fun t t' h => ?_) hlive
   rw [hinj t t' h]
+
+/-- **有界搜索的最小键**：扫描/节点预算足够时，`BudgetPair.walk` 返回的键表
+    与去重过滤搜索的最小键相同（在同余前提 `hcong` 下）。 -/
+theorem walk_keyCostTree_min (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int)
+    (hcong : ∀ t t', key t = key t' →
+      ∀ {m : Nat} {p : List (List Int)},
+        p ∈ layerPathsFrom step finish m t ↔
+          p ∈ layerPathsFrom step finish m t')
+    {nodes scans : Nat} {n : Nat} {s : σ} {ks : List (List Int)}
+    (hwalk : BudgetPair.walk nodes scans [keyCostTree [] step key finish n s] = some ks)
+    (hlive : Live step n s) :
+    keyMin? ks = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  rw [walk_keyCostTree_keys step key finish hwalk,
+    keyMin?_dedupPaths_eq_layerPaths hcong hlive]
+
+/-- **预算足够时最小键仍是过滤搜索的最小键**：若节点预算覆盖 `visitCount`、
+    扫描预算覆盖 `scannedTotal`，则存在成功返回的 `ks`，且它的 `keyMin?` 等于
+    `layerPathsFrom` 的最小键。 -/
+theorem exists_walk_keyCostTree_min (step : σ → List (List Int × σ))
+    (key : σ → List Int) (finish : σ → List Int)
+    (hcong : ∀ t t', key t = key t' →
+      ∀ {m : Nat} {p : List (List Int)},
+        p ∈ layerPathsFrom step finish m t ↔
+          p ∈ layerPathsFrom step finish m t')
+    {nodes scans : Nat} {n : Nat} {s : σ}
+    (hn : (keyCostTree [] step key finish n s).visitCount ≤ nodes)
+    (hs : scannedTotal step key n s ≤ scans)
+    (hlive : Live step n s) :
+    ∃ ks, BudgetPair.walk nodes scans [keyCostTree [] step key finish n s] = some ks
+      ∧ keyMin? ks = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  refine ⟨(keyCostTree [] step key finish n s).keys, ?_, ?_⟩
+  · refine BudgetPair.walk_contract.mpr ⟨rfl, hn, ?_⟩
+    rwa [scanWork_keyCostTree step key finish n [] s]
+  · rw [keys_keyCostTree_nil, keyMin?_dedupPaths_eq_layerPaths hcong hlive]
+
 
 end Generic
 
@@ -1159,6 +1241,10 @@ end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+
+
+
 
 
 

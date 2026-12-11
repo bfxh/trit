@@ -789,7 +789,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `scannedTotal_eq_sum` 把同一守恒沿过滤搜索树累加，`keyCostTree` /
   `scanWork_keyCostTree` / `walk_keyCostTree_contract` 把累计扫描量接成
   `BudgetPair.CostTree` 的 `scanWork`，并证 `BudgetPair.walk` 成功当且仅当扫描
-  预算覆盖 `scannedTotal`（另需节点预算），
+  预算覆盖 `scannedTotal`（另需节点预算）；`keys_keyCostTree` 证树叶键表恰是去重
+  路径的拼接键，`walk_keyCostTree_min` / `exists_walk_keyCostTree_min` 进一步证
+  预算足够时返回的 `keyMin?` 仍是过滤搜索的最小键，
   `keyMin?_dedupPaths_eq_layerPaths_of_injective` 在 `key` 单射时直接消掉 `hcong`。
   边界：`key` 是抽象代表元，`net_key` 去重的单射性未证；`Net` 的 `stats` 与累计
   预算未进入模型。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。

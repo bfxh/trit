@@ -283,7 +283,9 @@ fn search(
     // `WSPCanonicalStateSearch.keyCostTree` 把去重过滤搜索树铺成
     // `BudgetPair.CostTree`；`scanWork_keyCostTree` / `walk_keyCostTree_contract`
     // 证累计扫描量恰是 `scannedTotal`，且 `BudgetPair.walk` 成功当且仅当扫描预算
-    // 覆盖它（另需节点预算）。
+    // 覆盖它（另需节点预算）。`keys_keyCostTree` 证树叶键表恰是去重路径的拼接键，
+    // `walk_keyCostTree_min` / `exists_walk_keyCostTree_min` 证预算足够时返回的
+    // `keyMin?` 仍是过滤搜索的最小键。
     if stats.scanned > context.max_scan_work {
         return Err(Error::Wire(format!(
             "gauge canonicalization 最小键过滤累计扫描 {} 超过上限 {}",
