@@ -52,5 +52,14 @@
     "pkg": "scripts/prove_align.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "prove-align: 证伪项只留两槽（项坐标截断）",
+    "file": "scripts/prove_align.py",
+    "old": "        term = term[:3]",
+    "new": "        term = term[:2]",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
