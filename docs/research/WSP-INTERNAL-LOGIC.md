@@ -725,7 +725,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `BestSound best seen` 出发，访问后仍是 `seen ++ leaves` 上的可靠 incumbent；
   `visit_some` 证已有 incumbent 时不会静默返回 `none`；`visit_none_mem` /
   `visit_none_no_beat` 证从空 incumbent 出发返回的 `b` 是叶子且树中没有键严格
-  小于 `b`。`Sound` 的下界证书在真实搜索里由 `WSPCanonicalKey` 的前缀单调性、
+  小于 `b`。`ofKeys` 把同层候选键表铺成右倾搜索树，`sound_ofKeys` 用 `IsLayerLowerBound` 构造 `Sound`，`visit_ofKeys_no_beat` 给出该层候选中的最小元。`Sound` 的下界证书在真实搜索里由 `WSPCanonicalKey` 的前缀单调性、
   `layer_lower_bound_excludes_candidate` 与 `min_layer_key` 提供；`visit` 不建模
   `stats`、`dedup` 和规则应用；`nodes` / `visitBounded` 建模累计节点预算，
   `visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算不少于节点数时一定成功；累计扫描预算
@@ -818,5 +818,6 @@ sed -n '293p' crates/trit-wspace/src/oracle.rs   # pub fn exact
 sed -n '446p' crates/trit-wspace/src/net.rs      # pub fn forward
 grep -rn trace crates/trit-wspace/src            # 应为 0 命中（轨迹层缺口）
 ```
+
 
 

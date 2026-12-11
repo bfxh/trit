@@ -1432,6 +1432,7 @@ mod tests {
         // 等于本层全部候选层键的最小值（下界确为下界）；再取一个等长、末位减一的
         // `best`（严格更小），断言每个候选层键都严格大于 `best`——所以
         // `layer_lower_bound > best_layer` 时剪掉整棵子树不可能丢掉更小的整键。
+        // `WSPCanonicalSearch.sound_ofKeys` 把这个下界直接构造成搜索树的 `Sound`。
         let mut checked = 0usize;
         for shape in [&[3usize, 4, 2][..], &[3, 5, 2][..]] {
             for seed in 0u64..4 {

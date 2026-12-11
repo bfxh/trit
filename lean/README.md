@@ -1404,6 +1404,10 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   返回 `none`；
 - `visit_none_mem` / `visit_none_no_beat`：从空 incumbent 出发，返回的 `b` 是
   叶子，且树中没有键严格小于 `b`；
+- `ofKeys` / `sound_ofKeys`：把同一层候选键表铺成右倾搜索树；若 `lb` 是该表的
+  `IsLayerLowerBound`，每个节点下界都可靠；
+- `visit_ofKeys_no_beat`：在 `ofKeys` 上从空 incumbent 出发，返回的 `b` 是候选
+  之一，且该层没有候选严格小于 `b`；
 - `nodes` / `stackNodes`：单棵树与待访问栈的节点总数；
 - `visitBounded fuel stack best`：累计节点预算版显式栈 DFS，每访问一个节点（含被
   剪掉的节点）扣一格，空栈返回当前 incumbent，预算为 0 且栈非空返回 `none`；

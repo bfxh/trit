@@ -22,6 +22,10 @@ Rust `canonicalize` 的 `search` 是一个带 incumbent 的深度优先搜索：
   静默返回 `none`；
 - `visit_none_mem` / `visit_none_no_beat`：从空 incumbent 出发，若返回 `b`，则
   `b` 是树中叶子，且树中没有任何键严格小于 `b`；
+- `ofKeys` / `sound_ofKeys`：把同一层候选键表铺成右倾搜索树；若 `lb` 是该表的
+  `IsLayerLowerBound`，每个节点下界都可靠；
+- `visit_ofKeys_no_beat`：在 `ofKeys` 上从空 incumbent 出发，返回的 `b` 是候选
+  之一，且该层没有候选严格小于 `b`；
 - `nodes` / `stackNodes`：单棵树与待访问栈的节点总数；
 - `visitBounded fuel stack best`：累计节点预算版显式栈 DFS。每访问一个节点（包括
   被剪掉的节点）扣一格，空栈返回当前 incumbent，预算为 0 且栈非空返回 `none`；
@@ -190,6 +194,53 @@ theorem visit_none_no_beat {t : SearchTree} {b : List Int} (hs : Sound t)
   have hb' : b ∈ leaves t ∧ ∀ k ∈ leaves t, ¬ KeyLt k b := by
     simpa [BestSound, h] using hb
   exact hb'.2
+
+/-- 用同一层下界 `lb` 把候选键表 `k :: ks` 铺成一条右倾搜索树。 -/
+def ofKeys (lb : List Int) : List Int → List (List Int) → SearchTree
+  | k, [] => .leaf k
+  | k, k' :: ks => .node lb (.leaf k) (ofKeys lb k' ks)
+
+/-- `ofKeys` 的叶子键恰是输入表。 -/
+theorem leaves_ofKeys (lb : List Int) (k : List Int) (ks : List (List Int)) :
+    leaves (ofKeys lb k ks) = k :: ks := by
+  induction ks generalizing k with
+  | nil => simp [ofKeys, leaves]
+  | cons k' ks ih => simp [ofKeys, leaves, ih]
+
+/-- **`Sound` 可由层下界直接构造**：若 `lb` 是该层候选键表的下界（没有候选严格
+    小于 `lb`），则 `ofKeys lb k ks` 的每个节点下界都是可靠的。 -/
+theorem sound_ofKeys {lb : List Int} {k : List Int} {ks : List (List Int)}
+    (h : IsLayerLowerBound (k :: ks) lb) : Sound (ofKeys lb k ks) := by
+  induction ks generalizing k with
+  | nil => simp [ofKeys, Sound]
+  | cons k' ks ih =>
+      have hright : Sound (ofKeys lb k' ks) := by
+        apply ih
+        intro x hx
+        exact h x (List.mem_cons_of_mem k hx)
+      simp [ofKeys, Sound, leaves, leaves_ofKeys]
+      constructor
+      · constructor
+        · exact h k List.mem_cons_self
+        constructor
+        · exact h k' (List.mem_cons_of_mem k List.mem_cons_self)
+        · intro x hx
+          exact h x (List.mem_cons_of_mem k (List.mem_cons_of_mem k' hx))
+      · exact hright
+
+/-- 在 `ofKeys` 上从空 incumbent 出发，返回的 `b` 是候选之一，且该层没有候选
+    严格小于 `b`。 -/
+theorem visit_ofKeys_no_beat {lb k b : List Int} {ks : List (List Int)}
+    (h : IsLayerLowerBound (k :: ks) lb)
+    (hb : visit (ofKeys lb k ks) none = some b) :
+    b ∈ k :: ks ∧ ∀ x ∈ k :: ks, ¬ KeyLt x b := by
+  have hs := sound_ofKeys h
+  have hmem : b ∈ k :: ks := by
+    simpa [leaves_ofKeys] using visit_none_mem hs hb
+  have hnb : ∀ x ∈ k :: ks, ¬ KeyLt x b := by
+    intro x hx
+    exact visit_none_no_beat hs hb x (by simpa [leaves_ofKeys] using hx)
+  exact ⟨hmem, hnb⟩
 
 /-- 显式栈上的访问结果：按栈序依次调用 `visit`；空栈返回当前 incumbent。 -/
 def visitStack : List SearchTree → Option (List Int) → Option (List Int)

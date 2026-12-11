@@ -289,7 +289,9 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 访问后仍是 `seen ++ leaves` 上的可靠 incumbent，因此剪掉的子树不可能藏着更优键；
 `visit_some` 证已有 incumbent 时不会静默返回 `none`；`visit_none_mem` /
 `visit_none_no_beat` 证从空 incumbent 出发返回的 `b` 是叶子且树中没有键严格小于
-`b`。`nodes` / `stackNodes` 数节点；`visitBounded fuel stack best` 是累计节点预算版
+`b`。`ofKeys` 把同层候选键表铺成右倾搜索树，`sound_ofKeys` 用
+`IsLayerLowerBound` 直接构造 `Sound`，`visit_ofKeys_no_beat` 给出该层候选中的
+最小元。`nodes` / `stackNodes` 数节点；`visitBounded fuel stack best` 是累计节点预算版
 显式栈 DFS，每访问一个节点（含被剪掉的节点）扣一格，空栈返回当前 incumbent，预算
 为 0 且栈非空返回 `none`；`visitBounded_eq_visitStack` 证成功结果与显式栈语义一致，
 `visitBounded_result_eq_visit` 证任何成功返回的有界 DFS 都等于无界 `visit`，预算只
