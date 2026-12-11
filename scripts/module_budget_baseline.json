@@ -4007,6 +4007,10 @@
       "lines": 106
     },
     {
+      "file": "crates/trit-ir/examples/ir_vectors.rs",
+      "lines": 42
+    },
+    {
       "file": "crates/trit-ir/examples/tspec_check.rs",
       "lines": 31
     },
@@ -4035,6 +4039,10 @@
       "lines": 432
     },
     {
+      "file": "crates/trit-ir/src/skeleton.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/trit-ir/src/spec.rs",
       "lines": 148
     },
@@ -4057,6 +4065,10 @@
     {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
+    },
+    {
+      "file": "crates/trit-ir/tests/skeleton.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-ir/tests/spec_demo.rs",
@@ -4149,6 +4161,10 @@
     {
       "file": "crates/trit-lsp/src/analysis_tests.rs",
       "lines": 188
+    },
+    {
+      "file": "crates/trit-lsp/src/doc_cache.rs",
+      "lines": 33
     },
     {
       "file": "crates/trit-lsp/src/framing.rs",

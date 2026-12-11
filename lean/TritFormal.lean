@@ -51,6 +51,7 @@ import TritFormal.GeneratedTables
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
 import TritFormal.BalancedString
+import TritFormal.IrCert
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点

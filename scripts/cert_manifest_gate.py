@@ -23,11 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# windows-latest 的控制台默认 cp1252，中文回执会直接 UnicodeEncodeError 把门判红；
-# 这不是判定结果，是打印失败。固定成 utf-8，坏字节替换掉也要把结论说出口。
-for stream in (sys.stdout, sys.stderr):
-    if hasattr(stream, "reconfigure"):
-        stream.reconfigure(encoding="utf-8", errors="replace")
+# Windows 的默认控制台编码是 cp1252，本脚本会打中文摘要；固定成 UTF-8 免得好消息也变成红。
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def fail(message: str) -> None:

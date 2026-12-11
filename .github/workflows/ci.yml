@@ -315,6 +315,9 @@ jobs:
       - name: Certificates round-trip through a manifest
         if: steps.scope.outputs.only_docs != 'true'
         shell: bash
+        env:
+          # Windows runner 的 Python 默认 cp1252，脚本里的中文会直接炸；统一按 UTF-8 输出。
+          PYTHONIOENCODING: utf-8
         run: python3 scripts/cert_manifest_gate.py
 
       # 三进制专项复核：codec_verify（58,945 例，含量化误差界与黄金语料回灌）

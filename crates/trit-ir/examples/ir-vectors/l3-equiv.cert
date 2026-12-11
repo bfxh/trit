@@ -1,0 +1,9 @@
+# trit-ir-cert 1
+algebra l3
+vars a b
+nodes 3
+0 var a
+1 var b
+2 equiv 0 1
+root 2
+truth 210121012
