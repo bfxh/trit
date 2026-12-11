@@ -387,6 +387,10 @@ fn first_nonzero(layer: &Layer, row: usize) -> Option<Trit> {
 /// Lean 锚点：本函数的 scale 部分逐行对应 `StateSearch.scaleRulesUpTo`；
 /// `scaleRulesUpTo_eq_unitScale` 证该规则序列执行完恰好得到
 /// `unitScaleLayer`，`stateUniformScale_unitScale` 再给整栈均匀为 1。
+/// 结构规则部分对应 `StateSearch.gaugeRule_apply_uniform` /
+/// `applyRules_uniform`：`NegateRow` 与 `SwapAdjacentRow` 保持均匀 scale，
+/// 所以整张规则表不会把 scale 改回非 1 值；`canonical.rs` 的
+/// `normalize_rules_only_use_uniform_preserving_edits` 逐条检查生成表。
 pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
     if let Some(layer) = net.layers().iter().position(Layer::is_residual) {
         return Err(Error::Wire(format!(

@@ -142,7 +142,10 @@ fn canonicalize_impl(
     // Lean 锚点：`normalize_rules` 的 scale 部分逐行对应
     // `StateSearch.scaleRulesUpTo`；`scaleRulesUpTo_eq_unitScale` 证该规则
     // 序列执行完恰好得到 `unitScaleLayer`，`layerFullPaths_lt_iff_unitScale`
-    // 因而无需再假设均匀 scale。
+    // 因而无需再假设均匀 scale。结构规则部分：`StateSearch.gaugeRule_apply_uniform`
+    // 证 `NegateRow` / `SwapAdjacentRow` 在均匀 scale 下保持均匀，
+    // `applyRules_uniform` 沿规则表归纳；本文件的
+    // `normalize_rules_only_use_uniform_preserving_edits` 检查生成表只含这些规则。
     let pre = normalize_rule(net)?;
     let mut base = net.clone();
     pre.apply(&mut base)?;
