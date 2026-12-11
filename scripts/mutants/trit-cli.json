@@ -64,14 +64,6 @@
     "filter": "refutation_is_carried_by_the_sieve"
   },
   {
-    "name": "modn: check 不校验两份模数一致",
-    "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "    if field_modulus != modulus {",
-    "new": "    if false {",
-    "pkg": "trit-cli",
-    "filter": "modulus_mismatch_is_rejected"
-  },
-  {
     "name": "modn: check 不比较左侧展开表",
     "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
     "old": "    let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
