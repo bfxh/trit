@@ -718,6 +718,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   尾部随行置换变化，不在覆盖范围。主定理为 `[propext, Quot.sound]`，无
   `Classical.choice`。
 
+  `WSPCanonicalSearch` 抽出 `search` 的控制骨架：`SearchTree` 的叶子带键，内部
+  节点带该子树全部叶子的下界 `lower`；`Sound` 要求每个 `lower` 不被子树任何叶子
+  严格小于；`visit` 在 incumbent 严格小于 `lower` 时剪掉整棵子树，否则先左后右
+  访问，叶子处用 `keyLtBool` 更新 `best`。`visit_sound` 证从任意可靠的
+  `BestSound best seen` 出发，访问后仍是 `seen ++ leaves` 上的可靠 incumbent；
+  `visit_some` 证已有 incumbent 时不会静默返回 `none`；`visit_none_mem` /
+  `visit_none_no_beat` 证从空 incumbent 出发返回的 `b` 是叶子且树中没有键严格
+  小于 `b`。`Sound` 的下界证书在真实搜索里由 `WSPCanonicalKey` 的前缀单调性、
+  `layer_lower_bound_excludes_candidate` 与 `min_layer_key` 提供；`visit` 不建模
+  `stats`、`dedup`、规则应用和累计预算，预算仍由 `WSPBudget` / `WSPBudgetPair`
+  单独证明。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，

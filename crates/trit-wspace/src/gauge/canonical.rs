@@ -653,6 +653,8 @@ mod tests {
 
     #[test]
     fn prefix_pruning_matches_exhaustive_search_and_actually_prunes() {
+        // Lean `WSPCanonicalSearch.visit_sound` 的锚点：下界剪枝与 incumbent 更新
+        // 不丢更优叶；这里用全枚举对拍实际 `search` 的剪枝结果。
         let mut total_pruned = 0;
         for seed in 0u64..16 {
             let net = Net::random(&[3, 3, 3, 2], seed).unwrap();
@@ -751,6 +753,8 @@ mod tests {
     fn bounded_success_returns_the_unbounded_result() {
         // 预算契约的 Rust 锚点：把无界搜索实测出的节点数/扫描量当预算，恰好够
         // 就必须成功、且与无界搜索逐位相同；少一格就必须报错，不能返回另一个网。
+        // Lean `WSPCanonicalSearch.visit_some` 对应“已有 incumbent 时不会静默返回
+        // `none`”，所以唯一的失败源应是预算，而不是搜索本身。
         for shape in [
             &[3usize, 3, 3, 2][..],
             &[3, 4, 3, 2],

@@ -782,7 +782,8 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 `layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任何完整路径严格击败，
 `exists_global_minimum` 证任意非空等长层栈都能构造出这样一条链（公理面
 `[propext, Quot.sound]`，无 choice）。但它仍不是 Rust `canonicalize` 的端到端
-refinement 定理：`Net` 的具体状态转移、`layer_key` 的 f32 尾部结构（已抽成
+refinement 定理：`Net` 的具体状态转移（剪枝与 incumbent 更新的控制骨架已由
+`WSPCanonicalSearch` 覆盖，但尚未接真实 `Net`）、`layer_key` 的 f32 尾部结构（已抽成
 `WSPGaugeFullKey`，但实际位模式转换仍未证）、`layer_choices` 的候选数到节点代价
 映射与预算截断不在模型内。任一隐藏层
 的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
@@ -865,8 +866,10 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 证明；但这不是 Rust `canonicalize` 的端到端 refinement 定理——`layer_key` 里
 `scale` 的 f32 位模式、`bias_f32` 与 `resid` 段的**结构**已由
 `WSPGaugeFullKey.fullLayerKey` 抽成显式尾部，实际位模式取值仍不在 Lean 内
-（它们只是等长定长尾部，不参与这条论证），`search` 的状态转移、`layer_choices`
-的代价映射与预算截断也未建模；保长性质对单条原语成立且可复合；置换这一半另由
+（它们只是等长定长尾部，不参与这条论证）；`search` 的剪枝与 incumbent 更新
+骨架已由 `WSPCanonicalSearch.visit_sound` 覆盖，但它还没有和真实 `Net` 状态、
+`layer_choices` 的代价映射与累计预算合成同一个状态机；保长性质对单条原语成立且
+可复合；置换这一半另由
 `lean/TritFormal/WSPGaugePerm.lean` 的 `perm_reachable_by_adjacent_swaps` 覆盖——
 任意 `List.Perm` 都是有限个 `swapTwoAt` 的复合，对应 `signed_permutation_rules` 的
 换位部分；候选表的规模也落在同一文件：`inserts` / `permsOf` 用插入法枚举排列、
@@ -1014,6 +1017,18 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 存在版把 `kept` 接到完整键语义。这覆盖 `normalize` 之后的普通网；非归一化网的
 尾部随行置换变化，不在覆盖范围。主定理为 `[propext, Quot.sound]`，无
 `Classical.choice`。
+
+`WSPCanonicalSearch` 抽出 `search` 的控制骨架：`SearchTree` 的叶子带键，内部节点
+带该子树全部叶子的下界 `lower`；`Sound` 要求每个 `lower` 不被子树任何叶子严格
+小于；`visit` 在 incumbent 严格小于 `lower` 时剪掉整棵子树，否则先左后右访问，
+叶子处用 `keyLtBool` 更新 `best`。`visit_sound` 证从任意可靠的
+`BestSound best seen` 出发，访问后仍是 `seen ++ leaves` 上的可靠 incumbent；
+`visit_some` 证已有 incumbent 时不会静默返回 `none`；`visit_none_mem` /
+`visit_none_no_beat` 证从空 incumbent 出发返回的 `b` 是叶子且树中没有键严格小于
+`b`。`Sound` 的下界证书在真实搜索里由 `WSPCanonicalKey` 的前缀单调性、
+`layer_lower_bound_excludes_candidate` 与 `min_layer_key` 提供；`visit` 不建模
+`stats`、`dedup`、规则应用和累计预算，预算仍由 `WSPBudget` / `WSPBudgetPair`
+单独证明。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是

@@ -33,6 +33,7 @@ import TritFormal.WSPGaugeRowTable
 import TritFormal.WSPGaugeInlineScan
 import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeFullKeyScan
+import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -101,6 +102,7 @@ TritFormal
 ├── TritFormal.WSPGaugeInlineScan  一遍循环内跳过 allowed=false（kept = FullKeyMin）
 ├── TritFormal.WSPGaugeFullKey  层键三值前缀 + f32 尾部（尾部只在平局时判别）
 ├── TritFormal.WSPGaugeFullKeyScan  尾部恒定时完整键 kept = 前缀 argmin
+├── TritFormal.WSPCanonicalSearch  抽象搜索树：下界剪枝 + incumbent 更新不丢更优叶
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -258,7 +260,8 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `filteredIndices` 版结果，`scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin`
 与存在版给出内联扫描的 `kept ↔ FullKeyMin`；`choicesAtMinLayerKey` 按 Rust 返回
 `(kept, count - kept.length)`，`scanChoicesAllowedBounded` 建模单层扫描预算拒绝。
-边界是 `search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
+边界是 `search` 的累计扫描预算、节点预算尚未与这里的扫描接到同一个状态机；剪枝
+骨架见 `WSPCanonicalSearch`；主定理为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
@@ -276,6 +279,19 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 证 `kept` 在完整键语义下仍精确；
 存在版不需要预先给出 `best`。非归一化网的尾部随行置换变化，必须用
 `WSPGaugeFullKey.fullLayerKey_lt_iff` 的完整分解，不在这个模块的覆盖范围内。
+
+`TritFormal.WSPCanonicalSearch` 抽出 `search` 的控制骨架：`SearchTree` 的叶子带键，
+内部节点带子树全部叶子的下界 `lower`；`visit` 先看 incumbent 是否严格小于
+`lower`，是就剪掉整棵子树，否则先左后右访问，叶子处用 `keyLtBool` 更新 `best`。
+`Sound` 要求每个节点的 `lower` 不被其子树任何叶子严格小于；实际搜索里由
+`WSPCanonicalKey` 的前缀单调性、`layer_lower_bound_excludes_candidate` 与
+`min_layer_key` 提供。`visit_sound` 证从任意可靠的 `BestSound best seen` 出发，
+访问后仍是 `seen ++ leaves` 上的可靠 incumbent，因此剪掉的子树不可能藏着更优键；
+`visit_some` 证已有 incumbent 时不会静默返回 `none`；`visit_none_mem` /
+`visit_none_no_beat` 证从空 incumbent 出发返回的 `b` 是叶子且树中没有键严格小于
+`b`。预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模；本模块只补“剪枝不丢更优
+叶子”这一半，尚未把 `visit` 与真实 `Net`、`layer_choices` 状态逐步对应。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

@@ -338,9 +338,10 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeScan | `scanChoices_kept_iff_fullKeyMin` ★ / `scanChoices_best_eq_candidateMinKey` ★ / `scanChoices_inv` | **`choices_at_min_layer_key` 的 best/kept 左到右一遍扫描**：`scanChoices` 维护当前最小键 `best` 与达到它的编号表 `kept`；`ScanInv` 是循环不变量，`scanChoices_kept_iff_key` 证 `kept` 恰是键等于 `best` 的候选，`scanChoices_best_eq_candidateMinKey` 把 `best` 接到 `candidateMinKey`，`scanChoices_kept_iff_fullKeyMin` 得到 `kept` 恰是 `FullKeyMin` 集合；`range_nodup_choiceFree` 避开 `List.nodup_range` 的 `Classical.choice` | Rust `choices_at_min_layer_key` 的 `best_key` / `kept` 循环；扫描本身不含首行预筛分支，预筛集合语义见 `WSPGaugePrefilter`、接进扫描见 `WSPGaugeFilterScan` |
 | WSPGaugeFilterScan | `firstRowAllowed_iff_firstRowMin` ★ / `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` ★ / `firstRowMin_strict_of_not` | **首行预筛接进 best/kept 扫描**：`firstRowKey` / `firstRowKeys` / `firstRowMinKey` / `firstRowAllowed` 给出候选首行键表、表上最小值与 allowed 表；`firstRowMin_strict_of_not` 证“`i` 首行最小、`j` 不是”时 `i` 的首行键严格更小，再用 `candidate_first_row_filter` 得整键严格更小；`filteredIndices` 先过滤再交给 `scanChoices`，`scanChoices_filtered_kept_iff_fullKeyMin` 在 `allowed ↔ FirstRowMin` 下证 `kept ↔ FullKeyMin`；`firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到 `FirstRowMin`，最终定理给出带预筛的 `kept ↔ FullKeyMin` 及存在版 | Rust `choices_at_min_layer_key` 的首行预筛 + `best_key` / `kept` 循环；allowed 按候选首行键表枚举，行键表压缩见 `WSPGaugeRowTable`，同形一遍循环见 `WSPGaugeInlineScan` |
 | WSPGaugeRowTable | `firstRowMinKey_eq_rowMinKey` ★ / `exists_candidate_rowKey` ★ / `rowAllowed_iff_firstRowMin` | **候选首行键表 = `rows × 2` 行键表**：`rowKey` / `rowKeys` 是单行带符号键与全部行/符号键；`rowIndex` 给出首行恰为给定 `r` / `s` 的显式编号（`r * (rows-1)! * 2^rows + mask`），`permAt_mul_fact_head` / `candidatePerm_rowIndex` / `candidateSigns_rowIndex` 证它落在该行与该符号上；`exists_candidate_rowKey` 与 `firstRowKey_mem_rowKeys` 证两张表互相包含，`firstRowMinKey_eq_rowMinKey` 得最小值相同；`rowAllowed` 用行表最小值定义 allowed 表，`rowAllowed_iff_firstRowMin` 接到 `FirstRowMin` | Rust `choices_at_min_layer_key` 的 `best_row`（`rows × 2` 行键表）；`rowAllowed` 仍按候选编号查 `firstRowKey`，`perm[0] * 2 + sign[0]` 的下标算术未单独建模 |
-| WSPGaugeInlineScan | `scanChoicesAllowed_eq_filter` ★ / `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` ★ / `choicesAtMinLayerKey_skipped` | **一遍循环内跳过 `allowed=false`**：`scanChoicesAllowed` 先查 allowed，false 直接跳过，true 再走 best/kept 分支；`scanChoicesAllowed_eq_filter` 对任意初始状态证它等于对 `List.filter allowed xs` 调 `scanChoices`；`scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到 `filteredIndices` 版结果，最终定理给出内联扫描的 `kept ↔ FullKeyMin` 及存在版；`choicesAtMinLayerKey` 按 Rust 返回 `(kept, count - kept.length)`，`scanChoicesAllowedBounded` 建模单层扫描预算拒绝 | Rust `choices_at_min_layer_key` 的实际循环（`skipped += 1; continue`）与 `skipped = count - kept.len()`；`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模 |
+| WSPGaugeInlineScan | `scanChoicesAllowed_eq_filter` ★ / `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` ★ / `choicesAtMinLayerKey_skipped` | **一遍循环内跳过 `allowed=false`**：`scanChoicesAllowed` 先查 allowed，false 直接跳过，true 再走 best/kept 分支；`scanChoicesAllowed_eq_filter` 对任意初始状态证它等于对 `List.filter allowed xs` 调 `scanChoices`；`scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到 `filteredIndices` 版结果，最终定理给出内联扫描的 `kept ↔ FullKeyMin` 及存在版；`choicesAtMinLayerKey` 按 Rust 返回 `(kept, count - kept.length)`，`scanChoicesAllowedBounded` 建模单层扫描预算拒绝 | Rust `choices_at_min_layer_key` 的实际循环（`skipped += 1; continue`）与 `skipped = count - kept.len()`；`search` 的累计扫描预算/节点预算尚未与扫描、剪枝合成同一状态机，剪枝骨架见 `WSPCanonicalSearch` |
 | WSPGaugeFullKey | `fullLayerKey_lt_iff` ★ / `fullLayerKey_prefix` / `fullLayerKey_eq_iff` | **层键三值前缀 + f32 尾部**：`LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，`fullLayerKey l t = layerKey l ++ t.toKey`；`fullLayerKey_prefix` 证前缀就是 `layerKey l`，`fullLayerKey_lt_of_layerKey_lt` 证前缀严格更小时尾部任意，`fullLayerKey_lt_iff` 给出“前缀更小 或 前缀相等且尾部更小”的完整分解，`fullLayerKey_eq_iff` 给出相等分解 | Rust `layer_key` 的 f32 尾部顺序与长度；实际 `f32::to_bits` / `bias_f32` / `resid` 取值仍由 Rust 测试锚定，未在 Lean 内计算 |
 | WSPGaugeFullKeyScan | `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` ★ / `fullKeyMinWithTail_iff_fullKeyMin` / `exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail` | **尾部恒定时完整键 kept = 前缀 argmin**：`FullKeyMinWithTail` 用 `fullLayerKey` 定义完整键层内最小元；`candidateLayer_key_length_eq` 证同层候选前缀等长；`fullKeyMinWithTail_iff_fullKeyMin` 证尾部逐位相同时完整键 argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 把 `choicesAtMinLayerKey` 的 `kept` 接到完整键语义，存在版不需要预先给出 `best` | Rust `normalize` 之后的普通网（scale 全 1.0、`bias_f32` 为空、`resid` 假），由 `layer_key_tail_is_constant_for_normalized_networks` 锚定；非归一化网尾部随行置换变化，不在覆盖范围 |
+| WSPCanonicalSearch | `visit_sound` ★ / `visit_some` / `visit_none_mem` / `visit_none_no_beat` | **抽象搜索树剪枝不丢更优叶**：`SearchTree` 的叶子带键、内部节点带子树全部叶子的下界 `lower`；`visit` 在 incumbent 严格小于 `lower` 时整棵剪枝，否则先左后右访问，叶子用 `keyLtBool` 更新；`visit_sound` 证从 `BestSound best seen` 出发，结果仍是 `seen ++ leaves` 上的可靠 incumbent；`visit_some` 证已有 incumbent 不会静默返回 `none`；`visit_none_mem` / `visit_none_no_beat` 证空 incumbent 出发返回的 `b` 是叶子且无键严格小于 `b` | Rust `search` 的控制骨架；`Sound` 的下界证书由 `WSPCanonicalKey` 提供，累计节点/扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模，尚未与 `visit` 合成同一个状态机 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `fold_swapAdjacentRowAt_prefix` / `fold_negateRowAt_prefix` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`，后缀仍可分解；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -1337,11 +1338,11 @@ Rust 里是一遍从左到右的扫描：维护 `best_key`，遇到更小键就�
 
 边界：`choicesAtMinLayerKey` 的 `skipped` 与 Rust 末尾
 `count - kept.len()` 同式；`scanChoicesAllowedBounded` 只建模单层
-`scanned > max_scan_work` 的拒绝，`search` 的累计扫描预算、节点预算与剪枝状态
-转移仍未建模。`rowAllowed` 仍按候选编号查 `firstRowKey`，没有单独建模
-`perm[0] * 2 + sign[0]` 的行表下标算术；前缀 `layerKey` 仍不含 `scale` 的 f32
-位模式、`bias_f32`、`resid`，尾部结构见 §6.5.16。主定理为
-`[propext, Quot.sound]`，无 `Classical.choice`。
+`scanned > max_scan_work` 的拒绝，`search` 的累计扫描预算与节点预算如何和
+真实搜索状态组合仍未建模，剪枝骨架见 §6.5.18。`rowAllowed` 仍按候选编号查
+`firstRowKey`，没有单独建模 `perm[0] * 2 + sign[0]` 的行表下标算术；前缀
+`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`，尾部结构见
+§6.5.16。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.5.16 层键三值前缀 + f32 尾部：`WSPGaugeFullKey`（2026-12-11）
 
@@ -1381,6 +1382,34 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 假，尾部逐位恒定，所以前缀 `kept` 可以直接当成完整键的 `kept`。非归一化网的
 `scales` 会随行置换移动，尾部不再恒定，必须用 §6.5.16 的完整分解，不在本模块
 覆盖范围。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.18 抽象搜索树剪枝：`WSPCanonicalSearch`（2026-12-11）
+
+`search` 是带 incumbent 的深度优先搜索：前缀比 `best` 大就整棵剪掉；有的层用
+`min_layer_key` 算出下界，下界仍大于 `best` 也剪掉；叶子才用 `net_key` 更新
+`best`。`WSPCanonicalSearch` 把这个控制骨架抽出来：
+
+- `SearchTree`：`leaf key` 带叶子键，`node lower left right` 带该子树全部叶子的
+  下界 `lower`；任意叉可编码成右倾二叉链；
+- `leaves`：中序拼接全部叶子键；
+- `Sound t`：每个节点的 `lower` 不被其子树任何叶子键严格小于；
+- `SearchTree.visit t best`：`best` 是 incumbent；若 `best` 严格小于 `lower`，
+  返回 `best` 并剪掉整棵子树，否则先访问左子树，再用其结果访问右子树；叶子处用
+  `keyLtBool` 更新 incumbent；
+- `BestSound best ks`：`some b` 要求 `b ∈ ks` 且 `ks` 中没有键严格小于 `b`；
+  `none` 只允许 `ks = []`；
+- `visit_sound`：`BestSound best seen → Sound t →
+  BestSound (visit t best) (seen ++ leaves t)`，即剪掉的子树不可能藏着更优键；
+- `visit_some`：已有 incumbent 时 `visit` 一定返回某个 incumbent，不会静默
+  返回 `none`；
+- `visit_none_mem` / `visit_none_no_beat`：从空 incumbent 出发，返回的 `b` 是
+  叶子，且树中没有键严格小于 `b`。
+
+`Sound` 对应实际搜索里的下界证书：前缀单调性、`layer_lower_bound_excludes_candidate`
+与 `min_layer_key` 的性质由 `WSPCanonicalKey` 提供，本模块不重新构造 `Net`。
+`visit` 也不建模 `stats` 计数、`dedup`、规则应用和累计预算；节点/扫描预算仍由
+`WSPBudget` / `WSPBudgetPair` 单独证明，尚未与 `visit` 合成一个状态机。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
