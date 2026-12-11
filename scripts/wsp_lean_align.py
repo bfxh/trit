@@ -7,9 +7,10 @@
 - `python3 scripts/wsp_lean_align.py --write`：重新生成该文件（改语义后使用）。
 
 生成器是 `crates/trit-wspace/examples/lean_vectors.rs`，输出格式固定；
-本脚本只负责调用、比对和写文件。Lean 侧由 `WspVectors.vectors_agree`
-用 `decide` 逐条重算——Rust 改了语义而没人重生成，这里红；重生成后模型
-不认新语义，`lake build` 红。两边都不红才算对齐。
+本脚本只负责调用、比对和写文件。Lean 侧由 `WspVectors` 的 `vectors_agree` /
+`patch_agree` / `journal_agree` / `net_agree` 用 `decide` 逐条重算——Rust 改了
+语义而没人重生成，这里红；重生成后模型不认新语义，`lake build` 红。两边都
+不红才算对齐。
 """
 
 from __future__ import annotations
