@@ -3122,9 +3122,63 @@ theorem rowKey_length_eq (l : Layer) (row : Nat) (hr : row < l.rows)
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen]
   simp [hrow (l.w[row]) (List.getElem_mem hlen)]
 
+/-- 行键的字典序非严格序，对应 Rust `Vec<i8>` 的 `<=`（lexicographic）。
+
+直接按列表结构定义，避免核心 `List.le_trans` / `List.le_total` 带来的
+`Classical.choice`。 -/
+def RowKeyLe : List Int → List Int → Prop
+  | [], _ => True
+  | _ :: _, [] => False
+  | a :: as, b :: bs => a < b ∨ (a = b ∧ RowKeyLe as bs)
+
+/-- 可执行的行键比较器，直接按列表结构递归，保持 choice-free。 -/
+def rowKeyLeBool : List Int → List Int → Bool
+  | [], _ => true
+  | _ :: _, [] => false
+  | a :: as, b :: bs =>
+      decide (a < b) || (decide (a = b) && rowKeyLeBool as bs)
+
+theorem rowKeyLeBool_eq_true_iff : ∀ (a b : List Int),
+    rowKeyLeBool a b = true ↔ RowKeyLe a b
+  | [], _ => by simp [rowKeyLeBool, RowKeyLe]
+  | _ :: _, [] => by simp [rowKeyLeBool, RowKeyLe]
+  | a :: as, b :: bs => by
+      simp [rowKeyLeBool, RowKeyLe, rowKeyLeBool_eq_true_iff as bs]
+
+theorem rowKeyLe_refl : ∀ a : List Int, RowKeyLe a a
+  | [] => trivial
+  | _ :: as => Or.inr ⟨rfl, rowKeyLe_refl as⟩
+
+theorem rowKeyLe_trans : ∀ {a b c : List Int},
+    RowKeyLe a b → RowKeyLe b c → RowKeyLe a c
+  | [], _, _, _, _ => trivial
+  | _ :: _, [], _, h, _ => by simp [RowKeyLe] at h
+  | _ :: _, _ :: _, [], _, h => by simp [RowKeyLe] at h
+  | a :: as, b :: bs, c :: cs, hab, hbc => by
+      rcases hab with h | ⟨rfl, h⟩
+      · rcases hbc with h' | ⟨rfl, _⟩
+        · exact Or.inl (Int.lt_trans h h')
+        · exact Or.inl h
+      · rcases hbc with h' | ⟨rfl, h'⟩
+        · exact Or.inl h'
+        · exact Or.inr ⟨rfl, rowKeyLe_trans h h'⟩
+
+theorem rowKeyLe_total : ∀ a b : List Int, RowKeyLe a b ∨ RowKeyLe b a
+  | [], _ => Or.inl trivial
+  | _ :: _, [] => Or.inr trivial
+  | a :: as, b :: bs => by
+      by_cases h : a < b
+      · exact Or.inl (Or.inl h)
+      · by_cases he : a = b
+        · subst b
+          rcases rowKeyLe_total as bs with h' | h'
+          · exact Or.inl (Or.inr ⟨rfl, h'⟩)
+          · exact Or.inr (Or.inr ⟨rfl, h'⟩)
+        · exact Or.inr (Or.inl (by omega))
+
 /-- 隐藏层行键按非降序排列；这是 normalize 的行序规范形目标。 -/
 def SortedRowKeys (l : Layer) : Prop :=
-  ∀ r, r + 1 < l.rows → rowKey l r ≤ rowKey l (r + 1)
+  ∀ r, r + 1 < l.rows → RowKeyLe (rowKey l r) (rowKey l (r + 1))
 
 /-- 需要整行取反的行号表：首个非零为 `False` 的行。 -/
 def negateRows (l : Layer) : List Nat :=

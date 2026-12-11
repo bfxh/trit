@@ -42,6 +42,7 @@ import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeRuleSafe
+import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
