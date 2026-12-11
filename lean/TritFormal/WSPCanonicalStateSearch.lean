@@ -21,10 +21,16 @@ trit-formal / WSPCanonicalStateSearch.lean
   不会被剪空；
 - `exists_layerPath_not_lt`：非最小分支可被某条保留路径严格击败；
 - `exists_layerPath_global_min`：并列最小键通向不同子状态时，在保留子树中再取
-  一次最小，就得到不被任何完整路径严格击败的保留路径。
+  一次最小，就得到不被任何完整路径严格击败的保留路径；
+- `LayerShaped` / `StateShaped`：单层与层栈的形状不变量；
+- `Layer.swapColsAtAdj_shaped` / `applyColSwaps_shaped` / `applyColNegs_shaped` /
+  `candidateLayer_shaped` / `candidateNextLayer_shaped`：候选与原语都保住形状；
+- `layerBranches_shaped` / `live_layerBranches`：`layerBranches` 的每个子状态都
+  保持形状，且层数足够时是活的；
+- `layerBranches_exists_global_min`：真实层栈上“保留子树中存在全局最小路径”的
+  实例。
 
-剩余边界：`Live`、每步分支键等长、所有完整路径整键等长这三个前提尚未由真实层的
-形状不变量自动推出；`Net` 的 `dedup`、`stats`、累计预算也不在这个模型内。
+剩余边界：`Net` 的 `dedup`、`stats`、累计预算仍不在这个模型里。
 -/
 
 import TritFormal.WSPCanonicalLayerSearch
@@ -210,27 +216,30 @@ theorem live_layerPathsFrom {step : σ → List (List Int × σ)}
       rw [hnil] at hmem
       simp at hmem
 
-/-- **非最小分支可被某个保留路径严格击败**：只要每步分支键等长，`pathsFrom` 中
-    任一条完整路径都被某条 `layerPathsFrom` 的路径严格更小，或至少不被它更大。
-    这是“丢弃非 argmin 分支不丢全局最小”的逐分支根据。 -/
+/-- **非最小分支可被某个保留路径严格击败**：只要当前状态满足不变量 `Inv`、分支
+    转移保住 `Inv`、且 `Inv` 状态的分支键等长，`pathsFrom` 中任一条完整路径都被
+    某条 `layerPathsFrom` 的路径严格更小，或至少不被它更大。这是“丢弃非 argmin
+    分支不丢全局最小”的逐分支根据。 -/
 theorem exists_layerPath_not_lt {step : σ → List (List Int × σ)}
-    {finish : σ → List Int} :
+    {finish : σ → List Int} {Inv : σ → Prop} :
     ∀ {n : Nat} {s : σ} {alt : List (List Int)},
+      Inv s →
+      (∀ t, Inv t → ∀ c ∈ step t, Inv c.2) →
       Live step n s →
-      (∀ t, ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length) →
+      (∀ t, Inv t → ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length) →
       alt ∈ pathsFrom step finish n s →
       ∃ p ∈ layerPathsFrom step finish n s,
         ¬ KeyLt (concatKeys alt) (concatKeys p) := by
   intro n
   induction n with
   | zero =>
-      intro s alt _ _ halt
+      intro s alt _ _ _ _ halt
       simp [pathsFrom] at halt
       subst halt
       exact ⟨[finish s], by simp [layerPathsFrom],
         fun h => KeyLt.asymm h h⟩
   | succ n ih =>
-      intro s alt hlive huni halt
+      intro s alt hinv hpres hlive huni halt
       rw [mem_pathsFrom_succ] at halt
       obtain ⟨c, hc, q, hq, rfl⟩ := halt
       obtain ⟨hne, hrec⟩ := hlive
@@ -248,7 +257,7 @@ theorem exists_layerPath_not_lt {step : σ → List (List Int × σ)}
       by_cases hcmin : c.1 = m
       · have hcmem : c ∈ minBranches step s :=
           (mem_minBranches_of (step := step) hm).mpr ⟨hc, hcmin⟩
-        obtain ⟨p, hp, hnot⟩ := ih (hrec c hc) huni hq
+        obtain ⟨p, hp, hnot⟩ := ih (hpres s hinv c hc) hpres (hrec c hc) huni hq
         refine ⟨c.1 :: p, mem_layerPathsFrom_succ.mpr ⟨c, hcmem, p, hp, rfl⟩, ?_⟩
         intro hlt
         have htail : KeyLt (concatKeys q) (concatKeys p) := by
@@ -259,7 +268,7 @@ theorem exists_layerPath_not_lt {step : σ → List (List Int × σ)}
       · have hbc : b.1 ≠ c.1 := by
           rw [hbm]
           exact fun h => hcmin h.symm
-        have hlen : b.1.length = c.1.length := huni s b hb c hc
+        have hlen : b.1.length = c.1.length := huni s hinv b hb c hc
         have hlt_bc : KeyLt b.1 c.1 := by
           rcases KeyLt.trichotomy (b := c.1) (a := b.1) hlen with h | h | h
           · exact h
@@ -274,15 +283,16 @@ theorem exists_layerPath_not_lt {step : σ → List (List Int × σ)}
           simpa [concatKeys] using h'
         exact fun hcontra => KeyLt.asymm hlt hcontra
 
-/-- **状态依赖并列分支的全局最小**：在“每步分支键等长、所有完整路径的整键等长”
-    的前提下，`layerPathsFrom` 中存在一条路径，它不被 `pathsFrom` 中任何完整路径
-    严格击败。并列最小键通向不同子状态时，只需要在保留子树中再取一次最小。 -/
+/-- **状态依赖并列分支的全局最小**：在“不变量 `Inv` 被分支转移保住、且 `Inv`
+    状态的分支键等长”的前提下，`layerPathsFrom` 中存在一条路径，它不被
+    `pathsFrom` 中任何完整路径严格击败。并列最小键通向不同子状态时，只需要在
+    保留子树中再取一次最小。 -/
 theorem exists_layerPath_global_min {step : σ → List (List Int × σ)}
-    {finish : σ → List Int} {n : Nat} {s : σ}
+    {finish : σ → List Int} {Inv : σ → Prop} {n : Nat} {s : σ}
+    (hinv : Inv s)
+    (hpres : ∀ t, Inv t → ∀ c ∈ step t, Inv c.2)
     (hlive : Live step n s)
-    (huni : ∀ t, ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length)
-    (hval : ∀ p ∈ pathsFrom step finish n s, ∀ q ∈ pathsFrom step finish n s,
-      (concatKeys p).length = (concatKeys q).length) :
+    (huni : ∀ t, Inv t → ∀ c ∈ step t, ∀ c' ∈ step t, c.1.length = c'.1.length) :
     ∃ p ∈ layerPathsFrom step finish n s,
       ∀ alt ∈ pathsFrom step finish n s,
         ¬ KeyLt (concatKeys alt) (concatKeys p) := by
@@ -302,15 +312,12 @@ theorem exists_layerPath_global_min {step : σ → List (List Int × σ)}
   rcases List.mem_map.mp hmem with ⟨p0, hp0, hp0m⟩
   refine ⟨p0, hp0, ?_⟩
   intro alt halt hlt
-  obtain ⟨p1, hp1, hnot1⟩ := exists_layerPath_not_lt hlive huni halt
+  obtain ⟨p1, hp1, hnot1⟩ := exists_layerPath_not_lt hinv hpres hlive huni halt
   have hmin1 : ¬ KeyLt (concatKeys p1) (concatKeys p0) := by
     have hlow := keyMin?_isLowerBound hm (concatKeys p1)
       (List.mem_map.mpr ⟨p1, hp1, rfl⟩)
     simpa [← hp0m] using hlow
-  have hlen01 : (concatKeys p0).length = (concatKeys p1).length :=
-    hval p0 (layerPathsFrom_subset_paths n s p0 hp0)
-      p1 (layerPathsFrom_subset_paths n s p1 hp1)
-  rcases KeyLt.trichotomy (b := concatKeys p1) (a := concatKeys p0) hlen01 with
+  rcases KeyLt.trichotomy_total (concatKeys p0) (concatKeys p1) with
     h01 | heq | h10
   · exact hnot1 (KeyLt.trans hlt h01)
   · exact hnot1 (by rw [heq] at hlt; exact hlt)
@@ -358,8 +365,179 @@ theorem layerBranches_uniform_of_shape {l L1 : Layer} {post : List Layer}
   exact (candidateKeys_equal_length l hw hb hrow c.1 hc_key).trans
     (candidateKeys_equal_length l hw hb hrow c'.1 hc'_key).symm
 
+/-! ## 形状不变量：把 `Live` 与分支键等长从真实层形状推出来 -/
+
+/-- 单层形状：权重行数、偏置行数都等于 `rows`，每行宽度等于 `cols`。 -/
+def LayerShaped (l : Layer) : Prop :=
+  l.w.length = l.rows ∧ l.b.length = l.rows ∧
+    ∀ row ∈ l.w, row.length = l.cols
+
+/-- 整个层栈的形状：每一层都形状合法。 -/
+def StateShaped (L : List Layer) : Prop := ∀ l ∈ L, LayerShaped l
+
+/-- 列换位保住层形状。 -/
+theorem Layer.swapColsAtAdj_shaped (l : Layer) (i : Nat) :
+    LayerShaped l → LayerShaped (l.swapColsAtAdj i) := by
+  rintro ⟨hw, hb, hrow⟩
+  refine ⟨?_, ?_, ?_⟩
+  · show (l.w.map (fun row => swapTwoAt i row)).length = l.rows
+    simp [hw]
+  · exact hb
+  · intro row hmem
+    simp only [Layer.swapColsAtAdj, List.mem_map] at hmem
+    obtain ⟨r, hr, rfl⟩ := hmem
+    rw [swapTwoAt_length]
+    exact hrow r hr
+
+/-- 列取反保住层形状。 -/
+theorem Layer.negateColAt_shaped (l : Layer) (i : Nat) :
+    LayerShaped l → LayerShaped (l.negateColAt i) := by
+  rintro ⟨hw, hb, hrow⟩
+  refine ⟨?_, ?_, ?_⟩
+  · show (l.w.map (fun row => row.set i ((row.getD i .Unknown).neg))).length = l.rows
+    simp [hw]
+  · exact hb
+  · intro row hmem
+    simp only [Layer.negateColAt, List.mem_map] at hmem
+    obtain ⟨r, hr, rfl⟩ := hmem
+    rw [List.length_set]
+    exact hrow r hr
+
+/-- 整串列换位保住层形状。 -/
+theorem Layer.applyColSwaps_shaped (l : Layer) :
+    ∀ idxs : List Nat, LayerShaped l → LayerShaped (l.applyColSwaps idxs)
+  | [], h => h
+  | i :: is, h =>
+      Layer.applyColSwaps_shaped (l.swapColsAtAdj i) is
+        (Layer.swapColsAtAdj_shaped l i h)
+
+/-- 整串列取反保住层形状。 -/
+theorem Layer.applyColNegs_shaped (l : Layer) :
+    ∀ idxs : List Nat, LayerShaped l → LayerShaped (l.applyColNegs idxs)
+  | [], h => h
+  | i :: is, h =>
+      Layer.applyColNegs_shaped (l.negateColAt i) is
+        (Layer.negateColAt_shaped l i h)
+
+/-- 候选层保住层形状。 -/
+theorem candidateLayer_shaped {l : Layer} {i : Nat}
+    (hi : i < candidateCount l) (h : LayerShaped l) :
+    LayerShaped (candidateLayer l i) := by
+  rcases h with ⟨hw, hb, hrow⟩
+  refine ⟨?_, ?_, ?_⟩
+  · exact signedLayer_w_length l
+      (fun r => (candidatePerm l.rows i).getD r 0)
+      (fun r => (candidateSigns l.rows i).getD r false)
+  · exact signedLayer_b_length l
+      (fun r => (candidatePerm l.rows i).getD r 0)
+      (fun r => (candidateSigns l.rows i).getD r false)
+  · intro row hmem
+    have hp : ∀ r < l.rows, (candidatePerm l.rows i).getD r 0 < l.w.length := by
+      intro r hr
+      have hlt := candidatePerm_lt (by simpa [candidateCount] using hi) hr
+      simpa [hw] using hlt
+    have hrow' := signedLayer_row_length
+      (p := fun r => (candidatePerm l.rows i).getD r 0)
+      (signs := fun r => (candidateSigns l.rows i).getD r false) hp hrow row hmem
+    exact hrow'
+
+/-- 下一层的列动作保住层形状。 -/
+theorem candidateNextLayer_shaped {l L1 : Layer} {i : Nat}
+    (h : LayerShaped L1) : LayerShaped (candidateNextLayer L1 l i) := by
+  unfold candidateNextLayer
+  exact Layer.applyColNegs_shaped _ _
+    (Layer.applyColSwaps_shaped _ _ h)
+
+/-- `layerBranches` 的每个子状态都保住层栈形状。 -/
+theorem layerBranches_shaped {l L1 : Layer} {post : List Layer}
+    (h : StateShaped (l :: L1 :: post)) {c : List Int × List Layer}
+    (hc : c ∈ layerBranches (l :: L1 :: post)) : StateShaped c.2 := by
+  obtain ⟨k, s'⟩ := c
+  simp only [layerBranches, List.mem_map] at hc
+  obtain ⟨i, hi, hceq⟩ := hc
+  cases hceq
+  intro x hx
+  simp only [List.mem_cons] at hx
+  rcases hx with rfl | rfl | hx
+  · exact candidateLayer_shaped (List.mem_range.mp hi) (h l (by simp))
+  · exact candidateNextLayer_shaped (l := l) (L1 := L1) (i := i) (h L1 (by simp))
+  · exact h x (by simp [hx])
+
+/-- **形状合法且有足够层数时，`layerBranches` 是活的**。 -/
+theorem live_layerBranches : ∀ (n : Nat) (L : List Layer),
+    n + 1 ≤ L.length → StateShaped L → Live layerBranches n L := by
+  intro n
+  induction n with
+  | zero => intro L _ _; exact trivial
+  | succ n ih =>
+      intro L hlen hshape
+      cases L with
+      | nil => simp at hlen
+      | cons l rest =>
+          cases rest with
+          | nil => simp at hlen
+          | cons L1 post =>
+              have hne : layerBranches (l :: L1 :: post) ≠ [] := by
+                intro hnil
+                have hlen0 : (List.range (candidateCount l)).length = 0 := by
+                  simpa [layerBranches] using congrArg List.length hnil
+                rw [List.length_range] at hlen0
+                have hpos : 0 < candidateCount l := by
+                  unfold candidateCount
+                  exact Nat.mul_pos (GaugeIndex.fact_pos l.rows) (Nat.two_pow_pos l.rows)
+                omega
+              refine ⟨hne, ?_⟩
+              intro c hc
+              obtain ⟨k, s'⟩ := c
+              simp only [layerBranches, List.mem_map] at hc
+              obtain ⟨i, hi, hceq⟩ := hc
+              cases hceq
+              apply ih
+              · have hpost : n ≤ post.length := by simpa using hlen
+                show n + 1 ≤ (candidateLayer l i :: candidateNextLayer L1 l i :: post).length
+                simp only [List.length_cons]
+                omega
+              · exact layerBranches_shaped hshape (by
+                  simp only [layerBranches, List.mem_map]
+                  exact ⟨i, hi, rfl⟩)
+
+/-- **真实层栈的全局最小证书**：层栈形状合法、层数不少于 `n+1` 时，
+    `layerPathsFrom` 中存在一条路径，不被 `pathsFrom` 中任何完整路径严格击败。
+    这是 `exists_layerPath_global_min` 在 `candidateLayer` / `candidateNextLayer`
+    上的实例。 -/
+theorem layerBranches_exists_global_min {n : Nat} {L : List Layer}
+    (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
+    ∃ p ∈ layerPathsFrom layerBranches layerFinish n L,
+      ∀ alt ∈ pathsFrom layerBranches layerFinish n L,
+        ¬ KeyLt (concatKeys alt) (concatKeys p) := by
+  apply exists_layerPath_global_min (Inv := StateShaped)
+  · exact hshape
+  · intro t ht c hc
+    cases t with
+    | nil => simp [layerBranches] at hc
+    | cons l rest =>
+        cases rest with
+        | nil => simp [layerBranches] at hc
+        | cons L1 post => exact layerBranches_shaped ht hc
+  · exact live_layerBranches n L hlen hshape
+  · intro t ht c hc c' hc'
+    cases t with
+    | nil => simp [layerBranches] at hc
+    | cons l rest =>
+        cases rest with
+        | nil => simp [layerBranches] at hc
+        | cons L1 post =>
+            exact layerBranches_uniform_of_shape (l := l) (L1 := L1) (post := post)
+              (ht l (by simp)).1 (ht l (by simp)).2.1 (ht l (by simp)).2.2 c hc c' hc'
+
 end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+
+
+
+
+
 

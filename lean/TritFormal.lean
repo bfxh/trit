@@ -339,10 +339,13 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `layerBranches_uniform_of_shape` 在层形状合法时证各分支键等长。
 `Live` / `live_paths` / `live_layerPathsFrom` 证每步都有分支时两条路径表不会被剪空；
 `exists_layerPath_not_lt` 证任一条完整路径都被某条保留路径严格更小，或至少不被它
-更大；`exists_layerPath_global_min` 在分支键等长、完整路径整键等长时，把
-“并列最小键通向不同子状态”的缺口补上：在保留子树中再取一次最小，就得到不被任何
-完整路径严格击败的保留路径。三个前提尚未由真实形状不变量自动推出。主定理为
-`[propext, Quot.sound]`，无 `Classical.choice`。
+更大；`exists_layerPath_global_min` 在不变量保住分支、且不变量状态的分支键等长时，
+把“并列最小键通向不同子状态”的缺口补上：在保留子树中再取一次最小，就得到不被任何
+完整路径严格击败的保留路径。`LayerShaped` / `StateShaped` 把形状写成不变量，
+`candidateLayer_shaped` / `candidateNextLayer_shaped` 证候选与列动作都保住它，
+`live_layerBranches` 证层数足够时状态机是活的，`layerBranches_exists_global_min`
+给出真实层栈上的全局最小实例。`KeyLt.trichotomy_total` 提供无长度前提的三分。
+主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

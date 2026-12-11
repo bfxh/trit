@@ -15,10 +15,12 @@ trit-formal / WSPCanonicalKey.lean
   保留（过滤不能只留一个）；
 - `layerKey` / `layerKey_length_eq`：真实 `Layer` 的层键骨架与“同形状等长”前提；
 - `KeyLengthShape` 与 `Layer.swapRowsAdj_keyShape` / `Layer.swapRowsAtAdj_keyShape` /
-  `Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape`：**行置换与取反确实保住
-  层键长度**——等长前提不再是外部假设，而是本文件内的定理；
-- `KeyLt.asymm` / `KeyLt.trans` / `KeyLt.trichotomy`：严格序不可逆、可传递；等长时
-  更小 / 相等 / 更大三分；
+  `Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape` /
+  `Layer.swapColsAtAdj_keyShape`：**行/列置换与取反确实保住层键长度**——等长前提
+  不再是外部假设，而是本文件内的定理；
+- `KeyLt.asymm` / `KeyLt.trans` / `KeyLt.trichotomy` / `KeyLt.trichotomy_total`：
+  严格序不可逆、可传递；等长时更小 / 相等 / 更大三分，无长度前提版本供状态依赖
+  搜索取最小使用；
 - `exists_argmin`：非空、等长的候选键表里必存在一个不被任何键严格击败的 argmin，
   `searchOk_singleton` 用它把“本层 argmin”从假设变成可构造——过滤不会剪空一层；
 - `levelwise_argmin_not_beaten`：把单步过滤抬到**整条 DFS 链**——只要每层取到该层
@@ -183,6 +185,24 @@ theorem KeyLt.trichotomy {b : List Int} :
             · have hgt : y < x := by omega
               exact Or.inr (Or.inr (KeyLt.head hgt))
 
+/-- **无长度前提的三分**：任意两条键必居“更小 / 相等 / 更大”之一。`trichotomy`
+    要求等长；状态依赖搜索里不同路径的整键长度未必相同，取最小需要这个版本。 -/
+theorem KeyLt.trichotomy_total : ∀ a b : List Int, KeyLt a b ∨ a = b ∨ KeyLt b a
+  | [], [] => Or.inr (Or.inl rfl)
+  | [], _ :: _ => Or.inl KeyLt.nil
+  | _ :: _, [] => Or.inr (Or.inr KeyLt.nil)
+  | x :: as, y :: bs => by
+      by_cases hlt : x < y
+      · exact Or.inl (KeyLt.head hlt)
+      · by_cases heq : x = y
+        · rw [heq]
+          rcases KeyLt.trichotomy_total as bs with h | h | h
+          · exact Or.inl (KeyLt.tail h)
+          · exact Or.inr (Or.inl (by rw [h]))
+          · exact Or.inr (Or.inr (KeyLt.tail h))
+        · have hgt : y < x := by omega
+          exact Or.inr (Or.inr (KeyLt.head hgt))
+
 /-- 等长前提不能去掉：`[0]` 是 `[0, -1]` 的前缀（严格更小），但拼上 `[5]` 与 `[]`
 之后反而更大。层键长度随形状变化时，“更大的层键可以丢掉”就不成立。 -/
 theorem equal_length_is_necessary :
@@ -309,6 +329,15 @@ theorem Layer.negateColAt_keyShape (l : Layer) (i : Nat) :
   · show (l.w.map List.length).sum =
       (((l.w.map (fun row => row.set i ((row.getD i .Unknown).neg))).map List.length).sum)
     simp only [List.map_map, Function.comp_def, List.length_set]
+  · exact rfl
+
+/-- 列换位保住层键长度不变量：每行只交换两个位置，行长度不变。 -/
+theorem Layer.swapColsAtAdj_keyShape (l : Layer) (i : Nat) :
+    KeyLengthShape l (l.swapColsAtAdj i) := by
+  constructor
+  · show (l.w.map List.length).sum =
+      ((l.w.map (fun row => swapTwoAt i row)).map List.length).sum
+    simp only [List.map_map, Function.comp_def, swapTwoAt_length]
   · exact rfl
 
 /-! ## 3. 层键骨架与等长前提 -/
