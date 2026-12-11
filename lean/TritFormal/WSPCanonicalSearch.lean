@@ -21,11 +21,19 @@ Rust `canonicalize` 的 `search` 是一个带 incumbent 的深度优先搜索：
 - `visit_some`：已经有一个 incumbent 时，`visit` 一定返回某个 incumbent，不会
   静默返回 `none`；
 - `visit_none_mem` / `visit_none_no_beat`：从空 incumbent 出发，若返回 `b`，则
-  `b` 是树中叶子，且树中没有任何键严格小于 `b`。
+  `b` 是树中叶子，且树中没有任何键严格小于 `b`；
+- `nodes` / `stackNodes`：单棵树与待访问栈的节点总数；
+- `visitBounded fuel stack best`：累计节点预算版显式栈 DFS。每访问一个节点（包括
+  被剪掉的节点）扣一格，空栈返回当前 incumbent，预算为 0 且栈非空返回 `none`；
+- `visitBounded_eq_visitStack`：成功返回的 incumbent 与显式栈语义 `visitStack`
+  完全一致；
+- `visitBounded_result_eq_visit`：任何成功返回的有界 DFS，其结果都等于无界
+  `visit`；预算只决定是否继续，不会返回另一个键。
 
-预算不在这里：`WSPBudgetPair` 已经用 `CostTree.walk` 建模节点预算与累计扫描预算，
-并证明预算不足只能报错、成功返回的键表不变。本文件只补“剪枝不丢更优叶子”这一半。
-主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+节点预算在这里按 `nodes` 计；累计扫描预算仍由 `WSPBudgetPair` 的 `CostTree.walk`
+单独建模。本文件尚未证明“预算不少于 `nodes t` 就一定成功”（这需要把 `visit`
+的剪枝路径与 `visitBounded` 的剩余预算一起归纳），只证明“成功则结果不变、失败
+不会给出部分结果”。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
 import TritFormal.WSPGaugeChoice
@@ -179,6 +187,125 @@ theorem visit_none_no_beat {t : SearchTree} {b : List Int} (hs : Sound t)
   have hb' : b ∈ leaves t ∧ ∀ k ∈ leaves t, ¬ KeyLt k b := by
     simpa [BestSound, h] using hb
   exact hb'.2
+
+/-- 显式栈上的访问结果：按栈序依次调用 `visit`；空栈返回当前 incumbent。 -/
+def visitStack : List SearchTree → Option (List Int) → Option (List Int)
+  | [], best => best
+  | t :: rest, best => visitStack rest (visit t best)
+
+/-- 树的节点数：每个 `leaf` / `node` 都算一个被访问节点。 -/
+def nodes : SearchTree → Nat
+  | .leaf _ => 1
+  | .node _ l r => 1 + nodes l + nodes r
+
+/-- 栈上待访问树的节点总数。 -/
+def stackNodes : List SearchTree → Nat
+  | [] => 0
+  | t :: rest => nodes t + stackNodes rest
+
+/-- 带累计节点预算的显式栈 DFS：每访问一个节点（包括因 incumbent 下界而剪掉的
+    节点）消耗一格预算；空栈直接返回当前 incumbent；预算为 0 且栈非空时返回
+    `none`。返回值同时给出剩余预算，便于逐节点对账。 -/
+def visitBounded : Nat → List SearchTree → Option (List Int) →
+    Option (Nat × Option (List Int))
+  | fuel, [], best => some (fuel, best)
+  | 0, _ :: _, _ => none
+  | n + 1, t :: rest, best =>
+      match t with
+      | .leaf k =>
+          match best with
+          | none => visitBounded n rest (some k)
+          | some b =>
+              if keyLtBool k b then visitBounded n rest (some k)
+              else visitBounded n rest (some b)
+      | .node lower l r =>
+          if (match best with | some b => keyLtBool b lower | none => false) then
+            visitBounded n rest best
+          else
+            visitBounded n (l :: r :: rest) best
+
+/-- 有界 DFS 的成功结果与显式栈语义 `visitStack` 完全一致；预算只决定是否继续，
+    不改变已走路径上的 incumbent。 -/
+theorem visitBounded_eq_visitStack :
+    ∀ (fuel : Nat) (stack : List SearchTree) (best : Option (List Int))
+      (n : Nat) (b : Option (List Int)),
+      visitBounded fuel stack best = some (n, b) → b = visitStack stack best := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro stack best n b h
+      cases stack with
+      | nil =>
+          rw [visitBounded.eq_1] at h
+          simp only [Option.some.injEq, Prod.mk.injEq] at h
+          rcases h with ⟨_, rfl⟩
+          rfl
+      | cons t rest => rw [visitBounded.eq_2] at h; simp at h
+  | succ fuel ih =>
+      intro stack best n b h
+      cases stack with
+      | nil =>
+          rw [visitBounded.eq_1] at h
+          simp only [Option.some.injEq, Prod.mk.injEq] at h
+          rcases h with ⟨_, rfl⟩
+          rfl
+      | cons t rest =>
+          cases t with
+          | leaf k =>
+              cases best with
+              | none =>
+                  rw [visitBounded.eq_3] at h
+                  exact ih rest (some k) n b h
+              | some b0 =>
+                  by_cases hlt : keyLtBool k b0 = true
+                  · rw [visitBounded.eq_4, ite_eq_left hlt] at h
+                    have hstep : visitStack (leaf k :: rest) (some b0) =
+                        visitStack rest (some k) := by
+                      simp [visitStack, visit, hlt]
+                    rw [hstep]
+                    exact ih rest (some k) n b h
+                  · rw [visitBounded.eq_4, ite_eq_right hlt] at h
+                    have hstep : visitStack (leaf k :: rest) (some b0) =
+                        visitStack rest (some b0) := by
+                      simp [visitStack, visit, hlt]
+                    rw [hstep]
+                    exact ih rest (some b0) n b h
+          | node lower l r =>
+              cases best with
+              | none =>
+                  rw [visitBounded.eq_6] at h
+                  simp only [ite_eq_right (by decide : ¬ (false = true))] at h
+                  have hstep : visitStack (node lower l r :: rest) none =
+                      visitStack (l :: r :: rest) none := by
+                    simp [visitStack, visit]
+                  rw [hstep]
+                  exact ih (l :: r :: rest) none n b h
+              | some b0 =>
+                  by_cases hprune : keyLtBool b0 lower = true
+                  · rw [visitBounded.eq_5, ite_eq_left hprune] at h
+                    have hstep : visitStack (node lower l r :: rest) (some b0) =
+                        visitStack rest (some b0) := by
+                      simp [visitStack, visit, hprune]
+                    rw [hstep]
+                    exact ih rest (some b0) n b h
+                  · rw [visitBounded.eq_5, ite_eq_right hprune] at h
+                    have hfalse : keyLtBool b0 lower = false := by
+                      by_cases hh : keyLtBool b0 lower = true
+                      · exact absurd hh hprune
+                      · simpa using hh
+                    have hstep : visitStack (node lower l r :: rest) (some b0) =
+                        visitStack (l :: r :: rest) (some b0) := by
+                      simp [visitStack, visit, hfalse]
+                    rw [hstep]
+                    exact ih (l :: r :: rest) (some b0) n b h
+
+/-- **节点预算不改变结果**：任何成功返回的有界 DFS，其结果都等于无界 `visit`。
+    预算不足时只会返回 `none`，不会返回“另一个更好的网”或部分结果。 -/
+theorem visitBounded_result_eq_visit {fuel : Nat} {t : SearchTree}
+    {best : Option (List Int)} {n : Nat} {b : Option (List Int)}
+    (h : visitBounded fuel [t] best = some (n, b)) : b = visit t best := by
+  have h' := visitBounded_eq_visitStack fuel [t] best n b h
+  simpa [visitStack] using h'
 
 end SearchTree
 end GaugeSearch
