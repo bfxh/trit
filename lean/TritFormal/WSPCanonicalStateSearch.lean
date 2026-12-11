@@ -29,9 +29,14 @@ trit-formal / WSPCanonicalStateSearch.lean
 - `layerBranches_shaped` / `layerBranches_child_shaped` / `live_layerBranches`：
   `layerBranches` 的每个子状态都保持形状，且层数足够时是活的；
 - `layerBranches_exists_global_min` / `layerBranches_min_eq`：真实层栈上“保留子树
-  中存在全局最小路径”与“best 值等于全枚举最小键”的实例。
+  中存在全局最小路径”与“best 值等于全枚举最小键”的实例；
+- `removePair` / `dedupBranches`：按 `(分支键, 子状态键)` 的兄弟去重，保留第一次
+  出现；`exists_mem_dedupBranches`：被去掉的分支都有同键保留分支；
+- `dedupPathsFrom` / `exists_dedupPath_value_eq` /
+  `keyMin?_dedupPaths_eq_layerPaths`：同余前提下去重不改变最小键。
 
-剩余边界：`Net` 的 `dedup`、`stats`、累计预算仍不在这个模型里。
+剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
+自由前提（`hcong`）。`Net` 的 `stats` 与累计预算仍不在这个模型里。
 -/
 
 import TritFormal.WSPCanonicalLayerSearch
@@ -370,6 +375,242 @@ theorem keyMin?_layerPaths_eq_keyMin?_paths {step : σ → List (List Int × σ)
     · exact absurd h hanti2
   rw [hmK, hmA, heq]
 
+/-! ## 兄弟去重：按 `(分支键, 子状态键)` 保留第一次出现 -/
+
+/-- 从分支表里删掉全部与 `p` 相同的 `(分支键, 子状态键)`。 -/
+def removePair (key : σ → List Int) (p : List Int × List Int) :
+    List (List Int × σ) → List (List Int × σ)
+  | [] => []
+  | b :: rest =>
+      if (b.1, key b.2) = p then removePair key p rest
+      else b :: removePair key p rest
+
+/-- 删除不会增加长度。 -/
+theorem removePair_length_le (key : σ → List Int) (p : List Int × List Int) :
+    ∀ bs : List (List Int × σ), (removePair key p bs).length ≤ bs.length
+  | [] => Nat.le_refl _
+  | b :: rest => by
+      by_cases h : (b.1, key b.2) = p
+      · simp [removePair, h]
+        exact Nat.le_succ_of_le (removePair_length_le key p rest)
+      · simp [removePair, h]
+        exact removePair_length_le key p rest
+
+/-- `removePair` 的成员刻画。 -/
+theorem mem_removePair {key : σ → List Int} {p : List Int × List Int} :
+    ∀ {bs : List (List Int × σ)} {b},
+      b ∈ removePair key p bs ↔ b ∈ bs ∧ (b.1, key b.2) ≠ p
+  | [], b => by simp [removePair]
+  | b0 :: rest, b => by
+      by_cases h : (b0.1, key b0.2) = p
+      · simp only [removePair, h, ite_true]
+        rw [mem_removePair (bs := rest)]
+        constructor
+        · intro hb
+          exact ⟨List.mem_cons_of_mem _ hb.1, hb.2⟩
+        · intro hb
+          rcases List.mem_cons.mp hb.1 with heq | hrest
+          · subst heq
+            exact absurd h hb.2
+          · exact ⟨hrest, hb.2⟩
+      · simp only [removePair, h, ite_false]
+        constructor
+        · intro hb
+          rcases List.mem_cons.mp hb with heq | hrest
+          · exact ⟨List.mem_cons.mpr (Or.inl heq), by rw [heq]; exact h⟩
+          · have hrec := mem_removePair.mp hrest
+            exact ⟨List.mem_cons.mpr (Or.inr hrec.1), hrec.2⟩
+        · intro hb
+          rcases hb with ⟨hcons, hp⟩
+          rcases List.mem_cons.mp hcons with heq | hrest
+          · subst b
+            exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (mem_removePair.mpr ⟨hrest, hp⟩)
+
+/-- 同一节点内的兄弟去重：按 `(分支键, 子状态键)` 保留第一次出现的分支。
+    Rust `search` 用 `net_key` 做同样的事；`net_key` 包含本层键，所以这个键比
+    Rust 的更粗，丢掉的分支只会更少。 -/
+def dedupBranches (key : σ → List Int) (bs : List (List Int × σ)) :
+    List (List Int × σ) :=
+  match bs with
+  | [] => []
+  | b :: rest =>
+      b :: dedupBranches key (removePair key (b.1, key b.2) rest)
+termination_by bs.length
+decreasing_by
+  simp
+  have := removePair_length_le key (b.1, key b.2) rest
+  omega
+
+/-- 去重只删分支，不造新分支。 -/
+theorem dedupBranches_subset {key : σ → List Int}
+    (bs : List (List Int × σ)) :
+    ∀ {b}, b ∈ dedupBranches key bs → b ∈ bs := by
+  match bs with
+  | [] => intro b hb; simp [dedupBranches] at hb
+  | b0 :: rest =>
+      intro b hb
+      rw [dedupBranches] at hb
+      simp only [List.mem_cons] at hb
+      rcases hb with rfl | hb
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _
+          ((mem_removePair.mp
+            (dedupBranches_subset (removePair key (b0.1, key b0.2) rest) hb)).1)
+termination_by bs.length
+decreasing_by
+  simp
+  have := removePair_length_le key (b0.1, key b0.2) rest
+  omega
+
+/-- 每个被去掉的分支都有一个保留下来的分支，分支键与子状态键都相同。 -/
+theorem exists_mem_dedupBranches {key : σ → List Int}
+    (bs : List (List Int × σ)) :
+    ∀ {b}, b ∈ bs →
+      ∃ b' ∈ dedupBranches key bs, b'.1 = b.1 ∧ key b'.2 = key b.2 := by
+  match bs with
+  | [] => intro b hb; simp at hb
+  | b0 :: rest =>
+      intro b hb
+      by_cases hsame : (b.1, key b.2) = (b0.1, key b0.2)
+      · refine ⟨b0, ?_, (congrArg Prod.fst hsame).symm,
+          (congrArg Prod.snd hsame).symm⟩
+        rw [dedupBranches]
+        exact List.mem_cons_self
+      · have hb' : b ∈ removePair key (b0.1, key b0.2) rest := by
+          have hmem : b ∈ rest := by
+            rcases List.mem_cons.mp hb with rfl | hmem
+            · exact absurd rfl hsame
+            · exact hmem
+          exact mem_removePair.mpr ⟨hmem, hsame⟩
+        obtain ⟨b', hb'mem, hbr, hkey⟩ :=
+          exists_mem_dedupBranches (removePair key (b0.1, key b0.2) rest) hb'
+        refine ⟨b', ?_, hbr, hkey⟩
+        rw [dedupBranches]
+        exact List.mem_cons_of_mem _ hb'mem
+termination_by bs.length
+decreasing_by
+  simp
+  have := removePair_length_le key (b0.1, key b0.2) rest
+  omega
+/-- 每步只走去重后的 `minBranches` 的路径。 -/
+def dedupPathsFrom (step : σ → List (List Int × σ)) (key : σ → List Int)
+    (finish : σ → List Int) : Nat → σ → List (List (List Int))
+  | 0, s => [[finish s]]
+  | n + 1, s =>
+      (dedupBranches key (minBranches step s)).flatMap (fun c =>
+        (dedupPathsFrom step key finish n c.2).map (fun p => c.1 :: p))
+
+/-- `dedupPathsFrom` 在 `n+1` 步的成员分解。 -/
+theorem mem_dedupPathsFrom_succ {step : σ → List (List Int × σ)}
+    {key : σ → List Int} {finish : σ → List Int} {n : Nat} {s : σ}
+    {p : List (List Int)} :
+    p ∈ dedupPathsFrom step key finish (n + 1) s ↔
+      ∃ c ∈ dedupBranches key (minBranches step s),
+        ∃ q ∈ dedupPathsFrom step key finish n c.2, p = c.1 :: q := by
+  simp only [dedupPathsFrom, List.mem_flatMap, List.mem_map]
+  constructor
+  · rintro ⟨c, hc, q, hq, rfl⟩
+    exact ⟨c, hc, q, hq, rfl⟩
+  · rintro ⟨c, hc, q, hq, rfl⟩
+    exact ⟨c, hc, q, hq, rfl⟩
+
+/-- 去重路径仍是“只走 argmin 分支”的路径。 -/
+theorem dedupPathsFrom_subset_layerPaths {step : σ → List (List Int × σ)}
+    {key : σ → List Int} {finish : σ → List Int} :
+    ∀ {n : Nat} {s : σ} {p : List (List Int)},
+      p ∈ dedupPathsFrom step key finish n s →
+        p ∈ layerPathsFrom step finish n s := by
+  intro n
+  induction n with
+  | zero =>
+      intro s p hp
+      simpa [dedupPathsFrom, layerPathsFrom] using hp
+  | succ n ih =>
+      intro s p hp
+      rw [mem_dedupPathsFrom_succ] at hp
+      obtain ⟨c, hc, q, hq, rfl⟩ := hp
+      exact mem_layerPathsFrom_succ.mpr
+        ⟨c, dedupBranches_subset (minBranches step s) hc, q, ih hq, rfl⟩
+
+/-- **去重覆盖每条保留路径的值**：若子状态键相等蕴含子树路径集合相同，则每条
+    `layerPathsFrom` 路径都有一条 `dedupPathsFrom` 路径与它整键相同。 -/
+theorem exists_dedupPath_value_eq {step : σ → List (List Int × σ)}
+    {key : σ → List Int} {finish : σ → List Int}
+    (hcong : ∀ t t', key t = key t' →
+      ∀ {m : Nat} {p : List (List Int)},
+        p ∈ layerPathsFrom step finish m t ↔
+          p ∈ layerPathsFrom step finish m t') :
+    ∀ {n : Nat} {s : σ} {p : List (List Int)},
+      p ∈ layerPathsFrom step finish n s →
+        ∃ q ∈ dedupPathsFrom step key finish n s,
+          concatKeys q = concatKeys p := by
+  intro n
+  induction n with
+  | zero =>
+      intro s p hp
+      simp [layerPathsFrom] at hp
+      subst hp
+      exact ⟨[finish s], by simp [dedupPathsFrom], rfl⟩
+  | succ n ih =>
+      intro s p hp
+      rw [mem_layerPathsFrom_succ] at hp
+      obtain ⟨c, hc, q, hq, rfl⟩ := hp
+      obtain ⟨c', hc', hbr, hkey⟩ := exists_mem_dedupBranches (minBranches step s) hc
+      have hq' : q ∈ layerPathsFrom step finish n c'.2 :=
+        (hcong c'.2 c.2 hkey).mpr hq
+      obtain ⟨q', hq'mem, hq'val⟩ := ih hq'
+      refine ⟨c'.1 :: q',
+        mem_dedupPathsFrom_succ.mpr ⟨c', hc', q', hq'mem, rfl⟩, ?_⟩
+      simp only [concatKeys, hbr, hq'val]
+
+/-- **兄弟去重不改变最小键**：在子状态键相等蕴含子树相同的同余前提下，
+    `dedupPathsFrom` 的 `keyMin?` 等于 `layerPathsFrom` 的 `keyMin?`。 -/
+theorem keyMin?_dedupPaths_eq_layerPaths {step : σ → List (List Int × σ)}
+    {key : σ → List Int} {finish : σ → List Int}
+    (hcong : ∀ t t', key t = key t' →
+      ∀ {m : Nat} {p : List (List Int)},
+        p ∈ layerPathsFrom step finish m t ↔
+          p ∈ layerPathsFrom step finish m t')
+    {n : Nat} {s : σ} (hlive : Live step n s) :
+    keyMin? ((dedupPathsFrom step key finish n s).map concatKeys)
+      = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  have hLne : layerPathsFrom step finish n s ≠ [] := live_layerPathsFrom hlive
+  obtain ⟨pL0, hpL0⟩ := List.exists_mem_of_ne_nil _ hLne
+  obtain ⟨q0, hq0, _⟩ := exists_dedupPath_value_eq hcong hpL0
+  have hDne : dedupPathsFrom step key finish n s ≠ [] := by
+    intro hnil
+    rw [hnil] at hq0
+    simp at hq0
+  have hDmap : (dedupPathsFrom step key finish n s).map concatKeys ≠ [] := by
+    cases h : dedupPathsFrom step key finish n s with
+    | nil => exact absurd h hDne
+    | cons p ps => simp
+  have hLmap : (layerPathsFrom step finish n s).map concatKeys ≠ [] := by
+    cases h : layerPathsFrom step finish n s with
+    | nil => exact absurd h hLne
+    | cons p ps => simp
+  obtain ⟨mD, hmD⟩ := keyMin?_some_of_ne_nil hDmap
+  obtain ⟨mL, hmL⟩ := keyMin?_some_of_ne_nil hLmap
+  obtain ⟨pD, hpD, hpDm⟩ := List.mem_map.mp (keyMin?_mem hmD)
+  have hanti1 : ¬ KeyLt mD mL := by
+    have hlow := keyMin?_isLowerBound hmL (concatKeys pD)
+      (List.mem_map.mpr
+        ⟨pD, dedupPathsFrom_subset_layerPaths hpD, rfl⟩)
+    simpa [hpDm] using hlow
+  obtain ⟨pL, hpL, hpLm⟩ := List.mem_map.mp (keyMin?_mem hmL)
+  obtain ⟨qD, hqD, hqDval⟩ := exists_dedupPath_value_eq hcong hpL
+  have hanti2 : ¬ KeyLt mL mD := by
+    have hlow := keyMin?_isLowerBound hmD (concatKeys qD)
+      (List.mem_map.mpr ⟨qD, hqD, rfl⟩)
+    simpa [hqDval, hpLm] using hlow
+  have heq : mD = mL := by
+    rcases KeyLt.trichotomy_total mD mL with h | h | h
+    · exact absurd h hanti1
+    · exact h
+    · exact absurd h hanti2
+  rw [hmD, hmL, heq]
+
 end Generic
 
 /-! ## 具体层表状态：`candidateKeys` + `candidateNextLayer` -/
@@ -603,6 +844,15 @@ end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+
+
+
+
+
+
+
+
 
 
 

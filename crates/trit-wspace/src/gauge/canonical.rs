@@ -296,6 +296,12 @@ fn search(
         if let Some(seen) = &mut seen {
             // `net_key` 序列化每层的全部字段，键相等即网络逐位相同；
             // 相同网络的剩余子树完全重复，只需保留第一条路径。
+            // `WSPCanonicalStateSearch.removePair` / `dedupBranches` 把这段抽成按
+            // `(分支键, 子状态键)` 保留第一次出现的兄弟去重；
+            // `exists_mem_dedupBranches` 证被去掉的分支都有同键保留分支，
+            // `keyMin?_dedupPaths_eq_layerPaths` 在“键相等 ⇒ 子树相同”的 `hcong`
+            // 下证去重不改变最小键——这里 `net_key` 的全字段序列化正是该前提的
+            // Rust 锚点。
             if !seen.insert(net_key(&transformed)) {
                 stats.deduped += 1;
                 path.truncate(path.len() - rules.len());
@@ -988,6 +994,35 @@ mod tests {
         let mut replayed = net.clone();
         canonical.rule.apply(&mut replayed).unwrap();
         assert_eq!(replayed, canonical.net);
+    }
+
+    #[test]
+    fn five_row_state_dedup_matches_exhaustive_search() {
+        // 5 行层有 3840 个候选，超过 `DEDUP_MIN_CHOICES`，兄弟去重会启用；
+        // 全零权重让同层候选落到同一个 `net_key`，因此 `deduped > 0`。
+        // 3 层共 3840 * 4 * 4 = 61440 条完整路径，`brute_force` 可穷举。
+        let net = Net::new(vec![
+            crate::net::Layer::new(5, 2, &[0; 10], &[0; 5]).unwrap(),
+            crate::net::Layer::new(2, 5, &[0; 10], &[0; 2]).unwrap(),
+            crate::net::Layer::new(2, 2, &[0; 4], &[0; 2]).unwrap(),
+        ])
+        .unwrap();
+        let mut stats = SearchStats::default();
+        let canonical = canonicalize_impl(
+            &net,
+            &mut stats,
+            MAX_CANDIDATES,
+            MAX_SEARCH_NODES,
+            MAX_SCAN_WORK,
+        )
+        .unwrap();
+        assert!(canonical.deduped > 0, "5 行全零层应触发兄弟去重");
+        let brute = brute_force(&net).unwrap();
+        assert_eq!(
+            net_key(&canonical.net),
+            net_key(&brute),
+            "兄弟去重后的 best 必须等于全枚举最小键"
+        );
     }
 
     #[test]
@@ -2154,3 +2189,4 @@ mod tests {
         }
     }
 }
+
