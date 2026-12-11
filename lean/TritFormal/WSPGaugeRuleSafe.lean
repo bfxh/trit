@@ -81,6 +81,16 @@ theorem shape_negate (l L1 : Layer) (i : Nat) (h : Shape l L1) :
     rw [List.length_set, hrows r0 hr0]
     simp [Layer.negateRowAt]
 
+/-- 单条全行换位规则在 `Shape` 下安全（不需要行下标）。 -/
+theorem swapAdjacent_safe (pre post : List Layer) (l L1 : Layer)
+    (x : List Trit) (hshape : Shape l L1) :
+    (GaugeRule.swapAdjacent pre.length).Safe ⟨pre ++ l :: L1 :: post⟩ x := by
+  rcases hshape with ⟨hw, hb, hrows⟩
+  refine ⟨pre, post, l, L1, rfl, rfl, ?_, ?_⟩
+  · rw [hw, hb]
+  · intro r hr
+    rw [hrows r hr, act_length_eq l (forwardLayers pre x) hw hb]
+
 /-- 单条 `swapAdjacentRow` 规则在 `Shape` 与 `i < l.rows` 下安全。 -/
 theorem swapRule_safe (pre post : List Layer) (l L1 : Layer) (i : Nat) (x : List Trit)
     (hshape : Shape l L1) (hi : i < l.rows) :
@@ -276,6 +286,176 @@ theorem candidateRules_apply_target_and_forward_eq
 
 /-! ## 4. normalize 规则表的安全：scale 块与结构块 -/
 
+/-- 整栈的相邻层形状：每层自身形状良好，且每一对相邻层满足 `Shape`。
+    这是递归 `normalizeRuleListRows` 安全证明需要的形状不变量。 -/
+def StackShaped : List Layer → Prop
+  | [] => True
+  | [l] => LayerShaped l
+  | l :: L1 :: rest => LayerShaped l ∧ Shape l L1 ∧ StackShaped (L1 :: rest)
+
+/-- `StackShaped` 推出逐层形状。 -/
+theorem stackShaped_stateShaped : ∀ (L : List Layer), StackShaped L → StateShaped L
+  | [], _ => by intro l hl; cases hl
+  | [l], h => by
+      intro x hx
+      simp only [List.mem_singleton] at hx
+      subst x
+      exact h
+  | l :: L1 :: rest, h => by
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact h.1
+      · exact stackShaped_stateShaped (L1 :: rest) h.2.2 x hx
+
+/-- 在任意前缀后，`StackShaped` 给出当前相邻两层 `Shape`。 -/
+theorem stackShaped_shape (pre : List Layer) {l L1 : Layer} {post : List Layer}
+    (h : StackShaped (pre ++ l :: L1 :: post)) : Shape l L1 := by
+  induction pre with
+  | nil => exact h.2.1
+  | cons p ps ih =>
+      cases ps with
+      | nil => exact h.2.2.2.1
+      | cons q qs => exact ih h.2.2
+
+/-- 左层换行后仍满足 `Shape`：行数不变，行只是换位。 -/
+theorem shape_swapRowsAtAdj_left {p l : Layer} (h : Shape p l) (i : Nat) :
+    Shape p (l.swapRowsAtAdj i) := by
+  rcases h with ⟨hw, hb, hrows⟩
+  refine ⟨hw, hb, ?_⟩
+  intro row hmem
+  have hmem' : row ∈ swapTwoAt i l.w := by
+    simpa [Layer.swapRowsAtAdj] using hmem
+  exact hrows row ((swapTwoAt_perm i l.w).mem_iff.mp hmem')
+
+/-- 左层整行取反后仍满足 `Shape`。 -/
+theorem shape_negateRowAt_left {p l : Layer} (h : Shape p l) (i : Nat) :
+    Shape p (l.negateRowAt i) := by
+  rcases h with ⟨hw, hb, hrows⟩
+  refine ⟨hw, hb, ?_⟩
+  intro row hmem
+  by_cases hi : i < l.w.length
+  · have hmem' : row ∈ l.w ∨ row = List.map Trit.neg (l.w.getD i []) :=
+      List.mem_or_eq_of_mem_set (by simpa [Layer.negateRowAt] using hmem)
+    rcases hmem' with hmem' | rfl
+    · exact hrows row hmem'
+    · rw [List.length_map]
+      have hget : (l.w.getD i []).length = p.rows := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+        exact hrows _ (List.getElem_mem hi)
+      exact hget
+  · have hset : l.w.set i (List.map Trit.neg (l.w.getD i [])) = l.w :=
+      List.set_eq_of_length_le (by omega)
+    have hmem_set : row ∈ l.w.set i (List.map Trit.neg (l.w.getD i [])) := by
+      simpa [Layer.negateRowAt] using hmem
+    rw [hset] at hmem_set
+    exact hrows row hmem_set
+
+/-- 右层列换位后仍满足 `Shape`：行长与行数都不变。 -/
+theorem shape_swapColsAtAdj_right {L1 L2 : Layer} (h : Shape L1 L2) (i : Nat) :
+    Shape (L1.swapColsAtAdj i) L2 := by
+  rcases h with ⟨hw, hb, hrows⟩
+  refine ⟨?_, ?_, ?_⟩
+  · simpa [Layer.swapColsAtAdj, CanonicalKey.swapTwoAt_length] using hw
+  · exact hb
+  · intro r hr
+    simpa [Layer.swapColsAtAdj] using hrows r hr
+
+/-- 右层列取反后仍满足 `Shape`：行长与行数都不变。 -/
+theorem shape_negateColAt_right {L1 L2 : Layer} (h : Shape L1 L2) (i : Nat) :
+    Shape (L1.negateColAt i) L2 := by
+  rcases h with ⟨hw, hb, hrows⟩
+  refine ⟨?_, ?_, ?_⟩
+  · simpa [Layer.negateColAt] using hw
+  · exact hb
+  · intro r hr
+    simpa [Layer.negateColAt] using hrows r hr
+
+/-- 当前对的后层做列换位，整栈仍 `StackShaped`。 -/
+theorem stackShaped_swapCols_head (L1 : Layer) (post : List Layer) (i : Nat)
+    (h : StackShaped (L1 :: post)) :
+    StackShaped (L1.swapColsAtAdj i :: post) := by
+  cases post with
+  | nil => exact Layer.swapColsAtAdj_shaped L1 i h
+  | cons L2 rest =>
+      exact ⟨Layer.swapColsAtAdj_shaped L1 i h.1,
+        shape_swapColsAtAdj_right h.2.1 i, h.2.2⟩
+
+/-- 当前对的后层做列取反，整栈仍 `StackShaped`。 -/
+theorem stackShaped_negateCols_head (L1 : Layer) (post : List Layer) (i : Nat)
+    (h : StackShaped (L1 :: post)) :
+    StackShaped (L1.negateColAt i :: post) := by
+  cases post with
+  | nil => exact Layer.negateColAt_shaped L1 i h
+  | cons L2 rest =>
+      exact ⟨Layer.negateColAt_shaped L1 i h.1,
+        shape_negateColAt_right h.2.1 i, h.2.2⟩
+
+/-- 当前对做行换位 + 列换位，整栈仍 `StackShaped`。 -/
+theorem stackShaped_swapHead (l L1 : Layer) (post : List Layer) (i : Nat)
+    (h : StackShaped (l :: L1 :: post)) :
+    StackShaped (l.swapRowsAtAdj i :: L1.swapColsAtAdj i :: post) :=
+  ⟨Layer.swapRowsAtAdj_shaped l i h.1, shape_swap l L1 i h.2.1,
+    stackShaped_swapCols_head L1 post i h.2.2⟩
+
+/-- 当前对做行取反 + 列取反，整栈仍 `StackShaped`。 -/
+theorem stackShaped_negateHead (l L1 : Layer) (post : List Layer) (i : Nat)
+    (h : StackShaped (l :: L1 :: post)) :
+    StackShaped (l.negateRowAt i :: L1.negateColAt i :: post) :=
+  ⟨Layer.negateRowAt_shaped l i h.1, shape_negate l L1 i h.2.1,
+    stackShaped_negateCols_head L1 post i h.2.2⟩
+
+/-- 在任意前缀处做一行换位，整栈仍 `StackShaped`。 -/
+theorem stackShaped_swapPair (pre post : List Layer) (l L1 : Layer) (i : Nat)
+    (h : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped (pre ++ l.swapRowsAtAdj i :: L1.swapColsAtAdj i :: post) := by
+  induction pre with
+  | nil => exact stackShaped_swapHead l L1 post i h
+  | cons p ps ih =>
+      cases ps with
+      | nil =>
+          exact ⟨h.1, shape_swapRowsAtAdj_left h.2.1 i,
+            stackShaped_swapHead l L1 post i h.2.2⟩
+      | cons q qs =>
+          exact ⟨h.1, h.2.1, ih h.2.2⟩
+
+/-- 在任意前缀处做一行取反，整栈仍 `StackShaped`。 -/
+theorem stackShaped_negatePair (pre post : List Layer) (l L1 : Layer) (i : Nat)
+    (h : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped (pre ++ l.negateRowAt i :: L1.negateColAt i :: post) := by
+  induction pre with
+  | nil => exact stackShaped_negateHead l L1 post i h
+  | cons p ps ih =>
+      cases ps with
+      | nil =>
+          exact ⟨h.1, shape_negateRowAt_left h.2.1 i,
+            stackShaped_negateHead l L1 post i h.2.2⟩
+      | cons q qs =>
+          exact ⟨h.1, h.2.1, ih h.2.2⟩
+
+/-- 一整段行换位保持 `StackShaped`。 -/
+theorem swapRules_stackShaped (pre post : List Layer) (l L1 : Layer) (idxs : List Nat)
+    (h : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped (idxs.foldl (fun ls i => swapAdjacentRowAt pre.length i ls)
+      (pre ++ l :: L1 :: post)) := by
+  induction idxs generalizing l L1 post with
+  | nil => exact h
+  | cons i is ih =>
+      rw [List.foldl_cons, swapAdjacentRowAt_prefix]
+      exact ih (l := l.swapRowsAtAdj i) (L1 := L1.swapColsAtAdj i) (post := post)
+        (stackShaped_swapPair pre post l L1 i h)
+
+/-- 一整段行取反保持 `StackShaped`。 -/
+theorem negRules_stackShaped (pre post : List Layer) (l L1 : Layer) (idxs : List Nat)
+    (h : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped (idxs.foldl (fun ls i => negateRowAt pre.length i ls)
+      (pre ++ l :: L1 :: post)) := by
+  induction idxs generalizing l L1 post with
+  | nil => exact h
+  | cons i is ih =>
+      rw [List.foldl_cons, negateRowAt_prefix]
+      exact ih (l := l.negateRowAt i) (L1 := L1.negateColAt i) (post := post)
+        (stackShaped_negatePair pre post l L1 i h)
+
 /-- `setScale 1` 在任何网上都安全（`Safe` 对 scale 只要求值为正）。 -/
 theorem setScaleOne_safe (n : Net) (x : List Trit) (layer row : Nat) :
     (GaugeRule.setScale layer row 1).Safe n x := by
@@ -360,7 +540,323 @@ theorem structuralRulesFor_safeL (pre post : List Layer) (l L1 : Layer)
     (swaps.map (fun row => GaugeRule.swapAdjacentRow k row))
     (pre ++ l :: L1 :: post) x hneg hswap
 
-/-- 逐行 scale 归一不改变任意输入上的前向输出。 -/
+/-- 结构规则的行下标上界（同时给出规则形状）。 -/
+def StructRuleSafeAt (rows k : Nat) (r : GaugeRule) : Prop :=
+  (∃ i, r = GaugeRule.swapAdjacentRow k i ∧ i < rows) ∨
+    (∃ i, r = GaugeRule.negateRow k i ∧ i < rows)
+
+/-- 任意只含行换位 / 行取反且有界下标的结构规则表，既整体安全又保持 `StackShaped`。 -/
+theorem structRules_safeL_stackShaped (rules : List GaugeRule)
+    (pre post : List Layer) (l L1 : Layer) (k rows : Nat) (x : List Trit)
+    (hlen : pre.length = k) (hrows : l.rows = rows)
+    (hstack : StackShaped (pre ++ l :: L1 :: post))
+    (hsafeAt : ∀ r ∈ rules, StructRuleSafeAt rows k r) :
+    RulesSafeL rules (pre ++ l :: L1 :: post) x ∧
+      StackShaped (applyRules rules
+        (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  induction rules generalizing l L1 post with
+  | nil => exact ⟨trivial, by simpa [applyRules] using hstack⟩
+  | cons r rs ih =>
+      have htailSafe : ∀ q ∈ rs, StructRuleSafeAt rows k q :=
+        fun q hq => hsafeAt q (by simp [hq])
+      rcases hsafeAt r (by simp) with ⟨i, rfl, hi⟩ | ⟨i, rfl, hi⟩
+      · have hshape : Shape l L1 := stackShaped_shape pre hstack
+        have hi' : i < l.rows := by rw [hrows]; exact hi
+        have hsafe : (GaugeRule.swapAdjacentRow k i).Safe
+            (⟨pre ++ l :: L1 :: post⟩ : Net) x := by
+          simpa [hlen] using swapRule_safe pre post l L1 i x hshape hi'
+        have hstack' : StackShaped
+            (pre ++ l.swapRowsAtAdj i :: L1.swapColsAtAdj i :: post) :=
+          stackShaped_swapPair pre post l L1 i hstack
+        have hrows' : (l.swapRowsAtAdj i).rows = rows := by
+          simpa [Layer.swapRowsAtAdj] using hrows
+        have htail := ih (l := l.swapRowsAtAdj i) (L1 := L1.swapColsAtAdj i)
+          (post := post) hrows' hstack' htailSafe
+        have hstate : swapAdjacentRowAt k i (pre ++ l :: L1 :: post) =
+            pre ++ l.swapRowsAtAdj i :: L1.swapColsAtAdj i :: post := by
+          rw [← hlen, swapAdjacentRowAt_prefix]
+        refine ⟨⟨hsafe, ?_⟩, ?_⟩
+        · change RulesSafeL rs
+            (swapAdjacentRowAt k i (pre ++ l :: L1 :: post)) x
+          rw [hstate]
+          exact htail.1
+        · change StackShaped (List.foldl (fun n r => r.apply n)
+            (⟨swapAdjacentRowAt k i (pre ++ l :: L1 :: post)⟩ : Net) rs).layers
+          rw [hstate]
+          exact htail.2
+      · have hshape : Shape l L1 := stackShaped_shape pre hstack
+        have hi' : i < l.rows := by rw [hrows]; exact hi
+        have hsafe : (GaugeRule.negateRow k i).Safe
+            (⟨pre ++ l :: L1 :: post⟩ : Net) x := by
+          simpa [hlen] using negateRule_safe pre post l L1 i x hshape hi'
+        have hstack' : StackShaped
+            (pre ++ l.negateRowAt i :: L1.negateColAt i :: post) :=
+          stackShaped_negatePair pre post l L1 i hstack
+        have hrows' : (l.negateRowAt i).rows = rows := by
+          simpa [Layer.negateRowAt] using hrows
+        have htail := ih (l := l.negateRowAt i) (L1 := L1.negateColAt i)
+          (post := post) hrows' hstack' htailSafe
+        have hstate : negateRowAt k i (pre ++ l :: L1 :: post) =
+            pre ++ l.negateRowAt i :: L1.negateColAt i :: post := by
+          rw [← hlen, negateRowAt_prefix]
+        refine ⟨⟨hsafe, ?_⟩, ?_⟩
+        · change RulesSafeL rs
+            (negateRowAt k i (pre ++ l :: L1 :: post)) x
+          rw [hstate]
+          exact htail.1
+        · change StackShaped (List.foldl (fun n r => r.apply n)
+            (⟨negateRowAt k i (pre ++ l :: L1 :: post)⟩ : Net) rs).layers
+          rw [hstate]
+          exact htail.2
+/-- `setOnes` 不改 scale 列表长度。 -/
+theorem setOnes_length (s : List Rat) (k : Nat) : (setOnes s k).length = s.length := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [setOnes, ih, List.length_set]
+
+/-- 逐行把前 `k` 个 scale 改 1 保持单层形状。 -/
+theorem setScalesOneLayer_shaped (l : Layer) (k : Nat) :
+    LayerShaped l → LayerShaped (setScalesOneLayer l k) := by
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨hw, hb, hrow, ?_⟩
+  change (setOnes l.s k).length = l.rows
+  rw [setOnes_length, hs]
+
+/-- 左层逐行改 scale 后仍满足 `Shape`。 -/
+theorem shape_setScalesOneLayer_left {p l : Layer} (h : Shape p l) (k : Nat) :
+    Shape p (setScalesOneLayer l k) := by
+  rcases h with ⟨hw, hb, hrows⟩
+  exact ⟨hw, hb, fun r hr => by simpa [setScalesOneLayer] using hrows r hr⟩
+
+/-- 当前对的前层逐行改 scale，整栈仍 `StackShaped`。 -/
+theorem stackShaped_setScalesOneLayer_head (l L1 : Layer) (post : List Layer) (k : Nat)
+    (h : StackShaped (l :: L1 :: post)) :
+    StackShaped (setScalesOneLayer l k :: L1 :: post) := by
+  cases post with
+  | nil =>
+      exact ⟨setScalesOneLayer_shaped l k h.1,
+        shape_setScalesOneLayer_left h.2.1 k, h.2.2⟩
+  | cons L2 rest =>
+      exact ⟨setScalesOneLayer_shaped l k h.1,
+        shape_setScalesOneLayer_left h.2.1 k, h.2.2⟩
+
+/-- 在任意前缀处逐行改 scale，整栈仍 `StackShaped`。 -/
+theorem stackShaped_setScalesOneLayer (pre post : List Layer) (l L1 : Layer) (k : Nat)
+    (h : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped (pre ++ setScalesOneLayer l k :: L1 :: post) := by
+  induction pre with
+  | nil => exact stackShaped_setScalesOneLayer_head l L1 post k h
+  | cons p ps ih =>
+      cases ps with
+      | nil =>
+          exact ⟨h.1, shape_setScalesOneLayer_left h.2.1 k,
+            stackShaped_setScalesOneLayer_head l L1 post k h.2.2⟩
+      | cons q qs =>
+          exact ⟨h.1, h.2.1, ih h.2.2⟩
+
+/-- 逐行 scale 归一规则序列保持 `StackShaped`。 -/
+theorem scaleRulesUpTo_stackShaped (pre post : List Layer) (l L1 : Layer) (k : Nat)
+    (h : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped ((scaleRulesUpTo pre.length k).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  rw [scaleRulesUpTo_apply_prefix]
+  exact stackShaped_setScalesOneLayer pre post l L1 k h
+
+/-- 最后一层（没有下一层）逐行改 scale 仍保持 `StackShaped`。 -/
+theorem stackShaped_setScalesOneLayer_single (pre : List Layer) (l : Layer) (k : Nat)
+    (h : StackShaped (pre ++ [l])) :
+    StackShaped (pre ++ [setScalesOneLayer l k]) := by
+  induction pre with
+  | nil => exact setScalesOneLayer_shaped l k h
+  | cons p ps ih =>
+      cases ps with
+      | nil =>
+          exact ⟨h.1, shape_setScalesOneLayer_left h.2.1 k,
+            setScalesOneLayer_shaped l k h.2.2⟩
+      | cons q qs =>
+          exact ⟨h.1, h.2.1, ih h.2.2⟩
+
+/-- 最后一层的 scale 规则序列保持 `StackShaped`。 -/
+theorem scaleRulesUpTo_stackShaped_single (pre : List Layer) (l : Layer) (k : Nat)
+    (h : StackShaped (pre ++ [l])) :
+    StackShaped ((scaleRulesUpTo pre.length k).apply
+      (⟨pre ++ [l]⟩ : Net)).layers := by
+  rw [scaleRulesUpTo_apply_prefix]
+  exact stackShaped_setScalesOneLayer_single pre l k h
+
+/-- 规则序列执行后的层栈是逐行 scale 改 1 的结果。 -/
+theorem scaleRulesUpTo_apply_stack (pre post : List Layer) (l L1 : Layer)
+    (layer rows : Nat) (hlen : pre.length = layer) :
+    ((scaleRulesUpTo layer rows).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers =
+      pre ++ setScalesOneLayer l rows :: L1 :: post := by
+  rw [← hlen, scaleRulesUpTo_apply_prefix]
+
+/-- 规则序列执行后的整网是逐行 scale 改 1 的结果。 -/
+theorem scaleRulesUpTo_apply_net (pre post : List Layer) (l L1 : Layer)
+    (layer rows : Nat) (hlen : pre.length = layer) :
+    (scaleRulesUpTo layer rows).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net) =
+      ⟨pre ++ setScalesOneLayer l rows :: L1 :: post⟩ := by
+  rw [← hlen, scaleRulesUpTo_apply_prefix]
+
+/-- 一层完整结构规则表（取反 + 相邻换位）保持 `StackShaped`。 -/
+theorem structuralRulesFor_stackShaped (pre post : List Layer) (l L1 : Layer)
+    (k : Nat) (swaps : List Nat)
+    (hlen : pre.length = k) (hstack : StackShaped (pre ++ l :: L1 :: post)) :
+    StackShaped (applyRules (structuralRulesFor l k swaps)
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  have hshape : Shape l L1 := stackShaped_shape pre hstack
+  have hneg : StackShaped
+      (applyRules (negateRulesFor l k) (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+    unfold negateRulesFor applyRules
+    rw [foldl_negateRules_layers]
+    simpa [hlen] using
+      negRules_stackShaped pre post l L1 (negateRows l) hstack
+  obtain ⟨L1', post', hfold, _hshape'⟩ :=
+    fold_negate_shape pre post l L1 (negateRows l) hshape
+  have hfold' : List.foldl (fun ls i => negateRowAt k i ls)
+      (pre ++ l :: L1 :: post) (negateRows l) =
+      pre ++ l.applyNegs (negateRows l) :: L1' :: post' := by
+    simpa [hlen] using hfold
+  have hlayers : (applyRules (negateRulesFor l k)
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers =
+      pre ++ l.applyNegs (negateRows l) :: L1' :: post' := by
+    simp [applyRules, negateRulesFor, foldl_negateRules_layers, hfold']
+  have hlayers' : (List.foldl (fun n r => r.apply n)
+      (⟨pre ++ l :: L1 :: post⟩ : Net) (negateRulesFor l k)).layers =
+      pre ++ l.applyNegs (negateRows l) :: L1' :: post' := by
+    simpa [applyRules] using hlayers
+  have hnegStack : StackShaped
+      (pre ++ l.applyNegs (negateRows l) :: L1' :: post') := by
+    simpa [applyRules, negateRulesFor, foldl_negateRules_layers, hfold'] using hneg
+  have hswap : StackShaped
+      (applyRules (swaps.map (fun row => GaugeRule.swapAdjacentRow k row))
+        (applyRules (negateRulesFor l k)
+          (⟨pre ++ l :: L1 :: post⟩ : Net))).layers := by
+    unfold applyRules
+    rw [foldl_swapRules_layers, hlayers']
+    simpa [hlen] using
+      swapRules_stackShaped pre post' (l.applyNegs (negateRows l)) L1' swaps hnegStack
+  rw [structuralRulesFor, applyRules_append]
+  exact hswap
+
+/-- 单条规则列表的安全谓词。 -/
+theorem rulesSafeL_singleton (r : GaugeRule) (ls : List Layer) (x : List Trit)
+    (h : r.Safe (⟨ls⟩ : Net) x) : RulesSafeL [r] ls x :=
+  ⟨h, trivial⟩
+
+/-- 逐行改 scale 不影响该层的结构规则表。 -/
+theorem structuralRulesFor_setScalesOneLayer (l : Layer) (cut k : Nat) (swaps : List Nat) :
+    structuralRulesFor (setScalesOneLayer l cut) k swaps =
+      structuralRulesFor l k swaps := rfl
+
+/-- 一层归一化（先 scale，再取反 + 换位）既整体安全，又保持 `StackShaped`。 -/
+theorem normalizeLayer_safeL_stackShaped (pre post : List Layer) (l L1 : Layer)
+    (k : Nat) (swaps : List Nat) (x : List Trit)
+    (hlen : pre.length = k) (hstack : StackShaped (pre ++ l :: L1 :: post))
+    (hbound : ∀ i ∈ swaps, i < l.rows) :
+    RulesSafeL ([scaleRulesUpTo k l.rows] ++ structuralRulesFor l k swaps)
+        (pre ++ l :: L1 :: post) x ∧
+      StackShaped (applyRules ([scaleRulesUpTo k l.rows] ++ structuralRulesFor l k swaps)
+        (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  have hshape : Shape l L1 := stackShaped_shape pre hstack
+  have hscale : RulesSafeL [scaleRulesUpTo k l.rows] (pre ++ l :: L1 :: post) x :=
+    rulesSafeL_singleton _ _ x
+      (by
+        have h := scaleRulesUpTo_safe (⟨pre ++ l :: L1 :: post⟩ : Net) x k l.rows
+        simpa [hlen] using h)
+  have hscaleStack : StackShaped
+      (ApplyRules [scaleRulesUpTo k l.rows] (pre ++ l :: L1 :: post)) := by
+    change StackShaped ((scaleRulesUpTo k l.rows).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers
+    simpa [hlen] using scaleRulesUpTo_stackShaped pre post l L1 l.rows hstack
+  have hscaleStack' : StackShaped
+      (pre ++ setScalesOneLayer l l.rows :: L1 :: post) := by
+    change StackShaped ((scaleRulesUpTo k l.rows).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers at hscaleStack
+    rw [scaleRulesUpTo_apply_stack pre post l L1 k l.rows hlen] at hscaleStack
+    exact hscaleStack
+  have hshape' : Shape (setScalesOneLayer l l.rows) L1 :=
+    shape_setScalesOneLayer_left hshape l.rows
+  have hbound' : ∀ i ∈ swaps, i < (setScalesOneLayer l l.rows).rows := by
+    simpa [setScalesOneLayer] using hbound
+  have hstruct : RulesSafeL (structuralRulesFor l k swaps)
+      (ApplyRules [scaleRulesUpTo k l.rows] (pre ++ l :: L1 :: post)) x := by
+    have h := structuralRulesFor_safeL pre post (setScalesOneLayer l l.rows) L1
+      k swaps x hlen hshape' hbound'
+    rw [structuralRulesFor_setScalesOneLayer] at h
+    change RulesSafeL (structuralRulesFor l k swaps)
+      ((scaleRulesUpTo k l.rows).apply
+        (⟨pre ++ l :: L1 :: post⟩ : Net)).layers x
+    rw [scaleRulesUpTo_apply_net pre post l L1 k l.rows hlen]
+    exact h
+  have hstructStack : StackShaped
+      (applyRules (structuralRulesFor l k swaps)
+        (applyRules [scaleRulesUpTo k l.rows]
+          (⟨pre ++ l :: L1 :: post⟩ : Net))).layers := by
+    have h := structuralRulesFor_stackShaped pre post (setScalesOneLayer l l.rows) L1
+      k swaps hlen hscaleStack'
+    rw [structuralRulesFor_setScalesOneLayer] at h
+    change StackShaped
+      ((structuralRulesFor l k swaps).foldl (fun n r => r.apply n)
+        ((scaleRulesUpTo k l.rows).apply
+          (⟨pre ++ l :: L1 :: post⟩ : Net))).layers
+    rw [scaleRulesUpTo_apply_net pre post l L1 k l.rows hlen]
+    exact h
+  constructor
+  · exact rulesSafeL_append_intro [scaleRulesUpTo k l.rows]
+      (structuralRulesFor l k swaps) (pre ++ l :: L1 :: post) x hscale hstruct
+  · simpa [applyRules, List.foldl_cons] using hstructStack
+
+/-- 一层“先 scale、再任意有界结构规则表”既整体安全，又保持 `StackShaped`。 -/
+theorem scaleThenStruct_safeL_stackShaped (pre post : List Layer) (l L1 : Layer)
+    (k rows : Nat) (rules : List GaugeRule) (x : List Trit)
+    (hlen : pre.length = k) (hrows : l.rows = rows)
+    (hstack : StackShaped (pre ++ l :: L1 :: post))
+    (hrules : ∀ r ∈ rules, StructRuleSafeAt rows k r) :
+    RulesSafeL ([scaleRulesUpTo k rows] ++ rules)
+        (pre ++ l :: L1 :: post) x ∧
+      StackShaped (applyRules ([scaleRulesUpTo k rows] ++ rules)
+        (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  have hscale : RulesSafeL [scaleRulesUpTo k rows] (pre ++ l :: L1 :: post) x :=
+    rulesSafeL_singleton _ _ x
+      (by
+        have h := scaleRulesUpTo_safe (⟨pre ++ l :: L1 :: post⟩ : Net) x k rows
+        exact h)
+  have hscaleStack : StackShaped
+      (pre ++ setScalesOneLayer l rows :: L1 :: post) := by
+    have h := scaleRulesUpTo_stackShaped pre post l L1 rows hstack
+    change StackShaped ((scaleRulesUpTo pre.length rows).apply
+      (⟨pre ++ l :: L1 :: post⟩ : Net)).layers at h
+    rw [scaleRulesUpTo_apply_stack pre post l L1 pre.length rows rfl] at h
+    exact h
+  have hrowsScale : (setScalesOneLayer l rows).rows = rows := by
+    simpa [setScalesOneLayer] using hrows
+  have hstruct := structRules_safeL_stackShaped rules pre post
+    (setScalesOneLayer l rows) L1 k rows x hlen hrowsScale hscaleStack hrules
+  constructor
+  · exact rulesSafeL_append_intro [scaleRulesUpTo k rows] rules
+      (pre ++ l :: L1 :: post) x hscale (by
+        change RulesSafeL rules
+          (ApplyRules [scaleRulesUpTo k rows] (pre ++ l :: L1 :: post)) x
+        have hstate : (ApplyRules [scaleRulesUpTo k rows]
+            (pre ++ l :: L1 :: post)) =
+            pre ++ setScalesOneLayer l rows :: L1 :: post := by
+          simpa [ApplyRules] using scaleRulesUpTo_apply_stack pre post l L1 k rows hlen
+        rw [hstate]
+        exact hstruct.1)
+  · rw [applyRules_append]
+    change StackShaped (applyRules rules
+      (applyRules [scaleRulesUpTo k rows]
+        (⟨pre ++ l :: L1 :: post⟩ : Net))).layers
+    have hstate : (applyRules [scaleRulesUpTo k rows]
+        (⟨pre ++ l :: L1 :: post⟩ : Net)) =
+        (⟨pre ++ setScalesOneLayer l rows :: L1 :: post⟩ : Net) := by
+      simpa [applyRules, ApplyRules] using
+        scaleRulesUpTo_apply_net pre post l L1 k rows hlen
+    rw [hstate]
+    exact hstruct.2
 theorem scaleRulesUpTo_forward_eq (n : Net) (x : List Trit) (layer k : Nat) :
     ((scaleRulesUpTo layer k).apply n).forward x = n.forward x :=
   GaugeRule.forward_eq (scaleRulesUpTo layer k) n x
