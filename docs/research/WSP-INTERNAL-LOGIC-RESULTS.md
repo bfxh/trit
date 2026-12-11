@@ -782,8 +782,9 @@ release 约 `167..=328` 毫秒、debug 约 `1.9..=5.2` 秒。作为对照，只�
 `layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任何完整路径严格击败，
 `exists_global_minimum` 证任意非空等长层栈都能构造出这样一条链（公理面
 `[propext, Quot.sound]`，无 choice）。但它仍不是 Rust `canonicalize` 的端到端
-refinement 定理：`Net` 的具体状态转移、`layer_key` 的 f32 尾部、`layer_choices`
-的候选数到节点代价映射与预算截断不在模型内。任一隐藏层
+refinement 定理：`Net` 的具体状态转移、`layer_key` 的 f32 尾部结构（已抽成
+`WSPGaugeFullKey`，但实际位模式转换仍未证）、`layer_choices` 的候选数到节点代价
+映射与预算截断不在模型内。任一隐藏层
 的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
 过滤累计扫描超过 `64_000_000` 的网络会被拒绝。全轨道总候选数可以超过
 `12_000_000`，例如 7+3、7+6 和 7+7 隐藏层；总乘积本身不是拒绝条件。
@@ -862,9 +863,10 @@ job 全过。Rust 侧另加可复算锚点 `layer_key_lengths_match_and_prefix_o
 不夸大的部分：抽象搜索层的“逐层 argmin = 全局最小”已由
 `LayerwiseArgmin` / `layerwise_argmin_is_global_min` / `exists_global_minimum`
 证明；但这不是 Rust `canonicalize` 的端到端 refinement 定理——`layer_key` 里
-`scale` 的 f32 位模式、`bias_f32` 与 `resid` 段不在 Lean 模型内（它们只是等长定长
-尾部，不参与这条论证），`search` 的状态转移、`layer_choices` 的代价映射与预算截断
-也未建模；保长性质对单条原语成立且可复合；置换这一半另由
+`scale` 的 f32 位模式、`bias_f32` 与 `resid` 段的**结构**已由
+`WSPGaugeFullKey.fullLayerKey` 抽成显式尾部，实际位模式取值仍不在 Lean 内
+（它们只是等长定长尾部，不参与这条论证），`search` 的状态转移、`layer_choices`
+的代价映射与预算截断也未建模；保长性质对单条原语成立且可复合；置换这一半另由
 `lean/TritFormal/WSPGaugePerm.lean` 的 `perm_reachable_by_adjacent_swaps` 覆盖——
 任意 `List.Perm` 都是有限个 `swapTwoAt` 的复合，对应 `signed_permutation_rules` 的
 换位部分；候选表的规模也落在同一文件：`inserts` / `permsOf` 用插入法枚举排列、
@@ -996,6 +998,15 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
+`WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
+`LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，
+`fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前缀就是
+`layerKey l`，`fullLayerKey_lt_of_layerKey_lt` 证前缀严格更小时尾部任意，
+`fullLayerKey_lt_iff` 给出“前缀更小，或前缀相等且尾部更小”的完整分解，
+`fullLayerKey_eq_iff` 给出相等分解。f32 尾部只在三值前缀完全相等的平局里参与，
+实际位模式取值由 Rust 测试 `layer_key_splits_into_trit_prefix_and_f32_tail`
+锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是
 `p = applySwaps idxs (range rows)` 的无符号候选层，
@@ -1034,7 +1045,8 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `candidateLayer` 与前向不变合成一条结论（另需 `l.s` 与 `rows` 等长）。这些定理仍
 只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
-`layerKey` 的 f32 尾部不在模型内。
+`layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
+仍不在模型内。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为

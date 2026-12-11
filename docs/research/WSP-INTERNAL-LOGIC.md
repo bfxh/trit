@@ -622,9 +622,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `candidateLayer_w_decomp` + `candidate_first_row_filter`
   把首行预筛实例化到真实候选（带符号首行严格更大 ⇒ 整条层键严格更大）。两条主
   定理只有 `[propext, Quot.sound]`，无 `Classical.choice`。仍未证候选层两两不同，
-  也未证 Rust `canonicalize` 的端到端 refinement；`layerKey` 的 f32 尾部不在模型
-  内。Rust 侧另加 `signed_candidate_zero_is_the_identity_transform` 核对编号 0 的
-  恒等变换。
+  也未证 Rust `canonicalize` 的端到端 refinement；`layerKey` 的 f32 尾部结构见
+  `WSPGaugeFullKey`，但实际位模式转换仍不在 Lean 内。Rust 侧另加
+  `signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换。
 
   `WSPGaugePrefilter` 把 `choices_at_min_layer_key` 的两段过滤抬成集合语义：
   `FullKeyMin l i` 是整条层键的 argmin，`FirstRowMin l i` 是带符号首行键的 argmin；
@@ -699,6 +699,15 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   “通过预筛但键非最小”的候选；`scanChoicesAllowedBounded` 建模单层扫描预算，
   `scanChoicesAllowedBounded_eq_none_iff` 证超预算返回 `none` 且没有部分结果。
   边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
+  `[propext, Quot.sound]`，无 `Classical.choice`。
+
+  `WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
+  `LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，
+  `fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前
+  `(layerKey l).length` 位就是三值前缀；`fullLayerKey_lt_of_layerKey_lt` 证前缀
+  严格更小时拼任意尾部仍更小；`fullLayerKey_lt_iff` 给出完整判别：前缀更小，或
+  前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。f32 尾部只在三值前缀
+  完全相等的平局里参与，实际位模式取值由 Rust 测试锚定。主定理为
   `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，

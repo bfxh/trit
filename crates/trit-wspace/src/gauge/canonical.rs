@@ -1168,6 +1168,43 @@ mod tests {
     }
 
     #[test]
+    fn layer_key_splits_into_trit_prefix_and_f32_tail() {
+        // Lean `WSPGaugeFullKey.fullLayerKey_prefix` / `fullLayerKey_lt_iff` 的锚点：
+        // 独立重算 `rows` / `cols` / 三值权重 / 三值偏置前缀，以及
+        // `scales` / `bias_f32` / `resid` 尾部，断言 `layer_key` 恰为二者拼接。
+        // 这样 Lean 把 f32 尾部抽成 `LayerKeyTail` 时，尾部顺序与长度有可复算依据。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 2][..]] {
+            for seed in 0u64..4 {
+                let net = Net::random(shape, seed).unwrap();
+                for (layer_index, layer) in net.layers().iter().enumerate() {
+                    let mut prefix = vec![layer.rows() as i64, layer.cols() as i64];
+                    prefix.extend(layer.trits().iter().map(|&t| t.to_i8() as i64));
+                    prefix.extend(layer.bias().iter().map(|&t| t.to_i8() as i64));
+                    let mut tail: Vec<i64> = layer
+                        .scales()
+                        .iter()
+                        .map(|&scale| scale.to_bits() as i64)
+                        .collect();
+                    tail.extend(
+                        layer
+                            .bias_f32()
+                            .iter()
+                            .map(|&bias| bias.to_bits() as i64),
+                    );
+                    tail.push(layer.is_residual() as i64);
+                    let mut joined = prefix;
+                    joined.extend(tail);
+                    assert_eq!(
+                        layer_key(layer),
+                        joined,
+                        "{shape:?} seed {seed} 层 {layer_index}: 层键应等于三值前缀 ++ f32 尾部"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn layer_key_tail_is_constant_for_normalized_networks() {
         // Lean `KeyLt.append_same_right` 的 Rust 前提：`normalize` 后 scale 全为
         // 1.0、`bias_f32` 为空、残差为假，所以同层每个候选的层键定长尾部逐位

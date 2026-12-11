@@ -31,6 +31,7 @@ import TritFormal.WSPGaugeScan
 import TritFormal.WSPGaugeFilterScan
 import TritFormal.WSPGaugeRowTable
 import TritFormal.WSPGaugeInlineScan
+import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -97,6 +98,7 @@ TritFormal
 ├── TritFormal.WSPGaugeFilterScan  首行预筛接进扫描（allowed 表 → kept = FullKeyMin）
 ├── TritFormal.WSPGaugeRowTable  候选首行键表 = rows × 2 行键表（best_row 等价）
 ├── TritFormal.WSPGaugeInlineScan  一遍循环内跳过 allowed=false（kept = FullKeyMin）
+├── TritFormal.WSPGaugeFullKey  层键三值前缀 + f32 尾部（尾部只在平局时判别）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -252,8 +254,19 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `scanChoicesAllowed_eq_filter` 证它与对 `List.filter allowed xs` 调 `scanChoices`
 完全相同，`scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到
 `filteredIndices` 版结果，`scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin`
-与存在版给出内联扫描的 `kept ↔ FullKeyMin`。边界是未建模 `skipped` 计数与预算
-截断；主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+与存在版给出内联扫描的 `kept ↔ FullKeyMin`；`choicesAtMinLayerKey` 按 Rust 返回
+`(kept, count - kept.length)`，`scanChoicesAllowedBounded` 建模单层扫描预算拒绝。
+边界是 `search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+`TritFormal.WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
+`LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，
+`fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前
+`(layerKey l).length` 位就是三值前缀；`fullLayerKey_lt_of_layerKey_lt` 证前缀
+严格更小时拼任意尾部仍更小；`fullLayerKey_lt_iff` 给出完整判别：前缀更小，或
+前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。也就是说，f32 尾部只在
+前缀完全相等的平局里参与；实际 `f32::to_bits`、`bias_f32` 与 `resid` 的取值仍由
+Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
