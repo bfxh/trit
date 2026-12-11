@@ -11,7 +11,9 @@ trit-formal / WspNet.lean
 - `activate`：`out[r] = sign(Σ w·x + b)`，行主序取权重、`i32` 累加后取符号，
   对应 `Layer::activate`；
 - `runLayers` / `forward`：逐层应用，输入长度必须等于首层 `cols`，
-  对应 `Net::forward` 的形状检查。
+  对应 `Net::forward` 的形状检查；
+- `forwardBatch`：逐行 `forward`，任一行失败整批 `none`，对应 `Net::forward_batch`
+  的 `map(forward).collect()`；`forwardBatch_eq_mapM` 把它与 `mapM id` 对齐。
 
 证明了什么：
 
@@ -19,12 +21,15 @@ trit-formal / WspNet.lean
   整链输出长度等于末层 `rows`。这条就是“相邻层首尾相接”在运行时的兑现；
 - `activate_length`：一层输出正好 `rows` 个；
 - `activate_getElem?`：第 `r` 行输出就是 `sign(Σ w·x + b)` 的符号；
+- `forwardBatch_length`：批量成功时输出行数等于输入行数；
+- `forwardBatch_eq_mapM`：批量就是逐行 `forward` 的 `mapM`，不吞行、不重排；
 - `no_chain_of_mismatch`：相邻层形状对不上时不存在良构链——`Net::new` 的拒绝
   不是“运行时报错”，而是类型层面就没有这个对象。
 
-覆盖边界：`Layer::raw` / `readout` 的 f32 读数、`pre_activations`、`scales`、
-`forward_batch` 不进模型；`net.rs` 因此仍留在 `.github/lean-pending.txt`，等这些
-面补齐再搬清单。本文件只证明三值前向这一条主路径。
+覆盖边界：`Layer::raw` / `readout` 的 f32 读数、`pre_activations`、`scales`
+不进模型（`activate` 本身不含 scale，Rust 侧另有 `scale_gauge_is_behavioral_noop`
+钉住规范自由度）；`net.rs` 因此仍留在 `.github/lean-pending.txt`，等 f32 读数
+口径补齐再搬清单。本文件只证明三值前向这一条主路径。
 -/
 
 import TritFormal.WspPatch
@@ -95,6 +100,41 @@ def outDim (net : WNet) : Nat := outRows net.head net.tail
 /-- 三值前向：先查输入长度，再逐层应用。 -/
 def forward (net : WNet) (x : List WTrit) : Option (List WTrit) :=
   if x.length = net.head.cols then runLayers (net.head :: net.tail) x else none
+
+/-- 批量前向：逐行 `forward`，任一行失败整批 `none`（`Net::forward_batch` 的 collect）。 -/
+def forwardBatch (net : WNet) : List (List WTrit) → Option (List (List WTrit))
+  | [] => some []
+  | x :: xs =>
+      (net.forward x).bind (fun y => (net.forwardBatch xs).map (fun ys => y :: ys))
+
+/-- 批量成功时输出行数等于输入行数。 -/
+theorem forwardBatch_length {net : WNet} {xs : List (List WTrit)} {ys : List (List WTrit)}
+    (h : net.forwardBatch xs = some ys) : ys.length = xs.length := by
+  induction xs generalizing ys with
+  | nil =>
+      simp [forwardBatch] at h
+      subst h
+      rfl
+  | cons x xs ih =>
+      simp only [forwardBatch] at h
+      cases hf : net.forward x with
+      | none => simp [hf] at h
+      | some y =>
+          simp only [hf, Option.bind_some] at h
+          cases hb : net.forwardBatch xs with
+          | none => simp [hb] at h
+          | some ys' =>
+              simp only [hb, Option.map_some, Option.some.injEq] at h
+              subst h
+              simp [ih hb]
+
+/-- 批量前向就是逐行 `forward` 的 `mapM`：逐条对应，任一行失败整批失败。 -/
+theorem forwardBatch_eq_mapM (net : WNet) (xs : List (List WTrit)) :
+    net.forwardBatch xs = (xs.map net.forward).mapM id := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+      simp [forwardBatch, List.mapM_cons, ih, Option.map_eq_bind, Function.comp_def]
 
 end WNet
 

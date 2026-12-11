@@ -593,9 +593,11 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
   一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）；相邻层
   `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
-  `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`。
+  `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
+  `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
+  生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
   `src/edit.rs`（`SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 的日志项）、
-  `net.rs` 的 f32 读数/`scales`/批量前向、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
+  `net.rs` 的 f32 读数/`scales`、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
   前提是模型先覆盖对应语义，不是把路径写回清单。
 - 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；

@@ -22,8 +22,8 @@
 #   WspJournal.lean —— SetTrit / SetBias 两类逐点编辑的撤销日志（逆序写回还原 + 条数）
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
-#   edit.rs 的 SetScale / 行级 / tile 编辑与它们的日志项、net.rs 的 f32 读数 / scales /
-#   批量前向、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
+#   edit.rs 的 SetScale / 行级 / tile 编辑与它们的日志项、net.rs 的 f32 读数 / scales、
+#   repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/edit.rs

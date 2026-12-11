@@ -1,12 +1,13 @@
 //! 前向向量段：两层网络真跑 `Net::new`（相邻层检查）与 `Net::forward`。
-
-use trit_wspace::{Net, Trit};
-
 use crate::model::{LayerSpec, lean_trits};
+use trit_wspace::{Net, Trit};
 
 /// 两层网络的前向用例；输入长度不对时 Rust 返回 `Err`，Lean 侧记 `none`。
 pub fn case(name: &str, a: &LayerSpec, b: &LayerSpec, inputs: &[&[Trit]]) -> String {
     let net = Net::new(vec![a.layer(), b.layer()]).expect("夹具网络必须首尾相接");
+    let batch: Vec<Vec<Trit>> = inputs.iter().map(|x| x.to_vec()).collect();
+    let row_ok: Option<Vec<Vec<Trit>>> = inputs.iter().map(|x| net.forward(x).ok()).collect();
+    assert!(net.forward_batch(&batch).ok() == row_ok, "batch≠逐行");
     let expected: Vec<String> = inputs
         .iter()
         .map(|x| match net.forward(x).ok() {
@@ -23,7 +24,6 @@ pub fn case(name: &str, a: &LayerSpec, b: &LayerSpec, inputs: &[&[Trit]]) -> Str
         expected.join(", ")
     )
 }
-
 /// 渲染 `NetCase` 结构与用例表。
 pub fn render(cases: &[String]) -> String {
     let mut out = String::from(
@@ -42,7 +42,6 @@ pub fn render(cases: &[String]) -> String {
     out.push_str("\n]\n");
     out
 }
-
 /// 两层夹具：3 维输入 → 2 行隐层 → 1 行输出（相邻层 2 = 2）。
 pub fn fixtures() -> (LayerSpec, LayerSpec) {
     let l1 = LayerSpec {
