@@ -1143,7 +1143,8 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 一个块，块后前缀多一层且均匀为 1。`applyRules_append` 给递归拼接提供复合律；
 `Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` / `swapColsAdj_shaped` /
 `negateRowAt_shaped` 证结构规则保住 `LayerShaped`，`swapAdjacentAt_shaped` /
-`swapAdjacentRowAt_shaped` / `negateRowAt_shaped` 再抬到 `StateShaped`。
+`swapAdjacentRowAt_shaped` / `negateRowAt_shaped` 再抬到 `StateShaped`，
+`structuralRules_shaped` 证同层结构规则表整体保形状。
 边界：整条 `normalize_rules` 的逐层交错规则表尚未按 Rust 的
 `first_nonzero` / `row_key` 选择过程在 Lean 中生成，也还没有把上述块沿整条
 层表递归拼成完整规则表。Rust

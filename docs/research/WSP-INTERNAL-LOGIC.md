@@ -846,7 +846,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   复合律；`Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` /
   `swapColsAdj_shaped` / `negateRowAt_shaped` 证结构规则保住 `LayerShaped`，
   `swapAdjacentAt_shaped` / `swapAdjacentRowAt_shaped` / `negateRowAt_shaped`
-  再抬到 `StateShaped`。
+  再抬到 `StateShaped`，`structuralRules_shaped` 证同层结构规则表整体保形状。
   剩余边界是把这个块沿整条层表递归拼成完整规则表，并按 Rust 的
   `first_nonzero` / `row_key` 选择过程生成结构规则。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
   确实只含 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。Rust

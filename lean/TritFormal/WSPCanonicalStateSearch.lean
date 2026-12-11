@@ -2317,6 +2317,72 @@ theorem negateRowAt_shaped (k row : Nat) {L : List Layer}
           · exact h z (by simp)
           · exact ih (fun w hw => h w (by simp [hw])) z hz'
 
+/-- 同层结构规则表保住整栈形状。 -/
+theorem structuralRules_shaped (pre post : List Layer) (l L1 : Layer)
+    (rules : List GaugeRule)
+    (hstate : StateShaped (pre ++ l :: L1 :: post))
+    (hrules : ∀ r ∈ rules,
+      r = GaugeRule.swapAdjacent pre.length ∨
+      (∃ row, r = GaugeRule.swapAdjacentRow pre.length row) ∨
+      (∃ row, r = GaugeRule.negateRow pre.length row)) :
+    StateShaped (applyRules rules (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+  induction rules generalizing l L1 post with
+  | nil => simpa [applyRules] using hstate
+  | cons r rs ih =>
+      have hr := hrules r (by simp)
+      have hrest : ∀ x ∈ rs,
+          x = GaugeRule.swapAdjacent pre.length ∨
+          (∃ row, x = GaugeRule.swapAdjacentRow pre.length row) ∨
+          (∃ row, x = GaugeRule.negateRow pre.length row) := by
+        intro x hx
+        exact hrules x (by simp [hx])
+      rcases hr with rfl | ⟨row, rfl⟩ | ⟨row, rfl⟩
+      · have hnet :
+            GaugeRule.apply (GaugeRule.swapAdjacent pre.length)
+              (⟨pre ++ l :: L1 :: post⟩ : Net) =
+              (⟨pre ++ l.swapRowsAdj :: L1.swapColsAdj :: post⟩ : Net) := by
+          simp [GaugeRule.apply, swapAdjacentAt_prefix]
+        have hstate' : StateShaped
+            (GaugeRule.apply (GaugeRule.swapAdjacent pre.length)
+              (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+          simpa [GaugeRule.apply] using swapAdjacentAt_shaped pre.length hstate
+        have hstate'' : StateShaped (pre ++ l.swapRowsAdj :: L1.swapColsAdj :: post) := by
+          simpa [hnet] using hstate'
+        simp only [applyRules, List.foldl_cons, hnet]
+        exact ih (l := l.swapRowsAdj) (L1 := L1.swapColsAdj) (post := post)
+          hstate'' hrest
+      · have hnet :
+            GaugeRule.apply (GaugeRule.swapAdjacentRow pre.length row)
+              (⟨pre ++ l :: L1 :: post⟩ : Net) =
+              (⟨pre ++ l.swapRowsAtAdj row :: L1.swapColsAtAdj row :: post⟩ : Net) := by
+          simp [GaugeRule.apply, swapAdjacentRowAt_prefix]
+        have hstate' : StateShaped
+            (GaugeRule.apply (GaugeRule.swapAdjacentRow pre.length row)
+              (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+          simpa [GaugeRule.apply] using
+            swapAdjacentRowAt_shaped pre.length row hstate
+        have hstate'' : StateShaped
+            (pre ++ l.swapRowsAtAdj row :: L1.swapColsAtAdj row :: post) := by
+          simpa [hnet] using hstate'
+        simp only [applyRules, List.foldl_cons, hnet]
+        exact ih (l := l.swapRowsAtAdj row) (L1 := L1.swapColsAtAdj row)
+          (post := post) hstate'' hrest
+      · have hnet :
+            GaugeRule.apply (GaugeRule.negateRow pre.length row)
+              (⟨pre ++ l :: L1 :: post⟩ : Net) =
+              (⟨pre ++ l.negateRowAt row :: L1.negateColAt row :: post⟩ : Net) := by
+          simp [GaugeRule.apply, negateRowAt_prefix]
+        have hstate' : StateShaped
+            (GaugeRule.apply (GaugeRule.negateRow pre.length row)
+              (⟨pre ++ l :: L1 :: post⟩ : Net)).layers := by
+          simpa [GaugeRule.apply] using negateRowAt_shaped pre.length row hstate
+        have hstate'' : StateShaped
+            (pre ++ l.negateRowAt row :: L1.negateColAt row :: post) := by
+          simpa [hnet] using hstate'
+        simp only [applyRules, List.foldl_cons, hnet]
+        exact ih (l := l.negateRowAt row) (L1 := L1.negateColAt row)
+          (post := post) hstate'' hrest
+
 /-- 整串列换位保住层形状。 -/
 theorem Layer.applyColSwaps_shaped (l : Layer) :
     ∀ idxs : List Nat, LayerShaped l → LayerShaped (l.applyColSwaps idxs)
