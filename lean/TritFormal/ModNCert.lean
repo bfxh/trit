@@ -8,7 +8,8 @@ import TritFormal.ProveCert
 
 证书里的项表是 `[[指数...], "系数"]` 的数组：指数只写到最后一个非零位（缺位补零），
 系数是 base64url 字母表上的 6 bit 变长编码（`A=0, B=1, …, _=63`，大端）。
-只接受 `kind="modn-expansion"`、`form="cross"`、`coeff_order="low-to-high"`；
+接受 `kind="modn-expansion"`（单模，一张表）与 `kind="modn-multi"`（多模，
+`moduli` 一列 + `lhs` 按模数排成表数组）；`form="cross"`、`coeff_order="low-to-high"`。
 语句里出现除法（`/`）直接报错——交叉相乘的有理式语义不在本轮锚点范围内。
 -/
 
@@ -18,16 +19,18 @@ namespace ModNCert
 
 /-- 证书里与锚点有关的部分。 -/
 structure ModCert where
-  /-- 模数。 -/
-  modulus : Nat
+  /-- 证书种类（`modn-expansion` 或 `modn-multi`）。 -/
+  kind : String
+  /-- 模数（单模一个，多模一列）。 -/
+  moduli : List Nat
   /-- 变量表。 -/
   vars : List String
   /-- 左侧语句原文。 -/
   lhsStmt : String
   /-- 右侧语句原文。 -/
   rhsStmt : String
-  /-- 证书记录的项表（指数补到 3 槽位，系数已解码）。 -/
-  lhsTable : Poly
+  /-- 证书记录的项表，按模数顺序排（指数补到 3 槽位，系数已解码）。 -/
+  tables : List Poly
   /-- 自动降级证书会两侧各落一张表；`--mod-n` 证成时只有左侧。 -/
   rhsTable : Option Poly
 
@@ -161,20 +164,51 @@ def natValue (key : String) (text : String) : Except String (Nat × String) := d
   | some (n, rest) => pure (n, String.ofList rest)
   | none => throw s!"{key} 不是数字"
 
-/-- 解析整份证书。 -/
-def parse (text : String) : Except String ModCert := do
-  let kind ← strValue "kind" text
-  if kind ≠ "modn-expansion" then
-    throw s!"锚点只认 kind=modn-expansion，收到 {kind}"
-  let (modulus, afterMod) ← natValue "modulus" text
-  if modulus = 0 then throw "模数不能为 0"
-  let (fieldMod, _) ← natValue "modulus" afterMod
-  if fieldMod ≠ modulus then
-    throw s!"certificate.modulus 与 field.modulus 不一致：{modulus} vs {fieldMod}"
-  let form ← strValue "form" text
-  if form ≠ "cross" then throw s!"锚点只认 form=cross，收到 {form}"
-  let order ← strValue "coeff_order" text
-  if order ≠ "low-to-high" then throw s!"锚点只认 coeff_order=low-to-high，收到 {order}"
+/-- 读一列数字：`[5,7]`。 -/
+partial def parseNatListGo (acc : List Nat) (s : List Char) :
+    Option (List Nat × List Char) :=
+  let s := skip s
+  match s with
+  | ']' :: rest => some (acc.reverse, rest)
+  | ',' :: rest => parseNatListGo acc rest
+  | _ =>
+      match parseNat s with
+      | some (n, rest) => parseNatListGo (n :: acc) rest
+      | none => none
+
+/-- 读一列数字：`[5,7]`。 -/
+def parseNatList (s : List Char) : Option (List Nat × List Char) :=
+  parseNatListGo [] (dropBracket s)
+
+/-- 读一列项表：`[[[...]], [[...]]]`。 -/
+partial def parseTablesGo (acc : List (List (List Nat × String))) (s : List Char) :
+    Option (List (List (List Nat × String)) × List Char) :=
+  let s := skip s
+  match s with
+  | ']' :: rest => some (acc.reverse, rest)
+  | ',' :: rest => parseTablesGo acc rest
+  | '[' :: rest =>
+      match parseRowsGo [] rest with
+      | some (rows, rest) => parseTablesGo (rows :: acc) rest
+      | none => none
+  | _ => none
+
+/-- 读一列项表。 -/
+def parseTables (s : List Char) :
+    Option (List (List (List Nat × String)) × List Char) :=
+  parseTablesGo [] (dropBracket s)
+
+/-- 三份证书共用的字段。 -/
+structure Common where
+  /-- 变量表。 -/
+  vars : List String
+  /-- 左侧语句原文。 -/
+  lhsStmt : String
+  /-- 右侧语句原文。 -/
+  rhsStmt : String
+
+/-- 读变量表、两侧语句；含除法的语句直接拒。 -/
+def parseCommon (text : String) : Except String Common := do
   let varsText ← (afterKey "vars" text).elim (throw "缺 field.vars") pure
   let varsArr := match skip varsText.toList with
     | '[' :: rest => rest
@@ -187,6 +221,16 @@ def parse (text : String) : Except String ModCert := do
   let rhsStmt ← strValue "rhs" (String.ofList stmt.toList)
   if lhsStmt.toList.contains '/' || rhsStmt.toList.contains '/' then
     throw "锚点不覆盖含除法的语句（交叉相乘的有理式语义）"
+  pure { vars, lhsStmt, rhsStmt }
+
+/-- 解析单模证书。 -/
+def parseSingle (text : String) : Except String ModCert := do
+  let (modulus, afterMod) ← natValue "modulus" text
+  if modulus = 0 then throw "模数不能为 0"
+  let (fieldMod, _) ← natValue "modulus" afterMod
+  if fieldMod ≠ modulus then
+    throw s!"certificate.modulus 与 field.modulus 不一致：{modulus} vs {fieldMod}"
+  let common ← parseCommon text
   let certText ← (afterKey "certificate" text).elim (throw "缺 certificate") pure
   let (lhsRows, afterLhs) ←
     (match afterKey "lhs" (String.ofList certText.toList) with
@@ -203,27 +247,80 @@ def parse (text : String) : Except String ModCert := do
         match parseRows (dropBrace (skip rest.toList)) with
         | some (rows, _) => some <$> toPoly modulus rows
         | none => throw "certificate.rhs 不是项表数组"
-  pure { modulus, vars, lhsStmt, rhsStmt, lhsTable, rhsTable }
+  pure { kind := "modn-expansion", moduli := [modulus], vars := common.vars,
+         lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
+         tables := [lhsTable], rhsTable }
+
+/-- 解析多模证书：`moduli` 一列 + `lhs` 一列表。 -/
+def parseMulti (text : String) : Except String ModCert := do
+  let (moduli, afterModuli) ←
+    (match afterKey "moduli" text with
+    | none => throw "缺 certificate.moduli"
+    | some rest =>
+        match parseNatList (skip rest.toList) with
+        | some (ms, rest) => pure (ms, rest)
+        | none => throw "certificate.moduli 不是数字数组")
+  if moduli.length < 2 then
+    throw s!"modn-multi 证书至少要有两个模数，收到 {moduli.length}"
+  if moduli.any (fun m => m = 0) then throw "模数不能为 0"
+  let (fieldModuli, _) ←
+    (match afterKey "moduli" (String.ofList afterModuli) with
+    | none => throw "缺 field.moduli"
+    | some rest =>
+        match parseNatList (skip rest.toList) with
+        | some (ms, rest) => pure (ms, rest)
+        | none => throw "field.moduli 不是数字数组")
+  if fieldModuli ≠ moduli then throw "certificate.moduli 与 field.moduli 不一致"
+  let common ← parseCommon text
+  let certText ← (afterKey "certificate" text).elim (throw "缺 certificate") pure
+  let tablesRows ←
+    (match afterKey "lhs" (String.ofList certText.toList) with
+    | none => throw "缺 certificate.lhs"
+    | some rest =>
+        match parseTables (dropBrace (skip rest.toList)) with
+        | some (tables, _) => pure tables
+        | none => throw "certificate.lhs 不是项表数组的数组")
+  if tablesRows.length ≠ moduli.length then
+    throw s!"证书里的表数与模数个数对不上：{tablesRows.length} vs {moduli.length}"
+  let tables ← (moduli.zip tablesRows).mapM fun (m, rows) => toPoly m rows
+  pure { kind := "modn-multi", moduli, vars := common.vars,
+         lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
+         tables, rhsTable := none }
+
+/-- 解析整份证书；按 `kind` 分单模/多模。 -/
+def parse (text : String) : Except String ModCert := do
+  let kind ← strValue "kind" text
+  let form ← strValue "form" text
+  if form ≠ "cross" then throw s!"锚点只认 form=cross，收到 {form}"
+  let order ← strValue "coeff_order" text
+  if order ≠ "low-to-high" then throw s!"锚点只认 coeff_order=low-to-high，收到 {order}"
+  match kind with
+  | "modn-expansion" => parseSingle text
+  | "modn-multi" => parseMulti text
+  | other => throw s!"锚点只认 modn-expansion 与 modn-multi，收到 {other}"
 
 /-- 把多项式系数降到 `[0, n)` 并规范化。 -/
 def reduceMod (modulus : Nat) (p : Poly) : Poly :=
   norm (p.map fun m => { m with coeff := Int.ofNat (m.coeff.emod (Int.ofNat modulus)).toNat })
 
-/-- 复核一份证书：两侧语句各自在 `Z/nZ` 上展开，与证书记录的表逐项比对。 -/
-def verify (c : ModCert) : Except String (Nat × String) := do
-  let lhs ← parseStatement c.vars c.lhsStmt
-  let rhs ← parseStatement c.vars c.rhsStmt
-  let lhs := reduceMod c.modulus lhs
-  let rhs := reduceMod c.modulus rhs
-  unless lhs == c.lhsTable do
-    throw s!"左侧展开不一致：重算 {render lhs} / 证书 {render c.lhsTable}"
-  match c.rhsTable with
-  | some table =>
-      unless rhs == table do
-        throw s!"右侧展开不一致：重算 {render rhs} / 证书 {render table}"
-  | none => pure ()
-  unless lhs == rhs do
-    throw s!"两侧展开不相等：{render lhs} ≠ {render rhs}"
-  pure (c.modulus, render lhs)
+/-- 复核一份证书：每个模数下两侧语句各自展开，与证书记录的表逐项比对。 -/
+def verify (c : ModCert) : Except String (List (Nat × String)) := do
+  let lhsRaw ← parseStatement c.vars c.lhsStmt
+  let rhsRaw ← parseStatement c.vars c.rhsStmt
+  let mut out : List (Nat × String) := []
+  for (modulus, table) in c.moduli.zip c.tables do
+    let lhs := reduceMod modulus lhsRaw
+    let rhs := reduceMod modulus rhsRaw
+    unless lhs == table do
+      throw s!"模 {modulus} 左侧展开不一致：重算 {render lhs} / 证书 {render table}"
+    match c.rhsTable with
+    | some recorded =>
+        unless rhs == recorded do
+          throw s!"模 {modulus} 右侧展开不一致：重算 {render rhs} / 证书 {render recorded}"
+    | none => pure ()
+    unless lhs == rhs do
+      throw s!"模 {modulus} 两侧展开不相等：{render lhs} ≠ {render rhs}"
+    out := out ++ [(modulus, render lhs)]
+  pure out
 
 end ModNCert
