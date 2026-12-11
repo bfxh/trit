@@ -9,20 +9,19 @@
 
 use std::fmt::Write as _;
 
-use anyhow::{Context, Result};
-use serde_json::json;
-use trit_mdd::fmt_term;
-
 use super::int::{self, ZJudged, ZVerdict};
 use super::modn::{self, ModJudged};
 use super::source::parse_source;
 use super::witness;
 use super::{PExpr, ProveArgs, base_json, emit};
+use anyhow::{Context, Result};
 pub(super) use emit::{emit_degraded, emit_screened};
+use serde_json::json;
 
 mod emit;
 mod multi;
 pub(crate) mod refuse;
+mod refuted;
 
 /// 预筛模数，`2^61 - 1`。
 pub(super) const PRE_SCREEN: u64 = (1 << 61) - 1;
@@ -87,37 +86,7 @@ fn emit_integer(
             emit(&json, &text, opts)?;
             Ok(())
         }
-        ZVerdict::Refuted { term, lhs, rhs } => {
-            let backend = if judged.rational {
-                format!("{} 有理式（交叉相乘）", judged.ring)
-            } else {
-                format!("{} 整数展开", judged.ring)
-            };
-            let mut json = base_json("z", left, right, None);
-            json["field"] = json!({"ring": "Z", "coeff_type": "i128", "vars": &judged.vars});
-            json["degree_bound"] = json!(judged.need);
-            json["verdict"] = json!("refuted");
-            json["strength"] = json!("integer");
-            json["route"] = json!("auto");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "term": term,
-                "lhs": lhs.to_string(),
-                "rhs": rhs.to_string(),
-            });
-            let mut text = String::new();
-            let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{backend}（自动流水线：预筛通过后整数展开）");
-            let _ = writeln!(
-                text,
-                "  反例：{} 项的系数 左 = {lhs}，右 = {rhs}",
-                fmt_term(term)
-            );
-            let _ = writeln!(text, "  强度：整数上不等");
-            let _ = writeln!(text, "  证书：可复核（kind=expansion）");
-            emit(&json, &text, opts)?;
-            std::process::exit(2)
-        }
+        ZVerdict::Refuted { .. } => refuted::run(judged, left, right, opts),
         ZVerdict::Unknown(reason) => {
             let reason = format!("整数展开溢出（{reason}）");
             if multi::try_promote(&reason, left, right, opts)? {

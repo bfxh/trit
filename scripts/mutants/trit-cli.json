@@ -41,7 +41,7 @@
   },
   {
     "name": "rat: 分母恒为零也不拦",
-    "file": "crates/trit-cli/src/prove/int.rs",
+    "file": "crates/trit-cli/src/prove/int/judge.rs",
     "old": "            Ok(poly) if poly.is_zero() => bail!(\"{side}的分母恒为零，这个式子没有定义\"),",
     "new": "            Ok(poly) if poly.is_zero() => {}",
     "pkg": "trit-cli",

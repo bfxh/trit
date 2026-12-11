@@ -179,12 +179,33 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   用 `trit prove --cert` 现写 14 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
   `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除），把证书里的表压成规范形后
   与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
+- 整数证伪证书（`verdict=refuted`，`trit prove --int` 证伪时退 2 但照样落证书）从这一版起
+  也带 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`：`--check`
+  先逐项复算两张表、再按指数向量字典序找第一个系数不同的项，要求它就是证书点名的项、
+  两个系数也与记录一致（此前这类记录没有 `certificate`，`--check` 直接判「不是证书」）。
+  `ProveCert.lean` 的 `parseRefuted`/`verifyRefuted` 用同一套多项式引擎独立复算，
+  `scripts/prove_align.py` 现写 4 份（`(x+1)^2` vs `x^2+1`、`(x-y)^2` vs `x^2+y^2`、
+  `1/x` vs `1/(x+1)`、`(x+y)^2` vs `x^2+y^2`）。反证：改证书里的系数 `2→3` ⇒
+  「左侧交叉相乘后不一致」；把 `counterexample.term` 改成 `[2,0,0]` ⇒
+  「反例项不一致：重算 1,0,0 / 证书 2,0,0」；只改 `counterexample.lhs` ⇒
+  「反例左侧系数不一致：重算 2 / 证书 3」；
 - 模 n 证书（`kind=modn-expansion`）另有 Lean 锚点（`lean/TritFormal/ModNCert.lean`）：
   只读模数、`form=cross`、变量表与 `[[指数...], "系数"]` 项表，系数按 base64url 6 bit
   变长编码解码，指数缺位补零，语句先交叉相乘、再在 `Z/nZ` 上展开后与证书记录比对；
   `--mod-n` 证成时证书只有左侧一张表，自动降级证书的两张表都要对上。现写 8 份
   （含 2 份除法、1 份减法）。反证：把一份证书的系数 `2` 改成 `3` ⇒ 「模 7 交叉相乘后
   左侧不一致」；只改 `certificate.modulus` ⇒ 「与 field.modulus 不一致」；
+- 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
+  从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
+  `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
+  系数不同的项，要求它就是证书点名的项、两个系数也与记录一致，`counterexample.modulus`
+  还必须等于 `certificate.modulus`。`ModNCert.lean` 的 `parseRefutedCert`/`verifyRefuted`
+  用同一套引擎独立复算；`scripts/prove_align.py` 现写 4 份（`(x+1)^3` vs `x^3+1` @7、
+  `(x-y)^2` vs `x^2+y^2` @5、`1/x` vs `1/(x+1)` @7、`(x+y)^2` vs `x^2+y^2` @11）。
+  反证：改左侧表的一项系数 `3→4` ⇒ 「证书里的左侧展开表与复算结果不一致」／
+  「模 7 左侧展开表不一致」；把 `counterexample.term` 改成 `[2,0,…]` ⇒
+  「反例项不一致：重算 1,0,0 / 证书 2,0,0」；只改 `counterexample.lhs` ⇒
+  「反例左侧系数不一致：重算 3 / 证书 4」；
 - 多模证书（`kind=modn-multi`，`moduli` 一列 + `lhs` 按模数排成表数组）走同一份
   Lean 锚点：`certificate.moduli` 与 `field.moduli` 必须一致，表数必须等于模数个数，
   每个模数各重算一次、各比一张表；含除法的语句同样先交叉相乘再逐模比对（现写 4 份多模，含 1 份除法）。反证：
@@ -197,7 +218,7 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   （`1/2`、`-1/2`），含 `/` 的语句因此也能出反例。`scripts/prove_align.py` 现写 6 份反例
   （`(x+1)^2` vs `x^2+1`、`(x+y)^2` vs `x^2+y^2`、`(2*x+1)^2` vs `4*x^2+1`、
   `(x+2)^3` vs `x^3+8`、`1/x` vs `1/(x+1)`、`1/(x-2)` vs `1/(x-1)`），
-  比对规模到 14 整数/有理 + 8 单模 + 4 多模 + 6 反例 = 32 份。反证：
+  比对规模到 14 整数/有理 + 4 整数证伪 + 8 单模 + 4 单模证伪 + 4 多模 + 6 反例 = 40 份。反证：
   改任一份的左侧记录值 ⇒ 「证书与反例记录不一致」；把分数反例的左侧记录值 `1→2` ⇒
   「左侧值不一致：重算 1 / 证书 2」；把点改成两侧相等 ⇒
   「证书声称反例，但代入后两侧都等于 …」；

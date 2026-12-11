@@ -52,5 +52,23 @@
     "pkg": "scripts/prove_align.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "prove-align: 证伪项只留两槽（项坐标截断）",
+    "file": "scripts/prove_align.py",
+    "old": "        term = term[:3]",
+    "new": "        term = term[:2]",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 模证伪的模数写错一位",
+    "file": "scripts/prove_align.py",
+    "old": "            str(int(data[\"certificate\"][\"modulus\"])),",
+    "new": "            str(int(data[\"certificate\"][\"modulus\"]) + 1),",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
