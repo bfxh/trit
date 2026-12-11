@@ -282,8 +282,8 @@
   {
     "name": "modn: check 不算系数界，永远只说模下相等",
     "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus);",
-    "new": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus).filter(|_| false);",
+    "old": "        claim::verify(value, claim::recorded(certificate)?, claim::single(bound))?;",
+    "new": "        claim::verify(value, claim::recorded(certificate)?, claim::single(None))?;",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
@@ -353,7 +353,7 @@
   },
   {
     "name": "cert_multi/tail: 强度方向写反",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
+    "file": "crates/trit-cli/src/prove/modn/cert/claim/multi.rs",
     "old": "        Some(total) if product(moduli).is_some_and(|space| total < space) => {",
     "new": "        Some(total) if product(moduli).is_some_and(|space| total >= space) => {",
     "pkg": "trit-cli",
