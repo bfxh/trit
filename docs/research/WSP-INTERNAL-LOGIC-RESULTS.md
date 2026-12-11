@@ -1232,7 +1232,8 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `fold_negate_shape` / `applyNegs_rows` 给取反后的形状与行数，
 `structuralRulesFor_safeL` 把“取反 + 任意有界相邻换位”整块接到 `RulesSafeL`，
 `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq` 再给两块各自保持
-任意输入上的前向输出。
+任意输入上的前向输出。Rust `normalize_rules_check_before_apply_on_evolving_net`
+逐条在 evolving scratch 上先 `check` 再 `apply`，并断言整串执行后前向不变。
 边界是逐块安全：整条递归 `normalizeRuleListRows` 的安全还需把相邻层 `Shape`
 沿 `take/drop` 传下去；`Safe` 也不是 Rust `GaugeRule::check` 的逐位等价。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。

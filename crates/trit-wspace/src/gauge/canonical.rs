@@ -1408,6 +1408,35 @@ mod tests {
     }
 
     #[test]
+    fn normalize_rules_check_before_apply_on_evolving_net() {
+        // Lean `GaugeRuleSafe.RulesSafeL` 的运行锚点：normalize 生成的每条规则
+        // 都必须在当前 scratch 上通过 `check`，再事务式应用；整串执行后前向不变。
+        use crate::trit::Trit;
+
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 2], &[3, 4, 2]] {
+            for seed in 0u64..3 {
+                let net = Net::random(shape, seed).unwrap();
+                let input = vec![Trit::Zero; net.layer(0).unwrap().cols()];
+                let expected = net.forward(&input);
+                let mut scratch = net.clone();
+                for (index, rule) in normalize_rules(&net).unwrap().into_iter().enumerate() {
+                    rule.check(&scratch).unwrap_or_else(|err| {
+                        panic!(
+                            "{shape:?} seed {seed}: 第 {index} 条规则 {rule:?} 未通过 check: {err}"
+                        )
+                    });
+                    rule.apply(&mut scratch).unwrap();
+                }
+                assert_eq!(
+                    scratch.forward(&input),
+                    expected,
+                    "{shape:?} seed {seed}: normalize 后前向应逐位不变"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn levelwise_argmin_leaf_is_global_min() {
         // Lean `CanonicalKey.levelwise_argmin_not_beaten` 的锚点：把两层真实候选
         // 层键当独立维度（48 × 48 = 2304 个组合），拼出“逐层取最小层键”的叶子，

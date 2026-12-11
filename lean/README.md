@@ -1212,6 +1212,8 @@ normalize 侧的两类块也补了安全：
 - `structuralRulesFor_safeL`：一层的“取反 + 任意有界相邻换位”结构块整体安全；
 - `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq`：scale 块与结构块
   分别保持任意输入上的前向输出。
+- Rust `normalize_rules_check_before_apply_on_evolving_net` 逐条在 evolving
+  scratch 上先 `check` 再 `apply`，并断言整串执行后前向不变。
 
 边界：这些是**逐块**安全；整条递归 `normalizeRuleListRows` 的安全还需要把
 相邻层的 `Shape` 沿 `take/drop` 传下去，尚未合入。`Safe` 是 Lean 命题，不是
