@@ -179,6 +179,16 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   用 `trit prove --cert` 现写 14 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
   `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除），把证书里的表压成规范形后
   与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
+- 整数证书的**变量表与强度**从这一版起也复核：`field.vars` 与 `certificate.vars` 都只是
+  写证书的人的说法，而两张展开表的键只是指数向量——第几个槽对应哪个变量全靠变量表。
+  复核器按 `int/judge.rs` 同一套办法重算（两侧交叉相乘后出现过的变量、按名字排序），
+  要求两处记录都与它逐字一致；`strength` 必须是 `integer`（Z 上没有模数可弱化，写
+  `modn`／`none` 不是更保守，是没有意义的说法）。`ProveCert.lean` 的同一处锚点也对账：
+  两侧 `vars` 必须相等、`strength` 必须是 `integer`、`field.vars` 里每个变量都得在一侧
+  展开中真的出现（多写的变量等于给指数槽乱贴名字）。反证：把 `certificate.vars` 改成
+  `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：证书 ["x","y","z"] /
+  重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；改名成 `["x","w"]`
+  ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报「应为 integer」；
 - 整数证伪证书（`verdict=refuted`，`trit prove --int` 证伪时退 2 但照样落证书）从这一版起
   也带 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`：`--check`
   先逐项复算两张表、再按指数向量字典序找第一个系数不同的项，要求它就是证书点名的项、
