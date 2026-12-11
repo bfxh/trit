@@ -10,18 +10,18 @@ enum Coverage {
     /// 只有 `.github/lean-pending.txt` 里的缺口说明。
     Pending,
 }
-
 /// 覆盖归类；`match` 是穷举的，加 `Edit` 变体会在这里编译失败。
 fn coverage(edit: &Edit) -> Coverage {
     match edit {
         Edit::SetTrit { .. }
         | Edit::SetBias { .. }
         | Edit::NegateRow { .. }
-        | Edit::SwapRows { .. } => Coverage::Modeled,
-        Edit::SetScale { .. } | Edit::SetTile { .. } | Edit::FillTile { .. } => Coverage::Pending,
+        | Edit::SwapRows { .. }
+        | Edit::SetTile { .. }
+        | Edit::FillTile { .. } => Coverage::Modeled,
+        Edit::SetScale { .. } => Coverage::Pending,
     }
 }
-
 /// 每个变体一条代表（名字与 `lean-pending.txt` 的写法一致）。
 fn samples() -> Vec<(&'static str, Edit)> {
     vec![
@@ -103,7 +103,7 @@ fn every_edit_variant_is_classified() {
     }
     assert_eq!(
         pending,
-        vec!["SetScale", "SetTile", "FillTile"],
+        vec!["SetScale"],
         "未证变体集合变了：同步 lean-pending.txt 与证明域"
     );
 }
