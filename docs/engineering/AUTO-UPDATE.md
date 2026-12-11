@@ -613,9 +613,13 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `validateAt` 检查层存在且该层通过 `validateW`；`applyAt_isSome_iff_validateAt` 证明
   单条带层号编辑成功 ⇔ 校验，`applyAt_wf` / `applyAt_length` 保持整网良构与层数，
   `applyAllAt_isSome_iff_forall_validateAt` 证明整批跨层编辑成功 ⇔ 每条都在原网上通过
-  `validateAt`（对应 `Patch::validate`）。`edit.rs` 仍留在 pending 的边界只剩 tile 的
-  usize `checked_add` / `checked_mul` 溢出分支（以及 `Net` 良构前提）：它们用 Lean `Nat`
-  建模，不能宣称溢出路径也验过。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  `validateAt`（对应 `Patch::validate`）。`WspUsize.lean` 单独建模 64-bit `usize` 的
+  `checkedAdd` / `checkedMul`、`tileFitsChecked`、`validateWChecked` 与带校验门的
+  `applyWChecked`：`applyWChecked_isSome_iff_validateWChecked` 证明溢出输入在门口被拒，
+  `validateWChecked_imp_validateW` / `applyW_isSome_of_validateWChecked` 证明 checked
+  通过后旧 `applyW` 一定成功。`edit.rs` 仍留在 pending，因为 `WspTile` 的 apply 守卫
+  还是 `Nat` 版；本文件只证明 `Patch::validate → apply_one` 的校验门，不宣称溢出路径
+  已经进到 `WspTile` 内部。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
   两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`
