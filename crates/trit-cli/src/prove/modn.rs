@@ -20,6 +20,7 @@ mod judge;
 pub(crate) mod multi;
 mod proven;
 mod proven_text;
+pub(crate) mod refuted;
 mod run;
 mod show;
 mod table;
@@ -29,5 +30,4 @@ mod width;
 
 pub(super) use show::{describe, terms_json};
 pub(in crate::prove) use verdict::{ModJudged, ModVerdict};
-pub(crate) use {cert::check_modn, cert_build::expansion};
-pub(crate) use {judge::judge, run::run_mod};
+pub(crate) use {cert::check_modn, cert_build::expansion, judge::judge, run::run_mod};

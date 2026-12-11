@@ -10,7 +10,8 @@ use super::super::{PExpr, expr_ops::to_fraction, report, source::parse_source};
 use super::ast::to_expr;
 use super::cert_form::note;
 use super::cert_lhs::verify as verify_lhs;
-use super::table::term_from_json;
+
+mod refuted;
 
 pub(crate) fn check_modn(
     value: &Value,
@@ -64,18 +65,13 @@ pub(crate) fn check_modn(
             }
             Ok("proven")
         }
-        "refuted" => {
-            let counterexample = &value["counterexample"];
-            let term = term_from_json(&counterexample["term"])?;
-            let recorded_lhs = counterexample["lhs"].as_u64().context("反例 lhs")?;
-            let recorded_rhs = counterexample["rhs"].as_u64().context("反例 rhs")?;
-            match recomputed_lhs.first_difference(&recomputed_rhs) {
-                Some((actual, l, r))
-                    if actual == term && l == recorded_lhs && r == recorded_rhs => {}
-                _ => bail!("证书里的反例与复算结果不一致"),
-            }
-            Ok("refuted")
-        }
+        "refuted" => refuted::check(
+            certificate,
+            value,
+            &recomputed_lhs,
+            &recomputed_rhs,
+            modulus,
+        ),
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
     let tail = match bound {
