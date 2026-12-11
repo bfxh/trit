@@ -6,21 +6,19 @@ trit-formal / WspCore.lean
 
 - `WTrit`：带符号的三值权重，对应 `trit-wspace/src/trit.rs`（`Neg = -1`、`Zero = 0`、
   `Pos = +1`，声明顺序即大小顺序）；
-- `WLayer`：一层权重（`w` 行主序、`b` 每行一个偏置）与良构条件
-  `w.length = rows × cols ∧ b.length = rows`，对应 `net.rs::Layer::with_scales` 的检查；
-- `WLayer.setTrit` / `setBias`：越界返回 `none`，对应 `edit/ops.rs::validate_one`；
-  命中时就是 `Vec` 的按下标写，模型里用 `List.set`；
+- `WLayer`：一层权重（`w` 行主序、`b` 每行一个偏置、`scales` 每行一个 f32 位模式）
+  与良构条件 `w.length = rows × cols ∧ b.length = rows ∧ scales.length = rows`；
+- `WLayer.setTrit` / `setBias` / `setScale`：越界返回 `none`，对应 `edit/ops.rs::validate_one`；
+  命中时就是 `Vec` 的按下标写，模型里用 `List.set`；`setScale` 只搬 f32 位模式，
+  `scaleBitsValid` 精确判定有限正数（不做 f32 算术）；
 - `revert`：把旧值写回即逐位还原，对应 `edit.rs` 文档里的“存旧值即可逐位还原”。
 
 覆盖边界（写清楚，免得清单替模型吹牛）：
 
-- 本文件只覆盖 `SetTrit` / `SetBias` 两种原子编辑。其余五种编辑（`SetScale` /
-  `SwapRows` / `NegateRow` / `SetTile` / `FillTile`）与 `Journal` 的多条撤销还没进模型；
-  由 `SetTrit` 组成的补丁事务见 `WspPatch.lean`；
-- `Net` 的相邻层 `rows = cols` 与前向 `sign(Σ w·x + b)` 见 `WspNet.lean`。
-
-所以 `.github/lean-scope.txt` 只认领 `src/trit.rs`；`src/edit.rs`、`net.rs` 仍留在
-pending（`edit.rs` 还差五种编辑与撤销，`net.rs` 还差 f32 读数那一面）。等模型补齐再搬。
+- 本文件覆盖 `SetTrit` / `SetBias` / `SetScale` 的原子写与还原；其余编辑与 `Journal`
+  的多条撤销见 `WspJournal.lean`；由 `SetTrit` 组成的补丁事务见 `WspPatch.lean`；
+- f32 只作为 32-bit 位模式参与定位写/置换/相等，不建模 f32 的舍入、乘加与
+  `forward` 读数；那部分仍在 `.github/lean-pending.txt`。
 -/
 
 /-- 三值权重：`-1 / 0 / +1`。声明顺序与 `trit.rs` 一致（`Neg < Zero < Pos`）。 -/
@@ -88,13 +86,25 @@ structure WLayer where
   w : List WTrit
   /-- `rows` 个偏置。 -/
   b : List WTrit
+  /-- 每行 scale 的 f32 位模式；只做定位写与置换，不做 f32 算术。 -/
+  scales : List UInt32 := []
   deriving DecidableEq, Repr
 
 namespace WLayer
 
-/-- 良构：权重数正好 `rows × cols`，偏置数正好 `rows`。 -/
+/-- 良构：权重数正好 `rows × cols`，偏置数正好 `rows`，scale 数正好 `rows`。 -/
 def Wf (L : WLayer) : Prop :=
-  L.w.length = L.rows * L.cols ∧ L.b.length = L.rows
+  L.w.length = L.rows * L.cols ∧ L.b.length = L.rows ∧ L.scales.length = L.rows
+
+/-- `Wf` 在字面量上可判定。 -/
+instance decidableWf (L : WLayer) : Decidable L.Wf := by
+  unfold Wf
+  infer_instance
+
+/-- f32 位模式的合法性：有限、正、非零（对应 `validate_one` 的 `is_finite() && > 0.0`）。 -/
+def scaleBitsValid (bits : UInt32) : Bool :=
+  let n := bits.toNat
+  n < 0x80000000 && (n / 0x800000) % 256 != 255 && n != 0
 
 /-- 写一个权重；越界返回 `none`（对应 `validate_one` 的 `OutOfBounds`）。 -/
 def setTrit (L : WLayer) (row col : Nat) (to : WTrit) : Option WLayer :=
@@ -110,6 +120,13 @@ def setBias (L : WLayer) (row : Nat) (to : WTrit) : Option WLayer :=
   else
     none
 
+/-- 写一行 scale（f32 位模式）；行号越界、scale 形状不对或位模式非法都返回 `none`。 -/
+def setScale (L : WLayer) (row : Nat) (to : UInt32) : Option WLayer :=
+  if row < L.rows ∧ L.scales.length = L.rows ∧ scaleBitsValid to = true then
+    some { L with scales := L.scales.set row to }
+  else
+    none
+
 /-- 写权重保持良构（`set` 不改长度）。 -/
 theorem setTrit_wf {L L' : WLayer} {row col : Nat} {to : WTrit}
     (hwf : L.Wf) (h : L.setTrit row col to = some L') : L'.Wf := by
@@ -117,9 +134,7 @@ theorem setTrit_wf {L L' : WLayer} {row col : Nat} {to : WTrit}
   split at h
   · simp only [Option.some.injEq] at h
     subst h
-    constructor
-    · simp [hwf.1]
-    · exact hwf.2
+    exact ⟨by simp [hwf.1], hwf.2.1, hwf.2.2⟩
   · simp at h
 
 /-- 写偏置保持良构。 -/
@@ -129,9 +144,17 @@ theorem setBias_wf {L L' : WLayer} {row : Nat} {to : WTrit}
   split at h
   · simp only [Option.some.injEq] at h
     subst h
-    constructor
-    · exact hwf.1
-    · simp [hwf.2]
+    exact ⟨hwf.1, by simp [hwf.2.1], hwf.2.2⟩
+  · simp at h
+
+/-- 写 scale 保持良构。 -/
+theorem setScale_wf {L L' : WLayer} {row : Nat} {to : UInt32}
+    (hwf : L.Wf) (h : L.setScale row to = some L') : L'.Wf := by
+  unfold setScale at h
+  split at h
+  · simp only [Option.some.injEq] at h
+    subst h
+    exact ⟨hwf.1, hwf.2.1, by simp [hwf.2.2]⟩
   · simp at h
 
 /-- 同一个位置连写两次，后写赢（`Vec` 下标写的确定性）。 -/
@@ -172,6 +195,23 @@ theorem setBias_revert {L L' : WLayer} {row : Nat} {to old : WTrit}
     have hback : L.b.set row old = L.b := by
       rw [← hval, List.set_getElem_self hi]
     simp [hback, hb]
+  · simp at h
+
+/-- scale 的同款还原：旧位模式必须本身合法（真实网络的不变量）。 -/
+theorem setScale_revert {L L' : WLayer} {row : Nat} {to old : UInt32}
+    (hvalid : scaleBitsValid old = true)
+    (hget : L.scales[row]? = some old)
+    (h : L.setScale row to = some L') :
+    L'.setScale row old = some L := by
+  unfold setScale at h ⊢
+  split at h
+  · rename_i hb
+    simp only [Option.some.injEq] at h
+    subst h
+    obtain ⟨hi, hval⟩ := List.getElem?_eq_some_iff.mp hget
+    have hback : L.scales.set row old = L.scales := by
+      rw [← hval, List.set_getElem_self hi]
+    simp [hback, hb, hvalid]
   · simp at h
 
 end WLayer

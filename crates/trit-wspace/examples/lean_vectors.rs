@@ -1,14 +1,13 @@
 //! 生成 `lean/TritFormal/WspVectors.lean`：把 Rust 侧 `trit-wspace` 的真实编辑结果
 //! 变成 Lean 能 `decide` 的向量。
-//!
-//! 用法：`cargo run --quiet --locked -p trit-wspace --example lean_vectors`（`scripts/wsp_lean_align.py` 调用；`--write` 时把输出写回 Lean 文件）。
-//!
 //! 四段：单编辑（`Case`）、补丁（`PatchCase`）、撤销（`JournalCase` / `NetJournalCase`）、前向（`NetCase`）。生成器按段拆在 `examples/lean_vectors/` 里，避免单文件越过模块预算。
 
 #[path = "lean_vectors/journal.rs"]
 mod journal;
 #[path = "lean_vectors/journal_cases.rs"]
 mod journal_cases;
+#[path = "lean_vectors/journal_scale_cases.rs"]
+mod journal_scale_cases;
 #[path = "lean_vectors/model.rs"]
 mod model;
 #[path = "lean_vectors/net.rs"]
@@ -29,6 +28,7 @@ fn main() {
     let sign_rows = single::sign_rows(&[-9, -1, 0, 1, 4, 127, -128]);
     let patch_cases = patch_cases::cases(&wide, &narrow);
     let journal_cases = journal_cases::cases(&wide, &narrow);
+    let journal_cases = [journal_cases, journal_scale_cases::cases(&wide)].concat();
     let mut out = scaffold::head();
     out.push_str(&single::render(&single_cases, &sign_rows));
     out.push_str(&patch::render(&patch_cases));

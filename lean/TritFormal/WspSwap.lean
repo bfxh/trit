@@ -10,8 +10,9 @@ trit-formal / WspSwap.lean
 - `rowAt` / `midAt` / `swapW`：把扁平权重串按行切开，交换第 `n/c` 行与第 `m/c` 行；
   `swapW` 对元素类型 `α` 多态，所以同一套引理既覆盖 `w`（`WTrit`），也覆盖
   `b` / `bias_f32` / `scales`（宽度为 1 的任意 payload 列表）；
-- `swapRowsAt L i j`：在已排好序的行号 `i < j` 上交换 `w` 的两行与 `b` 的两项；
-- `swapRows L a b`：形状良构且 `a` / `b` 都在界内才返回 `some`，否则 `none`
+- `swapRowsAt L i j`：在已排好序的行号 `i < j` 上交换 `w` 的两行、`b` 的两项
+  与 `scales` 的两项；`swapRows` 的守卫显式要求 `L.Wf`（含 `scales` 数 = `rows`）。
+- `swapRows`：形状良构且 `a` / `b` 都在界内才返回 `some`，否则 `none`
   （对应 `edit/ops.rs::validate_one` 的 `SwapRows` 校验）。
 
 证明了什么：
@@ -21,9 +22,9 @@ trit-formal / WspSwap.lean
 - `swapRows_revert`：`L.swapRows a b = some L'` ⇒ `L'.swapRows a b = some L`——
   `SwapRows` 的撤销定理，日志项记录自身即可（与 `NegateRow` 同型）。
 
-f32 边界：`bias_f32` / `scales` 在这里是**不透明 payload**，只做置换、不做数值运算；
-Rust 向量对 `Layer` 整体（含 f32 字段）做 apply → undo 相等断言，Lean 的多态
-`swapW_revert` 覆盖其置换语义。`SetScale` 与 `net.rs` 的 f32 读数/乘法仍不在模型里。
+f32 边界：`scales` 在这里是 **32-bit 位模式 payload**，只做置换、不做数值运算；
+`bias_f32` 仍不在 Lean 层里（Rust 向量对整层含 `bias_f32` 做 apply → undo 断言）。
+`SetScale` 的定位写见 `WspCore.setScale`；`net.rs` 的 f32 读数/乘法仍不在模型里。
 -/
 
 import TritFormal.WspCore
@@ -180,16 +181,16 @@ theorem swapW_length {α : Type} (w : List α) (n m c : Nat)
   simp only [swapW, rowAt, midAt, List.length_append, List.length_take, List.length_drop]
   omega
 
-/-- 在已排好序的行号 `i < j` 上交换 `w` 的两行与 `b` 的两项。 -/
+/-- 在已排好序的行号 `i < j` 上交换 `w` 的两行、`b` 与 `scales` 的两项。 -/
 def swapRowsAt (L : WLayer) (i j : Nat) : WLayer :=
   { L with
     w := swapW L.w (i * L.cols) (j * L.cols) L.cols
-    b := swapW L.b i j 1 }
+    b := swapW L.b i j 1
+    scales := swapW L.scales i j 1 }
 
 /-- 交换两行；形状不合法或行号越界返回 `none`（`Edit::SwapRows` 的校验）。 -/
 def swapRows (L : WLayer) (a b : Nat) : Option WLayer :=
-  if _h : L.w.length = L.rows * L.cols ∧ L.b.length = L.rows ∧
-      a < L.rows ∧ b < L.rows then
+  if _h : L.Wf ∧ a < L.rows ∧ b < L.rows then
     if _hab : a = b then
       some L
     else
@@ -206,15 +207,17 @@ theorem swapRowsAt_wf {L : WLayer} (hwf : L.Wf) {i j : Nat}
   have hw2 : j * L.cols + L.cols ≤ L.w.length := by
     rw [hwf.1, ← Nat.succ_mul]
     exact Nat.mul_le_mul_right _ (by omega)
-  have hb1 : i + 1 ≤ j := by omega
-  have hb2 : j + 1 ≤ L.b.length := by
-    rw [hwf.2]
+  have hs1 : i + 1 ≤ j := by omega
+  have hs2 : j + 1 ≤ L.scales.length := by
+    rw [hwf.2.2]
     omega
-  constructor
+  refine ⟨?_, ?_, ?_⟩
   · unfold swapRowsAt
     rw [swapW_length L.w (i * L.cols) (j * L.cols) L.cols hw1 hw2, hwf.1]
   · unfold swapRowsAt
-    rw [swapW_length L.b i j 1 hb1 hb2, hwf.2]
+    rw [swapW_length L.b i j 1 hs1 (by rw [hwf.2.1]; omega), hwf.2.1]
+  · unfold swapRowsAt
+    rw [swapW_length L.scales i j 1 hs1 hs2, hwf.2.2]
 
 /-- `swapRowsAt` 交换两次回到原层。 -/
 theorem swapRowsAt_revert {L : WLayer} (hwf : L.Wf) {i j : Nat}
@@ -231,49 +234,47 @@ theorem swapRowsAt_revert {L : WLayer} (hwf : L.Wf) {i j : Nat}
     change j * L.cols + L.cols ≤ L.rows * L.cols
     rw [← hwf.1]
     exact hw2
-  have hb1 : i + 1 ≤ j := by omega
-  have hb2 : j + 1 ≤ L.b.length := by
-    rw [hwf.2]
+  have hs1 : i + 1 ≤ j := by omega
+  have hs2 : j + 1 ≤ L.scales.length := by
+    rw [hwf.2.2]
     omega
-  have hb2' : j + 1 ≤ (L.swapRowsAt i j).b.length := by
-    rw [hwf'.2]
+  have hs2' : j + 1 ≤ (L.swapRowsAt i j).scales.length := by
+    rw [hwf'.2.2]
     change j + 1 ≤ L.rows
-    rw [← hwf.2]
-    exact hb2
+    rw [← hwf.2.2]
+    exact hs2
   unfold swapRowsAt
   rw [swapW_revert L.w (i * L.cols) (j * L.cols) L.cols hw1 hw2,
-    swapW_revert L.b i j 1 hb1 hb2]
+    swapW_revert L.b i j 1 hs1 (by rw [hwf.2.1]; omega),
+    swapW_revert L.scales i j 1 hs1 hs2]
 
 /-- 交换行两次回到原层（`SwapRows` 的撤销定理）。 -/
 theorem swapRows_revert {L L' : WLayer} {a b : Nat}
     (h : L.swapRows a b = some L') : L'.swapRows a b = some L := by
   unfold swapRows at h ⊢
-  by_cases hg : L.w.length = L.rows * L.cols ∧ L.b.length = L.rows ∧
-      a < L.rows ∧ b < L.rows
-  · rw [dite_eq_left hg] at h
+  by_cases hg : L.Wf ∧ a < L.rows ∧ b < L.rows
+  · rcases hg with ⟨hwf, ha, hb⟩
+    rw [dite_eq_left (show L.Wf ∧ a < L.rows ∧ b < L.rows from ⟨hwf, ha, hb⟩)] at h
     by_cases hab : a = b
     · subst b
       rw [dite_eq_left rfl] at h
       simp only [Option.some.injEq] at h
       subst h
-      rw [dite_eq_left hg]
+      rw [dite_eq_left (show L.Wf ∧ a < L.rows ∧ a < L.rows from ⟨hwf, ha, ha⟩)]
       rw [dite_eq_left rfl]
     · rw [dite_eq_right hab] at h
       simp only [Option.some.injEq] at h
       subst h
       have hlt : min a b < max a b := by omega
       have hj : max a b < L.rows := by omega
-      have hwf' := swapRowsAt_wf ⟨hg.1, hg.2.1⟩ hlt hj
-      have hg' : (L.swapRowsAt (min a b) (max a b)).w.length =
-            (L.swapRowsAt (min a b) (max a b)).rows * (L.swapRowsAt (min a b) (max a b)).cols ∧
-          (L.swapRowsAt (min a b) (max a b)).b.length =
-            (L.swapRowsAt (min a b) (max a b)).rows ∧
+      have hwf' := swapRowsAt_wf hwf hlt hj
+      have hg' : (L.swapRowsAt (min a b) (max a b)).Wf ∧
           a < (L.swapRowsAt (min a b) (max a b)).rows ∧
           b < (L.swapRowsAt (min a b) (max a b)).rows := by
-        refine ⟨hwf'.1, hwf'.2, ?_, ?_⟩ <;> simp [swapRowsAt] <;> omega
+        refine ⟨hwf', ?_, ?_⟩ <;> simp [swapRowsAt] <;> omega
       rw [dite_eq_left hg']
       rw [dite_eq_right hab]
-      rw [swapRowsAt_revert ⟨hg.1, hg.2.1⟩ hlt hj]
+      rw [swapRowsAt_revert hwf hlt hj]
   · rw [dite_eq_right hg] at h
     cases h
 

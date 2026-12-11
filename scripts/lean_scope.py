@@ -137,6 +137,69 @@ def dead_patterns(root: pathlib.Path, patterns: list[str]) -> tuple[list[str], s
             if not any(glob_regex(normalize(pattern)).match(normalize(path)) for path in files)], ""
 
 
+def rust_submodules(root: pathlib.Path, rel: str) -> list[str]:
+    """列出 `rel` 里 `mod name;` 对应的候选路径（不展开 `#[path]` 特例）。
+
+    这是补「拆文件把子模块拆出清单」的洞：`edit.rs` 还在 pending，但
+    `edit/ops.rs` 是新文件，原清单不会命中它，改它既不跑证明也不跑对齐。
+    """
+    path = root / rel
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    lines = text.splitlines()
+    out: list[str] = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//"):
+            continue
+        if stripped.startswith("#[path"):
+            continue
+        # 上一行是 `#[path = ...]` 时，模块文件不在默认位置，交给人工清单。
+        if index > 0 and lines[index - 1].strip().startswith("#[path"):
+            continue
+        match_mod = re.match(
+            r"^(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;",
+            stripped,
+        )
+        if not match_mod:
+            continue
+        name = match_mod.group(1)
+        if name == "tests":
+            continue  # 测试模块不改变证明口径
+        source = pathlib.Path(rel)
+        base = source.parent if source.name == "mod.rs" else source.with_suffix("")
+        out.extend([
+            (base / f"{name}.rs").as_posix(),
+            (base / name / "mod.rs").as_posix(),
+        ])
+    return out
+
+
+def submodule_audit(root: pathlib.Path) -> list[str]:
+    """清单命中的 Rust 文件，其 `mod` 子模块也必须被两张清单之一命中。"""
+    files, _ = tracked_files(root)
+    if files is None:
+        return []
+    tracked = set(files)
+    scope = load_patterns(root)
+    pending = load_pending(root)
+    problems: list[str] = []
+    for rel in files:
+        if not rel.endswith(".rs"):
+            continue
+        if not (match(rel, scope) or match(rel, pending)):
+            continue
+        for child in rust_submodules(root, rel):
+            if child not in tracked:
+                continue
+            if match(child, scope) or match(child, pending):
+                continue
+            problems.append(f"uncovered-submodule={rel} -> {child}")
+    return problems
+
+
 def pending_audit(root: pathlib.Path) -> tuple[list[str], list[str]]:
     """审未证明面清单，返回 `(判红, 说明)`。
 
@@ -313,6 +376,18 @@ def self_test() -> int:
         pending.write_text("lean/**\n", encoding="utf-8")
         check("未证明面与证明域重叠 ⇒ 红", pending_audit(repo)[0] != [], True)
 
+        # 拆文件：父模块在 pending，子模块必须也被清单命中
+        (repo / "src").mkdir()
+        (repo / "src" / "a.rs").write_text("mod b;\n", encoding="utf-8")
+        (repo / "src" / "a").mkdir()
+        (repo / "src" / "a" / "b.rs").write_text("// b\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "split")
+        pending.write_text("src/a.rs\n", encoding="utf-8")
+        check("子模块没被清单命中 ⇒ 红",
+              submodule_audit(repo), ["uncovered-submodule=src/a.rs -> src/a/b.rs"])
+        pending.write_text("src/a.rs\nsrc/a/**\n", encoding="utf-8")
+        check("子模块被清单命中 ⇒ 绿", submodule_audit(repo), [])
+
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
         return 1
@@ -348,7 +423,10 @@ def main(argv: list[str]) -> int:
             print(note)
         for failure in pending_failures:
             print(f"FAIL {failure}")
-        return 1 if dead or pending_failures else 0
+        submodule_failures = submodule_audit(root)
+        for failure in submodule_failures:
+            print(f"FAIL {failure}")
+        return 1 if dead or pending_failures or submodule_failures else 0
     if "--files" in argv:
         patterns = load_patterns(root)
         hits = [path for path in argv[argv.index("--files") + 1:] if match(path, patterns)]

@@ -17,20 +17,23 @@
 # 文件都不命中的死条目、与证明域重叠（同一路径既说已证又说没证）一律判红。
 #
 # 已知的部分模型（搬清单前先看清覆盖到哪）：
-#   WspCore.lean  —— src/trit.rs 的三值权重语义（已搬进证明域）
+#   WspCore.lean  —— src/trit.rs 的三值权重语义与 SetTrit/SetBias/SetScale 原子写
 #   WspPatch.lean —— 由 SetTrit 组成的补丁事务（整批越界即 none）
 #   WspRow.lean   —— NegateRow 的逐元素行取反与两次取反回原层
-#   WspSwap.lean  —— SwapRows 的 w/b 行置换与两次交换回原层（f32 作不透明 payload）
+#   WspSwap.lean  —— SwapRows 的 w/b/scales 行置换与两次交换回原层
 #   WspTile.lean  —— SetTile / FillTile 的矩形索引表、写入与撤销（整层逐位还原）
-#   WspJournal.lean —— SetTrit / SetBias / NegateRow / SwapRows / SetTile / FillTile 的撤销日志
+#   WspJournal.lean —— SetTrit / SetBias / SetScale / NegateRow / SwapRows / SetTile / FillTile
+#                     的撤销日志（f32 以 32-bit 位模式参与定位写，不做算术）
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
-#   edit.rs 的 SetScale、net.rs 的 f32 读数 / scales、repair.rs、wsp2* 仍没有模型
-#   —— 它们继续留在这张清单里。
+#   edit.rs 的 usize 溢出边界与 Patch 整批预校验的 Rust 细节、net.rs 的 f32 读数 /
+#   scales 乘法、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/edit.rs
+crates/trit-wspace/src/edit/**
 crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/repair.rs
+crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/**

@@ -1,38 +1,13 @@
 //! 多层撤销向量段：带 `layer` 的逐点编辑，整网快照在 `Journal::undo` 后逐层还原。
-use super::{WEdit, b, edit_at, ft, lit, n, s, st, t};
-use crate::model::{LayerSpec, lean_trits};
-use trit_wspace::{Edit, Layer, Net, Patch, Trit};
+use super::{b, edit_at, ft, journal_tile::WEdit, lit, n, s, sc, st, t};
+use crate::model::LayerSpec;
+use trit_wspace::{Edit, Net, Patch, Trit};
+#[path = "journal_net_snap.rs"]
+mod snapmod;
+use snapmod::{NetSnap, option, snap};
 /// `(layer, WEdit)` → Lean 字面量。
 fn lit_at(layer: usize, e: &WEdit) -> String {
     format!("({layer}, {})", lit(e))
-}
-/// 一层 `(权重, 偏置)` 快照。
-fn layer_snap(l: &Layer) -> (Vec<Trit>, Vec<Trit>) {
-    let b: Vec<Trit> = (0..l.rows())
-        .map(|r| l.bias_trit(r).expect("row in range"))
-        .collect();
-    (l.trits().to_vec(), b)
-}
-/// 整网快照：逐层 `(权重, 偏置)`。
-pub type NetSnap = Vec<(Vec<Trit>, Vec<Trit>)>;
-fn snap(net: &Net) -> NetSnap {
-    net.layers().iter().map(layer_snap).collect()
-}
-/// 快照 → Lean 列表字面量。
-fn list(ss: &[(Vec<Trit>, Vec<Trit>)]) -> String {
-    let rows: Vec<String> = ss
-        .iter()
-        .map(|(w, b)| format!("({}, {})", lean_trits(w), lean_trits(b)))
-        .collect();
-    format!("[{}]", rows.join(", "))
-}
-
-/// `Option<快照>` → `some [...]` / `none`。
-fn option(v: &Option<NetSnap>) -> String {
-    match v {
-        Some(ss) => format!("some {}", list(ss)),
-        None => "none".to_string(),
-    }
 }
 
 /// 两层夹具网络。
@@ -78,9 +53,9 @@ pub fn render(cases: &[String]) -> String {
     let mut out = String::from(
         "\n/-- 多层撤销用例：`Edit.layer` 真定位，整网快照在 `Journal::undo` 后逐层比对。\n\
          被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/\n\
-         structure NetJournalCase where\n  /-- 用例名。 -/\n  name : String\n  /-- 首层。 -/\n  l1 : WLayer\n  /-- 次层。 -/\n  l2 : WLayer\n  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/\n  edits : List (Nat × WEdit)\n  /-- Rust 侧应用后的整网快照。 -/\n  after : Option (List (List WTrit × List WTrit))\n  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/\n  revert : Option (List (List WTrit × List WTrit))\n  deriving DecidableEq, Repr\n\n\
+         structure NetJournalCase where\n  /-- 用例名。 -/\n  name : String\n  /-- 首层。 -/\n  l1 : WLayer\n  /-- 次层。 -/\n  l2 : WLayer\n  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/\n  edits : List (Nat × WEdit)\n  /-- Rust 侧应用后的整网快照。 -/\n  after : Option (List (List WTrit × List WTrit × List UInt32))\n  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/\n  revert : Option (List (List WTrit × List WTrit × List UInt32))\n  deriving DecidableEq, Repr\n\n\
          /-- 两层装成层表。 -/\ndef NetJournalCase.net (c : NetJournalCase) : WLayers := [c.l1, c.l2]\n\n\
-         /-- 整网快照视图：逐层 `(权重, 偏置)`。 -/\ndef NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit) :=\n  n.map (fun L => (L.w, L.b))\n\n\
+         /-- 整网快照视图：逐层 `(权重, 偏置, scale)`。 -/\ndef NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit × List UInt32) :=\n  n.map (fun L => (L.w, L.b, L.scales))\n\n\
          /-- Lean 重算跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/\n\
          def NetJournalCase.agree (c : NetJournalCase) : Bool :=\n  \
          let net := c.net\n  \
@@ -123,6 +98,19 @@ pub fn nets(l1: &LayerSpec, l2: &LayerSpec) -> Vec<String> {
         ),
         case("net_journal_negate", l1, l2, &[(0, n(1)), (1, n(0))]),
         case("net_journal_swap", l1, l2, &[(0, s(0, 1)), (1, s(0, 0))]),
+        case(
+            "net_journal_scale",
+            l1,
+            l2,
+            &[(0, sc(0, 0x40400000)), (1, sc(0, 0x3f000000))],
+        ),
+        case(
+            "net_journal_scale_swap",
+            l1,
+            l2,
+            &[(0, s(0, 1)), (0, sc(0, 0x40800000))],
+        ),
+        case("net_journal_scale_bad", l1, l2, &[(0, sc(0, 0x7f800000))]),
         case(
             "net_journal_tile",
             l1,
