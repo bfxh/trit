@@ -1837,7 +1837,14 @@ scale 全为 1。端到端逐网相等继续由 Rust
   显式携带块后层栈与新的 `pre`；
 - `normalizeRulesStateful_layers` / `normalizeRulesStateful_safeL` /
   `normalizeRulesStateful_forward_eq`：从空前缀开始的整表精确结果、整体安全、
-  以及整网前向输出逐位不变。
+  以及整网前向输出逐位不变；
+- `layerNormalizeTarget_sorted` / `layerNormalizeTarget_uniform`：单层目标层
+  无条件满足 `SortedRowKeys` 与 `LayerUniformScale 1`；
+- `SortedExceptLast` / `normalizeLayersStateful_sortedExceptLast` /
+  `normalizeLayers_uniform`：语义 normalize 的所有隐藏层有序、所有层
+  scale 全为 1；
+- `normalizeRulesStateful_target_sorted`：把规范形直接抬到真实规则执行后的
+  层表——`SortedExceptLast` 且逐层 scale 全为 1。
 
 边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean `sortSwaps` 逐步
 对拍；`GaugeRule.Safe` 与 Rust `GaugeRule::check` 的逐位等价、`bias_f32` /

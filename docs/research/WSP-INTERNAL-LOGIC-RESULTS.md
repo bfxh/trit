@@ -1192,8 +1192,12 @@ Rust `normalize_is_idempotent_on_random_nets` 的行序部分；
 `normalizeLayersStateful` / `normalizeRuleListStateful` 用“已处理前缀 `pre` +
 当前层 + 剩余层”递归，`normalizeRuleListStateful_layers` 证执行后的层表精确
 等于语义模型，`normalizeRuleListStateful_safeL` 证整体 `RulesSafeL`，
-`normalizeRulesStateful_forward_eq` 把整表前向不变接上。仍未闭合的是 Rust
-逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍。
+`normalizeRulesStateful_forward_eq` 把整表前向不变接上。规范形也已抬到整表：
+`layerNormalizeTarget_sorted` / `_uniform` 证单层目标层无条件有序且 scale 全 1，
+`normalizeLayersStateful_sortedExceptLast` / `normalizeLayers_uniform` 证语义
+normalize 的隐藏层全部有序、所有层 scale 全 1，
+`normalizeRulesStateful_target_sorted` 把它接到真实规则执行后的层表。仍未闭合
+的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），
 `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
