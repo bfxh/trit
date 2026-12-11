@@ -1169,10 +1169,17 @@ struct k`，最后一层只做 scale；`normalizeRuleListRows_prefixUniform` 对
 Rust 形状规则表代入递归定理。
 范围区分：scale 均匀性对 `swaps` 的具体内容不敏感，定理对任意
 `swaps : Nat → List Nat` 成立，Rust 冒泡 pass 的真实换位序列无需在 Lean
-里重新生成也自动被覆盖。边界转为**行序规范形**：`rowKey` 与 `SortedRowKeys`
-已在 Lean 里定义（`rowKey_length_eq` 给界内行长 = `cols + 1`），但 `row_key`
-的字典序比较与冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行满足
-`SortedRowKeys`”；
+里重新生成也自动被覆盖。行序规范形已推进到可执行比较器 + 具体排序排列：
+`WSPGaugeRowSort` 的 `RowKeyLe` / `rowKeyLeBool` 把 `row_key` 字典序做成
+choice-free 的 Bool 比较（`rowKeyLeBool_eq_true_iff`、`rowKeyLe_trans` /
+`rowKeyLe_total`），`rowOrder` 用 `List.mergeSort` 给出排列，
+`sortLayer_sorted` 证 `SortedRowKeys (sortLayer l)`，
+`sortLayer_eq_applySwaps` 把该排列实现成具体相邻换位序列，
+`structuralRulesFor_target_sorted` 再把“取反 + swap”的单层结构块接到真实
+`GaugeRule` 执行后的目标层。仍未闭合的是 Rust 自己的冒泡 pass：当前排序
+正确性证的是 `mergeSort` 排列，`normalize_rules` 的逐 pass 冒泡序列尚未逐步
+对拍；递归 `normalizeRuleListRows` 的 `struct` 也仍是固定规则表，而真实
+normalize 的 `swaps` 依赖当前 `scratch` 层。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），
 `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
