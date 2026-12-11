@@ -74,11 +74,14 @@ MULTI_CASES: list[tuple[str, str, list[int]]] = [
 ]
 
 # 反例证书：`trit prove` 证伪时落 kind=witness（退出码 2，不是 1）。
+# 末尾两条是分数值：点仍是整数格点，值按最简分数记录。
 WITNESS_CASES: list[tuple[str, str]] = [
     ("(x+1)^2", "x^2+1"),
     ("(x+y)^2", "x^2+y^2"),
     ("(2*x+1)^2", "4*x^2+1"),
     ("(x+2)^3", "x^3+8"),
+    ("1/x", "1/(x+1)"),
+    ("1/(x-2)", "1/(x-1)"),
 ]
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
