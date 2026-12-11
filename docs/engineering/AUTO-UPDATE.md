@@ -587,19 +587,24 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （取反对合、整数读数、`ofInt` / `toInt` / `sign_of`）由 `lean/TritFormal/WspCore.lean` 覆盖，
   并由 `WspVectors.lean` 的 Rust 实跑向量 `decide` 对齐；`SetTrit` 组成的补丁事务由
   `WspPatch.lean` 覆盖（整批越界 ⇒ `none`，不存在半改状态）；撤销面由 `WspJournal.lean`
-  覆盖（`SetTrit` / `SetBias` / `NegateRow`：`applyAllWJ` 正序记日志、`Journal::undo` 逆序
+  覆盖（`SetTrit` / `SetBias` / `NegateRow` / `SwapRows`：`applyAllWJ` 正序记日志、`Journal::undo` 逆序
   写回，`applyAllWJ_revert` 证明一定逐位还原、`applyAllWJ_length` 证明日志条数等于编辑条数；
   前两类存旧值，`NegateRow` 不存旧值、靠 `WspRow.negateRow_revert` 的对合撤销；
-  Rust 侧 `journalCases` / `netJournalCases` 真跑 apply→undo，生成器里断言权重与偏置都回到原样）；
-  行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom` 逐元素取反、`negateFrom_double` 两次回原串、
-  `negateRow_revert` 整行两次回原层，不额外要求良构：越界分支两边都是 `none`）；多层撤销由
+  `SwapRows` 不存旧值、靠 `WspSwap.swapRows_revert` 的对合撤销；
+  Rust 侧 `journalCases` / `netJournalCases` 真跑 apply→undo，生成器里断言权重与偏置都回到原样，
+  行交换用例还对 `Layer` 整体（含 `bias_f32` / `scales`）逐层相等断言）；行取反的原子语义由
+  `WspRow.lean` 覆盖（`negateFrom` 逐元素取反、`negateFrom_double` 两次回原串、
+  `negateRow_revert` 整行两次回原层，不额外要求良构：越界分支两边都是 `none`）；行交换的原子语义
+  由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert` 两次回原串、
+  `swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；f32 字段只作不透明 payload 置换，
+  不做数值运算）。多层撤销由
   `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
   一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）；相邻层
   `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
   生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
-  `src/edit.rs`（`SetScale` / `SwapRows` / `SetTile` / `FillTile` 的日志项）、
+  `src/edit.rs`（`SetScale` / `SetTile` / `FillTile` 的日志项）、
   `net.rs` 的 f32 读数/`scales`、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
   前提是模型先覆盖对应语义，不是把路径写回清单。
