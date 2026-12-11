@@ -32,6 +32,14 @@ def negateFrom (w : List WTrit) (start len i : Nat) : List WTrit :=
       (if start ≤ i ∧ i < start + len then WTrit.flip x else x) ::
         negateFrom xs start len (i + 1)
 
+/-- `negateFrom` 不改长度（逐元素替换）。 -/
+theorem negateFrom_length (w : List WTrit) (start len i : Nat) :
+    (negateFrom w start len i).length = w.length := by
+  induction w generalizing i with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [negateFrom, List.length_cons, ih]
+
 /-- 逐元素取反两次回到原串。 -/
 theorem negateFrom_double (w : List WTrit) (start len i : Nat) :
     negateFrom (negateFrom w start len i) start len i = w := by
