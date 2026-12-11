@@ -26,5 +26,5 @@ def main (args : List String) : IO UInt32 := do
             IO.eprintln s!"{path}: 复核失败：{err}"
             bad := bad + 1
         | .ok (x, y, z, lhs, rhs) =>
-            IO.println s!"{path}\twitness\t{lhs}\t{rhs}\t{x},{y},{z}"
+            IO.println s!"{path}\twitness\t{render lhs}\t{render rhs}\t{x},{y},{z}"
   return if bad == 0 then 0 else 1
