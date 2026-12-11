@@ -617,9 +617,12 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `checkedAdd` / `checkedMul`、`tileFitsChecked`、`validateWChecked` 与带校验门的
   `applyWChecked`：`applyWChecked_isSome_iff_validateWChecked` 证明溢出输入在门口被拒，
   `validateWChecked_imp_validateW` / `applyW_isSome_of_validateWChecked` 证明 checked
-  通过后旧 `applyW` 一定成功。`edit.rs` 仍留在 pending，因为 `WspTile` 的 apply 守卫
-  还是 `Nat` 版；本文件只证明 `Patch::validate → apply_one` 的校验门，不宣称溢出路径
-  已经进到 `WspTile` 内部。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  通过后旧 `applyW` 一定成功。`WspNetEditChecked.lean` 再把 checked 门接到多层：
+  `validateAtChecked` / `applyAtChecked`，`applyAtChecked_isSome_iff_validateAtChecked`、
+  `applyAtChecked_wf` / `applyAtChecked_length`，以及
+  `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。`edit.rs` 仍留在 pending：
+  `WspTile` 的 apply 守卫还是 `Nat` 版；这些文件只证明 `Patch::validate → apply_one`
+  的校验门，不宣称溢出路径已经进到 `WspTile` 内部。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
   两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`

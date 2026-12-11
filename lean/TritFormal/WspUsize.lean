@@ -159,4 +159,24 @@ theorem applyWChecked_isSome_iff_validateWChecked (L : WLayer) (hwf : L.Wf) (e :
   · simp [h, applyW_isSome_of_validateWChecked L hwf e h]
   · simp [h]
 
+/-- checked 门 apply 返回 `some L'` ⇔ checked 校验通过且旧 `applyW` 返回 `some L'`。 -/
+theorem applyWChecked_eq_some_iff (L : WLayer) (e : WEdit) (L' : WLayer) :
+    applyWChecked L e = some L' ↔ validateWChecked L e ∧ applyW L e = some L' := by
+  unfold applyWChecked
+  by_cases h : validateWChecked L e <;> simp [h]
+
+/-- checked 门 apply 成功时结果层良构。 -/
+theorem applyWChecked_wf (L : WLayer) (hwf : L.Wf) (e : WEdit) {L' : WLayer}
+    (h : applyWChecked L e = some L') : L'.Wf := by
+  have ⟨_, happ⟩ := applyWChecked_eq_some_iff L e L' |>.mp h
+  exact (applyW_step L hwf e happ).wf
+
+/-- 形状相同的良构层上，checked 校验等价（tile 的 checked 边界只看形状与 `Wf`）。 -/
+theorem validateWChecked_congr {L L' : WLayer} (hwf : L.Wf) (hwf' : L'.Wf)
+    (hr : L'.rows = L.rows) (hc : L'.cols = L.cols) (e : WEdit) :
+    validateWChecked L' e ↔ validateWChecked L e := by
+  cases e <;>
+    simp [validateWChecked, tileFitsChecked, validateTileChecked, tileElementsChecked,
+      hwf, hwf', hr, hc]
+
 end TritFormal
