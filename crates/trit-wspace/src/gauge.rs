@@ -394,8 +394,11 @@ fn first_nonzero(layer: &Layer, row: usize) -> Option<Trit> {
 /// 整条逐层交错规则表的递归拼接对应 `StateSearch.normalizeRuleListRows`；
 /// `normalizeRuleListRows_prefixUniform` 证前缀均匀沿层表推进，
 /// `normalizeRuleListRows_stateUniform` 证任意形状良好的层表执行完整表后
-/// 整栈 scale 全为 1。Lean 把每层结构规则表抽象为 `struct k`，本函数的
-/// `first_nonzero` / `row_key` 选择过程尚未形式化。
+/// 整栈 scale 全为 1。规则形状由 `StateSearch.firstNonzero` /
+/// `negateRulesFor` / `structuralRulesFor` / `structuralRuleTable` 建模，
+/// `normalizeRuleListRows_stateUniform_rustShape` 直接覆盖“逐行取反 + 相邻行
+/// 换位”这一类表。冒泡排序的具体换位序列仍是 Lean 的参数 `swaps`，
+/// `row_key` 字典序比较尚未形式化。
 pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
     if let Some(layer) = net.layers().iter().position(Layer::is_residual) {
         return Err(Error::Wire(format!(

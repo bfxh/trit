@@ -1345,9 +1345,12 @@ mod tests {
                             value, 1.0,
                             "{shape:?} seed {seed}: normalize 只应把 scale 设成 1"
                         ),
-                        GaugeRule::Nop
-                        | GaugeRule::NegateRow { .. }
-                        | GaugeRule::SwapAdjacentRow { .. } => {}
+                        GaugeRule::Nop => {}
+                        GaugeRule::NegateRow { layer, .. }
+                        | GaugeRule::SwapAdjacentRow { layer, .. } => assert!(
+                            layer + 1 < net.depth(),
+                            "{shape:?} seed {seed}: 结构规则只应作用于隐藏层，实际层 {layer}"
+                        ),
                         other => panic!(
                             "{shape:?} seed {seed}: normalize 不应生成规则 {other:?}"
                         ),

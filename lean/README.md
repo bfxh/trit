@@ -1642,7 +1642,19 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   `k + L.length`；证明用 `take (k+1)` / `drop (k+1)` 拆出块后的新前缀与
   后缀，再用 `applyRules_rows` 把后缀 `rows` 表接回 `ih`；
 - `normalizeRuleListRows_stateUniform`：取空前缀与 `k = 0`，任意形状良好的
-  层表经这条递归规则表归一后，所有 scale 都是 1。
+  层表经这条递归规则表归一后，所有 scale 都是 1；
+- `firstNonzero`：逐行先看权重、后看偏置，取第一个非零三值量，对应 Rust
+  `first_nonzero`；`negateRows` 选出首个非零为 `False` 的行，
+  `negateRulesFor` 把它们变成该层的 `NegateRow` 规则表，并证其成员只能是
+  `negateRow k row`；
+- `structuralRulesFor`：把一层的结构规则表写成
+  `negateRulesFor l k ++ swaps.map (swapAdjacentRow k)`，即“先逐行取反，
+  再做一串相邻行换位”；`structuralRulesFor_allowed` 证其每条成员都落在
+  该层允许的三种结构规则内；
+- `structuralRuleTable`：按层表逐层取 `structuralRulesFor`，最后一层不取；
+  `structuralRuleTable_allowed` 证整张逐层规则表满足递归定理的前提；
+- `normalizeRuleListRows_stateUniform_rustShape`：把上述 Rust 形状的结构规则表
+  直接代入递归定理，得任意形状良好的层表经该表归一后整栈 scale 均为 1。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
@@ -1655,11 +1667,14 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 假设。结构规则的均匀保持已抬到 `GaugeRule` 与规则表（`gaugeRule_apply_uniform` /
 `applyRules_uniform`），递归规则表也已闭合到 `normalizeRuleListRows_stateUniform`：
 不再需要“前缀已经均匀”作为外部前提，任意形状良好的层表执行完整递归表后
-整栈 scale 均为 1。仍未闭合的是规则表的**生成**：Lean 里的 `struct k` 仍是
-参数，尚未按 Rust 的 `first_nonzero` / `row_key` 选择过程生成，也尚未证明
-该选择只产生 `swapAdjacent` / `swapAdjacentRow` / `negateRow`。Rust
+整栈 scale 均为 1。`structuralRulesFor` / `structuralRuleTable` 进一步把
+Rust 的“逐行取反 + 相邻行换位”规则形状接上，`normalizeRuleListRows_stateUniform_rustShape`
+直接覆盖这一类规则表。仍未闭合的是冒泡排序的**具体换位序列**：Lean 里的
+`swaps : Nat → List Nat` 仍是参数，`row_key` 的字典序比较与冒泡 pass 尚未
+生成这个列表；`first_nonzero` 的取反选择与规则形状已经建模。Rust
 `normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
-`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。Rust 侧
+`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`，并新增断言结构规则只落在
+隐藏层。Rust 侧
 `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层
 scale 全为 1。端到端逐网相等继续由 Rust
 `five_row_state_dedup_matches_exhaustive_search` 等测试锚定。主定理均为

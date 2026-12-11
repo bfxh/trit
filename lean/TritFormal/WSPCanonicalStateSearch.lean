@@ -3098,6 +3098,75 @@ theorem normalizeRuleListRows_stateUniform
     (L.map (fun l => l.rows)) L [] 0 rfl rfl h0 hstate
   rw [applyRules_layers_length]
   simpa using h
+
+def firstNonzero (l : Layer) (row : Nat) : Option Trit :=
+  ((l.w.getD row []) ++ [l.b.getD row .Unknown]).find?
+    (fun t => match t with | .Unknown => false | _ => true)
+
+/-- 需要整行取反的行号表：首个非零为 `False` 的行。 -/
+def negateRows (l : Layer) : List Nat :=
+  (List.range l.rows).filter (fun row =>
+    match firstNonzero l row with
+    | some .False => true
+    | _ => false)
+
+/-- 当前层的取反规则表。 -/
+def negateRulesFor (l : Layer) (k : Nat) : List GaugeRule :=
+  (negateRows l).map (fun row => GaugeRule.negateRow k row)
+
+theorem negateRulesFor_mem (l : Layer) (k : Nat) {r : GaugeRule}
+    (hr : r ∈ negateRulesFor l k) :
+    ∃ row, r = GaugeRule.negateRow k row := by
+  unfold negateRulesFor at hr
+  rcases List.mem_map.mp hr with ⟨row, _hrow, rfl⟩
+  exact ⟨row, rfl⟩
+
+/-- Rust 结构规则表的形状：先逐行取反，再做一串相邻行换位。 -/
+def structuralRulesFor (l : Layer) (k : Nat) (swaps : List Nat) : List GaugeRule :=
+  negateRulesFor l k ++ swaps.map (fun row => GaugeRule.swapAdjacentRow k row)
+
+theorem structuralRulesFor_allowed (l : Layer) (k : Nat) (swaps : List Nat) :
+    ∀ r ∈ structuralRulesFor l k swaps,
+      r = GaugeRule.swapAdjacent k ∨
+      (∃ row, r = GaugeRule.swapAdjacentRow k row) ∨
+      (∃ row, r = GaugeRule.negateRow k row) := by
+  intro r hr
+  unfold structuralRulesFor at hr
+  rcases List.mem_append.mp hr with hr | hr
+  · exact Or.inr (Or.inr (negateRulesFor_mem l k hr))
+  · rcases List.mem_map.mp hr with ⟨row, _hrow, rfl⟩
+    exact Or.inr (Or.inl ⟨row, rfl⟩)
+
+/-- 按层表逐层取结构规则表；`swaps k` 是该层冒泡排序产生的相邻换位序列。 -/
+def structuralRuleTable (layers : List Layer) (swaps : Nat → List Nat) :
+    Nat → List GaugeRule :=
+  fun k =>
+    (layers[k]?).elim [] (fun l => structuralRulesFor l k (swaps k))
+
+theorem structuralRuleTable_allowed (layers : List Layer) (swaps : Nat → List Nat) :
+    ∀ k r, r ∈ structuralRuleTable layers swaps k →
+      r = GaugeRule.swapAdjacent k ∨
+      (∃ row, r = GaugeRule.swapAdjacentRow k row) ∨
+      (∃ row, r = GaugeRule.negateRow k row) := by
+  intro k r hr
+  unfold structuralRuleTable at hr
+  cases h : layers[k]? with
+  | none => simp [h] at hr
+  | some l =>
+      simp [h] at hr
+      exact structuralRulesFor_allowed l k _ r hr
+
+/-- Rust 形状（取反 + 任意相邻换位序列）的结构规则表满足递归归一前提。 -/
+theorem normalizeRuleListRows_stateUniform_rustShape
+    (L : List Layer) (swaps : Nat → List Nat) (hstate : StateShaped L) :
+    StateUniformScale 1
+      (applyRules
+        (normalizeRuleListRows (structuralRuleTable L swaps)
+          (L.map (fun l => l.rows)) 0)
+        (⟨L⟩ : Net)).layers :=
+  normalizeRuleListRows_stateUniform (structuralRuleTable L swaps)
+    (structuralRuleTable_allowed L swaps) L hstate
+
 end StateSearch
 end GaugeSearch
 end WSP

@@ -1159,11 +1159,19 @@ struct k`，最后一层只做 scale；`normalizeRuleListRows_prefixUniform` 对
 `rows` 表接回 `ih`。取空前缀、`k = 0` 得
 `normalizeRuleListRows_stateUniform`：任意形状良好的层表经完整递归表归一后
 整栈 scale 全为 1。
-边界：规则表的**生成**尚未按 Rust 的 `first_nonzero` / `row_key` 选择过程在
-Lean 中建模，`struct k` 仍是参数，也尚未证明该选择只产生
-`swapAdjacent` / `swapAdjacentRow` / `negateRow`。Rust
+`firstNonzero` 逐行先看权重后看偏置，`negateRows` 选出首个非零为 `False`
+的行，`negateRulesFor` 生成该层 `NegateRow` 表并证成员只能是
+`negateRow k row`。`structuralRulesFor` 把一层规则表写成
+`negateRulesFor l k ++ swaps.map (swapAdjacentRow k)`，
+`structuralRulesFor_allowed` 证每条成员都在该层允许的三种结构规则内；
+`structuralRuleTable` 按层表逐层取表，`structuralRuleTable_allowed` 给整张
+逐层表的前提，`normalizeRuleListRows_stateUniform_rustShape` 直接把这一类
+Rust 形状规则表代入递归定理。
+边界：冒泡排序的**具体换位序列**尚未生成，`swaps : Nat → List Nat` 仍是
+参数，`row_key` 的字典序比较与冒泡 pass 尚未建模；`first_nonzero` 的取反
+选择与规则形状已经建模。Rust
 `normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
-`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。
+`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`，并断言结构规则只落在隐藏层。
 Rust `layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后
 每层 scale 全为 1。
 边界：`netKey` 只覆盖 Lean `Layer` 字段，`bias_f32` / 残差仍由

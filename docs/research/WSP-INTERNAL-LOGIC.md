@@ -860,11 +860,19 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `take (k+1)` / `drop (k+1)` 拆出新前缀与后缀，并用 `applyRules_rows` 把后缀
   `rows` 表接回 `ih`；`normalizeRuleListRows_stateUniform` 取空前缀与 `k = 0`，
   得任意形状良好的层表经完整递归表归一后整栈 scale 全为 1。
-  剩余边界只剩规则表的**生成**：尚未按 Rust 的 `first_nonzero` / `row_key`
-  选择过程在 Lean 中生成 `struct k`，也尚未证明该选择只产生
-  `swapAdjacent` / `swapAdjacentRow` / `negateRow`。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
-  确实只含 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。Rust
-  `layer_key_tail_is_constant_for_normalized_networks`
+  `firstNonzero` 逐行先看权重后看偏置，`negateRows` 选出首个非零为 `False`
+  的行，`negateRulesFor` 生成该层 `NegateRow` 表并证成员只能是对应取反规则；
+  `structuralRulesFor` 把一层写成 `negateRulesFor l k ++ swaps.map
+  (swapAdjacentRow k)`，`structuralRulesFor_allowed` 证每条成员都在该层允许的
+  三种结构规则内；`structuralRuleTable` 按层表逐层取表，
+  `structuralRuleTable_allowed` 给整张表的前提，
+  `normalizeRuleListRows_stateUniform_rustShape` 直接把这一类 Rust 形状规则表
+  代入递归定理。
+  剩余边界只剩冒泡排序的**具体换位序列**：`swaps : Nat → List Nat` 仍是参数，
+  `row_key` 的字典序比较与冒泡 pass 尚未生成这个列表；`first_nonzero` 的取反
+  选择与规则形状已经建模。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
+  确实只含 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`，并断言结构规则只落在
+  隐藏层。Rust `layer_key_tail_is_constant_for_normalized_networks`
   断言 normalize 后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。
   主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
