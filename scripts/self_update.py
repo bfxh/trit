@@ -48,6 +48,9 @@
     落地后这棵树本来就是你的，跑的是本地验证，不是替载荷背书。没装 `lake` ⇒ 红（没跑过
     不等于绿），装 elan 或显式 `--no-lean`。`TRIT_LAKE_BIN` 可指定 lake（允许带参数），
     超时按 `TRIT_LEAN_TIMEOUT_SECS`（默认 1800 秒）算没结论 = 红。
+    **未证明面**（`.github/lean-pending.txt`）被改时不跑证明（那里没有证明），但跑窄门：
+    `scripts/wsp_lean_align.py` + 只建 `TritFormal.WspVectors`。不跑这份对齐，Rust 语义改了、
+    Lean 向量没跟上，缺口清单就从「已知」变成「未知」。
   - 单实例锁（`--apply`）：仓库外的 `self-update-lock-<仓库哈希>.json`，`O_EXCL` 抢；别的会话还活着
     ⇒ rc1 不动任何东西；pid 已死 ⇒ 接管并点名；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝
     （判不出死活），回执给出路径让人手工清。`--check` 只报数不抢锁。
@@ -1033,15 +1036,18 @@ def build_gate_on_payload(root: pathlib.Path, state: dict, lines: list[str],
 LEAN_TIMEOUT_SECS = float(os.environ.get("TRIT_LEAN_TIMEOUT_SECS", "1800"))
 
 
-def lean_scope_decision(root: pathlib.Path, state: dict) -> tuple[bool, list[str]]:
-    """判载荷（old..new）是否触碰 Lean 证明域；读不到清单/模块 ⇒ 按触碰处理。
+def lean_scope_decision(root: pathlib.Path, state: dict) -> tuple[bool, bool, list[str]]:
+    """判载荷（old..new）是否触碰证明域 / 未证明面；读不到清单/模块 ⇒ 按触碰处理。
 
     清单与解释器都取**判定者树**的：`scripts/lean_scope.py` + `.github/lean-scope.txt`，
     和 CI 的 lean job 是同一份。这条只是作用域判定，不执行载荷代码。
+
+    返回 `(relevant, align, notes)`：`relevant` 是证明域，`align` 是未证明面
+    （不跑证明，但落地后要跑 WSP 向量对齐）。读不到解释器 ⇒ 两个都按 true。
     """
     path = root / "scripts" / "lean_scope.py"
     if not path.is_file():
-        return True, ["<scripts/lean_scope.py 读不到 ⇒ 按触碰证明域处理（读不到不等于没有）>"]
+        return True, True, ["<scripts/lean_scope.py 读不到 ⇒ 按触碰证明域处理（读不到不等于没有）>"]
     saved_bytecode = sys.dont_write_bytecode
     sys.dont_write_bytecode = True  # 只读判定：落 __pycache__ 会把树弄脏（--check 承诺零写，落地后也要求工作区干净）
     try:
@@ -1052,14 +1058,17 @@ def lean_scope_decision(root: pathlib.Path, state: dict) -> tuple[bool, list[str
         spec.loader.exec_module(module)  # type: ignore[union-attr]
         verdict = module.decide(root, state.get("old", ""), state.get("new", "HEAD"))
     except Exception as exc:  # noqa: BLE001 —— 判不了就按最坏处理
-        return True, [f"<lean_scope 判作用域失败（{type(exc).__name__}: {exc}）⇒ 按触碰处理>"]
+        return True, True, [f"<lean_scope 判作用域失败（{type(exc).__name__}: {exc}）⇒ 按触碰处理>"]
     finally:
         sys.dont_write_bytecode = saved_bytecode
     note = f"Lean 作用域：{verdict.get('reason', '')}"
     hits = list(verdict.get("hits") or [])
     if hits:
         note += "（" + ", ".join(hits[:3]) + ("…" if len(hits) > 3 else "") + "）"
-    return bool(verdict.get("relevant")), [note]
+    align_hits = list(verdict.get("pending_hits") or [])
+    if align_hits and not hits:
+        note += "；未证明面：" + ", ".join(align_hits[:3]) + ("…" if len(align_hits) > 3 else "")
+    return bool(verdict.get("relevant")), bool(verdict.get("align")), [note]
 
 
 def lake_command() -> list[str]:
@@ -1127,6 +1136,39 @@ def lean_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
                      + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
         if rc != 0:
             red.append(script)
+    return red
+
+
+def wsp_align_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
+    """未证明面被改后的窄门：WSP 向量对齐 + 只建 `TritFormal.WspVectors`。
+
+    为什么窄：这些路径还没有证明，跑全量 `lake build` 与真值表对齐等于拿别的证明冒充
+    「这里验过了」。但「Rust 语义改了、Lean 向量没跟上」正是 `.github/lean-pending.txt`
+    承诺要盯的漂移，所以对齐必须跑；没有 lake / 没有对齐器都按红算（没跑过不等于绿）。
+    """
+    red: list[str] = []
+    script = root / "scripts" / "wsp_lean_align.py"
+    if not script.is_file():
+        lines.append("WSP 对齐：树里没有 scripts/wsp_lean_align.py ⇒ 跳过（跳过，不是绿）")
+        return red
+    lake = lake_command()
+    if not lake:
+        lines.append("FAIL WSP 对齐：找不到 lake（PATH 与 ~/.elan/bin 都没有）⇒ 没跑过不等于绿")
+        return ["WSP 对齐"]
+    rc, out, timed_out = run_timed([sys.executable, str(script)], root,
+                                   LEAN_TIMEOUT_SECS, _gate_env())
+    tail = out.strip().splitlines()[-1] if out.strip() else ""
+    lines.append(f"门 WSP 向量对齐: {'绿' if rc == 0 else '红'}（rc={rc}）"
+                 + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
+    if rc != 0:
+        red.append("WSP 向量对齐")
+    rc, out, timed_out = run_timed(lake + ["build", "TritFormal.WspVectors"], root / "lean",
+                                   LEAN_TIMEOUT_SECS, _gate_env())
+    tail = out.strip().splitlines()[-1] if out.strip() else ""
+    lines.append(f"门 WspVectors 构建: {'绿' if rc == 0 else '红'}（rc={rc}）"
+                 + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
+    if rc != 0:
+        red.append("WspVectors")
     return red
 
 
@@ -1215,11 +1257,14 @@ def check(root: pathlib.Path, offline: bool, base: str,
     ledger_note(root, state, lines, apply_mode=False)
     append_note(root, state, lines, apply_mode=False, allow_drop=allow_drop)
     if lean_after and state.get("relation") == "fast-forward":
-        relevant, scope_lines = lean_scope_decision(root, state)
+        relevant, align, scope_lines = lean_scope_decision(root, state)
         lines += scope_lines
         if relevant:
             lines.append("Lean 门：载荷触碰证明域 ⇒ --apply 落地后会跑 lake build + 对齐；"
                          "--check 不证明新树（落地前不执行载荷代码）")
+        elif align:
+            lines.append("WSP 对齐：载荷触碰未证明面 ⇒ --apply 落地后会跑 WSP 向量对齐 + "
+                         "建 WspVectors；--check 不执行载荷代码（对齐不是绿）")
     if deps_report_flag:
         deps_report(root, lines, offline)
     red = run_gates(root, lines)
@@ -1628,12 +1673,18 @@ def _apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool,
             rollback(root, state["old"], lines, keep_on_red)
             return 1, lines
     if lean_after:
-        relevant, scope_lines = lean_scope_decision(root, state)
+        relevant, align, scope_lines = lean_scope_decision(root, state)
         lines += scope_lines
         if relevant:
             red_lean = lean_gate(root, lines)
             if red_lean:
                 lines.append(f"FAIL Lean 门红：{', '.join(red_lean)}（落地后验证不成立）")
+                rollback(root, state["old"], lines, keep_on_red)
+                return 1, lines
+        elif align:
+            red_wsp = wsp_align_gate(root, lines)
+            if red_wsp:
+                lines.append(f"FAIL WSP 对齐门红：{', '.join(red_wsp)}（落地后验证不成立）")
                 rollback(root, state["old"], lines, keep_on_red)
                 return 1, lines
         else:
