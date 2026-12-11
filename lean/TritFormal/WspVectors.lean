@@ -3,6 +3,7 @@
 来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply`）
 -/
 import TritFormal.WspCore
+import TritFormal.WspPatch
 
 namespace WspVectors
 
@@ -70,6 +71,64 @@ def cases : List Case := [
     biasRow := 0, biasTo := .pos, expectedB := some [.pos, .zero, .pos] }
 
 ]
+
+/-- 一条补丁（多条 `SetTrit` 顺序应用）在 Rust 侧的结果。
+`none` 表示整批被拒：任何一条越界都不写，不存在半改状态。 -/
+structure PatchCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List (Nat × Nat × WTrit)
+  /-- Rust 侧整批应用后的整层权重。 -/
+  expectedW : Option (List WTrit)
+  deriving DecidableEq, Repr
+
+/-- Lean `WspPatch.applyAll` 重算整批结果，与 Rust 逐条比。 -/
+def PatchCase.agree (c : PatchCase) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  let es : List TritEdit := c.edits.map (fun ⟨row, col, to⟩ => { row := row, col := col, to := to })
+  c.expectedW == (applyAll L es).map (fun L' => L'.w)
+
+
+/-- Rust 侧跑出来的补丁用例。 -/
+def patchCases : List PatchCase := [
+  { name := "patch_two_hits", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (1, 2, .neg)],
+    expectedW := some [.pos, .zero, .pos, .pos, .neg, .neg] },
+  { name := "patch_same_cell", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 1, .pos), (0, 1, .neg)],
+    expectedW := some [.neg, .neg, .pos, .pos, .neg, .zero] },
+  { name := "patch_oob_second", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .neg), (0, 3, .pos)],
+    expectedW := none },
+  { name := "patch_oob_first", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(5, 0, .pos), (0, 0, .neg)],
+    expectedW := none },
+  { name := "patch_oob_middle", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (3, 0, .zero), (1, 1, .neg)],
+    expectedW := none },
+  { name := "patch_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [],
+    expectedW := some [.neg, .zero, .pos, .pos, .neg, .zero] },
+  { name := "patch_narrow_full", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(0, 0, .neg), (1, 0, .zero), (2, 0, .pos)],
+    expectedW := some [.neg, .zero, .pos] },
+  { name := "patch_narrow_oob", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(2, 0, .pos), (2, 1, .pos)],
+    expectedW := none }
+
+]
+
+/-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
+theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
 
 /-- 模型与 Rust 向量逐条一致：`decide` 穷举这些有限用例。 -/
 theorem vectors_agree : cases.all Case.agree = true := by decide
