@@ -26,7 +26,10 @@ trit-formal / WSPGaugeCandidate.lean
 边界，不夸大：
 
 - 这里只证“候选层形状正确、且编号落在枚举像里”；没有证候选层两两不同，
-  也没有证 Rust `canonicalize` 的端到端 refinement；
+  而且它在行内容重复时确实不成立：两行都是 `Unknown` 的 `2 × 1` 层，
+  `candidateLayer l 0` 与 `candidateLayer l 1`（恒等置换 + 首行取反）得到同一层。
+  这是登记在案的负结果，不当作可用的去重前提；Rust `canonicalize` 的端到端
+  refinement 仍未证；
 - `Layer.scale` 与 Rust `layer_key` 里的 f32 位模式、`bias_f32`、`resid`
   仍不在本模型内；本文件的层键形状只覆盖 `w` / `b` 的长度骨架。
 -/

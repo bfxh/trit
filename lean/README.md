@@ -1088,8 +1088,11 @@ swap + negate 逐位对拍；`signed_candidate_zero_is_the_identity_transform` �
 `0..=8` 行的编号 0 都是恒等置换 + 全 `false`，并验证它作用到真实层上逐位不动
 （含 scale）。
 
-边界：这里没有证候选层两两不同，也没有证 Rust `canonicalize` 的端到端 refinement；
-`scale` 的 f32 位模式、`bias_f32`、`resid` 仍不在 `layerKey` 模型内。
+边界：这里没有证候选层两两不同，而且它在行内容重复时确实不成立：两行都是
+`Unknown` 的 `2 × 1` 层，`candidateLayer l 0` 与 `candidateLayer l 1`（恒等置换 +
+首行取反）得到同一层；这是登记在案的负结果，不当作去重前提。Rust
+`canonicalize` 的端到端 refinement 仍未证；`scale` 的 f32 位模式、`bias_f32`、
+`resid` 仍不在 `layerKey` 模型内。
 
 ### 6.5.6 候选层 → 相邻换位 + 取反序列：`WSPGaugeRule`（2026-12-11）
 
