@@ -595,6 +595,67 @@ def normalizeRulesStateful (pre : List Layer) : List Layer → List GaugeRule
   | [] => []
   | l :: rest => normalizeRuleListStateful pre l rest
 
+/-- 一层规范化目标层满足行序规范形（无形状前提）。 -/
+theorem layerNormalizeTarget_sorted (l : Layer) :
+    SortedRowKeys (layerNormalizeTarget l) := by
+  unfold layerNormalizeTarget
+  exact sortLayer_sorted _
+
+/-- 一层规范化目标层的 scale 全为 1（无形状前提）。 -/
+theorem layerNormalizeTarget_uniform (l : Layer) :
+    LayerUniformScale 1 (layerNormalizeTarget l) := by
+  unfold layerNormalizeTarget
+  exact sortLayer_uniform _ (applyNegs_uniform _ _ (unitScaleLayer_uniform l))
+
+/-- “除最后一层外都满足行序规范形”。 -/
+def SortedExceptLast : List Layer → Prop
+  | [] => True
+  | [_] => True
+  | x :: rest => SortedRowKeys x ∧ SortedExceptLast rest
+
+/-- 语义逐层 normalize 的所有隐藏层都满足行序规范形。 -/
+theorem normalizeLayersStateful_sortedExceptLast (l : Layer) (rest : List Layer) :
+    SortedExceptLast (normalizeLayersStateful l rest) := by
+  induction rest generalizing l with
+  | nil => trivial
+  | cons L1 rest ih =>
+      cases rest with
+      | nil =>
+          simp only [normalizeLayersStateful, SortedExceptLast]
+          exact ⟨layerNormalizeTarget_sorted l, trivial⟩
+      | cons L2 rest2 =>
+          simp only [normalizeLayersStateful, SortedExceptLast]
+          exact ⟨layerNormalizeTarget_sorted l, ih (layerNormalizeNext l L1)⟩
+
+/-- 语义逐层 normalize 的所有层 scale 全为 1（输出层只做 scale）。 -/
+theorem normalizeLayersStateful_uniform (l : Layer) (rest : List Layer) :
+    ∀ y ∈ normalizeLayersStateful l rest, LayerUniformScale 1 y := by
+  induction rest generalizing l with
+  | nil =>
+      intro y hy
+      simp only [normalizeLayersStateful, List.mem_singleton] at hy
+      subst y
+      exact unitScaleLayer_uniform l
+  | cons L1 rest ih =>
+      intro y hy
+      simp only [normalizeLayersStateful, List.mem_cons] at hy
+      rcases hy with rfl | hy
+      · exact layerNormalizeTarget_uniform l
+      · exact ih (layerNormalizeNext l L1) y hy
+
+/-- 整条层表的语义 normalize：隐藏层有序，所有层 scale 全为 1。 -/
+theorem normalizeLayers_sortedExceptLast (L : List Layer) :
+    SortedExceptLast (normalizeLayers L) := by
+  cases L with
+  | nil => trivial
+  | cons l rest => exact normalizeLayersStateful_sortedExceptLast l rest
+
+theorem normalizeLayers_uniform (L : List Layer) :
+    ∀ y ∈ normalizeLayers L, LayerUniformScale 1 y := by
+  cases L with
+  | nil => intro y hy; simp [normalizeLayers] at hy
+  | cons l rest => exact normalizeLayersStateful_uniform l rest
+
 /-- 整层规范化块执行后仍保持层栈形状（状态依赖规则表递归需要）。 -/
 theorem normalizeLayerBlock_stackShaped (pre post : List Layer) (l L1 : Layer)
     (h : GaugeRuleSafe.StackShaped (pre ++ l :: L1 :: post)) :
@@ -772,6 +833,24 @@ theorem normalizeRulesStateful_forward_eq (pre : List Layer) (L : List Layer)
   simpa [applyRules] using
     GaugeRuleSafe.rulesSafeL_forward_eq (normalizeRulesStateful pre L)
       (⟨pre ++ L⟩ : Net) x (normalizeRulesStateful_safeL pre L x h)
+
+/-- 状态依赖规则表执行后，输出层表正好是语义 normalize 的结果；因此隐藏层
+有序、所有层 scale 全为 1 都可直接继承。 -/
+theorem normalizeRulesStateful_target_sorted (L : List Layer)
+    (h : GaugeRuleSafe.StackShaped L) :
+    SortedExceptLast
+        (applyRules (normalizeRulesStateful [] L) (⟨L⟩ : Net)).layers ∧
+      (∀ y ∈ (applyRules (normalizeRulesStateful [] L)
+        (⟨L⟩ : Net)).layers, LayerUniformScale 1 y) := by
+  have hlay : (applyRules (normalizeRulesStateful [] L)
+      (⟨L⟩ : Net)).layers = normalizeLayers L := by
+    simpa using normalizeRulesStateful_layers [] L (by simpa using h)
+  constructor
+  · rw [hlay]
+    exact normalizeLayers_sortedExceptLast L
+  · intro y hy
+    rw [hlay] at hy
+    exact normalizeLayers_uniform L y hy
 
 end StateSearch
 end GaugeSearch
