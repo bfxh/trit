@@ -19,7 +19,9 @@ trit-formal / WspNetJournal.lean
   `applyAllN net' back.reverse = some net`——多层补丁按日志逆序撤销一定还原；
 - `applyAllNJ_length`：日志条数 = 编辑条数。
 
-覆盖边界：`SetScale`（f32）/`SwapRows`/`NegateRow`/`SetTile`/`FillTile` 仍不在模型里，
+覆盖边界：`NegateRow` 的原子语义与对合在 `WspRow.lean`，日志项由 `WEdit.negateRow` 承载；
+`SwapRows` 的原子语义、良构保持与对合在 `WspSwap.lean`，日志项由 `WEdit.swapRows` 承载；
+`SetScale`（f32）/`SetTile`/`FillTile` 仍不在模型里，
 `edit.rs` 继续留在 `.github/lean-pending.txt`。
 -/
 

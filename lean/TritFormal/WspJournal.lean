@@ -2,12 +2,15 @@
 trit-formal / WspJournal.lean
 
 `trit-wspace` 的撤销面：`Patch::apply` 返回 `Journal`，`Journal::undo` 逆序写回旧值。
-对逐点编辑（`SetTrit` / `SetBias`），这里给出“边写边记、逆序写回即还原”的模型与证明。
+对逐点编辑（`SetTrit` / `SetBias`）、行取反（`NegateRow`）与行交换（`SwapRows`），
+这里给出“边写边记、逆序写回即还原”的模型与证明。
 
 模型：
 
-- `WEdit`：一条逐点编辑——写权重（`setTrit`）或写偏置（`setBias`）；
-- `undoOfW L e`：在 `L` 上执行 `e` 的撤销记录——同位置、旧值；索引越界返回 `none`；
+- `WEdit`：一条编辑——写权重（`setTrit`）、写偏置（`setBias`）、整行取反
+  （`negateRow`，靠 `WspRow.negateRow_revert` 的对合撤销）或行交换
+  （`swapRows`，靠 `WspSwap.swapRows_revert` 的对合撤销，日志项不存旧值）；
+- `undoOfW L e`：在 `L` 上执行 `e` 的撤销记录——同位置、旧值（取反/交换记录自身）；索引越界返回 `none`；
 - `applyAllW L es`：顺序应用，任一步失败整批 `none`（与 `WspPatch.applyAll` 的事务语义一致；
   写权重不会改形状，所以前一步的在界判断对后一步照样成立）；
 - `applyAllWJ L es`：同上，并在每步记下撤销记录（正序）；
@@ -15,36 +18,47 @@ trit-formal / WspJournal.lean
 
 证明了什么：
 
-- `applyOne_undoW`：撤销记录写回刚被写过的层，逐位还原（走 `setTrit_revert` / `setBias_revert`）；
+- `applyOne_undoW`：撤销记录写回刚被写过的层，逐位还原（写权重/偏置走 `setTrit_revert` /
+  `setBias_revert`，行取反走 `negateRow_revert`，行交换走 `swapRows_revert`）；
 - `applyAllWJ_revert`：只要 `applyAllWJ L es = some (L', back)`，则
   `applyAllW L' back.reverse = some L`——补丁成功应用后，按日志逆序撤销一定逐位还原。
   这是 `Journal` 对逐点编辑承诺的“可撤销”，不是“撤销函数看着对”；
 - `applyAllWJ_length`：日志条数恒等于编辑条数——没有编辑被静默丢掉。
 
-覆盖边界：只覆盖 `SetTrit` / `SetBias` 两类逐点编辑；`SetScale`（f32）/ `SwapRows` /
-`NegateRow` / `SetTile` / `FillTile` 的撤销记录不在本文件，`edit.rs` 仍留在
-`.github/lean-pending.txt`。
+覆盖边界：`SetTrit` / `SetBias` / `NegateRow` / `SwapRows` 已覆盖；`SetScale`（f32）/
+`SetTile` / `FillTile` 的撤销记录不在本文件，`edit.rs` 仍留在 `.github/lean-pending.txt`。
 -/
 
-import TritFormal.WspCore
+import TritFormal.WspRow
+import TritFormal.WspSwap
 
-/-- 一条逐点编辑：写一个权重，或写一个偏置（对应 `Edit::SetTrit` / `Edit::SetBias`）。 -/
+/-- 一条编辑：写一个权重、写一个偏置、整行取反或交换两行
+（对应 `Edit::SetTrit` / `Edit::SetBias` / `Edit::NegateRow` / `Edit::SwapRows`）。 -/
 inductive WEdit where
   /-- 写权重：(行, 列, 目标值)。 -/
   | trit (row col : Nat) (to : WTrit)
   /-- 写偏置：(行, 目标值)。 -/
   | bias (row : Nat) (to : WTrit)
+  /-- 整行取反：(行)。 -/
+  | negateRow (row : Nat)
+  /-- 交换两行：(行 a, 行 b)。 -/
+  | swapRows (a b : Nat)
   deriving DecidableEq, Repr
 
-/-- 执行一条编辑：写权重走 `setTrit`，写偏置走 `setBias`；越界即 `none`。 -/
+/-- 执行一条编辑：写权重走 `setTrit`，写偏置走 `setBias`，行取反走 `negateRow`，
+行交换走 `swapRows`；越界即 `none`。 -/
 def applyW (L : WLayer) : WEdit → Option WLayer
   | .trit row col to => L.setTrit row col to
   | .bias row to => L.setBias row to
+  | .negateRow row => L.negateRow row
+  | .swapRows a b => L.swapRows a b
 
-/-- 一条编辑的撤销记录：同位置写回旧值；索引越界返回 `none`。 -/
+/-- 一条编辑的撤销记录：同位置写回旧值（取反/交换记录自身）；索引越界返回 `none`。 -/
 def undoOfW (L : WLayer) : WEdit → Option WEdit
   | .trit row col _ => (L.w[row * L.cols + col]?).map (fun old => .trit row col old)
   | .bias row _ => (L.b[row]?).map (fun old => .bias row old)
+  | .negateRow row => if row < L.rows then some (.negateRow row) else none
+  | .swapRows a b => (L.swapRows a b).map (fun _ => .swapRows a b)
 
 /-- 顺序应用（事务式：任一步失败整批 `none`）。 -/
 def applyAllW : WLayer → List WEdit → Option WLayer
@@ -78,6 +92,18 @@ theorem applyOne_undoW {L L' : WLayer} {e back : WEdit}
       simp only [undoOfW] at hu
       rcases Option.map_eq_some_iff.mp hu with ⟨old, hget, rfl⟩
       exact WLayer.setBias_revert hget ha
+  | negateRow row =>
+      simp only [undoOfW] at hu
+      split at hu
+      · rename_i hr
+        simp only [Option.some.injEq] at hu
+        subst hu
+        exact WLayer.negateRow_revert ha
+      · cases hu
+  | swapRows a b =>
+      simp only [undoOfW] at hu
+      rcases Option.map_eq_some_iff.mp hu with ⟨L0, hswap, rfl⟩
+      exact WLayer.swapRows_revert ha
 
 /-- 顺序应用可拼接：先跑前段，再把后段接到结果层上。 -/
 theorem applyAllW_append (L : WLayer) (xs ys : List WEdit) :

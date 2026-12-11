@@ -8912,7 +8912,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/lean_coverage.rs",
-      "lines": 110
+      "lines": 109
     },
     {
       "file": "crates/trit-wspace/tests/learned.rs",
@@ -9001,6 +9001,10 @@
     {
       "file": "crates/trit-wspace/tests/shard.rs",
       "lines": 382
+    },
+    {
+      "file": "crates/trit-wspace/tests/swap_rows_f32.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/tests/task.rs",
