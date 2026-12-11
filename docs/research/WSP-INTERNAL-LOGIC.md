@@ -673,7 +673,28 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
   边界：`filteredIndices` 是“先过滤再扫描”，Rust 是在同一遍循环里跳过
   `allowed=false`，成员结果相同、代价映射未建模；allowed 的最小值按候选首行键表
-  枚举，Rust 的 `rows × 2` 行键表压缩尚未证明等价。主定理仍只有
+  枚举，行键表压缩由下一段 `WSPGaugeRowTable` 接上，内联循环由再下一段
+  `WSPGaugeInlineScan` 接上。主定理仍只有 `[propext, Quot.sound]`，无
+  `Classical.choice`。
+
+  `WSPGaugeRowTable` 证明 Rust 的 `rows × 2` 行键表压缩与候选首行键表等价：
+  `rowKey` / `rowKeys` 是单行带符号键与全部行/符号键；`rowIndex n r s` 给出首行
+  恰为 `r`、符号恰为 `s` 的显式候选编号 `r * (n-1)! * 2^n + mask`，
+  `permAt_mul_fact_head` 用 `unrank_cons` 直接算 `permAt` 首项（不经过带 choice 的
+  `permAt_surjective`），`candidatePerm_rowIndex` / `candidateSigns_rowIndex` 证编号
+  落在该行与该符号上。`exists_candidate_rowKey` 证每个行键都出现在候选首行键表里，
+  `firstRowKey_mem_rowKeys` 证反向包含，`firstRowMinKey_eq_rowMinKey` 由互相包含 +
+  `KeyLt.trichotomy` 得两张表最小值相同；`rowAllowed` 用行表最小值定义 allowed 表，
+  `rowAllowed_iff_firstRowMin` 接到 `FirstRowMin`。主定理仍只有
+  `[propext, Quot.sound]`，无 `Classical.choice`。
+
+  `WSPGaugeInlineScan` 补上 Rust 字面的一遍循环：`scanChoicesAllowed` 先查
+  `allowed`，false 直接跳过，true 再走 `best` / `kept` 分支；
+  `scanChoicesAllowed_eq_filter` 对任意键表、任意初始 `best` / `kept` 证它等于对
+  `List.filter allowed xs` 调 `scanChoices`，证明只按 `allowed i` 分两支并用归纳
+  假设；`scanChoicesAllowed_rowAllowed_eq_filtered` 把 `rowAllowed` 接到行表最小值，
+  `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` 与存在版给出内联扫描
+  的 `kept ↔ FullKeyMin`。边界是未建模 `skipped` 计数、迭代器与预算截断；主定理为
   `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，

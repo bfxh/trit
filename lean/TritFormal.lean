@@ -29,6 +29,8 @@ import TritFormal.WSPGaugePrefilter
 import TritFormal.WSPGaugeChoice
 import TritFormal.WSPGaugeScan
 import TritFormal.WSPGaugeFilterScan
+import TritFormal.WSPGaugeRowTable
+import TritFormal.WSPGaugeInlineScan
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -93,6 +95,8 @@ TritFormal
 ├── TritFormal.WSPGaugeChoice  min_layer_key 下界 + choices_at_min_layer_key 的 kept 精确性
 ├── TritFormal.WSPGaugeScan  choices_at_min_layer_key 的 best/kept 左到右一遍扫描（kept = FullKeyMin）
 ├── TritFormal.WSPGaugeFilterScan  首行预筛接进扫描（allowed 表 → kept = FullKeyMin）
+├── TritFormal.WSPGaugeRowTable  候选首行键表 = rows × 2 行键表（best_row 等价）
+├── TritFormal.WSPGaugeInlineScan  一遍循环内跳过 allowed=false（kept = FullKeyMin）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -230,8 +234,26 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到 `FirstRowMin`，
 `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` /
 `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
-边界是 allowed 的最小值按候选首行键表枚举，Rust 的 `rows × 2` 行键表压缩尚未
-证明等价；主定理仍只有 `[propext, Quot.sound]`。
+边界是 allowed 的最小值按候选首行键表枚举，行键表压缩由
+`WSPGaugeRowTable` 接上；主定理仍只有 `[propext, Quot.sound]`。
+
+`TritFormal.WSPGaugeRowTable` 证明 Rust 的 `rows × 2` 行键表压缩与候选首行键表
+等价：`rowKey` / `rowKeys` 是单行带符号键与全部行/符号键；`rowIndex` 给出首行
+恰为给定 `r` / `s` 的显式候选编号（`r * (rows-1)! * 2^rows + mask`），
+`permAt_mul_fact_head` 证其置换首项为 `r`，`candidatePerm_rowIndex` /
+`candidateSigns_rowIndex` 证编号确实落在该行与该符号上。`exists_candidate_rowKey`
+证每个行键都出现在候选首行键表里，`firstRowKey_mem_rowKeys` 证反向包含，
+`firstRowMinKey_eq_rowMinKey` 证两张表的最小值相同；`rowAllowed` 用行表最小值
+定义 allowed 表，`rowAllowed_iff_firstRowMin` 把它接到 `FirstRowMin`。主定理仍
+只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+`TritFormal.WSPGaugeInlineScan` 补上 Rust 字面的一遍循环：`scanChoicesAllowed`
+先查 `allowed`，false 直接跳过，true 再走 `best` / `kept` 分支；
+`scanChoicesAllowed_eq_filter` 证它与对 `List.filter allowed xs` 调 `scanChoices`
+完全相同，`scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到
+`filteredIndices` 版结果，`scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin`
+与存在版给出内联扫描的 `kept ↔ FullKeyMin`。边界是未建模 `skipped` 计数与预算
+截断；主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

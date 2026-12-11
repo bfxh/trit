@@ -21,11 +21,11 @@ trit-formal / WSPGaugeFilterScan.lean
   allowed 表接到扫描结果，后者不需要预先给出 `best`。
 
 边界：`firstRowAllowed` 的最小值按 `candidateCount` 个候选首行键枚举，不是
-Rust `choices_at_min_layer_key` 的 `rows × 2` 行键表压缩；两者语义应等价，但
-“候选首行键表 = 行/符号表”的压缩等价性尚未建模。`layerKey` 仍不含 `scale`
-的 f32 位模式、`bias_f32`、`resid`；`search` 的具体状态转移与端到端
-`canonicalize` refinement 仍未建模。主定理均为 `[propext, Quot.sound]`，
-无 `Classical.choice`。
+Rust `choices_at_min_layer_key` 的 `rows × 2` 行键表压缩；行键表等价由
+`WSPGaugeRowTable` 证明，字面的一遍循环跳过由 `WSPGaugeInlineScan` 接上。
+`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`；`search` 的具体
+状态转移与端到端 `canonicalize` refinement 仍未建模。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
 import TritFormal.WSPGaugeScan
