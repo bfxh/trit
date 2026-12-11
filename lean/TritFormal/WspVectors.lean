@@ -4,6 +4,7 @@
 -/
 import TritFormal.WspCore
 import TritFormal.WspPatch
+import TritFormal.WspNet
 
 namespace WspVectors
 
@@ -44,8 +45,7 @@ def Case.agree (c : Case) : Bool :=
   (c.expectedB == (L.setBias c.biasRow c.biasTo).map (fun L' => L'.b))
 
 /-- Rust 侧 `Trit::sign_of` 的整数读数：`(输入, 输出的 i8)`。 -/
-def signCases : List (Int × Int) := [
-(-9, -1), (-1, -1), (0, 0), (1, 1), (4, 1), (127, 1), (-128, -1)]
+def signCases : List (Int × Int) := [(-9, -1), (-1, -1), (0, 0), (1, 1), (4, 1), (127, 1), (-128, -1)]
 
 /-- Rust 侧跑出来的用例。 -/
 def cases : List Case := [
@@ -69,7 +69,6 @@ def cases : List Case := [
     row := 2, col := 0, to := .pos,
     expectedW := some [.pos, .neg, .pos],
     biasRow := 0, biasTo := .pos, expectedB := some [.pos, .zero, .pos] }
-
 ]
 
 /-- 一条补丁（多条 `SetTrit` 顺序应用）在 Rust 侧的结果。
@@ -97,7 +96,6 @@ def PatchCase.agree (c : PatchCase) : Bool :=
   let es : List TritEdit := c.edits.map (fun ⟨row, col, to⟩ => { row := row, col := col, to := to })
   c.expectedW == (applyAll L es).map (fun L' => L'.w)
 
-
 /-- Rust 侧跑出来的补丁用例。 -/
 def patchCases : List PatchCase := [
   { name := "patch_two_hits", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
@@ -124,11 +122,53 @@ def patchCases : List PatchCase := [
   { name := "patch_narrow_oob", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
     edits := [(2, 0, .pos), (2, 1, .pos)],
     expectedW := none }
+]
 
+/-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
+输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
+structure NetCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层。 -/
+  l1 : WLayer
+  /-- 次层。 -/
+  l2 : WLayer
+  /-- 相邻层相接的证明（`decide` 在字面量上成立）。 -/
+  hn : l1.rows = l2.cols
+  /-- 输入批次。 -/
+  inputs : List (List WTrit)
+  /-- 每个输入的 Rust 输出；`none` 表示长度不对。 -/
+  expected : List (Option (List WTrit))
+
+/-- 把两层装成良构网络。 -/
+def NetCase.net (c : NetCase) : WNet :=
+  { head := c.l1, tail := [c.l2], chain := WChain.cons c.hn (WChain.nil c.l2) }
+
+/-- Lean `forward` 重算每个输入，与 Rust 输出逐条比。 -/
+def NetCase.agree (c : NetCase) : Bool :=
+  c.inputs.map (fun x => c.net.forward x) == c.expected
+
+/-- Rust 侧跑出来的前向用例。 -/
+def netCases : List NetCase := [
+  { name := "net_two_layers",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    hn := by decide,
+    inputs := [[.pos, .pos, .neg], [.neg, .neg, .neg], [.zero, .zero, .zero], [.pos, .neg, .pos]],
+    expected := [some [.zero], some [.neg], some [.neg], some [.zero]] },
+  { name := "net_input_short",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero] },
+    hn := by decide,
+    inputs := [[.pos]],
+    expected := [none] }
 ]
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
+
+/-- 前向与 Rust 一致：逐层 `sign(Σ w·x + b)`，长度不对即 `none`。 -/
+theorem net_agree : netCases.all NetCase.agree = true := by decide
 
 /-- 模型与 Rust 向量逐条一致：`decide` 穷举这些有限用例。 -/
 theorem vectors_agree : cases.all Case.agree = true := by decide

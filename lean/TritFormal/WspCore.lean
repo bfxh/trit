@@ -14,12 +14,13 @@ trit-formal / WspCore.lean
 
 覆盖边界（写清楚，免得清单替模型吹牛）：
 
-- 只覆盖 `SetTrit` / `SetBias` 两种原子编辑。`SwapRows` / `NegateRow` /
-  `SetTile` / `FillTile`、`Patch` 的整批预校验、`Journal` 的多条撤销都还没进模型；
-- `Net` 的相邻层 `rows = cols`、前向 `sign(Σ w·x + b)` 也还没进模型。
+- 本文件只覆盖 `SetTrit` / `SetBias` 两种原子编辑。其余五种编辑（`SetScale` /
+  `SwapRows` / `NegateRow` / `SetTile` / `FillTile`）与 `Journal` 的多条撤销还没进模型；
+  由 `SetTrit` 组成的补丁事务见 `WspPatch.lean`；
+- `Net` 的相邻层 `rows = cols` 与前向 `sign(Σ w·x + b)` 见 `WspNet.lean`。
 
 所以 `.github/lean-scope.txt` 只认领 `src/trit.rs`；`src/edit.rs`、`net.rs` 仍留在
-pending。等模型补齐再搬。
+pending（`edit.rs` 还差五种编辑与撤销，`net.rs` 还差 f32 读数那一面）。等模型补齐再搬。
 -/
 
 /-- 三值权重：`-1 / 0 / +1`。声明顺序与 `trit.rs` 一致（`Neg < Zero < Pos`）。 -/
