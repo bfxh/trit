@@ -46,6 +46,8 @@ trit-formal / WSPCanonicalStateSearch.lean
 - `minBranches_length_le`：层内 argmin 过滤不增长度；
 - `filteredAt` / `dedupedAt` / `keptAt` / `filtered_add_deduped_add_kept`：
   单节点 `扫描 = 过滤 + 去重 + 展开`，对应 Rust `stats` 的四个计数；
+- `scannedTotal` / `filteredTotal` / `dedupedTotal` / `keptTotal` /
+  `scannedTotal_eq_sum`：整棵过滤搜索树上的同一守恒；
 - `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 单射时同余前提自动成立。
 
 剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
@@ -571,6 +573,79 @@ theorem filtered_add_deduped_add_kept (step : σ → List (List Int × σ))
   have h1 := minBranches_length_le (step := step) (s := s)
   have h2 := dedupBranches_length_le key (minBranches step s)
   omega
+
+/-- 三个逐点相等的计数在 `foldr` 求和下仍相等。 -/
+theorem foldr_add_eq_add_of_pointwise {α : Type} (l : List α)
+    (f g h k : α → Nat)
+    (hpt : ∀ a ∈ l, f a = g a + h a + k a) :
+    l.foldr (fun a acc => f a + acc) 0
+      = l.foldr (fun a acc => g a + acc) 0
+        + l.foldr (fun a acc => h a + acc) 0
+        + l.foldr (fun a acc => k a + acc) 0 := by
+  induction l with
+  | nil => simp
+  | cons a rest ih =>
+      simp only [List.foldr_cons]
+      have ha := hpt a (by simp)
+      have hrest : ∀ b ∈ rest, f b = g b + h b + k b :=
+        fun b hb => hpt b (by simp [hb])
+      have hih := ih hrest
+      omega
+
+/-- 过滤搜索树上的累计扫描数（Rust `stats.scanned`）。 -/
+def scannedTotal (step : σ → List (List Int × σ)) (key : σ → List Int) :
+    Nat → σ → Nat
+  | 0, _ => 0
+  | n + 1, s =>
+      (step s).length
+        + (dedupBranches key (minBranches step s)).foldr
+            (fun c acc => scannedTotal step key n c.2 + acc) 0
+
+/-- 累计过滤数（Rust `stats.filtered`）。 -/
+def filteredTotal (step : σ → List (List Int × σ)) (key : σ → List Int) :
+    Nat → σ → Nat
+  | 0, _ => 0
+  | n + 1, s =>
+      filteredAt step s
+        + (dedupBranches key (minBranches step s)).foldr
+            (fun c acc => filteredTotal step key n c.2 + acc) 0
+
+/-- 累计去重数（Rust `stats.deduped`）。 -/
+def dedupedTotal (step : σ → List (List Int × σ)) (key : σ → List Int) :
+    Nat → σ → Nat
+  | 0, _ => 0
+  | n + 1, s =>
+      dedupedAt step key s
+        + (dedupBranches key (minBranches step s)).foldr
+            (fun c acc => dedupedTotal step key n c.2 + acc) 0
+
+/-- 累计实际展开数（Rust `stats.expanded` 的递归边计数）。 -/
+def keptTotal (step : σ → List (List Int × σ)) (key : σ → List Int) :
+    Nat → σ → Nat
+  | 0, _ => 0
+  | n + 1, s =>
+      keptAt step key s
+        + (dedupBranches key (minBranches step s)).foldr
+            (fun c acc => keptTotal step key n c.2 + acc) 0
+
+/-- **累计计数守恒**：整棵过滤搜索树的 `扫描 = 过滤 + 去重 + 展开`。 -/
+theorem scannedTotal_eq_sum (step : σ → List (List Int × σ)) (key : σ → List Int) :
+    ∀ (n : Nat) (s : σ),
+      scannedTotal step key n s
+        = filteredTotal step key n s + dedupedTotal step key n s
+          + keptTotal step key n s
+  | 0, s => by simp [scannedTotal, filteredTotal, dedupedTotal, keptTotal]
+  | n + 1, s => by
+      simp only [scannedTotal, filteredTotal, dedupedTotal, keptTotal]
+      have hnode := filtered_add_deduped_add_kept step key s
+      have hfold := foldr_add_eq_add_of_pointwise
+        (dedupBranches key (minBranches step s))
+        (fun c : List Int × σ => scannedTotal step key n c.2)
+        (fun c => filteredTotal step key n c.2)
+        (fun c => dedupedTotal step key n c.2)
+        (fun c => keptTotal step key n c.2)
+        (fun c _ => scannedTotal_eq_sum step key n c.2)
+      omega
 
 /-- 去重后的 `(分支键, 子状态键)` 表不含重复项。 -/
 theorem dedupBranches_pairs_nodup (key : σ → List Int) (bs : List (List Int × σ)) :

@@ -275,6 +275,9 @@ fn search(
     let rows = context.rows[layer];
     let layer_all = layer_choices(context, layer);
     let (kept, skipped) = choices_at_min_layer_key(net.layer(layer).expect("层号已检查"), rows);
+    // `WSPCanonicalStateSearch.filteredAt` / `dedupedAt` / `keptAt` 是这三个累加量
+    // 的单节点对应，`scannedTotal_eq_sum` 证整棵过滤搜索树满足
+    // `scanned = filtered + deduped + expanded`。
     stats.filtered += skipped;
     stats.scanned += layer_all;
     if stats.scanned > context.max_scan_work {
