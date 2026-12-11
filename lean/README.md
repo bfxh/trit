@@ -1793,7 +1793,13 @@ scale 全为 1。端到端逐网相等继续由 Rust
   还原整个列表；
 - `rowOrder_sortLayer` / `sortLayer_idem`：已排序层的 `rowOrder` 就是
   `range`，且 `sortLayer (sortLayer l) = sortLayer l`——行序规范形是排序的
-  不动点，对应 Rust `normalize_is_idempotent_on_random_nets` 的行序部分。
+  不动点，对应 Rust `normalize_is_idempotent_on_random_nets` 的行序部分；
+- `rowOrder_eq_range_of_sorted` / `sortLayer_eq_self_of_sorted`：形状良好且
+  已满足 `SortedRowKeys` 的层直接是 `sortLayer` 的不动点；
+- `normalizeLayer_target_sorted`：把“逐行 `setScale` 到 1 + 取反 +
+  `sortSwaps` 换位”的整层块一次执行后，目标层精确等于
+  `sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))`，
+  且同时满足 `SortedRowKeys` 与 `LayerUniformScale 1`。
 
 边界：排序正确性证的是 `mergeSort` 排列，不是 Rust `normalize_rules` 的
 逐 pass 冒泡；`sortSwaps` 也只在单层块里接上，尚未生成状态依赖的

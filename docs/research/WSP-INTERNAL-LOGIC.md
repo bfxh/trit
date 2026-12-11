@@ -883,10 +883,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `sortLayer_uniform` 证排序保持形状与均匀 scale，`rowOrder_sortLayer` /
   `sortLayer_idem` 证 `sortLayer (sortLayer l) = sortLayer l`，即行序规范形
   是排序的不动点，对应 Rust `normalize_is_idempotent_on_random_nets` 的行序
-  部分。仍未闭合的是 Rust 自己的冒泡 pass：当前排序正确性证的是 `mergeSort`
-  排列，`normalize_rules` 的逐 pass 冒泡序列尚未逐步对拍；递归
-  `normalizeRuleListRows` 的 `struct` 也仍是固定规则表，而真实 normalize 的
-  `swaps` 依赖当前 `scratch` 层。Rust
+  部分；`normalizeLayer_target_sorted` 进一步把“逐行 `setScale` 到 1 +
+  取反 + `sortSwaps` 换位”的整层块一次执行后的目标层证成
+  `sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))`，
+  且同时满足 `SortedRowKeys` 与 `LayerUniformScale 1`。仍未闭合的是多层的
+  状态依赖：递归 `normalizeRuleListRows` 的 `struct` 仍是固定规则表，而真实
+  normalize 的 `swaps` 依赖前一层列取反后的当前 `scratch` 层；Rust 自己的
+  逐 pass 冒泡序列也尚未逐步对拍。Rust
   `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle
   测试锚定该性质（隐藏层行键升序、首个非零不再为 Neg），
   `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
