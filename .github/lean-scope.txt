@@ -39,6 +39,7 @@ scripts/ir_align.py
 # trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
 crates/trit-cli/src/prove/zcheck.rs
 crates/trit-cli/src/prove/int/**
+crates/trit-cli/src/prove/modn/**
 scripts/prove_align.py
 
 # trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）与
