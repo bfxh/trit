@@ -1196,7 +1196,11 @@ Rust `normalize_is_idempotent_on_random_nets` 的行序部分；
 `layerNormalizeTarget_sorted` / `_uniform` 证单层目标层无条件有序且 scale 全 1，
 `normalizeLayersStateful_sortedExceptLast` / `normalizeLayers_uniform` 证语义
 normalize 的隐藏层全部有序、所有层 scale 全 1，
-`normalizeRulesStateful_target_sorted` 把它接到真实规则执行后的层表。仍未闭合
+`normalizeRulesStateful_target_sorted` 把它接到真实规则执行后的层表。端到端
+`normalize` 也已建模：`foldl_seq_apply` / `foldSeqRules_apply` 证左嵌套 `Seq`
+折叠等价于按表执行，`normalizeNet_layers` 证 `normalizeNet` 的层表精确等于
+`normalizeLayers`，`normalizeNet_forward` 证前向逐位不变，
+`normalizeNet_target_sorted` 给隐藏层有序与全层 scale 为 1。仍未闭合
 的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），
