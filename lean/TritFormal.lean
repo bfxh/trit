@@ -58,6 +58,7 @@ import TritFormal.BalancedString
 import TritFormal.IrCert
 import TritFormal.ProveCert
 import TritFormal.ModNCert
+import TritFormal.WitnessCert
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点

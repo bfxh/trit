@@ -9,6 +9,7 @@
   是整数展开表（键是三个槽位的指数，值是整数系数）；`kind=modn-expansion` 的
   `certificate.lhs` 是 `[[指数...], "系数"]` 数组（系数 base64url 6 bit 编码）；
   `kind=modn-multi` 是 `certificate.moduli` 一列 + 同长的 `lhs` 表数组；
+  `kind=witness` 是反例证书：`counterexample.point` 与记录的两个整数值；
 - Lean：`lake env lean --run scripts/prove_vectors.lean` /
   `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
   `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对，
@@ -58,6 +59,14 @@ MULTI_CASES: list[tuple[str, str, list[int]]] = [
     ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", [5, 7]),
     ("(x+y+z)^3", "x^3+y^3+z^3+3*x^2*y+3*x^2*z+3*x*y^2+3*x*z^2+3*y^2*z+3*y*z^2+6*x*y*z", [7, 11]),
     ("(2*x+3)*(x+5)", "2*x^2+13*x+15", [5, 13]),
+]
+
+# 反例证书：`trit prove` 证伪时落 kind=witness（退出码 2，不是 1）。
+WITNESS_CASES: list[tuple[str, str]] = [
+    ("(x+1)^2", "x^2+1"),
+    ("(x+y)^2", "x^2+y^2"),
+    ("(2*x+1)^2", "4*x^2+1"),
+    ("(x+2)^3", "x^3+8"),
 ]
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -142,7 +151,29 @@ def generated_lines(path: Path) -> list[str]:
             "\t".join([str(path), kind, str(modulus), canonical_rows(table)])
             for modulus, table in zip(moduli, tables)
         ]
+    if kind == "witness":
+        return [witness_line(path, data)]
     raise ValueError(f"{path.name} 的 kind 不是锚点认识的种类：{kind!r}")
+
+
+def witness_line(path: Path, data: dict) -> str:
+    """反例证书压成一行：路径、kind、左右记录值、点。"""
+    cex = data["counterexample"]
+    point = cex["point"]
+    return "\t".join(
+        [
+            str(path),
+            "witness",
+            str(cex["lhs"]),
+            str(cex["rhs"]),
+            f"{point['x']},{point['y']},{point['z']}",
+        ]
+    )
+
+
+def cert_ok(returncode: int, exists: bool) -> bool:
+    """证伪时 `trit prove` 退 2 并照样落证书；生成阶段 0/2 都算成功。"""
+    return returncode in (0, 2) and exists
 
 
 def lines_of(proc: subprocess.CompletedProcess[str]) -> list[str]:
@@ -173,7 +204,7 @@ def write_cert(
     elif mod_n is not None:
         cmd.extend(["--mod-n", str(mod_n)])
     proc = run(cmd, ROOT)
-    if proc.returncode != 0 or not path.is_file():
+    if not cert_ok(proc.returncode, path.is_file()):
         sys.stderr.write(proc.stdout)
         sys.stderr.write(proc.stderr)
         sys.stderr.write(f"prove 锚点：现写证书失败（`{lhs}` ≡ `{rhs}`）\n")
@@ -181,8 +212,8 @@ def write_cert(
     return path
 
 
-def generate(out_dir: Path) -> tuple[list[Path], list[Path], list[Path]] | None:
-    """用真实的 `trit prove` 写出三类证书，返回（整数展开，模 n，多模）；失败返回 None。"""
+def generate(out_dir: Path) -> tuple[list[Path], list[Path], list[Path], list[Path]] | None:
+    """用真实的 `trit prove` 写出四类证书；失败返回 None。"""
     poly: list[Path] = []
     for index, (lhs, rhs) in enumerate(CASES, start=1):
         made = write_cert(out_dir, f"prove-{index:02d}.json", lhs, rhs, None)
@@ -201,7 +232,13 @@ def generate(out_dir: Path) -> tuple[list[Path], list[Path], list[Path]] | None:
         if made is None:
             return None
         multi.append(made)
-    return poly, modn, multi
+    witness: list[Path] = []
+    for index, (lhs, rhs) in enumerate(WITNESS_CASES, start=1):
+        made = write_cert(out_dir, f"witness-{index:02d}.json", lhs, rhs, None)
+        if made is None:
+            return None
+        witness.append(made)
+    return poly, modn, multi, witness
 
 
 def self_test() -> int:
@@ -226,6 +263,16 @@ def self_test() -> int:
     check("项表槽位上限", _raises(lambda: canonical_rows([[["0", "0", "0", "0"], "B"]])))
     check("两块表各自规范", canonical_rows([[["1"], "B"]]) + "|" + canonical_rows([[["2"], "C"]])
           == "1,0,0:1|2,0,0:2")
+    sample = {
+        "counterexample": {
+            "lhs": "4",
+            "rhs": "2",
+            "point": {"x": 1, "y": 0, "z": 0},
+        }
+    }
+    check("反例一行", witness_line(Path("w.json"), sample) == "w.json\twitness\t4\t2\t1,0,0")
+    check("证伪退 2 也认", cert_ok(2, True))
+    check("没写盘不认", cert_ok(0, False) is False)
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -254,10 +301,10 @@ def main() -> int:
         made = generate(Path(tmp))
         if made is None:
             return 1
-        poly, modn, multi = made
+        poly, modn, multi, witness = made
         try:
             expected: list[str] = []
-            for path in poly + modn + multi:
+            for path in poly + modn + multi + witness:
                 expected.extend(generated_lines(path))
         except (ValueError, KeyError, json.JSONDecodeError) as err:
             sys.stderr.write(f"prove 锚点：证书结构不对：{err}\n")
@@ -268,7 +315,16 @@ def main() -> int:
             print("prove 锚点：本机没有 lake/lean，跳过 Lean 侧（CI 的 lean job 会跑）")
             return 0
         lean_dir = ROOT / "lean"
-        build = run([lake, "build", "TritFormal.ProveCert", "TritFormal.ModNCert"], lean_dir)
+        build = run(
+            [
+                lake,
+                "build",
+                "TritFormal.ProveCert",
+                "TritFormal.ModNCert",
+                "TritFormal.WitnessCert",
+            ],
+            lean_dir,
+        )
         if build.returncode != 0:
             sys.stderr.write(build.stdout)
             sys.stderr.write(build.stderr)
@@ -278,6 +334,7 @@ def main() -> int:
         for script, paths in (
             ("scripts/prove_vectors.lean", poly),
             ("scripts/modn_vectors.lean", modn + multi),
+            ("scripts/witness_vectors.lean", witness),
         ):
             lean = run(
                 [lake, "env", "lean", "--run", script, *map(str, paths)],
@@ -294,12 +351,13 @@ def main() -> int:
         if problems:
             sys.stderr.write("\n".join(problems) + "\n")
             sys.stderr.write(
-                f"prove 锚点：{len(poly) + len(modn) + len(multi)} 份证书里两侧输出不一致\n"
+                f"prove 锚点：{len(poly) + len(modn) + len(multi) + len(witness)} "
+                "份证书里两侧输出不一致\n"
             )
             return 1
     print(
         f"prove 锚点：{len(poly)} 份整数展开 + {len(modn)} 份模 n + "
-        f"{len(multi)} 份多模证书，Rust 与 Lean 逐字一致"
+        f"{len(multi)} 份多模 + {len(witness)} 份反例证书，Rust 与 Lean 逐字一致"
     )
     return 0
 
