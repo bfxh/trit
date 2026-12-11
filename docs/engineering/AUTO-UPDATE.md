@@ -600,6 +600,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `net.rs` 的 f32 读数/`scales`、`repair.rs`、`wsp2.rs` 仍在 `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
   前提是模型先覆盖对应语义，不是把路径写回清单。
+- **编辑面有穷举台账**：`crates/trit-wspace/tests/lean_coverage.rs` 对 `Edit` 做穷举 `match`，
+  新增变体不归类就编译失败；未证变体必须在 `.github/lean-pending.txt` 里逐名点名，集合变化
+  测试也会红。防止“更新机制”悄悄长出新编辑而证明域不知情。
 - 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
   `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
 

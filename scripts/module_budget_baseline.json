@@ -8851,6 +8851,10 @@
       "lines": 57
     },
     {
+      "file": "crates/trit-wspace/tests/lean_coverage.rs",
+      "lines": 110
+    },
+    {
       "file": "crates/trit-wspace/tests/learned.rs",
       "lines": 202
     },
