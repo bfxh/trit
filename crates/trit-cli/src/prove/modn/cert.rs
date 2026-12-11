@@ -1,12 +1,10 @@
-//! `--mod-n` 证书的复核：按证书里的模数重算，再比项表。证书只证明「模 `n` 相等」；
-//! 复核既重算这张表，也重算系数界——界够小的时候，模相等就是整数恒等。
+//! `--mod-n` 证书的复核：按证书里的模数重算并比项表，也重算变量表、系数界与强度。
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use trit_mdd::expand;
 
-use super::super::report;
-use super::super::report::Note;
+use super::super::report::{Note, report};
 use super::ast::to_expr;
 use super::cert_form::note;
 use super::cert_lhs::verify as verify_lhs;
@@ -14,16 +12,12 @@ use super::cert_lhs::verify as verify_lhs;
 pub(super) mod claim;
 mod cross;
 mod refuted;
+pub(super) mod vars;
 
-pub(crate) fn check_modn(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-) -> Result<Note> {
+pub(crate) fn check_modn(value: &Value, lhs: &str, rhs: &str, verdict: &str) -> Result<Note> {
     // 多模证书是另一份格式：模数是一列，表也按模数排成数组。
     if value["certificate"]["kind"].as_str() == Some("modn-multi") {
-        return super::cert_multi::check(value, lhs_src, rhs_src, verdict);
+        return super::cert_multi::check(value, lhs, rhs, verdict);
     }
     let certificate = &value["certificate"];
     let modulus = certificate["modulus"]
@@ -37,9 +31,13 @@ pub(crate) fn check_modn(
         bail!("证书里的 certificate.modulus 与 field.modulus 不一致：{modulus} vs {field_modulus}");
     }
 
-    let (lhs, rhs, bound) = cross::normalize(certificate, lhs_src, rhs_src, modulus)?;
-    let lhs = to_expr(&lhs)?;
-    let rhs = to_expr(&rhs)?;
+    let (lhs, rhs, bound) = cross::normalize(certificate, lhs, rhs, modulus)?;
+    let (lhs, rhs) = (to_expr(&lhs)?, to_expr(&rhs)?);
+    vars::check(
+        &value["field"],
+        &vars::computed(&lhs, &rhs),
+        &format!("Z/{modulus}Z"),
+    )?;
     let recomputed_lhs =
         expand(&lhs, modulus).map_err(|error| anyhow::anyhow!("复算左侧时模展开失败：{error}"))?;
     let recomputed_rhs =

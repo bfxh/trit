@@ -205,6 +205,14 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   `--mod-n` 证成时证书只有左侧一张表，自动降级证书的两张表都要对上。现写 8 份
   （含 2 份除法、1 份减法）。反证：把一份证书的系数 `2` 改成 `3` ⇒ 「模 7 交叉相乘后
   左侧不一致」；只改 `certificate.modulus` ⇒ 「与 field.modulus 不一致」；
+- 模 n 证书的**变量表与环名**从这一版起也复核：模展开表的键同样是指数向量，第几个槽
+  对应哪个变量全靠 `field.vars`；`field.ring` 又拿同一份变量表拼出来。复核器按 `judge`
+  同一套重算（两侧交叉相乘后出现过的变量、去重、排序），要求 `field.vars` 与它逐字
+  一致；`field.ring` 要么只写模数，要么把同一份变量表也拼进去——拼了就必须拼对。单模
+  证成、单模证伪、多模证成三条路径共用这一份复核。反证：`field.vars` 改成
+  `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：证书 ["x", "y", "z"] / 重算
+  ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报 `field.ring` 不一致；多模证书把
+  `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；
 - 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
   从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
   `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
