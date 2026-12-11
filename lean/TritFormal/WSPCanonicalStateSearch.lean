@@ -3103,6 +3103,29 @@ def firstNonzero (l : Layer) (row : Nat) : Option Trit :=
   ((l.w.getD row []) ++ [l.b.getD row .Unknown]).find?
     (fun t => match t with | .Unknown => false | _ => true)
 
+/-- 一行的规范排序键：权重逐位转整数，末尾拼偏置；对应 Rust `row_key`。
+    越界行按空权重与 `Unknown` 偏置处理，调用方应带 `row < l.rows`。 -/
+def rowKey (l : Layer) (row : Nat) : List Int :=
+  (l.w.getD row []).map Trit.toInt ++ [(l.b.getD row .Unknown).toInt]
+
+theorem rowKey_length (l : Layer) (row : Nat) :
+    (rowKey l row).length = (l.w.getD row []).length + 1 := by
+  simp [rowKey]
+
+/-- 形状良好且行号在界内时，行键长度恰为 `cols + 1`。 -/
+theorem rowKey_length_eq (l : Layer) (row : Nat) (hr : row < l.rows)
+    (hw : l.w.length = l.rows)
+    (hrow : ∀ r ∈ l.w, r.length = l.cols) :
+    (rowKey l row).length = l.cols + 1 := by
+  rw [rowKey_length]
+  have hlen : row < l.w.length := by omega
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen]
+  simp [hrow (l.w[row]) (List.getElem_mem hlen)]
+
+/-- 隐藏层行键按非降序排列；这是 normalize 的行序规范形目标。 -/
+def SortedRowKeys (l : Layer) : Prop :=
+  ∀ r, r + 1 < l.rows → rowKey l r ≤ rowKey l (r + 1)
+
 /-- 需要整行取反的行号表：首个非零为 `False` 的行。 -/
 def negateRows (l : Layer) : List Nat :=
   (List.range l.rows).filter (fun row =>

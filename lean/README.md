@@ -1685,8 +1685,10 @@ Rust 的“逐行取反 + 相邻行换位”规则形状接上，`normalizeRuleL
 直接覆盖这一类规则表。这里有一个关键的范围区分：**scale 均匀性对
 `swaps` 的具体内容不敏感**，定理对任意 `swaps : Nat → List Nat` 成立，因此
 Rust 冒泡 pass 产出的真实换位序列无需在 Lean 里重新生成，也自动被覆盖。
-真正尚未闭合的是**行序规范形**：`row_key` 的字典序比较与冒泡 pass 的
-排序正确性尚未形式化，即“normalize 后各行按 `row_key` 升序”这一性质；
+真正尚未闭合的是**行序规范形**：`rowKey` 与 `SortedRowKeys` 已在 Lean 里
+定义（`rowKey_length_eq` 给界内行长 = `cols + 1`），但 `row_key` 的字典序
+比较与冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行满足
+`SortedRowKeys`”这一性质；
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试
 锚定该性质（隐藏层行键升序、首个非零不再为 Neg）。Rust
 `normalize_rules_are_blocked_by_layer_and_phase` 现在锚定规则表的
