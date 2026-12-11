@@ -608,10 +608,14 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `applyW_isSome_iff_validate` 证明单条成功 ⇔ 校验，`applyW_step` / `applyAllW_step`
   证明成功一步/一整批后行数、列数与良构性不变；`applyAllW_isSome_iff_forall_validate`
   进一步证明整批成功 ⇔ 每条都在原层上通过 `validateW`（对应 `Patch::validate` 的预校验），
-  `validChain_iff_forall_validate` 把“按执行顺序校验”与整批预校验对齐。边界仍是单层：
-  `WEdit` 没有 `layer` 索引，tile 维度用 Lean `Nat`，Rust 的 `checked_add` / `checked_mul`
-  溢出分支与跨层 `Net` 未建模，所以 `edit.rs` 继续留在 pending。整批事务的 `SetTrit`
-  版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  `validChain_iff_forall_validate` 把“按执行顺序校验”与整批预校验对齐。
+  `WspNetEdit.lean` 再把 `Edit.layer` 纳入：`WNet` 是层列表，`WLayeredEdit` 带层号，
+  `validateAt` 检查层存在且该层通过 `validateW`；`applyAt_isSome_iff_validateAt` 证明
+  单条带层号编辑成功 ⇔ 校验，`applyAt_wf` / `applyAt_length` 保持整网良构与层数，
+  `applyAllAt_isSome_iff_forall_validateAt` 证明整批跨层编辑成功 ⇔ 每条都在原网上通过
+  `validateAt`（对应 `Patch::validate`）。`edit.rs` 仍留在 pending 的边界只剩 tile 的
+  usize `checked_add` / `checked_mul` 溢出分支（以及 `Net` 良构前提）：它们用 Lean `Nat`
+  建模，不能宣称溢出路径也验过。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
   两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`
