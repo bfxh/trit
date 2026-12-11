@@ -28,12 +28,15 @@ Rust `canonicalize` 的 `search` 是一个带 incumbent 的深度优先搜索：
 - `visitBounded_eq_visitStack`：成功返回的 incumbent 与显式栈语义 `visitStack`
   完全一致；
 - `visitBounded_result_eq_visit`：任何成功返回的有界 DFS，其结果都等于无界
-  `visit`；预算只决定是否继续，不会返回另一个键。
+  `visit`；预算只决定是否继续，不会返回另一个键；
+- `visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_stackNodes_le`：
+  `stackNodes stack ≤ fuel` 时一定成功，不会假报错；
+- `visitBounded_exists_of_nodes_le`：`nodes t ≤ fuel` 时存在成功返回，且返回的
+  结果恰好是无界 `visit` 的结果。
 
-节点预算在这里按 `nodes` 计；累计扫描预算仍由 `WSPBudgetPair` 的 `CostTree.walk`
-单独建模。本文件尚未证明“预算不少于 `nodes t` 就一定成功”（这需要把 `visit`
-的剪枝路径与 `visitBounded` 的剩余预算一起归纳），只证明“成功则结果不变、失败
-不会给出部分结果”。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+节点预算在这里按 `nodes` 计，完整契约“够则成功、成功则同值、不足才失败”已经闭合；
+累计扫描预算仍由 `WSPBudgetPair` 的 `CostTree.walk` 单独建模，尚未与这里的节点
+预算合成同一个状态机。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
 import TritFormal.WSPGaugeChoice
@@ -307,7 +310,88 @@ theorem visitBounded_result_eq_visit {fuel : Nat} {t : SearchTree}
   have h' := visitBounded_eq_visitStack fuel [t] best n b h
   simpa [visitStack] using h'
 
+/-- **预算足够就不会假报错**：若节点预算不低于栈上待访问节点总数，`visitBounded`
+    一定返回 `some`。 -/
+theorem visitBounded_some_of_stackNodes_le :
+    ∀ (fuel : Nat) (stack : List SearchTree) (best : Option (List Int)),
+      stackNodes stack ≤ fuel → (visitBounded fuel stack best).isSome := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro stack best h
+      cases stack with
+      | nil => simp [visitBounded]
+      | cons t rest =>
+          have hp : 0 < nodes t := by
+            cases t <;> simp [nodes] <;> omega
+          simp [stackNodes] at h
+          omega
+  | succ fuel ih =>
+      intro stack best h
+      cases stack with
+      | nil => simp [visitBounded]
+      | cons t rest =>
+          cases t with
+          | leaf k =>
+              have hrest : stackNodes rest ≤ fuel := by
+                simp only [stackNodes] at h
+                change 1 + stackNodes rest ≤ fuel + 1 at h
+                omega
+              cases best with
+              | none =>
+                  rw [visitBounded.eq_3]
+                  exact ih rest (some k) hrest
+              | some b0 =>
+                  by_cases hlt : keyLtBool k b0 = true
+                  · rw [visitBounded.eq_4, ite_eq_left hlt]
+                    exact ih rest (some k) hrest
+                  · rw [visitBounded.eq_4, ite_eq_right hlt]
+                    exact ih rest (some b0) hrest
+          | node lower l r =>
+              cases best with
+              | none =>
+                  have hstack : stackNodes (l :: r :: rest) ≤ fuel := by
+                    simp only [stackNodes] at h ⊢
+                    change 1 + nodes l + nodes r + stackNodes rest ≤ fuel + 1 at h
+                    omega
+                  rw [visitBounded.eq_6]
+                  simp only [ite_eq_right (by decide : ¬ (false = true))]
+                  exact ih (l :: r :: rest) none hstack
+              | some b0 =>
+                  by_cases hprune : keyLtBool b0 lower = true
+                  · have hrest : stackNodes rest ≤ fuel := by
+                      simp only [stackNodes] at h
+                      change 1 + nodes l + nodes r + stackNodes rest ≤ fuel + 1 at h
+                      omega
+                    rw [visitBounded.eq_5, ite_eq_left hprune]
+                    exact ih rest (some b0) hrest
+                  · have hstack : stackNodes (l :: r :: rest) ≤ fuel := by
+                      simp only [stackNodes] at h ⊢
+                      change 1 + nodes l + nodes r + stackNodes rest ≤ fuel + 1 at h
+                      omega
+                    rw [visitBounded.eq_5, ite_eq_right hprune]
+                    exact ih (l :: r :: rest) (some b0) hstack
+
+/-- 节点预算足够时存在成功返回；返回的剩余预算不必显式给出。 -/
+theorem visitBounded_exists_of_stackNodes_le (fuel : Nat) (stack : List SearchTree)
+    (best : Option (List Int)) (h : stackNodes stack ≤ fuel) :
+    ∃ n b, visitBounded fuel stack best = some (n, b) := by
+  have hs := visitBounded_some_of_stackNodes_le fuel stack best h
+  cases hb : visitBounded fuel stack best with
+  | none => simp [hb] at hs
+  | some p => exact ⟨p.1, p.2, by simp⟩
+
+/-- **节点预算完整契约**：`nodes t ≤ fuel` 时，有界 DFS 一定成功，且返回的结果
+    恰好等于无界 `visit`。 -/
+theorem visitBounded_exists_of_nodes_le {fuel : Nat} {t : SearchTree}
+    {best : Option (List Int)} (h : nodes t ≤ fuel) :
+    ∃ n b, visitBounded fuel [t] best = some (n, b) ∧ b = visit t best := by
+  have hstack : stackNodes [t] ≤ fuel := by simpa [stackNodes] using h
+  obtain ⟨n, b, hb⟩ := visitBounded_exists_of_stackNodes_le fuel [t] best hstack
+  exact ⟨n, b, hb, visitBounded_result_eq_visit hb⟩
+
 end SearchTree
 end GaugeSearch
 end WSP
 end TritFormal
+

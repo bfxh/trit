@@ -293,10 +293,11 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 显式栈 DFS，每访问一个节点（含被剪掉的节点）扣一格，空栈返回当前 incumbent，预算
 为 0 且栈非空返回 `none`；`visitBounded_eq_visitStack` 证成功结果与显式栈语义一致，
 `visitBounded_result_eq_visit` 证任何成功返回的有界 DFS 都等于无界 `visit`，预算只
-决定是否继续、不会返回另一个键。节点预算已在这里建模；累计扫描预算仍由
-`WSPBudget` / `WSPBudgetPair` 单独建模；尚未证明“预算不少于 `nodes t` 就一定
-成功”。本模块尚未把 `visit` 与真实 `Net`、`layer_choices` 状态逐步对应。主定理为
-`[propext, Quot.sound]`，无 `Classical.choice`。
+决定是否继续、不会返回另一个键；`visitBounded_some_of_stackNodes_le` /
+`visitBounded_exists_of_nodes_le` 证预算不少于节点数时一定成功。节点预算已在这里
+建模；累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模，尚未与节点预算合成
+同一个状态机。本模块尚未把 `visit` 与真实 `Net`、`layer_choices` 状态逐步对应。
+主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

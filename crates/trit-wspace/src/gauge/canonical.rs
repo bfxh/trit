@@ -755,7 +755,8 @@ mod tests {
         // 就必须成功、且与无界搜索逐位相同；少一格就必须报错，不能返回另一个网。
         // Lean `WSPCanonicalSearch.visit_some` 对应“已有 incumbent 时不会静默返回
         // `none`”，所以唯一的失败源应是预算，而不是搜索本身；
-        // `visitBounded_result_eq_visit` 进一步保证成功返回的结果与无界 `visit` 相同。
+        // `visitBounded_result_eq_visit` 进一步保证成功返回的结果与无界 `visit` 相同；
+        // `visitBounded_exists_of_nodes_le` 给出“预算够必成功”的 Lean 对应。
         for shape in [
             &[3usize, 3, 3, 2][..],
             &[3, 4, 3, 2],

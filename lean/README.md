@@ -341,7 +341,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeInlineScan | `scanChoicesAllowed_eq_filter` ★ / `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` ★ / `choicesAtMinLayerKey_skipped` | **一遍循环内跳过 `allowed=false`**：`scanChoicesAllowed` 先查 allowed，false 直接跳过，true 再走 best/kept 分支；`scanChoicesAllowed_eq_filter` 对任意初始状态证它等于对 `List.filter allowed xs` 调 `scanChoices`；`scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到 `filteredIndices` 版结果，最终定理给出内联扫描的 `kept ↔ FullKeyMin` 及存在版；`choicesAtMinLayerKey` 按 Rust 返回 `(kept, count - kept.length)`，`scanChoicesAllowedBounded` 建模单层扫描预算拒绝 | Rust `choices_at_min_layer_key` 的实际循环（`skipped += 1; continue`）与 `skipped = count - kept.len()`；`search` 的累计扫描预算/节点预算尚未与扫描、剪枝合成同一状态机，剪枝骨架见 `WSPCanonicalSearch` |
 | WSPGaugeFullKey | `fullLayerKey_lt_iff` ★ / `fullLayerKey_prefix` / `fullLayerKey_eq_iff` | **层键三值前缀 + f32 尾部**：`LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，`fullLayerKey l t = layerKey l ++ t.toKey`；`fullLayerKey_prefix` 证前缀就是 `layerKey l`，`fullLayerKey_lt_of_layerKey_lt` 证前缀严格更小时尾部任意，`fullLayerKey_lt_iff` 给出“前缀更小 或 前缀相等且尾部更小”的完整分解，`fullLayerKey_eq_iff` 给出相等分解 | Rust `layer_key` 的 f32 尾部顺序与长度；实际 `f32::to_bits` / `bias_f32` / `resid` 取值仍由 Rust 测试锚定，未在 Lean 内计算 |
 | WSPGaugeFullKeyScan | `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` ★ / `fullKeyMinWithTail_iff_fullKeyMin` / `exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail` | **尾部恒定时完整键 kept = 前缀 argmin**：`FullKeyMinWithTail` 用 `fullLayerKey` 定义完整键层内最小元；`candidateLayer_key_length_eq` 证同层候选前缀等长；`fullKeyMinWithTail_iff_fullKeyMin` 证尾部逐位相同时完整键 argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 把 `choicesAtMinLayerKey` 的 `kept` 接到完整键语义，存在版不需要预先给出 `best` | Rust `normalize` 之后的普通网（scale 全 1.0、`bias_f32` 为空、`resid` 假），由 `layer_key_tail_is_constant_for_normalized_networks` 锚定；非归一化网尾部随行置换变化，不在覆盖范围 |
-| WSPCanonicalSearch | `visit_sound` ★ / `visitBounded_result_eq_visit` ★ / `visit_some` / `visit_none_mem` / `visit_none_no_beat` | **抽象搜索树剪枝不丢更优叶 + 节点预算不改结果**：`SearchTree` 的叶子带键、内部节点带子树全部叶子的下界 `lower`；`visit` 在 incumbent 严格小于 `lower` 时整棵剪枝，否则先左后右访问，叶子用 `keyLtBool` 更新；`visit_sound` 证从 `BestSound best seen` 出发，结果仍是 `seen ++ leaves` 上的可靠 incumbent；`visit_some` 证已有 incumbent 不会静默返回 `none`；`visit_none_mem` / `visit_none_no_beat` 证空 incumbent 出发返回的 `b` 是叶子且无键严格小于 `b`；`nodes` / `stackNodes` 数节点，`visitBounded fuel stack best` 按累计节点预算跑显式栈 DFS，`visitBounded_eq_visitStack` 证成功结果与显式栈语义一致，`visitBounded_result_eq_visit` 证成功返回的结果等于无界 `visit` | Rust `search` 的控制骨架；`Sound` 的下界证书由 `WSPCanonicalKey` 提供；节点预算已由 `visitBounded` 建模，累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模；尚未证“预算不少于 `nodes t` 就一定成功”，也未与真实 `Net` 状态合成同一状态机 |
+| WSPCanonicalSearch | `visit_sound` ★ / `visitBounded_exists_of_nodes_le` ★ / `visitBounded_result_eq_visit` / `visit_some` / `visit_none_mem` / `visit_none_no_beat` | **抽象搜索树剪枝不丢更优叶 + 节点预算完整契约**：`SearchTree` 的叶子带键、内部节点带子树全部叶子的下界 `lower`；`visit` 在 incumbent 严格小于 `lower` 时整棵剪枝，否则先左后右访问，叶子用 `keyLtBool` 更新；`visit_sound` 证从 `BestSound best seen` 出发，结果仍是 `seen ++ leaves` 上的可靠 incumbent；`visit_some` 证已有 incumbent 不会静默返回 `none`；`visit_none_mem` / `visit_none_no_beat` 证空 incumbent 出发返回的 `b` 是叶子且无键严格小于 `b`；`nodes` / `stackNodes` 数节点，`visitBounded fuel stack best` 按累计节点预算跑显式栈 DFS，`visitBounded_eq_visitStack` 证成功结果与显式栈语义一致，`visitBounded_result_eq_visit` 证成功返回的结果等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算够必成功 | Rust `search` 的控制骨架；`Sound` 的下界证书由 `WSPCanonicalKey` 提供；节点预算完整契约已闭合，累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模；尚未与真实 `Net` 状态合成同一状态机 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `fold_swapAdjacentRowAt_prefix` / `fold_negateRowAt_prefix` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`，后缀仍可分解；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -1410,15 +1410,18 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 - `visitBounded_eq_visitStack`：成功返回的 incumbent 与显式栈语义 `visitStack`
   完全一致；
 - `visitBounded_result_eq_visit`：任何成功返回的有界 DFS，其结果都等于无界
-  `visit`；预算只决定是否继续，不会返回另一个键。
+  `visit`；预算只决定是否继续，不会返回另一个键；
+- `visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_stackNodes_le`：
+  `stackNodes stack ≤ fuel` 时一定成功，不会假报错；
+- `visitBounded_exists_of_nodes_le`：`nodes t ≤ fuel` 时存在成功返回，且返回的
+  结果恰好是无界 `visit` 的结果。
 
 `Sound` 对应实际搜索里的下界证书：前缀单调性、`layer_lower_bound_excludes_candidate`
 与 `min_layer_key` 的性质由 `WSPCanonicalKey` 提供，本模块不重新构造 `Net`。
-`visit` 不建模 `stats`、`dedup` 和规则应用；节点预算由 `visitBounded` 按 `nodes`
-计数，累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独证明。尚未证明“预算不少于
-`nodes t` 就一定成功”（需要把 `visit` 的剪枝路径与 `visitBounded` 的剩余预算一起
-归纳），也未与真实 `Net` 状态合成同一状态机。主定理为 `[propext, Quot.sound]`，
-无 `Classical.choice`。
+`visit` 不建模 `stats`、`dedup` 和规则应用；节点预算的完整契约“够则成功、成功则
+同值、不足才失败”已经闭合，累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独
+证明，尚未与节点预算合成同一个状态机，也未与真实 `Net` 状态合成同一状态机。主定理
+为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

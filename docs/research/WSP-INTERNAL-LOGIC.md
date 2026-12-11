@@ -728,7 +728,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   小于 `b`。`Sound` 的下界证书在真实搜索里由 `WSPCanonicalKey` 的前缀单调性、
   `layer_lower_bound_excludes_candidate` 与 `min_layer_key` 提供；`visit` 不建模
   `stats`、`dedup` 和规则应用；`nodes` / `visitBounded` 建模累计节点预算，
-  `visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`；累计扫描预算
+  `visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算不少于节点数时一定成功；累计扫描预算
   仍由 `WSPBudget` / `WSPBudgetPair` 单独证明。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
@@ -818,4 +818,5 @@ sed -n '293p' crates/trit-wspace/src/oracle.rs   # pub fn exact
 sed -n '446p' crates/trit-wspace/src/net.rs      # pub fn forward
 grep -rn trace crates/trit-wspace/src            # 应为 0 命中（轨迹层缺口）
 ```
+
 

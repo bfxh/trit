@@ -1028,7 +1028,7 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `b`。`Sound` 的下界证书在真实搜索里由 `WSPCanonicalKey` 的前缀单调性、
 `layer_lower_bound_excludes_candidate` 与 `min_layer_key` 提供；`visit` 不建模
 `stats`、`dedup` 和规则应用；`nodes` / `visitBounded` 建模累计节点预算，
-`visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`；累计扫描预算
+`visitBounded_result_eq_visit` 证成功返回的结果仍等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算不少于节点数时一定成功；累计扫描预算
 仍由 `WSPBudget` / `WSPBudgetPair` 单独证明。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
@@ -1314,4 +1314,5 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   残差层直接拒绝。
 - `cargo test` 当前全绿；本轮 `tests/gauge_rule.rs` 29 条，仍不构成对提取器
   在大规模上的正确性证明。
+
 
