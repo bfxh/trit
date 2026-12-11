@@ -2398,6 +2398,45 @@ def delete_head_branch(repo: str, branch: str) -> None:
               "（远端查它还在，不是重复删）。")
 
 
+def protect_after_merge(repo: str, base: str, number: str) -> int:
+    """合并后若 `.github/required-checks.txt` 变了，立刻把新清单推上服务端。
+
+    为什么放在合并之后而不是之前：清单要合进主干才算数；先推保护会把「还没合的条目」
+    设成 required，开着的 PR 从此永远等一个不存在的 job。
+
+    返回 0 = 不需要 / 已同步；1 = 清单变了但保护没推上去——此时 PR **已经合进去**，
+    红的是「服务端还按旧清单拦」，不是「没合」。读不到 PR/commit 时只说话，不判红：
+    自动同步是锦上添花，不能反过来吞掉合并结果。
+    """
+    try:
+        pr = gh(["api", f"repos/{repo}/pulls/{number}"])
+        if pr.returncode != 0:
+            print("  （合并后读不到 PR 的 merge_commit_sha ⇒ 不自动改保护）")
+            return 0
+        merge_sha = (json.loads(pr.stdout) or {}).get("merge_commit_sha") or ""
+        if not merge_sha:
+            print("  （PR 没有 merge_commit_sha ⇒ 不自动改保护）")
+            return 0
+        commit = gh(["api", f"repos/{repo}/commits/{merge_sha}"])
+        if commit.returncode != 0:
+            print("  （合并后读不到合入 commit 的文件表 ⇒ 不自动改保护）")
+            return 0
+        files = json.loads(commit.stdout).get("files") or []
+        if not any(f.get("filename") == ".github/required-checks.txt" for f in files):
+            return 0
+        print("必需检查清单随本次合并变了 ⇒ 自动 branch protect --apply")
+        rc = protect(repo, base, True, False, False, None, False)
+        if rc == 0:
+            print("服务端保护已跟上新清单")
+            return 0
+        print("FAIL 合并已成功，但保护没同步上 ⇒ 人工跑 `gitflow branch protect --apply`；"
+              "在那之前服务端仍按旧清单拦")
+        return 1
+    except Exception as error:  # noqa: BLE001 - 自动同步失败不该吞掉「已经合了」
+        print(f"  （合并后自动保护跳过：{error}）")
+        return 0
+
+
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     auto_sync: bool = False, require_signed_tags: bool = False,
                     allow_gap: str = "", log_prefix: str = "merge") -> int:
@@ -2650,6 +2689,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                             if head_sha else "")
                 log.note(f"合入成功：{branch}{evidence}")
                 print(f"CI 全绿，已 squash 合入 {branch}{evidence}")
+                if number:
+                    return protect_after_merge(repo, base_ref or "main", number)
                 return 0
             if any(mark in reason for mark in MERGE_BLOCKED_FOREVER) or state in MERGE_BEHIND_STATES:
                 if not auto_sync:
