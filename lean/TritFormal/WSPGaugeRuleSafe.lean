@@ -608,7 +608,54 @@ theorem structRules_safeL_stackShaped (rules : List GaugeRule)
             (⟨negateRowAt k i (pre ++ l :: L1 :: post)⟩ : Net) rs).layers
           rw [hstate]
           exact htail.2
-/-- `setOnes` 不改 scale 列表长度。 -/
+/-- 任意有界结构规则表只改当前两层，前缀与尾部 `rest` 原样保留。 -/
+theorem applyRules_struct_prefix (rules : List GaugeRule)
+    (pre rest : List Layer) (l L1 : Layer)
+    (hsafe : ∀ r ∈ rules, StructRuleSafeAt l.rows pre.length r) :
+    ∃ l' L1',
+      applyRules rules (⟨pre ++ l :: L1 :: rest⟩ : Net) =
+        ⟨pre ++ l' :: L1' :: rest⟩ ∧
+      l'.rows = l.rows ∧ L1'.rows = L1.rows := by
+  induction rules generalizing l L1 rest with
+  | nil => exact ⟨l, L1, rfl, rfl, rfl⟩
+  | cons r rs ih =>
+      have htail : ∀ q ∈ rs, StructRuleSafeAt l.rows pre.length q :=
+        fun q hq => hsafe q (by simp [hq])
+      rcases hsafe r (by simp) with ⟨i, rfl, _hi⟩ | ⟨i, rfl, _hi⟩
+      · have hstep : (GaugeRule.swapAdjacentRow pre.length i).apply
+            (⟨pre ++ l :: L1 :: rest⟩ : Net) =
+            ⟨pre ++ l.swapRowsAtAdj i :: L1.swapColsAtAdj i :: rest⟩ := by
+          simp [GaugeRule.apply, swapAdjacentRowAt_prefix]
+        obtain ⟨l', L1', hrun, hrowsl, hrowsL⟩ :=
+          ih (l := l.swapRowsAtAdj i) (L1 := L1.swapColsAtAdj i) (rest := rest)
+            (by
+              intro q hq
+              have hq' := htail q hq
+              simpa [Layer.swapRowsAtAdj] using hq')
+        refine ⟨l', L1', ?_, ?_, ?_⟩
+        · rw [applyRules, List.foldl_cons, hstep]
+          exact hrun
+        · rw [hrowsl]
+          rfl
+        · rw [hrowsL]
+          rfl
+      · have hstep : (GaugeRule.negateRow pre.length i).apply
+            (⟨pre ++ l :: L1 :: rest⟩ : Net) =
+            ⟨pre ++ l.negateRowAt i :: L1.negateColAt i :: rest⟩ := by
+          simp [GaugeRule.apply, negateRowAt_prefix]
+        obtain ⟨l', L1', hrun, hrowsl, hrowsL⟩ :=
+          ih (l := l.negateRowAt i) (L1 := L1.negateColAt i) (rest := rest)
+            (by
+              intro q hq
+              have hq' := htail q hq
+              simpa [Layer.negateRowAt] using hq')
+        refine ⟨l', L1', ?_, ?_, ?_⟩
+        · rw [applyRules, List.foldl_cons, hstep]
+          exact hrun
+        · rw [hrowsl]
+          rfl
+        · rw [hrowsL]
+          rfl
 theorem setOnes_length (s : List Rat) (k : Nat) : (setOnes s k).length = s.length := by
   induction k with
   | zero => rfl
@@ -873,6 +920,187 @@ theorem structuralRulesFor_forward_eq (net : Net) (pre post : List Layer)
   apply rulesSafeL_forward_eq
   rw [hlayers]
   exact structuralRulesFor_safeL pre post l L1 k swaps x hlen hshape hbound
+
+
+/-- 递归规则表的安全：`orig` 提供各层 `rows` 与规则表的界，`cur` 是当前层栈；
+两者逐层 `rows` 相同。证明同时带回 `StackShaped`。 -/
+theorem normalizeRuleListRows_safeL_stackShaped
+    (struct : Nat → List GaugeRule) : ∀ (orig cur : List Layer) (pre : List Layer)
+      (k : Nat) (x : List Trit),
+      cur.map (fun l => l.rows) = orig.map (fun l => l.rows) →
+      pre.length = k →
+      StackShaped (pre ++ cur) →
+      (∀ (j : Nat) (r : GaugeRule), r ∈ struct (k + j) →
+        StructRuleSafeAt ((orig.map (fun l => l.rows)).getD j 0) (k + j) r) →
+      RulesSafeL (normalizeRuleListRows struct (orig.map (fun l => l.rows)) k)
+          (pre ++ cur) x ∧
+        StackShaped (applyRules (normalizeRuleListRows struct
+          (orig.map (fun l => l.rows)) k) (⟨pre ++ cur⟩ : Net)).layers := by
+  intro orig
+  induction orig with
+  | nil =>
+      intro cur pre k x hrows hlen hstack hstruct
+      have hcur : cur = [] := by
+        cases cur with
+        | nil => rfl
+        | cons l ls => simp at hrows
+      subst hcur
+      exact ⟨trivial, by simpa [normalizeRuleListRows, applyRules] using hstack⟩
+  | cons row restOrig ih =>
+      intro cur pre k x hrows hlen hstack hstruct
+      cases cur with
+      | nil => simp at hrows
+      | cons lcur restCur =>
+          cases restOrig with
+          | nil =>
+              cases restCur with
+              | nil =>
+                  have hlrow : lcur.rows = row.rows := by simpa using hrows
+                  have hsafe : RulesSafeL [scaleRulesUpTo k row.rows] (pre ++ [lcur]) x :=
+                    rulesSafeL_singleton _ _ x
+                      (by
+                        have h := scaleRulesUpTo_safe
+                          (⟨pre ++ [lcur]⟩ : Net) x k row.rows
+                        exact h)
+                  have hstack' : StackShaped
+                      ((scaleRulesUpTo pre.length row.rows).apply
+                        (⟨pre ++ [lcur]⟩ : Net)).layers := by
+                    have h := scaleRulesUpTo_stackShaped_single pre lcur row.rows hstack
+                    change StackShaped ((scaleRulesUpTo pre.length row.rows).apply
+                      (⟨pre ++ [lcur]⟩ : Net)).layers at h
+                    exact h
+                  refine ⟨?_, ?_⟩
+                  · simpa [normalizeRuleListRows] using hsafe
+                  · simpa [normalizeRuleListRows, applyRules, ← hlen] using hstack'
+              | cons L1cur restCurTail =>
+                  simp at hrows
+          | cons row1 restRows =>
+              cases restCur with
+              | nil => simp at hrows
+              | cons L1cur restCurTail =>
+                  simp only [List.map_cons, List.cons.injEq] at hrows
+                  rcases hrows with ⟨hlrow, hL1row, hrestRows⟩
+                  have hstruct0 : ∀ r ∈ struct k, StructRuleSafeAt lcur.rows k r := by
+                    intro r hr
+                    have h := hstruct 0 r (by simpa using hr)
+                    simpa [hlrow] using h
+                  have hhead := scaleThenStruct_safeL_stackShaped pre restCurTail
+                    lcur L1cur k lcur.rows (struct k) x hlen rfl hstack hstruct0
+                  have hscaleNet : (applyRules [scaleRulesUpTo k lcur.rows]
+                      (⟨pre ++ lcur :: L1cur :: restCurTail⟩ : Net)) =
+                      (⟨pre ++ setScalesOneLayer lcur lcur.rows ::
+                        L1cur :: restCurTail⟩ : Net) := by
+                    simpa [applyRules, ApplyRules] using
+                      scaleRulesUpTo_apply_net pre restCurTail lcur L1cur
+                        k lcur.rows hlen
+                  have hstruct0' : ∀ r ∈ struct k,
+                      StructRuleSafeAt (setScalesOneLayer lcur lcur.rows).rows
+                        pre.length r := by
+                    intro r hr
+                    have h := hstruct0 r hr
+                    simpa [setScalesOneLayer, ← hlen] using h
+                  obtain ⟨l', L1', hrun, hrowsl, hrowsL⟩ :=
+                    applyRules_struct_prefix (struct k) pre restCurTail
+                      (setScalesOneLayer lcur lcur.rows) L1cur hstruct0'
+                  have hheadNet : (applyRules ([scaleRulesUpTo k lcur.rows] ++
+                      struct k) (⟨pre ++ lcur :: L1cur :: restCurTail⟩ : Net)) =
+                      (⟨pre ++ l' :: L1' :: restCurTail⟩ : Net) := by
+                    rw [applyRules_append, hscaleNet, hrun]
+                  have hheadStack : StackShaped
+                      (pre ++ l' :: L1' :: restCurTail) := by
+                    have h := hhead.2
+                    rw [hheadNet] at h
+                    exact h
+                  have hrowsTail : (L1' :: restCurTail).map (fun l => l.rows) =
+                      (row1 :: restRows).map (fun l => l.rows) := by
+                    simp [hrowsL, hL1row, hrestRows]
+                  have hstructTail : ∀ (j : Nat) (r : GaugeRule),
+                      r ∈ struct (k + 1 + j) →
+                        StructRuleSafeAt
+                          (((row1 :: restRows).map (fun l => l.rows)).getD j 0)
+                          (k + 1 + j) r := by
+                    intro j r hr
+                    have hmem : r ∈ struct (k + (j + 1)) := by
+                      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hr
+                    have h := hstruct (j + 1) r hmem
+                    simpa [List.getD_cons_succ, Nat.add_assoc, Nat.add_comm,
+                      Nat.add_left_comm] using h
+                  have hstackTail : StackShaped
+                      ((pre ++ [l']) ++ L1' :: restCurTail) := by
+                    simpa [List.append_assoc] using hheadStack
+                  have htail := ih (L1' :: restCurTail) (pre ++ [l']) (k + 1) x
+                    hrowsTail (by simp [hlen]) hstackTail hstructTail
+                  refine ⟨?_, ?_⟩
+                  · have hhead' : RulesSafeL ([scaleRulesUpTo k lcur.rows] ++ struct k)
+                        (pre ++ lcur :: L1cur :: restCurTail) x := hhead.1
+                    have htail' : RulesSafeL
+                        (normalizeRuleListRows struct
+                          ((row1 :: restRows).map (fun l => l.rows)) (k + 1))
+                        (ApplyRules ([scaleRulesUpTo k lcur.rows] ++ struct k)
+                          (pre ++ lcur :: L1cur :: restCurTail)) x := by
+                      have hstate : ApplyRules ([scaleRulesUpTo k lcur.rows] ++ struct k)
+                          (pre ++ lcur :: L1cur :: restCurTail) =
+                          pre ++ l' :: L1' :: restCurTail := by
+                        have h := congrArg Net.layers hheadNet
+                        simpa [ApplyRules, applyRules] using h
+                      rw [hstate]
+                      simpa [List.append_assoc] using htail.1
+                    have hcomb := rulesSafeL_append_intro
+                      ([scaleRulesUpTo k lcur.rows] ++ struct k)
+                      (normalizeRuleListRows struct
+                        ((row1 :: restRows).map (fun l => l.rows)) (k + 1))
+                      (pre ++ lcur :: L1cur :: restCurTail) x hhead' htail'
+                    simpa [hlrow, normalizeRuleListRows, List.append_assoc] using hcomb
+                  · have htail' : StackShaped
+                        (applyRules (normalizeRuleListRows struct
+                          ((row1 :: restRows).map (fun l => l.rows)) (k + 1))
+                          (applyRules ([scaleRulesUpTo k lcur.rows] ++ struct k)
+                            (⟨pre ++ lcur :: L1cur :: restCurTail⟩ : Net))).layers := by
+                      have hstate : applyRules ([scaleRulesUpTo k lcur.rows] ++ struct k)
+                          (⟨pre ++ lcur :: L1cur :: restCurTail⟩ : Net) =
+                          (⟨pre ++ l' :: L1' :: restCurTail⟩ : Net) := hheadNet
+                      rw [hstate]
+                      simpa [List.append_assoc] using htail.2
+                    have hgoal : normalizeRuleListRows struct
+                        (List.map (fun l => l.rows) (row :: row1 :: restRows)) k =
+                        ([scaleRulesUpTo k row.rows] ++ struct k) ++
+                          normalizeRuleListRows struct
+                            (List.map (fun l => l.rows) (row1 :: restRows)) (k + 1) := by
+                      simp [normalizeRuleListRows]
+                    rw [hgoal, applyRules_append]
+                    simpa [hlrow] using htail'
+/-- Rust 形状的逐层结构规则表直接代入递归安全定理。 -/
+theorem normalizeRuleListRows_structuralRuleTable_safeL_stackShaped
+    (layers : List Layer) (swaps : Nat → List Nat) (x : List Trit)
+    (hbound : ∀ (j : Nat) (l : Layer), layers[j]? = some l →
+      ∀ i ∈ swaps j, i < l.rows)
+    (hstack : StackShaped layers) :
+    RulesSafeL (normalizeRuleListRows (structuralRuleTable layers swaps)
+        (layers.map (fun l => l.rows)) 0) layers x ∧
+      StackShaped (applyRules (normalizeRuleListRows (structuralRuleTable layers swaps)
+        (layers.map (fun l => l.rows)) 0) (⟨layers⟩ : Net)).layers := by
+  have hstruct : ∀ (j : Nat) (r : GaugeRule),
+      r ∈ structuralRuleTable layers swaps (0 + j) →
+        StructRuleSafeAt ((layers.map (fun l => l.rows)).getD j 0) (0 + j) r := by
+    intro j r hr
+    unfold structuralRuleTable at hr
+    cases h : layers[j]? with
+    | none => simp [h] at hr
+    | some l =>
+        have hrowsj : (layers.map (fun l => l.rows)).getD j 0 = l.rows := by
+          rw [List.getD_eq_getElem?_getD]
+          simp [h]
+        rw [hrowsj]
+        simp [h] at hr
+        rcases List.mem_append.mp hr with hneg | hswap
+        · rcases List.mem_map.mp hneg with ⟨row, hrow, rfl⟩
+          exact Or.inr ⟨row, by simp, negateRows_lt hrow⟩
+        · rcases List.mem_map.mp hswap with ⟨i, hi, rfl⟩
+          exact Or.inl ⟨i, by simp, hbound j l h i hi⟩
+  have hmain := normalizeRuleListRows_safeL_stackShaped
+    (structuralRuleTable layers swaps) layers layers [] 0 x
+    (by simp) (by simp) hstack hstruct
+  simpa using hmain
 
 end GaugeRuleSafe
 end WSP
