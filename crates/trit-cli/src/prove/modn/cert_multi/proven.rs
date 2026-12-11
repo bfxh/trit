@@ -4,7 +4,6 @@ use super::super::digest_check::{declares, matches, validate};
 use super::super::multi::parallel::judge_all;
 use super::super::table::{parse_table, terms_table};
 use super::moduli::{moduli_at, tables_at};
-use super::tail;
 use crate::prove::report::Note;
 use anyhow::{Result, bail};
 use serde_json::Value;
@@ -27,6 +26,7 @@ pub(super) fn check(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) 
     if let Some(modulus) = first_bad {
         bail!("证书声称证成，但模 {modulus} 下两侧展开并不相等");
     }
+    super::super::cert::vars::check_multi(&value["field"], &proven, &moduli)?;
     for (index, judged) in proven.iter().enumerate() {
         let (Some(recomputed_left), Some(recomputed_right)) =
             (judged.lhs.as_ref(), judged.rhs.as_ref())
@@ -43,5 +43,5 @@ pub(super) fn check(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) 
             bail!("证书里模 {} 的展开表与复算结果不一致", moduli[index]);
         }
     }
-    tail::report_proven(lhs_src, rhs_src, &moduli, value)
+    super::tail::report_proven(lhs_src, rhs_src, &moduli, value)
 }
