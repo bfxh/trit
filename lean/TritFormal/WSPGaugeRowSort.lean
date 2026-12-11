@@ -260,8 +260,72 @@ theorem structuralRulesFor_target_sorted
       (applyNegs_shaped (negateRows l) l h)]
   · exact sortLayer_sorted _
 
-/-- 行键相等 ⇒ 两行的权重与偏置逐位相同。`rowKey` 是“权重行 ++ 偏置”的
-    `Int` 编码，`Trit.toInt` 单射，所以等键行在 `w` / `b` 上完全同一。 -/
+/-- 下标表驱动的整行换位是列表排列。 -/
+theorem applySwaps_perm {α : Type} (idxs : List Nat) (l : List α) :
+    (WSP.applySwaps idxs l).Perm l := by
+  induction idxs generalizing l with
+  | nil => exact List.Perm.refl l
+  | cons i is ih =>
+      rw [WSP.applySwaps_cons]
+      exact (ih (swapTwoAt i l)).trans (swapTwoAt_perm i l)
+
+/-- 跨层的等行键 ⇒ 权重与偏置逐位相同。 -/
+theorem rowKey_eq_w_b_cross {l l' : Layer} {i j : Nat}
+    (h : rowKey l i = rowKey l' j) :
+    l.w.getD i [] = l'.w.getD j [] ∧
+      l.b.getD i .Unknown = l'.b.getD j .Unknown := by
+  unfold rowKey at h
+  have hlen : ((l.w.getD i []).map Trit.toInt).length =
+      ((l'.w.getD j []).map Trit.toInt).length := by
+    have hlen' : ((l.w.getD i []).map Trit.toInt).length + 1 =
+        ((l'.w.getD j []).map Trit.toInt).length + 1 := by
+      simpa [List.length_append] using congrArg List.length h
+    omega
+  obtain ⟨hprefix, htail⟩ := List.append_inj h hlen
+  constructor
+  · exact CanonicalKey.map_toInt_inj hprefix
+  · have hb : (l.b.getD i .Unknown).toInt = (l'.b.getD j .Unknown).toInt := by
+      simpa using htail
+    exact Trit.toInt_inj _ _ hb
+
+/-- 一层的行键表（按行号升序）。 -/
+def rowKeys (l : Layer) : List (List Int) :=
+  (List.range l.rows).map (rowKey l)
+
+/-- 只含权重行与偏置的行表；行键由它逐行编码而来。 -/
+def wbRows (l : Layer) : List (List Trit × Trit) :=
+  (List.range l.rows).map (fun i => (l.w.getD i [], l.b.getD i .Unknown))
+
+theorem rowKeys_eq_map_wbRows (l : Layer) :
+    rowKeys l = (wbRows l).map
+      (fun p => p.1.map Trit.toInt ++ [p.2.toInt]) := by
+  simp [rowKeys, wbRows, rowKey, List.map_map, Function.comp_def]
+
+/-- `SortedRowKeys` 等价于行键表逐对非降。 -/
+theorem rowKeys_sorted {l : Layer} (h : SortedRowKeys l) :
+    List.Pairwise RowKeyLe (rowKeys l) := by
+  exact (List.pairwise_map (f := rowKey l) (R := RowKeyLe)).mpr h
+
+/-- 整行换位保持 `s` 的均匀性。 -/
+theorem applySwaps_uniform (l : Layer) (idxs : List Nat)
+    (h : LayerUniformScale 1 l) :
+    LayerUniformScale 1 (l.applySwaps idxs) := by
+  induction idxs generalizing l with
+  | nil => exact h
+  | cons i is ih =>
+      rw [Layer.applySwaps_cons]
+      exact ih (l.swapRowsAtAdj i) (Layer.swapRowsAtAdj_uniform i h)
+
+/-- 整行换位保持层形状。 -/
+theorem applySwaps_shaped (l : Layer) (idxs : List Nat)
+    (h : LayerShaped l) :
+    LayerShaped (l.applySwaps idxs) := by
+  induction idxs generalizing l with
+  | nil => exact h
+  | cons i is ih =>
+      rw [Layer.applySwaps_cons]
+      exact ih (l.swapRowsAtAdj i) (Layer.swapRowsAtAdj_shaped l i h)
+
 theorem rowKey_eq_w_b (l : Layer) {i j : Nat}
     (h : rowKey l i = rowKey l j) :
     l.w.getD i [] = l.w.getD j [] ∧
@@ -290,6 +354,19 @@ theorem getD_replicate (n i : Nat) (a : Rat) :
   · rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt h)]
     rfl
 
+/-- 均匀 scale 下，跨层的等行键也给出 `s` 同一。 -/
+theorem rowKey_eq_row_cross {l l' : Layer}
+    (hscale : LayerUniformScale 1 l)
+    (hscale' : LayerUniformScale 1 l')
+    {i j : Nat} (h : rowKey l i = rowKey l' j) :
+    l.w.getD i [] = l'.w.getD j [] ∧
+      l.b.getD i .Unknown = l'.b.getD j .Unknown ∧
+      l.s.getD i 1 = l'.s.getD j 1 := by
+  have hwb := rowKey_eq_w_b_cross h
+  refine ⟨hwb.1, hwb.2, ?_⟩
+  unfold LayerUniformScale at hscale hscale'
+  rw [hscale, hscale', getD_replicate, getD_replicate]
+
 /-- 均匀 scale 下，等行键的两行在 `w` / `b` / `s` 上完全同一。 -/
 theorem rowKey_eq_row (l : Layer) (hscale : LayerUniformScale 1 l)
     {i j : Nat} (h : rowKey l i = rowKey l j) :
@@ -300,6 +377,40 @@ theorem rowKey_eq_row (l : Layer) (hscale : LayerUniformScale 1 l)
   refine ⟨hw, hb, ?_⟩
   unfold LayerUniformScale at hscale
   rw [hscale, getD_replicate, getD_replicate]
+
+/-- 行键表相同、形状一致且 scale 均匀时，两层相等。 -/
+theorem layer_eq_of_rowKeys_eq {l l' : Layer}
+    (hshape : LayerShaped l) (hshape' : LayerShaped l')
+    (hrows : l'.rows = l.rows) (hcols : l'.cols = l.cols)
+    (huniform : LayerUniformScale 1 l)
+    (huniform' : LayerUniformScale 1 l')
+    (hkeys : rowKeys l' = rowKeys l) : l' = l := by
+  have hwlen : l'.w.length = l.w.length := by
+    rw [hshape'.1, hshape.1, hrows]
+  have hblen : l'.b.length = l.b.length := by
+    rw [hshape'.2.1, hshape.2.1, hrows]
+  have hk (i : Nat) (hi : i < l'.rows) : rowKey l' i = rowKey l i := by
+    have hi' : i < (rowKeys l').length := by simpa [rowKeys] using hi
+    have := List.getElem_of_eq hkeys hi'
+    simpa [rowKeys, List.getElem_map, List.getElem_range] using this
+  have hw : l'.w = l.w := by
+    apply List.ext_getElem hwlen
+    intro i hi1 hi2
+    have hi : i < l'.rows := by simpa [hshape'.1] using hi1
+    have hrow := rowKey_eq_row_cross huniform' huniform (hk i hi)
+    rw [← getD_eq_getElem_of_lt _ hi1, ← getD_eq_getElem_of_lt _ hi2]
+    exact hrow.1
+  have hb : l'.b = l.b := by
+    apply List.ext_getElem hblen
+    intro i hi1 hi2
+    have hi : i < l'.rows := by simpa [hshape'.2.1] using hi1
+    have hrow := rowKey_eq_row_cross huniform' huniform (hk i hi)
+    rw [← getD_eq_getElem_of_lt _ hi1, ← getD_eq_getElem_of_lt _ hi2]
+    exact hrow.2.1
+  have hs : l'.s = l.s := by
+    rw [huniform', huniform, hrows]
+  rw [TritFormal.WSP.Layer.mk.injEq]
+  exact ⟨hrows, hcols, hw, hb, hs⟩
 
 /-- `range length` 上的 `getD` 还原整个列表。 -/
 theorem range_map_getD {α : Type} (l : List α) (d : α) :

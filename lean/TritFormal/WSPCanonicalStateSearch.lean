@@ -3201,6 +3201,19 @@ theorem rowKeyLe_total : ∀ a b : List Int, RowKeyLe a b ∨ RowKeyLe b a
           · exact Or.inr (Or.inr ⟨rfl, h'⟩)
         · exact Or.inr (Or.inl (by omega))
 
+/-- 行键字典序反对称：双向非降意味着两个键相等。 -/
+theorem rowKeyLe_antisymm : ∀ {a b : List Int},
+    RowKeyLe a b → RowKeyLe b a → a = b
+  | [], [], _, _ => rfl
+  | [], _ :: _, _, hba => by simp [RowKeyLe] at hba
+  | _ :: _, [], hab, _ => by simp [RowKeyLe] at hab
+  | a :: as, b :: bs, hab, hba => by
+      rcases hab with hlt | ⟨rfl, hle⟩
+      · rcases hba with hlt' | ⟨_, _⟩ <;> omega
+      · rcases hba with hlt' | ⟨_, hle'⟩
+        · omega
+        · exact congrArg (List.cons a) (rowKeyLe_antisymm hle hle')
+
 /-- 隐藏层行键按非降序排列；这是 normalize 的行序规范形目标。
 
 用 `List.range l.rows` 上的逐对序表达，强于相邻序，便于把
