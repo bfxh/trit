@@ -18,10 +18,10 @@ trit-formal / WSPGaugeScan.lean
 - `exists_scanChoices_best_and_kept_fullKeyMin`：存在版——不需要预先给出
   `best`，非空候选表一定算出一个，且 `kept` 仍恰是 `FullKeyMin`。
 
-边界：本文件建模的是**不带首行预筛**的扫描；首行预筛的谓词语义已由
-`WSPGaugePrefilter` 覆盖，但把预筛分支接进同一遍循环仍未建模。`layerKey` 仍
-不含 `scale` 的 f32 位模式、`bias_f32`、`resid`；`search` 的具体状态转移与
-预算截断仍未建模。
+边界：本文件建模的是**不带首行预筛**的扫描；首行预筛分支由
+`WSPGaugeFilterScan` 接上，预筛的集合语义另由 `WSPGaugePrefilter` 覆盖。
+`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`；`search` 的具体
+状态转移与预算截断仍未建模。
 -/
 
 import TritFormal.WSPGaugeChoice

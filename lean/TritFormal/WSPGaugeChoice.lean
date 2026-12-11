@@ -21,9 +21,9 @@ trit-formal / WSPGaugeChoice.lean
 - `keptByMinKey_subset_firstRowMin`：这些候选全部通过首行预筛。
 
 边界：`keptByMinKey` 建模的是 `choices_at_min_layer_key` 的**集合结果**，其
-best/kept 左到右一遍扫描实现由 `WSPGaugeScan` 覆盖（扫描本身不含首行预筛分支）；
-`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`；`search` 的具体
-状态转移与预算截断仍未建模。
+best/kept 左到右一遍扫描实现由 `WSPGaugeScan` 覆盖，首行预筛分支由
+`WSPGaugeFilterScan` 接上；`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、
+`resid`；`search` 的具体状态转移与预算截断仍未建模。
 -/
 
 import TritFormal.WSPGaugePrefilter

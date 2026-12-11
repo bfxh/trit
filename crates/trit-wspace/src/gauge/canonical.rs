@@ -1295,7 +1295,9 @@ mod tests {
 
     #[test]
     fn first_row_prefilter_never_drops_the_minimum() {
-        // Lean `WSPCanonicalKey.first_row_filter_excludes_candidate` 的可复算锚点：
+        // Lean `WSPCanonicalKey.first_row_filter_excludes_candidate` /
+        // `WSPGaugeFilterScan.firstRowMin_strict_of_not` /
+        // `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` 的可复算锚点：
         // 预筛用“首行行号 × 符号位”的行键（`rows × 2` 个组合）取最小，只放行达到
         // 这个最小行键的候选。这里独立重算行键（不复用生产预筛代码），断言凡是被
         // 预筛丢掉的候选，其层键都严格大于全局最小层键，因而丢掉它们不改变最小元。

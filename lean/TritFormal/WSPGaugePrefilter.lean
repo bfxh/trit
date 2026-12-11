@@ -14,8 +14,9 @@ trit-formal / WSPGaugePrefilter.lean
 
 边界：这里证的是过滤器的谓词语义，不是 Rust `choices_at_min_layer_key` 的逐行
 实现；`WSPGaugeChoice` 另行覆盖计算出的最小键与 `kept` 集合，`WSPGaugeScan`
-覆盖不带预筛的 best/kept 一遍循环，但把预筛分支接进同一遍扫描仍未建模。
-`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。
+覆盖不带预筛的 best/kept 一遍循环，`WSPGaugeFilterScan` 再把预筛分支接进扫描
+（候选首行键表版本；Rust 的 `rows × 2` 行键表压缩尚未证明等价）。`layerKey`
+仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。
 -/
 
 import TritFormal.WSPGaugeCandidate

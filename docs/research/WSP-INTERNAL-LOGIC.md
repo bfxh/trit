@@ -633,7 +633,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   精确化成 `FullKeyMin`；`candidateKeys` / `candidateKeys_equal_length` 把候选键表
   接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
   这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；首行预筛的谓词
-  语义已建模，但把预筛分支接进同一遍扫描仍未建模。
+  语义已建模，接进扫描见后面的 `WSPGaugeFilterScan`。
 
   `WSPGaugeChoice` 把“算出的最小值”接到同一套候选编号：
   `KeyLt_iff_lt` 把自定义字典序对齐到 `List Int` 自带 `<`，`keyLtBool` 用
@@ -655,7 +655,26 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `FullKeyMin` 集合；`exists_scanChoices_best_and_kept_fullKeyMin` 去掉预给
   `best` 的前提，直接给出扫描结果的存在版。`range_nodup_choiceFree` 避开库中
   `List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
-  边界：扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
+  边界：`scanChoices` 本身不含首行预筛分支；预筛分支由下一段
+  `WSPGaugeFilterScan` 接上。
+
+  `WSPGaugeFilterScan` 把首行预筛接进同一套候选编号：`firstRowKey` 是候选带符号
+  首行键，`firstRowKeys` / `firstRowMinKey` 是候选首行键表与表上最小值（choice-free），
+  `firstRowAllowed` 是“界内且首行键等于最小值”的 allowed 表；
+  `firstRowMin_strict_of_not` 证 `FirstRowMin l i` 且 `¬ FirstRowMin l j` 时 `i` 的
+  首行键严格小于 `j`，再用 `candidate_first_row_filter` 得整条层键也严格更小，
+  所以被预筛丢掉的候选不可能达到最小层键。`filteredIndices` 把预筛写成
+  `List.filter allowed` 后交给 `scanChoices`；`scanChoices_filtered_inv` /
+  `scanChoices_filtered_kept_iff_key` 保持扫描不变量与 `kept` 精确性，
+  `scanChoices_filtered_kept_iff_fullKeyMin` 在 `allowed ↔ FirstRowMin` 下证
+  `kept ↔ FullKeyMin`（反向用 `FullKeyMin` 下界 + `candidateKeys_equal_length` +
+  `KeyLt.trichotomy`），`firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到
+  `FirstRowMin`，`scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` /
+  `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
+  边界：`filteredIndices` 是“先过滤再扫描”，Rust 是在同一遍循环里跳过
+  `allowed=false`，成员结果相同、代价映射未建模；allowed 的最小值按候选首行键表
+  枚举，Rust 的 `rows × 2` 行键表压缩尚未证明等价。主定理仍只有
+  `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是

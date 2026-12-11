@@ -335,7 +335,8 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeCandidate | `signedLayer_keyShape` / `candidateLayer_mem_layerCandidates` / `mem_layerCandidates` / `layerCandidates_keyShape` / `candidateLayer_zero` / `layerCandidates_length` / `candidate_first_row_filter` | **候选编号落到真实 `Layer`**：`signedLayer` 按 `p r` 取源行、按 `signs r` 决定整行取反，`candidateLayer` 用 `signedCandidate` 两段实例化；每个界内编号都在 `signedOrbit (range rows)` 的物化像里，`mem_layerCandidates` 给出双向成员刻画，任意枚举候选与本层层键等长（`KeyLengthShape`），逐层过滤前提对真实候选成立 | `signed_permutation_layer`；`candidate_layer_gather_matches_production_transform` 用 `perm` / `signs` 独立物化并与生产变换逐位对拍；`signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换 |
 | WSPGaugePrefilter | `fullKeyMin_implies_firstRowMin` ★ / `keptByLayerFilter_iff_fullKeyMin` ★ / `exists_fullKeyMin` / `exists_firstRowMin` | **首行预筛 + 整键最小的集合语义**：`FullKeyMin` 是整条层键的 argmin，`FirstRowMin` 是带符号首行键的 argmin；`fullKeyMin_implies_firstRowMin` 证整键最小元一定通过首行预筛，`keptByLayerFilter_iff_fullKeyMin` 证两段过滤合起来恰好保留全键最小元；`candidateKeys` 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空 | Rust `choices_at_min_layer_key` 的首行预筛与整键最小选择；逐行实现 refinement 仍未建模 |
 | WSPGaugeChoice | `candidateMinKey_isLayerLowerBound` ★ / `candidateMinKey_prunes` ★ / `keptByMinKey_iff_fullKeyMin` ★ | **`min_layer_key` 的计算结果 = 层内下界，`kept` 结果 = 全键最小元集合**：`KeyLt_iff_lt` 把自定义字典序接到 `List Int` 自带 `<`，`keyLtBool` 用 `decide` 给出可执行比较；`keyMin?` 是 choice-free 的列表最小键计算，`candidateMinKey_isLayerLowerBound` 证它确实是 `candidateKeys` 的下界，`candidateMinKey_prunes` 把它代入 `layer_lower_bound_excludes_full_key`；`keptByMinKey` 按层键等于最小值收集编号，`keptByMinKey_iff_fullKeyMin` 证其成员恰为 `FullKeyMin`，`keptByMinKey_subset_firstRowMin` 证这些候选全部通过首行预筛 | Rust `min_layer_key` / `choices_at_min_layer_key` 的返回值；`keptByMinKey` 建模集合结果，逐行一遍扫描见 `WSPGaugeScan`；`layerKey` 仍不含 f32 尾部 |
-| WSPGaugeScan | `scanChoices_kept_iff_fullKeyMin` ★ / `scanChoices_best_eq_candidateMinKey` ★ / `scanChoices_inv` | **`choices_at_min_layer_key` 的 best/kept 左到右一遍扫描**：`scanChoices` 维护当前最小键 `best` 与达到它的编号表 `kept`；`ScanInv` 是循环不变量，`scanChoices_kept_iff_key` 证 `kept` 恰是键等于 `best` 的候选，`scanChoices_best_eq_candidateMinKey` 把 `best` 接到 `candidateMinKey`，`scanChoices_kept_iff_fullKeyMin` 得到 `kept` 恰是 `FullKeyMin` 集合；`range_nodup_choiceFree` 避开 `List.nodup_range` 的 `Classical.choice` | Rust `choices_at_min_layer_key` 的 `best_key` / `kept` 循环；扫描本身不含首行预筛分支，预筛集合语义见 `WSPGaugePrefilter` |
+| WSPGaugeScan | `scanChoices_kept_iff_fullKeyMin` ★ / `scanChoices_best_eq_candidateMinKey` ★ / `scanChoices_inv` | **`choices_at_min_layer_key` 的 best/kept 左到右一遍扫描**：`scanChoices` 维护当前最小键 `best` 与达到它的编号表 `kept`；`ScanInv` 是循环不变量，`scanChoices_kept_iff_key` 证 `kept` 恰是键等于 `best` 的候选，`scanChoices_best_eq_candidateMinKey` 把 `best` 接到 `candidateMinKey`，`scanChoices_kept_iff_fullKeyMin` 得到 `kept` 恰是 `FullKeyMin` 集合；`range_nodup_choiceFree` 避开 `List.nodup_range` 的 `Classical.choice` | Rust `choices_at_min_layer_key` 的 `best_key` / `kept` 循环；扫描本身不含首行预筛分支，预筛集合语义见 `WSPGaugePrefilter`、接进扫描见 `WSPGaugeFilterScan` |
+| WSPGaugeFilterScan | `firstRowAllowed_iff_firstRowMin` ★ / `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` ★ / `firstRowMin_strict_of_not` | **首行预筛接进 best/kept 扫描**：`firstRowKey` / `firstRowKeys` / `firstRowMinKey` / `firstRowAllowed` 给出候选首行键表、表上最小值与 allowed 表；`firstRowMin_strict_of_not` 证“`i` 首行最小、`j` 不是”时 `i` 的首行键严格更小，再用 `candidate_first_row_filter` 得整键严格更小；`filteredIndices` 先过滤再交给 `scanChoices`，`scanChoices_filtered_kept_iff_fullKeyMin` 在 `allowed ↔ FirstRowMin` 下证 `kept ↔ FullKeyMin`；`firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到 `FirstRowMin`，最终定理给出带预筛的 `kept ↔ FullKeyMin` 及存在版 | Rust `choices_at_min_layer_key` 的首行预筛 + `best_key` / `kept` 循环；allowed 按候选首行键表枚举，Rust 的 `rows × 2` 行键表压缩尚未证明等价 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `fold_swapAdjacentRowAt_prefix` / `fold_negateRowAt_prefix` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`，后缀仍可分解；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -1253,10 +1254,39 @@ Rust 里是一遍从左到右的扫描：维护 `best_key`，遇到更小键就�
 - `exists_scanChoices_best_and_kept_fullKeyMin`：存在版——不需要预先给出
   `best`，候选表非空时一定算出，且 `kept` 仍恰是 `FullKeyMin`。
 
-边界：本文件建模的是**不带首行预筛**的扫描；预筛的集合语义由 §6.5.10 的
-`WSPGaugePrefilter` 覆盖，但把预筛分支接进同一遍循环仍未建模。`layerKey` 仍
-不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。主定理均为
+边界：本文件建模的是**不带首行预筛**的扫描；预筛分支由 §6.5.13 的
+`WSPGaugeFilterScan` 接上，预筛的集合语义另由 §6.5.10 的 `WSPGaugePrefilter`
+覆盖。`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。主定理均为
 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.13 首行预筛接进扫描：`WSPGaugeFilterScan`（2026-12-11）
+
+§6.5.12 的扫描不含首行预筛；Rust 的 `choices_at_min_layer_key` 先用
+`rows × 2` 行键表算出 `best_row`，只有首行键等于 `best_row` 的候选才进入
+`best_key` / `kept` 循环。`WSPGaugeFilterScan` 把这个分支接进同一套编号：
+
+- `firstRowKey l i`：候选 `i` 的带符号首行键（`candidateFirstRow` 转 `Int`）；
+- `firstRowKeys` / `firstRowMinKey`：全部候选首行键表与表上最小值，choice-free；
+- `firstRowAllowed l i`：界内且首行键等于 `firstRowMinKey` 的 allowed 表；
+- `firstRowMin_strict_of_not`：若 `FirstRowMin l i` 且 `¬ FirstRowMin l j`，则
+  `i` 的首行键严格小于 `j`；再用 `candidate_first_row_filter` 得整条层键也严格
+  更小——被预筛丢掉的候选不可能达到最小层键；
+- `filteredIndices` / `scanChoices_filtered_inv` / `scanChoices_filtered_kept_iff_key`：
+  把预筛写成 `List.filter allowed` 后交给 `scanChoices`，过滤表仍 `Nodup`，扫描
+  不变量与“`kept` 恰是键等于 `best` 的编号”保持；
+- `scanChoices_filtered_kept_iff_fullKeyMin`：若 `allowed i = true ↔ FirstRowMin l i`，
+  过滤后扫描的 `kept` 恰是 `FullKeyMin` 集合；反向用 `FullKeyMin` 下界 +
+  `candidateKeys_equal_length` + `KeyLt.trichotomy` 证键相等；
+- `firstRowAllowed_iff_firstRowMin`：具体 allowed 表与 `FirstRowMin` 等价；
+- `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` /
+  `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin`：把具体
+  allowed 表接到扫描结果，后者不需要预先给出 `best`。
+
+边界：`filteredIndices` 是“先过滤再扫描”，Rust 是在同一遍循环里跳过
+`allowed=false`；成员结果相同，代价映射未建模。`firstRowAllowed` 的最小值按
+`candidateCount` 个候选首行键枚举，Rust 按 `rows × 2` 行键表压缩；两者语义应
+等价，但压缩等价性尚未形式化。`layerKey` 仍不含 `scale` 的 f32 位模式、
+`bias_f32`、`resid`。主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

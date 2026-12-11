@@ -28,6 +28,7 @@ import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPGaugePrefilter
 import TritFormal.WSPGaugeChoice
 import TritFormal.WSPGaugeScan
+import TritFormal.WSPGaugeFilterScan
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -91,6 +92,7 @@ TritFormal
 ├── TritFormal.WSPGaugePrefilter  首行预筛 + 整键最小的集合语义（不丢最小元、不剪空）
 ├── TritFormal.WSPGaugeChoice  min_layer_key 下界 + choices_at_min_layer_key 的 kept 精确性
 ├── TritFormal.WSPGaugeScan  choices_at_min_layer_key 的 best/kept 左到右一遍扫描（kept = FullKeyMin）
+├── TritFormal.WSPGaugeFilterScan  首行预筛接进扫描（allowed 表 → kept = FullKeyMin）
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -218,6 +220,18 @@ core 无 `Nat.factorial`），`allMasks_len` 证 `allMasks n` 恰有 `2^n` 个�
 `kept` 恰是 `FullKeyMin` 集合。`range_nodup_choiceFree` 避开库中
 `List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
 边界是扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
+
+`TritFormal.WSPGaugeFilterScan` 把首行预筛接进扫描：`firstRowKey` / `firstRowKeys` /
+`firstRowMinKey` / `firstRowAllowed` 给出候选首行键表、表上最小值与 allowed 表；
+`firstRowMin_strict_of_not` 证“`i` 首行最小、`j` 不是”时 `i` 的首行键严格更小，
+再用 `candidate_first_row_filter` 得整条层键也严格更小。`filteredIndices` 把预筛
+写成 `List.filter allowed` 后交给 `scanChoices`；`scanChoices_filtered_kept_iff_fullKeyMin`
+在 `allowed` 刻画 `FirstRowMin` 时证 `kept` 恰是 `FullKeyMin`，
+`firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到 `FirstRowMin`，
+`scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` /
+`exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
+边界是 allowed 的最小值按候选首行键表枚举，Rust 的 `rows × 2` 行键表压缩尚未
+证明等价；主定理仍只有 `[propext, Quot.sound]`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

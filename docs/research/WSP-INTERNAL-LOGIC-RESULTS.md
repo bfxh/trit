@@ -931,7 +931,7 @@ Rust `factoradic_unrank_matches_lean_model_at_small_sizes` 用 Lean `#eval permA
 精确化成 `FullKeyMin`；`candidateKeys` / `candidateKeys_equal_length` 把候选键表
 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`；首行预筛的谓词
-语义已建模，但把预筛分支接进同一遍扫描仍未建模。
+语义已建模，接进扫描见后面的 `WSPGaugeFilterScan`。
 
 `WSPGaugeChoice` 把计算出的最小值接到同一套候选编号：`KeyLt_iff_lt` 对齐
 `KeyLt` 与 `List Int` 的 `<`，`keyLtBool` 用 `decide` 给出可执行比较；
@@ -952,7 +952,25 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 `FullKeyMin` 集合；`exists_scanChoices_best_and_kept_fullKeyMin` 去掉预给 `best`
 的前提，直接给出扫描结果的存在版。`range_nodup_choiceFree` 避开库中
 `List.nodup_range` 的 `Classical.choice`；主定理仍只有 `[propext, Quot.sound]`。
-边界：扫描本身不含首行预筛分支；预筛的集合语义仍由 `WSPGaugePrefilter` 覆盖。
+边界：`scanChoices` 本身不含首行预筛分支；预筛分支由下一段
+`WSPGaugeFilterScan` 接上。
+
+`WSPGaugeFilterScan` 把首行预筛接进扫描：`firstRowKey` 是候选带符号首行键，
+`firstRowKeys` / `firstRowMinKey` 是候选首行键表与表上最小值（choice-free），
+`firstRowAllowed` 是“界内且首行键等于最小值”的 allowed 表；
+`firstRowMin_strict_of_not` 证 `FirstRowMin l i` 且 `¬ FirstRowMin l j` 时 `i` 的
+首行键严格小于 `j`，再用 `candidate_first_row_filter` 得整条层键也严格更小，
+所以被预筛丢掉的候选不可能达到最小层键。`filteredIndices` 把预筛写成
+`List.filter allowed` 后交给 `scanChoices`；`scanChoices_filtered_inv` /
+`scanChoices_filtered_kept_iff_key` 保持扫描不变量与 `kept` 精确性，
+`scanChoices_filtered_kept_iff_fullKeyMin` 在 `allowed ↔ FirstRowMin` 下证
+`kept ↔ FullKeyMin`，`firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到
+`FirstRowMin`，`scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` /
+`exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin` 给出最终结果。
+边界：`filteredIndices` 是“先过滤再扫描”，Rust 是在同一遍循环里跳过
+`allowed=false`，成员结果相同、代价映射未建模；allowed 的最小值按候选首行键表
+枚举，Rust 的 `rows × 2` 行键表压缩尚未证明等价。主定理仍只有
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeRule` 再补置换半条与单行符号半条：`Layer.applySwaps` 依次做整行换位，
 `applySwaps_eq_signedLayer_false` 证长度一致时换位结果就是
