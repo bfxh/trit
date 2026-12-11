@@ -94,3 +94,9 @@ jobs:
       - name: Verify IR certificates against the Lean anchor
         if: steps.scope.outputs.relevant == 'true'
         run: python3 scripts/ir_align.py
+
+      # `trit prove` 整数展开证书的独立锚点：Rust 现写证书，Lean 只读证书文本重算展开表，
+      # 两侧逐字比对。IR 那条压的是枚举器，这条压的是多项式展开器。
+      - name: Verify prove certificates against the Lean anchor
+        if: steps.scope.outputs.relevant == 'true'
+        run: python3 scripts/prove_align.py

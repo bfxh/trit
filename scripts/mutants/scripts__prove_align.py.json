@@ -1,0 +1,20 @@
+[
+  {
+    "name": "prove-align: 不一致也当通过（比对变空转）",
+    "file": "scripts/prove_align.py",
+    "old": "        if want != got:",
+    "new": "        if want == got:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 规范形顺序反过来（排序失效）",
+    "file": "scripts/prove_align.py",
+    "old": "    items.sort(key=lambda item: item[0])",
+    "new": "    items.sort(key=lambda item: item[0], reverse=True)",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  }
+]
