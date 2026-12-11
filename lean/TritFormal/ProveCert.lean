@@ -306,6 +306,16 @@ partial def parseStrings : List Char → Option (List String × List Char)
         | ']' :: s2 => some ([v], s2)
         | _ => none
 
+/-- 解析一处变量表（`afterKey` 之后的 `["x","y"]`）。 -/
+def parseVars (name : String) (text : String) : Except String (List String) := do
+  let arr := skip text.toList
+  let arr := match arr with
+    | '[' :: rest => rest
+    | other => other
+  match parseStrings arr with
+  | some (vs, _) => pure vs
+  | none => throw s!"{name} 不是 JSON 字符串数组"
+
 /-- 展开表 JSON（`"0,2,0":"1"` 形式）→ 规范化多项式。 -/
 def toPoly (pairs : List (String × String)) : Option Poly := do
   let one : String × String → Option Mono := fun kv => do
@@ -326,8 +336,12 @@ def strValue (key : String) (text : String) : Except String String := do
 structure CertInfo where
   /-- 证书种类，锚点只认 `expansion`。 -/
   kind : String
-  /-- 变量表。 -/
+  /-- 变量表（`field.vars`）。 -/
   vars : List String
+  /-- 证书自己记的变量表（`certificate.vars`），必须与 `field.vars` 一致。 -/
+  certVars : List String
+  /-- 强度标注：Z 上只能是 `integer`。 -/
+  strength : String
   /-- 左侧语句原文。 -/
   lhsStmt : String
   /-- 右侧语句原文。 -/
@@ -340,15 +354,12 @@ structure CertInfo where
 /-- 解析整份证书。 -/
 def parse (text : String) : Except String CertInfo := do
   let kind ← strValue "kind" text
-  let varsText ← (afterKey "vars" text).elim (throw "缺 field.vars") pure
+  let fieldText ← (afterKey "field" text).elim (throw "缺 field") pure
+  let varsText ←
+    (afterKey "vars" (String.ofList fieldText.toList)).elim (throw "缺 field.vars") pure
   let stmt ← (afterKey "statement" text).elim (throw "缺 statement") pure
-  let varsArr := skip varsText.toList
-  let varsArr := match varsArr with
-    | '[' :: rest => rest
-    | other => other
-  let vars ← (match parseStrings varsArr with
-    | some (vs, _) => pure vs
-    | none => throw "变量表不是 JSON 字符串数组")
+  let vars ← parseVars "field.vars" varsText
+  let strength ← strValue "strength" text
   let lhsStmt ← strValue "lhs" (String.ofList stmt.toList)
   let rhsStmt ← strValue "rhs" (String.ofList stmt.toList)
   let certText ← (afterKey "certificate" text).elim (throw "缺 certificate") pure
@@ -368,7 +379,31 @@ def parse (text : String) : Except String CertInfo := do
         | none => throw "certificate.rhs 不是展开表对象")
   let lhsMap ← (toPoly lhsPairs).elim (throw "certificate.lhs 的键或系数不合法") pure
   let rhsMap ← (toPoly rhsPairs).elim (throw "certificate.rhs 的键或系数不合法") pure
-  pure { kind, vars, lhsStmt, rhsStmt, lhsMap, rhsMap }
+  let certVarsText ←
+    (afterKey "vars" (String.ofList certText.toList)).elim (throw "缺 certificate.vars") pure
+  let certVars ← parseVars "certificate.vars" certVarsText
+  pure { kind, vars, certVars, strength, lhsStmt, rhsStmt, lhsMap, rhsMap }
+
+/-- 变量表里第 `i` 个变量是否真的在展开里出现。 -/
+def varUsed (i : Nat) (p : Poly) : Bool :=
+  p.any fun m =>
+    match m.exps.drop i with
+    | x :: _ => x ≠ 0
+    | [] => false
+
+/-- 变量表里每个变量都得在两侧之一出现：多写的变量等于给指数槽乱贴名字。 -/
+def varsUsed (vars : List String) (lhs rhs : Poly) : Bool :=
+  (List.range vars.length).all fun i => varUsed i lhs || varUsed i rhs
+
+/-- 变量表与强度这三条是证书自己的说法，锚点按重算结果对账。 -/
+def checkMeta (vars certVars : List String) (strength : String) (lhs rhs : Poly) :
+    Except String Unit := do
+  unless strength == "integer" do
+    throw s!"证书的 strength 应为 integer，收到 {strength}"
+  unless certVars == vars do
+    throw s!"证书里的 certificate.vars 与 field.vars 不一致：{certVars} / {vars}"
+  unless varsUsed vars lhs rhs do
+    throw s!"field.vars 里有变量在两侧展开中都没出现：{vars}"
 
 /-- 复核一份证书：把两侧语句各自重新展开，与证书记录的表逐项比对。 -/
 def verify (c : CertInfo) : Except String (String × String) := do
@@ -379,6 +414,7 @@ def verify (c : CertInfo) : Except String (String × String) := do
   -- 交叉相乘：`lhs.num/rhs.den` 与 `rhs.num/lhs.den`，分母不留在表里。
   let crossL := mul lhs.num rhs.den
   let crossR := mul rhs.num lhs.den
+  checkMeta c.vars c.certVars c.strength crossL crossR
   unless crossL == c.lhsMap do
     throw s!"左侧交叉相乘后不一致：重算 {render crossL} / 证书 {render c.lhsMap}"
   unless crossR == c.rhsMap do
@@ -396,8 +432,12 @@ def verify (c : CertInfo) : Except String (String × String) := do
 
 /-- 证伪证书里与锚点有关的部分。 -/
 structure RefInfo where
-  /-- 变量表。 -/
+  /-- 变量表（`field.vars`）。 -/
   vars : List String
+  /-- 证书自己记的变量表（`certificate.vars`），必须与 `field.vars` 一致。 -/
+  certVars : List String
+  /-- 强度标注：Z 上只能是 `integer`。 -/
+  strength : String
   /-- 左侧语句原文。 -/
   lhsStmt : String
   /-- 右侧语句原文。 -/
@@ -465,6 +505,8 @@ def parseRefuted (text : String) : Except String RefInfo := do
   let rhsText ← strValue "rhs" tailText
   pure
     { vars := c.vars
+      certVars := c.certVars
+      strength := c.strength
       lhsStmt := c.lhsStmt
       rhsStmt := c.rhsStmt
       lhsMap := c.lhsMap
@@ -490,6 +532,7 @@ def verifyRefuted (c : RefInfo) : Except String (String × String × String) := 
   let rhs ← parseRatStatement c.vars c.rhsStmt
   let crossL := mul lhs.num rhs.den
   let crossR := mul rhs.num lhs.den
+  checkMeta c.vars c.certVars c.strength crossL crossR
   unless crossL == c.lhsMap do
     throw s!"左侧交叉相乘后不一致：重算 {render crossL} / 证书 {render c.lhsMap}"
   unless crossR == c.rhsMap do
