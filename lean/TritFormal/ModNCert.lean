@@ -26,6 +26,8 @@ structure ModCert where
   moduli : List Nat
   /-- 变量表。 -/
   vars : List String
+  /-- `field.ring` 原文（`Z/5Z` 或 `Z/5Z[x,y]`，多模是并排乘积）。 -/
+  ring : String
   /-- 左侧语句原文。 -/
   lhsStmt : String
   /-- 右侧语句原文。 -/
@@ -222,12 +224,14 @@ def parseBound (text : String) : Except String (Option Nat) := do
 structure Common where
   /-- 变量表。 -/
   vars : List String
+  /-- `field.ring` 原文。 -/
+  ring : String
   /-- 左侧语句原文。 -/
   lhsStmt : String
   /-- 右侧语句原文。 -/
   rhsStmt : String
 
-/-- 读变量表、两侧语句。 -/
+/-- 读变量表、环名、两侧语句。 -/
 def parseCommon (text : String) : Except String Common := do
   let varsText ← (afterKey "vars" text).elim (throw "缺 field.vars") pure
   let varsArr := match skip varsText.toList with
@@ -236,10 +240,11 @@ def parseCommon (text : String) : Except String Common := do
   let vars ← (match parseStrings varsArr with
     | some (vs, _) => pure vs
     | none => throw "变量表不是 JSON 字符串数组")
+  let ring ← strValue "ring" text
   let stmt ← (afterKey "statement" text).elim (throw "缺 statement") pure
   let lhsStmt ← strValue "lhs" (String.ofList stmt.toList)
   let rhsStmt ← strValue "rhs" (String.ofList stmt.toList)
-  pure { vars, lhsStmt, rhsStmt }
+  pure { vars, ring, lhsStmt, rhsStmt }
 
 /-- 解析单模证书。 -/
 def parseSingle (text : String) : Except String ModCert := do
@@ -266,7 +271,7 @@ def parseSingle (text : String) : Except String ModCert := do
         | some (rows, _) => some <$> toPoly modulus rows
         | none => throw "certificate.rhs 不是项表数组"
   pure { kind := "modn-expansion", moduli := [modulus], vars := common.vars,
-         lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
+         ring := common.ring, lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
          tables := [lhsTable], rhsTable,
          integerBound := ← parseBound text, strength := ← strValue "strength" text }
 
@@ -303,7 +308,7 @@ def parseMulti (text : String) : Except String ModCert := do
     throw s!"证书里的表数与模数个数对不上：{tablesRows.length} vs {moduli.length}"
   let tables ← (moduli.zip tablesRows).mapM fun (m, rows) => toPoly m rows
   pure { kind := "modn-multi", moduli, vars := common.vars,
-         lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
+         ring := common.ring, lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
          tables, rhsTable := none,
          integerBound := ← parseBound text, strength := ← strValue "strength" text }
 
@@ -341,8 +346,34 @@ def checkClaim (c : ModCert) (total space : Nat) : Except String Unit := do
 def reduceMod (modulus : Nat) (p : Poly) : Poly :=
   norm (p.map fun m => { m with coeff := Int.ofNat (m.coeff.emod (Int.ofNat modulus)).toNat })
 
+/-- 环名前缀：单模 `Z/5Z`，多模 `Z/5Z×Z/7Z`。 -/
+def ringPrefix (moduli : List Nat) : String :=
+  String.intercalate "×" (moduli.map fun m => s!"Z/{m}Z")
+
+/-- 变量表里每个名字都得在某张表里真的用到；表里用到的槽位也不能超出变量表。 -/
+def checkVarsUsed (vars : List String) (tables : List Poly) : Except String Unit := do
+  for index in List.range vars.length do
+    let name := vars.getD index ""
+    let used := tables.any fun table => table.any fun mono => mono.exps.getD index 0 != 0
+    unless used do
+      throw s!"变量 {name} 在任何一张表里都没出现"
+  for index in List.range 3 do
+    if index ≥ vars.length then
+      let used := tables.any fun table => table.any fun mono => mono.exps.getD index 0 != 0
+      if used then
+        throw s!"表里用到第 {index + 1} 个槽位，变量表只有 {vars.length} 个名字"
+
+/-- 复核 `field.ring` 与变量表：ring 要么只写模数，要么把同一份变量表拼进去。 -/
+def checkMeta (c : ModCert) : Except String Unit := do
+  let base := ringPrefix c.moduli
+  let named := base ++ "[" ++ String.intercalate "," c.vars ++ "]"
+  unless c.ring == base || c.ring == named do
+    throw s!"证书里的 field.ring 与变量表不一致：{c.ring}／重算 {named}"
+  checkVarsUsed c.vars c.tables
+
 /-- 复核一份证书：两侧先交叉相乘，每个模数下各降一次模，与证书记录的表逐项比对。 -/
 def verify (c : ModCert) : Except String (List (Nat × String)) := do
+  checkMeta c
   let lhsRat ← parseRatStatement c.vars c.lhsStmt
   let rhsRat ← parseRatStatement c.vars c.rhsStmt
   let lhsRaw := mul lhsRat.num rhsRat.den
@@ -414,6 +445,7 @@ def parseRefutedCert (text : String) : Except String RefCert := do
   unless verdict == "refuted" do
     throw s!"锚点只认 verdict=refuted，收到 {verdict}"
   let single ← parseSingle text
+  checkMeta single
   let modulus ← match single.moduli with
     | [m] => pure m
     | other => throw s!"证伪证书只认单模，收到 {other.length} 个模数"

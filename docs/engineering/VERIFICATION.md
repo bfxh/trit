@@ -212,7 +212,12 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   证成、单模证伪、多模证成三条路径共用这一份复核。反证：`field.vars` 改成
   `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：证书 ["x", "y", "z"] / 重算
   ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报 `field.ring` 不一致；多模证书把
-  `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；
+  `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；`ModNCert.lean` 的锚点也跟上了：`field.ring`
+  必须与「模数 + 变量表」拼出来的写法一致，变量表里每个名字都得在某张表里真的用到（名
+  字多的那一份等于给指数槽乱贴名字）、表里用到的槽位也不能超出变量表。反证：给
+  `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；`field.ring` 改成
+  `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：Z/5Z[x,w]／重算 Z/5Z[x,y]」，
+  多模的 `Z/5Z×Z/7Z[x,w]` 同理；
 - 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
   从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
   `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
