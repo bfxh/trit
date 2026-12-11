@@ -9,9 +9,16 @@
   python3 scripts/lean_scope.py --base FETCH_HEAD --github-output   # 判 FETCH_HEAD..HEAD
   python3 scripts/lean_scope.py --base origin/main --json           # 机器读数
   python3 scripts/lean_scope.py --files lean/TritFormal/Trit.lean   # 直接判给定路径（调试）
-  python3 scripts/lean_scope.py --verify                            # 清单死条目自检（CI 每轮跑）
+  python3 scripts/lean_scope.py --verify                            # 两张清单自检（CI 每轮跑）
   python3 scripts/lean_scope.py                                     # 没有 base ⇒ 全跑
   python3 scripts/lean_scope.py --self-test
+
+两张清单：
+
+- `.github/lean-scope.txt`：**有证明**的路径，改动 ⇒ 跑 Lean 验证（`relevant`）；
+- `.github/lean-pending.txt`：**已知未证明**的路径，改动 ⇒ 不跑证明，但必须跑
+  WSP 向量对齐（`align`）——Rust 语义改了、Lean 向量没跟上，是这张清单自己
+  承诺要盯的漂移。没跑证明不是绿，跑了对齐也不是绿。
 
 三种「按全跑处理」的情形（读不到不等于没有）：
   清单不存在 / 清单里一条有效路径都没有 / git diff 失败。
@@ -28,11 +35,23 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCOPE_FILE = pathlib.Path(".github") / "lean-scope.txt"
+PENDING_FILE = pathlib.Path(".github") / "lean-pending.txt"
 
 
 def load_patterns(root: pathlib.Path) -> list[str]:
-    """读清单；不存在 / 空文件 ⇒ 空列表（调用方按「全跑」处理）。"""
+    """读证明域清单；不存在 / 空文件 ⇒ 空列表（调用方按「全跑」处理）。"""
     path = root / SCOPE_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return [line.strip() for line in text.splitlines()
+            if line.strip() and not line.strip().startswith("#")]
+
+
+def load_pending(root: pathlib.Path) -> list[str]:
+    """读未证明面清单；不存在 ⇒ 空列表（`pending_audit` 单独判「清单没了」）。"""
+    path = root / PENDING_FILE
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
@@ -118,10 +137,48 @@ def dead_patterns(root: pathlib.Path, patterns: list[str]) -> tuple[list[str], s
             if not any(glob_regex(normalize(pattern)).match(normalize(path)) for path in files)], ""
 
 
+def pending_audit(root: pathlib.Path) -> tuple[list[str], list[str]]:
+    """审未证明面清单，返回 `(判红, 说明)`。
+
+    三条都踩过或都能踩：
+
+    - 清单读不到 ⇒ 红。它是「已知缺口」的显式声明，删掉文件等于宣称缺口已补；
+    - 死条目：一条 tracked 文件都命中不到 ⇒ 缺口早就不在，却还挂着当挡箭牌；
+    - 与证明域重叠：同一路径既说「已证」又说「没证」⇒ 两边都是假读数，先分清再跑。
+    """
+    path = root / PENDING_FILE
+    if not path.is_file():
+        return [f"{PENDING_FILE.as_posix()} 读不到 ⇒ 未证明面清单没了（删清单不等于补证明）"], []
+    pending = load_pending(root)
+    scope = load_patterns(root)
+    files, err = tracked_files(root)
+    if files is None:
+        return [], [f"git ls-files 失败（{err}）⇒ 判不出未证明面的死条目"]
+    failures: list[str] = []
+    dead = [pattern for pattern in pending
+            if not any(glob_regex(normalize(pattern)).match(normalize(f)) for f in files)]
+    failures += [f"pending-dead={pattern}" for pattern in dead]
+    overlaps: list[tuple[str, str]] = []
+    for rel in (normalize(f) for f in files):
+        if not match(rel, pending):
+            continue
+        claimed = match(rel, scope)
+        if claimed:
+            overlaps.append((rel, claimed))
+    failures += [f"pending-overlap={rel}（已由 {claimed} 认领）"
+                 for rel, claimed in overlaps[:10]]
+    if len(overlaps) > 10:
+        failures.append(f"pending-overlap=…还有 {len(overlaps) - 10} 条")
+    notes = [f"{len(pending)} 条未证明面，{len(pending) - len(dead)} 条命中 tracked 文件"]
+    return failures, notes
+
+
 def decide(root: pathlib.Path, old: str = "", new: str = "HEAD") -> dict:
-    """判 old..new 是否触碰证明域。返回 relevant / hits / reason / changed。"""
+    """判 old..new：是否触碰证明域（relevant）与未证明面（align）。"""
     patterns = load_patterns(root)
-    verdict = {"relevant": True, "hits": [], "reason": "", "changed": 0, "patterns": len(patterns)}
+    pending = load_pending(root)
+    verdict = {"relevant": True, "align": False, "hits": [], "pending_hits": [],
+               "reason": "", "changed": 0, "patterns": len(patterns), "pending": len(pending)}
     if not patterns:
         verdict["reason"] = (f"清单 {SCOPE_FILE.as_posix()} 读不到或为空 ⇒ 按全跑处理"
                              "（读不到不等于没有）")
@@ -134,11 +191,15 @@ def decide(root: pathlib.Path, old: str = "", new: str = "HEAD") -> dict:
     if rc != 0:
         verdict["reason"] = f"git diff {old}..{new} 失败（{err}）⇒ 按全跑处理"
         return verdict
-    hits = [(path, match(path, patterns)) for path in changed]
-    verdict["hits"] = [path for path, hit in hits if hit]
+    verdict["hits"] = [path for path in changed if match(path, patterns)]
+    verdict["pending_hits"] = [path for path in changed if match(path, pending)]
     verdict["relevant"] = bool(verdict["hits"])
+    verdict["align"] = bool(verdict["pending_hits"])
     if verdict["relevant"]:
         verdict["reason"] = f"{len(verdict['hits'])}/{len(changed)} 个改动文件在证明域内"
+    elif verdict["align"]:
+        verdict["reason"] = (f"{len(verdict['pending_hits'])}/{len(changed)} 个改动文件在未证明面"
+                             " ⇒ 只跑 WSP 向量对齐，不跑证明（对齐不是绿）")
     else:
         verdict["reason"] = f"{len(changed)} 个改动文件都不在证明域内"
     return verdict
@@ -146,16 +207,23 @@ def decide(root: pathlib.Path, old: str = "", new: str = "HEAD") -> dict:
 
 def emit(verdict: dict) -> None:
     print(f"relevant={'true' if verdict['relevant'] else 'false'}")
+    print(f"align={'true' if verdict['align'] else 'false'}")
     print(f"reason={verdict['reason']}")
     for path in verdict["hits"][:20]:
         print(f"hit={path}")
     if len(verdict["hits"]) > 20:
         print(f"hit=…还有 {len(verdict['hits']) - 20} 个")
+    for path in verdict["pending_hits"][:20]:
+        print(f"pending={path}")
+    if len(verdict["pending_hits"]) > 20:
+        print(f"pending=…还有 {len(verdict['pending_hits']) - 20} 个")
 
 
 def github_output(verdict: dict) -> None:
     lines = [f"relevant={'true' if verdict['relevant'] else 'false'}",
-             f"hits={len(verdict['hits'])}"]
+             f"align={'true' if verdict['align'] else 'false'}",
+             f"hits={len(verdict['hits'])}",
+             f"pending={len(verdict['pending_hits'])}"]
     out = os.environ.get("GITHUB_OUTPUT", "").strip()
     if not out:
         print("\n".join(lines))
@@ -226,6 +294,25 @@ def self_test() -> int:
         check("死条目自检：没有 git ⇒ 明说判不出（不静默当绿）",
               dead_patterns(root, ["lean/**"])[1] != "", True)
 
+        # 未证明面清单：缺失 / 死条目 / 与证明域重叠，三种都要判红
+        pending = repo / ".github" / "lean-pending.txt"
+        check("未证明面清单缺失 ⇒ 红", pending_audit(repo)[0] != [], True)
+        (repo / "crates").mkdir()
+        (repo / "crates" / "w.rs").write_text("// w\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "w")
+        pending.write_text("# 注释\ncrates/w.rs\n", encoding="utf-8")
+        check("未证明面命中 tracked ⇒ 绿", pending_audit(repo)[0], [])
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "pending")
+        (repo / "crates" / "w.rs").write_text("// w2\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "--no-verify", "-m", "w2")
+        verdict = decide(repo, "HEAD~1", "HEAD")
+        check("改未证明面 ⇒ align 但不算证明域",
+              (verdict["relevant"], verdict["align"]), (False, True))
+        pending.write_text("crates/gone.rs\n", encoding="utf-8")
+        check("未证明面死条目 ⇒ 红", pending_audit(repo)[0], ["pending-dead=crates/gone.rs"])
+        pending.write_text("lean/**\n", encoding="utf-8")
+        check("未证明面与证明域重叠 ⇒ 红", pending_audit(repo)[0] != [], True)
+
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
         return 1
@@ -256,7 +343,12 @@ def main(argv: list[str]) -> int:
         for pattern in dead:
             print(f"dead={pattern}")
         print(f"{len(patterns)} 条 pattern，命中 tracked 文件的 {len(patterns) - len(dead)} 条")
-        return 1 if dead else 0
+        pending_failures, pending_notes = pending_audit(root)
+        for note in pending_notes:
+            print(note)
+        for failure in pending_failures:
+            print(f"FAIL {failure}")
+        return 1 if dead or pending_failures else 0
     if "--files" in argv:
         patterns = load_patterns(root)
         hits = [path for path in argv[argv.index("--files") + 1:] if match(path, patterns)]

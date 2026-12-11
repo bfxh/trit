@@ -1,15 +1,27 @@
-# 已知未证明面：这些路径**没有** Lean 证明，也没有向量对齐器。
+# 已知未证明面：这些路径**没有**完整的 Lean 证明。
 #
 # 它们曾经写在 .github/lean-scope.txt 里。结果是：改 WSP 的 Rust 会触发 lean job，
 # job 跑一遍 trit-core 的真值表，然后绿 —— 看起来像验过了，其实一条 WSP 语义都没验。
 # 现在单列在这里：lean job 每轮打一条 notice 提醒这个缺口，但不冒充证明。
+#
+# 改这些路径会触发 `align` 窄门：只跑 `scripts/wsp_lean_align.py`（Rust 实跑向量 ↔
+# Lean 定义逐条比）并只建 `TritFormal.WspVectors`，不跑证明 —— 这里没有证明，也不冒充绿。
+# 窄门管的是「Rust 语义改了、Lean 向量没跟上」这种漂移，不是正确性。
 #
 # 要往 .github/lean-scope.txt 搬，先满足两条：
 #   1) lean/TritFormal/ 下有对应的 WSP 模型与定理（lake build 能编）；
 #   2) scripts/wsp_lean_align.py 能从 Rust 生成向量，并与 Lean 定义逐条比对。
 # 缺一条都别搬：那只是把「没验」换个地方藏起来。
 #
-# 清单条目同样要命中 tracked 文件；改 WSP 不触发任何证明，这是已知缺口，不是绿。
+# 清单本身也有人管（scripts/lean_scope.py --verify，CI 每轮跑）：文件缺失、一条 tracked
+# 文件都不命中的死条目、与证明域重叠（同一路径既说已证又说没证）一律判红。
+#
+# 已知的部分模型（搬清单前先看清覆盖到哪）：
+#   WspCore.lean  —— src/trit.rs 的三值权重语义（已搬进证明域）
+#   WspPatch.lean —— 由 SetTrit 组成的补丁事务（整批越界即 none）
+#   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
+#   edit.rs 的其余六种编辑 / Journal 撤销、net.rs 的 f32 读数 / scales / 批量前向、
+#   repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/edit.rs
