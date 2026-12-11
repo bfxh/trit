@@ -5,9 +5,10 @@
 
 被比对的两侧：
 
-- Rust：`trit prove` 现写的两类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
+- Rust：`trit prove` 现写的三类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
   是整数展开表（键是三个槽位的指数，值是整数系数）；`kind=modn-expansion` 的
   `certificate.lhs` 是 `[[指数...], "系数"]` 数组（系数 base64url 6 bit 编码）；
+  `kind=modn-multi` 是 `certificate.moduli` 一列 + 同长的 `lhs` 表数组；
 - Lean：`lake env lean --run scripts/prove_vectors.lean` /
   `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
   `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对，
@@ -50,6 +51,13 @@ MOD_CASES: list[tuple[str, str, int]] = [
     ("(x+y+z)^3", "x^3+y^3+z^3+3*x^2*y+3*x^2*z+3*x*y^2+3*x*z^2+3*y^2*z+3*y*z^2+6*x*y*z", 11),
     ("(2*x+3)*(x+5)", "2*x^2+13*x+15", 13),
     ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", 7),
+]
+
+# 多模证书：`--mod-n 5,7` 会落 kind=modn-multi，一张表按模数排成数组。
+MULTI_CASES: list[tuple[str, str, list[int]]] = [
+    ("(x+y)^3", "x^3+3*x^2*y+3*x*y^2+y^3", [5, 7]),
+    ("(x+y+z)^3", "x^3+y^3+z^3+3*x^2*y+3*x^2*z+3*x*y^2+3*x*z^2+3*y^2*z+3*y*z^2+6*x*y*z", [7, 11]),
+    ("(2*x+3)*(x+5)", "2*x^2+13*x+15", [5, 13]),
 ]
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -110,17 +118,30 @@ def canonical_rows(rows: list) -> str:
     )
 
 
-def generated_line(path: Path) -> str:
-    """读一份 Rust 现写的证书，压成与 Lean 侧同形的一行。"""
+def generated_lines(path: Path) -> list[str]:
+    """读一份 Rust 现写的证书，压成与 Lean 侧同形的行（多模每个模数一行）。"""
     data = json.loads(path.read_text(encoding="utf-8"))
     cert = data["certificate"]
     kind = cert["kind"]
     if kind == "expansion":
-        return "\t".join([str(path), kind, canonical(cert["lhs"]), canonical(cert["rhs"])])
+        return [
+            "\t".join([str(path), kind, canonical(cert["lhs"]), canonical(cert["rhs"])])
+        ]
     if kind == "modn-expansion":
-        return "\t".join(
-            [str(path), kind, str(int(cert["modulus"])), canonical_rows(cert["lhs"])]
-        )
+        return [
+            "\t".join(
+                [str(path), kind, str(int(cert["modulus"])), canonical_rows(cert["lhs"])]
+            )
+        ]
+    if kind == "modn-multi":
+        moduli = [int(m) for m in cert["moduli"]]
+        tables = cert["lhs"]
+        if len(moduli) != len(tables):
+            raise ValueError(f"{path.name} 的表数与模数个数对不上")
+        return [
+            "\t".join([str(path), kind, str(modulus), canonical_rows(table)])
+            for modulus, table in zip(moduli, tables)
+        ]
     raise ValueError(f"{path.name} 的 kind 不是锚点认识的种类：{kind!r}")
 
 
@@ -141,11 +162,15 @@ def diff(expected: list[str], actual: list[str]) -> list[str]:
     return out
 
 
-def write_cert(out_dir: Path, name: str, lhs: str, rhs: str, mod_n: int | None) -> Path | None:
+def write_cert(
+    out_dir: Path, name: str, lhs: str, rhs: str, mod_n: int | list[int] | None
+) -> Path | None:
     path = out_dir / name
     cmd = ["cargo", "run", "--quiet", "--locked", "-p", "trit-cli", "--",
            "prove", lhs, rhs, "--cert", str(path)]
-    if mod_n is not None:
+    if isinstance(mod_n, list):
+        cmd.extend(["--mod-n", ",".join(str(m) for m in mod_n)])
+    elif mod_n is not None:
         cmd.extend(["--mod-n", str(mod_n)])
     proc = run(cmd, ROOT)
     if proc.returncode != 0 or not path.is_file():
@@ -156,8 +181,8 @@ def write_cert(out_dir: Path, name: str, lhs: str, rhs: str, mod_n: int | None) 
     return path
 
 
-def generate(out_dir: Path) -> tuple[list[Path], list[Path]] | None:
-    """用真实的 `trit prove` 写出两类证书，返回（整数展开，模 n）；失败返回 None。"""
+def generate(out_dir: Path) -> tuple[list[Path], list[Path], list[Path]] | None:
+    """用真实的 `trit prove` 写出三类证书，返回（整数展开，模 n，多模）；失败返回 None。"""
     poly: list[Path] = []
     for index, (lhs, rhs) in enumerate(CASES, start=1):
         made = write_cert(out_dir, f"prove-{index:02d}.json", lhs, rhs, None)
@@ -170,7 +195,13 @@ def generate(out_dir: Path) -> tuple[list[Path], list[Path]] | None:
         if made is None:
             return None
         modn.append(made)
-    return poly, modn
+    multi: list[Path] = []
+    for index, (lhs, rhs, moduli) in enumerate(MULTI_CASES, start=1):
+        made = write_cert(out_dir, f"multi-{index:02d}.json", lhs, rhs, moduli)
+        if made is None:
+            return None
+        multi.append(made)
+    return poly, modn, multi
 
 
 def self_test() -> int:
@@ -193,6 +224,8 @@ def self_test() -> int:
     check("项表补零", canonical_rows([[["0", "2"], "B"], [[], "C"]]) == "0,0,0:2;0,2,0:1")
     check("项表零系数删掉", canonical_rows([[["0"], "A"]]) == "")
     check("项表槽位上限", _raises(lambda: canonical_rows([[["0", "0", "0", "0"], "B"]])))
+    check("两块表各自规范", canonical_rows([[["1"], "B"]]) + "|" + canonical_rows([[["2"], "C"]])
+          == "1,0,0:1|2,0,0:2")
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -221,9 +254,11 @@ def main() -> int:
         made = generate(Path(tmp))
         if made is None:
             return 1
-        poly, modn = made
+        poly, modn, multi = made
         try:
-            expected = [generated_line(path) for path in poly + modn]
+            expected: list[str] = []
+            for path in poly + modn + multi:
+                expected.extend(generated_lines(path))
         except (ValueError, KeyError, json.JSONDecodeError) as err:
             sys.stderr.write(f"prove 锚点：证书结构不对：{err}\n")
             return 1
@@ -242,7 +277,7 @@ def main() -> int:
         actual: list[str] = []
         for script, paths in (
             ("scripts/prove_vectors.lean", poly),
-            ("scripts/modn_vectors.lean", modn),
+            ("scripts/modn_vectors.lean", modn + multi),
         ):
             lean = run(
                 [lake, "env", "lean", "--run", script, *map(str, paths)],
@@ -258,11 +293,13 @@ def main() -> int:
         problems = diff(expected, actual)
         if problems:
             sys.stderr.write("\n".join(problems) + "\n")
-            sys.stderr.write(f"prove 锚点：{len(poly) + len(modn)} 份证书里两侧输出不一致\n")
+            sys.stderr.write(
+                f"prove 锚点：{len(poly) + len(modn) + len(multi)} 份证书里两侧输出不一致\n"
+            )
             return 1
     print(
-        f"prove 锚点：{len(poly)} 份整数展开 + {len(modn)} 份模 n 证书，"
-        "Rust 与 Lean 逐字一致"
+        f"prove 锚点：{len(poly)} 份整数展开 + {len(modn)} 份模 n + "
+        f"{len(multi)} 份多模证书，Rust 与 Lean 逐字一致"
     )
     return 0
 
