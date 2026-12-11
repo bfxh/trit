@@ -863,6 +863,46 @@ theorem normalizeNet_target_sorted (L : List Layer)
   rw [normalizeNet_layers L h]
   exact ⟨normalizeLayers_sortedExceptLast L, normalizeLayers_uniform L⟩
 
+/-- 规则表逐条 `Safe` 时，左嵌套 `seq` 折叠成的单条规则也 `Safe`。这是
+`RulesSafeL` 与 Rust `GaugeRule::check` 作用对象之间的桥。 -/
+theorem foldl_seq_safe {rs : List GaugeRule} {r : GaugeRule} {L : List Layer}
+    {x : List Trit}
+    (hr : r.Safe (⟨L⟩ : Net) x)
+    (hs : GaugeRuleSafe.RulesSafeL rs (GaugeRuleSafe.ApplyRules [r] L) x) :
+    (rs.foldl (fun acc next => GaugeRule.seq acc next) r).Safe
+      (⟨L⟩ : Net) x := by
+  induction rs generalizing r L with
+  | nil => exact hr
+  | cons s ss ih =>
+      rw [List.foldl_cons]
+      rcases hs with ⟨hsSafe, hsTail⟩
+      have hseq : (GaugeRule.seq r s).Safe (⟨L⟩ : Net) x := by
+        refine ⟨hr, ?_⟩
+        simpa [GaugeRuleSafe.ApplyRules, applyRules] using hsSafe
+      have htail' : GaugeRuleSafe.RulesSafeL ss
+          (GaugeRuleSafe.ApplyRules [GaugeRule.seq r s] L) x := by
+        simpa [GaugeRuleSafe.ApplyRules, applyRules, GaugeRule.apply_seq] using hsTail
+      exact ih hseq htail'
+
+/-- 整段 `RulesSafeL` ⇒ 折叠后的单条规则 `Safe`。 -/
+theorem rulesSafeL_foldSeqRules_safe (rules : List GaugeRule) (L : List Layer)
+    (x : List Trit) (h : GaugeRuleSafe.RulesSafeL rules L x) :
+    (foldSeqRules rules).Safe (⟨L⟩ : Net) x := by
+  cases rules with
+  | nil => trivial
+  | cons r rs =>
+      simp only [foldSeqRules]
+      rcases h with ⟨hr, hrs⟩
+      exact foldl_seq_safe hr hrs
+
+/-- 模型 `normalize` 折出的单条规则在初始层栈上 `Safe`；对应 Rust
+`normalize_rule` 返回规则的 `check`。 -/
+theorem normalizeNet_rule_safe (L : List Layer) (x : List Trit)
+    (h : GaugeRuleSafe.StackShaped L) :
+    (foldSeqRules (normalizeRulesStateful [] L)).Safe (⟨L⟩ : Net) x :=
+  rulesSafeL_foldSeqRules_safe _ _ _
+    (normalizeRulesStateful_safeL [] L x (by simpa using h))
+
 /-- 状态依赖规则表执行后，输出层表正好是语义 normalize 的结果；因此隐藏层
 有序、所有层 scale 全为 1 都可直接继承。 -/
 theorem normalizeRulesStateful_target_sorted (L : List Layer)
