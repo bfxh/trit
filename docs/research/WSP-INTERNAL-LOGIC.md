@@ -743,6 +743,17 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   也未与节点预算合成同一递归状态机。主定理为 `[propext, Quot.sound]`，无
   `Classical.choice`。
 
+  `WSPCanonicalLayerSearch` 把 `search` 的逐层状态转移变成可执行枚举：
+  `keysAtMin` 用 `keyMin?` 算最小值并保留全部并列最小候选；`allPaths` 是每层任选
+  一个候选的全部完整路径，`layerPaths` 是每层只从 `keysAtMin` 取候选的全部路径。
+  `keysAtMin_subset` / `keysAtMin_min` 证保留候选属于本层且本层没有更小键；
+  `layerPaths_pathArgmin` 证每条保留路径逐层都是 argmin；
+  `layerPaths_mem_global_min` 证它不被 `allPaths` 中任何完整路径严格击败；
+  `exists_layerPaths` / `exists_layerPaths_global_min` 证各层非空时路径表非空，并
+  存在一条逐层 argmin 且全局最小的路径。边界：`levels` 仍是抽象逐层候选键表，
+  下一层候选随上一层选择改变、`Net`/`dedup`/`stats` 与累计预算未进入模型。主定理
+  为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
   `p = applySwaps idxs (range rows)` 的无符号候选层，

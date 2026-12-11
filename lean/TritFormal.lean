@@ -35,6 +35,7 @@ import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPCanonicalPrefix
+import TritFormal.WSPCanonicalLayerSearch
 import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
@@ -105,6 +106,7 @@ TritFormal
 ├── TritFormal.WSPGaugeFullKeyScan  尾部恒定时完整键 kept = 前缀 argmin
 ├── TritFormal.WSPCanonicalSearch  抽象搜索树：下界剪枝 + incumbent 更新不丢更优叶
 ├── TritFormal.WSPCanonicalPrefix  带完成前缀的搜索子树：前缀剪枝 + 层下界剪枝证书
+├── TritFormal.WSPCanonicalLayerSearch  逐层 argmin 过滤的可执行枚举 + 全局最小性
 ├── TritFormal.WSPGaugeRule  候选层 = 相邻换位 + 取反序列（applySwaps / applyNegs → signedLayer）
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
@@ -312,6 +314,16 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 严格小于本层下界时子树没有更优叶子；`PruneAt` 把两条早退写成证书，
 `PruneAt.all_above` 证任一证书都精确。主定理为 `[propext, Quot.sound]`，无
 `Classical.choice`。
+
+`TritFormal.WSPCanonicalLayerSearch` 把 `search` 的逐层状态转移变成一个可执行
+枚举：`keysAtMin` 先用 `keyMin?` 算最小值，再保留全部并列最小候选；
+`allPaths` 是每层任取一个候选的全部完整路径，`layerPaths` 是每层只从
+`keysAtMin` 取候选的全部完整路径。`keysAtMin_subset` / `keysAtMin_min` 证保留
+候选属于本层且本层没有更小键；`layerPaths_pathArgmin` 证 `layerPaths` 中每条路径
+逐层都是 argmin；`layerPaths_mem_global_min` 证任一条这样的路径都不被 `allPaths`
+中任何完整路径严格击败；`exists_layerPaths` 与
+`exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且
+全局最小的路径。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
