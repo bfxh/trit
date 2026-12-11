@@ -1082,7 +1082,10 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `dedupBranches_pairs_nodup` / `mem_pair_dedupBranches` 证去重后的 pair 表无重复且
 成员集合与输入相同，`removePair_eq_self_of_not_mem_pair` /
 `dedupBranches_eq_self_of_pairs_nodup` / `dedupBranches_idem` 证无重复时删除与去重
-都是恒等、且去重幂等，`keyMin?_dedupPaths_eq_layerPaths_of_injective`
+都是恒等、且去重幂等，`filteredAt` / `dedupedAt` / `keptAt` 与
+`filtered_add_deduped_add_kept` 给出单节点 `扫描 = 过滤 + 去重 + 展开` 的计数守恒
+（对应 Rust `stats.scanned` / `filtered` / `deduped` 与子节点数），
+`keyMin?_dedupPaths_eq_layerPaths_of_injective`
 在 `key` 单射时直接消掉 `hcong`。边界：`key` 是抽象代表元，`net_key` 去重的单射性
 未证；`Net` 的 `stats` 与累计预算未进入模型。主定理为 `[propext, Quot.sound]`，
 无 `Classical.choice`。

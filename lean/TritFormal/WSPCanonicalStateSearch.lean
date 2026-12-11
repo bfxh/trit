@@ -43,6 +43,9 @@ trit-formal / WSPCanonicalStateSearch.lean
 - `removePair_eq_self_of_not_mem_pair` / `dedupBranches_eq_self_of_pairs_nodup`：
   pair 表已无重复时删除与去重都是恒等；
 - `dedupBranches_idem`：兄弟去重幂等；
+- `minBranches_length_le`：层内 argmin 过滤不增长度；
+- `filteredAt` / `dedupedAt` / `keptAt` / `filtered_add_deduped_add_kept`：
+  单节点 `扫描 = 过滤 + 去重 + 展开`，对应 Rust `stats` 的四个计数；
 - `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 单射时同余前提自动成立。
 
 剩余边界：`key` 只是抽象代表元；`net_key` 去重还需要“键相等 ⇒ 子树相同”的碰撞
@@ -132,6 +135,16 @@ theorem minBranches_subset {step : σ → List (List Int × σ)} {s : σ}
   cases hm : keyMin? ((step s).map (fun x => x.1)) with
   | none => simp [hm] at hc
   | some m => exact ((mem_minBranches_of (step := step) hm).mp hc).1
+
+/-- `minBranches` 不长于本步全部分支。 -/
+theorem minBranches_length_le {step : σ → List (List Int × σ)} {s : σ} :
+    (minBranches step s).length ≤ (step s).length := by
+  unfold minBranches
+  cases hm : keyMin? ((step s).map (fun x => x.1)) with
+  | none => simp [hm]
+  | some m =>
+      simp only [hm]
+      exact List.length_filter_le _ _
 
 /-- `minBranches` 保留的分支键是本步下界。 -/
 theorem minBranches_min {step : σ → List (List Int × σ)} {s : σ}
@@ -535,6 +548,29 @@ theorem dedupBranches_length_add_dropped (key : σ → List Int)
     (dedupBranches key bs).length
         + (bs.length - (dedupBranches key bs).length) = bs.length :=
   Nat.add_sub_of_le (dedupBranches_length_le key bs)
+
+/-- 单节点被层内 argmin 过滤掉的分支数（Rust `stats.filtered`）。 -/
+def filteredAt (step : σ → List (List Int × σ)) (s : σ) : Nat :=
+  (step s).length - (minBranches step s).length
+
+/-- 单节点兄弟去重跳过的分支数（Rust `stats.deduped`）。 -/
+def dedupedAt (step : σ → List (List Int × σ)) (key : σ → List Int) (s : σ) : Nat :=
+  (minBranches step s).length - (dedupBranches key (minBranches step s)).length
+
+/-- 单节点实际递归展开的分支数。 -/
+def keptAt (step : σ → List (List Int × σ)) (key : σ → List Int) (s : σ) : Nat :=
+  (dedupBranches key (minBranches step s)).length
+
+/-- **单节点计数守恒**：扫描数 = 过滤数 + 去重数 + 实际展开数，对应 Rust
+    `stats.scanned` 与 `stats.filtered` / `stats.deduped` / 递归子节点数。 -/
+theorem filtered_add_deduped_add_kept (step : σ → List (List Int × σ))
+    (key : σ → List Int) (s : σ) :
+    filteredAt step s + dedupedAt step key s + keptAt step key s
+      = (step s).length := by
+  unfold filteredAt dedupedAt keptAt
+  have h1 := minBranches_length_le (step := step) (s := s)
+  have h2 := dedupBranches_length_le key (minBranches step s)
+  omega
 
 /-- 去重后的 `(分支键, 子状态键)` 表不含重复项。 -/
 theorem dedupBranches_pairs_nodup (key : σ → List Int) (bs : List (List Int × σ)) :

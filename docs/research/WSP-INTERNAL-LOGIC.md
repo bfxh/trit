@@ -782,7 +782,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `stats.deduped`，`dedupBranches_pairs_nodup` / `mem_pair_dedupBranches` 证去重后的
   pair 表无重复且成员集合与输入相同，`removePair_eq_self_of_not_mem_pair` /
   `dedupBranches_eq_self_of_pairs_nodup` / `dedupBranches_idem` 证无重复时去重是
-  恒等、且去重幂等，
+  恒等、且去重幂等，`filteredAt` / `dedupedAt` / `keptAt` 与
+  `filtered_add_deduped_add_kept` 给出单节点 `扫描 = 过滤 + 去重 + 展开` 的计数
+  守恒（对应 Rust `stats.scanned` / `filtered` / `deduped` 与子节点数），
   `keyMin?_dedupPaths_eq_layerPaths_of_injective` 在 `key` 单射时直接消掉 `hcong`。
   边界：`key` 是抽象代表元，`net_key` 去重的单射性未证；`Net` 的 `stats` 与累计
   预算未进入模型。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
