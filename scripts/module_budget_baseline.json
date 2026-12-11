@@ -1488,7 +1488,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 75
+      "lines": 73
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert/claim.rs",
@@ -1505,6 +1505,10 @@
     {
       "file": "crates/trit-cli/src/prove/modn/cert/refuted.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert/vars.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert_build.rs",
@@ -1869,6 +1873,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cert_digest_single_cmd.rs",
       "lines": 58
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_modn_vars_cmd.rs",
+      "lines": 94
     },
     {
       "file": "crates/trit-cli/tests/prove_cert_schema_cmd.rs",

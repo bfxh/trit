@@ -649,5 +649,21 @@
     "new": "        Some(\"integer\") | Some(\"modn\") => Ok(()),",
     "pkg": "trit-cli",
     "filter": "a_z_certificate_keeps_its_strength_and_names_real_variables"
+  },
+  {
+    "name": "modn: check 不比对 field.vars",
+    "file": "crates/trit-cli/src/prove/modn/cert/vars.rs",
+    "old": "    if names != expected {",
+    "new": "    if false && names != expected {",
+    "pkg": "trit-cli",
+    "filter": "a_modn_certificate_recomputes_its_variable_table"
+  },
+  {
+    "name": "modn: check 不比对 field.ring",
+    "file": "crates/trit-cli/src/prove/modn/cert/vars.rs",
+    "old": "    if ring != ring_prefix && ring != named {",
+    "new": "    if false && ring != ring_prefix && ring != named {",
+    "pkg": "trit-cli",
+    "filter": "a_modn_certificate_recomputes_its_variable_table"
   }
 ]
