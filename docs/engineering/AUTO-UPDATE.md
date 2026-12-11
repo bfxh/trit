@@ -603,7 +603,12 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   不做 f32 算术。Rust 侧 `journalCases` / `netJournalCases` 真跑 apply→undo，生成器断言
   整层（含 `bias_f32` / `scales`）逐层相等；`journalCases` 的 `afterS` / `revertS` 与
   `netJournalCases` 的逐层三元组把 scale 位模式也纳入 Lean 比对，另有非法 scale 位模式
-  （Inf/NaN）用例验证两边都拒绝。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  （Inf/NaN）用例验证两边都拒绝。
+  `WspPatchAll.lean` 把 `ops::validate_one` 对七种编辑的守卫转录成 `validateW`，
+  `applyW_isSome_iff_validate` 证明单条 `applyW` 成功 ⇔ 校验通过；整批事务的
+  `SetTrit` 版本仍是 `WspPatch.lean`。tile 维度用 Lean `Nat` 运算，Rust 的
+  `checked_add` / `checked_mul` 溢出分支仍未建模，所以 `edit.rs` 继续留在 pending。
+  行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
   两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`
