@@ -1295,6 +1295,13 @@ theorem swapTwoAt_replicate {α : Type} (i n : Nat) (a : α) :
     rw [Nat.min_eq_right hge, Nat.sub_eq_zero_of_le hge]
     simp
 
+/-- 第 `i` 位的相邻换位是列表排列。 -/
+theorem swapTwoAt_perm {α : Type} (i : Nat) (l : List α) :
+    List.Perm (swapTwoAt i l) l := by
+  unfold swapTwoAt
+  exact (List.Perm.append_left (List.take i l) (swapTwo_perm (List.drop i l))).trans
+    (by rw [List.take_append_drop])
+
 theorem Layer.swapRowsAdj_uniform {q : Rat} {l : Layer}
     (h : LayerUniformScale q l) :
     LayerUniformScale q l.swapRowsAdj := by
@@ -1473,6 +1480,14 @@ theorem gaugeRule_apply_uniform {q : Rat} (r : GaugeRule) {n : Net}
 def applyRules (rules : List GaugeRule) (n : Net) : Net :=
   rules.foldl (fun n r => r.apply n) n
 
+theorem applyRules_append (first second : List GaugeRule) (n : Net) :
+    applyRules (first ++ second) n = applyRules second (applyRules first n) := by
+  induction first generalizing n with
+  | nil => rfl
+  | cons r rs ih =>
+      simp only [List.cons_append, applyRules, List.foldl_cons]
+      exact ih (r.apply n)
+
 theorem applyRules_uniform {q : Rat} :
     ∀ (rules : List GaugeRule) {n : Net},
       (∀ r ∈ rules, RulePreservesUniform q r) →
@@ -1516,6 +1531,26 @@ theorem prefixUniform_succ_of_append (pre post : List Layer) (l : Layer) {q : Ra
   · simp only [List.mem_singleton] at hx
     subst x
     exact hl
+
+/-- 一条 `swapAdjacent` 只改当前层与下一层列，前缀 `pre ++ [l]` 仍均匀。 -/
+theorem prefixUniform_swapAdjacentAt (pre post : List Layer) (l L1 : Layer) {q : Rat}
+    (hpre : PrefixUniform q (pre ++ l :: L1 :: post) pre.length)
+    (hl : LayerUniformScale q l) :
+    PrefixUniform q (swapAdjacentAt pre.length (pre ++ l :: L1 :: post))
+      (pre.length + 1) := by
+  rw [swapAdjacentAt_prefix]
+  have htake : (pre ++ l.swapRowsAdj :: L1.swapColsAdj :: post).take
+      (pre.length + 1) = pre ++ [l.swapRowsAdj] := by
+    rw [List.take_append, List.take_of_length_le (by omega)]
+    simp
+  unfold PrefixUniform at *
+  intro x hx
+  rw [htake] at hx
+  rcases List.mem_append.mp hx with hx | hx
+  · exact hpre x (by simpa [List.take_left] using hx)
+  · simp only [List.mem_singleton] at hx
+    subst x
+    exact Layer.swapRowsAdj_uniform hl
 
 /-- 一条 `swapAdjacentRow` 只改当前层与下一层列，前缀 `pre ++ [l]` 仍均匀。 -/
 theorem prefixUniform_swapAdjacentRowAt (pre post : List Layer) (l L1 : Layer)
@@ -1565,6 +1600,7 @@ theorem structuralRules_prefixUniform (pre post : List Layer) (l L1 : Layer)
     (hpre : PrefixUniform q (pre ++ l :: L1 :: post) pre.length)
     (hl : LayerUniformScale q l)
     (hrules : ∀ r ∈ rules,
+      r = GaugeRule.swapAdjacent pre.length ∨
       (∃ row, r = GaugeRule.swapAdjacentRow pre.length row) ∨
       (∃ row, r = GaugeRule.negateRow pre.length row)) :
     PrefixUniform q
@@ -1577,11 +1613,26 @@ theorem structuralRules_prefixUniform (pre post : List Layer) (l L1 : Layer)
   | cons r rs ih =>
       have hr := hrules r (by simp)
       have hrest : ∀ x ∈ rs,
+          x = GaugeRule.swapAdjacent pre.length ∨
           (∃ row, x = GaugeRule.swapAdjacentRow pre.length row) ∨
           (∃ row, x = GaugeRule.negateRow pre.length row) := by
         intro x hx
         exact hrules x (by simp [hx])
-      rcases hr with ⟨row, rfl⟩ | ⟨row, rfl⟩
+      rcases hr with rfl | ⟨row, rfl⟩ | ⟨row, rfl⟩
+      · have hnet :
+            GaugeRule.apply (GaugeRule.swapAdjacent pre.length)
+              (⟨pre ++ l :: L1 :: post⟩ : Net) =
+              (⟨pre ++ l.swapRowsAdj :: L1.swapColsAdj :: post⟩ : Net) := by
+          simp [GaugeRule.apply, swapAdjacentAt_prefix]
+        simp only [applyRules, List.foldl_cons, hnet]
+        have hpre' :
+            PrefixUniform q (pre ++ l.swapRowsAdj :: L1.swapColsAdj :: post)
+              pre.length :=
+          (prefixUniform_append_cons pre (L1.swapColsAdj :: post)
+            l.swapRowsAdj).2
+            ((prefixUniform_append_cons pre (L1 :: post) l).1 hpre)
+        refine ih (l := l.swapRowsAdj) (L1 := L1.swapColsAdj)
+          (post := post) hpre' (Layer.swapRowsAdj_uniform hl) hrest
       · have hnet :
             GaugeRule.apply (GaugeRule.swapAdjacentRow pre.length row)
               (⟨pre ++ l :: L1 :: post⟩ : Net) =
@@ -1619,6 +1670,7 @@ theorem scaleThenStructural_prefixUniform (pre post : List Layer) (l L1 : Layer)
     (hpre : PrefixUniform 1 (pre ++ l :: L1 :: post) pre.length)
     (hshape : l.s.length = l.rows)
     (hrules : ∀ r ∈ rules,
+      r = GaugeRule.swapAdjacent pre.length ∨
       (∃ row, r = GaugeRule.swapAdjacentRow pre.length row) ∨
       (∃ row, r = GaugeRule.negateRow pre.length row)) :
     PrefixUniform 1
@@ -2113,6 +2165,76 @@ theorem Layer.negateColAt_shaped (l : Layer) (i : Nat) :
     rw [List.length_set]
     exact hrow r hr
   · simpa [Layer.negateColAt] using hs
+
+/-- 整行换位保住层形状。 -/
+theorem Layer.swapRowsAdj_shaped (l : Layer) :
+    LayerShaped l → LayerShaped l.swapRowsAdj := by
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simpa [Layer.swapRowsAdj, CanonicalKey.swapTwo_length] using hw
+  · simpa [Layer.swapRowsAdj, CanonicalKey.swapTwo_length] using hb
+  · intro row hmem
+    have hmem' : row ∈ swapTwo l.w := by simpa [Layer.swapRowsAdj] using hmem
+    exact hrow row ((swapTwo_perm l.w).mem_iff.mp hmem')
+  · simpa [Layer.swapRowsAdj, CanonicalKey.swapTwo_length] using hs
+
+/-- 指定行换位保住层形状。 -/
+theorem Layer.swapRowsAtAdj_shaped (l : Layer) (i : Nat) :
+    LayerShaped l → LayerShaped (l.swapRowsAtAdj i) := by
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simpa [Layer.swapRowsAtAdj, CanonicalKey.swapTwoAt_length] using hw
+  · simpa [Layer.swapRowsAtAdj, CanonicalKey.swapTwoAt_length] using hb
+  · intro row hmem
+    have hmem' : row ∈ swapTwoAt i l.w := by simpa [Layer.swapRowsAtAdj] using hmem
+    exact hrow row ((swapTwoAt_perm i l.w).mem_iff.mp hmem')
+  · simpa [Layer.swapRowsAtAdj, CanonicalKey.swapTwoAt_length] using hs
+
+/-- 列换位（非指定行版本）保住层形状。 -/
+theorem Layer.swapColsAdj_shaped (l : Layer) :
+    LayerShaped l → LayerShaped l.swapColsAdj := by
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · show (l.w.map swapTwo).length = l.rows
+    simp [hw]
+  · exact hb
+  · intro row hmem
+    simp only [Layer.swapColsAdj, List.mem_map] at hmem
+    obtain ⟨r, hr, rfl⟩ := hmem
+    rw [CanonicalKey.swapTwo_length]
+    exact hrow r hr
+  · simpa [Layer.swapColsAdj] using hs
+
+/-- 整行取反保住层形状。 -/
+theorem Layer.negateRowAt_shaped (l : Layer) (i : Nat) :
+    LayerShaped l → LayerShaped (l.negateRowAt i) := by
+  rintro ⟨hw, hb, hrow, hs⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · show (l.w.set i (List.map Trit.neg (l.w.getD i []))).length = l.rows
+    rw [List.length_set]
+    exact hw
+  · show (l.b.set i (l.b.getD i Ternary.Unknown).neg).length = l.rows
+    rw [List.length_set]
+    exact hb
+  · intro row hmem
+    by_cases hi : i < l.w.length
+    · have hmem' :
+          row ∈ l.w ∨ row = List.map Trit.neg (l.w.getD i []) :=
+        List.mem_or_eq_of_mem_set (by simpa [Layer.negateRowAt] using hmem)
+      rcases hmem' with hmem' | rfl
+      · exact hrow row hmem'
+      · rw [List.length_map]
+        have hget : (l.w.getD i []).length = l.cols := by
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+          exact hrow _ (List.getElem_mem hi)
+        exact hget
+    · have hset : l.w.set i (List.map Trit.neg (l.w.getD i [])) = l.w :=
+        List.set_eq_of_length_le (by omega)
+      have hmem_set : row ∈ l.w.set i (List.map Trit.neg (l.w.getD i [])) := by
+        simpa [Layer.negateRowAt] using hmem
+      rw [hset] at hmem_set
+      exact hrow row hmem_set
+  · simpa [Layer.negateRowAt] using hs
 
 /-- 整串列换位保住层形状。 -/
 theorem Layer.applyColSwaps_shaped (l : Layer) :

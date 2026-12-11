@@ -837,14 +837,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   覆盖成 `q` 仍保持“每层全为 `q`”。`RulePreservesUniform` 把条件静态化，
   `gaugeRule_apply_uniform` 证单条规则保持，`applyRules_uniform` 沿规则表归纳；
   `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。逐层交错时用
-  `PrefixUniform` 记录“前 `k` 层已均匀”：`prefixUniform_swapAdjacentRowAt` /
-  `prefixUniform_negateRowAt` 证第 `k` 层结构规则只改本层行与下一层列，
-  下一层列不碰 `s`，故 `pre ++ [l]` 前缀保持均匀；
-  `structuralRules_prefixUniform` 沿同层规则表归纳，
+  `PrefixUniform` 记录“前 `k` 层已均匀”：`prefixUniform_swapAdjacentAt` /
+  `prefixUniform_swapAdjacentRowAt` / `prefixUniform_negateRowAt` 证第 `k` 层
+  结构规则只改本层行与下一层列，下一层列不碰 `s`，故 `pre ++ [l]` 前缀保持
+  均匀；`structuralRules_prefixUniform` 沿同层规则表归纳，
   `scaleThenStructural_prefixUniform` 再把“本层 scale 归一 + 同层结构规则”
-  合成一个块，块后前缀多一层且均匀为 1。剩余边界是把这个块沿整条层表递归
-  拼成完整规则表，并按 Rust 的 `first_nonzero` / `row_key` 选择过程生成结构
-  规则。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
+  合成一个块，块后前缀多一层且均匀为 1。`applyRules_append` 给递归拼接提供
+  复合律；`Layer.swapRowsAdj_shaped` / `swapRowsAtAdj_shaped` /
+  `swapColsAdj_shaped` / `negateRowAt_shaped` 证结构规则保住 `LayerShaped`。
+  剩余边界是把这个块沿整条层表递归拼成完整规则表，并按 Rust 的
+  `first_nonzero` / `row_key` 选择过程生成结构规则。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
   确实只含 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`。Rust
   `layer_key_tail_is_constant_for_normalized_networks`
   断言 normalize 后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。

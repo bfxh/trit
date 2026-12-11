@@ -1611,14 +1611,18 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
   `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。于是 normalize 的
   scale 段与其后的取反/换位规则，只要规则表中没有其他 scale 值，就不会破坏
   均匀 1；
-- `PrefixUniform` / `prefixUniform_swapAdjacentRowAt` /
-  `prefixUniform_negateRowAt`：逐层交错时只需“前 `k` 层已均匀”的前缀不变量；
-  第 `k` 层结构规则只改本层行与下一层列，下一层列不碰 `s`，所以
-  `pre ++ [l]` 前缀保持均匀；
+- `PrefixUniform` / `prefixUniform_swapAdjacentAt` /
+  `prefixUniform_swapAdjacentRowAt` / `prefixUniform_negateRowAt`：逐层交错时
+  只需“前 `k` 层已均匀”的前缀不变量；第 `k` 层结构规则只改本层行与下一层列，
+  下一层列不碰 `s`，所以 `pre ++ [l]` 前缀保持均匀；
 - `structuralRules_prefixUniform` / `scaleThenStructural_prefixUniform`：把
   “本层逐行 scale 归一 + 同层结构规则”作为一个块，证块后前缀多一层且均匀
   为 1。这正对应 Rust `normalize_rules` 的逐层交错顺序；剩余边界是把这个
-  块沿整条层表递归拼成完整规则表。
+  块沿整条层表递归拼成完整规则表；
+- `applyRules_append`：规则表拼接对应函数复合，给递归拼接提供代数律；
+- `Layer.swapRowsAdj_shaped` / `Layer.swapRowsAtAdj_shaped` /
+  `Layer.swapColsAdj_shaped` / `Layer.negateRowAt_shaped`：结构规则保住
+  `LayerShaped`，为递归时维护后缀形状准备。
 
 边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
 `rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
