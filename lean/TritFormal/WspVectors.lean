@@ -1,9 +1,10 @@
 /-
 自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`
-来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply`）
+来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo`）
 -/
 import TritFormal.WspCore
 import TritFormal.WspPatch
+import TritFormal.WspJournal
 import TritFormal.WspNet
 
 namespace WspVectors
@@ -124,6 +125,61 @@ def patchCases : List PatchCase := [
     expectedW := none }
 ]
 
+/-- 一次补丁的 Rust 实跑：应用后的权重与 `Journal::undo` 之后的权重。
+被拒时两者皆 `none`（整批校验失败，没有日志可撤）。 -/
+structure JournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List (Nat × Nat × WTrit)
+  /-- Rust 侧应用后的整层权重。 -/
+  afterW : Option (List WTrit)
+  /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
+  revertW : Option (List WTrit)
+  deriving DecidableEq, Repr
+
+/-- Lean 重算日志并逆序撤销，与 Rust 实跑逐条比：应用结果、撤销结果都要一致。 -/
+def JournalCase.agree (c : JournalCase) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  let es : List TritEdit := c.edits.map (fun ⟨row, col, to⟩ => { row := row, col := col, to := to })
+  match applyAllJ L es with
+  | none => c.afterW == none && c.revertW == none
+  | some p =>
+      c.afterW == some p.1.w && c.revertW == some L.w &&
+        (applyAll p.1 p.2.reverse).map (fun L0 => L0.w) == some L.w
+
+/-- Rust 侧跑出来的撤销用例。 -/
+def journalCases : List JournalCase := [
+  { name := "journal_two_hits", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (1, 2, .neg)],
+    afterW := some [.pos, .zero, .pos, .pos, .neg, .neg],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero] },
+  { name := "journal_same_cell", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 1, .pos), (0, 1, .neg)],
+    afterW := some [.neg, .neg, .pos, .pos, .neg, .zero],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero] },
+  { name := "journal_oob_second", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .neg), (0, 3, .pos)],
+    afterW := none,
+    revertW := none },
+  { name := "journal_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero] },
+  { name := "journal_narrow_full", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(0, 0, .neg), (1, 0, .zero), (2, 0, .pos)],
+    afterW := some [.neg, .zero, .pos],
+    revertW := some [.pos, .neg, .zero] }
+]
+
 /-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
 输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
 structure NetCase where
@@ -166,6 +222,9 @@ def netCases : List NetCase := [
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
+
+/-- 撤销与 Rust 一致：应用结果、逆序撤销后的还原结果逐条相同。 -/
+theorem journal_agree : journalCases.all JournalCase.agree = true := by decide
 
 /-- 前向与 Rust 一致：逐层 `sign(Σ w·x + b)`，长度不对即 `none`。 -/
 theorem net_agree : netCases.all NetCase.agree = true := by decide

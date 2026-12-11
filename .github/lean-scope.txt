@@ -42,7 +42,10 @@ crates/trit-cli/src/prove/int/**
 crates/trit-cli/src/prove/modn/**
 scripts/prove_align.py
 
-# trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）与
-# Rust Patch 实跑向量（WspVectors.lean，由 examples/lean_vectors.rs 生成）
+# trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）、
+# SetTrit 补丁事务（WspPatch.lean）、撤销日志逆序还原（WspJournal.lean）、
+# 相邻层前向（WspNet.lean），以及 Rust 实跑向量
+# （WspVectors.lean，由 examples/lean_vectors/ 生成）
 crates/trit-wspace/src/trit.rs
 crates/trit-wspace/examples/lean_vectors.rs
+crates/trit-wspace/examples/lean_vectors/**
