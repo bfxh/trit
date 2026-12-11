@@ -5,12 +5,14 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use trit_mdd::expand;
 
+use super::super::report;
 use super::super::report::Note;
-use super::super::{PExpr, expr_ops::to_fraction, report, source::parse_source};
 use super::ast::to_expr;
 use super::cert_form::note;
 use super::cert_lhs::verify as verify_lhs;
 
+pub(super) mod claim;
+mod cross;
 mod refuted;
 
 pub(crate) fn check_modn(
@@ -35,18 +37,7 @@ pub(crate) fn check_modn(
         bail!("证书里的 certificate.modulus 与 field.modulus 不一致：{modulus} vs {field_modulus}");
     }
 
-    // 证书里的项表是**交叉相乘后**的多项式展开：有理式的证书必须按同一步重算。
-    let (lhs, rhs) = if certificate["form"].as_str() == Some("cross") {
-        let (ln, ld) = to_fraction(&parse_source(lhs_src)?);
-        let (rn, rd) = to_fraction(&parse_source(rhs_src)?);
-        (
-            PExpr::Mul(Box::new(ln), Box::new(rd)),
-            PExpr::Mul(Box::new(rn), Box::new(ld)),
-        )
-    } else {
-        (parse_source(lhs_src)?, parse_source(rhs_src)?)
-    };
-    let bound = super::width::integer_bound(&lhs, &rhs, modulus);
+    let (lhs, rhs, bound) = cross::normalize(certificate, lhs_src, rhs_src, modulus)?;
     let lhs = to_expr(&lhs)?;
     let rhs = to_expr(&rhs)?;
     let recomputed_lhs =
@@ -60,6 +51,7 @@ pub(crate) fn check_modn(
                 bail!("证书种类应为 modn-expansion，收到 {kind:?}");
             }
             verify_lhs(certificate, &recomputed_lhs, &recomputed_rhs, modulus)?;
+            claim::verify(value, claim::recorded(certificate)?, claim::single(bound))?;
             if recomputed_lhs != recomputed_rhs {
                 bail!("证书声称证成，但两侧展开并不相等");
             }

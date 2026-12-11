@@ -1488,7 +1488,19 @@
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert.rs",
-      "lines": 83
+      "lines": 75
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert/claim.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert/claim/multi.rs",
+      "lines": 23
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert/cross.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert/refuted.rs",
@@ -1821,6 +1833,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cert_check_unknown_cmd.rs",
       "lines": 49
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_claim_cmd.rs",
+      "lines": 82
     },
     {
       "file": "crates/trit-cli/tests/prove_cert_coeff_cmd.rs",

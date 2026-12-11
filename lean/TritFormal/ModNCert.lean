@@ -34,6 +34,10 @@ structure ModCert where
   tables : List Poly
   /-- 自动降级证书会两侧各落一张表；`--mod-n` 证成时只有左侧。 -/
   rhsTable : Option Poly
+  /-- 证书里的 `integer_bound`：`null`（或缺失）表示只 claim 模下相等。 -/
+  integerBound : Option Nat
+  /-- 证书顶层的 `strength`（`integer` 或 `modn`）。 -/
+  strength : String
 
 /-- base64url 字母表（与 `prove/modn/b64.rs` 同一张）。 -/
 def alphabet : List Char :=
@@ -199,6 +203,21 @@ def parseTables (s : List Char) :
     Option (List (List (List Nat × String)) × List Char) :=
   parseTablesGo [] (dropBracket (skip s))
 
+/-- 读 `integer_bound`：数字、`"123"` 或 `null`；缺失也算 `none`（保守方向）。 -/
+def parseBound (text : String) : Except String (Option Nat) := do
+  match afterKey "integer_bound" text with
+  | none => pure none
+  | some rest =>
+      match skip rest.toList with
+      | 'n' :: _ => pure none
+      | cs =>
+          match parseToken cs with
+          | some (token, _) =>
+              match String.toNat? token with
+              | some value => pure (some value)
+              | none => throw s!"integer_bound 不是自然数：{token}"
+          | none => throw "integer_bound 不是数字"
+
 /-- 三份证书共用的字段。 -/
 structure Common where
   /-- 变量表。 -/
@@ -248,7 +267,8 @@ def parseSingle (text : String) : Except String ModCert := do
         | none => throw "certificate.rhs 不是项表数组"
   pure { kind := "modn-expansion", moduli := [modulus], vars := common.vars,
          lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
-         tables := [lhsTable], rhsTable }
+         tables := [lhsTable], rhsTable,
+         integerBound := ← parseBound text, strength := ← strValue "strength" text }
 
 /-- 解析多模证书：`moduli` 一列 + `lhs` 一列表。 -/
 def parseMulti (text : String) : Except String ModCert := do
@@ -284,7 +304,8 @@ def parseMulti (text : String) : Except String ModCert := do
   let tables ← (moduli.zip tablesRows).mapM fun (m, rows) => toPoly m rows
   pure { kind := "modn-multi", moduli, vars := common.vars,
          lhsStmt := common.lhsStmt, rhsStmt := common.rhsStmt,
-         tables, rhsTable := none }
+         tables, rhsTable := none,
+         integerBound := ← parseBound text, strength := ← strValue "strength" text }
 
 /-- 解析整份证书；按 `kind` 分单模/多模。 -/
 def parse (text : String) : Except String ModCert := do
@@ -297,6 +318,24 @@ def parse (text : String) : Except String ModCert := do
   | "modn-expansion" => parseSingle text
   | "modn-multi" => parseMulti text
   | other => throw s!"锚点只认 modn-expansion 与 modn-multi，收到 {other}"
+
+/-- 多项式的系数 1-范数：复核「界」时的下界（写证书的人给的是表达式树上的上界）。 -/
+def polyL1 (p : Poly) : Nat := (p.map fun m => m.coeff.natAbs).sum
+
+/-- 复核强度标注：记了界就必须是有效上界且小于 `space`，`strength` 要随记录走。 -/
+def checkClaim (c : ModCert) (total space : Nat) : Except String Unit := do
+  let want := match c.integerBound with
+    | some _ => "integer"
+    | none => "modn"
+  if c.strength ≠ want then
+    throw s!"证书的 strength 与 integer_bound 不一致：{c.strength}／应为 {want}"
+  match c.integerBound with
+  | none => pure ()
+  | some k =>
+      if total > k then
+        throw s!"证书里的 integer_bound={k} 小于复算的界 {total}"
+      if k ≥ space then
+        throw s!"证书里的 integer_bound={k} 不小于 {space}"
 
 /-- 把多项式系数降到 `[0, n)` 并规范化。 -/
 def reduceMod (modulus : Nat) (p : Poly) : Poly :=
@@ -322,6 +361,15 @@ def verify (c : ModCert) : Except String (List (Nat × String)) := do
     unless lhs == rhs do
       throw s!"模 {modulus} 交叉相乘后两侧不相等：{render lhs} ≠ {render rhs}"
     out := out ++ [(modulus, render lhs)]
+  -- 界只影响「模下相等能不能读成整数恒等」：单模比模数，多模比模数乘积。
+  let space ←
+    if c.kind == "modn-multi" then
+      pure (c.moduli.foldl (fun acc m => acc * m) 1)
+    else
+      match c.moduli with
+      | [m] => pure m
+      | _ => throw "单模证书必须恰好有一个模数"
+  checkClaim c (polyL1 lhsRaw + polyL1 rhsRaw) space
   pure out
 
 /-- 证伪证书里与锚点有关的部分：单模、两侧各一张表、一条反例。 -/

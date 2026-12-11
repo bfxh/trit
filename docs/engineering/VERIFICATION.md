@@ -210,6 +210,14 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   Lean 锚点：`certificate.moduli` 与 `field.moduli` 必须一致，表数必须等于模数个数，
   每个模数各重算一次、各比一张表；含除法的语句同样先交叉相乘再逐模比对（现写 4 份多模，含 1 份除法）。反证：
   改第二张表的系数 `3→4` ⇒ 「模 7 交叉相乘后左侧不一致」；
+- 强度标注（`certificate.integer_bound` 与顶层 `strength`）从这一版起也复核：单模按模数、
+  多模按模数乘积判「够不够小」；证书里记了界，就必须与复核器重算的界相等、且 `strength`
+  写成 `integer`，记 `null`（或干脆不写）只算「claim 模下相等」——自动降级证书就这么落，
+  不判红。Lean 侧 `checkClaim` 拿不到表达式树的形状（它只有展开后的多项式），所以只能验
+  「记录 ≥ 实际 1-范数之和，且记录 < space」：这正好是「整数恒等」成立所需的那条，
+  过度声称会被拒，保守方向放行。反证：单模界 `8→9` ⇒ Rust「integer_bound 与重算的界
+  不一致」；`strength` 从 `integer` 改 `modn` ⇒ 「strength 与 integer_bound 不一致」；
+  多模界 `16→99` ⇒ Rust「不一致」、Lean「integer_bound=99 不小于 35」；
 - 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
   `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
   把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
