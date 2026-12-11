@@ -177,8 +177,13 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   读变量表、两侧语句与两张展开表，重新展开后与证书记录逐项比对；`scripts/prove_align.py`
   用 `trit prove --cert` 现写 9 份证书（双目、括号与优先级、三元、带系数常量、九项展开），
   把证书里的表压成规范形后与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判
-  「展开不一致」，rc=1；模 n 证书（`kind=modn-expansion`，系数单字符编码、交叉相乘）
-  暂不在锚点范围内，锚点会明确报「只认 expansion」而不是悄悄放过；
+  「展开不一致」，rc=1；
+- 模 n 证书（`kind=modn-expansion`）另有 Lean 锚点（`lean/TritFormal/ModNCert.lean`）：
+  只读模数、`form=cross`、变量表与 `[[指数...], "系数"]` 项表，系数按 base64url 6 bit
+  变长编码解码，指数缺位补零，语句在 `Z/nZ` 上重新展开后与证书记录比对；`--mod-n`
+  证成时证书只有左侧一张表，自动降级证书的两张表都要对上。反证：把一份证书的系数
+  `2` 改成 `3` ⇒ 「左侧展开不一致」；只改 `certificate.modulus` ⇒ 「与 field.modulus
+  不一致」。含除法的语句与 `modn-multi` 多模证书不在本轮锚点范围内，锚点明确报错；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
