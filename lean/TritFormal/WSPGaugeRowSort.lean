@@ -319,6 +319,27 @@ theorem sortLayer_shaped (l : Layer) (h : LayerShaped l) :
     exact hrows _ (List.getElem_mem (by omega))
   · simp [sortLayer, rowOrder_length]
 
+/-- 已排序层的 `rowOrder` 就是恒等排列。 -/
+theorem rowOrder_eq_range_of_sorted (l : Layer) (h : SortedRowKeys l) :
+    rowOrder l = List.range l.rows := by
+  unfold rowOrder
+  apply List.mergeSort_of_pairwise
+  exact List.Pairwise.imp (fun {a b} hab =>
+    (rowKeyLeBool_eq_true_iff (rowKey l a) (rowKey l b)).mpr hab) h
+
+/-- 形状良好且已排序的层就是自己的行序规范形。 -/
+theorem sortLayer_eq_self_of_sorted (l : Layer) (hshape : LayerShaped l)
+    (hsort : SortedRowKeys l) : sortLayer l = l := by
+  have hord := rowOrder_eq_range_of_sorted l hsort
+  rcases l with ⟨rows, cols, w, b, s⟩
+  rcases hshape with ⟨hw, hb, _hrows, hs⟩
+  simp only [sortLayer] at hord ⊢
+  rw [hord, TritFormal.WSP.Layer.mk.injEq]
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩
+  · rw [map_getD_range_of_length hw]
+  · rw [map_getD_range_of_length hb]
+  · rw [map_getD_range_of_length hs]
+
 /-- **排序幂等**：行序规范形是排序的不动点。 -/
 theorem sortLayer_idem (l : Layer) :
     sortLayer (sortLayer l) = sortLayer l := by
