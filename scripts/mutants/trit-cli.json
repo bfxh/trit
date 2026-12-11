@@ -34,8 +34,8 @@
   {
     "name": "prove --int: --check 不比对展开系数",
     "file": "crates/trit-cli/src/prove/zcheck.rs",
-    "old": "            if recomputed_lhs != recorded_lhs {",
-    "new": "            if false && recomputed_lhs != recorded_lhs {",
+    "old": "            if lhs != recorded_lhs {",
+    "new": "            if false && lhs != recorded_lhs {",
     "pkg": "trit-cli",
     "filter": "int_certificate_roundtrips_and_rejects_tampering"
   },
@@ -625,5 +625,29 @@
     "pkg": "trit-cli",
     "filter": "a_manifest_lists_relative_certs_and_summarizes",
     "runner": "cargo"
+  },
+  {
+    "name": "prove --int: --check 不比对证书变量表",
+    "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+    "old": "    same(\"certificate.vars\", &value[\"certificate\"][\"vars\"], &expected)?;",
+    "new": "    let _ = (\"certificate.vars\", &value[\"certificate\"][\"vars\"], &expected);",
+    "pkg": "trit-cli",
+    "filter": "a_z_certificate_recomputes_both_variable_tables"
+  },
+  {
+    "name": "prove --int: --check 不比对 field 变量表",
+    "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+    "old": "    same(\"field.vars\", &value[\"field\"][\"vars\"], &expected)?;",
+    "new": "    let _ = (\"field.vars\", &value[\"field\"][\"vars\"], &expected);",
+    "pkg": "trit-cli",
+    "filter": "a_z_certificate_recomputes_both_variable_tables"
+  },
+  {
+    "name": "prove --int: --check 放行非 integer 的 strength",
+    "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+    "old": "        Some(\"integer\") => Ok(()),",
+    "new": "        Some(\"integer\") | Some(\"modn\") => Ok(()),",
+    "pkg": "trit-cli",
+    "filter": "a_z_certificate_keeps_its_strength_and_names_real_variables"
   }
 ]

@@ -1748,11 +1748,19 @@
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck.rs",
-      "lines": 51
+      "lines": 45
+    },
+    {
+      "file": "crates/trit-cli/src/prove/zcheck/recompute.rs",
+      "lines": 25
     },
     {
       "file": "crates/trit-cli/src/prove/zcheck/refuted.rs",
       "lines": 38
+    },
+    {
+      "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+      "lines": 49
     },
     {
       "file": "crates/trit-cli/src/stdin_io.rs",
@@ -1877,6 +1885,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cert_tamper_cmd.rs",
       "lines": 32
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cert_vars_cmd.rs",
+      "lines": 84
     },
     {
       "file": "crates/trit-cli/tests/prove_check_form_cmd.rs",

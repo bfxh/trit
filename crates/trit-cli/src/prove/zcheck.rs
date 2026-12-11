@@ -1,27 +1,17 @@
 //! `--check` 的 `Z` 分支：重算两侧（同样先交叉相乘），逐项比对证书里的展开表。
 
+mod recompute;
 mod refuted;
+mod vars;
 
 use anyhow::{Result, bail};
 use serde_json::Value;
 
-use super::int::{mul, terms_from_json, to_rat};
-use super::report;
-use super::report::Note;
-use super::source::parse_source;
+use super::int::terms_from_json;
+use super::report::{Note, report};
 
-/// `--check` 的 `Z` 分支：重算两侧（同样先交叉相乘），逐项比对证书里的展开表。
 pub(crate) fn check_z(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str) -> Result<Note> {
-    let lhs_rat = to_rat(&parse_source(lhs_src)?);
-    let rhs_rat = to_rat(&parse_source(rhs_src)?);
-    let lhs = mul(lhs_rat.num, rhs_rat.den);
-    let rhs = mul(rhs_rat.num, lhs_rat.den);
-    let recomputed_lhs = lhs
-        .eval()
-        .map_err(|reason| anyhow::anyhow!("复算左侧时{reason}"))?;
-    let recomputed_rhs = rhs
-        .eval()
-        .map_err(|reason| anyhow::anyhow!("复算右侧时{reason}"))?;
+    let (raw_lhs, raw_rhs, lhs, rhs) = recompute::both(lhs_src, rhs_src)?;
     let checked: Result<&'static str> = match verdict {
         "proven" => {
             let certificate = &value["certificate"];
@@ -31,20 +21,24 @@ pub(crate) fn check_z(value: &Value, lhs_src: &str, rhs_src: &str, verdict: &str
                     certificate["kind"].as_str()
                 );
             }
+            vars::check(value, &raw_lhs, &raw_rhs)?;
             let recorded_lhs = terms_from_json(&certificate["lhs"])?;
             let recorded_rhs = terms_from_json(&certificate["rhs"])?;
-            if recomputed_lhs != recorded_lhs {
+            if lhs != recorded_lhs {
                 bail!("证书里的左侧展开表与复算结果不一致");
             }
-            if recomputed_rhs != recorded_rhs {
+            if rhs != recorded_rhs {
                 bail!("证书里的右侧展开表与复算结果不一致");
             }
-            if recomputed_lhs != recomputed_rhs {
+            if lhs != rhs {
                 bail!("证书声称证成，但两侧展开并不相等");
             }
             Ok("proven")
         }
-        "refuted" => refuted::check(value, &recomputed_lhs, &recomputed_rhs),
+        "refuted" => {
+            vars::check(value, &raw_lhs, &raw_rhs)?;
+            refuted::check(value, &lhs, &rhs)
+        }
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
     report(checked, "z", None)
