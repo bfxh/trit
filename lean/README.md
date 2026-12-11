@@ -1669,9 +1669,15 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 不再需要“前缀已经均匀”作为外部前提，任意形状良好的层表执行完整递归表后
 整栈 scale 均为 1。`structuralRulesFor` / `structuralRuleTable` 进一步把
 Rust 的“逐行取反 + 相邻行换位”规则形状接上，`normalizeRuleListRows_stateUniform_rustShape`
-直接覆盖这一类规则表。仍未闭合的是冒泡排序的**具体换位序列**：Lean 里的
-`swaps : Nat → List Nat` 仍是参数，`row_key` 的字典序比较与冒泡 pass 尚未
-生成这个列表；`first_nonzero` 的取反选择与规则形状已经建模。Rust
+直接覆盖这一类规则表。这里有一个关键的范围区分：**scale 均匀性对
+`swaps` 的具体内容不敏感**，定理对任意 `swaps : Nat → List Nat` 成立，因此
+Rust 冒泡 pass 产出的真实换位序列无需在 Lean 里重新生成，也自动被覆盖。
+真正尚未闭合的是**行序规范形**：`row_key` 的字典序比较与冒泡 pass 的
+排序正确性尚未形式化，即“normalize 后各行按 `row_key` 升序”这一性质。
+Rust `normalize_rules_are_blocked_by_layer_and_phase` 现在锚定规则表的
+逐层分块顺序（每层先 scale，再取反，最后换位；输出层只有 scale），正好
+对应 `normalizeRuleListRows` 的拼接形状。`first_nonzero` 的取反选择与规则
+形状已经建模。Rust
 `normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`，并新增断言结构规则只落在
 隐藏层。Rust 侧

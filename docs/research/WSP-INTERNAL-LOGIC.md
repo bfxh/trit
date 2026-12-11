@@ -868,9 +868,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `structuralRuleTable_allowed` 给整张表的前提，
   `normalizeRuleListRows_stateUniform_rustShape` 直接把这一类 Rust 形状规则表
   代入递归定理。
-  剩余边界只剩冒泡排序的**具体换位序列**：`swaps : Nat → List Nat` 仍是参数，
-  `row_key` 的字典序比较与冒泡 pass 尚未生成这个列表；`first_nonzero` 的取反
-  选择与规则形状已经建模。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
+  范围区分：scale 均匀性对 `swaps` 的具体内容不敏感，定理对任意
+  `swaps : Nat → List Nat` 成立，Rust 冒泡 pass 的真实换位序列无需在 Lean
+  里重新生成也自动被覆盖。剩余边界是**行序规范形**：`row_key` 的字典序比较
+  与冒泡 pass 的排序正确性尚未形式化，即“normalize 后各行按 `row_key`
+  升序”。Rust `normalize_rules_are_blocked_by_layer_and_phase` 锚定规则表的
+  逐层分块顺序（每层先 scale，再取反，最后换位；输出层只有 scale），对应
+  `normalizeRuleListRows` 的拼接形状；`first_nonzero` 的取反选择与规则形状
+  已经建模。Rust `normalize_rules_only_use_uniform_preserving_edits` 检查生成表
   确实只含 `SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`，并断言结构规则只落在
   隐藏层。Rust `layer_key_tail_is_constant_for_normalized_networks`
   断言 normalize 后每层 scale 全为 1。端到端逐网相等仍靠 Rust oracle 测试。

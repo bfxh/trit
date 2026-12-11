@@ -1256,12 +1256,7 @@ mod tests {
                         .iter()
                         .map(|&scale| scale.to_bits() as i64)
                         .collect();
-                    tail.extend(
-                        layer
-                            .bias_f32()
-                            .iter()
-                            .map(|&bias| bias.to_bits() as i64),
-                    );
+                    tail.extend(layer.bias_f32().iter().map(|&bias| bias.to_bits() as i64));
                     tail.push(layer.is_residual() as i64);
                     let mut joined = prefix;
                     joined.extend(tail);
@@ -1351,9 +1346,62 @@ mod tests {
                             layer + 1 < net.depth(),
                             "{shape:?} seed {seed}: 结构规则只应作用于隐藏层，实际层 {layer}"
                         ),
-                        other => panic!(
-                            "{shape:?} seed {seed}: normalize 不应生成规则 {other:?}"
-                        ),
+                        other => panic!("{shape:?} seed {seed}: normalize 不应生成规则 {other:?}"),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn normalize_rules_are_blocked_by_layer_and_phase() {
+        // Lean `StateSearch.normalizeRuleListRows` 的锚点：整张表按层分块，
+        // 每层先 `SetScale 1`（行号递增），再 `NegateRow`，最后
+        // `SwapAdjacentRow`；输出层只有 scale，没有结构规则。
+        for shape in [&[3usize, 4, 3, 2][..], &[3, 5, 2], &[3, 4, 2]] {
+            for seed in 0u64..3 {
+                let net = Net::random(shape, seed).unwrap();
+                let rules = normalize_rules(&net).unwrap();
+                let mut current_layer = 0usize;
+                let mut phase = 0u8;
+                let mut last_scale_row: Option<usize> = None;
+                for rule in rules {
+                    match rule {
+                        GaugeRule::SetScale { layer, row, value } => {
+                            assert_eq!(value, 1.0);
+                            assert!(layer >= current_layer);
+                            if layer > current_layer {
+                                current_layer = layer;
+                                phase = 0;
+                                last_scale_row = None;
+                            }
+                            assert_eq!(phase, 0, "scale 规则应排在本层结构规则之前");
+                            if let Some(prev) = last_scale_row {
+                                assert!(row > prev, "同层 scale 规则应按行号递增");
+                            }
+                            last_scale_row = Some(row);
+                        }
+                        GaugeRule::NegateRow { layer, .. } => {
+                            assert!(layer >= current_layer);
+                            if layer > current_layer {
+                                current_layer = layer;
+                                phase = 0;
+                                last_scale_row = None;
+                            }
+                            assert!(phase <= 1, "取反规则应排在换位规则之前");
+                            phase = 1;
+                        }
+                        GaugeRule::SwapAdjacentRow { layer, .. } => {
+                            assert!(layer >= current_layer);
+                            if layer > current_layer {
+                                current_layer = layer;
+                                phase = 0;
+                                last_scale_row = None;
+                            }
+                            phase = 2;
+                        }
+                        GaugeRule::Nop => {}
+                        other => panic!("{shape:?} seed {seed}: normalize 不应生成规则 {other:?}"),
                     }
                 }
             }
@@ -2241,4 +2289,3 @@ mod tests {
         }
     }
 }
-
