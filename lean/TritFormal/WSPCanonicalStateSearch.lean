@@ -88,6 +88,15 @@ def pathsFrom (step : σ → List (List Int × σ)) (finish : σ → List Int) :
       (step s).flatMap (fun c =>
         (pathsFrom step finish n c.2).map (fun p => c.1 :: p))
 
+/-- 携带“骨架块 + 尾块”的路径；骨架用于搜索最小值，尾用于还原完整层键。 -/
+def fullPathsFrom (step : σ → List ((List Int × List Int) × σ))
+    (finish : σ → List Int × List Int) :
+    Nat → σ → List (List (List Int × List Int))
+  | 0, s => [[finish s]]
+  | n + 1, s =>
+      (step s).flatMap (fun c =>
+        (fullPathsFrom step finish n c.2).map (fun p => c.1 :: p))
+
 /-- 只保留本步层键达到最小值的分支。 -/
 def minBranches (step : σ → List (List Int × σ)) (s : σ) :
     List (List Int × σ) :=
@@ -1146,6 +1155,24 @@ def layerBranches : List Layer → List (List Int × List Layer)
          candidateLayer l i :: candidateNextLayer L1 l i :: post))
   | _ => []
 
+/-- 层的 scale 尾编码（与 `WSPCanonicalNetKey.scaleKeys` 同序）。 -/
+def layerTail (l : Layer) : List Int :=
+  l.s.flatMap (fun q => [(q.num : Int), q.den])
+
+/-- 携带骨架块与 scale 尾块的真实分支。 -/
+def layerFullBranches : List Layer → List ((List Int × List Int) × List Layer)
+  | l :: L1 :: post =>
+      (List.range (candidateCount l)).map (fun i =>
+        ((layerKey (candidateLayer l i), layerTail (candidateLayer l i)),
+         candidateLayer l i :: candidateNextLayer L1 l i :: post))
+  | _ => []
+
+/-- 层表状态的叶子：骨架键与 scale 尾。 -/
+def layerFinishFull : List Layer → List Int × List Int
+  | [] => ([], [])
+  | [l] => (layerKey l, layerTail l)
+  | _ :: rest => layerFinishFull rest
+
 /-- 层的维度指纹：`rows × cols`。候选层与列动作只改内容，不改这个指纹。 -/
 def layerDims (l : Layer) : Nat × Nat := (l.rows, l.cols)
 
@@ -1212,6 +1239,59 @@ def layerFinish : List Layer → List Int
   | [] => []
   | [l] => layerKey l
   | _ :: rest => layerFinish rest
+
+theorem layerFinishFull_fst (L : List Layer) :
+    (layerFinishFull L).1 = layerFinish L := by
+  induction L with
+  | nil => rfl
+  | cons l ls ih =>
+      cases ls with
+      | nil => rfl
+      | cons l2 ls2 =>
+          simp only [layerFinishFull, layerFinish]
+          exact ih
+
+theorem layerFullBranches_skeleton : ∀ L : List Layer,
+    (layerFullBranches L).map (fun c => (c.1.1, c.2)) = layerBranches L
+  | [] => rfl
+  | [_] => rfl
+  | _ :: _ :: _ => by simp [layerFullBranches, layerBranches]
+
+theorem mem_layerBranches_of_mem_layerFullBranches {L : List Layer}
+    {c : (List Int × List Int) × List Layer}
+    (hc : c ∈ layerFullBranches L) : (c.1.1, c.2) ∈ layerBranches L := by
+  cases L with
+  | nil => simp [layerFullBranches] at hc
+  | cons l rest =>
+      cases rest with
+      | nil => simp [layerFullBranches] at hc
+      | cons L1 post =>
+          simp only [layerFullBranches, layerBranches, List.mem_map] at hc ⊢
+          obtain ⟨i, hi, rfl⟩ := hc
+          exact ⟨i, hi, rfl⟩
+
+theorem mem_pathsFrom_of_mem_fullPathsFrom {n : Nat} {L : List Layer}
+    {p : List (List Int × List Int)}
+    (hp : p ∈ fullPathsFrom layerFullBranches layerFinishFull n L) :
+    p.map (fun b => b.1) ∈ pathsFrom layerBranches layerFinish n L := by
+  have h : ∀ (n : Nat) (L : List Layer) (p : List (List Int × List Int)),
+      p ∈ fullPathsFrom layerFullBranches layerFinishFull n L →
+      p.map (fun b => b.1) ∈ pathsFrom layerBranches layerFinish n L := by
+    intro n
+    induction n with
+    | zero =>
+        intro L p hp
+        simp only [fullPathsFrom, List.mem_singleton] at hp
+        subst p
+        simp [pathsFrom, layerFinishFull_fst]
+    | succ n ih =>
+        intro L p hp
+        simp only [fullPathsFrom, List.mem_flatMap, List.mem_map] at hp
+        obtain ⟨c, hc, q, hq, rfl⟩ := hp
+        rw [mem_pathsFrom_succ]
+        exact ⟨(c.1.1, c.2), mem_layerBranches_of_mem_layerFullBranches hc,
+          q.map (fun b => b.1), ih c.2 q hq, rfl⟩
+  exact h n L p hp
 
 /-- `layerBranches` 的分支键表恰是 `candidateKeys l`。 -/
 theorem layerBranches_keys (l L1 : Layer) (post : List Layer) :

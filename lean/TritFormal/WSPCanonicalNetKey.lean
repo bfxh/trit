@@ -323,8 +323,115 @@ theorem layerBranches_path_blocks_lt_iff {n : Nat} {L : List Layer}
   exact concatKeys_map_append_tail_lt_iff tail p q hlen
     (layerBranches_blockLengths_getD hL hp hq)
 
+/-- **逐块尾版本**：两块表逐位等长、对应块的尾逐位相等时，整串
+    `(骨架 ++ 尾)` 的 `KeyLt` 等价于骨架拼接的 `KeyLt`。这是把真实路径
+    每块自己的 `scaleKeys` 尾接回骨架序的块分解引理。 -/
+theorem concatKeys_map_pair_append_lt_iff :
+    ∀ (tr1 tr2 : List (List Int × List Int)),
+      tr1.length = tr2.length →
+      (∀ (i : Nat) (_hi : i < tr1.length),
+        ((tr1.getD i ([], [])).1).length =
+        ((tr2.getD i ([], [])).1).length) →
+      (∀ (i : Nat) (_hi : i < tr1.length),
+        (tr1.getD i ([], [])).2 = (tr2.getD i ([], [])).2) →
+      (KeyLt (concatKeys (tr1.map (fun p => p.1 ++ p.2)))
+             (concatKeys (tr2.map (fun p => p.1 ++ p.2))) ↔
+       KeyLt (concatKeys (tr1.map (fun p => p.1)))
+             (concatKeys (tr2.map (fun p => p.1))))
+  | [], [], _, _, _ => by simp [concatKeys]
+  | [], _ :: _, hlen, _, _ => by cases hlen
+  | _ :: _, [], hlen, _, _ => by cases hlen
+  | (b1, t1) :: r1, (b2, t2) :: r2, hlen, hlenk, htail => by
+      have hlen0 : b1.length = b2.length := by
+        simpa using hlenk 0 (by simp)
+      have htail0 : t1 = t2 := by
+        simpa using htail 0 (by simp)
+      have hlenTail : r1.length = r2.length := by simpa using hlen
+      have hlenkTail : ∀ (i : Nat), i < r1.length →
+          ((r1.getD i ([], [])).1).length =
+          ((r2.getD i ([], [])).1).length := by
+        intro i hi
+        simpa using hlenk (i + 1) (by simp [hi])
+      have htailTail : ∀ (i : Nat), i < r1.length →
+          (r1.getD i ([], [])).2 = (r2.getD i ([], [])).2 := by
+        intro i hi
+        simpa using htail (i + 1) (by simp [hi])
+      have ih := concatKeys_map_pair_append_lt_iff r1 r2 hlenTail hlenkTail htailTail
+      simp only [List.map_cons, concatKeys]
+      rcases KeyLt.trichotomy (a := b1) (b := b2) hlen0 with hlt | heq | hgt
+      · constructor
+        · intro _
+          exact KeyLt.append_of_length_eq hlt hlen0 _ _
+        · intro _
+          have hb : KeyLt (b1 ++ t1) (b2 ++ t2) :=
+            KeyLt.append_of_length_eq hlt hlen0 t1 t2
+          exact KeyLt.append_of_length_eq hb (by simp [hlen0, htail0]) _ _
+      · subst b2
+        subst t2
+        simpa only [List.append_assoc, KeyLt.append_same_left] using ih
+      · constructor
+        · intro h
+          have h' : KeyLt ((b2 ++ t2) ++
+              concatKeys (r2.map (fun p => p.1 ++ p.2)))
+              ((b1 ++ t1) ++
+              concatKeys (r1.map (fun p => p.1 ++ p.2))) := by
+            simpa [List.append_assoc] using
+              (KeyLt.append_of_length_eq hgt hlen0.symm
+                (t2 ++ concatKeys (r2.map (fun p => p.1 ++ p.2)))
+                (t1 ++ concatKeys (r1.map (fun p => p.1 ++ p.2))))
+          exact absurd h' (KeyLt.asymm h)
+        · intro h
+          have h' : KeyLt (b2 ++ concatKeys (r2.map (fun p => p.1)))
+              (b1 ++ concatKeys (r1.map (fun p => p.1))) :=
+            KeyLt.append_of_length_eq hgt hlen0.symm _ _
+          exact absurd h' (KeyLt.asymm h)
+
+theorem getD_map_fst_length (p : List (List Int × List Int)) (i : Nat) :
+    (p.map (fun b => b.1.length)).getD i 0 =
+      ((p.getD i ([], [])).1).length := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]
+  cases h : p[i]? with
+  | none => simp [List.getElem?_map, h]
+  | some b => simp [List.getElem?_map, h]
+
+theorem getD_map_snd (p : List (List Int × List Int)) (i : Nat) :
+    (p.map (fun b => b.2)).getD i [] = (p.getD i ([], [])).2 := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD]
+  cases h : p[i]? with
+  | none => simp [List.getElem?_map, h]
+  | some b => simp [List.getElem?_map, h]
+
+/-- **完整路径序 = 骨架路径序**：只要两条携带 `(骨架, 尾)` 的路径逐位块长
+    相等、逐位尾相等，`(骨架 ++ 尾)` 的整串字典序就等价于骨架拼接的字典序。
+    这正是 `fullPathsFrom layerFullBranches layerFinishFull` 的路径所用接口。 -/
+theorem layerFullPaths_lt_iff {p q : List (List Int × List Int)}
+    (hlenk : p.map (fun b => b.1.length) = q.map (fun b => b.1.length))
+    (htail : p.map (fun b => b.2) = q.map (fun b => b.2)) :
+    KeyLt (concatKeys (p.map (fun b => b.1 ++ b.2)))
+          (concatKeys (q.map (fun b => b.1 ++ b.2))) ↔
+      KeyLt (concatKeys (p.map (fun b => b.1)))
+            (concatKeys (q.map (fun b => b.1))) := by
+  have hlen : p.length = q.length := by
+    have := congrArg List.length hlenk
+    simpa using this
+  refine concatKeys_map_pair_append_lt_iff p q hlen ?_ ?_
+  · intro i _hi
+    have := congrArg (fun xs => xs.getD i 0) hlenk
+    rwa [getD_map_fst_length p i, getD_map_fst_length q i] at this
+  · intro i _hi
+    have := congrArg (fun xs => xs.getD i []) htail
+    rwa [getD_map_snd p i, getD_map_snd q i] at this
+
 /-- 空层栈的骨架键。 -/
 theorem skeletonKey_nil : concatKeys (([].map layerKey) : List (List Int)) = [] := rfl
+
+/-- 路径模型里的 `layerTail` 与 `scaleKeys` 完全一致。 -/
+theorem layerTail_eq_scaleKeys (l : Layer) : layerTail l = scaleKeys l.s := by
+  unfold layerTail scaleKeys
+  induction l.s with
+  | nil => rfl
+  | cons q qs ih =>
+      simp [scaleKey, List.flatMap_cons, ih]
 
 /-! ## 6. 接回 `search`：`netKey` 去重与有界预算 -/
 

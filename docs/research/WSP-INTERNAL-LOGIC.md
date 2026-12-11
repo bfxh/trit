@@ -812,11 +812,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layerBranches_child_dims` 证候选分支保维度，
   `layerBranches_blockLengths_eq_of_dims` / `layerBranches_blockLengths_getD`
   据此推出逐位块长相等，`layerBranches_path_blocks_lt_iff` 把真实路径的
-  逐位等长前提消掉。边界：`netKey` 只覆盖 Lean `Layer` 的字段，
-  `bias_f32` / 残差仍由 `WSPGaugeFullKey` 尾部模型锚定；路径只记录层键骨架，
-  不记录逐块 `scaleKeys` 尾，因此“所有块同尾”仍是显式 `tail` 前提，端到端
-  逐网相等仍靠 Rust oracle 测试。主定理为 `[propext, Quot.sound]`，无
-  `Classical.choice`。
+  逐位等长前提消掉。`fullPathsFrom` / `layerFullBranches` / `layerFinishFull`
+  建立携带 `(骨架块, scale 尾)` 的路径模型，`mem_pathsFrom_of_mem_fullPathsFrom`
+  把骨架投影映回 `pathsFrom`；`concatKeys_map_pair_append_lt_iff` /
+  `layerFullPaths_lt_iff` 在逐位块长与逐位尾相等时证完整键序 = 骨架序。
+  边界：`netKey` 只覆盖 Lean `Layer` 的字段，`bias_f32` / 残差仍由
+  `WSPGaugeFullKey` 尾部模型锚定；剩余前提是完整路径的逐位尾相等，需要
+  “每层 scale 全相同”的不变量来证候选操作保持它，端到端逐网相等仍靠 Rust
+  oracle 测试。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
   相邻换位这一半由 `WSPGaugeRule` 接上：`Layer.applySwaps` 依次做整行换位，
   `applySwaps_eq_signedLayer_false` 证 `w` / `b` / `s` 长度一致时换位结果就是
