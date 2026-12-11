@@ -207,6 +207,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （`python scripts/gitflow.py branch protect --apply`）。这道门可能当场修不上——`branch protect` 要先证明
   开着的 PR 上这些 job 真会跑，某个 head 读不到 workflow 时它就拒推。所以留了个只放这一段的名字：
   `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`，放行会把口令来源和每条缺口一起打出来。
+- **合并成功后会自己补保护**：`gitflow merge` 合入后读这次 squash 的 `merge_commit_sha`，
+  若本次改动碰了 `.github/required-checks.txt`，当场跑一遍 `branch protect --apply` 把新清单推上
+  服务端；推不上就判红并给人工命令（此时 PR 已经合进去了，红的是「服务端还按旧清单拦」）。
+  读不到 PR/commit 只说话不判红：自动同步是补位，不能反过来吞掉合并结果。
 - **开关翻了脸，`branch protect --apply` 顺手把它翻回来**：`allow_force_pushes` / `allow_deletions` /
   `enforce_admins` 的安全值只有一份（`merge_gate.SAFE_SWITCHES`，判据与修法同源，两份副本迟早漂成"门说拦、
   命令说不动"）。PUT 是整份替换，从前这三个开关的值得原样沿用服务端现值 ⇒ 一次翻转就能永久留在坏值上。
