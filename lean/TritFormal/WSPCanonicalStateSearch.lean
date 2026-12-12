@@ -664,6 +664,16 @@ theorem scannedTotal_eq_sum (step : σ → List (List Int × σ)) (key : σ → 
         (fun c _ => scannedTotal_eq_sum step key n c.2)
       omega
 
+/-- 过滤数与去重数之和不超过扫描数：Rust `stats.filtered + stats.deduped`
+    只是 `stats.scanned` 中未进入递归的两部分。 -/
+theorem filtered_add_deduped_le_scannedTotal
+    (step : σ → List (List Int × σ)) (key : σ → List Int)
+    (n : Nat) (s : σ) :
+    filteredTotal step key n s + dedupedTotal step key n s
+      ≤ scannedTotal step key n s := by
+  rw [scannedTotal_eq_sum]
+  omega
+
 /-- 把去重过滤搜索树铺成带扫描代价的 `CostTree`：内部节点的扫描代价是本层候选
     总数，子节点是去重后的保留分支。`pre` 是已拼接的前缀键。 -/
 def keyCostTree (pre : List Int) (step : σ → List (List Int × σ))
