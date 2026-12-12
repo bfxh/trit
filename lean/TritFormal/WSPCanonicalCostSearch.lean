@@ -44,13 +44,8 @@ def searchBestStatsCost {σ : Type} (all : σ → List (List Int × σ))
       else
         (kept s).foldl (fun acc c =>
           let r := searchBestStatsCost all kept finish n (pre ++ c.1) c.2 acc.best
-          { best := r.best,
-            nodes := acc.nodes + r.nodes,
-            scanned := acc.scanned + r.scanned,
-            pruned := acc.pruned + r.pruned,
-            leaves := acc.leaves + r.leaves })
-          { best := best, nodes := 1, scanned := (all s).length,
-            pruned := 0, leaves := 0 }
+          addStats acc r)
+          (mkStats best 1 (all s).length 0 0)
 
 /-- 与 `searchBestStatsCost` 同形的子节点折叠。 -/
 def foldStatsCost {σ : Type} (all : σ → List (List Int × σ))
@@ -59,11 +54,7 @@ def foldStatsCost {σ : Type} (all : σ → List (List Int × σ))
     (init : SearchStats σ) : SearchStats σ :=
   cs.foldl (fun acc c =>
     let r := searchBestStatsCost all kept finish n (pre ++ c.1) c.2 acc.best
-    { best := r.best,
-      nodes := acc.nodes + r.nodes,
-      scanned := acc.scanned + r.scanned,
-      pruned := acc.pruned + r.pruned,
-      leaves := acc.leaves + r.leaves }) init
+    addStats acc r) init
 
 /-- 两列表逐节点预算 DFS：扫描扣 `all`，递归走 `kept`。 -/
 def searchBestCost {σ : Type} (all : σ → List (List Int × σ))
@@ -89,8 +80,7 @@ def searchBestCost {σ : Type} (all : σ → List (List Int × σ))
           if usedS + (all s).length > scanCap then none
           else
             let base : SearchStats σ :=
-              { best := best, nodes := 1, scanned := (all s).length,
-                pruned := 0, leaves := 0 }
+              mkStats best 1 (all s).length 0 0
             cs.foldl (fun acc c =>
               match acc with
               | none => none
@@ -99,11 +89,7 @@ def searchBestCost {σ : Type} (all : σ → List (List Int × σ))
                       uN uS st.best with
                   | none => none
                   | some (st', uN', uS') =>
-                      some ({ best := st'.best,
-                              nodes := st.nodes + st'.nodes,
-                              scanned := st.scanned + st'.scanned,
-                              pruned := st.pruned + st'.pruned,
-                              leaves := st.leaves + st'.leaves }, uN', uS'))
+                      some (addStats st st', uN', uS'))
               (some (base, usedN', usedS + (all s).length))
 
 /-- 根调用版本：只返回统计量。 -/

@@ -338,6 +338,10 @@ structure SearchStats (σ : Type) where
   scanned : Nat
   pruned : Nat
   leaves : Nat
+  /-- 实际展开节点上被层内 argmin 过滤掉的分支数（Rust `stats.filtered`）。 -/
+  filtered : Nat := 0
+  /-- 实际展开节点上兄弟 `seen` 去重跳过的分支数（Rust `stats.deduped`）。 -/
+  deduped : Nat := 0
 
 /-- 统计量的命名构造器。后续给 `SearchStats` 增加 `filtered` / `deduped` 时只改
     这里与 `addStats`，不必逐处改五字段字面量。 -/
@@ -353,6 +357,14 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
     scanned := a.scanned + b.scanned,
     pruned := a.pruned + b.pruned,
     leaves := a.leaves + b.leaves }
+
+@[simp] theorem addStats_eq {σ : Type} (a b : SearchStats σ) :
+    addStats a b =
+      { best := b.best,
+        nodes := a.nodes + b.nodes,
+        scanned := a.scanned + b.scanned,
+        pruned := a.pruned + b.pruned,
+        leaves := a.leaves + b.leaves } := rfl
 
 @[simp] theorem mkStats_eq {σ : Type} (best : Option (List Int × σ))
     (nodes scanned pruned leaves : Nat) :
