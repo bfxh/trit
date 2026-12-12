@@ -1182,7 +1182,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `keyMin?_dedupStatePaths_eq_stateLayerPaths` 证最小键不变，
   `chooseFirstMinState?_dedupStatePaths_state_eq` ★ 在 `fullKey` 把路径键与最终状态
   对齐并单射时证 first-min **具体状态**相同；zipper 实例取
-  `fullKey s = netKey (s.1++s.2)`。边界：保守版 `best < pre` 可能比 Rust 多剪；
+  `fullKey s = netKey (s.1++s.2)`。另加 sibling-local 接口
+  `exists_dedupPath_value_eq_local` / `keyMin?_dedupPaths_eq_layerPaths_local`，
+  把同余前提缩到同一节点的两个分支，避免要求 `netKey` 在不同 `pre / cur` 切分间
+  全局单射。边界：保守版 `best < pre` 可能比 Rust 多剪；
   精确版在键长不短于前缀的形状不变量下与 Rust 的 `prefix > best_key[..prefix.len()]`
   一致。`stats.nodes` / `stats.scanned` 已进统计结构；`searchCostTree` 已提供未剪枝
   树的逐节点早退，但精确前缀剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进

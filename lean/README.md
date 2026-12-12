@@ -2306,6 +2306,11 @@ Rust 原版条件：
 `fun s => netKey (s.1 ++ s.2)`，由 `zipper_statePaths_fullKey` 与
 `netKey_inj_of_state_shaped` 提供两条前提。zipper 实例的 `Inv` 版接线仍是下一步。
 
+另加 sibling-local 接口：`exists_dedupPath_value_eq_local` /
+`keyMin?_dedupPaths_eq_layerPaths_local` 把同余前提缩到“同一节点的两个分支”，
+不再要求任意状态对；这正是 zipper 需要的形状——兄弟共享 `pre`，整网键相等即可
+推出子状态相等，不需要 `netKey` 在不同 `pre / cur` 切分间全局单射。
+
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
 `WSPGaugeNeg` 新增第三条结构规则：把第 `k` 层第 `i` 个输出单元整行取反

@@ -43,6 +43,93 @@ theorem searchBest_key_eq_dedupPaths_min
   exact ((keyMin?_dedupPaths_eq_layerPaths_of_injective hinj hlive).trans
     (keyMin?_layerPaths_eq_keyMin?_paths hinv hpres hlive huni)).symm
 
+/-- **兄弟局部的去重覆盖**：同余前提只需要对同一节点的两个分支成立，不需要对
+    任意两个状态成立。这是 zipper 的 `pre ++ cur` 切分问题的正确接口：同一父节点
+    的兄弟共享 `pre`，整网键相等就能推出两个子状态相等。 -/
+theorem exists_dedupPath_value_eq_local {σ : Type}
+    {step : σ → List (List Int × σ)} {key : σ → List Int}
+    {finish : σ → List Int}
+    (hcong : ∀ {s : σ} {c c' : List Int × σ}, c ∈ step s → c' ∈ step s →
+      key c.2 = key c'.2 →
+        ∀ {m : Nat} {p : List (List Int)},
+          p ∈ layerPathsFrom step finish m c.2 ↔
+            p ∈ layerPathsFrom step finish m c'.2) :
+    ∀ {n : Nat} {s : σ} {p : List (List Int)},
+      p ∈ layerPathsFrom step finish n s →
+        ∃ q ∈ dedupPathsFrom step key finish n s,
+          concatKeys q = concatKeys p := by
+  intro n
+  induction n with
+  | zero =>
+      intro s p hp
+      simp [layerPathsFrom] at hp
+      subst hp
+      exact ⟨[finish s], by simp [dedupPathsFrom], rfl⟩
+  | succ n ih =>
+      intro s p hp
+      rw [mem_layerPathsFrom_succ] at hp
+      obtain ⟨c, hc, q, hq, rfl⟩ := hp
+      obtain ⟨c', hc', hbr, hkey⟩ :=
+        exists_mem_dedupBranches (minBranches step s) hc
+      have hq' : q ∈ layerPathsFrom step finish n c'.2 :=
+        (hcong (s := s) (c := c) (c' := c') (m := n) (p := q)
+          (minBranches_subset hc)
+          (minBranches_subset
+            (dedupBranches_subset (minBranches step s) hc')) hkey.symm).mp hq
+      obtain ⟨q', hq'mem, hq'val⟩ := ih hq'
+      refine ⟨c'.1 :: q',
+        mem_dedupPathsFrom_succ.mpr ⟨c', hc', q', hq'mem, rfl⟩, ?_⟩
+      simp only [concatKeys, hbr, hq'val]
+
+/-- **兄弟局部前提下的最小键不变**：`dedupPathsFrom` 的 `keyMin?` 等于
+    `layerPathsFrom` 的 `keyMin?`。 -/
+theorem keyMin?_dedupPaths_eq_layerPaths_local {σ : Type}
+    {step : σ → List (List Int × σ)} {key : σ → List Int}
+    {finish : σ → List Int}
+    (hcong : ∀ {s : σ} {c c' : List Int × σ}, c ∈ step s → c' ∈ step s →
+      key c.2 = key c'.2 →
+        ∀ {m : Nat} {p : List (List Int)},
+          p ∈ layerPathsFrom step finish m c.2 ↔
+            p ∈ layerPathsFrom step finish m c'.2)
+    {n : Nat} {s : σ} (hlive : Live step n s) :
+    keyMin? ((dedupPathsFrom step key finish n s).map concatKeys)
+      = keyMin? ((layerPathsFrom step finish n s).map concatKeys) := by
+  have hLne : layerPathsFrom step finish n s ≠ [] := live_layerPathsFrom hlive
+  obtain ⟨pL0, hpL0⟩ := List.exists_mem_of_ne_nil _ hLne
+  obtain ⟨q0, hq0, _⟩ := exists_dedupPath_value_eq_local hcong hpL0
+  have hDne : dedupPathsFrom step key finish n s ≠ [] := by
+    intro hnil
+    rw [hnil] at hq0
+    simp at hq0
+  have hDmap : (dedupPathsFrom step key finish n s).map concatKeys ≠ [] := by
+    cases h : dedupPathsFrom step key finish n s with
+    | nil => exact absurd h hDne
+    | cons p ps => simp
+  have hLmap : (layerPathsFrom step finish n s).map concatKeys ≠ [] := by
+    cases h : layerPathsFrom step finish n s with
+    | nil => exact absurd h hLne
+    | cons p ps => simp
+  obtain ⟨mD, hmD⟩ := keyMin?_some_of_ne_nil hDmap
+  obtain ⟨mL, hmL⟩ := keyMin?_some_of_ne_nil hLmap
+  obtain ⟨pD, hpD, hpDm⟩ := List.mem_map.mp (keyMin?_mem hmD)
+  have hanti1 : ¬ KeyLt mD mL := by
+    have hlow := keyMin?_isLowerBound hmL (concatKeys pD)
+      (List.mem_map.mpr
+        ⟨pD, dedupPathsFrom_subset_layerPaths hpD, rfl⟩)
+    simpa [hpDm] using hlow
+  obtain ⟨pL, hpL, hpLm⟩ := List.mem_map.mp (keyMin?_mem hmL)
+  obtain ⟨qD, hqD, hqDval⟩ := exists_dedupPath_value_eq_local hcong hpL
+  have hanti2 : ¬ KeyLt mL mD := by
+    have hlow := keyMin?_isLowerBound hmD (concatKeys qD)
+      (List.mem_map.mpr ⟨qD, hqD, rfl⟩)
+    simpa [hqDval, hpLm] using hlow
+  have heq : mD = mL := by
+    rcases KeyLt.trichotomy_total mD mL with h | h | h
+    · exact absurd h hanti1
+    · exact h
+    · exact absurd h hanti2
+  rw [hmD, hmL, heq]
+
 /-- 与 `dedupPathsFrom` 同一条遍历，但每个叶子带回最终状态。 -/
 def dedupStatePathsFrom {σ : Type} (step : σ → List (List Int × σ))
     (key : σ → List Int) (finish : σ → List Int) :
