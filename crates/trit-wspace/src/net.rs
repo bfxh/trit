@@ -281,6 +281,12 @@ impl Layer {
         self.bias_f32.clear();
     }
 
+    /// 撤销专用：写回被 [`Layer::set_bias`] 清掉的原始 f32 偏置。
+    /// 值来自同一层此前的 `bias_f32`，因此已经过有限性校验。
+    pub(crate) fn restore_bias_f32(&mut self, values: Vec<f32>) {
+        self.bias_f32 = values;
+    }
+
     pub(crate) fn set_scale(&mut self, row: usize, to: f32) {
         self.scales[row] = to;
     }

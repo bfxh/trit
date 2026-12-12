@@ -134,7 +134,16 @@ impl Journal {
                     col,
                     old,
                 } => net.layer_mut(layer).set_trit(row, col, old),
-                Undo::Bias { layer, row, old } => net.layer_mut(layer).set_bias(row, old),
+                Undo::Bias {
+                    layer,
+                    row,
+                    old,
+                    old_f32,
+                } => {
+                    let target = net.layer_mut(layer);
+                    target.set_bias(row, old);
+                    target.restore_bias_f32(old_f32);
+                }
                 Undo::Scale { layer, row, old } => net.layer_mut(layer).set_scale(row, old),
                 Undo::SwapRows { layer, a, b } => net.layer_mut(layer).swap_rows(a, b),
                 Undo::NegateRow { layer, row } => net.layer_mut(layer).negate_row(row),

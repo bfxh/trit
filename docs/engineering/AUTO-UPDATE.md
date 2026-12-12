@@ -597,6 +597,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   逐点/`SetScale` 与块编辑存旧值，`NegateRow` 不存旧值、靠 `WspRow.negateRow_revert`
   的对合撤销；`SwapRows` 在基础层不存旧值、靠 `WspSwap.swapRows_revert` 的对合撤销，
   但该定理只到 `w` / `b` / `scales`，`bias_f32` 不在 `WspJournal` 的模型里；
+  `SetBias` 在 Rust 的 `set_bias` 里会清空整层 `bias_f32`，`Undo::Bias` 现在存旧
+  `bias_f32` 并在撤销时用 `restore_bias_f32` 写回，`tests/journal_bias_f32.rs` 钉住；
+  Lean 侧由 `WF32Layer.setBias_revert` 覆盖单条完整层撤销。
   `SetTile` / `FillTile` 存矩形旧值表，靠 `WspTile.setTile_revert` / `fillTile_revert`
   与 `writePairs_restore` 整层还原。
   `SetScale` 把 f32 当 32-bit 位模式（`UInt32`）：`WspCore.setScale` 做定位写，
@@ -670,9 +673,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
     乘法、`bias_f32` 数值都未建模，`net.rs` 继续留在 `.github/lean-pending.txt`；不得用
     前两层的定理冒充第三层。
   - **当前认领范围**：`edit.rs` 在 scope 里认领的是 `w` / `b` / `scales`。`bias_f32` 的
-    清除（`SetBias` 调 `bias_f32.clear()`）与 `Journal` 里的完整置换尚未接进 `WspJournal`；
-    `WF32Layer.swap_revert` 只覆盖单条 `SwapRows` 的完整层。`SetBias` 清除 `bias_f32`
-    仍只有 Rust 向量断言，不能算 Lean 已证。
+    Rust 撤销已补齐（`Undo::Bias` 存旧位模式，`restore_bias_f32` 写回），Lean 单条
+    `SetBias` 由 `WF32Layer.setBias_revert` 覆盖，`SwapRows` 由 `WF32Layer.swap_revert`
+    覆盖；但两者都还没接进 `WspJournal` 的批量日志，`applyAllWJ_revert` 仍不声称
+    覆盖 `bias_f32`。
   `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、`wsp2.rs` 仍在
   `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的

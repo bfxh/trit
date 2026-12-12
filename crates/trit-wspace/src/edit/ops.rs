@@ -18,6 +18,8 @@ pub(crate) enum Undo {
         layer: usize,
         row: usize,
         old: Trit,
+        /// 改偏置会清空整层的 `bias_f32`，撤销时把它一起写回。
+        old_f32: Vec<f32>,
     },
     Scale {
         layer: usize,
@@ -202,8 +204,17 @@ pub(crate) fn apply_one(net: &mut Net, edit: &Edit) -> Undo {
                 .layer(layer)
                 .and_then(|l| l.bias_trit(row))
                 .expect("validated");
+            let old_f32 = net
+                .layer(layer)
+                .map(|l| l.bias_f32().to_vec())
+                .expect("validated");
             net.layer_mut(layer).set_bias(row, to);
-            Undo::Bias { layer, row, old }
+            Undo::Bias {
+                layer,
+                row,
+                old,
+                old_f32,
+            }
         }
         Edit::SetScale { layer, row, to } => {
             let old = net
