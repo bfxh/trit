@@ -51,10 +51,14 @@ pub struct BadTriple {
     pub l: usize,
     /// 实际算出来的值。
     pub got: Rat,
-    /// 期望值（对角项为 `1`，非对角交叉项为 `0`）。
-    pub expected: Rat,
-    /// 完整六元组 `(i1, j1, j2, l2, i3, l3)`。
-    pub entry: (usize, usize, usize, usize, usize, usize),
+    pub(crate) expected: Rat,
+    pub(crate) entry: (usize, usize, usize, usize, usize, usize),
+}
+
+/// 格式化坏点描述（供命令行输出）。
+#[must_use]
+pub fn describe_bad(bad: &BadTriple) -> String {
+    format!("{:?} 得 {}，应为 {}", bad.entry, bad.got, bad.expected)
 }
 
 /// 一次验证的完整读数。
@@ -95,20 +99,14 @@ impl Certificate {
     #[must_use]
     pub fn to_json(&self) -> serde_json::Value {
         let first_bad = self.first_bad.as_ref().map(|bad| {
+            let e = bad.entry;
             serde_json::json!({
                 "i": bad.i,
                 "j": bad.j,
                 "l": bad.l,
                 "got": bad.got.to_string(),
                 "expected": bad.expected.to_string(),
-                "entry": [
-                    bad.entry.0,
-                    bad.entry.1,
-                    bad.entry.2,
-                    bad.entry.3,
-                    bad.entry.4,
-                    bad.entry.5,
-                ],
+                "entry": [e.0, e.1, e.2, e.3, e.4, e.5],
             })
         });
         serde_json::json!({
