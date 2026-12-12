@@ -354,6 +354,12 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
     pruned := a.pruned + b.pruned,
     leaves := a.leaves + b.leaves }
 
+@[simp] theorem mkStats_eq {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) :
+    mkStats best nodes scanned pruned leaves =
+      { best := best, nodes := nodes, scanned := scanned, pruned := pruned,
+        leaves := leaves } := rfl
+
 @[simp] theorem mkStats_best {σ : Type} (best : Option (List Int × σ))
     (nodes scanned pruned leaves : Nat) :
     (mkStats best nodes scanned pruned leaves).best = best := rfl

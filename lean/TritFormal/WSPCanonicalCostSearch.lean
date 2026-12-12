@@ -37,11 +37,10 @@ def searchBestStatsCost {σ : Type} (all : σ → List (List Int × σ))
     (kept : σ → List (List Int × σ)) (finish : σ → List Int) :
     Nat → List Int → σ → Option (List Int × σ) → SearchStats σ
   | 0, pre, s, best =>
-      { best := mergeBest best (some (pre ++ finish s, s)),
-        nodes := 1, scanned := 0, pruned := 0, leaves := 1 }
+      mkStats (mergeBest best (some (pre ++ finish s, s))) 1 0 0 1
   | n + 1, pre, s, best =>
       if pruneNow pre best then
-        { best := best, nodes := 1, scanned := 0, pruned := 1, leaves := 0 }
+        mkStats best 1 0 1 0
       else
         (kept s).foldl (fun acc c =>
           let r := searchBestStatsCost all kept finish n (pre ++ c.1) c.2 acc.best
@@ -830,7 +829,8 @@ theorem searchBestCost_some_of_within {σ : Type}
   induction n with
   | zero =>
       intro pre s usedN usedS best hN hS
-      simp only [searchBestStatsCost] at hN hS
+      simp only [searchBestStatsCost, mkStats_nodes, mkStats_scanned,
+        mkStats_best, mkStats_pruned, mkStats_leaves] at hN hS
       refine ⟨{ best := mergeBest best (some (pre ++ finish s, s)),
                 nodes := 1, scanned := 0, pruned := 0, leaves := 1 },
               usedN + 1, usedS, ?_⟩
