@@ -568,6 +568,80 @@ theorem applySwaps_rustBubbleOrder (l : Layer) :
   rw [rustBubbleOrder_eq_bubbleOrder]
   exact GaugeRuleAlg.permSwapsAux_eq _ _ (bubbleOrder_perm l)
 
+/-! ## 换位序列级对拍：负结果
+
+最终 `order` 数组已与 `bubbleOrder` 对齐，但两套实现的**相邻换位下标序列**并不
+相同：Rust 每个 pass 从左到右扫，`permSwapsAux` 则把目标行从当前位置一路冒泡
+到表头。下面把 Rust 的换位轨迹逐字记录下来，并在一个三行降序键表上给出
+`decide` 反例。 -/
+
+/-- Rust 单步的 `(新 order, 本次换位下标)`；不交换时换位表为空。 -/
+def rustStepTrace (keys : List (List Int)) (order : List Nat) (j : Nat) :
+    List Nat × List Nat :=
+  (rustStep keys order j,
+    if Bubble.Lt rowKeyLeBool
+        (keys.getD (order.getD (j + 1) 0) [])
+        (keys.getD (order.getD j 0) []) then [j] else [])
+
+/-- Rust 单个 pass 的 `(新 order, 换位序列)`。 -/
+def rustPassTrace (keys : List (List Int)) (order : List Nat) (pass : Nat) :
+    List Nat × List Nat :=
+  (List.range (order.length - 1 - pass)).foldl
+    (fun (st : List Nat × List Nat) j =>
+      let next := rustStepTrace keys st.1 j
+      (next.1, st.2 ++ next.2))
+    (order, [])
+
+/-- Rust 整个外层循环的 `(最终 order, 换位序列)`。 -/
+def rustBubbleTrace (keys : List (List Int)) : List Nat × List Nat :=
+  (List.range keys.length).foldl
+    (fun (st : List Nat × List Nat) pass =>
+      let next := rustPassTrace keys st.1 pass
+      (next.1, st.2 ++ next.2))
+    (List.range keys.length, [])
+
+/-- Rust 冒泡实际执行的相邻换位序列。 -/
+def rustBubbleSwaps (keys : List (List Int)) : List Nat :=
+  (rustBubbleTrace keys).2
+
+/-- 折叠的前投影只由每步的新 `order` 决定，与已累积的换位表无关。 -/
+theorem foldl_trace_fst_eq (f : List Nat → Nat → List Nat)
+    (g : List Nat → Nat → List Nat × List Nat)
+    (h : ∀ a j, (g a j).1 = f a j) :
+    ∀ (js : List Nat) (a s : List Nat),
+      (js.foldl
+        (fun (st : List Nat × List Nat) j =>
+          let next := g st.1 j
+          (next.1, st.2 ++ next.2))
+        (a, s)).1 =
+      js.foldl f a
+  | [], _, _ => rfl
+  | j :: js, a, s => by
+      simp only [List.foldl_cons]
+      rw [h a j]
+      exact foldl_trace_fst_eq f g h js (f a j) (s ++ (g a j).2)
+
+theorem rustPassTrace_fst (keys : List (List Int)) (order : List Nat) (pass : Nat) :
+    (rustPassTrace keys order pass).1 = rustPass keys order pass := by
+  unfold rustPassTrace rustPass
+  exact foldl_trace_fst_eq (fun a j => rustStep keys a j)
+    (fun a j => rustStepTrace keys a j) (fun _ _ => rfl) _ order []
+
+theorem rustBubbleTrace_fst (keys : List (List Int)) :
+    (rustBubbleTrace keys).1 = rustBubbleOrder keys := by
+  unfold rustBubbleTrace rustBubbleOrder
+  exact foldl_trace_fst_eq (fun a p => rustPass keys a p)
+    (fun a p => rustPassTrace keys a p)
+    (fun a p => rustPassTrace_fst keys a p) _ _ _
+
+/-- **负结果**：换位序列级相等不成立。三行降序键表 `[[1], [0], [-1]]` 上，
+Rust 冒泡的换位序列是 `[0, 1, 0]`，`permSwapsAux` 的是 `[1, 0, 1]`；两者最终
+都得到 `order = [2, 1, 0]`，所以可对拍的是最终排列，不是中间换位串。 -/
+theorem rustBubbleSwaps_ne_permSwapsAux :
+    rustBubbleSwaps [[1], [0], [-1]] ≠
+      GaugeRuleAlg.permSwapsAux (rustBubbleOrder [[1], [0], [-1]]) (List.range 3) := by
+  decide
+
 /-! ## 有限证书 -/
 
 /-- 长度 `n`、字母表 `alphabet` 上的所有列表。 -/

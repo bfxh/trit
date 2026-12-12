@@ -1233,8 +1233,11 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 `range rows` 上回到同一 `order`。`sortExec_eq_sort` 仍给内核 `decide` 提供
 显式燃料，`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
 `{[], [-1], [0], [1]}` 的全部 341 个行键表上保留独立有限证书。
-逐 step / pass 的键序列、最终键表与最终 `order` 数组已全域对齐；尚未逐项比较
-两套相邻换位的中间下标序列。
+逐 step / pass 的键序列、最终键表与最终 `order` 数组已全域对齐。
+`rustBubbleSwaps_ne_permSwapsAux` 用三行降序键表 `[[1], [0], [-1]]` 证明两套
+相邻换位串**不相等**：Rust 为 `[0, 1, 0]`，`permSwapsAux` 为 `[1, 0, 1]`，
+但最终 `order` 都是 `[2, 1, 0]`。序列级相等因此不是待证缺口，而是已登记的
+负结果；共同可对拍的不变量是最终排列。
 `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：
 `Safe` 允许相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
 `Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 显式补上边界：
@@ -1414,9 +1417,25 @@ Rust 锚点 `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols` �
 `order.length - 1 - pass`；循环每一步都保持 `order.length = keys.length`，所以
 语义等价，但前缀归纳不必处理尾部越界空转。有限证书
 `rustBubbleKeys_eq_sortKeysExec_small` 保留为独立的 `decide` 锚点。上述全域定理
-公理面均为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：尚未逐项比较
-两套相邻换位的**中间下标序列**；已闭合的是逐 step / pass 的键序列、最终键表与
-最终 `order` 数组。
+公理面均为 `[propext, Quot.sound]`，无 `Classical.choice`。逐 step / pass 的键
+序列、最终键表与最终 `order` 数组均已对齐；换位序列级相等已在 §10.13 证伪。
+
+### 10.13 换位序列级对拍：负结果（2026-12-12）
+
+`rustBubbleOrder_eq_bubbleOrder` 只对齐最终排列；两套实现实际执行的相邻换位
+下标序列并不相同。把 Rust 的轨迹逐字记录为 `rustStepTrace` /
+`rustPassTrace` / `rustBubbleTrace` / `rustBubbleSwaps`，并证明轨迹的 `fst`
+确实是 `rustBubbleOrder`（`rustBubbleTrace_fst`）。然后：
+
+- `rustBubbleSwaps_ne_permSwapsAux` ★（负结果）：在三行降序键表
+  `[[1], [0], [-1]]` 上，
+  - Rust：`[0, 1, 0]`；
+  - `permSwapsAux`：`[1, 0, 1]`；
+  - 两者最终 `order` 都是 `[2, 1, 0]`。
+
+因此“逐项比较两套相邻换位的中间下标序列”不是待证缺口，而是**不成立**的命题；
+共同可对拍的不变量是最终 `order` 排列。该负结果只依赖 `[propext]`，无
+`Classical.choice`。
 
 ## 11. 状态爆炸预算
 

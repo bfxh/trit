@@ -937,8 +937,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `range rows` 上回到同一 `order`。`sortExec_eq_sort` 仍给内核 `decide`
   提供显式燃料，`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
   `{[], [-1], [0], [1]}` 的全部 341 个行键表上保留独立有限证书。
-  逐 step / pass 的键序列、最终键表与最终 `order` 数组已全域对齐；尚未逐项
-  比较两套相邻换位的中间下标序列。
+  逐 step / pass 的键序列、最终键表与最终 `order` 数组已全域对齐。
+  `rustBubbleSwaps_ne_permSwapsAux` 进一步用三行降序键表
+  `[[1], [0], [-1]]` 证明两套相邻换位串**不相等**：Rust 为 `[0, 1, 0]`，
+  `permSwapsAux` 为 `[1, 0, 1]`，但最终 `order` 都是 `[2, 1, 0]`。因此序列级
+  相等不是待证缺口，而是已登记的负结果；共同可对拍的不变量是最终排列。
   `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：`Safe` 允许
   相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
   `Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 把边界显式补上：
