@@ -17,7 +17,7 @@ trit-formal / WSPRepair.lean
 模型与实现的三处差异（如实登记在 lean/README §8）：
 
 1. 本模型**不剪同坐标**（`repair.rs` 的 `patch.same_coord` 跳过）。结论因此更强
-   （对所有补丁成立），而 `WSPPatch.exists_dedup_patch` 说明那条剪枝不损失最短解；
+   （对所有补丁成立），而 `WSPPatchTx.exists_dedup_patch` 说明那条剪枝不损失最短解；
 2. 本模型**不去重**（`repair.rs` 的 `visited`）。实现侧已把去重键从
    `Net::state_hash()`（FNV-1a 64，`WSPChecksum.fnv_not_injective` 说明它不是单射）
    换成无损键 `Net::state_key()`（`net/state.rs`：等键 ⟺ 状态逐位相同），所以去重只删
@@ -29,7 +29,7 @@ trit-formal / WSPRepair.lean
 零依赖：只用 Lean 核心库。
 -/
 
-import TritFormal.WSPPatch
+import TritFormal.WSPPatchTx
 
 namespace TritFormal
 namespace WSP

@@ -1,5 +1,5 @@
 /-
-trit-formal / WSPVectors.lean
+trit-formal / WSPVectorsGen.lean
 
 **生成物，不要手改。** 生成器：`cargo run -q -p trit-wspace --example lean_vectors`；
 比对：`python scripts/wsp_lean_align.py`（带 `--write` 重新落盘）。

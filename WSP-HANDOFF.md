@@ -48,7 +48,7 @@ git status --short
 - `WSP.lean`：带符号三值、`sign_of`、`Layer.act`、`scale` 不进行为路径、XOR 夹具。
 - `WSPGauge.lean`：相邻隐藏单元换位、下一层列同步置换、前向逐位不变、对合。
 - `WSPSkip.lean` / `WSPSkipVectors.lean`：残差跳连语义与 9 条 `by decide` 向量。
-- `WSPPatch.lean` / `WSPPatchDsl.lean` / `WSPDiff.lean` / `WSPAudit.lean` / `WSPChecksum.lean`：事务、补丁、差分、审计链、校验和。
+- `WSPPatchTx.lean` / `WSPPatchDsl.lean` / `WSPDiff.lean` / `WSPAudit.lean` / `WSPChecksum.lean`：事务、补丁、差分、审计链、校验和。
 - `WSPWire.lean` / `WSPPack.lean`：WSP1/WSP2 线格式与打包。
 
 ### 3.2 Gauge 规则与规范形

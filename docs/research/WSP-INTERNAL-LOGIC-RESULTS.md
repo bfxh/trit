@@ -540,7 +540,7 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 
 ### 10.7 逐点 edit DSL：规则语义与事务桥
 
-`WSPPatchDsl` 在 `WSPPatch` / `WSPDiff` 上定义一个四构造子规则：
+`WSPPatchDsl` 在 `WSPPatchTx` / `WSPDiff` 上定义一个四构造子规则：
 
 | 规则 | 语义 | 已证结论 |
 |---|---|---|
@@ -551,7 +551,7 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 
 `Rule.patch` 把规则编译成 `Patch`；`apply_eq_applyAux_patch` 证明
 `Rule.apply` 与 `applyAux s (Rule.patch s)` 逐坐标一致。于是规则直接复用
-`WSPPatch` 的事务执行：`Rule.run_applied_final` / `Rule.run_after_ok` /
+`WSPPatchTx` 的事务执行：`Rule.run_applied_final` / `Rule.run_after_ok` /
 `Rule.run_final_cases` 给出成功、后置成立、回滚零改动三种结果。实现侧固定锚点
 `xorBreakRule_patch` / `xorBreakRule_apply` / `xorRestoreRule_apply` 与
 `breakPatch` / `xorState` 对齐；`xorRestoreRule_apply` 证明“破坏一格再用
@@ -1821,7 +1821,7 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 - **edit DSL 的边界**：`WSPPatchDsl` 只证了逐点 `nop` / `write` / `diffTo` / `seq`
   的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进逐点模型，
   逐点 DSL 也没有 Rust 解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
-  `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已有证明”。
+  `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatchTx 的任意编辑都已有证明”。
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
   `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
   对；`setScale` 的 Lean `Safe` 已要求 `0 < value`，Rust `Patch` 还额外拒绝

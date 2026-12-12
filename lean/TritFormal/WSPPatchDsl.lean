@@ -1,7 +1,7 @@
 /-
 trit-formal / WSPPatchDsl.lean
 
-`WSPPatch.lean` 把补丁做成事务，`WSPDiff.lean` 证了 `diff` 的充分性；本文件把
+`WSPPatchTx.lean` 把补丁做成事务，`WSPDiff.lean` 证了 `diff` 的充分性；本文件把
 “改权重”抬成一个小的、可组合的 edit DSL，并给每条规则自己的语义定理。
 
 DSL 只有四种规则：
@@ -116,7 +116,7 @@ theorem patch_diffTo (s target : State) :
 theorem patch_seq (first second : Rule) (s : State) :
     (Rule.seq first second).patch s = first.patch s ++ second.patch (first.apply s) := rfl
 
-/-- 规则执行：直接走 `WSPPatch` 的事务入口。 -/
+/-- 规则执行：直接走 `WSPPatchTx` 的事务入口。 -/
 def run (r : Rule) (s : State) (post : State → Bool) : Report :=
   Tx.run s (r.patch s) post
 
@@ -149,7 +149,7 @@ theorem run_final_cases (r : Rule) (s : State) (post : State → Bool) :
 /-- `program_xor` 那条“把 layer0/row0/col0 改成 0”的规则版。 -/
 def xorBreakRule : Rule := .write 0 .Unknown
 
-/-- 规则编译出的补丁，逐项等于 `WSPPatch.breakPatch`。 -/
+/-- 规则编译出的补丁，逐项等于 `WSPPatchTx.breakPatch`。 -/
 theorem xorBreakRule_patch :
     (Rule.write 0 .Unknown).patch xorState = breakPatch := by
   decide

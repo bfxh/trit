@@ -816,7 +816,7 @@ decodeBE? cs =
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `layerwise_argmin_is_global_min` / `exists_global_minimum` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 五条 `*_keyShape`（含 `Layer.swapColsAtAdj_keyShape`）证行/列换位与取反保住行长之和与偏置长度，等长前提不再是假设；`KeyLt.trichotomy_total` 给无长度前提的三分，取最小不再要求所有整键等长；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链；`ChoicesOf` / `LayerwiseArgmin` 把任意完整路径与逐层 argmin 分开，`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意 `ChoicesOf` 路径严格击败，`exists_layerwise_argmin` / `exists_global_minimum` 证前提对任意非空等长层栈可构造；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
 | WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
 | WSPBudgetPair | `walk_contract` ★ / `walk_bounds` / `walk_short_fails` / `walk_complete` | **两条预算的联合契约**：内部节点带本层候选数当扫描代价、叶子零代价，DFS 同时扣节点与扫描；成功 ⇔ 两条预算都不低于树的总量且返回的键表恰为全部叶子键；成功自带两条预算证书，任一不足只能报错，两够必成功 | `MAX_SEARCH_NODES` + `MAX_SCAN_WORK` 的语义（`canonicalize` 的 `stats.nodes` / `stats.scanned`），Rust 锚点 `bounded_success_returns_the_unbounded_result` |
-| WSPVectors | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
+| WSPVectorsGen | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
 | WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
 | WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
 | WSPVerify | `exact_iff` / `exactOn_iff` | **Bool 穷举判定 = 域上的全称命题**（`true ↔ ∀ x ∈ domain, f x = g x`） | `certify` / `verify` |
@@ -825,10 +825,10 @@ decodeBE? cs =
 | WSPPack | `unpackTrits_packTrits` / `pack4_lt` | 2-bit 打包往返（含非 4 倍数）；打包结果不溢出 `u8` | `wsp2/bytes.rs::pack_trits` |
 | WSPWire | `decLayer_encLayer` / `decFile_encFile` / `encFile_xorFile` | 单层与整文件往返；模型独立算出的 49 字节 = `to_wsp2` 实测输出 | `wsp2` / `wsp2/write.rs` |
 | WSPWire | `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_illShaped` | 负结果：校验和、magic、跨层形状任一不对都拒绝 | `Error` |
-| WSPPatch | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
+| WSPPatchTx | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
 | WSPChecksum | `encFile_injective` / `fnv_ne_of_single_byte` / `fnv_not_injective` | 编码单射、单字节敏感性；负结果：FNV-1a 64 不是单射 | `to_wsp2` / `fnv` |
 | WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
-| WSPPatchDsl | `apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo` | 逐点 edit DSL：`nop` / `write` / `diffTo` / `seq`；同值保持、单坐标 frame、精确 diff、组合语义 | `WSPPatch` / `WSPDiff` |
+| WSPPatchDsl | `apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo` | 逐点 edit DSL：`nop` / `write` / `diffTo` / `seq`；同值保持、单坐标 frame、精确 diff、组合语义 | `WSPPatchTx` / `WSPDiff` |
 | WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
 | WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
@@ -1061,7 +1061,7 @@ inductive Rule where
 
 `Rule.apply` 是规则的直接语义，`Rule.patch` 是它编译出的 `Patch`；`seq` 的第二段
 作用在第一段的结果上。核心桥 `apply_eq_applyAux_patch` 证明两者逐坐标一致，
-所以规则可以直接走 `WSPPatch` 的事务入口 `Rule.run`（校验 / 应用 / 后置 / 回滚）。
+所以规则可以直接走 `WSPPatchTx` 的事务入口 `Rule.run`（校验 / 应用 / 后置 / 回滚）。
 
 每条规则都有对应的语义结论：`apply_nop` 是恒等；`apply_write_same` 证明写到当前值
 时状态逐坐标不变（语义保持）；`apply_write_get?_ne` 给出 frame——除目标坐标外，
@@ -2860,7 +2860,7 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 改了 `crates/trit-core/src/algebra.rs` / `value.rs` 的真值表后，先运行
 `python3 scripts/lean_align.py --write` 再 `lake build`；`GeneratedTables.lean`
 是生成物，不要手改。改了 `crates/trit-wspace/src/net.rs` 的前向语义后，同理先跑
-`python3 scripts/wsp_lean_align.py --write`；`WSPVectors.lean` 也是生成物。改了
+`python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物。
 
@@ -3011,7 +3011,7 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   归 `TERNARY-BOUNDARIES.md` 的 A/B/C/D 归因，需二进制基线。
 - **零依赖代价**：不装 Mathlib，因此没有分数域、多项式域工具；平衡三进制
   浮点（`trit-float`）的误差界证明需要更重的算术库，未做。
-- **WSP 的公理面**：WSP / WSPGauge / WSPVectors / WSPVerify / WSPLogic /
+- **WSP 的公理面**：WSP / WSPGauge / WSPVectorsGen / WSPVerify / WSPLogic /
   WSPLogicXor / WSPLogicCompile / WSPLogicCell / WSPLogicCellWords / WSPLogicCellAccept / WSPLogicCellAny / WSPLogicCellRefine / WSPLogicCompileAny 全部无 `sorryAx`，
   实测**只依赖 `[propext, Quot.sound]`，无 `Classical.choice`**——包括
   `forward_swap_units` / `forward_swap_units_at` / `preAct_of_perm_zip` /
@@ -3041,7 +3041,7 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   代价是换位引理按用途写成两条**单态**版（值域 `Int` / `Trit`）；
   早先的全多态版本会带进 `Classical.choice`，已删除。
 - **WSP 未证栏（本轮收窄后）**：`Patch` 事务层与 `repair` 的最小编辑数最优性**已经建模**
-  （`WSPPatch` / `WSPDiff` / `WSPRepair`），剩下的缺口只有三处，且都写在对应模块的
+  （`WSPPatchTx` / `WSPDiff` / `WSPRepair`），剩下的缺口只有三处，且都写在对应模块的
   文件头里：① 去重：原先 `repair.rs` 的 `visited: HashSet<u64>` 按 `Net::state_hash()`
   判等，而 `state_hash` 不是单射（`fnv_not_injective`），去重原则上会误删状态；**本轮已换成
   `HashSet<Box<[u8]>>` + `Net::state_key()`**（等键 ⟺ 状态逐位相同，`net/state.rs`），
@@ -3049,13 +3049,13 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   这条论证（相同状态有相同后继）**未形式化**，目前只由 `state_key` 的编码结构与单测承担；
   ② 最小性原来只相对**给定候选编辑集**，现已抬成**全域最小**——`allCands n` 覆盖所有
   坐标在界内的单点编辑，`search_minimal_all` 给出「任一能把 `goal` 做成的补丁长度
-  ≥ 首次命中层号」；仍然不含行级编辑（见文末 WSPPatch 边界）；
+  ≥ 首次命中层号」；仍然不含行级编辑（见文末 WSPPatchTx 边界）；
   ③ 大网络的 `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs`
   自己也没这么主张），模型只镜像小网络那条 BFS。任意非相邻置换、跨多层整链、
   任意前后缀现在都有了（`preAct_of_perm_zip` / `forward_swap_units_at`），不再挂在未证栏。
 - **本轮新增的公理面事实（如实记录）**：`WSPDiff` / `WSPRepair` / `WSPChecksum` 的新定理
   实测 `[propext, Quot.sound]`（`WSPRepair` 的 `layerAt_sound` / `layerAt_complete` /
-  `search_sound` 只有 `[propext]`）；但 `WSPPatch` §5 的 `applyAux_dedup` /
+  `search_sound` 只有 `[propext]`）；但 `WSPPatchTx` §5 的 `applyAux_dedup` /
   `dedup_coords_nodup` / `exists_dedup_patch` 与 `WSPDiff` 的 `apply_diffFrom` /
   `diffFrom_eq_nil_iff` / `diff_spec` 带 `Classical.choice`。成因是 `by_cases` 在
   `Ternary` 等式、列表成员的可判定性上插入了 `Classical.propDecidable`，

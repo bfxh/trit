@@ -67,11 +67,11 @@ import TritFormal.Balanced
 import TritFormal.BalancedCodec
 import TritFormal.WSP
 import TritFormal.WSPGauge
-import TritFormal.WSPVectors
+import TritFormal.WSPVectorsGen
 import TritFormal.WSPVerify
 import TritFormal.WSPPack
 import TritFormal.WSPWire
-import TritFormal.WSPPatch
+import TritFormal.WSPPatchTx
 import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
 import TritFormal.WSPPatchDsl
@@ -244,11 +244,11 @@ TritFormal
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
 ├── TritFormal.WSPGaugeRuleSafe  候选规则序列的 Safe 前提（Shape → RulesSafeL → 整网前向不变）
 ├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 行列边界对齐的加强版 Safe
-├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
+├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
 ├── TritFormal.WSPWire  整文件 WSP2 编解码往返 + 与实现逐字节对照
-├── TritFormal.WSPPatch Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
+├── TritFormal.WSPPatchTx Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
 ├── TritFormal.WSPChecksum  WSP2 编码单射 + FNV 单字节敏感性 + 非单射（整族碰撞）
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）
 ├── TritFormal.WSPPatchDsl  逐点 edit DSL（nop / write / diffTo / seq 的语义规则）

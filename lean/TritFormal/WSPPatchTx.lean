@@ -1,5 +1,5 @@
 /-
-trit-formal / WSPPatch.lean
+trit-formal / WSPPatchTx.lean
 
 `crates/trit-wspace/src/edit.rs` + `src/program.rs` 的事务语义：补丁是**事务**，
 失败零改动；`Journal` 记录每一条的前值，复现即精确撤销。

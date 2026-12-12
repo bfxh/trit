@@ -10,7 +10,7 @@
 
 关键节点：
 
-- 初始三个模块 `WSP.lean` / `WSPGauge.lean` / `WSPVectors.lean`，30 jobs 全绿；`wsp_lean_align.py` 对拍 36 条前向向量。
+- 初始三个模块 `WSP.lean` / `WSPGauge.lean` / `WSPVectorsGen.lean`，30 jobs 全绿；`wsp_lean_align.py` 对拍 36 条前向向量。
 - 相邻单元换位 + 下一层列同步置换，`forward_swap_units` 任意深度前向不变；对合可回滚。
 - Rust `GaugeRule` 落地 `fcd1dc97`：`nop` / `swap-adjacent` / `swap-adjacent-row` / `negate-row` / `set-scale`，事务式 `Patch`，7 条测试。
 - L-C / L-D 逻辑编译线：`WSPLogic`、`WSPLogicXor`、`WSPLogicCellAny`；`runCellAccept_any_binary` 对任意 DFA 的二值输入成立。

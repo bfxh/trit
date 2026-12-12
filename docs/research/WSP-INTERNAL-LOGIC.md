@@ -401,7 +401,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `Classical.choice`（不是 choice-free）。这不是 Rust 权重级读回，也没有对应的
   `compile_dump` 读回差分；`scripts/wsp_compile_refine.py` 仍只比对编译输出。
   编辑方向另补了 `WSPPatchDsl`：`nop` / `write` / `diffTo` / `seq` 四种逐点规则，
-  `apply_eq_applyAux_patch` 把规则语义接到 `WSPPatch` 事务，`apply_write_same` /
+  `apply_eq_applyAux_patch` 把规则语义接到 `WSPPatchTx` 事务，`apply_write_same` /
   `apply_write_get?_ne` 给同值保持与单坐标 frame，`apply_diffTo` 给等长时的精确到达；
   只覆盖 `SetTrit`，不含 Rust 的 tile 级 / scale 编辑；逐点 DSL 没有对应的 Rust
   解析器。结构级另有 `WSPGaugeRow` / `WSPGaugeNeg` / `WSPGaugeDsl`：

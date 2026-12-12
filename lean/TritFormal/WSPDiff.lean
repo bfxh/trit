@@ -3,7 +3,7 @@ trit-formal / WSPDiff.lean
 
 `crates/trit-wspace/src/edit.rs::Patch::diff` 的**充分性**。
 
-`WSPPatch.lean` 已经证了必要性（`patch_must_touch_diff`）：任何把 `a` 变成 `b` 的逐点
+`WSPPatchTx.lean` 已经证了必要性（`patch_must_touch_diff`）：任何把 `a` 变成 `b` 的逐点
 补丁，都必须在每个差异坐标上有编辑。本文件证另一半——按差异坐标生成的补丁，**施加后
 一定到位**：
 
@@ -18,7 +18,7 @@ trit-formal / WSPDiff.lean
 零依赖：只用 Lean 核心库。
 -/
 
-import TritFormal.WSPPatch
+import TritFormal.WSPPatchTx
 
 namespace TritFormal
 namespace WSP
@@ -97,7 +97,7 @@ theorem apply_diffFrom (as bs : State) (i : Nat) (pre tail : State)
 
 /-- **`diff` 充分性**：等长时，按差异生成的补丁施加后一定把 `a` 变成 `b`。
 
-必要性在 `WSPPatch.patch_must_touch_diff`：每个差异坐标都躲不掉。两条合起来，
+必要性在 `WSPPatchTx.patch_must_touch_diff`：每个差异坐标都躲不掉。两条合起来，
 `Patch::diff` 的编辑集恰好是差异坐标集，而且它真的"到位"。 -/
 theorem diff_spec (a b : State) (hlen : a.length = b.length) :
     (applyAux a (diff a b)).1 = b := by
