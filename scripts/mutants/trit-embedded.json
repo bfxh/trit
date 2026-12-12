@@ -14,5 +14,13 @@
     "new": "            acc += 2 * i64::from(tables[group * TRYTE_STATES + code as usize]);",
     "pkg": "trit-embedded",
     "filter": "q16_gemv_matches_f32_reference"
+  },
+  {
+    "name": "embedded: Q16 建表遗漏 w0 分量",
+    "file": "crates/trit-embedded/src/gemv.rs",
+    "old": "                            let exact = s1 + w0 * i64::from(xv[0]);",
+    "new": "                            let exact = s1;",
+    "pkg": "trit-embedded",
+    "filter": "q16_avoids_intermediate_saturation_error"
   }
 ]

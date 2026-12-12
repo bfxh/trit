@@ -3040,11 +3040,19 @@
     },
     {
       "file": "crates/trit-embedded/src/gemv.rs",
-      "lines": 424
+      "lines": 327
+    },
+    {
+      "file": "crates/trit-embedded/src/gemv_tests.rs",
+      "lines": 130
     },
     {
       "file": "crates/trit-embedded/src/lib.rs",
       "lines": 97
+    },
+    {
+      "file": "crates/trit-embedded/tests/q16_bounds.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-eval/src/eval.rs",
