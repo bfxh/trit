@@ -34,10 +34,13 @@ pub(crate) enum ByteSet {
 
 impl ByteSet {
     fn matches(&self, b: u8, nocase: bool) -> bool {
-        let b = if nocase { b.to_ascii_lowercase() } else { b };
         match self {
             ByteSet::AnyButNl => b != b'\n',
-            ByteSet::Set { negated, set } => set[b as usize] != *negated,
+            ByteSet::Set { negated, set } => {
+                let hit = set[b as usize]
+                    || (nocase && b.is_ascii_alphabetic() && set[(b ^ 0x20) as usize]);
+                hit != *negated
+            }
         }
     }
 }
@@ -381,8 +384,6 @@ impl<'a> Parser<'a> {
 }
 
 // ── 字节集助手 ────────────────────────────────────────────────────────
-
-/// 单字节集合。
 fn single(b: u8) -> ByteSet {
     let mut set = Box::new([false; 256]);
     set[b as usize] = true;
@@ -392,21 +393,20 @@ fn single(b: u8) -> ByteSet {
     }
 }
 
-/// 预定义转义类（\d \w \s 与大写取补）。
 fn escape_class(e: u8) -> ByteSet {
     let mut set = Box::new([false; 256]);
     merge_escape_class(e, &mut set);
     ByteSet::Set {
-        negated: e.is_ascii_uppercase(),
+        negated: false,
         set,
     }
 }
 
-/// 把预定义类并入集合（\d = 数字、\w = [A-Za-z0-9_]、\s = 空白）。
 fn merge_escape_class(e: u8, set: &mut [bool; 256]) {
+    let negate = e.is_ascii_uppercase();
     let mut add = |f: &dyn Fn(u8) -> bool| {
         for b in 0u8..=255 {
-            if f(b) {
+            if f(b) != negate {
                 set[b as usize] = true;
             }
         }
