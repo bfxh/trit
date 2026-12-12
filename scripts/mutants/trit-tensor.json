@@ -1,5 +1,13 @@
 [
  {
+  "name": "scan: 不递归子目录",
+  "file": "crates/trit-tensor/src/scan.rs",
+  "old": "            walk(&path, out);",
+  "new": "            let _ = path;",
+  "pkg": "trit-tensor",
+  "filter": "scan_sees_nested_directories_and_flags_broken_files"
+ },
+ {
   "name": "tensor: 恒等式漏掉 C 侧系数",
   "file": "crates/trit-tensor/src/verify.rs",
   "old": "                    let scaled = product\n                        .checked_mul(c)\n                        .ok_or(CertifyError::Overflow(\"(u·v)·w\"))?;",
@@ -46,5 +54,21 @@
   "new": "        if false {",
   "pkg": "trit-tensor",
   "filter": "rejects_bad_shapes_and_floats"
+ },
+ {
+  "name": "report: 失败证书也印成 OK",
+  "file": "crates/trit-tensor/src/report.rs",
+  "old": "    let state = if cert.ok { \"OK\" } else { \"FAIL\" };",
+  "new": "    let state = if cert.ok { \"OK\" } else { \"OK\" };",
+  "pkg": "trit-tensor",
+  "filter": "headline_marks_failed_certificates"
+ },
+ {
+  "name": "cli: 未知子命令也当成功",
+  "file": "crates/trit-tensor/src/main.rs",
+  "old": "        Some(other) => {\n            eprintln!(\"未知子命令：{other}\");\n            usage();\n            ExitCode::from(2)",
+  "new": "        Some(other) => {\n            eprintln!(\"未知子命令：{other}\");\n            usage();\n            ExitCode::SUCCESS",
+  "pkg": "trit-tensor",
+  "filter": "unknown_subcommand_is_a_usage_error"
  }
 ]

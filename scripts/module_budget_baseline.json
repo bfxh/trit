@@ -7504,11 +7504,19 @@
     },
     {
       "file": "crates/trit-tensor/src/main.rs",
-      "lines": 172
+      "lines": 152
     },
     {
       "file": "crates/trit-tensor/src/rat.rs",
       "lines": 178
+    },
+    {
+      "file": "crates/trit-tensor/src/report.rs",
+      "lines": 63
+    },
+    {
+      "file": "crates/trit-tensor/src/scan.rs",
+      "lines": 151
     },
     {
       "file": "crates/trit-tensor/src/scheme.rs",

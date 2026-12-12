@@ -1,16 +1,23 @@
-//! 命令行入口：`verify <方案.json>` 与 `self-check`。
+//! 命令行入口：`verify <方案.json>`、`scan <目录>` 与 `self-check`。
+
+mod report;
+mod scan;
 
 use std::process::ExitCode;
 
-use trit_tensor::{Certificate, Scheme, catalog, certify};
+use trit_tensor::{Scheme, catalog, certify};
 
 const STRASSEN: &str = include_str!("../schemes/strassen_2x2x2.json");
 const NAIVE: &str = include_str!("../schemes/naive_2x2x2.json");
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    dispatch(std::env::args().skip(1).collect())
+}
+
+fn dispatch(args: Vec<String>) -> ExitCode {
     match args.first().map(String::as_str) {
         Some("verify") => verify_command(&args[1..]),
+        Some("scan") => scan::run(&args[1..]),
         Some("self-check") | None => self_check(),
         Some("-h" | "--help") => {
             usage();
@@ -25,9 +32,9 @@ fn main() -> ExitCode {
 }
 
 fn usage() {
-    println!("用法：");
-    println!("  trit-tensor verify <方案.json> [--json]   精确验证一个方案");
-    println!("  trit-tensor self-check [--json]          跑内置样例（Strassen / 朴素 / 张量积）");
+    println!(
+        "用法：\n  trit-tensor verify <方案.json> [--json]   精确验证一个方案\n  trit-tensor scan <目录>                  验证目录树里的每个方案，按比值从省到贵排表\n  trit-tensor self-check [--json]          跑内置样例（Strassen / 朴素 / 张量积）"
+    );
 }
 
 fn verify_command(args: &[String]) -> ExitCode {
@@ -68,7 +75,7 @@ fn verify_command(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    report(&cert, json);
+    report::print(&cert, json);
     if cert.ok {
         ExitCode::SUCCESS
     } else {
@@ -82,7 +89,7 @@ fn self_check() -> ExitCode {
         match Scheme::from_json(text) {
             Ok(scheme) => match certify(&scheme) {
                 Ok(cert) => {
-                    println!("{name}：{}", headline(&cert));
+                    println!("{name}：{}", report::headline(&cert));
                     failed |= !cert.ok;
                 }
                 Err(error) => {
@@ -116,7 +123,7 @@ fn self_check() -> ExitCode {
         }
         match certify(&composed) {
             Ok(cert) => {
-                println!("{level} 级张量积：{}", headline(&cert));
+                println!("{level} 级张量积：{}", report::headline(&cert));
                 failed |= !cert.ok;
             }
             Err(error) => {
@@ -132,41 +139,14 @@ fn self_check() -> ExitCode {
     }
 }
 
-fn report(cert: &Certificate, json: bool) {
-    if json {
-        match serde_json::to_string_pretty(&cert.to_json()) {
-            Ok(text) => println!("{text}"),
-            Err(error) => eprintln!("输出 JSON 失败：{error}"),
-        }
-    } else {
-        println!("{}", headline(cert));
-        if let Some(bad) = &cert.first_bad {
-            println!(
-                "  坏点：(i={}, j={}, l={}) 得 {}，应为 1",
-                bad.i, bad.j, bad.l, bad.got
-            );
-        }
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn headline(cert: &Certificate) -> String {
-    let state = if cert.ok { "OK" } else { "FAIL" };
-    let exponent = match cert.exponent {
-        Some(value) => format!("{value:.6}"),
-        None => "-".to_owned(),
-    };
-    format!(
-        "{state} {}×{}×{} rank {}（比值 {:.6}，指数 {exponent}）；加 {}（线性 {} + 输出 {}）；系数 ≤{} bit；检查 {}/{} 三元组",
-        cert.m,
-        cert.n,
-        cert.k,
-        cert.rank,
-        cert.ratio,
-        cert.additions,
-        cert.linear_adds,
-        cert.output_adds,
-        cert.max_coeff_bits,
-        cert.checked,
-        cert.total
-    )
+    #[test]
+    fn unknown_subcommand_is_a_usage_error() {
+        assert_eq!(dispatch(vec!["oops".to_owned()]), ExitCode::from(2));
+        assert_eq!(dispatch(vec!["scan".to_owned()]), ExitCode::from(2));
+        assert_eq!(dispatch(vec![]), ExitCode::SUCCESS);
+    }
 }
