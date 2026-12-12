@@ -1,4 +1,6 @@
 import TritFormal.WSPCanonicalStatePath
+import TritFormal.WSPCanonicalSearch
+import TritFormal.WSPCanonicalNormalizeSearch
 
 set_option autoImplicit false
 
@@ -10,7 +12,12 @@ namespace BestSearch
 open TritFormal.WSP
 open TritFormal.WSP.CanonicalKey
 open TritFormal.WSP.GaugeChoice
+open TritFormal.WSP.GaugeRuleSafe
 open TritFormal.WSP.GaugeSearch.StatePath
+open TritFormal.WSP.GaugeSearch.SearchTree
+open TritFormal.WSP.GaugeSearch.NetZipper
+open TritFormal.WSP.GaugeSearch.NormalizeSearch
+open TritFormal.WSP.GaugeSearch.StateSearch
 
 /-- incumbent 合并：`a` 是较早访问的分支，`b` 是较晚的候选；只有 `b` 的键严格
 更小时才替换 `a`，相等保留 `a`。这对应 Rust `if key < best_key`。 -/
@@ -56,6 +63,288 @@ theorem foldBest_eq_chooseFirstMin {σ : Type} (bs : List (List Int × σ)) :
           (fun q => (concatKeys q.1, q.2))
       rw [ih]
       exact (chooseFirstMinState?_singleton_cons b _).symm
+
+/-- incumbent 折叠返回的键就是分支键表的 `keyMin?`。 -/
+theorem foldBest_key_eq_keyMin {σ : Type} (bs : List (List Int × σ)) :
+    (foldBest bs).map (fun q => q.1) = keyMin? (bs.map (fun b => b.1)) := by
+  rw [foldBest_eq_chooseFirstMin]
+  simp only [Option.map_map, Function.comp_def]
+  rw [chooseFirstMinState?_key]
+  congr 1
+  simp [concatKeys]
+
+/-- `foldBest` 只有在分支表为空时返回 `none`。 -/
+theorem foldBest_eq_none_iff {σ : Type} (bs : List (List Int × σ)) :
+    foldBest bs = none ↔ bs = [] := by
+  induction bs with
+  | nil => simp [foldBest]
+  | cons b bs ih =>
+      change mergeBest (some b) (foldBest bs) = none ↔ (b :: bs) = []
+      cases hrec : foldBest bs with
+      | none =>
+          simp [mergeBest]
+      | some r =>
+          constructor
+          · intro h
+            by_cases hc : keyLtBool r.1 b.1 = true
+            · simp [mergeBest, hc] at h
+            · simp [mergeBest, hc] at h
+          · intro h
+            simp at h
+
+/-- incumbent 折叠返回的分支一定来自原表。 -/
+theorem foldBest_mem {σ : Type} {bs : List (List Int × σ)} {q : List Int × σ}
+    (h : foldBest bs = some q) : q ∈ bs := by
+  induction bs with
+  | nil => simp [foldBest] at h
+  | cons b bs ih =>
+      change mergeBest (some b) (foldBest bs) = some q at h
+      cases hrec : foldBest bs with
+      | none =>
+          simp [mergeBest, hrec] at h
+          subst q
+          exact List.mem_cons_self
+      | some r =>
+          by_cases hlt : keyLtBool r.1 b.1 = true
+          · simp [mergeBest, hrec, hlt] at h
+            subst q
+            exact List.mem_cons_of_mem b (ih hrec)
+          · simp [mergeBest, hrec, hlt] at h
+            subst q
+            exact List.mem_cons_self
+
+/-- incumbent 折叠返回的键是分支键表的下界。 -/
+theorem foldBest_key_lowerBound {σ : Type} {bs : List (List Int × σ)}
+    {k : List Int} {v : σ} (h : foldBest bs = some (k, v)) :
+    ∀ b ∈ bs, ¬ KeyLt b.1 k := by
+  induction bs generalizing k v with
+  | nil => simp [foldBest] at h
+  | cons b bs ih =>
+      rcases b with ⟨bk, bv⟩
+      change mergeBest (some (bk, bv)) (foldBest bs) = some (k, v) at h
+      cases hrec : foldBest bs with
+      | none =>
+          have hbs : bs = [] := (foldBest_eq_none_iff bs).mp hrec
+          subst bs
+          simp [mergeBest, hrec] at h
+          rcases h with ⟨hk, hv⟩
+          subst k
+          subst v
+          intro x hx
+          rcases List.mem_cons.mp hx with rfl | hx
+          · exact fun h => KeyLt.asymm h h
+          · simp at hx
+      | some r =>
+          rcases r with ⟨rk, rv⟩
+          by_cases hlt : keyLtBool rk bk = true
+          · simp [mergeBest, hrec, hlt] at h
+            rcases h with ⟨hk, hv⟩
+            subst k
+            subst v
+            have hrb : KeyLt rk bk := (keyLtBool_eq_true_iff _ _).mp hlt
+            intro x hx
+            rcases List.mem_cons.mp hx with rfl | hx
+            · exact fun h => KeyLt.asymm h hrb
+            · exact ih hrec x hx
+          · simp [mergeBest, hrec, hlt] at h
+            rcases h with ⟨hk, hv⟩
+            subst k
+            subst v
+            have hrb : ¬ KeyLt rk bk := by
+              intro hk
+              exact hlt ((keyLtBool_eq_true_iff _ _).mpr hk)
+            intro x hx
+            rcases List.mem_cons.mp hx with rfl | hx
+            · exact fun h => KeyLt.asymm h h
+            · have hxr := ih hrec x hx
+              intro hxb
+              rcases KeyLt.trichotomy_total bk rk with hbr | hbeq | hbr
+              · exact hxr (KeyLt.trans hxb hbr)
+              · rw [hbeq] at hxb
+                exact hxr hxb
+              · exact hrb hbr
+
+/-- `chooseFirstMinState?` 选中的整键是原路径表的下界。 -/
+theorem chooseFirstMinState?_key_isLowerBound {σ : Type}
+    {ps : List (List (List Int) × σ)} {q : List (List Int) × σ}
+    (h : chooseFirstMinState? ps = some q) :
+    ∀ r ∈ ps, ¬ KeyLt (concatKeys r.1) (concatKeys q.1) := by
+  have hkey := chooseFirstMinState?_key ps
+  rw [h] at hkey
+  have hm : keyMin? (ps.map (fun r => concatKeys r.1)) = some (concatKeys q.1) := by
+    simpa using hkey.symm
+  intro r hr
+  exact keyMin?_isLowerBound hm (concatKeys r.1)
+    (List.mem_map_of_mem (f := fun r => concatKeys r.1) hr)
+
+/-- 同一个前缀拼到键表每一项左侧，`keyMin?` 与拼接可交换。 -/
+theorem keyMin?_map_append_same_left (pre : List Int) (xs : List (List Int)) :
+    keyMin? (xs.map (fun x => pre ++ x)) =
+      (keyMin? xs).map (fun m => pre ++ m) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.map_cons, keyMin?]
+      rw [ih]
+      cases hmin : keyMin? xs with
+      | none => rfl
+      | some m =>
+          by_cases hlt : keyLtBool x m = true
+          · have hlt' : keyLtBool (pre ++ x) (pre ++ m) = true := by
+              rw [keyLtBool_eq_true_iff] at hlt ⊢
+              exact (KeyLt.append_same_left pre).mpr hlt
+            simp [hlt, hlt']
+          · have hlt' : keyLtBool (pre ++ x) (pre ++ m) = false := by
+              by_cases h : keyLtBool (pre ++ x) (pre ++ m) = true
+              · have hk : KeyLt (pre ++ x) (pre ++ m) :=
+                  (keyLtBool_eq_true_iff _ _).mp h
+                have hx : KeyLt x m := (KeyLt.append_same_left pre).mp hk
+                exact absurd ((keyLtBool_eq_true_iff _ _).mpr hx) hlt
+              · simpa using h
+            simp [hlt, hlt']
+
+/-- 若每个分支的键表都为空，则各分支 `keyMin?` 的 `filterMap` 为空。 -/
+theorem filterMap_keyMin_eq_nil_of_all_nil {α : Type} (xs : List α)
+    (f : α → List (List Int)) (hf : ∀ x ∈ xs, f x = []) :
+    xs.filterMap (fun x => keyMin? (f x)) = [] := by
+  apply List.filterMap_eq_nil_iff.mpr
+  intro x hx
+  rw [hf x hx]
+  rfl
+
+/-- **`keyMin?` 越过 `flatMap`**：整张扁平键表的最小值，等于各分支键表最小值
+再取最小；`filterMap` 只保留非空分支。 -/
+theorem keyMin?_flatMap_eq_filterMap {α : Type} (xs : List α)
+    (f : α → List (List Int)) :
+    keyMin? (xs.flatMap f) =
+      keyMin? (xs.filterMap (fun x => keyMin? (f x))) := by
+  by_cases hnil : xs.flatMap f = []
+  · have hf : ∀ x ∈ xs, f x = [] := by
+      intro x hx
+      by_cases hfx : f x = []
+      · exact hfx
+      · exfalso
+        obtain ⟨k, hk⟩ := List.exists_mem_of_ne_nil (f x) hfx
+        have hkflat : k ∈ xs.flatMap f := List.mem_flatMap.mpr ⟨x, hx, hk⟩
+        simp [hnil] at hkflat
+    have hmins : xs.filterMap (fun x => keyMin? (f x)) = [] :=
+      filterMap_keyMin_eq_nil_of_all_nil xs f hf
+    have h1 : keyMin? (xs.flatMap f) = none :=
+      (keyMin?_eq_none_iff (xs.flatMap f)).mpr hnil
+    have h2 : keyMin? (xs.filterMap (fun x => keyMin? (f x))) = none :=
+      (keyMin?_eq_none_iff _).mpr hmins
+    rw [h1, h2]
+  · obtain ⟨m, hm⟩ := keyMin?_some_of_ne_nil hnil
+    have hm_mem : m ∈ xs.flatMap f := keyMin?_mem hm
+    have hm_lb : ∀ k ∈ xs.flatMap f, ¬ KeyLt k m := keyMin?_isLowerBound hm
+    have hm_mins : m ∈ xs.filterMap (fun x => keyMin? (f x)) := by
+      rcases List.mem_flatMap.mp hm_mem with ⟨x, hx, hk⟩
+      have hfne : f x ≠ [] := by
+        intro h
+        simp [h] at hk
+      obtain ⟨c, hc⟩ := keyMin?_some_of_ne_nil hfne
+      have hc_mem : c ∈ f x := keyMin?_mem hc
+      have hc_flat : c ∈ xs.flatMap f := List.mem_flatMap.mpr ⟨x, hx, hc_mem⟩
+      have hmc : ¬ KeyLt c m := hm_lb c hc_flat
+      have hcm : ¬ KeyLt m c := keyMin?_isLowerBound hc m hk
+      have h_eq : c = m := by
+        rcases KeyLt.trichotomy_total c m with hlt | heq | hgt
+        · exact absurd hlt hmc
+        · exact heq
+        · exact absurd hgt hcm
+      rw [← h_eq]
+      exact List.mem_filterMap.mpr ⟨x, hx, hc⟩
+    have hm_lb_mins : ∀ c ∈ xs.filterMap (fun x => keyMin? (f x)), ¬ KeyLt c m := by
+      intro c hc
+      rcases List.mem_filterMap.mp hc with ⟨x, hx, hcdef⟩
+      exact hm_lb c (List.mem_flatMap.mpr ⟨x, hx, keyMin?_mem hcdef⟩)
+    have hmin_mins : keyMin? (xs.filterMap (fun x => keyMin? (f x))) = some m :=
+      keyMin?_eq_some_of_mem_isLowerBound hm_mins hm_lb_mins
+    rw [hm, hmin_mins]
+
+/-- 状态路径键表前拼一个层键后，`keyMin?` 可提到 `Option.map` 外。 -/
+theorem keyMin?_map_prepend_concat {σ : Type} (pre : List Int)
+    (ps : List (List (List Int) × σ)) :
+    keyMin? (ps.map (fun q => pre ++ concatKeys q.1)) =
+      Option.map (fun m => pre ++ m) (keyMin? (ps.map (fun q => concatKeys q.1))) := by
+  change keyMin? (List.map ((fun m => pre ++ m) ∘ (fun q => concatKeys q.1)) ps) = _
+  rw [← List.map_map]
+  exact keyMin?_map_append_same_left pre _
+
+/-- **可执行 `searchBest`**：逐层 incumbent 深度优先搜索。叶子返回 `finish s`；
+内部节点对每个候选先递归，再把本层分支键 `c.1` 拼到子搜索最小键前，用
+`foldBest` 只保留严格更小的 incumbent。这正是 Rust `search` 的
+`best` / `best_key` 更新骨架（尚未含两条早退、`seen` 去重与 `stats`）。 -/
+def searchBest {σ : Type} (step : σ → List (List Int × σ)) (finish : σ → List Int) :
+    Nat → σ → Option (List Int × σ)
+  | 0, s => some (finish s, s)
+  | n + 1, s =>
+      foldBest ((step s).filterMap (fun c =>
+        (searchBest step finish n c.2).map (fun b => (c.1 ++ b.1, b.2))))
+
+/-- **`searchBest` 的键正确性**：逐层 incumbent 搜索返回的键，就是全部状态路径
+整键表的最小值。证明对深度归纳；`keyMin?_flatMap_eq_filterMap` 把整棵子树的
+最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?`
+外。 -/
+theorem searchBest_key_eq_keyMin {σ : Type} (step : σ → List (List Int × σ))
+    (finish : σ → List Int) (n : Nat) (s : σ) :
+    (searchBest step finish n s).map (fun q => q.1) =
+      keyMin? ((statePathsFrom step finish n s).map (fun q => concatKeys q.1)) := by
+  induction n generalizing s with
+  | zero =>
+      simp [searchBest, statePathsFrom, keyMin?, concatKeys]
+  | succ n ih =>
+      simp only [searchBest, foldBest_key_eq_keyMin, List.map_filterMap,
+        Option.map_map, Function.comp_def, statePathsFrom,
+        List.map_flatMap, List.map_map, concatKeys,
+        keyMin?_flatMap_eq_filterMap, keyMin?_map_prepend_concat,
+        ← ih]
+
+/-- **单层 incumbent 搜索 = 带层下界剪枝的 `visit`**：把同一层候选键表铺成
+`ofKeys` 右倾树，层下界 `lb` 保证 `visit` 的早退不会错过更小键；从空 incumbent
+出发，`visit` 返回的正是 `keyMin?`。 -/
+theorem visit_ofKeys_eq_keyMin {lb k : List Int} {ks : List (List Int)}
+    (h : IsLayerLowerBound (k :: ks) lb) :
+    visit (ofKeys lb k ks) none = keyMin? (k :: ks) := by
+  have hs : Sound (ofKeys lb k ks) := sound_ofKeys h
+  have hb := visit_sound (ofKeys lb k ks) none [] (by simp [BestSound]) hs
+  have hleaves : leaves (ofKeys lb k ks) = k :: ks := leaves_ofKeys lb k ks
+  cases hvis : visit (ofKeys lb k ks) none with
+  | none =>
+      simp [BestSound, hleaves, hvis] at hb
+  | some b =>
+      have hsound : BestSound (some b) (k :: ks) := by
+        simpa [BestSound, hleaves, hvis] using hb
+      rcases hsound with ⟨hmem, hlb⟩
+      have hmin := keyMin?_eq_some_of_mem_isLowerBound hmem hlb
+      simp [hmin]
+
+/-- 单层 incumbent 折叠选出的键，等于带层下界剪枝的 `visit` 的返回值。 -/
+theorem foldBest_key_eq_visit_ofKeys {σ : Type} (b : List Int × σ)
+    (rest : List (List Int × σ)) (lb : List Int)
+    (h : IsLayerLowerBound (b.1 :: rest.map (fun q => q.1)) lb) :
+    (foldBest (b :: rest)).map (fun q => q.1) =
+      visit (ofKeys lb b.1 (rest.map (fun q => q.1))) none := by
+  rw [foldBest_key_eq_keyMin]
+  exact (visit_ofKeys_eq_keyMin h).symm
+
+/-- **`searchBest` 落到真实 `normalizeNet` 输出**：在栈形输入上，逐层 incumbent
+搜索的键等于 `normalizeNet` 后 first-min 选中网的 `netKey`。这把可执行搜索键与
+规范化、zipper first-min 选网接在同一条结论上；仍未证搜索返回的具体状态与
+first-min 状态相等。 -/
+theorem searchBest_normalizeNet_key_eq_selected (L : List Layer)
+    (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      (searchBest layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)).map
+          (fun r => r.1) = some (netKey (q.2.1 ++ q.2.2)) := by
+  obtain ⟨q, hsel, hkey, _hskel, _hlen⟩ :=
+    normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min L hL hstack
+  refine ⟨q, hsel, ?_⟩
+  rw [searchBest_key_eq_keyMin]
+  exact hkey.symm
 
 end BestSearch
 end GaugeSearch

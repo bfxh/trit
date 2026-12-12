@@ -1394,10 +1394,11 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `normalizeNet_zipper_chooseFirstMin_skeleton_min` 再落到真实 `normalizeNet`
 输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` 把整网键最小性
 与骨架键最小性落在同一个 first-min 状态上，并保留整网长度等于归一化层数。
-该段为存在性/覆盖性结论，允许依赖 `Classical.choice`。仍未闭合的是完整
-`searchBest` 状态机：层递归、`PrefixOf` 两条剪枝、`seen` 去重与
-`stats` / 预算截断还没有合成同一个可执行递归。候选两两不同性不是必要前提；
-Rust `choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
+该段为存在性/覆盖性结论，允许依赖 `Classical.choice`。逐层递归的 `searchBest`
+与键正确性已由 `WSPCanonicalBestSearch` 补上；仍未闭合的是搜索返回的具体状态
+与 first-min 状态相等、`PrefixOf` 两条剪枝、`seen` 去重与 `stats` / 预算截断
+合成同一可执行递归。候选两两不同性不是必要前提；Rust
+`choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
 `WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
 但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；
@@ -1431,9 +1432,21 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 保留 incumbent；`foldBest` 用 `foldr` 让较早分支在并列时胜出；
 `chooseFirstMinState?_singleton_cons` 把 `chooseFirstMinState?` 在单键路径表上
 的一次选择写成 `mergeBest`，`foldBest_eq_chooseFirstMin` 证整个折叠等于
-`chooseFirstMinState?` 在单键路径表上的结果。边界：这是 incumbent 合并内核，
-不是完整 `searchBest`；层递归、`PrefixOf` 两条剪枝、`seen` 去重与
-`stats` / 预算截断仍未接到同一函数上。
+`chooseFirstMinState?` 在单键路径表上的结果；`foldBest_key_eq_keyMin` /
+`foldBest_key_lowerBound` / `foldBest_mem` 把折叠结果的键接到 `keyMin?`。
+在这一内核上定义 `searchBest`：叶子返回 `finish s`，内部节点对每个候选递归后
+把本层分支键拼到子搜索最小键前，再用 `foldBest` 合并；
+`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外，
+`keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，
+`searchBest_key_eq_keyMin` 归纳证明 `searchBest` 的键等于全部 `statePathsFrom`
+整键表的最小值。单层版本 `foldBest_key_eq_visit_ofKeys` /
+`visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；
+`searchBest_normalizeNet_key_eq_selected` 再把 `searchBest` 键落到真实
+`normalizeNet` 后 first-min 选中网的 `netKey`。边界：只证**键**，搜索返回的
+具体状态与 first-min 状态相等尚未证；`PrefixOf` 前缀剪枝、`seen` 去重与
+`stats` / 预算截断仍未嵌进同一递归。`searchBest_key_eq_keyMin` 公理面为
+`[propext, Quot.sound]`；`searchBest_normalizeNet_key_eq_selected` 因引用规范化
+存在性结论带 `Classical.choice`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为
