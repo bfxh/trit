@@ -341,7 +341,8 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `minBranches_best` 证本步非空时至少留下一个最小分支，且本步没有分支的层键严格
 小于它。具体层表实例 `layerBranches` 把分支键取成
 `layerKey (candidateLayer l i)`，子状态取成
-`candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+`candidateNextLayer L1 l i :: post`（丢掉已完成的当前层，对齐 Rust
+`search(layer+1)`）；`layerBranches_child_length` 证每步层数减一；
 `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
 `layerBranches_uniform_of_shape` 在层形状合法时证各分支键等长。
 `Live` / `live_paths` / `live_layerPathsFrom` 证每步都有分支时两条路径表不会被剪空；
