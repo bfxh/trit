@@ -1,0 +1,26 @@
+[
+ {
+  "name": "gemm: 线程行块基点算错",
+  "file": "crates/trit-gemm/src/kernel.rs",
+  "old": "            let row0 = chunk * rows_per;",
+  "new": "            let row0 = chunk;",
+  "pkg": "trit-gemm",
+  "filter": "threads_do_not_change_results"
+ },
+ {
+  "name": "gemm: B 的列主序索引按行主序取",
+  "file": "crates/trit-gemm/src/pack.rs",
+  "old": "            let value = values[row * cols + col];\n            check_value(value)?;\n            packed.set_bit(col * words + row / 64, (row % 64) as u64, value);",
+  "new": "            let value = values[col * rows + row];\n            check_value(value)?;\n            packed.set_bit(col * words + row / 64, (row % 64) as u64, value);",
+  "pkg": "trit-gemm",
+  "filter": "bit_parallel_matches_naive"
+ },
+ {
+  "name": "gemm: 0 被当成 +1 打进 pos 导轨",
+  "file": "crates/trit-gemm/src/pack.rs",
+  "old": "        let mask = 1u64 << bit;\n        if value > 0 {",
+  "new": "        let mask = 1u64 << bit;\n        if value >= 0 {",
+  "pkg": "trit-gemm",
+  "filter": "bit_parallel_matches_naive"
+ }
+]

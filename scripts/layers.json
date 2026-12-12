@@ -40,6 +40,7 @@
     "trit-capacity": "algo",
     "trit-splat": "algo",
     "trit-tensor": "algo",
+    "trit-gemm": "algo",
     "trit-learn": "learn",
     "trit-wspace": "learn",
     "trit-train": "learn",

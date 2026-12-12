@@ -3367,6 +3367,22 @@
       "lines": 263
     },
     {
+      "file": "crates/trit-gemm/src/kernel.rs",
+      "lines": 198
+    },
+    {
+      "file": "crates/trit-gemm/src/lib.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-gemm/src/main.rs",
+      "lines": 138
+    },
+    {
+      "file": "crates/trit-gemm/src/pack.rs",
+      "lines": 209
+    },
+    {
       "file": "crates/trit-gpu/benches/sample.rs",
       "lines": 188
     },
@@ -8632,7 +8648,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/undo.rs",
-      "lines": 56
+      "lines": 53
     },
     {
       "file": "crates/trit-wspace/src/error.rs",
