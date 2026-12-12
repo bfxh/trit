@@ -2,8 +2,8 @@
 
 use crate::net::Net;
 
-use super::ops::Undo;
 use super::Journal;
+use super::ops::Undo;
 
 /// 逆序播放撤销记录。
 pub(crate) fn run(journal: Journal, net: &mut Net) {
