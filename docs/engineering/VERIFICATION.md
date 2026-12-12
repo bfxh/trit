@@ -241,6 +241,16 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   过度声称会被拒，保守方向放行。反证：单模界 `8→9` ⇒ Rust「integer_bound 与重算的界
   不一致」；`strength` 从 `integer` 改 `modn` ⇒ 「strength 与 integer_bound 不一致」；
   多模界 `16→99` ⇒ Rust「不一致」、Lean「integer_bound=99 不小于 35」；
+- `lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表：`compileFrom` 以**绝对下标**
+  产出追加表与根下标，`run` 按同一套 `IrCert.Node` / `IrCert.evalOp` 求值，`compileFrom_correct`
+  证根节点的值恒等于 `evalExpr`（对任意代数、任意赋值、任意已有前缀），`compile_correct` 是
+  从空表起步的特例。这条定理压的是「编译不改语义」，与 `IrCert.lean` 的「两套实现算得一样」
+  互补。反证：把 `bin` 的根下标改成 `ra` ⇒ 主定理在 `nth?` 主元处证不出。
+- `lean/TritFormal/IrFold.lean` 在编译前先折常量：`fold alg` 自底向上把「孩子全为常量」的
+  节点折成常量，二元算子按传入代数取真值表（k3、l3、b3 不同表，不能共用一套）；`evalExpr_fold`
+  证折叠不改语义，`compile_fold_correct` 证折叠后再编译仍与原表达式同值。`enc` 与 `code` 互逆
+  把真值落回 `const` 的 `0/1/2` 编码。反证：把 `bin` 的两个孩子交换 ⇒ helper 引理全过，
+  主定理 `bin` 分支证不出。
 - 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
   `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
   把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
@@ -257,7 +267,12 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
 
-交叉相乘的判据：语句含除法时，两侧分母的模展开须是非零常数，模数须是素数。实测 `1/(x+1)=1/(x+1)` 模 5 退出码 1，报文「左侧分母不是非零常数，交叉相乘在分母取零处失效」；`1/2=1/2` 模 6 退出码 1，报文「交叉相乘只在模素数下等价；6 不是素数」；`1/2*(x+y)^2 = 1/2*(x^2+2xy+y^2)` 模 5 退出码 0，报文「复核通过：Z/5Z 模展开，完整表 3 项」。
+交叉相乘的判据：语句含除法时，两侧分母的模展开须是**非零多项式**（零点落在定义域外，
+`a/b = c/d` 比的是 `F_p(x)` 上的有理函数恒等），模数须是素数。实测 `1/(x+1)=1/(x+1)` 模 5
+退出码 0（非常数分母照旧过）；`1/2=1/2` 模 6 退出码 1，报文「交叉相乘只在模素数下等价；
+6 不是素数」；分母恒为零的证书（生成侧不产 `1/(x-x)`，拿正常证书改语句造一份）复核退出码 1，
+报文「左侧分母在模 5 下恒为零，证书没有意义，拒复核」；
+`1/2*(x+y)^2 = 1/2*(x^2+2xy+y^2)` 模 5 退出码 0，报文「复核通过：Z/5Z 模展开，完整表 3 项」。
 
 ## 6. 路线图
 
@@ -271,8 +286,13 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
    与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
    `#print axioms` 公理审计是下一轮。
-5. **M3.6（下一步）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）、
-   CSE / 常量折叠保语义；把 IR 这段从“代码级枚举”升级成定理。
+5. **M3.6（进行中）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）第一刀已
+   落地——`lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表（`compileFrom`，
+   根下标取绝对下标），`compileFrom_correct` 证根节点值恒等于 `evalExpr`；结构引理
+   `run_length` / `run_append` / `getD_append_singleton` / `getD_append_of_lt` / `nth?_getD_eq` /
+   `getD_run_mono` / `compileFrom_bounds` 同文件。第二刀 `IrFold.lean` 证常量折叠保语义
+   （`evalExpr_fold`、`compile_fold_correct`）。反证：`bin` 根下标改成 `ra` ⇒ 主定理证不出；
+   交换 `bin` 孩子 ⇒ 折叠主定理证不出。剩余：CSE 保语义。
 6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
    报告与门禁。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
@@ -292,3 +312,4 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
 （AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
 可用 `popcount` 的位级定义 + 后端间差分覆盖。
+
