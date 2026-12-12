@@ -1,4 +1,4 @@
-//! 交叉相乘的前置判定：语句含除法时，分母必须是模 `p` 下处处非零的常数，
+//! 交叉相乘的前置判定：语句含除法时，分母的模展开必须是非零多项式（零点在定义域外），
 //! 且 `p` 必须是素数——否则 `a * d ≡ c * b` 不再承载 `a / b = c / d`。
 
 use anyhow::{Result, bail};
@@ -7,7 +7,7 @@ use trit_mdd::expand;
 use super::super::super::super::PExpr;
 use super::super::super::ast::to_expr;
 
-/// 语句含除法时，分母必须是模 `p` 下处处非零的常数，且 `p` 必须是素数——
+/// 语句含除法时，分母的模展开必须是非零多项式，且 `p` 必须是素数——
 /// 否则 `a*d ≡ c*b` 不再承载 `a/b = c/d`。
 pub(super) fn guard(lhs_den: &PExpr, rhs_den: &PExpr, modulus: u64) -> Result<()> {
     if is_one(lhs_den) && is_one(rhs_den) {
