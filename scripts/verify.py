@@ -60,6 +60,9 @@ Z3_BASE = "https://github.com/Z3Prover/z3/releases/download/z3-4.16.0"
 # Kani harness：`crates/trit-core/kani/proofs.rs` 里逐条 `#[kani::proof]`。
 KANI_HARNESSES = ("not_involution", "and_commutes", "de_morgan")
 
+# proptest：`crates/trit-core/tests/proptest_algebra.rs` 的三个模块名，也是测试过滤词。
+PROPTEST_TARGETS = ("kleene", "lukasiewicz", "bochvar")
+
 
 def host_os() -> str:
     system = platform.system().lower()
@@ -343,9 +346,57 @@ def run_kani(report: dict[str, object], env: dict[str, str], args: argparse.Name
             return
 
 
+def test_passed(output: str) -> int | None:
+    """从 cargo test 的 `test result: ok. N passed` 里取条数。"""
+    marker = "test result: ok. "
+    for line in output.splitlines():
+        if marker in line:
+            try:
+                return int(line.split(marker, 1)[1].split(" passed", 1)[0])
+            except ValueError:
+                return None
+    return None
+
+
+def run_proptest(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
+    """按三个代数模块跑 `tests/proptest_algebra.rs`，每个模块一条报告。"""
+    cargo = find_tool("cargo")
+    # Verus 的 Windows release 要 MSVC；本机开发默认是 GNU 工具链（无 VS 时 MSVC 不能链接）。
+    # proptest 不碰 Verus，Windows 上改用已装的 GNU 工具链，别把 MSVC 的缺链接器带进来。
+    if host_os() == "windows":
+        env = dict(env)
+        env["RUSTUP_TOOLCHAIN"] = "1.100.0-x86_64-pc-windows-gnu"
+    for target in PROPTEST_TARGETS:
+        started = time.monotonic()
+        result = run(
+            [cargo, "test", "-p", "trit-core", "--test", "proptest_algebra", target],
+            env,
+            ROOT,
+        )
+        output = result.stdout + result.stderr
+        if not args.json:
+            sys.stdout.write(output)
+        passed = test_passed(output)
+        ok = result.returncode == 0 and passed is not None and passed > 0
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                f"proptest.{target}",
+                "proptest",
+                True,
+                "pass" if ok else "fail",
+                time.monotonic() - started,
+                summary=find_line(output, "test result:") or last_line(output),
+                reason="" if ok else last_line(output),
+                metrics={"tests": passed or 0},
+            )
+        )
+        if not ok:
+            return
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="统一验证入口（M4：schema v1 报告；引擎 Verus / Kani）"
+        description="统一验证入口（M4：schema v1 报告；引擎 Verus / Kani / proptest）"
     )
     parser.add_argument("--install", action="store_true", help="下载并校验 Verus / Z3")
     parser.add_argument("--json", action="store_true", help="把报告打到 stdout")
@@ -355,8 +406,8 @@ def main() -> int:
     )
     parser.add_argument(
         "--engine",
-        choices=["verus", "kani", "all"],
-        help="跑哪类引擎（verus / kani / all；默认 verus）",
+        choices=["verus", "kani", "proptest", "all"],
+        help="跑哪类引擎（verus / kani / proptest / all；默认 verus）",
     )
     args = parser.parse_args()
     if args.only and args.engine:
@@ -379,8 +430,12 @@ def main() -> int:
     steps = {"sync", "proofs", "bridge"}
     want_verus = args.engine in (None, "verus", "all")
     want_kani = args.engine in ("kani", "all")
+    want_proptest = args.engine in ("proptest", "all")
     if not want_verus:
-        run_kani(report, env, args)
+        if want_kani:
+            run_kani(report, env, args)
+        if want_proptest:
+            run_proptest(report, env, args)
         return emit(report, args)
     if args.only == "sync":
         steps = {"sync"}
@@ -475,6 +530,8 @@ def main() -> int:
 
     if want_kani:
         run_kani(report, env, args)
+    if want_proptest:
+        run_proptest(report, env, args)
 
     return emit(report, args)
 
