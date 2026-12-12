@@ -23,6 +23,7 @@
 | WSP-ISSUE-0004 | `scanned` 初值 | `searchBestStatsCost` 与 `searchBestStats` 整记录不相等 | 前者扫描初值是 `(all s).length`，后者是 `(kept s).length` | 只证 `best` 投影相等，不证整记录相等 | resolved |
 | WSP-ISSUE-0005 | `normalize` 最小键 | `normalize` 前后最小键相同是假命题 | 单层反例 `normalizeNet_single_layer_searchMin_ne` | 不再作为目标；改用选中状态 / 选中网对齐 | resolved |
 | WSP-ISSUE-0006 | 运行环境 | Bash 工具在 Windows 主机被禁用，仓库只在客户端 | 切到 `vm` 或直接调 Bash | 固定在 Windows 客户端用 PowerShell 7；切换环境后先确认仓库存在 | mitigated |
+| WSP-ISSUE-0007 | `SearchStats` 计数填值 | 给 `mkStats` 填真实 `filtered` / `deduped` 后，预算搜索证明里的统计 witness 仍按五字段字面量构造，出现 12+ 处 type mismatch | `searchBestStatsCost` / `searchBestCost` 计数非零，而 `refine` witness 默认计数为 0 | 先保留字段但计数为零；下一步把 witness 迁到带计数的 `mkStats`，或为 `addStats` 建计数投影引理后再填值 | open |
 
 ## 已知防范清单
 
