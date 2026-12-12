@@ -1065,7 +1065,9 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `layerPathsFrom_subset_paths` 证过滤路径仍是完整路径；`minBranches_best` 证本步
 非空时至少留下一个最小分支，且本步没有分支的层键严格小于它。具体实例
 `layerBranches` 的分支键是 `layerKey (candidateLayer l i)`，子状态是
-`candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+`candidateNextLayer L1 l i :: post`（丢掉已完成的当前层）；
+`layerBranches_child_length` 证每步层数减一，因此递归与 Rust `search(layer+1)`
+的逐层推进一致；
 `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
 `layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。`Live` / `live_paths` /
 `live_layerPathsFrom` 证每步有分支时路径表不空；`exists_layerPath_not_lt` 证任一条
@@ -1335,11 +1337,11 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到
 `(normalizeNet L).layers`。四条主定理的公理面均为 `[propext, Quot.sound]`，
 无 `Classical.choice`。边界：这不是“`normalize` 前后搜索最小键相同”，也不是
-“`canonicalize` 选中的网就是最小网”；并且 `layerBranches` 的子状态保留
-`candidateLayer l i`，`n > 1` 时下一轮会把已完成层再次当 current 处理，与 Rust
-`search(layer+1)` 只处理下一层的递归不一致。该点尚未用 Lean 反例机器验证，也
-尚未修正；在修正或显式限制 `n = 1` 前，不能把 `n > 1` 的 `layerBranches_min_eq`
-直接解释成 Rust 逐层搜索。
+“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已完成
+当前层（`candidateNextLayer L1 l i :: post`），`layerBranches_child_length` 证
+每步层数减一，因此 `n > 1` 的递归与 Rust `search(layer+1)` 对齐，不会再重复
+处理已完成层。仍未闭合的是 `normalize` 前后最小键相同、以及从键路径恢复选中
+`Net`；后者需要状态路径模型或 argmin 选择模型。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
 仍不在模型内。

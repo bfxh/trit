@@ -346,7 +346,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPCanonicalLayerSearch | `exists_layerPaths_global_min` ★ / `layerPaths_mem_global_min` / `layerPaths_pathArgmin` / `keysAtMin_min` | **逐层 argmin 过滤的可执行枚举**：`keysAtMin` 先用 `keyMin?` 算最小值，再保留全部并列最小候选；`allPaths` 是每层任取一个候选的全部完整路径，`layerPaths` 是每层只从 `keysAtMin` 取候选的全部完整路径；`keysAtMin_subset` / `keysAtMin_min` 证保留候选属于本层且本层没有更小键；`layerPaths_pathArgmin` 证每条保留路径逐层都是 argmin；`layerPaths_mem_global_min` 证它不被 `allPaths` 中任何完整路径严格击败；`exists_layerPaths` / `exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且全局最小的路径 | Rust `search` 每层调用 `choices_at_min_layer_key` 后只递归 `kept` 候选；`levels` 仍是抽象逐层候选键表，下一层候选随上一层选择变化、`Net`/`dedup`/`stats` 与累计预算未进入模型 |
 | WSPCanonicalStateSearch | `layerBranches_exists_global_min` ★ / `exists_layerPath_global_min` / `live_layerBranches` / `exists_layerPath_not_lt` | **状态依赖分支与全局最小**：`pathsFrom step finish n s` 从状态 `s` 出发按 `step` 任选分支走 `n` 步；`minBranches step s` 只保留本步最小层键的分支；`layerPathsFrom` 每步只走 `minBranches`；`Live` / `live_paths` / `live_layerPathsFrom` 证每步有分支时路径表不空；`exists_layerPath_not_lt` 证任一条完整路径都被某条保留路径严格更小或不被它更大；`exists_layerPath_global_min` 在形状不变量保住分支、且不变量状态的分支键等长时证保留子树中存在全局最小路径。`LayerShaped` / `StateShaped` 写成不变量，`candidateLayer_shaped` / `candidateNextLayer_shaped` / `live_layerBranches` 把它推到真实层栈，`layerBranches_exists_global_min` 给出实例；`keyMin?_layerPaths_eq_keyMin?_paths` / `layerBranches_min_eq` 证过滤搜索的最小键等于全路径最小键；`KeyLt.trichotomy_total` 提供无长度前提的三分；`removePair` / `dedupBranches` 按 `(分支键, 子状态键)` 保留第一次出现，`exists_mem_dedupBranches` 证被去掉的分支都有同键保留分支，`keyMin?_dedupPaths_eq_layerPaths` 在同余前提 `hcong` 下证去重不改变最小键，`live_dedupPathsFrom` 证去重不剪空，`dedupBranches_pairs_nodup` / `mem_pair_dedupBranches` 证去重后的 pair 表无重复且成员集合不变，`dedupBranches_idem` 证去重幂等，`filtered_add_deduped_add_kept` 证单节点 `扫描 = 过滤 + 去重 + 展开`，`scannedTotal_eq_sum` 把同一守恒抬到整棵过滤搜索树，`keyCostTree` / `walk_keyCostTree_contract` 把扫描预算接进 `BudgetPair.walk` 并证成功条件恰是预算覆盖 `scannedTotal`，`walk_keyCostTree_none_iff` 证预算不足恰好返回 `none`，`keys_keyCostTree` / `walk_keyCostTree_min` / `exists_walk_keyCostTree_min` 证有界返回的键表与最小键，`keyMin?_dedupPaths_eq_layerPaths_of_injective(_inv)` 用 `key` 单射消掉 `hcong` | `net_key` 去重的单射性与端到端预算最小键见 `WSPCanonicalNetKey`；`stats` 只覆盖到累计计数与扫描代价，未与真实 `Net` 控制流合成同一状态机 |
 | WSPCanonicalNetKey | `netKey_inj_of_state_shaped` ★ / `layerBranches_dedup_min_eq` ★ / `layerBranches_walk_min_all` ★ / `layerFullPaths_lt_iff` | **`net_key` 单射 + 去重/预算端到端**：`weightKey_inj_aux` / `map_toInt_inj` 证行主序权重键在等宽行上单射，`layerKey_inj_of_shaped` 证形状合法的两层 `layerKey` 相等则 `rows`/`cols`/`w`/`b` 相等，`scaleKeys_inj` 证 scale 分子/分母编码单射，`fullLayerKey_inj_of_shaped` 证完整层键相等即整层相等，`netKey_inj_of_state_shaped` 证形状合法层栈上 `netKey` 相等即层栈相等；`layerBranches_dedup_min_eq` 据此让 `net_key` 去重不改变过滤搜索最小键，`layerBranches_walk_min` / `layerBranches_walk_min_all` 证有界 `walk` 返回的最小键等于过滤搜索、乃至全候选 `pathsFrom` 的最小键；`concatKeys_map_append_tail_lt_iff` / `netKey_lt_iff_skeleton_lt_of_uniform` 把整网键与骨架键的序对齐，`layerBranches_path_blocks_lt_iff` 消掉真实路径的逐位等长前提；`fullPathsFrom` / `layerFullBranches` / `layerFinishFull` 建携带 `(骨架, scale 尾)` 的路径模型，`concatKeys_map_pair_append_lt_iff` / `layerFullPaths_lt_iff` 证逐位尾相等时完整键序 = 骨架序 | Rust `net_key` 的全字段序列化；Lean `Layer` 没有 `bias_f32` / `resid`，`netKey` 覆盖 `rows`/`cols`/权重/偏置/`s`，f32 `bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型与 Rust 测试锚定；逐位尾相等仍需“每层 scale 全相同”的不变量来证 |
-| WSPCanonicalNormalizeSearch | `normalizeLayers_stateShaped` ★ / `normalizeLayers_length` / `normalizeLayers_layerBranches_min_eq` ★ / `normalizeNet_layerBranches_min_eq` ★ | **归一化后的栈仍可搜索，且过滤搜索最小键不变**：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化保 `LayerShaped`，`normalizeLayersStateful_stateShaped` 归纳到整栈，`normalizeLayers_stateShaped` 给出 `StateShaped (normalizeLayers L)`；`normalizeLayers_length` 证归一化不改变层数；`normalizeLayers_layerBranches_min_eq` 把 `layerBranches_min_eq` 实例化到 `normalizeLayers L`，`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到 `(normalizeNet L).layers` | 这是“规范化输出可接搜索”的形状/最小键桥，不是“规范化前后搜索最小键相同”；`layerBranches` 子状态仍保留已完成层，`n > 1` 时与 Rust 逐层 `search` 的对应关系尚未证明，见 §6.5.28 边界 |
+| WSPCanonicalNormalizeSearch | `normalizeLayers_stateShaped` ★ / `normalizeLayers_length` / `normalizeLayers_layerBranches_min_eq` ★ / `normalizeNet_layerBranches_min_eq` ★ | **归一化后的栈仍可搜索，且过滤搜索最小键不变**：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化保 `LayerShaped`，`normalizeLayersStateful_stateShaped` 归纳到整栈，`normalizeLayers_stateShaped` 给出 `StateShaped (normalizeLayers L)`；`normalizeLayers_length` 证归一化不改变层数；`normalizeLayers_layerBranches_min_eq` 把 `layerBranches_min_eq` 实例化到 `normalizeLayers L`，`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到 `(normalizeNet L).layers` | 这是“规范化输出可接搜索”的形状/最小键桥，不是“规范化前后搜索最小键相同”；`layerBranches` 子状态已丢掉已完成层，逐层递归与 Rust `search(layer+1)` 对齐；从键路径恢复选中 `Net` 仍需状态路径模型 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -1550,7 +1550,8 @@ f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有�
 - `minBranches_best`：本步非空时至少留下一个分支，且本步没有分支的层键严格小于
   它；
 - `layerBranches`：真实层表状态的分支，键是 `layerKey (candidateLayer l i)`，
-  子状态是 `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+  子状态是 `candidateNextLayer L1 l i :: post`（丢掉已完成的当前层，对应
+  Rust `search(layer+1)`）；`layerBranches_child_length` 证每步层数减一；
 - `layerBranches_keys`：分键表恰是 `candidateKeys l`；
 - `layerBranches_uniform_of_shape`：本层形状合法时各分支键等长；
 - `Live` / `live_paths` / `live_layerPathsFrom`：每步都有分支时两条路径表不会被
@@ -2015,12 +2016,13 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 
 边界：这组定理证明“归一化输出仍满足搜索所需形状，且在该输出上过滤搜索的
 最小键等于全路径最小键”，**不是**“`normalize` 前后搜索最小键相同”，也不是
-“`canonicalize` 选中的 `Net` 就是全局最小网”。更关键的是，`layerBranches` 的
-子状态目前保留 `candidateLayer l i`；若层数 `n > 1`，下一轮会把已完成的层再次
-当作 current 处理，与 Rust `search(layer+1)` 只处理下一层的递归不一致。这一点
-尚未用 Lean 反例机器验证，也尚未修正；在修正或显式限制 `n = 1` 之前，
-`layerBranches_min_eq` 的 `n > 1` 实例不能直接解释为 Rust 逐层搜索。主定理均为
-`[propext, Quot.sound]`，无 `Classical.choice`。
+“`canonicalize` 选中的 `Net` 就是全局最小网”。`layerBranches` 的子状态现已
+丢掉已完成的当前层（`candidateNextLayer L1 l i :: post`），
+`layerBranches_child_length` 证每步层数减一，所以 `n > 1` 的递归与 Rust
+`search(layer+1)` 的逐层推进一致，不再重复处理已完成层。仍未闭合的是：
+`normalize` 前后最小键相同、以及从键路径恢复选中 `Net`；后者需要状态路径
+模型或 argmin 选择模型。主定理均为 `[propext, Quot.sound]`，无
+`Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

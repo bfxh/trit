@@ -764,7 +764,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layerPathsFrom_subset_paths` 证过滤路径仍是完整路径；`minBranches_best` 证本步
   非空时至少留下一个最小分支，且本步没有分支的层键严格小于它。具体实例
   `layerBranches` 的分支键是 `layerKey (candidateLayer l i)`，子状态是
-  `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+  `candidateNextLayer L1 l i :: post`（丢掉已完成的当前层）；
+  `layerBranches_child_length` 证每步层数减一，递归对齐 Rust `search(layer+1)`；
   `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
   `layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。边界：这里只证
   单步 argmin 保留；`Live` / `live_paths` / `live_layerPathsFrom` 证每步有分支时
@@ -1036,9 +1037,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
   `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到
   `(normalizeNet L).layers`。边界：这不是“`normalize` 前后搜索最小键相同”，
-  也不是“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态保留
-  `candidateLayer l i`，`n > 1` 时会再次把已完成层当 current，与 Rust
-  `search(layer+1)` 只处理下一层不一致，尚未机器验证或修正。
+  也不是“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉
+  已完成的当前层（`candidateNextLayer L1 l i :: post`），
+  `layerBranches_child_length` 证每步层数减一，`n > 1` 的递归与 Rust
+  `search(layer+1)` 对齐，不再重复处理已完成层；仍未闭合的是 normalize 前后
+  最小键相同与从键路径恢复选中 `Net`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

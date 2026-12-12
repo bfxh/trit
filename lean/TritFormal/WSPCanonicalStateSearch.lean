@@ -14,7 +14,8 @@ trit-formal / WSPCanonicalStateSearch.lean
   分支的层键严格小于它；
 - `layerBranches`：把 `candidateKeys` 与 `candidateNextLayer` 接成真实层表状态
   转移：分支键是 `layerKey (candidateLayer l i)`，子状态是
-  `candidateLayer l i :: candidateNextLayer L1 l i :: post`；
+  `candidateNextLayer L1 l i :: post`，即丢掉已完成的当前层，下一步只处理下一层
+  （对齐 Rust `search(layer+1)`）；`layerBranches_child_length` 证每步层数减一；
 - `layerBranches_keys`：分支键表恰是 `candidateKeys l`；
 - `layerBranches_uniform_of_shape`：本层形状合法时，各分支键等长；
 - `Live` / `live_paths` / `live_layerPathsFrom`：每一步都有分支时，两条路径表都
@@ -1147,13 +1148,14 @@ end Generic
 
 /-! ## 具体层表状态：`candidateKeys` + `candidateNextLayer` -/
 
-/-- 真实层表状态的分支：当前层 `l` 的每个候选给出层键与子状态；子状态把目标层
-    换成 `candidateLayer`，下一层换成 `candidateNextLayer`。 -/
+/-- 真实层表状态的分支：当前层 `l` 的每个候选给出层键与子状态；子状态把
+    下一层换成 `candidateNextLayer`，并丢掉已完成的当前层。这样递归一步就
+    对应 Rust `search` 的 `layer + 1`，已完成层不会被再次变换。 -/
 def layerBranches : List Layer → List (List Int × List Layer)
   | l :: L1 :: post =>
       (List.range (candidateCount l)).map (fun i =>
         (layerKey (candidateLayer l i),
-         candidateLayer l i :: candidateNextLayer L1 l i :: post))
+         candidateNextLayer L1 l i :: post))
   | _ => []
 
 /-- 层的 scale 尾编码（与 `WSPCanonicalNetKey.scaleKeys` 同序）。 -/
@@ -1892,12 +1894,12 @@ theorem Net.forward_unitScale (n : Net) (x : List Trit) :
     ({ layers := n.layers.map unitScaleLayer } : Net).forward x = n.forward x :=
   forwardLayers_unitScale n.layers x
 
-/-- 携带骨架块与 scale 尾块的真实分支。 -/
+/-- 携带骨架块与 scale 尾块的真实分支。子状态同样丢掉已完成的当前层。 -/
 def layerFullBranches : List Layer → List ((List Int × List Int) × List Layer)
   | l :: L1 :: post =>
       (List.range (candidateCount l)).map (fun i =>
         ((layerKey (candidateLayer l i), layerTail (candidateLayer l i)),
-         candidateLayer l i :: candidateNextLayer L1 l i :: post))
+         candidateNextLayer L1 l i :: post))
   | _ => []
 
 /-- 层表状态的叶子：骨架键与 scale 尾。 -/
@@ -1960,9 +1962,9 @@ theorem Layer.applyColNegs_dims (idxs : List Nat) (l : Layer) :
       rw [Layer.applyColNegs_cons, ih]
       rfl
 
-/-- `layerBranches` 的每个子状态与原状态逐位同维度。 -/
-theorem layerBranches_child_dims {L : List Layer} {c : List Int × List Layer}
-    (hc : c ∈ layerBranches L) : StateDimsEq L c.2 := by
+/-- `layerBranches` 的每个子状态比原状态少一层：完成的当前层被丢掉。 -/
+theorem layerBranches_child_length {L : List Layer} {c : List Int × List Layer}
+    (hc : c ∈ layerBranches L) : c.2.length + 1 = L.length := by
   cases L with
   | nil => simp [layerBranches] at hc
   | cons l L' =>
@@ -1971,11 +1973,22 @@ theorem layerBranches_child_dims {L : List Layer} {c : List Int × List Layer}
       | cons L1 post =>
           simp only [layerBranches, List.mem_map] at hc
           obtain ⟨i, _hi, rfl⟩ := hc
-          change layerDims (candidateLayer l i) ::
-              layerDims (candidateNextLayer L1 l i) :: List.map layerDims post =
-            layerDims l :: layerDims L1 :: List.map layerDims post
-          rw [show layerDims (candidateLayer l i) = layerDims l from rfl,
-              show layerDims (candidateNextLayer L1 l i) = layerDims L1 from by
+          simp
+
+/-- `layerBranches` 的每个子状态与“丢掉已完成当前层”的原状态逐位同维度。 -/
+theorem layerBranches_child_dims {L : List Layer} {c : List Int × List Layer}
+    (hc : c ∈ layerBranches L) : StateDimsEq (L.drop 1) c.2 := by
+  cases L with
+  | nil => simp [layerBranches] at hc
+  | cons l L' =>
+      cases L' with
+      | nil => simp [layerBranches] at hc
+      | cons L1 post =>
+          simp only [layerBranches, List.mem_map] at hc
+          obtain ⟨i, _hi, rfl⟩ := hc
+          change layerDims (candidateNextLayer L1 l i) :: List.map layerDims post =
+            layerDims L1 :: List.map layerDims post
+          rw [show layerDims (candidateNextLayer L1 l i) = layerDims L1 from by
                 unfold candidateNextLayer
                 rw [Layer.applyColNegs_dims, Layer.applyColSwaps_dims]]
 
@@ -2059,11 +2072,10 @@ theorem layerFullBranches_child_uniform {L : List Layer} {q : Rat}
       | nil => simp [layerFullBranches] at hc
       | cons L1 post =>
           simp only [layerFullBranches, List.mem_map] at hc
-          obtain ⟨i, hi, rfl⟩ := hc
+          obtain ⟨i, _hi, rfl⟩ := hc
           intro x hx
           simp only [List.mem_cons] at hx
-          rcases hx with rfl | rfl | hx
-          · exact candidateLayer_uniform (List.mem_range.mp hi) (h l (by simp))
+          rcases hx with rfl | hx
           · exact candidateNextLayer_uniform (h L1 (by simp)) l i
           · exact h x (by simp [hx])
 
@@ -2217,13 +2229,15 @@ theorem layerFullPaths_tail_eq_of_dims_uniform {n : Nat} {q : Rat} :
                       have hcd : StateDimsEq c.2 d.2 := by
                         unfold StateDimsEq
                         have hc_eq : c.2.map layerDims =
-                            (l :: L1 :: post).map layerDims :=
+                            (L1 :: post).map layerDims :=
                           layerBranches_child_dims hcB
                         have hd_eq : d.2.map layerDims =
-                            (s :: S1 :: spost).map layerDims :=
+                            (S1 :: spost).map layerDims :=
                           layerBranches_child_dims hdB
-                        have hLS : (s :: S1 :: spost).map layerDims =
-                            (l :: L1 :: post).map layerDims := hd
+                        have hLS : (S1 :: spost).map layerDims =
+                            (L1 :: post).map layerDims := by
+                          show StateDimsEq (L1 :: post) (S1 :: spost)
+                          exact StateDimsEq.drop hd 1
                         exact hd_eq.trans (hLS.trans hc_eq.symm)
                       have hhead : layerDims l = layerDims s := by
                         have hhead' := congrArg List.head? hd
@@ -2624,12 +2638,11 @@ theorem layerBranches_shaped {l L1 : Layer} {post : List Layer}
     (hc : c ∈ layerBranches (l :: L1 :: post)) : StateShaped c.2 := by
   obtain ⟨k, s'⟩ := c
   simp only [layerBranches, List.mem_map] at hc
-  obtain ⟨i, hi, hceq⟩ := hc
+  obtain ⟨i, _hi, hceq⟩ := hc
   cases hceq
   intro x hx
   simp only [List.mem_cons] at hx
-  rcases hx with rfl | rfl | hx
-  · exact candidateLayer_shaped (List.mem_range.mp hi) (h l (by simp))
+  rcases hx with rfl | hx
   · exact candidateNextLayer_shaped (l := l) (L1 := L1) (i := i) (h L1 (by simp))
   · exact h x (by simp [hx])
 
@@ -2790,13 +2803,15 @@ theorem layerBranches_blockLengths_eq_of_dims {n : Nat} :
                       have hcd : StateDimsEq c.2 d.2 := by
                         unfold StateDimsEq
                         have hc_eq : c.2.map layerDims =
-                            (l :: L1 :: post).map layerDims :=
+                            (L1 :: post).map layerDims :=
                           layerBranches_child_dims hc
                         have hd_eq : d.2.map layerDims =
-                            (s :: S1 :: spost).map layerDims :=
+                            (S1 :: spost).map layerDims :=
                           layerBranches_child_dims hdmem
-                        have hLS : (s :: S1 :: spost).map layerDims =
-                            (l :: L1 :: post).map layerDims := hd
+                        have hLS : (S1 :: spost).map layerDims =
+                            (L1 :: post).map layerDims := by
+                          show StateDimsEq (L1 :: post) (S1 :: spost)
+                          exact StateDimsEq.drop hd 1
                         exact hd_eq.trans (hLS.trans hc_eq.symm)
                       have hhead : layerDims l = layerDims s := by
                         have hhead' := congrArg List.head? hd
@@ -2860,7 +2875,7 @@ theorem live_layerBranches : ∀ (n : Nat) (L : List Layer),
               cases hceq
               apply ih
               · have hpost : n ≤ post.length := by simpa using hlen
-                show n + 1 ≤ (candidateLayer l i :: candidateNextLayer L1 l i :: post).length
+                show n + 1 ≤ (candidateNextLayer L1 l i :: post).length
                 simp only [List.length_cons]
                 omega
               · exact layerBranches_shaped hshape (by
