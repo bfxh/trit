@@ -1327,6 +1327,19 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 覆盖 Rust 形状规则表。`Safe` 仍不是 Rust `GaugeRule::check` 的逐位等价；
 §6.5.27 的 `SafeChecked` 已把行列边界显式补上，但候选规则序列尚未整体切换。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+`WSPCanonicalNormalizeSearch` 把 §10.10 的 `layerBranches_min_eq` 接到真实
+`normalize` 输出：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped`
+证单步归一化保 `LayerShaped`，`normalizeLayers_stateShaped` 归纳到整栈，
+`normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
+给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
+`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到
+`(normalizeNet L).layers`。四条主定理的公理面均为 `[propext, Quot.sound]`，
+无 `Classical.choice`。边界：这不是“`normalize` 前后搜索最小键相同”，也不是
+“`canonicalize` 选中的网就是最小网”；并且 `layerBranches` 的子状态保留
+`candidateLayer l i`，`n > 1` 时下一轮会把已完成层再次当 current 处理，与 Rust
+`search(layer+1)` 只处理下一层的递归不一致。该点尚未用 Lean 反例机器验证，也
+尚未修正；在修正或显式限制 `n = 1` 前，不能把 `n > 1` 的 `layerBranches_min_eq`
+直接解释成 Rust 逐层搜索。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
 仍不在模型内。

@@ -1029,6 +1029,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   覆盖 Rust 形状规则表。`Safe` 仍不是 Rust
   `GaugeRule::check` 的逐位等价。这些定理仍只有
   `[propext, Quot.sound]`，无 `Classical.choice`；端到端 refinement 仍未证。
+  `WSPCanonicalNormalizeSearch` 把 `layerBranches_min_eq` 接到真实 `normalize`
+  输出：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化
+  保 `LayerShaped`，`normalizeLayers_stateShaped` 归纳到整栈，
+  `normalizeLayers_length` 证层数不变，`normalizeLayers_layerBranches_min_eq`
+  给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
+  `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到
+  `(normalizeNet L).layers`。边界：这不是“`normalize` 前后搜索最小键相同”，
+  也不是“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态保留
+  `candidateLayer l i`，`n > 1` 时会再次把已完成层当 current，与 Rust
+  `search(layer+1)` 只处理下一层不一致，尚未机器验证或修正。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
