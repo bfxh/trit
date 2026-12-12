@@ -1366,13 +1366,15 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `(normalizeNet L).layers`。新增的 `zipper_stateLayerPaths_min_eq` /
 `zipper_chooseFirstMin_stateLayerPaths_state_eq` 与路径投影均为
 `[propext, Quot.sound]`；键表桥接、skeleton 最小键传递依赖
-`Classical.choice`，属于证明级桥接。边界：这不是“`normalize` 前后搜索最小键相同”，也不是
+`Classical.choice`，属于证明级桥接。边界：`normalize` 前后搜索最小键相同已被
+`normalizeNet_single_layer_searchMin_ne` 否定，也不是
 “`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已完成
 当前层（`candidateNextLayer L1 l i :: post`），`layerBranches_child_length` 证
 每步层数减一，因此 `n > 1` 的递归与 Rust `search(layer+1)` 对齐，不会再重复
 处理已完成层。单层 kept 分支已由 `layerZipperKeptStep_eq_keptByMinKey` 逐分支
-对齐；仍未闭合的是把该对应沿递归树归纳成“逐层 kept 的递归搜索”与“全候选
-zipper”的 first-min 选中网相等，以及 `normalize` 前后最小键相同；选中 `Net` 的恢复已由
+对齐；逐层 kept 递归与全候选 zipper 的 first-min 选中状态已由
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 闭合；`normalize` 前后最小键相同
+已被 `normalizeNet_single_layer_searchMin_ne` 否定，不再作为目标；选中 `Net` 的恢复已由
 状态路径 / zipper 模型补上。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
 但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；

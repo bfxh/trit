@@ -2115,7 +2115,11 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq` ★：把上一条接到
   真实 `normalizeNet` 输出，均匀 scale 与形状由归一化定理自动提供；
   `normalizeNet_zipper_chooseFirstMin_filtered_fullNet` ★ 给出存在形式：过滤搜索
-  选中的状态，其整网完整键就是全候选 zipper 的最小键。
+  选中的状态，其整网完整键就是全候选 zipper 的最小键；
+- `normalizeNet_single_layer_fullKey_ne` / `normalizeNet_single_layer_searchMin_ne`
+  ★：负结果。`netKey` 包含 `scaleKeys`，`normalize` 把 scale 归一为 1；单层
+  `1×1`、`s = [2]` 的原始整网键与归一化整网键不同，搜索最小键也不同。因此
+  “`normalize` 前后原始层栈最小键相同”不是待证命题，应删除。
 
 公理面：`zipper_chooseFirstMin_fullNet`、`fullPaths_min_skeletonKey_eq_pathsFromMin`
 与 `layerZipperStep_keys_eq_range_map` 为 `[propext, Quot.sound]`；键表桥接
@@ -2127,8 +2131,9 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 在 `statePathsFrom` 的候选顺序下对应 Rust 的 first-min。单层 `kept` 过滤已由
 `layerZipperKeptStep_eq_keptByMinKey` 逐分支对齐，递归路径表也由
 `statePathsFrom_zipperKept_eq_stateLayerPaths` 对齐，first-min 选中状态已由
-`zipper_chooseFirstMin_stateLayerPaths_state_eq` 接上；仍未闭合的是
-`normalize` 前后原始层栈的最小键是否相同。
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 接上；`normalize` 前后原始层栈的
+最小键相同已被 `normalizeNet_single_layer_searchMin_ne` 否定，不再作为目标。
+仍未闭合的是选中网自身的骨架键等于过滤搜索最小键——需要逐层块长/键分解唯一性。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

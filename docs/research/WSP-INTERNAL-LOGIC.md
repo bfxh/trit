@@ -1069,8 +1069,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   已完成的当前层（`candidateNextLayer L1 l i :: post`），
   `layerBranches_child_length` 证每步层数减一，`n > 1` 的递归与 Rust
   `search(layer+1)` 对齐，不再重复处理已完成层；状态路径 / 完整网恢复由
-  `WSPCanonicalStatePath` 与 `WSPCanonicalNetZipper` 补上；仍未闭合的是 normalize
-  前后搜索最小键相同。
+  `WSPCanonicalStatePath` 与 `WSPCanonicalNetZipper` 补上；`normalize` 前后
+  搜索最小键相同已被单层反例 `normalizeNet_single_layer_searchMin_ne` 否定
+  （`netKey` 含 `scaleKeys`，归一化把 scale 变为 1），不再作为待证目标。
   `WSPCanonicalStatePath` 先补通用状态路径：`statePathsFrom` 与 `pathsFrom` 同构，
   叶子带回最终状态，`stateLayerPathsFrom` 只走 `minBranches`；两条 `_keys` 定理把
   状态路径投影回原键路径；`chooseMinState?` 按 `concatKeys` 选最小状态（相等保留

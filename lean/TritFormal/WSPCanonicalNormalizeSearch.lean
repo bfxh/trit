@@ -9,11 +9,19 @@ trit-formal / WSPCanonicalNormalizeSearch.lean
 - `normalizeLayers_length`：归一化不改变层数；
 - `normalizeLayers_layerBranches_min_eq`：在 `normalizeLayers L` 上，
   `layerPathsFrom` 的整键最小值等于 `pathsFrom` 的整键最小值；
-- `normalizeNet_layerBranches_min_eq`：把同一结论落到 `(normalizeNet L).layers`。
+- `normalizeNet_layerBranches_min_eq`：把同一结论落到 `(normalizeNet L).layers`；
+- `normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq`：归一化输出上，
+  过滤与全候选 zipper 的 first-min 选中状态相同；
+- `normalizeNet_zipper_chooseFirstMin_filtered_fullNet`：过滤选中网的完整键就是
+  全候选 zipper 的最小键；
+- `normalizeNet_single_layer_searchMin_ne`：负结果——`normalize` 前后原始层栈的
+  搜索最小键不相同（`netKey` 含 `scaleKeys`，归一化把 scale 变成 1；单层
+  `s = [2]` 即可反例）。
 
-边界：这里证的是“归一化后的栈仍满足搜索所需形状，且搜索最小键等价”。
-“归一化后的搜索最小键 = 原始栈的搜索最小键”以及“选中网 = 最小网”仍需要
-状态路径模型或 argmin 选择模型，不在本文件覆盖范围内。
+边界：这里证的是“归一化后的栈仍满足搜索所需形状、归一化输出上的过滤/全候选
+搜索等价，且 first-min 选中状态相同”。“选中网 = Rust `canonicalize` 实际返回的
+网”仍需要候选两两不同与 Rust 实现的逐行对拍，不在本文件覆盖范围内；
+“原始栈与归一化栈最小键相同”已被负结果否定，不应作为待证目标。
 -/
 
 import TritFormal.WSPGaugeRowSort
@@ -393,7 +401,43 @@ theorem normalizeNet_zipper_chooseFirstMin_filtered_fullNet
       · rw [hstate]
         exact hfull
 
-/-! ## 3. 归一化后的搜索最小键 -/
+/-! ## 3. 负结果：`normalize` 前后的最小键不相同 -/
+
+/-- 单层反例：`1×1`、权重 `+1`、偏置 `0`、scale `2`。 -/
+def nonUnitScaleLayer : Layer where
+  rows := 1
+  cols := 1
+  w := [[.True]]
+  b := [.Unknown]
+  s := [2]
+
+theorem nonUnitScaleLayer_shaped : LayerShaped nonUnitScaleLayer := by
+  simp [LayerShaped, nonUnitScaleLayer]
+
+/-- `normalize` 把 scale 归一为 1，`netKey` 包含 `scaleKeys`，因此单层反例的
+    原始键与归一化键不同。 -/
+theorem normalizeNet_single_layer_fullKey_ne :
+    netKey [nonUnitScaleLayer] ≠ netKey (normalizeNet [nonUnitScaleLayer]).layers := by
+  rw [normalizeNet_layers [nonUnitScaleLayer]
+    (by simpa [GaugeRuleSafe.StackShaped] using nonUnitScaleLayer_shaped)]
+  decide
+
+/-- **负结果**：`normalize` 前后的搜索最小键不相同。单层时搜索零步，最小键就是
+    整网键；`normalizeNet_single_layer_fullKey_ne` 给出反例。因此 `#10` 的边界
+    不是待证命题：只能比较归一化输出上的过滤/全候选搜索，不能要求原始层栈与
+    归一化层栈的最小键相等。 -/
+theorem normalizeNet_single_layer_searchMin_ne :
+    keyMin? ((statePathsFrom layerZipperStep layerZipperFinish 0
+      ([], [nonUnitScaleLayer])).map (fun r => concatKeys r.1))
+      ≠ keyMin? ((statePathsFrom layerZipperStep layerZipperFinish 0
+        ([], (normalizeNet [nonUnitScaleLayer]).layers)).map (fun r => concatKeys r.1)) := by
+  rw [normalizeNet_layers [nonUnitScaleLayer]
+    (by simpa [GaugeRuleSafe.StackShaped] using nonUnitScaleLayer_shaped)]
+  simp only [statePathsFrom, layerZipperFinish, List.map_cons, List.map_nil,
+    concatKeys, List.append_nil, keyMin?]
+  decide
+
+/-! ## 4. 归一化后的搜索最小键 -/
 
 theorem normalizeLayers_layerBranches_min_eq {n : Nat} {L : List Layer}
     (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
