@@ -2223,6 +2223,10 @@
       "lines": 295
     },
     {
+      "file": "crates/trit-core/tests/proptest_algebra.rs",
+      "lines": 67
+    },
+    {
       "file": "crates/trit-core/tests/structure.rs",
       "lines": 84
     },

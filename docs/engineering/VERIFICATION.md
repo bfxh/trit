@@ -63,7 +63,8 @@ python scripts/verify.py --json                 # 同上，打到 stdout
 python scripts/verify.py --only verify          # 只跑证明
 python scripts/verify.py --engine verus         # 只跑 Verus
 python scripts/verify.py --engine kani          # 只跑 Kani harness（Linux / macOS）
-python scripts/verify.py --engine all           # Verus + Kani
+python scripts/verify.py --engine proptest      # 只跑三套代数的 proptest
+python scripts/verify.py --engine all           # Verus + Kani + proptest
 python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红绿
 ```
 
@@ -93,8 +94,14 @@ artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也
 跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
 `verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
 会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。
-Kani job 暂不进 `.github/required-checks.txt`（提升 required 需同步 GitHub 分支保护，
-留到 M4.3 一件做，避免台账与服务端漂移）。
+Kani job 自 M4.3 起写进 `.github/required-checks.txt`，并由
+`python scripts/gitflow.py branch protect --apply` 同步到 GitHub 分支保护。
+
+`.github/workflows/proptest.yml`：ubuntu-latest 跑
+`scripts/verify.py --engine proptest --report proptest-report.json`，三条记录分别对应
+`kleene` / `lukasiewicz` / `bochvar` 六个定律，再由同一道
+`verify_report_gate.py --strict` 判红绿。proptest job 暂不进 required 清单，留到
+M4.4 与分支保护一起提。
 
 ## 4. 下游如何继承
 
@@ -334,7 +341,9 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    必须登记在 `.github/verify-skip-allow.txt`；M4.2 已接 Kani：
    `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
    `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
-   M4.3 接三套 proptest，Creusot 只做评估、不进必跑。
+   M4.3 已接 proptest：`crates/trit-core/tests/proptest_algebra.rs` 三个模块各六条定律，
+   `--engine proptest` 按模块写三条记录；Kani job 同步进 required 清单。Creusot 只做评估、
+   不进必跑。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
 ## 7. SIMD：口径拆分

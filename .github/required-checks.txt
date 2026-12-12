@@ -27,3 +27,4 @@ test surface (ratchet)
 merge forensics (self-test)
 alloc guard (limits enforcement)
 Lean proofs + Rust table alignment
+Kani proofs (trit-core)
