@@ -7,7 +7,7 @@ mod journal_net;
 #[path = "journal_render.rs"]
 mod journal_render;
 #[path = "journal_tile.rs"]
-mod journal_tile;
+pub(crate) mod journal_tile;
 #[path = "journal_tile_ops.rs"]
 mod journal_tile_ops;
 pub use journal_bridge::{Snap, render};

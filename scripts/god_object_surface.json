@@ -2262,6 +2262,7 @@
     "crates/trit-wspace/examples/evolution/metrics.rs::type::Metrics": 0,
     "crates/trit-wspace/examples/evolution/metrics.rs::type::Rng": 0,
     "crates/trit-wspace/examples/identity_lock/main.rs::type::Rng": 0,
+    "crates/trit-wspace/examples/lean_vectors/f32_journal.rs::type::Spec": 0,
     "crates/trit-wspace/examples/lean_vectors/journal_tile.rs::type::WEdit": 0,
     "crates/trit-wspace/examples/lean_vectors/model.rs::impl::LayerSpec": 2,
     "crates/trit-wspace/examples/lean_vectors/model.rs::type::LayerSpec": 4,

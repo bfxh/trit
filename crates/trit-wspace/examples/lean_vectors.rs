@@ -2,6 +2,8 @@
 //! 变成 Lean 能 `decide` 的向量。
 //! 四段：单编辑（`Case`）、补丁（`PatchCase`）、撤销（`JournalCase` / `NetJournalCase`）、前向（`NetCase`）。生成器按段拆在 `examples/lean_vectors/` 里，避免单文件越过模块预算。
 
+#[path = "lean_vectors/f32_journal.rs"]
+mod f32_journal;
 #[path = "lean_vectors/journal.rs"]
 mod journal;
 #[path = "lean_vectors/journal_cases.rs"]
@@ -32,10 +34,7 @@ fn main() {
     let mut out = scaffold::head();
     out.push_str(&single::render(&single_cases, &sign_rows));
     out.push_str(&patch::render(&patch_cases));
-    out.push_str(&journal::render(
-        &journal_cases,
-        &journal::nets(&net_l1, &net_l2),
-    ));
+    out.push_str(&f32_journal::render_all(&journal_cases, &net_l1, &net_l2));
     out.push_str(&net::render(&net::cases(&net_l1, &net_l2)));
     out.push_str(scaffold::tail());
     print!("{out}");

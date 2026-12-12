@@ -8348,7 +8348,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
-      "lines": 42
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/f32_journal.rs",
+      "lines": 174
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal.rs",
