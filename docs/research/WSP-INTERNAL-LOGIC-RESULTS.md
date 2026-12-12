@@ -1508,7 +1508,12 @@ first-min 具体状态相同。另加 sibling-local 接口
 `chooseFirstMinState?_dedupStatePaths_zipper_state_eq` 证去重与过滤 first-min 状态
 相同，`searchBest_state_eq_dedupStatePaths_zipper` 再把 `searchBest` 的具体状态接到
 `seen` 去重后的 first-min 状态；`searchBest_dedup_normalizeNet_state_eq_selected`
-进一步在栈形输入上把这条状态接到 `normalizeNet L` 的选中网。边界：保守版
+进一步在栈形输入上把这条状态接到 `normalizeNet L` 的选中网。预算侧新增
+`keys_keyCostTree_state`（`keyCostTree` 叶子键表与 `dedupStatePathsFrom` 拼接键表
+逐项对齐）、`walk_keyCostTree_state` / `walk_keyCostTree_state_firstMin`（`walk`
+成功键表的最小键落到 first-min 状态）、`walk_zipper_state_eq_searchBest`（该状态
+等于 `searchBest` 选中状态）与 `normalizeNet_walk_state_eq_selected`（落到
+`normalizeNet L` 选中网）。边界：保守版
 `best < pre` 可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
 `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
 结构；`searchCostTree` 已提供未剪枝树的逐节点早退；`WSPCanonicalFuelSearch` 的

@@ -333,6 +333,71 @@ theorem dedupStatePathsFrom_keys {σ : Type} (step : σ → List (List Int × σ
       exact map_cons_map_fst (σ := σ) c.1
         (dedupStatePathsFrom step key finish n c.2)
 
+/-- **带状态的代价树**：`keyCostTree` 的叶子键表逐项等于
+    `dedupStatePathsFrom` 的拼接键表（统一前拼 `pre`）。这把预算树从“只存键”
+    提升到“键表顺序与带状态路径表一致”，从而可以由 `walk` 返回的键定位到
+    具体的 first-min 状态。 -/
+theorem keys_keyCostTree_state {σ : Type}
+    (step : σ → List (List Int × σ)) (key : σ → List Int) (finish : σ → List Int) :
+    ∀ (n : Nat) (pre : List Int) (s : σ),
+      (keyCostTree pre step key finish n s).keys
+        = (dedupStatePathsFrom step key finish n s).map
+            (fun q => pre ++ concatKeys q.1) := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s
+      simp [keyCostTree, dedupStatePathsFrom,
+        TritFormal.WSP.BudgetPair.CostTree.keys, concatKeys]
+  | succ n ihn =>
+      intro pre s
+      simp only [keyCostTree, dedupStatePathsFrom,
+        TritFormal.WSP.BudgetPair.CostTree.keys]
+      rw [List.flatMap_map, List.map_flatMap]
+      induction (dedupBranches key (minBranches step s)) with
+      | nil => simp
+      | cons c cs ihcs =>
+          simp only [List.flatMap_cons]
+          have hchild := ihn (pre ++ c.1) c.2
+          have hcons : ∀ q : List (List Int),
+              (pre ++ c.1) ++ concatKeys q = pre ++ concatKeys (c.1 :: q) := by
+            intro q
+            rw [concatKeys, List.append_assoc]
+          rw [hchild, List.map_congr_left (fun q _ => hcons q.1), ihcs,
+            List.map_map]
+          rfl
+
+/-- `walk` 成功返回的键表与带状态去重路径表逐项对齐。 -/
+theorem walk_keyCostTree_state {σ : Type}
+    {step : σ → List (List Int × σ)} {key : σ → List Int}
+    {finish : σ → List Int} {nodes scans n : Nat} {s : σ} {ks : List (List Int)}
+    (hwalk : TritFormal.WSP.BudgetPair.walk nodes scans
+      [keyCostTree [] step key finish n s] = some ks) :
+    ∃ qs, qs = dedupStatePathsFrom step key finish n s
+      ∧ ks = qs.map (fun q => concatKeys q.1) := by
+  refine ⟨dedupStatePathsFrom step key finish n s, rfl, ?_⟩
+  have hks := (TritFormal.WSP.BudgetPair.walk_contract.mp hwalk).1
+  rw [hks, keys_keyCostTree_state]
+  simp
+
+/-- **预算成功的 first-min 状态键**：`walk` 返回的键表的最小键，恰是
+    `dedupStatePathsFrom` 上 first-min 状态路径的拼接键。 -/
+theorem walk_keyCostTree_state_firstMin {σ : Type}
+    {step : σ → List (List Int × σ)} {key : σ → List Int}
+    {finish : σ → List Int} {nodes scans n : Nat} {s : σ} {ks : List (List Int)}
+    (hwalk : TritFormal.WSP.BudgetPair.walk nodes scans
+      [keyCostTree [] step key finish n s] = some ks)
+    {qD : List (List Int) × σ}
+    (hD : chooseFirstMinState? (dedupStatePathsFrom step key finish n s) = some qD) :
+    some (concatKeys qD.1) = keyMin? ks := by
+  obtain ⟨qs, hqs, hks⟩ := walk_keyCostTree_state hwalk
+  subst qs
+  have hkey := chooseFirstMinState?_key
+    (dedupStatePathsFrom step key finish n s)
+  rw [hD] at hkey
+  simp only [Option.map_some] at hkey
+  rw [hks, ← hkey]
+
 /-- 带状态去重路径仍是“只走 argmin 分支”的状态路径。 -/
 theorem dedupStatePathsFrom_subset_stateLayerPaths {σ : Type}
     {step : σ → List (List Int × σ)} {key : σ → List Int}
@@ -596,6 +661,59 @@ theorem searchBest_dedup_normalizeNet_state_eq_selected
   have hstate := searchBest_state_eq_dedupStatePaths_zipper
     (normalizeNet L).layers hlen hshape hsearch hD
   exact ⟨q, qD, hq, hD, hstate.symm, hsearch⟩
+
+/-- **预算成功的 zipper 选中状态 = `searchBest` 的选中状态**：在真实 zipper
+    过滤/去重树上，若节点/扫描预算成功，`walk` 返回键表的最小键由
+    `dedupStatePathsFrom` 的 first-min 状态实现，且该状态与 `searchBest`
+    返回的状态相同。这把预算截断从“键”推进到“具体 `(pre, cur)` 状态”。 -/
+theorem walk_zipper_state_eq_searchBest (L : List Layer)
+    (hL : 1 ≤ L.length) (hshape : StateShaped L)
+    {nodes scans : Nat} {ks : List (List Int)}
+    (hwalk : TritFormal.WSP.BudgetPair.walk nodes scans
+      [keyCostTree [] layerZipperStep zipperFullKey layerZipperFinish
+        (L.length - 1) ([], L)] = some ks)
+    {qD : List (List Int) × (List Layer × List Layer)}
+    (hD : chooseFirstMinState?
+      (dedupStatePathsFrom layerZipperStep zipperFullKey layerZipperFinish
+        (L.length - 1) ([], L)) = some qD)
+    {q : List Int × (List Layer × List Layer)}
+    (hsearch : searchBest layerZipperStep layerZipperFinish
+      (L.length - 1) ([], L) = some q) :
+    q.2 = qD.2 ∧ some (concatKeys qD.1) = keyMin? ks := by
+  refine ⟨?_, ?_⟩
+  · exact searchBest_state_eq_dedupStatePaths_zipper L hL hshape hsearch hD
+  · exact walk_keyCostTree_state_firstMin hwalk hD
+
+/-- **`normalizeNet` 输出上的预算成功选中状态**：若 zipper 过滤/去重树的
+    节点/扫描预算成功，则 `dedupStatePathsFrom` 的 first-min 状态就是
+    `normalizeNet` 选中的那个网，且它的拼接键等于 `walk` 返回键表的最小键。
+    这把预算截断与真实 `normalizeNet` 的 first-min 选网接到同一个状态上。 -/
+theorem normalizeNet_walk_state_eq_selected (L : List Layer)
+    (hL : 1 ≤ L.length) (hstack : StackShaped L)
+    {nodes scans : Nat} {ks : List (List Int)}
+    (hwalk : TritFormal.WSP.BudgetPair.walk nodes scans
+      [keyCostTree [] layerZipperStep zipperFullKey layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)] = some ks)
+    {qD : List (List Int) × (List Layer × List Layer)}
+    (hD : chooseFirstMinState?
+      (dedupStatePathsFrom layerZipperStep zipperFullKey layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some qD) :
+    ∃ q0 : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q0
+        ∧ qD.2 = q0.2
+        ∧ some (concatKeys qD.1) = keyMin? ks := by
+  obtain ⟨q0, hsel0, hsearch0⟩ :=
+    searchBest_normalizeNet_state_eq_selected L hL hstack
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  have hbridge := walk_zipper_state_eq_searchBest (normalizeNet L).layers
+    hlen hshape hwalk hD hsearch0
+  refine ⟨q0, hsel0, ?_, hbridge.2⟩
+  rw [hbridge.1]
 
 end DedupSearch
 end GaugeSearch

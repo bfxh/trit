@@ -1192,7 +1192,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   状态相同，`searchBest_state_eq_dedupStatePaths_zipper` 再把 `searchBest` 的
   具体状态接到 `seen` 去重后的 first-min 状态；
   `searchBest_dedup_normalizeNet_state_eq_selected` 进一步在栈形输入上把这条状态
-  接到 `normalizeNet L` 的选中网。边界：保守版 `best < pre` 可能比
+  接到 `normalizeNet L` 的选中网。预算侧同模块新增
+  `keys_keyCostTree_state`：`keyCostTree` 的叶子键表与 `dedupStatePathsFrom` 的
+  拼接键表逐项对齐；`walk_keyCostTree_state` 把 `walk` 成功返回的键表落到该状态
+  路径表，`walk_keyCostTree_state_firstMin` 证键表最小键就是 first-min 状态的
+  拼接键，`walk_zipper_state_eq_searchBest` 证该状态与 `searchBest` 的选中状态
+  相同，`normalizeNet_walk_state_eq_selected` 最终落到 `normalizeNet L` 的选中网。
+  这把预算截断从“键”推进到“具体 `(pre, cur)` 状态”。边界：保守版 `best < pre` 可能比
   Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
   `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
   结构；`searchCostTree` 已提供未剪枝树的逐节点早退；`WSPCanonicalFuelSearch` 的
