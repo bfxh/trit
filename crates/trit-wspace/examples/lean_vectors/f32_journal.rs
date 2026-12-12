@@ -3,10 +3,11 @@
 //! 与 `journal_case` 分开：那个段只快照 `w` / `b` / `scales`，这里额外把
 //! `bias_f32` 的 32-bit 位模式纳入应用后与撤销后的比对，专门钉住
 //! `SetBias` 清空偏置、`SwapRows` 同步换行这两条整层语义。
-
 use super::journal::{b, edit, journal_tile::WEdit, lit, nets, render as render_base, s, sc};
 use crate::model::{LayerSpec, i8s, lean_trits};
 use trit_wspace::{Layer, Net, Trit};
+#[path = "f32_net_journal.rs"]
+mod net;
 
 type Snap = (Vec<Trit>, Vec<Trit>, Vec<u32>, Vec<u32>);
 
@@ -166,9 +167,7 @@ pub fn render() -> String {
     out
 }
 
-/// 撤销段总入口：基础层日志 + 完整层（含 `biasF32`）日志。
+/// 撤销段总入口：基础层日志 + 完整层（含 `biasF32`）+ 完整层多层日志。
 pub fn render_all(cases: &[String], l1: &LayerSpec, l2: &LayerSpec) -> String {
-    let mut out = render_base(cases, &nets(l1, l2));
-    out.push_str(&render());
-    out
+    render_base(cases, &nets(l1, l2)) + &render() + &net::render(l1, l2)
 }

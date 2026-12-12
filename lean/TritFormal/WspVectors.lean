@@ -378,6 +378,79 @@ def f32JournalCases : List F32JournalCase := [
 /-- 完整层批量日志与 Rust 一致：七种编辑的应用、逆序撤销和 `biasF32` 都不漂移。 -/
 theorem f32_journal_agree : f32JournalCases.all F32JournalCase.agree = true := by decide
 
+/-- 完整层多层撤销用例：`Edit.layer` 真定位，整网快照逐层含 `biasF32`。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure F32NetJournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层（完整层）。 -/
+  l1 : WF32Layer
+  /-- 次层（完整层）。 -/
+  l2 : WF32Layer
+  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
+  edits : List (Nat × WEdit)
+  /-- Rust 侧应用后的整网快照（逐层含 `biasF32`）。 -/
+  after : Option (List (List WTrit × List WTrit × List UInt32 × List UInt32))
+  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
+  revert : Option (List (List WTrit × List WTrit × List UInt32 × List UInt32))
+  deriving DecidableEq, Repr
+
+/-- 两层装成完整层表。 -/
+def F32NetJournalCase.net (c : F32NetJournalCase) : WFLayers := [c.l1, c.l2]
+
+/-- 整网快照视图：逐层 `(权重, 偏置, scale, biasF32)`。 -/
+def F32NetJournalCase.view (n : WFLayers) :
+    List (List WTrit × List WTrit × List UInt32 × List UInt32) :=
+  n.map (fun F => (F.base.w, F.base.b, F.base.scales, F.biasF32))
+
+/-- Lean 重算完整层跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
+def F32NetJournalCase.agree (c : F32NetJournalCase) : Bool :=
+  let net := c.net
+  match applyAllNFJ net c.edits with
+  | none => c.after == none && c.revert == none
+  | some p =>
+      c.after == some (F32NetJournalCase.view p.1) &&
+        c.revert == some (F32NetJournalCase.view net) &&
+        (applyAllBackNF p.1 p.2.reverse).map F32NetJournalCase.view ==
+          some (F32NetJournalCase.view net)
+
+/-- Rust 侧跑出来的完整层多层撤销用例。 -/
+def f32NetJournalCases : List F32NetJournalCase := [
+  { name := "f32_net_bias",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos], [1065353216, 1073741824], []), ([.pos, .neg], [.neg], [1065353216], [])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_swap",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .swapRows 0 1)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1065353216], [3208642560, 1048576000]), ([.pos, .neg], [.zero], [1065353216], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_mixed",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .setScale 0 1077936128), (0, .swapRows 0 1), (1, .bias 0 .pos)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1077936128], [3208642560, 1048576000]), ([.pos, .neg], [.pos], [1065353216], [])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_reject",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .setScale 0 2143289344)],
+    after := none, revert := none },
+  { name := "f32_net_layer_oob",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(2, .bias 0 .pos)],
+    after := none, revert := none },
+  { name := "f32_net_empty",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] }
+]
+
+/-- 完整层多层撤销与 Rust 一致：跨层应用与逆序撤销后整网逐层（含 `biasF32`）相同。 -/
+theorem f32_net_journal_agree : f32NetJournalCases.all F32NetJournalCase.agree = true := by decide
+
 /-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
 输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
 structure NetCase where
