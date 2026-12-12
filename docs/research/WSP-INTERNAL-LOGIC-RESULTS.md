@@ -1544,6 +1544,8 @@ first-min 具体状态相同。另加 sibling-local 接口
 `searchBestBoundedCost_zipper_some_state_eq_searchBest` 把预算返回的 `best` 具体
 状态接到原始 `searchBest` 的选中状态；`searchBest_zipperKept_some_of_live` 从
 `Live layerZipperStep` 补出去重树搜索成功，因此后一条不需要显式存在性前提。
+`searchBestBoundedCost_normalizeNet_some_state_eq_selected` 再把预算成功返回的
+具体状态落到 `normalizeNet L` 的 first-min 选中网。
 `searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、
