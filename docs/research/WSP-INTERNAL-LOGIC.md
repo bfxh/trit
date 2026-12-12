@@ -1138,9 +1138,21 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   zipper first-min，`searchBest_normalizeNet_state_eq_selected` 最终把键与
   `(pre, cur)` 状态一起落到真实 `normalizeNet` 输出。单层版本
   `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到
-  `SearchTree.visit` 的层下界剪枝。边界：递归分支组合、具体状态与真实
-  `normalizeNet` 后的 first-min 选网已在键与状态两层闭合；`PrefixOf` 前缀剪枝、
-  `seen` 去重与 `stats` / 预算截断仍未嵌进同一递归。
+  `SearchTree.visit` 的层下界剪枝。`WSPCanonicalPrunedSearch` 再把 Rust 递归入口
+  的前缀早退嵌回同一 DFS：`searchBestPre` 显式携带已完成层键前缀 `pre`，叶子键为
+  `pre ++ finish s`；`searchBestPre_eq_map_prefix` 证它等于 `searchBest` 结果统一
+  前拼 `pre`，`searchBestPre_nil` 把空前缀退化到 `searchBest`；
+  `foldl_mergeBest_eq_mergeBest_foldBest` 把按候选顺序的左折 incumbent 折叠与整体
+  `foldBest` 对齐；`searchBestPruned` 带 incumbent、按 Rust DFS 顺序折叠，进入节点
+  时若 `best < pre` 直接返回 `best`，否则逐候选递归；
+  `searchBestPruned_eq_mergeBest` 证任意 incumbent 下剪枝结果等于
+  `mergeBest best (searchBestPre n pre s)`（剪枝分支用 `KeyLt.append_right`：子树
+  每个叶子都以 `pre` 为前缀），`searchBestPruned_nil_eq_searchBest` 落到空
+  incumbent / 空前缀，与 `searchBest` 完全一致。该剪枝条件是 Rust
+  `prefix > best_key[..prefix.len()]` 的保守版本，可能多剪但结果精确；逐节点
+  `stats.pruned` 计数尚未对齐。边界：递归分支组合、具体状态、真实 `normalizeNet`
+  后的 first-min 选网与前缀剪枝已在键与状态两层闭合；`seen` 去重与
+  `stats` / 预算截断仍未嵌进同一递归。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
