@@ -506,6 +506,164 @@ theorem searchBestBounded_none_of_nodes_zero {σ : Type}
     searchBestFuel_none_of_node_exhausted step finish nodes scans n [] s 0 0 none (by omega)
   simp [hf]
 
+/-- 以 `none` 为初值的子节点折叠恒为 `none`。 -/
+theorem fold_none_eq_none {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap n : Nat) (pre : List Int) :
+    ∀ cs : List (List Int × σ),
+      List.foldl (fun acc c =>
+        match acc with
+        | none => none
+        | some (st, uN, uS) =>
+            match searchBestFuel step finish nodeCap scanCap n (pre ++ c.1) c.2
+                uN uS st.best with
+            | none => none
+            | some (st', uN', uS') =>
+                some ({ best := st'.best,
+                        nodes := st.nodes + st'.nodes,
+                        scanned := st.scanned + st'.scanned,
+                        pruned := st.pruned + st'.pruned,
+                        leaves := st.leaves + st'.leaves }, uN', uS'))
+        (none : Option (SearchStats σ × Nat × Nat)) cs = none := by
+  intro cs
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+      simp only [List.foldl_cons]
+      simpa using ih
+
+/-- 预算单调：两条预算都不减时，子节点折叠的成功结果不变。 -/
+theorem fold_some_mono_aux {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap nodeCap' scanCap' n : Nat) (pre : List Int)
+    (_hN : nodeCap ≤ nodeCap') (_hS : scanCap ≤ scanCap')
+    (ih : ∀ (pre : List Int) (s : σ) (usedN usedS : Nat)
+      (best : Option (List Int × σ)) {st : SearchStats σ} {uN uS : Nat},
+      searchBestFuel step finish nodeCap scanCap n pre s usedN usedS best
+        = some (st, uN, uS) →
+      searchBestFuel step finish nodeCap' scanCap' n pre s usedN usedS best
+        = some (st, uN, uS)) :
+    ∀ (cs : List (List Int × σ)) (init : SearchStats σ) (uN uS : Nat)
+      {st : SearchStats σ} {uN' uS' : Nat},
+      List.foldl (fun acc c =>
+        match acc with
+        | none => none
+        | some (st, uN, uS) =>
+            match searchBestFuel step finish nodeCap scanCap n (pre ++ c.1) c.2
+                uN uS st.best with
+            | none => none
+            | some (st', uN', uS') =>
+                some ({ best := st'.best,
+                        nodes := st.nodes + st'.nodes,
+                        scanned := st.scanned + st'.scanned,
+                        pruned := st.pruned + st'.pruned,
+                        leaves := st.leaves + st'.leaves }, uN', uS'))
+        (some (init, uN, uS)) cs = some (st, uN', uS') →
+      List.foldl (fun acc c =>
+        match acc with
+        | none => none
+        | some (st, uN, uS) =>
+            match searchBestFuel step finish nodeCap' scanCap' n (pre ++ c.1) c.2
+                uN uS st.best with
+            | none => none
+            | some (st', uN', uS') =>
+                some ({ best := st'.best,
+                        nodes := st.nodes + st'.nodes,
+                        scanned := st.scanned + st'.scanned,
+                        pruned := st.pruned + st'.pruned,
+                        leaves := st.leaves + st'.leaves }, uN', uS'))
+        (some (init, uN, uS)) cs = some (st, uN', uS') := by
+  intro cs
+  induction cs with
+  | nil =>
+      intro init uN uS st uN' uS' h
+      simpa using h
+  | cons c cs ihcs =>
+      intro init uN uS st uN' uS' h
+      simp only [List.foldl_cons] at h ⊢
+      cases hstep : searchBestFuel step finish nodeCap scanCap n (pre ++ c.1) c.2
+          uN uS init.best with
+      | none =>
+          simp only [hstep] at h
+          simp only [fold_none_eq_none step finish nodeCap scanCap n pre cs] at h
+          cases h
+      | some r =>
+          rcases r with ⟨st1, uN1, uS1⟩
+          simp only [hstep] at h ⊢
+          have hb := ih (pre ++ c.1) c.2 uN uS init.best hstep
+          rw [hb]
+          exact ihcs _ uN1 uS1 h
+
+/-- 预算单调：两条预算都不减时，成功结果与剩余预算都不变。 -/
+theorem searchBestFuel_mono {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    {nodeCap scanCap nodeCap' scanCap' : Nat}
+    (hN : nodeCap ≤ nodeCap') (hS : scanCap ≤ scanCap') :
+    ∀ (n : Nat) (pre : List Int) (s : σ) (usedN usedS : Nat)
+      (best : Option (List Int × σ)) {st : SearchStats σ} {uN uS : Nat},
+      searchBestFuel step finish nodeCap scanCap n pre s usedN usedS best
+        = some (st, uN, uS) →
+      searchBestFuel step finish nodeCap' scanCap' n pre s usedN usedS best
+        = some (st, uN, uS) := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s usedN usedS best st uN uS h
+      simp only [searchBestFuel] at h ⊢
+      by_cases hn : usedN + 1 > nodeCap
+      · simp [hn] at h
+      · have hn' : ¬ usedN + 1 > nodeCap' := by omega
+        simp only [hn, hn', ↓reduceIte] at h ⊢
+        exact h
+  | succ n ih =>
+      intro pre s usedN usedS best st uN uS h
+      simp only [searchBestFuel] at h ⊢
+      by_cases hn : usedN + 1 > nodeCap
+      · simp [hn] at h
+      · have hn' : ¬ usedN + 1 > nodeCap' := by omega
+        simp only [hn, hn'] at h ⊢
+        by_cases hp : pruneNow pre best
+        · simp only [hp, ↓reduceIte] at h ⊢
+          exact h
+        · simp [hp] at h ⊢
+          by_cases hs : usedS + (step s).length > scanCap
+          · exfalso; omega
+          · rcases h with ⟨hle, hfold0⟩
+            constructor
+            · omega
+            · let base : SearchStats σ :=
+                { best := best, nodes := 1, scanned := (step s).length,
+                  pruned := 0, leaves := 0 }
+              have hfold : List.foldl (fun acc c =>
+                  match acc with
+                  | none => none
+                  | some (st, uN, uS) =>
+                      match searchBestFuel step finish nodeCap scanCap n (pre ++ c.1) c.2
+                          uN uS st.best with
+                      | none => none
+                      | some (st', uN', uS') =>
+                          some ({ best := st'.best,
+                                  nodes := st.nodes + st'.nodes,
+                                  scanned := st.scanned + st'.scanned,
+                                  pruned := st.pruned + st'.pruned,
+                                  leaves := st.leaves + st'.leaves }, uN', uS'))
+                  (some (base, usedN + 1, usedS + (step s).length)) (step s) =
+                some (st, uN, uS) := by
+                simpa [base] using hfold0
+              have hmono := fold_some_mono_aux step finish nodeCap scanCap nodeCap' scanCap'
+                n pre hN hS ih (step s) base (usedN + 1) (usedS + (step s).length) hfold
+              simpa [base] using hmono
+
+/-- `searchBestBounded` 的预算单调性。 -/
+theorem searchBestBounded_mono {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    {nodes scans nodes' scans' n : Nat} {s : σ} {st : SearchStats σ}
+    (h : searchBestBounded step finish nodes scans n s = some st)
+    (hN : nodes ≤ nodes') (hS : scans ≤ scans') :
+    searchBestBounded step finish nodes' scans' n s = some st := by
+  simp only [searchBestBounded, Option.map_eq_some_iff] at h ⊢
+  rcases h with ⟨r, hr, rfl⟩
+  exact ⟨r, searchBestFuel_mono step finish hN hS n [] s 0 0 none hr, rfl⟩
 end FuelSearch
 end GaugeSearch
 end WSP

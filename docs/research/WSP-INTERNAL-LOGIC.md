@@ -1196,6 +1196,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   结构；`searchCostTree` 已提供未剪枝树的逐节点早退；`WSPCanonicalFuelSearch` 的
   `searchBestFuel` 把前缀剪枝形状依赖 incumbent 的递归写成 fuel 解释器，
   `searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确；
+  `searchBestFuel_mono` / `searchBestBounded_mono` 证两条预算只增不减时成功结果与
+  剩余预算不变（折叠侧由 `fold_none_eq_none` / `fold_some_mono_aux` 支撑）；
   失败侧已给出两类显式触发：`searchBestFuel_none_of_node_exhausted`（入口节点预算
   已耗尽）与 `searchBestFuel_succ_none_of_scan_exhausted`（非剪枝节点扫描预算不足），
   根节点预算为零时 `searchBestBounded_none_of_nodes_zero` 直接 `none`；但完整的
