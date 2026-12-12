@@ -7495,6 +7495,10 @@
       "lines": 301
     },
     {
+      "file": "crates/trit-tensor/tests/coefficients.rs",
+      "lines": 29
+    },
+    {
       "file": "crates/trit-texture/benches/sample.rs",
       "lines": 258
     },

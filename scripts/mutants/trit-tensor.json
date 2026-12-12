@@ -1,0 +1,42 @@
+[
+ {
+  "name": "tensor: 恒等式漏掉 C 侧系数",
+  "file": "crates/trit-tensor/src/verify.rs",
+  "old": "                    let scaled = product\n                        .checked_mul(c)\n                        .ok_or(CertifyError::Overflow(\"(u·v)·w\"))?;",
+  "new": "                    let scaled = product;",
+  "pkg": "trit-tensor",
+  "filter": "coefficients_beyond_unit_are_respected"
+ },
+ {
+  "name": "tensor: 恒等式永不判不等",
+  "file": "crates/trit-tensor/src/verify.rs",
+  "old": "                if acc != Rat::ONE {",
+  "new": "                if false {",
+  "pkg": "trit-tensor",
+  "filter": "tampering_is_caught_at_the_first_triple"
+ },
+ {
+  "name": "tensor: 线性加法数不减去基准项",
+  "file": "crates/trit-tensor/src/verify.rs",
+  "old": "                linear_adds += au - 1;",
+  "new": "                linear_adds += au;",
+  "pkg": "trit-tensor",
+  "filter": "strassen_passes_with_literature_counts"
+ },
+ {
+  "name": "tensor: 有理数不约分",
+  "file": "crates/trit-tensor/src/rat.rs",
+  "old": "        let divisor = gcd(self.num.unsigned_abs(), self.den.unsigned_abs()) as i128;",
+  "new": "        let divisor = 1;",
+  "pkg": "trit-tensor",
+  "filter": "parses_and_reduces"
+ },
+ {
+  "name": "tensor: 放行空方案",
+  "file": "crates/trit-tensor/src/scheme.rs",
+  "old": "        if terms.is_empty() {",
+  "new": "        if false {",
+  "pkg": "trit-tensor",
+  "filter": "rejects_bad_shapes_and_floats"
+ }
+]
