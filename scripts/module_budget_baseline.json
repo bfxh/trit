@@ -4791,6 +4791,10 @@
       "lines": 40
     },
     {
+      "file": "crates/trit-ops/tests/alloc_leak.rs",
+      "lines": 111
+    },
+    {
       "file": "crates/trit-ops/tests/burgers_governance.rs",
       "lines": 346
     },
