@@ -3299,6 +3299,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-fsguard/tests/symlink_trailing.rs",
+      "lines": 44
+    },
+    {
       "file": "crates/trit-fuzz/src/corpus.rs",
       "lines": 156
     },

@@ -2,33 +2,33 @@
 //! 绝对路径跳过 macOS 的 `/var`、`/tmp` 系统链接，其余逐级检查到根。
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 fn system_link(part: &Path) -> bool {
     cfg!(unix) && matches!(part.to_str(), Some("/var" | "/tmp"))
 }
 
-/// 只检查目录及其祖先，不创建任何东西；目标不存在时向上查最近已存在目录。
+/// 只检查目录及其祖先，不创建任何东西；按路径组件逐级检查，避免尾部 `/` 或 `/.` 解引用链接。
 pub fn check_dir(path: &Path, noun: &str) -> Result<(), String> {
-    if path.as_os_str().is_empty() {
-        return Ok(());
-    }
-    let mut current = Some(path);
-    while let Some(part) = current {
-        match fs::symlink_metadata(part) {
-            Ok(metadata) if metadata.file_type().is_symlink() && !system_link(part) => {
+    let mut prefix = PathBuf::new();
+    for component in path.components() {
+        prefix.push(component.as_os_str());
+        if matches!(component, Component::Prefix(_)) {
+            continue;
+        }
+        match fs::symlink_metadata(&prefix) {
+            Ok(m) if m.file_type().is_symlink() && !system_link(&prefix) => {
                 return Err(format!(
                     "{}: {noun}的祖先目录是符号链接，拒绝写入",
-                    part.display()
+                    prefix.display()
                 ));
             }
-            Ok(metadata) if metadata.file_type().is_symlink() => current = part.parent(),
-            Ok(metadata) if !metadata.is_dir() => {
-                return Err(format!("{}: {noun}的祖先不是目录", part.display()));
+            Ok(m) if !m.file_type().is_symlink() && !m.is_dir() => {
+                return Err(format!("{}: {noun}的祖先不是目录", prefix.display()));
             }
-            Ok(_) => current = part.parent(),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => current = part.parent(),
-            Err(error) => return Err(format!("{}: {error}", part.display())),
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("{}: {error}", prefix.display())),
         }
     }
     Ok(())
