@@ -22,16 +22,15 @@
 #   WspRow.lean   —— NegateRow 的逐元素行取反与两次取反回原层
 #   WspSwap.lean  —— SwapRows 的 w/b/scales 行置换与两次交换回原层
 #   WspTile.lean  —— SetTile / FillTile 的矩形索引表、写入与撤销（整层逐位还原）
+#   WspTileChecked.lean —— tile 的 checked apply（溢出拒在门口，成功时与旧块写逐位相同）
+#   WspTileLoop.lean —— Journal::undo 的逐 trit 循环 ↔ 块写（含 readTile 逐行读数）
 #   WspJournal.lean —— SetTrit / SetBias / SetScale / NegateRow / SwapRows / SetTile / FillTile
 #                     的撤销日志（f32 以 32-bit 位模式参与定位写，不做算术）
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
-#   edit.rs 的 usize 溢出边界与 Patch 整批预校验的 Rust 细节、net.rs 的 f32 读数 /
-#   scales 乘法、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
-crates/trit-wspace/src/edit.rs
-crates/trit-wspace/src/edit/**
 crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**

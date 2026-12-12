@@ -515,7 +515,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （同一路径既说已证又说没证）一律判红；改 pending 路径时 lean job 跑 `align`：
   `wsp_lean_align.py` + 只建 `WspVectors`，不跑证明，也不冒充绿。
 - **拆文件盲区**：清单命中的 Rust 文件若声明 `mod foo;`，`foo` 子模块也必须被 scope 或
-  pending 命中；`edit.rs` / `repair.rs` 拆出的 `edit/**` / `repair/**` 因此补进 pending，
+  pending 命中；`repair.rs` 拆出的 `repair/**` 因此补进 pending，
   `zcheck` 拆出的子模块补进 scope。只跳过 `mod tests;`（测试不改变证明口径）。这条由
   `lean_scope.py --verify` 直接判，不依赖人工记得改清单。
 
@@ -627,10 +627,14 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `applyWStrict_isSome_iff_validateWChecked` 证明成功 ⇔ checked 校验，
   `setTileChecked_eq_setTile` / `fillTileChecked_eq_fillTile` 证明通过时与旧
   `WTile.setTile` / `fillTile` 逐位相同，`applyWChecked_eq_applyWStrict` 进一步证明
-  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`edit.rs` 仍留在 pending：
-  `Journal::undo` 的 tile 分支是 Rust 逐 trit `set_trit` 循环，Lean 侧记的是
-  `WTile.setTile (readTile ...)` 块写；这条“循环 ↔ 块写”的逐位对应还没证，
-  不能拿 apply 路径的 checked 门代替撤销面。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`WspTileLoop.lean` 再把
+  `Journal::undo` 的 tile 分支补上：Rust 是逐 trit `set_trit` 循环，Lean 侧
+  `tileLoopPairs` 按行主序生成同一张 `(下标, 值)` 表，`tilePairs_eq_loop` 证明它与
+  `tileIndices` 逐项一致，`setTileLoop_eq_setTileValues` / `fillTileLoop_eq_setTileValues`
+  证明循环与块写逐位相同；`readTile_eq_flatMap` 同时把 Rust `snapshot` 的逐行读数纳入。
+  因此 `edit.rs`（含 `edit/**`）从 `.github/lean-pending.txt` 搬进
+  `.github/lean-scope.txt`：七种 `Edit` 的校验、应用、撤销与 tile 循环 ↔ 块写都有模型，
+  不再只靠 apply 路径的 checked 门。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
   两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`
@@ -643,7 +647,6 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
   生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
-  `src/edit.rs`（含 `edit/**` 拆分子模块）的 `usize` 溢出边界与 `Patch` 整批预校验的 Rust 细节、
   `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、`wsp2.rs` 仍在
   `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
