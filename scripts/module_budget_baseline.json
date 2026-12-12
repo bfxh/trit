@@ -1499,8 +1499,12 @@
       "lines": 23
     },
     {
-      "file": "crates/trit-cli/src/prove/modn/cert/cross.rs",
-      "lines": 31
+      "file": "crates/trit-cli/src/prove/modn/cert/cross/den.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-cli/src/prove/modn/cert/cross/mod.rs",
+      "lines": 34
     },
     {
       "file": "crates/trit-cli/src/prove/modn/cert/refuted.rs",
@@ -1917,6 +1921,10 @@
     {
       "file": "crates/trit-cli/tests/prove_cmd.rs",
       "lines": 146
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_cross_denominator_cmd.rs",
+      "lines": 65
     },
     {
       "file": "crates/trit-cli/tests/prove_int_cmd.rs",
