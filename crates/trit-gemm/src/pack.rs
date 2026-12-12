@@ -100,13 +100,13 @@ impl PackedMatrix {
         )
     }
 
-    fn allocate(rows: usize, cols: usize, words: usize) -> Self {
+    fn allocate(rows: usize, cols: usize, words: usize, lanes: usize) -> Self {
         Self {
             rows,
             cols,
             words,
-            pos: vec![0; rows.max(1) * words.max(1)],
-            neg: vec![0; rows.max(1) * words.max(1)],
+            pos: vec![0; lanes * words],
+            neg: vec![0; lanes * words],
         }
     }
 
@@ -122,9 +122,9 @@ impl PackedMatrix {
 
 /// 行主序打包（给 A）：`values` 是 `rows × cols` 的行主序三值。
 pub fn pack_rows(rows: usize, cols: usize, values: &[i8]) -> Result<PackedMatrix, GemmError> {
-    expect_len(rows * cols, values.len())?;
+    expect_len(rows.checked_mul(cols), values.len())?;
     let words = cols.div_ceil(64);
-    let mut packed = PackedMatrix::allocate(rows, cols, words);
+    let mut packed = PackedMatrix::allocate(rows, cols, words, rows);
     for row in 0..rows {
         for col in 0..cols {
             let value = values[row * cols + col];
@@ -137,9 +137,9 @@ pub fn pack_rows(rows: usize, cols: usize, values: &[i8]) -> Result<PackedMatrix
 
 /// 列主序打包（给 B）：输入仍是 `rows × cols` 的行主序三值，存成按列连续。
 pub fn pack_cols(rows: usize, cols: usize, values: &[i8]) -> Result<PackedMatrix, GemmError> {
-    expect_len(rows * cols, values.len())?;
+    expect_len(rows.checked_mul(cols), values.len())?;
     let words = rows.div_ceil(64);
-    let mut packed = PackedMatrix::allocate(rows, cols, words);
+    let mut packed = PackedMatrix::allocate(rows, cols, words, cols);
     for col in 0..cols {
         for row in 0..rows {
             let value = values[row * cols + col];
@@ -150,11 +150,14 @@ pub fn pack_cols(rows: usize, cols: usize, values: &[i8]) -> Result<PackedMatrix
     Ok(packed)
 }
 
-fn expect_len(expected: usize, got: usize) -> Result<(), GemmError> {
-    if expected == got {
-        Ok(())
-    } else {
-        Err(GemmError::Shape { expected, got })
+fn expect_len(expected: Option<usize>, got: usize) -> Result<(), GemmError> {
+    match expected {
+        Some(expected) if expected == got => Ok(()),
+        Some(expected) => Err(GemmError::Shape { expected, got }),
+        None => Err(GemmError::Shape {
+            expected: usize::MAX,
+            got,
+        }),
     }
 }
 
@@ -167,43 +170,5 @@ fn check_value(value: i8) -> Result<(), GemmError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn row_and_col_layouts_agree_on_dots() {
-        // 3×2 的 A 与 2×2 的 B 手工算：C = [[1·1+0·0, 1·0+0·(-1)], ...]
-        let a = pack_rows(1, 3, &[1, 0, -1]).expect("合法");
-        let b = pack_cols(3, 1, &[1, -1, 1]).expect("合法");
-        let (ap, an) = a.row_words(0);
-        let (bp, bn) = b.col_words(0);
-        assert_eq!(ap.len(), 1);
-        assert_eq!(an.len(), 1);
-        assert_eq!(bp.len(), 1);
-        assert_eq!(bn.len(), 1);
-        // 1·1 + 0·(-1) + (-1)·1 = 0
-        let matches = ((ap[0] & bp[0]) | (an[0] & bn[0])).count_ones();
-        let mismatches = ((ap[0] & bn[0]) | (an[0] & bp[0])).count_ones();
-        assert_eq!(i64::from(matches) - i64::from(mismatches), 0);
-    }
-
-    #[test]
-    fn rejects_wrong_length_and_values() {
-        assert_eq!(
-            pack_rows(2, 2, &[0, 0, 0]),
-            Err(GemmError::Shape {
-                expected: 4,
-                got: 3
-            })
-        );
-        assert_eq!(pack_rows(1, 1, &[2]), Err(GemmError::Value(2)));
-    }
-
-    #[test]
-    fn padding_bits_stay_zero() {
-        let packed = pack_rows(1, 65, &[1; 65]).expect("合法");
-        assert_eq!(packed.words(), 2);
-        // 第 2 个字的最高位（第 64 个 trit 之后）必须是 0，否则尾部会静默参与点积。
-        assert_eq!(packed.pos[1] >> 1, 0);
-    }
-}
+#[path = "pack_tests.rs"]
+mod tests;
