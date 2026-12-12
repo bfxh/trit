@@ -14,9 +14,10 @@ M4.2 让 `engines[]` 里有了 Kani，但还缺第三类引擎；这一件补 pr
   MSVC，而没有 Visual Studio 的机器上 MSVC 不能链接。
 - `.github/workflows/proptest.yml`：ubuntu-latest 跑 `--engine proptest` 写
   `proptest-report.json`，同一道 `verify_report_gate.py --strict` 判红绿。
-- `.github/required-checks.txt`：加入 `Kani proofs (trit-core)`（23 → 24），并由
-  `python scripts/gitflow.py branch protect --apply` 同步服务端；proptest job 暂不进
-  required，留到 M4.4 与分支保护一起提，避免新 job 把旧 PR 卡在「等一个不存在的检查」。
+- `.github/required-checks.txt`：Kani required 的登记延后。`branch protect --apply`
+  因 12 个开着的旧 PR（#1284–#1294、#1198）的 head 没有 `kani.yml` 而拒推：设成必需
+  会把它们永久卡在「等一个不会上报的检查」。清单先维持 23 条，等队列清空或逐个
+  `gitflow pr sync` 带来 workflow 后再加。proptest job 同样暂不进 required，留到 M4.4。
 - `docs/engineering/VERIFICATION.md`：补 `--engine proptest`、proptest CI 段与 M4 路线图。
 
 本机读数：`verify.py --engine proptest --report` → 三条全 pass，各 6 个测试、共 18 个；
