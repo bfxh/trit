@@ -1,8 +1,7 @@
 //! `scan <目录>`：把一棵目录树里的方案全验一遍，按比值（rank ÷ m·n·k）从省到贵排表。
 //!
-//! 目录仓库（`matmul-explicit-schemes`）一个 `r10/` 就有几百份方案，靠手点不现实；
-//! 这里把“读文件 → 识别格式 → 精确验证 → 排序”串成一条命令，失败项单独列在
-//! 末尾并让退出码非零——只要有一份验不过，整次扫描就是红的。
+//! 目录仓库一个 `r10/` 就有几百份方案，靠手点不现实；这里把“读文件 → 识别格式 →
+//! 精确验证 → 排序”串成一条命令，失败项列在末尾并让退出码非零。
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -125,17 +124,18 @@ mod tests {
     #[test]
     fn scan_sees_nested_directories_and_flags_broken_files() {
         let dir = scratch("walk");
-        std::fs::write(
-            dir.join("strassen.json"),
+        let write = |name: &str, body: &str| {
+            trit_fsguard::save::write(&dir.join(name), body, "临时方案").expect("写方案");
+        };
+        write(
+            "strassen.json",
             include_str!("../schemes/strassen_2x2x2.json"),
-        )
-        .expect("写方案");
-        std::fs::write(
-            dir.join("嵌套/naive.json"),
+        );
+        write(
+            "嵌套/naive.json",
             include_str!("../schemes/naive_2x2x2.json"),
-        )
-        .expect("写方案");
-        std::fs::write(dir.join("broken.json"), "{ 不是 JSON").expect("写坏文件");
+        );
+        write("broken.json", "{ 不是 JSON");
         let mut paths = Vec::new();
         walk(&dir, &mut paths);
         assert_eq!(paths.len(), 3, "嵌套目录里的方案也要扫到");
