@@ -1203,12 +1203,14 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 `normalizeNet_target_sorted` 给隐藏层有序与全层 scale 为 1。单条规则的 `Safe`
 也接上了：`foldl_seq_safe` / `rulesSafeL_foldSeqRules_safe` 把 `RulesSafeL`
 传到左嵌套 `seq`，`normalizeNet_rule_safe` 给出 Rust `normalize_rule` 返回规则
-上的 `Safe`。排序唯一性也已备好脚手架：`rowKeyLe_antisymm` 给行键序反对称，
+上的 `Safe`。排序唯一性已闭合：`rowKeyLe_antisymm` 给行键序反对称，
 `applySwaps_perm` / `_uniform` / `_shaped` 证整行换位是排列且保持均匀 scale
 与形状，`rowKey_eq_row_cross` / `layer_eq_of_rowKeys_eq` 把“行键表相同 +
-形状/均匀 scale”推到层相等；还差 `applySwaps` 后行键表是原表排列。仍未闭合
-的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍，以及 `Safe` 与 Rust
-`GaugeRule::check` 的逐位等价。
+形状/均匀 scale”推到层相等，`rowKeys_sortLayer` / `rowKeys_applySwaps_perm`
+接上行键表排列，最终 `applySwaps_eq_sortLayer_of_sorted` 证任意把行排成
+`SortedRowKeys` 的整行换位结果都等于 `sortLayer`。因此 Rust 冒泡排序的**结果**
+与 Lean `mergeSort` 已一致。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean
+`sortSwaps` 的逐步对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），
 `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
