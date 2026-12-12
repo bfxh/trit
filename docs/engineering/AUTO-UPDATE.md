@@ -620,9 +620,17 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   通过后旧 `applyW` 一定成功。`WspNetEditChecked.lean` 再把 checked 门接到多层：
   `validateAtChecked` / `applyAtChecked`，`applyAtChecked_isSome_iff_validateAtChecked`、
   `applyAtChecked_wf` / `applyAtChecked_length`，以及
-  `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。`edit.rs` 仍留在 pending：
-  `WspTile` 的 apply 守卫还是 `Nat` 版；这些文件只证明 `Patch::validate → apply_one`
-  的校验门，不宣称溢出路径已经进到 `WspTile` 内部。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。`WspTileChecked.lean` 再把
+  tile 分支的 apply 路径换成 checked 版：`setTileChecked` / `fillTileChecked` 直接按
+  `validateTileChecked` / `tileFitsChecked` 守卫执行，`applyWStrict` 在
+  `.setTile` / `.fillTile` 分支走这两个定义（不是先过门再调旧 `WspTile`）；
+  `applyWStrict_isSome_iff_validateWChecked` 证明成功 ⇔ checked 校验，
+  `setTileChecked_eq_setTile` / `fillTileChecked_eq_fillTile` 证明通过时与旧
+  `WTile.setTile` / `fillTile` 逐位相同，`applyWChecked_eq_applyWStrict` 进一步证明
+  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`edit.rs` 仍留在 pending：
+  `Journal::undo` 的 tile 分支是 Rust 逐 trit `set_trit` 循环，Lean 侧记的是
+  `WTile.setTile (readTile ...)` 块写；这条“循环 ↔ 块写”的逐位对应还没证，
+  不能拿 apply 路径的 checked 门代替撤销面。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
   两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`
