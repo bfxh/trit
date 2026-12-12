@@ -3171,6 +3171,10 @@
       "lines": 53
     },
     {
+      "file": "crates/trit-float/tests/rounding_and_zero.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-float/tests/stress.rs",
       "lines": 70
     },

@@ -86,5 +86,21 @@
   "new": "        self.precision",
   "pkg": "trit-float",
   "filter": "taper_reduces_precision_away_from_one"
+ },
+ {
+  "name": "float: plus 跳过零操作数短路导致极小指数加零归零",
+  "file": "crates/trit-float/src/lib.rs",
+  "old": "        if self.is_zero() {\n            return Self::new(other.mantissa, other.exponent, precision);\n        }",
+  "new": "        if false {\n            return Self::new(other.mantissa, other.exponent, precision);\n        }",
+  "pkg": "trit-float",
+  "filter": "adding_zero_preserves_tiny_negative_exponent_values"
+ },
+ {
+  "name": "float: HalfAway 平局比较取更小绝对值",
+  "file": "crates/trit-float/src/lib.rs",
+  "old": "                            RoundMode::HalfAway => val > best_val,",
+  "new": "                            RoundMode::HalfAway => val < best_val,",
+  "pkg": "trit-float",
+  "filter": "half_away_breaks_ties_away_from_zero_even_at_multiples_of_three"
  }
 ]
