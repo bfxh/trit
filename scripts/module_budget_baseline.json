@@ -7491,6 +7491,10 @@
       "lines": 42
     },
     {
+      "file": "crates/trit-tensor/src/catalog.rs",
+      "lines": 243
+    },
+    {
       "file": "crates/trit-tensor/src/lib.rs",
       "lines": 28
     },
