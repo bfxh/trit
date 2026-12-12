@@ -1,6 +1,6 @@
 # WSP 相关分支整理记录（2026-12-13）
 
-范围：`C:\Users\lbx13\trit` 与 `D:\KF\trit` 两个克隆里，名字含 `wsp` / `wspace` / `lean` / `gauge` / `canonical` 的本地分支，以及它们对应的 worktree。
+范围：`当前克隆` 与 `D 克隆` 两个克隆里，名字含 `wsp` / `wspace` / `lean` / `gauge` / `canonical` 的本地分支，以及它们对应的 worktree。
 
 原则：
 
@@ -14,10 +14,10 @@
 | 项目 | 数量 |
 |---|---:|
 | 当前克隆归档并删除的本地分支 | 30 |
-| `D:\KF\trit` 归档并删除的本地分支 | 4 |
+| `D 克隆` 归档并删除的本地分支 | 4 |
 | 删除的干净 worktree | 6 |
 | 当前克隆保留的 WSP 相关分支 | 3（含主线） |
-| `D:\KF\trit` 保留的 WSP 分支 | 4 |
+| `D 克隆` 保留的 WSP 分支 | 4 |
 
 ## 恢复方式
 
@@ -68,12 +68,12 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 对应删除的 6 个干净 worktree：
 
-- `C:\Users\lbx13\trit-feat-lean-integrity` → `feat/wsp-patch-lean`
-- `C:\Users\lbx13\trit-wsp-scale` → `feat/wsp-scale`
-- `C:\Users\lbx13\trit-wsp-scope` → `feat/wsp-scope-split`
-- `C:\Users\lbx13\trit-wsp-undo` → `feat/wsp-tile-lean`
-- `C:\Users\lbx13\trit-lean-pending-audit` → `feat/lean-pending-audit`
-- `C:\Users\lbx13\trit-feat-lean-update-gate` → `feat/lean-update-gate`
+- `trit-feat-lean-integrity` → `feat/wsp-patch-lean`
+- `trit-wsp-scale` → `feat/wsp-scale`
+- `trit-wsp-scope` → `feat/wsp-scope-split`
+- `trit-wsp-undo` → `feat/wsp-tile-lean`
+- `trit-lean-pending-audit` → `feat/lean-pending-audit`
+- `trit-feat-lean-update-gate` → `feat/lean-update-gate`
 
 ## 当前克隆：保留
 
@@ -83,7 +83,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `agent/10-hmac-canonical` | PR #804 CLOSED，未合并，有 10 个独有提交；不是 WSP 主线，保留待人工判断 |
 | `chore/backend-build-clean` | PR #1024 MERGED，但不是 WSP 线，且有 worktree；本次不动 |
 
-## `D:\KF\trit`：已归档并删除
+## `D 克隆`：已归档并删除
 
 | 分支 | PR | tip | 说明 |
 |---|---|---|---|
@@ -92,7 +92,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-model-pack` | #485 | `c189bc27` | WSPM 容器 |
 | `feat/wspace-ties-trim` | #463 | `0291ba34` | task-merge --trim |
 
-## `D:\KF\trit`：保留
+## `D 克隆`：保留
 
 | 分支 | ahead / behind | 原因 |
 |---|---|---|
