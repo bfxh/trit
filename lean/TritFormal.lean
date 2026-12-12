@@ -55,6 +55,9 @@ import TritFormal.WspTile
 import TritFormal.WspPatch
 import TritFormal.WspPatchAll
 import TritFormal.WspNetEdit
+import TritFormal.WspNetEditChecked
+import TritFormal.WspUsize
+import TritFormal.WspTileChecked
 import TritFormal.WspJournal
 import TritFormal.WspNetJournal
 import TritFormal.WspNet
@@ -142,6 +145,7 @@ TritFormal
 ├── TritFormal.WspRow   行取反：逐元素对合 / 整行两次取反回原层
 ├── TritFormal.WspSwap  行交换：w 分段对合 / b 与 f32 payload 同型置换 / 两次交换回原层
 ├── TritFormal.WspTile  块编辑：矩形索引按行主序 / 无重复 / 旧值写回逐位还原
+├── TritFormal.WspTileChecked  tile 的 checked apply：溢出拒在门口，成功时与旧块写逐位相同
 ├── TritFormal.WspPatch  补丁事务：整批越界即 `none`，不写半张
 ├── TritFormal.WspJournal  撤销日志：`Journal::undo` 逆序写回，逐位还原
 ├── TritFormal.WspNetJournal  多层撤销：`Edit.layer` 定位，跨层日志逆序还原
