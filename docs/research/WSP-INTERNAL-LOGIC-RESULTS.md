@@ -1516,11 +1516,14 @@ first-min 具体状态相同。另加 sibling-local 接口
 剩余预算不变；失败侧已给出
 两类显式触发：`searchBestFuel_none_of_node_exhausted`（入口节点预算已耗尽）与
 `searchBestFuel_succ_none_of_scan_exhausted`（非剪枝节点扫描预算不足），根节点预算
-为零时 `searchBestBounded_none_of_nodes_zero` 直接 `none`；但完整的
-“预算不足 ⇔ `none`” / “预算足够 ⇒ 成功”仍未证；`seen` 去重已在键与具体状态两层闭合。`searchBest`、`searchBestPruned`、
+为零时 `searchBestBounded_none_of_nodes_zero` 直接 `none`；
+`searchBestFuel_some_of_within` / `searchBestBounded_some_of_within` 证两条预算都
+不低于 `searchBestStats` 统计量时必成功；反向“成功 ⇒ 已用预算不超上限”仍未证；
+`seen` 去重已在键与具体状态两层闭合。`searchBest`、`searchBestPruned`、
 `searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、
+`searchBestFuel_some_of_within`、`searchBestBounded_some_of_within`、
 `searchBestFuel_none_of_node_exhausted`、`searchBestFuel_succ_none_of_scan_exhausted`、
 `searchCostTree`、`searchBest_key_eq_dedupPaths_min`、
 `chooseFirstMinState?_dedupStatePaths_state_eq`、

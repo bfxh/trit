@@ -664,6 +664,218 @@ theorem searchBestBounded_mono {σ : Type}
   simp only [searchBestBounded, Option.map_eq_some_iff] at h ⊢
   rcases h with ⟨r, hr, rfl⟩
   exact ⟨r, searchBestFuel_mono step finish hN hS n [] s 0 0 none hr, rfl⟩
+theorem fold_some_of_within_aux {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap n : Nat) (pre : List Int)
+    (ih : ∀ (pre : List Int) (s : σ) (usedN usedS : Nat)
+      (best : Option (List Int × σ)),
+      usedN + (searchBestStats step finish n pre s best).nodes ≤ nodeCap →
+      usedS + (searchBestStats step finish n pre s best).scanned ≤ scanCap →
+      ∃ st uN uS, searchBestFuel step finish nodeCap scanCap n pre s usedN usedS best
+        = some (st, uN, uS)) :
+    ∀ (cs : List (List Int × σ)) (init : SearchStats σ) (uN uS : Nat),
+      uN + (foldStats step finish n pre cs init).nodes ≤ nodeCap + init.nodes →
+      uS + (foldStats step finish n pre cs init).scanned ≤ scanCap + init.scanned →
+      ∃ st uN' uS', List.foldl (fun acc c =>
+        match acc with
+        | none => none
+        | some (st, uN, uS) =>
+            match searchBestFuel step finish nodeCap scanCap n (pre ++ c.1) c.2
+                uN uS st.best with
+            | none => none
+            | some (st', uN', uS') =>
+                some ({ best := st'.best,
+                        nodes := st.nodes + st'.nodes,
+                        scanned := st.scanned + st'.scanned,
+                        pruned := st.pruned + st'.pruned,
+                        leaves := st.leaves + st'.leaves }, uN', uS'))
+        (some (init, uN, uS)) cs = some (st, uN', uS') := by
+  intro cs
+  induction cs with
+  | nil =>
+      intro init uN uS hN hS
+      exact ⟨init, uN, uS, rfl⟩
+  | cons c cs ihcs =>
+      intro init uN uS hN hS
+      simp only [List.foldl_cons]
+      let r : SearchStats σ := searchBestStats step finish n (pre ++ c.1) c.2 init.best
+      let init' : SearchStats σ :=
+        { best := r.best,
+          nodes := init.nodes + r.nodes,
+          scanned := init.scanned + r.scanned,
+          pruned := init.pruned + r.pruned,
+          leaves := init.leaves + r.leaves }
+      have hfoldEq : foldStats step finish n pre (c :: cs) init
+          = foldStats step finish n pre cs init' := by
+        simp [foldStats, init', r]
+      rw [hfoldEq] at hN hS
+      have hnodes : init'.nodes ≤ (foldStats step finish n pre cs init').nodes :=
+        foldStats_nodes_ge step finish n pre cs init'
+      have hscanned : init'.scanned ≤ (foldStats step finish n pre cs init').scanned :=
+        foldStats_scanned_ge step finish n pre cs init'
+      have hchildN : uN + r.nodes ≤ nodeCap := by
+        have hnodes' : init.nodes + r.nodes
+            ≤ (foldStats step finish n pre cs init').nodes := by
+          simpa [init'] using hnodes
+        omega
+      have hchildS : uS + r.scanned ≤ scanCap := by
+        have hscanned' : init.scanned + r.scanned
+            ≤ (foldStats step finish n pre cs init').scanned := by
+          simpa [init'] using hscanned
+        omega
+      obtain ⟨st1, uN1, uS1, hstep⟩ :=
+        ih (pre ++ c.1) c.2 uN uS init.best hchildN hchildS
+      have hst1 : st1 = r :=
+        searchBestFuel_some_stats step finish nodeCap scanCap n (pre ++ c.1) c.2 uN uS init.best hstep
+      have hused :=
+        searchBestFuel_some_used step finish nodeCap scanCap n (pre ++ c.1) c.2 uN uS init.best hstep
+      have huN1 : uN1 = uN + r.nodes := by
+        rw [hused.1, hst1]
+      have huS1 : uS1 = uS + r.scanned := by
+        rw [hused.2, hst1]
+      have htailN : uN1 + (foldStats step finish n pre cs init').nodes
+          ≤ nodeCap + init'.nodes := by
+        have hinitN : init'.nodes = init.nodes + r.nodes := rfl
+        omega
+      have htailS : uS1 + (foldStats step finish n pre cs init').scanned
+          ≤ scanCap + init'.scanned := by
+        have hinitS : init'.scanned = init.scanned + r.scanned := rfl
+        omega
+      obtain ⟨st2, uN2, uS2, hfold2⟩ := ihcs init' uN1 uS1 htailN htailS
+      have hstep' : (match searchBestFuel step finish nodeCap scanCap n (pre ++ c.1) c.2
+          uN uS init.best with
+        | none => none
+        | some (st', uN', uS') =>
+            some ({ best := st'.best,
+                    nodes := init.nodes + st'.nodes,
+                    scanned := init.scanned + st'.scanned,
+                    pruned := init.pruned + st'.pruned,
+                    leaves := init.leaves + st'.leaves }, uN', uS'))
+          = some (init', uN1, uS1) := by
+        simp [hstep, init', hst1]
+      exact ⟨st2, uN2, uS2, by simpa [hstep'] using hfold2⟩
+
+/-- 预算足够 ⇒ 搜索成功：两条预算都不低于 `searchBestStats` 的统计量时，
+    `searchBestFuel` 一定返回 `some`。 -/
+theorem searchBestFuel_some_of_within {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap : Nat) :
+    ∀ (n : Nat) (pre : List Int) (s : σ) (usedN usedS : Nat)
+      (best : Option (List Int × σ)),
+      usedN + (searchBestStats step finish n pre s best).nodes ≤ nodeCap →
+      usedS + (searchBestStats step finish n pre s best).scanned ≤ scanCap →
+      ∃ st uN uS,
+        searchBestFuel step finish nodeCap scanCap n pre s usedN usedS best = some (st, uN, uS) := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s usedN usedS best hN hS
+      simp only [searchBestStats] at hN hS
+      refine ⟨{ best := mergeBest best (some (pre ++ finish s, s)),
+                nodes := 1, scanned := 0, pruned := 0, leaves := 1 },
+              usedN + 1, usedS, ?_⟩
+      simp [searchBestFuel, show ¬ usedN + 1 > nodeCap by omega]
+  | succ n ih =>
+      intro pre s usedN usedS best hN hS
+      cases best with
+      | none =>
+          let base : SearchStats σ :=
+            { best := none, nodes := 1, scanned := (step s).length,
+              pruned := 0, leaves := 0 }
+          have hEq : searchBestStats step finish (n + 1) pre s none
+              = foldStats step finish n pre (step s) base := by
+            simp only [searchBestStats]
+            rfl
+          have hN' : usedN + (foldStats step finish n pre (step s) base).nodes ≤ nodeCap := by
+            rw [← hEq]; exact hN
+          have hS' : usedS + (foldStats step finish n pre (step s) base).scanned ≤ scanCap := by
+            rw [← hEq]; exact hS
+          have hgeN : base.nodes ≤ (foldStats step finish n pre (step s) base).nodes :=
+            foldStats_nodes_ge step finish n pre (step s) base
+          have hgeS : base.scanned ≤ (foldStats step finish n pre (step s) base).scanned :=
+            foldStats_scanned_ge step finish n pre (step s) base
+          have hn : ¬ usedN + 1 > nodeCap := by
+            have h1 : 1 ≤ (foldStats step finish n pre (step s) base).nodes := by
+              simpa [base] using hgeN
+            omega
+          have hsc : ¬ usedS + (step s).length > scanCap := by
+            have hlen : (step s).length
+                ≤ (foldStats step finish n pre (step s) base).scanned := by
+              simpa [base] using hgeS
+            omega
+          obtain ⟨st, uN, uS, hfuel⟩ :=
+            fold_some_of_within_aux step finish nodeCap scanCap n pre
+              (fun pre s usedN usedS best => ih pre s usedN usedS best)
+              (step s) base (usedN + 1) (usedS + (step s).length)
+              (by
+                have hb : base.nodes = 1 := rfl
+                omega)
+              (by
+                have hb : base.scanned = (step s).length := rfl
+                omega)
+          refine ⟨st, uN, uS, ?_⟩
+          simp only [searchBestFuel]
+          simp only [hn, pruneNow, hsc, ↓reduceIte]
+          exact hfuel
+      | some b =>
+          by_cases hp : prefixPruneExact pre b.1 = true
+          · have hn : ¬ usedN + 1 > nodeCap := by
+              simp [searchBestStats, hp] at hN
+              omega
+            refine ⟨{ best := some b, nodes := 1, scanned := 0,
+                      pruned := 1, leaves := 0 }, usedN + 1, usedS, ?_⟩
+            simp [searchBestFuel, pruneNow, hn, hp]
+          · have hpf : prefixPruneExact pre b.1 = false := by simpa using hp
+            let base : SearchStats σ :=
+              { best := some b, nodes := 1, scanned := (step s).length,
+                pruned := 0, leaves := 0 }
+            have hEq : searchBestStats step finish (n + 1) pre s (some b)
+                = foldStats step finish n pre (step s) base := by
+              simp only [searchBestStats, hpf]
+              rfl
+            have hN' : usedN + (foldStats step finish n pre (step s) base).nodes ≤ nodeCap := by
+              rw [← hEq]; exact hN
+            have hS' : usedS + (foldStats step finish n pre (step s) base).scanned ≤ scanCap := by
+              rw [← hEq]; exact hS
+            have hgeN : base.nodes ≤ (foldStats step finish n pre (step s) base).nodes :=
+              foldStats_nodes_ge step finish n pre (step s) base
+            have hgeS : base.scanned ≤ (foldStats step finish n pre (step s) base).scanned :=
+              foldStats_scanned_ge step finish n pre (step s) base
+            have hn : ¬ usedN + 1 > nodeCap := by
+              have h1 : 1 ≤ (foldStats step finish n pre (step s) base).nodes := by
+                simpa [base] using hgeN
+              omega
+            have hsc : ¬ usedS + (step s).length > scanCap := by
+              have hlen : (step s).length
+                  ≤ (foldStats step finish n pre (step s) base).scanned := by
+                simpa [base] using hgeS
+              omega
+            obtain ⟨st, uN, uS, hfuel⟩ :=
+              fold_some_of_within_aux step finish nodeCap scanCap n pre
+                (fun pre s usedN usedS best => ih pre s usedN usedS best)
+                (step s) base (usedN + 1) (usedS + (step s).length)
+                (by
+                have hb : base.nodes = 1 := rfl
+                omega)
+              (by
+                have hb : base.scanned = (step s).length := rfl
+                omega)
+            refine ⟨st, uN, uS, ?_⟩
+            simp only [searchBestFuel]
+            simp only [hn, pruneNow, hpf, hsc, ↓reduceIte]
+            exact hfuel
+
+/-- 根预算不低于无界统计量时，`searchBestBounded` 必成功。 -/
+theorem searchBestBounded_some_of_within {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ)
+    (hN : (searchBestStats step finish n [] s none).nodes ≤ nodes)
+    (hS : (searchBestStats step finish n [] s none).scanned ≤ scans) :
+    ∃ st, searchBestBounded step finish nodes scans n s = some st := by
+  obtain ⟨st, uN, uS, h⟩ :=
+    searchBestFuel_some_of_within step finish nodes scans n [] s 0 0 none
+      (by simpa using hN) (by simpa using hS)
+  exact ⟨st, by simp [searchBestBounded, h]⟩
 end FuelSearch
 end GaugeSearch
 end WSP
