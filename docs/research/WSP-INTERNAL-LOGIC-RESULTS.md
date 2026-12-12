@@ -1347,6 +1347,10 @@ first-min zipper 直接接到真实归一化输出，给出完整最小网；
 `normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 再把 first-min 选中网接到
 过滤搜索最小键；`layerZipperStep_keys_eq_range_map` 与
 `keptByMinKey_pairwise_lt` / `_sublist_range` 对齐 Rust `kept` 的编号升序；
+`keyMin?_map_append_tail_of_length` /
+`keyMin?_map_fullLayerKey_candidates` 把层内最小值搬到完整层键，
+`layerZipperKeptStep_eq_keptByMinKey` 在均匀 scale 下逐分支证 zipper 的
+kept 分支恰是 Rust `keptByMinKey` 编号升序展开；
 `normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
 给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到
@@ -1356,7 +1360,9 @@ first-min zipper 直接接到真实归一化输出，给出完整最小网；
 “`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已完成
 当前层（`candidateNextLayer L1 l i :: post`），`layerBranches_child_length` 证
 每步层数减一，因此 `n > 1` 的递归与 Rust `search(layer+1)` 对齐，不会再重复
-处理已完成层。仍未闭合的是 `normalize` 前后最小键相同；选中 `Net` 的恢复已由
+处理已完成层。单层 kept 分支已由 `layerZipperKeptStep_eq_keptByMinKey` 逐分支
+对齐；仍未闭合的是把该对应沿递归树归纳成“逐层 kept 的递归搜索”与“全候选
+zipper”的 first-min 选中网相等，以及 `normalize` 前后最小键相同；选中 `Net` 的恢复已由
 状态路径 / zipper 模型补上。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
 但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；

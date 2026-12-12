@@ -38,6 +38,7 @@ open TritFormal.WSP
 open TritFormal.WSP.GaugeSearch.StateSearch
 open TritFormal.WSP.GaugeSearch.StatePath
 open TritFormal.WSP.GaugeCandidate
+open TritFormal.WSP.GaugeIndex
 open TritFormal.WSP.GaugePrefilter
 open TritFormal.WSP.GaugeRuleNet
 open TritFormal.WSP.GaugeScan
@@ -74,6 +75,95 @@ theorem layerZipperStep_keys_eq_range_map (pre : List Layer) (l L1 : Layer) (pos
       = (List.range (candidateCount l)).map
           (fun i => fullLayerKey (candidateLayer l i)) := by
   simp [layerZipperStep]
+
+/-- 均匀 scale 下，候选层完整键的最小值 = 骨架层键最小值拼上统一尾。 -/
+theorem keyMin?_map_fullLayerKey_candidates (l : Layer) (h : LayerShaped l)
+    (hu : LayerUniformScale 1 l) :
+    keyMin? ((List.range (candidateCount l)).map
+      (fun i => fullLayerKey (candidateLayer l i)))
+      = (candidateMinKey l).map (fun m => m ++ layerTail l) := by
+  rcases h with ⟨hw, hb, hrow, hs⟩
+  have hcount : 0 < candidateCount l := by
+    unfold candidateCount
+    exact Nat.mul_pos (fact_pos l.rows) (Nat.two_pow_pos l.rows)
+  have hzeroLayer : candidateLayer l 0 = l := candidateLayer_zero l hw hb hs
+  have hkeys : (List.range (candidateCount l)).map
+      (fun i => fullLayerKey (candidateLayer l i))
+      = (candidateKeys l).map (fun k => k ++ layerTail l) := by
+    rw [candidateKeys, List.map_map]
+    apply List.map_congr_left
+    intro i hi
+    have hi' : i < candidateCount l := List.mem_range.mp hi
+    have ht := candidateLayer_tail_eq_of_uniform hu hi' hcount
+    have ht' : scaleKeys (candidateLayer l i).s = scaleKeys l.s := by
+      rw [← layerTail_eq_scaleKeys, ← layerTail_eq_scaleKeys]
+      rw [ht, hzeroLayer]
+    simp [fullLayerKey, ht', layerTail_eq_scaleKeys]
+  rw [hkeys]
+  rw [keyMin?_map_append_tail_of_length (n := (layerKey l).length)
+    (candidateKeys l) (layerTail l)]
+  · rfl
+  · intro k hk
+    exact candidateKeys_equal_length l hw hb hrow k hk
+
+/-- 当前层完整键的最小值，对应 Rust `min_layer_key` 在完整层键上的结果。 -/
+def zipperMinFullKey (l : Layer) : Option (List Int) :=
+  keyMin? ((List.range (candidateCount l)).map
+    (fun i => fullLayerKey (candidateLayer l i)))
+
+/-- Rust `choices_at_min_layer_key` 的 kept 分支在 zipper 上的对应：只保留
+完整层键达到本层最小值的候选，并按编号升序展开。 -/
+def layerZipperKeptStep (pre : List Layer) (l L1 : Layer) (post : List Layer) :
+    List (List Int × (List Layer × List Layer)) :=
+  let bs := layerZipperStep (pre, l :: L1 :: post)
+  match zipperMinFullKey l with
+  | none => []
+  | some m => bs.filter (fun c => decide (c.1 = m))
+
+/-- **`kept` 分支逐分支对拍**：均匀 scale 下，zipper 按完整层键过滤出的分支，
+恰好是按 Rust `keptByMinKey` 编号升序展开的分支。 -/
+theorem layerZipperKeptStep_eq_keptByMinKey (pre : List Layer) (l L1 : Layer)
+    (post : List Layer) (h : LayerShaped l) (hu : LayerUniformScale 1 l)
+    {m : List Int} (hm : candidateMinKey l = some m) :
+    layerZipperKeptStep pre l L1 post =
+      (keptByMinKey l m).map (fun i =>
+        (fullLayerKey (candidateLayer l i),
+         (pre ++ [candidateLayer l i], candidateNextLayer L1 l i :: post))) := by
+  have hmin : zipperMinFullKey l = some (m ++ layerTail l) := by
+    rw [zipperMinFullKey, keyMin?_map_fullLayerKey_candidates l h hu, hm]
+    rfl
+  let br : Nat → List Int × (List Layer × List Layer) := fun i =>
+    (fullLayerKey (candidateLayer l i),
+     (pre ++ [candidateLayer l i], candidateNextLayer L1 l i :: post))
+  have hstep : layerZipperStep (pre, l :: L1 :: post)
+      = (List.range (candidateCount l)).map br := by
+    simp [layerZipperStep, br]
+  unfold layerZipperKeptStep
+  rw [hmin]
+  simp only
+  rw [hstep, List.filter_map, keptByMinKey]
+  congr 1
+  apply List.filter_congr
+  intro i hi
+  have hi' : i < candidateCount l := List.mem_range.mp hi
+  have hcount : 0 < candidateCount l := by
+    unfold candidateCount
+    exact Nat.mul_pos (fact_pos l.rows) (Nat.two_pow_pos l.rows)
+  have hzeroLayer : candidateLayer l 0 = l :=
+    candidateLayer_zero l h.1 h.2.1 h.2.2.2
+  have ht := candidateLayer_tail_eq_of_uniform hu hi' hcount
+  have ht' : scaleKeys (candidateLayer l i).s = layerTail l := by
+    rw [← layerTail_eq_scaleKeys]
+    exact ht.trans (by rw [hzeroLayer])
+  have hlayer : layerKey (candidateLayer l i) = m ↔
+      fullLayerKey (candidateLayer l i) = m ++ layerTail l := by
+    rw [fullLayerKey, ht']
+    constructor
+    · intro hk
+      rw [hk]
+    · intro hk
+      exact List.append_cancel_right hk
+  simp [br, hlayer]
 
 /-- 叶子键：只取尚未处理的 `cur`；`pre` 的键已经由路径前缀携带。 -/
 def layerZipperFinish (s : List Layer × List Layer) : List Int :=

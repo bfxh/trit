@@ -1048,6 +1048,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 再把 first-min 选中网接到
   过滤搜索最小键；`layerZipperStep_keys_eq_range_map` 与
   `keptByMinKey_pairwise_lt` / `_sublist_range` 对齐 Rust `kept` 的编号升序；
+  `keyMin?_map_append_tail_of_length` /
+  `keyMin?_map_fullLayerKey_candidates` 把层内最小值搬到完整层键，
+  `layerZipperKeptStep_eq_keptByMinKey` 在均匀 scale 下逐分支证 zipper 的
+  kept 分支恰是 Rust `keptByMinKey` 编号升序展开；
   `normalizeLayers_length` 证层数不变，`normalizeLayers_layerBranches_min_eq`
   给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
   `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到

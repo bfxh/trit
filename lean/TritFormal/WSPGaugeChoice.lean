@@ -193,6 +193,40 @@ theorem keyMin?_map_eq_of_orderIso {α : Type} (l : List α) (f g : α → List 
     have hltf : KeyLt (f b) (f a) := (h b hb a ha).mpr hlt
     exact keyMin?_isLowerBound hmin (f b) (List.mem_map_of_mem hb) hltf
 
+/-- **等长键拼接同一尾不影响最小值**：`keyMin?` 与 `++ tail` 可交换。
+这是 `fullLayerKey = layerKey ++ layerTail` 在均匀 scale 下把层内最小值
+搬到完整层键的关键引理。 -/
+theorem keyMin?_map_append_tail_of_length (xs : List (List Int)) (tail : List Int) (n : Nat)
+    (hlen : ∀ a ∈ xs, a.length = n) :
+    keyMin? (xs.map (fun a => a ++ tail)) = (keyMin? xs).map (fun m => m ++ tail) := by
+  induction xs with
+  | nil => rfl
+  | cons a as ih =>
+      have ha : a.length = n := hlen a (by simp)
+      have has : ∀ b ∈ as, b.length = n := fun b hb => hlen b (by simp [hb])
+      have hrec := ih has
+      simp only [List.map_cons, keyMin?]
+      rw [hrec]
+      cases hmin : keyMin? as with
+      | none => rfl
+      | some m =>
+          have hm : m ∈ as := keyMin?_mem hmin
+          have hm_len : m.length = n := has m hm
+          have hiff : KeyLt (a ++ tail) (m ++ tail) ↔ KeyLt a m :=
+            (KeyLt.append_same_right (a := a) (b := m) (by rw [ha, hm_len]) tail).symm
+          by_cases hlt : keyLtBool a m = true
+          · have hlt' : keyLtBool (a ++ tail) (m ++ tail) = true :=
+              (keyLtBool_eq_true_iff _ _).mpr
+                (hiff.mpr ((keyLtBool_eq_true_iff _ _).mp hlt))
+            simp [hlt, hlt']
+          · have hlt' : keyLtBool (a ++ tail) (m ++ tail) = false := by
+              cases h : keyLtBool (a ++ tail) (m ++ tail) with
+              | false => rfl
+              | true =>
+                  exact absurd ((keyLtBool_eq_true_iff _ _).mpr
+                    (hiff.mp ((keyLtBool_eq_true_iff _ _).mp h))) hlt
+            simp [hlt, hlt']
+
 /-- 候选层键表上的最小值，对应 Rust `min_layer_key` 的返回值。 -/
 def candidateMinKey (l : Layer) : Option (List Int) :=
   keyMin? (candidateKeys l)
