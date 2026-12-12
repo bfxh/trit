@@ -163,6 +163,36 @@ theorem keyMin?_some_of_ne_nil : ∀ {xs : List (List Int)}, xs ≠ [] →
           · exact ⟨k, by simp [keyMin?, hmin, hlt]⟩
           · exact ⟨m0, by simp [keyMin?, hmin, hlt]⟩
 
+/-- **最小值的唯一性**：若 `m` 属于原表，且表中没有键严格小于 `m`，
+则 `keyMin?` 恰好返回 `m`。这把“成员 + 下界”的刻画接到可执行最小值。 -/
+theorem keyMin?_eq_some_of_mem_isLowerBound {xs : List (List Int)} {m : List Int}
+    (hm : m ∈ xs) (hlb : ∀ k ∈ xs, ¬ KeyLt k m) : keyMin? xs = some m := by
+  have hne : xs ≠ [] := by
+    rintro rfl
+    simp at hm
+  obtain ⟨m0, hmin0⟩ := keyMin?_some_of_ne_nil hne
+  have hm0 : m0 ∈ xs := keyMin?_mem hmin0
+  have hlb0 := keyMin?_isLowerBound hmin0
+  rcases KeyLt.trichotomy_total m0 m with hlt | heq | hgt
+  · exact absurd hlt (hlb m0 hm0)
+  · rw [← heq]
+    exact hmin0
+  · exact absurd hgt (hlb0 m hm)
+
+/-- **序等价下的最小值传递**：若两张键函数在同一个列表上逐对同序，
+且 `a` 是 `f` 键表的最小元，则 `a` 也是 `g` 键表的最小元。
+用于把完整路径键的最小性传到骨架键。 -/
+theorem keyMin?_map_eq_of_orderIso {α : Type} (l : List α) (f g : α → List Int)
+    (h : ∀ a ∈ l, ∀ b ∈ l, KeyLt (f a) (f b) ↔ KeyLt (g a) (g b))
+    {a : α} (ha : a ∈ l) (hmin : keyMin? (l.map f) = some (f a)) :
+    keyMin? (l.map g) = some (g a) := by
+  apply keyMin?_eq_some_of_mem_isLowerBound
+  · exact List.mem_map_of_mem ha
+  · intro k hk hlt
+    rcases List.mem_map.mp hk with ⟨b, hb, rfl⟩
+    have hltf : KeyLt (f b) (f a) := (h b hb a ha).mpr hlt
+    exact keyMin?_isLowerBound hmin (f b) (List.mem_map_of_mem hb) hltf
+
 /-- 候选层键表上的最小值，对应 Rust `min_layer_key` 的返回值。 -/
 def candidateMinKey (l : Layer) : Option (List Int) :=
   keyMin? (candidateKeys l)
@@ -230,6 +260,18 @@ theorem mem_keptByMinKey {l : Layer} {m : List Int} {i : Nat} :
     exact ⟨hi, of_decide_eq_true hdec⟩
   · rintro ⟨hi, heq⟩
     exact ⟨hi, decide_eq_true heq⟩
+
+/-- `kept` 的编号保持严格升序，和 Rust 的 `Vec<usize>` 展开顺序一致。 -/
+theorem keptByMinKey_pairwise_lt (l : Layer) (m : List Int) :
+    List.Pairwise (fun a b => a < b) (keptByMinKey l m) := by
+  unfold keptByMinKey
+  exact List.Pairwise.filter _ List.pairwise_lt_range
+
+/-- `kept` 是候选编号区间 `0..candidateCount l` 的子序列。 -/
+theorem keptByMinKey_sublist_range (l : Layer) (m : List Int) :
+    (keptByMinKey l m).Sublist (List.range (candidateCount l)) := by
+  unfold keptByMinKey
+  exact List.filter_sublist
 
 /-- **`kept` 恰好是全键最小元集合**：按算出的最小值收集的候选编号，正是
     `FullKeyMin` 定义的那些编号。 -/

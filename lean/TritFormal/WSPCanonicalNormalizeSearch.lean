@@ -319,6 +319,35 @@ theorem normalizeNet_zipper_chooseFirstMin_fullNet (L : List Layer)
     zipper_chooseFirstMin_fullNet (L := (normalizeNet L).layers) hlen
   exact ⟨q, hsel, hkey, hcur, hfull⟩
 
+/-- 端到端的第二段：真实 `normalizeNet` 输出上 first-min zipper 选中的网，
+其完整键对应某条完整路径；该路径的骨架键同时是 `pathsFrom layerBranches`
+的过滤搜索最小键。均匀 scale 前提由 `normalizeNet_layers_uniform` 自动提供。 -/
+theorem normalizeNet_zipper_skeletonKey_eq_pathsFromMin (L : List Layer)
+    (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      ∃ p : List (List Int × List Int),
+        chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish
+          ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+        p ∈ fullPathsFrom layerFullBranches layerFinishFull
+          ((normalizeNet L).layers.length - 1) (normalizeNet L).layers ∧
+        netKey (q.2.1 ++ q.2.2)
+          = concatKeys (p.map (fun b => b.1 ++ b.2)) ∧
+        keyMin? ((pathsFrom layerBranches layerFinish
+          ((normalizeNet L).layers.length - 1) (normalizeNet L).layers).map concatKeys)
+          = some (concatKeys (p.map (fun b => b.1))) ∧
+        q.2.1.length = (normalizeNet L).layers.length - 1 ∧
+        q.2.2.length = 1 ∧
+        (q.2.1 ++ q.2.2).length = (normalizeNet L).layers.length := by
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  have huni : StateUniformScale 1 (normalizeNet L).layers :=
+    normalizeNet_layers_uniform L hstack
+  exact zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin
+    (L := (normalizeNet L).layers) hlen hshape huni
+
 /-! ## 3. 归一化后的搜索最小键 -/
 
 theorem normalizeLayers_layerBranches_min_eq {n : Nat} {L : List Layer}

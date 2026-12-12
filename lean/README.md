@@ -2085,13 +2085,29 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `zipper_chooseFirstMin_fullKey` / `zipper_chooseFirstMin_fullNet` ★：
   `chooseFirstMinState?` 选中的状态给出完整整网 `pre ++ cur`，其长度等于输入层数，
   `cur` 恰剩一层，且整网 `netKey` 等于全部 zipper 路径的最小键；并列最小键时
-  保留第一个，与 Rust `search` 的严格 `<` 对齐。
+  保留第一个，与 Rust `search` 的严格 `<` 对齐；
+- `zipper_statePaths_keys_eq_fullPaths`：zipper 全候选键表与
+  `fullPathsFrom layerFullBranches` 的完整键表逐项相同；
+- `fullPaths_min_skeletonKey_eq_pathsFromMin`：完整键最小的路径，其骨架键也是
+  `pathsFrom layerBranches` 的最小键；
+- `zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin`：first-min zipper 选中的网
+  对应某条完整路径，该路径的骨架键同时是过滤搜索最小键；
+- `normalizeNet_zipper_skeletonKey_eq_pathsFromMin`：上述结论自动落到真实
+  `normalizeNet` 输出，形状与均匀 scale 前提由归一化桥提供；
+- `layerZipperStep_keys_eq_range_map`：zipper 分支键表就是
+  `List.range (candidateCount l)` 的升序映射，和 `keptByMinKey` 的编号升序使用
+  同一个索引顺序；`keptByMinKey_pairwise_lt` / `_sublist_range` 证 Rust `kept`
+  的编号严格递增且是 `range` 的子序列。
 
-公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：`chooseMinState?`
-旧函数仍保留（并列保留最后一个）；`chooseFirstMinState?` 在 `statePathsFrom` 的
-候选顺序下对应 Rust 的 first-min。Rust `search` 的真实分支顺序 / 原地改写顺序
-是否与 zipper 的 `List.range (candidateCount l)` 完全一致，尚未逐分支对拍；
-当前结论是“同序下选中同一张最小网”。
+公理面：`zipper_chooseFirstMin_fullNet`、`fullPaths_min_skeletonKey_eq_pathsFromMin`
+与 `layerZipperStep_keys_eq_range_map` 为 `[propext, Quot.sound]`；键表桥接
+`zipper_statePaths_keys_eq_fullPaths`、skeleton 最小键传递及
+`normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 依赖 `Classical.choice`，属于
+证明级桥接，不影响可执行路径。边界：`chooseMinState?` 旧函数仍保留（并列保留
+最后一个）；`chooseFirstMinState?` 在 `statePathsFrom` 的候选顺序下对应 Rust 的
+first-min。分支**顺序**已对齐为编号升序；仍未闭合的是
+`choices_at_min_layer_key` 过滤后递归子树与 zipper 全候选树的逐分支语义组合，
+以及 `normalize` 前后原始层栈的最小键是否相同。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

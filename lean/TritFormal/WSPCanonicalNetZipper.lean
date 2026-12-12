@@ -66,6 +66,15 @@ def layerZipperStep :
          (pre ++ [candidateLayer l i], candidateNextLayer L1 l i :: post)))
   | _ => []
 
+/-- zipper 的分支键表就是候选编号 `0..candidateCount l` 的升序映射：
+和 Rust `for &index in &kept` 的展开顺序、以及 `keptByMinKey` 的编号升序
+使用同一个索引顺序。 -/
+theorem layerZipperStep_keys_eq_range_map (pre : List Layer) (l L1 : Layer) (post : List Layer) :
+    (layerZipperStep (pre, l :: L1 :: post)).map (fun c => c.1)
+      = (List.range (candidateCount l)).map
+          (fun i => fullLayerKey (candidateLayer l i)) := by
+  simp [layerZipperStep]
+
 /-- 叶子键：只取尚未处理的 `cur`；`pre` 的键已经由路径前缀携带。 -/
 def layerZipperFinish (s : List Layer × List Layer) : List Int :=
   netKey s.2
@@ -390,6 +399,56 @@ theorem zipper_chooseFirstMin_fullNet_fullPaths {L : List Layer} (hL : 1 ≤ L.l
   rw [hkey]
   have hlen : L.length - 1 + 1 = L.length := by omega
   rw [zipper_statePaths_keys_eq_fullPaths (n := L.length - 1) (pre := []) (L := L) hlen]
+
+/-- 完整路径的最小键经过 `layerFullPaths_lt_iff_of_uniform` 传到骨架键：
+若 `p` 是完整键表的最小元，则 `p` 的骨架键也是过滤搜索 `pathsFrom layerBranches`
+的最小键。 -/
+theorem fullPaths_min_skeletonKey_eq_pathsFromMin {n : Nat} {L : List Layer}
+    (hshape : StateShaped L) (hU : StateUniformScale 1 L)
+    {p : List (List Int × List Int)}
+    (hp : p ∈ fullPathsFrom layerFullBranches layerFinishFull n L)
+    (hmin : keyMin? ((fullPathsFrom layerFullBranches layerFinishFull n L).map
+      (fun p => concatKeys (p.map (fun b => b.1 ++ b.2))))
+        = some (concatKeys (p.map (fun b => b.1 ++ b.2)))) :
+    keyMin? ((pathsFrom layerBranches layerFinish n L).map concatKeys)
+      = some (concatKeys (p.map (fun b => b.1))) := by
+  have h := keyMin?_map_eq_of_orderIso
+    (l := fullPathsFrom layerFullBranches layerFinishFull n L)
+    (f := fun p => concatKeys (p.map (fun b => b.1 ++ b.2)))
+    (g := fun p => concatKeys (p.map (fun b => b.1)))
+    (fun a ha b hb => layerFullPaths_lt_iff_of_uniform hshape hU ha hb)
+    hp hmin
+  rwa [fullPaths_skeletonKeys_eq_pathsFrom_keys] at h
+
+/-- first-min zipper 选中的整网，其完整键等于某条完整路径的完整键；
+这条路径的骨架键同时是 `pathsFrom layerBranches` 的最小键。
+这是在均匀 scale 前提下把“选中网”接到过滤搜索最小键的定理。 -/
+theorem zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin {L : List Layer}
+    (hL : 1 ≤ L.length) (hshape : StateShaped L) (hU : StateUniformScale 1 L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      ∃ p : List (List Int × List Int),
+        chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish (L.length - 1) ([], L)) = some q ∧
+        p ∈ fullPathsFrom layerFullBranches layerFinishFull (L.length - 1) L ∧
+        netKey (q.2.1 ++ q.2.2)
+          = concatKeys (p.map (fun b => b.1 ++ b.2)) ∧
+        keyMin? ((pathsFrom layerBranches layerFinish (L.length - 1) L).map concatKeys)
+          = some (concatKeys (p.map (fun b => b.1))) ∧
+        q.2.1.length = L.length - 1 ∧ q.2.2.length = 1 ∧
+        (q.2.1 ++ q.2.2).length = L.length := by
+  obtain ⟨q, hch, hkey, hpre, hcur, hfull⟩ :=
+    zipper_chooseFirstMin_fullNet_fullPaths (L := L) hL
+  have hmin : keyMin? ((fullPathsFrom layerFullBranches layerFinishFull (L.length - 1) L).map
+      (fun p => concatKeys (p.map (fun b => b.1 ++ b.2)))) = some (netKey (q.2.1 ++ q.2.2)) :=
+    hkey.symm
+  rcases List.mem_map.mp (keyMin?_mem hmin) with ⟨p, hp, hpk⟩
+  have hminp : keyMin? ((fullPathsFrom layerFullBranches layerFinishFull (L.length - 1) L).map
+      (fun p => concatKeys (p.map (fun b => b.1 ++ b.2))))
+      = some (concatKeys (p.map (fun b => b.1 ++ b.2))) := by
+    rw [hpk]
+    exact hmin
+  have hskel := fullPaths_min_skeletonKey_eq_pathsFromMin
+    (n := L.length - 1) (L := L) hshape hU hp hminp
+  exact ⟨q, p, hch, hp, hpk.symm, hskel, hpre, hcur, hfull⟩
 
 end NetZipper
 end GaugeSearch

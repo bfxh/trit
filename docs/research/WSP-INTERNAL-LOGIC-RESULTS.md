@@ -1342,11 +1342,17 @@ first-min zipper 直接接到真实归一化输出，给出完整最小网；
 `fullPathsFrom layerFullBranches` 的完整键表逐项对齐，
 `fullPaths_map_fst_eq_pathsFrom` / `fullPaths_skeletonKeys_eq_pathsFrom_keys`
 再把完整路径树投影回 `pathsFrom layerBranches` 的路径树和骨架键表；
+`fullPaths_min_skeletonKey_eq_pathsFromMin` 把完整键最小的路径传到骨架键，
+`zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin` /
+`normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 再把 first-min 选中网接到
+过滤搜索最小键；`layerZipperStep_keys_eq_range_map` 与
+`keptByMinKey_pairwise_lt` / `_sublist_range` 对齐 Rust `kept` 的编号升序；
 `normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
 给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到
-`(normalizeNet L).layers`。主定理的公理面均为 `[propext, Quot.sound]`，
-无 `Classical.choice`。边界：这不是“`normalize` 前后搜索最小键相同”，也不是
+`(normalizeNet L).layers`。可执行 zipper 选中定理与路径投影仍为
+`[propext, Quot.sound]`；键表桥接、skeleton 最小键传递依赖
+`Classical.choice`，属于证明级桥接。边界：这不是“`normalize` 前后搜索最小键相同”，也不是
 “`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已完成
 当前层（`candidateNextLayer L1 l i :: post`），`layerBranches_child_length` 证
 每步层数减一，因此 `n > 1` 的递归与 Rust `search(layer+1)` 对齐，不会再重复

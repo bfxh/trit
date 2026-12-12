@@ -1043,6 +1043,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `fullPathsFrom layerFullBranches` 的完整键表逐项对齐，
   `fullPaths_map_fst_eq_pathsFrom` / `fullPaths_skeletonKeys_eq_pathsFrom_keys`
   再把完整路径树投影回 `pathsFrom layerBranches` 的路径树和骨架键表；
+  `fullPaths_min_skeletonKey_eq_pathsFromMin` 把完整键最小的路径传到骨架键，
+  `zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin` /
+  `normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 再把 first-min 选中网接到
+  过滤搜索最小键；`layerZipperStep_keys_eq_range_map` 与
+  `keptByMinKey_pairwise_lt` / `_sublist_range` 对齐 Rust `kept` 的编号升序；
   `normalizeLayers_length` 证层数不变，`normalizeLayers_layerBranches_min_eq`
   给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
   `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到
