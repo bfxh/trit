@@ -1533,7 +1533,11 @@ first-min 具体状态相同。另加 sibling-local 接口
 `WSPCanonicalCostSearch` 已落地该递归：`searchBestCost all kept finish` 非剪枝节点
 按 `(all s).length` 扣扫描、只折 `kept s`；`searchBestCost_some_stats` 证成功统计量
 与 `searchBestStatsCost` 完全一致，失败侧已有节点耗尽、扫描耗尽与根预算为零三个
-显式触发。剩余预算等式、单调性与双向契约仍需从 `WSPCanonicalFuelSearch` 平移。
+显式触发。`searchBestCost_some_used` 证剩余预算 = 初始预算 + 已消耗统计量，
+`searchBestCost_mono` 证 cap 增大时结果不变，`searchBestCost_some_of_within` 证预算
+覆盖统计量时必成功，`searchBestCost_some_le_caps` 证成功返回的剩余预算不超过 cap；
+根调用 `searchBestBoundedCost_some_iff_within` / `searchBestBoundedCost_none_iff_not_within`
+给出完整双向契约。
 `searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、

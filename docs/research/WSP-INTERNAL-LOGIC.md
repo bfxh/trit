@@ -1222,8 +1222,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   是同形统计，`searchBestCost_some_stats` 证成功时统计量完全一致。失败侧已有
   `searchBestCost_none_of_node_exhausted` /
   `searchBestCost_succ_none_of_scan_exhausted` /
-  `searchBestBoundedCost_none_of_nodes_zero` 三个显式触发。剩余预算等式、预算单调、
-  `预算够 ⇒ 成功` 与根调用双向契约仍需从 `WSPCanonicalFuelSearch` 平移。
+  `searchBestBoundedCost_none_of_nodes_zero` 三个显式触发。剩余预算等式由
+  `searchBestCost_some_used` 闭合（成功时剩余预算 = 初始预算 + 已消耗统计量）；
+  `searchBestCost_mono` 证两条 cap 只增不减时结果不变；`fold_some_of_within_aux` /
+  `searchBestCost_some_of_within` 证两条预算覆盖 `searchBestStatsCost` 时必成功；
+  `searchBestCost_some_le_caps` 证成功返回的剩余预算不超过 cap；根调用上
+  `searchBestBoundedCost_some_iff_within` / `searchBestBoundedCost_none_iff_not_within`
+  给出“成功 ⇔ 两条预算覆盖统计量、失败 ⇔ 至少一条不足”的完整双向契约。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
