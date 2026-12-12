@@ -1170,12 +1170,20 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `walk_searchCostTree_some_iff` / `none_iff` 把 `BudgetPair.walk` 的逐节点扣预算
   契约落到这棵树上：成功 ⇔ 返回全部叶子键且节点、扫描预算都够，失败 ⇔ 至少一条
   不足；`keyMin?_walk_searchCostTree_nil_some` 证预算成功时返回键表的最小键等于
-  `searchBest` 的键。边界：保守版 `best < pre` 可能比 Rust 多剪；精确版在键长不短于
-  前缀的形状不变量下与 Rust 的 `prefix > best_key[..prefix.len()]` 一致。
-  `stats.nodes` / `stats.scanned` 已进统计结构；`searchCostTree` 已提供未剪枝树的
-  逐节点早退，但精确前缀剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进
-  预算模型；`seen` 去重仍未嵌进同一递归。递归分支组合、具体状态、真实
-  `normalizeNet` 后的 first-min 选网与前缀剪枝已在键与状态两层闭合。
+  `searchBest` 的键。`WSPCanonicalDedupSearch.searchBest_key_eq_dedupPaths_min` ★
+  把 `seen` 去重接到同一键结论：在 `key` 单射、分支键等长、可达不变量与存活前提下，
+  `searchBest` 的键等于 `dedupPathsFrom`（只走 `minBranches` 并按 `(分支键, 子状态键)`
+  保留首次出现）的最小键。证明串联三条已有结论：兄弟去重不改变 `layerPathsFrom` 的
+  最小键（`keyMin?_dedupPaths_eq_layerPaths_of_injective`）、过滤搜索最小键等于全路径
+  最小键（`keyMin?_layerPaths_eq_keyMin?_paths`）、`searchBest` 键等于全路径最小键
+  （`searchBest_key_eq_keyMin` + `statePathsFrom_keys`）。边界：保守版 `best < pre`
+  可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
+  `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
+  结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退
+  仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重的**键层**结论已闭合，
+  去重后的具体选中状态仍需 `dedupStatePathsFrom` 或 `netKey` 单射唯一化。递归分支
+  组合、具体状态、真实 `normalizeNet` 后的 first-min 选网与前缀剪枝已在键与状态
+  两层闭合。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
