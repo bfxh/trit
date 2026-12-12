@@ -4799,6 +4799,10 @@
       "lines": 40
     },
     {
+      "file": "crates/trit-ops/tests/alloc_leak.rs",
+      "lines": 111
+    },
+    {
       "file": "crates/trit-ops/tests/burgers_governance.rs",
       "lines": 346
     },
@@ -8623,10 +8627,6 @@
       "lines": 166
     },
     {
-      "file": "crates/trit-wspace/src/cli/cli_mcp.rs",
-      "lines": 23
-    },
-    {
       "file": "crates/trit-wspace/src/cli/cli_mcp/config.rs",
       "lines": 120
     },
@@ -8829,10 +8829,6 @@
     {
       "file": "crates/trit-wspace/src/mcp/server.rs",
       "lines": 234
-    },
-    {
-      "file": "crates/trit-wspace/src/mcp/validate.rs",
-      "lines": 303
     },
     {
       "file": "crates/trit-wspace/src/mcp/validate/mod.rs",
