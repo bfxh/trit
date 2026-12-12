@@ -473,6 +473,37 @@ theorem normalizeNet_zipper_chooseFirstMin_skeleton_min (L : List Layer)
   exact zipper_chooseFirstMin_skeleton_min_filtered hlen hshape
     (normalizeNet_layers_uniform L hstack)
 
+/-- **`normalize` 输出上的端到端选中网**：过滤 zipper 的 first-min 选中状态同时满足
+（1）整网完整键等于全候选 zipper 的最小键；（2）骨架键等于过滤状态路径的最小键。
+两条最小性落在同一个 `(pre, cur)` 状态上，整网长度等于归一化层数。 -/
+theorem normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min (L : List Layer)
+    (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      some (netKey (q.2.1 ++ q.2.2))
+        = keyMin? ((statePathsFrom layerZipperStep layerZipperFinish
+            ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)).map
+              (fun r => concatKeys r.1)) ∧
+      keyMin? ((stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)).map
+          (fun r => concatKeys ((r.2.1 ++ r.2.2).map layerKey)))
+        = some (concatKeys ((q.2.1 ++ q.2.2).map layerKey)) ∧
+      (q.2.1 ++ q.2.2).length = (normalizeNet L).layers.length := by
+  obtain ⟨qf, hselFull, hkeyFull, _hcur, hlenFull⟩ :=
+    normalizeNet_zipper_chooseFirstMin_fullNet L hL hstack
+  obtain ⟨qs, hselFiltered, hskel⟩ :=
+    normalizeNet_zipper_chooseFirstMin_skeleton_min L hstack hL
+  have heq := normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq L hL hstack
+  rw [hselFiltered] at heq
+  rw [hselFull] at heq
+  have hstate : qs.2 = qf.2 := by simpa using heq
+  refine ⟨qs, hselFiltered, ?_, hskel, ?_⟩
+  · rw [hstate]
+    exact hkeyFull
+  · rw [hstate]
+    exact hlenFull
+
 end NormalizeSearch
 end GaugeSearch
 end WSP

@@ -1389,12 +1389,17 @@ Rust 里是一遍从左到右的扫描：维护 `best_key`，遇到更小键就�
 - `choicesAtMinLayerKey`：按 Rust 返回 `(kept, skipped)`，`skipped` 精确取
   `candidateCount - kept.length`；它包含“通过预筛但键非最小”的候选，不只是
   预筛丢弃数；
+- `choicesAtMinLayerKey_zero_rows`：`rows = 0` 时直接返回
+  `(List.range (candidateCount l), 0)`，对应 Rust
+  `rows == 0 || count == 0` 的早退；`candidateCount` 对任意 `rows` 都为正，因此
+  `count == 0` 分支不可达；
 - `scanChoicesAllowedBounded`：扫描量超过预算返回 `none`，`..._eq_none_iff`
   证明这与 `budget < xs.length` 等价，不返回部分结果。
 
 边界：`choicesAtMinLayerKey` 的 `skipped` 与 Rust 末尾
-`count - kept.len()` 同式；`scanChoicesAllowedBounded` 只建模单层
-`scanned > max_scan_work` 的拒绝，`search` 的累计扫描预算与节点预算如何和
+`count - kept.len()` 同式；零行早退已由 `choicesAtMinLayerKey_zero_rows` 对齐，
+`candidateCount` 的正性排除 `count == 0` 分支。`scanChoicesAllowedBounded` 只建模
+单层 `scanned > max_scan_work` 的拒绝，`search` 的累计扫描预算与节点预算如何和
 真实搜索状态组合仍未建模，剪枝骨架见 §6.5.18。`rowAllowed` 仍按候选编号查
 `firstRowKey`，没有单独建模 `perm[0] * 2 + sign[0]` 的行表下标算术；前缀
 `layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`，尾部结构见
@@ -2129,6 +2134,10 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `normalizeNet_zipper_chooseFirstMin_skeleton_min` ★：直接落到真实
   `normalizeNet` 输出，形状与单位 scale 由归一化桥自动提供；这条闭合了“选中网
   自身的骨架键 = 过滤搜索最小键”的最后一个缺口；
+- `normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` ★：把上述两条最小性
+  落在同一个 first-min 状态上——过滤 `stateLayerPathsFrom` 选中的 `q` 同时满足
+  整网键 = 全候选 `statePathsFrom` 最小键、骨架键 = 过滤状态路径最小键，整网长度
+  等于归一化层数；
 - `normalizeNet_single_layer_fullKey_ne` / `normalizeNet_single_layer_searchMin_ne`
   ★：负结果。`netKey` 包含 `scaleKeys`，`normalize` 把 scale 归一为 1；单层
   `1×1`、`s = [2]` 的原始整网键与归一化整网键不同，搜索最小键也不同。因此

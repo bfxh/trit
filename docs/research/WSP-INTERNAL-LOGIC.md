@@ -696,10 +696,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` 与存在版给出内联扫描
   的 `kept ↔ FullKeyMin`。`choicesAtMinLayerKey` 按 Rust 返回 `(kept, skipped)`，
   `choicesAtMinLayerKey_skipped` 证 `skipped = count - kept.length`，并明确它包含
-  “通过预筛但键非最小”的候选；`scanChoicesAllowedBounded` 建模单层扫描预算，
-  `scanChoicesAllowedBounded_eq_none_iff` 证超预算返回 `none` 且没有部分结果。
-  边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
-  `[propext, Quot.sound]`，无 `Classical.choice`。
+  “通过预筛但键非最小”的候选；`choicesAtMinLayerKey_zero_rows` 对齐 Rust
+  `rows == 0 || count == 0` 的早退：`rows = 0` 时直接返回全部候选，
+  `candidateCount` 恒正使 `count == 0` 分支不可达；`scanChoicesAllowedBounded`
+  建模单层扫描预算，`scanChoicesAllowedBounded_eq_none_iff` 证超预算返回 `none`
+  且没有部分结果。边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；
+  主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
   `WSPGaugeFullKey` 把 Rust `layer_key` 的 f32 尾部显式抽出来：
   `LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，
@@ -1102,8 +1104,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `keyMin?_map_eq_of_orderIso` 把 first-min 选中网的整网键最小性搬到骨架键，
   再用 `zipper_statePaths_fullKey` 把路径键换成整网键，得到“选中网骨架键 =
   过滤状态路径最小键”；`normalizeNet_zipper_chooseFirstMin_skeleton_min` 直接
-  落到真实 `normalizeNet` 输出。该段证明为存在性/覆盖性结论，允许依赖
-  `Classical.choice`。
+  落到真实 `normalizeNet` 输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min`
+  再把整网键最小性与骨架键最小性落在同一个 first-min 状态上，并保留整网长度
+  等于归一化层数。该段证明为存在性/覆盖性结论，允许依赖 `Classical.choice`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

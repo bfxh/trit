@@ -997,6 +997,8 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 内联扫描的 `kept ↔ FullKeyMin`。`choicesAtMinLayerKey` 按 Rust 返回
 `(kept, skipped)`，`choicesAtMinLayerKey_skipped` 证
 `skipped = count - kept.length`，并明确它包含“通过预筛但键非最小”的候选；
+`choicesAtMinLayerKey_zero_rows` 对齐 Rust `rows == 0 || count == 0` 的早退：
+`rows = 0` 时直接返回全部候选，`candidateCount` 恒正使 `count == 0` 不可达；
 `scanChoicesAllowedBounded` 建模单层扫描预算，
 `scanChoicesAllowedBounded_eq_none_iff` 证超预算返回 `none` 且没有部分结果。
 边界：`search` 的累计扫描预算、节点预算与剪枝状态转移仍未建模；主定理为
@@ -1386,7 +1388,9 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `keyMin?_map_eq_of_orderIso` 把 first-min 选中网的整网键最小性搬到骨架键，
 得到“选中网骨架键 = 过滤状态路径最小键”，
 `normalizeNet_zipper_chooseFirstMin_skeleton_min` 再落到真实 `normalizeNet`
-输出。该段为存在性/覆盖性结论，允许依赖 `Classical.choice`；仍未闭合的是候选
+输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` 把整网键最小性
+与骨架键最小性落在同一个 first-min 状态上，并保留整网长度等于归一化层数。
+该段为存在性/覆盖性结论，允许依赖 `Classical.choice`；仍未闭合的是候选
 两两不同性、Rust `choices_at_min_layer_key` 逐行过滤顺序对拍，以及
 `stats` / 预算截断在搜索层的建模。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，

@@ -110,11 +110,8 @@ theorem exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail
       hrows hw hb hrow
   refine ⟨b, hbest, ?_⟩
   intro i
-  change i ∈ (scanChoicesAllowed (fun i => layerKey (candidateLayer l i))
-    (rowAllowed l) (List.range (candidateCount l)) none []).2 ↔
-      FullKeyMinWithTail l tailOf i
-  exact (hkept i).trans
-    (fullKeyMinWithTail_iff_fullKeyMin hw hb hrow htail i).symm
+  rw [choicesAtMinLayerKey_kept_iff_fullKeyMin hbest hrows hw hb hrow i]
+  exact (fullKeyMinWithTail_iff_fullKeyMin hw hb hrow htail i).symm
 
 end GaugeFullKeyScan
 end WSP
