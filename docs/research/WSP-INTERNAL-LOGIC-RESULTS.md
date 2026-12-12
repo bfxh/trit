@@ -1537,7 +1537,13 @@ first-min 具体状态相同。另加 sibling-local 接口
 `searchBestCost_mono` 证 cap 增大时结果不变，`searchBestCost_some_of_within` 证预算
 覆盖统计量时必成功，`searchBestCost_some_le_caps` 证成功返回的剩余预算不超过 cap；
 根调用 `searchBestBoundedCost_some_iff_within` / `searchBestBoundedCost_none_iff_not_within`
-给出完整双向契约。
+给出完整双向契约。`WSPCanonicalCostZipper` 再把两列表实例化到真实 zipper：
+`zipperKept s = dedupBranches zipperFullKey (minBranches layerZipperStep s)`，
+`all = layerZipperStep`；`statePathsFrom_zipperKept_eq_dedupStatePathsFrom` 证两条
+状态路径表逐项相等，`searchBest_zipperKept_state_eq_searchBest` 与
+`searchBestBoundedCost_zipper_some_state_eq_searchBest` 把预算返回的 `best` 具体
+状态接到原始 `searchBest` 的选中状态（后者需要显式给出 `searchBest zipperKept`
+成功，存在性尚未从 `Live` 推出）。
 `searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、

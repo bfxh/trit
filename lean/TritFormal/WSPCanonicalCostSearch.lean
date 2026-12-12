@@ -481,6 +481,50 @@ theorem searchBestBoundedCost_some_stats {σ : Type}
       subst h
       exact searchBestCost_some_stats all kept finish nodes scans n [] s 0 0 none hf
 
+/-- `searchBestStatsCost` 的 `best` 分量等于单列表精确剪枝搜索。`all` 只影响
+    扫描计数，不影响选中结果。 -/
+theorem searchBestStatsCost_best_eq_searchBestPrunedExact {σ : Type}
+    (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
+    (finish : σ → List Int) (n : Nat) (pre : List Int) (s : σ)
+    (best : Option (List Int × σ)) :
+    (searchBestStatsCost all kept finish n pre s best).best
+      = searchBestPrunedExact kept finish n pre s best := by
+  induction n generalizing pre s best with
+  | zero => rfl
+  | succ n ih =>
+      cases best with
+      | none =>
+          simp only [searchBestStatsCost, searchBestPrunedExact]
+          simp [pruneNow]
+          have hfold := foldl_stats_best_eq (kept s)
+            (fun c best => searchBestStatsCost all kept finish n (pre ++ c.1) c.2 best)
+            { best := none, nodes := 1, scanned := (all s).length, pruned := 0, leaves := 0 }
+          rw [hfold]
+          simp only [ih]
+      | some b =>
+          simp only [searchBestStatsCost, searchBestPrunedExact]
+          simp [pruneNow]
+          by_cases hp : prefixPruneExact pre b.1 = true
+          · simp [hp]
+          · have hpf : prefixPruneExact pre b.1 = false := by simpa using hp
+            simp [hpf]
+            have hfold := foldl_stats_best_eq (kept s)
+              (fun c best => searchBestStatsCost all kept finish n (pre ++ c.1) c.2 best)
+              { best := some b, nodes := 1, scanned := (all s).length, pruned := 0, leaves := 0 }
+            rw [hfold]
+            simp only [ih]
+
+/-- 根调用成功时，`best` 分量就是去重后单列表 `searchBest` 的选中结果。 -/
+theorem searchBestBoundedCost_some_best {σ : Type}
+    (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
+    (finish : σ → List Int) (nodes scans n : Nat) (s : σ)
+    {st : SearchStats σ}
+    (h : searchBestBoundedCost all kept finish nodes scans n s = some st) :
+    st.best = searchBest kept finish n s := by
+  have hstats := searchBestBoundedCost_some_stats all kept finish nodes scans n s h
+  rw [hstats, searchBestStatsCost_best_eq_searchBestPrunedExact,
+    searchBestPrunedExact_nil_eq_searchBest]
+
 /-- `foldStatsCost` 的节点计数不小于初始统计量。 -/
 theorem foldStatsCost_nodes_ge {σ : Type}
     (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
