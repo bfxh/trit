@@ -159,6 +159,48 @@ decreasing_by
   simp only [List.length_cons] at h ⊢
   omega
 
+/-- `sort` 的可执行版本：用显式燃料代替良基递归，便于内核 `decide` 展开。 -/
+def sortExec {α : Type} (le : α → α → Bool) : Nat → List α → List α
+  | 0, _ => []
+  | _n + 1, [] => []
+  | n + 1, x :: xs =>
+      let r := goSplit le x xs
+      sortExec le n r.1 ++ [r.2]
+
+theorem sortExec_zero {α : Type} (le : α → α → Bool) (xs : List α) :
+    sortExec le 0 xs = [] := rfl
+
+theorem sortExec_succ_nil {α : Type} (le : α → α → Bool) (n : Nat) :
+    sortExec le (n + 1) [] = [] := rfl
+
+theorem sortExec_succ_cons {α : Type} (le : α → α → Bool) (n : Nat)
+    (x : α) (xs : List α) :
+    sortExec le (n + 1) (x :: xs) =
+      sortExec le n (goSplit le x xs).1 ++ [(goSplit le x xs).2] := rfl
+
+/-- 显式燃料版与良基版在 `l.length` 上一致。 -/
+theorem sortExec_eq_sort {α : Type} (le : α → α → Bool) :
+    ∀ l : List α, sortExec le l.length l = sort le l
+  | [] => by
+      simp only [List.length_nil]
+      rw [sortExec_zero]
+      simp [sort]
+  | x :: xs => by
+      simp only [List.length_cons]
+      rw [sortExec_succ_cons]
+      have hlen : (goSplit le x xs).1.length = xs.length := by
+        have h := goSplit_length le x xs
+        simp only [List.length_cons] at h
+        omega
+      rw [← hlen]
+      rw [sortExec_eq_sort le (goSplit le x xs).1]
+      rw [sort]
+termination_by l => l.length
+decreasing_by
+  have h := goSplit_length le x xs
+  simp only [List.length_cons] at h ⊢
+  omega
+
 theorem sort_perm {α : Type} (le : α → α → Bool) :
     ∀ l : List α, (sort le l).Perm l
   | [] => by simp [sort]

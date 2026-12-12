@@ -44,6 +44,7 @@ import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeRuleSafe
 import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPGaugeBubble
+import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
