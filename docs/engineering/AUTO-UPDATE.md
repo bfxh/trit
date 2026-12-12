@@ -595,14 +595,17 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `SetTile` / `FillTile`）。`applyAllWJ` 正序记日志、`Journal::undo` 逆序写回，
   `applyAllWJ_revert` 证明一定逐位还原、`applyAllWJ_length` 证明日志条数等于编辑条数；
   逐点/`SetScale` 与块编辑存旧值，`NegateRow` 不存旧值、靠 `WspRow.negateRow_revert`
-  的对合撤销；`SwapRows` 不存旧值、靠 `WspSwap.swapRows_revert` 的对合撤销；
+  的对合撤销；`SwapRows` 在基础层不存旧值、靠 `WspSwap.swapRows_revert` 的对合撤销，
+  但该定理只到 `w` / `b` / `scales`，`bias_f32` 不在 `WspJournal` 的模型里；
   `SetTile` / `FillTile` 存矩形旧值表，靠 `WspTile.setTile_revert` / `fillTile_revert`
   与 `writePairs_restore` 整层还原。
   `SetScale` 把 f32 当 32-bit 位模式（`UInt32`）：`WspCore.setScale` 做定位写，
   `scaleBitsValid` 按符号位/指数位/非零精确判定有限正数，`setScale_revert` 写回旧位模式；
   不做 f32 算术。Rust 侧 `journalCases` / `netJournalCases` 真跑 apply→undo，生成器断言
-  整层（含 `bias_f32` / `scales`）逐层相等；`journalCases` 的 `afterS` / `revertS` 与
-  `netJournalCases` 的逐层三元组把 scale 位模式也纳入 Lean 比对，另有非法 scale 位模式
+  `net.layers()` 整层（含 `bias_f32` / `scales`）逐层相等；但 Lean 比对只有
+  `w` / `b` / `scales` 三元组：`journalCases` 的 `afterS` / `revertS` 与
+  `netJournalCases` 的逐层三元组把 scale 位模式纳入 Lean 比对，`bias_f32` 仍只由
+  Rust 的 `assert_eq!(net.layers(), full)` 覆盖，不能算 Lean 已证。另有非法 scale 位模式
   （Inf/NaN）用例验证两边都拒绝。
   `WspPatchAll.lean` 把 `ops::validate_one` 对七种编辑的守卫转录成 `validateW`：
   `applyW_isSome_iff_validate` 证明单条成功 ⇔ 校验，`applyW_step` / `applyAllW_step`
@@ -617,17 +620,19 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `checkedAdd` / `checkedMul`、`tileFitsChecked`、`validateWChecked` 与带校验门的
   `applyWChecked`：`applyWChecked_isSome_iff_validateWChecked` 证明溢出输入在门口被拒，
   `validateWChecked_imp_validateW` / `applyW_isSome_of_validateWChecked` 证明 checked
-  通过后旧 `applyW` 一定成功。`WspNetEditChecked.lean` 再把 checked 门接到多层：
-  `validateAtChecked` / `applyAtChecked`，`applyAtChecked_isSome_iff_validateAtChecked`、
-  `applyAtChecked_wf` / `applyAtChecked_length`，以及
-  `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。`WspTileChecked.lean` 再把
-  tile 分支的 apply 路径换成 checked 版：`setTileChecked` / `fillTileChecked` 直接按
+  通过后旧 `applyW` 一定成功。`WspTileChecked.lean` 把 tile 分支的 apply 路径换成
+  checked 版：`setTileChecked` / `fillTileChecked` 直接按
   `validateTileChecked` / `tileFitsChecked` 守卫执行，`applyWStrict` 在
   `.setTile` / `.fillTile` 分支走这两个定义（不是先过门再调旧 `WspTile`）；
   `applyWStrict_isSome_iff_validateWChecked` 证明成功 ⇔ checked 校验，
   `setTileChecked_eq_setTile` / `fillTileChecked_eq_fillTile` 证明通过时与旧
   `WTile.setTile` / `fillTile` 逐位相同，`applyWChecked_eq_applyWStrict` 进一步证明
-  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`WspTileLoop.lean` 再把
+  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`WspNetEditChecked.lean`
+  再把 checked 校验接到多层：`validateAtChecked` / `applyAtChecked` 的层内 apply 直接走
+  `applyWStrict`（tile 分支即 `setTileChecked` / `fillTileChecked`），
+  `applyAtChecked_isSome_iff_validateAtChecked`、`applyAtChecked_wf` /
+  `applyAtChecked_length`，以及 `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。
+  `WspTileLoop.lean` 再把
   `Journal::undo` 的 tile 分支补上：Rust 是逐 trit `set_trit` 循环，Lean 侧
   `tileLoopPairs` 按行主序生成同一张 `(下标, 值)` 表，`tilePairs_eq_loop` 证明它与
   `tileIndices` 逐项一致，`setTileLoop_eq_setTileValues` / `fillTileLoop_eq_setTileValues`
@@ -637,8 +642,15 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   不再只靠 apply 路径的 checked 门。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
   逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
   行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
-  两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 整层两次回原层；`scales`
-  也按行置换）；块编辑的原子语义由 `WspTile.lean` 覆盖（矩形索引按行主序、
+  两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 回原层；`scales`
+  也按行置换）。但 `swapRows_revert` 只覆盖 `w` / `b` / `scales`：`bias_f32` 不在
+  `WLayer` 里。完整层由同文件的 `WF32Layer` 覆盖：`biasF32` 作为可选位模式列表，
+  `swapAt` 把基础层与 `biasF32` 一起置换，`WF32Layer.swapAt_revert` / `swap_revert`
+  才证明含 `bias_f32` 的完整层两次回原层；`swapBias_length` 同时保证附加偏置的
+  行数不变。`swap_rows_f32_vector` 用 `decide` 对拍 `tests/swap_rows_f32.rs` 的
+  `1.5 / 2.5` 与 `0.25 / -0.75` 四组位模式。没有 `WF32Layer` 的定理，不得把
+  `swapRows_revert` 说成整层还原。
+  块编辑的原子语义由 `WspTile.lean` 覆盖（矩形索引按行主序、
   `tileIndices_nodup` 保证无重复、`tileIndices_bound` 保证良构层内不越界、
   `setTile` / `fillTile` 的守卫显式检查非零行列/越界/`values` 长度）。多层撤销由
   `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
@@ -647,6 +659,20 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
   生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
+- **f32 口径写死（全层还原的边界）**：WSP 的 f32 分三层认领，定理必须点名自己落在哪层：
+  - **存储位模式（可证）**：`scales` 与 `bias_f32` 在 Lean 里是 `UInt32` 位模式，只做定位写
+    与行置换，不做 f32 算术。`SwapRows` 必须同时置换 `w` / `b` / `scales` / `bias_f32`；
+    只证 `w`/`b` 的对合**不算**整层还原。
+  - **符号行为（可证，但只到 `sign`）**：三值前向 `sign(Σ w·x + b)` 只用整数累加；`scales`
+    只以正标量出现，正缩放不改符号；`bias_f32` 不进入符号判据。任何“行为不变”只在这个
+    意义上成立。
+  - **原始 f32 读数（未证，仍 pending）**：`Layer::raw` / `forward` 的 f32 累加、`scales`
+    乘法、`bias_f32` 数值都未建模，`net.rs` 继续留在 `.github/lean-pending.txt`；不得用
+    前两层的定理冒充第三层。
+  - **当前认领范围**：`edit.rs` 在 scope 里认领的是 `w` / `b` / `scales`。`bias_f32` 的
+    清除（`SetBias` 调 `bias_f32.clear()`）与 `Journal` 里的完整置换尚未接进 `WspJournal`；
+    `WF32Layer.swap_revert` 只覆盖单条 `SwapRows` 的完整层。`SetBias` 清除 `bias_f32`
+    仍只有 Rust 向量断言，不能算 Lean 已证。
   `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、`wsp2.rs` 仍在
   `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的

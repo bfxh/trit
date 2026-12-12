@@ -22,8 +22,10 @@ trit-formal / WspSwap.lean
 - `swapRows_revert`：`L.swapRows a b = some L'` ⇒ `L'.swapRows a b = some L`——
   `SwapRows` 的撤销定理，日志项记录自身即可（与 `NegateRow` 同型）。
 
-f32 边界：`scales` 在这里是 **32-bit 位模式 payload**，只做置换、不做数值运算；
-`bias_f32` 仍不在 Lean 层里（Rust 向量对整层含 `bias_f32` 做 apply → undo 断言）。
+f32 边界：`scales` 与 `biasF32` 在这里都是 **32-bit 位模式 payload**，只做置换、
+不做数值运算。`WLayer` 只覆盖 `w` / `b` / `scales`，所以 `swapRows_revert` 不能
+冒充整层还原；同文件的 `WF32Layer` 把可选的 `biasF32` 与基础层装在一起，
+`WF32Layer.swapAt_revert` / `swap_revert` 才证明含 `bias_f32` 的完整层两次回原层。
 `SetScale` 的定位写见 `WspCore.setScale`；`net.rs` 的 f32 读数/乘法仍不在模型里。
 -/
 
@@ -279,3 +281,157 @@ theorem swapRows_revert {L L' : WLayer} {a b : Nat}
     cases h
 
 end WLayer
+
+/-- 完整层：`WLayer`（`w` / `b` / `scales`）加上可选的原生 f32 偏置位模式。
+    `biasF32 = []` 表示没有附加原生偏置；否则长度必须等于 `rows`。 -/
+structure WF32Layer where
+  /-- 三值权重、三值偏置与每行 scale。 -/
+  base : WLayer
+  /-- `bias_f32` 的 32-bit 位模式；只做置换，不做 f32 算术。 -/
+  biasF32 : List UInt32 := []
+  deriving DecidableEq, Repr
+
+namespace WF32Layer
+
+/-- 完整层良构：基础层良构，且 `biasF32` 要么未附加，要么每行一个位模式。 -/
+def Wf (F : WF32Layer) : Prop :=
+  F.base.Wf ∧ (F.biasF32 = [] ∨ F.biasF32.length = F.base.rows)
+
+instance decidableWf (F : WF32Layer) : Decidable F.Wf := by
+  unfold Wf
+  infer_instance
+
+/-- 只置换 `biasF32`；空表保持空表。 -/
+def swapBias (l : List UInt32) (i j : Nat) : List UInt32 :=
+  if l = [] then [] else WLayer.swapW l i j 1
+
+/-- 在已排好序的行号 `i < j` 上做完整行交换：基础层与 `biasF32` 一起换。 -/
+def swapAt (F : WF32Layer) (i j : Nat) : WF32Layer :=
+  { base := F.base.swapRowsAt i j
+    biasF32 := swapBias F.biasF32 i j }
+
+/-- 完整行交换；形状不合法或行号越界返回 `none`。 -/
+def swap (F : WF32Layer) (a b : Nat) : Option WF32Layer :=
+  if _h : F.Wf ∧ a < F.base.rows ∧ b < F.base.rows then
+    if _hab : a = b then
+      some F
+    else
+      some (F.swapAt (min a b) (max a b))
+  else
+    none
+
+/-- 空 `biasF32` 置换后仍是空表。 -/
+theorem swapBias_nil {l : List UInt32} (h : l = []) (i j : Nat) :
+    swapBias l i j = [] := by
+  simp [swapBias, h]
+
+/-- 非空 `biasF32` 置换后长度不变。 -/
+theorem swapBias_length {l : List UInt32} {i j : Nat}
+    (hij : i + 1 ≤ j) (hlen : j + 1 ≤ l.length) :
+    (swapBias l i j).length = l.length := by
+  unfold swapBias
+  by_cases h : l = []
+  · simp [h]
+  · simp [h]
+    exact WLayer.swapW_length l i j 1 hij hlen
+
+/-- `biasF32` 置换两次回到原表。 -/
+theorem swapBias_revert {l : List UInt32} {i j : Nat}
+    (hij : i + 1 ≤ j) (hlen : j + 1 ≤ l.length) :
+    swapBias (swapBias l i j) i j = l := by
+  unfold swapBias
+  by_cases h : l = []
+  · simp [h]
+  · have hpos : 0 < l.length := by
+      cases l with
+      | nil => simp at h
+      | cons _ _ => simp
+    have hlen' : (WLayer.swapW l i j 1).length = l.length :=
+      WLayer.swapW_length l i j 1 hij hlen
+    have hne : WLayer.swapW l i j 1 ≠ [] := by
+      intro hnil
+      rw [hnil] at hlen'
+      simp at hlen'
+      omega
+    simp [h, hne]
+    exact WLayer.swapW_revert l i j 1 hij hlen
+
+/-- 完整行交换保持良构。 -/
+theorem swapAt_wf {F : WF32Layer} (hwf : F.Wf) {i j : Nat}
+    (hij : i < j) (hj : j < F.base.rows) : (F.swapAt i j).Wf := by
+  rcases hwf with ⟨hb, hbias⟩
+  refine ⟨WLayer.swapRowsAt_wf hb hij hj, ?_⟩
+  by_cases h : F.biasF32 = []
+  · left
+    exact swapBias_nil h i j
+  · right
+    have hlen : F.biasF32.length = F.base.rows := hbias.resolve_left h
+    have hs1 : i + 1 ≤ j := by omega
+    have hs2 : j + 1 ≤ F.biasF32.length := by omega
+    exact (swapBias_length (l := F.biasF32) hs1 hs2).trans hlen
+
+/-- 完整行交换两次回到原层（含 `biasF32`）。 -/
+theorem swapAt_revert {F : WF32Layer} (hwf : F.Wf) {i j : Nat}
+    (hij : i < j) (hj : j < F.base.rows) : (F.swapAt i j).swapAt i j = F := by
+  rcases F with ⟨base, biasF32⟩
+  simp only [Wf] at hwf
+  simp only at hj
+  unfold swapAt
+  simp only
+  rw [WLayer.swapRowsAt_revert hwf.1 hij hj]
+  by_cases h : biasF32 = []
+  · simp [swapBias, h]
+  · have hlen : biasF32.length = base.rows := hwf.2.resolve_left h
+    rw [swapBias_revert (l := biasF32) (by omega) (by omega)]
+
+/-- 完整行交换两次回到原层（`SwapRows` 的撤销定理，含 `bias_f32`）。 -/
+theorem swap_revert {F F' : WF32Layer} {a b : Nat}
+    (h : F.swap a b = some F') : F'.swap a b = some F := by
+  unfold swap at h ⊢
+  by_cases hg : F.Wf ∧ a < F.base.rows ∧ b < F.base.rows
+  · rcases hg with ⟨hwf, ha, hb⟩
+    rw [dite_eq_left (show F.Wf ∧ a < F.base.rows ∧ b < F.base.rows from ⟨hwf, ha, hb⟩)] at h
+    by_cases hab : a = b
+    · subst b
+      rw [dite_eq_left rfl] at h
+      simp only [Option.some.injEq] at h
+      subst h
+      rw [dite_eq_left (show F.Wf ∧ a < F.base.rows ∧ a < F.base.rows from ⟨hwf, ha, ha⟩)]
+      rw [dite_eq_left rfl]
+    · rw [dite_eq_right hab] at h
+      simp only [Option.some.injEq] at h
+      subst h
+      have hlt : min a b < max a b := by omega
+      have hj : max a b < F.base.rows := by omega
+      have hwf' := swapAt_wf hwf hlt hj
+      have hg' : (F.swapAt (min a b) (max a b)).Wf ∧
+          a < (F.swapAt (min a b) (max a b)).base.rows ∧
+          b < (F.swapAt (min a b) (max a b)).base.rows := by
+        have hrows : (F.swapAt (min a b) (max a b)).base.rows = F.base.rows := rfl
+        refine ⟨hwf', ?_, ?_⟩ <;> rw [hrows] <;> omega
+      rw [dite_eq_left hg']
+      rw [dite_eq_right hab]
+      rw [swapAt_revert hwf hlt hj]
+  · rw [dite_eq_right hg] at h
+    cases h
+
+/-- Rust `tests/swap_rows_f32.rs` 的位模式级对拍：`scales` 与 `bias_f32` 同步换行，
+    两次交换回原位。`1.5 = 0x3fc00000`、`2.5 = 0x40200000`、`0.25 = 0x3e800000`、
+    `-0.75 = 0xbf400000`。 -/
+theorem swap_rows_f32_vector :
+    let F : WF32Layer :=
+      { base := { rows := 2, cols := 2,
+                  w := [.pos, .neg, .zero, .pos],
+                  b := [.pos, .neg],
+                  scales := [0x3fc00000, 0x40200000] },
+        biasF32 := [0x3e800000, 0xbf400000] }
+    F.swapAt 0 1 =
+        { base := { rows := 2, cols := 2,
+                    w := [.zero, .pos, .pos, .neg],
+                    b := [.neg, .pos],
+                    scales := [0x40200000, 0x3fc00000] },
+          biasF32 := [0xbf400000, 0x3e800000] } ∧
+      (F.swapAt 0 1).swapAt 0 1 = F := by
+  decide
+
+end WF32Layer
