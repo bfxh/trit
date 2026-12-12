@@ -102,8 +102,16 @@ Kani job 在 M4.3 已尝试提升为 required，但 `python scripts/gitflow.py b
 `.github/workflows/proptest.yml`：ubuntu-latest 跑
 `scripts/verify.py --engine proptest --report proptest-report.json`，三条记录分别对应
 `kleene` / `lukasiewicz` / `bochvar` 六个定律，再由同一道
-`verify_report_gate.py --strict` 判红绿。proptest job 暂不进 required 清单，留到
-M4.4 与分支保护一起提。
+`verify_report_gate.py --strict` 判红绿。proptest job 暂不进 required 清单；等 Kani
+的旧 PR 队列问题解决后，再和它一起提。
+
+### Creusot（只评估，不接）
+
+M4.4 的结论是**不接必跑**：不加 `--engine creusot`、不加 CI job、不引入
+`creusot-std` 依赖。理由与实测记录见
+[CREUSOT.md](CREUSOT.md)：上游只覆盖 Linux / macOS；`./INSTALL` 需要 opam + Why3 +
+四个求解器，本机冷启动约 35 分钟仍停在 opam 初始化；它要证的 `Ternary` 算子与
+Verus / Kani / proptest 已覆盖的命题重叠。复评触发条件写在同文 §5。
 
 ## 4. 下游如何继承
 
@@ -345,8 +353,8 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
    M4.3 已接 proptest：`crates/trit-core/tests/proptest_algebra.rs` 三个模块各六条定律，
    `--engine proptest` 按模块写三条记录；Kani required 的登记因 12 个旧 PR 没有
-   `kani.yml` 被 `branch protect --apply` 拒推，待队列清空后再加。Creusot 只做评估、
-   不进必跑。
+   `kani.yml` 被 `branch protect --apply` 拒推，待队列清空后再加。M4.4 已完成 Creusot
+   评估，结论是不接必跑（[CREUSOT.md](CREUSOT.md)）。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
 ## 7. SIMD：口径拆分
