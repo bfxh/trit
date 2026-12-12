@@ -61,7 +61,17 @@ python scripts/verify.py
 python scripts/verify.py --report verify.json   # schema v1 报告（M4）
 python scripts/verify.py --json                 # 同上，打到 stdout
 python scripts/verify.py --only verify          # 只跑证明
+python scripts/verify.py --engine verus         # 只跑 Verus
+python scripts/verify.py --engine kani          # 只跑 Kani harness（Linux / macOS）
+python scripts/verify.py --engine all           # Verus + Kani
 python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红绿
+```
+
+Kani 需单独装（官方只发 Linux / macOS）：
+
+```bash
+cargo install --locked kani-verifier@0.68.0
+cargo kani setup   # 下载 CBMC 6.11.0 + nightly-2026-08-21，约 2 GB
 ```
 
 依赖：
@@ -78,6 +88,13 @@ Windows 原生 release 需要 MSVC linker（Visual Studio Build Tools）；
 Verus（校验 SHA-256），跑 `scripts/verify.py --engine verus --report verus-report.json`
 写 schema v1 报告，再由 `scripts/verify_report_gate.py --strict` 判红绿；报告作为
 artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也算红（没跑不算绿）。
+
+`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.68.0` + `cargo kani setup`，
+跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
+`verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
+会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。
+Kani job 暂不进 `.github/required-checks.txt`（提升 required 需同步 GitHub 分支保护，
+留到 M4.3 一件做，避免台账与服务端漂移）。
 
 ## 4. 下游如何继承
 
@@ -314,8 +331,10 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 6. **M4（进行中）**：统一入口 `trit-verify`。M4.1 已落地 schema v1 报告
    （`scripts/verify.py --engine/--report`）与 `scripts/verify_report_gate.py`：每项带
    `required/status/reason/metrics`，`required` 非 `pass` 与任何 `fail` 判红，`skip`
-   必须登记在 `.github/verify-skip-allow.txt`；M4.2 接 Kani（首个 `Ternary` 纯函数
-   harness），M4.3 接三套 proptest，Creusot 只做评估、不进必跑。
+   必须登记在 `.github/verify-skip-allow.txt`；M4.2 已接 Kani：
+   `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
+   `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
+   M4.3 接三套 proptest，Creusot 只做评估、不进必跑。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
 ## 7. SIMD：口径拆分
