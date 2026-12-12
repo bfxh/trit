@@ -1371,6 +1371,7 @@
     "crates/trit-ops/src/trit.rs::impl::Trit": 0,
     "crates/trit-ops/src/trit.rs::impl::i8": 0,
     "crates/trit-ops/src/trit.rs::type::Trit": 0,
+    "crates/trit-ops/tests/alloc_leak.rs::type::Counting": 0,
     "crates/trit-ops/tests/burgers_governance.rs::impl::Experiment": 0,
     "crates/trit-ops/tests/burgers_governance.rs::impl::Rejection": 0,
     "crates/trit-ops/tests/burgers_governance.rs::type::Experiment": 0,
