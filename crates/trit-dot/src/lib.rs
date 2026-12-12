@@ -375,7 +375,6 @@ pub fn scalar_dot(a: &[i32], b: &[i32]) -> i64 {
         .map(|(x, y)| i64::from(*x) * i64::from(*y))
         .sum()
 }
-
 /// `f32` 参考实现（朴素单累加器，含串行依赖）。
 pub fn float_dot(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
@@ -383,16 +382,17 @@ pub fn float_dot(a: &[f32], b: &[f32]) -> f32 {
 
 /// `f32` 参考实现：4 个累加器，打断串行依赖、便于自动向量化（公平对照）。
 pub fn float_dot_4acc(a: &[f32], b: &[f32]) -> f32 {
+    let n = a.len().min(b.len());
     let mut sums = [0.0f32; 4];
-    let (chunks_a, rest_a) = a.as_chunks::<4>();
-    let (chunks_b, rest_b) = b.as_chunks::<4>();
+    let (chunks_a, rest_a) = a[..n].as_chunks::<4>();
+    let (chunks_b, rest_b) = b[..n].as_chunks::<4>();
     for (left, right) in chunks_a.iter().zip(chunks_b.iter()) {
         for lane in 0..4 {
             sums[lane] += left[lane] * right[lane];
         }
     }
-    let mut total: f32 = sums.iter().sum();
-    for (x, y) in rest_a.iter().zip(rest_b.iter()) {
+    let mut total: f32 = sums.into_iter().sum();
+    for (&x, &y) in rest_a.iter().zip(rest_b) {
         total += x * y;
     }
     total

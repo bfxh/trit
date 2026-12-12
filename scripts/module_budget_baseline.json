@@ -3016,11 +3016,15 @@
     },
     {
       "file": "crates/trit-dot/src/packed.rs",
-      "lines": 63
+      "lines": 62
     },
     {
       "file": "crates/trit-dot/tests/bipolar.rs",
       "lines": 78
+    },
+    {
+      "file": "crates/trit-dot/tests/bipolar_tail_and_4acc.rs",
+      "lines": 27
     },
     {
       "file": "crates/trit-dot/tests/cli.rs",

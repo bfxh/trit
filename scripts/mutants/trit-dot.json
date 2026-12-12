@@ -62,5 +62,21 @@
   "new": "        if false {",
   "pkg": "trit-dot",
   "filter": "length_mismatch_is_rejected"
+ },
+ {
+  "name": "dot: PackedBipolar::from_words 跳过尾部补 1",
+  "file": "crates/trit-dot/src/packed.rs",
+  "old": "            words[expected - 1] |= !((1u64 << used) - 1);",
+  "new": "            let _ = used;",
+  "pkg": "trit-dot",
+  "filter": "from_words_normalizes_tail_padding_bits_to_one"
+ },
+ {
+  "name": "dot: float_dot_4acc 不按较短切片截齐",
+  "file": "crates/trit-dot/src/lib.rs",
+  "old": "    let (chunks_a, rest_a) = a[..n].as_chunks::<4>();",
+  "new": "    let (chunks_a, rest_a) = a.as_chunks::<4>();",
+  "pkg": "trit-dot",
+  "filter": "float_dot_4acc_matches_float_dot_on_mismatched_lengths"
  }
 ]
