@@ -8828,7 +8828,15 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/server.rs",
-      "lines": 234
+      "lines": 181
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/server_tests.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/transport.rs",
+      "lines": 154
     },
     {
       "file": "crates/trit-wspace/src/mcp/validate/mod.rs",
