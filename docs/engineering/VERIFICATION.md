@@ -58,8 +58,10 @@ python scripts/verify.py --install
 
 # 每次：检查工具链 → cargo-verus verify → bridge 对拍
 python scripts/verify.py
-python scripts/verify.py --json            # 机器可读
-python scripts/verify.py --only verify     # 只跑证明
+python scripts/verify.py --report verify.json   # schema v1 报告（M4）
+python scripts/verify.py --json                 # 同上，打到 stdout
+python scripts/verify.py --only verify          # 只跑证明
+python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红绿
 ```
 
 依赖：
@@ -73,7 +75,9 @@ Windows 原生 release 需要 MSVC linker（Visual Studio Build Tools）；
 ### CI
 
 `.github/workflows/verus.yml`：ubuntu-latest，装 1.100.0，下载固定版本
-Verus（校验 SHA-256），跑 `scripts/verify.py --json` 并上传报告。
+Verus（校验 SHA-256），跑 `scripts/verify.py --engine verus --report verus-report.json`
+写 schema v1 报告，再由 `scripts/verify_report_gate.py --strict` 判红绿；报告作为
+artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也算红（没跑不算绿）。
 
 ## 4. 下游如何继承
 
@@ -307,8 +311,11 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    （`evalExpr_fold`、`compile_fold_correct`）；第三刀 `IrCse.lean` 证 CSE 保语义（`compileCse_correct`，
    记忆表复用已发射节点）与「表不更长」（`compileCse_length_le`）。反证：`bin` 根下标改成 `ra`、
    交换 `bin` 孩子、把 `bin` 记忆键写反、一次追加两个节点，各自让对应定理证不出。M3.6 三刀齐。
-6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
-   报告与门禁。
+6. **M4（进行中）**：统一入口 `trit-verify`。M4.1 已落地 schema v1 报告
+   （`scripts/verify.py --engine/--report`）与 `scripts/verify_report_gate.py`：每项带
+   `required/status/reason/metrics`，`required` 非 `pass` 与任何 `fail` 判红，`skip`
+   必须登记在 `.github/verify-skip-allow.txt`；M4.2 接 Kani（首个 `Ternary` 纯函数
+   harness），M4.3 接三套 proptest，Creusot 只做评估、不进必跑。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
 ## 7. SIMD：口径拆分

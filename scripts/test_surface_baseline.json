@@ -150,6 +150,7 @@
   "script/vendor.py": 1,
   "script/verify.py": 0,
   "script/verify_materials.py": 0,
+  "script/verify_report_gate.py": 1,
   "script/worktree_guard.py": 1,
   "script/wsp_budget.py": 0,
   "script/wsp_budget_bootstrap.py": 0,

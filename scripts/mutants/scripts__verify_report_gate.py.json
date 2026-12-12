@@ -1,0 +1,47 @@
+[
+ {
+  "name": "verify-report-gate: fail 不再判红",
+  "file": "scripts/verify_report_gate.py",
+  "old": "        if status == \"fail\":",
+  "new": "        if False:",
+  "pkg": "scripts/verify_report_gate.py",
+  "filter": "self_test",
+  "runner": "python"
+ },
+ {
+  "name": "verify-report-gate: required 非 pass 放行",
+  "file": "scripts/verify_report_gate.py",
+  "old": "        if item.get(\"required\") and status != \"pass\":",
+  "new": "        if False:",
+  "pkg": "scripts/verify_report_gate.py",
+  "filter": "self_test",
+  "runner": "python"
+ },
+ {
+  "name": "verify-report-gate: skip 无理由放行",
+  "file": "scripts/verify_report_gate.py",
+  "old": "            if not isinstance(reason, str) or not reason.strip():",
+  "new": "            if not isinstance(reason, str):",
+  "pkg": "scripts/verify_report_gate.py",
+  "filter": "self_test",
+  "runner": "python"
+ },
+ {
+  "name": "verify-report-gate: skip 未登记放行",
+  "file": "scripts/verify_report_gate.py",
+  "old": "            elif not any(name == allowed and reason.startswith(prefix) for allowed, prefix in allow):",
+  "new": "            elif False:",
+  "pkg": "scripts/verify_report_gate.py",
+  "filter": "self_test",
+  "runner": "python"
+ },
+ {
+  "name": "verify-report-gate: strict 不判 skip",
+  "file": "scripts/verify_report_gate.py",
+  "old": "            if strict:",
+  "new": "            if False:",
+  "pkg": "scripts/verify_report_gate.py",
+  "filter": "self_test",
+  "runner": "python"
+ }
+]
