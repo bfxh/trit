@@ -6,6 +6,8 @@ use serde_json::Value;
 
 use super::super::super::PExpr;
 use super::super::super::expr_ops::to_fraction;
+
+mod den;
 use super::super::super::source::parse_source;
 use super::super::width;
 
@@ -19,6 +21,7 @@ pub(super) fn normalize(
     let (lhs, rhs) = if certificate["form"].as_str() == Some("cross") {
         let (ln, ld) = to_fraction(&parse_source(lhs_src)?);
         let (rn, rd) = to_fraction(&parse_source(rhs_src)?);
+        den::guard(&ld, &rd, modulus)?;
         (
             PExpr::Mul(Box::new(ln), Box::new(rd)),
             PExpr::Mul(Box::new(rn), Box::new(ld)),

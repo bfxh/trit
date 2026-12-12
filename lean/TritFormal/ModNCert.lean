@@ -371,11 +371,26 @@ def checkMeta (c : ModCert) : Except String Unit := do
     throw s!"证书里的 field.ring 与变量表不一致：{c.ring}／重算 {named}"
   checkVarsUsed c.vars c.tables
 
+/-- 试除判素；模数都很小，直接枚举到 `n` 以内。 -/
+def isPrime (n : Nat) : Bool :=
+  n ≥ 2 && (List.range n).all fun k => k < 2 || n % k != 0
+
+/-- 含除法时，两侧分母必须是模 `p` 下的非零常数；`a/b = c/d` 只在分母可逆时等价于 `ad = cb`。 -/
+def checkDenominators (moduli : List Nat) (lhs rhs : RatPoly) : Except String Unit := do
+  if lhs.den == onePoly && rhs.den == onePoly then
+    return ()
+  unless moduli.all isPrime do
+    throw s!"语句含除法，交叉相乘只在模素数下等价；{moduli} 里有非素数，拒复核"
+  for (side, den) in [("左侧", lhs.den), ("右侧", rhs.den)] do
+    if den.isEmpty then
+      throw s!"{side}分母在模 {moduli} 下恒为零，证书没有意义，拒复核"
+
 /-- 复核一份证书：两侧先交叉相乘，每个模数下各降一次模，与证书记录的表逐项比对。 -/
 def verify (c : ModCert) : Except String (List (Nat × String)) := do
   checkMeta c
   let lhsRat ← parseRatStatement c.vars c.lhsStmt
   let rhsRat ← parseRatStatement c.vars c.rhsStmt
+  checkDenominators c.moduli lhsRat rhsRat
   let lhsRaw := mul lhsRat.num rhsRat.den
   let rhsRaw := mul rhsRat.num lhsRat.den
   let mut out : List (Nat × String) := []
@@ -481,6 +496,7 @@ def parseRefutedCert (text : String) : Except String RefCert := do
 def verifyRefuted (c : RefCert) : Except String (Nat × List Nat × Nat × Nat) := do
   let lhsRat ← parseRatStatement c.vars c.lhsStmt
   let rhsRat ← parseRatStatement c.vars c.rhsStmt
+  checkDenominators [c.modulus] lhsRat rhsRat
   let lhs := reduceMod c.modulus (mul lhsRat.num rhsRat.den)
   let rhs := reduceMod c.modulus (mul rhsRat.num lhsRat.den)
   unless lhs == c.lhsTable do
@@ -499,3 +515,4 @@ def verifyRefuted (c : RefCert) : Except String (Nat × List Nat × Nat × Nat) 
   pure (c.modulus, c.term, c.coeffL, c.coeffR)
 
 end ModNCert
+
