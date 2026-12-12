@@ -1484,12 +1484,19 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 `searchBest`。`WithinBudget` / `searchBestBudgeted` 是结果级预算门：
 `searchBestBudgeted_some_iff` 证成功返回的统计就是完整统计且落在预算内，
 `none_iff` 证预算不足显式返回 `none`，`searchBestBudgeted_best_eq_searchBest` 证
-成功时选中结果不变。边界：保守版 `best < pre` 可能比 Rust 多剪；精确版在键长不短于
+成功时选中结果不变。`WSPCanonicalCostTree` 再把**未剪枝**候选 DFS 铺成
+`BudgetPair.CostTree`：`searchCostTree` 的内部节点扫描代价是本层候选数，叶子是
+完整键；`keys_searchCostTree` 证叶子键表等于全部扁平状态路径键统一前拼 `pre`；
+`walk_searchCostTree_some_iff` / `none_iff` 把 `BudgetPair.walk` 的逐节点扣预算
+契约落到这棵树上：成功 ⇔ 返回全部叶子键且节点、扫描预算都够，失败 ⇔ 至少一条
+不足；`keyMin?_walk_searchCostTree_nil_some` 证预算成功时返回键表的最小键等于
+`searchBest` 的键。边界：保守版 `best < pre` 可能比 Rust 多剪；精确版在键长不短于
 前缀的形状不变量下与 Rust 的 `prefix > best_key[..prefix.len()]` 一致。
-`stats.nodes` / `stats.scanned` 已进统计结构，但预算门仍是结果级检查，尚未做 Rust
-的逐节点早退；`seen` 去重仍未嵌进同一递归。`searchBest`、`searchBestPruned`、
-`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted` 的主定理公理面为
-`[propext, Quot.sound]`；
+`stats.nodes` / `stats.scanned` 已进统计结构；`searchCostTree` 已提供未剪枝树的
+逐节点早退，但精确前缀剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进
+预算模型；`seen` 去重仍未嵌进同一递归。`searchBest`、`searchBestPruned`、
+`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
+`searchCostTree` 的主定理公理面为 `[propext, Quot.sound]`；
 `searchBest_normalizeNet_key_eq_selected` / `searchBest_normalizeNet_state_eq_selected`
 因引用规范化存在性结论带 `Classical.choice`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，

@@ -350,6 +350,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPCanonicalStatePath | `statePathsFrom_keys` ★ / `stateLayerPathsFrom_keys` ★ / `chooseMinState?_key` ★ / `chooseMinState?_key_isLowerBound` / `layerBranches_statePaths_min_eq` ★ | **状态路径 + argmin 选择**：`statePathsFrom` 与 `pathsFrom` 同构，但每个叶子带回最终状态；`stateLayerPathsFrom` 是只走 `minBranches` 的版本；两条 `_keys` 定理把状态路径投影回原键路径；`chooseMinState?` 按整键 `concatKeys` 选最小状态（相等保留最后一个），`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，`_key_isLowerBound` 证没有更小整键；`layerBranches_statePaths_min_eq` 把过滤状态路径的最小整键接到全状态路径 | 这是通用状态路径/argmin 层，叶子状态目前是 `layerBranches` 的剩余后缀，尚未把已完成层累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型 |
 | WSPCanonicalBestSearch | `searchBest_key_eq_keyMin` ★ / `searchBest_normalizeNet_state_eq_selected` ★ / `searchBest_zipper_state_eq_stateLayerPaths` ★ / `foldBest_key_eq_visit_ofKeys` ★ / `keyMin?_flatMap_eq_filterMap` | **可执行 `searchBest` 与 incumbent 键/状态正确性**：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等保留先到；`foldBest` 用 `foldr` 让较早分支在并列时胜出，`foldBest_eq_chooseFirstMin` 把它等价到单键路径表上的 `chooseFirstMinState?`，`foldBest_key_eq_keyMin` 给出键等于 `keyMin?`；`keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外；`searchBest` 递归到叶子返回 `finish s`，内部节点对每个候选递归后用 `foldBest` 合并，`searchBest_key_eq_keyMin` 证其键等于全部 `statePathsFrom` 整键的最小值；`flatStatePathsFrom` / `searchBest_eq_foldBest_flat` / `searchBest_eq_foldBest_statePaths` 把返回状态固定为全状态路径摊平后的 first-min，`searchBest_mem_statePaths` 证该状态来自某条完整路径；`foldBest_state_eq_chooseFirstMin_statePaths` / `searchBest_state_eq_chooseFirstMin_statePaths` 把扁平 `foldBest` 与分层 `chooseFirstMinState?` 的状态选择对齐；`searchBest_zipper_state_eq_stateLayerPaths` 证返回的 `(pre,cur)` 等于逐层 kept 过滤后 first-min；`searchBest_normalizeNet_state_eq_selected` 把键与状态一起落到真实 `normalizeNet` 输出；`foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把单层 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝 | `searchBest` 的递归分支组合、具体状态与真实 `normalizeNet` 后的 first-min 选网已在键与状态两层闭合；`PrefixOf` 前缀剪枝、`seen` 去重、`stats` / 预算截断仍未嵌进同一递归；`searchBest` 状态主定理为 `[propext, Quot.sound]`，`searchBest_normalizeNet_*_selected` 因引用规范化存在性结论带 `Classical.choice` |
 | WSPCanonicalPrunedSearch | `searchBestPrunedExact_nil_eq_searchBest` ★ / `searchBestPrunedExact_eq_mergeBest` ★ / `searchBestStats_best_eq_searchBest` ★ / `searchBestBudgeted_some_iff` ★ / `keyLt_of_take_lt_of_length_le` | **前缀剪枝、统计与预算门嵌回同一个逐层递归**：`searchBestPre` 显式携带已完成层键前缀；`searchBestPruned` 用保守条件 `best < pre`，`searchBestPrunedExact` 用 Rust 原版同长前缀比较；`keyLt_of_take_lt_of_length_le` 证“incumbent 的同长前缀严格小于 `pre` ⇒ incumbent 严格小于任何以 `pre` 为前缀的完整键”；`searchBestPrunedExact_eq_mergeBest` / `..._nil_eq_searchBest` 证精确剪枝不改变键与状态；`SearchStats` 把 `nodes` / `scanned` / `pruned` / `leaves` 与 `best` 放在同一递归，`searchBestStats_best_eq` / `..._best_eq_searchBest` 证统计不改变结果；`searchBestBudgeted` 用 `WithinBudget` 做结果级预算门，`some_iff` / `none_iff` 精确刻画成功与显式失败，`..._best_eq_searchBest` 证成功时选中结果不变 | 保守版 `best < pre` 可能比 Rust 多剪；精确版在 `pre.length ≤ best.length` 时就是 Rust 的 `prefix > best_key[..prefix.len()]`。`stats.pruned` 已按“进入节点且执行前缀早退”计数；`stats.nodes` / `stats.scanned` 已进统计结构。预算门是**结果级**检查，尚未做 Rust 的逐节点早退；`seen` 去重仍未嵌进同一递归 |
+| WSPCanonicalCostTree | `keys_searchCostTree` ★ / `walk_searchCostTree_some_iff` ★ / `walk_searchCostTree_none_iff` ★ / `keyMin?_walk_searchCostTree_nil_some` ★ | **未剪枝候选 DFS 的逐节点预算早退**：`searchCostTree` 把每层候选铺成 `BudgetPair.CostTree`，内部节点扫描代价是本层候选数，叶子是完整键；`keys_searchCostTree` 证叶子键表就是全部扁平状态路径键统一前拼 `pre`；`walk_searchCostTree_some_iff` / `none_iff` 把 `BudgetPair.walk` 的逐节点扣预算契约落到这棵树上：成功 ⇔ 返回全部叶子键且节点、扫描预算都够，失败 ⇔ 至少一条不足；`keyMin?_walk_searchCostTree_nil_some` 证预算成功时返回键表的最小键就是 `searchBest` 的键 | 这是**未剪枝**完整候选树，因此是精确前缀剪枝搜索的保守上界；`walk` 本身逐节点扣节点预算、再扣扫描代价并即时返回 `none`，不是结果级后检查。精确剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重仍未嵌进同一递归 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -2247,9 +2248,30 @@ Rust 原版条件：
 边界：保守版 `best < pre` 可能比 Rust 多剪（例如 incumbent 是 `pre` 的真前缀）；
 精确版在 `pre.length ≤ best.length` 的形状不变量下就是 Rust 的
 `prefix > best_key[..prefix.len()]`。`stats.pruned` / `stats.nodes` /
-`stats.scanned` 已进入同一统计结构；预算门是**结果级**检查，尚未做 Rust 的
-逐节点早退（先扣节点、再按本层候选数扣扫描、超限立即返回）。`seen` 去重仍未嵌进
-同一递归。主定理公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。
+`stats.scanned` 已进入同一统计结构；`searchBestBudgeted` 是结果级预算门。
+`seen` 去重仍未嵌进同一递归。主定理公理面为 `[propext, Quot.sound]`，无
+`Classical.choice`。
+
+### 6.5.33 未剪枝候选 DFS 的逐节点预算早退：`WSPCanonicalCostTree`（2026-12-13）
+
+`WSPBudgetPair.walk` 已经实现逐节点早退：每进一个节点扣一格节点预算，非叶子
+再扣本层扫描代价，任一不足立即返回 `none`。本节把**未剪枝**候选 DFS 铺成
+`CostTree`，把这条契约落到真实层表搜索上：
+
+- `searchCostTree`：叶子键 `pre ++ finish s`，内部节点扫描代价
+  `(step s).length`，每个候选一条子树；
+- `keys_searchCostTree` ★：叶子键表恰是 `flatStatePathsFrom` 的键统一前拼 `pre`；
+- `walk_searchCostTree_some_iff` ★：`walk` 成功 ⇔ 返回全部叶子键，且
+  `visitCount ≤ nodes`、`scanWork ≤ scans`；
+- `walk_searchCostTree_none_iff` ★：`walk` 返回 `none` ⇔ 至少一条预算不足；
+- `keyMin?_keys_searchCostTree_nil` / `keyMin?_walk_searchCostTree_nil_some` ★：
+  空前缀下，代价树叶子键表的最小键、以及预算成功时返回键表的最小键，都等于
+  `searchBest` 的键。
+
+边界：这是**未剪枝**完整候选树，因此是 Rust 精确前缀剪枝搜索的保守上界；
+精确剪枝后的逐节点早退还需要把 incumbent 依赖的剪枝形状带进预算模型。
+`walk` 本身是逐节点扣预算并即时返回 `none`，不是结果级后检查。主定理公理面为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
