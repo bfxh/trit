@@ -1,0 +1,511 @@
+/-
+自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`
+来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo`）
+-/
+import TritFormal.WspCore
+import TritFormal.WspPatch
+import TritFormal.WspJournal
+import TritFormal.WspNetJournal
+import TritFormal.WspNet
+
+namespace WspVectors
+
+open WTrit
+
+/-- 一条 `SetTrit` + 一条 `SetBias` 的 Rust 侧结果。`none` 表示越界被拒。 -/
+structure Case where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- 权重行号。 -/
+  row : Nat
+  /-- 权重列号。 -/
+  col : Nat
+  /-- 目标权重。 -/
+  to : WTrit
+  /-- Rust 侧写权重后的整层权重。 -/
+  expectedW : Option (List WTrit)
+  /-- 偏置行号。 -/
+  biasRow : Nat
+  /-- 目标偏置。 -/
+  biasTo : WTrit
+  /-- Rust 侧写偏置后的整层偏置。 -/
+  expectedB : Option (List WTrit)
+  deriving DecidableEq, Repr
+
+/-- Lean 模型重算，与 Rust 期望逐字段比。 -/
+def Case.agree (c : Case) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  (c.expectedW == (L.setTrit c.row c.col c.to).map (fun L' => L'.w)) &&
+  (c.expectedB == (L.setBias c.biasRow c.biasTo).map (fun L' => L'.b))
+
+/-- Rust 侧 `Trit::sign_of` 的整数读数：`(输入, 输出的 i8)`。 -/
+def signCases : List (Int × Int) := [(-9, -1), (-1, -1), (0, 0), (1, 1), (4, 1), (127, 1), (-128, -1)]
+
+/-- Rust 侧跑出来的用例。 -/
+def cases : List Case := [
+  { name := "set_trit_corner", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 0, col := 0, to := .pos,
+    expectedW := some [.pos, .zero, .pos, .pos, .neg, .zero],
+    biasRow := 0, biasTo := .neg, expectedB := some [.neg, .pos] },
+  { name := "set_trit_inner", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 1, col := 2, to := .neg,
+    expectedW := some [.neg, .zero, .pos, .pos, .neg, .neg],
+    biasRow := 1, biasTo := .zero, expectedB := some [.zero, .zero] },
+  { name := "set_trit_col_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 0, col := 3, to := .pos,
+    expectedW := none,
+    biasRow := 0, biasTo := .pos, expectedB := some [.pos, .pos] },
+  { name := "set_trit_row_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 2, col := 0, to := .pos,
+    expectedW := none,
+    biasRow := 2, biasTo := .pos, expectedB := none },
+  { name := "set_trit_narrow", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    row := 2, col := 0, to := .pos,
+    expectedW := some [.pos, .neg, .pos],
+    biasRow := 0, biasTo := .pos, expectedB := some [.pos, .zero, .pos] }
+]
+
+/-- 一条补丁（多条 `SetTrit` 顺序应用）在 Rust 侧的结果。
+`none` 表示整批被拒：任何一条越界都不写，不存在半改状态。 -/
+structure PatchCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List (Nat × Nat × WTrit)
+  /-- Rust 侧整批应用后的整层权重。 -/
+  expectedW : Option (List WTrit)
+  deriving DecidableEq, Repr
+
+/-- Lean `WspPatch.applyAll` 重算整批结果，与 Rust 逐条比。 -/
+def PatchCase.agree (c : PatchCase) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  let es : List TritEdit := c.edits.map (fun ⟨row, col, to⟩ => { row := row, col := col, to := to })
+  c.expectedW == (applyAll L es).map (fun L' => L'.w)
+
+/-- Rust 侧跑出来的补丁用例。 -/
+def patchCases : List PatchCase := [
+  { name := "patch_two_hits", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (1, 2, .neg)],
+    expectedW := some [.pos, .zero, .pos, .pos, .neg, .neg] },
+  { name := "patch_same_cell", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 1, .pos), (0, 1, .neg)],
+    expectedW := some [.neg, .neg, .pos, .pos, .neg, .zero] },
+  { name := "patch_oob_second", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .neg), (0, 3, .pos)],
+    expectedW := none },
+  { name := "patch_oob_first", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(5, 0, .pos), (0, 0, .neg)],
+    expectedW := none },
+  { name := "patch_oob_middle", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (3, 0, .zero), (1, 1, .neg)],
+    expectedW := none },
+  { name := "patch_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [],
+    expectedW := some [.neg, .zero, .pos, .pos, .neg, .zero] },
+  { name := "patch_narrow_full", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(0, 0, .neg), (1, 0, .zero), (2, 0, .pos)],
+    expectedW := some [.neg, .zero, .pos] },
+  { name := "patch_narrow_oob", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(2, 0, .pos), (2, 1, .pos)],
+    expectedW := none }
+]
+
+/-- 一次补丁的 Rust 实跑：应用后的权重/偏置/scale 与 `Journal::undo` 之后的快照。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure JournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- scale 的 f32 位模式。 -/
+  scales : List UInt32
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List WEdit
+  /-- Rust 侧应用后的整层权重。 -/
+  afterW : Option (List WTrit)
+  /-- Rust 侧应用后的整层偏置。 -/
+  afterB : Option (List WTrit)
+  /-- Rust 侧应用后的整层 scale。 -/
+  afterS : Option (List UInt32)
+  /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
+  revertW : Option (List WTrit)
+  /-- Rust 侧撤销后的整层偏置（应等于原 `b`）。 -/
+  revertB : Option (List WTrit)
+  /-- Rust 侧撤销后的整层 scale（应等于原 `scales`）。 -/
+  revertS : Option (List UInt32)
+  deriving DecidableEq, Repr
+
+/-- Lean 重算日志并逆序撤销，与 Rust 实跑逐条比：应用结果、撤销结果都要一致。 -/
+def JournalCase.agree (c : JournalCase) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b, scales := c.scales }
+  match applyAllWJ L c.edits with
+  | none =>
+      c.afterW == none && c.afterB == none && c.afterS == none &&
+        c.revertW == none && c.revertB == none && c.revertS == none
+  | some p =>
+      c.afterW == some p.1.w && c.afterB == some p.1.b && c.afterS == some p.1.scales &&
+        c.revertW == some L.w && c.revertB == some L.b && c.revertS == some L.scales &&
+        (applyAllW p.1 p.2.reverse).map (fun L0 => (L0.w, L0.b, L0.scales)) ==
+          some (L.w, L.b, L.scales)
+
+/-- Rust 侧跑出来的撤销用例。 -/
+def journalCases : List JournalCase := [
+  { name := "journal_two", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 0 .pos, .trit 1 2 .neg],
+    afterW := some [.pos, .zero, .pos, .pos, .neg, .neg], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_same", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 1 .pos, .trit 0 1 .neg],
+    afterW := some [.neg, .neg, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_bias", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.bias 0 .neg, .bias 1 .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.neg, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_mixed", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 0 .neg, .bias 1 .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 3 .pos],
+    afterW := none, afterB := none, afterS := none,
+    revertW := none, revertB := none, revertS := none },
+  { name := "journal_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_narrow", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos], scales := [1065353216, 1073741824, 1077936128],
+    edits := [.trit 0 0 .neg, .bias 1 .zero, .trit 2 0 .pos],
+    afterW := some [.neg, .neg, .pos], afterB := some [.neg, .zero, .pos], afterS := some [1065353216, 1073741824, 1077936128],
+    revertW := some [.pos, .neg, .zero], revertB := some [.neg, .zero, .pos], revertS := some [1065353216, 1073741824, 1077936128] },
+  { name := "journal_scale", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.setScale 0 1077936128, .setScale 1 1056964608],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1077936128, 1056964608],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_scale_bad", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.setScale 0 2143289344],
+    afterW := none, afterB := none, afterS := none,
+    revertW := none, revertB := none, revertS := none }
+]
+
+/-- 多层撤销用例：`Edit.layer` 真定位，整网快照在 `Journal::undo` 后逐层比对。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure NetJournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层。 -/
+  l1 : WLayer
+  /-- 次层。 -/
+  l2 : WLayer
+  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
+  edits : List (Nat × WEdit)
+  /-- Rust 侧应用后的整网快照。 -/
+  after : Option (List (List WTrit × List WTrit × List UInt32))
+  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
+  revert : Option (List (List WTrit × List WTrit × List UInt32))
+  deriving DecidableEq, Repr
+
+/-- 两层装成层表。 -/
+def NetJournalCase.net (c : NetJournalCase) : WLayers := [c.l1, c.l2]
+
+/-- 整网快照视图：逐层 `(权重, 偏置, scale)`。 -/
+def NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit × List UInt32) :=
+  n.map (fun L => (L.w, L.b, L.scales))
+
+/-- Lean 重算跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
+def NetJournalCase.agree (c : NetJournalCase) : Bool :=
+  let net := c.net
+  match applyAllNJ net c.edits with
+  | none => c.after == none && c.revert == none
+  | some p =>
+      c.after == some (NetJournalCase.view p.1) &&
+        c.revert == some (NetJournalCase.view net) &&
+        (applyAllN p.1 p.2.reverse).map NetJournalCase.view == some (NetJournalCase.view net)
+
+/-- Rust 侧跑出来的多层撤销用例。 -/
+def netJournalCases : List NetJournalCase := [
+  { name := "net_journal_two_layers",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .trit 0 0 .neg), (1, .trit 0 1 .pos)],
+    after := some [([.neg, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .pos], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_same_cell",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(1, .trit 0 0 .pos), (1, .trit 0 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.neg, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_bias",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.neg], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_negate",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .negateRow 1), (1, .negateRow 0)],
+    after := some [([.pos, .neg, .zero, .pos, .zero, .neg], [.neg, .neg], [1065353216, 1073741824]), ([.neg, .pos], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_swap",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .swapRows 0 1), (1, .swapRows 0 0)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1065353216]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setScale 0 1077936128), (1, .setScale 0 1056964608)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1077936128, 1073741824]), ([.pos, .neg], [.zero], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale_swap",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .swapRows 0 1), (0, .setScale 0 1082130432)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1082130432, 1065353216]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale_bad",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setScale 0 2139095040)],
+    after := none, revert := none },
+  { name := "net_journal_tile",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setTile 0 1 1 2 [.pos, .neg]), (1, .fillTile 0 1 0 2 .neg)],
+    after := some [([.pos, .pos, .neg, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.neg, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_tile_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setTile 1 2 0 1 [.pos, .neg])],
+    after := none, revert := none },
+  { name := "net_journal_layer_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(2, .trit 0 0 .pos)],
+    after := none, revert := none },
+  { name := "net_journal_col_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(1, .trit 0 2 .pos)],
+    after := none, revert := none },
+  { name := "net_journal_empty",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] }
+]
+
+/-- 多层撤销与 Rust 一致：跨层应用与逆序撤销后整网快照逐层相同。 -/
+theorem net_journal_agree : netJournalCases.all NetJournalCase.agree = true := by decide
+
+/-- 完整层 `WF32Layer` 的撤销用例：应用后与撤销后的 `w` / `b` / `scales` /
+`biasF32` 位模式逐项比对，`none` 表示整批被拒。 -/
+structure F32JournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- scale 的 f32 位模式。 -/
+  scales : List UInt32
+  /-- `bias_f32` 的 32-bit 位模式。 -/
+  biasF32 : List UInt32
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List WEdit
+  /-- Rust 侧应用后的整层权重。 -/
+  afterW : Option (List WTrit)
+  /-- Rust 侧应用后的整层偏置。 -/
+  afterB : Option (List WTrit)
+  /-- Rust 侧应用后的整层 scale。 -/
+  afterS : Option (List UInt32)
+  /-- Rust 侧应用后的整层 `biasF32`。 -/
+  afterF : Option (List UInt32)
+  /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
+  revertW : Option (List WTrit)
+  /-- Rust 侧撤销后的整层偏置（应等于原 `b`）。 -/
+  revertB : Option (List WTrit)
+  /-- Rust 侧撤销后的整层 scale（应等于原 `scales`）。 -/
+  revertS : Option (List UInt32)
+  /-- Rust 侧撤销后的整层 `biasF32`（应等于原 `biasF32`）。 -/
+  revertF : Option (List UInt32)
+  deriving DecidableEq, Repr
+
+/-- 完整层日志重算：应用、逆序撤销和两端的 `biasF32` 都要一致。 -/
+def F32JournalCase.agree (c : F32JournalCase) : Bool :=
+  let F : WF32Layer := { base := { rows := c.rows, cols := c.cols, w := c.w, b := c.b, scales := c.scales }, biasF32 := c.biasF32 }
+  match applyAllWFJ F c.edits with
+  | none =>
+      c.afterW == none && c.afterB == none && c.afterS == none && c.afterF == none &&
+        c.revertW == none && c.revertB == none && c.revertS == none && c.revertF == none
+  | some p =>
+      c.afterW == some p.1.base.w && c.afterB == some p.1.base.b &&
+      c.afterS == some p.1.base.scales && c.afterF == some p.1.biasF32 &&
+      c.revertW == some F.base.w && c.revertB == some F.base.b &&
+      c.revertS == some F.base.scales && c.revertF == some F.biasF32 &&
+      (applyAllBackWF p.1 p.2.reverse).map (fun F0 => (F0.base.w, F0.base.b, F0.base.scales, F0.biasF32)) ==
+        some (F.base.w, F.base.b, F.base.scales, F.biasF32)
+
+/-- Rust 侧跑出来的完整层撤销用例。 -/
+def f32JournalCases : List F32JournalCase := [
+  { name := "f32_set_bias", rows := 2, cols := 1, w := [.pos, .neg], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.bias 0 .neg],
+    afterW := some [.pos, .neg], afterB := some [.neg, .neg], afterS := some [1069547520, 1075838976], afterF := some [],
+    revertW := some [.pos, .neg], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_swap_rows", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.swapRows 0 1],
+    afterW := some [.zero, .pos, .pos, .neg], afterB := some [.neg, .pos], afterS := some [1075838976, 1069547520], afterF := some [3208642560, 1048576000],
+    revertW := some [.pos, .neg, .zero, .pos], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_mixed_scale_swap_bias", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.setScale 0 1065353216, .swapRows 0 1, .bias 1 .pos],
+    afterW := some [.zero, .pos, .pos, .neg], afterB := some [.neg, .pos], afterS := some [1075838976, 1065353216], afterF := some [],
+    revertW := some [.pos, .neg, .zero, .pos], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_reject_bad_scale", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.setScale 0 2143289344],
+    afterW := none, afterB := none, afterS := none, afterF := none,
+    revertW := none, revertB := none, revertS := none, revertF := none }
+]
+
+/-- 完整层批量日志与 Rust 一致：七种编辑的应用、逆序撤销和 `biasF32` 都不漂移。 -/
+theorem f32_journal_agree : f32JournalCases.all F32JournalCase.agree = true := by decide
+
+/-- 完整层多层撤销用例：`Edit.layer` 真定位，整网快照逐层含 `biasF32`。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure F32NetJournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层（完整层）。 -/
+  l1 : WF32Layer
+  /-- 次层（完整层）。 -/
+  l2 : WF32Layer
+  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
+  edits : List (Nat × WEdit)
+  /-- Rust 侧应用后的整网快照（逐层含 `biasF32`）。 -/
+  after : Option (List (List WTrit × List WTrit × List UInt32 × List UInt32))
+  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
+  revert : Option (List (List WTrit × List WTrit × List UInt32 × List UInt32))
+  deriving DecidableEq, Repr
+
+/-- 两层装成完整层表。 -/
+def F32NetJournalCase.net (c : F32NetJournalCase) : WFLayers := [c.l1, c.l2]
+
+/-- 整网快照视图：逐层 `(权重, 偏置, scale, biasF32)`。 -/
+def F32NetJournalCase.view (n : WFLayers) :
+    List (List WTrit × List WTrit × List UInt32 × List UInt32) :=
+  n.map (fun F => (F.base.w, F.base.b, F.base.scales, F.biasF32))
+
+/-- Lean 重算完整层跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
+def F32NetJournalCase.agree (c : F32NetJournalCase) : Bool :=
+  let net := c.net
+  match applyAllNFJ net c.edits with
+  | none => c.after == none && c.revert == none
+  | some p =>
+      c.after == some (F32NetJournalCase.view p.1) &&
+        c.revert == some (F32NetJournalCase.view net) &&
+        (applyAllBackNF p.1 p.2.reverse).map F32NetJournalCase.view ==
+          some (F32NetJournalCase.view net)
+
+/-- Rust 侧跑出来的完整层多层撤销用例。 -/
+def f32NetJournalCases : List F32NetJournalCase := [
+  { name := "f32_net_bias",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos], [1065353216, 1073741824], []), ([.pos, .neg], [.neg], [1065353216], [])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_swap",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .swapRows 0 1)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1065353216], [3208642560, 1048576000]), ([.pos, .neg], [.zero], [1065353216], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_mixed",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .setScale 0 1077936128), (0, .swapRows 0 1), (1, .bias 0 .pos)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1077936128], [3208642560, 1048576000]), ([.pos, .neg], [.pos], [1065353216], [])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_reject",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .setScale 0 2143289344)],
+    after := none, revert := none },
+  { name := "f32_net_layer_oob",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(2, .bias 0 .pos)],
+    after := none, revert := none },
+  { name := "f32_net_empty",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] }
+]
+
+/-- 完整层多层撤销与 Rust 一致：跨层应用与逆序撤销后整网逐层（含 `biasF32`）相同。 -/
+theorem f32_net_journal_agree : f32NetJournalCases.all F32NetJournalCase.agree = true := by decide
+
+/-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
+输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
+structure NetCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层。 -/
+  l1 : WLayer
+  /-- 次层。 -/
+  l2 : WLayer
+  /-- 相邻层相接的证明（`decide` 在字面量上成立）。 -/
+  hn : l1.rows = l2.cols
+  /-- 输入批次。 -/
+  inputs : List (List WTrit)
+  /-- 每个输入的 Rust 输出；`none` 表示长度不对。 -/
+  expected : List (Option (List WTrit))
+
+/-- 把两层装成良构网络。 -/
+def NetCase.net (c : NetCase) : WNet :=
+  { head := c.l1, tail := [c.l2], chain := WChain.cons c.hn (WChain.nil c.l2) }
+
+/-- Lean `forward` 重算每个输入，与 Rust 输出逐条比。 -/
+def NetCase.agree (c : NetCase) : Bool :=
+  c.inputs.map (fun x => c.net.forward x) == c.expected
+
+/-- Rust 侧跑出来的前向用例。 -/
+def netCases : List NetCase := [
+  { name := "net_two_layers",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    hn := by decide,
+    inputs := [[.pos, .pos, .neg], [.neg, .neg, .neg], [.zero, .zero, .zero], [.pos, .neg, .pos]],
+    expected := [some [.zero], some [.neg], some [.neg], some [.zero]] },
+  { name := "net_input_short",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    hn := by decide,
+    inputs := [[.pos]],
+    expected := [none] }
+]
+
+/-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
+theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
+
+/-- 撤销与 Rust 一致：应用结果、逆序撤销后的还原结果逐条相同。 -/
+theorem journal_agree : journalCases.all JournalCase.agree = true := by decide
+
+/-- 前向与 Rust 一致：逐层 `sign(Σ w·x + b)`，长度不对即 `none`。 -/
+theorem net_agree : netCases.all NetCase.agree = true := by decide
+
+/-- 模型与 Rust 向量逐条一致：`decide` 穷举这些有限用例。 -/
+theorem vectors_agree : cases.all Case.agree = true := by decide
+
+/-- `signOf` 的整数读数与 Rust `sign_of` 一致。 -/
+theorem sign_agree :
+    signCases.all (fun (n, r) => WTrit.toInt (WTrit.signOf n) == r) = true := by
+  decide
+
+end WspVectors

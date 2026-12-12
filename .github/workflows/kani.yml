@@ -1,0 +1,50 @@
+name: kani
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kani-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Kani proofs (trit-core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: "1.100.0"
+
+      # Kani 官方只发 Linux / macOS；版本钉在 0.68.0（CBMC 6.11.0 + nightly-2026-08-21）。
+      # `cargo kani setup` 会下载 CBMC 与 pinned nightly，约 2 GB，故 job 超时给 30 分钟。
+      - name: Install Kani (pinned)
+        run: |
+          cargo install --locked kani-verifier@0.68.0
+          cargo kani setup
+
+      - name: Verify Ternary algebra
+        run: |
+          python3 scripts/verify.py --engine kani --report kani-report.json || true
+          python3 scripts/verify_report_gate.py kani-report.json --strict
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: kani-report
+          path: kani-report.json
+          if-no-files-found: warn

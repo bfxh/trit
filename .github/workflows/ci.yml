@@ -309,6 +309,17 @@ jobs:
           echo "::warning::scope 内 doctest 不可用或失败，退化为全量 doctest 复核"
           cargo test --workspace --locked --doc
 
+      # 证书流水线的端到端门：生成 IR/prove 证书 → 写清单（注释 + 相对路径）→ 按清单复核，
+      # 再篡改一份确认整批退出 1。单份/批量/清单的判定在 tests/cert_*_cmd.rs；这步盯的是
+      # 「换目录、真二进制、真文件」这一层，三平台都跑（python 脚本自己找二进制）。
+      - name: Certificates round-trip through a manifest
+        if: steps.scope.outputs.only_docs != 'true'
+        shell: bash
+        env:
+          # Windows runner 的 Python 默认 cp1252，脚本里的中文会直接炸；统一按 UTF-8 输出。
+          PYTHONIOENCODING: utf-8
+        run: python3 scripts/cert_manifest_gate.py
+
       # 三进制专项复核：codec_verify（58,945 例，含量化误差界与黄金语料回灌）
       # + gguf_verify（237 例），两个确定性复核器本机实测合计 <0.5s（不含编译）；
       # 这里把它变成每次 PR 的硬门，让「全绿」不再是一次性读数。失败退出码 2，step 直接红。
@@ -844,3 +855,20 @@ jobs:
         with:
           key: ${{ hashFiles('Cargo.toml') }}
       - run: cargo build -p trit-wasm --target wasm32-unknown-unknown --locked
+
+  mcp-smoke:
+    name: mcp smoke (stdio client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
+      # 真起一个 `mcp` 子进程说话：合同测试调的是 Mcp::dispatch，测不到
+      # 「stdout 混进一行日志」「并发响应 id 配错」这类只在进程边界上出现的问题。
+      - name: Build trit-wspace
+        run: cargo build -p trit-wspace --locked
+      - name: Stdio smoke (real subprocess)
+        run: python3 scripts/mcp_smoke.py

@@ -25,7 +25,7 @@ pub(crate) fn run_mod(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs)
     let mut text = String::new();
     let code = match &judged.verdict {
         ModVerdict::Proven => {
-            let (full, body) = super::proven::render(left, right, &judged)?;
+            let (full, body) = super::proven::render(left, right, &judged, opts)?;
             json = full;
             text = body;
             0
@@ -47,13 +47,8 @@ pub(crate) fn run_mod(left: &str, right: &str, moduli: &[u64], opts: &ProveArgs)
             );
             json["verdict"] = json!("refuted");
             json["strength"] = json!("integer");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "modulus": judged.modulus,
-                "term": term,
-                "lhs": lhs,
-                "rhs": rhs,
-            });
+            json["certificate"] = super::refuted::certificate(&judged);
+            json["counterexample"] = super::refuted::counterexample(&judged);
             2
         }
         ModVerdict::Unknown(_) | ModVerdict::OverBudget { .. } => {

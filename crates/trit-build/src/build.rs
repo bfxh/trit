@@ -214,7 +214,7 @@ pub(crate) fn build_source(
         emit_csv,
     )?;
     if verify_hdl {
-        let testbench = hdl::testbench(&vars, &values);
+        let testbench = hdl::testbench(&vars, &values)?;
         let expected = hdl::expected_mem(&values);
         let tb_hash =
             artifacts::write_artifact(&store, &out_dir.join("design_tb.v"), testbench.as_bytes())?;

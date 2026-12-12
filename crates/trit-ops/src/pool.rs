@@ -2,86 +2,81 @@
 //!
 //! decode 每 token 有上百次小矩阵向量乘，每次派发都唤醒 worker 的话，
 //! 调度开销会盖过收益。这里用 epoch + 自旋，单次派发约 1 µs。
-//! 实测：同机 SmolLM2-135M，rayon 逐 matvec 派发 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；本池 1 线程 49.75 → 8 线程 79.9。
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
-type Job = Arc<dyn Fn(usize) + Send + Sync>;
-/// 纯自旋次数上限；超过后让出时间片。派发间隔只有几微秒时纯自旋划算（约 1 µs/次），
-/// 但线程数接近逻辑核数时会与干活线程抢核；实测 24 线程 131072×1024 掉到 15 GMAC/s，
-/// 8 线程 111、16 线程 183。4096 次自旋约 2 µs，连续派发仍全程自旋。
-const BACKOFF_SPINS: u32 = 1 << 12;
-/// 空转一步：先自旋，超过上限后让出时间片。
-#[inline]
-fn wait_step(spins: &mut u32) {
-    if *spins < BACKOFF_SPINS {
-        *spins = spins.saturating_add(1);
-        std::hint::spin_loop();
-    } else {
-        std::thread::yield_now();
-    }
+//!
+//! 实测依据：同机 SmolLM2-135M，rayon 逐 matvec 派发 1 线程 10.54 →
+//! 24 线程 7.60 tok/s（负收益）；换成本池后 1 线程 49.75 → 8 线程 79.9。
+
+mod backoff;
+mod job;
+mod rows;
+mod shared;
+
+#[cfg(not(feature = "loom"))]
+#[cfg(not(feature = "loom"))]
+use std::sync::OnceLock;
+
+use job::Job;
+use shared::Shared;
+// std / loom 的唯一开关：`--features loom` 时同步原语与线程换 loom 版（建模用）。
+#[cfg(feature = "loom")]
+pub(crate) use loom::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+#[cfg(feature = "loom")]
+pub(crate) use loom::sync::{Arc, Mutex};
+#[cfg(not(feature = "loom"))]
+pub(crate) use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+#[cfg(not(feature = "loom"))]
+pub(crate) use std::sync::{Arc, Mutex};
+
+pub use rows::{Ptr, par_rows_mut};
+
+#[cfg(feature = "loom")]
+pub(crate) type Handle = loom::thread::JoinHandle<()>;
+#[cfg(not(feature = "loom"))]
+pub(crate) type Handle = std::thread::JoinHandle<()>;
+
+#[cfg(feature = "loom")]
+pub(crate) fn spawn<F: FnOnce() + Send + 'static>(f: F) -> Handle {
+    loom::thread::spawn(f)
 }
+#[cfg(not(feature = "loom"))]
+pub(crate) fn spawn<F: FnOnce() + Send + 'static>(f: F) -> Handle {
+    std::thread::spawn(f)
+}
+
 /// 固定大小的自旋线程池。
+///
+/// worker 只持有共享状态的 `Arc`，不持有池本身；最后一个 `Arc<Pool>` 落地时
+/// [`Drop`] 会停表并 join 每个 worker（否则线程/栈/句柄一起泄漏）。
 pub struct Pool {
     n: usize,
-    epoch: AtomicU64,
-    pending: AtomicUsize,
-    /// 任一 worker 的作业 panic 时置位；`run` 收尾后据此向调用方传播（不让 panic 静默消失）。
-    panicked: AtomicBool,
-    job: Mutex<Option<Job>>,
-    handles: Mutex<Vec<std::thread::JoinHandle<()>>>,
-    /// `run` 不可重入：多个调用方同时派发会互相覆盖 job 槽。
-    /// 加锁把并发派发串行化（无竞争时约 20 ns）。
-    run_lock: Mutex<()>,
+    shared: Arc<Shared>,
+    handles: Mutex<Vec<Handle>>,
 }
+
 impl Pool {
     /// 建池；`n` 个线程（含调用方主线程）。
     pub fn new(n: usize) -> Arc<Self> {
         let n = n.max(1);
+        let shared = Arc::new(Shared::new());
         let pool = Arc::new(Pool {
             n,
-            epoch: AtomicU64::new(0),
-            pending: AtomicUsize::new(0),
-            panicked: AtomicBool::new(false),
-            job: Mutex::new(None),
+            shared: Arc::clone(&shared),
             handles: Mutex::new(Vec::new()),
-            run_lock: Mutex::new(()),
         });
         for k in 1..n {
-            let me = Arc::clone(&pool);
-            let handle = std::thread::spawn(move || {
-                let mut seen = 0u64;
-                let mut spins = 0u32;
-                loop {
-                    loop {
-                        let e = me.epoch.load(Ordering::Acquire);
-                        if e != seen {
-                            seen = e;
-                            spins = 0;
-                            break;
-                        }
-                        wait_step(&mut spins);
-                    }
-                    let job = me.job.lock().unwrap().clone();
-                    if let Some(f) = job {
-                        // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在
-                        // `run` 里永久自旋，且池永久少一个 worker。catch 住、记标志、照常递减。
-                        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(k))).is_err()
-                        {
-                            me.panicked.store(true, Ordering::Release);
-                        }
-                    }
-                    me.pending.fetch_sub(1, Ordering::Release);
-                }
-            });
+            let worker = Arc::clone(&shared);
+            let handle = spawn(move || Shared::worker_loop(worker, k));
             pool.handles.lock().unwrap().push(handle);
         }
         pool
     }
+
     /// 线程数。
     #[inline]
     pub fn threads(&self) -> usize {
         self.n
     }
+
     /// 把 `0..n` 分给各线程并等待全部完成。
     pub fn run<F>(&self, f: F)
     where
@@ -91,25 +86,20 @@ impl Pool {
             f(0);
             return;
         }
-        // 把「派发 + 收尾」放进内层块：`_serialize` 在此正常 drop，绝不在持锁时 unwind
-        //（否则 run_lock 中毒，之后每次 run() 都在 `lock().unwrap()` 处 panic = 池永久失效）。
+        // 派发+收尾放在内层块：`_serialize` 正常 drop，绝不在持锁时 unwind（防 run_lock 中毒）。
         let outcome = {
-            let _serialize = self.run_lock.lock().unwrap();
-            self.panicked.store(false, Ordering::Release);
-            *self.job.lock().unwrap() = Some(Arc::new(f));
-            self.pending.store(self.n - 1, Ordering::Release);
-            self.epoch.fetch_add(1, Ordering::Release);
-            let job = self.job.lock().unwrap().clone().unwrap();
-            // 主线程 panic 也必须先让 worker 全部结束：否则调用方的缓冲已随 unwind 释放，
-            // worker 仍在通过裸指针写它 = use-after-free。先 catch，等齐 pending，清 job，
-            // 到块外再 resume（此时已不持 run_lock，不会中毒）。
-            let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job(0)));
-            let mut spins = 0u32;
-            while self.pending.load(Ordering::Acquire) != 0 {
-                wait_step(&mut spins);
-            }
-            *self.job.lock().unwrap() = None;
-            (main, self.panicked.load(Ordering::Acquire))
+            let _serialize = self.shared.run_lock.lock().unwrap();
+            self.shared.panicked.store(false, Ordering::Release);
+            *self.shared.job.lock().unwrap() = Some(Arc::new(Job::new(f)));
+            self.shared.pending.store(self.n - 1, Ordering::Release);
+            self.shared.epoch.fetch_add(1, Ordering::Release);
+            let job = self.shared.job.lock().unwrap().clone().unwrap();
+            // 主线程 panic 也要先等齐 worker：否则调用方缓冲随 unwind 释放，worker 仍用裸指针
+            // 写它 = use-after-free。先 catch、等 pending、清 job，到块外 resume（不持 run_lock）。
+            let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.call(0)));
+            backoff::wait_pending(&self.shared);
+            *self.shared.job.lock().unwrap() = None;
+            (main, self.shared.panicked.load(Ordering::Acquire))
         };
         if let Err(payload) = outcome.0 {
             std::panic::resume_unwind(payload);
@@ -119,64 +109,51 @@ impl Pool {
         }
     }
 }
+
+impl Drop for Pool {
+    fn drop(&mut self) {
+        // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，
+        // 正在执行作业的 worker 跑完这一轮后也会看到 stopped。
+        self.shared.stopped.store(true, Ordering::Release);
+        self.shared.epoch.fetch_add(1, Ordering::Release);
+        let handles = match self.handles.lock() {
+            Ok(mut handles) => handles.drain(..).collect::<Vec<_>>(),
+            Err(poisoned) => poisoned.into_inner().drain(..).collect(),
+        };
+        for handle in handles {
+            let _ = handle.join();
+        }
+    }
+}
+
+#[cfg(not(feature = "loom"))]
 static GLOBAL: OnceLock<Arc<Pool>> = OnceLock::new();
+#[cfg(not(feature = "loom"))]
 static THREADS: AtomicUsize = AtomicUsize::new(8);
+
 /// 设置全局池线程数（首次取池前生效）。
 pub fn set_threads(n: usize) {
+    #[cfg(feature = "loom")]
+    let _ = n;
+    #[cfg(not(feature = "loom"))]
     THREADS.store(n.max(1), Ordering::Relaxed);
 }
+
 /// 取全局池。
 pub fn global() -> &'static Pool {
-    GLOBAL.get_or_init(|| Pool::new(THREADS.load(Ordering::Relaxed)))
-}
-/// 裸指针包装：让闭包满足 `Send + Sync`。
-///
-/// 正确性由 [`Pool::run`] 的完整屏障保证——返回前所有 worker 都已结束。
-#[derive(Clone, Copy)]
-pub struct Ptr<T>(*mut T);
-// SAFETY: 只在 `par_rows_mut` 内使用，每个 worker 只访问自己那一段。
-unsafe impl<T> Send for Ptr<T> {}
-// SAFETY: 同上；切片被按行切分，无重叠写。
-unsafe impl<T> Sync for Ptr<T> {}
-impl<T> Ptr<T> {
-    /// 包装裸指针。
-    #[inline]
-    pub fn new(ptr: *mut T) -> Self {
-        Ptr(ptr)
+    #[cfg(feature = "loom")]
+    {
+        panic!("loom 模型里不引入全局池：静态单例会把状态带出模型")
     }
-    /// 取裸指针。
-    #[inline]
-    pub fn get(&self) -> *mut T {
-        self.0
+    #[cfg(not(feature = "loom"))]
+    {
+        GLOBAL.get_or_init(|| Pool::new(THREADS.load(Ordering::Relaxed)))
     }
 }
-/// 按行分给池里的线程，每个线程拿到自己那一段的裸指针。
-///
-/// # Safety
-/// `ptr` 必须指向至少 `len` 个有效元素；`f` 在不同行之间不得产生重叠写。
-pub unsafe fn par_rows_mut<T: 'static, F>(ptr: *mut T, len: usize, f: F)
-where
-    F: Fn(*mut T, usize) + Send + Sync + 'static,
-{
-    let pool = global();
-    let n = pool.threads();
-    if n == 1 || len < 32 {
-        for r in 0..len {
-            // SAFETY: 由调用方保证。
-            unsafe { f(ptr.add(r), r) };
-        }
-        return;
-    }
-    let base = Ptr(ptr);
-    let chunk = len.div_ceil(n);
-    pool.run(move |k| {
-        let start = k * chunk;
-        let end = ((k + 1) * chunk).min(len);
-        for r in start..end {
-            // SAFETY: 各 k 的 [start, end) 互不相交。
-            unsafe { f(base.get().add(r), r) };
-        }
-    });
-}
-#[cfg(test)]
+
+#[cfg(all(test, not(feature = "loom")))]
+mod lifecycle_tests;
+#[cfg(all(test, feature = "loom"))]
+mod loom_tests;
+#[cfg(all(test, not(feature = "loom")))]
 mod tests;

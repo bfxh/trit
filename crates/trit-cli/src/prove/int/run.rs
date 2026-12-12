@@ -1,14 +1,16 @@
 //! `--int` 的输出：文本与 JSON 一起生成，证成时把展开表写进证书。
 
+mod refuted;
+
 use std::fmt::Write as _;
 
 use anyhow::Result;
 use serde_json::json;
-use trit_mdd::{MultiPoly, fmt_term};
+use trit_mdd::MultiPoly;
 
-use super::render::{fmt_multipoly, group_digits};
+use super::render::fmt_multipoly;
 use super::{ZVerdict, judge, terms_json};
-use crate::prove::{ProveArgs, base_json, emit};
+use crate::prove::{ProveArgs, base_json, cert_note, emit};
 
 pub(crate) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
     let judged = judge(left, right, opts.limits.max_terms)?;
@@ -29,11 +31,7 @@ pub(crate) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
         ZVerdict::Proven { expanded } => {
             let _ = writeln!(text, "证成：{left} ≡ {right}");
             let _ = writeln!(text, "  后端：{backend}");
-            let label = if judged.rational {
-                "交叉相乘后"
-            } else {
-                "展开"
-            };
+            let label = ["展开", "交叉相乘后"][judged.rational as usize];
             let _ = writeln!(text, "  {label}：{}", describe_int(expanded));
             let _ = writeln!(text, "  证书：可复核（自检通过）");
             json["verdict"] = json!("proven");
@@ -44,31 +42,11 @@ pub(crate) fn run_int(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
                 "lhs": terms_json(expanded),
                 "rhs": terms_json(expanded),
             });
+            cert_note::digest_ignored(opts);
             0
         }
-        ZVerdict::Refuted {
-            term,
-            lhs: left_coeff,
-            rhs: right_coeff,
-        } => {
-            let _ = writeln!(text, "证伪：{left} ≢ {right}");
-            let _ = writeln!(text, "  后端：{backend}");
-            let _ = writeln!(
-                text,
-                "  反例：{} 项的系数 左 = {}，右 = {}",
-                fmt_term(term),
-                group_digits(*left_coeff),
-                group_digits(*right_coeff)
-            );
-            let _ = writeln!(text, "  证书：可复核（自检通过）");
-            json["verdict"] = json!("refuted");
-            json["strength"] = json!("integer");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "term": term,
-                "lhs": left_coeff.to_string(),
-                "rhs": right_coeff.to_string(),
-            });
+        ZVerdict::Refuted { .. } => {
+            json = refuted::build(&judged, left, right, &mut text);
             2
         }
         ZVerdict::Unknown(reason) => {

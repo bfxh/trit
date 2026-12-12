@@ -75,7 +75,7 @@ ALLOW_SEND_SYNC: dict[str, str] = {
         "只读映射视图：没有内部可变性，多线程共享等价于共享 &[u8]；"
         "文件与映射句柄仅由本结构体持有并在 Drop 释放一次"
     ),
-    "crates/trit-ops/src/pool.rs": (
+    "crates/trit-ops/src/pool/rows.rs": (
         "Ptr<T> 裸指针包装：只在 par_rows_mut 内按行切分使用，无重叠写，"
         "Pool::run 返回前全部 worker join（完整屏障）——并行 GEMV 的上限来源"
     ),

@@ -283,3 +283,115 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 `wt_target.py` 增加 `.trit-cache` 巡检：`--status --sizes --cache-report` 报告目录、manifest 数和体积；`--prune-caches --cache-keep N [--cache-max-bytes M]` 显式调用 `trit-build --cache prune`，不删任何东西除非显式加 `--prune-caches`。公共 CI 不持久化 `out/`，所以 CI 不跑真实 prune；`.github/workflows/ci.yml` 新增无条件的 `wt_target --self-test` 门，覆盖 prune 参数拼装、每个缓存目录调用一次和缺 `trit-build` 失败分支，脚本单独改动也能被拦住。跨 job 保留产物的流水线可在构建命令后加 `--cache-prune-after --cache-keep N`，或单独跑 `--cache prune` / `wt_target` 巡检。
 
 2026-11-29 测试补强：`trit-build` 从 191 增到 **227 passed / 1 ignored**，新增 36 个测试；其中 54 组随机表达式在 kleene/lukasiewicz/bochvar 上用独立 `trit_eval` oracle 逐行对拍，另有缓存多清单/预算/损坏恢复、CLI 契约和 `wt_target` 27/27 自测。
+
+## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
+
+**现象**：同一个 3ⁿ 真值表，`.tri` 表达式链路 12 变量 / 531,441 行只要 **0.07s**；
+Verilog 网表链路 8 输入 / 256 门要 **4.97s**，10 输入 / 256 门 **45.38s**，
+按 `3^n × 门数` 外推 12 输入要 **3–4 分钟**。门数再大就是"卡爆"。
+
+**根因**（不是"三值运算慢"，是三笔重复账）：
+
+1. `trit-build::verilog::load` 对每一行调用一次 `propagate`，于是
+   `validate + is_acyclic + topological_order` 被重跑 `3^n` 次；
+2. 旧的 `topological_order` 实现是 `while` 里对全部未排序门反复 `order.contains(i)`，
+   n 个门就是 O(n²) 串比较；
+3. `propagate` 每行都建 `BTreeMap<String, Ternary>` 信号表和每门一个
+   `BTreeSet<String>` origins——行数一上去，分配与字符串比较成为主成本。
+
+**改法**：
+
+- `trit-circuit` 新增 `simulate_output` / `simulate_outputs`：一次 `validate` + 一次
+  Kahn 拓扑排序，把网表编译成"下标 + 9 项 LUT"；仿真按 **64 行一块**，每个信号
+  压成 `pos` / `neg` 两根 `u64` 位平面。内存只跟信号数有关
+  （`16 B × 信号数`），不跟行数有关；12 输入 / 5,000 门峰值 **20 MB**。
+- `topological_order` 改成 Kahn：名字只在建图时查一次，之后全按下标走，O(n + e)。
+- `trit-build::verilog::load` 改用位并行表；`cross_check` 的表达式侧也改用
+  `bitplan::table`，不再逐行建 `Assignment` 标量求值。
+- 行序与 `bitplan` 保持同一口径：code 以 3 为基，第一个主输入最低位，
+  0 / 1 / 2 = False / Unknown / True。
+
+**读数**（2 核 Linux VM / 3 GB，release；`--force --no-cache`；改后为 5 轮中位，改前为单次）：
+
+| 场景 | 改前 | 改后 | 倍数 |
+|---|---|---|---|
+| 8 输入 / 256 门 | 4.97s | **0.011s** | 452× |
+| 10 输入 / 256 门 | 45.38s | **0.017s** | 2,669× |
+| 12 输入 / 128 门 | 未跑完（外推 3–4 分钟） | **0.061s** | — |
+| 12 输入 / 2,000 门 | 不可行（`3^n × 门数`） | **0.176s** | — |
+| 12 输入 / 5,000 门 | 不可行 | **0.439s** | — |
+
+- 正确性：8 输入 / 256 门的 `truth.tritbin` SHA-256 与改前逐字节相同
+  （`164f1a1b3b7c61fc`）；`trit-circuit` 新增测试对 1–5 输入、多组门链、三种语义
+  逐行对拍 `propagate`；`trit-build` 全量测试通过。
+- 复算：`cargo test --release -p trit-build --test m1 -- --ignored --nocapture bench_verilog_table`
+  打印 12 输入 / 256 门墙钟；手工口径见本节表格上方命令。
+
+**边界与负结果（不能顺手说成"全都快了"）**：
+
+- 位并行只覆盖"完整 3ⁿ 表"，构建上限仍是 12 变量；`MAX_BUILD_VARS` 没有放宽。
+- `trit-circuit::analyze` 与 `detect_faults` 已在 #1210 改为位并行输出域枚举；
+  10 输入上限不变；故障注入的 `2^n × 故障数` 已在 §12 换成"块外层 + 扇出锥"，
+  但深链形状（每道门都通向主输出）只有约 1.8×。
+- `--verify-hdl` 的 iverilog 真仿真是外部事件驱动仿真，531,441 行全量仍慢
+  （release 8.06s）；新增 `TRIT_HDL_SAMPLE=N` 抽样，N=256 时 **0.286s（约 28×）**，
+  但默认仍是全量，抽样不能替代全量验证。
+- 以上读数来自 2 核 VM，不能直接外推到 24 核主机；位并行倍数主要来自去掉
+  `3^n` 次重复校验/排序与字符串分配，属于算法级；HDL 抽样倍数来自少跑行数，
+  不是同一类加速。
+
+## 12. 故障注入：整表重算 → 块外层 + 扇出锥（2026-12-10 落地）
+
+**现象**：`analyze` 的输出域枚举已经位并行（#1210），但 stuck-at 判定还是
+"引脚 × 极性 × 每个 64 行块"各重算一遍整张网表：`2 × 引脚数 × 块数` 次完整仿真，
+每个块还要重新铺一遍输入平面。10 输入 / 3000 门的随机网表 `analyze_faults` 要 3.05s，
+分层网表 3.95s，其中绝大多数时间花在跟故障无关的扇出锥外。
+
+**改法**（`crates/trit-circuit/src/circuit/sim/table/fault.rs`，从 `analysis.rs` 拆出——
+那边已顶到模块预算的 180 行）：
+
+- **块外层**：一个块只铺一次输入、只算一次基线，整份平面留作回滚底；
+  故障循环放到块内，`witness` 仍按 mask 升序取第一个，判定口径不变。
+- **锥重算**：反向拓扑序给每个门建一张扇出锥位集（`gates × ceil(gates/64)` 个 u64，
+  超过 64 MiB 自动退回"从故障门重算到结尾"的粗档）。故障只重算锥里的门，
+  锥外门保持基线值；重算过的信号记在 `dirty` 里，下一故障前逐槽回滚。
+- **死逻辑**：不通向任何主输出的门，锥就是它自己——它的输出仍要算（决定
+  `redundant_inputs`），但不必再算它下游的整条链。
+- `same_gate`（两极是否在本门输出上同形）与冗余判定照旧；`witness`、`reason`
+  的取值与旧实现逐位一致。
+
+**读数**（本机 24 核 Windows，release，10 输入，`analyze_faults` 单跑，
+`cargo run --release -p trit-circuit --example fault_bench`）：
+
+| 形状 | 门数 | 改前 | 改后 | 倍数 |
+|---|---|---|---|---|
+| 链（每门吃上一门） | 1,001 | 0.435s | **0.194s** | 2.2× |
+| 链 | 3,001 | 3.537s | **2.020s** | 1.8× |
+| 随机扇入 | 1,001 | 0.291s | **0.005s** | 58× |
+| 随机扇入 | 3,001 | 3.053s | **0.019s** | 161× |
+| 分层 10×300 | 3,001 | 3.954s | **0.027s** | 146× |
+| 分层 20×150 | 3,001 | 3.854s | **0.159s** | 24× |
+
+CLI 端到端（`trit circuit <netlist> --from text --format json`，含 3^n 输出域与 JSON）：
+
+| 网表 | 改前 | 改后 |
+|---|---|---|
+| 链 10 输入 / 1,000 门 | 0.57s | **0.32s** |
+| 分层 10×20×50（1,000 门） | 0.39s | **0.10s** |
+| 随机扇入 10 输入 / 1,000 门 | 0.36s | **0.07s** |
+
+**正确性**：
+
+- 新增单元测试 `fault_report_matches_scalar_simulation`：把引脚换成常量后重建电路，
+  逐 mask 做标量 `propagate`，独立算出 witness / observable / 冗余，和位并行结果
+  逐条对拍；覆盖 4 张随机网表 × Kleene / Łukasiewicz / Bochvar 三种语义。
+- 上面三张 CLI 网表的 JSON 输出与改前 **SHA-256 逐字节相同**（含每条 fault 的
+  witness、reason 与 `redundant_inputs`）。
+
+**边界（不能顺手说成"全都快了"）**：
+
+- 深链形状只有 1.8–2.2×：链上每道门都通向主输出，锥就是整段后缀，能省的只有
+  "锥外重算"和"每块只铺一次输入"。想再快只能改判定口径（例如故障列表传播），
+  不在这一刀的范围里。
+- 锥位集是 `O(门数²/64)` 的内存（3,000 门约 1.1 MB）；超大网表走粗档，只慢不误。
+- 10 输入上限不变；`2^n` 的行为面没有放宽。

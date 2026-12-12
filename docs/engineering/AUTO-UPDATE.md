@@ -17,7 +17,7 @@
 python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--keep-on-red]
                       [--allow-payload-cargo-config] [--refresh-ledgers] [--deps-report|--no-deps-report]
                       [--allow-payload-build] [--payload-build check|clippy|nextest] [--allow-ledger-drop]
-                      [--no-history] [--align-preview]
+                      [--no-history] [--align-preview] [--preview] [--no-lean]
 ```
 
 | 步骤 | 做什么 | 失败时 |
@@ -27,11 +27,16 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 | 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
+| 5a Lean 门 | 载荷触碰证明域（`.github/lean-scope.txt`）时，落地后跑 `lake build` + 存在的 `lean_axioms.py` / `lean_align.py` / `wsp_lean_align.py`；只触碰**未证明面**（`.github/lean-pending.txt`）时跑窄门：`wsp_lean_align.py` + 只建 `TritFormal.WspVectors`；`--no-lean` 显式跳过（记台账） | 红 ⇒ 默认自动回滚 |
 | 5b 台账刷新 | `--refresh-ledgers`（默认关）：落地后跑 `module_budget.py --update` 与 `test_surface.py --update` 收紧棘轮 | 任一 rc≠0 ⇒ 先按路径收走本命令自己写的基线，再默认回滚 |
 | 5c 依赖报告 | `--deps-report`（默认开，`--no-deps-report` 关）：有 `Cargo.lock` 且非 `--offline` 时跑 `cargo update --dry-run` 报会升哪些 | 报告不是门：起不来/离线/没锁只记「这轮没有读数」，不判红、不落锁 |
 | 6 报告 | 旧 SHA → 新 SHA、隔离审判读数、门结果、台账刷新读数、回滚命令 | — |
 
 - `--check` 只做预检 + fetch + 审当前检出，不落地；`--apply` 先审后落 + 依赖 fetch，台账默认不动。
+- **`--preview`（只配 `--check`）**：可快进时把新树 `git archive` 到仓库外副本，用**当前判定者**的
+  脚本跑同一套门，回执给「预览绿 / 预览红：哪些门」。这样定时 `--check` 不只报「有更新」，还报
+  「这次更新过不过得了门」。仓库零写入（副本落在 `trit-audit`，用完即删）；Lean 门与编译门仍只在
+  落地后跑（它们要执行载荷代码）。分叉 / 已最新 ⇒ 明说「没得预览（不是绿）」。
 - 默认不自动提交、不自动推、不自动合并；“一键更新”指**工作区与门**，不是替用户做发布决定。
 - 脏工作区一律拒绝（与 `trit-vcs pull` 的“脏则拒”口径一致）。
 - **判定者不取载荷**：刚快进下来的 `scripts/*.py` 属于被审数据。门清单按判定者树里是否存在
@@ -82,6 +87,26 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   「可能等锁」。
 - **副本祖先目录的 cargo 配置**只报数不拦：cargo 从 cwd 往上找 `.cargo/config{,.toml}`，
   副本的祖先目录里若有这么一份（本机环境，不是载荷），编译门会读它 —— 回执里点名，不判红。
+- **Lean 门**（默认开，`--no-lean` 关并记进更新台账）：作用域清单只有一处 ——
+  `.github/lean-scope.txt`，CI 的 lean job 与 `self_update` 都通过 `scripts/lean_scope.py` 读它。
+  为什么放在**落地后**：`lean_align.py` / `wsp_lean_align.py` 都要 `cargo run` 载荷代码，
+  落地前跑就违反「判定者不取载荷」；`lake build` 在 elaboration 阶段还会执行 `#eval`。落地之后
+  这棵树已经是你的，跑的是本地验证，不是替载荷背书。红 ⇒ 走默认自动回滚（`--keep-on-red` 只留现场）。
+  没装 `lake` ⇒ 红（没跑过不等于绿）：装 elan，或显式 `--no-lean`。
+  `TRIT_LAKE_BIN` 可指定 lake（允许带参数，自测用桩），超时按 `TRIT_LEAN_TIMEOUT_SECS`（默认 1800 秒）。
+  只触碰**未证明面**（`.github/lean-pending.txt`）时跑窄门：`wsp_lean_align.py` + 只建
+  `TritFormal.WspVectors`。为什么不跑全量：那些路径还没有证明，跑整包等于拿别的证明冒充；
+  为什么还得跑：Rust 语义改了、Lean 向量没跟上，缺口清单就从「已知」变成「未知」。
+  窄门同样没装 `lake` ⇒ 红。
+  同一道门落地后还跑 `lean_axioms.py`（存在就跑）：`sorry` / `admit` / `axiom` 一律红 ——
+  `lake build` 对 `sorry` 只给 warning、退出码照样 0，「编得过」不等于「证得对」；
+  `native_decide` 按 `scripts/lean_native_decide_baseline.json` 做棘轮（只许减，抬高要
+  `--update --force` 并在 PR 里说明）。这个闸的基线是**载荷自己的**，所以它不进落地前的审面：
+  审副本里 `scripts/` 被判定者整份盖掉，拿判定者基线判会把合法的「抬基线 + 加 native_decide」误杀。
+- **CI 的 lean job 与本地同一张清单**：`lean.yml` 在 `pull_request` 上不按 `paths` 过滤
+  （路径过滤会让必需检查在无关 PR 上永远等不到），由 `lean_scope.py` 判作用域后决定跑不跑；
+  它已进 `.github/required-checks.txt`，合并路径不再能跳过证明。每周一另有一次定时跑，
+  抓「没人改也会烂」的证明（工具链漂移 / 漏登记的路径）。
 - **单实例锁**（只有 `--apply` 抢）：锁文件落在**仓库外**的稳定根（`<系统盘>:\trit-audit`，
   `TRIT_AUDIT_ROOT` 可覆盖），文件名按仓库绝对路径取哈希（不同仓库互不干扰），内容是
   `{pid, host, branch, started, token}`，`O_EXCL` 抢。取舍写死成三条：
@@ -186,6 +211,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （`python scripts/gitflow.py branch protect --apply`）。这道门可能当场修不上——`branch protect` 要先证明
   开着的 PR 上这些 job 真会跑，某个 head 读不到 workflow 时它就拒推。所以留了个只放这一段的名字：
   `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`，放行会把口令来源和每条缺口一起打出来。
+- **合并成功后会自己补保护**：`gitflow merge` 合入后读这次 squash 的 `merge_commit_sha`，
+  若本次改动碰了 `.github/required-checks.txt`，当场跑一遍 `branch protect --apply` 把新清单推上
+  服务端；推不上就判红并给人工命令（此时 PR 已经合进去了，红的是「服务端还按旧清单拦」）。
+  读不到 PR/commit 只说话不判红：自动同步是补位，不能反过来吞掉合并结果。
 - **开关翻了脸，`branch protect --apply` 顺手把它翻回来**：`allow_force_pushes` / `allow_deletions` /
   `enforce_admins` 的安全值只有一份（`merge_gate.SAFE_SWITCHES`，判据与修法同源，两份副本迟早漂成"门说拦、
   命令说不动"）。PUT 是整份替换，从前这三个开关的值得原样沿用服务端现值 ⇒ 一次翻转就能永久留在坏值上。
@@ -326,6 +355,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   单独判）；副本祖先目录的 cargo 配置被点名；超时（把 `TRIT_BUILD_TIMEOUT_SECS` 压到 0.01 秒）
   ⇒ rc1 且点名「没结论，按红处理」，进程树一起收掉（`subprocess.run(timeout=)` 只收直接子进程，
   rustc 孙子进程会继续占核）。
+- Lean 门（真夹具）：载荷只改 `README.md` ⇒ 明说「未触碰证明域」、不跑、rc0；
+  载荷改 `lean/**` ⇒ 落地后跑 `lake build` + 存在的对齐脚本（`TRIT_LAKE_BIN` 指桩），
+  回执有 `门 Lean lake build: 绿`；桩判红 ⇒ rc1 且默认回滚到旧 SHA；
+  `--no-lean` ⇒ 明确写「没证明，不是绿」并照落（更新台账 start 行带 `--no-lean`）。
 - 单实例锁：别的会话还活着 ⇒ rc1、HEAD 不动、锁文件不动；pid 已死 ⇒ 接管（回执点名）并照常落地、
   锁用完即删；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝并给路径；`--check` 只报数、rc 不变、
   不抢锁、不写台账。
@@ -349,7 +382,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `privacy_scan.py` 裸跑要 `.git`（`git ls-files` 取公开面），无 `.git` 的副本实测 rc1
   「privacy: 需要在 git 仓库里跑」⇒ 进豁免名单而不是审面。
 
-`--apply` 实测（自测 148/148）：
+`--apply` 实测（自测 163/163，2026-12-11 本机；Lean 门 4 条用例 + `--preview` 3 条在末尾）：
 
 - 可快进：先审后落 ⇒ HEAD 变为 `origin/main`、新文件到位，报告 `git reset --hard <旧 SHA>`。
 - 已最新：rc=0，不动作；脏树 / 分叉 / detached：rc=1，零改动。
@@ -467,6 +500,25 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 门清单按存在性挑：`cargo fmt --all -- --check` + module_budget / test_surface /
   docs_hygiene / doc_pointers / hazard_gate / layers；空集明说「不是绿」。
 
+- `--preview`（2026-12-11 实测）：落后一个提交、载荷新增未登记脚本 ⇒ 不带旗标 rc0（不审新树），
+  带 `--preview` rc1 并点名 `test_surface`；`git status --porcelain` 前后一致（副本在仓库外）。
+- 证明完整性（`lean_axioms.py`，2026-12-11 实测）：真仓 55 个 `.lean`、562 条 theorem，
+  `sorry`/`admit` 0、`axiom` 0、`native_decide` 20 对基线 20 ⇒ 绿；往任一文件加一行
+  `by sorry` ⇒ rc1 并点名 `路径:行`（同一棵树 `lake build` 仍 rc0 —— 这条门补的正是编译管不到的那一面）。
+  `native_decide` 多一处而不动基线 ⇒ 红；`--update` 不加 `--force` 拒绝抬基线，`--force` 才落盘。
+- 证明域死条目（`lean_scope.py --verify`）：真仓 12 条 pattern 全命中 ⇒ rc0；把
+  `scripts/wsp_lean_align.py` 这种不存在的路径塞回去 ⇒ `dead=…` 并 rc1。顺带修掉 `normalize()`
+  里 `lstrip("./")` 会吃掉 `.github` 前缀的 bug（此前这类 pattern 看着命中，实际按 `github/…` 在匹配）。
+- 未证明面单列：`.github/lean-pending.txt` 的 trit-wspace 路径不再进证明域，lean job 每轮打
+  notice；改这些路径不再产生「跑了别的证明然后绿」的假读数。清单本身也有闸
+  （`lean_scope.py --verify`）：文件缺失 / 一条 tracked 文件都不命中的死条目 / 与证明域重叠
+  （同一路径既说已证又说没证）一律判红；改 pending 路径时 lean job 跑 `align`：
+  `wsp_lean_align.py` + 只建 `WspVectors`，不跑证明，也不冒充绿。
+- **拆文件盲区**：清单命中的 Rust 文件若声明 `mod foo;`，`foo` 子模块也必须被 scope 或
+  pending 命中；`repair.rs` 拆出的 `repair/**` 因此补进 pending，
+  `zcheck` 拆出的子模块补进 scope。只跳过 `mod tests;`（测试不改变证明口径）。这条由
+  `lean_scope.py --verify` 直接判，不依赖人工记得改清单。
+
 ## 6. 未证栏
 
 - 台账再生成已接进 `--apply`（`--refresh-ledgers`，默认关）：落地后跑 `module_budget.py --update` 与
@@ -530,6 +582,125 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `--check` 的零写入（实测：带 `GIT_OBJECT_DIRECTORY` 时仓库 `count-objects` 25 → 25，
   不带则 36 → 37）。
 - 自动回滚只在「本次更新自己判红」时触发；判红后留下的未跟踪文件不会被删（宁可留现场）。
+- Lean 门的覆盖面只到 `.github/lean-scope.txt` 列出的路径：清单漏一行（新 crate / 新生成器）
+  就会静默跳过——「读不到清单 ⇒ 全跑」有兜底，「清单少一条」仍然没有独立反证。
+  `lean_scope.py --verify` 拦得住另一半：pattern 一条都命中不到 tracked 文件（拼错 / 目录搬走 /
+  文件已删）判红，CI 每轮跑；未证明面清单也按同一套审（缺失 / 死条目 / 与证明域重叠）。
+  它仍然拦不住「该加而没加」——加生成器时仍要同时加清单。
+- **trit-wspace 只认领了一小块，别把整个 crate 当已验**：`src/trit.rs` 的三值权重语义
+  （取反对合、整数读数、`ofInt` / `toInt` / `sign_of`）由 `lean/TritFormal/WspCore.lean` 覆盖，
+  并由 `WspVectors.lean` 的 Rust 实跑向量 `decide` 对齐；`SetTrit` 组成的补丁事务由
+  `WspPatch.lean` 覆盖（整批越界 ⇒ `none`，不存在半改状态）；撤销面由 `WspJournal.lean`
+  覆盖（七种 `Edit` 变体：`SetTrit` / `SetBias` / `SetScale` / `NegateRow` / `SwapRows` /
+  `SetTile` / `FillTile`）。`applyAllWJ` 正序记日志、`Journal::undo` 逆序写回，
+  `applyAllWJ_revert` 证明一定逐位还原、`applyAllWJ_length` 证明日志条数等于编辑条数；
+  逐点/`SetScale` 与块编辑存旧值，`NegateRow` 不存旧值、靠 `WspRow.negateRow_revert`
+  的对合撤销；`SwapRows` 在基础层不存旧值、靠 `WspSwap.swapRows_revert` 的对合撤销，
+  但该定理只到 `w` / `b` / `scales`，`bias_f32` 不在 `WspJournal` 的模型里；
+  `SetBias` 在 Rust 的 `set_bias` 里会清空整层 `bias_f32`，`Undo::Bias` 现在存旧
+  `bias_f32` 并在撤销时用 `restore_bias_f32` 写回，`tests/journal_bias_f32.rs` 钉住；
+  Lean 侧由 `WF32Layer.setBias_revert` 覆盖单条完整层撤销。
+  `SetTile` / `FillTile` 存矩形旧值表，靠 `WspTile.setTile_revert` / `fillTile_revert`
+  与 `writePairs_restore` 整层还原。
+  `SetScale` 把 f32 当 32-bit 位模式（`UInt32`）：`WspCore.setScale` 做定位写，
+  `scaleBitsValid` 按符号位/指数位/非零精确判定有限正数，`setScale_revert` 写回旧位模式；
+  不做 f32 算术。Rust 侧 `journalCases` / `netJournalCases` 真跑 apply→undo，生成器断言
+  `net.layers()` 整层（含 `bias_f32` / `scales`）逐层相等；但 Lean 比对只有
+  `w` / `b` / `scales` 三元组：`journalCases` 的 `afterS` / `revertS` 与
+  `netJournalCases` 的逐层三元组把 scale 位模式纳入 Lean 比对，`bias_f32` 仍只由
+  Rust 的 `assert_eq!(net.layers(), full)` 覆盖，不能算 Lean 已证。另有非法 scale 位模式
+  （Inf/NaN）用例验证两边都拒绝。
+  `WspPatchAll.lean` 把 `ops::validate_one` 对七种编辑的守卫转录成 `validateW`：
+  `applyW_isSome_iff_validate` 证明单条成功 ⇔ 校验，`applyW_step` / `applyAllW_step`
+  证明成功一步/一整批后行数、列数与良构性不变；`applyAllW_isSome_iff_forall_validate`
+  进一步证明整批成功 ⇔ 每条都在原层上通过 `validateW`（对应 `Patch::validate` 的预校验），
+  `validChain_iff_forall_validate` 把“按执行顺序校验”与整批预校验对齐。
+  `WspNetEdit.lean` 再把 `Edit.layer` 纳入：`WNet` 是层列表，`WLayeredEdit` 带层号，
+  `validateAt` 检查层存在且该层通过 `validateW`；`applyAt_isSome_iff_validateAt` 证明
+  单条带层号编辑成功 ⇔ 校验，`applyAt_wf` / `applyAt_length` 保持整网良构与层数，
+  `applyAllAt_isSome_iff_forall_validateAt` 证明整批跨层编辑成功 ⇔ 每条都在原网上通过
+  `validateAt`（对应 `Patch::validate`）。`WspUsize.lean` 单独建模 64-bit `usize` 的
+  `checkedAdd` / `checkedMul`、`tileFitsChecked`、`validateWChecked` 与带校验门的
+  `applyWChecked`：`applyWChecked_isSome_iff_validateWChecked` 证明溢出输入在门口被拒，
+  `validateWChecked_imp_validateW` / `applyW_isSome_of_validateWChecked` 证明 checked
+  通过后旧 `applyW` 一定成功。`WspTileChecked.lean` 把 tile 分支的 apply 路径换成
+  checked 版：`setTileChecked` / `fillTileChecked` 直接按
+  `validateTileChecked` / `tileFitsChecked` 守卫执行，`applyWStrict` 在
+  `.setTile` / `.fillTile` 分支走这两个定义（不是先过门再调旧 `WspTile`）；
+  `applyWStrict_isSome_iff_validateWChecked` 证明成功 ⇔ checked 校验，
+  `setTileChecked_eq_setTile` / `fillTileChecked_eq_fillTile` 证明通过时与旧
+  `WTile.setTile` / `fillTile` 逐位相同，`applyWChecked_eq_applyWStrict` 进一步证明
+  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`WspNetEditChecked.lean`
+  再把 checked 校验接到多层：`validateAtChecked` / `applyAtChecked` 的层内 apply 直接走
+  `applyWStrict`（tile 分支即 `setTileChecked` / `fillTileChecked`），
+  `applyAtChecked_isSome_iff_validateAtChecked`、`applyAtChecked_wf` /
+  `applyAtChecked_length`，以及 `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。
+  `WspTileLoop.lean` 再把
+  `Journal::undo` 的 tile 分支补上：Rust 是逐 trit `set_trit` 循环，Lean 侧
+  `tileLoopPairs` 按行主序生成同一张 `(下标, 值)` 表，`tilePairs_eq_loop` 证明它与
+  `tileIndices` 逐项一致，`setTileLoop_eq_setTileValues` / `fillTileLoop_eq_setTileValues`
+  证明循环与块写逐位相同；`readTile_eq_flatMap` 同时把 Rust `snapshot` 的逐行读数纳入。
+  因此 `edit.rs`（含 `edit/**`）从 `.github/lean-pending.txt` 搬进
+  `.github/lean-scope.txt`：七种 `Edit` 的校验、应用、撤销与 tile 循环 ↔ 块写都有模型，
+  不再只靠 apply 路径的 checked 门。整批事务的 `SetTrit` 版本另见 `WspPatch.lean`。行取反的原子语义由 `WspRow.lean` 覆盖（`negateFrom`
+  逐元素取反、`negateFrom_double` 两次回原串、`negateRow_revert` 整行两次回原层）；
+  行交换的原子语义由 `WspSwap.lean` 覆盖（`swapW` 对任意 payload 多态、`swapW_revert`
+  两次回原串、`swapRowsAt_wf` 保持良构、`swapRows_revert` 回原层；`scales`
+  也按行置换）。但 `swapRows_revert` 只覆盖 `w` / `b` / `scales`：`bias_f32` 不在
+  `WLayer` 里。完整层由同文件的 `WF32Layer` 覆盖：`biasF32` 作为可选位模式列表，
+  `swapAt` 把基础层与 `biasF32` 一起置换，`WF32Layer.swapAt_revert` / `swap_revert`
+  才证明含 `bias_f32` 的完整层两次回原层；`swapBias_length` 同时保证附加偏置的
+  行数不变。`swap_rows_f32_vector` 用 `decide` 对拍 `tests/swap_rows_f32.rs` 的
+  `1.5 / 2.5` 与 `0.25 / -0.75` 四组位模式。没有 `WF32Layer` 的定理，不得把
+  `swapRows_revert` 说成整层还原。
+  块编辑的原子语义由 `WspTile.lean` 覆盖（矩形索引按行主序、
+  `tileIndices_nodup` 保证无重复、`tileIndices_bound` 保证良构层内不越界、
+  `setTile` / `fillTile` 的守卫显式检查非零行列/越界/`values` 长度）。多层撤销由
+  `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
+  一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）。完整层多层日志另见
+  同文件的 `WFLayers` / `applyAllNFJ`：日志项是 `(layer, WF32Back)`，`SetBias` 记旧
+  `biasF32`，`SwapRows` 在目标层连 `biasF32` 一起换，`applyAllNFJ_revert` 证明整网逐层还原
+  （含 `biasF32`）；`f32NetJournalCases` 真跑两层网络并逐层比完整快照。相邻层
+  `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
+  `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
+  `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
+  生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
+- **f32 口径写死（全层还原的边界）**：WSP 的 f32 分三层认领，定理必须点名自己落在哪层：
+  - **存储位模式（可证）**：`scales` 与 `bias_f32` 在 Lean 里是 `UInt32` 位模式，只做定位写
+    与行置换，不做 f32 算术。`SwapRows` 必须同时置换 `w` / `b` / `scales` / `bias_f32`；
+    只证 `w`/`b` 的对合**不算**整层还原。
+  - **符号行为（可证，但只到 `sign`）**：三值前向 `sign(Σ w·x + b)` 只用整数累加；`scales`
+    只以正标量出现，正缩放不改符号；`bias_f32` 不进入符号判据。任何“行为不变”只在这个
+    意义上成立。
+  - **原始 f32 读数（未证，仍 pending）**：`Layer::raw` / `forward` 的 f32 累加、`scales`
+    乘法、`bias_f32` 数值都未建模，`net.rs` 继续留在 `.github/lean-pending.txt`；不得用
+    前两层的定理冒充第三层。
+  - **当前认领范围**：`edit.rs` 在 scope 里认领的是 `w` / `b` / `scales`。`bias_f32` 的
+    Rust 撤销已补齐（`Undo::Bias` 存旧位模式，`restore_bias_f32` 写回），Lean 侧
+    `WspJournal.lean` 的完整层批量日志已接上：`WF32Back` 区分普通记录、`SwapRows` 自逆记录
+    与 `SetBias` 的旧 `biasF32`；`applyAllWFJ` 对七种 `WEdit` 统一记日志，
+    `applyOneWF_undo` / `applyAllWFJ_revert` / `applyAllWFJ_length` 覆盖整层（含
+    `bias_f32`）。`journal_setBias_f32_vector` 对拍 `tests/journal_bias_f32.rs`，
+    `journal_swapRows_f32_vector` 对拍 `tests/swap_rows_f32.rs`。CI 侧由
+    `examples/lean_vectors/f32_journal.rs` 真跑 `Patch::apply` / `Journal::undo` 生成
+    `f32JournalCases`，`f32_journal_agree` 全量 `decide`，防止自带向量与 Rust 漂移。多层侧
+    由 `WspNetJournal.lean` 的 `applyAllNFJ` / `applyAllNFJ_revert` 覆盖整网（日志项带层号，
+    `SetBias` 保留旧 `biasF32`），`examples/lean_vectors/f32_net_journal.rs` 真跑两层
+    `Patch::apply` / `Journal::undo` 生成 `f32NetJournalCases`，`f32_net_journal_agree`
+    全量 `decide`。但 `applyAllWJ_revert` 仍是基础层 `WLayer` 的定理，
+    `applyAllNJ` 也不含 `biasF32`，不得拿它们冒充完整层。
+  `net.rs`（含 `net/**`）的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、
+  `wsp2.rs` 仍在
+  `.github/lean-pending.txt`，
+  lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
+  前提是模型先覆盖对应语义，不是把路径写回清单。
+- **编辑面有穷举台账**：`crates/trit-wspace/tests/lean_coverage.rs` 对 `Edit` 做穷举 `match`，
+  新增变体不归类就编译失败；当前七种变体全部 `Modeled`，未证集合为空。以后新增未证变体
+  必须在 `.github/lean-pending.txt` 里逐名点名，集合变化测试也会红。防止“更新机制”悄悄
+  长出新编辑而证明域不知情。
+- 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
+  `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
+
 - 零写入自证是防御性断言：工具不写文件时它永远绿，没有独立反证（等价变异不登记）。
 - 74 条里**只剩 1 条是崩溃判红**：`回执解码异常类型写错`（`except UnicodeDecodeError` 换成
   `LookupError`）——它证明守卫移除会炸，不证明有断言钉住。要钉住得让自测的 `run_main` 吞掉 `main()`

@@ -1,28 +1,23 @@
-//! `--mod-n` 证书的复核：按证书里的模数重算，再比项表。证书只证明「模 `n` 相等」；
-//! 复核既重算这张表，也重算系数界——界够小的时候，模相等就是整数恒等。
+//! `--mod-n` 证书的复核：按证书里的模数重算并比项表，也重算变量表、系数界与强度。
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use trit_mdd::expand;
 
-use super::super::PExpr;
-use super::super::expr_ops::to_fraction;
-use super::super::report;
-use super::super::source::parse_source;
+use super::super::report::{Note, report};
 use super::ast::to_expr;
-use super::table::{parse_table, term_from_json, terms_table};
-use crate::output::Format;
+use super::cert_form::note;
+use super::cert_lhs::verify as verify_lhs;
 
-pub(crate) fn check_modn(
-    value: &Value,
-    lhs_src: &str,
-    rhs_src: &str,
-    verdict: &str,
-    format: Format,
-) -> Result<()> {
+pub(super) mod claim;
+mod cross;
+mod refuted;
+pub(super) mod vars;
+
+pub(crate) fn check_modn(value: &Value, lhs: &str, rhs: &str, verdict: &str) -> Result<Note> {
     // 多模证书是另一份格式：模数是一列，表也按模数排成数组。
     if value["certificate"]["kind"].as_str() == Some("modn-multi") {
-        return super::cert_multi::check(value, lhs_src, rhs_src, verdict, format);
+        return super::cert_multi::check(value, lhs, rhs, verdict);
     }
     let certificate = &value["certificate"];
     let modulus = certificate["modulus"]
@@ -36,20 +31,13 @@ pub(crate) fn check_modn(
         bail!("证书里的 certificate.modulus 与 field.modulus 不一致：{modulus} vs {field_modulus}");
     }
 
-    // 证书里的项表是**交叉相乘后**的多项式展开：有理式的证书必须按同一步重算。
-    let (lhs, rhs) = if certificate["form"].as_str() == Some("cross") {
-        let (ln, ld) = to_fraction(&parse_source(lhs_src)?);
-        let (rn, rd) = to_fraction(&parse_source(rhs_src)?);
-        (
-            PExpr::Mul(Box::new(ln), Box::new(rd)),
-            PExpr::Mul(Box::new(rn), Box::new(ld)),
-        )
-    } else {
-        (parse_source(lhs_src)?, parse_source(rhs_src)?)
-    };
-    let bound = super::width::integer_bound(&lhs, &rhs, modulus);
-    let lhs = to_expr(&lhs)?;
-    let rhs = to_expr(&rhs)?;
+    let (lhs, rhs, bound) = cross::normalize(certificate, lhs, rhs, modulus)?;
+    let (lhs, rhs) = (to_expr(&lhs)?, to_expr(&rhs)?);
+    vars::check(
+        &value["field"],
+        &vars::computed(&lhs, &rhs),
+        &format!("Z/{modulus}Z"),
+    )?;
     let recomputed_lhs =
         expand(&lhs, modulus).map_err(|error| anyhow::anyhow!("复算左侧时模展开失败：{error}"))?;
     let recomputed_rhs =
@@ -60,33 +48,26 @@ pub(crate) fn check_modn(
             if kind != Some("modn-expansion") {
                 bail!("证书种类应为 modn-expansion，收到 {kind:?}");
             }
-            let recorded = parse_table(&certificate["lhs"], modulus)?;
-            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded
-            {
-                bail!("证书里的展开表与复算结果不一致");
-            }
+            verify_lhs(certificate, &recomputed_lhs, &recomputed_rhs, modulus)?;
+            claim::verify(value, claim::recorded(certificate)?, claim::single(bound))?;
             if recomputed_lhs != recomputed_rhs {
                 bail!("证书声称证成，但两侧展开并不相等");
             }
             Ok("proven")
         }
-        "refuted" => {
-            let counterexample = &value["counterexample"];
-            let term = term_from_json(&counterexample["term"])?;
-            let recorded_lhs = counterexample["lhs"].as_u64().context("反例 lhs")?;
-            let recorded_rhs = counterexample["rhs"].as_u64().context("反例 rhs")?;
-            match recomputed_lhs.first_difference(&recomputed_rhs) {
-                Some((actual, l, r))
-                    if actual == term && l == recorded_lhs && r == recorded_rhs => {}
-                _ => bail!("证书里的反例与复算结果不一致"),
-            }
-            Ok("refuted")
-        }
+        "refuted" => refuted::check(
+            certificate,
+            value,
+            &recomputed_lhs,
+            &recomputed_rhs,
+            modulus,
+        ),
         other => bail!("证书结论 {other:?} 没有可复核的证明或反例"),
     };
     let tail = match bound {
         Some(bound) => format!("，系数界 {bound} < {modulus} → 整数恒等"),
         None => "（不是整数恒等）".to_string(),
     };
-    report(checked, &format!("Z/{modulus}Z 模展开{tail}"), format)
+    let label = format!("Z/{modulus}Z 模展开，{}{tail}", note(certificate));
+    report(checked, &label, Some(certificate))
 }

@@ -5,12 +5,12 @@
   python scripts/self_update.py --check [--offline] [--base main] [--repo-root <路径>]
                         [--deps-report|--no-deps-report] [--allow-payload-build]
                         [--payload-build check|clippy|nextest] [--allow-ledger-drop]
-                        [--align-preview]
+                        [--align-preview] [--preview] [--no-lean]
   python scripts/self_update.py --apply [--offline] [--base main] [--keep-on-red]
                         [--allow-payload-cargo-config] [--refresh-ledgers]
                         [--deps-report|--no-deps-report] [--allow-payload-build]
                         [--payload-build check|clippy|nextest] [--allow-ledger-drop]
-                        [--no-history] [--align-preview]
+                        [--no-history] [--align-preview] [--no-lean]
   python scripts/self_update.py --self-test
 
 口径（docs/engineering/AUTO-UPDATE.md §2/§4）：
@@ -40,6 +40,17 @@
     超时按 `TRIT_BUILD_TIMEOUT_SECS`（默认 1800 秒）算没结论 = 红。
     `--payload-build check|clippy|nextest` 选档（`check` = 默认那档；`clippy` 带 `-D warnings`；
     `nextest` **会真跑载荷的测试代码**，执行面最大）—— 档位起不来也算红（没跑过不等于绿）。
+  - 落地后 Lean 门（默认开；`--no-lean` 关，并记进更新台账）：负载触碰证明域才跑 ——
+    清单是 `.github/lean-scope.txt`（与 CI 的 lean job 同一份，`scripts/lean_scope.py` 判）。
+    落地（--apply 快进 + 依赖 fetch）之后在当前树跑 `lake build` + 存在的
+    `scripts/lean_align.py` / `scripts/wsp_lean_align.py`；红 ⇒ 走默认自动回滚。
+    为什么放在落地后：对齐器要 `cargo run` 载荷代码，落地前跑就违反「判定者不取载荷」；
+    落地后这棵树本来就是你的，跑的是本地验证，不是替载荷背书。没装 `lake` ⇒ 红（没跑过
+    不等于绿），装 elan 或显式 `--no-lean`。`TRIT_LAKE_BIN` 可指定 lake（允许带参数），
+    超时按 `TRIT_LEAN_TIMEOUT_SECS`（默认 1800 秒）算没结论 = 红。
+    **未证明面**（`.github/lean-pending.txt`）被改时不跑证明（那里没有证明），但跑窄门：
+    `scripts/wsp_lean_align.py` + 只建 `TritFormal.WspVectors`。不跑这份对齐，Rust 语义改了、
+    Lean 向量没跟上，缺口清单就从「已知」变成「未知」。
   - 单实例锁（`--apply`）：仓库外的 `self-update-lock-<仓库哈希>.json`，`O_EXCL` 抢；别的会话还活着
     ⇒ rc1 不动任何东西；pid 已死 ⇒ 接管并点名；锁读不懂 / 别的机器写的 ⇒ 按最坏处理拒绝
     （判不出死活），回执给出路径让人手工清。`--check` 只报数不抢锁。
@@ -81,6 +92,7 @@ import locale
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import signal
 import socket
@@ -107,6 +119,7 @@ GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
                 "ci_integrity.py")
 GATE_EXEMPT = {
     "semantics_drift.py": "CI 传 --bin target/release/trit 才有读数；审面零参数无法构建/运行",
+    "mcp_smoke.py": "CI 先 cargo build 再真起 mcp 子进程才有读数；审面零参数既不能构建也不能起进程",
     # —— CI 只跑它的 `--self-test`（工具自测），它本身不是判定门 ⇒ 没有门读数可对齐 ——
     "autoflow.py": "CI 只跑 --self-test，工具自测不是判定门",
     "deps.py": "CI 只跑 --self-test，工具自测不是判定门",
@@ -134,8 +147,28 @@ GATE_EXEMPT = {
     "secret_wiring.py": "要 --repo/--offline 拉远端 secrets 清单，审面里没有网络",
     "agent_quality_gate.py": "要 --out 产物路径，且判的是 agent 行为面不是仓库内容",
     "lean_align.py": "零参数形态会 `cargo run -p trit-core --example lean_tables` ⇒ 等于在被审树里"
-                     "**执行载荷代码**（判定者不取载荷）；CI 里它是 lean.yml 按路径筛选的单独 job",
+                     "**执行载荷代码**（判定者不取载荷），所以它进不了落地前的审面；"
+                     "CI 里由 lean.yml 常驻 job 按 .github/lean-scope.txt 判作用域后跑，"
+                     "落地后由 self_update 的「Lean 门」在同一棵树上补证（见 Lean 门口径）",
+    "lean_axioms.py": "只读扫文本，但判据带**载荷自己的**棘轮基线"
+                      "（scripts/lean_native_decide_baseline.json）：审副本里 scripts/ 会被判定者整份盖掉，"
+                      "拿判定者基线判载荷，会把「抬基线 + 加 native_decide」这种合法改动误杀。"
+                      "CI 每轮跑（lean.yml），落地后由 Lean 门在同一棵树上补证",
+    "wsp_lean_align.py": "同 lean_align.py：要先 cargo run 载荷的 lean_vectors 例子；"
+                         "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
+    "lean_scope.py": "按 .github/lean-scope.txt 判作用域，是判据的输入面不是判定门；"
+                     "零参数只打印读数，不产红绿",
     "verify.py": "verus 门，CI 带 --install/--json，要 verus 工具链且要编译载荷 ⇒ 判定者不取载荷",
+    "verify_report_gate.py": "要一份报告路径（CI 里由 verify.py 现写后传参），零参数形态只出帮助；"
+                             "判的是报告内容，不是仓库里的数据",
+    "cert_manifest_gate.py": "零参数形态先 `cargo build -p trit-cli` 再跑真二进制，"
+                             "等于在被审树里编译并执行载荷（判定者不取载荷）；"
+                             "CI 里它是测试 job 的一步，生成物只落临时目录",
+    "ir_align.py": "要 `cargo run` 与 `lake build/--run` 两侧都跑，等于在审面里编译并执行"
+                   "两套载荷（判定者不取载荷）；CI 里它是 lean job 的一步，需要 Lean 工具链",
+    "prove_align.py": "同 ir_align.py：先 `cargo run -p trit-cli -- prove` 现写证书，"
+                      "再 `lake build/--run` 独立重算，两侧都在审面里编译并执行载荷"
+                      "（判定者不取载荷）；CI 里它是 lean job 的一步，需要 Lean 工具链",
 }
 CARGO_CONFIG_NAMES = ("config", "config.toml")
 _EXEC_PARTS = ("runner", "rustc-wrapper", "rustdoc-wrapper", "rustflags")
@@ -1004,6 +1037,145 @@ def build_gate_on_payload(root: pathlib.Path, state: dict, lines: list[str],
     return [] if rc == 0 else ["载荷编译"]
 
 
+LEAN_TIMEOUT_SECS = float(os.environ.get("TRIT_LEAN_TIMEOUT_SECS", "1800"))
+
+
+def lean_scope_decision(root: pathlib.Path, state: dict) -> tuple[bool, bool, list[str]]:
+    """判载荷（old..new）是否触碰证明域 / 未证明面；读不到清单/模块 ⇒ 按触碰处理。
+
+    清单与解释器都取**判定者树**的：`scripts/lean_scope.py` + `.github/lean-scope.txt`，
+    和 CI 的 lean job 是同一份。这条只是作用域判定，不执行载荷代码。
+
+    返回 `(relevant, align, notes)`：`relevant` 是证明域，`align` 是未证明面
+    （不跑证明，但落地后要跑 WSP 向量对齐）。读不到解释器 ⇒ 两个都按 true。
+    """
+    path = root / "scripts" / "lean_scope.py"
+    if not path.is_file():
+        return True, True, ["<scripts/lean_scope.py 读不到 ⇒ 按触碰证明域处理（读不到不等于没有）>"]
+    saved_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True  # 只读判定：落 __pycache__ 会把树弄脏（--check 承诺零写，落地后也要求工作区干净）
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_trit_lean_scope", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        verdict = module.decide(root, state.get("old", ""), state.get("new", "HEAD"))
+    except Exception as exc:  # noqa: BLE001 —— 判不了就按最坏处理
+        return True, True, [f"<lean_scope 判作用域失败（{type(exc).__name__}: {exc}）⇒ 按触碰处理>"]
+    finally:
+        sys.dont_write_bytecode = saved_bytecode
+    note = f"Lean 作用域：{verdict.get('reason', '')}"
+    hits = list(verdict.get("hits") or [])
+    if hits:
+        note += "（" + ", ".join(hits[:3]) + ("…" if len(hits) > 3 else "") + "）"
+    align_hits = list(verdict.get("pending_hits") or [])
+    if align_hits and not hits:
+        note += "；未证明面：" + ", ".join(align_hits[:3]) + ("…" if len(align_hits) > 3 else "")
+    return bool(verdict.get("relevant")), bool(verdict.get("align")), [note]
+
+
+def lake_command() -> list[str]:
+    """lake 命令：`TRIT_LAKE_BIN`（允许带参数，如 `python stub.py`）> PATH > elan 默认目录。"""
+    override = os.environ.get("TRIT_LAKE_BIN", "").strip()
+    if override:
+        return shlex.split(override)
+    found = shutil.which("lake")
+    if found:
+        return [found]
+    home = pathlib.Path.home()
+    for cand in (home / ".elan" / "bin" / "lake.exe", home / ".elan" / "bin" / "lake"):
+        if cand.is_file():
+            return [str(cand)]
+    return []
+
+
+def run_timed(cmd: list[str], cwd: pathlib.Path, timeout: float,
+              env: dict | None = None) -> tuple[int, str, bool]:
+    """跑子进程并按墙钟收尸；返回 (rc, 输出, 是否超时)。超时是「没结论」，由调用方按红处理。"""
+    try:
+        proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, **_tree_flags())
+    except OSError as exc:
+        return 127, f"起不来（{exc}）", False
+    try:
+        out_bytes, _ = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        kill_tree(proc)
+        proc.communicate()
+        return 1, f"超时（>{timeout:.0f} 秒，进程树已收掉）", True
+    return proc.returncode, _decode(out_bytes), False
+
+
+def lean_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
+    """落地后的 Lean 门：`lake build` + 存在的对齐脚本；红项交给调用方回滚。
+
+    放在落地后而不是审副本里，是因为两个对齐器都要 `cargo run` 载荷代码 —— 落地前跑就违反
+    「判定者不取载荷」。落地后这棵树已经是你的，跑的是本地验证。
+    没有 `lake` ⇒ 红：没跑过不等于绿；要跳过必须显式 `--no-lean`（记进更新台账）。
+    """
+    red: list[str] = []
+    if not (root / "lean" / "lakefile.lean").is_file():
+        lines.append("Lean 门：这棵树没有 lean/lakefile.lean ⇒ 跳过（跳过，不是绿）")
+        return red
+    lake = lake_command()
+    if not lake:
+        lines.append("FAIL Lean 门：找不到 lake（PATH 与 ~/.elan/bin 都没有）⇒ 没跑过不等于绿；"
+                     "装 elan，或显式 --no-lean（会记进更新台账）")
+        return ["Lean"]
+    rc, out, timed_out = run_timed(lake + ["build"], root / "lean", LEAN_TIMEOUT_SECS, _gate_env())
+    tail = out.strip().splitlines()[-1] if out.strip() else ""
+    lines.append(f"门 Lean lake build: {'绿' if rc == 0 else '红'}（rc={rc}）"
+                 + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
+    if rc != 0:
+        red.append("Lean")
+    for script in ("lean_axioms.py", "lean_align.py", "wsp_lean_align.py"):
+        script_path = root / "scripts" / script
+        if not script_path.is_file():
+            continue
+        rc, out, timed_out = run_timed([sys.executable, str(script_path)], root,
+                                       LEAN_TIMEOUT_SECS, _gate_env())
+        tail = out.strip().splitlines()[-1] if out.strip() else ""
+        lines.append(f"门 Lean {script}: {'绿' if rc == 0 else '红'}（rc={rc}）"
+                     + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
+        if rc != 0:
+            red.append(script)
+    return red
+
+
+def wsp_align_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
+    """未证明面被改后的窄门：WSP 向量对齐 + 只建 `TritFormal.WspVectors`。
+
+    为什么窄：这些路径还没有证明，跑全量 `lake build` 与真值表对齐等于拿别的证明冒充
+    「这里验过了」。但「Rust 语义改了、Lean 向量没跟上」正是 `.github/lean-pending.txt`
+    承诺要盯的漂移，所以对齐必须跑；没有 lake / 没有对齐器都按红算（没跑过不等于绿）。
+    """
+    red: list[str] = []
+    script = root / "scripts" / "wsp_lean_align.py"
+    if not script.is_file():
+        lines.append("WSP 对齐：树里没有 scripts/wsp_lean_align.py ⇒ 跳过（跳过，不是绿）")
+        return red
+    lake = lake_command()
+    if not lake:
+        lines.append("FAIL WSP 对齐：找不到 lake（PATH 与 ~/.elan/bin 都没有）⇒ 没跑过不等于绿")
+        return ["WSP 对齐"]
+    rc, out, timed_out = run_timed([sys.executable, str(script)], root,
+                                   LEAN_TIMEOUT_SECS, _gate_env())
+    tail = out.strip().splitlines()[-1] if out.strip() else ""
+    lines.append(f"门 WSP 向量对齐: {'绿' if rc == 0 else '红'}（rc={rc}）"
+                 + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
+    if rc != 0:
+        red.append("WSP 向量对齐")
+    rc, out, timed_out = run_timed(lake + ["build", "TritFormal.WspVectors"], root / "lean",
+                                   LEAN_TIMEOUT_SECS, _gate_env())
+    tail = out.strip().splitlines()[-1] if out.strip() else ""
+    lines.append(f"门 WspVectors 构建: {'绿' if rc == 0 else '红'}（rc={rc}）"
+                 + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
+    if rc != 0:
+        red.append("WspVectors")
+    return red
+
+
 LEDGER_REFRESH = ("module_budget.py", "test_surface.py")
 REFRESH_BASELINES = ("scripts/module_budget_baseline.json", "scripts/test_surface_baseline.json")
 _BUMP = re.compile(r"^(Updating|Downgrading|Adding|Removing)\s+\S+\s+v\d")
@@ -1077,7 +1249,8 @@ def deps_report(root: pathlib.Path, lines: list[str], offline: bool) -> None:
 def check(root: pathlib.Path, offline: bool, base: str,
           deps_report_flag: bool = False, allow_build: bool = False,
           allow_drop: bool = False, build_level: str = "check",
-          align_preview_flag: bool = False) -> tuple[int, list[str]]:
+          align_preview_flag: bool = False, lean_after: bool = True,
+          preview_payload: bool = False) -> tuple[int, list[str]]:
     rc, lines, state = precheck(root, offline, base)
     if rc != 0:
         if align_preview_flag and state.get("relation") == "diverged":
@@ -1087,9 +1260,31 @@ def check(root: pathlib.Path, offline: bool, base: str,
     cargo_surface_note(root, state, lines, apply_mode=False)
     ledger_note(root, state, lines, apply_mode=False)
     append_note(root, state, lines, apply_mode=False, allow_drop=allow_drop)
+    if lean_after and state.get("relation") == "fast-forward":
+        relevant, align, scope_lines = lean_scope_decision(root, state)
+        lines += scope_lines
+        if relevant:
+            lines.append("Lean 门：载荷触碰证明域 ⇒ --apply 落地后会跑 lake build + 对齐；"
+                         "--check 不证明新树（落地前不执行载荷代码）")
+        elif align:
+            lines.append("WSP 对齐：载荷触碰未证明面 ⇒ --apply 落地后会跑 WSP 向量对齐 + "
+                         "建 WspVectors；--check 不执行载荷代码（对齐不是绿）")
     if deps_report_flag:
         deps_report(root, lines, offline)
     red = run_gates(root, lines)
+    if preview_payload and not red:
+        if state.get("relation") == "fast-forward":
+            q, err = quarantine(root, state["new"])
+            if q is None:
+                return 1, lines + [f"FAIL 预览：隔离副本建不起来（{err}）⇒ 新树没审过"]
+            lines.append(f"预览：用当前判定者脚本审 {state['new'][:12]}（仓库外副本，仓库零写入）")
+            red_preview = run_gates(q, lines, judge=root)
+            unquarantine(root, q)
+            if red_preview:
+                return 1, lines + [f"FAIL 预览红：这次更新落地会被拒（门：{', '.join(red_preview)}）"]
+            lines.append("预览绿：新树过得了当前这套门（Lean 门与编译门仍只在落地后跑）")
+        else:
+            lines.append("预览：本次没有可快进的新树 ⇒ 没得预览（不是绿）")
     if allow_build and state["relation"] == "fast-forward" and not red:
         red += build_gate_on_payload(root, state, lines, offline, build_level)
     _, after = git(root, "status", "--porcelain")
@@ -1426,7 +1621,7 @@ def rollback(root: pathlib.Path, old: str, lines: list[str], keep_on_red: bool) 
 def _apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool,
            allow_payload_cargo_config: bool, refresh_ledgers_flag: bool,
            deps_report_flag: bool, allow_build: bool, allow_drop: bool,
-           build_level: str, align_preview_flag: bool,
+           build_level: str, align_preview_flag: bool, lean_after: bool,
            ctx: dict) -> tuple[int, list[str]]:
     """落地本体：先审后落 —— 隔离副本里用更新前的门脚本审新树，绿了才快进 + 依赖 fetch。"""
     rc, lines, state = precheck(root, offline, base)
@@ -1481,6 +1676,25 @@ def _apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool,
             lines.append("FAIL 依赖 fetch 失败")
             rollback(root, state["old"], lines, keep_on_red)
             return 1, lines
+    if lean_after:
+        relevant, align, scope_lines = lean_scope_decision(root, state)
+        lines += scope_lines
+        if relevant:
+            red_lean = lean_gate(root, lines)
+            if red_lean:
+                lines.append(f"FAIL Lean 门红：{', '.join(red_lean)}（落地后验证不成立）")
+                rollback(root, state["old"], lines, keep_on_red)
+                return 1, lines
+        elif align:
+            red_wsp = wsp_align_gate(root, lines)
+            if red_wsp:
+                lines.append(f"FAIL WSP 对齐门红：{', '.join(red_wsp)}（落地后验证不成立）")
+                rollback(root, state["old"], lines, keep_on_red)
+                return 1, lines
+        else:
+            lines.append("Lean 门：本次载荷未触碰证明域 ⇒ 不跑（跳过，不是绿）")
+    else:
+        lines.append("Lean 门：--no-lean ⇒ 不跑（没证明，不是绿；已记入更新台账）")
     if refresh_ledgers_flag:
         if not refresh_ledgers(root, lines):
             lines.append("FAIL 台账刷新判红（--update 拒收 ⇒ 先把断言补回来，台账不许倒退）")
@@ -1507,7 +1721,8 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
           allow_payload_cargo_config: bool = False, refresh_ledgers_flag: bool = False,
           deps_report_flag: bool = False, allow_build: bool = False,
           allow_drop: bool = False, build_level: str = "check",
-          history: bool = True, align_preview_flag: bool = False) -> tuple[int, list[str]]:
+          history: bool = True, align_preview_flag: bool = False,
+          lean_after: bool = True) -> tuple[int, list[str]]:
     """`--apply` 的外壳：单实例锁 + 更新台账（start/end 两行）包住先审后落。
 
     锁抢不到 ⇒ 什么都不动；台账 start 行写不进去 ⇒ 不落地（这次更新会没记录，要落就加
@@ -1521,7 +1736,7 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
         ("--allow-payload-build", allow_build), (f"--payload-build {build_level}",
                                                  allow_build and build_level != "check"),
         ("--allow-ledger-drop", allow_drop), ("--no-history", not history),
-        ("--align-preview", align_preview_flag)) if on]
+        ("--align-preview", align_preview_flag), ("--no-lean", not lean_after)) if on]
     pre: list[str] = []
     lock, token, err = acquire_lock(root, pre)
     if lock is None:
@@ -1536,7 +1751,7 @@ def apply(root: pathlib.Path, offline: bool, base: str, keep_on_red: bool = Fals
     ctx: dict = {}
     rc, lines = _apply(root, offline, base, keep_on_red, allow_payload_cargo_config,
                        refresh_ledgers_flag, deps_report_flag, allow_build, allow_drop,
-                       build_level, align_preview_flag, ctx)
+                       build_level, align_preview_flag, lean_after, ctx)
     lines = pre + lines
     if hist is not None:
         end_err = history_append(hist, {
@@ -1566,7 +1781,7 @@ def main(argv: list[str]) -> int:
             "[--keep-on-red] [--allow-payload-cargo-config] [--refresh-ledgers] "
             "[--deps-report|--no-deps-report] [--allow-payload-build] "
             "[--payload-build check|clippy|nextest] [--allow-ledger-drop] "
-            "[--no-history] [--align-preview] [--repo-root <路径>]")
+            "[--no-history] [--align-preview] [--preview] [--no-lean] [--repo-root <路径>]")
         return 2
     build_level = value("--payload-build", "check")
     if build_level not in BUILD_LEVELS:
@@ -1590,8 +1805,16 @@ def main(argv: list[str]) -> int:
         say("提示：--allow-ledger-drop ⇒ 追加型清单（mutants / 检查登记）被删的条目照落，回执点名")
     if "--align-preview" in argv:
         say("提示：--align-preview ⇒ 分叉时预演 merge(本地, origin) 的门读数（读数不是门）")
+    if "--preview" in argv:
+        if apply_mode:
+            say("用法：--preview 只用于 --check（落地前的预演；--apply 自己就会先审后落）")
+            return 2
+        say("提示：--preview ⇒ 快进前把新树物化到仓库外副本跑一遍门（仓库零写入；读数不是绿）")
     if apply_mode and "--no-history" in argv:
         say("提示：--no-history ⇒ 本次不写更新台账（仓库外的 append-only 记录）")
+    lean_after = "--no-lean" not in argv
+    if not lean_after:
+        say("提示：--no-lean ⇒ 落地后不跑 Lean 门（lake build + 对齐）；没证明，不是绿")
     if "--deps-report" in argv and "--no-deps-report" in argv:
         say("用法：--deps-report 与 --no-deps-report 二选一")
         return 2
@@ -1612,10 +1835,10 @@ def main(argv: list[str]) -> int:
         rc, lines = apply(root.resolve(), offline, base, "--keep-on-red" in argv,
                           "--allow-payload-cargo-config" in argv,
                           "--refresh-ledgers" in argv, depsr, allow_build, allow_drop,
-                          build_level, "--no-history" not in argv, preview)
+                          build_level, "--no-history" not in argv, preview, lean_after)
     else:
         rc, lines = check(root.resolve(), offline, base, depsr, allow_build, allow_drop,
-                          build_level, preview)
+                          build_level, preview, lean_after, "--preview" in argv)
     for line in lines:
         say(line)
     return rc
@@ -1700,6 +1923,37 @@ def self_test() -> int:
         sh(clone2, "push", "-q", "origin", "main")
         rc, out = run_main(["--check", "--repo-root", str(ws)])
         check_at("落后可快进 ⇒ 绿并明说", (rc, "可快进" in out), (0, True))
+
+        # --preview：快进前把新树物化到仓库外副本跑门（仓库零写入）。判据用真 test_surface：
+        # 载荷加一个没登记的 script/foo.py ⇒ 新树红；当前树（没有 foo.py）仍绿。
+        ws_prev, remote_prev = tmp / "ws_prev", tmp / "remote_prev.git"
+        mk_repo(ws_prev)
+        (ws_prev / "scripts").mkdir()
+        shutil.copy2(pathlib.Path(__file__).resolve().parents[1] / "scripts" / "test_surface.py",
+                     ws_prev / "scripts" / "test_surface.py")
+        (ws_prev / "scripts" / "test_surface_baseline.json").write_text(
+            '{"script/test_surface.py": 1}\n', encoding="utf-8")
+        sh(ws_prev, "add", "-A")
+        sh(ws_prev, "commit", "-q", "-m", "gate")
+        with_remote(ws_prev, remote_prev)
+        clone_prev = tmp / "clone_prev"
+        sh(tmp, "clone", "-q", str(remote_prev), str(clone_prev))
+        sh(clone_prev, "checkout", "-q", "-B", "main", "origin/main")
+        sh(clone_prev, "config", "user.email", "t@t")
+        sh(clone_prev, "config", "user.name", "t")
+        (clone_prev / "scripts" / "foo.py").write_text("def test_foo():\n    assert 1 == 1\n",
+                                                       encoding="utf-8")
+        sh(clone_prev, "add", "-A")
+        sh(clone_prev, "commit", "-q", "-m", "unregistered")
+        sh(clone_prev, "push", "-q", "origin", "main")
+        before_prev = git(ws_prev, "status", "--porcelain")[1]
+        rc, out = run_main(["--check", "--repo-root", str(ws_prev)])
+        check_at("预览：不带 --preview 时不审新树", (rc, "预览" in out), (0, False))
+        rc, out = run_main(["--check", "--preview", "--repo-root", str(ws_prev)])
+        check_at("预览：新树门红 ⇒ rc1 并点名原因",
+                 (rc, "预览红" in out, "test_surface" in out), (1, True, True))
+        check_at("预览：零写入（status 前后一致）",
+                 git(ws_prev, "status", "--porcelain")[1], before_prev)
 
         (ws / "local.txt").write_text("local\n", encoding="utf-8")
         sh(ws, "add", "local.txt")
@@ -3035,6 +3289,66 @@ def self_test() -> int:
                             "--repo-root", str(ws27)])
         check_at("--payload-build 档位写错 ⇒ 用法错 rc2，一个门都不跑",
                  (rc, "check/clippy/nextest" in out, "门 " not in out), (2, True, True))
+
+        # —— Lean 门：落地后按证明域跑 lake build + 对齐（lake 用桩，不依赖本机 elan）——
+        def lean_setup(root_x: pathlib.Path) -> None:
+            (root_x / "lean").mkdir(exist_ok=True)
+            (root_x / "lean" / "lakefile.lean").write_text("-- stub\n", encoding="utf-8")
+            (root_x / ".github").mkdir(exist_ok=True)
+            (root_x / ".github" / "lean-scope.txt").write_text("lean/**\n", encoding="utf-8")
+            (root_x / "scripts").mkdir(exist_ok=True)
+            shutil.copyfile(pathlib.Path(__file__).resolve().parent / "lean_scope.py",
+                            root_x / "scripts" / "lean_scope.py")
+            (root_x / "scripts" / "lean_align.py").write_text(
+                "import sys\nprint('align ok')\nsys.exit(0)\n", encoding="utf-8")
+
+        wsLean, _remote28, cloneLean = mk_pair("wsLean", lean_setup)
+        lake_stub_lean = tmp / "lake_stub_lean.py"
+
+        def write_lake_lean(code: int) -> None:
+            lake_stub_lean.write_text(f"import sys\nprint('lake stub')\nsys.exit({code})\n",
+                                   encoding="utf-8")
+
+        write_lake_lean(0)
+        saved_lake = os.environ.get("TRIT_LAKE_BIN")
+        os.environ["TRIT_LAKE_BIN"] = f'"{sys.executable}" "{lake_stub_lean}"'
+        try:
+            push_from(cloneLean, wsLean,
+                      lambda c: (c / "README.md").write_text("n28\n", encoding="utf-8"), "readme28")
+            rc, out = run_main(["--apply", "--offline", "--repo-root", str(wsLean)])
+
+            check_at("Lean 门：未触碰证明域 ⇒ 跳过并明说",
+                     (rc, "未触碰证明域" in out), (0, True))
+
+            push_from(cloneLean, wsLean,
+                      lambda c: (c / "lean" / "N28.lean").write_text("-- n\n", encoding="utf-8"),
+                      "lean28")
+            rc, out = run_main(["--apply", "--offline", "--repo-root", str(wsLean)])
+            check_at("Lean 门：触碰证明域 ⇒ 落地后 lake build + 对齐都跑且绿",
+                     (rc, "门 Lean lake build: 绿" in out, "门 Lean lean_align.py: 绿" in out),
+                     (0, True, True))
+
+            write_lake_lean(1)
+            oldLean = git(wsLean, "rev-parse", "HEAD")[1].strip()
+            push_from(cloneLean, wsLean,
+                      lambda c: (c / "lean" / "N28b.lean").write_text("-- n\n", encoding="utf-8"),
+                      "lean28b")
+            rc, out = run_main(["--apply", "--offline", "--repo-root", str(wsLean)])
+            check_at("Lean 门：lake build 红 ⇒ rc1 且默认回滚到旧 SHA",
+                     (rc, "FAIL Lean 门红" in out,
+                      git(wsLean, "rev-parse", "HEAD")[1].strip()), (1, True, oldLean))
+
+            write_lake_lean(0)
+            rc, out = run_main(["--apply", "--offline", "--no-lean", "--repo-root", str(wsLean)])
+            check_at("Lean 门：--no-lean 明说没证明并照落",
+                     (rc, "Lean 门：--no-lean ⇒ 不跑" in out,
+                      git(wsLean, "rev-parse", "HEAD")[1].strip()
+                      == git(wsLean, "rev-parse", "origin/main")[1].strip()), (0, True, True))
+        finally:
+            if saved_lake is None:
+                os.environ.pop("TRIT_LAKE_BIN", None)
+            else:
+                os.environ["TRIT_LAKE_BIN"] = saved_lake
 
     say(f"self_update self-test: {total - len(failures)}/{total} passed")
     return 1 if failures else 0
