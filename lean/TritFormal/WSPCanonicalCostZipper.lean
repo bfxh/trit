@@ -23,6 +23,7 @@ namespace GaugeSearch
 namespace CostZipper
 
 open TritFormal.WSP
+open TritFormal.WSP.CanonicalKey
 open TritFormal.WSP.GaugeSearch.BestSearch
 open TritFormal.WSP.GaugeSearch.PrunedSearch
 open TritFormal.WSP.GaugeSearch.StatePath
@@ -70,19 +71,57 @@ theorem searchBest_zipperKept_state_eq_searchBest
         searchBest_state_eq_dedupStatePaths_zipper L hL hshape h hD
       exact hKD.symm.trans hqD.symm
 
-/-- 根预算成功时，若去重树上的 `searchBest` 返回某个具体状态，则预算返回的
-    `best` 状态就是原始 `searchBest` 的选中状态。 -/
+/-- 至少一层的合法 zipper 上，去重树的 `searchBest` 一定返回某个状态。 -/
+theorem searchBest_zipperKept_some_of_live
+    (L : List Layer) (hL : 1 ≤ L.length) (hshape : StateShaped L) :
+    ∃ qK, searchBest zipperKept layerZipperFinish
+      (L.length - 1) ([], L) = some qK := by
+  have hne : L ≠ [] := by
+    intro hnil
+    rw [hnil] at hL
+    simp at hL
+  have hlive : Live layerZipperStep (L.length - 1) ([], L) :=
+    zipper_root_live hne
+  have hliveD : dedupPathsFrom layerZipperStep zipperFullKey layerZipperFinish
+      (L.length - 1) ([], L) ≠ [] :=
+    live_dedupPathsFrom (step := layerZipperStep) (key := zipperFullKey)
+      (finish := layerZipperFinish) hlive
+  have hstateNe : statePathsFrom zipperKept layerZipperFinish
+      (L.length - 1) ([], L) ≠ [] := by
+    intro hnil
+    apply hliveD
+    have hkeys := dedupStatePathsFrom_keys layerZipperStep zipperFullKey
+      layerZipperFinish (L.length - 1) ([], L)
+    rw [← statePathsFrom_zipperKept_eq_dedupStatePathsFrom] at hkeys
+    rw [hnil] at hkeys
+    exact hkeys.symm
+  have hmapNe : ((statePathsFrom zipperKept layerZipperFinish
+      (L.length - 1) ([], L)).map
+        (fun q => (concatKeys q.1, q.2))) ≠ [] := by
+    simpa using hstateNe
+  have hfoldNe : foldBest ((statePathsFrom zipperKept layerZipperFinish
+      (L.length - 1) ([], L)).map
+        (fun q => (concatKeys q.1, q.2))) ≠ none := by
+    intro hnone
+    exact hmapNe ((foldBest_eq_none_iff _).mp hnone)
+  have hsearchNe : searchBest zipperKept layerZipperFinish
+      (L.length - 1) ([], L) ≠ none := by
+    rwa [searchBest_eq_foldBest_statePaths]
+  cases h : searchBest zipperKept layerZipperFinish (L.length - 1) ([], L) with
+  | none => exact absurd h hsearchNe
+  | some qK => exact ⟨qK, rfl⟩
+
+/-- 根预算成功时，返回 `best` 的状态就是原始 `searchBest` 的选中状态。 -/
 theorem searchBestBoundedCost_zipper_some_state_eq_searchBest
     (L : List Layer) (hL : 1 ≤ L.length) (hshape : StateShaped L)
     (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
     (hcost : searchBestBoundedCost layerZipperStep zipperKept layerZipperFinish
       nodes scans (L.length - 1) ([], L) = some st)
-    {qK q : List Int × (List Layer × List Layer)}
-    (hK : searchBest zipperKept layerZipperFinish
-      (L.length - 1) ([], L) = some qK)
+    {q : List Int × (List Layer × List Layer)}
     (hsearch : searchBest layerZipperStep layerZipperFinish
       (L.length - 1) ([], L) = some q) :
     st.best.map (fun p => p.2) = some q.2 := by
+  obtain ⟨qK, hK⟩ := searchBest_zipperKept_some_of_live L hL hshape
   have hbest := searchBestBoundedCost_some_best layerZipperStep zipperKept
     layerZipperFinish nodes scans (L.length - 1) ([], L) hcost
   rw [hbest, hK]

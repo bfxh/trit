@@ -1542,8 +1542,8 @@ first-min 具体状态相同。另加 sibling-local 接口
 `all = layerZipperStep`；`statePathsFrom_zipperKept_eq_dedupStatePathsFrom` 证两条
 状态路径表逐项相等，`searchBest_zipperKept_state_eq_searchBest` 与
 `searchBestBoundedCost_zipper_some_state_eq_searchBest` 把预算返回的 `best` 具体
-状态接到原始 `searchBest` 的选中状态（后者需要显式给出 `searchBest zipperKept`
-成功，存在性尚未从 `Live` 推出）。
+状态接到原始 `searchBest` 的选中状态；`searchBest_zipperKept_some_of_live` 从
+`Live layerZipperStep` 补出去重树搜索成功，因此后一条不需要显式存在性前提。
 `searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、

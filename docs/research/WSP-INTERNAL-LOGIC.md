@@ -1234,8 +1234,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `all = layerZipperStep`；`statePathsFrom_zipperKept_eq_dedupStatePathsFrom` 证
   两条状态路径表逐项相等，`searchBest_zipperKept_state_eq_searchBest` 与
   `searchBestBoundedCost_zipper_some_state_eq_searchBest` 把预算返回的 `best` 具体
-  状态接到原始 `searchBest` 的选中状态（后者需要显式给出 `searchBest zipperKept`
-  成功，存在性尚未从 `Live` 推出）。
+  状态接到原始 `searchBest` 的选中状态；`searchBest_zipperKept_some_of_live` 从
+  `Live layerZipperStep` 补出去重树搜索成功，因此后一条不需要显式存在性前提。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
