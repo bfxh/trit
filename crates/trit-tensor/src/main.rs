@@ -142,8 +142,8 @@ fn report(cert: &Certificate, json: bool) {
         println!("{}", headline(cert));
         if let Some(bad) = &cert.first_bad {
             println!(
-                "  坏点：(i={}, j={}, l={}) 得 {}，应为 1",
-                bad.i, bad.j, bad.l, bad.got
+                "  坏点：{:?} 得 {}，应为 {}",
+                bad.entry, bad.got, bad.expected
             );
         }
     }
