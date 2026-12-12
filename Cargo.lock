@@ -2564,6 +2564,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "trit-gemm"
+version = "0.12.0"
+dependencies = [
+ "trit-dot",
+]
+
+[[package]]
 name = "trit-gpu"
 version = "0.12.0"
 dependencies = [
@@ -2824,6 +2831,14 @@ dependencies = [
  "spz",
  "thiserror 2.0.21",
  "trit-fsguard",
+]
+
+[[package]]
+name = "trit-tensor"
+version = "0.12.0"
+dependencies = [
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

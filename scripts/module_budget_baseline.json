@@ -3367,6 +3367,26 @@
       "lines": 263
     },
     {
+      "file": "crates/trit-gemm/src/kernel.rs",
+      "lines": 198
+    },
+    {
+      "file": "crates/trit-gemm/src/lib.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-gemm/src/main.rs",
+      "lines": 57
+    },
+    {
+      "file": "crates/trit-gemm/src/pack.rs",
+      "lines": 209
+    },
+    {
+      "file": "crates/trit-gemm/src/report.rs",
+      "lines": 185
+    },
+    {
       "file": "crates/trit-gpu/benches/sample.rs",
       "lines": 188
     },
@@ -7475,6 +7495,34 @@
       "lines": 42
     },
     {
+      "file": "crates/trit-tensor/src/catalog.rs",
+      "lines": 243
+    },
+    {
+      "file": "crates/trit-tensor/src/lib.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-tensor/src/main.rs",
+      "lines": 172
+    },
+    {
+      "file": "crates/trit-tensor/src/rat.rs",
+      "lines": 178
+    },
+    {
+      "file": "crates/trit-tensor/src/scheme.rs",
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-tensor/src/verify.rs",
+      "lines": 301
+    },
+    {
+      "file": "crates/trit-tensor/tests/coefficients.rs",
+      "lines": 29
+    },
+    {
       "file": "crates/trit-texture/benches/sample.rs",
       "lines": 258
     },
@@ -8308,7 +8356,19 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
-      "lines": 42
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/f32_journal.rs",
+      "lines": 173
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/f32_net_journal.rs",
+      "lines": 141
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/f32_net_snap.rs",
+      "lines": 57
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal.rs",
@@ -8592,7 +8652,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit.rs",
-      "lines": 306
+      "lines": 275
     },
     {
       "file": "crates/trit-wspace/src/edit/coord.rs",
@@ -8600,7 +8660,15 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
-      "lines": 273
+      "lines": 250
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/ops/validate.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/undo.rs",
+      "lines": 53
     },
     {
       "file": "crates/trit-wspace/src/error.rs",
@@ -8684,7 +8752,11 @@
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
-      "lines": 685
+      "lines": 675
+    },
+    {
+      "file": "crates/trit-wspace/src/net/access.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/src/ops.rs",
@@ -8949,6 +9021,10 @@
     {
       "file": "crates/trit-wspace/tests/join_artifact_path.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-wspace/tests/journal_bias_f32.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/tests/lean_coverage.rs",

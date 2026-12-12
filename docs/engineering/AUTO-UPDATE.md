@@ -597,6 +597,9 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   逐点/`SetScale` 与块编辑存旧值，`NegateRow` 不存旧值、靠 `WspRow.negateRow_revert`
   的对合撤销；`SwapRows` 在基础层不存旧值、靠 `WspSwap.swapRows_revert` 的对合撤销，
   但该定理只到 `w` / `b` / `scales`，`bias_f32` 不在 `WspJournal` 的模型里；
+  `SetBias` 在 Rust 的 `set_bias` 里会清空整层 `bias_f32`，`Undo::Bias` 现在存旧
+  `bias_f32` 并在撤销时用 `restore_bias_f32` 写回，`tests/journal_bias_f32.rs` 钉住；
+  Lean 侧由 `WF32Layer.setBias_revert` 覆盖单条完整层撤销。
   `SetTile` / `FillTile` 存矩形旧值表，靠 `WspTile.setTile_revert` / `fillTile_revert`
   与 `writePairs_restore` 整层还原。
   `SetScale` 把 f32 当 32-bit 位模式（`UInt32`）：`WspCore.setScale` 做定位写，
@@ -654,7 +657,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `tileIndices_nodup` 保证无重复、`tileIndices_bound` 保证良构层内不越界、
   `setTile` / `fillTile` 的守卫显式检查非零行列/越界/`values` 长度）。多层撤销由
   `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
-  一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）；相邻层
+  一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）。完整层多层日志另见
+  同文件的 `WFLayers` / `applyAllNFJ`：日志项是 `(layer, WF32Back)`，`SetBias` 记旧
+  `biasF32`，`SwapRows` 在目标层连 `biasF32` 一起换，`applyAllNFJ_revert` 证明整网逐层还原
+  （含 `biasF32`）；`f32NetJournalCases` 真跑两层网络并逐层比完整快照。相邻层
   `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
@@ -670,10 +676,21 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
     乘法、`bias_f32` 数值都未建模，`net.rs` 继续留在 `.github/lean-pending.txt`；不得用
     前两层的定理冒充第三层。
   - **当前认领范围**：`edit.rs` 在 scope 里认领的是 `w` / `b` / `scales`。`bias_f32` 的
-    清除（`SetBias` 调 `bias_f32.clear()`）与 `Journal` 里的完整置换尚未接进 `WspJournal`；
-    `WF32Layer.swap_revert` 只覆盖单条 `SwapRows` 的完整层。`SetBias` 清除 `bias_f32`
-    仍只有 Rust 向量断言，不能算 Lean 已证。
-  `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、`wsp2.rs` 仍在
+    Rust 撤销已补齐（`Undo::Bias` 存旧位模式，`restore_bias_f32` 写回），Lean 侧
+    `WspJournal.lean` 的完整层批量日志已接上：`WF32Back` 区分普通记录、`SwapRows` 自逆记录
+    与 `SetBias` 的旧 `biasF32`；`applyAllWFJ` 对七种 `WEdit` 统一记日志，
+    `applyOneWF_undo` / `applyAllWFJ_revert` / `applyAllWFJ_length` 覆盖整层（含
+    `bias_f32`）。`journal_setBias_f32_vector` 对拍 `tests/journal_bias_f32.rs`，
+    `journal_swapRows_f32_vector` 对拍 `tests/swap_rows_f32.rs`。CI 侧由
+    `examples/lean_vectors/f32_journal.rs` 真跑 `Patch::apply` / `Journal::undo` 生成
+    `f32JournalCases`，`f32_journal_agree` 全量 `decide`，防止自带向量与 Rust 漂移。多层侧
+    由 `WspNetJournal.lean` 的 `applyAllNFJ` / `applyAllNFJ_revert` 覆盖整网（日志项带层号，
+    `SetBias` 保留旧 `biasF32`），`examples/lean_vectors/f32_net_journal.rs` 真跑两层
+    `Patch::apply` / `Journal::undo` 生成 `f32NetJournalCases`，`f32_net_journal_agree`
+    全量 `decide`。但 `applyAllWJ_revert` 仍是基础层 `WLayer` 的定理，
+    `applyAllNJ` 也不含 `biasF32`，不得拿它们冒充完整层。
+  `net.rs`（含 `net/**`）的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、
+  `wsp2.rs` 仍在
   `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
   前提是模型先覆盖对应语义，不是把路径写回清单。
