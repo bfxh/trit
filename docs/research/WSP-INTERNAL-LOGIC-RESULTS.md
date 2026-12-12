@@ -1519,6 +1519,8 @@ first-min 具体状态相同。另加 sibling-local 接口
 `searchBestFuel_none_of_node_exhausted` / `searchBestFuel_succ_none_of_scan_exhausted`
 / `searchBestBounded_none_of_nodes_zero` 覆盖。`seen` 去重已在键与具体状态两层闭合，
 但尚未与 fuel 递归合成单一解释器；`filtered/deduped/bounded` 计数仍未进同一 `SearchStats`。
+扫描成本也未对齐 Rust：当前按 `step s` 的 kept 候选数计，Rust 按 `layer_all` 全部候选计，
+因此扫描预算是 Rust 的下界，`layer_all` 成本模型仍需接进同一递归。
 `searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、
