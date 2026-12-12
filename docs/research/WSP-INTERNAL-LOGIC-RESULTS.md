@@ -1211,8 +1211,15 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 `SortedRowKeys` 的整行换位结果都等于 `sortLayer`。因此 Rust 冒泡排序的**结果**
 与 Lean `mergeSort` 已一致；`layerNormalize_swaps_eq_target` 进一步把它接到
 真实单层 normalize：置 1 + 取反后的层，任意排成 `SortedRowKeys` 的换位结果
-都等于 `layerNormalizeTarget`。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean
-`sortSwaps` 的逐步对拍。`Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：
+都等于 `layerNormalizeTarget`。冒泡循环本身也已建模（`WSPGaugeBubble`）：
+`goSplit` / `sort` 复刻 Rust 外层 pass 与内层相邻比较交换，`sort_sorted` 只假设
+`le` 自反、传递、全序即证输出有序，实例化 `rowKeyLeBool` 得 `sortKeys_sorted`；
+层上 `keyedRows` 把行键与行号配对，`bubbleOrder` 是冒泡产生的行号排列，
+`bubbleSortLayer` 按该排列重排整行，`rowKeys_applySwaps` 证行键表与整行换位
+交换，`bubbleSortLayer_sorted` 给出 `SortedRowKeys`，
+`bubbleSortLayer_eq_sortLayer` 再由唯一性落到 `sortLayer`。仍未闭合的是
+Rust 逐 pass 换位序列与 Lean 排列的**逐步**对拍（最终结果同为 `sortLayer`）。
+`Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：
 `Safe` 允许相邻层只有 1 列，而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；
 要接上需加强 `Safe` 的列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，
 `SwapAdjacentRow` / `NegateRow` 需 `row < L1.cols`）。

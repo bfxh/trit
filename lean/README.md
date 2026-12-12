@@ -1869,9 +1869,8 @@ scale 全为 1。端到端逐网相等继续由 Rust
   置 1 + 取反后的层，任意把它排成 `SortedRowKeys` 的换位序列，结果都等于
   `layerNormalizeTarget`。
 
-边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean `sortSwaps` 逐步
-对拍；但排序**结果**的一致已由 `applySwaps_eq_sortLayer_of_sorted` 与
-`layerNormalize_swaps_eq_target` 证明。`GaugeRule.Safe` 与 Rust
+边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean 排列逐步对拍；但冒泡
+算法本身与排序**结果**的一致已在 §6.5.25 闭合。`GaugeRule.Safe` 与 Rust
 `GaugeRule::check` **不是**逐位等价：`Safe` 允许相邻层只有 1 列（例如
 `SwapAdjacent` 的 `∀ row ∈ L1.w, row.length = act.length` 在长度 1 时成立），
 而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；要接上需要加强 `Safe` 的
@@ -1879,6 +1878,33 @@ scale 全为 1。端到端逐网相等继续由 Rust
 需 `row < L1.cols`）。`bias_f32` / 残差、端到端 `canonicalize` refinement
 仍由 Rust oracle 测试锚定。主定理均为 `[propext, Quot.sound]`，无
 `Classical.choice`。
+
+### 6.5.25 冒泡排序模型：`WSPGaugeBubble`（2026-12-12）
+
+Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上界 + 内层相邻
+比较交换”。§6.5.25 把这条循环建模成通用列表算法，再实例化到行键：
+
+- `goSplit le c xs`：把当前最大值一路带到尾部，返回“其余元素保持相对顺序 +
+  最大值”；
+- `sort le l`：每轮把当前最大值放到末尾，再递归排序剩余前缀，正是 Rust
+  外层 `pass` 逐轮缩短上界的行为；
+- `sort_sorted` ★：只假设 `le` 自反、传递、全序，证 `sort le l` 输出按 `le`
+  有序；
+- `sortKeys_sorted`：实例化 `le := rowKeyLeBool`，行键列表经冒泡排序后逐对
+  `RowKeyLe`；
+- `rowKeys_applySwaps` ★：整行换位串作用在行键表上，等于直接对行键表做同一
+  换位串（由 `wbRows_applySwaps` 与 `applySwaps_map` 得到）；
+- `keyedRows` / `sortKeyedRows` / `bubbleOrder`：把 `(行键, 行号)` 配对后冒泡，
+  `bubbleOrder` 是冒泡产生的行号排列；
+- `bubbleSortLayer`：按 `bubbleOrder` 用 `permSwapsAux` 重排整行；
+- `bubbleSortLayer_rowKeys`：冒泡层结果的行键表等于排序后配对表的 `fst`；
+- `bubbleSortLayer_sorted` ★：冒泡层结果满足 `SortedRowKeys`；
+- `bubbleSortLayer_eq_sortLayer` ★：在 `LayerShaped` 与均匀 scale 下，由
+  `applySwaps_eq_sortLayer_of_sorted` 直接得到冒泡层结果 = `sortLayer`。
+
+边界：`bubbleSortLayer` 用 `permSwapsAux` 实现同一个最终行号排列，不是 Rust
+逐 pass 的换位序列本身；逐步对拍仍未做。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
