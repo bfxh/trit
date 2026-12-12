@@ -40,11 +40,152 @@ theorem layerNormalizeTarget_shaped (l : Layer) (h : LayerShaped l) :
   exact sortLayer_shaped _
     (applyNegs_shaped _ _ (unitScaleLayer_shaped l h))
 
+theorem applyNegs_cols (idxs : List Nat) (l : Layer) :
+    (l.applyNegs idxs).cols = l.cols := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyNegs_cons, ih]
+      rfl
+
+theorem layerNormalizeTarget_rows (l : Layer) :
+    (layerNormalizeTarget l).rows = l.rows := by
+  unfold layerNormalizeTarget
+  simp [sortLayer, unitScaleLayer, GaugeRuleSafe.applyNegs_rows]
+
+theorem layerNormalizeTarget_cols (l : Layer) :
+    (layerNormalizeTarget l).cols = l.cols := by
+  unfold layerNormalizeTarget
+  simp [sortLayer, unitScaleLayer, applyNegs_cols]
+
 theorem layerNormalizeNext_shaped (l L1 : Layer) (h : LayerShaped L1) :
     LayerShaped (layerNormalizeNext l L1) := by
   unfold layerNormalizeNext
   exact Layer.applyColSwaps_shaped _ _
     (Layer.applyColNegs_shaped _ _ h)
+
+/-- 整列取反保持每一行的长度。 -/
+theorem applyColNegs_row_length (idxs : List Nat) (l : Layer) {k : Nat}
+    (h : ∀ r ∈ l.w, r.length = k) :
+    ∀ r ∈ (l.applyColNegs idxs).w, r.length = k := by
+  induction idxs generalizing l with
+  | nil => simpa using h
+  | cons i is ih =>
+      rw [Layer.applyColNegs_cons]
+      apply ih
+      intro r hr
+      simp only [Layer.negateColAt, List.mem_map] at hr
+      obtain ⟨r0, hr0, rfl⟩ := hr
+      rw [List.length_set]
+      exact h r0 hr0
+
+/-- 列换位保持每一行的长度。 -/
+theorem applyColSwaps_row_length (idxs : List Nat) (l : Layer) {k : Nat}
+    (h : ∀ r ∈ l.w, r.length = k) :
+    ∀ r ∈ (l.applyColSwaps idxs).w, r.length = k := by
+  induction idxs generalizing l with
+  | nil => simpa using h
+  | cons i is ih =>
+      rw [Layer.applyColSwaps_cons]
+      apply ih
+      intro r hr
+      simp only [Layer.swapColsAtAdj, List.mem_map] at hr
+      obtain ⟨r0, hr0, rfl⟩ := hr
+      rw [CanonicalKey.swapTwoAt_length]
+      exact h r0 hr0
+
+theorem Layer.applyColNegs_cols (idxs : List Nat) (l : Layer) :
+    (l.applyColNegs idxs).cols = l.cols := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColNegs_cons, ih]
+      rfl
+
+theorem Layer.applyColSwaps_cols (idxs : List Nat) (l : Layer) :
+    (l.applyColSwaps idxs).cols = l.cols := by
+  induction idxs generalizing l with
+  | nil => rfl
+  | cons i is ih =>
+      rw [Layer.applyColSwaps_cons, ih]
+      rfl
+
+/-- 单步归一化产生的左右两层：左层 `target`，右层是列动作后的 `next`。 -/
+theorem shape_normalize_next (l L1 : Layer) (hl : LayerShaped l) (_hl1 : LayerShaped L1)
+    (h : Shape l L1) :
+    Shape (layerNormalizeTarget l) (layerNormalizeNext l L1) := by
+  have htarget := layerNormalizeTarget_shaped l hl
+  refine ⟨htarget.1, htarget.2.1, ?_⟩
+  intro r hr
+  have hrows : (layerNormalizeTarget l).rows = l.rows :=
+    layerNormalizeTarget_rows l
+  rw [hrows]
+  have hnext : layerNormalizeNext l L1
+      = (L1.applyColNegs (negateRows (unitScaleLayer l))).applyColSwaps
+          (layerNormalizeSwaps l) := rfl
+  rw [hnext] at hr
+  exact applyColSwaps_row_length _ _
+    (applyColNegs_row_length _ _ h.2.2) r hr
+
+/-- 递归后右层也会先出 `target`，故 `StackShaped` 需要这一版：
+`Shape target_l (target next)`。 -/
+theorem shape_normalize_target (l L1 : Layer) (hl : LayerShaped l) (hl1 : LayerShaped L1)
+    (h : Shape l L1) :
+    Shape (layerNormalizeTarget l)
+      (layerNormalizeTarget (layerNormalizeNext l L1)) := by
+  have htarget := layerNormalizeTarget_shaped l hl
+  refine ⟨htarget.1, htarget.2.1, ?_⟩
+  intro r hr
+  cases hw : L1.w with
+  | nil =>
+      have hL1rows : L1.rows = 0 := by
+        rw [← hl1.1, hw]
+        rfl
+      have hnextRows : (layerNormalizeNext l L1).rows = 0 := by
+        unfold layerNormalizeNext
+        rw [Layer.applyColSwaps_rows, Layer.applyColNegs_rows, hL1rows]
+      have htargetRows :
+          (layerNormalizeTarget (layerNormalizeNext l L1)).rows = 0 := by
+        rw [layerNormalizeTarget_rows, hnextRows]
+      have hnt := layerNormalizeTarget_shaped (layerNormalizeNext l L1)
+        (layerNormalizeNext_shaped l L1 hl1)
+      have hwlen :
+          (layerNormalizeTarget (layerNormalizeNext l L1)).w.length = 0 := by
+        rw [hnt.1, htargetRows]
+      have hwempty :
+          (layerNormalizeTarget (layerNormalizeNext l L1)).w = [] :=
+        List.eq_nil_of_length_eq_zero hwlen
+      simp [hwempty] at hr
+  | cons r0 rs =>
+      have hk1 : r0.length = l.rows := h.2.2 r0 (by simp [hw])
+      have hk2 : r0.length = L1.cols := hl1.2.2.1 r0 (by simp [hw])
+      have hcols : (layerNormalizeNext l L1).cols = l.rows := by
+        unfold layerNormalizeNext
+        rw [Layer.applyColSwaps_cols, Layer.applyColNegs_cols]
+        omega
+      have hnt := layerNormalizeTarget_shaped (layerNormalizeNext l L1)
+        (layerNormalizeNext_shaped l L1 hl1)
+      have hrow := hnt.2.2.1 r hr
+      rw [layerNormalizeTarget_cols, hcols] at hrow
+      rwa [layerNormalizeTarget_rows]
+
+/-- 左层做列动作后仍满足 `Shape`。 -/
+theorem shape_applyColNegs_left (idxs : List Nat) {l L1 : Layer}
+    (h : Shape l L1) : Shape (l.applyColNegs idxs) L1 := by
+  induction idxs generalizing l with
+  | nil => simpa using h
+  | cons i is ih =>
+      rw [Layer.applyColNegs_cons]
+      exact ih (shape_negateColAt_right h i)
+
+/-- 左层做列换位后仍满足 `Shape`。 -/
+theorem shape_applyColSwaps_left (idxs : List Nat) {l L1 : Layer}
+    (h : Shape l L1) : Shape (l.applyColSwaps idxs) L1 := by
+  induction idxs generalizing l with
+  | nil => simpa using h
+  | cons i is ih =>
+      rw [Layer.applyColSwaps_cons]
+      exact ih (shape_swapColsAtAdj_right h i)
 
 /-! ## 2. 归一化整栈保形状与层数 -/
 
@@ -75,6 +216,63 @@ theorem normalizeLayers_stateShaped (L : List Layer) (h : StateShaped L) :
   cases L with
   | nil => intro x hx; cases hx
   | cons l rest => exact normalizeLayersStateful_stateShaped l rest h
+
+theorem normalizeLayersStateful_stackShaped (l : Layer) (rest : List Layer)
+    (h : StackShaped (l :: rest)) :
+    StackShaped (normalizeLayersStateful l rest) := by
+  induction rest generalizing l with
+  | nil =>
+      rw [show normalizeLayersStateful l [] = [unitScaleLayer l] from rfl]
+      simpa [StackShaped] using unitScaleLayer_shaped l h
+  | cons L1 tail ih =>
+      rcases h with ⟨hl, hshape, htail⟩
+      cases tail with
+      | nil =>
+          rw [show normalizeLayersStateful l [L1] =
+            layerNormalizeTarget l ::
+              [unitScaleLayer (layerNormalizeNext l L1)] by
+                simp [normalizeLayersStateful]]
+          change LayerShaped (layerNormalizeTarget l) ∧
+            Shape (layerNormalizeTarget l)
+              (unitScaleLayer (layerNormalizeNext l L1)) ∧
+            StackShaped [unitScaleLayer (layerNormalizeNext l L1)]
+          refine ⟨layerNormalizeTarget_shaped l hl, ?_, ?_⟩
+          · change Shape (layerNormalizeTarget l) (layerNormalizeNext l L1)
+            exact shape_normalize_next l L1 hl htail hshape
+          · simpa [StackShaped] using
+              unitScaleLayer_shaped (layerNormalizeNext l L1)
+                (layerNormalizeNext_shaped l L1 htail)
+      | cons L2 rest =>
+          rw [show normalizeLayersStateful l (L1 :: L2 :: rest) =
+            layerNormalizeTarget l ::
+              normalizeLayersStateful (layerNormalizeNext l L1) (L2 :: rest) by
+                simp [normalizeLayersStateful]]
+          change LayerShaped (layerNormalizeTarget l) ∧
+            Shape (layerNormalizeTarget l)
+              (layerNormalizeTarget (layerNormalizeNext l L1)) ∧
+            StackShaped
+              (normalizeLayersStateful (layerNormalizeNext l L1) (L2 :: rest))
+          rcases htail with ⟨hl1, hshape12, htail2⟩
+          refine ⟨layerNormalizeTarget_shaped l hl,
+            shape_normalize_target l L1 hl hl1 hshape, ?_⟩
+          have hnextShape : Shape (layerNormalizeNext l L1) L2 := by
+            unfold layerNormalizeNext
+            exact shape_applyColSwaps_left _
+              (shape_applyColNegs_left _ hshape12)
+          exact ih (l := layerNormalizeNext l L1)
+            ⟨layerNormalizeNext_shaped l L1 hl1, hnextShape, htail2⟩
+
+theorem normalizeLayers_stackShaped (L : List Layer) (h : StackShaped L) :
+    StackShaped (normalizeLayers L) := by
+  cases L with
+  | nil => trivial
+  | cons l rest => exact normalizeLayersStateful_stackShaped l rest h
+
+/-- 真实 `normalizeNet` 的层表也保 `StackShaped`，可直接作为后续搜索的输入。 -/
+theorem normalizeNet_layers_stackShaped (L : List Layer) (h : StackShaped L) :
+    StackShaped (normalizeNet L).layers := by
+  rw [normalizeNet_layers L h]
+  exact normalizeLayers_stackShaped L h
 
 theorem normalizeLayersStateful_length (l : Layer) (rest : List Layer) :
     (normalizeLayersStateful l rest).length = rest.length + 1 := by

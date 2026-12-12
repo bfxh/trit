@@ -167,6 +167,93 @@ theorem chooseMinState?_isSome {ps : List (List (List Int) × σ)}
           by_cases hlt : keyLtBool (concatKeys q.1) (concatKeys best.1) = true <;>
             simp [chooseMinState?, hrec, hlt]
 
+/-- 从路径表里选一个达到最小整键的状态；相等时保留列表中第一个。
+这是 Rust `search` 的 `if key < best_key` 语义：只有严格更小才替换。 -/
+def chooseFirstMinState? : List (List (List Int) × σ) → Option (List (List Int) × σ)
+  | [] => none
+  | q :: qs =>
+      match chooseFirstMinState? qs with
+      | none => some q
+      | some best =>
+          if keyLtBool (concatKeys best.1) (concatKeys q.1) then some best else some q
+
+theorem chooseFirstMinState?_key (ps : List (List (List Int) × σ)) :
+    (chooseFirstMinState? ps).map (fun q => concatKeys q.1)
+      = keyMin? (ps.map (fun q => concatKeys q.1)) := by
+  induction ps with
+  | nil => rfl
+  | cons q qs ih =>
+      cases hrec : chooseFirstMinState? qs with
+      | none =>
+          simp only [chooseFirstMinState?, hrec, List.map_cons, keyMin?]
+          rw [← ih, hrec]
+          rfl
+      | some best =>
+          have hbest : some (concatKeys best.1)
+              = keyMin? (qs.map (fun q => concatKeys q.1)) := by
+            have h := ih
+            rw [hrec] at h
+            simpa using h
+          by_cases hlt : keyLtBool (concatKeys best.1) (concatKeys q.1) = true
+          · have hqbest : keyLtBool (concatKeys q.1) (concatKeys best.1) = false := by
+              have hlt' : KeyLt (concatKeys best.1) (concatKeys q.1) :=
+                (keyLtBool_eq_true_iff _ _).mp hlt
+              have hnot : ¬ KeyLt (concatKeys q.1) (concatKeys best.1) :=
+                KeyLt.asymm hlt'
+              have hnot' : ¬ keyLtBool (concatKeys q.1) (concatKeys best.1) = true := by
+                intro h
+                exact hnot ((keyLtBool_eq_true_iff _ _).mp h)
+              simpa using hnot'
+            simp [chooseFirstMinState?, hrec, hlt, List.map_cons]
+            simp only [keyMin?]
+            rw [← hbest]
+            simp [hqbest]
+          · have hqbest : keyLtBool (concatKeys q.1) (concatKeys best.1) = true ∨
+                concatKeys q.1 = concatKeys best.1 := by
+              rcases KeyLt.trichotomy_total (concatKeys q.1) (concatKeys best.1) with
+                h | h | h
+              · exact Or.inl ((keyLtBool_eq_true_iff _ _).mpr h)
+              · exact Or.inr h
+              · have hbestq : keyLtBool (concatKeys best.1) (concatKeys q.1) = true :=
+                  (keyLtBool_eq_true_iff _ _).mpr h
+                exact absurd hbestq hlt
+            simp [chooseFirstMinState?, hrec, hlt, List.map_cons]
+            simp only [keyMin?]
+            rw [← hbest]
+            rcases hqbest with hq | heq
+            · simp [hq]
+            · simp [heq]
+
+theorem chooseFirstMinState?_mem {ps : List (List (List Int) × σ)}
+    {q : List (List Int) × σ} (h : chooseFirstMinState? ps = some q) : q ∈ ps := by
+  induction ps with
+  | nil => simp [chooseFirstMinState?] at h
+  | cons r rs ih =>
+      cases hrec : chooseFirstMinState? rs with
+      | none =>
+          simp only [chooseFirstMinState?, hrec] at h
+          cases h
+          exact List.mem_cons_self
+      | some best =>
+          by_cases hlt : keyLtBool (concatKeys best.1) (concatKeys r.1) = true
+          · simp only [chooseFirstMinState?, hrec, hlt] at h
+            cases h
+            exact List.mem_cons_of_mem r (ih hrec)
+          · simp only [chooseFirstMinState?, hrec, hlt] at h
+            cases h
+            exact List.mem_cons_self
+
+theorem chooseFirstMinState?_isSome {ps : List (List (List Int) × σ)}
+    (h : ps ≠ []) : (chooseFirstMinState? ps).isSome := by
+  cases ps with
+  | nil => contradiction
+  | cons q qs =>
+      cases hrec : chooseFirstMinState? qs with
+      | none => simp [chooseFirstMinState?, hrec]
+      | some best =>
+          by_cases hlt : keyLtBool (concatKeys best.1) (concatKeys q.1) = true <;>
+            simp [chooseFirstMinState?, hrec, hlt]
+
 theorem chooseMinState?_key_mem {ps : List (List (List Int) × σ)}
     {q : List (List Int) × σ} (h : chooseMinState? ps = some q) :
     concatKeys q.1 ∈ ps.map (fun r => concatKeys r.1) := by

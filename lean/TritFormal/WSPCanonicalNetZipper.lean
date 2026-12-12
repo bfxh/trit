@@ -13,9 +13,8 @@ zipper 模型，逐字对应 Rust `search` 的递归状态：
 
 这样“选中的网”不再需要从键路径反推，而是状态本身直接给出。
 
-边界：`chooseMinState?` 在整键相等时保留最后一个；Rust `search` 用严格 `<`，
-相等时保留第一个。因此本文件证明的是“选中状态是一张最小网”；若要逐位复刻
-Rust 在并列最小键上的具体选中网，还需把 tie-breaking 改成 first-min。
+边界：`chooseFirstMinState?` 在整键相等时保留第一个，对应 Rust `search` 的严格
+`<`；因此本文件证明的是“选中状态是 Rust 同序下会保留的那张最小网”。
 -/
 
 import TritFormal.WSPCanonicalStatePath
@@ -222,18 +221,19 @@ theorem zipper_paths_ne_nil {n : Nat} {pre L : List Layer}
               exact List.not_mem_nil hmem
 
 /-- **选中状态给出完整最小网**：
-走满 `n = L.length - 1` 步后，`chooseMinState?` 选中的状态 `q`：
+走满 `n = L.length - 1` 步后，`chooseFirstMinState?` 选中的状态 `q`：
 
 - 整网 `q.2.1 ++ q.2.2` 的 `netKey` 等于全部 zipper 路径的最小键；
 - `pre` 长度为 `n`，`cur` 恰剩一层，整网长度等于输入层数；
 - 因而 `q.2.1 ++ q.2.2` 是一张完整的、键最小的网。
 
-注意 tie-breaking：`chooseMinState?` 相等时保留最后一个；这里是“一张最小网”，
-不是 Rust 在并列时逐位选中的那一张。 -/
-theorem zipper_chooseMin_fullKey {n : Nat} {L : List Layer}
+注意 tie-breaking：`chooseFirstMinState?` 在整键相等时保留列表中第一个，对应
+Rust `search` 的严格 `<`；在 zipper 的候选分支顺序下，选中的就是 Rust 会保留的
+那一张最小网。 -/
+theorem zipper_chooseFirstMin_fullKey {n : Nat} {L : List Layer}
     (hlen : n + 1 = L.length) :
     ∃ q : List (List Int) × (List Layer × List Layer),
-      chooseMinState? (statePathsFrom layerZipperStep layerZipperFinish n ([], L)) = some q ∧
+      chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish n ([], L)) = some q ∧
       netKey (q.2.1 ++ q.2.2)
         = keyMin? ((statePathsFrom layerZipperStep layerZipperFinish n ([], L)).map
             (fun r => concatKeys r.1)) ∧
@@ -242,17 +242,17 @@ theorem zipper_chooseMin_fullKey {n : Nat} {L : List Layer}
       (q.2.1 ++ q.2.2).length = L.length := by
   have hne : statePathsFrom layerZipperStep layerZipperFinish n ([], L) ≠ [] :=
     zipper_paths_ne_nil (pre := []) (by omega)
-  have hsome := chooseMinState?_isSome hne
-  cases hch : chooseMinState? (statePathsFrom layerZipperStep layerZipperFinish n ([], L)) with
+  have hsome := chooseFirstMinState?_isSome hne
+  cases hch : chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish n ([], L)) with
   | none => simp [hch] at hsome
   | some q =>
-      have hmem := chooseMinState?_mem hch
+      have hmem := chooseFirstMinState?_mem hch
       have hfull := zipper_statePaths_fullKey (pre := []) hmem
       have hcur := zipper_statePaths_cur_length (pre := []) hmem
       have hpre := zipper_statePaths_pre_length (pre := []) hmem
       have hnil : ([] : List Layer).length = 0 := rfl
       rw [hnil] at hpre
-      have hkey := chooseMinState?_key
+      have hkey := chooseFirstMinState?_key
         (statePathsFrom layerZipperStep layerZipperFinish n ([], L))
       rw [hch] at hkey
       refine ⟨q, rfl, ?_, ?_, ?_, ?_⟩
@@ -266,9 +266,9 @@ theorem zipper_chooseMin_fullKey {n : Nat} {L : List Layer}
         omega
 
 /-- `n = L.length - 1` 的便捷包装：输入至少一层时，选中的状态给出完整最小网。 -/
-theorem zipper_chooseMin_fullNet {L : List Layer} (hL : 1 ≤ L.length) :
+theorem zipper_chooseFirstMin_fullNet {L : List Layer} (hL : 1 ≤ L.length) :
     ∃ q : List (List Int) × (List Layer × List Layer),
-      chooseMinState? (statePathsFrom layerZipperStep layerZipperFinish (L.length - 1) ([], L)) = some q ∧
+      chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish (L.length - 1) ([], L)) = some q ∧
       netKey (q.2.1 ++ q.2.2)
         = keyMin? ((statePathsFrom layerZipperStep layerZipperFinish (L.length - 1) ([], L)).map
             (fun r => concatKeys r.1)) ∧
@@ -276,7 +276,7 @@ theorem zipper_chooseMin_fullNet {L : List Layer} (hL : 1 ≤ L.length) :
       q.2.2.length = 1 ∧
       (q.2.1 ++ q.2.2).length = L.length := by
   have hlen : L.length - 1 + 1 = L.length := by omega
-  exact zipper_chooseMin_fullKey (n := L.length - 1) hlen
+  exact zipper_chooseFirstMin_fullKey (n := L.length - 1) hlen
 
 end NetZipper
 end GaugeSearch

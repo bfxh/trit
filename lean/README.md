@@ -2008,6 +2008,14 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
   归一化都保持 `LayerShaped`；
 - `normalizeLayersStateful_stateShaped` / `normalizeLayers_stateShaped`：整栈
   归一化保持 `StateShaped`，因此归一化输出可直接喂给 `layerBranches`；
+- `normalizeLayers_stackShaped` ★：整栈归一化也保持 `StackShaped`。递归体里
+  `target l` 后接的是递归输出的 `target (next l L1)`，所以拆成
+  `shape_normalize_next`（左 `target`、右 `next`，用于只剩一层时接
+  `unitScaleLayer`）与 `shape_normalize_target`（左 `target`、右 `target next`，
+  用于继续递归）两条；`shape_applyColNegs_left` / `shape_applyColSwaps_left`
+  负责 `next` 相对 `L1` 的列动作不改 `Shape`；
+- `normalizeNet_layers_stackShaped`：经 `normalizeNet_layers` 落到真实
+  `normalizeNet` 的层表，归一化输出可直接作为后续 zipper 搜索的输入；
 - `normalizeLayers_length`：归一化不改变层数，`n + 1 ≤ L.length` 的搜索步数
   前提可原样搬到 `normalizeLayers L`；
 - `normalizeLayers_layerBranches_min_eq` ★：在 `normalizeLayers L` 上，
@@ -2020,10 +2028,9 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 “`canonicalize` 选中的 `Net` 就是全局最小网”。`layerBranches` 的子状态现已
 丢掉已完成的当前层（`candidateNextLayer L1 l i :: post`），
 `layerBranches_child_length` 证每步层数减一，所以 `n > 1` 的递归与 Rust
-`search(layer+1)` 的逐层推进一致，不再重复处理已完成层。仍未闭合的是：
-`normalize` 前后最小键相同、以及从键路径恢复选中 `Net`；后者需要状态路径
-模型或 argmin 选择模型。主定理均为 `[propext, Quot.sound]`，无
-`Classical.choice`。
+`search(layer+1)` 的逐层推进一致，不再重复处理已完成层。状态路径模型与完整网
+恢复已由 §6.5.29 / §6.5.30 补上；仍未闭合的是 `normalize` 前后最小键相同。
+主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.5.29 状态路径与 argmin 选择：`WSPCanonicalStatePath`（2026-12-12）
 
@@ -2035,6 +2042,10 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `statePathsFrom_keys` / `stateLayerPathsFrom_keys`：投影回 `pathsFrom` /
   `layerPathsFrom`，状态路径没有改变原搜索树；
 - `chooseMinState?`：按 `concatKeys` 的整键选最小状态，相等时保留最后一个；
+- `chooseFirstMinState?`：同序扫描下并列最小键保留**第一个**，对应 Rust `search`
+  的严格 `key < best_key`；
+- `chooseFirstMinState?_key` / `_mem` / `_isSome`：选中键等于 `keyMin?`、来自原表、
+  非空表必有选中项；
 - `chooseMinState?_key`：选中状态的整键恰好等于 `keyMin?`；
 - `chooseMinState?_mem` / `chooseMinState?_key_isLowerBound`：选中状态来自原表，
   且没有更小的整键；
@@ -2062,14 +2073,16 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `zipper_statePaths_pre_length`：`pre` 恰好累积 `n` 层；
 - `zipper_statePaths_fullKey` ★：`netKey pre ++ concatKeys path =
   netKey (pre ++ cur)`；根状态 `pre = []` 时，路径键就是最终整网键；
-- `zipper_chooseMin_fullKey` / `zipper_chooseMin_fullNet` ★：`chooseMinState?`
-  选中的状态给出完整整网 `pre ++ cur`，其长度等于输入层数，`cur` 恰剩一层，
-  且整网 `netKey` 等于全部 zipper 路径的最小键。
+- `zipper_chooseFirstMin_fullKey` / `zipper_chooseFirstMin_fullNet` ★：
+  `chooseFirstMinState?` 选中的状态给出完整整网 `pre ++ cur`，其长度等于输入层数，
+  `cur` 恰剩一层，且整网 `netKey` 等于全部 zipper 路径的最小键；并列最小键时
+  保留第一个，与 Rust `search` 的严格 `<` 对齐。
 
 公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：`chooseMinState?`
-在并列最小键时保留最后一个，Rust `search` 用严格 `<` 保留第一个；当前证明的是
-“一张完整的最小网”，若要逐位复刻 Rust 在并列时的具体选中网，还需 first-min
-tie-breaking。
+旧函数仍保留（并列保留最后一个）；`chooseFirstMinState?` 在 `statePathsFrom` 的
+候选顺序下对应 Rust 的 first-min。Rust `search` 的真实分支顺序 / 原地改写顺序
+是否与 zipper 的 `List.range (candidateCount l)` 完全一致，尚未逐分支对拍；
+当前结论是“同序下选中同一张最小网”。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

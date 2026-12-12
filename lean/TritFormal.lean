@@ -363,10 +363,12 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `pathsFrom` 同构，但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；
 `statePathsFrom_keys` / `stateLayerPathsFrom_keys` 投影回原键路径。
 `chooseMinState?` 按 `concatKeys` 选最小状态（相等保留最后一个），
-`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，
-`_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
-路径的最小整键接到全状态路径。边界：叶子状态仍是 `layerBranches` 的剩余后缀，
-完整 `Net` 恢复由 `WSPCanonicalNetZipper` 的前缀累积模型补上；主定理公理面为
+`chooseFirstMinState?` 则保留第一个，对应 Rust 的严格 `<`；
+`chooseMinState?_key` / `chooseFirstMinState?_key` 证其整键等于 `keyMin?`，
+`_mem` 证状态来自原表，`chooseFirstMinState?_isSome` 给非空表的存在性；
+`layerBranches_statePaths_min_eq` 把过滤状态路径的最小整键接到全状态路径。
+边界：叶子状态仍是 `layerBranches` 的剩余后缀，完整 `Net` 恢复由
+`WSPCanonicalNetZipper` 的前缀累积模型补上；主定理公理面为
 `[propext, Quot.sound]`，`chooseMinState?_key` / `_mem` 只带 `[propext]`。
 
 `TritFormal.WSPCanonicalNetZipper` 把搜索状态改成 `(pre, cur)`：每步把候选层追加
@@ -374,11 +376,12 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `layerZipperStep` / `layerZipperFinish` 逐字对应 Rust `search` 的候选层与
 `netKey` 叶子；`zipper_statePaths_fullKey` 证路径键恰好等于最终整网键，
 `zipper_statePaths_pre_length` / `_cur_length` 证 `pre` 累积 `n` 层、`cur` 剩
-`L.length - n` 层。`zipper_chooseMin_fullKey` / `zipper_chooseMin_fullNet` 给出：
-选中状态的整网长度等于输入层数，且其 `netKey` 等于全部 zipper 路径的最小键。
-公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：`chooseMinState?`
-并列最小键保留最后一个，Rust `search` 用严格 `<` 保留第一个；当前结论是
-“一张完整的最小网”，逐位复刻并列时的具体选中网仍需 first-min tie-breaking。
+`L.length - n` 层。`zipper_chooseFirstMin_fullKey` /
+`zipper_chooseFirstMin_fullNet` 给出：`chooseFirstMinState?` 选中状态的整网长度
+等于输入层数，且其 `netKey` 等于全部 zipper 路径的最小键；并列最小键保留第一个。
+公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：Rust `search` 的
+真实分支顺序 / 原地改写顺序是否与 zipper 的 `List.range (candidateCount l)` 完全
+一致尚未逐分支对拍，当前结论是“同序下选中同一张最小网”。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
