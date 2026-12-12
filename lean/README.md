@@ -348,6 +348,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPCanonicalNetKey | `netKey_inj_of_state_shaped` ★ / `layerBranches_dedup_min_eq` ★ / `layerBranches_walk_min_all` ★ / `layerFullPaths_lt_iff` | **`net_key` 单射 + 去重/预算端到端**：`weightKey_inj_aux` / `map_toInt_inj` 证行主序权重键在等宽行上单射，`layerKey_inj_of_shaped` 证形状合法的两层 `layerKey` 相等则 `rows`/`cols`/`w`/`b` 相等，`scaleKeys_inj` 证 scale 分子/分母编码单射，`fullLayerKey_inj_of_shaped` 证完整层键相等即整层相等，`netKey_inj_of_state_shaped` 证形状合法层栈上 `netKey` 相等即层栈相等；`layerBranches_dedup_min_eq` 据此让 `net_key` 去重不改变过滤搜索最小键，`layerBranches_walk_min` / `layerBranches_walk_min_all` 证有界 `walk` 返回的最小键等于过滤搜索、乃至全候选 `pathsFrom` 的最小键；`concatKeys_map_append_tail_lt_iff` / `netKey_lt_iff_skeleton_lt_of_uniform` 把整网键与骨架键的序对齐，`layerBranches_path_blocks_lt_iff` 消掉真实路径的逐位等长前提；`fullPathsFrom` / `layerFullBranches` / `layerFinishFull` 建携带 `(骨架, scale 尾)` 的路径模型，`concatKeys_map_pair_append_lt_iff` / `layerFullPaths_lt_iff` 证逐位尾相等时完整键序 = 骨架序 | Rust `net_key` 的全字段序列化；Lean `Layer` 没有 `bias_f32` / `resid`，`netKey` 覆盖 `rows`/`cols`/权重/偏置/`s`，f32 `bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型与 Rust 测试锚定；逐位尾相等仍需“每层 scale 全相同”的不变量来证 |
 | WSPCanonicalNormalizeSearch | `normalizeLayers_stateShaped` ★ / `normalizeLayers_length` / `normalizeLayers_layerBranches_min_eq` ★ / `normalizeNet_layerBranches_min_eq` ★ | **归一化后的栈仍可搜索，且过滤搜索最小键不变**：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化保 `LayerShaped`，`normalizeLayersStateful_stateShaped` 归纳到整栈，`normalizeLayers_stateShaped` 给出 `StateShaped (normalizeLayers L)`；`normalizeLayers_length` 证归一化不改变层数；`normalizeLayers_layerBranches_min_eq` 把 `layerBranches_min_eq` 实例化到 `normalizeLayers L`，`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到 `(normalizeNet L).layers` | 这是“规范化输出可接搜索”的形状/最小键桥，不是“规范化前后搜索最小键相同”；`layerBranches` 子状态已丢掉已完成层，逐层递归与 Rust `search(layer+1)` 对齐；从键路径恢复选中 `Net` 仍需状态路径模型 |
 | WSPCanonicalStatePath | `statePathsFrom_keys` ★ / `stateLayerPathsFrom_keys` ★ / `chooseMinState?_key` ★ / `chooseMinState?_key_isLowerBound` / `layerBranches_statePaths_min_eq` ★ | **状态路径 + argmin 选择**：`statePathsFrom` 与 `pathsFrom` 同构，但每个叶子带回最终状态；`stateLayerPathsFrom` 是只走 `minBranches` 的版本；两条 `_keys` 定理把状态路径投影回原键路径；`chooseMinState?` 按整键 `concatKeys` 选最小状态（相等保留最后一个），`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，`_key_isLowerBound` 证没有更小整键；`layerBranches_statePaths_min_eq` 把过滤状态路径的最小整键接到全状态路径 | 这是通用状态路径/argmin 层，叶子状态目前是 `layerBranches` 的剩余后缀，尚未把已完成层累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型 |
+| WSPCanonicalBestSearch | `chooseFirstMinState?_singleton_cons` / `foldBest_eq_chooseFirstMin` ★ | **incumbent 合并内核**：`mergeBest` 只有后到分支键严格小于当前 incumbent 才替换，相等保留先到；`foldBest` 用 `foldr` 让较早分支在并列时胜出；两条定理把该折叠等价到单键路径表上的 `chooseFirstMinState?` | 这是 Rust `search` 中 `best` / `best_key` 更新的可执行内核；完整 `searchBest` 还需层递归、`PrefixOf` 两条剪枝、`seen` 去重与 `stats` 计数 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -2158,8 +2159,27 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 “选中网自身的骨架键 = 过滤搜索最小键”已由
 `normalizeNet_zipper_chooseFirstMin_skeleton_min` 闭合：同维、同均匀 scale 下
 `netKey` 与骨架键序等价，再用 `keyMin?_map_eq_of_orderIso` 搬运最小性。
-仍未闭合的是候选两两不同性、Rust `choices_at_min_layer_key` 的逐行过滤顺序
-对拍，以及 `stats` / 预算截断在搜索层的建模。
+仍未闭合的是完整 `searchBest` 状态机：层递归、`PrefixOf` 两条剪枝、`seen`
+去重与 `stats` / 预算截断还没有合成同一个可执行递归。候选两两不同性不是必要
+前提；Rust `choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
+`WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
+
+### 6.5.31 incumbent 合并内核：`WSPCanonicalBestSearch`（2026-12-12）
+
+Rust `search` 的 `best` / `best_key` 更新是严格 `<`：只有新叶子键严格更小时才
+替换，相等保留先到的叶子。本模块把这一层单独抽成可执行定义：
+
+- `mergeBest`：两个 `Option (key × state)` 的合并，比较方向固定为“后到分支键
+  是否严格小于当前 incumbent”，相等保留 incumbent；
+- `foldBest`：对一组已经带键的分支做 `foldr`，较早分支在并列时胜出；
+- `chooseFirstMinState?_singleton_cons`：`chooseFirstMinState?` 在单键路径表上
+  就是一次 `mergeBest`；
+- `foldBest_eq_chooseFirstMin` ★：`foldBest` 选出的键与状态，等于
+  `chooseFirstMinState?` 在单键路径表上选出的结果。
+
+这是 `searchBest` 状态机的 incumbent 内核，不是完整 `search`：层递归、`PrefixOf`
+的前缀剪枝与层下界剪枝、`seen` 去重、`stats.nodes` / `stats.scanned` 计数仍未
+接到同一函数上。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

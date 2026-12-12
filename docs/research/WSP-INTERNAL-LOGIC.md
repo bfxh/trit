@@ -1111,6 +1111,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   落到真实 `normalizeNet` 输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min`
   再把整网键最小性与骨架键最小性落在同一个 first-min 状态上，并保留整网长度
   等于归一化层数。该段证明为存在性/覆盖性结论，允许依赖 `Classical.choice`。
+  `WSPCanonicalBestSearch` 再把 Rust `search` 的 `best` / `best_key` 更新抽成
+  可执行内核：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等
+  保留 incumbent；`foldBest` 用 `foldr` 让较早分支在并列时胜出；
+  `chooseFirstMinState?_singleton_cons` 把 `chooseFirstMinState?` 在单键路径表上
+  的一次选择写成 `mergeBest`，`foldBest_eq_chooseFirstMin` 证整个折叠等于
+  `chooseFirstMinState?` 在单键路径表上的结果。边界：这是 incumbent 合并内核，
+  不是完整 `searchBest`；层递归、`PrefixOf` 两条剪枝、`seen` 去重与
+  `stats` / 预算截断仍未接到同一函数上。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

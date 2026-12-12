@@ -1394,9 +1394,11 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `normalizeNet_zipper_chooseFirstMin_skeleton_min` 再落到真实 `normalizeNet`
 输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` 把整网键最小性
 与骨架键最小性落在同一个 first-min 状态上，并保留整网长度等于归一化层数。
-该段为存在性/覆盖性结论，允许依赖 `Classical.choice`；仍未闭合的是候选
-两两不同性、Rust `choices_at_min_layer_key` 逐行过滤顺序对拍，以及
-`stats` / 预算截断在搜索层的建模。
+该段为存在性/覆盖性结论，允许依赖 `Classical.choice`。仍未闭合的是完整
+`searchBest` 状态机：层递归、`PrefixOf` 两条剪枝、`seen` 去重与
+`stats` / 预算截断还没有合成同一个可执行递归。候选两两不同性不是必要前提；
+Rust `choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
+`WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
 但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；
 `statePathsFrom_keys` / `stateLayerPathsFrom_keys` 把状态路径投影回原键路径；
@@ -1419,9 +1421,19 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：Rust `search`
 的真实分支顺序 / 原地改写顺序是否与 zipper 的 `List.range (candidateCount l)`
 完全一致尚未逐分支对拍，当前结论是“同序下选中同一张最小网”。
-仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
+候选层两两不同不是必要前提：`netKey_inj_of_state_shaped` 已证形状合法层栈上
+“整网键相等 ⇒ 状态相同”，对称候选即使产生相同层也不改变 first-min 选中的网。
+仍未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
 仍不在模型内。
+`WSPCanonicalBestSearch` 把 Rust `search` 的 `best` / `best_key` 更新抽成
+可执行内核：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等
+保留 incumbent；`foldBest` 用 `foldr` 让较早分支在并列时胜出；
+`chooseFirstMinState?_singleton_cons` 把 `chooseFirstMinState?` 在单键路径表上
+的一次选择写成 `mergeBest`，`foldBest_eq_chooseFirstMin` 证整个折叠等于
+`chooseFirstMinState?` 在单键路径表上的结果。边界：这是 incumbent 合并内核，
+不是完整 `searchBest`；层递归、`PrefixOf` 两条剪枝、`seen` 去重与
+`stats` / 预算截断仍未接到同一函数上。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为
