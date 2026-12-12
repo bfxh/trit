@@ -158,5 +158,22 @@ theorem applyWChecked_eq_applyWStrict (L : WLayer) (hwf : L.Wf) (e : WEdit) :
         rw [ite_eq_left hv]
         exact hs
 
+/-- strict apply 成功 ⇔ checked 校验通过且旧 `applyW` 成功。 -/
+theorem applyWStrict_eq_some_iff (L : WLayer) (hwf : L.Wf) (e : WEdit) (L' : WLayer) :
+    applyWStrict L e = some L' ↔ validateWChecked L e ∧ applyW L e = some L' := by
+  constructor
+  · intro h
+    have hv : validateWChecked L e :=
+      (applyWStrict_isSome_iff_validateWChecked L hwf e).mp (by simp [h])
+    exact ⟨hv, by rwa [applyWStrict_eq_applyW L e hv] at h⟩
+  · rintro ⟨hv, hw⟩
+    rwa [applyWStrict_eq_applyW L e hv]
+
+/-- strict apply 成功时结果层良构。 -/
+theorem applyWStrict_wf (L : WLayer) (hwf : L.Wf) (e : WEdit) {L' : WLayer}
+    (h : applyWStrict L e = some L') : L'.Wf := by
+  obtain ⟨_, hw⟩ := (applyWStrict_eq_some_iff L hwf e L').mp h
+  exact (applyW_step L hwf e hw).wf
+
 end TritFormal
 

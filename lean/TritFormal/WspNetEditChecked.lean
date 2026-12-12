@@ -1,14 +1,15 @@
 /-
 trit-formal / WspNetEditChecked.lean
 
-把 `WspUsize` 的 checked 校验门接到多层编辑上：`validateAtChecked` / `applyAtChecked`
-在 `WspNetEdit` 的层号模型上多一步 `validateWChecked`，溢出输入在层内编辑前就被拒绝。
-整批 `applyAllAtChecked` 的语义与 `Patch::validate → apply_one` 对齐；`WspTile` 本身仍是
-旧的 `Nat` 守卫，`edit.rs` 继续留在 pending。
+把 checked 校验接到多层编辑上：`validateAtChecked` / `applyAtChecked` 在 `WspNetEdit`
+的层号模型上多一步 `validateWChecked`；层内 apply 直接走 `applyWStrict`，tile 分支
+由 `setTileChecked` / `fillTileChecked` 执行，溢出输入在层内编辑前就被拒绝。整批
+`applyAllAtChecked` 的语义与 `Patch::validate → apply_one` 对齐。
 -/
 
 import TritFormal.WspNetEdit
 import TritFormal.WspUsize
+import TritFormal.WspTileChecked
 
 open Classical
 open TritFormal
@@ -19,11 +20,11 @@ namespace TritFormal
 def validateAtChecked (N : WNet) (le : WLayeredEdit) : Prop :=
   ∃ L, N.layer? le.layer = some L ∧ validateWChecked L le.edit
 
-/-- 执行一条带层号编辑，层内先过 `applyWChecked` 校验门。 -/
+/-- 执行一条带层号编辑，层内直接走 `applyWStrict`（tile 分支为 checked 定义）。 -/
 noncomputable def applyAtChecked (N : WNet) (le : WLayeredEdit) : Option WNet :=
   match N.layer? le.layer with
   | none => none
-  | some L => (applyWChecked L le.edit).map (fun L' => N.setLayer le.layer L')
+  | some L => (applyWStrict L le.edit).map (fun L' => N.setLayer le.layer L')
 
 /-- checked 带层号编辑成功 ⇔ 层存在且该层通过 checked 校验。 -/
 theorem applyAtChecked_isSome_iff_validateAtChecked (N : WNet) (hN : N.Wf)
@@ -34,8 +35,8 @@ theorem applyAtChecked_isSome_iff_validateAtChecked (N : WNet) (hN : N.Wf)
   | none => simp
   | some L =>
       have hL : L.Wf := hN le.layer L hget
-      have hiff := applyWChecked_isSome_iff_validateWChecked L hL le.edit
-      cases hw : applyWChecked L le.edit with
+      have hiff := applyWStrict_isSome_iff_validateWChecked L hL le.edit
+      cases hw : applyWStrict L le.edit with
       | none =>
           have hnot : ¬ validateWChecked L le.edit := by
             rw [← hiff]
@@ -65,8 +66,8 @@ theorem applyAtChecked_wf (N : WNet) (hN : N.Wf) (le : WLayeredEdit) {N' : WNet}
       simp at h
   | some L =>
       rw [hget] at h
-      change Option.map (fun L' => N.setLayer le.layer L') (applyWChecked L le.edit) = some N' at h
-      cases hw : applyWChecked L le.edit with
+      change Option.map (fun L' => N.setLayer le.layer L') (applyWStrict L le.edit) = some N' at h
+      cases hw : applyWStrict L le.edit with
       | none =>
           rw [hw] at h
           simp at h
@@ -78,7 +79,7 @@ theorem applyAtChecked_wf (N : WNet) (hN : N.Wf) (le : WLayeredEdit) {N' : WNet}
             obtain ⟨hb, _⟩ := List.getElem?_eq_some_iff.mp hget
             exact hb
           have hL : L.Wf := hN le.layer L hget
-          have hL' : L'.Wf := applyWChecked_wf L hL le.edit hw
+          have hL' : L'.Wf := applyWStrict_wf L hL le.edit hw
           intro i Li hi
           by_cases hie : i = le.layer
           · subst i
@@ -101,8 +102,8 @@ theorem applyAtChecked_length (N : WNet) (le : WLayeredEdit) {N' : WNet}
       simp at h
   | some L =>
       rw [hget] at h
-      change Option.map (fun L' => N.setLayer le.layer L') (applyWChecked L le.edit) = some N' at h
-      cases hw : applyWChecked L le.edit with
+      change Option.map (fun L' => N.setLayer le.layer L') (applyWStrict L le.edit) = some N' at h
+      cases hw : applyWStrict L le.edit with
       | none =>
           rw [hw] at h
           simp at h
@@ -151,8 +152,8 @@ theorem applyAtChecked_validateAt_congr (N : WNet) (hN : N.Wf) (le : WLayeredEdi
       simp at h
   | some L =>
       rw [hget] at h
-      change Option.map (fun L' => N.setLayer le.layer L') (applyWChecked L le.edit) = some N' at h
-      cases hw : applyWChecked L le.edit with
+      change Option.map (fun L' => N.setLayer le.layer L') (applyWStrict L le.edit) = some N' at h
+      cases hw : applyWStrict L le.edit with
       | none =>
           rw [hw] at h
           simp at h
@@ -161,7 +162,7 @@ theorem applyAtChecked_validateAt_congr (N : WNet) (hN : N.Wf) (le : WLayeredEdi
           simp only [Option.map_some, Option.some.injEq] at h
           subst h
           have hL : L.Wf := hN le.layer L hget
-          have ⟨_, happ⟩ := (applyWChecked_eq_some_iff L le.edit L').mp hw
+          have ⟨_, happ⟩ := (applyWStrict_eq_some_iff L hL le.edit L').mp hw
           have hstep := applyW_step L hL le.edit happ
           exact validateAtChecked_congr_setLayer hL hstep.wf hstep.rows hstep.cols hget le2
 
@@ -209,3 +210,5 @@ theorem applyAllAtChecked_isSome_iff_forall_validateAtChecked (N : WNet) (hN : N
         simp [hnone, hv]
 
 end TritFormal
+
+

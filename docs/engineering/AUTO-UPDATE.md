@@ -617,17 +617,19 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `checkedAdd` / `checkedMul`、`tileFitsChecked`、`validateWChecked` 与带校验门的
   `applyWChecked`：`applyWChecked_isSome_iff_validateWChecked` 证明溢出输入在门口被拒，
   `validateWChecked_imp_validateW` / `applyW_isSome_of_validateWChecked` 证明 checked
-  通过后旧 `applyW` 一定成功。`WspNetEditChecked.lean` 再把 checked 门接到多层：
-  `validateAtChecked` / `applyAtChecked`，`applyAtChecked_isSome_iff_validateAtChecked`、
-  `applyAtChecked_wf` / `applyAtChecked_length`，以及
-  `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。`WspTileChecked.lean` 再把
-  tile 分支的 apply 路径换成 checked 版：`setTileChecked` / `fillTileChecked` 直接按
+  通过后旧 `applyW` 一定成功。`WspTileChecked.lean` 把 tile 分支的 apply 路径换成
+  checked 版：`setTileChecked` / `fillTileChecked` 直接按
   `validateTileChecked` / `tileFitsChecked` 守卫执行，`applyWStrict` 在
   `.setTile` / `.fillTile` 分支走这两个定义（不是先过门再调旧 `WspTile`）；
   `applyWStrict_isSome_iff_validateWChecked` 证明成功 ⇔ checked 校验，
   `setTileChecked_eq_setTile` / `fillTileChecked_eq_fillTile` 证明通过时与旧
   `WTile.setTile` / `fillTile` 逐位相同，`applyWChecked_eq_applyWStrict` 进一步证明
-  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`WspTileLoop.lean` 再把
+  “门口校验 + 旧 apply”与 strict 路径在全部输入上行为相同。`WspNetEditChecked.lean`
+  再把 checked 校验接到多层：`validateAtChecked` / `applyAtChecked` 的层内 apply 直接走
+  `applyWStrict`（tile 分支即 `setTileChecked` / `fillTileChecked`），
+  `applyAtChecked_isSome_iff_validateAtChecked`、`applyAtChecked_wf` /
+  `applyAtChecked_length`，以及 `applyAllAtChecked_isSome_iff_forall_validateAtChecked`。
+  `WspTileLoop.lean` 再把
   `Journal::undo` 的 tile 分支补上：Rust 是逐 trit `set_trit` 循环，Lean 侧
   `tileLoopPairs` 按行主序生成同一张 `(下标, 值)` 表，`tilePairs_eq_loop` 证明它与
   `tileIndices` 逐项一致，`setTileLoop_eq_setTileValues` / `fillTileLoop_eq_setTileValues`
