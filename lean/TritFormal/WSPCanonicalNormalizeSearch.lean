@@ -454,6 +454,25 @@ theorem normalizeNet_layerBranches_min_eq {n : Nat} {L : List Layer}
   rw [normalizeNet_layers L hstack]
   exact normalizeLayers_layerBranches_min_eq hlen (stackShaped_stateShaped L hstack)
 
+/-- **`normalize` 输出上的选中网骨架键 = 过滤搜索最小键**：由
+`zipper_chooseFirstMin_skeleton_min_filtered` 直接套归一化输出的形状与单位 scale。 -/
+theorem normalizeNet_zipper_chooseFirstMin_skeleton_min (L : List Layer)
+    (hstack : StackShaped L) (hL : 1 ≤ L.length) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      keyMin? ((stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)).map
+          (fun r => concatKeys ((r.2.1 ++ r.2.2).map layerKey)))
+        = some (concatKeys ((q.2.1 ++ q.2.2).map layerKey)) := by
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  exact zipper_chooseFirstMin_skeleton_min_filtered hlen hshape
+    (normalizeNet_layers_uniform L hstack)
+
 end NormalizeSearch
 end GaugeSearch
 end WSP

@@ -1376,6 +1376,19 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `zipper_chooseFirstMin_stateLayerPaths_state_eq` 闭合；`normalize` 前后最小键相同
 已被 `normalizeNet_single_layer_searchMin_ne` 否定，不再作为目标；选中 `Net` 的恢复已由
 状态路径 / zipper 模型补上。
+选中网自身的骨架键边界也已闭合：`candidateLayer_dims` /
+`candidateNextLayer_dims` 与 `candidateLayer_uniform` /
+`candidateNextLayer_uniform` 给单步维数/均匀 scale 不变，
+`zipper_statePaths_dims` / `zipper_statePaths_uniform` 归纳到任意状态路径；
+`netKey_lt_iff_skeleton_lt_of_dims_uniform` 证同维、同均匀 scale 下整网键序
+等价于骨架键序，`zipper_statePaths_netKey_lt_iff_skeleton` 落到 zipper 任意两条
+路径；`zipper_chooseFirstMin_skeleton_min_filtered` 用
+`keyMin?_map_eq_of_orderIso` 把 first-min 选中网的整网键最小性搬到骨架键，
+得到“选中网骨架键 = 过滤状态路径最小键”，
+`normalizeNet_zipper_chooseFirstMin_skeleton_min` 再落到真实 `normalizeNet`
+输出。该段为存在性/覆盖性结论，允许依赖 `Classical.choice`；仍未闭合的是候选
+两两不同性、Rust `choices_at_min_layer_key` 逐行过滤顺序对拍，以及
+`stats` / 预算截断在搜索层的建模。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
 但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；
 `statePathsFrom_keys` / `stateLayerPathsFrom_keys` 把状态路径投影回原键路径；

@@ -2116,6 +2116,19 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
   真实 `normalizeNet` 输出，均匀 scale 与形状由归一化定理自动提供；
   `normalizeNet_zipper_chooseFirstMin_filtered_fullNet` ★ 给出存在形式：过滤搜索
   选中的状态，其整网完整键就是全候选 zipper 的最小键；
+- `zipper_statePaths_dims` / `zipper_statePaths_uniform`：zipper 每条状态路径的
+  最终网与起始网逐位同维，并保持同一均匀 scale；`candidateLayer_dims` /
+  `candidateNextLayer_dims` 是两条单步不变量；
+- `netKey_lt_iff_skeleton_lt_of_dims_uniform`：同维、同均匀 scale 的两张形状合法
+  网，`netKey` 严格序等价于骨架键 `concatKeys (map layerKey)` 严格序；
+  `zipper_statePaths_netKey_lt_iff_skeleton` 把它落到 zipper 任意两条状态路径；
+- `zipper_chooseFirstMin_skeleton_min_filtered` ★：过滤 zipper 的 first-min 选中
+  状态，其骨架键就是过滤状态路径表的 `keyMin?`；证明用
+  `keyMin?_map_eq_of_orderIso` 把整网键上的最小性搬到骨架键，再用
+  `zipper_statePaths_fullKey` 把路径键换成整网键；
+- `normalizeNet_zipper_chooseFirstMin_skeleton_min` ★：直接落到真实
+  `normalizeNet` 输出，形状与单位 scale 由归一化桥自动提供；这条闭合了“选中网
+  自身的骨架键 = 过滤搜索最小键”的最后一个缺口；
 - `normalizeNet_single_layer_fullKey_ne` / `normalizeNet_single_layer_searchMin_ne`
   ★：负结果。`netKey` 包含 `scaleKeys`，`normalize` 把 scale 归一为 1；单层
   `1×1`、`s = [2]` 的原始整网键与归一化整网键不同，搜索最小键也不同。因此
@@ -2133,7 +2146,11 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 `statePathsFrom_zipperKept_eq_stateLayerPaths` 对齐，first-min 选中状态已由
 `zipper_chooseFirstMin_stateLayerPaths_state_eq` 接上；`normalize` 前后原始层栈的
 最小键相同已被 `normalizeNet_single_layer_searchMin_ne` 否定，不再作为目标。
-仍未闭合的是选中网自身的骨架键等于过滤搜索最小键——需要逐层块长/键分解唯一性。
+“选中网自身的骨架键 = 过滤搜索最小键”已由
+`normalizeNet_zipper_chooseFirstMin_skeleton_min` 闭合：同维、同均匀 scale 下
+`netKey` 与骨架键序等价，再用 `keyMin?_map_eq_of_orderIso` 搬运最小性。
+仍未闭合的是候选两两不同性、Rust `choices_at_min_layer_key` 的逐行过滤顺序
+对拍，以及 `stats` / 预算截断在搜索层的建模。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

@@ -1092,6 +1092,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：Rust `search`
   的真实分支顺序 / 原地改写顺序是否与 zipper 的 `List.range (candidateCount l)`
   完全一致尚未逐分支对拍，当前结论是“同序下选中同一张最小网”。
+  §6.5.30 后续补上选中网自身的骨架键：`candidateLayer_dims` /
+  `candidateNextLayer_dims` 给单步维数不变，`zipper_statePaths_dims` 归纳到
+  任意状态路径；`candidateLayer_uniform` / `candidateNextLayer_uniform` 给单步
+  均匀 scale 不变，`zipper_statePaths_uniform` 归纳到路径；于是
+  `netKey_lt_iff_skeleton_lt_of_dims_uniform` 证同维、同均匀 scale 下整网键序
+  等价于骨架键序，`zipper_statePaths_netKey_lt_iff_skeleton` 落到 zipper 任意
+  两条状态路径。`zipper_chooseFirstMin_skeleton_min_filtered` 用
+  `keyMin?_map_eq_of_orderIso` 把 first-min 选中网的整网键最小性搬到骨架键，
+  再用 `zipper_statePaths_fullKey` 把路径键换成整网键，得到“选中网骨架键 =
+  过滤状态路径最小键”；`normalizeNet_zipper_chooseFirstMin_skeleton_min` 直接
+  落到真实 `normalizeNet` 输出。该段证明为存在性/覆盖性结论，允许依赖
+  `Classical.choice`。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
