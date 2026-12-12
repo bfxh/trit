@@ -246,6 +246,11 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   证根节点的值恒等于 `evalExpr`（对任意代数、任意赋值、任意已有前缀），`compile_correct` 是
   从空表起步的特例。这条定理压的是「编译不改语义」，与 `IrCert.lean` 的「两套实现算得一样」
   互补。反证：把 `bin` 的根下标改成 `ra` ⇒ 主定理在 `nth?` 主元处证不出。
+- `lean/TritFormal/IrFold.lean` 在编译前先折常量：`fold alg` 自底向上把「孩子全为常量」的
+  节点折成常量，二元算子按传入代数取真值表（k3、l3、b3 不同表，不能共用一套）；`evalExpr_fold`
+  证折叠不改语义，`compile_fold_correct` 证折叠后再编译仍与原表达式同值。`enc` 与 `code` 互逆
+  把真值落回 `const` 的 `0/1/2` 编码。反证：把 `bin` 的两个孩子交换 ⇒ helper 引理全过，
+  主定理 `bin` 分支证不出。
 - 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
   `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
   把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
@@ -285,8 +290,9 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    落地——`lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表（`compileFrom`，
    根下标取绝对下标），`compileFrom_correct` 证根节点值恒等于 `evalExpr`；结构引理
    `run_length` / `run_append` / `getD_append_singleton` / `getD_append_of_lt` / `nth?_getD_eq` /
-   `getD_run_mono` / `compileFrom_bounds` 同文件。反证：`bin` 根下标改成 `ra` ⇒ 主定理证不出。
-   剩余：CSE / 常量折叠保语义。
+   `getD_run_mono` / `compileFrom_bounds` 同文件。第二刀 `IrFold.lean` 证常量折叠保语义
+   （`evalExpr_fold`、`compile_fold_correct`）。反证：`bin` 根下标改成 `ra` ⇒ 主定理证不出；
+   交换 `bin` 孩子 ⇒ 折叠主定理证不出。剩余：CSE 保语义。
 6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
    报告与门禁。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
