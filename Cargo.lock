@@ -2564,6 +2564,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "trit-gemm"
+version = "0.12.0"
+dependencies = [
+ "trit-dot",
+]
+
+[[package]]
 name = "trit-gpu"
 version = "0.12.0"
 dependencies = [
