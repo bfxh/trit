@@ -55,6 +55,13 @@ def compileFrom (base : Nat) : Expr → List Node × Nat
 /-- 从空表开始编译。 -/
 def compile (e : Expr) : List Node × Nat := compileFrom 0 e
 
+/-- 表达式树的节点数。 -/
+def exprSize : Expr → Nat
+  | .const _ => 1
+  | .var _ => 1
+  | .not a => exprSize a + 1
+  | .bin _ a b => exprSize a + exprSize b + 1
+
 /-- 求值一张表后长度正好是前缀长度加表长。 -/
 theorem run_length (alg : Alg) (assign : List Ternary) (nodes : List Node)
     (done : List Ternary) :
@@ -207,7 +214,27 @@ theorem compile_correct (alg : Alg) (e : Expr) (assign : List Ternary) :
       = evalExpr alg assign e := by
   simpa [compile] using compileFrom_correct alg e assign []
 
+/-- 编译一张表正好发射 `exprSize` 个节点（与基址无关）。 -/
+theorem compileFrom_length (e : Expr) (base : Nat) :
+    (compileFrom base e).1.length = exprSize e := by
+  induction e generalizing base with
+  | const v => rfl
+  | var i => rfl
+  | not a ih =>
+      simp only [compileFrom]
+      rw [List.length_append, ih base]
+      rfl
+  | bin op a b iha ihb =>
+      simp only [compileFrom]
+      rw [List.length_append, List.length_append, iha base, ihb (base + exprSize a)]
+      rfl
+
+/-- 从空表编译的表长就是表达式树的节点数。 -/
+theorem compile_length (e : Expr) : (compile e).1.length = exprSize e := by
+  simpa [compile] using compileFrom_length e 0
+
 end IrSemantics
+
 
 
 

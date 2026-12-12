@@ -255,8 +255,12 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   命中就复用已发射的节点，未命中才追加；`Sound` 不变量要求每个登记项的下标落在表内、读出的值
   等于该表达式的值，`memo_go` / `memo_subset_go` 保证编完的表达式一定登记、记忆表只增不减，
   `go_correct` 对表达式归纳（`bin` 分支用 `getD_run_mono` 把左子树的值带进右子树编译后的表），
-  `compileCse_correct` 从空表起步收口。反证：把 `bin` 的记忆键写成 `bin op b a`（孩子写反）
-  ⇒ `memo_go` 的 `bin` 分支证不出；语义上 `implies T F` 与 `implies F T` 会被并成同一个下标。
+  `compileCse_correct` 从空表起步收口；`exprSize` 数树节点，`compileFrom_length` 证逐节点展开
+  正好发 `exprSize` 个，`go_length_le` 证 `go` 最多为每个树节点发一个（命中不增长），
+  `compileCse_length_le` 收口成「CSE 表不比逐节点展开长」。反证：把 `bin` 的记忆键写成
+  `bin op b a`（孩子写反）⇒ `memo_go` 的 `bin` 分支证不出；语义上 `implies T F` 与 `implies F T`
+  会被并成同一个下标；`addNode` 改成一次追加两个节点 ⇒ `addNode_root` 的
+  `getD_append_singleton` 立刻失配，长度界也不再成立——「一次未命中只发一个节点」是前提。
 - 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
   `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
   把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
@@ -298,8 +302,8 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    `run_length` / `run_append` / `getD_append_singleton` / `getD_append_of_lt` / `nth?_getD_eq` /
    `getD_run_mono` / `compileFrom_bounds` 同文件。第二刀 `IrFold.lean` 证常量折叠保语义
    （`evalExpr_fold`、`compile_fold_correct`）；第三刀 `IrCse.lean` 证 CSE 保语义（`compileCse_correct`，
-   记忆表复用已发射节点）。反证：`bin` 根下标改成 `ra`、交换 `bin` 孩子、把 `bin` 记忆键写反，
-   三处各自让对应主定理证不出。M3.6 三刀齐。
+   记忆表复用已发射节点）与「表不更长」（`compileCse_length_le`）。反证：`bin` 根下标改成 `ra`、
+   交换 `bin` 孩子、把 `bin` 记忆键写反、一次追加两个节点，各自让对应定理证不出。M3.6 三刀齐。
 6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
    报告与门禁。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。

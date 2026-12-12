@@ -317,5 +317,82 @@ theorem compileCse_fold_correct (alg : Alg) (e : Expr) (assign : List Ternary) :
       = evalExpr alg assign e := by
   rw [compileCse_correct, evalExpr_fold]
 
+
+/-- `go` 最多为每个树节点发射一个节点：命中记忆表不增长。 -/
+theorem go_length_le (e : Expr) (st : St) :
+    (go e st).1.nodes.length ≤ st.nodes.length + exprSize e := by
+  induction e generalizing st with
+  | const v =>
+      simp only [go]
+      cases hv : lookup (.const v) st.memo with
+      | none =>
+          dsimp only
+          simp only [addNode, List.length_append, List.length_singleton, exprSize]
+          omega
+      | some i =>
+          dsimp only
+          simp only [exprSize]
+          omega
+  | var i =>
+      simp only [go]
+      cases hv : lookup (.var i) st.memo with
+      | none =>
+          dsimp only
+          simp only [addNode, List.length_append, List.length_singleton, exprSize]
+          omega
+      | some j =>
+          dsimp only
+          simp only [exprSize]
+          omega
+  | not a ih =>
+      simp only [go]
+      cases hgo : go a st with
+      | mk st1 ia =>
+          have ih1 : st1.nodes.length ≤ st.nodes.length + exprSize a := by
+            have h := ih st
+            rw [hgo] at h
+            exact h
+          cases hl : lookup (.not a) st1.memo with
+          | none =>
+              dsimp only
+              simp only [addNode, List.length_append, List.length_singleton, exprSize]
+              omega
+          | some i =>
+              dsimp only
+              simp only [exprSize]
+              omega
+  | bin op a b iha ihb =>
+      simp only [go]
+      cases hgo : go a st with
+      | mk st1 ia =>
+          have ih1 : st1.nodes.length ≤ st.nodes.length + exprSize a := by
+            have h := iha st
+            rw [hgo] at h
+            exact h
+          cases hgo2 : go b st1 with
+          | mk st2 ib =>
+              have ih2 : st2.nodes.length ≤ st1.nodes.length + exprSize b := by
+                have h := ihb st1
+                rw [hgo2] at h
+                exact h
+              cases hl : lookup (.bin op a b) st2.memo with
+              | none =>
+                  dsimp only
+                  simp only [addNode, List.length_append, List.length_singleton, exprSize]
+                  omega
+              | some i =>
+                  dsimp only
+                  simp only [exprSize]
+                  omega
+
+/-- CSE 后的表不比逐节点展开的表长：复用只减不增。 -/
+theorem compileCse_length_le (e : Expr) :
+    (compileCse e).1.length ≤ (compile e).1.length := by
+  have h : (compileCse e).1.length ≤ exprSize e := by
+    have h' := go_length_le e emptySt
+    simpa only [compileCse, emptySt, List.length_nil, Nat.zero_add] using h'
+  rw [compile_length]
+  exact h
+
 end IrCse
 
