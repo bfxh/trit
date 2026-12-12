@@ -9,12 +9,11 @@
 //! - 乘法数不是 0：位并行只是把「64 个 MAC」折成 4 条 AND + 4 条 POPC，
 //!   逐字算是 `k/64` 轮，所以理论加速上限是 64×（不是无穷大）。
 //!
-//! 与既有件的关系：`trit-dot` 给单条点积的位并行与 `popcnt` 派发，`trit-gpu`
-//! 给 WGSL 内核的真机对照，本 crate 只补 **CPU 侧的稠密 GEMM 形状**——行并行、
-//! 逐行缓存 A 的导轨、B 按列打包顺序扫，避免每条点积重新解包。
+//! 与既有件的关系：`trit-dot` 给单条点积的位并行与 `popcnt` 派发，`trit-gpu` 给 WGSL 内核的真机对照；
+//! 本 crate 只补 **CPU 侧的稠密 GEMM 形状**——行并行、逐行缓存 A 的导轨、B 按列打包顺序扫。
 //!
-//! 边界：只做 `C = A·B` 的整数结果，不做量化、不做 `f32` 累加、不做转置融合；
-//! 不做分块搜索（`k/n` 的块大小是常量，实测见 README 与 `bench` 输出）。
+//! 边界：只做 `C = A·B` 的整数结果，不做量化、不做 `f32` 累加、不做转置融合，也不搜块大小；
+//! `f32` 只出现在 `report` 的对照读数里，不是一条可调用的乘积路径。
 //!
 //! ```text
 //! cargo run --release -p trit-gemm -- bench 512
@@ -25,6 +24,7 @@
 
 pub mod kernel;
 pub mod pack;
+pub mod report;
 
 pub use kernel::{auto_threads, gemm, gemm_naive, gemm_packed, gemm_packed_threads};
 pub use pack::{GemmError, PackedMatrix, pack_cols, pack_rows};
