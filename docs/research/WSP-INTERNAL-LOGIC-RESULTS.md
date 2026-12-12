@@ -1342,6 +1342,16 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 每步层数减一，因此 `n > 1` 的递归与 Rust `search(layer+1)` 对齐，不会再重复
 处理已完成层。仍未闭合的是 `normalize` 前后最小键相同、以及从键路径恢复选中
 `Net`；后者需要状态路径模型或 argmin 选择模型。
+`WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
+但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；
+`statePathsFrom_keys` / `stateLayerPathsFrom_keys` 把状态路径投影回原键路径；
+`chooseMinState?` 按 `concatKeys` 选最小状态（相等保留最后一个），
+`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，
+`_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
+路径的最小整键接到全状态路径。边界：叶子状态仍是 `layerBranches` 的剩余后缀，
+尚未累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型。主定理公理面为
+`[propext, Quot.sound]`，`chooseMinState?_key` / `_mem` 只带 `[propext]`，均无
+`Classical.choice`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
 仍不在模型内。

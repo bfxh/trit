@@ -1042,6 +1042,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layerBranches_child_length` 证每步层数减一，`n > 1` 的递归与 Rust
   `search(layer+1)` 对齐，不再重复处理已完成层；仍未闭合的是 normalize 前后
   最小键相同与从键路径恢复选中 `Net`。
+  `WSPCanonicalStatePath` 先补通用状态路径：`statePathsFrom` 与 `pathsFrom` 同构，
+  叶子带回最终状态，`stateLayerPathsFrom` 只走 `minBranches`；两条 `_keys` 定理把
+  状态路径投影回原键路径；`chooseMinState?` 按 `concatKeys` 选最小状态（相等保留
+  最后一个），`chooseMinState?_key` 证整键等于 `keyMin?`，`_mem` 证状态来自原表，
+  `_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
+  路径的最小整键接到全状态路径。边界：叶子状态仍是剩余后缀，完整 `Net` 恢复还需
+  zipper/前缀累积模型。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

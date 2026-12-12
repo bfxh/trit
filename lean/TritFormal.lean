@@ -45,6 +45,7 @@ import TritFormal.WSPGaugeRuleSafe
 import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPCanonicalNormalizeSearch
+import TritFormal.WSPCanonicalStatePath
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
@@ -356,6 +357,16 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 等于全路径的 `keyMin?`——Rust `search` 返回的 best 值就是全枚举最小键。
 `KeyLt.trichotomy_total` 提供无长度前提的三分。
 主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+`TritFormal.WSPCanonicalStatePath` 再补“带状态”的路径：`statePathsFrom` 与
+`pathsFrom` 同构，但叶子带回最终状态；`stateLayerPathsFrom` 只走 `minBranches`；
+`statePathsFrom_keys` / `stateLayerPathsFrom_keys` 投影回原键路径。
+`chooseMinState?` 按 `concatKeys` 选最小状态（相等保留最后一个），
+`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，
+`_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
+路径的最小整键接到全状态路径。边界：叶子状态仍是 `layerBranches` 的剩余后缀，
+完整 `Net` 恢复还需 zipper/前缀累积模型；主定理公理面为
+`[propext, Quot.sound]`，`chooseMinState?_key` / `_mem` 只带 `[propext]`。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证
