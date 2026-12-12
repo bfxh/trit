@@ -1906,6 +1906,29 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 逐 pass 的换位序列本身；逐步对拍仍未做。主定理均为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
+### 6.5.26 Rust 冒泡循环与有限证书：`WSPGaugeBubbleRust`（2026-12-12）
+
+§6.5.25 用 `permSwapsAux` 实现同一个最终排列，Rust 真实循环的逐 pass 序列仍未
+逐步对拍。§6.5.26 把该循环逐字建模，并给出机器可检查的有限证书：
+
+- `rustStep`：比较 `keys[order[j]]` 与 `keys[order[j+1]]`，严格逆序时交换
+  `order[j] / order[j+1]`；
+- `rustPass` / `rustBubbleOrder`：内层 `j ∈ [0, rows-1-pass)`，外层
+  `pass ∈ [0, rows)`，初始 `order = [0, ..., rows-1]`；
+- `rustBubbleKeys`：按最终 `order` 取回行键表；
+- `rustStep_perm` / `rustPass_perm` / `rustBubbleOrder_perm` /
+  `rustBubbleKeys_perm`：整条循环只是重排，不丢行、不重复；
+- `sortExec` / `sortExec_eq_sort`：给抽象冒泡加显式燃料，使内核 `decide`
+  可以展开；`sortExec_eq_sort` 证明它与良基版 `sort` 在 `l.length` 上一致；
+- `rustBubbleKeys_eq_sortKeysExec_small` ★：在长度 ≤ 4、字母表
+  `{[], [-1], [0], [1]}` 的全部 341 个行键表上，内核 `decide` 证明
+  Rust 循环结果 = 抽象冒泡结果，只依赖 `[propext]`；
+- `rustBubbleKeys_eq_sortKeys_of_mem_small`：从有限证书取出逐表结论。
+
+边界：这是**有限证书**，不是逐 pass 的全域证明；它把 Rust 循环与抽象冒泡在
+小规模上钉死，为后续全域归纳提供可复算锚点。Rust 真实换位序列与 Lean 排列的
+逐步对拍仍未做。
+
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
 `WSPGaugeNeg` 新增第三条结构规则：把第 `k` 层第 `i` 个输出单元整行取反

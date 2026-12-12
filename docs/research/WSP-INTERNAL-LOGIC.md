@@ -921,9 +921,15 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `sortKeys_sorted`；层上 `keyedRows` 把行键与行号配对，`bubbleOrder` 是
   冒泡产生的行号排列，`bubbleSortLayer` 按该排列重排整行，`rowKeys_applySwaps`
   证行键表与整行换位交换，`bubbleSortLayer_sorted` 给出 `SortedRowKeys`，
-  `bubbleSortLayer_eq_sortLayer` 再由唯一性落到 `sortLayer`。仍未闭合的是
-  Rust 逐 pass 换位序列与 Lean 排列的**逐步**对拍（最终结果同为
-  `sortLayer`）。`Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：`Safe` 允许
+  `bubbleSortLayer_eq_sortLayer` 再由唯一性落到 `sortLayer`。Rust 真实循环也
+  已逐字建模（`WSPGaugeBubbleRust`）：`rustStep` / `rustPass` /
+  `rustBubbleOrder` 直接带 `keys` 与 `order` 数组，`rustBubbleKeys_perm` 证
+  它只是重排；`sortExec_eq_sort` 给抽象冒泡加显式燃料使内核可展开，
+  `rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
+  `{[], [-1], [0], [1]}` 的全部 341 个行键表上由 `decide` 证
+  Rust 循环结果 = 抽象冒泡结果（仅 `[propext]`）。仍未闭合的是 Rust 逐 pass
+  换位序列与 Lean 排列的**全域逐步**对拍；有限证书已把这条缺口在小规模上钉死。
+  `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：`Safe` 允许
   相邻层只有 1 列（`SwapAdjacent` 的 `∀ row ∈ L1.w, row.length = act.length`
   在长度 1 时成立），而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；要接上
   需加强 `Safe` 的列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，
