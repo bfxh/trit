@@ -752,6 +752,23 @@ def layerNormalizeSwaps (l : Layer) : List Nat :=
 def layerNormalizeTarget (l : Layer) : Layer :=
   sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))
 
+/-- 把排序唯一性接到真实单层 normalize：置 1 + 取反后的层，任意把它排成
+`SortedRowKeys` 的整行换位序列，结果都等于 `layerNormalizeTarget`。这覆盖
+Rust `normalize_rules` 的冒泡换位结果。 -/
+theorem layerNormalize_swaps_eq_target (l : Layer) (sw : List Nat)
+    (h : LayerShaped l)
+    (hsorted : SortedRowKeys
+      (((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l))).applySwaps sw)) :
+    (((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l))).applySwaps sw) =
+      layerNormalizeTarget l := by
+  unfold layerNormalizeTarget
+  apply applySwaps_eq_sortLayer_of_sorted
+  · exact applyNegs_shaped (negateRows (unitScaleLayer l)) (unitScaleLayer l)
+      (unitScaleLayer_shaped l h)
+  · exact applyNegs_uniform (unitScaleLayer l)
+      (negateRows (unitScaleLayer l)) (unitScaleLayer_uniform l)
+  · exact hsorted
+
 /-- 一层 normalize 对下一层的列动作。 -/
 def layerNormalizeNext (l L1 : Layer) : Layer :=
   (L1.applyColNegs (negateRows (unitScaleLayer l))).applyColSwaps
