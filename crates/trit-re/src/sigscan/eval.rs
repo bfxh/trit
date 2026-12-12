@@ -203,7 +203,7 @@ fn for_of(
         ForBound::All => {
             if satisfied == total {
                 Ternary::True
-            } else if abstained > 0 {
+            } else if satisfied + abstained == total {
                 Ternary::Unknown
             } else {
                 Ternary::False
