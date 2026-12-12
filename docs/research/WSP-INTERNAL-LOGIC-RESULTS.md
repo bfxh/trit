@@ -986,8 +986,12 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 `candidateSigns_rowIndex` 证编号落在该行与该符号上。`exists_candidate_rowKey` /
 `firstRowKey_mem_rowKeys` 证两张表互相包含，`firstRowMinKey_eq_rowMinKey` 由
 `KeyLt.trichotomy` 得最小值相同；`rowAllowed` 用行表最小值定义 allowed 表，
-`rowAllowed_iff_firstRowMin` 接到 `FirstRowMin`。主定理仍只有
-`[propext, Quot.sound]`，无 `Classical.choice`。
+`rowAllowed_iff_firstRowMin` 接到 `FirstRowMin`。后续补下标算术：
+`rowKeys_getElem?` 证行键表在 `r * 2 + sign` 位置恰是 `rowKey l r s`，
+`rowAllowedTable` 是 Rust `allowed` 的行表版本，`rowAllowedTable_getElem?` 证
+该表在下标处取值正是 `rowAllowedAt`，`rowAllowed_eq_table_lookup` 最终把
+`rowAllowed l i` 对到 `allowed[perm[0] * 2 + usize::from(signs[0])]`。
+主定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeInlineScan` 补上 Rust 字面的一遍循环：`scanChoicesAllowed` 先查
 `allowed`，false 直接跳过，true 再走 best/kept 分支；`scanChoicesAllowed_eq_filter`

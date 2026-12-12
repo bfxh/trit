@@ -13,11 +13,14 @@ Rust `choices_at_min_layer_key` 并不枚举全部候选的首行键求 `best_ro
 - `firstRowKey_mem_rowKeys`：每个候选首行键都出现在行键表里；
 - `firstRowMinKey_eq_rowMinKey`：两张表的最小值相同；
 - `rowAllowed` / `rowAllowed_iff_firstRowMin`：用行表最小值定义的 allowed 表
-  与 `FirstRowMin` 等价。
+  与 `FirstRowMin` 等价；
+- `rowKeys_getElem?`：行键表在 `r * 2 + sign` 位置恰好是 `rowKey l r s`；
+- `rowAllowedTable` / `rowAllowedTable_getElem?` / `rowAllowed_eq_table_lookup`：
+  `rowAllowed l i` 等于 Rust `allowed[perm[0] * 2 + usize::from(signs[0])]`
+  的查表结果，逐分支对拍首行预筛。
 
 边界：`rowKeys` 仍是 Lean 的 `List`，没有建模 Rust 的只读切片/迭代器代价；
-`rowAllowed` 仍按候选编号查 `firstRowKey`，没有把 `perm[0] * 2 + sign[0]` 的
-索引算术单独建模。`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。
+`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。
 主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
@@ -95,6 +98,73 @@ theorem firstRowKey_mem_rowKeys {l : Layer} {i : Nat}
   · right
     rw [List.getD_eq_getElem?_getD] at hsign
     simp [firstRowKey, rowKey, candidateFirstRow, hsign]
+
+/-- 行表前缀版本：只用前 `n` 行的 `2n` 个带符号行键。 -/
+def rowKeysUpTo (l : Layer) (n : Nat) : List (List Int) :=
+  (List.range n).flatMap (fun r => [rowKey l r false, rowKey l r true])
+
+theorem rowKeys_eq_rowKeysUpTo (l : Layer) : rowKeys l = rowKeysUpTo l l.rows := rfl
+
+theorem rowKeysUpTo_succ (l : Layer) (n : Nat) :
+    rowKeysUpTo l (n + 1) =
+      rowKeysUpTo l n ++ [rowKey l n false, rowKey l n true] := by
+  unfold rowKeysUpTo
+  rw [List.range_succ, List.flatMap_append]
+  simp
+
+theorem sum_map_const (n c : Nat) :
+    (List.map (fun _ => c) (List.range n)).sum = c * n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [List.range_succ, List.map_append]
+      simp [ih, Nat.mul_succ]
+
+theorem length_rowKeysUpTo (l : Layer) (n : Nat) :
+    (rowKeysUpTo l n).length = 2 * n := by
+  unfold rowKeysUpTo
+  rw [List.length_flatMap]
+  simp [sum_map_const]
+
+/-- Rust 行表下标：`row * 2 + usize::from(sign)`。 -/
+def rowTableIndex (s : Bool) : Nat := if s then 1 else 0
+
+theorem rowKeysUpTo_getElem? (l : Layer) {r n : Nat} (hr : r < n) (s : Bool) :
+    (rowKeysUpTo l n)[r * 2 + rowTableIndex s]? = some (rowKey l r s) := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+      rw [rowKeysUpTo_succ]
+      by_cases hrn : r < n
+      · have hidx : r * 2 + rowTableIndex s < (rowKeysUpTo l n).length := by
+          rw [length_rowKeysUpTo]
+          cases s <;> simp [rowTableIndex] <;> omega
+        rw [List.getElem?_append_left hidx]
+        exact ih hrn
+      · have hre : r = n := by omega
+        subst r
+        rw [List.getElem?_append_right (by
+          rw [length_rowKeysUpTo]
+          omega)]
+        have hsub : n * 2 + rowTableIndex s - (rowKeysUpTo l n).length = rowTableIndex s := by
+          rw [length_rowKeysUpTo]
+          omega
+        rw [hsub]
+        cases s <;> simp [rowTableIndex]
+
+/-- **行表按下标取值**：第 `r` 行、符号 `s` 的行键恰在 `r * 2 + sign` 位置，
+    与 Rust `row_keys[perm[0] * 2 + usize::from(signs[0])]` 的数组下标一致。 -/
+theorem rowKeys_getElem? (l : Layer) {r : Nat} (hr : r < l.rows) (s : Bool) :
+    (rowKeys l)[r * 2 + rowTableIndex s]? = some (rowKey l r s) := by
+  rw [rowKeys_eq_rowKeysUpTo]
+  exact rowKeysUpTo_getElem? l hr s
+
+/-- 候选首行键就是 `perm[0]` 行、`signs[0]` 符号的行键。 -/
+theorem firstRowKey_eq_rowKey (l : Layer) (i : Nat) :
+    firstRowKey l i =
+      rowKey l ((candidatePerm l.rows i).getD 0 0)
+        ((candidateSigns l.rows i).getD 0 false) := by
+  simp [firstRowKey, rowKey, candidateFirstRow]
 
 def rowMask (s : Bool) : Nat := if s then 1 else 0
 
@@ -257,6 +327,52 @@ theorem rowAllowed_iff_firstRowMin {l : Layer} {i : Nat}
     rowAllowed l i = true ↔ FirstRowMin l i := by
   rw [rowAllowed_eq_firstRowAllowed hrows hw hrow]
   exact firstRowAllowed_iff_firstRowMin hrows hw hrow
+
+/-- 行表版 allowed 的单个表项：行 `r`、符号 `s` 的行键是否达到 `best_row`。 -/
+def rowAllowedAt (l : Layer) (r : Nat) (s : Bool) : Bool :=
+  match rowMinKey l with
+  | none => false
+  | some m => decide (rowKey l r s = m)
+
+theorem rowAllowed_eq_rowAllowedAt (l : Layer) {i : Nat}
+    (hi : i < candidateCount l) :
+    rowAllowed l i = rowAllowedAt l ((candidatePerm l.rows i).getD 0 0)
+      ((candidateSigns l.rows i).getD 0 false) := by
+  unfold rowAllowed rowAllowedAt
+  rw [ite_eq_left hi]
+  rw [firstRowKey_eq_rowKey]
+
+/-- Rust 的 `allowed` 表：`row_keys` 逐项与 `best_row` 比较。 -/
+def rowAllowedTable (l : Layer) : List Bool :=
+  match rowMinKey l with
+  | none => []
+  | some m => (rowKeys l).map (fun k => decide (k = m))
+
+theorem rowAllowedTable_getElem? (l : Layer) {r : Nat} (hrows : 0 < l.rows)
+    (hr : r < l.rows) (s : Bool) :
+    (rowAllowedTable l)[r * 2 + rowTableIndex s]? = some (rowAllowedAt l r s) := by
+  unfold rowAllowedTable rowAllowedAt
+  cases h : rowMinKey l with
+  | none =>
+      obtain ⟨m, hm⟩ := rowMinKey_exists l hrows
+      rw [h] at hm
+      simp at hm
+  | some m =>
+      rw [List.getElem?_map, rowKeys_getElem? l hr s]
+      rfl
+
+/-- **首行预筛的逐分支对拍**：`rowAllowed l i` 等于 Rust
+    `allowed[perm[0] * 2 + usize::from(signs[0])]` 的查表结果。 -/
+theorem rowAllowed_eq_table_lookup (l : Layer) {i : Nat}
+    (hrows : 0 < l.rows) (hi : i < candidateCount l) :
+    rowAllowed l i =
+      ((rowAllowedTable l)[
+        (candidatePerm l.rows i).getD 0 0 * 2 +
+          rowTableIndex ((candidateSigns l.rows i).getD 0 false)]?).getD false := by
+  rw [rowAllowedTable_getElem? l hrows
+    (candidatePerm_lt (by simpa [candidateCount] using hi) hrows)
+    ((candidateSigns l.rows i).getD 0 false)]
+  simp [rowAllowed_eq_rowAllowedAt l hi]
 
 end GaugeRowTable
 end WSP
