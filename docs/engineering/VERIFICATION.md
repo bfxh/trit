@@ -94,8 +94,10 @@ artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也
 跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
 `verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
 会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。
-Kani job 自 M4.3 起写进 `.github/required-checks.txt`，并由
-`python scripts/gitflow.py branch protect --apply` 同步到 GitHub 分支保护。
+Kani job 在 M4.3 已尝试提升为 required，但 `python scripts/gitflow.py branch protect --apply`
+拒推：当时 12 个开着的旧 PR（#1284–#1294、#1198）的 head 没有 `kani.yml`，设成必需会把
+它们永久卡在「等一个不会上报的检查」。因此清单先维持 23 条；等这些 PR 清空或逐个
+`gitflow pr sync` 带来 workflow 后，再加 `Kani proofs (trit-core)` 并 apply。
 
 `.github/workflows/proptest.yml`：ubuntu-latest 跑
 `scripts/verify.py --engine proptest --report proptest-report.json`，三条记录分别对应
@@ -342,7 +344,8 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
    `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
    M4.3 已接 proptest：`crates/trit-core/tests/proptest_algebra.rs` 三个模块各六条定律，
-   `--engine proptest` 按模块写三条记录；Kani job 同步进 required 清单。Creusot 只做评估、
+   `--engine proptest` 按模块写三条记录；Kani required 的登记因 12 个旧 PR 没有
+   `kani.yml` 被 `branch protect --apply` 拒推，待队列清空后再加。Creusot 只做评估、
    不进必跑。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
