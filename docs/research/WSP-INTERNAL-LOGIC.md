@@ -924,11 +924,16 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `bubbleSortLayer_eq_sortLayer` 再由唯一性落到 `sortLayer`。Rust 真实循环也
   已逐字建模（`WSPGaugeBubbleRust`）：`rustStep` / `rustPass` /
   `rustBubbleOrder` 直接带 `keys` 与 `order` 数组，`rustBubbleKeys_perm` 证
-  它只是重排；`sortExec_eq_sort` 给抽象冒泡加显式燃料使内核可展开，
-  `rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
-  `{[], [-1], [0], [1]}` 的全部 341 个行键表上由 `decide` 证
-  Rust 循环结果 = 抽象冒泡结果（仅 `[propext]`）。仍未闭合的是 Rust 逐 pass
-  换位序列与 Lean 排列的**全域逐步**对拍；有限证书已把这条缺口在小规模上钉死。
+  它只是重排；`rustScan` 把内层展开成携带较大者的扫描，`rustScan_map` 与
+  `rustPass_zero_eq_pass_of_nonempty` 证单个 pass 的键序列正好是 `Bubble.pass`；
+  `rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 把已排好的后缀
+  固定，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 =
+  `Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出
+  `rustBubbleKeys keys = sortKeys keys`。`sortExec_eq_sort` 仍给内核
+  `decide` 提供显式燃料，`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、
+  字母表 `{[], [-1], [0], [1]}` 的全部 341 个行键表上保留独立有限证书。
+  逐 step / pass 的键序列与最终键表已全域对齐；尚未逐项比较最终 `order`
+  数组与 `permSwapsAux` 的换位串。
   `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：`Safe` 允许
   相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
   `Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 把边界显式补上：

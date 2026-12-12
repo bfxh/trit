@@ -351,7 +351,8 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleCheck | `safeChecked_safe` ★ / `safeChecked_forward_eq` / `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` | **与 Rust `check` 行列边界对齐的加强版 Safe**：`SafeChecked` 在 `Safe` 之外补 `SwapAdjacent` 的 `2 ≤ L0.rows` / `2 ≤ L1.cols`、`SwapAdjacentRow` 的 `row + 1 < L0.rows` / `row + 2 ≤ L1.cols`、`NegateRow` 的 `row < L1.cols`、`SetScale` 的层存在与 `row < L0.rows`；`safeChecked_safe` 证它仍推出原 `Safe`，`safeChecked_forward_eq` 得前向逐位不变；`1×1` 层栈上的两对正/负例机器复现原缺口 | Rust `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`；`Patch` 事务执行、f32 有限性未建模，候选规则序列尚未切换 |
-| WSPGaugeRowSort | `sortLayer_sorted` ★ / `sortLayer_eq_applySwaps` ★ / `structuralRulesFor_target_sorted` ★ / `normalizeRulesStateful_forward_eq` ★ | **行键字典序 + 具体排序排列 + 状态依赖多层规则表**：`RowKeyLe` / `rowKeyLeBool` 把 `row_key` 的字典序做成 choice-free 比较器（`rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`）；`rowOrder` 用 `List.mergeSort` 排列 `range rows`，`sortLayer` 同步重排 `w` / `b` / `s`，`sortLayer_sorted` 证 `SortedRowKeys`；`sortSwaps` / `sortLayer_eq_applySwaps` 把排列实现成具体相邻换位序列；`normalizeRuleListStateful_layers` 证状态依赖规则表执行后的层表精确等于语义 `normalizeLayersStateful`，`normalizeRuleListStateful_safeL` 证整体安全，`normalizeRulesStateful_forward_eq` 证整网前向不变 | 对应 Rust `normalize_rules` 的行键排序、状态依赖 `swaps`、`normalize_rule` 的 `Seq` 折叠与 `normalize_sorts_hidden_rows_and_flips_first_nonzero`；`applySwaps_eq_sortLayer_of_sorted` 已证任意有序整行换位结果等于 `sortLayer`，只剩逐 pass 序列未逐步对拍 |
+| WSPGaugeBubbleRust | `rustBubbleKeys_eq_sortKeys` ★ / `rustPass_zero_eq_pass_of_nonempty` ★ / `rustBubbleFrom_map` ★ / `rustScan_map` | **Rust 冒泡循环逐 pass 全域对拍**：`rustScan` 把内层展开成携带较大者的扫描，`rustPass_zero_eq_pass_of_nonempty` 证单个 pass 的键序列 = `Bubble.pass`；`rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 固定已排好的后缀，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 = `Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出 `rustBubbleKeys keys = sortKeys keys`；`rustPass` 上界改写成语义等价的 `order.length - 1 - pass` 以便尾部归纳 | Rust `normalize_rules` 的冒泡循环；有限证书 `rustBubbleKeys_eq_sortKeysExec_small` 保留为独立 `decide` 锚点；尚未逐项比较最终 `order` 数组与 `permSwapsAux` 换位串 |
+| WSPGaugeRowSort | `sortLayer_sorted` ★ / `sortLayer_eq_applySwaps` ★ / `structuralRulesFor_target_sorted` ★ / `normalizeRulesStateful_forward_eq` ★ | **行键字典序 + 具体排序排列 + 状态依赖多层规则表**：`RowKeyLe` / `rowKeyLeBool` 把 `row_key` 的字典序做成 choice-free 比较器（`rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`）；`rowOrder` 用 `List.mergeSort` 排列 `range rows`，`sortLayer` 同步重排 `w` / `b` / `s`，`sortLayer_sorted` 证 `SortedRowKeys`；`sortSwaps` / `sortLayer_eq_applySwaps` 把排列实现成具体相邻换位序列；`normalizeRuleListStateful_layers` 证状态依赖规则表执行后的层表精确等于语义 `normalizeLayersStateful`，`normalizeRuleListStateful_safeL` 证整体安全，`normalizeRulesStateful_forward_eq` 证整网前向不变 | 对应 Rust `normalize_rules` 的行键排序、状态依赖 `swaps`、`normalize_rule` 的 `Seq` 折叠与 `normalize_sorts_hidden_rows_and_flips_first_nonzero`；`applySwaps_eq_sortLayer_of_sorted` 已证任意有序整行换位结果等于 `sortLayer`，逐 pass 序列见 `WSPGaugeBubbleRust` |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
 | WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `layerwise_argmin_is_global_min` / `exists_global_minimum` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 五条 `*_keyShape`（含 `Layer.swapColsAtAdj_keyShape`）证行/列换位与取反保住行长之和与偏置长度，等长前提不再是假设；`KeyLt.trichotomy_total` 给无长度前提的三分，取最小不再要求所有整键等长；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链；`ChoicesOf` / `LayerwiseArgmin` 把任意完整路径与逐层 argmin 分开，`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意 `ChoicesOf` 路径严格击败，`exists_layerwise_argmin` / `exists_global_minimum` 证前提对任意非空等长层栈可构造；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
@@ -1906,10 +1907,11 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 逐 pass 的换位序列本身；逐步对拍仍未做。主定理均为
 `[propext, Quot.sound]`，无 `Classical.choice`。
 
-### 6.5.26 Rust 冒泡循环与有限证书：`WSPGaugeBubbleRust`（2026-12-12）
+### 6.5.26 Rust 冒泡循环：逐 pass 全域对拍与有限证书：`WSPGaugeBubbleRust`（2026-12-12）
 
 §6.5.25 用 `permSwapsAux` 实现同一个最终排列，Rust 真实循环的逐 pass 序列仍未
-逐步对拍。§6.5.26 把该循环逐字建模，并给出机器可检查的有限证书：
+逐步对拍。§6.5.26 把该循环逐字建模，先给出机器可检查的有限证书，再把单 pass
+模拟与外层分解做成全域证明：
 
 - `rustStep`：比较 `keys[order[j]]` 与 `keys[order[j+1]]`，严格逆序时交换
   `order[j] / order[j+1]`；
@@ -1918,6 +1920,16 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `rustBubbleKeys`：按最终 `order` 取回行键表；
 - `rustStep_perm` / `rustPass_perm` / `rustBubbleOrder_perm` /
   `rustBubbleKeys_perm`：整条循环只是重排，不丢行、不重复；
+- `rustScan` / `rustScan_map`：把内层循环展开成“携带当前较大者向右扫描”的
+  递归版，并证明它的键序列正好是 `Bubble.passAux`；
+- `rustPass_zero_eq_pass_of_nonempty` ★：任意非空 `order` 上，
+  `rustPass keys order 0` 的键序列 = `Bubble.pass rowKeyLeBool (order 的键序列)`；
+- `rustPass_append_suffix_pass` / `foldl_rustPass_append_shift`：外层已排好的
+  后缀在后续 pass 中保持不动，剩余 pass 只作用于前缀；
+- `rustBubbleFrom_map` ★：对任意初始 `order`，整个外层折叠的键序列 =
+  `Bubble.sort` 对该键序列的排序；
+- `rustBubbleKeys_eq_sortKeys` ★★：`rustBubbleKeys keys = sortKeys keys`，对任意
+  长度、任意行键表成立；
 - `sortExec` / `sortExec_eq_sort`：给抽象冒泡加显式燃料，使内核 `decide`
   可以展开；`sortExec_eq_sort` 证明它与良基版 `sort` 在 `l.length` 上一致；
 - `rustBubbleKeys_eq_sortKeysExec_small` ★：在长度 ≤ 4、字母表
@@ -1925,9 +1937,13 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
   Rust 循环结果 = 抽象冒泡结果，只依赖 `[propext]`；
 - `rustBubbleKeys_eq_sortKeys_of_mem_small`：从有限证书取出逐表结论。
 
-边界：这是**有限证书**，不是逐 pass 的全域证明；它把 Rust 循环与抽象冒泡在
-小规模上钉死，为后续全域归纳提供可复算锚点。Rust 真实换位序列与 Lean 排列的
-逐步对拍仍未做。
+边界：全域证明把 `rustPass` 的内层上界写成 `order.length - 1 - pass`；循环
+每一步都保持 `order.length = keys.length`，所以它与 Rust 源码的
+`rows - 1 - pass` 等价，且让前缀归纳直接落到尾部。有限证书保留为独立的
+`decide` 锚点，不再承担“唯一证据”。全域主定理公理面
+`[propext, Quot.sound]`，无 `Classical.choice`。尚未逐项比较
+`rustBubbleOrder` 的最终 `order` 数组与 `permSwapsAux` 产生的换位串；已闭合的是
+逐 step / pass 的键序列与最终键表。
 
 ### 6.5.27 与 Rust `check` 对齐的加强版 Safe：`WSPGaugeRuleCheck`（2026-12-12）
 

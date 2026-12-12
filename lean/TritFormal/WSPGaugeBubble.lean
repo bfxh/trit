@@ -79,6 +79,33 @@ def pass {α : Type} (le : α → α → Bool) : List α → List α
       let r := goSplit le x xs
       r.1 ++ [r.2]
 
+/-- 一轮冒泡的“携带当前最大值”递归版：输出较小者，把较大者继续向右带。 -/
+def passAux {α : Type} (le : α → α → Bool) : α → List α → List α
+  | c, [] => [c]
+  | c, x :: xs =>
+      if Lt le x c then
+        x :: passAux le c xs
+      else
+        c :: passAux le x xs
+
+/-- `passAux` 与 `goSplit` 的展开式一致。 -/
+theorem passAux_eq_goSplit {α : Type} (le : α → α → Bool) (c : α) (xs : List α) :
+    passAux le c xs = (goSplit le c xs).1 ++ [(goSplit le c xs).2] := by
+  induction xs generalizing c with
+  | nil => simp [passAux, goSplit]
+  | cons x xs ih =>
+      rw [passAux, goSplit_cons]
+      by_cases h : Lt le x c = true
+      · simp [h, ih c]
+      · have hf : Lt le x c = false := by simpa using h
+        simp [hf, ih x]
+
+/-- 非空列表上的一轮冒泡等于 `passAux`。 -/
+theorem pass_eq_passAux {α : Type} (le : α → α → Bool) (x : α) (xs : List α) :
+    pass le (x :: xs) = passAux le x xs := by
+  unfold pass
+  rw [passAux_eq_goSplit]
+
 theorem goSplit_length {α : Type} (le : α → α → Bool) (c : α) (xs : List α) :
     (goSplit le c xs).1.length + 1 = (c :: xs).length := by
   induction xs generalizing c with

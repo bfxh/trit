@@ -1220,11 +1220,16 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 `bubbleSortLayer_eq_sortLayer` 再由唯一性落到 `sortLayer`。Rust 真实循环也已
 逐字建模（`WSPGaugeBubbleRust`）：`rustStep` / `rustPass` / `rustBubbleOrder`
 直接带 `keys` 与 `order` 数组，`rustBubbleKeys_perm` 证它只是重排；
-`sortExec_eq_sort` 给抽象冒泡加显式燃料使内核可展开，
-`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
-`{[], [-1], [0], [1]}` 的全部 341 个行键表上由 `decide` 证
-Rust 循环结果 = 抽象冒泡结果（仅 `[propext]`）。仍未闭合的是 Rust 逐 pass
-换位序列与 Lean 排列的**全域逐步**对拍；有限证书已把这条缺口在小规模上钉死。
+`rustScan` 把内层展开成携带较大者的扫描，`rustScan_map` 与
+`rustPass_zero_eq_pass_of_nonempty` 证单个 pass 的键序列正好是 `Bubble.pass`；
+`rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 固定已排好的
+后缀，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 =
+`Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出
+`rustBubbleKeys keys = sortKeys keys`。`sortExec_eq_sort` 仍给内核 `decide`
+提供显式燃料，`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
+`{[], [-1], [0], [1]}` 的全部 341 个行键表上保留独立有限证书。
+逐 step / pass 的键序列与最终键表已全域对齐；尚未逐项比较最终 `order`
+数组与 `permSwapsAux` 的换位串。
 `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：
 `Safe` 允许相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
 `Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 显式补上边界：
@@ -1374,6 +1379,29 @@ Rust 锚点 `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols` �
 `[1,1,1]` 与 `[2,2,2]` 网络上核 `check` 的接受/拒绝。边界：未建模 `Patch`
 事务执行、`bias_f32`、`resid` 与 f32 有限性；候选规则序列仍走原 `Safe`。
 公理面 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 10.12 Rust 冒泡逐 pass 全域对拍：`rustBubbleKeys_eq_sortKeys`（2026-12-12）
+
+§10.10 的有限证书只覆盖长度 ≤ 4 的小字母表。§10.12 把同一模块的证明推到任意
+行键表：
+
+- `rustScan`：内层循环从 `carry` 向右扫描，真分支输出较小者、把较大者继续
+  向右带；`rustScan_map` 证它的键序列等于 `Bubble.passAux`；
+- `rustPass_zero_eq_pass_of_nonempty` ★：任意非空 `order`，
+  `rustPass keys order 0` 的键序列 = `Bubble.pass` 对该键序列的结果；
+- `rustPass_append_suffix_pass` / `foldl_rustPass_append_shift`：已排好的后缀在
+  后续 pass 中保持不动，剩余 pass 只缩短前缀；
+- `rustBubbleFrom_map` ★：对任意初始 `order`，外层 `range order.length` 折叠的
+  键序列 = `Bubble.sort` 对该键序列的排序；
+- `rustBubbleKeys_eq_sortKeys` ★★：`rustBubbleKeys keys = sortKeys keys`，对任意
+  长度与任意行键表成立。
+
+实现细节：`rustPass` 的内层上界从 `keys.length - 1 - pass` 改写为
+`order.length - 1 - pass`；循环每一步都保持 `order.length = keys.length`，所以
+语义等价，但前缀归纳不必处理尾部越界空转。有限证书
+`rustBubbleKeys_eq_sortKeysExec_small` 保留为独立的 `decide` 锚点。两个全域主定理
+公理面 `[propext, Quot.sound]`，无 `Classical.choice`。边界：尚未逐项比较
+`rustBubbleOrder` 的最终 `order` 数组与 `permSwapsAux` 产生的换位串。
 
 ## 11. 状态爆炸预算
 
