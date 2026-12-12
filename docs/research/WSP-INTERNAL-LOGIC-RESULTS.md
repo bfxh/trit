@@ -1511,10 +1511,14 @@ first-min 具体状态相同。另加 sibling-local 接口
 `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
 结构；`searchCostTree` 已提供未剪枝树的逐节点早退；`WSPCanonicalFuelSearch` 的
 `searchBestFuel` 把前缀剪枝形状依赖 incumbent 的递归写成 fuel 解释器，
-`searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确，但失败侧
-“预算不足 ⇔ `none`”仍未证；`seen` 去重已在键与具体状态两层闭合。`searchBest`、`searchBestPruned`、
+`searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确；失败侧已给出
+两类显式触发：`searchBestFuel_none_of_node_exhausted`（入口节点预算已耗尽）与
+`searchBestFuel_succ_none_of_scan_exhausted`（非剪枝节点扫描预算不足），根节点预算
+为零时 `searchBestBounded_none_of_nodes_zero` 直接 `none`；但完整的
+“预算不足 ⇔ `none`” / “预算足够 ⇒ 成功”仍未证；`seen` 去重已在键与具体状态两层闭合。`searchBest`、`searchBestPruned`、
 `searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
+`searchBestFuel_none_of_node_exhausted`、`searchBestFuel_succ_none_of_scan_exhausted`、
 `searchCostTree`、`searchBest_key_eq_dedupPaths_min`、
 `chooseFirstMinState?_dedupStatePaths_state_eq`、
 `searchBest_state_eq_dedupStatePaths_zipper` 的主定理公理面为

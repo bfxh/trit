@@ -476,6 +476,36 @@ theorem searchBestBounded_some_best {σ : Type}
   rw [searchBestBounded_some_stats step finish nodes scans n s h,
     searchBestStats_best_eq_searchBest]
 
+/-- 进入节点时节点预算已耗尽，搜索立即显式失败。 -/
+theorem searchBestFuel_none_of_node_exhausted {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap : Nat) (n : Nat) (pre : List Int) (s : σ)
+    (usedN usedS : Nat) (best : Option (List Int × σ))
+    (h : nodeCap < usedN + 1) :
+    searchBestFuel step finish nodeCap scanCap n pre s usedN usedS best = none := by
+  cases n <;> simp [searchBestFuel, h]
+
+/-- 非剪枝节点的扫描预算不足时，搜索在该节点立即显式失败。 -/
+theorem searchBestFuel_succ_none_of_scan_exhausted {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap : Nat) (n : Nat) (pre : List Int) (s : σ)
+    (usedN usedS : Nat) (best : Option (List Int × σ))
+    (hN : ¬ nodeCap < usedN + 1)
+    (hp : pruneNow pre best = false)
+    (hS : scanCap < usedS + (step s).length) :
+    searchBestFuel step finish nodeCap scanCap (n + 1) pre s usedN usedS best = none := by
+  simp [searchBestFuel, hN, hp, hS]
+
+/-- 根节点预算为零时，`searchBestBounded` 显式返回 `none`。 -/
+theorem searchBestBounded_none_of_nodes_zero {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) (h : nodes = 0) :
+    searchBestBounded step finish nodes scans n s = none := by
+  unfold searchBestBounded
+  have hf : searchBestFuel step finish nodes scans n [] s 0 0 none = none :=
+    searchBestFuel_none_of_node_exhausted step finish nodes scans n [] s 0 0 none (by omega)
+  simp [hf]
+
 end FuelSearch
 end GaugeSearch
 end WSP

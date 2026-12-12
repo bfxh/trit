@@ -1195,8 +1195,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
   结构；`searchCostTree` 已提供未剪枝树的逐节点早退；`WSPCanonicalFuelSearch` 的
   `searchBestFuel` 把前缀剪枝形状依赖 incumbent 的递归写成 fuel 解释器，
-  `searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确，但失败侧
-  “预算不足 ⇔ `none`”仍未证；`seen` 去重已在键与具体状态两层闭合。
+  `searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确；
+  失败侧已给出两类显式触发：`searchBestFuel_none_of_node_exhausted`（入口节点预算
+  已耗尽）与 `searchBestFuel_succ_none_of_scan_exhausted`（非剪枝节点扫描预算不足），
+  根节点预算为零时 `searchBestBounded_none_of_nodes_zero` 直接 `none`；但完整的
+  “预算不足 ⇔ `none`” / “预算足够 ⇒ 成功”仍未证；`seen` 去重已在键与具体状态两层闭合。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
