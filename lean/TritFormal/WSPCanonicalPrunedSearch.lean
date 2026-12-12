@@ -339,6 +339,21 @@ structure SearchStats (σ : Type) where
   pruned : Nat
   leaves : Nat
 
+/-- 统计量的命名构造器。后续给 `SearchStats` 增加 `filtered` / `deduped` 时只改
+    这里与 `addStats`，不必逐处改五字段字面量。 -/
+def mkStats {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) : SearchStats σ :=
+  { best := best, nodes := nodes, scanned := scanned, pruned := pruned,
+    leaves := leaves }
+
+/-- 两个统计量的逐字段相加；子节点折叠的统一入口。 -/
+def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
+  { best := b.best,
+    nodes := a.nodes + b.nodes,
+    scanned := a.scanned + b.scanned,
+    pruned := a.pruned + b.pruned,
+    leaves := a.leaves + b.leaves }
+
 /-- 带 `nodes` / `scanned` / `pruned` / `leaves` 的精确前缀剪枝 DFS：
 - 进入节点先计 `nodes + 1`；
 - 前缀早退时只计 `pruned + 1`，不再扫描本层；
