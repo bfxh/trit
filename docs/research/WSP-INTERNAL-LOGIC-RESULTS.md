@@ -1209,7 +1209,9 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 形状/均匀 scale”推到层相等，`rowKeys_sortLayer` / `rowKeys_applySwaps_perm`
 接上行键表排列，最终 `applySwaps_eq_sortLayer_of_sorted` 证任意把行排成
 `SortedRowKeys` 的整行换位结果都等于 `sortLayer`。因此 Rust 冒泡排序的**结果**
-与 Lean `mergeSort` 已一致。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean
+与 Lean `mergeSort` 已一致；`layerNormalize_swaps_eq_target` 进一步把它接到
+真实单层 normalize：置 1 + 取反后的层，任意排成 `SortedRowKeys` 的换位结果
+都等于 `layerNormalizeTarget`。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean
 `sortSwaps` 的逐步对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），

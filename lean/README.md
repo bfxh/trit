@@ -1864,13 +1864,17 @@ scale 全为 1。端到端逐网相等继续由 Rust
   `sortLayer` 的行键表与整行换位后的行键表都是原表的排列；
 - `applySwaps_eq_sortLayer_of_sorted` ★：均匀 scale 下，任何把行排成
   `SortedRowKeys` 的整行换位结果都等于 `sortLayer`——Rust 冒泡排序的**结果**
-  与 Lean `mergeSort` 一致，不再只是 oracle 锚定。
+  与 Lean `mergeSort` 一致，不再只是 oracle 锚定；
+- `layerNormalize_swaps_eq_target` ★：把这条唯一性直接接到真实单层 normalize：
+  置 1 + 取反后的层，任意把它排成 `SortedRowKeys` 的换位序列，结果都等于
+  `layerNormalizeTarget`。
 
 边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean `sortSwaps` 逐步
-对拍；但排序**结果**的一致已由 `applySwaps_eq_sortLayer_of_sorted` 证明。
-`GaugeRule.Safe` 与 Rust `GaugeRule::check` 的逐位等价、`bias_f32` / 残差、
-端到端 `canonicalize` refinement 仍由 Rust oracle 测试锚定。主定理均为
-`[propext, Quot.sound]`，无 `Classical.choice`。
+对拍；但排序**结果**的一致已由 `applySwaps_eq_sortLayer_of_sorted` 与
+`layerNormalize_swaps_eq_target` 证明。`GaugeRule.Safe` 与 Rust
+`GaugeRule::check` 的逐位等价、`bias_f32` / 残差、端到端 `canonicalize`
+refinement 仍由 Rust oracle 测试锚定。主定理均为 `[propext, Quot.sound]`，无
+`Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

@@ -913,8 +913,10 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `rowKeys_sortLayer` / `rowKeys_applySwaps_perm` 接上行键表排列，最终
   `applySwaps_eq_sortLayer_of_sorted` 证任意把行排成 `SortedRowKeys` 的整行
   换位结果都等于 `sortLayer`。因此 Rust 冒泡排序的**结果**与 Lean `mergeSort`
-  已一致。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps` 的逐步对拍，
-  以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。Rust
+  已一致；`layerNormalize_swaps_eq_target` 进一步把它接到真实单层 normalize：
+  置 1 + 取反后的层，任意排成 `SortedRowKeys` 的换位结果都等于
+  `layerNormalizeTarget`。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps`
+  的逐步对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。Rust
   `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle
   测试锚定该性质（隐藏层行键升序、首个非零不再为 Neg），
   `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
