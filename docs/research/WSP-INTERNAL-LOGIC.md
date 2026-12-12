@@ -930,10 +930,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   Rust 循环结果 = 抽象冒泡结果（仅 `[propext]`）。仍未闭合的是 Rust 逐 pass
   换位序列与 Lean 排列的**全域逐步**对拍；有限证书已把这条缺口在小规模上钉死。
   `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：`Safe` 允许
-  相邻层只有 1 列（`SwapAdjacent` 的 `∀ row ∈ L1.w, row.length = act.length`
-  在长度 1 时成立），而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；要接上
-  需加强 `Safe` 的列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，
-  `SwapAdjacentRow` / `NegateRow` 需 `row < L1.cols`）。Rust
+  相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
+  `Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 把边界显式补上：
+  `SwapAdjacent` 需 `2 ≤ L0.rows` 且 `2 ≤ L1.cols`，`SwapAdjacentRow` 需
+  `row + 1 < L0.rows` 且 `row + 2 ≤ L1.cols`，`NegateRow` 需
+  `row < L1.cols`，`SetScale` 需层存在且 `row < L0.rows`；`safeChecked_safe`
+  证加强版仍推出原 `Safe`，`safeChecked_forward_eq` 直接复用前向不变性。
+  `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` 与
+  `safe_swapAdjacentRow_1x1` / `not_safeChecked_swapAdjacentRow_1x1`
+  在 `1×1` 层栈上机器检查地复现原负结果；Rust
+  `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols` 用同一组形状
+  锚定 `check` 的接受/拒绝。原 `Safe` 保持较弱口径，候选规则序列尚未整体
+  切换到 `SafeChecked`。Rust
   `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle
   测试锚定该性质（隐藏层行键升序、首个非零不再为 Neg），
   `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。

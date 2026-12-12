@@ -350,6 +350,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；端到端 `canonicalize` refinement 仍未证 |
+| WSPGaugeRuleCheck | `safeChecked_safe` ★ / `safeChecked_forward_eq` / `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` | **与 Rust `check` 行列边界对齐的加强版 Safe**：`SafeChecked` 在 `Safe` 之外补 `SwapAdjacent` 的 `2 ≤ L0.rows` / `2 ≤ L1.cols`、`SwapAdjacentRow` 的 `row + 1 < L0.rows` / `row + 2 ≤ L1.cols`、`NegateRow` 的 `row < L1.cols`、`SetScale` 的层存在与 `row < L0.rows`；`safeChecked_safe` 证它仍推出原 `Safe`，`safeChecked_forward_eq` 得前向逐位不变；`1×1` 层栈上的两对正/负例机器复现原缺口 | Rust `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`；`Patch` 事务执行、f32 有限性未建模，候选规则序列尚未切换 |
 | WSPGaugeRowSort | `sortLayer_sorted` ★ / `sortLayer_eq_applySwaps` ★ / `structuralRulesFor_target_sorted` ★ / `normalizeRulesStateful_forward_eq` ★ | **行键字典序 + 具体排序排列 + 状态依赖多层规则表**：`RowKeyLe` / `rowKeyLeBool` 把 `row_key` 的字典序做成 choice-free 比较器（`rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`）；`rowOrder` 用 `List.mergeSort` 排列 `range rows`，`sortLayer` 同步重排 `w` / `b` / `s`，`sortLayer_sorted` 证 `SortedRowKeys`；`sortSwaps` / `sortLayer_eq_applySwaps` 把排列实现成具体相邻换位序列；`normalizeRuleListStateful_layers` 证状态依赖规则表执行后的层表精确等于语义 `normalizeLayersStateful`，`normalizeRuleListStateful_safeL` 证整体安全，`normalizeRulesStateful_forward_eq` 证整网前向不变 | 对应 Rust `normalize_rules` 的行键排序、状态依赖 `swaps`、`normalize_rule` 的 `Seq` 折叠与 `normalize_sorts_hidden_rows_and_flips_first_nonzero`；`applySwaps_eq_sortLayer_of_sorted` 已证任意有序整行换位结果等于 `sortLayer`，只剩逐 pass 序列未逐步对拍 |
 | WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
 | WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
@@ -1871,13 +1872,12 @@ scale 全为 1。端到端逐网相等继续由 Rust
 
 边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean 排列逐步对拍；但冒泡
 算法本身与排序**结果**的一致已在 §6.5.25 闭合。`GaugeRule.Safe` 与 Rust
-`GaugeRule::check` **不是**逐位等价：`Safe` 允许相邻层只有 1 列（例如
-`SwapAdjacent` 的 `∀ row ∈ L1.w, row.length = act.length` 在长度 1 时成立），
-而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；要接上需要加强 `Safe` 的
-列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，`SwapAdjacentRow` / `NegateRow`
-需 `row < L1.cols`）。`bias_f32` / 残差、端到端 `canonicalize` refinement
-仍由 Rust oracle 测试锚定。主定理均为 `[propext, Quot.sound]`，无
-`Classical.choice`。
+`GaugeRule::check` **不是**逐位等价：`Safe` 允许相邻层只有 1 行/1 列，而 Rust
+`patch` 的 `require_cols(..., 2)` 与 `Edit::SwapRows` 会拒绝。§6.5.27 已用加强版
+`SafeChecked` 把这组行列边界显式补上，并证明它仍推出 `Safe`；原 `Safe` 保持
+较弱口径，候选规则序列尚未整体切换到 `SafeChecked`。`bias_f32` / 残差、端到端
+`canonicalize` refinement 仍由 Rust oracle 测试锚定。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.5.25 冒泡排序模型：`WSPGaugeBubble`（2026-12-12）
 
@@ -1928,6 +1928,38 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 边界：这是**有限证书**，不是逐 pass 的全域证明；它把 Rust 循环与抽象冒泡在
 小规模上钉死，为后续全域归纳提供可复算锚点。Rust 真实换位序列与 Lean 排列的
 逐步对拍仍未做。
+
+### 6.5.27 与 Rust `check` 对齐的加强版 Safe：`WSPGaugeRuleCheck`（2026-12-12）
+
+§6.5.24 登记了 `GaugeRule.Safe` 与 Rust `GaugeRule::check` 的行列边界差：
+`Safe` 只要求前向不变所需的行长条件，Rust 还会检查 `require_cols` 与
+`Edit::SwapRows` 的边界。§6.5.27 新增 `SafeChecked`，把缺口显式补上：
+
+- `swapAdjacent`：`2 ≤ L0.rows` 与 `2 ≤ L1.cols`；
+- `swapAdjacentRow`：`row + 1 < L0.rows` 与 `row + 2 ≤ L1.cols`；
+- `negateRow`：`row < L0.rows` 与 `row < L1.cols`；
+- `setScale`：目标层存在、`row < L0.rows`、`0 < value`；
+- `seq`：第二条在第一条执行后的网上检查；
+- 结构规则额外要求所在层栈 `StackShaped`，对应 Rust `Net` 构造期已保证的形状。
+
+关键定理：
+
+- `safeChecked_safe` ★：`SafeChecked r n x → r.Safe n x`，加强版仍落在原前向
+  不变定理的适用范围内；
+- `safeChecked_forward_eq`：直接由 `GaugeRule.forward_eq` 得规则执行后整网前向
+  逐位不变；
+- `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1`：`1×1` 层栈上
+  `Safe` 接受、`SafeChecked` 拒绝，机器检查地复现原负结果；
+- `safe_swapAdjacentRow_1x1` / `not_safeChecked_swapAdjacentRow_1x1`：同一 `1×1`
+  层栈上的行换位版本；
+- Rust 端 `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`：`1×1`
+  网络拒绝 `SwapAdjacent` / `SwapAdjacentRow`、接受 `NegateRow`；`2×2` 网络接受
+  `SwapAdjacent`，但 `row = 1` 的 `SwapAdjacentRow` 越界。
+
+边界：`SafeChecked` 只对齐 `check` 的行列边界，不建模 `Patch` 的事务执行、
+`bias_f32`、`resid` 或 f32 位模式；候选规则序列的生成与整体安全证明仍走原
+`Safe`，尚未切换到 `SafeChecked`。主定理均为 `[propext, Quot.sound]`，无
+`Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

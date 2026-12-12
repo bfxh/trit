@@ -42,6 +42,7 @@ import TritFormal.WSPGaugeRule
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeRuleSafe
+import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
@@ -117,6 +118,7 @@ TritFormal
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
 ├── TritFormal.WSPGaugeRuleSafe  候选规则序列的 Safe 前提（Shape → RulesSafeL → 整网前向不变）
+├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 行列边界对齐的加强版 Safe
 ├── TritFormal.WSPVectors  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）

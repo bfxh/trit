@@ -1226,9 +1226,18 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 Rust 循环结果 = 抽象冒泡结果（仅 `[propext]`）。仍未闭合的是 Rust 逐 pass
 换位序列与 Lean 排列的**全域逐步**对拍；有限证书已把这条缺口在小规模上钉死。
 `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：
-`Safe` 允许相邻层只有 1 列，而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；
-要接上需加强 `Safe` 的列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，
-`SwapAdjacentRow` / `NegateRow` 需 `row < L1.cols`）。
+`Safe` 允许相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
+`Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 显式补上边界：
+`SwapAdjacent` 需 `2 ≤ L0.rows` 且 `2 ≤ L1.cols`，`SwapAdjacentRow` 需
+`row + 1 < L0.rows` 且 `row + 2 ≤ L1.cols`，`NegateRow` 需 `row < L1.cols`，
+`SetScale` 需层存在且 `row < L0.rows`；`safeChecked_safe` 证加强版仍推出原
+`Safe`，`safeChecked_forward_eq` 直接复用前向不变性。
+`safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` 与
+`safe_swapAdjacentRow_1x1` / `not_safeChecked_swapAdjacentRow_1x1` 在 `1×1`
+层栈上机器检查地复现原负结果；Rust
+`gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols` 用同一组形状锚定
+`check` 的接受/拒绝。原 `Safe` 保持较弱口径，候选规则序列尚未整体切换到
+`SafeChecked`。
 Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle 测试锚定
 该性质（隐藏层行键升序、首个非零不再为 Neg），
 `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
@@ -1298,7 +1307,8 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 当前两层而尾部 `rest` 原样保留，`normalizeRuleListRows_safeL_stackShaped`
 用 `orig` / `cur` 两套逐层 `rows` 相同的层表归纳，把 `StackShaped` 接到
 `k+1`；`normalizeRuleListRows_structuralRuleTable_safeL_stackShaped` 直接
-覆盖 Rust 形状规则表。`Safe` 仍不是 Rust `GaugeRule::check` 的逐位等价。
+覆盖 Rust 形状规则表。`Safe` 仍不是 Rust `GaugeRule::check` 的逐位等价；
+§6.5.27 的 `SafeChecked` 已把行列边界显式补上，但候选规则序列尚未整体切换。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
@@ -1342,6 +1352,28 @@ Rust 锚点 `bounded_success_returns_the_unbounded_result` 在四种形状 × �
 `[3,5,2]` 各 4 个种子的每个隐藏层上独立重算候选层键，断言 `min_layer_key` 等于真实
 最小值，并把末位减一得到严格更小的 `best`，断言每个候选层键都严格大于它。
 公理面 `[propext, Quot.sound]`。
+
+### 10.11 与 Rust `check` 对齐的加强版 Safe：`WSPGaugeRuleCheck`（2026-12-12）
+
+原 `Safe` 只覆盖前向不变所需的行长条件；Rust `GaugeRule::check` 还会检查
+`require_cols` 与 `Edit::SwapRows` 的行列边界。新增 `SafeChecked` 把差异显式
+写成谓词：
+
+- `swapAdjacent`：`2 ≤ L0.rows`、`2 ≤ L1.cols`；
+- `swapAdjacentRow`：`row + 1 < L0.rows`、`row + 2 ≤ L1.cols`；
+- `negateRow`：`row < L0.rows`、`row < L1.cols`；
+- `setScale`：目标层存在、`row < L0.rows`、`0 < value`；
+- `seq`：第二条在第一条执行后的网上检查；结构规则另要求 `StackShaped`。
+
+`safeChecked_safe` 证 `SafeChecked → Safe`，`safeChecked_forward_eq` 直接复用
+`GaugeRule.forward_eq` 得前向逐位不变。负结果也被机器复现：
+`safe_swapAdjacent_1x1` 证 `Safe` 接受 `1×1` 上的 `SwapAdjacent`，
+`not_safeChecked_swapAdjacent_1x1` 证 `SafeChecked` 拒绝；`SwapAdjacentRow`
+有同样一对 `safe_swapAdjacentRow_1x1` / `not_safeChecked_swapAdjacentRow_1x1`。
+Rust 锚点 `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols` 在
+`[1,1,1]` 与 `[2,2,2]` 网络上核 `check` 的接受/拒绝。边界：未建模 `Patch`
+事务执行、`bias_f32`、`resid` 与 f32 有限性；候选规则序列仍走原 `Safe`。
+公理面 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ## 11. 状态爆炸预算
 
@@ -1497,7 +1529,8 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
   `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
   对；`setScale` 的 Lean `Safe` 已要求 `0 < value`，Rust `Patch` 还额外拒绝
-  非有限 f32，`Safe` 与 `GaugeRule::check` 仍不是等价证明。Rust 解析器支持
+  非有限 f32；`WSPGaugeRuleCheck.SafeChecked` 已补上 Rust 的行列边界，但仍未
+  建模 `Patch` 事务执行与 f32 有限性，不能称完整等价证明。Rust 解析器支持
   五种原子规则和二元 `seq (r1) (r2)`，但不是任意规则表达式；跨语言锚点是
   6 条 XOR 固定规则 + 18 条三层网扫描规则 + 1 条规范化序列 + 1 条
   `canonical-net`，共 26 条规则 / 594 个用例，另有 XOR / 三层网与 32 个随机
