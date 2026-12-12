@@ -1395,12 +1395,15 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` 把整网键最小性
 与骨架键最小性落在同一个 first-min 状态上，并保留整网长度等于归一化层数。
 该段为存在性/覆盖性结论，允许依赖 `Classical.choice`。逐层递归的 `searchBest`
-与键/扁平状态正确性已由 `WSPCanonicalBestSearch` 补上：`searchBest_eq_foldBest_flat`
+与键/状态正确性已由 `WSPCanonicalBestSearch` 补上：`searchBest_eq_foldBest_flat`
 把递归搜索化成扁平状态路径表上的 `foldBest`，`searchBest_eq_foldBest_statePaths`
 再把返回的具体状态固定为全状态路径摊平后的 first-min，`searchBest_mem_statePaths`
-证该状态来自某条完整路径；仍未闭合的是 `foldBest` 与分层 `chooseFirstMinState?`
-的路径表示逐项对齐、`PrefixOf` 两条剪枝、`seen` 去重与 `stats` / 预算截断
-合成同一可执行递归。候选两两不同性不是必要前提；Rust
+证该状态来自某条完整路径；`searchBest_state_eq_chooseFirstMin_statePaths` 把状态与
+分层 `chooseFirstMinState?` 对齐，`searchBest_zipper_state_eq_stateLayerPaths` 接到
+逐层 kept 过滤后的 zipper first-min，`searchBest_normalizeNet_state_eq_selected`
+再把键与 `(pre, cur)` 状态一起落到真实 `normalizeNet` 输出。仍未闭合的是
+`PrefixOf` 两条剪枝、`seen` 去重与 `stats` / 预算截断合成同一可执行递归。候选
+两两不同性不是必要前提；Rust
 `choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
 `WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
 `WSPCanonicalStatePath` 先补通用状态路径层：`statePathsFrom` 与 `pathsFrom` 同构，
@@ -1449,15 +1452,18 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 `foldBest`，`flatStatePathsFrom_eq_map_concat` 再把扁平表与 `statePathsFrom` 逐项
 `concatKeys` 对齐，`searchBest_eq_foldBest_statePaths` 因此把返回的具体状态固定为
 全状态路径摊平后的 first-min，`searchBest_mem_statePaths` 证该状态来自某条完整
-路径。单层版本 `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把
-incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；`searchBest_normalizeNet_key_eq_selected`
-再把 `searchBest` 键落到真实 `normalizeNet` 后 first-min 选中网的 `netKey`。
-边界：递归分支组合与扁平状态已闭合，尚未把 `foldBest` 与分层路径表上的
-`chooseFirstMinState?` 逐项对齐；`PrefixOf` 前缀剪枝、`seen` 去重与
-`stats` / 预算截断仍未嵌进同一递归。`searchBest_key_eq_keyMin` /
-`searchBest_eq_foldBest_statePaths` / `searchBest_mem_statePaths` 公理面为
-`[propext, Quot.sound]`；`searchBest_normalizeNet_key_eq_selected` 因引用规范化
-存在性结论带 `Classical.choice`。
+路径。`foldBest_state_eq_chooseFirstMin_statePaths` 把扁平 `foldBest` 与分层
+`chooseFirstMinState?` 的状态选择对齐，`searchBest_state_eq_chooseFirstMin_statePaths`
+给出 `searchBest` 的状态等于全状态路径 first-min；`searchBest_zipper_state_eq_stateLayerPaths`
+再把该状态接到逐层 kept 过滤后的 zipper first-min，
+`searchBest_normalizeNet_state_eq_selected` 最终把键与 `(pre, cur)` 状态一起落到真实
+`normalizeNet` 输出。单层版本 `foldBest_key_eq_visit_ofKeys` /
+`visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝。
+边界：递归分支组合、具体状态与真实 `normalizeNet` 后的 first-min 选网已在键与
+状态两层闭合；`PrefixOf` 前缀剪枝、`seen` 去重与 `stats` / 预算截断仍未嵌进同一
+递归。`searchBest` 状态主定理公理面为 `[propext, Quot.sound]`；
+`searchBest_normalizeNet_key_eq_selected` / `searchBest_normalizeNet_state_eq_selected`
+因引用规范化存在性结论带 `Classical.choice`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为

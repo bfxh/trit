@@ -1130,13 +1130,17 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   整张扁平路径表上的 `foldBest`，`flatStatePathsFrom_eq_map_concat` 再把扁平表
   与 `statePathsFrom` 逐项 `concatKeys` 对齐，`searchBest_eq_foldBest_statePaths`
   因此把搜索返回的具体状态固定为全状态路径摊平后的 first-min 状态，
-  `searchBest_mem_statePaths` 证该状态一定来自某条完整路径。单层版本
+  `searchBest_mem_statePaths` 证该状态一定来自某条完整路径。
+  `foldBest_state_eq_chooseFirstMin_statePaths` 把扁平 `foldBest` 的状态选择与分层
+  `chooseFirstMinState?` 对齐，`searchBest_state_eq_chooseFirstMin_statePaths` 因此
+  给出 `searchBest` 的状态等于全状态路径 first-min 的状态；
+  `searchBest_zipper_state_eq_stateLayerPaths` 再把该状态接到逐层 kept 过滤后的
+  zipper first-min，`searchBest_normalizeNet_state_eq_selected` 最终把键与
+  `(pre, cur)` 状态一起落到真实 `normalizeNet` 输出。单层版本
   `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到
-  `SearchTree.visit` 的层下界剪枝；`searchBest_normalizeNet_key_eq_selected` 再把
-  `searchBest` 键落到真实 `normalizeNet` 后 first-min 选中网的 `netKey`。边界：
-  递归分支组合与扁平状态已闭合，尚未把 `foldBest` 与分层路径表上的
-  `chooseFirstMinState?` 逐项对齐；`PrefixOf` 前缀剪枝、`seen` 去重与
-  `stats` / 预算截断仍未嵌进同一递归。
+  `SearchTree.visit` 的层下界剪枝。边界：递归分支组合、具体状态与真实
+  `normalizeNet` 后的 first-min 选网已在键与状态两层闭合；`PrefixOf` 前缀剪枝、
+  `seen` 去重与 `stats` / 预算截断仍未嵌进同一递归。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

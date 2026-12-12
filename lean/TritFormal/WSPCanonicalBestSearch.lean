@@ -479,6 +479,64 @@ theorem searchBest_mem_statePaths {σ : Type}
   rcases List.mem_map.mp hm with ⟨p, hp, hpq⟩
   exact ⟨p, hp, hpq.symm⟩
 
+/-- `foldBest` 在扁平路径表上选中的状态，等于 `chooseFirstMinState?` 在分层路径表
+上选中的状态：两者比较的都是 `concatKeys`，遍历顺序也相同。 -/
+theorem foldBest_state_eq_chooseFirstMin_statePaths {σ : Type}
+    (ps : List (List (List Int) × σ)) :
+    (foldBest (ps.map (fun q => (concatKeys q.1, q.2)))).map (fun q => q.2) =
+      (chooseFirstMinState? ps).map (fun q => q.2) := by
+  induction ps with
+  | nil => rfl
+  | cons q qs ih =>
+      simp only [List.map_cons, foldBest_cons, chooseFirstMinState?]
+      cases qs with
+      | nil => simp [foldBest, chooseFirstMinState?, mergeBest]
+      | cons r rs =>
+          have hne : (r :: rs) ≠ [] := by simp
+          have hcqs : (chooseFirstMinState? (r :: rs)).isSome :=
+            chooseFirstMinState?_isSome hne
+          cases hcf : foldBest (List.map (fun q => (concatKeys q.1, q.2)) (r :: rs)) with
+          | none =>
+              exfalso
+              have hnil : (r :: rs).map (fun q => (concatKeys q.1, q.2)) = [] :=
+                (foldBest_eq_none_iff _).mp hcf
+              simp at hnil
+          | some cf =>
+              cases hcq : chooseFirstMinState? (r :: rs) with
+              | none => simp [hcq] at hcqs
+              | some cq =>
+                  have hstate : cf.2 = cq.2 := by
+                    have h := ih
+                    rw [hcf, hcq] at h
+                    simpa using h
+                  have hkey : cf.1 = concatKeys cq.1 := by
+                    have hkcf := foldBest_key_eq_keyMin
+                      ((r :: rs).map (fun q => (concatKeys q.1, q.2)))
+                    have hkcq := chooseFirstMinState?_key (r :: rs)
+                    rw [hcf] at hkcf
+                    rw [hcq] at hkcq
+                    simp only [Option.map] at hkcf hkcq
+                    have hsome : some cf.1 = some (concatKeys cq.1) := by
+                      rw [hkcf, hkcq]
+                      congr 1
+                      simp
+                    simpa using hsome
+                  by_cases hlt : keyLtBool (concatKeys cq.1) (concatKeys q.1) = true <;>
+                    simp [mergeBest, hkey, hstate, hlt]
+
+/-- **`searchBest` 返回的状态 = 全状态路径表上的 first-min 状态**。这把此前只
+覆盖“键”的结论提升到具体状态；路径键仍用扁平 `List Int` 表示。 -/
+theorem searchBest_state_eq_chooseFirstMin_statePaths {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int) (n : Nat) (s : σ)
+    {q : List Int × σ} (h : searchBest step finish n s = some q) :
+    (chooseFirstMinState? (statePathsFrom step finish n s)).map (fun p => p.2) =
+      some q.2 := by
+  rw [searchBest_eq_foldBest_statePaths] at h
+  have hstate := foldBest_state_eq_chooseFirstMin_statePaths
+    (statePathsFrom step finish n s)
+  rw [h] at hstate
+  simpa using hstate.symm
+
 /-- **单层 incumbent 搜索 = 带层下界剪枝的 `visit`**：把同一层候选键表铺成
 `ofKeys` 右倾树，层下界 `lb` 保证 `visit` 的早退不会错过更小键；从空 incumbent
 出发，`visit` 返回的正是 `keyMin?`。 -/
@@ -507,10 +565,10 @@ theorem foldBest_key_eq_visit_ofKeys {σ : Type} (b : List Int × σ)
   rw [foldBest_key_eq_keyMin]
   exact (visit_ofKeys_eq_keyMin h).symm
 
-/-- **`searchBest` 落到真实 `normalizeNet` 输出**：在栈形输入上，逐层 incumbent
+/-- **`searchBest` 落到真实 `normalizeNet` 输出的键**：在栈形输入上，逐层 incumbent
 搜索的键等于 `normalizeNet` 后 first-min 选中网的 `netKey`。这把可执行搜索键与
-规范化、zipper first-min 选网接在同一条结论上；仍未证搜索返回的具体状态与
-first-min 状态相等。 -/
+规范化、zipper first-min 选网接在同一条结论上；具体状态由
+`searchBest_normalizeNet_state_eq_selected` 补上。 -/
 theorem searchBest_normalizeNet_key_eq_selected (L : List Layer)
     (hL : 1 ≤ L.length) (hstack : StackShaped L) :
     ∃ q : List (List Int) × (List Layer × List Layer),
@@ -524,6 +582,64 @@ theorem searchBest_normalizeNet_key_eq_selected (L : List Layer)
   refine ⟨q, hsel, ?_⟩
   rw [searchBest_key_eq_keyMin]
   exact hkey.symm
+
+/-- **搜索状态落到逐层 kept 的 zipper first-min**：在形状合法、至少一层时，
+`searchBest` 返回的 `(pre, cur)` 状态，与 `choices_at_min_layer_key` 过滤后
+first-min 选中的状态相同。这把此前只覆盖键的 zipper 选择提升到具体状态。 -/
+theorem searchBest_zipper_state_eq_stateLayerPaths (L : List Layer)
+    (hL : 1 ≤ L.length) (hshape : StateShaped L)
+    {q : List Int × (List Layer × List Layer)}
+    (h : searchBest layerZipperStep layerZipperFinish (L.length - 1) ([], L) = some q) :
+    ∃ qf : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)) = some qf ∧ q.2 = qf.2 := by
+  have hfull := searchBest_state_eq_chooseFirstMin_statePaths
+    layerZipperStep layerZipperFinish (L.length - 1) ([], L) h
+  have heq := zipper_chooseFirstMin_stateLayerPaths_state_eq (L := L) hL hshape
+  rw [← heq] at hfull
+  cases hqf : chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+      (L.length - 1) ([], L)) with
+  | none => simp [hqf] at hfull
+  | some qf => exact ⟨qf, rfl, by simpa [hqf] using hfull.symm⟩
+
+/-- **`searchBest` 落到真实 `normalizeNet` 输出的具体状态**：在栈形输入上，
+`searchBest` 返回的键与 `(pre, cur)` 状态，正好是 `normalizeNet` 后逐层 kept
+first-min 选中网的 `netKey` 与状态。这把 `searchBest_normalizeNet_key_eq_selected`
+从“键”提升到“键 + 状态”。 -/
+theorem searchBest_normalizeNet_state_eq_selected (L : List Layer)
+    (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      searchBest layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) =
+          some (netKey (q.2.1 ++ q.2.2), q.2) := by
+  obtain ⟨q0, hsel0, hkey0⟩ :=
+    searchBest_normalizeNet_key_eq_selected L hL hstack
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  cases hsearch : searchBest layerZipperStep layerZipperFinish
+      ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) with
+  | none => simp [hsearch] at hkey0
+  | some r =>
+      have hr1 : r.1 = netKey (q0.2.1 ++ q0.2.2) := by
+        simpa [hsearch] using hkey0
+      obtain ⟨qf, hself, hstate⟩ :=
+        searchBest_zipper_state_eq_stateLayerPaths (L := (normalizeNet L).layers)
+          hlen hshape hsearch
+      have hq : qf = q0 := by
+        rw [hsel0] at hself
+        exact (Option.some.inj hself).symm
+      subst hq
+      refine ⟨qf, hself, ?_⟩
+      have hr : r = (netKey (qf.2.1 ++ qf.2.2), qf.2) := by
+        rcases r with ⟨rk, rv⟩
+        simp only at hr1 hstate ⊢
+        rw [hr1, hstate]
+      rw [hr]
 
 end BestSearch
 end GaugeSearch
