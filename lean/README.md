@@ -1872,8 +1872,12 @@ scale 全为 1。端到端逐网相等继续由 Rust
 边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean `sortSwaps` 逐步
 对拍；但排序**结果**的一致已由 `applySwaps_eq_sortLayer_of_sorted` 与
 `layerNormalize_swaps_eq_target` 证明。`GaugeRule.Safe` 与 Rust
-`GaugeRule::check` 的逐位等价、`bias_f32` / 残差、端到端 `canonicalize`
-refinement 仍由 Rust oracle 测试锚定。主定理均为 `[propext, Quot.sound]`，无
+`GaugeRule::check` **不是**逐位等价：`Safe` 允许相邻层只有 1 列（例如
+`SwapAdjacent` 的 `∀ row ∈ L1.w, row.length = act.length` 在长度 1 时成立），
+而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；要接上需要加强 `Safe` 的
+列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，`SwapAdjacentRow` / `NegateRow`
+需 `row < L1.cols`）。`bias_f32` / 残差、端到端 `canonicalize` refinement
+仍由 Rust oracle 测试锚定。主定理均为 `[propext, Quot.sound]`，无
 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）

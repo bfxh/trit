@@ -916,7 +916,11 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   已一致；`layerNormalize_swaps_eq_target` 进一步把它接到真实单层 normalize：
   置 1 + 取反后的层，任意排成 `SortedRowKeys` 的换位结果都等于
   `layerNormalizeTarget`。仍未闭合的是 Rust 逐 pass 冒泡序列与 Lean `sortSwaps`
-  的逐步对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。Rust
+  的逐步对拍。`Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：`Safe` 允许
+  相邻层只有 1 列（`SwapAdjacent` 的 `∀ row ∈ L1.w, row.length = act.length`
+  在长度 1 时成立），而 Rust `patch` 的 `require_cols(..., 2)` 会拒绝；要接上
+  需加强 `Safe` 的列数前提（`SwapAdjacent` 需 `2 ≤ L1.cols`，
+  `SwapAdjacentRow` / `NegateRow` 需 `row < L1.cols`）。Rust
   `normalize_sorts_hidden_rows_and_flips_first_nonzero` 用 oracle
   测试锚定该性质（隐藏层行键升序、首个非零不再为 Neg），
   `normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写。
