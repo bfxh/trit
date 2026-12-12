@@ -2103,7 +2103,11 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
   `LayerUniformScale 1` 下把它落到候选层完整键；
 - `zipperMinFullKey` / `layerZipperKeptStep`：zipper 只保留完整层键达到本层
   最小值的候选；`layerZipperKeptStep_eq_keptByMinKey` ★ 逐分支证它正好等于
-  Rust `keptByMinKey` 编号升序展开的分支。
+  Rust `keptByMinKey` 编号升序展开的分支；
+- `layerZipperKeptStep_eq_minBranches`：同一过滤也就是
+  `minBranches layerZipperStep`；`layerZipperKeptStateStep` 把它包装成单状态
+  step，`statePathsFrom_zipperKept_eq_stateLayerPaths` ★ 沿步数归纳证
+  “逐层 kept 的 zipper 递归路径表”恰好等于 `stateLayerPathsFrom layerZipperStep`。
 
 公理面：`zipper_chooseFirstMin_fullNet`、`fullPaths_min_skeletonKey_eq_pathsFromMin`
 与 `layerZipperStep_keys_eq_range_map` 为 `[propext, Quot.sound]`；键表桥接
@@ -2112,8 +2116,10 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 证明级桥接，不影响可执行路径。边界：`chooseMinState?` 旧函数仍保留（并列保留
 最后一个）；`chooseFirstMinState?` 在 `statePathsFrom` 的候选顺序下对应 Rust 的
 first-min。单层 `kept` 过滤已由 `layerZipperKeptStep_eq_keptByMinKey`
-逐分支对齐；仍未闭合的是把该单层对应沿递归树归纳成“逐层 kept 的递归搜索”
-与“全候选 zipper”的 first-min 选中网相等，以及 `normalize` 前后原始层栈的
+逐分支对齐，递归路径表也由 `statePathsFrom_zipperKept_eq_stateLayerPaths`
+对齐到 `stateLayerPathsFrom layerZipperStep`；仍未闭合的是
+`stateLayerPathsFrom` 与 `statePathsFrom` 的 first-min 选中状态相等
+（最小键相同已有，选中状态/并列首元仍需证），以及 `normalize` 前后原始层栈的
 最小键是否相同。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）

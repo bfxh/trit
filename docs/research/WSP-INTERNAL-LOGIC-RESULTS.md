@@ -1351,6 +1351,9 @@ first-min zipper 直接接到真实归一化输出，给出完整最小网；
 `keyMin?_map_fullLayerKey_candidates` 把层内最小值搬到完整层键，
 `layerZipperKeptStep_eq_keptByMinKey` 在均匀 scale 下逐分支证 zipper 的
 kept 分支恰是 Rust `keptByMinKey` 编号升序展开；
+`layerZipperKeptStep_eq_minBranches` 把它接到 `minBranches`，
+`statePathsFrom_zipperKept_eq_stateLayerPaths` 再沿步数归纳证逐层 kept 的
+zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
 给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到

@@ -169,6 +169,57 @@ theorem layerZipperKeptStep_eq_keptByMinKey (pre : List Layer) (l L1 : Layer)
 def layerZipperFinish (s : List Layer × List Layer) : List Int :=
   netKey s.2
 
+/-- `layerZipperKeptStep` 就是 `minBranches layerZipperStep`：两边都按本层
+完整键最小值过滤，只是定义路径不同。 -/
+theorem layerZipperKeptStep_eq_minBranches (pre : List Layer) (l L1 : Layer)
+    (post : List Layer) :
+    layerZipperKeptStep pre l L1 post =
+      minBranches layerZipperStep (pre, l :: L1 :: post) := by
+  unfold layerZipperKeptStep zipperMinFullKey minBranches layerZipperStep
+  dsimp only
+  have h : List.map (fun c => c.fst)
+      (List.map
+        (fun i => (fullLayerKey (candidateLayer l i),
+          pre ++ [candidateLayer l i], candidateNextLayer L1 l i :: post))
+        (List.range (candidateCount l)))
+      = List.map (fun i => fullLayerKey (candidateLayer l i))
+          (List.range (candidateCount l)) := by
+    simp [List.map_map, Function.comp_def]
+  rw [h]
+  rfl
+
+/-- 把 `layerZipperKeptStep` 包装成 `statePathsFrom` 需要的单状态 step。 -/
+def layerZipperKeptStateStep :
+    List Layer × List Layer → List (List Int × (List Layer × List Layer))
+  | (pre, l :: L1 :: post) => layerZipperKeptStep pre l L1 post
+  | _ => []
+
+theorem layerZipperKeptStateStep_eq_minBranches (s : List Layer × List Layer) :
+    layerZipperKeptStateStep s = minBranches layerZipperStep s := by
+  cases s with
+  | mk pre L =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => rfl
+          | cons L1 post => exact layerZipperKeptStep_eq_minBranches pre l L1 post
+
+/-- 逐层 kept 的 zipper 递归，状态路径表恰好就是 `stateLayerPathsFrom
+layerZipperStep`：单层等式沿步数归纳，分支选择与顺序都完全一致。 -/
+theorem statePathsFrom_zipperKept_eq_stateLayerPaths (n : Nat)
+    (s : List Layer × List Layer) :
+    statePathsFrom layerZipperKeptStateStep layerZipperFinish n s
+      = stateLayerPathsFrom layerZipperStep layerZipperFinish n s := by
+  induction n generalizing s with
+  | zero => rfl
+  | succ n ih =>
+      simp only [statePathsFrom, stateLayerPathsFrom,
+        layerZipperKeptStateStep_eq_minBranches]
+      apply flatMap_congr
+      intro c _hc
+      rw [ih]
+
 /-- `flatMap` 的逐项同余：只在共同索引表上比较每项输出。 -/
 theorem flatMap_congr_local {α β : Type} (l : List α) (f g : α → List β)
     (h : ∀ a ∈ l, f a = g a) : l.flatMap f = l.flatMap g := by
