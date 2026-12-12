@@ -641,6 +641,25 @@ theorem searchBest_normalizeNet_state_eq_selected (L : List Layer)
         rw [hr1, hstate]
       rw [hr]
 
+/-- **有界 `walk` 的最小键 = `searchBest` 的键**：当节点/扫描预算覆盖过滤
+    搜索树时，`walk` 返回键表的最小键就是 `searchBest` 选中的键。这把
+    `keyCostTree` 的预算成功契约与 `searchBest` 的具体选中结果接在同一个
+    `keyMin?` 上。 -/
+theorem layerBranches_walk_searchBest_key {nodes scans n : Nat} {L : List Layer}
+    {ks : List (List Int)}
+    (hwalk : TritFormal.WSP.BudgetPair.walk nodes scans
+      [keyCostTree [] layerBranches netKey layerFinish n L] = some ks)
+    (hlen : n + 1 ≤ L.length) (hshape : StateShaped L) :
+    keyMin? ks = (searchBest layerBranches layerFinish n L).map (fun q => q.1) := by
+  rw [layerBranches_walk_min_all hwalk hlen hshape]
+  have hpaths : (statePathsFrom layerBranches layerFinish n L).map
+      (fun q => concatKeys q.1)
+        = (pathsFrom layerBranches layerFinish n L).map concatKeys := by
+    rw [← statePathsFrom_keys]
+    simp only [List.map_map, Function.comp_def]
+  rw [← hpaths]
+  exact (searchBest_key_eq_keyMin layerBranches layerFinish n L).symm
+
 end BestSearch
 end GaugeSearch
 end WSP

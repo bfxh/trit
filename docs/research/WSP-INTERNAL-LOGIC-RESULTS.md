@@ -1117,7 +1117,9 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `fullLayerKey_inj_of_shaped` / `netKey_inj_of_state_shaped` 把单射抬到完整层键与
 整网键；`layerBranches_dedup_min_eq` 据此消掉 `hcong`，证 `net_key` 去重不改变
 过滤搜索最小键；`walk_keyCostTree_none_iff` 证预算不足恰好 `none`，
-`layerBranches_walk_min_all` 证有界 `walk` 的最小键等于全候选路径最小键。
+`layerBranches_walk_min_all` 证有界 `walk` 的最小键等于全候选路径最小键；
+`layerBranches_walk_searchBest_key` 把预算成功返回的 `keyMin?` 与 `searchBest`
+的选中键接在同一个等式上。
 `concatKeys_map_append_tail_lt_iff` 证逐块同尾拼接保持 `KeyLt`，
 `netKey_eq_concatKeys_append_tail_of_uniform` 把同尾整网键展开成逐块拼接，
 `netKey_lt_iff_skeleton_lt_of_uniform` 在“同尾 + 逐位层键等长”下证整网键的
