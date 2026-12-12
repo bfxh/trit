@@ -378,6 +378,64 @@ theorem rowKey_eq_row (l : Layer) (hscale : LayerUniformScale 1 l)
   unfold LayerUniformScale at hscale
   rw [hscale, getD_replicate, getD_replicate]
 
+/-- `wbRows` 的逐行 `(w,b)` 在整行换位下按同一排列重排。 -/
+theorem map_getD_applySwaps_pair (w : List (List Trit)) (b : List Trit)
+    (idxs : List Nat) {n : Nat} (hw : w.length = n) (hb : b.length = n) :
+    (List.range n).map (fun i =>
+      ((WSP.applySwaps idxs w).getD i [], (WSP.applySwaps idxs b).getD i .Unknown))
+    = (WSP.applySwaps idxs (List.range n)).map
+        (fun i => (w.getD i [], b.getD i .Unknown)) := by
+  rw [GaugeRuleBridge.applySwaps_eq_map_getD_w,
+    GaugeRuleBridge.applySwaps_eq_map_getD_b, hw, hb]
+  apply List.ext_getElem
+  · simp [GaugeRuleBridge.applySwaps_length]
+  · intro i hi1 hi2
+    have hi : i < (WSP.applySwaps idxs (List.range n)).length := by
+      simpa [GaugeRuleBridge.applySwaps_length] using hi1
+    simp only [List.getElem_map, List.getElem_range]
+    rw [getD_map_of_lt (fun i => w.getD i []) _ hi 0 [],
+      getD_map_of_lt (fun i => b.getD i .Unknown) _ hi 0 .Unknown]
+    simp [List.getElem?_eq_getElem hi]
+
+/-- 整行换位后的 `wbRows` 正是原 `wbRows` 的同一换位排列。 -/
+theorem wbRows_applySwaps (l : Layer) (idxs : List Nat)
+    (hw : l.w.length = l.rows) (hb : l.b.length = l.rows) :
+    wbRows (l.applySwaps idxs) = WSP.applySwaps idxs (wbRows l) := by
+  unfold wbRows
+  rw [Layer.applySwaps_rows, Layer.applySwaps_w, Layer.applySwaps_b,
+    GaugeRuleBridge.applySwaps_map]
+  exact map_getD_applySwaps_pair l.w l.b idxs hw hb
+
+/-- 整行换位后的行键表是原行键表的排列。 -/
+theorem rowKeys_applySwaps_perm (l : Layer) (idxs : List Nat)
+    (hw : l.w.length = l.rows) (hb : l.b.length = l.rows) :
+    (rowKeys (l.applySwaps idxs)).Perm (rowKeys l) := by
+  rw [rowKeys_eq_map_wbRows, rowKeys_eq_map_wbRows,
+    wbRows_applySwaps l idxs hw hb]
+  exact (applySwaps_perm idxs (wbRows l)).map _
+
+/-- `sortLayer` 的行键表就是 `rowOrder` 取出的原行键表。 -/
+theorem rowKeys_sortLayer (l : Layer) :
+    rowKeys (sortLayer l) = (rowOrder l).map (rowKey l) := by
+  unfold rowKeys
+  rw [show (sortLayer l).rows = l.rows by rfl]
+  apply List.ext_getElem
+  · simp [rowOrder_length]
+  · intro i hi1 hi2
+    rw [List.getElem_map, List.getElem_map]
+    simp only [List.getElem_range]
+    rw [sortLayer_rowKey l i (by simpa using hi1)]
+    congr 1
+    exact getD_eq_getElem_of_lt (l := rowOrder l) 0
+      (by simpa [rowOrder_length] using hi1)
+
+/-- `sortLayer` 的行键表是原行键表的排列。 -/
+theorem rowKeys_sortLayer_perm (l : Layer) :
+    (rowKeys (sortLayer l)).Perm (rowKeys l) := by
+  rw [rowKeys_sortLayer]
+  have h := (rowOrder_perm l).map (rowKey l)
+  simpa [rowKeys] using h
+
 /-- 行键表相同、形状一致且 scale 均匀时，两层相等。 -/
 theorem layer_eq_of_rowKeys_eq {l l' : Layer}
     (hshape : LayerShaped l) (hshape' : LayerShaped l')
@@ -508,6 +566,28 @@ theorem sortLayer_uniform (l : Layer) (h : LayerUniformScale 1 l) :
     funext i
     rw [getD_replicate]
   rw [hmap, List.map_const', rowOrder_length]
+
+/-- **排序唯一性**：均匀 scale 下，任何把行排成 `SortedRowKeys` 的整行换位
+结果都等于 `sortLayer`。这正对应 Rust `normalize_rules` 的冒泡结果与 Lean
+`mergeSort` 排序结果的一致性。 -/
+theorem applySwaps_eq_sortLayer_of_sorted (l : Layer) (sw : List Nat)
+    (hshape : LayerShaped l) (huniform : LayerUniformScale 1 l)
+    (hsorted : SortedRowKeys (l.applySwaps sw)) :
+    l.applySwaps sw = sortLayer l := by
+  have hshape' := applySwaps_shaped l sw hshape
+  have huniform' := applySwaps_uniform l sw huniform
+  have hkeysperm : (rowKeys (l.applySwaps sw)).Perm (rowKeys (sortLayer l)) :=
+    (rowKeys_applySwaps_perm l sw hshape.1 hshape.2.1).trans
+      (rowKeys_sortLayer_perm l).symm
+  have hkeys : rowKeys (l.applySwaps sw) = rowKeys (sortLayer l) :=
+    List.Perm.eq_of_pairwise
+      (fun a b _ _ hab hba => rowKeyLe_antisymm hab hba)
+      (rowKeys_sorted hsorted) (rowKeys_sorted (sortLayer_sorted l)) hkeysperm
+  refine layer_eq_of_rowKeys_eq (l := sortLayer l) (l' := l.applySwaps sw)
+    (sortLayer_shaped l hshape) hshape' ?_ ?_
+    (sortLayer_uniform l huniform) huniform' hkeys
+  · simp [Layer.applySwaps_rows, sortLayer]
+  · simp [Layer.applySwaps_cols, sortLayer]
 
 /-- 整行取反不改 `s`，所以保持均匀 scale。 -/
 theorem applyNegs_uniform (l : Layer) (rows : List Nat)
