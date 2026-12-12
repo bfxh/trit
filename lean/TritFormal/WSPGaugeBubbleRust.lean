@@ -407,6 +407,167 @@ theorem rustBubbleKeys_eq_sortKeys (keys : List (List Int)) :
   rw [hfrom, rustBubbleFrom_map]
   rw [map_getD_range_of_length (l := keys) (n := keys.length) rfl ([] : List Int)]
 
+/-- 把行号与行键配对后，Rust 内层扫描的键序列 = `passAux` 在配对表上的结果。 -/
+theorem rustScan_map_keyed (keys : List (List Int)) (carry : Nat) (is : List Nat) :
+    (rustScan keys carry is).map (fun i => (keys.getD i [], i)) =
+      Bubble.passAux (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+        (keys.getD carry [], carry)
+        (is.map (fun i => (keys.getD i [], i))) := by
+  induction is generalizing carry with
+  | nil => simp [rustScan, Bubble.passAux]
+  | cons i is ih =>
+      by_cases h : Bubble.Lt rowKeyLeBool
+          (keys[i]?.getD []) (keys[carry]?.getD []) = true
+      · have hpair : Bubble.Lt (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+            (keys[i]?.getD [], i) (keys[carry]?.getD [], carry) = true := by
+          simpa [Bubble.Lt] using h
+        simp [rustScan, Bubble.passAux, h, hpair]
+        simpa only [List.getD_eq_getElem?_getD] using ih carry
+      · have hf : Bubble.Lt rowKeyLeBool
+            (keys[i]?.getD []) (keys[carry]?.getD []) = false := by simpa using h
+        have hpair : Bubble.Lt (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+            (keys[i]?.getD [], i) (keys[carry]?.getD [], carry) = false := by
+          simpa [Bubble.Lt] using hf
+        simp [rustScan, Bubble.passAux, hf, hpair]
+        simpa only [List.getD_eq_getElem?_getD] using ih i
+
+theorem rustPass_zero_eq_pass_of_nonempty_keyed (keys : List (List Int)) (order : List Nat)
+    (h : 0 < order.length) :
+    (rustPass keys order 0).map (fun i => (keys.getD i [], i)) =
+      Bubble.pass (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+        (order.map (fun i => (keys.getD i [], i))) := by
+  cases order with
+  | nil => simp at h
+  | cons carry is =>
+      rw [rustPass_zero_eq_rustScan, rustScan_map_keyed]
+      simp [List.map_cons, Bubble.pass_eq_passAux]
+
+theorem rustBubbleFrom_keyed (keys : List (List Int)) (order : List Nat) :
+    (rustBubbleFrom keys order).map (fun i => (keys.getD i [], i)) =
+      Bubble.sort (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+        (order.map (fun i => (keys.getD i [], i))) := by
+  have hmain : ∀ n, ∀ order : List Nat, order.length = n →
+      (rustBubbleFrom keys order).map (fun i => (keys.getD i [], i)) =
+        Bubble.sort (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+          (order.map (fun i => (keys.getD i [], i))) := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | _ n ih =>
+        intro order hlen
+        cases order with
+        | nil => simp [rustBubbleFrom, Bubble.sort]
+        | cons i is =>
+            cases is with
+            | nil =>
+                simp [rustBubbleFrom, rustPass, sort_singleton]
+            | cons j js =>
+                let ord1 := rustPass keys (i :: j :: js) 0
+                let pre := ord1.take (n - 1)
+                let suf := ord1.drop (n - 1)
+                have hord1len : ord1.length = n := by
+                  have := rustPass_length keys (i :: j :: js) 0
+                  simpa [ord1, hlen] using this
+                have hdecomp : ord1 = pre ++ suf := by
+                  simp [pre, suf]
+                have hn2 : 2 ≤ n := by
+                  have hlen' := hlen
+                  simp only [List.length_cons] at hlen'
+                  omega
+                have hprelen : pre.length = n - 1 := by
+                  simp [pre, List.length_take, hord1len]
+                have hsuf_len : suf.length = 1 := by
+                  simp [suf, List.length_drop, hord1len]
+                  omega
+                have hpre : 0 < pre.length := by
+                  rw [hprelen]
+                  omega
+                have hpass : ord1.map (fun i => (keys.getD i [], i)) =
+                    Bubble.pass (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+                      ((i :: j :: js).map (fun i => (keys.getD i [], i))) := by
+                  simpa [ord1] using
+                    rustPass_zero_eq_pass_of_nonempty_keyed keys (i :: j :: js) (by simp)
+                have hpass_split : Bubble.pass
+                      (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+                      ((i :: j :: js).map (fun i => (keys.getD i [], i))) =
+                    pre.map (fun i => (keys.getD i [], i)) ++
+                      suf.map (fun i => (keys.getD i [], i)) := by
+                  rw [← hpass, hdecomp, List.map_append]
+                have hsuf_map_len :
+                    (suf.map (fun i => (keys.getD i [], i))).length = 1 := by
+                  rw [List.length_map, hsuf_len]
+                have hfold : (List.range (n - 1)).foldl
+                    (fun ord p => rustPass keys ord (p + 1)) ord1 =
+                    (rustBubbleFrom keys pre) ++ suf := by
+                  simpa [hdecomp, rustBubbleFrom, hprelen, hsuf_len] using
+                    foldl_rustPass_append_shift keys pre suf hpre (n - 1)
+                have hfirst : rustBubbleFrom keys (i :: j :: js) =
+                    (List.range (n - 1)).foldl
+                      (fun ord p => rustPass keys ord (p + 1)) ord1 := by
+                  unfold rustBubbleFrom
+                  rw [hlen]
+                  conv =>
+                    lhs
+                    rw [show n = (n - 1) + 1 by omega]
+                  rw [List.range_succ_eq_map, List.foldl_cons, List.foldl_map]
+                have hstep : rustBubbleFrom keys (i :: j :: js) =
+                    rustBubbleFrom keys pre ++ suf := by
+                  rw [hfirst, hfold]
+                have ihpre := ih (n - 1) (by omega) pre hprelen
+                rw [hstep, List.map_append, ihpre]
+                have hsort := sort_eq_sort_of_pass_eq_append
+                  (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+                  (keys.getD i [], i)
+                  ((j :: js).map (fun i => (keys.getD i [], i)))
+                  (pre.map (fun i => (keys.getD i [], i)))
+                  (suf.map (fun i => (keys.getD i [], i)))
+                  (by simpa [List.map_cons] using hpass_split) hsuf_map_len
+                simpa [List.map_cons] using hsort.symm
+  exact hmain order.length order rfl
+
+theorem rustBubbleOrder_keyed (keys : List (List Int)) :
+    (rustBubbleOrder keys).map (fun i => (keys.getD i [], i)) =
+      Bubble.sort (fun p q : List Int × Nat => rowKeyLeBool p.1 q.1)
+        ((List.range keys.length).map (fun i => (keys.getD i [], i))) := by
+  unfold rustBubbleOrder
+  have hfrom : (List.foldl (fun ord pass => rustPass keys ord pass)
+        (List.range keys.length) (List.range keys.length)) =
+      rustBubbleFrom keys (List.range keys.length) := by
+    simp [rustBubbleFrom]
+  rw [hfrom, rustBubbleFrom_keyed]
+
+theorem rustBubbleOrder_eq_bubbleOrder (l : Layer) :
+    rustBubbleOrder (rowKeys l) = bubbleOrder l := by
+  have h := rustBubbleOrder_keyed (rowKeys l)
+  have hlen : (rowKeys l).length = l.rows := by
+    simp [rowKeys]
+  have hleft : (rustBubbleOrder (rowKeys l)).map
+        (fun i => ((rowKeys l).getD i [], i)) =
+      (rustBubbleOrder (rowKeys l)).map (fun i => (rowKey l i, i)) := by
+    apply List.map_congr_left
+    intro i hi
+    have hmem : i ∈ List.range l.rows := by
+      have hp := (rustBubbleOrder_perm (rowKeys l)).mem_iff.mp hi
+      simpa [hlen] using hp
+    have hi' : i < l.rows := by simpa using hmem
+    simp [rowKeys, List.getD_eq_getElem?_getD, hi']
+  have hright : (List.range (rowKeys l).length).map
+        (fun i => ((rowKeys l).getD i [], i)) = keyedRows l := by
+    rw [hlen]
+    unfold keyedRows
+    apply List.map_congr_left
+    intro i hi
+    have hi' : i < l.rows := by simpa using hi
+    simp [rowKeys, List.getD_eq_getElem?_getD, hi']
+  rw [hleft, hright] at h
+  have hcongr := congrArg (List.map Prod.snd) h
+  simpa [bubbleOrder, sortKeyedRows, List.map_map, Function.comp_def] using hcongr
+
+theorem applySwaps_rustBubbleOrder (l : Layer) :
+    applySwaps (GaugeRuleAlg.permSwapsAux (rustBubbleOrder (rowKeys l))
+      (List.range l.rows)) (List.range l.rows) = rustBubbleOrder (rowKeys l) := by
+  rw [rustBubbleOrder_eq_bubbleOrder]
+  exact GaugeRuleAlg.permSwapsAux_eq _ _ (bubbleOrder_perm l)
+
 /-! ## 有限证书 -/
 
 /-- 长度 `n`、字母表 `alphabet` 上的所有列表。 -/

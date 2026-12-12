@@ -1225,11 +1225,16 @@ normalize 的隐藏层全部有序、所有层 scale 全 1，
 `rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 固定已排好的
 后缀，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 =
 `Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出
-`rustBubbleKeys keys = sortKeys keys`。`sortExec_eq_sort` 仍给内核 `decide`
-提供显式燃料，`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
+`rustBubbleKeys keys = sortKeys keys`。配对版 `rustBubbleFrom_keyed` /
+`rustBubbleOrder_keyed` 把 `(行键, 行号)` 一起排序，
+`rustBubbleOrder_eq_bubbleOrder` 进一步证任意层上
+`rustBubbleOrder (rowKeys l) = bubbleOrder l`，最终 `order` 数组与 Lean 冒泡
+排列逐项相等；`applySwaps_rustBubbleOrder` 让 `permSwapsAux` 序列作用在
+`range rows` 上回到同一 `order`。`sortExec_eq_sort` 仍给内核 `decide` 提供
+显式燃料，`rustBubbleKeys_eq_sortKeysExec_small` 在长度 ≤ 4、字母表
 `{[], [-1], [0], [1]}` 的全部 341 个行键表上保留独立有限证书。
-逐 step / pass 的键序列与最终键表已全域对齐；尚未逐项比较最终 `order`
-数组与 `permSwapsAux` 的换位串。
+逐 step / pass 的键序列、最终键表与最终 `order` 数组已全域对齐；尚未逐项比较
+两套相邻换位的中间下标序列。
 `Safe` 与 Rust `GaugeRule::check` **不是**逐位等价：
 `Safe` 允许相邻层只有 1 行/1 列，而 Rust `patch` 的 `require_cols(..., 2)` 与
 `Edit::SwapRows` 会拒绝。新增 `WSPGaugeRuleCheck.SafeChecked` 显式补上边界：
@@ -1394,14 +1399,24 @@ Rust 锚点 `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols` �
 - `rustBubbleFrom_map` ★：对任意初始 `order`，外层 `range order.length` 折叠的
   键序列 = `Bubble.sort` 对该键序列的排序；
 - `rustBubbleKeys_eq_sortKeys` ★★：`rustBubbleKeys keys = sortKeys keys`，对任意
-  长度与任意行键表成立。
+  长度与任意行键表成立；
+- `rustPass_zero_eq_pass_of_nonempty_keyed`：把行号与行键配对后，单 pass 的配对
+  序列 = `Bubble.pass` 在配对表上的结果，相等键保持原相对顺序；
+- `rustBubbleFrom_keyed` / `rustBubbleOrder_keyed`：整个外层折叠携带
+  `(行键, 行号)` 配对，结果 = `Bubble.sort` 对配对表的排序；
+- `rustBubbleOrder_eq_bubbleOrder` ★★：对任意层 `l`，
+  `rustBubbleOrder (rowKeys l) = bubbleOrder l`，最终 `order` 数组与 Lean 冒泡
+  产生的行号排列逐项相等；
+- `applySwaps_rustBubbleOrder`：`GaugeRuleAlg.permSwapsAux` 由该 `order` 生成的
+  换位序列作用在 `range l.rows` 上，正好回到同一个 `order`。
 
 实现细节：`rustPass` 的内层上界从 `keys.length - 1 - pass` 改写为
 `order.length - 1 - pass`；循环每一步都保持 `order.length = keys.length`，所以
 语义等价，但前缀归纳不必处理尾部越界空转。有限证书
-`rustBubbleKeys_eq_sortKeysExec_small` 保留为独立的 `decide` 锚点。两个全域主定理
-公理面 `[propext, Quot.sound]`，无 `Classical.choice`。边界：尚未逐项比较
-`rustBubbleOrder` 的最终 `order` 数组与 `permSwapsAux` 产生的换位串。
+`rustBubbleKeys_eq_sortKeysExec_small` 保留为独立的 `decide` 锚点。上述全域定理
+公理面均为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：尚未逐项比较
+两套相邻换位的**中间下标序列**；已闭合的是逐 step / pass 的键序列、最终键表与
+最终 `order` 数组。
 
 ## 11. 状态爆炸预算
 
