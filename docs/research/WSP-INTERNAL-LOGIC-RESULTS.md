@@ -1354,10 +1354,16 @@ kept 分支恰是 Rust `keptByMinKey` 编号升序展开；
 `layerZipperKeptStep_eq_minBranches` 把它接到 `minBranches`，
 `statePathsFrom_zipperKept_eq_stateLayerPaths` 再沿步数归纳证逐层 kept 的
 zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
+`zipper_stateLayerPaths_min_eq` 证过滤与全候选 zipper 的最小整键相同，
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 再用 `netKey` 单射与 `pre`
+长度定出同一个 first-min 状态，
+`normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq` 把它接到真实
+归一化输出；
 `normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
 给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到
-`(normalizeNet L).layers`。可执行 zipper 选中定理与路径投影仍为
+`(normalizeNet L).layers`。新增的 `zipper_stateLayerPaths_min_eq` /
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 与路径投影均为
 `[propext, Quot.sound]`；键表桥接、skeleton 最小键传递依赖
 `Classical.choice`，属于证明级桥接。边界：这不是“`normalize` 前后搜索最小键相同”，也不是
 “`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已完成

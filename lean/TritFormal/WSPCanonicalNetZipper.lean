@@ -18,9 +18,10 @@ zipper 模型，逐字对应 Rust `search` 的递归状态：
 这样“选中的网”不再需要从键路径反推，而是状态本身直接给出。
 
 边界：`chooseFirstMinState?` 在整键相等时保留第一个，对应 Rust `search` 的严格
-`<`；因此本文件证明的是“选中状态是 Rust 同序下会保留的那张最小网”。投影定理
-只对齐路径树/骨架键表，尚未证明完整键与骨架键在 `normalize` 输出上的最小键
-同值，也未逐分支对拍 Rust 的 `choices_at_min_layer_key` 过滤顺序。
+`<`；因此本文件证明的是“选中状态是 Rust 同序下会保留的那张最小网”。过滤与全候选
+zipper 的 first-min 选中状态已由 `zipper_chooseFirstMin_stateLayerPaths_state_eq`
+闭合；投影定理只对齐路径树/骨架键表，尚未证明完整键与骨架键在 `normalize` 输出上
+的最小键同值，也未逐分支对拍 Rust 的 `choices_at_min_layer_key` 过滤顺序。
 -/
 
 import TritFormal.WSPCanonicalStatePath
@@ -590,6 +591,254 @@ theorem zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin {L : List Layer}
   have hskel := fullPaths_min_skeletonKey_eq_pathsFromMin
     (n := L.length - 1) (L := L) hshape hU hp hminp
   exact ⟨q, p, hch, hp, hpk.symm, hskel, hpre, hcur, hfull⟩
+
+/-- zipper 状态的不变量：`pre ++ cur` 始终是形状合法的层栈。 -/
+def ZipperInv (s : List Layer × List Layer) : Prop :=
+  StateShaped (s.1 ++ s.2)
+
+/-- 过滤状态路径仍是完整状态路径。 -/
+theorem mem_statePaths_of_mem_stateLayerPaths
+    {σ : Type} {step : σ → List (List Int × σ)} {finish : σ → List Int} :
+    ∀ {n : Nat} {s : σ} {q : List (List Int) × σ},
+      q ∈ stateLayerPathsFrom step finish n s → q ∈ statePathsFrom step finish n s := by
+  intro n
+  induction n with
+  | zero =>
+      intro s q hq
+      simpa [statePathsFrom, stateLayerPathsFrom] using hq
+  | succ n ih =>
+      intro s q hq
+      simp only [stateLayerPathsFrom, List.mem_flatMap, List.mem_map] at hq
+      obtain ⟨c, hc, q', hq', rfl⟩ := hq
+      simp only [statePathsFrom, List.mem_flatMap, List.mem_map]
+      exact ⟨c, minBranches_subset hc, q', ih hq', rfl⟩
+
+/-- zipper 的每个分支都保住 `pre ++ cur` 的形状。 -/
+theorem zipper_step_inv {s : List Layer × List Layer} (h : ZipperInv s) :
+    ∀ c ∈ layerZipperStep s, ZipperInv c.2 := by
+  rcases s with ⟨pre, L⟩
+  cases L with
+  | nil => simp [layerZipperStep]
+  | cons l rest =>
+      cases rest with
+      | nil => simp [layerZipperStep]
+      | cons L1 post =>
+          intro c hc
+          simp only [layerZipperStep, List.mem_map] at hc
+          obtain ⟨i, hi, rfl⟩ := hc
+          unfold ZipperInv at h ⊢
+          simp only [List.append_assoc, List.singleton_append]
+          have hnet : StateShaped (pre ++ l :: L1 :: post) := h
+          have hl : LayerShaped l := hnet l (by simp)
+          have hL1 : LayerShaped L1 := hnet L1 (by simp)
+          have hcand : LayerShaped (candidateLayer l i) :=
+            candidateLayer_shaped (List.mem_range.mp hi) hl
+          have hnext : LayerShaped (candidateNextLayer L1 l i) :=
+            candidateNextLayer_shaped hL1
+          intro x hx
+          rcases List.mem_append.mp hx with hxpre | hxrest
+          · exact hnet x (by
+              rw [List.mem_append]
+              exact Or.inl hxpre)
+          · simp only [List.mem_cons] at hxrest
+            rcases hxrest with rfl | hx
+            · exact hcand
+            · rcases hx with rfl | hxpost
+              · exact hnext
+              · exact hnet x (by simp [hxpost])
+
+/-- 剩余层数足够时，zipper 在每一步都有分支。 -/
+theorem zipper_live (n : Nat) (s : List Layer × List Layer)
+    (h : n + 1 ≤ s.2.length) : Live layerZipperStep n s := by
+  induction n generalizing s with
+  | zero => trivial
+  | succ n ih =>
+      constructor
+      · rcases s with ⟨pre, L⟩
+        cases L with
+        | nil => simp at h
+        | cons l rest =>
+            cases rest with
+            | nil => simp at h
+            | cons L1 post =>
+                simp only [layerZipperStep]
+                intro hzero
+                have hpos : 0 < candidateCount l := by
+                  unfold candidateCount
+                  exact Nat.mul_pos (fact_pos l.rows) (Nat.two_pow_pos l.rows)
+                have hrange : List.range (candidateCount l) ≠ [] := by
+                  intro hnil
+                  have hlen := congrArg List.length hnil
+                  simp at hlen
+                  omega
+                exact hrange (List.map_eq_nil_iff.mp hzero)
+      · intro c hc
+        have hcur := zipper_child_cur_length hc
+        apply ih
+        omega
+
+/-- zipper 同一步的各分支键等长（形状合法时）。 -/
+theorem zipper_step_key_lengths {t : List Layer × List Layer} (h : ZipperInv t) :
+    ∀ c ∈ layerZipperStep t, ∀ c' ∈ layerZipperStep t,
+      c.1.length = c'.1.length := by
+  rcases t with ⟨pre, L⟩
+  cases L with
+  | nil => simp [layerZipperStep]
+  | cons l rest =>
+      cases rest with
+      | nil => simp [layerZipperStep]
+      | cons L1 post =>
+          intro c hc c' hc'
+          simp only [layerZipperStep, List.mem_map] at hc hc'
+          obtain ⟨i, hi, rfl⟩ := hc
+          obtain ⟨j, hj, rfl⟩ := hc'
+          have hl : LayerShaped l := h l (by simp)
+          have hci : LayerShaped (candidateLayer l i) :=
+            candidateLayer_shaped (List.mem_range.mp hi) hl
+          have hcj : LayerShaped (candidateLayer l j) :=
+            candidateLayer_shaped (List.mem_range.mp hj) hl
+          have h1 := fullLayerKey_length_closed _ hci hci.2.2.2
+          have h2 := fullLayerKey_length_closed _ hcj hcj.2.2.2
+          rw [h1, h2]
+          simp [candidateLayer, signedLayer]
+
+/-- 至少一层时，根状态在 `L.length - 1` 步内始终存活。 -/
+theorem zipper_root_live {L : List Layer} (hne : L ≠ []) :
+    Live layerZipperStep (L.length - 1) ([], L) := by
+  apply zipper_live
+  have hpos : 0 < L.length := by
+    cases L with
+    | nil => contradiction
+    | cons l ls => simp
+  have hlen : L.length - 1 + 1 ≤ L.length := by omega
+  simpa using hlen
+
+/-- zipper 的每条状态路径都满足 `ZipperInv`。 -/
+theorem zipper_statePaths_inv (n : Nat) (s : List Layer × List Layer)
+    (h : ZipperInv s) :
+    ∀ q ∈ statePathsFrom layerZipperStep layerZipperFinish n s, ZipperInv q.2 := by
+  induction n generalizing s with
+  | zero =>
+      intro q hq
+      simp only [statePathsFrom, List.mem_singleton] at hq
+      cases hq
+      exact h
+  | succ n ih =>
+      intro q hq
+      rw [mem_statePathsFrom_succ] at hq
+      obtain ⟨c, hc, r, hr, rfl⟩ := hq
+      exact ih c.2 (zipper_step_inv h c hc) r hr
+
+/-- **过滤 zipper 与全候选 zipper 的最小键相同**：在形状合法、至少一层时，
+逐层 kept 的状态路径表与全候选状态路径表给出同一个最小键。 -/
+theorem zipper_stateLayerPaths_min_eq {L : List Layer}
+    (hne : L ≠ []) (hL : StateShaped L) :
+    keyMin? ((stateLayerPathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)).map (fun q => concatKeys q.1))
+      = keyMin? ((statePathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)).map (fun q => concatKeys q.1)) := by
+  have hinv : ZipperInv ([], L) := by simpa [ZipperInv] using hL
+  have hlive : Live layerZipperStep (L.length - 1) ([], L) := zipper_root_live hne
+  have hgen := keyMin?_layerPaths_eq_keyMin?_paths
+    (step := layerZipperStep) (finish := layerZipperFinish)
+    (Inv := ZipperInv) (n := L.length - 1) (s := ([], L))
+    hinv (fun t ht => zipper_step_inv ht) hlive
+    (fun t ht => zipper_step_key_lengths ht)
+  have h1 : (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)).map (fun q => concatKeys q.1)
+      = (layerPathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)).map concatKeys := by
+    rw [map_concatKeys_fst, stateLayerPathsFrom_keys]
+  have h2 : (statePathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)).map (fun q => concatKeys q.1)
+      = (pathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L)).map concatKeys := by
+    rw [map_concatKeys_fst, statePathsFrom_keys]
+  rw [h1, h2]
+  exact hgen
+
+/-- **first-min 选中的状态相同**：逐层 kept 的 zipper 搜索与全候选 zipper 搜索
+    在最小键并列时保留第一个，选中同一个 `(pre, cur)` 状态。 -/
+theorem zipper_chooseFirstMin_stateLayerPaths_state_eq {L : List Layer}
+    (hL : 1 ≤ L.length) (hshape : StateShaped L) :
+    (chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L))).map (fun q => q.2)
+      = (chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish
+        (L.length - 1) ([], L))).map (fun q => q.2) := by
+  have hne : L ≠ [] := by
+    intro hnil
+    simp [hnil] at hL
+  let n := L.length - 1
+  let psF := stateLayerPathsFrom layerZipperStep layerZipperFinish n ([], L)
+  let psA := statePathsFrom layerZipperStep layerZipperFinish n ([], L)
+  have hlive : Live layerZipperStep n ([], L) := zipper_root_live hne
+  have hFne : psF ≠ [] := by
+    intro hnil
+    have hmap : psF.map (fun q => q.1) = [] := by simp [hnil]
+    have hlayer : layerPathsFrom layerZipperStep layerZipperFinish n ([], L) = [] := by
+      simpa [psF, stateLayerPathsFrom_keys] using hmap
+    exact live_layerPathsFrom hlive hlayer
+  have hAne : psA ≠ [] := by
+    intro hnil
+    have hmap : psA.map (fun q => q.1) = [] := by simp [hnil]
+    have hp : pathsFrom layerZipperStep layerZipperFinish n ([], L) = [] := by
+      simpa [psA, statePathsFrom_keys] using hmap
+    exact live_paths hlive hp
+  have hFsome : (chooseFirstMinState? psF).isSome :=
+    chooseFirstMinState?_isSome hFne
+  have hAsome : (chooseFirstMinState? psA).isSome :=
+    chooseFirstMinState?_isSome hAne
+  cases hqf : chooseFirstMinState? psF with
+  | none => simp [hqf] at hFsome
+  | some qf =>
+      cases hqa : chooseFirstMinState? psA with
+      | none => simp [hqa] at hAsome
+      | some qa =>
+          have hqmf : qf ∈ psF := chooseFirstMinState?_mem hqf
+          have hqma : qa ∈ psA := chooseFirstMinState?_mem hqa
+          have hqmf' : qf ∈ statePathsFrom layerZipperStep layerZipperFinish
+              n ([], L) := by
+            apply mem_statePaths_of_mem_stateLayerPaths
+            simpa [psF] using hqmf
+          have hqma' : qa ∈ statePathsFrom layerZipperStep layerZipperFinish
+              n ([], L) := by simpa [psA] using hqma
+          have hkf := chooseFirstMinState?_key psF
+          have hka := chooseFirstMinState?_key psA
+          rw [hqf] at hkf
+          rw [hqa] at hka
+          have hmin := zipper_stateLayerPaths_min_eq hne hshape
+          have hkey : concatKeys qf.1 = concatKeys qa.1 := by
+            have hsome : some (concatKeys qf.1) = some (concatKeys qa.1) := by
+              calc
+                some (concatKeys qf.1) = keyMin? (psF.map (fun q => concatKeys q.1)) := hkf
+                _ = keyMin? (psA.map (fun q => concatKeys q.1)) := hmin
+                _ = some (concatKeys qa.1) := hka.symm
+            simpa using hsome
+          have hfullF := zipper_statePaths_fullKey (pre := []) hqmf'
+          have hfullA := zipper_statePaths_fullKey (pre := []) hqma'
+          have hkeyF : concatKeys qf.1 = netKey (qf.2.1 ++ qf.2.2) := by
+            simpa [netKey, concatKeys] using hfullF
+          have hkeyA : concatKeys qa.1 = netKey (qa.2.1 ++ qa.2.2) := by
+            simpa [netKey, concatKeys] using hfullA
+          have hnetkey : netKey (qf.2.1 ++ qf.2.2) = netKey (qa.2.1 ++ qa.2.2) := by
+            rw [← hkeyF, ← hkeyA, hkey]
+          have hshapeF : StateShaped (qf.2.1 ++ qf.2.2) :=
+            zipper_statePaths_inv n ([], L) (by simpa [ZipperInv] using hshape) qf hqmf'
+          have hshapeA : StateShaped (qa.2.1 ++ qa.2.2) :=
+            zipper_statePaths_inv n ([], L) (by simpa [ZipperInv] using hshape) qa hqma'
+          have hnet : qf.2.1 ++ qf.2.2 = qa.2.1 ++ qa.2.2 :=
+            netKey_inj_of_state_shaped _ _ hshapeF hshapeA hnetkey
+          have hpreF := zipper_statePaths_pre_length hqmf'
+          have hpreA := zipper_statePaths_pre_length hqma'
+          have hprelen : qf.2.1.length = qa.2.1.length := by
+            rw [hpreF, hpreA]
+          obtain ⟨hpre, hcur⟩ := List.append_inj hnet hprelen
+          have hstate : qf.2 = qa.2 := by
+            rcases qf with ⟨kf, pf, cf⟩
+            rcases qa with ⟨ka, pa, ca⟩
+            simp only at hpre hcur ⊢
+            rw [hpre, hcur]
+          simp [hstate]
 
 end NetZipper
 end GaugeSearch

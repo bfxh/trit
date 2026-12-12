@@ -2107,20 +2107,26 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `layerZipperKeptStep_eq_minBranches`：同一过滤也就是
   `minBranches layerZipperStep`；`layerZipperKeptStateStep` 把它包装成单状态
   step，`statePathsFrom_zipperKept_eq_stateLayerPaths` ★ 沿步数归纳证
-  “逐层 kept 的 zipper 递归路径表”恰好等于 `stateLayerPathsFrom layerZipperStep`。
+  “逐层 kept 的 zipper 递归路径表”恰好等于 `stateLayerPathsFrom layerZipperStep`；
+- `zipper_stateLayerPaths_min_eq` ★：过滤 zipper 与全候选 zipper 的最小整键相同；
+  `zipper_chooseFirstMin_stateLayerPaths_state_eq` ★ 进一步证 first-min 选中的
+  `(pre, cur)` 状态相同——最小键相同后，用 `zipper_statePaths_fullKey` 把路径键
+  变成 `netKey`，再用 `netKey_inj_of_state_shaped` 与 `pre` 长度定出同一个状态；
+- `normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq` ★：把上一条接到
+  真实 `normalizeNet` 输出，均匀 scale 与形状由归一化定理自动提供。
 
 公理面：`zipper_chooseFirstMin_fullNet`、`fullPaths_min_skeletonKey_eq_pathsFromMin`
 与 `layerZipperStep_keys_eq_range_map` 为 `[propext, Quot.sound]`；键表桥接
 `zipper_statePaths_keys_eq_fullPaths`、skeleton 最小键传递及
 `normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 依赖 `Classical.choice`，属于
-证明级桥接，不影响可执行路径。边界：`chooseMinState?` 旧函数仍保留（并列保留
-最后一个）；`chooseFirstMinState?` 在 `statePathsFrom` 的候选顺序下对应 Rust 的
-first-min。单层 `kept` 过滤已由 `layerZipperKeptStep_eq_keptByMinKey`
-逐分支对齐，递归路径表也由 `statePathsFrom_zipperKept_eq_stateLayerPaths`
-对齐到 `stateLayerPathsFrom layerZipperStep`；仍未闭合的是
-`stateLayerPathsFrom` 与 `statePathsFrom` 的 first-min 选中状态相等
-（最小键相同已有，选中状态/并列首元仍需证），以及 `normalize` 前后原始层栈的
-最小键是否相同。
+证明级桥接，不影响可执行路径。新加的 `zipper_stateLayerPaths_min_eq` 与
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 均为 `[propext, Quot.sound]`。
+边界：`chooseMinState?` 旧函数仍保留（并列保留最后一个）；`chooseFirstMinState?`
+在 `statePathsFrom` 的候选顺序下对应 Rust 的 first-min。单层 `kept` 过滤已由
+`layerZipperKeptStep_eq_keptByMinKey` 逐分支对齐，递归路径表也由
+`statePathsFrom_zipperKept_eq_stateLayerPaths` 对齐，first-min 选中状态已由
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 接上；仍未闭合的是
+`normalize` 前后原始层栈的最小键是否相同。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

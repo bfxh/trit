@@ -348,6 +348,24 @@ theorem normalizeNet_zipper_skeletonKey_eq_pathsFromMin (L : List Layer)
   exact zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin
     (L := (normalizeNet L).layers) hlen hshape huni
 
+/-- 端到端第三段：`normalizeNet` 输出上，逐层 kept 的 zipper 搜索与全候选
+    zipper 搜索选中同一个状态。这样“Rust `choices_at_min_layer_key` 过滤后的
+    first-min 网”和“全候选 first-min 网”在状态层面闭合。 -/
+theorem normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq
+    (L : List Layer) (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    (chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers))).map
+        (fun q => q.2)
+      = (chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers))).map
+        (fun q => q.2) := by
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  exact zipper_chooseFirstMin_stateLayerPaths_state_eq hlen hshape
+
 /-! ## 3. 归一化后的搜索最小键 -/
 
 theorem normalizeLayers_layerBranches_min_eq {n : Nat} {L : List Layer}
