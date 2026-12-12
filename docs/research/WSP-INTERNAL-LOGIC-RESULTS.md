@@ -562,7 +562,7 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 规则级差分锚点（结构级执行路径见 §10.8 / §10.9）。`apply_diffTo` 依赖
 `WSPDiff.diff_spec`，`#print axioms` 含 `Classical.choice`；`apply_eq_applyAux_patch` /
 `apply_write_same` / `apply_write_get?_ne` 只有 `[propext]`。这是“规则语义已证”，
-不是“任意编辑程序都已验证”。
+不是“任意编辑程序都已有证明”。
 
 ### 10.8 结构级 gauge DSL：换位 / scale 的语义与组合
 
@@ -612,11 +612,11 @@ Rust 侧执行路径见 `crates/trit-wspace/src/gauge.rs` 与 `tests/gauge_rule.
 固定向量锚点由 `scripts/wsp_gauge_align.py` 比对。但这仍不是
 “Lean 模型 = Rust 任意网络实现”的 refinement。
 
-边界：`swapAdjacentRow` 只支持相邻的 `i`/`i+1` 对，不是任意 `i`/`j` 对；
+边界：`swapAdjacentRow` 只覆盖相邻的 `i`/`i+1` 对，不是任意 `i`/`j` 对；
 `setScale` 的 Lean `Safe` 现在要求 `0 < value`，与 Rust 的正 scale 约束对齐；
 `Rat` 的有限性自动成立，但 Rust `f32` 仍会额外拒绝 `inf`/`NaN`，所以不是逐位
 相同的 guard；`Safe` 是 Lean 命题，Rust 侧 `GaugeRule::check` 是可执行结构检查，
-不是对 `Safe` 的等价性证明。Rust 解析器支持五种原子规则和二元复合
+不是对 `Safe` 的等价性证明。Rust 解析器解析五种原子规则和二元复合
 `seq (r1) (r2)`，但不是任意规则表达式；`SetBias` / `SetTile` 等结构级规则仍未建模。
 
 ### 10.9 整行取反：`NegateRow`（2026-12-10）
@@ -789,7 +789,7 @@ refinement 定理：`Net` 的具体状态转移（剪枝与 incumbent 更新的�
 的候选数超过 `12_000_000`（即 9 行及更大单层），或搜索节点超过 `500_000`，或各层
 过滤累计扫描超过 `64_000_000` 的网络会被拒绝。全轨道总候选数可以超过
 `12_000_000`，例如 7+3、7+6 和 7+7 隐藏层；总乘积本身不是拒绝条件。
-惰性生成已落地：置换与取反掩码按编号游标枚举，过滤只记编号、展开再按编号复原，
+惰性生成已接入：置换与取反掩码按编号游标枚举，过滤只记编号、展开再按编号复原，
 7 行层不再需要约 `92 MB` 的整层候选，8 行单层因此进入生产路径（release
 `167..=328` 毫秒）。仍未做的是全局状态缓存与自同构剪枝——按层号缓存层筛结果已被
 反例否掉：父节点的行置换会在子层上诱导列置换，kept 集合随列序改变（6 个 `[3,4,3,2]`
@@ -832,7 +832,7 @@ MAX_SEARCH_NODES`、`deduped > 0`、规则重放逐位一致。同一轨道的�
 `Layer.swapRowsAtAdj_keyShape` / `Layer.negateRowAt_keyShape` /
 `Layer.negateColAt_keyShape` 证明换位与取反都保住它（`swapTwoAt_map` /
 `swapTwoAt_length` / `swapTwoAt_sum_nat` / `sum_map_length_set` 是底层引理），
-`KeyLengthShape.trans` 支持有限步复合，`layer_filter_excludes_swapRowsAtAdj` 就是
+`KeyLengthShape.trans` 覆盖有限步复合，`layer_filter_excludes_swapRowsAtAdj` 就是
 从模型内部拿到等长前提的过滤版本。再往上是整条 DFS 链：`KeyLt.asymm` 与
 `KeyLt.trichotomy`（等长三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
 `c` 是 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳证明
@@ -1071,7 +1071,7 @@ argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` �
 `layerPathsFrom_subset_paths` 证过滤路径仍是完整路径；`minBranches_best` 证本步
 非空时至少留下一个最小分支，且本步没有分支的层键严格小于它。具体实例
 `layerBranches` 的分支键是 `layerKey (candidateLayer l i)`，子状态是
-`candidateNextLayer L1 l i :: post`（丢掉已完成的当前层）；
+`candidateNextLayer L1 l i :: post`（丢掉当前已处理层）；
 `layerBranches_child_length` 证每步层数减一，因此递归与 Rust `search(layer+1)`
 的逐层推进一致；
 `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
@@ -1376,7 +1376,7 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 `[propext, Quot.sound]`；键表桥接、skeleton 最小键传递依赖
 `Classical.choice`，属于证明级桥接。边界：`normalize` 前后搜索最小键相同已被
 `normalizeNet_single_layer_searchMin_ne` 否定，也不是
-“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已完成
+“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉已处理
 当前层（`candidateNextLayer L1 l i :: post`），`layerBranches_child_length` 证
 每步层数减一，因此 `n > 1` 的递归与 Rust `search(layer+1)` 对齐，不会再重复
 处理已完成层。单层 kept 分支已由 `layerZipperKeptStep_eq_keptByMinKey` 逐分支
@@ -1462,7 +1462,7 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 `normalizeNet` 输出。单层版本 `foldBest_key_eq_visit_ofKeys` /
 `visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝。
 `WSPCanonicalPrunedSearch` 把 Rust 递归入口的前缀早退嵌回同一 DFS：
-`searchBestPre` 显式携带已完成层键前缀 `pre`，叶子键为 `pre ++ finish s`；
+`searchBestPre` 显式携带已处理层键前缀 `pre`，叶子键为 `pre ++ finish s`；
 `searchBestPre_eq_map_prefix` 证它等于 `searchBest` 结果统一前拼 `pre`，
 `searchBestPre_nil` 把空前缀退化到 `searchBest`；
 `foldl_mergeBest_eq_mergeBest_foldBest` 把左折 incumbent 折叠与整体 `foldBest`
@@ -1530,7 +1530,7 @@ first-min 具体状态相同。另加 sibling-local 接口
 与 Rust 非剪枝节点的 `layer_all` 一致；过滤/去重后的精确扫描成本与逐节点预算由
 `keyCostTree` + `BudgetPair.walk` 建模。尚缺的是同时带 `all`（计扫描）与 `kept`
 （递归子节点）的两列表递归，把 incumbent 剪枝与过滤/去重合成同一解释器。
-`WSPCanonicalCostSearch` 已落地该递归：`searchBestCost all kept finish` 非剪枝节点
+`WSPCanonicalCostSearch` 已接入该递归：`searchBestCost all kept finish` 非剪枝节点
 按 `(all s).length` 扣扫描、只折 `kept s`；`searchBestCost_some_stats` 证成功统计量
 与 `searchBestStatsCost` 完全一致，失败侧已有节点耗尽、扫描耗尽与根预算为零三个
 显式触发。`searchBestCost_some_used` 证剩余预算 = 初始预算 + 已消耗统计量，
@@ -1821,7 +1821,7 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 - **edit DSL 的边界**：`WSPPatchDsl` 只证了逐点 `nop` / `write` / `diffTo` / `seq`
   的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进逐点模型，
   逐点 DSL 也没有 Rust 解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
-  `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已验证”。
+  `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatch 的任意编辑都已有证明”。
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
   `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
   对；`setScale` 的 Lean `Safe` 已要求 `0 < value`，Rust `Patch` 还额外拒绝

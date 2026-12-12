@@ -419,7 +419,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   的前向不变；`GaugeRule.negateRow` 的 `Safe` 要求目标层有下一层，因此只作用于
   非末层；`Layer.negateRowAt_involutive` / `Layer.negateColAt_involutive` /
   `negateRowAt_prefix_involutive` / `apply_negate_negate` 另给取反两次回到原层 /
-  原网的对合律。仍只支持相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；Lean 侧
+  原网的对合律。仍只覆盖相邻 `i`/`i+1` 对，不是任意 `i`/`j` 对；Lean 侧
   `Safe` 对 `setScale` 要求 `0 < value`，与 Rust 的正 scale 约束对齐（`Rat` 的
   有限性自动，但 Rust `f32` 还拒绝非有限值）。Rust 侧已补
   `crates/trit-wspace/src/gauge.rs`：`GaugeRule::parse` 支持 `nop` /
@@ -770,7 +770,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `layerPathsFrom_subset_paths` 证过滤路径仍是完整路径；`minBranches_best` 证本步
   非空时至少留下一个最小分支，且本步没有分支的层键严格小于它。具体实例
   `layerBranches` 的分支键是 `layerKey (candidateLayer l i)`，子状态是
-  `candidateNextLayer L1 l i :: post`（丢掉已完成的当前层）；
+  `candidateNextLayer L1 l i :: post`（丢掉当前已处理层）；
   `layerBranches_child_length` 证每步层数减一，递归对齐 Rust `search(layer+1)`；
   `layerBranches_keys` 证分支键表恰是 `candidateKeys l`，
   `layerBranches_uniform_of_shape` 在层形状合法时证分支键等长。边界：这里只证
@@ -1074,9 +1074,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到
   `(normalizeNet L).layers`。边界：这不是“`normalize` 前后搜索最小键相同”，
   也不是“`canonicalize` 选中的网就是最小网”；`layerBranches` 的子状态现已丢掉
-  已完成的当前层（`candidateNextLayer L1 l i :: post`），
+  已处理的当前层（`candidateNextLayer L1 l i :: post`），
   `layerBranches_child_length` 证每步层数减一，`n > 1` 的递归与 Rust
-  `search(layer+1)` 对齐，不再重复处理已完成层；状态路径 / 完整网恢复由
+  `search(layer+1)` 对齐，不再重复处理已处理层；状态路径 / 完整网恢复由
   `WSPCanonicalStatePath` 与 `WSPCanonicalNetZipper` 补上；`normalize` 前后
   搜索最小键相同已被单层反例 `normalizeNet_single_layer_searchMin_ne` 否定
   （`netKey` 含 `scaleKeys`，归一化把 scale 变为 1），不再作为待证目标。
@@ -1141,7 +1141,7 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `(pre, cur)` 状态一起落到真实 `normalizeNet` 输出。单层版本
   `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到
   `SearchTree.visit` 的层下界剪枝。`WSPCanonicalPrunedSearch` 再把 Rust 递归入口
-  的前缀早退嵌回同一 DFS：`searchBestPre` 显式携带已完成层键前缀 `pre`，叶子键为
+  的前缀早退嵌回同一 DFS：`searchBestPre` 显式携带已处理层键前缀 `pre`，叶子键为
   `pre ++ finish s`；`searchBestPre_eq_map_prefix` 证它等于 `searchBest` 结果统一
   前拼 `pre`，`searchBestPre_nil` 把空前缀退化到 `searchBest`；
   `foldl_mergeBest_eq_mergeBest_foldBest` 把按候选顺序的左折 incumbent 折叠与整体
