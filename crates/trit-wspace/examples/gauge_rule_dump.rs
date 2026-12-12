@@ -12,7 +12,7 @@
 //! 组合；最后是 `normalize_rule` 和 `canonicalize` 的固定锚点。规则文本都经
 //! [`GaugeRule::parse`] 解析，再走 `Patch` 事务应用。
 
-use trit_wspace::gauge::{canonicalize, normalize_rule, GaugeRule};
+use trit_wspace::gauge::{GaugeRule, canonicalize, normalize_rule};
 use trit_wspace::{Layer, Net, Trit};
 
 fn xor_net() -> Net {
@@ -128,12 +128,7 @@ fn main() {
     dump(&three_layer_net(), &all_inputs(3), &sweep_rules());
 
     let rule = normalize_rule(&three_layer_net()).expect("规范化规则应能生成");
-    dump_rule(
-        &three_layer_net(),
-        &all_inputs(3),
-        &rule.to_string(),
-        &rule,
-    );
+    dump_rule(&three_layer_net(), &all_inputs(3), &rule.to_string(), &rule);
 
     let canonical = canonicalize(&three_layer_net()).expect("规范形应能生成");
     dump_net(&canonical, &all_inputs(3), "canonical-net");

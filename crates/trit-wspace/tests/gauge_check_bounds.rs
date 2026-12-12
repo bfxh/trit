@@ -3,8 +3,8 @@
 //! Lean 侧 `WSPGaugeRuleCheck` 用 `SafeChecked` 补上这些边界；这里用同一组
 //! 形状的 `Net` 断言 Rust `check` 的接受/拒绝，防止两边口径漂移。
 
-use trit_wspace::gauge::GaugeRule;
 use trit_wspace::Net;
+use trit_wspace::gauge::GaugeRule;
 
 #[test]
 fn swap_adjacent_check_needs_two_rows_and_cols() {
@@ -16,7 +16,11 @@ fn swap_adjacent_check_needs_two_rows_and_cols() {
             .check(&one)
             .is_err()
     );
-    assert!(GaugeRule::NegateRow { layer: 0, row: 0 }.check(&one).is_ok());
+    assert!(
+        GaugeRule::NegateRow { layer: 0, row: 0 }
+            .check(&one)
+            .is_ok()
+    );
 
     let two = Net::zeros(&[2, 2, 2]).unwrap();
     assert!(GaugeRule::SwapAdjacent { layer: 0 }.check(&two).is_ok());
