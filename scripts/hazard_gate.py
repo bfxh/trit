@@ -140,6 +140,13 @@ ALLOW_RELAXED: dict[str, str] = {
     "crates/trit-ops/src/pool.rs": (
         "线程数配置与完成计数：单变量、无同步依赖，Relaxed 是教科书正确选择"
     ),
+    "crates/trit-wspace/src/mcp/metrics.rs": (
+        "MCP 指标：requests/notifications/parse_errors/in_flight/max_in_flight 只做计数与"
+        "观测读数，线程间不靠这些原子建立 happens-before，Relaxed 足够"
+    ),
+    "crates/trit-wspace/examples/mcp_bench.rs": (
+        "MCP 基准的输出字节汇总只做计数；基准结束前由主线程读取，不承担同步"
+    ),
     "crates/trit-orch/src/effects/persist.rs": (
         "SAVE_SEQ 只为台账原子写生成唯一临时名；Relaxed 只用于计数，不承担同步"
     ),

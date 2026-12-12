@@ -1,7 +1,7 @@
 //! 内联锥的 C 表达式展开：用显式栈走后序，避免深链耗尽调用栈。
 
-use super::super::super::code;
-use super::super::super::ir::Op;
+use super::super::super::{code, ir::Op};
+use super::super::format;
 use super::{Table, Tables, call};
 
 enum Frame {
@@ -31,7 +31,7 @@ pub(crate) fn expr(
                 }
                 match ops[index] {
                     Op::Const(value) => out.push(code(value).to_string()),
-                    Op::Var(slot) => out.push(format!("v[{slot}]")),
+                    Op::Var(slot) => out.push(format::var(slot)),
                     Op::Not(inner) => {
                         work.push(Frame::Not);
                         work.push(Frame::Visit(inner));

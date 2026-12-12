@@ -6,6 +6,7 @@
 //! 实测依据：同机 SmolLM2-135M，rayon 逐 matvec 派发 1 线程 10.54 →
 //! 24 线程 7.60 tok/s（负收益）；换成本池后 1 线程 49.75 → 8 线程 79.9。
 
+mod backoff;
 mod job;
 mod rows;
 mod shared;
@@ -96,9 +97,7 @@ impl Pool {
             // 主线程 panic 也要先等齐 worker：否则调用方缓冲随 unwind 释放，worker 仍用裸指针
             // 写它 = use-after-free。先 catch、等 pending、清 job，到块外 resume（不持 run_lock）。
             let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.call(0)));
-            while self.shared.pending.load(Ordering::Acquire) != 0 {
-                shared::spin();
-            }
+            backoff::wait_pending(&self.shared);
             *self.shared.job.lock().unwrap() = None;
             (main, self.shared.panicked.load(Ordering::Acquire))
         };

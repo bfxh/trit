@@ -19,14 +19,6 @@ pub(crate) struct Shared {
     pub(crate) alive: AtomicUsize,
 }
 
-#[inline]
-pub(crate) fn spin() {
-    #[cfg(feature = "loom")]
-    loom::hint::spin_loop();
-    #[cfg(not(feature = "loom"))]
-    std::hint::spin_loop();
-}
-
 impl Shared {
     pub(crate) fn new() -> Self {
         Self {
@@ -51,16 +43,18 @@ impl Shared {
         #[cfg(all(test, not(feature = "loom")))]
         let _alive = AliveGuard::new(&shared);
         let mut seen = 0u64;
+        let mut spins = 0u32;
         loop {
             if shared.stopped.load(Ordering::Acquire) {
                 return;
             }
             let e = shared.epoch.load(Ordering::Acquire);
             if e == seen {
-                spin();
+                super::backoff::step(&mut spins);
                 continue;
             }
             seen = e;
+            spins = 0;
             let job = shared.job.lock().unwrap().clone();
             if let Some(f) = job {
                 // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在
