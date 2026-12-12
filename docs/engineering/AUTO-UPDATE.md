@@ -677,7 +677,8 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
     `SetBias` 由 `WF32Layer.setBias_revert` 覆盖，`SwapRows` 由 `WF32Layer.swap_revert`
     覆盖；但两者都还没接进 `WspJournal` 的批量日志，`applyAllWJ_revert` 仍不声称
     覆盖 `bias_f32`。
-  `net.rs` 的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、`wsp2.rs` 仍在
+  `net.rs`（含 `net/**`）的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、
+  `wsp2.rs` 仍在
   `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
   前提是模型先覆盖对应语义，不是把路径写回清单。

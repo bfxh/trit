@@ -44,11 +44,7 @@ fn apply(net: &mut Net, undo: Undo) {
             let target = net.layer_mut(layer);
             for row in 0..rows {
                 for col in 0..cols {
-                    target.set_trit(
-                        row_start + row,
-                        col_start + col,
-                        old[row * cols + col],
-                    );
+                    target.set_trit(row_start + row, col_start + col, old[row * cols + col]);
                 }
             }
         }
