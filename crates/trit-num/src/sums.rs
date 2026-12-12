@@ -7,7 +7,9 @@ pub fn sum_neumaier(values: &[f64]) -> f64 {
     let mut compensation = 0.0f64;
     for &value in values {
         let total = sum + value;
-        if sum.abs() >= value.abs() {
+        if !total.is_finite() {
+            compensation = 0.0;
+        } else if sum.abs() >= value.abs() {
             compensation += (sum - total) + value;
         } else {
             compensation += (value - total) + sum;
@@ -24,7 +26,6 @@ pub struct Welford {
     mean: f64,
     m2: f64,
 }
-
 impl Welford {
     /// 空统计量。
     #[must_use]
@@ -67,8 +68,7 @@ impl Welford {
             *self = *other;
             return;
         }
-        let n1 = self.count as f64;
-        let n2 = other.count as f64;
+        let (n1, n2) = (self.count as f64, other.count as f64);
         let n = n1 + n2;
         let delta = other.mean - self.mean;
         self.mean += delta * n2 / n;

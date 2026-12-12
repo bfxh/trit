@@ -4644,11 +4644,15 @@
     },
     {
       "file": "crates/trit-num/src/ols.rs",
-      "lines": 330
+      "lines": 238
+    },
+    {
+      "file": "crates/trit-num/src/ols_tests.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-num/src/stats.rs",
-      "lines": 61
+      "lines": 60
     },
     {
       "file": "crates/trit-num/src/sums.rs",
@@ -4657,6 +4661,10 @@
     {
       "file": "crates/trit-num/tests/f32_parity.rs",
       "lines": 90
+    },
+    {
+      "file": "crates/trit-num/tests/overflow_and_indices.rs",
+      "lines": 46
     },
     {
       "file": "crates/trit-ops/benches/ecc.rs",
