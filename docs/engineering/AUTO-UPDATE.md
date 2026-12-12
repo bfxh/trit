@@ -673,10 +673,15 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
     乘法、`bias_f32` 数值都未建模，`net.rs` 继续留在 `.github/lean-pending.txt`；不得用
     前两层的定理冒充第三层。
   - **当前认领范围**：`edit.rs` 在 scope 里认领的是 `w` / `b` / `scales`。`bias_f32` 的
-    Rust 撤销已补齐（`Undo::Bias` 存旧位模式，`restore_bias_f32` 写回），Lean 单条
-    `SetBias` 由 `WF32Layer.setBias_revert` 覆盖，`SwapRows` 由 `WF32Layer.swap_revert`
-    覆盖；但两者都还没接进 `WspJournal` 的批量日志，`applyAllWJ_revert` 仍不声称
-    覆盖 `bias_f32`。
+    Rust 撤销已补齐（`Undo::Bias` 存旧位模式，`restore_bias_f32` 写回），Lean 侧
+    `WspJournal.lean` 的完整层批量日志已接上：`WF32Back` 区分普通记录、`SwapRows` 自逆记录
+    与 `SetBias` 的旧 `biasF32`；`applyAllWFJ` 对七种 `WEdit` 统一记日志，
+    `applyOneWF_undo` / `applyAllWFJ_revert` / `applyAllWFJ_length` 覆盖整层（含
+    `bias_f32`）。`journal_setBias_f32_vector` 对拍 `tests/journal_bias_f32.rs`，
+    `journal_swapRows_f32_vector` 对拍 `tests/swap_rows_f32.rs`。CI 侧由
+    `examples/lean_vectors/f32_journal.rs` 真跑 `Patch::apply` / `Journal::undo` 生成
+    `f32JournalCases`，`f32_journal_agree` 全量 `decide`，防止自带向量与 Rust 漂移。
+    但 `applyAllWJ_revert` 仍是基础层 `WLayer` 的定理，不得拿它冒充完整层。
   `net.rs`（含 `net/**`）的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、
   `wsp2.rs` 仍在
   `.github/lean-pending.txt`，
