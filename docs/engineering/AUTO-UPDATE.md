@@ -657,7 +657,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `tileIndices_nodup` 保证无重复、`tileIndices_bound` 保证良构层内不越界、
   `setTile` / `fillTile` 的守卫显式检查非零行列/越界/`values` 长度）。多层撤销由
   `WspNetJournal.lean` 覆盖（`Edit.layer` 定位，`applyAllNJ` 的日志项带层号，跨层逆序写回
-  一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）；相邻层
+  一定还原整张层表，`netJournalCases` 用两层网络真跑并逐层比快照）。完整层多层日志另见
+  同文件的 `WFLayers` / `applyAllNFJ`：日志项是 `(layer, WF32Back)`，`SetBias` 记旧
+  `biasF32`，`SwapRows` 在目标层连 `biasF32` 一起换，`applyAllNFJ_revert` 证明整网逐层还原
+  （含 `biasF32`）；`f32NetJournalCases` 真跑两层网络并逐层比完整快照。相邻层
   `rows = cols` 与 `sign(Σ w·x + b)` 逐层前向由 `WspNet.lean` 覆盖（含输入长度不对即
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
@@ -680,8 +683,12 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
     `bias_f32`）。`journal_setBias_f32_vector` 对拍 `tests/journal_bias_f32.rs`，
     `journal_swapRows_f32_vector` 对拍 `tests/swap_rows_f32.rs`。CI 侧由
     `examples/lean_vectors/f32_journal.rs` 真跑 `Patch::apply` / `Journal::undo` 生成
-    `f32JournalCases`，`f32_journal_agree` 全量 `decide`，防止自带向量与 Rust 漂移。
-    但 `applyAllWJ_revert` 仍是基础层 `WLayer` 的定理，不得拿它冒充完整层。
+    `f32JournalCases`，`f32_journal_agree` 全量 `decide`，防止自带向量与 Rust 漂移。多层侧
+    由 `WspNetJournal.lean` 的 `applyAllNFJ` / `applyAllNFJ_revert` 覆盖整网（日志项带层号，
+    `SetBias` 保留旧 `biasF32`），`examples/lean_vectors/f32_net_journal.rs` 真跑两层
+    `Patch::apply` / `Journal::undo` 生成 `f32NetJournalCases`，`f32_net_journal_agree`
+    全量 `decide`。但 `applyAllWJ_revert` 仍是基础层 `WLayer` 的定理，
+    `applyAllNJ` 也不含 `biasF32`，不得拿它们冒充完整层。
   `net.rs`（含 `net/**`）的 f32 读数/`scales` 乘法、`repair.rs`（含 `repair/**`）、
   `wsp2.rs` 仍在
   `.github/lean-pending.txt`，
