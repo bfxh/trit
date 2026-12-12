@@ -4724,11 +4724,23 @@
     },
     {
       "file": "crates/trit-ops/src/pool.rs",
-      "lines": 173
+      "lines": 160
+    },
+    {
+      "file": "crates/trit-ops/src/pool/job.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-ops/src/pool/lifecycle_tests.rs",
       "lines": 49
+    },
+    {
+      "file": "crates/trit-ops/src/pool/loom_tests.rs",
+      "lines": 15
+    },
+    {
+      "file": "crates/trit-ops/src/pool/rows.rs",
+      "lines": 71
     },
     {
       "file": "crates/trit-ops/src/pool/shared.rs",
