@@ -1,7 +1,4 @@
-//! 带长度的二值（`±1`）向量打包（#590 根治）。
-//!
-//! `pack_bipolar` 把有效 trit 数一起放进 [`PackedBipolar`]，`bipolar_dot` 只接受
-//! 这个类型——调用方不再有机会传一个与底层字数不符的 `len`。
+//! 带长度的二值（`±1`）向量打包（#590 根治）：把有效 trit 数放进 [`PackedBipolar`]。
 
 use super::{BLOCK_BITS, DotError};
 
@@ -16,14 +13,18 @@ pub struct PackedBipolar {
 }
 
 impl PackedBipolar {
-    /// 从已有的字平面构造；字数必须正好覆盖 `len`（`len.div_ceil(64)`）。
-    pub fn from_words(words: Vec<u64>, len: usize) -> Result<Self, DotError> {
+    /// 从已有的字平面构造；字数必须正好覆盖 `len`（`len.div_ceil(64)`），尾部多余位统一补 1。
+    pub fn from_words(mut words: Vec<u64>, len: usize) -> Result<Self, DotError> {
         let expected = len.div_ceil(BLOCK_BITS);
         if words.len() != expected {
             return Err(DotError::LengthMismatch {
                 left: words.len(),
                 right: expected,
             });
+        }
+        let used = len % BLOCK_BITS;
+        if used != 0 {
+            words[expected - 1] |= !((1u64 << used) - 1);
         }
         Ok(Self { words, len })
     }
@@ -56,8 +57,6 @@ pub fn pack_bipolar(values: &[i32]) -> PackedBipolar {
             words[index / BLOCK_BITS] &= !(1u64 << (index % BLOCK_BITS));
         }
     }
-    PackedBipolar {
-        words,
-        len: values.len(),
-    }
+    let len = values.len();
+    PackedBipolar { words, len }
 }
