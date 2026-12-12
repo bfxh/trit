@@ -1,9 +1,12 @@
 //! `trit-gemm` 命令行：`bench` 打吞吐、`sweep` 扫线程、`check` 做一次自检。
 //!
-//! 读数口径与 `f32` 基线见 [`trit_gemm::report`]：`ns/MAC` = 墙钟时间 ÷ (`m·n·k`)，
+//! 读数口径与 `f32` 基线见同目录的 `report`：`ns/MAC` = 墙钟时间 ÷ (`m·n·k`)，
 //! 三值的加速比以本 crate 的标量三重循环为基线，`f32` 两行只回答「值不值」。
+//! `report` 只挂在这个二进制上（不进库的公开面），库本身仍是纯三值 GEMM。
 
-use trit_gemm::{gemm, gemm_naive, report};
+mod report;
+
+use trit_gemm::{gemm, gemm_naive};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -35,5 +38,20 @@ fn check() {
     } else {
         println!("FAIL 位并行与标量不一致");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn size_falls_back_when_argument_is_missing_or_bad() {
+        let mut empty = std::iter::empty();
+        assert_eq!(size(&mut empty, 512), 512);
+        let mut bad = ["oops".to_owned()].into_iter();
+        assert_eq!(size(&mut bad, 512), 512);
+        let mut good = ["256".to_owned()].into_iter();
+        assert_eq!(size(&mut good, 512), 256);
     }
 }

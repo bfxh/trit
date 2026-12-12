@@ -3376,7 +3376,7 @@
     },
     {
       "file": "crates/trit-gemm/src/main.rs",
-      "lines": 39
+      "lines": 57
     },
     {
       "file": "crates/trit-gemm/src/pack.rs",

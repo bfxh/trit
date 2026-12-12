@@ -11,7 +11,7 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use crate::{auto_threads, gemm_naive, gemm_packed_threads, pack_cols, pack_rows};
+use trit_gemm::{auto_threads, gemm_naive, gemm_packed_threads, pack_cols, pack_rows};
 
 /// 教科书三重循环：`i-j-l`，`f32` 累加。
 #[must_use]

@@ -16,6 +16,22 @@
   "filter": "bit_parallel_matches_naive"
  },
  {
+  "name": "report: f32 累加退化成覆盖",
+  "file": "crates/trit-gemm/src/report.rs",
+  "old": "                *slot += scale * value;",
+  "new": "                *slot = scale * value;",
+  "pkg": "trit-gemm",
+  "filter": "f32_baselines_are_exact_on_integers"
+ },
+ {
+  "name": "cli: 缺参数时回落到 0",
+  "file": "crates/trit-gemm/src/main.rs",
+  "old": "        .unwrap_or(fallback)",
+  "new": "        .unwrap_or(0)",
+  "pkg": "trit-gemm",
+  "filter": "size_falls_back_when_argument_is_missing_or_bad"
+ },
+ {
   "name": "gemm: 0 被当成 +1 打进 pos 导轨",
   "file": "crates/trit-gemm/src/pack.rs",
   "old": "        let mask = 1u64 << bit;\n        if value > 0 {",
