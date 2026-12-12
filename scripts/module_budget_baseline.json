@@ -7475,6 +7475,30 @@
       "lines": 42
     },
     {
+      "file": "crates/trit-tensor/src/lib.rs",
+      "lines": 28
+    },
+    {
+      "file": "crates/trit-tensor/src/main.rs",
+      "lines": 172
+    },
+    {
+      "file": "crates/trit-tensor/src/rat.rs",
+      "lines": 178
+    },
+    {
+      "file": "crates/trit-tensor/src/scheme.rs",
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-tensor/src/verify.rs",
+      "lines": 301
+    },
+    {
+      "file": "crates/trit-tensor/tests/coefficients.rs",
+      "lines": 29
+    },
+    {
       "file": "crates/trit-texture/benches/sample.rs",
       "lines": 258
     },
