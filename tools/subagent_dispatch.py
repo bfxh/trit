@@ -63,6 +63,7 @@ import context_guard as cg
 import hashlib
 import json
 import os
+import proc_tree
 import re
 import sandbox_run as sb
 import subprocess
@@ -306,6 +307,21 @@ def capability_action(model, untrusted):
             "from_untrusted_data": bool(untrusted)}
 
 
+def _process_tree_kwargs():
+    """Put the provider call in its own process group so a timeout can reap grandchildren."""
+    return proc_tree.spawn_kwargs()
+
+
+def kill_process_tree(proc):
+    """Kill the task's whole process tree, not only `model_router.py`.
+
+    `Popen.kill` only ends the direct child. `model_router.py` may have started a
+    provider CLI, which may have started its own children; those keep running (and
+    keep holding the capacity lease's resources) unless the group is killed.
+    """
+    proc_tree.kill_tree(proc)
+
+
 def run_task(root, cfg_path, task, model, why, artifact_dir, overwrite, dry_run,
              guard="enforce", capacity_contract="", capability_policy="",
              capability_bin="", untrusted_origin=False, capability_runner=None):
@@ -381,6 +397,14 @@ def run_task(root, cfg_path, task, model, why, artifact_dir, overwrite, dry_run,
     os.makedirs(artifact_dir, exist_ok=True)
     safe_id = task["id"].replace("/", "_")
     task_receipt = os.path.join(artifact_dir, safe_id + ".json")
+    # A receipt from an earlier attempt must not be mistaken for this call's result.
+    try:
+        if os.path.exists(task_receipt):
+            os.unlink(task_receipt)
+    except OSError as exc:
+        rec.update({"status": "task-error", "exit": 2,
+                    "error": f"cannot clear stale receipt: {exc}"})
+        return rec
     prompt_path = ""
     try:
         fd, prompt_path = tempfile.mkstemp(prefix="subagent-prompt-", suffix=".md")
@@ -394,8 +418,18 @@ def run_task(root, cfg_path, task, model, why, artifact_dir, overwrite, dry_run,
                 "--timeout", str(task.get("timeout", 120)) ]
         if task.get("temperature") is not None:
             argv += ["--temperature", str(task["temperature"])]
-        proc = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=float(task.get("timeout", 120)) + 15)
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace",
+                                **_process_tree_kwargs())
+        try:
+            stdout, stderr = proc.communicate(
+                timeout=float(task.get("timeout", 120)) + 15)
+        except subprocess.TimeoutExpired:
+            kill_process_tree(proc)
+            stdout, stderr = proc.communicate()
+            rec.update({"status": "model-timeout", "exit": 124,
+                        "error": "model call exceeded timeout; process tree killed"})
+            return rec
         seconds = round(time.time() - t0, 3)
         detail = {}
         if os.path.isfile(task_receipt):
@@ -405,7 +439,7 @@ def run_task(root, cfg_path, task, model, why, artifact_dir, overwrite, dry_run,
                 detail = {}
         if proc.returncode != 0:
             rec.update({"status": "model-call-failed", "exit": 2, "seconds": seconds,
-                        "error": (detail.get("error") or (proc.stderr or proc.stdout or "")[:300]),
+                        "error": (detail.get("error") or (stderr or stdout or "")[:300]),
                         "receipt": os.path.relpath(task_receipt, root).replace("\\", "/")})
             return rec
         if not os.path.isfile(out):
@@ -414,6 +448,12 @@ def run_task(root, cfg_path, task, model, why, artifact_dir, overwrite, dry_run,
             return rec
         data = open(out, "rb").read()
         output_sha = sha256_bytes(data)
+        expected_sha = detail.get("output_sha256")
+        if expected_sha and expected_sha != output_sha:
+            rec.update({"status": "output-mismatch", "exit": 2, "seconds": seconds,
+                        "error": "output does not match the model receipt "
+                                 "(stale or truncated write)"})
+            return rec
         usage = detail.get("usage")
         total_tokens = None
         if isinstance(usage, dict):

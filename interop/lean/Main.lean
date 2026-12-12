@@ -1,4 +1,5 @@
 import Trit
+import Trit.BulkEmit
 
 open TritFormal
 
@@ -70,7 +71,9 @@ def listsOfLen : Nat → List (List PackTrit)
   | 0 => [[]]
   | n + 1 => concatMap (fun xs => allTrits.map fun t => xs ++ [t]) (listsOfLen n)
 
-def main : IO Unit := do
+def main (args : List String) : IO Unit := do
+  if args == ["--bulk-query"] then return ← Bulk.queryStream
+  unless args.isEmpty do throw (IO.userError "expected no args or --bulk-query")
   -- K3 semantic
   for a in k3Values do
     emitStr s!"k3.not.{k3Id a}" (k3Name (K3.not a))
@@ -139,3 +142,5 @@ def main : IO Unit := do
   match Pack5.ofInt 2 with
   | .error .invalidTrit => emitError "pack5.pack.invalid_trit.2" "invalid_trit"
   | _ => emitError "pack5.pack.invalid_trit.2" "unexpected"
+
+  Bulk.emitVectors

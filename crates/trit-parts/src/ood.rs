@@ -308,7 +308,7 @@ impl MlpBank {
             }
             let _ = writeln!(s);
         }
-        std::fs::write(path, s)
+        trit_fsguard::save::write(path, &s, "OOD 模型").map_err(std::io::Error::other)
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
@@ -398,7 +398,7 @@ impl OodBank {
                 self.w[c], self.mu[c], self.sd[c], c
             ));
         }
-        std::fs::write(path, s)
+        trit_fsguard::save::write(path, &s, "OOD 模型").map_err(std::io::Error::other)
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
@@ -514,7 +514,7 @@ impl FramingBand {
             "{} {} {} {} {} {}",
             self.frac.0, self.frac.1, self.n_parts.0, self.n_parts.1, self.border.0, self.border.1
         );
-        std::fs::write(path, s)
+        trit_fsguard::save::write(path, &s, "OOD 模型").map_err(std::io::Error::other)
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {

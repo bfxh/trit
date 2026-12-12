@@ -1,6 +1,5 @@
-//! CLI 契约测试：非法枚举、互斥 flag、`--cache-max-bytes` 作用域、坏源文件、
-//! Verilog 派生边界、解码失败与 stdin/缺参行为。目的不是重复单元测试，而是锁死
-//! `trit-build` 对外命令行的失败语义。
+//! CLI 契约测试：非法枚举、互斥 flag、坏源文件、解码失败与缺参行为；
+//! 目的不是重复单元测试，而是锁死 `trit-build` 对外命令行的失败语义。
 
 mod common;
 
@@ -19,25 +18,6 @@ fn expect_failure(args: &[&str], needle: &str) -> String {
 }
 
 #[test]
-fn unknown_enum_values_are_rejected_with_actionable_messages() {
-    let dir = scratch("unknown-enums");
-    let source = write_source(&dir, "ok", "a & b\n");
-    let out = out_dir(&dir, "unknown");
-    let outdir = out.to_str().unwrap();
-    for (extra, needle) in [
-        (["--algebra", "rock"].as_slice(), "未知的三值语义"),
-        (["--backend", "nope"].as_slice(), "未知的产物后端"),
-        (["--cost", "area"].as_slice(), "未知代价模型"),
-        (["--cache", "unknown"].as_slice(), "未知缓存动作"),
-    ] {
-        let mut args = vec![source.to_str().unwrap(), "--out", outdir];
-        args.extend(extra);
-        expect_failure(&args, needle);
-    }
-    assert!(!out.join("build.json").exists(), "失败不得留下 build.json");
-}
-
-#[test]
 fn flags_that_change_the_product_conflict_with_compact() {
     let dir = scratch("compact-conflicts");
     let source = write_source(&dir, "ok", "a & b\n");
@@ -48,6 +28,7 @@ fn flags_that_change_the_product_conflict_with_compact() {
         ["--compact", "--emit-gpu"].as_slice(),
         ["--compact", "--verify-c"].as_slice(),
         ["--compact", "--backend", "direct"].as_slice(),
+        ["--compact", "--compress-text"].as_slice(),
     ] {
         let mut args = vec![source.to_str().unwrap(), "--out", out.to_str().unwrap()];
         args.extend(extra);
@@ -241,3 +222,5 @@ fn valid_cli_matrix_builds_and_keeps_json_contract() {
         assert!(out.join("truth.tritbin").is_file(), "{name}");
     }
 }
+#[path = "cli_contract/cost_flags.rs"]
+mod cost_flags;

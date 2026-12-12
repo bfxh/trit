@@ -49,6 +49,11 @@ python tools/agent_verify.py -Root . -Changed pkg/core.py -Lang python `
   `compare` 后由败方 release/收窄）。
 - 账本是**协调文件，不是 ACL**：能写账本的人也能改它。这道门防的是“没对账就动手”，
   不是防恶意伪造；后者要靠回执/证据链，不靠这把锁。
+- 作用域口径（写入侧与读取侧必须同一条）：`claim` 要么给 `--paths`（仓内相对路径，逐条按
+  `crates/trit-orch/src/claim/core.rs::normalize_paths` 的规矩验：空值、绝对路径、带盘符、`..`、`*`、
+  超过 256 条或 512 字节一律拒收），要么显式 `--whole-repo`。**空 `paths` 只可能来自 `--whole-repo`**，
+  它表示整个仓，三个读点（`conflicts` / `claims_audit.covers` / `gate`）都按全覆盖判——
+  以前 `gate` 把它当“什么都没占”，同一条声明一边拦所有人一边谁也不拦。
 
 ## 3. 交接门：`--handoff`
 

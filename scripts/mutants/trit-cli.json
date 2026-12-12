@@ -1,10 +1,458 @@
 [
- {
-  "name": "check: 覆盖率无法执行时仍然 PASS",
-  "file": "crates//trit-cli//src//commands//check.rs",
-  "old": "    if atpg.is_none() && min_coverage > 0.0 {",
-  "new": "    if false {",
-  "pkg": "trit-cli",
-  "filter": "check_fails_closed_when_coverage_cannot_run"
- }
+  {
+    "name": "check: 覆盖率无法执行时仍然 PASS",
+    "file": "crates/trit-cli/src/commands/check.rs",
+    "old": "    if atpg.is_none() && min_coverage > 0.0 {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "check_fails_closed_when_coverage_cannot_run"
+  },
+  {
+    "name": "prove: --check 不比较余式表",
+    "file": "crates/trit-cli/src/prove/check.rs",
+    "old": "            verify_residue_cert2(&cert, field, &lhs, &rhs)\n                .map(|()| \"proven\")\n                .map_err(anyhow::Error::from)",
+    "new": "            let _ = verify_residue_cert2(&cert, field, &lhs, &rhs);\n            Ok(\"proven\")",
+    "pkg": "trit-cli",
+    "filter": "tampered_certificate_is_rejected"
+  },
+  {
+    "name": "prove: GF(2^k) 模数个数少算一",
+    "file": "crates/trit-cli/src/prove.rs",
+    "old": "    let count = opts.limits.budget.unwrap_or(need);",
+    "new": "    let count = opts.limits.budget.unwrap_or(need.saturating_sub(1));",
+    "pkg": "trit-cli",
+    "filter": "frobenius_identity_needs_no_expansion"
+  },
+  {
+    "name": "prove: GF(3) 失败判决也退出 0",
+    "file": "crates/trit-cli/src/prove.rs",
+    "old": "    emit(&json, &text, opts)?;\n    if code == 0 {\n        Ok(())\n    } else {\n        std::process::exit(code)\n    }\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
+    "new": "    emit(&json, &text, opts)?;\n    Ok(())\n}\n\n// ------------------------------------------------------------- GF(2^k) 后端",
+    "pkg": "trit-cli",
+    "filter": "gf3_false_identity_is_refuted_with_exit_two"
+  },
+  {
+    "name": "prove --int: --check 不比对展开系数",
+    "file": "crates/trit-cli/src/prove/zcheck.rs",
+    "old": "            if recomputed_lhs != recorded_lhs {",
+    "new": "            if false && recomputed_lhs != recorded_lhs {",
+    "pkg": "trit-cli",
+    "filter": "int_certificate_roundtrips_and_rejects_tampering"
+  },
+  {
+    "name": "rat: 分母恒为零也不拦",
+    "file": "crates/trit-cli/src/prove/int.rs",
+    "old": "            Ok(poly) if poly.is_zero() => bail!(\"{side}的分母恒为零，这个式子没有定义\"),",
+    "new": "            Ok(poly) if poly.is_zero() => {}",
+    "pkg": "trit-cli",
+    "filter": "zero_denominator_is_rejected_not_proven"
+  },
+  {
+    "name": "rat: 只除分母不除分子",
+    "file": "crates/trit-cli/src/prove/int/rat.rs",
+    "old": "                num: mul(x.num, y.den),\n                den: mul(x.den, y.num),",
+    "new": "                num: mul(x.num, y.den.clone()),\n                den: mul(x.den, y.den),",
+    "pkg": "trit-cli",
+    "filter": "division_that_cancels_is_proven"
+  },
+  {
+    "name": "auto: 预筛证伪也退出 0",
+    "file": "crates/trit-cli/src/prove/auto/emit.rs",
+    "old": "            emit(&json, &text, opts)?;\n            std::process::exit(2)\n        }\n        ModVerdict::Unknown(reason) => {",
+    "new": "            emit(&json, &text, opts)?;\n            std::process::exit(0)\n        }\n        ModVerdict::Unknown(reason) => {",
+    "pkg": "trit-cli",
+    "filter": "refutation_is_carried_by_the_sieve"
+  },
+  {
+    "name": "modn: check 不校验两份模数一致",
+    "file": "crates/trit-cli/src/prove/modn/cert.rs",
+    "old": "    if field_modulus != modulus {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "modulus_mismatch_is_rejected"
+  },
+  {
+    "name": "modn: check 不比较左侧展开表",
+    "file": "crates/trit-cli/src/prove/modn/cert.rs",
+    "old": "            let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
+    "new": "            let recorded = terms_table(&recomputed_lhs);",
+    "pkg": "trit-cli",
+    "filter": "tampered_modn_certificate_is_rejected"
+  },
+  {
+    "name": "witness: 找到反例也继续跑",
+    "file": "crates/trit-cli/src/prove/auto.rs",
+    "old": "    if let Some(found) = witness::search(&lhs, &rhs, false) {",
+    "new": "    if let Some(found) = witness::search(&lhs, &rhs, false).filter(|_| false) {",
+    "pkg": "trit-cli",
+    "filter": "witness_is_found_without_expanding"
+  },
+  {
+    "name": "witness: 赋值点只留零和一",
+    "file": "crates/trit-cli/src/prove/witness.rs",
+    "old": "const POINTS: [i64; 6] = [0, 1, -1, 2, -2, 3];",
+    "new": "const POINTS: [i64; 6] = [0, 1, 0, 1, 0, 1];",
+    "pkg": "trit-cli",
+    "filter": "witness"
+  },
+  {
+    "name": "budget: 齐次式项数估计恒为 1",
+    "file": "crates/trit-cli/src/prove/expr_cost.rs",
+    "old": "        binomial(deg + vars - 1, vars - 1)",
+    "new": "        1",
+    "pkg": "trit-cli",
+    "filter": "pairings_match_the_measured_release_numbers"
+  },
+  {
+    "name": "degraded: 超预算仍宣称整数恒等",
+    "file": "crates/trit-cli/src/prove/auto/emit.rs",
+    "old": "        \"  强度：模 {} 下相等，不是整数恒等——只有反例方向可采信\",",
+    "new": "        \"  强度：模 {} 下相等，整数恒等\",",
+    "pkg": "trit-cli",
+    "filter": "auto_pipeline_degrades_instead_of_failing"
+  },
+  {
+    "name": "witness: 显式后端未命中仍退出 0",
+    "file": "crates/trit-cli/src/prove/witness/missed.rs",
+    "old": "    std::process::exit(1)",
+    "new": "    std::process::exit(0)",
+    "pkg": "trit-cli",
+    "filter": "explicit_witness_reports_unknown_when_samples_agree"
+  },
+  {
+    "name": "modn: 显式项数预算不生效",
+    "file": "crates/trit-cli/src/prove/modn/judge.rs",
+    "old": "    if let Some(limit) = max_terms.filter(|&limit| terms > limit) {",
+    "new": "    if let Some(limit) = max_terms.filter(|&limit| terms > limit * 1_000_000) {",
+    "pkg": "trit-cli",
+    "filter": "explicit_modn_stops_at_the_term_budget"
+  },
+  {
+    "name": "auto: 预筛规模闸不生效",
+    "file": "crates/trit-cli/src/prove/auto/refuse.rs",
+    "old": "    if pairings <= PRE_SCREEN_MAX_PAIRINGS {",
+    "new": "    if pairings <= u128::MAX {",
+    "pkg": "trit-cli",
+    "filter": "auto_refuses_oversized_pre_screen"
+  },
+  {
+    "name": "auto: 配对量估计退化成项数",
+    "file": "crates/trit-cli/src/prove/expr_cost.rs",
+    "old": "        self.pairings_rec(vars).3",
+    "new": "        self.terms_upper() as u128",
+    "pkg": "trit-cli",
+    "filter": "auto_refuses_oversized_pre_screen"
+  },
+  {
+    "name": "prove: 项数估计对加法取 max 而不是相加",
+    "file": "crates/trit-cli/src/prove/expr_cost.rs",
+    "old": "                    ta.saturating_add(tb),",
+    "new": "                    ta.max(tb),",
+    "pkg": "trit-cli",
+    "filter": "terms_upper_estimates_expansion"
+  },
+  {
+    "name": "witness: 宽扫只扫前四个变量",
+    "file": "crates/trit-cli/src/prove/witness/scan/sweep.rs",
+    "old": "    let wide = &all[..all.len().min(WIDE_MAX_AXES)];",
+    "new": "    let wide = &all[..all.len().min(4)];",
+    "pkg": "trit-cli",
+    "filter": "witness::scan"
+  },
+  {
+    "name": "witness: --witness-deep 被忽略",
+    "file": "crates/trit-cli/src/prove/witness/scan/sweep.rs",
+    "old": "    let near = if deep {",
+    "new": "    let near = if false {",
+    "pkg": "trit-cli",
+    "filter": "witness::scan"
+  },
+  {
+    "name": "witness: 完备网格边长取成次数",
+    "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+    "old": "        .map(|&axis| column(degs[axis] as usize + 1))",
+    "new": "        .map(|&axis| column(degs[axis] as usize))",
+    "pkg": "trit-cli",
+    "filter": "witness::scan::complete"
+  },
+  {
+    "name": "witness: 溢出点不计入失败",
+    "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+    "old": "            self.failed += 1;\n            return None;",
+    "new": "            self.failed += 0;\n            return None;",
+    "pkg": "trit-cli",
+    "filter": "witness::scan::complete"
+  },
+  {
+    "name": "witness: 次数相乘按 max 算",
+    "file": "crates/trit-cli/src/prove/witness/scan/cross.rs",
+    "old": "        *slot = x.saturating_add(y);",
+    "new": "        *slot = x.max(y);",
+    "pkg": "trit-cli",
+    "filter": "witness::scan::complete"
+  },
+  {
+    "name": "witness: --witness-deep 不放宽网格预算",
+    "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
+    "old": "    let budget = points.unwrap_or(if deep { DEEP_POINTS } else { DEFAULT_POINTS });",
+    "new": "    let budget = points.unwrap_or(DEFAULT_POINTS);",
+    "pkg": "trit-cli",
+    "filter": "deep_budget_decides_what_the_default_cannot"
+  },
+  {
+    "name": "witness: --witness-points 被忽略",
+    "file": "crates/trit-cli/src/prove/witness/scan/drive.rs",
+    "old": "    let budget = points.unwrap_or(if deep { DEEP_POINTS } else { DEFAULT_POINTS });",
+    "new": "    let budget = if deep { DEEP_POINTS } else { DEFAULT_POINTS };",
+    "pkg": "trit-cli",
+    "filter": "the_point_budget_knob_decides_beyond_the_deep_tier"
+  },
+  {
+    "name": "witness: 分母全零也判成恒等",
+    "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+    "old": "        None if grid.usable == 0 => Outcome::Incomplete {",
+    "new": "        None if grid.usable == usize::MAX => Outcome::Incomplete {",
+    "pkg": "trit-cli",
+    "filter": "a_vanishing_denominator_is_refused"
+  },
+  {
+    "name": "witness: 有定义的点不计数",
+    "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+    "old": "        self.usable += usize::from(defined);",
+    "new": "        self.usable += 0;",
+    "pkg": "trit-cli",
+    "filter": "a_cancelled_factor_leaves_no_doubt"
+  },
+  {
+    "name": "witness: 反例不查分母就报",
+    "file": "crates/trit-cli/src/prove/witness/scan/leaf.rs",
+    "old": "            Some(false) if defined => Some(Witness::at(self.point, a, b)),",
+    "new": "            Some(false) => Some(Witness::at(self.point, a, b)),",
+    "pkg": "trit-cli",
+    "filter": "a_fractional_counterexample_is_reported"
+  },
+  {
+    "name": "witness: 同式短路条件反了",
+    "file": "crates/trit-cli/src/prove/witness/scan/complete.rs",
+    "old": "    if left == right {",
+    "new": "    if left != right {",
+    "pkg": "trit-cli",
+    "filter": "the_same_expression_collapses_to_a_single_point"
+  },
+  {
+    "name": "witness: 点数预算不设闸",
+    "file": "crates/trit-cli/src/prove/witness/scan/spine.rs",
+    "old": "        points = points.checked_mul(need).filter(|&n| n <= budget)?;",
+    "new": "        points = points.checked_mul(need).filter(|&_| true)?;",
+    "pkg": "trit-cli",
+    "filter": "the_product_of_edges_is_checked_against_the_budget"
+  },
+  {
+    "name": "witness: 取值列不取负",
+    "file": "crates/trit-cli/src/prove/witness/scan/spine.rs",
+    "old": "if index % 2 == 1 { half + 1 } else { -half }",
+    "new": "if index % 2 == 1 { half + 1 } else { half }",
+    "pkg": "trit-cli",
+    "filter": "the_edge_is_degree_plus_one_not_the_degree"
+  },
+  {
+    "name": "width: 界小于模数才升级，反转条件就永假",
+    "file": "crates/trit-cli/src/prove/modn/width.rs",
+    "old": "    if total < Wide::from_u128(u128::from(modulus)) {",
+    "new": "    if total > Wide::from_u128(u128::from(modulus)) {",
+    "pkg": "trit-cli",
+    "filter": "a_bound_below_the_modulus_promotes_to_an_identity"
+  },
+  {
+    "name": "width: 乘方少算一次，界整体偏小",
+    "file": "crates/trit-cli/src/prove/modn/wide/l1.rs",
+    "old": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(*exp),",
+    "new": "        PExpr::Pow(base, exp) => l1(base)?.checked_pow(exp.saturating_sub(1)),",
+    "pkg": "trit-cli",
+    "filter": "a_power_multiplies_the_weight"
+  },
+  {
+    "name": "modn: 强度恒报 modn，升级不外露",
+    "file": "crates/trit-cli/src/prove/modn/proven.rs",
+    "old": "    json[\"strength\"] = json!(if bound.is_some() { \"integer\" } else { \"modn\" });",
+    "new": "    json[\"strength\"] = json!(\"modn\");",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn: check 不算系数界，永远只说模下相等",
+    "file": "crates/trit-cli/src/prove/modn/cert.rs",
+    "old": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus);",
+    "new": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus).filter(|_| false);",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn/wide: 越界预检放宽一位，高位 limbs 相乘就静默丢位",
+    "file": "crates/trit-cli/src/prove/modn/wide.rs",
+    "old": "                if i + j >= LIMBS && left != 0 && right != 0 {",
+    "new": "                if i + j >= LIMBS + 1 && left != 0 && right != 0 {",
+    "pkg": "trit-cli",
+    "filter": "crossing_the_top_limb_is_none"
+  },
+  {
+    "name": "modn/wide: 比较从低位段起判，大小顺序就反了",
+    "file": "crates/trit-cli/src/prove/modn/wide/order.rs",
+    "old": "        for (left, right) in self.0.iter().zip(other.0.iter()).rev() {",
+    "new": "        for (left, right) in self.0.iter().zip(other.0.iter()) {",
+    "pkg": "trit-cli",
+    "filter": "larger_values_order_higher"
+  },
+  {
+    "name": "modn/multi: 不查互素，乘积大于最小公倍数也照用",
+    "file": "crates/trit-cli/src/prove/modn/multi/width.rs",
+    "old": "            if gcd_u64(a, b) != 1 {",
+    "new": "            if gcd_u64(a, b) != 1 && false {",
+    "pkg": "trit-cli",
+    "filter": "non_coprime_moduli_are_rejected"
+  },
+  {
+    "name": "modn/multi: 坏模数不回退，改拿第一个模数渲染",
+    "file": "crates/trit-cli/src/prove/modn/multi.rs",
+    "old": "    if let Some(modulus) = bad {\n        return super::run::run_mod(left, right, &[modulus], opts);\n    }",
+    "new": "    if let Some(_modulus) = bad {\n        return super::run::run_mod(left, right, &[moduli[0]], opts);\n    }",
+    "pkg": "trit-cli",
+    "filter": "one_bad_modulus_falls_back_to_a_single_one"
+  },
+  {
+    "name": "modn/wide: 量级从低位段读起，1e55 被说成 1e19",
+    "file": "crates/trit-cli/src/prove/modn/wide.rs",
+    "old": "        let index = (0..LIMBS).rev().find(|&axis| self.0[axis] != 0)?;",
+    "new": "        let index = (0..LIMBS).find(|&axis| self.0[axis] != 0)?;",
+    "pkg": "trit-cli",
+    "filter": "magnitude_reads_the_top_limb_first"
+  },
+  {
+    "name": "auto/multi: 模数判定结论用反",
+    "file": "crates/trit-cli/src/prove/auto/multi/promote.rs",
+    "old": "    if first_bad.is_some() {",
+    "new": "    if first_bad.is_none() {",
+    "pkg": "trit-cli",
+    "filter": "auto_promotes_expansion_overflow_to_integer_identity"
+  },
+  {
+    "name": "auto: 降级后不再试三模",
+    "file": "crates/trit-cli/src/prove/auto.rs",
+    "old": "            if multi::try_promote(&reason, left, right, opts)? {",
+    "new": "            if !multi::try_promote(&reason, left, right, opts)? {",
+    "pkg": "trit-cli",
+    "filter": "auto_promotes_expansion_overflow_to_integer_identity"
+  },
+  {
+    "name": "multi/head: 丢掉整数路径说明",
+    "file": "crates/trit-cli/src/prove/modn/multi/head.rs",
+    "old": "    if let Some(note) = note {\n        let _ = writeln!(out, \"  整数路径：{note}\");\n    }",
+    "new": "    if let Some(_note) = note {\n        let _ = ();\n    }",
+    "pkg": "trit-cli",
+    "filter": "auto_promotes_expansion_overflow_to_integer_identity"
+  },
+  {
+    "name": "cert_multi/tail: 强度方向写反",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
+    "old": "        Some(total) if product(moduli).is_some_and(|space| total < space) => {",
+    "new": "        Some(total) if product(moduli).is_some_and(|space| total >= space) => {",
+    "pkg": "trit-cli",
+    "filter": "multi_certificate_check_recomputes_the_bound"
+  },
+  {
+    "name": "prove/emit_out: 证书退回缩进格式",
+    "file": "crates/trit-cli/src/prove/emit_out.rs",
+    "old": "        let compact = serde_json::to_string(value)?;",
+    "new": "        let compact = serde_json::to_string_pretty(value)?;",
+    "pkg": "trit-cli",
+    "filter": "certificate_is_compact_and_single_table"
+  },
+  {
+    "name": "modn/proven: 证书里丢掉展开表",
+    "file": "crates/trit-cli/src/prove/modn/proven.rs",
+    "old": "        \"lhs\": terms_json(lhs),",
+    "new": "        \"lhs\": json!([]),",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn/cert: 表与复算不一致也放行",
+    "file": "crates/trit-cli/src/prove/modn/cert.rs",
+    "old": "            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded",
+    "new": "            if terms_table(&recomputed_lhs) == recorded || terms_table(&recomputed_rhs) == recorded",
+    "pkg": "trit-cli",
+    "filter": "a_promoted_certificate_recomputes_its_bound"
+  },
+  {
+    "name": "modn/cert_multi: 表与复算不一致也放行",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
+    "old": "                if terms_table(recomputed_left) != recorded\n                    || terms_table(recomputed_right) != recorded",
+    "new": "                if terms_table(recomputed_left) == recorded\n                    || terms_table(recomputed_right) == recorded",
+    "pkg": "trit-cli",
+    "filter": "multi_certificate_check_recomputes_the_bound"
+  },
+  {
+    "name": "multi/parallel: 失败模数恒取第一个",
+    "file": "crates/trit-cli/src/prove/modn/multi/parallel.rs",
+    "old": "            return Ok((proven, Some(modulus)));",
+    "new": "            return Ok((Vec::new(), Some(moduli[0])));",
+    "pkg": "trit-cli",
+    "filter": "the_first_failing_modulus_is_the_lowest_index"
+  },
+  {
+    "name": "auto/multi: 补模数时索引写死",
+    "file": "crates/trit-cli/src/prove/auto/multi/promote.rs",
+    "old": "        match COMPANIONS.get(moduli.len() - 1) {",
+    "new": "        match COMPANIONS.get(0) {",
+    "pkg": "trit-cli",
+    "filter": "seven_moduli_are_the_ceiling"
+  },
+  {
+    "name": "auto/multi: 第四个模数和第三个重复",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213693967,",
+    "new": "    2305843009213693955,",
+    "pkg": "trit-cli",
+    "filter": "seven_moduli_are_the_ceiling"
+  },
+  {
+    "name": "schema: 认不出的格式版本也放行",
+    "file": "crates/trit-cli/src/prove/schema/accept.rs",
+    "old": "    if !matches!(schema, LEGACY | DEDUP | super::CURRENT) {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "an_unknown_schema_is_rejected"
+  },
+  {
+    "name": "show: 指数向量退回写满八位",
+    "file": "crates/trit-cli/src/prove/modn/show/json.rs",
+    "old": "    &term[..end]",
+    "new": "    &term[..]",
+    "pkg": "trit-cli",
+    "filter": "exponent_vectors_stop_at_the_last_nonzero_axis"
+  },
+  {
+    "name": "auto/multi: 第五个模数与第三模重复，五模就补不上",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213693973,",
+    "new": "    2305843009213693955,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_seven_moduli"
+  },
+  {
+    "name": "modn/cert_multi: 复核套用生成的项数上限，复算表被截空",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
+    "old": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, None)?;",
+    "new": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
+    "pkg": "trit-cli",
+    "filter": "multi_certificate_check_recomputes_the_bound"
+  },
+  {
+    "name": "auto/multi: 第七个模数与第六个重复，七模就补不上",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213694017,",
+    "new": "    2305843009213694009,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_seven_moduli"
+  }
 ]

@@ -1,11 +1,11 @@
-//! 输出文件闸门：目标本身是符号链接时拒绝写入。
+//! 输出文件闸门：拒绝符号链接、非普通文件与硬链接（#999）。
 
 use std::path::Path;
 
 use super::die;
 
 pub(crate) fn reject_output(path: &Path) {
-    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
-        die(&format!("{}: 输出是符号链接", path.display()));
+    if let Err(message) = trit_fsguard::reject_output(path, "输出") {
+        die(&message);
     }
 }

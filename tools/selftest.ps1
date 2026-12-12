@@ -21,6 +21,10 @@ $ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
+# 夹具里的被测命令会 import 被测包，Python 默认在源码旁写 __pycache__；journal 的跳过规则只看
+# 顶层目录（tools/journal.py::walk_files），嵌套 pycache 就被算成未声明变更——AL36 一类断言于是
+# 跟着本机是否写字节码变红绿。钉死它，夹具与本机 site 设置无关。
+$env:PYTHONDONTWRITEBYTECODE = '1'
 $repo = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $tools = Join-Path $repo 'tools'
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
@@ -54,7 +58,7 @@ function New-File([string]$path, [string]$content) {
 }
 
 # 跑完落盘：汇总行 + UTC 时间戳写进 .agent/last-selftest.json（gitignore，不进公开树）。
-# doctor.py 的 selftest 面只读这份记录（doctor 不自己跑 selftest）；AI 组用同一函数做
+# doctor 的 selftest 面只读这份记录（doctor 不自己跑 selftest）；AI 组用同一函数做
 # 落盘往返，保证写与读同源。汇总串刻意不含 work 目录——本机路径不留痕（L93/L107 同族纪律）。
 function Write-SelftestRecord([string]$Root, [int]$Passed, [int]$Failed, [int]$Skipped) {
     $dir = Join-Path $Root '.agent'
@@ -315,6 +319,19 @@ Assert-True (-not (Test-Path (Join-Path $G 'added.txt'))) 'G7 restore 删掉了�
 & pwsh -NoProfile -File $journal -Mode end -Root $G | Out-Null
 Assert-True ($LASTEXITCODE -eq 0) 'G8 还原后 end 回到 exit=0（还原是完整的）' ''
 
+# G9-G10 钉的是同一道门的两侧：字节码不算变更（否则被测命令 import 一下就判未声明变更，
+# 机器上开着/关着写字节码就两种颜色），但同一个目录里塞别的文件必须照旧算。
+New-File (Join-Path $G 'src\__pycache__\core.cpython-312.pyc') "bytecode`n"
+$gPyc = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gPycCode = $LASTEXITCODE
+Assert-True ($gPycCode -eq 0 -and (@($gPyc) -match '__pycache__').Count -eq 0) `
+    'G9 嵌套 __pycache__ 里的 .pyc 不算未声明变更（run 只是 import 过）' "exit=$gPycCode $(@($gPyc) -join ';')"
+New-File (Join-Path $G 'src\__pycache__\planted.txt') "hide me`n"
+$gHide = & pwsh -NoProfile -File $journal -Mode end -Root $G
+$gHideCode = $LASTEXITCODE
+Assert-True ($gHideCode -eq 1 -and (@($gHide) -match 'added\s+.*planted\.txt').Count -gt 0) `
+    'G10 __pycache__ 里的非字节码文件仍计入（藏不住改动）' "exit=$gHideCode $(@($gHide) -join ';')"
+
 ""
 "== H. ledger: token 与墙钟分列，重复键不重复计数 =="
 $ledger = Join-Path $tools 'ledger.ps1'
@@ -348,7 +365,8 @@ $core = ($stepNames | Where-Object { $_ -ne 'memory-brief' -and $_ -ne 'memory-n
 Assert-True ($stepNames[0] -eq 'memory-brief') 'I2 第一步永远是读记忆（新会话先知道项目历史）' ($stepNames -join ',')
 # checks 步是无条件 add 的（没初始化也以 skipped 留痕），期望串必须包含它；
 # 这条断言曾因漏掉 checks 而永远红——见 docs/ERRORS.md L98。
-Assert-True ($core -eq 'timeline-due,preflight,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') 'I2b 核心步骤按顺序' $core
+# task-evidence 同理：任务门没有「跳过」开关（docs/AGENT-TASK-GATE.md §5），无点名任务时链跑 --all。
+Assert-True ($core -eq 'timeline-due,preflight,task-evidence,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') 'I2b 核心步骤按顺序' $core
 Assert-True ($doc1.plan.proven -eq $true) 'I3 回执记录跑了持证子集' "proven=$($doc1.plan.proven)"
 Assert-True ($doc1.verdict -match 'proven subset') 'I4 verdict 说明是持证子集' $doc1.verdict
 
@@ -2056,7 +2074,7 @@ if (-not $bashExe) {
         Where-Object { $_ -ne 'memory-brief' -and $_ -ne 'memory-note' }) -join ','
     Assert-True ($ac23.agent_id -eq 'sub-9' -and $ac23.run[0].agent_id -eq 'sub-9') `
         'AC23b 回执顶层与 run[0] 都带 agent_id' ''
-    Assert-True ($ac23core -eq 'timeline-due,preflight,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') `
+    Assert-True ($ac23core -eq 'timeline-due,preflight,task-evidence,checks,affected,policy,constraints,stability,journal-begin,run,journal-end') `
         'AC23c 步骤序列与 I2b 完全一致（只追加不改旧）' $ac23core
 
     $acRc2 = Join-Path $Work 'ac-av-rc2.json'
@@ -3335,7 +3353,7 @@ if (-not $ahPy) {
 
 ""
 "== AI. doctor: 项目自感知快照 -- 聚合有出处的证据面，不是闸 =="
-# doctor.py 读的是落盘证据：selftest 汇总记录（本文件尾部写入）、台账固化列 vs selftest
+# doctor 读的是落盘证据：selftest 汇总记录（本文件尾部写入）、台账固化列 vs selftest
 # 断言号（双向对账：台账声称的断言号必须真实存在；selftest 引用的 L 号必须还在台账里）、
 # registry 可跑性、欠账+git、privacy/docs 门。任何一面 FAIL 都不改变 doctor 的退出码——
 # 它是观测面，判定闸在 policy/constraints。台账回归清点的真实缺口数记录在 docs/ERRORS.md L118。
@@ -3346,11 +3364,51 @@ foreach ($c in @($env:PYTHON, 'python', 'python3', 'py')) {
     if (-not $aiSrc) { continue }
     if ((& $aiSrc -c 'print(1)' 2>$null) -eq '1') { $aiPy = $aiSrc; break }
 }
-$aiTotal = 38
+
+# 主入口是 Rust `trit-doctor`（crates/trit-doctor）；Python `tools/doctor.py` 只作
+# reference oracle。这里优先解析并构建 release 二进制；没有 cargo / 构建失败时退回
+# Python，AI 断言语义保持不变——但正常开发机上必须验证主入口。
+$aiRs = $null
+$aiCargo = (Get-Command cargo -ErrorAction SilentlyContinue).Source
+if (-not $aiCargo) {
+    $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME }
+        elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.cargo' }
+        elseif ($env:HOME) { Join-Path $env:HOME '.cargo' } else { $null }
+    if ($cargoHome) {
+        $cargoLeaf = if ($IsWindows) { 'bin\cargo.exe' } else { 'bin/cargo' }
+        $cargoCand = Join-Path $cargoHome $cargoLeaf
+        if (Test-Path -LiteralPath $cargoCand) { $aiCargo = $cargoCand }
+    }
+}
+if ($aiCargo) {
+    $aiMetaText = (& $aiCargo metadata --format-version 1 --no-deps 2>$null) -join "`n"
+    if ($LASTEXITCODE -eq 0 -and $aiMetaText) {
+        $aiTarget = ($aiMetaText | ConvertFrom-Json).target_directory
+        $aiCandidate = if ($IsWindows) {
+            Join-Path $aiTarget 'release\trit-doctor.exe'
+        } else {
+            Join-Path $aiTarget 'release/trit-doctor'
+        }
+        $aiOldWrap = $env:RUSTC_WRAPPER
+        if (-not (Get-Command sccache -ErrorAction SilentlyContinue)) { $env:RUSTC_WRAPPER = '' }
+        & $aiCargo build --release -p trit-doctor --quiet 2>&1 | Out-Null
+        $aiBuildCode = $LASTEXITCODE
+        $env:RUSTC_WRAPPER = $aiOldWrap
+        if ($aiBuildCode -eq 0 -and (Test-Path -LiteralPath $aiCandidate)) { $aiRs = $aiCandidate }
+    }
+}
+$aiTotal = 39
 if (-not $aiPy) {
-    "  SKIP  AI0 找不到可用的 Python，跳过 doctor 检查"
+    "  SKIP  AI0 找不到可用的 Python（AI 夹具需要），跳过 doctor 检查"
     $skipped += $aiTotal
 } else {
+    if ($aiCargo) {
+        Assert-True ($null -ne $aiRs) 'AI0 主入口：cargo 可用时 trit-doctor 必须构建成功' `
+            'cargo build --release -p trit-doctor 失败，已回退 Python reference'
+    } else {
+        "  SKIP  AI0 无 cargo，doctor 走 Python reference"
+        $skipped++
+    }
     $aiEnc = New-Object System.Text.UTF8Encoding($false)
     $aiDocRoot = Join-Path $Work 'ai-doctor'
     $aiG = Join-Path $aiDocRoot 'g-clean'
@@ -3377,8 +3435,13 @@ if (-not $aiPy) {
                 ($registryJson + "`n"), $script:aiEnc)
         }
     }
-    function Invoke-AiDoctor([string]$root) {
-        return @(& $script:aiPy (Join-Path $script:tools 'doctor.py') --root $root --json 2>&1)
+    function Invoke-AiDoctor([string]$root, [switch]$Refresh) {
+        $cliArgs = @('--root', $root, '--json')
+        if ($Refresh) { $cliArgs += '--refresh' }
+        if ($script:aiRs) {
+            return @(& $script:aiRs @cliArgs 2>&1)
+        }
+        return @(& $script:aiPy (Join-Path $script:tools 'doctor.py') @cliArgs 2>&1)
     }
     function Get-AiFace($doc, [string]$name) {
         return @($doc.faces | Where-Object { $_.face -eq $name })[0]
@@ -3535,8 +3598,7 @@ if (-not $aiPy) {
     $aiGateC1 = Get-AiFace $aiC1Doc 'gates'
     $aiC2Doc = ((Invoke-AiDoctor $aiG) -join "`n") | ConvertFrom-Json
     $aiGateC2 = Get-AiFace $aiC2Doc 'gates'
-    $aiC3Doc = ((@(& $script:aiPy (Join-Path $script:tools 'doctor.py') --root $aiG --json --refresh) `
-        -join "`n") | ConvertFrom-Json)
+    $aiC3Doc = ((Invoke-AiDoctor $aiG -Refresh) -join "`n") | ConvertFrom-Json
     $aiGateC3 = Get-AiFace $aiC3Doc 'gates'
     [IO.File]::WriteAllText((Join-Path $aiG 'finger.txt'), "1`n", $aiEnc)
     $aiC4Doc = ((Invoke-AiDoctor $aiG) -join "`n") | ConvertFrom-Json
@@ -5088,6 +5150,15 @@ if ($alPy) {
         "ST1 稳定性探针自测：flaky/nondeterministic/jittery/stable-fail/unstable-fail/unknown/warmup 可区分" `
         "exit=$stCode out=$stText"
 
+    # ST1b 超时杀的是整棵进程树：`subprocess.run(timeout=)` 只杀直接子进程，孙进程继续
+    # 占临时目录与容量租约。tools/proc_tree.py 是全仓唯一实现口，被 9 个工具复用。
+    $ptOut = @(& $alPy (Join-Path $tools 'proc_tree.py') --self-test 2>&1)
+    $ptCode = $LASTEXITCODE
+    $ptText = ($ptOut -join "`n")
+    Assert-True ($ptCode -eq 0 -and $ptText -match 'proc_tree self-test: \d+/\d+') `
+        "ST1b proc_tree 自测：超时后孙进程停心跳、同组子进程被杀且调用方存活" `
+        "exit=$ptCode out=$ptText"
+
     # ST2-ST6: 探针接进 agent_verify 链。独立的 $StW 避免 AL 夹具的 alignment 干扰。
     $StW = Join-Path $Work 'st-wd'
     New-Item -ItemType Directory -Force -Path (Join-Path $StW '.agent') | Out-Null
@@ -5501,13 +5572,24 @@ if (-not $anPy) {
 } else {
     $anOut1 = @(& $anPy (Join-Path $tools 'model_router.py') --self-test 2>&1)
     $anRc1 = $LASTEXITCODE
-    Assert-True ($anRc1 -eq 0 -and (($anOut1 -join ' ') -match 'model-router self-test: 16/16')) `
-        'AN1 模型路由自测 16/16（配置校验/角色选择/能力拒绝/HTTP stub/命令 provider/超时）' "e=$anRc1"
+    # 钉死 "16/16" 的断言在 model_router 加到 19 条后一直红：条数写在两处，只改一边就是漂移。
+    # 捕获两侧再比大小（docs/ERRORS.md L98 那条坑的另一个身位），并保留 16 的下限——
+    # 只比 x==x 的话，删掉一半自测也照样绿，那是把门放宽而不是修漂移。
+    $anMatch1 = [regex]::Match(($anOut1 -join ' '), 'model-router self-test: (\d+)/(\d+)')
+    $anOk1 = ($anRc1 -eq 0) -and $anMatch1.Success -and `
+        ([int]$anMatch1.Groups[1].Value -eq [int]$anMatch1.Groups[2].Value) -and `
+        ([int]$anMatch1.Groups[1].Value -ge 16)
+    Assert-True $anOk1 `
+        'AN1 模型路由自测 16 项以上全过（配置校验/角色选择/能力拒绝/HTTP stub/命令 provider/超时）' "e=$anRc1 n=$($anMatch1.Value)"
 
     $anOut2 = @(& $anPy (Join-Path $tools 'sandbox_run.py') --self-test 2>&1)
     $anRc2 = $LASTEXITCODE
-    Assert-True ($anRc2 -eq 0 -and (($anOut2 -join ' ') -match 'sandbox-run self-test: 47/47')) `
-        'AN2 workspace 沙盒自测 47/47（宿主写检测/超时/内存帽/容量租约附着与超额拒绝/密钥环境/复制穿越/硬链接拒绝/workdir junction 拒绝/忽略文件写检测/根内 junction 与大小写/尾点拒绝/排除目录与缓存覆盖检测/同 size+恢复 mtime 内容哈希/大于 1 MiB 内容哈希/index.lock/并发隔离/capability 四例）' "e=$anRc2"
+    $anMatch2 = [regex]::Match(($anOut2 -join ' '), 'sandbox-run self-test: (\d+)/(\d+)')
+    $anOk2 = ($anRc2 -eq 0) -and $anMatch2.Success -and `
+        ([int]$anMatch2.Groups[1].Value -eq [int]$anMatch2.Groups[2].Value) -and `
+        ([int]$anMatch2.Groups[1].Value -ge 47)
+    Assert-True $anOk2 `
+        'AN2 workspace 沙盒自测 47 项以上全过（宿主写检测/超时/内存帽/容量租约附着与超额拒绝/密钥环境/复制穿越/硬链接拒绝/workdir junction 拒绝/忽略文件写检测/根内 junction 与大小写/尾点拒绝/排除目录与缓存覆盖检测/同 size+恢复 mtime 内容哈希/大于 1 MiB 内容哈希/index.lock/并发隔离/capability 四例）' "e=$anRc2 n=$($anMatch2.Value)"
 
     $anMatrix = Join-Path $Work 'an-sandbox-matrix.json'
     $anOut3 = @(& $anPy (Join-Path $tools 'sandbox_matrix.py') --cases 40 --parallel 8 --receipt $anMatrix 2>&1)
@@ -5526,8 +5608,13 @@ if (-not $anPy) {
     $skipped++
 } else {
     $aoOut = @(& $anPy (Join-Path $tools 'subagent_dispatch.py') --self-test 2>&1)
-    Assert-True ($LASTEXITCODE -eq 0 -and (($aoOut -join ' ') -match 'subagent-dispatch self-test: 27/27')) `
-        'AO1 子智能体派发 27/27：三角色分模型/并行产出/已有产物拒绝/重复 id 与 out 拒绝/硬链接与符号链接拒绝/根内 junction 拒绝/大小写与尾点拒绝/零预算拒绝/无 usage 预算拒绝/无路由拒绝/dry-run 不落写/prompt guard 前置隔离/输出侧污染隔离与 warn 留痕/二进制文本抽取/capability 两例' "e=$LASTEXITCODE"
+    $aoRc = $LASTEXITCODE
+    $aoMatch = [regex]::Match(($aoOut -join ' '), 'subagent-dispatch self-test: (\d+)/(\d+)')
+    $aoOk = ($aoRc -eq 0) -and $aoMatch.Success -and `
+        ([int]$aoMatch.Groups[1].Value -eq [int]$aoMatch.Groups[2].Value) -and `
+        ([int]$aoMatch.Groups[1].Value -ge 27)
+    Assert-True $aoOk `
+        'AO1 子智能体派发 27 项以上全过：三角色分模型/并行产出/已有产物拒绝/重复 id 与 out 拒绝/硬链接与符号链接拒绝/根内 junction 拒绝/大小写与尾点拒绝/零预算拒绝/无 usage 预算拒绝/无路由拒绝/dry-run 不落写/prompt guard 前置隔离/输出侧污染隔离与 warn 留痕/二进制文本抽取/capability 两例' "e=$aoRc n=$($aoMatch.Value)"
 }
 
 
@@ -5539,8 +5626,13 @@ if (-not $anPy) {
     $skipped += 4
 } else {
     $apOut1 = @(& $anPy (Join-Path $tools 'context_guard.py') --self-test 2>&1)
-    Assert-True ($LASTEXITCODE -eq 0 -and (($apOut1 -join ' ') -match 'context-guard self-test: 59/59')) `
-        'AP1 文字污染门 59/59：隐形字符/组合字符/全角/同形字/HTML 实体/percent 多层/\\u 转义/hex 分隔/ROT13/反转/base64 嵌套与超长窗口/跨段拼接/多语言/二进制与 zip 抽取/问句/封套/输出 root 与 junction 边界' "e=$LASTEXITCODE"
+    $apRc1 = $LASTEXITCODE
+    $apMatch1 = [regex]::Match(($apOut1 -join ' '), 'context-guard self-test: (\d+)/(\d+)')
+    $apOk1 = ($apRc1 -eq 0) -and $apMatch1.Success -and `
+        ([int]$apMatch1.Groups[1].Value -eq [int]$apMatch1.Groups[2].Value) -and `
+        ([int]$apMatch1.Groups[1].Value -ge 59)
+    Assert-True $apOk1 `
+        'AP1 文字污染门 59 项以上全过：隐形字符/组合字符/全角/同形字/HTML 实体/percent 多层/\\u 转义/hex 分隔/ROT13/反转/base64 嵌套与超长窗口/跨段拼接/多语言/二进制与 zip 抽取/问句/封套/输出 root 与 junction 边界' "e=$apRc1 n=$($apMatch1.Value)"
 
     $apRed = @(& $anPy (Join-Path $tools 'guard_redteam.py') --strict 2>&1)
     Assert-True ($LASTEXITCODE -eq 0 -and (($apRed -join ' ') -match 'cases=81') `
@@ -5774,6 +5866,77 @@ if (-not $anPy) {
         ([int]$avCrossMatch.Groups[1].Value -eq [int]$avCrossMatch.Groups[2].Value) -and `
         ([int]$avCrossMatch.Groups[1].Value -ge 12)) `
         'AV11 上下文 × 搜索接缝：选中证据保留、项目设置共用、溢出 fail-closed 14/14' "e=$LASTEXITCODE"
+}
+
+# =====================================================================================
+"== SU. 更新链先审后落：判定者不取载荷，门红默认自动回滚 =="
+# 旧顺序把「落地」排在「跑门」前面：上游往 main 合一个 commit，就顺手在你机器上执行了它的
+# scripts/*.py。SU1 用埋雷夹具反证：载荷门脚本没跑、审的确实是新树、判定时主检出仍是旧 SHA。
+# 载荷自带的 `.cargo/config*` 同理属于「别人写的执行配置」：副本里跑门前摘掉，落地前比 blob 点名键。
+if ($anPy) {
+    $suOut = @(& $anPy (Join-Path $repo 'scripts\self_update.py') --self-test 2>&1)
+    $suRc = $LASTEXITCODE
+    $suMatch = [regex]::Match(($suOut -join ' '), 'self_update self-test: (\d+)/(\d+)')
+    Assert-True ($suRc -eq 0 -and $suMatch.Success -and `
+        ([int]$suMatch.Groups[1].Value -eq [int]$suMatch.Groups[2].Value) -and `
+        ([int]$suMatch.Groups[1].Value -ge 45)) `
+        'SU1 self_update 自测全过：先审后落/载荷门不执行/载荷 cargo 配置不进门/门红不落地/回滚三态/隔离不留桩' `
+        "e=$suRc n=$($suMatch.Value)"
+} else {
+    "  SKIP  SU1 找不到可用的 Python，跳过更新链自测"
+    $skipped++
+}
+
+# =====================================================================================
+"== SV. 合并时证据门：审的 SHA == 合的 SHA，必需检查在场且真跑，服务端保护真拦 =="
+# `gh pr merge` 只受分支保护约束：保护没设或 strict=false 时 GitHub 不替你拦，而 checks 按分支名读
+# 的是「读的那一刻的 head」。审核后追一个 commit、把台账点名的 job 改个名字、台账加了门但没推保护，
+# bucket 口径都看不见。SV1 用合成 gh 反证：head 动了那轮不合、缺席/skipping 判红、台账取 base 那份、
+# 保护 contexts 盖不住台账就判红（放行要留名）、tag 签名至少报出读数。
+if ($anPy) {
+    $svOut = @(& $anPy (Join-Path $repo 'scripts\gitflow.py') --self-test 2>&1)
+    $svRc = $LASTEXITCODE
+    $svMatch = [regex]::Match(($svOut -join ' '), 'self-test: (\d+)/(\d+)')
+    Assert-True ($svRc -eq 0 -and $svMatch.Success -and `
+        ([int]$svMatch.Groups[1].Value -eq [int]$svMatch.Groups[2].Value) -and `
+        ([int]$svMatch.Groups[1].Value -ge 210)) `
+        'SV1 gitflow 自测全过：必需检查缺席与 skipping 判红/台账取 base 那份/head 动了就重审/保护盖不住台账判红' `
+        "e=$svRc n=$($svMatch.Value)"
+} else {
+    "  SKIP  SV1 找不到可用的 Python，跳过合并链自测"
+    $skipped++
+}
+
+# SV2 抽出去的纯判据本体（scripts/merge_gate.py）：判据只有喂合成数据才测得住，
+# 网络读数与轮询留在 gitflow，所以这里单独一条，别把「脚本还在跑」当「判据还成立」。
+if ($anPy) {
+    $sv2Out = @(& $anPy (Join-Path $repo 'scripts\merge_gate.py') --self-test 2>&1)
+    $sv2Rc = $LASTEXITCODE
+    $sv2Match = [regex]::Match(($sv2Out -join ' '), 'self-test: (\d+)/(\d+)')
+    Assert-True ($sv2Rc -eq 0 -and $sv2Match.Success -and `
+        ([int]$sv2Match.Groups[1].Value -eq [int]$sv2Match.Groups[2].Value) -and `
+        ([int]$sv2Match.Groups[1].Value -ge 30)) `
+        'SV2 merge_gate 判据自测全过：台账缺席/skipping 判红、保护盖不住台账点名、签名读数与放行口令留名' `
+        "e=$sv2Rc n=$($sv2Match.Value)"
+} else {
+    "  SKIP  SV2 找不到可用的 Python，跳过判据模块自测"
+    $skipped++
+}
+
+# SV3 发版那侧（scripts/release.py）：合并门只在「tag 有没有签名」上判，打 tag 的动作在这里。
+# 不许静默退回 `git tag -a`，也不许签不动时把发布命令挂死——这两条只有跑一次才验得住。
+if ($anPy) {
+    $sv3Out = @(& $anPy (Join-Path $repo 'scripts\release.py') --self-test 2>&1)
+    $sv3Rc = $LASTEXITCODE
+    $sv3Match = [regex]::Match(($sv3Out -join ' '), 'self-test: (\d+)/(\d+)')
+    Assert-True ($sv3Rc -eq 0 -and $sv3Match.Success -and `
+        ([int]$sv3Match.Groups[1].Value -eq [int]$sv3Match.Groups[2].Value) -and `
+        ([int]$sv3Match.Groups[1].Value -ge 20)) `
+        'SV3 release 自测全过：默认签名 tag/签不了就拒绝不降级/dry-run 不建 tag/签名那步带超时' `
+        "e=$sv3Rc n=$($sv3Match.Value)"
+} else {
+    "  SKIP  SV3 找不到可用的 Python，跳过发版自测"
+    $skipped++
 }
 
 "selftest: passed=$passed failed=$failed skipped=$skipped  (work dir: $Work)"

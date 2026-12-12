@@ -539,10 +539,10 @@ fn write_manifest(
     {
         std::fs::create_dir_all(parent).ok();
     }
-    std::fs::write(path, body).unwrap_or_else(|e| {
-        trit_log::error!("写清单失败 {}: {e}", path.display());
+    if let Err(e) = trit_fsguard::save::write(path, &body, "训练清单") {
+        trit_log::error!("写清单失败 {e}");
         std::process::exit(1);
-    });
+    }
     println!("清单 {}", path.display());
 }
 

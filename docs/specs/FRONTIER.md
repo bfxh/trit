@@ -49,18 +49,18 @@
 
 - 数值路径默认走既定模板口径（量化 / STE 口径统一在 `crates/trit-train`），不各写一套；
 - 关键性质必须有 Verus、Lean 或独立 oracle 的对拍，不接受"自我一致性"（见
-  [AGENT-TASK-STANDARD](../AGENT-TASK-STANDARD.md) §2 的 S 级四门槛）；
+  [AGENT-TASK-STANDARD](../AGENT-TASK-STANDARD.md) §2 的 S 级四门槛与 S+ 追加门槛）；
 - 无法形式化的部分（浮点内核、外部格式）必须明确写成"差分证据"，不得表述为定理。
 
 ## 2. 门禁映射（机器可判）
 
 | 约束 | 判据 | 命令 |
 |---|---|---|
-| 默认工具登记 | 清单字段完整 + 路径存在 | `python3 scripts/frontier_gate.py` |
+| 默认工具登记 | 清单字段完整 + 路径存在 | `cargo test -p trit-policy --test frontier_design` |
 | 上帝对象 | 行数棘轮 | `python3 scripts/module_budget.py` |
 | 上帝对象（职责面） | 单类型 pub 项棘轮 | `cargo test -p trit-policy --test god_object_surface` |
 | 能力句有据 | 复算指针或读数 | `python3 scripts/claims_evidence.py` |
-| S 级四门槛 | 任务包字段齐全 | `python3 scripts/frontier_gate.py --tasks` |
+| S/S+ 门槛 | 任务包字段齐全 | `cargo test -p trit-policy --test frontier_design` |
 | 数学验证 | Verus/Lean 报告 | `python3 scripts/verify.py` |
 
 ## 3. 边界（如实）

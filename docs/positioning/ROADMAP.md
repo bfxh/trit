@@ -78,8 +78,8 @@
 
 ## 7. 自动化与跨仓（待办）
 
-- **一键更新（未实现）**：`scripts/self_update.py`（预检 → 快进 → 依赖 → 台账 → 门 → 报告），
-  设计见 [AUTO-UPDATE.md](../engineering/AUTO-UPDATE.md)；账本 **A415**。默认不自动提交/推送/合并，
-  脏工作区一律拒绝。
+- **一键更新（已实现）**：`scripts/self_update.py`（预检 → **先审后落** → 快进 → 依赖 → 报告），
+  判定者取更新前的树、门红默认自动回滚；设计见 [AUTO-UPDATE.md](../engineering/AUTO-UPDATE.md)；
+  账本 **A415**。默认不自动提交/推送/合并，脏工作区一律拒绝。
 - **`trit-vcs` 分支问题**：主库侧观察清单见 [VCS-BRANCH-ISSUES.md](../engineering/VCS-BRANCH-ISSUES.md)
   （只记录不修；`pull` 不动 HEAD、中央仓无 CAS、squash 合并后分支判定、worktree 独占等）。

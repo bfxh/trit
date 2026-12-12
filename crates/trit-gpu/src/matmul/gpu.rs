@@ -14,26 +14,12 @@ impl Gpu {
             .request_adapter(&wgpu::RequestAdapterOptions::default())
             .await
             .ok()?;
-        let info = adapter.get_info();
-        let limits = adapter.limits();
-        // fp16 变体需要 SHADER_F16；adapter 不支持时只跑 f32 基线。
-        let mut required_features = wgpu::Features::empty();
-        if adapter.features().contains(wgpu::Features::SHADER_F16) {
-            required_features |= wgpu::Features::SHADER_F16;
-        }
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor {
-                required_features,
-                required_limits: limits,
-                ..Default::default()
-            })
-            .await
-            .ok()?;
-        Some(Self {
-            device,
-            queue,
-            info,
-            usage: wgpu::BufferUsages::STORAGE,
-        })
+        Self::from_adapter(adapter).await.ok()
+    }
+
+    pub(super) async fn from_adapter(
+        adapter: wgpu::Adapter,
+    ) -> Result<Self, wgpu::RequestDeviceError> {
+        Self::from_adapter_opt(adapter, false).await
     }
 }

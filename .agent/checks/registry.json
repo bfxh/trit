@@ -1847,6 +1847,203 @@
       "run": "cargo test -p trit-train",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C097",
+      "title": "gitflow 自测（含 branch protect 的 PUT payload 形状：required_signatures 必须是布尔）",
+      "kind": "cmd",
+      "covers": [
+        "L187",
+        "L196",
+        "L197",
+        "L198",
+        "L199",
+        "L200",
+        "L201",
+        "L202",
+        "L203",
+        "L205",
+        "L210",
+        "L211"
+      ],
+      "scope": [
+        "scripts/gitflow.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T04:04:08+08:00",
+      "run": "python scripts/gitflow.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C098",
+      "title": "self_update 先审后落：载荷 cargo 配置不进门、落地前点名",
+      "kind": "cmd",
+      "covers": [
+        "L188"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T05:30:22+08:00",
+      "run": "python scripts/self_update.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C101",
+      "title": "merge_gate 自测（台账↔服务端对账：contexts/strict/tag 签名/保护开关）",
+      "kind": "cmd",
+      "covers": [
+        "L195",
+        "L196",
+        "L198",
+        "L200"
+      ],
+      "scope": [
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T08:42:49+08:00",
+      "run": "python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C102",
+      "title": "json-union 驱动自测（三本棘轮 + 两本追加型台账三方并 + 真起 git 仓接线）",
+      "kind": "cmd",
+      "covers": [
+        "L204"
+      ],
+      "scope": [
+        "scripts/merge_json_union.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T15:50:42+08:00",
+      "run": "python scripts/merge_json_union.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C100",
+      "title": "trit-data 外部重写器：stdout/stderr 不是 UTF-8 时诚实报错，不再冒充 empty",
+      "kind": "cmd",
+      "covers": [
+        "L192",
+        "L193"
+      ],
+      "scope": [
+        "crates/trit-data/src/rewrite/command.rs",
+        "crates/trit-data/src/rewrite/command_err.rs",
+        "crates/trit-data/src/rewrite/command_err_tests.rs",
+        "crates/trit-data/src/rewrite/command_run.rs",
+        "crates/trit-data/src/rewrite/command_run_tests.rs",
+        "crates/trit-data/src/rewrite/command_tests.rs",
+        "crates/trit-data/tests/rewrite_cli.rs",
+        "crates/trit-data/tests/rewrite_cli/support.rs"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:54:27+08:00",
+      "run": "cargo test -q -p trit-data --locked",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C099",
+      "title": "变异登记表体检：锚点必须指得到一个文件且唯一（拆分搬走的路径不再静默跳过）",
+      "kind": "cmd",
+      "covers": [
+        "L191"
+      ],
+      "scope": [
+        "scripts/mutant_anchors.py",
+        "scripts/mutants"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T07:35:35+08:00",
+      "run": "python scripts/mutant_anchors.py",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C105",
+      "title": "变异门自己的完成状态：进度落进锁目录 + 收尾逐文件核对复原",
+      "kind": "cmd",
+      "covers": [
+        "L209",
+        "L212"
+      ],
+      "scope": [
+        "scripts/mutation_check.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T21:43:10+08:00",
+      "run": "python scripts/mutation_check.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C104",
+      "title": "幽灵 check 判定与单 job 重跑（job 已 success 而 check 挂 pending 时不许一路等到超时）",
+      "kind": "cmd",
+      "covers": [
+        "L208"
+      ],
+      "scope": [
+        "scripts/gitflow.py",
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T20:56:47+08:00",
+      "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C103",
+      "title": "self_update 落地后台账收紧（--refresh-ledgers）与依赖只报数（--deps-report）",
+      "kind": "cmd",
+      "covers": [
+        "L206",
+        "L207"
+      ],
+      "scope": [
+        "scripts/self_update.py"
+      ],
+      "since": "2026-12-03",
+      "tier": "fast",
+      "added": "2026-12-03T20:20:53+08:00",
+      "run": "python scripts/self_update.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C106",
+      "title": "等待器不以无界 watch 为闸门（幽灵 check 时也要轮到探查）+ 探查时机看 run 完没完 + 每轮读数落盘",
+      "kind": "cmd",
+      "covers": [
+        "L213"
+      ],
+      "scope": [
+        "scripts/gitflow.py",
+        "scripts/merge_gate.py"
+      ],
+      "since": "2026-12-04",
+      "tier": "fast",
+      "added": "2026-12-04T03:31:00+08:00",
+      "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"

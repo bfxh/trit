@@ -1,14 +1,18 @@
 //! e-graph 提取代价与重写选项（从 `egraph.rs` 拆出，避免单文件超过 800 行）。
 
-use trit_core::Expr;
-
 use super::Op;
 
-/// 提取代价模型：`nodes` 按 AST 节点数，`gates` 按门数（变量/常量为 0，蕴含/等价更贵）。
+/// 提取代价模型：
+/// - `nodes`：AST 节点数；
+/// - `gates`：门数（变量/常量为 0，蕴含/等价更贵）；
+/// - `area`：相对门面积（半单位：NOT=1、AND/OR=2、XOR/IMPLIES=4、EQUIV=6）；
+/// - `latency`：最长门级数（叶 0，NOT=1，二元门=1+max(左右)）；`area` 是归一化模型，非硅面积签核。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CostModel {
     Nodes,
     Gates,
+    Area,
+    Latency,
 }
 
 impl CostModel {
@@ -16,6 +20,8 @@ impl CostModel {
         match name.trim().to_ascii_lowercase().as_str() {
             "nodes" | "node" => Some(Self::Nodes),
             "gates" | "gate" => Some(Self::Gates),
+            "area" => Some(Self::Area),
+            "latency" | "delay" => Some(Self::Latency),
             _ => None,
         }
     }
@@ -24,13 +30,15 @@ impl CostModel {
         match self {
             Self::Nodes => "nodes",
             Self::Gates => "gates",
+            Self::Area => "area",
+            Self::Latency => "latency",
         }
     }
 
     pub(super) const fn leaf(self) -> u64 {
         match self {
             Self::Nodes => 1,
-            Self::Gates => 0,
+            Self::Gates | Self::Area | Self::Latency => 0,
         }
     }
 
@@ -42,13 +50,31 @@ impl CostModel {
                 Op::Xor | Op::Implies => 2,
                 Op::Equiv => 3,
             },
+            Self::Area => match op {
+                Op::And | Op::Or => 2,
+                Op::Xor | Op::Implies => 4,
+                Op::Equiv => 6,
+            },
+            Self::Latency => 1,
         }
     }
 
     pub(super) const fn not(self) -> u64 {
         match self {
             Self::Nodes => 1,
-            Self::Gates => 1,
+            Self::Gates | Self::Area | Self::Latency => 1,
+        }
+    }
+
+    pub(super) fn with_not(self, child: u64) -> u64 {
+        child.saturating_add(self.not())
+    }
+
+    pub(super) fn with_bin(self, op: Op, left: u64, right: u64) -> u64 {
+        match self {
+            Self::Latency => left.max(right).saturating_add(1),
+            Self::Nodes => left.saturating_add(right).saturating_add(1),
+            Self::Gates | Self::Area => left.saturating_add(right).saturating_add(self.op(op)),
         }
     }
 }
@@ -74,7 +100,7 @@ impl Default for RewriteOptions {
 
 #[derive(Debug)]
 pub(crate) struct RewriteReport {
-    pub expr: Expr,
+    pub expr: trit_core::Expr,
     pub rules: Vec<&'static str>,
     pub rounds: usize,
     pub e_nodes: usize,
@@ -83,33 +109,5 @@ pub(crate) struct RewriteReport {
     pub nodes: u64,
 }
 
-pub(super) fn expr_stats(expr: &Expr, model: CostModel) -> (u64, u64) {
-    match expr {
-        Expr::Const(_) | Expr::Var(_) => (model.leaf(), 1),
-        Expr::Not(inner) => {
-            let (cost, nodes) = expr_stats(inner, model);
-            (cost.saturating_add(model.not()), nodes + 1)
-        }
-        Expr::And(left, right)
-        | Expr::Or(left, right)
-        | Expr::Xor(left, right)
-        | Expr::Implies(left, right)
-        | Expr::Equiv(left, right) => {
-            let op = match expr {
-                Expr::And(..) => Op::And,
-                Expr::Or(..) => Op::Or,
-                Expr::Xor(..) => Op::Xor,
-                Expr::Implies(..) => Op::Implies,
-                _ => Op::Equiv,
-            };
-            let (left_cost, left_nodes) = expr_stats(left, model);
-            let (right_cost, right_nodes) = expr_stats(right, model);
-            (
-                left_cost
-                    .saturating_add(right_cost)
-                    .saturating_add(model.op(op)),
-                left_nodes + right_nodes + 1,
-            )
-        }
-    }
-}
+mod stats;
+pub(crate) use stats::expr_stats;

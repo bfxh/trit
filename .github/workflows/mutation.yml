@@ -64,13 +64,16 @@ jobs:
           # 变异只跑**改动文件**里的条目：大 crate（trit-wspace 328 条）全包跑要 60+ 分钟，
           # 而只有被改过的文件里的变异才可能被这次改动影响；未改文件的变异已由 main 的 CI 验证。
           rust_files=$(git diff --name-only "$BASE_SHA"...HEAD -- 'crates/**' | grep -E '\.rs$' | paste -sd, - || true)
+          # 没有 rust 文件时：crate 的 Cargo.toml/文档改动不跑整包（大 crate 300+ 条要 60+ 分钟），
+          # 但脚本/bash 目标不是 cargo target，仍按 --pkg 跑；纯文档 PR 的 pkgs 为空，job 自然跳过。
           args=""
-          for pkg in $pkgs; do args="$args --pkg $pkg"; done
+          for pkg in $pkgs; do
+            if [ -n "$rust_files" ] || [ "${pkg%.py}" != "$pkg" ] || [ "${pkg%.sh}" != "$pkg" ]; then
+              args="$args --pkg $pkg"
+            fi
+          done
           if [ -n "$rust_files" ]; then
             args="$args --files $rust_files"
-          else
-            # 纯文档改动（README/CHANGELOG）不触发全 crate 变异。
-            args=""
           fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
           echo "changed crates: ${pkgs:-none}"

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "evidence: 权重刻度从 1000 掉到 999（满权重来源再也凑不满）",
+    "file": "crates/trit-evidence/src/lib.rs",
+    "old": "pub const WEIGHT_SCALE: u32 = 1_000;",
+    "new": "pub const WEIGHT_SCALE: u32 = 999;",
+    "pkg": "trit-evidence",
+    "filter": "weight_scale_is_one_thousand"
+  },
+  {
+    "name": "evidence: 配置清零的 min_groups 不再兜底成 1（零配置能判真）",
+    "file": "crates/trit-evidence/src/consensus.rs",
+    "old": "min_groups: if min_groups == 0 { 1 } else { min_groups },",
+    "new": "min_groups: if min_groups == 0 { 0 } else { min_groups },",
+    "pkg": "trit-evidence",
+    "filter": "zero_config_is_sanitized_and_cannot_promote_zero_evidence"
+  },
+  {
+    "name": "evidence: 覆盖裁决把「两个命中适配器」的门槛降到 1（单适配器判成 True）",
+    "file": "crates/trit-evidence/src/coverage.rs",
+    "old": "} else if hit_adapters >= 2 {",
+    "new": "} else if hit_adapters >= 1 {",
+    "pkg": "trit-evidence",
+    "filter": "one_hit_adapter_is_only_both"
+  },
+  {
+    "name": "evidence: 质量分上限从 1000 掉到 999（满权重的 clamp 边界位移）",
+    "file": "crates/trit-evidence/src/junk.rs",
+    "old": "score.clamp(0, 1_000)",
+    "new": "score.clamp(0, 999)",
+    "pkg": "trit-evidence",
+    "filter": "score_is_clamped_to_the_weight_scale"
+  },
+  {
+    "name": "evidence: Primary 来路的缺省权重从 1000 掉到 900",
+    "file": "crates/trit-evidence/src/provenance.rs",
+    "old": "Self::Primary => 1_000,",
+    "new": "Self::Primary => 900,",
+    "pkg": "trit-evidence",
+    "filter": "tier_priors_are_ordered_and_anchored"
+  },
+  {
+    "name": "evidence: ClaimId 构造丢弃原始 id，所有断言并成同一条",
+    "file": "crates/trit-evidence/src/claim.rs",
+    "old": "        Self(raw)",
+    "new": "        Self(0)",
+    "pkg": "trit-evidence",
+    "filter": "other_claims_are_ignored"
+  }
+]

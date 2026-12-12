@@ -12,10 +12,10 @@ use crate::bench::{Check, bench_variant};
 const WORKGROUP: u32 = 64;
 
 pub(crate) struct Session {
-    shader: wgpu::ShaderModule,
-    pipeline_layout: wgpu::PipelineLayout,
-    bind: wgpu::BindGroup,
-    out: wgpu::Buffer,
+    pub(super) shader: wgpu::ShaderModule,
+    pub(super) pipeline_layout: wgpu::PipelineLayout,
+    pub(super) bind: wgpu::BindGroup,
+    pub(super) out: wgpu::Buffer,
     /// naive 内核：`ceil(m*n / WORKGROUP)`。
     grid1d: u32,
     /// tiled / 2×2 / 3-popc / 2-popc 共用（每组覆盖 16×16）。

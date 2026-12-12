@@ -119,7 +119,7 @@ pub fn write_i32(path: &Path, data: &[i32], w: usize, h: usize) -> Result<(), St
     for v in data {
         bytes.extend_from_slice(&v.to_le_bytes());
     }
-    std::fs::write(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
+    trit_fsguard::save::write(path, &bytes, "npy")
 }
 
 fn field<'a>(header: &'a str, key: &str) -> Option<&'a str> {

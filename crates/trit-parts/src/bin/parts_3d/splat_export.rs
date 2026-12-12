@@ -144,7 +144,7 @@ pub(crate) fn splat_export_cmd(argv: &[String]) {
     }
     let fit1 = mean_psnr(&splats, &fit_views, &fit_rgbs);
     let eval1 = mean_psnr(&splats, &eval_views, &eval_rgbs);
-
+    super::output_guard::reject(&out).unwrap_or_else(|e| fail(&e));
     if let Some(dir) = out.parent() {
         std::fs::create_dir_all(dir).unwrap_or_else(|e| fail(&format!("{}: {e}", dir.display())));
     }
@@ -204,6 +204,6 @@ pub(crate) fn splat_export_cmd(argv: &[String]) {
     let mut mp = out.as_os_str().to_owned();
     mp.push(".manifest.json");
     let mp = PathBuf::from(mp);
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    super::output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("清单 {}", mp.display());
 }

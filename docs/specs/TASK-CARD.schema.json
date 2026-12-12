@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bfxh/trit/docs/specs/TASK-CARD.schema.json",
+  "title": "trit S/S+ task card metadata",
+  "description": "机器可读的任务卡元数据，写在 Markdown 的 `## 元数据` 段；由 scripts/task_card_lint.py 校验。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id",
+    "level",
+    "role",
+    "start_sha",
+    "oracle",
+    "formal_scope",
+    "reproduction_gap"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+      "description": "稳定任务 ID；一个任务包一个 ID。"
+    },
+    "level": {
+      "type": "string",
+      "enum": ["S", "S+"],
+      "description": "任务复杂度；最强模型主任务 S 起评，理论/形式化 S+。"
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+      "description": "路由角色，例如 theory / formal / gpu / review；不写模型厂商。"
+    },
+    "start_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$",
+      "description": "起点 commit SHA；派发时以 origin/main 实际 tip 为准。"
+    },
+    "oracle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "独立 oracle 名称或类型：lean / verus / sat / exhaustive / second-implementation。"
+    },
+    "formal_scope": {
+      "type": "string",
+      "minLength": 1,
+      "description": "形式化覆盖域；例如 w=8 参数化到 32，不得用 4 位穷举冒充 32 位一般结论。"
+    },
+    "reproduction_gap": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Rust/WGSL 不能复现时的精确缺口；能复现则写「无」。"
+    }
+  }
+}

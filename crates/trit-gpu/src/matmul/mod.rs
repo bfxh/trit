@@ -12,16 +12,16 @@
 //!
 //! 本文件只保留报告结构与**测量顺序**。顺序刻意集中在这里：同一段内核换个位置
 //! 读数能差 25%，历史读数都是按这个顺序取的。
-
 mod baseline;
 mod gpu;
+mod gpu_opt;
 pub mod inputs;
+pub mod mask2;
 mod ternary;
 
+pub(crate) use crate::bench::{storage, storage_with, uniform};
 use gpu::Gpu;
 pub use inputs::Inputs;
-
-pub(crate) use crate::bench::{storage, storage_with, uniform};
 
 /// 一次矩阵乘实验的结果。
 #[derive(Debug, Clone, PartialEq)]

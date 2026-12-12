@@ -105,7 +105,7 @@
  },
  {
   "name": "crosscheck: BDD 被拒也算三方一致",
-  "file": "crates/trit-count/src/lib.rs",
+  "file": "crates/trit-count/src/crosscheck.rs",
   "old": "    let three_way = dpll_exact && bdd_count.is_some_and(agrees);",
   "new": "    let three_way = true;",
   "pkg": "trit-count",
@@ -113,7 +113,7 @@
  },
  {
   "name": "crosscheck: BDD 拒绝原因被丢弃",
-  "file": "crates/trit-count/src/lib.rs",
+  "file": "crates/trit-count/src/crosscheck.rs",
   "old": "        Err(error) => (None, Some(error.to_string())),",
   "new": "        Err(error) => (None, { let _ = &error; None }),",
   "pkg": "trit-count",
@@ -121,7 +121,7 @@
  },
  {
   "name": "crosscheck: BDD 一路忽略约束",
-  "file": "crates/trit-count/src/lib.rs",
+  "file": "crates/trit-count/src/crosscheck.rs",
   "old": "    let bdd = count_models_bdd(expr, constraints, vars, binary, alg, target, bdd_limits);",
   "new": "    let bdd = count_models_bdd(expr, &[], vars, binary, alg, target, bdd_limits);",
   "pkg": "trit-count",

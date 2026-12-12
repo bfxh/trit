@@ -16,63 +16,16 @@ use trit_eval::eval::{Assignment, eval};
 
 mod cost;
 mod extract;
+mod index;
 
 use cost::expr_stats;
 pub(crate) use cost::{CostModel, RewriteOptions, RewriteReport};
+use ir::*;
 
 /// e-class 编号。
 type ClassId = usize;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Op {
-    And,
-    Or,
-    Xor,
-    Implies,
-    Equiv,
-}
-
-#[derive(Clone, PartialEq, Eq, Hash)]
-enum Kind {
-    Var(usize),
-    Const(Ternary),
-    Not(ClassId),
-    Bin(Op, ClassId, ClassId),
-}
-
-/// 规则模式（只有我们自己的规则用它，变量名是 `&'static str`）。
-enum Pat {
-    Var(&'static str),
-    Const(Ternary),
-    Not(Box<Pat>),
-    Bin(Op, Box<Pat>, Box<Pat>),
-}
-
-struct Rule {
-    name: &'static str,
-    lhs: Pat,
-    rhs: Pat,
-}
-
-fn v(name: &'static str) -> Pat {
-    Pat::Var(name)
-}
-
-fn k(value: Ternary) -> Pat {
-    Pat::Const(value)
-}
-
-fn not(inner: Pat) -> Pat {
-    Pat::Not(Box::new(inner))
-}
-
-fn bin(op: Op, left: Pat, right: Pat) -> Pat {
-    Pat::Bin(op, Box::new(left), Box::new(right))
-}
-
-fn rule(name: &'static str, lhs: Pat, rhs: Pat) -> Rule {
-    Rule { name, lhs, rhs }
-}
+mod ir;
 
 /// 规则表（方向都朝「更小/更可匹配」；语义等效由自证保证）。
 fn rule_book() -> Vec<Rule> {
@@ -281,6 +234,7 @@ struct EGraph {
     classes: Vec<Vec<Kind>>,
     hash: HashMap<Kind, ClassId>,
     names: Vec<String>,
+    index: index::EmatchIndex,
 }
 
 impl EGraph {
@@ -290,6 +244,7 @@ impl EGraph {
             classes: Vec::new(),
             hash: HashMap::new(),
             names: Vec::new(),
+            index: index::EmatchIndex::default(),
         }
     }
 
@@ -345,7 +300,6 @@ impl EGraph {
             }
         }
     }
-
     fn canon(&mut self, kind: &Kind) -> Kind {
         match kind.clone() {
             Kind::Var(_) | Kind::Const(_) => kind.clone(),
@@ -365,10 +319,10 @@ impl EGraph {
         let class = self.classes.len();
         self.parent.push(class);
         self.classes.push(vec![key.clone()]);
-        self.hash.insert(key, class);
+        self.hash.insert(key.clone(), class);
+        self.index.add(class, &key);
         class
     }
-
     fn add(&mut self, expr: &Expr) -> ClassId {
         let kind = match expr {
             Expr::Const(value) => Kind::Const(*value),
@@ -403,7 +357,6 @@ impl EGraph {
         };
         self.add_kind(kind)
     }
-
     fn union_raw(&mut self, a: ClassId, b: ClassId) {
         let (a, b) = (self.find(a), self.find(b));
         if a == b {
@@ -415,10 +368,10 @@ impl EGraph {
             (b, a)
         };
         self.parent[drop] = keep;
+        self.index.promote(keep, drop);
         let moved = std::mem::take(&mut self.classes[drop]);
         self.classes[keep].extend(moved);
     }
-
     /// 合并后重建同余闭包：孩子 id 规范相同的两个节点必须同 class。
     fn rebuild(&mut self) {
         for _ in 0..self.classes.len().max(1) * 2 {
@@ -428,8 +381,9 @@ impl EGraph {
             let mut map: HashMap<Kind, ClassId> = HashMap::new();
             let mut merges: Vec<(ClassId, ClassId)> = Vec::new();
             for class in roots {
-                for kind in self.classes[class].clone() {
-                    let key = self.canon(&kind);
+                let kinds = std::mem::take(&mut self.classes[class]);
+                for kind in &kinds {
+                    let key = self.canon(kind);
                     match map.get(&key) {
                         Some(&other) if other != class => merges.push((class, other)),
                         Some(_) => {}
@@ -438,23 +392,42 @@ impl EGraph {
                         }
                     }
                 }
+                self.classes[class] = kinds;
             }
             if merges.is_empty() {
                 self.canonicalize_kinds();
                 self.hash = map;
-                return;
+                break;
             }
             for (left, right) in merges {
                 self.union_raw(left, right);
             }
         }
+        self.refresh_index();
     }
 
+    fn refresh_index(&mut self) {
+        let roots: Vec<ClassId> = (0..self.classes.len())
+            .filter(|class| self.root(*class) == *class)
+            .collect();
+        self.index.rebuild(&self.classes, roots);
+    }
+
+    #[cfg(test)]
+    fn candidates(&self, pat: &Pat) -> Vec<ClassId> {
+        match pat {
+            Pat::Not(_) => self.index.not().to_vec(),
+            Pat::Bin(op, _, _) => self.index.bin(*op).to_vec(),
+            Pat::Var(_) | Pat::Const(_) => (0..self.classes.len())
+                .filter(|class| self.root(*class) == *class)
+                .collect(),
+        }
+    }
+    #[cfg(test)]
     fn union(&mut self, a: ClassId, b: ClassId) {
         self.union_raw(a, b);
         self.rebuild();
     }
-
     fn match_pattern(
         &mut self,
         pat: &Pat,
@@ -577,15 +550,19 @@ pub(crate) fn rewrite_with(expr: &Expr, alg: Algebra, options: RewriteOptions) -
         let classes: Vec<ClassId> = (0..graph.classes.len())
             .filter(|class| graph.find(*class) == *class)
             .collect();
+        let indexed = graph.classes.len() >= index::MIN_CLASSES;
         for class in classes {
             for rule in &rules {
+                if indexed && !graph.index.allows(class, &rule.lhs) {
+                    continue;
+                }
                 let mut subst = HashMap::new();
                 if !graph.match_pattern(&rule.lhs, class, &mut subst) {
                     continue;
                 }
                 let target = graph.rhs_class(&rule.rhs, &subst);
                 if graph.find(class) != graph.find(target) {
-                    graph.union(class, target);
+                    graph.union_raw(class, target);
                     fired.push(rule.name);
                     changed = true;
                 }
@@ -593,6 +570,9 @@ pub(crate) fn rewrite_with(expr: &Expr, alg: Algebra, options: RewriteOptions) -
             if graph.classes.len() > options.node_limit {
                 break;
             }
+        }
+        if changed {
+            graph.rebuild();
         }
         if graph.classes.len() > options.node_limit {
             break;

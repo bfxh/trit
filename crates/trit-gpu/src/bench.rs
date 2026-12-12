@@ -1,19 +1,28 @@
 //! 计时与回读的共用小工具（仅 GPU feature）。
 
+pub(crate) mod gpu_ops;
+use self::gpu_ops::{compute_pipeline, submit_compute};
 use std::time::Instant;
-pub(crate) fn median_ns_per(device: &wgpu::Device, work: usize, mut submit: impl FnMut()) -> f64 {
-    let iters = 20;
-    let mut samples = Vec::with_capacity(5);
-    for _ in 0..5 {
-        let start = Instant::now();
-        for _ in 0..iters {
-            submit();
-        }
-        device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .expect("poll");
-        samples.push(start.elapsed().as_nanos() as f64 / (iters as f64 * work as f64));
+pub(crate) const WARMUPS: usize = 20;
+pub(crate) const BATCH: usize = 20;
+pub(crate) const SAMPLES: usize = 5;
+
+/// One sample in the repository's units: wall ns / (20 submits * logical MACs).
+pub(crate) fn batch_ns_per(device: &wgpu::Device, work: usize, mut submit: impl FnMut()) -> f64 {
+    let start = Instant::now();
+    for _ in 0..BATCH {
+        submit();
     }
+    device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .expect("poll");
+    start.elapsed().as_nanos() as f64 / (BATCH as f64 * work as f64)
+}
+
+pub(crate) fn median_ns_per(device: &wgpu::Device, work: usize, mut submit: impl FnMut()) -> f64 {
+    let mut samples: Vec<_> = (0..SAMPLES)
+        .map(|_| batch_ns_per(device, work, &mut submit))
+        .collect();
     samples.sort_by(|a, b| a.partial_cmp(b).expect("有限值"));
     samples[samples.len() / 2]
 }
@@ -111,30 +120,9 @@ pub(crate) fn bench_variant(
     check: Check<'_>,
     clear: bool,
 ) -> Option<(f64, bool)> {
-    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-        label: Some(label),
-        layout: Some(layout),
-        module: shader,
-        entry_point: Some(entry),
-        compilation_options: Default::default(),
-        cache: None,
-    });
-    let dispatch = || {
-        let mut encoder =
-            device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
-        if clear {
-            // split-K 走 atomicAdd，输出必须先清零。
-            encoder.clear_buffer(out, 0, None);
-        }
-        {
-            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-            pass.set_pipeline(&pipeline);
-            pass.set_bind_group(0, bind, &[]);
-            pass.dispatch_workgroups(grid.0, grid.1, grid.2);
-        }
-        queue.submit([encoder.finish()]);
-    };
-    for _ in 0..20 {
+    let pipeline = compute_pipeline(device, layout, shader, label, entry);
+    let dispatch = || submit_compute(device, queue, &pipeline, bind, out, grid, clear);
+    for _ in 0..WARMUPS {
         dispatch();
     }
     device

@@ -435,6 +435,6 @@ fn write_manifest(
     let mut mpath = out.as_os_str().to_owned();
     mpath.push(".manifest.json");
     let mpath = PathBuf::from(mpath);
-    std::fs::write(&mpath, body).unwrap_or_else(|e| panic!("{}: {e}", mpath.display()));
+    trit_fsguard::save::write(&mpath, &body, "训练清单").unwrap_or_else(|e| panic!("{e}"));
     println!("清单 {}", mpath.display());
 }

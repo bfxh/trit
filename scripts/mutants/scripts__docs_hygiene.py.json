@@ -34,5 +34,32 @@
   "pkg": "scripts/docs_hygiene.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "docs_hygiene: 片段文件名不查",
+  "file": "scripts/docs_hygiene.py",
+  "old": "    if not FRAG_NAME.fullmatch(name):",
+  "new": "    if False:",
+  "pkg": "scripts/docs_hygiene.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "docs_hygiene: 片段结尾换行不查",
+  "file": "scripts/docs_hygiene.py",
+  "old": "    if text and not text.endswith(\"\\n\"):",
+  "new": "    if False:",
+  "pkg": "scripts/docs_hygiene.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "docs_hygiene: 聚合插到 Unreleased 之前",
+  "file": "scripts/docs_hygiene.py",
+  "old": "    head = changelog[: index + len(marker)]",
+  "new": "    head = changelog[:index]",
+  "pkg": "scripts/docs_hygiene.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

@@ -124,7 +124,7 @@ fn write_status(path: &Option<PathBuf>, state: &str, detail: &str) {
             now_hms(),
             detail.replace('"', "'")
         );
-        std::fs::write(p, body).ok();
+        trit_fsguard::save::write(p, &body, "guard 状态").ok();
     }
 }
 /// 响铃 + 尽力弹一个系统提示（Windows：msg；失败则忽略）。
@@ -181,7 +181,7 @@ fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str)
 ",
             ) + "
 ";
-            std::fs::write(p, keep).ok();
+            trit_fsguard::save::write(p, keep.as_bytes(), "guard 日志").ok();
         }
     }
 }

@@ -52,8 +52,7 @@ pub(crate) fn light_est_cmd(argv: &[String]) {
     }
 }
 
-/// `light-relight-normals --scene <dir> --frame N --az-deg <Δ> --out <png>`：
-/// 用法线重打光（光方向绕 z 旋转 Δ 度），输出后可用 `light-fit` 复核。
+/// `light-relight-normals`：法线重打光（光方向绕 z 旋转 Δ 度），输出后可用 `light-fit` 复核。
 pub(crate) fn light_relight_normals_cmd(argv: &[String]) {
     use trit_parts::light;
     let scene = PathBuf::from(arg(argv, "--scene").unwrap_or_else(|| usage()));
@@ -83,6 +82,7 @@ pub(crate) fn light_relight_normals_cmd(argv: &[String]) {
     let ln = light::rotate_light(l, deg);
     let out = light::relight_normals(&rgb, &nrm, w, h, ln, k, a)
         .unwrap_or_else(|| fail("缓冲长度与宽高不匹配"));
+    super::output_guard::reject(std::path::Path::new(&out_p)).unwrap_or_else(|e| fail(&e));
     trit_parts::data::write_rgb(std::path::Path::new(&out_p), w, h, &out)
         .unwrap_or_else(|e| fail(&e));
     let after = light::estimate(&out, w, h);
@@ -148,7 +148,6 @@ pub(crate) fn light_fit_cmd(argv: &[String]) {
     }
 }
 
-/// `light-relight <in> --az-deg <θ> --out <out.png>`：平面近似重打光（旋转光源方位角）。
 pub(crate) fn light_relight_cmd(argv: &[String]) {
     use trit_parts::light;
     let Some(p) = argv.get(1).filter(|a| !a.starts_with("--")) else {
@@ -167,6 +166,7 @@ pub(crate) fn light_relight_cmd(argv: &[String]) {
         "方位角 {:.1}° → {:.1}°（请求 {:+.1}°）",
         before.azimuth_deg, after.azimuth_deg, deg
     );
+    super::output_guard::reject(std::path::Path::new(&out_p)).unwrap_or_else(|e| fail(&e));
     trit_parts::data::write_rgb(std::path::Path::new(&out_p), w, h, &out)
         .unwrap_or_else(|e| fail(&e));
     println!("写出 {out_p}");

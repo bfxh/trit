@@ -163,7 +163,15 @@ tag push 后：
 | `release` 没有发布 | 是否 tag 触发；`guard` 是否版本不一致；`build` 是否被 `agent-quality` 拦住 |
 | Release 出现内部文件 | 检查 `download-artifact` 的 `pattern` 是否仍为 `trit-*`；不得改成 `*` |
 | `mutation` PREFLIGHT 报“锚点出现 0 次” | 函数被拆分/移动；用 `rg -n '<old 锚点片段>' scripts/mutants/*.json` 找到条目，把 `file` 同步到新文件，再 `python scripts/mutation_check.py --pkg <crate> --only '<名字>'` 复跑该条 |
+| 门报 `UNREGISTERED CHANGED FILES` | 改动的 `crates/<pkg>/src/**` 文件在登记表里 0 条，且这次 `--files` 选中 0 条 ⇒ 判红：补登记（锚点 + 对应测试名），或确认纯转发/无判决面后进 `EXEMPT`。同一批里还有别的条目在跑时只点名提醒、不判红；`tests/benches/examples` 改动与删除型 PR 的已删文件不逼登记 |
+| 变异复跑报“存活 1”，但那条规则看着明明生效 | 多半是断言只判了返回值：同一个 rc 往往有好几条路能到（例如发版拒绝既可能是版本不符，也可能是没配密钥）。把断言改成「rc + 拒绝原因文案」，缺陷才会真咬住 |
+| 门复跑期间别的校验读数飘忽（同一行一会儿绿一会儿红） | `mutation_check.py` 逐条就地改工作树再还原，`scripts/.mutation-check.lock/` 只挡门与门并发、不挡观察者。复跑要独占工作树；跑完确认锁已释放，再复测受影响的那几条 |
+| 变异报 `LOCK-WAIT` / `BASELINE LOCK-WAIT` | 另一个门或编译占着 target 目录锁：cargo 打出 `Blocking waiting for file lock` 后，门最多再等 `MUTANT_LOCK_GRACE_SECS`（默认 120 秒）就杀整棵树并判红——这是「没结论」，既不算抓住也不算存活。等锁释放重跑；并发实例请给每个工人独立的 `CARGO_TARGET_DIR` |
+| 变异条目声明了 `target`/`targets` 却报 `BASELINE NO TESTS` | 声明的 target 里 filter 没匹配到任何测试（例如 `test:wire` 写错、或 filter 改名）；多个 target 会逐个跑基线，任意一个 0 条就判红。门按 fail-closed 判红：0 个测试既不能算基线绿，也不能算变异存活。核对 `target` 写法（`lib` / `test:<名>` / `bin:<名>`，存在性按 `Cargo.toml` 的 `[[test]]`/`[[bin]]` path 认）与 `filter` |
+| 门「跑完没有」看不出来（后台管道报 exit 0，实际还在跑或被打断） | `scripts/.mutation-check.lock/progress` 里是 `N/总数 <变异名>`；接管陈旧锁时门会自己念出来（一条没开始 / 打断在中途 / 跑完却没回收锁 / 读数不认识四种话术）。输出末尾的「收尾自证：N 个被改过的文件全部回到开工原样」是另一格：没回到原样会点名文件并判红 |
+| 本机全绿、CI 只有某一个 OS 红 | 先怀疑并发夹具而不是平台：同一二进制里的测试是并发线程，按 pid 分的临时目录里再共用同名文件就会互相截断（`#1053` 的 `io_atomic` 两条测试正是这样在 Linux 读到空文件）。夹具按测试名分目录，别用 `--test-threads=1` 把窗口藏起来 |
 | PR 全绿但 `mergeStateStatus=BLOCKED` | 对照 `gh api repos/<owner>/<repo>/branches/main/protection/required_status_checks`；改 MSRV 或 job 名后必须同步分支保护的 `required_status_checks` |
+| 本机想并行跑门、又不想手开四个终端 | `python scripts/mutation_check.py --parallel 4 --pkg <目标>`：按同一套 crc32 分片开 4 棵临时检出（`git worktree add --detach`，共享对象库、各带自己的锁），跑完按**全表**逐条对账；`--parallel` 与 `--shard` 同给 rc2；红时分片日志留档在 `.agent/logs/mutation-parallel-<时间>/`。**这是本机口径，CI 仍按矩阵分片 + 聚合 job 收口** |
 
 ## 8. 未落地 / 边界
 

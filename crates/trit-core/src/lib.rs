@@ -1,29 +1,25 @@
 //! 三值逻辑核心：值、代数、AST、解析器、位并行表示与二进制互操作。
+//!
+//! `std`（默认）提供完整 API 面；`default-features = false` 时只编译 no_std 子集
+//! （`value` / `pack` / `quant`），AST / 解析器 / 拓扑 / 指纹 / 并行等模块不参与编译。
+#![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
 
-pub mod algebra;
-pub mod ast;
-pub mod bits;
-pub mod bulk;
-pub mod fingerprint;
-pub mod limits;
+#[cfg(feature = "alloc")]
+extern crate alloc;
+
+macro_rules! std_mods {
+    ($($name:ident),+ $(,)?) => {
+        $(#[cfg(feature = "std")] pub mod $name;)+
+    };
+}
+#[rustfmt::skip]
+std_mods!(algebra, ast, bits, bulk, fingerprint, limits, parallel, parser, topology, tristate);
 pub mod pack;
-pub mod parallel;
-pub mod parser;
+#[cfg(feature = "alloc")]
 pub mod quant;
-pub mod topology;
-pub mod tristate;
 pub mod value;
 
-pub use algebra::Algebra;
-pub use ast::{Expr, VarNameError};
-pub use bits::{BitPlane, TriBit, TruthTable};
-pub use bulk::{TriVec, TriVecError};
-pub use limits::{LimitError, Limits, check_expr, check_vars, checked_pow3};
-pub use parser::Parser;
-pub use topology::{TernaryEdge, TernaryTopology, TopologyError};
-pub use tristate::{
-    BusError, LaneConflict, TriState, TriStateBus, TriStateConflict, TriStateDriver,
-    resolve_drivers,
-};
-pub use value::Ternary;
+mod reexports;
+
+pub use reexports::*;

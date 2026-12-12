@@ -150,7 +150,11 @@
 - **`rewrite --cmd` 已实现（复算：`trit-data rewrite ...`）**：
   - `trit-data rewrite --jsonl <deferred.jsonl> --cmd "<外部重写器>" [--timeout 30] [--out <dir>] [gate 参数…]`：
     stdin 传文本、stdout 收结果，三线程并行 + 截止时间轮询；超时 kill（`timeout: 超过 Ns`）、
-    非 0 退出（`exit: <code> <stderr>`）、空输出（`empty:`）一律 fail-closed 保留原文入 `rewrite.failed.jsonl`。
+    非 0 退出（`exit: <code> <stderr>`；stderr 本身解不动 UTF-8 时写作 `<非 UTF-8 stderr N 字节> <替换片段>`，
+    字节数不丢，不再只剩一个退出码）、输出不是 UTF-8（`not-utf8: stdout 有 N 字节，但只有前 M 字节是
+    UTF-8`）、空输出（`empty:`）一律 fail-closed 保留原文入 `rewrite.failed.jsonl`。
+    Windows 下 PowerShell 5.1 的 `[Console]::In` / `Write-Output` 会经控制台码页转码，中文语料出来就不是
+    UTF-8 —— 重写器要显式按 UTF-8 读写裸流（`[Console]::OpenStandardOutput()` + `UTF8Encoding`）。
   - 保真口径：短文本（<100 字）用绝对上下限 `b >= a*0.5 && b <= a*4+40`，长文本仍用 0.5..=2.0 比例；
     缺锚点或长度不过 → `reason=fidelity`（`length_ratio_ok=false`）。
   - 产物：`rewritten.accepted/deferred/rejected.jsonl` + `rewrite.failed.jsonl` + `rewrite.report.json`

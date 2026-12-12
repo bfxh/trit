@@ -7,7 +7,6 @@
 //!
 //! 额外提供 [`audit`]：在报读数前先审 oracle 自身（重复输入、矛盾标注、域覆盖、
 //! 类别失衡、留出集差距、置信区间），避免把“弱验证集上的巧合”当成验证结论。
-
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
@@ -485,13 +484,13 @@ pub fn audit(oracle: &Oracle, evaluation: Option<&Evaluation>) -> OracleAudit {
             "多数类基线 {majority_baseline:.3}，准确率可能只反映类别失衡"
         ));
     }
-    if let Some(holdout) = &holdout {
-        if holdout.gap > 0.05 {
-            warnings.push(format!(
-                "训练/留出准确率差 {:.3}，存在过拟合迹象（留出 {} 样本）",
-                holdout.gap, holdout.holdout_samples
-            ));
-        }
+    if let Some(holdout) = &holdout
+        && holdout.gap > 0.05
+    {
+        warnings.push(format!(
+            "训练/留出准确率差 {:.3}，存在过拟合迹象（留出 {} 样本）",
+            holdout.gap, holdout.holdout_samples
+        ));
     }
     if !deduplicated {
         warnings.push(format!("样本数超过 {MAX_DEDUP}，未做重复/矛盾审计"));

@@ -17,8 +17,8 @@
  },
  {
   "name": "build: 缓存不比对产物哈希",
-  "file": "crates/trit-build/src/cache.rs",
-  "old": "        if hash64(&bytes) != u64::from_str_radix(info.get(\"hash\")?.as_str()?, 16).ok()? {",
+  "file": "crates/trit-build/src/cache/hit.rs",
+  "old": "        if hex(hash64(&bytes)) != expected {",
   "new": "        if false {",
   "pkg": "trit-build",
   "filter": "cache_miss_when_artifact_was_tampered"

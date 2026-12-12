@@ -10,7 +10,7 @@
       "const": "0.1.0"
     },
     "profile": {
-      "enum": ["k3", "kgate", "pack5", "belnap4"]
+      "enum": ["k3", "kgate", "pack5", "belnap4", "bulk"]
     },
     "encoding": {
       "enum": ["semantic", "bitplane", "pack5"]
@@ -42,7 +42,8 @@
               "invalid_bitplane",
               "invalid_byte",
               "short_input",
-              "invalid_trit"
+              "invalid_trit",
+              "index_out_of_range"
             ]
           },
           "notes": {

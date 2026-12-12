@@ -34,5 +34,68 @@
   "pkg": "scripts/release.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "release: 默认打的是附注 tag 不是签名 tag",
+  "file": "scripts/release.py",
+  "old": "    return [\"git\", \"tag\", \"-s\" if sign else \"-a\", f\"v{version}\", \"-m\", f\"v{version}\"]",
+  "new": "    return [\"git\", \"tag\", \"-a\", f\"v{version}\", \"-m\", f\"v{version}\"]",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release: 签不了名时 dry-run 也被拒",
+  "file": "scripts/release.py",
+  "old": "        if blocked and apply:",
+  "new": "        if blocked:",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release: 没配 signingkey 不判",
+  "file": "scripts/release.py",
+  "old": "    if not (cfg.get(\"user.signingkey\") or \"\").strip():",
+  "new": "    if False:",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release: 私钥文件不存在不判",
+  "file": "scripts/release.py",
+  "old": "    if not key_ok:",
+  "new": "    if False:",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release: gpg 口径也按私钥文件判",
+  "file": "scripts/release.py",
+  "old": "    if (cfg.get(\"gpg.format\") or \"gpg\").strip().lower() != \"ssh\":",
+  "new": "    if (cfg.get(\"gpg.format\") or \"gpg\").strip().lower() == \"ssh\":",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release: 签名命令不设超时",
+  "file": "scripts/release.py",
+  "old": "    return SIGN_TIMEOUT_S if sign else None",
+  "new": "    return None",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release: 版本号格式不校验",
+  "file": "scripts/release.py",
+  "old": "    if not SEMVER.match(version):\n        print(f\"拒绝：版本号不是 semver：{version}\")",
+  "new": "    if False:\n        print(f\"拒绝：版本号不是 semver：{version}\")",
+  "pkg": "scripts/release.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

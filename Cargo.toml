@@ -4,6 +4,7 @@ resolver = "3"
 exclude = ["fuzz", "t3", "benchmarks/dot_variants", "vendor", "third_party"]
 members = [
     "crates/trit-log",
+    "crates/trit-fsguard",
     "crates/trit-bench",
     "crates/trit-fuzz",
     "crates/trit-core",
@@ -27,9 +28,12 @@ members = [
     "crates/trit-build",
     "crates/trit-redteam",
     "crates/trit-bdd",
+    "crates/trit-mdd",
     "crates/trit-policy",
     "crates/trit-fmt",
+    "crates/trit-evidence",
     "crates/trit-belnap",
+
     "crates/trit-wasm",
     "crates/sansheng",
     "crates/trit-schedule",
@@ -50,8 +54,10 @@ members = [
     "crates/trit-re",
     "crates/trit-immune",
     "crates/trit-orch",
+    "crates/trit-doctor",
     "crates/trit-wspace",
     "crates/trit-splat",
+    "crates/trit-embedded",
 ]
 
 [workspace.package]
@@ -63,28 +69,28 @@ repository = "https://github.com/bfxh/trit"
 
 [workspace.dependencies]
 trit-log = { path = "crates/trit-log", version = "0.12.0" }
+trit-fsguard = { path = "crates/trit-fsguard", version = "0.12.0" }
 trit-core = { path = "crates/trit-core", version = "0.12.0" }
 trit-capacity = { path = "crates/trit-capacity", version = "0.12.0" }
 trit-learn = { path = "crates/trit-learn", version = "0.12.0" }
 trit-eval = { path = "crates/trit-eval", version = "0.12.0" }
 trit-sat = { path = "crates/trit-sat", version = "0.12.0" }
-trit-circuit = { path = "crates/trit-circuit", version = "0.12.0" }
+trit-circuit = { path = "crates/trit-circuit", version = "0.12.0", default-features = false }
 trit-bdd = { path = "crates/trit-bdd", version = "0.12.0" }
+trit-mdd = { path = "crates/trit-mdd", version = "0.12.0" }
 trit-bench = { path = "crates/trit-bench", version = "0.12.0" }
 trit-fuzz = { path = "crates/trit-fuzz", version = "0.12.0" }
 trit-count = { path = "crates/trit-count", version = "0.12.0" }
 trit-policy = { path = "crates/trit-policy", version = "0.12.0" }
 trit-belnap = { path = "crates/trit-belnap", version = "0.12.0" }
-trit-codec = { path = "crates/trit-codec", version = "0.12.0" }
 trit-export = { path = "crates/trit-export", version = "0.12.0" }
-trit-wasm = { path = "crates/trit-wasm", version = "0.12.0" }
-sansheng = { path = "crates/sansheng", version = "0.12.0" }
 trit-schedule = { path = "crates/trit-schedule", version = "0.12.0" }
 trit-ops = { path = "crates/trit-ops", version = "0.12.0" }
 trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
 trit-data = { path = "crates/trit-data", version = "0.12.0" }
 trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
 trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
 
 # 测试/开发构建只保留本仓代码的行号表，依赖不带调试信息：测试二进制里 75% 的字节是调试信息
 # （链接、磁盘、CI 缓存都在搬它，见 docs/engineering/BUILD-PERF.md §10）。debug-assertions / overflow-checks /

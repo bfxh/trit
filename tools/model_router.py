@@ -5,6 +5,8 @@
     python tools/model_router.py probe --strict
     python tools/model_router.py call --role docs --prompt-file task.md --out answer.md \
         --receipt .agent/model-receipt.json
+    python tools/model_router.py call --task-card docs/specs/S-PLUS-X.md \
+        --out answer.md --receipt trit-task-evidence.json
 
 设计口径（与 AGENT-TASK-STANDARD 的"可判真假"一致）：
   * 配置只写环境变量名，不写密钥字面量；`validate` 会拒绝 `api_key/token/secret` 字段
@@ -28,12 +30,21 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import shutil
-import subprocess
 import sys
+
+# tools/signal.py shadows the stdlib module when this script runs as
+# `python tools/model_router.py`; subprocess imports signal for timeout/kill.
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if sys.path and os.path.abspath(sys.path[0]) == _SCRIPT_DIR:
+    del sys.path[0]
+import signal as _stdlib_signal  # noqa: F401 - shadow guard
+import subprocess
+
 import tempfile
 import threading
 import time
@@ -43,6 +54,13 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
+# tools/proc_tree.py 是本仓「超时杀进程树」的唯一实现口。按路径加载而不是
+# `import proc_tree`：上面刻意把脚本目录从 sys.path 摘掉了，同目录的
+# tools/signal.py 会遮蔽 stdlib signal（subprocess 依赖它）。
+_spec = importlib.util.spec_from_file_location(
+    "trit_proc_tree", os.path.join(_SCRIPT_DIR, "proc_tree.py"))
+_proc_tree = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_proc_tree)
 DEFAULT_CONFIG = os.path.join(os.path.dirname(TOOLS), ".agent", "models.json")
 VERSION = 1
 PROVIDERS = {"openai-chat", "command"}
@@ -301,13 +319,69 @@ def _sha256(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+TASK_FIELD_RX = re.compile(r"^\s*[-*]\s*([^:：]+)[:：]\s*(.*?)\s*$")
+
+
+def load_task_card(path):
+    """Read one S/S+ card and bind role/prompt/hash to the router receipt.
+
+    The card is the prompt.  We return the exact text sent to the model and the
+    raw-file sha256 that task_evidence.py compares.  A BOM would make those two
+    hashes differ; task cards are canonical UTF-8 without BOM by policy.
+    """
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        text = raw.decode("utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"task card unreadable: {exc}") from exc
+    current = ""
+    meta = {}
+    for line in text.splitlines():
+        heading = re.match(r"^#+\s*(.*?)\s*$", line)
+        if heading:
+            current = heading.group(1).strip()
+            continue
+        if current != "元数据":
+            continue
+        match = TASK_FIELD_RX.match(line)
+        if match:
+            meta[re.sub(r"\s+", " ", match.group(1).strip())] = match.group(2).strip()
+    for key in ("task_id", "level", "role"):
+        if not meta.get(key):
+            raise ValueError(f"task card missing metadata: {key}")
+    if meta["level"] not in {"S", "S+"}:
+        raise ValueError(f"task card level must be S or S+, got {meta['level']!r}")
+    if not ROLE_RX.match(meta["role"]):
+        raise ValueError(f"task card role is not routable: {meta['role']!r}")
+    return text, meta, hashlib.sha256(raw).hexdigest()
+
+
+def _write_text_atomic(path, text):
+    """Write the answer/receipt atomically: a kill mid-write must not leave a half file.
+
+    `os.replace` is atomic on both POSIX and Windows; the temp file is in the same
+    directory, so the rename stays on one filesystem.
+    """
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".model-router-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
 def _write_json(path, doc):
     if not path:
         return
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, ensure_ascii=True, indent=2)
-        fh.write("\n")
+    _write_text_atomic(path, json.dumps(doc, ensure_ascii=True, indent=2) + "\n")
 
 
 def _http_chat(model, prompt, max_tokens, temperature, timeout):
@@ -344,6 +418,16 @@ def _http_chat(model, prompt, max_tokens, temperature, timeout):
             "response_id": doc.get("id"), "seconds": time.time() - t0}
 
 
+def _process_tree_kwargs():
+    """Provider commands get their own process group so a timeout can reap grandchildren."""
+    return _proc_tree.spawn_kwargs()
+
+
+def _kill_tree(proc):
+    """Kill a timed-out provider command's whole tree, not only its direct child."""
+    _proc_tree.kill_tree(proc)
+
+
 def _command_chat(model, prompt, timeout):
     argv = list(model["command"])
     has_placeholder = any("{prompt}" in a or "{prompt_file}" in a for a in argv)
@@ -360,15 +444,29 @@ def _command_chat(model, prompt, timeout):
         except (KeyError, IndexError, ValueError) as exc:
             raise RuntimeError(f"command template invalid: {exc}") from exc
         t0 = time.time()
-        proc = subprocess.run(argv, input=None if has_placeholder else prompt,
-                              capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout)
+        proc = subprocess.Popen(
+            argv,
+            stdin=None if has_placeholder else subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            **_process_tree_kwargs(),
+        )
+        try:
+            stdout, stderr = proc.communicate(
+                input=None if has_placeholder else prompt, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            proc.communicate()
+            raise RuntimeError(f"command timeout after {timeout}s")
         seconds = time.time() - t0
         if proc.returncode != 0:
-            raise RuntimeError(f"command exit {proc.returncode}: {(proc.stderr or proc.stdout)[:300]}")
-        if not proc.stdout.strip():
+            raise RuntimeError(f"command exit {proc.returncode}: {(stderr or stdout)[:300]}")
+        if not stdout.strip():
             raise RuntimeError("command produced empty stdout")
-        return {"output": proc.stdout.rstrip("\n"), "usage": None,
+        return {"output": stdout.rstrip("\n"), "usage": None,
                 "response_id": None, "seconds": seconds}
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"command timeout after {timeout}s") from exc
@@ -381,6 +479,33 @@ def _command_chat(model, prompt, timeout):
 
 
 def cmd_call(cfg, args):
+    card_meta = None
+    card_hash = ""
+    if getattr(args, "task_card", ""):
+        if args.prompt or args.prompt_file:
+            print("model-router: --task-card owns the prompt; do not also pass --prompt/--prompt-file",
+                  file=sys.stderr)
+            return 2
+        try:
+            prompt, card_meta, card_hash = load_task_card(args.task_card)
+        except ValueError as exc:
+            print(f"model-router: {exc}", file=sys.stderr)
+            return 2
+        if args.role != "default" and args.role != card_meta["role"]:
+            print(f"model-router: --role {args.role!r} conflicts with task card role "
+                  f"{card_meta['role']!r}", file=sys.stderr)
+            return 2
+        args.role = card_meta["role"]
+    else:
+        prompt = args.prompt
+        if args.prompt_file:
+            try:
+                with open(args.prompt_file, "r", encoding="utf-8-sig") as fh:
+                    prompt = fh.read()
+            except OSError as exc:
+                print(f"model-router: prompt file unreadable: {exc}", file=sys.stderr)
+                return 2
+
     if args.model:
         model = _models_by_id(cfg).get(args.model)
         if not model:
@@ -397,14 +522,6 @@ def cmd_call(cfg, args):
     if not ok:
         print(f"model-router: model {model['id']} unavailable: {reason}", file=sys.stderr)
         return 2
-    prompt = args.prompt
-    if args.prompt_file:
-        try:
-            with open(args.prompt_file, "r", encoding="utf-8-sig") as fh:
-                prompt = fh.read()
-        except OSError as exc:
-            print(f"model-router: prompt file unreadable: {exc}", file=sys.stderr)
-            return 2
     if not isinstance(prompt, str) or not prompt.strip():
         print("model-router: --prompt or --prompt-file must be non-empty", file=sys.stderr)
         return 2
@@ -414,6 +531,9 @@ def cmd_call(cfg, args):
                "prompt_bytes": len(prompt.encode("utf-8")), "ok": False,
                "exit": 2, "seconds": 0, "usage": None, "output_sha256": None,
                "output_bytes": 0, "error": None}
+    if card_meta:
+        receipt["task_id"] = card_meta["task_id"]
+        receipt["task_card_sha256"] = card_hash
     t0 = time.time()
     try:
         if model.get("provider") == "openai-chat":
@@ -428,11 +548,9 @@ def cmd_call(cfg, args):
         return 2
     output = result["output"]
     if args.out:
-        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-        with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(output)
-            if not output.endswith("\n"):
-                fh.write("\n")
+        if not output.endswith("\n"):
+            output += "\n"
+        _write_text_atomic(args.out, output)
     else:
         print(output)
     receipt.update({"ok": True, "exit": 0, "seconds": round(result["seconds"], 3),
@@ -441,10 +559,13 @@ def cmd_call(cfg, args):
                     "output_bytes": len(output.encode("utf-8"))})
     _write_json(args.receipt, receipt)
     if args.json:
-        print(json.dumps({k: receipt[k] for k in ("tool", "role", "model", "provider",
-                                                   "ok", "exit", "seconds", "usage",
-                                                   "output_sha256", "output_bytes")},
-                         ensure_ascii=True))
+        view = {k: receipt[k] for k in ("tool", "role", "model", "provider",
+                                        "ok", "exit", "seconds", "usage",
+                                        "output_sha256", "output_bytes")}
+        for key in ("task_id", "task_card_sha256"):
+            if key in receipt:
+                view[key] = receipt[key]
+        print(json.dumps(view, ensure_ascii=True))
     return 0
 
 
@@ -470,6 +591,7 @@ def make_parser():
 
     c = sub.add_parser("call")
     c.add_argument("--role", default="default")
+    c.add_argument("--task-card", default="")
     c.add_argument("--model", default="")
     c.add_argument("--prompt", default="")
     c.add_argument("--prompt-file", default="")
@@ -538,6 +660,11 @@ def self_test():
                  "command": [sys.executable, "-c", "print('CODE')"],
                  "roles": ["code"], "priority": 2, "cost": "free", "context": 1000,
                  "capabilities": ["text"]},
+                {"id": "cmd-formal", "provider": "command",
+                 "command": [sys.executable, "-c",
+                             "import sys; print('FORMAL:' + sys.stdin.read().strip())"],
+                 "roles": ["formal"], "priority": 3, "cost": "free", "context": 2000,
+                 "capabilities": ["text"]},
                 {"id": "http-docs", "provider": "openai-chat",
                  "base_url": f"http://127.0.0.1:{port}/v1", "model": "stub-model",
                  "api_key_env": "TRIT_MODEL_TEST_KEY", "roles": ["docs"],
@@ -545,7 +672,7 @@ def self_test():
                  "capabilities": ["text", "long_context"]},
             ],
             "routes": {"docs": ["http-docs", "cmd-docs"], "code": ["cmd-code"],
-                       "default": ["cmd-code"]},
+                       "formal": ["cmd-formal"], "default": ["cmd-code"]},
         }
         cfg_path = os.path.join(tmp, "models.json")
         with open(cfg_path, "w", encoding="utf-8", newline="\n") as fh:
@@ -574,7 +701,7 @@ def self_test():
         bad3["models"][0]["api_key"] = "sk-" + "a" * 20
         ck("literal secret rejected", any("secret" in p for p in validate(bad3)))
         bad4 = json.loads(json.dumps(cfg))
-        bad4["models"][2]["base_url"] = "file:///etc/passwd"
+        bad4["models"][3]["base_url"] = "file:///etc/passwd"
         ck("non-http base_url rejected", any("base_url" in p for p in validate(bad4)))
 
         p = make_parser()
@@ -601,6 +728,65 @@ def self_test():
             sys.stdout = saved
         ck("command provider call", rc == 0 and "CODE" in out.getvalue(), str(rc))
 
+        task_card_path = os.path.join(tmp, "S-PLUS-DEMO.md")
+        with open(task_card_path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("""# 任务：demo
+## 元数据
+- task_id: demo-task
+- level: S+
+- role: formal
+- start_sha: 5b258ee1
+- oracle: lean
+- formal_scope: w=0..130
+- reproduction_gap: Lean-only
+""")
+        with open(task_card_path, "rb") as fh:
+            card_hash = hashlib.sha256(fh.read()).hexdigest()
+        card_args = p.parse_args(["--config", cfg_path, "call", "--task-card", task_card_path,
+                                  "--receipt", os.path.join(tmp, "r-card.json")])
+        saved = sys.stdout
+        out = __import__("io").StringIO()
+        sys.stdout = out
+        try:
+            rc = cmd_call(cfg, card_args)
+        finally:
+            sys.stdout = saved
+        card_receipt = json.load(open(os.path.join(tmp, "r-card.json"), encoding="utf-8"))
+        ck("task card binds role/prompt/hash",
+           rc == 0 and card_receipt["role"] == "formal"
+           and card_receipt["task_id"] == "demo-task"
+           and card_receipt["task_card_sha256"] == card_hash
+           and card_receipt["prompt_sha256"] == card_hash,
+           str(rc))
+
+        conflict_args = p.parse_args(["--config", cfg_path, "call", "--task-card", task_card_path,
+                                      "--role", "docs", "--receipt",
+                                      os.path.join(tmp, "r-conflict.json")])
+        saved = sys.stdout
+        saved_err = sys.stderr
+        sys.stdout = __import__("io").StringIO()
+        sys.stderr = __import__("io").StringIO()
+        try:
+            rc = cmd_call(cfg, conflict_args)
+        finally:
+            sys.stdout = saved
+            sys.stderr = saved_err
+        ck("task card role conflict refuses", rc == 2, str(rc))
+
+        prompt_conflict = p.parse_args(["--config", cfg_path, "call", "--task-card",
+                                        task_card_path, "--prompt", "hello", "--receipt",
+                                        os.path.join(tmp, "r-prompt-conflict.json")])
+        saved = sys.stdout
+        saved_err = sys.stderr
+        sys.stdout = __import__("io").StringIO()
+        sys.stderr = __import__("io").StringIO()
+        try:
+            rc = cmd_call(cfg, prompt_conflict)
+        finally:
+            sys.stdout = saved
+            sys.stderr = saved_err
+        ck("task card owns prompt; --prompt refuses", rc == 2, str(rc))
+
         call_args = p.parse_args(["--config", cfg_path, "call", "--role", "docs",
                                   "--prompt", "hello", "--out",
                                   os.path.join(tmp, "answer.txt"), "--receipt",
@@ -618,7 +804,7 @@ def self_test():
            and receipt["usage"]["completion_tokens"] == 5, str(rc))
 
         fail_cfg = json.loads(json.dumps(cfg))
-        fail_cfg["models"][2]["base_url"] = f"http://127.0.0.1:{port}/v1/fail"
+        fail_cfg["models"][3]["base_url"] = f"http://127.0.0.1:{port}/v1/fail"
         fail_args = p.parse_args(["--config", cfg_path, "call", "--model", "http-docs",
                                   "--prompt", "hello", "--receipt",
                                   os.path.join(tmp, "r-fail.json")])

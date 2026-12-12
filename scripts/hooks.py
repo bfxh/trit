@@ -15,7 +15,9 @@
   - post-checkout：共享工作树被切到非 main 分支（含 detached）时自动切回 main，
     切不回就大声报（TRIT_ALLOW_SHARED_SWITCH=1 绕过）；
   - merge.json-union 驱动：三本棘轮台账（测试面 / 模块预算 / 文档卫生）并发修改时按固定策略
-    合并且不产生冲突标记，避免“每次 main 前进就冲突、rebase、重跑一小时 mutation”的死循环。
+    合并且不产生冲突标记，避免“每次 main 前进就冲突、rebase、重跑一小时 mutation”的死循环；
+    另接两本追加型台账（`scripts/mutants/*.json` 按 name、`.agent/checks/registry.json` 按 id）
+    做整条目三方并——判不清照样 fail-closed 留给 git 报冲突。
 
 为什么必须是本地钩子（2026-11-12 事故）：多个会话共用 D:/KF/trit-wspace-wt，一个会话在里面
 反复切分支，另一个会话的读数和未提交改动全乱；main 被直接提交再 reset，分支爆炸。CI 只能拦

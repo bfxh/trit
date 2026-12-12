@@ -18,7 +18,7 @@
 - 实验层 `publish = false`；单文件 ≤800 行（`python scripts/module_budget.py`，台账只减不增）。
 - 收工一条命令：`cargo test --workspace` + `python scripts/module_budget.py`
   + `python scripts/sync_handoff_snapshot.py --check`
-  + `cargo test -p trit-policy --test frontier_design`（前沿设计门：默认件清单 + S 级四门槛）。
+  + `cargo test -p trit-policy --test frontier_design`（前沿设计门：默认件清单 + S/S+ 级门槛）。
   第三条只校验**交接账本快照的新鲜度**
   （CI 里的 `tech_collide` 只判快照自洽，判不了正本被别人改过）；本机没有
   `_handoff/` 正本时会打印 `SKIP` 并 rc0，不算失败。

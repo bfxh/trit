@@ -125,13 +125,10 @@ impl DeliveryJournal {
         fs::write(&temp, text).map_err(|error| Error::InputParse {
             message: format!("write {}: {error}", temp.display()),
         })?;
-        if fs::rename(&temp, &path).is_err() {
-            // Windows does not replace an existing file with rename; the
-            // ledger is single-writer and this is still a whole-file swap.
-            let _ = fs::remove_file(&path);
-            fs::rename(&temp, &path).map_err(|error| Error::InputParse {
+        if let Err(error) = crate::io_atomic::replace_file(&temp, &path) {
+            return Err(Error::InputParse {
                 message: format!("rename {}: {error}", path.display()),
-            })?;
+            });
         }
         Ok(path)
     }

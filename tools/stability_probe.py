@@ -48,6 +48,7 @@ import argparse
 import hashlib
 import json
 import os
+import proc_tree
 import subprocess
 import sys
 import tempfile
@@ -240,30 +241,7 @@ def _digest_file(fh):
 
 def _kill_tree(proc):
     """Kill the shell and its children; a timed-out child must not survive."""
-    if os.name == "nt":
-        try:
-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                           check=False)
-        except OSError:
-            pass
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-        return
-    try:
-        # SIGKILL is 9 on POSIX. Do not `import signal`: tools/signal.py in this
-        # repo shadows the stdlib module when this script is launched from tools/.
-        os.killpg(os.getpgid(proc.pid), 9)
-    except (ProcessLookupError, PermissionError, OSError):
-        proc.kill()
-    try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait()
+    proc_tree.kill_tree(proc)
 
 
 def run_once(root, command, timeout_s):
@@ -281,10 +259,7 @@ def run_once(root, command, timeout_s):
             "stdout": out,
             "stderr": err,
         }
-        if os.name == "nt":
-            kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-        else:
-            kwargs["start_new_session"] = True
+        kwargs.update(proc_tree.spawn_kwargs())
         try:
             proc = subprocess.Popen(command, **kwargs)
         except OSError as e:

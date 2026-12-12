@@ -46,6 +46,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 import agent_settings
+import proc_tree
 
 SCHEMA = "security-gate/1"
 PY = sys.executable
@@ -74,8 +75,8 @@ def finding(scanner, category, severity, title, path="", line=None, evidence="",
 def run_process(argv, cwd, timeout_s):
     t0 = time.time()
     try:
-        p = subprocess.run(argv, cwd=cwd, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=timeout_s)
+        p = proc_tree.run(argv, cwd=cwd, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=timeout_s)
         out = (p.stdout or "") + ("\n" + p.stderr if p.stderr else "")
         return {"code": p.returncode, "out": out, "seconds": round(time.time() - t0, 2),
                 "timed_out": False}

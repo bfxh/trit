@@ -39,6 +39,872 @@
 ### Changed（trit-build direct C）
 
 - direct C 第 64 轮：变量槽位 0 的叶子从 `v[0]` 改写为 `*v`，仍由 `n<N?0:` 守卫保证解引用前变量数足够；12 个字节样例各少 2 B（全常量样例不变），新增/更新字节门与三代数 C 对拍。
+### Added（reference/：三值算子成绩单）
+
+- 新增 `crates/trit-ops/src/bin/scorecard.rs` 与 `docs/reference/SCORECARD.md`：
+  一条命令 `cargo run --release -p trit-ops --bin scorecard` 产出带机器指纹的 Markdown
+  读数页——CPU 型号、逻辑核数、参与线程、AVX2、目标三元组、rustc 版本、提交号
+  （工作区脏则标 `-dirty`）随页打印，复算不用另查环境。
+- 主表是内存墙形状 131072×1024（134 M 权重），三值内核 13× f32 量级；
+  小形状 576×576 单列一栏存档，f32 仍领先——不利读数不藏，
+  页面自己写明「只挑有利形状的榜没有说服力」。
+- 口径：预热轮单独丢弃、逐轮取 ns 中位数、波动用「半 IQR 相对中位数」，
+  三处都印在页面上；复算命令只用相对路径。
+### Fixed（依赖：serde_json 1.0.154 → 1.0.157，RUSTSEC-2026-0649 / -0650）
+
+- 现象：`security gate (quick, fail-closed)` 判 `findings=5 blocking=3`，两条 HIGH 都落在
+  `serde_json 1.0.154`——`RawValue` 从 `Map` 反序列化跳过校验；`Value` 解析可被
+  `$serde_json::private::RawValue` 绕过嵌套深度上限打爆栈。
+- 改法：`cargo update -p serde_json --precise 1.0.157`（通告写 `patched = [">= 1.0.157"]`）。
+  本仓只用它的 JSON 读写面，补丁级升级不动 API。
+- 读数：`cargo audit` 剩 `fxhash` / `rustls-pemfile` 两条 unmaintained（MEDIUM）；
+  `python tools/security_gate.py --mode quick` → `PASS findings=2 blocking=0`。
+
+### Fixed（`--apply` 隔离副本换短根：Windows 深 `%TEMP%` 下的 `cargo fmt` 假红）
+
+- 现象：`cargo fmt --check` 在深路径报 `os error 206（文件名或扩展名太长）`，同一棵树换到一个
+  短路径的检出下跑同样的命令是绿的。
+- 根因：隔离副本落在 `%TEMP%`（含长用户名时路径很长），再套
+  `quarantine/crates/<crate>/tests/...` 撞上 Windows 260 字符上限——这是**路径红**，不是代码红。
+- 改法：`audit_root()`——Windows 默认 `<系统盘>:\trit-audit`（`TRIT_AUDIT_ROOT` 可覆盖，
+  建不出来才回落 `%TEMP%`），副本前缀缩成 `su-`；`AUTO-UPDATE §3` 补一条口径。
+- 读数：`self_update --self-test` 79→**80**（新增「副本根认 `TRIT_AUDIT_ROOT`」）。
+
+### Changed（等待器：轮询退避 30→60→90，幽灵重跑额度改成「每个 job 一次」）
+
+- 现象：等检查固定 30 秒一轮、最多 60 轮，一条 PR 上要打上百次 `gh`；幽灵 check 的重跑额度是
+  「每个 PR 一次」——2026-12-04 #1103 上 Verus 那个 job 第一次就把额度用光，之后反反复复只有它
+  pending，等待器只能干等到超时（明明再单点重跑一次就能收）。
+- 根因：轮询间隔是常量，轮次越往后越没必要那么密；额度按 PR 计数，而幽灵是 **job 级**的现象——
+  一条 PR 上可能先后卡住两个不同 job，或同一个 job 一直卡着（后者不该无限重跑）。
+- 改法：`settle_delay` 让第 1/2/3 轮分别等 30/60/90 秒、之后 90 秒封顶，并被**剩余预算**截断
+  （总睡眠仍以 `attempts×pause` 封顶 ⇒ `--wait-minutes 30` 不会被退避偷偷拖长）；`ghosts_left=1`
+  换成 `ghost_used: set[job_id]`：探到没重跑过的 job 才动手，同一个 job 只给一次，已重跑过的
+  明说「已经重跑过一次 ⇒ 不再重跑，继续等它落定」。
+- 读数：`gitflow --self-test` 374→**377**（新增 3 条：退避 30/60/90 与预算截断、两个不同 job
+  各重跑一次、退避后总睡眠仍等于预算）；变异门 223 条（新增 4 条登记）**全抓住、0 存活**。
+
+### Added（变异门 `--parallel n`：本机四路并行，墙钟 6 分 17 秒 → 2 分 11 秒）
+
+- 现象：门一直是「一条一条跑」——`self_update` 28 条 × 64 秒 ≈ 30 分钟、`gitflow` 282 条 ≈ 25 分钟；
+  改一行代码要等半小时才知道绿不绿。CI 早就按矩阵分片，本机却只能手动开四个终端。
+- 根因：门是**就地改文件**跑的（单实例锁 + 共享 target + 共享工作树），`--shard` 只切集合，
+  没有「开 N 棵检出并行跑完再收口」的那层编排；手册里「各片必须在不同检出里跑」全靠人记。
+- 改法：`--parallel n` 按同一套 `crc32(file\0name)` 分片开 n 棵 `git worktree add --detach` 临时检出
+  （共享对象库），把本树未提交改动/未跟踪文件铺进去（重命名拆成删旧 + 拷新，已删的在那边也删），
+  各片带**自己那把锁**跑 `--shard i/n`，父进程收齐日志后按**全表**逐条对账：缺判决 / 不认识条目 /
+  重复判决 / 非杀死 / 任何一片 rc≠0 都判红；红时分片日志留档 `.agent/logs/mutation-parallel-<时间>/`。
+  `--parallel` 与 `--shard` 同给 rc2；`--parallel 1` 等于单跑；`MUTATION_PARALLEL_TIMEOUT_SECS`
+  （默认 3600）是整体墙钟上限，超时按片杀整棵进程树。
+- 读数：`--self-test` 122→**155**（新增 13 条：4 片覆盖/不重叠/条数合计、overlay 的删/重命名/引号、
+  `--parallel` 解析与两条拒绝、缺判决与存活不进 caught）；`--pkg scripts/mutation_check.py` 45 条
+  **全抓住、0 存活**：单跑 **376.9 秒**，`--parallel 4` **131 秒**（2.9×，四片 12/10/13/10）。
+- 边界：临时检出共享对象库但不共享 `target/`，cargo 类目标每片首次编译要各付一次；
+  **CI 不用它**（CI 是矩阵分片 + 聚合 job，判决口径相同）。
+
+### Chore（`test_surface` 台账按生成器重写：格式归一 + `crate/trit-data` 104→109）
+
+- 现象：仓里的台账是 1 空格缩进，生成器写 2 空格 ⇒ 每跑一次 `--update` 都把 165 行整份重写（真变化
+  只有 1 条）——`--refresh-ledgers` 一旦常开，每次落地都会留一团看不出所以然的脏 diff。顺带
+  `crate/trit-data` 落后 5 条（104 vs 实测 109）。
+- 根因：台账被手改过格式（或来自更老的生成器）；棘轮门只比数字不比格式，这层不一致一直没红。
+- 改法：按 `python scripts/test_surface.py --update` 的输出整份重写（2 空格、键序不变），数值差异只有
+  `crate/trit-data` 109。
+- 读数：再跑一次 `--update` 零 diff（幂等）；`python scripts/test_surface.py` 绿（165 单元 / 4245 条）。
+
+### Changed（`--deps-report` 从「默认关」改成「默认开」：真仓量过 72 条 / 9.2 秒 / 零写入）
+
+- 现象：`--deps-report` 落地时是默认关——文档里「更新前先看见会升哪些依赖」这件事只在零依赖夹具上
+  发生过，真仓从没出过一次读数。
+- 根因：默认关是「没量过真仓」的保守值，跟 L206 那半边同一个口径：能力默认关 ⇒ 等于没实现。
+- 改法：默认开，新增 `--no-deps-report` 关；两个旗标同时给 ⇒ 用法错（rc2）；`--offline` / 没有
+  `Cargo.lock` 照旧明说跳过；提示语改成「本次不跑 cargo update --dry-run」，免得和「依赖报告」那行
+  混在一起（自测按子串判，混了就把「关掉」判成「开着」）。
+- 读数：真仓 `origin/main` 上 **72 条待升**、`cargo update --dry-run` **9.2 秒**、跑前跑后
+  `git status` 逐字节一致；`self_update --self-test` 77→**79**（新增「--no-deps-report 关掉」「两旗标
+  同给用法错」「不带旗标也默认出报告」三条）。固化仍是 C103（跑 self-test）。
+
+### Fixed（等待器把无界的 `gh pr checks --watch` 当闸门：幽灵 check 一来就挂死 16-18 分钟，后面的探查压根轮不到）
+
+- 现象：`gitflow publish`（A459，PR #1098）从 push 到落地 28m37s，其中约 16-18 分钟全卡在一格
+  `flake ledger (self-test)`——CI run 18:05:49Z 已 `completed`、那一格 job 早在 01:55:35 就是
+  `conclusion=success`，check 行却一直 pending；仓里明明有「幽灵 check 只重跑那一个 job」，那一轮
+  `run_attempt` 始终是 1，一次都没开火。人工 `POST actions/jobs/144472952969/rerun` 花 8 秒，
+  2 分钟后它自己合上。
+- 根因：两层。① `watch_and_merge` 先跑 `gh pr checks --watch` 并把它当闸门，而这条子命令自己没有
+  任何截止（`--help` 只有 `--interval` / `--fail-fast`），`gh()` 包装（`scripts/gitflow.py:73`）
+  也不带 `timeout=` ⇒ 一行永远 pending 的 check 把它挂死，后面的轮次循环与幽灵探查
+  （`waited > GHOST_PROBE_AFTER`）控制流根本走不到——「探查没开火」不是判据写坏了，是没轮到它。
+  ② 自测对这个形状天生盲：假 gh 在 `pr checks --watch` 上直接短接返回，「阻塞」只存在于真 gh。
+- 改法：watch 从闸门降回「省轮询的快速通道」——`gh()` 加 `timeout=`，`--watch` 只给
+  `WATCH_INLINE_WAIT`（90 秒），`TimeoutExpired` 折成 `WATCH_UNSETTLED_RC`（不等于红也不等于绿，
+  交回轮次循环）；探查时机从墙上轮数改成 run 自己的读数（第 1 轮先问
+  `run view --json status,conclusion`，之后每 `GHOST_PROBE_EVERY` 轮一次），run 没 completed ⇒
+  真在跑或被容量挤着，不动它，run completed 才读那一格 job 的结论；`cancelled` / `timed_out` /
+  `action_required` 单独一格「被中断」，不再写成代码红（那是运维/容量，不是判红）。夹具改成能回
+  `rc=124` 并断言每次 watch 都带了截止时间；每轮读数逐行追加进 `.agent/logs/`，管道吞掉 stdout 与
+  退出码，文件不会（L209 的收尾）。
+- 读数：`python scripts/gitflow.py --self-test` 365→374、`python scripts/merge_gate.py --self-test`
+  91→102；变异登记 gitflow 209→219、merge_gate 57→63 ⇒ 门复跑 282 条：**断言 280 / 崩溃 2 /
+  存活 0**（两条崩溃杀是既有的「工作区改动说成分叉」「没编号的 PR 也进索引」，本轮 16 条新锚点
+  全部被断言抓住）；台账 L213、登记 C106。
+
+### Fixed（`publish --dry-run` 列的不是要执行的那串：分支名空着，在 main 上也照样列）
+
+- 现象：不带 `--branch` 跑 `gitflow publish --dry-run`，打出来的是 `git push origin HEAD:`、
+  `gh pr checks  --repo bfxh/trit`、`gh pr merge  --squash`——分支名那一格是空的；当前站在 main 上时它照样把
+  这一整套列成计划，而真跑第一刀就会被拒。dry-run 的承诺是「这就是将要执行的东西」，它列的却是另一套。
+- 根因：同一个序列写了两遍。`plan()` 只读 `args["branch"]`，`publish()` 真执行时按 `no_merge` 现拼那三条 gh 行，
+  而分支解析（`rev-parse --abbrev-ref HEAD`）排在 dry-run 出口之后 ⇒ 打印用的还是解析前的空串。自测对 `plan()`
+  只断言第 0/1 条命令，尾部三条 gh 行没人对，所以 356 条全绿照不出来。
+- 改法：分支解析抬成 `resolve_branch(args, current)`（`--branch` 优先 → 否则当前分支 → 在 main/master 上返回空串），
+  空串在 `publish()` 开工处直接拒，话是「当前在主干上，必须给 --branch（不做直接在 main 上提交）」；`plan()`
+  改成 dry-run、自测、真执行共用的唯一一份序列，dry-run 打出的每个分支名都已代入。
+- 读数：`python scripts/gitflow.py --self-test` 356→365（`plan` 里 DELETE 目标与前四条逐字对得上 / 空索引不排
+  commit / 已有 open PR 不排 create / `resolve_branch` 三格 / 不带 `--branch` 的 dry-run 念得出 HEAD 分支 /
+  在 main 上的 dry-run 也返回 1）；`scripts/mutants/scripts__gitflow.py.json` 204→209 ⇒ 门复跑 **209 抓 / 0 存活**。
+  实况 dry-run 现在输出「dry-run：将执行（分支 fix/plan-branch-a460）」再跟七条带分支名的命令。
+- 追加条目时踩到一条：PREFLIGHT 报「`gitflow: 退回 git add -A` 锚点出现 0 次」——本次改写把 `*files` 换成
+  `*args["files"]`，A457 登记的那条锚点跟着源行搬了家。按 L212 就地更新 `old`（名字与 `new` 都不动），不删条目；
+  同一行的「plan 不排显式 add」因此不重复登记。顺手把全仓登记扫了一遍：2007 条锚点，出现次数不是 1 的 0 条。
+
+### Changed（撤回一条把转述当实测写进去的结论）
+
+- 现象：上一条 §2.3 的"顺带查出"里写了「sparse 范围外改动在全量 checkout 时会被静默覆盖」。发完 PR 自己回读 `trit-vcs` 的 `worktree.rs` 才发现这条不成立。
+- 根因：那句来自勘查汇报对 `worktree.rs`:253 与 288-289 的转述，但汇报本身没读完那两行的上下文——`status_scoped` 的脏检查与写回共用同一个 `prefix`；`prefix=None` 时 `in_scope` 恒真（`:113-119`），带 prefix 时范围外走 `stats.skipped` 分支被跳过（`:286-290`）。两条路上范围外文件都不被覆盖，所以"静默覆盖"这个结论在代码里找不到支撑。
+- 改法：撤掉那条，换成同一趟里**真**发现的不对称——`central::pull` 只在 `prefix=None` 才过 HEAD 快进与 staged 脏两道门（`central.rs`:187-215），带 prefix 的稀疏 pull 两道都不过；它写下的 `SparseIndex`（`central.rs`:257）在 `worktree.rs` 里没有任何读取点（grep 零命中）。结论从"别拿范围外的改动当证据"升级到"稀疏 pull 报成功 ≠ HEAD 与暂存态没被越过"，对接契约里那条 `pull --update-ref` 必须自带这两道门。
+- 同趟另修两处：`central.rs`:497 那条测试说明改成实际断言的内容（重复 pull 幂等：不该再传内容、已一致就不重写）；§0 的 `源码` 口径加了一句"转述不算实测"。
+- 教训落点：`VCS-BRANCH-ISSUES.md` §0 现在明写"标 `源码` 的每条都要作者自己打开那一行看过——转述（包括勘查 subagent 的汇报）不算实测，A459 就是为一句转述付的代价"。
+
+### Changed（`trit-vcs` 那五格"待查"改成实测：两条旧结论当场作废）
+
+- 现象：`docs/engineering/VCS-BRANCH-ISSUES.md` §2 挂着五格"待查"，而 `docs/engineering/AUTO-UPDATE.md` §3.1
+  与 `docs/research/DEEP-RISK-MAP.md` 已经在拿它们做设计决策——按"中央仓是另一个目录、无鉴权、没有仲裁、
+  ref 写入要补 CAS"排了一条整改项。
+- 根因：`trit-vcs` 拆库之后主库只读自己的账本，没人去对面读过源码；那几句停在 A344 时代，之后那边加了
+  网络、锁与快进门，主库的清单没跟着动。写"待查"是诚实的，但引用它的地方已经把它当成"确认没有"在用。
+- 改法：浅克隆 `bfxh/trit-vcs` 到 `32cda1b9`，五格逐条给出处（§2.1 ref 更新、§2.2 分叉与 merge、§2.3 稀疏
+  未物化、§3.1 分支删除/重命名与哈希链、§3.2 鉴权与授权）。**两条旧结论作废**：① CAS 不是缺口——同一中央
+  目录的 ref 写被状态锁串行化，`publish` 层非快进一律拒（HTTP 409），网络路径连 force 参数都不接受；
+  ② "无鉴权"不成立——Bearer token、常量时间比较、没配不启动，token→actor 还会写进事件。真正缺的是
+  **分支维度的授权**（任何合法 token 可写任何分支，`grep -i protect src` 零命中）和**原因码**（"落后"与
+  "分叉"都归成同一个 `NonFastForward`）。顺带查出三处：稀疏 pull 只在 `prefix=None` 才过 HEAD/脏两道门
+  （这一条上一版写成"全量 checkout 静默覆盖范围外"，按 A459 撤回）、
+  事务回滚静默删掉本次新建的 ref 文件、`ref_missing` / `ref_mismatch` 两条对账路径零测试。
+  引用格式：外部仓的行号写在反引号**外面**（`repo.rs`:272-303），否则 `scripts/doc_pointers.py` 会把它当本仓
+  指针判"指不到"。
+- 读数：跟着改小节号引用的三篇 —— `docs/engineering/AUTO-UPDATE.md`（§3 前提、§3.1 四条口径 + 收尾段）、
+  `docs/research/DEEP-RISK-MAP.md`（第 1 行整改项、第 5 步）、`docs/engineering/GIT-LOW-CONFLICT.md`（末段）；
+  `docs/engineering/VCS-BRANCH-ISSUES.md` 原 §3 验收面顺移到 §5、复算口径新增 §6。代码零改动。
+
+### Added（`publish` 认得「已经提交过」：没东西可提交不再当致命错误）
+
+- 现象：在已经把改动提交过的分支上跑 `gitflow publish`（`git reset --soft` 之后重来，或提交后又补了文件再跑），
+  它走到 `git commit` 拿到「无文件要提交，干净的工作区」就整条停下 —— 后面的推送、开 PR、等 CI、合并一个都没发生，
+  远端什么也没收到，得人手工补一次 `git push`。
+- 根因：步骤循环把「任何非零退出码」当成失败，而 commit 在没东西可提交时就是返回 1。这格是状态不是错误。
+  判据也不能落在 commit 的输出文字上：中文 Windows 上是「无文件要提交，干净的工作区」，英文机器上是
+  "nothing to commit, working tree clean"，按字符串判两边必错一边。
+- 改法：先按点名的文件 `git add`，再用 `git diff --cached --quiet` 的**退出码**问索引，`index_verdict` 把
+  三格各翻译成一句读数（0=空 / 1=有东西 / 其它=读不出来）；空 ⇒ 执行序列里不排 commit，直接把已有提交推上去
+  并开 PR；读不出来 ⇒ 拒绝并带上 rc，不猜。要执行的序列收进纯函数 `publish_steps`（`git add` 不在里面，
+  因为探测前已经跑过），dry-run 也说明这格口径。
+- 读数：`python scripts/gitflow.py --self-test` 342→356；`scripts/mutants/scripts__gitflow.py.json` 197→204。
+  真实 git 上先把退出码的形状量了一遍（临时仓）：索引 == HEAD ⇒ 0；已 add 的改动与全新文件 add 之后 ⇒ 1；
+  坏目录 ⇒ 128。第 2 格决定了顺序——只看 `git diff HEAD` 会漏掉未跟踪的新文件，所以先 `git add` 再问 `--cached`。
+
+### Added（门自己说跑到哪儿：被打断的变异门不再冒充「跑完」）
+
+- 现象：把 `mutation_check.py` 放后台再接 `| tail`，报 exit 0 的时候门其实还在跑，工作树停在一个未还原的
+  变异体上；而门从不报「跑到第几条」，收尾也不说「工作树复原没有」。
+- 根因：完成状态只挂在「进程还活着」这一件事上——锁目录里只有 pid，没有进度；而逐文件的按字节恢复只在正常
+  收尾的路上，它又只保证自己那一个文件，测试把邻居文件写脏时没人看。
+- 改法：进度写进锁目录（`N/总数 <变异名>`，走同一套原子替换，随锁一起收掉），接管陈旧锁时把这一格念出来——
+  一条没开始 / 打断在中途 / 跑完却没回收锁 / 读数不认识，四种话术各说各的。收尾自证：开工时记下每个待改文件的
+  原样，跑完逐文件比回去，不一致就点名并判红（比的是开工读数而不是 HEAD，带着未提交改动跑门是正常用法）。
+- 读数：`python scripts/mutation_check.py --self-test` 122→143；被打断的那一轮自己不判脏（它没跑到收尾），
+  判脏的是下一轮接管陈旧锁时念出的那句进度。本机实测：杀掉一轮门之后进度停在
+  `5/42 gate: python 裸 traceback 不再算崩溃`，`--self-test` 当场 142/143 点名 `classify` 少了一格 ——
+  这两句话合起来才是"门被打断"的可读形状。
+
+### Added（等待器认得出「幽灵 check」：job 早判完了，check 却永远挂 pending）
+
+- 现象：`gitflow merge 1069` 一路 wait 到超时也说不出原因。CI 是 33 pass / 1 pending，那条 pending
+  躺了 3 小时 10 分，`mergeStateStatus` 一直 BLOCKED；而它自己的 run 早已 `completed/success`、job 也带着
+  `conclusion=success` 和 `completedAt`（`gh run view` 与 `gh api …/commits/<sha>/check-runs` 对不上账）。
+- 根因：bucket 口径只看 check run 那一格，GitHub 少写了一格它就是瞎的 —— 既不红也不绿，等待器把
+  「已经判完」当成「还在跑」，再多等多久都不会自己变绿；超时那句「一直没走到能合的那一格」把
+  「服务端漏写状态」说成了「我们的门没跑完」。
+- 改法：等满 3 轮（`GHOST_PROBE_AFTER`）后按 pending 行自己的 link 查 `actions/jobs/<id>` 的读数，四格分开
+  （`merge_gate.ghost_verdict`）：`conclusion=success` 才算幽灵，且要那条 run 的 `headSha` 等于当前 head、
+  job 读数里的 run 与 link 自洽，才发**单 job** 的 `actions/jobs/<id>/rerun`（每个 PR 一次额度；整轮
+  `gh run rerun` 要为一条卡死的检查白跑三平台）；出的是 `failure` 那类结论 ⇒ 只点名不动手，因为重跑
+  等于把真红推迟一轮再冒充抖动。超时诊断也扫一遍并把那条命令打出来。见 `scripts/gitflow.py` 的
+  `ghost_candidates` / `rerun_ghost_jobs`。
+- 读数：gitflow 自测 333→342、merge_gate 自测 78→91；变异登记 gitflow 187→197、merge_gate 52→57，
+  门复跑 15 条全抓住、0 存活。其中两条钉住写操作本身：编号不自洽时 POST 一次都不许发、
+  当前 head 读不到时也不许发。见 `docs/ERRORS.md` L208（A455）。
+### Added（`self_update --apply` 落地后能把棘轮台账顺手收紧，也能只报依赖会升什么）
+
+- 现象：更新机制的两半一直是人手补的——`module_budget.py --update` / `test_surface.py --update`
+  要人想起来才跑（漏了就变成下一个人的 PR 红），想知道这次会升哪些依赖只能直接 `cargo update`，
+  而它当场改锁：工作区一脏，下一次 `--check` 的零写入自证与脏树守卫就双双判红。
+- 根因：`--apply` 的收尾只做到「落地 + `cargo fetch --locked`」，台账与依赖升级这两个动作在
+  命令边界上被当成发布决定，其实它们各自有只读或可回滚的形态。
+- 改法：两条默认关的旗标。`--refresh-ledgers` 在快进落地后跑两个门的 `--update`；任一 rc≠0 时
+  先按路径收走**本命令自己写的**基线（跟踪过的 `checkout` 恢复、未跟踪的删——`git checkout -- `
+  对未跟踪路径是空操作，不区分就会把半套基线留给脏守卫，等于更新落地了却滚不回去）再默认回滚；
+  `--keep-on-red` 则不收不滚、连现场一起留。成功也只报告不提交。`--deps-report` 跑
+  `cargo update --dry-run`，只点名条目不改锁，离线/无锁/cargo 起不来都记成「这轮没有读数」而不判红。
+  另外把与 `trit-vcs` 的 ref 对接契约写进 AUTO-UPDATE.md §3.1（更新=快进 ref、分叉=显式拒绝、
+  并发靠 compare-and-swap、判定者仍在主库），仍是设计、未实现。
+- 读数：`python scripts/self_update.py --self-test` 62 → 77；变异登记 13 → 26 条（见下轮门结果）；
+  `docs/engineering/AUTO-UPDATE.md` §2 表格加 5b/5c 两行、§5 补实测、§6 未证栏改口。
+
+### Fixed（head 分支删不掉时一律赖 fork，其实 GitHub 合入时早删了）
+
+- 现象：#1085 落地后收尾打印「head 分支 `fix/keep-stack-base` 没删掉（rc=1）……fork PR 的分支在别人仓里，
+  删不了是正常」，但 `git ls-remote --heads origin` 里这条 ref 已经没有了，也没有 open PR 拿它当 base
+  ⇒ 按这句话去查 fork 与 token 权限，纯属白跑一趟。
+- 根因：`delete_head_branch`（`scripts/gitflow.py:2100`）只读 DELETE 的退出码就编原因，从不问「远端现在还有
+  没有这条 ref」。GitHub 合入时可以顺手删源分支，第二次 DELETE 报的是「找不到要删的东西」，跟「轮不到我们删」
+  被并成同一句话——同一个出口在 #1066 那轮也这么说过一次，那条分支同样不在远端了。
+- 改法：报错后补一次只读确认 `head_branch_already_gone`（`scripts/gitflow.py:2091`）：`gh api
+  repos/<repo>/git/refs/heads/<branch>` 非 0 且输出里带 404，才说「不用管，没东西可删」；查得到（分支真还在）
+  或者这次确认自己失败（gh 抖动、报错不是 404）⇒ 照旧报「没删掉」，不把没核实的事说成已经删过。
+- 读数：gitflow 自测 330→333；变异登记 184→187。三条新判据分别钉住「只有 404 才改口」「分支还在不许改口」
+  「确认本身失败不许当成已删」。见 `docs/ERRORS.md` L205（A451）。
+### Fixed（追加型台账每次同步主干都在尾部撞冲突：驱动改成按祖先做整条目三方并）
+
+- 现象：`scripts/mutants/*.json`、`.agent/checks/registry.json` 每轮同步主干都撞冲突——两条 PR 各自追加了不同条目，
+  git 只给三段标记，`scripts/merge_json_union.py` 报「不认识的 JSON 形状」留给冲突（#1081/#1085 这轮 5 个冲突文件里 2 个是它俩）。
+- 根因：`merge=json-union` 驱动只覆盖三本单调棘轮（max/min）。追加型清单会删条目也会改条目，把 max/min 那套搬上去
+  会把对面删掉的条目复活，还会把两边改成不同的同一条目当成「都保留」。
+- 改法：驱动用 git 传来的共同祖先 `%O` 做整条目三方判定——mutants 按 `name`、`checks` 按 `id`；一边没动取另一边，
+  两边动成一样取那个值，判不清（一边删一边改、同名各自新增不同、key 重复、顶层两边同改）一律退出 1 留给 git。
+  `covers` 只在两边都只是追加时按行号数值取并集。接线在 `.gitattributes`，装过旧驱动的检出重跑
+  `python scripts/hooks.py install` 刷新副本。见 `docs/ERRORS.md` L204。
+- 读数：`python scripts/merge_json_union.py --self-test` 12→56（含 9 个形状各起一个临时 git 仓的真接线用例）；
+  变异登记 6→21 ⇒ 门复跑 21 条全抓住、0 存活。拿仓里真实的 `registry.json` 造了一次双分支冲突合并做 dogfood：
+  `git merge` rc=0、102 条检查各留一份、`C001` 的 covers 并成 `['L56', 'L902', 'L903']`（按行号数值）。
+- 顺手修自己写出来的坑：`_merge_row` 原先遍历 `set(base_row) | set(ours_row) | set(theirs_row)`，键顺序跟着
+  `PYTHONHASHSEED` 漂，同一对分支两次同步会写出两份只差键序的 diff。改成按 祖先 → 我们新增 → 他们新增 的顺序
+  遍历，并钉住实测会漂的种子 2/5/10/11 做跨进程复跑比对（自测里真起子进程跑驱动，比对字节）。
+
+### Fixed（squash 合并收尾无脑删 head 分支，把叠栈的下层 PR 删成孤儿）
+
+- 现象：盘 stack 时发现 `origin/fix/protection-switch-audit`、`origin/fix/merge-time-protection-recheck` 两个 ref
+  早就不在了，而 #1074/#1077 还挂着 open。`switch_audit`、合并前复读这些函数在 `origin/main` 里一条都搜不到
+  ⇒ 活只剩本地 worktree，PR 在 GitHub 上既合不动也没有分支可推；#1079/#1080 的 base 指的正是这两条已消失的分支。
+- 根因：合并收尾的 `delete_head_branch` 只问「删得掉吗」，不问「这条分支还有没有别的 open PR 拿它当 base」。
+  GitHub 不会把叠在上面的 PR 自动改指主干（`orphaned_bases` 对这条早有记载），而叠栈是这个仓主要的推进方式
+  ⇒ 每合一层就把下一层的落脚点删一次。退回路径 `gh pr merge --squash --delete-branch` 是第二个同样的无脑删出口。
+- 改法：删之前先看谁在用它当 base。`open_base_index(repo)` 复用 `open_pr_list`（多读一个 `baseRefName`）给出
+  `{base 分支: [PR 号]}`：有人用 ⇒ 不删，点名是哪几条，并说清等它们都合完再走 `gitflow branch prune --apply`；
+  gh 失败或输出不是数组 ⇒ **也不删**（读不到 ≠ 没人在用，赌错的代价是下层 PR 变死档）；确认没人用才发 DELETE。
+  同时把退回路径的 `--delete-branch` 摘掉，删分支统一收进这一个带保护的出口。
+- 读数：gitflow 自测 316→325；变异登记 171→180 ⇒ 门复跑 180 条全抓住（断言 179、崩溃 1）、0 存活。写的时候撞到自己立的规矩：新加的
+  `if not isinstance(rows, list)` 与 `open_pr_list` 里那句逐字相同，把老锚点「返回对象而不是数组」撞成 2 次，
+  preflight 直接拒跑 ⇒ 判据不抄第二遍，改成复用同一个读数出口。见 `docs/ERRORS.md` L203。
+
+### Fixed（跑合并的那份 gitflow.py 自己可能是 17 个 commit 前的：门升级了，合并不知道）
+
+- 现象：队列脚本 `cd` 在 `trit` 那个 worktree 上跑 `gitflow merge`，而那个分支落后 main 17 个 commit。这两天
+  加固的判据——绑 SHA 的服务端合并、合并前复读保护——在那份副本里根本不存在，走的还是 `gh pr merge` 那条旧路径：
+  拿着 GitHub 滞后的 mergeable 缓存判「the base branch policy prohibits the merge」，然后空睡满一个窗口。
+  同期 #1073 从新副本跑，一样报 BLOCKED，却当场 squash 合进 main。两件事的输出格式看不出任何区别。
+- 改法：`gitflow merge` 开工先报一行「门版本」。比的是 blob 而不是 commit：工作区里改了没提交的门正是当下
+  在用的门。与 `origin/main` 那份逐字相同 ⇒ 说一句相同；不同 ⇒ 再用 `git rev-list --count` 的两个方向分说
+  "比 main 旧 N 个 commit / 比 main 新 N 个 / 与 main 分叉 / 同一 commit 但工作区改过"，其中 old 与 diverged
+  额外点名"这份的门不含绑 SHA 合并、合并前复读保护、主干单飞，先把 worktree 跟上 main"。只说话不拦路——
+  这是读数不是新门，拦下来会把合法的叠栈调试全堵死；blob 读不到就说读不到，不猜它和 main 一致。
+- 读数：gitflow 自测 308→316（8 条：一致 / 旧 / 新 / 分叉 / 工作区改动 / main 读不到 / 手上这份读不到 /
+  旧也照样返回状态不拦路）；变异登记 163→171 ⇒ 门复跑 171 抓 / 0 存活。live 三个 worktree 的读数各不相同：`trit` 报
+  old（落后 17）、叠栈分支报 diverged（本地多 6 少 3），而 `trit-fix-merge-timeout-diagnosis` 那份连这个函数
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L201。
+  都没有——AttributeError 本身就是这条读数的动机。见 `docs/ERRORS.md` L202。
+
+### Fixed（锁路径只认 Windows 的 pathlib：Linux 上盘符路径被当相对路径，锁拼进怪目录）
+
+- 现象：#1080 合并后 CI 双红（gitflow 自测 310/312），两条都指 `merge_lock_dir`：Linux 上拿到
+  `‹盘符›:/x/trit/‹盘符›:/x/trit/.git/trit-merge.lock`；Windows 本地全绿，本地自测与门都没拦住。
+- 根因：`if not common.is_absolute():` 只认本机 pathlib 的口径。`‹盘符›:/x/trit/.git`（盘符形态的示例路径）在 Windows 是绝对路径，
+  在 POSIX 的 pathlib 眼里是相对路径 ⇒ 拼回仓库根拼了两遍；`raw=""` 的回退分支 `base / ".git"` 也被同一句
+  再拼一遍（Windows 上碰巧不触发）。锁落错目录 ⇒ 多 worktree 共用一把锁的保证在 Linux 上静默失效。
+- 改法：口径加宽成 POSIX 与 Windows 两种绝对路径都算数；`raw` 为空（回退分支）不进这句。自测补一条 POSIX
+  模拟（把 `pathlib.Path` 换成只认 `/` 开头的替身）钉住盘符口径，Windows 本地的门才能杀掉这条变异。
+- 读数：gitflow 自测 312→313；变异登记 166→167 ⇒ 门复跑 167 条全抓住、0 存活。见 `docs/ERRORS.md` L201。
+
+### Fixed（三条 `gitflow merge` 并行追主干：检查全绿也长期 BLOCKED，工具不知道自己是不是唯一在动主干的人）
+
+- 现象：#1068/#1073 同一时间各有一个 merge 进程在等，`mergeStateStatus` 长期 `BLOCKED`——22 条必需检查全绿
+  也合不上。每轮自动同步把 main 合进分支就打一刀，主干随即又被别人推着动，上一轮证据当场作废。排成串行队列
+  （`/f/tmp/queue6.sh`）以后才看清：工具本身没有互斥，"一次只跑一个 merge"只是脚本外的约定，而约定自己还漏了
+  ——`pgrep -f "gitflow.py merge"` 在 Git Bash 里看不见 bash 之外启动的 python 进程，队列因此又叠了一个并发
+  合并上去。
+- 改法：真要动主干前先抢「主干单飞锁」。锁目录取 `git rev-parse --git-common-dir`（同一仓库的多个 worktree
+  共用一把才算单飞；实测三个 worktree 解析到同一个 `trit/.git/trit-merge.lock`），锁里写 pid 与目标分支；
+  判据放在 `merge_gate.merge_lock_verdict`，出 take / wait / forced 三格——锁不在、或持有者进程确实不在了 ⇒
+  接管并明说"接管陈旧锁"；**pid 读不到一律当它还活着**（不猜死，交人工删锁）；`TRIT_MERGE_ALLOW_CONCURRENT=1`
+  才并行。等锁期间不动主干、不占同步额度；超时诊断多一个读数「等主干单飞锁 N 轮」，并点名"并发合并本身就是
+  活锁成因，把它们排开比抬额度有用"。锁龄故意不判：判"挂了一小时"要在等待里读墙上时钟，自测装的假时钟没有
+  `time()` 读数（第一版就是这么炸的）——活着就该等、死了就该接管，不需要第三个数。
+- 读数：gitflow 自测 295→308（锁三格 / 死锁接管 / 读不到 pid / 并行口令不删别人的锁 / hold-read 往返 / release
+  / `merge_lock_dir` 的四种 common-dir 解析 / `_pid_alive` 真值表 / POSIX 口径下不探非正 pid）；merge_gate 自测
+  72→79；变异登记 gitflow 152→163、merge_gate 45→52 ⇒ merge_gate 复跑 **52 抓 / 0 存活**，gitflow 首轮
+  **162 抓 / 1 存活**——活下来的那条是 `pid <= 0` 那道守卫：Windows 上 `OpenProcess` 对 0/负数本来就失败，
+  断言分不出改与不改；补一条把 `os.name` 换成 posix 口径、断言"非正 pid 压根不许走到 `os.kill`"的夹具后复跑 **163 抓 / 0 存活**。另外两条反证：`_pid_alive(刚 wait 掉的子进程 pid)` 在 Windows 上仍返回 True（句柄未回收）⇒ 判死改用
+  不可能存在的 pid `2**31-1`；合并块整体加了一层缩进 ⇒ 3 条老锚点搬家重定位、1 条被新代码的同名行撞成两处
+  （局部变量改名 `text`），登记条目一条没删。见 `docs/ERRORS.md` L200。
+
+
+### Fixed（合并超时只留一句"约 40 分钟"：等轮数、试合次数、head 动几刀、同步用几次全丢了）
+
+- 现象：`gitflow merge` 跑满等待窗口后打的是 `合并超时（约 40 分钟）` 加最后一句 `reason`。叠栈 PR
+  上连撞两次（#1071/#1073）时分不清是"检查没绿"、"服务端拒了"还是"主干一直在动"，而这四件事循环里
+  都读过、只是没往汇总里带。`--auto-sync` 把 2 次额度刷光后落到同一条路径时，回执也一样——看的人
+  只剩"再抬额度再跑一次"这一条直觉，而那正是把活锁养深的做法。
+- 改法：超时出口改成带读数的诊断。一行汇总四个计数（等检查 N 轮 / 真试过合并 M 次 / head 被主干带着
+  动了 K 刀 / 自动同步用掉 S 次），再复述最后一轮 `green_audit(rows, required)` 点名的必需检查（哪条没
+  跑、哪条不在清单里），最后把服务端最后一次拒的原话贴出来。补救话术按读数分叉：head 动过 ⇒ 等主干
+  安静再跑一次或由人来合；必需检查压根没跑 ⇒ 去 `ci.yml` 与台账对账。并写死一句"别抬同步额度"——
+  多刷的 merge commit 只会让主干动得更快。计数落在 `watch_and_merge` 的 `waited`/`tried`/`head_moves`/
+  `syncs_used`/`last_refuse` 上，不改任何判定：判绿判红的口径与从前逐字相同。
+- 读数：gitflow 自测 291→295（4 条新夹具分别钉住四个计数与必需检查点名）；变异登记 147→152，2 条老
+  锚点因插入行搬家重定位（条目一条没删）；首轮复跑 151 抓 / 1 存活——活下来的那条是"超时不转述服务端
+  最后一次拒的原话"，因为断言只查那句话在不在输出里，而中途的"合并暂时失败"里也有它；改成断言带标签的
+  整句后复跑 152 抓 / 0 存活。merge_gate 未改（72/72、45 抓 / 0 存活沿用）。见
+  `docs/ERRORS.md` L199。
+
+### Fixed（base 分支没了保护规则只换来一句"读不到"：服务端那半边被 404 静默撤掉）
+
+- 现象：`server_evidence` 对保护规则只分一个岔——GET 拿到 JSON 就审，拿不到就当"读不到"发一条注意。
+  GitHub 对"这条分支一条规则都没有"和"这个 token 没权限看"返回同一个 404，于是撤掉 main 的保护等于
+  把服务端这半条链关掉，而输出里只剩一句"这轮没验服务端拦不拦"。A443 的合并前复读走同一条路径，
+  复读也只是把同一句注意再说一遍。
+- 改法：`protection_evidence` 改成三态读数（`read` / `unprotected` / `unreadable`）并带 `is_trunk`——
+  404 之后再读 `GET /branches/{ref}` 的 `protected`，只有读到 `False` 才判"没保护"，是不是主干再问一次
+  `GET /repos/{repo}`。`protection_problems` 据此分三种话：主干 + 没保护 ⇒ 判红并点名
+  `branch protect --apply`；叠栈的中间分支 + 没保护 ⇒ 说清"服务端这轮不拦，红线全靠本地门"；读不到 ⇒ 只说不拦。
+  修法命令也补成真能修：`branch protect --apply` 遇到没保护的分支真去 PUT 新建（`create=True`，
+  没有现值可沿用 ⇒ 按 `SAFE_SWITCHES` 判据表写并逐值回读核对），从前是打印一句提示然后返回 0。
+  顺带把"读不到不替你猜"推进写入侧与显示侧：`enforce_admins` 读不到时写判据表的安全值，
+  `required_signatures` 读不到又没点名 ⇒ `unreadable_carried` 拒写（要 `--force` 才按默认写下去），
+  状态表用 `switch_reading` 印"开/关/读不到"，`tag_enforce` 不再对裸 bool 的 payload 抛异常。
+- 读数：gitflow 自测 271→291、merge_gate 自测 67→72；变异登记 gitflow 140→147、merge_gate 41→45 ⇒
+  复跑 147 抓 / 0 存活、45 抓 / 0 存活（9 条老锚点因源行搬家重定位，条目一条没删）。live 双向：
+  `bfxh/trit:main` 仍是 拦 0 / 注意 1，叠栈 base 报"没有保护规则"而不是"读不到"。见 `docs/ERRORS.md` L198。
+
+### Fixed（合并等待器拿 40 分钟前的服务端读数放行：保护在等 CI 期间被改就看不见）
+
+- 现象：`watch_and_merge` 的服务端证据由 `server_read` 缓存，一次命令只读一遍——注释写的是
+  "保护不会在等 CI 的半小时里自己变"。等待器一跑就是 30-40 分钟，其间有人撤掉 `required_status_checks`
+  或翻掉保护开关，合并照旧放行。A440/A442 之后服务端事实已经是判据的一部分，这个假设就漏了。
+- 改法：真要合并的那一刻复读一次 `protection_evidence` + `protection_problems`（只复读保护这一份，
+  tag 那半边要打好几次 gh，不重跑）。抓到就打印"等 CI 期间改了保护规则"、把 `server_read` 复位让下一轮重审，
+  不在旧缓存上继续判。`--allow-protection-gap` 那条路径不复读——已经声明"知道服务端没拦仍然合"，再复读只是自我矛盾。
+- 读数：gitflow 自测 270→271（钉住保护一共被读 3 次，且重审那遍真重读了服务端）；变异登记 137→140 ⇒ 复跑 140 抓 / 0 存活；
+  live 合并路径每条只多一次 `gh api .../protection`（<1 秒）。见 `docs/ERRORS.md` L197。
+### Fixed（`branch protect --apply` 是保护开关缺口的修法，却把坏值原样送回服务端）
+
+- 现象：L195 那道门报得出 `allow_force_pushes` / `allow_deletions` / `enforce_admins` 翻了脸，
+  但它给的修法命令 PUT 时这三个值一律沿用服务端现值 ⇒ 报而不修，一次翻转就能永久留在 main 上。
+- 改法：安全值表收成一份（`merge_gate.SAFE_SWITCHES`，由判据表 `SWITCH_BLOCK` 推出，判据与修法同源）；
+  `build_protection_body` 只在"读到的是坏值"时写成安全值——读不到的不动，happy path 的 PUT payload 与从前逐字相同；
+  写了就回读整份 protection 核对（PUT 200 不等于生效），不一致判红并给回滚点；`--apply --dry-run` 与现状态报告都点名。
+  例外走 `--keep-server-switches`。
+- 为什么默认改而不是默认不动：这条命令的全部意义是"把服务端该有的样子写上去"。沿用现值等于把
+  一次 `gh api -X PATCH` 的破坏当成既成事实，每一轮合并都得重报同一个缺口。
+- 读数：gitflow 自测 262→270、merge_gate 自测 64→67（安全值表与翻脸清单落在 `merge_gate.py`，
+  纯判据不进已 3600 行的 gitflow 单文件）；变异登记 133→137 / 34→41 ⇒ 复跑 137 抓 / 0 存活、41 抓 / 0 存活；
+  对 live `bfxh/trit:main` 实测翻脸清单为空。见 `docs/ERRORS.md` L196。
+### Fixed（merge_gate 只审服务端两个开关，其余五个保护位从没对账过）
+
+- 现象：`gitflow merge` 前的服务端对账只看 `required_status_checks` 的 contexts 与 strict；origin/main 的
+  `allow_force_pushes`/`allow_deletions`/`enforce_admins`/`required_linear_history`/`required_pull_request_reviews`
+  一个都不验。同时 `merge_gate.py --self-test` 的 64 支自测不在任何常跑检查里，红绿无人知。
+- 改法：新增 `switch_audit()`——前三个开关判**拦**（都直接拆"审过的 commit 就是合进去的 commit"这条链，
+  且 `branch protect --apply` 走 PUT 会沿用服务端现值，翻脸后不会自愈），后两个判**注意**（弱化但不拆证据）；
+  键缺失或 `enabled` 非布尔归入"读不到"点名，不猜值也不拦。新登记 C101 专门跑 merge_gate 自测。
+- 读数：merge_gate 自测 55→64，变异登记 34→38 ⇒ 38 抓 / 0 存活；对 live main 实测拦 0 条、注意 1 条（人工批准数 = 0）。
+- 见 `docs/ERRORS.md` L195。
+
+### Fixed（gitflow 的自动同步拿过期的本地分支头去 push，一轮合并证据白作废）
+
+- **现象**：`gitflow merge <n> --auto-sync` 的补救和 `pr sync <n> --apply` 都只 `git fetch origin main`，
+  然后 `git merge origin/main` → `git push origin <branch>`。分支被别的会话推过时，前两步在本地都成功，
+  第三步被拒（#1057 实测 rc=1）；报错只说得出「分支不是我们最后写的那一支」，说不出我们该先跟上。
+  走 worktree 那条路径更盲：连分支本身都没 fetch。
+- **改法**：fetch 之后先比 `origin/<branch>` 与本地头再动手。落后 ⇒ `git merge --ff-only origin/<branch>`
+  无分叉跟上再合主干；分叉 ⇒ 判红停手，给出 `git log --oneline HEAD..origin/<branch>` 让人看差距，
+  **不 force-push、不改写历史**；两边一致 ⇒ 命令序列与从前逐字相同，不多跑一条 git。
+- **为什么不用 `--force-with-lease` 收尾**：lease 只保证「远端还是我上次看到的那个」，没看过就等于没看过；
+  这条链的前提是每一步都能自证审的是哪个 commit。用 force 盖掉别人推的提交，等于把两轮证据混成一个 head。
+- **读数**：gitflow 自测 262→266（behind/diverged/same/ffrace 四例）；变异登记 133→136 ⇒ 门复跑 **136 抓 / 0 存活**。
+
+### Fix（trit-data 外部重写器：非 0 退出时的 stderr 不再被静默吞掉）
+
+- 上一条修的是 stdout 那一半；`exit: <code> <stderr>` 这一支仍用 `read_to_string` 读 stderr 并把返回的 Err 丢弃，
+  而 `read_to_string` 解不动时 buf 是空的 ⇒ 重写器恰好崩在编码转换上（最常见的就是 cp936 那类码页问题）时，
+  失败册只剩一个 `exit: 1`——最该看的诊断被吞掉，而它吞掉的原因正是这次失败的原因。
+- 改法：stderr 与 stdout 同口径收字节，再由 `stderr_text` 判：能按 UTF-8 解 ⇒ 原文进详情；解不动 ⇒
+  `<非 UTF-8 stderr N 字节> <替换片段>`，字节数不丢。stderr 只用于诊断，不参与成功判定 ⇒ fail-closed 的三分法一字未动。
+- 反证：`command_err_tests.rs` 加两支（`exit 3` + 非法字节 ⇒ 详情里带 `<非 UTF-8 stderr 1 字节>`；`exit 3` + `boom` ⇒
+  文本原样进详情）。这两支同时补上了仓里缺失的一角——此前没有任何测试走过「子进程非 0 退出」这条分支。
+  登记表 `scripts/mutants/trit-data.json` 8→10 条（整段吞掉、只留退出码），复跑 **断言抓住 10 / 存活 0**，
+  无编译红假杀、无崩溃顶绿。`cargo test -q -p trit-data --locked` 93+7+1+2+4+1 全绿；
+  `cargo clippy -p trit-data --all-targets -- -D warnings` rc0。
+- 顺带：上一条为过行数棘轮把 `run_command` 拆到了 `rewrite/command_run.rs`，本次把失败文本再拆一格到
+  `rewrite/command_err.rs`（用例 `command_err_tests.rs`），两边都在各自上限内；`scripts/module_budget.py --update`
+  登记新文件，2006→2008 条，复跑 rc0 且 trit-data 的 10 条变异**断言抓住 10 / 存活 0**。
+- 台账：L193 归在 C100 的 `covers` 里（同一条 `cargo test -q -p trit-data --locked` 已足够判红，不另开重复命令的检查）。
+
+### Fix（trit-data 外部重写器：非 UTF-8 的 stdout 不再冒充「没有输出」）
+
+- 全仓 `cargo test` 在 Windows 上唯一的那支红（`trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`，
+  `rewritten` 恒 0）根因不在保真判定，而在失败分类说谎：夹具的 PowerShell 重写器走 `[Console]::In` / `Write-Output`，
+  这两条管道经控制台码页（中文 Windows cp936）转码，817 字节照样写出来却不是合法 UTF-8；`run_command` 用
+  `read_to_string` 读 stdout 且把错误丢弃，`read_to_string` 一报错 buf 就是空的 ⇒ 落册记成 `empty: 重写器没有输出`。
+  「重写器什么都没打印」和「重写器打印了但编码不对」是两件完全不同的事，被并成了一条，
+  于是这条红在台账里挂了两周、每次都被归给「Windows 上的保真判定偏了」。
+- 改法：stdout 改读字节流，`String::from_utf8` 成功才当文本；失败 ⇒ `not-utf8: stdout 有 N 字节，但只有前 M 字节是
+  UTF-8（重写器须按 UTF-8 写 stdout）`，`empty:` 只留给真的一句话没说的子进程。夹具两端显式按 UTF-8 读写裸流
+  （`[Console]::OpenStandardOutput()` + `UTF8Encoding`），产品代码里的判定口径没动，只把「怎么算失败」说清楚。
+- 顺带查出：PowerShell 5.1 的 `Stream.Write` 只有「字节数组 + 起点 + 长度」这一种重载，只喂一个数组会报
+  MethodCountCouldNotFindBest 并 rc=1——第一版反证因此被记成「产品判红」，其实是夹具自己没跑起来。
+- 反证：`command_tests.rs` 加两支（非法字节 ⇒ `not-utf8:`；静默子进程 ⇒ 仍 `empty:`，钉住分界不能被新分支吞掉）；
+  `tests/rewrite_cli.rs` 加端到端一支（`garbage` 模式 ⇒ `failed=1`、`fidelity_failed=0`、`detail` 前缀 `not-utf8:`、
+  原文仍在 `raw` 里）。登记表 `scripts/mutants/trit-data.json` 加 5 条：冒充 empty、lossy 悄悄吞字节、丢掉解码结果、
+  空输出判定失效、只收第一个字节 ⇒ **断言抓住 8 / 存活 0**（含原有 3 条），每条死在自己点名的测试上，
+  无编译红假杀、无崩溃顶绿。`cargo test -p trit-data` 91+7+1+2+4+1 全绿；`cargo clippy -p trit-data --all-targets -D warnings` rc0；
+  `scripts/test_surface.py` 绿（新增 3 支测试都在判东西）。
+- CI 第一轮红在 `module budget (god objects)`：上面这些改动给三个文件一共加了 100 行，而那个棘轮**只登记新文件与收紧、
+  永不抬高**（`command.rs` 147、`command_tests.rs` 74、`rewrite_cli.rs` 198 的上限都是历史值）⇒ 本地一片绿、服务端判红。
+  按门自己的话拆而不是抬台账：进程管道执行段 `run_command` 移到 `rewrite/command_run.rs`、进程类用例移到
+  `command_run_tests.rs`、端到端夹具移到 `tests/rewrite_cli/support.rs`；`command.rs` 留一行 `pub use`，
+  `trit_data::rewrite::run_command` 的对外路径一字未动。新文件走 `scripts/module_budget.py --update` 登记（2003→2006 条），
+  5 条 trit-data 变异锚点随之改指 `command_run.rs`（`scripts/mutant_anchors.py` 1863 条 OK）⇒ 复跑**断言抓住 8 / 存活 0**，
+  `cargo test -p trit-data` 与拆分前逐条同数。
+
+### Fixed（变异登记表里 10 条「反证」从拆分那天起就没跑过）
+
+- **现象**：`scripts/mutants/trit-circuit.json` 有 9 条、`trit-build.json` 有 1 条把锚点写在拆分前的路径上
+  （`src/coverage.rs`、`src/sat_cnf.rs`、`src/cache.rs`）。这些文件已经不存在了，而门**不会因此变红**——
+  `mutation_check.py` 的 preflight 只在对应包被跑到时查，CI 的变异作业按改动选包（`mutation (changed crates)`），
+  这两个包近期没人动 ⇒ 10 条反证一条都没跑过，登记表却还在声称它们存在。这类债的可怕之处是
+  「覆盖面数字是虚的」，而虚的数字看起来和真的一模一样。
+- **改法**：把这件事从「等某个包恰好被改动才发现」变成每次都跑的体检 `scripts/mutant_anchors.py`：
+  逐条查 `file` 在不在、`old` 锚点出现几次（0 次 = 代码搬走了；>1 次 = 改哪一条都不确定），
+  同包内重名也判红（`--only <名字>` 会一条不剩或一抓一串，复跑口径失真），登记表整个空了同样判红
+  而不是「没问题」。读源文件按通用换行，与变异门本体同口径（CRLF 的工作树不许假报 0 次）。
+  登记成常跑检查 `C099`。
+- **10 条锚点跟到新家**：`src/sat/coverage.rs`（2 条）、`src/sat/sat_cnf.rs`（7 条）、
+  `crates/trit-build/src/cache/hit.rs`（1 条——哈希比对那行从 `cache.rs` 搬进了 `cache/hit.rs`，
+  锚点跟着改成 `if hex(hash64(&bytes)) != expected {`）。只改登记表，产品代码一行没动。
+- **反证**：主干那份抽到干净副本跑体检 ⇒ 1841 条里正好点名这 10 条；本支修完 0 条。
+  重锚的 10 条用 `--files` 复跑 ⇒ **10 抓 / 0 存活**，每条死在自己点名的测试上
+  （`budget_exhaustion_with_unexplored_siblings_is_not_optimal`、`sat_encodes_strong_xor_by_algebra`、
+  `sat_matches_exhaustive_on_random_small_circuits`、`shared_cnf_matches_per_fault_semantics`、
+  `cache_miss_when_artifact_was_tampered`），不是崩溃也不是编译红。
+  新脚本自身：自测 12 条、变异登记 10 条全抓 0 存活——其中「文件不存在」那条第一版写成 `if False:`
+  会走 `read_universal` 抛异常，被门记成 CRASH-KILL（不算断言钉住），改成把分支体换成 `return []`
+  之后才真由断言咬住；「体检不逐条看登记项」首轮存活，因为所有夹具都在直接调 `entry_problems`，
+  补一条走 `audit()` 的端到端断言才钉住。固化点：C099。
+### Fixed（合并等待器把托管 runner 的容量事故当代码红：`cancelled` 每轮都要人去重跑）
+
+- **现象**：#1053/#1055/#1057 连续三次卡在 `fmt + clippy + test (macos-latest)=cancel`，其余 30+ 条全绿。
+  `gitflow watch_and_merge` 按 `merge_gate` 的口径判「没通过」——这条判据本身是对的（主干那次真红
+  就是这么抓到的），但提示语只说成因不给动作，每轮都得人去 `gh run rerun`。
+- **改法**：加**有界**重跑。判据抽到 `merge_gate.capacity_rows`/`capacity_names`/`capacity_only`（只认容量桶，
+  且这一轮的红**全部**是容量事故才算数）；动作在 `gitflow.rerun_capacity_runs`：run 编号从那条红检查**自己**的
+  `link` 里取，`gh run view` 核对它的 `headSha` 是否当前 PR 的 head（读不到 = 证明不了，不重跑），
+  每个 PR 预算 1 次，回执点名重跑了哪个 run、哪条检查、为什么。`watch_and_merge` 的两条判红路径
+  （`gh pr checks --watch` 的早退与轮询里的 refuse）都接了这个钩子；第二次仍被取消照判红并说清楚。
+- **为什么 `fail` 一条都不重跑**：`fail` 掺进来时 `capacity_only` 返回 `None`。重跑失败等于把真红
+  推迟一轮，读起来像 runner 抖动——那是把 CI 变成随机数发生器。同理不看“有没有 cancelled”，
+  而看“有没有非容量的红”。
+- **为什么不加 `--failed`**：挑的是那条被取消的检查自己的 run，整轮重跑才会把 job 重新排进队列；
+  加 `--failed` 依赖「有 failed job」这个前提，而 run 级 `conclusion` 与 job 级结论可以不一致
+  （#1057 实测 run 是 `failure`、里面红的 macOS job 是 `cancelled`），拿它当筛子会一条都不重跑。
+- **第二轮：登记完一次都没生效，被真读数纠了两处**（这轮的价值就在这两条，单测当时全绿）：
+  - 桶名拼错。`gh pr checks --json bucket` 给的字符串是 **`cancel`**，登记时抄的是 check-run
+    conclusion 的拼写 `cancelled` ⇒ 集合里没有真读数会出现的那个值，一条也命中不了。现在
+    `CAPACITY_BUCKETS` 两种拼写都收；顺带纠正一条更常见的误解：gh **没有 `timed_out` 桶**，
+    超时在它的 counts 里折进 `fail`，所以这条门在真实读数下只管「被取消」，超时照判红不重跑。
+  - run 选错层。按 run 清单的 `conclusion` 筛等于一条都筛不到（run 是 workflow 级、checks 是
+    job 级）。改从红检查自己的 `link`（`/actions/runs/<id>/job/<n>`）抽 id，再用 `gh run view`
+    核对 `headSha` 是不是这一轮——证明不了就不动。
+  - 两条都补了「把真实读数原样钉住」的自测（`gh pr checks 1057 --json name,bucket` 那次的输出形状）
+    与对应变异，免得下次又拿臆造字符串当夹具。
+- **顺带把合并调用改对**：#1064 在 22 条必需检查全 success、分支已含全部 main、无 ruleset、无待审的
+  情况下，`gh pr merge` 仍报「base branch policy prohibits the merge」直到超时；同一条 PR 用
+  `gh api -X PUT repos/<r>/pulls/1064/merge -f merge_method=squash -f sha=<head>` 当场合入（`000f8d74`）。
+  根因是 gh 的预检读 GitHub 异步算出的 `mergeable_state`，主干刚动过时它滞后。现在 head 与 PR 编号
+  都读得到时走这条绑 SHA 的服务端合并（审的 SHA 与合的 SHA 从此是同一条），合完删 head 分支；
+  按状态分流：`dirty`/`behind` ⇒ 自动同步（额度 2 次），服务端明确拒绝（读到状态或 405/422/
+  `not mergeable`）⇒ 立刻判红不再空睡，纯网络抖动 ⇒ 留到下一轮；PR 编号对不上唯一 open PR ⇒
+  退回不绑 SHA 的 `gh pr merge` 并明说证据弱一档。
+- **反证**：自测 gitflow 249 → 262、merge_gate 46 → 55；夹具把判据各自钉一条——纯容量 ⇒ 重跑一次后
+  照绿合入、`fail` ⇒ 一次都不重跑、旧 SHA 的被取消 ⇒ 不重跑、重跑一轮仍被取消 ⇒ 判红且不再重跑；
+  另加「一条 fail 掺一条容量红」与「同 head 上 failure run + cancelled run 并存」两条，
+  专门咬住「挑哪条 run」这层判断；绑 SHA 那段另加 5 条（正常合入且一次都不碰 `gh pr merge`、
+  behind ⇒ 同步、明确拒绝 ⇒ 立刻判红不空睡、网络抖动 ⇒ 重试、无 PR 编号 ⇒ 退回 gh）。
+  变异登记 gitflow 125 → 133、merge_gate 30 → 34，首轮 gitflow 包复跑报出 2 条存活
+  （`capacity_only` 退化成 `capacity_names`、`conclusion` 放宽到 `failure`）补夹具后杀掉；
+  最终复跑 gitflow **133 抓 / 0 存活**、merge_gate **34 抓 / 0 存活**。固化点：C097。
+
+### Security（更新链：载荷自带的 cargo 配置不进门、落地前先点名）
+
+- `scripts/self_update.py` 此前只隔离了「载荷脚本执行面」，没隔离「载荷配置读取面」：`git archive`
+  物化出来的副本里，载荷跟踪的 `.cargo/config.toml` 会被 `cargo fmt --check` 原样读到；落地后的
+  `cargo fetch --locked` 更是在你自己的主检出里读它。cargo 的配置键能决定「拿哪个程序当
+  rustc / runner、从哪个源取 crate」——这是这条链上最后一个「按别人写的配置执行」的口子。
+- 改法两半。审副本：跑任何门之前先摘掉副本里所有层级的 `.cargo/config{,.toml}`，摘不动 ⇒ 判红且不跑
+  cargo 门（宁可没审，不读载荷配置）。落地前：比 git blob（`ls-tree`/`rev-parse`，不碰工作区），与更新前
+  逐字节相同就不算新增面；新增或改动且带执行/取源键（`build.rustc-wrapper`/`rustdoc-wrapper`、
+  `target.*.runner`、`env.RUSTC*`/`CARGO_*`/`LD_*`/`DYLD_*`/`PATH`、`alias.*`、`source.*`/
+  `registries.*`/`patch.*`、`net.git-fetch-with-cli`）⇒ rc1，点名文件与键，不落地。要落得显式给
+  `--allow-payload-cargo-config`，回执记一行「未隔离」。键按路径**分段**匹配：
+  `rustc-wrapper = { path = …, args = […] }` 这种表形式只看叶子会漏判。
+- 反证（夹具里的雷用 `build.rustc-wrapper = { path = "boom", args = [...] }`，cargo 一读就报错并点名
+  那个文件）：`--check` rc0、零写入、明说面与键；`--apply` rc1、主检出 HEAD 一动不动、`.cargo/`
+  没进来；副本里那份被摘掉后同一道 `cargo fmt --check` 判绿，而这份配置**落在**工作区时同一道门判红
+  ⇒ 读取面不是纸上的。另两种形状同口径：`.cargo/config.toml` 是**符号链接**（对象读回来只是一段路径，
+  解析失败 ⇒ 按最坏处理）与**嵌套** `member/.cargo/config.toml`（门以副本根为 cwd 跑，本来读不到它，
+  但会随落地进到你的树里）⇒ 都拒绝落地。自测 47 → 62；变异登记 7 → 13，包复跑 6 条新增全杀。
+- 没测到的如实记：本机 `cargo fmt --check` 不调编译器（实测把 wrapper 指到 `.bat` 与 `python` 都没执行；
+  `[env] RUSTC` 也不参与 cargo 自身的编译器解析）⇒ 这里声明的是「配置会被 cargo 读到」与
+  「本工具不再按它执行」，不声明「这道门已经跑过载荷程序」。详见 `docs/engineering/AUTO-UPDATE.md` §6。
+### Fixed（journal 不再把 import 生成的字节码当成未声明变更）
+
+- `tools/journal.py::walk_files` 的跳过规则只在顶层剪枝，嵌套的
+  `pkg/__pycache__/core.cpython-314.pyc` 于是算 added：被测命令只要 import 过自己的源码，
+  `agent_verify` 的 post-run 就判 `unaligned after run`——同一棵树按本机是否写字节码出两种
+  颜色。现在按文件放过 `.pyc/.pyo`，`__pycache__` 里出现别的文件照旧计入，目录不能当掩体。
+- 实测：`begin` → `python -c "import pkg.core"` → `end`，修复前报
+  `added pkg/__pycache__/core.cpython-314.pyc` 且 exit 1，修复后 0 changed 且 exit 0；
+  再往同目录放 `planted.txt`，两轮都仍是 exit 1 并点名该文件。断言见 `tools/selftest.ps1` 的 G9/G10。
+### Fixed（branch protect 写 `required_signatures` 时按 GET 的形状回送，GitHub 整份 422）
+
+- **现象**：`python scripts/gitflow.py branch protect main --require-signed-commits --apply` 必红 ——
+  `For 'allOf/0', {"enabled" => true} is not a boolean`。`build_protection_body` 把服务端 GET 回来的
+  形状 `{"enabled": …}` 原样塞进 PUT body；GitHub 的 PUT schema 在这里要布尔，于是**整份**保护配置被拒。
+  实测 2026-12-03 在 `bfxh/trit:main` 上翻车，保护规则未改动（写入前先把原样 PUT 存成回滚点）。
+- **改法**：同一个 body 里 `enforce_admins` 早就按布尔送（docstring 里写了这条口径），`required_signatures`
+  跟着对齐 —— 显式点名时 `bool(sign)`，不点名时沿用服务端现值；读回判据也从 `body["required_signatures"]["enabled"]`
+  改成 `bool(body["required_signatures"])`，否则刚写下去的布尔会被自查当成"没开"。
+- **为什么这道 bug 能活到合并前**：`--self-test` 里三条签名断言只比**值**不比**形状**（`True` 和
+  `{"enabled": True}` 在这种写法里都算对），值对形状错的 payload 一条也拦不住。现在补一条把 schema
+  本身钉死的断言（`isinstance(…, dict)` 必须为假，gitflow.py:2962），并在
+  `scripts/mutants/scripts__gitflow.py.json` 登记对应变异「签名开关按 GET 的形状送回 PUT」——
+  三条实测：正常树 249/249；只撤新断言 248/248（不假红）；把 GET 形状塞回去 245/249，撤掉新断言也仍有
+  245/248（既有值断言早判得出红，但红的是"值不对"，新断言把理由钉成"形状不对"——正是 422 的成因）。
+  签名相关 8 条变异全部抓住，存活 0。
+
+### Fixed（认领台账：漏写 `--paths` 不再静默登记成「整个仓」，整仓声明在 gate 里也算全覆盖）
+
+- `scripts/agent_claims.py claim` 原先只验 `--who/--repo`，不验路径：`--paths` 整个漏掉（或写成
+  `/abs/x`、带盘符的路径、`src/*`）照样登记成功，`list` 里显示成 `(整个仓)`。本机实踩：给一条在飞的 PR
+  扩声明面时漏了 flag，61 条路径被当裸参数丢掉，声明面从 61 个文件静默变成整个仓。
+- 三处口径原本各说各话：库侧 `crates/trit-orch/src/claim/core.rs::normalize_paths` 对空路径集直接
+  `ClaimBlankPath`、对 `/` 开头 / 含 `:` / 含 `..` / `*` 判 `ClaimPathEscape`；`conflicts()` 与
+  `claims_audit.covers()` 把空作用域读成「整个仓」（与谁都重叠）；`gate()` 却因 `scopes=[]` 让
+  `any(...)` 恒假，读成「什么都没占」。同一条声明一边拦所有人、一边谁也不拦——走
+  `agent_verify --claim-gate` 的人读到的是「没人占」，这正是"看着登记过、实际不生效"的形状。
+- 改法：写入侧逐条按库口径验路径（上限常量 `MAX_CLAIM_PATHS=256` / `MAX_PATH_LEN=512` 与库同名），
+  不合格当场拒绝并点名规则与出处；整仓声明这档保留但要显式 `--whole-repo`，不给手滑留口子；
+  `gate()` 按 `overlaps` 的既有口径把空作用域算成全覆盖（库里表达不了这种作用域，共享对拍表里
+  不会出现它，所以这条只补 Python 侧两半的分叉，不动任何能对拍的输入）。
+- 反证：`python scripts/agent_claims.py --self-test` 112 → 129。新用例连**拒绝原因**一起判——
+  `cmd_claim` 里有好几条路都返回 1，只判 rc 时后一道门会替前一道门顶绿（`gate` 两条判三态本身，
+  不判退出码，因为 `unknown` 和 `true` 都返回 0）。变异登记 49 → 55，包复跑全抓；
+  顺带修掉一条被本次改动漂掉的既有锚点（`gate: 别人的声明也算自己的`）。
+- 边界：真实台账 `/d/KF/_handoff/CLAIMS.md` 实测 0 条空路径行，所以 `gate` 那半边补齐不会突然拦住
+  谁；它是把原来隐身的行为显式化，不是新增拦截。`gate` 的三态语义与 Rust 侧对拍表未动。
+### Security（更新链先审后落：判定者不取载荷，门红默认回滚）
+
+- **`scripts/self_update.py --apply` 的判定者此前来自被审的载荷。** 旧顺序是
+  `git merge --ff-only` → `cargo fetch --locked` → 跑 `scripts/*` 门：合并落地的那一刻，
+  门脚本已是刚下来的新内容，等于「上游往 main 合一个 commit，就在你机器上执行它的代码」。
+  现在改成先审后落：新树用 `git archive` 物化成**仓库外**隔离副本，把**更新前树里的**
+  `scripts/` 镜像进副本后在副本里跑门（`cwd=副本` ⇒ 门用 `__file__` 上推的 ROOT 正是新树，
+  跑的却是旧脚本），全绿才快进。隔离建不起来 ⇒ 判红不落地（没审过不等于绿）。
+- **镜像漏了也不退回自判。** `gates_for` 逐字节核对判定者与副本的门脚本，不一致直接
+  判红并记「拒跑（不执行载荷代码）」；只在载荷里出现的新门记「未审」，同样不执行。
+  不用 `git worktree`：worktree 要往主检出的 `.git/worktrees/` 登记、落在仓库内又会被
+  `os.walk(ROOT)` 类门当成自己的内容扫出假红，代价是副本里没有 `.git`（本仓六个门都只读
+  文件，不触发；写进 AUTO-UPDATE §5 未证栏）。
+- **门红默认自动回滚。** 落地后 HEAD 与被审副本不一致、或 `cargo fetch --locked` 判红 ⇒
+  默认 `git reset --hard <旧 SHA>`；`--keep-on-red` 只打印命令、保留现场。更新后主检出又
+  冒出别的改动时**拒绝**自动回滚（不回滚别人的手活），把决定权交回给人。
+- **自测 28 → 47。** 新增夹具在载荷的门脚本里埋雷（执行即写标记文件）：断言标记不存在
+  （载荷脚本从没跑过）、判定时主检出仍是旧 SHA、`seen=True`（审的确实是新树数据）；另有
+  门红不落地、回滚三态（keep-on-red / 自动回滚 / 脏改动拒绝回滚）、隔离建不起来 fail-closed、
+  隔离用完即删。变异反证：去掉镜像 ⇒ 4 项判红，先落地再审 ⇒ 6 项判红，去掉脏守卫 ⇒ 1 项判红；
+  `run_gates(judge=root)` 改成 `judge=q` 是等价变异（镜像后两边逐字节相同），不登记。
+- **边界照旧。** 更新来源仍是 `origin/<base>` 的 Git ref：不验 tag 签名、不看 required
+  checks、不隔离载荷带来的 `.cargo/config.toml`（`cargo fmt`/`cargo fetch` 仍会读它）。
+  落地后的下一次 `--check` 判定的就是当前检出自己——先审后落只堵「落地那一刻」的自判。
+  （required checks 与 tag 签名这半边由下一节的合并证据门补：保护覆盖度判红，签名报读数。）
+
+### Security（合并时证据门：审的 SHA 就是合的 SHA，必需检查真跑过，服务端真拦）
+
+- **`gitflow merge` 此前只看 bucket，不看绿的是哪个 commit。** `gh pr merge` 只受分支保护约束：
+  保护没设或 `strict=false` 时 GitHub 不替你拦，而 `gh pr checks <分支>` 按**分支名**读，读的是
+  「读的那一刻的 head」。审核与按下合并之间有人追一个 commit ⇒ 合进去的那段代码从没跑过门。
+  现在 `watch_and_merge` 在跑 checks 前后各读一次 `headRefOid`（`pr_evidence`），对不上就作废这轮
+  证据、重审一轮；证据读不到（gh 抖动、分支对应多个 PR）只退回旧口径，不把网络问题当判红。
+- **台账点名的 job 整条消失，旧口径是隐形的。** `.github/required-checks.txt` 有 22 条，
+  `listing_problems` 只看见「清单里这些 bucket 都绿」——把 `hazard gate (concurrency/memory)` 改名
+  或删掉，清单里就没这个名字了，等于白送一道门。新增 `green_audit`：必需检查缺席或 `skipping`
+  都算没跑过 ⇒ 判红（矩阵名按 `merge_gate.matrix_covered` 前缀算在场）。`skipping` 对非必需 job 照旧放行。
+- **台账取 base 分支那份，不取 PR 那份。** `required_ledger` 用 `gh api ...?ref=<base>` 读；
+  读本仓工作树只作 gh 读不到时的退路，且退路要写明。取 PR 自带的那份等于让被审代码自己定要求：
+  删两行台账就少两道门——和 §更新链那条同一个「判定者不取载荷」口径。
+- **真 PR 读数不误伤。** #1051（43 条检查）：41 pass + 2 skipping，`skipping` 的正是台账开头
+  明令不许设为必需的 `mutation (full)` 系列 ⇒ `green_audit` 判绿；#1052 那种「分支查不到 PR」
+  走的是原有 `rows` 为空 ⇒ refuse（读不到不等于通过），新门不参与。
+- **服务端那半边：台账说了不算，GitHub 的保护规则才算。** 新增 `protection_evidence` +
+  `protection_problems`——合并前读 `repos/<repo>/branches/<base>/protection`，台账里每条必需检查都得在
+  `required_status_checks.contexts` 里，且 `strict=true`。实测本仓当场判红两条：main 保护 20 条 vs
+  台账 22 条，缺 `security gate (quick, fail-closed)` 与 `alloc guard (limits enforcement)` ⇒ 这两道门
+  红着也合得进去。修法给的是 `python scripts/gitflow.py branch protect --apply`；那道门自己要先证明
+  开着的 PR 上这些 job 真会跑，某个分支读不到 workflow 时它就拒推 ⇒ 缺口当场可能修不上，于是留了只放这一段的
+  口令 `--allow-protection-gap` / `ALLOW_PROTECTION_GAP=1`（放行时打印口令来源 + 逐条缺口，不给“全放行”钥匙）。
+  保护规则读不到（token 无权、分支没保护、gh 抖动）只说话不拦，和台账同口径。
+- **tag 签名：一定报数，默认不拦。** `remote_tag_evidence` 走 `gh api` 的 `git/ref/tags` + `git/tags`
+  拿 `verification.verified/reason`；本仓读数：最近 3 个 tag（v0.11.0/v0.9.0/v0.8.2）全 `unsigned`，
+  `required_signatures` 关。默认判「不拦但说出口」是有原因的：`scripts/release.py` 当时用 `git tag -a`
+  （不带 `-s`），历史 tag 一个都没签，直接判红就是一把永远关不上的门。升级为拦只有两条路——服务端开了
+  `required_signatures`（那时它是已生效的要求），或加 `--require-signed-tags`。签名一律读服务端，不碰本机
+  gpg：这台机 `user.signingkey` 未设、gpg-agent 挂着陈旧锁，`git log --format=%G?` / `git verify-tag`
+  会把整条命令卡死（本轮实测各挂一次）。（这一条已被下一节升级：`release.py` 默认 `-s`，
+  历史未签名 tag 由 base 分支上的豁免名单交代。）
+- **判据抽成 `scripts/merge_gate.py`。** 补完服务端那半边后 gitflow 是 3056 行，越过
+  `docs/engineering/GIT-LOW-CONFLICT.md` 的「一个模块一个文件，避免 3000 行单文件」口径。搬过去的是
+  10 条纯判据（`verdict`/`listing_problems`/`green_audit`/`matrix_covered`/`ledger_note`/
+  `protection_problems`/`server_note_src`/`tag_gate`/`tag_enforce`/`protection_gap_pass`），
+  `gh` 读数与轮询留在 gitflow ⇒ 2902 行。搬家不改判定：函数体逐字节搬，23 条变异跟着换登记册
+  （`scripts__merge_gate.py.json`：gitflow 110 / merge_gate 23，合计仍是 133）；新模块自带 36 条自测
+  （`python scripts/merge_gate.py --self-test`，接成全仓的 `SV2`），gitflow 的 220 条一条没少。
+  第一版搬完门报 **存活 6**：三条是 gitflow 里残留的死常量 `CHECK_STATES_OK`（两份定义，改的是没人读的那份），
+  三条是判据搬到新文件后只剩集成断言在跑——补上 bucket 口径逐值、空名字点名、空 bucket 算未跑完、
+  放行口令三条（含 `ALLOW_PROTECTION_GAP` 环境面）才全抓。
+  拆在这里不是为了好看：判据是纯函数才能逐条喂反证，混在网络代码里就只能靠真跑碰运气。
+- **自测 168 → 183 → 220，变异登记 112 → 117 → 133。** 上一段新增 15 条判据（缺席/改名/矩阵/skipping/
+  台账来源/base 钉 ref/SHA 复检）；本段再加 37 条（保护覆盖、strict、空 contexts 汇总、规则读不到、
+  tag 附注/轻量分流、验签与放行口令、base 读不到要声明、CLI 参数透传、两条集成判红/放行）。
+  16 条变异逐条拆掉都判红，无存活；无等价变异待披露。另修一处既有崩溃：
+  `pr_sync --dry-run` 的冲突原文打印引用了早已改名的 `tree`（pyflakes 抓到，走到即 NameError）。
+- **拦路证明按分支名取 workflow，对 fork PR 必然误判。** `branch protect --apply` 一直在拒推，理由是
+  「#1052（feat/hardware-h1-h2）读不到 workflow」——而 #1052 是 fork PR（head 在 `bamboo-echo/trit`），
+  那个分支名在 base 仓根本不存在（`gh api repos/bfxh/trit/branches/feat/hardware-h1-h2` ⇒ 404），
+  `remote_workflow_jobs` 用 `?ref=<分支名>` 去读必然读不到。于是「防止把别人 PR 卡死」的证明自己成了
+  卡死修复的原因，还把「我取错了 ref」说成「这个 head 上没有这些 job」。现在 `open_pr_list` 多读一个
+  `headRefOid`，拦路证明与 dict 索引都按 head commit 走（`ref = oid or branch`，读不到才退回分支名），
+  拦路点名带 `分支名@sha8` 便于对账。三条取法实测都能读到 11 个 workflow 文件（base+SHA、
+  base+`refs/pull/1052/head`、fork+分支名），选 base+SHA 是因为它不依赖 fork 的可见性，而且读的正是 CI
+  要跑的那个 commit。自测 220 → 224，变异登记 133 → 137（gitflow 110 → 114）。
+
+### Security（发版锚点：tag 必须签名，历史那批未签名的逐条交代）
+
+- **`scripts/release.py` 打的默认是签名附注 tag（`git tag -s`）**。此前是 `git tag -a`，而远端已发布的
+  6 个 tag 读回来连附注都不是——全是轻量 tag，直接指向 commit，没有任何签名块。签不了就**拒绝**而不是
+  静默退回 `-a`：没配 `user.signingkey`、`gpg.format=ssh` 但私钥文件不在、或签名命令不返回，三种都在
+  建 tag **之前**判掉并给修法。这台机上 gpg 路径实测一调就挂（陈旧 gpg-agent 锁），所以签名口径写死成
+  ssh：`git config --global gpg.format ssh && git config --global user.signingkey ~/.ssh/id_ed25519`。
+  真正执行走 `tools/proc_tree.py` + 60 秒超时：卡死连进程树一起收，不留半个 tag，也不留一个烧核的孙子进程。
+  有意留一个未签名 tag 要显式 `--allow-unsigned`，它会把代价打在输出里（开了 `required_signatures`
+  之后这种 tag 过不了合并门）。
+- **历史未签名 tag 的交代方式是一份名单，不是重写历史。** 新增 `.github/legacy-unsigned-tags.txt`
+  （逐条列出 `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0 archive/orchestration-core-2026-11-03`）：合并门在
+  `required_signatures` 开着时按硬门判 tag，但名单里的名字放行并说明「历史遗留」，名单外的未签名 tag
+  照拦。读的是 **base 分支那份**（`gh api ...?ref=<base>`），PR 里删一行等于给自己发豁免，不算——
+  同 `required_ledger` 的「判定者不取载荷」。名单里的 tag 若哪天能验签了，门会提醒「这行可以删了」，
+  免得豁免名单烂在原地。
+- **名单读不到不塌成一个状态**（三态口径同保护规则）：`read`＝文件在（空名单＝严格，照拦）；
+  `missing`＝确实 404 ⇒ 判红并给修法（要求签名却无处交代历史）；`unreadable`＝gh 抖动/无权 ⇒ 这轮
+  tag 只报数并明说「这不是绿」——把所有人的合并卡在一次网络故障上不是安全，是事故。`--require-signed-tags`
+  点名要拦时不认「读不到」的退路，按空名单硬判。
+- **`branch protect` 现在会带着 `required_signatures` 一起写，并回读核对。** 加 `--require-signed-commits`
+  ⇒ PUT 里写 `true`，写完 GET `protection/required_signatures` 对一遍：PUT 200 不等于生效（schema 被忽略
+  或 token 无权时 GitHub 照收不改），读不回或不一致都判红并给回滚点。不加这个开关时**沿用服务端现值**——
+  `PUT /protection` 是全量替换，早先的 body 里根本没有 `required_signatures` 这个键，任何一次普通的
+  `branch protect --apply` 都会把刚开的签名门静默关掉，这是个不写下来就不会有人发现的耐久洞。
+  只给开关不配 `--apply` 时明说「这里只报了现状态」。
+- **升级的次序是硬约束**：名单文件与判据先合进 main，再 `python scripts/gitflow.py branch protect main
+  --require-signed-commits --apply`。反过来做，`required_signatures` 一生效，当天所有合并都会因那 6 个
+  历史 tag 判红——而这正是「一把永远关不上的门」的原始形状。服务端这侧本轮**没动**（`required_signatures`
+  仍关，实测读数见 `docs/engineering/AUTO-UPDATE.md` §4）。
+- **反证与账**：自测 release 21 → 25、merge_gate 36 → 46、gitflow 224 → 248；变异登记
+  release 4 → 11、merge_gate 23 → 30、gitflow 114 → 124。第一轮复跑 **160 抓 / 4 存活**，
+  四条都是“断言没咬住”而不是“规则没生效”：读不回那条只判了 rc（换条消息也照样红）、
+  dry-run 的开关文案没人断言、`protect` 不写服务端时的免责声明没人断言、`release.py` 的
+  semver 前置检查在自测里没有非 semver 的入口——四处补的都是断言，不是产品代码。
+  第二轮 **163 抓 / 1 存活**，暴露的是同一类毛病的另一半：`版本不符时拒绝` 只判 `rc=2`，
+  而没配密钥那条路也返回 2，所以把「tag 版本 ≠ Cargo.toml 版本」这道检查整句删掉，自测照绿。
+  改成连拒绝原因一起判（`expect_refuse`：rc + 文案），并给 semver 前置补一条变异，
+  第三轮复跑 **165 抓 / 0 存活**。等价变异不登记并披露：
+  `legacy_unsigned_tags` 里「本地工作树退路」的 `and not missing` 分支（夹具的 repo 名不等于本仓，
+  走到不了）、`sig_state` 只进文案不进判据。顺手修两处锚点漂移：`self-update: apply 不落地` 因
+  `apply()` 缩进变化失配（本次改动造成，已重锚）；另有 10 条 main 上就存在的漂移
+  （`trit-circuit` 9 条指向拆分前的 `src/coverage.rs`/`src/sat_cnf.rs`，`trit-build` 1 条指向
+  `src/cache.rs`）——不是本步引入，登记进 LEDGER 另行处理。
+- **变异门复跑期间，别的校验读数不可信。** `mutation_check.py` 是**逐条就地改工作树**再按字节
+  还原（`scripts/.mutation-check.lock/` 只挡门与门并发，不挡观察者）。这次并行跑了一次
+  `gitflow.py --self-test`，读到的是 `want_sign = False` 的变异态：那轮报的是 248/248 绿，
+  而同一时刻另一个读数里同一行是红的。所以口径定成**复跑独占工作树**：门跑期间不再并行跑
+  任何读 `scripts/` 的校验，跑完先确认锁已释放、再复测一遍受影响的那几条。
+
+### Fixed（落盘原子性、跨进程锁、超时杀进程树：三类同源缺陷全仓清扫）
+
+- **A 改名前先删目标。** `std::fs::rename` 在 Windows 走 `MoveFileExW` +
+  `MOVEFILE_REPLACE_EXISTING`，目标存在也能直接换；「换不上就删目标再换」会在删与换
+  之间留下读者看到文件消失的空窗，并发写者还会互删对方刚写好的工件。新增
+  `crates/trit-orch/src/io_atomic.rs::replace_file`（直接换 + Windows 共享冲突有界重试 +
+  失败清临时文件），`delivery.rs`、`shadow/store.rs`、`trace_store/anchor.rs`、
+  `trace_store/watermark.rs`、`tritdb_backend/cas_anchor.rs` 五处改走它；
+  `trit-wspace` 的 `cli/fsutil.rs` 拆出 `cli/fsutil/replace.rs`，`safetensors.rs` 改调
+  `cli::atomic_write_bytes`；`trit-build` 的 `store/stream.rs::write_atomic` 同口径
+  （`HashingWriter` 拆到 `store/stream_hash.rs` 守预算），`build.rs` 与
+  `build/cache_verify.rs` 的缓存清单从裸 `fs::write` 改走 `write_atomic`，
+  `decode/mod.rs` 补上原子落盘。保留不动的两处：`trace_store/legacy.rs` 与
+  `effects/persist/backup.rs` 是「改名留 `.bak`、失败回滚」的备份口，`load` 会回落，
+  不是删目标。
+- **B 跨进程锁按 mtime 抢活锁。** 旧实现 `create_new` 建锁 + 年龄回收：持有者只要活过
+  阈值（trit-orch 300 s / trit-wspace 600 s）就被别的进程判成陈旧并删锁，两个写者能
+  同时读-改-写同一工件。改用 `std::fs::File::try_lock`（Rust 1.89 稳定，Windows
+  `LockFileEx` / POSIX `flock`）：`trit-orch/src/trace_store/lock.rs`（`lock_support.rs`
+  删掉年龄回收）与 `trit-wspace/src/cli/lock.rs`。`Drop` 只 `unlock`、**不删 `.lock`**
+  ——空锁文件是「打开→加锁」的会合点，删它才制造空窗；文件里的 `pid=`/`unix_ms=` 只
+  用于超时报错诊断，Windows 排他锁挡住读时如实报「持有者未知」，不猜持有者。
+  核对后保留：`trit-schedule/src/checkpoint` 的锁目录要破锁必须先用平台命令探到
+  `process_alive(pid) == false`，只有「无持有者记录」的目录才看年龄，且破锁是改名隔离
+  （`.lock.reap-*`）不是删除——不属于本类缺陷。
+- **C 超时只杀直接子进程。** `subprocess.run(..., timeout=N)` 到期只杀外壳，孙进程继续
+  占临时目录与容量租约，而 `docs/engineering/AGENT-STABILITY.md` 早已写「超时会杀进程树」。
+  新增共用实现口 `tools/proc_tree.py`（Windows `taskkill /T /F`，POSIX 新 session +
+  `killpg`，带「同组子进程不得打死调用方」的护栏）并接进 `checks.py`/`cmd_driver.py`/
+  `security_gate.py`/`sandbox_run.py`/`agent_verify.py`/`stability_probe.py`/
+  `subagent_dispatch.py`/`agent_bench.py`/`model_router.py`/`lsp_registry.py`/`simchain.py`/
+  `capacity_lease.py`/`scripts/depth_sweep.py`。`scripts/mutation_check.py` 与
+  `tools/run_caps.py` 各有一份等价实现，没有并轨（前者挪动会打乱它自己的变异登记表基线，
+  后者自己 `os.setsid()` 后按进程组杀）。
+- 测试判据跟着换：释放的判据从「`.lock` 消失」改成「别的进程能再拿到独占锁」——
+  `trit-orch/tests/ledger_cross_process.rs`（夹具拆到 `tests/ledger_cross_process/support.rs`）、
+  `trit-wspace/tests/lock.rs`（3 条）与新增 `tests/lock_age.rs`（2 条：年龄不构成抢占
+  活锁的理由；陈旧且无持有者的锁仍可取得）。新增 `io_atomic` 2 条单测（目标存在时整文件
+  换成功；换失败时目标不被清空）与 `trace_store/lock_age_test.rs`（活锁不被年龄回收）。
+  `tools/proc_tree.py --self-test` 7 项，含孙进程心跳停止判据。
+- 对外契约变化：`trit-wspace` 的 `--out`/`--log` 不再删除 `.lock` 文件，陈旧锁判定不再看
+  mtime；`docs/research/WSP-WRITE-LOCK.md` 按 Windows 10.0.28000 复测更新（5 个并发
+  `patch` 写同一 `--out`：5/5 成功，6 个 `.lock` 留在原地且都已释放）。
+- **`io_atomic` 的两条单测撞在同一个临时目录里（本机绿、CI 只有 Linux 红）**：夹具按 pid 分目录，
+  两条测试又在里面写同一个 `ledger.json`；同一二进制里的测试是并发线程，`fs::write` 的
+  「先截断再写」窗口让另一条测试读到空文件，于是「换失败不动目标」被读成「换失败清空了目标」。
+  改成 `dir("swap")` / `dir("fail")` 各占一个目录。判据本身没动，也不该动——它抓的是真行为。
+- 台账：`scripts/module_budget_baseline.json` 新登记 7 个文件、收紧 11 条，唯一的抬高是
+  `crates/trit-orch/src/lib.rs` 34→35——只多了一行 `mod io_atomic;` 声明，没有内容增长。
+  `scripts/god_object_surface.json` 补登记 3 条（`stream_hash.rs` 的 `HashingWriter` type+impl、
+  `io_atomic.rs` 的 `Dir`，都是 0 面）：职责面棘轮要求**扫到的每个 key 都在台账里**，新类型没登记
+  就判红——本机当初在别的分支上跑，所以没看见（CI 三个 job 一起红在这一条）。
+- 顺手同步的既有断言漂移（HEAD 即红，不是本次改动引入）：`tools/selftest.ps1` 的 I2b/AC23c
+  顺序串缺 `task-evidence`（任务门加步时没同步顺序断言，正是 `docs/ERRORS.md` L98 那条坑的
+  第二个身位）；AN1 把 `model_router.py` 的自测项数写死成 `16/16` 而实现早已是 19 项，改成
+  捕获 `(\d+)/(\d+)` 比相等；AL36 的夹具 `git init` 后由 run 命令写出嵌套 `__pycache__`，
+  而 `tools/journal.py::walk_files` 的跳过规则只剪顶层目录，两枚 `.pyc` 被判成未声明变更 →
+  在自测入口钉 `PYTHONDONTWRITEBYTECODE=1`，本机与 CI 同口径（`docs/ERRORS.md` L98 同类：
+  断言结果跟着本机 Python 设置漂移）。
+- `.agent/terms.json` 里 6 条锚点随本次行号漂移重登记（`failed`、`declared`×2、`wall`、
+  `verdict` 在 `tools/agent_verify.py`，`owner_root` 在 `tools/checks.py`）：引文逐字未变，
+  只挪行号，`--reason` 已进注册表历史。
+- 验证（Rust）：`cargo test --workspace` 77 套 1127 passed / 2 ignored，唯一红
+  `trit-data --test rewrite_cli::keep_branch_rewrites_and_passes_fidelity`（`rewritten` 计数 0）
+  是既有项——单独复跑同形状，且 `crates/trit-data` 只依赖 `trit-log`/`trit-core`/`trit-learn`，
+  这四个 crate 都不在本次改动面上。`cargo fmt -p trit-orch -p trit-build -p trit-wspace --check`
+  干净，`cargo clippy` 同三 crate `--all-targets -- -D warnings` rc0。
+- 验证（工具与门）：`pwsh tools/selftest.ps1` 717 项 = 714 passed / 3 failed / 0 skipped，
+  3 条红（AT1/AT2/AU2）全部红在缺 `openpyxl`（XLSX 任务的硬依赖，CI 里
+  `pip install openpyxl==3.1.5`）；`python tools/stability_probe.py self-test` 38/38、
+  `python tools/proc_tree.py --self-test` 7/7、`python tools/terminology.py check --root .`
+  drift=0、`python scripts/module_budget.py` 1992 文件 debt=0、`python scripts/test_surface.py`
+  绿、`python -I scripts/docs_hygiene.py` rc0、`python scripts/doc_pointers.py` OK、
+  `python scripts/sync_handoff_snapshot.py --check` OK。
+
+- **TriVec bulk 数据桥（S+）**：保留 738 条原始 JSONL，新增跨 64 位边界的 30 条向量和 Lean/Rust 万对差分。`bulkBridge_view` 证明的是 Lean 编解码往返；非法双置位与越界均不产生三值，主库实现仍非端到端已证。见 [细化边界与复算](docs/specs/TRIVEC-REFINEMENT.md)。
+
+### Added（trit-build：产物性能回收、证据矩阵与 e-graph 成本模型）
+
+- `truth.csv` / `lookup.c` 渲染改用 `Vec<u8>` 64 KiB 分块；新增 8 变量 CSV / 10 变量 lookup 的块边界单测，分块与一次性输出逐字节相同。
+- 大文件缓存 gzip（≥4 MiB）切快速档；12 变量 full 冷构建 Linux 最终 3 次：旧 824 / 805 / 823 ms，新 238 / 232 / 249 ms（中位 **823 → 238 ms**），峰值 **27.5–27.7 → 6.5–6.7 MB**，缓存占盘 **2,065,204 → 3,899,187 B**，普通产物逐字节不变。
+- 新增 `artifact_matrix`：3/6/12 变量 × `table`/`direct`/`both` × 冷/热/输出损坏/缓存 blob 损坏；12 变量矩阵标 ignored，最终实测 12.21 s。
+- e-graph 新增按根算子的 e-matching 头索引，class ≥512 才启用；8191 nodes / 11060 e-classes 唯一树约 4–9% 提升，触发顺序不变。
+- `--cost` 新增 `area`（半单位归一化面积）与 `latency`（门级深度）；`build.json` / `expr.txt` 记录，四种模型均有回算测试。
+- 新增 `--compress-text`：输出 `truth.csv.gz` / `lookup.c.gz`，解压后与普通 full 产物逐字节相同；`--verify-c` 与压缩互斥；`--manifest` 的 ternary 任务也透传该开关。
+- 验证：`cargo test -p trit-build` 31 个 suite / 260 passed / 3 ignored；12 变量矩阵 `--ignored` 1 passed（12.21 s）；`cargo clippy -p trit-build --all-targets -- -D warnings`、`cargo fmt -p trit-build --check`、module budget（1995/1995）、frontier design + god-object surface、docs hygiene/pointers/model status/test surface 均绿；产物 SHA-256 与旧实现一致。
+
+### Added（trit-gpu：8×4 多形状复核与 split-K 证据）
+
+- `mask2_lab` 新增 `confirm-sweep` / `confirm-sweep-all`（`--shape MxKxN`），
+  用 4 个真正独立的子进程按 `AB/BA/BA/AB` 覆盖四个形状；`confirm-duel` 的
+  旧默认形状、旧调度和旧 `duel_complete` 字段保留。
+- 固定 `main_reuse_r8c4` 增加非默认 `_s2`/`_s4` split-K 变体；只改 K 循环
+  边界和原子收尾，`Micro::ALL`、`Kernel` 枚举、`matmul::run` 默认顺序均未改。
+- RTX 4060 Ti 四形状 × 四进程：8×4 对 Solo 在 512×4096×512（20/20、
+  −11.58%）、512×2048×512（17/20、−6.93%）、1024×1024×1024（20/20、
+  −25.81%）通过，256×4096×256（2/20、+7.48%）为负结果。split-K 只在
+  512×4096×512 与 256×4096×256 的部分组合通过，按形状白名单 opt-in。
+- 4×8 第二次独立进程 16/20、−3.45%；两次都过默认形状门槛，但仍弱于 8×4，
+  只作备选。原始 JSONL、汇总表与结论见
+  `crates/trit-gpu/RTX-4060TI-MULTISHAPE.md`。
+- 验证：`verify-reuse --rtx` 784/0，`verify-reuse-split --rtx` 378/0；
+  trit-gpu lib 18/0（1 ignored）、example 14/0（3 ignored）；workspace clippy
+  `-D warnings` 绿；module budget 1997/1997、test surface 4202 条/0 拦、
+  docs hygiene 绿。workspace test 仅被当前 Windows 账户缺少符号链接特权
+  的既有测试挡住，未把跳过写成通过。
+
+### Added（trit-gpu：Mask2 2-POPC 实验与 RTX 形状/换序证据）
+
+- 新增 opt-in `matmul::mask2`：不改变双导轨编码、packers、CPU oracle 和默认
+  选核；`mask2.wgsl` 在 shared 中存 `M=pos^n`、`S=neg`，热循环用
+  `pc(M_A&M_B) − 2*pc((M_A&M_B)&(S_A^S_B))`，每字对 2 POPC。K16 变体
+  （`mask2_k16.wgsl`）把 K 段从 32 字缩到 16 字，shared 从 12,288 B 降到
+  6,144 B。
+- 新增 `examples/mask2_lab.rs`：逐元素 oracle 对拍、`verify-slabs` 边界/尾字/
+  非方阵、硬件筛选、`arith-ab/ba/all`、`qualify-arith` 和 JSONL 计时；新增
+  `shape-ab`/`shape-ba`，在 512×4096×512、256×4096×256、512×2048×512、
+  1024×1024×1024 四个形状上做相邻配对与完整换序。
+- RTX 4060 Ti（Vulkan，驱动 616.92）实测：15 路宽表四次 `main_mask2`
+  0.0848–0.0874 ps/MAC；四形状 AB/BA 中 K32 `main_mask2` 0.0915–0.0926
+  （512×4096×512）；K16 在三个填充足够的形状上快 2.4–9.4%，但在 128 CTA
+  的 256×4096×256 上慢 3.1%，宽表 r1 有 0.1033 离群。文档把 K16 修正为
+  “形状/顺序相关的 6 KiB 变体”，不换默认内核。实测表与复现命令见
+  `crates/trit-gpu/MASK2.md`。
+- 把 `compute_pipeline` / `submit_compute` 从 `bench.rs` 拆到
+  `bench/gpu_ops.rs`，避免新增形状 runner 后 `bench.rs` 超模块预算；
+  新文件已登记 `scripts/module_budget_baseline.json`，`crate/trit-gpu`
+  测试面登记更新到 56。
+- 验证：`verify-slabs` 288 exact/0 mismatch；`verify-k16` 144 exact/0
+  mismatch；`qualify-arith` 482 行（288 exact / 155 sample / 0 mismatch）；
+  K16 6 KiB 显式测试通过；`cargo test --locked --release -p trit-gpu
+  --features gpu --lib` 16 passed / 1 ignored，显式 K16 1/1；example 2
+  passed / 3 ignored；`--test matmul` 3/3；CPU lib 5/5；`cargo fmt --check`、
+  module budget 1968/1968、test surface 4186 条/0 blocking、docs hygiene
+  与 terminology 均绿。
+
+### Changed（标准：AGENT-TASK-STANDARD v2，S+/S 起评）
+
+- 把「高智商智能体任务标准」升级为「最强模型任务传输标准（S / S+）」：
+  最强模型主任务 **S 起评**；理论突破、Lean/Verus 形式化、跨实现复现、
+  跨 ≥3 模块的新抽象 **S+ 起评**；B/C 不得作为最强模型主任务。
+- S+ 在 S 的四门槛上追加三条硬门槛：**形式化/不可穷举域的独立 oracle**、
+  **复现或 Lean-only 精确缺口声明**、**对抗审查/反例搜索**；七门槛缺一不可。
+- 标准不绑定厂商/型号，任务卡不写「给 GPT/Claude/某型号」；级别是任务复杂度，
+  不是模型品牌。新增「只紧不松」棘轮：放宽门槛必须单独 RFC + 用户批准。
+- 修正失效门禁引用：`docs/specs/FRONTIER.md` 的 `scripts/frontier_gate.py`
+  改为实际可执行的 `cargo test -p trit-policy --test frontier_design`。
+- 验证：`python -I scripts/docs_hygiene.py` rc0；
+  `cargo test -p trit-policy --test frontier_design` **4/4** 通过。
 
 ### Added（lean/：Lean 4 验证锚点 trit-formal）
 
@@ -51,6 +917,49 @@
   （K3 排中律/矛盾律/蕴含自反失效、B3 毒值吸收、两套代数分歧点等）。
   零依赖离线 `lake build` 全绿；验证锚点不进 `crates/` 交付，
   主库 `cargo build/test` 不构建它。
+- 同锚点追加：单 trit 乘法器 `mulByDigit`——数字位 `{-1,0,+1}` 对乘法
+  封闭故**无进位**（`Digit.val_mul` / `eval_mulByDigit`，与加法器的行波
+  进位结构对照），移位引理 `eval_shift`（高位添零位 = ×3）。
+
+### Added（任务门禁：S+ 任务卡 lint + 证据包）
+
+- 新增 `scripts/task_card_lint.py`：S 卡四门槛 + 非空验收；S+ 卡强制
+  `S-PLUS-*.md`、`## 元数据` 七字段、`## 形式化 / 独立 oracle` 五字段、
+  真实验收命令、无 `<...>` / `TODO` 占位符；所有任务卡禁止厂商/型号绑定。
+  自带 `--selftest` 与 `--json`，退出码可判。
+- 新增 `tools/task_evidence.py`：校验 `trit-task-evidence/1` 证据包——
+  任务卡 sha256、每条命令 exit=0、测试数/三门禁、S+ 独立 oracle 与负结果、
+  Lean `build_exit=0` / `sorry=false` / axioms、benchmark ≥5 样本且退化 ≤10%、
+  artifact 路径与哈希。自带 `--selftest` 与 `--all`。
+- 新增 schema：`docs/specs/TASK-CARD.schema.json`、
+  `docs/specs/TASK-EVIDENCE.schema.json`；新增 S+ 模板
+  `docs/specs/S-PLUS-TASK-TEMPLATE.md` 与门禁说明
+  `docs/AGENT-TASK-GATE.md`。
+- 新增真实 S+ 样板卡 `docs/specs/S-PLUS-TRIVEC-BRIDGE.md`（TriVec bulk
+  Lean ↔ Rust/Verus 语义桥，含覆盖域与细化缺口），不是模板占位。
+- `tools/model_router.py call --task-card`：任务卡原文即 prompt，按卡里的
+  `role` 路由；回执写入 `task_id` / `task_card_sha256`，并拒绝与 `--prompt`
+  或显式冲突 `--role` 同用。S+ 证据包的 `routing` 段必须与
+  `role / task_id / task-card sha / prompt sha` 一致，`task_evidence.py`
+  会复核；`--all` 同时扫描 `docs/AGENT-TASKS` 与 `docs/specs`。
+- `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
+  `task_card_linter_selftest_and_repo_pass`、
+  `task_evidence_validator_selftest_and_repo_pass`；`frontier_design` 由 4/4
+  提升到 **6/6**；随后新增 `model_router_binds_task_card`，最终 **7/7**。
+- `tools/agent_verify.py` 增加链内任务门（`task-card-lint` / `task-evidence`）：
+  仓内存在 S/S+ 卡时先跑卡 lint，判定失败在 journal-begin 之前拒绝整链；
+  证据包按 `--all` 校验，点名任务时用 `--task-card` + `--task-evidence` 精确绑定，
+  `.agent/task.json` 可把当前任务固定到链上。没有跳过任务门的开关。
+- 验证：`python -I scripts/task_card_lint.py --root .` rc0；
+  `python -I tools/task_evidence.py --all --root .` rc0；
+  `python -I tools/agent_verify.py --help` rc0；
+- `crates/trit-policy/tests/frontier_design.rs` 新增两条测试：
+  `task_card_linter_selftest_and_repo_pass`、
+  `task_evidence_validator_selftest_and_repo_pass`；`frontier_design` 由 4/4
+  提升到 **6/6**。
+- 验证：`python -I scripts/task_card_lint.py --root .` rc0；
+  `python -I tools/task_evidence.py --all --root .` rc0；
+  `python -I scripts/docs_hygiene.py` rc0。
 
 ### Fixed（trit-splat v15：渲染核对齐 Brush 参考口径）
 
@@ -137,6 +1046,19 @@
   (210,8,4)；默认输出 48 帧 SHA256 与 v9 0 差异；P3 PNG 的 cHRM/gAMA 已被解码器读回。
 - 边界：只做 sRGB/Rec.709 → Display P3 的线性原色矩阵；未做 P3 → sRGB 反向、
   Rec.2020、ICC 嵌入或色域映射（超出 P3 时仍按通道截断）。
+
+### Added（agent 层：TaskSpec 权威验收阈值）
+
+- `TaskSpec` 增加 `#[serde(flatten)] policy: TaskPolicy`，把 `epoch` 与
+  `min_assertions` 收进 `TaskPolicy`；`TaskSpec` 保持 4 个顶层字段，旧 JSON
+  缺 `min_assertions` 时默认 1，顶层 `epoch` 位置不变。
+- `finish` 的 `min_assertions` 改为可选全局下限：有效阈值取
+  `max(TaskSpec.policy.min_assertions, 全局下限)`，调用方只能抬高、不能压低
+  任务自己的下限；宿主测量与完成闸都按同一有效阈值生成/校验
+  `acceptance_digest`。
+- 验证：新增任务下限抬高、全局不能压低、全局抬高后回执不匹配、旧 JSON 默认 1
+  四例；`finish` CLI 新增任务阈值覆盖回归例；`cargo test -p trit-orch -j 2`
+  与 `god_object_surface` 通过。
 
 ### Added（agent 工具：capability 动作门接入 sandbox_run 与 subagent_dispatch）
 
@@ -2830,6 +3752,37 @@ exec 省略 `len` 之外的 padding 掩码写入（`view` 不读 padding），pa
   `selftest` 仍 675/675。
 - 文档：新增 `AGENT-CAPACITY.md`；`AGENT-COORDINATION.md`、`AGENT-GUARDRAILS.md`、
   `AGENTS.md`、`docs/README.md`、`docs/ERRORS.md` L157 同步。
+### Fixed（沙盒宿主写检测：并发只读 git 不再制造 `index.lock` 假阳性）
+
+- `tools/handoff.py` 的只读 git 调用统一设 `GIT_OPTIONAL_LOCKS=0`：`git status` / `git diff`
+  不再刷新 `.git/index`、不再留下 transient `.git/index.lock`。此前 40 沙盒矩阵并发时，
+  `tools/sandbox_run.py` 的 0.35 s settle 窗口会把并发读留下的 lock 误判成 `host-mutated`；
+  实测失败 case 的宿主前后指纹完全相同，只有 `index_lock_new=true / index_lock_stable=true`。
+- 压力验证：5 轮 × 8 个并发矩阵（1600 case）**0 失败**；单矩阵 40/40、hostwrite 5/5。
+  全量 selftest **676/0/0**，AN3 通过（修复前 675/1）。未放宽 `sandbox_run.py` 的锁判定窗口。
+
+### Added（Rust doctor 主入口：`trit-doctor` 七面 + Belnap 四值 + 同机 A/B）
+
+- 新增 `crates/trit-doctor`，并切换为 doctor 的主入口：`cargo install --path crates/trit-doctor --locked`
+  后直接跑 `trit-doctor`。复刻 `tools/doctor.py` 的七面（selftest / ledger / registry / backlog /
+  git / gates / simchain），输出同一份 `--json` schema。状态层用 `trit-belnap::B4`（OK=T、WARN=B、
+  FAIL=F、UNAVAILABLE=N），聚合算子 `B4::and`；不改 SHA-256 指纹、文件系统 stat 与 JSON 编码。
+- `tools/doctor.py` 保留为 reference oracle 与无 Rust 二进制的回退，不改成转发壳；两条实现独立，
+  A/B 继续当回归。`tools/selftest.ps1` 的 AI 组优先调用 release 二进制，cargo 可用但构建失败时
+  AI0 判红；无 cargo 的机器才回退 Python。AI 组 39/39 PASS（AI0 钉住构建，其余 38 条走
+  `trit-doctor.exe`）。
+- gates 面复用 `.agent/doctor-cache.json`（指纹算法逐字节对齐）；git 面冷跑 `git`，暖跑按
+  “树指纹 + HEAD + index + refs 树 + packed-refs”缓存到 `.agent/trit-doctor-git-cache.json`，
+  该文件进 `.gitignore`，不污染 `git status`。
+- `tools/doctor_ab.ps1`：可重跑的 Python/Rust 同机 A/B（暖态中位 < 0.15 s + 除顶层 `at` 外 JSON
+  逐字节一致）。切换当天旧树：Python 0.673 s / Rust 0.110 s（6.1×，n=7）；`--refresh` 1.393 s / 1.109 s
+  （1.26×，n=3）；真仓暖/暖与冷/冷 JSON 均一致，`--fingerprint` 同为 `aa2a0409faea0812`。
+  换基到 `main`（`6fc80401`）后 n=7 复测 Python 0.820 s / Rust 0.078 s（**10.56×**），冷态 n=3
+  1.720 s / 1.251 s（1.38×）；registry 命令探测按 token 去重、树指纹改用 `DirEntry::metadata()`，
+  暖态仍 PASS。
+- `cargo test -p trit-doctor` 16/16，clippy `-D warnings` 干净；release 二进制 4,598,936 字节。
+  边界：无 cargo 机器的预置二进制交付与校验和签名仍未定；坏 JSON 的错误文案因 serde 与 Python
+  解析器不同而不逐字一致，状态仍为 UNAVAILABLE。
 
 ### Added（入口加固第二轮：长 base64、跨段/多语言、二进制与宿主内容哈希）
 
@@ -4593,6 +5546,17 @@ exec 省略 `len` 之外的 padding 掩码写入（`view` 不读 padding），pa
   全部抓住（含“删除也当回退”“现存单位丢失不拦”“dev 当运行时”“不做 range-diff 取证”）。
 - 仍未证：`range-diff` 的落点变化只做提示不做定罪；dev-only 牵连的风险档仍是近似；
   `git cherry` 的补丁等价语义未被替换，只是多了一层矛盾检查。
+
+### Fixed（selftest 的 AN/AO/AP 组断言不再把检查条数钉死）
+
+- AN1 一直红着：`tools/selftest.ps1` 写死 `model-router self-test: 16/16`，而
+  `tools/model_router.py` 里 `ck()` 已有 19 条，本机实跑读数 `19/19`（rc=0）。
+  条数同时写在两处，加工具里一条检查就得记得改断言——与 `docs/ERRORS.md` 记的
+  I2b 是同一失效形状：断言与实现不同源，红得毫无信息量。
+- 改法：AN1/AN2/AO1/AP1 四处换成 `[regex]::Match` 取 `(\d+)/(\d+)`，判「前后两数相等
+  且不低于当前条数」（16/47/27/59 作下限）。本仓 AR/AS/AT/AU 组早就是这个写法，这四处是漏网的。
+- 反证：读数 `15/19`、`15/15`、以及整行读数缺失，三种都判红；`19/19` 判绿。
+- 实测：单跑这五条断言（AN1/AN2/AN3/AO1/AP1）`5 passed / 0 failed`。
 
 ## [Unreleased]
 

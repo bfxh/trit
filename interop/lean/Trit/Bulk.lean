@@ -326,4 +326,55 @@ theorem orvB3_wf (_ha : wf a) (_hb : wf b) : wf (orvB3 a b) := by
   intro i _
   simp [orvB3]
 
+namespace Bulk
+
+/-- Finite wire image. Bit zero is the LSB; the last word is zero-extended. -/
+structure Wire where
+  len : Nat
+  words : List (BitVec 64 × BitVec 64)
+
+private def planeWord (p : Plane) (n w : Nat) : BitVec 64 :=
+  let bs := List.ofFn fun j : Fin 64 => decide (64*w+j.val < n) && p (64*w+j.val)
+  (BitVec.ofBoolListLE bs).cast (by simp [bs])
+
+def encode (v : TVec) : Wire :=
+  ⟨v.len, List.ofFn fun w : Fin ((v.len+63)/64) =>
+    (planeWord v.ones v.len w.val, planeWord v.unk v.len w.val)⟩
+
+/-- Fail closed rather than using `ofBitsView`'s default on an invalid pair. -/
+def read (b : Wire) (i : Nat) : Except String K3 :=
+  if i ≥ b.len then .error "index_out_of_range" else
+    match b.words[i/64]? with
+    | none => .error "short_input"
+    | some (o,u) => match K3.ofBits (o.getLsbD (i%64), u.getLsbD (i%64)) with
+      | none => .error "invalid_bitplane"
+      | some t => .ok t
+
+private theorem planeWord_at (p : Plane) {n i : Nat} (hi : i < n) :
+    (planeWord p n (i/64)).getLsbD (i%64) = p i := by
+  have hb : i%64 < 64 := Nat.mod_lt _ (by decide)
+  have he : 64*(i/64) + i%64 = i := Nat.div_add_mod i 64
+  simp only [planeWord, BitVec.getLsbD_cast, BitVec.getLsbD_ofBoolListLE,
+    List.getD_eq_getElem?_getD, List.getElem?_ofFn, dite_eq_left hb, Option.getD_some, he]
+  simp [hi]
+
+/-- All finite lengths, not just the golden corpus. No Rust implementation in this statement. -/
+theorem bulkBridge_view {v : TVec} (hv : wf v) {i : Nat} (hi : i < v.len) :
+    read (encode v) i = .ok (view v i) := by
+  have hw : i/64 < (v.len+63)/64 := by omega
+  have hd : K3.ofBits (v.ones i, v.unk i) = some (view v i) := by
+    change K3.ofBits (bits v i) = _
+    rw [bits_of_wf hv hi, K3.ofBits_toBits]
+  simp [read, encode, Nat.not_le_of_lt hi, hw, planeWord_at _ hi, hd]
+
+theorem bulkBridge_overlap {v : TVec} {i : Nat} (hi : i < v.len)
+    (ho : v.ones i = true) (hu : v.unk i = true) :
+    read (encode v) i = .error "invalid_bitplane" := by
+  have hw : i/64 < (v.len+63)/64 := by omega
+  simp [read, encode, Nat.not_le_of_lt hi, hw, planeWord_at _ hi, ho, hu, K3.ofBits_invalid]
+
+theorem bulkBridge_outOfRange (b : Wire) {i : Nat} (h : b.len ≤ i) :
+    read b i = .error "index_out_of_range" := by simp [read, h]
+
+end Bulk
 end TritFormal

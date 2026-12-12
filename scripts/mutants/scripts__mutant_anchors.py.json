@@ -1,0 +1,92 @@
+[
+ {
+  "name": "mutant_anchors: 文件不存在当没问题（主干烂掉的那 10 条就是这么静默的）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    if not target.is_file():\n        return [f\"{name}: 锚点指向的文件不存在（{rel}）\"]",
+  "new": "    if not target.is_file():\n        return []",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 锚点 0 次不点名",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    if count == 0:",
+  "new": "    if False:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 锚点出现多次也放行",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    if count > 1:",
+  "new": "    if False:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 登记表空了还报绿",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    if not registries or total == 0:",
+  "new": "    if False:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 读源文件不做换行归一（CRLF 工作树里整表假报 0 次）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    return path.read_text(encoding=\"utf-8\", errors=\"replace\").replace(\"\\r\\n\", \"\\n\")",
+  "new": "    return path.read_text(encoding=\"utf-8\", errors=\"replace\")",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 包内重名不查（--only 点名失准）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "seen.items() if n > 1)",
+  "new": "seen.items() if False)",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 没写 file 的条目不点名",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    if not rel:",
+  "new": "    if False:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 重名的问题不进清单",
+  "file": "scripts/mutant_anchors.py",
+  "old": "problems.extend(f\"{reg_name} :: {problem}\" for problem in duplicate_problems(rows))",
+  "new": "problems.extend([] for _ in duplicate_problems(rows))",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 判红却返回 0（门自己变成装饰）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "              \"确认这条判定不再存在才删条目——删条目等于把反证撤了。\")\n        return 1",
+  "new": "              \"确认这条判定不再存在才删条目——删条目等于把反证撤了。\")\n        return 0",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 体检不逐条看登记项",
+  "file": "scripts/mutant_anchors.py",
+  "old": "            for problem in entry_problems(row, root):",
+  "new": "            for problem in []:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

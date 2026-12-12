@@ -102,7 +102,7 @@ impl Mlp {
         push(&mut out, &self.b1);
         push(&mut out, &self.w2);
         out.push_str(&format!("{}\n", self.b2));
-        std::fs::write(path, out).map_err(|e| format!("{}: {e}", path.display()))
+        trit_fsguard::save::write(path, &out, "占用网络")
     }
 
     pub fn load(path: &std::path::Path) -> Result<Self, String> {

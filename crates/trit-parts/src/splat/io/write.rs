@@ -6,13 +6,13 @@ use std::path::Path;
 
 use super::super::Splat;
 use super::{PROPS, SH_C0};
-
 fn logit(a: f32) -> f32 {
     let a = a.clamp(1e-4, 1.0 - 1e-4);
     (a / (1.0 - a)).ln()
 }
 /// 写 PLY。顺序即输入顺序（调用方负责排序，保证可复现）。
 pub fn write_ply_3dgs(path: &Path, splats: &[Splat]) -> Result<(), String> {
+    trit_fsguard::reject_output(path, "PLY")?;
     let mut s = String::new();
     s.push_str("ply\nformat binary_little_endian 1.0\n");
     s.push_str(&format!("element vertex {}\n", splats.len()));

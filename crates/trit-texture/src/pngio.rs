@@ -36,19 +36,37 @@ impl From<png::EncodingError> for PngError {
     }
 }
 
-/// 读 PNG 文件成 RGBA8。
-pub fn load_png_rgba(path: &Path) -> Result<RgbaImage, PngError> {
-    let decoder = png::Decoder::new(BufReader::new(File::open(path)?));
-    let mut reader = decoder.read_info()?;
-    let mut buffer = vec![0u8; reader.output_buffer_size()];
-    let frame = reader.next_frame(&mut buffer)?;
-    let (width, height) = (frame.width as usize, frame.height as usize);
-    if frame.bit_depth != png::BitDepth::Eight {
+fn checked_dimensions(width: u32, height: u32) -> Result<(usize, usize), PngError> {
+    let width = width as usize;
+    let height = height as usize;
+    let Some(pixels) = width.checked_mul(height) else {
+        return Err(PngError::Io("PNG 尺寸溢出".into()));
+    };
+    if pixels > crate::MAX_TEXTURE_PIXELS {
         return Err(PngError::Io(format!(
-            "位深 {:?} 不支持：请先转成 8 位",
-            frame.bit_depth
+            "PNG 尺寸 {width}x{height} = {pixels} 像素，超过上限 {}",
+            crate::MAX_TEXTURE_PIXELS
         )));
     }
+    Ok((width, height))
+}
+
+/// 读 PNG 文件成 RGBA8。
+pub fn load_png_rgba(path: &Path) -> Result<RgbaImage, PngError> {
+    let reader = BufReader::new(File::open(path)?);
+    let limits = png::Limits { bytes: 64 << 20 }; // 64 MiB
+    let decoder = png::Decoder::new_with_limits(reader, limits);
+    let mut reader = decoder.read_info()?;
+    let info = reader.info();
+    if info.bit_depth != png::BitDepth::Eight {
+        return Err(PngError::Io(format!(
+            "位深 {:?} 不支持：请先转成 8 位",
+            info.bit_depth
+        )));
+    }
+    let (width, height) = checked_dimensions(info.width, info.height)?;
+    let mut buffer = vec![0u8; reader.output_buffer_size()];
+    let frame = reader.next_frame(&mut buffer)?;
     buffer.truncate(frame.buffer_size());
     match frame.color_type.samples() {
         4 => Ok(RgbaImage {
@@ -113,49 +131,4 @@ pub fn save_png_rgba(path: &Path, image: &RgbaImage) -> Result<(), PngError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::convert::{rgba_to_ttx2, ttx2_to_rgba};
-
-    #[test]
-    fn png_ttx_png_roundtrip_through_real_files() {
-        let dir = std::env::temp_dir().join("trit-texture-png-test");
-        std::fs::create_dir_all(&dir).unwrap();
-        let image = RgbaImage {
-            width: 16,
-            height: 16,
-            rgba: (0..16 * 16 * 4).map(|i| (i % 251) as u8).collect(),
-        };
-        let png_path = dir.join("src.png");
-        save_png_rgba(&png_path, &image).unwrap();
-        assert_eq!(load_png_rgba(&png_path).unwrap(), image);
-
-        let ttx_path = dir.join("out.ttx");
-        std::fs::write(&ttx_path, rgba_to_ttx2(&image.rgba, 16, 16).unwrap()).unwrap();
-        let back = ttx2_to_rgba(&std::fs::read(&ttx_path).unwrap()).unwrap();
-        let back_png = dir.join("back.png");
-        save_png_rgba(&back_png, &back).unwrap();
-        // TTX 解码结果二次写读 PNG 无损。
-        assert_eq!(load_png_rgba(&back_png).unwrap(), back);
-    }
-
-    #[test]
-    fn grayscale_png_expands_to_rgba() {
-        let dir = std::env::temp_dir().join("trit-texture-gray-test");
-        std::fs::create_dir_all(&dir).unwrap();
-        let p = dir.join("gray.png");
-        let file = File::create(&p).unwrap();
-        let mut enc = png::Encoder::new(BufWriter::new(file), 4, 2);
-        enc.set_color(png::ColorType::Grayscale);
-        enc.set_depth(png::BitDepth::Eight);
-        let mut w = enc.write_header().unwrap();
-        w.write_image_data(&[0, 64, 128, 255, 10, 20, 30, 40])
-            .unwrap();
-        drop(w);
-        let img = load_png_rgba(&p).unwrap();
-        assert_eq!((img.width, img.height), (4, 2));
-        assert_eq!(&img.rgba[0..4], &[0, 0, 0, 255]);
-        assert_eq!(&img.rgba[4..8], &[64, 64, 64, 255]);
-        assert_eq!(&img.rgba[28..32], &[40, 40, 40, 255]);
-    }
-}
+mod tests;

@@ -5,7 +5,6 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
-
 /// 相机：`K` 内参；`t_cw` 存的是**相机→世界**（渲染 meta 里叫 `T_wc`）。
 /// ⚠️ meta 的 `T_cw` 是它的逆（世界→相机）；早先版本误把 `T_cw` 当正变换，
 /// 单帧自洽看不出来，跨视角融合时才会暴露（2026-10-31 N1 实测 IoU≈0）。
@@ -227,6 +226,7 @@ pub fn write_ply(path: &Path, parts: &BTreeMap<u32, Vec<[f32; 3]>>) -> std::io::
             writeln!(s, "{:.4} {:.4} {:.4} {r} {g} {b}", p[0], p[1], p[2]).ok();
         }
     }
+    trit_fsguard::reject_output(path, "PLY").map_err(std::io::Error::other)?;
     std::fs::write(path, s)
 }
 
