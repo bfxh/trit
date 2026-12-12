@@ -1216,7 +1216,14 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   并不少算。过滤/去重后的精确扫描成本与逐节点预算由 `keyCostTree` + `BudgetPair.walk`
   建模（`walk_keyCostTree_contract` / `none_iff` / `min`）。真正缺的是把 incumbent
   前缀剪枝与过滤/去重合成同一个解释器，需要一个同时带 `all`（计扫描）与 `kept`
-  （递归子节点）的两列表递归。
+  （递归子节点）的两列表递归。`WSPCanonicalCostSearch` 已把这条递归落地：
+  `searchBestCost all kept finish` 在入口扣节点预算、剪枝命中不带扫描、非剪枝节点
+  按 `(all s).length` 扣扫描并只折 `kept s`；`searchBestStatsCost` / `foldStatsCost`
+  是同形统计，`searchBestCost_some_stats` 证成功时统计量完全一致。失败侧已有
+  `searchBestCost_none_of_node_exhausted` /
+  `searchBestCost_succ_none_of_scan_exhausted` /
+  `searchBestBoundedCost_none_of_nodes_zero` 三个显式触发。剩余预算等式、预算单调、
+  `预算够 ⇒ 成功` 与根调用双向契约仍需从 `WSPCanonicalFuelSearch` 平移。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖

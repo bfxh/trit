@@ -1530,6 +1530,10 @@ first-min 具体状态相同。另加 sibling-local 接口
 与 Rust 非剪枝节点的 `layer_all` 一致；过滤/去重后的精确扫描成本与逐节点预算由
 `keyCostTree` + `BudgetPair.walk` 建模。尚缺的是同时带 `all`（计扫描）与 `kept`
 （递归子节点）的两列表递归，把 incumbent 剪枝与过滤/去重合成同一解释器。
+`WSPCanonicalCostSearch` 已落地该递归：`searchBestCost all kept finish` 非剪枝节点
+按 `(all s).length` 扣扫描、只折 `kept s`；`searchBestCost_some_stats` 证成功统计量
+与 `searchBestStatsCost` 完全一致，失败侧已有节点耗尽、扫描耗尽与根预算为零三个
+显式触发。剩余预算等式、单调性与双向契约仍需从 `WSPCanonicalFuelSearch` 平移。
 `searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、
