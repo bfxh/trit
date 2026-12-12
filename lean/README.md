@@ -349,7 +349,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPCanonicalNormalizeSearch | `normalizeLayers_stateShaped` ★ / `normalizeLayers_length` / `normalizeLayers_layerBranches_min_eq` ★ / `normalizeNet_layerBranches_min_eq` ★ | **归一化后的栈仍可搜索，且过滤搜索最小键不变**：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化保 `LayerShaped`，`normalizeLayersStateful_stateShaped` 归纳到整栈，`normalizeLayers_stateShaped` 给出 `StateShaped (normalizeLayers L)`；`normalizeLayers_length` 证归一化不改变层数；`normalizeLayers_layerBranches_min_eq` 把 `layerBranches_min_eq` 实例化到 `normalizeLayers L`，`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到 `(normalizeNet L).layers` | 这是“规范化输出可接搜索”的形状/最小键桥，不是“规范化前后搜索最小键相同”；`layerBranches` 子状态已丢掉已完成层，逐层递归与 Rust `search(layer+1)` 对齐；从键路径恢复选中 `Net` 仍需状态路径模型 |
 | WSPCanonicalStatePath | `statePathsFrom_keys` ★ / `stateLayerPathsFrom_keys` ★ / `chooseMinState?_key` ★ / `chooseMinState?_key_isLowerBound` / `layerBranches_statePaths_min_eq` ★ | **状态路径 + argmin 选择**：`statePathsFrom` 与 `pathsFrom` 同构，但每个叶子带回最终状态；`stateLayerPathsFrom` 是只走 `minBranches` 的版本；两条 `_keys` 定理把状态路径投影回原键路径；`chooseMinState?` 按整键 `concatKeys` 选最小状态（相等保留最后一个），`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，`_key_isLowerBound` 证没有更小整键；`layerBranches_statePaths_min_eq` 把过滤状态路径的最小整键接到全状态路径 | 这是通用状态路径/argmin 层，叶子状态目前是 `layerBranches` 的剩余后缀，尚未把已完成层累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型 |
 | WSPCanonicalBestSearch | `searchBest_key_eq_keyMin` ★ / `searchBest_normalizeNet_state_eq_selected` ★ / `searchBest_zipper_state_eq_stateLayerPaths` ★ / `foldBest_key_eq_visit_ofKeys` ★ / `keyMin?_flatMap_eq_filterMap` | **可执行 `searchBest` 与 incumbent 键/状态正确性**：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等保留先到；`foldBest` 用 `foldr` 让较早分支在并列时胜出，`foldBest_eq_chooseFirstMin` 把它等价到单键路径表上的 `chooseFirstMinState?`，`foldBest_key_eq_keyMin` 给出键等于 `keyMin?`；`keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外；`searchBest` 递归到叶子返回 `finish s`，内部节点对每个候选递归后用 `foldBest` 合并，`searchBest_key_eq_keyMin` 证其键等于全部 `statePathsFrom` 整键的最小值；`flatStatePathsFrom` / `searchBest_eq_foldBest_flat` / `searchBest_eq_foldBest_statePaths` 把返回状态固定为全状态路径摊平后的 first-min，`searchBest_mem_statePaths` 证该状态来自某条完整路径；`foldBest_state_eq_chooseFirstMin_statePaths` / `searchBest_state_eq_chooseFirstMin_statePaths` 把扁平 `foldBest` 与分层 `chooseFirstMinState?` 的状态选择对齐；`searchBest_zipper_state_eq_stateLayerPaths` 证返回的 `(pre,cur)` 等于逐层 kept 过滤后 first-min；`searchBest_normalizeNet_state_eq_selected` 把键与状态一起落到真实 `normalizeNet` 输出；`foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把单层 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝 | `searchBest` 的递归分支组合、具体状态与真实 `normalizeNet` 后的 first-min 选网已在键与状态两层闭合；`PrefixOf` 前缀剪枝、`seen` 去重、`stats` / 预算截断仍未嵌进同一递归；`searchBest` 状态主定理为 `[propext, Quot.sound]`，`searchBest_normalizeNet_*_selected` 因引用规范化存在性结论带 `Classical.choice` |
-| WSPCanonicalPrunedSearch | `searchBestPruned_nil_eq_searchBest` ★ / `searchBestPruned_eq_mergeBest` ★ / `searchBestPre_eq_map_prefix` / `foldl_mergeBest_eq_mergeBest_foldBest` | **前缀剪枝嵌回同一个逐层递归**：`searchBestPre` 把已完成层键前缀显式带在参数里，叶子键为 `pre ++ finish s`；`searchBestPruned` 带 incumbent 参数、按 Rust DFS 顺序从左到右折叠，进入节点时若 `best < pre` 直接返回 `best`；`foldl_mergeBest_eq_mergeBest_foldBest` 把左折折叠与整体 `foldBest` 对齐；`searchBestPruned_eq_mergeBest` 证任意 incumbent 下剪枝结果等于 `mergeBest best (searchBestPre n pre s)`，剪枝分支用 `KeyLt.append_right` 说明子树全部叶子都以 `pre` 为前缀；`searchBestPruned_nil_eq_searchBest` 落到空 incumbent / 空前缀，与 `searchBest` 完全一致 | `best < pre` 是 Rust `prefix > best_key[..prefix.len()]` 的保守版本：可能比 Rust 多剪（如 incumbent 是 `pre` 的真前缀），但返回键与状态不变；精确复刻 Rust `stats.pruned` 计数仍待 `stats` 模型 |
+| WSPCanonicalPrunedSearch | `searchBestPrunedExact_nil_eq_searchBest` ★ / `searchBestPrunedExact_eq_mergeBest` ★ / `searchBestPrunedExactCount_nil_fst_eq_searchBest` ★ / `keyLt_of_take_lt_of_length_le` / `searchBestPruned_nil_eq_searchBest` | **前缀剪枝嵌回同一个逐层递归**：`searchBestPre` 把已完成层键前缀显式带在参数里，叶子键为 `pre ++ finish s`；`searchBestPruned` 用保守条件 `best < pre`，`searchBestPrunedExact` 用 Rust 原版同长前缀比较 `prefixPruneExact pre best`；`keyLt_of_take_lt_of_length_le` 证“incumbent 的同长前缀严格小于 `pre` ⇒ incumbent 严格小于任何以 `pre` 为前缀的完整键”；`searchBestPrunedExact_eq_mergeBest` / `searchBestPrunedExact_nil_eq_searchBest` 证精确剪枝不改变键与状态；`searchBestPrunedExactCount` 在同一 DFS 上旁路累加 `stats.pruned`，`searchBestPrunedExactCount_fst_eq` 证计数不改变结果，`..._nil_fst_eq_searchBest` 落到 `searchBest` | 保守版 `best < pre` 可能比 Rust 多剪；精确版在 `pre.length ≤ best.length` 时就是 Rust 的 `prefix > best_key[..prefix.len()]`。`stats.nodes` / `stats.scanned` 与扫描、节点预算截断仍未接进该计数模型；`seen` 去重仍未嵌进同一递归 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -2212,11 +2212,12 @@ Rust `search` 的 `best` / `best_key` 更新是严格 `<`：只有新叶子键�
 `searchBest_normalizeNet_state_eq_selected` 因引用规范化存在性结论带
 `Classical.choice`。
 
-### 6.5.32 前缀剪枝嵌回逐层递归：`WSPCanonicalPrunedSearch`（2026-12-12）
+### 6.5.32 前缀剪枝嵌回逐层递归：`WSPCanonicalPrunedSearch`（2026-12-13）
 
 Rust `search` 在递归入口先比较“已完成层键前缀”与 incumbent 的同长前缀；当前
 前缀更大就整棵剪掉。`WSPCanonicalPrefix` 已有 `Subtree.prefix_prune` /
-`PruneAt.byPrefix` 的单步证书，本节把它嵌回同一个逐层递归：
+`PruneAt.byPrefix` 的单步证书，本节把它嵌回同一个逐层递归，并同时给出保守版与
+Rust 原版条件：
 
 - `searchBestPre`：与 `searchBest` 相同的逐层 incumbent 搜索，但显式携带已完成
   前缀 `pre`，叶子键为 `pre ++ finish s`；
@@ -2224,19 +2225,24 @@ Rust `search` 在递归入口先比较“已完成层键前缀”与 incumbent �
   `searchBest` 结果统一前拼 `pre`；空前缀退化为 `searchBest`；
 - `foldl_mergeBest_eq_mergeBest_foldBest`：按候选顺序从左到右的 incumbent 折叠，
   等于先整体 `foldBest` 再与初始 incumbent 合并；
-- `searchBestPruned`：带 incumbent 参数、按 Rust DFS 顺序折叠；进入节点时若
-  `best < pre` 直接返回 `best`，否则逐候选递归；
-- `searchBestPruned_eq_mergeBest` ★：对任意 incumbent，剪枝递归的结果等于
-  `mergeBest best (searchBestPre n pre s)`。剪枝分支里 `best < pre`，而子树每个
-  叶子都以 `pre` 为前缀，`KeyLt.append_right` 给出 `best` 严格小于全部叶子；
-- `searchBestPruned_nil_eq_searchBest` ★：从空 incumbent、空前缀出发，剪枝版与
-  `searchBest` 完全一致。
+- `searchBestPruned`：保守版，进入节点时若 `best < pre` 直接返回 `best`；
+- `keyLt_of_take_lt_of_length_le`：若 `pre.length ≤ best.length` 且 `best` 的同长
+  前缀严格小于 `pre`，则 `best` 严格小于任何以 `pre` 为前缀的完整键；
+- `prefixPruneExact`：Rust 原版条件 `pre` 大于 incumbent 的同长前缀；长度不足时
+  保守地不剪；
+- `searchBestPrunedExact`：精确版 DFS；`searchBestPrunedExact_eq_mergeBest` ★
+  证任意 incumbent 下结果等于 `mergeBest best (searchBestPre n pre s)`，
+  `searchBestPrunedExact_nil_eq_searchBest` ★ 落到空 incumbent / 空前缀；
+- `searchBestPrunedExactCount`：同一 DFS 上旁路累加 `stats.pruned`；
+  `searchBestPrunedExactCount_fst_eq` ★ 证计数不改变结果，
+  `searchBestPrunedExactCount_nil_fst_eq_searchBest` ★ 落到 `searchBest`。
 
-边界：`best < pre` 是 Rust `prefix > best_key[..prefix.len()]` 的**保守版本**：
-后者（同长前缀比较）必推出前者，而任何叶子都以 `pre` 为前缀，所以剪掉的子树
-确实没有更优叶子；保守版本可能比 Rust 多剪（例如 incumbent 是 `pre` 的真前缀），
-但返回键与状态不变。精确复刻 Rust `stats.pruned` 的计数仍待 `stats` 模型。
-主定理公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。
+边界：保守版 `best < pre` 可能比 Rust 多剪（例如 incumbent 是 `pre` 的真前缀）；
+精确版在 `pre.length ≤ best.length` 的形状不变量下就是 Rust 的
+`prefix > best_key[..prefix.len()]`。`stats.pruned` 已按“进入节点且执行前缀早退”
+计数；`stats.nodes` / `stats.scanned` 与扫描、节点预算截断仍未接进该计数模型；
+`seen` 去重仍未嵌进同一递归。主定理公理面为 `[propext, Quot.sound]`，无
+`Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

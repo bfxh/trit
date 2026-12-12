@@ -1469,11 +1469,19 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 剪枝结果等于 `mergeBest best (searchBestPre n pre s)`（剪枝分支用
 `KeyLt.append_right` 说明子树全部叶子以 `pre` 为前缀），
 `searchBestPruned_nil_eq_searchBest` 落到空 incumbent / 空前缀，与 `searchBest`
-完全一致。该条件是 Rust `prefix > best_key[..prefix.len()]` 的保守版本，可能多剪
-但结果精确；逐节点 `stats.pruned` 计数尚未对齐。边界：递归分支组合、具体状态、
-真实 `normalizeNet` 后的 first-min 选网与前缀剪枝已在键与状态两层闭合；
-`seen` 去重与 `stats` / 预算截断仍未嵌进同一递归。`searchBest` 与
-`searchBestPruned` 主定理公理面为 `[propext, Quot.sound]`；
+完全一致。`searchBestPrunedExact` 改用 Rust 原版同长前缀比较：
+`prefixPruneExact pre best` 在 `pre.length ≤ best.length` 时就是
+`keyLtBool (best.take pre.length) pre`；`keyLt_of_take_lt_of_length_le` 把“同长
+前缀更小”桥到“完整键更小”，`searchBestPrunedExact_eq_mergeBest` /
+`searchBestPrunedExact_nil_eq_searchBest` 证精确剪枝同样不改变键与状态。
+`searchBestPrunedExactCount` 在同一 DFS 上旁路累加 `stats.pruned`，
+`searchBestPrunedExactCount_fst_eq` 证计数不改变结果，
+`searchBestPrunedExactCount_nil_fst_eq_searchBest` 落到 `searchBest`。边界：保守版
+`best < pre` 可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
+`prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 与扫描、
+节点预算截断仍未接进计数模型；`seen` 去重仍未嵌进同一递归。`searchBest`、
+`searchBestPruned`、`searchBestPrunedExact` 的主定理公理面为
+`[propext, Quot.sound]`；
 `searchBest_normalizeNet_key_eq_selected` / `searchBest_normalizeNet_state_eq_selected`
 因引用规范化存在性结论带 `Classical.choice`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，

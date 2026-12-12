@@ -167,6 +167,169 @@ theorem searchBestPruned_nil_eq_searchBest {σ : Type}
   rw [searchBestPruned_eq_mergeBest, searchBestPre_nil]
   cases searchBest step finish n s <;> simp [mergeBest]
 
+/-- **同长前缀比较桥**：若 `best` 不短于 `pre`，且 `best` 的同长前缀严格小于
+`pre`，则 `best` 严格小于任何以 `pre` 为前缀的完整键。这正是 Rust
+`prefix.as_slice().cmp(&best_key[..prefix.len()]) == Greater` 的语义。 -/
+theorem keyLt_of_take_lt_of_length_le {best pre suffix : List Int}
+    (hlen : pre.length ≤ best.length)
+    (h : KeyLt (best.take pre.length) pre) :
+    KeyLt best (pre ++ suffix) := by
+  induction pre generalizing best with
+  | nil => cases h
+  | cons p ps ih =>
+      cases best with
+      | nil => simp at hlen
+      | cons b bs =>
+          have hlen' : ps.length ≤ bs.length := by simpa using hlen
+          have htake : (b :: bs).take (p :: ps).length = b :: bs.take ps.length := by simp
+          rw [htake] at h
+          cases h with
+          | head hlt => exact KeyLt.head hlt
+          | tail htail => exact KeyLt.tail (ih hlen' htail)
+
+/-- Rust 原版前缀早退条件：`pre` 比 incumbent 的同长前缀严格大。
+`pre.length ≤ best.length` 是“incumbent 键不短于已完成前缀”的形状不变量；不满足
+时保守地不剪。 -/
+def prefixPruneExact (pre best : List Int) : Bool :=
+  if pre.length ≤ best.length then keyLtBool (best.take pre.length) pre else false
+
+/-- `prefixPruneExact` 为真恰好给出“同长前缀更小”与长度不短于 `pre`。 -/
+theorem prefixPruneExact_eq_true_iff {pre best : List Int} :
+    prefixPruneExact pre best = true ↔
+      KeyLt (best.take pre.length) pre ∧ pre.length ≤ best.length := by
+  unfold prefixPruneExact
+  by_cases hlen : pre.length ≤ best.length
+  · simp [hlen, keyLtBool_eq_true_iff]
+  · simp [hlen]
+
+/-- 长度不短于 `pre` 时，`prefixPruneExact` 就是 Rust 的同长前缀比较。 -/
+theorem prefixPruneExact_eq_keyLt {pre best : List Int}
+    (hlen : pre.length ≤ best.length) :
+    prefixPruneExact pre best = keyLtBool (best.take pre.length) pre := by
+  simp [prefixPruneExact, hlen]
+
+/-- **精确复刻 Rust 同长前缀比较的剪枝 DFS**：进入节点时若 `pre` 大于 incumbent
+的同长前缀，整棵子树剪掉；否则按候选顺序从左到右递归。 -/
+def searchBestPrunedExact {σ : Type} (step : σ → List (List Int × σ))
+    (finish : σ → List Int) :
+    Nat → List Int → σ → Option (List Int × σ) → Option (List Int × σ)
+  | 0, pre, s, best => mergeBest best (some (pre ++ finish s, s))
+  | n + 1, pre, s, best =>
+      if (match best with | some b => prefixPruneExact pre b.1 | none => false) then best
+      else (step s).foldl (fun acc c =>
+        searchBestPrunedExact step finish n (pre ++ c.1) c.2 acc) best
+
+/-- **精确前缀剪枝不改变结果**：剪枝分支里 `pre` 大于 incumbent 的同长前缀，
+`keyLt_of_take_lt_of_length_le` 给出 incumbent 严格小于子树全部叶子。 -/
+theorem searchBestPrunedExact_eq_mergeBest {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (pre : List Int) (s : σ) (best : Option (List Int × σ)) :
+    searchBestPrunedExact step finish n pre s best =
+      mergeBest best (searchBestPre step finish n pre s) := by
+  induction n generalizing pre s best with
+  | zero => rfl
+  | succ n ih =>
+      simp only [searchBestPrunedExact]
+      by_cases hprune : (match best with
+          | some b => prefixPruneExact pre b.1
+          | none => false) = true
+      · rw [ite_eq_left hprune]
+        have hsome : ∃ b, best = some b := by
+          cases best with
+          | none => simp at hprune
+          | some b => exact ⟨b, rfl⟩
+        obtain ⟨b, rfl⟩ := hsome
+        obtain ⟨hb, hlen⟩ := prefixPruneExact_eq_true_iff.mp hprune
+        simp only [searchBestPre]
+        let L := (step s).filterMap (fun c =>
+          searchBestPre step finish n (pre ++ c.1) c.2)
+        change some b = mergeBest (some b) (foldBest L)
+        have hall : ∀ r ∈ L, KeyLt b.1 r.1 := by
+          intro r hr
+          rcases List.mem_filterMap.mp hr with ⟨c, _hc, hcdef⟩
+          have hpre := searchBestPre_eq_map_prefix step finish n (pre ++ c.1) c.2
+          rw [hpre] at hcdef
+          cases hchild : searchBest step finish n c.2 with
+          | none => simp [hchild] at hcdef
+          | some x =>
+              simp [hchild] at hcdef
+              subst hcdef
+              exact keyLt_of_take_lt_of_length_le hlen hb
+        cases hfold : foldBest L with
+        | none => simp [mergeBest]
+        | some q =>
+            have hqlt : KeyLt b.1 q.1 := foldBest_key_gt_of_all_gt hall q hfold
+            have hfalse : keyLtBool q.1 b.1 = false := by
+              cases h : keyLtBool q.1 b.1
+              · rfl
+              · exact absurd ((keyLtBool_eq_true_iff _ _).mp h) (KeyLt.asymm hqlt)
+            simp [mergeBest, hfalse]
+      · rw [ite_eq_right hprune]
+        simp only [searchBestPre, ih, foldl_mergeBest_eq_mergeBest_foldBest]
+
+/-- **精确剪枝版搜索 = `searchBest`**：从空 incumbent、空前缀出发，返回的键与
+状态完全一致。 -/
+theorem searchBestPrunedExact_nil_eq_searchBest {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (s : σ) :
+    searchBestPrunedExact step finish n [] s none = searchBest step finish n s := by
+  rw [searchBestPrunedExact_eq_mergeBest, searchBestPre_nil]
+  cases searchBest step finish n s <;> simp [mergeBest]
+
+/-- **带 `stats.pruned` 计数的精确前缀剪枝 DFS**：第二分量只在该子树真正执行
+前缀早退时累加，对应 Rust `stats.pruned += 1`。 -/
+def searchBestPrunedExactCount {σ : Type} (step : σ → List (List Int × σ))
+    (finish : σ → List Int) :
+    Nat → List Int → σ → Option (List Int × σ) → Option (List Int × σ) × Nat
+  | 0, pre, s, best => (mergeBest best (some (pre ++ finish s, s)), 0)
+  | n + 1, pre, s, best =>
+      if (match best with | some b => prefixPruneExact pre b.1 | none => false) then (best, 1)
+      else (step s).foldl (fun acc c =>
+        let r := searchBestPrunedExactCount step finish n (pre ++ c.1) c.2 acc.1
+        (r.1, acc.2 + r.2)) (best, 0)
+
+/-- 左折只取第一分量时，与把每步第一分量直接折叠一致。 -/
+theorem foldl_pair_fst_eq {α β : Type} (cs : List β) (f : β → α → α × Nat)
+    (init : α) (k : Nat) :
+    (cs.foldl (fun (acc : α × Nat) c =>
+      let r := f c acc.1
+      (r.1, acc.2 + r.2)) (init, k)).1
+      = cs.foldl (fun acc c => (f c acc).1) init := by
+  induction cs generalizing init k with
+  | nil => rfl
+  | cons c cs ih =>
+      simp only [List.foldl_cons]
+      exact ih (f c init).1 (k + (f c init).2)
+
+/-- 计数版的第一分量就是不带计数的精确剪枝搜索结果；`stats.pruned` 只是旁路
+累加，不改变选中键与状态。 -/
+theorem searchBestPrunedExactCount_fst_eq {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (pre : List Int) (s : σ) (best : Option (List Int × σ)) :
+    (searchBestPrunedExactCount step finish n pre s best).1 =
+      searchBestPrunedExact step finish n pre s best := by
+  induction n generalizing pre s best with
+  | zero => rfl
+  | succ n ih =>
+      simp only [searchBestPrunedExactCount, searchBestPrunedExact]
+      by_cases hprune : (match best with
+          | some b => prefixPruneExact pre b.1
+          | none => false) = true
+      · simp [hprune]
+      · simp [hprune]
+        have hfold := foldl_pair_fst_eq (step s)
+          (fun c acc => searchBestPrunedExactCount step finish n (pre ++ c.1) c.2 acc) best 0
+        rw [hfold]
+        simp only [ih]
+
+/-- 计数版从空 incumbent、空前缀出发，第一分量等于 `searchBest`。 -/
+theorem searchBestPrunedExactCount_nil_fst_eq_searchBest {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (s : σ) :
+    (searchBestPrunedExactCount step finish n [] s none).1 =
+      searchBest step finish n s := by
+  rw [searchBestPrunedExactCount_fst_eq, searchBestPrunedExact_nil_eq_searchBest]
+
 end PrunedSearch
 end GaugeSearch
 end WSP
