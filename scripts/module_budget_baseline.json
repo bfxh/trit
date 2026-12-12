@@ -3943,6 +3943,10 @@
       "lines": 63
     },
     {
+      "file": "crates/trit-immune/src/server/conn/guard.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-immune/src/server/http.rs",
       "lines": 51
     },
