@@ -2041,11 +2041,35 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `layerBranches_statePaths_min_eq` ★：过滤状态路径的最小整键等于全状态路径的
   最小整键。
 
-边界：叶子状态目前只是 `layerBranches` 的**剩余后缀**，不是完整层栈；要得到
-“选中网”，还需要 zipper/前缀累积模型，把已完成的 `candidateLayer` 按顺序存进
-前缀，最终得到 `pre ++ [out]`。本模块只负责“带出状态 + argmin 选择 + 最小键
-证书”，不声称已经恢复完整 `Net`。主定理公理面为 `[propext, Quot.sound]`，
+边界：叶子状态目前只是 `layerBranches` 的**剩余后缀**，不是完整层栈；完整
+`Net` 恢复由下一节 `WSPCanonicalNetZipper` 的前缀累积模型补上。本模块只负责
+“带出状态 + argmin 选择 + 最小键证书”。主定理公理面为 `[propext, Quot.sound]`，
 `chooseMinState?_key` / `_mem` 只带 `[propext]`，均无 `Classical.choice`。
+
+### 6.5.30 完整网 zipper 与选中网最小键：`WSPCanonicalNetZipper`（2026-12-12）
+
+§6.5.29 的叶子状态仍是剩余后缀。§6.5.30 改成携带前缀的 zipper 状态
+`(pre, cur)`：`pre` 是已经落定的 `candidateLayer`，`cur` 是尚未处理的层；
+每步把候选层追加到 `pre`，用 `candidateNextLayer` 改写下一层，并丢掉当前层。
+叶子整网就是 `pre ++ cur`，键用 Rust 同款 `netKey`。
+
+关键定理：
+
+- `layerZipperStep` / `layerZipperFinish`：逐字对应 Rust `search` 的候选层
+  选择与叶子 `net_key`；
+- `zipper_child_cur_length` / `zipper_statePaths_cur_length`：每步 `cur` 少一层，
+  走 `n` 步后 `cur.length + n = L.length`；
+- `zipper_statePaths_pre_length`：`pre` 恰好累积 `n` 层；
+- `zipper_statePaths_fullKey` ★：`netKey pre ++ concatKeys path =
+  netKey (pre ++ cur)`；根状态 `pre = []` 时，路径键就是最终整网键；
+- `zipper_chooseMin_fullKey` / `zipper_chooseMin_fullNet` ★：`chooseMinState?`
+  选中的状态给出完整整网 `pre ++ cur`，其长度等于输入层数，`cur` 恰剩一层，
+  且整网 `netKey` 等于全部 zipper 路径的最小键。
+
+公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：`chooseMinState?`
+在并列最小键时保留最后一个，Rust `search` 用严格 `<` 保留第一个；当前证明的是
+“一张完整的最小网”，若要逐位复刻 Rust 在并列时的具体选中网，还需 first-min
+tie-breaking。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

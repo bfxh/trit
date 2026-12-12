@@ -46,6 +46,7 @@ import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPCanonicalStatePath
+import TritFormal.WSPCanonicalNetZipper
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
@@ -365,8 +366,19 @@ Rust 侧锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`�
 `chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，
 `_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
 路径的最小整键接到全状态路径。边界：叶子状态仍是 `layerBranches` 的剩余后缀，
-完整 `Net` 恢复还需 zipper/前缀累积模型；主定理公理面为
+完整 `Net` 恢复由 `WSPCanonicalNetZipper` 的前缀累积模型补上；主定理公理面为
 `[propext, Quot.sound]`，`chooseMinState?_key` / `_mem` 只带 `[propext]`。
+
+`TritFormal.WSPCanonicalNetZipper` 把搜索状态改成 `(pre, cur)`：每步把候选层追加
+到 `pre`、改写并丢掉 `cur` 的当前层，叶子整网就是 `pre ++ cur`。
+`layerZipperStep` / `layerZipperFinish` 逐字对应 Rust `search` 的候选层与
+`netKey` 叶子；`zipper_statePaths_fullKey` 证路径键恰好等于最终整网键，
+`zipper_statePaths_pre_length` / `_cur_length` 证 `pre` 累积 `n` 层、`cur` 剩
+`L.length - n` 层。`zipper_chooseMin_fullKey` / `zipper_chooseMin_fullNet` 给出：
+选中状态的整网长度等于输入层数，且其 `netKey` 等于全部 zipper 路径的最小键。
+公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。边界：`chooseMinState?`
+并列最小键保留最后一个，Rust `search` 用严格 `<` 保留第一个；当前结论是
+“一张完整的最小网”，逐位复刻并列时的具体选中网仍需 first-min tie-breaking。
 
 `TritFormal.WSPGaugeRule` 再把候选层接到结构规则：`Layer.applySwaps` 依次做
 `swap-adjacent-row` 的整行换位，`applySwaps_eq_signedLayer_false` 证

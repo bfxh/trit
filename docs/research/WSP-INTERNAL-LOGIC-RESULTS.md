@@ -1349,9 +1349,20 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，
 `_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
 路径的最小整键接到全状态路径。边界：叶子状态仍是 `layerBranches` 的剩余后缀，
-尚未累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型。主定理公理面为
+完整网恢复由 `WSPCanonicalNetZipper` 补上。主定理公理面为
 `[propext, Quot.sound]`，`chooseMinState?_key` / `_mem` 只带 `[propext]`，均无
 `Classical.choice`。
+`WSPCanonicalNetZipper` 把状态改成 `(pre, cur)`：每步把候选层追加到 `pre`、
+用 `candidateNextLayer` 改写并丢掉 `cur` 的当前层，叶子整网为 `pre ++ cur`，
+键用 Rust 同款 `netKey`。`layerZipperStep` / `layerZipperFinish` 逐字对应
+Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
+`zipper_statePaths_pre_length` / `_cur_length` 证 `pre` 累积 `n` 层、
+`cur` 剩 `L.length - n` 层；`zipper_chooseMin_fullKey` /
+`zipper_chooseMin_fullNet` 给出选中状态是一张长度等于输入层数、`netKey`
+等于全部 zipper 路径最小键的完整网。公理面为 `[propext, Quot.sound]`，
+无 `Classical.choice`。边界：`chooseMinState?` 并列最小键保留最后一个，Rust
+`search` 用严格 `<` 保留第一个；当前是“一张完整的最小网”，逐位复刻并列时
+的具体选中网仍需 first-min tie-breaking。
 仍未证候选层两两不同，也未证 Rust `canonicalize` 的端到端 refinement；
 `layerKey` 的 f32 尾部结构已由 `WSPGaugeFullKey` 抽成显式后缀，实际位模式转换
 仍不在模型内。

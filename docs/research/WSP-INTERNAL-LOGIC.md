@@ -1047,8 +1047,18 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   状态路径投影回原键路径；`chooseMinState?` 按 `concatKeys` 选最小状态（相等保留
   最后一个），`chooseMinState?_key` 证整键等于 `keyMin?`，`_mem` 证状态来自原表，
   `_key_isLowerBound` 证无更小整键；`layerBranches_statePaths_min_eq` 把过滤状态
-  路径的最小整键接到全状态路径。边界：叶子状态仍是剩余后缀，完整 `Net` 恢复还需
-  zipper/前缀累积模型。
+  路径的最小整键接到全状态路径。边界：叶子状态仍是剩余后缀，完整 `Net` 恢复由
+  `WSPCanonicalNetZipper` 的前缀累积模型补上。
+  `WSPCanonicalNetZipper` 把状态改成 `(pre, cur)`：每步把候选层追加到 `pre`、
+  用 `candidateNextLayer` 改写并丢掉 `cur` 的当前层，叶子整网为 `pre ++ cur`，
+  键用 Rust 同款 `netKey`。`layerZipperStep` / `layerZipperFinish` 逐字对应
+  Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
+  `zipper_statePaths_pre_length` / `_cur_length` 证 `pre` 累积 `n` 层、
+  `cur` 剩 `L.length - n` 层；`zipper_chooseMin_fullKey` /
+  `zipper_chooseMin_fullNet` 给出选中状态是一张长度等于输入层数、`netKey`
+  等于全部 zipper 路径最小键的完整网。公理面为 `[propext, Quot.sound]`，
+  无 `Classical.choice`。边界：`chooseMinState?` 并列时保留最后一个，Rust
+  `search` 严格 `<` 保留第一个；逐位复刻并列选中网还需 first-min tie-breaking。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
