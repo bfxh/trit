@@ -2069,6 +2069,8 @@
     "crates/trit-tensor/src/rat.rs::impl::Rat": 7,
     "crates/trit-tensor/src/rat.rs::type::Rat": 0,
     "crates/trit-tensor/src/rat.rs::type::RatError": 0,
+    "crates/trit-tensor/src/scan.rs::impl::Row": 0,
+    "crates/trit-tensor/src/scan.rs::type::Row": 0,
     "crates/trit-tensor/src/scheme.rs::impl::Scheme": 5,
     "crates/trit-tensor/src/scheme.rs::impl::TensorError": 0,
     "crates/trit-tensor/src/scheme.rs::type::Scheme": 4,
