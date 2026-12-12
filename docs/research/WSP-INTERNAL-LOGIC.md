@@ -1181,17 +1181,19 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   证键投影，`dedupStatePathsFrom_subset_stateLayerPaths` 证仍是过滤状态路径，
   `keyMin?_dedupStatePaths_eq_stateLayerPaths` 证最小键不变，
   `chooseFirstMinState?_dedupStatePaths_state_eq` ★ 在 `fullKey` 把路径键与最终状态
-  对齐并单射时证 first-min **具体状态**相同；zipper 实例取
-  `fullKey s = netKey (s.1++s.2)`。另加 sibling-local 接口
+  对齐并单射时证 first-min **具体状态**相同。另加 sibling-local 接口
   `exists_dedupPath_value_eq_local` / `keyMin?_dedupPaths_eq_layerPaths_local`，
   把同余前提缩到同一节点的两个分支，避免要求 `netKey` 在不同 `pre / cur` 切分间
-  全局单射。边界：保守版 `best < pre` 可能比 Rust 多剪；
-  精确版在键长不短于前缀的形状不变量下与 Rust 的 `prefix > best_key[..prefix.len()]`
-  一致。`stats.nodes` / `stats.scanned` 已进统计结构；`searchCostTree` 已提供未剪枝
-  树的逐节点早退，但精确前缀剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进
-  预算模型；`seen` 去重的键层与通用状态层结论已闭合，zipper 的 `ZipperInv` 版接线
-  仍是下一步。递归分支组合、具体状态、真实 `normalizeNet` 后的 first-min 选网与前缀
-  剪枝已在键与状态两层闭合。
+  全局单射；`_inv` 版本把它穿过可达不变量。zipper 实例由
+  `zipper_sibling_fullKey_inj`（兄弟共享 `pre`，整网键相等 ⇒ 子状态相等）接上，
+  `chooseFirstMinState?_dedupStatePaths_zipper_state_eq` 证去重与过滤 first-min
+  状态相同，`searchBest_state_eq_dedupStatePaths_zipper` 再把 `searchBest` 的
+  具体状态接到 `seen` 去重后的 first-min 状态。边界：保守版 `best < pre` 可能比
+  Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
+  `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
+  结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退
+  仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重已在键与具体状态两层
+  闭合。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
