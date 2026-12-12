@@ -58,6 +58,7 @@ members = [
     "crates/trit-wspace",
     "crates/trit-splat",
     "crates/trit-embedded",
+    "crates/trit-tensor",
 ]
 
 [workspace.package]
