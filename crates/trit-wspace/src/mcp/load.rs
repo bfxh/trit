@@ -4,7 +4,7 @@ use serde_json::Value;
 
 mod fsread;
 use fsread::{confined, read_text};
-pub(crate) use fsread::{refuse_wide_default_root, set_root};
+pub(crate) use fsread::{is_wide_root, refuse_wide_default_root, set_root};
 
 pub(super) fn read_log(raw: &str) -> Result<String, String> {
     if raw.trim().is_empty() {

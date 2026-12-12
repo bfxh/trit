@@ -8627,6 +8627,14 @@
       "lines": 23
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/config.rs",
+      "lines": 120
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/mod.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_repair.rs",
       "lines": 64
     },

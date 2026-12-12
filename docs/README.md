@@ -84,6 +84,7 @@
 | [WSP-LIMITS.md](research/WSP-LIMITS.md) | `trit-wspace` 未证栏汇总（每条给来源与补证所需） |
 | [MCP-HARDENING.md](research/MCP-HARDENING.md) | MCP 工具面硬化：验证分层、结构化错误、引用缓存、指标、并发与边界 |
 | [MCP-PERF.md](research/MCP-PERF.md) | MCP 性能读数：单次评估、引用复用、顺序 vs 并发 stdio |
+| [MCP-CLIENT.md](research/MCP-CLIENT.md) | MCP 接入：客户端配置、`--print-config`、真实进程 stdio 冒烟十项 |
 | [WSP-E2E-REAL-ACT.md](research/WSP-E2E-REAL-ACT.md) | 真实激活校准：MiniLM 第 0 层三段的随机 vs 真实输入对照 |
 | [WSP-BERT6-RESULTS.md](research/WSP-BERT6-RESULTS.md) | MiniLM 完整 6 层：f32 对照与三值线性权重（随机输入方向翻转） |
 | [WSP-ALT.md](research/WSP-ALT.md) | MXQ 之外的替代路线：BIAS/SCALE 负结果、BUDGET 同字节结果、ROTATE 与排序 |
