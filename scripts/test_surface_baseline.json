@@ -49,7 +49,7 @@
   "crate/trit-schedule": 61,
   "crate/trit-simd": 7,
   "crate/trit-splat": 91,
-  "crate/trit-tensor": 18,
+  "crate/trit-tensor": 21,
   "crate/trit-texture": 149,
   "crate/trit-train": 40,
   "crate/trit-unsafe": 19,
