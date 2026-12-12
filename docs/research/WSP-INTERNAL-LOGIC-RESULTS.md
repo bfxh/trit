@@ -1007,9 +1007,13 @@ Rust `min_layer_key` 的剪枝；`keptByMinKey` 按层键等于最小值收集�
 `fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前缀就是
 `layerKey l`，`fullLayerKey_lt_of_layerKey_lt` 证前缀严格更小时尾部任意，
 `fullLayerKey_lt_iff` 给出“前缀更小，或前缀相等且尾部更小”的完整分解，
-`fullLayerKey_eq_iff` 给出相等分解。f32 尾部只在三值前缀完全相等的平局里参与，
-实际位模式取值由 Rust 测试 `layer_key_splits_into_trit_prefix_and_f32_tail`
-锚定。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+`fullLayerKey_eq_iff` 给出相等分解。`LayerKeyTail.toKey_inj` 在三段长度对齐时把
+`toKey` 拆回 `scaleBits` / `biasF32Bits` / `resid`；`fullLayerKey_inj_with_tail`
+进一步证明：形状合法、`scaleBits` 正好编码 `s`、`bias_f32` 位数相同时，完整层键
+相等可同时恢复整层与尾部，`bias_f32` 与残差因此是层键里可判别的字段。f32 尾部
+只在三值前缀完全相等的平局里参与，实际位模式取值由 Rust 测试
+`layer_key_splits_into_trit_prefix_and_f32_tail` 锚定。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
 
 `WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：`FullKeyMinWithTail`
 用 `fullLayerKey` 定义完整键层内最小元；`candidateLayer_key_length_eq` 证同层

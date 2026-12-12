@@ -24,6 +24,7 @@ Rust `layer_key` 不是只拼三值权重与三值偏置：在 `rows` / `cols`�
 -/
 
 import TritFormal.WSPCanonicalKey
+import TritFormal.WSPCanonicalNetKey
 
 set_option autoImplicit false
 
@@ -32,6 +33,7 @@ namespace WSP
 namespace GaugeFullKey
 
 open CanonicalKey
+open TritFormal.WSP.GaugeSearch.StateSearch
 
 /-- `layer_key` 的定长尾部：`scales` 位模式、`bias_f32` 位模式、`resid`。 -/
 structure LayerKeyTail where
@@ -129,6 +131,70 @@ theorem fullLayerKey_eq_iff {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
   · intro h
     rcases h with ⟨hbase, htail⟩
     simp [fullLayerKey, hbase, htail]
+
+/-- 尾部三段（scale 位模式、`bias_f32` 位模式、`resid`）长度对齐时，`toKey` 单射。 -/
+theorem LayerKeyTail.toKey_inj {t1 t2 : LayerKeyTail}
+    (hs : t1.scaleBits.length = t2.scaleBits.length)
+    (hb : t1.biasF32Bits.length = t2.biasF32Bits.length)
+    (h : t1.toKey = t2.toKey) : t1 = t2 := by
+  unfold LayerKeyTail.toKey at h
+  rw [List.append_assoc, List.append_assoc] at h
+  obtain ⟨_hsEq, hrest⟩ := List.append_inj h hs
+  obtain ⟨_hbEq, hres⟩ := List.append_inj hrest hb
+  have hr : t1.resid = t2.resid := by simpa using hres
+  cases t1
+  cases t2
+  simp_all
+
+/-- **完整层键单射（含 f32 偏置与残差尾部）**：形状合法、尾部 `scaleBits` 正好是
+    `s` 的 `scaleKeys` 编码、且 `bias_f32` 位数相同时，完整层键相等可同时恢复
+    整层与尾部。这样 `LayerKeyTail` 不只是外部注释，而是层键里可判别的字段。 -/
+theorem fullLayerKey_inj_with_tail {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
+    (h1 : LayerShaped l1) (h2 : LayerShaped l2)
+    (hs1 : t1.scaleBits = scaleKeys l1.s)
+    (hs2 : t2.scaleBits = scaleKeys l2.s)
+    (hb : t1.biasF32Bits.length = t2.biasF32Bits.length)
+    (h : fullLayerKey l1 t1 = fullLayerKey l2 t2) :
+    l1 = l2 ∧ t1 = t2 := by
+  simp only [fullLayerKey, layerKey, List.cons_append, List.cons.injEq] at h
+  obtain ⟨hrowsI, hcolsI, hbody⟩ := h
+  have hrows : l1.rows = l2.rows := by omega
+  have hcols : l1.cols = l2.cols := by omega
+  have hbodylen1 : (weightKey l1.w ++ List.map Trit.toInt l1.b).length =
+      l1.rows * l1.cols + l1.rows := by
+    rw [List.length_append, weightKey_length,
+      sum_map_length_eq_length_mul l1.w l1.cols h1.2.2.1, h1.1,
+      List.length_map, h1.2.1]
+  have hbodylen2 : (weightKey l2.w ++ List.map Trit.toInt l2.b).length =
+      l2.rows * l2.cols + l2.rows := by
+    rw [List.length_append, weightKey_length,
+      sum_map_length_eq_length_mul l2.w l2.cols h2.2.2.1, h2.1,
+      List.length_map, h2.2.1]
+  have hbodylen : (weightKey l1.w ++ List.map Trit.toInt l1.b).length =
+      (weightKey l2.w ++ List.map Trit.toInt l2.b).length := by
+    rw [hbodylen1, hbodylen2, hrows, hcols]
+  obtain ⟨hbodyEq, htail⟩ := List.append_inj hbody hbodylen
+  have hkey : layerKey l1 = layerKey l2 := by
+    simp [layerKey, hrows, hcols, hbodyEq]
+  have hshape := layerKey_inj_of_shaped h1 h2 hkey
+  obtain ⟨_hr, _hc, _hw, _hbias⟩ := hshape
+  have hslen : t1.scaleBits.length = t2.scaleBits.length := by
+    rw [hs1, hs2, scaleKeys_length, scaleKeys_length,
+      h1.2.2.2, h2.2.2.2, hrows]
+  have htail' : t1.scaleBits ++ (t1.biasF32Bits ++ [t1.resid]) =
+      t2.scaleBits ++ (t2.biasF32Bits ++ [t2.resid]) := by
+    simpa [LayerKeyTail.toKey, List.append_assoc] using htail
+  have hsEq : t1.scaleBits = t2.scaleBits := (List.append_inj htail' hslen).1
+  have htailEq : t1 = t2 := LayerKeyTail.toKey_inj hslen hb htail
+  have hsv : l1.s = l2.s := by
+    apply scaleKeys_inj
+    rw [← hs1, ← hs2]
+    exact hsEq
+  have hl : l1 = l2 := by
+    cases l1
+    cases l2
+    simp_all
+  exact ⟨hl, htailEq⟩
 
 end GaugeFullKey
 end WSP

@@ -706,9 +706,13 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `fullLayerKey l t = layerKey l ++ t.toKey`。`fullLayerKey_prefix` 证前
   `(layerKey l).length` 位就是三值前缀；`fullLayerKey_lt_of_layerKey_lt` 证前缀
   严格更小时拼任意尾部仍更小；`fullLayerKey_lt_iff` 给出完整判别：前缀更小，或
-  前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。f32 尾部只在三值前缀
-  完全相等的平局里参与，实际位模式取值由 Rust 测试锚定。主定理为
-  `[propext, Quot.sound]`，无 `Classical.choice`。
+  前缀相等且尾部更小；`fullLayerKey_eq_iff` 给出相等分解。`LayerKeyTail.toKey_inj`
+  在三段长度对齐时把 `toKey` 拆回 `scaleBits` / `biasF32Bits` / `resid`；
+  `fullLayerKey_inj_with_tail` 进一步证明：形状合法、`scaleBits` 正好编码 `s`、
+  `bias_f32` 位数相同时，完整层键相等可同时恢复整层与尾部，因此 `bias_f32` 与
+  残差是层键里可判别的字段，不只是外部注释。f32 尾部只在三值前缀完全相等的平局里
+  参与，实际位模式取值由 Rust 测试锚定。主定理为 `[propext, Quot.sound]`，无
+  `Classical.choice`。
 
   `WSPGaugeFullKeyScan` 把完整键接回 `choicesAtMinLayerKey`：`FullKeyMinWithTail`
   用 `fullLayerKey` 定义完整键层内最小元；`candidateLayer_key_length_eq` 证同层
