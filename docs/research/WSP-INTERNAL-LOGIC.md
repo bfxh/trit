@@ -1203,9 +1203,12 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `searchBestFuel_none_of_node_exhausted` / `searchBestFuel_succ_none_of_scan_exhausted`
   / `searchBestBounded_none_of_nodes_zero` 覆盖。`seen` 去重已在键与具体状态两层闭合，
   但尚未与 fuel 递归合成单一解释器；`filtered/deduped/bounded` 计数仍未进同一 `SearchStats`。
-  另一个明确缺口是扫描成本：`searchBestFuel` 按 `step s` 的 kept 候选数计，Rust `search`
-  按 `layer_all`（全部候选）计，因此当前扫描预算是 Rust 的下界，`layer_all` 成本模型
-  仍需接进同一递归。
+  需要说明模型边界：`searchBestFuel` 走的是**未做层内过滤/去重的原始候选树**，`step s`
+  就是全部候选，因此扫描扣费 `(step s).length` 与 Rust 非剪枝节点的 `layer_all` 一致，
+  并不少算。过滤/去重后的精确扫描成本与逐节点预算由 `keyCostTree` + `BudgetPair.walk`
+  建模（`walk_keyCostTree_contract` / `none_iff` / `min`）。真正缺的是把 incumbent
+  前缀剪枝与过滤/去重合成同一个解释器，需要一个同时带 `all`（计扫描）与 `kept`
+  （递归子节点）的两列表递归。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
