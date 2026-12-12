@@ -71,15 +71,7 @@ impl Scheme {
     /// 构造并检查形状。
     pub fn new(m: usize, n: usize, k: usize, terms: Vec<Term>) -> Result<Self, TensorError> {
         check_dimensions(m, n, k)?;
-        if terms.is_empty() {
-            return Err(TensorError::Shape("terms 不能为空".to_owned()));
-        }
-        if terms.len() > MAX_TERMS {
-            return Err(TensorError::TooLarge(format!(
-                "项数 {} 超过上限 {MAX_TERMS}",
-                terms.len()
-            )));
-        }
+        check_term_count(terms.len())?;
         for (index, term) in terms.iter().enumerate() {
             if term.u.len() != m * n {
                 return Err(TensorError::Shape(format!(
@@ -112,10 +104,12 @@ impl Scheme {
         let m = dimension(&root, "m")?;
         let n = dimension(&root, "n")?;
         let k = dimension(&root, "k")?;
+        check_dimensions(m, n, k)?;
         let items = root
             .get("terms")
             .and_then(Value::as_array)
             .ok_or_else(|| TensorError::Shape("缺少 terms 数组".to_owned()))?;
+        check_term_count(items.len())?;
         let mut terms = Vec::with_capacity(items.len());
         for (index, item) in items.iter().enumerate() {
             let u = coefficients(item, "u", m * n, index)?;
@@ -212,13 +206,25 @@ fn block_product(
     Ok(out)
 }
 
-fn check_dimensions(m: usize, n: usize, k: usize) -> Result<(), TensorError> {
+pub(crate) fn check_dimensions(m: usize, n: usize, k: usize) -> Result<(), TensorError> {
     for (name, value) in [("m", m), ("n", n), ("k", k)] {
         if value == 0 || value > MAX_DIMENSION {
             return Err(TensorError::Shape(format!(
                 "{name} = {value}，要求 1..={MAX_DIMENSION}"
             )));
         }
+    }
+    Ok(())
+}
+
+pub(crate) fn check_term_count(count: usize) -> Result<(), TensorError> {
+    if count == 0 {
+        return Err(TensorError::Shape("terms 不能为空".to_owned()));
+    }
+    if count > MAX_TERMS {
+        return Err(TensorError::TooLarge(format!(
+            "项数 {count} 超过上限 {MAX_TERMS}"
+        )));
     }
     Ok(())
 }
@@ -265,45 +271,5 @@ fn coefficients(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const STRASSEN: &str = include_str!("../schemes/strassen_2x2x2.json");
-    const NAIVE: &str = include_str!("../schemes/naive_2x2x2.json");
-
-    #[test]
-    fn parses_samples() {
-        let strassen = Scheme::from_json(STRASSEN).expect("样例合法");
-        assert_eq!((strassen.m, strassen.n, strassen.k), (2, 2, 2));
-        assert_eq!(strassen.rank(), 7);
-        let naive = Scheme::from_json(NAIVE).expect("样例合法");
-        assert_eq!(naive.rank(), 8);
-    }
-
-    #[test]
-    fn rejects_bad_shapes_and_floats() {
-        let bad_len = r#"{"m":2,"n":2,"k":2,"terms":[{"u":[1],"v":[1,0,0,0],"w":[1,0,0,0]}]}"#;
-        assert!(matches!(
-            Scheme::from_json(bad_len),
-            Err(TensorError::Shape(_))
-        ));
-        let float = r#"{"m":1,"n":1,"k":1,"terms":[{"u":[0.5],"v":[1],"w":[1]}]}"#;
-        assert!(matches!(
-            Scheme::from_json(float),
-            Err(TensorError::Coefficient(_))
-        ));
-        let empty = r#"{"m":1,"n":1,"k":1,"terms":[]}"#;
-        assert!(matches!(
-            Scheme::from_json(empty),
-            Err(TensorError::Shape(_))
-        ));
-    }
-
-    #[test]
-    fn kron_doubles_the_size() {
-        let strassen = Scheme::from_json(STRASSEN).expect("样例合法");
-        let square = strassen.kron(&strassen).expect("复合合法");
-        assert_eq!((square.m, square.n, square.k), (4, 4, 4));
-        assert_eq!(square.rank(), 49);
-    }
-}
+#[path = "scheme_tests.rs"]
+mod tests;

@@ -7496,7 +7496,11 @@
     },
     {
       "file": "crates/trit-tensor/src/catalog.rs",
-      "lines": 243
+      "lines": 174
+    },
+    {
+      "file": "crates/trit-tensor/src/catalog_tests.rs",
+      "lines": 81
     },
     {
       "file": "crates/trit-tensor/src/lib.rs",
@@ -7508,15 +7512,31 @@
     },
     {
       "file": "crates/trit-tensor/src/rat.rs",
-      "lines": 178
+      "lines": 138
+    },
+    {
+      "file": "crates/trit-tensor/src/rat_tests.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-tensor/src/scheme.rs",
-      "lines": 309
+      "lines": 275
+    },
+    {
+      "file": "crates/trit-tensor/src/scheme_tests.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-tensor/src/verify.rs",
-      "lines": 301
+      "lines": 273
+    },
+    {
+      "file": "crates/trit-tensor/src/verify_brent.rs",
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-tensor/src/verify_tests.rs",
+      "lines": 87
     },
     {
       "file": "crates/trit-tensor/tests/coefficients.rs",

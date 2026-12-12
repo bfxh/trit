@@ -141,10 +141,7 @@ fn report(cert: &Certificate, json: bool) {
     } else {
         println!("{}", headline(cert));
         if let Some(bad) = &cert.first_bad {
-            println!(
-                "  坏点：(i={}, j={}, l={}) 得 {}，应为 1",
-                bad.i, bad.j, bad.l, bad.got
-            );
+            println!("  坏点：{}", trit_tensor::verify::describe_bad(bad));
         }
     }
 }

@@ -14,6 +14,9 @@ pub enum RatError {
     /// 字面量不是整数，也不是 `a/b`。
     #[error("系数必须写成整数或 \"a/b\"")]
     Syntax,
+    /// 约分或规整符号后超出 `i128` 范围。
+    #[error("有理数超出 i128 表示范围")]
+    Overflow,
 }
 
 /// 约分后的有理数，分母恒为正。
@@ -29,14 +32,29 @@ impl Rat {
     /// 1。
     pub const ONE: Self = Self { num: 1, den: 1 };
 
-    /// 构造并约分；分母为 0 报错。
+    /// 构造并约分；分母为 0 或规整符号溢出时报错。
     pub fn new(num: i128, den: i128) -> Result<Self, RatError> {
         if den == 0 {
             return Err(RatError::ZeroDenominator);
         }
-        let mut value = Self { num, den };
-        value.reduce();
-        Ok(value)
+        if num == 0 {
+            return Ok(Self::ZERO);
+        }
+        let neg = (num < 0) ^ (den < 0);
+        let divisor = gcd(num.unsigned_abs(), den.unsigned_abs());
+        let n_abs = num.unsigned_abs() / divisor;
+        let d_abs = den.unsigned_abs() / divisor;
+        let den = i128::try_from(d_abs).map_err(|_| RatError::Overflow)?;
+        let num = if neg {
+            if n_abs == (i128::MAX as u128) + 1 {
+                i128::MIN
+            } else {
+                -i128::try_from(n_abs).map_err(|_| RatError::Overflow)?
+            }
+        } else {
+            i128::try_from(n_abs).map_err(|_| RatError::Overflow)?
+        };
+        Ok(Self { num, den })
     }
 
     /// 解析 `"3"`、`"-2"`、`"1/3"` 这类字面量；不接受小数。
@@ -93,20 +111,6 @@ impl Rat {
         let biggest = num.max(den).max(1);
         u128::BITS - biggest.leading_zeros()
     }
-
-    fn reduce(&mut self) {
-        if self.num == 0 {
-            self.den = 1;
-            return;
-        }
-        let divisor = gcd(self.num.unsigned_abs(), self.den.unsigned_abs()) as i128;
-        self.num /= divisor;
-        self.den /= divisor;
-        if self.den < 0 {
-            self.num = -self.num;
-            self.den = -self.den;
-        }
-    }
 }
 
 impl std::fmt::Display for Rat {
@@ -130,49 +134,5 @@ fn gcd(left: u128, right: u128) -> u128 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_and_reduces() {
-        assert_eq!(
-            Rat::parse("3/6").expect("合法"),
-            Rat::new(1, 2).expect("合法")
-        );
-        assert_eq!(
-            Rat::parse("-4").expect("合法"),
-            Rat::new(-4, 1).expect("合法")
-        );
-        assert_eq!(Rat::parse("0/7").expect("合法"), Rat::ZERO);
-        assert_eq!(Rat::parse("1.5"), Err(RatError::Syntax));
-        assert_eq!(Rat::parse("1/0"), Err(RatError::ZeroDenominator));
-    }
-
-    #[test]
-    fn adds_and_multiplies() {
-        let half = Rat::new(1, 2).expect("合法");
-        let third = Rat::new(1, 3).expect("合法");
-        assert_eq!(
-            half.checked_add(third).expect("不溢出"),
-            Rat::new(5, 6).expect("合法")
-        );
-        assert_eq!(
-            half.checked_mul(third).expect("不溢出"),
-            Rat::new(1, 6).expect("合法")
-        );
-        assert!(half.checked_add(third).expect("不溢出").to_string() == "5/6");
-    }
-
-    #[test]
-    fn reports_overflow_instead_of_wrapping() {
-        let big = Rat::new(i128::MAX, 1).expect("合法");
-        assert!(big.checked_add(Rat::ONE).is_none());
-        assert!(big.checked_mul(big).is_none());
-    }
-
-    #[test]
-    fn counts_bits() {
-        assert_eq!(Rat::ONE.bits(), 1);
-        assert_eq!(Rat::new(-3, 4).expect("合法").bits(), 3);
-    }
-}
+#[path = "rat_tests.rs"]
+mod tests;

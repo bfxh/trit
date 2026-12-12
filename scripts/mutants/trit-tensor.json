@@ -26,7 +26,7 @@
  {
   "name": "tensor: 有理数不约分",
   "file": "crates/trit-tensor/src/rat.rs",
-  "old": "        let divisor = gcd(self.num.unsigned_abs(), self.den.unsigned_abs()) as i128;",
+  "old": "        let divisor = gcd(num.unsigned_abs(), den.unsigned_abs());",
   "new": "        let divisor = 1;",
   "pkg": "trit-tensor",
   "filter": "parses_and_reduces"
@@ -42,9 +42,17 @@
  {
   "name": "tensor: 放行空方案",
   "file": "crates/trit-tensor/src/scheme.rs",
-  "old": "        if terms.is_empty() {",
-  "new": "        if false {",
+  "old": "    if count == 0 {",
+  "new": "    if false {",
   "pkg": "trit-tensor",
   "filter": "rejects_bad_shapes_and_floats"
+ },
+ {
+  "name": "tensor: 跳过非对角 Brent 交叉项检查",
+  "file": "crates/trit-tensor/src/verify_brent.rs",
+  "old": "                    if got != Rat::ZERO {",
+  "new": "                    if false {",
+  "pkg": "trit-tensor",
+  "filter": "rank_one_all_ones_fails_off_diagonal_brent_equations"
  }
 ]

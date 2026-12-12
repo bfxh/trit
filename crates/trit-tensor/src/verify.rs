@@ -1,8 +1,8 @@
-//! 判定与读数：把 `Σ_s u_s ⊗ v_s ⊗ w_s == 矩阵乘法张量` 逐三元组算成「等于 1 / 不等于 1」。
+//! 判定与读数：把 `Σ_s u_s ⊗ v_s ⊗ w_s == 矩阵乘法张量` 逐 Brent 方程精确判定。
 //!
-//! 恒等式写法：对每个 `(i, j, l)`（`i < m`、`j < n`、`l < k`），
-//! `Σ_s u_s[i, j] · v_s[j, l] · w_s[i, l]` 必须精确等于 1。只要有任意一个三元组
-//! 不等于 1，方案就不是这套尺寸的矩阵乘法——不接受「近似成立」。
+//! 完整 Brent 恒等式：对全部 `m²·n²·k²` 个六元组 `(i1, j1, j2, l2, i3, l3)`，
+//! `Σ_s u_s[i1, j1] · v_s[j2, l2] · w_s[i3, l3] == δ(i1, i3)·δ(j1, j2)·δ(l2, l3)`。
+//! 既查 `m·n·k` 条对角项等于 1，也查其余 `m²·n²·k² − m·n·k` 条交叉项等于 0。
 //!
 //! 加法口径（写进证书，免得和文献对不上时各说各话）：
 //! - `linear_adds`：每项里合成 `⟨u, A⟩` 与 `⟨v, B⟩` 所需的加，`nnz − 1`；
@@ -13,6 +13,8 @@ use thiserror::Error;
 
 use crate::rat::Rat;
 use crate::scheme::{Scheme, TensorError};
+#[path = "verify_brent.rs"]
+mod brent;
 
 /// 一次验证最多允许的「三元组 × 项数」次数。
 pub const MAX_WORK: usize = 100_000_000;
@@ -38,17 +40,25 @@ pub enum CertifyError {
     Overflow(&'static str),
 }
 
-/// 第一个不成立的三元组。
+/// 第一个不成立的 Brent 方程。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BadTriple {
-    /// A 的行号。
+    /// A/C 的行号（非对角时为 `i3`）。
     pub i: usize,
-    /// 内积维下标。
+    /// 内积维下标（非对角时为 `j1`）。
     pub j: usize,
-    /// C 的列号。
+    /// B/C 的列号（非对角时为 `l3`）。
     pub l: usize,
     /// 实际算出来的值。
     pub got: Rat,
+    pub(crate) expected: Rat,
+    pub(crate) entry: (usize, usize, usize, usize, usize, usize),
+}
+
+/// 格式化坏点描述（供命令行输出）。
+#[must_use]
+pub fn describe_bad(bad: &BadTriple) -> String {
+    format!("{:?} 得 {}，应为 {}", bad.entry, bad.got, bad.expected)
 }
 
 /// 一次验证的完整读数。
@@ -89,11 +99,14 @@ impl Certificate {
     #[must_use]
     pub fn to_json(&self) -> serde_json::Value {
         let first_bad = self.first_bad.as_ref().map(|bad| {
+            let e = bad.entry;
             serde_json::json!({
                 "i": bad.i,
                 "j": bad.j,
                 "l": bad.l,
                 "got": bad.got.to_string(),
+                "expected": bad.expected.to_string(),
+                "entry": [e.0, e.1, e.2, e.3, e.4, e.5],
             })
         });
         serde_json::json!({
@@ -118,11 +131,24 @@ impl Certificate {
 
 /// 验证一个方案，并给出读数。
 pub fn certify(scheme: &Scheme) -> Result<Certificate, CertifyError> {
+    let mn = scheme.m * scheme.n;
+    let nk = scheme.n * scheme.k;
+    let mk = scheme.m * scheme.k;
     let triples = scheme.m * scheme.n * scheme.k;
-    let work = triples.saturating_mul(scheme.rank());
+    let total = mn
+        .checked_mul(nk)
+        .and_then(|value| value.checked_mul(mk))
+        .ok_or(CertifyError::Budget {
+            triples: usize::MAX,
+            terms: scheme.rank(),
+            work: usize::MAX,
+        })?;
+    let sparse_work = brent::estimate_sparse_work(scheme);
+    let diag_work = triples.saturating_mul(scheme.rank());
+    let work = diag_work.max(sparse_work).max(total);
     if work > MAX_WORK {
         return Err(CertifyError::Budget {
-            triples,
+            triples: total,
             terms: scheme.rank(),
             work,
         });
@@ -155,11 +181,22 @@ pub fn certify(scheme: &Scheme) -> Result<Certificate, CertifyError> {
                 }
                 checked += 1;
                 if acc != Rat::ONE {
-                    first_bad = Some(BadTriple { i, j, l, got: acc });
+                    first_bad = Some(BadTriple {
+                        i,
+                        j,
+                        l,
+                        got: acc,
+                        expected: Rat::ONE,
+                        entry: (i, j, j, l, i, l),
+                    });
                     break 'outer;
                 }
             }
         }
+    }
+
+    if first_bad.is_none() {
+        first_bad = brent::check_off_diagonal(scheme, &mut checked)?;
     }
 
     let stats = Stats::measure(scheme);
@@ -170,7 +207,7 @@ pub fn certify(scheme: &Scheme) -> Result<Certificate, CertifyError> {
         rank: scheme.rank(),
         ok: first_bad.is_none(),
         checked,
-        total: triples,
+        total,
         first_bad,
         additions: stats.linear_adds + stats.output_adds,
         linear_adds: stats.linear_adds,
@@ -230,72 +267,5 @@ fn nonzeros(values: &[Rat]) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::scheme::Scheme;
-
-    const STRASSEN: &str = include_str!("../schemes/strassen_2x2x2.json");
-    const NAIVE: &str = include_str!("../schemes/naive_2x2x2.json");
-
-    fn strassen() -> Scheme {
-        Scheme::from_json(STRASSEN).expect("样例合法")
-    }
-
-    #[test]
-    fn strassen_passes_with_literature_counts() {
-        let cert = certify(&strassen()).expect("不溢出");
-        assert!(cert.ok);
-        assert_eq!(cert.rank, 7);
-        assert_eq!(cert.additions, 18);
-        assert_eq!(cert.max_coeff_bits, 1);
-        assert!((cert.ratio - 0.875).abs() < 1e-12);
-        let exponent = cert.exponent.expect("n > 1");
-        assert!((exponent - 2.807_354_922).abs() < 1e-9, "{exponent}");
-    }
-
-    #[test]
-    fn naive_passes_with_one_add_per_output() {
-        let cert = certify(&Scheme::from_json(NAIVE).expect("样例合法")).expect("不溢出");
-        assert!(cert.ok);
-        assert_eq!(cert.rank, 8);
-        assert_eq!(cert.additions, 4);
-        assert_eq!(cert.output_adds, 4);
-    }
-
-    #[test]
-    fn tampering_is_caught_at_the_first_triple() {
-        let mut scheme = strassen();
-        scheme.terms[0].w[0] = Rat::new(2, 1).expect("合法");
-        let cert = certify(&scheme).expect("不溢出");
-        assert!(!cert.ok);
-        let bad = cert.first_bad.expect("应当有坏点");
-        assert_eq!((bad.i, bad.j, bad.l), (0, 0, 0));
-        assert_eq!(cert.checked, 1);
-    }
-
-    #[test]
-    fn a_dropped_term_breaks_the_identity() {
-        let mut scheme = Scheme::from_json(NAIVE).expect("样例合法");
-        scheme.terms.pop();
-        let cert = certify(&scheme).expect("不溢出");
-        assert!(!cert.ok);
-        let bad = cert.first_bad.expect("应当有坏点");
-        assert_eq!((bad.i, bad.j, bad.l), (1, 1, 1));
-        assert_eq!(cert.checked, 8);
-    }
-
-    #[test]
-    fn kron_levels_keep_the_exponent() {
-        let base = strassen();
-        let square = base.kron(&base).expect("复合合法");
-        let cert = certify(&square).expect("不溢出");
-        assert!(cert.ok);
-        assert_eq!(cert.rank, 49);
-        assert!((cert.exponent.expect("n > 1") - 2.807_354_922).abs() < 1e-9);
-        let cube = square.kron(&base).expect("复合合法");
-        let cert = certify(&cube).expect("不溢出");
-        assert!(cert.ok);
-        assert_eq!(cert.rank, 343);
-        assert_eq!((cert.m, cert.n, cert.k), (8, 8, 8));
-    }
-}
+#[path = "verify_tests.rs"]
+mod tests;
