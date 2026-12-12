@@ -14,9 +14,10 @@ Rust 的 `validate_tile` 用 `checked_add` / `checked_mul`：行尾、列尾或�
   不会进入未建模的 `applyW` 路径。
 
 边界：`applyW` 本身仍是 `Nat` 模型；`applyWChecked` 只在 checked 校验通过后调用它。
-所以本文件证明的是 Rust `Patch::validate → apply_one` 的**校验门**语义，不是把
-`WspTile` 的守卫替换成 checked 算术。`edit.rs` 仍留在 pending，直到 tile 的 apply
-路径也改成 checked 版。
+所以本文件证明的是 Rust `Patch::validate → apply_one` 的**校验门**语义；tile 分支的
+checked apply 路径见 `WspTileChecked.lean`（直接调用 `setTileChecked` / `fillTileChecked`）。
+`edit.rs` 仍留在 pending 的原因不是 apply 门，而是 `Journal::undo` 的 tile 循环 ↔
+块写对应尚未证明。
 -/
 
 import TritFormal.WspPatchAll
@@ -109,7 +110,8 @@ def validateWChecked (L : WLayer) : WEdit → Prop
   | .swapRows a b => L.Wf ∧ a < L.rows ∧ b < L.rows
   | .setTile row rows cs cols values =>
       validateTileChecked L row rows cs cols values.length
-  | .fillTile row rows cs cols _ => tileFitsChecked L row rows cs cols
+  | .fillTile row rows cs cols _ =>
+      tileFitsChecked L row rows cs cols ∧ (tileElementsChecked rows cols).isSome
 
 /-- checked tile 形状 ⇒ 旧 `tileFits`（checked 的加法结果就是 `row + rows`）。 -/
 theorem tileFits_of_checked {L : WLayer} {row rows cs cols : Nat}
@@ -140,7 +142,7 @@ theorem validateWChecked_imp_validateW (L : WLayer) (e : WEdit) :
       exact ⟨hfits, by rw [hlen, hn]⟩
   | fillTile row rows cs cols to =>
       intro h
-      exact tileFits_of_checked h
+      exact tileFits_of_checked h.1
 
 /-- checked 校验通过时，旧的 `applyW` 一定成功（所有边界都已由 checked 校验覆盖）。 -/
 theorem applyW_isSome_of_validateWChecked (L : WLayer) (hwf : L.Wf) (e : WEdit)
