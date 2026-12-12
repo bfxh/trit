@@ -1494,14 +1494,19 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 `seen` 去重接到同一键结论：在 `key` 单射、分支键等长、可达不变量与存活前提下，
 `searchBest` 的键等于 `dedupPathsFrom` 的最小键。证明串联三条已有结论：兄弟去重
 不改变 `layerPathsFrom` 最小键、过滤搜索最小键等于全路径最小键、`searchBest` 键等于
-全路径最小键。边界：保守版 `best < pre` 可能比 Rust 多剪；精确版在键长不短于
-前缀的形状不变量下与 Rust 的 `prefix > best_key[..prefix.len()]` 一致。
-`stats.nodes` / `stats.scanned` 已进统计结构；`searchCostTree` 已提供未剪枝树的
-逐节点早退，但精确前缀剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进
-预算模型；`seen` 去重的键层结论已闭合，去重后的具体选中状态仍需
-`dedupStatePathsFrom` 或 `netKey` 单射唯一化。`searchBest`、`searchBestPruned`、
+全路径最小键。带状态版本 `dedupStatePathsFrom` 与 `dedupPathsFrom` 同一条遍历，
+`dedupStatePathsFrom_keys` 证键投影，`dedupStatePathsFrom_subset_stateLayerPaths`
+证仍是过滤状态路径，`keyMin?_dedupStatePaths_eq_stateLayerPaths` 证最小键不变，
+`chooseFirstMinState?_dedupStatePaths_state_eq` 在 `fullKey` 对齐且单射时证
+first-min 具体状态相同；zipper 实例取 `fullKey s = netKey (s.1++s.2)`。边界：保守版
+`best < pre` 可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
+`prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
+结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退
+仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重的键层与通用状态层结论已
+闭合，zipper 的 `ZipperInv` 版接线仍是下一步。`searchBest`、`searchBestPruned`、
 `searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
-`searchCostTree`、`searchBest_key_eq_dedupPaths_min` 的主定理公理面为
+`searchCostTree`、`searchBest_key_eq_dedupPaths_min`、
+`chooseFirstMinState?_dedupStatePaths_state_eq` 的主定理公理面为
 `[propext, Quot.sound]`；
 `searchBest_normalizeNet_key_eq_selected` / `searchBest_normalizeNet_state_eq_selected`
 因引用规范化存在性结论带 `Classical.choice`。

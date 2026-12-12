@@ -1176,14 +1176,19 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   保留首次出现）的最小键。证明串联三条已有结论：兄弟去重不改变 `layerPathsFrom` 的
   最小键（`keyMin?_dedupPaths_eq_layerPaths_of_injective`）、过滤搜索最小键等于全路径
   最小键（`keyMin?_layerPaths_eq_keyMin?_paths`）、`searchBest` 键等于全路径最小键
-  （`searchBest_key_eq_keyMin` + `statePathsFrom_keys`）。边界：保守版 `best < pre`
-  可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
-  `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
-  结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退
-  仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重的**键层**结论已闭合，
-  去重后的具体选中状态仍需 `dedupStatePathsFrom` 或 `netKey` 单射唯一化。递归分支
-  组合、具体状态、真实 `normalizeNet` 后的 first-min 选网与前缀剪枝已在键与状态
-  两层闭合。
+  （`searchBest_key_eq_keyMin` + `statePathsFrom_keys`）。同一模块的带状态版本
+  `dedupStatePathsFrom` 与 `dedupPathsFrom` 同一条遍历，`dedupStatePathsFrom_keys`
+  证键投影，`dedupStatePathsFrom_subset_stateLayerPaths` 证仍是过滤状态路径，
+  `keyMin?_dedupStatePaths_eq_stateLayerPaths` 证最小键不变，
+  `chooseFirstMinState?_dedupStatePaths_state_eq` ★ 在 `fullKey` 把路径键与最终状态
+  对齐并单射时证 first-min **具体状态**相同；zipper 实例取
+  `fullKey s = netKey (s.1++s.2)`。边界：保守版 `best < pre` 可能比 Rust 多剪；
+  精确版在键长不短于前缀的形状不变量下与 Rust 的 `prefix > best_key[..prefix.len()]`
+  一致。`stats.nodes` / `stats.scanned` 已进统计结构；`searchCostTree` 已提供未剪枝
+  树的逐节点早退，但精确前缀剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进
+  预算模型；`seen` 去重的键层与通用状态层结论已闭合，zipper 的 `ZipperInv` 版接线
+  仍是下一步。递归分支组合、具体状态、真实 `normalizeNet` 后的 first-min 选网与前缀
+  剪枝已在键与状态两层闭合。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
