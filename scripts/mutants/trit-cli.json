@@ -34,14 +34,14 @@
   {
     "name": "prove --int: --check 不比对展开系数",
     "file": "crates/trit-cli/src/prove/zcheck.rs",
-    "old": "            if recomputed_lhs != recorded_lhs {",
-    "new": "            if false && recomputed_lhs != recorded_lhs {",
+    "old": "            if lhs != recorded_lhs {",
+    "new": "            if false && lhs != recorded_lhs {",
     "pkg": "trit-cli",
     "filter": "int_certificate_roundtrips_and_rejects_tampering"
   },
   {
     "name": "rat: 分母恒为零也不拦",
-    "file": "crates/trit-cli/src/prove/int.rs",
+    "file": "crates/trit-cli/src/prove/int/judge.rs",
     "old": "            Ok(poly) if poly.is_zero() => bail!(\"{side}的分母恒为零，这个式子没有定义\"),",
     "new": "            Ok(poly) if poly.is_zero() => {}",
     "pkg": "trit-cli",
@@ -64,18 +64,10 @@
     "filter": "refutation_is_carried_by_the_sieve"
   },
   {
-    "name": "modn: check 不校验两份模数一致",
-    "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "    if field_modulus != modulus {",
-    "new": "    if false {",
-    "pkg": "trit-cli",
-    "filter": "modulus_mismatch_is_rejected"
-  },
-  {
     "name": "modn: check 不比较左侧展开表",
-    "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "            let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
-    "new": "            let recorded = terms_table(&recomputed_lhs);",
+    "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
+    "old": "    let recorded = parse_table(&certificate[\"lhs\"], modulus)?;",
+    "new": "    let recorded = terms_table(lhs);",
     "pkg": "trit-cli",
     "filter": "tampered_modn_certificate_is_rejected"
   },
@@ -282,8 +274,8 @@
   {
     "name": "modn: check 不算系数界，永远只说模下相等",
     "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus);",
-    "new": "    let bound = super::width::integer_bound(&lhs, &rhs, modulus).filter(|_| false);",
+    "old": "        claim::verify(value, claim::recorded(certificate)?, claim::single(bound))?;",
+    "new": "        claim::verify(value, claim::recorded(certificate)?, claim::single(None))?;",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
@@ -353,7 +345,7 @@
   },
   {
     "name": "cert_multi/tail: 强度方向写反",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi/tail.rs",
+    "file": "crates/trit-cli/src/prove/modn/cert/claim/multi.rs",
     "old": "        Some(total) if product(moduli).is_some_and(|space| total < space) => {",
     "new": "        Some(total) if product(moduli).is_some_and(|space| total >= space) => {",
     "pkg": "trit-cli",
@@ -370,24 +362,24 @@
   {
     "name": "modn/proven: 证书里丢掉展开表",
     "file": "crates/trit-cli/src/prove/modn/proven.rs",
-    "old": "        \"lhs\": terms_json(lhs),",
-    "new": "        \"lhs\": json!([]),",
+    "old": "    let form = if judged.rational { \"cross\" } else { \"direct\" };\n    json[\"certificate\"] =\n        super::cert_build::expansion(judged.modulus, form, lhs, None, opts.cert_digest);",
+    "new": "    json[\"certificate\"] = json!({ \"kind\": \"modn-expansion\" });",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
   {
     "name": "modn/cert: 表与复算不一致也放行",
-    "file": "crates/trit-cli/src/prove/modn/cert.rs",
-    "old": "            if terms_table(&recomputed_lhs) != recorded || terms_table(&recomputed_rhs) != recorded",
-    "new": "            if terms_table(&recomputed_lhs) == recorded || terms_table(&recomputed_rhs) == recorded",
+    "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
+    "old": "    if terms_table(lhs) != recorded || terms_table(rhs) != recorded {",
+    "new": "    if terms_table(lhs) == recorded || terms_table(rhs) == recorded {",
     "pkg": "trit-cli",
     "filter": "a_promoted_certificate_recomputes_its_bound"
   },
   {
     "name": "modn/cert_multi: 表与复算不一致也放行",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
-    "old": "                if terms_table(recomputed_left) != recorded\n                    || terms_table(recomputed_right) != recorded",
-    "new": "                if terms_table(recomputed_left) == recorded\n                    || terms_table(recomputed_right) == recorded",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/proven.rs",
+    "old": "        if terms_table(recomputed_left) != recorded || terms_table(recomputed_right) != recorded {",
+    "new": "        if terms_table(recomputed_left) == recorded || terms_table(recomputed_right) == recorded {",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
   },
@@ -405,7 +397,7 @@
     "old": "        match COMPANIONS.get(moduli.len() - 1) {",
     "new": "        match COMPANIONS.get(0) {",
     "pkg": "trit-cli",
-    "filter": "seven_moduli_are_the_ceiling"
+    "filter": "nine_moduli_are_the_ceiling"
   },
   {
     "name": "auto/multi: 第四个模数和第三个重复",
@@ -413,12 +405,12 @@
     "old": "    2305843009213693967,",
     "new": "    2305843009213693955,",
     "pkg": "trit-cli",
-    "filter": "seven_moduli_are_the_ceiling"
+    "filter": "nine_moduli_are_the_ceiling"
   },
   {
     "name": "schema: 认不出的格式版本也放行",
     "file": "crates/trit-cli/src/prove/schema/accept.rs",
-    "old": "    if !matches!(schema, LEGACY | DEDUP | super::CURRENT) {",
+    "old": "    if !(LEGACY..=super::CURRENT).contains(&schema) {",
     "new": "    if false {",
     "pkg": "trit-cli",
     "filter": "an_unknown_schema_is_rejected"
@@ -441,9 +433,9 @@
   },
   {
     "name": "modn/cert_multi: 复核套用生成的项数上限，复算表被截空",
-    "file": "crates/trit-cli/src/prove/modn/cert_multi.rs",
-    "old": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, None)?;",
-    "new": "            let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
+    "file": "crates/trit-cli/src/prove/modn/cert_multi/proven.rs",
+    "old": "    let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, None)?;",
+    "new": "    let (proven, first_bad) = judge_all(lhs_src, rhs_src, &moduli, Some(0))?;",
     "pkg": "trit-cli",
     "filter": "multi_certificate_check_recomputes_the_bound"
   },
@@ -454,5 +446,232 @@
     "new": "    2305843009213694009,",
     "pkg": "trit-cli",
     "filter": "auto_escalates_to_seven_moduli"
+  },
+  {
+    "name": "auto/multi: 第八个模数与第七个重复，八模就补不上",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213694087,",
+    "new": "    2305843009213694017,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_eight_moduli"
+  },
+  {
+    "name": "auto/multi: 第九个模数与第八个重复，九模就补不上",
+    "file": "crates/trit-cli/src/prove/auto/multi.rs",
+    "old": "    2305843009213694149,",
+    "new": "    2305843009213694087,",
+    "pkg": "trit-cli",
+    "filter": "auto_escalates_to_nine_moduli"
+  },
+  {
+    "name": "modn/show: 系数写回十进制，编码白做",
+    "file": "crates/trit-cli/src/prove/modn/show/json.rs",
+    "old": "        rows.push(json!([trim(term), super::super::b64::encode(*coeff)]));",
+    "new": "        rows.push(json!([trim(term), *coeff]));",
+    "pkg": "trit-cli",
+    "filter": "coefficients_are_encoded_strings"
+  },
+  {
+    "name": "modn/b64: 非法字符当 0 读",
+    "file": "crates/trit-cli/src/prove/modn/b64.rs",
+    "old": "        let digit = ALPHABET\n            .iter()\n            .position(|&candidate| candidate == byte)\n            .with_context(|| format!(\"系数编码含字母表之外的字符 {byte:?}\"))?;",
+    "new": "        let digit = ALPHABET.iter().position(|&candidate| candidate == byte).unwrap_or(0);",
+    "pkg": "trit-cli",
+    "filter": "prove::modn::b64::tests::bad_text_is_rejected"
+  },
+  {
+    "name": "modn/b64: 解码按 5 bit 累加",
+    "file": "crates/trit-cli/src/prove/modn/b64.rs",
+    "old": "        value = value * 64 + u128::from(digit as u64);",
+    "new": "        value = value * 32 + u128::from(digit as u64);",
+    "pkg": "trit-cli",
+    "filter": "prove::modn::b64::tests::values_round_trip"
+  },
+  {
+    "name": "schema: 版本号停在 4",
+    "file": "crates/trit-cli/src/prove/schema.rs",
+    "old": "pub(crate) const CURRENT: u64 = 5;",
+    "new": "pub(crate) const CURRENT: u64 = 4;",
+    "pkg": "trit-cli",
+    "filter": "fresh_certificates_declare_schema_five"
+  },
+  {
+    "name": "摘要: 摘要不符也放行",
+    "file": "crates/trit-cli/src/prove/modn/digest_check.rs",
+    "old": "    if digest::table(&table) != hex {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_doctored_digest_is_rejected_by_modulus"
+  },
+  {
+    "name": "digest: 不排序，同一张表换个顺序就换摘要",
+    "file": "crates/trit-cli/src/prove/modn/digest.rs",
+    "old": "    sorted.sort();",
+    "new": "    let _ = sorted.len();",
+    "pkg": "trit-cli",
+    "filter": "table_digest_ignores_input_order_but_not_content"
+  },
+  {
+    "name": "cert_lhs: 声明了摘要仍按表验",
+    "file": "crates/trit-cli/src/prove/modn/cert_lhs.rs",
+    "old": "    if declares(certificate)? {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_single_modulus_digest_is_tiny_and_checks"
+  },
+  {
+    "name": "摘要: 项数不符也放行",
+    "file": "crates/trit-cli/src/prove/modn/digest_check.rs",
+    "old": "    if let Some(count) = count.filter(|count| *count as usize != table.len()) {",
+    "new": "    if let Some(count) = count.filter(|_| false) {",
+    "pkg": "trit-cli",
+    "filter": "a_doctored_count_is_rejected_by_itself"
+  },
+  {
+    "name": "摘要: 降级证书也落完整表",
+    "file": "crates/trit-cli/src/prove/modn/cert_build.rs",
+    "old": "    certificate[\"lhs\"] = digest::lhs_item(lhs, digest_mode);",
+    "new": "    certificate[\"lhs\"] = digest::lhs_item(lhs, false);",
+    "pkg": "trit-cli",
+    "filter": "a_degraded_auto_certificate_carries_digests"
+  },
+  {
+    "name": "摘要: 整数证书不告警",
+    "file": "crates/trit-cli/src/prove/cert_note.rs",
+    "old": "    if opts.cert_digest {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "an_integer_certificate_says_digest_is_ignored"
+  },
+  {
+    "name": "摘要: gf3 组合不被参数层拒",
+    "file": "crates/trit-cli/src/prove/cli.rs",
+    "old": "    #[arg(long, requires = \"cert\", conflicts_with_all = [\"gf2\", \"gf3\", \"witness\"])]",
+    "new": "    #[arg(long, requires = \"cert\", conflicts_with_all = [\"gf2\", \"witness\"])]",
+    "pkg": "trit-cli",
+    "filter": "digest_with_gf3_is_rejected_at_the_cli"
+  },
+  {
+    "name": "复核: 判不了的记录也按后端分派",
+    "file": "crates/trit-cli/src/prove/check_out.rs",
+    "old": "    if value[\"certificate\"].is_null() {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_refused_record_is_not_a_certificate"
+  },
+  {
+    "name": "复核: 摘要证书也说自己完整表",
+    "file": "crates/trit-cli/src/prove/modn/cert_form.rs",
+    "old": "    let form = [\"完整表\", \"摘要表\"][(tables(certificate) == \"sha256\") as usize];",
+    "new": "    let form = [\"完整表\", \"完整表\"][(tables(certificate) == \"sha256\") as usize];",
+    "pkg": "trit-cli",
+    "filter": "a_digest_single_certificate_says_so"
+  },
+  {
+    "name": "复核: JSON 的 tables 永远说完整表",
+    "file": "crates/trit-cli/src/prove/modn/cert_form.rs",
+    "old": "    [\"full\", \"sha256\"][(certificate[\"tables\"].as_str() == Some(\"sha256\")) as usize]",
+    "new": "    [\"full\", \"full\"][(certificate[\"tables\"].as_str() == Some(\"sha256\")) as usize]",
+    "pkg": "trit-cli",
+    "filter": "a_digest_certificate_reports_sha256_tables"
+  },
+  {
+    "name": "复核: JSON 的 items 永远说 0",
+    "file": "crates/trit-cli/src/prove/modn/cert_form.rs",
+    "old": "        Value::Array(terms) => Some(terms.len() as u64),",
+    "new": "        Value::Array(terms) => Some(0),",
+    "pkg": "trit-cli",
+    "filter": "a_full_certificate_reports_items"
+  },
+  {
+    "name": "复核: JSON 失败也说 checked 为 true",
+    "file": "crates/trit-cli/src/prove/check_out.rs",
+    "old": "            \"checked\": false,\n            \"error\": refusal.message,",
+    "new": "            \"checked\": true,\n            \"error\": refusal.message,",
+    "pkg": "trit-cli",
+    "filter": "a_record_without_certificate_reports_its_reason"
+  },
+  {
+    "name": "入口: 把 - 当普通文件名，管道进来的证书读不到",
+    "file": "crates/trit-cli/src/stdin_io.rs",
+    "old": "    path.as_os_str() == \"-\"",
+    "new": "    let _ = path;\n    false",
+    "pkg": "trit-cli",
+    "filter": "an_ir_certificate_piped_on_stdin_passes",
+    "runner": "cargo"
+  },
+  {
+    "name": "批量: 有一份失败也当整批通过",
+    "file": "crates/trit-cli/src/prove/check_batch.rs",
+    "old": "    if failed > 0 {\n        std::process::exit(1);",
+    "new": "    if failed > 1 {\n        std::process::exit(1);",
+    "pkg": "trit-cli",
+    "filter": "one_bad_certificate_fails_the_whole_batch",
+    "runner": "cargo"
+  },
+  {
+    "name": "清单: 注释行也当证书路径",
+    "file": "crates/trit-cli/src/prove/check_batch/manifest.rs",
+    "old": "        if line.is_empty() || line.starts_with('#') {",
+    "new": "        if line.is_empty() {",
+    "pkg": "trit-cli",
+    "filter": "a_manifest_lists_relative_certs_and_summarizes",
+    "runner": "cargo"
+  },
+  {
+    "name": "prove --int: --check 不比对证书变量表",
+    "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+    "old": "    same(\"certificate.vars\", &value[\"certificate\"][\"vars\"], &expected)?;",
+    "new": "    let _ = (\"certificate.vars\", &value[\"certificate\"][\"vars\"], &expected);",
+    "pkg": "trit-cli",
+    "filter": "a_z_certificate_recomputes_both_variable_tables"
+  },
+  {
+    "name": "prove --int: --check 不比对 field 变量表",
+    "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+    "old": "    same(\"field.vars\", &value[\"field\"][\"vars\"], &expected)?;",
+    "new": "    let _ = (\"field.vars\", &value[\"field\"][\"vars\"], &expected);",
+    "pkg": "trit-cli",
+    "filter": "a_z_certificate_recomputes_both_variable_tables"
+  },
+  {
+    "name": "prove --int: --check 放行非 integer 的 strength",
+    "file": "crates/trit-cli/src/prove/zcheck/vars.rs",
+    "old": "        Some(\"integer\") => Ok(()),",
+    "new": "        Some(\"integer\") | Some(\"modn\") => Ok(()),",
+    "pkg": "trit-cli",
+    "filter": "a_z_certificate_keeps_its_strength_and_names_real_variables"
+  },
+  {
+    "name": "modn: check 不比对 field.vars",
+    "file": "crates/trit-cli/src/prove/modn/cert/vars.rs",
+    "old": "    if names != expected {",
+    "new": "    if false && names != expected {",
+    "pkg": "trit-cli",
+    "filter": "a_modn_certificate_recomputes_its_variable_table"
+  },
+  {
+    "name": "modn: check 不比对 field.ring",
+    "file": "crates/trit-cli/src/prove/modn/cert/vars.rs",
+    "old": "    if ring != ring_prefix && ring != named {",
+    "new": "    if false && ring != ring_prefix && ring != named {",
+    "pkg": "trit-cli",
+    "filter": "a_modn_certificate_recomputes_its_variable_table"
+  },
+  {
+    "name": "modn: 交叉相乘不判模数素性",
+    "file": "crates/trit-cli/src/prove/modn/cert/cross/den.rs",
+    "old": "    if !is_prime(modulus) {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "a_division_certificate_needs_a_prime_modulus"
+  },
+  {
+    "name": "modn: 交叉相乘不判分母恒为零",
+    "file": "crates/trit-cli/src/prove/modn/cert/cross/den.rs",
+    "old": "        if poly.is_zero() {",
+    "new": "        if false {",
+    "pkg": "trit-cli",
+    "filter": "a_division_certificate_needs_a_nonzero_denominator"
   }
 ]

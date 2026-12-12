@@ -1,0 +1,42 @@
+[
+ {
+  "name": "gemm: 线程行块基点算错",
+  "file": "crates/trit-gemm/src/kernel.rs",
+  "old": "            let row0 = chunk * rows_per;",
+  "new": "            let row0 = chunk;",
+  "pkg": "trit-gemm",
+  "filter": "threads_do_not_change_results"
+ },
+ {
+  "name": "gemm: B 的列主序索引按行主序取",
+  "file": "crates/trit-gemm/src/pack.rs",
+  "old": "            let value = values[row * cols + col];\n            check_value(value)?;\n            packed.set_bit(col * words + row / 64, (row % 64) as u64, value);",
+  "new": "            let value = values[col * rows + row];\n            check_value(value)?;\n            packed.set_bit(col * words + row / 64, (row % 64) as u64, value);",
+  "pkg": "trit-gemm",
+  "filter": "bit_parallel_matches_naive"
+ },
+ {
+  "name": "report: f32 累加退化成覆盖",
+  "file": "crates/trit-gemm/src/report.rs",
+  "old": "                *slot += scale * value;",
+  "new": "                *slot = scale * value;",
+  "pkg": "trit-gemm",
+  "filter": "f32_baselines_are_exact_on_integers"
+ },
+ {
+  "name": "cli: 缺参数时回落到 0",
+  "file": "crates/trit-gemm/src/main.rs",
+  "old": "        .unwrap_or(fallback)",
+  "new": "        .unwrap_or(0)",
+  "pkg": "trit-gemm",
+  "filter": "size_falls_back_when_argument_is_missing_or_bad"
+ },
+ {
+  "name": "gemm: 0 被当成 +1 打进 pos 导轨",
+  "file": "crates/trit-gemm/src/pack.rs",
+  "old": "        let mask = 1u64 << bit;\n        if value > 0 {",
+  "new": "        let mask = 1u64 << bit;\n        if value >= 0 {",
+  "pkg": "trit-gemm",
+  "filter": "bit_parallel_matches_naive"
+ }
+]

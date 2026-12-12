@@ -1,5 +1,4 @@
 //! `prove` 子命令：多项式恒等式判定与可复核证书。
-//!
 //! 六个后端（`gf3` / `gf2` / `z` / `modn` / `witness` / `auto`）共用一套输入语法与证书
 //! schema；不指定后端时走自动流水线：赋值反例 → 模 `n` 预筛 → 整数展开 → 溢出降级。
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
@@ -7,7 +6,6 @@
 //! 这里判的是**多项式环**上的恒等式。三条不变量：判定当场自检；证书**自包含**；退出码 `0` / `2` / `1` 三态。
 
 use std::fmt::Write as _;
-use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
@@ -16,11 +14,12 @@ use trit_mdd::{
     expr2, prove_poly_identity, prove_poly2_identity, verify_identity, verify_residue_cert2,
 };
 
-use crate::output::Format;
-
 mod ast;
 mod auto;
+mod cert_note;
 mod check;
+pub(crate) mod check_batch;
+mod check_out;
 mod cli;
 mod emit_out;
 mod expr_cost;
@@ -30,25 +29,25 @@ mod gf2args;
 mod int;
 mod limits;
 mod modn;
+mod report;
 mod schema;
 mod source;
 mod warn;
 mod witness;
 mod zcheck;
-pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs};
+pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs, report::report};
 
-use check::{check_gf2, check_gf3};
 use emit_out::emit;
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
 use source::{parse_source, to_poly2, to_poly3};
 
 /// `prove` 的入口。
 pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
-    if let Some(path) = &args.check {
-        return cmd_check(path, args.format);
+    if !args.check.is_empty() || args.manifest.path().is_some() {
+        return check_batch::cmd_checks(&args.check, args.manifest.path(), args.format);
     }
     let (Some(left), Some(right)) = (&args.left, &args.right) else {
-        bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>");
+        bail!("prove 需要两侧表达式；只复核证书用 --check <FILE>…");
     };
     // 显式后端不设上界：那是用户点名的路径，挡掉等于拿走能力；只在超界时提醒一句。
     if args.int || !args.mod_n.is_empty() || args.gf2 || args.gf3 {
@@ -302,58 +301,6 @@ fn run_gf2(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {
         Ok(())
     } else {
         std::process::exit(code)
-    }
-}
-
-// ------------------------------------------------------------------ 证书复核
-
-/// `--check`：只读一份证书文件，重建后端与方案后复算。
-pub(crate) fn cmd_check(path: &Path, format: Format) -> Result<()> {
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("无法读取证书 {}", path.display()))?;
-    let value: Value = serde_json::from_str(&text)
-        .with_context(|| format!("证书 {} 不是合法 JSON", path.display()))?;
-    let backend = value["backend"].as_str().context("证书缺少 backend")?;
-    let lhs_src = value["statement"]["lhs"]
-        .as_str()
-        .context("证书缺少 statement.lhs")?;
-    let rhs_src = value["statement"]["rhs"]
-        .as_str()
-        .context("证书缺少 statement.rhs")?;
-    let verdict = value["verdict"].as_str().context("证书缺少 verdict")?;
-    schema::verify(&value)?;
-
-    match backend {
-        "gf3" => check_gf3(&value, lhs_src, rhs_src, verdict, format),
-        "gf2" => check_gf2(&value, lhs_src, rhs_src, verdict, format),
-        "z" => zcheck::check_z(&value, lhs_src, rhs_src, verdict, format),
-        "modn" => modn::check_modn(&value, lhs_src, rhs_src, verdict, format),
-        "witness" => witness::check_witness(&value, lhs_src, rhs_src, verdict, format),
-        other => bail!("未知后端 {other:?}，可选 gf3 / gf2 / z / modn / witness"),
-    }
-}
-
-pub(super) fn report(checked: Result<&'static str>, backend: &str, format: Format) -> Result<()> {
-    match checked {
-        Ok(kind) => {
-            if format == Format::Json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&json!({
-                        "checked": true,
-                        "backend": backend,
-                        "verdict": kind,
-                    }))?
-                );
-            } else {
-                println!("复核通过：{backend} / {kind}");
-            }
-            Ok(())
-        }
-        Err(error) => {
-            eprintln!("复核失败：{error:#}");
-            std::process::exit(1)
-        }
     }
 }
 

@@ -1,0 +1,47 @@
+[
+  {
+    "name": "lean-axioms: sorry 不再判红",
+    "file": "scripts/lean_axioms.py",
+    "old": "            if SORRY.search(line):",
+    "new": "            if False:",
+    "pkg": "scripts/lean_axioms.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-axioms: 注释里的 sorry 也算（不剥注释）",
+    "file": "scripts/lean_axioms.py",
+    "old": "        code = strip_comments(path.read_text(encoding=\"utf-8\", errors=\"replace\"))",
+    "new": "        code = path.read_text(encoding=\"utf-8\", errors=\"replace\")",
+    "pkg": "scripts/lean_axioms.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-axioms: axiom 不再判红",
+    "file": "scripts/lean_axioms.py",
+    "old": "            if AXIOM.search(line):",
+    "new": "            if False:",
+    "pkg": "scripts/lean_axioms.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-axioms: 超基线不判红",
+    "file": "scripts/lean_axioms.py",
+    "old": "    return (1 if report[\"violations\"] or report[\"native_decide\"] > base else 0), lines",
+    "new": "    return (1 if report[\"violations\"] else 0), lines",
+    "pkg": "scripts/lean_axioms.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-axioms: --update 无 --force 也抬基线",
+    "file": "scripts/lean_axioms.py",
+    "old": "    if report[\"native_decide\"] > base and not force:",
+    "new": "    if False:",
+    "pkg": "scripts/lean_axioms.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

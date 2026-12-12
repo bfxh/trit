@@ -29,13 +29,8 @@ pub(crate) fn emit_screened(
             json["verdict"] = json!("refuted");
             json["strength"] = json!("integer");
             json["route"] = json!("auto");
-            json["counterexample"] = json!({
-                "kind": "coefficient-mismatch",
-                "modulus": judged.modulus,
-                "term": term,
-                "lhs": lhs,
-                "rhs": rhs,
-            });
+            json["certificate"] = modn::refuted::certificate(judged);
+            json["counterexample"] = modn::refuted::counterexample(judged);
             let mut text = String::new();
             let _ = writeln!(text, "证伪：{left} ≢ {right}");
             let _ = writeln!(text, "  后端：{} 模展开（自动流水线预筛）", judged.ring);
@@ -92,14 +87,13 @@ pub(crate) fn emit_degraded(
     json["verdict"] = json!("proven");
     json["strength"] = json!("modn");
     json["route"] = json!("auto");
-    json["certificate"] = json!({
-        "kind": "modn-expansion",
-        "modulus": screened.modulus,
-        "form": if screened.rational { "cross" } else { "direct" },
-        "coeff_order": "low-to-high",
-        "lhs": modn::terms_json(lhs),
-        "rhs": modn::terms_json(rhs),
-    });
+    json["certificate"] = modn::expansion(
+        screened.modulus,
+        if screened.rational { "cross" } else { "direct" },
+        lhs,
+        Some(rhs),
+        opts.cert_digest,
+    );
     let mut text = String::new();
     let _ = writeln!(text, "模 n 下证成：{left} ≡ {right}");
     let _ = writeln!(

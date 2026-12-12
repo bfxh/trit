@@ -48,9 +48,31 @@ import TritFormal.TriPlaneCountTwoKnown
 import TritFormal.TriPlaneCountTwoMixed
 import TritFormal.TriPlaneCountTryDelta
 import TritFormal.GeneratedTables
+import TritFormal.WspCore
+import TritFormal.WspRow
+import TritFormal.WspSwap
+import TritFormal.WspTile
+import TritFormal.WspPatch
+import TritFormal.WspPatchAll
+import TritFormal.WspNetEdit
+import TritFormal.WspNetEditChecked
+import TritFormal.WspUsize
+import TritFormal.WspTileChecked
+import TritFormal.WspTileLoop
+import TritFormal.WspJournal
+import TritFormal.WspNetJournal
+import TritFormal.WspNet
+import TritFormal.WspVectors
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
 import TritFormal.BalancedString
+import TritFormal.IrCert
+import TritFormal.ProveCert
+import TritFormal.ModNCert
+import TritFormal.WitnessCert
+import TritFormal.IrSemantics
+import TritFormal.IrFold
+import TritFormal.IrCse
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -123,8 +145,20 @@ TritFormal
 ├── TritFormal.TriPlaneCountTwoMixed  一已知一 Unknown 的精确计数增量
 ├── TritFormal.TriPlaneCountTryDelta  trySet 成功路径的 countUnknowns 增量
 ├── TritFormal.GeneratedTables  Rust → Lean 真值表自动镜像
+├── TritFormal.WspCore  权重工件：三值权重 / 层良构 / 写下标 / 逐位回滚
+├── TritFormal.WspRow   行取反：逐元素对合 / 整行两次取反回原层
+├── TritFormal.WspSwap  行交换：w 分段对合 / b 与 f32 payload 同型置换 / 两次交换回原层
+├── TritFormal.WspTile  块编辑：矩形索引按行主序 / 无重复 / 旧值写回逐位还原
+├── TritFormal.WspTileChecked  tile 的 checked apply：溢出拒在门口，成功时与旧块写逐位相同
+├── TritFormal.WspTileLoop  撤销循环：逐行逐列 set_trit 与块写逐项一致
+├── TritFormal.WspPatch  补丁事务：整批越界即 `none`，不写半张
+├── TritFormal.WspJournal  撤销日志：`Journal::undo` 逆序写回，逐位还原
+├── TritFormal.WspNetJournal  多层撤销：`Edit.layer` 定位，跨层日志逆序还原
+├── TritFormal.WspNet   前馈：相邻层相接 + `sign(Σ w·x + b)` 逐层
+├── TritFormal.WspVectors  Rust 实跑向量（examples/lean_vectors.rs 生成）
 ├── TritFormal.Balanced  平衡三进制数制（对应 trit-codec::balanced，实验层）
 ├── TritFormal.BalancedCodec  encode / decode 往返证明
 └── TritFormal.BalancedString  字符解析 / 空串 / 非法字符 / i64 溢出
 ```
 -/
+

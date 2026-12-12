@@ -10,6 +10,7 @@ use crate::trit::Trit;
 
 mod coord;
 mod ops;
+mod undo;
 use ops::Undo;
 
 /// 原子编辑。
@@ -126,39 +127,7 @@ pub struct Cost {
 impl Journal {
     /// 逆序撤销，恢复到 [`Patch::apply`] 之前的状态。
     pub fn undo(self, net: &mut Net) {
-        for undo in self.entries.into_iter().rev() {
-            match undo {
-                Undo::Trit {
-                    layer,
-                    row,
-                    col,
-                    old,
-                } => net.layer_mut(layer).set_trit(row, col, old),
-                Undo::Bias { layer, row, old } => net.layer_mut(layer).set_bias(row, old),
-                Undo::Scale { layer, row, old } => net.layer_mut(layer).set_scale(row, old),
-                Undo::SwapRows { layer, a, b } => net.layer_mut(layer).swap_rows(a, b),
-                Undo::NegateRow { layer, row } => net.layer_mut(layer).negate_row(row),
-                Undo::Tile {
-                    layer,
-                    row_start,
-                    rows,
-                    col_start,
-                    cols,
-                    old,
-                } => {
-                    let target = net.layer_mut(layer);
-                    for row in 0..rows {
-                        for col in 0..cols {
-                            target.set_trit(
-                                row_start + row,
-                                col_start + col,
-                                old[row * cols + col],
-                            );
-                        }
-                    }
-                }
-            }
-        }
+        undo::run(self, net);
     }
 }
 

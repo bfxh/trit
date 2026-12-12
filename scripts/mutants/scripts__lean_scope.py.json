@@ -1,0 +1,65 @@
+[
+  {
+    "name": "lean-scope: **/ 不再匹配零段",
+    "file": "scripts/lean_scope.py",
+    "old": "                out.append(\"(?:.*/)?\")",
+    "new": "                out.append(\"(.+/)\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 单星跨目录",
+    "file": "scripts/lean_scope.py",
+    "old": "            out.append(\"[^/]*\")",
+    "new": "            out.append(\".*\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 注释也当路径",
+    "file": "scripts/lean_scope.py",
+    "old": "            if line.strip() and not line.strip().startswith(\"#\")]",
+    "new": "            if line.strip()]",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 有没有命中都算触碰",
+    "file": "scripts/lean_scope.py",
+    "old": "    verdict[\"relevant\"] = bool(verdict[\"hits\"])",
+    "new": "    verdict[\"relevant\"] = True",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 多星不跨目录",
+    "file": "scripts/lean_scope.py",
+    "old": "                out.append(\".*\")",
+    "new": "                out.append(\"[^/]*\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 死条目不再点名",
+    "file": "scripts/lean_scope.py",
+    "old": "            if not any(glob_regex(normalize(pattern)).match(normalize(path)) for path in files)], \"\"",
+    "new": "            if True], \"\"",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 归一回到 lstrip（吃 .github 前缀）",
+    "file": "scripts/lean_scope.py",
+    "old": "    return rel[2:] if rel.startswith(\"./\") else rel",
+    "new": "    return rel.lstrip(\"./\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

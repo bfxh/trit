@@ -114,7 +114,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-export` | 三值权重 GGUF 容器：GGUF v3 最小子集 + `trit-codec` 5 trits/byte |
 | `trit-fuzz` | 测试语料底件：确定性三值向量 / 表达式 / CNF 子句集（只喂测试与 fuzz，不进产品路径） |
 | `trit-immune` | 免疫系统核心：`{-1,0,+1}` 裁决 + DeltaDB 式因果 DAG（K3） |
-| `trit-ir` | 三值表达式的 DAG IR 与 pass 框架（CSE + 双 oracle 等价验证） |
+| `trit-ir` | 三值表达式的 DAG IR、pass 框架、`.tspec` 前端与 IR 证书（CSE + 双求解器 + 有界全枚举；C/Lean 产物往返复核；`trit ir cert` / `trit ir check` 离线复核） |
 | `trit-learn` | 三值训练原语与神经组件：量化、STE 三变体、scale 梯度；批量 QAT 全连接层、损失/激活/优化器（实验层共用） |
 | `trit-mdd` | 多值决策图（多进制打包）+ GF(3)[x] / GF(2^k)[x] 多模数残数：三值等价判定与算术/编码恒等式，产出可复算证书 |
 | `trit-mmap` | 只读文件映射：Unix `mmap` / Windows `CreateFileMapping` |
@@ -341,6 +341,11 @@ cargo run --release -p trit-cli -- equiv --symbolic --minimize "a & (b | !b)" "0
 cargo run --release -p trit-cli -- equiv --bdd "a & (b | c)" "(a & b) | (a & c)"
 cargo run --release -p trit-cli -- quantify "a | !a" --vars a --kind forall
 cargo run --release -p trit-cli -- verify examples/policy.json
+cargo run --release -p trit-cli -- ir cert "(a & b) | (a & c) | (b & c)" -o maj3.cert  # 节点表 + 27 位真值串
+cargo run --release -p trit-cli -- ir check maj3.cert                              # 重建 DAG、重算并逐位比对
+cargo run --release -p trit-cli -- ir check a.cert b.cert                          # 多份：逐份 OK/FAIL，末尾汇总
+cargo run --release -p trit-cli -- ir check --manifest certs.list                   # 按清单：每行一份路径，相对清单目录
+cargo run --release -p trit-cli -- ir cert "a & b" | cargo run --release -p trit-cli -- ir check -  # `-` 读标准输入
 cargo run --release -p trit-cli -- prove "(x+1)^2" "x^2+2*x+1"                    # 默认：自动流水线
 cargo run --release -p trit-cli -- prove "(x+1)^1000" "(x+1)^1000"                # 三模下相等（界 2^1001 装不下）
 cargo run --release -p trit-cli -- prove --gf3 "..." "..."                        # 老三值后端
@@ -358,6 +363,9 @@ cargo run --release -p trit-cli -- prove --gf2 "(x+1)^128" "x^128+1"            
 cargo run --release -p trit-cli -- prove --int "(x+1)^128" "x^128+1"              # 证伪：x 的系数是 128
 cargo run --release -p trit-cli -- prove --gf2 "(x+0x57)*(x+0x83)" "x^2+0xD4*x+0xC1" --cert cert.json
 cargo run --release -p trit-cli -- prove --check cert.json                     # 只读证书复算
+cargo run --release -p trit-cli -- prove --check a.json b.json c.json           # 多份：逐份 OK/FAIL，末尾汇总，任一失败退出 1
+cargo run --release -p trit-cli -- prove --manifest certs.list                    # 按清单：每行一份路径，相对清单目录
+cargo run --release -p trit-cli -- prove --check - < cert.json                 # `-` 读标准输入（只能单独用）
 ```
 
 `--algebra` / `-a` 选 `kleene`（默认）、`lukasiewicz`、`bochvar`；不等价退出码为 `2`。
@@ -447,29 +455,39 @@ cargo run --release -p trit-cli -- prove --check cert.json                     #
 `--mod-n` 可以给**一列**模数（逗号隔开，或者把 `--mod-n` 写多次）。逐模展开，每个模数都要
 证成才算数；只要有一个模数下不等，就退回单模的结论。强度靠**模数乘积**：几个两两互素的模数
 下差都为 0，差就是乘积的倍数——乘积比系数界大，差还是只能全零。这条界的中间量会超过
-`u128`（`2·3^81` 就顶不住），所以用 448 位整数算，装不下就如实退回弱结论。
+`u128`（`2·3^81` 就顶不住），所以用 576 位整数算，装不下就如实退回弱结论。
 
 实测三模 `2305843009213693951,2305843009213693953,2305843009213693955`（`2^61-1`、
 `2^61+1`、`2^61+3`，两两互素，乘积约 1.2e55）：`(x+y+z)^114`（6670 项）的界是 4.9e54，
 小于乘积，所以是**整数恒等**。`^115` 的 1.5e55 越过三模，补第四个模数 `2^61+15` 把乘积
 撑到 2.8e73，边界 `^153`；再补第五个 `2^61+21`（6.5e91，边界 `^191`）、第六个 `2^61+57`
-（1.5e110，边界 `^230`）、第七个 `2^61+65`（3.5e128，边界 `^268`）。上限因此从 `--int` 的
-84 次推到 **268 次**。自动流水线在 `i128` 溢出后按界挑模数个数：够就三模，不够依次补到
-四模…七模，所以不写 `--mod-n` 也吃得到这一段；手写 `--mod-n` 的用处是换模数、看逐模展开表。
+（1.5e110，边界 `^230`）、第七个 `2^61+65`（3.5e128，边界 `^268`）、第八个 `2^61+135`
+（8.0e146，边界 `^307`）、第九个 `2^61+197`（1.8e165，边界 `^345`）。上限因此从 `--int` 的
+84 次推到 **345 次**。自动流水线在 `i128` 溢出后按界挑模数个数：够就三模，不够依次补到
+四模…九模，所以不写 `--mod-n` 也吃得到这一段；手写 `--mod-n` 的用处是换模数、看逐模展开表。
 模数不必是素数（`--mod-n 5,7` 也行），但必须两两互素；不互素会被直接拒绝——乘积比最小
 公倍数大，界就虚高，会把不是恒等的式子说成恒等。
 
 多模证书的 `kind` 是 `modn-multi`：`moduli` 是一列，`lhs` 按模数顺序存**一张**表——证成时
 两侧展开必然相等，`rhs` 不再重复存一份（旧证书里的 `rhs` 仍然接受），`--check` 逐模重算再比
-这张表。落盘走紧凑 JSON（只有 `-f json` 打到终端时才缩进），`^114` 的三模证书约 637 KB
-（3 × 6670 项 × 1 侧），比早先「双表 + 两格缩进」的 7.9 MB 小约 12 倍，可以直接进版本库。
+这张表。落盘走紧凑 JSON（只有 `-f json` 打到终端时才缩进），`^114` 的三模证书约 518 KB
+（3 × 6670 项 × 1 侧），比早先「双表 + 两格缩进」的 7.9 MB 小约 15 倍，可以直接进版本库。
 指数向量只写到最后一个非零位——`(x+y+z)^114` 用不到 `w`/`u`/`v`/`p`/`q`，每项原本要写 5 个
-零，现在 `[3,2,109,0,0,0,0,0]` 落盘成 `[3,2,109]`，单这一步省 24%。证书顶层带 `schema` 版本
-位（本版写 `3`，旧证书按 `1`/`2` 读），`--check` 先认它再分派后端，认不出的版本直接拒绝。
+零，现在 `[3,2,109,0,0,0,0,0]` 落盘成 `[3,2,109]`，单这一步省 24%；系数按 6 bit 一个字符编码
+（base64url 字母表，旧证书的十进制整数仍然接受），19 位十进制缩成 11 个字符，再省 19%。
+证书顶层带 `schema` 版本位（本版写 `5`，旧证书按 `1`/`2`/`3`/`4` 读），`--check` 先认它再分派
+后端，认不出的版本直接拒绝。加 `--cert-digest` 时 `certificate.tables` 写 `sha256`，`lhs` 换
+成每模数一条「项数:十六进制摘要」（单模就一条）：`^114` 三模从 518 KB 掉到 **752 B**、单模从
+173 KB 掉到 **462 B**；项数前缀让「多/少一项」和「改一个系数」分开报，旧式纯摘要证书照认。
+代价是复核只剩「哪个模数对不上」，可验证性退到 SHA-256 的抗碰撞性（默认仍落完整表，逐项可指名）。
+自动流水线降级成「模 n 下证成」时同样认这个开关（`^40` 被 `--max-terms` 卡住：38 KB → 452 B）；
+整数展开证书必须落完整系数表，给 `--cert-digest` 会打一行「已忽略」的警告。开关只管模 n 证书：
+`--gf2`、`--gf3`、`--witness` 的证书没有项表（418 / 610 / 202 B，比摘要证书还小），组合在参数层直接拒。
 每个模数各开一个线程展开（`^114` 三模约 0.4 秒），结果与「第一个不
 成立的模数」仍按模数顺序定，不随线程完成顺序漂移。`--check` 用同一套并行展开复核（六模
-`^230`、七模 `^231` 证书都在 6 秒上下，比生成还快），并且不受生成时 `--max-terms` 的约束
-——上限只管生成，复核该照实算。
+`^230`、七模 `^231` 证书都在 6 秒上下，八模 `^269` 9.8 秒比生成还快；九模 `^345` 的 60031 项
+让复核也要 30 秒，与生成持平），并且不受生成时 `--max-terms` 的约束——上限只管生成，复核该
+照实算。
 
 `--max-terms N`（默认 60000）管的是**展开规模**：展开前沿表达式树累加各项的单项式
 个数（`a+b` 相加、`a*b` 相乘、`a^n` 按平方-乘逐轮模拟），每一步再用组合上界压住
@@ -978,6 +996,7 @@ OK     free slot must not reject on unknown hopelessness
   `TRB2` v3（含变量名）/CSV/`lookup.c`/`direct.c`（`--backend direct|both` 直算，交换律 CSE + DCE）/双导轨 Verilog/WGSL 查表内核；
   默认只写规范产物（`expr.txt` + `truth.tritbin` + `build.json`），`--full` 写 CSV/lookup/direct/design.v；
   `trit-build <src> [--out DIR] [--full|--compact] [--check] [--decode BLOB] [--no-cache] [--cache stats|gc|prune|top] [--cache-keep N] [--cache-max-bytes BYTES] [--cache-top N] [--cache-prune-after] [--emit-verilog] [--verify-hdl] [--emit-gpu] [--backend table|direct|both] [--verify-c] [--threads N]`；
+  交互调试时可用 `TRIT_HDL_SAMPLE=N` 让 `--verify-hdl` 只抽约 N 行跑 iverilog（末行总会补检），不设置仍全量；
   为什么只做这一层、哪部分仍靠 LLVM/Rust 见 [docs/reference/TERNARY-TOOLCHAIN.md](docs/reference/TERNARY-TOOLCHAIN.md)。
 - 三进制训练实验（`trit-train`）：三值 STE（Identity/Clipped/Soft）+ 每行 scale、
   位平面 ALU（Kleene/Łukasiewicz/Bochvar）+ 并发/预取剖析。边界与读数见
