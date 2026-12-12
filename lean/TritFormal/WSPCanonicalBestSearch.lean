@@ -33,6 +33,75 @@ def mergeBest {σ : Type} (a b : Option (List Int × σ)) : Option (List Int × 
 def foldBest {σ : Type} (bs : List (List Int × σ)) : Option (List Int × σ) :=
   bs.foldr (fun b acc => mergeBest (some b) acc) none
 
+theorem foldBest_cons {σ : Type} (b : List Int × σ) (bs : List (List Int × σ)) :
+    foldBest (b :: bs) = mergeBest (some b) (foldBest bs) := rfl
+
+/-- `mergeBest` 的结合律：左偏的严格更小替换在任意括号下一致。 -/
+theorem mergeBest_assoc {σ : Type} (a b c : Option (List Int × σ)) :
+    mergeBest (mergeBest a b) c = mergeBest a (mergeBest b c) := by
+  cases a with
+  | none => cases b <;> cases c <;> simp [mergeBest] <;> (split <;> rfl)
+  | some qa =>
+      cases b with
+      | none => cases c <;> simp [mergeBest]
+      | some qb =>
+          cases c with
+          | none =>
+              by_cases h : keyLtBool qb.1 qa.1 = true <;>
+                simp [mergeBest, h]
+          | some qc =>
+              simp only [mergeBest]
+              by_cases hab : keyLtBool qb.1 qa.1 = true
+              · by_cases hbc : keyLtBool qc.1 qb.1 = true
+                · by_cases hac : keyLtBool qc.1 qa.1 = true
+                  · simp [hab, hbc, hac]
+                  · exfalso
+                    have hba : KeyLt qb.1 qa.1 :=
+                      (keyLtBool_eq_true_iff _ _).mp hab
+                    have hcb : KeyLt qc.1 qb.1 :=
+                      (keyLtBool_eq_true_iff _ _).mp hbc
+                    exact hac ((keyLtBool_eq_true_iff _ _).mpr (KeyLt.trans hcb hba))
+                · simp [hab, hbc]
+              · by_cases hbcT : keyLtBool qc.1 qb.1 = true
+                · by_cases hac : keyLtBool qc.1 qa.1 = true
+                  · simp [hab, hbcT, hac]
+                  · simp [hab, hbcT, hac]
+                · by_cases hac : keyLtBool qc.1 qa.1 = true
+                  · exfalso
+                    have hca : KeyLt qc.1 qa.1 :=
+                      (keyLtBool_eq_true_iff _ _).mp hac
+                    have hbna : ¬ KeyLt qb.1 qa.1 := by
+                      intro h
+                      exact hab ((keyLtBool_eq_true_iff _ _).mpr h)
+                    have hcnb : ¬ KeyLt qc.1 qb.1 := by
+                      intro h
+                      exact hbcT ((keyLtBool_eq_true_iff _ _).mpr h)
+                    rcases KeyLt.trichotomy_total qc.1 qb.1 with hlt | heq | hgt
+                    · exact hcnb hlt
+                    · rw [heq] at hca
+                      exact hbna hca
+                    · exact hbna (KeyLt.trans hgt hca)
+                  · simp [hab, hbcT, hac]
+
+theorem foldr_mergeBest {σ : Type}
+    (bs : List (List Int × σ)) (acc : Option (List Int × σ)) :
+    bs.foldr (fun b a => mergeBest (some b) a) acc =
+      mergeBest (bs.foldr (fun b a => mergeBest (some b) a) none) acc := by
+  induction bs with
+  | nil =>
+      cases acc with
+      | none => rfl
+      | some b => simp [mergeBest]
+  | cons b bs ih =>
+      rw [List.foldr_cons, List.foldr_cons, ih]
+      exact (mergeBest_assoc (some b)
+        (bs.foldr (fun b a => mergeBest (some b) a) none) acc).symm
+
+theorem foldBest_append {σ : Type} (xs ys : List (List Int × σ)) :
+    foldBest (xs ++ ys) = mergeBest (foldBest xs) (foldBest ys) := by
+  simp only [foldBest, List.foldr_append]
+  exact foldr_mergeBest xs (ys.foldr (fun b a => mergeBest (some b) a) none)
+
 /-- `chooseFirstMinState?` 在单键路径表上退化为一次 incumbent 合并。 -/
 theorem chooseFirstMinState?_singleton_cons {σ : Type} (b : List Int × σ)
     (ps : List (List (List Int) × σ)) :
@@ -72,6 +141,65 @@ theorem foldBest_key_eq_keyMin {σ : Type} (bs : List (List Int × σ)) :
   rw [chooseFirstMinState?_key]
   congr 1
   simp [concatKeys]
+
+/-- 同一前缀拼到两个键左侧，严格序不变。 -/
+theorem keyLtBool_append_same_left (pre a b : List Int) :
+    keyLtBool (pre ++ a) (pre ++ b) = keyLtBool a b := by
+  by_cases h : keyLtBool a b = true
+  · have hk : KeyLt a b := (keyLtBool_eq_true_iff _ _).mp h
+    have hk' : KeyLt (pre ++ a) (pre ++ b) := (KeyLt.append_same_left pre).mpr hk
+    simp [h, (keyLtBool_eq_true_iff _ _).mpr hk']
+  · have hk : ¬ KeyLt a b := fun hh => h ((keyLtBool_eq_true_iff _ _).mpr hh)
+    have hk' : ¬ KeyLt (pre ++ a) (pre ++ b) :=
+      fun hh => hk ((KeyLt.append_same_left pre).mp hh)
+    have hb : keyLtBool (pre ++ a) (pre ++ b) = false := by
+      cases hh : keyLtBool (pre ++ a) (pre ++ b)
+      · rfl
+      · exact absurd ((keyLtBool_eq_true_iff _ _).mp hh) hk'
+    simp [h, hb]
+
+/-- incumbent 折叠与“给每个分支键加同一前缀”交换。 -/
+theorem foldBest_map_prefix {σ : Type} (pre : List Int)
+    (bs : List (List Int × σ)) :
+    (foldBest bs).map (fun b => (pre ++ b.1, b.2)) =
+      foldBest (bs.map (fun b => (pre ++ b.1, b.2))) := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+      simp only [List.map_cons, foldBest_cons]
+      rw [← ih]
+      cases h : foldBest bs with
+      | none => simp [mergeBest]
+      | some c =>
+          by_cases hlt : keyLtBool c.1 b.1 = true
+          · simp [mergeBest, hlt, keyLtBool_append_same_left]
+          · simp [mergeBest, hlt, keyLtBool_append_same_left]
+
+/-- 先对每个分支做 incumbent 折叠，再整体折叠，等于把所有子分支摊平后整体折叠。 -/
+theorem foldBest_filterMap_foldBest_map {σ α : Type} (xs : List α)
+    (f : α → List (List Int × σ)) (pre : α → List Int) :
+    foldBest (xs.filterMap (fun x =>
+        (foldBest (f x)).map (fun b => (pre x ++ b.1, b.2)))) =
+      foldBest (xs.flatMap (fun x =>
+        (f x).map (fun b => (pre x ++ b.1, b.2)))) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.filterMap_cons, List.flatMap_cons]
+      cases h : foldBest (f x) with
+      | none =>
+          have hmap : foldBest ((f x).map (fun b => (pre x ++ b.1, b.2))) = none := by
+            rw [← foldBest_map_prefix, h]
+            rfl
+          simp [hmap, foldBest_append, ih, mergeBest]
+          split <;> assumption
+      | some b =>
+          have hmap : foldBest ((f x).map (fun b => (pre x ++ b.1, b.2)))
+              = some (pre x ++ b.1, b.2) := by
+            rw [← foldBest_map_prefix, h]
+            rfl
+          simp [hmap, foldBest_cons, foldBest_append, ih]
+
 
 /-- `foldBest` 只有在分支表为空时返回 `none`。 -/
 theorem foldBest_eq_none_iff {σ : Type} (bs : List (List Int × σ)) :
@@ -282,6 +410,27 @@ def searchBest {σ : Type} (step : σ → List (List Int × σ)) (finish : σ �
       foldBest ((step s).filterMap (fun c =>
         (searchBest step finish n c.2).map (fun b => (c.1 ++ b.1, b.2))))
 
+/-- 与 `statePathsFrom` 同一条遍历，但路径键直接拼成扁平 `List Int`，与
+`searchBest` 返回的键表示一致。 -/
+def flatStatePathsFrom {σ : Type} (step : σ → List (List Int × σ))
+    (finish : σ → List Int) : Nat → σ → List (List Int × σ)
+  | 0, s => [(finish s, s)]
+  | n + 1, s =>
+      (step s).flatMap (fun c =>
+        (flatStatePathsFrom step finish n c.2).map (fun q => (c.1 ++ q.1, q.2)))
+
+/-- **`searchBest` 是扁平状态路径表上的 incumbent 折叠**：逐层递归、分支内先取
+最小、再在本层合并，正好等于把所有叶子路径摊平后做一次 `foldBest`。这把
+`searchBest` 返回的“具体状态”固定为整张扁平路径表上的 first-min 状态。 -/
+theorem searchBest_eq_foldBest_flat {σ : Type} (step : σ → List (List Int × σ))
+    (finish : σ → List Int) (n : Nat) (s : σ) :
+    searchBest step finish n s = foldBest (flatStatePathsFrom step finish n s) := by
+  induction n generalizing s with
+  | zero => simp [searchBest, flatStatePathsFrom, foldBest, mergeBest]
+  | succ n ih =>
+      simp only [searchBest, flatStatePathsFrom, ih]
+      rw [foldBest_filterMap_foldBest_map]
+
 /-- **`searchBest` 的键正确性**：逐层 incumbent 搜索返回的键，就是全部状态路径
 整键表的最小值。证明对深度归纳；`keyMin?_flatMap_eq_filterMap` 把整棵子树的
 最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?`
@@ -299,6 +448,36 @@ theorem searchBest_key_eq_keyMin {σ : Type} (step : σ → List (List Int × σ
         List.map_flatMap, List.map_map, concatKeys,
         keyMin?_flatMap_eq_filterMap, keyMin?_map_prepend_concat,
         ← ih]
+
+/-- 扁平路径表就是分层路径表逐项 `concatKeys`：路径表示不同，最终键与状态相同。 -/
+theorem flatStatePathsFrom_eq_map_concat {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int) (n : Nat) (s : σ) :
+    flatStatePathsFrom step finish n s =
+      (statePathsFrom step finish n s).map (fun q => (concatKeys q.1, q.2)) := by
+  induction n generalizing s with
+  | zero => simp [flatStatePathsFrom, statePathsFrom, concatKeys]
+  | succ n ih =>
+      simp only [flatStatePathsFrom, statePathsFrom, List.map_flatMap, List.map_map,
+        Function.comp_def, ih, concatKeys]
+
+/-- **`searchBest` 返回的状态 = 全状态路径表上的 first-min 状态**：在扁平键表示下，
+逐层 incumbent 搜索与一次性 `foldBest` 完全一致。 -/
+theorem searchBest_eq_foldBest_statePaths {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int) (n : Nat) (s : σ) :
+    searchBest step finish n s =
+      foldBest ((statePathsFrom step finish n s).map
+        (fun q => (concatKeys q.1, q.2))) := by
+  rw [searchBest_eq_foldBest_flat, flatStatePathsFrom_eq_map_concat]
+
+/-- `searchBest` 返回的具体状态一定来自一条完整状态路径。 -/
+theorem searchBest_mem_statePaths {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int) (n : Nat) (s : σ)
+    {q : List Int × σ} (h : searchBest step finish n s = some q) :
+    ∃ p ∈ statePathsFrom step finish n s, q = (concatKeys p.1, p.2) := by
+  rw [searchBest_eq_foldBest_statePaths] at h
+  have hm := foldBest_mem h
+  rcases List.mem_map.mp hm with ⟨p, hp, hpq⟩
+  exact ⟨p, hp, hpq.symm⟩
 
 /-- **单层 incumbent 搜索 = 带层下界剪枝的 `visit`**：把同一层候选键表铺成
 `ofKeys` 右倾树，层下界 `lb` 保证 `visit` 的早退不会错过更小键；从空 incumbent

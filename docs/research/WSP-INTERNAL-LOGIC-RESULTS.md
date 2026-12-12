@@ -1395,8 +1395,11 @@ zipper 递归路径表就是 `stateLayerPathsFrom layerZipperStep`；
 输出；`normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` 把整网键最小性
 与骨架键最小性落在同一个 first-min 状态上，并保留整网长度等于归一化层数。
 该段为存在性/覆盖性结论，允许依赖 `Classical.choice`。逐层递归的 `searchBest`
-与键正确性已由 `WSPCanonicalBestSearch` 补上；仍未闭合的是搜索返回的具体状态
-与 first-min 状态相等、`PrefixOf` 两条剪枝、`seen` 去重与 `stats` / 预算截断
+与键/扁平状态正确性已由 `WSPCanonicalBestSearch` 补上：`searchBest_eq_foldBest_flat`
+把递归搜索化成扁平状态路径表上的 `foldBest`，`searchBest_eq_foldBest_statePaths`
+再把返回的具体状态固定为全状态路径摊平后的 first-min，`searchBest_mem_statePaths`
+证该状态来自某条完整路径；仍未闭合的是 `foldBest` 与分层 `chooseFirstMinState?`
+的路径表示逐项对齐、`PrefixOf` 两条剪枝、`seen` 去重与 `stats` / 预算截断
 合成同一可执行递归。候选两两不同性不是必要前提；Rust
 `choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
 `WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
@@ -1439,12 +1442,20 @@ Rust `search`；`zipper_statePaths_fullKey` 证路径键等于最终整网键，
 `keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外，
 `keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，
 `searchBest_key_eq_keyMin` 归纳证明 `searchBest` 的键等于全部 `statePathsFrom`
-整键表的最小值。单层版本 `foldBest_key_eq_visit_ofKeys` /
-`visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；
-`searchBest_normalizeNet_key_eq_selected` 再把 `searchBest` 键落到真实
-`normalizeNet` 后 first-min 选中网的 `netKey`。边界：只证**键**，搜索返回的
-具体状态与 first-min 状态相等尚未证；`PrefixOf` 前缀剪枝、`seen` 去重与
-`stats` / 预算截断仍未嵌进同一递归。`searchBest_key_eq_keyMin` 公理面为
+整键表的最小值。`mergeBest_assoc` / `foldBest_append` 给 incumbent 合并的结合律
+与按分支表拆分，`foldBest_map_prefix` / `foldBest_filterMap_foldBest_map` 把同层
+键前缀与“先分支内折叠、再整体折叠”对齐；`flatStatePathsFrom` 把路径键拼成扁平
+`List Int`，`searchBest_eq_foldBest_flat` 证 `searchBest` 等于整张扁平路径表上的
+`foldBest`，`flatStatePathsFrom_eq_map_concat` 再把扁平表与 `statePathsFrom` 逐项
+`concatKeys` 对齐，`searchBest_eq_foldBest_statePaths` 因此把返回的具体状态固定为
+全状态路径摊平后的 first-min，`searchBest_mem_statePaths` 证该状态来自某条完整
+路径。单层版本 `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把
+incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；`searchBest_normalizeNet_key_eq_selected`
+再把 `searchBest` 键落到真实 `normalizeNet` 后 first-min 选中网的 `netKey`。
+边界：递归分支组合与扁平状态已闭合，尚未把 `foldBest` 与分层路径表上的
+`chooseFirstMinState?` 逐项对齐；`PrefixOf` 前缀剪枝、`seen` 去重与
+`stats` / 预算截断仍未嵌进同一递归。`searchBest_key_eq_keyMin` /
+`searchBest_eq_foldBest_statePaths` / `searchBest_mem_statePaths` 公理面为
 `[propext, Quot.sound]`；`searchBest_normalizeNet_key_eq_selected` 因引用规范化
 存在性结论带 `Classical.choice`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，

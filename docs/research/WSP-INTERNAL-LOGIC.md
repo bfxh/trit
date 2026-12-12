@@ -1123,11 +1123,19 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外，
   `keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，
   `searchBest_key_eq_keyMin` 归纳证明 `searchBest` 的键等于全部 `statePathsFrom`
-  整键表的最小值。单层版本 `foldBest_key_eq_visit_ofKeys` /
-  `visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；
-  `searchBest_normalizeNet_key_eq_selected` 再把 `searchBest` 键落到真实
-  `normalizeNet` 后 first-min 选中网的 `netKey`。边界：只证**键**，搜索返回的
-  具体状态与 first-min 状态相等尚未证；`PrefixOf` 前缀剪枝、`seen` 去重与
+  整键表的最小值。`mergeBest_assoc` / `foldBest_append` 给出 incumbent 合并的
+  结合律与按分支表拆分，`foldBest_map_prefix` / `foldBest_filterMap_foldBest_map`
+  把同层键前缀与“先分支内折叠、再整体折叠”对齐；`flatStatePathsFrom` 把路径键
+  直接拼成扁平 `List Int`，`searchBest_eq_foldBest_flat` 证 `searchBest` 正好等于
+  整张扁平路径表上的 `foldBest`，`flatStatePathsFrom_eq_map_concat` 再把扁平表
+  与 `statePathsFrom` 逐项 `concatKeys` 对齐，`searchBest_eq_foldBest_statePaths`
+  因此把搜索返回的具体状态固定为全状态路径摊平后的 first-min 状态，
+  `searchBest_mem_statePaths` 证该状态一定来自某条完整路径。单层版本
+  `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把 incumbent 折叠接到
+  `SearchTree.visit` 的层下界剪枝；`searchBest_normalizeNet_key_eq_selected` 再把
+  `searchBest` 键落到真实 `normalizeNet` 后 first-min 选中网的 `netKey`。边界：
+  递归分支组合与扁平状态已闭合，尚未把 `foldBest` 与分层路径表上的
+  `chooseFirstMinState?` 逐项对齐；`PrefixOf` 前缀剪枝、`seen` 去重与
   `stats` / 预算截断仍未嵌进同一递归。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件

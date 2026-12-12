@@ -348,7 +348,7 @@ decodeBE_encodeBE : decodeBE (encodeBE z) = z    -- 大端往返
 | WSPCanonicalNetKey | `netKey_inj_of_state_shaped` ★ / `layerBranches_dedup_min_eq` ★ / `layerBranches_walk_min_all` ★ / `layerFullPaths_lt_iff` | **`net_key` 单射 + 去重/预算端到端**：`weightKey_inj_aux` / `map_toInt_inj` 证行主序权重键在等宽行上单射，`layerKey_inj_of_shaped` 证形状合法的两层 `layerKey` 相等则 `rows`/`cols`/`w`/`b` 相等，`scaleKeys_inj` 证 scale 分子/分母编码单射，`fullLayerKey_inj_of_shaped` 证完整层键相等即整层相等，`netKey_inj_of_state_shaped` 证形状合法层栈上 `netKey` 相等即层栈相等；`layerBranches_dedup_min_eq` 据此让 `net_key` 去重不改变过滤搜索最小键，`layerBranches_walk_min` / `layerBranches_walk_min_all` 证有界 `walk` 返回的最小键等于过滤搜索、乃至全候选 `pathsFrom` 的最小键；`concatKeys_map_append_tail_lt_iff` / `netKey_lt_iff_skeleton_lt_of_uniform` 把整网键与骨架键的序对齐，`layerBranches_path_blocks_lt_iff` 消掉真实路径的逐位等长前提；`fullPathsFrom` / `layerFullBranches` / `layerFinishFull` 建携带 `(骨架, scale 尾)` 的路径模型，`concatKeys_map_pair_append_lt_iff` / `layerFullPaths_lt_iff` 证逐位尾相等时完整键序 = 骨架序 | Rust `net_key` 的全字段序列化；Lean `Layer` 没有 `bias_f32` / `resid`，`netKey` 覆盖 `rows`/`cols`/权重/偏置/`s`，f32 `bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型与 Rust 测试锚定；逐位尾相等仍需“每层 scale 全相同”的不变量来证 |
 | WSPCanonicalNormalizeSearch | `normalizeLayers_stateShaped` ★ / `normalizeLayers_length` / `normalizeLayers_layerBranches_min_eq` ★ / `normalizeNet_layerBranches_min_eq` ★ | **归一化后的栈仍可搜索，且过滤搜索最小键不变**：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化保 `LayerShaped`，`normalizeLayersStateful_stateShaped` 归纳到整栈，`normalizeLayers_stateShaped` 给出 `StateShaped (normalizeLayers L)`；`normalizeLayers_length` 证归一化不改变层数；`normalizeLayers_layerBranches_min_eq` 把 `layerBranches_min_eq` 实例化到 `normalizeLayers L`，`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到 `(normalizeNet L).layers` | 这是“规范化输出可接搜索”的形状/最小键桥，不是“规范化前后搜索最小键相同”；`layerBranches` 子状态已丢掉已完成层，逐层递归与 Rust `search(layer+1)` 对齐；从键路径恢复选中 `Net` 仍需状态路径模型 |
 | WSPCanonicalStatePath | `statePathsFrom_keys` ★ / `stateLayerPathsFrom_keys` ★ / `chooseMinState?_key` ★ / `chooseMinState?_key_isLowerBound` / `layerBranches_statePaths_min_eq` ★ | **状态路径 + argmin 选择**：`statePathsFrom` 与 `pathsFrom` 同构，但每个叶子带回最终状态；`stateLayerPathsFrom` 是只走 `minBranches` 的版本；两条 `_keys` 定理把状态路径投影回原键路径；`chooseMinState?` 按整键 `concatKeys` 选最小状态（相等保留最后一个），`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，`_key_isLowerBound` 证没有更小整键；`layerBranches_statePaths_min_eq` 把过滤状态路径的最小整键接到全状态路径 | 这是通用状态路径/argmin 层，叶子状态目前是 `layerBranches` 的剩余后缀，尚未把已完成层累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型 |
-| WSPCanonicalBestSearch | `searchBest_key_eq_keyMin` ★ / `searchBest_normalizeNet_key_eq_selected` ★ / `foldBest_key_eq_visit_ofKeys` ★ / `keyMin?_flatMap_eq_filterMap` | **可执行 `searchBest` 与 incumbent 键正确性**：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等保留先到；`foldBest` 用 `foldr` 让较早分支在并列时胜出，`foldBest_eq_chooseFirstMin` 把它等价到单键路径表上的 `chooseFirstMinState?`，`foldBest_key_eq_keyMin` 给出键等于 `keyMin?`；`keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外；`searchBest` 递归到叶子返回 `finish s`，内部节点对每个候选递归后用 `foldBest` 合并，`searchBest_key_eq_keyMin` 证其键等于全部 `statePathsFrom` 整键的最小值；`foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把单层 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；`searchBest_normalizeNet_key_eq_selected` 把 `searchBest` 键落到真实 `normalizeNet` 后 first-min 选中网的 `netKey` | 这是 `searchBest` 的**键**模型：尚未证搜索返回的具体状态与 first-min 状态相等；`PrefixOf` 前缀剪枝、`seen` 去重、`stats` / 预算截断仍未嵌进同一递归；`searchBest_key_eq_keyMin` 为 `[propext, Quot.sound]`，`searchBest_normalizeNet_key_eq_selected` 因引用规范化存在性结论带 `Classical.choice` |
+| WSPCanonicalBestSearch | `searchBest_key_eq_keyMin` ★ / `searchBest_eq_foldBest_statePaths` ★ / `searchBest_normalizeNet_key_eq_selected` ★ / `foldBest_key_eq_visit_ofKeys` ★ / `keyMin?_flatMap_eq_filterMap` | **可执行 `searchBest` 与 incumbent 键/状态正确性**：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等保留先到；`foldBest` 用 `foldr` 让较早分支在并列时胜出，`foldBest_eq_chooseFirstMin` 把它等价到单键路径表上的 `chooseFirstMinState?`，`foldBest_key_eq_keyMin` 给出键等于 `keyMin?`；`keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外；`searchBest` 递归到叶子返回 `finish s`，内部节点对每个候选递归后用 `foldBest` 合并，`searchBest_key_eq_keyMin` 证其键等于全部 `statePathsFrom` 整键的最小值；`flatStatePathsFrom` / `searchBest_eq_foldBest_flat` / `searchBest_eq_foldBest_statePaths` 把返回状态固定为全状态路径摊平后的 first-min，`searchBest_mem_statePaths` 证该状态来自某条完整路径；`foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把单层 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝；`searchBest_normalizeNet_key_eq_selected` 把 `searchBest` 键落到真实 `normalizeNet` 后 first-min 选中网的 `netKey` | 这是 `searchBest` 的**键与扁平状态**模型：`searchBest_eq_foldBest_statePaths` 已闭合递归分支组合，尚未把 `foldBest` 与分层 `chooseFirstMinState?` 的路径表示逐项对齐；`PrefixOf` 前缀剪枝、`seen` 去重、`stats` / 预算截断仍未嵌进同一递归；`searchBest_key_eq_keyMin` / `searchBest_eq_foldBest_statePaths` 为 `[propext, Quot.sound]`，`searchBest_normalizeNet_key_eq_selected` 因引用规范化存在性结论带 `Classical.choice` |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
@@ -2165,7 +2165,7 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 `choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
 `WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
 
-### 6.5.31 可执行 `searchBest` 与 incumbent 键正确性：`WSPCanonicalBestSearch`（2026-12-12）
+### 6.5.31 可执行 `searchBest` 与 incumbent 键/状态正确性：`WSPCanonicalBestSearch`（2026-12-12）
 
 Rust `search` 的 `best` / `best_key` 更新是严格 `<`：只有新叶子键严格更小时才
 替换，相等保留先到的叶子。本模块先把这一层抽成可执行定义，再向上接到完整
@@ -2184,14 +2184,22 @@ Rust `search` 的 `best` / `best_key` 更新是严格 `<`：只有新叶子键�
   每个候选先递归，再把本层分支键 `c.1` 拼到子搜索最小键前，用 `foldBest` 合并；
 - `searchBest_key_eq_keyMin` ★：`searchBest` 返回的键就是全部 `statePathsFrom`
   整键表的最小值；证明对深度归纳，逐层用上面的 `keyMin?` 分解；
+- `mergeBest_assoc` / `foldBest_append`：incumbent 合并可结合，折叠可按分支表
+  拆分；`foldBest_map_prefix` / `foldBest_filterMap_foldBest_map` 把同一层键前缀
+  与“先分支内折叠、再整体折叠”对齐；
+- `flatStatePathsFrom` / `searchBest_eq_foldBest_flat` ★：把状态路径键直接拼成
+  扁平 `List Int`，`searchBest` 正好等于整张扁平路径表上的 `foldBest`；
+- `searchBest_eq_foldBest_statePaths` ★ / `searchBest_mem_statePaths`：`searchBest`
+  返回的状态就是全部 `statePathsFrom` 路径按 `concatKeys` 摊平后的 first-min 状态，
+  且该状态一定来自某条完整状态路径；
 - `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` ★：单层 incumbent
   折叠的键等于 `SearchTree.visit` 在层下界剪枝下的返回值；
 - `searchBest_normalizeNet_key_eq_selected` ★：在栈形输入上，`searchBest` 的键
   等于 `normalizeNet` 后 first-min 选中网的 `netKey`。
 
-边界：`searchBest_key_eq_keyMin` 只证**键**，尚未证搜索返回的具体状态与
-first-min 状态相等；`PrefixOf` 的前缀剪枝、`seen` 去重、`stats.nodes` /
-`stats.scanned` 计数仍未嵌进同一递归。主定理公理面为
+边界：`searchBest_eq_foldBest_statePaths` 已在**扁平键表示**下固定返回状态，
+尚未把它与分层路径表上的 `chooseFirstMinState?` 逐项对齐；`PrefixOf` 的前缀剪枝、
+`seen` 去重、`stats.nodes` / `stats.scanned` 计数仍未嵌进同一递归。主定理公理面为
 `[propext, Quot.sound]`；`searchBest_normalizeNet_key_eq_selected` 因引用规范化
 存在性结论带 `Classical.choice`。
 
