@@ -303,6 +303,81 @@ def netJournalCases : List NetJournalCase := [
 /-- 多层撤销与 Rust 一致：跨层应用与逆序撤销后整网快照逐层相同。 -/
 theorem net_journal_agree : netJournalCases.all NetJournalCase.agree = true := by decide
 
+/-- 完整层 `WF32Layer` 的撤销用例：应用后与撤销后的 `w` / `b` / `scales` /
+`biasF32` 位模式逐项比对，`none` 表示整批被拒。 -/
+structure F32JournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- scale 的 f32 位模式。 -/
+  scales : List UInt32
+  /-- `bias_f32` 的 32-bit 位模式。 -/
+  biasF32 : List UInt32
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List WEdit
+  /-- Rust 侧应用后的整层权重。 -/
+  afterW : Option (List WTrit)
+  /-- Rust 侧应用后的整层偏置。 -/
+  afterB : Option (List WTrit)
+  /-- Rust 侧应用后的整层 scale。 -/
+  afterS : Option (List UInt32)
+  /-- Rust 侧应用后的整层 `biasF32`。 -/
+  afterF : Option (List UInt32)
+  /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
+  revertW : Option (List WTrit)
+  /-- Rust 侧撤销后的整层偏置（应等于原 `b`）。 -/
+  revertB : Option (List WTrit)
+  /-- Rust 侧撤销后的整层 scale（应等于原 `scales`）。 -/
+  revertS : Option (List UInt32)
+  /-- Rust 侧撤销后的整层 `biasF32`（应等于原 `biasF32`）。 -/
+  revertF : Option (List UInt32)
+  deriving DecidableEq, Repr
+
+/-- 完整层日志重算：应用、逆序撤销和两端的 `biasF32` 都要一致。 -/
+def F32JournalCase.agree (c : F32JournalCase) : Bool :=
+  let F : WF32Layer := { base := { rows := c.rows, cols := c.cols, w := c.w, b := c.b, scales := c.scales }, biasF32 := c.biasF32 }
+  match applyAllWFJ F c.edits with
+  | none =>
+      c.afterW == none && c.afterB == none && c.afterS == none && c.afterF == none &&
+        c.revertW == none && c.revertB == none && c.revertS == none && c.revertF == none
+  | some p =>
+      c.afterW == some p.1.base.w && c.afterB == some p.1.base.b &&
+      c.afterS == some p.1.base.scales && c.afterF == some p.1.biasF32 &&
+      c.revertW == some F.base.w && c.revertB == some F.base.b &&
+      c.revertS == some F.base.scales && c.revertF == some F.biasF32 &&
+      (applyAllBackWF p.1 p.2.reverse).map (fun F0 => (F0.base.w, F0.base.b, F0.base.scales, F0.biasF32)) ==
+        some (F.base.w, F.base.b, F.base.scales, F.biasF32)
+
+/-- Rust 侧跑出来的完整层撤销用例。 -/
+def f32JournalCases : List F32JournalCase := [
+  { name := "f32_set_bias", rows := 2, cols := 1, w := [.pos, .neg], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.bias 0 .neg],
+    afterW := some [.pos, .neg], afterB := some [.neg, .neg], afterS := some [1069547520, 1075838976], afterF := some [],
+    revertW := some [.pos, .neg], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_swap_rows", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.swapRows 0 1],
+    afterW := some [.zero, .pos, .pos, .neg], afterB := some [.neg, .pos], afterS := some [1075838976, 1069547520], afterF := some [3208642560, 1048576000],
+    revertW := some [.pos, .neg, .zero, .pos], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_mixed_scale_swap_bias", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.setScale 0 1065353216, .swapRows 0 1, .bias 1 .pos],
+    afterW := some [.zero, .pos, .pos, .neg], afterB := some [.neg, .pos], afterS := some [1075838976, 1065353216], afterF := some [],
+    revertW := some [.pos, .neg, .zero, .pos], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_reject_bad_scale", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.setScale 0 2143289344],
+    afterW := none, afterB := none, afterS := none, afterF := none,
+    revertW := none, revertB := none, revertS := none, revertF := none }
+]
+
+/-- 完整层批量日志与 Rust 一致：七种编辑的应用、逆序撤销和 `biasF32` 都不漂移。 -/
+theorem f32_journal_agree : f32JournalCases.all F32JournalCase.agree = true := by decide
+
 /-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
 输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
 structure NetCase where

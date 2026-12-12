@@ -8332,7 +8332,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
-      "lines": 42
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/f32_journal.rs",
+      "lines": 174
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/journal.rs",
@@ -8632,7 +8636,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/undo.rs",
-      "lines": 56
+      "lines": 53
     },
     {
       "file": "crates/trit-wspace/src/error.rs",
