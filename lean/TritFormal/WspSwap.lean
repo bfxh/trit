@@ -25,7 +25,8 @@ trit-formal / WspSwap.lean
 f32 边界：`scales` 与 `biasF32` 在这里都是 **32-bit 位模式 payload**，只做置换、
 不做数值运算。`WLayer` 只覆盖 `w` / `b` / `scales`，所以 `swapRows_revert` 不能
 冒充整层还原；同文件的 `WF32Layer` 把可选的 `biasF32` 与基础层装在一起，
-`WF32Layer.swapAt_revert` / `swap_revert` 才证明含 `bias_f32` 的完整层两次回原层。
+`WF32Layer.swapAt_revert` / `swap_revert` 才证明含 `bias_f32` 的完整层两次回原层，
+`WF32Layer.setBias_revert` 覆盖 `SetBias` 清空 `biasF32` 后的完整层撤销。
 `SetScale` 的定位写见 `WspCore.setScale`；`net.rs` 的 f32 读数/乘法仍不在模型里。
 -/
 
@@ -383,6 +384,35 @@ theorem swapAt_revert {F : WF32Layer} (hwf : F.Wf) {i j : Nat}
   · simp [swapBias, h]
   · have hlen : biasF32.length = base.rows := hwf.2.resolve_left h
     rw [swapBias_revert (l := biasF32) (by omega) (by omega)]
+
+/-- 写三值偏置：与 Rust 的 `Layer::set_bias` 一致，清空整层 `biasF32`。 -/
+def setBias (F : WF32Layer) (row : Nat) (to : WTrit) : Option WF32Layer :=
+  match F.base.setBias row to with
+  | none => none
+  | some base' => some { base := base', biasF32 := [] }
+
+/-- 撤销 `setBias`：写回旧三值偏置与旧 `biasF32` 位模式。 -/
+def restoreBias (F : WF32Layer) (row : Nat) (old : WTrit)
+    (oldF32 : List UInt32) : Option WF32Layer :=
+  match F.base.setBias row old with
+  | none => none
+  | some base' => some { base := base', biasF32 := oldF32 }
+
+/-- `SetBias` 的完整层撤销：清空 `biasF32` 后，凭旧位模式写回原层。 -/
+theorem setBias_revert {F F' : WF32Layer} {row : Nat} {to old : WTrit}
+    {oldF32 : List UInt32}
+    (hget : F.base.b[row]? = some old) (hf32 : F.biasF32 = oldF32)
+    (h : F.setBias row to = some F') :
+    F'.restoreBias row old oldF32 = some F := by
+  subst oldF32
+  unfold setBias at h
+  split at h
+  · simp at h
+  · rename_i hbase
+    simp only [Option.some.injEq] at h
+    subst F'
+    unfold restoreBias
+    rw [WLayer.setBias_revert hget hbase]
 
 /-- 完整行交换两次回到原层（`SwapRows` 的撤销定理，含 `bias_f32`）。 -/
 theorem swap_revert {F F' : WF32Layer} {a b : Nat}
