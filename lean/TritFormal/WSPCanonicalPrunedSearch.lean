@@ -330,6 +330,144 @@ theorem searchBestPrunedExactCount_nil_fst_eq_searchBest {σ : Type}
       searchBest step finish n s := by
   rw [searchBestPrunedExactCount_fst_eq, searchBestPrunedExact_nil_eq_searchBest]
 
+/-- **统一搜索统计**：`best` 是 incumbent，`nodes` / `scanned` / `pruned` /
+`leaves` 分别对应 Rust `stats` 的四个计数。 -/
+structure SearchStats (σ : Type) where
+  best : Option (List Int × σ)
+  nodes : Nat
+  scanned : Nat
+  pruned : Nat
+  leaves : Nat
+
+/-- 带 `nodes` / `scanned` / `pruned` / `leaves` 的精确前缀剪枝 DFS：
+- 进入节点先计 `nodes + 1`；
+- 前缀早退时只计 `pruned + 1`，不再扫描本层；
+- 非早退节点把本层候选数计入 `scanned`，叶子再计 `leaves + 1`。 -/
+def searchBestStats {σ : Type} (step : σ → List (List Int × σ)) (finish : σ → List Int) :
+    Nat → List Int → σ → Option (List Int × σ) → SearchStats σ
+  | 0, pre, s, best =>
+      { best := mergeBest best (some (pre ++ finish s, s)),
+        nodes := 1, scanned := 0, pruned := 0, leaves := 1 }
+  | n + 1, pre, s, best =>
+      if (match best with | some b => prefixPruneExact pre b.1 | none => false) then
+        { best := best, nodes := 1, scanned := 0, pruned := 1, leaves := 0 }
+      else
+        (step s).foldl (fun acc c =>
+          let r := searchBestStats step finish n (pre ++ c.1) c.2 acc.best
+          { best := r.best,
+            nodes := acc.nodes + r.nodes,
+            scanned := acc.scanned + r.scanned,
+            pruned := acc.pruned + r.pruned,
+            leaves := acc.leaves + r.leaves })
+          { best := best, nodes := 1, scanned := (step s).length, pruned := 0, leaves := 0 }
+
+/-- 左折只取 `best` 分量时，与把每步 `best` 直接折叠一致；统计字段只是旁路
+累加，不参与选中键的计算。 -/
+theorem foldl_stats_best_eq {σ : Type} (cs : List (List Int × σ))
+    (f : List Int × σ → Option (List Int × σ) → SearchStats σ)
+    (init : SearchStats σ) :
+    (cs.foldl (fun acc c =>
+      let r := f c acc.best
+      { best := r.best,
+        nodes := acc.nodes + r.nodes,
+        scanned := acc.scanned + r.scanned,
+        pruned := acc.pruned + r.pruned,
+        leaves := acc.leaves + r.leaves }) init).best
+      = cs.foldl (fun best c => (f c best).best) init.best := by
+  induction cs generalizing init with
+  | nil => rfl
+  | cons c cs ih =>
+      simp only [List.foldl_cons]
+      exact ih _
+
+/-- **统计不改变选中键/状态**：`searchBestStats` 的 `best` 分量就是精确前缀剪枝
+搜索的结果。 -/
+theorem searchBestStats_best_eq {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (pre : List Int) (s : σ) (best : Option (List Int × σ)) :
+    (searchBestStats step finish n pre s best).best =
+      searchBestPrunedExact step finish n pre s best := by
+  induction n generalizing pre s best with
+  | zero => rfl
+  | succ n ih =>
+      cases best with
+      | none =>
+          simp only [searchBestStats, searchBestPrunedExact]
+          simp
+          have hfold := foldl_stats_best_eq (step s)
+            (fun c best => searchBestStats step finish n (pre ++ c.1) c.2 best)
+            { best := none, nodes := 1, scanned := (step s).length, pruned := 0, leaves := 0 }
+          rw [hfold]
+          simp only [ih]
+      | some b =>
+          simp only [searchBestStats, searchBestPrunedExact]
+          by_cases hprune : prefixPruneExact pre b.1 = true
+          · simp [hprune]
+          · simp [hprune]
+            have hfold := foldl_stats_best_eq (step s)
+              (fun c best => searchBestStats step finish n (pre ++ c.1) c.2 best)
+              { best := some b, nodes := 1, scanned := (step s).length, pruned := 0, leaves := 0 }
+            rw [hfold]
+            simp only [ih]
+
+/-- 从空 incumbent、空前缀出发，统计版的选中键/状态等于 `searchBest`。 -/
+theorem searchBestStats_best_eq_searchBest {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (s : σ) :
+    (searchBestStats step finish n [] s none).best = searchBest step finish n s := by
+  rw [searchBestStats_best_eq, searchBestPrunedExact_nil_eq_searchBest]
+
+/-- 统计结果落在给定节点/扫描预算内。 -/
+def WithinBudget {σ : Type} (st : SearchStats σ) (nodes scans : Nat) : Prop :=
+  st.nodes ≤ nodes ∧ st.scanned ≤ scans
+
+/-- **结果级预算门**：先跑完整统计搜索，再按 `WithinBudget` 决定返回
+`some stats` 还是 `none`。这不是 Rust 的逐节点早退，但成功/失败判定与最终计数
+精确：预算足够时返回的统计就是完整搜索的统计，不足时显式返回 `none`。 -/
+def searchBestBudgeted {σ : Type} (step : σ → List (List Int × σ))
+    (finish : σ → List Int) (nodes scans : Nat) (n : Nat) (s : σ) :
+    Option (SearchStats σ) :=
+  let st := searchBestStats step finish n [] s none
+  if st.nodes ≤ nodes ∧ st.scanned ≤ scans then some st else none
+
+/-- 预算门返回 `some st` 当且仅当 `st` 就是完整统计结果且落在预算内。 -/
+theorem searchBestBudgeted_some_iff {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) {st : SearchStats σ} :
+    searchBestBudgeted step finish nodes scans n s = some st ↔
+      st = searchBestStats step finish n [] s none ∧
+        WithinBudget st nodes scans := by
+  unfold searchBestBudgeted
+  by_cases h : (searchBestStats step finish n [] s none).nodes ≤ nodes ∧
+      (searchBestStats step finish n [] s none).scanned ≤ scans
+  · simp [h, WithinBudget, eq_comm]
+    rintro rfl
+    exact h
+  · simp [h, WithinBudget]
+    rintro rfl hn
+    exact Nat.lt_of_not_ge (fun hb => h ⟨hn, hb⟩)
+
+/-- 预算门成功时，返回统计的选中键/状态就是无界 `searchBest` 的结果。 -/
+theorem searchBestBudgeted_best_eq_searchBest {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) {st : SearchStats σ}
+    (h : searchBestBudgeted step finish nodes scans n s = some st) :
+    st.best = searchBest step finish n s := by
+  obtain ⟨hst, _⟩ := (searchBestBudgeted_some_iff step finish nodes scans n s).mp h
+  rw [hst, searchBestStats_best_eq_searchBest]
+
+/-- 预算门返回 `none` 当且仅当完整统计结果超出一条预算。 -/
+theorem searchBestBudgeted_none_iff {σ : Type}
+    (step : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) :
+    searchBestBudgeted step finish nodes scans n s = none ↔
+      ¬ WithinBudget (searchBestStats step finish n [] s none) nodes scans := by
+  unfold searchBestBudgeted
+  by_cases h : (searchBestStats step finish n [] s none).nodes ≤ nodes ∧
+      (searchBestStats step finish n [] s none).scanned ≤ scans
+  · simp [h, WithinBudget]
+  · simp [h, WithinBudget]
+
 end PrunedSearch
 end GaugeSearch
 end WSP

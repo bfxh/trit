@@ -1155,11 +1155,20 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `searchBestPrunedExact_nil_eq_searchBest` 证精确剪枝同样不改变键与状态。
   `searchBestPrunedExactCount` 在同一 DFS 上旁路累加 `stats.pruned`，
   `searchBestPrunedExactCount_fst_eq` 证计数不改变结果，
-  `searchBestPrunedExactCount_nil_fst_eq_searchBest` 落到 `searchBest`。边界：保守版
+  `searchBestPrunedExactCount_nil_fst_eq_searchBest` 落到 `searchBest`。
+  `SearchStats` / `searchBestStats` 再把 `nodes` / `scanned` / `pruned` / `leaves`
+  与 `best` 放进同一个递归：进入节点计 `nodes + 1`，前缀早退只计 `pruned + 1`，
+  非早退节点把本层候选数计入 `scanned`，叶子计 `leaves + 1`；
+  `searchBestStats_best_eq` 证 `best` 分量等于精确前缀剪枝结果，
+  `searchBestStats_best_eq_searchBest` 落到 `searchBest`。`WithinBudget` /
+  `searchBestBudgeted` 是结果级预算门：`searchBestBudgeted_some_iff` 证成功返回的
+  统计就是完整统计且落在预算内，`none_iff` 证预算不足显式返回 `none`，
+  `searchBestBudgeted_best_eq_searchBest` 证成功时选中结果不变。边界：保守版
   `best < pre` 可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
-  `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 与扫描、
-  节点预算截断仍未接进计数模型；`seen` 去重仍未嵌进同一递归。递归分支组合、具体
-  状态、真实 `normalizeNet` 后的 first-min 选网与前缀剪枝已在键与状态两层闭合。
+  `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
+  结构，但预算门仍是结果级检查，尚未做 Rust 的逐节点早退；`seen` 去重仍未嵌进同一
+  递归。递归分支组合、具体状态、真实 `normalizeNet` 后的 first-min 选网与前缀剪枝
+  已在键与状态两层闭合。
   `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
   已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`；兄弟去重已由同文件
   §7 覆盖
