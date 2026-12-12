@@ -4380,7 +4380,11 @@
     },
     {
       "file": "crates/trit-mdd/src/cert.rs",
-      "lines": 391
+      "lines": 315
+    },
+    {
+      "file": "crates/trit-mdd/src/cert_check.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-mdd/src/domain.rs",
@@ -4429,6 +4433,10 @@
     {
       "file": "crates/trit-mdd/src/witness.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-mdd/tests/cert_soundness.rs",
+      "lines": 135
     },
     {
       "file": "crates/trit-mdd/tests/gf2_proof.rs",
