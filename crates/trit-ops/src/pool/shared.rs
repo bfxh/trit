@@ -1,8 +1,7 @@
 //! 池的共享状态：worker 只拿 `Arc<Shared>`，**不**拿 `Arc<Pool>`。
 //!
-//! 为什么单独拆出来：如果 worker 持有 `Arc<Pool>`，池自己就永远引用计数不到零——
-//! 线程、栈、JoinHandle 一起泄漏，`Drop` 也永远不会跑。共享状态与「池的句柄」分开后，
-//! 外部最后一个 `Arc<Pool>` 落地时 `Drop` 能停表、唤醒自旋、逐个 join。
+//! 若 worker 持有 `Arc<Pool>`，池自己就永远引用计数不到零：线程、栈、JoinHandle
+//! 一起泄漏，`Drop` 也永远不会跑。拆开后外部最后一个 `Arc<Pool>` 落地即回收全部 worker。
 
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -75,7 +74,6 @@ impl Shared {
 
 #[cfg(test)]
 struct AliveGuard(Arc<Shared>);
-
 #[cfg(test)]
 impl AliveGuard {
     fn new(shared: &Arc<Shared>) -> Self {
