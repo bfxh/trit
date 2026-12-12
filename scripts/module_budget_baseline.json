@@ -4496,7 +4496,7 @@
     },
     {
       "file": "crates/trit-net/src/main.rs",
-      "lines": 581
+      "lines": 579
     },
     {
       "file": "crates/trit-net/src/model.rs",
@@ -4504,7 +4504,7 @@
     },
     {
       "file": "crates/trit-net/src/netsec/attack.rs",
-      "lines": 554
+      "lines": 552
     },
     {
       "file": "crates/trit-net/src/netsec/calibrate.rs",
@@ -4540,7 +4540,7 @@
     },
     {
       "file": "crates/trit-net/src/netsec/features.rs",
-      "lines": 144
+      "lines": 143
     },
     {
       "file": "crates/trit-net/src/netsec/flow.rs",
@@ -4552,7 +4552,7 @@
     },
     {
       "file": "crates/trit-net/src/netsec/packet.rs",
-      "lines": 281
+      "lines": 278
     },
     {
       "file": "crates/trit-net/src/netsec/pcap.rs",
@@ -4617,6 +4617,10 @@
     {
       "file": "crates/trit-net/tests/netsec_udp_length.rs",
       "lines": 94
+    },
+    {
+      "file": "crates/trit-net/tests/parser_probe_drift_fixes.rs",
+      "lines": 131
     },
     {
       "file": "crates/trit-net/tests/probe.rs",

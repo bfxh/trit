@@ -119,14 +119,13 @@ pub const DEFAULT_RULES: [Rule; 8] = [
     },
 ];
 
-/// 把特征值按规则转成三值输入。
-///
-/// 没有被任何规则覆盖的维度固定为 `False`——这是**显式选择**：
-/// 模型只该看被声明过的证据，没声明的维度不参与判断。
+/// 把特征值按规则转成三值输入（未声明维度固定为 `False`，越界下标忽略）。
 pub fn ternarize(values: &[f64; N], rules: &[Rule]) -> Vec<Ternary> {
     let mut inputs = vec![Ternary::False; N];
     for rule in rules {
-        inputs[rule.feature] = rule.apply(values[rule.feature]);
+        if rule.feature < N {
+            inputs[rule.feature] = rule.apply(values[rule.feature]);
+        }
     }
     inputs
 }
