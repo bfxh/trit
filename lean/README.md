@@ -2113,7 +2113,9 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
   `(pre, cur)` 状态相同——最小键相同后，用 `zipper_statePaths_fullKey` 把路径键
   变成 `netKey`，再用 `netKey_inj_of_state_shaped` 与 `pre` 长度定出同一个状态；
 - `normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq` ★：把上一条接到
-  真实 `normalizeNet` 输出，均匀 scale 与形状由归一化定理自动提供。
+  真实 `normalizeNet` 输出，均匀 scale 与形状由归一化定理自动提供；
+  `normalizeNet_zipper_chooseFirstMin_filtered_fullNet` ★ 给出存在形式：过滤搜索
+  选中的状态，其整网完整键就是全候选 zipper 的最小键。
 
 公理面：`zipper_chooseFirstMin_fullNet`、`fullPaths_min_skeletonKey_eq_pathsFromMin`
 与 `layerZipperStep_keys_eq_range_map` 为 `[propext, Quot.sound]`；键表桥接

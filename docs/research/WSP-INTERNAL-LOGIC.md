@@ -1059,7 +1059,8 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `zipper_chooseFirstMin_stateLayerPaths_state_eq` 再用 `netKey` 单射与 `pre`
   长度定出同一个 first-min 状态，
   `normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq` 把它接到真实
-  归一化输出；
+  归一化输出，`normalizeNet_zipper_chooseFirstMin_filtered_fullNet` 给出过滤选中
+  网整键等于全候选最小键的存在形式；
   `normalizeLayers_length` 证层数不变，`normalizeLayers_layerBranches_min_eq`
   给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
   `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到

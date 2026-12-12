@@ -366,6 +366,33 @@ theorem normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq
     stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
   exact zipper_chooseFirstMin_stateLayerPaths_state_eq hlen hshape
 
+/-- 过滤搜索的 first-min 选中状态，其整网完整键也是全候选 zipper 的最小键：
+    这是“逐层 kept 过滤不改变选中网”的直接存在形式。 -/
+theorem normalizeNet_zipper_chooseFirstMin_filtered_fullNet
+    (L : List Layer) (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      some (netKey (q.2.1 ++ q.2.2))
+        = keyMin? ((statePathsFrom layerZipperStep layerZipperFinish
+            ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)).map
+              (fun r => concatKeys r.1)) ∧
+      (q.2.1 ++ q.2.2).length = (normalizeNet L).layers.length := by
+  obtain ⟨qf, hsel, hkey, _hcur, hfull⟩ :=
+    normalizeNet_zipper_chooseFirstMin_fullNet L hL hstack
+  have heq := normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq L hL hstack
+  rw [hsel] at heq
+  cases hf : chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+      ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) with
+  | none => simp [hf] at heq
+  | some q =>
+      have hstate : q.2 = qf.2 := by simpa [hf] using heq
+      refine ⟨q, rfl, ?_, ?_⟩
+      · rw [hstate]
+        exact hkey
+      · rw [hstate]
+        exact hfull
+
 /-! ## 3. 归一化后的搜索最小键 -/
 
 theorem normalizeLayers_layerBranches_min_eq {n : Nat} {L : List Layer}
