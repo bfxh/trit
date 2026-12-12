@@ -194,6 +194,16 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 4. `#13` 收口后再做 `bounded`：把 incumbent 扩成带当前层键的最优状态，先写最小反例 / 模型，不直接改 `pruneNow`。
 5. 最后做 `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态已经可作为终点锚点。
 
-## 9. 相关会话索引
+## 9. 分支整理
+
+已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
+
+- 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
+- `D:\KF\trit` 归档并删除 4 个已 MERGED 的 WSP 分支。
+- 所有被删分支的 tip 都在 `refs/archive/wsp/<branch>`，可用 `git branch <branch> refs/archive/wsp/<branch>` 恢复。
+- 保留：当前 `feat/direct-v0-deref`（PR #1198 OPEN）、`agent/10-hmac-canonical`（#804 CLOSED）、`D:\KF\trit` 的 `bak/trit-wspace-m2-20261206`、`feat/trit-wspace-m3`、`feat/wspace-dim-sweep`、`fix/wspace-dim-sweep-ci`。
+- 远端分支未删；只做了 `git remote prune origin`。
+
+## 10. 相关会话索引
 
 见 `docs/research/WSP-SESSION-INDEX.md`：按主题整理了“权重空间编程用最新 lean 验证和主库”“游戏真实感制作需求清单”“trit-agent-kernel 扩展与论文查看方法”“修复问题”“优化 MCP”“检查老项目更新”等会话的结论与落点，并标出哪些是 WSP 主线、哪些只是同仓库的其他线。
