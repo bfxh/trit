@@ -251,6 +251,12 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   证折叠不改语义，`compile_fold_correct` 证折叠后再编译仍与原表达式同值。`enc` 与 `code` 互逆
   把真值落回 `const` 的 `0/1/2` 编码。反证：把 `bin` 的两个孩子交换 ⇒ helper 引理全过，
   主定理 `bin` 分支证不出。
+- `lean/TritFormal/IrCse.lean` 做公共子表达式消除：`go` 带一张「表达式 → 根下标」的线性记忆表，
+  命中就复用已发射的节点，未命中才追加；`Sound` 不变量要求每个登记项的下标落在表内、读出的值
+  等于该表达式的值，`memo_go` / `memo_subset_go` 保证编完的表达式一定登记、记忆表只增不减，
+  `go_correct` 对表达式归纳（`bin` 分支用 `getD_run_mono` 把左子树的值带进右子树编译后的表），
+  `compileCse_correct` 从空表起步收口。反证：把 `bin` 的记忆键写成 `bin op b a`（孩子写反）
+  ⇒ `memo_go` 的 `bin` 分支证不出；语义上 `implies T F` 与 `implies F T` 会被并成同一个下标。
 - 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
   `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
   把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
@@ -286,13 +292,14 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
    与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
    `#print axioms` 公理审计是下一轮。
-5. **M3.6（进行中）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）第一刀已
+5. **M3.6（落地）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）第一刀已
    落地——`lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表（`compileFrom`，
    根下标取绝对下标），`compileFrom_correct` 证根节点值恒等于 `evalExpr`；结构引理
    `run_length` / `run_append` / `getD_append_singleton` / `getD_append_of_lt` / `nth?_getD_eq` /
    `getD_run_mono` / `compileFrom_bounds` 同文件。第二刀 `IrFold.lean` 证常量折叠保语义
-   （`evalExpr_fold`、`compile_fold_correct`）。反证：`bin` 根下标改成 `ra` ⇒ 主定理证不出；
-   交换 `bin` 孩子 ⇒ 折叠主定理证不出。剩余：CSE 保语义。
+   （`evalExpr_fold`、`compile_fold_correct`）；第三刀 `IrCse.lean` 证 CSE 保语义（`compileCse_correct`，
+   记忆表复用已发射节点）。反证：`bin` 根下标改成 `ra`、交换 `bin` 孩子、把 `bin` 记忆键写反，
+   三处各自让对应主定理证不出。M3.6 三刀齐。
 6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
    报告与门禁。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
@@ -312,4 +319,5 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
 （AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
 可用 `popcount` 的位级定义 + 后端间差分覆盖。
+
 

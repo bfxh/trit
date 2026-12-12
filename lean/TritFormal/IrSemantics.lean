@@ -26,6 +26,7 @@ inductive Expr where
   | not (a : Expr)
   /-- 二元算子。 -/
   | bin (op : Op) (a b : Expr)
+  deriving DecidableEq
 
 /-- 表达式求值：叶子与 `IrCert.evalNode` 同口径，算子走 `IrCert.evalOp`。 -/
 def evalExpr (alg : Alg) (assign : List Ternary) : Expr → Ternary
@@ -207,6 +208,7 @@ theorem compile_correct (alg : Alg) (e : Expr) (assign : List Ternary) :
   simpa [compile] using compileFrom_correct alg e assign []
 
 end IrSemantics
+
 
 
 
