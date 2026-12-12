@@ -70,6 +70,7 @@ import TritFormal.IrCert
 import TritFormal.ProveCert
 import TritFormal.ModNCert
 import TritFormal.WitnessCert
+import TritFormal.IrSemantics
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -158,3 +159,4 @@ TritFormal
 └── TritFormal.BalancedString  字符解析 / 空串 / 非法字符 / i64 溢出
 ```
 -/
+
