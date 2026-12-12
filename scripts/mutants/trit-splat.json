@@ -118,5 +118,29 @@
     "new": "    s.alpha * (-0.5 * d * d / (sigma * sigma)).exp() < TAIL_ALPHA_CUTOFF",
     "pkg": "trit-splat",
     "filter": "offscreen_giant_with_visible_tail_is_kept"
+  },
+  {
+    "name": "color: ICC gamma 标签错写成 curv 而非 para",
+    "file": "crates/trit-splat/src/color/icc.rs",
+    "old": "    curve[0..4].copy_from_slice(b\"para\");",
+    "new": "    curve[0..4].copy_from_slice(b\"curv\");",
+    "pkg": "trit-splat",
+    "filter": "patched_icc_uses_parametric_curve_type_zero"
+  },
+  {
+    "name": "ply: 丢弃 CRLF end_header 检测",
+    "file": "crates/trit-splat/src/ply.rs",
+    "old": "    let text_end = lf.into_iter().chain(crlf).min();",
+    "new": "    let text_end = lf;",
+    "pkg": "trit-splat",
+    "filter": "parse_ply_accepts_crlf_end_header"
+  },
+  {
+    "name": "splat: 投影放行非正焦距导致 clamp panic",
+    "file": "crates/trit-splat/src/splat.rs",
+    "old": "        && intr.fl_x > 0.0",
+    "new": "        && true",
+    "pkg": "trit-splat",
+    "filter": "project_rejects_nan_and_non_positive_focal_length"
   }
 ]

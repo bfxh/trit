@@ -3,8 +3,7 @@
 //! 按属性名建列映射（不假设固定排布），必需属性：
 //! `x/y/z`、`f_dc_0..2`、`opacity`、`scale_0..2`、`rot_0..3`；
 //! `f_rest_0..N` 可缺（无视角色，退化为 DC）。
-//! 已知坑（见 depth-contract/c1/convert_to_spz.py 记账）：gaussforge 回转的
-//! PLY 头**没有 `end_header`**——解析器在遇到非头语法行时也停。
+//! 已知坑：gaussforge 回转的 PLY 头无 `end_header`，遇非头语法行即停。
 use crate::SplatError;
 mod model;
 mod ply_bounds;
@@ -17,34 +16,35 @@ const REQUIRED: [&str; 12] = [
 
 /// 解析 binary_little_endian PLY 的头部，返回 (顶点数, 属性名列表, 数据段起始偏移)。
 fn parse_header(bytes: &[u8]) -> Result<(usize, Vec<String>, usize), SplatError> {
-    let text_end = bytes
+    let lf = bytes
         .windows(11)
         .position(|w| w == b"end_header\n")
         .map(|p| p + 11);
+    let crlf = bytes
+        .windows(12)
+        .position(|w| w == b"end_header\r\n")
+        .map(|p| p + 12);
+    let text_end = lf.into_iter().chain(crlf).min();
     let (head_len, head_text) = match text_end {
         Some(end) => (end, String::from_utf8_lossy(&bytes[..end]).into_owned()),
         None => {
             // gaussforge 回转 ply：无 end_header，属性列表后直接是二进制。
-            // 逐行扫，遇到第一个非 "ply/format/comment/property/element" 语法行即停。
             let mut offset = 0usize;
             let mut head = String::new();
             loop {
-                // 找不到 \n 时把剩余全部当末行（二进制段可能不含换行）
-                let line_end = match bytes[offset..].iter().position(|&b| b == b'\n') {
-                    Some(p) => offset + p + 1,
-                    None => bytes.len(),
-                };
-                let line = String::from_utf8_lossy(&bytes[offset..line_end]).into_owned();
+                let line_end = bytes[offset..]
+                    .iter()
+                    .position(|&b| b == b'\n')
+                    .map_or(bytes.len(), |p| offset + p + 1);
+                let line = String::from_utf8_lossy(&bytes[offset..line_end]);
                 let first = line.split_whitespace().next().unwrap_or("");
-                let is_header_line =
-                    matches!(first, "ply" | "format" | "comment" | "property" | "element");
-                if !is_header_line {
+                if !matches!(first, "ply" | "format" | "comment" | "property" | "element") {
                     break;
                 }
                 head.push_str(&line);
                 offset = line_end;
                 if head.contains("element face") {
-                    break; // 面元素之后的行不再属于头部
+                    break;
                 }
             }
             (offset, head)
