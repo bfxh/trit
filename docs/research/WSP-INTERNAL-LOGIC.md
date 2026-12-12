@@ -1188,7 +1188,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `zipper_sibling_fullKey_inj`（兄弟共享 `pre`，整网键相等 ⇒ 子状态相等）接上，
   `chooseFirstMinState?_dedupStatePaths_zipper_state_eq` 证去重与过滤 first-min
   状态相同，`searchBest_state_eq_dedupStatePaths_zipper` 再把 `searchBest` 的
-  具体状态接到 `seen` 去重后的 first-min 状态。边界：保守版 `best < pre` 可能比
+  具体状态接到 `seen` 去重后的 first-min 状态；
+  `searchBest_dedup_normalizeNet_state_eq_selected` 进一步在栈形输入上把这条状态
+  接到 `normalizeNet L` 的选中网。边界：保守版 `best < pre` 可能比
   Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
   `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
   结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退

@@ -2322,10 +2322,16 @@ zipper 实例已经接上：
   具体状态相同；
 - `searchBest_state_eq_dedupStatePaths_zipper` ★：接上
   `searchBest_zipper_state_eq_stateLayerPaths`，`searchBest` 返回的 `(pre, cur)`
-  就是 `seen` 去重后的 first-min 状态。
+  就是 `seen` 去重后的 first-min 状态；
+- `searchBest_dedup_normalizeNet_state_eq_selected` ★：在栈形输入上，对
+  `normalizeNet L` 的层栈做带 `seen` 去重的 first-min 选择，得到的 `(pre, cur)`
+  与 `searchBest` / `canonicalize` 选中的具体网相同。该定理引用规范化存在性结论，
+  带 `Classical.choice`；其余 zipper 去重定理仍是 `[propext, Quot.sound]`。
 
 边界：精确前缀剪枝后的逐节点早退仍未建模；`seen` 去重本身已在键与具体状态两层
-闭合。主定理公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。
+闭合，并已接到 `normalizeNet` 的选中网。除
+`searchBest_dedup_normalizeNet_state_eq_selected` 因规范化存在性带
+`Classical.choice` 外，其余 `seen` 去重主定理公理面为 `[propext, Quot.sound]`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

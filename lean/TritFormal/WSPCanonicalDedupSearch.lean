@@ -18,6 +18,7 @@ open TritFormal.WSP.GaugeSearch.StatePath
 open TritFormal.WSP.GaugeSearch.StateSearch
 open TritFormal.WSP.GaugeSearch.BestSearch
 open TritFormal.WSP.GaugeSearch.NetZipper
+open TritFormal.WSP.GaugeSearch.NormalizeSearch
 
 /-- **`seen` 去重不改变 `searchBest` 的最小键**：在键单射、分支键等长、可达不变量
     与存活前提下，逐层 incumbent 搜索返回的键，等于 `dedupPathsFrom`（只走
@@ -545,6 +546,56 @@ theorem searchBest_state_eq_dedupStatePaths_zipper
   have hdq := chooseFirstMinState?_dedupStatePaths_zipper_state_eq
     L hne hshape hD hqf
   exact hq.trans hdq.symm
+
+/-- **`seen` 去重后的 first-min 选中网 = `searchBest` 选中网**：在栈形输入上，
+    对 `normalizeNet L` 的层栈做带 `seen` 去重的 first-min 选择，得到的 `(pre, cur)`
+    与 `searchBest` / `canonicalize` 选中的具体网相同。
+
+    这把 `searchBest_normalizeNet_state_eq_selected` 与
+    `searchBest_state_eq_dedupStatePaths_zipper` 接在同一条结论上。 -/
+theorem searchBest_dedup_normalizeNet_state_eq_selected
+    (L : List Layer) (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q qD,
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      chooseFirstMinState?
+        (dedupStatePathsFrom layerZipperStep zipperFullKey layerZipperFinish
+          ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some qD ∧
+      qD.2 = q.2 ∧
+      searchBest layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) =
+          some (netKey (q.2.1 ++ q.2.2), q.2) := by
+  obtain ⟨q, hq, hsearch⟩ :=
+    searchBest_normalizeNet_state_eq_selected L hL hstack
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  have hne : (normalizeNet L).layers ≠ [] := by
+    intro hnil
+    rw [hnil] at hlen
+    simp at hlen
+  have hlive : Live layerZipperStep ((normalizeNet L).layers.length - 1)
+      ([], (normalizeNet L).layers) := zipper_root_live hne
+  have hliveD : dedupPathsFrom layerZipperStep zipperFullKey layerZipperFinish
+      ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) ≠ [] :=
+    live_dedupPathsFrom (step := layerZipperStep) (key := zipperFullKey)
+      (finish := layerZipperFinish) hlive
+  have hdedupNonempty :
+      dedupStatePathsFrom layerZipperStep zipperFullKey layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) ≠ [] := by
+    intro hnil
+    have hkeys := dedupStatePathsFrom_keys layerZipperStep zipperFullKey
+      layerZipperFinish ((normalizeNet L).layers.length - 1)
+      ([], (normalizeNet L).layers)
+    rw [hnil] at hkeys
+    exact hliveD hkeys.symm
+  have hisSome := chooseFirstMinState?_isSome hdedupNonempty
+  obtain ⟨qD, hD⟩ := Option.isSome_iff_exists.mp hisSome
+  have hstate := searchBest_state_eq_dedupStatePaths_zipper
+    (normalizeNet L).layers hlen hshape hsearch hD
+  exact ⟨q, qD, hq, hD, hstate.symm, hsearch⟩
 
 end DedupSearch
 end GaugeSearch

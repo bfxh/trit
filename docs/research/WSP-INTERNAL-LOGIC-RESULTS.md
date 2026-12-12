@@ -1505,7 +1505,8 @@ first-min 具体状态相同。另加 sibling-local 接口
 `pre`，整网键相等 ⇒ 子状态相等）接上，
 `chooseFirstMinState?_dedupStatePaths_zipper_state_eq` 证去重与过滤 first-min 状态
 相同，`searchBest_state_eq_dedupStatePaths_zipper` 再把 `searchBest` 的具体状态接到
-`seen` 去重后的 first-min 状态。边界：保守版
+`seen` 去重后的 first-min 状态；`searchBest_dedup_normalizeNet_state_eq_selected`
+进一步在栈形输入上把这条状态接到 `normalizeNet L` 的选中网。边界：保守版
 `best < pre` 可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
 `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
 结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退
@@ -1517,7 +1518,8 @@ first-min 具体状态相同。另加 sibling-local 接口
 `searchBest_state_eq_dedupStatePaths_zipper` 的主定理公理面为
 `[propext, Quot.sound]`；
 `searchBest_normalizeNet_key_eq_selected` / `searchBest_normalizeNet_state_eq_selected`
-因引用规范化存在性结论带 `Classical.choice`。
+/ `searchBest_dedup_normalizeNet_state_eq_selected` 因引用规范化存在性结论带
+`Classical.choice`。
 `Nat.div_lt_of_lt_mul` / `List.nodup_range` 两条 core 引理带 `Classical.choice`，
 已换成本地 choice-free 的 `div_lt_of_lt_mul` / `range_nodup`（另一个隐蔽来源是
 `nil` 分支的 `simp at hlen`，改用 `Nat.noConfusion hlen`），可执行路径公理面仍为
