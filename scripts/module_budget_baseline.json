@@ -2147,6 +2147,10 @@
       "lines": 177
     },
     {
+      "file": "crates/trit-core/kani/proofs.rs",
+      "lines": 48
+    },
+    {
       "file": "crates/trit-core/src/algebra.rs",
       "lines": 304
     },

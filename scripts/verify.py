@@ -57,6 +57,9 @@ Z3_ASSET = {
 RELEASE_BASE = "https://github.com/verus-lang/verus/releases/download"
 Z3_BASE = "https://github.com/Z3Prover/z3/releases/download/z3-4.16.0"
 
+# Kani harness：`crates/trit-core/kani/proofs.rs` 里逐条 `#[kani::proof]`。
+KANI_HARNESSES = ("not_involution", "and_commutes", "de_morgan")
+
 
 def host_os() -> str:
     system = platform.system().lower()
@@ -279,9 +282,70 @@ def verified_count(summary: str) -> int | None:
         return None
 
 
+def kani_version(env: dict[str, str]) -> tuple[str, str]:
+    """返回 `(版本行, 失败理由)`；`cargo kani` 不可用时版本为空、理由非空。"""
+    cargo = find_tool("cargo")
+    result = run([cargo, "kani", "--version"], env, ROOT)
+    output = (result.stdout + result.stderr).strip()
+    if result.returncode != 0:
+        reason = (
+            find_line(output, "no such command")
+            or find_line(output, "error")
+            or last_line(output)
+        )
+        return "", reason or "cargo kani 不可用"
+    return find_line(output, "Kani Rust Verifier") or last_line(output), ""
+
+
+def run_kani(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
+    """逐条跑 `crates/trit-core/kani/proofs.rs` 的 harness；缺工具链记一条 skip。"""
+    version, error = kani_version(env)
+    if error:
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                "kani.toolchain",
+                "kani",
+                True,
+                "skip",
+                0.0,
+                reason=f"{error}（Kani 只支持 Linux / macOS；CI 的 ubuntu job 必跑）",
+            )
+        )
+        return
+    cargo = find_tool("cargo")
+    for harness in KANI_HARNESSES:
+        started = time.monotonic()
+        result = run(
+            [cargo, "kani", "-p", "trit-core", "--harness", harness], env, ROOT
+        )
+        output = result.stdout + result.stderr
+        if not args.json:
+            sys.stdout.write(output)
+        successful = output.count("VERIFICATION:- SUCCESSFUL")
+        failed = output.count("VERIFICATION:- FAILED") + output.count(
+            "VERIFICATION:- FAILURE"
+        )
+        ok = result.returncode == 0 and successful == 1 and failed == 0
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                f"kani.{harness}",
+                "kani",
+                True,
+                "pass" if ok else "fail",
+                time.monotonic() - started,
+                summary=find_line(output, "VERIFICATION:-") or last_line(output),
+                reason="" if ok else last_line(output),
+                metrics={"successful": successful, "failed": failed},
+                tool_version=version,
+            )
+        )
+        if not ok:
+            return
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="统一验证入口（M4：schema v1 报告；当前引擎 Verus）"
+        description="统一验证入口（M4：schema v1 报告；引擎 Verus / Kani）"
     )
     parser.add_argument("--install", action="store_true", help="下载并校验 Verus / Z3")
     parser.add_argument("--json", action="store_true", help="把报告打到 stdout")
@@ -290,7 +354,9 @@ def main() -> int:
         "--only", choices=["sync", "verify", "bridge"], help="只跑 verus 的其中一步（兼容旧用法）"
     )
     parser.add_argument(
-        "--engine", choices=["verus", "all"], help="跑哪类引擎（M4.1 只有 verus；all 暂时等同 verus）"
+        "--engine",
+        choices=["verus", "kani", "all"],
+        help="跑哪类引擎（verus / kani / all；默认 verus）",
     )
     args = parser.parse_args()
     if args.only and args.engine:
@@ -311,6 +377,11 @@ def main() -> int:
         "engines": [],
     }
     steps = {"sync", "proofs", "bridge"}
+    want_verus = args.engine in (None, "verus", "all")
+    want_kani = args.engine in ("kani", "all")
+    if not want_verus:
+        run_kani(report, env, args)
+        return emit(report, args)
     if args.only == "sync":
         steps = {"sync"}
     elif args.only == "verify":
@@ -401,6 +472,9 @@ def main() -> int:
         )
         if result.returncode != 0:
             return emit(report, args)
+
+    if want_kani:
+        run_kani(report, env, args)
 
     return emit(report, args)
 
