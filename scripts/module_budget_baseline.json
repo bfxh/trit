@@ -8616,7 +8616,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit.rs",
-      "lines": 306
+      "lines": 275
     },
     {
       "file": "crates/trit-wspace/src/edit/coord.rs",
@@ -8624,7 +8624,15 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
-      "lines": 273
+      "lines": 250
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/ops/validate.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/undo.rs",
+      "lines": 56
     },
     {
       "file": "crates/trit-wspace/src/error.rs",
@@ -8708,7 +8716,11 @@
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
-      "lines": 685
+      "lines": 675
+    },
+    {
+      "file": "crates/trit-wspace/src/net/access.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/src/ops.rs",
@@ -8973,6 +8985,10 @@
     {
       "file": "crates/trit-wspace/tests/join_artifact_path.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-wspace/tests/journal_bias_f32.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/tests/lean_coverage.rs",

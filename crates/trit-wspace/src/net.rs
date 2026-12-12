@@ -9,6 +9,8 @@
 use crate::error::{Error, Result};
 use crate::trit::Trit;
 
+mod access;
+
 /// 一层三值全连接权重。
 ///
 /// 权重、偏置都是三值；`scales` 是 f32 的**规范自由度**（只影响 f32 读数，
@@ -185,18 +187,6 @@ impl Layer {
     #[must_use]
     pub fn bias(&self) -> &[Trit] {
         &self.bias
-    }
-
-    /// 原始 f32 偏置；空表示没有保存幅度。
-    #[must_use]
-    pub fn bias_f32(&self) -> &[f32] {
-        &self.bias_f32
-    }
-
-    /// 每行 scale。
-    #[must_use]
-    pub fn scales(&self) -> &[f32] {
-        &self.scales
     }
 
     /// 取一个权重。
