@@ -1513,17 +1513,18 @@ first-min 具体状态相同。另加 sibling-local 接口
 `searchBestFuel` 把前缀剪枝形状依赖 incumbent 的递归写成 fuel 解释器，
 `searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确；
 `searchBestFuel_mono` / `searchBestBounded_mono` 证两条预算只增不减时成功结果与
-剩余预算不变；失败侧已给出
-两类显式触发：`searchBestFuel_none_of_node_exhausted`（入口节点预算已耗尽）与
-`searchBestFuel_succ_none_of_scan_exhausted`（非剪枝节点扫描预算不足），根节点预算
-为零时 `searchBestBounded_none_of_nodes_zero` 直接 `none`；
-`searchBestFuel_some_of_within` / `searchBestBounded_some_of_within` 证两条预算都
-不低于 `searchBestStats` 统计量时必成功；反向“成功 ⇒ 已用预算不超上限”仍未证；
-`seen` 去重已在键与具体状态两层闭合。`searchBest`、`searchBestPruned`、
-`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
+剩余预算不变；`searchBestFuel_some_of_within` / `searchBestFuel_some_within` 给出
+逐节点的“预算够 ⇔ 成功”，根调用上由 `searchBestBounded_some_iff_within` /
+`searchBestBounded_none_iff_within` 写成完整双向契约；失败侧的显式触发由
+`searchBestFuel_none_of_node_exhausted` / `searchBestFuel_succ_none_of_scan_exhausted`
+/ `searchBestBounded_none_of_nodes_zero` 覆盖。`seen` 去重已在键与具体状态两层闭合，
+但尚未与 fuel 递归合成单一解释器；`filtered/deduped/bounded` 计数仍未进同一 `SearchStats`。
+`searchBest`、`searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
 `searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchBestFuel_mono`、`searchBestBounded_mono`、
 `searchBestFuel_some_of_within`、`searchBestBounded_some_of_within`、
+`searchBestFuel_some_within`、`searchBestBounded_some_within`、
+`searchBestBounded_some_iff_within`、`searchBestBounded_none_iff_within`、
 `searchBestFuel_none_of_node_exhausted`、`searchBestFuel_succ_none_of_scan_exhausted`、
 `searchCostTree`、`searchBest_key_eq_dedupPaths_min`、
 `chooseFirstMinState?_dedupStatePaths_state_eq`、
