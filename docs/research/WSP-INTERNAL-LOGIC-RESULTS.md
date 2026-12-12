@@ -1338,6 +1338,10 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `normalizeNet_layers_stackShaped` / `normalizeNet_layers_uniform` 把这些落到
 真实 `normalizeNet` 层表；`normalizeNet_zipper_chooseFirstMin_fullNet` 把
 first-min zipper 直接接到真实归一化输出，给出完整最小网；
+`zipper_statePaths_keys_eq_fullPaths` 把 zipper 全候选键表与
+`fullPathsFrom layerFullBranches` 的完整键表逐项对齐，
+`fullPaths_map_fst_eq_pathsFrom` / `fullPaths_skeletonKeys_eq_pathsFrom_keys`
+再把完整路径树投影回 `pathsFrom layerBranches` 的路径树和骨架键表；
 `normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
 给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到

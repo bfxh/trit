@@ -9,12 +9,18 @@ zipper 模型，逐字对应 Rust `search` 的递归状态：
 - 每步在当前层选一个候选，把候选层追加到 `pre`，并用 `candidateNextLayer`
   改写下一层，然后丢掉当前层；
 - 叶子的整网是 `pre ++ cur`，键是 `netKey (pre ++ cur)`；
-- 证明路径键恰好等于最终整网键，且选中状态的整网长度等于输入层数。
+- 证明路径键恰好等于最终整网键，且选中状态的整网长度等于输入层数；
+- `zipper_statePaths_keys_eq_fullPaths`：zipper 全候选键表与
+  `fullPathsFrom layerFullBranches` 的完整键表逐项相同；
+- `fullPaths_map_fst_eq_pathsFrom` / `fullPaths_skeletonKeys_eq_pathsFrom_keys`：
+  完整路径树投影到骨架后，恰好是过滤搜索 `pathsFrom layerBranches` 的路径树和键表。
 
 这样“选中的网”不再需要从键路径反推，而是状态本身直接给出。
 
 边界：`chooseFirstMinState?` 在整键相等时保留第一个，对应 Rust `search` 的严格
-`<`；因此本文件证明的是“选中状态是 Rust 同序下会保留的那张最小网”。
+`<`；因此本文件证明的是“选中状态是 Rust 同序下会保留的那张最小网”。投影定理
+只对齐路径树/骨架键表，尚未证明完整键与骨架键在 `normalize` 输出上的最小键
+同值，也未逐分支对拍 Rust 的 `choices_at_min_layer_key` 过滤顺序。
 -/
 
 import TritFormal.WSPCanonicalStatePath
@@ -63,6 +69,96 @@ def layerZipperStep :
 /-- 叶子键：只取尚未处理的 `cur`；`pre` 的键已经由路径前缀携带。 -/
 def layerZipperFinish (s : List Layer × List Layer) : List Int :=
   netKey s.2
+
+/-- `flatMap` 的逐项同余：只在共同索引表上比较每项输出。 -/
+theorem flatMap_congr_local {α β : Type} (l : List α) (f g : α → List β)
+    (h : ∀ a ∈ l, f a = g a) : l.flatMap f = l.flatMap g := by
+  induction l with
+  | nil => rfl
+  | cons a as ih =>
+      rw [List.flatMap_cons, List.flatMap_cons, h a (by simp),
+        ih (fun x hx => h x (by simp [hx]))]
+
+/-- zipper 全候选路径的键表，逐项等于 `fullPathsFrom layerFullBranches`
+的完整键表。这里 `fullPathsFrom` 保留每层的 `(layerKey, layerTail)`，
+所以右端先把每对拼成 `fullLayerKey` 再 `concatKeys`。 -/
+theorem zipper_statePaths_keys_eq_fullPaths (n : Nat) (pre L : List Layer)
+    (hlen : n + 1 = L.length) :
+    (statePathsFrom layerZipperStep layerZipperFinish n (pre, L)).map
+      (fun q => concatKeys q.1)
+    = (fullPathsFrom layerFullBranches layerFinishFull n L).map
+      (fun p => concatKeys (p.map (fun b => b.1 ++ b.2))) := by
+  induction n generalizing pre L with
+  | zero =>
+      cases L with
+      | nil => simp at hlen
+      | cons l rest =>
+          cases rest with
+          | nil =>
+              simp [statePathsFrom, layerZipperFinish, fullPathsFrom, layerFinishFull,
+                netKey, fullLayerKey, layerTail_eq_scaleKeys, concatKeys]
+          | cons L1 post => simp at hlen
+  | succ n ih =>
+      cases L with
+      | nil => simp at hlen
+      | cons l rest =>
+          cases rest with
+          | nil => simp at hlen
+          | cons L1 post =>
+              have hlen' : n + 1 = (L1 :: post).length := by simpa using hlen
+              simp only [statePathsFrom, fullPathsFrom, layerZipperStep, layerFullBranches,
+                List.map_flatMap, List.flatMap_map, List.map_map]
+              apply flatMap_congr_local
+              intro i hi
+              have hkey : fullLayerKey (candidateLayer l i)
+                  = layerKey (candidateLayer l i) ++ layerTail (candidateLayer l i) := by
+                rw [fullLayerKey, layerTail_eq_scaleKeys]
+              rw [hkey]
+              have hih := congrArg
+                (List.map (fun x => (layerKey (candidateLayer l i) ++ layerTail (candidateLayer l i)) ++ x))
+                (ih (pre := pre ++ [candidateLayer l i])
+                  (L := candidateNextLayer L1 l i :: post) hlen')
+              simpa [List.map_map, Function.comp_def, concatKeys, List.append_assoc] using hih
+
+/-- `fullPathsFrom layerFullBranches` 的骨架投影恰好是过滤搜索
+`pathsFrom layerBranches`：两条路径树的形状和每步选中的候选完全一致，
+只是完整树额外携带了每层的 `layerTail`。 -/
+theorem fullPaths_map_fst_eq_pathsFrom (n : Nat) (L : List Layer) :
+    (fullPathsFrom layerFullBranches layerFinishFull n L).map
+      (fun p => p.map (fun b => b.1))
+    = pathsFrom layerBranches layerFinish n L := by
+  induction n generalizing L with
+  | zero =>
+      cases L with
+      | nil => rfl
+      | cons l rest =>
+          cases rest with
+          | nil => simp [fullPathsFrom, pathsFrom, layerFinishFull, layerFinish]
+          | cons L1 post =>
+              simp [fullPathsFrom, pathsFrom, layerFinishFull, layerFinish, layerFinishFull_fst]
+  | succ n ih =>
+      cases L with
+      | nil => simp [fullPathsFrom, pathsFrom, layerFullBranches, layerBranches]
+      | cons l rest =>
+          cases rest with
+          | nil => simp [fullPathsFrom, pathsFrom, layerFullBranches, layerBranches]
+          | cons L1 post =>
+              simp only [fullPathsFrom, pathsFrom, layerFullBranches, layerBranches,
+                List.map_flatMap, List.flatMap_map, List.map_map]
+              apply flatMap_congr_local
+              intro i hi
+              have hih := congrArg
+                (List.map (fun p => layerKey (candidateLayer l i) :: p))
+                (ih (candidateNextLayer L1 l i :: post))
+              simpa [List.map_map, Function.comp_def] using hih
+
+/-- 投影后的键表也逐项相同：完整路径的骨架键表就是过滤搜索的键表。 -/
+theorem fullPaths_skeletonKeys_eq_pathsFrom_keys (n : Nat) (L : List Layer) :
+    (fullPathsFrom layerFullBranches layerFinishFull n L).map
+      (fun p => concatKeys (p.map (fun b => b.1)))
+    = (pathsFrom layerBranches layerFinish n L).map concatKeys := by
+  rw [← fullPaths_map_fst_eq_pathsFrom]
+  simp [List.map_map]
 
 /-- `statePathsFrom` 在 `n+1` 步的成员分解。 -/
 theorem mem_statePathsFrom_succ {σ : Type}
@@ -277,6 +373,23 @@ theorem zipper_chooseFirstMin_fullNet {L : List Layer} (hL : 1 ≤ L.length) :
       (q.2.1 ++ q.2.2).length = L.length := by
   have hlen : L.length - 1 + 1 = L.length := by omega
   exact zipper_chooseFirstMin_fullKey (n := L.length - 1) hlen
+
+/-- 同一个选中网的最小性也可以直接用 `fullPathsFrom layerFullBranches`
+的全路径键表表述，不需要先经过 zipper 的键表。 -/
+theorem zipper_chooseFirstMin_fullNet_fullPaths {L : List Layer} (hL : 1 ≤ L.length) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish (L.length - 1) ([], L)) = some q ∧
+      netKey (q.2.1 ++ q.2.2)
+        = keyMin? ((fullPathsFrom layerFullBranches layerFinishFull (L.length - 1) L).map
+            (fun p => concatKeys (p.map (fun b => b.1 ++ b.2)))) ∧
+      q.2.1.length = L.length - 1 ∧
+      q.2.2.length = 1 ∧
+      (q.2.1 ++ q.2.2).length = L.length := by
+  obtain ⟨q, hch, hkey, hpre, hcur, hfull⟩ := zipper_chooseFirstMin_fullNet (L := L) hL
+  refine ⟨q, hch, ?_, hpre, hcur, hfull⟩
+  rw [hkey]
+  have hlen : L.length - 1 + 1 = L.length := by omega
+  rw [zipper_statePaths_keys_eq_fullPaths (n := L.length - 1) (pre := []) (L := L) hlen]
 
 end NetZipper
 end GaugeSearch

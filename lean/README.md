@@ -2021,6 +2021,10 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
 - `normalizeNet_zipper_chooseFirstMin_fullNet` ★：把前一条与
   `zipper_chooseFirstMin_fullNet` 组合，真实 `normalizeNet` 输出上的 first-min
   zipper 直接给出一张完整最小网；
+- `zipper_statePaths_keys_eq_fullPaths`：zipper 全候选键表与
+  `fullPathsFrom layerFullBranches` 的完整键表逐项相同；
+- `fullPaths_map_fst_eq_pathsFrom` / `fullPaths_skeletonKeys_eq_pathsFrom_keys`：
+  完整路径树投影到骨架后，恰好是过滤搜索 `pathsFrom layerBranches` 的路径树和键表；
 - `normalizeLayers_length`：归一化不改变层数，`n + 1 ≤ L.length` 的搜索步数
   前提可原样搬到 `normalizeLayers L`；
 - `normalizeLayers_layerBranches_min_eq` ★：在 `normalizeLayers L` 上，
