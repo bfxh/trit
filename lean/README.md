@@ -2016,6 +2016,11 @@ Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上�
   负责 `next` 相对 `L1` 的列动作不改 `Shape`；
 - `normalizeNet_layers_stackShaped`：经 `normalizeNet_layers` 落到真实
   `normalizeNet` 的层表，归一化输出可直接作为后续 zipper 搜索的输入；
+- `normalizeNet_layers_uniform`：归一化输出每层 scale 全为 1，可直接套
+  `layerFullPaths_lt_iff_unitScale` 的均匀性前提；
+- `normalizeNet_zipper_chooseFirstMin_fullNet` ★：把前一条与
+  `zipper_chooseFirstMin_fullNet` 组合，真实 `normalizeNet` 输出上的 first-min
+  zipper 直接给出一张完整最小网；
 - `normalizeLayers_length`：归一化不改变层数，`n + 1 ≤ L.length` 的搜索步数
   前提可原样搬到 `normalizeLayers L`；
 - `normalizeLayers_layerBranches_min_eq` ★：在 `normalizeLayers L` 上，

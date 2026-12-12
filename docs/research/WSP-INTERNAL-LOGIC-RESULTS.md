@@ -1335,6 +1335,9 @@ Rust `signed_permutation_rules`（先逐项冒泡换位，再按行号升序取�
 `normalizeLayers_stackShaped` 进一步保 `StackShaped`（递归右侧是
 `target (next l L1)`，故拆 `shape_normalize_next` / `shape_normalize_target`，
 并用 `shape_applyColNegs_left` / `shape_applyColSwaps_left` 处理 `next` 的列动作），
+`normalizeNet_layers_stackShaped` / `normalizeNet_layers_uniform` 把这些落到
+真实 `normalizeNet` 层表；`normalizeNet_zipper_chooseFirstMin_fullNet` 把
+first-min zipper 直接接到真实归一化输出，给出完整最小网；
 `normalizeLayers_length` 证层数不变，于是 `normalizeLayers_layerBranches_min_eq`
 给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
 `normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到

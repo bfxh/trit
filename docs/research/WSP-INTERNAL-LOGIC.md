@@ -1036,6 +1036,9 @@ M0 不碰：大网络、f32、连续潜空间、自然语言任务。
   `normalizeLayers_stackShaped` 进一步保 `StackShaped`（`shape_normalize_next`
   接单层尾部，`shape_normalize_target` 接递归右侧，列动作由
   `shape_applyColNegs_left` / `shape_applyColSwaps_left` 吸收），
+  `normalizeNet_layers_stackShaped` / `normalizeNet_layers_uniform` 把这些落到
+  真实 `normalizeNet` 层表；`normalizeNet_zipper_chooseFirstMin_fullNet` 把
+  first-min zipper 直接接到真实归一化输出，给出完整最小网；
   `normalizeLayers_length` 证层数不变，`normalizeLayers_layerBranches_min_eq`
   给出“归一化输出上过滤搜索最小键 = 全路径最小键”，
   `normalizeNet_layerBranches_min_eq` 经 `normalizeNet_layers` 落到

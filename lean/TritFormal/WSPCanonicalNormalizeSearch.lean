@@ -18,6 +18,7 @@ trit-formal / WSPCanonicalNormalizeSearch.lean
 
 import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPCanonicalStateSearch
+import TritFormal.WSPCanonicalNetZipper
 
 set_option autoImplicit false
 
@@ -28,6 +29,8 @@ namespace NormalizeSearch
 
 open TritFormal.WSP
 open TritFormal.WSP.GaugeSearch.StateSearch
+open TritFormal.WSP.GaugeSearch.StatePath
+open TritFormal.WSP.GaugeSearch.NetZipper
 open TritFormal.WSP.GaugeChoice
 open TritFormal.WSP.GaugeRuleSafe
 open TritFormal.WSP.CanonicalKey
@@ -274,6 +277,14 @@ theorem normalizeNet_layers_stackShaped (L : List Layer) (h : StackShaped L) :
   rw [normalizeNet_layers L h]
   exact normalizeLayers_stackShaped L h
 
+/-- 真实 `normalizeNet` 输出的每层 scale 都是 1，可直接套
+`layerFullPaths_lt_iff_unitScale` 的均匀性前提。 -/
+theorem normalizeNet_layers_uniform (L : List Layer) (h : StackShaped L) :
+    StateUniformScale 1 (normalizeNet L).layers := by
+  intro l hl
+  rw [normalizeNet_layers L h] at hl
+  exact normalizeLayers_uniform L l hl
+
 theorem normalizeLayersStateful_length (l : Layer) (rest : List Layer) :
     (normalizeLayersStateful l rest).length = rest.length + 1 := by
   induction rest generalizing l with
@@ -286,6 +297,27 @@ theorem normalizeLayers_length (L : List Layer) :
   cases L with
   | nil => rfl
   | cons l rest => simp [normalizeLayers, normalizeLayersStateful_length]
+
+/-- 端到端的第一段：真实 `normalizeNet` 输出层表上，first-min zipper 选中的
+状态给出完整最小网。这是 `normalizeNet_layers_stackShaped` 与
+`zipper_chooseFirstMin_fullNet` 的直接组合。 -/
+theorem normalizeNet_zipper_chooseFirstMin_fullNet (L : List Layer)
+    (hL : 1 ≤ L.length) (hstack : StackShaped L) :
+    ∃ q : List (List Int) × (List Layer × List Layer),
+      chooseFirstMinState? (statePathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      some (netKey (q.2.1 ++ q.2.2))
+        = keyMin? ((statePathsFrom layerZipperStep layerZipperFinish
+            ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)).map
+              (fun r => concatKeys r.1)) ∧
+      q.2.2.length = 1 ∧
+      (q.2.1 ++ q.2.2).length = (normalizeNet L).layers.length := by
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  obtain ⟨q, hsel, hkey, _hpre, hcur, hfull⟩ :=
+    zipper_chooseFirstMin_fullNet (L := (normalizeNet L).layers) hlen
+  exact ⟨q, hsel, hkey, hcur, hfull⟩
 
 /-! ## 3. 归一化后的搜索最小键 -/
 
