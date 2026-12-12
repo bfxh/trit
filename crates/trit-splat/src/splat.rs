@@ -50,13 +50,11 @@ pub fn project(
     let pos = Vec3::new(g.position[0], g.position[1], g.position[2]);
     let cam = c2w.world_to_cam(pos);
     let depth = -cam.z;
-    if depth < 0.05 {
-        return None; // 相机后方/过近
+    if !valid_cam(cam, depth, intr) {
+        return None; // 相机后方/过近/非有限/焦距非法
     }
 
-    // Σ_cam = Wᵀ Σ_w W：world→cam 的线性映射是 Rᵀ（p_cam = Rᵀ(p−t)），
-    // 协方差随之用 Rᵀ Σ R——写成 R Σ Rᵀ 会让有俯仰角的相机把各向异性
-    // splat 全部转错朝向（实测表现：整幅涂抹感）。
+    // Σ_cam = Wᵀ Σ_w W：world→cam 为 Rᵀ，协方差用 Rᵀ Σ R。
     let sigma_w = covariance(rot, scale);
     let r = c2w.rot3();
     let mut sigma_cam = [[0.0f32; 3]; 3];
@@ -72,17 +70,16 @@ pub fn project(
         }
     }
 
-    // J = ∂(u,v)/∂(x_cam,y_cam,z_cam)（OpenGL −Z 前；v = cy − fl·y/depth，
-    // ∂v/∂y 与 ∂v/∂z 均为负——y 行符号错了会镜像各向异性 splat 的朝向）。
-    // 第三列用归一化坐标 x/z、y/z 的 15% 画面外余量截断，与 Brush pinhole
-    // `calculate_jacobian_clamp_limits` 一致：视锥边缘的透视投影会发散，
-    // 不截断会让贴边巨型 splat 的协方差被放大成整屏涂抹。
-    let fl_x = intr.fl_x;
-    let fl_y = intr.fl_y;
-    let lim_pos_x = (1.15 * intr.width as f32 - intr.cx) / fl_x;
-    let lim_neg_x = (-0.15 * intr.width as f32 - intr.cx) / fl_x;
-    let lim_pos_y = (1.15 * intr.height as f32 - intr.cy) / fl_y;
-    let lim_neg_y = (-0.15 * intr.height as f32 - intr.cy) / fl_y;
+    // J = ∂(u,v)/∂(x_cam,y_cam,z_cam)（OpenGL −Z 前；视锥边缘按 15% 余量截断）。
+    let (fl_x, fl_y) = (intr.fl_x, intr.fl_y);
+    let (lim_pos_x, lim_neg_x) = (
+        (1.15 * intr.width as f32 - intr.cx) / fl_x,
+        (-0.15 * intr.width as f32 - intr.cx) / fl_x,
+    );
+    let (lim_pos_y, lim_neg_y) = (
+        (1.15 * intr.height as f32 - intr.cy) / fl_y,
+        (-0.15 * intr.height as f32 - intr.cy) / fl_y,
+    );
     let nx = (cam.x / depth).clamp(lim_neg_x, lim_pos_x);
     let ny = (cam.y / depth).clamp(lim_neg_y, lim_pos_y);
     let j = [
@@ -104,23 +101,17 @@ pub fn project(
         }
     }
     let det = cov2[0][0] * cov2[1][1] - cov2[0][1] * cov2[1][0];
-    if det <= 1e-12 {
+    if !(det > 1e-12 && det.is_finite()) {
         return None;
     }
-    let inv_a = cov2[1][1] / det;
-    let inv_b = -cov2[0][1] / det;
-    let inv_c = cov2[0][0] / det;
-
-    let u = fl_x * (cam.x / depth) + intr.cx;
-    let v = intr.cy - fl_y * (cam.y / depth); // +Y 朝上 vs 图像 v 朝下
+    let (inv_a, inv_b, inv_c) = (cov2[1][1] / det, -cov2[0][1] / det, cov2[0][0] / det);
+    let (u, v) = (
+        fl_x * (cam.x / depth) + intr.cx,
+        intr.cy - fl_y * (cam.y / depth),
+    );
     // 视方向口径与 gaussian-splatting eval_sh 一致：从相机指向高斯（ray 方向）。
-    // 奇数阶 l1/l3 依赖此方向——方向反了全部变号（实测差 0.6 dB 以上且物体区噪声）。
-    let dir = Vec3::new(
-        pos.x - c2w.translation().x,
-        pos.y - c2w.translation().y,
-        pos.z - c2w.translation().z,
-    )
-    .normalized();
+    let t = c2w.translation();
+    let dir = Vec3::new(pos.x - t.x, pos.y - t.y, pos.z - t.z).normalized();
     let color = eval_color(g.f_dc, &g.f_rest, dir);
     Some(ScreenGaussian {
         u,
@@ -132,6 +123,15 @@ pub fn project(
         depth,
         color,
     })
+}
+
+fn valid_cam(cam: Vec3, depth: f32, intr: &crate::camera::Intrinsics) -> bool {
+    depth >= 0.05
+        && depth.is_finite()
+        && cam.x.is_finite()
+        && cam.y.is_finite()
+        && intr.fl_x > 0.0
+        && intr.fl_y > 0.0
 }
 
 #[cfg(test)]
