@@ -32,6 +32,14 @@
   "filter": "parses_and_reduces"
  },
  {
+  "name": "catalog: w 的列主序被当行主序",
+  "file": "crates/trit-tensor/src/catalog.rs",
+  "old": "        let row = index % m;\n        let col = index / m;",
+  "new": "        let row = index / k;\n        let col = index % k;",
+  "pkg": "trit-tensor",
+  "filter": "sparse_naive_verifies_with_column_major_w"
+ },
+ {
   "name": "tensor: 放行空方案",
   "file": "crates/trit-tensor/src/scheme.rs",
   "old": "        if terms.is_empty() {",

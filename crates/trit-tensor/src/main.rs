@@ -2,7 +2,7 @@
 
 use std::process::ExitCode;
 
-use trit_tensor::{Certificate, Scheme, certify};
+use trit_tensor::{Certificate, Scheme, catalog, certify};
 
 const STRASSEN: &str = include_str!("../schemes/strassen_2x2x2.json");
 const NAIVE: &str = include_str!("../schemes/naive_2x2x2.json");
@@ -54,7 +54,7 @@ fn verify_command(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let scheme = match Scheme::from_json(&text) {
+    let scheme = match catalog::parse(&text) {
         Ok(scheme) => scheme,
         Err(error) => {
             eprintln!("方案非法：{error}");

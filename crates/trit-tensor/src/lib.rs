@@ -9,8 +9,7 @@
 //! 判定不该依赖浮点容差，也不该依赖生成者的自证——所以这里全程 `i128` 有理数，
 //! 溢出就报错，不给「近似成立」留口子。
 //!
-//! 边界：只验证**给定**方案，不搜索新方案；不实现递归乘法引擎，也不碰浮点精度。
-//! `trit-gpu` 里的三值 matmul 是运行期内核，和这里的「方案证明」是两件事。
+//! 边界：只验证**给定**方案——不搜索新方案、不做递归引擎、不碰浮点精度；`trit-gpu` 的三值 matmul 是运行期内核，和这里的「方案证明」是两件事。
 //!
 //! ```text
 //! cargo run -p trit-tensor -- verify crates/trit-tensor/schemes/strassen_2x2x2.json
@@ -19,6 +18,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod catalog;
 pub mod rat;
 pub mod scheme;
 pub mod verify;
