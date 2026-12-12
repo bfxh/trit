@@ -1509,10 +1509,12 @@ first-min 具体状态相同。另加 sibling-local 接口
 进一步在栈形输入上把这条状态接到 `normalizeNet L` 的选中网。边界：保守版
 `best < pre` 可能比 Rust 多剪；精确版在键长不短于前缀的形状不变量下与 Rust 的
 `prefix > best_key[..prefix.len()]` 一致。`stats.nodes` / `stats.scanned` 已进统计
-结构；`searchCostTree` 已提供未剪枝树的逐节点早退，但精确前缀剪枝后的逐节点早退
-仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重已在键与具体状态两层
-闭合。`searchBest`、`searchBestPruned`、
+结构；`searchCostTree` 已提供未剪枝树的逐节点早退；`WSPCanonicalFuelSearch` 的
+`searchBestFuel` 把前缀剪枝形状依赖 incumbent 的递归写成 fuel 解释器，
+`searchBestFuel_some_stats` / `_some_used` 证成功时统计量与剩余预算精确，但失败侧
+“预算不足 ⇔ `none`”仍未证；`seen` 去重已在键与具体状态两层闭合。`searchBest`、`searchBestPruned`、
 `searchBestPrunedExact`、`searchBestStats`、`searchBestBudgeted`、
+`searchBestFuel_some_stats`、`searchBestFuel_some_used`、
 `searchCostTree`、`searchBest_key_eq_dedupPaths_min`、
 `chooseFirstMinState?_dedupStatePaths_state_eq`、
 `searchBest_state_eq_dedupStatePaths_zipper` 的主定理公理面为
