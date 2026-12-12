@@ -354,6 +354,26 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
     pruned := a.pruned + b.pruned,
     leaves := a.leaves + b.leaves }
 
+@[simp] theorem mkStats_best {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) :
+    (mkStats best nodes scanned pruned leaves).best = best := rfl
+
+@[simp] theorem mkStats_nodes {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) :
+    (mkStats best nodes scanned pruned leaves).nodes = nodes := rfl
+
+@[simp] theorem mkStats_scanned {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) :
+    (mkStats best nodes scanned pruned leaves).scanned = scanned := rfl
+
+@[simp] theorem mkStats_pruned {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) :
+    (mkStats best nodes scanned pruned leaves).pruned = pruned := rfl
+
+@[simp] theorem mkStats_leaves {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves : Nat) :
+    (mkStats best nodes scanned pruned leaves).leaves = leaves := rfl
+
 /-- 带 `nodes` / `scanned` / `pruned` / `leaves` 的精确前缀剪枝 DFS：
 - 进入节点先计 `nodes + 1`；
 - 前缀早退时只计 `pruned + 1`，不再扫描本层；
