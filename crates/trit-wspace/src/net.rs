@@ -9,6 +9,8 @@
 use crate::error::{Error, Result};
 use crate::trit::Trit;
 
+mod access;
+
 /// 一层三值全连接权重。
 ///
 /// 权重、偏置都是三值；`scales` 是 f32 的**规范自由度**（只影响 f32 读数，
@@ -187,18 +189,6 @@ impl Layer {
         &self.bias
     }
 
-    /// 原始 f32 偏置；空表示没有保存幅度。
-    #[must_use]
-    pub fn bias_f32(&self) -> &[f32] {
-        &self.bias_f32
-    }
-
-    /// 每行 scale。
-    #[must_use]
-    pub fn scales(&self) -> &[f32] {
-        &self.scales
-    }
-
     /// 取一个权重。
     #[must_use]
     pub fn trit(&self, row: usize, col: usize) -> Option<Trit> {
@@ -279,12 +269,6 @@ impl Layer {
         self.bias[row] = to;
         // 三值偏置一旦被编辑，旧的 f32 幅度就不再对应。
         self.bias_f32.clear();
-    }
-
-    /// 撤销专用：写回被 [`Layer::set_bias`] 清掉的原始 f32 偏置。
-    /// 值来自同一层此前的 `bias_f32`，因此已经过有限性校验。
-    pub(crate) fn restore_bias_f32(&mut self, values: Vec<f32>) {
-        self.bias_f32 = values;
     }
 
     pub(crate) fn set_scale(&mut self, row: usize, to: f32) {

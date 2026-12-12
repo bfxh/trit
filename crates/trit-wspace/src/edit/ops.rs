@@ -6,6 +6,9 @@ use crate::trit::Trit;
 
 use super::Edit;
 
+mod validate;
+use validate::{layer_or_err, validate_tile};
+
 #[derive(Clone, Debug)]
 pub(crate) enum Undo {
     Trit {
@@ -43,43 +46,6 @@ pub(crate) enum Undo {
         cols: usize,
         old: Vec<Trit>,
     },
-}
-
-fn layer_or_err(net: &Net, layer: usize) -> Result<&crate::net::Layer> {
-    net.layer(layer).ok_or(Error::OutOfBounds {
-        layer,
-        row: 0,
-        col: 0,
-    })
-}
-
-fn validate_tile(
-    net: &Net,
-    layer: usize,
-    row_start: usize,
-    rows: usize,
-    col_start: usize,
-    cols: usize,
-) -> Result<usize> {
-    let target = layer_or_err(net, layer)?;
-    if rows == 0 || cols == 0 {
-        return Err(Error::Wire("tile 行列不能为 0".into()));
-    }
-    let row_end = row_start
-        .checked_add(rows)
-        .ok_or_else(|| Error::Wire("tile 行范围溢出".into()))?;
-    let col_end = col_start
-        .checked_add(cols)
-        .ok_or_else(|| Error::Wire("tile 列范围溢出".into()))?;
-    if row_end > target.rows() || col_end > target.cols() {
-        return Err(Error::OutOfBounds {
-            layer,
-            row: row_end.saturating_sub(1),
-            col: col_end.saturating_sub(1),
-        });
-    }
-    rows.checked_mul(cols)
-        .ok_or_else(|| Error::Wire("tile 元素数溢出".into()))
 }
 
 pub(crate) fn validate_one(net: &Net, edit: &Edit) -> Result<()> {
