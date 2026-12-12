@@ -4,7 +4,7 @@
 
 ## 0. 一分钟交接
 
-- 仓库：`C:\Users\lbx13\trit`，分支 `feat/direct-v0-deref`，HEAD `8c7815e1`。
+- 仓库：`<repo>`，分支 `feat/direct-v0-deref`，HEAD `8c7815e1`。
 - 主线任务 `#10`：把 Rust `canonicalize` 的 `normalize` 起点、逐层过滤搜索、`seen` 去重、`stats` / 预算截断、first-min 选中完整 `Net` 接成端到端 refinement。
 - 子任务 `#13`：剪枝感知的精确预算解释器。预算双向契约和 `normalizeNet` 选中状态已闭合；`filtered` / `deduped` 字段已进 `SearchStats`，但计数仍为零值，填真实计数会撞 12+ 处证明 witness。
 - 全量 `lake build`：144 jobs 通过（在本轮加字段后跑过）。
@@ -33,10 +33,10 @@ WSP（weight-space programming）在 `bfxh/trit` 里指 `crates/trit-wspace`：�
 常用命令（Windows 客户端，PowerShell 7）：
 
 ```powershell
-cd C:\Users\lbx13\trit\lean
+cd <repo>\lean
 lake build
 lake env lean ProbeX.lean   # 临时 #print axioms 探针
-cd C:\Users\lbx13\trit
+cd <repo>
 cargo test -p trit-wspace gauge::canonical
 git status --short
 ```
@@ -199,9 +199,9 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
 
 - 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
-- `D:\KF\trit` 归档并删除 4 个已 MERGED 的 WSP 分支。
+- `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。
 - 所有被删分支的 tip 都在 `refs/archive/wsp/<branch>`，可用 `git branch <branch> refs/archive/wsp/<branch>` 恢复。
-- 保留：当前 `feat/direct-v0-deref`（PR #1198 OPEN）、`agent/10-hmac-canonical`（#804 CLOSED）、`D:\KF\trit` 的 `bak/trit-wspace-m2-20261206`、`feat/trit-wspace-m3`、`feat/wspace-dim-sweep`、`fix/wspace-dim-sweep-ci`。
+- 保留：当前 `feat/direct-v0-deref`（PR #1198 OPEN）、`agent/10-hmac-canonical`（#804 CLOSED）、`D 克隆` 的 `bak/trit-wspace-m2-20261206`、`feat/trit-wspace-m3`、`feat/wspace-dim-sweep`、`fix/wspace-dim-sweep-ci`。
 - 远端分支未删；只做了 `git remote prune origin`。
 
 ## 10. 相关会话索引

@@ -235,10 +235,6 @@
       "lines": 48
     },
     {
-      "file": "crates/trit-build/src/artifacts/csv.rs",
-      "lines": 37
-    },
-    {
       "file": "crates/trit-build/src/artifacts/emit.rs",
       "lines": 100
     },
@@ -248,7 +244,7 @@
     },
     {
       "file": "crates/trit-build/src/artifacts/lookup.rs",
-      "lines": 46
+      "lines": 56
     },
     {
       "file": "crates/trit-build/src/artifacts/tables.rs",
@@ -4547,10 +4543,6 @@
       "lines": 70
     },
     {
-      "file": "crates/trit-net/src/netsec/drift.rs",
-      "lines": 182
-    },
-    {
       "file": "crates/trit-net/src/netsec/drift/features.rs",
       "lines": 43
     },
@@ -5088,7 +5080,7 @@
     },
     {
       "file": "crates/trit-orch/src/lib.rs",
-      "lines": 34
+      "lines": 35
     },
     {
       "file": "crates/trit-orch/src/model.rs",
@@ -8415,6 +8407,10 @@
       "lines": 149
     },
     {
+      "file": "crates/trit-wspace/examples/gauge_rule_dump.rs",
+      "lines": 135
+    },
+    {
       "file": "crates/trit-wspace/examples/identity_lock/main.rs",
       "lines": 285
     },
@@ -8639,10 +8635,6 @@
       "lines": 166
     },
     {
-      "file": "crates/trit-wspace/src/cli/cli_mcp.rs",
-      "lines": 23
-    },
-    {
       "file": "crates/trit-wspace/src/cli/cli_mcp/config.rs",
       "lines": 120
     },
@@ -8767,6 +8759,30 @@
       "lines": 136
     },
     {
+      "file": "crates/trit-wspace/src/gauge.rs",
+      "lines": 577
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical.rs",
+      "lines": 605
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests.rs",
+      "lines": 64
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p1.rs",
+      "lines": 531
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p2.rs",
+      "lines": 540
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p3.rs",
+      "lines": 595
+    },
+    {
       "file": "crates/trit-wspace/src/gptq.rs",
       "lines": 117
     },
@@ -8847,10 +8863,6 @@
       "lines": 234
     },
     {
-      "file": "crates/trit-wspace/src/mcp/validate.rs",
-      "lines": 303
-    },
-    {
       "file": "crates/trit-wspace/src/mcp/validate/mod.rs",
       "lines": 141
     },
@@ -8880,11 +8892,19 @@
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
-      "lines": 675
+      "lines": 665
     },
     {
       "file": "crates/trit-wspace/src/net/access.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/src/net/residual.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/src/net/state.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-wspace/src/ops.rs",
@@ -9117,6 +9137,14 @@
     {
       "file": "crates/trit-wspace/tests/explain.rs",
       "lines": 105
+    },
+    {
+      "file": "crates/trit-wspace/tests/gauge_check_bounds.rs",
+      "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/tests/gauge_rule.rs",
+      "lines": 774
     },
     {
       "file": "crates/trit-wspace/tests/gguf_audit.rs",
