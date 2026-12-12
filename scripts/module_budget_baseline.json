@@ -3376,11 +3376,15 @@
     },
     {
       "file": "crates/trit-gemm/src/main.rs",
-      "lines": 138
+      "lines": 57
     },
     {
       "file": "crates/trit-gemm/src/pack.rs",
       "lines": 209
+    },
+    {
+      "file": "crates/trit-gemm/src/report.rs",
+      "lines": 185
     },
     {
       "file": "crates/trit-gpu/benches/sample.rs",
