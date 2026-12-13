@@ -3948,11 +3948,15 @@
     },
     {
       "file": "crates/trit-immune/src/server/conn.rs",
-      "lines": 63
+      "lines": 41
     },
     {
       "file": "crates/trit-immune/src/server/conn/guard.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-immune/src/server/conn/listen.rs",
+      "lines": 68
     },
     {
       "file": "crates/trit-immune/src/server/http.rs",
