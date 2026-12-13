@@ -198,6 +198,16 @@ theorem searchBestBoundedCostCounts_normalizeNet_some_state_eq_selected
     (normalizeNet L).layers hlen hshape nodes scans hcost hsearch
   exact ⟨q, hq, by simpa using hstate⟩
 
+/-- zipper 实例上，计数感知解释器的 `filtered` / `deduped` 都不超过 `scanned`。 -/
+theorem searchBestStatsCounts_zipper_countsWithin
+    (n : Nat) (pre : List Int)
+    (s : List Layer × List Layer) (best : Option (List Int × (List Layer × List Layer))) :
+    CountsWithinScanned
+      (searchBestStatsCounts layerZipperStep (minBranches layerZipperStep)
+        zipperKept layerZipperFinish n pre s best) :=
+  searchBestStatsCounts_countsWithin layerZipperStep (minBranches layerZipperStep)
+    zipperKept layerZipperFinish (fun _ => minBranches_length_le) n pre s best
+
 end CostZipper
 end GaugeSearch
 end WSP

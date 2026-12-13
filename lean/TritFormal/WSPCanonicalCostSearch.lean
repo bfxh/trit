@@ -280,6 +280,85 @@ theorem eraseCounts_searchBestBoundedCostCounts {σ : Type}
   rw [← eraseResult_searchBestCostCounts]
   cases searchBestCostCounts all mid kept finish nodes scans n [] s 0 0 none <;> rfl
 
+/-- 计数不越过扫描数：`filtered`、`deduped` 各自不超过 `scanned`。 -/
+def CountsWithinScanned {σ : Type} (st : SearchStats σ) : Prop :=
+  st.filtered ≤ st.scanned ∧ st.deduped ≤ st.scanned
+
+theorem countsWithin_addStatsCounts {σ : Type} {a b : SearchStats σ}
+    (ha : CountsWithinScanned a) (hb : CountsWithinScanned b) :
+    CountsWithinScanned (addStatsCounts a b) := by
+  unfold CountsWithinScanned at *
+  simp only [addStatsCounts]
+  constructor <;> omega
+
+/-- 单节点计数不越过本层扫描数。 -/
+theorem countsWithin_mkStatsCounts {σ : Type}
+    (best : Option (List Int × σ)) (s : σ)
+    (all mid kept : σ → List (List Int × σ))
+    (hmid : (mid s).length ≤ (all s).length) :
+    CountsWithinScanned
+      (mkStatsCounts best 1 (all s).length 0 0
+        ((all s).length - (mid s).length)
+        ((mid s).length - (kept s).length)) := by
+  unfold CountsWithinScanned
+  simp only [mkStatsCounts]
+  constructor <;> omega
+
+/-- 计数感知解释器的子节点折叠。 -/
+def foldStatsCounts {σ : Type} (all mid kept : σ → List (List Int × σ))
+    (finish : σ → List Int) (n : Nat) (pre : List Int)
+    (cs : List (List Int × σ)) (init : SearchStats σ) : SearchStats σ :=
+  cs.foldl (fun acc c =>
+    let r := searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 acc.best
+    addStatsCounts acc r) init
+
+theorem foldStatsCounts_countsWithin {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (n : Nat) (pre : List Int) :
+    ∀ (cs : List (List Int × σ)) (init : SearchStats σ),
+      CountsWithinScanned init →
+      (∀ (acc : SearchStats σ) (c : List Int × σ), CountsWithinScanned acc →
+        CountsWithinScanned (addStatsCounts acc
+          (searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 acc.best))) →
+      CountsWithinScanned (foldStatsCounts all mid kept finish n pre cs init) := by
+  intro cs
+  induction cs with
+  | nil => intro init hinit _; simpa [foldStatsCounts] using hinit
+  | cons c cs ih =>
+      intro init hinit hstep
+      simp only [foldStatsCounts, List.foldl_cons]
+      exact ih (addStatsCounts init
+        (searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 init.best))
+        (hstep init c hinit) hstep
+
+/-- 计数感知解释器的 `filtered` / `deduped` 都不超过 `scanned`。 -/
+theorem searchBestStatsCounts_countsWithin {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (hmid : ∀ s, (mid s).length ≤ (all s).length) :
+    ∀ (n : Nat) (pre : List Int) (s : σ) (best : Option (List Int × σ)),
+      CountsWithinScanned (searchBestStatsCounts all mid kept finish n pre s best) := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s best
+      simp [searchBestStatsCounts, CountsWithinScanned]
+  | succ n ih =>
+      intro pre s best
+      rw [searchBestStatsCounts]
+      by_cases hp : pruneNow pre best
+      · simp [hp, CountsWithinScanned]
+      · have hpf : pruneNow pre best = false := by simpa using hp
+        simp only [hpf]
+        change CountsWithinScanned
+          (foldStatsCounts all mid kept finish n pre (kept s)
+            (mkStatsCounts best 1 (all s).length 0 0
+              ((all s).length - (mid s).length)
+              ((mid s).length - (kept s).length)))
+        apply foldStatsCounts_countsWithin
+        · exact countsWithin_mkStatsCounts best s all mid kept (hmid s)
+        · intro acc c hacc
+          exact countsWithin_addStatsCounts hacc (ih (pre ++ c.1) c.2 acc.best)
+
 /-- 子节点折叠的统计精确性；把 `n` 层的归纳假设显式传入。 -/
 theorem fold_some_stats_aux {σ : Type}
     (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
