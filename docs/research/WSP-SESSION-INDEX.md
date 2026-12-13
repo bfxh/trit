@@ -1,4 +1,4 @@
-# WSP 相关豆包会话索引（截至 2026-12-13）
+# WSP 相关豆包会话索引（截至 2026-12-14）
 
 只整理与 `bfxh/trit` 的 WSP 相关或容易混淆的会话。按“主线 / 相邻线 / 仅避免混淆”分类，不按时间排序。会话名重复的用主题括号区分。
 
@@ -20,6 +20,7 @@
 - 当前 Lean `canonicalize` 形式化：预算双向契约、`zipperKept` 实例化、`normalizeNet` 选中状态；`#10` / `#13` 仍 in_progress。
 - 计数链接线（2026-12-13）：PR #1317 计数累加器 / 解释器、#1319 计数版预算 DFS、#1321 根计数契约、#1327 接到 zipper / `normalizeNet`、#1329 计数不超扫描；`main` 在 `e1fdf4b8`，Linux / Windows 均 288 jobs 全绿。
 - 计数闭环 #19（2026-12-13，PR #1335，`06ff3b58`）：`searchBestBoundedCostCounts_some_statsCounts` 证预算成功返回的整条 `SearchStats`（含 `filtered` / `deduped`）等于无预算 `searchBestStatsCounts`；`..._some_countsWithin` 与 zipper 两条把计数上界提到根预算入口。默认入口尚未切换。
+- 层下界早退 #20（2026-12-14，PR #1341）：`WSPCanonicalBoundedSearch` 把 `canonical.rs:256–259` 的 `stats.bounded` 剪枝判定落到 `(pre, lb, best.1)` 三个列表——`incumbentLayer` 证 `best_layer` 就是整键在 `pre.length` 后的等长段，不必扩 incumbent 类型；`keyLt_of_layerLower` 证剪掉的子树全部叶子严格更大；`searchBestPrefixLayer_eq_mergeBest` 证两条早退合起来不改变结果，`layerLowerPruneExact_fires_not_prefix` 给非平凡见证。计数本身仍未进 `SearchStats`。
 
 落点：`lean/TritFormal/WSP*.lean`、`docs/research/WSP-INTERNAL-LOGIC*.md`、`WSP-HANDOFF.md`。
 
