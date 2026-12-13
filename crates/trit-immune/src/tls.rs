@@ -4,15 +4,12 @@
 //! 本模块供**不经代理的直连场景**使用（内网点对点同步）。
 //!
 //! 证书：生产用 CA 签发证书；测试用 `generate_self_signed` 自签。
-//! 密钥交换走后量子混合组 X25519MLKEM768（见 [`provider`]）；证书签名仍是 ECDSA，
-//! 公共 CA 尚未签发 ML-DSA 证书，签名侧迁移另立一件。
+//! 密钥交换走后量子混合组 X25519MLKEM768（见 [`provider`]）；证书签名仍是 ECDSA，公共 CA 未签发 ML-DSA。
 #![cfg(feature = "tls")]
 
 use std::sync::Arc;
 
 mod provider;
-#[cfg(test)]
-mod tests;
 mod verify;
 
 use provider::provider;
@@ -60,3 +57,6 @@ pub fn client_config_skip_verify() -> Result<rustls::ClientConfig, String> {
         .with_no_client_auth();
     Ok(config)
 }
+
+#[cfg(test)]
+mod tests;
