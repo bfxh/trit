@@ -85,10 +85,8 @@ impl Pool {
             f(0);
             return;
         }
-        // 跨池成环：在作业里发起 run 时先登记等待边，成环就在拿锁前 panic；单线程池没有 run_lock，不进图。
         #[cfg(not(feature = "loom"))]
         let _edge = deadlock::enter(me);
-        // 派发+收尾放在内层块：`_serialize` 正常 drop，绝不在持锁时 unwind（防 run_lock 中毒）。
         let outcome = {
             let _serialize = self.shared.run_lock.lock().unwrap();
             self.shared.panicked.store(false, Ordering::Release);
@@ -101,9 +99,11 @@ impl Pool {
                 nested::enter(me).call(|| job.call(0))
             }));
             backoff::wait_pending(&self.shared);
-            *self.shared.job.lock().unwrap() = None;
-            (main, self.shared.panicked.load(Ordering::Acquire))
+            let finished = self.shared.job.lock().unwrap().take();
+            (main, self.shared.panicked.load(Ordering::Acquire), finished)
         };
+        // 闭包捕获值的 Drop 可能在两把锁释放前 panic 并毒化 run_lock：先 take 出来，锁外再丢。
+        drop(outcome.2);
         if let Err(payload) = outcome.0 {
             std::panic::resume_unwind(payload);
         }
@@ -112,7 +112,6 @@ impl Pool {
         }
     }
 }
-
 impl Drop for Pool {
     fn drop(&mut self) {
         // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，

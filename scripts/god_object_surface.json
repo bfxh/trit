@@ -1383,6 +1383,7 @@
     "crates/trit-ops/tests/burgers_governance.rs::type::Experiment": 0,
     "crates/trit-ops/tests/burgers_governance.rs::type::Rejection": 0,
     "crates/trit-ops/tests/burgers_governance.rs::type::RunRecord": 0,
+    "crates/trit-ops/tests/pool_poison.rs::type::DropBomb": 0,
     "crates/trit-orch/src/bin/cli_capability/mod.rs::type::Request": 0,
     "crates/trit-orch/src/bin/cli_delivery/mod.rs::type::DeliveryInput": 0,
     "crates/trit-orch/src/bin/cli_inputs/finish_input.rs::type::Execution": 0,
