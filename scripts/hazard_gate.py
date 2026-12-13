@@ -233,6 +233,14 @@ RULES: list[dict] = [
         "allow": ALLOW_TARGET_FEATURE,
     },
     {
+        "id": "lock-unwrap",
+        "area": "concurrency",
+        "verdict": "有条件",
+        "why": "锁中毒只是一次持锁 panic 的信号，不代表被保护的值坏了；直接 unwrap 把一次 panic 升级成永久不可用。取锁要么走带恢复的 helper（如 pool/lock.rs），要么在 ALLOW 表登记为什么这里必须 fail-fast",
+        "pattern": r"\.(?:lock|read|write)\(\)\s*\.\s*unwrap\(\)",
+        "allow": {},
+    },
+    {
         "id": "relaxed-ordering",
         "area": "concurrency",
         "verdict": "有条件",
@@ -439,6 +447,16 @@ def self_test() -> int:
                 "}\n"
             ),
             "bad_send_sync.rs": "struct P(*mut u8);\nunsafe impl Send for P {}\n",
+            "bad_lock_unwrap.rs": (
+                "use std::sync::Mutex;\n"
+                "fn f(m: &Mutex<u8>) {\n    let _ = m.lock().unwrap();\n}\n"
+            ),
+            "good_lock_recover.rs": (
+                "use std::sync::Mutex;\n"
+                "fn f(m: &Mutex<u8>) {\n"
+                "    let _ = m.lock().unwrap_or_else(|e| e.into_inner());\n"
+                "}\n"
+            ),
             "bad_relaxed.rs": (
                 "use std::sync::atomic::{AtomicUsize, Ordering};\n"
                 "static N: AtomicUsize = AtomicUsize::new(0);\n"
@@ -525,6 +543,7 @@ def self_test() -> int:
             ("static-mut", "bad_static_mut.rs"),
             ("transmute", "bad_transmute.rs"),
             ("unsafe-send-sync", "bad_send_sync.rs"),
+            ("lock-unwrap", "bad_lock_unwrap.rs"),
             ("relaxed-ordering", "bad_relaxed.rs"),
             ("raw-memory-api", "bad_raw_memory.rs"),
         ]:
@@ -540,6 +559,7 @@ def self_test() -> int:
         if not any(f["file"].endswith("registered_no_safety.rs") for f in report["findings"]):
             failures.append("反证失败：已登记但没有 SAFETY 的文件必须仍然变红")
         for name in [
+            "good_lock_recover.rs",
             "inline_cfg.rs",
             "good_impl.rs",
             "good_fn.rs",
@@ -553,7 +573,7 @@ def self_test() -> int:
     if failures:
         return 1
     print(
-        "self-test ok：5 条反证全部变红、needle/char/内联测试不自指、"
+        "self-test ok：6 条反证全部变红、needle/char/内联测试不自指、"
         "登记+SAFETY 两种正例放行、登记但无不变量仍红"
     )
     return 0
