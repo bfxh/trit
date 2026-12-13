@@ -4,8 +4,8 @@
 
 ## 0. 一分钟交接
 
-- 仓库：`<repo>`，当前 `main` 为 `e1fdf4b8`（PR #1329）；后续 WSP 开发从 `main` 起分支。
-- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）。
+- 代码基线：`e1fdf4b8`（PR #1329）；文档同步 #1331 / #1332 已合入。后续 WSP 开发从最新 `main` 起分支。
+- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）。
 - 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态。`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
 - 子任务 `#13` / `#14`–`#18`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描均已合并；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts`（`WSP-ISSUE-0007` 已 mitigated）。
 - `bounded` 仍缺带当前层键的 incumbent（`WSP-ISSUE-0003`）。
