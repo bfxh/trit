@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：计数链增量（PR #1313–#1341，均已合并）
+## 当前克隆：计数链增量（PR #1313–#1343，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -106,6 +106,8 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-counts-record-eq` | #1335 | `06ff3b58` | 预算计数整记录等于 `searchBestStatsCounts`；`CountsWithinScanned` 提到根预算入口 |
 | `docs/wsp-handoff-1335` | #1336 | `52408b81` | 交接、分支地图、会话索引记录 #1335 合并 |
 | `feat/wsp-bounded-prune` | #1341 | `347688a8` | 层下界早退（`stats.bounded`）嵌回逐层递归：判定、互斥、精确性（`WSPCanonicalBoundedSearch`） |
+| `docs/wsp-record-1341` | #1342 | `860c31ed` | 记录 #1341 合并（handoff、分支地图、会话索引） |
+| `feat/wsp-bounded-stats` | #1343 | `8e8958e5` | `stats.bounded` 单列表计数（`WSPCanonicalBoundedStats`） |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
@@ -138,7 +140,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1341 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1343 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
 - `origin/feat/trit-wspace-m3`
