@@ -692,6 +692,30 @@ theorem searchBestBoundedCost_some_best {σ : Type}
   rw [hstats, searchBestStatsCost_best_eq_searchBestPrunedExact,
     searchBestPrunedExact_nil_eq_searchBest]
 
+/-- 根计数搜索成功时，擦掉计数后的统计量就是精确统计折叠。 -/
+theorem searchBestBoundedCostCounts_some_stats {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) {st : SearchStats σ}
+    (h : searchBestBoundedCostCounts all mid kept finish nodes scans n s = some st) :
+    eraseCounts st = searchBestStatsCost all kept finish n [] s none := by
+  have hmap := eraseCounts_searchBestBoundedCostCounts all mid kept finish nodes scans n s
+  rw [h] at hmap
+  have hb : searchBestBoundedCost all kept finish nodes scans n s = some (eraseCounts st) := by
+    simpa using hmap.symm
+  exact searchBestBoundedCost_some_stats all kept finish nodes scans n s hb
+
+/-- 根计数搜索成功时，选中的最优状态与原搜索一致。 -/
+theorem searchBestBoundedCostCounts_some_best {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) {st : SearchStats σ}
+    (h : searchBestBoundedCostCounts all mid kept finish nodes scans n s = some st) :
+    st.best = searchBest kept finish n s := by
+  have hmap := eraseCounts_searchBestBoundedCostCounts all mid kept finish nodes scans n s
+  rw [h] at hmap
+  have hb : searchBestBoundedCost all kept finish nodes scans n s = some (eraseCounts st) := by
+    simpa using hmap.symm
+  simpa using searchBestBoundedCost_some_best all kept finish nodes scans n s hb
+
 /-- `foldStatsCost` 的节点计数不小于初始统计量。 -/
 theorem foldStatsCost_nodes_ge {σ : Type}
     (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
