@@ -1,14 +1,10 @@
 //! MCP over Streamable HTTP：一条 `/mcp` 端点，会话靠 `Mcp-Session-Id` 认。
 //!
-//! 只做请求-应答这一半：`POST` 收一帧 JSON-RPC 就地回一帧；`GET`（服务端主动
-//! 推送的 SSE 长连接）回 405，`DELETE` 结束会话。`Mcp::dispatch` 与工具面完全
-//! 复用，所以 HTTP 与 stdio 看到的是同一套错误码、同一份 artifact 缓存语义。
+//! 只做请求-应答这一半：`POST` 收一帧 JSON-RPC 就地回一帧，`GET`（SSE 长连接）回 405，`DELETE` 结束会话。
+//! `Mcp::dispatch` 与工具面完全复用，所以 HTTP 与 stdio 看到的是同一套错误码、同一份 artifact 缓存语义。
 //!
-//! 安全边界（与 stdio 的差别都在这里）：
-//! - 只绑回环地址：对外暴露要走反向代理 + TLS，不在进程里开这个口子；
-//! - 带 `Origin` 的请求必须是本机来源，挡 DNS rebinding；
-//! - 请求头 64 KiB、请求体 32 MiB，超了先回 413 再关连接；
-//! - 会话数有上限，`DELETE` 之外不主动回收（HTTP 无连接生命周期可依）。
+//! 安全边界（与 stdio 的差别都在这里）：只绑回环，对外暴露走反向代理 + TLS；带 `Origin` 的
+//! 请求必须是本机来源，挡 DNS rebinding；头 64 KiB、体 32 MiB 超了回 413；会话数有上限。
 
 use std::collections::HashMap;
 use std::io::{self, Read, Write};
@@ -65,7 +61,7 @@ impl Sessions {
     }
 }
 
-/// 绑定监听并阻塞服务，直到进程退出或监听失败。
+/// 绑定监听并阻塞服务，直到进程退出或监听失败；每连接一线程，起不来就还并发位、不拖垮 accept。
 pub(crate) fn serve(addr: &str) -> Result<(), String> {
     let (listener, bound) = bind(addr)?;
     eprintln!("trit-wspace mcp: HTTP 传输在 http://{bound}/mcp 上监听（仅回环）");
@@ -94,20 +90,23 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
     let sessions = Arc::new(Sessions::default());
     let live = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
-        let stream = stream.map_err(|error| format!("accept 失败：{error}"))?;
+        let mut stream = stream.map_err(|error| format!("accept 失败：{error}"))?;
         if live.fetch_add(1, Ordering::AcqRel) >= MAX_CONNS {
             live.fetch_sub(1, Ordering::AcqRel);
-            let mut stream = stream;
             let _ = respond(&mut stream, 503, &[], b"too many connections");
             continue;
         }
         let sessions = Arc::clone(&sessions);
-        let live = Arc::clone(&live);
-        thread::spawn(move || {
-            let mut stream = stream;
-            let _ = handle(&mut stream, &sessions);
+        let slot = Arc::clone(&live);
+        if thread::Builder::new()
+            .spawn(move || {
+                let _ = handle(&mut stream, &sessions);
+                slot.fetch_sub(1, Ordering::AcqRel);
+            })
+            .is_err()
+        {
             live.fetch_sub(1, Ordering::AcqRel);
-        });
+        }
     }
     Ok(())
 }

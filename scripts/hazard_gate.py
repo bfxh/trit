@@ -200,6 +200,26 @@ ALLOW_LOCK_POISON_EXPECT: dict[str, str] = {
     ),
 }
 
+ALLOW_THREAD_SPAWN_PANIC: dict[str, str] = {
+    "crates/trit-data/src/rewrite/command_run.rs": (
+        "重写命令的 stdin/stdout/stderr 线程：读不到输出整次重写就无从记账，"
+        "调用方按失败整体退出，没有常驻服务可降级"
+    ),
+    "crates/trit-ops/src/pool/spawn.rs": (
+        "池 worker 的 std/loom 两条分支：worker 起不来等于池建不起来，"
+        "`Pool::new` 没有可返回的 Err 形态（只影响建池，不落在运行期补线程）"
+    ),
+    "crates/trit-orch/src/bin/cli_finish/measure/core.rs": (
+        "CLI 量测的 pipe 读线程：一次性作业，起不来就整次量测失败"
+    ),
+    "crates/trit-parts/src/bin/parts_guard.rs": (
+        "看门狗 tee 线程：日志 mtime 就是心跳源，起不来就没有可守护的对象，直接失败"
+    ),
+    "crates/trit-procscan/src/collector.rs": (
+        "子进程管道读线程：pipe 没人读会反压住子进程，宁可整次采集失败也不假装采到"
+    ),
+}
+
 RULES: list[dict] = [
     {
         "id": "static-mut",
@@ -266,6 +286,14 @@ RULES: list[dict] = [
         "why": "`.expect(\"…锁中毒\")` 把一次持锁 panic 升级成后续每次调用都红：只有「毒化状态不跨调用存活」的局部锁才配 fail-fast，其余一律走带恢复的取锁（`server/locks.rs` 的 rd/wr、`pool/lock.rs`、`http::handle` 的 clear_poison），或登记为什么必须 fail-fast",
         "pattern": r'\.(?:lock|read|write)\(\)\s*\.\s*expect\(',
         "allow": ALLOW_LOCK_POISON_EXPECT,
+    },
+    {
+        "id": "thread-spawn-panic",
+        "area": "concurrency",
+        "verdict": "有条件",
+        "why": "`std::thread::spawn`/`thread::spawn` 起不来是 panic 不是 Err：常驻服务里它会连 accept 循环一起掀掉，还常留下没人归还的名额。要写 `Builder::spawn` 并把 Err 交给调用方；只有「失败即整次操作失败、没有降级形态」的一次性工作线程才配登记 fail-hard",
+        "pattern": r"\b(?:std::)?thread::spawn\s*\(",
+        "allow": ALLOW_THREAD_SPAWN_PANIC,
     },
 ]
 
@@ -385,10 +413,13 @@ def safety_documented(original_lines: list[str], index: int) -> bool:
     return False
 
 
+TEST_CFG_RE = re.compile(r"#\[cfg\([^\]]*\btest\b")
+
+
 def inline_test_boundary(lines: list[str]) -> int:
-    """`#[cfg(test)]` 的行号（此后属于测试演练区）；没有则返回文件末尾外。"""
+    """`#[cfg(test)]` / `#[cfg(all(test, …))]` 的行号（此后属于测试演练区）；没有则返回文件末尾外。"""
     for index in range(len(lines) - 1, -1, -1):
-        if "#[cfg(test)]" in lines[index]:
+        if TEST_CFG_RE.search(lines[index]):
             return index
     return len(lines) + 1
 
@@ -478,6 +509,25 @@ def self_test() -> int:
                 "use std::sync::Mutex;\n"
                 "fn f(m: &Mutex<u8>) {\n"
                 "    let _ = m.lock().unwrap_or_else(|e| e.into_inner());\n"
+                "}\n"
+            ),
+            "inline_all_test.rs": (
+                "pub fn ok() {}\n"
+                "#[cfg(all(test, feature = \"loom\"))]\n"
+                "mod tests {\n"
+                "    fn t() {\n"
+                "        std::thread::spawn(|| {});\n"
+                "    }\n"
+                "}\n"
+            ),
+            "bad_thread_spawn.rs": (
+                "use std::thread;\n"
+                "fn f() {\n    thread::spawn(move || {});\n}\n"
+            ),
+            "good_builder_spawn.rs": (
+                "use std::thread;\n"
+                "fn f() -> std::io::Result<()> {\n"
+                "    thread::Builder::new().spawn(move || {}).map(|_| ())\n"
                 "}\n"
             ),
             "bad_relaxed.rs": (
@@ -570,6 +620,7 @@ def self_test() -> int:
             ("lock-poison-expect", "bad_poison_expect.rs"),
             ("relaxed-ordering", "bad_relaxed.rs"),
             ("raw-memory-api", "bad_raw_memory.rs"),
+            ("thread-spawn-panic", "bad_thread_spawn.rs"),
         ]:
             expected = f"crates/demo/src/{fixture}"
             if expected not in fired.get(rule_id, set()):
@@ -588,6 +639,8 @@ def self_test() -> int:
             "good_impl.rs",
             "good_fn.rs",
             "good_fn_far.rs",
+            "good_builder_spawn.rs",
+            "inline_all_test.rs",
         ]:
             for f in report["findings"]:
                 if f["file"].endswith(name):
@@ -597,7 +650,7 @@ def self_test() -> int:
     if failures:
         return 1
     print(
-        "self-test ok：7 条反证全部变红、needle/char/内联测试不自指、"
+        "self-test ok：8 条反证全部变红、needle/char/内联测试不自指、"
         "登记+SAFETY 两种正例放行、登记但无不变量仍红"
     )
     return 0

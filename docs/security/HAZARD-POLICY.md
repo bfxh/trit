@@ -21,7 +21,7 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 2. **它的危险面有写下来的不变量吗？** 没有 → 有条件档变红，先写文档。
 3. **它让某条关键路径快了多少？** 显著（如 15.8×）→ 走放行档，登记进 ALLOW 表。
 
-## 现行规则（七条）
+## 现行规则（九条）
 
 | 规则 | 面 | 档 | 匹配 |
 |---|---|---|---|
@@ -33,6 +33,7 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 | `relaxed-ordering` | 并发 | 有条件 | `Ordering::Relaxed`（只许计数器/配置读取，不许用于同步） |
 | `lock-unwrap` | 并发 | 有条件 | `.lock()/.read()/.write().unwrap()`（中毒不是值坏了；要么走带恢复的 helper，要么登记为什么必须 fail-fast） |
 | `lock-poison-expect` | 并发 | 有条件 | `.lock()/.read()/.write().expect(..)`（同上，且 `.expect` 把 panic 升级成后续每次调用都红：只有毒化不跨调用的局部锁才配 fail-fast） |
+| `thread-spawn-panic` | 并发 | 有条件 | `std::thread::spawn(..)` / `thread::spawn(..)`（起不来是 panic 不是 Err：常驻服务里会连 accept 循环一起掀掉，还常留下没人归还的名额；一律 `Builder::spawn` + 把 Err 交给调用方，只有「失败即整次操作失败、没有降级形态」的一次性工作线程才登记 fail-hard） |
 
 ## 放行清单（现状与理由）
 
@@ -48,6 +49,11 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 | `crates/trit-build/src/parallel.rs` | lock-poison-expect | `scope` 内的调度锁：`shared` 是本次 run 的局部量，毒化随调用结束；worker panic 由 `thread::scope` 重抛，解毒不改变任何可观察结果 |
 | `crates/trit-immune/src/scheduler.rs` | lock-poison-expect | 同上：`queue`/`handler` 都是 `run()` 的局部量，毒化不可能跨调用存活 |
 | `crates/trit-count/examples/matching_alloc_probe.rs` | relaxed-ordering | 分配口径探针（example，不在产品路径）：三个 `AtomicU64` 只做 alloc/free 的次数与字节累加，读数只依赖 `fetch_add` 自身的原子性与 `main` 的单线程顺序，不用于任何跨线程同步或可见性屏障 |
+| `crates/trit-data/src/rewrite/command_run.rs` | thread-spawn-panic | 重写命令的 stdin/stdout/stderr 线程：读不到输出整次重写就无从记账，调用方按失败整体退出，没有常驻服务可降级 |
+| `crates/trit-ops/src/pool/spawn.rs` | thread-spawn-panic | 池 worker 的 std/loom 两条分支：worker 起不来等于池建不起来，`Pool::new` 没有可返回的 Err 形态（只影响建池，不落在运行期补线程） |
+| `crates/trit-orch/src/bin/cli_finish/measure/core.rs` | thread-spawn-panic | CLI 量测的 pipe 读线程：一次性作业，起不来就整次量测失败 |
+| `crates/trit-parts/src/bin/parts_guard.rs` | thread-spawn-panic | 看门狗 tee 线程：日志 mtime 就是心跳源，起不来就没有可守护的对象，直接失败 |
+| `crates/trit-procscan/src/collector.rs` | thread-spawn-panic | 子进程管道读线程：pipe 没人读会反压住子进程，宁可整次采集失败也不假装采到 |
 
 **新增高危用法的流程**：先回答上面三个问题；确属放行档 → 在
 `hazard_gate.py` 的 ALLOW 表登记（文件 + 设计理由），CI 才会绿；
