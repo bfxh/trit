@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：计数链增量（PR #1313–#1348，均已合并）
+## 当前克隆：计数链增量（PR #1313–#1351，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -110,6 +110,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-bounded-stats` | #1343 | `8e8958e5` | `stats.bounded` 单列表计数（`WSPCanonicalBoundedStats`） |
 | `docs/wsp-record-1343` | #1346 | `56e1244d` | 记录 #1343 合并（handoff、分支地图、会话索引） |
 | `feat/wsp-cost-bounded-stats` | #1348 | `7b33846c` | `bounded` 两列表无预算计数（`WSPCanonicalCostBoundedStats`） |
+| `feat/wsp-cost-bounded-budget` | #1351 | `1a7368f8` | `bounded` 逐节点预算计数、zipper 实例与 Rust 预算边界对拍；测试拆到 `p4.rs` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
@@ -119,7 +120,6 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 |---|---|
 | `feat/direct-v0-deref` | PR #1198 已 squash 合并为 `c5c52632`，远端分支已删；本地保留仅作历史 |
 | `feat/wsp-formalization` | PR #1311 已合并（`6e62b101`），head `e154842b`，见上节 |
-| `feat/wsp-cost-bounded-budget` | PR #1351 OPEN，任务 #23 `bounded` 逐节点预算 DFS 与 zipper 实例；合并后按流程归档删除 |
 | `agent/10-hmac-canonical` | PR #804 CLOSED，未合并，有 10 个独有提交；不是 WSP 主线，保留待人工判断 |
 | `chore/backend-build-clean` | PR #1024 MERGED，但不是 WSP 线，且有 worktree；本次不动 |
 
@@ -143,10 +143,9 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1348 的远端分支已随 PR 合并删除；#1351（`feat/wsp-cost-bounded-budget`）仍在审。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1351 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
-- `origin/feat/wsp-cost-bounded-budget`（PR #1351）
 - `origin/feat/trit-wspace-m3`
 - `origin/feat/wspace-dim-sweep`
 - `origin/fix/wspace-dim-sweep-ci`
