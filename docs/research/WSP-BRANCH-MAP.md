@@ -1,6 +1,6 @@
 # WSP 相关分支整理记录（2026-12-13）
 
-范围：`当前克隆` 与 `D 克隆` 两个克隆里，名字含 `wsp` / `wspace` / `lean` / `gauge` / `canonical` 的本地分支，以及它们对应的 worktree。
+范围：`<path>` 与 `<path>` 两个克隆里，名字含 `wsp` / `wspace` / `lean` / `gauge` / `canonical` 的本地分支，以及它们对应的 worktree。
 
 原则：
 
@@ -14,10 +14,10 @@
 | 项目 | 数量 |
 |---|---:|
 | 当前克隆归档并删除的本地分支 | 30 |
-| `D 克隆` 归档并删除的本地分支 | 4 |
+| `<path>` 归档并删除的本地分支 | 4 |
 | 删除的干净 worktree | 6 |
 | 当前克隆保留的 WSP 相关分支 | 3（含主线） |
-| `D 克隆` 保留的 WSP 分支 | 4 |
+| `<path>` 保留的 WSP 分支 | 4 |
 
 ## 恢复方式
 
@@ -68,22 +68,35 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 对应删除的 6 个干净 worktree：
 
-- `trit-feat-lean-integrity` → `feat/wsp-patch-lean`
-- `trit-wsp-scale` → `feat/wsp-scale`
-- `trit-wsp-scope` → `feat/wsp-scope-split`
-- `trit-wsp-undo` → `feat/wsp-tile-lean`
-- `trit-lean-pending-audit` → `feat/lean-pending-audit`
-- `trit-feat-lean-update-gate` → `feat/lean-update-gate`
+- `<path>` → `feat/wsp-patch-lean`
+- `<path>` → `feat/wsp-scale`
+- `<path>` → `feat/wsp-scope-split`
+- `<path>` → `feat/wsp-tile-lean`
+- `<path>` → `feat/lean-pending-audit`
+- `<path>` → `feat/lean-update-gate`
+
+## 当前克隆：WSP 形式化增量（PR #1311）
+
+`feat/wsp-formalization`，Windows 工作树 `trit-wsp-rebase`，Linux 侧使用独立克隆验证。
+
+- 起点为 WSP 主线 `9ebd3761`，先合并 PR #1198 的 `001dc09e`；PR #1198 随后以 squash `c5c52632` 合入 `main`，PR #1311 的 base 自动切到 `main`。
+- 在 Linux 上合并 `b75fac7c` 与 `origin/main`，保留两套模块：base 的 `WspPatch` / `WspVectors` 与 WSP 线的 `WSPPatchTx` / `WSPVectorsGen`，避免大小写折叠。
+- 冲突只涉及 `docs/README.md`（保留 WSP 索引）与 `scripts/test_surface_baseline.json`（取并集 186 单元 / 4974 测试）。
+- 门禁修复：`WSP-HANDOFF.md` 去本机路径、`trit-wspace/src/lib.rs` 降到 172 行、`Net::state_hash` 拆到 `net/state.rs`、同步 module budget / god object / test surface 基线。
+- 最终 head `cd8b05cf`；`lake build` 在 Windows 与 Linux 均 274 任务全过，`sorry`/`admit` 为 0。
+- PR #1311 状态：`MERGEABLE`，40 项检查通过、2 项跳过、0 失败；`mergeStateStatus=BLOCKED` 仅因分支保护等待 review（`reviews=0`）。
+- 归并策略：这是叠在已合并 #1198 之上的 WSP 增量，可整体 squash 合入；合并前只需一次人工 review。
 
 ## 当前克隆：保留
 
 | 分支 | 原因 |
 |---|---|
-| `feat/direct-v0-deref` | 当前分支，PR #1198 OPEN，包含本轮 WSP 形式化与文档提交；222 ahead / 281 behind main，不能自动合并 |
+| `feat/direct-v0-deref` | PR #1198 已 squash 合并为 `c5c52632`，远端分支已删；本地保留仅作历史 |
+| `feat/wsp-formalization` | PR #1311，最终 head `cd8b05cf`，见上节 |
 | `agent/10-hmac-canonical` | PR #804 CLOSED，未合并，有 10 个独有提交；不是 WSP 主线，保留待人工判断 |
 | `chore/backend-build-clean` | PR #1024 MERGED，但不是 WSP 线，且有 worktree；本次不动 |
 
-## `D 克隆`：已归档并删除
+## `<path>`：已归档并删除
 
 | 分支 | PR | tip | 说明 |
 |---|---|---|---|
@@ -92,7 +105,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-model-pack` | #485 | `c189bc27` | WSPM 容器 |
 | `feat/wspace-ties-trim` | #463 | `0291ba34` | task-merge --trim |
 
-## `D 克隆`：保留
+## `<path>`：保留
 
 | 分支 | ahead / behind | 原因 |
 |---|---|---|
