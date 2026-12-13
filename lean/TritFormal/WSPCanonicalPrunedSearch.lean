@@ -356,7 +356,9 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
     nodes := a.nodes + b.nodes,
     scanned := a.scanned + b.scanned,
     pruned := a.pruned + b.pruned,
-    leaves := a.leaves + b.leaves }
+    leaves := a.leaves + b.leaves,
+    filtered := a.filtered + b.filtered,
+    deduped := a.deduped + b.deduped }
 
 @[simp] theorem addStats_eq {σ : Type} (a b : SearchStats σ) :
     addStats a b =
@@ -364,7 +366,15 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
         nodes := a.nodes + b.nodes,
         scanned := a.scanned + b.scanned,
         pruned := a.pruned + b.pruned,
-        leaves := a.leaves + b.leaves } := rfl
+        leaves := a.leaves + b.leaves,
+        filtered := a.filtered + b.filtered,
+        deduped := a.deduped + b.deduped } := rfl
+
+@[simp] theorem addStats_filtered {σ : Type} (a b : SearchStats σ) :
+    (addStats a b).filtered = a.filtered + b.filtered := rfl
+
+@[simp] theorem addStats_deduped {σ : Type} (a b : SearchStats σ) :
+    (addStats a b).deduped = a.deduped + b.deduped := rfl
 
 @[simp] theorem mkStats_eq {σ : Type} (best : Option (List Int × σ))
     (nodes scanned pruned leaves : Nat) :
