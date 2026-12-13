@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | WSP-ISSUE-0001 | `SearchStats` | 给结构体加 `filtered` / `deduped` 后，`WSPCanonicalCostSearch` 大量证明失配 | 证明按五字段字面量做 `simp` / `change` 匹配 | 先加 `mkStats` / `addStats` 命名构造器与 `mkStats_eq` 投影引理，再逐处迁移；不要直接改结构体 | mitigated |
 | WSP-ISSUE-0002 | 三元 `foldl` | `searchCounts` 的 incumbent 投影证明卡在 `(best, filtered, deduped)` 累加器形状 | `simp` 后累加器稳定成嵌套 pair，通用折叠引理模式对不上 | 先放弃旁路解释器；改走命名构造器路线，避免和投影形状缠斗 | reverted |
-| WSP-ISSUE-0003 | `bounded` 计数 | 无法把 Rust `stats.bounded` 接进 `pruneNow` | Lean incumbent 只有扁平前缀 `pre`，拿不到 `best_layer` 与当前层号 | 需要把剪枝模型从 `pre` 扩成“带当前层键的最优状态”；在此之前 `bounded` 只登记不建模 | open |
+| WSP-ISSUE-0003 | `bounded` 计数 | 无法把 Rust `stats.bounded` 接进 `pruneNow` | Lean incumbent 只有扁平前缀 `pre`，拿不到 `best_layer` 与当前层号 | 已找到不需要扩类型的表示：`best_layer` 就是整键在 `pre.length` 后的等长段（`incumbentLayer`）；剪枝判定与精确性在 `WSPCanonicalBoundedSearch` 落地，`stats.bounded` 计数仍未进 `SearchStats` | mitigated |
 | WSP-ISSUE-0004 | `scanned` 初值 | `searchBestStatsCost` 与 `searchBestStats` 整记录不相等 | 前者扫描初值是 `(all s).length`，后者是 `(kept s).length` | 只证 `best` 投影相等，不证整记录相等 | resolved |
 | WSP-ISSUE-0005 | `normalize` 最小键 | `normalize` 前后最小键相同是假命题 | 单层反例 `normalizeNet_single_layer_searchMin_ne` | 不再作为目标；改用选中状态 / 选中网对齐 | resolved |
 | WSP-ISSUE-0006 | 运行环境 | Bash 工具在 Windows 主机被禁用，仓库只在客户端 | 切到 `vm` 或直接调 Bash | 固定在 Windows 客户端用 PowerShell 7；切换环境后先确认仓库存在 | mitigated |
@@ -31,6 +31,7 @@
 | WSP-ISSUE-0012 | SSH 签名验证 | 本地 `git log %G?` 显示 `N` 或挂起，但 GitHub 显示 `verified=true` | 配了不存在的 `gpg.ssh.allowedSignersFile` | 移除该配置；用 `gh api repos/.../commits/<sha> --jq .commit.verification` 作为准绳 | mitigated |
 | WSP-ISSUE-0013 | 折叠引理匹配 | `rw [eraseCounts_foldl_addStatsCounts]` 找不到模式，fold 函数依赖 `acc.best` 或被 `let` 包裹 | 递归结果先 `let r := ...` 再 `addStatsCounts acc r` | 把 `f` 显式参数化为 `Option (List Int × σ) → α → SearchStats`，用 `simpa` 传显式参数；必要时先 `simp only [def]` 做 zeta 归约 | mitigated |
 | WSP-ISSUE-0014 | `match` 辅助声明 | 折叠步在两个声明里各生成一个 `match_N`；`match` 作用在变量上时二者不 defeq，`simpa` / `exact` 失配，报错里两边类型看起来完全一样 | 定义体内联 `match`，引理里又原样抄一遍 | 把步函数作为存在量词里的变量传入，调用点 `refine ⟨_, h, ...⟩` 让统一从 `h` 反推；witness 用 `_`，`?_` 是 synthetic opaque，`isDefEq` 不能赋值 | mitigated |
+| WSP-ISSUE-0015 | `List` 拼接与 `rw` | 证 `best = pre ++ layer ++ rest` 时 `rw` 把等号两边的 `best` / `best.drop` 一起改写，goal 变成自我嵌套；按右结合写 `pre ++ x ++ rest` 又与 `KeyLt.append_of_length_eq` 产出的 `(pre ++ x) ++ rest` 对不上 | 等式两边都含被改写项；拼接按哪种结合写没有先看 `++` 的结合性 | `++` 在 Lean 4 是左结合：按 `(a ++ b) ++ c` 写，必要时 `simp only [List.append_assoc]` 统一；只改一处用 `calc` / `Eq.trans` 构造单向等式，或取反方向后只改 LHS；`dif_pos` / `dif_neg` 改用 `dite_eq_left` / `dite_eq_right`，`List.length_take` 的参数名是 `i` 不是 `n` | mitigated |
 
 
 ## 已知防范清单
@@ -49,6 +50,9 @@
 - `simp only [ite_false]` 之外，`if False then ...` 有时也归约不掉；先用 `simp only [def, pruneNow]` 展开一次，再用完整 `simp [hn, hs]` 收尾，比一口气 `simp only` 稳。
 - 新增 `mkStats` 这类构造器后，直接读投影的证明要补 `mkStats_scanned` 等投影引理；只做结构比较的证明通常不用改。
 - 负结果要保留定理名和反例，不要静默删掉；研究文档里标“已证伪，不再作为目标”。
+- `++` 是左结合（`infixl`）：`pre ++ c ++ suffix` = `(pre ++ c) ++ suffix`。引理结论要和 `KeyLt.append_of_length_eq` 产出的 `(a ++ x) ++ y` 对齐；两边分组不同时用 `simpa [List.append_assoc]`。
+- 等式两边都出现被改写项（例如 `best` 既在 LHS 又在 `incumbentLayer … best` 里）时，`rw [h]` 会把两边一起改；用 `calc` 或把等式取反后只改目标一侧。
+- `if h : p then … else …` 的 `dif_pos` / `dif_neg` 已弃用；用 `dite_eq_left` / `dite_eq_right`，布尔等价条件显式构造两个方向比 `simp [h]` 稳。
 
 ### 构建与提交
 
