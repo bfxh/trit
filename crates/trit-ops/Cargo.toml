@@ -30,3 +30,11 @@ harness = false
 name = "interval"
 path = "benches/interval_bench.rs"
 harness = false
+
+[features]
+# 建模开关：`cargo test -p trit-ops --features loom --lib pool::loom_tests`
+loom = ["dep:loom"]
+
+[dependencies.loom]
+version = "0.7.3"
+optional = true

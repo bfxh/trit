@@ -16,9 +16,7 @@
 //!   K3 与 B3 下 `X` 传播为 `X`。
 //! - `⇒` 在 K3 下是材料蕴含 `¬a ∨ b`；在 Ł3 下是 MV 蕴含
 //!   `min(1, 1 - a + b)`，故 `X ⇒ X = 1`；在 B3 下 `X` 仍是毒值。
-
 use crate::value::Ternary;
-
 /// 三值逻辑的语义体系。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Algebra {
@@ -29,7 +27,6 @@ pub enum Algebra {
     /// Bochvar 弱三值逻辑：`X` 是“毒值”，沾上 `X` 即为 `X`。
     Bochvar,
 }
-
 impl Algebra {
     /// 全部语义体系。
     pub const ALL: [Self; 3] = [Self::Kleene, Self::Lukasiewicz, Self::Bochvar];
@@ -302,3 +299,6 @@ mod tests {
         assert_eq!(Algebra::parse("nope"), None);
     }
 }
+#[cfg(kani)]
+#[path = "../kani/proofs.rs"]
+mod kani_proofs;

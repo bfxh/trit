@@ -1,0 +1,100 @@
+# WSP 相关豆包会话索引（截至 2026-12-13）
+
+只整理与 `bfxh/trit` 的 WSP 相关或容易混淆的会话。按“主线 / 相邻线 / 仅避免混淆”分类，不按时间排序。会话名重复的用主题括号区分。
+
+## 1. 主线：WSP 形式化
+
+### 1.1 权重空间编程用最新 lean 验证和主库（2026-12-07 ~ 12-13）
+
+当前主线会话。目标是用 Lean 4.36.0 零依赖形式化 `crates/trit-wspace` 的语义、gauge 规则、`canonicalize` 搜索和逻辑编译。
+
+关键节点：
+
+- 初始三个模块 `WSP.lean` / `WSPGauge.lean` / `WSPVectorsGen.lean`，30 jobs 全绿；`wsp_lean_align.py` 对拍 36 条前向向量。
+- 相邻单元换位 + 下一层列同步置换，`forward_swap_units` 任意深度前向不变；对合可回滚。
+- Rust `GaugeRule` 落地 `fcd1dc97`：`nop` / `swap-adjacent` / `swap-adjacent-row` / `negate-row` / `set-scale`，事务式 `Patch`，7 条测试。
+- L-C / L-D 逻辑编译线：`WSPLogic`、`WSPLogicXor`、`WSPLogicCellAny`；`runCellAccept_any_binary` 对任意 DFA 的二值输入成立。
+- `WSPSkip` 残差跳连语义 + 9 条 `by decide` 向量；WSP2 v3 `flags` bit1 与 34 字节锚点。
+- `WspCore` PR #1243 合入 `ba708772`：三值权重、`WLayer` 良构、`setTrit` / `setBias` 越界拒绝、写后良构保持、旧值写回逐位还原。
+- Rust 6 行隐藏网规范搜索实测 `8cf26766`：全轨道 2,211,840，实际 visited 3,372–12,730（0.15%–0.58%），单网 0.43–0.65 s。
+- 当前 Lean `canonicalize` 形式化：预算双向契约、`zipperKept` 实例化、`normalizeNet` 选中状态；`#10` / `#13` 仍 in_progress。
+
+落点：`lean/TritFormal/WSP*.lean`、`docs/research/WSP-INTERNAL-LOGIC*.md`、`WSP-HANDOFF.md`。
+
+## 2. 相邻线：WSP 工程 / 量化 / 水印 / MCP
+
+### 2.1 游戏真实感制作需求清单（2026-11-25）
+
+不是 `trit-wspace` 形式化，而是 3DGS 权重空间的调试方案。提出五层：稳定 `Gid` 与血统、不变量断言、逐像素归因、反事实探针、诊断分数。核心公式 `∂C_p/∂c_k = T_k·α_k`。给出 `probe` / `explain` / `diff` 三个命令和“先有区域，再有编辑”的语义桥。
+
+价值：WSP 调试方法论的通用模板；不要把它和 `trit-wspace` 的 gauge 规则混为一条线。
+
+### 2.2 继续开发（2026-11-25，3DGS `wsdebug`）
+
+3DGS 权重空间工具落地：修 `insert_k` 排序、`diagnose` 的 `mean_share` 量纲；新增 8 条权重空间契约；`gate` / `edit` / `tree` 命令；200 颗敏感度扫描。产物在 `new-chat-8/depth-contract`，与 `trit` 仓库无直接代码关系。
+
+### 2.3 继续开发（2026-11-24 ~ 11-27，WSP 量化实验 M1.x）
+
+`trit-wspace` 量化/预算研究线，不是 Lean 形式化。关键结论：
+
+- 先修 bias/scale 比先加位宽便宜；BIAS 单刀误差降 37%–39%，同字节优于 MXQ 3/4/5。
+- SST-2 L12 的 int4 正向最终被判定为 **ternary→4-bit 恢复**，不是 int4 超过 f32；真 f32→int4 为 `−0.001503`。
+- L6 是 `all-MiniLM-L6-v2`，不是 L12 截断。
+- 跨模型“相对深度 + 块类型”规则不对称：L12→L6 只是点估计略高，L6→L12 的 Pearson CI 整段为负；不能当跨模型默认。
+- 运行时默认仍是 I10 / K10K11 / R12 in-domain。
+
+### 2.4 trit-agent-kernel 扩展与论文查看方法（2026-12-03）
+
+`trit-wspace` 水印线。PR1–PR6：
+
+- `scale` 载体：正 scale 不影响三值行为，抗隐藏单元置换、抗全局缩放；scale 全重算成 1.0 会失效。
+- `dead` 载体：出边全零死单元，精确惰性；复活死单元或剪掉 dead 行会失效。
+- `inert` 载体：精确惰性 + 重复码；单点载体编辑从 0/8 提升到 8/8，两份同一位错误仍 0/8。
+- `perm` 载体：只作负对照，不是可部署水印。
+- 提交：`5ae27066`（CLI/MCP + 审计）、`81527cc6`（攻击矩阵）、`77f1b86e`（inert 重复码）。
+
+### 2.5 修复问题（2026-12-11 ~ 12-12）
+
+`WspCore` PR #1243 合入 `ba708772`；`feat/wsp-net-checked` 分支与 PR 创建。重点是 `trit-wspace` 从“pending 缺口”进入“已有证明 + Rust 运行向量”的状态。
+
+### 2.6 优化 MCP（2026-12-09）
+
+`trit-wspace` MCP 硬化：32 MiB 行上限、有界队列、`TRIT_MCP_CACHE_BYTES` 64 MiB 字节预算、64 worker 硬上限、`minItems` / `maxItems` / `uniqueItems` 校验；写并发 8 worker 47,983 req/s，8.4 MB 工件 p95 288.5 ms，RSS 峰值 97.7 MB。提交 `d6b88ba9`、`3ce353f7`。
+
+### 2.7 检查老项目更新（2026-12-06 ~ 12-08）
+
+不是 WSP 形式化，是仓库/工作树治理。结论：62 个 trit 工作树里 46 个落后 main 超过 300 个提交；`D 克隆` 主克隆停在旧分支且有 9 个未提交改动；清理了 9 条幽灵工作树记录；合并 #1180 `94e00d77`、#1181 `24d99275`、#1174 `4a633f7a`。价值：解释为什么本地有大量未提交改动，新会话不要 `git add -A`。
+
+### 2.8 rua-lang 等项目测试与多进制优化（2026-12-08）
+
+盘点了当时未并入的 WSP 形式化：11 个 `WSP*.lean`、约 2800 行、`wsp_lean_align.py`、`repair/exhaustive.rs`。指出 `feat/direct-v0-deref` 落后 main 177 个提交。现在这批已在当前分支上继续演进，但仍有大量未提交改动。
+
+## 3. 仅避免混淆：同仓库其他线
+
+| 会话 | 主题 | 与 WSP 的关系 |
+|---|---|---|
+| trit 音乐库问题 | 仓库没有音频/音乐库 | 无关；`trit-wspace` 是权重空间，不是音频 |
+| Trit 性能优化问题 | “记忆在权重里”的架构评论 | 无关；讨论的是学习架构，不是 WSP 编辑 |
+| GPU 相关问题讨论 | int4 权重、kv4 Ledger、带宽 | 同仓库 GPU 线；与 WSP 形式化无直接关系 |
+| 秩的理解 | Rank-Bridge Adapter、LoRA 动态秩 | 概念相邻；不是 `trit-wspace` |
+| 突破 STP 语义管… | 磁盘清理、`ck.pt` LoRA 权重 | 无关；只涉及存储与训练权重 |
+
+## 4. 不要重复踩的结论
+
+1. 3DGS 的 `Gid` / 归因 / 探针，不是 `trit-wspace` 的 gauge 规则；两者都叫“权重空间”，但对象不同。
+2. `trit-wspace` 量化实验（M1.x）和 Lean 形式化是两条线；量化结论不能直接当形式化前提。
+3. SST-2 L12 的 int4 正向是 ternary→4-bit 恢复，不是 int4 超过 f32；不要再把这个当新发现。
+4. L6 不是 L12 截断，是 `all-MiniLM-L6-v2`。
+5. 跨模型相对深度规则不对称，不能当默认策略。
+6. `perm` 水印载体是负对照，不是可部署方案。
+7. `normalize` 前后最小键相同是假命题；只证选中状态 / 选中网。
+8. `searchBestStatsCost` 与 `searchBestStats` 整记录不相等，只证 `best` 投影。
+9. 给 `SearchStats` 填真实 `filtered` / `deduped` 会撞 12+ 处 witness；先处理 `WSP-ISSUE-0007`。
+10. `bounded` 需要 incumbent 带当前层键；当前 `pruneNow` 只有扁平前缀，不能硬接。
+
+## 5. 新会话怎么用这份索引
+
+- 要做 Lean 形式化：只看第 1 节 + `WSP-HANDOFF.md`。
+- 要做 WSP 工程 / 水印 / MCP：看 2.4–2.6，不要去翻 3DGS 的 2.1–2.2。
+- 要做量化 / 预算：看 2.3，并记住第 4 节的 3–5 条，避免重复得出旧结论。
+- 要清理仓库：看 2.7–2.8，先确认工作树和未提交改动，不要 `git add -A`。

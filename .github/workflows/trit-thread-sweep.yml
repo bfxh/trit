@@ -1,0 +1,63 @@
+# trit-ops 线程扫描 —— **仅记录，不是门禁**
+#
+# 为什么不做门禁：
+#   1) 托管 runner 只有 2–4 核，"16 线程"在那儿没有物理意义（超订只会互相抢核）；
+#   2) 同一台机同一份代码，绝对值随负载漂 ±25%（本机实测），设成门禁等于把
+#      "恰好有人在跑别的任务"判成回归；
+#   3) 真正的回归判据是"同机、同一份代码、交替跑两个二进制"（见 README 线程扫描节）。
+#
+# 所以这里 continue-on-error: true、不进 .github/required-checks.txt，只上传 CSV 看趋势。
+
+name: thread sweep (record only)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'crates/trit-ops/**'
+      - 'tools/thread-sweep.ps1'
+      - '.github/workflows/trit-thread-sweep.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thread-sweep-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  sweep:
+    name: thread sweep (record only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: 记录 runner 尺寸（这就是为什么这里只做记录）
+        run: |
+          echo "逻辑核数: $(nproc)"
+          echo "托管 runner 的核数与负载不可控，本 job 的绝对值不可与 README 的本机数字比较。"
+
+      - name: build bench
+        run: cargo build --release -p trit-ops --bin bench
+
+      - name: thread sweep (1,2,4,8) —— 只扫到核数以内的档位
+        run: |
+          pwsh -File tools/thread-sweep.ps1 \
+            -Bench target/release/bench \
+            -Threads 1,2,4,8 \
+            -Rounds 3 -Iters 3 \
+            -OutDir tools
+
+      - name: upload sweep artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: thread-sweep
+          path: |
+            tools/thread-sweep.csv
+            tools/thread-sweep.md
+          if-no-files-found: warn

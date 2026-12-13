@@ -158,5 +158,13 @@
     "new": "    if live.fetch_add(1, Ordering::SeqCst) >= usize::MAX {",
     "pkg": "trit-immune",
     "filter": "admit_caps_concurrent_connections"
+  },
+  {
+    "name": "conn: handler panic 跳过并发位归还（槽泄漏，256 次 panic 后永久拒服）",
+    "file": "crates/trit-immune/src/server/conn/guard.rs",
+    "old": "    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));",
+    "new": "    f();",
+    "pkg": "trit-immune",
+    "filter": "panic_still_releases_slot"
   }
 ]

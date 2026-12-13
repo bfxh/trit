@@ -118,6 +118,8 @@ GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
                 "model_status.py", "claims_evidence.py", "secret_scan.py",
                 "ci_integrity.py")
 GATE_EXEMPT = {
+    "semantics_drift.py": "CI 传 --bin target/release/trit 才有读数；审面零参数无法构建/运行",
+    "mcp_smoke.py": "CI 先 cargo build 再真起 mcp 子进程才有读数；审面零参数既不能构建也不能起进程",
     # —— CI 只跑它的 `--self-test`（工具自测），它本身不是判定门 ⇒ 没有门读数可对齐 ——
     "autoflow.py": "CI 只跑 --self-test，工具自测不是判定门",
     "deps.py": "CI 只跑 --self-test，工具自测不是判定门",
@@ -157,6 +159,8 @@ GATE_EXEMPT = {
     "lean_scope.py": "按 .github/lean-scope.txt 判作用域，是判据的输入面不是判定门；"
                      "零参数只打印读数，不产红绿",
     "verify.py": "verus 门，CI 带 --install/--json，要 verus 工具链且要编译载荷 ⇒ 判定者不取载荷",
+    "verify_report_gate.py": "要一份报告路径（CI 里由 verify.py 现写后传参），零参数形态只出帮助；"
+                             "判的是报告内容，不是仓库里的数据",
     "cert_manifest_gate.py": "零参数形态先 `cargo build -p trit-cli` 再跑真二进制，"
                              "等于在被审树里编译并执行载荷（判定者不取载荷）；"
                              "CI 里它是测试 job 的一步，生成物只落临时目录",
