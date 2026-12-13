@@ -4,11 +4,12 @@
 
 ## 0. 一分钟交接
 
-- 仓库：`<repo>`，`main` 已 squash 合并 PR #1311（`6e62b101`）；后续 WSP 开发从 `main` 起分支。
-- 合并前 head `e154842b`：40 项检查通过、2 项跳过、0 失败；合并提交 `6e62b101` 已由 GitHub 签名验证。
-- 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网的定理在 `WSPCanonicalCostZipper.lean`；`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
-- 子任务 `#13`：预算双向契约与 `searchBestBoundedCost` 根契约在 `WSPCanonicalCostSearch.lean`；`filtered` / `deduped` 计数仍为 0（`WSP-ISSUE-0007`），`bounded` 仍缺带层键的 incumbent（`WSP-ISSUE-0003`）。
-- 全量 `lake build`：Windows 与 Linux 均 274 jobs 通过，`sorry` / `admit` 为 0。
+- 仓库：`<repo>`，当前 `main` 为 `e1fdf4b8`（PR #1329）；后续 WSP 开发从 `main` 起分支。
+- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）。
+- 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态。`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
+- 子任务 `#13` / `#14`–`#18`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描均已合并；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts`（`WSP-ISSUE-0007` 已 mitigated）。
+- `bounded` 仍缺带当前层键的 incumbent（`WSP-ISSUE-0003`）。
+- 全量 `lake build`：Windows 与 Linux 均 288 jobs 通过，`sorry` / `admit` 为 0。
 - `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
 
 ## 1. WSP 是什么
@@ -118,28 +119,35 @@ git status --short
 ### 4.3 计数层已铺好的底座
 
 - `SearchStats` 已加入 `filtered` / `deduped` 字段，默认 0。
-- `mkStats` / `addStats` 命名构造器，`mkStats_eq` / `addStats_eq` 作为 `[simp]` 展开回旧字面量。
-- `WSPCanonicalCostSearch` 的定义侧已全部走 `mkStats` / `addStats`，旧证明不用逐点改。
+- 公共 `mkStats` / `addStats` 保持五字段，旧证明不用逐点改；计数走 `mkStatsCounts` / `addStatsCounts` / `eraseCounts`。
+- `searchBestStatsCounts`：计数感知解释器，展开节点填 `filtered = |all| - |mid|`、`deduped = |mid| - |kept|`。
+- `eraseCounts_searchBestStatsCounts`：擦掉计数后与原 `searchBestStatsCost` 完全一致。
+- `searchBestCostCounts` / `searchBestBoundedCostCounts`：计数版逐节点预算 DFS 与根调用；`eraseResult_searchBestCostCounts` 证明擦掉计数后统计量、剩余预算、成功/失败行为与原 `searchBestCost` 一致。
+- `searchBestBoundedCostCounts_some_stats` / `_some_best`：根计数成功的统计投影与选中状态契约。
+- `searchBestBoundedCostCounts_zipper_some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`：计数版接到真实 zipper 与 `normalizeNet` 选中网。
+- `CountsWithinScanned` / `searchBestStatsCounts_countsWithin` / `searchBestStatsCounts_zipper_countsWithin`：`filtered ≤ scanned` 且 `deduped ≤ scanned`，并在 zipper 实例上成立。
 - `scannedTotal_eq_sum`：整棵过滤搜索树 `扫描 = 过滤 + 去重 + 展开`。
 - `filtered_add_deduped_le_scannedTotal`：`过滤 + 去重 ≤ 扫描`。
 
 ## 5. 未闭合边界（按优先级）
 
-### 5.1 `filtered` / `deduped` 填真实计数（最高优先）
+### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
 
-现状：字段和构造器已就位，但 `mkStats` 仍是五参数，计数恒为 0。尝试给非剪枝节点填：
+现状：公共 `mkStats` 仍是五参数、计数恒为 0；真实计数走独立计数 API，不再动 36 处旧 witness。
+
+已落地：
 
 ```text
-filtered = (all s).length - (minBranches all s).length
-deduped  = (minBranches all s).length - (kept s).length
+filtered = (all s).length - (mid s).length
+deduped  = (mid s).length - (kept s).length
 ```
 
-结果：`WSPCanonicalCostSearch` 中 12+ 处 `refine` witness 仍按五字段字面量构造，计数默认 0，与真实计数不匹配。已回滚，登记为 `WSP-ISSUE-0007`。
+- `searchBestStatsCounts` 在展开节点填上述两项，`eraseCounts_searchBestStatsCounts` 证明擦掉计数后与原统计折叠一致。
+- `searchBestCostCounts` / `searchBestBoundedCostCounts` 把计数接进预算 DFS 与根调用；`eraseResult_searchBestCostCounts` 证明擦除后统计、剩余预算、失败行为完全一致。
+- 计数版已接到 `layerZipperStep` / `minBranches` / `zipperKept`，成功返回的网与 `normalizeNet` 的 `chooseFirstMinState?` 选中网一致。
+- `CountsWithinScanned` 证明 `filtered` / `deduped` 各自不超过 `scanned`。
 
-下一步二选一：
-
-1. 把预算搜索证明里的 witness 全部迁到带计数的 `mkStats`（工作量大，但一次到位）；
-2. 先给 `addStats` 建计数投影引理，让证明只关心 `best / nodes / scanned / pruned / leaves`，计数作为旁路不参与等式（更稳，但要设计投影接口）。
+仍未闭合：与 Rust `canonical.rs` 的 `stats.filtered` / `stats.deduped` 做**访问节点逐分支对拍**；默认 `searchBestBoundedCost` 仍返回计数 0，需要决定是否切到 `searchBestBoundedCostCounts` 或保留旁路。登记为 `WSP-ISSUE-0007`（mitigated）。
 
 ### 5.2 `bounded` 计数
 
@@ -157,7 +165,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 ### 5.4 完整端到端 refinement
 
-`#10` 还差：`normalize` 起点 + 规则序列 + 最终 `Net` 输出与 Rust `canonicalize` 的完整 refinement。当前已证的是“预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网”，还没有把 `GaugeRule` 序列和最终写回 `Net` 接上。
+`#10` 还差：`normalize` 起点 + 规则序列 + 最终 `Net` 输出与 Rust `canonicalize` 的完整 refinement。当前已证的是“预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网”，计数版也落到同一选中状态；还没有把 `GaugeRule` 序列和最终写回 `Net` 接上。
 
 ### 5.5 已证伪 / 不再作为目标
 
@@ -174,6 +182,12 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #11 | pending | 隐性推理最小实验（三位数加法） |
 | #12 | completed | 分支盘点与归档（30 + 4 个已合并分支，见分支地图） |
 | #13 | completed | 预算解释器与根契约；计数 / `bounded` 留在 §5 |
+| #14 | completed | 计数感知统计累加器与解释器（PR #1317） |
+| #15 | completed | 计数感知预算 DFS 与擦除契约（PR #1319） |
+| #16 | completed | 根计数搜索的统计与最优状态契约（PR #1321） |
+| #17 | completed | 计数版根搜索接到 zipper 与 `normalizeNet`（PR #1327） |
+| #18 | completed | 计数不超扫描不变式（PR #1329） |
+| #19 | pending | 预算版计数结果与无预算 `searchBestStatsCounts` 的整记录相等 |
 
 ## 7. 工作方式与门禁
 
@@ -189,11 +203,11 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 ## 8. 新会话起手建议
 
-1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑和 `WSP-ISSUE-0007`。
-2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`fold_some_stats_aux`。
-3. 计数接线：选“witness 迁移”或“计数投影旁路”，只改一个模块，构建通过再扩。
+1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑；`WSP-ISSUE-0007` 已走旁路计数，0003 仍 open。
+2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`searchBestStatsCounts`、`searchBestCostCounts`、`fold_some_stats_aux`。
+3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`。下一步先证它成功时整记录等于 `searchBestStatsCounts`（任务 #19），再做 Rust 逐分支对拍。
 4. `bounded`：把 incumbent 扩成带当前层键的最优状态，先写最小反例 / 模型，不直接改 `pruneNow`。
-5. `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态可作为终点锚点。
+5. `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态（含计数版）可作为终点锚点。
 6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 为准；合并前只需一次人工 review。
 
 ## 9. 分支整理
@@ -201,6 +215,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
 
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；`feat/wsp-formalization` 保留为历史分支。
+- 计数增量 #1315–#1329 均已 squash 合并；当前 `main` 为 `e1fdf4b8`。
 - PR #1198 已 squash 合入 `main`（`c5c52632`），远端分支已删；本地 `feat/direct-v0-deref` 仅作历史。
 - 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
 - `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。

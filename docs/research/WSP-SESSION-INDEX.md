@@ -18,6 +18,7 @@
 - `WspCore` PR #1243 合入 `ba708772`：三值权重、`WLayer` 良构、`setTrit` / `setBias` 越界拒绝、写后良构保持、旧值写回逐位还原。
 - Rust 6 行隐藏网规范搜索实测 `8cf26766`：全轨道 2,211,840，实际 visited 3,372–12,730（0.15%–0.58%），单网 0.43–0.65 s。
 - 当前 Lean `canonicalize` 形式化：预算双向契约、`zipperKept` 实例化、`normalizeNet` 选中状态；`#10` / `#13` 仍 in_progress。
+- 计数链接线（2026-12-13）：PR #1317 计数累加器 / 解释器、#1319 计数版预算 DFS、#1321 根计数契约、#1327 接到 zipper / `normalizeNet`、#1329 计数不超扫描；`main` 在 `e1fdf4b8`，Linux / Windows 均 288 jobs 全绿。
 
 落点：`lean/TritFormal/WSP*.lean`、`docs/research/WSP-INTERNAL-LOGIC*.md`、`WSP-HANDOFF.md`。
 
