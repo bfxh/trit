@@ -32,6 +32,12 @@ impl<T> Ptr<T> {
 ///
 /// # Safety
 /// `ptr` 必须指向至少 `len` 个有效元素；`f` 不得跨行重叠写；`T: Send` 由签名强制。
+///
+/// ```compile_fail
+/// let mut rows = [std::rc::Rc::new(0u32)];
+/// // `Rc` 不是 Send，跨线程分片必须编译失败。
+/// unsafe { trit_ops::pool::par_rows_mut(rows.as_mut_ptr(), rows.len(), |_, _| {}) };
+/// ```
 pub unsafe fn par_rows_mut<T: Send + 'static, F>(ptr: *mut T, len: usize, f: F)
 where
     F: Fn(*mut T, usize) + Send + Sync + 'static,
@@ -58,14 +64,5 @@ where
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn visits_every_row_when_len_is_not_divisible() {
-        let mut hits = vec![0u32; 1003];
-        // SAFETY: 每行只被一个 worker 拿一次，`+= 1` 不跨界。
-        unsafe { par_rows_mut(hits.as_mut_ptr(), hits.len(), |p, _| *p += 1) };
-        assert!(hits.iter().all(|&h| h == 1), "有行没被访问：分片漏了尾巴");
-    }
-}
+#[path = "rows_tests.rs"]
+mod tests;
