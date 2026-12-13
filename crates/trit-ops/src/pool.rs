@@ -11,8 +11,7 @@ mod nested;
 mod rows;
 mod shared;
 
-use job::Job;
-use shared::Shared;
+use {job::Job, shared::Shared};
 // std / loom 的唯一开关：`--features loom` 时同步原语与线程换 loom 版（建模用）。
 #[cfg(feature = "loom")]
 pub(crate) use loom::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -23,7 +22,8 @@ pub(crate) use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}
 #[cfg(not(feature = "loom"))]
 pub(crate) use std::sync::{Arc, Mutex};
 
-pub use rows::{Ptr, par_rows_mut};
+pub(crate) use rows::Ptr;
+pub use rows::par_rows_mut;
 
 #[cfg(feature = "loom")]
 pub(crate) type Handle = loom::thread::JoinHandle<()>;

@@ -1362,7 +1362,7 @@
     "crates/trit-ops/src/pool/job.rs::type::Job": 0,
     "crates/trit-ops/src/pool/nested.rs::impl::Guard": 0,
     "crates/trit-ops/src/pool/nested.rs::type::Guard": 0,
-    "crates/trit-ops/src/pool/rows.rs::impl::Ptr": 2,
+    "crates/trit-ops/src/pool/rows.rs::impl::Ptr": 1,
     "crates/trit-ops/src/pool/rows.rs::type::Ptr": 0,
     "crates/trit-ops/src/pool/shared.rs::impl::AliveGuard": 0,
     "crates/trit-ops/src/pool/shared.rs::impl::Shared": 0,
