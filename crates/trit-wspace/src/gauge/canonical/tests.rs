@@ -58,7 +58,7 @@ fn permutation_rank(perm: &[usize]) -> usize {
     }
     rank
 }
-
 mod p1;
 mod p2;
 mod p3;
+mod p4;

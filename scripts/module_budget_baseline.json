@@ -8871,6 +8871,10 @@
       "lines": 595
     },
     {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p4.rs",
+      "lines": 48
+    },
+    {
       "file": "crates/trit-wspace/src/gptq.rs",
       "lines": 117
     },
