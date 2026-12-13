@@ -53,6 +53,15 @@ jobs:
       - name: pool::poison_tests（锁中毒恢复）
         run: cargo miri test --lib --locked pool::poison_tests
 
+      # 同池自锁的反证：作业线程里写标记、`run` 入口读标记，Miri 盯着 thread_local 的
+      # 生命周期；单线程成环则是纯内联递归，不该被等待图误杀。
+      - name: pool::nested::tests（同池自锁 / 跨池放行）
+        run: cargo miri test --lib --locked pool::nested::tests
+
+      # 集成用例：单线程池没有 run_lock，但跨池成环仍可能经由它绕回有锁的池。
+      - name: pool_single_cycle（单线程池进等待图）
+        run: cargo miri test --locked --test pool_single_cycle
+
       - name: pool::rows（GLOBAL 池，不查线程泄漏）
         env:
           MIRIFLAGS: -Zmiri-ignore-leaks

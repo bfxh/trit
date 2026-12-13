@@ -62,6 +62,10 @@ jobs:
       - name: pool::nested::tests
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::nested::tests
 
+      # 单线程池也在等待图里：边被标记为 unlocked 才允许内联递归；标错就会在真机上假死/误杀。
+      - name: pool_single_cycle（单线程池进等待图）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
+
       # 中毒恢复：在真机上重放“持锁 panic → 取回值继续用”，看有没有对 guard 的竞争。
       - name: pool::poison_tests
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::poison_tests
