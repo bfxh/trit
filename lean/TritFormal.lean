@@ -104,6 +104,11 @@ import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPCanonicalStatePath
 import TritFormal.WSPCanonicalNetZipper
+import TritFormal.WSPCanonicalDedupSearch
+import TritFormal.WSPCanonicalFuelSearch
+import TritFormal.WSPCanonicalCostTree
+import TritFormal.WSPCanonicalCostSearch
+import TritFormal.WSPCanonicalCostZipper
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
