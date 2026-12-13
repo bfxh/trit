@@ -9,11 +9,14 @@ trit-formal / WSPCanonicalCostZipper.lean
 
 本文件先证两层路径表相等：`statePathsFrom zipperKept` 就是
 `dedupStatePathsFrom layerZipperStep zipperFullKey`；再把预算成功返回的 `best`
-状态接到 `searchBest layerZipperStep` 的选中状态。
+状态接到 `searchBest layerZipperStep` 的选中状态。层下界预算计数版
+（`WSPCanonicalCostBoundedStats`）在 zipper 上也走同一条链：整记录统计等于
+无预算层下界折叠，选中状态等于原 `searchBest`。
 -/
 
 import TritFormal.WSPCanonicalCostSearch
 import TritFormal.WSPCanonicalDedupSearch
+import TritFormal.WSPCanonicalCostBoundedStats
 
 set_option autoImplicit false
 
@@ -33,6 +36,7 @@ open TritFormal.WSP.GaugeSearch.NetZipper
 open TritFormal.WSP.GaugeSearch.NormalizeSearch
 open TritFormal.WSP.GaugeSearch.DedupSearch
 open TritFormal.WSP.GaugeSearch.CostSearch
+open TritFormal.WSP.GaugeSearch.CostBoundedStats
 
 /-- Rust `search` 的递归子节点：先 `choices_at_min_layer_key` 过滤，再按 `seen`
     去重。`layerZipperStep` 仍是本层全部候选，只用于扫描计数。 -/
@@ -228,6 +232,96 @@ theorem searchBestBoundedCostCounts_zipper_some_countsWithin
   searchBestBoundedCostCounts_some_countsWithin layerZipperStep (minBranches layerZipperStep)
     zipperKept layerZipperFinish nodes scans (L.length - 1) ([], L)
     (fun _ => minBranches_length_le) hcost
+
+/-- zipper 的 `minBranches` 只保留同一层的候选；在 `ZipperInv` 状态上这些分支
+    键等长。 -/
+theorem zipperLayerMid_uniform {t : List Layer × List Layer} (ht : ZipperInv t) :
+    ∀ c ∈ minBranches layerZipperStep t,
+      ∀ c' ∈ minBranches layerZipperStep t, c.1.length = c'.1.length := by
+  intro c hc c' hc'
+  exact zipper_step_key_lengths ht c (minBranches_subset hc)
+    c' (minBranches_subset hc')
+
+/-- `zipperKept` 的每个分支都来自 `minBranches`，因此其层键落在 `mid` 的键表里。 -/
+theorem zipperKept_key_mem_mid {t : List Layer × List Layer}
+    {c : List Int × (List Layer × List Layer)} (hc : c ∈ zipperKept t) :
+    c.1 ∈ (minBranches layerZipperStep t).map (fun q => q.1) := by
+  have hmin : c ∈ minBranches layerZipperStep t :=
+    dedupBranches_subset (key := zipperFullKey)
+      (bs := minBranches layerZipperStep t) hc
+  exact List.mem_map.mpr ⟨c, hmin, rfl⟩
+
+/-- `zipperKept` 的子状态仍满足 `ZipperInv`。 -/
+theorem zipperKept_inv {t : List Layer × List Layer} (ht : ZipperInv t)
+    {c : List Int × (List Layer × List Layer)} (hc : c ∈ zipperKept t) :
+    ZipperInv c.2 := by
+  apply zipper_step_inv ht c
+  exact minBranches_subset
+    (dedupBranches_subset (key := zipperFullKey)
+      (bs := minBranches layerZipperStep t) hc)
+
+/-- **层下界预算计数版在 zipper 根上成功时，整记录统计等于无预算层下界折叠**。 -/
+theorem searchBestBoundedCostCountsLayer_zipper_some_stats
+    (L : List Layer) (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCountsLayer layerZipperStep
+      (minBranches layerZipperStep) zipperKept layerZipperFinish nodes scans
+      (L.length - 1) ([], L) = some st) :
+    st = searchBestStatsCountsLayer layerZipperStep (minBranches layerZipperStep)
+      zipperKept layerZipperFinish (L.length - 1) ([] : List Int) ([], L) none :=
+  searchBestBoundedCostCountsLayer_some_stats layerZipperStep
+    (minBranches layerZipperStep) zipperKept layerZipperFinish nodes scans
+    (L.length - 1) ([], L) hcost
+
+/-- **层下界预算计数版在 zipper 根上成功时，选中状态与原 `searchBest` 一致**。
+    证明走“预算记录 = 无预算层下界折叠 → 折叠 best = `searchBestLayerKept` →
+    带 `ZipperInv` 不变量的根等式 → `searchBest zipperKept` → 原树”这条链。 -/
+theorem searchBestBoundedCostCountsLayer_zipper_some_state_eq_searchBest
+    (L : List Layer) (hL : 1 ≤ L.length) (hshape : StateShaped L)
+    (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCountsLayer layerZipperStep
+      (minBranches layerZipperStep) zipperKept layerZipperFinish nodes scans
+      (L.length - 1) ([], L) = some st)
+    {q : List Int × (List Layer × List Layer)}
+    (hsearch : searchBest layerZipperStep layerZipperFinish
+      (L.length - 1) ([], L) = some q) :
+    st.best.map (fun p => p.2) = some q.2 := by
+  have hroot : ZipperInv ([], L) := by simpa [ZipperInv] using hshape
+  have hstats := searchBestBoundedCostCountsLayer_zipper_some_stats L nodes scans hcost
+  rw [hstats, searchBestStatsCountsLayer_best_eq]
+  rw [searchBestLayerKept_nil_eq_searchBest_of_inv (P := ZipperInv)
+    (mid := minBranches layerZipperStep) (kept := zipperKept)
+    (finish := layerZipperFinish) (n := L.length - 1) (s := ([], L)) hroot
+    (by intro t ht c hc; exact zipperKept_inv ht hc)
+    (by intro t ht c₁ hc₁ c₂ hc₂; exact zipperLayerMid_uniform ht c₁ hc₁ c₂ hc₂)
+    (by intro t _ht c hc; exact zipperKept_key_mem_mid hc)]
+  obtain ⟨qK, hK⟩ := searchBest_zipperKept_some_of_live L hL hshape
+  rw [hK]
+  simp only [Option.map_some]
+  exact congrArg some
+    (searchBest_zipperKept_state_eq_searchBest L hL hshape hK hsearch)
+
+/-- **层下界预算计数版成功选中 `normalizeNet` 的规范网**：在栈形输入上，
+    返回 `best` 的具体 `(pre, cur)` 落到 `normalizeNet L` 的 first-min 选中网。 -/
+theorem searchBestBoundedCostCountsLayer_normalizeNet_some_state_eq_selected
+    (L : List Layer) (hL : 1 ≤ L.length) (hstack : StackShaped L)
+    (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCountsLayer layerZipperStep
+      (minBranches layerZipperStep) zipperKept layerZipperFinish nodes scans
+      ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) = some st) :
+    ∃ q, chooseFirstMinState?
+        (stateLayerPathsFrom layerZipperStep layerZipperFinish
+          ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      st.best.map (fun p => p.2) = some q.2 := by
+  obtain ⟨q, hq, hsearch⟩ :=
+    searchBest_normalizeNet_state_eq_selected L hL hstack
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  have hstate := searchBestBoundedCostCountsLayer_zipper_some_state_eq_searchBest
+    (normalizeNet L).layers hlen hshape nodes scans hcost hsearch
+  exact ⟨q, hq, by simpa using hstate⟩
 
 end CostZipper
 end GaugeSearch

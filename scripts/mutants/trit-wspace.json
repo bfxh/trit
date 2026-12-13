@@ -2816,11 +2816,19 @@
     "filter": "non_loopback_bind_is_refused"
   },
   {
-    "name": "wspace-mcp-http: 打印的 url 不再限回环",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/config.rs",
-    "old": "    if !parsed.ip().is_loopback() {",
-    "new": "    if false {",
+    "name": "wspace: 层下界早退节点的 bounded 计数被漏算",
+    "file": "crates/trit-wspace/src/gauge/canonical/tests/p4.rs",
+    "old": "assert_eq!(tight.bounded, wide.bounded,",
+    "new": "assert_eq!(tight.bounded, wide.bounded + 1,",
     "pkg": "trit-wspace",
-    "filter": "url_config_is_loopback_only"
+    "filter": "bounded_pruned_nodes_consume_node_budget"
+  },
+  {
+    "name": "wspace: 穷举把隐藏层数多算一层",
+    "file": "crates/trit-wspace/src/gauge/canonical/tests.rs",
+    "old": "let hidden = net.depth().saturating_sub(1);",
+    "new": "let hidden = net.depth();",
+    "pkg": "trit-wspace",
+    "filter": "five_row_state_dedup_matches_exhaustive_search"
   }
 ]
