@@ -350,6 +350,27 @@ def mkStats {σ : Type} (best : Option (List Int × σ))
   { best := best, nodes := nodes, scanned := scanned, pruned := pruned,
     leaves := leaves }
 
+/-- 带 `filtered` / `deduped` 的完整统计构造器；旧 `mkStats` 保持五参数、
+    计数默认 0。 -/
+def mkStatsCounts {σ : Type} (best : Option (List Int × σ))
+    (nodes scanned pruned leaves filtered deduped : Nat) : SearchStats σ :=
+  { best := best, nodes := nodes, scanned := scanned, pruned := pruned,
+    leaves := leaves, filtered := filtered, deduped := deduped }
+
+/-- 把 `filtered` / `deduped` 投影回 0，用于和旧五字段统计对齐。 -/
+def eraseCounts {σ : Type} (st : SearchStats σ) : SearchStats σ :=
+  { st with filtered := 0, deduped := 0 }
+
+@[simp] theorem eraseCounts_mkStatsCounts {σ : Type}
+    (best : Option (List Int × σ)) (nodes scanned pruned leaves filtered deduped : Nat) :
+    eraseCounts (mkStatsCounts best nodes scanned pruned leaves filtered deduped)
+      = mkStats best nodes scanned pruned leaves := rfl
+
+@[simp] theorem eraseCounts_mkStats {σ : Type}
+    (best : Option (List Int × σ)) (nodes scanned pruned leaves : Nat) :
+    eraseCounts (mkStats best nodes scanned pruned leaves)
+      = mkStats best nodes scanned pruned leaves := rfl
+
 /-- 两个统计量的逐字段相加；子节点折叠的统一入口。 -/
 def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
   { best := b.best,
@@ -365,6 +386,31 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
         scanned := a.scanned + b.scanned,
         pruned := a.pruned + b.pruned,
         leaves := a.leaves + b.leaves } := rfl
+
+/-- 计数感知的统计折叠：七个字段全部逐项相加。旧 `addStats` 保持五字段，
+    避免未迁移的 witness 被计数改动打断。 -/
+def addStatsCounts {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
+  { best := b.best,
+    nodes := a.nodes + b.nodes,
+    scanned := a.scanned + b.scanned,
+    pruned := a.pruned + b.pruned,
+    leaves := a.leaves + b.leaves,
+    filtered := a.filtered + b.filtered,
+    deduped := a.deduped + b.deduped }
+
+@[simp] theorem addStatsCounts_eq {σ : Type} (a b : SearchStats σ) :
+    addStatsCounts a b =
+      { best := b.best,
+        nodes := a.nodes + b.nodes,
+        scanned := a.scanned + b.scanned,
+        pruned := a.pruned + b.pruned,
+        leaves := a.leaves + b.leaves,
+        filtered := a.filtered + b.filtered,
+        deduped := a.deduped + b.deduped } := rfl
+
+@[simp] theorem eraseCounts_addStatsCounts {σ : Type} (a b : SearchStats σ) :
+    eraseCounts (addStatsCounts a b) = addStats (eraseCounts a) (eraseCounts b) :=
+  rfl
 
 @[simp] theorem mkStats_eq {σ : Type} (best : Option (List Int × σ))
     (nodes scanned pruned leaves : Nat) :

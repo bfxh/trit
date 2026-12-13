@@ -98,6 +98,60 @@ def searchBestBoundedCost {σ : Type} (all : σ → List (List Int × σ))
     (nodes scans n : Nat) (s : σ) : Option (SearchStats σ) :=
   (searchBestCost all kept finish nodes scans n [] s 0 0 none).map (fun r => r.1)
 
+/-- 与 `searchBestStatsCost` 同形，但在每个展开节点把 `filtered` / `deduped`
+    真正填进 `SearchStats`；`all` 扣扫描，`mid` 是层内过滤后的候选，`kept`
+    是去重后实际递归的候选。 -/
+def searchBestStatsCounts {σ : Type} (all mid kept : σ → List (List Int × σ))
+    (finish : σ → List Int) :
+    Nat → List Int → σ → Option (List Int × σ) → SearchStats σ
+  | 0, pre, s, best =>
+      mkStats (mergeBest best (some (pre ++ finish s, s))) 1 0 0 1
+  | n + 1, pre, s, best =>
+      if pruneNow pre best then
+        mkStats best 1 0 1 0
+      else
+        (kept s).foldl (fun acc c =>
+          let r := searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 acc.best
+          addStatsCounts acc r)
+          (mkStatsCounts best 1 (all s).length 0 0
+            ((all s).length - (mid s).length)
+            ((mid s).length - (kept s).length))
+
+/-- `addStatsCounts` 折叠擦掉计数后，等于逐项 `addStats` 折叠。 -/
+theorem eraseCounts_foldl_addStatsCounts {α σ : Type} (l : List α)
+    (f : Option (List Int × σ) → α → SearchStats σ) (init : SearchStats σ) :
+    eraseCounts (l.foldl (fun acc a => addStatsCounts acc (f acc.best a)) init)
+      = l.foldl (fun acc a => addStats acc (eraseCounts (f acc.best a))) (eraseCounts init) := by
+  induction l generalizing init with
+  | nil => rfl
+  | cons a rest ih =>
+      simp only [List.foldl_cons]
+      rw [ih]
+      rfl
+
+/-- 计数感知折叠擦掉计数后，与原五字段统计折叠完全一致。 -/
+theorem eraseCounts_searchBestStatsCounts {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int) :
+    ∀ (n : Nat) (pre : List Int) (s : σ) (best : Option (List Int × σ)),
+      eraseCounts (searchBestStatsCounts all mid kept finish n pre s best)
+        = searchBestStatsCost all kept finish n pre s best := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s best
+      rfl
+  | succ n ih =>
+      intro pre s best
+      simp only [searchBestStatsCounts, searchBestStatsCost]
+      split
+      · rfl
+      · simpa only [eraseCounts_mkStatsCounts, ih] using
+          (eraseCounts_foldl_addStatsCounts (kept s)
+            (fun best c => searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 best)
+            (mkStatsCounts best 1 (all s).length 0 0
+              ((all s).length - (mid s).length)
+              ((mid s).length - (kept s).length)))
+
 /-- 子节点折叠的统计精确性；把 `n` 层的归纳假设显式传入。 -/
 theorem fold_some_stats_aux {σ : Type}
     (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
