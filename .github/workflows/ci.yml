@@ -855,3 +855,20 @@ jobs:
         with:
           key: ${{ hashFiles('Cargo.toml') }}
       - run: cargo build -p trit-wasm --target wasm32-unknown-unknown --locked
+
+  mcp-smoke:
+    name: mcp smoke (stdio client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
+      # 真起一个 `mcp` 子进程说话：合同测试调的是 Mcp::dispatch，测不到
+      # 「stdout 混进一行日志」「并发响应 id 配错」这类只在进程边界上出现的问题。
+      - name: Build trit-wspace
+        run: cargo build -p trit-wspace --locked
+      - name: Stdio smoke (real subprocess)
+        run: python3 scripts/mcp_smoke.py

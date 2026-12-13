@@ -16,8 +16,8 @@ fn variable_reuse_boundary() {
         Algebra::Kleene,
     );
     assert_eq!(five.matches("C t0=").count(), 0, "{five}");
-    assert_eq!(five.matches("v[0]").count(), 2, "{five}");
-    assert!(five.contains("4*-v[0]"), "{five}");
+    assert_eq!(five.matches("*v").count(), 3, "{five}");
+    assert!(five.contains("4*-*v"), "{five}");
     let six = render(
         vec![
             Op::Var(0),
@@ -30,8 +30,8 @@ fn variable_reuse_boundary() {
         &vars(),
         Algebra::Kleene,
     );
-    assert!(six.contains("C t0=v[0];"), "{six}");
-    assert_eq!(six.matches("v[0]").count(), 1, "{six}");
+    assert!(six.contains("C t0=*v;"), "{six}");
+    assert_eq!(six.matches("v[0]").count(), 0, "{six}");
 }
 
 #[test]

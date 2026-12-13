@@ -94,8 +94,8 @@ fn variable_order_is_respected() {
     let expr = Parser::parse("b & a").expect("解析");
     let vars = vec!["a".to_string(), "b".to_string()];
     let source = emit(&expr, &vars, Algebra::Kleene).expect("生成");
-    // 后序：b 先取 v[1]，a 取 v[0]；两个单用输入并进根返回。
-    assert!(source.contains("?0:T[3*v[1]+v[0]+4];"), "{source}");
+    // 后序：b 先取 v[1]，a 取 *v；两个单用输入并进根返回。
+    assert!(source.contains("?0:T[3*v[1]+*v+4];"), "{source}");
     assert!(!source.contains("trit_bin("), "{source}");
 }
 

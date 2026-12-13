@@ -1,0 +1,34 @@
+name: loom
+
+# 只给自旋池建模：改动 `crates/trit-ops/src/pool/**` 才跑，其它 PR 不受影响。
+# 模型证明的是 epoch/pending 的 Release/Acquire 握手与 Drop 的停表顺序，不是性能。
+
+on:
+  pull_request:
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/loom.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+
+concurrency:
+  group: loom-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    name: pool model (loom)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: loom model check
+        run: cargo test -p trit-ops --features loom --lib pool::loom_tests --locked

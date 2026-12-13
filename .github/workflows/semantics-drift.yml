@@ -1,0 +1,64 @@
+name: semantics-drift
+
+# 为什么需要它：`cargo test` 里的 `eval_semantics.rs` 只能证明「这一版内部自洽」，
+# 证明不了「这一版的行为和锚点版本是同一个」。771 个提交过一遍，语义核被改过
+# +490/−69 行，而对外行为一位没变——那件事没有任何一条既有检查在盯着。
+#
+# 本门只跑黑盒接口 `trit -a <alg> eval <expr> -s <assign>`，对着一份绑定到
+# 历史提交的 golden 比 SHA-256。变了就红，逼迫改动者显式回答：
+# 这是回归，还是有意变更（改锚点 + 写 CHANGELOG + PR 描述）。
+#
+# 和 Verus 的分工：Verus 保证「实现符合规格」，本门保证「行为没漂」。
+# 前者防写错，后者防悄悄改——后者正是 review 最难抓到的一类。
+#
+# 提成必需检查：把 job 名 `semantics drift (contract S)` 加进
+# `.github/required-checks.txt`，再用现有的保护规则对账脚本同步到 GitHub。
+# 本地先用 `python scripts/ci_integrity.py` 确认三者对得上。
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semantics-drift-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  drift:
+    name: semantics drift (contract S)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # 门自己先自检：枚举确定、case 键唯一、单点漂移可捕获、非法输出 fail-closed。
+      # 门坏了要能被门自己发现，而不是安静地放行一切。
+      - name: Gate self-test
+        run: python3 scripts/semantics_drift.py --self-test
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: Build trit
+        run: cargo build --release -p trit-cli
+
+      - name: Replay contract against golden
+        run: >
+          python3 scripts/semantics_drift.py
+          --bin target/release/trit
+          --json semantics-drift-report.json
+
+      # 红了也要有证据：报告里带逐 case 差异与按 (代数, 表达式) 的汇总。
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: semantics-drift-report
+          path: semantics-drift-report.json
+          if-no-files-found: ignore

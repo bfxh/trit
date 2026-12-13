@@ -1,0 +1,134 @@
+# WSP 相关分支整理记录（2026-12-13）
+
+范围：`<path>` 与 `<path>` 两个克隆里，名字含 `wsp` / `wspace` / `lean` / `gauge` / `canonical` 的本地分支，以及它们对应的 worktree。
+
+原则：
+
+- 只处理 **PR 已 MERGED** 的分支；closed / 无 PR / 有独有提交的分支一律保留。
+- 删除前先把分支 tip 写进 `refs/archive/wsp/<branch>`，删除后可用一条命令恢复。
+- 不删除远端分支，不改 `main`，不 push。
+- 只删除干净的 worktree；有未提交改动的 worktree 不动。
+
+## 结果概览
+
+| 项目 | 数量 |
+|---|---:|
+| 当前克隆归档并删除的本地分支 | 30 |
+| `<path>` 归档并删除的本地分支 | 4 |
+| 删除的干净 worktree | 6 |
+| 当前克隆保留的 WSP 相关分支 | 3（含主线） |
+| `<path>` 保留的 WSP 分支 | 4 |
+
+## 恢复方式
+
+```powershell
+# 当前克隆 / D 克隆都适用
+git branch <branch> refs/archive/wsp/<branch>
+
+# 查看全部归档
+git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)'
+```
+
+归档 ref 只在本地，不会 push；删远端分支是另一件事，本次没做。
+
+## 当前克隆：已归档并删除
+
+| 分支 | PR | tip | 说明 |
+|---|---|---|---|
+| `feat/lean-artifacts` | #822 | `aa2d52b4` | 旧 Lean 产物线 |
+| `feat/lean-edit-coverage` | #1255 | `8142a446` | 编辑面覆盖台账 |
+| `feat/lean-integrity-gate` | #1234 | `0126f5c6` | 证明完整性闸 |
+| `feat/lean-pending-audit` | #1248 | `b45b9903` | 未证明面清单进闸 |
+| `feat/lean-update-gate` | #1229 | `2d63428d` | 更新机制 Lean 门 |
+| `feat/wsp-batch-forward` | #1254 | `45d2263f` | 批量前向 |
+| `feat/wsp-journal-bias-f32` | #1277 | `0f945ed6` | SetBias 撤销写回 bias_f32 |
+| `feat/wsp-journal-undo` | #1249 | `7e91a8cb` | Journal 逆序还原 |
+| `feat/wsp-lean-core` | #1243 | `29cca96e` | WSP 权重工件进证明域 |
+| `feat/wsp-net-checked` | #1272 | `d1743ebe` | tile checked apply |
+| `feat/wsp-net-edit` | #1267 | `9fed7fc1` | 带层号编辑 |
+| `feat/wsp-net-journal` | #1253 | `5d141c0a` | 多层整网撤销 |
+| `feat/wsp-patch-all` | #1264 | `00b8b6b2` | 七种编辑单条校验 |
+| `feat/wsp-patch-batch` | #1266 | `679f6a2f` | 整批编辑预校验 |
+| `feat/wsp-patch-lean` | #1246 | `bfe4b1e2` | 补丁事务与前向 |
+| `feat/wsp-row-negate` | #1258 | `0fc8cd93` | 行取反 |
+| `feat/wsp-scale` | #1262 | `0772bf32` | SetScale |
+| `feat/wsp-scope-split` | #1263 | `b3ecc34e` | 拆文件子模块归属 |
+| `feat/wsp-swap-rows` | #1259 | `535a0d0f` | SwapRows |
+| `feat/wsp-tile-lean` | #1261 | `6d0b7e78` | SetTile / FillTile |
+| `feat/wsp-tile-loop` | #1273 | `96548c16` | tile 撤销循环 |
+| `feat/wsp-usize` | #1269 | `8719f262` | usize checked 溢出 |
+| `fix/724-quant-scale` | #894 | `9bd2d964` | quantize scale 校验 |
+| `fix/805-wsp-arch-bounds` | #841 | `95d9adff` | WSP1 arch 维度 |
+| `fix/855-immune-journal-symlink` | #921 | `73016a0c` | journal 符号链接 |
+| `fix/861-864-876-wspace-out-symlink` | #929 | `73d1b3c8` | 产物输出符号链接 |
+| `fix/896-901-parts-net-splat-out-symlink` | #930 | `84401627` | CLI 输出路径符号链接 |
+| `test/lean-exactness` | #824 | `e04e12a8` | --no-csv 逐字节同源 |
+| `wsp-f32-journal` | #1281 | `6a5f91e5` | 完整层批量日志 |
+| `wsp-f32-net-journal` | #1295 | `a3808556` | 多层整网撤销 |
+
+对应删除的 6 个干净 worktree：
+
+- `<path>` → `feat/wsp-patch-lean`
+- `<path>` → `feat/wsp-scale`
+- `<path>` → `feat/wsp-scope-split`
+- `<path>` → `feat/wsp-tile-lean`
+- `<path>` → `feat/lean-pending-audit`
+- `<path>` → `feat/lean-update-gate`
+
+## 当前克隆：WSP 形式化增量（PR #1311，已合并）
+
+`feat/wsp-formalization`，Windows 工作树 `trit-wsp-rebase`，Linux 侧使用独立克隆验证。
+
+- 起点为 WSP 主线 `9ebd3761`，先合并 PR #1198 的 `001dc09e`；PR #1198 随后以 squash `c5c52632` 合入 `main`，PR #1311 的 base 自动切到 `main`。
+- 在 Linux 上合并 `b75fac7c` 与 `origin/main`，保留两套模块：base 的 `WspPatch` / `WspVectors` 与 WSP 线的 `WSPPatchTx` / `WSPVectorsGen`，避免大小写折叠。
+- 冲突只涉及 `docs/README.md`（保留 WSP 索引）与 `scripts/test_surface_baseline.json`（取并集 186 单元 / 4974 测试）。
+- 门禁修复：`WSP-HANDOFF.md` 去本机路径、`trit-wspace/src/lib.rs` 降到 172 行、`Net::state_hash` 拆到 `net/state.rs`、同步 module budget / god object / test surface 基线。
+- 合并前 head `e154842b`；`lake build` 在 Windows 与 Linux 均 274 任务全过，`sorry`/`admit` 为 0。
+- PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
+- 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
+
+## 当前克隆：保留
+
+| 分支 | 原因 |
+|---|---|
+| `feat/direct-v0-deref` | PR #1198 已 squash 合并为 `c5c52632`，远端分支已删；本地保留仅作历史 |
+| `feat/wsp-formalization` | PR #1311 已合并（`6e62b101`），head `e154842b`，见上节 |
+| `agent/10-hmac-canonical` | PR #804 CLOSED，未合并，有 10 个独有提交；不是 WSP 主线，保留待人工判断 |
+| `chore/backend-build-clean` | PR #1024 MERGED，但不是 WSP 线，且有 worktree；本次不动 |
+
+## `<path>`：已归档并删除
+
+| 分支 | PR | tip | 说明 |
+|---|---|---|---|
+| `docs/wsp4-rans-negative` | #444 | `e000ab57` | rANS 负结果 |
+| `feat/trit-wspace-m2` | #322 | `ec415089` | 已对齐旧 main，0 独有提交 |
+| `feat/wsp-model-pack` | #485 | `c189bc27` | WSPM 容器 |
+| `feat/wspace-ties-trim` | #463 | `0291ba34` | task-merge --trim |
+
+## `<path>`：保留
+
+| 分支 | ahead / behind | 原因 |
+|---|---|---|
+| `bak/trit-wspace-m2-20261206` | 14 / 646 | 备份分支，保留 |
+| `feat/trit-wspace-m3` | 13 / 646 | 无 PR，有 13 个独有提交，保留 |
+| `feat/wspace-dim-sweep` | 139 / 506 | PR #483 CLOSED，未合并，保留 |
+| `fix/wspace-dim-sweep-ci` | 109 / 506 | 无 PR，有独有提交，保留 |
+
+## 远端分支
+
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。以下远端 WSP 分支仍在，本次没有删除：
+
+- `origin/agent/10-hmac-canonical`
+- `origin/feat/trit-wspace-m3`
+- `origin/feat/wspace-dim-sweep`
+- `origin/fix/wspace-dim-sweep-ci`
+
+如果要删远端，建议先确认这些分支没有其他协作者或 PR 依赖，再单独执行；不要和本地清理混在一起。
+
+## 以后怎么处理
+
+1. PR MERGED 后：先 `git update-ref refs/archive/wsp/<branch> <tip>`，再删本地分支。
+2. 合并前先看 worktree：`git worktree list`，有脏文件就不动。
+3. squash merge 的分支不能用 `git branch -d` 判断，必须看 PR 状态；`git branch -D` 前先写 archive ref。
+4. 无 PR / CLOSED / 有独有提交的分支默认保留；要归档就移到 `refs/archive/wsp/`，不要直接删。
+5. 远端分支单独决策，不跟本地清理一起做。

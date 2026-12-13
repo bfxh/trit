@@ -13,7 +13,7 @@ fn vars() -> Vec<String> {
 fn negated_single_use_variable_is_inlined() {
     let source = render(vec![Op::Var(0), Op::Not(0)], &vars(), Algebra::Kleene);
     assert_eq!(source.matches("C t0=").count(), 0, "{source}");
-    assert!(source.contains("?0:-v[0];"), "{source}");
+    assert!(source.contains("?0:-*v;"), "{source}");
 }
 mod depth;
 mod fanout;

@@ -34,7 +34,9 @@ jobs:
         run: python3 scripts/verify.py --install
 
       - name: Verify (proofs + bridge)
-        run: python3 scripts/verify.py --json | tee verus-report.json
+        run: |
+          python3 scripts/verify.py --engine verus --report verus-report.json || true
+          python3 scripts/verify_report_gate.py verus-report.json --strict
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

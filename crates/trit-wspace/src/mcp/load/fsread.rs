@@ -52,7 +52,7 @@ pub(crate) fn refuse_wide_default_root() -> Result<(), String> {
 }
 
 /// `/`、`C:\\`、`$HOME`（或 `%USERPROFILE%`）都不是可接受的工作区根。
-fn is_wide_root(path: &Path) -> bool {
+pub(crate) fn is_wide_root(path: &Path) -> bool {
     if path.parent().is_none() {
         return true;
     }

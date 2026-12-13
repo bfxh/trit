@@ -11,3 +11,6 @@ publish = false
 [dependencies]
 serde_json = "1.0.154"
 thiserror = "2.0.21"
+
+[dev-dependencies]
+trit-fsguard.workspace = true

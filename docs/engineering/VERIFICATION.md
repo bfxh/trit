@@ -58,8 +58,21 @@ python scripts/verify.py --install
 
 # 每次：检查工具链 → cargo-verus verify → bridge 对拍
 python scripts/verify.py
-python scripts/verify.py --json            # 机器可读
-python scripts/verify.py --only verify     # 只跑证明
+python scripts/verify.py --report verify.json   # schema v1 报告（M4）
+python scripts/verify.py --json                 # 同上，打到 stdout
+python scripts/verify.py --only verify          # 只跑证明
+python scripts/verify.py --engine verus         # 只跑 Verus
+python scripts/verify.py --engine kani          # 只跑 Kani harness（Linux / macOS）
+python scripts/verify.py --engine proptest      # 只跑三套代数的 proptest
+python scripts/verify.py --engine all           # Verus + Kani + proptest
+python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红绿
+```
+
+Kani 需单独装（官方只发 Linux / macOS）：
+
+```bash
+cargo install --locked kani-verifier@0.68.0
+cargo kani setup   # 下载 CBMC 6.11.0 + nightly-2026-08-21，约 2 GB
 ```
 
 依赖：
@@ -73,7 +86,32 @@ Windows 原生 release 需要 MSVC linker（Visual Studio Build Tools）；
 ### CI
 
 `.github/workflows/verus.yml`：ubuntu-latest，装 1.100.0，下载固定版本
-Verus（校验 SHA-256），跑 `scripts/verify.py --json` 并上传报告。
+Verus（校验 SHA-256），跑 `scripts/verify.py --engine verus --report verus-report.json`
+写 schema v1 报告，再由 `scripts/verify_report_gate.py --strict` 判红绿；报告作为
+artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也算红（没跑不算绿）。
+
+`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.68.0` + `cargo kani setup`，
+跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
+`verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
+会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。
+Kani job 在 M4.3 已尝试提升为 required，但 `python scripts/gitflow.py branch protect --apply`
+拒推：当时 12 个开着的旧 PR（#1284–#1294、#1198）的 head 没有 `kani.yml`，设成必需会把
+它们永久卡在「等一个不会上报的检查」。因此清单先维持 23 条；等这些 PR 清空或逐个
+`gitflow pr sync` 带来 workflow 后，再加 `Kani proofs (trit-core)` 并 apply。
+
+`.github/workflows/proptest.yml`：ubuntu-latest 跑
+`scripts/verify.py --engine proptest --report proptest-report.json`，三条记录分别对应
+`kleene` / `lukasiewicz` / `bochvar` 六个定律，再由同一道
+`verify_report_gate.py --strict` 判红绿。proptest job 暂不进 required 清单；等 Kani
+的旧 PR 队列问题解决后，再和它一起提。
+
+### Creusot（只评估，不接）
+
+M4.4 的结论是**不接必跑**：不加 `--engine creusot`、不加 CI job、不引入
+`creusot-std` 依赖。理由与实测记录见
+[CREUSOT.md](CREUSOT.md)：上游只覆盖 Linux / macOS；`./INSTALL` 需要 opam + Why3 +
+四个求解器，本机冷启动约 35 分钟仍停在 opam 初始化；它要证的 `Ternary` 算子与
+Verus / Kani / proptest 已覆盖的命题重叠。复评触发条件写在同文 §5。
 
 ## 4. 下游如何继承
 
@@ -166,6 +204,9 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   路径也可以写在一份清单里（`--manifest`，每行一份、`#` 注释、相对路径按清单所在目录解析），
   清单只负责展开成同一串路径，判定的还是同一条复核代码；CI 每次 PR 用
   `scripts/cert_manifest_gate.py` 走一遍生成 → 写清单 → 按清单复核 → 篡改一份必须整批退 1；
+  清单里 IR 三份之外，prove 侧四类都上了清单：整数展开、模 n 展开、整数证伪（`--int` 退 2 也照落
+  证书）、赋值反例（`kind=witness`）；三类篡改（展开系数、证伪点名的系数、反例的赋值点）各自
+  整批退 1 并只点名被改的那一份；
   Lean 锚点（`lean/TritFormal/IrCert.lean`）只从证书文本独立解析、独立重算，`scripts/ir_align.py`
   把它的输出与 Rust 检查器逐字比对——两套实现不共享解析代码，同一个解析 bug 不会让两边一起错；
   比对对象既包括仓库里的 11 份固定语料，也包括运行期用 `trit ir cert` 现写的 9 份（三个代数、
@@ -251,6 +292,16 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   证折叠不改语义，`compile_fold_correct` 证折叠后再编译仍与原表达式同值。`enc` 与 `code` 互逆
   把真值落回 `const` 的 `0/1/2` 编码。反证：把 `bin` 的两个孩子交换 ⇒ helper 引理全过，
   主定理 `bin` 分支证不出。
+- `lean/TritFormal/IrCse.lean` 做公共子表达式消除：`go` 带一张「表达式 → 根下标」的线性记忆表，
+  命中就复用已发射的节点，未命中才追加；`Sound` 不变量要求每个登记项的下标落在表内、读出的值
+  等于该表达式的值，`memo_go` / `memo_subset_go` 保证编完的表达式一定登记、记忆表只增不减，
+  `go_correct` 对表达式归纳（`bin` 分支用 `getD_run_mono` 把左子树的值带进右子树编译后的表），
+  `compileCse_correct` 从空表起步收口；`exprSize` 数树节点，`compileFrom_length` 证逐节点展开
+  正好发 `exprSize` 个，`go_length_le` 证 `go` 最多为每个树节点发一个（命中不增长），
+  `compileCse_length_le` 收口成「CSE 表不比逐节点展开长」。反证：把 `bin` 的记忆键写成
+  `bin op b a`（孩子写反）⇒ `memo_go` 的 `bin` 分支证不出；语义上 `implies T F` 与 `implies F T`
+  会被并成同一个下标；`addNode` 改成一次追加两个节点 ⇒ `addNode_root` 的
+  `getD_append_singleton` 立刻失配，长度界也不再成立——「一次未命中只发一个节点」是前提。
 - 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
   `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
   把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
@@ -286,15 +337,24 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
    与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
    `#print axioms` 公理审计是下一轮。
-5. **M3.6（进行中）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）第一刀已
+5. **M3.6（落地）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）第一刀已
    落地——`lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表（`compileFrom`，
    根下标取绝对下标），`compileFrom_correct` 证根节点值恒等于 `evalExpr`；结构引理
    `run_length` / `run_append` / `getD_append_singleton` / `getD_append_of_lt` / `nth?_getD_eq` /
    `getD_run_mono` / `compileFrom_bounds` 同文件。第二刀 `IrFold.lean` 证常量折叠保语义
-   （`evalExpr_fold`、`compile_fold_correct`）。反证：`bin` 根下标改成 `ra` ⇒ 主定理证不出；
-   交换 `bin` 孩子 ⇒ 折叠主定理证不出。剩余：CSE 保语义。
-6. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
-   报告与门禁。
+   （`evalExpr_fold`、`compile_fold_correct`）；第三刀 `IrCse.lean` 证 CSE 保语义（`compileCse_correct`，
+   记忆表复用已发射节点）与「表不更长」（`compileCse_length_le`）。反证：`bin` 根下标改成 `ra`、
+   交换 `bin` 孩子、把 `bin` 记忆键写反、一次追加两个节点，各自让对应定理证不出。M3.6 三刀齐。
+6. **M4（进行中）**：统一入口 `trit-verify`。M4.1 已落地 schema v1 报告
+   （`scripts/verify.py --engine/--report`）与 `scripts/verify_report_gate.py`：每项带
+   `required/status/reason/metrics`，`required` 非 `pass` 与任何 `fail` 判红，`skip`
+   必须登记在 `.github/verify-skip-allow.txt`；M4.2 已接 Kani：
+   `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
+   `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
+   M4.3 已接 proptest：`crates/trit-core/tests/proptest_algebra.rs` 三个模块各六条定律，
+   `--engine proptest` 按模块写三条记录；Kani required 的登记因 12 个旧 PR 没有
+   `kani.yml` 被 `branch protect --apply` 拒推，待队列清空后再加。M4.4 已完成 Creusot
+   评估，结论是不接必跑（[CREUSOT.md](CREUSOT.md)）。
 7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
 
 ## 7. SIMD：口径拆分
@@ -312,4 +372,5 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
 （AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
 可用 `popcount` 的位级定义 + 后端间差分覆盖。
+
 
