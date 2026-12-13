@@ -56,7 +56,7 @@ impl Shared {
             spins = 0;
             let job = shared.job.lock().unwrap().clone();
             if let Some(f) = job {
-                let _inside = super::nested::enter(&*shared as *const Shared as *const ());
+                let _inside = super::nested::enter(&*shared as *const Shared as *const (), true);
                 // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在
                 // `run` 里永久自旋，且池永久少一个 worker。catch 住、记标志、照常递减。
                 if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f.call(k))).is_err() {

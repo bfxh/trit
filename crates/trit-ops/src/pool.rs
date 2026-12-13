@@ -80,13 +80,13 @@ impl Pool {
     {
         let me = self.shared.as_ref() as *const Shared as *const ();
         nested::assert_not_nested(me);
+        #[cfg(not(feature = "loom"))]
+        let _edge = deadlock::enter(me, self.n > 1);
         if self.n == 1 {
-            let _inside = nested::enter(me);
+            let _inside = nested::enter(me, false);
             f(0);
             return;
         }
-        #[cfg(not(feature = "loom"))]
-        let _edge = deadlock::enter(me);
         let outcome = {
             let _serialize = self.shared.run_lock.lock().unwrap();
             self.shared.panicked.store(false, Ordering::Release);
@@ -96,7 +96,7 @@ impl Pool {
             let job = self.shared.job.lock().unwrap().clone().unwrap();
             // 主线程 panic 也要先等齐 worker：否则缓冲随 unwind 释放、worker 仍写裸指针 = UAF；先 catch、等 pending、清 job，块外 resume。
             let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                nested::enter(me).call(|| job.call(0))
+                nested::enter(me, true).call(|| job.call(0))
             }));
             backoff::wait_pending(&self.shared);
             let finished = self.shared.job.lock().unwrap().take();

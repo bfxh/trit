@@ -4744,7 +4744,11 @@
     },
     {
       "file": "crates/trit-ops/src/pool/deadlock.rs",
-      "lines": 189
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-ops/src/pool/deadlock/graph.rs",
+      "lines": 79
     },
     {
       "file": "crates/trit-ops/src/pool/global.rs",
@@ -4764,7 +4768,11 @@
     },
     {
       "file": "crates/trit-ops/src/pool/nested.rs",
-      "lines": 93
+      "lines": 59
+    },
+    {
+      "file": "crates/trit-ops/src/pool/nested_tests.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-ops/src/pool/rows.rs",
@@ -4845,6 +4853,10 @@
     {
       "file": "crates/trit-ops/tests/pool_poison.rs",
       "lines": 26
+    },
+    {
+      "file": "crates/trit-ops/tests/pool_single_cycle.rs",
+      "lines": 72
     },
     {
       "file": "crates/trit-ops/tests/quant_errors.rs",
@@ -7608,7 +7620,7 @@
     },
     {
       "file": "crates/trit-tensor/src/verify.rs",
-      "lines": 273
+      "lines": 271
     },
     {
       "file": "crates/trit-tensor/src/verify_brent.rs",

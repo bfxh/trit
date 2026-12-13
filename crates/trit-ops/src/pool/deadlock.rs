@@ -6,19 +6,16 @@
 //!
 //! 单线程的"持有链"看不见别的线程，所以这里维护一张进程级的等待图：每次
 //! **在作业里**发起 `run(Q)`，就加一条 `P → Q`（P 是当前作业所属的池），
-//! 加边后从 Q 出发找是否已有回到 P 的路径；有就是成环，立刻 panic，绝不去拿锁。
+//! 加边后从 Q 出发找是否已有回到 P 的路径。边会标明两端是否有 `run_lock`：
+//! 含锁的环立刻 panic，绝不去拿锁；纯 n=1 的环是内联递归，允许它靠自身终止。
 //! 顶层 `run` 没有父节点，不加边，热路径不碰全局锁。
 
-use std::collections::HashMap;
+mod graph;
+
+use graph::Graph;
 use std::sync::{Mutex, OnceLock};
 
 static GRAPH: OnceLock<Mutex<Graph>> = OnceLock::new();
-
-#[derive(Default)]
-struct Graph {
-    /// `edges[p][q]` = 当前有多少个 P 的作业正阻塞在 `run(Q)` 里（含等 Q 的锁）。
-    edges: HashMap<usize, HashMap<usize, usize>>,
-}
 
 /// 一次嵌套 `run` 的边；落地（含 panic 展开）时把计数减回去。
 pub(super) struct Link {
@@ -29,7 +26,8 @@ pub(super) struct Link {
 /// 在派发 `child` 之前登记 `current_job_pool → child` 这条等待边。
 ///
 /// 必须在拿 `run_lock` **之前**调用：成环时在这里就 panic，不能先去阻塞。
-pub(super) fn enter(child: *const ()) -> Link {
+/// 也要在 `n == 1` 内联分支之前调用：单线程池没有锁，但它的 `run` 仍是父池等待链上的一环。
+pub(super) fn enter(child: *const (), child_locked: bool) -> Link {
     let child = child as usize;
     let parent = super::nested::INSIDE.with(|c| c.get());
     if parent.is_null() {
@@ -39,9 +37,10 @@ pub(super) fn enter(child: *const ()) -> Link {
         };
     }
     let parent = parent as usize;
+    let parent_locked = super::nested::locked();
     let mut graph = graph().lock().unwrap_or_else(|e| e.into_inner());
-    graph.add(parent, child);
-    if let Some(path) = graph.path(child, parent) {
+    graph.add(parent, child, parent_locked || child_locked);
+    if let Some((path, true)) = graph.path(child, parent) {
         graph.remove(parent, child);
         drop(graph);
         panic!("{}", message(parent, path));
@@ -62,60 +61,6 @@ impl Drop for Link {
 
 fn graph() -> &'static Mutex<Graph> {
     GRAPH.get_or_init(|| Mutex::new(Graph::default()))
-}
-
-impl Graph {
-    fn add(&mut self, from: usize, to: usize) {
-        *self.edges.entry(from).or_default().entry(to).or_insert(0) += 1;
-    }
-
-    fn remove(&mut self, from: usize, to: usize) {
-        let Some(out) = self.edges.get_mut(&from) else {
-            return;
-        };
-        if let Some(n) = out.get_mut(&to) {
-            *n -= 1;
-            if *n == 0 {
-                out.remove(&to);
-            }
-        }
-        if out.is_empty() {
-            self.edges.remove(&from);
-        }
-    }
-
-    /// 从 `from` 出发找一条到 `to` 的路径；`from == to` 也算（自环）。
-    fn path(&self, from: usize, to: usize) -> Option<Vec<usize>> {
-        if from == to {
-            return Some(vec![from]);
-        }
-        let mut seen = HashMap::from([(from, from)]);
-        let mut stack = vec![from];
-        while let Some(node) = stack.pop() {
-            let Some(next) = self.edges.get(&node) else {
-                continue;
-            };
-            for &peer in next.keys() {
-                if seen.contains_key(&peer) {
-                    continue;
-                }
-                seen.insert(peer, node);
-                if peer == to {
-                    let mut path = vec![peer];
-                    let mut cursor = node;
-                    while cursor != from {
-                        path.push(cursor);
-                        cursor = seen[&cursor];
-                    }
-                    path.push(from);
-                    path.reverse();
-                    return Some(path);
-                }
-                stack.push(peer);
-            }
-        }
-        None
-    }
 }
 
 fn message(parent: usize, mut path: Vec<usize>) -> String {

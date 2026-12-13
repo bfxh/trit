@@ -10,19 +10,27 @@ use std::cell::Cell;
 thread_local! {
     /// 当前线程正在为哪个池执行作业（空指针 = 不在任何作业里）。
     pub(super) static INSIDE: Cell<*const ()> = const { Cell::new(std::ptr::null()) };
+    /// 当前这一层作业所属的池是否有 `run_lock`（n > 1）。
+    static LOCKED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(super) fn is_inside(pool: *const ()) -> bool {
     INSIDE.with(|c| c.get() == pool)
 }
 
-/// 标记本线程进入了 `pool` 的作业；`Guard` 落地（含 panic 展开）时恢复原标记。
-pub(super) fn enter(pool: *const ()) -> Guard {
-    let previous = INSIDE.with(|c| c.replace(pool));
-    Guard(previous)
+#[cfg(not(feature = "loom"))] // 只有非 loom 的等待图读它。
+pub(super) fn locked() -> bool {
+    LOCKED.with(Cell::get)
 }
 
-pub(super) struct Guard(*const ());
+/// 标记本线程进入了 `pool` 的作业；`Guard` 落地（含 panic 展开）时恢复原标记。
+pub(super) fn enter(pool: *const (), holds_lock: bool) -> Guard {
+    let previous = INSIDE.with(|c| c.replace(pool));
+    let previous_lock = LOCKED.with(|c| c.replace(holds_lock));
+    Guard(previous, previous_lock)
+}
+
+pub(super) struct Guard(*const (), bool);
 
 impl Guard {
     /// 在标记有效期内执行作业：主线程内联跑的那份作业也必须走这里，否则查不到标记。
@@ -34,6 +42,7 @@ impl Guard {
 impl Drop for Guard {
     fn drop(&mut self) {
         INSIDE.with(|c| c.set(self.0));
+        LOCKED.with(|c| c.set(self.1));
     }
 }
 
@@ -45,49 +54,6 @@ pub(super) fn assert_not_nested(pool: *const ()) {
          请把派发移到作业外，或换一个池"
     );
 }
-
 #[cfg(all(test, not(feature = "loom")))]
-mod tests {
-    use super::super::{Arc, Pool};
-    use std::panic::{AssertUnwindSafe, catch_unwind};
-    use std::sync::mpsc;
-    use std::time::Duration;
-
-    /// 真自锁时这个用例会永远不返回；看门狗把它变成 15 秒后的失败，而不是挂住 CI。
-    fn with_watchdog<F: FnOnce() -> bool + Send + 'static>(f: F) -> bool {
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(f());
-        });
-        rx.recv_timeout(Duration::from_secs(15)).unwrap_or(false)
-    }
-
-    #[test]
-    fn nested_run_on_same_pool_panics_instead_of_deadlocking() {
-        assert!(with_watchdog(|| {
-            let pool = Pool::new(2);
-            let inner = Arc::clone(&pool);
-            let outer = Arc::clone(&pool);
-            let caught = catch_unwind(AssertUnwindSafe(move || {
-                outer.run(move |_| {
-                    inner.run(|_| {});
-                });
-            }));
-            caught.is_err()
-        }));
-    }
-
-    #[test]
-    fn nested_run_on_another_pool_is_allowed() {
-        assert!(with_watchdog(|| {
-            let outer = Pool::new(2);
-            let inner = Pool::new(2);
-            outer.run(move |_| {
-                inner.run(|k| {
-                    std::hint::black_box(k);
-                });
-            });
-            true
-        }));
-    }
-}
+#[path = "nested_tests.rs"]
+mod tests;
