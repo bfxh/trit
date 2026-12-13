@@ -87,6 +87,23 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
+## 当前克隆：计数链增量（PR #1313–#1329，均已合并）
+
+| 分支 | PR | 合并提交 | 内容 |
+|---|---|---:|---|
+| `docs/wsp-post-merge` | #1313 | `d378d998` | 记录 #1311 合并状态 |
+| `feat/wsp-stats-counts` | #1315 | `e8a2952b` | `SearchStats` 加 `filtered` / `deduped` 初版 |
+| `feat/wsp-leaf-counts` | #1316 | `0c4576e2` | 根导入补 5 个 canonical 模块；公共 `addStats` 回退五字段 |
+| `feat/wsp-count-accumulator` | #1317 | `d03fddd5` | `mkStatsCounts` / `addStatsCounts` / `eraseCounts` 与计数解释器 |
+| `feat/wsp-count-budgeted` | #1319 | `aa1cde49` | 计数版逐节点预算 DFS 与擦除契约 |
+| `docs/wsp-guardrails-counts` | #1320 | `a3bff419` | 守卫文档补计数与合并门禁坑 |
+| `feat/wsp-count-root-contract` | #1321 | `84cb93fc` | 根计数搜索的统计 / 最优状态契约 |
+| `feat/wsp-count-zipper-bridge` | #1327 | `7b955b38` | 计数版根搜索接到 zipper 与 `normalizeNet` |
+| `feat/wsp-count-invariant` | #1329 | `e1fdf4b8` | `filtered` / `deduped` 不超过 `scanned` |
+| `docs/wsp-handoff-latest` | #1331 | `4023fba2` | 交接、README 定理表、会话索引同步到计数栈 |
+
+这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
+
 ## 当前克隆：保留
 
 | 分支 | 原因 |
@@ -116,7 +133,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1329 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
 - `origin/feat/trit-wspace-m3`
