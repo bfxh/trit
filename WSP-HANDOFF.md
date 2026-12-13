@@ -4,11 +4,11 @@
 
 ## 0. 一分钟交接
 
-- 代码基线：`06ff3b58`（PR #1335，`#19` 计数整记录等式）；其上 #1341 加层下界早退（`WSPCanonicalBoundedSearch`）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 已合入。后续 WSP 开发从最新 `main` 起分支。
-- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）。
+- 代码基线：`347688a8`（PR #1341，`#20` 层下界早退 / `WSPCanonicalBoundedSearch`）；其上无新增 WSP 提交。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 已合入。后续 WSP 开发从最新 `main` 起分支。
+- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）。
 - 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态。`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
 - 子任务 `#13` / `#14`–`#20`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式、层下界早退精确性均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts`（`WSP-ISSUE-0007` 已 mitigated）。
-- `bounded`：`stats.bounded` 的剪枝判定已建模并证精确性（`WSPCanonicalBoundedSearch`）；计数本身与 `bounded ≤ pruned` 还没进 `SearchStats`（`WSP-ISSUE-0003` 仍 open）。
+- `bounded`：`stats.bounded` 的剪枝判定已建模并证精确性（`WSPCanonicalBoundedSearch`，`347688a8`）；计数本身与 `bounded ≤ pruned` 还没进 `SearchStats`（`WSP-ISSUE-0003` mitigated，剩任务 #21）。
 - 全量 `lake build`：Windows 290 jobs 通过（新增 `WSPCanonicalBoundedSearch` 后 +2），`sorry` / `admit` 为 0；Linux 由 PR CI 复核。
 - `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
 
@@ -134,7 +134,7 @@ git status --short
 
 ### 4.4 层下界早退（`stats.bounded`）的底座
 
-`WSPCanonicalBoundedSearch.lean`（新文件，只依赖 `WSPCanonicalPrunedSearch`）：
+`WSPCanonicalBoundedSearch.lean`（新文件，只依赖 `WSPCanonicalPrunedSearch`；已随 PR #1341 合入 `347688a8`）：
 
 - `incumbentLayer pre len best = (best.drop pre.length).take len`：incumbent 整键在当前深度的等长段。Rust 从 `best_net` 单独取 `best_layer`，形状一致时两者相同——**不需要扩 incumbent 的类型**。
 - `layerLowerPruneExact` / `layerLowerPruneExact_eq_true_iff`：`prefix == best[..len]` 且 `lb.length ≤ (best.drop pre.length).length`（保守长度门槛）时比较层键；布尔为真恰好拆成三个条件。
@@ -178,7 +178,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 - 接到两列表预算 DFS（`searchBestCostCounts` / `searchBestBoundedCostCounts`）与 zipper 实例；
 - 与 Rust 逐访问节点的 `stats.bounded` 对拍。
 
-登记为 `WSP-ISSUE-0003`（open；数学核心已 mitigated）。
+登记为 `WSP-ISSUE-0003`（mitigated：数学核心已在 `347688a8` 建模，剩任务 #21 的计数接入）。
 
 ### 5.3 Rust 控制流锚点
 
@@ -215,7 +215,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #17 | completed | 计数版根搜索接到 zipper 与 `normalizeNet`（PR #1327） |
 | #18 | completed | 计数不超扫描不变式（PR #1329） |
 | #19 | completed | 预算版计数结果与无预算 `searchBestStatsCounts` 的整记录相等 |
-| #20 | completed | 层下界早退（`stats.bounded`）的剪枝判定与精确性（`WSPCanonicalBoundedSearch`，PR #1341） |
+| #20 | completed | 层下界早退（`stats.bounded`）的剪枝判定与精确性（`WSPCanonicalBoundedSearch`，PR #1341，合并 `347688a8`） |
 | #21 | pending | `stats.bounded` 计数：`SearchStats` 加字段、`bounded ≤ pruned`、接进两列表预算 DFS 与 zipper |
 
 ## 7. 工作方式与门禁
@@ -244,7 +244,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
 
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；`feat/wsp-formalization` 保留为历史分支。
-- 计数增量 #1315–#1335 均已 squash 合并；当前 `main` 为 `06ff3b58`。
+- 计数增量 #1315–#1341 均已 squash 合并；当前 `main` 为 `347688a8`。
 - PR #1198 已 squash 合入 `main`（`c5c52632`），远端分支已删；本地 `feat/direct-v0-deref` 仅作历史。
 - 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
 - `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。
