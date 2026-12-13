@@ -189,6 +189,17 @@ ALLOW_RELAXED: dict[str, str] = {
 
 # ---------------------------------------------------------------------------
 
+ALLOW_LOCK_POISON_EXPECT: dict[str, str] = {
+    "crates/trit-build/src/parallel.rs": (
+        "scope 作用域内的调度锁：`shared` 是本次 run 的局部量，毒化随这次调用一起结束；"
+        "worker panic 时 thread::scope 本来就会把 panic 重抛给调用方，解毒不改变任何可观察结果"
+    ),
+    "crates/trit-immune/src/scheduler.rs": (
+        "同上：`queue`/`handler` 都是 run() 的局部量，worker panic 由 thread::scope 重抛，"
+        "毒化不可能跨调用存活（fail-fast 与现状收尾语义一致）"
+    ),
+}
+
 RULES: list[dict] = [
     {
         "id": "static-mut",
@@ -247,6 +258,14 @@ RULES: list[dict] = [
         "why": "Relaxed 只允许用于计数器/配置读取；用于同步就是数据竞争——登记过的文件外一律红",
         "pattern": r"Ordering::Relaxed",
         "allow": ALLOW_RELAXED,
+    },
+    {
+        "id": "lock-poison-expect",
+        "area": "concurrency",
+        "verdict": "有条件",
+        "why": "`.expect(\"…锁中毒\")` 把一次持锁 panic 升级成后续每次调用都红：只有「毒化状态不跨调用存活」的局部锁才配 fail-fast，其余一律走带恢复的取锁（`server/locks.rs` 的 rd/wr、`pool/lock.rs`、`http::handle` 的 clear_poison），或登记为什么必须 fail-fast",
+        "pattern": r'\.(?:lock|read|write)\(\)\s*\.\s*expect\(',
+        "allow": ALLOW_LOCK_POISON_EXPECT,
     },
 ]
 
@@ -451,6 +470,10 @@ def self_test() -> int:
                 "use std::sync::Mutex;\n"
                 "fn f(m: &Mutex<u8>) {\n    let _ = m.lock().unwrap();\n}\n"
             ),
+            "bad_poison_expect.rs": (
+                "use std::sync::Mutex;\n"
+                "fn f(m: &Mutex<u8>) -> u8 {\n    *m.lock().expect(\"锁中毒\")\n}\n"
+            ),
             "good_lock_recover.rs": (
                 "use std::sync::Mutex;\n"
                 "fn f(m: &Mutex<u8>) {\n"
@@ -544,6 +567,7 @@ def self_test() -> int:
             ("transmute", "bad_transmute.rs"),
             ("unsafe-send-sync", "bad_send_sync.rs"),
             ("lock-unwrap", "bad_lock_unwrap.rs"),
+            ("lock-poison-expect", "bad_poison_expect.rs"),
             ("relaxed-ordering", "bad_relaxed.rs"),
             ("raw-memory-api", "bad_raw_memory.rs"),
         ]:
@@ -573,7 +597,7 @@ def self_test() -> int:
     if failures:
         return 1
     print(
-        "self-test ok：6 条反证全部变红、needle/char/内联测试不自指、"
+        "self-test ok：7 条反证全部变红、needle/char/内联测试不自指、"
         "登记+SAFETY 两种正例放行、登记但无不变量仍红"
     )
     return 0

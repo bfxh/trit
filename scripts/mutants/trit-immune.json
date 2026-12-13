@@ -182,5 +182,13 @@
     "new": "    if false {",
     "pkg": "trit-immune",
     "filter": "spawn_failure_returns_the_slot"
+  },
+  {
+    "name": "immune: 取锁不解毒（中毒后服务端每次请求都 panic）",
+    "file": "crates/trit-immune/src/server/locks.rs",
+    "old": "    m.read().unwrap_or_else(PoisonError::into_inner)",
+    "new": "    m.read().unwrap()",
+    "pkg": "trit-immune",
+    "filter": "poisoned_read_is_still_served"
   }
 ]

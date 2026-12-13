@@ -32,6 +32,7 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 | `target-feature` | 并发 | 有条件 | `#[target_feature]`（无探测的机器上是非法指令） |
 | `relaxed-ordering` | 并发 | 有条件 | `Ordering::Relaxed`（只许计数器/配置读取，不许用于同步） |
 | `lock-unwrap` | 并发 | 有条件 | `.lock()/.read()/.write().unwrap()`（中毒不是值坏了；要么走带恢复的 helper，要么登记为什么必须 fail-fast） |
+| `lock-poison-expect` | 并发 | 有条件 | `.lock()/.read()/.write().expect(..)`（同上，且 `.expect` 把 panic 升级成后续每次调用都红：只有毒化不跨调用的局部锁才配 fail-fast） |
 
 ## 放行清单（现状与理由）
 
@@ -44,6 +45,8 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 | `crates/trit-mmap/src/lib.rs` | raw-memory / unsafe-send-sync | 只读映射：`from_raw_parts` 的指针来自成功的 `mmap`/`CreateFileMappingW`、长度与映射一致、`Drop` 恰好释放一次；只读视图无内部可变性，多线程共享等价于共享 `&[u8]`。映射后文件被外部改写属未定义行为（crate 文档写死） |
 | `crates/trit-simd/src/lib.rs` | target-feature | popcount / XOR-popcount 运行时派发：每个 `target_feature` 函数只在 `is_x86_feature_detected!`（aarch64 为必选 NEON）之后调用；AVX512 模块由 `build.rs` 按 rustc ≥1.89 才编译 |
 | `crates/trit-ops/src/pool.rs` | unsafe-send-sync / relaxed-ordering | `Ptr<T>`：按行切分、无重叠写、join 屏障；Relaxed 用于线程数配置与完成计数（单变量、无同步依赖） |
+| `crates/trit-build/src/parallel.rs` | lock-poison-expect | `scope` 内的调度锁：`shared` 是本次 run 的局部量，毒化随调用结束；worker panic 由 `thread::scope` 重抛，解毒不改变任何可观察结果 |
+| `crates/trit-immune/src/scheduler.rs` | lock-poison-expect | 同上：`queue`/`handler` 都是 `run()` 的局部量，毒化不可能跨调用存活 |
 | `crates/trit-count/examples/matching_alloc_probe.rs` | relaxed-ordering | 分配口径探针（example，不在产品路径）：三个 `AtomicU64` 只做 alloc/free 的次数与字节累加，读数只依赖 `fetch_add` 自身的原子性与 `main` 的单线程顺序，不用于任何跨线程同步或可见性屏障 |
 
 **新增高危用法的流程**：先回答上面三个问题；确属放行档 → 在

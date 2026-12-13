@@ -3963,6 +3963,10 @@
       "lines": 51
     },
     {
+      "file": "crates/trit-immune/src/server/locks.rs",
+      "lines": 54
+    },
+    {
       "file": "crates/trit-immune/src/server/route.rs",
       "lines": 322
     },
@@ -8869,10 +8873,6 @@
     {
       "file": "crates/trit-wspace/src/gauge/canonical/tests/p3.rs",
       "lines": 595
-    },
-    {
-      "file": "crates/trit-wspace/src/gauge/canonical/tests/p4.rs",
-      "lines": 48
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
