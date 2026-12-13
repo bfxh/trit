@@ -7,11 +7,14 @@ mod backoff;
 mod deadlock;
 mod global;
 mod job;
+mod lock;
 mod nested;
 mod rows;
 mod shared;
+mod spawn;
 
-use {job::Job, shared::Shared};
+pub(crate) use spawn::{Handle, spawn};
+use {job::Job, lock::lock, shared::Shared};
 // std / loom 的唯一开关：`--features loom` 时同步原语与线程换 loom 版（建模用）。
 #[cfg(feature = "loom")]
 pub(crate) use loom::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -24,20 +27,6 @@ pub(crate) use std::sync::{Arc, Mutex};
 
 pub(crate) use rows::Ptr;
 pub use rows::par_rows_mut;
-
-#[cfg(feature = "loom")]
-pub(crate) type Handle = loom::thread::JoinHandle<()>;
-#[cfg(not(feature = "loom"))]
-pub(crate) type Handle = std::thread::JoinHandle<()>;
-
-#[cfg(feature = "loom")]
-pub(crate) fn spawn<F: FnOnce() + Send + 'static>(f: F) -> Handle {
-    loom::thread::spawn(f)
-}
-#[cfg(not(feature = "loom"))]
-pub(crate) fn spawn<F: FnOnce() + Send + 'static>(f: F) -> Handle {
-    std::thread::spawn(f)
-}
 
 /// 固定大小的自旋线程池。
 ///
@@ -62,7 +51,7 @@ impl Pool {
         for k in 1..n {
             let worker = Arc::clone(&shared);
             let handle = spawn(move || Shared::worker_loop(worker, k));
-            pool.handles.lock().unwrap().push(handle);
+            lock(&pool.handles).push(handle);
         }
         pool
     }
@@ -88,18 +77,21 @@ impl Pool {
             return;
         }
         let outcome = {
-            let _serialize = self.shared.run_lock.lock().unwrap();
+            let _serialize = lock(&self.shared.run_lock);
             self.shared.panicked.store(false, Ordering::Release);
-            *self.shared.job.lock().unwrap() = Some(Arc::new(Job::new(f)));
+            // 上次持锁 panic 可能留下旧作业：先取出来，锁外再丢（Drop 是用户代码）。
+            let mut finished = lock(&self.shared.job).take();
+            assert!(finished.is_none(), "池里残留了未清理的作业，拒绝复用");
+            *lock(&self.shared.job) = Some(Arc::new(Job::new(f)));
             self.shared.pending.store(self.n - 1, Ordering::Release);
             self.shared.epoch.fetch_add(1, Ordering::Release);
-            let job = self.shared.job.lock().unwrap().clone().unwrap();
+            let job = lock(&self.shared.job).clone().unwrap();
             // 主线程 panic 也要先等齐 worker：否则缓冲随 unwind 释放、worker 仍写裸指针 = UAF；先 catch、等 pending、清 job，块外 resume。
             let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 nested::enter(me, true).call(|| job.call(0))
             }));
             backoff::wait_pending(&self.shared);
-            let finished = self.shared.job.lock().unwrap().take();
+            finished = lock(&self.shared.job).take();
             (main, self.shared.panicked.load(Ordering::Acquire), finished)
         };
         // 闭包捕获值的 Drop 可能在两把锁释放前 panic 并毒化 run_lock：先 take 出来，锁外再丢。
@@ -134,5 +126,8 @@ pub use global::{global, set_threads};
 mod lifecycle_tests;
 #[cfg(all(test, feature = "loom"))]
 mod loom_tests;
+#[cfg(all(test, not(feature = "loom")))]
+#[path = "pool/poison_tests.rs"]
+mod poison_tests;
 #[cfg(all(test, not(feature = "loom")))]
 mod tests;

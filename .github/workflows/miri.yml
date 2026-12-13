@@ -48,6 +48,11 @@ jobs:
       - name: pool::lifecycle_tests（建/跑/丢循环）
         run: cargo miri test --lib --locked pool::lifecycle_tests
 
+      # 毒化路径要真跑一遍 catch_unwind + 恢复：Miri 会盯着 guard 的生命周期，
+      # 顺手证明“panic 展开后锁与作业槽没有被悬垂引用”。
+      - name: pool::poison_tests（锁中毒恢复）
+        run: cargo miri test --lib --locked pool::poison_tests
+
       - name: pool::rows（GLOBAL 池，不查线程泄漏）
         env:
           MIRIFLAGS: -Zmiri-ignore-leaks
