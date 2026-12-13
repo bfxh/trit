@@ -168,12 +168,12 @@
     "filter": "panic_still_releases_slot"
   },
   {
-    "name": "immune: HTTP 服务端不解毒（一次持锁 panic 之后每个请求都在 expect(锁中毒) 处 panic = 永久静默 DoS）",
+    "name": "immune: 服务端不回包（连接被关掉，客户端永远等不到响应）",
     "file": "crates/trit-immune/src/server/http.rs",
-    "old": "    state.clear_poison(); // 上一次请求若在持锁时 panic（run_guarded 吞掉），锁已中毒；此处解毒，否则此后每个请求都在 `.expect(\"锁中毒\")` 处 panic = 永久静默 DoS\n",
-    "new": "",
+    "old": "    stream.write_all(format_response(status, &text).as_bytes())",
+    "new": "    Ok(())",
     "pkg": "trit-immune",
-    "filter": "poisoned_journal_is_healed_before_next_request"
+    "filter": "write_endpoints_require_psk"
   },
   {
     "name": "conn: 线程起不来不归还并发位（256 次 spawn 失败后永久拒连）",
