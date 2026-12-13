@@ -107,13 +107,37 @@ mcp smoke: ok
 真正与传输无关的入口是 `serve_frames` / `serve_frames_concurrent`。`server_tests.rs`
 用内存里的 `MemorySource` / `MemorySink` 各跑一遍，证明不碰文件描述符也能服完一轮。
 
-接 SSE / HTTP 时要补的是：一个把请求体切成 `Frame` 的来源（`endpoint` 协商、会话
-id、`DELETE` 终止）、一个按 `event: message\ndata: ...` 分帧的去向，以及每连接一份
-`Mcp` 实例与并发配额。`Mcp::dispatch` 与这里的调度逻辑不用改。
+HTTP 走的是另一条路：请求-应答没有「一帧一帧」的流，`mcp/http.rs` 直接读整段
+body、调 `Mcp::dispatch`、回一条 JSON，不走 `FrameSource` / `FrameSink`。两条传输
+共用的是 `Mcp` 与工具面，不是循环。
 
-## 5. 边界
+## 5. HTTP 传输（Streamable HTTP）
+
+`mcp --listen 127.0.0.1:8765` 把同一套工具面挂到 `POST /mcp` 上。会话按 MCP 的
+Streamable HTTP：`initialize` 的响应头带 `Mcp-Session-Id`，之后每个请求都要带回；
+`DELETE /mcp` 结束会话；`GET /mcp` 回 405——服务端没有主动推送，不开 SSE 长连接。
+请求与响应各是一条 JSON-RPC（也接受数组批次，回数组）。
+
+| 项 | 约定 |
+| --- | --- |
+| 端点 | 只有 `/mcp`，其余路径 404 |
+| 会话 | `initialize` 发 `Mcp-Session-Id`；缺头 400（`-32600`），无效或已删 404（`-32001`） |
+| 通知 | 没有 `id` 的消息回 202、无 body |
+| 协议头 | 带 `MCP-Protocol-Version` 时必须是 2024-11-05 / 2025-06-18，否则 400 |
+| 上限 | 请求头 64 KiB（431）、请求体 32 MiB（413）；只收 `Content-Length`，chunked 回 411 |
+| 监听 | 只允许回环地址；带 `Origin` 时必须是本机来源（防 DNS rebinding），否则 403 |
+| 会话数 | 64 个上限，超了 503；`DELETE` 之外不回收 |
+
+客户端配置照打印：`trit-wspace mcp --print-config --listen 127.0.0.1:8765` 给出
+`{"mcpServers":{"trit-wspace":{"url":"http://127.0.0.1:8765/mcp"}}}`。
+
+`mcp/http_tests.rs` 真起监听、走 TCP 验：会话签发与校验、通知 202、DELETE 后
+失效、GET 405、异源 403、超长体 413、chunked 411、非 JSON 415、只绑回环。
+
+## 6. 边界
 
 - 没有测真实第三方客户端（Claude Desktop / Cursor 的实际进程）；这里验的是同一种
-  stdio 线格式，客户端特有的握手差异仍要靠人接一次。
-- 没测跨网络传输（SSE / HTTP）：传输层已抽出 trait，但只实现了 stdio 一份。
+  线格式，客户端特有的握手差异仍要靠人接一次。
+- HTTP 只做请求-应答：没有服务端主动推送（`GET /mcp` 405），也没有鉴权——定位是
+  本机单用户；对外暴露要自己加反向代理、TLS 与访问控制。
 - 冒烟不覆盖 22 个工具的全部参数组合，只覆盖读、写、错误面、统计四条主路径。

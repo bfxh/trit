@@ -1,4 +1,4 @@
-//! `mcp` 子命令的配置面：工作区根校验、并发 worker 解析、客户端配置打印。
+//! `mcp` 子命令的配置面：工作区根、并发 worker、监听地址与客户端配置打印。
 //!
 //! 从 `cli_mcp.rs` 拆出（行数预算）：入口只做分派，这里才是「配置从哪来、能不能用」。
 
@@ -23,23 +23,43 @@ pub(super) fn workers(parsed: &Parsed) -> Result<usize, String> {
 
 /// 打印客户端配置片段。
 ///
-/// `--root` 缺省时用当前目录：客户端启动进程的 cwd 往往不是用户以为的目录，
-/// 显式写死更可预测。根目录在这里就做一次与 `set_root` 同口径的校验——打印一份
-/// 指向 `/` 或家目录的配置，等于把「启动时拒绝」推迟到用户粘完才报错。
-pub(super) fn print(root: Option<&str>) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|error| format!("取可执行文件路径失败：{error}"))?;
-    let exe = plain_path(&exe);
-    let raw = match root {
-        Some(root) => std::path::PathBuf::from(root),
-        None => std::env::current_dir().map_err(|error| format!("取当前目录失败：{error}"))?,
+/// `--print-config` 分两种形态：默认给 stdio（`command` + `args`），带 `--listen`
+/// 时给 Streamable HTTP（单个 `url`）。stdio 形态下 `--root` 缺省用当前目录——
+/// 客户端启动进程的 cwd 往往不是用户以为的目录，显式写死更可预测；根目录在这里
+/// 就做一次与 `set_root` 同口径的校验，免得粘完配置才在启动时报错。
+pub(super) fn print(root: Option<&str>, listen: Option<&str>) -> Result<(), String> {
+    let config = match listen {
+        Some(addr) => url_config(addr)?,
+        None => {
+            let exe = std::env::current_exe()
+                .map_err(|error| format!("取可执行文件路径失败：{error}"))?;
+            let raw = match root {
+                Some(root) => std::path::PathBuf::from(root),
+                None => {
+                    std::env::current_dir().map_err(|error| format!("取当前目录失败：{error}"))?
+                }
+            };
+            config_value(&plain_path(&exe), &usable_root(&raw)?)
+        }
     };
-    let root = usable_root(&raw)?;
-    let config = config_value(&exe, &root);
     println!(
         "{}",
         serde_json::to_string_pretty(&config).map_err(|error| error.to_string())?
     );
     Ok(())
+}
+
+/// `--listen` 的客户端配置：Streamable HTTP 客户端只认一个 `url`。
+fn url_config(addr: &str) -> Result<serde_json::Value, String> {
+    let parsed: std::net::SocketAddr = addr
+        .parse()
+        .map_err(|_| format!("监听地址要写成 ip:port（例如 127.0.0.1:8765）：{addr}"))?;
+    if !parsed.ip().is_loopback() {
+        return Err(format!("只允许绑回环地址（收到 {parsed}）"));
+    }
+    Ok(serde_json::json!({
+        "mcpServers": {"trit-wspace": {"url": format!("http://{parsed}/mcp")}}
+    }))
 }
 
 /// 校验并规范化工作区根：存在、是目录、不是宽根；输出不带 Windows verbatim 前缀。
@@ -81,40 +101,5 @@ fn config_value(exe: &str, root: &str) -> serde_json::Value {
 }
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn config_shape_is_stable() {
-        // 只钉住键名与参数顺序：路径随机器变化，不在这里断言。
-        let exe = "C:\\trit\\trit-wspace.exe";
-        let config = super::config_value(exe, "C:\\models");
-        let server = &config["mcpServers"]["trit-wspace"];
-        assert_eq!(server["command"], exe);
-        let args: Vec<&str> = server["args"]
-            .as_array()
-            .expect("args")
-            .iter()
-            .filter_map(|value| value.as_str())
-            .collect();
-        assert_eq!(args, ["mcp", "--root", "C:\\models", "--concurrency", "4"]);
-    }
-
-    #[test]
-    fn plain_path_strips_verbatim_prefix() {
-        use std::path::Path;
-        assert_eq!(super::plain_path(Path::new(r"\\?\C:\repo")), r"C:\repo");
-        assert_eq!(
-            super::plain_path(Path::new(r"\\?\UNC\host\share")),
-            r"\\host\share"
-        );
-        assert_eq!(super::plain_path(Path::new("/repo")), "/repo");
-    }
-
-    #[test]
-    fn usable_root_rejects_wide_and_missing() {
-        // 宽根：文件系统根一律拒绝，和 `set_root` 同口径。
-        let wide = std::path::Path::new(std::path::MAIN_SEPARATOR_STR);
-        assert!(super::usable_root(wide).is_err());
-        // 不存在的目录也拒绝：配置里写一条打不开的根，客户端启动才发现。
-        assert!(super::usable_root(std::path::Path::new("definitely/not/here")).is_err());
-    }
-}
+#[path = "config_tests.rs"]
+mod tests;

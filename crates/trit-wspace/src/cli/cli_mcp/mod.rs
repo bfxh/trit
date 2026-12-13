@@ -1,19 +1,19 @@
-//! `mcp` 子命令的入口：工作区根、并发 worker、stdio 传输，以及客户端配置打印。
-//!
-//! `--print-config` 只输出可直接粘进 MCP 客户端配置的 JSON，然后退出；其余情况
-//! 进入 stdio 服务循环。细节在 `config`，这里只留分派。
-
+//! `mcp` 子命令入口：根、并发、stdio/HTTP 传输与配置打印；细节在 `config` 与 `http`。
 mod config;
-
+mod http;
 use super::parse;
 
 pub(super) fn run(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &["print-config"])?;
     let root = parsed.values.get("root").cloned();
     if parsed.switches.contains("print-config") {
-        return config::print(root.as_deref());
+        let listen = parsed.values.get("listen").map(String::as_str);
+        return config::print(root.as_deref(), listen);
     }
     config::bind_root(root.as_deref())?;
+    if let Some(addr) = parsed.values.get("listen") {
+        return http::serve(addr);
+    }
     let workers = config::workers(&parsed)?;
     let result = if workers > 1 {
         crate::mcp::serve_concurrent(std::io::stdin().lock(), std::io::stdout(), workers)

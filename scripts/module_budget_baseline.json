@@ -8636,7 +8636,19 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/config.rs",
-      "lines": 120
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/config_tests.rs",
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
+      "lines": 418
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_tests.rs",
+      "lines": 298
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/mod.rs",
