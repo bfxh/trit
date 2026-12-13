@@ -155,6 +155,49 @@ theorem searchBestBoundedCost_normalizeNet_some_state_eq_selected
     (normalizeNet L).layers hlen hshape nodes scans hcost hsearch
   exact ⟨q, hq, by simpa using hstate⟩
 
+/-- 计数版根预算搜索成功时，返回 `best` 的状态仍是原始 `searchBest` 的选中状态。 -/
+theorem searchBestBoundedCostCounts_zipper_some_state_eq_searchBest
+    (L : List Layer) (hL : 1 ≤ L.length) (hshape : StateShaped L)
+    (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCounts layerZipperStep (minBranches layerZipperStep)
+      zipperKept layerZipperFinish nodes scans (L.length - 1) ([], L) = some st)
+    {q : List Int × (List Layer × List Layer)}
+    (hsearch : searchBest layerZipperStep layerZipperFinish
+      (L.length - 1) ([], L) = some q) :
+    st.best.map (fun p => p.2) = some q.2 := by
+  obtain ⟨qK, hK⟩ := searchBest_zipperKept_some_of_live L hL hshape
+  have hbest := searchBestBoundedCostCounts_some_best layerZipperStep
+    (minBranches layerZipperStep) zipperKept layerZipperFinish nodes scans
+    (L.length - 1) ([], L) hcost
+  rw [hbest, hK]
+  simp only [Option.map_some]
+  exact congrArg some
+    (searchBest_zipperKept_state_eq_searchBest L hL hshape hK hsearch)
+
+/-- **计数版预算成功选中 `normalizeNet` 的规范网**：在栈形输入上，计数感知的
+    两列表预算搜索成功时，返回 `best` 的具体 `(pre, cur)` 就是 `normalizeNet`
+    选中的那个网。 -/
+theorem searchBestBoundedCostCounts_normalizeNet_some_state_eq_selected
+    (L : List Layer) (hL : 1 ≤ L.length) (hstack : StackShaped L)
+    (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCounts layerZipperStep (minBranches layerZipperStep)
+      zipperKept layerZipperFinish nodes scans
+        ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers) = some st) :
+    ∃ q, chooseFirstMinState?
+        (stateLayerPathsFrom layerZipperStep layerZipperFinish
+          ((normalizeNet L).layers.length - 1) ([], (normalizeNet L).layers)) = some q ∧
+      st.best.map (fun p => p.2) = some q.2 := by
+  obtain ⟨q, hq, hsearch⟩ :=
+    searchBest_normalizeNet_state_eq_selected L hL hstack
+  have hlen : 1 ≤ (normalizeNet L).layers.length := by
+    rw [normalizeNet_layers L hstack, normalizeLayers_length]
+    exact hL
+  have hshape : StateShaped (normalizeNet L).layers :=
+    stackShaped_stateShaped _ (normalizeNet_layers_stackShaped L hstack)
+  have hstate := searchBestBoundedCostCounts_zipper_some_state_eq_searchBest
+    (normalizeNet L).layers hlen hshape nodes scans hcost hsearch
+  exact ⟨q, hq, by simpa using hstate⟩
+
 end CostZipper
 end GaugeSearch
 end WSP
