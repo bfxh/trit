@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：计数链增量（PR #1313–#1329，均已合并）
+## 当前克隆：计数链增量（PR #1313–#1335，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -101,6 +101,9 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-count-zipper-bridge` | #1327 | `7b955b38` | 计数版根搜索接到 zipper 与 `normalizeNet` |
 | `feat/wsp-count-invariant` | #1329 | `e1fdf4b8` | `filtered` / `deduped` 不超过 `scanned` |
 | `docs/wsp-handoff-latest` | #1331 | `4023fba2` | 交接、README 定理表、会话索引同步到计数栈 |
+| `docs/wsp-branch-map-counts` | #1332 | `a68c1b6f` | 分支地图补 #1313–#1331 计数链 |
+| `docs/wsp-handoff-baseline` | #1333 | `332a0a36` | 交接顶部改“代码基线”，避免 main 哈希立刻过期 |
+| `feat/wsp-counts-record-eq` | #1335 | `06ff3b58` | 预算计数整记录等于 `searchBestStatsCounts`；`CountsWithinScanned` 提到根预算入口 |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
@@ -133,7 +136,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1329 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1335 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
 - `origin/feat/trit-wspace-m3`
