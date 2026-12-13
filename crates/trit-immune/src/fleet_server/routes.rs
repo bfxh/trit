@@ -32,14 +32,14 @@ pub(crate) fn route_fleet(
     match (method, path) {
         ("GET", "/v1/fleet/health") => (200, "ok\n".into()),
         ("GET", "/v1/fleet/repos") => {
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             (
                 200,
                 f.names().into_iter().collect::<Vec<_>>().join("\n") + "\n",
             )
         }
         ("GET", "/v1/fleet/board") => {
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             let mut out = String::from("name\ttotal\thardened\tratio\tsuspects\tquarantined\n");
             for r in f.report() {
                 out.push_str(&format!(
@@ -49,7 +49,7 @@ pub(crate) fn route_fleet(
             }
             (200, out)
         }
-        ("GET", "/v1/fleet/render") => (200, fleet.read().expect("锁中毒").render_with_edges()),
+        ("GET", "/v1/fleet/render") => (200, crate::server::locks::rd(fleet).render_with_edges()),
         ("GET", "/v1/fleet/attacks") => {
             // 多跳攻击链：?repo=X&node=N[&max_chains=&max_depth=]
             let Some((_, repo)) = query.iter().find(|(k, _)| k == "repo") else {
@@ -71,7 +71,7 @@ pub(crate) fn route_fleet(
                 .find(|(k, _)| k == "max_depth")
                 .and_then(|(_, v)| v.parse::<usize>().ok())
                 .unwrap_or(8);
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             let res = f.attack_chains(repo, crate::NodeId(id), max_chains, max_depth);
             let mut out = format!("chains={} truncated={}\n", res.chains.len(), res.truncated);
             out.push_str("step\trepo\tnode\tvia\n");
@@ -92,7 +92,7 @@ pub(crate) fn route_fleet(
             (200, out)
         }
         ("GET", "/v1/fleet/links") => {
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             let mut out = String::from("from_repo\tfrom_node\tto_repo\tto_node\tpass\tnote\n");
             for l in &f.cross_edges() {
                 out.push_str(&format!(
@@ -111,7 +111,7 @@ pub(crate) fn route_fleet(
             let Some((_, repo)) = query.iter().find(|(k, _)| k == "repo") else {
                 return (400, "缺 repo 参数\n".into());
             };
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             match f.effective_verdicts(repo) {
                 Ok(vs) => {
                     let mut out = String::from("node\tverdict\n");
@@ -133,14 +133,14 @@ pub(crate) fn route_fleet(
             let Ok(id) = node.parse::<u32>() else {
                 return (400, format!("node 非数字：{node}\n"));
             };
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             match f.repo_verdict(repo, crate::NodeId(id)) {
                 Ok(v) => (200, format!("{v}\n")),
                 Err(e) => (404, format!("{e}\n")),
             }
         }
         ("POST", "/v1/fleet/links") => {
-            let mut f = fleet.write().expect("锁中毒");
+            let mut f = crate::server::locks::wr(fleet);
             let (mut ok, _bad) = (0usize, 0usize);
             for (i, line) in body.lines().enumerate() {
                 let line = line.trim();
@@ -184,7 +184,7 @@ pub(crate) fn route_fleet(
                 return (400, "body 应为 repo\\tnode\\tverdict\\tnote\n".into());
             };
             let note = parts.get(3).copied().unwrap_or("");
-            let mut f = fleet.write().expect("锁中毒");
+            let mut f = crate::server::locks::wr(fleet);
             match f.record_repo(&repo, crate::NodeId(id), verdict, note) {
                 Ok(()) => (200, format!("recorded {repo}#{id}={verdict}\n")),
                 Err(e) => (400, format!("{e}\n")),
@@ -196,7 +196,7 @@ pub(crate) fn route_fleet(
             } else {
                 body.trim()
             };
-            let mut f = fleet.write().expect("锁中毒");
+            let mut f = crate::server::locks::wr(fleet);
             match f.sync_cross_repo(note) {
                 Ok(landed) => {
                     let mut out = format!("landed={}\n", landed.len());
@@ -218,7 +218,7 @@ pub(crate) fn route_fleet(
         }
         ("GET", "/v1/fleet/coords") => {
             // 坐标台账：?repo= 可只看一仓（PROV = 裁决出处，USE = 实际用到）
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             let want = query
                 .iter()
                 .find(|(k, _)| k == "repo")
@@ -250,7 +250,7 @@ pub(crate) fn route_fleet(
         }
         ("GET", "/v1/fleet/gaps") => {
             // 坐标缺口：不匹配不静默——每一条都是需要人/智能体补的 0 态候选
-            let f = fleet.read().expect("锁中毒");
+            let f = crate::server::locks::rd(fleet);
             let mut out = String::from("repo\tnode\tcoord\treason\tnote\n");
             for g in f.coord_gaps() {
                 out.push_str(&format!(
@@ -266,7 +266,7 @@ pub(crate) fn route_fleet(
         }
         ("POST", "/v1/fleet/coord-declare") => {
             // body = 每行 `repo\tnode\tcoord`（coord 用 CoordKey::key() 的规范化形态）
-            let mut f = fleet.write().expect("锁中毒");
+            let mut f = crate::server::locks::wr(fleet);
             let mut ok = 0usize;
             for (i, line) in body.lines().enumerate() {
                 let line = line.trim();
@@ -303,7 +303,7 @@ pub(crate) fn route_fleet(
                 .iter()
                 .find(|(k, _)| k == "build")
                 .map(|(_, v)| v.clone());
-            let mut f = fleet.write().expect("锁中毒");
+            let mut f = crate::server::locks::wr(fleet);
             match f.attach_lock(repo, body, build.as_deref()) {
                 Ok(r) => {
                     let mut out = format!("created={}\treused={}\n", r.created.len(), r.reused);
@@ -322,7 +322,7 @@ pub(crate) fn route_fleet(
             } else {
                 body.trim()
             };
-            let mut f = fleet.write().expect("锁中毒");
+            let mut f = crate::server::locks::wr(fleet);
             match f.sync_coordinates(note) {
                 Ok(landed) => {
                     let mut out = format!("landed={}\n", landed.len());

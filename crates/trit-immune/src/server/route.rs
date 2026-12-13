@@ -19,9 +19,9 @@ pub(super) fn route(
 ) -> (u16, String) {
     match (method, path) {
         ("GET", "/v1/health") => (200, "ok\n".into()),
-        ("GET", "/v1/render") => (200, journal.read().expect("锁中毒").dag().render()),
+        ("GET", "/v1/render") => (200, super::locks::rd(journal).dag().render()),
         ("GET", "/v1/suspects") => {
-            let j = journal.read().expect("锁中毒");
+            let j = super::locks::rd(journal);
             let list: Vec<String> = j
                 .dag()
                 .suspects()
@@ -37,7 +37,7 @@ pub(super) fn route(
             let Ok(parent) = v.parse::<u32>() else {
                 return (400, format!("parent 非数字：{v}\n"));
             };
-            let j = journal.read().expect("锁中毒");
+            let j = super::locks::rd(journal);
             if parent >= j.dag().nodes().len() as u32 {
                 return (404, format!("节点 #{parent:02} 不存在\n"));
             }
@@ -64,7 +64,7 @@ pub(super) fn route(
                 return (400, "缺 parent 参数\n".into());
             };
             let r = {
-                let mut j = journal.write().expect("锁中毒");
+                let mut j = super::locks::wr(journal);
                 taskmd::ingest(&mut j, crate::NodeId(parent), &source, body, quarantine)
             };
             match r {
@@ -85,7 +85,7 @@ pub(super) fn route(
             let Ok(tip) = v.parse::<u32>() else {
                 return (400, format!("tip 非数字：{v}\n"));
             };
-            let j = journal.read().expect("锁中毒");
+            let j = super::locks::rd(journal);
             let len = j.dag().nodes().len() as u32;
             if tip >= len {
                 return (404, format!("节点 #{tip:02} 不存在\n"));
@@ -100,12 +100,12 @@ pub(super) fn route(
         ("POST", "/v1/deltas") => match parse_frame_str(body) {
             Ok(frame) => {
                 let out = {
-                    let mut j = journal.write().expect("锁中毒");
+                    let mut j = super::locks::wr(journal);
                     sync::merge_into(&mut j, frame.writer, frame.stamped)
                 };
                 match out {
                     Ok(o) => {
-                        let suspects = journal.read().expect("锁中毒").dag().suspects().len();
+                        let suspects = super::locks::rd(journal).dag().suspects().len();
                         (
                             200,
                             format!(
@@ -152,12 +152,12 @@ pub(super) fn route(
                 .iter()
                 .filter(|d| d.severity == Severity::Warning)
                 .count();
-            let len = journal.read().expect("锁中毒").dag().nodes().len() as u32;
+            let len = super::locks::rd(journal).dag().nodes().len() as u32;
             if node >= len {
                 return (404, format!("节点 #{node:02} 不存在\n"));
             }
             let applied = {
-                let mut j = journal.write().expect("锁中毒");
+                let mut j = super::locks::wr(journal);
                 j.append_delta(&crate::Delta::Record {
                     id: crate::NodeId(node),
                     verdict,
@@ -185,7 +185,7 @@ pub(super) fn route(
                 let report = scan::run_scan(&refs, scan::RULES, &[]);
                 let deltas = report.to_deltas("HTTP");
                 let applied = (|| -> io::Result<usize> {
-                    let mut j = journal.write().expect("锁中毒");
+                    let mut j = super::locks::wr(journal);
                     let mut n = 0usize;
                     for d in &deltas {
                         j.append_delta(d)
@@ -239,12 +239,12 @@ pub(super) fn route(
                 .iter()
                 .filter(|d| d.severity == Severity::Warning)
                 .count();
-            let len = journal.read().expect("锁中毒").dag().nodes().len() as u32;
+            let len = super::locks::rd(journal).dag().nodes().len() as u32;
             if node >= len {
                 return (404, format!("节点 #{node:02} 不存在\n"));
             }
             let applied = {
-                let mut j = journal.write().expect("锁中毒");
+                let mut j = super::locks::wr(journal);
                 j.append_delta(&crate::Delta::Record {
                     id: crate::NodeId(node),
                     verdict,
