@@ -140,6 +140,10 @@ ALLOW_RELAXED: dict[str, str] = {
     "crates/trit-ops/src/pool.rs": (
         "线程数配置与完成计数：单变量、无同步依赖，Relaxed 是教科书正确选择"
     ),
+    "crates/trit-wspace/src/cli/cli_mcp/http.rs": (
+        "会话 id 序号：fetch_add 只为同进程内生成不重复的会话 id，"
+        "唯一性只依赖原子性，不承担跨线程可见性顺序"
+    ),
     "crates/trit-wspace/src/mcp/metrics.rs": (
         "MCP 指标：requests/notifications/parse_errors/in_flight/max_in_flight 只做计数与"
         "观测读数，线程间不靠这些原子建立 happens-before，Relaxed 足够"
