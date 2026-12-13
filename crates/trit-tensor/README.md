@@ -23,8 +23,13 @@ C  += α_s · w_s
 ```bash
 cargo run -p trit-tensor -- verify crates/trit-tensor/schemes/strassen_2x2x2.json
 cargo run -p trit-tensor -- verify <方案.json> --json
+cargo run -p trit-tensor -- scan <目录>
 cargo run -p trit-tensor -- self-check
 ```
+
+`scan` 递归走完整棵目录树，自动识别稠密/稀疏两种格式，逐份验证并按比值（`rank ÷ m·n·k`）
+从省到贵排表；有一份验不过，退出码就是 1。目录仓库 `matmul-explicit-schemes` 的 `r07/`
+29 份方案实测全过，比值最好的 0.585795（`11×25×32`，rank 5155，指数 2.655499）。
 
 `self-check` 的当前读数（可复算）：
 
@@ -51,7 +56,8 @@ Strassen 2×2×2：rank 7（0.875000，指数 2.807355）；加 18（线性 10 +
 
 - `u` 是 `m×n`、`v` 是 `n×k`、`w` 是 `m×k`，都按行主序摊平。
 - 系数只收整数与 `"a/b"` 字符串；小数一律拒收（浮点字面量解析进来就已经失真了）。
-- 维度上限 64，项数上限 4096，验证预算 `三元组数 × 项数 ≤ 1e8`。超了报错，不静默降级。
+- 维度上限 64，项数上限 8192（目录里的高分记录到 5000+ 项；实测 5155 项 1.2 秒验完），
+  验证预算 `三元组数 × 项数 ≤ 1e8`。超了报错，不静默降级。
 - 输出是 JSON 证书：`ok`、`rank`、`checked/total`、`additions`（拆成线性/输出）、
   `max_coeff_bits`、`ratio`、`exponent`、`first_bad`。失败时 `first_bad` 给出第一个
   不成立的三元组与实际值。

@@ -140,14 +140,20 @@ trit-wspace mcp
   "mcpServers": {
     "trit-wspace": {
       "command": "C:/path/to/trit-wspace.exe",
-      "args": ["mcp"]
+      "args": ["mcp", "--root", "C:/path/to/workspace", "--concurrency", "4"],
+      "env": {"TRIT_MCP_CACHE": "32", "TRIT_MCP_CACHE_BYTES": "67108864", "TRIT_MCP_MAX_INLINE_BYTES": "262144", "TRIT_MCP_VERIFY": "auto"}
     }
   }
 }
 ```
 
-二十一个工具：`wsp_read`、`wsp_verify`、`wsp_patch`、`wsp_apply_candidate`、`wsp_rebase`、`wsp_transplant`、`wsp_dare_drop`、`wsp_repair`、`wsp_propose`、`wsp_explain`、`wsp_probe`、`wsp_localize`、`wsp_audit`、`wsp_diff`、`wsp_merge`、`wsp_shard`、`wsp_audit_shards`、`wsp_run_script`、`wsp_task_merge`、`wsp_task_scale`、`wsp_task_combine`。
-每次调用都从 WSP1 文本开始，服务端不存状态；失败返回 `isError=true`，不会返回“差不多对”的工件。
+二十二个工具：`wsp_read`、`wsp_verify`、`wsp_patch`、`wsp_apply_candidate`、`wsp_rebase`、`wsp_transplant`、`wsp_dare_drop`、`wsp_repair`、`wsp_propose`、`wsp_explain`、`wsp_probe`、`wsp_localize`、`wsp_audit`、`wsp_diff`、`wsp_merge`、`wsp_shard`、`wsp_audit_shards`、`wsp_run_script`、`wsp_task_merge`、`wsp_task_scale`、`wsp_task_combine`、`wsp_stats`。
+调用方可以只传 `artifact_ref` / `oracle_ref`（进程内 LRU，失效返回 `unknown_ref`）；写工具统一返回
+`verification`（结构常开、有 oracle 时行为验证），`verify=strict` 强制 exact。参数在执行前按
+`tools/list` 的 schema 校验，错误是 `{"error":{"code","message","hint",...}}`。
+延迟/错误/缓存/并发读数看 `wsp_stats`；调优与边界见
+[`docs/research/MCP-HARDENING.md`](../../docs/research/MCP-HARDENING.md) 与
+[`docs/research/MCP-PERF.md`](../../docs/research/MCP-PERF.md)。
 
 `wsp_propose` 是“模型提议、库复核”的入口：对单点（`depth=1`）、两编辑（`depth=2`）或
 三编辑（`depth=3`）组合**实测** `after_loss` / `fixed` / `broken` / `changed`，按 `gain`

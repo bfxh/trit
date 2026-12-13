@@ -6,12 +6,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod guard;
+
 /// 单连接读写超时：半开连接（只发半个头）到点即被关，不再永久占一个线程。
 const REQUEST_WAIT: Duration = Duration::from_secs(15);
 /// 并发连接上限：超出的连接立即关闭，线程数有界。
 const MAX_CONN: usize = 256;
 
-/// 尝试占一个并发位：到 `max` 则回滚计数并拒绝（返回 false）。
 fn admit(live: &AtomicUsize, max: usize) -> bool {
     if live.fetch_add(1, Ordering::SeqCst) >= max {
         live.fetch_sub(1, Ordering::SeqCst);
@@ -38,8 +39,7 @@ where
             let live = Arc::clone(&live);
             let handler = handler.clone();
             std::thread::spawn(move || {
-                handler(stream);
-                live.fetch_sub(1, Ordering::SeqCst);
+                guard::run_guarded(&live, move || handler(stream));
             });
         }
     });

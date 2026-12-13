@@ -12,7 +12,7 @@ use crate::rat::{Rat, RatError};
 /// 维度上限：超过这个尺寸的恒等式检查不该由一个 CLI 顺手跑完。
 pub const MAX_DIMENSION: usize = 64;
 /// 项数上限（rank）。
-pub const MAX_TERMS: usize = 4096;
+pub const MAX_TERMS: usize = 8192;
 
 /// 方案错误。
 #[derive(Debug, Error)]

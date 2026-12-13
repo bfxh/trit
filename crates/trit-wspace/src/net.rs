@@ -10,6 +10,8 @@ use crate::error::{Error, Result};
 use crate::trit::Trit;
 
 mod access;
+mod residual;
+mod state;
 
 /// 一层三值全连接权重。
 ///
@@ -24,6 +26,8 @@ pub struct Layer {
     scales: Vec<f32>,
     /// 原始 f32 偏置（可选）：只影响读数和导出，行为判据仍是三值 `bias`。
     bias_f32: Vec<f32>,
+    /// 残差跳连：`y = sign(act(x) + x)`，只在 `rows == cols` 时有意义。
+    resid: bool,
 }
 
 impl Layer {
@@ -91,6 +95,7 @@ impl Layer {
             bias: out_bias,
             scales,
             bias_f32: Vec::new(),
+            resid: false,
         })
     }
 
@@ -445,6 +450,9 @@ impl Net {
         let mut next = Vec::new();
         for layer in &self.layers {
             layer.activate(&current, &mut next);
+            if layer.resid {
+                residual::skip(&mut next, &current)?;
+            }
             std::mem::swap(&mut current, &mut next);
         }
         Ok(current)
@@ -506,24 +514,6 @@ impl Net {
             std::mem::swap(&mut current, &mut next);
         }
         Ok(self.layers[self.layers.len() - 1].raw_trit(&current))
-    }
-
-    /// 行为状态哈希：只覆盖权重与偏置（scale 是规范自由度，故意排除）。
-    #[must_use]
-    pub fn state_hash(&self) -> u64 {
-        let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-        hash = fnv(hash, &(self.layers.len() as u64).to_le_bytes());
-        for layer in &self.layers {
-            hash = fnv(hash, &(layer.rows as u64).to_le_bytes());
-            hash = fnv(hash, &(layer.cols as u64).to_le_bytes());
-            for trit in &layer.trits {
-                hash = fnv(hash, &[trit.to_i8() as u8]);
-            }
-            for trit in &layer.bias {
-                hash = fnv(hash, &[trit.to_i8() as u8]);
-            }
-        }
-        hash
     }
 
     /// 对隐藏层做行置换：`perm[i]` 是“变成第 `i` 行”的旧行号。

@@ -17,7 +17,7 @@ fn single_use_and_is_inlined_into_not() {
         0,
         "单用锥与根节点都直接展开，不留临时语句：{source}"
     );
-    assert!(source.contains("?0:-T[3*v[0]+v[1]+4];"), "{source}");
+    assert!(source.contains("?0:-T[3**v+v[1]+4];"), "{source}");
     assert!(!source.contains("trit_bin("), "{source}");
     assert!(
         !source.contains("return t0;") && !source.contains("C t0="),
@@ -50,14 +50,14 @@ fn or_and_xor2_are_inlined_with_their_own_tables() {
         &vars(),
         Algebra::Kleene,
     );
-    assert!(or_source.contains("-T[3*v[0]+v[1]+4]"), "{or_source}");
+    assert!(or_source.contains("-T[3**v+v[1]+4]"), "{or_source}");
     assert!(!or_source.contains("trit_bin("), "{or_source}");
     let xor_source = render(
         vec![Op::Var(0), Op::Var(1), Op::Xor2(0, 1), Op::Not(2)],
         &vars(),
         Algebra::Kleene,
     );
-    assert!(xor_source.contains("-T[3*v[0]+v[1]+4]"), "{xor_source}");
+    assert!(xor_source.contains("-T[3**v+v[1]+4]"), "{xor_source}");
     assert!(!xor_source.contains("trit_bin("), "{xor_source}");
 }
 mod decl;

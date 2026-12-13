@@ -18,7 +18,7 @@ pub(super) fn value(
     };
     match op {
         Op::Const(value) => code(*value).to_string(),
-        Op::Var(slot) => format!("v[{slot}]"),
+        Op::Var(slot) => format::var(*slot),
         Op::Not(inner) => format::neg(inline::expr(ops, names, inlined, *inner, tables)),
         Op::And(left, right) => bin(tables.and(), *left, *right),
         Op::Or(left, right) => bin(tables.or(), *left, *right),
