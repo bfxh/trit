@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | WSP-ISSUE-0001 | `SearchStats` | 给结构体加 `filtered` / `deduped` 后，`WSPCanonicalCostSearch` 大量证明失配 | 证明按五字段字面量做 `simp` / `change` 匹配 | 先加 `mkStats` / `addStats` 命名构造器与 `mkStats_eq` 投影引理，再逐处迁移；不要直接改结构体 | mitigated |
 | WSP-ISSUE-0002 | 三元 `foldl` | `searchCounts` 的 incumbent 投影证明卡在 `(best, filtered, deduped)` 累加器形状 | `simp` 后累加器稳定成嵌套 pair，通用折叠引理模式对不上 | 先放弃旁路解释器；改走命名构造器路线，避免和投影形状缠斗 | reverted |
-| WSP-ISSUE-0003 | `bounded` 计数 | 无法把 Rust `stats.bounded` 接进 `pruneNow` | Lean incumbent 只有扁平前缀 `pre`，拿不到 `best_layer` 与当前层号 | 已找到不需要扩类型的表示：`best_layer` 就是整键在 `pre.length` 后的等长段（`incumbentLayer`）；剪枝判定与精确性在 `WSPCanonicalBoundedSearch` 落地，`stats.bounded` 计数仍未进 `SearchStats` | mitigated |
+| WSP-ISSUE-0003 | `bounded` 计数 | 无法把 Rust `stats.bounded` 接进 `pruneNow` | Lean incumbent 只有扁平前缀 `pre`，拿不到 `best_layer` 与当前层号 | 已找到不需要扩类型的表示：`best_layer` 就是整键在 `pre.length` 后的等长段（`incumbentLayer`）；剪枝判定与精确性在 `WSPCanonicalBoundedSearch` 落地，单列表计数在 `WSPCanonicalBoundedStats` 进 `SearchStats`（含 `bounded ≤ pruned`）；两列表预算 / zipper 与 Rust 对拍待接 | mitigated |
 | WSP-ISSUE-0004 | `scanned` 初值 | `searchBestStatsCost` 与 `searchBestStats` 整记录不相等 | 前者扫描初值是 `(all s).length`，后者是 `(kept s).length` | 只证 `best` 投影相等，不证整记录相等 | resolved |
 | WSP-ISSUE-0005 | `normalize` 最小键 | `normalize` 前后最小键相同是假命题 | 单层反例 `normalizeNet_single_layer_searchMin_ne` | 不再作为目标；改用选中状态 / 选中网对齐 | resolved |
 | WSP-ISSUE-0006 | 运行环境 | Bash 工具在 Windows 主机被禁用，仓库只在客户端 | 切到 `vm` 或直接调 Bash | 固定在 Windows 客户端用 PowerShell 7；切换环境后先确认仓库存在 | mitigated |
@@ -32,6 +32,7 @@
 | WSP-ISSUE-0013 | 折叠引理匹配 | `rw [eraseCounts_foldl_addStatsCounts]` 找不到模式，fold 函数依赖 `acc.best` 或被 `let` 包裹 | 递归结果先 `let r := ...` 再 `addStatsCounts acc r` | 把 `f` 显式参数化为 `Option (List Int × σ) → α → SearchStats`，用 `simpa` 传显式参数；必要时先 `simp only [def]` 做 zeta 归约 | mitigated |
 | WSP-ISSUE-0014 | `match` 辅助声明 | 折叠步在两个声明里各生成一个 `match_N`；`match` 作用在变量上时二者不 defeq，`simpa` / `exact` 失配，报错里两边类型看起来完全一样 | 定义体内联 `match`，引理里又原样抄一遍 | 把步函数作为存在量词里的变量传入，调用点 `refine ⟨_, h, ...⟩` 让统一从 `h` 反推；witness 用 `_`，`?_` 是 synthetic opaque，`isDefEq` 不能赋值 | mitigated |
 | WSP-ISSUE-0015 | `List` 拼接与 `rw` | 证 `best = pre ++ layer ++ rest` 时 `rw` 把等号两边的 `best` / `best.drop` 一起改写，goal 变成自我嵌套；按右结合写 `pre ++ x ++ rest` 又与 `KeyLt.append_of_length_eq` 产出的 `(pre ++ x) ++ rest` 对不上 | 等式两边都含被改写项；拼接按哪种结合写没有先看 `++` 的结合性 | `++` 在 Lean 4 是左结合：按 `(a ++ b) ++ c` 写，必要时 `simp only [List.append_assoc]` 统一；只改一处用 `calc` / `Eq.trans` 构造单向等式，或取反方向后只改 LHS；`dif_pos` / `dif_neg` 改用 `dite_eq_left` / `dite_eq_right`，`List.length_take` 的参数名是 `i` 不是 `n` | mitigated |
+| WSP-ISSUE-0016 | `if` 条件与 `rw` / `simp` | 对 `if (match best with …) = true then …` 直接 `rw [if_pos h]` 报 “Did not find an occurrence”；`simp [searchBestPrefixLayer]` 把嵌套 `if` 化成 `cond = false → …` 的蕴含目标，`h : cond = true` 用不上 | 条件里带作用在变量 `best` 上的 `match`，`rw` 的模式匹配对不上；`simp` 用 `ite_eq_iff` 先拆成蕴含 | 先 `cases best`（`none` / `some b`），让条件变成普通 Bool 等式（`prefixPruneExact pre b.1 = true`）；再 `simp only [def, hpre, Bool.false_eq_true, ite_true, ite_false]`；`(mkStats …).best` 要把 `mkStats` / `mkStatsCounts` 一并放进 simp 集，最后 `rfl` 收口 | mitigated |
 
 
 ## 已知防范清单
@@ -53,6 +54,9 @@
 - `++` 是左结合（`infixl`）：`pre ++ c ++ suffix` = `(pre ++ c) ++ suffix`。引理结论要和 `KeyLt.append_of_length_eq` 产出的 `(a ++ x) ++ y` 对齐；两边分组不同时用 `simpa [List.append_assoc]`。
 - 等式两边都出现被改写项（例如 `best` 既在 LHS 又在 `incumbentLayer … best` 里）时，`rw [h]` 会把两边一起改；用 `calc` 或把等式取反后只改目标一侧。
 - `if h : p then … else …` 的 `dif_pos` / `dif_neg` 已弃用；用 `dite_eq_left` / `dite_eq_right`，布尔等价条件显式构造两个方向比 `simp [h]` 稳。
+- 条件里含 `match best with …` 的 `if` 不要直接 `rw [if_pos h]`：先把 `best` `cases` 成 `none` / `some b`，条件变成普通 Bool 等式后再 `simp only [h, Bool.false_eq_true, ite_true, ite_false]`。
+- `simp` 会把 `(if c then a else b) = x` 拆成 `c = false → …` 的蕴含；`simp only` 带上 `ite_true` / `ite_false` / `Bool.false_eq_true` 可以保住目标形状。
+- `(mkStats …).best`、`(mkStatsCounts …).best` 不会自动归约；把 `mkStats` / `mkStatsCounts` 放进 simp 集，或最后用 `rfl` 收。
 
 ### 构建与提交
 

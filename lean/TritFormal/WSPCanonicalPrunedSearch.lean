@@ -342,6 +342,8 @@ structure SearchStats (σ : Type) where
   filtered : Nat := 0
   /-- 实际展开节点上兄弟 `seen` 去重跳过的分支数（Rust `stats.deduped`）。 -/
   deduped : Nat := 0
+  /-- 层下界早退次数（Rust `stats.bounded`）；它是 `pruned` 的子集，默认 0。 -/
+  bounded : Nat := 0
 
 /-- 统计量的命名构造器。后续给 `SearchStats` 增加 `filtered` / `deduped` 时只改
     这里与 `addStats`，不必逐处改五字段字面量。 -/
@@ -357,9 +359,9 @@ def mkStatsCounts {σ : Type} (best : Option (List Int × σ))
   { best := best, nodes := nodes, scanned := scanned, pruned := pruned,
     leaves := leaves, filtered := filtered, deduped := deduped }
 
-/-- 把 `filtered` / `deduped` 投影回 0，用于和旧五字段统计对齐。 -/
+/-- 把 `filtered` / `deduped` / `bounded` 投影回 0，用于和旧五字段统计对齐。 -/
 def eraseCounts {σ : Type} (st : SearchStats σ) : SearchStats σ :=
-  { st with filtered := 0, deduped := 0 }
+  { st with filtered := 0, deduped := 0, bounded := 0 }
 
 @[simp] theorem eraseCounts_mkStatsCounts {σ : Type}
     (best : Option (List Int × σ)) (nodes scanned pruned leaves filtered deduped : Nat) :
@@ -390,8 +392,9 @@ def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
         pruned := a.pruned + b.pruned,
         leaves := a.leaves + b.leaves } := rfl
 
-/-- 计数感知的统计折叠：七个字段全部逐项相加。旧 `addStats` 保持五字段，
-    避免未迁移的 witness 被计数改动打断。 -/
+/-- 计数感知的统计折叠：`filtered` / `deduped` 逐项相加。旧 `addStats` 保持五字段，
+    避免未迁移的 witness 被计数改动打断；`bounded` 也不在这里累加，层下界计数走
+    `BoundedStats.addStatsLayer`。 -/
 def addStatsCounts {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
   { best := b.best,
     nodes := a.nodes + b.nodes,
