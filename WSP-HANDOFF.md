@@ -255,7 +255,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #20 | completed | 层下界早退（`stats.bounded`）的剪枝判定与精确性（`WSPCanonicalBoundedSearch`，PR #1341，合并 `347688a8`） |
 | #21 | completed | `stats.bounded` 单列表计数：`SearchStats` 加 `bounded` 字段、`bounded ≤ pruned`、统计折叠仍选 `searchBest`（`WSPCanonicalBoundedStats`，PR #1343，合并 `8e8958e5`） |
 | #22 | completed | `bounded` 两列表无预算计数：`searchBestLayerKept` / `searchBestStatsCountsLayer`，下界取 `mid` 的 `keyMin?`、递归走 `kept`，根调用仍选 `searchBest kept`（`WSPCanonicalCostBoundedStats`，PR #1348，合并 `7b33846c`） |
-| #23 | in_progress | `bounded` 接两列表逐节点预算 DFS：`searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer`，层下界早退只扣节点、不扣扫描，成功侧整记录统计与预算守恒已证；zipper 实例用 `ZipperInv` 不变量接到 `searchBestBoundedCostCountsLayer_zipper_some_stats` / `..._some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`；Rust 侧加 `bounded_pruned_nodes_consume_node_budget` 对拍预算边界，逐节点完整 trace 与 `filtered` / `deduped` 对拍仍未做 |
+| #23 | in_progress | `bounded` 接两列表逐节点预算 DFS：`searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer`，层下界早退只扣节点、不扣扫描，成功侧整记录统计与预算守恒已证；zipper 实例用 `ZipperInv` 不变量接到 `searchBestBoundedCostCountsLayer_zipper_some_stats` / `..._some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`；Rust 侧加 `bounded_pruned_nodes_consume_node_budget` 对拍预算边界，逐节点完整 trace 与 `filtered` / `deduped` 对拍仍未做（PR #1351） |
 
 ## 7. 工作方式与门禁
 
