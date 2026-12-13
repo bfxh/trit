@@ -54,7 +54,7 @@ impl Shared {
             }
             seen = e;
             spins = 0;
-            let job = shared.job.lock().unwrap().clone();
+            let job = super::lock::lock(&shared.job).clone();
             if let Some(f) = job {
                 let _inside = super::nested::enter(&*shared as *const Shared as *const (), true);
                 // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在

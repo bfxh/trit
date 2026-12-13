@@ -4736,7 +4736,7 @@
     },
     {
       "file": "crates/trit-ops/src/pool.rs",
-      "lines": 138
+      "lines": 133
     },
     {
       "file": "crates/trit-ops/src/pool/backoff.rs",
@@ -4763,6 +4763,10 @@
       "lines": 49
     },
     {
+      "file": "crates/trit-ops/src/pool/lock.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-ops/src/pool/loom_tests.rs",
       "lines": 15
     },
@@ -4775,6 +4779,10 @@
       "lines": 42
     },
     {
+      "file": "crates/trit-ops/src/pool/poison_tests.rs",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-ops/src/pool/rows.rs",
       "lines": 68
     },
@@ -4785,6 +4793,10 @@
     {
       "file": "crates/trit-ops/src/pool/shared.rs",
       "lines": 84
+    },
+    {
+      "file": "crates/trit-ops/src/pool/spawn.rs",
+      "lines": 15
     },
     {
       "file": "crates/trit-ops/src/pool/tests.rs",
