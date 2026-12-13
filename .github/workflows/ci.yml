@@ -626,6 +626,10 @@ jobs:
       # 拼错的必需检查 = 永久卡死；只在 push 触发的 job 设成必需 = PR 永远等不到
       - name: Required checks match workflow jobs
         run: python3 scripts/ci_integrity.py
+      # 语法坏掉的 workflow 在 GitHub 上是 0 秒红，本地却看不见（#1339：未加引号的
+      # `server::` 让 tsan 每次 0 秒失败）。这里用 runner 自带的 ruby/Psych 解析一遍。
+      - name: Workflows parse (YAML syntax)
+        run: ruby -ryaml -e 'Dir[".github/workflows/*.{yml,yaml}"].each { |f| YAML.load_file(f) }'
 
   surface:
     name: test surface (ratchet)
