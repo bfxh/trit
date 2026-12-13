@@ -7,7 +7,7 @@
 - 代码基线：`e1fdf4b8`（PR #1329）；文档同步 #1331 / #1332 已合入。后续 WSP 开发从最新 `main` 起分支。
 - 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）。
 - 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态。`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
-- 子任务 `#13` / `#14`–`#18`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描均已合并；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts`（`WSP-ISSUE-0007` 已 mitigated）。
+- 子任务 `#13` / `#14`–`#19`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts`（`WSP-ISSUE-0007` 已 mitigated）。
 - `bounded` 仍缺带当前层键的 incumbent（`WSP-ISSUE-0003`）。
 - 全量 `lake build`：Windows 与 Linux 均 288 jobs 通过，`sorry` / `admit` 为 0。
 - `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
@@ -124,6 +124,9 @@ git status --short
 - `eraseCounts_searchBestStatsCounts`：擦掉计数后与原 `searchBestStatsCost` 完全一致。
 - `searchBestCostCounts` / `searchBestBoundedCostCounts`：计数版逐节点预算 DFS 与根调用；`eraseResult_searchBestCostCounts` 证明擦掉计数后统计量、剩余预算、成功/失败行为与原 `searchBestCost` 一致。
 - `searchBestBoundedCostCounts_some_stats` / `_some_best`：根计数成功的统计投影与选中状态契约。
+- `searchBestCostCounts_some_stats`：预算成功返回的整条 `SearchStats`（含 `filtered` / `deduped`）等于无预算 `searchBestStatsCounts`，不再只是擦除计数后相等。
+- `searchBestBoundedCostCounts_some_statsCounts`：根计数搜索成功时整记录相等；`searchBestBoundedCostCounts_some_countsWithin` 把 `CountsWithinScanned` 从无预算解释器提到根预算入口。
+- `searchBestBoundedCostCounts_zipper_some_statsCounts` / `..._zipper_some_countsWithin`：上述两条在 `layerZipperStep` / `minBranches` / `zipperKept` 实例上的版本。
 - `searchBestBoundedCostCounts_zipper_some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`：计数版接到真实 zipper 与 `normalizeNet` 选中网。
 - `CountsWithinScanned` / `searchBestStatsCounts_countsWithin` / `searchBestStatsCounts_zipper_countsWithin`：`filtered ≤ scanned` 且 `deduped ≤ scanned`，并在 zipper 实例上成立。
 - `scannedTotal_eq_sum`：整棵过滤搜索树 `扫描 = 过滤 + 去重 + 展开`。
@@ -146,8 +149,9 @@ deduped  = (mid s).length - (kept s).length
 - `searchBestCostCounts` / `searchBestBoundedCostCounts` 把计数接进预算 DFS 与根调用；`eraseResult_searchBestCostCounts` 证明擦除后统计、剩余预算、失败行为完全一致。
 - 计数版已接到 `layerZipperStep` / `minBranches` / `zipperKept`，成功返回的网与 `normalizeNet` 的 `chooseFirstMinState?` 选中网一致。
 - `CountsWithinScanned` 证明 `filtered` / `deduped` 各自不超过 `scanned`。
+- `searchBestCostCounts_some_stats` / `searchBestBoundedCostCounts_some_statsCounts` 把预算成功的**整条** `SearchStats`（含两项计数）对到无预算 `searchBestStatsCounts`；`searchBestBoundedCostCounts_some_countsWithin` 与 zipper 版把计数上界提到根预算入口。
 
-仍未闭合：与 Rust `canonical.rs` 的 `stats.filtered` / `stats.deduped` 做**访问节点逐分支对拍**；默认 `searchBestBoundedCost` 仍返回计数 0，需要决定是否切到 `searchBestBoundedCostCounts` 或保留旁路。登记为 `WSP-ISSUE-0007`（mitigated）。
+仍未闭合：与 Rust `canonical.rs` 的 `stats.filtered` / `stats.deduped` 做**访问节点逐分支对拍**；默认 `searchBestBoundedCost` 仍返回计数 0，要切到 `searchBestBoundedCostCounts` 只差换入口（整记录等式已就绪）。登记为 `WSP-ISSUE-0007`（mitigated）。
 
 ### 5.2 `bounded` 计数
 
@@ -187,7 +191,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #16 | completed | 根计数搜索的统计与最优状态契约（PR #1321） |
 | #17 | completed | 计数版根搜索接到 zipper 与 `normalizeNet`（PR #1327） |
 | #18 | completed | 计数不超扫描不变式（PR #1329） |
-| #19 | pending | 预算版计数结果与无预算 `searchBestStatsCounts` 的整记录相等 |
+| #19 | completed | 预算版计数结果与无预算 `searchBestStatsCounts` 的整记录相等 |
 
 ## 7. 工作方式与门禁
 
@@ -205,7 +209,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑；`WSP-ISSUE-0007` 已走旁路计数，0003 仍 open。
 2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`searchBestStatsCounts`、`searchBestCostCounts`、`fold_some_stats_aux`。
-3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`。下一步先证它成功时整记录等于 `searchBestStatsCounts`（任务 #19），再做 Rust 逐分支对拍。
+3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`，成功时整记录已证等于 `searchBestStatsCounts`（#19 已闭，计数上界也已提到根入口）。下一步做 Rust 逐分支对拍，再决定是否把默认入口切到计数版。
 4. `bounded`：把 incumbent 扩成带当前层键的最优状态，先写最小反例 / 模型，不直接改 `pruneNow`。
 5. `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态（含计数版）可作为终点锚点。
 6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 为准；合并前只需一次人工 review。

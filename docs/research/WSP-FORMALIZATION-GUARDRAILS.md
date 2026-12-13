@@ -30,6 +30,7 @@
 | WSP-ISSUE-0011 | 自审 | `gh pr review` 与 GitHub connector 都返回 `Can not approve your own pull request` | 仓库只有当前账号，无法给自己批 PR | 不依赖 self-approve；签名与 required checks 满足后直接 squash；必要时 `--admin` | mitigated |
 | WSP-ISSUE-0012 | SSH 签名验证 | 本地 `git log %G?` 显示 `N` 或挂起，但 GitHub 显示 `verified=true` | 配了不存在的 `gpg.ssh.allowedSignersFile` | 移除该配置；用 `gh api repos/.../commits/<sha> --jq .commit.verification` 作为准绳 | mitigated |
 | WSP-ISSUE-0013 | 折叠引理匹配 | `rw [eraseCounts_foldl_addStatsCounts]` 找不到模式，fold 函数依赖 `acc.best` 或被 `let` 包裹 | 递归结果先 `let r := ...` 再 `addStatsCounts acc r` | 把 `f` 显式参数化为 `Option (List Int × σ) → α → SearchStats`，用 `simpa` 传显式参数；必要时先 `simp only [def]` 做 zeta 归约 | mitigated |
+| WSP-ISSUE-0014 | `match` 辅助声明 | 折叠步在两个声明里各生成一个 `match_N`；`match` 作用在变量上时二者不 defeq，`simpa` / `exact` 失配，报错里两边类型看起来完全一样 | 定义体内联 `match`，引理里又原样抄一遍 | 把步函数作为存在量词里的变量传入，调用点 `refine ⟨_, h, ...⟩` 让统一从 `h` 反推；witness 用 `_`，`?_` 是 synthetic opaque，`isDefEq` 不能赋值 | mitigated |
 
 
 ## 已知防范清单
@@ -44,6 +45,8 @@
 - 结构体加字段前先看证明是否按字面量匹配；命名构造器 + `[simp]` 展开引理比逐点改证明稳。
 - 公共构造器/累加器（`mkStats` / `addStats`）形状是 36+ 处证明的隐式契约；要加计数就另开 `mkStatsCounts` / `addStatsCounts`，再证 `eraseCounts_*` 投影，不要直接改公共入口。
 - 递归定义里先 `let r := ...` 再累加，会让折叠引理的模式匹配失败；把递归结果写成显式函数参数（如 `f : Option (List Int × σ) → α → SearchStats σ`），或先 `simp only [def]` 做 zeta 归约。
+- 内联 `match` 的折叠步不要抄进引理：两个声明各自生成 `match_N`，作用在变量上时互不 defeq。让步函数以变量形式进入引理，用 `_` 让 `h` 反推它；`?_` 不能承担这个角色。
+- `simp only [ite_false]` 之外，`if False then ...` 有时也归约不掉；先用 `simp only [def, pruneNow]` 展开一次，再用完整 `simp [hn, hs]` 收尾，比一口气 `simp only` 稳。
 - 新增 `mkStats` 这类构造器后，直接读投影的证明要补 `mkStats_scanned` 等投影引理；只做结构比较的证明通常不用改。
 - 负结果要保留定理名和反例，不要静默删掉；研究文档里标“已证伪，不再作为目标”。
 
