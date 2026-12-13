@@ -174,5 +174,13 @@
     "new": "",
     "pkg": "trit-immune",
     "filter": "poisoned_journal_is_healed_before_next_request"
+  },
+  {
+    "name": "conn: 线程起不来不归还并发位（256 次 spawn 失败后永久拒连）",
+    "file": "crates/trit-immune/src/server/conn/listen.rs",
+    "old": "    if spawned.is_err() {",
+    "new": "    if false {",
+    "pkg": "trit-immune",
+    "filter": "spawn_failure_returns_the_slot"
   }
 ]
