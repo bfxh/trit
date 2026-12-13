@@ -4,11 +4,12 @@
 
 ## 0. 一分钟交接
 
-- 仓库：`<repo>`，分支 `feat/direct-v0-deref`，HEAD `8c7815e1`。
-- 主线任务 `#10`：把 Rust `canonicalize` 的 `normalize` 起点、逐层过滤搜索、`seen` 去重、`stats` / 预算截断、first-min 选中完整 `Net` 接成端到端 refinement。
-- 子任务 `#13`：剪枝感知的精确预算解释器。预算双向契约和 `normalizeNet` 选中状态已闭合；`filtered` / `deduped` 字段已进 `SearchStats`，但计数仍为零值，填真实计数会撞 12+ 处证明 witness。
-- 全量 `lake build`：144 jobs 通过（在本轮加字段后跑过）。
-- 未 push；工作树有大量用户既有未提交改动，提交只能 `git add --` 指定路径。
+- 仓库：`<repo>`，PR 分支 `feat/wsp-formalization`（Windows 工作树 `trit-wsp-rebase`），head 以 PR 页为准，base `main`。
+- PR #1311：`MERGEABLE`，40 项检查通过、2 项跳过、0 失败；`BLOCKED` 仅因等待 review（`reviews=0`）。
+- 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网的定理在 `WSPCanonicalCostZipper.lean`；`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
+- 子任务 `#13`：预算双向契约与 `searchBestBoundedCost` 根契约在 `WSPCanonicalCostSearch.lean`；`filtered` / `deduped` 计数仍为 0（`WSP-ISSUE-0007`），`bounded` 仍缺带层键的 incumbent（`WSP-ISSUE-0003`）。
+- 全量 `lake build`：Windows 与 Linux 均 274 jobs 通过，`sorry` / `admit` 为 0。
+- 已 push 到 `origin/feat/wsp-formalization`；本地工作树干净。
 
 ## 1. WSP 是什么
 
@@ -169,15 +170,15 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | 编号 | 状态 | 内容 |
 |---|---|---|
 | #1–#9 | completed | 补丁事务、编码、工程门禁、DFA 编译、冒泡、规则安全、bias/残差、端到端骨架 |
-| #10 | in_progress | 端到端 `canonicalize` refinement 与搜索 / 规范化组合 |
+| #10 | in_progress | 端到端 `canonicalize` refinement；预算 → `normalizeNet` 已接，`GaugeRule` 序列与 `Net` 写回未接 |
 | #11 | pending | 隐性推理最小实验（三位数加法） |
-| #12 | pending | 仓库工作区盘点与清理（只读分类，不删用户文件） |
-| #13 | in_progress | 剪枝感知的精确预算解释器 |
+| #12 | completed | 分支盘点与归档（30 + 4 个已合并分支，见分支地图） |
+| #13 | completed | 预算解释器与根契约；计数 / `bounded` 留在 §5 |
 
 ## 7. 工作方式与门禁
 
-- 只用 Windows 客户端 `client:582478:1325377402989692`；仓库不在 `vm`。
-- 主机 Bash 禁用，统一 PowerShell 7；`&&` / `||` 可用。
+- Windows 与 Linux 双端：Windows 用 PowerShell 7，Linux 用 Bash；两端各有仓库克隆。
+- Windows 主机 Bash 禁用；`&&` / `||` 只在 PowerShell 7 可用。
 - 提交只 `git add --` 指定路径，禁止 `git add -A`；提交前先 `git status --short`。
 - 大改前先小步构建目标模块；失败就 `git checkout --` 回滚，不把半成品留在工作树。
 - 临时探针 `Probe*.lean` 用完删除，不提交。
@@ -190,18 +191,21 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑和 `WSP-ISSUE-0007`。
 2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`fold_some_stats_aux`。
-3. 先做 `#13` 的计数接线：选“witness 迁移”或“计数投影旁路”，只改一个模块，构建通过再扩。
-4. `#13` 收口后再做 `bounded`：把 incumbent 扩成带当前层键的最优状态，先写最小反例 / 模型，不直接改 `pruneNow`。
-5. 最后做 `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态已经可作为终点锚点。
+3. 计数接线：选“witness 迁移”或“计数投影旁路”，只改一个模块，构建通过再扩。
+4. `bounded`：把 incumbent 扩成带当前层键的最优状态，先写最小反例 / 模型，不直接改 `pruneNow`。
+5. `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态可作为终点锚点。
+6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 为准；合并前只需一次人工 review。
 
 ## 9. 分支整理
 
 已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
 
+- 当前分支 `feat/wsp-formalization`（PR #1311，base `main`，head 以 PR 页为准）。
+- PR #1198 已 squash 合入 `main`（`c5c52632`），远端分支已删；本地 `feat/direct-v0-deref` 仅作历史。
 - 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
 - `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。
 - 所有被删分支的 tip 都在 `refs/archive/wsp/<branch>`，可用 `git branch <branch> refs/archive/wsp/<branch>` 恢复。
-- 保留：当前 `feat/direct-v0-deref`（PR #1198 OPEN）、`agent/10-hmac-canonical`（#804 CLOSED）、`D 克隆` 的 `bak/trit-wspace-m2-20261206`、`feat/trit-wspace-m3`、`feat/wspace-dim-sweep`、`fix/wspace-dim-sweep-ci`。
+- 保留：`agent/10-hmac-canonical`（#804 CLOSED）、`chore/backend-build-clean`，以及 `D 克隆` 的 `bak/trit-wspace-m2-20261206`、`feat/trit-wspace-m3`、`feat/wspace-dim-sweep`、`fix/wspace-dim-sweep-ci`。
 - 远端分支未删；只做了 `git remote prune origin`。
 
 ## 10. 相关会话索引
