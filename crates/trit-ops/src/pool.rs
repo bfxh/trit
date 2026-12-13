@@ -3,13 +3,13 @@
 //! 每次派发都唤醒 worker 的调度开销会盖过收益；这里用 epoch + 自旋，单次约 1 µs。
 //! 实测：同机 SmolLM2-135M，rayon 逐 matvec 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；换本池 49.75 → 79.9。
 mod backoff;
+#[cfg(not(feature = "loom"))]
+mod deadlock;
+mod global;
 mod job;
 mod nested;
 mod rows;
 mod shared;
-
-#[cfg(not(feature = "loom"))]
-use std::sync::OnceLock;
 
 use job::Job;
 use shared::Shared;
@@ -78,12 +78,16 @@ impl Pool {
     where
         F: Fn(usize) + Send + Sync + 'static,
     {
+        let me = self.shared.as_ref() as *const Shared as *const ();
+        nested::assert_not_nested(me);
         if self.n == 1 {
+            let _inside = nested::enter(me);
             f(0);
             return;
         }
-        let me = self.shared.as_ref() as *const Shared as *const ();
-        nested::assert_not_nested(me);
+        // 跨池成环：在作业里发起 run 时先登记等待边，成环就在拿锁前 panic；单线程池没有 run_lock，不进图。
+        #[cfg(not(feature = "loom"))]
+        let _edge = deadlock::enter(me);
         // 派发+收尾放在内层块：`_serialize` 正常 drop，绝不在持锁时 unwind（防 run_lock 中毒）。
         let outcome = {
             let _serialize = self.shared.run_lock.lock().unwrap();
@@ -125,30 +129,7 @@ impl Drop for Pool {
     }
 }
 
-#[cfg(not(feature = "loom"))]
-static GLOBAL: OnceLock<Arc<Pool>> = OnceLock::new();
-#[cfg(not(feature = "loom"))]
-static THREADS: AtomicUsize = AtomicUsize::new(8);
-
-/// 设置全局池线程数（首次取池前生效）。
-pub fn set_threads(n: usize) {
-    #[cfg(feature = "loom")]
-    let _ = n;
-    #[cfg(not(feature = "loom"))]
-    THREADS.store(n.max(1), Ordering::Relaxed);
-}
-
-/// 取全局池。
-pub fn global() -> &'static Pool {
-    #[cfg(feature = "loom")]
-    {
-        panic!("loom 模型里不引入全局池：静态单例会把状态带出模型")
-    }
-    #[cfg(not(feature = "loom"))]
-    {
-        GLOBAL.get_or_init(|| Pool::new(THREADS.load(Ordering::Relaxed)))
-    }
-}
+pub use global::{global, set_threads};
 
 #[cfg(all(test, not(feature = "loom")))]
 mod lifecycle_tests;

@@ -1,0 +1,55 @@
+name: tsan
+
+# loom 只在模型里穷尽交错；TSan 用真机速度跑真实的线程数，抓的是「这次真的撞上了」的
+# 数据竞争。池的 epoch/pending/job 槽全部是手工原子协议，正好补上这一层。
+# 不在必需检查里：nightly + build-std 会漂移，红了先看是不是工具链。
+on:
+  pull_request:
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/tsan.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+
+concurrency:
+  group: tsan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pool:
+    name: tsan (pool)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: -Zsanitizer=thread
+      RUST_BACKTRACE: '1'
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1:history_size=7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      # std 必须一起插桩：否则 sanitizer 运行时看不到 std 内部的同步，会把正常的
+      # 互斥/条件变量误报成竞争，真正的报告也会被噪声淹掉。
+      - name: pool::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::tests
+
+      - name: pool::lifecycle_tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::lifecycle_tests
+
+      - name: pool::rows
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
+
+      - name: pool::deadlock::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::deadlock::tests
