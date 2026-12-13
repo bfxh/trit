@@ -9,7 +9,7 @@ use std::cell::Cell;
 
 thread_local! {
     /// 当前线程正在为哪个池执行作业（空指针 = 不在任何作业里）。
-    static INSIDE: Cell<*const ()> = const { Cell::new(std::ptr::null()) };
+    pub(super) static INSIDE: Cell<*const ()> = const { Cell::new(std::ptr::null()) };
 }
 
 pub(super) fn is_inside(pool: *const ()) -> bool {

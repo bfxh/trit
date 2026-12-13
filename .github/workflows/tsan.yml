@@ -50,3 +50,6 @@ jobs:
 
       - name: pool::rows
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
+
+      - name: pool::deadlock::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::deadlock::tests

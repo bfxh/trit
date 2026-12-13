@@ -4736,11 +4736,19 @@
     },
     {
       "file": "crates/trit-ops/src/pool.rs",
-      "lines": 158
+      "lines": 139
     },
     {
       "file": "crates/trit-ops/src/pool/backoff.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-ops/src/pool/deadlock.rs",
+      "lines": 189
+    },
+    {
+      "file": "crates/trit-ops/src/pool/global.rs",
+      "lines": 32
     },
     {
       "file": "crates/trit-ops/src/pool/job.rs",

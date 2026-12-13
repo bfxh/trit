@@ -140,6 +140,10 @@ ALLOW_RELAXED: dict[str, str] = {
     "crates/trit-ops/src/pool.rs": (
         "线程数配置与完成计数：单变量、无同步依赖，Relaxed 是教科书正确选择"
     ),
+    "crates/trit-ops/src/pool/global.rs": (
+        "全局池线程数是纯配置读取：首次 get_or_init 前写入，之后只读，"
+        "不承担任何 happens-before；从 pool.rs 拆出后沿用同一放行"
+    ),
     "crates/trit-wspace/src/cli/cli_mcp/http.rs": (
         "会话 id 序号：fetch_add 只为同进程内生成不重复的会话 id，"
         "唯一性只依赖原子性，不承担跨线程可见性顺序"

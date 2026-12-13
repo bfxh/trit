@@ -144,5 +144,13 @@
   "new": "    let chunk = len / n;",
   "pkg": "trit-ops",
   "filter": "visits_every_row_when_len_is_not_divisible"
+ },
+ {
+  "name": "ops-pool: 跨池成环不登记（检测失效，真死锁）",
+  "file": "crates/trit-ops/src/pool/deadlock.rs",
+  "old": "    graph.add(parent, child);",
+  "new": "    let _ = (parent, child);",
+  "pkg": "trit-ops",
+  "filter": "cross_pool_cycle_panics_instead_of_deadlocking"
  }
 ]
