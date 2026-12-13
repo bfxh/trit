@@ -1,5 +1,4 @@
-//! 池的共享状态：worker 只拿 `Arc<Shared>`，**不**拿 `Arc<Pool>`。否则池自己永远
-//! 引用计数不到零：线程、栈、JoinHandle 一起泄漏，`Drop` 也永远不跑。
+//! 池的共享状态：worker 只拿 `Arc<Shared>`、不拿 `Arc<Pool>`，否则引用计数永不归零：线程、栈、句柄一起泄漏。
 
 use super::job::Job;
 use super::{Arc, AtomicBool, AtomicU64, AtomicUsize, Mutex, Ordering};
@@ -57,6 +56,7 @@ impl Shared {
             spins = 0;
             let job = shared.job.lock().unwrap().clone();
             if let Some(f) = job {
+                let _inside = super::nested::enter(&*shared as *const Shared as *const ());
                 // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在
                 // `run` 里永久自旋，且池永久少一个 worker。catch 住、记标志、照常递减。
                 if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f.call(k))).is_err() {

@@ -1,17 +1,13 @@
 //! 自旋线程池。
 //!
-//! decode 每 token 有上百次小矩阵向量乘，每次派发都唤醒 worker 的话，
-//! 调度开销会盖过收益。这里用 epoch + 自旋，单次派发约 1 µs。
-//!
-//! 实测依据：同机 SmolLM2-135M，rayon 逐 matvec 派发 1 线程 10.54 →
-//! 24 线程 7.60 tok/s（负收益）；换成本池后 1 线程 49.75 → 8 线程 79.9。
-
+//! 每次派发都唤醒 worker 的调度开销会盖过收益；这里用 epoch + 自旋，单次约 1 µs。
+//! 实测：同机 SmolLM2-135M，rayon 逐 matvec 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；换本池 49.75 → 79.9。
 mod backoff;
 mod job;
+mod nested;
 mod rows;
 mod shared;
 
-#[cfg(not(feature = "loom"))]
 #[cfg(not(feature = "loom"))]
 use std::sync::OnceLock;
 
@@ -86,6 +82,8 @@ impl Pool {
             f(0);
             return;
         }
+        let me = self.shared.as_ref() as *const Shared as *const ();
+        nested::assert_not_nested(me);
         // 派发+收尾放在内层块：`_serialize` 正常 drop，绝不在持锁时 unwind（防 run_lock 中毒）。
         let outcome = {
             let _serialize = self.shared.run_lock.lock().unwrap();
@@ -94,9 +92,10 @@ impl Pool {
             self.shared.pending.store(self.n - 1, Ordering::Release);
             self.shared.epoch.fetch_add(1, Ordering::Release);
             let job = self.shared.job.lock().unwrap().clone().unwrap();
-            // 主线程 panic 也要先等齐 worker：否则调用方缓冲随 unwind 释放，worker 仍用裸指针
-            // 写它 = use-after-free。先 catch、等 pending、清 job，到块外 resume（不持 run_lock）。
-            let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.call(0)));
+            // 主线程 panic 也要先等齐 worker：否则缓冲随 unwind 释放、worker 仍写裸指针 = UAF；先 catch、等 pending、清 job，块外 resume。
+            let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                nested::enter(me).call(|| job.call(0))
+            }));
             backoff::wait_pending(&self.shared);
             *self.shared.job.lock().unwrap() = None;
             (main, self.shared.panicked.load(Ordering::Acquire))
