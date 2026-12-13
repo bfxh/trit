@@ -85,7 +85,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - 门禁修复：`WSP-HANDOFF.md` 去本机路径、`trit-wspace/src/lib.rs` 降到 172 行、`Net::state_hash` 拆到 `net/state.rs`、同步 module budget / god object / test surface 基线。
 - 最终 head `cd8b05cf`；`lake build` 在 Windows 与 Linux 均 274 任务全过，`sorry`/`admit` 为 0。
 - PR #1311 状态：`MERGEABLE`，40 项检查通过、2 项跳过、0 失败；`mergeStateStatus=BLOCKED` 仅因分支保护等待 review（`reviews=0`）。
-- 归并策略：这是叠在已合并 #1198 之上的 WSP 增量，可整体 squash 合入；合并前只需一次人工 review。
+- 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
 ## 当前克隆：保留
 
