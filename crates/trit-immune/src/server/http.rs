@@ -28,7 +28,7 @@ where
     let bound = listener.local_addr()?;
     conn::serve(listener, move |mut stream: TcpStream| {
         let _ = handle(&mut stream, &state, psk.as_deref(), &route);
-    });
+    })?;
     Ok(bound)
 }
 
