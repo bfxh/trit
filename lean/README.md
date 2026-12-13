@@ -765,6 +765,2075 @@ decodeBE? cs =
 | BalancedCodec | `eval_encodeNat` ★ | **Nat 全域编码求值还原** | — |
 | BalancedCodec | `eval_encodeInt` ★ | **Int 全域编码求值还原**（负数逐位取反） | — |
 | BalancedCodec | `decodeBE_encodeBE` ★ | **大端 `decode(encode(z)) = z`** | `balanced.rs` |
+| WSP | `toInt_inj` / `ofInt_toInt` / `neg_neg` / `cycle_cycle_cycle` | 带符号三值（`trit.rs`）的编码单射、往返、取反对合、`cycle` 三阶 | `trit.rs` |
+| WSP | `signOf_trichotomy` | `sign_of` 三支穷尽：零是**弃权**，不是 tie-break | `trit.rs::sign_of` |
+| WSP | `signOf_mul_pos` ★ | **正 scale 不改符号判决**：`λ > 0 ⇒ sign(λ·a) = sign(a)` | `net.rs` 规范自由度 1 |
+| WSP | `Layer.act_scale_indep` ★ | **改 `s` 不动任何输入上的输出**（`act` 定义里根本没有 `s`） | 同上 |
+| WSP | `xorNet_is_xor` | `examples/program_xor.rs` 那台网络在四个布尔输入上就是 XOR | `program_xor.rs` |
+| WSPGauge | `perm_sum_int` / `swapTwo_perm` / `swapTwo_swapTwo` | 排列保整数和；相邻换位是排列、是对合 | — |
+| WSPGauge | `preAct_swapTwo` | 入边与输入同时换位 ⇒ pre-activation 不变 | `net.rs::activate` |
+| WSPGauge | `Layer.act_swapRowsAdj` | 交换两层权重行 ⇒ 输出在同样两位互换 | `swap_rows` |
+| WSPGauge | `Layer.act_swapColsAdj` | 列换位 + 输入换位 ⇒ 输出逐位不变 | `transplant` |
+| WSPGauge | `forward_swap_units` ★ | **第 l 层两行 + 第 l+1 层两列 ⇒ 任意输入输出逐位不变** | `merge` 必须先消置换 |
+| WSPGauge | `Layer.swapRowsAdj_involutive` / `swapColsAdj_involutive` | 两条边都可逆（回滚逐位还原） | `swap_rows` 对合 |
+| WSPGauge | `forward_swap_units_at` ★ | **任意深度 + 任意前后缀**：第 k 层两行 + 第 k+1 层两列互换 ⇒ 整条链输出逐位不变 | `merge` 任意深度消置换 |
+| WSPGauge | `preAct_of_perm_zip` ★ | **任意联合置换**：pre-activation 只依赖 `(w,x)` 配对的多重集 | 非相邻置换与复合一次覆盖 |
+| WSPGaugeRow | `preAct_swapTwoAt` / `Layer.act_swapRowsAtAdj` / `forward_swap_units_row_at` / `swapTwoAt_eq_self_of_getElem?_eq` / `Layer.swapRowsAtAdj_eq_self` | 任意第 `i` / `i+1` 个单元的换位；两层与任意前缀/后缀的前向不变；相邻两位内容相同时换位在本层是**恒等**（同内容行不能靠“本层不变”在枚举阶段去重：规则还会换下一层的列） | `swapTwoAt` |
+| WSPGaugePerm | `perm_reachable_by_adjacent_swaps` ★ / `signedOrbit_len` / `permsOf_nodup` / `signedOrbit_exact` / `mem_permsOf` / `mem_signedOrbit` | **任意 `List.Perm` 都能写成相邻换位的有限复合**（`swap-adjacent-row` 规则序列覆盖整条行置换轨道），且候选表恰有 `n! · 2^n` 个**两两不同**的元素、成员关系双向（枚举既讲真、不遗漏、也不重复） | `signed_permutation_rules` 的换位部分；`signed_permutation_count` 的公式与 `signed_orbit` 的穷举去重 |
+| WSPGaugeIndex | `unrank_perm` / `unrank_inj` / `permAt_lex_strict` / `permAt_enumerates_lex` ★ / `allMasks_eq_map_maskBits` / `maskBits_inj` / `maskBits_surjective` / `signedCandidate_bijective` | **factoradic 反排名是精确的字典序枚举，掩码编号与 `allMasks` 逐位对齐，`signedCandidate` 把 `0..n!·2^n-1` 双射到 `signedOrbit`**：`unrank_perm` 证返回值是原表的排列，`unrank_inj` 证 `rank < n!` 时不同编号不撞同一置换；`permAt_lex_strict` 证编号越大字典序越靠后，`permAt_surjective` / `permAt_enumerates_lex` 证 `0..n!-1` 覆盖全部排列；`allMasks_eq_map_maskBits` 把数值掩码的位模式对齐到递归 `allMasks`，`maskBits_inj` / `maskBits_surjective` 给出界内掩码与布尔表的双射；`signedCandidate n index = (permAt n (index / 2^n), maskBits n (index % 2^n))` 及其 `bijective` 把 Rust 的编号路径完整接回候选表 | `permutation_at` 的 factoradic 路径、`signed_permutation_at` 的 `rank = index / 2^n` / `mask = index % 2^n`；37 向量锚点 + 0..=8 行全编号字典序与 rank 往返 + 0..=12 行掩码递归枚举 + 0..=6 行符号编号往返；满射计数带 `Classical.choice`，可执行路径不带 |
+| WSPGaugeCandidate | `signedLayer_keyShape` / `candidateLayer_mem_layerCandidates` / `mem_layerCandidates` / `layerCandidates_keyShape` / `candidateLayer_zero` / `layerCandidates_length` / `candidate_first_row_filter` | **候选编号落到真实 `Layer`**：`signedLayer` 按 `p r` 取源行、按 `signs r` 决定整行取反，`candidateLayer` 用 `signedCandidate` 两段实例化；每个界内编号都在 `signedOrbit (range rows)` 的物化像里，`mem_layerCandidates` 给出双向成员刻画，任意枚举候选与本层层键等长（`KeyLengthShape`），逐层过滤前提对真实候选成立 | `signed_permutation_layer`；`candidate_layer_gather_matches_production_transform` 用 `perm` / `signs` 独立物化并与生产变换逐位对拍；`signed_candidate_zero_is_the_identity_transform` 核对编号 0 的恒等变换 |
+| WSPGaugePrefilter | `fullKeyMin_implies_firstRowMin` ★ / `keptByLayerFilter_iff_fullKeyMin` ★ / `exists_fullKeyMin` / `exists_firstRowMin` | **首行预筛 + 整键最小的集合语义**：`FullKeyMin` 是整条层键的 argmin，`FirstRowMin` 是带符号首行键的 argmin；`fullKeyMin_implies_firstRowMin` 证整键最小元一定通过首行预筛，`keptByLayerFilter_iff_fullKeyMin` 证两段过滤合起来恰好保留全键最小元；`candidateKeys` 接到 `exists_argmin`，`exists_fullKeyMin` / `exists_firstRowMin` 证过滤不会剪空 | Rust `choices_at_min_layer_key` 的首行预筛与整键最小选择；逐行实现 refinement 仍未建模 |
+| WSPGaugeChoice | `candidateMinKey_isLayerLowerBound` ★ / `candidateMinKey_prunes` ★ / `keptByMinKey_iff_fullKeyMin` ★ | **`min_layer_key` 的计算结果 = 层内下界，`kept` 结果 = 全键最小元集合**：`KeyLt_iff_lt` 把自定义字典序接到 `List Int` 自带 `<`，`keyLtBool` 用 `decide` 给出可执行比较；`keyMin?` 是 choice-free 的列表最小键计算，`candidateMinKey_isLayerLowerBound` 证它确实是 `candidateKeys` 的下界，`candidateMinKey_prunes` 把它代入 `layer_lower_bound_excludes_full_key`；`keptByMinKey` 按层键等于最小值收集编号，`keptByMinKey_iff_fullKeyMin` 证其成员恰为 `FullKeyMin`，`keptByMinKey_subset_firstRowMin` 证这些候选全部通过首行预筛 | Rust `min_layer_key` / `choices_at_min_layer_key` 的返回值；`keptByMinKey` 建模集合结果，逐行一遍扫描见 `WSPGaugeScan`；`layerKey` 仍不含 f32 尾部 |
+| WSPGaugeScan | `scanChoices_kept_iff_fullKeyMin` ★ / `scanChoices_best_eq_candidateMinKey` ★ / `scanChoices_inv` | **`choices_at_min_layer_key` 的 best/kept 左到右一遍扫描**：`scanChoices` 维护当前最小键 `best` 与达到它的编号表 `kept`；`ScanInv` 是循环不变量，`scanChoices_kept_iff_key` 证 `kept` 恰是键等于 `best` 的候选，`scanChoices_best_eq_candidateMinKey` 把 `best` 接到 `candidateMinKey`，`scanChoices_kept_iff_fullKeyMin` 得到 `kept` 恰是 `FullKeyMin` 集合；`range_nodup_choiceFree` 避开 `List.nodup_range` 的 `Classical.choice` | Rust `choices_at_min_layer_key` 的 `best_key` / `kept` 循环；扫描本身不含首行预筛分支，预筛集合语义见 `WSPGaugePrefilter`、接进扫描见 `WSPGaugeFilterScan` |
+| WSPGaugeFilterScan | `firstRowAllowed_iff_firstRowMin` ★ / `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` ★ / `firstRowMin_strict_of_not` | **首行预筛接进 best/kept 扫描**：`firstRowKey` / `firstRowKeys` / `firstRowMinKey` / `firstRowAllowed` 给出候选首行键表、表上最小值与 allowed 表；`firstRowMin_strict_of_not` 证“`i` 首行最小、`j` 不是”时 `i` 的首行键严格更小，再用 `candidate_first_row_filter` 得整键严格更小；`filteredIndices` 先过滤再交给 `scanChoices`，`scanChoices_filtered_kept_iff_fullKeyMin` 在 `allowed ↔ FirstRowMin` 下证 `kept ↔ FullKeyMin`；`firstRowAllowed_iff_firstRowMin` 把具体 allowed 表接到 `FirstRowMin`，最终定理给出带预筛的 `kept ↔ FullKeyMin` 及存在版 | Rust `choices_at_min_layer_key` 的首行预筛 + `best_key` / `kept` 循环；allowed 按候选首行键表枚举，行键表压缩见 `WSPGaugeRowTable`，同形一遍循环见 `WSPGaugeInlineScan` |
+| WSPGaugeRowTable | `firstRowMinKey_eq_rowMinKey` ★ / `exists_candidate_rowKey` ★ / `rowAllowed_eq_table_lookup` ★ | **候选首行键表 = `rows × 2` 行键表**：`rowKey` / `rowKeys` 是单行带符号键与全部行/符号键；`rowIndex` 给出首行恰为给定 `r` / `s` 的显式编号（`r * (rows-1)! * 2^rows + mask`），`permAt_mul_fact_head` / `candidatePerm_rowIndex` / `candidateSigns_rowIndex` 证它落在该行与该符号上；`exists_candidate_rowKey` 与 `firstRowKey_mem_rowKeys` 证两张表互相包含，`firstRowMinKey_eq_rowMinKey` 得最小值相同；`rowKeys_getElem?` 证行键表在 `r * 2 + sign` 位置恰是 `rowKey l r s`，`rowAllowedTable` / `rowAllowedTable_getElem?` / `rowAllowed_eq_table_lookup` 把 `rowAllowed l i` 对到 Rust `allowed[perm[0] * 2 + usize::from(signs[0])]` 的查表结果 | Rust `choices_at_min_layer_key` 的 `best_row`（`rows × 2` 行键表）与首行预筛下标算术 |
+| WSPGaugeInlineScan | `scanChoicesAllowed_eq_filter` ★ / `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` ★ / `choicesAtMinLayerKey_skipped` | **一遍循环内跳过 `allowed=false`**：`scanChoicesAllowed` 先查 allowed，false 直接跳过，true 再走 best/kept 分支；`scanChoicesAllowed_eq_filter` 对任意初始状态证它等于对 `List.filter allowed xs` 调 `scanChoices`；`scanChoicesAllowed_rowAllowed_eq_filtered` 把行表 allowed 接到 `filteredIndices` 版结果，最终定理给出内联扫描的 `kept ↔ FullKeyMin` 及存在版；`choicesAtMinLayerKey` 按 Rust 返回 `(kept, count - kept.length)`，`scanChoicesAllowedBounded` 建模单层扫描预算拒绝 | Rust `choices_at_min_layer_key` 的实际循环（`skipped += 1; continue`）与 `skipped = count - kept.len()`；`search` 的累计扫描预算/节点预算尚未与扫描、剪枝合成同一状态机，剪枝骨架见 `WSPCanonicalSearch` |
+| WSPGaugeFullKey | `fullLayerKey_lt_iff` ★ / `fullLayerKey_inj_with_tail` ★ / `fullLayerKey_prefix` / `fullLayerKey_eq_iff` | **层键三值前缀 + f32 尾部**：`LayerKeyTail` 依次带 `scales` 位模式、`bias_f32` 位模式与 `resid`，`fullLayerKey l t = layerKey l ++ t.toKey`；`fullLayerKey_prefix` 证前缀就是 `layerKey l`，`fullLayerKey_lt_of_layerKey_lt` 证前缀严格更小时尾部任意，`fullLayerKey_lt_iff` 给出“前缀更小 或 前缀相等且尾部更小”的完整分解，`fullLayerKey_eq_iff` 给出相等分解；`LayerKeyTail.toKey_inj` / `fullLayerKey_inj_with_tail` 证尾部三段可拆回、完整键能同时恢复整层与 `bias_f32`/`resid` 尾部 | Rust `layer_key` 的 f32 尾部顺序与长度；实际 `f32::to_bits` / `bias_f32` / `resid` 取值仍由 Rust 测试锚定，未在 Lean 内计算 |
+| WSPGaugeFullKeyScan | `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` ★ / `fullKeyMinWithTail_iff_fullKeyMin` / `exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail` | **尾部恒定时完整键 kept = 前缀 argmin**：`FullKeyMinWithTail` 用 `fullLayerKey` 定义完整键层内最小元；`candidateLayer_key_length_eq` 证同层候选前缀等长；`fullKeyMinWithTail_iff_fullKeyMin` 证尾部逐位相同时完整键 argmin ⇔ 前缀 argmin；`choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail` 把 `choicesAtMinLayerKey` 的 `kept` 接到完整键语义，存在版不需要预先给出 `best` | Rust `normalize` 之后的普通网（scale 全 1.0、`bias_f32` 为空、`resid` 假），由 `layer_key_tail_is_constant_for_normalized_networks` 锚定；非归一化网尾部随行置换变化，不在覆盖范围 |
+| WSPCanonicalSearch | `visit_sound` ★ / `visitBounded_exists_of_nodes_le` ★ / `visitBounded_result_eq_visit` / `visit_some` / `visit_none_mem` / `visit_none_no_beat` | **抽象搜索树剪枝不丢更优叶 + 节点预算完整契约**：`SearchTree` 的叶子带键、内部节点带子树全部叶子的下界 `lower`；`visit` 在 incumbent 严格小于 `lower` 时整棵剪枝，否则先左后右访问，叶子用 `keyLtBool` 更新；`visit_sound` 证从 `BestSound best seen` 出发，结果仍是 `seen ++ leaves` 上的可靠 incumbent；`visit_some` 证已有 incumbent 不会静默返回 `none`；`visit_none_mem` / `visit_none_no_beat` 证空 incumbent 出发返回的 `b` 是叶子且无键严格小于 `b`；`nodes` / `stackNodes` 数节点，`visitBounded fuel stack best` 按累计节点预算跑显式栈 DFS，`visitBounded_eq_visitStack` 证成功结果与显式栈语义一致，`visitBounded_result_eq_visit` 证成功返回的结果等于无界 `visit`，`visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_nodes_le` 证预算够必成功 | Rust `search` 的控制骨架；`Sound` 的下界证书由 `WSPCanonicalKey` 提供；节点预算完整契约已闭合，累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独建模；尚未与真实 `Net` 状态合成同一状态机 |
+| WSPCanonicalPrefix | `PruneAt.all_above` ★ / `Subtree.prefix_prune` / `Subtree.layer_lower_prune` / `KeyLt.append_right` | **`search` 两条早退的精确性证书**：`PrefixOf` 固定前缀关系，`KeyLt.append_right` 证前缀更小时拼任意后缀仍更小；`Subtree` 把一个搜索节点下的全部叶子连同完成前缀 `pre`、本层候选表 `level`、保留分支候选 `candidates` 一起表示，`leaf_prefix` 证每个叶子都经某个本层候选延伸 `pre`；`Subtree.prefix_prune` 证 incumbent 严格小于 `pre` 时子树没有更优叶子，`Subtree.layer_lower_prune` 用 `layer_lower_bound_excludes_full_key` 证当前层键严格小于本层下界时子树没有更优叶子；`PruneAt` 把两条早退写成证书，`PruneAt.all_above` 证任一证书都精确 | Rust `search` 的两条早退（前缀更大、层下界仍大于 `best_layer`）；`candidates` 表示已过滤到本层最小键的分支，过滤精确性由 `WSPCanonicalKey` / `WSPGaugeInlineScan` 负责；累计扫描预算与真实 `Net` 状态仍未接到同一状态机 |
+| WSPCanonicalLayerSearch | `exists_layerPaths_global_min` ★ / `layerPaths_mem_global_min` / `layerPaths_pathArgmin` / `keysAtMin_min` | **逐层 argmin 过滤的可执行枚举**：`keysAtMin` 先用 `keyMin?` 算最小值，再保留全部并列最小候选；`allPaths` 是每层任取一个候选的全部完整路径，`layerPaths` 是每层只从 `keysAtMin` 取候选的全部完整路径；`keysAtMin_subset` / `keysAtMin_min` 证保留候选属于本层且本层没有更小键；`layerPaths_pathArgmin` 证每条保留路径逐层都是 argmin；`layerPaths_mem_global_min` 证它不被 `allPaths` 中任何完整路径严格击败；`exists_layerPaths` / `exists_layerPaths_global_min` 证各层非空时路径表非空，并存在一条逐层 argmin 且全局最小的路径 | Rust `search` 每层调用 `choices_at_min_layer_key` 后只递归 `kept` 候选；`levels` 仍是抽象逐层候选键表，下一层候选随上一层选择变化、`Net`/`dedup`/`stats` 与累计预算未进入模型 |
+| WSPCanonicalStateSearch | `layerBranches_exists_global_min` ★ / `exists_layerPath_global_min` / `live_layerBranches` / `exists_layerPath_not_lt` | **状态依赖分支与全局最小**：`pathsFrom step finish n s` 从状态 `s` 出发按 `step` 任选分支走 `n` 步；`minBranches step s` 只保留本步最小层键的分支；`layerPathsFrom` 每步只走 `minBranches`；`Live` / `live_paths` / `live_layerPathsFrom` 证每步有分支时路径表不空；`exists_layerPath_not_lt` 证任一条完整路径都被某条保留路径严格更小或不被它更大；`exists_layerPath_global_min` 在形状不变量保住分支、且不变量状态的分支键等长时证保留子树中存在全局最小路径。`LayerShaped` / `StateShaped` 写成不变量，`candidateLayer_shaped` / `candidateNextLayer_shaped` / `live_layerBranches` 把它推到真实层栈，`layerBranches_exists_global_min` 给出实例；`keyMin?_layerPaths_eq_keyMin?_paths` / `layerBranches_min_eq` 证过滤搜索的最小键等于全路径最小键；`KeyLt.trichotomy_total` 提供无长度前提的三分；`removePair` / `dedupBranches` 按 `(分支键, 子状态键)` 保留第一次出现，`exists_mem_dedupBranches` 证被去掉的分支都有同键保留分支，`keyMin?_dedupPaths_eq_layerPaths` 在同余前提 `hcong` 下证去重不改变最小键，`live_dedupPathsFrom` 证去重不剪空，`dedupBranches_pairs_nodup` / `mem_pair_dedupBranches` 证去重后的 pair 表无重复且成员集合不变，`dedupBranches_idem` 证去重幂等，`filtered_add_deduped_add_kept` 证单节点 `扫描 = 过滤 + 去重 + 展开`，`scannedTotal_eq_sum` 把同一守恒抬到整棵过滤搜索树，`keyCostTree` / `walk_keyCostTree_contract` 把扫描预算接进 `BudgetPair.walk` 并证成功条件恰是预算覆盖 `scannedTotal`，`walk_keyCostTree_none_iff` 证预算不足恰好返回 `none`，`keys_keyCostTree` / `walk_keyCostTree_min` / `exists_walk_keyCostTree_min` 证有界返回的键表与最小键，`keyMin?_dedupPaths_eq_layerPaths_of_injective(_inv)` 用 `key` 单射消掉 `hcong` | `net_key` 去重的单射性与端到端预算最小键见 `WSPCanonicalNetKey`；`stats` 只覆盖到累计计数与扫描代价，未与真实 `Net` 控制流合成同一状态机 |
+| WSPCanonicalNetKey | `netKey_inj_of_state_shaped` ★ / `layerBranches_dedup_min_eq` ★ / `layerBranches_walk_min_all` ★ / `layerFullPaths_lt_iff` | **`net_key` 单射 + 去重/预算端到端**：`weightKey_inj_aux` / `map_toInt_inj` 证行主序权重键在等宽行上单射，`layerKey_inj_of_shaped` 证形状合法的两层 `layerKey` 相等则 `rows`/`cols`/`w`/`b` 相等，`scaleKeys_inj` 证 scale 分子/分母编码单射，`fullLayerKey_inj_of_shaped` 证完整层键相等即整层相等，`netKey_inj_of_state_shaped` 证形状合法层栈上 `netKey` 相等即层栈相等；`layerBranches_dedup_min_eq` 据此让 `net_key` 去重不改变过滤搜索最小键，`layerBranches_walk_min` / `layerBranches_walk_min_all` 证有界 `walk` 返回的最小键等于过滤搜索、乃至全候选 `pathsFrom` 的最小键；`concatKeys_map_append_tail_lt_iff` / `netKey_lt_iff_skeleton_lt_of_uniform` 把整网键与骨架键的序对齐，`layerBranches_path_blocks_lt_iff` 消掉真实路径的逐位等长前提；`fullPathsFrom` / `layerFullBranches` / `layerFinishFull` 建携带 `(骨架, scale 尾)` 的路径模型，`concatKeys_map_pair_append_lt_iff` / `layerFullPaths_lt_iff` 证逐位尾相等时完整键序 = 骨架序 | Rust `net_key` 的全字段序列化；Lean `Layer` 没有 `bias_f32` / `resid`，`netKey` 覆盖 `rows`/`cols`/权重/偏置/`s`，f32 `bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型与 Rust 测试锚定；逐位尾相等仍需“每层 scale 全相同”的不变量来证 |
+| WSPCanonicalNormalizeSearch | `normalizeLayers_stateShaped` ★ / `normalizeLayers_length` / `normalizeLayers_layerBranches_min_eq` ★ / `normalizeNet_layerBranches_min_eq` ★ | **归一化后的栈仍可搜索，且过滤搜索最小键不变**：`layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped` 证单步归一化保 `LayerShaped`，`normalizeLayersStateful_stateShaped` 归纳到整栈，`normalizeLayers_stateShaped` 给出 `StateShaped (normalizeLayers L)`；`normalizeLayers_length` 证归一化不改变层数；`normalizeLayers_layerBranches_min_eq` 把 `layerBranches_min_eq` 实例化到 `normalizeLayers L`，`normalizeNet_layerBranches_min_eq` 再经 `normalizeNet_layers` 落到 `(normalizeNet L).layers` | 这是“规范化输出可接搜索”的形状/最小键桥，不是“规范化前后搜索最小键相同”；`layerBranches` 子状态已丢掉已完成层，逐层递归与 Rust `search(layer+1)` 对齐；从键路径恢复选中 `Net` 仍需状态路径模型 |
+| WSPCanonicalStatePath | `statePathsFrom_keys` ★ / `stateLayerPathsFrom_keys` ★ / `chooseMinState?_key` ★ / `chooseMinState?_key_isLowerBound` / `layerBranches_statePaths_min_eq` ★ | **状态路径 + argmin 选择**：`statePathsFrom` 与 `pathsFrom` 同构，但每个叶子带回最终状态；`stateLayerPathsFrom` 是只走 `minBranches` 的版本；两条 `_keys` 定理把状态路径投影回原键路径；`chooseMinState?` 按整键 `concatKeys` 选最小状态（相等保留最后一个），`chooseMinState?_key` 证其整键等于 `keyMin?`，`_mem` 证状态来自原表，`_key_isLowerBound` 证没有更小整键；`layerBranches_statePaths_min_eq` 把过滤状态路径的最小整键接到全状态路径 | 这是通用状态路径/argmin 层，叶子状态目前是 `layerBranches` 的剩余后缀，尚未把已完成层累积成完整 `Net`；完整网恢复还需 zipper/前缀累积模型 |
+| WSPCanonicalBestSearch | `searchBest_key_eq_keyMin` ★ / `searchBest_normalizeNet_state_eq_selected` ★ / `searchBest_zipper_state_eq_stateLayerPaths` ★ / `foldBest_key_eq_visit_ofKeys` ★ / `keyMin?_flatMap_eq_filterMap` / `layerBranches_walk_searchBest_key` ★ | **可执行 `searchBest` 与 incumbent 键/状态正确性**：`mergeBest` 只在后到分支键严格小于当前 incumbent 时替换，相等保留先到；`foldBest` 用 `foldr` 让较早分支在并列时胜出，`foldBest_eq_chooseFirstMin` 把它等价到单键路径表上的 `chooseFirstMinState?`，`foldBest_key_eq_keyMin` 给出键等于 `keyMin?`；`keyMin?_flatMap_eq_filterMap` 把整棵子树最小键拆成各分支最小键，`keyMin?_map_append_same_left` 把层键前缀提到 `keyMin?` 外；`searchBest` 递归到叶子返回 `finish s`，内部节点对每个候选递归后用 `foldBest` 合并，`searchBest_key_eq_keyMin` 证其键等于全部 `statePathsFrom` 整键的最小值；`flatStatePathsFrom` / `searchBest_eq_foldBest_flat` / `searchBest_eq_foldBest_statePaths` 把返回状态固定为全状态路径摊平后的 first-min，`searchBest_mem_statePaths` 证该状态来自某条完整路径；`foldBest_state_eq_chooseFirstMin_statePaths` / `searchBest_state_eq_chooseFirstMin_statePaths` 把扁平 `foldBest` 与分层 `chooseFirstMinState?` 的状态选择对齐；`searchBest_zipper_state_eq_stateLayerPaths` 证返回的 `(pre,cur)` 等于逐层 kept 过滤后 first-min；`searchBest_normalizeNet_state_eq_selected` 把键与状态一起落到真实 `normalizeNet` 输出；`layerBranches_walk_searchBest_key` 把 `keyCostTree` 预算成功返回的 `keyMin?` 与 `searchBest` 的选中键接上；`foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` 把单层 incumbent 折叠接到 `SearchTree.visit` 的层下界剪枝 | `searchBest` 的递归分支组合、具体状态与真实 `normalizeNet` 后的 first-min 选网已在键与状态两层闭合；`PrefixOf` 前缀剪枝、`seen` 去重、`stats` / 预算截断仍未嵌进同一递归；`searchBest` 状态主定理为 `[propext, Quot.sound]`，`searchBest_normalizeNet_*_selected` 因引用规范化存在性结论带 `Classical.choice` |
+| WSPCanonicalPrunedSearch | `searchBestPrunedExact_nil_eq_searchBest` ★ / `searchBestPrunedExact_eq_mergeBest` ★ / `searchBestStats_best_eq_searchBest` ★ / `searchBestBudgeted_some_iff` ★ / `keyLt_of_take_lt_of_length_le` | **前缀剪枝、统计与预算门嵌回同一个逐层递归**：`searchBestPre` 显式携带已完成层键前缀；`searchBestPruned` 用保守条件 `best < pre`，`searchBestPrunedExact` 用 Rust 原版同长前缀比较；`keyLt_of_take_lt_of_length_le` 证“incumbent 的同长前缀严格小于 `pre` ⇒ incumbent 严格小于任何以 `pre` 为前缀的完整键”；`searchBestPrunedExact_eq_mergeBest` / `..._nil_eq_searchBest` 证精确剪枝不改变键与状态；`SearchStats` 把 `nodes` / `scanned` / `pruned` / `leaves` 与 `best` 放在同一递归，`searchBestStats_best_eq` / `..._best_eq_searchBest` 证统计不改变结果；`searchBestBudgeted` 用 `WithinBudget` 做结果级预算门，`some_iff` / `none_iff` 精确刻画成功与显式失败，`..._best_eq_searchBest` 证成功时选中结果不变 | 保守版 `best < pre` 可能比 Rust 多剪；精确版在 `pre.length ≤ best.length` 时就是 Rust 的 `prefix > best_key[..prefix.len()]`。`stats.pruned` 已按“进入节点且执行前缀早退”计数；`stats.nodes` / `stats.scanned` 已进统计结构。预算门是**结果级**检查，尚未做 Rust 的逐节点早退；`seen` 去重仍未嵌进同一递归 |
+| WSPCanonicalCostTree | `keys_searchCostTree` ★ / `walk_searchCostTree_some_iff` ★ / `walk_searchCostTree_none_iff` ★ / `keyMin?_walk_searchCostTree_nil_some` ★ | **未剪枝候选 DFS 的逐节点预算早退**：`searchCostTree` 把每层候选铺成 `BudgetPair.CostTree`，内部节点扫描代价是本层候选数，叶子是完整键；`keys_searchCostTree` 证叶子键表就是全部扁平状态路径键统一前拼 `pre`；`walk_searchCostTree_some_iff` / `none_iff` 把 `BudgetPair.walk` 的逐节点扣预算契约落到这棵树上：成功 ⇔ 返回全部叶子键且节点、扫描预算都够，失败 ⇔ 至少一条不足；`keyMin?_walk_searchCostTree_nil_some` 证预算成功时返回键表的最小键就是 `searchBest` 的键 | 这是**未剪枝**完整候选树，因此是精确前缀剪枝搜索的保守上界；`walk` 本身逐节点扣节点预算、再扣扫描代价并即时返回 `none`，不是结果级后检查。精确剪枝后的逐节点早退仍需把 incumbent 依赖的剪枝形状带进预算模型；`seen` 去重仍未嵌进同一递归 |
+| WSPCanonicalDedupSearch | `searchBest_key_eq_dedupPaths_min` ★ / `chooseFirstMinState?_dedupStatePaths_zipper_state_eq` ★ / `searchBest_state_eq_dedupStatePaths_zipper` ★ / `walk_zipper_state_eq_searchBest` ★ / `normalizeNet_walk_state_eq_selected` ★ | **`seen` 去重不改变 `searchBest` 的最小键与选中状态**：键层定理把 `searchBest` 的键接到 `dedupPathsFrom` 的最小键；带状态版本 `dedupStatePathsFrom` 证最小键不变，并在 `fullKey` 对齐且单射时证 first-min 状态相同；sibling-local 接口把同余前提缩到同一节点的两个分支；zipper 实例用 `zipper_sibling_fullKey_inj`（兄弟共享 `pre`，整网键相等 ⇒ 子状态相等）接上，`searchBest_state_eq_dedupStatePaths_zipper` 证 `searchBest` 返回的 `(pre, cur)` 就是 `seen` 去重后的 first-min 状态。预算侧 `keys_keyCostTree_state` 把 `keyCostTree` 的叶子键表与 `dedupStatePathsFrom` 的拼接键表逐项对齐，`walk_keyCostTree_state` / `walk_keyCostTree_state_firstMin` 把 `walk` 返回键表的最小键落到 first-min 状态，`walk_zipper_state_eq_searchBest` 证该状态等于 `searchBest` 的选中状态，`normalizeNet_walk_state_eq_selected` 再落到真实 `normalizeNet` 的选中网 | 键层证明串联三条已有结论：去重路径最小键 = 过滤路径最小键、过滤路径最小键 = 全路径最小键、全路径最小键 = `searchBest` 键。状态层已闭合到 zipper 与 `normalizeNet`；预算侧已覆盖过滤/去重 + 精确 `layer_all` 扫描 + 逐节点预算，但**不含 incumbent 前缀剪枝**；剪枝感知的预算模型仍须与过滤/去重合成同一解释器 |
+| WSPCanonicalFuelSearch | `searchBestBounded_some_iff_within` ★ / `searchBestBounded_none_iff_within` ★ / `searchBestFuel_mono` / `searchBestBounded_some_best` | **前缀剪枝下的逐节点预算早退**：`searchBestFuel` 在每个递归入口扣节点预算、在非剪枝节点按 `step s` 的候选数扣扫描预算、剪枝命中时不扫描；incumbent 按 DFS 顺序在兄弟间传递，剪枝形状依赖当前递归的 `best`。成功时返回的统计量与 `searchBestStats` 完全相同，剩余预算等于初始预算加已消耗统计量；根调用成功时选中键/状态就是 `searchBest`。`searchBestFuel_mono` / `searchBestBounded_mono` 证两条预算只增不减时成功结果与剩余预算不变。`searchBestFuel_some_of_within` / `searchBestFuel_some_within` 给出逐节点的“预算够 ⇔ 成功”，`searchBestBounded_some_iff_within` / `searchBestBounded_none_iff_within` 在根调用上把它写成完整双向契约 | **模型边界**：`searchBestFuel` 走的是**未做层内过滤/去重的原始候选树**，`step s` 就是全部候选，因此扫描扣费 `(step s).length` 与 Rust 非剪枝节点的 `layer_all` 一致；它不覆盖 `choices_at_min_layer_key` 的 kept/skipped 与 `seen` 去重。过滤/去重后的精确扫描成本与逐节点预算由 `WSPCanonicalStateSearch.keyCostTree` + `BudgetPair.walk` 建模（`walk_keyCostTree_contract` / `none_iff` / `min`）。把 incumbent 剪枝与过滤/去重合成**同一个**解释器仍是缺口，需要一个同时带 `all`（计扫描）与 `kept`（递归子节点）的两列表递归 |
+| WSPCanonicalCostSearch | `searchBestCost_some_stats` ★ / `searchBestCost_some_used` / `searchBestCost_some_of_within` ★ / `searchBestBoundedCost_some_iff_within` ★ / `searchBestBoundedCost_none_iff_not_within` ★ | **两列表逐节点预算 DFS**：`all s` 只用于扣扫描预算（本层全部候选），`kept s` 是过滤/去重后的递归子节点；`searchBestCost` 在每个入口扣节点预算、剪枝命中不带扫描、非剪枝节点按 `(all s).length` 扣扫描；成功返回的统计量与 `searchBestStatsCost` 完全相同。`searchBestCost_some_used` 证剩余预算守恒，`searchBestCost_mono` 证预算单调，`searchBestCost_some_of_within` 证预算覆盖统计量时必成功，`searchBestCost_some_le_caps` 证成功返回的剩余预算不超过上限；根调用上给出“成功 ⇔ 两条预算都够、失败 ⇔ 至少一条不足”的完整双向契约。`searchBestStatsCost_best_eq_searchBestPrunedExact` / `searchBestBoundedCost_some_best` 把 `best` 分量接到单列表精确剪枝 `searchBest` | `all` / `kept` 与 Rust 的 `layer_all` / `choices_at_min_layer_key` 实例化已由 `WSPCanonicalCostZipper` 接上；`filtered` / `deduped` / `bounded` 三个计数尚未进入同一 `SearchStats` 逐分支对拍 |
+| WSPCanonicalCostZipper | `statePathsFrom_zipperKept_eq_dedupStatePathsFrom` ★ / `searchBest_zipperKept_state_eq_searchBest` ★ / `searchBest_zipperKept_some_of_live` ★ / `searchBestBoundedCost_zipper_some_state_eq_searchBest` ★ / `searchBestBoundedCost_normalizeNet_some_state_eq_selected` ★ | **两列表预算解释器实例化到真实 zipper**：`zipperKept s = dedupBranches zipperFullKey (minBranches layerZipperStep s)` 就是 Rust 递归进入的过滤 + `seen` 去重子节点，`all = layerZipperStep` 仍是本层全部候选；`statePathsFrom_zipperKept` 与 `dedupStatePathsFrom` 逐项相等；`searchBest_zipperKept_some_of_live` 从 `Live layerZipperStep` 补出去重树搜索成功；预算根调用成功时，返回 `best` 的具体 `(pre, cur)` 状态等于原始 `searchBest` 的选中状态；`searchBestBoundedCost_normalizeNet_some_state_eq_selected` 再把这个状态落到 `normalizeNet L` 的选中网 | `filtered` / `deduped` / `bounded` 计数与 Rust `stats` 的逐分支对拍仍未接上；`bounded` 是 `pruned` 的层下界子集，当前 `pruneNow` 只覆盖前缀比较分支 |
+| WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
+| WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
+| WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
+| WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；端到端 `canonicalize` refinement 仍未证 |
+| WSPGaugeRuleCheck | `safeChecked_safe` ★ / `safeChecked_forward_eq` / `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` | **与 Rust `check` 行列边界对齐的加强版 Safe**：`SafeChecked` 在 `Safe` 之外补 `SwapAdjacent` 的 `2 ≤ L0.rows` / `2 ≤ L1.cols`、`SwapAdjacentRow` 的 `row + 1 < L0.rows` / `row + 2 ≤ L1.cols`、`NegateRow` 的 `row < L1.cols`、`SetScale` 的层存在与 `row < L0.rows`；`safeChecked_safe` 证它仍推出原 `Safe`，`safeChecked_forward_eq` 得前向逐位不变；`1×1` 层栈上的两对正/负例机器复现原缺口 | Rust `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`；`Patch` 事务执行、f32 有限性未建模，候选规则序列尚未切换 |
+| WSPGaugeBubbleRust | `rustBubbleKeys_eq_sortKeys` ★ / `rustBubbleOrder_eq_bubbleOrder` ★ / `rustPass_zero_eq_pass_of_nonempty` ★ / `rustBubbleFrom_map` ★ | **Rust 冒泡循环逐 pass 全域对拍**：`rustScan` 把内层展开成携带较大者的扫描，`rustPass_zero_eq_pass_of_nonempty` 证单个 pass 的键序列 = `Bubble.pass`；`rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 固定已排好的后缀，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 = `Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出 `rustBubbleKeys keys = sortKeys keys`；`rustBubbleOrder_eq_bubbleOrder` 把最终 `order` 数组与 Lean `bubbleOrder` 逐项对齐，`applySwaps_rustBubbleOrder` 让 `permSwapsAux` 序列回到同一 `order`，`rustBubbleSwaps_ne_permSwapsAux` 用三行反例证明两套换位串本身不同；`rustPass` 上界改写成语义等价的 `order.length - 1 - pass` 以便尾部归纳 | Rust `normalize_rules` 的冒泡循环；有限证书 `rustBubbleKeys_eq_sortKeysExec_small` 保留为独立 `decide` 锚点；序列级对齐已登记为负结果 |
+| WSPGaugeRowSort | `sortLayer_sorted` ★ / `sortLayer_eq_applySwaps` ★ / `structuralRulesFor_target_sorted` ★ / `normalizeRulesStateful_forward_eq` ★ | **行键字典序 + 具体排序排列 + 状态依赖多层规则表**：`RowKeyLe` / `rowKeyLeBool` 把 `row_key` 的字典序做成 choice-free 比较器（`rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`）；`rowOrder` 用 `List.mergeSort` 排列 `range rows`，`sortLayer` 同步重排 `w` / `b` / `s`，`sortLayer_sorted` 证 `SortedRowKeys`；`sortSwaps` / `sortLayer_eq_applySwaps` 把排列实现成具体相邻换位序列；`normalizeRuleListStateful_layers` 证状态依赖规则表执行后的层表精确等于语义 `normalizeLayersStateful`，`normalizeRuleListStateful_safeL` 证整体安全，`normalizeRulesStateful_forward_eq` 证整网前向不变 | 对应 Rust `normalize_rules` 的行键排序、状态依赖 `swaps`、`normalize_rule` 的 `Seq` 折叠与 `normalize_sorts_hidden_rows_and_flips_first_nonzero`；`applySwaps_eq_sortLayer_of_sorted` 已证任意有序整行换位结果等于 `sortLayer`，逐 pass 序列见 `WSPGaugeBubbleRust` |
+| WSPGaugeNeg | `preAct_negateRow` / `Layer.act_negateRowAt` / `forward_negate_units_at` | 第 `i` 个单元整行取反 + 下一层第 `i` 列取反；任意前缀/后缀前向不变 | `NegateRow` |
+| WSPGaugeDsl | `GaugeRule.forward_eq` / `apply_swap_swap_row` / `apply_setScale_setScale` | 结构级 gauge DSL：换位 / 取反 / `setScale` 的语义与组合；任意位置连换两次回原网，scale 后写覆盖先写 | `forward_swap_units_at` / `forward_swap_units_row_at` / `forward_negate_units_at` |
+| WSPCanonicalKey | `KeyLt.append_of_length_eq` ★ / `layer_filter_excludes_candidate` / `levelwise_argmin_not_beaten` / `layerwise_argmin_is_global_min` / `exists_global_minimum` / `first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` | **等长层键严格更小 ⇒ 拼上任意后缀仍更小**：层键更大的候选不可能成为全局最小元（`canonicalize` 逐层过滤的根据）；`append_same_left` 另证层键相等时先后由后缀决定，并列候选必须全部保留；`append_same_right` 证等长键拼上相同后缀不改变序（尾部恒定 ⇒ 比较只看前缀），Rust 锚点 `layer_key_tail_is_constant_for_normalized_networks` 核对前提；`equal_length_is_necessary` 给等长前提不可去的反例；`KeyLengthShape` + 五条 `*_keyShape`（含 `Layer.swapColsAtAdj_keyShape`）证行/列换位与取反保住行长之和与偏置长度，等长前提不再是假设；`KeyLt.trichotomy_total` 给无长度前提的三分，取最小不再要求所有整键等长；`first_row_filter_excludes_candidate` 把同一论证下推到首行：首行行键更大的候选整层丢掉（Rust 预筛的根据）；`layer_lower_bound_excludes_candidate` 证层内下界：`best` 严格小于本层候选键的下界时该层没有候选能打败 `best`（`min_layer_key` 剪枝的根据）；`levelwise_argmin_not_beaten` 把结论推到整条 DFS 链；`ChoicesOf` / `LayerwiseArgmin` 把任意完整路径与逐层 argmin 分开，`layerwise_argmin_is_global_min` 证逐层 argmin 的拼接不被任意 `ChoicesOf` 路径严格击败，`exists_layerwise_argmin` / `exists_global_minimum` 证前提对任意非空等长层栈可构造；`exists_argmin` / `searchOk_singleton` 证 argmin 必存在、过滤不剪空；`dedupBySub_lower_bound` 证兄弟去重（按子树键保留首次出现）不改变任何下界与最小元 | `gauge::canonicalize` 的层内最小键过滤、首行行键预筛、层内下界剪枝、兄弟去重与递归搜索 |
+| WSPBudget | `walk_contract` ★ / `walk_keys` / `walk_short_fails` / `walk_complete` | **预算只决定报错还是返回**：抽象搜索树上带 fuel 的 DFS，成功 ⇔ 燃料够且返回的键表恰为全部叶子键；燃料不足一定 `none`（不半途而废），燃料够一定成功（不假报错），多给燃料不改变结果 | `MAX_SEARCH_NODES` 节点预算的语义（`canonicalize` 的 `stats.nodes`） |
+| WSPBudgetPair | `walk_contract` ★ / `walk_bounds` / `walk_short_fails` / `walk_complete` | **两条预算的联合契约**：内部节点带本层候选数当扫描代价、叶子零代价，DFS 同时扣节点与扫描；成功 ⇔ 两条预算都不低于树的总量且返回的键表恰为全部叶子键；成功自带两条预算证书，任一不足只能报错，两够必成功 | `MAX_SEARCH_NODES` + `MAX_SCAN_WORK` 的语义（`canonicalize` 的 `stats.nodes` / `stats.scanned`），Rust 锚点 `bounded_success_returns_the_unbounded_result` |
+| WSPVectorsGen | `refXor_case_*` / `refMixed_case_*`（36 条） | 主库 `Net::forward` 全域实测向量，Lean 侧 `by decide` 重算 | `examples/lean_vectors.rs` |
+| WSPVerify | `allInputs_length_eq` | 域大小恰好 `3^n`——`certify` 的穷举代价就是这个数 | `certify` |
+| WSPVerify | `mem_allInputs` / `allInputs_length` | `allInputs n` 的成员判定恰好是「长度 = n」：域是**全的**，没有漏掉的输入 | `3^n` 输入域 |
+| WSPVerify | `exact_iff` / `exactOn_iff` | **Bool 穷举判定 = 域上的全称命题**（`true ↔ ∀ x ∈ domain, f x = g x`） | `certify` / `verify` |
+| WSPVerify | `exact_allInputs` ★ | **有界穷举 ⇒ 任意宽度 `n` 的输入逐位相等**（不止枚举到的那几个） | `verify --exact` |
+| WSPVerify | `bounded_not_global` ★ | **有界等价推不出全域等价**：两台只差超域宽权重的网络逐位不同 | 负结果：宽度前提不可省 |
+| WSPPack | `unpackTrits_packTrits` / `pack4_lt` | 2-bit 打包往返（含非 4 倍数）；打包结果不溢出 `u8` | `wsp2/bytes.rs::pack_trits` |
+| WSPWire | `decLayer_encLayer` / `decFile_encFile` / `encFile_xorFile` | 单层与整文件往返；模型独立算出的 49 字节 = `to_wsp2` 实测输出 | `wsp2` / `wsp2/write.rs` |
+| WSPWire | `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_illShaped` | 负结果：校验和、magic、跨层形状任一不对都拒绝 | `Error` |
+| WSPPatchTx | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
+| WSPChecksum | `encFile_injective` / `fnv_ne_of_single_byte` / `fnv_not_injective` | 编码单射、单字节敏感性；负结果：FNV-1a 64 不是单射 | `to_wsp2` / `fnv` |
+| WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
+| WSPPatchDsl | `apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo` | 逐点 edit DSL：`nop` / `write` / `diffTo` / `seq`；同值保持、单坐标 frame、精确 diff、组合语义 | `WSPPatchTx` / `WSPDiff` |
+| WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
+| WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
+| WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
+| WSPSkip | `zero_layer_skip_identity` | 零层残差跳连是恒等（`y = sign(act + x)`） | `skip` 语义 |
+| WSPLogic | `atLeastTwoOnes_net_eq_dfa` / `atLeastTwoOnes_traces` | L-C/L-D 最小锚点（声明域 `allWords 3`，15 个串） | `cases.rs::at_least_two_ones` |
+| WSPLogic | `atLeastTwoOnes_hidden_not_injective` | 负结果：15 个串只有 8 类 hidden，L-D 是商映射 | `--trace` |
+| WSPLogicXor | `xor_net_eq_dfa` / `xor_net_eq_lang` / `xor_tailPre_eq_program` | 第二案例 2-bit parity 的 L-C/L-D，独立于 benchmark 编译网络 | `program_xor.rs` |
+| WSPLogicCompile | `parityNet3_eq_dfa` / `mod3Net3_eq_dfa` / `parityNet3_state_trace` | `compile.rs` 模型的 benchmark 编译网络 L-C/L-D（`max_len=3`） | `compile.rs` |
+| WSPLogicCell | `parityCell_step` / `parityCell_trace` / `runCellVals_eq` | `compile_cell` + `recurrent` 的 cell 单步、串行轨迹与任意合法符号序列 | `compile.rs::compile_cell` |
+| WSPLogicCell | `stateBits_inj` / `runCellAux_length` / `runCellTrace_length` / `stepVals_length` / `runCellVals_length` | **L-D 结构锚点**：one-hot 不合并界内状态；轨迹长度恰好等于步数/符号数 | `recurrent.rs::run` |
+| WSPLogicCellWords | `encode3_eq_symbolsOf` / `parityCell_trace_any` / `runCellSymbols_length` | 实际 `encode3` 串的逐位置桥；任意 `w`/`n` 的轨迹；符号轨迹长度 = 符号数 | `compile.rs::encode3` |
+| WSPLogicCellAccept | `parityCell_accept_any` / `mod3Cell_accept_any` / `nonSelfFalseDfa_unknown_ne` / `nonSelfFalseDfa_unknown_run3_ne` / `nonSelfFalseDfa_unknown_run_ne` | 任意三值输入的接受桥（两夹具）；负结果：`False` 非自环时 `Unknown` 不等价（单步 + 任意 `n > 0` 全 `Unknown` 族） | `recurrent.rs::run` |
+| WSPLogicCellAny | `cell_step_any` / `runCellSymbols_any` / `runCellTrace_any` | 任意 DFA 的 `compile_cell` 单步；`start` 界内 + 状态闭合下的任意长度轨迹 | `compile.rs::compile_cell` |
+| WSPLogicCellAccept | `stepVals_append` / `runCellSymbols_append` | **轨迹可切分（L-D）**：状态序列/轨迹按前缀切开，后缀从前缀末状态 `lastStep` / `runCellLast` 继续 | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellSymbols_intervene` | **中间状态干预（L-D）**：把 cell 状态重置为任意 `q` 的 one-hot，前缀不变，后缀 = 从 `q` 出发的 DFA 状态序列 | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellAccept_any` / `runCellAccept_any_binary` / `runCellAccept_any_selfFalse` | 任意 DFA 的接受桥：`hstep` 版；二值输入去掉 `hstep`；`False` 自环版覆盖 `Unknown`；均需 `d.start = 0`（显式 `Dfa.run` 从 `d.start` 起步） | `recurrent.rs::run` |
+| WSPLogic | `Dfa.WF` / `Dfa.step3_lt_of_wf` | **状态闭合良构性**：起始状态界内 + 每个状态两个转移目标界内 ⇒ `step3` 仍界内；`delta` 越界默认自环 | `Dfa` |
+| WSPLogicCompile | `parityDfa_wf` / `mod3Dfa_wf` | 两个既有夹具确实满足 `Dfa.WF`（不是假设） | `compile.rs` |
+| WSPLogicCompile | `prefixDfa_wf` / `fromAccepts_wf` | `Dfa.WF` 的来源：`dfa.rs::from_accepts` 的前缀树模型（`pre`/`dead`/`false` 接受态）必良构；choice-free | `dfa.rs::from_accepts` |
+| WSPLogicCompile | `prefixDfa_delta_getD` / `prefixDfa_accept_getD` / `fromAccepts_accept` | **精确表读数**：单行转移 = 两个子前缀查询；`accept[prefixIndex pre w] = accepts w`；`idxOf_lt_length_of_mem` 是 choice-free 的命中下标界 | `dfa.rs::from_accepts` |
+| WSPLogicCompile | `fromAccepts_run_eq` / `fromAccepts_step_eq` / `fromAccepts_foldl_eq` | **整串 run 等价**：声明域 `allWords maxLen` 上 `(fromAccepts maxLen accepts).run w = accepts w`；`allWords_prefix_closed` 供给 fold 的前缀闭包；仍是模型级，不是 Rust `HashMap` 源码级 refinement | `dfa.rs::from_accepts` |
+| WSPLogicCompile | `fromAccepts_program_exists` | **L-C 存在性**：对任意接受谓词和任意声明域长度，存在良构显式 DFA 程序 `P`，在 `allWords maxLen` 上逐串等于谓词 | `dfa.rs::from_accepts` |
+| WSPLogicCellAny | `cell_LC_program_exists` | **L-C cell 侧**：任意良构 DFA、任意 `max_len`（含 `0`）、任意二值输入，存在同一个良构显式程序 `P = { d with start := 0 }`，使 `runCellAccept d w m = P.run (w.take m)` | `recurrent.rs::run` |
+| WSPLogicCellAny | `cell_LC_program_exists_selfFalse` / `cell_LC_program_exists_hstep` | **L-C 三值版**：`delta[q][0] = q` 或显式 `hstep` 下，同一存在命题覆盖任意三值输入（含 `Unknown`），仍覆盖全部 `max_len` | `recurrent.rs::run` |
+| WSPLogicCompile | `fromAccepts_run_outside_counterexample` | **负结果**：`maxLen=0`、`w=[True]` 在声明域外，`run` 落 `dead` 为 `false`，`acceptsAll` 为 `true`；域外等价不成立 | `dfa.rs::from_accepts` |
+| WSPLogicCellAny | `runCellAccept_any_binary_wf` ★ / `runCellAccept_any_selfFalse_wf` / `runCellAccept_any_wf` | 良构版接受桥：`Dfa.WF` 消掉 `hstart`/`hcl`；二值输入无需 `hstep`，三值自环 DFA 走 `hfalse`；另需 `d.start = 0` | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellAccept_any_binary_wf_normalized` / `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized` | **起点归一化桥**：任意良构 `d` 的 cell 接受 = `{ d with start := 0 }.run (w.take (n+1))`；不再要求原 `d.start = 0` | `recurrent.rs::run` |
+| WSPLogicCellAny | `runCellAccept_zero` / `runCellAccept_zero_eq_run` / `runCellAccept_zero_normalized` / `acceptingStartDfa_zero` | **0 步桥**：`runCellAccept d w 0` 读 `stateBits d.accept.length 0`；`Dfa.WF` + `d.start = 0` 时等于 `d.run (w.take 0)`；`runCellAccept_zero_normalized` 对任意状态数非空的 `d` 把目标换成 `{ d with start := 0 }.run` | `recurrent.rs::run` |
+| WSPLogicCell | `runCellAccept_start_irrel` | **起点无关性**：改变 `d.start` 不改变 `runCellAccept` 的读数；cell 侧只依赖状态数、接受表与 delta，与 Rust 忽略 `Dfa.start` 一致 | `recurrent.rs::run` |
+| WSPLogicCellRefine | `genericCellWeights` | 固定 4 状态 DFA 的 `compileCell` 权重逐位锚点：176 个整数，Rust `wsp_weights.rs` 断言同一串 | `compile.rs::compile_cell` |
+| WSPLogicCompileAny | `compile_layers_eq` / `compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act` | **通用 `compile` 层不变式**：任意良构 DFA、任意 `max_len`，init/AND/OR/out 四类层都精确保持 `compileLane`（状态 one-hot ++ 输入 ++ 常量） | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_steps_lane` / `compile_forward_eq` / `compile_run_eq` | **整网 L-C 主体**：走任意 `n ≤ max_len` 步后的 lane = DFA 前 `n` 步状态；整网输出 = `[d.run (w.take maxLen)]`；布尔读数相等 | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_LC_program_exists` | **L-C 存在形式**：任意良构 `d`、任意 `max_len`，存在良构显式程序 `P`，在 `allWords maxLen` 上 `compileRun d maxLen w = P.run w` | `compile.rs::compile` + `dfa.rs::from_accepts` |
+| WSPLogicCompileAny | `compile_steps_lane_read` / `compile_suffix_lane` / `compile_suffix_forward` | **L-D 三件套**：任意前缀 lane 可读；任意 `start ≤ max_len` 重置为任意 `q < k` 后，剩余层输出 = 显式 `runFrom q` 在剩余串上的判决（可干预、可承重） | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_ignores_suffix` | **负结果（长度边界）**：`max_len ≤ w.length` 时追加任意后缀不改变输出；`compile` 只读前 `max_len` 个符号，不是任意长度 DFA | `compile.rs::compile` |
+| WSPLogicCompileAny | `compile_zero_init_cols` | **负结果（模型/实现分界）**：Lean `max_len=0` 仍构造 0 列层；Rust `Layer::new` 拒绝零列，所以实现侧权重检查从 `max_len=1` 起 | `compile.rs::compile` |
+| WSPLogicCompileExtract | `readStart` / `readAccept` / `readTarget` / `readDfa` | **权重读回**：只读 init / OR / out 三层的偏置与第 0 行/第 `k` 行，恢复起点、接受集和 `k` 行转移表 | `compile.rs::compile` |
+| WSPLogicCompileExtract | `readDfa_compile` / `extractDfa_compile` / `extractDfa_compile_exact` | 读回 `compile d maxLen` = 源 `d` 的归一化版本：起点/接受集逐项相等，缺失 `delta` 补成 `step3 q 0/1`；若 `delta` 已给满 `k` 行则精确等于 `d` | `compile.rs::compile` |
+| WSPLogicCompileExtract | `readDfa_wf` / `readDfa_run_eq` / `extractDfa_wf` / `extractDfa_run_eq` | 读回结果良构；任意二值输入串上 `run` 与源 DFA 一致 | `compile.rs::compile` |
+
+WSP 三条的读法：`signOf_mul_pos` + `act_scale_indep` 合起来是规范自由度 1
+（scale 只在 f32 读数里起作用）；`forward_swap_units` 是自由度 2 的可执行版，
+它证明的是「两台权重逐位不同的网络可以是同一台函数」——所以 `merge` 得先消置换、
+`Oracle` 得按行为判等；`refXor/refMixed_*` 是语义模型与主库实现的对拍面，
+主库前向一改，`scripts/wsp_lean_align.py` 判红。
+
+WSPVerify 回答的是另一类问题：「`certify` 打出 `certified=true` 到底证明了什么」。
+`exact_allInputs` 说它等于**该宽度下所有输入**成立（不是抽样通过），
+`bounded_not_global` 说它**不等于**所有宽度成立——所以 `verify` 的结论必须带宽度。
+三条主定理的 `#print axioms` 都是 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.1 状态闭合：从假设到 DFA 良构性定理（2026-12-09）
+
+`Dfa.WF d` 的定义只有两条：`d.start < d.accept.length`，且每个
+`q < d.accept.length` 的两个 `delta` 目标都在界内。`delta` 的越界默认值是
+自环 `(q,q)`，所以“没有显式 delta”的状态本身不破坏良构性。
+`Dfa.step3_lt_of_wf` 直接给出任意 `Fin 3` 的 `step3` 仍落在状态数内；
+`parityDfa_wf` / `mod3Dfa_wf` 证明 benchmark 的两个既有夹具确实良构，
+不是把闭合当假设。`Dfa.WF` 的来源也接到了 `dfa.rs::from_accepts` 的 Lean 前缀树模型：
+`prefixDfa` 用 `pre`/`dead`/`pre.map accepts ++ [false]` 复刻构造，`prefixDfa_delta_bound`
+给出每个子前缀下标或 `dead` 的界，`fromAccepts_wf` 证明 `fromAccepts len accepts`
+必满足 `Dfa.WF`；`prefixIndex_lt_length_succ` 是自定义的 choice-free 下标界，
+`prefixIndex_eq_idxOf_of_mem` / `prefixIndex_eq_length_of_not_mem` 钉住
+“命中 = `idxOf`、缺失 = `dead`”的查询语义。这是**模型级**来源，不是 Rust 源码级 refinement。
+
+同一节还补了**表读数精确性**：`prefixDfa_delta_getD` 把 `q < pre.length` 的单行转移
+展开成 `pre[q]` 的两个子前缀查询；`prefixDfa_accept_getD` 证明 `w ∈ pre` 时
+`accept[prefixIndex pre w] = accepts w`；`fromAccepts_accept` 把它限制到声明域
+`allWords maxLen`。`idxOf_lt_length_of_mem` 用 choice-free 的
+`List.findIdx_lt_length_of_exists` 替换会带 `Classical.choice` 的
+`List.idxOf_lt_length_iff`。这些表读数现在接到整串 `run`：`fromAccepts_step_eq`
+证明一步后的状态就是 `p ++ [b]` 的前缀下标，`fromAccepts_foldl_eq` 把它沿后缀
+归纳，`fromAccepts_run_eq` 于是给出声明域上的
+`(fromAccepts maxLen accepts).run w = accepts w`（`w ∈ allWords maxLen`）。
+`allWords_prefix_closed` 是 fold 所需的前缀闭包；`idxOf_append_of_mem_left` 是
+choice-free 的 `idxOf` 追加引理，用来证明空串下标为 `0`。边界：仍只在声明域内、
+二值输入；不是 Rust `HashMap` 源码级 refinement，也不覆盖域外输入。
+域外还有负结果 `fromAccepts_run_outside_counterexample`：`maxLen=0`、`w=[True]`
+会落到 `dead`，`run` 为 `false` 而 `acceptsAll` 为 `true`。
+`fromAccepts_program_exists` 把上述逐点等式抬成 L-C 的存在形式：对任意接受谓词，
+存在一个良构显式 DFA 程序 `P`，在 `allWords maxLen` 上逐串等于谓词。
+
+轨迹结构补了两条 L-D 锚点：`stepVals_append` 与 `runCellSymbols_append` 把状态序列/
+cell 轨迹按前缀切开，后缀从前缀末状态 `lastStep` / `runCellLast` 继续；
+`runCellSymbols_intervene` 进一步给出**中间状态干预**：把 cell 状态重置为任意状态
+`q` 的 one-hot 后，前缀轨迹不变，后缀等于从 `q` 出发的显式 DFA 状态序列。因此中间
+状态不只是可读的，还是可承重的切点；但这仍是 `compileCell` 模型层，不是 Rust
+`recurrent::run` 的源码级 refinement。轨迹还核对了长度与编码：`runCellTrace_length`
+证明 `runCellTrace` 长度恰好是 `maxLen`，`runCellSymbols_length` / `stepVals_length` /
+`runCellVals_length` 证明符号级轨迹与状态序列长度都等于符号数；`stateBits_inj` 证明
+界内不同状态的 one-hot 不会相同，所以中间状态没有被编码合并。
+
+固定夹具的权重面也补了一条可复算锚点：`WSPLogicCellRefine.genericDfa` 是与 Rust
+`wsp_tests.rs` 同构的 4 状态手写 DFA；`cellWeights` 按 `rows, cols, 行主序权重, 偏置`
+平铺 `compileCell` 的两层，`genericCellWeights` 用 `decide` 证出 176 个整数与 Rust
+`compile_cell` 在同一夹具上的输出逐位相等；Rust 端 `wsp_weights.rs` 断言同一串。
+这把「同构造」升级成「固定夹具逐位相等」，但**仍不是任意 DFA/任意 `max_len` 的
+refinement 定理**；`Layer.s` 不入锚点，因为它不参与三值行为（`Layer.act_scale_indep`）。
+
+接受桥的当前口径：
+
+- `runCellAccept_any_binary_wf`：`Dfa.WF` + `d.start = 0` + 二值输入（每个 `t` 是
+  `False` 或 `True`）⇒ `runCellAccept d w (n+1) = d.run (w.take (n+1))`，
+  **不需要 `hstep`**；这是实际 DFA 输入域上最干净的 L-C 桥。
+- `runCellAccept_any_selfFalse_wf`：`Dfa.WF` + `d.start = 0` + 所有状态
+  `delta[q][0] = q` ⇒ 任意三值输入（含 `Unknown`）也满足同一等式；parity/mod3 是实例。
+- `runCellAccept_any_wf`：`Dfa.WF` + `d.start = 0` + 显式 `hstep`
+  （`d.step q t = d.step3 q (symbolValue t)`）⇒ 任意三值输入。
+- 三个桥都覆盖 `n+1` 步（至少 1 步；`n` 任意）；`runCellTrace` 已固定从状态 0
+  初始化，与 Rust `initial_state(k)` 一致；`d.start = 0` 是显式 `Dfa.run` 的起点条件。
+  0 步已单独补桥：`runCellAccept_zero` 读 `stateBits d.accept.length 0`，
+  `Dfa.WF` + `d.start = 0` 时 `runCellAccept_zero_eq_run` 给出
+  `runCellAccept d w 0 = d.run (w.take 0)`，`acceptingStartDfa_zero` 是具体实例；
+  `runCellAccept_zero_normalized` 另对任意状态数非空的 `d` 给出
+  `runCellAccept d w 0 = { d with start := 0 }.run (w.take 0)`。`runCellAccept_start_irrel`
+  另证 cell 侧接受完全不读 `d.start`，与 Rust 忽略 `Dfa.start` 一致。它们也都不是 Lean 模型 = Rust `compile_cell` 的 refinement。
+- 起点归一化：`runCellAccept_any_binary_wf_normalized` /
+  `runCellAccept_any_wf_normalized` / `runCellAccept_any_selfFalse_wf_normalized`
+  把目标改成 `{ d with start := 0 }.run (w.take (n+1))`，因此任意良构 `d` 都不再需要
+  原 `d.start = 0`；`Dfa.wf_setStart0` 保证改起点后仍良构。
+- L-C 存在形式：`cell_LC_program_exists` 对任意良构 `d` 给出一个统一的良构程序
+  `P = { d with start := 0 }`，使**所有** `max_len`（含 `0`）和所有二值 `w` 都满足
+  `runCellAccept d w m = P.run (w.take m)`；这把 0 步桥与 `n+1` 步归一化桥合并成一个
+  论文判据式的存在命题。
+- L-C 三值版：`cell_LC_program_exists_selfFalse` 在 `delta[q][0] = q` 下把同一存在命题
+  扩到任意三值输入（含 `Unknown`）；`cell_LC_program_exists_hstep` 用显式 `hstep`
+  覆盖更一般的三值情形。两者都不再要求二值 `w`，仍覆盖全部 `max_len`。
+
+仍未闭合的边界：`False` 分支非自环的 DFA 上，`Unknown` 会落到
+`delta[q][0]` 而不是 `step3` 的自环；`nonSelfFalseDfa_unknown_ne` 是单步反例，
+`nonSelfFalseDfa_unknown_run_ne` 把同一反例扩到任意 `n > 0` 个 `Unknown` 的整串
+（`nonSelfFalseDfa_unknown_run3_ne` 是 `n = 3` 的特例）。
+
+### 6.2 任意 DFA / 任意 `max_len` 的 `compile` L-C/L-D（2026-12-09）
+
+`WSPLogicCompileAny` 把 `WSPLogicCompile` 的固定夹具推广到**任意良构 DFA** 和
+**任意 `max_len`**。第一步是把 `compile` 的层表拆成可归纳形状：
+`compile_layers_eq` 证明层表就是 `init :: 每步 [AND, OR] ++ out`，于是“前 `n` 步”
+和“从第 `start` 步起”都能用 `forwardLayers_append` 切开。
+
+逐层不变式是 `compileLane d maxLen q w = stateBits q ++ encode3 w maxLen ++ 常量真`：
+`compileInit_act` 从 `encode3 w maxLen` 读出 `d.start` 的 one-hot；
+`compileAnd_act` 把状态 one-hot 与符号位做 AND，得到单点
+`stateBits` 维度里的 one-hot；`compileOr_act` 再按 `delta` 把它推进到下一状态；
+`compileOut_act` 只读最终状态并输出接受真值。四类层的点积和都拆成状态段/输入直通段/
+常量段三支，`compileInit_act` / `compileAnd_act` / `compileOr_act` / `compileOut_act`
+的 `#print axioms` 都是 `[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。
+
+整网结果是 `compile_forward_eq`：
+`Net.forward (compile d maxLen) (encode3 w maxLen) = [if d.run (w.take maxLen) then .True else .False]`，
+`compile_run_eq` 把它折成布尔读数 `compileRun d maxLen w = d.run (w.take maxLen)`
+（二值 `w`）。L-C 的存在形式由 `compile_LC_program_exists` 给出：`P` 取
+`fromAccepts maxLen (fun u => d.run u)`，用 `fromAccepts_wf` 保证良构、
+`fromAccepts_run_eq` 保证声明域逐串相等；因此对任意良构 `d`、任意 `max_len`
+（模型层），存在显式程序在 `allWords maxLen` 上与 `compile` 读数一致。注意 `compile`
+自身读的是 `w.take maxLen`，所以 L-C 的声明域正是 `allWords maxLen`。
+
+L-D 由三段组成。`compile_steps_lane_read` 证任意 `n ≤ max_len` 的前缀 lane 等于
+`compileLane d maxLen (d.stateOf (w.take n)) w`，即每个中间状态都可读。
+`compile_suffix_lane` 把“从第 `start` 步起”的剩余层拆出来；`compile_suffix_forward`
+进一步允许在 `start` 处把状态**重置为任意 `q < k`**，剩余层输出等于显式
+`runFrom q ((w.drop start).take (maxLen - start))` 的判决。这说明中间状态不只是可读，
+还是可干预、可承重的切点：前缀改变不影响后缀层的语义，后缀结果完全由重置状态和
+剩余串决定。
+
+边界负结果是 `compile_ignores_suffix`：当 `max_len ≤ w.length` 时，
+`compileRun d maxLen (w ++ extra) = compileRun d maxLen w`。也就是说 `compile`
+只读前 `max_len` 个符号，追加后缀不改变输出；它**不是**任意长度 DFA，
+`max_len` 之外的输入必须由外层显式处理。另一个边角是 `compile_zero_init_cols`：
+Lean 在 `max_len=0` 仍构造 0 列层，但 Rust `Layer::new` 拒绝零列，
+`compile.rs::compile` 对 `max_len=0` 返回 `Err`，所以 Rust 侧权重检查从
+`max_len=1` 起。这仍是 `compile` 模型层；Rust 侧另有
+`scripts/wsp_compile_refine.py` 的逐实例权重差分（全部 1/2 状态 DFA ×
+`max_len 1..=3` 有界穷举 + 固定种子 3..8 状态随机 DFA，550 个
+DFA×`max_len`、703818 个整数逐位一致），但它不是“任意 DFA 的源码级
+refinement 定理”；固定 4 状态 DFA 的 176 个整数锚点仍保留。`--corpus`
+可传入任意自备 DFA 语料做同一对拍。
+
+### 6.3 从 `compile` 权重读回 DFA（2026-12-09）
+
+`WSPLogicCompileExtract` 补的是 `compile` 的反方向。它不重新训练、不拟合，只按
+`compile` 自己写下的权重位置读数：`readStart` 在 init 层偏置前 `k` 行找唯一
+`.True`；`readAccept` 读 out 层第 0 行前 `k` 列；`readTarget` 在 OR 层前 `k` 行
+找第 `s = q*3+a` 列为 `.True` 的行号。`readDfa` 把三者拼成 `Dfa`，
+`extractDfa d maxLen` 是只给源 `d` 和 `maxLen` 的入口。
+
+主定理 `readDfa_compile` / `extractDfa_compile` 的结论不是 `= d`，而是
+`= { d with delta := normalizedDelta d }`：起点、接受集逐项相等，`delta` 的每个
+状态 `q` 取 `(d.step3 q 0, d.step3 q 1)`。这是 `Dfa.WF` 的口径决定的——
+`WF` 不要求 `delta.length = accept.length`，缺失项在原 `Dfa.step` 里本来就是
+自环 `(q,q)`，所以读回只能恢复到语义等价的归一化转移表。对每个显式给了
+`delta` 的 `d`，归一化版本与原表逐项相同；没有显式 `delta` 的状态则补自环。
+若 `d.delta.length = d.accept.length`（每行都显式给满），
+`extractDfa_compile_exact` 直接给 `extractDfa d maxLen = d`。
+
+`readDfa_wf` / `extractDfa_wf` 证明读回结果仍良构；`readDfa_run_eq` /
+`extractDfa_run_eq` 证明在任意二值输入串（`False`/`True`，不含 `Zero`）上
+`(extractDfa d maxLen).run w = d.run w`。`readDfa_run_eq` 不需要 `w.length ≤ maxLen`：
+读回的是 DFA 本身，不是展开网的前向；`compile` 自身仍只吃 `w.take maxLen`。
+
+边界要说清：第一，`k` 由 `d.accept.length` 传入，不由层表形状反推；当前没有
+`Net → Option Dfa` 的整网自动识别。第二，`maxLen=0` 时 `compile` 只有 init/out
+两层、没有 OR 层；`readDfa` 仍可在分解出的 `compileOr` 子层上构造，但
+`extractDfa d 0` 读的是分解函数而不是实际 `Net` 权重，不能当作 `maxLen=0` 的
+净读回；实际权重里没有可读的非自环转移。Rust `Layer::new` 也拒绝零列。第三，
+`extractDfa_*` 的 `#print axioms` 是 `[propext, Classical.choice, Quot.sound]`，
+不是 choice-free；`WSPLogicCompileAny` 的四类层不变式和 `compile_run_eq` 仍是
+`[propext, Quot.sound]`。第四，这是 Lean 模型层的读回定理，尚无对应的 Rust
+权重级读回差分锚点；`scripts/wsp_compile_refine.py` 仍只比对编译输出，不比对读回。
+
+WSPWire 把线格式接上：`decLayer_encLayer` 是单层载荷的往返（`rest` 原样返回，
+所以能往上层归纳），`decFile_encFile` 是容器层往返。真正钉住实现的是
+`encFile_xorFile`——那 49 个字节是 `to_wsp2(&xor_net)` **写出来的**，
+Lean 这边用 `encFile` 独立算一遍、`by decide` 逐字节核；`scripts/wsp_lean_align.py`
+每次 CI 都重跑这条比对（`cargo run -p trit-wspace --example lean_vectors -- --wsp2`），
+主库改布局或模型算错一个字节都会红。WSPWire 的定理 `#print axioms` 同样是
+`[propext, Quot.sound]`（`encFile_xorFile` 只用 `[propext]`）。
+
+### 6.4 逐点 edit DSL：把“改权重”变成可组合规则（2026-12-09）
+
+`WSPPatchDsl` 在既有事务层上定义一个四构造子的 edit DSL：
+
+```lean
+inductive Rule where
+  | nop
+  | write (i : Nat) (t : Trit)
+  | diffTo (target : State)
+  | seq (first second : Rule)
+```
+
+`Rule.apply` 是规则的直接语义，`Rule.patch` 是它编译出的 `Patch`；`seq` 的第二段
+作用在第一段的结果上。核心桥 `apply_eq_applyAux_patch` 证明两者逐坐标一致，
+所以规则可以直接走 `WSPPatchTx` 的事务入口 `Rule.run`（校验 / 应用 / 后置 / 回滚）。
+
+每条规则都有对应的语义结论：`apply_nop` 是恒等；`apply_write_same` 证明写到当前值
+时状态逐坐标不变（语义保持）；`apply_write_get?_ne` 给出 frame——除目标坐标外，
+其余坐标都保持原值（可预测的局部变化）；`apply_diffTo` 在等长时恰好到达 `target`
+（不是“看起来像”的补丁）；`apply_seq` 是组合语义。事务侧另有
+`Rule.run_applied_final` / `Rule.run_after_ok` / `Rule.run_final_cases`：成功时
+最终状态就是 `Rule.apply` 的结果，失败或回滚时只可能是原状态，不会留下半改状态。
+实现侧锚点 `xorBreakRule_patch` / `xorBreakRule_apply` / `xorRestoreRule_apply`
+把规则编译出的补丁与既有 `breakPatch` / `xorState` 逐项对齐。
+
+边界：当前 DSL 只覆盖逐点 `SetTrit` 语义；Rust `edit.rs` 的 `SetBias` /
+`SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 没有进模型。
+它是 Lean 规则层，不是 Rust 侧 DSL 解析器；`apply_diffTo` 走 `WSPDiff`
+的 `diff_spec`，因此 `#print axioms` 是 `[propext, Classical.choice, Quot.sound]`
+（`apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` 只有
+`[propext]`）。`Rule.diffTo` 的精确到达需要源与目标等长；不等长时 `diff`
+只按公共前缀生成补丁，不主张到达。
+
+### 6.5 结构级 gauge DSL：换位 / scale 规则与组合（2026-12-09）
+
+`WSPGaugeRow` 先把底层原语从“每层前两个单元”推广到任意第 `i` / `i+1` 个单元：
+`swapTwoAt i l = take i l ++ swapTwo (drop i l)`。`preAct_swapTwoAt` 证明同一个
+位置换位同时作用于权重行与输入时 pre-activation 不变；`Layer.act_swapRowsAtAdj`
+/ `Layer.act_swapColsAtAdj` 给出单层的行交换与列交换；`forward_swap_units_row_at`
+把它们接到任意前缀 / 后缀的两层网络，结论仍是任意输入上的输出逐位不变。
+
+`WSPGaugeDsl` 在这个结构层上定义规则：
+
+```lean
+inductive GaugeRule where
+  | nop
+  | swapAdjacent (layer : Nat)
+  | swapAdjacentRow (layer row : Nat)
+  | setScale (layer row : Nat) (value : Rat)
+  | seq (first second : GaugeRule)
+```
+
+`swapAdjacent` 是第 `k` 层前两个单元；`swapAdjacentRow` 是第 `k` 层第 `row` /
+`row+1` 个单元；`setScale` 只改第 `k` 层第 `row` 个 scale。`swapAdjacentAt_prefix`
+/ `swapAdjacentRowAt_prefix` 证明换位只动目标两层；`forwardLayers_setScaleAt`
+证明 scale 不出现在 `Layer.act` 里，所以 `setScale` 前向恒等。
+
+组合律也已补齐：`swapTwoAt_swapTwoAt` 证明任意位置的换位是对合；
+`Layer.swapRowsAtAdj_involutive` / `Layer.swapColsAtAdj_involutive` 给出单层的
+行、列对合；`swapAdjacentRowAt_prefix_involutive` 把它抬到「前缀 + 目标两层 +
+后缀」的层表。规则级对应 `GaugeRule.apply_swap_swap_row`：任意第 `row` 个位置
+连换两次，网络逐位回到原网。`setScaleAt_setScaleAt` /
+`apply_setScale_setScale` 证明同一层同一行连续改 scale 时**后写覆盖先写**；
+`apply_seq_assoc` 是 `seq` 的结合律。也就是说，换位是 involution，`setScale`
+是 last-write-wins，`seq` 是函数复合的结合——三条规则在语义上都能组合。
+
+主定理 `GaugeRule.forward_eq`：在 `Safe` 前提下，规则执行后**任意输入**上的
+前向输出逐位不变。对换位规则，`Safe` 要求层表能拆成 `pre ++ L0 :: L1 :: post`、
+`pre.length = k`、`L0` 的行/偏置等长、目标列在两个位置上都有定义、`L1` 的每行
+长度等于 `L0` 在前缀输出上的实际长度；对 `setScale`，`Safe` 要求 `0 < value`。
+组合性由 `apply_seq` 和 `forward_eq` 的 `seq` 分支给出；
+`GaugeRule.apply_swap_swap` 证明同一层前两个单元连换两次逐位回到原网，
+`xorSwap_apply` / `xorSetScale_apply` 是 `xorNet` 上的具体展开锚点。
+
+边界：`swapAdjacentRow` 只支持相邻的 `i` / `i+1` 对，不是任意 `i` / `j` 对；
+`setScale` 的 `Safe` 只要求正数，`Rat` 的有限性自动成立，但 Rust `f32` 还会拒绝
+`inf`/`NaN`，所以不是逐位相同的 guard；`Safe` 是 Lean 命题，不是 Rust 侧可执行
+检查。`NegateRow` 的前向不变与两次取反回原网都已证；`SetBias` / `SetTile`
+还没有结构级规则，Rust 侧 DSL 也不解析这两种。本模块关键定理 `#print axioms`
+是 `[propext, Quot.sound]`，无 `Classical.choice`；`swapTwoAt_swapTwoAt` 与
+`setScaleAt_setScaleAt` 只用到 `[propext]`。
+
+### 6.5.1 规范键的前缀序：`WSPCanonicalKey`（2026-12-10）
+
+Rust `gauge::canonicalize` 的搜索按层构造规范键：整键是各层键的拼接，已完成层就是
+前缀。它在每个节点只保留“达到本层最小层键”的候选，依据是一条序论证：层键严格更大
+的候选不可能成为全局最小元。`WSPCanonicalKey` 把这条论证抬成定理：
+
+```lean
+inductive KeyLt : List Int → List Int → Prop
+  | head : a < b → KeyLt (a :: as) (b :: bs)
+  | tail : KeyLt as bs → KeyLt (a :: as) (a :: bs)
+  | nil : KeyLt [] (b :: bs)
+```
+
+`KeyLt` 与 Rust `Vec<i64>::cmp` 同序。`KeyLt.append_of_length_eq` 是核心：
+`KeyLt a b` 且 `a.length = b.length` ⇒ 对任意 `x y` 有 `KeyLt (a ++ x) (b ++ y)`，
+按 `KeyLt` 的推导归纳；`head` 分支直接复用首元素比较，`tail` 分支对尾部用归纳
+假设（尾部等长由前提经 `Nat.add_right_cancel` 得到），`nil` 分支与等长前提矛盾。
+`KeyLt.append_same_left` 是配套的另一半：`KeyLt (k ++ x) (k ++ y) ↔ KeyLt x y`，
+即层键相等时先后完全由后缀决定——所以并列候选不能只留一条。
+`KeyLt.append_same_right` 补上尾部相同的情形：等长键拼上同一个后缀不改变序
+（`KeyLt a b ↔ KeyLt (a ++ s) (b ++ s)`）。这正是“`normalize` 后同一层所有候选的
+`scale` 全是 1.0、`bias_f32` 为空、`resid` 为假，所以层键尾部逐位相同、比较完全由
+三值权重 + 三值偏置前缀决定”的依据；Rust 锚点
+`layer_key_tail_is_constant_for_normalized_networks` 核对这个前提。等长前提同样不能
+去掉：`[0] < [0, 5]`，但拼上 `[9]` 后 `[0, 9] > [0, 5, 9]`。
+`equal_length_is_necessary` 给反例说明这个前提不能去掉：`[0] < [0, -1]`，但
+`[0, 5]` 与 `[0, -1]` 相比反而更大。`layerKey` 是与 Rust `layer_key` 同序的骨架
+（`rows`、`cols`、行主序权重、偏置），`layerKey_length` 给出它的长度式，
+`layerKey_length_eq` 把“同形状等长”写成前提。这个前提不再是外部假设：
+`KeyLengthShape` 把它收成谓词（行长之和 + 偏置长度），
+`Layer.swapRowsAdj_keyShape` / `Layer.swapRowsAtAdj_keyShape` /
+`Layer.negateRowAt_keyShape` / `Layer.negateColAt_keyShape` 证明换位与取反都保住它，
+`KeyLengthShape.trans` 让它沿有限步复合传递，`layer_filter_excludes_swapRowsAtAdj`
+就是从模型内部拿到等长前提的版本。最后 `layer_filter_excludes_candidate` 把结论
+接到过滤这一步。
+
+同一论证还下推到首行：Rust 在枚举每个候选之前先用“首行行号 × 符号位”（`rows × 2`
+个组合）的行键做一次查表预筛，丢掉首行严格更大的候选。`layerKey_row_decomp` 把层键
+拆成 `rows :: cols :: 首行 ++ 其余`，`first_row_filter_excludes_candidate` 说明同一层内
+形状相同、首行行键严格更大时整条层键也严格更大——依据仍是 `append_of_length_eq`，
+只是把等长前提用在首行（`row.length = cols` 这一条 Rust `Layer` 不变量显式作为假设）。
+
+层内下界（`min_layer_key` + `layer_lower_bound > best_layer` 的 `stats.bounded` 剪枝）
+也接上了：`IsLayerLowerBound S lb` 只要求“没有候选键严格小于 `lb`”，
+`layer_lower_bound_excludes_candidate` 用 `KeyLt.trichotomy` 三分证明
+`KeyLt best lb` 时本层每个候选都严格大于 `best`；`layer_lower_bound_excludes_full_key`
+再把结论拼上等长前缀与任意后缀——剪掉整棵子树不可能丢掉更小的整键。
+`exists_layer_lower_bound` 说明 `min_layer_key` 枚举出的 argmin 确实满足这个前提，
+所以剪枝的输入是模型内可构造的，不是外部假设。可执行锚点
+`layer_lower_bound_is_the_true_minimum_and_prunes_nothing_smaller` 独立重算候选层键，
+断言 `min_layer_key` 等于真实最小值、且末位减一的 `best` 严格小于每个候选。
+
+再往上一步是整条 DFS 链：`KeyLt.asymm`（严格序不可逆）与 `KeyLt.trichotomy`
+（等长时更小 / 相等 / 更大三分）之后，`SearchOk` 把搜索描述成一串“本层候选等长、
+`c` 是本层 argmin、`a` 是任意替代”的层，`levelwise_argmin_not_beaten` 沿层数归纳
+证明：只要每层都取到该层最小层键，`concatKeys` 拼出的整键就不会被任何“每层各选
+一个候选”的组合严格击败。归纳的三条岔路正好对应单步引理：首层更小违背 argmin、
+首层相等交给 `append_same_left` 转成后缀比较、首层更大由 `append_of_length_eq` 得到
+整键更大再与假设冲突。
+
+但 `SearchOk` 只固定了一条替代链。`ChoicesOf` 把“任意一条完整路径（每层各选一个
+候选）”单独定义，`LayerwiseArgmin` 定义逐层 argmin，`LayerwiseArgmin.toSearchOk`
+说明后者是前者的特例。`layerwise_argmin_is_global_min` 对**任意** `ChoicesOf` 路径
+证明 `¬ KeyLt (concatKeys alt) (concatKeys chosen)`——这才是“搜索返回全局最小元”的
+完整抽象表述，归纳仍是首层更小 / 相等 / 更大三条岔路。
+
+`LayerwiseArgmin` 的前提也不再是凭空假设：`exists_argmin` 证非空、等长的候选键表
+里必存在一个不被任何键严格击败的元素（`KeyLt.trans` 用来把“更小”串起来），
+`searchOk_singleton` 把它接成单层 `SearchOk` 实例；`exists_layerwise_argmin` 沿层数
+递归，每层用一次 `exists_argmin`，构造出任意深度的整条链；`exists_global_minimum`
+再把存在性与全局最小性合成一条定理：**任意非空、等长的层栈都有一个逐层 argmin，
+且不被任何完整路径严格击败**。公理面 `[propext, Quot.sound]`，无
+`Classical.choice`、无 `sorry`。
+
+边界：抽象搜索层已经证到“逐层 argmin = 全局最小”，但这不是 Rust `canonicalize`
+的端到端 refinement 定理。Rust `layer_key` 还拼 `scale` 的 f32 位模式、`bias_f32`
+位模式与 `resid`，Lean 模型不含 f32（它们同样是每层定长尾部，不参与这条论证）；
+置换这一半由 §6.5.2 覆盖，候选编号与 `(置换, 掩码)` 的对应由 §6.5.4 的
+`signedCandidate_bijective` 覆盖；首行预筛、层内下界、兄弟去重分别由
+`first_row_filter_excludes_candidate` / `layer_lower_bound_excludes_candidate` /
+`dedupBySub_lower_bound` 覆盖；预算的契约由下一节的 `WSPBudget` / `WSPBudgetPair`
+覆盖——预算只决定报错还是返回，任何成功返回都仍是同一个精确最小元。仍未建模的是
+Rust `search` 的具体状态转移、`layer_choices` 的候选数到节点代价的映射，以及
+`choices_at_min_layer_key` 的首行预筛实现——这些由 Rust 侧锚点测试盯着。
+
+兄弟去重（`search` 里的 `deduped`）现在也有模型：`dedupBySub sub l` 按“子树键”
+`sub` 的首次出现保留一个代表；`mem_dedupBySub` 证去重结果是原表的子表，
+`exists_mem_dedupBySub_of_mem` 证每个兄弟在去重表里都能找到同键代表，
+`mem_flatMap_dedupBySub` 于是给出两张表的可达键集合相等，
+`dedupBySub_lower_bound` / `dedupBySub_lower_bound_of_full` 两个方向说明任何下界、
+因而最小元都不变。前提只有一条：`sub` 是状态的函数——同一状态给出同一子树键，
+这正是 Rust 用 `net_key` 去重的用法。公理面 `[propext, Quot.sound]`，无
+`Classical.choice`、无 `sorry`。
+
+### 6.5.3 预算只决定报错还是返回：`WSPBudget` / `WSPBudgetPair`（2026-12-10）
+
+`canonicalize` 的两条运行预算不是数学命题，而是行为契约：不够就报错，够就返回与
+无界搜索完全相同的结果。`WSPBudget` 先建模**节点预算**：一棵抽象树 + 显式栈 DFS，
+每访问一个节点消耗一格 `fuel`，耗尽返回 `none`。
+
+```lean
+inductive SearchTree where
+  | leaf (key : List Int)
+  | node (children : List SearchTree)
+
+def walk : Nat → List SearchTree → Option (List (List Int))  -- 逐节点扣燃料
+```
+
+`walk_keys`：任何成功返回的键表恰好是栈上全部叶子键——预算多少都不改变内容。
+`walk_short_fails`：燃料不足一定 `none`，不存在“悄悄返回一半”的路径。
+`walk_mono`：多给的燃料不改变返回值。`walk_complete`：燃料够就一定成功（按
+`stackWork` 强归纳，节点分支把 `cs ++ rest` 的总工作量算成 `sum + rest`）。
+主定理 `walk_contract` 把三条拧成一个双向命题：
+
+```lean
+walk fuel [t] = some ks ↔ ks = t.keys ∧ t.visitCount ≤ fuel
+```
+
+`WSPBudgetPair` 再把**扫描预算**并进来：内部节点带本层候选数当扫描代价，叶子代价
+为零，`walk nodes scans stack` 同时扣两条预算，任一不足返回 `none`：
+
+```lean
+inductive CostTree where
+  | leaf (key : List Int)
+  | node (scan : Nat) (children : List CostTree)
+
+def walk : Nat → Nat → List CostTree → Option (List (List Int))
+```
+
+`walk_keys` / `walk_mono` 与单预算版同形；`walk_bounds` 给出“成功 ⇒ 节点数与扫描量
+都不超”的两条证书（正是 Rust 在 `canonicalize_impl` 里检查的那两条）；
+`walk_short_fails` 是它的逆否：任一预算不足只能报错；`walk_complete` 证两条都够时
+一定成功。主定理 `walk_contract`：
+
+```lean
+walk nodes scans [t] = some ks ↔
+  ks = t.keys ∧ t.visitCount ≤ nodes ∧ t.scanWork ≤ scans
+```
+
+即“成功 ⇔ 两条预算都够，且答案恰为全部叶子键”。两个文件的公理面都是
+`[propext, Quot.sound]`，无 `Classical.choice`、无 `sorry`。
+
+Rust 侧的行为锚点是 `bounded_success_returns_the_unbounded_result`：对四种形状 ×
+三个种子，先无界搜索拿到 `nodes` / `scanned`，再用这两个实测值当预算——必须成功、
+规范网逐位相同、两条计数相同；任一预算少一格必须报错，不能返回另一个网。
+
+边界：`WSPBudgetPair` 的扫描代价是每个抽象节点自带的常数，模型没有把“某个具体
+`Net` 的某层候选数”对应到节点代价——那是 Rust 侧的构造（`layer_choices`），由上面的
+锚点测试盯着。模型也没有覆盖“报错文案与 `stats` 计数”——那几条由 Rust 测试
+`node_budget_rejects_instead_of_falling_back` /
+`scan_budget_rejects_instead_of_falling_back` /
+`single_layer_budget_rejects_nine_rows_before_searching` 覆盖。
+
+### 6.5.2 任意行置换 = 相邻换位 + 轨道计数：`WSPGaugePerm`（2026-12-10）
+
+`canonicalize` 的候选枚举里有隐含前提：Rust 用 `swap-adjacent-row` 规则序列
+（`signed_permutation_rules`）复现任意行置换与符号模式，所以“相邻换位能生成整个
+置换群”必须成立。`WSPGaugePerm` 把它抬成定理：
+
+```lean
+def applySwaps (idxs : List Nat) (l : List α) : List α :=
+  idxs.foldl (fun acc i => swapTwoAt i acc) l
+
+theorem perm_reachable_by_adjacent_swaps {l l' : List α} (h : List.Perm l l') :
+    ∃ idxs : List Nat, applySwaps idxs l = l'
+```
+
+证明按 `List.Perm` 的四个构造子归纳：`nil` 取空下标表；`cons` 保持表头、把尾部下标
+整体右移一位（`applySwaps_succ_cons`，底层就是 `swapTwoAt_succ_cons`）；`swap` 取
+`[0]`；`trans` 把两段下标表拼接（`applySwaps_append`，底层是 `List.foldl_append`）。
+
+同一文件还有枚举的计数模型，把“轨道多大”抬成定理：
+
+```lean
+def inserts (a : α) : List α → List (List α)          -- 把 a 插到每个位置
+def permsOf : List α → List (List α)                  -- 插入法枚举排列
+def allMasks : Nat → List (List Bool)                 -- 按长度枚举符号模式
+def signedOrbit (xs : List α) : List (List α × List Bool) :=
+  (permsOf xs).flatMap (fun p => (allMasks xs.length).map (fun s => (p, s)))
+
+theorem signedOrbit_len (xs : List α) :
+    (signedOrbit xs).length = fact xs.length * 2 ^ xs.length
+```
+
+`flatMap_len_eq` 是计数主干（定长 `flatMap` 的长度 = 外层长度 × 块长），
+`inserts_len` 证每个位置插一次恰好 +1，`permsOf_len` 归纳出 `n!`（`fact` 是自带
+阶乘，core 没有 `Nat.factorial`），`allMasks_len` 归纳出 `2^n`，`signedOrbit_len`
+合成 `n! · 2^n`——与 Rust `signed_permutation_count` 同一公式。可靠性两条：
+`perm_of_mem_permsOf` 证枚举出的每个列表都是原表的 `List.Perm`（`inserts` 那一步
+要把 `x :: q ~ x :: a :: xs` 用 `List.Perm.swap` 转成 `~ a :: x :: xs`），
+`mem_allMasks` 证 `allMasks n` 的成员恰是长度为 `n` 的符号模式，`signedOrbit_sound`
+把两条合成“`signedOrbit` 的每个元素都是真候选”。
+
+反方向（不遗漏）是 §5：`perm_mem_permsOf` 对 `l` 归纳，`a :: l` 的任一排列
+`p ~ a :: l` 删掉首个 `a`（`eraseFirst`）后仍是 `l` 的排列，按归纳假设落进
+`permsOf l`，再把 `a` 插回原位即得 `p ∈ permsOf (a :: l)`。两块拼图：
+
+```lean
+theorem eraseFirst_perm {p q : List α} (h : List.Perm p q) :
+    List.Perm (eraseFirst a p) (eraseFirst a q)
+
+theorem eraseFirst_mem_inserts {p : List α} (h : a ∈ p) :
+    p ∈ inserts a (eraseFirst a p)
+```
+
+前者按 `List.Perm` 四个构造子归纳（`swap` 分支按 `x`、`y` 是否等于 `a` 四分，
+两个都等于 `a` 时两侧都退化成 `a :: l`，只有一个等于 `a` 时退化成 `y :: l`）；
+后者对 `p` 归纳，非表头命中时把 `a ∈ x :: xs` 拆成 `a ∈ xs`，交给归纳假设再
+`map (x :: ·)`。于是 `mem_permsOf : p ∈ permsOf l ↔ List.Perm p l` 双向成立，
+`mem_signedOrbit` 得到成员刻画“原表的排列 ∧ 长度正确的符号模式”。
+
+边界：`eraseFirst` 需要 `[DecidableEq α]`，这是本文件唯一用到可判定相等的地方。
+`permsOf` 的无重复现在也证了（§6）：`inserts_nodup` 说明往不含 `a` 的无重复表里
+插 `a`、各位置的结果互不相同（首元素用 `List.Pairwise.cons` 判，块内用
+`List.Pairwise.map`）；`eraseFirst_inserts` 说明插进去再抹掉首个 `a` 回到原表，
+于是不同源排列的插入块两两不相交，`permsOf_nodup` 由 `nodup_flatMap_of_disjoint`
+拼出。`allMasks_nodup` 对长度归纳：同一 `s` 的两个模式尾相同，不同 `s` 的块必不
+相交；`signedOrbit_nodup` 用“首分量就是源排列”判块间不交、块内用 `(p, ·)` 单射。
+所以 `n! · 2^n` 是精确计数而不是上限（`signedOrbit_exact` 同时给出长度与
+`Nodup`），Rust 侧另有两个可执行复核：`signed_permutation_enumeration_is_a_bijection`
+在 `rows ≤ 6` 上物化集合查重，`signed_permutation_enumeration_is_a_bijection_at_production_sizes`
+在 7、8 行上用 factoradic 编号 + 位图查重（不物化 10M 个候选），并抽样核对
+`signed_permutation_at(index)` 落在编号 `index` 的槽位上。
+
+符号位不在这里——`negate-row` 逐行取反本来就能给出任意符号模式，不需要定理。候选编号
+（factoradic 排名 / odometer 游标）与 `List.Perm × Bool^n` 之间的对应由 §6.5.4 的
+`WSPGaugeIndex` 补上：编号只决定遍历顺序，不决定集合内容；`layer_key` 的 f32 尾部
+同样不在模型内。
+
+### 6.5.4 候选编号 ↔ 置换：`WSPGaugeIndex`（2026-12-11）
+
+Rust `signed_permutation_at` 把候选编号拆成两段：`rank = index / 2^n` 交给
+`permutation_at` 做 factoradic 反排名，`mask = index % 2^n` 当符号位。§6.5.2 只证了
+候选表的集合层面（`n! · 2^n` 个两两不同的元素），没有证“编号 → 置换”这条函数路径。
+`WSPGaugeIndex` 把 `permutation_at` 抬成 `unrank`：
+
+```lean
+def removeAt : List Nat → Nat → List Nat
+def unrank (l : List Nat) (r : Nat) : List Nat :=
+  if l.length = 0 then []
+  else
+    let b := fact (l.length - 1)
+    let q := r / b
+    if q < l.length then l[q] :: unrank (removeAt l q) (r % b) else []
+
+theorem unrank_perm {l} (hl : l.Nodup) (hr : r < fact l.length) :
+    (unrank l r).Perm l
+theorem unrank_inj {l} (hl : l.Nodup) (hr₁ : r₁ < fact l.length)
+    (hr₂ : r₂ < fact l.length) (h : unrank l r₁ = unrank l r₂) : r₁ = r₂
+```
+
+`removeAt` 的长度行为是递归终止与单射证明的支点：`removeAt_length_of_lt` 证
+`q < l.length` 时长度恰好减一，`removeAt_nodup` 证删元素保无重复，
+`perm_cons_removeAt` 证“取出的元素 :: 剩余表”仍是原表的排列（`succ` 分支要把
+取出的元素与表头 `x` 交换，再对尾部用归纳假设）。`unrank_cons` 是 `unrank` 在
+`x :: xs` 上的展开方程，把 `if` 的守卫化成 `r / fact xs.length < xs.length + 1`。
+
+`unrank_perm` 与 `unrank_inj` 都对表长归纳，但归纳假设都**显式量化整张表**
+（`∀ l, l.length = n → l.Nodup → ...`），否则 `removeAt` 后的表长在 `succ` 分支
+对不上。单射的 `succ` 分支先由 `List.Nodup.getElem_inj` 从“首位相同”得到
+`r₁ / b = r₂ / b`，再把尾部等式交给归纳假设得到 `r₁ % b = r₂ % b`，最后用
+`Nat.div_add_mod` 拼回 `r₁ = r₂`。`permAt n rank := unrank (List.range n) rank`
+把定义域固定成 `range n`；`maskBits n mask := (List.range n).map (fun i =>
+(mask / 2 ^ i) % 2 == 1)` 给出长度 `n` 的符号模式，`maskBits_getElem?` 证第 `i`
+位就是 Rust 的 `(mask >> i) & 1`（写成除 2 的幂）；`permAt_mem_signedOrbit` 用
+`mem_signedOrbit` 的“排列 ∧ 长度”判据把 `(permAt n rank, maskBits n mask)` 落回
+`signedOrbit`。
+
+**掩码编号与 `allMasks` 逐位对齐。** `maskBits` 是低位在表头（`i` 从 0 起），
+`allMasks` 的递归构造也是把新位放在表头、`false` 在 `true` 前。先证头分解
+`maskBits_succ : maskBits (n+1) mask = (mask % 2 == 1) :: maskBits n (mask / 2)`，
+再用辅助等式 `range_two_mul_flatMap : (range n).flatMap (fun q => [2q, 2q+1]) =
+range (2n)` 把 `allMasks` 的双重展开对齐到数值枚举：
+
+```lean
+theorem allMasks_eq_map_maskBits (n) :
+    allMasks n = (List.range (2 ^ n)).map (maskBits n)
+```
+
+由此 `maskBits_image_nodup` 直接由 `allMasks_nodup` 得到；`maskBits_inj` 用
+`List.Nodup.getElem_inj` 把“位模式相同”压回“编号相同”；反方向
+`maskBits_surjective` 走 `mem_allMasks` 的“长度 = n”判据，从 `mem_map` 取出编号。
+这一组四条的公理面都是 `[propext, Quot.sound]`。
+
+**Rust 的 `signedCandidate` 索引模型。** 把 `signed_permutation_at` 写成
+
+```lean
+def signedCandidate (n index : Nat) : List Nat × List Bool :=
+  (permAt n (index / 2 ^ n), maskBits n (index % 2 ^ n))
+```
+
+`Nat.div_add_mod` 给出两段拼接：`signedCandidate_mem_signedOrbit` 用
+`div_lt_of_lt_mul` 把 `index < n! · 2^n` 拆成 `rank < n!` 与 `mask < 2^n`；
+`signedCandidate_inj` 分别用 `permAt_inj`、`maskBits_inj` 得到两段相等，再由
+`Nat.div_add_mod` 拼回 `index`；`signedCandidate_surjective` 用
+`permAt_surjective` + `maskBits_surjective` 构造 `index = r · 2^n + m`，并用
+`Nat.mul_add_div` / `Nat.mul_add_mod` 证两段正好还原。三条合起来即
+
+```lean
+theorem signedCandidate_bijective (n) :
+    (∀ index, index < fact n * 2 ^ n →
+      signedCandidate n index ∈ signedOrbit (List.range n)) ∧
+    (∀ i j, i < fact n * 2 ^ n → j < fact n * 2 ^ n →
+      signedCandidate n i = signedCandidate n j → i = j) ∧
+    (∀ x, x ∈ signedOrbit (List.range n) →
+      ∃ index, index < fact n * 2 ^ n ∧ signedCandidate n index = x)
+```
+
+也就是说 `0 .. n!·2^n-1` 与 `signedOrbit (range n)` 一一对应，编号高位就是置换
+编号、低位就是符号掩码，和 Rust 的 `rank = index / 2^n`、`mask = index % 2^n`
+完全同构。
+
+两个 core 引理在这里带 `Classical.choice`，已换成局部 choice-free 版本：
+`Nat.div_lt_of_lt_mul`（改用 `Nat.div_mul_le_self` + `Nat.mul_le_mul_right` 反证）
+与 `List.nodup_range`（改用 `List.range_succ` + `List.nodup_append` 归纳，局部名
+`range_nodup`）。另一个隐蔽来源是 `cases l` 的 `nil` 分支里 `simp at hlen`：
+它用矛盾关闭目标时会引入 choice，改成 `exact Nat.noConfusion hlen` 即可。最终
+`unrank_perm` / `unrank_inj` / `permAt_mem_signedOrbit` 的公理面都是
+`[propext, Quot.sound]`。
+
+**编号顺序已经补成精确的字典序枚举。** 先证严格递增：`unrank_zero` 给编号 0
+返回原表；`removeAt_pairwise_lt` 证删元素保严格递增；`lex_cons_of_eq` 把首元素
+相等的 `List.Lex` 抬到 `a :: ·`；对表长归纳得到 `unrank_lex_strict`，再在
+`range n` 上用 `range_pairwise_lt` 实例化成
+
+```lean
+theorem permAt_lex_strict {n r r'} (hr : r < r') (hr' : r' < fact n) :
+    List.Lex (· < ·) (permAt n r) (permAt n r')
+```
+
+再证覆盖：`permAt_image_nodup` 由 `permAt_inj` 得编号像无重复，
+`permAt_image_subset_permsOf` 由 `permAt_perm` 得像落在 `permsOf (range n)` 里；
+`permAt_mem_image_of_mem_permsOf` 用计数反证——若某个排列缺失，像就落在
+`permsOf` 删掉它的子表里，而像无重复、两边长度都是 `n!`，删一个后只剩
+`n!-1`，与 `List.Nodup.length_le_of_subset` 矛盾。由此
+
+```lean
+theorem permAt_surjective {n} {p} (hp : p.Perm (List.range n)) :
+    ∃ r, r < fact n ∧ permAt n r = p
+theorem permAt_enumerates_lex (n) :
+    (∀ p, p.Perm (List.range n) → ∃ r, r < fact n ∧ permAt n r = p) ∧
+    (∀ r r', r < r' → r' < fact n →
+      List.Lex (· < ·) (permAt n r) (permAt n r'))
+```
+
+严格递增 + 覆盖合起来就是“`permAt n r` 恰好是全部排列按字典序的第 `r` 个（0 起）”。
+`permsOf` 的插入法顺序不再是对齐障碍：这里只借它做集合计数，顺序完全由
+`permAt_lex_strict` 给出。
+
+满射的计数证明走 core `List.erase` 长度定理，公理面因此带 `Classical.choice`；
+它只证明“存在某个编号”，`unrank` / `permAt` / `maskBits` 的可执行路径仍是
+`[propext, Quot.sound]`。`signedCandidate_surjective` / `signedCandidate_bijective`
+因为调用 `permAt_surjective` 也带 `Classical.choice`，同样只用于覆盖性存在证明；
+`signedCandidate_mem_signedOrbit` / `signedCandidate_inj` 不带。`layer_key` 的 f32
+尾部同样不在模型内。
+
+Rust 侧有七个差分锚点：
+`factoradic_unrank_matches_lean_model_at_small_sizes` 的期望值由 Lean `#eval permAt`
+生成（3、4 行全部编号 + 5 行抽样共 37 个），逐位断言 `permutation_at` 命中；
+`factoradic_unrank_is_strictly_lexicographic` 在 `0..=8` 行穷举**全部**编号，
+断言 `permutation_at` 严格递增，且 `next_permutation` 正好从第 `r` 个走到第
+`r+1` 个；`factoradic_rank_round_trips_at_small_sizes` 在 `0..=8` 行全编号上断言
+`permutation_rank(permutation_at(rows, rank)) == rank`，是 `permAt_surjective` /
+`permAt_inj` 的逆函数锚点；
+`mask_bits_enumerates_all_masks_recursively` 在 `0..=12` 行用独立递归构造
+（低位在表头、`false` 在 `true` 前）复算 `allMasks`，逐位断言
+`signed_permutation_at(rows, mask).1` 的符号表命中，对应
+`allMasks_eq_map_maskBits`；`signed_candidate_index_round_trips_at_small_sizes`
+在 `0..=6` 行全编号上由 `permutation_rank` 与掩码重建
+`rank · 2^n + mask == index`，对应 `signedCandidate_bijective`；
+`signed_permutation_cursor_matches_index_at_seven_rows` 在 `0..=7` 行边枚举边
+逐位比对生产游标 `for_each_signed_permutation` 与 `signed_permutation_at`，不物化
+7 行 `645_120` 个候选，对应“过滤记编号、展开按编号复原”的顺序前提。8 行 40320
+个置换全查，不是抽样；`candidate_layer_gather_matches_production_transform` 在
+3/4/5 行层上按 `perm` / `signs` 独立物化候选层（输出第 `r` 行取源第 `perm[r]`
+行、再按 `signs[r]` 取反），与生产 `signed_permutation_layer` 的逐步 swap +
+negate 逐位对拍，对应 `WSPGaugeCandidate.signedLayer` / `candidateLayer`。
+
+### 6.5.5 候选编号 → 真实层：`WSPGaugeCandidate`（2026-12-11）
+
+§6.5.4 只证到“编号 ↔ `(置换, 符号模式)`”，真实 `Layer` 还没接上。`WSPGaugeCandidate`
+把这一步补成模型：
+
+```lean
+def signedLayer (l : Layer) (p : Nat → Nat) (signs : Nat → Bool) : Layer where
+  rows := l.rows
+  cols := l.cols
+  w := (List.finRange l.rows).map (fun r =>
+    signedRow (rowAt l.w (p r.val)) (signs r.val))
+  b := (List.finRange l.rows).map (fun r =>
+    signedBias (biasAt l.b (p r.val)) (signs r.val))
+  s := (List.finRange l.rows).map (fun r => scaleAt l.s (p r.val))
+
+def candidateLayer (l : Layer) (index : Nat) : Layer :=
+  signedLayer l
+    (fun r => (candidatePerm l.rows index).getD r 0)
+    (fun r => (candidateSigns l.rows index).getD r false)
+```
+
+`candidateLayer_mem_layerCandidates` 用 `signedCandidate_mem_signedOrbit` 证每个
+`index < rows! · 2^rows` 的候选层都落在 `signedOrbit (range rows)` 的物化像
+`layerCandidates l` 里——编号、枚举表、真实层三者对齐。`mem_layerCandidates`
+给出反向的精确刻画：表里每个层都恰好是某个带正确长度的 `(p, s)` 的
+`signedLayer` 像。`signedLayer_keyShape` 证
+`p` 覆盖全部行号时候选层与本层层键等长（`KeyLengthShape`），
+`layerCandidates_keyShape` 把它推广到任意枚举候选；于是 `WSPCanonicalKey` 的
+逐层过滤前提对真实候选成立，不再需要外部假设。`candidateLayer_zero` 证编号 0
+在 `w` / `b` / `s` 长度一致时就是原层（恒等置换 + 全 `false` 掩码），
+`layerCandidates_length` 证物化候选表仍恰有 `rows! · 2^rows` 个元素；
+`candidateLayer_w_decomp` 给候选层首行分解，`candidate_first_row_filter` 把
+`WSPCanonicalKey.first_row_filter_excludes_candidate` 实例化到真实候选——带符号
+首行严格更大的候选整条层键也严格更大，这就是 Rust 首行预筛的 Lean 版。主定理都
+只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+Rust 侧两个锚点：`candidate_layer_gather_matches_production_transform` 在 3/4/5 行
+层上按 `perm` / `signs` 独立物化候选层，与生产 `signed_permutation_layer` 的逐步
+swap + negate 逐位对拍；`signed_candidate_zero_is_the_identity_transform` 核对
+`0..=8` 行的编号 0 都是恒等置换 + 全 `false`，并验证它作用到真实层上逐位不动
+（含 scale）。
+
+边界：这里没有证候选层两两不同，而且它在行内容重复时确实不成立：两行都是
+`Unknown` 的 `2 × 1` 层，`candidateLayer l 0` 与 `candidateLayer l 1`（恒等置换 +
+首行取反）得到同一层；这是登记在案的负结果，不当作去重前提。Rust
+`canonicalize` 的端到端 refinement 仍未证；`scale` 的 f32 位模式、`bias_f32`、
+`resid` 仍不在 `layerKey` 模型内。
+
+### 6.5.6 候选层 → 相邻换位 + 取反序列：`WSPGaugeRule`（2026-12-11）
+
+§6.5.5 已经把编号落到真实 `Layer`，但还没说这个 `Layer` 能由结构规则做出来。
+`WSPGaugeRule` 补置换半条与整串符号半条：
+
+```lean
+def Layer.applySwaps (idxs : List Nat) (l : Layer) : Layer :=
+  idxs.foldl (fun acc i => acc.swapRowsAtAdj i) l
+```
+
+- `Layer.applySwaps_w` / `_b` / `_s`：换位序列对三张行表的作用，恰好等于列表层
+  的 `WSP.applySwaps`；
+- `applySwaps_eq_signedLayer_false`：`l.w` / `l.b` / `l.s` 长度都等于 `l.rows` 时，
+  `l.applySwaps idxs` 就是 `signedLayer l (applySwaps idxs (range rows)) (fun _ => false)`；
+- `exists_applySwaps_eq_signedLayer_false`：任意 `List.Perm p (range rows)` 都存在
+  一组 `idxs`，把原层换成 `p` 对应的无符号候选层；
+- `negateRowAt_eq_signedLayer_single`：单行取反 `l.negateRowAt i` 就是恒等置换、
+  只在该行置符号位的候选层；
+- `negateRowAt_signedLayer`：单行取反作用在任意候选层上，等于翻转该行符号位；
+- `applyNegs_eq_signedLayer`：任意一串 `negate-row` 作用在候选层上，仍是候选层，
+  最终符号位由折叠翻转给出；
+- `applySwaps_applyNegs_eq_signedLayer_false`：先做相邻换位、再做任意取反序列，
+  结果就是置换由换位序列给出、符号位由取反折叠给出的候选层；
+- `exists_applyNegs_eq_signedLayer`：任意符号位 `signs` 都能由一串 `negate-row`
+  从全 `false` 的候选层得到；
+- `exists_applySwaps_applyNegs_eq_signedLayer`：任意 `List.Perm p (range rows)` 和
+  任意 `signs` 都存在具体的换位、取反序列，得到对应的 `signedLayer`。
+
+这些定理的公理面都只有 `[propext, Quot.sound]`。
+
+### 6.5.7 候选编号 → 具体规则序列：`WSPGaugeRuleAlg`（2026-12-11）
+
+§6.5.6 只证了「某条序列存在」。`WSPGaugeRuleAlg` 把序列算出来：
+
+```lean
+def bubbleToFront (wanted : Nat) : List Nat → List Nat × List Nat
+  | [] => ([], [])
+  | x :: xs =>
+      if x = wanted then (xs, [])
+      else
+        let (rest, swaps) := bubbleToFront wanted xs
+        (x :: rest, swaps.map (· + 1) ++ [0])
+```
+
+- `bubbleToFront_spec`：`wanted ∈ order` 时，返回的换位序列把 `order` 变成
+  `wanted :: rest`，且 `order.Perm (wanted :: rest)`；
+- `permSwapsAux`：按目标置换逐项冒泡，每固定一个表头就把余下下标整体加一；
+- `permSwapsAux_eq`：`perm.Perm order` 时，`permSwapsAux perm order` 把 `order`
+  换成 `perm`；
+- `candidateSwaps` / `candidateNegs`：由 `candidatePerm` / `candidateSigns` 算出
+  候选编号的换位序列与取反序列；
+- `candidateSwaps_lt` / `candidateNegs_lt`：两段序列的每个下标都 `< rows`，规则
+  执行不会越界；
+- `candidateNegs_nodup`：取反序列不含重复行；
+- `applyNegs_candidateNegs`：取反序列把全 `false` 的符号位翻成候选符号表；
+- `candidateSwaps_applyNegs_eq_candidateLayer`：编号在候选总数内、`w` / `b` / `s`
+  与 `rows` 等长时，先执行 `candidateSwaps`、再执行 `candidateNegs`，得到的层与
+  `candidateLayer l index` 逐位相同。
+
+规则顺序对齐 Rust `signed_permutation_rules`：先把目标置换逐项冒泡到表头（每次从
+右往左换），再按行号升序取反。边界：端到端 `canonicalize` refinement 仍未证，整条
+规则序列的可复算对拍仍在 Rust 侧 `adjacent_swap_rules_realize_signed_permutation`。
+两条主定理仍只有 `[propext, Quot.sound]`。
+
+### 6.5.8 候选规则作用到 `Net`：`WSPGaugeRuleNet`（2026-12-11）
+
+§6.5.7 的序列还只在 `Layer` 上。`WSPGaugeRuleNet` 把它抬到真实事务层：
+
+- `candidateRules`：把 `candidateSwaps` / `candidateNegs` 包成
+  `GaugeRule.swapAdjacentRow` / `GaugeRule.negateRow` 列表；
+- `fold_swapAdjacentRowAt_prefix`：连续 `swapAdjacentRowAt` 只把目标层换成
+  `Layer.applySwaps` 的结果，后缀仍可分解为「下一层 + 余层」；
+- `fold_negateRowAt_prefix`：取反序列同理，只把目标层换成 `Layer.applyNegs`；
+- `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact`：把「下一
+  层」也精确写出来——下一层分别做 `Layer.applyColSwaps` / `Layer.applyColNegs`，
+  余层完全不变；
+- `candidateNextLayer`：候选编号作用后下一层的列动作，先按 `candidateSwaps` 换列、
+  再按 `candidateNegs` 取反；
+- `candidateRules_apply_target`：若 `net.layers = pre ++ l :: L1 :: post`，执行完整
+  规则列表后第 `pre.length` 层就是 `candidateLayer l index`；
+- `candidateRules_apply_next`：同一规则列表还把下一层精确变成
+  `candidateNextLayer L1 l index`，余层不变。
+
+这正对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍：规则
+列表经 `GaugeRule::apply` 作用在 `Net` 上，目标层与直接构造的候选层逐位相同，
+下一层的列置换 / 列取反也有了 Lean 公式。主定理只有 `[propext, Quot.sound]`；
+`Safe` 前提见 §6.5.9，端到端 `canonicalize` refinement 仍未证。
+
+### 6.5.9 候选规则序列的 `Safe` 前提：`WSPGaugeRuleSafe`（2026-12-11）
+
+§6.5.8 只证了“执行后的目标层等于 `candidateLayer`”，没有证这条规则列表真的能
+执行。`WSPGaugeRuleSafe` 补上 `GaugeRule.Safe` 前提：
+
+- `Shape l L1`：目标层 `l` 的 `w` / `b` 与 `rows` 等长，下一层 `L1` 的每个行
+  长度都等于 `l.rows`；
+- `shape_swap` / `shape_negate`：`Shape` 在一条换位 / 取反规则后保持；
+- `swapRule_safe` / `negateRule_safe`：`Shape` 加 `i < l.rows` 时，单条
+  `swapAdjacentRow` / `negateRow` 规则满足 `GaugeRule.Safe`；
+- `RulesSafeL`：逐条推进层表的安全谓词；`swapRules_safeL` / `negRules_safeL`
+  证整段换位 / 取反序列安全；
+- `fold_swap_shape`：换位折叠后目标层与下一层仍满足 `Shape`（供取反段使用）；
+- `rulesSafeL_append_intro`：两段安全序列可拼接；
+- `candidateRules_safeL`：完整 `candidateRules` 列表在候选编号有界下整体安全；
+- `rulesSafeL_forward_eq` / `candidateRules_forward_eq`：接 `GaugeRule.forward_eq`，
+  安全序列执行后整网前向输出逐位不变；
+- `candidateRules_apply_target_and_forward_eq`：把“目标层 = `candidateLayer`”与
+  “整网前向不变”合成一条结论（另需 `l.s` 与 `rows` 等长）。
+
+normalize 侧的两类块也补了安全：
+
+- `setScaleOne_safe` / `scaleRulesUpTo_safe`：`setScale 1` 与逐行 scale 归一
+  规则序列整体 `Safe`；
+- `negateRows_lt` / `negateRulesFor_safeL`：`negateRows` 只在层内取行，整段
+  取反规则表安全；
+- `fold_negate_shape` / `applyNegs_rows`：取反折叠保持 `Shape`，且不改行数；
+- `structuralRulesFor_safeL`：一层的“取反 + 任意有界相邻换位”结构块整体安全；
+- `StackShaped`：整栈“每层 `LayerShaped` + 每对相邻层 `Shape`”的不变量；
+  `stackShaped_swapPair` / `stackShaped_negatePair` 证明行换位、整行取反都在
+  任意前缀处保持它；
+- `swapRules_stackShaped` / `negRules_stackShaped` / `structuralRulesFor_stackShaped`：
+  整段换位、取反、完整结构块保持 `StackShaped`；
+- `scaleRulesUpTo_stackShaped` / `scaleRulesUpTo_stackShaped_single`：逐行 scale
+  归一在“有下一层”与“最后一层”两种情形下都保持 `StackShaped`；
+- `structRules_safeL_stackShaped`：任意只含行换位 / 行取反、且行下标有界的
+  结构规则表，既整体 `RulesSafeL` 又保持 `StackShaped`；
+- `scaleThenStruct_safeL_stackShaped`：把“先 scale、再任意有界结构表”合成
+  一层完整的 `RulesSafeL + StackShaped` 结论；
+- `applyRules_struct_prefix`：有界结构表只改当前两层，前缀与尾部 `rest`
+  原样保留，并给出变换后两层的 `rows` 等式；
+- `normalizeRuleListRows_safeL_stackShaped`：用 `orig`（规则表与行数来源）和
+  `cur`（当前层栈）两套逐层 `rows` 相同的层表做归纳，证整条递归规则表
+  既 `RulesSafeL` 又保持 `StackShaped`；
+- `normalizeRuleListRows_structuralRuleTable_safeL_stackShaped`：把
+  `structuralRuleTable` 直接代入上述递归定理，得到 Rust 形状规则表的
+  整表安全与形状保持；
+- `scaleRulesUpTo_forward_eq` / `structuralRulesFor_forward_eq`：scale 块与结构块
+  分别保持任意输入上的前向输出。
+- Rust `normalize_rules_check_before_apply_on_evolving_net` 逐条在 evolving
+  scratch 上先 `check` 再 `apply`，并断言整串执行后前向不变。
+
+边界：整条递归 `normalizeRuleListRows` 的 `RulesSafeL` 已闭合：`applyRules_struct_prefix`
+证结构块只改当前两层、尾部 `rest` 原样保留，递归定理用 `orig` / `cur`
+两套逐层 `rows` 相同的层表归纳，把 `StackShaped` 与行数等式接到 `k+1`；
+`normalizeRuleListRows_structuralRuleTable_safeL_stackShaped` 直接覆盖
+Rust 形状的逐层结构表。`Safe` 仍是 Lean 命题，不是
+Rust `GaugeRule::check` 的逐位等价；`Shape` 只覆盖行长条件，不覆盖 `scale` 的
+f32 位模式、`bias_f32`、`resid`；端到端 `canonicalize` refinement 仍未证。
+这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.10 首行预筛与整键最小：`WSPGaugePrefilter`（2026-12-11）
+
+`choices_at_min_layer_key` 先按首行键筛掉不可能达到本层最小键的候选，再在剩余
+候选里取整条层键的最小值。`WSPGaugePrefilter` 把这两步的集合语义抬成定理：
+
+- `FullKeyMin l i`：候选 `i` 的整条层键不被任何候选严格击败；
+- `FirstRowMin l i`：候选 `i` 的带符号首行键不被任何候选严格击败；
+- `fullKeyMin_implies_firstRowMin`：整键最小元一定通过首行预筛——若某候选首行键
+  严格更小，`candidate_first_row_filter` 给出整条层键也严格更小，矛盾；
+- `keptByLayerFilter_iff_fullKeyMin`：`FirstRowMin ∧ FullKeyMin` 恰好等价于
+  `FullKeyMin`，过滤器既不丢最小元，也不把非最小元留下；
+- `candidateKeys` / `candidateKeys_equal_length`：把候选键表接到
+  `WSPCanonicalKey.exists_argmin`；
+- `exists_fullKeyMin` / `exists_firstRowMin`：候选总数恒为正，过滤不会剪空。
+
+边界：这里证的是过滤器的谓词语义，不是 Rust `choices_at_min_layer_key` 的逐行
+实现；`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。这些定理
+仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.11 计算出的最小层键：`WSPGaugeChoice`（2026-12-11）
+
+§6.5.10 只把“整键最小”当成谓词，没有证明 Rust `min_layer_key` 真的能算出这个
+下界，也没有证明 `choices_at_min_layer_key` 的 `kept` 恰好收集到这些候选。
+`WSPGaugeChoice` 补上这一层计算语义：
+
+- `KeyLt_iff_lt`：自定义字典序 `KeyLt` 与 `List Int` 自带 `<` 一致；
+- `keyLtBool`：用 `decide (a < b)` 实现的键比较，`keyLtBool_eq_true_iff` 证它
+  等价于 `KeyLt`，且公理面只有 `[propext]`；
+- `keyMin?` / `candidateMinKey`：choice-free 的列表最小键计算，对应 Rust
+  `min_layer_key`；
+- `keyMin?_mem` / `keyMin?_isLowerBound`：返回值属于原表，且没有任何键严格小于
+  它；
+- `candidateMinKey_isLayerLowerBound`：`candidateMinKey l` 是 `candidateKeys l`
+  的 `IsLayerLowerBound`；
+- `candidateMinKey_prunes`：把下界代入 `layer_lower_bound_excludes_full_key`，
+  得到“`best` 严格小于本层全部候选键时，整棵子树都不可能追上”的剪枝结论；
+- `keptByMinKey`：按“层键等于算出的最小值”收集候选编号；
+- `keptByMinKey_iff_fullKeyMin`：收集结果恰是 `FullKeyMin` 集合；
+- `keptByMinKey_subset_firstRowMin`：这些候选全部通过首行预筛。
+
+边界：`keptByMinKey` 建模的是 `choices_at_min_layer_key` 的**集合结果**，其
+best/kept 左到右一遍扫描实现由 §6.5.12 的 `WSPGaugeScan` 覆盖；`layerKey` 仍
+不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。上述主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.12 一遍扫描的 best/kept 循环：`WSPGaugeScan`（2026-12-11）
+
+§6.5.11 证明了“算出的最小值”和“集合结果”，但 `choices_at_min_layer_key` 在
+Rust 里是一遍从左到右的扫描：维护 `best_key`，遇到更小键就清空 `kept`，遇到
+相等键就追加编号。`WSPGaugeScan` 把这个循环本身抬成定理：
+
+- `scanChoices keys xs best kept`：按 `xs` 顺序扫描，`best` 是当前最小键，
+  `kept` 是达到 `best` 的编号表；
+- `ScanInv` / `scanChoices_inv`：循环不变量——`best` 是已处理前缀的最小键，
+  `kept` 恰是前缀中键等于 `best` 的编号；`done` / `todo` 的 `Nodup` 与不相交
+  保证编号不会重复追加；
+- `range_nodup_choiceFree`：`List.range` 的 choice-free 无重复性；库中的
+  `List.nodup_range` 会带 `Classical.choice`；
+- `scanChoices_kept_iff_key`：扫描结束时 `kept` 恰是键等于 `best` 的候选编号；
+- `scanChoices_best_mem` / `scanChoices_best_isLayerLowerBound`：`best` 是候选键
+  且是层内下界；
+- `scanChoices_best_eq_candidateMinKey`：`best` 就是 `candidateMinKey`，与
+  `min_layer_key` 的返回值一致；
+- `scanChoices_kept_iff_fullKeyMin`：`kept` 恰是 `FullKeyMin` 集合；
+- `exists_scanChoices_best_and_kept_fullKeyMin`：存在版——不需要预先给出
+  `best`，候选表非空时一定算出，且 `kept` 仍恰是 `FullKeyMin`。
+
+边界：本文件建模的是**不带首行预筛**的扫描；预筛分支由 §6.5.13 的
+`WSPGaugeFilterScan` 接上，预筛的集合语义另由 §6.5.10 的 `WSPGaugePrefilter`
+覆盖。`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.13 首行预筛接进扫描：`WSPGaugeFilterScan`（2026-12-11）
+
+§6.5.12 的扫描不含首行预筛；Rust 的 `choices_at_min_layer_key` 先用
+`rows × 2` 行键表算出 `best_row`，只有首行键等于 `best_row` 的候选才进入
+`best_key` / `kept` 循环。`WSPGaugeFilterScan` 把这个分支接进同一套编号：
+
+- `firstRowKey l i`：候选 `i` 的带符号首行键（`candidateFirstRow` 转 `Int`）；
+- `firstRowKeys` / `firstRowMinKey`：全部候选首行键表与表上最小值，choice-free；
+- `firstRowAllowed l i`：界内且首行键等于 `firstRowMinKey` 的 allowed 表；
+- `firstRowMin_strict_of_not`：若 `FirstRowMin l i` 且 `¬ FirstRowMin l j`，则
+  `i` 的首行键严格小于 `j`；再用 `candidate_first_row_filter` 得整条层键也严格
+  更小——被预筛丢掉的候选不可能达到最小层键；
+- `filteredIndices` / `scanChoices_filtered_inv` / `scanChoices_filtered_kept_iff_key`：
+  把预筛写成 `List.filter allowed` 后交给 `scanChoices`，过滤表仍 `Nodup`，扫描
+  不变量与“`kept` 恰是键等于 `best` 的编号”保持；
+- `scanChoices_filtered_kept_iff_fullKeyMin`：若 `allowed i = true ↔ FirstRowMin l i`，
+  过滤后扫描的 `kept` 恰是 `FullKeyMin` 集合；反向用 `FullKeyMin` 下界 +
+  `candidateKeys_equal_length` + `KeyLt.trichotomy` 证键相等；
+- `firstRowAllowed_iff_firstRowMin`：具体 allowed 表与 `FirstRowMin` 等价；
+- `scanChoices_with_firstRowPrefilter_kept_iff_fullKeyMin` /
+  `exists_scanChoices_with_firstRowPrefilter_best_and_kept_fullKeyMin`：把具体
+  allowed 表接到扫描结果，后者不需要预先给出 `best`。
+
+边界：`filteredIndices` 是“先过滤再扫描”，Rust 是在同一遍循环里跳过
+`allowed=false`；成员结果相同，代价映射未建模。`firstRowAllowed` 的最小值按
+`candidateCount` 个候选首行键枚举，Rust 按 `rows × 2` 行键表压缩；行键表等价见
+§6.5.14，内联循环见 §6.5.15。`layerKey` 仍不含 `scale` 的 f32 位模式、
+`bias_f32`、`resid`。主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.14 行键表压缩：`WSPGaugeRowTable`（2026-12-11）
+
+§6.5.13 的 `firstRowAllowed` 枚举 `candidateCount` 个候选首行键；Rust 实际先用
+`rows × 2` 的行/符号表算出 `best_row`。`WSPGaugeRowTable` 证明两种最小值相同：
+
+- `rowKey` / `rowKeys`：单行带符号键，以及每行正、反两项的 `rows × 2` 表；
+- `rowIndex n r s = r * (n-1)! * 2^n + mask`：让候选首行恰好是第 `r` 行、符号
+  `s` 的显式编号；`permAt_mul_fact_head` 证 `permAt` 的首项是 `r`（用
+  `unrank_cons` 直接算，不经过带 choice 的 `permAt_surjective`）；
+- `candidatePerm_rowIndex` / `candidateSigns_rowIndex`：编号的置换首项与符号首项
+  分别就是 `r` / `s`；
+- `exists_candidate_rowKey`：每个行键都出现在候选首行键表里；
+- `firstRowKey_mem_rowKeys`：每个候选首行键都出现在行键表里；
+- `firstRowMinKey_eq_rowMinKey`：由互相包含 + `KeyLt.trichotomy` 得两张表最小值
+  相同；
+- `rowAllowed` 用行表最小值定义 allowed 表，`rowAllowed_iff_firstRowMin` 把它接到
+  `FirstRowMin`。
+
+边界：`rowKeys` 仍是 Lean `List`，没有建模 Rust 的只读切片/迭代器代价；
+`rowAllowed` 仍按候选编号查 `firstRowKey`，没有把 `perm[0] * 2 + sign[0]` 的
+下标算术单独建模。主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.15 一遍循环内跳过：`WSPGaugeInlineScan`（2026-12-11）
+
+§6.5.13 把预筛写成“先过滤再扫描”；Rust 在同一遍循环里 `allowed == false` 就
+`continue`。`WSPGaugeInlineScan` 补上这个字面循环：
+
+- `scanChoicesAllowed`：每个编号先查 `allowed`，false 直接跳过，true 再走
+  `best` / `kept` 分支；
+- `scanChoicesAllowed_eq_filter`：对任意键表、任意初始 `best` / `kept`，内联扫描
+  等于对 `List.filter allowed xs` 调 `scanChoices`；证明只按 `allowed i` 分两支，
+  每支用归纳假设；
+- `scanChoicesAllowed_rowAllowed_eq_filtered`：把 `rowAllowed` 接到行表最小值，
+  内联结果等于 `filteredIndices` 版结果；
+- `scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin`：内联扫描的 `kept`
+  恰是 `FullKeyMin` 集合；
+- `exists_scanChoicesAllowed_with_rowPrefilter_best_and_kept_fullKeyMin`：存在版；
+- `choicesAtMinLayerKey`：按 Rust 返回 `(kept, skipped)`，`skipped` 精确取
+  `candidateCount - kept.length`；它包含“通过预筛但键非最小”的候选，不只是
+  预筛丢弃数；
+- `choicesAtMinLayerKey_zero_rows`：`rows = 0` 时直接返回
+  `(List.range (candidateCount l), 0)`，对应 Rust
+  `rows == 0 || count == 0` 的早退；`candidateCount` 对任意 `rows` 都为正，因此
+  `count == 0` 分支不可达；
+- `scanChoicesAllowedBounded`：扫描量超过预算返回 `none`，`..._eq_none_iff`
+  证明这与 `budget < xs.length` 等价，不返回部分结果。
+
+边界：`choicesAtMinLayerKey` 的 `skipped` 与 Rust 末尾
+`count - kept.len()` 同式；零行早退已由 `choicesAtMinLayerKey_zero_rows` 对齐，
+`candidateCount` 的正性排除 `count == 0` 分支。`scanChoicesAllowedBounded` 只建模
+单层 `scanned > max_scan_work` 的拒绝，`search` 的累计扫描预算与节点预算如何和
+真实搜索状态组合仍未建模，剪枝骨架见 §6.5.18。`rowAllowed` 仍按候选编号查
+`firstRowKey`，没有单独建模 `perm[0] * 2 + sign[0]` 的行表下标算术；前缀
+`layerKey` 仍不含 `scale` 的 f32 位模式、`bias_f32`、`resid`，尾部结构见
+§6.5.16。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.16 层键三值前缀 + f32 尾部：`WSPGaugeFullKey`（2026-12-11）
+
+Rust `layer_key` 在 `rows` / `cols`、三值权重、三值偏置之后，还拼 `scales` 的
+f32 位模式、`bias_f32` 位模式与 `is_residual`。Lean 的 `Layer` 没有这些字段，
+`WSPGaugeFullKey` 不扩展 `Layer`，而是把尾部抽成独立结构：
+
+- `LayerKeyTail`：`scaleBits`、`biasF32Bits`、`resid`，`toKey` 按 Rust 顺序拼接；
+- `fullLayerKey l t = layerKey l ++ t.toKey`；
+- `fullLayerKey_prefix`：前 `(layerKey l).length` 位恰是 `layerKey l`；
+- `fullLayerKey_length`：长度 = 前缀长度 + scale 位数 + bias_f32 位数 + 1；
+- `fullLayerKey_lt_of_layerKey_lt`：前缀严格更小时，尾部取什么都仍更小；
+- `fullLayerKey_lt_iff`：前缀等长时，完整键更小 ⇔ 前缀更小，或前缀相等且尾部
+  更小；
+- `fullLayerKey_eq_iff`：前缀等长时，完整键相等 ⇔ 前缀相等且尾部相等；
+- `LayerKeyTail.toKey_inj`：尾部三段长度对齐时，`toKey` 相等可逐段拆回
+  `scaleBits`、`biasF32Bits` 与 `resid`；
+- `fullLayerKey_inj_with_tail` ★：形状合法的两层、尾部 `scaleBits` 正好编码
+  `s`、且 `bias_f32` 位数相同时，完整层键相等可同时恢复整层与尾部——`bias_f32`
+  与残差不再只是外部注释，而是层键里可判别的字段。
+
+结论是 f32 尾部只在“三值前缀完全相等”的平局里参与判别；已有的候选枚举、预筛与
+`kept` 精确性仍作用在 `layerKey` 前缀上。实际 `f32::to_bits`、`bias_f32` 与
+`resid` 的取值由 Rust 测试 `layer_key_splits_into_trit_prefix_and_f32_tail`
+锚定，不在 Lean 内计算。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.17 尾部恒定时的完整键 kept：`WSPGaugeFullKeyScan`（2026-12-11）
+
+`WSPGaugeFullKey` 证明了完整键的字典序分解，`WSPGaugeInlineScan` 证明了前缀上的
+`kept` 精确性。`WSPGaugeFullKeyScan` 把两者接起来：
+
+- `FullKeyMinWithTail`：`fullLayerKey (candidateLayer l i) (tailOf i)` 不被任何
+  同层候选严格击败；
+- `candidateLayer_key_length_eq`：同层任意两个候选的三值前缀层键等长；
+- `fullKeyMinWithTail_iff_fullKeyMin`：若 `tailOf` 对同层所有候选逐位相同，则
+  完整键 argmin ⇔ 前缀 argmin；
+- `choicesAtMinLayerKey_kept_iff_fullKeyMinWithTail`：`kept` 在完整键语义下恰是
+  `FullKeyMinWithTail` 集合；
+- `exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail`：存在版。
+
+这覆盖 Rust `normalize` 之后的普通网：scale 全 1.0、`bias_f32` 为空、`resid`
+假，尾部逐位恒定，所以前缀 `kept` 可以直接当成完整键的 `kept`。非归一化网的
+`scales` 会随行置换移动，尾部不再恒定，必须用 §6.5.16 的完整分解，不在本模块
+覆盖范围。主定理为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.18 抽象搜索树剪枝：`WSPCanonicalSearch`（2026-12-11）
+
+`search` 是带 incumbent 的深度优先搜索：前缀比 `best` 大就整棵剪掉；有的层用
+`min_layer_key` 算出下界，下界仍大于 `best` 也剪掉；叶子才用 `net_key` 更新
+`best`。`WSPCanonicalSearch` 把这个控制骨架抽出来：
+
+- `SearchTree`：`leaf key` 带叶子键，`node lower left right` 带该子树全部叶子的
+  下界 `lower`；任意叉可编码成右倾二叉链；
+- `leaves`：中序拼接全部叶子键；
+- `Sound t`：每个节点的 `lower` 不被其子树任何叶子键严格小于；
+- `SearchTree.visit t best`：`best` 是 incumbent；若 `best` 严格小于 `lower`，
+  返回 `best` 并剪掉整棵子树，否则先访问左子树，再用其结果访问右子树；叶子处用
+  `keyLtBool` 更新 incumbent；
+- `BestSound best ks`：`some b` 要求 `b ∈ ks` 且 `ks` 中没有键严格小于 `b`；
+  `none` 只允许 `ks = []`；
+- `visit_sound`：`BestSound best seen → Sound t →
+  BestSound (visit t best) (seen ++ leaves t)`，即剪掉的子树不可能藏着更优键；
+- `visit_some`：已有 incumbent 时 `visit` 一定返回某个 incumbent，不会静默
+  返回 `none`；
+- `visit_none_mem` / `visit_none_no_beat`：从空 incumbent 出发，返回的 `b` 是
+  叶子，且树中没有键严格小于 `b`；
+- `ofKeys` / `sound_ofKeys`：把同一层候选键表铺成右倾搜索树；若 `lb` 是该表的
+  `IsLayerLowerBound`，每个节点下界都可靠；
+- `visit_ofKeys_no_beat`：在 `ofKeys` 上从空 incumbent 出发，返回的 `b` 是候选
+  之一，且该层没有候选严格小于 `b`；
+- `nodes` / `stackNodes`：单棵树与待访问栈的节点总数；
+- `visitBounded fuel stack best`：累计节点预算版显式栈 DFS，每访问一个节点（含被
+  剪掉的节点）扣一格，空栈返回当前 incumbent，预算为 0 且栈非空返回 `none`；
+- `visitBounded_eq_visitStack`：成功返回的 incumbent 与显式栈语义 `visitStack`
+  完全一致；
+- `visitBounded_result_eq_visit`：任何成功返回的有界 DFS，其结果都等于无界
+  `visit`；预算只决定是否继续，不会返回另一个键；
+- `visitBounded_some_of_stackNodes_le` / `visitBounded_exists_of_stackNodes_le`：
+  `stackNodes stack ≤ fuel` 时一定成功，不会假报错；
+- `visitBounded_exists_of_nodes_le`：`nodes t ≤ fuel` 时存在成功返回，且返回的
+  结果恰好是无界 `visit` 的结果。
+
+`Sound` 对应实际搜索里的下界证书：前缀单调性、`layer_lower_bound_excludes_candidate`
+与 `min_layer_key` 的性质由 `WSPCanonicalKey` 提供，本模块不重新构造 `Net`。
+`visit` 不建模 `stats`、`dedup` 和规则应用；节点预算的完整契约“够则成功、成功则
+同值、不足才失败”已经闭合，累计扫描预算仍由 `WSPBudget` / `WSPBudgetPair` 单独
+证明，尚未与节点预算合成同一个状态机，也未与真实 `Net` 状态合成同一状态机。主定理
+为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.19 `search` 两条早退的精确性：`WSPCanonicalPrefix`（2026-12-11）
+
+`search` 在进入本层候选前有两条早退：已完成前缀严格大于 incumbent 前缀；或前缀
+相等、但本层 `min_layer_key` 下界仍严格大于 incumbent 的当前层键。前一条由
+`WSPCanonicalSearch.visit_sound` 的抽象下界剪枝覆盖，但没有单独的前缀语义；后一条
+只证过单层候选，没有接“整棵子树”。`WSPCanonicalPrefix` 把这两条早退各自闭合：
+
+- `PrefixOf pre k`：`pre` 是 `k` 的前缀；`PrefixOf.trans` 证传递；
+- `KeyLt.append_right`：`KeyLt a b → KeyLt a (b ++ c)`，即前缀更小时拼任意后缀
+  仍更小；
+- `prefix_prune_leaf`：`KeyLt best pre` 且 `pre` 是叶子前缀，则 `best < leaf`；
+- `Subtree`：一个搜索节点下的全部叶子，带完成前缀 `pre`、本层候选表 `level`、
+  保留分支候选 `candidates`；`candidate_mem` 证保留分支都来自 `level`，
+  `leaf_prefix` 证每个叶子都经某个分支候选延伸 `pre`；
+- `Subtree.prefix_prune`：`KeyLt best pre` 时子树没有更优叶子；
+- `Subtree.layer_lower_prune`：若 `best = pre ++ bestLayer ++ bestSuffix`，
+  `level` 的全部候选等长且以 `lower` 为下界，`bestLayer < lower`，则子树没有
+  更优叶子；直接复用 `layer_lower_bound_excludes_full_key`；
+- `PruneAt`：把两条早退写成 `byPrefix` / `byLower` 证书；
+  `PruneAt.all_above` 证任一证书都蕴含“子树全部叶子严格大于 incumbent”。
+
+边界：`candidates` 表示已经过滤到本层最小键的分支，过滤本身的精确性仍由
+`WSPCanonicalKey` 与 `WSPGaugeInlineScan` 负责；这里不重建 `Net`、`layer_choices`、
+`dedup`、`stats`，也不把 `PruneAt` 与节点预算合成同一个递归状态机。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.20 逐层 argmin 过滤：`WSPCanonicalLayerSearch`（2026-12-11）
+
+`search` 在每个节点先调用 `choices_at_min_layer_key`，只对达到本层最小层键的候选
+递归。`WSPCanonicalLayerSearch` 把这一步从“一条选定路径”变成可执行枚举：
+
+- `keysAtMin xs`：用 `keyMin?` 算出最小值，再保留全部等于最小值的候选；
+- `allPaths levels`：每层任取一个候选的全部完整路径；
+- `layerPaths levels`：每层只从 `keysAtMin` 取候选的全部完整路径；
+- `mem_keysAtMin_of`：`k ∈ keysAtMin xs ↔ k ∈ xs ∧ k = m`（`m` 是
+  `keyMin? xs` 的返回值）；
+- `keysAtMin_subset` / `keysAtMin_min`：保留候选属于本层，且本层没有键严格小于
+  它；
+- `keysAtMin_ne_nil`：原层非空时 `keysAtMin` 非空；
+- `layerPaths_pathArgmin`：`layerPaths` 中每条路径逐层都是 argmin；
+- `layerPaths_mem_global_min`：`layerPaths` 中任一路径的 `concatKeys` 不被
+  `allPaths` 中任何完整路径严格击败；
+- `exists_layerPaths` / `exists_layerPaths_global_min`：各层非空时路径表非空，
+  因而存在一条逐层 argmin 且全局最小的路径。
+
+边界：`levels` 是抽象的逐层候选键表；真实搜索里下一层候选会随上一层选择的行置换
+改变，`Net`、`layer_choices`、`dedup`、`stats` 与累计预算仍未进入模型。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.21 状态依赖分支：`WSPCanonicalStateSearch`（2026-12-11）
+
+`WSPCanonicalLayerSearch` 的 `levels` 是固定的逐层候选表；真实搜索里，上一层选中的
+行置换会经 `candidateNextLayer` 改写下一层，所以下一层的 `candidateKeys` 依赖当前
+分支。`WSPCanonicalStateSearch` 把状态转移显式参数化：
+
+- `pathsFrom step finish n s`：从状态 `s` 出发，每步按 `step` 任选分支走 `n` 步，
+  叶子键由 `finish` 补齐；
+- `minBranches step s`：只保留本步层键达到最小值的分支；
+- `layerPathsFrom step finish n s`：每步只走 `minBranches` 的路径；
+- `layerPathsFrom_subset_paths`：过滤路径仍是完整路径；
+- `minBranches_best`：本步非空时至少留下一个分支，且本步没有分支的层键严格小于
+  它；
+- `layerBranches`：真实层表状态的分支，键是 `layerKey (candidateLayer l i)`，
+  子状态是 `candidateNextLayer L1 l i :: post`（丢掉已完成的当前层，对应
+  Rust `search(layer+1)`）；`layerBranches_child_length` 证每步层数减一；
+- `layerBranches_keys`：分键表恰是 `candidateKeys l`；
+- `layerBranches_uniform_of_shape`：本层形状合法时各分支键等长；
+- `Live` / `live_paths` / `live_layerPathsFrom`：每步都有分支时两条路径表不会被
+  剪空；
+- `exists_layerPath_not_lt`：非最小分支可被某条保留路径严格击败；
+- `exists_layerPath_global_min`：并列最小键通向不同子状态时，在保留子树中再取
+  一次最小，就得到不被任何完整路径严格击败的保留路径；
+- `LayerShaped` / `StateShaped`：单层与层栈的形状不变量；
+- `candidateLayer_shaped` / `candidateNextLayer_shaped` / `live_layerBranches`：
+  候选与列动作保住形状，层数足够时 `layerBranches` 是活的；
+- `layerBranches_exists_global_min`：真实层栈上的全局最小实例；
+- `keyMin?_layerPaths_eq_keyMin?_paths` / `layerBranches_min_eq`：过滤搜索的
+  `keyMin?` 等于全路径的 `keyMin?`，即 Rust `search` 返回的 best 值就是全枚举
+  最小键；
+- `KeyLt.trichotomy_total`：无长度前提的三分，取最小不再要求所有整键等长；
+- `removePair` / `dedupBranches`：按 `(分支键, 子状态键)` 的兄弟去重，保留第一次
+  出现；
+- `exists_mem_dedupBranches`：每个被去掉的分支都有一个同键的保留分支；
+- `dedupPathsFrom` / `exists_dedupPath_value_eq` /
+  `keyMin?_dedupPaths_eq_layerPaths`：在“子状态键相等蕴含子树路径集合相同”的
+  同余前提下，去重前后的 `keyMin?` 相等；
+- `dedupBranches_ne_nil` / `live_dedupPathsFrom`：去重不会把非空分支表或活状态的
+  路径表剪空；
+- `dedupBranches_length_le` / `dedupBranches_length_add_dropped`：去重不增长度，
+  长度差就是 `stats.deduped` 在该层跳过的分支数；
+- `dedupBranches_pairs_nodup` / `mem_pair_dedupBranches`：去重后的
+  `(分支键, 子状态键)` 表无重复，且成员集合与输入完全相同；
+- `removePair_eq_self_of_not_mem_pair` / `dedupBranches_eq_self_of_pairs_nodup`：
+  pair 表已无重复时删除与去重都是恒等；`dedupBranches_idem`：去重幂等；
+- `minBranches_length_le`：层内 argmin 过滤不增长度；
+- `filteredAt` / `dedupedAt` / `keptAt` / `filtered_add_deduped_add_kept`：
+  单节点 `扫描 = 过滤 + 去重 + 展开`，对应 Rust `stats` 的四个计数；
+- `scannedTotal` / `filteredTotal` / `dedupedTotal` / `keptTotal` /
+  `scannedTotal_eq_sum`：整棵过滤搜索树上的同一守恒；
+- `keyCostTree`：把去重过滤搜索树铺成 `BudgetPair.CostTree`，内部节点扫描代价是
+  本层候选总数；
+- `scanWork_keyCostTree` / `walk_keyCostTree_contract`：`CostTree` 的累计扫描量
+  恰是 `scannedTotal`，`BudgetPair.walk` 成功当且仅当扫描预算覆盖它（另需节点
+  预算），返回值就是全部叶子键；
+- `keys_keyCostTree` / `keys_keyCostTree_nil`：`CostTree.keys` 恰是去重路径表的
+  拼接键（`pre ++ concatKeys p`，空前缀时就是 `concatKeys p`）；
+- `walk_keyCostTree_keys` / `walk_keyCostTree_min` / `exists_walk_keyCostTree_min`：
+  有界 `walk` 返回的键表就是去重路径键表；预算覆盖 `visitCount` 与 `scannedTotal`
+  时，返回键表的 `keyMin?` 等于 `layerPathsFrom` 的最小键；
+- `keyMin?_dedupPaths_eq_layerPaths_of_injective`：`key` 在状态上单射时，同余前提
+  自动成立，去重不改变最小键。
+
+边界：去重引理把 `key` 当作抽象代表元，`net_key` 去重还需要“键相等 ⇒ 子树相同”
+的碰撞自由前提（`hcong`）；`Net` 的 `stats` 与累计预算仍未进入这个模型。主定理为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.22 `net_key` 单射与端到端去重/预算（2026-12-11）
+
+`WSPCanonicalNetKey` 把“`net_key` 全字段序列化单射”从 Rust 注释变成 Lean 定理：
+
+- `map_toInt_inj` / `weightKey_inj_aux`：`Trit.toInt` 单射，因此行主序权重键在
+  “行数相同、每行等宽”的层上单射；
+- `layerKey_inj_of_shaped`：形状合法的两层 `layerKey` 相等时，`rows` / `cols` /
+  `w` / `b` 全部相等；
+- `scaleKey` / `scaleKeys_inj`：`s` 的 `(分子, 分母)` 编码单射；
+- `fullLayerKey` / `fullLayerKey_inj_of_shaped`：骨架后接 scale 编码，完整层键
+  相等即整层相等；
+- `netKey` / `netKey_inj_of_state_shaped`：逐层完整键拼接后，在 `StateShaped`
+  层栈上 `netKey` 相等即层栈相等；
+- `layerBranches_dedup_min_eq`：用上面的单射性消掉 `hcong`，`net_key` 兄弟去重
+  不改变过滤搜索的最小键；
+- `layerBranches_walk_min` / `layerBranches_walk_min_all`：有界 `walk` 返回的
+  最小键等于过滤搜索、乃至全候选 `pathsFrom` 的最小键；
+- `walk_none_iff` / `walk_keyCostTree_none_iff`：预算不足恰好返回 `none`，
+  不会静默回退；
+- `concatKeys_map_append_tail_lt_iff`：两块表逐位等长时，给每块拼同一个 `tail`
+  不改变整串拼接键的 `KeyLt`；
+- `netKey_eq_concatKeys_append_tail_of_uniform`：所有层 `scaleKeys` 同尾时，
+  `netKey` 等于“每层层键后接同一尾”的拼接；
+- `netKey_lt_iff_skeleton_lt_of_uniform`：同尾、同层数、逐位层键等长时，
+  整网 `netKey` 的严格序等价于骨架键拼接的严格序；
+- `layerDims` / `StateDimsEq` / `layerBranches_child_dims`：层维度指纹与逐位同维
+  不变量，`layerBranches` 的每个子状态与原状态逐位同维；
+- `layerBranches_blockLengths_eq_of_dims` / `layerBranches_blockLengths_getD`：
+  逐位同维的两条层栈，其固定深度路径的块长表逐位相同；
+- `layerBranches_path_blocks_lt_iff`：真实路径的“逐位层键等长”前提已消掉，
+  给每块拼同一个 `tail` 不改变整串键的 `KeyLt`；
+- `fullPathsFrom` / `layerFullBranches` / `layerFinishFull`：携带
+  `(骨架块, scale 尾)` 的路径模型，`mem_pathsFrom_of_mem_fullPathsFrom`
+  把骨架投影映回 `pathsFrom`；
+- `concatKeys_map_pair_append_lt_iff` / `layerFullPaths_lt_iff`：逐块尾版本，
+  逐位块长和逐位尾相等时，`(骨架 ++ 尾)` 的整串序等价于骨架序；
+- `layerTail_eq_scaleKeys`：路径模型里的尾与 `scaleKeys` 完全一致；
+- `LayerUniformScale` / `StateUniformScale` / `candidateLayer_uniform` /
+  `candidateNextLayer_uniform`：每层 scale 全相同时，候选层与下一层列动作
+  都保持该不变量；`candidateLayer_tail_eq_of_uniform` 证同层候选的尾与编号无关；
+- `layerFinishFull_snd_eq_of_dims_uniform`：逐位同维、两边 scale 均匀时，叶子
+  尾相同；
+- `layerFullPaths_tail_eq_of_dims_uniform`：把上述不变量沿 `fullPathsFrom`
+  归纳到叶子，得两条完整路径逐位尾相等；
+- `layerFullPaths_lt_iff_of_uniform`：真实层栈上的完整路径 `(骨架 ++ 尾)`
+  整串序等价于骨架序，块长与尾相等都不再作为外部前提；
+- `swapTwo_replicate` / `swapTwoAt_replicate` / `Layer.*_uniform` /
+  `swapAdjacentAt_uniform` / `swapAdjacentRowAt_uniform` /
+  `negateRowAt_uniform`：结构规则在“每层 scale 全相同”下保持该不变量；
+- `Layer.setScale_uniform` / `setScaleAt_uniform`：把某行 scale 覆盖成 `q` 仍保持
+  “每层全为 `q`”；`RulePreservesUniform` / `gaugeRule_apply_uniform` 把它抬到
+  单条 `GaugeRule`，`applyRules_uniform` 再抬到任意规则表；
+  `scaleRulesUpTo_preserves` 证逐行 scale 序列满足该条件。于是 normalize 的
+  scale 段与其后的取反/换位规则，只要规则表中没有其他 scale 值，就不会破坏
+  均匀 1；
+- `PrefixUniform` / `prefixUniform_swapAdjacentAt` /
+  `prefixUniform_swapAdjacentRowAt` / `prefixUniform_negateRowAt`：逐层交错时
+  只需“前 `k` 层已均匀”的前缀不变量；第 `k` 层结构规则只改本层行与下一层列，
+  下一层列不碰 `s`，所以 `pre ++ [l]` 前缀保持均匀；
+- `structuralRules_prefixUniform` / `scaleThenStructural_prefixUniform`：把
+  “本层逐行 scale 归一 + 同层结构规则”作为一个块，证块后前缀多一层且均匀
+  为 1。这正对应 Rust `normalize_rules` 的逐层交错顺序；
+- `applyRules_append`：规则表拼接对应函数复合，给递归拼接提供代数律；
+- `swapAdjacentAt_length` / `swapAdjacentRowAt_length` / `negateRowAt_length` /
+  `setScaleAt_length` / `GaugeRule.apply_layers_length` /
+  `applyRules_layers_length`：结构规则与 scale 规则都不改层数，给递归时
+  `take/drop` 的层数算术提供依据；
+- `swapAdjacentAt_rows` / `swapAdjacentRowAt_rows` / `negateRowAt_rows` /
+  `setScaleAt_rows`：结构规则与 scale 规则都不改各层的 `rows` 投影；
+  `GaugeRule.apply_rows` / `applyRules_rows` 抬到任意规则表，于是递归后继层
+  的 `rows` 表与原始层表逐位相同；
+- `Layer.swapRowsAdj_shaped` / `Layer.swapRowsAtAdj_shaped` /
+  `Layer.swapColsAdj_shaped` / `Layer.negateRowAt_shaped`：结构规则保住
+  `LayerShaped`；`swapAdjacentAt_shaped` / `swapAdjacentRowAt_shaped` /
+  `negateRowAt_shaped` 再抬到整栈 `StateShaped`，`structuralRules_shaped`
+  证同层结构规则表整体保形状；`stateShaped_unitScaleAt_head` 单独覆盖
+  “只把当前层 scale 归一”后的整栈形状；
+- `normalizeRuleListRows`：只按各层 `rows` 表生成的递归规则表，每层是
+  `[scaleRulesUpTo k rows] ++ struct k`，最后一层只做 scale，结构与
+  Rust `normalize_rules` 的逐层交错一致；
+- `normalizeRuleListRows_prefixUniform`：对任意逐层结构规则表 `struct`
+  （每层只含该层的 `swapAdjacent` / `swapAdjacentRow` / `negateRow`），
+  只要入口前缀均匀且整栈形状良好，执行完整递归规则表后前缀扩到
+  `k + L.length`；证明用 `take (k+1)` / `drop (k+1)` 拆出块后的新前缀与
+  后缀，再用 `applyRules_rows` 把后缀 `rows` 表接回 `ih`；
+- `normalizeRuleListRows_stateUniform`：取空前缀与 `k = 0`，任意形状良好的
+  层表经这条递归规则表归一后，所有 scale 都是 1；
+- `firstNonzero`：逐行先看权重、后看偏置，取第一个非零三值量，对应 Rust
+  `first_nonzero`；`negateRows` 选出首个非零为 `False` 的行，
+  `negateRulesFor` 把它们变成该层的 `NegateRow` 规则表，并证其成员只能是
+  `negateRow k row`；
+- `structuralRulesFor`：把一层的结构规则表写成
+  `negateRulesFor l k ++ swaps.map (swapAdjacentRow k)`，即“先逐行取反，
+  再做一串相邻行换位”；`structuralRulesFor_allowed` 证其每条成员都落在
+  该层允许的三种结构规则内；
+- `structuralRuleTable`：按层表逐层取 `structuralRulesFor`，最后一层不取；
+  `structuralRuleTable_allowed` 证整张逐层规则表满足递归定理的前提；
+- `normalizeRuleListRows_stateUniform_rustShape`：把上述 Rust 形状的结构规则表
+  直接代入递归定理，得任意形状良好的层表经该表归一后整栈 scale 均为 1；
+- `StackShaped`：递归安全所需的整栈不变量，逐层 `LayerShaped` 加每对相邻层
+  `Shape`；`stackShaped_swapPair` / `stackShaped_negatePair` 在任意前缀处保持它，
+  `swapRules_stackShaped` / `negRules_stackShaped` / `structuralRulesFor_stackShaped`
+  把保持性抬到整段结构块；
+- `scaleRulesUpTo_stackShaped` / `scaleRulesUpTo_stackShaped_single`：逐行 scale
+  归一在“有下一层”与“最后一层”两种情形下都保持 `StackShaped`；
+- `structRules_safeL_stackShaped`：任意只含行换位 / 行取反、且行下标有界的
+  结构规则表，既整体 `RulesSafeL` 又保持 `StackShaped`；
+- `scaleThenStruct_safeL_stackShaped`：把“先 scale、再任意有界结构表”合成
+  单层完整的 `RulesSafeL + StackShaped` 结论；
+- `applyRules_struct_prefix` / `normalizeRuleListRows_safeL_stackShaped`：
+  前者证结构表只改当前两层且尾部 `rest` 原样保留，后者用 `orig` / `cur`
+  两套逐层 `rows` 相同的层表归纳，得到整条递归规则表的 `RulesSafeL` 与
+  `StackShaped`；
+- `normalizeRuleListRows_structuralRuleTable_safeL_stackShaped`：把 Rust 形状的
+  `structuralRuleTable` 直接代入递归定理。
+
+边界：Lean `Layer` 没有 `bias_f32` / `resid` 字段，`netKey` 覆盖
+`rows`/`cols`/权重/偏置/`s`；`bias_f32` 与残差仍由 `WSPGaugeFullKey` 的尾部模型
+和 Rust 测试锚定。完整路径的“逐位层键等长”与“逐位 scale 尾相等”现均由
+`StateShaped` + `StateUniformScale` 从真实候选路径推出。`setOnes` /
+`setScalesOneLayer` 逐行把 scale 改成 1，`scaleRulesUpTo` 是对应的
+`setScale` 规则序列，`scaleRulesUpTo_eq_unitScale` 证它执行完恰好得到
+`unitScaleLayer`；`stateUniformScale_unitScale` 再给任意层表逐层归一后
+`StateUniformScale 1`，`layerFullPaths_lt_iff_unitScale` 因而不再需要入口
+假设。结构规则的均匀保持已抬到 `GaugeRule` 与规则表（`gaugeRule_apply_uniform` /
+`applyRules_uniform`），递归规则表也已闭合到 `normalizeRuleListRows_stateUniform`：
+不再需要“前缀已经均匀”作为外部前提，任意形状良好的层表执行完整递归表后
+整栈 scale 均为 1。`structuralRulesFor` / `structuralRuleTable` 进一步把
+Rust 的“逐行取反 + 相邻行换位”规则形状接上，`normalizeRuleListRows_stateUniform_rustShape`
+直接覆盖这一类规则表。这里有一个关键的范围区分：**scale 均匀性对
+`swaps` 的具体内容不敏感**，定理对任意 `swaps : Nat → List Nat` 成立，因此
+Rust 冒泡 pass 产出的真实换位序列无需在 Lean 里重新生成，也自动被覆盖。
+安全侧现在已从“逐块”推进到“单层 scale + 任意有界结构表”，并进一步闭合到
+整条递归规则表：`applyRules_struct_prefix` 证结构块只改当前两层、尾部 `rest`
+原样保留；`normalizeRuleListRows_safeL_stackShaped` 用 `orig` / `cur`
+两套逐层 `rows` 相同的层表归纳，得到整表 `RulesSafeL` 与 `StackShaped`；
+`normalizeRuleListRows_structuralRuleTable_safeL_stackShaped` 把 Rust 形状的
+`structuralRuleTable` 直接代入。
+行序规范形已推进到“可执行比较器 + 具体排序排列”：`WSPGaugeRowSort` 把
+`rowKey` 的字典序做成 `rowKeyLeBool`（`rowKeyLeBool_eq_true_iff`、
+`rowKeyLe_trans` / `rowKeyLe_total`，均无 `Classical.choice`），用
+`List.mergeSort` 构造 `rowOrder` / `sortLayer`，证明
+`sortLayer_sorted : SortedRowKeys (sortLayer l)`；`sortLayer_eq_applySwaps`
+把该排列实现成具体相邻换位序列 `sortSwaps`，`structuralRulesFor_target_sorted`
+再把“取反 + `sortSwaps`”的单层结构块接到真实 `GaugeRule` 执行后的目标层。
+仍未闭合的是 Rust 自己的冒泡 pass：Lean 侧排序正确性目前证的是
+`mergeSort` 排列，`normalize_rules` 的逐 pass 冒泡序列尚未逐步对拍；另外
+递归 `normalizeRuleListRows` 的 `struct` 仍是固定规则表，而真实 normalize
+的 `swaps` 依赖当前 `scratch` 层，状态依赖的规则表生成还未接进递归模型。
+Rust `normalize_sorts_hidden_rows_and_flips_first_nonzero` 继续用 oracle 测试
+锚定该性质（隐藏层行键升序、首个非零不再为 Neg）；
+`normalize_is_idempotent_on_random_nets` 进一步断言第二次 normalize 不再改写，
+即第一遍已经到达该启发式的不动点。Rust
+`normalize_rules_are_blocked_by_layer_and_phase` 现在锚定规则表的
+逐层分块顺序（每层先 scale，再取反，最后换位；输出层只有 scale），正好
+对应 `normalizeRuleListRows` 的拼接形状。`first_nonzero` 的取反选择与规则
+形状已经建模。Rust
+`normalize_rules_only_use_uniform_preserving_edits` 检查生成表确实只含
+`SetScale 1`、`NegateRow` 与 `SwapAdjacentRow`，并新增断言结构规则只落在
+隐藏层。Rust 侧
+`layer_key_tail_is_constant_for_normalized_networks` 断言 normalize 后每层
+scale 全为 1。端到端逐网相等继续由 Rust
+`five_row_state_dedup_matches_exhaustive_search` 等测试锚定。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.23 行序规范形：`WSPGaugeRowSort`（2026-12-12）
+
+`WSPGaugeRowSort` 把 `row_key` 的字典序比较从 Prop 变成可执行 Bool，并给出
+一个具体的排序排列：
+
+- `RowKeyLe`：按列表结构直接定义的字典序非严格序，避开核心
+  `List.le_trans` / `List.le_total` 的 `Classical.choice`；
+- `rowKeyLeBool` / `rowKeyLeBool_eq_true_iff`：可执行比较器与规范说明；
+- `rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`：自反、传递、全序，
+  均 choice-free；
+- `rowOrder`：`List.range l.rows` 按 `rowKey` 用 `List.mergeSort` 排序后的行号表；
+  `rowOrder_perm` / `rowOrder_length` / `rowOrder_lt` 证它是 `range` 的排列；
+- `sortLayer`：按 `rowOrder` 同步重排 `w` / `b` / `s`；
+  `sortLayer_rowKey` 证排序后第 `k` 行的键就是原层第 `rowOrder[k]` 行的键；
+- `SortedRowKeys` 用 `List.range l.rows` 上的逐对 `RowKeyLe` 表达（强于相邻序），
+  以便直接接 `List.mergeSort` 的 `Pairwise` 正确性；
+- `sortedRowKeys_iff_adjacent`：逐对序与“相邻行键非降”等价，后者正是 Rust
+  oracle 测试检查的形状；
+- `sortLayer_sorted`：`SortedRowKeys (sortLayer l)`；
+- `sortSwaps` / `sortLayer_eq_applySwaps`：把 `rowOrder` 实现成
+  `permSwapsAux` 产生的具体相邻换位序列，排序层恰好是 `applySwaps` 的结果；
+- `exists_applySwaps_sorted`：任意形状良好层都存在一条相邻换位序列把它排成
+  `SortedRowKeys`；
+- `applyNegs_shaped`：整段取反保持 `LayerShaped`；
+- `applyRules_negateRulesFor_layers` / `applyRules_structuralRulesFor_target`：
+  一层取反规则表、以及“取反 + 换位”完整结构规则表执行后的精确层表；
+- `structuralRulesFor_target_sorted`：结构块执行后目标层就是
+  `sortLayer (l.applyNegs (negateRows l))`，且满足 `SortedRowKeys`；
+- `rowKey_eq_w_b` / `rowKey_eq_row`：等行键意味着 `w` / `b` 相同；在均匀
+  scale 下 `s` 也相同，所以等键行在排序中不可区分；
+- `sortLayer_shaped` / `sortLayer_uniform`：排序保持 `LayerShaped` 与
+  `LayerUniformScale 1`；
+- `range_map_getD` / `map_getD_range_of_length`：`range length` 上的 `getD`
+  还原整个列表；
+- `rowOrder_sortLayer` / `sortLayer_idem`：已排序层的 `rowOrder` 就是
+  `range`，且 `sortLayer (sortLayer l) = sortLayer l`——行序规范形是排序的
+  不动点，对应 Rust `normalize_is_idempotent_on_random_nets` 的行序部分；
+- `rowOrder_eq_range_of_sorted` / `sortLayer_eq_self_of_sorted`：形状良好且
+  已满足 `SortedRowKeys` 的层直接是 `sortLayer` 的不动点；
+- `normalizeLayer_target_sorted`：把“逐行 `setScale` 到 1 + 取反 +
+  `sortSwaps` 换位”的整层块一次执行后，目标层精确等于
+  `sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))`，
+  且同时满足 `SortedRowKeys` 与 `LayerUniformScale 1`；
+- `sortSwaps_lt`：`sortSwaps` 的每个下标都在行范围内；
+- `normalizeLayerStep_safe_forward`：同一整层块既 `RulesSafeL`，又保持整网
+  前向输出逐位不变。
+
+边界：排序正确性证的是 `mergeSort` 排列，不是 Rust `normalize_rules` 的
+逐 pass 冒泡；状态依赖规则表与多层递归已在 §6.5.24 接上。Rust 的冒泡结果
+仍由 `normalize_sorts_hidden_rows_and_flips_first_nonzero` 锚定。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.24 状态依赖多层规则表：`WSPGaugeRowSort`（2026-12-12）
+
+真实 Rust `normalize_rules` 的每层 `swaps` 依赖前一层列取反后的当前 `scratch`
+层，固定规则表无法表达。§6.5.24 把规则表改成“已处理前缀 `pre` + 当前层 +
+剩余层”的状态依赖递归：
+
+- `layerNormalizeSwaps l`：基于 `(unitScaleLayer l).applyNegs (negateRows ...)`
+  的行序换位序列；
+- `layerNormalizeTarget l`：该层规范化后的目标层，即
+  `sortLayer ((unitScaleLayer l).applyNegs (negateRows (unitScaleLayer l)))`；
+- `layerNormalizeNext l L1`：下一层先按当前层取反结果做 `applyColNegs`，再做
+  `applyColSwaps (layerNormalizeSwaps l)`；
+- `normalizeLayersStateful l rest` / `normalizeLayers L`：逐层规范化的语义模型，
+  隐藏层用 `layerNormalizeTarget`，最后输出层只做 `unitScaleLayer`；
+- `normalizeRuleListStateful pre l rest` / `normalizeRulesStateful pre L`：状态
+  依赖规则表，规则下标始终是 `pre.length`；
+- `normalizeLayerBlock_layers`：单层块（scale + 取反 + 换位）执行后的整张层表
+  精确结果；
+- `normalizeLayerBlock_stackShaped`：整层块执行后仍保持 `StackShaped`，这是
+  递归能继续的前提；
+- `normalizeRuleListStateful_layers`：状态依赖规则表执行后的层表**精确等于**
+  `pre ++ normalizeLayersStateful l rest`；
+- `normalizeRuleListStateful_safeL`：状态依赖规则表整体 `RulesSafeL`，归纳中
+  显式携带块后层栈与新的 `pre`；
+- `normalizeRulesStateful_layers` / `normalizeRulesStateful_safeL` /
+  `normalizeRulesStateful_forward_eq`：从空前缀开始的整表精确结果、整体安全、
+  以及整网前向输出逐位不变；
+- `layerNormalizeTarget_sorted` / `layerNormalizeTarget_uniform`：单层目标层
+  无条件满足 `SortedRowKeys` 与 `LayerUniformScale 1`；
+- `SortedExceptLast` / `normalizeLayersStateful_sortedExceptLast` /
+  `normalizeLayers_uniform`：语义 normalize 的所有隐藏层有序、所有层
+  scale 全为 1；
+- `normalizeRulesStateful_target_sorted`：把规范形直接抬到真实规则执行后的
+  层表——`SortedExceptLast` 且逐层 scale 全为 1；
+- `foldl_seq_apply` / `foldSeqRules_apply`：左嵌套 `Seq { first, second }`
+  折叠的 `apply` 等于按表顺序执行，对应 Rust `normalize_rule` 的折叠结构；
+- `normalizeNet` / `normalizeNet_layers` / `normalizeNet_forward` /
+  `normalizeNet_target_sorted`：`normalize` 的端到端模型——层表精确等于
+  `normalizeLayers`、前向逐位不变、隐藏层有序且全层 scale 为 1；
+- `foldl_seq_safe` / `rulesSafeL_foldSeqRules_safe` / `normalizeNet_rule_safe`：
+  `RulesSafeL` 逐条安全可传到 `normalize_rule` 折出的单条规则 `Safe`，即
+  Rust `GaugeRule::check` 作用的对象；
+- `rowKeyLe_antisymm`：行键双向非降 ⇒ 键相等，排序唯一性的核心序性质；
+- `applySwaps_perm` / `applySwaps_uniform` / `applySwaps_shaped`：整行换位是
+  排列、保持均匀 scale 与层形状；
+- `rowKey_eq_w_b_cross` / `rowKey_eq_row_cross`：跨层等行键在 `w` / `b` / `s`
+  上同一；
+- `rowKeys` / `rowKeys_sorted` / `layer_eq_of_rowKeys_eq`：行键表、逐对序，
+  以及“行键表相同 + 形状/均匀 scale ⇒ 两层相等”；
+- `rowKeys_sortLayer` / `rowKeys_applySwaps_perm` / `rowKeys_sortLayer_perm`：
+  `sortLayer` 的行键表与整行换位后的行键表都是原表的排列；
+- `applySwaps_eq_sortLayer_of_sorted` ★：均匀 scale 下，任何把行排成
+  `SortedRowKeys` 的整行换位结果都等于 `sortLayer`——Rust 冒泡排序的**结果**
+  与 Lean `mergeSort` 一致，不再只是 oracle 锚定；
+- `layerNormalize_swaps_eq_target` ★：把这条唯一性直接接到真实单层 normalize：
+  置 1 + 取反后的层，任意把它排成 `SortedRowKeys` 的换位序列，结果都等于
+  `layerNormalizeTarget`。
+
+边界：Rust `normalize_rules` 的逐 pass 冒泡序列仍未与 Lean 排列逐步对拍；但冒泡
+算法本身与排序**结果**的一致已在 §6.5.25 闭合。`GaugeRule.Safe` 与 Rust
+`GaugeRule::check` **不是**逐位等价：`Safe` 允许相邻层只有 1 行/1 列，而 Rust
+`patch` 的 `require_cols(..., 2)` 与 `Edit::SwapRows` 会拒绝。§6.5.27 已用加强版
+`SafeChecked` 把这组行列边界显式补上，并证明它仍推出 `Safe`；原 `Safe` 保持
+较弱口径，候选规则序列尚未整体切换到 `SafeChecked`。`bias_f32` / 残差、端到端
+`canonicalize` refinement 仍由 Rust oracle 测试锚定。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.25 冒泡排序模型：`WSPGaugeBubble`（2026-12-12）
+
+Rust `normalize_rules` 的排序循环是“外层 `pass` 逐轮缩短内层上界 + 内层相邻
+比较交换”。§6.5.25 把这条循环建模成通用列表算法，再实例化到行键：
+
+- `goSplit le c xs`：把当前最大值一路带到尾部，返回“其余元素保持相对顺序 +
+  最大值”；
+- `sort le l`：每轮把当前最大值放到末尾，再递归排序剩余前缀，正是 Rust
+  外层 `pass` 逐轮缩短上界的行为；
+- `sort_sorted` ★：只假设 `le` 自反、传递、全序，证 `sort le l` 输出按 `le`
+  有序；
+- `sortKeys_sorted`：实例化 `le := rowKeyLeBool`，行键列表经冒泡排序后逐对
+  `RowKeyLe`；
+- `rowKeys_applySwaps` ★：整行换位串作用在行键表上，等于直接对行键表做同一
+  换位串（由 `wbRows_applySwaps` 与 `applySwaps_map` 得到）；
+- `keyedRows` / `sortKeyedRows` / `bubbleOrder`：把 `(行键, 行号)` 配对后冒泡，
+  `bubbleOrder` 是冒泡产生的行号排列；
+- `bubbleSortLayer`：按 `bubbleOrder` 用 `permSwapsAux` 重排整行；
+- `bubbleSortLayer_rowKeys`：冒泡层结果的行键表等于排序后配对表的 `fst`；
+- `bubbleSortLayer_sorted` ★：冒泡层结果满足 `SortedRowKeys`；
+- `bubbleSortLayer_eq_sortLayer` ★：在 `LayerShaped` 与均匀 scale 下，由
+  `applySwaps_eq_sortLayer_of_sorted` 直接得到冒泡层结果 = `sortLayer`。
+
+边界：`bubbleSortLayer` 用 `permSwapsAux` 实现同一个最终行号排列，不是 Rust
+逐 pass 的换位序列本身；逐步对拍仍未做。主定理均为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.26 Rust 冒泡循环：逐 pass 全域对拍与有限证书：`WSPGaugeBubbleRust`（2026-12-12）
+
+§6.5.25 用 `permSwapsAux` 实现同一个最终排列，Rust 真实循环的逐 pass 序列仍未
+逐步对拍。§6.5.26 把该循环逐字建模，先给出机器可检查的有限证书，再把单 pass
+模拟与外层分解做成全域证明：
+
+- `rustStep`：比较 `keys[order[j]]` 与 `keys[order[j+1]]`，严格逆序时交换
+  `order[j] / order[j+1]`；
+- `rustPass` / `rustBubbleOrder`：内层 `j ∈ [0, rows-1-pass)`，外层
+  `pass ∈ [0, rows)`，初始 `order = [0, ..., rows-1]`；
+- `rustBubbleKeys`：按最终 `order` 取回行键表；
+- `rustStep_perm` / `rustPass_perm` / `rustBubbleOrder_perm` /
+  `rustBubbleKeys_perm`：整条循环只是重排，不丢行、不重复；
+- `rustScan` / `rustScan_map`：把内层循环展开成“携带当前较大者向右扫描”的
+  递归版，并证明它的键序列正好是 `Bubble.passAux`；
+- `rustPass_zero_eq_pass_of_nonempty` ★：任意非空 `order` 上，
+  `rustPass keys order 0` 的键序列 = `Bubble.pass rowKeyLeBool (order 的键序列)`；
+- `rustPass_append_suffix_pass` / `foldl_rustPass_append_shift`：外层已排好的
+  后缀在后续 pass 中保持不动，剩余 pass 只作用于前缀；
+- `rustBubbleFrom_map` ★：对任意初始 `order`，整个外层折叠的键序列 =
+  `Bubble.sort` 对该键序列的排序；
+- `rustBubbleKeys_eq_sortKeys` ★★：`rustBubbleKeys keys = sortKeys keys`，对任意
+  长度、任意行键表成立；
+- `rustScan_map_keyed` / `rustPass_zero_eq_pass_of_nonempty_keyed`：把行号与行键
+  配对后，单 pass 的配对序列 = `Bubble.pass` 在配对表上的结果，相等键保持原
+  相对顺序；
+- `rustBubbleFrom_keyed` / `rustBubbleOrder_keyed`：整个外层折叠携带
+  `(行键, 行号)` 配对，结果 = `Bubble.sort` 对配对表的排序；
+- `rustBubbleOrder_eq_bubbleOrder` ★★：对任意层 `l`，
+  `rustBubbleOrder (rowKeys l) = bubbleOrder l`，最终 `order` 数组与 Lean 冒泡
+  产生的行号排列逐项相等；
+- `applySwaps_rustBubbleOrder`：`permSwapsAux` 由该 `order` 生成的换位序列作用在
+  `range l.rows` 上，正好回到同一个 `order`；
+- `rustBubbleSwaps_ne_permSwapsAux` ★（负结果）：Rust 实际换位序列与
+  `permSwapsAux` 的换位串**不相等**；三行降序键表 `[[1], [0], [-1]]` 上分别为
+  `[0, 1, 0]` 与 `[1, 0, 1]`，但最终 `order` 都是 `[2, 1, 0]`；
+- `sortExec` / `sortExec_eq_sort`：给抽象冒泡加显式燃料，使内核 `decide`
+  可以展开；`sortExec_eq_sort` 证明它与良基版 `sort` 在 `l.length` 上一致；
+- `rustBubbleKeys_eq_sortKeysExec_small` ★：在长度 ≤ 4、字母表
+  `{[], [-1], [0], [1]}` 的全部 341 个行键表上，内核 `decide` 证明
+  Rust 循环结果 = 抽象冒泡结果，只依赖 `[propext]`；
+- `rustBubbleKeys_eq_sortKeys_of_mem_small`：从有限证书取出逐表结论。
+
+边界：全域证明把 `rustPass` 的内层上界写成 `order.length - 1 - pass`；循环
+每一步都保持 `order.length = keys.length`，所以它与 Rust 源码的
+`rows - 1 - pass` 等价，且让前缀归纳直接落到尾部。有限证书保留为独立的
+`decide` 锚点，不再承担“唯一证据”。全域主定理公理面
+`[propext, Quot.sound]`，无 `Classical.choice`。最终 `order` 数组与
+`bubbleOrder` 逐项对齐；换位序列级相等已由 `rustBubbleSwaps_ne_permSwapsAux`
+证伪，因此不再把它当作待证缺口——两套实现只在最终排列上对拍。
+
+### 6.5.27 与 Rust `check` 对齐的加强版 Safe：`WSPGaugeRuleCheck`（2026-12-12）
+
+§6.5.24 登记了 `GaugeRule.Safe` 与 Rust `GaugeRule::check` 的行列边界差：
+`Safe` 只要求前向不变所需的行长条件，Rust 还会检查 `require_cols` 与
+`Edit::SwapRows` 的边界。§6.5.27 新增 `SafeChecked`，把缺口显式补上：
+
+- `swapAdjacent`：`2 ≤ L0.rows` 与 `2 ≤ L1.cols`；
+- `swapAdjacentRow`：`row + 1 < L0.rows` 与 `row + 2 ≤ L1.cols`；
+- `negateRow`：`row < L0.rows` 与 `row < L1.cols`；
+- `setScale`：目标层存在、`row < L0.rows`、`0 < value`；
+- `seq`：第二条在第一条执行后的网上检查；
+- 结构规则额外要求所在层栈 `StackShaped`，对应 Rust `Net` 构造期已保证的形状。
+
+关键定理：
+
+- `safeChecked_safe` ★：`SafeChecked r n x → r.Safe n x`，加强版仍落在原前向
+  不变定理的适用范围内；
+- `safeChecked_forward_eq`：直接由 `GaugeRule.forward_eq` 得规则执行后整网前向
+  逐位不变；
+- `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1`：`1×1` 层栈上
+  `Safe` 接受、`SafeChecked` 拒绝，机器检查地复现原负结果；
+- `safe_swapAdjacentRow_1x1` / `not_safeChecked_swapAdjacentRow_1x1`：同一 `1×1`
+  层栈上的行换位版本；
+- Rust 端 `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`：`1×1`
+  网络拒绝 `SwapAdjacent` / `SwapAdjacentRow`、接受 `NegateRow`；`2×2` 网络接受
+  `SwapAdjacent`，但 `row = 1` 的 `SwapAdjacentRow` 越界。
+
+边界：`SafeChecked` 只对齐 `check` 的行列边界，不建模 `Patch` 的事务执行、
+`bias_f32`、`resid` 或 f32 位模式；候选规则序列的生成与整体安全证明仍走原
+`Safe`，尚未切换到 `SafeChecked`。主定理均为 `[propext, Quot.sound]`，无
+`Classical.choice`。
+
+### 6.5.28 归一化输出接搜索：`WSPCanonicalNormalizeSearch`（2026-12-12）
+
+§6.5.21 的 `layerBranches_min_eq` 需要输入层栈满足 `StateShaped`，而真实
+`canonicalize` 的搜索起点是 `normalize_rule(net)` 的输出。§6.5.28 补这两端的
+形状与长度桥：
+
+- `layerNormalizeTarget_shaped` / `layerNormalizeNext_shaped`：单层目标与下一层
+  归一化都保持 `LayerShaped`；
+- `normalizeLayersStateful_stateShaped` / `normalizeLayers_stateShaped`：整栈
+  归一化保持 `StateShaped`，因此归一化输出可直接喂给 `layerBranches`；
+- `normalizeLayers_stackShaped` ★：整栈归一化也保持 `StackShaped`。递归体里
+  `target l` 后接的是递归输出的 `target (next l L1)`，所以拆成
+  `shape_normalize_next`（左 `target`、右 `next`，用于只剩一层时接
+  `unitScaleLayer`）与 `shape_normalize_target`（左 `target`、右 `target next`，
+  用于继续递归）两条；`shape_applyColNegs_left` / `shape_applyColSwaps_left`
+  负责 `next` 相对 `L1` 的列动作不改 `Shape`；
+- `normalizeNet_layers_stackShaped`：经 `normalizeNet_layers` 落到真实
+  `normalizeNet` 的层表，归一化输出可直接作为后续 zipper 搜索的输入；
+- `normalizeNet_layers_uniform`：归一化输出每层 scale 全为 1，可直接套
+  `layerFullPaths_lt_iff_unitScale` 的均匀性前提；
+- `normalizeNet_zipper_chooseFirstMin_fullNet` ★：把前一条与
+  `zipper_chooseFirstMin_fullNet` 组合，真实 `normalizeNet` 输出上的 first-min
+  zipper 直接给出一张完整最小网；
+- `zipper_statePaths_keys_eq_fullPaths`：zipper 全候选键表与
+  `fullPathsFrom layerFullBranches` 的完整键表逐项相同；
+- `fullPaths_map_fst_eq_pathsFrom` / `fullPaths_skeletonKeys_eq_pathsFrom_keys`：
+  完整路径树投影到骨架后，恰好是过滤搜索 `pathsFrom layerBranches` 的路径树和键表；
+- `normalizeLayers_length`：归一化不改变层数，`n + 1 ≤ L.length` 的搜索步数
+  前提可原样搬到 `normalizeLayers L`；
+- `normalizeLayers_layerBranches_min_eq` ★：在 `normalizeLayers L` 上，
+  `layerPathsFrom` 的整键最小值等于 `pathsFrom` 的整键最小值；
+- `normalizeNet_layerBranches_min_eq` ★：经 `normalizeNet_layers` 落到
+  `(normalizeNet L).layers`，即真实 `canonicalize` 搜索起点的层表。
+
+边界：这组定理证明“归一化输出仍满足搜索所需形状，且在该输出上过滤搜索的
+最小键等于全路径最小键”，**不是**“`normalize` 前后搜索最小键相同”，也不是
+“`canonicalize` 选中的 `Net` 就是全局最小网”。`layerBranches` 的子状态现已
+丢掉已完成的当前层（`candidateNextLayer L1 l i :: post`），
+`layerBranches_child_length` 证每步层数减一，所以 `n > 1` 的递归与 Rust
+`search(layer+1)` 的逐层推进一致，不再重复处理已完成层。状态路径模型与完整网
+恢复已由 §6.5.29 / §6.5.30 补上；仍未闭合的是 `normalize` 前后最小键相同。
+主定理均为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.29 状态路径与 argmin 选择：`WSPCanonicalStatePath`（2026-12-12）
+
+§6.5.28 之后，搜索最小键已经能接归一化输出，但 `pathsFrom` 仍只返回键路径。
+§6.5.29 补通用状态路径层：
+
+- `statePathsFrom`：与 `pathsFrom` 同构，叶子带 `(键路径, 最终状态)`；
+- `stateLayerPathsFrom`：只走 `minBranches` 的状态路径；
+- `statePathsFrom_keys` / `stateLayerPathsFrom_keys`：投影回 `pathsFrom` /
+  `layerPathsFrom`，状态路径没有改变原搜索树；
+- `chooseMinState?`：按 `concatKeys` 的整键选最小状态，相等时保留最后一个；
+- `chooseFirstMinState?`：同序扫描下并列最小键保留**第一个**，对应 Rust `search`
+  的严格 `key < best_key`；
+- `chooseFirstMinState?_key` / `_mem` / `_isSome`：选中键等于 `keyMin?`、来自原表、
+  非空表必有选中项；
+- `chooseMinState?_key`：选中状态的整键恰好等于 `keyMin?`；
+- `chooseMinState?_mem` / `chooseMinState?_key_isLowerBound`：选中状态来自原表，
+  且没有更小的整键；
+- `layerBranches_statePaths_min_eq` ★：过滤状态路径的最小整键等于全状态路径的
+  最小整键。
+
+边界：叶子状态目前只是 `layerBranches` 的**剩余后缀**，不是完整层栈；完整
+`Net` 恢复由下一节 `WSPCanonicalNetZipper` 的前缀累积模型补上。本模块只负责
+“带出状态 + argmin 选择 + 最小键证书”。主定理公理面为 `[propext, Quot.sound]`，
+`chooseMinState?_key` / `_mem` 只带 `[propext]`，均无 `Classical.choice`。
+
+### 6.5.30 完整网 zipper 与选中网最小键：`WSPCanonicalNetZipper`（2026-12-12）
+
+§6.5.29 的叶子状态仍是剩余后缀。§6.5.30 改成携带前缀的 zipper 状态
+`(pre, cur)`：`pre` 是已经落定的 `candidateLayer`，`cur` 是尚未处理的层；
+每步把候选层追加到 `pre`，用 `candidateNextLayer` 改写下一层，并丢掉当前层。
+叶子整网就是 `pre ++ cur`，键用 Rust 同款 `netKey`。
+
+关键定理：
+
+- `layerZipperStep` / `layerZipperFinish`：逐字对应 Rust `search` 的候选层
+  选择与叶子 `net_key`；
+- `zipper_child_cur_length` / `zipper_statePaths_cur_length`：每步 `cur` 少一层，
+  走 `n` 步后 `cur.length + n = L.length`；
+- `zipper_statePaths_pre_length`：`pre` 恰好累积 `n` 层；
+- `zipper_statePaths_fullKey` ★：`netKey pre ++ concatKeys path =
+  netKey (pre ++ cur)`；根状态 `pre = []` 时，路径键就是最终整网键；
+- `zipper_chooseFirstMin_fullKey` / `zipper_chooseFirstMin_fullNet` ★：
+  `chooseFirstMinState?` 选中的状态给出完整整网 `pre ++ cur`，其长度等于输入层数，
+  `cur` 恰剩一层，且整网 `netKey` 等于全部 zipper 路径的最小键；并列最小键时
+  保留第一个，与 Rust `search` 的严格 `<` 对齐；
+- `zipper_statePaths_keys_eq_fullPaths`：zipper 全候选键表与
+  `fullPathsFrom layerFullBranches` 的完整键表逐项相同；
+- `fullPaths_min_skeletonKey_eq_pathsFromMin`：完整键最小的路径，其骨架键也是
+  `pathsFrom layerBranches` 的最小键；
+- `zipper_chooseFirstMin_skeletonKey_eq_pathsFromMin`：first-min zipper 选中的网
+  对应某条完整路径，该路径的骨架键同时是过滤搜索最小键；
+- `normalizeNet_zipper_skeletonKey_eq_pathsFromMin`：上述结论自动落到真实
+  `normalizeNet` 输出，形状与均匀 scale 前提由归一化桥提供；
+- `layerZipperStep_keys_eq_range_map`：zipper 分支键表就是
+  `List.range (candidateCount l)` 的升序映射，和 `keptByMinKey` 的编号升序使用
+  同一个索引顺序；`keptByMinKey_pairwise_lt` / `_sublist_range` 证 Rust `kept`
+  的编号严格递增且是 `range` 的子序列；
+- `keyMin?_map_append_tail_of_length`：等长键拼同一尾，`keyMin?` 与 `++ tail`
+  可交换；`keyMin?_map_fullLayerKey_candidates` 在 `LayerShaped` /
+  `LayerUniformScale 1` 下把它落到候选层完整键；
+- `zipperMinFullKey` / `layerZipperKeptStep`：zipper 只保留完整层键达到本层
+  最小值的候选；`layerZipperKeptStep_eq_keptByMinKey` ★ 逐分支证它正好等于
+  Rust `keptByMinKey` 编号升序展开的分支；
+- `layerZipperKeptStep_eq_minBranches`：同一过滤也就是
+  `minBranches layerZipperStep`；`layerZipperKeptStateStep` 把它包装成单状态
+  step，`statePathsFrom_zipperKept_eq_stateLayerPaths` ★ 沿步数归纳证
+  “逐层 kept 的 zipper 递归路径表”恰好等于 `stateLayerPathsFrom layerZipperStep`；
+- `zipper_stateLayerPaths_min_eq` ★：过滤 zipper 与全候选 zipper 的最小整键相同；
+  `zipper_chooseFirstMin_stateLayerPaths_state_eq` ★ 进一步证 first-min 选中的
+  `(pre, cur)` 状态相同——最小键相同后，用 `zipper_statePaths_fullKey` 把路径键
+  变成 `netKey`，再用 `netKey_inj_of_state_shaped` 与 `pre` 长度定出同一个状态；
+- `normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq` ★：把上一条接到
+  真实 `normalizeNet` 输出，均匀 scale 与形状由归一化定理自动提供；
+  `normalizeNet_zipper_chooseFirstMin_filtered_fullNet` ★ 给出存在形式：过滤搜索
+  选中的状态，其整网完整键就是全候选 zipper 的最小键；
+- `zipper_statePaths_dims` / `zipper_statePaths_uniform`：zipper 每条状态路径的
+  最终网与起始网逐位同维，并保持同一均匀 scale；`candidateLayer_dims` /
+  `candidateNextLayer_dims` 是两条单步不变量；
+- `netKey_lt_iff_skeleton_lt_of_dims_uniform`：同维、同均匀 scale 的两张形状合法
+  网，`netKey` 严格序等价于骨架键 `concatKeys (map layerKey)` 严格序；
+  `zipper_statePaths_netKey_lt_iff_skeleton` 把它落到 zipper 任意两条状态路径；
+- `zipper_chooseFirstMin_skeleton_min_filtered` ★：过滤 zipper 的 first-min 选中
+  状态，其骨架键就是过滤状态路径表的 `keyMin?`；证明用
+  `keyMin?_map_eq_of_orderIso` 把整网键上的最小性搬到骨架键，再用
+  `zipper_statePaths_fullKey` 把路径键换成整网键；
+- `normalizeNet_zipper_chooseFirstMin_skeleton_min` ★：直接落到真实
+  `normalizeNet` 输出，形状与单位 scale 由归一化桥自动提供；这条闭合了“选中网
+  自身的骨架键 = 过滤搜索最小键”的最后一个缺口；
+- `normalizeNet_zipper_chooseFirstMin_full_and_skeleton_min` ★：把上述两条最小性
+  落在同一个 first-min 状态上——过滤 `stateLayerPathsFrom` 选中的 `q` 同时满足
+  整网键 = 全候选 `statePathsFrom` 最小键、骨架键 = 过滤状态路径最小键，整网长度
+  等于归一化层数；
+- `normalizeNet_single_layer_fullKey_ne` / `normalizeNet_single_layer_searchMin_ne`
+  ★：负结果。`netKey` 包含 `scaleKeys`，`normalize` 把 scale 归一为 1；单层
+  `1×1`、`s = [2]` 的原始整网键与归一化整网键不同，搜索最小键也不同。因此
+  “`normalize` 前后原始层栈最小键相同”不是待证命题，应删除。
+
+公理面：`zipper_chooseFirstMin_fullNet`、`fullPaths_min_skeletonKey_eq_pathsFromMin`
+与 `layerZipperStep_keys_eq_range_map` 为 `[propext, Quot.sound]`；键表桥接
+`zipper_statePaths_keys_eq_fullPaths`、skeleton 最小键传递及
+`normalizeNet_zipper_skeletonKey_eq_pathsFromMin` 依赖 `Classical.choice`，属于
+证明级桥接，不影响可执行路径。新加的 `zipper_stateLayerPaths_min_eq` 与
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 均为 `[propext, Quot.sound]`。
+边界：`chooseMinState?` 旧函数仍保留（并列保留最后一个）；`chooseFirstMinState?`
+在 `statePathsFrom` 的候选顺序下对应 Rust 的 first-min。单层 `kept` 过滤已由
+`layerZipperKeptStep_eq_keptByMinKey` 逐分支对齐，递归路径表也由
+`statePathsFrom_zipperKept_eq_stateLayerPaths` 对齐，first-min 选中状态已由
+`zipper_chooseFirstMin_stateLayerPaths_state_eq` 接上；`normalize` 前后原始层栈的
+最小键相同已被 `normalizeNet_single_layer_searchMin_ne` 否定，不再作为目标。
+“选中网自身的骨架键 = 过滤搜索最小键”已由
+`normalizeNet_zipper_chooseFirstMin_skeleton_min` 闭合：同维、同均匀 scale 下
+`netKey` 与骨架键序等价，再用 `keyMin?_map_eq_of_orderIso` 搬运最小性。
+已由 §6.5.31 的 `searchBest` 补上逐层递归与键正确性；仍未闭合的是搜索返回的
+具体状态与 first-min 状态相等、`PrefixOf` 两条剪枝、`seen` 去重与 `stats` /
+预算截断合成同一状态机。候选两两不同性不是必要前提；Rust
+`choices_at_min_layer_key` 的逐行过滤顺序与首行预筛下标已由
+`WSPGaugeRowTable` 的 `rowAllowed_eq_table_lookup` / `rowKeys_getElem?` 对拍。
+
+### 6.5.31 可执行 `searchBest` 与 incumbent 键/状态正确性：`WSPCanonicalBestSearch`（2026-12-12）
+
+Rust `search` 的 `best` / `best_key` 更新是严格 `<`：只有新叶子键严格更小时才
+替换，相等保留先到的叶子。本模块先把这一层抽成可执行定义，再向上接到完整
+`searchBest` 与真实 `normalizeNet` 输出：
+
+- `mergeBest`：两个 `Option (key × state)` 的合并，比较方向固定为“后到分支键
+  是否严格小于当前 incumbent”，相等保留 incumbent；
+- `foldBest`：对一组已经带键的分支做 `foldr`，较早分支在并列时胜出；
+- `chooseFirstMinState?_singleton_cons` / `foldBest_eq_chooseFirstMin` ★：
+  `foldBest` 选出的键与状态，等于 `chooseFirstMinState?` 在单键路径表上的结果；
+- `foldBest_key_eq_keyMin` / `foldBest_key_lowerBound` / `foldBest_mem`：折叠结果
+  的键等于 `keyMin?`，且该键既是分支键表的成员又是下界；
+- `keyMin?_map_append_same_left` / `keyMin?_flatMap_eq_filterMap`：把层键前缀
+  提到 `keyMin?` 外，并把整棵子树最小键拆成各分支最小键；
+- `searchBest` ★：逐层 incumbent 深度优先搜索。叶子返回 `finish s`；内部节点对
+  每个候选先递归，再把本层分支键 `c.1` 拼到子搜索最小键前，用 `foldBest` 合并；
+- `searchBest_key_eq_keyMin` ★：`searchBest` 返回的键就是全部 `statePathsFrom`
+  整键表的最小值；证明对深度归纳，逐层用上面的 `keyMin?` 分解；
+- `mergeBest_assoc` / `foldBest_append`：incumbent 合并可结合，折叠可按分支表
+  拆分；`foldBest_map_prefix` / `foldBest_filterMap_foldBest_map` 把同一层键前缀
+  与“先分支内折叠、再整体折叠”对齐；
+- `flatStatePathsFrom` / `searchBest_eq_foldBest_flat` ★：把状态路径键直接拼成
+  扁平 `List Int`，`searchBest` 正好等于整张扁平路径表上的 `foldBest`；
+- `searchBest_eq_foldBest_statePaths` ★ / `searchBest_mem_statePaths`：`searchBest`
+  返回的状态就是全部 `statePathsFrom` 路径按 `concatKeys` 摊平后的 first-min 状态，
+  且该状态一定来自某条完整状态路径；
+- `foldBest_state_eq_chooseFirstMin_statePaths` /
+  `searchBest_state_eq_chooseFirstMin_statePaths` ★：把扁平 `foldBest` 与分层
+  `chooseFirstMinState?` 的状态选择对齐；
+- `searchBest_zipper_state_eq_stateLayerPaths` ★：`searchBest` 返回的 `(pre, cur)`
+  状态，与逐层 kept 过滤后 zipper first-min 选中的状态相同；
+- `searchBest_normalizeNet_state_eq_selected` ★：在栈形输入上，`searchBest` 返回的
+  键与状态正好是 `normalizeNet` 后 first-min 选中网的 `netKey` 与 `(pre, cur)`；
+- `foldBest_key_eq_visit_ofKeys` / `visit_ofKeys_eq_keyMin` ★：单层 incumbent
+  折叠的键等于 `SearchTree.visit` 在层下界剪枝下的返回值；
+- `searchBest_normalizeNet_key_eq_selected` ★：在栈形输入上，`searchBest` 的键
+  等于 `normalizeNet` 后 first-min 选中网的 `netKey`。
+
+边界：`searchBest` 的递归分支组合、具体状态与真实 `normalizeNet` 后的 first-min
+选网已在键与状态两层闭合；`PrefixOf` 的前缀剪枝、`seen` 去重、`stats.nodes` /
+`stats.scanned` 计数仍未嵌进同一递归。`searchBest` 状态主定理公理面为
+`[propext, Quot.sound]`；`searchBest_normalizeNet_key_eq_selected` /
+`searchBest_normalizeNet_state_eq_selected` 因引用规范化存在性结论带
+`Classical.choice`。
+
+### 6.5.32 前缀剪枝嵌回逐层递归：`WSPCanonicalPrunedSearch`（2026-12-13）
+
+Rust `search` 在递归入口先比较“已完成层键前缀”与 incumbent 的同长前缀；当前
+前缀更大就整棵剪掉。`WSPCanonicalPrefix` 已有 `Subtree.prefix_prune` /
+`PruneAt.byPrefix` 的单步证书，本节把它嵌回同一个逐层递归，并同时给出保守版与
+Rust 原版条件：
+
+- `searchBestPre`：与 `searchBest` 相同的逐层 incumbent 搜索，但显式携带已完成
+  前缀 `pre`，叶子键为 `pre ++ finish s`；
+- `searchBestPre_eq_map_prefix` / `searchBestPre_nil`：显式前缀版本等于
+  `searchBest` 结果统一前拼 `pre`；空前缀退化为 `searchBest`；
+- `foldl_mergeBest_eq_mergeBest_foldBest`：按候选顺序从左到右的 incumbent 折叠，
+  等于先整体 `foldBest` 再与初始 incumbent 合并；
+- `searchBestPruned`：保守版，进入节点时若 `best < pre` 直接返回 `best`；
+- `keyLt_of_take_lt_of_length_le`：若 `pre.length ≤ best.length` 且 `best` 的同长
+  前缀严格小于 `pre`，则 `best` 严格小于任何以 `pre` 为前缀的完整键；
+- `prefixPruneExact`：Rust 原版条件 `pre` 大于 incumbent 的同长前缀；长度不足时
+  保守地不剪；
+- `searchBestPrunedExact`：精确版 DFS；`searchBestPrunedExact_eq_mergeBest` ★
+  证任意 incumbent 下结果等于 `mergeBest best (searchBestPre n pre s)`，
+  `searchBestPrunedExact_nil_eq_searchBest` ★ 落到空 incumbent / 空前缀；
+- `searchBestPrunedExactCount`：同一 DFS 上旁路累加 `stats.pruned`；
+  `searchBestPrunedExactCount_fst_eq` ★ 证计数不改变结果，
+  `searchBestPrunedExactCount_nil_fst_eq_searchBest` ★ 落到 `searchBest`；
+- `SearchStats` / `searchBestStats`：把 `best` 与 `nodes` / `scanned` / `pruned` /
+  `leaves` 放进同一个递归；`searchBestStats_best_eq` ★ 证 `best` 分量等于精确
+  前缀剪枝结果，`searchBestStats_best_eq_searchBest` ★ 落到 `searchBest`；
+- `WithinBudget` / `searchBestBudgeted`：结果级预算门，
+  `searchBestBudgeted_some_iff` ★ / `none_iff` ★ 精确刻画“预算够 ⇒ 返回完整统计”
+  与“预算不足 ⇒ 显式 `none`”，`searchBestBudgeted_best_eq_searchBest` ★ 证成功时
+  选中结果不变。
+
+边界：保守版 `best < pre` 可能比 Rust 多剪（例如 incumbent 是 `pre` 的真前缀）；
+精确版在 `pre.length ≤ best.length` 的形状不变量下就是 Rust 的
+`prefix > best_key[..prefix.len()]`。`stats.pruned` / `stats.nodes` /
+`stats.scanned` 已进入同一统计结构；`searchBestBudgeted` 是结果级预算门。
+`seen` 去重仍未嵌进同一递归。主定理公理面为 `[propext, Quot.sound]`，无
+`Classical.choice`。
+
+### 6.5.33 未剪枝候选 DFS 的逐节点预算早退：`WSPCanonicalCostTree`（2026-12-13）
+
+`WSPBudgetPair.walk` 已经实现逐节点早退：每进一个节点扣一格节点预算，非叶子
+再扣本层扫描代价，任一不足立即返回 `none`。本节把**未剪枝**候选 DFS 铺成
+`CostTree`，把这条契约落到真实层表搜索上：
+
+- `searchCostTree`：叶子键 `pre ++ finish s`，内部节点扫描代价
+  `(step s).length`，每个候选一条子树；
+- `keys_searchCostTree` ★：叶子键表恰是 `flatStatePathsFrom` 的键统一前拼 `pre`；
+- `walk_searchCostTree_some_iff` ★：`walk` 成功 ⇔ 返回全部叶子键，且
+  `visitCount ≤ nodes`、`scanWork ≤ scans`；
+- `walk_searchCostTree_none_iff` ★：`walk` 返回 `none` ⇔ 至少一条预算不足；
+- `keyMin?_keys_searchCostTree_nil` / `keyMin?_walk_searchCostTree_nil_some` ★：
+  空前缀下，代价树叶子键表的最小键、以及预算成功时返回键表的最小键，都等于
+  `searchBest` 的键。
+
+边界：这是**未剪枝**完整候选树，因此是 Rust 精确前缀剪枝搜索的保守上界；
+精确剪枝后的逐节点早退还需要把 incumbent 依赖的剪枝形状带进预算模型。
+`walk` 本身是逐节点扣预算并即时返回 `none`，不是结果级后检查。主定理公理面为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 6.5.34 `seen` 去重与 `searchBest` 最小键：`WSPCanonicalDedupSearch`（2026-12-13）
+
+`WSPCanonicalStateSearch` 已有 `dedupPathsFrom`：只走 `minBranches`，再按
+`(分支键, 子状态键)` 保留第一次出现。本节把它的最小键接到 `searchBest`：
+
+- `searchBest_key_eq_dedupPaths_min` ★：在 `key` 单射、分支键等长、可达不变量
+  `Inv` 与 `Live` 前提下，
+  `(searchBest step finish n s).map fst = keyMin? ((dedupPathsFrom step key finish n s).map concatKeys)`。
+
+证明是三条已有结论的串联：
+
+1. `keyMin?_dedupPaths_eq_layerPaths_of_injective`：兄弟去重不改变 `layerPathsFrom`
+   的最小键；
+2. `keyMin?_layerPaths_eq_keyMin?_paths`：只走 `minBranches` 的过滤搜索，其最小键
+   等于全路径 `pathsFrom` 的最小键；
+3. `searchBest_key_eq_keyMin` 加 `statePathsFrom_keys`：`searchBest` 的键就是
+   `statePathsFrom` / `pathsFrom` 的最小键。
+
+边界：这是**键层**结论。去重后的具体选中状态还需要把 `dedupStatePathsFrom`
+带状态版本接上，或直接用 `netKey` 单射把同键状态唯一化。精确前缀剪枝后的逐节点
+早退仍未建模。主定理公理面为 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+同一模块补上了带状态版本：`dedupStatePathsFrom` 与 `dedupPathsFrom` 同一条遍历，
+叶子带回最终状态；`dedupStatePathsFrom_keys` 证键投影就是 `dedupPathsFrom`；
+`dedupStatePathsFrom_subset_stateLayerPaths` 证它仍是过滤状态路径；
+`keyMin?_dedupStatePaths_eq_stateLayerPaths` 证带状态去重的最小键不变；
+`chooseFirstMinState?_dedupStatePaths_state_eq` ★ 证：在键单射、存活、`fullKey`
+把路径键与最终状态对齐并单射的前提下，带状态去重路径与 `stateLayerPathsFrom`
+的 first-min **具体状态**相同。
+
+另加 sibling-local 接口：`exists_dedupPath_value_eq_local` /
+`keyMin?_dedupPaths_eq_layerPaths_local` 把同余前提缩到“同一节点的两个分支”，
+不再要求任意状态对；`exists_dedupPath_value_eq_local_inv` /
+`keyMin?_dedupPaths_eq_layerPaths_local_inv` 把它穿过 `Inv` 的递归保持。
+
+zipper 实例已经接上：
+
+- `zipper_sibling_fullKey_inj` ★：同一父节点的两个候选分支，若
+  `zipperFullKey c.2 = zipperFullKey c'.2`，则 `c.2 = c'.2`。证明用兄弟共享
+  `pre`：两个子状态都是 `pre ++ [candidateLayer l i]` 与
+  `candidateNextLayer L1 l i :: post`，整网键相等后用
+  `netKey_inj_of_state_shaped`，再用 `List.append_inj` 消去共享 `pre`；
+- `zipper_sibling_congr`：把这条单射化成 `layerPathsFrom` 的子树同余；
+- `chooseFirstMinState?_dedupStatePaths_zipper_state_eq` ★：在 `1 ≤ L.length`、
+  `StateShaped L` 下，`dedupStatePathsFrom` 与 `stateLayerPathsFrom` 的 first-min
+  具体状态相同；
+- `searchBest_state_eq_dedupStatePaths_zipper` ★：接上
+  `searchBest_zipper_state_eq_stateLayerPaths`，`searchBest` 返回的 `(pre, cur)`
+  就是 `seen` 去重后的 first-min 状态；
+- `searchBest_dedup_normalizeNet_state_eq_selected` ★：在栈形输入上，对
+  `normalizeNet L` 的层栈做带 `seen` 去重的 first-min 选择，得到的 `(pre, cur)`
+  与 `searchBest` / `canonicalize` 选中的具体网相同。该定理引用规范化存在性结论，
+  带 `Classical.choice`；其余 zipper 去重定理仍是 `[propext, Quot.sound]`。
+
+边界：精确前缀剪枝后的逐节点早退仍未建模；`seen` 去重本身已在键与具体状态两层
+闭合，并已接到 `normalizeNet` 的选中网。除
+`searchBest_dedup_normalizeNet_state_eq_selected` 因规范化存在性带
+`Classical.choice` 外，其余 `seen` 去重主定理公理面为 `[propext, Quot.sound]`。
+
+### 6.5.35 前缀剪枝下的逐节点预算（`WSPCanonicalFuelSearch`，2026-12-13）
+
+`searchBestFuel` 把 Rust `search` 的递归入口检查写成 fuel 解释器：每进节点先判
+`usedN + 1 > nodeCap`；精确前缀剪枝命中时只返回 incumbent，不扫描本层；非剪枝节点
+先按本层候选数 `(step s).length` 扣扫描预算，再把 `usedS + ...` 传给子节点。
+incumbent 仍按 DFS 顺序在兄弟间传递，因此剪枝形状依赖当前递归的 `best`，不是预先
+生成的静态树。
+
+- `searchBestFuel_some_stats`：成功返回的 `SearchStats` 与 `searchBestStats`
+  完全相同（`best` / `nodes` / `scanned` / `pruned` / `leaves`）；
+- `searchBestFuel_some_used`：成功时剩余预算恰好是初始预算加已消耗统计量（加法
+  形式，避免 `Nat` 减法）；
+- `searchBestBounded_some_stats` / `searchBestBounded_some_best`：根调用成功时，
+  统计量与选中键/状态就是 `searchBest`。
+
+边界：这是**成功侧**契约；失败侧尚未证明“预算不足 ⇔ `none`”，即还没有证明预算
+足够时一定成功。Rust `filtered` / `deduped` / `bounded` 三个计数仍未进同一结构。
+主定理公理面为 `[propext, Quot.sound]`。
+
+### 6.6 整行取反：`NegateRow`（2026-12-10）
+
+`WSPGaugeNeg` 新增第三条结构规则：把第 `k` 层第 `i` 个输出单元整行取反
+（权重行与偏置一起取反），同时把下一层第 `i` 列权重取反。单行取反后输出从
+`y` 变成 `-y`（零仍为 `Unknown`），下一层 `Σ v'_{r,c} y'_c` 逐项抵消，所以整网
+前向不变。
+
+关键定理：
+
+- `preAct_negateRow`：`preAct (w.map neg) x b.neg = -preAct w x b`；
+- `Layer.act_negateRowAt`：`(l.negateRowAt i).act x` 等于 `l.act x` 在第 `i`
+  个位置取反，其余逐位不变；
+- `preAct_negateCol` / `Layer.act_negateColAt`：下一层第 `i` 列取反、输入第 `i`
+  个位置取反时，pre-activation 与整层输出逐位不变；
+- `forward_negate_units_at`：任意前缀 / 后缀、任意输入上，取反两层后整条链输出
+  逐位不变；
+- `GaugeRule.negateRow`：结构级规则；`Safe` 要求目标层存在下一层、行索引在
+  `L0.w` 与 `L0.act (forwardLayers pre x)` 内、下一层每行列数匹配。
+
+`GaugeRule.forward_eq` 已覆盖 `negateRow` 分支；`xorNegate_apply` 是 XOR 夹具上的
+具体展开锚点，`xorNegate_forward` 在四个布尔输入上由内核 `decide` 验证取反后的
+XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_involutive` /
+`Layer.negateColAt_involutive` 证明单层整行、整列取反两次回到原层，
+`negateRowAt_prefix_involutive` / `GaugeRule.apply_negate_negate` 把它抬到层表与
+规则级——同一位置连取反两次，网络逐位回到原网。关键定理 `#print axioms` 为
+`[propext, Quot.sound]`，无 `Classical.choice`。
+
+边界：`NegateRow` 只能作用于非末层（`Safe` 要求有 `L1`）；`Layer.negateRowAt`
+不检查 `rows` 元数据，只检查 `l.w.length`；Rust 侧仍没有 `NegateRow` 规则解析器
+或规则级差分锚点。已补的取反对合律只证明 Lean 语义，不替代 Rust 侧执行 guard。
 | BalancedString | `charToDigit?_digitToChar` / `parseDigits?_encodeChars` | 字符映射互逆；编码字符解析回数字串 | `balanced.rs::decode` |
 | BalancedString | `decodeBE?_empty` / `decodeBE?_invalid` | 空串 `Empty`；非法字符 `InvalidDigit` | `balanced.rs` |
 | BalancedString | `decodeBE?_overflow` / `decodeBE?_overflow_high` | 低于 `i64Min` / 高于 `i64Max` 返回 `Overflow` | `balanced.rs` |
@@ -778,16 +2847,22 @@ decodeBE? cs =
 ```bash
 # 本机 elan 在 ~/.elan/bin（未加入 PATH 时先临时加）
 export PATH="$USERPROFILE/.elan/bin:$PATH"
-python3 scripts/lean_align.py   # 先核对 Rust → Lean 真值表是否逐格一致
+python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
+python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
+python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
 lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
+lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdin 读 DFA 语料）
 ```
 
 工具链锁定在 `lean-toolchain`（`4.36.0`）；`lakefile.lean` 无任何
 `require` 依赖（不装 Mathlib，全部用核心库 + `omega` 完成）。
 改了 `crates/trit-core/src/algebra.rs` / `value.rs` 的真值表后，先运行
 `python3 scripts/lean_align.py --write` 再 `lake build`；`GeneratedTables.lean`
-是生成物，不要手改。
+是生成物，不要手改。改了 `crates/trit-wspace/src/net.rs` 的前向语义后，同理先跑
+`python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
+`audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
+`WSPAuditVectors.lean` 也是生成物。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
@@ -936,3 +3011,129 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
   归 `TERNARY-BOUNDARIES.md` 的 A/B/C/D 归因，需二进制基线。
 - **零依赖代价**：不装 Mathlib，因此没有分数域、多项式域工具；平衡三进制
   浮点（`trit-float`）的误差界证明需要更重的算术库，未做。
+- **WSP 的公理面**：WSP / WSPGauge / WSPVectorsGen / WSPVerify / WSPLogic /
+  WSPLogicXor / WSPLogicCompile / WSPLogicCell / WSPLogicCellWords / WSPLogicCellAccept / WSPLogicCellAny / WSPLogicCellRefine / WSPLogicCompileAny 全部无 `sorryAx`，
+  实测**只依赖 `[propext, Quot.sound]`，无 `Classical.choice`**——包括
+  `forward_swap_units` / `forward_swap_units_at` / `preAct_of_perm_zip` /
+  `exact_allInputs` / `bounded_not_global` / `atLeastTwoOnes_net_eq_dfa` /
+  `net_forward_eq_trace_last` / `parityNet3_eq_lang` / `mod3Net3_eq_lang` /
+  `parityCell_trace` / `mod3Cell_trace` / `parityCell_trace_any` /
+  `mod3Cell_trace_any` / `cell_step_any` / `runCellAccept_any_binary_wf` /
+  `runCellAccept_any_selfFalse_wf` / `runCellAccept_any_wf` /
+  `runCellAccept_any_binary_wf_normalized` / `runCellAccept_any_wf_normalized` /
+  `runCellAccept_any_selfFalse_wf_normalized` / `Dfa.wf_setStart0` / `Dfa.step3_lt_of_wf` /
+  `runCellAccept_zero` / `runCellAccept_zero_eq_run` / `runCellAccept_zero_normalized` /
+  `acceptingStartDfa_zero` /
+  `runCellAccept_start_irrel` /
+  `parityDfa_wf` / `mod3Dfa_wf` / `prefixDfa_wf` / `fromAccepts_wf` / `genericCellWeights` /
+  `prefixDfa_delta_getD` / `prefixDfa_accept_getD` / `fromAccepts_accept` / `idxOf_lt_length_of_mem` /
+  `fromAccepts_step_eq` / `fromAccepts_foldl_eq` / `fromAccepts_run_eq` / `allWords_prefix_closed` /
+  `idxOf_append_of_mem_left` / `fromAccepts_run_outside_counterexample` /
+  `fromAccepts_program_exists` / `cell_LC_program_exists` /
+  `cell_LC_program_exists_selfFalse` / `cell_LC_program_exists_hstep` /
+  `stepVals_append` / `runCellSymbols_append` / `runCellSymbols_intervene` /
+  `stateBits_inj` / `runCellAux_length` / `runCellTrace_length` / `stepVals_length` /
+  `runCellVals_length` / `runCellSymbols_length` /
+  `compile_layers_eq` / `compileInit_act` / `compileAnd_act` / `compileOr_act` /
+  `compileOut_act` / `compile_steps_lane` / `compile_forward_eq` / `compile_run_eq` /
+  `compile_LC_program_exists` / `compile_steps_lane_read` / `compile_suffix_lane` /
+  `compile_suffix_forward` / `compile_ignores_suffix`。
+  代价是换位引理按用途写成两条**单态**版（值域 `Int` / `Trit`）；
+  早先的全多态版本会带进 `Classical.choice`，已删除。
+- **WSP 未证栏（本轮收窄后）**：`Patch` 事务层与 `repair` 的最小编辑数最优性**已经建模**
+  （`WSPPatchTx` / `WSPDiff` / `WSPRepair`），剩下的缺口只有三处，且都写在对应模块的
+  文件头里：① 去重：原先 `repair.rs` 的 `visited: HashSet<u64>` 按 `Net::state_hash()`
+  判等，而 `state_hash` 不是单射（`fnv_not_injective`），去重原则上会误删状态；**本轮已换成
+  `HashSet<Box<[u8]>>` + `Net::state_key()`**（等键 ⟺ 状态逐位相同，`net/state.rs`），
+  哈希不再参与判等。`WSPRepair` 的层定义仍**不去重**（更保守），"去重不改变首次命中深度"
+  这条论证（相同状态有相同后继）**未形式化**，目前只由 `state_key` 的编码结构与单测承担；
+  ② 最小性原来只相对**给定候选编辑集**，现已抬成**全域最小**——`allCands n` 覆盖所有
+  坐标在界内的单点编辑，`search_minimal_all` 给出「任一能把 `goal` 做成的补丁长度
+  ≥ 首次命中层号」；仍然不含行级编辑（见文末 WSPPatchTx 边界）；
+  ③ 大网络的 `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs`
+  自己也没这么主张），模型只镜像小网络那条 BFS。任意非相邻置换、跨多层整链、
+  任意前后缀现在都有了（`preAct_of_perm_zip` / `forward_swap_units_at`），不再挂在未证栏。
+- **本轮新增的公理面事实（如实记录）**：`WSPDiff` / `WSPRepair` / `WSPChecksum` 的新定理
+  实测 `[propext, Quot.sound]`（`WSPRepair` 的 `layerAt_sound` / `layerAt_complete` /
+  `search_sound` 只有 `[propext]`）；但 `WSPPatchTx` §5 的 `applyAux_dedup` /
+  `dedup_coords_nodup` / `exists_dedup_patch` 与 `WSPDiff` 的 `apply_diffFrom` /
+  `diffFrom_eq_nil_iff` / `diff_spec` 带 `Classical.choice`。成因是 `by_cases` 在
+  `Ternary` 等式、列表成员的可判定性上插入了 `Classical.propDecidable`，
+  **不是**证明里显式调用选择公理；命题本身不受影响，但这几条不再可执行（noncomputable）。
+  若要把它们清零，得把那些 `by_cases` 换成构造性的 `cases` 分派——尚未做。
+- **edit DSL 的边界（2026-12-09）**：`WSPPatchDsl` 只覆盖逐点 `SetTrit` 语义
+  （`nop` / `write` / `diffTo` / `seq`），没有把 Rust `edit.rs` 的 `SetBias` /
+  `SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 建模；也没有 Rust
+  侧 DSL 解析器或规则级差分锚点。`Rule.diffTo` 的精确到达以源/目标等长为前提；
+  `apply_diffTo` 经 `WSPDiff.diff_spec` 带 `Classical.choice`，不是 choice-free。
+  这条 DSL 是“规则语义已证”，不是“任意编辑程序都已验证”。
+- **结构级 gauge DSL 的边界（2026-12-10）**：`WSPGaugeDsl` 已把换位从“前两个
+  单元”推广到任意第 `i` / `i+1` 个单元，并加入 `setScale`（三值前向恒等）与
+  `negateRow`（整行取反 + 下一列取反）；`setScale` 的 `Safe` 要求 `0 < value`，
+  Rust `Patch` 还拒绝非有限 f32；`Safe` 是 Lean 命题，不是 Rust 侧执行前的
+  可判定检查。Rust 侧已有解析器、快速归一、`canonicalize` 有界轨道枚举和规则级
+  差分锚点；`canonicalize` 的“最小元”只在 Rust 测试和固定三层网的
+  `canonical-net` 读数锚点里验证，Lean 没有通用的最小元定理；`SetBias` /
+  `SetTile` 仍未建模。这条是“结构规则族 + 固定锚点”，不是“结构编辑 DSL 已完整”
+  或“任意网络规范形已证”。
+- **规范键前缀序的边界（2026-12-10）**：`WSPCanonicalKey` 已证
+  `KeyLt.append_of_length_eq`（等长前缀严格更小 ⇒ 拼上任意后缀仍严格更小）与
+  `layer_filter_excludes_candidate`（层键更大的候选不可能成为全局最小元），
+  公理面 `[propext]`（`layerKey_length` / 反例引理 / `KeyLt.trans` /
+  `KeyLt.trichotomy` / `exists_argmin` / `levelwise_argmin_not_beaten` 另有
+  `Quot.sound`），无 `Classical.choice`、无 `sorry`。等长前提已由模型内部给出：`KeyLengthShape` 加
+  四条 `*_keyShape`（`swapRowsAdj` / `swapRowsAtAdj` / `negateRowAt` / `negateColAt`）
+  证明换位与取反保住行长之和与偏置长度，`KeyLengthShape.trans` 支持有限步复合；
+  置换这一半已由 6.5.2 的 `perm_reachable_by_adjacent_swaps` 证，候选表的规模、
+  成员关系与两两不同由同节的 `signedOrbit_len` / `mem_signedOrbit` /
+  `permsOf_nodup` / `signedOrbit_exact` 给出（`n! · 2^n` 是精确计数），未建模的是
+  Rust 候选编号枚举与 `List.Perm` 的对应。它只覆盖**键拼接的序**：
+  Rust `layer_key` 里 `scale` 的 f32 位模式、`bias_f32`、`resid` 段不在 Lean 模型
+  内（它们只是等长定长尾部）；`exists_argmin` 证的是 argmin 存在，“Rust
+  `choices_at_min_layer_key` 返回的 kept 恰为并列集”由 Rust 锚点测试覆盖，不是
+  Lean 结论；首行预筛已由 `first_row_filter_excludes_candidate` 覆盖（锚点
+  `first_row_prefilter_never_drops_the_minimum`）；兄弟去重由 `WSPCanonicalKey` §7
+  覆盖；节点预算的"报错还是返回"由 `WSPBudget.walk_contract` 覆盖（抽象树 + fuel，
+  成功 ⇔ 燃料够且返回值恰为全部叶子键），两条预算的联合契约由
+  `WSPBudgetPair.walk_contract` 覆盖（内部节点带扫描代价，成功 ⇔ 两条预算都够且
+  返回值恰为全部叶子键；Rust 锚点 `bounded_success_returns_the_unbounded_result`
+  用无界搜索实测值当预算，少一格必报错）。模型没有把“具体 `Net` 的层候选数”对应到
+  节点代价，那一层由 Rust `layer_choices` 构造 + 锚点测试覆盖。
+  因此这条是“过滤 + 逐层取 min 的递归在抽象乘积上成立”，不是
+  “`canonicalize` 输出全局最小元”。
+- **WSPVerify 的边界**：`exact_iff` / `exact_allInputs` 把「穷举读到 `true`」与
+  「域上全称命题」接上了，但域仍是**固定宽度** `n` 的**有限**输入；
+  `bounded_not_global` 明确给出「不同宽度不可互推」的反例，所以 `verify` 的读数
+  必须带宽度前提，不能当无条件的全域等价。此外 `allInputs n` 的枚举顺序是字典序，
+  与 Rust `Oracle` 的 `.all()` 顺序一致性只在 `wsp_lean_align.py` 的向量层面核对，
+  没有把「Rust 遍历顺序 = Lean `allInputs` 顺序」本身写成定理（顺序不影响 `all` 的结果，
+  但影响可复算的读数序列）。
+- **WSP 的形状前提**：模型只覆盖 `Layer::with_scales` 已接受的良构层（长度相符、
+  scale > 0、非空）；`zip` 截断、越界 `getD`、`bias_f32` 的 f32 读数不在模型里。
+
+- **DFA 接受桥的边界（2026-12-09）**：`runCellAccept_any_binary_wf` 已把二值输入上的
+  状态闭合从假设消掉；`runCellAccept_any_selfFalse_wf` 覆盖 `False` 自环 DFA 的
+  三值输入。`False` 非自环时 `Unknown` 仍不等价（单步负结果
+  `nonSelfFalseDfa_unknown_ne`），任意 `n > 0` 个 `Unknown` 的整串族已写
+  （`nonSelfFalseDfa_unknown_run_ne`；3 步 `nonSelfFalseDfa_unknown_run3_ne` 是特例）。`runCellAccept_any*` 都只覆盖
+  `n+1` 步（至少 1 步），且均需 `d.start = 0`；0 步已由 `runCellAccept_zero` /
+  `runCellAccept_zero_eq_run`（`d.start = 0`）桥到 `d.run []`；
+  固定 4 状态 DFA 已有
+  `WSPLogicCellRefine.genericCellWeights` 的 176 整数权重逐位锚点（对拍 Rust
+  `wsp_weights.rs`），但这仍不是任意 DFA/任意 `max_len` 的 Rust `compile_cell`
+  refinement 证明。三值一般 DFA 仍需 `hstep`，或先证明其 `False` 分支自环。
+- **通用 `compile` 的边界（2026-12-09）**：`WSPLogicCompileAny` 已在模型层证出任意良构
+  DFA / 任意 `max_len` 的整网 L-C/L-D（`compile_forward_eq` / `compile_run_eq` /
+  `compile_LC_program_exists` / `compile_steps_lane_read` / `compile_suffix_forward`），
+  但这不是 Rust 权重级 refinement：Rust 侧仍只有固定 4 状态 DFA 的 176 个整数锚点
+  （`wsp_weights.rs`）与 `from_accepts` 的抽样锚点（`wsp_accepts.rs`），
+  没有“`compile.rs::compile` 对任意 DFA 产出的权重 = Lean `compile`”的定理。
+  另有长度边界负结果 `compile_ignores_suffix`：`max_len ≤ w.length` 时追加后缀
+  不改变输出，所以 `compile` 只读前 `max_len` 个符号，不能冒充任意长度 DFA。
+- **Rust 初始化与 `d.start`**：Rust `recurrent::run` 用 `compile::initial_state(k)`
+  固定状态 0，不看 `Dfa.start`；Lean `runCellTrace` 也已固定从状态 0 起步，二者
+  初始化一致。接受桥仍带 `d.start = 0`，因为被比较的显式 `Dfa.run` 从 `d.start`
+  起步；benchmark 的 `from_accepts` 与既有夹具都是 `start = 0`，任意 `start` 对原
+  `d.run` 的等式未证。若要覆盖任意 `start`，用 §10.5 的起点归一化桥把比较对象换成
+  `{ d with start := 0 }.run`。
+
