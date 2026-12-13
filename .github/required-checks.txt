@@ -26,4 +26,5 @@ t3 fmt + clippy + test
 test surface (ratchet)
 merge forensics (self-test)
 alloc guard (limits enforcement)
+Kani proofs (trit-core)
 Lean proofs + Rust table alignment
