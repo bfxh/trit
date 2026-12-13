@@ -4,12 +4,12 @@
 
 ## 0. 一分钟交接
 
-- 仓库：`<repo>`，PR 分支 `feat/wsp-formalization`（Windows 工作树 `trit-wsp-rebase`），head 以 PR 页为准，base `main`。
-- PR #1311：`MERGEABLE`，40 项检查通过、2 项跳过、0 失败；`BLOCKED` 仅因等待 review（`reviews=0`）。
+- 仓库：`<repo>`，`main` 已 squash 合并 PR #1311（`6e62b101`）；后续 WSP 开发从 `main` 起分支。
+- 合并前 head `e154842b`：40 项检查通过、2 项跳过、0 失败；合并提交 `6e62b101` 已由 GitHub 签名验证。
 - 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网的定理在 `WSPCanonicalCostZipper.lean`；`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
 - 子任务 `#13`：预算双向契约与 `searchBestBoundedCost` 根契约在 `WSPCanonicalCostSearch.lean`；`filtered` / `deduped` 计数仍为 0（`WSP-ISSUE-0007`），`bounded` 仍缺带层键的 incumbent（`WSP-ISSUE-0003`）。
 - 全量 `lake build`：Windows 与 Linux 均 274 jobs 通过，`sorry` / `admit` 为 0。
-- 已 push 到 `origin/feat/wsp-formalization`；本地工作树干净。
+- `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
 
 ## 1. WSP 是什么
 
@@ -200,7 +200,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
 
-- 当前分支 `feat/wsp-formalization`（PR #1311，base `main`，head 以 PR 页为准）。
+- PR #1311 已 squash 合入 `main`（`6e62b101`）；`feat/wsp-formalization` 保留为历史分支。
 - PR #1198 已 squash 合入 `main`（`c5c52632`），远端分支已删；本地 `feat/direct-v0-deref` 仅作历史。
 - 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
 - `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。

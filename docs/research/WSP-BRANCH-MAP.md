@@ -75,7 +75,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - `<path>` → `feat/lean-pending-audit`
 - `<path>` → `feat/lean-update-gate`
 
-## 当前克隆：WSP 形式化增量（PR #1311）
+## 当前克隆：WSP 形式化增量（PR #1311，已合并）
 
 `feat/wsp-formalization`，Windows 工作树 `trit-wsp-rebase`，Linux 侧使用独立克隆验证。
 
@@ -83,8 +83,8 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - 在 Linux 上合并 `b75fac7c` 与 `origin/main`，保留两套模块：base 的 `WspPatch` / `WspVectors` 与 WSP 线的 `WSPPatchTx` / `WSPVectorsGen`，避免大小写折叠。
 - 冲突只涉及 `docs/README.md`（保留 WSP 索引）与 `scripts/test_surface_baseline.json`（取并集 186 单元 / 4974 测试）。
 - 门禁修复：`WSP-HANDOFF.md` 去本机路径、`trit-wspace/src/lib.rs` 降到 172 行、`Net::state_hash` 拆到 `net/state.rs`、同步 module budget / god object / test surface 基线。
-- head 以 PR 页为准；`lake build` 在 Windows 与 Linux 均 274 任务全过，`sorry`/`admit` 为 0。
-- PR #1311 状态：`MERGEABLE`，40 项检查通过、2 项跳过、0 失败；`mergeStateStatus=BLOCKED` 仅因分支保护等待 review（`reviews=0`）。
+- 合并前 head `e154842b`；`lake build` 在 Windows 与 Linux 均 274 任务全过，`sorry`/`admit` 为 0。
+- PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
 ## 当前克隆：保留
@@ -92,7 +92,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | 分支 | 原因 |
 |---|---|
 | `feat/direct-v0-deref` | PR #1198 已 squash 合并为 `c5c52632`，远端分支已删；本地保留仅作历史 |
-| `feat/wsp-formalization` | PR #1311，head 以 PR 页为准，见上节 |
+| `feat/wsp-formalization` | PR #1311 已合并（`6e62b101`），head `e154842b`，见上节 |
 | `agent/10-hmac-canonical` | PR #804 CLOSED，未合并，有 10 个独有提交；不是 WSP 主线，保留待人工判断 |
 | `chore/backend-build-clean` | PR #1024 MERGED，但不是 WSP 线，且有 worktree；本次不动 |
 
