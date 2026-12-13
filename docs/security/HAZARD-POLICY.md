@@ -21,7 +21,7 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 2. **它的危险面有写下来的不变量吗？** 没有 → 有条件档变红，先写文档。
 3. **它让某条关键路径快了多少？** 显著（如 15.8×）→ 走放行档，登记进 ALLOW 表。
 
-## 现行规则（六条）
+## 现行规则（七条）
 
 | 规则 | 面 | 档 | 匹配 |
 |---|---|---|---|
@@ -31,6 +31,7 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 | `unsafe-send-sync` | 并发 | 有条件 | `unsafe impl Send/Sync`（rustc 只要求 unsafe，本门还要求成文不变量） |
 | `target-feature` | 并发 | 有条件 | `#[target_feature]`（无探测的机器上是非法指令） |
 | `relaxed-ordering` | 并发 | 有条件 | `Ordering::Relaxed`（只许计数器/配置读取，不许用于同步） |
+| `lock-unwrap` | 并发 | 有条件 | `.lock()/.read()/.write().unwrap()`（中毒不是值坏了；要么走带恢复的 helper，要么登记为什么必须 fail-fast） |
 
 ## 放行清单（现状与理由）
 
