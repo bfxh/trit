@@ -4,12 +4,12 @@
 
 ## 0. 一分钟交接
 
-- 代码基线：`8e8958e5`（PR #1343，`#21` `bounded` 单列表计数 / `WSPCanonicalBoundedStats`）；前一代码基线 `347688a8`（PR #1341，`#20` 层下界早退）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 已合入。后续 WSP 开发从最新 `main` 起分支。
-- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）、#1342（记录 #1341 合并，`860c31ed`）、#1343（`bounded` 单列表计数，`8e8958e5`）。
+- 代码基线：`8e8958e5`（PR #1343，`#21` `bounded` 单列表计数 / `WSPCanonicalBoundedStats`）；前一代码基线 `347688a8`（PR #1341，`#20` 层下界早退）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 / #1346 已合入；#1348 把 `bounded` 接到两列表无预算统计（`WSPCanonicalCostBoundedStats`）。后续 WSP 开发从最新 `main` 起分支。
+- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）、#1342（记录 #1341 合并，`860c31ed`）、#1343（`bounded` 单列表计数，`8e8958e5`）、#1346（记录 #1343 合并，`56e1244d`）、#1348（`bounded` 两列表无预算计数，`WSPCanonicalCostBoundedStats`）。
 - 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态。`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
 - 子任务 `#13` / `#14`–`#21`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式、层下界早退精确性、`bounded` 单列表计数均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts`（`WSP-ISSUE-0007` 已 mitigated）。
-- `bounded`：剪枝判定（`WSPCanonicalBoundedSearch`，`347688a8`）与单列表计数（`WSPCanonicalBoundedStats`，PR #1343，`8e8958e5`）已闭合，`bounded` 字段进 `SearchStats`、`bounded ≤ pruned` 已证；两列表预算 DFS / zipper 实例与 Rust 对拍未接（`WSP-ISSUE-0003` mitigated，剩任务 #22）。
-- 全量 `lake build`：Windows 292 jobs 通过（新增 `WSPCanonicalBoundedStats` 后 +2），`sorry` / `admit` 为 0；Linux 由 PR CI 复核。
+- `bounded`：剪枝判定（`WSPCanonicalBoundedSearch`，`347688a8`）与单列表计数（`WSPCanonicalBoundedStats`，PR #1343，`8e8958e5`）已闭合，`bounded` 字段进 `SearchStats`、`bounded ≤ pruned` 已证；两列表无预算版已接（`WSPCanonicalCostBoundedStats`，PR #1348）；逐节点预算 DFS / zipper 实例与 Rust 对拍未接（`WSP-ISSUE-0003` mitigated，剩任务 #23）。
+- 全量 `lake build`：Windows 294 jobs 通过（新增 `WSPCanonicalCostBoundedStats` 后 +2），`sorry` / `admit` 为 0；Linux 由 PR CI 复核。
 - `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
 
 ## 1. WSP 是什么
@@ -157,7 +157,21 @@ git status --short
 - `searchBestLayerStats_layerPrune_counts`：见证树（incumbent `[2,9]`、候选层键 `[3]`、`pre=[]`）上 `bounded = pruned = 1`。
 - 公理面：`[propext]` 或 `[propext, Quot.sound]`。
 
-边界：只覆盖单列表 `step` 世界；`all` / `mid` / `kept` 两列表拆分、逐节点预算与 zipper 实例未接。
+边界：只覆盖单列表 `step` 世界；`all` / `mid` / `kept` 两列表无预算版见 §4.6，逐节点预算与 zipper 实例未接。
+
+### 4.6 `bounded` 两列表无预算计数
+
+`WSPCanonicalCostBoundedStats.lean`（依赖 `WSPCanonicalBoundedStats` 与 `WSPCanonicalCostSearch`，PR #1348）：
+
+- `searchBestLayerKept mid kept finish`：两列表层下界早退的五字段搜索。下界取 `(mid s).map (·.1)` 的 `keyMin?`，递归走 `kept`；前缀剪枝仍用 `pruneNow`。
+- `searchBestLayerKept_eq_mergeBest`：在 `hshapeMid`（`mid` 内层键等长）与 `hkept`（`kept` 的层键成员于 `mid`）下，剪枝分支用 `keyLt_of_layerLower` 逐叶子证整棵子树严格大于 incumbent，结果仍等于 `mergeBest best (searchBestPre kept …)`；`..._nil_eq_searchBest` 落到 `searchBest kept`。
+- `searchBestStatsCountsLayer`：与 `searchBestStatsCounts` 同形的统计折叠；层下界分支 `{ mkStats best 1 0 1 0 with bounded := 1 }`（同时 `pruned = 1`），展开节点按 `all` / `mid` / `kept` 记 `scanned` / `filtered` / `deduped`，再用 `addStatsLayer` 折叠。
+- `searchBestStatsCountsLayer_best_eq`：与五字段搜索的 `best` 逐节点一致（`foldl_best_congr` 提升到整条 `kept` 左折）；`..._nil_best_eq_searchBest` 落到根 `searchBest kept`。
+- `searchBestStatsCountsLayer_bounded_le_pruned` / `..._nil_bounded_le_pruned`：`bounded ≤ pruned`。
+- 见证：`..._midLayerPrune_counts`（`all` 两候选、`mid` / `kept` 各一个，层下界命中，`bounded = pruned = 1`）；`..._split_counts`（`kept = []`，`filtered = 1`、`deduped = 1`、`scanned = 2`、`bounded = 0`）。
+- 公理面：`[propext]` 或 `[propext, Quot.sound]`。
+
+边界：逐节点预算版与 zipper 实例未接。
 
 ## 5. 未闭合边界（按优先级）
 
@@ -186,7 +200,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 已落地（`WSPCanonicalBoundedSearch`）：剪枝判定与精确性。关键发现是**不必扩 incumbent 的类型**——incumbent 整键在 `pre.length` 之后的等长段就是 `best_layer`，所以 `layerLowerPruneExact (pre, lb, best.1)` 三个列表就能复刻 Rust 的条件；`searchBestPrefixLayer_eq_mergeBest` 证两层早退合起来不改变结果，`layerLowerPruneExact_fires_not_prefix` 给非平凡见证。
 
-已落地（`WSPCanonicalBoundedStats`，PR #1343）：单列表计数。`SearchStats` 已有 `bounded` 字段，`searchBestLayerStats` 在层下界分支同时给 `pruned` / `bounded` 各记 1，`searchBestLayerStats_bounded_le_pruned` 证 `bounded ≤ pruned`，`searchBestLayerStats_best_eq` 证统计折叠仍选 `searchBest` 的网。
+已落地（`WSPCanonicalBoundedStats`，PR #1343）：单列表计数。`SearchStats` 已有 `bounded` 字段，`searchBestLayerStats` 在层下界分支同时给 `pruned` / `bounded` 各记 1，`searchBestLayerStats_bounded_le_pruned` 证 `bounded ≤ pruned`，`searchBestLayerStats_best_eq` 证统计折叠仍选 `searchBest` 的网。两列表无预算版也在 `WSPCanonicalCostBoundedStats`（PR #1348）：下界取 `mid` 的 `keyMin?`、递归走 `kept`，`searchBestStatsCountsLayer` 在层下界分支同时记 `pruned` / `bounded`，`..._best_eq` 与五字段搜索逐节点一致，根调用落到 `searchBest kept`；`bounded ≤ pruned` 同样逐节点保持。
 
 仍未闭合：
 
@@ -232,7 +246,8 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #19 | completed | 预算版计数结果与无预算 `searchBestStatsCounts` 的整记录相等 |
 | #20 | completed | 层下界早退（`stats.bounded`）的剪枝判定与精确性（`WSPCanonicalBoundedSearch`，PR #1341，合并 `347688a8`） |
 | #21 | completed | `stats.bounded` 单列表计数：`SearchStats` 加 `bounded` 字段、`bounded ≤ pruned`、统计折叠仍选 `searchBest`（`WSPCanonicalBoundedStats`，PR #1343，合并 `8e8958e5`） |
-| #22 | pending | `bounded` 接两列表预算 DFS（`searchBestCostCounts` / `searchBestBoundedCostCounts`）与 zipper 实例，并与 Rust 逐访问节点对拍 |
+| #22 | completed | `bounded` 两列表无预算计数：`searchBestLayerKept` / `searchBestStatsCountsLayer`，下界取 `mid` 的 `keyMin?`、递归走 `kept`，根调用仍选 `searchBest kept`（`WSPCanonicalCostBoundedStats`，PR #1348） |
+| #23 | pending | `bounded` 接两列表逐节点预算 DFS（`searchBestCostCounts` / `searchBestBoundedCostCounts`）与 zipper 实例，并与 Rust 逐访问节点对拍 |
 
 ## 7. 工作方式与门禁
 
@@ -251,7 +266,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑；`WSP-ISSUE-0007` 已走旁路计数，0003 的数学核心与单列表计数已落地、只剩两列表接入。
 2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`searchBestStatsCounts`、`searchBestCostCounts`、`fold_some_stats_aux`；`SearchStats` 现在带 `bounded`（默认 0），`addStats` / `addStatsCounts` 仍不加它。
 3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`，成功时整记录已证等于 `searchBestStatsCounts`（#19 已闭，计数上界也已提到根入口）。下一步做 Rust 逐分支对拍，再决定是否把默认入口切到计数版。
-4. `bounded` 两列表接入（#22）：把 `searchBestLayerStats` 的层下界分支搬进 `searchBestStatsCounts` / `searchBestCostCounts`，`lb` 取 `(mid s).map (·.1)` 的 `keyMin?`；`addStatsLayer` 与 `foldl_addStatsLayer_bounded_le_pruned` 可直接复用，`searchBestLayerStats_bounded_le_pruned` 是归纳模板。之后才是 zipper 实例与 Rust `stats.bounded` 对拍。
+4. `bounded` 两列表预算接入（#23）：无预算版已在 `WSPCanonicalCostBoundedStats`；预算版可直接把 `searchBestStatsCountsLayer` 的层下界分支搬进 `searchBestCostCounts`，`lb` 取 `(mid s).map (·.1)` 的 `keyMin?`，`addStatsLayer` 与 `foldl_addStatsLayer_bounded_le_pruned` 复用；失败侧需要“层下界分支不扣扫描、只扣节点”的预算守恒引理，成功侧再证 `best` 仍落到 `searchBest kept`。之后才是 zipper 实例与 Rust `stats.bounded` 对拍。
 5. `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态（含计数版）可作为终点锚点。
 6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 为准；合并前只需一次人工 review。
 

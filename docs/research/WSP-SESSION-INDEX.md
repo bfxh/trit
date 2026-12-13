@@ -21,7 +21,8 @@
 - 计数链接线（2026-12-13）：PR #1317 计数累加器 / 解释器、#1319 计数版预算 DFS、#1321 根计数契约、#1327 接到 zipper / `normalizeNet`、#1329 计数不超扫描；`main` 在 `e1fdf4b8`，Linux / Windows 均 288 jobs 全绿。
 - 计数闭环 #19（2026-12-13，PR #1335，`06ff3b58`）：`searchBestBoundedCostCounts_some_statsCounts` 证预算成功返回的整条 `SearchStats`（含 `filtered` / `deduped`）等于无预算 `searchBestStatsCounts`；`..._some_countsWithin` 与 zipper 两条把计数上界提到根预算入口。默认入口尚未切换。
 - 层下界早退 #20（2026-12-14，PR #1341，`347688a8`）：`WSPCanonicalBoundedSearch` 把 `canonical.rs:256–259` 的 `stats.bounded` 剪枝判定落到 `(pre, lb, best.1)` 三个列表——`incumbentLayer` 证 `best_layer` 就是整键在 `pre.length` 后的等长段，不必扩 incumbent 类型；`keyLt_of_layerLower` 证剪掉的子树全部叶子严格更大；`searchBestPrefixLayer_eq_mergeBest` 证两条早退合起来不改变结果，`layerLowerPruneExact_fires_not_prefix` 给非平凡见证。计数本身仍未进 `SearchStats`。
-- `bounded` 计数 #21（2026-12-14，PR #1343，`8e8958e5`）：`WSPCanonicalBoundedStats` 给 `SearchStats` 加 `bounded`（默认 0），`searchBestLayerStats` 与 `searchBestPrefixLayer` 同形、层下界分支同时记 `pruned` 与 `bounded`；`searchBestLayerStats_best_eq` 证统计折叠仍选 `searchBest` 的网，`searchBestLayerStats_bounded_le_pruned` 证 `bounded ≤ pruned`，见证树上两者都为 1。两列表预算 DFS / zipper 实例与 Rust 对拍仍未接（任务 #22）。
+- `bounded` 计数 #21（2026-12-14，PR #1343，`8e8958e5`）：`WSPCanonicalBoundedStats` 给 `SearchStats` 加 `bounded`（默认 0），`searchBestLayerStats` 与 `searchBestPrefixLayer` 同形、层下界分支同时记 `pruned` 与 `bounded`；`searchBestLayerStats_best_eq` 证统计折叠仍选 `searchBest` 的网，`searchBestLayerStats_bounded_le_pruned` 证 `bounded ≤ pruned`，见证树上两者都为 1。两列表无预算版见下一条。
+- `bounded` 两列表计数 #22（2026-12-14，PR #1348）：`WSPCanonicalCostBoundedStats` 把层下界早退接到 `all` / `mid` / `kept`：下界取 `(mid s).map (·.1)` 的 `keyMin?`、递归走 `kept`；`searchBestLayerKept_eq_mergeBest` 在 `hshapeMid` / `hkept` 下逐叶子证剪枝不改变结果，根调用落到 `searchBest kept`；`searchBestStatsCountsLayer` 在层下界分支同时记 `pruned` / `bounded`，`..._best_eq` 与五字段搜索逐节点一致，`bounded ≤ pruned` 保持。逐节点预算版与 zipper 实例仍未接（任务 #23）。
 
 落点：`lean/TritFormal/WSP*.lean`、`docs/research/WSP-INTERNAL-LOGIC*.md`、`WSP-HANDOFF.md`。
 
@@ -94,7 +95,7 @@
 7. `normalize` 前后最小键相同是假命题；只证选中状态 / 选中网。
 8. `searchBestStatsCost` 与 `searchBestStats` 整记录不相等，只证 `best` 投影。
 9. 给 `SearchStats` 填真实 `filtered` / `deduped` 会撞 12+ 处 witness；先处理 `WSP-ISSUE-0007`。
-10. `bounded` 需要 incumbent 带当前层键；当前 `pruneNow` 只有扁平前缀，不能硬接。
+10. `bounded` 不能硬塞进 `pruneNow`：要单独看 `(pre, lb, best.1)`，`lb` 取 `mid` 的 `keyMin?`；单列表与两列表无预算计数已接，逐节点预算版仍未接。
 
 ## 5. 新会话怎么用这份索引
 
