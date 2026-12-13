@@ -166,5 +166,13 @@
     "new": "    f();",
     "pkg": "trit-immune",
     "filter": "panic_still_releases_slot"
+  },
+  {
+    "name": "immune: HTTP 服务端不解毒（一次持锁 panic 之后每个请求都在 expect(锁中毒) 处 panic = 永久静默 DoS）",
+    "file": "crates/trit-immune/src/server/http.rs",
+    "old": "    state.clear_poison(); // 上一次请求若在持锁时 panic（run_guarded 吞掉），锁已中毒；此处解毒，否则此后每个请求都在 `.expect(\"锁中毒\")` 处 panic = 永久静默 DoS\n",
+    "new": "",
+    "pkg": "trit-immune",
+    "filter": "poisoned_journal_is_healed_before_next_request"
   }
 ]

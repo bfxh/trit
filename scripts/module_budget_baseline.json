@@ -4095,6 +4095,10 @@
       "lines": 247
     },
     {
+      "file": "crates/trit-immune/tests/server_poison.rs",
+      "lines": 64
+    },
+    {
       "file": "crates/trit-immune/tests/snapshot.rs",
       "lines": 125
     },
