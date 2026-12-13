@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-immune/src/server/**'
+      - 'crates/trit-schedule/src/**'
       - 'crates/trit-ops/Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/tsan.yml'
@@ -14,6 +16,8 @@ on:
     branches: [main]
     paths:
       - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-immune/src/server/**'
+      - 'crates/trit-schedule/src/**'
 
 concurrency:
   group: tsan-${{ github.ref }}
@@ -61,3 +65,13 @@ jobs:
       # 中毒恢复：在真机上重放“持锁 panic → 取回值继续用”，看有没有对 guard 的竞争。
       - name: pool::poison_tests
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::poison_tests
+
+      # 免疫服务端：每连接一线程 + 并发位上界。ASan 已罩这一段，TSan 补上另一半——
+      # `live` 计数、连接线程的准入/归还、handler panic 的展开，都在真机上交错跑一遍。
+      - name: trit-immune server::（连接准入与守卫）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-immune --lib --locked server::
+
+      # 调度器：worker 线程并发跑任务、preempt/cancel 与 checkpoint 都在多线程里交接。
+      # 这一段此前只有单线程逻辑测试，真机竞态没有工具盯着。
+      - name: trit-schedule lib（多 worker 调度）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-schedule --lib --locked
