@@ -4736,7 +4736,7 @@
     },
     {
       "file": "crates/trit-ops/src/pool.rs",
-      "lines": 159
+      "lines": 158
     },
     {
       "file": "crates/trit-ops/src/pool/backoff.rs",
@@ -4753,6 +4753,10 @@
     {
       "file": "crates/trit-ops/src/pool/loom_tests.rs",
       "lines": 15
+    },
+    {
+      "file": "crates/trit-ops/src/pool/nested.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-ops/src/pool/rows.rs",
