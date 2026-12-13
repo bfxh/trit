@@ -371,6 +371,9 @@ def eraseCounts {σ : Type} (st : SearchStats σ) : SearchStats σ :=
     eraseCounts (mkStats best nodes scanned pruned leaves)
       = mkStats best nodes scanned pruned leaves := rfl
 
+@[simp] theorem eraseCounts_best {σ : Type} (st : SearchStats σ) :
+    (eraseCounts st).best = st.best := rfl
+
 /-- 两个统计量的逐字段相加；子节点折叠的统一入口。 -/
 def addStats {σ : Type} (a b : SearchStats σ) : SearchStats σ :=
   { best := b.best,

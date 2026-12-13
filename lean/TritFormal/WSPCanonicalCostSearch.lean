@@ -98,6 +98,54 @@ def searchBestBoundedCost {σ : Type} (all : σ → List (List Int × σ))
     (nodes scans n : Nat) (s : σ) : Option (SearchStats σ) :=
   (searchBestCost all kept finish nodes scans n [] s 0 0 none).map (fun r => r.1)
 
+/-- 计数感知的逐节点预算 DFS：与 `searchBestCost` 同形，但在展开节点把
+    `filtered` / `deduped` 累加进统计量。`mid` 是层内过滤后的候选。 -/
+def searchBestCostCounts {σ : Type} (all mid kept : σ → List (List Int × σ))
+    (finish : σ → List Int) (nodeCap scanCap : Nat) :
+    Nat → List Int → σ → Nat → Nat → Option (List Int × σ) →
+      Option (SearchStats σ × Nat × Nat)
+  | 0, pre, s, usedN, usedS, best =>
+      if usedN + 1 > nodeCap then none
+      else
+        some (mkStats (mergeBest best (some (pre ++ finish s, s))) 1 0 0 1,
+              usedN + 1, usedS)
+  | n + 1, pre, s, usedN, usedS, best =>
+      if usedN + 1 > nodeCap then none
+      else
+        let usedN' := usedN + 1
+        if pruneNow pre best then
+          some (mkStatsCounts best 1 0 1 0 0 0, usedN', usedS)
+        else
+          let cs := kept s
+          if usedS + (all s).length > scanCap then none
+          else
+            let base : SearchStats σ :=
+              mkStatsCounts best 1 (all s).length 0 0
+                ((all s).length - (mid s).length)
+                ((mid s).length - (kept s).length)
+            cs.foldl (fun acc c =>
+              match acc with
+              | none => none
+              | some (st, uN, uS) =>
+                  match searchBestCostCounts all mid kept finish nodeCap scanCap n
+                      (pre ++ c.1) c.2 uN uS st.best with
+                  | none => none
+                  | some (st', uN', uS') =>
+                      some (addStatsCounts st st', uN', uS'))
+              (some (base, usedN', usedS + (all s).length))
+
+/-- 只擦掉结果里的计数，保留预算用量。 -/
+def eraseResult {σ : Type} :
+    Option (SearchStats σ × Nat × Nat) → Option (SearchStats σ × Nat × Nat)
+  | none => none
+  | some (st, uN, uS) => some (eraseCounts st, uN, uS)
+
+/-- 根调用的计数版预算搜索：只返回统计量。 -/
+def searchBestBoundedCostCounts {σ : Type} (all mid kept : σ → List (List Int × σ))
+    (finish : σ → List Int) (nodes scans n : Nat) (s : σ) : Option (SearchStats σ) :=
+  (searchBestCostCounts all mid kept finish nodes scans n [] s 0 0 none).map
+    (fun r => r.1)
+
 /-- 与 `searchBestStatsCost` 同形，但在每个展开节点把 `filtered` / `deduped`
     真正填进 `SearchStats`；`all` 扣扫描，`mid` 是层内过滤后的候选，`kept`
     是去重后实际递归的候选。 -/
@@ -151,6 +199,86 @@ theorem eraseCounts_searchBestStatsCounts {σ : Type}
             (mkStatsCounts best 1 (all s).length 0 0
               ((all s).length - (mid s).length)
               ((mid s).length - (kept s).length)))
+
+/-- 结果擦除对折叠的逐点提升。 -/
+theorem eraseResult_foldl {α σ : Type} (l : List α)
+    (stepC stepP : Option (SearchStats σ × Nat × Nat) → α →
+      Option (SearchStats σ × Nat × Nat))
+    (initC initP : Option (SearchStats σ × Nat × Nat))
+    (hinit : eraseResult initC = initP)
+    (hstep : ∀ accC accP a, eraseResult accC = accP →
+      eraseResult (stepC accC a) = stepP accP a) :
+    eraseResult (l.foldl stepC initC) = l.foldl stepP initP := by
+  induction l generalizing initC initP with
+  | nil => exact hinit
+  | cons a rest ih =>
+      simp only [List.foldl_cons]
+      exact ih (stepC initC a) (stepP initP a) (hstep initC initP a hinit)
+
+/-- 计数感知预算 DFS 擦掉计数后，与原预算 DFS 的统计、剩余预算完全一致。 -/
+theorem eraseResult_searchBestCostCounts {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodeCap scanCap : Nat) :
+    ∀ (n : Nat) (pre : List Int) (s : σ) (usedN usedS : Nat)
+      (best : Option (List Int × σ)),
+      eraseResult (searchBestCostCounts all mid kept finish nodeCap scanCap
+        n pre s usedN usedS best)
+        = searchBestCost all kept finish nodeCap scanCap n pre s usedN usedS best := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s usedN usedS best
+      simp only [searchBestCostCounts, searchBestCost]
+      split <;> rfl
+  | succ n ih =>
+      intro pre s usedN usedS best
+      simp only [searchBestCostCounts, searchBestCost]
+      split
+      · rfl
+      · split
+        · rfl
+        · split
+          · rfl
+          · apply eraseResult_foldl
+            · rfl
+            · intro accC accP c h
+              cases accC with
+              | none =>
+                  simp [eraseResult] at h
+                  subst h
+                  simp [eraseResult]
+              | some r =>
+                  obtain ⟨st, uN, uS⟩ := r
+                  simp [eraseResult] at h
+                  subst h
+                  have hrec := ih (pre ++ c.1) c.2 uN uS st.best
+                  cases hc : searchBestCostCounts all mid kept finish nodeCap scanCap
+                      n (pre ++ c.1) c.2 uN uS st.best with
+                  | none =>
+                      rw [hc] at hrec
+                      have hp : searchBestCost all kept finish nodeCap scanCap
+                          n (pre ++ c.1) c.2 uN uS st.best = none := by
+                        simpa [eraseResult] using hrec.symm
+                      simp [hc, hp, eraseResult]
+                  | some r2 =>
+                      obtain ⟨st2, uN2, uS2⟩ := r2
+                      rw [hc] at hrec
+                      have hp : searchBestCost all kept finish nodeCap scanCap
+                          n (pre ++ c.1) c.2 uN uS st.best
+                          = some (eraseCounts st2, uN2, uS2) := by
+                        simpa [eraseResult] using hrec.symm
+                      simp [hc, hp, eraseResult]
+                      rfl
+
+/-- 根计数搜索擦掉计数后，等于原根预算搜索（成功/失败与预算用量都一致）。 -/
+theorem eraseCounts_searchBestBoundedCostCounts {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) :
+    (searchBestBoundedCostCounts all mid kept finish nodes scans n s).map eraseCounts
+      = searchBestBoundedCost all kept finish nodes scans n s := by
+  unfold searchBestBoundedCostCounts searchBestBoundedCost
+  rw [← eraseResult_searchBestCostCounts]
+  cases searchBestCostCounts all mid kept finish nodes scans n [] s 0 0 none <;> rfl
 
 /-- 子节点折叠的统计精确性；把 `n` 层的归纳假设显式传入。 -/
 theorem fold_some_stats_aux {σ : Type}
