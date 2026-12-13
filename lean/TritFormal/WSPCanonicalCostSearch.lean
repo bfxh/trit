@@ -436,6 +436,54 @@ theorem fold_some_stats_aux {σ : Type}
           simp only [foldStatsCost, List.foldl_cons]
           simpa [foldStatsCost, hcst] using htail
 
+/-- 若折叠函数在 `none` 累加器上恒返回 `none`，则从 `none` 出发的折叠恒为 `none`。 -/
+theorem foldl_none_of_step {α β : Type} (f : Option β → α → Option β)
+    (hf : ∀ c, f none c = none) :
+    ∀ cs : List α, List.foldl f none cs = none
+  | [] => rfl
+  | c :: cs => by
+      simp only [List.foldl_cons]
+      rw [hf c]
+      exact foldl_none_of_step f hf cs
+
+/-- 折叠不变量：若每一步都在累加器统计量上 `addStatsCounts` 加上同形的子节点
+    统计量 `G`，则折叠终点的统计量等于同形的 `foldl`。步函数作为存在量词里的
+    变量传入，调用点由实际步函数统一，避免 `match` 辅助声明名字不同导致的失配。 -/
+theorem fold_addStatsCounts_inv {α σ : Type}
+    (G : Option (List Int × σ) → α → SearchStats σ) :
+    ∀ (cs : List α) (init : SearchStats σ) (uN uS : Nat)
+      {st : SearchStats σ} {uN' uS' : Nat},
+      (∃ f : Option (SearchStats σ × Nat × Nat) → α →
+          Option (SearchStats σ × Nat × Nat),
+        cs.foldl f (some (init, uN, uS)) = some (st, uN', uS') ∧
+        (∀ c, f none c = none) ∧
+        (∀ (st : SearchStats σ) (uN uS : Nat) (c : α),
+          f (some (st, uN, uS)) c ≠ none →
+          ∃ uN' uS', f (some (st, uN, uS)) c
+            = some (addStatsCounts st (G st.best c), uN', uS'))) →
+      st = cs.foldl (fun acc c => addStatsCounts acc (G acc.best c)) init := by
+  intro cs
+  induction cs with
+  | nil =>
+      intro init uN uS st uN' uS' h
+      obtain ⟨f, hfold, -, -⟩ := h
+      simp only [List.foldl_nil, Option.some.injEq, Prod.mk.injEq] at hfold
+      rcases hfold with ⟨rfl, rfl, rfl⟩
+      rfl
+  | cons a cs ih =>
+      intro init uN uS st uN' uS' h
+      obtain ⟨f, hfold, hnone, hsome⟩ := h
+      simp only [List.foldl_cons] at hfold
+      by_cases hstep : f (some (init, uN, uS)) a = none
+      · rw [hstep] at hfold
+        rw [foldl_none_of_step f hnone cs] at hfold
+        cases hfold
+      · obtain ⟨uN1, uS1, hstep'⟩ := hsome init uN uS a hstep
+        rw [hstep'] at hfold
+        have htail := ih (addStatsCounts init (G init.best a)) uN1 uS1
+          ⟨f, hfold, hnone, hsome⟩
+        simpa only [List.foldl_cons] using htail
+
 /-- 成功侧统计精确性：预算成功返回的统计量与 `searchBestStatsCost` 相同。 -/
 theorem searchBestCost_some_stats {σ : Type}
     (all : σ → List (List Int × σ)) (kept : σ → List (List Int × σ))
@@ -523,6 +571,97 @@ theorem searchBestCost_some_stats {σ : Type}
                 have hstats := fold_some_stats_aux all kept finish nodeCap scanCap n pre ih
                   (kept s) base (usedN + 1) (usedS + (all s).length) hfold
                 simpa [searchBestStatsCost, foldStatsCost, base, hpf, pruneNow] using hstats
+
+/-- 成功侧整记录统计精确性（计数版）：预算成功返回的 `SearchStats` 与无预算的
+    `searchBestStatsCounts` 逐字段相等，`filtered` / `deduped` 也在内。 -/
+theorem searchBestCostCounts_some_stats {σ : Type}
+    (all mid kept : σ → List (List Int × σ))
+    (finish : σ → List Int) (nodeCap scanCap : Nat) :
+    ∀ (n : Nat) (pre : List Int) (s : σ) (usedN usedS : Nat)
+      (best : Option (List Int × σ)) {st : SearchStats σ} {uN uS : Nat},
+      searchBestCostCounts all mid kept finish nodeCap scanCap n pre s usedN usedS best
+        = some (st, uN, uS) →
+      st = searchBestStatsCounts all mid kept finish n pre s best := by
+  intro n
+  induction n with
+  | zero =>
+      intro pre s usedN usedS best st uN uS h
+      simp only [searchBestCostCounts] at h
+      split at h
+      · cases h
+      · simp only [Option.some.injEq, Prod.mk.injEq] at h
+        rcases h with ⟨rfl, rfl, rfl⟩
+        simp [searchBestStatsCounts]
+  | succ n ih =>
+      intro pre s usedN usedS best st uN uS h
+      cases best with
+      | none =>
+          simp only [searchBestCostCounts, pruneNow] at h
+          by_cases hn : usedN + 1 > nodeCap
+          · simp [hn] at h
+          · by_cases hs : usedS + (all s).length > scanCap
+            · simp [hn, hs] at h
+            · simp [hn, hs] at h
+              have hstats : st = foldStatsCounts all mid kept finish n pre (kept s)
+                  (mkStatsCounts none 1 (all s).length 0 0
+                    ((all s).length - (mid s).length)
+                    ((mid s).length - (kept s).length)) := by
+                refine fold_addStatsCounts_inv (G := fun (best : Option (List Int × σ))
+                  (c : List Int × σ) =>
+                  searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 best)
+                  (cs := kept s)
+                  (init := mkStatsCounts none 1 (all s).length 0 0
+                    ((all s).length - (mid s).length)
+                    ((mid s).length - (kept s).length))
+                  (uN := usedN + 1) (uS := usedS + (all s).length) (uN' := uN) (uS' := uS) ?_
+                refine ⟨_, h, ?_, ?_⟩
+                · intro c
+                  rfl
+                · intro st uN uS c hne
+                  cases hc : searchBestCostCounts all mid kept finish nodeCap scanCap n
+                      (pre ++ c.1) c.2 uN uS st.best with
+                  | none => exact absurd (by simp [hc]) hne
+                  | some r =>
+                      obtain ⟨st', uN', uS'⟩ := r
+                      have hst := ih (pre ++ c.1) c.2 uN uS st.best hc
+                      exact ⟨uN', uS', by simp [hc, addStatsCounts, hst]⟩
+              simpa [searchBestStatsCounts, foldStatsCounts, pruneNow] using hstats
+      | some b =>
+          simp only [searchBestCostCounts, pruneNow] at h
+          by_cases hn : usedN + 1 > nodeCap
+          · simp [hn] at h
+          · by_cases hp : prefixPruneExact pre b.1 = true
+            · simp [hn, hp] at h
+              rcases h with ⟨hst, _⟩
+              simpa [searchBestStatsCounts, mkStatsCounts, hp, pruneNow] using hst.symm
+            · have hpf : prefixPruneExact pre b.1 = false := by simpa using hp
+              by_cases hs : usedS + (all s).length > scanCap
+              · simp [hn, hpf, hs] at h
+              · simp [hn, hpf, hs] at h
+                have hstats : st = foldStatsCounts all mid kept finish n pre (kept s)
+                    (mkStatsCounts (some b) 1 (all s).length 0 0
+                      ((all s).length - (mid s).length)
+                      ((mid s).length - (kept s).length)) := by
+                  refine fold_addStatsCounts_inv (G := fun (best : Option (List Int × σ))
+                    (c : List Int × σ) =>
+                    searchBestStatsCounts all mid kept finish n (pre ++ c.1) c.2 best)
+                    (cs := kept s)
+                    (init := mkStatsCounts (some b) 1 (all s).length 0 0
+                      ((all s).length - (mid s).length)
+                      ((mid s).length - (kept s).length))
+                    (uN := usedN + 1) (uS := usedS + (all s).length) (uN' := uN) (uS' := uS) ?_
+                  refine ⟨_, h, ?_, ?_⟩
+                  · intro c
+                    rfl
+                  · intro st uN uS c hne
+                    cases hc : searchBestCostCounts all mid kept finish nodeCap scanCap n
+                        (pre ++ c.1) c.2 uN uS st.best with
+                    | none => exact absurd (by simp [hc]) hne
+                    | some r =>
+                        obtain ⟨st', uN', uS'⟩ := r
+                        have hst := ih (pre ++ c.1) c.2 uN uS st.best hc
+                        exact ⟨uN', uS', by simp [hc, addStatsCounts, hst]⟩
+                simpa [searchBestStatsCounts, foldStatsCounts, hpf, pruneNow] using hstats
 
 /-- 子节点折叠的预算守恒：成功时剩余预算等于初始预算加已消耗统计量。 -/
 theorem fold_some_used_aux {σ : Type}
@@ -782,6 +921,33 @@ theorem searchBestBoundedCostCounts_some_stats {σ : Type}
   have hb : searchBestBoundedCost all kept finish nodes scans n s = some (eraseCounts st) := by
     simpa using hmap.symm
   exact searchBestBoundedCost_some_stats all kept finish nodes scans n s hb
+
+/-- 根计数搜索成功时，整条统计量等于无预算 `searchBestStatsCounts` 的结果；
+    `filtered` / `deduped` 不再被擦除。 -/
+theorem searchBestBoundedCostCounts_some_statsCounts {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) {st : SearchStats σ}
+    (h : searchBestBoundedCostCounts all mid kept finish nodes scans n s = some st) :
+    st = searchBestStatsCounts all mid kept finish n [] s none := by
+  unfold searchBestBoundedCostCounts at h
+  cases hf : searchBestCostCounts all mid kept finish nodes scans n [] s 0 0 none with
+  | none => simp [hf] at h
+  | some r =>
+      obtain ⟨st', uN, uS⟩ := r
+      simp [hf] at h
+      subst h
+      exact searchBestCostCounts_some_stats all mid kept finish nodes scans n [] s 0 0 none hf
+
+/-- 根预算计数搜索成功时，`filtered` / `deduped` 都不越过 `scanned`：
+    把无预算解释器的不变式提升到预算入口。 -/
+theorem searchBestBoundedCostCounts_some_countsWithin {σ : Type}
+    (all mid kept : σ → List (List Int × σ)) (finish : σ → List Int)
+    (nodes scans n : Nat) (s : σ) {st : SearchStats σ}
+    (hmid : ∀ s, (mid s).length ≤ (all s).length)
+    (h : searchBestBoundedCostCounts all mid kept finish nodes scans n s = some st) :
+    CountsWithinScanned st := by
+  rw [searchBestBoundedCostCounts_some_statsCounts all mid kept finish nodes scans n s h]
+  exact searchBestStatsCounts_countsWithin all mid kept finish hmid n [] s none
 
 /-- 根计数搜索成功时，选中的最优状态与原搜索一致。 -/
 theorem searchBestBoundedCostCounts_some_best {σ : Type}
@@ -1154,16 +1320,6 @@ theorem searchBestCost_some_of_within {σ : Type}
           refine ⟨st, uN, uS, ?_⟩
           simp only [searchBestCost]
           simp [hn, hpf, hs, base, hfold]
-
-/-- 若折叠函数在 `none` 累加器上恒返回 `none`，则从 `none` 出发的折叠恒为 `none`。 -/
-theorem foldl_none_of_step {α β : Type} (f : Option β → α → Option β)
-    (hf : ∀ c, f none c = none) :
-    ∀ cs : List α, List.foldl f none cs = none
-  | [] => rfl
-  | c :: cs => by
-      simp only [List.foldl_cons]
-      rw [hf c]
-      exact foldl_none_of_step f hf cs
 
 /-- 子节点折叠保持剩余预算不超过上限。 -/
 theorem fold_some_caps_aux {σ : Type}

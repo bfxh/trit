@@ -208,6 +208,27 @@ theorem searchBestStatsCounts_zipper_countsWithin
   searchBestStatsCounts_countsWithin layerZipperStep (minBranches layerZipperStep)
     zipperKept layerZipperFinish (fun _ => minBranches_length_le) n pre s best
 
+/-- 计数版根预算搜索在真实 zipper 上成功时，整条统计量（含 `filtered` /
+    `deduped`）等于无预算计数解释器的结果。 -/
+theorem searchBestBoundedCostCounts_zipper_some_statsCounts
+    (L : List Layer) (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCounts layerZipperStep (minBranches layerZipperStep)
+      zipperKept layerZipperFinish nodes scans (L.length - 1) ([], L) = some st) :
+    st = searchBestStatsCounts layerZipperStep (minBranches layerZipperStep)
+      zipperKept layerZipperFinish (L.length - 1) ([] : List Int) ([], L) none :=
+  searchBestBoundedCostCounts_some_statsCounts layerZipperStep (minBranches layerZipperStep)
+    zipperKept layerZipperFinish nodes scans (L.length - 1) ([], L) hcost
+
+/-- zipper 上根预算计数搜索成功时，`filtered` / `deduped` 都不越过 `scanned`。 -/
+theorem searchBestBoundedCostCounts_zipper_some_countsWithin
+    (L : List Layer) (nodes scans : Nat) {st : SearchStats (List Layer × List Layer)}
+    (hcost : searchBestBoundedCostCounts layerZipperStep (minBranches layerZipperStep)
+      zipperKept layerZipperFinish nodes scans (L.length - 1) ([], L) = some st) :
+    CountsWithinScanned st :=
+  searchBestBoundedCostCounts_some_countsWithin layerZipperStep (minBranches layerZipperStep)
+    zipperKept layerZipperFinish nodes scans (L.length - 1) ([], L)
+    (fun _ => minBranches_length_le) hcost
+
 end CostZipper
 end GaugeSearch
 end WSP
