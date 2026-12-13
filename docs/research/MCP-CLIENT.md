@@ -92,9 +92,28 @@ mcp smoke: ok
 `scripts/self_update.py` 的 `GATE_EXEMPT` 登记了 `mcp_smoke.py`：它要一个编好的二进制才
 有读数，零参数在无 `.git` 的隔离副本里跑不起来，进不了审面。
 
-## 4. 边界
+## 4. 传输层
+
+服务循环已经不认 stdio 了。`mcp/server.rs` 只跟两个 trait 打交道，实现在
+`mcp/transport.rs`（用 `#[path]` 挂在 `server` 下面）：
+
+| 名字 | 职责 | 约束 |
+| --- | --- | --- |
+| `FrameSource` | 一次给一帧：`Eof` / `Data(String)` / `TooLarge` | 无 `Send`：读循环只在调用方线程跑，`StdinLock` 这种 `!Send` 能直接用 |
+| `FrameSink` | 一次收一帧字节，分帧方式由实现定 | 无 `Send`；并发入口在调用点补 `Send + 'static` |
+| `StdioSource` / `StdioSink` | 一行一帧，写后 flush | 读在 `fill_buf` 层限 32 MiB，超限边读边丢 |
+
+`serve` / `serve_concurrent` 的签名没变（`BufRead` + `Write`），内部包一层 stdio 实现；
+真正与传输无关的入口是 `serve_frames` / `serve_frames_concurrent`。`server_tests.rs`
+用内存里的 `MemorySource` / `MemorySink` 各跑一遍，证明不碰文件描述符也能服完一轮。
+
+接 SSE / HTTP 时要补的是：一个把请求体切成 `Frame` 的来源（`endpoint` 协商、会话
+id、`DELETE` 终止）、一个按 `event: message\ndata: ...` 分帧的去向，以及每连接一份
+`Mcp` 实例与并发配额。`Mcp::dispatch` 与这里的调度逻辑不用改。
+
+## 5. 边界
 
 - 没有测真实第三方客户端（Claude Desktop / Cursor 的实际进程）；这里验的是同一种
   stdio 线格式，客户端特有的握手差异仍要靠人接一次。
-- 没测跨网络传输（SSE / HTTP）；当前只支持 stdio。
+- 没测跨网络传输（SSE / HTTP）：传输层已抽出 trait，但只实现了 stdio 一份。
 - 冒烟不覆盖 22 个工具的全部参数组合，只覆盖读、写、错误面、统计四条主路径。

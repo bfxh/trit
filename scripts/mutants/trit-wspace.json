@@ -2750,5 +2750,37 @@
     "new": "    if true {",
     "pkg": "trit-wspace",
     "filter": "confined_rejects_escapes_and_accepts_inside"
+  },
+  {
+    "name": "wspace-mcp: 超长帧不再丢弃（把整行读进内存）",
+    "file": "crates/trit-wspace/src/mcp/transport.rs",
+    "old": "            if bytes.len().saturating_add(take) > limit.saturating_add(1) {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "bounded_reader_discards_oversized_line"
+  },
+  {
+    "name": "wspace-mcp: 帧尾不剥换行（Data 多一个 \\n）",
+    "file": "crates/trit-wspace/src/mcp/transport.rs",
+    "old": "    if bytes.last() == Some(&b'\\n') {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "bounded_reader_discards_oversized_line"
+  },
+  {
+    "name": "wspace-mcp: 写帧不加换行（客户端收不到完整帧）",
+    "file": "crates/trit-wspace/src/mcp/transport.rs",
+    "old": "        self.0.write_all(b\"\\n\")?;",
+    "new": "        self.0.write_all(b\"\")?;",
+    "pkg": "trit-wspace",
+    "filter": "stdio_sink_frames_with_newline_and_flushes"
+  },
+  {
+    "name": "wspace-mcp: 空行也当请求发（多回一条 -32700）",
+    "file": "crates/trit-wspace/src/mcp/server.rs",
+    "old": "    if line.trim().is_empty() {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "serve_frames_only_needs_source_and_sink"
   }
 ]
