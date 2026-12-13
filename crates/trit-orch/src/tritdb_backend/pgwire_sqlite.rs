@@ -20,7 +20,7 @@ const MAX_STARTUP: usize = 1 << 20;
 const MAX_QUERY: usize = 1 << 22;
 /// 所有列按 text 格式返回（OID 25）：SQLite 是动态类型，文本最不容易出错。
 pub(super) const TEXT_OID: u32 = 25;
-/// 在 `listen` 上提供只读查询；阻塞直到监听关闭。
+/// 在 `listen` 上提供只读查询；阻塞直到监听关闭。每连接一线程，起不来只还名额、不终止监听。
 pub fn serve(sqlite: &Path, listen: &str) -> Result<(), Error> {
     let listener = TcpListener::bind(listen).map_err(|error| io(listen, error))?;
     let limiter = std::sync::Arc::new(limits::Limiter::new(limits::MAX_CONNECTIONS));
@@ -31,7 +31,7 @@ pub fn serve(sqlite: &Path, listen: &str) -> Result<(), Error> {
             continue;
         };
         let path = sqlite.to_path_buf();
-        std::thread::spawn(move || {
+        let _ = std::thread::Builder::new().spawn(move || {
             let _slot = slot;
             let _ = handle_session(stream, &path);
         });

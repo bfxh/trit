@@ -8724,7 +8724,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
-      "lines": 418
+      "lines": 417
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_tests.rs",
