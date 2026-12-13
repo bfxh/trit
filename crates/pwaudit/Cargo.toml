@@ -1,0 +1,16 @@
+[package]
+name = "pwaudit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "离线口令审计 M0：三值判定（cracked / not_within_budget / unknown）+ 可复算台账 + 确定性/打分排序"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "pwaudit"
+path = "src/main.rs"

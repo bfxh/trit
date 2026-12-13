@@ -54,6 +54,7 @@ members = [
     "crates/trit-capacity",
     "crates/trit-re",
     "crates/trit-immune",
+    "crates/pwaudit",
     "crates/trit-orch",
     "crates/trit-doctor",
     "crates/trit-wspace",

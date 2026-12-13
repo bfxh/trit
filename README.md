@@ -127,7 +127,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-wasm` | WASM 绑定：给 `playground/` 的求值、真值表、等价 |
 
 **实验层**（`publish = false`，不属于稳定 API；彼此**不许互相依赖**，否则 `cargo package` 会断）。
-共 **20 个**，判定以清单为准：`grep -l "publish = false" crates/*/Cargo.toml | wc -l`：
+共 **21 个**，判定以清单为准：`grep -l "publish = false" crates/*/Cargo.toml | wc -l`：
 
 | crate | 内容 | 入口 |
 |---|---|---|
@@ -151,6 +151,7 @@ GitHub Releases（`v0.3.1` 起）提供：
 | `trit-train` | 三值训练 M0：STE 三变体 + 每行 scale + 位平面 ALU | `train-bench` |
 | `trit-lsp` | `.tri` 语言服务器：诊断 / 悬停真值表 / 补全 / 文档符号 / 定义-引用-高亮-重命名 / 矛盾律-排中律-语义分歧深层诊断 | `trit-lsp` |
 | `trit-wspace` | 三值权重空间编程：可 diff 的 WSP1 权重 IR、事务式补丁与逐位回滚、原子序列/条件分支脚本、无梯度最小修补（小网络完备 BFS、大网络束搜索）、单点/两编辑/三组合提议（实测失配变化排序）、单样本解释、行级消融探针（大网读取，pilot 消融校准选行）、行内 trit 定位（按位置活跃度选点）、三值任务向量（多任务投票合并）、候选直用、哈希链审计日志（权重链 + 行为链，验链 + 重放，分片 header + oracle 表，流式校验/重放，检查点续放）、隐藏单元置换对齐合并、三值任务向量投票合并（可选消隐藏置换）；CLI + MCP 二十二工具（运行时 schema 校验、artifact_ref/oracle_ref 复用、统一验证块、schema 缓存、延迟/错误/输出指标、stdio 并发） | `trit-wspace read/verify/task-merge/script/patch/repair/propose/explain/probe/localize/audit/shard/audit-shards/replay` / `trit-wspace mcp` |
+| `pwaudit` | 离线口令审计 M0：零依赖 md5/MD4/SHA-1/SHA-256/SHA-512/NTLM、三值判定与可复算台账（不落明文）、四档排序（word/class/rank/score） | `pwaudit --targets <清单> --dict <词表> --out <台账> --i-own-this "<授权声明>"` |
 
 ### 拆出去的仓
 

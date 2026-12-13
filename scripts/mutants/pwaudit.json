@@ -1,0 +1,26 @@
+[
+ {
+  "name": "pwaudit: MD5 初值改一位",
+  "file": "crates/pwaudit/src/target/hash.rs",
+  "old": "pub fn md5(msg: &[u8]) -> [u8; 16] {\n    let mut a0: u32 = 0x6745_2301;",
+  "new": "pub fn md5(msg: &[u8]) -> [u8; 16] {\n    let mut a0: u32 = 0x6745_2300;",
+  "pkg": "pwaudit",
+  "filter": "md5_vectors"
+ },
+ {
+  "name": "pwaudit: hex 高半字节取成低半字节",
+  "file": "crates/pwaudit/src/target/mod.rs",
+  "old": "        s.push(HEX[(b >> 4) as usize] as char);",
+  "new": "        s.push(HEX[(b & 0x0f) as usize] as char);",
+  "pkg": "pwaudit",
+  "filter": "md5_vectors"
+ },
+ {
+  "name": "pwaudit: 掩码 ?l 少一个字母",
+  "file": "crates/pwaudit/src/rules/mask.rs",
+  "old": "                'l' => ('a'..='z').collect(),",
+  "new": "                'l' => ('a'..='y').collect(),",
+  "pkg": "pwaudit",
+  "filter": "mask_space_math"
+ }
+]
