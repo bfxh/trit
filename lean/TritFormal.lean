@@ -120,6 +120,7 @@ import TritFormal.WSPCanonicalWriteback
 import TritFormal.WSPCanonicalWritebackPath
 import TritFormal.WSPCanonicalWritebackChecked
 import TritFormal.WSPCanonicalComposeRules
+import TritFormal.WSPF32Bits
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
@@ -263,6 +264,7 @@ TritFormal
 ├── TritFormal.WSPGaugeRuleCandidateCheck  候选规则序列逐条通过 `SafeChecked`（换位下标上界减一）
 ├── TritFormal.WSPCanonicalWritebackChecked  `AdjacentCols` 穿过 zipper 的 step/run：选中规则表逐条 `SafeChecked`
 ├── TritFormal.WSPCanonicalComposeRules  Rust `compose_rules` 的通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套与叶子数
+├── TritFormal.WSPF32Bits  `SetScale` / `bias_f32` 的 f32 判定按位模式建模：`isFiniteb`、`checkScale`、`allFinite`
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
