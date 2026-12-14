@@ -4756,7 +4756,7 @@
     },
     {
       "file": "crates/trit-ops/src/pool/deadlock.rs",
-      "lines": 134
+      "lines": 133
     },
     {
       "file": "crates/trit-ops/src/pool/deadlock/graph.rs",
