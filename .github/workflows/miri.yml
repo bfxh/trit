@@ -50,6 +50,11 @@ jobs:
       - name: pool::lifecycle_tests（建/跑/丢循环）
         run: cargo miri test --lib --locked pool::lifecycle_tests
 
+      # worker 起停：半途 spawn 失败时要把已起的收走，Miri 盯着 join 与 AliveGuard 的
+      # 生命周期——漏 join 就是线程 + 8 MiB 栈永久泄漏，这里会直接报泄漏。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo miri test --lib --locked pool::workers
+
       # 毒化路径要真跑一遍 catch_unwind + 恢复：Miri 会盯着 guard 的生命周期，
       # 顺手证明“panic 展开后锁与作业槽没有被悬垂引用”。
       - name: pool::poison_tests（锁中毒恢复）
