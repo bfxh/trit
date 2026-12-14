@@ -75,7 +75,7 @@
 - 仓库只在 Windows 客户端；`vm` 没有仓库，切过去不要假设文件存在。
 - 当前主机 Bash 禁用，统一用 PowerShell 7 语法；`Bash` 工具入口在 Windows 上实际也由 PowerShell 执行，命令体不要写 `export` / `&&` 之类 Bash 语法，先 `$env:PATH = ...`。
 - 磁盘满会连带 PowerShell 写脚本失败；先确认空间，再重试。
-- 新开的 PowerShell 会话 PATH 里可能没有 `git` / `gh` / `lake`：`scripts/*.py` 会直接抛 `FileNotFoundError: [WinError 2]`。先补 `C:\Program Files\Git\cmd`、`C:\Program Files\GitHub CLI`、`$env:USERPROFILE\.elan\bin` 再跑门禁，不要误判成脚本坏了。
+- 新开的 PowerShell 会话 PATH 里可能没有 `git` / `gh` / `lake`：`scripts/*.py` 会直接抛 `FileNotFoundError: [WinError 2]`。先把 Git、GitHub CLI 的安装目录和 elan 的 bin 目录（`$env:USERPROFILE\.elan\bin`）补进 PATH 再跑门禁，不要误判成脚本坏了。
 - 不主动 push、不改用户未跟踪文件；清理只删自己产生的临时探针。
 
 ## 绕过模式
