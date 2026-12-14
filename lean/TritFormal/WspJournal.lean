@@ -33,12 +33,15 @@ trit-formal / WspJournal.lean
 覆盖边界：七种 `Edit` 变体的撤销记录已覆盖。f32 在 `SetScale` 里只是 32-bit 位模式
 （`WspCore.scaleBitsValid` 判定有限正数），不做 f32 算术；完整层批量日志另见
 `WF32Back` / `applyAllWFJ`：`SetBias` 记录旧 `biasF32`，`SwapRows` 走 `WF32Layer.swap`
-连 `biasF32` 一起换。`net.rs` 的 f32 读数/乘法仍留在 `.github/lean-pending.txt`。
+连 `biasF32` 一起换，`NegateRow` 走 `WspF32Negate` 的 `WF32Layer.negate` 翻符号位
+（旧模型把这一步当"不动"，见 `WSP-ISSUE-0017`）。`net.rs` 的 f32 读数/乘法仍留在
+`.github/lean-pending.txt`。
 -/
 
 import TritFormal.WspRow
 import TritFormal.WspSwap
 import TritFormal.WspTile
+import TritFormal.WspF32Negate
 
 open TritFormal
 
@@ -259,37 +262,44 @@ theorem applyAllWJ_length {L L' : WLayer} {es back : List WEdit}
 批量撤销时逆序调用 `WF32Layer.restoreBias`，覆盖整层而不只是 `w` / `b` / `scales`。
 -/
 
-/-- 完整层的撤销记录：普通编辑沿用 `WEdit`；`SetBias` 额外存旧 `biasF32` 位模式。 -/
+/-- 完整层的撤销记录：普通编辑沿用 `WEdit`；`SetBias` 额外存旧 `biasF32` 位模式；
+    `NegateRow` 是自逆记录（`biasF32` 的符号位翻两次回原样）。 -/
 inductive WF32Back where
   /-- 不触碰 `biasF32` 的普通编辑。 -/
   | base (e : WEdit)
   /-- 行交换：`biasF32` 与基础层一起换，记录本身自逆。 -/
   | swapRows (a b : Nat)
+  /-- 行取反：`biasF32` 的符号位跟着翻，记录本身自逆。 -/
+  | negateRow (row : Nat)
   /-- `SetBias`：旧三值偏置与旧 `biasF32`。 -/
   | bias (row : Nat) (old : WTrit) (oldF32 : List UInt32)
   deriving DecidableEq, Repr
 
 /-- 在完整层上执行一条编辑：`SetBias` 清空 `biasF32`，`SwapRows` 连 `biasF32` 一起换，
-    其余编辑只改基础层。 -/
+    `NegateRow` 翻符号位，其余编辑只改基础层。 -/
 def applyWF (F : WF32Layer) : WEdit → Option WF32Layer
   | .bias row to => F.setBias row to
   | .swapRows a b => F.swap a b
+  | .negateRow row => F.negate row
   | e =>
       (applyW F.base e).map (fun base' => { base := base', biasF32 := F.biasF32 })
 
 /-- 完整层的一条撤销记录：普通编辑取基础层旧值；`SetBias` 额外取旧 `biasF32`；
-    `SwapRows` 仍是自逆记录。 -/
+    `SwapRows` / `NegateRow` 是自逆记录。 -/
 def undoOfWF (F : WF32Layer) : WEdit → Option WF32Back
   | .bias row _ =>
       (F.base.b[row]?).map (fun old => .bias row old F.biasF32)
   | .swapRows a b =>
       (F.swap a b).map (fun _ => .swapRows a b)
+  | .negateRow row =>
+      (F.base.negateRow row).map (fun _ => .negateRow row)
   | e => (undoOfW F.base e).map WF32Back.base
 
 /-- 把一条完整层撤销记录写回。 -/
 def applyBackWF (F : WF32Layer) : WF32Back → Option WF32Layer
   | .bias row old oldF32 => F.restoreBias row old oldF32
   | .swapRows a b => F.swap a b
+  | .negateRow row => F.negate row
   | .base e =>
       (applyW F.base e).map (fun base' => { base := base', biasF32 := F.biasF32 })
 
@@ -298,16 +308,18 @@ def applyAllBackWF : WF32Layer → List WF32Back → Option WF32Layer
   | F, [] => some F
   | F, b :: bs => (applyBackWF F b).bind (fun F' => applyAllBackWF F' bs)
 
-/-- 既不碰 `biasF32`、也不置换行的普通编辑：应用就是基础层应用再包回原偏置。 -/
+/-- 既不碰 `biasF32`、也不置换行、也不取反的普通编辑：应用就是基础层应用再包回原偏置。 -/
 theorem applyWF_eq_map_of_plain (F : WF32Layer) (e : WEdit)
-    (hb : ∀ row to, e ≠ .bias row to) (hs : ∀ a b, e ≠ .swapRows a b) :
+    (hb : ∀ row to, e ≠ .bias row to) (hs : ∀ a b, e ≠ .swapRows a b)
+    (hn : ∀ row, e ≠ .negateRow row) :
     applyWF F e =
       (applyW F.base e).map (fun base' => { base := base', biasF32 := F.biasF32 }) := by
   cases e <;> simp_all [applyWF]
 
 /-- 普通编辑的撤销记录只包基础层记录，不会伪造 `biasF32` 快照。 -/
 theorem undoOfWF_eq_map_of_plain (F : WF32Layer) (e : WEdit)
-    (hb : ∀ row to, e ≠ .bias row to) (hs : ∀ a b, e ≠ .swapRows a b) :
+    (hb : ∀ row to, e ≠ .bias row to) (hs : ∀ a b, e ≠ .swapRows a b)
+    (hn : ∀ row, e ≠ .negateRow row) :
     undoOfWF F e = (undoOfW F.base e).map WF32Back.base := by
   cases e <;> simp_all [undoOfWF]
 
@@ -320,14 +332,15 @@ theorem applyOneWF_undo_bias {F F' : WF32Layer} {row : Nat} {to old : WTrit}
   unfold applyBackWF
   exact WF32Layer.setBias_revert hget hf32 h
 
-/-- 普通编辑（非 `SetBias`、非 `SwapRows`）的完整层撤销。 -/
+/-- 普通编辑（非 `SetBias`、非 `SwapRows`、非 `NegateRow`）的完整层撤销。 -/
 theorem applyOneWF_undo_plain {F F' : WF32Layer} {e : WEdit} {back : WF32Back}
     (hb : ∀ row to, e ≠ .bias row to) (hs : ∀ a b, e ≠ .swapRows a b)
+    (hn : ∀ row, e ≠ .negateRow row)
     (hu : undoOfWF F e = some back) (ha : applyWF F e = some F') :
     applyBackWF F' back = some F := by
-  rw [applyWF_eq_map_of_plain F e hb hs] at ha
+  rw [applyWF_eq_map_of_plain F e hb hs hn] at ha
   rcases Option.map_eq_some_iff.mp ha with ⟨base', hbase, rfl⟩
-  rw [undoOfWF_eq_map_of_plain F e hb hs] at hu
+  rw [undoOfWF_eq_map_of_plain F e hb hs hn] at hu
   rcases Option.map_eq_some_iff.mp hu with ⟨back0, hback, rfl⟩
   simp only [applyBackWF]
   rw [applyOne_undoW hback hbase]
@@ -348,13 +361,17 @@ theorem applyOneWF_undo {F F' : WF32Layer} {e : WEdit} {back : WF32Back}
       rcases Option.map_eq_some_iff.mp hu with ⟨F0, hswap, rfl⟩
       simp only [applyWF] at ha
       exact WF32Layer.swap_revert ha
-  | trit row col to => exact applyOneWF_undo_plain (by simp) (by simp) hu ha
-  | setScale row to => exact applyOneWF_undo_plain (by simp) (by simp) hu ha
-  | negateRow row => exact applyOneWF_undo_plain (by simp) (by simp) hu ha
+  | negateRow row =>
+      simp only [undoOfWF] at hu
+      rcases Option.map_eq_some_iff.mp hu with ⟨L0, hneg, rfl⟩
+      simp only [applyWF] at ha
+      exact WF32Layer.negate_revert ha
+  | trit row col to => exact applyOneWF_undo_plain (by simp) (by simp) (by simp) hu ha
+  | setScale row to => exact applyOneWF_undo_plain (by simp) (by simp) (by simp) hu ha
   | setTile row rows cs cols values =>
-      exact applyOneWF_undo_plain (by simp) (by simp) hu ha
+      exact applyOneWF_undo_plain (by simp) (by simp) (by simp) hu ha
   | fillTile row rows cs cols to =>
-      exact applyOneWF_undo_plain (by simp) (by simp) hu ha
+      exact applyOneWF_undo_plain (by simp) (by simp) (by simp) hu ha
 
 /-- 完整层顺序应用（事务式：任一步失败整批 `none`）。 -/
 def applyAllWF : WF32Layer → List WEdit → Option WF32Layer
@@ -513,5 +530,28 @@ theorem journal_swapRows_f32_vector :
                     scales := [0x40200000, 0x3fc00000] },
           biasF32 := [0xbf400000, 0x3e800000] }
         [.swapRows 0 1] = some F := by
+  decide
+
+/-- `tests/negate_bias.rs` 的批量日志对拍：`NegateRow` 把第 0 行符号位翻过去
+    （`+0.0 → -0.0`、`+0.5 → -0.5`），日志项是自逆行号，逆序撤销整层回原。 -/
+theorem journal_negateRow_f32_vector :
+    let F : WF32Layer :=
+      { base := { rows := 2, cols := 1,
+                  w := [.pos, .neg], b := [.pos, .neg],
+                  scales := [0x3fc00000, 0x40200000] },
+        biasF32 := [0x00000000, 0xbf400000] }
+    let es : List WEdit := [.negateRow 0]
+    applyAllWFJ F es =
+        some ({ base := { rows := 2, cols := 1,
+                          w := [.neg, .neg], b := [.neg, .neg],
+                          scales := [0x3fc00000, 0x40200000] },
+                biasF32 := [0x80000000, 0xbf400000] },
+              [.negateRow 0]) ∧
+      applyAllBackWF
+        { base := { rows := 2, cols := 1,
+                    w := [.neg, .neg], b := [.neg, .neg],
+                    scales := [0x3fc00000, 0x40200000] },
+          biasF32 := [0x80000000, 0xbf400000] }
+        [.negateRow 0] = some F := by
   decide
 
