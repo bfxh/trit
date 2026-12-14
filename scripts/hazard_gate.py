@@ -205,10 +205,6 @@ ALLOW_THREAD_SPAWN_PANIC: dict[str, str] = {
         "重写命令的 stdin/stdout/stderr 线程：读不到输出整次重写就无从记账，"
         "调用方按失败整体退出，没有常驻服务可降级"
     ),
-    "crates/trit-ops/src/pool/spawn.rs": (
-        "池 worker 的 std/loom 两条分支：worker 起不来等于池建不起来，"
-        "`Pool::new` 没有可返回的 Err 形态（只影响建池，不落在运行期补线程）"
-    ),
     "crates/trit-orch/src/bin/cli_finish/measure/core.rs": (
         "CLI 量测的 pipe 读线程：一次性作业，起不来就整次量测失败"
     ),
