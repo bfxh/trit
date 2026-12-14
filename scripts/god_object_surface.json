@@ -3770,8 +3770,8 @@
     "crates/trit-immune/src/attack.rs::type::ChainStep": 2,
     "crates/trit-immune/src/attack.rs::type::ChainVia": 0,
     "crates/trit-immune/src/attest.rs::type::Attestation": 3,
-      "crates/trit-immune/src/attest/pq.rs::type::PqAttestation": 2,
-      "crates/trit-immune/src/attest/pq.rs::type::PqSignature": 3,
+    "crates/trit-immune/src/attest/pq.rs::type::PqAttestation": 2,
+    "crates/trit-immune/src/attest/pq.rs::type::PqSignature": 3,
     "crates/trit-immune/src/auth.rs::impl::Sha256": 3,
     "crates/trit-immune/src/auth.rs::type::Sha256": 0,
     "crates/trit-immune/src/bin/trit.rs::impl::CliError": 0,
@@ -5801,6 +5801,21 @@
     "verus/src/bits.rs::type::TriBit": 2,
     "verus/src/bits/proofs.rs::impl::TriBit": 0,
     "verus/src/k3.rs::type::Trit": 0,
-    "verus/src/l3.rs::type::Trit": 0
+    "verus/src/l3.rs::type::Trit": 0,
+    "crates/pwaudit/src/kdf/argon2.rs::impl::AddrGen": 0,
+    "crates/pwaudit/src/kdf/argon2.rs::impl::Variant": 1,
+    "crates/pwaudit/src/kdf/argon2.rs::type::AddrGen": 0,
+    "crates/pwaudit/src/kdf/argon2.rs::type::Block": 0,
+    "crates/pwaudit/src/kdf/argon2.rs::type::Params": 4,
+    "crates/pwaudit/src/kdf/argon2.rs::type::Variant": 0,
+    "crates/pwaudit/src/kdf/blowfish.rs::impl::Blowfish": 0,
+    "crates/pwaudit/src/kdf/blowfish.rs::type::Blowfish": 0,
+    "crates/pwaudit/src/kdf/mod.rs::impl::Calib": 4,
+    "crates/pwaudit/src/kdf/mod.rs::impl::Scheme": 9,
+    "crates/pwaudit/src/kdf/mod.rs::type::Calib": 0,
+    "crates/pwaudit/src/kdf/mod.rs::type::Scheme": 0,
+    "crates/pwaudit/src/opt.rs::impl::Opt": 0,
+    "crates/pwaudit/src/opt.rs::type::Opt": 17,
+    "crates/pwaudit/src/targets.rs::type::Target": 4
   }
 }

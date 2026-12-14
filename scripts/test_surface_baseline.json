@@ -1,5 +1,5 @@
 {
-  "crate/pwaudit": 29,
+  "crate/pwaudit": 38,
   "crate/sansheng": 0,
   "crate/trit-attn": 28,
   "crate/trit-bdd": 28,
@@ -126,6 +126,7 @@
   "script/publish_graph.py": 1,
   "script/pwaudit_compare.py": 0,
   "script/pwaudit_corpus.py": 0,
+  "script/pwaudit_pi_tables.py": 1,
   "script/pwaudit_replay.py": 0,
   "script/pwaudit_seeds.py": 0,
   "script/pwaudit_train.py": 0,
