@@ -50,7 +50,6 @@ rustc 给的是内存安全的地板；clippy 给风格与常见错误。在这�
 | `crates/trit-immune/src/scheduler.rs` | lock-poison-expect | 同上：`queue`/`handler` 都是 `run()` 的局部量，毒化不可能跨调用存活 |
 | `crates/trit-count/examples/matching_alloc_probe.rs` | relaxed-ordering | 分配口径探针（example，不在产品路径）：三个 `AtomicU64` 只做 alloc/free 的次数与字节累加，读数只依赖 `fetch_add` 自身的原子性与 `main` 的单线程顺序，不用于任何跨线程同步或可见性屏障 |
 | `crates/trit-data/src/rewrite/command_run.rs` | thread-spawn-panic | 重写命令的 stdin/stdout/stderr 线程：读不到输出整次重写就无从记账，调用方按失败整体退出，没有常驻服务可降级 |
-| `crates/trit-ops/src/pool/spawn.rs` | thread-spawn-panic | 池 worker 的 std/loom 两条分支：worker 起不来等于池建不起来，`Pool::new` 没有可返回的 Err 形态（只影响建池，不落在运行期补线程） |
 | `crates/trit-orch/src/bin/cli_finish/measure/core.rs` | thread-spawn-panic | CLI 量测的 pipe 读线程：一次性作业，起不来就整次量测失败 |
 | `crates/trit-parts/src/bin/parts_guard.rs` | thread-spawn-panic | 看门狗 tee 线程：日志 mtime 就是心跳源，起不来就没有可守护的对象，直接失败 |
 | `crates/trit-procscan/src/collector.rs` | thread-spawn-panic | 子进程管道读线程：pipe 没人读会反压住子进程，宁可整次采集失败也不假装采到 |

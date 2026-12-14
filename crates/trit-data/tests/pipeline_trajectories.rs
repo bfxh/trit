@@ -65,6 +65,9 @@ fn gate_rewrite_mix_run_as_one_command() {
         rewriter,
         "--mix-total",
         "2",
+        // PowerShell 冷启动在满载 runner 上能到 20s+：默认 30s 的语义超时会把慢启动当失败。
+        "--rewrite-timeout",
+        "120",
     ]);
     assert!(
         result.status.success(),
@@ -109,13 +112,8 @@ fn gate_rewrite_mix_run_as_one_command() {
     ] {
         assert!(out.join(name).exists(), "缺 {name}");
     }
-    assert_eq!(
-        fs::read_to_string(out.join("mixed.jsonl"))
-            .expect("mixed")
-            .lines()
-            .count(),
-        2
-    );
+    let mixed = fs::read_to_string(out.join("mixed.jsonl")).expect("mixed");
+    assert_eq!(mixed.lines().count(), 2);
 }
 
 #[test]

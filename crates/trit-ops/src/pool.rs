@@ -11,11 +11,11 @@ mod nested;
 mod rows;
 mod run_lock;
 mod shared;
-mod spawn;
 #[cfg(not(feature = "loom"))]
 mod thread_key;
+mod workers;
 
-pub(crate) use spawn::{Handle, spawn};
+pub(crate) use workers::Handle;
 use {job::Job, lock::lock, shared::Shared};
 // std / loom 的唯一开关：`--features loom` 时同步原语与线程换 loom 版（建模用）。
 #[cfg(feature = "loom")]
@@ -36,25 +36,16 @@ pub use rows::par_rows_mut;
 pub struct Pool {
     n: usize,
     shared: Arc<Shared>,
-    handles: Mutex<Vec<Handle>>,
+    handles: Vec<Handle>,
 }
 
 impl Pool {
-    /// 建池；`n` 个线程（含调用方主线程）。
+    /// 建池；`n` 个线程（含调用方主线程）。worker 起不来时先收走已起的再 panic（见 `workers::start`）。
     pub fn new(n: usize) -> Arc<Self> {
         let n = n.max(1);
         let shared = Arc::new(Shared::new());
-        let pool = Arc::new(Pool {
-            n,
-            shared: Arc::clone(&shared),
-            handles: Mutex::new(Vec::new()),
-        });
-        for k in 1..n {
-            let worker = Arc::clone(&shared);
-            let handle = spawn(move || Shared::worker_loop(worker, k));
-            lock(&pool.handles).push(handle);
-        }
-        pool
+        let handles = workers::start(&shared, n);
+        Arc::new(Pool { n, shared, handles })
     }
 
     /// 线程数。
@@ -107,16 +98,9 @@ impl Pool {
 }
 impl Drop for Pool {
     fn drop(&mut self) {
-        // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，正在跑的跑完这轮也会看到。
-        self.shared.stopped.store(true, Ordering::Release);
-        self.shared.epoch.fetch_add(1, Ordering::Release);
-        let handles = match self.handles.lock() {
-            Ok(mut handles) => handles.drain(..).collect::<Vec<_>>(),
-            Err(poisoned) => poisoned.into_inner().drain(..).collect(),
-        };
-        for handle in handles {
-            let _ = handle.join();
-        }
+        // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，正在跑的跑完这轮也会看到；
+        // `handles` 只在 `&mut self` 下取走，不需要锁，也就没有「锁中毒了还要 join」那条路。
+        workers::stop(&self.shared, std::mem::take(&mut self.handles));
     }
 }
 

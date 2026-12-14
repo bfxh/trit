@@ -3032,7 +3032,7 @@
     },
     {
       "file": "crates/trit-data/tests/pipeline_trajectories.rs",
-      "lines": 144
+      "lines": 142
     },
     {
       "file": "crates/trit-data/tests/rewrite_cli.rs",
@@ -4892,7 +4892,7 @@
     },
     {
       "file": "crates/trit-ops/src/pool.rs",
-      "lines": 133
+      "lines": 117
     },
     {
       "file": "crates/trit-ops/src/pool/backoff.rs",
@@ -4955,16 +4955,16 @@
       "lines": 84
     },
     {
-      "file": "crates/trit-ops/src/pool/spawn.rs",
-      "lines": 15
-    },
-    {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
     },
     {
       "file": "crates/trit-ops/src/pool/thread_key.rs",
       "lines": 20
+    },
+    {
+      "file": "crates/trit-ops/src/pool/workers.rs",
+      "lines": 81
     },
     {
       "file": "crates/trit-ops/src/quant.rs",
