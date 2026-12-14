@@ -67,7 +67,8 @@ crates/pwaudit/
   src/kdf/base64.rs      # bcrypt 字母表与 PHC 字母表两套 base64
   src/kdf/tests.rs       # 三族慢哈希的参考向量（Python ground truth）
   src/rules/mod.rs       # 候选生成（字典 / 变异 / 掩码）+ 顺序分发
-  src/rules/order.rs     # 四种顺序：word / class / rank / score
+  src/rules/order.rs     # 五种顺序：word / class / rank / score / feature
+  src/rules/feature.rs   # 候选级特征打分（年份尾巴、常见数字、形态、重复串）
   src/rules/mask.rs      # 掩码槽位、空间上界、逐条枚举
   src/rules/score.rs     # 打分模型：块权重、词频、块定义
   src/rules/tests.rs     # 候选集合与顺序的单测
@@ -89,7 +90,7 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
    - 字典：本地词表按行读，UTF-8，去重保序；
    - 变异：大小写三档、后缀数字 `0..9999`、年份 `1900..2099`、leet 替换（`a→@4 e→3 i→1 o→0 s→$5`）、反转与重复；
    - 掩码：`?l/?u/?d/?s` 子集，**带显式空间上界**（默认 `--mask-max-space 10⁹`），算不出空间或超界直接拒绝，不悄悄截断；
-   - 顺序：`--order word`（按词走完全部规则，旧口径）/ `--order class`（按规则类别铺开：字典变体 → 数字升序 → 年份降序 → 掩码）/ `--order rank`（在 `class` 上把尾巴按常见度分块：1/2/3 位数字 → 年份 → 符号类 → 四位数字 → 补零四位 → 掩码）/ `--order score`（按 `--score` 权重文件给 16 个块排序、`--freq` 给块内词排序）。四者候选多重集合相同，只有命中前的猜测数不同（J7）；`rank` / `score` 的 `via` 会在年份与四位数字重叠处改归因。
+   - 顺序：`--order word`（按词走完全部规则，旧口径）/ `--order class`（按规则类别铺开：字典变体 → 数字升序 → 年份降序 → 掩码）/ `--order rank`（在 `class` 上把尾巴按常见度分块：1/2/3 位数字 → 年份 → 符号类 → 四位数字 → 补零四位 → 掩码）/ `--order score`（按 `--score` 权重文件给 16 个块排序、`--freq` 给块内词排序）/ `--order feature`（逐候选特征打分后重排）。五者候选多重集合相同，只有命中前的猜测数不同（J7）；`rank` / `score` 的 `via` 会在年份与四位数字重叠处改归因。
    - `score` 的权重 = 块命中密度（命中数 / 块大小），由 `scripts/pwaudit_train.py` 只在合成明文上训练；词频 = 同一批明文的词命中次数。产物只有数字，不含明文；训练/评测按 seed 切开（1–5 训、6–10 评），不碰真实清单。空权重文件等价于 `rank`，已用同一 seed 的 `tries` 逐条核对。
    - 规则集：预设 `--preset dict|basic|full|wide`（纯字典 / +后缀数字 0..99 / +后缀数字 0..9999 与年份 / 再加符号后缀、符号+数字、补零四位），
      也可用 `--rules <path>` 外置：行式 `key = value`（`variants`、`digit_max`、`years`），
@@ -123,7 +124,7 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 | J8 | 慢哈希成本口径 | `--max-cost-ms` 前后各跑一次同清单；台账 `est_ms` 与 `elapsed_ms/tries` 对账；`cost_over_cap` 必须 `tries=0` | 估算与实测差一个数量级以上、或超闸门仍被跑、或闸门关掉时不得拒绝 |
 | J9 | 慢哈希可复算 | `scripts/pwaudit_replay.py --targets` 用另一套实现（pycryptodome bcrypt / hashlib.scrypt / argon2-cffi）重算标签；篡改明文必须判红 | 任一条"自己说自己对"、或缺库时静默通过 |
 | J10 | PHC 参数不猜 | 清单只给算法名不给 PHC 串（如 `bcrypt` + 十六进制）必须 `Unknown(unsupported_kdf)`；族与串不符必须 `algo_hash_mismatch` | 任一处按默认参数硬跑 |
-| J7 | 排序不增删候选 | 同规则集下 `word` / `class` / `rank` / `score` 的候选多重集合完全相同；台账命中结果（`id/verdict/found_sha256/length`）逐条一致 | 任一候选缺失或多出、或恢复结果不同即红 |
+| J7 | 排序不增删候选 | 同规则集下 `word` / `class` / `rank` / `score` / `feature` 的候选多重集合完全相同；台账命中结果（`id/verdict/found_sha256/length`）逐条一致 | 任一候选缺失或多出、或恢复结果不同即红 |
 
 J7 附注（`rank` 引入）：`via` 是归因标签，不是恢复结果。一个候选可同时属于两个规则族（`w1990` 既是四位数字、也是年份），块的先后变了，先命中的族就换了标签。实测 `classic` 168 条、`wide` 74 条由 `rule:digits` 改标 `rule:year`，`found_sha256` 全部不变；这类差异必须逐条可数、可解释，不允许出现无法归因的 `via` 漂移。
 
@@ -168,7 +169,7 @@ M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)�
 - **慢哈希没有候选级并行**：一个目标一个线程；`--jobs` 的多线程加速靠清单条数。bcrypt/argon2 本身可并行（lane 级、块级），但会改变 `tries` 与耗时口径，暂不做。
 - **标定是这台机器的数**：`kdf_calib` 随时钟、内存带宽与编译器版本漂移，只用于 ETA 与闸门，不参与判定；换机器必须重新标定（跑一次审计即可）。
 - **成本是粗粒度单位**：`2^cost` / `N·r·p` / `m·t` 只是同族可比的"工作量"，跨族不可比（bcrypt 一个单位比 scrypt 一个单位便宜得多），所以只用同族标定系数换算 ETA，不做跨算法强度结论。
-- **模型排序的边界**：只允许在公开/合成语料上训练与评测，只对确定性规则已生成的候选做**排序**，不生成新候选、不接真实清单。已落地的 `score` 是**块权重 + 词频**的线性排序（`--score` / `--freq`），不是逐候选特征模型；`rank` 则不含任何参数。
+- **模型排序的边界**：只允许在公开/合成语料上训练与评测，只对确定性规则已生成的候选做**排序**，不生成新候选、不接真实清单。已落地的 `score` 是**块权重 + 词频**的线性排序（`--score` / `--freq`），`rank` 不含任何参数；`feature` 是逐候选特征打分，但 v1 实测**不如** `rank`（中位 42.5k vs 17.1k 次，`PWAUDIT-READINGS.md` §10.10），只作可复现对照、不作默认，且要求候选数 ≤ 200 万（排序要收齐全部候选）。
 - **重排收益只在合成语料上量过**：13.32×（`class`）/ 23.4×（`rank`，对比 `word`）/ 3.92×（`score`，对比 `class`，多 seed 中位）都来自「12–184 个词 + 窄后缀」的构造，真实词表分布下会摊薄；`score` 的权重还是用同一生成器训练出来的，属于同分布留出，不是跨分布泛化。没有真实语料可量，也不该去找。
 - **`wide` 语料仍是合成的**：184 个通用词、12 种风格、`--skew` 只是粗频率模型；它能让「规则缺口」暴露得更准，但不构成分布拟合。
 - **规则集只到 M0 手写集合**：未做大规模搜索/调参，规则贡献度读数只作诊断，不作强度结论。

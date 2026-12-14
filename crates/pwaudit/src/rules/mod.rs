@@ -352,6 +352,7 @@ impl Rules {
             Order::Rank => self.for_each_by_rank(&mut f),
             // 没带模型时退回固定块序；带模型走 for_each_scored。
             Order::Score => self.for_each_by_rank(&mut f),
+            Order::Feature => feature::for_each(self, &mut f),
         }
     }
 
@@ -451,10 +452,8 @@ impl Rules {
     }
 
     /// 按「尾巴常见度」重排：单串变体 → 1/2/3 位数字 → 年份 → 符号类 → 四位数字 → 补零四位 → 掩码。
-    ///
-    /// 与 `Class` 的唯一区别是块的先后：候选多重集合不变（同样的块各枚举一次，只是顺序不同），
-    /// 所以 J7 的集合比对仍然成立。`Rank` 是 M1 的第二个确定性基线，不含任何训练参数。
-    fn for_each_by_rank<F>(&self, f: &mut F) -> u64
+    /// 只改块的先后，候选多重集合不变，所以 J7 的集合比对仍然成立；不含任何训练参数。
+    pub(crate) fn for_each_by_rank<F>(&self, f: &mut F) -> u64
     where
         F: FnMut(&str, &'static str) -> bool,
     {
@@ -687,6 +686,7 @@ fn leetify(w: &str) -> String {
     s
 }
 
+mod feature;
 mod mask;
 mod order;
 mod score;

@@ -10,7 +10,7 @@ pub fn parse_args() -> Opt {
     if args.len() <= 1 {
         eprintln!(
             "用法：pwaudit --targets <jsonl|tsv> --dict <词表> --out <台账> --i-own-this \"<授权声明>\"\n\
-             \x20      [--preset dict|basic|full|wide] [--rules <规则文件>] [--order word|class|rank|score] [--score <权重>] [--freq <词频>]\n\
+             \x20      [--preset dict|basic|full|wide] [--rules <规则文件>] [--order word|class|rank|score|feature] [--score <权重>] [--freq <词频>]\n\
              \x20      [--mask '?l?l?d?d'] [--mask-max-space N]\n\
              \x20      [--budget-tries N] [--time-limit-ms N] [--max-ram-mb N] [--max-cost-ms N] [--jobs N] [--expect-sha256 <hex>]"
         );
@@ -45,7 +45,7 @@ pub fn parse_args() -> Opt {
             "--order" => {
                 let v = val();
                 opt.order = Order::parse(&v).unwrap_or_else(|| {
-                    eprintln!("--order 只接受 word / class / rank / score");
+                    eprintln!("--order 只接受 word / class / rank / score / feature");
                     exit(2);
                 })
             }
