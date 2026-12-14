@@ -45,6 +45,11 @@ use crate::error::{Error, Result};
 use crate::gauge::{GaugeRule, normalize_rule};
 use crate::net::{Layer, Net};
 
+mod perm;
+mod trace;
+use self::perm::signed_permutation_layer;
+use self::trace::TraceState;
+
 /// 单层候选数上限；覆盖 6 行 + 3 行隐藏层中最大的 `46_080`、7 行单隐层的
 /// `645_120`，以及 8 行单层的 `10_321_920`。9 行单层的 `185_794_560` 会被拒绝。
 /// 全轨道总候选数是各层候选数的乘积，可能远大于这个值；真正限制搜索的是
@@ -110,6 +115,7 @@ struct SearchStats {
     bounded: usize,
     filtered: usize,
     scanned: usize,
+    trace: TraceState,
 }
 
 /// 返回隐藏层有符号置换轨道上的字典序最小代表；原网络不被修改。
@@ -226,6 +232,7 @@ fn search(
     context: &SearchContext<'_>,
 ) -> Result<()> {
     stats.nodes += 1;
+    stats.trace.visit(layer);
     if stats.nodes > context.max_nodes {
         return Err(Error::Wire(format!(
             "gauge canonicalization 搜索节点超过上限 {}",
@@ -239,6 +246,7 @@ fn search(
         let ordering = prefix.as_slice().cmp(&best_key[..prefix.len()]);
         if ordering == Ordering::Greater {
             stats.pruned += 1;
+            stats.trace.prefix_prune(layer);
             return Ok(());
         }
         if ordering == Ordering::Equal
@@ -256,6 +264,7 @@ fn search(
             if layer_lower_bound > best_layer {
                 stats.pruned += 1;
                 stats.bounded += 1;
+                stats.trace.layer_prune(layer);
                 return Ok(());
             }
         }
@@ -264,9 +273,11 @@ fn search(
     if layer == context.hidden {
         stats.leaves += 1;
         let key = net_key(net);
-        if best.as_ref().is_none_or(|(best_key, _, _)| key < *best_key) {
+        let improved = best.as_ref().is_none_or(|(best_key, _, _)| key < *best_key);
+        if improved {
             *best = Some((key, net.clone(), path.clone()));
         }
+        stats.trace.leaf(layer, improved);
         return Ok(());
     }
 
@@ -301,6 +312,8 @@ fn search(
         )));
     }
 
+    stats.trace.expand(layer, layer_all, kept.len());
+
     let mut seen = (layer_all >= DEDUP_MIN_CHOICES).then(HashSet::new);
     for &index in &kept {
         let (perm, signs) = signed_permutation_at(rows, index);
@@ -323,38 +336,17 @@ fn search(
             // 去重不改变过滤搜索的最小键。
             if !seen.insert(net_key(&transformed)) {
                 stats.deduped += 1;
+                stats.trace.branch(layer, true);
                 path.truncate(path.len() - rules.len());
                 continue;
             }
         }
+        stats.trace.branch(layer, false);
         search(&transformed, layer + 1, path, best, stats, context)?;
         path.truncate(path.len() - rules.len());
     }
+    stats.trace.close(layer);
     Ok(())
-}
-
-fn signed_permutation_layer(layer: &Layer, perm: &[usize], signs: &[bool]) -> Layer {
-    let rows = perm.len();
-    let mut candidate = layer.clone();
-    let mut order: Vec<usize> = (0..rows).collect();
-
-    for (target, &wanted) in perm.iter().enumerate() {
-        let mut position = order
-            .iter()
-            .position(|&row| row == wanted)
-            .expect("permutation 包含每个行号");
-        while position > target {
-            candidate.swap_rows(position - 1, position);
-            order.swap(position - 1, position);
-            position -= 1;
-        }
-    }
-    for (row, &negate) in signs.iter().enumerate() {
-        if negate {
-            candidate.negate_row(row);
-        }
-    }
-    candidate
 }
 
 fn layer_choices(context: &SearchContext<'_>, layer: usize) -> usize {

@@ -8928,7 +8928,11 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
-      "lines": 605
+      "lines": 597
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/perm.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/tests.rs",
@@ -8949,6 +8953,14 @@
     {
       "file": "crates/trit-wspace/src/gauge/canonical/tests/p4.rs",
       "lines": 48
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p5.rs",
+      "lines": 122
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/trace.rs",
+      "lines": 83
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
