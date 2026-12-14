@@ -280,9 +280,10 @@ def fixtureComposedRule : TritFormal.WSP.GaugeDsl.GaugeRule :=
   (.seq (.seq (.seq (.seq (.seq (.seq (.seq (.seq (.swapAdjacentRow 1 1) (.swapAdjacentRow 1 0)) (.swapAdjacentRow 0 0)) (.swapAdjacentRow 0 1)) (.swapAdjacentRow 1 1)) (.swapAdjacentRow 1 0)) (.negateRow 1 0)) (.negateRow 1 1)) (.negateRow 1 2))
 
 theorem fixture_composed_rule_matches_fold :
-  RuleTrace.sameRule fixtureComposedRule
-    (TritFormal.WSP.GaugeSearch.StateSearch.foldSeqRules
-      (RuleTrace.decodeRules fixtureSelectedRules)) = true := by native_decide
+  fixtureComposedRule = TritFormal.WSP.GaugeSearch.StateSearch.foldSeqRules
+    (RuleTrace.decodeRules fixtureSelectedRules) := by
+  apply RuleTrace.sameRule_eq_true
+  native_decide
 
 theorem fixture_composed_rule_apply :
   RuleTrace.sameLayers
