@@ -138,7 +138,7 @@
  },
  {
   "name": "ops-pool: 分片用整除（长度不整除时漏掉尾巴行）",
-  "file": "crates/trit-ops/src/pool/rows.rs",
+  "file": "crates/trit-ops/src/pool/shard.rs",
   "old": "    let chunk = len.div_ceil(n);",
   "new": "    let chunk = len / n;",
   "pkg": "trit-ops",
@@ -201,5 +201,14 @@
   "pkg": "trit-ops",
   "filter": "pool_survives_its_own_nested_panic",
   "target": "test:pool_reuse_after_detection"
+ },
+ {
+  "name": "ops-pool: 分片末尾不饱和（usize::MAX 时 2^64 溢出成空段）",
+  "file": "crates/trit-ops/src/pool/shard.rs",
+  "old": "    let end = start.saturating_add(chunk).min(len);",
+  "new": "    let end = (start + chunk).min(len);",
+  "pkg": "trit-ops",
+  "filter": "shard_arithmetic_saturates_instead_of_overflowing",
+  "target": "lib"
  }
 ]
