@@ -38,18 +38,18 @@
 //! - `bias_f32` 只进规范键、不参与 gauge 语义：它是导出用的读数，键里带位模式是
 //!   为了不把“同权重不同读数”误判为等价。
 
-use std::cmp::Ordering;
-use std::collections::HashSet;
-
 use crate::error::{Error, Result};
 use crate::gauge::{GaugeRule, normalize_rule};
 use crate::net::{Layer, Net};
-
+use std::cmp::Ordering;
+use std::collections::HashSet;
+#[cfg(feature = "lean-trace")]
+mod lean_trace;
 mod perm;
 mod trace;
-use self::perm::signed_permutation_layer;
-use self::trace::TraceState;
-
+#[cfg(feature = "lean-trace")]
+pub use self::lean_trace::lean_trace_fixture;
+use self::{perm::signed_permutation_layer, trace::TraceState};
 /// 单层候选数上限；覆盖 6 行 + 3 行隐藏层中最大的 `46_080`、7 行单隐层的
 /// `645_120`，以及 8 行单层的 `10_321_920`。9 行单层的 `185_794_560` 会被拒绝。
 /// 全轨道总候选数是各层候选数的乘积，可能远大于这个值；真正限制搜索的是

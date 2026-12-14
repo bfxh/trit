@@ -112,6 +112,8 @@ import TritFormal.WSPCanonicalCostZipper
 import TritFormal.WSPCanonicalBoundedSearch
 import TritFormal.WSPCanonicalBoundedStats
 import TritFormal.WSPCanonicalCostBoundedStats
+import TritFormal.WSPCanonicalTrace
+import TritFormal.WSPCanonicalTraceData
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget

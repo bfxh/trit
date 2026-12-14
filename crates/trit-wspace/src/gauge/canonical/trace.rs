@@ -39,11 +39,11 @@ pub(super) struct TraceState {
 }
 
 impl TraceState {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "lean-trace"))]
     pub(super) fn enable(&mut self) {
         self.enabled = true;
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "lean-trace"))]
     pub(super) fn events(&self) -> &[SearchTraceEvent] {
         &self.events
     }
