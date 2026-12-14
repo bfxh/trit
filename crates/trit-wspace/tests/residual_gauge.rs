@@ -8,7 +8,7 @@
 //! 这条反例说明 `gauge::normalize_rules` 对残差层直接报错是必要的：取反/换位在
 //! 跳连下会改变函数，不是实现偷懒。
 
-use trit_wspace::{gauge, Layer, Net, Trit};
+use trit_wspace::{Layer, Net, Trit, gauge};
 
 fn layer1(w: Trit) -> Layer {
     Layer::new(1, 1, &[w.to_i8()], &[0]).expect("1x1 layer 应可构造")
