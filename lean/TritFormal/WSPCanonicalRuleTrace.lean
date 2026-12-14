@@ -1,0 +1,58 @@
+/-
+trit-formal / WSPCanonicalRuleTrace.lean
+
+`canonicalize_with_rules` 选中规则表的数据编码。Rust 侧把
+`Canonicalization.rule` 的 `Seq` 树压平成原子 `RuleAtom`，生成
+`WSPCanonicalTraceData.lean` 的 `fixtureSelectedRules`；本文件只负责把原子
+解码回 `GaugeRule` 列表，再用 `applyRules` 在编码后的原网上重放。
+
+边界：这是**具体小网**的逐条对拍，不是对所有网的 refinement；通用结论仍由
+`WSPCanonicalWritebackPath.selected_writeback_rule_safe` 提供。
+-/
+
+import TritFormal.WSPCanonicalWritebackPath
+
+namespace TritFormal
+namespace WSP
+namespace GaugeSearch
+namespace RuleTrace
+
+open TritFormal.WSP.GaugeDsl
+open TritFormal.WSP.GaugeSearch.StateSearch
+
+/-- `GaugeRule` 的原子编码：只保留 fixture 实际会出现的构造子。 -/
+inductive RuleAtom where
+  /-- 第 `layer` 层前两行 + 下一层前两列互换。 -/
+  | swapAdjacent (layer : Nat)
+  /-- 第 `layer` 层第 `row` 行 + 下一层第 `row` 列互换。 -/
+  | swapAdjacentRow (layer row : Nat)
+  /-- 第 `layer` 层第 `row` 行取反 + 下一层第 `row` 列取反。 -/
+  | negateRow (layer row : Nat)
+  /-- 第 `layer` 层第 `row` 行 scale 改为 1。 -/
+  | setScaleOne (layer row : Nat)
+  deriving DecidableEq, Repr
+
+/-- 原子 → `GaugeRule`。`setScaleOne` 固定写 1，因为 Rust `normalize_rules`
+在 fixture 上只会产生 `SetScale { value: 1.0 }`。 -/
+def RuleAtom.toGaugeRule : RuleAtom → GaugeRule
+  | .swapAdjacent layer => .swapAdjacent layer
+  | .swapAdjacentRow layer row => .swapAdjacentRow layer row
+  | .negateRow layer row => .negateRow layer row
+  | .setScaleOne layer row => .setScale layer row 1
+
+/-- 原子表 → 规则表。 -/
+def decodeRules (atoms : List RuleAtom) : List GaugeRule :=
+  atoms.map RuleAtom.toGaugeRule
+
+/-- 层的结构相等（用 `BEq`，避免给核心 `Layer` 注册全局实例）。 -/
+def sameLayer (a b : Layer) : Bool :=
+  a.rows == b.rows && a.cols == b.cols && a.w == b.w && a.b == b.b && a.s == b.s
+
+/-- 层表的逐层结构相等。 -/
+def sameLayers (a b : List Layer) : Bool :=
+  a.length == b.length && (a.zipWith sameLayer b).all id
+
+end RuleTrace
+end GaugeSearch
+end WSP
+end TritFormal

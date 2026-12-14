@@ -2862,5 +2862,23 @@
     "new": "                filtered += all - kept + 1;",
     "pkg": "trit-wspace",
     "filter": "trace_events_fold_to_search_stats"
+  },
+  {
+    "name": "wspace: Lean 规则 fixture 名漂移",
+    "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",
+    "old": "def fixtureSelectedRules : List RuleTrace.RuleAtom",
+    "new": "def fixtureSelectedRulesX : List RuleTrace.RuleAtom",
+    "pkg": "trit-wspace",
+    "features": ["lean-trace"],
+    "filter": "lean_trace_fixture_contains_selected_rules"
+  },
+  {
+    "name": "wspace: Lean 三值 Neg 渲染成 Pos",
+    "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_render.rs",
+    "old": "Trit::Neg => \".False\",",
+    "new": "Trit::Neg => \".True\",",
+    "pkg": "trit-wspace",
+    "features": ["lean-trace"],
+    "filter": "lean_trace_fixture_contains_selected_rules"
   }
 ]
