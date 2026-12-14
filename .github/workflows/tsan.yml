@@ -73,6 +73,10 @@ jobs:
       - name: pool_single_cycle（单线程池进等待图）
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
 
+      # 判环/自锁 panic 之后池仍可用：展开路径要放掉 run_lock 并清空作业槽，这里看真机上的交错。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_reuse_after_detection
+
       # 并发内联同一个 n=1 池：线程 key 的首次分配与等待图边的加/删在真机上交错。
       - name: pool_inline_alias（并发内联同一池）
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_inline_alias

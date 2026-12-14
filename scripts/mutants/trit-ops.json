@@ -192,5 +192,14 @@
   "new": "            Err(err) => {\n                drop(handles);",
   "pkg": "trit-ops",
   "filter": "spawn_failure_reaps_already_started_workers"
+ },
+ {
+  "name": "ops-pool: run 收尾不从作业槽取走（下一次 run 撞「残留作业」永久失效）",
+  "file": "crates/trit-ops/src/pool.rs",
+  "old": "            finished = lock(&self.shared.job).take();",
+  "new": "            finished = None;",
+  "pkg": "trit-ops",
+  "filter": "pool_survives_its_own_nested_panic",
+  "target": "test:pool_reuse_after_detection"
  }
 ]
