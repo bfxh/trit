@@ -1,4 +1,4 @@
-//! stderr 侧的用例：非 0 退出时诊断文本不能被静默吞掉。
+//! stderr 侧的用例：非 0 退出时诊断文本不能被静默吞掉。Windows CI 并发下 PowerShell 启动可到 20s 量级，功能用例统一给 60s 预算。
 
 use super::command_run::run_command;
 use std::time::Duration;
@@ -23,12 +23,8 @@ fn bad_stderr_argv() -> (String, Vec<String>) {
 fn noisy_stderr_argv() -> (String, Vec<String>) {
     if cfg!(windows) {
         (
-            "powershell".into(),
-            vec![
-                "-NoProfile".into(),
-                "-Command".into(),
-                "[Console]::Error.WriteLine('boom'); exit 3".into(),
-            ],
+            "cmd".into(),
+            vec!["/C".into(), "echo boom 1>&2 & exit 3".into()],
         )
     } else {
         ("sh".into(), vec!["-c".into(), "echo boom 1>&2; exit 3".into()])
@@ -38,7 +34,7 @@ fn noisy_stderr_argv() -> (String, Vec<String>) {
 #[test]
 fn command_rewriter_surfaces_utf8_stderr_on_nonzero_exit() {
     let (prog, args) = noisy_stderr_argv();
-    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(60)).unwrap_err();
     assert!(err.starts_with("exit: 3"), "{err}");
     assert!(err.contains("boom"), "stderr 文本丢了：{err}");
 }
@@ -46,7 +42,7 @@ fn command_rewriter_surfaces_utf8_stderr_on_nonzero_exit() {
 #[test]
 fn command_rewriter_keeps_byte_count_for_non_utf8_stderr() {
     let (prog, args) = bad_stderr_argv();
-    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(60)).unwrap_err();
     // 曾经这里走 read_to_string，出错时整段 stderr 变成空串，只剩 `exit: 3`。
     assert!(err.starts_with("exit: 3"), "{err}");
     assert!(err.contains("非 UTF-8 stderr 1 字节"), "{err}");

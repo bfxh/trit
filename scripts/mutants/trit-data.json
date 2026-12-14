@@ -78,5 +78,21 @@
   "new": "        Ok(_) => String::new(),",
   "pkg": "trit-data",
   "filter": "command_rewriter_surfaces_utf8_stderr_on_nonzero_exit"
+ },
+ {
+  "name": "data-rewrite: noisy stderr 用例误用非 UTF-8 夹具（boom 断言失效）",
+  "file": "crates/trit-data/src/rewrite/command_err_tests.rs",
+  "old": "    let (prog, args) = noisy_stderr_argv();",
+  "new": "    let (prog, args) = bad_stderr_argv();",
+  "pkg": "trit-data",
+  "filter": "command_rewriter_surfaces_utf8_stderr_on_nonzero_exit"
+ },
+ {
+  "name": "data-rewrite: 静默子进程用例误用回显夹具（empty 断言失效）",
+  "file": "crates/trit-data/src/rewrite/command_run_tests.rs",
+  "old": "    let (prog, args) = silent_argv();",
+  "new": "    let (prog, args) = echo_argv();",
+  "pkg": "trit-data",
+  "filter": "command_rewriter_keeps_empty_for_a_truly_quiet_child"
  }
 ]
