@@ -3,6 +3,11 @@
   "limit": 32,
   "note": "单类型职责面棘轮：key = <相对路径>::type|impl::<名字>，value = pub 字段数（struct/enum）或 pub fn 数（impl）。只减不增；新类型首次登记不得高于 limit。",
   "caps": {
+    "crates/trit-immune/src/bin/trit/sync.rs::type::Auth": 0,
+    "crates/trit-immune/src/bin/trit/sync.rs::impl::Auth": 3,
+    "crates/trit-immune/src/bin/trit/sync.rs::type::Opts": 0,
+    "crates/trit-immune/src/sync/tcp/keyring/serve.rs::type::Mode": 0,
+    "crates/trit-immune/src/sync/tcp/keyring/serve.rs::impl::Mode": 2,
     "benchmarks/cram-drift-2d/src/dataset.rs::type::Task": 5,
     "benchmarks/gpulib-vulkan-compare/src/runner.rs::type::Row": 3,
     "benchmarks/gpulib-vulkan-compare/src/runner.rs::type::Variant": 0,

@@ -166,7 +166,7 @@ fn parse(text: &str) -> Result<PqAttestation, CliError> {
     })
 }
 
-fn hex_bytes(text: &str, what: &str) -> Result<Vec<u8>, CliError> {
+pub(super) fn hex_bytes(text: &str, what: &str) -> Result<Vec<u8>, CliError> {
     let bad = || CliError::Usage(format!("{what} 不是合法 hex：{text}"));
     if !text.len().is_multiple_of(2) {
         return Err(bad());

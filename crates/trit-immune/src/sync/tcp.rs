@@ -92,4 +92,4 @@ pub fn serve_merge_with(
     Ok(out)
 }
 mod keyring;
-pub use keyring::{pull_merge_ring, serve_merge_ring};
+pub use keyring::{pull_merge_ring, serve_forever, serve_merge_ring, Mode};

@@ -160,7 +160,7 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/blowfish_tables.rs",
-      "lines": 194
+      "lines": 150
     },
     {
       "file": "crates/pwaudit/src/kdf/mod.rs",
@@ -180,7 +180,7 @@
     },
     {
       "file": "crates/pwaudit/src/main.rs",
-      "lines": 566
+      "lines": 565
     },
     {
       "file": "crates/pwaudit/src/metrics.rs",
@@ -216,7 +216,7 @@
     },
     {
       "file": "crates/pwaudit/src/targets.rs",
-      "lines": 91
+      "lines": 90
     },
     {
       "file": "crates/pwaudit/src/verdict.rs",
@@ -3872,7 +3872,7 @@
     },
     {
       "file": "crates/trit-immune/src/bin/trit.rs",
-      "lines": 497
+      "lines": 444
     },
     {
       "file": "crates/trit-immune/src/bin/trit/attest_pq.rs",
@@ -3889,6 +3889,14 @@
     {
       "file": "crates/trit-immune/src/bin/trit/help.rs",
       "lines": 31
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/lock.rs",
+      "lines": 66
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/sync.rs",
+      "lines": 275
     },
     {
       "file": "crates/trit-immune/src/bin/trit/tests.rs",
@@ -4112,7 +4120,11 @@
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring.rs",
-      "lines": 66
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
+      "lines": 80
     },
     {
       "file": "crates/trit-immune/src/sync/tests.rs",
