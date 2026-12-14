@@ -62,6 +62,46 @@ def sameRule : GaugeRule → GaugeRule → Bool
   | .seq f s, .seq f' s' => sameRule f f' && sameRule s s'
   | _, _ => false
 
+/-- `sameRule` 的可靠性：布尔相等为真蕴含结构相等。 -/
+theorem sameRule_eq_true {a b : GaugeRule} (h : sameRule a b = true) : a = b := by
+  induction a generalizing b with
+  | nop =>
+      cases b with
+      | nop => rfl
+      | _ => simp [sameRule] at h
+  | swapAdjacent a =>
+      cases b with
+      | swapAdjacent b => simpa [sameRule] using h
+      | _ => simp [sameRule] at h
+  | swapAdjacentRow a r =>
+      cases b with
+      | swapAdjacentRow b s =>
+          simp only [sameRule, Bool.and_eq_true, beq_iff_eq] at h
+          obtain ⟨rfl, rfl⟩ := h
+          rfl
+      | _ => simp [sameRule] at h
+  | negateRow a r =>
+      cases b with
+      | negateRow b s =>
+          simp only [sameRule, Bool.and_eq_true, beq_iff_eq] at h
+          obtain ⟨rfl, rfl⟩ := h
+          rfl
+      | _ => simp [sameRule] at h
+  | setScale a r v =>
+      cases b with
+      | setScale b s w =>
+          simp only [sameRule, Bool.and_eq_true, beq_iff_eq] at h
+          obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+          rfl
+      | _ => simp [sameRule] at h
+  | seq f s ihf ihs =>
+      cases b with
+      | seq f' s' =>
+          simp only [sameRule, Bool.and_eq_true] at h
+          obtain ⟨hf, hs⟩ := h
+          rw [ihf hf, ihs hs]
+      | _ => simp [sameRule] at h
+
 end RuleTrace
 end GaugeSearch
 end WSP

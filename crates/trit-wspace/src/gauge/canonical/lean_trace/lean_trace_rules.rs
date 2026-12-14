@@ -4,7 +4,6 @@ use std::fmt::Write as _;
 
 use crate::error::{Error, Result};
 use crate::gauge::GaugeRule;
-
 fn atom(rule: &GaugeRule, out: &mut Vec<String>) -> Result<()> {
     match rule {
         GaugeRule::Nop => {}
@@ -74,9 +73,10 @@ pub(super) fn render_selected_rules(rule: &GaugeRule, out: &mut String) -> Resul
     out.push_str("\n\n");
     out.push_str(
         "theorem fixture_composed_rule_matches_fold :\n\
-         \x20 RuleTrace.sameRule fixtureComposedRule\n\
-         \x20   (TritFormal.WSP.GaugeSearch.StateSearch.foldSeqRules\n\
-         \x20     (RuleTrace.decodeRules fixtureSelectedRules)) = true := by native_decide\n\n",
+         \x20 fixtureComposedRule = TritFormal.WSP.GaugeSearch.StateSearch.foldSeqRules\n\
+         \x20   (RuleTrace.decodeRules fixtureSelectedRules) := by\n\
+         \x20 apply RuleTrace.sameRule_eq_true\n\
+         \x20 native_decide\n\n",
     );
     out.push_str(
         "theorem fixture_composed_rule_apply :\n\
