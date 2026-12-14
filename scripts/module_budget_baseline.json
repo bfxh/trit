@@ -3896,7 +3896,11 @@
     },
     {
       "file": "crates/trit-immune/src/bin/trit/sync.rs",
-      "lines": 275
+      "lines": 257
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/sync/tests.rs",
+      "lines": 51
     },
     {
       "file": "crates/trit-immune/src/bin/trit/tests.rs",
@@ -4124,7 +4128,11 @@
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
-      "lines": 80
+      "lines": 74
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
+      "lines": 92
     },
     {
       "file": "crates/trit-immune/src/sync/tests.rs",
@@ -4221,6 +4229,10 @@
     {
       "file": "crates/trit-immune/tests/journal.rs",
       "lines": 294
+    },
+    {
+      "file": "crates/trit-immune/tests/parallel_tcp.rs",
+      "lines": 83
     },
     {
       "file": "crates/trit-immune/tests/policy.rs",
@@ -4961,10 +4973,6 @@
     {
       "file": "crates/trit-ops/src/pool/shared.rs",
       "lines": 84
-    },
-    {
-      "file": "crates/trit-ops/src/pool/spawn.rs",
-      "lines": 15
     },
     {
       "file": "crates/trit-ops/src/pool/tests.rs",

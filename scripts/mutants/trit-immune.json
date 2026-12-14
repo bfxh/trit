@@ -300,5 +300,13 @@
     "new": "            Mode::Ring(_) => parse_frame(frame),",
     "pkg": "trit-immune",
     "filter": "mixed_signing_keys_converge_in_the_window"
+  },
+  {
+    "name": "immune: 并发接连接成功却不计数（serve 说处理了 0 个）",
+    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
+    "old": "    done.fetch_add(1, Ordering::Relaxed);",
+    "new": "    done.fetch_add(0, Ordering::Relaxed);",
+    "pkg": "trit-immune",
+    "filter": "three_clients_pull_at_once_and_server_keeps_all"
   }
 ]

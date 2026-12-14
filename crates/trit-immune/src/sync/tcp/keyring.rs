@@ -4,7 +4,7 @@
 use super::*;
 
 mod serve;
-pub use serve::{serve_forever, Mode};
+pub use serve::{serve_forever, serve_parallel, Mode};
 
 /// 客户端（密钥环：签名带 `KEYID`，轮换期能验退役钥的帧）。
 ///

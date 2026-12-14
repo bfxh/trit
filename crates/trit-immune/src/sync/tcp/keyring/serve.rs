@@ -1,9 +1,13 @@
-//! 一次连接怎么处理 + 常驻 accept 循环（从 `tcp/keyring.rs` 拆出）。
+//! 一次连接怎么处理 + 三种帧认证形态（从 `tcp/keyring.rs` 拆出）。
 //!
 //! 三种帧认证形态共用同一条处理路径：明文、单 PSK、密钥环。差别只在签名/验签用哪把钥，
 //! 帧格式与合并语义完全一致——所以这里用 [`Mode`] 收口，避免三份复制粘贴各走各的。
+//! accept 循环（串行 / 有界并发）在 `accept` 子模块，那层不关心认证怎么算。
 
 use super::*;
+
+mod accept;
+pub use accept::{serve_forever, serve_parallel};
 
 /// 帧认证形态。`Open` 是不认证（只用于内网/本地回环）。
 #[derive(Clone, Copy)]
@@ -39,6 +43,21 @@ impl Mode<'_> {
     }
 }
 
+/// 验签 + 合并 + 签回帧。**唯一碰账本的一段**：并发版就在锁里调它。
+pub(super) fn merge_frame(
+    local: &mut Journal,
+    mode: Mode<'_>,
+    frame: &str,
+) -> io::Result<(MergeOutcome, String)> {
+    let remote = mode.verify(frame)?;
+    let mine = parse_log_file(local.path())?;
+    let w = local.clock().writer();
+    let out = merge_replicas(vec![(w, mine), (remote.writer, remote.stamped)]);
+    let reply = mode.sign(&encode_frame(w, &out.canonical))?;
+    local.adopt(out.canonical.clone())?;
+    Ok((out, reply))
+}
+
 /// 处理一条已经 accept 的连接：读帧 → 合并 → 回帧。
 pub fn handle_stream(
     stream: &mut TcpStream,
@@ -49,32 +68,7 @@ pub fn handle_stream(
     stream.set_read_timeout(Some(std::time::Duration::from_secs(30)))?;
     stream.set_write_timeout(Some(std::time::Duration::from_secs(30)))?;
     let frame = read_frame(stream)?;
-    let remote = mode.verify(&frame)?;
-    let mine = parse_log_file(local.path())?;
-    let w = local.clock().writer();
-    let out = merge_replicas(vec![(w, mine), (remote.writer, remote.stamped)]);
-    let reply = mode.sign(&encode_frame(w, &out.canonical))?;
+    let (out, reply) = merge_frame(local, mode, &frame)?;
     write_frame(stream, &reply)?;
-    local.adopt(out.canonical.clone())?;
     Ok(out)
-}
-
-/// 串行接连接：`max == 0` 表示一直转到进程被中断，返回实际处理了多少个连接。
-///
-/// 为什么串行而不是并发：账本是单写者（Journal 的时钟在 `&mut self` 上），并发接会让
-/// 两个连接抢同一个时钟；同步是低频运维动作，串行足够，且合并语义更容易讲清楚。
-pub fn serve_forever(
-    listener: &TcpListener,
-    local: &mut Journal,
-    mode: Mode<'_>,
-    max: usize,
-) -> io::Result<usize> {
-    let mut done = 0usize;
-    while max == 0 || done < max {
-        let (mut stream, peer) = listener.accept()?;
-        let outcome = handle_stream(&mut stream, local, mode)?;
-        done += 1;
-        println!("  ← {peer} 合并后 {} 条", outcome.canonical.len());
-    }
-    Ok(done)
 }
