@@ -129,7 +129,7 @@ pub fn verify(att: &Attestation, key: &[u8]) -> bool {
     }
     ct_eq(expected_hex.as_bytes(), att.signature.as_bytes())
 }
-mod pq;
+pub mod pq;
 pub use pq::{attest_pq, key_from_seed, verify_all, verify_pq, PqAttestation, PqSignature, PQ_ALG};
 
 #[cfg(test)]

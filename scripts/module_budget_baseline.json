@@ -3856,7 +3856,11 @@
     },
     {
       "file": "crates/trit-immune/src/attest/pq.rs",
-      "lines": 229
+      "lines": 210
+    },
+    {
+      "file": "crates/trit-immune/src/attest/pq/hex.rs",
+      "lines": 34
     },
     {
       "file": "crates/trit-immune/src/attest/tests.rs",
@@ -3868,7 +3872,11 @@
     },
     {
       "file": "crates/trit-immune/src/bin/trit.rs",
-      "lines": 514
+      "lines": 497
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/attest_pq.rs",
+      "lines": 232
     },
     {
       "file": "crates/trit-immune/src/bin/trit/checkout.rs",
@@ -3877,6 +3885,10 @@
     {
       "file": "crates/trit-immune/src/bin/trit/checkout_tests.rs",
       "lines": 82
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/help.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-immune/src/bin/trit/tests.rs",
@@ -4099,6 +4111,10 @@
       "lines": 95
     },
     {
+      "file": "crates/trit-immune/src/sync/tcp/keyring.rs",
+      "lines": 66
+    },
+    {
       "file": "crates/trit-immune/src/sync/tests.rs",
       "lines": 206
     },
@@ -4209,6 +4225,10 @@
     {
       "file": "crates/trit-immune/tests/properties.rs",
       "lines": 360
+    },
+    {
+      "file": "crates/trit-immune/tests/rotation_tcp.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-immune/tests/scan.rs",

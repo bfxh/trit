@@ -1,11 +1,9 @@
 //! PSK 轮换：密钥环 + 带 key id 的签名帧。
 //!
-//! 为什么：单钥换钥会让旧帧集体验不过——帧里没说自己用的是哪把钥。这里在签名帧里
-//! 加一行 `KEYID\t<16 位 hex>`（覆盖在 HMAC 里），验证时按 id 选钥；没有 id 的老帧
-//! 仍按“主钥 → 退役钥”顺序试，过渡期双向可验。
-//!
-//! 边界：id 是密钥指纹（`SHA-256("trit-immune/psk-id/v1" ‖ key)` 前 8 字节），公开且
-//! 不可逆；环里放几把钥是运维决定，本模块只保证“选得对、验得严”。
+//! 单钥换钥会让旧帧集体验不过——帧里没说自己用的是哪把钥。这里在签名帧里加一行
+//! `KEYID\t<16 位 hex>`（覆盖在 HMAC 里），验证按 id 选钥；无 id 的老帧仍按
+//! “主钥 → 退役钥”顺序试。id = `SHA-256("trit-immune/psk-id/v1" ‖ key)` 前 8 字节，公开不可逆。
+//! 环里放几把钥是运维决定，本模块只保证“选得对、验得严”。
 
 use super::{parse_frame, LogFrame};
 use crate::auth::{self, ct_eq, hex, hmac_sha256};
@@ -26,7 +24,9 @@ pub fn key_id_hex(key: &[u8]) -> String {
     hex(&key_id(key))
 }
 
-/// 一把主钥 + 若干退役钥。签名只用主钥，验证按 id 或按顺序试。
+/// 一把主钥 + 若干退役钥：签名只用主钥，验证按 id 或按顺序试。
+/// 退役钥只验不签，换钥须三段走 `new(旧).retire(新)` → `new(新).retire(旧)` → `new(新)`，
+/// 两端同时直切会互拒；第 2 段就是混合态，一方已切也能收敛（见 `tests/rotation_tcp.rs`）。
 #[derive(Debug, Clone)]
 pub struct KeyRing {
     primary: Vec<u8>,

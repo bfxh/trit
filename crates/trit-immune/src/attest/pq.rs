@@ -7,11 +7,14 @@
 //! 谁也没被谁替代。
 //!
 //! 边界（诚实）：这只管 attestation 归档，不是证书链 PQC——公共 CA 还不签发
-//! ML-DSA 证书（TLS 那层见 [`crate::tls`]）。ML-DSA-65 签名 3309 字节，
+//! ML-DSA 证书（TLS 那层在 `tls` 模块，要开 `tls` feature）。ML-DSA-65 签名 3309 字节，
 //! 比 HMAC 的 32 字节大两个量级，所以只在需要长期留证的地方开。
 
+mod hex;
 use crate::attest::{attest, Attestation};
 use crate::dag::ImmuneDag;
+pub use hex::vk_from_hex;
+use hex::{from_hex, to_hex};
 use ml_dsa::signature::SignatureEncoding;
 use ml_dsa::{KeyInit, Keypair, MlDsa65, Signature, SigningKey, VerifyingKey};
 /// 算法标识：既写进 [`PqSignature::alg`]，也做 `key_id` 前缀（消费方据此选钥）。
@@ -50,10 +53,9 @@ pub fn key_from_seed(seed: [u8; 32]) -> (SigningKey<MlDsa65>, VerifyingKey<MlDsa
     (sk, vk)
 }
 
-/// 公钥的十六进制小写（1952 字节 → 3904 字符），用于分发与留档（crate 内暂无调用点）。
-#[allow(dead_code)]
+/// 公钥的十六进制小写（1952 字节 → 3904 字符），用于分发与留档。
 pub fn verifying_key_hex(vk: &VerifyingKey<MlDsa65>) -> String {
-    to_hex(vk.encode().as_slice())
+    hex::to_hex(vk.encode().as_slice())
 }
 
 /// 双签：先按原路径产 HMAC statement，再对整个 payload 签 ML-DSA-65。
@@ -102,27 +104,6 @@ pub fn verify_pq(att: &PqAttestation, vk: &VerifyingKey<MlDsa65>) -> bool {
 /// 两层都验：PSK 那一层要 `hmac_key`，归档那一层要公钥。
 pub fn verify_all(att: &PqAttestation, hmac_key: &[u8], vk: &VerifyingKey<MlDsa65>) -> bool {
     crate::attest::verify(&att.statement, hmac_key) && verify_pq(att, vk)
-}
-
-fn to_hex(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        s.push_str(&format!("{b:02x}"));
-    }
-    s
-}
-fn from_hex(text: &str) -> Option<Vec<u8>> {
-    if !text.len().is_multiple_of(2) {
-        return None;
-    }
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len() / 2);
-    for pair in bytes.chunks(2) {
-        let hi = (pair[0] as char).to_digit(16)?;
-        let lo = (pair[1] as char).to_digit(16)?;
-        out.push((hi * 16 + lo) as u8);
-    }
-    Some(out)
 }
 
 #[cfg(test)]
