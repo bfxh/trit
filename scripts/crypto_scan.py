@@ -7,13 +7,17 @@ X25519MLKEM768 混合组 + ML-DSA-65，任何“临时用一下 RSA/ECDSA/裸 X2
 要在 CI 上断掉，而不是靠评审记忆。
 
 判据：
-1. `crates/**/Cargo.toml` 不得直接依赖经典非对称原语 crate（rsa / p256 / p384 / p521
-   / k256 / secp256k1 / x25519-dalek / ed25519-dalek / curve25519-dalek / ecdsa / ring）；
-2. `crates/**/*.rs` 不得 `use <上述 crate>::`（防止绕过 Cargo.toml 的路径引入）；
+1. `Cargo.toml`（工作区根 + `crates/**`，`third_party/` 除外）不得直接依赖经典非对称
+   原语 crate（rsa / p256 / p384 / p521 / k256 / secp256k1 / x25519-dalek /
+   ed25519-dalek / curve25519-dalek / ecdsa / ring）；
+2. `.rs` 不得以三种方式引入上述 crate：`use x::…`、`extern crate x`、绝对路径 `::x::…`
+   （别名 `use x as y;` 也算）——只拦 Cargo.toml 的话，路径引入能绕过；
 3. 正向断言：`trit-immune` 的 TLS provider 必须首选 `X25519MLKEM768`，归档签名必须
    仍是 `ml-dsa-65` —— 防线被拆掉时是红的，不是绿着退化。
 
-扫描面：`crates/`（`third_party/` 是 vendored 第三方，不算我们的依赖面，跳过）。
+扫描面：工作区根与 `crates/`（`third_party/` 是 vendored 第三方，不算我们的依赖面，
+跳过）。刻意规避（把 crate 改名、`#[path]` 把文件从扫描面外拉进来）仍是评审面，本门
+不冒充能拦一切。
 
 用法：
   python scripts/crypto_scan.py              # 判定（命中即退出 1）
@@ -32,7 +36,6 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCAN_ROOT = ROOT / "crates"
 
 # crate 名 → 为什么禁（写进报错，省得有人翻文档）。
 BANNED = {
@@ -55,6 +58,9 @@ MODULES = {name.replace("-", "_"): name for name in BANNED}
 
 MANIFEST_LINE = re.compile(r"^\s*([A-Za-z0-9_-]+)\s*=")
 USE_LINE = re.compile(r"^\s*(?:pub\s+)?use\s+([A-Za-z0-9_]+)\s*::")
+USE_ALIAS_LINE = re.compile(r"^\s*(?:pub\s+)?use\s+([A-Za-z0-9_]+)\s+as\s+")
+EXTERN_LINE = re.compile(r"^\s*(?:pub\s+)?extern\s+crate\s+([A-Za-z0-9_]+)")
+ABS_PATH = re.compile(r"(?<![\w:])::([A-Za-z0-9_]+)::")
 
 # 正向断言：(相对路径, 必须出现的字面串, 说明)。少一个就是防线被拆。
 REQUIRED = [
@@ -96,26 +102,41 @@ def scan_manifest(rel: str, text: str) -> list[dict]:
 
 
 def scan_source(rel: str, text: str) -> list[dict]:
-    """抓 `use rsa::...` 这类路径引入。"""
-    hits = []
-    for no, line in enumerate(text.splitlines(), 1):
-        body = line.split("//", 1)[0]
-        m = USE_LINE.match(body)
-        if not m:
-            continue
-        module = m.group(1)
-        crate = MODULES.get(module, "")
-        if not crate:
-            continue
+    """抓四种路径引入：use x::…、use x as …、extern crate x、::x::…。"""
+    hits: list[dict] = []
+
+    def add(no: int, kind: str, crate: str) -> None:
         hits.append(
             {
                 "file": rel,
                 "line": no,
-                "kind": "use",
+                "kind": kind,
                 "what": crate,
                 "why": BANNED.get(crate, ""),
             }
         )
+
+    for no, line in enumerate(text.splitlines(), 1):
+        body = line.split("//", 1)[0]
+        m = USE_LINE.match(body)
+        if m:
+            use_crate = MODULES.get(m.group(1), "")
+            if use_crate:
+                add(no, "use", use_crate)
+        m = USE_ALIAS_LINE.match(body)
+        if m:
+            alias_crate = MODULES.get(m.group(1), "")
+            if alias_crate:
+                add(no, "use-as", alias_crate)
+        m = EXTERN_LINE.match(body)
+        if m:
+            extern_crate = MODULES.get(m.group(1), "")
+            if extern_crate:
+                add(no, "extern", extern_crate)
+        for m in ABS_PATH.finditer(body):
+            abs_crate = MODULES.get(m.group(1), "")
+            if abs_crate:
+                add(no, "abs", abs_crate)
     return hits
 
 
@@ -157,7 +178,13 @@ def check_required(root: pathlib.Path) -> list[dict]:
 
 
 def run(root: pathlib.Path) -> list[dict]:
-    return scan_tree(root / "crates", root) + check_required(root)
+    """工作区根 Cargo.toml + crates/ 全树 + 两条正向断言。"""
+    hits = scan_tree(root / "crates", root) + check_required(root)
+    root_manifest = root / "Cargo.toml"
+    if root_manifest.exists():
+        text = root_manifest.read_text(encoding="utf-8", errors="replace")
+        hits.extend(scan_manifest("Cargo.toml", text))
+    return hits
 
 
 def _fixture(present: bool) -> pathlib.Path:
@@ -181,6 +208,12 @@ def self_test() -> int:
         ("注释不算", "x/Cargo.toml", "# rsa = \"0.9\"\n[dependencies]\nml-dsa = \"0.1\"\n", False),
         ("use 正面", "x/src/lib.rs", "use p256::ecdsa::SigningKey;\n", True),
         ("use 反例", "x/src/lib.rs", "use sha2::Sha256;\n", False),
+        ("use as 别名 正面", "x/src/lib.rs", "use ed25519_dalek as ed;\n", True),
+        ("use as 别名 反例", "x/src/lib.rs", "use sha2 as h;\n", False),
+        ("extern 正面", "x/src/lib.rs", "extern crate rsa;\n", True),
+        ("extern 反例", "x/src/lib.rs", "extern crate sha2;\n", False),
+        ("绝对路径 正面", "x/src/lib.rs", "let k = ::rsa::RsaPublicKey::new();\n", True),
+        ("绝对路径 反例", "x/src/lib.rs", "let v = ::std::mem::take(&mut x);\n", False),
     ]
     for label, rel, text, expect in cases:
         if rel.endswith(".toml"):
