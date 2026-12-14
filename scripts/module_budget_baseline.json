@@ -3820,7 +3820,7 @@
     },
     {
       "file": "crates/trit-immune/src/auth.rs",
-      "lines": 263
+      "lines": 158
     },
     {
       "file": "crates/trit-immune/src/bin/trit.rs",
@@ -4052,7 +4052,11 @@
     },
     {
       "file": "crates/trit-immune/src/sync/tests.rs",
-      "lines": 232
+      "lines": 206
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tests/frames.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-immune/src/sync/translate.rs",

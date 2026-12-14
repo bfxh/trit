@@ -224,5 +224,29 @@
     "new": "    let _ = (vk, sig); true",
     "pkg": "trit-immune",
     "filter": "attest::pq::tests::tampered_payload_fails_the_archive_layer"
+  },
+  {
+    "name": "immune: PSK 下限恒真（短钥静默放行 = 悄悄降级）",
+    "file": "crates/trit-immune/src/auth.rs",
+    "old": "    if key.len() < MIN_PSK_BYTES {",
+    "new": "    if false {",
+    "pkg": "trit-immune",
+    "filter": "auth::tests::psk_floor_rejects_short_keys"
+  },
+  {
+    "name": "immune: 常量时间比较恒真（HMAC 标签对不上也放行）",
+    "file": "crates/trit-immune/src/auth.rs",
+    "old": "    a.ct_eq(b).into()",
+    "new": "    true",
+    "pkg": "trit-immune",
+    "filter": "auth::tests::ct_eq_is_length_aware_and_sound"
+  },
+  {
+    "name": "immune: 帧签名跳过 PSK 下限（签名侧收短钥）",
+    "file": "crates/trit-immune/src/sync.rs",
+    "old": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {\n    auth::check_psk(key)?;",
+    "new": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {",
+    "pkg": "trit-immune",
+    "filter": "sync::tests::frames::short_psk_is_refused_at_the_gate"
   }
 ]

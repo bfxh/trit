@@ -195,9 +195,9 @@ fn normalize_frame(text: &str) -> String {
     s
 }
 
-/// 给帧加 HMAC-SHA256 签名：在 WRITER 行后插入 `AUTH\t<64 位十六进制>`，
-/// 签名覆盖帧体（除 AUTH 行外的全部行，按规范化形式）。
+/// 给帧加 HMAC-SHA256 签名（WRITER 行后插 `AUTH\t<64 位 hex>`；签名覆盖除 AUTH 外全部行）。
 pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {
+    auth::check_psk(key)?;
     if unsigned.lines().any(|l| l.starts_with("AUTH\t")) {
         return Err("帧已含 AUTH 行".into());
     }
@@ -215,9 +215,9 @@ pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {
     Ok(out)
 }
 
-/// 验证带签名的帧：HMAC 不匹配 / 缺 AUTH / 结构非法一律拒绝
-/// （提供密钥即强制认证——免疫系统最毒的攻击是注入伪造的 `+1` 裁决）。
+/// 验证带签名的帧：HMAC 不匹配 / 缺 AUTH / 结构非法 / 短 PSK 一律拒绝（给钥即强制认证）。
 pub fn verify_frame(signed: &str, key: &[u8]) -> Result<LogFrame, String> {
+    auth::check_psk(key)?;
     let lines: Vec<&str> = signed.lines().collect();
     if lines.len() < 3 {
         return Err("帧不完整（头 + WRITER + AUTH 至少三行）".into());
