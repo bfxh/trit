@@ -14,6 +14,10 @@ trits / bias / scale，于是：
 所以目标幅度既不是原值也不空时，**不存在**能到达的补丁——`Patch::diff_exact`
 的拒绝因此不是保守，而是精确。
 
+"空"这一侧是**可达**的：一条把偏置写回原值的 `setBias` 就会清空整层，所以
+`feasible` 不只是必要条件，`feasible_iff_exists` 给出"可行 ⇔ 存在补丁"，
+Rust 侧对应 `edit/exact/mag.rs` 的 `reconcile`（目标为空就补这条清空编辑）。
+
 零依赖：只用 Lean 核心库。
 -/
 import TritFormal.WSP
@@ -93,6 +97,26 @@ theorem unreachable_of_sign_flip : ¬ feasible [3] [-3] := by
 theorem setBias_clears (f : List Int) (i : Nat) (t : Trit) :
     stepF32 f (.setBias i t) = [] := by
   simp [stepF32]
+
+/-- 一条清空编辑：把偏置写回原值（这里取弃权），幅度随之清空（三值不动）。 -/
+def clearMag : Edit := .setBias 0 .Unknown
+
+/-- 清空编辑确实把幅度打成空。 -/
+theorem runF32_clear (f : List Int) : runF32 f [clearMag] = [] := by
+  simp [clearMag, runF32, stepF32]
+
+/-- **可行性 ⇔ 可达性**：目标要么是原值（空补丁），要么是空（一条清空编辑）。 -/
+theorem feasible_iff_exists (f t : List Int) :
+    feasible f t ↔ ∃ p : List Edit, runF32 f p = t := by
+  constructor
+  · intro h
+    rcases h with h | h
+    · exact ⟨[], by rw [runF32, h]⟩
+    · exact ⟨[clearMag], by rw [runF32_clear, h]⟩
+  · rintro ⟨p, hp⟩
+    rcases runF32_eq f p with h | h
+    · exact Or.inl (by rw [← hp, h])
+    · exact Or.inr (by rw [← hp, h])
 
 end DiffExact
 end WSP

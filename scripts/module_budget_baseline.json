@@ -4983,6 +4983,10 @@
       "lines": 84
     },
     {
+      "file": "crates/trit-ops/src/pool/spawn.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
     },
@@ -9032,7 +9036,11 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/exact.rs",
-      "lines": 53
+      "lines": 35
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/exact/mag.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
@@ -9553,6 +9561,10 @@
     {
       "file": "crates/trit-wspace/tests/lock_age.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-wspace/tests/mag_clear.rs",
+      "lines": 90
     },
     {
       "file": "crates/trit-wspace/tests/mcp.rs",

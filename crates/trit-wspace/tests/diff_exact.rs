@@ -78,8 +78,7 @@ fn diff_exact_survives_trit_edit_on_f32_layer() {
 }
 
 #[test]
-fn diff_exact_rejects_bias_edit_when_f32_present() {
-    // 三值偏置改掉、幅度留在 3.0：`SetBias` 会清空幅度，补丁到不了目标。
+fn diff_exact_reaches_bias_edit_by_clearing_f32() {
     let from = net_of(base_layer(1.0, Some(vec![3.0])));
     let to = changed(
         &from,
@@ -89,10 +88,10 @@ fn diff_exact_rejects_bias_edit_when_f32_present() {
             to: Trit::Neg,
         }],
     );
-    let plain = Patch::diff(&from, &to).expect("diff");
-    assert!(!plain.is_empty(), "三值偏置不同 ⇒ 非空补丁");
-    let err = Patch::diff_exact(&from, &to).expect_err("应当拒绝");
-    assert!(format!("{err}").contains("bias"), "{err}");
+    let patch = Patch::diff_exact(&from, &to).expect("幅度为空，可达");
+    let mut actual = from.clone();
+    patch.apply(&mut actual).expect("apply");
+    assert_eq!(actual, to);
 }
 
 #[test]
