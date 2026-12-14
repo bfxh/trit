@@ -1,7 +1,6 @@
 //! 自旋线程池。
 //!
-//! 每次派发都唤醒 worker 的调度开销会盖过收益；这里用 epoch + 自旋，单次约 1 µs。
-//! 实测：同机 SmolLM2-135M，rayon 逐 matvec 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；换本池 49.75 → 79.9。
+//! 每次派发都唤醒 worker 的调度开销会盖过收益；这里用 epoch + 自旋，单次约 1 µs。实测同机 SmolLM2-135M，rayon 逐 matvec 1 线程 10.54 → 24 线程 7.60 tok/s（负收益）；换本池 49.75 → 79.9。
 mod backoff;
 #[cfg(not(feature = "loom"))]
 mod deadlock;
@@ -13,6 +12,8 @@ mod rows;
 mod run_lock;
 mod shared;
 mod spawn;
+#[cfg(not(feature = "loom"))]
+mod thread_key;
 
 pub(crate) use spawn::{Handle, spawn};
 use {job::Job, lock::lock, shared::Shared};
@@ -77,7 +78,7 @@ impl Pool {
             return;
         }
         let outcome = {
-            let _serialize = run_lock::acquire(&self.shared, me);
+            let _serialize = run_lock::acquire(&self.shared, me, self.n > 1);
             self.shared.panicked.store(false, Ordering::Release);
             // 上次持锁 panic 可能留下旧作业：先取出来，锁外再丢（Drop 是用户代码）。
             let mut finished = lock(&self.shared.job).take();
@@ -106,8 +107,7 @@ impl Pool {
 }
 impl Drop for Pool {
     fn drop(&mut self) {
-        // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，
-        // 正在执行作业的 worker 跑完这一轮后也会看到 stopped。
+        // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，正在跑的跑完这轮也会看到。
         self.shared.stopped.store(true, Ordering::Release);
         self.shared.epoch.fetch_add(1, Ordering::Release);
         let handles = match self.handles.lock() {

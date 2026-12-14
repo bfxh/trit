@@ -1,13 +1,13 @@
-//! 等待图：节点是池地址，边 `P → Q` 表示 P 的作业正等 Q 的 `run` 返回。
+//! 等待图：节点是「池 + 执行线程」。
 //!
-//! 边带 `locked`：两端只要有一个池有 `run_lock`，这条边就参与“真锁等待”。
-//! 只有包含 locked 边的环才判死锁；纯 n=1 的环是内联递归，允许它靠自身终止。
+//! n > 1 的池节点 `thread` 记 0；单线程池的 `run` 由调用线程内联执行，节点带上它的线程 key，两个线程同时内联同一个池不会混成一个节点。
 
+use super::Node;
 use std::collections::HashMap;
 
 #[derive(Default)]
 pub(super) struct Graph {
-    edges: HashMap<usize, HashMap<usize, Edge>>,
+    edges: HashMap<Node, HashMap<Node, Edge>>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -17,13 +17,13 @@ struct Edge {
 }
 
 impl Graph {
-    pub(super) fn add(&mut self, from: usize, to: usize, locked: bool) {
+    pub(super) fn add(&mut self, from: Node, to: Node, locked: bool) {
         let edge = self.edges.entry(from).or_default().entry(to).or_default();
         edge.count += 1;
         edge.locked |= locked;
     }
 
-    pub(super) fn remove(&mut self, from: usize, to: usize) {
+    pub(super) fn remove(&mut self, from: Node, to: Node) {
         let Some(out) = self.edges.get_mut(&from) else {
             return;
         };
@@ -41,12 +41,11 @@ impl Graph {
 
     /// 从 `from` 找一条到 `to` 的路径；同时返回路径上是否有一条 locked 边。
     /// `from == to` 视为自环，按 locked 处理（同池嵌套在此之前已被拦下）。
-    pub(super) fn path(&self, from: usize, to: usize) -> Option<(Vec<usize>, bool)> {
+    pub(super) fn path(&self, from: Node, to: Node) -> Option<(Vec<Node>, bool)> {
         if from == to {
             return Some((vec![from], true));
         }
-        // 状态是 (节点, 路径上是否已含 locked 边)：同一节点可能先以 unlocked
-        // 到达、后以 locked 到达，必须分别记录，否则会漏掉带锁的环。
+        // 状态是 (节点, 是否已含 locked 边)：同一节点可能先以 unlocked、后以 locked 到达。
         let mut seen = HashMap::from([((from, false), (from, false))]);
         let mut stack = vec![(from, false)];
         while let Some((node, node_locked)) = stack.pop() {

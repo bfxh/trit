@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
       - 'crates/trit-immune/src/server/**'
       - 'crates/trit-ops/Cargo.toml'
       - 'crates/trit-immune/Cargo.toml'
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
       - 'crates/trit-immune/src/server/**'
 
 concurrency:
@@ -55,6 +57,14 @@ jobs:
 
       - name: pool::rows
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
+
+      # 并发内联同一个 n=1 池：池共享状态跨两个线程交接，Drop/join 下查 UAF。
+      - name: pool_inline_alias（并发内联同一池）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_inline_alias
+
+      # 跨池链：两层 run 的栈与作业在真实线程里交接，查越界与 UAF。
+      - name: pool_deadlock_chain（跨池链无环放行）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_deadlock_chain
 
       # 连接处理路径：admit/guard 的计数与关闭顺序都在这里，panic 路径也要过一遍。
       - name: trit-immune server

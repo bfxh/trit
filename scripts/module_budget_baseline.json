@@ -4828,7 +4828,7 @@
     },
     {
       "file": "crates/trit-ops/src/pool/deadlock/graph.rs",
-      "lines": 79
+      "lines": 78
     },
     {
       "file": "crates/trit-ops/src/pool/global.rs",
@@ -4885,6 +4885,10 @@
     {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
+    },
+    {
+      "file": "crates/trit-ops/src/pool/thread_key.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-ops/src/quant.rs",
@@ -4949,6 +4953,14 @@
     {
       "file": "crates/trit-ops/tests/pool_cycle_lock_free.rs",
       "lines": 31
+    },
+    {
+      "file": "crates/trit-ops/tests/pool_deadlock_chain.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-ops/tests/pool_inline_alias.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-ops/tests/pool_poison.rs",
