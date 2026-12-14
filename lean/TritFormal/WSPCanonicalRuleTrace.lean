@@ -3,8 +3,9 @@ trit-formal / WSPCanonicalRuleTrace.lean
 
 `canonicalize_with_rules` 选中规则表的数据编码。Rust 侧把
 `Canonicalization.rule` 的 `Seq` 树压平成原子 `RuleAtom`，同时把原树渲染成
-`fixtureComposedRule`；本文件负责把原子解码回 `GaugeRule` 列表，并用
-`sameRule` 比较原树与 `foldSeqRules` 折叠原子表的结果，再在编码后的原网上重放。
+`fixtureComposedRule`；本文件负责把原子解码回 `GaugeRule` 列表，用
+`sameRule` / `sameLayers` 比较原树、原网与 `foldSeqRules` / `applyRules` 的结果。
+两个比较器都配有 `_eq_true` 可靠性定理，因此 Bool 为真可直接换成结构相等。
 
 边界：这是**具体小网**的逐条对拍，不是对所有网的 refinement；通用结论仍由
 `WSPCanonicalWritebackPath.selected_writeback_rule_safe` 提供。
@@ -101,6 +102,28 @@ theorem sameRule_eq_true {a b : GaugeRule} (h : sameRule a b = true) : a = b := 
           obtain ⟨hf, hs⟩ := h
           rw [ihf hf, ihs hs]
       | _ => simp [sameRule] at h
+
+/-- `sameLayer` 的可靠性：逐字段相等。 -/
+theorem sameLayer_eq_true {a b : Layer} (h : sameLayer a b = true) : a = b := by
+  cases a
+  cases b
+  simp_all [sameLayer, Bool.and_eq_true, beq_iff_eq]
+
+/-- `sameLayers` 的可靠性：逐层相等。 -/
+theorem sameLayers_eq_true : ∀ {a b : List Layer}, sameLayers a b = true → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp [sameLayers] at h
+  | _ :: _, [], h => by simp [sameLayers] at h
+  | x :: xs, y :: ys, h => by
+      simp only [sameLayers, Bool.and_eq_true, beq_iff_eq, List.zipWith_cons_cons,
+        List.all_cons] at h
+      obtain ⟨hlen, hxy, htail⟩ := h
+      have hlen' : xs.length = ys.length := by simpa using hlen
+      have htail' : sameLayers xs ys = true := by simp [sameLayers, hlen', htail]
+      have hx : x = y := sameLayer_eq_true hxy
+      have hxs : xs = ys := sameLayers_eq_true htail'
+      rw [hx]
+      exact congrArg (fun l => y :: l) hxs
 
 end RuleTrace
 end GaugeSearch

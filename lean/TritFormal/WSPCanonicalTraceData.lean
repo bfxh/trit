@@ -286,9 +286,9 @@ theorem fixture_composed_rule_matches_fold :
   native_decide
 
 theorem fixture_composed_rule_apply :
-  RuleTrace.sameLayers
-    (fixtureComposedRule.apply fixtureBase).layers
-    fixtureFinal.layers = true := by native_decide
+  (fixtureComposedRule.apply fixtureBase).layers = fixtureFinal.layers := by
+  apply RuleTrace.sameLayers_eq_true
+  native_decide
 
 end TraceCheck
 end GaugeSearch

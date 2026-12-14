@@ -80,9 +80,9 @@ pub(super) fn render_selected_rules(rule: &GaugeRule, out: &mut String) -> Resul
     );
     out.push_str(
         "theorem fixture_composed_rule_apply :\n\
-         \x20 RuleTrace.sameLayers\n\
-         \x20   (fixtureComposedRule.apply fixtureBase).layers\n\
-         \x20   fixtureFinal.layers = true := by native_decide\n",
+         \x20 (fixtureComposedRule.apply fixtureBase).layers = fixtureFinal.layers := by\n\
+         \x20 apply RuleTrace.sameLayers_eq_true\n\
+         \x20 native_decide\n",
     );
     Ok(())
 }
