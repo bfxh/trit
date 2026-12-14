@@ -1,9 +1,7 @@
 //! `NegateRow` 与 `bias_f32` 的同号约束。
-//!
 //! Lean 侧对应 `TritFormal.WSP.NegateBias`：`Coherent`（三值偏置 = `bias_f32` 的符号）、
 //! `negate_coherent`（取反保同号）、`negateTritOnly_breaks`（只翻三值会破约束）与
 //! `negate_negate`（取反是对合，`Undo::NegateRow` 靠它撤销）。
-//!
 //! 这里用同样的数字：幅度 `3.0` / 偏置 `+1`，取反后 `-3.0` / `-1`。
 
 use trit_wspace::edit::{Edit, Patch};
