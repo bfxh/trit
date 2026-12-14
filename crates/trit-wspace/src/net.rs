@@ -14,7 +14,6 @@ mod residual;
 mod state;
 
 /// 一层三值全连接权重。
-///
 /// 权重、偏置都是三值；`scales` 是 f32 的**规范自由度**（只影响 f32 读数，
 /// 不影响符号判决）。改 scale 不改行为，这一点由 `scale_gauge_is_behavioral_noop` 钉住。
 #[derive(Clone, Debug, PartialEq)]
@@ -32,7 +31,6 @@ pub struct Layer {
 
 impl Layer {
     /// 新建一层；scale 全部取 `1.0`。
-    ///
     /// `trits` 是行主序的 `rows × cols`，`bias` 长度是 `rows`。
     pub fn new(rows: usize, cols: usize, trits: &[i8], bias: &[i8]) -> Result<Self> {
         Self::with_scales(rows, cols, trits, bias, vec![1.0; rows])
@@ -100,7 +98,6 @@ impl Layer {
     }
 
     /// 从 f32 权重构造：复用 `trit-learn` 的 absmean 三值化口径。
-    ///
     /// 全零行会得到 `scale = 1.0`（而不是 0），保证“scale 必须为正”的层不变量。
     pub fn from_f32(rows: usize, cols: usize, weights: &[f32], bias: &[f32]) -> Result<Self> {
         if weights.len() != rows * cols {
@@ -295,11 +292,14 @@ impl Layer {
     }
 
     pub(crate) fn negate_row(&mut self, row: usize) {
-        for col in 0..self.cols {
-            let index = row * self.cols + col;
+        for index in row * self.cols..(row + 1) * self.cols {
             self.trits[index] = self.trits[index].neg();
         }
         self.bias[row] = self.bias[row].neg();
+        // `bias_f32` 与三值偏置同号：一起翻（`-(-x) = x`，撤销仍精确）。
+        if let Some(value) = self.bias_f32.get_mut(row) {
+            *value = -*value;
+        }
     }
 }
 
