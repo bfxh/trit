@@ -1,20 +1,21 @@
-//! 参考向量：全部来自 Python 侧 ground truth（hashlib.scrypt / argon2-cffi / pycryptodome），
-//! 不是"自己算一遍再自己验一遍"。
+//! 参考向量：全部来自 Python 侧 ground truth（hashlib.scrypt / argon2-cffi / pycryptodome），不是自己算完自己验。
 
-use super::base64;
-use super::bcrypt;
-use super::blake2b;
-use super::scrypt;
-use super::*;
+use super::{base64, bcrypt, blake2b, scrypt, *};
 
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+#[rustfmt::skip]
+const ARGON2_VEC: [(Variant, &str); 3] = [
+    (Variant::Id, "09316115d5cf24ed5a15a31a3ba326e5cf32edc24702987c02b6566f61913cf7"),
+    (Variant::I, "c1628832147d9720c5bd1cfd61367078729f6dfb6f8fea9ff98158e0d7816ed0"),
+    (Variant::D, "955e5d5b163a1b60bba35fc36d0496474fba4f6b59ad53628666f07fb2f93eaf"),
+];
+
 #[test]
 fn bcrypt_vectors() {
-    // Python: Crypto.Protocol.KDF.bcrypt(b"", b"0123456789abcdef", 5, 16)
-    // 完整串 $2a$05$KBCwKxOzLha2MUDgW0PjXe5A819FM2u.ZNmtjRaeljSIQmQ.kt98C，这里只比后 31 位。
+    // Crypto.Protocol.KDF.bcrypt(b"", b"0123456789abcdef", 5, 16)：完整串的后 31 位
     let salt = *b"0123456789abcdef";
     assert_eq!(
         bcrypt::hash("", &salt, 5),
@@ -74,27 +75,15 @@ fn blake2b_vectors() {
 #[test]
 fn argon2_vectors() {
     // argon2-cffi：hash_secret_raw(b"password", b"somesalt", t=2, m=65536, p=1, 32)
-    for (variant, want) in [
-        (
-            Variant::Id,
-            "09316115d5cf24ed5a15a31a3ba326e5cf32edc24702987c02b6566f61913cf7",
-        ),
-        (
-            Variant::I,
-            "c1628832147d9720c5bd1cfd61367078729f6dfb6f8fea9ff98158e0d7816ed0",
-        ),
-        (
-            Variant::D,
-            "955e5d5b163a1b60bba35fc36d0496474fba4f6b59ad53628666f07fb2f93eaf",
-        ),
-    ] {
+    for (variant, want) in ARGON2_VEC {
         let prm = argon2::Params {
             t: 2,
             m_kib: 65536,
             p: 1,
             variant,
         };
-        assert_eq!(hex(&argon2::hash(b"password", b"somesalt", &prm, 32)), want);
+        let got = hex(&argon2::hash(b"password", b"somesalt", &prm, 32, 0x13));
+        assert_eq!(got, want);
     }
 }
 
@@ -113,32 +102,18 @@ fn scheme_parse_fast() {
 
 #[test]
 fn scheme_parse_phc() {
-    let s = Scheme::parse(
-        "bcrypt",
-        "$2a$05$KBCwKxOzLha2MUDgW0PjXe5A819FM2u.ZNmtjRaeljSIQmQ.kt98C",
-    )
-    .expect("bcrypt PHC");
+    let bc = "$2a$05$KBCwKxOzLha2MUDgW0PjXe5A819FM2u.ZNmtjRaeljSIQmQ.kt98C";
+    let s = Scheme::parse("bcrypt", bc).expect("bcrypt PHC");
     assert!(s.matches(""));
     assert_eq!(s.cost_units(), 32);
     assert_eq!(s.name(), "bcrypt");
-
+    assert_eq!(Scheme::parse("scrypt", bc), Err("algo_hash_mismatch"));
     // RFC 7914 §6 的 PHC 例子：password / NaCl / ln=10,r=8,p=16
-    let sc = Scheme::parse(
-        "scrypt",
-        "$scrypt$ln=10,r=8,p=16$TmFDbA$/bq+HJ00cgB4VucZDQHp/nxq18vII3gw53N2Y0s3MWIurzDZLiKjiG/xCSedmDDaxyevuUqD7m2DYMvfoswGQA",
-    )
-    .expect("scrypt PHC");
+    let sc = Scheme::parse("scrypt", "$scrypt$ln=10,r=8,p=16$TmFDbA$/bq+HJ00cgB4VucZDQHp/nxq18vII3gw53N2Y0s3MWIurzDZLiKjiG/xCSedmDDaxyevuUqD7m2DYMvfoswGQA").expect("scrypt PHC");
     assert!(sc.matches("password"));
     assert!(!sc.matches("passwore"));
     assert_eq!(sc.cost_units(), 1024 * 8 * 16);
     assert!(sc.is_slow());
-
-    let bc = Scheme::parse(
-        "scrypt",
-        "$2a$05$KBCwKxOzLha2MUDgW0PjXe5A819FM2u.ZNmtjRaeljSIQmQ.kt98C",
-    );
-    assert_eq!(bc, Err("algo_hash_mismatch"));
-
     let ar = Scheme::parse(
         "argon2id",
         "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc",
@@ -170,6 +145,8 @@ fn calibrate_is_positive() {
     .expect("bcrypt PHC");
     // 标定系数必须为正，否则 ETA 恒为 0ms，闸门等于不存在。
     let calib = Calib::for_schemes(std::iter::once(&s));
-    #[rustfmt::skip]
-    assert!(calib.ns_per_unit(&s) > 0.0 && calib.est_ms(&s) > 0.0, "bcrypt 系数应大于 0");
+    assert!(
+        calib.ns_per_unit(&s) > 0.0 && calib.est_ms(&s) > 0.0,
+        "bcrypt 系数应大于 0"
+    );
 }

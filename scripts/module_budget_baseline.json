@@ -140,7 +140,11 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/argon2.rs",
-      "lines": 297
+      "lines": 296
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/argon2_phc.rs",
+      "lines": 160
     },
     {
       "file": "crates/pwaudit/src/kdf/base64.rs",
@@ -164,7 +168,7 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/calib.rs",
-      "lines": 282
+      "lines": 272
     },
     {
       "file": "crates/pwaudit/src/kdf/crypt7.rs",
@@ -172,7 +176,7 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/mod.rs",
-      "lines": 310
+      "lines": 276
     },
     {
       "file": "crates/pwaudit/src/kdf/scrypt.rs",
@@ -180,7 +184,7 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/tests.rs",
-      "lines": 175
+      "lines": 152
     },
     {
       "file": "crates/pwaudit/src/lib.rs",
@@ -4979,10 +4983,6 @@
       "lines": 84
     },
     {
-      "file": "crates/trit-ops/src/pool/spawn.rs",
-      "lines": 15
-    },
-    {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
     },
@@ -9484,7 +9484,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/diff_exact.rs",
-      "lines": 129
+      "lines": 128
     },
     {
       "file": "crates/trit-wspace/tests/explain.rs",
@@ -9560,7 +9560,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/mag_clear.rs",
-      "lines": 90
+      "lines": 88
     },
     {
       "file": "crates/trit-wspace/tests/mcp.rs",

@@ -62,7 +62,8 @@ crates/pwaudit/
   src/kdf/bcrypt.rs      # bcrypt 的口令编码与 PHC 解析
   src/kdf/scrypt.rs      # scrypt（PBKDF2-HMAC-SHA256 → ROMix → PBKDF2）
   src/kdf/blake2b.rs     # BLAKE2b（argon2 的哈希核）
-  src/kdf/argon2.rs      # Argon2 d / i / id 共用填充核
+  src/kdf/argon2.rs      # Argon2 d / i / id 共用填充核（1.0 与 1.3 共用，差别在版本字与写入语义）
+  src/kdf/argon2_phc.rs  # argon2 的 PHC 解析：认 `v=16`（1.0）与 `v=19`（1.3）
   src/kdf/base64.rs      # bcrypt 字母表与 PHC 字母表两套 base64
   src/kdf/tests.rs       # 三族慢哈希的参考向量（Python ground truth）
   src/rules/mod.rs       # 候选生成（字典 / 变异 / 掩码）+ 顺序分发
@@ -80,7 +81,7 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 
 1. **target/**：识别 `md5 / sha1 / sha256 / sha512 / ntlm`（按长度 + 自校验）→ `hash.rs` 的零依赖实现 → 用 NIST 测试向量自校验；识别失败给 `Unknown(unknown_algo)`，不猜。
 1.1 **kdf/**（M2）：慢哈希走 PHC 串，参数全部从清单读，不从命令行猜。
-   - 认 `$2a$ / $2b$ / $2y$`（bcrypt）、`$scrypt$ln=..,r=..,p=..$salt$tag`、`$argon2id|i|d$v=19$m=..,t=..,p=..$salt$tag`；
+   - 认 `$2a$ / $2b$ / $2y$`（bcrypt）、`$scrypt$ln=..,r=..,p=..$salt$tag`、`$7$`（crypt scrypt）、`$argon2id|i|d$v=16|v=19$m=..,t=..,p=..$salt$tag`；
    - 口径分开：`matches()` 只比字节（唯一判定入口）；`cost_units()` 与 `mem_bytes()` 只喂 ETA、闸门与内存预算，**不参与判定**；
    - 参数缺失/越界/族与串不符一律 `Unknown`，理由分别是 `unsupported_kdf` / `bad_input` / `algo_hash_mismatch` / `unsupported_param` / `unsupported_version`；
    - 单候选成本闸门 `--max-cost-ms`（0=不设）：超过就记 `Unknown(cost_over_cap)` 且 `tries=0`，不跑到一半再停。
@@ -163,7 +164,7 @@ M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)�
 
 - **未在真实口令集上评测**（也不该有）：合成语料的分布不代表任何真实人群，命中率只能读作「这套规则在这个语料上」。
 - **未实现 GPU 核**：M0 只有 CPU；与外部工具的对比只在 CPU 上成立。
-- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt（两种写法：`$scrypt$` 的 PHC 形式与 crypt(3) 的 `$7$`）/ argon2(d/i/id，v=19)。**不做**：argon2 v=16、PBKDF2 家族、`$6$` 等其它 crypt(3) 变体——遇到就 `Unknown`，不猜参数。
+- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt（两种写法：`$scrypt$` 的 PHC 形式与 crypt(3) 的 `$7$`）/ argon2(d/i/id，v=16 与 v=19 两个版本)。**不做**：PBKDF2 家族、`$6$` 等其它 crypt(3) 变体——遇到就 `Unknown`，不猜参数。
 - **慢哈希没有候选级并行**：一个目标一个线程；`--jobs` 的多线程加速靠清单条数。bcrypt/argon2 本身可并行（lane 级、块级），但会改变 `tries` 与耗时口径，暂不做。
 - **标定是这台机器的数**：`kdf_calib` 随时钟、内存带宽与编译器版本漂移，只用于 ETA 与闸门，不参与判定；换机器必须重新标定（跑一次审计即可）。
 - **成本是粗粒度单位**：`2^cost` / `N·r·p` / `m·t` 只是同族可比的"工作量"，跨族不可比（bcrypt 一个单位比 scrypt 一个单位便宜得多），所以只用同族标定系数换算 ETA，不做跨算法强度结论。

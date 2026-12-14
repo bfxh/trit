@@ -179,7 +179,7 @@ score 对 class 中位 **3.92×**，对 rank 中位 **1.36×**（1.26–1.43×�
 - **语料与词表同源**：100% 只证明「这套规则覆盖到了这个语料」，不是口令强度结论，也不代表真实人群分布。
 - **并行只到目标级**：候选级并行没做——那会让 `tries` 随调度漂移，破坏 J2；要做得先设计确定性分片。
 - **内存预算按输入估峰值**：不做运行中 RSS 采样；候选流式生成，峰值主要由清单/词表规模与线程数决定。
-- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt（PHC 与 crypt 的 `$7$`）/ argon2(v=19) 已接；argon2 v=16、PBKDF2 族不做。成本估计六条都在 ±10% 内（见 10.3），大 `m` 的 argon2 偏乐观约 9%。
+- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt（PHC 与 crypt 的 `$7$`）/ argon2(v=16 与 v=19) 已接；PBKDF2 族不做。成本估计六条都在 ±10% 内（见 10.3），大 `m` 的 argon2 偏乐观约 9%。
 - **慢哈希不做候选级并行**：一个目标一个线程，`--jobs` 的收益只看清单条数。
 - **无可比基线**：本机未装 hashcat，J4 只有绝对值。
 
@@ -266,7 +266,7 @@ python3 scripts/pwaudit_replay.py /tmp/m2/cap0.jsonl --plain /tmp/m2/slow.plain.
 ### 10.7 边界
 
 - 标定是单进程、单次、本机 release；容器限频、热降频、异构核都会让 `est_ms` 漂。
-- 认的串：PHC 形式（bcrypt / scrypt / argon2 v=19）+ crypt(3) 的 `$7$`（见 `crates/pwaudit/src/kdf/mod.rs` 的 `Scheme::parse`）；argon2 v=16、PBKDF2 族遇到即 `Unknown`，不猜参数。
+- 认的串：PHC 形式（bcrypt / scrypt / argon2 v=16 与 v=19）+ crypt(3) 的 `$7$`（见 `crates/pwaudit/src/kdf/mod.rs` 的 `Scheme::parse`）；PBKDF2 族与其它 crypt(3) 变体遇到即 `Unknown`，不猜参数。
 - 慢哈希没有候选级并行；`--jobs` 只按目标分片。
 - 跨族不做强度比较：`2^cost`、`N·r·p`、`m·t` 是三个不同量纲的"工作量"。
 
@@ -297,3 +297,30 @@ PHC 那套是 base64 解盐；`$7$` 不是。实测（本机 libcrypt 的 `crypt
 两条都比实测偏保守，方向与其它 scrypt 目标一致（同样吃 `N·r·p` 的标定），偏差 10–15% 略大于 10.3 里那六条的 ±10%——`tries=61` 的启动噪声占比更大，不作为回归判据。
 
 复核：`scripts/pwaudit_replay.py` 认 `$7$`，用 `hashlib.scrypt` 重算后比标签；把明文改一个字符，两条立刻 `[FAIL]`，不是 SKIP。
+
+### 10.9 argon2 v=16（1.0）：两处差别，缺一处都算得出「另一份标签」
+
+`v=16` 与 `v=19` 共用同一份填充核，差别只有两处，任一处理按 1.3 猜都不报错、只出错标签：
+
+1. **H_0 里的版本字**：`0x10` 与 `0x13` 各写各的，不写就退化成「两个版本算同一串」。
+2. **后续 pass 的写入语义**：1.0 一律**覆盖**，1.3 在 `pass > 0` 时 **XOR 旧值**（`fill_segment` 里的 `with_xor`）。
+
+这两处正是 `argon2_v10_vectors`（`p=2,t=3` 那条专门吃第 2 点）与 `argon2_version_changes_tag` 两条单测盯的东西；变异门里对应「1.0 在后续 pass 上也 XOR」「H_0 版本字写死 1.3」两条，都被抓住。
+
+参考值来自 `argon2-cffi` 的 `hash_secret_raw(version=16)`（Python 侧另一套实现），不是自己算完自己验：
+
+| 变体 | 参数 | 标签（hex，前 16 字节） |
+|---|---|---|
+| argon2id | `m=64KiB,t=2,p=1` | `e270c282aaa2fcc6…` |
+| argon2id | `m=256KiB,t=3,p=2` | `318358eb20cdc176…` |
+| argon2i | `m=64KiB,t=2,p=1` | `061db5fde247f180…` |
+| argon2d | `m=64KiB,t=2,p=1` | `80b10fd42c620bac…` |
+
+端到端（本机 release、单线程、61 次尝试命中，同一口令 `zebra-42`、同一 `m=4096,t=2,p=1`）：
+
+| 目标 | 实测 ms/次 | `est_ms` | 估计/实测 |
+|---|---|---|---|
+| `$argon2id$v=16$…` | 4.30 | 4.09 | 0.95× |
+| `$argon2id$v=19$…` | 4.16 | 4.09 | 0.98× |
+
+两个版本的标签不同、判定互不串；台账 `kdf` 里 1.0 多一个 `"v":16` 字段（1.3 形状不变，旧台账仍可直接比）。复核脚本 `pwaudit_replay.py` 不用改：它的 argon2 分支走 `argon2-cffi` 的 `PasswordHasher().verify`，本身认 `v=16`（实测 `复核 2 条，失败 0 条`）。

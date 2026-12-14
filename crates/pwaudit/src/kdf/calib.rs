@@ -1,12 +1,10 @@
 //! 标定：把「一次猜测要多少毫秒」折算成可复算的系数，供 ETA 与闸门使用。
 //!
-//! 为什么不能只用一个「每成本单位的纳秒数」：argon2 的耗时不是 `m·t` 的纯线性。
-//! 一次调用要先按 `m` 分配并清零内存（64 MiB 就是 16k 次缺页），这块是**每次调用**的
-//! 固定开销；`m·t` 只决定后面的填充轮数。拿最小实例（`m=8`）去外推，固定开销摊在一个
-//! 单位上，系数会被抬高三五倍；反过来只看大 `m` 的单轮，又会把固定开销算进单位成本。
-//! 所以 argon2 按清单里出现的 `m` 逐档量两个点（`t=1`、`t=2`），解出「固定开销 + 单位成本」。
+//! argon2 的耗时不是 `m·t` 的纯线性：一次调用先按 `m` 分配并清零内存（64 MiB 就是 16k 次缺页），
+//! 这块是**每次调用**的固定开销，`m·t` 只决定填充轮数。拿 `m=8` 外推会把固定开销摊在一个单位上，
+//! 系数抬高三五倍；所以按清单里出现的 `m` 逐档量两个点（`t=1`、`t=2`），解「固定开销 + 单位成本」。
 //!
-//! bcrypt / scrypt 的线性度够好，每族量一次即可；scrypt 的 `r`、`p` 会改变访存形状，
+//! bcrypt / scrypt 线性度够好，每族量一次即可；scrypt 的 `r`、`p` 改变访存形状，
 //! 标定实例沿用目标自己的 `r`、`p`，只把 `ln` 压到 12 以内。
 
 use std::time::Instant;
@@ -53,18 +51,9 @@ fn twin(s: &Scheme, t: u32) -> Option<Scheme> {
             salt: salt.clone(),
             tag: Vec::new(),
         }),
-        Scheme::Argon2 {
-            variant,
-            m_kib,
-            salt,
-            ..
-        } => Some(Scheme::Argon2 {
-            variant: *variant,
-            m_kib: *m_kib,
-            t,
-            p: 1,
-            salt: salt.clone(),
-            tag: Vec::new(),
+        #[rustfmt::skip]
+        Scheme::Argon2 { variant, m_kib, version, salt, .. } => Some(Scheme::Argon2 {
+            variant: *variant, m_kib: *m_kib, t, p: 1, version: *version, salt: salt.clone(), tag: Vec::new(),
         }),
     }
 }
@@ -209,6 +198,7 @@ mod tests {
             m_kib,
             t: 2,
             p: 1,
+            version: 0x13,
             salt: b"somesalt".to_vec(),
             tag: vec![0u8; 32],
         }

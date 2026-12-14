@@ -157,7 +157,7 @@ impl AddrGen {
     }
 }
 
-/// 一次 argon2 计算的完整参数。
+/// 一次 argon2 计算的参数。版本不进这里：`Params` 是「算多少」，版本决定「怎么算」。
 pub(crate) struct Params {
     pub t: u32,
     pub m_kib: u32,
@@ -166,7 +166,7 @@ pub(crate) struct Params {
 }
 
 /// 跑完 t 遍内存填充，返回（内存块、每 lane 块数）。
-fn fill_memory(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize) -> (Vec<Block>, u64) {
+fn fill_memory(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize, ver: u32) -> (Vec<Block>, u64) {
     let lanes = prm.p.max(1) as u64;
     let m_kib = prm.m_kib.max(8 * prm.p.max(1)) as u64;
     let lane_len = (m_kib / lanes) & !3u64; // 每 lane 块数，向下取整到 4 的倍数
@@ -178,7 +178,7 @@ fn fill_memory(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize) -> (Vec<Bloc
     h0.extend_from_slice(&(outlen as u32).to_le_bytes());
     h0.extend_from_slice(&prm.m_kib.to_le_bytes());
     h0.extend_from_slice(&prm.t.to_le_bytes());
-    h0.extend_from_slice(&VERSION.to_le_bytes());
+    h0.extend_from_slice(&ver.to_le_bytes());
     h0.extend_from_slice(&(prm.variant as u32).to_le_bytes());
     h0.extend_from_slice(&(pw.len() as u32).to_le_bytes());
     h0.extend_from_slice(pw);
@@ -186,14 +186,12 @@ fn fill_memory(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize) -> (Vec<Bloc
     h0.extend_from_slice(salt);
     h0.extend_from_slice(&0u32.to_le_bytes()); // secret 长度
     h0.extend_from_slice(&0u32.to_le_bytes()); // ad 长度
-    // H_0 = H^64(这些字段)；漏掉这一步时初块会算成「字段直接接 H'」，错得很安静。
-    let h0 = blake2b::hash(&h0, 64);
+    let h0 = blake2b::hash(&h0, 64); // H_0 = H^64(这些字段)；漏掉它初块就成了「字段直接接 H'」
 
     let mut mem = vec![Block::zero(); m_used as usize];
     for l in 0..lanes {
         for j in 0..2u64 {
-            // 注意：这里必须是 LE32（4 字节）。写成 LE64 会让整块内存全错，且错得很安静。
-            let mut inp = h0.clone();
+            let mut inp = h0.clone(); // 必须是 LE32（4 字节），写成 LE64 会让整块内存全错
             inp.extend_from_slice(&(j as u32).to_le_bytes());
             inp.extend_from_slice(&(l as u32).to_le_bytes());
             mem[(l * lane_len + j) as usize] = Block::from_bytes(&h_prime(&inp, 1024));
@@ -272,7 +270,8 @@ fn fill_memory(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize) -> (Vec<Bloc
                     let yb = mem[(ref_lane * lane_len + ref_idx) as usize];
                     let z = compress(&xb, &yb);
                     let slot = &mut mem[cur as usize];
-                    if pass == 0 {
+                    // 1.0 在后续 pass 上也只覆盖，1.3 才 XOR 旧值
+                    if pass == 0 || ver != VERSION {
                         *slot = z;
                     } else {
                         slot.xor_with(&z);
@@ -285,9 +284,9 @@ fn fill_memory(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize) -> (Vec<Bloc
 }
 
 /// 返回 `outlen` 字节标签；参数越界由调用方先挡（这里只保证不 panic）。
-pub(crate) fn hash(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize) -> Vec<u8> {
+pub(crate) fn hash(pw: &[u8], salt: &[u8], prm: &Params, outlen: usize, ver: u32) -> Vec<u8> {
     let lanes = prm.p.max(1) as u64;
-    let (mem, lane_len) = fill_memory(pw, salt, prm, outlen);
+    let (mem, lane_len) = fill_memory(pw, salt, prm, outlen, ver);
     let mut acc = mem[(lane_len - 1) as usize];
     for l in 1..lanes {
         let b = mem[(l * lane_len + lane_len - 1) as usize];
