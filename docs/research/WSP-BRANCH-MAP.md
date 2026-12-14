@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：计数链增量（PR #1313–#1370，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1378，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -116,6 +116,11 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `docs/wsp-trace-align-merge` | #1368 | `21546113` | 记录 #25 / #1364 合并，替换文档中的 `MERGEHASH` |
 | `feat/wsp-canonical-writeback` | #1369 | `9dd946ff` | 选中 zipper 状态写回完整 `GaugeRule` 列表：`WSPCanonicalWriteback` / `WSPCanonicalWritebackPath` |
 | `feat/wsp-writeback-safe` | #1370 | `e9cb3258` | 整条规则表 `Safe` + 前向不变；单条规则折成 Rust `compose_rules` 同形 `Seq` |
+| `feat/wsp-rule-fixture` | #1373 | `be724a4a` | Rust 选中规则 fixture：`WSPCanonicalRuleTrace`、`RuleAtom` / `decodeRules` / `sameRule`；`p6.rs` 变异锚点 |
+| `feat/wsp-compose-tree` | #1375 | `f3652830` | `compose_rules` 的 `Seq` 树送进 Lean：`fixtureComposedRule` 与 `sameRule` Bool 比较 |
+| `feat/wsp-samerule-sound` | #1376 | `9531302d` | `sameRule_eq_true`；组合规则定理升级为 `fixtureComposedRule = foldSeqRules (decodeRules fixtureSelectedRules)` |
+| `feat/wsp-samelayers-sound` | #1377 | `17099a1f` | `sameLayer_eq_true` / `sameLayers_eq_true`；规则作用定理升级为层表结构相等 |
+| `feat/wsp-candidate-checked` | #1378 | `4f31fed3` | 候选规则序列逐条通过 `SafeChecked`：换位下标上界减一、`RulesCheckedL`、`candidateRules_checkedL` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
@@ -148,7 +153,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1370 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。WSP 增量 #1313–#1378 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
 - `origin/feat/trit-wspace-m3`
