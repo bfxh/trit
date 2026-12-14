@@ -1,0 +1,146 @@
+# 口令审计（PWAUDIT）M0：设计与判据（2026-12-14）
+
+> 一句话：不是「造一个破解器」，而是把「给定预算内能不能还原口令」做成**可复算的三值判定**——
+> `Cracked` / `NotWithinBudget` / `Unknown`，并把「没跑完」和「破不了」永远分开。
+
+## 0. 它接在哪条线上
+
+主仓 `bfxh/trit` 的安全线已有三块存量：
+
+- **网络面**：`docs/security/SECURITY-NET.md`（pcap → 双向流 → 三值弃权判决）、
+  `docs/security/WSP-SHIELD.md`，以及 `crates/trit-wspace/examples/` 下的
+  `ddos_shield` / `spam_redteam` / `dga_redteam` / `row_guard` / `adaptive_defense`。
+- **逆向面**：`crates/trit-re`（18,294 行 / 217 测试）+ `docs/security/SECURITY-RE.md`。
+- **端点与免疫面**：`trit-procscan`（2,624 行 / 33 测试）、`trit-fsguard`（309 行 / 12 测试）、
+  `trit-immune`（21,268 行 / 283 测试）。
+
+这三块回答的都是「这段流量 / 这个工件像不像攻击」。缺的一格是**口令面**：没有资产回答
+「这套口令策略在当前预算下有多容易被还原」。PWAUDIT 只补这一格，不碰已经立过边界的东西。
+
+## 1. 边界（先写不做）
+
+**不做**
+
+- **在线爆破 / 撞库 / 口令喷洒**：模块没有网络栈。输入里出现 URL、host、端口形态直接报错退出。
+- **从系统里取凭据**：不读 SAM / LSASS / 浏览器口令库 / NTFS，不做内存抓取。输入只能是使用者自己给出的哈希清单文件。
+- **针对第三方的清单**：输入必须带 `--i-own-this` 授权声明，声明文本与清单 `sha256` 一起进台账；无声明不跑、声明与清单对不上不跑。
+- **慢哈希**（bcrypt / scrypt / argon2）：M0 不实现，一律 `Unknown`（`unsupported_kdf`），不假装「破不了」。
+- **生成式猜测模型**（PassGAN 一类）：M0 不做，理由写在 §6。
+
+**做**
+
+离线、单机、可复算的口令强度审计：给定哈希清单 + 字典/规则/掩码 + 预算，回答「哪些口令在预算内可还原、哪些没跑完」。
+
+## 2. 三值判定
+
+| 值 | 含义 | 不许写成 |
+|---|---|---|
+| `Cracked` | 在预算内找到候选使 `H(候选) == 目标` | 「口令弱」（命中只说明这条规则覆盖到了，不说明强度分布） |
+| `NotWithinBudget` | 预算耗尽，搜索按计划走完 | 「强口令」「破不了」 |
+| `Unknown` | 算法/参数不在能力面内、输入坏、字典截断、没给预算 | 静默跳过，或折成 False |
+
+纪律沿用主仓 `docs/security/SECURITY-RE.md` §3.1：`NotWithinBudget` 只承诺「本次预算内没找到」；
+`Unknown` 不许被下游折成 False。
+
+## 3. 模块划分（`crates/pwaudit/`）
+
+```
+crates/pwaudit/
+  src/main.rs            # 审计主流程、预算、调度、台账写出
+  src/cli.rs             # 参数结构与解析
+  src/verdict.rs         # 三值判定与单目标结果类型
+  src/lib.rs             # 对外 API：audit(list, rules, budget) -> Verdict
+  src/target/mod.rs      # 算法识别 + 摘要/十六进制入口 + 向量自校验
+  src/target/hash.rs     # 零依赖 MD5 / MD4 / SHA-1 / SHA-256 / SHA-512
+  src/rules/mod.rs       # 候选生成（字典 / 变异 / 掩码）+ 顺序分发
+  src/rules/order.rs     # 四种顺序：word / class / rank / score
+  src/rules/mask.rs      # 掩码槽位、空间上界、逐条枚举
+  src/rules/score.rs     # 打分模型：块权重、词频、块定义
+  src/rules/tests.rs     # 候选集合与顺序的单测
+  src/rules/tests_score.rs # 打分模型与打分解析的单测
+  src/metrics.rs         # 吞吐 / 单条耗时 p50·p90 / 规则贡献度
+```
+
+M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每个 `.rs` 不超过模块预算门的 800 行。
+
+各件职责：
+
+1. **target/**：识别 `md5 / sha1 / sha256 / sha512 / ntlm`（按长度 + 自校验）→ `hash.rs` 的零依赖实现 → 用 NIST 测试向量自校验；识别失败给 `Unknown(unknown_algo)`，不猜。
+2. **rules/**：候选生成，全部确定、可枚举、可算总数（`mod.rs` 管规则与顺序，`mask.rs` 管掩码，`score.rs` 管打分模型）。
+   - 字典：本地词表按行读，UTF-8，去重保序；
+   - 变异：大小写三档、后缀数字 `0..9999`、年份 `1900..2099`、leet 替换（`a→@4 e→3 i→1 o→0 s→$5`）、反转与重复；
+   - 掩码：`?l/?u/?d/?s` 子集，**带显式空间上界**（默认 `--mask-max-space 10⁹`），算不出空间或超界直接拒绝，不悄悄截断；
+   - 顺序：`--order word`（按词走完全部规则，旧口径）/ `--order class`（按规则类别铺开：字典变体 → 数字升序 → 年份降序 → 掩码）/ `--order rank`（在 `class` 上把尾巴按常见度分块：1/2/3 位数字 → 年份 → 符号类 → 四位数字 → 补零四位 → 掩码）/ `--order score`（按 `--score` 权重文件给 16 个块排序、`--freq` 给块内词排序）。四者候选多重集合相同，只有命中前的猜测数不同（J7）；`rank` / `score` 的 `via` 会在年份与四位数字重叠处改归因。
+   - `score` 的权重 = 块命中密度（命中数 / 块大小），由 `scripts/pwaudit_train.py` 只在合成明文上训练；词频 = 同一批明文的词命中次数。产物只有数字，不含明文；训练/评测按 seed 切开（1–5 训、6–10 评），不碰真实清单。空权重文件等价于 `rank`，已用同一 seed 的 `tries` 逐条核对。
+   - 规则集：预设 `--preset dict|basic|full|wide`（纯字典 / +后缀数字 0..99 / +后缀数字 0..9999 与年份 / 再加符号后缀、符号+数字、补零四位），
+     也可用 `--rules <path>` 外置：行式 `key = value`（`variants`、`digit_max`、`years`），
+     不引第三方 TOML 解析器以保持零依赖；未知键 / 未知变体 / 重复变体 / 越界区间一律报错。
+     展开型变体（`symbol` / `sep` / `pad4`）各自带固定 `width()`，候选总数仍可先算后跑。
+3. **main.rs**：预算三件——`--budget-tries`、`--time-limit-ms` 收敛为 `NotWithinBudget`（`budget_hit` 写清是哪个先耗光）；`--max-ram-mb` 在运行前按「清单 + 词表 + 规则文件 + 每线程 1 MiB」估峰值，超限退出 3——内存不足是运行级拒绝，不伪装成 `NotWithinBudget`。
+   并行用 `--jobs N` **按目标分片**（一个目标只由一个线程跑完，结果按输入顺序落台账）：按候选分片会让 `tries` 随调度漂移、破坏 J2；按目标分片时 1 线程与 N 线程的目标行逐字段一致，已实测。
+4. **metrics.rs**：`tries/s`、单目标耗时 p50/p90、命中按规则归因（哪条规则贡献了多少命中）。
+5. **台账**：`audit.jsonl`，schema `pwaudit/1`，一行一目标：
+
+```json
+{"schema":"pwaudit/1","id":"u1","algo":"sha256","verdict":"cracked","found_sha256":"<sha256 of candidate>","length":8,"via":"rule:leet+digits","tries":123456,"elapsed_ms":42,"budget_hit":"tries"}
+```
+
+**不落明文口令**：只落命中候选的 `sha256` 与长度，要复核就自己重算。输入清单、授权声明、规则表各记一个 `sha256`，台账首行写齐。
+
+## 4. 判据（每条都能一条命令复算）
+
+| # | 判据 | 口径 | 判红条件 |
+|---|---|---|---|
+| J1 | 三值纪律 | 合成用例四类：不在能力面的 KDF、坏输入、字典被截断、预算为 0 | 任一出 `False` / 冒充 `Cracked` 即红 |
+| J2 | 可复算 | 同输入同参数重跑，`audit.jsonl` 除 `elapsed_ms` 外逐字节一致 | 任一字段漂移即红 |
+| J3 | 命中率 | 合成语料 1000 条：规则覆盖内 ≥ 60%、覆盖外 ≤ 5% | 覆盖内 < 60% 判红；覆盖外「命中」> 5% 须写清是哪条规则泄漏 |
+| J4 | 吞吐 | release、单线程 `tries/s`；给绝对值 **和** 同机对照（有 hashcat 就并排跑，没有就标「不可比」） | 只报「快」不给基线即红 |
+| J5 | 隐私 | 台账无明文、无用户名/来源字段、无盘符路径 | 出现任一即红 |
+| J6 | 护栏 | 输入含 URL/host、缺 `--i-own-this`、声明与清单 `sha256` 不符、掩码非法或空间超 `--mask-max-space` | 任一放行即红 |
+| J7 | 排序不增删候选 | 同规则集下 `word` / `class` / `rank` / `score` 的候选多重集合完全相同；台账命中结果（`id/verdict/found_sha256/length`）逐条一致 | 任一候选缺失或多出、或恢复结果不同即红 |
+
+J7 附注（`rank` 引入）：`via` 是归因标签，不是恢复结果。一个候选可同时属于两个规则族（`w1990` 既是四位数字、也是年份），块的先后变了，先命中的族就换了标签。实测 `classic` 168 条、`wide` 74 条由 `rule:digits` 改标 `rule:year`，`found_sha256` 全部不变；这类差异必须逐条可数、可解释，不允许出现无法归因的 `via` 漂移。
+
+负结果留档：M0 若「字典 + 规则」命中率不高于纯字典，就按负结果入册，不靠加规则凑数。
+
+## 5. 复算
+
+```powershell
+# 1. 造合成语料（已知口令，只用于评测）
+python -X utf8 scripts/pwaudit_corpus.py --n 1000 --out out/corpus1k.jsonl --plain out/plain1k.jsonl
+
+# 2. 跑审计（--i-own-this 必填）
+cargo build --release
+.\target\release\pwaudit.exe --targets out\corpus1k.jsonl --dict out\demo.dict --preset full --order class --jobs 4 `
+  --budget-tries 5000000 --time-limit-ms 600000 --max-ram-mb 512 `
+  --i-own-this "自建合成语料，用于本仓评测" --out out\audit.1k.jsonl
+
+# 3. 台账复核：逐条重算判定与 sha256
+python -X utf8 scripts/pwaudit_replay.py out/audit.1k.jsonl --plain out/plain1k.jsonl
+
+# 4. 负结果对照：纯字典 vs 字典+规则
+python -X utf8 scripts/pwaudit_compare.py out/audit.dict.jsonl out/audit.1k.jsonl
+```
+
+M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)。
+
+## 6. 未证栏
+
+- **未在真实口令集上评测**（也不该有）：合成语料的分布不代表任何真实人群，命中率只能读作「这套规则在这个语料上」。
+- **未实现 GPU 核**：M0 只有 CPU；与外部工具的对比只在 CPU 上成立。
+- **不覆盖慢哈希**：bcrypt / scrypt / argon2 一律 `Unknown`，成本模型与并行策略都未做。
+- **模型排序的边界**：只允许在公开/合成语料上训练与评测，只对确定性规则已生成的候选做**排序**，不生成新候选、不接真实清单。已落地的 `score` 是**块权重 + 词频**的线性排序（`--score` / `--freq`），不是逐候选特征模型；`rank` 则不含任何参数。
+- **重排收益只在合成语料上量过**：13.32×（`class`）/ 23.4×（`rank`，对比 `word`）/ 3.92×（`score`，对比 `class`，多 seed 中位）都来自「12–184 个词 + 窄后缀」的构造，真实词表分布下会摊薄；`score` 的权重还是用同一生成器训练出来的，属于同分布留出，不是跨分布泛化。没有真实语料可量，也不该去找。
+- **`wide` 语料仍是合成的**：184 个通用词、12 种风格、`--skew` 只是粗频率模型；它能让「规则缺口」暴露得更准，但不构成分布拟合。
+- **规则集只到 M0 手写集合**：未做大规模搜索/调参，规则贡献度读数只作诊断，不作强度结论。
+- **并行只到目标级**：候选级并行没做（会让 `tries` 随调度漂移、破坏 J2）；`--jobs` 的加速比受清单条数与单条耗时分布限制。
+- **内存预算按输入估峰值**：不做运行中 RSS 采样，峰值主要由清单 / 词表规模与线程数决定。
+- **未与 hashcat 并排**：本机未装，J4 只有绝对值，按判据标「不可比」。
+
+## 7. 与主仓边界的对齐
+
+- 不做攻击反制、不做真人定位 —— 沿用主仓 `docs/security/WSP-SHIELD.md` 立过的边界。
+- 「未命中」不等于「不存在」 —— 沿用主仓 `docs/security/SECURITY-RE.md` §3.1 的三值语义。
+- 台账可复算、`sha256` 主键、逐条证据 —— 沿用 `trit-re` 的台账口径。
+- 不针对第三方、不联网、不取凭据 —— 本模块自己加的三条，写进 J6 判据，不靠自觉。
+

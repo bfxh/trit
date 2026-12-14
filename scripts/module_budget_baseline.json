@@ -135,6 +135,50 @@
       "lines": 76
     },
     {
+      "file": "crates/pwaudit/src/cli.rs",
+      "lines": 142
+    },
+    {
+      "file": "crates/pwaudit/src/lib.rs",
+      "lines": 4
+    },
+    {
+      "file": "crates/pwaudit/src/main.rs",
+      "lines": 605
+    },
+    {
+      "file": "crates/pwaudit/src/metrics.rs",
+      "lines": 62
+    },
+    {
+      "file": "crates/pwaudit/src/rules/mask.rs",
+      "lines": 86
+    },
+    {
+      "file": "crates/pwaudit/src/rules/mod.rs",
+      "lines": 703
+    },
+    {
+      "file": "crates/pwaudit/src/rules/order.rs",
+      "lines": 35
+    },
+    {
+      "file": "crates/pwaudit/src/rules/score.rs",
+      "lines": 157
+    },
+    {
+      "file": "crates/pwaudit/src/rules/tests.rs",
+      "lines": 299
+    },
+    {
+      "file": "crates/pwaudit/src/rules/tests_score.rs",
+      "lines": 52
+    },
+    {
+      "file": "crates/pwaudit/src/verdict.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/sansheng/src/lib.rs",
       "lines": 57
     },
