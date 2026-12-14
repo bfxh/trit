@@ -71,10 +71,12 @@ fn negate_row_equals_hand_built_negative_net() {
     Patch::new(vec![Edit::NegateRow { layer: 0, row: 0 }])
         .apply(&mut net)
         .expect("apply");
-    let expected = Net::new(vec![Layer::new(1, 1, &[-1], &[-1])
-        .expect("layer")
-        .with_bias_f32(vec![-3.0])
-        .expect("finite bias")])
+    let expected = Net::new(vec![
+        Layer::new(1, 1, &[-1], &[-1])
+            .expect("layer")
+            .with_bias_f32(vec![-3.0])
+            .expect("finite bias"),
+    ])
     .expect("net");
     assert_eq!(net, expected);
 }
