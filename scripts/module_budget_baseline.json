@@ -203,6 +203,10 @@
       "lines": 47
     },
     {
+      "file": "crates/pwaudit/src/rules/feature.rs",
+      "lines": 210
+    },
+    {
       "file": "crates/pwaudit/src/rules/mask.rs",
       "lines": 86
     },

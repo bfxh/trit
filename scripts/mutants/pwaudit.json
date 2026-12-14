@@ -142,5 +142,21 @@
   "new": "    let p = p.unwrap_or(1);",
   "pkg": "pwaudit",
   "filter": "parse_accepts_both_versions"
+ },
+ {
+  "name": "pwaudit: 特征打分里年份尾巴不加分",
+  "file": "crates/pwaudit/src/rules/feature.rs",
+  "old": "        if is_year_tail(tail) {\n            sc += 40;",
+  "new": "        if is_year_tail(tail) {\n            sc += 0;",
+  "pkg": "pwaudit",
+  "filter": "likely_candidates_come_first"
+ },
+ {
+  "name": "pwaudit: 特征打分里常见尾巴不加分",
+  "file": "crates/pwaudit/src/rules/feature.rs",
+  "old": "            sc += 24 - (pos as i64) * 2;",
+  "new": "            sc += 0;",
+  "pkg": "pwaudit",
+  "filter": "likely_candidates_come_first"
  }
 ]
