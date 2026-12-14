@@ -31,6 +31,8 @@ rustls = { version = "0.23", default-features = false, features = ["std"], optio
 rustls-pq-rustcrypto = { version = "0.1", optional = true }
 rustls-pemfile = { version = "2", optional = true }
 rcgen = { version = "0.13", optional = true }
+# ML-DSA-65 归档签名（FIPS 204）：纯 Rust，不引入 C 工具链；签名走确定性路径，不取系统熵
+ml-dsa = { version = "0.1", features = ["alloc"] }
 
 [dev-dependencies]
 trit-fuzz.workspace = true

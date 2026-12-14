@@ -208,5 +208,21 @@
     "pkg": "trit-immune",
     "features": ["tls"],
     "filter": "tls::tests::handshake_negotiates_hybrid_group"
+  },
+  {
+    "name": "immune: ML-DSA 层不看算法标签（密钥选择交给签名随行文自证）",
+    "file": "crates/trit-immune/src/attest/pq.rs",
+    "old": "    if att.pq.alg != PQ_ALG || !att.pq.key_id.starts_with(PQ_KEY_ID_PREFIX) {",
+    "new": "    if false {",
+    "pkg": "trit-immune",
+    "filter": "attest::pq::tests::forged_algorithm_tags_are_rejected"
+  },
+  {
+    "name": "immune: 归档验签恒真（payload 被改也放行）",
+    "file": "crates/trit-immune/src/attest/pq.rs",
+    "old": "    vk.verify_with_context(att.statement.payload.as_bytes(), PQ_CONTEXT, &sig)",
+    "new": "    let _ = (vk, sig); true",
+    "pkg": "trit-immune",
+    "filter": "attest::pq::tests::tampered_payload_fails_the_archive_layer"
   }
 ]
