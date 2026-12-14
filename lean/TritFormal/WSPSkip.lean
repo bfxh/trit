@@ -105,6 +105,59 @@ theorem zero_layer_skip_identity (a b : Trit) :
     (⟨zeroLayer2, true⟩ : SkipLayer).act [a, b] = [a, b] := by
   cases a <;> cases b <;> decide
 
+/-- 相反的一对三值在跳连里互相抵消：`sign(a + (-a)) = 0`。这是反例左侧
+（`-1 + 1` 弃权）的一般形式。 -/
+theorem addSign_neg_self : ∀ a : Trit, addSign a a.neg = .Unknown := by
+  intro a
+  cases a <;> rfl
+
+/-! ### gauge 规则不能穿过跳连：2 层 1×1 的最小反例 -/
+
+/-- 1×1 单行层：权重 `w`、偏置弃权、scale 为 1。 -/
+def layer1 (w : Trit) : Layer where
+  rows := 1
+  cols := 1
+  w := [[w]]
+  b := [.Unknown]
+  s := [1]
+
+/-- 两层 1×1 网；`skip` 只开在第 0 层。 -/
+def twoLayer (skip : Bool) (w0 w1 : Trit) : SkipNet where
+  layers := [⟨layer1 w0, skip⟩, ⟨layer1 w1, false⟩]
+
+/-- 单行跳连的最小往返：本层激活 `-1`、输入 `+1`，`sign(-1 + 1) = 0`，跳连弃权。 -/
+theorem skip_single_row_abstains :
+    (⟨layer1 .False, true⟩ : SkipLayer).act [.True] = [.Unknown] := by decide
+
+/-- 无跳连时原网输出：`sign(-1·1) = -1`，再 `sign(+1·(-1)) = -1`。 -/
+theorem plain_negate_row_left :
+    (twoLayer false .False .True).forward [.True] = [.False] := by decide
+
+/-- 取反后的网（第 0 层整行取反、第 1 层整列取反）：输出仍是 `-1`。 -/
+theorem plain_negate_row_right :
+    (twoLayer false .True .False).forward [.True] = [.False] := by decide
+
+/-- **无跳连时**，第 0 层整行取反 + 第 1 层整列取反不改变前向——`negateRow` 的 gauge 性
+在这个最小网上的实例。 -/
+theorem plain_negate_row_invariant :
+    (twoLayer false .False .True).forward [.True]
+      = (twoLayer false .True .False).forward [.True] := by decide
+
+/-- 同一张网开跳连后，原网输出 `0`：跳连把 `-1 + 1` 弃权，第二层收到 `0`。 -/
+theorem skip_negate_row_left :
+    (twoLayer true .False .True).forward [.True] = [.Unknown] := by decide
+
+/-- 取反后输出 `-1`：跳连把 `+1 + 1` 放大成正号，第二层输出负号。 -/
+theorem skip_negate_row_right :
+    (twoLayer true .True .False).forward [.True] = [.False] := by decide
+
+/-- **开跳连后同一条 gauge 规则不再保持前向**：`[.Unknown]` 对 `[.False]`。
+这就是 Rust `normalize_rules` 对残差层直接报错的原因——不是实现偷懒，而是
+取反/换位在跳连下会改变函数。 -/
+theorem skip_negate_row_breaks :
+    (twoLayer true .False .True).forward [.True]
+      ≠ (twoLayer true .True .False).forward [.True] := by decide
+
 end SkipConn
 end WSP
 end TritFormal
