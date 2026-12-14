@@ -318,5 +318,13 @@
     "pkg": "trit-immune",
     "filter": "accept_error_backs_off_instead_of_spinning",
     "target": "lib"
+  },
+  {
+    "name": "immune: 客户端连上不设超时（半开对端能把 pull 卡死）",
+    "file": "crates/trit-immune/src/sync/tcp/timeout.rs",
+    "old": "    harden(&stream)?;",
+    "new": "    let _ = &stream;",
+    "pkg": "trit-immune",
+    "filter": "connect_sets_both_timeouts"
   }
 ]

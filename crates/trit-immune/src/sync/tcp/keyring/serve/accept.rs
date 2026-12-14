@@ -67,8 +67,7 @@ fn handle_one(
     done: &AtomicUsize,
     peer: SocketAddr,
 ) -> io::Result<()> {
-    stream.set_read_timeout(Some(std::time::Duration::from_secs(30)))?;
-    stream.set_write_timeout(Some(std::time::Duration::from_secs(30)))?;
+    timeout::harden(stream)?;
     let frame = read_frame(stream)?;
     let (out, reply) = {
         let mut local = journal

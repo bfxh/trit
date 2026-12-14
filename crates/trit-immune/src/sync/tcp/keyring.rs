@@ -18,7 +18,7 @@ pub fn pull_merge_ring(
 ) -> io::Result<usize> {
     let mine = parse_log_file(local.path())?;
     let w = local.clock().writer();
-    let mut stream = TcpStream::connect(addr)?;
+    let mut stream = timeout::connect(addr)?;
     let frame = encode_frame(w, &mine);
     let frame = match ring {
         Some(r) => r

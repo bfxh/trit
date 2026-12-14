@@ -1,6 +1,7 @@
 //! 同步帧的 TCP 传输：8 字节大端长度 + UTF-8 帧（上限 64 MiB），单次 accept 的 pull/merge。
 use super::*;
 const MAX_FRAME: u64 = 64 * 1024 * 1024;
+mod timeout;
 
 pub fn write_frame(stream: &mut TcpStream, text: &str) -> io::Result<()> {
     let bytes = text.as_bytes();
@@ -36,7 +37,7 @@ pub fn pull_merge_with(
 ) -> io::Result<usize> {
     let mine = parse_log_file(local.path())?;
     let w = local.clock().writer();
-    let mut stream = TcpStream::connect(addr)?;
+    let mut stream = timeout::connect(addr)?;
     let frame = encode_frame(w, &mine);
     let frame = match auth_key {
         Some(k) => {
@@ -69,8 +70,7 @@ pub fn serve_merge_with(
 ) -> io::Result<MergeOutcome> {
     let (mut stream, _) = listener.accept()?;
     // 单次 merge 的读/写限时：对端半开不能把这次合并永久卡住（M1）。
-    stream.set_read_timeout(Some(std::time::Duration::from_secs(30)))?;
-    stream.set_write_timeout(Some(std::time::Duration::from_secs(30)))?;
+    timeout::harden(&stream)?;
     let frame = read_frame(&mut stream)?;
     let remote = match auth_key {
         Some(k) => verify_frame(&frame, k),
