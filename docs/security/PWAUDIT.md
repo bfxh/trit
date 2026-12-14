@@ -56,6 +56,7 @@ crates/pwaudit/
   src/target/hash.rs     # 零依赖 MD5 / MD4 / SHA-1 / SHA-256 / SHA-512
   src/kdf/mod.rs         # 慢哈希接入：Scheme / PHC 解析 / 成本单位
   src/kdf/calib.rs       # 标定：每族的 ns/单位，argon2 按 m 分档解「固定开销 + 单位成本」
+  src/kdf/crypt7.rs      # crypt(3) 的 `$7$`（scrypt）：参数与标签小端打包，盐不编码
   src/kdf/blowfish.rs    # Blowfish + Eksblowfish（bcrypt 的 key schedule）
   src/kdf/blowfish_tables.rs # π 十六进制展开切出的 P/S 表（由脚本重算对账）
   src/kdf/bcrypt.rs      # bcrypt 的口令编码与 PHC 解析
@@ -162,7 +163,7 @@ M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)�
 
 - **未在真实口令集上评测**（也不该有）：合成语料的分布不代表任何真实人群，命中率只能读作「这套规则在这个语料上」。
 - **未实现 GPU 核**：M0 只有 CPU；与外部工具的对比只在 CPU 上成立。
-- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt(`$scrypt$` 的 PHC 形式) / argon2(d/i/id，v=19)。**不做**：crypt 格式 `$7$`、argon2 v=16、PBKDF2 家族、`$6$` 等 crypt(3) 变体——遇到就 `Unknown`，不猜参数。
+- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt（两种写法：`$scrypt$` 的 PHC 形式与 crypt(3) 的 `$7$`）/ argon2(d/i/id，v=19)。**不做**：argon2 v=16、PBKDF2 家族、`$6$` 等其它 crypt(3) 变体——遇到就 `Unknown`，不猜参数。
 - **慢哈希没有候选级并行**：一个目标一个线程；`--jobs` 的多线程加速靠清单条数。bcrypt/argon2 本身可并行（lane 级、块级），但会改变 `tries` 与耗时口径，暂不做。
 - **标定是这台机器的数**：`kdf_calib` 随时钟、内存带宽与编译器版本漂移，只用于 ETA 与闸门，不参与判定；换机器必须重新标定（跑一次审计即可）。
 - **成本是粗粒度单位**：`2^cost` / `N·r·p` / `m·t` 只是同族可比的"工作量"，跨族不可比（bcrypt 一个单位比 scrypt 一个单位便宜得多），所以只用同族标定系数换算 ETA，不做跨算法强度结论。

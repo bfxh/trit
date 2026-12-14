@@ -1,8 +1,5 @@
 //! 慢哈希接入层：把清单里的一行（algo + hash）解析成一个可复算的 `Scheme`。
-//!
-//! 三件事必须分开：**判定**（`matches`，只比字节）、**成本**（`cost_units` / `mem_bytes`，
-//! 只用于 ETA 与闸门，不参与判定）、**可复算**（`params_json` 写进台账，供外部脚本重算）。
-
+//! 三件事分开：**判定**（`matches` 只比字节）、**成本**（只进 ETA 与闸门）、**可复算**（`params_json` 进台账）。
 mod argon2;
 mod base64;
 mod bcrypt;
@@ -10,6 +7,7 @@ mod blake2b;
 mod blowfish;
 mod blowfish_tables;
 mod calib;
+mod crypt7;
 mod scrypt;
 
 use pwaudit::target::Algo;
@@ -59,11 +57,10 @@ impl Scheme {
                 Scheme::Argon2 { variant, .. } => variant.name(),
                 Scheme::Fast { .. } => "fast",
             };
-            if !family.is_empty()
+            let mismatch = !family.is_empty()
                 && family != want
-                && !(family == "bcrypt" && want == "bcrypt")
-                && !(family == "argon2" && want.starts_with("argon2"))
-            {
+                && !(family == "argon2" && want.starts_with("argon2"));
+            if mismatch {
                 return Err("algo_hash_mismatch");
             }
             return Ok(s);
@@ -198,7 +195,7 @@ fn is_slow_name(s: &str) -> bool {
     l.contains("bcrypt") || l.contains("scrypt") || l.contains("argon") || l.contains("pbkdf")
 }
 
-/// 解析模块化 crypt 串；只认本仓实测过的三种族。
+/// 解析模块化 crypt 串；只认本仓实测过的族（bcrypt / scrypt PHC / `$7$` / argon2）。
 fn parse_phc(s: &str) -> Result<Scheme, &'static str> {
     if s.starts_with("$2a$") || s.starts_with("$2b$") || s.starts_with("$2y$") {
         let (cost, salt, tag) = bcrypt::parse(s).ok_or("bad_input")?;
@@ -206,6 +203,9 @@ fn parse_phc(s: &str) -> Result<Scheme, &'static str> {
     }
     if let Some(rest) = s.strip_prefix("$scrypt$") {
         return parse_scrypt(rest);
+    }
+    if let Some(rest) = s.strip_prefix("$7$") {
+        return crypt7::parse(rest);
     }
     for (prefix, variant) in [
         ("$argon2id$", Variant::Id),

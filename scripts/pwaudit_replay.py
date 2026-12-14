@@ -33,6 +33,32 @@ def load_jsonl(path):
 BCRYPT_ALPHABET = b"./ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
 
+CRYPT7_ALPHABET = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def crypt7_num(chunk: str) -> int:
+    """`$7$` 的定长数字字段：每字符 6 bit，低位先入。"""
+    acc = 0
+    for i, ch in enumerate(chunk):
+        acc |= CRYPT7_ALPHABET.index(ch) << (6 * i)
+    return acc
+
+
+def crypt7_decode(text: str) -> bytes:
+    """`$7$` 的 6 bit 小端打包（与 bcrypt 的 base64 同向，但字母表以 `.` 开头）。"""
+    acc = 0
+    bits = 0
+    out = bytearray()
+    for ch in text:
+        acc |= CRYPT7_ALPHABET.index(ch) << bits
+        bits += 6
+        while bits >= 8:
+            out.append(acc & 0xFF)
+            acc >>= 8
+            bits -= 8
+    return bytes(out)
+
+
 def bcrypt_b64_decode(text: str) -> bytes:
     acc = 0
     bits = 0
@@ -82,6 +108,22 @@ def verify_kdf(phc: str, password: str) -> str:
         _, _, cost_s, tail = phc.split("$", 3)
         salt = bcrypt_b64_decode(tail[:22])
         return "ok" if pycrypto_bcrypt(pw, int(cost_s), salt) == phc.encode() else "mismatch"
+    if phc.startswith("$7$"):
+        body = phc[3:].split("$")
+        if len(body) != 2 or len(body[0]) <= 11:
+            return "mismatch"
+        head = body[0][:11]
+        tag = crypt7_decode(body[1])
+        got = hashlib.scrypt(
+            pw,
+            salt=body[0][11:].encode(),
+            n=1 << crypt7_num(head[0]),
+            r=crypt7_num(head[1:6]),
+            p=crypt7_num(head[6:11]),
+            dklen=len(tag),
+            maxmem=(1 << 31) - 1,
+        )
+        return "ok" if got == tag else "mismatch"
     if phc.startswith("$scrypt$"):
         body = phc[len("$scrypt$"):].split("$")
         kv = dict(part.split("=") for part in body[0].split(","))
