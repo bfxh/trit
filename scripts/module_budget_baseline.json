@@ -167,6 +167,10 @@
       "lines": 282
     },
     {
+      "file": "crates/pwaudit/src/kdf/crypt7.rs",
+      "lines": 140
+    },
+    {
       "file": "crates/pwaudit/src/kdf/mod.rs",
       "lines": 310
     },

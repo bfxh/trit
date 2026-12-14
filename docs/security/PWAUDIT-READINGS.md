@@ -179,7 +179,7 @@ score 对 class 中位 **3.92×**，对 rank 中位 **1.36×**（1.26–1.43×�
 - **语料与词表同源**：100% 只证明「这套规则覆盖到了这个语料」，不是口令强度结论，也不代表真实人群分布。
 - **并行只到目标级**：候选级并行没做——那会让 `tries` 随调度漂移，破坏 J2；要做得先设计确定性分片。
 - **内存预算按输入估峰值**：不做运行中 RSS 采样；候选流式生成，峰值主要由清单/词表规模与线程数决定。
-- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt(PHC) / argon2(v=19) 已接；`$7$`、argon2 v=16、PBKDF2 族不做。成本估计六条都在 ±10% 内（见 10.3），大 `m` 的 argon2 偏乐观约 9%。
+- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt（PHC 与 crypt 的 `$7$`）/ argon2(v=19) 已接；argon2 v=16、PBKDF2 族不做。成本估计六条都在 ±10% 内（见 10.3），大 `m` 的 argon2 偏乐观约 9%。
 - **慢哈希不做候选级并行**：一个目标一个线程，`--jobs` 的收益只看清单条数。
 - **无可比基线**：本机未装 hashcat，J4 只有绝对值。
 
@@ -266,6 +266,34 @@ python3 scripts/pwaudit_replay.py /tmp/m2/cap0.jsonl --plain /tmp/m2/slow.plain.
 ### 10.7 边界
 
 - 标定是单进程、单次、本机 release；容器限频、热降频、异构核都会让 `est_ms` 漂。
-- 认的串只有 PHC 形式（bcrypt / scrypt / argon2 v=19 三种，见 `crates/pwaudit/src/kdf/mod.rs` 的 `Scheme::parse`）；crypt 的 `$7$`、argon2 v=16、PBKDF2 族遇到即 `Unknown`，不猜参数。
+- 认的串：PHC 形式（bcrypt / scrypt / argon2 v=19）+ crypt(3) 的 `$7$`（见 `crates/pwaudit/src/kdf/mod.rs` 的 `Scheme::parse`）；argon2 v=16、PBKDF2 族遇到即 `Unknown`，不猜参数。
 - 慢哈希没有候选级并行；`--jobs` 只按目标分片。
 - 跨族不做强度比较：`2^cost`、`N·r·p`、`m·t` 是三个不同量纲的"工作量"。
+
+### 10.8 `$7$`：crypt(3) 的 scrypt，盐不编码
+
+PHC 那套是 base64 解盐；`$7$` 不是。实测（本机 libcrypt 的 `crypt(3)` 生成、`hashlib.scrypt` 逐字节复核）：
+
+| 串 | 口令 | 参数 |
+|---|---|---|
+| `$7$C6..../....SodiumChloride$6OIeehEnzbyu949sLkdyNyp6EorTTZ52ToM3ucR5RK7` | `password` | `ln=14, r=8, p=1` |
+| `$7$82....0....abcdefgh$3Mgds0Us/SiH31v7LG2/rZJEiYmoHsT7IkRybiLxWD6` | `password` | `ln=10, r=4, p=2` |
+| `$7$A6..../....saltsalt$QcoLVJSzJJA35.oEK3LhYDr1nyXCKZ98kSoDgX85oFC` | `password` | `ln=12, r=8, p=1` |
+| `$7$66..../....Q.2/abcd$JXQ.DONITVH4NtoH066pDYLCN2XqIYdB6Eso88ZNy.B` | `zebra-42` | `ln=8, r=8, p=1` |
+
+三处和 PHC 不一样，任一处按 PHC 猜都解不出东西：
+
+1. **字段切分**：参数与盐在同一个字段里（`$7$<11 字符参数><盐>$<标签>`），中间没有 `$`。
+2. **位序**：参数（1 字符 `logN` + 5 字符 `r` + 5 字符 `p`）与 32 字节标签都是 6 bit **小端**打包，字母表 `./0-9A-Za-z`。同一串按标准 base64 解会得到一份完全不同的盐。
+3. **盐不编码**：盐字段就是盐的明文字节（`SodiumChloride` 就是这 14 个字符本身），所以第一组向量按"解 base64"实现必然对不上。
+
+读数（release、单线程、61 次尝试命中，实测口径 = 台账 `elapsed_ms / tries`）：
+
+| 目标 | 参数 | 实测 ms/次 | `est_ms` | 估计/实测 |
+|---|---|---|---|---|
+| `$7$` ln=14,r=8,p=1 | 16 MiB | 30.61 | 33.75 | 1.10× |
+| `$7$` ln=10,r=4,p=2 | 4 MiB | 1.84 | 2.11 | 1.15× |
+
+两条都比实测偏保守，方向与其它 scrypt 目标一致（同样吃 `N·r·p` 的标定），偏差 10–15% 略大于 10.3 里那六条的 ±10%——`tries=61` 的启动噪声占比更大，不作为回归判据。
+
+复核：`scripts/pwaudit_replay.py` 认 `$7$`，用 `hashlib.scrypt` 重算后比标签；把明文改一个字符，两条立刻 `[FAIL]`，不是 SKIP。

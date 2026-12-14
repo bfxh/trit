@@ -86,5 +86,29 @@
   "new": "    assert!(s.matches(\"abd\"));",
   "pkg": "pwaudit",
   "filter": "scheme_parse_fast"
+ },
+ {
+  "name": "pwaudit: crypt7 的参数按 6 bit 大端解",
+  "file": "crates/pwaudit/src/kdf/crypt7.rs",
+  "old": "        acc |= val(c)? << (6 * i as u32);",
+  "new": "        acc |= val(c)? << (6 * (4 - i as u32));",
+  "pkg": "pwaudit",
+  "filter": "crypt7_vectors"
+ },
+ {
+  "name": "pwaudit: crypt7 的标签长度判断反过来",
+  "file": "crates/pwaudit/src/kdf/crypt7.rs",
+  "old": "    if tag.len() != 32 {",
+  "new": "    if tag.len() == 32 {",
+  "pkg": "pwaudit",
+  "filter": "crypt7_vectors"
+ },
+ {
+  "name": "pwaudit: $7$ 前缀分发写错",
+  "file": "crates/pwaudit/src/kdf/mod.rs",
+  "old": "    if let Some(rest) = s.strip_prefix(\"$7$\") {",
+  "new": "    if let Some(rest) = s.strip_prefix(\"$7x$\") {",
+  "pkg": "pwaudit",
+  "filter": "crypt7_vectors"
  }
 ]
