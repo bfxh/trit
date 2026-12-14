@@ -8987,6 +8987,10 @@
       "lines": 122
     },
     {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p6.rs",
+      "lines": 12
+    },
+    {
       "file": "crates/trit-wspace/src/gauge/canonical/trace.rs",
       "lines": 83
     },
