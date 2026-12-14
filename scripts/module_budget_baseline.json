@@ -4971,6 +4971,10 @@
       "lines": 84
     },
     {
+      "file": "crates/trit-ops/src/pool/spawn.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
     },
@@ -9417,6 +9421,10 @@
     {
       "file": "crates/trit-wspace/tests/audit.rs",
       "lines": 350
+    },
+    {
+      "file": "crates/trit-wspace/tests/bits_exact.rs",
+      "lines": 65
     },
     {
       "file": "crates/trit-wspace/tests/block_index.rs",

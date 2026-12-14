@@ -2889,5 +2889,13 @@
     "pkg": "trit-wspace",
     "features": ["lean-trace"],
     "filter": "lean_trace_fixture_contains_selected_rules"
+  },
+  {
+    "name": "wspace: 幅度比较退回数值相等（±0 混同）",
+    "file": "crates/trit-wspace/src/edit/exact.rs",
+    "old": "a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())",
+    "new": "a.iter().zip(b).all(|(x, y)| x == y)",
+    "pkg": "trit-wspace",
+    "filter": "diff_exact_rejects_zero_sign"
   }
 ]
