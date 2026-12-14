@@ -51,6 +51,7 @@ struct Opts {
     auth: Auth,
     once: bool,
     max: usize,
+    threads: usize,
 }
 
 fn parse(args: &[String]) -> Result<Opts, CliError> {
@@ -60,6 +61,7 @@ fn parse(args: &[String]) -> Result<Opts, CliError> {
     let mut ring: Option<KeyRing> = None;
     let mut once = false;
     let mut max = 0usize;
+    let mut threads = 1usize;
     let mut i = 0usize;
     while i < args.len() {
         match args[i].as_str() {
@@ -91,6 +93,12 @@ fn parse(args: &[String]) -> Result<Opts, CliError> {
                 max = need(args, i, "--max")?
                     .parse()
                     .map_err(|_| CliError::Usage("--max 需要跟一个整数".into()))?;
+                i += 2;
+            }
+            "--threads" => {
+                threads = need(args, i, "--threads")?
+                    .parse()
+                    .map_err(|_| CliError::Usage("--threads 需要跟一个整数".into()))?;
                 i += 2;
             }
             other if other.starts_with('-') => {
@@ -126,6 +134,7 @@ fn parse(args: &[String]) -> Result<Opts, CliError> {
         auth,
         once,
         max,
+        threads,
     })
 }
 
@@ -209,12 +218,22 @@ fn serve(args: &[String]) -> Result<(), CliError> {
     let mut j = open(&o.ledger)?;
     let max = if o.once { 1 } else { o.max };
     println!(
-        "监听 {local}（{}；账本 {}）",
+        "监听 {local}（{}；账本 {}；{}）",
         o.auth.describe(),
-        o.ledger.display()
+        o.ledger.display(),
+        if o.threads > 1 {
+            format!("{} 条并发", o.threads)
+        } else {
+            "串行".to_string()
+        }
     );
-    let n = tcp::serve_forever(&listener, &mut j, o.auth.mode(), max)
-        .map_err(|e| CliError::Runtime(format!("处理连接失败：{e}")))?;
+    let n = if o.threads > 1 {
+        let guard = std::sync::Mutex::new(j);
+        tcp::serve_parallel(&listener, &guard, o.auth.mode(), max, o.threads)
+    } else {
+        tcp::serve_forever(&listener, &mut j, o.auth.mode(), max)
+    }
+    .map_err(|e| CliError::Runtime(format!("处理连接失败：{e}")))?;
     println!("处理 {n} 个连接");
     Ok(())
 }
@@ -234,42 +253,5 @@ fn explain(e: &std::io::Error) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn args(items: &[&str]) -> Vec<String> {
-        items.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn psk_and_ring_together_is_refused() {
-        let a = args(&["127.0.0.1:1", "--psk-hex", "aa", "--ring-file", "x"]);
-        assert!(parse(&a).is_err(), "两套凭据同时给必须报错");
-    }
-
-    #[test]
-    fn missing_addr_is_a_usage_error() {
-        assert!(parse(&args(&["--once"])).is_err());
-    }
-
-    #[test]
-    fn ring_file_needs_exactly_one_primary() {
-        let k = "11".repeat(32);
-        let ring = parse_ring(&format!("# 注释\n  primary {k}  \n")).expect("单主钥合法");
-        assert_eq!(ring.primary().len(), 32);
-        assert!(parse_ring("").is_err(), "空文件缺 primary");
-        assert!(
-            parse_ring(&format!("primary {k}\nprimary {k}\n")).is_err(),
-            "两行 primary 必须报错"
-        );
-        assert!(parse_ring(&format!("second {k}\n")).is_err(), "未知关键字");
-    }
-
-    #[test]
-    fn ring_file_keeps_retired_keys() {
-        let (p, r) = ("11".repeat(32), "22".repeat(32));
-        let ring = parse_ring(&format!("primary {p}\nretired {r}\n")).expect("合法");
-        // 退役钥进环后，它能签的帧就能验——这里只验「进了环」这件事。
-        assert_eq!(ring.primary_id().len(), 16);
-    }
-}
+#[path = "sync/tests.rs"]
+mod tests;

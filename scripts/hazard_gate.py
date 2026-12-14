@@ -137,6 +137,11 @@ ALLOW_TARGET_FEATURE: dict[str, str] = {
 }
 
 ALLOW_RELAXED: dict[str, str] = {
+    "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs": (
+        "已处理连接计数：`fetch_add` 只在连接线程里累加，唯一读点在 `thread::scope` 返回之后，"
+        "而 scope 收尾会 join 所有线程（join 自带 happens-before），所以这个原子只做计数、"
+        "不承担任何可见性顺序；换成 SeqCst 只是白付屏障钱"
+    ),
     "crates/trit-ops/src/pool.rs": (
         "线程数配置与完成计数：单变量、无同步依赖，Relaxed 是教科书正确选择"
     ),
