@@ -813,6 +813,7 @@ decodeBE? cs =
 | WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback_rules_safe` ★ / `selected_writeback_rule_safe` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网；`selected_writeback_rules_safe` 进一步给出整条规则表的 `RulesSafeL` 与前向逐位不变；`selected_writeback_rule_safe` 把规则表折成 Rust `compose_rules` 同形的左嵌套 `Seq`，单条规则也 `Safe` 且前向不变 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”接到真实 `chooseFirstMinState?` 选中状态；通用 `compose_rules` 与 `foldSeqRules` 的等价已由 `WSPCanonicalComposeRules.composeRules_eq_foldSeqRules` 给出，具体小网的重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
 | WSPCanonicalComposeRules | `composeFrom_some` / `composeRules_cons_eq_foldl` / `composeRules_eq_foldSeqRules` ★ / `composeRules_apply` ★ / `composeRules_concat` / `composeRules_concat_of_ne_nil` / `composeRules_atomCount` / `decodeRules_atomCount` / `rulesSafeL_composeRules_safe` ★ / `composeRules_decodeRules` ★ | **Rust `compose_rules` 的通用模型**：`composeFrom` 用 `Option` 累加器把 Rust 的“空表 → `Nop`，否则 `remove(0)` 作种子 + 左折叠 `Seq`”写出来，`composeRules := composeFrom none`；`composeFrom_some` 证一旦有种子就是左折叠，`composeRules_cons_eq_foldl` 给出非空表的种子形式；`composeRules_eq_foldSeqRules` 证对**任意**规则表两写法结构相等，`composeRules_apply` 给出与逐条执行一致的语义；`composeRules_concat` / `composeRules_concat_of_ne_nil` 证表尾追加一个原子等于外层再套 `seq`（渲染器依赖的左嵌套）；`atomCount` / `composeRules_atomCount` / `composeRules_atomCount_of_atoms` 给出叶子数，`decodeRules_atomCount` 把它落到原子表（叶子数 = 原子数）；`rulesSafeL_composeRules_safe` 把整段 `RulesSafeL` 传到 `composeRules` 折出的单条规则，`composeRules_decodeRules` 是任意原子表上的实例 | 只建模折叠结构与空表分支；`fixture_composed_rule_matches_fold` 在逻辑上是 `composeRules_decodeRules` 的特例，但生成物文件本身仍是 `native_decide`，未改写；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务与 `GaugeRule::check` 的逐位等价仍未建模 |
 | WSPCanonicalWritebackChecked | `adjacentCols_step` ★ / `adjacentCols_of_stackShaped` ★ / `stackShaped_not_imp_adjacentCols` / `adjacentCols_start` ★ / `run_checked` ★ / `selected_writeback_rules_checked` ★ / `selected_writeback_rules_checked_safe` ★ | **相邻层列数对齐穿过整条 zipper 路径**：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`；`adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` / `adjacentColsFrom_replace` 只依赖 `rows` / `cols` 就能替换两层；`adjacentCols_split` 在任意拆分处取出 `L1.cols = l.rows`；`candidateLayer` / `candidateNextLayer` 行列数不变，因此 `adjacentCols_step` 让不变量穿过 `step`；`RowsPositive` + `cols_eq_of_shape` + `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳，每步用 `candidateRules_checkedL`，拼出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它接到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本 | 前提 `RowsPositive` 不能省：`stackShaped_not_imp_adjacentCols` 给两层反例（后层 `rows = 0` 时 `Shape` 约束不到 `L1.cols`）；它对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`（`rows == 0` 或 `cols == 0` 直接拒绝），因此是构造器不变量而非额外假设；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模 |
+| WSPF32Bits | `isFiniteb` / `isNaNb` / `isInfb` / `negative` / `checkScale` ★ / `isFiniteb_iff_not_nan_inf` ★ / `checkScale_iff` ★ / `allFinite_iff` ★ / `checkScale_minSubnormal` / `checkScale_maxFinite` / `checkScale_negZero` / `checkScale_posInf` / `checkScale_nan` | **`SetScale` / `bias_f32` 的 f32 判定按位模式建模**：`Bits := UInt32`，`expField` 取第 23–30 位、`mantField` 取低 23 位；`isFiniteb` 就是“指数域不是全 1”（对应 `f32::is_finite`），`isNaNb` / `isInfb` 按尾数是否为零细分；`checkScale` 是 `edit/ops.rs` 里 `!to.is_finite() 或 to <= 0.0` 取反后的位级判定，`checkScale_iff` 把它化成“有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；`allFinite` / `allFinite_iff` 对应 `Layer::with_bias_f32` 的逐项有限校验；`checkScale_*` 覆盖 `1.0` / `0.5` / 最小正 subnormal / 最大有限值与 `±0.0` / 负 subnormal / `±∞` / NaN | 只覆盖**分类层**（`check` 真正读的那几个比特），f32 算术、`setScale` 的数值大小关系、`resid` 跳连语义都不在此列；与 Rust 的对齐由同一张位模式表（本模块 `checkScale_*` 与 `crates/trit-wspace/tests/f32_scale_bits.rs`）以及“1024 条指数域样本 + 约 1.5k 条正负样本”的 Rust 抽样核对钉住，不是整段 IEEE 语义的形式化；`resid` 是 `Layer::resid: bool`，不在 f32 层 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 与 `selected_writeback_rules_safe` 接到 first-min 选中状态，具体小网的规则重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖，通用 `compose_rules` 与 `foldSeqRules` 的等价见 `WSPCanonicalComposeRules` |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；最终 `Net` 写回与整条路径 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上，具体小网的 `compose_rules` 重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖 |
@@ -3055,7 +3056,8 @@ f32 有限性未建模。生成文件由 `scripts/wsp_trace_align.py` 在 CI 逐
 （`wsp2` / `safetensors` / `gptq` / `index` 等构造入口同样），所以这条前提就是
 构造器不变量。
 
-边界：`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模；
+边界：`setScale` 的**取值域判定**已按位模式补上（§6.5.44 的 `checkScale`），但 f32
+算术与数值大小关系、`bias_f32` 的导出语义、`Patch` 事务仍未建模；
 这是 `GaugeRule::check` 的**结构边界**对齐，不是含 f32 位模式的逐位等价。
 `AdjacentCols` 系列与 `run_checked` 无 `Classical.choice`；
 `selected_writeback_rules_checked` 与既有 `selected_writeback*` 一样从搜索选中
@@ -3108,6 +3110,44 @@ fn compose_rules(mut rules: Vec<GaugeRule>) -> GaugeRule {
 边界：只建模折叠结构与空表分支。`SetScale` 的 f32 有限性、`bias_f32` / `resid`、
 `Patch` 事务，以及 `GaugeRule::check` 的逐位等价仍未建模；`fixture_composed_rule_apply`
 那一侧的“作用后等于 Rust 规范网”也仍只有具体 fixture。
+
+### 6.5.44 `SetScale` 的 f32 判定按位模式建模：`WSPF32Bits`（2026-12-14）
+
+`Edit::SetScale` 的校验（`crates/trit-wspace/src/edit/ops.rs:70`）只有一条 f32 相关的
+条件：
+
+```text
+if !to.is_finite() || to <= 0.0 { return Err(Error::InvalidScale { .. }); }
+```
+
+`Layer::with_bias_f32` 另外要求每个 `bias_f32` 有限。这两处就是 `#10` 里
+“f32 那一层”的全部判定面。
+
+**选型：`UInt32` 位模式，不用 Lean `Float32`，也不用定点有理数。** Rust 只读
+`is_finite` / `> 0.0`，规范键本来就存 `to_bits()`；`-0.0`、subnormal、NaN 载荷只有
+位模式分得开（有理数近似分不开 `±0`，也放不下 NaN/Inf）；Lean 的 `Float32 → Float`
+是 C 侧 extern，当模型会把可证部分变成不透明。
+
+- `Bits := UInt32`；`expField` = 第 23–30 位，`mantField` = 低 23 位，`negative` = 符号位；
+- `isNaNb` / `isInfb`：指数域全 1 且尾数非零 / 为零；`isFiniteb`：指数域不是全 1；
+- `isFiniteb_iff_not_nan_inf`：有限 ⇔ 既非 NaN 也非无穷；
+- `checkScale`：`is_finite && > 0.0` 的位级形式，`checkScale_iff` 证成
+  “有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；派生 `checkScale_finite` / `checkScale_not_negative` /
+  `checkScale_not_nan` / `checkScale_not_inf` / `checkScale_of_negative`（任何负号位模式
+  一律拒绝，`-0.0` 与负 subnormal 在列）/ `checkScale_zero`；
+- `allFinite` / `allFinite_iff`：`bias_f32` 全有限 ⇔ 逐项有限；
+- 具体位模式引理：`1.0`（`normalize_rules` 实际产生的 `SetScale` 值）、`0.5`、最小正
+  subnormal、最大有限值通过；`+0.0` / `-0.0` / 负 subnormal / `±∞` / quiet NaN / 负 NaN /
+  全 1 位模式不通过；`isInfb 0x7F800000` 与 `isNaNb 0x7FC00000` 分开验证。
+
+跨语言对齐靠同一张表：`crates/trit-wspace/tests/f32_scale_bits.rs` 逐条核对 12 个位模式，
+再用 256 个指数域 × 尾数两端 × 两个符号（1024 条）核 `is_finite() ⇔ exp ≠ 0xFF`、用有限
+指数字段 × 三个尾数 × 两个符号（约 1.5k 条）核 `to > 0.0 ⇔ 符号位 0 ∧ bits ≠ 0`。
+
+边界：只覆盖**分类层**。f32 算术（round-to-nearest）、`setScale` 的数值大小关系、
+`resid` 跳连的数值语义都不在这里；Lean `GaugeRule.Safe` 对 `setScale` 仍要求
+`0 < value : Rat`，与位级 `checkScale` 是互补的两条边。`resid` 这一项顺带纠正：
+它是 `Layer::resid: bool`（`net.rs:30`），只有一位，不属于 f32 层。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
