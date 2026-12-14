@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
       - 'crates/trit-immune/src/server/**'
       - 'crates/trit-schedule/src/**'
       - 'crates/trit-ops/Cargo.toml'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
       - 'crates/trit-immune/src/server/**'
       - 'crates/trit-schedule/src/**'
 
@@ -65,6 +67,14 @@ jobs:
       # 单线程池也在等待图里：边被标记为 unlocked 才允许内联递归；标错就会在真机上假死/误杀。
       - name: pool_single_cycle（单线程池进等待图）
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
+
+      # 并发内联同一个 n=1 池：线程 key 的首次分配与等待图边的加/删在真机上交错。
+      - name: pool_inline_alias（并发内联同一池）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_inline_alias
+
+      # 跨池链：边加/删与父节点线程 key 的读取在真机上交错。
+      - name: pool_deadlock_chain（跨池链无环放行）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_deadlock_chain
 
       # 中毒恢复：在真机上重放“持锁 panic → 取回值继续用”，看有没有对 guard 的竞争。
       - name: pool::poison_tests
