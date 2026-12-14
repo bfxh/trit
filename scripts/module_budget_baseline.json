@@ -4963,6 +4963,10 @@
       "lines": 84
     },
     {
+      "file": "crates/trit-ops/src/pool/spawn.rs",
+      "lines": 15
+    },
+    {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
     },
@@ -9541,6 +9545,10 @@
     {
       "file": "crates/trit-wspace/tests/merge_bias_f32.rs",
       "lines": 163
+    },
+    {
+      "file": "crates/trit-wspace/tests/negate_bias.rs",
+      "lines": 112
     },
     {
       "file": "crates/trit-wspace/tests/probe.rs",
