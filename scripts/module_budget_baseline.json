@@ -4095,6 +4095,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-immune/src/server/conn/listen_tests.rs",
+      "lines": 49
+    },
+    {
       "file": "crates/trit-immune/src/server/http.rs",
       "lines": 51
     },

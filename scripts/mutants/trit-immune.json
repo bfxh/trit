@@ -178,10 +178,11 @@
   {
     "name": "conn: 线程起不来不归还并发位（256 次 spawn 失败后永久拒连）",
     "file": "crates/trit-immune/src/server/conn/listen.rs",
-    "old": "    if spawned.is_err() {",
-    "new": "    if false {",
+    "old": "live.fetch_sub(1, Ordering::SeqCst)",
+    "new": "live.fetch_sub(0, Ordering::SeqCst)",
     "pkg": "trit-immune",
-    "filter": "spawn_failure_returns_the_slot"
+    "filter": "account_keeps_the_slot_balance",
+    "target": "lib"
   },
   {
     "name": "immune: 取锁不解毒（中毒后服务端每次请求都 panic）",
@@ -308,5 +309,14 @@
     "new": "    done.fetch_add(0, Ordering::Relaxed);",
     "pkg": "trit-immune",
     "filter": "three_clients_pull_at_once_and_server_keeps_all"
+  },
+  {
+    "name": "immune: accept 出错不退避（忙等）",
+    "file": "crates/trit-immune/src/server/conn/listen.rs",
+    "old": "Duration::from_millis(20)",
+    "new": "Duration::ZERO",
+    "pkg": "trit-immune",
+    "filter": "accept_error_backs_off_instead_of_spinning",
+    "target": "lib"
   }
 ]
