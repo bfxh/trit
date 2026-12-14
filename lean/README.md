@@ -2919,8 +2919,10 @@ DFS 仍是下一步。主定理公理面为 `[propext, Quot.sound]`。
   `normalizeNet L` 的 first-min 选中网。
 
 边界：`filtered` / `deduped` 的 `CountsWithinScanned` 在层下界版本上尚未提升；
-Rust 对拍目前覆盖“层下界早退节点计入节点预算、不增加扫描、`bounded` 与无界一致”
-的预算边界，逐节点完整 trace 对拍仍未做。主定理公理面为
+Rust 侧已接逐节点 trace（`canonical/trace.rs` + `p5::trace_events_fold_to_search_stats`，
+PR #1360）：`Visit` / 两类早退 / `Leaf` / `Expand` / `Branch` / `Close` 逐节点闭合，
+事件折叠回 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`；
+把 trace 逐事件喂给 Lean 模型的机械对拍仍未做。主定理公理面为
 `[propext, Quot.sound]`，无 `Classical.choice`；`normalizeNet` 端到端定理沿用
 既有存在性证明，含 `Classical.choice`。
 
