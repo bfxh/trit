@@ -2830,5 +2830,37 @@
     "new": "let hidden = net.depth();",
     "pkg": "trit-wspace",
     "filter": "five_row_state_dedup_matches_exhaustive_search"
+  },
+  {
+    "name": "wspace: 层下界早退不再累加 bounded",
+    "file": "crates/trit-wspace/src/gauge/canonical.rs",
+    "old": "                stats.bounded += 1;",
+    "new": "                stats.bounded += 0;",
+    "pkg": "trit-wspace",
+    "filter": "bounded_pruned_nodes_consume_node_budget"
+  },
+  {
+    "name": "wspace: 有符号置换漏掉行取反",
+    "file": "crates/trit-wspace/src/gauge/canonical/perm.rs",
+    "old": "        if negate {",
+    "new": "        if false && negate {",
+    "pkg": "trit-wspace",
+    "filter": "layer_filter_keeps_exactly_the_minimal_candidates"
+  },
+  {
+    "name": "wspace: trace 开关失效导致事件为空",
+    "file": "crates/trit-wspace/src/gauge/canonical/trace.rs",
+    "old": "        if self.enabled {",
+    "new": "        if false && self.enabled {",
+    "pkg": "trit-wspace",
+    "filter": "trace_events_fold_to_search_stats"
+  },
+  {
+    "name": "wspace: trace 折叠把过滤数多算一",
+    "file": "crates/trit-wspace/src/gauge/canonical/tests/p5.rs",
+    "old": "                filtered += all - kept;",
+    "new": "                filtered += all - kept + 1;",
+    "pkg": "trit-wspace",
+    "filter": "trace_events_fold_to_search_stats"
   }
 ]
