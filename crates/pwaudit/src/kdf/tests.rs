@@ -169,7 +169,7 @@ fn calibrate_is_positive() {
     )
     .expect("bcrypt PHC");
     // 标定系数必须为正，否则 ETA 恒为 0ms，闸门等于不存在。
-    let ns = s.calibrate_ns_per_unit();
-    assert!(ns > 0.0, "bcrypt 标定系数应大于 0，实得 {ns}");
-    assert!(s.est_ms(ns) > 0.0);
+    let calib = Calib::for_schemes(std::iter::once(&s));
+    #[rustfmt::skip]
+    assert!(calib.ns_per_unit(&s) > 0.0 && calib.est_ms(&s) > 0.0, "bcrypt 系数应大于 0");
 }

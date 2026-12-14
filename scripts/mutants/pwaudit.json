@@ -54,5 +54,37 @@
   "new": "    let rounds: u64 = 1u64 << (cost - 1);",
   "pkg": "pwaudit",
   "filter": "bcrypt_vectors"
+ },
+ {
+  "name": "pwaudit: 标定的固定开销不加上（当成 0）",
+  "file": "crates/pwaudit/src/kdf/calib.rs",
+  "old": "                Some(t) => t.fixed_ms + s.cost_units() as f64 * t.ns_per_unit / 1e6,",
+  "new": "                Some(t) => s.cost_units() as f64 * t.ns_per_unit / 1e6,",
+  "pkg": "pwaudit",
+  "filter": "fixed_cost_counts_once_not_per_unit"
+ },
+ {
+  "name": "pwaudit: 离网格取档退化成取第一档",
+  "file": "crates/pwaudit/src/kdf/calib.rs",
+  "old": "            if best.is_none_or(|(g, _)| gap < g) {",
+  "new": "            if best.is_none() {",
+  "pkg": "pwaudit",
+  "filter": "nearest_tier_is_used_off_grid"
+ },
+ {
+  "name": "pwaudit: bcrypt 的成本单位少一半",
+  "file": "crates/pwaudit/src/kdf/mod.rs",
+  "old": "            Scheme::Bcrypt { cost, .. } => 1u64 << (*cost).min(63),",
+  "new": "            Scheme::Bcrypt { cost, .. } => 1u64 << ((*cost).min(63) - 1),",
+  "pkg": "pwaudit",
+  "filter": "scheme_parse_phc"
+ },
+ {
+  "name": "pwaudit: 快哈希的反例断言改成正例",
+  "file": "crates/pwaudit/src/kdf/tests.rs",
+  "old": "    assert!(!s.matches(\"abd\"));",
+  "new": "    assert!(s.matches(\"abd\"));",
+  "pkg": "pwaudit",
+  "filter": "scheme_parse_fast"
  }
 ]

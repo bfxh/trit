@@ -163,8 +163,12 @@
       "lines": 150
     },
     {
+      "file": "crates/pwaudit/src/kdf/calib.rs",
+      "lines": 282
+    },
+    {
       "file": "crates/pwaudit/src/kdf/mod.rs",
-      "lines": 399
+      "lines": 310
     },
     {
       "file": "crates/pwaudit/src/kdf/scrypt.rs",
@@ -4961,10 +4965,6 @@
     {
       "file": "crates/trit-ops/src/pool/shared.rs",
       "lines": 84
-    },
-    {
-      "file": "crates/trit-ops/src/pool/spawn.rs",
-      "lines": 15
     },
     {
       "file": "crates/trit-ops/src/pool/tests.rs",
