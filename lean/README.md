@@ -811,6 +811,7 @@ decodeBE? cs =
 | WSPCanonicalRuleTrace | `sameRule` / `sameRule_eq_true` / `sameLayer_eq_true` / `sameLayers_eq_true` / `fixture_composed_rule_matches_fold` / `fixture_composed_rule_apply` | **Rust 选中规则的 Lean 重放**：`RuleAtom` 编码 `swapAdjacent` / `swapAdjacentRow` / `negateRow` / `setScaleOne` 四类原子，`decodeRules` 映射回 `GaugeRule` 列表；生成数据同时给出原网 `fixtureBase`、Rust `canonicalize_impl` 返回的规范网 `fixtureFinal` 与选中规则 `fixtureSelectedRules`；`fixture_composed_rule_matches_fold` 证 `fixtureComposedRule = foldSeqRules (decodeRules fixtureSelectedRules)`，`fixture_composed_rule_apply` 证 `(fixtureComposedRule.apply fixtureBase).layers = fixtureFinal.layers` | 这是**具体小网的跨语言规则重放**，不是对所有网的 `compose_rules` refinement；`setScaleOne` 覆盖 fixture 中 `normalize_rules` 产生的 `SetScale 1.0`，通用 `setScale` / f32 有限性未建模；通用结论仍由 `WSPCanonicalWritebackPath.selected_writeback_rule_safe` 提供 |
 | WSPCanonicalWriteback | `run_spec` ★ / `step_stackShaped` ★ / `run_safe` ★ / `run_forward_eq` ★ / `writeback_layers` ★ / `writeback_net` ★ | **索引路径 → 规则表 → 最终层表 + 前向不变**：`step` 把候选层追加进 `pre`、用 `candidateNextLayer` 改写下一层，`ruleAt` 追加对应的 `candidateRules`；`run` 按索引表累计规则；`PathValid` 约束每一步编号在候选数内；`run_spec` 在“当前层表 = `applyRules rules base`”的起点上证明执行后累计规则作用在 `base` 上恰好得到 `pre ++ cur`；`writeback_layers` / `writeback_net` 从 `normalizeNet L` 出发，任一条合法索引路径都存在规则表（或折成的单条 `GaugeRule`）写出路径终点的整张网；`run_safe` / `run_forward_eq` 证同一条路径的规则表整体 `Safe`、执行后整网前向逐位不变 | 只处理“给定合法索引路径”的写回与安全；选中状态的写回由 `WSPCanonicalWritebackPath` 承接；主定理公理面为 `[propext, Quot.sound]` |
 | WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback_rules_safe` ★ / `selected_writeback_rule_safe` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网；`selected_writeback_rules_safe` 进一步给出整条规则表的 `RulesSafeL` 与前向逐位不变；`selected_writeback_rule_safe` 把规则表折成 Rust `compose_rules` 同形的左嵌套 `Seq`，单条规则也 `Safe` 且前向不变 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”接到真实 `chooseFirstMinState?` 选中状态；通用 `compose_rules` 逐条对拍仍未证，具体小网的重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
+| WSPCanonicalWritebackChecked | `adjacentCols_step` ★ / `adjacentCols_of_stackShaped` ★ / `stackShaped_not_imp_adjacentCols` / `adjacentCols_start` ★ / `run_checked` ★ / `selected_writeback_rules_checked` ★ / `selected_writeback_rules_checked_safe` ★ | **相邻层列数对齐穿过整条 zipper 路径**：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`；`adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` / `adjacentColsFrom_replace` 只依赖 `rows` / `cols` 就能替换两层；`adjacentCols_split` 在任意拆分处取出 `L1.cols = l.rows`；`candidateLayer` / `candidateNextLayer` 行列数不变，因此 `adjacentCols_step` 让不变量穿过 `step`；`RowsPositive` + `cols_eq_of_shape` + `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳，每步用 `candidateRules_checkedL`，拼出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它接到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本 | 前提 `RowsPositive` 不能省：`stackShaped_not_imp_adjacentCols` 给两层反例（后层 `rows = 0` 时 `Shape` 约束不到 `L1.cols`）；它对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`（`rows == 0 || cols == 0` 直接拒绝），因此是构造器不变量而非额外假设；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 与 `selected_writeback_rules_safe` 接到 first-min 选中状态，具体小网的规则重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖，通用 `compose_rules` 对拍仍未证 |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；最终 `Net` 写回与整条路径 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上，具体小网的 `compose_rules` 重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖 |
@@ -3019,6 +3020,44 @@ f32 有限性未建模。生成文件由 `scripts/wsp_trace_align.py` 在 CI 逐
 不覆盖 `setScale`；f32 有限性、`bias_f32`、`resid` 与 `Patch` 事务仍未建模。
 因此这是 Rust `GaugeRule::check` 的**结构边界**对齐，不是含 f32 位模式的
 逐位等价。
+
+### 6.5.42 相邻层列数对齐穿过 zipper：`WSPCanonicalWritebackChecked`（2026-12-14）
+
+§6.5.41 的 `candidateRules_checkedL` 一直带一个前提：当前相邻两层要满足
+`L1.cols = l.rows`。本模块把这个前提做成沿整条 zipper 路径维护的不变量：
+
+- `AdjacentColsFrom` / `AdjacentCols`：逐层要求 `l.cols = prev.rows`，第一层没有
+  前驱；
+- `adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` /
+  `adjacentColsFrom_replace` / `adjacentCols_replace`：只依赖相邻两层 `rows` /
+  `cols` 的替换引理，用来把 `(l, L1)` 换成 `(candidateLayer l i,
+  candidateNextLayer L1 l i)`；
+- `adjacentCols_split`：任意 `pre ++ l :: L1 :: post` 拆分处取出 `L1.cols =
+  l.rows`；
+- `candidateLayer_rows/cols`、`candidateNextLayer_rows/cols`：候选层与下一层的
+  行列数不变；
+- `adjacentCols_step`：一步候选之后整栈仍相邻对齐；
+- `RowsPositive` / `cols_eq_of_shape` / `adjacentCols_of_stackShaped`：
+  `StackShaped` 加“每层 `0 < rows`”推出相邻对齐；
+- `adjacentCols_start`：`normalizeNet` 的起点层栈就相邻对齐；
+- `run_checked`：整条合法索引路径的规则表逐条通过 `SafeChecked`；
+- `selected_writeback_rules_checked`：first-min 选中的网存在完整规则表，写回选中
+  状态、逐条通过 `SafeChecked`、且前向输出逐位不变；
+- `selected_writeback_rules_checked_safe`：加强版逐条通过蕴含普通 `RulesSafeL`，
+  因此覆盖 §6.5.39 的 `selected_writeback_rules_safe`。
+
+`RowsPositive` 不是额外假设。`Shape` 只约束 `L1.w` 的行长；当 `L1.rows = 0` 时
+`L1.w` 为空、`L1.cols` 完全自由，而 `SafeChecked` 本身要求 `L1.cols = l.rows`。
+`stackShaped_not_imp_adjacentCols` 给了具体两层反例。Rust 侧
+`Layer::with_scales` 对 `rows == 0 || cols == 0` 直接返回 `Error::EmptyLayer`
+（`wsp2` / `safetensors` / `gptq` / `index` 等构造入口同样），所以这条前提就是
+构造器不变量。
+
+边界：`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模；
+这是 `GaugeRule::check` 的**结构边界**对齐，不是含 f32 位模式的逐位等价。
+`AdjacentCols` 系列与 `run_checked` 无 `Classical.choice`；
+`selected_writeback_rules_checked` 与既有 `selected_writeback*` 一样从搜索选中
+定理继承 `Classical.choice`。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
