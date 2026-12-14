@@ -2928,7 +2928,7 @@
     },
     {
       "file": "crates/trit-data/src/rewrite/command_err_tests.rs",
-      "lines": 53
+      "lines": 49
     },
     {
       "file": "crates/trit-data/src/rewrite/command_run.rs",
@@ -8960,7 +8960,15 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",
-      "lines": 104
+      "lines": 92
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_render.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_rules.rs",
+      "lines": 88
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/perm.rs",
@@ -8989,6 +8997,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/canonical/tests/p5.rs",
       "lines": 122
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/tests/p6.rs",
+      "lines": 12
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/trace.rs",

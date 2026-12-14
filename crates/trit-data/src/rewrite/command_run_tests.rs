@@ -1,4 +1,4 @@
-//! 外部重写器的进程管道用例：stdin→stdout、编码边界、超时 fail-closed。
+//! 外部重写器的进程管道用例：stdin→stdout、编码边界、超时 fail-closed。Windows CI 并发下 PowerShell 启动可到 20s 量级，功能用例统一给 60s 预算。
 
 use super::command::CommandRewriter;
 use super::command_run::run_command;
@@ -55,8 +55,8 @@ fn garbage_argv() -> (String, Vec<String>) {
 fn silent_argv() -> (String, Vec<String>) {
     if cfg!(windows) {
         (
-            "powershell".into(),
-            vec!["-NoProfile".into(), "-Command".into(), "exit 0".into()],
+            "cmd".into(),
+            vec!["/C".into(), "exit 0".into()],
         )
     } else {
         ("sh".into(), vec!["-c".into(), "cat >/dev/null".into()])
@@ -70,7 +70,7 @@ fn command_rewriter_pipes_stdin_to_stdout() {
         &prog,
         &args,
         "pytest -q got 42 passed",
-        Duration::from_secs(20),
+        Duration::from_secs(60),
     )
     .unwrap();
     assert_eq!(out, "pytest -q got 42 passed");
@@ -79,7 +79,7 @@ fn command_rewriter_pipes_stdin_to_stdout() {
 #[test]
 fn command_rewriter_reports_non_utf8_stdout_as_not_utf8() {
     let (prog, args) = garbage_argv();
-    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(60)).unwrap_err();
     // 曾经这里报的是 `empty: 重写器没有输出`——明明有字节，只是不是 UTF-8。
     assert!(err.starts_with("not-utf8:"), "{err}");
 }
@@ -87,7 +87,7 @@ fn command_rewriter_reports_non_utf8_stdout_as_not_utf8() {
 #[test]
 fn command_rewriter_keeps_empty_for_a_truly_quiet_child() {
     let (prog, args) = silent_argv();
-    let err = run_command(&prog, &args, "x", Duration::from_secs(20)).unwrap_err();
+    let err = run_command(&prog, &args, "x", Duration::from_secs(60)).unwrap_err();
     assert!(err.starts_with("empty:"), "{err}");
 }
 
