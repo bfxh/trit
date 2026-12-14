@@ -2429,6 +2429,7 @@
       "crates/trit-wspace/src/edit.rs::type::Journal": 0,
       "crates/trit-wspace/src/edit.rs::type::Patch": 0,
       "crates/trit-wspace/src/edit/coord.rs::impl::Edit": 0,
+    "crates/trit-wspace/src/edit/exact.rs::impl::Patch": 1,
       "crates/trit-wspace/src/edit/ops.rs::type::Undo": 0,
       "crates/trit-wspace/src/error.rs::impl::Error": 0,
       "crates/trit-wspace/src/error.rs::type::Error": 0,
@@ -5294,6 +5295,7 @@
     "crates/trit-wspace/src/edit.rs::type::Journal": 0,
     "crates/trit-wspace/src/edit.rs::type::Patch": 0,
     "crates/trit-wspace/src/edit/coord.rs::impl::Edit": 0,
+    "crates/trit-wspace/src/edit/exact.rs::impl::Patch": 1,
     "crates/trit-wspace/src/edit/ops.rs::type::Undo": 0,
     "crates/trit-wspace/src/error.rs::impl::Error": 0,
     "crates/trit-wspace/src/error.rs::type::Error": 0,
@@ -5815,12 +5817,13 @@
     "crates/pwaudit/src/kdf/argon2.rs::type::Variant": 0,
     "crates/pwaudit/src/kdf/blowfish.rs::impl::Blowfish": 0,
     "crates/pwaudit/src/kdf/blowfish.rs::type::Blowfish": 0,
-    "crates/pwaudit/src/kdf/mod.rs::impl::Calib": 4,
+    "crates/pwaudit/src/kdf/calib.rs::impl::Calib": 4,
     "crates/pwaudit/src/kdf/mod.rs::impl::Scheme": 9,
-    "crates/pwaudit/src/kdf/mod.rs::type::Calib": 0,
+    "crates/pwaudit/src/kdf/calib.rs::type::Calib": 0,
     "crates/pwaudit/src/kdf/mod.rs::type::Scheme": 0,
     "crates/pwaudit/src/opt.rs::impl::Opt": 0,
     "crates/pwaudit/src/opt.rs::type::Opt": 17,
-    "crates/pwaudit/src/targets.rs::type::Target": 4
+    "crates/pwaudit/src/targets.rs::type::Target": 4,
+    "crates/pwaudit/src/kdf/calib.rs::type::Argon2Tier": 3
   }
 }

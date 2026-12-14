@@ -163,8 +163,16 @@
       "lines": 150
     },
     {
+      "file": "crates/pwaudit/src/kdf/calib.rs",
+      "lines": 282
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/crypt7.rs",
+      "lines": 140
+    },
+    {
       "file": "crates/pwaudit/src/kdf/mod.rs",
-      "lines": 399
+      "lines": 310
     },
     {
       "file": "crates/pwaudit/src/kdf/scrypt.rs",
@@ -4984,7 +4992,11 @@
     },
     {
       "file": "crates/trit-ops/src/pool/workers.rs",
-      "lines": 81
+      "lines": 67
+    },
+    {
+      "file": "crates/trit-ops/src/pool/workers_tests.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-ops/src/quant.rs",
@@ -5061,6 +5073,10 @@
     {
       "file": "crates/trit-ops/tests/pool_poison.rs",
       "lines": 26
+    },
+    {
+      "file": "crates/trit-ops/tests/pool_reuse_after_detection.rs",
+      "lines": 64
     },
     {
       "file": "crates/trit-ops/tests/pool_single_cycle.rs",
@@ -9015,6 +9031,10 @@
       "lines": 56
     },
     {
+      "file": "crates/trit-wspace/src/edit/exact.rs",
+      "lines": 53
+    },
+    {
       "file": "crates/trit-wspace/src/edit/ops.rs",
       "lines": 250
     },
@@ -9415,6 +9435,10 @@
       "lines": 350
     },
     {
+      "file": "crates/trit-wspace/tests/bits_exact.rs",
+      "lines": 65
+    },
+    {
       "file": "crates/trit-wspace/tests/block_index.rs",
       "lines": 295
     },
@@ -9453,6 +9477,10 @@
     {
       "file": "crates/trit-wspace/tests/delta.rs",
       "lines": 75
+    },
+    {
+      "file": "crates/trit-wspace/tests/diff_exact.rs",
+      "lines": 129
     },
     {
       "file": "crates/trit-wspace/tests/explain.rs",

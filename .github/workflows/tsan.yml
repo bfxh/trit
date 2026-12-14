@@ -54,6 +54,11 @@ jobs:
       - name: pool::lifecycle_tests
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::lifecycle_tests
 
+      # worker 起停：`stop` 的 stopped/epoch 与 worker 的两次读取在真机上交错；半途失败回收
+      # 还会跨「已 join 的句柄 + 仍在自旋的 worker」两条路径，正好让 TSan 看一遍。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::workers
+
       - name: pool::rows
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
 
@@ -67,6 +72,10 @@ jobs:
       # 单线程池也在等待图里：边被标记为 unlocked 才允许内联递归；标错就会在真机上假死/误杀。
       - name: pool_single_cycle（单线程池进等待图）
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
+
+      # 判环/自锁 panic 之后池仍可用：展开路径要放掉 run_lock 并清空作业槽，这里看真机上的交错。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_reuse_after_detection
 
       # 并发内联同一个 n=1 池：线程 key 的首次分配与等待图边的加/删在真机上交错。
       - name: pool_inline_alias（并发内联同一池）

@@ -50,6 +50,11 @@ jobs:
       - name: pool::lifecycle_tests（建/跑/丢循环）
         run: cargo miri test --lib --locked pool::lifecycle_tests
 
+      # worker 起停：半途 spawn 失败时要把已起的收走，Miri 盯着 join 与 AliveGuard 的
+      # 生命周期——漏 join 就是线程 + 8 MiB 栈永久泄漏，这里会直接报泄漏。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo miri test --lib --locked pool::workers
+
       # 毒化路径要真跑一遍 catch_unwind + 恢复：Miri 会盯着 guard 的生命周期，
       # 顺手证明“panic 展开后锁与作业槽没有被悬垂引用”。
       - name: pool::poison_tests（锁中毒恢复）
@@ -64,6 +69,11 @@ jobs:
       - name: pool_single_cycle（单线程池进等待图）
         run: cargo miri test --locked --test pool_single_cycle
 
+      # 安全网自己触发之后：自锁/成环 panic 的展开必须把 run_lock 与作业槽一起放干净，
+      # 否则「拦住挂死」换来的只是永久不可用。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo miri test --locked --test pool_reuse_after_detection
+
       # 并发内联：两个线程同时把同一个 n=1 池内联，节点带线程 key 才不会混成一个。
       - name: pool_inline_alias（并发内联同一池）
         run: cargo miri test --locked --test pool_inline_alias
@@ -71,6 +81,11 @@ jobs:
       # 跨池链：A→B 两层嵌套但不成环，必须放行；边登记/撤销的生命周期由 Miri 盯住。
       - name: pool_deadlock_chain（跨池链无环放行）
         run: cargo miri test --locked --test pool_deadlock_chain
+
+      # 跨池成环：两个池互相等对方的 `run_lock`，判环必须在真阻塞前 panic；Miri 盯着
+      # 边表在 panic 展开下也不留悬垂引用（这几条此前只跑真机，没有 UB 语义检查）。
+      - name: pool::deadlock::tests（跨池成环判死）
+        run: cargo miri test --lib --locked pool::deadlock::tests
 
       - name: pool::rows（GLOBAL 池，不查线程泄漏）
         env:
