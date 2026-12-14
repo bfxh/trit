@@ -24,7 +24,8 @@
 - `bounded` 计数 #21（2026-12-14，PR #1343，`8e8958e5`）：`WSPCanonicalBoundedStats` 给 `SearchStats` 加 `bounded`（默认 0），`searchBestLayerStats` 与 `searchBestPrefixLayer` 同形、层下界分支同时记 `pruned` 与 `bounded`；`searchBestLayerStats_best_eq` 证统计折叠仍选 `searchBest` 的网，`searchBestLayerStats_bounded_le_pruned` 证 `bounded ≤ pruned`，见证树上两者都为 1。两列表无预算版见下一条。
 - `bounded` 两列表计数 #22（2026-12-14，PR #1348，`7b33846c`）：`WSPCanonicalCostBoundedStats` 把层下界早退接到 `all` / `mid` / `kept`：下界取 `(mid s).map (·.1)` 的 `keyMin?`、递归走 `kept`；`searchBestLayerKept_eq_mergeBest` 在 `hshapeMid` / `hkept` 下逐叶子证剪枝不改变结果，根调用落到 `searchBest kept`；`searchBestStatsCountsLayer` 在层下界分支同时记 `pruned` / `bounded`，`..._best_eq` 与五字段搜索逐节点一致，`bounded ≤ pruned` 保持。
 - `bounded` 逐节点预算 #23（2026-12-14，PR #1351，合并 `1a7368f8`）：`searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer` 把层下界早退接进预算 DFS——层下界分支只扣 1 节点、不扣扫描，展开节点才扣 `(all s).length`；`..._some_stats` 证成功侧整记录统计等于无预算 `searchBestStatsCountsLayer`，`..._some_used` 证剩余预算 = 初始预算 + 已消耗统计。zipper 用 `ZipperInv` 不变量实例化带 `P` 的层下界精确性，`searchBestBoundedCostCountsLayer_zipper_some_state_eq_searchBest` 与原 `searchBest` 选中状态一致；Rust 加 `bounded_pruned_nodes_consume_node_budget` 对拍层下界早退节点的预算边界；逐节点 trace 由 #24 接。
-- canonical 逐节点 trace #24（2026-12-14，PR #1360，合并 `84446254`）：`canonical/trace.rs` 记录 `Visit` / `PrefixPrune` / `LayerPrune` / `Leaf` / `Expand` / `Branch` / `Close`，生产构建全是空操作；`p5::trace_events_fold_to_search_stats` 逐节点核对树形闭合，并把事件折叠回 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`，与 Lean `searchBestStatsCountsLayer` 的单节点折叠对应。为守模块与职责面棘轮，`signed_permutation_layer` 拆到 `canonical/perm.rs`，新类型以 0 面登记 `god_object_surface.json`。跨语言机械对拍仍未做。
+- canonical 逐节点 trace #24（2026-12-14，PR #1360，合并 `84446254`）：`canonical/trace.rs` 记录 `Visit` / `PrefixPrune` / `LayerPrune` / `Leaf` / `Expand` / `Branch` / `Close`，生产构建全是空操作；`p5::trace_events_fold_to_search_stats` 逐节点核对树形闭合，并把事件折叠回 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`，与 Lean `searchBestStatsCountsLayer` 的单节点折叠对应。为守模块与职责面棘轮，`signed_permutation_layer` 拆到 `canonical/perm.rs`，新类型以 0 面登记 `god_object_surface.json`。跨语言机械对拍由 #25 接。
+- trace → Lean 机械对拍 #25（2026-12-14，PR #1364，合并 `e138c65e`）：`WSPCanonicalTrace` 定义 `Event` / `foldTrace` / `traceTreeOk`；`foldTrace` 复用模型自己的 `addStatsLayer` 把七类事件折成 `SearchStats Unit` 的七个计数，`traceTreeOk` 用 `(layer, expanded)` 栈校验节点进出、展开后才能分支、非去重分支后紧跟下一层 `visit`。Rust 生成器对固定 3×2 / 3×3 / 1×3 小网实跑 canonical 搜索，写出 `WSPCanonicalTraceData.lean`；7 条计数定理与树形定理均 `by decide`。`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件，`lean.yml` 常驻调用。
 
 落点：`lean/TritFormal/WSP*.lean`、`docs/research/WSP-INTERNAL-LOGIC*.md`、`WSP-HANDOFF.md`。
 
@@ -97,7 +98,7 @@
 7. `normalize` 前后最小键相同是假命题；只证选中状态 / 选中网。
 8. `searchBestStatsCost` 与 `searchBestStats` 整记录不相等，只证 `best` 投影。
 9. 给 `SearchStats` 填真实 `filtered` / `deduped` 会撞 12+ 处 witness；先处理 `WSP-ISSUE-0007`。
-10. `bounded` 不能硬塞进 `pruneNow`：要单独看 `(pre, lb, best.1)`，`lb` 取 `mid` 的 `keyMin?`；单列表与两列表无预算计数已接，逐节点预算版仍未接。
+10. `bounded` 不能硬塞进 `pruneNow`：要单独看 `(pre, lb, best.1)`，`lb` 取 `mid` 的 `keyMin?`；单列表 / 两列表无预算计数、逐节点预算版与 zipper 实例均已接（#22 / #23），Rust trace 到 Lean 的机械对拍由 #25 闭合。
 
 ## 5. 新会话怎么用这份索引
 
