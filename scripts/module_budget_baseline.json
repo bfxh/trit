@@ -4976,7 +4976,11 @@
     },
     {
       "file": "crates/trit-ops/src/pool/workers.rs",
-      "lines": 81
+      "lines": 67
+    },
+    {
+      "file": "crates/trit-ops/src/pool/workers_tests.rs",
+      "lines": 47
     },
     {
       "file": "crates/trit-ops/src/quant.rs",
