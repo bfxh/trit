@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1405，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1408，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -129,6 +129,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-patch-undo-multilayer` | #1397 | `c75cf994` | `Patch::diff` 的幅度盲区：`WSPDiffExact` + `Patch::diff_exact`（`resid` / `bias_f32` 两道门）+ `tests/diff_exact.rs` |
 | `feat/wsp-bias-f32-bits` | #1398 | `9f701beb` | 幅度按位模式比：`WSPF32Bits` 末节（`writeBias` / `unreachable_of_ne`）+ `same_bits` + `tests/bits_exact.rs` |
 | `feat/wsp-mag-clear` | #1405 | `0f77b180` | `diff_exact` 认「目标幅度为空」可达：`mag::reconcile` + `tests/mag_clear.rs`；Lean `feasible_iff_exists` |
+| `feat/wsp-undo-exact` | #1408 | `417a9f1bc016418d9a5508517dc89eda6aa5f23f` | `NegateRow` 翻 `bias_f32` 符号位：`WspF32Negate` 的 `flipBias` / `negate_revert`，`WspJournal` 接 `WF32Back.negateRow` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
