@@ -816,7 +816,7 @@ decodeBE? cs =
 | WspJournal | `applyOne_undoW` ★ / `applyAllWJ_revert` ★ / `applyAllWJ_length` ★ / `applyOneWF_undo` ★ / `applyAllWFJ_revert` ★ / `applyAllWFJ_length` ★ / `journal_setBias_f32_vector` / `journal_swapRows_f32_vector` / `journal_negateRow_f32_vector` | **单层 `Journal::undo` 的逆序写回**：`WEdit` 覆盖七种 `Edit`，`undoOfW` 记“同位置旧值”（取反 / 交换记录自身），`applyAllWJ` 顺序应用并记日志；`applyAllWJ_revert` 证“成功应用 ⇒ 按日志逆序写回一定逐位还原”，`applyAllWJ_length` 证日志条数 = 编辑条数。`WF32Layer` 版本把 `biasF32` 抬进来：`SetBias` 清空整层所以记旧位模式表、`SwapRows` 连 `biasF32` 一起换、`NegateRow` 翻符号位，`applyAllWFJ_revert` 给出含 `biasF32` 的逐位还原；三条 `*_vector` 是 `decide` 关闭的位模式对拍 | 只建模写回与还原，不做 f32 算术；`NegateRow` 对 `biasF32` 的符号位翻转由 `WspF32Negate` 提供（`flipBias` / `negate_revert`），Rust 锚点 `tests/negate_bias.rs` / `tests/swap_rows_f32.rs` / `tests/journal_bias_f32.rs` |
 | WspNetJournal | `applyAt_undo` ★ / `applyAllNJ_revert` ★ / `applyAllNJ_length` ★ / `applyAtF_undo` ★ / `applyAllNFJ_revert` ★ / `applyAllNFJ_length` ★ / `net_journal_f32_vector` | **多层撤销：`Edit.layer` 下标穿到 `Undo`**：`applyAt` / `undoOfAt` / `applyBackAt` 在指定层上执行、取旧值、写回，越界一律 `none`；`applyAllNJ` 跨层顺序应用并记 `(layer, 旧值)` 日志，`applyAllNJ_revert` 证多层补丁逆序撤销一定还原整张层表；`WFLayers` / `applyAtF` / `applyAllNFJ` 是含 `biasF32` 的版本，`applyAllNFJ_revert` 证整网逐层还原 | 多层只复用单层的 `applyWF` / `undoOfWF` / `applyBackWF`，所以 `WspF32Negate` 的修正自动传到这里；不做 f32 算术，Rust 锚点 `tests/journal_bias_f32.rs` / `tests/redteam_semantics.rs` |
 | WspF32Negate | `flipBias_revert` ★ / `flipBias_length` / `negate_revert` ★ / `negate_bias_f32_vector` | **`NegateRow` 对 `bias_f32` 的位级写回**：`flipBias l r` 只翻第 `r` 行符号位（`r` 越界不动，对应 `bias_f32.get_mut(row)` 返回 `None`），`flipBias_revert` 用 `xor` 自反证“翻两次回原样”，`flipBias_length` 保长度；`WF32Layer.negate` 把基础层取反与符号位翻转合起来，`negate_revert` 给 `Undo::NegateRow` 的“重放即撤销”提供前提；`negate_bias_f32_vector` 钉住 `+0.0 → -0.0 → +0.0` | 只翻符号位，不做 f32 算术（舍入 / 溢出 / NaN 语义不在模型里）；Rust `Layer::negate_row` 的 `*value = -*value` 对 f32 正是符号位翻转，锚点 `tests/negate_bias.rs` |
-| WSPDiffExact | `stepF32_eq` / `stepF32_nil` / `runF32_nil` / `runF32_eq` ★ / `feasible` / `no_patch_reaches` ★ / `unreachable_of_sign_flip` / `setBias_clears` / `clearMag` / `runF32_clear` / `feasible_iff_exists` ★ | **`Patch::diff` 的幅度盲区**：`Edit` 六构造子里只有 `setBias` 会碰 `bias_f32`，而且动作是清空整层（`net.rs::set_bias`）；`stepF32` 把其余五条抽象成不动，`stepF32_eq` 证单条编辑只可能"保留 / 清空"，`runF32_eq` 把结论推到任意编辑序列；`feasible` 是目标幅度"等于原值或为空"的判据，`no_patch_reaches` 证不可行时**任何补丁都到不了**；`clearMag` / `runF32_clear` 说明"空"确实可达，`feasible_iff_exists` 把它收成"可行 ⇔ 存在补丁"——Rust `Patch::diff_exact` 的接受与拒绝两侧都按这条判（`edit/exact/mag.rs`） | `bias_f32` 用 `List Int` 承载内容，只建模"保内容 / 清空"，不建模 f32 位模式（`±0` 与位级比较见 `WSPF32Bits`）；`swapRows` / `negateRow` 在 Rust 里确实会动幅度，但都是保内容的置换 / 取反，这里按投影抽象成不动，不影响"只有 `setBias` 清空"这条；`clearMag` 具体取 `setBias 0 .Unknown`，只证"幅度归空"这一面 |
+| WSPDiffExact | `stepF32_eq` / `stepF32_nil` / `runF32_nil` / `runF32_eq` ★ / `feasible` / `no_patch_reaches` ★ / `unreachable_of_sign_flip` / `setBias_clears` / `clearMag` / `runF32_clear` / `feasible_iff_exists` ★ / `runF32_nil_of_mem_setBias` / `runF32_ne_self_of_setBias` ★ | **`Patch::diff` 的幅度盲区**：`Edit` 六构造子里只有 `setBias` 会碰 `bias_f32`，而且动作是清空整层（`net.rs::set_bias`）；`stepF32` 把其余五条抽象成不动，`stepF32_eq` 证单条编辑只可能"保留 / 清空"，`runF32_eq` 把结论推到任意编辑序列；`feasible` 是目标幅度"等于原值或为空"的判据，`no_patch_reaches` 证不可行时**任何补丁都到不了**；`clearMag` / `runF32_clear` 说明"空"确实可达，`feasible_iff_exists` 把它收成"可行 ⇔ 存在补丁"——Rust `Patch::diff_exact` 的接受与拒绝两侧都按这条判（`edit/exact/mag.rs`）；`runF32_nil_of_mem_setBias` 把"补丁里只要出现 `setBias`、幅度此后恒空"提到任意编辑序列，`runF32_ne_self_of_setBias` 由此得出"非空原幅度再也回不来"，对应 `reconcile` 首档新增的"已有同层 `SetBias` 就拒绝" | `bias_f32` 用 `List Int` 承载内容，只建模"保内容 / 清空"，不建模 f32 位模式（`±0` 与位级比较见 `WSPF32Bits`）；`swapRows` / `negateRow` 在 Rust 里确实会动幅度，但都是保内容的置换 / 取反，这里按投影抽象成不动，不影响"只有 `setBias` 清空"这条；`clearMag` 具体取 `setBias 0 .Unknown`，只证"幅度归空"这一面 |
 | WSPNegateBias | `Coherent` / `negate` / `negateTritOnly` / `signOf_neg_int` / `negate_coherent` ★ / `negate_negate` ★ / `negateTritOnly_breaks` / `negateTritOnly_breaks_generic` / `negate_keeps` | **`NegateRow` 与 `bias_f32` 的同号约束**：`Row` 把一行写成三值权重 + 三值偏置 + scale + `biasF32 : Option Int`（只取符号与取反对合，不碰舍入）；`Coherent` 要求录了 `biasF32` 时三值偏置等于它的符号；`negate` 三者一起翻，`negate_coherent` 证它保同号，`negate_negate` 证对合（`Undo::NegateRow` 靠"再做一次"撤销）；`negateTritOnly` 复刻修复前的形状（只翻三值与偏置），具体行与任意非零幅度两版都证它必破 `Coherent` | `bias_f32` 用 `Int` 承载符号，不是位模式模型：本模块只关心同号与取反对合，`±0` 与舍入交给 `WSPF32Bits` 与 Rust 侧测试；Rust 锚点 `crates/trit-wspace/tests/negate_bias.rs` |
 | WSPF32Bits | `isFiniteb` / `isNaNb` / `isInfb` / `negative` / `checkScale` ★ / `isFiniteb_iff_not_nan_inf` ★ / `checkScale_iff` ★ / `allFinite_iff` ★ / `writeBias` / `writeBias_eq_or_none` / `unreachable_of_ne` ★ / `posZero_ne_negZero_bits` | **`SetScale` / `bias_f32` 的 f32 判定按位模式建模**：`Bits := UInt32`，`expField` 取第 23–30 位、`mantField` 取低 23 位；`isFiniteb` 就是“指数域不是全 1”（对应 `f32::is_finite`），`isNaNb` / `isInfb` 按尾数是否为零细分；`checkScale` 是 `edit/ops.rs` 里 `!to.is_finite() 或 to <= 0.0` 取反后的位级判定，`checkScale_iff` 把它化成“有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；`allFinite` / `allFinite_iff` 对应 `Layer::with_bias_f32` 的逐项有限校验；末节 `writeBias` 把 `set_bias` 对幅度的作用写成“同位模式保留、否则清空”，`unreachable_of_ne` 给 `Patch::diff_exact` 的拒绝提供必要性，`isZero_posZero` / `isZero_negZero` / `posZero_ne_negZero_bits` 钉住 `±0` 数值同零而位模式不同 | 只覆盖**分类层**（`check` 真正读的那几个比特）与幅度的"保留 / 清空"两种结果，f32 算术、`setScale` 的数值大小关系、`resid` 跳连语义都不在此列；与 Rust 的对齐由同一张位模式表（本模块 `checkScale_*` 与 `crates/trit-wspace/tests/f32_scale_bits.rs`）以及“1024 条指数域样本 + 约 1.5k 条正负样本”的 Rust 抽样核对钉住，不是整段 IEEE 语义的形式化；幅度比较的 Rust 锚点是 `crates/trit-wspace/tests/bits_exact.rs` |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
@@ -3274,6 +3274,28 @@ Rust 侧不需要改（`negate_row` 本来就是对的），锚点仍是 `tests/
 `applyWF` / `undoOfWF` / `applyBackWF`，所以 `applyAtF_undo` / `applyAllNFJ_revert` 自动跟着模型走。
 
 边界：`flipBias` 只翻符号位，不做 f32 算术；舍入、溢出与 NaN 语义仍在未证明面里。
+
+### 6.5.50 `diff_exact` 的充分方向：`WSPDiffExact` 补一条拒绝（2026-12-15）
+
+`Patch::diff_exact` 的契约两头都要成立：拒绝的目标必须真不可达，接受的目标必须施加后逐位等于 `to`。
+`#1405` 修好的是“目标为空”这一侧（可达却曾被拒），这次是反方向的漏洞：**说可达，结果到不了**。
+
+反例由 2 层小网的随机对拍（LCG，随机 trits / bias / scale / `bias_f32` 含 `±0.0`、随机 `resid`）在第 12 轮抓到：
+源层 `bias_f32 = [1.5]`、三值偏置 `Zero`，目标层 `bias_f32 = [1.5]`、三值偏置 `Pos`。`diff` 为改偏置发一条
+`SetBias`，而 `net.rs::set_bias` 无条件清空整层幅度——目标要保住幅度就不可达；旧 `mag::reconcile` 只看
+“位模式相同”就放行，返回了一个施加后幅度变空的补丁。
+
+模型侧本来就把这条排除了（补丁里出现 `setBias` 后幅度恒空），只是没单独写出来。这次补两条：
+
+- `runF32_nil_of_mem_setBias`：`∃ e ∈ p, e = setBias i t` ⇒ `runF32 f p = []`，对任意初始幅度与任意编辑序列；
+- `runF32_ne_self_of_setBias`：`f ≠ []` 且补丁含 `setBias` ⇒ `runF32 f p ≠ f`——正是 `reconcile` 首档拒绝的形状。
+
+实现侧 `reconcile` 改成：位模式相同 **且** 补丁里没有同层 `SetBias` 才不动；目标为空仍补一条清空编辑
+（`ensure_clear`）；其余拒绝，错误文案点名 `SetBias`。为控行数把 `same_bits` / `clears` / `ensure_clear`
+拆到 `edit/exact/mag/bits.rs`，`mag.rs` 42 → 31 行。锚点是新测 `tests/diff_exact_bias_clear.rs`（3 条：
+拒绝保留幅度、没有 bias 编辑时幅度照保、目标为空照旧可达）。
+
+边界不变：只证“保留 / 清空”这条二分，f32 位模式比较交给 `WSPF32Bits`，f32 算术仍未建模。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
