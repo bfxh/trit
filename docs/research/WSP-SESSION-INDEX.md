@@ -33,6 +33,7 @@
 - `sameRule` 可靠性 #30（2026-12-14，PR #1376，合并 `9531302d`）：`sameRule_eq_true : sameRule a b = true → a = b`，按 `GaugeRule` 构造子归纳；组合定理升级为 `fixtureComposedRule = foldSeqRules (decodeRules fixtureSelectedRules)`，先应用可靠性定理再 `native_decide`。
 - `sameLayer` / `sameLayers` 可靠性 #31（2026-12-14，PR #1377，合并 `17099a1f`）：`sameLayer_eq_true` 用 `cases` + `simp_all` 关闭 `Layer` 无 `[ext]` 的缺口；`sameLayers_eq_true` 对列表归纳；`fixture_composed_rule_apply` 升级为 `(fixtureComposedRule.apply fixtureBase).layers = fixtureFinal.layers`。
 - 候选规则 `SafeChecked` #32（2026-12-14，PR #1378）：`bubbleToFront_swaps_succ_lt` / `permSwapsAux_swaps_succ_lt` / `candidateSwaps_succ_lt` 证换位下标满足 `i + 1 < rows`；`RulesCheckedL` 与 `swapRules_checkedL` / `negRules_checkedL` / `candidateRules_checkedL` 证 `candidateRules` 逐条通过 `SafeChecked`；`rulesCheckedL_safeL` 接到 `RulesSafeL`，`candidateRules_checked_forward_eq` 得前向不变。
+- `AdjacentCols` 穿过 `step` / `run` #33（2026-12-14，PR #1381，合并 `8d4cc09d`）：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`，`adjacentCols_split` / `adjacentCols_step` 让它穿过 zipper 的每一步；`RowsPositive`（对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`）加 `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`stackShaped_not_imp_adjacentCols` 给出两层反例说明这条前提不能省；`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它提到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本。
 
 落点：`lean/TritFormal/WSP*.lean`、`docs/research/WSP-INTERNAL-LOGIC*.md`、`WSP-HANDOFF.md`。
 
