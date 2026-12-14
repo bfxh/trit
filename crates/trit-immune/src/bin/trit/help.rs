@@ -15,10 +15,10 @@ pub(super) fn help_text() -> String {
   clone <src> <dst>         账本即工件，复制即克隆
   gate [-n node] [-f file]  三值门禁 + 打穿来源
   suspects [-f file]        0 态待办队列
-  sync-git <repo> [-f file] [--open]
-                            git 共存桥：提交历史吸收进账本（0 态+默认隔离）
-  lock <Cargo.lock> [-f file] [--build X]
-                            依赖坐标入账：本项目实际解析到哪个库产物（幂等）
+  sync-git <repo> [-f file] [--open]   git 共存桥：提交历史入账（0 态+默认隔离）
+  lock <Cargo.lock> [-f file] [--build X]   依赖坐标入账（幂等）
+  sync pull|serve <addr> [-f file] [--once] [--max N] [--psk-hex|--ring-file ...]
+                            帧认证 TCP 同步：pull 拉一次；serve 常驻（--once 接一个）
   attest pq sign [-f file] --author A --product P --psk-hex H --seed-hex S
                 [--pq-id NAME] [-o att.json] [-k vk.hex]
                             双签证词：HMAC-SHA256 + ML-DSA-65（后量子归档层）
