@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | WSP-ISSUE-0001 | `SearchStats` | 给结构体加 `filtered` / `deduped` 后，`WSPCanonicalCostSearch` 大量证明失配 | 证明按五字段字面量做 `simp` / `change` 匹配 | 先加 `mkStats` / `addStats` 命名构造器与 `mkStats_eq` 投影引理，再逐处迁移；不要直接改结构体 | mitigated |
 | WSP-ISSUE-0002 | 三元 `foldl` | `searchCounts` 的 incumbent 投影证明卡在 `(best, filtered, deduped)` 累加器形状 | `simp` 后累加器稳定成嵌套 pair，通用折叠引理模式对不上 | 先放弃旁路解释器；改走命名构造器路线，避免和投影形状缠斗 | reverted |
-| WSP-ISSUE-0003 | `bounded` 计数 | 无法把 Rust `stats.bounded` 接进 `pruneNow` | Lean incumbent 只有扁平前缀 `pre`，拿不到 `best_layer` 与当前层号 | 已找到不需要扩类型的表示：`best_layer` 就是整键在 `pre.length` 后的等长段（`incumbentLayer`）；剪枝判定与精确性在 `WSPCanonicalBoundedSearch` 落地，单列表计数在 `WSPCanonicalBoundedStats` 进 `SearchStats`（含 `bounded ≤ pruned`）；两列表预算 / zipper 与 Rust 对拍待接 | mitigated |
+| WSP-ISSUE-0003 | `bounded` 计数 | 无法把 Rust `stats.bounded` 接进 `pruneNow` | Lean incumbent 只有扁平前缀 `pre`，拿不到 `best_layer` 与当前层号 | 已找到不需要扩类型的表示：`best_layer` 就是整键在 `pre.length` 后的等长段（`incumbentLayer`）；剪枝判定与精确性在 `WSPCanonicalBoundedSearch` 落地，单列表计数在 `WSPCanonicalBoundedStats` 进 `SearchStats`（含 `bounded ≤ pruned`）；两列表预算 / zipper 已接，Rust 逐节点 trace 由 `WSPCanonicalTrace` 机械对拍（PR #1364） | mitigated |
 | WSP-ISSUE-0004 | `scanned` 初值 | `searchBestStatsCost` 与 `searchBestStats` 整记录不相等 | 前者扫描初值是 `(all s).length`，后者是 `(kept s).length` | 只证 `best` 投影相等，不证整记录相等 | resolved |
 | WSP-ISSUE-0005 | `normalize` 最小键 | `normalize` 前后最小键相同是假命题 | 单层反例 `normalizeNet_single_layer_searchMin_ne` | 不再作为目标；改用选中状态 / 选中网对齐 | resolved |
 | WSP-ISSUE-0006 | 运行环境 | Bash 工具在 Windows 主机被禁用，仓库只在客户端 | 切到 `vm` 或直接调 Bash | 固定在 Windows 客户端用 PowerShell 7；切换环境后先确认仓库存在 | mitigated |
