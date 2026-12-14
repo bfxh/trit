@@ -18,6 +18,10 @@ trits / bias / scale，于是：
 `feasible` 不只是必要条件，`feasible_iff_exists` 给出"可行 ⇔ 存在补丁"，
 Rust 侧对应 `edit/exact/mag.rs` 的 `reconcile`（目标为空就补这条清空编辑）。
 
+第三条要单独说：目标幅度**等于原值**、但补丁里**已经**有同层 `setBias` 时也不可达。
+补丁里一旦出现 `setBias`，幅度就恒为空（`runF32_nil_of_mem_setBias`），非空原值再也
+回不来（`runF32_ne_self_of_setBias`）——这正是 `reconcile` 首档的拒绝。
+
 零依赖：只用 Lean 核心库。
 -/
 import TritFormal.WSP
@@ -117,6 +121,27 @@ theorem feasible_iff_exists (f t : List Int) :
     rcases runF32_eq f p with h | h
     · exact Or.inl (by rw [← hp, h])
     · exact Or.inr (by rw [← hp, h])
+
+/-- 补丁里只要出现 `setBias`，幅度此后必空：`stepF32` 一次清空，之后 `runF32_nil` 兜住。 -/
+theorem runF32_nil_of_mem_setBias (f : List Int) (p : List Edit)
+    (h : ∃ e ∈ p, ∃ i t, e = .setBias i t) : runF32 f p = [] := by
+  induction p generalizing f with
+  | nil => rcases h with ⟨_, he, _⟩; simp at he
+  | cons e es ih =>
+      obtain ⟨e', he', i, t, hset⟩ := h
+      simp only [List.mem_cons] at he'
+      rcases he' with rfl | hmem
+      · subst hset
+        simp [runF32, stepF32, runF32_nil]
+      · have ih' := ih f ⟨e', hmem, i, t, hset⟩
+        cases e <;> simp [runF32, stepF32, ih', runF32_nil]
+
+/-- **原幅度保不住**：目标幅度等于原值、但补丁里已带 `setBias` 时不可达。
+这是 Rust `reconcile` 首档新增的那条拒绝（`SetBias` 已清空，之后没有编辑能重建 f32 幅度）。 -/
+theorem runF32_ne_self_of_setBias (f : List Int) (hf : f ≠ []) (p : List Edit)
+    (h : ∃ e ∈ p, ∃ i t, e = .setBias i t) : runF32 f p ≠ f := by
+  rw [runF32_nil_of_mem_setBias f p h]
+  exact fun hEq => hf hEq.symm
 
 end DiffExact
 end WSP

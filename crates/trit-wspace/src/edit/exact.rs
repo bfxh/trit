@@ -18,8 +18,8 @@ mod mag;
 
 impl Patch {
     /// 精确差集：施加后逐字段等于 `to`，做不到就报错（不返回"半对"的补丁）。
-    /// 幅度门在 `mag::reconcile`：位模式相同不动、目标为空补一条清空编辑、其余拒绝。
-    /// `resid` 不同也拒绝（跳连开关不是编辑字段）。
+    /// 幅度门在 `mag::reconcile`：位模式相同且补丁里没有同层 `SetBias` 才不动、目标为空补一条
+    /// 清空编辑、其余拒绝。`resid` 不同也拒绝（跳连开关不是编辑字段）。
     pub fn diff_exact(from: &Net, to: &Net) -> Result<Self> {
         let mut patch = Self::diff(from, to)?;
         for (index, (a, b)) in from.layers().iter().zip(to.layers()).enumerate() {

@@ -2892,7 +2892,7 @@
   },
   {
     "name": "wspace: 幅度比较退回数值相等（±0 混同）",
-    "file": "crates/trit-wspace/src/edit/exact/mag.rs",
+    "file": "crates/trit-wspace/src/edit/exact/mag/bits.rs",
     "old": "a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())",
     "new": "a.iter().zip(b).all(|(x, y)| x == y)",
     "pkg": "trit-wspace",
@@ -2909,9 +2909,17 @@
   {
     "name": "wspace: 目标幅度为空也拒绝（保守回退）",
     "file": "crates/trit-wspace/src/edit/exact/mag.rs",
-    "old": "if !to.bias_f32().is_empty() {",
+    "old": "if !kept.is_empty() {",
     "new": "if true {",
     "pkg": "trit-wspace",
     "filter": "diff_exact_clears_magnitudes"
+  },
+  {
+    "name": "wspace: 目标幅度非空但补丁已清空也放行",
+    "file": "crates/trit-wspace/src/edit/exact/mag.rs",
+    "old": "if kept.is_empty() || !clears(patch, layer) {",
+    "new": "if true {",
+    "pkg": "trit-wspace",
+    "filter": "rejects_preserved_mag_when_bias_edit_clears"
   }
 ]
