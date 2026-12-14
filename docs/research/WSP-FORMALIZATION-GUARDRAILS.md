@@ -24,7 +24,7 @@
 | WSP-ISSUE-0005 | `normalize` 最小键 | `normalize` 前后最小键相同是假命题 | 单层反例 `normalizeNet_single_layer_searchMin_ne` | 不再作为目标；改用选中状态 / 选中网对齐 | resolved |
 | WSP-ISSUE-0006 | 运行环境 | Bash 工具在 Windows 主机被禁用，仓库只在客户端 | 切到 `vm` 或直接调 Bash | 固定在 Windows 客户端用 PowerShell 7；切换环境后先确认仓库存在 | mitigated |
 | WSP-ISSUE-0007 | `SearchStats` 计数填值 | 给 `mkStats` 填真实 `filtered` / `deduped` 后，预算搜索证明里的统计 witness 仍按五字段字面量构造，出现 12+ 处 type mismatch | `searchBestStatsCost` / `searchBestCost` 计数非零，而 `refine` witness 默认计数为 0 | 已改走旁路累加器：`mkStatsCounts` / `addStatsCounts` / `searchBestStatsCounts` / `searchBestCostCounts`，公共 `mkStats` / `addStats` 保持五字段；`eraseCounts_*` 证明擦掉计数后与原搜索完全一致（PR #1317、#1319） | mitigated |
-| WSP-ISSUE-0008 | 根构建覆盖 | `lake build` 只有 274 个任务，`WSPCanonicalCostSearch` 等模块根本没编译，出现“局部绿、全量红” | 新模块没接进 `lean/TritFormal.lean` 根导入 | 新 canonical 模块必须加进根导入；`lake build` 预期 310 jobs（2026-12-14，PR #1383） | resolved |
+| WSP-ISSUE-0008 | 根构建覆盖 | `lake build` 只有 274 个任务，`WSPCanonicalCostSearch` 等模块根本没编译，出现“局部绿、全量红” | 新模块没接进 `lean/TritFormal.lean` 根导入 | 新 canonical 模块必须加进根导入；`lake build` 预期 312 jobs（2026-12-14，PR #1389） | resolved |
 | WSP-ISSUE-0009 | 合并门禁 | PR 显示 `BLOCKED`，但 `required_approving_review_count=0` | 分支提交未签名，`required_signatures.enabled=true` | 配 SSH signing key + `commit.gpgsign=true`；签名提交后正常 squash；只有签名链不可用时才用 `--admin` 绕过（PR #1311、#1315） | mitigated |
 | WSP-ISSUE-0010 | Windows 模块名 | 合并 base 与 WSP 线时同名模块大小写冲突（`WspPatch` / `WSPPatch`） | Windows 文件系统大小写不敏感，Linux 侧正常 | 在根导入和模块预算里同时保留两套名字，按内容而不是文件名合并（PR #1311） | resolved |
 | WSP-ISSUE-0011 | 自审 | `gh pr review` 与 GitHub connector 都返回 `Can not approve your own pull request` | 仓库只有当前账号，无法给自己批 PR | 不依赖 self-approve；签名与 required checks 满足后直接 squash；必要时 `--admin` | mitigated |
@@ -65,7 +65,7 @@
 - 临时探针文件（`Probe*.lean`）用完删除，不提交。
 - 关键定理提交前跑一次 `#print axioms`；覆盖性存在证明允许 `Classical.choice`，可执行路径尽量 choice-free。
 - 全量门禁：`lake build`、关键定理公理检查、`cargo test -p trit-wspace gauge::canonical`。
-- `lake build` 的预期任务数是 310；如果只有 274，先查 `lean/TritFormal.lean` 根导入，不要相信单模块绿色。
+- `lake build` 的预期任务数是 312；如果只有 274，先查 `lean/TritFormal.lean` 根导入，不要相信单模块绿色。
 - 预算不足必须显式返回 `none` / 报错，不允许静默回退；失败侧契约要有 `iff` 或 `none_iff` 定理。
 - 提交必须 SSH 签名（`commit.gpgsign=true`）；本地 `%G?` 显示 `N` 不代表 GitHub 不认，先查 `gh api .../commits/<sha> --jq .commit.verification`。
 - 不要给 `gpg.ssh.allowedSignersFile` 配一个不存在的文件；它会让 `git log %G?` 挂起，且对 GitHub 验证没有帮助。
