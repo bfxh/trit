@@ -8583,6 +8583,10 @@
       "lines": 285
     },
     {
+      "file": "crates/trit-wspace/examples/lean_canonical_trace.rs",
+      "lines": 12
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
       "lines": 41
     },
@@ -8945,6 +8949,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
       "lines": 597
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",
+      "lines": 104
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/perm.rs",

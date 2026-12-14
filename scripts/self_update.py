@@ -156,6 +156,8 @@ GATE_EXEMPT = {
                       "CI 每轮跑（lean.yml），落地后由 Lean 门在同一棵树上补证",
     "wsp_lean_align.py": "同 lean_align.py：要先 cargo run 载荷的 lean_vectors 例子；"
                          "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
+    "wsp_trace_align.py": "同 wsp_lean_align.py：要先 cargo run 载荷的 lean_canonical_trace 例子；"
+                          "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
     "lean_scope.py": "按 .github/lean-scope.txt 判作用域，是判据的输入面不是判定门；"
                      "零参数只打印读数，不产红绿",
     "verify.py": "verus 门，CI 带 --install/--json，要 verus 工具链且要编译载荷 ⇒ 判定者不取载荷",

@@ -23,13 +23,13 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
-
 mod canonical;
+#[cfg(feature = "lean-trace")]
+pub use canonical::lean_trace_fixture;
 pub use canonical::{
     Canonicalization, MAX_CANDIDATES, MAX_LAYER_CANDIDATES, MAX_SCAN_WORK, MAX_SEARCH_NODES,
     canonicalize, canonicalize_with_rules,
 };
-
 /// 一条结构级 gauge 规则。
 #[derive(Clone, Debug, PartialEq)]
 pub enum GaugeRule {
