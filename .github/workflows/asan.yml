@@ -70,6 +70,24 @@ jobs:
       - name: pool_deadlock_chain（跨池链无环放行）
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_deadlock_chain
 
+      # 同池自锁：标记写入 → `run` 入口读出 → panic 展开，三段都在作业线程的栈上；
+      # 这条此前只有 TSan/Miri 罩着，ASan 缺的正是「展开时作业帧还在不在」。
+      - name: pool::nested::tests（同池自锁 / 跨池放行）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::nested::tests
+
+      # 中毒恢复：guard 随 panic 展开释放，再从 `PoisonError` 里取回来用——查悬垂与重复释放。
+      - name: pool::poison_tests（锁中毒恢复）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::poison_tests
+
+      # 跨池成环：两个池各握对方的 `run_lock`，判环要在真阻塞前 panic 出来；
+      # 这条会留下「已展开的作业 + 仍在自旋的 worker」，是 ASan 最该看的一帧。
+      - name: pool::deadlock::tests（跨池成环判死）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::deadlock::tests
+
+      # 单线程池进等待图：内联递归跑在调用者的栈上，作业闭包与栈帧同生共死。
+      - name: pool_single_cycle（单线程池进等待图）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
+
       # 连接处理路径：admit/guard 的计数与关闭顺序都在这里，panic 路径也要过一遍。
       - name: trit-immune server
         run: "cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-immune --lib --locked server::"
