@@ -9,10 +9,37 @@
   "runner": "python"
  },
  {
-  "name": "crypto-scan: use 路径判定失效（绕过 Cargo.toml 的引入都放行）",
+  "name": "crypto-scan: use x:: 路径判定失效（绕过 Cargo.toml 的引入都放行）",
   "file": "scripts/crypto_scan.py",
-  "old": "        if not crate:",
-  "new": "        if False:",
+  "old": "            if use_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: use x as y 别名判定失效",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if alias_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: extern crate 判定失效",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if extern_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: ::x:: 绝对路径判定失效",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if abs_crate:",
+  "new": "            if False:",
   "pkg": "scripts/crypto_scan.py",
   "filter": "",
   "runner": "python"
@@ -29,8 +56,8 @@
  {
   "name": "crypto-scan: run 不跑正向断言，只扫依赖面",
   "file": "scripts/crypto_scan.py",
-  "old": "    return scan_tree(root / \"crates\", root) + check_required(root)",
-  "new": "    return scan_tree(root / \"crates\", root)",
+  "old": "    hits = scan_tree(root / \"crates\", root) + check_required(root)",
+  "new": "    hits = scan_tree(root / \"crates\", root)",
   "pkg": "scripts/crypto_scan.py",
   "filter": "",
   "runner": "python"
