@@ -65,11 +65,18 @@ def parse_table(text: str) -> list[int]:
     return out
 
 
+def mismatch(table: list[int], expect: list[int]) -> list[int]:
+    """返回与 π 展开不符的下标；长度不同也算不符（用超出的那些下标表示）。"""
+    if len(table) != len(expect):
+        return list(range(len(table)))
+    return [i for i, (a, b) in enumerate(zip(table, expect)) if a != b]
+
+
 def check(table: list[int], expect: list[int]) -> int:
     if len(table) != len(expect):
         print(f"[FAIL] 表长度 {len(table)} != {len(expect)}")
         return 1
-    bad = [i for i, (a, b) in enumerate(zip(table, expect)) if a != b]
+    bad = mismatch(table, expect)
     if bad:
         print(f"[FAIL] {len(bad)} 个字与 π 展开不符，首个在 #{bad[0]}：表 {table[bad[0]]:#010x} / π {expect[bad[0]]:#010x}")
         return 1
@@ -79,18 +86,29 @@ def check(table: list[int], expect: list[int]) -> int:
 
 def self_test() -> int:
     words = pi_words()
+    fails: list[str] = []
     # 已知锚点：Blowfish P[0..3] 是 π 小数部分的前 4 个字。
-    assert words[0] == 0x243F6A88, hex(words[0])
-    assert words[1] == 0x85A308D3, hex(words[1])
-    assert words[2] == 0x13198A2E, hex(words[2])
-    assert words[17] == 0x8979FB1B, hex(words[17])
+    for idx, want in ((0, 0x243F6A88), (1, 0x85A308D3), (2, 0x13198A2E), (17, 0x8979FB1B)):
+        if words[idx] != want:
+            fails.append(f"P[{idx}] = {words[idx]:#010x}，应为 {want:#010x}")
     # 对账器必须能发现一位改动。
     broken = words[:]
     broken[100] ^= 1
-    assert check(broken, words) == 1, "改一位却没被发现"
+    if not mismatch(broken, words):
+        fails.append("改一位却没被发现")
     # 表文件必须存在且与 π 一致。
-    text = TABLE_FILE.read_text(encoding="utf-8")
-    assert check(parse_table(text), words) == 0
+    table = parse_table(TABLE_FILE.read_text(encoding="utf-8"))
+    if len(table) != len(words):
+        fails.append(f"表长度 {len(table)} != {len(words)}")
+    else:
+        bad = mismatch(table, words)
+        if bad:
+            fails.append(f"表与 π 不符：{len(bad)} 个字，首个 #{bad[0]}")
+    if fails:
+        for f in fails:
+            print(f"FAIL {f}")
+        return 1
+    print(f"OK {len(words)} 个字与 π 的十六进制展开逐字相同")
     print("self-test OK")
     return 0
 
