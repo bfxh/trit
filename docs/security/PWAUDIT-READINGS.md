@@ -1,4 +1,4 @@
-# M0 实测读数（口令审计）
+# M0–M2 实测读数（口令审计）
 
 设计与判据见 [`PWAUDIT.md`](PWAUDIT.md)；实现 crate 在 `crates/pwaudit/`。
 
@@ -174,11 +174,95 @@ score 对 class 中位 **3.92×**，对 rank 中位 **1.36×**（1.26–1.43×�
 - 重跑一致性：同参数跑两次，300 行除 `elapsed_ms` 外逐字段一致。
 - 边界：训练/评测同源（同一个语料生成器、只是 seed 不同），这是**同分布留出**，不能读成跨分布泛化；`score` 仍是块级 + 词级的线性排序，不是逐候选特征模型。
 
-## 10. 限制（读数不能越过的线）
+## 11. 限制（读数不能越过的线）
 
 - **语料与词表同源**：100% 只证明「这套规则覆盖到了这个语料」，不是口令强度结论，也不代表真实人群分布。
 - **并行只到目标级**：候选级并行没做——那会让 `tries` 随调度漂移，破坏 J2；要做得先设计确定性分片。
 - **内存预算按输入估峰值**：不做运行中 RSS 采样；候选流式生成，峰值主要由清单/词表规模与线程数决定。
-- **不覆盖慢哈希**：bcrypt / scrypt / argon2 一律 `unknown`，成本模型与并行策略都没做。
+- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt(PHC) / argon2(v=19) 已接；`$7$`、argon2 v=16、PBKDF2 族不做。成本估计对 argon2 偏保守 3–5×（见 10.3），闸门因此可能多拒。
+- **慢哈希不做候选级并行**：一个目标一个线程，`--jobs` 的收益只看清单条数。
 - **无可比基线**：本机未装 hashcat，J4 只有绝对值。
 
+## 10. M2：慢哈希（bcrypt / scrypt / argon2）
+
+### 10.1 参考向量：三族各自对一份独立 ground truth
+
+入库单测在 `crates/pwaudit/src/kdf/tests.rs`，参考值全部由 Python 侧算出（`pycryptodome` 的 bcrypt、`hashlib.scrypt`、`argon2-cffi`），不是从论文里手抄：
+
+```bash
+export PATH="$HOME/.cargo/bin:$PATH"
+cargo test -p pwaudit --locked -- --nocapture kdf
+```
+
+覆盖：bcrypt（含 `$2a$` 完整串、盐编码 22 字符与 tag 31 字符的边界）、scrypt（RFC 7914 §12 三条向量）、argon2 `d/i/id` 三变体同参数（`m=65536,t=2,p=1`）、BLAKE2b（`abc` / 空串 / 200 字节）。另外单独校了 Blowfish 的 `P/S` 表：`key=8×0x00, pt=0 → 4EF997456198DD78`、`key=8×0xFF → 51866FD5B85ECB8A`。表不是手抄的——
+
+```bash
+python3 scripts/pwaudit_pi_tables.py --self-test   # OK 1042 个字与 π 的十六进制展开逐字相同
+```
+
+### 10.2 标定：每族两个数，写进台账 meta
+
+启动时对每族跑两次最小实例取较快值，得到「每成本单位的纳秒数」（bcrypt `2^cost`、scrypt `N·r·p`、argon2 `m·t`）。本轮机器上（release，单线程）：
+
+| 族 | `kdf_calib`（ns/单位） | 说明 |
+|---|---|---|
+| bcrypt | 63,677 | 单位 = `2^cost`，cost=5 → 32 个单位 |
+| scrypt | 265.87 | 单位 = `N·r·p`，ln=10,r=8,p=1 → 8192 |
+| argon2 | 2,516.25 | 单位 = `m·t`，id/4 MiB/t=2 → 8192 |
+
+标定值是**机器相关**的，换机器就会变；它只用于 ETA 与闸门，不参与判定。
+
+### 10.3 单次猜测耗时：估计 vs 实测（64 个候选 × 6 条清单，3 次重复取中位）
+
+| 目标 | 参数 | 实测 ms/次 | `est_ms` | 估计/实测 |
+|---|---|---|---|---|
+| bcrypt5 | cost=5 | 2.02 | 2.04 | 1.01× |
+| bcrypt10 | cost=10 | 62.5 | 65.2 | 1.04× |
+| scrypt_ln10 | N=1024,r=8,p=1 | 1.77 | 2.18 | 1.23× |
+| scrypt_ln14 | N=16384,r=8,p=1 | 31.0 | 34.8 | 1.12× |
+| argon2id_4m | m=4096,t=2,p=1 | 4.19 | 20.6 | 4.92× |
+| argon2id_64m | m=65536,t=3,p=1 | 166.1 | 494.7 | 2.98× |
+
+读法：bcrypt 与 scrypt 的估计在 ±25% 内；**argon2 系统性偏高 3–5×**，因为标定用的是最小实例（`m` 很小），每次调用的固定开销占了主要部分，而真实参数的 `m` 把这块摊薄了。方向是安全的（不会把 ETA 说小），代价是大 argon2 目标会被闸门提前判成 `cost_over_cap`（见 10.5 的 `cap=5` 一栏）。这是已知偏差，不改口径，写进未证栏。
+
+### 10.4 成本伸缩是否跟参数同向
+
+- bcrypt cost 5 → 10：实测 31.1×（`2^5=32`，差 3% 是常数项）。
+- scrypt ln 10 → 14：实测 17.5×（`2^4=16`）。
+- argon2 4 MiB,t=2 → 64 MiB,t=3：成本单位 24×，实测 39.6× —— 单位变贵，因为大 `m` 的缓存/内存带宽代价上来了。**这正是不做跨族强度结论的原因**。
+
+### 10.5 成本闸门 `--max-cost-ms`
+
+同一份 6 条清单（`/tmp/m2/slow.tsv`），只改闸门：
+
+| `--max-cost-ms` | cracked | unknown | 说明 |
+|---|---|---|---|
+| 0（不设） | 6 | 0 | 384 次尝试、16.8 s，p50 1.98 s / p90 10.25 s |
+| 5 | 2 | 4 | 通过：bcrypt5（2.0 ms）、scrypt_ln10（2.2 ms）；拒绝：bcrypt10 / scrypt_ln14 / argon2 两条 |
+| 1 | 0 | 6 | 全拒，`tries=0`、`reason=cost_over_cap`，进程正常退出 |
+
+读数：`cap=5` 把 argon2id_4m（估计 19.6 ms、实测 4.2 ms）也拒了，属**保守误拒**，不是漏放。闸门错的方向必须只往"多拒"这一侧。
+
+### 10.6 复核：换一套实现重算
+
+```bash
+python3 scripts/pwaudit_replay.py /tmp/m2/cap0.jsonl --plain /tmp/m2/slow.plain.jsonl --targets /tmp/m2/slow.tsv
+# 复核 6 条，失败 0 条
+```
+
+反向：把明文文件里的口令改一个字符（`zebra-42 → zebra-43`），同一份台账立刻判红：
+
+```
+[FAIL] argon2id_64m: found_sha256 不匹配
+[FAIL] argon2id_64m: 慢哈希重算不符（argon2id）
+复核 6 条，失败 12 条
+```
+
+即"台账说命中"必须同时过两道：候选的 `sha256` 对得上，且另一套 KDF 实现重算出的 tag 对得上。缺库（没有 `argon2-cffi` 等）记 SKIP，不算通过。
+
+### 10.7 边界
+
+- 标定是单进程、单次、本机 release；容器限频、热降频、异构核都会让 `est_ms` 漂。
+- 认的串只有 PHC 形式（bcrypt / scrypt / argon2 v=19 三种，见 `crates/pwaudit/src/kdf/mod.rs` 的 `Scheme::parse`）；crypt 的 `$7$`、argon2 v=16、PBKDF2 族遇到即 `Unknown`，不猜参数。
+- 慢哈希没有候选级并行；`--jobs` 只按目标分片。
+- 跨族不做强度比较：`2^cost`、`N·r·p`、`m·t` 是三个不同量纲的"工作量"。

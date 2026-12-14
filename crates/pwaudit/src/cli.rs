@@ -3,47 +3,7 @@ use std::process::exit;
 
 use pwaudit::rules::{Order, Preset};
 
-pub struct Opt {
-    pub targets: Option<PathBuf>,
-    pub out: Option<PathBuf>,
-    pub dict: Option<PathBuf>,
-    pub rules: Option<PathBuf>,
-    pub preset: Preset,
-    pub mask: Option<String>,
-    pub mask_max_space: u64,
-    pub order: Order,
-    pub score: Option<PathBuf>,
-    pub freq: Option<PathBuf>,
-    pub budget_tries: u64,
-    pub time_limit_ms: u64,
-    pub max_ram_mb: Option<u64>,
-    pub jobs: usize,
-    pub auth: Option<String>,
-    pub expect_sha: Option<String>,
-}
-
-impl Default for Opt {
-    fn default() -> Self {
-        Opt {
-            targets: None,
-            out: None,
-            dict: None,
-            rules: None,
-            preset: Preset::Basic,
-            mask: None,
-            mask_max_space: 1_000_000_000,
-            order: Order::Word,
-            score: None,
-            freq: None,
-            budget_tries: 1_000_000,
-            time_limit_ms: 0,
-            max_ram_mb: None,
-            jobs: 1,
-            auth: None,
-            expect_sha: None,
-        }
-    }
-}
+use crate::opt::Opt;
 
 pub fn parse_args() -> Opt {
     let args: Vec<String> = std::env::args().collect();
@@ -52,7 +12,7 @@ pub fn parse_args() -> Opt {
             "用法：pwaudit --targets <jsonl|tsv> --dict <词表> --out <台账> --i-own-this \"<授权声明>\"\n\
              \x20      [--preset dict|basic|full|wide] [--rules <规则文件>] [--order word|class|rank|score] [--score <权重>] [--freq <词频>]\n\
              \x20      [--mask '?l?l?d?d'] [--mask-max-space N]\n\
-             \x20      [--budget-tries N] [--time-limit-ms N] [--max-ram-mb N] [--jobs N] [--expect-sha256 <hex>]"
+             \x20      [--budget-tries N] [--time-limit-ms N] [--max-ram-mb N] [--max-cost-ms N] [--jobs N] [--expect-sha256 <hex>]"
         );
         exit(2);
     }
@@ -112,6 +72,13 @@ pub fn parse_args() -> Opt {
                     exit(2);
                 });
                 opt.max_ram_mb = if n == 0 { None } else { Some(n) };
+            }
+            "--max-cost-ms" => {
+                let v = val();
+                opt.max_cost_ms = v.parse().unwrap_or_else(|_| {
+                    eprintln!("--max-cost-ms 需要非负整数（0 表示不设闸门）");
+                    exit(2);
+                })
             }
             "--jobs" => {
                 let v = val();

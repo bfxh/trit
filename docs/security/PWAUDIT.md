@@ -1,4 +1,4 @@
-# 口令审计（PWAUDIT）M0：设计与判据（2026-12-14）
+# 口令审计（PWAUDIT）M0–M2：设计与判据（2026-12-14）
 
 > 一句话：不是「造一个破解器」，而是把「给定预算内能不能还原口令」做成**可复算的三值判定**——
 > `Cracked` / `NotWithinBudget` / `Unknown`，并把「没跑完」和「破不了」永远分开。
@@ -46,12 +46,23 @@
 
 ```
 crates/pwaudit/
-  src/main.rs            # 审计主流程、预算、调度、台账写出
-  src/cli.rs             # 参数结构与解析
+  src/main.rs            # 审计主流程、预算、标定、调度、台账写出
+  src/cli.rs             # 参数解析
+  src/opt.rs             # 参数结构（含 --max-cost-ms）
+  src/targets.rs         # 清单解析：一行文本 → Target（id / algo / 方案 / 估计耗时）
   src/verdict.rs         # 三值判定与单目标结果类型
   src/lib.rs             # 对外 API：audit(list, rules, budget) -> Verdict
-  src/target/mod.rs      # 算法识别 + 摘要/十六进制入口 + 向量自校验
+  src/target/mod.rs      # 快哈希识别 + 摘要/十六进制入口 + 向量自校验
   src/target/hash.rs     # 零依赖 MD5 / MD4 / SHA-1 / SHA-256 / SHA-512
+  src/kdf/mod.rs         # 慢哈希接入：Scheme / 成本单位 / 标定（Calib）
+  src/kdf/blowfish.rs    # Blowfish + Eksblowfish（bcrypt 的 key schedule）
+  src/kdf/blowfish_tables.rs # π 十六进制展开切出的 P/S 表（由脚本重算对账）
+  src/kdf/bcrypt.rs      # bcrypt 的口令编码与 PHC 解析
+  src/kdf/scrypt.rs      # scrypt（PBKDF2-HMAC-SHA256 → ROMix → PBKDF2）
+  src/kdf/blake2b.rs     # BLAKE2b（argon2 的哈希核）
+  src/kdf/argon2.rs      # Argon2 d / i / id 共用填充核
+  src/kdf/base64.rs      # bcrypt 字母表与 PHC 字母表两套 base64
+  src/kdf/tests.rs       # 三族慢哈希的参考向量（Python ground truth）
   src/rules/mod.rs       # 候选生成（字典 / 变异 / 掩码）+ 顺序分发
   src/rules/order.rs     # 四种顺序：word / class / rank / score
   src/rules/mask.rs      # 掩码槽位、空间上界、逐条枚举
@@ -66,6 +77,11 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 各件职责：
 
 1. **target/**：识别 `md5 / sha1 / sha256 / sha512 / ntlm`（按长度 + 自校验）→ `hash.rs` 的零依赖实现 → 用 NIST 测试向量自校验；识别失败给 `Unknown(unknown_algo)`，不猜。
+1.1 **kdf/**（M2）：慢哈希走 PHC 串，参数全部从清单读，不从命令行猜。
+   - 认 `$2a$ / $2b$ / $2y$`（bcrypt）、`$scrypt$ln=..,r=..,p=..$salt$tag`、`$argon2id|i|d$v=19$m=..,t=..,p=..$salt$tag`；
+   - 口径分开：`matches()` 只比字节（唯一判定入口）；`cost_units()` 与 `mem_bytes()` 只喂 ETA、闸门与内存预算，**不参与判定**；
+   - 参数缺失/越界/族与串不符一律 `Unknown`，理由分别是 `unsupported_kdf` / `bad_input` / `algo_hash_mismatch` / `unsupported_param` / `unsupported_version`；
+   - 单候选成本闸门 `--max-cost-ms`（0=不设）：超过就记 `Unknown(cost_over_cap)` 且 `tries=0`，不跑到一半再停。
 2. **rules/**：候选生成，全部确定、可枚举、可算总数（`mod.rs` 管规则与顺序，`mask.rs` 管掩码，`score.rs` 管打分模型）。
    - 字典：本地词表按行读，UTF-8，去重保序；
    - 变异：大小写三档、后缀数字 `0..9999`、年份 `1900..2099`、leet 替换（`a→@4 e→3 i→1 o→0 s→$5`）、反转与重复；
@@ -76,13 +92,15 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
      也可用 `--rules <path>` 外置：行式 `key = value`（`variants`、`digit_max`、`years`），
      不引第三方 TOML 解析器以保持零依赖；未知键 / 未知变体 / 重复变体 / 越界区间一律报错。
      展开型变体（`symbol` / `sep` / `pad4`）各自带固定 `width()`，候选总数仍可先算后跑。
-3. **main.rs**：预算三件——`--budget-tries`、`--time-limit-ms` 收敛为 `NotWithinBudget`（`budget_hit` 写清是哪个先耗光）；`--max-ram-mb` 在运行前按「清单 + 词表 + 规则文件 + 每线程 1 MiB」估峰值，超限退出 3——内存不足是运行级拒绝，不伪装成 `NotWithinBudget`。
+3. **main.rs**：预算三件——`--budget-tries`、`--time-limit-ms` 收敛为 `NotWithinBudget`（`budget_hit` 写清是哪个先耗光）；`--max-ram-mb` 在运行前按「清单 + 词表 + 规则文件 + 每线程 1 MiB + 每线程 KDF 峰值」估峰值，超限退出 3——内存不足是运行级拒绝，不伪装成 `NotWithinBudget`。KDF 峰值取清单里最大的一个方案的 `mem_bytes()`（argon2 的 `m` 就是兆级，不算进去会静默 OOM）。
+   慢哈希的成本用**每族实测标定**换算：进程启动时对该族跑两次最小实例、取较快值，得到 `ns/成本单位`（bcrypt 单位 `2^cost`、scrypt `N·r·p`、argon2 `m·t`），单候选估计 = 单位 × 系数。标定值写进台账 meta 的 `kdf_calib`，任何人可据此复算 ETA。
    并行用 `--jobs N` **按目标分片**（一个目标只由一个线程跑完，结果按输入顺序落台账）：按候选分片会让 `tries` 随调度漂移、破坏 J2；按目标分片时 1 线程与 N 线程的目标行逐字段一致，已实测。
 4. **metrics.rs**：`tries/s`、单目标耗时 p50/p90、命中按规则归因（哪条规则贡献了多少命中）。
 5. **台账**：`audit.jsonl`，schema `pwaudit/1`，一行一目标：
 
 ```json
-{"schema":"pwaudit/1","id":"u1","algo":"sha256","verdict":"cracked","found_sha256":"<sha256 of candidate>","length":8,"via":"rule:leet+digits","tries":123456,"elapsed_ms":42,"budget_hit":"tries"}
+{"schema":"pwaudit/1","id":"u1","algo":"sha256","kdf":null,"family":"sha256","verdict":"cracked","found_sha256":"<sha256 of candidate>","length":8,"via":"rule:leet+digits","tries":123456,"elapsed_ms":42,"est_ms":0,"budget_hit":"tries"}
+{"schema":"pwaudit/1","id":"u2","algo":"bcrypt","kdf":{"family":"bcrypt","cost":5},"family":"bcrypt","verdict":"cracked","found_sha256":"<sha256 of candidate>","length":7,"via":"dict","tries":3,"elapsed_ms":6,"est_ms":2.03,"budget_hit":null}
 ```
 
 **不落明文口令**：只落命中候选的 `sha256` 与长度，要复核就自己重算。输入清单、授权声明、规则表各记一个 `sha256`，台账首行写齐。
@@ -97,6 +115,9 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 | J4 | 吞吐 | release、单线程 `tries/s`；给绝对值 **和** 同机对照（有 hashcat 就并排跑，没有就标「不可比」） | 只报「快」不给基线即红 |
 | J5 | 隐私 | 台账无明文、无用户名/来源字段、无盘符路径 | 出现任一即红 |
 | J6 | 护栏 | 输入含 URL/host、缺 `--i-own-this`、声明与清单 `sha256` 不符、掩码非法或空间超 `--mask-max-space` | 任一放行即红 |
+| J8 | 慢哈希成本口径 | `--max-cost-ms` 前后各跑一次同清单；台账 `est_ms` 与 `elapsed_ms/tries` 对账；`cost_over_cap` 必须 `tries=0` | 估算与实测差一个数量级以上、或超闸门仍被跑、或闸门关掉时不得拒绝 |
+| J9 | 慢哈希可复算 | `scripts/pwaudit_replay.py --targets` 用另一套实现（pycryptodome bcrypt / hashlib.scrypt / argon2-cffi）重算标签；篡改明文必须判红 | 任一条"自己说自己对"、或缺库时静默通过 |
+| J10 | PHC 参数不猜 | 清单只给算法名不给 PHC 串（如 `bcrypt` + 十六进制）必须 `Unknown(unsupported_kdf)`；族与串不符必须 `algo_hash_mismatch` | 任一处按默认参数硬跑 |
 | J7 | 排序不增删候选 | 同规则集下 `word` / `class` / `rank` / `score` 的候选多重集合完全相同；台账命中结果（`id/verdict/found_sha256/length`）逐条一致 | 任一候选缺失或多出、或恢复结果不同即红 |
 
 J7 附注（`rank` 引入）：`via` 是归因标签，不是恢复结果。一个候选可同时属于两个规则族（`w1990` 既是四位数字、也是年份），块的先后变了，先命中的族就换了标签。实测 `classic` 168 条、`wide` 74 条由 `rule:digits` 改标 `rule:year`，`found_sha256` 全部不变；这类差异必须逐条可数、可解释，不允许出现无法归因的 `via` 漂移。
@@ -120,6 +141,16 @@ python -X utf8 scripts/pwaudit_replay.py out/audit.1k.jsonl --plain out/plain1k.
 
 # 4. 负结果对照：纯字典 vs 字典+规则
 python -X utf8 scripts/pwaudit_compare.py out/audit.dict.jsonl out/audit.1k.jsonl
+
+# 5. 慢哈希（M2）：清单里直接放 PHC 串，成本闸门与台账字段一起验
+cargo build --release -p pwaudit
+./target/release/pwaudit --targets out/slow.tsv --dict out/demo.dict --order class \
+  --budget-tries 1000 --max-cost-ms 5 \
+  --i-own-this "自建合成语料，用于本仓评测" --out out/audit.slow.jsonl
+python -X utf8 scripts/pwaudit_replay.py out/audit.slow.jsonl --plain out/slow.plain.jsonl --targets out/slow.tsv
+
+# 6. Blowfish 表 = π 的十六进制展开：脚本重算后逐字对账
+python -X utf8 scripts/pwaudit_pi_tables.py
 ```
 
 M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)。
@@ -128,7 +159,9 @@ M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)�
 
 - **未在真实口令集上评测**（也不该有）：合成语料的分布不代表任何真实人群，命中率只能读作「这套规则在这个语料上」。
 - **未实现 GPU 核**：M0 只有 CPU；与外部工具的对比只在 CPU 上成立。
-- **不覆盖慢哈希**：bcrypt / scrypt / argon2 一律 `Unknown`，成本模型与并行策略都未做。
+- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt(`$scrypt$` 的 PHC 形式) / argon2(d/i/id，v=19)。**不做**：crypt 格式 `$7$`、argon2 v=16、PBKDF2 家族、`$6$` 等 crypt(3) 变体——遇到就 `Unknown`，不猜参数。
+- **慢哈希没有候选级并行**：一个目标一个线程；`--jobs` 的多线程加速靠清单条数。bcrypt/argon2 本身可并行（lane 级、块级），但会改变 `tries` 与耗时口径，暂不做。
+- **成本是粗粒度单位**：`2^cost` / `N·r·p` / `m·t` 只是同族可比的"工作量"，跨族不可比（bcrypt 一个单位比 scrypt 一个单位便宜得多），所以只用同族标定系数换算 ETA，不做跨算法强度结论。
 - **模型排序的边界**：只允许在公开/合成语料上训练与评测，只对确定性规则已生成的候选做**排序**，不生成新候选、不接真实清单。已落地的 `score` 是**块权重 + 词频**的线性排序（`--score` / `--freq`），不是逐候选特征模型；`rank` 则不含任何参数。
 - **重排收益只在合成语料上量过**：13.32×（`class`）/ 23.4×（`rank`，对比 `word`）/ 3.92×（`score`，对比 `class`，多 seed 中位）都来自「12–184 个词 + 窄后缀」的构造，真实词表分布下会摊薄；`score` 的权重还是用同一生成器训练出来的，属于同分布留出，不是跨分布泛化。没有真实语料可量，也不该去找。
 - **`wide` 语料仍是合成的**：184 个通用词、12 种风格、`--skew` 只是粗频率模型；它能让「规则缺口」暴露得更准，但不构成分布拟合。
