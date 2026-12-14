@@ -3,6 +3,9 @@
 
 use super::*;
 
+mod serve;
+pub use serve::{serve_forever, Mode};
+
 /// 客户端（密钥环：签名带 `KEYID`，轮换期能验退役钥的帧）。
 ///
 /// 与 [`pull_merge_with`] 的区别只在线上格式：环签出来的帧多一行 `KEYID`，
@@ -42,25 +45,9 @@ pub fn serve_merge_ring(
     ring: Option<&keys::KeyRing>,
 ) -> io::Result<MergeOutcome> {
     let (mut stream, _) = listener.accept()?;
-    stream.set_read_timeout(Some(std::time::Duration::from_secs(30)))?;
-    stream.set_write_timeout(Some(std::time::Duration::from_secs(30)))?;
-    let frame = read_frame(&mut stream)?;
-    let remote = match ring {
-        Some(r) => r.verify_frame(&frame),
-        None => parse_frame(&frame),
-    }
-    .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    let mine = parse_log_file(local.path())?;
-    let w = local.clock().writer();
-    let out = merge_replicas(vec![(w, mine), (remote.writer, remote.stamped)]);
-    let reply = encode_frame(w, &out.canonical);
-    let reply = match ring {
-        Some(r) => r
-            .sign_frame(&reply)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?,
-        None => reply,
+    let mode = match ring {
+        Some(r) => Mode::Ring(r),
+        None => Mode::Open,
     };
-    write_frame(&mut stream, &reply)?;
-    local.adopt(out.canonical.clone())?;
-    Ok(out)
+    serve::handle_stream(&mut stream, local, mode)
 }

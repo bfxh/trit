@@ -197,7 +197,9 @@
     "old": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
     "new": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
     "pkg": "trit-immune",
-    "features": ["tls"],
+    "features": [
+      "tls"
+    ],
     "filter": "tls::tests::handshake_negotiates_hybrid_group"
   },
   {
@@ -206,7 +208,9 @@
     "old": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
     "new": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
     "pkg": "trit-immune",
-    "features": ["tls"],
+    "features": [
+      "tls"
+    ],
     "filter": "tls::tests::handshake_negotiates_hybrid_group"
   },
   {
@@ -280,5 +284,21 @@
     "new": "        let _ = key;",
     "pkg": "trit-immune",
     "filter": "sync::tests::rotation::retired_key_frames_still_verify_during_rotation"
+  },
+  {
+    "name": "immune: 环文件允许多行 primary（后一行静默覆盖前一行）",
+    "file": "crates/trit-immune/src/bin/trit/sync.rs",
+    "old": "                if primary.is_some() {",
+    "new": "                if false {",
+    "pkg": "trit-immune",
+    "filter": "ring_file_needs_exactly_one_primary"
+  },
+  {
+    "name": "immune: 密钥环模式下不验签，直接当明文解帧",
+    "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
+    "old": "            Mode::Ring(r) => r.verify_frame(frame),",
+    "new": "            Mode::Ring(_) => parse_frame(frame),",
+    "pkg": "trit-immune",
+    "filter": "mixed_signing_keys_converge_in_the_window"
   }
 ]
