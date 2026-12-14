@@ -9007,6 +9007,10 @@
       "lines": 56
     },
     {
+      "file": "crates/trit-wspace/src/edit/exact.rs",
+      "lines": 53
+    },
+    {
       "file": "crates/trit-wspace/src/edit/ops.rs",
       "lines": 250
     },
@@ -9445,6 +9449,10 @@
     {
       "file": "crates/trit-wspace/tests/delta.rs",
       "lines": 75
+    },
+    {
+      "file": "crates/trit-wspace/tests/diff_exact.rs",
+      "lines": 129
     },
     {
       "file": "crates/trit-wspace/tests/explain.rs",
