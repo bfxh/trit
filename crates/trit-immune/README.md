@@ -251,6 +251,11 @@ assert_eq!(m.deferred.len(), 0);
   `+1` 裁决"洗白"漏洞节点；重放旧帧无害（stamp 去重 + 全序 LWW，旧 Delta 不可能
   覆盖新裁决）。`*_with` 变体接受 PSK；合规部署建议将手写原语替换为经审计的
   `sha2`/`hmac` crate（签名接口一致，替换不动调用方）。
+- **传输加密（可选 `tls` feature）**：provider 走 `rustls-pq-rustcrypto`，TLS 1.3 首选
+  X25519MLKEM768（ML-KEM-768 与 X25519 的混合组，FIPS 203；IANA `0x11ec`），对端不支持
+  ML-KEM 时按 `kx_groups` 顺序回落到 X25519 / P-256 / P-384。用 `builder_with_provider`
+  而非 `install_default`：不改进程级默认 provider。诚实边界：证书签名仍是 ECDSA——
+  公共 CA 尚未签发 ML-DSA 证书，本模块只先把密钥交换面换掉；`tls::tests` 用真握手断言协商组。
 
 ## 本地服务器（联网）
 

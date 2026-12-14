@@ -4016,7 +4016,19 @@
     },
     {
       "file": "crates/trit-immune/src/tls.rs",
-      "lines": 89
+      "lines": 62
+    },
+    {
+      "file": "crates/trit-immune/src/tls/provider.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-immune/src/tls/tests.rs",
+      "lines": 65
+    },
+    {
+      "file": "crates/trit-immune/src/tls/verify.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-immune/src/transport.rs",

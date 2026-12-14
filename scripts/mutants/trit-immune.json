@@ -190,5 +190,23 @@
     "new": "    m.read().unwrap()",
     "pkg": "trit-immune",
     "filter": "poisoned_read_is_still_served"
+  },
+  {
+    "name": "immune: 服务端 TLS 降级到 1.2（混合组只存在于 1.3，降级即丢掉后量子密钥交换）",
+    "file": "crates/trit-immune/src/tls.rs",
+    "old": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
+    "new": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
+    "pkg": "trit-immune",
+    "features": ["tls"],
+    "filter": "tls::tests::handshake_negotiates_hybrid_group"
+  },
+  {
+    "name": "immune: 客户端 TLS 降级到 1.2（同一支握手的另一侧）",
+    "file": "crates/trit-immune/src/tls.rs",
+    "old": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
+    "new": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
+    "pkg": "trit-immune",
+    "features": ["tls"],
+    "filter": "tls::tests::handshake_negotiates_hybrid_group"
   }
 ]
