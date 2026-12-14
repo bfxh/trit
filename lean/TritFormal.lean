@@ -114,6 +114,7 @@ import TritFormal.WSPCanonicalBoundedStats
 import TritFormal.WSPCanonicalCostBoundedStats
 import TritFormal.WSPCanonicalTrace
 import TritFormal.WSPCanonicalTraceData
+import TritFormal.WSPCanonicalRuleTrace
 import TritFormal.WSPCanonicalWriteback
 import TritFormal.WSPCanonicalWritebackPath
 import TritFormal.WSPGaugeBubble

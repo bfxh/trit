@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""把 `trit-wspace` 的逐节点搜索 trace 镜像到 Lean，阻止两侧手工漂移。
+"""把 `trit-wspace` 的逐节点搜索 trace 与选中规则镜像到 Lean，阻止两侧手工漂移。
 
 用法：
 - `python3 scripts/wsp_trace_align.py`：核对
   `lean/TritFormal/WSPCanonicalTraceData.lean` 是否与当前 Rust canonical
-  搜索的实跑事件逐条一致；不一致退出 1。
+  搜索的实跑事件、选中规则、原网 / 规范网逐条一致；不一致退出 1。
 - `python3 scripts/wsp_trace_align.py --write`：重新生成该文件（改搜索后使用）。
 
 生成器是 `crates/trit-wspace/examples/lean_canonical_trace.rs`，输出格式固定；
 本脚本只负责调用、比对和写文件。Lean 侧 `traceTreeOk` 校验节点进出栈与
 `branch → visit` 相邻层，七个 `fixture_trace_folds_*` 定理用 `decide` 把事件
-列表经模型自己的 `addStatsLayer` 折成 `fixtureStats` 七个计数。Rust 改了
-事件语义而没人重生成，这里红；重生成后 Lean 不认新事件或计数，`lake build` 红。
-两边都不红才算对齐。
+列表经模型自己的 `addStatsLayer` 折成 `fixtureStats` 七个计数。规则部分把
+Rust `Canonicalization.rule` 压平成 `RuleTrace.RuleAtom`，`fixtureBase` /
+`fixtureFinal` 是同一小网的原网与规范网；`fixture_selected_rules_apply` 用
+`native_decide` 证 `applyRules (decodeRules fixtureSelectedRules) fixtureBase`
+逐层等于 `fixtureFinal`。Rust 改了事件 / 规则语义而没人重生成，这里红；
+重生成后 Lean 不认新事件或规则，`lake build` 红。两边都不红才算对齐。
 """
 
 from __future__ import annotations
@@ -78,7 +81,7 @@ def main() -> int:
         return 1
     actual = TARGET.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
     if actual == expected:
-        print(f"canonical trace 与 Rust 一致：{rel}")
+        print(f"canonical trace / 选中规则与 Rust 一致：{rel}")
         return 0
 
     diff = list(
@@ -92,7 +95,7 @@ def main() -> int:
     )
     sys.stderr.writelines(diff[:120])
     print(
-        "\ncanonical trace 漂移：Rust 侧逐节点事件与 Lean 模型不再逐条一致。"
+        "\ncanonical trace / 选中规则漂移：Rust 侧逐节点事件、规则或网与 Lean 模型不再逐条一致。"
         "若 Rust 侧是权威来源，运行 `python3 scripts/wsp_trace_align.py --write` 后重跑 `lake build`。",
         file=sys.stderr,
     )

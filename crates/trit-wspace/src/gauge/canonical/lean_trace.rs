@@ -1,18 +1,18 @@
-//! Lean fixture 生成器：把一次真实 canonical 搜索的逐节点事件渲染成
-//! `lean/TritFormal/WSPCanonicalTraceData.lean`。
+//! Lean fixture 生成器：把一次真实 canonical 搜索的逐节点事件、选中规则
+//! 和原网 / 规范网渲染成 `lean/TritFormal/WSPCanonicalTraceData.lean`。
 //!
 //! 只在 `lean-trace` feature 下编译；生产构建不包含这段代码。生成器本身
-//! 不参与搜索语义，所有数字都来自 `canonicalize_impl` 的实跑结果。
+//! 不参与搜索语义，所有数字、规则和网络都来自 `canonicalize_impl` 的实跑结果。
 
 use std::fmt::Write as _;
 
-use crate::error::Result;
-use crate::net::{Layer, Net};
-
-use super::trace::SearchTraceEvent;
 use super::{
     MAX_LAYER_CANDIDATES, MAX_SCAN_WORK, MAX_SEARCH_NODES, SearchStats, canonicalize_impl,
 };
+use crate::error::Result;
+use crate::net::{Layer, Net};
+mod lean_trace_render;
+use self::lean_trace_render::{flatten_rule, render_event, render_net};
 
 /// 一个固定的小网：零首层 3 行、第二层 3 行单位换位、输出 1 行。
 /// 它足够小，生成的 Lean 事件列表可由 `decide` 直接求值；同时零首层会
@@ -26,32 +26,12 @@ fn fixture_net() -> Result<Net> {
     ])
 }
 
-fn render_event(event: SearchTraceEvent, out: &mut String) {
-    match event {
-        SearchTraceEvent::Visit { layer } => writeln!(out, "  .visit {layer},").unwrap(),
-        SearchTraceEvent::PrefixPrune { layer } => {
-            writeln!(out, "  .prefixPrune {layer},").unwrap()
-        }
-        SearchTraceEvent::LayerPrune { layer } => writeln!(out, "  .layerPrune {layer},").unwrap(),
-        SearchTraceEvent::Leaf { layer, improved } => {
-            writeln!(out, "  .leaf {layer} {improved},").unwrap()
-        }
-        SearchTraceEvent::Expand { layer, all, kept } => {
-            writeln!(out, "  .expand {layer} {all} {kept},").unwrap()
-        }
-        SearchTraceEvent::Branch { layer, deduped } => {
-            writeln!(out, "  .branch {layer} {deduped},").unwrap()
-        }
-        SearchTraceEvent::Close { layer } => writeln!(out, "  .close {layer},").unwrap(),
-    }
-}
-
 /// 生成完整的 Lean 数据文件内容。
 pub fn lean_trace_fixture() -> Result<String> {
     let net = fixture_net()?;
     let mut stats = SearchStats::default();
     stats.trace.enable();
-    canonicalize_impl(
+    let canonical = canonicalize_impl(
         &net,
         &mut stats,
         MAX_LAYER_CANDIDATES,
@@ -60,7 +40,8 @@ pub fn lean_trace_fixture() -> Result<String> {
     )?;
 
     let mut out = String::new();
-    out.push_str("import TritFormal.WSPCanonicalTrace\n\n");
+    out.push_str("import TritFormal.WSPCanonicalTrace\n");
+    out.push_str("import TritFormal.WSPCanonicalRuleTrace\n\n");
     out.push_str(
         "namespace TritFormal\nnamespace WSP\nnamespace GaugeSearch\nnamespace TraceCheck\n\n",
     );
@@ -99,6 +80,25 @@ pub fn lean_trace_fixture() -> Result<String> {
         "theorem fixture_trace_tree_ok :\n  traceTreeOk fixtureTrace [] = true := by decide"
     )
     .unwrap();
+    out.push_str("\n\n/-- 原始小网；与 `fixture_net` 逐层同值。 -/\n");
+    render_net("fixtureBase", &net, &mut out);
+    out.push_str("/-- `canonicalize_impl` 返回的规范网。 -/\n");
+    render_net("fixtureFinal", &canonical.net, &mut out);
+    let mut atoms = Vec::new();
+    flatten_rule(&canonical.rule, &mut atoms)?;
+    out.push_str("/-- `canonicalize_impl` 选中规则的原子编码。 -/\n");
+    out.push_str("def fixtureSelectedRules : List RuleTrace.RuleAtom := [\n");
+    for atom in &atoms {
+        writeln!(out, "  {atom},").unwrap();
+    }
+    out.push_str("]\n\n");
+    out.push_str(
+        "theorem fixture_selected_rules_apply :\n\
+         \x20 RuleTrace.sameLayers\n\
+         \x20   (TritFormal.WSP.GaugeSearch.StateSearch.applyRules\n\
+         \x20     (RuleTrace.decodeRules fixtureSelectedRules) fixtureBase).layers\n\
+         \x20   fixtureFinal.layers = true := by native_decide\n",
+    );
     out.push_str("\nend TraceCheck\nend GaugeSearch\nend WSP\nend TritFormal\n");
     Ok(out)
 }
