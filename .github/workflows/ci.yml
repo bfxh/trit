@@ -428,6 +428,12 @@ jobs:
         run: python3 scripts/ai_vendor_scan.py --self-test
       - name: AI vendor scan (no vendor URLs / trailers / identities)
         run: python3 scripts/ai_vendor_scan.py
+      # 用户口径（2026-12-14）：库里有密码，经典非对称原语不许回流；TLS 只走
+      # X25519MLKEM768 混合组，归档签名只走 ML-DSA-65。
+      - name: Crypto primitives self-test (banned dep / use counterexamples)
+        run: python3 scripts/crypto_scan.py --self-test
+      - name: Crypto scan (PQC only, no classical asymmetric primitives)
+        run: python3 scripts/crypto_scan.py
 
   module-budget:
     name: module budget (god objects)
