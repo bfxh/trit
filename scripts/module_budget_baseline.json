@@ -9447,6 +9447,10 @@
       "lines": 105
     },
     {
+      "file": "crates/trit-wspace/tests/f32_scale_bits.rs",
+      "lines": 101
+    },
+    {
       "file": "crates/trit-wspace/tests/gauge_check_bounds.rs",
       "lines": 37
     },
