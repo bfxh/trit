@@ -4060,7 +4060,19 @@
     },
     {
       "file": "crates/trit-immune/src/tls.rs",
-      "lines": 89
+      "lines": 62
+    },
+    {
+      "file": "crates/trit-immune/src/tls/provider.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-immune/src/tls/tests.rs",
+      "lines": 65
+    },
+    {
+      "file": "crates/trit-immune/src/tls/verify.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-immune/src/transport.rs",
@@ -4800,7 +4812,7 @@
     },
     {
       "file": "crates/trit-ops/src/pool/deadlock.rs",
-      "lines": 134
+      "lines": 133
     },
     {
       "file": "crates/trit-ops/src/pool/deadlock/graph.rs",

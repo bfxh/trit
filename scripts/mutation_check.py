@@ -281,11 +281,16 @@ def argv_of(
     test_filter: str,
     runner: str,
     targets: list[str] | None = None,
+    features: list[str] | None = None,
 ) -> list[str]:
-    """跑法：脚本走自己的 --self-test，crate 走 cargo test；声明了 target 就只编它。"""
+    """跑法：脚本走自己的 --self-test，crate 走 cargo test；声明了 target 就只编它。
+
+    `features` 只对 cargo 有意义：feature 门后的代码（如 `tls`）默认构建不编译，
+    变异必须带上开关，否则改掉的是一段死代码，测试永远绿。
+    """
     if runner in ("python", "bash"):
-        if targets:
-            raise ValueError(f"{runner} 目标不支持 target/targets（它们不是 cargo target）")
+        if targets or features:
+            raise ValueError(f"{runner} 目标不支持 target/targets/features（它们不是 cargo 概念）")
         if runner == "python":
             # -X utf8 是硬要求：中文 Windows 默认 cp936，子进程打的 `FAIL <例名>` 会被
             # 按 utf-8 解成乱码 ⇒ 门还能判红，但点名的那条断言读不出人话。
@@ -300,6 +305,8 @@ def argv_of(
             flags.extend(["--test", name or ""])
         else:
             flags.extend(["--bin", name or ""])
+    if features:
+        flags.extend(["--features", ",".join(features)])
     return ["cargo", "test", "-q", "-p", pkg, *flags, test_filter, "--locked"]
 
 
@@ -447,9 +454,10 @@ def run_tests(
     timeout: float | None = None,
     targets: list[str] | None = None,
     lock_grace: float | None = None,
+    features: list[str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     return run_command(
-        argv_of(pkg, test_filter, runner, targets),
+        argv_of(pkg, test_filter, runner, targets, features),
         DEFAULT_TIMEOUT_SECS if timeout is None else timeout,
         lock_grace=lock_grace,
         detect_lock=(runner == "cargo"),
@@ -1191,6 +1199,7 @@ def _run(mutants: list[dict]) -> int:
         filt = mutant["filter"]
         runner = runner_of(mutant)
         targets = declared_targets(mutant)
+        features = mutant.get("features") or []
         key = (pkg, filt, runner, tuple(targets))
         if key not in baseline:
             problem = baseline_problem(key, pkg, filt, runner, targets)
@@ -1217,7 +1226,7 @@ def _run(mutants: list[dict]) -> int:
         # 声明了 hang_secs 的变异：拆掉终止守卫后测试永不返回，短超时即可判死循环
         hang = hang_secs_of(mutant)
         try:
-            result = run_tests(pkg, filt, runner, timeout=hang, targets=targets)
+            result = run_tests(pkg, filt, runner, timeout=hang, targets=targets, features=features)
         finally:
             # 恢复按字节，保证工作树回到原样（换行风格也不许被门顺手改掉）
             write_atomic(path, original_bytes)
@@ -1716,6 +1725,17 @@ def self_test() -> int:
             argv_of("real", "t", "cargo", targets=["lib", "test:wire"]),
             ["cargo", "test", "-q", "-p", "real", "--lib", "--test", "wire", "t", "--locked"],
         )
+        check(
+            "features 进 argv（feature 门后的变异必须带开关，否则改的是死代码）",
+            argv_of("real", "t", "cargo", features=["tls"]),
+            ["cargo", "test", "-q", "-p", "real", "--features", "tls", "t", "--locked"],
+        )
+        try:
+            argv_of("scripts/gate.py", "t", "python", features=["tls"])
+            script_features_raised = False
+        except ValueError:
+            script_features_raised = True
+        check("脚本 argv 不接受 features", script_features_raised, True)
         try:
             argv_of("scripts/gate.py", "t", "python", targets=["lib"])
             script_argv_raised = False
