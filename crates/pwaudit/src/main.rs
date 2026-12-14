@@ -141,6 +141,13 @@ fn main() {
     );
 
     // 打分排序的模型：权重 + 词频，只影响顺序、不增删候选。
+    // 候选级顺序只与词表/规则有关：整轮算一次，所有目标共用同一条序列。
+    let feature_seq = if opt.order == Order::Feature {
+        Some(Arc::new(pwaudit::rules::feature_order(&rules)))
+    } else {
+        None
+    };
+
     let (score_model, score_sha, freq_sha) = if opt.order == Order::Score {
         let sp = match &opt.score {
             Some(p) => p.clone(),
@@ -220,8 +227,7 @@ fn main() {
         })
         .collect();
 
-    // 内存预算：慢哈希自己也要占内存（argon2 的 m 就是兆级），必须算进峰值，
-    // 否则 m=1 GiB 的目标会在 --max-ram-mb 下静默通过、然后被 OOM 杀掉。
+    // 内存预算：慢哈希自己也占内存（argon2 的 m 是兆级），必须算进峰值，否则会被 OOM 杀掉。
     let max_kdf_bytes = items
         .iter()
         .filter_map(|t| t.scheme.as_ref().ok())
@@ -328,6 +334,7 @@ fn main() {
         let next = Arc::clone(&next);
         let collected = Arc::clone(&collected);
         let score_model = Arc::clone(&score_model);
+        let feature_seq = feature_seq.clone();
         let budget_tries = opt.budget_tries;
         let cost_cap_ms = opt.max_cost_ms;
         let handle = thread::Builder::new()
@@ -341,7 +348,7 @@ fn main() {
                     let started_one = Instant::now();
                     let model_ref = score_model.as_ref().as_ref();
                     #[rustfmt::skip]
-                    let outcome = audit_target(&items[i], &rules, model_ref, budget_tries, deadline, cost_cap_ms);
+                    let outcome = audit_target(&items[i], &rules, model_ref, feature_seq.as_ref().map(|v| v.as_slice()), budget_tries, deadline, cost_cap_ms);
                     let elapsed_ms = started_one.elapsed().as_millis() as u64;
                     lock_or_recover(&collected).push((i, outcome, elapsed_ms));
                 }
@@ -474,37 +481,33 @@ fn main() {
     println!("台账：{}", out_path.display());
 }
 
+fn give_up(reason: &'static str) -> Outcome {
+    Outcome {
+        verdict: Verdict::Unknown,
+        found: None,
+        via: None,
+        tries: 0,
+        budget_hit: None,
+        reason: Some(reason),
+    }
+}
+
 fn audit_target(
     target: &Target,
     rules: &Rules,
     model: Option<&ScoreModel>,
+    feature: Option<&[(String, &'static str)]>,
     budget_tries: u64,
     deadline: Option<Instant>,
     cost_cap_ms: u64,
 ) -> Outcome {
     let scheme = match &target.scheme {
         Ok(s) => s,
-        Err(reason) => {
-            return Outcome {
-                verdict: Verdict::Unknown,
-                found: None,
-                via: None,
-                tries: 0,
-                budget_hit: None,
-                reason: Some(reason),
-            };
-        }
+        Err(reason) => return give_up(reason),
     };
     // 闸门在跑之前判：慢哈希单候选就可能几秒，跑到一半再停没有意义。
     if cost_cap_ms > 0 && target.est_ms > cost_cap_ms as f64 {
-        return Outcome {
-            verdict: Verdict::Unknown,
-            found: None,
-            via: None,
-            tries: 0,
-            budget_hit: None,
-            reason: Some("cost_over_cap"),
-        };
+        return give_up("cost_over_cap");
     }
     // 慢哈希的一次判定本身就是毫秒级，按 4096 次才看表会把 --time-limit-ms 拖得很长。
     let deadline_stride: u64 = if scheme.is_slow() { 1 } else { 4096 };
@@ -534,13 +537,10 @@ fn audit_target(
         }
         true
     };
-    match model {
-        Some(m) => {
-            rules.for_each_scored(&mut visit, m);
-        }
-        None => {
-            rules.for_each(&mut visit);
-        }
+    match (model, feature) {
+        (Some(m), _) => drop(rules.for_each_scored(&mut visit, m)),
+        (None, Some(seq)) => seq.iter().take_while(|(c, k)| visit(c, k)).for_each(drop),
+        (None, None) => drop(rules.for_each(&mut visit)),
     }
 
     if let Some(p) = found {

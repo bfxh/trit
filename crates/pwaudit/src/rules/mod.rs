@@ -173,16 +173,9 @@ impl RuleSpec {
         self.variants.iter().map(|v| v.width()).sum::<u64>() + self.digit_max as u64 + year_n
     }
 
-    /// 外部规则文件解析：行式 `key = value`，`#` 起注释，空行忽略。
-    ///
-    /// ```text
-    /// # 只认这三个键；缺的键取默认（全变体 / 100 / 无年份）
-    /// variants  = dict, lower, upper, cap, rev, dup, leet
-    /// digit_max = 10000
-    /// years     = 1900-2099      # 或 years = off
-    /// ```
-    ///
-    /// 未知键、未知变体、重复变体、越界区间一律报错——不静默取默认。
+    /// 外部规则文件解析：行式 `key = value`，`#` 起注释，空行忽略；只认三个键
+    /// `variants` / `digit_max` / `years`（如 `years = 1900-2099` 或 `years = off`），
+    /// 缺的键取默认；未知键、未知变体、重复变体、越界区间一律报错，不静默取默认。
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut spec = RuleSpec {
             variants: Vec::new(),
@@ -694,6 +687,11 @@ use mask::mask_for_each;
 pub use mask::mask_space;
 pub use order::Order;
 pub use score::ScoreModel;
+
+/// 候选级排序的全量序列：只取决于词表与规则，整轮审计算一次、所有目标共用。
+pub fn feature_order(r: &Rules) -> Vec<(String, &'static str)> {
+    feature::order(r)
+}
 use score::{Block, blocks};
 
 #[cfg(test)]

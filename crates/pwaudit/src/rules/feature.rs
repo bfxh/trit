@@ -1,6 +1,4 @@
-//! 候选级特征打分：给每个候选一个整数分，只影响顺序，不改变候选集合。
-//!
-//! 这些特征都是「人怎么挑口令」的粗假设，没有训练与拟合参数，每条都能单独说清；分数只有相对次序有意义。
+//! 候选级特征打分：逐候选给整数分，只影响顺序、不改候选集合；特征是「人怎么挑口令」的粗假设，无训练参数。
 
 use super::Rules;
 
@@ -9,16 +7,14 @@ const TAIL_DIGITS: [&str; 12] = [
     "1", "123", "0", "12", "1234", "00", "7", "666", "888", "007", "321", "000",
 ];
 
-/// 候选级排序要先收齐全部候选再排，超过这个宽度就拒——静默退回别的顺序会让
-/// 台账里的 `order` 与真实顺序不符。
-const WIDTH_MAX: u64 = 2_000_000;
+const WIDTH_MAX: u64 = 8_000_000; // 超了直接拒；静默退回别的顺序会让台账 order 与真实顺序不符
 
 fn is_year_tail(s: &str) -> bool {
     (1950..=2029).contains(&s.parse::<u32>().unwrap_or(0))
 }
 
-/// 末尾连续数字（没有尾巴时返回空串）。
 fn tail_digits(s: &str) -> &str {
+    // 末尾连续数字；按字节倒着找，遇非数字字节截断
     let b = s.as_bytes();
     let mut i = b.len();
     while i > 0 && b[i - 1].is_ascii_digit() {
@@ -94,12 +90,9 @@ pub(crate) fn score(s: &str) -> i64 {
     sc
 }
 
-/// 先按 `rank` 铺一遍（保证候选集合、去重口径与其它顺序一致），把每个候选连同分数
-/// 收下来，按「分数降序、枚举位次升序」排好后逐条试。只重排、不增删。
-pub(crate) fn for_each<F>(r: &Rules, f: &mut F) -> u64
-where
-    F: FnMut(&str, &'static str) -> bool,
-{
+/// 先按 `rank` 铺一遍（保证候选集合与其它顺序一致），按「分数降序、枚举位次升序」排好。
+/// 序列只取决于词表与规则、与目标无关，整轮审计算一次就够。
+pub(crate) fn order(r: &Rules) -> Vec<(String, &'static str)> {
     let est = r.estimate();
     if est > WIDTH_MAX {
         eprintln!(
@@ -115,8 +108,15 @@ where
         true
     });
     cands.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    cands.into_iter().map(|(_, _, k, s)| (s, k)).collect()
+}
+
+pub(crate) fn for_each<F>(r: &Rules, f: &mut F) -> u64
+where
+    F: FnMut(&str, &'static str) -> bool,
+{
     let mut tries = 0u64;
-    for (_, _, kind, s) in cands {
+    for (s, kind) in order(r) {
         tries += 1;
         if !f(&s, kind) {
             return tries;
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn feature_order_only_reorders() {
-        // J7：候选级打分只改顺序，候选集合与 class 必须逐条相同。
+        // J7：只改顺序，候选集合与 class 必须逐条相同。
         let mut sets = Vec::new();
         for order in [Order::Class, Order::Feature] {
             let r = Rules {
@@ -197,7 +197,7 @@ mod tests {
             true
         });
         let pos = |n: &str| seen.iter().position(|s| s == n).unwrap();
-        // 这两对在 rank 顺序下是反的（120<123；1234 更靠前），只有加分真生效才翻得过来。
+        // 这两对在 rank 序下是反的：只有加分真生效才翻得过来。
         assert!(
             pos("tiger123") < pos("tiger120"),
             "常见尾巴要排在普通数字前"
