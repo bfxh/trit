@@ -77,6 +77,11 @@ jobs:
       - name: pool_deadlock_chain（跨池链无环放行）
         run: cargo miri test --locked --test pool_deadlock_chain
 
+      # 跨池成环：两个池互相等对方的 `run_lock`，判环必须在真阻塞前 panic；Miri 盯着
+      # 边表在 panic 展开下也不留悬垂引用（这几条此前只跑真机，没有 UB 语义检查）。
+      - name: pool::deadlock::tests（跨池成环判死）
+        run: cargo miri test --lib --locked pool::deadlock::tests
+
       - name: pool::rows（GLOBAL 池，不查线程泄漏）
         env:
           MIRIFLAGS: -Zmiri-ignore-leaks
