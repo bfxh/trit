@@ -189,7 +189,7 @@ pub fn parse_frame(text: &str) -> Result<LogFrame, String> {
 }
 
 /// 规范化帧文本：按行重建并保证尾随换行（签名与验证走同一路径）。
-fn normalize_frame(text: &str) -> String {
+pub(super) fn normalize_frame(text: &str) -> String {
     let mut s: String = text.lines().collect::<Vec<_>>().join("\n");
     s.push('\n');
     s
@@ -289,18 +289,18 @@ pub fn anti_entropy(a: &mut Journal, b: &mut Journal) -> io::Result<(MergeOutcom
     Ok((ma, mb))
 }
 
-mod translate;
-
+/// PSK 轮换：密钥环 + 带 key id 的签名帧。
+pub mod keys;
+#[cfg(test)]
+mod merge_prefix_tests;
+#[cfg(test)]
+mod merge_tests;
 /// TCP 传输（std）。
 ///
 /// 安全边界：只接受字面 `IP:端口`（[`SocketAddr`]），不做域名解析、不请求 URL——
 /// 把 SSRF / DNS 重绑定面从协议层排除；对端地址由运维显式配置。
 /// 帧格式：8 字节大端长度 + UTF-8 日志帧（上限 64 MiB）。
 pub mod tcp;
-
-#[cfg(test)]
-mod merge_prefix_tests;
-#[cfg(test)]
-mod merge_tests;
 #[cfg(test)]
 mod tests;
+mod translate;

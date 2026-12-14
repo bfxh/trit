@@ -248,5 +248,37 @@
     "new": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {",
     "pkg": "trit-immune",
     "filter": "sync::tests::frames::short_psk_is_refused_at_the_gate"
+  },
+  {
+    "name": "immune: 带 KEYID 的帧按老位置读 AUTH（轮换帧全废）",
+    "file": "crates/trit-immune/src/sync/keys.rs",
+    "old": "        let tag_index = if keyid.is_some() { 3 } else { 2 };",
+    "new": "        let tag_index = 2;",
+    "pkg": "trit-immune",
+    "filter": "sync::tests::rotation::signed_frame_carries_key_id_and_verifies"
+  },
+  {
+    "name": "immune: 未知 KEYID 降级成环内全试（id 点名失效）",
+    "file": "crates/trit-immune/src/sync/keys.rs",
+    "old": "                    None => return Err(format!(\"密钥 id 不在环上：{want}\")),",
+    "new": "                    None => self.keys().collect(),",
+    "pkg": "trit-immune",
+    "filter": "sync::tests::rotation::unknown_key_id_is_rejected"
+  },
+  {
+    "name": "immune: HMAC 体把 AUTH 行也算进去（任何签名都验不过）",
+    "file": "crates/trit-immune/src/sync/keys.rs",
+    "old": "            if i == tag_index {\n                continue;",
+    "new": "            if false {\n                continue;",
+    "pkg": "trit-immune",
+    "filter": "sync::tests::rotation::signed_frame_carries_key_id_and_verifies"
+  },
+  {
+    "name": "immune: 退役钥不真进环（轮换期旧帧全废）",
+    "file": "crates/trit-immune/src/sync/keys.rs",
+    "old": "        self.retired.push(key);",
+    "new": "        let _ = key;",
+    "pkg": "trit-immune",
+    "filter": "sync::tests::rotation::retired_key_frames_still_verify_during_rotation"
   }
 ]

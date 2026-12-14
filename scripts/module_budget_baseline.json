@@ -4039,6 +4039,10 @@
       "lines": 306
     },
     {
+      "file": "crates/trit-immune/src/sync/keys.rs",
+      "lines": 146
+    },
+    {
       "file": "crates/trit-immune/src/sync/merge_prefix_tests.rs",
       "lines": 59
     },
@@ -4057,6 +4061,10 @@
     {
       "file": "crates/trit-immune/src/sync/tests/frames.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tests/rotation.rs",
+      "lines": 85
     },
     {
       "file": "crates/trit-immune/src/sync/translate.rs",
