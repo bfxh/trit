@@ -136,7 +136,43 @@
     },
     {
       "file": "crates/pwaudit/src/cli.rs",
-      "lines": 142
+      "lines": 109
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/argon2.rs",
+      "lines": 297
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/base64.rs",
+      "lines": 59
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/bcrypt.rs",
+      "lines": 41
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/blake2b.rs",
+      "lines": 100
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/blowfish.rs",
+      "lines": 163
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/blowfish_tables.rs",
+      "lines": 194
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/mod.rs",
+      "lines": 399
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/scrypt.rs",
+      "lines": 153
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/tests.rs",
+      "lines": 175
     },
     {
       "file": "crates/pwaudit/src/lib.rs",
@@ -144,11 +180,15 @@
     },
     {
       "file": "crates/pwaudit/src/main.rs",
-      "lines": 605
+      "lines": 566
     },
     {
       "file": "crates/pwaudit/src/metrics.rs",
       "lines": 62
+    },
+    {
+      "file": "crates/pwaudit/src/opt.rs",
+      "lines": 47
     },
     {
       "file": "crates/pwaudit/src/rules/mask.rs",
@@ -173,6 +213,10 @@
     {
       "file": "crates/pwaudit/src/rules/tests_score.rs",
       "lines": 52
+    },
+    {
+      "file": "crates/pwaudit/src/targets.rs",
+      "lines": 91
     },
     {
       "file": "crates/pwaudit/src/verdict.rs",

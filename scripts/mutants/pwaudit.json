@@ -22,5 +22,37 @@
   "new": "                'l' => ('a'..='y').collect(),",
   "pkg": "pwaudit",
   "filter": "mask_space_math"
+ },
+ {
+  "name": "pwaudit: BLAKE2b 少跑一轮",
+  "file": "crates/pwaudit/src/kdf/blake2b.rs",
+  "old": "    for round in 0..12 {",
+  "new": "    for round in 0..11 {",
+  "pkg": "pwaudit",
+  "filter": "blake2b_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 的 BlaMka 系数改成 3",
+  "file": "crates/pwaudit/src/kdf/argon2.rs",
+  "old": "        .wrapping_add(2u64.wrapping_mul((a & 0xffff_ffff).wrapping_mul(b & 0xffff_ffff)))",
+  "new": "        .wrapping_add(3u64.wrapping_mul((a & 0xffff_ffff).wrapping_mul(b & 0xffff_ffff)))",
+  "pkg": "pwaudit",
+  "filter": "argon2_vectors"
+ },
+ {
+  "name": "pwaudit: scrypt 的 integerify 取错块尾",
+  "file": "crates/pwaudit/src/kdf/scrypt.rs",
+  "old": "    let off = (2 * r - 1) * 64;",
+  "new": "    let off = (2 * r - 2) * 64;",
+  "pkg": "pwaudit",
+  "filter": "scrypt_vectors"
+ },
+ {
+  "name": "pwaudit: bcrypt 轮数少一半",
+  "file": "crates/pwaudit/src/kdf/blowfish.rs",
+  "old": "    let rounds: u64 = 1u64 << cost;",
+  "new": "    let rounds: u64 = 1u64 << (cost - 1);",
+  "pkg": "pwaudit",
+  "filter": "bcrypt_vectors"
  }
 ]
