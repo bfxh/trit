@@ -813,6 +813,7 @@ decodeBE? cs =
 | WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback_rules_safe` ★ / `selected_writeback_rule_safe` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网；`selected_writeback_rules_safe` 进一步给出整条规则表的 `RulesSafeL` 与前向逐位不变；`selected_writeback_rule_safe` 把规则表折成 Rust `compose_rules` 同形的左嵌套 `Seq`，单条规则也 `Safe` 且前向不变 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”接到真实 `chooseFirstMinState?` 选中状态；通用 `compose_rules` 与 `foldSeqRules` 的等价已由 `WSPCanonicalComposeRules.composeRules_eq_foldSeqRules` 给出，具体小网的重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
 | WSPCanonicalComposeRules | `composeFrom_some` / `composeRules_cons_eq_foldl` / `composeRules_eq_foldSeqRules` ★ / `composeRules_apply` ★ / `composeRules_concat` / `composeRules_concat_of_ne_nil` / `composeRules_atomCount` / `decodeRules_atomCount` / `rulesSafeL_composeRules_safe` ★ / `composeRules_decodeRules` ★ | **Rust `compose_rules` 的通用模型**：`composeFrom` 用 `Option` 累加器把 Rust 的“空表 → `Nop`，否则 `remove(0)` 作种子 + 左折叠 `Seq`”写出来，`composeRules := composeFrom none`；`composeFrom_some` 证一旦有种子就是左折叠，`composeRules_cons_eq_foldl` 给出非空表的种子形式；`composeRules_eq_foldSeqRules` 证对**任意**规则表两写法结构相等，`composeRules_apply` 给出与逐条执行一致的语义；`composeRules_concat` / `composeRules_concat_of_ne_nil` 证表尾追加一个原子等于外层再套 `seq`（渲染器依赖的左嵌套）；`atomCount` / `composeRules_atomCount` / `composeRules_atomCount_of_atoms` 给出叶子数，`decodeRules_atomCount` 把它落到原子表（叶子数 = 原子数）；`rulesSafeL_composeRules_safe` 把整段 `RulesSafeL` 传到 `composeRules` 折出的单条规则，`composeRules_decodeRules` 是任意原子表上的实例 | 只建模折叠结构与空表分支；`fixture_composed_rule_matches_fold` 在逻辑上是 `composeRules_decodeRules` 的特例，但生成物文件本身仍是 `native_decide`，未改写；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务与 `GaugeRule::check` 的逐位等价仍未建模 |
 | WSPCanonicalWritebackChecked | `adjacentCols_step` ★ / `adjacentCols_of_stackShaped` ★ / `stackShaped_not_imp_adjacentCols` / `adjacentCols_start` ★ / `run_checked` ★ / `selected_writeback_rules_checked` ★ / `selected_writeback_rules_checked_safe` ★ | **相邻层列数对齐穿过整条 zipper 路径**：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`；`adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` / `adjacentColsFrom_replace` 只依赖 `rows` / `cols` 就能替换两层；`adjacentCols_split` 在任意拆分处取出 `L1.cols = l.rows`；`candidateLayer` / `candidateNextLayer` 行列数不变，因此 `adjacentCols_step` 让不变量穿过 `step`；`RowsPositive` + `cols_eq_of_shape` + `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳，每步用 `candidateRules_checkedL`，拼出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它接到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本 | 前提 `RowsPositive` 不能省：`stackShaped_not_imp_adjacentCols` 给两层反例（后层 `rows = 0` 时 `Shape` 约束不到 `L1.cols`）；它对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`（`rows == 0` 或 `cols == 0` 直接拒绝），因此是构造器不变量而非额外假设；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模 |
+| WSPNegateBias | `Coherent` / `negate` / `negateTritOnly` / `signOf_neg_int` / `negate_coherent` ★ / `negate_negate` ★ / `negateTritOnly_breaks` / `negateTritOnly_breaks_generic` / `negate_keeps` | **`NegateRow` 与 `bias_f32` 的同号约束**：`Row` 把一行写成三值权重 + 三值偏置 + scale + `biasF32 : Option Int`（只取符号与取反对合，不碰舍入）；`Coherent` 要求录了 `biasF32` 时三值偏置等于它的符号；`negate` 三者一起翻，`negate_coherent` 证它保同号，`negate_negate` 证对合（`Undo::NegateRow` 靠"再做一次"撤销）；`negateTritOnly` 复刻修复前的形状（只翻三值与偏置），具体行与任意非零幅度两版都证它必破 `Coherent` | `bias_f32` 用 `Int` 承载符号，不是位模式模型：本模块只关心同号与取反对合，`±0` 与舍入交给 `WSPF32Bits` 与 Rust 侧测试；Rust 锚点 `crates/trit-wspace/tests/negate_bias.rs` |
 | WSPF32Bits | `isFiniteb` / `isNaNb` / `isInfb` / `negative` / `checkScale` ★ / `isFiniteb_iff_not_nan_inf` ★ / `checkScale_iff` ★ / `allFinite_iff` ★ / `checkScale_minSubnormal` / `checkScale_maxFinite` / `checkScale_negZero` / `checkScale_posInf` / `checkScale_nan` | **`SetScale` / `bias_f32` 的 f32 判定按位模式建模**：`Bits := UInt32`，`expField` 取第 23–30 位、`mantField` 取低 23 位；`isFiniteb` 就是“指数域不是全 1”（对应 `f32::is_finite`），`isNaNb` / `isInfb` 按尾数是否为零细分；`checkScale` 是 `edit/ops.rs` 里 `!to.is_finite() 或 to <= 0.0` 取反后的位级判定，`checkScale_iff` 把它化成“有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；`allFinite` / `allFinite_iff` 对应 `Layer::with_bias_f32` 的逐项有限校验；`checkScale_*` 覆盖 `1.0` / `0.5` / 最小正 subnormal / 最大有限值与 `±0.0` / 负 subnormal / `±∞` / NaN | 只覆盖**分类层**（`check` 真正读的那几个比特），f32 算术、`setScale` 的数值大小关系、`resid` 跳连语义都不在此列；与 Rust 的对齐由同一张位模式表（本模块 `checkScale_*` 与 `crates/trit-wspace/tests/f32_scale_bits.rs`）以及“1024 条指数域样本 + 约 1.5k 条正负样本”的 Rust 抽样核对钉住，不是整段 IEEE 语义的形式化；`resid` 是 `Layer::resid: bool`，不在 f32 层 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 与 `selected_writeback_rules_safe` 接到 first-min 选中状态，具体小网的规则重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖，通用 `compose_rules` 与 `foldSeqRules` 的等价见 `WSPCanonicalComposeRules` |
@@ -843,7 +844,7 @@ decodeBE? cs =
 | WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
 | WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
-| WSPSkip | `zero_layer_skip_identity` | 零层残差跳连是恒等（`y = sign(act + x)`） | `skip` 语义 |
+| WSPSkip | `zero_layer_skip_identity` / `addSign_neg_self` / `skip_single_row_abstains` / `plain_negate_row_invariant` / `skip_negate_row_breaks` | 零层残差跳连是恒等（`y = sign(act + x)`）；2 层 1×1 最小反例：无跳连时整行取反是 gauge 的，开跳连后把输出从 `0` 变成 `-1` | `skip` 语义；Rust 锚点 `crates/trit-wspace/tests/residual_gauge.rs` |
 | WSPLogic | `atLeastTwoOnes_net_eq_dfa` / `atLeastTwoOnes_traces` | L-C/L-D 最小锚点（声明域 `allWords 3`，15 个串） | `cases.rs::at_least_two_ones` |
 | WSPLogic | `atLeastTwoOnes_hidden_not_injective` | 负结果：15 个串只有 8 类 hidden，L-D 是商映射 | `--trace` |
 | WSPLogicXor | `xor_net_eq_dfa` / `xor_net_eq_lang` / `xor_tailPre_eq_program` | 第二案例 2-bit parity 的 L-C/L-D，独立于 benchmark 编译网络 | `program_xor.rs` |
@@ -3148,6 +3149,54 @@ if !to.is_finite() || to <= 0.0 { return Err(Error::InvalidScale { .. }); }
 `resid` 跳连的数值语义都不在这里；Lean `GaugeRule.Safe` 对 `setScale` 仍要求
 `0 < value : Rat`，与位级 `checkScale` 是互补的两条边。`resid` 这一项顺带纠正：
 它是 `Layer::resid: bool`（`net.rs:30`），只有一位，不属于 f32 层。
+
+### 6.5.45 残差跳连下的 gauge 反例：`WSPSkip` 追加 + `residual_gauge.rs`（2026-12-15）
+
+`gauge::normalize_rules` 遇到残差层直接返回 `Error::Wire`，此前只有实现、没有说明
+这是必要的。§6.5.44 之后剩下的正是这个缺口：跳连会不会破坏换位/取反的 gauge 性。
+
+反例是 2 层 1×1：第 0 层权重 `-1`、第 1 层 `+1`，输入 `+1`。无跳连时
+`sign(-1·1) = -1 → sign(+1·(-1)) = -1`；把第 0 层整行取反、第 1 层整列取反后仍是
+`-1`，gauge 性成立（`plain_negate_row_invariant`）。打开跳连后：原网
+`sign(-1 + 1) = 0` 弃权 → 第二层收 `0` → 输出 `0`；取反后 `sign(+1 + 1) = +1` →
+第二层 `-1` → 输出 `-1`。两者不同（`skip_negate_row_breaks`）。
+
+- `addSign_neg_self`：`sign(a + (-a)) = 0`，反例左侧"正负相消即弃权"的一般形式；
+- `layer1` / `twoLayer`：最小网的构造器，`twoLayer skip w0 w1` 可开关跳连；
+- `skip_single_row_abstains`：`twoLayer true (-1) 1` 对输入 `1` 输出 `0`；
+- `plain_negate_row_left/_right/_invariant`：无跳连时的 gauge 性；
+- `skip_negate_row_left/_right/_breaks`：开跳连后同一变换把 `0` 变成 `-1`。
+
+Rust 同数值测试 `crates/trit-wspace/tests/residual_gauge.rs` 4 条：逐条复算上面三个
+数值，并断言 `normalize_rules` 对残差层报 `Error::Wire`。结论是**拒绝是必要的**，
+不是实现偷懒；`SetScale` 类规则在跳连下的行为仍未建模。
+
+### 6.5.46 `NegateRow` 与 `bias_f32` 的同号约束：`WSPNegateBias`（2026-12-15）
+
+`Layer` 有两套偏置：三值 `bias` 是行为判据，`bias_f32` 是"只影响读数与导出"的原始
+幅度（`net.rs:27`），二者必须同号。三处写偏置的地方只有一处漏了：
+
+- `set_bias`：改了三值偏置，旧幅度不再对应 → **清空**整层 `bias_f32`；
+- `swap_rows`：`bias_f32` 跟着换位；
+- `negate_row`：翻了三值与 `bias`，`bias_f32` **原样留下**（本模块要钉的缺口）。
+
+后果不是三值行为（转发只看 `bias`），而是导出的读数与行为判据符号相反，且
+`canonical` 键包含 `bias_f32` 位模式（`canonical.rs:589`），规范化前后的键会错位。
+
+模型只取符号与取反对合，所以 `biasF32 : Option Int` 就够，不需要位模式：`Coherent`
+要求 `biasF32 = some m → b = signOf m`；`signOf_neg_int` 给出 `signOf (-m) = (signOf m).neg`；
+`negate` 把权重、偏置、幅度一起翻，`negate_coherent` 证它保同号，`negate_negate` 证
+对合（`Undo::NegateRow` 靠"再做一次"撤销，所以对合是撤销精确性的前提）；
+`negateTritOnly` 复刻修复前的形状，`negateTritOnly_breaks`（偏置 `+1` / 幅度 `+3`）与
+`negateTritOnly_breaks_generic`（任意非零幅度）都证它必破 `Coherent`。
+
+Rust 侧修在 `Layer::negate_row`（`net.rs`）：`bias_f32[row]` 存在时一起取反。取反在
+f32 上是对合（`-(-x) = x`，`±0` 也给回原位模式），所以撤销仍逐位精确。测试
+`crates/trit-wspace/tests/negate_bias.rs` 6 条：取反后 `-3.0`、逐行同号、二次取反
+`to_bits` 相同、取反结果逐字段等于手工构造的负号网、`SetBias` 仍清空、`SwapRows`
+仍对齐。为守 module budget，`net.rs` 的三处 `///` 空行合并、新测试收在 112 行。
+
+边界：`bias_f32` 的位模式分类仍归 `WSPF32Bits`；这里只证"符号跟着翻"，不证舍入。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
