@@ -2,9 +2,9 @@
 trit-formal / WSPCanonicalRuleTrace.lean
 
 `canonicalize_with_rules` 选中规则表的数据编码。Rust 侧把
-`Canonicalization.rule` 的 `Seq` 树压平成原子 `RuleAtom`，生成
-`WSPCanonicalTraceData.lean` 的 `fixtureSelectedRules`；本文件只负责把原子
-解码回 `GaugeRule` 列表，再用 `applyRules` 在编码后的原网上重放。
+`Canonicalization.rule` 的 `Seq` 树压平成原子 `RuleAtom`，同时把原树渲染成
+`fixtureComposedRule`；本文件负责把原子解码回 `GaugeRule` 列表，并用
+`sameRule` 比较原树与 `foldSeqRules` 折叠原子表的结果，再在编码后的原网上重放。
 
 边界：这是**具体小网**的逐条对拍，不是对所有网的 refinement；通用结论仍由
 `WSPCanonicalWritebackPath.selected_writeback_rule_safe` 提供。
@@ -51,6 +51,16 @@ def sameLayer (a b : Layer) : Bool :=
 /-- 层表的逐层结构相等。 -/
 def sameLayers (a b : List Layer) : Bool :=
   a.length == b.length && (a.zipWith sameLayer b).all id
+
+/-- `GaugeRule` 的结构相等：递归比较 `Seq` 两翼，不依赖核心类型的 `DecidableEq`。 -/
+def sameRule : GaugeRule → GaugeRule → Bool
+  | .nop, .nop => true
+  | .swapAdjacent a, .swapAdjacent b => a == b
+  | .swapAdjacentRow a r, .swapAdjacentRow b s => a == b && r == s
+  | .negateRow a r, .negateRow b s => a == b && r == s
+  | .setScale a r v, .setScale b s w => a == b && r == s && v == w
+  | .seq f s, .seq f' s' => sameRule f f' && sameRule s s'
+  | _, _ => false
 
 end RuleTrace
 end GaugeSearch

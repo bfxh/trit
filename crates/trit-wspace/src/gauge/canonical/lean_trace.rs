@@ -12,7 +12,9 @@ use super::{
 use crate::error::Result;
 use crate::net::{Layer, Net};
 mod lean_trace_render;
-use self::lean_trace_render::{flatten_rule, render_event, render_net};
+mod lean_trace_rules;
+use self::lean_trace_render::{render_event, render_net};
+use self::lean_trace_rules::render_selected_rules;
 
 /// 一个固定的小网：零首层 3 行、第二层 3 行单位换位、输出 1 行。
 /// 它足够小，生成的 Lean 事件列表可由 `decide` 直接求值；同时零首层会
@@ -84,21 +86,7 @@ pub fn lean_trace_fixture() -> Result<String> {
     render_net("fixtureBase", &net, &mut out);
     out.push_str("/-- `canonicalize_impl` 返回的规范网。 -/\n");
     render_net("fixtureFinal", &canonical.net, &mut out);
-    let mut atoms = Vec::new();
-    flatten_rule(&canonical.rule, &mut atoms)?;
-    out.push_str("/-- `canonicalize_impl` 选中规则的原子编码。 -/\n");
-    out.push_str("def fixtureSelectedRules : List RuleTrace.RuleAtom := [\n");
-    for atom in &atoms {
-        writeln!(out, "  {atom},").unwrap();
-    }
-    out.push_str("]\n\n");
-    out.push_str(
-        "theorem fixture_selected_rules_apply :\n\
-         \x20 RuleTrace.sameLayers\n\
-         \x20   (TritFormal.WSP.GaugeSearch.StateSearch.applyRules\n\
-         \x20     (RuleTrace.decodeRules fixtureSelectedRules) fixtureBase).layers\n\
-         \x20   fixtureFinal.layers = true := by native_decide\n",
-    );
+    render_selected_rules(&canonical.rule, &mut out)?;
     out.push_str("\nend TraceCheck\nend GaugeSearch\nend WSP\nend TritFormal\n");
     Ok(out)
 }

@@ -8952,11 +8952,15 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",
-      "lines": 104
+      "lines": 92
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_render.rs",
-      "lines": 114
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_rules.rs",
+      "lines": 88
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/perm.rs",
