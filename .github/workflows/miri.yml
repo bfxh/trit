@@ -69,6 +69,11 @@ jobs:
       - name: pool_single_cycle（单线程池进等待图）
         run: cargo miri test --locked --test pool_single_cycle
 
+      # 安全网自己触发之后：自锁/成环 panic 的展开必须把 run_lock 与作业槽一起放干净，
+      # 否则「拦住挂死」换来的只是永久不可用。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo miri test --locked --test pool_reuse_after_detection
+
       # 并发内联：两个线程同时把同一个 n=1 池内联，节点带线程 key 才不会混成一个。
       - name: pool_inline_alias（并发内联同一池）
         run: cargo miri test --locked --test pool_inline_alias

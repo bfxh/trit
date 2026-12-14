@@ -4971,10 +4971,6 @@
       "lines": 84
     },
     {
-      "file": "crates/trit-ops/src/pool/spawn.rs",
-      "lines": 15
-    },
-    {
       "file": "crates/trit-ops/src/pool/tests.rs",
       "lines": 95
     },
@@ -5065,6 +5061,10 @@
     {
       "file": "crates/trit-ops/tests/pool_poison.rs",
       "lines": 26
+    },
+    {
+      "file": "crates/trit-ops/tests/pool_reuse_after_detection.rs",
+      "lines": 64
     },
     {
       "file": "crates/trit-ops/tests/pool_single_cycle.rs",

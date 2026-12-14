@@ -88,6 +88,11 @@ jobs:
       - name: pool_single_cycle（单线程池进等待图）
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
 
+      # 判环/自锁 panic 之后池仍可用：这条同时压到「作业槽里那个 Arc 有没有被放掉」，
+      # 漏放就是每次 run 都留一个作业对象，ASan 的泄漏检查会点名。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_reuse_after_detection
+
       # 连接处理路径：admit/guard 的计数与关闭顺序都在这里，panic 路径也要过一遍。
       - name: trit-immune server
         run: "cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-immune --lib --locked server::"
