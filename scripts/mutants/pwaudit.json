@@ -110,5 +110,37 @@
   "new": "    if let Some(rest) = s.strip_prefix(\"$7x$\") {",
   "pkg": "pwaudit",
   "filter": "crypt7_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 1.0 在后续 pass 上也 XOR",
+  "file": "crates/pwaudit/src/kdf/argon2.rs",
+  "old": "                    if pass == 0 || ver != VERSION {",
+  "new": "                    if pass == 0 {",
+  "pkg": "pwaudit",
+  "filter": "argon2_v10_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 的 H_0 版本字写死 1.3",
+  "file": "crates/pwaudit/src/kdf/argon2.rs",
+  "old": "    h0.extend_from_slice(&ver.to_le_bytes());",
+  "new": "    h0.extend_from_slice(&VERSION.to_le_bytes());",
+  "pkg": "pwaudit",
+  "filter": "argon2_v10_vectors"
+ },
+ {
+  "name": "pwaudit: argon2 的 v=16 当成 1.3 解",
+  "file": "crates/pwaudit/src/kdf/argon2_phc.rs",
+  "old": "        \"v=16\" => Ok(0x10),",
+  "new": "        \"v=16\" => Ok(0x13),",
+  "pkg": "pwaudit",
+  "filter": "parse_accepts_both_versions"
+ },
+ {
+  "name": "pwaudit: argon2 解析缺 p 也放过",
+  "file": "crates/pwaudit/src/kdf/argon2_phc.rs",
+  "old": "    let p = p.ok_or(\"bad_input\")?;",
+  "new": "    let p = p.unwrap_or(1);",
+  "pkg": "pwaudit",
+  "filter": "parse_accepts_both_versions"
  }
 ]

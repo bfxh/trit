@@ -1,6 +1,7 @@
 //! 慢哈希接入层：把清单里的一行（algo + hash）解析成一个可复算的 `Scheme`。
 //! 三件事分开：**判定**（`matches` 只比字节）、**成本**（只进 ETA 与闸门）、**可复算**（`params_json` 进台账）。
 mod argon2;
+mod argon2_phc;
 mod base64;
 mod bcrypt;
 mod blake2b;
@@ -39,6 +40,7 @@ pub enum Scheme {
         m_kib: u32,
         t: u32,
         p: u32,
+        version: u32,
         salt: Vec<u8>,
         tag: Vec<u8>,
     },
@@ -123,6 +125,7 @@ impl Scheme {
                 m_kib,
                 t,
                 p,
+                version,
                 salt,
                 tag,
             } => {
@@ -132,7 +135,7 @@ impl Scheme {
                     p: *p,
                     variant: *variant,
                 };
-                argon2::hash(cand.as_bytes(), salt, &prm, tag.len()) == *tag
+                argon2::hash(cand.as_bytes(), salt, &prm, tag.len(), *version) == *tag
             }
         }
     }
@@ -176,11 +179,19 @@ impl Scheme {
                 m_kib,
                 t,
                 p,
+                version,
                 ..
-            } => format!(
-                "{{\"family\":\"{}\",\"m_kib\":{m_kib},\"t\":{t},\"p\":{p}}}",
-                variant.name()
-            ),
+            } => {
+                let v = if *version == 0x13 {
+                    String::new()
+                } else {
+                    format!(",\"v\":{version}")
+                };
+                format!(
+                    "{{\"family\":\"{}\",\"m_kib\":{m_kib},\"t\":{t},\"p\":{p}{v}}}",
+                    variant.name()
+                )
+            }
         }
     }
 
@@ -213,7 +224,7 @@ fn parse_phc(s: &str) -> Result<Scheme, &'static str> {
         ("$argon2d$", Variant::D),
     ] {
         if let Some(rest) = s.strip_prefix(prefix) {
-            return parse_argon2(rest, variant);
+            return argon2_phc::parse(rest, variant);
         }
     }
     Err("unsupported_kdf")
@@ -255,51 +266,6 @@ fn parse_scrypt(rest: &str) -> Result<Scheme, &'static str> {
     Ok(Scheme::Scrypt {
         log_n,
         r,
-        p,
-        salt,
-        tag,
-    })
-}
-
-fn parse_argon2(rest: &str, variant: Variant) -> Result<Scheme, &'static str> {
-    let parts: Vec<&str> = rest.split('$').collect();
-    // 允许省略 v=：`m=..,t=..,p=..$salt$tag` 或 `v=19$m=..$salt$tag`
-    let (params, salt_s, tag_s) = match parts.len() {
-        3 => (parts[0], parts[1], parts[2]),
-        4 => {
-            if parts[0] != "v=19" {
-                return Err("unsupported_version");
-            }
-            (parts[1], parts[2], parts[3])
-        }
-        _ => return Err("bad_input"),
-    };
-    let (mut m, mut t, mut p) = (None, None, None);
-    for kv in params.split(',') {
-        let (k, v) = kv.split_once('=').ok_or("bad_input")?;
-        let n: u32 = v.parse().map_err(|_| "bad_input")?;
-        match k {
-            "m" => m = Some(n),
-            "t" => t = Some(n),
-            "p" => p = Some(n),
-            _ => return Err("unsupported_param"),
-        }
-    }
-    let m_kib = m.ok_or("bad_input")?;
-    let t = t.ok_or("bad_input")?;
-    let p = p.ok_or("bad_input")?;
-    if m_kib < 8 * p || t == 0 || p == 0 || p > 64 || m_kib > 8 * 1024 * 1024 {
-        return Err("bad_input");
-    }
-    let salt = base64::phc_decode(salt_s).ok_or("bad_input")?;
-    let tag = base64::phc_decode(tag_s).ok_or("bad_input")?;
-    if salt.is_empty() || tag.is_empty() || tag.len() > 1024 {
-        return Err("bad_input");
-    }
-    Ok(Scheme::Argon2 {
-        variant,
-        m_kib,
-        t,
         p,
         salt,
         tag,
