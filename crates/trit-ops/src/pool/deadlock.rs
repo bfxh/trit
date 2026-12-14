@@ -1,13 +1,8 @@
 //! 跨池嵌套成环的检测。
 //!
-//! 同池自锁由 [`super::nested`] 的线程标记拦；跨池 A→B→A 则互相握着对方的 `run_lock`：
-//! A 的 `run` 等作业返回，作业等 B 的 `run`，B 的作业又等 A 的 `run_lock`。
-//!
-//! 单线程的"持有链"看不见别的线程，所以这里维护一张进程级的等待图：每次
-//! **在作业里**发起 `run(Q)`，就加一条 `P → Q`（P 是当前作业所属的池），
-//! 加边后从 Q 出发找是否已有回到 P 的路径。边会标明两端是否有 `run_lock`：
-//! 含锁的环立刻 panic，绝不去拿锁；纯 n=1 的环是内联递归，允许它靠自身终止。
-//! 顶层 `run` 没有父节点，不加边，热路径不碰全局锁。
+//! 同池自锁由 [`super::nested`] 的线程标记拦；跨池 A→B→A 则互相握着对方的 `run_lock`：A 的 `run` 等作业返回，作业等 B 的 `run`，B 的作业又等 A 的 `run_lock`。
+//! 这里维护一张进程级的等待图：每次**在作业里**发起 `run(Q)` 就加一条 `P → Q`。
+//! 判环放在**真要阻塞**的那一刻（`run_lock` 试拿失败）才做：锁空着就没人等，不存在死锁；纯 n=1 的环允许自终止。
 
 mod graph;
 
@@ -22,10 +17,20 @@ pub(super) struct Link {
     child: usize,
 }
 
-/// 在派发 `child` 之前登记 `current_job_pool → child` 这条等待边。
-///
-/// 必须在拿 `run_lock` **之前**调用：成环时在这里就 panic，不能先去阻塞。
-/// 也要在 `n == 1` 内联分支之前调用：单线程池没有锁，但它的 `run` 仍是父池等待链上的一环。
+/// 真要去等 `child` 的 `run_lock` 时才查环；边本身先登记，别的线程靠它看见等待。
+pub(super) fn assert_acyclic(child: usize) {
+    let parent = super::nested::INSIDE.with(|c| c.get());
+    if parent.is_null() {
+        return;
+    }
+    let parent = parent as usize;
+    let graph = graph().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((path, true)) = graph.path(child, parent) {
+        panic!("{}", message(parent, path));
+    }
+}
+
+/// 在派发 `child` 前登记 `current_job_pool → child`：必须在拿 `run_lock` 之前，也要在 `n == 1` 内联分支之前。
 pub(super) fn enter(child: *const (), child_locked: bool) -> Link {
     let child = child as usize;
     let parent = super::nested::INSIDE.with(|c| c.get());
@@ -39,11 +44,6 @@ pub(super) fn enter(child: *const (), child_locked: bool) -> Link {
     let parent_locked = super::nested::locked();
     let mut graph = graph().lock().unwrap_or_else(|e| e.into_inner());
     graph.add(parent, child, parent_locked || child_locked);
-    if let Some((path, true)) = graph.path(child, parent) {
-        graph.remove(parent, child);
-        drop(graph);
-        panic!("{}", message(parent, path));
-    }
     Link {
         parent: Some(parent),
         child,
