@@ -2892,10 +2892,26 @@
   },
   {
     "name": "wspace: 幅度比较退回数值相等（±0 混同）",
-    "file": "crates/trit-wspace/src/edit/exact.rs",
+    "file": "crates/trit-wspace/src/edit/exact/mag.rs",
     "old": "a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())",
     "new": "a.iter().zip(b).all(|(x, y)| x == y)",
     "pkg": "trit-wspace",
     "filter": "diff_exact_rejects_zero_sign"
+  },
+  {
+    "name": "wspace: diff_exact 不看 resid",
+    "file": "crates/trit-wspace/src/edit/exact.rs",
+    "old": "if a.is_residual() != b.is_residual() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "diff_exact_rejects_residual_mismatch"
+  },
+  {
+    "name": "wspace: 目标幅度为空也拒绝（保守回退）",
+    "file": "crates/trit-wspace/src/edit/exact/mag.rs",
+    "old": "if !to.bias_f32().is_empty() {",
+    "new": "if true {",
+    "pkg": "trit-wspace",
+    "filter": "diff_exact_clears_magnitudes"
   }
 ]
