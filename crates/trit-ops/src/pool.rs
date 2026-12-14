@@ -10,6 +10,7 @@ mod job;
 mod lock;
 mod nested;
 mod rows;
+mod run_lock;
 mod shared;
 mod spawn;
 
@@ -30,8 +31,7 @@ pub use rows::par_rows_mut;
 
 /// 固定大小的自旋线程池。
 ///
-/// worker 只持有共享状态的 `Arc`，不持有池本身；最后一个 `Arc<Pool>` 落地时
-/// [`Drop`] 会停表并 join 每个 worker（否则线程/栈/句柄一起泄漏）。
+/// worker 只持有共享状态的 `Arc`，不持有池本身；最后一个 `Arc<Pool>` 落地时 [`Drop`] 会停表并 join 每个 worker，否则线程/栈/句柄一起泄漏。
 pub struct Pool {
     n: usize,
     shared: Arc<Shared>,
@@ -77,7 +77,7 @@ impl Pool {
             return;
         }
         let outcome = {
-            let _serialize = lock(&self.shared.run_lock);
+            let _serialize = run_lock::acquire(&self.shared, me);
             self.shared.panicked.store(false, Ordering::Release);
             // 上次持锁 panic 可能留下旧作业：先取出来，锁外再丢（Drop 是用户代码）。
             let mut finished = lock(&self.shared.job).take();
