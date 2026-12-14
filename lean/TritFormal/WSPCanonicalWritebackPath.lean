@@ -12,10 +12,16 @@ trit-formal / WSPCanonicalWritebackPath.lean
 - `ixPaths_valid`：索引路径的每一步都在当前层候选数内；
 - `exists_ix_of_mem_statePaths`：任意 zipper 状态路径都能提升成索引路径；
 - `selected_writeback`：first-min 选中的 zipper 状态存在一条 `GaugeRule`，
-  作用在 `normalizeNet L` 上得到选中网。
+  作用在 `normalizeNet L` 上得到选中网；
+- `selected_writeback_rules_safe`：同一条规则表整体 `Safe`，且执行后整网
+  前向输出逐位不变；
+- `selected_writeback_rule_safe`：同一规则表折成 Rust `compose_rules` 同形的
+  左嵌套 `Seq`，单条规则也 `Safe` 且前向不变。
 
-边界：本文件把“选中状态 → 规则表”接上，但规则表整体 `Safe` / 前向不变
-仍由后续增量证明。所有定理无 `Classical.choice`。
+边界：本文件把“选中状态 → 规则表 → 前向不变”接上；整条规则表与 Rust
+`canonicalize_with_rules` 的 `compose_rules` 逐条对拍仍未做。
+`selected_writeback*` 的 `normalizeNet` 端到端结论带 `Classical.choice`；
+`run_safe` / `run_forward_eq` 不带。
 -/
 
 import TritFormal.WSPCanonicalWriteback
@@ -260,6 +266,73 @@ theorem selected_writeback_rules (L : List Layer) (hL : 1 ≤ L.length)
       ⟨(run qx.1 (start L)).2.1 ++ (run qx.1 (start L)).2.2⟩ := by
     exact congrArg (fun ls => (⟨ls⟩ : Net)) hrule
   simpa [hstate] using hnet
+
+/-- **选中状态的规则表既安全又保持前向**：first-min 选中的状态存在完整
+`GaugeRule` 列表，作用在 `normalizeNet L` 上得到选中网，且整条规则表在起点
+层栈上逐条 `Safe`、执行后整网前向输出逐位不变。 -/
+theorem selected_writeback_rules_safe (L : List Layer) (hL : 1 ≤ L.length)
+    (hstack : StackShaped L) (x : List Trit) :
+    ∃ q : List (List Int) × ZState,
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) (start L)) = some q ∧
+      ∃ rules : List GaugeRule,
+        applyRules rules (normalizeNet L) = ⟨q.2.1 ++ q.2.2⟩ ∧
+        RulesSafeL rules ((start L).1 ++ (start L).2) x ∧
+        (applyRules rules (normalizeNet L)).forward x =
+          (normalizeNet L).forward x := by
+  obtain ⟨q, hsel, _hsearch⟩ := searchBest_normalizeNet_state_eq_selected L hL hstack
+  have hqmem : q ∈ stateLayerPathsFrom layerZipperStep layerZipperFinish
+      ((normalizeNet L).layers.length - 1) (start L) := by
+    simpa [start] using chooseFirstMinState?_mem hsel
+  have hqfull : q ∈ statePathsFrom layerZipperStep layerZipperFinish
+      ((normalizeNet L).layers.length - 1) (start L) :=
+    mem_statePaths_of_mem_stateLayerPaths hqmem
+  obtain ⟨qx, hqx, _hk, hs⟩ := exists_ix_of_mem_statePaths hqfull
+  have hvalid : PathValid qx.1 (start L) := ixPaths_valid hqx
+  have hstartStack : StackShaped ((start L).1 ++ (start L).2) := by
+    simpa [start] using normalizeNet_layers_stackShaped L hstack
+  have hstartShaped : StateShaped ((start L).1 ++ (start L).2) :=
+    stackShaped_stateShaped _ hstartStack
+  have hstate : (run qx.1 (start L)).2 = q.2 := by
+    rw [run_snd, ← mem_ixPaths_state hqx]
+    exact hs
+  have hrule : (applyRules (run qx.1 (start L)).1 (normalizeNet L)).layers =
+      (run qx.1 (start L)).2.1 ++ (run qx.1 (start L)).2.2 := by
+    simpa [start] using run_spec (normalizeNet L) qx.1 (start L) []
+      hvalid hstartShaped rfl
+  have hnet : applyRules (run qx.1 (start L)).1 (normalizeNet L) =
+      ⟨q.2.1 ++ q.2.2⟩ := by
+    have hnet' : applyRules (run qx.1 (start L)).1 (normalizeNet L) =
+        ⟨(run qx.1 (start L)).2.1 ++ (run qx.1 (start L)).2.2⟩ :=
+      congrArg (fun ls => (⟨ls⟩ : Net)) hrule
+    simpa [hstate] using hnet'
+  have hsafe : RulesSafeL (run qx.1 (start L)).1
+      ((start L).1 ++ (start L).2) x :=
+    run_safe qx.1 (start L) x hvalid hstartStack
+  have hfwd : (applyRules (run qx.1 (start L)).1 (normalizeNet L)).forward x =
+      (normalizeNet L).forward x := by
+    simpa [start] using run_forward_eq qx.1 (start L) x hvalid hstartStack
+  exact ⟨q, hsel, (run qx.1 (start L)).1, hnet, hsafe, hfwd⟩
+
+/-- **选中状态的单条规则既安全又保持前向**：把完整规则表折成 Rust
+`compose_rules` 同形的左嵌套 `Seq`，得到一条 `GaugeRule`，同时给出写回等式、
+`Safe` 与前向逐位不变。 -/
+theorem selected_writeback_rule_safe (L : List Layer) (hL : 1 ≤ L.length)
+    (hstack : StackShaped L) (x : List Trit) :
+    ∃ q : List (List Int) × ZState,
+      chooseFirstMinState? (stateLayerPathsFrom layerZipperStep layerZipperFinish
+        ((normalizeNet L).layers.length - 1) (start L)) = some q ∧
+      ∃ rule : GaugeRule,
+        rule.apply (normalizeNet L) = ⟨q.2.1 ++ q.2.2⟩ ∧
+        rule.Safe (normalizeNet L) x ∧
+        (rule.apply (normalizeNet L)).forward x =
+          (normalizeNet L).forward x := by
+  obtain ⟨q, hsel, rules, hnet, hsafe, hfwd⟩ :=
+    selected_writeback_rules_safe L hL hstack x
+  refine ⟨q, hsel, foldSeqRules rules, ?_, ?_, ?_⟩
+  · rw [foldSeqRules_apply]; exact hnet
+  · exact rulesSafeL_foldSeqRules_safe rules ((start L).1 ++ (start L).2) x hsafe
+  · rw [foldSeqRules_apply]; exact hfwd
 
 /-- 选中的整张网层表就是 `q.2.1 ++ q.2.2`。 -/
 theorem selected_writeback_layers (L : List Layer) (hL : 1 ≤ L.length)
