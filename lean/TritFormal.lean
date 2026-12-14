@@ -130,6 +130,7 @@ import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip
 import TritFormal.WSPSkipVectors
+import TritFormal.WSPNegateBias
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -265,6 +266,7 @@ TritFormal
 ├── TritFormal.WSPCanonicalWritebackChecked  `AdjacentCols` 穿过 zipper 的 step/run：选中规则表逐条 `SafeChecked`
 ├── TritFormal.WSPCanonicalComposeRules  Rust `compose_rules` 的通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套与叶子数
 ├── TritFormal.WSPF32Bits  `SetScale` / `bias_f32` 的 f32 判定按位模式建模：`isFiniteb`、`checkScale`、`allFinite`
+├── TritFormal.WSPNegateBias  `NegateRow` 与 `bias_f32` 的同号约束：取反保 `Coherent`、只翻三值即破约束
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）

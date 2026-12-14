@@ -54,7 +54,7 @@ pub enum Edit {
         /// 第二行。
         b: usize,
     },
-    /// 整行取反（权重与偏置一起）。
+    /// 整行取反（权重、偏置、`bias_f32` 一起）。
     NegateRow {
         /// 层号。
         layer: usize,
