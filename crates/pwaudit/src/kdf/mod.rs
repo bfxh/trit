@@ -9,6 +9,7 @@ mod bcrypt;
 mod blake2b;
 mod blowfish;
 mod blowfish_tables;
+mod calib;
 mod scrypt;
 
 #[cfg(test)]
@@ -17,6 +18,7 @@ mod tests;
 use pwaudit::target::Algo;
 
 pub use argon2::Variant;
+pub use calib::Calib;
 
 /// 一个目标对应的完整方案：快哈希只有算法，慢哈希还带盐与参数。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -191,97 +193,6 @@ impl Scheme {
     /// 单候选的估计耗时（毫秒）：成本单位 × 标定系数。
     pub fn est_ms(&self, ns_per_unit: f64) -> f64 {
         self.cost_units() as f64 * ns_per_unit / 1e6
-    }
-
-    /// 该族的最小合法实例，用来标定「一个成本单位等于多少纳秒」。
-    fn cheap_twin(&self) -> Option<Scheme> {
-        match self {
-            Scheme::Fast { .. } => None,
-            Scheme::Bcrypt { salt, .. } => Some(Scheme::Bcrypt {
-                cost: 4,
-                salt: *salt,
-                tag: String::new(),
-            }),
-            Scheme::Scrypt { salt, .. } => Some(Scheme::Scrypt {
-                log_n: 8,
-                r: 1,
-                p: 1,
-                salt: salt.clone(),
-                tag: Vec::new(),
-            }),
-            Scheme::Argon2 { variant, salt, .. } => Some(Scheme::Argon2 {
-                variant: *variant,
-                m_kib: 8,
-                t: 1,
-                p: 1,
-                salt: salt.clone(),
-                tag: Vec::new(),
-            }),
-        }
-    }
-
-    /// 实测：跑两次最小实例，取较快的那个，折算成 ns/成本单位。
-    pub fn calibrate_ns_per_unit(&self) -> f64 {
-        let twin = match self.cheap_twin() {
-            Some(t) => t,
-            None => return 0.0,
-        };
-        let mut best = f64::MAX;
-        for _ in 0..2 {
-            let started = std::time::Instant::now();
-            // 空参数只为了驱动一次完整计算；结果丢弃。
-            let _ = twin.matches("\u{0}calib");
-            let ns = started.elapsed().as_nanos() as f64;
-            best = best.min(ns);
-        }
-        best / twin.cost_units() as f64
-    }
-}
-
-/// 每个算法族的标定系数（ns / 成本单位）。同一族只量一次，进程内复用。
-#[derive(Clone, Copy, Default)]
-pub struct Calib {
-    bcrypt: f64,
-    scrypt: f64,
-    argon2: f64,
-}
-
-impl Calib {
-    pub fn for_schemes<'a>(schemes: impl Iterator<Item = &'a Scheme>) -> Calib {
-        let mut c = Calib::default();
-        for s in schemes {
-            let slot = match s {
-                Scheme::Bcrypt { .. } => &mut c.bcrypt,
-                Scheme::Scrypt { .. } => &mut c.scrypt,
-                Scheme::Argon2 { .. } => &mut c.argon2,
-                Scheme::Fast { .. } => continue,
-            };
-            if *slot == 0.0 {
-                *slot = s.calibrate_ns_per_unit();
-            }
-        }
-        c
-    }
-
-    pub fn ns_per_unit(&self, s: &Scheme) -> f64 {
-        match s {
-            Scheme::Bcrypt { .. } => self.bcrypt,
-            Scheme::Scrypt { .. } => self.scrypt,
-            Scheme::Argon2 { .. } => self.argon2,
-            Scheme::Fast { .. } => 0.0,
-        }
-    }
-
-    pub fn est_ms(&self, s: &Scheme) -> f64 {
-        s.est_ms(self.ns_per_unit(s))
-    }
-
-    /// 台账用：把标定系数写进去，别人才能复算 ETA。
-    pub fn as_json(self) -> String {
-        format!(
-            "{{\"bcrypt\":{:.6},\"scrypt\":{:.6},\"argon2\":{:.6}}}",
-            self.bcrypt, self.scrypt, self.argon2
-        )
     }
 }
 

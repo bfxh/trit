@@ -5810,12 +5810,13 @@
     "crates/pwaudit/src/kdf/argon2.rs::type::Variant": 0,
     "crates/pwaudit/src/kdf/blowfish.rs::impl::Blowfish": 0,
     "crates/pwaudit/src/kdf/blowfish.rs::type::Blowfish": 0,
-    "crates/pwaudit/src/kdf/mod.rs::impl::Calib": 4,
+    "crates/pwaudit/src/kdf/calib.rs::impl::Calib": 4,
     "crates/pwaudit/src/kdf/mod.rs::impl::Scheme": 9,
-    "crates/pwaudit/src/kdf/mod.rs::type::Calib": 0,
+    "crates/pwaudit/src/kdf/calib.rs::type::Calib": 0,
     "crates/pwaudit/src/kdf/mod.rs::type::Scheme": 0,
     "crates/pwaudit/src/opt.rs::impl::Opt": 0,
     "crates/pwaudit/src/opt.rs::type::Opt": 17,
-    "crates/pwaudit/src/targets.rs::type::Target": 4
+    "crates/pwaudit/src/targets.rs::type::Target": 4,
+    "crates/pwaudit/src/kdf/calib.rs::type::Argon2Tier": 3
   }
 }

@@ -160,11 +160,15 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/blowfish_tables.rs",
-      "lines": 194
+      "lines": 150
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/calib.rs",
+      "lines": 282
     },
     {
       "file": "crates/pwaudit/src/kdf/mod.rs",
-      "lines": 399
+      "lines": 310
     },
     {
       "file": "crates/pwaudit/src/kdf/scrypt.rs",
@@ -180,7 +184,7 @@
     },
     {
       "file": "crates/pwaudit/src/main.rs",
-      "lines": 566
+      "lines": 565
     },
     {
       "file": "crates/pwaudit/src/metrics.rs",
@@ -216,7 +220,7 @@
     },
     {
       "file": "crates/pwaudit/src/targets.rs",
-      "lines": 91
+      "lines": 90
     },
     {
       "file": "crates/pwaudit/src/verdict.rs",
