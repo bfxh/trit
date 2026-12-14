@@ -1,0 +1,232 @@
+import TritFormal.WSPCanonicalTrace
+
+namespace TritFormal
+namespace WSP
+namespace GaugeSearch
+namespace TraceCheck
+
+set_option maxRecDepth 8000
+
+/-- 由 `cargo run -p trit-wspace --features lean-trace --example lean_canonical_trace` 生成，勿手改。 -/
+def fixtureTrace : List Event := [
+  .visit 0,
+  .expand 0 48 48,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 true,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 true,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 true,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .layerPrune 1,
+  .branch 0 false,
+  .visit 1,
+  .expand 1 48 1,
+  .branch 1 false,
+  .visit 2,
+  .leaf 2 false,
+  .close 1,
+  .close 0,
+]
+
+def fixtureStats : PrunedSearch.SearchStats Unit :=
+  { PrunedSearch.mkStatsCounts none 59 528 38 10 470 0 with bounded := 38 }
+
+
+theorem fixture_trace_folds_nodes :
+  (foldTrace fixtureTrace).nodes = fixtureStats.nodes := by decide
+
+theorem fixture_trace_folds_scanned :
+  (foldTrace fixtureTrace).scanned = fixtureStats.scanned := by decide
+
+theorem fixture_trace_folds_pruned :
+  (foldTrace fixtureTrace).pruned = fixtureStats.pruned := by decide
+
+theorem fixture_trace_folds_leaves :
+  (foldTrace fixtureTrace).leaves = fixtureStats.leaves := by decide
+
+theorem fixture_trace_folds_filtered :
+  (foldTrace fixtureTrace).filtered = fixtureStats.filtered := by decide
+
+theorem fixture_trace_folds_deduped :
+  (foldTrace fixtureTrace).deduped = fixtureStats.deduped := by decide
+
+theorem fixture_trace_folds_bounded :
+  (foldTrace fixtureTrace).bounded = fixtureStats.bounded := by decide
+
+theorem fixture_trace_tree_ok :
+  traceTreeOk fixtureTrace [] = true := by decide
+
+end TraceCheck
+end GaugeSearch
+end WSP
+end TritFormal
