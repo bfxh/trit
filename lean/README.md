@@ -813,8 +813,9 @@ decodeBE? cs =
 | WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback_rules_safe` ★ / `selected_writeback_rule_safe` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网；`selected_writeback_rules_safe` 进一步给出整条规则表的 `RulesSafeL` 与前向逐位不变；`selected_writeback_rule_safe` 把规则表折成 Rust `compose_rules` 同形的左嵌套 `Seq`，单条规则也 `Safe` 且前向不变 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”接到真实 `chooseFirstMinState?` 选中状态；通用 `compose_rules` 与 `foldSeqRules` 的等价已由 `WSPCanonicalComposeRules.composeRules_eq_foldSeqRules` 给出，具体小网的重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
 | WSPCanonicalComposeRules | `composeFrom_some` / `composeRules_cons_eq_foldl` / `composeRules_eq_foldSeqRules` ★ / `composeRules_apply` ★ / `composeRules_concat` / `composeRules_concat_of_ne_nil` / `composeRules_atomCount` / `decodeRules_atomCount` / `rulesSafeL_composeRules_safe` ★ / `composeRules_decodeRules` ★ | **Rust `compose_rules` 的通用模型**：`composeFrom` 用 `Option` 累加器把 Rust 的“空表 → `Nop`，否则 `remove(0)` 作种子 + 左折叠 `Seq`”写出来，`composeRules := composeFrom none`；`composeFrom_some` 证一旦有种子就是左折叠，`composeRules_cons_eq_foldl` 给出非空表的种子形式；`composeRules_eq_foldSeqRules` 证对**任意**规则表两写法结构相等，`composeRules_apply` 给出与逐条执行一致的语义；`composeRules_concat` / `composeRules_concat_of_ne_nil` 证表尾追加一个原子等于外层再套 `seq`（渲染器依赖的左嵌套）；`atomCount` / `composeRules_atomCount` / `composeRules_atomCount_of_atoms` 给出叶子数，`decodeRules_atomCount` 把它落到原子表（叶子数 = 原子数）；`rulesSafeL_composeRules_safe` 把整段 `RulesSafeL` 传到 `composeRules` 折出的单条规则，`composeRules_decodeRules` 是任意原子表上的实例 | 只建模折叠结构与空表分支；`fixture_composed_rule_matches_fold` 在逻辑上是 `composeRules_decodeRules` 的特例，但生成物文件本身仍是 `native_decide`，未改写；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务与 `GaugeRule::check` 的逐位等价仍未建模 |
 | WSPCanonicalWritebackChecked | `adjacentCols_step` ★ / `adjacentCols_of_stackShaped` ★ / `stackShaped_not_imp_adjacentCols` / `adjacentCols_start` ★ / `run_checked` ★ / `selected_writeback_rules_checked` ★ / `selected_writeback_rules_checked_safe` ★ | **相邻层列数对齐穿过整条 zipper 路径**：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`；`adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` / `adjacentColsFrom_replace` 只依赖 `rows` / `cols` 就能替换两层；`adjacentCols_split` 在任意拆分处取出 `L1.cols = l.rows`；`candidateLayer` / `candidateNextLayer` 行列数不变，因此 `adjacentCols_step` 让不变量穿过 `step`；`RowsPositive` + `cols_eq_of_shape` + `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳，每步用 `candidateRules_checkedL`，拼出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它接到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本 | 前提 `RowsPositive` 不能省：`stackShaped_not_imp_adjacentCols` 给两层反例（后层 `rows = 0` 时 `Shape` 约束不到 `L1.cols`）；它对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`（`rows == 0` 或 `cols == 0` 直接拒绝），因此是构造器不变量而非额外假设；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模 |
+| WSPDiffExact | `stepF32_eq` / `stepF32_nil` / `runF32_nil` / `runF32_eq` ★ / `feasible` / `no_patch_reaches` ★ / `unreachable_of_sign_flip` / `setBias_clears` | **`Patch::diff` 的幅度盲区**：`Edit` 六构造子里只有 `setBias` 会碰 `bias_f32`，而且动作是清空整层（`net.rs::set_bias`）；`stepF32` 把其余五条抽象成不动，`stepF32_eq` 证单条编辑只可能"保留 / 清空"，`runF32_eq` 把结论推到任意编辑序列；`feasible` 是目标幅度"等于原值或为空"的判据，`no_patch_reaches` 证不可行时**任何补丁都到不了**——所以 `Patch::diff_exact` 的拒绝是精确的而不是保守；`unreachable_of_sign_flip`（`[3] → [-3]`）与 `setBias_clears` 是两个具体反例 | `bias_f32` 用 `List Int` 承载内容，只建模"保内容 / 清空"，不建模 f32 位模式（`±0` 与位级比较见 `WSPF32Bits`）；`swapRows` / `negateRow` 在 Rust 里确实会动幅度，但都是保内容的置换 / 取反，这里按投影抽象成不动，不影响"只有 `setBias` 清空"这条 |
 | WSPNegateBias | `Coherent` / `negate` / `negateTritOnly` / `signOf_neg_int` / `negate_coherent` ★ / `negate_negate` ★ / `negateTritOnly_breaks` / `negateTritOnly_breaks_generic` / `negate_keeps` | **`NegateRow` 与 `bias_f32` 的同号约束**：`Row` 把一行写成三值权重 + 三值偏置 + scale + `biasF32 : Option Int`（只取符号与取反对合，不碰舍入）；`Coherent` 要求录了 `biasF32` 时三值偏置等于它的符号；`negate` 三者一起翻，`negate_coherent` 证它保同号，`negate_negate` 证对合（`Undo::NegateRow` 靠"再做一次"撤销）；`negateTritOnly` 复刻修复前的形状（只翻三值与偏置），具体行与任意非零幅度两版都证它必破 `Coherent` | `bias_f32` 用 `Int` 承载符号，不是位模式模型：本模块只关心同号与取反对合，`±0` 与舍入交给 `WSPF32Bits` 与 Rust 侧测试；Rust 锚点 `crates/trit-wspace/tests/negate_bias.rs` |
-| WSPF32Bits | `isFiniteb` / `isNaNb` / `isInfb` / `negative` / `checkScale` ★ / `isFiniteb_iff_not_nan_inf` ★ / `checkScale_iff` ★ / `allFinite_iff` ★ / `checkScale_minSubnormal` / `checkScale_maxFinite` / `checkScale_negZero` / `checkScale_posInf` / `checkScale_nan` | **`SetScale` / `bias_f32` 的 f32 判定按位模式建模**：`Bits := UInt32`，`expField` 取第 23–30 位、`mantField` 取低 23 位；`isFiniteb` 就是“指数域不是全 1”（对应 `f32::is_finite`），`isNaNb` / `isInfb` 按尾数是否为零细分；`checkScale` 是 `edit/ops.rs` 里 `!to.is_finite() 或 to <= 0.0` 取反后的位级判定，`checkScale_iff` 把它化成“有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；`allFinite` / `allFinite_iff` 对应 `Layer::with_bias_f32` 的逐项有限校验；`checkScale_*` 覆盖 `1.0` / `0.5` / 最小正 subnormal / 最大有限值与 `±0.0` / 负 subnormal / `±∞` / NaN | 只覆盖**分类层**（`check` 真正读的那几个比特），f32 算术、`setScale` 的数值大小关系、`resid` 跳连语义都不在此列；与 Rust 的对齐由同一张位模式表（本模块 `checkScale_*` 与 `crates/trit-wspace/tests/f32_scale_bits.rs`）以及“1024 条指数域样本 + 约 1.5k 条正负样本”的 Rust 抽样核对钉住，不是整段 IEEE 语义的形式化；`resid` 是 `Layer::resid: bool`，不在 f32 层 |
+| WSPF32Bits | `isFiniteb` / `isNaNb` / `isInfb` / `negative` / `checkScale` ★ / `isFiniteb_iff_not_nan_inf` ★ / `checkScale_iff` ★ / `allFinite_iff` ★ / `writeBias` / `writeBias_eq_or_none` / `unreachable_of_ne` ★ / `posZero_ne_negZero_bits` | **`SetScale` / `bias_f32` 的 f32 判定按位模式建模**：`Bits := UInt32`，`expField` 取第 23–30 位、`mantField` 取低 23 位；`isFiniteb` 就是“指数域不是全 1”（对应 `f32::is_finite`），`isNaNb` / `isInfb` 按尾数是否为零细分；`checkScale` 是 `edit/ops.rs` 里 `!to.is_finite() 或 to <= 0.0` 取反后的位级判定，`checkScale_iff` 把它化成“有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；`allFinite` / `allFinite_iff` 对应 `Layer::with_bias_f32` 的逐项有限校验；末节 `writeBias` 把 `set_bias` 对幅度的作用写成“同位模式保留、否则清空”，`unreachable_of_ne` 给 `Patch::diff_exact` 的拒绝提供必要性，`isZero_posZero` / `isZero_negZero` / `posZero_ne_negZero_bits` 钉住 `±0` 数值同零而位模式不同 | 只覆盖**分类层**（`check` 真正读的那几个比特）与幅度的"保留 / 清空"两种结果，f32 算术、`setScale` 的数值大小关系、`resid` 跳连语义都不在此列；与 Rust 的对齐由同一张位模式表（本模块 `checkScale_*` 与 `crates/trit-wspace/tests/f32_scale_bits.rs`）以及“1024 条指数域样本 + 约 1.5k 条正负样本”的 Rust 抽样核对钉住，不是整段 IEEE 语义的形式化；幅度比较的 Rust 锚点是 `crates/trit-wspace/tests/bits_exact.rs` |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
 | WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 与 `selected_writeback_rules_safe` 接到 first-min 选中状态，具体小网的规则重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖，通用 `compose_rules` 与 `foldSeqRules` 的等价见 `WSPCanonicalComposeRules` |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；最终 `Net` 写回与整条路径 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上，具体小网的 `compose_rules` 重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖 |
@@ -3197,6 +3198,52 @@ f32 上是对合（`-(-x) = x`，`±0` 也给回原位模式），所以撤销�
 仍对齐。为守 module budget，`net.rs` 的三处 `///` 空行合并、新测试收在 112 行。
 
 边界：`bias_f32` 的位模式分类仍归 `WSPF32Bits`；这里只证"符号跟着翻"，不证舍入。
+
+### 6.5.47 `Patch::diff` 的幅度盲区：`WSPDiffExact`（2026-12-15）
+
+`Patch::diff`（`edit.rs:220`）逐点比 trits / bias / scale，**不看** `bias_f32` 与
+`resid`。于是有两种达不到目标的补丁：
+
+- 只差 `bias_f32` 的两个网，`diff` 返回空补丁；
+- 目标层带 `bias_f32` 又要改 bias 时，补丁里的 `SetBias` 会清空整层幅度。
+
+`Patch` 本体没有 `SetF32` 这类编辑：六种原子编辑里只有 `SetBias` 会碰幅度，动作
+是清空（`net.rs::set_bias`）。新模块 `WSPDiffExact` 把这条写成
+`stepF32 : List Int → Edit → List Int`（只有 `setBias` 归零，其余不动），
+`stepF32_eq` 证单条编辑只可能"保留 / 清空"，`runF32` 把它串成任意编辑序列，
+`runF32_eq` 给出"整串之后要么原值、要么空"；`feasible f t := t = f ∨ t = []`
+是不动点判据，`no_patch_reaches` 证不可行时任何补丁都到不了——这就是
+`diff_exact` 拒绝精确性的来源。`unreachable_of_sign_flip`（`[3] → [-3]`）与
+`setBias_clears` 是两个具体反例。
+
+Rust 侧新增 `Patch::diff_exact`（`edit/exact.rs`）：先用 `diff` 求逐点差集，再逐层
+加两道门——`resid` 不同直接拒绝（跳连开关不是编辑字段），`bias_f32` 不同直接拒绝
+（没有编辑写 f32 幅度）。`bias` 要变而目标带幅度时也拒绝，这是**保守**的一档：
+`SwapRows` / `NegateRow` 偶发能保住幅度，但逐点差集不去搜索这种解，注释里写明。
+`diff` 的行为一个字没动——`dare.rs` / `cli_task.rs` / `mcp_task.rs` 都依赖它返回
+"三值视图的最小差集"。测试 `crates/trit-wspace/tests/diff_exact.rs` 6 条：
+`diff` 对只差幅度的网给空补丁、`diff_exact` 拒绝这种网、带幅度层上改 trit 仍放行、
+要改 bias 而带幅度时拒绝、无幅度网照旧精确、残差标志不同时拒绝。
+
+### 6.5.48 幅度按位模式比：`WSPF32Bits` 末节 + `bits_exact.rs`（2026-12-15）
+
+`diff_exact` 的第一版用 `a.bias_f32() != b.bias_f32()` 比幅度，`f32: PartialEq`
+认为 `-0.0 == 0.0`，于是一个静默缺口：只差符号位的两个网被判"已到位"，而
+`canonical.rs:589` 的规范键存的是 `to_bits()`，两者其实是两个键。`NegateRow`
+能直接造出这种分叉——零行取反把 `+0.0` 翻成 `-0.0`，三值权重与 bias 全不动。
+
+- Rust：`edit/exact.rs` 加 `same_bits`（`to_bits()` 逐位比），拒绝理由改成"位模式不同"；
+- Lean：`WSPF32Bits` 末节把幅度写成 `Mag := Option Bits`，`writeBias m b` 在
+  `m = some b` 时保留、否则清空（正是 `Layer::set_bias` 的形状）；`writeBias_eq_or_none`
+  与 `unreachable_of_ne` 把"靶幅度既非原值也非空 ⇒ 不可达"钉住；
+  `isZero_posZero` / `isZero_negZero` 说两个零都判零，`posZero_ne_negZero_bits` 说位模式
+  不同，`negZero_mag_unreachable` 是具体对照；
+- 测试 `crates/trit-wspace/tests/bits_exact.rs` 5 条：`diff` 对 ±0 给空补丁（记录现状）、
+  `diff_exact` 拒绝 ±0 且理由指向 `bias_f32`、两边同号 `-0.0` 放行、`NegateRow` 造
+  `-0.0` 后拒绝且撤销回到 `+0.0`、无幅度网自反。
+
+边界：这一节只修"幅度比较的位精度"。f32 算术（round-to-nearest）、`setScale` 的数值
+大小关系、`bias_f32` 导出舍入仍未建模。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
