@@ -1,6 +1,4 @@
-//! 同步帧的 TCP 传输（从 src/sync.rs 拆出，控制单文件行数预算）：
-//! 8 字节大端长度 + UTF-8 帧（上限 64 MiB），单次 accept 的 pull/merge。
-
+//! 同步帧的 TCP 传输：8 字节大端长度 + UTF-8 帧（上限 64 MiB），单次 accept 的 pull/merge。
 use super::*;
 const MAX_FRAME: u64 = 64 * 1024 * 1024;
 
@@ -93,3 +91,5 @@ pub fn serve_merge_with(
     local.adopt(out.canonical.clone())?;
     Ok(out)
 }
+mod keyring;
+pub use keyring::{pull_merge_ring, serve_merge_ring};

@@ -23,6 +23,8 @@
     "crates/trit-fsguard/src/lib.rs\tstd::fs::write(&victim, b\"ORIGINAL\").unwrap();": 2,
     "crates/trit-fsguard/src/save.rs\tfs::write(path, body.as_ref()).map_err(|e| format!(\"{}: {e}\", path.display()))": 1,
     "crates/trit-fsguard/src/save.rs\tstd::fs::write(&victim, b\"ORIGINAL\").unwrap();": 2,
+    "crates/trit-immune/src/bin/trit/attest_pq.rs\tstd::fs::write(&path, &text)": 1,
+    "crates/trit-immune/src/bin/trit/attest_pq.rs\tstd::fs::write(path, format!(\"{vk_hex}\\n\"))": 1,
     "crates/trit-immune/src/bin/trit/tests.rs\tfs::write(": 1,
     "crates/trit-immune/src/journal.rs\tstd::fs::write(&tmp, head.as_bytes())?;": 1,
     "crates/trit-immune/src/journal.rs\tstd::fs::write(&tmp, snapshot::encode(&self.dag, &meta))?;": 1,
