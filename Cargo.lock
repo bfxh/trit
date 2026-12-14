@@ -3341,11 +3341,14 @@ dependencies = [
 name = "trit-immune"
 version = "0.1.0"
 dependencies = [
+ "hmac",
  "ml-dsa",
  "rcgen",
  "rustls",
  "rustls-pemfile",
  "rustls-pq-rustcrypto",
+ "sha2",
+ "subtle",
  "trit-core",
  "trit-fuzz",
  "trit-log",

@@ -33,6 +33,10 @@ rustls-pemfile = { version = "2", optional = true }
 rcgen = { version = "0.13", optional = true }
 # ML-DSA-65 归档签名（FIPS 204）：纯 Rust，不引入 C 工具链；签名走确定性路径，不取系统熵
 ml-dsa = { version = "0.1", features = ["alloc"] }
+# 帧认证原语：RustCrypto 实现，替换手写 SHA-256/HMAC；hmac 开 zeroize，MAC 状态 drop 时清零
+sha2 = "0.11"
+hmac = { version = "0.13", features = ["zeroize"] }
+subtle = "2"
 
 [dev-dependencies]
 trit-fuzz.workspace = true
