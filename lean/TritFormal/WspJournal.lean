@@ -33,7 +33,9 @@ trit-formal / WspJournal.lean
 覆盖边界：七种 `Edit` 变体的撤销记录已覆盖。f32 在 `SetScale` 里只是 32-bit 位模式
 （`WspCore.scaleBitsValid` 判定有限正数），不做 f32 算术；完整层批量日志另见
 `WF32Back` / `applyAllWFJ`：`SetBias` 记录旧 `biasF32`，`SwapRows` 走 `WF32Layer.swap`
-连 `biasF32` 一起换。`net.rs` 的 f32 读数/乘法仍留在 `.github/lean-pending.txt`。
+连 `biasF32` 一起换，`NegateRow` 走 `WspF32Negate` 的 `WF32Layer.negate` 翻符号位
+（旧模型把这一步当"不动"，见 `WSP-ISSUE-0017`）。`net.rs` 的 f32 读数/乘法仍留在
+`.github/lean-pending.txt`。
 -/
 
 import TritFormal.WspRow
