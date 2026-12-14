@@ -1,18 +1,14 @@
 //! 精确差集：`Patch::diff` 只覆盖三值视图，这里补上"要么到位、要么拒绝"的入口。
 //!
-//! `Patch::diff` 逐点比 trits / bias / scale，**不看** `bias_f32` 与 `resid`
-//! （`Layer` 的另两个字段）。于是存在两个静默缺口：
+//! `Patch::diff` 逐点比 trits / bias / scale，**不看** `bias_f32` 与 `resid`：只差幅度的两个网
+//! `diff` 出空补丁；目标层带幅度又需改 bias 时 `SetBias` 会清空它，同样到不了目标。
 //!
-//! 1. 只差 `bias_f32` 的两个网，`diff` 返回空补丁，施加后达不到目标；
-//! 2. 目标层带 `bias_f32`、又需要改 bias 时，补丁里的 `SetBias` 会把整层
-//!    `bias_f32` 清空（`net.rs::set_bias`），结果同样到不了目标。
+//! Lean 侧 `TritFormal.WSP.F32Bits` 与 `WSP.DiffExact` 证的是必要性：任何编辑都把 `bias_f32`
+//! 变成"原值"或"空"，所以目标幅度既不是原值也不空时不存在能到达的补丁。
 //!
-//! Lean 侧 `TritFormal.WSP.DiffExact` 证的是这两条的**必要性**：任何编辑序列都把
-//! `bias_f32` 变成"原值"或"空"，所以目标幅度既不是原值也不空时，不存在能到达的补丁。
-//! 因此这里拒绝不是偷懒：拒绝等价于"没有逐点补丁"，而不是"我们没去找"。
-//!
-//! 边界：`resid` 不是可编辑字段，差它一律拒绝；bias 差异遇上非空 `bias_f32` 是**保守**
-//! 拒绝（理论上 `SwapRows` / `NegateRow` 偶发能保住幅度，但逐点差集不去搜索这种解）。
+//! 幅度按**位模式**比：`-0.0` 与 `0.0` 数值相等，规范键（`canonical.rs` 存 `to_bits()`）却是两个键。
+//! `resid` 不是可编辑字段，差它一律拒绝；bias 差异遇上非空幅度是**保守**拒绝（`SwapRows` /
+//! `NegateRow` 偶发能保住幅度，但逐点差集不去搜索这种解）。
 
 use crate::error::{Error, Result};
 use crate::net::Net;
@@ -21,12 +17,8 @@ use super::Patch;
 
 impl Patch {
     /// 精确差集：施加后逐字段等于 `to`，做不到就报错（不返回"半对"的补丁）。
-    ///
-    /// 与 [`Patch::diff`] 的差别只在两处门：
-    /// - `bias_f32` 不同的层直接拒绝（没有编辑能写 f32 幅度，只有 `SetBias` 会清空它）；
-    /// - `resid` 不同的层直接拒绝（跳连开关不是编辑字段）。
-    ///
-    /// 两边 `bias_f32` 都为空时，`SetBias` 清空的也是空，不构成障碍。
+    /// 两道门：`bias_f32` 位模式不同直接拒绝（只有 `SetBias` 会清空幅度，没有编辑写它）；
+    /// `resid` 不同也拒绝（跳连开关不是编辑字段）。两边都空时 `SetBias` 清空的仍是空。
     pub fn diff_exact(from: &Net, to: &Net) -> Result<Self> {
         let patch = Self::diff(from, to)?;
         for (index, (a, b)) in from.layers().iter().zip(to.layers()).enumerate() {
@@ -35,9 +27,9 @@ impl Patch {
                     "diff_exact: 第 {index} 层 resid 不同，逐点编辑不表达跳连开关"
                 )));
             }
-            if a.bias_f32() != b.bias_f32() {
+            if !same_bits(a.bias_f32(), b.bias_f32()) {
                 return Err(Error::Wire(format!(
-                    "diff_exact: 第 {index} 层 bias_f32 不同，逐点编辑无法重建 f32 幅度"
+                    "diff_exact: 第 {index} 层 bias_f32 位模式不同，逐点编辑无法重建 f32 幅度"
                 )));
             }
             // 幅度非空又必须改 bias：`SetBias` 会清空整层幅度，写回后与目标不等。
@@ -50,4 +42,9 @@ impl Patch {
         }
         Ok(patch)
     }
+}
+
+/// 位模式比较：`==` 会让 `-0.0` 与 `0.0` 相等，规范键不认这种相等。
+fn same_bits(a: &[f32], b: &[f32]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
 }

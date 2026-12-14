@@ -31,6 +31,9 @@ f32 的算术（round-to-nearest、`resid` 跳连的数值语义）、`setScale`
 
 `resid` 不在这一层：它是 `Layer::resid: bool`（`net.rs:30`），只有一位，与 f32 无关。
 
+幅度（`bias_f32`）的写入模型在本文件末节：`writeBias` 只有"保留"与"清空"两种结果，
+所以 `diff_exact` 对不可达靶幅度的拒绝是精确的；比较按位模式，`+0.0` / `-0.0` 不相等。
+
 判定与 Rust 的对齐由两处钉子保证：
 
 1. 本文件里的 `checkScale_*` 具体位模式引理（`decide` 关闭），表与 Rust 侧测试
@@ -185,6 +188,47 @@ theorem allFinite_posInf_false :
 /-- 带 NaN 的表不通过。 -/
 theorem allFinite_nan_false :
     allFinite [0x7FC00000] = false := by decide
+
+/-! ### 幅度写入：位模式相等才保留
+
+`Patch::diff_exact` 用位模式（而不是 `==`）比 `bias_f32`：`+0.0` 与 `-0.0` 数值相等，
+`canonical.rs` 的规范键里却是两个键。下面的模型把"编辑只能保留或清空幅度"钉住，
+于是"靶幅度既非原值也非空"时拒绝是**精确**的，不是偷懒。
+-/
+
+/-- 幅度状态：`none` 表示这一层没有 f32 读数。 -/
+abbrev Mag := Option Bits
+
+/-- `Layer::set_bias` 对幅度的影响：同一位模式保持，否则整层清空。 -/
+def writeBias (m : Mag) (b : Bits) : Mag := if m = some b then m else none
+
+/-- 一条编辑之后幅度只有两种可能：还是原样，或者被清空。 -/
+theorem writeBias_eq_or_none (m : Mag) (b : Bits) :
+    writeBias m b = m ∨ writeBias m b = none := by
+  unfold writeBias
+  by_cases h : m = some b
+  · simp [h]
+  · simp [h]
+
+/-- 靶幅度既不是原值也不是空 ⇒ 没有任何编辑能到达它（`diff_exact` 拒绝的正是这种）。 -/
+theorem unreachable_of_ne (m t : Mag) (h₁ : t ≠ m) (h₂ : t ≠ none) (b : Bits) :
+    writeBias m b ≠ t := by
+  rcases writeBias_eq_or_none m b with h | h
+  · rw [h]; exact fun ht => h₁ ht.symm
+  · rw [h]; exact fun ht => h₂ ht.symm
+
+/-- `+0.0` 判为零。 -/
+theorem isZero_posZero : isZero 0x00000000 = true := by decide
+
+/-- `-0.0` 也判为零：`isZero` 分不开两个零。 -/
+theorem isZero_negZero : isZero 0x80000000 = true := by decide
+
+/-- 但位模式不同：数值相等不足以做差集门。 -/
+theorem posZero_ne_negZero_bits : (0x00000000 : Bits) ≠ 0x80000000 := by decide
+
+/-- 具体对照：原值 `+0.0`、靶 `-0.0` 不可达，所以必须拒绝而不是给空补丁。 -/
+theorem negZero_mag_unreachable :
+    writeBias (some 0x00000000) 0x00000000 ≠ some 0x80000000 := by decide
 
 end F32Bits
 end WSP
