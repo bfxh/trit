@@ -167,5 +167,22 @@
   "new": "    m.lock().unwrap()",
   "pkg": "trit-ops",
   "filter": "poisoned_run_lock_still_allows_run"
+ },
+ {
+  "name": "ops-pool: 少起一个 worker（线程数与 pending 对不上）",
+  "file": "crates/trit-ops/src/pool/workers.rs",
+  "old": "    for k in 1..n {",
+  "new": "    for k in 2..n {",
+  "pkg": "trit-ops",
+  "filter": "start_brings_up_one_worker_per_extra_thread"
+ },
+ {
+  "name": "ops-pool: 没领到作业也递减 pending（0 回绕成 usize::MAX ⇒ wait_pending 永久自旋）",
+  "file": "crates/trit-ops/src/pool/shared.rs",
+  "old": "            if let Some(f) = super::lock::lock(&shared.job).clone() {\n                let _inside = super::nested::enter(&*shared as *const Shared as *const (), true);\n                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f.call(k))).is_err() {\n                    shared.panicked.store(true, Ordering::Release);\n                }\n                shared.pending.fetch_sub(1, Ordering::Release);\n            }",
+  "new": "            let job = super::lock::lock(&shared.job).clone();\n            if let Some(f) = job {\n                let _inside = super::nested::enter(&*shared as *const Shared as *const (), true);\n                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f.call(k))).is_err() {\n                    shared.panicked.store(true, Ordering::Release);\n                }\n            }\n            shared.pending.fetch_sub(1, Ordering::Release);",
+  "pkg": "trit-ops",
+  "filter": "waking_without_a_job_does_not_underflow_pending",
+  "hang_secs": 60
  }
 ]

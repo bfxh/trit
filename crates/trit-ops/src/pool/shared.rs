@@ -54,16 +54,16 @@ impl Shared {
             }
             seen = e;
             spins = 0;
-            let job = super::lock::lock(&shared.job).clone();
-            if let Some(f) = job {
+            // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在 `run` 里永久
+            // 自旋、池永久少一个 worker——catch 住、记标志、照常递减。但只有领到作业才递减：
+            // `Drop` 的 bump epoch 唤醒时 job 已是 None，递减会把 pending 从 0 回绕成 usize::MAX。
+            if let Some(f) = super::lock::lock(&shared.job).clone() {
                 let _inside = super::nested::enter(&*shared as *const Shared as *const (), true);
-                // worker panic 不能杀死线程、也不能跳过 pending 递减：否则主线程在
-                // `run` 里永久自旋，且池永久少一个 worker。catch 住、记标志、照常递减。
                 if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f.call(k))).is_err() {
                     shared.panicked.store(true, Ordering::Release);
                 }
+                shared.pending.fetch_sub(1, Ordering::Release);
             }
-            shared.pending.fetch_sub(1, Ordering::Release);
         }
     }
 }
