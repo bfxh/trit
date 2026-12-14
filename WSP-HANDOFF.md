@@ -4,12 +4,12 @@
 
 ## 0. 一分钟交接
 
-- 代码基线：`e138c65e`（PR #1364，`#25` canonical trace → Lean 机械对拍）；前一代码基线 `259c5f75`（PR #1365，帧认证换 RustCrypto，非 WSP）；再前 `84446254`（PR #1360，`#24` canonical 搜索逐节点统计 trace）；再前 `1a7368f8`（PR #1351，`#23` `bounded` 逐节点预算计数 + zipper 实例 / `WSPCanonicalCostBoundedStats`）；再前 `7b33846c`（PR #1348，`#22` 两列表无预算计数）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 / #1346 / #1349 已合入；#1351 把 `bounded` 接到两列表逐节点预算 DFS 与 zipper 实例，#1360 接 Rust 逐节点 trace，#1364 把 trace 接进 Lean `WSPCanonicalTrace` 的机械对拍。后续 WSP 开发从最新 `main` 起分支。
-- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）、#1342（记录 #1341 合并，`860c31ed`）、#1343（`bounded` 单列表计数，`8e8958e5`）、#1346（记录 #1343 合并，`56e1244d`）、#1348（`bounded` 两列表无预算计数，`WSPCanonicalCostBoundedStats`，`7b33846c`）、#1351（`bounded` 逐节点预算计数 + zipper 实例，`1a7368f8`）、#1360（canonical 搜索逐节点统计 trace，`84446254`）、#1364（trace → Lean 机械对拍，`e138c65e`）、#1365（帧认证换 RustCrypto / PSK 下限，非 WSP）。
-- 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态。`GaugeRule` 序列与最终 `Net` 写回的完整 refinement 尚未接。
-- 子任务 `#13` / `#14`–`#25`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式、层下界早退精确性、`bounded` 单列表 / 两列表计数、`bounded` 逐节点预算计数与 zipper 实例、canonical 逐节点统计 trace、trace → Lean 机械对拍均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts` / `searchBestBoundedCostCountsLayer`（`WSP-ISSUE-0007` 已 mitigated）。
+- 代码基线：`e9cb3258`（PR #1370，`#27` 选中写回规则表整体 `Safe` + 单条 `Seq` 前向不变）；前一步 `9dd946ff`（PR #1369，`#26` 选中状态写回完整 `GaugeRule` 列表）；再前 `21546113`（PR #1368，docs，记录 `#25`）；`e138c65e`（PR #1364，`#25` canonical trace → Lean 机械对拍）；`259c5f75`（PR #1365，帧认证换 RustCrypto，非 WSP）；`84446254`（PR #1360，`#24` canonical 搜索逐节点统计 trace）；`1a7368f8`（PR #1351，`#23` `bounded` 逐节点预算计数 + zipper 实例 / `WSPCanonicalCostBoundedStats`）；`7b33846c`（PR #1348，`#22` 两列表无预算计数）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 / #1346 / #1349 / #1368 已合入；后续 WSP 开发从最新 `main` 起分支。
+- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）、#1342（记录 #1341 合并，`860c31ed`）、#1343（`bounded` 单列表计数，`8e8958e5`）、#1346（记录 #1343 合并，`56e1244d`）、#1348（`bounded` 两列表无预算计数，`WSPCanonicalCostBoundedStats`，`7b33846c`）、#1351（`bounded` 逐节点预算计数 + zipper 实例，`1a7368f8`）、#1360（canonical 搜索逐节点统计 trace，`84446254`）、#1364（trace → Lean 机械对拍，`e138c65e`）、#1365（帧认证换 RustCrypto / PSK 下限，非 WSP）、#1368（docs，记录 #25，`21546113`）、#1369（选中状态写回完整 `GaugeRule` 列表，`9dd946ff`）、#1370（整条规则表 / 单条 `Seq` 的 `Safe` 与前向不变，`e9cb3258`）。
+- 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态；`GaugeRule` 列表写回、整条 `RulesSafeL`、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变均已证（PR #1369 / #1370）。剩余边界：Lean 规则表与 Rust `canonicalize_with_rules` 的 `compose_rules` 逐条对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。
+- 子任务 `#13` / `#14`–`#27`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式、层下界早退精确性、`bounded` 单列表 / 两列表计数、`bounded` 逐节点预算计数与 zipper 实例、canonical 逐节点统计 trace、trace → Lean 机械对拍、选中规则表写回、整条 / 单条规则 `Safe` 与前向不变均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts` / `searchBestBoundedCostCountsLayer`（`WSP-ISSUE-0007` 已 mitigated）。
 - `bounded`：剪枝判定（`WSPCanonicalBoundedSearch`，`347688a8`）与单列表计数（`WSPCanonicalBoundedStats`，PR #1343，`8e8958e5`）已闭合，`bounded` 字段进 `SearchStats`、`bounded ≤ pruned` 已证；两列表无预算版（PR #1348）与逐节点预算版 / zipper 实例（PR #1351，`1a7368f8`）已接；Rust 侧逐节点 trace（PR #1360，`84446254`）把 Visit / 两类早退 / Leaf / Expand / Branch / Close 折叠回 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`；跨语言机械对拍由 `WSPCanonicalTrace` 接上（PR #1364，`e138c65e`），`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件。
-- 全量 `lake build`：Windows 298 jobs 通过（新增 `WSPCanonicalTrace` / `WSPCanonicalTraceData` 后 +4），`sorry` / `admit` 为 0；Linux 由 PR CI 复核。
+- 全量 `lake build`：Windows 302 jobs 通过（新增 `WSPCanonicalWriteback` / `WSPCanonicalWritebackPath` 后 +4），`sorry` / `admit` 为 0；Linux 由 PR CI 复核。
 - `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
 
 ## 1. WSP 是什么
@@ -228,7 +228,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 ### 5.4 完整端到端 refinement
 
-`#10` 还差：`normalize` 起点 + 规则序列 + 最终 `Net` 输出与 Rust `canonicalize` 的完整 refinement。当前已证的是“预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网”，计数版也落到同一选中状态；还没有把 `GaugeRule` 序列和最终写回 `Net` 接上。
+`#10` 的 Lean 侧已闭：预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网，计数版也落到同一状态；zipper 索引路径已提升成完整 `GaugeRule` 列表，整条 `RulesSafeL`、任意输入前向逐位不变、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变都已证（PR #1369 / #1370）。剩余是跨语言 refinement：Lean 规则表与 Rust `canonicalize_with_rules` 的 `compose_rules` 逐条对拍，以及 `Safe` 与 Rust `GaugeRule::check` 的逐位等价。
 
 ### 5.5 已证伪 / 不再作为目标
 
@@ -241,7 +241,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | 编号 | 状态 | 内容 |
 |---|---|---|
 | #1–#9 | completed | 补丁事务、编码、工程门禁、DFA 编译、冒泡、规则安全、bias/残差、端到端骨架 |
-| #10 | in_progress | 端到端 `canonicalize` refinement；预算 → `normalizeNet` 已接，`GaugeRule` 序列与 `Net` 写回未接 |
+| #10 | in_progress | 端到端 `canonicalize` refinement；预算 → `normalizeNet`、`GaugeRule` 列表写回、整条 `RulesSafeL`、单条 `Seq` 前向不变已接；剩 Rust `compose_rules` 逐条对拍与 `GaugeRule::check` 逐位等价 |
 | #11 | pending | 隐性推理最小实验（三位数加法） |
 | #12 | completed | 分支盘点与归档（30 + 4 个已合并分支，见分支地图） |
 | #13 | completed | 预算解释器与根契约；计数 / `bounded` 留在 §5 |
@@ -257,6 +257,8 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #23 | completed | `bounded` 接两列表逐节点预算 DFS：`searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer`，层下界早退只扣节点、不扣扫描，成功侧整记录统计与预算守恒已证；zipper 实例用 `ZipperInv` 不变量接到 `searchBestBoundedCostCountsLayer_zipper_some_stats` / `..._some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`；Rust 侧 `bounded_pruned_nodes_consume_node_budget` 对拍预算边界（PR #1351，合并 `1a7368f8`） |
 | #24 | completed | canonical 搜索逐节点统计 trace：`Visit` / `PrefixPrune` / `LayerPrune` / `Leaf` / `Expand` / `Branch` / `Close`，`p5::trace_events_fold_to_search_stats` 核对树形闭合与 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`；`signed_permutation_layer` 拆到 `canonical/perm.rs`，trace 状态在 `canonical/trace.rs`（PR #1360，合并 `84446254`） |
 | #25 | completed | Rust trace → Lean 机械对拍：`WSPCanonicalTrace` 的 `Event` / `foldTrace`（复用 `addStatsLayer`）/ `traceTreeOk`，生成器把一次真实小网搜索写成 `WSPCanonicalTraceData.lean`，7 条计数定理与树形定理 `by decide`；`scripts/wsp_trace_align.py` 与 `lean.yml` 常驻逐字比对（PR #1364，合并 `e138c65e`） |
+| #26 | completed | 选中状态写回完整 `GaugeRule` 列表：`WSPCanonicalWriteback` 的 `step` / `run` / `PathValid` / `run_spec` / `writeback_layers` / `writeback_net`，`WSPCanonicalWritebackPath` 的 `ixStep` / `ixPathsFrom` / `exists_ix_of_mem_statePaths` / `selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers`（PR #1369，合并 `9dd946ff`） |
+| #27 | completed | 写回规则表整体 `Safe` 且前向不变：`step_stackShaped` / `run_safe` / `run_forward_eq`，选中路径的 `selected_writeback_rules_safe` / `selected_writeback_rule_safe`；单条规则用 `foldSeqRules` 折成 Rust `compose_rules` 同形左嵌套 `Seq`（PR #1370，合并 `e9cb3258`） |
 
 ## 7. 工作方式与门禁
 
@@ -272,11 +274,11 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 ## 8. 新会话起手建议
 
-1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑；`WSP-ISSUE-0007` 已走旁路计数；`WSP-ISSUE-0003` 的数学核心、单列表 / 两列表计数、预算 zipper 与 Rust trace → Lean 机械对拍均已落地（PR #1341 / #1343 / #1348 / #1351 / #1360 / #1364）。
+1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑；`WSP-ISSUE-0007` 已走旁路计数；`WSP-ISSUE-0003` 的数学核心、单列表 / 两列表计数、预算 zipper、Rust trace → Lean 机械对拍、选中规则表写回与 `Safe` / 前向不变均已落地（PR #1341 / #1343 / #1348 / #1351 / #1360 / #1364 / #1369 / #1370）。
 2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`searchBestStatsCounts`、`searchBestCostCounts`、`fold_some_stats_aux`；`SearchStats` 现在带 `bounded`（默认 0），`addStats` / `addStatsCounts` 仍不加它。
-3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`，成功时整记录已证等于 `searchBestStatsCounts`（#19 已闭，计数上界也已提到根入口）。Rust 逐节点 trace 与 Lean 机械对拍已由 #24 / #25 闭合（`WSPCanonicalTrace` + `scripts/wsp_trace_align.py`）；下一步是决定是否把默认入口切到计数版，并继续 #10。
-4. `bounded` 两列表预算接入（#23）已闭：`WSPCanonicalCostBoundedStats` 的层下界分支、预算守恒与 zipper 实例都已接，Rust trace 到 Lean 的计数折叠也已机械对拍（#25）；`#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement 是剩余主线。
-5. `#10` 的 `GaugeRule` 序列 + 最终 `Net` 输出 refinement；`normalizeNet` 选中状态（含计数版）可作为终点锚点。
+3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`，成功时整记录已证等于 `searchBestStatsCounts`（#19 已闭，计数上界也已提到根入口）。Rust 逐节点 trace 与 Lean 机械对拍已由 #24 / #25 闭合（`WSPCanonicalTrace` + `scripts/wsp_trace_align.py`）；下一步是决定是否把默认入口切到计数版，并做 #10 的 Rust `compose_rules` 对拍。
+4. `bounded` 两列表预算接入（#23）已闭：`WSPCanonicalCostBoundedStats` 的层下界分支、预算守恒与 zipper 实例都已接，Rust trace 到 Lean 的计数折叠也已机械对拍（#25）。
+5. `#10` 的 Lean 侧已闭：选中网 → 完整规则表 → 整条 `RulesSafeL` / 单条 `Seq` 前向不变；下一步做 Rust `canonicalize_with_rules` 的 `compose_rules` 逐条对拍与 `GaugeRule::check` 逐位等价。
 6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 为准；合并前只需一次人工 review。
 
 ## 9. 分支整理
@@ -284,7 +286,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
 
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；`feat/wsp-formalization` 保留为历史分支。
-- 计数增量 #1315–#1348 均已 squash 合并；当前 `main` 为 `7b33846c`。
+- 计数增量 #1315–#1348 均已 squash 合并；#1369 / #1370 把选中写回与 `Safe` 接上，当前 `main` 为 `e9cb3258`。
 - PR #1198 已 squash 合入 `main`（`c5c52632`），远端分支已删；本地 `feat/direct-v0-deref` 仅作历史。
 - 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
 - `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。

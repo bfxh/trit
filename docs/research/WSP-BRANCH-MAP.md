@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：计数链增量（PR #1313–#1364，均已合并）
+## 当前克隆：计数链增量（PR #1313–#1370，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -113,6 +113,9 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-cost-bounded-budget` | #1351 | `1a7368f8` | `bounded` 逐节点预算计数、zipper 实例与 Rust 预算边界对拍；测试拆到 `p4.rs` |
 | `feat/wsp-canonical-trace` | #1360 | `84446254` | canonical 搜索逐节点统计 trace；`perm.rs` / `trace.rs` / `p5.rs` 拆分，事件折叠对拍 |
 | `feat/wsp-trace-lean-align` | #1364 | `e138c65e` | Rust trace → Lean 机械对拍；`WSPCanonicalTrace` + 生成数据 + `wsp_trace_align.py` |
+| `docs/wsp-trace-align-merge` | #1368 | `21546113` | 记录 #25 / #1364 合并，替换文档中的 `MERGEHASH` |
+| `feat/wsp-canonical-writeback` | #1369 | `9dd946ff` | 选中 zipper 状态写回完整 `GaugeRule` 列表：`WSPCanonicalWriteback` / `WSPCanonicalWritebackPath` |
+| `feat/wsp-writeback-safe` | #1370 | `e9cb3258` | 整条规则表 `Safe` + 前向不变；单条规则折成 Rust `compose_rules` 同形 `Seq` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
@@ -145,7 +148,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1364 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。计数线 #1313–#1370 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
 - `origin/feat/trit-wspace-m3`
