@@ -2864,10 +2864,10 @@
     "filter": "trace_events_fold_to_search_stats"
   },
   {
-    "name": "wspace: Lean 规则 fixture 名漂移",
+    "name": "wspace: Lean 选中规则渲染被丢弃",
     "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",
-    "old": "def fixtureSelectedRules : List RuleTrace.RuleAtom",
-    "new": "def fixtureSelectedRulesX : List RuleTrace.RuleAtom",
+    "old": "render_selected_rules(&canonical.rule, &mut out)?;",
+    "new": "render_selected_rules(&canonical.rule, &mut String::new())?;",
     "pkg": "trit-wspace",
     "features": ["lean-trace"],
     "filter": "lean_trace_fixture_contains_selected_rules"
@@ -2877,6 +2877,15 @@
     "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_render.rs",
     "old": "Trit::Neg => \".False\",",
     "new": "Trit::Neg => \".True\",",
+    "pkg": "trit-wspace",
+    "features": ["lean-trace"],
+    "filter": "lean_trace_fixture_contains_selected_rules"
+  },
+  {
+    "name": "wspace: Lean 组合规则名漂移",
+    "file": "crates/trit-wspace/src/gauge/canonical/lean_trace/lean_trace_rules.rs",
+    "old": "\"def fixtureComposedRule :",
+    "new": "\"def fixtureComposedRulX :",
     "pkg": "trit-wspace",
     "features": ["lean-trace"],
     "filter": "lean_trace_fixture_contains_selected_rules"

@@ -2,8 +2,6 @@
 
 use std::fmt::Write as _;
 
-use crate::error::{Error, Result};
-use crate::gauge::GaugeRule;
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
 
@@ -87,28 +85,4 @@ pub(super) fn render_net(name: &str, net: &Net, out: &mut String) {
         render_layer(layer, out);
     }
     out.push_str("  ]\n\n");
-}
-
-pub(super) fn flatten_rule(rule: &GaugeRule, out: &mut Vec<String>) -> Result<()> {
-    match rule {
-        GaugeRule::Nop => {}
-        GaugeRule::SwapAdjacent { layer } => out.push(format!(".swapAdjacent {layer}")),
-        GaugeRule::SwapAdjacentRow { layer, row } => {
-            out.push(format!(".swapAdjacentRow {layer} {row}"));
-        }
-        GaugeRule::NegateRow { layer, row } => out.push(format!(".negateRow {layer} {row}")),
-        GaugeRule::SetScale { layer, row, value } => {
-            if *value != 1.0 {
-                return Err(Error::Wire(format!(
-                    "fixture 规则含非 1 scale {value}（第 {layer} 层第 {row} 行），Lean 编码不支持"
-                )));
-            }
-            out.push(format!(".setScaleOne {layer} {row}"));
-        }
-        GaugeRule::Seq { first, second } => {
-            flatten_rule(first, out)?;
-            flatten_rule(second, out)?;
-        }
-    }
-    Ok(())
 }
