@@ -810,10 +810,11 @@ decodeBE? cs =
 | WSPCanonicalTrace | `fixture_trace_folds_nodes` / `fixture_trace_folds_scanned` / `fixture_trace_folds_pruned` / `fixture_trace_folds_leaves` / `fixture_trace_folds_filtered` / `fixture_trace_folds_deduped` / `fixture_trace_folds_bounded` / `fixture_trace_tree_ok` | **Rust 逐节点 trace 的 Lean 机械对拍**：`Event` 镜像 `SearchTraceEvent` 的七种构造；`foldTrace` 逐事件复用模型自己的 `addStatsLayer`，把 `visit` / 两条早退 / `leaf` / `expand` / `branch` / `close` 折成 `SearchStats Unit` 的七个计数；`traceTreeOk` 用 `(layer, expanded)` 栈校验节点进出、展开后才能分支、非去重分支后必须紧跟下一层 `visit`。数据文件由 Rust 生成器实跑 3×2 / 3×3 / 1×3 小网写出，7 条计数定理与树形定理均 `by decide`。`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件 | 这是**具体小网的一个 fixture**：它保证事件语言、七个计数的语义与树形约束两侧一致，不声称 Lean 用 Rust 网逐节点重算整棵搜索树；net 语义仍由 `WSPCanonicalCostZipper` 的抽象实例承担；选中规则重放见 `WSPCanonicalRuleTrace` |
 | WSPCanonicalRuleTrace | `sameRule` / `sameRule_eq_true` / `sameLayer_eq_true` / `sameLayers_eq_true` / `fixture_composed_rule_matches_fold` / `fixture_composed_rule_apply` | **Rust 选中规则的 Lean 重放**：`RuleAtom` 编码 `swapAdjacent` / `swapAdjacentRow` / `negateRow` / `setScaleOne` 四类原子，`decodeRules` 映射回 `GaugeRule` 列表；生成数据同时给出原网 `fixtureBase`、Rust `canonicalize_impl` 返回的规范网 `fixtureFinal` 与选中规则 `fixtureSelectedRules`；`fixture_composed_rule_matches_fold` 证 `fixtureComposedRule = foldSeqRules (decodeRules fixtureSelectedRules)`，`fixture_composed_rule_apply` 证 `(fixtureComposedRule.apply fixtureBase).layers = fixtureFinal.layers` | 这是**具体小网的跨语言规则重放**，不是对所有网的 `compose_rules` refinement；`setScaleOne` 覆盖 fixture 中 `normalize_rules` 产生的 `SetScale 1.0`，通用 `setScale` / f32 有限性未建模；通用结论仍由 `WSPCanonicalWritebackPath.selected_writeback_rule_safe` 提供 |
 | WSPCanonicalWriteback | `run_spec` ★ / `step_stackShaped` ★ / `run_safe` ★ / `run_forward_eq` ★ / `writeback_layers` ★ / `writeback_net` ★ | **索引路径 → 规则表 → 最终层表 + 前向不变**：`step` 把候选层追加进 `pre`、用 `candidateNextLayer` 改写下一层，`ruleAt` 追加对应的 `candidateRules`；`run` 按索引表累计规则；`PathValid` 约束每一步编号在候选数内；`run_spec` 在“当前层表 = `applyRules rules base`”的起点上证明执行后累计规则作用在 `base` 上恰好得到 `pre ++ cur`；`writeback_layers` / `writeback_net` 从 `normalizeNet L` 出发，任一条合法索引路径都存在规则表（或折成的单条 `GaugeRule`）写出路径终点的整张网；`run_safe` / `run_forward_eq` 证同一条路径的规则表整体 `Safe`、执行后整网前向逐位不变 | 只处理“给定合法索引路径”的写回与安全；选中状态的写回由 `WSPCanonicalWritebackPath` 承接；主定理公理面为 `[propext, Quot.sound]` |
-| WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback_rules_safe` ★ / `selected_writeback_rule_safe` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网；`selected_writeback_rules_safe` 进一步给出整条规则表的 `RulesSafeL` 与前向逐位不变；`selected_writeback_rule_safe` 把规则表折成 Rust `compose_rules` 同形的左嵌套 `Seq`，单条规则也 `Safe` 且前向不变 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”接到真实 `chooseFirstMinState?` 选中状态；通用 `compose_rules` 逐条对拍仍未证，具体小网的重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
-| WSPCanonicalWritebackChecked | `adjacentCols_step` ★ / `adjacentCols_of_stackShaped` ★ / `stackShaped_not_imp_adjacentCols` / `adjacentCols_start` ★ / `run_checked` ★ / `selected_writeback_rules_checked` ★ / `selected_writeback_rules_checked_safe` ★ | **相邻层列数对齐穿过整条 zipper 路径**：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`；`adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` / `adjacentColsFrom_replace` 只依赖 `rows` / `cols` 就能替换两层；`adjacentCols_split` 在任意拆分处取出 `L1.cols = l.rows`；`candidateLayer` / `candidateNextLayer` 行列数不变，因此 `adjacentCols_step` 让不变量穿过 `step`；`RowsPositive` + `cols_eq_of_shape` + `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳，每步用 `candidateRules_checkedL`，拼出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它接到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本 | 前提 `RowsPositive` 不能省：`stackShaped_not_imp_adjacentCols` 给两层反例（后层 `rows = 0` 时 `Shape` 约束不到 `L1.cols`）；它对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`（`rows == 0 || cols == 0` 直接拒绝），因此是构造器不变量而非额外假设；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模 |
+| WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback_rules_safe` ★ / `selected_writeback_rule_safe` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网；`selected_writeback_rules_safe` 进一步给出整条规则表的 `RulesSafeL` 与前向逐位不变；`selected_writeback_rule_safe` 把规则表折成 Rust `compose_rules` 同形的左嵌套 `Seq`，单条规则也 `Safe` 且前向不变 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”接到真实 `chooseFirstMinState?` 选中状态；通用 `compose_rules` 与 `foldSeqRules` 的等价已由 `WSPCanonicalComposeRules.composeRules_eq_foldSeqRules` 给出，具体小网的重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
+| WSPCanonicalComposeRules | `composeFrom_some` / `composeRules_cons_eq_foldl` / `composeRules_eq_foldSeqRules` ★ / `composeRules_apply` ★ / `composeRules_concat` / `composeRules_concat_of_ne_nil` / `composeRules_atomCount` / `decodeRules_atomCount` / `rulesSafeL_composeRules_safe` ★ / `composeRules_decodeRules` ★ | **Rust `compose_rules` 的通用模型**：`composeFrom` 用 `Option` 累加器把 Rust 的“空表 → `Nop`，否则 `remove(0)` 作种子 + 左折叠 `Seq`”写出来，`composeRules := composeFrom none`；`composeFrom_some` 证一旦有种子就是左折叠，`composeRules_cons_eq_foldl` 给出非空表的种子形式；`composeRules_eq_foldSeqRules` 证对**任意**规则表两写法结构相等，`composeRules_apply` 给出与逐条执行一致的语义；`composeRules_concat` / `composeRules_concat_of_ne_nil` 证表尾追加一个原子等于外层再套 `seq`（渲染器依赖的左嵌套）；`atomCount` / `composeRules_atomCount` / `composeRules_atomCount_of_atoms` 给出叶子数，`decodeRules_atomCount` 把它落到原子表（叶子数 = 原子数）；`rulesSafeL_composeRules_safe` 把整段 `RulesSafeL` 传到 `composeRules` 折出的单条规则，`composeRules_decodeRules` 是任意原子表上的实例 | 只建模折叠结构与空表分支；`fixture_composed_rule_matches_fold` 在逻辑上是 `composeRules_decodeRules` 的特例，但生成物文件本身仍是 `native_decide`，未改写；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务与 `GaugeRule::check` 的逐位等价仍未建模 |
+| WSPCanonicalWritebackChecked | `adjacentCols_step` ★ / `adjacentCols_of_stackShaped` ★ / `stackShaped_not_imp_adjacentCols` / `adjacentCols_start` ★ / `run_checked` ★ / `selected_writeback_rules_checked` ★ / `selected_writeback_rules_checked_safe` ★ | **相邻层列数对齐穿过整条 zipper 路径**：`AdjacentColsFrom` / `AdjacentCols` 逐层要求 `l.cols = prev.rows`；`adjacentColsFrom_head_congr` / `adjacentColsFrom_pair` / `adjacentColsFrom_replace` 只依赖 `rows` / `cols` 就能替换两层；`adjacentCols_split` 在任意拆分处取出 `L1.cols = l.rows`；`candidateLayer` / `candidateNextLayer` 行列数不变，因此 `adjacentCols_step` 让不变量穿过 `step`；`RowsPositive` + `cols_eq_of_shape` + `adjacentCols_of_stackShaped` 从 `StackShaped` 起出不变量，`adjacentCols_start` 落到 `normalizeNet` 起点；`run_checked` 沿合法索引路径逐项归纳，每步用 `candidateRules_checkedL`，拼出整条 `RulesCheckedL`；`selected_writeback_rules_checked` 把它接到 first-min 选中状态，`selected_writeback_rules_checked_safe` 说明它蕴含既有 `RulesSafeL` 版本 | 前提 `RowsPositive` 不能省：`stackShaped_not_imp_adjacentCols` 给两层反例（后层 `rows = 0` 时 `Shape` 约束不到 `L1.cols`）；它对应 Rust `Layer::with_scales` 的 `Error::EmptyLayer`（`rows == 0` 或 `cols == 0` 直接拒绝），因此是构造器不变量而非额外假设；`setScale` / f32 有限性 / `bias_f32` / `resid` / `Patch` 事务仍未建模 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
-| WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 与 `selected_writeback_rules_safe` 接到 first-min 选中状态，具体小网的规则重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖，通用 `compose_rules` 对拍仍未证 |
+| WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 与 `selected_writeback_rules_safe` 接到 first-min 选中状态，具体小网的规则重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖，通用 `compose_rules` 与 `foldSeqRules` 的等价见 `WSPCanonicalComposeRules` |
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；最终 `Net` 写回与整条路径 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上，具体小网的 `compose_rules` 重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖 |
 | WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；最终 `Net` 写回与整条候选路径的 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上 |
 | WSPGaugeRuleCheck | `safeChecked_safe` ★ / `safeChecked_forward_eq` / `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` | **与 Rust `check` 行列边界对齐的加强版 Safe**：`SafeChecked` 在 `Safe` 之外补 `SwapAdjacent` 的 `2 ≤ L0.rows` / `2 ≤ L1.cols`、`SwapAdjacentRow` 的 `row + 1 < L0.rows` / `row + 2 ≤ L1.cols`、`NegateRow` 的 `row < L1.cols`、`SetScale` 的层存在与 `row < L0.rows`；`safeChecked_safe` 证它仍推出原 `Safe`，`safeChecked_forward_eq` 得前向逐位不变；`1×1` 层栈上的两对正/负例机器复现原缺口 | Rust `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`；`Patch` 事务执行、f32 有限性未建模；`candidateRules` 的逐条 `SafeChecked` 由 `WSPGaugeRuleCandidateCheck` 接上 |
@@ -2969,7 +2970,8 @@ PR #1360）已由 `WSPCanonicalTrace` 接成机械对拍：生成器把一次真
 
 这是 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回 + 前向不变”增量：它把写回接到
 真实 `chooseFirstMinState?` 选中状态，证整条规则表与折成的单条 `Seq` 都 `Safe`
-且逐位前向不变；通用 `compose_rules` 逐条对拍仍未证，具体小网由下一节的
+且逐位前向不变；通用 `compose_rules` 与 `foldSeqRules` 的等价后来在 §6.5.43
+补上，具体小网由下一节的
 `fixture_composed_rule_apply` 覆盖。写回等式与 `run_safe` / `run_forward_eq`
 的公理面为 `[propext, Quot.sound]`；`normalizeNet` 端到端结论沿用既有
 `Classical.choice` 存在性证明。
@@ -3058,6 +3060,54 @@ f32 有限性未建模。生成文件由 `scripts/wsp_trace_align.py` 在 CI 逐
 `AdjacentCols` 系列与 `run_checked` 无 `Classical.choice`；
 `selected_writeback_rules_checked` 与既有 `selected_writeback*` 一样从搜索选中
 定理继承 `Classical.choice`。
+
+### 6.5.43 `compose_rules` 的通用模型：`WSPCanonicalComposeRules`（2026-12-14）
+
+Rust 侧（`crates/trit-wspace/src/gauge/canonical.rs:497`）是：
+
+```rust
+fn compose_rules(mut rules: Vec<GaugeRule>) -> GaugeRule {
+    if rules.is_empty() { return GaugeRule::Nop; }
+    let first = rules.remove(0);
+    rules.into_iter().fold(first, |first, second| GaugeRule::Seq {
+        first: Box::new(first), second: Box::new(second),
+    })
+}
+```
+
+“空表 → `Nop`；否则首元素作种子、余下左折叠 `Seq`”。Lean 侧 `foldSeqRules` 写法是
+`| [] => nop | r :: rs => rs.foldl seq r`，两者**在任意规则表上**应该相等，而此前
+只有 §6.5.40 的具体小网 fixture 验证过。本模块把这件事补成定理：
+
+- `composeFrom`：Rust 控制流的直接翻译，`Option GaugeRule` 累加器就是
+  `rules.is_empty()` 分支的类型化——`none` 表示还没见过规则，`some acc` 表示已折成
+  `acc`；
+- `composeRules rules := composeFrom none rules`；
+- `composeRules_nil` / `composeRules_singleton`：空表得 `nop`、单元素得它自己；
+- `composeFrom_some`：一旦有种子，`composeFrom` 就是 `List.foldl seq`；
+- `composeRules_cons_eq_foldl`：非空表 = 首元素作种子 + 左折叠，
+  这正是 `lean_trace_rules.rs` 注释里“保持 `compose_rules` 左嵌套”的语义；
+- **`composeRules_eq_foldSeqRules`**：对任意 `rules : List GaugeRule`，
+  `composeRules rules = foldSeqRules rules`。于是
+  `WSPCanonicalTraceData.fixture_composed_rule_matches_fold` 在逻辑上降为该定理的
+  特例（生成物文件本身未改写，仍是 `native_decide`）；
+- `composeRules_apply`：`(composeRules rules).apply n = applyRules rules n`，
+  折叠后的单条规则与逐条执行完全一致；
+- `composeRules_concat` / `composeRules_concat_of_ne_nil`：表尾追加一个原子 =
+  在外层再套一个 `seq`，即树确实左嵌套；
+- 叶子数：`atomCount`（`nop` 计 0、`seq` 相加、其余计 1）、`atomCount_foldl_seq`、
+  `composeRules_atomCount`、`composeRules_atomCount_of_atoms`；配上
+  `toGaugeRule_atomCount` 与 `decodeRules_atomCount`，得到“原子表折出的树恰有
+  `atoms.length` 个叶子”——渲染器一个原子套一层 `Seq` 的结构前提；
+- `rulesSafeL_composeRules_safe`：整段 `RulesSafeL` 蕴含
+  `(composeRules rules).Safe`，是 `rulesSafeL_foldSeqRules_safe` 在 Rust 命名下的
+  重述；
+- `composeRules_decodeRules`：任意原子表 `atoms` 上
+  `composeRules (decodeRules atoms) = foldSeqRules (decodeRules atoms)`。
+
+边界：只建模折叠结构与空表分支。`SetScale` 的 f32 有限性、`bias_f32` / `resid`、
+`Patch` 事务，以及 `GaugeRule::check` 的逐位等价仍未建模；`fixture_composed_rule_apply`
+那一侧的“作用后等于 Rust 规范网”也仍只有具体 fixture。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 

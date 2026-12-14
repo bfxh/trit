@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1381，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1383，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -122,6 +122,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-samelayers-sound` | #1377 | `17099a1f` | `sameLayer_eq_true` / `sameLayers_eq_true`；规则作用定理升级为层表结构相等 |
 | `feat/wsp-candidate-checked` | #1378 | `4f31fed3` | 候选规则序列逐条通过 `SafeChecked`：换位下标上界减一、`RulesCheckedL`、`candidateRules_checkedL` |
 | `feat/wsp-adjacent-cols` | #1381 | `8d4cc09d` | `AdjacentCols` 穿过 `step` / `run`：`RowsPositive` + `adjacentCols_of_stackShaped`、`run_checked`、`selected_writeback_rules_checked` |
+| `feat/wsp-compose-rules` | #1383 | `d16c8926` | Rust `compose_rules` 的通用模型：`composeRules_eq_foldSeqRules` 任意规则表相等、`composeRules_concat` 左嵌套、`atomCount` 叶子数、`rulesSafeL_composeRules_safe` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
@@ -154,7 +155,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 
 ## 远端分支
 
-`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。WSP 增量 #1313–#1381 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
+`git remote prune origin` 只清掉了已不存在的 `origin/ci/miri-pool`。WSP 增量 #1313–#1383 的远端分支已随 PR 合并删除。以下远端 WSP 分支仍在，本次没有删除：
 
 - `origin/agent/10-hmac-canonical`
 - `origin/feat/trit-wspace-m3`
