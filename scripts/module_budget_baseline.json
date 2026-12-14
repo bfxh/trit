@@ -4967,6 +4967,14 @@
       "lines": 25
     },
     {
+      "file": "crates/trit-ops/src/pool/shard.rs",
+      "lines": 21
+    },
+    {
+      "file": "crates/trit-ops/src/pool/shard_tests.rs",
+      "lines": 28
+    },
+    {
       "file": "crates/trit-ops/src/pool/shared.rs",
       "lines": 84
     },
