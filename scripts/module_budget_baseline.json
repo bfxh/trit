@@ -4867,6 +4867,10 @@
       "lines": 11
     },
     {
+      "file": "crates/trit-ops/src/pool/run_lock.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/trit-ops/src/pool/shared.rs",
       "lines": 84
     },
@@ -4937,6 +4941,10 @@
     {
       "file": "crates/trit-ops/tests/pool_contracts.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-ops/tests/pool_cycle_lock_free.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-ops/tests/pool_poison.rs",

@@ -5,9 +5,9 @@
 //! 持锁 panic 之后值仍完整，恢复比让池永久不可用更安全。
 
 #[cfg(feature = "loom")]
-type Guard<'a, T> = loom::sync::MutexGuard<'a, T>;
+pub(crate) type Guard<'a, T> = loom::sync::MutexGuard<'a, T>;
 #[cfg(not(feature = "loom"))]
-type Guard<'a, T> = std::sync::MutexGuard<'a, T>;
+pub(crate) type Guard<'a, T> = std::sync::MutexGuard<'a, T>;
 
 /// 取锁；中毒时取回内部值（guard 已由 panic 释放，锁本身没有被占用）。
 pub(crate) fn lock<T>(m: &super::Mutex<T>) -> Guard<'_, T> {
