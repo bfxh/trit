@@ -9571,6 +9571,10 @@
       "lines": 182
     },
     {
+      "file": "crates/trit-wspace/tests/residual_gauge.rs",
+      "lines": 64
+    },
+    {
       "file": "crates/trit-wspace/tests/safetensors.rs",
       "lines": 607
     },
