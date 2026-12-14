@@ -127,7 +127,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-residual-gauge` | #1391 | `2567ab4f` | 残差跳连下的 gauge 反例：2 层 1×1 最小网 + Rust `tests/residual_gauge.rs` |
 | `fix/wsp-negate-bias-f32` | #1393 | `b20ebb9a` | `NegateRow` 与 `bias_f32` 同号：`WSPNegateBias` + `Layer::negate_row` 一起翻 + `tests/negate_bias.rs` |
 | `feat/wsp-patch-undo-multilayer` | #1397 | `c75cf994` | `Patch::diff` 的幅度盲区：`WSPDiffExact` + `Patch::diff_exact`（`resid` / `bias_f32` 两道门）+ `tests/diff_exact.rs` |
-| `feat/wsp-bias-f32-bits` | #1398 | `待回填` | 幅度按位模式比：`WSPF32Bits` 末节（`writeBias` / `unreachable_of_ne`）+ `same_bits` + `tests/bits_exact.rs` |
+| `feat/wsp-bias-f32-bits` | #1398 | `9f701beb` | 幅度按位模式比：`WSPF32Bits` 末节（`writeBias` / `unreachable_of_ne`）+ `same_bits` + `tests/bits_exact.rs` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
