@@ -9052,7 +9052,11 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/exact/mag.rs",
-      "lines": 42
+      "lines": 31
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/exact/mag/bits.rs",
+      "lines": 36
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
@@ -9501,6 +9505,10 @@
     {
       "file": "crates/trit-wspace/tests/diff_exact.rs",
       "lines": 128
+    },
+    {
+      "file": "crates/trit-wspace/tests/diff_exact_bias_clear.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-wspace/tests/explain.rs",
