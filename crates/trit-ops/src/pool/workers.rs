@@ -28,10 +28,21 @@ pub(crate) fn start(shared: &Arc<Shared>, n: usize) -> Vec<Handle> {
 /// 起 `n - 1` 个 worker（`n` 含调用方线程）；任何一个起不来就先 [`stop`] 已起的，再 panic。
 #[cfg(not(feature = "loom"))]
 pub(crate) fn start(shared: &Arc<Shared>, n: usize) -> Vec<Handle> {
+    start_with(shared, n, |body| std::thread::Builder::new().spawn(body))
+}
+
+/// `start` 的骨架：`spawn` 是唯一平台差异点，测试可以传一个「第 3 个必失败」的实现来验回收。
+#[cfg(not(feature = "loom"))]
+pub(crate) fn start_with<S>(shared: &Arc<Shared>, n: usize, mut spawn: S) -> Vec<Handle>
+where
+    S: FnMut(Box<dyn FnOnce() + Send + 'static>) -> std::io::Result<Handle>,
+{
     let mut handles = Vec::with_capacity(n.saturating_sub(1));
     for k in 1..n {
         let worker = Arc::clone(shared);
-        match std::thread::Builder::new().spawn(move || Shared::worker_loop(worker, k)) {
+        let body: Box<dyn FnOnce() + Send + 'static> =
+            Box::new(move || Shared::worker_loop(worker, k));
+        match spawn(body) {
             Ok(handle) => handles.push(handle),
             Err(err) => {
                 stop(shared, handles);
@@ -52,30 +63,5 @@ pub(crate) fn stop(shared: &Arc<Shared>, handles: Vec<Handle>) {
 }
 
 #[cfg(all(test, not(feature = "loom")))]
-mod tests {
-    use super::super::Pool;
-    use super::*;
-
-    #[test]
-    fn start_brings_up_one_worker_per_extra_thread() {
-        let shared = Arc::new(Shared::new());
-        let handles = start(&shared, 4);
-        assert_eq!(handles.len(), 3, "4 线程池应起 3 个 worker");
-        stop(&shared, handles);
-        assert_eq!(shared.alive(), 0, "stop 返回后仍有 worker 在转：线程泄漏");
-    }
-
-    #[test]
-    fn waking_without_a_job_does_not_underflow_pending() {
-        let pool = Pool::new(3);
-        pool.run(|_| {});
-        // 只 bump epoch、不装作业：这正是 `Drop` 唤醒 worker 的形状。
-        pool.shared.epoch.fetch_add(1, Ordering::Release);
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        assert_eq!(
-            pool.shared.pending.load(Ordering::Acquire),
-            0,
-            "没领到作业的唤醒也递减 pending（回绕成 usize::MAX ⇒ wait_pending 永久自旋）"
-        );
-    }
-}
+#[path = "workers_tests.rs"]
+mod tests;

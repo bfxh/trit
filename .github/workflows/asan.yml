@@ -55,6 +55,10 @@ jobs:
       - name: pool::lifecycle_tests
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::lifecycle_tests
 
+      # worker 起停：`AliveGuard` 的 Arc 与 join 后的句柄释放都在这里过一遍，查 UAF。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::workers
+
       - name: pool::rows
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
 

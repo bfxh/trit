@@ -54,6 +54,11 @@ jobs:
       - name: pool::lifecycle_tests
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::lifecycle_tests
 
+      # worker 起停：`stop` 的 stopped/epoch 与 worker 的两次读取在真机上交错；半途失败回收
+      # 还会跨「已 join 的句柄 + 仍在自旋的 worker」两条路径，正好让 TSan 看一遍。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::workers
+
       - name: pool::rows
         run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
 
