@@ -3808,7 +3808,15 @@
     },
     {
       "file": "crates/trit-immune/src/attest.rs",
-      "lines": 195
+      "lines": 137
+    },
+    {
+      "file": "crates/trit-immune/src/attest/pq.rs",
+      "lines": 229
+    },
+    {
+      "file": "crates/trit-immune/src/attest/tests.rs",
+      "lines": 62
     },
     {
       "file": "crates/trit-immune/src/auth.rs",
