@@ -808,10 +808,12 @@ decodeBE? cs =
 | WSPCanonicalBoundedStats | `searchBestLayerStats_best_eq` ★ / `searchBestLayerStats_bounded_le_pruned` ★ / `searchBestLayerStats_nil_best_eq_searchBest` ★ / `searchBestLayerStats_layerPrune_counts` / `foldl_addStatsLayer_best` | **`stats.bounded` 计数进 `SearchStats`**：`SearchStats` 新增 `bounded`（默认 0，旧构造/定理不动），`eraseCounts` 一并清零；`addStatsLayer` 在 `addStatsCounts` 之上把 `bounded` 逐项相加；`searchBestLayerStats` 与 `searchBestPrefixLayer` 同形，层下界分支同时给 `pruned` 与 `bounded` 各记 1；`searchBestLayerStats_best_eq` 证统计折叠不改变选中键/状态，`..._nil_best_eq_searchBest` 落到根调用的 `searchBest`；`searchBestLayerStats_bounded_le_pruned` 逐节点归纳 `bounded ≤ pruned`——两条早退都只让两者同时加 1，展开节点两边都不加；`searchBestLayerStats_layerPrune_counts` 给具体见证（incumbent `[2,9]`、候选层键 `[3]`、`pre=[]`），`bounded = pruned = 1` | 只覆盖单列表（`step`）世界：`all` / `mid` / `kept` 两列表拆分、预算 DFS 与 zipper 实例是下一个增量；`bounded ≤ pruned` 目前是逐节点归纳的构造性质，还没有通用 `SearchStats` 级不变式；主定理公理面为 `[propext, Quot.sound]` |
 | WSPCanonicalCostBoundedStats | `searchBestLayerKept_eq_mergeBest` ★ / `searchBestLayerKept_nil_eq_searchBest` ★ / `searchBestLayerKept_eq_mergeBest_of_inv` ★ / `searchBestLayerKept_nil_eq_searchBest_of_inv` ★ / `searchBestStatsCountsLayer_best_eq` ★ / `searchBestStatsCountsLayer_nil_best_eq_searchBest` ★ / `searchBestStatsCountsLayer_bounded_le_pruned` ★ / `searchBestCostCountsLayer_some_stats` ★ / `searchBestCostCountsLayer_some_used` ★ / `searchBestBoundedCostCountsLayer_some_stats` ★ / `searchBestStatsCountsLayer_midLayerPrune_counts` / `searchBestStatsCountsLayer_split_counts` | **两列表的 `bounded` 计数与逐节点预算版**：`searchBestLayerKept` 把 6.5.36 的层下界早退搬到 `all` / `mid` / `kept` 拆分——下界取 `(mid s).map (·.1)` 的 `keyMin?`，递归仍走 `kept`；`searchBestLayerKept_eq_mergeBest` 在 `kept ⊆ mid` 的键成员前提下用 `keyLt_of_layerLower` 逐叶子证剪枝不改变 `mergeBest best (searchBestPre kept …)`，根调用落到 `searchBest kept`；`..._of_inv` 版本只要求在不变式 `P` 成立的状态上成立，并由 `kept` 递归保持 `P`，zipper 用 `ZipperInv` 实例化。`searchBestStatsCountsLayer` 与 `searchBestStatsCounts` 同形，层下界分支给 `pruned` 与 `bounded` 各记 1，展开节点按 `all` / `mid` / `kept` 记 `scanned` / `filtered` / `deduped`；`..._best_eq` 证统计折叠的 `best` 与五字段搜索逐节点一致（两条早退同一条件，展开只差旁路计数），`..._nil_best_eq_searchBest` 落到根调用；`..._bounded_le_pruned` 逐节点证 `bounded ≤ pruned`。预算版 `searchBestCostCountsLayer` 在入口扣 1 节点，层下界早退只扣节点、不扣扫描，展开节点才扣 `(all s).length`；`..._some_stats` 证成功返回的整条统计等于无预算层下界折叠，`..._some_used` 证剩余预算 = 初始预算 + 已消耗统计；根入口 `searchBestBoundedCostCountsLayer` 有 `..._some_stats`| `filtered` / `deduped` 的 `CountsWithinScanned` 在层下界版本上尚未提升；Rust 对拍覆盖预算边界（层下界早退节点计入 `nodes`、不增加 `scanned`、`bounded` 与无界一致），逐节点完整 trace 已由 `WSPCanonicalTrace` 机械对拍；主定理公理面为 `[propext, Quot.sound]` |
 | WSPCanonicalTrace | `fixture_trace_folds_nodes` / `fixture_trace_folds_scanned` / `fixture_trace_folds_pruned` / `fixture_trace_folds_leaves` / `fixture_trace_folds_filtered` / `fixture_trace_folds_deduped` / `fixture_trace_folds_bounded` / `fixture_trace_tree_ok` | **Rust 逐节点 trace 的 Lean 机械对拍**：`Event` 镜像 `SearchTraceEvent` 的七种构造；`foldTrace` 逐事件复用模型自己的 `addStatsLayer`，把 `visit` / 两条早退 / `leaf` / `expand` / `branch` / `close` 折成 `SearchStats Unit` 的七个计数；`traceTreeOk` 用 `(layer, expanded)` 栈校验节点进出、展开后才能分支、非去重分支后必须紧跟下一层 `visit`。数据文件由 Rust 生成器实跑 3×2 / 3×3 / 1×3 小网写出，7 条计数定理与树形定理均 `by decide`。`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件 | 这是**具体小网的一个 fixture**：它保证事件语言、七个计数的语义与树形约束两侧一致，不声称 Lean 用 Rust 网逐节点重算整棵搜索树；net 语义仍由 `WSPCanonicalCostZipper` 的抽象实例承担 |
+| WSPCanonicalWriteback | `run_spec` ★ / `writeback_layers` ★ / `writeback_net` ★ | **索引路径 → 规则表 → 最终层表**：`step` 把候选层追加进 `pre`、用 `candidateNextLayer` 改写下一层，`ruleAt` 追加对应的 `candidateRules`；`run` 按索引表累计规则；`PathValid` 约束每一步编号在候选数内；`run_spec` 在“当前层表 = `applyRules rules base`”的起点上证明执行后累计规则作用在 `base` 上恰好得到 `pre ++ cur`；`writeback_layers` / `writeback_net` 从 `normalizeNet L` 出发，任一条合法索引路径都存在规则表（或折成的单条 `GaugeRule`）写出路径终点的整张网 | 这是**写回等式**，不含规则表整体 `Safe` / 前向不变；后者由 `WSPCanonicalWritebackPath` 的选中路径定理与单独的安全增量承接；主定理公理面为 `[propext, Quot.sound]` |
+| WSPCanonicalWritebackPath | `ixPathsFrom_project` ★ / `mem_ixPaths_state` ★ / `ixPaths_valid` ★ / `exists_ix_of_mem_statePaths` ★ / `selected_writeback_rules` ★ / `selected_writeback` ★ / `selected_writeback_layers` ★ | **选中状态 → `GaugeRule` 写回**：`ixStep` 给 `layerZipperStep` 的每个分支补上候选编号，`ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与 `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于 `replay`，`ixPaths_valid` 证每一步编号合法；`exists_ix_of_mem_statePaths` 把任意 zipper 状态路径提升成索引路径；`selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers` 证 first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在 `normalizeNet L` 上得到选中网 | 把 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回”接到真实 `chooseFirstMinState?` 选中状态；仍未证规则表整体 `Safe` / 前向逐位不变，也未与 Rust `canonicalize_with_rules` 的 `compose_rules` 逐条对拍；`normalizeNet` 端到端结论沿用既有 `Classical.choice` 存在性证明 |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
-| WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；端到端 `canonicalize` refinement 仍未证 |
-| WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；端到端 `canonicalize` refinement 仍未证 |
-| WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；端到端 `canonicalize` refinement 仍未证 |
+| WSPGaugeRuleAlg | `permSwapsAux_eq` ★ / `candidateSwaps_applyNegs_eq_candidateLayer` ★ | **候选编号 → 具体规则序列**：`bubbleToFront` 把目标行冒泡到表头并返回换位下标，`permSwapsAux` 按置换逐项冒泡；`candidateSwaps` / `candidateNegs` 由 `candidatePerm` / `candidateSigns` 算出规则序列，两条主定理证它作用在原层上恰好得到 `candidateLayer` | 规则顺序对齐 Rust `signed_permutation_rules`（先冒泡换位、再按行号升序取反）；候选规则写回已由 `WSPCanonicalWritebackPath.selected_writeback_rules` 接到 first-min 选中状态，剩整条路径 `Safe` / 前向与 Rust `compose_rules` 对拍 |
+| WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；最终 `Net` 写回已由 `WSPCanonicalWritebackPath` 接到 first-min 选中状态，剩整条路径 `Safe` / 前向与 Rust 对拍 |
+| WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；最终 `Net` 写回已由 `WSPCanonicalWritebackPath` 接上，剩整条候选路径 `Safe` / 前向不变 |
 | WSPGaugeRuleCheck | `safeChecked_safe` ★ / `safeChecked_forward_eq` / `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` | **与 Rust `check` 行列边界对齐的加强版 Safe**：`SafeChecked` 在 `Safe` 之外补 `SwapAdjacent` 的 `2 ≤ L0.rows` / `2 ≤ L1.cols`、`SwapAdjacentRow` 的 `row + 1 < L0.rows` / `row + 2 ≤ L1.cols`、`NegateRow` 的 `row < L1.cols`、`SetScale` 的层存在与 `row < L0.rows`；`safeChecked_safe` 证它仍推出原 `Safe`，`safeChecked_forward_eq` 得前向逐位不变；`1×1` 层栈上的两对正/负例机器复现原缺口 | Rust `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`；`Patch` 事务执行、f32 有限性未建模，候选规则序列尚未切换 |
 | WSPGaugeBubbleRust | `rustBubbleKeys_eq_sortKeys` ★ / `rustBubbleOrder_eq_bubbleOrder` ★ / `rustPass_zero_eq_pass_of_nonempty` ★ / `rustBubbleFrom_map` ★ | **Rust 冒泡循环逐 pass 全域对拍**：`rustScan` 把内层展开成携带较大者的扫描，`rustPass_zero_eq_pass_of_nonempty` 证单个 pass 的键序列 = `Bubble.pass`；`rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 固定已排好的后缀，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 = `Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出 `rustBubbleKeys keys = sortKeys keys`；`rustBubbleOrder_eq_bubbleOrder` 把最终 `order` 数组与 Lean `bubbleOrder` 逐项对齐，`applySwaps_rustBubbleOrder` 让 `permSwapsAux` 序列回到同一 `order`，`rustBubbleSwaps_ne_permSwapsAux` 用三行反例证明两套换位串本身不同；`rustPass` 上界改写成语义等价的 `order.length - 1 - pass` 以便尾部归纳 | Rust `normalize_rules` 的冒泡循环；有限证书 `rustBubbleKeys_eq_sortKeysExec_small` 保留为独立 `decide` 锚点；序列级对齐已登记为负结果 |
 | WSPGaugeRowSort | `sortLayer_sorted` ★ / `sortLayer_eq_applySwaps` ★ / `structuralRulesFor_target_sorted` ★ / `normalizeRulesStateful_forward_eq` ★ | **行键字典序 + 具体排序排列 + 状态依赖多层规则表**：`RowKeyLe` / `rowKeyLeBool` 把 `row_key` 的字典序做成 choice-free 比较器（`rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`）；`rowOrder` 用 `List.mergeSort` 排列 `range rows`，`sortLayer` 同步重排 `w` / `b` / `s`，`sortLayer_sorted` 证 `SortedRowKeys`；`sortSwaps` / `sortLayer_eq_applySwaps` 把排列实现成具体相邻换位序列；`normalizeRuleListStateful_layers` 证状态依赖规则表执行后的层表精确等于语义 `normalizeLayersStateful`，`normalizeRuleListStateful_safeL` 证整体安全，`normalizeRulesStateful_forward_eq` 证整网前向不变 | 对应 Rust `normalize_rules` 的行键排序、状态依赖 `swaps`、`normalize_rule` 的 `Seq` 折叠与 `normalize_sorts_hidden_rows_and_flips_first_nonzero`；`applySwaps_eq_sortLayer_of_sorted` 已证任意有序整行换位结果等于 `sortLayer`，逐 pass 序列见 `WSPGaugeBubbleRust` |
@@ -1619,7 +1621,9 @@ def bubbleToFront (wanted : Nat) : List Nat → List Nat × List Nat
   `candidateLayer l index` 逐位相同。
 
 规则顺序对齐 Rust `signed_permutation_rules`：先把目标置换逐项冒泡到表头（每次从
-右往左换），再按行号升序取反。边界：端到端 `canonicalize` refinement 仍未证，整条
+右往左换），再按行号升序取反。边界：候选写回已由
+`WSPCanonicalWritebackPath.selected_writeback_rules` 接到 first-min 选中状态；
+整条规则路径的 `Safe` / 前向不变与 Rust `compose_rules` 逐条对拍仍未证。整条
 规则序列的可复算对拍仍在 Rust 侧 `adjacent_swap_rules_realize_signed_permutation`。
 两条主定理仍只有 `[propext, Quot.sound]`。
 
@@ -1645,7 +1649,8 @@ def bubbleToFront (wanted : Nat) : List Nat → List Nat × List Nat
 这正对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍：规则
 列表经 `GaugeRule::apply` 作用在 `Net` 上，目标层与直接构造的候选层逐位相同，
 下一层的列置换 / 列取反也有了 Lean 公式。主定理只有 `[propext, Quot.sound]`；
-`Safe` 前提见 §6.5.9，端到端 `canonicalize` refinement 仍未证。
+`Safe` 前提见 §6.5.9。最终 `Net` 写回已由 §6.5.39 的
+`selected_writeback_rules` 接上；剩整条路径 `Safe` / 前向与 Rust 对拍。
 
 ### 6.5.9 候选规则序列的 `Safe` 前提：`WSPGaugeRuleSafe`（2026-12-11）
 
@@ -1705,7 +1710,8 @@ normalize 侧的两类块也补了安全：
 `normalizeRuleListRows_structuralRuleTable_safeL_stackShaped` 直接覆盖
 Rust 形状的逐层结构表。`Safe` 仍是 Lean 命题，不是
 Rust `GaugeRule::check` 的逐位等价；`Shape` 只覆盖行长条件，不覆盖 `scale` 的
-f32 位模式、`bias_f32`、`resid`；端到端 `canonicalize` refinement 仍未证。
+f32 位模式、`bias_f32`、`resid`；最终 `Net` 写回已由 §6.5.39 的
+`selected_writeback_rules` 接上，剩整条候选路径 `Safe` / 前向不变。
 这些定理仍只有 `[propext, Quot.sound]`，无 `Classical.choice`。
 
 ### 6.5.10 首行预筛与整键最小：`WSPGaugePrefilter`（2026-12-11）
@@ -2928,6 +2934,33 @@ PR #1360）已由 `WSPCanonicalTrace` 接成机械对拍：生成器把一次真
 事件语言、计数折叠与树形约束，不声称 Lean 用 Rust 网逐节点重算整棵搜索树。
 主定理公理面为 `[propext, Quot.sound]`，无 `Classical.choice`；`normalizeNet`
 端到端定理沿用既有存在性证明，含 `Classical.choice`。
+
+### 6.5.39 选中网的规则表写回：`WSPCanonicalWriteback` / `WSPCanonicalWritebackPath`（2026-12-14）
+
+`WSPCanonicalNetZipper` 的叶子状态 `(pre, cur)` 已经给出选中的整张网，但没把它
+写回成一条可执行的 `GaugeRule` 列表。两个新模块补上这条链：
+
+- `WSPCanonicalWriteback.step` / `ruleAt`：一步把 `candidateLayer` 追加进 `pre`、
+  把 `candidateNextLayer` 改写下一层，并把对应的 `candidateRules` 追加进规则表；
+- `run`：按索引表执行；`PathValid` 约束每一步编号在候选数内；
+- `run_spec`：若起点层表是 `applyRules rules base`，执行后累计规则作用在 `base`
+  上恰好得到 `pre ++ cur`；
+- `writeback_layers` / `writeback_net`：从 `normalizeNet L` 出发，任一条合法索引
+  路径都存在规则表（或折成的单条 `GaugeRule`）写出路径终点的整张网；
+- `WSPCanonicalWritebackPath.ixStep`：给 `layerZipperStep` 的每个分支补上候选编号；
+  `ixPathsFrom` 携带索引表、键表与叶子状态；`ixPathsFrom_project` 去掉索引后与
+  `statePathsFrom layerZipperStep` 逐项一致；`mem_ixPaths_state` 证叶子状态等于
+  `replay`，`ixPaths_valid` 证每一步编号合法；
+- `exists_ix_of_mem_statePaths`：任意 zipper 状态路径都能提升成索引路径；
+- `selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers`：
+  first-min 选中的状态存在完整规则表（或折成的单条 `GaugeRule`），作用在
+  `normalizeNet L` 上得到选中网。
+
+这是 #10 的“`GaugeRule` 序列 + 最终 `Net` 写回”增量：它把写回接到真实
+`chooseFirstMinState?` 选中状态，但**不**证规则表整体 `Safe` / 前向逐位不变，
+也**不**与 Rust `canonicalize_with_rules` 的 `compose_rules` 逐条对拍。写回等式
+主定理公理面为 `[propext, Quot.sound]`；`normalizeNet` 端到端结论沿用既有
+`Classical.choice` 存在性证明。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
