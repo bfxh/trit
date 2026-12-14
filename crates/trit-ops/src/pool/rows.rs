@@ -52,16 +52,16 @@ where
         return;
     }
     let base = Ptr(ptr);
-    let chunk = len.div_ceil(n);
     pool.run(move |k| {
-        let start = k * chunk;
-        let end = ((k + 1) * chunk).min(len);
-        for r in start..end {
-            // SAFETY: 各 k 的 [start, end) 互不相交。
+        for r in shard::of(len, n, k) {
+            // SAFETY: 各 k 的区间互不相交（见 `shard`）。
             unsafe { f(base.get().add(r), r) };
         }
     });
 }
+
+#[path = "shard.rs"]
+mod shard;
 
 #[cfg(test)]
 #[path = "rows_tests.rs"]
