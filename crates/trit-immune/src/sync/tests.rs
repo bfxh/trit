@@ -4,7 +4,7 @@ use super::*;
 use crate::trit::Trit;
 
 mod frames;
-
+mod rotation;
 fn sd(writer: u32, phys: u64, counter: u32, delta: Delta) -> Stamped {
     Stamped {
         ts: Hlc::new(phys, counter, writer),
