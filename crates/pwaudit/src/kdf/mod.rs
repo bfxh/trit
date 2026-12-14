@@ -12,9 +12,6 @@ mod blowfish_tables;
 mod calib;
 mod scrypt;
 
-#[cfg(test)]
-mod tests;
-
 use pwaudit::target::Algo;
 
 pub use argon2::Variant;
@@ -308,3 +305,6 @@ fn parse_argon2(rest: &str, variant: Variant) -> Result<Scheme, &'static str> {
         tag,
     })
 }
+
+#[cfg(test)]
+mod tests;
