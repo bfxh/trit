@@ -9116,7 +9116,11 @@
     },
     {
       "file": "crates/trit-wspace/src/edit/journal.rs",
-      "lines": 50
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/journal/checked.rs",
+      "lines": 51
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
@@ -9637,6 +9641,10 @@
     {
       "file": "crates/trit-wspace/tests/journal_bias_f32.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/tests/journal_drift.rs",
+      "lines": 91
     },
     {
       "file": "crates/trit-wspace/tests/lean_coverage.rs",

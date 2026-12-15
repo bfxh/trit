@@ -43,7 +43,7 @@ fn try_undo_restores_same_arch() {
 }
 
 #[test]
-#[should_panic(expected = "网架构")]
+#[should_panic(expected = "不是同一个状态")]
 fn undo_panics_on_other_arch() {
     let mut source = net(&[3, 2]);
     let journal = patch().apply(&mut source).expect("合法补丁");
