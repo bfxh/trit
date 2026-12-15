@@ -1,0 +1,47 @@
+[
+ {
+  "name": "doc_gate: 段落里点名了门禁也当没落地（本该放行的全红）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if gated(block, root):\n            continue",
+  "new": "        if False:\n            continue",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 代码块不跳（示例里的「禁止」被当成规矩句）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if line.lstrip().startswith(\"```\"):\n            fenced = not fenced",
+  "new": "        if False:\n            fenced = not fenced",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 标题也当规矩句（目录被算成规矩）",
+  "file": "scripts/doc_gate.py",
+  "old": "            if line.lstrip().startswith(\"#\"):\n                continue",
+  "new": "            if False:\n                continue",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 点名的门禁不存在也算落地",
+  "file": "scripts/doc_gate.py",
+  "old": "            if (root / rel).exists():\n                return True",
+  "new": "            if True:\n                return True",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --update 接受变大（棘轮变装饰）",
+  "file": "scripts/doc_gate.py",
+  "old": "    if grew:",
+  "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ }
+]
