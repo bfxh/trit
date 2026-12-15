@@ -151,12 +151,15 @@ def self_test() -> int:
 
     bad = [label for label, ok in checks if not ok]
     for label in bad:
-        sys.stderr.write(f"自测失败：{label}\n")
+        print(f"  FAIL {label}")
     print(f"self-test: {len(checks) - len(bad)}/{len(checks)} passed")
     return 1 if bad else 0
 
 
 def main() -> None:
+    # 只跑自测就退出：变异门（以及任何想便宜地复核这个判定的人）不必先 cargo build。
+    if "--self-test" in sys.argv[1:]:
+        raise SystemExit(self_test())
     if self_test() != 0:
         raise SystemExit(1)
     exe = build()
