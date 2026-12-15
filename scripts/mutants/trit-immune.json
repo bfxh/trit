@@ -296,7 +296,7 @@
   },
   {
     "name": "immune: 密钥环模式下不验签，直接当明文解帧",
-    "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
+    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/mode.rs",
     "old": "            Mode::Ring(r) => r.verify_frame(frame),",
     "new": "            Mode::Ring(_) => parse_frame(frame),",
     "pkg": "trit-immune",
