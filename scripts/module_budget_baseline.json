@@ -9523,6 +9523,10 @@
       "lines": 61
     },
     {
+      "file": "crates/trit-wspace/tests/diff_exact_soundness.rs",
+      "lines": 162
+    },
+    {
       "file": "crates/trit-wspace/tests/explain.rs",
       "lines": 105
     },
