@@ -9639,6 +9639,10 @@
       "lines": 774
     },
     {
+      "file": "crates/trit-wspace/tests/gauge_scale_check.rs",
+      "lines": 68
+    },
+    {
       "file": "crates/trit-wspace/tests/gguf_audit.rs",
       "lines": 68
     },
