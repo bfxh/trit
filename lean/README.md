@@ -817,6 +817,7 @@ decodeBE? cs =
 | WspNetJournal | `applyAt_undo` ★ / `applyAllNJ_revert` ★ / `applyAllNJ_length` ★ / `applyAtF_undo` ★ / `applyAllNFJ_revert` ★ / `applyAllNFJ_length` ★ / `net_journal_f32_vector` | **多层撤销：`Edit.layer` 下标穿到 `Undo`**：`applyAt` / `undoOfAt` / `applyBackAt` 在指定层上执行、取旧值、写回，越界一律 `none`；`applyAllNJ` 跨层顺序应用并记 `(layer, 旧值)` 日志，`applyAllNJ_revert` 证多层补丁逆序撤销一定还原整张层表；`WFLayers` / `applyAtF` / `applyAllNFJ` 是含 `biasF32` 的版本，`applyAllNFJ_revert` 证整网逐层还原 | 多层只复用单层的 `applyWF` / `undoOfWF` / `applyBackWF`，所以 `WspF32Negate` 的修正自动传到这里；不做 f32 算术，Rust 锚点 `tests/journal_bias_f32.rs` / `tests/redteam_semantics.rs` |
 | WspF32Negate | `flipBias_revert` ★ / `flipBias_length` / `negate_revert` ★ / `negate_bias_f32_vector` | **`NegateRow` 对 `bias_f32` 的位级写回**：`flipBias l r` 只翻第 `r` 行符号位（`r` 越界不动，对应 `bias_f32.get_mut(row)` 返回 `None`），`flipBias_revert` 用 `xor` 自反证“翻两次回原样”，`flipBias_length` 保长度；`WF32Layer.negate` 把基础层取反与符号位翻转合起来，`negate_revert` 给 `Undo::NegateRow` 的“重放即撤销”提供前提；`negate_bias_f32_vector` 钉住 `+0.0 → -0.0 → +0.0` | 只翻符号位，不做 f32 算术（舍入 / 溢出 / NaN 语义不在模型里）；Rust `Layer::negate_row` 的 `*value = -*value` 对 f32 正是符号位翻转，锚点 `tests/negate_bias.rs` |
 | WSPDiffExact | `stepF32_eq` / `stepF32_nil` / `runF32_nil` / `runF32_eq` ★ / `feasible` / `no_patch_reaches` ★ / `unreachable_of_sign_flip` / `setBias_clears` / `clearMag` / `runF32_clear` / `feasible_iff_exists` ★ / `runF32_nil_of_mem_setBias` / `runF32_ne_self_of_setBias` ★ | **`Patch::diff` 的幅度盲区**：`Edit` 六构造子里只有 `setBias` 会碰 `bias_f32`，而且动作是清空整层（`net.rs::set_bias`）；`stepF32` 把其余五条抽象成不动，`stepF32_eq` 证单条编辑只可能"保留 / 清空"，`runF32_eq` 把结论推到任意编辑序列；`feasible` 是目标幅度"等于原值或为空"的判据，`no_patch_reaches` 证不可行时**任何补丁都到不了**；`clearMag` / `runF32_clear` 说明"空"确实可达，`feasible_iff_exists` 把它收成"可行 ⇔ 存在补丁"——Rust `Patch::diff_exact` 的接受与拒绝两侧都按这条判（`edit/exact/mag.rs`）；`runF32_nil_of_mem_setBias` 把"补丁里只要出现 `setBias`、幅度此后恒空"提到任意编辑序列，`runF32_ne_self_of_setBias` 由此得出"非空原幅度再也回不来"，对应 `reconcile` 首档新增的"已有同层 `SetBias` 就拒绝" | `bias_f32` 用 `List Int` 承载内容，只建模"保内容 / 清空"，不建模 f32 位模式（`±0` 与位级比较见 `WSPF32Bits`）；`swapRows` / `negateRow` 在 Rust 里确实会动幅度，但都是保内容的置换 / 取反，这里按投影抽象成不动，不影响"只有 `setBias` 清空"这条；`clearMag` 具体取 `setBias 0 .Unknown`，只证"幅度归空"这一面 |
+| WSPDiffExactLayer | `stepM_of_not_biasAt` / `stepM_of_biasAt` / `runM_untouched` ★ / `runM_nil_preserved` / `runM_cleared` ★ / `cleared_iff` ★ / `two_layers_demo` | **幅度的逐层版**：`EditL` 给 `Edit` 的六构造子加层号，`Mags := List (List Int)` 是整网幅度表；`stepM` 只把 `setBias l _` 落到第 `l` 层并置空，`runM` 顺序折叠，`BiasAt p l` 判补丁里是否点名该层；`stepM_of_not_biasAt` 证没点名的层单步不动，`stepM_of_biasAt` 证点名的层单步即空；`runM_untouched` 把逐个不点名归纳到整条序列（层与层互不影响），`runM_nil_preserved` / `runM_cleared` 给两侧极值，`cleared_iff` 收成"最终为空 ⇔ 原本为空 ∨ 补丁点名过该层"；`two_layers_demo` 用 `decide` 钉住"两层都可改、只清点名那层" | 与 `WSPDiffExact` 的单层模型是**口径差**：Rust `reconcile` 逐层调用、`bits::clears` 只问同层 `SetBias`，单层模型把"补丁里出现 `setBias`"当成整网清空；本模块补上"层"这一维，仍只建模"保内容 / 清空"，f32 位模式与算术不在此列 |
 | WSPNegateBias | `Coherent` / `negate` / `negateTritOnly` / `signOf_neg_int` / `negate_coherent` ★ / `negate_negate` ★ / `negateTritOnly_breaks` / `negateTritOnly_breaks_generic` / `negate_keeps` | **`NegateRow` 与 `bias_f32` 的同号约束**：`Row` 把一行写成三值权重 + 三值偏置 + scale + `biasF32 : Option Int`（只取符号与取反对合，不碰舍入）；`Coherent` 要求录了 `biasF32` 时三值偏置等于它的符号；`negate` 三者一起翻，`negate_coherent` 证它保同号，`negate_negate` 证对合（`Undo::NegateRow` 靠"再做一次"撤销）；`negateTritOnly` 复刻修复前的形状（只翻三值与偏置），具体行与任意非零幅度两版都证它必破 `Coherent` | `bias_f32` 用 `Int` 承载符号，不是位模式模型：本模块只关心同号与取反对合，`±0` 与舍入交给 `WSPF32Bits` 与 Rust 侧测试；Rust 锚点 `crates/trit-wspace/tests/negate_bias.rs` |
 | WSPF32Bits | `isFiniteb` / `isNaNb` / `isInfb` / `negative` / `checkScale` ★ / `isFiniteb_iff_not_nan_inf` ★ / `checkScale_iff` ★ / `allFinite_iff` ★ / `writeBias` / `writeBias_eq_or_none` / `unreachable_of_ne` ★ / `posZero_ne_negZero_bits` | **`SetScale` / `bias_f32` 的 f32 判定按位模式建模**：`Bits := UInt32`，`expField` 取第 23–30 位、`mantField` 取低 23 位；`isFiniteb` 就是“指数域不是全 1”（对应 `f32::is_finite`），`isNaNb` / `isInfb` 按尾数是否为零细分；`checkScale` 是 `edit/ops.rs` 里 `!to.is_finite() 或 to <= 0.0` 取反后的位级判定，`checkScale_iff` 把它化成“有限 ∧ 符号位 0 ∧ 不是 `+0.0`”；`allFinite` / `allFinite_iff` 对应 `Layer::with_bias_f32` 的逐项有限校验；末节 `writeBias` 把 `set_bias` 对幅度的作用写成“同位模式保留、否则清空”，`unreachable_of_ne` 给 `Patch::diff_exact` 的拒绝提供必要性，`isZero_posZero` / `isZero_negZero` / `posZero_ne_negZero_bits` 钉住 `±0` 数值同零而位模式不同 | 只覆盖**分类层**（`check` 真正读的那几个比特）与幅度的"保留 / 清空"两种结果，f32 算术、`setScale` 的数值大小关系、`resid` 跳连语义都不在此列；与 Rust 的对齐由同一张位模式表（本模块 `checkScale_*` 与 `crates/trit-wspace/tests/f32_scale_bits.rs`）以及“1024 条指数域样本 + 约 1.5k 条正负样本”的 Rust 抽样核对钉住，不是整段 IEEE 语义的形式化；幅度比较的 Rust 锚点是 `crates/trit-wspace/tests/bits_exact.rs` |
 | WSPGaugeRule | `applySwaps_eq_signedLayer_false` ★ / `exists_applySwaps_eq_signedLayer_false` / `negateRowAt_signedLayer` / `applyNegs_eq_signedLayer` / `exists_applyNegs_eq_signedLayer` / `exists_applySwaps_applyNegs_eq_signedLayer` | **任意带符号候选层 = 相邻换位序列 + 取反序列**：`Layer.applySwaps` 依次做整行换位，`Layer.applyNegs` 依次做整行取反；单行取反化作符号位翻转，整串取反化为符号位折叠；任意 `List.Perm p (range rows)` 和任意 `signs` 都存在具体的换位、取反序列得到对应 `signedLayer` | `swap-adjacent-row` + `negate-row` 的规则序列；这是序列存在性，不直接给出 Rust 候选表按编号取序列的算法，整条序列对拍仍在 Rust `adjacent_swap_rules_realize_signed_permutation` |
@@ -3296,6 +3297,28 @@ Rust 侧不需要改（`negate_row` 本来就是对的），锚点仍是 `tests/
 拒绝保留幅度、没有 bias 编辑时幅度照保、目标为空照旧可达）。
 
 边界不变：只证“保留 / 清空”这条二分，f32 位模式比较交给 `WSPF32Bits`，f32 算术仍未建模。
+
+### 6.5.51 幅度的“层”这一维：`WSPDiffExactLayer`（2026-12-15）
+
+`WSPDiffExact` 是**单层**模型：`Edit` 没有层号，`runF32` 把整条序列当一层看，于是“补丁里出现
+`setBias`”就等于“这层幅度被清空”。Rust 侧不是这样：`reconcile` 对每一层各调一次，`bits::clears`
+问的是**同层**有没有 `SetBias`——补丁可以改第 0 层的偏置而不动第 1 层的幅度。这条差别此前只写在
+`mag/bits.rs` 的注释里，没有定理。
+
+新模块把层号补进编辑语言：`EditL` 六个构造子都带 `l : Nat`，`Mags := List (List Int)` 是整网幅度表，
+`stepM` 只对 `setBias l _` 动手（把第 `l` 层置 `[]`），其余五条抽象成不动；`runM` 顺序折叠；
+`BiasAt p l` 判补丁里是否点名过第 `l` 层。四条主定理：
+
+- `stepM_of_not_biasAt` / `stepM_of_biasAt`：单步的两种情形——点名的层立刻变空，没点名的层一位不动；
+- `runM_untouched`：不含任何点名该层的 `setBias` 时 `runM` 之后该层幅度不变（层独立性）；
+- `cleared_iff`：`runM` 之后第 `l` 层为空，当且仅当“原本就为空”或“补丁里点名过该层”；
+- `two_layers_demo`：两层都有 `setBias` 的 `decide` 小例，确认只清点名那层。
+
+这条定理让 `mag.rs` 首档的条件（"位模式相同 ∧ 目标非空 ∧ 同层有 `SetBias`"）在模型里有对应形状：
+拒绝只针对被点名的那一层，未点名的层照旧保幅度。
+
+边界与 6.5.50 相同：只建模“保内容 / 清空”，`swapRows` / `negateRow` 仍按投影抽象成不动；
+`Int` 承载内容而非 f32 位模式，算术与舍入不在此列。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
