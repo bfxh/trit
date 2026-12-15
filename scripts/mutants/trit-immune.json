@@ -335,5 +335,13 @@
     "pkg": "trit-immune",
     "filter": "transient_errors_are_retried_with_backoff",
     "target": "lib"
+  },
+  {
+    "name": "immune: adopt 接受了缩短的日志（本机历史被对端抹掉）",
+    "file": "crates/trit-immune/src/journal/monotone.rs",
+    "old": "    if missing == 0 {",
+    "new": "    if missing >= 0 {",
+    "pkg": "trit-immune",
+    "filter": "shorter_log_is_refused_and_nothing_is_written"
   }
 ]
