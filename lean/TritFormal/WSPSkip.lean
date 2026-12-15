@@ -11,8 +11,9 @@ trit-formal / WSPSkip.lean
 注意：这是**跳连**，与 `residual.rs` 里的低秩**数值**残差 sidecar 同名不同物。
 
 边界：Rust 在 `next.len() != prev.len()` 时返回 `Error::Shape`；Lean 的 `List.zipWith`
-会**截断**。模型只覆盖 `rows == cols` 的良构用法；长度不等报错这条由
-`crates/trit-wspace/tests/skip.rs` 钉住，不在模型里。
+会**截断**。`skipChecked` 把长度检查显式建成 `Option`，`skipChecked_none_iff` 钉住
+“只有长度不等才返回 `none`”，良构路径仍用 `SkipLayer.act`。其余层（非跳连）的形状检查
+不在本模型里。
 
 零依赖：只用 Lean 核心库（与 `TritFormal` 其余模块同一条约束）。
 -/
@@ -110,6 +111,51 @@ theorem zero_layer_skip_identity (a b : Trit) :
 theorem addSign_neg_self : ∀ a : Trit, addSign a a.neg = .Unknown := by
   intro a
   cases a <;> rfl
+
+/-! ### 长度检查：`residual::skip` 的 `Error::Shape` 分支 -/
+
+/-- 跳连的实现式：长度相等才逐位相加，否则 `none`——对应 Rust
+`residual::skip` 在 `next.len() != prev.len()` 时的 `Error::Shape`。 -/
+def skipChecked (next prev : List Trit) : Option (List Trit) :=
+  if next.length = prev.length then some (List.zipWith addSign next prev) else none
+
+/-- `skipChecked` 只有在长度不等时才报错。 -/
+theorem skipChecked_none_iff (next prev : List Trit) :
+    skipChecked next prev = none ↔ next.length ≠ prev.length := by
+  unfold skipChecked
+  by_cases h : next.length = prev.length <;> simp [h]
+
+/-- 良构路径就是 `zipWith addSign`，与 `SkipLayer.act` 的跳连分支同一式。 -/
+theorem skipChecked_some_iff (next prev out : List Trit) :
+    skipChecked next prev = some out ↔
+      next.length = prev.length ∧ out = List.zipWith addSign next prev := by
+  unfold skipChecked
+  by_cases h : next.length = prev.length <;> simp [h, eq_comm]
+
+/-- 成功时输出长度等于激活长度（`zipWith` 不截断到更短的一侧）。 -/
+theorem skipChecked_length {next prev out : List Trit}
+    (h : skipChecked next prev = some out) : out.length = next.length := by
+  rcases (skipChecked_some_iff next prev out).mp h with ⟨hlen, rfl⟩
+  simp [List.length_zipWith, hlen]
+
+/-- 带长度检查的残差层前向：关跳连时不做跳连形状检查，开跳连时走 `skipChecked`。 -/
+def SkipLayer.actChecked (r : SkipLayer) (x : List Trit) : Option (List Trit) :=
+  if r.skip then skipChecked (r.layer.act x) x else some (r.layer.act x)
+
+/-- 关跳连时 `actChecked` 就是原前向，不会因长度报错。 -/
+theorem actChecked_skip_off (l : Layer) (x : List Trit) :
+    (⟨l, false⟩ : SkipLayer).actChecked x = some (l.act x) := rfl
+
+/-- 开跳连时，报错 ⇔ 激活长度与输入长度不等。 -/
+theorem actChecked_skip_on_none_iff (l : Layer) (x : List Trit) :
+    (⟨l, true⟩ : SkipLayer).actChecked x = none ↔ (l.act x).length ≠ x.length := by
+  simp [SkipLayer.actChecked, skipChecked_none_iff]
+
+/-- 开跳连且长度对齐时，`actChecked` 的返回值就是 `SkipLayer.act`。 -/
+theorem actChecked_skip_on_some_iff (l : Layer) (x out : List Trit) :
+    (⟨l, true⟩ : SkipLayer).actChecked x = some out ↔
+      (l.act x).length = x.length ∧ out = (⟨l, true⟩ : SkipLayer).act x := by
+  simp [SkipLayer.actChecked, skipChecked_some_iff, SkipLayer.act]
 
 /-! ### gauge 规则不能穿过跳连：2 层 1×1 的最小反例 -/
 
