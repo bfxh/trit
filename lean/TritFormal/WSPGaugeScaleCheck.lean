@@ -12,14 +12,18 @@ trit-formal / WSPGaugeScaleCheck.lean
 
 - `ScaleGate n k row b`：Rust `check` 在 `setScale` 上真正接受的位模式集合（层存在 ∧
   `row < rows` ∧ `checkScale b = true`）；
-- `decode`：把位模式解成 IEEE-754 binary32 的精确有理数值（subnormal 用 `m·2^-149`，
-  normal 用 `(2^23+m)·2^(e-150)`；非有限位模式越出 `checkScale` 的值域，置 0）；
+- `magnitude` / `decode`：把位模式解成 IEEE-754 binary32 的精确有理数值。`magnitude` 是绝对值
+  形式（subnormal 用 `m·2^-149`，normal 用 `(2^23+m)·2^(e-150)`），`decode` 再按符号位取正负
+  （非有限位模式越出 `checkScale` 的值域，置 0；`-0.0` 与 `+0.0` 在 `Rat` 里同为 0）；
 - `decode_pos`：`checkScale b = true` ⇒ `0 < decode b`（subnormal 非零由
   `F32Bits.mantField_ne_zero_of_zero` 提供，normal 由 `2^23 + m > 0` 提供）；
-- `scaleGate_safeChecked`：`ScaleGate` 直接推出 DSL 层的
-  `SafeChecked (.setScale k row (decode b))`，不再把 `toRat` 的正性当假设；
-- `safeChecked_scaleGate`：反向只在“`value` 确有位模式来源”时成立——`Rat` 里 `1/3` 这样
-  的值没有 f32 位模式，所以反向必须带 `∃ b, v = decode b`；
+- `decode_pos_iff`：`0 < decode b` ⇔ `checkScale b = true`——反向里负号位、指数域全 1、零位
+  模式三种失败都只能让 `decode b ≤ 0`，正性反过来唯一确定位模式门；
+- `scaleGate_safeChecked` / `safeChecked_scaleGate` / `scaleGate_iff_safeChecked`：
+  `ScaleGate n k row b` 与 `SafeChecked (.setScale k row (decode b)) n x` 互相等价，两个方向都不
+  再带 `toRat` 正性或“位模式另有来源”的额外假设；
+- `safeChecked_scaleGate_value`：任意 `Rat` 值 `v` 只有确有位模式来源（`∃ b, v = decode b`）才
+  能回到某个位模式门——`Rat` 里 `1/3` 这样的值没有 f32 位模式；
 - `scaleGate_bits_iff`：`checkScale` 等价于三条掩码事实（符号位 0、指数域非全 1、位模式非零），
   与 Rust 的 `is_finite()` / `> 0.0` 逐位同义。
 
@@ -65,19 +69,44 @@ def expNat (b : F32Bits.Bits) : Nat := (F32Bits.expField b).toNat
 /-- 尾数域按位取出的自然数值。 -/
 def mantNat (b : F32Bits.Bits) : Nat := (F32Bits.mantField b).toNat
 
-/-- 位模式的 IEEE-754 binary32 精确值（无舍入的有理数）：指数域为 0 时是
+/-- 位模式的 IEEE-754 binary32 绝对值（无舍入的有理数）：指数域为 0 时是
 `m·2^-149`（subnormal 与零），否则是 `(2^23 + m)·2^(e-150)`（normal）。非有限位模式
 （`e = 255`）不在 `checkScale` 的取值域内，这里置 0 作为全函数补全。 -/
-def decode (b : F32Bits.Bits) : Rat :=
+def magnitude (b : F32Bits.Bits) : Rat :=
   if expNat b = 0 then
     (mantNat b : Rat) * (2 : Rat) ^ (-149 : Int)
   else if expNat b = 255 then 0
   else
     ((2 ^ 23 + mantNat b : Nat) : Rat) * (2 : Rat) ^ ((expNat b : Int) - 150)
 
-/-- `checkScale` 通过的位模式解码后严格为正。 -/
-theorem decode_pos (b : F32Bits.Bits) (h : F32Bits.checkScale b = true) :
-    0 < decode b := by
+/-- 位模式的 IEEE-754 binary32 精确值（无舍入的有理数）：`magnitude` 再按符号位取正负。
+非有限位模式置 0 补全；`-0.0` 与 `+0.0` 在 `Rat` 里同为 0。 -/
+def decode (b : F32Bits.Bits) : Rat :=
+  if F32Bits.negative b then -magnitude b else magnitude b
+
+/-- 任意自然数强转成的有理数非负。 -/
+private theorem rat_natCast_nonneg (n : Nat) : (0 : Rat) ≤ (n : Rat) := by
+  by_cases hn : n = 0
+  · simp [hn]
+  · exact Rat.le_of_lt (Rat.natCast_pos.mpr (Nat.pos_of_ne_zero hn))
+
+/-- `magnitude` 永远非负。 -/
+theorem magnitude_nonneg (b : F32Bits.Bits) : 0 ≤ magnitude b := by
+  have h2 : (0 : Rat) < 2 := by decide
+  by_cases he0 : expNat b = 0
+  · rw [magnitude]
+    simp only [he0, ↓reduceIte]
+    exact Rat.mul_nonneg (rat_natCast_nonneg _) (Rat.le_of_lt (Rat.zpow_pos h2))
+  · by_cases he255 : expNat b = 255
+    · rw [magnitude]
+      simp [he255]
+    · rw [magnitude]
+      simp only [he0, he255, ↓reduceIte]
+      exact Rat.mul_nonneg (rat_natCast_nonneg _) (Rat.le_of_lt (Rat.zpow_pos h2))
+
+/-- `checkScale` 通过的位模式绝对值严格为正。 -/
+theorem magnitude_pos_of_checkScale (b : F32Bits.Bits) (h : F32Bits.checkScale b = true) :
+    0 < magnitude b := by
   rw [F32Bits.checkScale_iff] at h
   rcases h with ⟨hfin, hneg, hne⟩
   have hexp_ne : F32Bits.expField b ≠ 0xFF := by
@@ -89,7 +118,7 @@ theorem decode_pos (b : F32Bits.Bits) (h : F32Bits.checkScale b = true) :
     apply UInt32.toNat_inj.mp
     simpa [expNat] using he
   by_cases he0 : expNat b = 0
-  · rw [decode]
+  · rw [magnitude]
     simp only [he0, ↓reduceIte]
     have hexp0 : F32Bits.expField b = 0 := by
       apply UInt32.toNat_inj.mp
@@ -101,25 +130,85 @@ theorem decode_pos (b : F32Bits.Bits) (h : F32Bits.checkScale b = true) :
       apply UInt32.toNat_inj.mp
       simpa [mantNat] using hm
     have hmpos : (0 : Rat) < (mantNat b : Rat) := Rat.natCast_pos.mpr (Nat.pos_of_ne_zero hm0)
-    have hpow : (0 : Rat) < (2 : Rat) ^ (-149 : Int) := Rat.zpow_pos h2
-    exact Rat.mul_pos hmpos hpow
-  · rw [decode]
+    exact Rat.mul_pos hmpos (Rat.zpow_pos h2)
+  · rw [magnitude]
     simp only [he0, he255, ↓reduceIte]
     have hnum : 0 < (2 ^ 23 + mantNat b : Nat) := Nat.pos_of_ne_zero (by omega)
     have hpos : (0 : Rat) < ((2 ^ 23 + mantNat b : Nat) : Rat) := Rat.natCast_pos.mpr hnum
     exact Rat.mul_pos hpos (Rat.zpow_pos h2)
 
+/-- `checkScale` 通过的位模式解码后严格为正。 -/
+theorem decode_pos (b : F32Bits.Bits) (h : F32Bits.checkScale b = true) :
+    0 < decode b := by
+  have hneg : F32Bits.negative b = false := by
+    rw [F32Bits.checkScale_iff] at h
+    exact h.2.1
+  rw [decode]
+  simp only [hneg, Bool.false_eq_true, ↓reduceIte]
+  exact magnitude_pos_of_checkScale b h
+
+/-- 反方向：解码值严格为正，当且仅当位模式通过 `checkScale`。负号位、指数域全 1 与零
+位模式都只能让 `decode` 落到 `≤ 0`。 -/
+theorem decode_pos_iff (b : F32Bits.Bits) :
+    0 < decode b ↔ F32Bits.checkScale b = true := by
+  constructor
+  · intro hpos
+    rw [F32Bits.checkScale_iff]
+    refine ⟨?_, ?_, ?_⟩
+    · by_cases hfin : F32Bits.isFiniteb b = true
+      · exact hfin
+      · exfalso
+        have hfalse : F32Bits.isFiniteb b = false := by
+          cases h : F32Bits.isFiniteb b <;> simp_all
+        have hexp : F32Bits.expField b = 0xFF := by
+          simpa [F32Bits.isFiniteb, bne_iff_ne] using hfalse
+        have hmag0 : magnitude b = 0 := by
+          rw [magnitude]
+          have he : expNat b = 255 := by simp [expNat, hexp]
+          simp [he]
+        have hdec0 : decode b = 0 := by
+          rw [decode]
+          by_cases hneg : F32Bits.negative b = true <;> simp [hneg, hmag0]
+        rw [hdec0] at hpos
+        exact Rat.lt_irrefl hpos
+    · cases hneg : F32Bits.negative b
+      · rfl
+      · exfalso
+        have hdec : decode b = -magnitude b := by
+          rw [decode]
+          simp only [hneg, ↓reduceIte]
+        rw [hdec] at hpos
+        have hnle : -(magnitude b) ≤ 0 := by
+          have := Rat.neg_le_neg (magnitude_nonneg b)
+          simpa using this
+        exact (Rat.not_lt.mpr hnle) hpos
+    · intro hb
+      subst b
+      have hdec0 : decode 0 = 0 := by
+        rw [decode]
+        have hneg : F32Bits.negative 0 = false := by decide
+        have hmag : magnitude 0 = 0 := by
+          rw [magnitude]
+          simp [expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+        simp [hneg, hmag]
+      rw [hdec0] at hpos
+      exact Rat.lt_irrefl hpos
+  · intro h
+    exact decode_pos b h
+
 /-! ### `decode` 的具体值锚点（同一张位模式表） -/
 
 /-- `1.0f32` 的解码值是 `1`。 -/
 theorem decode_one : decode 0x3F800000 = 1 := by
-  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have hneg : F32Bits.negative 0x3F800000 = false := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
   simpa [Rat.zpow_neg, Rat.zpow_natCast] using
     (Rat.mul_inv_cancel (8388608 : Rat) (by decide))
 
 /-- `0.5f32` 的解码值是 `1/2`。 -/
 theorem decode_half : decode 0x3F000000 = 1/2 := by
-  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have hneg : F32Bits.negative 0x3F000000 = false := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
   have h23 : (8388608 : Rat) * (2 : Rat) ^ (-23 : Int) = 1 := by
     simpa [Rat.zpow_neg, Rat.zpow_natCast] using
       (Rat.mul_inv_cancel (8388608 : Rat) (by decide))
@@ -133,20 +222,56 @@ theorem decode_half : decode 0x3F000000 = 1/2 := by
 
 /-- 最小正 subnormal 的解码值是 `2^-149`。 -/
 theorem decode_minSubnormal : decode 0x00000001 = (2 : Rat) ^ (-149 : Int) := by
-  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have hneg : F32Bits.negative 0x00000001 = false := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
 
 /-- 最大有限正值的解码值是 `(2^24 - 1)·2^104`。 -/
 theorem decode_maxFinite :
     decode 0x7F7FFFFF = ((2 ^ 24 - 1 : Nat) : Rat) * (2 : Rat) ^ (104 : Int) := by
-  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have hneg : F32Bits.negative 0x7F7FFFFF = false := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
 
 /-- `+0.0` 的解码值是 `0`。 -/
 theorem decode_posZero : decode 0x00000000 = 0 := by
-  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have hneg : F32Bits.negative 0x00000000 = false := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+
+/-- `-0.0` 的解码值也是 `0`（`Rat` 不区分正负零）。 -/
+theorem decode_negZero : decode 0x80000000 = 0 := by
+  have hneg : F32Bits.negative 0x80000000 = true := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
 
 /-- 非有限位模式不在 `checkScale` 值域内，`decode` 的补全值是 `0`（quiet NaN 示例）。 -/
 theorem decode_nan : decode 0x7FC00000 = 0 := by
-  simp [decode, expNat, F32Bits.expField]
+  have hneg : F32Bits.negative 0x7FC00000 = false := by decide
+  simp [decode, hneg, magnitude, expNat, F32Bits.expField]
+
+/-- 负 quiet NaN 同样补全为 `0`。 -/
+theorem decode_negNan : decode 0xFFC00000 = 0 := by
+  have hneg : F32Bits.negative 0xFFC00000 = true := by decide
+  simp [decode, hneg, magnitude, expNat, F32Bits.expField]
+
+/-- `-1.0f32` 的解码值是 `-1`（符号位进入解码值）。 -/
+theorem decode_negOne : decode 0xBF800000 = -1 := by
+  have hneg : F32Bits.negative 0xBF800000 = true := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  simpa [Rat.zpow_neg, Rat.zpow_natCast] using
+    congrArg (fun x : Rat => -x) (Rat.mul_inv_cancel (8388608 : Rat) (by decide))
+
+/-- `-0.5f32` 的解码值是 `-(1/2)`。 -/
+theorem decode_negHalf : decode 0xBF000000 = -(1/2) := by
+  have hneg : F32Bits.negative 0xBF000000 = true := by decide
+  simp [decode, hneg, magnitude, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have h23 : (8388608 : Rat) * (2 : Rat) ^ (-23 : Int) = 1 := by
+    simpa [Rat.zpow_neg, Rat.zpow_natCast] using
+      (Rat.mul_inv_cancel (8388608 : Rat) (by decide))
+  have hz : (2 : Rat) ^ (-24 : Int) =
+      (2 : Rat) ^ (-1 : Int) * (2 : Rat) ^ (-23 : Int) := by
+    rw [← Rat.zpow_add (by decide : (2 : Rat) ≠ 0)]
+    congr 1
+  rw [hz, ← Rat.mul_assoc, Rat.mul_comm (8388608 : Rat) ((2 : Rat) ^ (-1 : Int)),
+    Rat.mul_assoc, h23, Rat.mul_one]
+  simp [Rat.zpow_neg, Rat.div_def]
 
 /-- 符号位为 1 的位模式一律被拒（含 `-0.0` 与负 subnormal）。 -/
 theorem scaleGate_negative_false {b : F32Bits.Bits} (h : F32Bits.negative b = true) :
@@ -170,17 +295,30 @@ theorem scaleGate_safeChecked {n : Net} {k row : Nat} {b : F32Bits.Bits} {x : Li
   rcases h with ⟨pre, post, L0, hlayers, hlen, hrow, hscale⟩
   exact ⟨pre, post, L0, hlayers, hlen, hrow, decode_pos b hscale⟩
 
-/-- 反向：`SafeChecked` 的 `setScale` 只有在 `value` 确有位模式来源时才回到位模式门。
+/-- 反向（位模式层）：`SafeChecked` 的 `setScale` 分支接受 `decode b`，则由
+`decode_pos_iff` 直接取回 `checkScale b = true`，不需要额外假设。 -/
+theorem safeChecked_scaleGate {n : Net} {k row : Nat} {b : F32Bits.Bits} {x : List Trit}
+    (h : SafeChecked (.setScale k row (decode b)) n x) :
+    ScaleGate n k row b := by
+  rcases h with ⟨pre, post, L0, hlayers, hlen, hrow, hpos⟩
+  exact ⟨pre, post, L0, hlayers, hlen, hrow, (decode_pos_iff b).mp hpos⟩
 
-`Rat` 比 f32 宽（`1/3` 没有精确位模式），所以这条必须带 `hb`。 -/
-theorem safeChecked_scaleGate
+/-- `setScale` 的位模式门与 DSL 层 `SafeChecked` 在固定位模式 `b` 上完全等价。 -/
+theorem scaleGate_iff_safeChecked {n : Net} {k row : Nat} {b : F32Bits.Bits} {x : List Trit} :
+    ScaleGate n k row b ↔ SafeChecked (.setScale k row (decode b)) n x :=
+  ⟨scaleGate_safeChecked, safeChecked_scaleGate⟩
+
+/-- 值层的反向：任意 `Rat` 值只要确有位模式来源 `∃ b, v = decode b` 就回到位模式门。
+`Rat` 比 f32 宽（`1/3` 没有精确位模式），但这个界不涉及正性：正性由 `SafeChecked` 给出后
+经 `decode_pos_iff` 反推出 `checkScale`。 -/
+theorem safeChecked_scaleGate_value
     {n : Net} {k row : Nat} {v : Rat} {x : List Trit}
     (h : SafeChecked (.setScale k row v) n x)
-    (hb : ∃ b, v = decode b ∧ F32Bits.checkScale b = true) :
+    (hb : ∃ b, v = decode b) :
     ∃ b, ScaleGate n k row b := by
-  rcases h with ⟨pre, post, L0, hlayers, hlen, hrow, _hpos⟩
-  rcases hb with ⟨b, _hv, hscale⟩
-  exact ⟨b, pre, post, L0, hlayers, hlen, hrow, hscale⟩
+  rcases hb with ⟨b, hv⟩
+  rw [hv] at h
+  exact ⟨b, safeChecked_scaleGate h⟩
 
 /-- 结构部分独立于位模式：`ScaleGate` 只看层与行号时就是 `SafeChecked` 的结构项。 -/
 theorem scaleGate_structure {n : Net} {k row : Nat} {b : F32Bits.Bits}
