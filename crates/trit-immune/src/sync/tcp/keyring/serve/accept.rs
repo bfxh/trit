@@ -1,13 +1,14 @@
 //! accept 循环：串行（`serve_forever`）与有界并发（`serve_parallel`）。
 //!
-//! 为什么并发版要单独吃一把 `Mutex<Journal>`：账本是单写者（时钟在 `&mut self` 上），
-//! 并发只能靠「读帧/回帧在网络线程、验签+合并+签名在锁内」摊开——网络 I/O 不占锁，
-//! 一个半开的对端就不会把整台服务卡成串行。合并段仍然是串行的，这点不许含糊。
+//! 并发版单独吃一把 `Mutex<Journal>`（账本单写者、网络 I/O 不占锁），合并段仍串行；accept 的退避见 `retry`。
 
 use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::thread;
+
+mod retry;
+use retry::accept;
 
 /// 串行接连接：`max == 0` 表示一直转到进程被中断，返回实际处理了多少个连接。
 pub fn serve_forever(
@@ -18,7 +19,7 @@ pub fn serve_forever(
 ) -> io::Result<usize> {
     let mut done = 0usize;
     while max == 0 || done < max {
-        let (mut stream, peer) = listener.accept()?;
+        let (mut stream, peer) = accept(listener)?;
         let outcome = handle_stream(&mut stream, local, mode)?;
         done += 1;
         println!("  ← {peer} 合并后 {} 条", outcome.canonical.len());
@@ -45,7 +46,7 @@ pub fn serve_parallel(
     thread::scope(|s| -> io::Result<()> {
         let mut live = Vec::with_capacity(cap);
         while max == 0 || started < max {
-            let (mut stream, peer) = listener.accept()?;
+            let (mut stream, peer) = accept(listener)?;
             started += 1;
             live.push(s.spawn(move || handle_one(&mut stream, journal, mode, hits, peer)));
             if live.len() >= cap {
@@ -59,7 +60,6 @@ pub fn serve_parallel(
     })?;
     Ok(done.load(Ordering::Relaxed))
 }
-
 fn handle_one(
     stream: &mut TcpStream,
     journal: &Mutex<Journal>,
