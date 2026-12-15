@@ -12,15 +12,20 @@ trit-formal / WSPGaugeScaleCheck.lean
 
 - `ScaleGate n k row b`：Rust `check` 在 `setScale` 上真正接受的位模式集合（层存在 ∧
   `row < rows` ∧ `checkScale b = true`）；
-- `scaleGate_safeChecked`：给一个把位模式解成 `Rat` 的 `toRat`，只要它把 `checkScale` 通过的
-  位模式解成正数，`ScaleGate` 就推出 DSL 层的 `SafeChecked`；
-- `safeChecked_scaleGate`：反向只在“`value` 确有位模式来源”时成立——`Rat` 里 `1/3` 这样的值
-  没有 f32 位模式，所以反向必须带 `∃ b, v = toRat b`；
+- `decode`：把位模式解成 IEEE-754 binary32 的精确有理数值（subnormal 用 `m·2^-149`，
+  normal 用 `(2^23+m)·2^(e-150)`；非有限位模式越出 `checkScale` 的值域，置 0）；
+- `decode_pos`：`checkScale b = true` ⇒ `0 < decode b`（subnormal 非零由
+  `F32Bits.mantField_ne_zero_of_zero` 提供，normal 由 `2^23 + m > 0` 提供）；
+- `scaleGate_safeChecked`：`ScaleGate` 直接推出 DSL 层的
+  `SafeChecked (.setScale k row (decode b))`，不再把 `toRat` 的正性当假设；
+- `safeChecked_scaleGate`：反向只在“`value` 确有位模式来源”时成立——`Rat` 里 `1/3` 这样
+  的值没有 f32 位模式，所以反向必须带 `∃ b, v = decode b`；
 - `scaleGate_bits_iff`：`checkScale` 等价于三条掩码事实（符号位 0、指数域非全 1、位模式非零），
   与 Rust 的 `is_finite()` / `> 0.0` 逐位同义。
 
-边界：不建模 f32 算术与 IEEE 解码的正性本身（`toRat` 的正性作为显式假设传入），也不建模
-`Patch` 的事务执行；`decide` 表与 Rust `tests/gauge_scale_check.rs` 共用同一张位模式表。
+边界：`decode` 是“位模式 → 精确有理数值”的静态解码，不建模 f32 算术（round-to-nearest、
+溢出、NaN 传播、下溢），也不建模 `Patch` 的事务执行；`decide` 表与 Rust
+`tests/gauge_scale_check.rs` 共用同一张位模式表。
 -/
 
 import TritFormal.WSPGaugeRuleCheck
@@ -54,6 +59,95 @@ theorem scaleGate_bits_iff (b : F32Bits.Bits) :
   simp only [F32Bits.isFiniteb, F32Bits.expField, bne_iff_ne]
   constructor <;> rintro ⟨h1, h2, h3⟩ <;> exact ⟨h2, h1, h3⟩
 
+/-- 指数域按位取出的自然数值。 -/
+def expNat (b : F32Bits.Bits) : Nat := (F32Bits.expField b).toNat
+
+/-- 尾数域按位取出的自然数值。 -/
+def mantNat (b : F32Bits.Bits) : Nat := (F32Bits.mantField b).toNat
+
+/-- 位模式的 IEEE-754 binary32 精确值（无舍入的有理数）：指数域为 0 时是
+`m·2^-149`（subnormal 与零），否则是 `(2^23 + m)·2^(e-150)`（normal）。非有限位模式
+（`e = 255`）不在 `checkScale` 的取值域内，这里置 0 作为全函数补全。 -/
+def decode (b : F32Bits.Bits) : Rat :=
+  if expNat b = 0 then
+    (mantNat b : Rat) * (2 : Rat) ^ (-149 : Int)
+  else if expNat b = 255 then 0
+  else
+    ((2 ^ 23 + mantNat b : Nat) : Rat) * (2 : Rat) ^ ((expNat b : Int) - 150)
+
+/-- `checkScale` 通过的位模式解码后严格为正。 -/
+theorem decode_pos (b : F32Bits.Bits) (h : F32Bits.checkScale b = true) :
+    0 < decode b := by
+  rw [F32Bits.checkScale_iff] at h
+  rcases h with ⟨hfin, hneg, hne⟩
+  have hexp_ne : F32Bits.expField b ≠ 0xFF := by
+    simpa [F32Bits.isFiniteb, bne_iff_ne] using hfin
+  have h2 : (0 : Rat) < 2 := by decide
+  have he255 : expNat b ≠ 255 := by
+    intro he
+    apply hexp_ne
+    apply UInt32.toNat_inj.mp
+    simpa [expNat] using he
+  by_cases he0 : expNat b = 0
+  · rw [decode]
+    simp only [he0, ↓reduceIte]
+    have hexp0 : F32Bits.expField b = 0 := by
+      apply UInt32.toNat_inj.mp
+      simpa [expNat] using he0
+    have hmne : F32Bits.mantField b ≠ 0 := F32Bits.mantField_ne_zero_of_zero b hne hneg hexp0
+    have hm0 : mantNat b ≠ 0 := by
+      intro hm
+      apply hmne
+      apply UInt32.toNat_inj.mp
+      simpa [mantNat] using hm
+    have hmpos : (0 : Rat) < (mantNat b : Rat) := Rat.natCast_pos.mpr (Nat.pos_of_ne_zero hm0)
+    have hpow : (0 : Rat) < (2 : Rat) ^ (-149 : Int) := Rat.zpow_pos h2
+    exact Rat.mul_pos hmpos hpow
+  · rw [decode]
+    simp only [he0, he255, ↓reduceIte]
+    have hnum : 0 < (2 ^ 23 + mantNat b : Nat) := Nat.pos_of_ne_zero (by omega)
+    have hpos : (0 : Rat) < ((2 ^ 23 + mantNat b : Nat) : Rat) := Rat.natCast_pos.mpr hnum
+    exact Rat.mul_pos hpos (Rat.zpow_pos h2)
+
+/-! ### `decode` 的具体值锚点（同一张位模式表） -/
+
+/-- `1.0f32` 的解码值是 `1`。 -/
+theorem decode_one : decode 0x3F800000 = 1 := by
+  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  simpa [Rat.zpow_neg, Rat.zpow_natCast] using
+    (Rat.mul_inv_cancel (8388608 : Rat) (by decide))
+
+/-- `0.5f32` 的解码值是 `1/2`。 -/
+theorem decode_half : decode 0x3F000000 = 1/2 := by
+  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+  have h23 : (8388608 : Rat) * (2 : Rat) ^ (-23 : Int) = 1 := by
+    simpa [Rat.zpow_neg, Rat.zpow_natCast] using
+      (Rat.mul_inv_cancel (8388608 : Rat) (by decide))
+  have hz : (2 : Rat) ^ (-24 : Int) =
+      (2 : Rat) ^ (-1 : Int) * (2 : Rat) ^ (-23 : Int) := by
+    rw [← Rat.zpow_add (by decide : (2 : Rat) ≠ 0)]
+    congr 1
+  rw [hz, ← Rat.mul_assoc, Rat.mul_comm (8388608 : Rat) ((2 : Rat) ^ (-1 : Int)),
+    Rat.mul_assoc, h23, Rat.mul_one, Rat.div_def, Rat.one_mul]
+  simp [Rat.zpow_neg]
+
+/-- 最小正 subnormal 的解码值是 `2^-149`。 -/
+theorem decode_minSubnormal : decode 0x00000001 = (2 : Rat) ^ (-149 : Int) := by
+  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+
+/-- 最大有限正值的解码值是 `(2^24 - 1)·2^104`。 -/
+theorem decode_maxFinite :
+    decode 0x7F7FFFFF = ((2 ^ 24 - 1 : Nat) : Rat) * (2 : Rat) ^ (104 : Int) := by
+  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+
+/-- `+0.0` 的解码值是 `0`。 -/
+theorem decode_posZero : decode 0x00000000 = 0 := by
+  simp [decode, expNat, mantNat, F32Bits.expField, F32Bits.mantField]
+
+/-- 非有限位模式不在 `checkScale` 值域内，`decode` 的补全值是 `0`（quiet NaN 示例）。 -/
+theorem decode_nan : decode 0x7FC00000 = 0 := by
+  simp [decode, expNat, F32Bits.expField]
+
 /-- 符号位为 1 的位模式一律被拒（含 `-0.0` 与负 subnormal）。 -/
 theorem scaleGate_negative_false {b : F32Bits.Bits} (h : F32Bits.negative b = true) :
     F32Bits.checkScale b = false :=
@@ -68,25 +162,21 @@ theorem scaleGate_nonfinite_false {b : F32Bits.Bits} (h : F32Bits.expField b = 0
 theorem scaleGate_zero_false : F32Bits.checkScale 0 = false :=
   F32Bits.checkScale_zero
 
-/-- 位模式层面的门 ⇒ DSL 层的 `SafeChecked`：需要 `toRat` 把通过的位模式解成正数。
-
-`toRat` 的正性是 IEEE 解码的事，本文件不证；这是“判定逐位对齐”与“数值语义”之间唯一的
-显式接口。 -/
-theorem scaleGate_safeChecked (toRat : F32Bits.Bits → Rat)
-    (hpos : ∀ b, F32Bits.checkScale b = true → 0 < toRat b)
-    {n : Net} {k row : Nat} {b : F32Bits.Bits} {x : List Trit}
+/-- 位模式层面的门 ⇒ DSL 层的 `SafeChecked`：用 `decode` 取值，`decode_pos` 提供正性，
+不再带 `toRat` 正性假设。 -/
+theorem scaleGate_safeChecked {n : Net} {k row : Nat} {b : F32Bits.Bits} {x : List Trit}
     (h : ScaleGate n k row b) :
-    SafeChecked (.setScale k row (toRat b)) n x := by
+    SafeChecked (.setScale k row (decode b)) n x := by
   rcases h with ⟨pre, post, L0, hlayers, hlen, hrow, hscale⟩
-  exact ⟨pre, post, L0, hlayers, hlen, hrow, hpos b hscale⟩
+  exact ⟨pre, post, L0, hlayers, hlen, hrow, decode_pos b hscale⟩
 
 /-- 反向：`SafeChecked` 的 `setScale` 只有在 `value` 确有位模式来源时才回到位模式门。
 
 `Rat` 比 f32 宽（`1/3` 没有精确位模式），所以这条必须带 `hb`。 -/
-theorem safeChecked_scaleGate (toRat : F32Bits.Bits → Rat)
+theorem safeChecked_scaleGate
     {n : Net} {k row : Nat} {v : Rat} {x : List Trit}
     (h : SafeChecked (.setScale k row v) n x)
-    (hb : ∃ b, v = toRat b ∧ F32Bits.checkScale b = true) :
+    (hb : ∃ b, v = decode b ∧ F32Bits.checkScale b = true) :
     ∃ b, ScaleGate n k row b := by
   rcases h with ⟨pre, post, L0, hlayers, hlen, hrow, _hpos⟩
   rcases hb with ⟨b, _hv, hscale⟩
