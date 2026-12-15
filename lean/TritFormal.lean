@@ -100,6 +100,7 @@ import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPGaugeRuleSafe
 import TritFormal.WSPGaugeRuleCheck
+import TritFormal.WSPGaugeScaleCheck
 import TritFormal.WSPGaugeRuleCandidateCheck
 import TritFormal.WSPGaugeRowSort
 import TritFormal.WSPCanonicalNormalizeSearch
@@ -266,6 +267,7 @@ TritFormal
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
 ├── TritFormal.WSPGaugeRuleSafe  候选规则序列的 Safe 前提（Shape → RulesSafeL → 整网前向不变）
 ├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 行列边界对齐的加强版 Safe
+├── TritFormal.WSPGaugeScaleCheck  `setScale` 的位模式门：`ScaleGate` → `SafeChecked`，`checkScale` 掩码三条件
 ├── TritFormal.WSPGaugeRuleCandidateCheck  候选规则序列逐条通过 `SafeChecked`（换位下标上界减一）
 ├── TritFormal.WSPCanonicalWritebackChecked  `AdjacentCols` 穿过 zipper 的 step/run：选中规则表逐条 `SafeChecked`
 ├── TritFormal.WSPCanonicalComposeRules  Rust `compose_rules` 的通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套与叶子数
