@@ -166,7 +166,7 @@ impl Patch {
         for edit in &self.edits {
             entries.push(ops::apply_one(net, edit));
         }
-        Ok(Journal { arch, entries })
+        Ok(Journal::capture(arch, net, entries))
     }
 
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。
