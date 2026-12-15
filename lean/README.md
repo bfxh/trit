@@ -3380,6 +3380,36 @@ self.bias_f32.clear();
 
 边界不变：仍然只建模“清空 / 不动”，f32 位模式只用来比较相等，算术与舍入不在此列。
 
+### 6.5.54 可达性定理的适用面：`Pointwise`（2026-12-15）
+
+6.5.47 的 `runF32_eq` 写的是“**任意**编辑序列只可能保留或清空幅度”，`no_patch_reaches`
+跟着说“不可行时**任何补丁**都到不了”。按 Rust 语义这句话太宽：`SwapRows` 交换 `bias_f32`
+的两行、`NegateRow` 翻一行的符号位，`[3]` 能被一条 `NegateRow` 送到 `[-3]`。模型把这两条
+抽象成不动，所以定理只对**逐点补丁**成立。
+
+这次把范围写进类型：
+
+```lean
+def Pointwise : Edit → Prop
+  | .setTrit _ _ => True
+  | .setBias _ _ => True
+  | .setScale _ _ => True
+  | _ => False
+
+def PointwisePatch (p : List Edit) : Prop := ∀ e ∈ p, Pointwise e
+```
+
+`runF32_eq` / `no_patch_reaches` 加上 `PointwisePatch p`；`feasible_iff_exists` 改成
+“可行 ⇔ 存在**逐点**补丁”，两个见证 `[]` 与 `[clearMag]` 各自补一次逐点检查。证明结构没变，
+变的是断言的范围——现在它说的正是 `Patch::diff_exact` 用得到的那一类补丁。
+
+Rust 侧前提有锚点：新测 `crates/trit-wspace/tests/diff_pointwise.rs` 造 200 张随机
+1–3 层小网（trits / bias ∈ {-1,0,1}，scale ∈ {0.5, 1.0, 2.0}），断言 `Patch::diff` 与
+`Patch::diff_exact` 返回的每条编辑都属于 `SetTrit` / `SetBias` / `SetScale`。
+
+边界：`Pointwise` 只区分“逐点 / 非逐点”，不刻画 `SwapRows` / `NegateRow` 对幅度的具体作用；
+要把这两条也建模，得给幅度加上置换与符号位，属于下一步。
+
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
 `WSPGaugeNeg` 新增第三条结构规则：把第 `k` 层第 `i` 个输出单元整行取反
