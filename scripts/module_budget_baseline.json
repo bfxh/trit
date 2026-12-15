@@ -9092,7 +9092,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit.rs",
-      "lines": 275
+      "lines": 265
     },
     {
       "file": "crates/trit-wspace/src/edit/coord.rs",
@@ -9109,6 +9109,10 @@
     {
       "file": "crates/trit-wspace/src/edit/exact/mag/bits.rs",
       "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/src/edit/journal.rs",
+      "lines": 50
     },
     {
       "file": "crates/trit-wspace/src/edit/ops.rs",
@@ -9621,6 +9625,10 @@
     {
       "file": "crates/trit-wspace/tests/join_artifact_path.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-wspace/tests/journal_arch.rs",
+      "lines": 69
     },
     {
       "file": "crates/trit-wspace/tests/journal_bias_f32.rs",

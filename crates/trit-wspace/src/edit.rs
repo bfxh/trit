@@ -9,9 +9,11 @@ use crate::trit::Trit;
 
 mod coord;
 mod exact;
+mod journal;
 mod ops;
 mod undo;
-use ops::Undo;
+
+pub use journal::Journal;
 
 /// 原子编辑。
 #[derive(Clone, Debug, PartialEq)]
@@ -99,12 +101,6 @@ pub struct Patch {
     edits: Vec<Edit>,
 }
 
-/// 编辑日志；逆序播放即精确撤销。
-#[derive(Clone, Debug)]
-pub struct Journal {
-    entries: Vec<Undo>,
-}
-
 /// 改动量：`touched` 是“碰到的三值位置数”（含偏置），作为最小编辑的主指标。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cost {
@@ -122,13 +118,6 @@ pub struct Cost {
     pub tile_ops: usize,
     /// 碰到的三值位置数（scale 不计入）。
     pub touched: usize,
-}
-
-impl Journal {
-    /// 逆序撤销，恢复到 [`Patch::apply`] 之前的状态。
-    pub fn undo(self, net: &mut Net) {
-        undo::run(self, net);
-    }
 }
 
 impl Patch {
@@ -172,11 +161,12 @@ impl Patch {
     /// 事务式应用：先整体校验，再逐条应用；返回可撤销日志。
     pub fn apply(&self, net: &mut Net) -> Result<Journal> {
         self.validate(net)?;
+        let arch = net.arch();
         let mut entries = Vec::with_capacity(self.edits.len());
         for edit in &self.edits {
             entries.push(ops::apply_one(net, edit));
         }
-        Ok(Journal { entries })
+        Ok(Journal { arch, entries })
     }
 
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。
