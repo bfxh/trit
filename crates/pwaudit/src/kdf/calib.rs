@@ -17,6 +17,9 @@ const ARGON2_TIERS: usize = 4;
 /// scrypt 标定实例的 `ln` 上限：`ln=12` 时内存 128·4096·r 字节，单次几毫秒。
 const SCRYPT_CALIB_LN: u8 = 12;
 
+/// PBKDF2 标定实例的轮数：1000 轮单次一两毫秒，按 PRF 各量一次。
+const PBKDF2_CALIB_ROUNDS: u32 = 1000;
+
 /// 一个 argon2 档位的标定结果：`est_ms = fixed_ms + m·t·ns_per_unit/1e6`。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Argon2Tier {
@@ -31,6 +34,8 @@ pub struct Calib {
     bcrypt: f64,
     scrypt: f64,
     argon2: Vec<Argon2Tier>,
+    /// 按 `Prf::index()` 排列：sha1 / sha256 / sha512 各自的 ns/轮。
+    pbkdf2: [f64; 3],
 }
 
 /// 标定用的实例：同族、同参数形状，但把工作量压到能在一两毫秒内跑完。
@@ -54,6 +59,17 @@ fn twin(s: &Scheme, t: u32) -> Option<Scheme> {
         #[rustfmt::skip]
         Scheme::Argon2 { variant, m_kib, version, salt, .. } => Some(Scheme::Argon2 {
             variant: *variant, m_kib: *m_kib, t, p: 1, version: *version, salt: salt.clone(), tag: Vec::new(),
+        }),
+        Scheme::Pbkdf2 {
+            prf,
+            rounds,
+            salt,
+            tag,
+        } => Some(Scheme::Pbkdf2 {
+            prf: *prf,
+            rounds: (*rounds).min(PBKDF2_CALIB_ROUNDS),
+            salt: salt.clone(),
+            tag: tag.clone(),
         }),
     }
 }
@@ -96,6 +112,14 @@ impl Calib {
                         argon2.push((*m_kib, s.clone()));
                     }
                 }
+                Scheme::Pbkdf2 { prf, .. } => {
+                    let slot = prf.index();
+                    if c.pbkdf2[slot] == 0.0
+                        && let Some(t) = twin(s, 1)
+                    {
+                        c.pbkdf2[slot] = measure(&t) * 1e6 / t.cost_units() as f64;
+                    }
+                }
             }
         }
         argon2.sort_by_key(|(m, _)| *m);
@@ -126,6 +150,7 @@ impl Calib {
                 .argon2_tier(*m_kib)
                 .map(|t| t.ns_per_unit)
                 .unwrap_or(0.0),
+            Scheme::Pbkdf2 { prf, .. } => self.pbkdf2[prf.index()],
             Scheme::Fast { .. } => 0.0,
         }
     }
@@ -154,10 +179,13 @@ impl Calib {
             })
             .collect();
         format!(
-            "{{\"bcrypt\":{:.6},\"scrypt\":{:.6},\"argon2\":[{}]}}",
+            "{{\"bcrypt\":{:.6},\"scrypt\":{:.6},\"argon2\":[{}],\"pbkdf2\":[{:.6},{:.6},{:.6}]}}",
             self.bcrypt,
             self.scrypt,
-            tiers.join(",")
+            tiers.join(","),
+            self.pbkdf2[0],
+            self.pbkdf2[1],
+            self.pbkdf2[2]
         )
     }
 }
@@ -188,85 +216,5 @@ fn tier_of(m_kib: u32, s: &Scheme) -> Argon2Tier {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::kdf::Variant;
-
-    fn argon(m_kib: u32) -> Scheme {
-        Scheme::Argon2 {
-            variant: Variant::Id,
-            m_kib,
-            t: 2,
-            p: 1,
-            version: 0x13,
-            salt: b"somesalt".to_vec(),
-            tag: vec![0u8; 32],
-        }
-    }
-
-    fn sample() -> Calib {
-        Calib {
-            bcrypt: 100.0,
-            scrypt: 200.0,
-            argon2: vec![
-                Argon2Tier {
-                    m_kib: 4096,
-                    fixed_ms: 0.02,
-                    ns_per_unit: 500.0,
-                },
-                Argon2Tier {
-                    m_kib: 65536,
-                    fixed_ms: 18.0,
-                    ns_per_unit: 580.0,
-                },
-            ],
-        }
-    }
-
-    #[test]
-    fn exact_tier_wins() {
-        assert_eq!(sample().ns_per_unit(&argon(65536)), 580.0);
-        assert_eq!(sample().ns_per_unit(&argon(4096)), 500.0);
-    }
-
-    #[test]
-    fn nearest_tier_is_used_off_grid() {
-        // 8192 离 4096 近（差 4096），离 65536 远（差 57344）
-        assert_eq!(sample().ns_per_unit(&argon(8192)), 500.0);
-        // 49152 离 65536 近（差 16384），离 4096 远（差 45056）
-        assert_eq!(sample().ns_per_unit(&argon(49152)), 580.0);
-    }
-
-    #[test]
-    fn fixed_cost_counts_once_not_per_unit() {
-        // m=65536,t=2 → 131072 单位：18.0 + 131072×580/1e6 = 94.02 ms
-        let est = sample().est_ms(&argon(65536));
-        assert!((est - 94.02).abs() < 0.01, "{est}");
-    }
-
-    #[test]
-    fn missing_family_degrades_to_zero() {
-        let c = Calib {
-            bcrypt: 1.0,
-            scrypt: 1.0,
-            argon2: Vec::new(),
-        };
-        assert_eq!(c.ns_per_unit(&argon(4096)), 0.0);
-        assert_eq!(c.est_ms(&argon(4096)), 0.0);
-    }
-
-    #[test]
-    fn json_carries_every_tier() {
-        let j = sample().as_json();
-        assert!(j.contains("\"argon2\":[{"), "{j}");
-        assert!(
-            j.contains("\"m\":4096,\"fixed_ms\":0.020000,\"ns\":500.000000"),
-            "{j}"
-        );
-        assert!(
-            j.contains("\"m\":65536,\"fixed_ms\":18.000000,\"ns\":580.000000"),
-            "{j}"
-        );
-        assert!(j.contains("\"bcrypt\":100.000000"), "{j}");
-    }
-}
+#[path = "calib_tests.rs"]
+mod tests;
