@@ -2953,5 +2953,13 @@
     "new": "let sign = |t: Trit| t;",
     "pkg": "trit-wspace",
     "filter": "every_permutation_with_signs_round_trips"
+  },
+  {
+    "name": "wspace: 结构规则不查残差层",
+    "file": "crates/trit-wspace/src/gauge/resid.rs",
+    "old": "if next.is_residual() || net.layer(index - 1).is_some_and(Layer::is_residual) {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "negate_row_on_residual_target_is_rejected"
   }
 ]
