@@ -1,12 +1,13 @@
 /-
 自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`
-来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo`）
+来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo` / `plan::verify_plan`）
 -/
 import TritFormal.WspCore
 import TritFormal.WspPatch
 import TritFormal.WspJournal
 import TritFormal.WspNetJournal
 import TritFormal.WspNet
+import TritFormal.WSPPlanVerify
 
 namespace WspVectors
 
@@ -490,6 +491,203 @@ def netCases : List NetCase := [
     inputs := [[.pos]],
     expected := [none] }
 ]
+
+section PlanVerify
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+
+/-- 一层夹具（与 Rust `Net::new` 真跑构造）。 -/
+structure PlanLayerCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+  resid : Bool
+  deriving DecidableEq
+
+/-- 一条 oracle 样本。 -/
+structure PlanSampleCase where
+  input : List Trit
+  output : List Trit
+  deriving DecidableEq
+
+/-- 一条行级见证。 -/
+structure PlanCheckCase where
+  input : List Trit
+  target : Trit
+  preactivation : Int
+  deriving DecidableEq
+
+/-- 一条计划步骤。 -/
+structure PlanStepCase where
+  layer : Nat
+  row : Nat
+  beforeW : List Trit
+  beforeB : Trit
+  afterW : List Trit
+  afterB : Trit
+  changed : Nat
+  checks : List PlanCheckCase
+  deriving DecidableEq
+
+/-- 一条补丁编辑。 -/
+inductive PlanEditCase where
+  | setTrit (layer row col : Nat) (to : Trit)
+  | setBias (layer row : Nat) (to : Trit)
+  deriving DecidableEq
+
+/-- 一个 `verify_plan` 对拍用例：网络、oracle、计划与 Rust 侧期望结果。 -/
+structure PlanCase where
+  name : String
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  steps : List PlanStepCase
+  patch : List PlanEditCase
+  expected : Bool
+  deriving DecidableEq
+
+def PlanLayerCase.toLayer (c : PlanLayerCase) : PlanLayer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, resid := c.resid }
+
+def PlanSampleCase.toSample (c : PlanSampleCase) : Sample :=
+  { input := c.input, output := c.output }
+
+def PlanCheckCase.toCheck (c : PlanCheckCase) : RowCheck :=
+  { input := c.input, target := c.target, preactivation := c.preactivation }
+
+def PlanStepCase.toStep (c : PlanStepCase) : PlanStep :=
+  { layer := c.layer, row := c.row, beforeW := c.beforeW, beforeB := c.beforeB,
+    afterW := c.afterW, afterB := c.afterB, changed := c.changed,
+    checks := c.checks.map PlanCheckCase.toCheck }
+
+def PlanEditCase.toEdit : PlanEditCase → PlanEdit
+  | .setTrit layer row col to => .setTrit layer row col to
+  | .setBias layer row to => .setBias layer row to
+
+def PlanCase.toNet (c : PlanCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def PlanCase.toPlan (c : PlanCase) : Plan :=
+  { steps := c.steps.map PlanStepCase.toStep, patch := c.patch.map PlanEditCase.toEdit }
+
+def PlanCase.toSamples (c : PlanCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+/-- Lean `verifyPlan` 重算，与 Rust `verify_plan` 的期望结果比。 -/
+def PlanCase.agree (c : PlanCase) : Bool :=
+  decide (verifyPlan c.toNet c.toPlan c.toSamples = c.expected)
+
+/-- Rust 侧真跑 `verify_plan` 得到的用例表。 -/
+def planCases : List PlanCase := [
+  { name := "accept_empty_exact",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [],
+    patch := [],
+    expected := true },
+  { name := "accept_weight_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := true },
+  { name := "accept_bias_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.Unknown]], b := [.False], resid := false }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.Unknown], beforeB := .False, afterW := [.Unknown], afterB := .True, changed := 1, checks := [{ input := [.True], target := .True, preactivation := 1 }] }],
+    patch := [PlanEditCase.setBias 0 0 .True],
+    expected := true },
+  { name := "accept_residual_bias",
+    layers := [{ rows := 1, cols := 1, w := [[.Unknown]], b := [.False], resid := true }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.Unknown], beforeB := .False, afterW := [.Unknown], afterB := .True, changed := 1, checks := [{ input := [.True], target := .True, preactivation := 1 }] }],
+    patch := [PlanEditCase.setBias 0 0 .True],
+    expected := true },
+  { name := "accept_residual_cancel_oracle",
+    layers := [{ rows := 1, cols := 1, w := [[.False]], b := [.Unknown], resid := true }],
+    samples := [{ input := [.False], output := [.Unknown] }],
+    steps := [],
+    patch := [],
+    expected := true },
+  { name := "accept_two_layer_output_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 1, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 1 0 0 .False],
+    expected := true },
+  { name := "accept_two_layer_hidden_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := true },
+  { name := "accept_2x2_row_edit",
+    layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .True], resid := false }],
+    samples := [{ input := [.True, .Unknown], output := [.False, .True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True, .Unknown], beforeB := .Unknown, afterW := [.False, .Unknown], afterB := .Unknown, changed := 1, checks := [{ input := [.True, .Unknown], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := true },
+  { name := "reject_patch_mismatch",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [],
+    expected := false },
+  { name := "reject_changed",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 0, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_witness_target",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .True, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_witness_pre",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := 0 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_duplicate_step",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.True], afterB := .Unknown, changed := 0, checks := [{ input := [.True], target := .True, preactivation := 1 }] }, { layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.True], afterB := .Unknown, changed := 0, checks := [{ input := [.True], target := .True, preactivation := 1 }] }],
+    patch := [],
+    expected := false },
+  { name := "reject_before_mismatch",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.Unknown], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_out_of_range_layer",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 1, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [] }],
+    patch := [PlanEditCase.setTrit 1 0 0 .False],
+    expected := false },
+  { name := "reject_out_of_range_row",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 1, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [] }],
+    patch := [PlanEditCase.setTrit 0 1 0 .False],
+    expected := false },
+  { name := "reject_oracle_mismatch",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [],
+    patch := [],
+    expected := false }
+]
+
+/-- `verify_plan` 与 Lean `verifyPlan` 逐例一致（含接受与各类篡改拒绝）。 -/
+theorem plan_verify_agree : planCases.all PlanCase.agree = true := by decide
+
+end PlanVerify
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
