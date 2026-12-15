@@ -6968,7 +6968,11 @@
     },
     {
       "file": "crates/trit-policy/tests/god_object_surface.rs",
-      "lines": 317
+      "lines": 307
+    },
+    {
+      "file": "crates/trit-policy/tests/god_object_surface/manifest.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-policy/tests/policy.rs",

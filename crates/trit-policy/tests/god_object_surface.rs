@@ -12,11 +12,12 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use serde_json::Value;
-
 const SURFACE_MANIFEST: &str = "scripts/god_object_surface.json";
 const SURFACE_LIMIT: usize = 32;
 const SKIP_DIRS: &[&str] = &["target", ".git", "node_modules", "vendor", "__pycache__"];
+
+#[path = "god_object_surface/manifest.rs"]
+mod manifest;
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -175,18 +176,7 @@ fn scan_surface(root: &Path) -> BTreeMap<String, usize> {
 }
 
 fn read_manifest(root: &Path) -> (usize, BTreeMap<String, usize>) {
-    let path = root.join(SURFACE_MANIFEST);
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("读不到 {}: {error}", path.display()));
-    let value: Value = serde_json::from_str(&text)
-        .unwrap_or_else(|error| panic!("{} 不是合法 JSON: {error}", path.display()));
-    let limit = value["limit"].as_u64().unwrap_or(32) as usize;
-    let mut caps = BTreeMap::new();
-    let object = value["caps"].as_object().expect("caps 对象");
-    for (key, count) in object {
-        caps.insert(key.clone(), count.as_u64().unwrap_or(0) as usize);
-    }
-    (limit, caps)
+    manifest::read_manifest(root)
 }
 
 #[test]
