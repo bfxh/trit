@@ -13,6 +13,8 @@ name: lean
 
 on:
   pull_request:
+  # merge queue 的临时合并提交：与 pull_request 同一套必需检查，scope 步骤无 base ⇒ 全跑
+  merge_group:
   push:
     branches: [main]
   schedule:

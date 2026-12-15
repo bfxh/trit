@@ -5,6 +5,8 @@
   - 保护规则里写了一个**拼错**的检查名 ⇒ 该 context 永不到来 ⇒ 所有 PR 永久卡死；
   - 某个 job 的 workflow 只在 push 触发 ⇒ 设成必需后 PR 永远等不到它；
   - 改了 workflow 的 job 名但没同步保护规则 ⇒ 旧名成为幽灵必需项；
+  - 必需检查所在 workflow 不在 merge_group 触发（或 job 的 if 只认 pull_request）
+    ⇒ 进 merge queue 后永远等不到它；
   - 反过来：门 job 没进必需列表 ⇒ 检查是绿的，但没人拿它当门槛。
 
 用法：
@@ -53,7 +55,7 @@ def parse_workflows(root: pathlib.Path) -> list[dict]:
             job_id = JOB_ID.match(line)
             if job_id:
                 current = {"workflow": path.name, "id": job_id.group(1), "name": "", "if": "",
-                           "on_pr": False, "has_matrix": False}
+                           "on_pr": False, "on_merge_group": False, "has_matrix": False}
                 jobs.append(current)
                 continue
             if current is None:
@@ -69,9 +71,13 @@ def parse_workflows(root: pathlib.Path) -> list[dict]:
         on_pr = bool(re.search(r"(?m)^on:[^#]*?\bpull_request\b", text)) or bool(
             re.search(r"(?m)^\s{2}pull_request", text)
         )
+        on_merge_group = bool(re.search(r"(?m)^on:[^#]*?\bmerge_group\b", text)) or bool(
+            re.search(r"(?m)^\s{2}merge_group", text)
+        )
         for job in jobs:
             if job["workflow"] == path.name:
                 job["on_pr"] = on_pr
+                job["on_merge_group"] = on_merge_group
     return jobs
 
 
@@ -110,6 +116,11 @@ def validate(jobs: list[dict], required: list[str], remote: list[str] | None = N
             negated = re.search(r"!=\s*['\"]pull_request['\"]", cond) is not None
             if cond and ("pull_request" not in cond or negated):
                 problems.append(f"{context} 的 if 条件不覆盖 pull_request（{cond}）⇒ 某些 PR 会等不到它")
+            if not job["on_merge_group"]:
+                problems.append(f"{context} 所在 workflow（{job['workflow']}）不在 merge_group 上触发 ⇒ merge queue 永远等不到")
+            mg_negated = re.search(r"!=\s*['\"]merge_group['\"]", cond) is not None
+            if cond and ("merge_group" not in cond or mg_negated):
+                problems.append(f"{context} 的 if 条件不覆盖 merge_group（{cond}）⇒ merge queue 会永远等不到它")
 
     if remote is not None:
         missing_remote = sorted(set(required) - set(remote))
@@ -202,25 +213,39 @@ def self_test() -> int:
             print(f"FAIL {name}：期望 {expected!r}，实际 {actual!r}")
 
     jobs = [
-        {"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test (ubuntu-latest)", "if": "", "on_pr": True},
-        {"workflow": "ci.yml", "id": "budget", "name": "module budget (god objects)", "if": "", "on_pr": True},
-        {"workflow": "t3.yml", "id": "check", "name": "t3 fmt + clippy + test", "if": "", "on_pr": True},
-        {"workflow": "push-only.yml", "id": "x", "name": "push only gate", "if": "", "on_pr": False},
-        {"workflow": "ci.yml", "id": "y", "name": "guarded gate", "if": "github.event_name != 'pull_request'", "on_pr": True},
+        {"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test (ubuntu-latest)", "if": "",
+         "on_pr": True, "on_merge_group": True},
+        {"workflow": "ci.yml", "id": "budget", "name": "module budget (god objects)", "if": "",
+         "on_pr": True, "on_merge_group": True},
+        {"workflow": "t3.yml", "id": "check", "name": "t3 fmt + clippy + test", "if": "",
+         "on_pr": True, "on_merge_group": True},
+        {"workflow": "push-only.yml", "id": "x", "name": "push only gate", "if": "",
+         "on_pr": False, "on_merge_group": False},
+        {"workflow": "ci.yml", "id": "y", "name": "guarded gate", "if": "github.event_name != 'pull_request'",
+         "on_pr": True, "on_merge_group": True},
     ]
     good = ["fmt + clippy + test (ubuntu-latest)", "module budget (god objects)", "t3 fmt + clippy + test"]
     check("正常清单无问题", validate(jobs, good), [])
     check("拼错检查名判红", any("找不到" in p for p in validate(jobs, good + ["fmt + clippy + test (ubunto)"])), True)
     check("只在 push 触发的 job 判红", any("不在 pull_request" in p for p in validate(jobs, ["push only gate"])), True)
-    check("if 为 pull_request 条件时放行",
+    check("if 同时覆盖 pull_request 与 merge_group 时放行",
           validate(jobs + [{"workflow": "ci.yml", "id": "z", "name": "pr only gate",
-                            "if": "github.event_name == 'pull_request'", "on_pr": True}], ["pr only gate"]), [])
-    check("if 条件不覆盖 PR 时判红", any("if 条件不覆盖" in p for p in validate(jobs, ["guarded gate"])), True)
+                            "if": "github.event_name == 'pull_request' || github.event_name == 'merge_group'",
+                            "on_pr": True, "on_merge_group": True}], ["pr only gate"]), [])
+    check("if 条件不覆盖 PR 时判红",
+          any("if 条件不覆盖 pull_request" in p for p in validate(jobs, ["guarded gate"])), True)
+    mg_missing = [dict(jobs[0], name="no mg gate", on_merge_group=False)]
+    check("不在 merge_group 触发的 job 判红",
+          any("不在 merge_group" in p for p in validate(mg_missing, ["no mg gate"])), True)
+    mg_guarded = [{"workflow": "ci.yml", "id": "g", "name": "pr only mg gate",
+                   "if": "github.event_name == 'pull_request'", "on_pr": True, "on_merge_group": True}]
+    check("if 只认 pull_request 时 merge_group 判红",
+          any("if 条件不覆盖 merge_group" in p for p in validate(mg_guarded, ["pr only mg gate"])), True)
     matrix_job = [{"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test (${{ matrix.os }})",
-                   "if": "", "on_pr": True}]
+                   "if": "", "on_pr": True, "on_merge_group": True}]
     check("矩阵模板匹配展开后的名字", validate(matrix_job, ["fmt + clippy + test (ubuntu-latest)"]), [])
     suffix_job = [{"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test", "if": "",
-                   "on_pr": True, "has_matrix": True}]
+                   "on_pr": True, "on_merge_group": True, "has_matrix": True}]
     check("矩阵后缀匹配（名字里没有占位）",
           validate(suffix_job, ["fmt + clippy + test (windows-latest)"]), [])
     check("无 matrix 时后缀不算匹配",
@@ -236,15 +261,26 @@ def self_test() -> int:
         root = pathlib.Path(tmp)
         (root / WORKFLOWS).mkdir(parents=True)
         (root / WORKFLOWS / "ci.yml").write_text(
-            "name: CI\non:\n  pull_request:\n\njobs:\n  check:\n    name: fmt + clippy + test\n    runs-on: ubuntu-latest\n",
+            "name: CI\non:\n  pull_request:\n  merge_group:\n\njobs:\n  check:\n    name: fmt + clippy + test\n"
+            "    runs-on: ubuntu-latest\n",
             encoding="utf-8",
         )
         (root / REQUIRED_FILE).write_text("# 注释\nfmt + clippy + test\n", encoding="utf-8")
         parsed = parse_workflows(root)
         check("解析出 job 名", [j["name"] for j in parsed], ["fmt + clippy + test"])
         check("解析出 on.pull_request", parsed[0]["on_pr"], True)
+        check("解析出 on.merge_group", parsed[0]["on_merge_group"], True)
         check("读必需清单跳过注释", read_required(root), ["fmt + clippy + test"])
         check("端到端无问题", validate(parsed, read_required(root)), [])
+        (root / WORKFLOWS / "ci.yml").write_text(
+            "name: CI\non:\n  pull_request:\n\njobs:\n  check:\n    name: fmt + clippy + test\n"
+            "    runs-on: ubuntu-latest\n",
+            encoding="utf-8",
+        )
+        parsed_no_mg = parse_workflows(root)
+        check("解析出没有 on.merge_group", parsed_no_mg[0]["on_merge_group"], False)
+        check("缺 merge_group 的必需检查判红",
+              any("不在 merge_group" in p for p in validate(parsed_no_mg, read_required(root))), True)
 
     sha = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
     with tempfile.TemporaryDirectory() as tmp:
