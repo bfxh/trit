@@ -1354,6 +1354,56 @@ def dco(range_text: str) -> int:
     return 0
 
 
+def judge_runs(buckets: dict[tuple[str, str], list[dict]], detail, budget: int = 10) -> tuple[list[dict], list[str]]:
+    """把「同一提交的多次运行」逐个取 job 明细。返回（可判的行, 没判到的理由）。
+
+    取不到 / 看不懂 / 超预算都不能静默 `continue`：以前这么跳过之后，收尾那句
+    「没有发现同提交结论不一致的 job」会把没看的组算成「看过且一致」。
+    """
+    rows: list[dict] = []
+    unjudged: list[str] = []
+    fetched = 0
+    for (sha, workflow), group in buckets.items():
+        if len(group) < 2:
+            continue
+        label = f"{sha[:8]}/{workflow or '?'}"
+        for index, run in enumerate(group):
+            if fetched >= budget:
+                unjudged.append(f"{label}: 后 {len(group) - index} 个 run 超出明细预算（上限 {budget} 次 run view）")
+                break
+            code, text = detail(run)
+            fetched += 1
+            if code != 0:
+                unjudged.append(f"{label}/#{run['databaseId']}: 取 job 明细失败（gh rc={code}）")
+                continue
+            try:
+                jobs = {job["name"]: job.get("conclusion") or "pending" for job in json.loads(text)["jobs"]}
+            except (json.JSONDecodeError, KeyError, TypeError):
+                unjudged.append(f"{label}/#{run['databaseId']}: job 明细解析不出来（gh 的输出形状变了？）")
+                continue
+            rows.append({"sha": sha, "workflow": workflow, "run": run["databaseId"], "jobs": jobs})
+    return rows, unjudged
+
+
+def flake_report(runs: int, rows: list[dict], unjudged: list[str]) -> tuple[int, list[str]]:
+    """flake 的判决：返回（退出码, 要打印的行）。没判到的地方不许被算成「看过且一致」。"""
+    lines: list[str] = []
+    if unjudged:
+        lines.append(f"未判 {len(unjudged)} 处 —— 不能说「没有发现不一致」：")
+        lines += [f"  {line}" for line in unjudged[:10]]
+    groups = flaky_groups(rows)
+    if groups:
+        for group in groups:
+            lines.append(f"{group['sha']}（{group['workflow']}，{group['retries']} 次运行）不稳定：")
+            for name, conclusions in group["unstable"].items():
+                lines.append(f"  {name}: {', '.join(map(str, conclusions))}")
+        return 0, lines
+    if unjudged:
+        return 1, lines
+    lines.append(f"最近 {runs} 次运行里，没有发现同提交结论不一致的 job（{len(rows)} 个 run 有明细可判）")
+    return 0, lines
+
+
 def flaky(repo: str, limit: int) -> int:
     listing = gh(["run", "list", "--repo", repo, "--limit", str(limit), "--json",
                   "databaseId,headSha,workflowName,conclusion"])
@@ -1368,32 +1418,17 @@ def flaky(repo: str, limit: int) -> int:
     buckets: dict[tuple[str, str], list[dict]] = {}
     for run in runs:
         buckets.setdefault((run["headSha"], run.get("workflowName", "")), []).append(run)
-    rows: list[dict] = []
-    fetched = 0
-    for (sha, workflow), group in buckets.items():
-        if len(group) < 2 or fetched >= 10:
-            continue
-        for run in group:
-            if fetched >= 10:
-                break
-            detail = gh(["run", "view", str(run["databaseId"]), "--repo", repo, "--json", "jobs"])
-            fetched += 1
-            if detail.returncode != 0:
-                continue
-            try:
-                jobs = {job["name"]: job.get("conclusion") or "pending" for job in json.loads(detail.stdout)["jobs"]}
-            except (json.JSONDecodeError, KeyError):
-                continue
-            rows.append({"sha": sha, "workflow": workflow, "run": run["databaseId"], "jobs": jobs})
-    groups = flaky_groups(rows)
-    if not groups:
-        print(f"最近 {len(runs)} 次运行里，没有发现同提交结论不一致的 job")
-        return 0
-    for group in groups:
-        print(f"{group['sha']}（{group['workflow']}，{group['retries']} 次运行）不稳定：")
-        for name, conclusions in group["unstable"].items():
-            print(f"  {name}: {', '.join(map(str, conclusions))}")
-    return 0
+
+    def detail(run: dict) -> tuple[int, str]:
+        out = gh(["run", "view", str(run["databaseId"]), "--repo", repo, "--json", "jobs"])
+        return out.returncode, out.stdout
+
+    rows, unjudged = judge_runs(buckets, detail)
+    code, lines = flake_report(len(runs), rows, unjudged)
+    for line in lines:
+        print(line)
+    return code
+
 
 
 def queue_status(repo: str) -> int:
@@ -5049,6 +5084,23 @@ def self_test() -> int:
         ]
         groups = flaky_groups(rows)
         check("flake 只报不一致的 job", [(g["sha"], list(g["unstable"])) for g in groups], [("same", ["CI"])])
+        # flake 取明细：取不到 / 看不懂 / 超预算，都不许算成「看过且一致」
+        pair = {("aaaaaaaa", "CI"): [{"databaseId": 1}, {"databaseId": 2}]}
+        ok_detail = lambda run: (0, '{"jobs": [{"name": "CI", "conclusion": "success"}]}')
+        judged, skipped = judge_runs(pair, ok_detail)
+        check("明细取得到 ⇒ 两个 run 都可判", (len(judged), skipped), (2, []))
+        judged, skipped = judge_runs(pair, lambda run: (1, "HTTP 502"))
+        check("明细取不到 ⇒ 逐个算未判（不静默跳过）", (judged, len(skipped)), ([], 2))
+        judged, skipped = judge_runs(pair, lambda run: (0, '{"job": []}'))
+        check("输出形状变了 ⇒ 算未判而不是「没有 job」", (judged, any("解析不出来" in s for s in skipped)), ([], True))
+        judged, skipped = judge_runs(pair, ok_detail, 1)
+        check("超预算的 run 点名（不能当成看过）", (len(judged), len(skipped)), (1, 1))
+        check("有未判又没有不一致 ⇒ rc=1（收尾不许报绿）", flake_report(3, [], ["x"])[0], 1)
+        check("都判过又没有不一致 ⇒ rc=0",
+              flake_report(3, [{"sha": "s", "workflow": "CI", "run": 1, "jobs": {"CI": "success"}}], [])[0], 0)
+        check("真发现不一致 ⇒ rc=0（口径不变，只修假绿）",
+              flake_report(2, [{"sha": "s", "workflow": "CI", "run": 1, "jobs": {"CI": "success"}},
+                               {"sha": "s", "workflow": "CI", "run": 2, "jobs": {"CI": "failure"}}], [])[0], 0)
         check("默认 base 优先 main", pick_base(["main", "master"]), "main")
         check("只有 master 时用 master", pick_base(["master"]), "master")
         check("都没有时回落 main", pick_base([]), "main")

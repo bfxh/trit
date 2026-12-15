@@ -2027,5 +2027,41 @@
       "pkg": "scripts/gitflow.py",
       "filter": "",
       "runner": "python"
-  }
+  },
+ {
+  "name": "gitflow: flake 取明细失败当看过（收尾照说「没有不一致」）",
+  "file": "scripts/gitflow.py",
+  "old": "            if code != 0:\n                unjudged.append(f\"{label}/#{run['databaseId']}: 取 job 明细失败（gh rc={code}）\")\n                continue",
+  "new": "            if code != 0:\n                continue",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: flake 明细解析不出来当看过",
+  "file": "scripts/gitflow.py",
+  "old": "            except (json.JSONDecodeError, KeyError, TypeError):\n                unjudged.append(f\"{label}/#{run['databaseId']}: job 明细解析不出来（gh 的输出形状变了？）\")\n                continue",
+  "new": "            except (json.JSONDecodeError, KeyError, TypeError):\n                continue",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: flake 超预算的 run 不点名（当成看过）",
+  "file": "scripts/gitflow.py",
+  "old": "            if fetched >= budget:\n                unjudged.append(f\"{label}: 后 {len(group) - index} 个 run 超出明细预算（上限 {budget} 次 run view）\")\n                break",
+  "new": "            if fetched >= budget:\n                break",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: flake 有未判还报绿（rc=0）",
+  "file": "scripts/gitflow.py",
+  "old": "    if unjudged:\n        return 1, lines\n",
+  "new": "    if False:\n        return 1, lines\n",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ }
 ]
