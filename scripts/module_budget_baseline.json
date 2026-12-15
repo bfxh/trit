@@ -9176,7 +9176,7 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge.rs",
-      "lines": 577
+      "lines": 574
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
@@ -9229,6 +9229,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/canonical/trace.rs",
       "lines": 83
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/resid.rs",
+      "lines": 25
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
@@ -9773,6 +9777,10 @@
     {
       "file": "crates/trit-wspace/tests/repair_scope.rs",
       "lines": 117
+    },
+    {
+      "file": "crates/trit-wspace/tests/resid_gauge.rs",
+      "lines": 87
     },
     {
       "file": "crates/trit-wspace/tests/residual.rs",
