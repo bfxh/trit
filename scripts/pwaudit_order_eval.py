@@ -120,7 +120,69 @@ def stats(xs: list[int]) -> dict:
     }
 
 
+def self_test() -> int:
+    """纯 Python 夹具：变形、语料确定性、分位统计、落盘格式各钉一条反证。"""
+    import tempfile
+
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, cond))
+
+    v = variants_of("tiger")
+    check("variants_of 五种变形", sorted(v) == ["cap", "dict", "leet", "lower", "upper"])
+    check("variants_of cap 首字母大写", v["cap"] == "Tiger")
+    check("variants_of upper 全大写", v["upper"] == "TIGER")
+    check("variants_of leet 替换 a/o/i/s", variants_of("saint")["leet"] == "$@1nt")
+
+    c1, c2 = make_corpus(64, Path(".")), make_corpus(64, Path("."))
+    check("make_corpus 跨调用确定", c1 == c2)
+    check("make_corpus 目标数", len(c1) == 64)
+    check("make_corpus id 唯一", len({t["id"] for t in c1}) == 64)
+    check("make_corpus kind4 是 cap", c1[4]["pw"] == variants_of(WORDS[4])["cap"])
+    check("make_corpus kind5 是 upper", c1[5]["pw"] == variants_of(WORDS[5])["upper"])
+    check("make_corpus kind0 是原词+数字",
+          c1[0]["pw"].startswith(WORDS[0]) and c1[0]["pw"][len(WORDS[0]):].isdigit())
+
+    st = stats([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+    check("stats n", st["n"] == 10)
+    check("stats median", st["median"] == 55)
+    check("stats p75", st["p75"] == 80)
+    check("stats p90", st["p90"] == 90)
+    check("stats max", st["max"] == 100)
+    check("stats mean", st["mean"] == 55.0)
+    check("stats 空表返回空 dict", stats([]) == {})
+
+    with tempfile.TemporaryDirectory() as td:
+        tp = Path(td) / "targets.tsv"
+        write_targets(c1[:2], tp)
+        rows = [l.split("\t") for l in tp.read_text(encoding="utf-8").splitlines()]
+        check("write_targets 每目标一行", len(rows) == 2)
+        check("write_targets 列形 id/md5/hash",
+              rows[0][0] == "t000" and rows[0][1] == "md5" and len(rows[0]) == 3)
+        check("write_targets hash 是 md5(pw)",
+              rows[0][2] == hashlib.md5(c1[0]["pw"].encode()).hexdigest())
+        d1, d2 = Path(td) / "d1.txt", Path(td) / "d2.txt"
+        write_dict(1, d1)
+        write_dict(2, d2)
+        l1 = d1.read_text(encoding="utf-8").splitlines()
+        l2 = d2.read_text(encoding="utf-8").splitlines()
+        check("write_dict 行数=词表", len(l1) == len(WORDS))
+        check("write_dict 集合不变", sorted(l1) == sorted(WORDS) == sorted(l2))
+        check("write_dict 不同 seed 顺序不同", l1 != l2)
+        write_dict(1, d2)
+        check("write_dict 同 seed 可复现", d2.read_text(encoding="utf-8").splitlines() == l1)
+
+    failed = [label for label, ok in checks if not ok]
+    for label in failed:
+        print(f"  FAIL {label}")
+    print(f"self-test: {len(checks) - len(failed)}/{len(checks)} passed")
+    return 1 if failed else 0
+
+
 def main():
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=64, help="目标数")
     ap.add_argument("--seeds", type=int, default=5, help="词表行序的 seed 个数")
@@ -181,4 +243,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
