@@ -4,7 +4,6 @@
 # 门」，而那一步是红的，加不进来。补齐一条变异就删一行，改清单就是缩小。
 scripts/agent_quality_gate.py
 scripts/ai_vendor_scan.py
-scripts/cert_manifest_gate.py
 scripts/lean_align.py
 scripts/mcp_smoke.py
 scripts/output_write_gate.py

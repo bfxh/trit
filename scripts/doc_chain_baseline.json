@@ -1,8 +1,7 @@
 {
   "docs": {
-    "docs/engineering/CI-CD.md": 1,
     "docs/engineering/CREUSOT.md": 1,
-    "docs/engineering/VERIFICATION.md": 2,
+    "docs/engineering/VERIFICATION.md": 1,
     "docs/reference/DATASETS.md": 1,
     "docs/security/PWAUDIT-READINGS.md": 1,
     "docs/security/PWAUDIT.md": 1,
