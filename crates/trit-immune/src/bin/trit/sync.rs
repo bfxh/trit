@@ -1,9 +1,7 @@
-//! `trit sync pull|serve`：PSK / 密钥环帧认证的 TCP 同步，运维真正能跑的那一层。
-//!
+//! `trit sync pull|serve|delta`：PSK / 密钥环帧认证的 TCP 同步，运维真正能跑的那一层。
 //! 为什么要有：`pull_merge_ring` / `serve_merge_ring` 之前只有库 API，等于钥匙有了门没装。
-//! 认证凭据三种：不给（明文）、`--psk-hex/--psk-file`（单钥）、`--ring-file`（密钥环，能验
-//! 退役钥签的帧 -> 支持不停机轮换）。`pull` 另有 `--retry N`：连接类错误退避重试，
-//! 验签/协议错误一次就停（见 [`retry`]）。
+//! 凭据三种：不给（明文）、`--psk-hex/--psk-file`（单钥）、`--ring-file`（密钥环，能验退役钥
+//! 签的帧 -> 不停机轮换）。`pull`/`delta` 另有 `--retry N`：连接类错误退避重试，协议错误一次就停。
 
 use super::attest_pq::hex_bytes;
 use super::{CliError, DEFAULT_LEDGER};
@@ -16,6 +14,7 @@ use trit_immune::Journal;
 pub(super) fn dispatch(args: &[String]) -> Result<(), CliError> {
     match args.first().map(String::as_str) {
         Some("pull") => pull::run(&args[1..]),
+        Some("delta") => delta_cmd::run(&args[1..]),
         Some("serve") => serve(&args[1..]),
         _ => Err(CliError::Usage("sync 需要 pull 或 serve".into())),
     }
@@ -117,7 +116,6 @@ fn parse(args: &[String]) -> Result<Opts, CliError> {
             "sync 需要 <addr>（pull 的对端 / serve 的监听地址）".into(),
         ));
     };
-    // 两套凭据同时给会让人以为「两个都验」——实际只会走一个，宁可报错。
     let auth = match (psk, ring) {
         (Some(_), Some(_)) => {
             return Err(CliError::Usage(
@@ -148,8 +146,8 @@ fn read(path: String) -> Result<String, CliError> {
     std::fs::read_to_string(&path).map_err(|e| CliError::Runtime(format!("读 {path} 失败：{e}")))
 }
 
-/// 环文件：`primary <hex>` 恰一行，`retired <hex>` 任意行，`#` 开头是注释。
-/// 用文本而不是 JSON：轮换靠运维手改本文件（改完重启 serve），一行一把钥，diff 一眼能看出来谁进谁出。
+/// 环文件：`primary <hex>` 恰一行，`retired <hex>` 任意行，`#` 开头是注释；用文本而非 JSON 是因为
+/// 轮换靠运维手改本文件（改完重启 serve），一行一把钥，diff 一眼能看出谁进谁出。
 fn parse_ring(text: &str) -> Result<KeyRing, CliError> {
     let mut primary: Option<Vec<u8>> = None;
     let mut retired: Vec<Vec<u8>> = Vec::new();
@@ -220,6 +218,8 @@ fn open(path: &PathBuf) -> Result<Journal, CliError> {
         .map_err(|e| CliError::Runtime(format!("打开账本 {} 失败：{e}", path.display())))
 }
 
+#[path = "sync/delta_cmd.rs"]
+mod delta_cmd;
 #[path = "sync/pull.rs"]
 mod pull;
 #[path = "sync/retry.rs"]

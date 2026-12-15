@@ -24,11 +24,10 @@ pub fn read_frame(stream: &mut TcpStream) -> io::Result<String> {
     String::from_utf8(body).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "帧非 UTF-8"))
 }
 
-/// 客户端（无认证）。
+/// 客户端（无认证）；增量版见 [`pull_delta`]。
 pub fn pull_merge(addr: SocketAddr, local: &mut Journal) -> io::Result<usize> {
     pull_merge_with(addr, local, None)
 }
-
 /// 客户端（可选 PSK 帧认证：HMAC-SHA256，见 [`crate::auth`]）。
 pub fn pull_merge_with(
     addr: SocketAddr,
@@ -69,7 +68,6 @@ pub fn serve_merge_with(
     auth_key: Option<&[u8]>,
 ) -> io::Result<MergeOutcome> {
     let (mut stream, _) = listener.accept()?;
-    // 单次 merge 的读/写限时：对端半开不能把这次合并永久卡住（M1）。
     timeout::harden(&stream)?;
     let frame = read_frame(&mut stream)?;
     let remote = match auth_key {
@@ -91,5 +89,7 @@ pub fn serve_merge_with(
     local.adopt(out.canonical.clone())?;
     Ok(out)
 }
+mod delta;
 mod keyring;
+pub use delta::{pull_delta, watermarks};
 pub use keyring::{pull_merge_ring, serve_forever, serve_merge_ring, serve_parallel, Mode};

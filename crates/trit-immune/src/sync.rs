@@ -1,22 +1,17 @@
 //! 跨副本 Delta 同步：**stamp 即身份，全序即合并**。
 //!
 //! 模型（v1：克隆 + 追加）：
+//! - 每个副本日志 = 共同前缀（原写者盖戳，克隆而来）+ 本写者盖戳的追加；副本时钟在追加前
+//!   观察过日志（`create_as`/`open_as` 保证），因此共同前缀的戳在全序上先于所有分歧后增量；
+//! - 合并 = 去重（stamp 即 Delta 身份）→ 按 HLC 全序 → 逐条把**写者本地 id 改写为全局 id**
+//!   → 复用 `ImmuneDag::apply` 同一条代码路径重放；第二个及之后的 `ROOT` 跳过；
+//! - 重放失败的 Delta 进隔离区（不静默丢弃，留人裁）；共享节点上的裁决冲突按全序后到者胜。
 //!
-//! - 每个副本日志 = 共同前缀（原写者盖戳，克隆而来）+ 本写者盖戳的追加；
-//! - 副本时钟在追加前观察过日志（`create_as`/`open_as` 保证），因此共同前缀的戳
-//!   在 HLC 全序上先于所有分歧后增量；
-//! - 合并 = 去重（stamp 即 Delta 身份）→ 按 HLC 全序 → 逐条把**写者本地 id 改写为
-//!   全局 id** → 复用 `ImmuneDag::apply` 同一条代码路径重放；
-//! - 第二个及之后的 `ROOT` 跳过（独立建库的副本各有一个根）；
-//! - 重放失败的 Delta 进隔离区（不静默丢弃，留人裁）；
-//! - 共享节点上的裁决冲突按全序后到者胜（两条历史事件都保留，审计不丢）。
-//!
-//! 已知边界：某个写者引用"它通过同步见到的、由别的写者新建"的节点时，本地 id
-//! 无从改写，会进隔离区——v1 不做跨命名空间引用展开。
+//! 已知边界：某个写者引用"它通过同步见到的、由别的写者新建"的节点时，本地 id 无从改写，会进隔离区。
 
 use crate::auth::{self, ct_eq, hmac_sha256};
 use crate::dag::{ImmuneDag, NodeId};
-use crate::delta::{self, Delta, Stamped};
+use crate::delta::{Delta, Stamped};
 use crate::hlc::Hlc;
 use crate::journal::{self, Journal};
 use std::collections::{BTreeMap, HashMap};
@@ -43,25 +38,29 @@ pub struct MergeOutcome {
     pub deferred: Vec<DeferredDelta>,
 }
 
-/// 归并多个副本日志，收敛出同一份 DAG 与规范日志。
-///
-/// 结果与 `replicas` 的输入顺序无关（确定性收敛）。
+/// 归并多个副本日志，收敛出同一份 DAG 与规范日志；结果与 `replicas` 输入顺序无关（确定性收敛）。
 pub fn merge_replicas(replicas: Vec<(u32, Vec<Stamped>)>) -> MergeOutcome {
-    // 1) 去重：stamp 即 Delta 身份（克隆副本共享相同戳），保留首次出现。
-    //    BTreeMap 迭代序 = Hlc 全序 = merge_order 的结果；同时记下首次提供该戳的
-    //    副本标号——命名空间归属以副本流标号为准，不按戳上的 writer 字段（审计 F39-2）。
+    merge_with_bases(replicas.into_iter().map(|(w, s)| (w, s, 0)).collect())
+}
+
+/// 同 [`merge_replicas`]，但每份流可以声明**自己的 spawn 本地 id 从哪开始**。
+/// 本地 id 是「日志里第几个 Spawn」（跨写者计数），合并全量日志时从 0 起；增量只拿到一段
+/// 尾巴时，尾巴的第一个 Spawn 在接收方日志里是第 `base+1` 个——不传偏移，`RECORD` 引用的
+/// 节点 id 就会指到错节点，整条增量会被判进隔离区。
+pub(crate) fn merge_with_bases(replicas: Vec<(u32, Vec<Stamped>, u32)>) -> MergeOutcome {
+    // 1) 去重：stamp 即 Delta 身份（克隆副本共享相同戳），保留首次出现。BTreeMap 迭代序 =
+    //    Hlc 全序；同时记下首次提供该戳的副本标号——命名空间归属按副本流标号（审计 F39-2）。
     let mut uniq: BTreeMap<Hlc, (u32, Stamped)> = BTreeMap::new();
-    for (w, stream) in &replicas {
+    for (w, stream, _) in &replicas {
         for s in stream {
             uniq.entry(s.ts).or_insert_with(|| (*w, s.clone()));
         }
     }
 
-    // 2) 每个写者的"自有 spawn 本地 id"：按本副本日志顺序推演；自有归属按首次提供
-    //    该戳的副本标号判定，共同前缀里的 Spawn 归原作者副本，不进本副本自有表。
+    // 2) 每个写者的"自有 spawn 本地 id"：按本副本日志顺序推演；共同前缀里的 Spawn 归原作者副本。
     let mut own_local: HashMap<u32, Vec<u32>> = HashMap::new();
-    for (w, stream) in &replicas {
-        let mut local = 1u32; // #0 是根
+    for (w, stream, base) in &replicas {
+        let mut local = base + 1; // #0 是根
         let mut list = Vec::new();
         for s in stream {
             if matches!(s.delta, Delta::Spawn { .. }) {
@@ -133,61 +132,12 @@ pub fn merge_replicas(replicas: Vec<(u32, Vec<Stamped>)>) -> MergeOutcome {
     outcome
 }
 
-/// 日志传输帧：`trit-immune-log v1` + `WRITER` 行 + 日志行（与 journal v2 行同格式）。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LogFrame {
-    /// 发送副本自己的写者 id（其日志里自有增量的命名空间）。
-    pub writer: u32,
-    pub stamped: Vec<Stamped>,
-}
-
-pub const LOG_FRAME_HEADER: &str = "trit-immune-log v1";
-
-/// 把本副本日志编码成传输帧。
-pub fn encode_frame(writer: u32, stream: &[Stamped]) -> String {
-    let mut out = String::new();
-    out.push_str(LOG_FRAME_HEADER);
-    out.push('\n');
-    out.push_str(&format!("WRITER\t{writer}\n"));
-    for s in stream {
-        out.push_str(&format!("{}\t{}\n", s.ts, delta::encode(&s.delta)));
-    }
-    out
-}
-
-/// 解析传输帧。
-pub fn parse_frame(text: &str) -> Result<LogFrame, String> {
-    let mut lines = text.lines();
-    match lines.next() {
-        Some(h) if h.trim_end_matches('\r') == LOG_FRAME_HEADER => {}
-        Some(other) => return Err(format!("日志帧头部不合法：{other:?}")),
-        None => return Err("空帧".into()),
-    }
-    let writer_line = lines.next().ok_or("缺少 WRITER 行")?;
-    let mut wf = writer_line.split('\t');
-    let bad = || "WRITER 行不合法".to_string();
-    if wf.next() != Some("WRITER") {
-        return Err(bad());
-    }
-    let writer = wf
-        .next()
-        .ok_or_else(bad)?
-        .parse::<u32>()
-        .map_err(|_| bad())?;
-    if wf.next().is_some() {
-        return Err(bad());
-    }
-    let mut stamped = Vec::new();
-    for line in lines {
-        if line.trim().is_empty() {
-            continue;
-        }
-        let (ts, d) = journal::parse_stamped_line(line)?;
-        stamped.push(Stamped { ts, delta: d });
-    }
-    Ok(LogFrame { writer, stamped })
-}
-
+/// 日志传输帧与 v2 水位（增量）格式：见 [`frame`]。
+mod frame;
+pub use frame::{
+    count_by_writer, encode_delta, encode_frame, parse_frame, select_missing, LogFrame,
+    LOG_FRAME_HEADER, LOG_FRAME_HEADER_V2,
+};
 /// 规范化帧文本：按行重建并保证尾随换行（签名与验证走同一路径）。
 pub(super) fn normalize_frame(text: &str) -> String {
     let mut s: String = text.lines().collect::<Vec<_>>().join("\n");
