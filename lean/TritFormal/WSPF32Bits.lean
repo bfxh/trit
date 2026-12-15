@@ -126,6 +126,31 @@ theorem checkScale_of_negative {b : Bits} (h : negative b = true) : checkScale b
 /-- `+0.0` 过不了：`to > 0.0` 不成立。 -/
 theorem checkScale_zero : checkScale 0 = false := by decide
 
+/-- 指数域为零、符号位为 0 且位模式非零 ⇒ 尾数域非零：这正是 subnormal 非零的位层面事实，
+也是把 `checkScale` 接回 IEEE 数值时唯一需要拆位的地方。 -/
+theorem mantField_ne_zero_of_zero (b : Bits) (hne : b ≠ 0)
+    (hneg : negative b = false) (hexp : expField b = 0) :
+    mantField b ≠ 0 := by
+  intro hm
+  apply hne
+  apply UInt32.toNat_inj.mp
+  have hn : b.toNat = 0 := by
+    have h1 : b.toNat &&& 0x7FFFFF = 0 := by
+      have := congrArg UInt32.toNat hm
+      simpa [mantField] using this
+    have h2 : (b.toNat >>> 23) &&& 0xFF = 0 := by
+      have := congrArg UInt32.toNat hexp
+      simpa [expField] using this
+    have h3 : b.toNat &&& 0x80000000 = 0 := by
+      have hs : (b &&& 0x80000000) = 0 := by
+        simpa [negative, bne_iff_ne] using hneg
+      have := congrArg UInt32.toNat hs
+      simpa using this
+    have h4 : b.toNat < 2 ^ 32 := by
+      simpa [UInt32.size] using UInt32.toNat_lt_size b
+    grind
+  simpa using hn
+
 /-! ### 具体位模式：与 Rust 侧同一张表 -/
 
 /-- `1.0f32` 的位模式。 -/
