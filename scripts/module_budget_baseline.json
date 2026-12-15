@@ -3912,7 +3912,15 @@
     },
     {
       "file": "crates/trit-immune/src/bin/trit/sync.rs",
-      "lines": 257
+      "lines": 229
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/sync/pull.rs",
+      "lines": 49
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/sync/retry.rs",
+      "lines": 167
     },
     {
       "file": "crates/trit-immune/src/bin/trit/sync/tests.rs",
