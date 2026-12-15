@@ -2961,5 +2961,41 @@
     "new": "if false {",
     "pkg": "trit-wspace",
     "filter": "negate_row_on_residual_target_is_rejected"
+  },
+  {
+    "name": "wspace: 残差层 gauge 不跟随输入符号置换",
+    "file": "crates/trit-wspace/src/plan/gauge.rs",
+    "old": "let q_out = prev.clone();",
+    "new": "let q_out = SignedPerm::identity(src.rows());",
+    "pkg": "trit-wspace",
+    "target": "test:plan_edit",
+    "filter": "gauge_alignment_respects_residual_coupling"
+  },
+  {
+    "name": "wspace: 行求解只试零改动",
+    "file": "crates/trit-wspace/src/plan/row.rs",
+    "old": "let max_k = options.max_changes.min(n_vars);",
+    "new": "let max_k = 0;",
+    "pkg": "trit-wspace",
+    "target": "test:plan_edit",
+    "filter": "row_solver_finds_minimal_edit_and_rejects_parallel_targets"
+  },
+  {
+    "name": "wspace: 行记录不复核 pre-activation",
+    "file": "crates/trit-wspace/src/plan/row.rs",
+    "old": "if pre != check.preactivation {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "target": "test:plan_edit",
+    "filter": "plan_solves_output_layer_and_verifies_certificate"
+  },
+  {
+    "name": "wspace: 两层网直接放弃隐藏层回推",
+    "file": "crates/trit-wspace/src/plan/lift.rs",
+    "old": "if hidden_left == 0 || net.depth() < 2 {",
+    "new": "if hidden_left == 0 || net.depth() <= 2 {",
+    "pkg": "trit-wspace",
+    "target": "test:plan_edit",
+    "filter": "plan_lifts_to_hidden_row_when_output_layer_is_infeasible"
   }
 ]

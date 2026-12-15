@@ -13,7 +13,6 @@
 //!
 //! 代价同样明确：没有现成的 f32 预训练生态；表达力受三值限制；大规模网络的穷举
 //! 不可行（本库的 M0 边界就是小网络 + 有界域）。
-//!
 //! ## 三层结构
 //!
 //! - **表示层**：[`Net`] / [`Layer`] 是不可变的权重工件；[`codec`] 把它写成 WSP1 文本，
@@ -111,6 +110,7 @@ pub mod merge;
 pub mod net;
 pub mod ops;
 pub mod oracle;
+pub mod plan;
 pub mod probe;
 pub mod program;
 pub mod rebase;
