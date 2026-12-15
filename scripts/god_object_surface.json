@@ -2940,6 +2940,23 @@
     "verus/src/l3.rs::type::Trit": 0,
     "crates/pwaudit/src/rules/digits.rs::type::Digits": 2,
     "crates/pwaudit/src/rules/digits.rs::type::MaskOpt": 2,
-    "crates/pwaudit/src/rules/orders.rs::impl::Rules": 0
+    "crates/pwaudit/src/rules/orders.rs::impl::Rules": 0,
+    "crates/trit-wspace/src/plan/gauge.rs::impl::GaugeAlignment": 3,
+    "crates/trit-wspace/src/plan/gauge.rs::impl::SignedPerm": 9,
+    "crates/trit-wspace/src/plan/gauge.rs::type::GaugeAlignment": 0,
+    "crates/trit-wspace/src/plan/gauge.rs::type::SignedPerm": 0,
+    "crates/trit-wspace/src/plan/lift.rs::type::Activations": 0,
+    "crates/trit-wspace/src/plan/lift.rs::type::HiddenCandidate": 0,
+    "crates/trit-wspace/src/plan/mod.rs::impl::PlanOptions": 0,
+    "crates/trit-wspace/src/plan/mod.rs::type::EditPlan": 3,
+    "crates/trit-wspace/src/plan/mod.rs::type::PlanOptions": 5,
+    "crates/trit-wspace/src/plan/mod.rs::type::PlanStep": 8,
+    "crates/trit-wspace/src/plan/row.rs::impl::RowSolveOptions": 0,
+    "crates/trit-wspace/src/plan/row.rs::impl::RowSolveOutcome": 1,
+    "crates/trit-wspace/src/plan/row.rs::type::RowCheck": 3,
+    "crates/trit-wspace/src/plan/row.rs::type::RowConstraint": 2,
+    "crates/trit-wspace/src/plan/row.rs::type::RowSolution": 4,
+    "crates/trit-wspace/src/plan/row.rs::type::RowSolveOptions": 2,
+    "crates/trit-wspace/src/plan/row.rs::type::RowSolveOutcome": 0
   }
 }

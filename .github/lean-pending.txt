@@ -37,3 +37,4 @@ crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/**
+crates/trit-wspace/src/plan/**
