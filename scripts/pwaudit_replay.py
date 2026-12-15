@@ -153,19 +153,12 @@ def verify_kdf(phc: str, password: str) -> str:
     return "skip:不是慢哈希串"
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("audit")
-    ap.add_argument("--plain", required=True)
-    ap.add_argument("--targets", default=None, help="清单原文件；给了才逐条重算慢哈希")
-    args = ap.parse_args()
-
-    audit = load_jsonl(args.audit)
-    plain = load_jsonl(args.plain)
-    targets = load_targets(args.targets) if args.targets else {}
+def check_rows(audit: dict, plain: dict, targets: dict | None) -> tuple[int, int, list[str], list[str]]:
+    """逐条复核，返回 `(bad, checked, skipped, 明细行)`；`targets is None` 表示没给 --targets。"""
     bad = 0
     checked = 0
-    skipped = []
+    skipped: list[str] = []
+    lines: list[str] = []
 
     for uid, row in audit.items():
         if "verdict" not in row:
@@ -175,41 +168,115 @@ def main() -> int:
         if verdict == "cracked":
             pw = plain.get(uid, {}).get("password")
             if pw is None:
-                print(f"[FAIL] {uid}: cracked 但明文对照里没有该 id")
+                lines.append(f"[FAIL] {uid}: cracked 但明文对照里没有该 id")
                 bad += 1
                 continue
             got = hashlib.sha256(pw.encode("utf-8")).hexdigest()
             if got != row.get("found_sha256"):
-                print(f"[FAIL] {uid}: found_sha256 不匹配")
+                lines.append(f"[FAIL] {uid}: found_sha256 不匹配")
                 bad += 1
             if len(pw) != row.get("length"):
-                print(f"[FAIL] {uid}: length 不匹配")
+                lines.append(f"[FAIL] {uid}: length 不匹配")
                 bad += 1
-            if args.targets and row.get("kdf"):
+            if targets is not None and row.get("kdf"):
                 phc = targets.get(uid)
                 if not phc:
-                    print(f"[FAIL] {uid}: 清单里找不到该 id，无法重算慢哈希")
+                    lines.append(f"[FAIL] {uid}: 清单里找不到该 id，无法重算慢哈希")
                     bad += 1
                 else:
                     verdict = verify_kdf(phc, pw)
                     if verdict == "mismatch":
-                        print(f"[FAIL] {uid}: 慢哈希重算不符（{row.get('family')}）")
+                        lines.append(f"[FAIL] {uid}: 慢哈希重算不符（{row.get('family')}）")
                         bad += 1
                     elif verdict.startswith("skip:"):
                         skipped.append(f"{uid}（{verdict[5:]}）")
         elif verdict == "not_within_budget":
             pw = plain.get(uid, {}).get("password")
             if pw is not None and row.get("found_sha256"):
-                print(f"[WARN] {uid}: 未命中但台账写了 found_sha256")
+                lines.append(f"[WARN] {uid}: 未命中但台账写了 found_sha256")
                 bad += 1
         elif verdict == "unknown":
             if not row.get("reason"):
-                print(f"[FAIL] {uid}: unknown 但没写 reason")
+                lines.append(f"[FAIL] {uid}: unknown 但没写 reason")
                 bad += 1
         else:
-            print(f"[FAIL] {uid}: 非法 verdict {verdict!r}")
+            lines.append(f"[FAIL] {uid}: 非法 verdict {verdict!r}")
             bad += 1
+    return bad, checked, skipped, lines
 
+
+def self_test() -> int:
+    """纯 Python 夹具：解码器与逐条判定各钉一条反证。"""
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, cond))
+
+    # `$7$` 数字字段：首字符是 log2(N) 的 6 bit，其余是 r / p。
+    check("crypt7_num 单位明文", crypt7_num(".") == 0)
+    check("crypt7_num 字母位", crypt7_num("z") == 63)
+    check("crypt7_num 小端低位先入", crypt7_num("z.") == 63)
+    check("crypt7_num 次字符左移 6", crypt7_num(".z") == 63 << 6)
+    check("crypt7_decode 不足 8 bit 不出字节", crypt7_decode("z") == b"")
+    check("crypt7_decode 两位出 12 bit 只落 1 字节", crypt7_decode("zz") == b"\xff")
+    check("crypt7_decode 三位落 2 字节", len(crypt7_decode("zzz")) == 2)
+    check("bcrypt_b64 解 1 字节", bcrypt_b64_decode("Ze") == b"n")
+    check("bcrypt_b64 跨 6 bit 边界", len(bcrypt_b64_decode("Zzzz")) == 3)
+
+    import hashlib as _h
+
+    pw = "hunter2"
+    good_sha = _h.sha256(pw.encode()).hexdigest()
+    base = {"id": "u1", "verdict": "cracked", "found_sha256": good_sha, "length": len(pw)}
+    ok_plain = {"u1": {"password": pw}}
+    bad, checked, skipped, _ = check_rows({"u1": base}, ok_plain, None)
+    check("cracked 对得上 ⇒ bad 0", (bad, checked) == (0, 1))
+
+    bad, _, skipped, _ = check_rows({"u1": {**base, "found_sha256": "0" * 64}}, ok_plain, None)
+    check("found_sha256 不符 ⇒ bad 1", bad == 1)
+    bad, _, _, _ = check_rows({"u1": {**base, "length": len(pw) + 1}}, ok_plain, None)
+    check("length 不符 ⇒ bad 1", bad == 1)
+    bad, _, _, _ = check_rows({"u1": base}, {}, None)
+    check("cracked 缺明文对照 ⇒ bad 1", bad == 1)
+    bad, _, _, _ = check_rows({"u1": {**base, "kdf": "bcrypt"}}, ok_plain, None)
+    check("给了 kdf 却没给 --targets ⇒ bad 0", bad == 0)
+    bad, _, _, _ = check_rows({"u1": {**base, "kdf": "bcrypt"}}, ok_plain, {"u1": ""})
+    check("清单里找不到该 id ⇒ bad 1", bad == 1)
+    bad, _, _, _ = check_rows({"u1": {"id": "u1", "verdict": "not_within_budget",
+                                      "found_sha256": good_sha}}, ok_plain, None)
+    check("未命中却写了 found_sha256 ⇒ bad 1", bad == 1)
+    bad, _, _, _ = check_rows({"u1": {"id": "u1", "verdict": "unknown"}}, ok_plain, None)
+    check("unknown 没写 reason ⇒ bad 1", bad == 1)
+    bad, _, _, _ = check_rows({"u1": {"id": "u1", "verdict": "unknown", "reason": "无字典"}},
+                              ok_plain, None)
+    check("unknown 写了 reason ⇒ 放行", bad == 0)
+    bad, _, _, _ = check_rows({"u1": {"id": "u1", "verdict": "weird"}}, ok_plain, None)
+    check("非法 verdict ⇒ bad 1", bad == 1)
+    bad, checked, _, _ = check_rows({"u1": {"id": "u1"}}, ok_plain, None)
+    check("没 verdict 的行不算复核", (bad, checked) == (0, 0))
+
+    failed = [label for label, ok in checks if not ok]
+    for label in failed:
+        print(f"  FAIL {label}")
+    print(f"self-test: {len(checks) - len(failed)}/{len(checks)} passed")
+    return 1 if failed else 0
+
+
+def main() -> int:
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("audit")
+    ap.add_argument("--plain", required=True)
+    ap.add_argument("--targets", default=None, help="清单原文件；给了才逐条重算慢哈希")
+    args = ap.parse_args()
+
+    audit = load_jsonl(args.audit)
+    plain = load_jsonl(args.plain)
+    targets = load_targets(args.targets) if args.targets else None
+    bad, checked, skipped, lines = check_rows(audit, plain, targets)
+    for line in lines:
+        print(line)
     print(f"复核 {checked} 条，失败 {bad} 条")
     if skipped:
         print(f"跳过慢哈希重算 {len(skipped)} 条：{'、'.join(skipped)}（缺库，不算通过）")
