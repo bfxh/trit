@@ -8,7 +8,6 @@ scripts/lean_align.py
 scripts/mcp_smoke.py
 scripts/output_write_gate.py
 scripts/privacy_scan.py
-scripts/readme_crates.py
 scripts/verify.py
 scripts/wsp_lean_align.py
 scripts/wsp_trace_align.py

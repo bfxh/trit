@@ -178,10 +178,12 @@ def self_test() -> int:
             else:
                 ok = any(expect in problem for problem in problems)
                 detail = "；".join(problems) or "（没有报出任何问题）"
-            print(f"{'caught' if ok else '存活'}    {label}  [{detail}]")
-            if not ok:
+            if ok:
+                print(f"ok        {label}  [{detail}]")
+            else:
+                print(f"  FAIL {label}  [{detail}]")
                 failed += 1
-    print(f"\n自测：{len(cases) - failed}/{len(cases)} 符合预期（正例须绿，4 个反例须红）")
+    print(f"self-test: {len(cases) - failed}/{len(cases)} passed")
     return 0 if failed == 0 else 1
 
 
