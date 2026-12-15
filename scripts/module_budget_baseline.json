@@ -9399,20 +9399,28 @@
       "lines": 318
     },
     {
+      "file": "crates/trit-wspace/src/plan/candidates.rs",
+      "lines": 196
+    },
+    {
       "file": "crates/trit-wspace/src/plan/gauge.rs",
       "lines": 371
     },
     {
       "file": "crates/trit-wspace/src/plan/lift.rs",
-      "lines": 438
+      "lines": 326
     },
     {
       "file": "crates/trit-wspace/src/plan/mod.rs",
-      "lines": 181
+      "lines": 124
     },
     {
       "file": "crates/trit-wspace/src/plan/row.rs",
       "lines": 503
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/types.rs",
+      "lines": 121
     },
     {
       "file": "crates/trit-wspace/src/probe.rs",
@@ -9785,6 +9793,10 @@
     {
       "file": "crates/trit-wspace/tests/negate_bias.rs",
       "lines": 112
+    },
+    {
+      "file": "crates/trit-wspace/tests/plan_diagnostics.rs",
+      "lines": 369
     },
     {
       "file": "crates/trit-wspace/tests/plan_edit.rs",

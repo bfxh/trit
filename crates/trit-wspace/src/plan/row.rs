@@ -59,12 +59,12 @@ pub struct RowSolution {
     pub nodes: u64,
 }
 
-/// 求解结束状态：精确解、证明无解（预算内）、或预算耗尽。
+/// 求解结束状态：精确解、在 `max_changes` 上限内无解、或预算耗尽。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RowSolveOutcome {
     /// 找到最小改动解。
     Solved(RowSolution),
-    /// 在预算内穷尽搜索，没有满足全部约束的解。
+    /// 在 `max_changes` 上限内穷尽搜索，没有满足全部约束的解。
     Infeasible {
         /// 搜索过的节点数。
         nodes: u64,
@@ -340,7 +340,7 @@ fn target_clauses(target: Trit, skip: Option<Trit>) -> Vec<(i8, i32)> {
             Trit::Zero => vec![(1, 0), (-1, 0)],
         },
         Some(Trit::Neg) => match target {
-            Trit::Pos => vec![(1, 1)],
+            Trit::Pos => vec![(1, 1), (-1, 1)],
             Trit::Neg => vec![(-1, 0)],
             Trit::Zero => vec![(1, 1)],
         },
@@ -351,7 +351,7 @@ fn target_clauses(target: Trit, skip: Option<Trit>) -> Vec<(i8, i32)> {
         },
         Some(Trit::Pos) => match target {
             Trit::Pos => vec![(1, 0)],
-            Trit::Neg => vec![(-1, 1)],
+            Trit::Neg => vec![(1, 1), (-1, 1)],
             Trit::Zero => vec![(-1, 1)],
         },
     }
