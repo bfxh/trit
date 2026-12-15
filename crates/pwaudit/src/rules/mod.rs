@@ -343,7 +343,7 @@ impl Rules {
             Order::Word => self.for_each_by_word(&mut f),
             Order::Class => self.for_each_by_class(&mut f),
             Order::Rank => self.for_each_by_rank(&mut f),
-            // 没带模型时退回固定块序；带模型走 for_each_scored。
+            // 不带模型退回固定块序。
             Order::Score => self.for_each_by_rank(&mut f),
             Order::Feature => feature::for_each(self, &mut f),
         }
@@ -486,7 +486,6 @@ impl Rules {
             }
         }
 
-        // 符号类尾巴（11 + 110 个候选）排在四位数字之前。
         for var in self
             .spec
             .variants
@@ -579,7 +578,7 @@ impl Rules {
                 }
             }
             Block::Digits(lo, hi) => {
-                for n in *lo..(*hi).min(self.spec.digit_max) {
+                for n in digit_order::iter(*lo, (*hi).min(self.spec.digit_max)) {
                     for w in words {
                         *tries += 1;
                         let s = format!("{}{}", w, n);
@@ -679,6 +678,7 @@ fn leetify(w: &str) -> String {
     s
 }
 
+mod digit_order;
 mod feature;
 mod mask;
 mod order;
@@ -688,7 +688,7 @@ pub use mask::mask_space;
 pub use order::Order;
 pub use score::ScoreModel;
 
-/// 候选级排序的全量序列：只取决于词表与规则，整轮审计算一次、所有目标共用。
+/// 候选级排序的全量序列：整轮算一次、所有目标共用（只取决于词表与规则）。
 pub fn feature_order(r: &Rules) -> Vec<(String, &'static str)> {
     feature::order(r)
 }

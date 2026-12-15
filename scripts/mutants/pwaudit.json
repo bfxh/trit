@@ -158,5 +158,13 @@
   "new": "            sc += 0;",
   "pkg": "pwaudit",
   "filter": "likely_candidates_come_first"
+ },
+ {
+  "name": "pwaudit: 数字后缀退回升序",
+  "file": "crates/pwaudit/src/rules/digit_order.rs",
+  "old": "    let table: &[u32] = if lo == 0 && hi == 10 {",
+  "new": "    let table: &[u32] = if lo == 0 && hi == 0 {",
+  "pkg": "pwaudit",
+  "filter": "digits_follow_the_frequency_layer"
  }
 ]

@@ -203,6 +203,10 @@
       "lines": 47
     },
     {
+      "file": "crates/pwaudit/src/rules/digit_order.rs",
+      "lines": 63
+    },
+    {
       "file": "crates/pwaudit/src/rules/feature.rs",
       "lines": 210
     },
@@ -228,7 +232,7 @@
     },
     {
       "file": "crates/pwaudit/src/rules/tests_score.rs",
-      "lines": 52
+      "lines": 51
     },
     {
       "file": "crates/pwaudit/src/targets.rs",
