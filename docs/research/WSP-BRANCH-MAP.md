@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1467，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1470，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -145,6 +145,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-gauge-scale-check` | #1459 | `c518f30bb952c675e03e7d8f82c5bb374cee0617` | `setScale` 位模式门接上 `SafeChecked`：`WSPGaugeScaleCheck`（`ScaleGate` / `scaleGate_bits_iff` / `scaleGate_safeChecked` / `safeChecked_scaleGate`），Rust 锚点 `tests/gauge_scale_check.rs`，`lake build` 326 jobs |
 | `feat/wsp-resid-gauge-guard` | #1463 | `611c99310da25c2124107b2faa5e12b657f6198b` | 结构 gauge 规则拒绝残差层：`gauge/resid.rs`（`plain_layer`，由 `next_layer` 统一调用），新测 `tests/resid_gauge.rs`（2×2 反例 + 两种拒绝 + scale 放行），无 Lean 改动 |
 | `feat/wsp-skip-2x2` | #1467 | `4040f41f8949f1bfdebc3934a3bd0a18efd2d88f` | 2×2 残差层 gauge 反例：`WSPSkip` 新增 `resid2x2` / `resid2x2Neg` / `plain2x2` / `plain2x2Neg` / `twoLayer2x2` 与三条 `decide` 定理，数值对齐 `tests/resid_gauge.rs` |
+| `feat/wsp-skip-checked` | #1470 | `d024ae1a421abff7250abd32af528fe74772ea5e` | 跳连长度检查进 Lean：`skipChecked` / `skipChecked_none_iff` / `skipChecked_some_iff` / `skipChecked_length` 与 `SkipLayer.actChecked`，对齐 `residual::skip` 的 `Error::Shape` 分支 |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
