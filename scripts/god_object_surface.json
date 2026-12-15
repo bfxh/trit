@@ -5453,6 +5453,7 @@
     "crates/trit-wspace/src/wspm/mod.rs::type::ModelPack": 2,
     "crates/trit-wspace/src/wspm/mod.rs::type::PackOutput": 2,
     "crates/trit-wspace/tests/certify_facts.rs::type::Rng": 0,
+    "crates/trit-wspace/tests/diff_exact_soundness.rs::type::Lcg": 0,
     "crates/trit-wspace/tests/gptq.rs::type::Rng": 0,
     "crates/trit-wspace/tests/gptq_bits.rs::type::Rng": 0,
     "crates/trit-wspace/tests/gptq_group.rs::type::Rng": 0,
