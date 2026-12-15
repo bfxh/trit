@@ -158,6 +158,61 @@ theorem skip_negate_row_breaks :
     (twoLayer true .False .True).forward [.True]
       ≠ (twoLayer true .True .False).forward [.True] := by decide
 
+/-! ### 2×2 复核：与 `tests/resid_gauge.rs` 同一组数字 -/
+
+/-- 2×2 残差层：`w = [[1,0],[0,1]]`、`b = [1,0]`。 -/
+def resid2x2 : Layer where
+  rows := 2
+  cols := 2
+  w := [[.True, .Unknown], [.Unknown, .True]]
+  b := [.True, .Unknown]
+  s := [1, 1]
+
+/-- 把 `NegateRow { layer := 0, row := 0 }` 的手工结果写出来：第 0 行权重与偏置翻号。 -/
+def resid2x2Neg : Layer where
+  rows := 2
+  cols := 2
+  w := [[.False, .Unknown], [.Unknown, .True]]
+  b := [.False, .Unknown]
+  s := [1, 1]
+
+/-- 第 1 层普通层：`w = [[1,1],[1,-1]]`、`b = [0,0]`。 -/
+def plain2x2 : Layer where
+  rows := 2
+  cols := 2
+  w := [[.True, .True], [.True, .False]]
+  b := [.Unknown, .Unknown]
+  s := [1, 1]
+
+/-- 第 0 层取反后，第 1 层的第 0 列也要翻号：`w = [[-1,1],[-1,-1]]`。 -/
+def plain2x2Neg : Layer where
+  rows := 2
+  cols := 2
+  w := [[.False, .True], [.False, .False]]
+  b := [.Unknown, .Unknown]
+  s := [1, 1]
+
+/-- 2×2 两层网；`skip` 只开在第 0 层。 -/
+def twoLayer2x2 (skip : Bool) (l0 l1 : Layer) : SkipNet where
+  layers := [⟨l0, skip⟩, ⟨l1, false⟩]
+
+/-- 原网前向：第 0 层 `act = (1,1)`、跳连后仍是 `(1,1)`，第 1 层输出 `(1,0)`。 -/
+theorem resid2x2_forward :
+    (twoLayer2x2 true resid2x2 plain2x2).forward [.True, .True]
+      = [.True, .Unknown] := by decide
+
+/-- 取反后的网：第 0 层 `act = (-1,1)`、跳连弃权成 `(0,1)`，第 1 层输出 `(1,-1)`。 -/
+theorem resid2x2_negated_forward :
+    (twoLayer2x2 true resid2x2Neg plain2x2Neg).forward [.True, .True]
+      = [.True, .False] := by decide
+
+/-- **2×2 上同一条 `NegateRow` 也不保前向**：`(1,0)` 对 `(1,-1)`。与
+`crates/trit-wspace/tests/resid_gauge.rs::negate_row_on_residual_layer_changes_forward`
+用同一组权重、偏置和输入。 -/
+theorem resid2x2_negate_breaks :
+    (twoLayer2x2 true resid2x2 plain2x2).forward [.True, .True]
+      ≠ (twoLayer2x2 true resid2x2Neg plain2x2Neg).forward [.True, .True] := by decide
+
 end SkipConn
 end WSP
 end TritFormal
