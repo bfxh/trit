@@ -119,6 +119,7 @@ def main():
     ap.add_argument("--train-top", type=int, default=5000)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--preset", default="basic")
+    ap.add_argument("--rules", help="规则文件（--rules），优先于 --preset")
     ap.add_argument("--digit-max", type=int, default=100)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--bin", default=None)
@@ -181,6 +182,8 @@ def main():
             check=True,
         )
     extra = ["--score", str(weights), "--freq", str(freq)] if args.order == "score" else []
+    if args.rules:
+        extra += ["--rules", str(args.rules)]
     binary = args.bin or str(Path("target") / "release" / "pwaudit")
 
     print("")

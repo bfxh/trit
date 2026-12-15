@@ -203,8 +203,16 @@
       "lines": 47
     },
     {
+      "file": "crates/pwaudit/src/rules/date.rs",
+      "lines": 128
+    },
+    {
       "file": "crates/pwaudit/src/rules/digit_order.rs",
       "lines": 63
+    },
+    {
+      "file": "crates/pwaudit/src/rules/digits.rs",
+      "lines": 15
     },
     {
       "file": "crates/pwaudit/src/rules/feature.rs",
@@ -216,11 +224,15 @@
     },
     {
       "file": "crates/pwaudit/src/rules/mod.rs",
-      "lines": 701
+      "lines": 651
     },
     {
       "file": "crates/pwaudit/src/rules/order.rs",
       "lines": 35
+    },
+    {
+      "file": "crates/pwaudit/src/rules/orders.rs",
+      "lines": 89
     },
     {
       "file": "crates/pwaudit/src/rules/score.rs",

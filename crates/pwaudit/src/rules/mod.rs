@@ -124,7 +124,7 @@ const WIDE_VARIANTS: [Variant; 10] = [
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuleSpec {
     pub variants: Vec<Variant>,
-    pub digit_max: u32,
+    pub digits: Digits,
     pub years: Option<(u32, u32)>,
 }
 
@@ -132,7 +132,10 @@ impl Default for RuleSpec {
     fn default() -> Self {
         RuleSpec {
             variants: ALL_VARIANTS.to_vec(),
-            digit_max: 100,
+            digits: Digits {
+                max: 100,
+                dates: false,
+            },
             years: None,
         }
     }
@@ -143,22 +146,34 @@ impl RuleSpec {
         match p {
             Preset::Dict => RuleSpec {
                 variants: ALL_VARIANTS.to_vec(),
-                digit_max: 0,
+                digits: Digits {
+                    max: 0,
+                    dates: false,
+                },
                 years: None,
             },
             Preset::Basic => RuleSpec {
                 variants: ALL_VARIANTS.to_vec(),
-                digit_max: 100,
+                digits: Digits {
+                    max: 100,
+                    dates: false,
+                },
                 years: None,
             },
             Preset::Full => RuleSpec {
                 variants: ALL_VARIANTS.to_vec(),
-                digit_max: 10_000,
+                digits: Digits {
+                    max: 10_000,
+                    dates: false,
+                },
                 years: Some((1900, 2099)),
             },
             Preset::Wide => RuleSpec {
                 variants: WIDE_VARIANTS.to_vec(),
-                digit_max: 10_000,
+                digits: Digits {
+                    max: 10_000,
+                    dates: false,
+                },
                 years: Some((1900, 2099)),
             },
         }
@@ -170,16 +185,19 @@ impl RuleSpec {
             Some((a, b)) => (b - a + 1) as u64,
             None => 0,
         };
-        self.variants.iter().map(|v| v.width()).sum::<u64>() + self.digit_max as u64 + year_n
+        self.variants.iter().map(|v| v.width()).sum::<u64>() + self.digits.max as u64 + year_n
     }
 
-    /// 外部规则文件解析：行式 `key = value`，`#` 起注释，空行忽略；只认三个键
-    /// `variants` / `digit_max` / `years`（如 `years = 1900-2099` 或 `years = off`），
+    /// 外部规则文件解析：行式 `key = value`，`#` 起注释，空行忽略；只认四个键
+    /// `variants` / `digit_max` / `years` / `dates`（如 `years = 1900-2099` 或 `years = off`），
     /// 缺的键取默认；未知键、未知变体、重复变体、越界区间一律报错，不静默取默认。
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut spec = RuleSpec {
             variants: Vec::new(),
-            digit_max: 100,
+            digits: Digits {
+                max: 100,
+                dates: false,
+            },
             years: None,
         };
         let mut seen_variants = false;
@@ -225,7 +243,15 @@ impl RuleSpec {
                     if n > 10_000_000 {
                         return Err(format!("第 {} 行：digit_max {} 超过 1e7 上限", no + 1, n));
                     }
-                    spec.digit_max = n;
+                    spec.digits.max = n;
+                }
+                "dates" => {
+                    let m = v.trim();
+                    spec.digits.dates = match m {
+                        "on" => true,
+                        "off" => false,
+                        _ => return Err(format!("第 {} 行：dates 只接受 on / off", no + 1)),
+                    }
                 }
                 "years" => {
                     if val.eq_ignore_ascii_case("off") || val == "0" {
@@ -280,7 +306,6 @@ impl Preset {
             _ => None,
         }
     }
-
     pub fn name(self) -> &'static str {
         match self {
             Preset::Dict => "dict",
@@ -290,14 +315,12 @@ impl Preset {
         }
     }
 }
-
 pub struct Rules {
     pub words: Vec<String>,
     pub spec: RuleSpec,
     pub mask: Option<String>,
     pub order: Order,
 }
-
 impl Rules {
     pub fn load(
         path: &Path,
@@ -324,16 +347,17 @@ impl Rules {
             order,
         })
     }
-
     /// 候选总数上界（用于预算规划，不做分配）。与枚举顺序无关。
     pub fn estimate(&self) -> u64 {
         let mut total = (self.words.len() as u64).saturating_mul(self.spec.per_word());
+        if self.spec.digits.dates && self.spec.digits.max > 0 {
+            total = total.saturating_add(date::count())
+        }
         if let Some(m) = &self.mask {
             total = total.saturating_add(mask_space(m).unwrap_or(0));
         }
         total
     }
-
     /// 逐条产出候选；`f` 返回 false 即停止。返回实际尝试数。
     pub fn for_each<F>(&self, mut f: F) -> u64
     where
@@ -348,7 +372,6 @@ impl Rules {
             Order::Feature => feature::for_each(self, &mut f),
         }
     }
-
     fn for_each_by_word<F>(&self, f: &mut F) -> u64
     where
         F: FnMut(&str, &'static str) -> bool,
@@ -361,15 +384,13 @@ impl Rules {
                     return tries;
                 }
             }
-
-            for n in 0..self.spec.digit_max {
+            for n in 0..self.spec.digits.max {
                 tries += 1;
                 let s = format!("{}{}", w, n);
                 if !f(&s, "rule:digits") {
                     return tries;
                 }
             }
-
             if let Some((a, b)) = self.spec.years {
                 for y in a..=b {
                     tries += 1;
@@ -379,20 +400,30 @@ impl Rules {
                     }
                 }
             }
-
             for var in &self.spec.variants {
                 if var.is_expansion() && !emit_expansion(w, *var, f, &mut tries) {
                     return tries;
                 }
             }
         }
-
-        if let Some(m) = &self.mask {
-            tries += mask_for_each(m, f);
+        if !self.emit_globals(f, &mut tries) {
+            return tries;
         }
         tries
     }
-
+    /// 全局块（不随词展开）：日期、掩码。
+    fn emit_globals<F>(&self, f: &mut F, tries: &mut u64) -> bool
+    where
+        F: FnMut(&str, &'static str) -> bool,
+    {
+        if !date::emit(&self.spec, f, tries) {
+            return false;
+        }
+        if let Some(m) = &self.mask {
+            *tries += mask_for_each(m, f);
+        }
+        true
+    }
     /// 按规则类别铺开：数字从小到大、年份从新到旧。候选集合与 `Word` 相同。
     fn for_each_by_class<F>(&self, f: &mut F) -> u64
     where
@@ -407,8 +438,7 @@ impl Rules {
                 }
             }
         }
-
-        for n in 0..self.spec.digit_max {
+        for n in 0..self.spec.digits.max {
             for w in &self.words {
                 tries += 1;
                 let s = format!("{}{}", w, n);
@@ -417,7 +447,6 @@ impl Rules {
                 }
             }
         }
-
         if let Some((a, b)) = self.spec.years {
             for y in (a..=b).rev() {
                 for w in &self.words {
@@ -429,7 +458,6 @@ impl Rules {
                 }
             }
         }
-
         for var in self.spec.variants.iter().filter(|v| v.is_expansion()) {
             for w in &self.words {
                 if !emit_expansion(w, *var, f, &mut tries) {
@@ -438,92 +466,8 @@ impl Rules {
             }
         }
 
-        if let Some(m) = &self.mask {
-            tries += mask_for_each(m, f);
-        }
-        tries
-    }
-
-    /// 按「尾巴常见度」重排：单串变体 → 1/2/3 位数字 → 年份 → 符号类 → 四位数字 → 补零四位 → 掩码。
-    /// 只改块的先后，候选多重集合不变，所以 J7 的集合比对仍然成立；不含任何训练参数。
-    pub(crate) fn for_each_by_rank<F>(&self, f: &mut F) -> u64
-    where
-        F: FnMut(&str, &'static str) -> bool,
-    {
-        let mut tries = 0u64;
-
-        for var in self.spec.variants.iter().filter(|v| !v.is_expansion()) {
-            for w in &self.words {
-                tries += 1;
-                if !f(&var.render(w), var.name()) {
-                    return tries;
-                }
-            }
-        }
-
-        // 短数字尾巴：1 位 / 2 位 / 3 位，各占一块，块内跨词。
-        for (lo, hi) in [(0u32, 10u32), (10, 100), (100, 1_000)] {
-            for n in lo..hi.min(self.spec.digit_max) {
-                for w in &self.words {
-                    tries += 1;
-                    let s = format!("{}{}", w, n);
-                    if !f(&s, "rule:digits") {
-                        return tries;
-                    }
-                }
-            }
-        }
-
-        if let Some((a, b)) = self.spec.years {
-            for y in (a..=b).rev() {
-                for w in &self.words {
-                    tries += 1;
-                    let s = format!("{}{}", w, y);
-                    if !f(&s, "rule:year") {
-                        return tries;
-                    }
-                }
-            }
-        }
-
-        for var in self
-            .spec
-            .variants
-            .iter()
-            .filter(|v| matches!(v, Variant::Symbol | Variant::SepDigit))
-        {
-            for w in &self.words {
-                if !emit_expansion(w, *var, f, &mut tries) {
-                    return tries;
-                }
-            }
-        }
-
-        for n in 1_000..self.spec.digit_max {
-            for w in &self.words {
-                tries += 1;
-                let s = format!("{}{}", w, n);
-                if !f(&s, "rule:digits") {
-                    return tries;
-                }
-            }
-        }
-
-        for var in self
-            .spec
-            .variants
-            .iter()
-            .filter(|v| matches!(v, Variant::Pad4))
-        {
-            for w in &self.words {
-                if !emit_expansion(w, *var, f, &mut tries) {
-                    return tries;
-                }
-            }
-        }
-
-        if let Some(m) = &self.mask {
-            tries += mask_for_each(m, f);
+        if !self.emit_globals(f, &mut tries) {
+            return tries;
         }
         tries
     }
@@ -578,7 +522,7 @@ impl Rules {
                 }
             }
             Block::Digits(lo, hi) => {
-                for n in digit_order::iter(*lo, (*hi).min(self.spec.digit_max)) {
+                for n in digit_order::iter(*lo, (*hi).min(self.spec.digits.max)) {
                     for w in words {
                         *tries += 1;
                         let s = format!("{}{}", w, n);
@@ -601,6 +545,7 @@ impl Rules {
                     }
                 }
             }
+            Block::Date => return date::emit(&self.spec, f, tries),
             Block::Symbol | Block::Sep | Block::Pad4 => {
                 let var = match block {
                     Block::Symbol => Variant::Symbol,
@@ -678,11 +623,16 @@ fn leetify(w: &str) -> String {
     s
 }
 
+mod date;
 mod digit_order;
+mod digits;
 mod feature;
 mod mask;
 mod order;
+mod orders;
 mod score;
+use digits::Digits;
+pub use digits::MaskOpt;
 use mask::mask_for_each;
 pub use mask::mask_space;
 pub use order::Order;

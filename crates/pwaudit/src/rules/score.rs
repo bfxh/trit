@@ -3,11 +3,10 @@
 use std::collections::HashMap;
 
 use super::*;
-
 /// 打分排序支持的块键。缺省的键按 0 处理（同权重退回 `rank` 的块序）。
-pub const SCORE_KEYS: [&str; 16] = [
+pub const SCORE_KEYS: [&str; 17] = [
     "v:dict", "v:lower", "v:upper", "v:cap", "v:rev", "v:dup", "v:leet", "d1", "d2", "d3", "year",
-    "symbol", "sep", "d4", "pad4", "mask",
+    "symbol", "sep", "d4", "pad4", "mask", "date",
 ];
 
 #[derive(Clone, Copy)]
@@ -15,6 +14,7 @@ pub(crate) enum Block {
     Variant(Variant),
     Digits(u32, u32),
     Year,
+    Date,
     Symbol,
     Sep,
     Pad4,
@@ -30,6 +30,7 @@ pub(crate) fn blocks() -> Vec<Block> {
     out.push(Block::Digits(10, 100));
     out.push(Block::Digits(100, 1_000));
     out.push(Block::Year);
+    out.push(Block::Date);
     out.push(Block::Symbol);
     out.push(Block::Sep);
     out.push(Block::Digits(1_000, 10_000));
@@ -37,7 +38,6 @@ pub(crate) fn blocks() -> Vec<Block> {
     out.push(Block::Mask);
     out
 }
-
 impl Block {
     pub(crate) fn key(self) -> &'static str {
         match self {
@@ -56,6 +56,7 @@ impl Block {
             Block::Digits(100, 1_000) => "d3",
             Block::Digits(_, _) => "d4",
             Block::Year => "year",
+            Block::Date => "date",
             Block::Symbol => "symbol",
             Block::Sep => "sep",
             Block::Pad4 => "pad4",
@@ -78,7 +79,7 @@ impl Block {
             Block::Digits(0, 10) => 10,
             Block::Digits(10, 100) => 11,
             Block::Digits(100, 1_000) => 12,
-            Block::Year => 13,
+            Block::Year | Block::Date => 13,
             Block::Symbol => 14,
             Block::Sep => 15,
             Block::Digits(_, _) => 16,
@@ -87,7 +88,6 @@ impl Block {
         }
     }
 }
-
 /// 块权重 + 词频。两者都只影响顺序，不改变候选集合。
 #[derive(Clone, Debug, Default)]
 pub struct ScoreModel {
