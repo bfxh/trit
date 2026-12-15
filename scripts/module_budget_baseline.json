@@ -212,7 +212,7 @@
     },
     {
       "file": "crates/pwaudit/src/rules/mod.rs",
-      "lines": 703
+      "lines": 701
     },
     {
       "file": "crates/pwaudit/src/rules/order.rs",
@@ -4152,7 +4152,11 @@
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
-      "lines": 92
+      "lines": 91
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tcp/timeout.rs",
+      "lines": 73
     },
     {
       "file": "crates/trit-immune/src/sync/tests.rs",
