@@ -5,6 +5,7 @@ on:
   schedule:
     - cron: "0 4 * * 1"
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   changed:
     name: mutation (changed crates)
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -35,7 +36,7 @@ jobs:
       - name: Collect changed crates
         id: crates
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           files=$(git diff --name-only "$BASE_SHA"...HEAD -- 'crates/**')
@@ -92,7 +93,7 @@ jobs:
   # 但名字不变，历史读数与任何外部引用仍对得上。required 的两个名字（self-test / changed crates）不动。
   full-shard:
     name: mutation (full shard ${{ matrix.shard }}/10)
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -124,7 +125,7 @@ jobs:
     name: mutation (full)
     # always()：某片红了也要跑聚合——日志里的 SURVIVED/缺条目会被逐条点名，
     # 而不是让聚合 job 静默 skipped（"没跑"不等于"过了"）。
-    if: always() && github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request' && github.event_name != 'merge_group'
     needs: full-shard
     runs-on: ubuntu-latest
     timeout-minutes: 10
