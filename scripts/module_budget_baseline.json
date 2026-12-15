@@ -4008,7 +4008,11 @@
     },
     {
       "file": "crates/trit-immune/src/journal.rs",
-      "lines": 510
+      "lines": 509
+    },
+    {
+      "file": "crates/trit-immune/src/journal/monotone.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-immune/src/journal_guard.rs",
@@ -4221,6 +4225,10 @@
     {
       "file": "crates/trit-immune/src/vocab.rs",
       "lines": 394
+    },
+    {
+      "file": "crates/trit-immune/tests/adopt_guard.rs",
+      "lines": 102
     },
     {
       "file": "crates/trit-immune/tests/adoption.rs",
