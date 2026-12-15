@@ -9131,6 +9131,10 @@
       "lines": 36
     },
     {
+      "file": "crates/trit-wspace/src/edit/exact/rows.rs",
+      "lines": 93
+    },
+    {
       "file": "crates/trit-wspace/src/edit/journal.rs",
       "lines": 41
     },
@@ -9540,7 +9544,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/bits_exact.rs",
-      "lines": 65
+      "lines": 57
     },
     {
       "file": "crates/trit-wspace/tests/block_index.rs",
@@ -9593,6 +9597,14 @@
     {
       "file": "crates/trit-wspace/tests/diff_exact_feasible.rs",
       "lines": 108
+    },
+    {
+      "file": "crates/trit-wspace/tests/diff_exact_rows.rs",
+      "lines": 130
+    },
+    {
+      "file": "crates/trit-wspace/tests/diff_exact_rows_mag.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-wspace/tests/diff_exact_soundness.rs",
