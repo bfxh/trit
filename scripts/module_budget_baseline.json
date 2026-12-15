@@ -4155,6 +4155,10 @@
       "lines": 91
     },
     {
+      "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
+      "lines": 72
+    },
+    {
       "file": "crates/trit-immune/src/sync/tcp/timeout.rs",
       "lines": 73
     },

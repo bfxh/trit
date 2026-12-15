@@ -326,5 +326,14 @@
     "new": "    let _ = &stream;",
     "pkg": "trit-immune",
     "filter": "connect_sets_both_timeouts"
+  },
+  {
+    "name": "immune: 同步 serve 的 accept 只试一次（瞬时错误直接抬掉服务）",
+    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
+    "old": "    for _ in 1..ACCEPT_RETRIES {",
+    "new": "    for _ in 1..1 {",
+    "pkg": "trit-immune",
+    "filter": "transient_errors_are_retried_with_backoff",
+    "target": "lib"
   }
 ]
