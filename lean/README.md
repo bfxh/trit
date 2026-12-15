@@ -3558,6 +3558,24 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。
 
+### 6.6 trit-immune 同步合并：去重/收敛与命名空间分桶（`SyncMerge`，2026-12-16）
+
+对应 `crates/trit-immune/src/sync.rs` 的 `merge_with_bases`（#1456 修完后的内核）。
+模型把 HLC 全序与 Delta 载荷都抽象成 `Nat`：`put` 按戳插入按戳升序的规范日志、同戳保留
+先来者（`uniq.entry(ts).or_insert_with`），`collect rs` = 对 `rs.flatten` 逐条 `put`。
+
+| 定理 | 内容 |
+|---|---|
+| `lookup_put_same` / `lookup_put_ne` | `put` 的读回：先来者赢、他键不扰 |
+| `sorted_put` / `nodup_put` | `put` 维持「按戳升序 + 戳唯一」 |
+| `lookup_foldl_put` / `lookup_collect` | 折叠 / `collect` 的逐键读回 = 扫原始流的第一处 |
+| `collect_eq_of_mem_iff` / `collect_perm` | **收敛性**：同一批日志，副本怎么排（`Perm`）输出都逐条相同（`Agree` 下） |
+| `mem_collect_iff` | 不丢不重：`collect` 的输出恰好就是 `flatten` 的那批条目 |
+| `merge_comm` / `merge_idem` / `merge_assoc` | 规范合并 = 交换（`Agree` 下）/ 幂等 / 结合 |
+| `index_key_preserves` / `writer_key_overwrites` / `writer_key_loses` | **分桶键**：副本标号各桶互不相扰；写者 id 同写者 id 互相覆盖（F39-2 的模型版） |
+
+边界：模型层，只证去重 / 规范序 / 分桶这一步；DAG 重放、本地 id 改写、隔离区未建模。
+
 ## 7. 运行
 
 ```bash
