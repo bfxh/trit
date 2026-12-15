@@ -48,7 +48,8 @@
 crates/pwaudit/
   src/main.rs            # 审计主流程、预算、标定、调度、台账写出
   src/cli.rs             # 参数解析
-  src/opt.rs             # 参数结构（含 --max-cost-ms）
+  src/opt.rs             # 参数结构（含 --max-cost-ms / --budget-ms）
+  src/sched.rs           # 毫秒预算调度：把总估计毫秒均分后换算成每目标尝试配额
   src/targets.rs         # 清单解析：一行文本 → Target（id / algo / 方案 / 估计耗时）
   src/verdict.rs         # 三值判定与单目标结果类型
   src/lib.rs             # 对外 API：audit(list, rules, budget) -> Verdict
@@ -64,8 +65,9 @@ crates/pwaudit/
   src/kdf/blake2b.rs     # BLAKE2b（argon2 的哈希核）
   src/kdf/argon2.rs      # Argon2 d / i / id 共用填充核（1.0 与 1.3 共用，差别在版本字与写入语义）
   src/kdf/argon2_phc.rs  # argon2 的 PHC 解析：认 `v=16`（1.0）与 `v=19`（1.3）
-  src/kdf/pbkdf2.rs      # PBKDF2-HMAC：passlib 三 ident，盐与标签是 ab64
-  src/kdf/parse.rs       # 清单文本 → Scheme：PHC / mc3 串与 hex 摘要
+  src/kdf/pbkdf2.rs      # PBKDF2-HMAC：passlib / Django / LDAP 三种外壳（ab64 与带填充标准 base64）
+  src/kdf/pbkdf2_tests.rs # PBKDF2 三套外壳的参考向量（pbkdf2.rs 拆出的单测）
+  src/kdf/parse.rs       # 清单文本 → Scheme：PHC / mc3 串、Django/LDAP 外壳与 hex 摘要
   src/kdf/base64.rs      # bcrypt 字母表与 PHC 字母表两套 base64
   src/kdf/tests.rs       # 三族慢哈希的参考向量（Python ground truth）
   src/rules/mod.rs       # 候选生成（字典 / 变异 / 掩码）+ 顺序分发
@@ -84,7 +86,8 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 
 1. **target/**：识别 `md5 / sha1 / sha256 / sha512 / ntlm`（按长度 + 自校验）→ `hash.rs` 的零依赖实现 → 用 NIST 测试向量自校验；识别失败给 `Unknown(unknown_algo)`，不猜。
 1.1 **kdf/**（M2）：慢哈希走 PHC 串，参数全部从清单读，不从命令行猜。
-   - 认 `$2a$ / $2b$ / $2y$`（bcrypt）、`$scrypt$ln=..,r=..,p=..$salt$tag`、`$7$`（crypt scrypt）、`$argon2id|i|d$v=16|v=19$m=..,t=..,p=..$salt$tag`、`$pbkdf2(-sha256|-sha512)?$<rounds>$<盐>$<标签>`（passlib 的 ab64 盐/标签）；
+   - 认 `$2a$ / $2b$ / $2y$`（bcrypt）、`$scrypt$ln=..,r=..,p=..$salt$tag`、`$7$`（crypt scrypt）、`$argon2id|i|d$v=16|v=19$m=..,t=..,p=..$salt$tag`、`$pbkdf2(-sha256|-sha512)?$<rounds>$<盐>$<标签>`（passlib 的 ab64 盐/标签，`+` 写成 `.`）、Django 的 `pbkdf2_sha256$<rounds>$<原文盐>$<标准 base64 标签>` / `pbkdf2_sha1$…`（标签带 `=` 填充）、LDAP 的 `{PBKDF2-SHA256|SHA512|SHA1}<rounds>$<ab64 盐>$<ab64 标签>`（`{PBKDF2}` 是 SHA-1）；
+   - 外壳认 algo 列与串内 ident 对得上：大小写归一、`_` 当 `-`、去掉 `{}`；写通用族名 `pbkdf2` 也认，写别族（如 `bcrypt`）仍 `algo_hash_mismatch`；
    - 口径分开：`matches()` 只比字节（唯一判定入口）；`cost_units()` 与 `mem_bytes()` 只喂 ETA、闸门与内存预算，**不参与判定**；
    - 参数缺失/越界/族与串不符一律 `Unknown`，理由分别是 `unsupported_kdf` / `bad_input` / `algo_hash_mismatch` / `unsupported_param` / `unsupported_version`；
    - 单候选成本闸门 `--max-cost-ms`（0=不设）：超过就记 `Unknown(cost_over_cap)` 且 `tries=0`，不跑到一半再停。
@@ -98,7 +101,8 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
      也可用 `--rules <path>` 外置：行式 `key = value`（`variants`、`digit_max`、`years`），
      不引第三方 TOML 解析器以保持零依赖；未知键 / 未知变体 / 重复变体 / 越界区间一律报错。
      展开型变体（`symbol` / `sep` / `pad4`）各自带固定 `width()`，候选总数仍可先算后跑。
-3. **main.rs**：预算三件——`--budget-tries`、`--time-limit-ms` 收敛为 `NotWithinBudget`（`budget_hit` 写清是哪个先耗光）；`--max-ram-mb` 在运行前按「清单 + 词表 + 规则文件 + 每线程 1 MiB + 每线程 KDF 峰值」估峰值，超限退出 3——内存不足是运行级拒绝，不伪装成 `NotWithinBudget`。KDF 峰值取清单里最大的一个方案的 `mem_bytes()`（argon2 的 `m` 就是兆级，不算进去会静默 OOM）。
+3. **main.rs / sched.rs**：预算四件——`--budget-tries`、`--time-limit-ms`、`--budget-ms` 收敛为 `NotWithinBudget`（`budget_hit` 写清是 `tries` / `time` / `ms` 哪个先耗光，`space` 表示候选空间走完）；`--max-ram-mb` 在运行前按「清单 + 词表 + 规则文件 + 每线程 1 MiB + 每线程 KDF 峰值」估峰值，超限退出 3——内存不足是运行级拒绝，不伪装成 `NotWithinBudget`。KDF 峰值取清单里最大的一个方案的 `mem_bytes()`（argon2 的 `m` 就是兆级，不算进去会静默 OOM）。
+   `--budget-ms B`（0=关）是**静态等估计毫秒配额**：先算每个会跑目标的单次估计耗时 `c_t`（慢哈希用 `kdf_calib` 的 `est_ms`；快哈希用实测单次 `matches` 的 `fast_try_ns`，只含哈希核、不含候选生成），设 N 为会跑的目标数（解析失败与被 `--max-cost-ms` 闸掉的不计），每目标配额 = `floor((B/N)/c_t)`，再以 `--budget-tries` 封顶。理由：若各目标命中位次同分布（先验 `p(第 k 次命中) ∝ 1/k`），总估计毫秒约束下的贪心最优是给每目标分**相等的估计毫秒**，不是相等的尝试次数——否则 25 000 轮的 PBKDF2 目标会把快哈希目标的预算一起拖没。台账 meta 记 `budget_ms` 与 `fast_try_ns`，配额可按 `budget_ms` + `kdf_calib` + `fast_try_ns` 复算；剩余份额不重分配（早命中、候选空间耗尽、闸门目标都会留下未用预算），与 tries 口径一样不承诺花满。
    慢哈希的成本用**每族实测标定**换算，成本单位分别是 bcrypt `2^cost`、scrypt `N·r·p`、argon2 `m·t`、pbkdf2 `rounds × 块数`。bcrypt / scrypt 跑两次标定实例取较快值，得到 `ns/单位`，估计 = 单位 × 系数；scrypt 的标定实例沿用目标自己的 `r`、`p`（访存形状一变，单位成本就变），只把 `ln` 压到 12 以内；pbkdf2 按 PRF（sha1 / sha256 / sha512）各量一次 1000 轮。
    argon2 不能这么算：一次调用要先按 `m` 分配并清零内存（64 MiB 就是 16k 次缺页），这块固定开销**与 `t` 无关**，用最小实例（`m=8`）外推会把它摊在单个单位上、把系数抬高一个量级。所以对清单里出现的每个 `m` 档量 `t=1` 与 `t=2` 两个点，解 `T1 = F + m·c`、`T2 = F + 2m·c`，得到 `F`（每次调用的固定毫秒）与 `c`（每单位纳秒），估计 = `F + m·t·c`。最多标 4 档，超出取最近档。
    标定结果写进台账 meta 的 `kdf_calib`（argon2 是一个按 `m` 排序的数组），任何人可据此复算 ETA。
@@ -111,7 +115,7 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 {"schema":"pwaudit/1","id":"u2","algo":"bcrypt","kdf":{"family":"bcrypt","cost":5},"family":"bcrypt","verdict":"cracked","found_sha256":"<sha256 of candidate>","length":7,"via":"dict","tries":3,"elapsed_ms":6,"est_ms":2.03,"budget_hit":null}
 ```
 
-**不落明文口令**：只落命中候选的 `sha256` 与长度，要复核就自己重算。输入清单、授权声明、规则表各记一个 `sha256`，台账首行写齐。
+**不落明文口令**：只落命中候选的 `sha256` 与长度，要复核就自己重算。输入清单、授权声明、规则表各记一个 `sha256`，台账首行写齐。meta 行另记 `budget_ms` 与 `fast_try_ns`（未启用毫秒调度时为 0 / 0.000000）；目标行 `budget_hit="ms"` 表示被毫秒配额截停。
 
 ## 4. 判据（每条都能一条命令复算）
 
@@ -159,6 +163,10 @@ python -X utf8 scripts/pwaudit_replay.py out/audit.slow.jsonl --plain out/slow.p
 
 # 6. Blowfish 表 = π 的十六进制展开：脚本重算后逐字对账
 python -X utf8 scripts/pwaudit_pi_tables.py
+
+# 7. 毫秒预算调度：总估计毫秒 B 均分给每个会跑的目标（配额 = floor((B/N)/c_t)）
+./target/release/pwaudit --targets out/mixed.tsv --dict out/demo.dict --preset dict \
+  --budget-ms 600 --i-own-this "自建合成语料，用于本仓评测" --out out/audit.sched.jsonl
 ```
 
 M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)。
@@ -167,13 +175,14 @@ M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)�
 
 - **未在真实口令集上评测**（也不该有）：合成语料的分布不代表任何真实人群，命中率只能读作「这套规则在这个语料上」。
 - **未实现 GPU 核**：M0 只有 CPU；与外部工具的对比只在 CPU 上成立。
-- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt（两种写法：`$scrypt$` 的 PHC 形式与 crypt(3) 的 `$7$`）/ argon2(d/i/id，v=16 与 v=19 两个版本) / PBKDF2-HMAC（passlib 的 `$pbkdf2$` / `$pbkdf2-sha256$` / `$pbkdf2-sha512$` 三种 ident，读数见 §10.24）。**不做**：Django 的 `pbkdf2_sha256$…` 形式、LDAP 的 `{PBKDF2-SHA256}` 前缀、`$6$` 等其它 crypt(3) 变体——遇到就 `Unknown`，不猜参数。
+- **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt（两种写法：`$scrypt$` 的 PHC 形式与 crypt(3) 的 `$7$`）/ argon2(d/i/id，v=16 与 v=19 两个版本) / PBKDF2-HMAC（passlib 三 ident §10.24；Django 的 `pbkdf2_sha256$…` / `pbkdf2_sha1$…` 与 LDAP 的 `{PBKDF2-SHA256|SHA512|SHA1|}` 外壳 §10.25）。**不做**：`$6$`（sha512crypt）等其它 crypt(3) 变体、`$md5crypt$`/`{SSHA}` 等 LDAP/Unix 其它方案——遇到就 `Unknown`，不猜参数。
 - **慢哈希没有候选级并行**：一个目标一个线程；`--jobs` 的多线程加速靠清单条数。bcrypt/argon2 本身可并行（lane 级、块级），但会改变 `tries` 与耗时口径，暂不做。
 - **标定是这台机器的数**：`kdf_calib` 随时钟、内存带宽与编译器版本漂移，只用于 ETA 与闸门，不参与判定；换机器必须重新标定（跑一次审计即可）。
 - **成本是粗粒度单位**：`2^cost` / `N·r·p` / `m·t` 只是同族可比的"工作量"，跨族不可比（bcrypt 一个单位比 scrypt 一个单位便宜得多），所以只用同族标定系数换算 ETA，不做跨算法强度结论。
 - **模型排序的边界**：只允许在公开/合成语料上训练与评测，只对确定性规则已生成的候选做**排序**，不生成新候选、不接真实清单。已落地的 `score` 是**块权重 + 词频**的线性排序（`--score` / `--freq`），`rank` 不含任何参数；`feature` 是逐候选特征打分，但 v1 实测**不如** `rank`（中位 42.5k vs 17.1k 次，`PWAUDIT-READINGS.md` §10.10），只作可复现对照、不作默认；候选数上限 800 万，且全量序列在起线程前**只算一次**、所有目标共用（wide 预设 2.0s / 416MB，与目标数无关，§10.11）。
 - **数字后缀层序（§10.13）**：`score` 的 0–9 与 10–99 两层按公开口令频次降序排（`rules/digit_order.rs`，只改顺序、不增删候选）。实测 p75 −32%、p90 −36%（目标集由数字后缀主导时中位 −45%），代价是低频后缀更靠后，p75 在另一套目标上基本持平。
 - **预算口径（§10.22）**：`--budget-tries` 是每目标上限，400 目标 200 万 = 8 亿总额；全体共用 200 万时覆盖 2.0%，要 7.6 亿才到 50%。增量 pp 都是每目标口径。
+- **毫秒预算调度（§10.26）**：`--budget-ms` 只做静态等估计毫秒配额（`floor((B/N)/c_t)`，剩余不重分配，也不建模各目标不同的命中位次先验）；`p(k)∝1/k` 下等份额是「各目标同分布」时的贪心最优，跨分布仍是启发式。快哈希 `fast_try_ns` 只量 `matches` 哈希核（混合语料实测含候选生成约 350 ns/try，比核的 274 ns 慢约 1.3×），慢哈希 `kdf_calib` 每次运行重标有噪声；与 `--time-limit-ms` 同属运行时预算，不承诺 J2 逐字节复现（配额可按台账 meta 的 `budget_ms` / `kdf_calib` / `fast_try_ns` 复算）。合成混合语料 5 seed：B=600 命中 0 → 9、B=2000 命中 4 → 11（§10.26）。
 - **词+词（§10.21，成本墙）**：留出片 40.7% 是两词拼接，但 max(rank) 中位数 23 200，K×K 交叉在 200 万空间只捞 0.72pp、900 万捞 3.84pp。覆盖率天花板 ~50% 是结构性的。
 - **键盘走位（§10.20，判负）**：194 条走位候选（行/列/对角/小键盘线的 4 字符以上子串）在留出片命中 0；那 571 条非日期数字串也不是走位（回文 53、每位重复 42、三连 106、其它 370，等差只有 3 条）。不立项。
 - **日期块（§10.19）**：规则文件 `dates = on`（`scripts/pwaudit_dates.rules`）打开纯数字生日（`DDMMYYYY`/`YYYYMMDD`/`DDMMYY`，1900–2099，热区年份优先），空间 219 147 条；281 条真日期口令定向评测 0% → 91.1%，折算等权覆盖 +0.6pp；美式 MMDDYYYY 试过收益为零已回退，但 `class`/`rank` 顺序里走不到、只有 `score` 给权重才吃得到，且会挤掉数字尾巴目标（p90 205 258 → 418 641）。`pwaudit_train.py` 补了 `date` 族（§10.23）：按密度训出的权重 0.000256 排在 `d1` 之后，200 万预算吃不到，250 万才吃到 256/852。

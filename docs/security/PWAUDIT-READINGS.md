@@ -710,3 +710,55 @@ release、单线程、`--preset dict`、每条目标 29 次尝试命中（三条
 - 复核脚本的 ab64 只把 `.` 换回 `+` 再补 `=`；passlib 的 ab64 解码两边都认，所以 `+`/`/` 也照收。
 - 输入清单、明文与词表是合成小样（`targets.tsv`、`plain.jsonl`、`dict_all.txt`，四条目标是 passlib 现生成的串）。命令：`./target/release/pwaudit --targets targets.tsv --dict dict_all.txt --out out.jsonl --i-own-this "自建合成语料，用于本仓评测" --preset dict --budget-tries 100000 --jobs 1`。
 
+### 10.25 两种 PBKDF2 外壳：Django `pbkdf2_sha256$…` 与 LDAP `{PBKDF2-SHA256}…`
+
+§10.24 边界里挂的两种 PBKDF2 写法这一轮接进来，内部都落到同一个 `Scheme::Pbkdf2 { prf, rounds, salt, tag }`，判定/成本/标定/台账字段一字不改（`crates/pwaudit/src/kdf/pbkdf2.rs`）。
+
+两处编码差：
+
+1. **Django**：`pbkdf2_sha256$<rounds>$<盐>$<标签>`（另有 `pbkdf2_sha1$…`）。盐是 UTF-8 原文（不是 base64），标签是**带 `=` 填充的标准 base64**（PHC 的 `phc_decode` 只收无填充字母表，先剥 `=` 再解）。族列写 Django 自己的算法名 `pbkdf2_sha256`（`_` 归一成 `-` 后与 `pbkdf2-sha256` 对上），写 `pbkdf2` 也认。
+2. **LDAP**（passlib `ldap_pbkdf2_*`）：`{PBKDF2-SHA256}<rounds>$<ab64 盐>$<ab64 标签>`，sha512 是 `{PBKDF2-SHA512}`，sha1 的 ident 是 `{PBKDF2}`（`{PBKDF2-SHA1}` 也收）。盐/标签仍是 ab64（passlib 的 `.` 代 `+`）。
+
+`Scheme::parse` 收到非 `$` 开头但看起来是这两类外壳的串（`pbkdf2_sha…$` 或 `{…}`）时先交给它们；族名比对做归一（小写、`_`→`-`、去花括号）后照旧走同一套 `algo_hash_mismatch`。未知 LDAP PBKDF2 变体（`{PBKDF2-MD5}`）报 `unsupported_kdf`，轮数 0 / 缺字段 / 表外字符报 `bad_input`。
+
+向量（passlib 生成、`hashlib.pbkdf2_hmac` 复核，`pbkdf2_tests.rs`）：Django sha256/sha1 各两条（含 `+`、`/`、`=` 的标签），LDAP sha1（两种 ident）/sha256/sha512 四条。五个 1000 轮目标合跑（`aliases/targets.tsv`，口令都是 `password`，词表 `omega / password / wrong`）：
+
+| 目标 | algo 列 | 台账 family | tries | elapsed_ms | est_ms |
+|---|---|---|---|---|---|
+| dj_sha256 | `pbkdf2_sha256` | pbkdf2-sha256 | 8 | 9 | 1.17 |
+| dj_sha1 | `pbkdf2_sha1` | pbkdf2-sha1 | 8 | 7 | 0.96 |
+| ldap_sha256 | `{PBKDF2-SHA256}` | pbkdf2-sha256 | 8 | 9 | 1.17 |
+| ldap_sha512 | `{PBKDF2-SHA512}` | pbkdf2-sha512 | 8 | 12 | 1.55 |
+| ldap_sha1 | `{PBKDF2}` | pbkdf2-sha1 | 8 | 7 | 0.96 |
+
+命令：`./target/release/pwaudit --targets targets.tsv --dict dict.txt --out out.jsonl --i-own-this "自建合成语料，用于本仓评测" --preset dict --budget-tries 50 --jobs 1`。
+
+复核：`scripts/pwaudit_replay.py` 增两条分支（Django 用 `base64.b64decode(..., validate=True)`、salt 按 UTF-8 原文；LDAP 用 ab64），五条合跑 `复核 5 条，失败 0 条`；self-test 25/25（新增 Django 正反例、LDAP sha256 正反例与 `{PBKDF2}` 正例）。两套实现同值才算数。
+
+### 10.26 毫秒预算调度：同样总估计毫秒下，等 tries 会输给等 ms
+
+`--budget-ms B`（`crates/pwaudit/src/sched.rs`）：静态分配，每目标配额 = `floor((B/N)/c_t)`，再以 `--budget-tries` 封顶。`c_t`：慢哈希 = `kdf_calib` 的 `est_ms`，快哈希 = 本次实测单次 `matches` 的 `fast_try_ns / 1e6`；N = 会跑的目标数（解析失败、被 `--max-cost-ms` 闸掉的不分预算）。配额耗尽记 `not_within_budget` + `budget_hit="ms"`；meta 增 `budget_ms` 与 `fast_try_ns`。
+
+依据：先验 `p(第 k 次命中) ∝ 1/k` 时总估计预算下的贪心是投 `p(k)/c_t` 最大的目标；各目标命中位次同分布则 `p(k)` 相同 → 最优是**等估计毫秒**。旧 `--budget-tries k` 的统一尝试数会让 25 000 轮的慢目标把快目标的预算一起吃掉。
+
+合成混合语料（`sched/`，5 seed）：4 条 PBKDF2 慢目标（§10.24 那 4 条，口令都在词表前 9 个词里）+ 每 seed 8 条 MD5 快目标（口令从 `public.dict` 19 404 词随机抽；seed1 的命中位次 14 533–130 586）；词表 = 9 词前缀 + public.dict，`--preset dict`（候选空间 135 891 条），单线程。对每个预算 B：先由标定/实测算 `Σ c_t`（≈35.2–35.5 ms），等 tries 基线取 `k = floor(B / Σ c_t)`（每目标 k 次），调度器直接跑 `--budget-ms B`；两边总估计毫秒都是 B，台账都过 replay。
+
+| B (ms) | k | 等 tries 命中（慢/快） | 等 ms 命中（慢/快） | 等 tries 实际耗时 | 等 ms 实际耗时 |
+|---|---|---|---|---|---|
+| 600 | 16–17 | **0**（0/0） | **9**（1/8） | 560–644 ms | 293–363 ms |
+| 2000 | 56 | **4**（4/0） | **11**（3/8） | 1671–1765 ms | 505–582 ms |
+
+逐条看 seed1、B=600（份额 600/12=50 ms；实测 `fast_try_ns=274.44`）：
+
+- 慢目标配额：sha1 1500 轮 33 次（est 1.506 → 33，第 29 次命中）、sha256 2500 轮 16 次（est 2.954）、sha512 1200 轮 26 次（est 1.875）、sha256 25 000 轮 1 次（est 29.54）——后三条 `tries=16/26/1` 全被 `budget_hit="ms"` 截停，只有 sha1 那条命中；
+- 快目标配额 `floor(50/0.00027444)=182 190` 次，大于候选空间，8 条全在各自位次命中（tries 14 533–130 586）；
+- 等 tries 的 k=16：四条慢目标都在第 29–50 次才命中 → 0 命中；快目标只轮到 16 次 → 也都碰不到（位次全在万级）。同样 ~0.6 s 预算，0 vs 9。
+
+口径与代价：
+
+- **等 ms 实际耗时通常低于 B**（600→293–363 ms、2000→505–582 ms）：快目标候选空间耗尽就停、早命中提前收工、闸门/解析失败目标不分预算，剩余份额**不重分配**；等 tries 的 600 ms 基线跑了 560–644 ms、2000 ms 基线跑了 1671–1765 ms，与 B 对得上。
+- **快哈希单价低估约 1.3×**：`fast_try_ns` 只量 `Scheme::matches`（约 274 ns/try），完整管线（候选生成 + 哈希）实测 578 282 次 / 202 ms ≈ 349 ns/try；快目标实际略超自己的估计份额，靠空间耗尽没拖长总耗时。慢哈希用 `kdf_calib`，每次运行重标有 ±几 % 噪声（上表 k 因此有 16/17 两档）。
+- **换 seed 结论稳定**：5 个 seed 同一模式（B=600 恒 0 vs 9；B=2000 恒 4 vs 11），差别只在快目标命中位次与 tries 总数（352 517–578 354）。
+- 同输入换 `--jobs 4`：seed1 B=600 的 12 行除 `elapsed_ms` 外逐字段一致（0 差异），配额在起线程前算好，不受并行影响。
+- 与 `--time-limit-ms` 同属运行时预算：不承诺 J2 逐字节复现，配额可按台账 meta 复算（`budget_ms`、`kdf_calib`、`fast_try_ns`、N）。复算脚本在 `sched/eval.py`（语料与全部台账同目录）。
+
