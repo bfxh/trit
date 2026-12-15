@@ -24,6 +24,14 @@
     "filter": "patch_is_transactional"
   },
   {
+    "name": "wspace: 撤销不比对架构（写到错位置）",
+    "file": "crates/trit-wspace/src/edit/journal.rs",
+    "old": "if net.arch() != self.arch {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "try_undo_rejects_other_arch_without_touching"
+  },
+  {
     "name": "wspace: BFS 不检查精确解",
     "file": "crates/trit-wspace/src/repair.rs",
     "old": "let mut found = patch.clone();\n                found.push(candidate.clone());\n                if oracle.exact(&trial)? && keep_ok(options.keep.as_ref(), &trial)? {",

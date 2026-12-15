@@ -5298,6 +5298,8 @@
     "crates/trit-wspace/src/edit.rs::type::Patch": 0,
     "crates/trit-wspace/src/edit/coord.rs::impl::Edit": 0,
     "crates/trit-wspace/src/edit/exact.rs::impl::Patch": 1,
+    "crates/trit-wspace/src/edit/journal.rs::impl::Journal": 3,
+    "crates/trit-wspace/src/edit/journal.rs::type::Journal": 0,
     "crates/trit-wspace/src/edit/ops.rs::type::Undo": 0,
     "crates/trit-wspace/src/error.rs::impl::Error": 0,
     "crates/trit-wspace/src/error.rs::type::Error": 0,
