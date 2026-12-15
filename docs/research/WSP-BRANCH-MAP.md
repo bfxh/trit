@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1411，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1417，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -131,6 +131,8 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-mag-clear` | #1405 | `0f77b180` | `diff_exact` 认「目标幅度为空」可达：`mag::reconcile` + `tests/mag_clear.rs`；Lean `feasible_iff_exists` |
 | `feat/wsp-undo-exact` | #1408 | `417a9f1bc016418d9a5508517dc89eda6aa5f23f` | `NegateRow` 翻 `bias_f32` 符号位：`WspF32Negate` 的 `flipBias` / `negate_revert`，`WspJournal` 接 `WF32Back.negateRow` |
 | `feat/wsp-diff-exact-bias-clear` | #1411 | `4ca89e2a9ff5745a8986ada84a89166f16557fba` | `diff_exact` 的充分方向：`reconcile` 拒绝“已有同层 `SetBias` 却要保住幅度”，拆出 `edit/exact/mag/bits.rs`，Lean 补 `runF32_nil_of_mem_setBias` / `runF32_ne_self_of_setBias` |
+| `feat/wsp-diff-exact-soundness` | #1416 | `bbdba7713983c3f1b08ac302afe5e407e414e143` | `diff_exact` 随机对拍：`tests/diff_exact_soundness.rs`（LCG 800 轮，8 字段检查），`scripts/god_object_surface.json` 登记 `Lcg` |
+| `feat/wsp-mags-layer` | #1417 | `195f2697adbad621b55fcf2ae8bf668c4fd0dda6` | 幅度的逐层版：`WSPDiffExactLayer`（`EditL` / `Mags` / `stepM` / `runM` / `BiasAt`）与 `runM_untouched` / `cleared_iff` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
