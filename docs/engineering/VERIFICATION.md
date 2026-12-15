@@ -346,7 +346,7 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
    记忆表复用已发射节点）与「表不更长」（`compileCse_length_le`）。反证：`bin` 根下标改成 `ra`、
    交换 `bin` 孩子、把 `bin` 记忆键写反、一次追加两个节点，各自让对应定理证不出。M3.6 三刀齐。
 6. **M4（进行中）**：统一入口 `trit-verify`。M4.1 已落地 schema v1 报告
-   （`scripts/verify.py --engine/--report`）与 `scripts/verify_report_gate.py`：每项带
+   与 `scripts/verify_report_gate.py`：每项带
    `required/status/reason/metrics`，`required` 非 `pass` 与任何 `fail` 判红，`skip`
    必须登记在 `.github/verify-skip-allow.txt`；M4.2 已接 Kani：
    `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
