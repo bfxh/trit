@@ -2997,5 +2997,32 @@
     "pkg": "trit-wspace",
     "target": "test:plan_edit",
     "filter": "plan_lifts_to_hidden_row_when_output_layer_is_infeasible"
+  },
+  {
+    "name": "wspace: 残差层不可能的 target 不置矛盾",
+    "file": "crates/trit-wspace/src/plan/row.rs",
+    "old": "Trit::Pos => vec![(1, 1), (-1, 1)],",
+    "new": "Trit::Pos => vec![(1, 1)],",
+    "pkg": "trit-wspace",
+    "target": "test:plan_diagnostics",
+    "filter": "row_solver_matches_brute_force_on_small_layers"
+  },
+  {
+    "name": "wspace: 行无解误报成总预算耗尽",
+    "file": "crates/trit-wspace/src/plan/lift.rs",
+    "old": "RowSolveOutcome::Infeasible { .. } => {",
+    "new": "RowSolveOutcome::Infeasible { .. } => { return Ok(OutputSolve::Failed(PlanFailureReason::TotalBudgetExhausted));",
+    "pkg": "trit-wspace",
+    "target": "test:plan_diagnostics",
+    "filter": "diagnostics_distinguish_total_budget_row_budget_and_infeasible"
+  },
+  {
+    "name": "wspace: 无隐藏候选误报成总预算耗尽",
+    "file": "crates/trit-wspace/src/plan/lift.rs",
+    "old": "PlanFailureReason::NoHiddenCandidates));",
+    "new": "PlanFailureReason::HiddenCandidatesExhausted { tried: 0, budget_hits: 0 }));",
+    "pkg": "trit-wspace",
+    "target": "test:plan_diagnostics",
+    "filter": "diagnostics_classify_hidden_candidate_absence_and_exhaustion"
   }
 ]
