@@ -3,7 +3,6 @@
 # 也判红（stale）—— 所以想加一行，等于要在 PR diff 里公开说「我又开了一道没人证的
 # 门」，而那一步是红的，加不进来。补齐一条变异就删一行，改清单就是缩小。
 scripts/agent_quality_gate.py
-scripts/ai_vendor_scan.py
 scripts/lean_align.py
 scripts/mcp_smoke.py
 scripts/output_write_gate.py
