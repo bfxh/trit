@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1487，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1492，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -149,6 +149,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-decode-scale-pos` | #1474 | `de35f32d6840dd7b0661d196358cc391377b4ca9` | `setScale` 位模式解码到有理数：`WSPGaugeScaleCheck` 新增 `decode` / `decode_pos` 与 `expNat` / `mantNat`，`WSPF32Bits.mantField_ne_zero_of_zero`，去掉 `scaleGate_safeChecked` 的 `toRat` 正性假设，补 `decode_*` 具体值锚点 |
 | `fix/wsp-decode-sign` | #1480 | `af34deab35b684359ea802cbfa68bf7993cec1c9` | `decode` 补上符号位：拆出 `magnitude` 并按 `F32Bits.negative` 取正负，新增 `magnitude_nonneg` / `magnitude_pos_of_checkScale` / `decode_pos_iff`；`safeChecked_scaleGate` 去掉额外假设并合成 `scaleGate_iff_safeChecked`，值层反向改为 `safeChecked_scaleGate_value`，补 `decode_negZero` / `decode_negNan` / `decode_negOne` / `decode_negHalf` |
 | `feat/wsp-edit-plan` | #1487 | `c458296e8d3e052fb81a3e91e0f068f91b6d2f71` | 权重空间编辑计划：新模块 `trit-wspace/src/plan/`（`gauge` 有符号置换对齐、`row` 行级 margin 求解、`lift` 隐藏层回推、`mod` 计划与证书复核），新测 `tests/plan_edit.rs`；无 Lean 改动 |
+| `feat/wsp-plan-diagnostics` | #1492 | `75b0d96a813a4c52d5ad5d649abd6d61fcaa75fd` | 编辑计划失败诊断与小网穷举对拍：修复残差 `target_clauses` 不可达组合、新增 `plan_edits_detailed` / `PlanOutcome` / `PlanFailure` / `PlanFailureReason`、拆出 `plan/types.rs` 与 `plan/candidates.rs`，新测 `tests/plan_diagnostics.rs`；无 Lean 改动 |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
