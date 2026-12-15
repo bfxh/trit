@@ -3916,7 +3916,7 @@
     },
     {
       "file": "crates/trit-immune/src/bin/trit/sync/delta_cmd.rs",
-      "lines": 37
+      "lines": 34
     },
     {
       "file": "crates/trit-immune/src/bin/trit/sync/pull.rs",
@@ -3929,6 +3929,14 @@
     {
       "file": "crates/trit-immune/src/bin/trit/sync/tests.rs",
       "lines": 51
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/sync/watch.rs",
+      "lines": 105
+    },
+    {
+      "file": "crates/trit-immune/src/bin/trit/sync/watch_tests.rs",
+      "lines": 97
     },
     {
       "file": "crates/trit-immune/src/bin/trit/tests.rs",

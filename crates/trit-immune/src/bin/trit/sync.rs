@@ -1,7 +1,6 @@
 //! `trit sync pull|serve|delta`：PSK / 密钥环帧认证的 TCP 同步，运维真正能跑的那一层。
-//! 为什么要有：`pull_merge_ring` / `serve_merge_ring` 之前只有库 API，等于钥匙有了门没装。
-//! 凭据三种：不给（明文）、`--psk-hex/--psk-file`（单钥）、`--ring-file`（密钥环，能验退役钥
-//! 签的帧 -> 不停机轮换）。`pull`/`delta` 另有 `--retry N`：连接类错误退避重试，协议错误一次就停。
+//! 凭据三种：明文 / `--psk-hex|--psk-file` / `--ring-file`（密钥环能验退役钥 -> 不停机轮换）；
+//! `pull`/`delta` 另有 `--retry N`（连接类错误退避重试，协议错误一次就停），`delta` 另有 `--watch`。
 
 use super::attest_pq::hex_bytes;
 use super::{CliError, DEFAULT_LEDGER};
@@ -20,7 +19,6 @@ pub(super) fn dispatch(args: &[String]) -> Result<(), CliError> {
     }
 }
 
-/// 解析好的认证凭据。`Ring` 持钥本体，所以这里自己拥有一份而不是借。
 enum Auth {
     Open,
     Psk(Vec<u8>),
@@ -227,3 +225,5 @@ mod retry;
 #[cfg(test)]
 #[path = "sync/tests.rs"]
 mod tests;
+#[path = "sync/watch.rs"]
+mod watch;
