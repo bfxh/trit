@@ -351,5 +351,29 @@
     "new": "            Err(e) if attempt <= extra && retryable(&e) => {",
     "pkg": "trit-immune",
     "filter": "run_gives_up_after_extra_attempts"
+  },
+  {
+    "name": "immune: 增量把「水位相等」当缺（多发一条已同步的）",
+    "file": "crates/trit-immune/src/sync/frame.rs",
+    "old": "        if *n > known {",
+    "new": "        if *n >= known {",
+    "pkg": "trit-immune",
+    "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
+  },
+  {
+    "name": "immune: 增量尾巴丢掉 spawn 本地 id 偏移（RECORD 指到错节点）",
+    "file": "crates/trit-immune/src/sync/tcp/delta.rs",
+    "old": "    let out = merge_with_bases(vec![(w, mine, 0), (remote.writer, remote.stamped, base)]);",
+    "new": "    let out = merge_with_bases(vec![(w, mine, 0), (remote.writer, remote.stamped, 0)]);",
+    "pkg": "trit-immune",
+    "filter": "delta_converges_to_the_same_log_as_full_pull"
+  },
+  {
+    "name": "immune: serve 不认 v2 水位（增量退化成全量）",
+    "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
+    "old": "    if !remote.have.is_empty() {",
+    "new": "    if false {",
+    "pkg": "trit-immune",
+    "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
   }
 ]

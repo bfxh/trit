@@ -3915,6 +3915,10 @@
       "lines": 229
     },
     {
+      "file": "crates/trit-immune/src/bin/trit/sync/delta_cmd.rs",
+      "lines": 37
+    },
+    {
       "file": "crates/trit-immune/src/bin/trit/sync/pull.rs",
       "lines": 49
     },
@@ -4136,7 +4140,11 @@
     },
     {
       "file": "crates/trit-immune/src/sync.rs",
-      "lines": 306
+      "lines": 256
+    },
+    {
+      "file": "crates/trit-immune/src/sync/frame.rs",
+      "lines": 222
     },
     {
       "file": "crates/trit-immune/src/sync/keys.rs",
@@ -4155,12 +4163,16 @@
       "lines": 95
     },
     {
+      "file": "crates/trit-immune/src/sync/tcp/delta.rs",
+      "lines": 67
+    },
+    {
       "file": "crates/trit-immune/src/sync/tcp/keyring.rs",
       "lines": 53
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
-      "lines": 74
+      "lines": 54
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
@@ -4169,6 +4181,10 @@
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
       "lines": 72
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tcp/keyring/serve/mode.rs",
+      "lines": 39
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/timeout.rs",
@@ -4257,6 +4273,10 @@
     {
       "file": "crates/trit-immune/tests/crossrepo.rs",
       "lines": 434
+    },
+    {
+      "file": "crates/trit-immune/tests/delta_sync.rs",
+      "lines": 135
     },
     {
       "file": "crates/trit-immune/tests/fuzz_smoke.rs",

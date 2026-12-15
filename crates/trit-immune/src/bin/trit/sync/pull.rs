@@ -40,7 +40,7 @@ pub(super) fn run(args: &[String]) -> Result<(), CliError> {
 }
 
 /// 对端验签失败会直接断连、不回错误帧，客户端看到的只有 EOF——翻成人话再报。
-fn explain(e: &std::io::Error) -> String {
+pub(super) fn explain(e: &std::io::Error) -> String {
     if e.kind() == std::io::ErrorKind::UnexpectedEof {
         "对端没回帧（多半是验签失败被拒，或对端不是本协议）".to_string()
     } else {
