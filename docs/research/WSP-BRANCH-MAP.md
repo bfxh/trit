@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1442，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1451，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -141,6 +141,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-journal-drift` | #1436 | `264be2befd524c6bd40e4f2cb73a29efe05893b0` | `Journal` 记内容校验和：`try_undo` 拒绝漂移（`Error::Audit` + 两端校验和），撤销入口拆到 `edit/journal/checked.rs`，新测 `tests/journal_drift.rs` |
 | `feat/wsp-diff-row` | #1439 | `e61e6e8056a7412797b66b2c0dcc4138e15515a5` | 行级编辑的幅度语义：`WSPDiffExactRow`（`stepMag` / `runMag` / `runMag_ne_nil` / `runMag_nil_imp_mem_setBias` 与四条可达性对拍），`lake build` 322 jobs |
 | `feat/wsp-diff-row-layer` | #1442 | `3927909a2071a0cd06cb4e8cdbf2ed5511a50744` | 行级编辑的逐层语义：`WSPDiffExactRowLayer`（`stepRL` / `runRL` / `runRL_getElem?` / `runRL_nil_imp_mem_setBias` / `runRL_ne_nil`），`lake build` 324 jobs |
+| `feat/wsp-diff-row-search` | #1451 | `56c6816d66fb36640d193df4902b68f0bd015e2f` | `diff_exact` 行级 gauge 搜索：`edit/exact/rows.rs`（`row_matches` / `gauge_ops` / `align`），新测 `tests/diff_exact_rows.rs` / `tests/diff_exact_rows_mag.rs` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
