@@ -1,7 +1,6 @@
 {
   "docs": {
-    "docs/reference/DATASETS.md": 1,
-    "docs/security/SECURITY-RE.md": 2
+    "docs/reference/DATASETS.md": 1
   },
   "unit": "区块"
 }
