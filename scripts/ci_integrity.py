@@ -40,6 +40,52 @@ ON_PULL = re.compile(r"^\s{2,}pull_request(-[a-z_]+)?:\s*$|^\s{2}pull_request:\s
 USES_LINE = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)(?:\s*#\s*(.+?))?\s*$", re.MULTILINE)
 HEX_REF = re.compile(r"^[0-9a-fA-F]{7,}$")
 PIN_LEN = 40
+ON_KEY = re.compile(r"^['\"]?on['\"]?:\s*(.*)$")
+EVENT_KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:(?:\s|$)")
+
+
+def trigger_events(text: str) -> set[str]:
+    """只读顶层 `on:` 块里的触发事件：2 格缩进的直接子键 / 流式 `[a, b]` / 单值。
+
+    为什么不用一条正则：`on:[^#]*?merge_group` 会扫到 `on:` 之后、文件里任意位置的
+    那个词（某个 step 里 `echo merge_group` 都算）；`^\\s{2}merge_group` 又不看父键，
+    `env:\\n  merge_group:` 也算 —— 两种都能让「不在 merge_group 触发」的判红静默放行。
+    """
+    lines = text.splitlines()
+    events: set[str] = set()
+    for index, line in enumerate(lines):
+        head = ON_KEY.match(line)
+        if not head:
+            continue
+        rest = head.group(1).split("#", 1)[0].strip()
+        if rest:
+            if rest.startswith("[") and rest.endswith("]"):
+                for part in rest[1:-1].split(","):
+                    name = part.strip().strip("'\"")
+                    if name:
+                        events.add(name)
+            else:
+                events.add(rest.strip("'\""))
+            return events
+        for raw in lines[index + 1:]:
+            if not raw.strip() or raw.lstrip().startswith("#"):
+                continue
+            if not raw.startswith(" "):
+                break  # 回到顶层键 ⇒ on 块结束
+            indent = len(raw) - len(raw.lstrip(" "))
+            if indent != 2:
+                continue  # 事件自己的配置（branches / paths …）不是触发事件
+            stripped = raw.strip()
+            if stripped.startswith("- "):
+                item = stripped[2:].strip().strip("'\"")
+                match = EVENT_KEY.match(item)
+                events.add(match.group(1) if match else item)
+                continue
+            match = EVENT_KEY.match(stripped)
+            if match:
+                events.add(match.group(1))
+        return events
+    return events
 
 
 def parse_workflows(root: pathlib.Path) -> list[dict]:
@@ -76,16 +122,11 @@ def parse_workflows(root: pathlib.Path) -> list[dict]:
                 current["if"] = guard.group(1).strip()
             if re.match(r"^\s+matrix:\s*$", line):
                 current["has_matrix"] = True
-        on_pr = bool(re.search(r"(?m)^on:[^#]*?\bpull_request\b", text)) or bool(
-            re.search(r"(?m)^\s{2}pull_request", text)
-        )
-        on_merge_group = bool(re.search(r"(?m)^on:[^#]*?\bmerge_group\b", text)) or bool(
-            re.search(r"(?m)^\s{2}merge_group", text)
-        )
+        events = trigger_events(text)
         for job in jobs:
             if job["workflow"] == path.name:
-                job["on_pr"] = on_pr
-                job["on_merge_group"] = on_merge_group
+                job["on_pr"] = "pull_request" in events
+                job["on_merge_group"] = "merge_group" in events
     return jobs
 
 
@@ -395,6 +436,34 @@ def self_test() -> int:
         check("allowlist 缺理由判红", any("unrequired-gate-bad-line" in p for p in uproblems), True)
     check("allowlist 文件不存在 = 没有例外",
           load_unrequired(pathlib.Path(tempfile.gettempdir()) / "no-such-dir-xyz"), ([], []))
+
+    # on: 块按缩进解析，不能拿全文正则碰运气
+    check("step 文案里的 merge_group 不算触发", trigger_events(
+        "name: X\non:\n  pull_request:\n\njobs:\n  a:\n    name: gate\n"
+        "    runs-on: ubuntu-latest\n    steps:\n      - run: echo merge_group\n"), {"pull_request"})
+    check("env 下的同名键不算触发", trigger_events(
+        "name: X\non:\n  pull_request:\nenv:\n  merge_group: keep\n\njobs:\n  a:\n"
+        "    name: gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n"), {"pull_request"})
+    check("on 块里更深缩进的同名键不算触发",
+          trigger_events("on:\n  push:\n    merge_group: weird\n"), {"push"})
+    check("流式 on: [push, pull_request, merge_group]",
+          trigger_events("on: [push, pull_request, merge_group]\n"),
+          {"push", "pull_request", "merge_group"})
+    check("单值 on: pull_request", trigger_events("on: pull_request\n"), {"pull_request"})
+    check("块序列 on: 下的 - pull_request",
+          trigger_events("on:\n  - push\n  - pull_request\n"), {"push", "pull_request"})
+    check("整份 workflow 里没有 on 块 ⇒ 空集", trigger_events("name: X\njobs:\n  a:\n    name: g\n"), set())
+    with tempfile.TemporaryDirectory() as tmp:
+        oroot = pathlib.Path(tmp)
+        (oroot / WORKFLOWS).mkdir(parents=True)
+        (oroot / WORKFLOWS / "spoof.yml").write_text(
+            "name: X\non:\n  pull_request:\n\njobs:\n  a:\n    name: spoof gate\n"
+            "    runs-on: ubuntu-latest\n    steps:\n      - run: echo merge_group\n",
+            encoding="utf-8")
+        spoof = parse_workflows(oroot)
+        check("端到端：run 文案里的 merge_group 不让 on_merge_group 变 True",
+              spoof[0]["on_merge_group"], False)
+        check("端到端：on_pr 仍为 True", spoof[0]["on_pr"], True)
 
     sha = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
     with tempfile.TemporaryDirectory() as tmp:
