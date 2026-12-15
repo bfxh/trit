@@ -32,7 +32,7 @@ pub use rows::par_rows_mut;
 
 /// 固定大小的自旋线程池。
 ///
-/// worker 只持有共享状态的 `Arc`，不持有池本身；最后一个 `Arc<Pool>` 落地时 [`Drop`] 会停表并 join 每个 worker，否则线程/栈/句柄一起泄漏。
+/// worker 只持有共享状态的 `Arc`，不持有池本身；最后一个 `Arc<Pool>` 落地时 [`Drop`] 会停表并 join 每个 worker，否则线程/栈/句柄一起泄漏。`Drop` 只取 `&mut self` 里的句柄、不碰任何锁，所以不存在「锁中毒了还要 join」那条路。
 pub struct Pool {
     n: usize,
     shared: Arc<Shared>,
@@ -71,9 +71,9 @@ impl Pool {
         let outcome = {
             let _serialize = run_lock::acquire(&self.shared, me, self.n > 1);
             self.shared.panicked.store(false, Ordering::Release);
-            // 上次持锁 panic 可能留下旧作业：先取出来，锁外再丢（Drop 是用户代码）。
-            let mut finished = lock(&self.shared.job).take();
-            assert!(finished.is_none(), "池里残留了未清理的作业，拒绝复用");
+            // 旧作业取出并**在断言前**丢掉：Drop 是用户代码，留到展开里再跑就可能 double panic。
+            let leftover = lock(&self.shared.job).take().is_some();
+            assert!(!leftover, "池里残留了未清理的作业，拒绝复用");
             *lock(&self.shared.job) = Some(Arc::new(Job::new(f)));
             self.shared.pending.store(self.n - 1, Ordering::Release);
             self.shared.epoch.fetch_add(1, Ordering::Release);
@@ -83,7 +83,7 @@ impl Pool {
                 nested::enter(me, true).call(|| job.call(0))
             }));
             backoff::wait_pending(&self.shared);
-            finished = lock(&self.shared.job).take();
+            let finished = lock(&self.shared.job).take();
             (main, self.shared.panicked.load(Ordering::Acquire), finished)
         };
         // 闭包捕获值的 Drop 可能在两把锁释放前 panic 并毒化 run_lock：先 take 出来，锁外再丢。
@@ -98,12 +98,9 @@ impl Pool {
 }
 impl Drop for Pool {
     fn drop(&mut self) {
-        // 先置停表再 bump epoch：自旋等待中的 worker 看到 stopped 直接返回，正在跑的跑完这轮也会看到；
-        // `handles` 只在 `&mut self` 下取走，不需要锁，也就没有「锁中毒了还要 join」那条路。
         workers::stop(&self.shared, std::mem::take(&mut self.handles));
     }
 }
-
 pub use global::{global, set_threads};
 
 #[cfg(all(test, not(feature = "loom")))]
@@ -113,5 +110,8 @@ mod loom_tests;
 #[cfg(all(test, not(feature = "loom")))]
 #[path = "pool/poison_tests.rs"]
 mod poison_tests;
+#[cfg(all(test, not(feature = "loom")))]
+#[path = "pool/residue_tests.rs"]
+mod residue_tests;
 #[cfg(all(test, not(feature = "loom")))]
 mod tests;

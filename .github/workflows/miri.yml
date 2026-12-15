@@ -60,6 +60,11 @@ jobs:
       - name: pool::poison_tests（锁中毒恢复）
         run: cargo miri test --lib --locked pool::poison_tests
 
+      # 残留作业的收尾顺序：先丢旧作业、再断言。Miri 盯着 Drop 与 panic 时序，
+      # 顺手证明「拒绝复用」那一刻没有值还挂在展开栈上（那正是 double panic 的来源）。
+      - name: pool::residue_tests（残留作业的 Drop 时机）
+        run: cargo miri test --lib --locked pool::residue_tests
+
       # 同池自锁的反证：作业线程里写标记、`run` 入口读标记，Miri 盯着 thread_local 的
       # 生命周期；单线程成环则是纯内联递归，不该被等待图误杀。
       - name: pool::nested::tests（同池自锁 / 跨池放行）

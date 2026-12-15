@@ -5003,6 +5003,10 @@
       "lines": 32
     },
     {
+      "file": "crates/trit-ops/src/pool/residue_tests.rs",
+      "lines": 40
+    },
+    {
       "file": "crates/trit-ops/src/pool/rows.rs",
       "lines": 68
     },
