@@ -1,0 +1,16 @@
+# 文档角色：`路径glob 角色 理由`。角色只有两个：
+#   rule   —— 硬规矩：里面的「禁止 / 必须」必须有门禁兜着（默认，不用写）
+#   record —— 记录：教训日志 / 实验结果 / 阶段计划 / 交接。写的是「当时发生了什么」，
+#             不是现在的硬约束，所以不计入义务台账 —— 但得在这里写清理由。
+#
+# 三条防线（本文件自己也被门禁管）：record 必须命中 tracked 文档、必须写理由、
+# 被 AGENTS.md 以「按 / 见 / 遵守 … 路径」引用的一律降级回 rule（说明它是执行依据）。
+# 新文档默认 rule：想进 record，就来改这个文件，改动会出现在 PR diff 里。
+
+docs/ERRORS.md record 教训日志：每条是当时踩过的坑与重跑方式，不是现在的硬约束
+docs/results/** record 实验结果：一次跑的读数与结论，改读数该重跑，不是规矩
+docs/research/** record 研究记录：假设、实验过程与失败分支，供追溯，不作执行依据
+docs/plans/** record 阶段计划：当时排的顺序与范围，随进度作废
+docs/YARA-EXPR/** record 专题外推报告：一次分析的中间结论
+WSP-HANDOFF.md record 交接快照：接手时的状态描述
+docs/HANDOFF-*.md record 交接快照：接手时的状态描述
