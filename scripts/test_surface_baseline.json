@@ -130,6 +130,7 @@
   "script/pwaudit_coverage.py": 0,
   "script/pwaudit_dict.py": 0,
   "script/pwaudit_order_eval.py": 0,
+  "script/pwaudit_paircost.py": 0,
   "script/pwaudit_pi_tables.py": 1,
   "script/pwaudit_public_eval.py": 0,
   "script/pwaudit_replay.py": 0,
