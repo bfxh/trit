@@ -4303,6 +4303,7 @@
     "crates/trit-ops/src/pool/job.rs::type::Job": 0,
     "crates/trit-ops/src/pool/nested.rs::impl::Guard": 0,
     "crates/trit-ops/src/pool/nested.rs::type::Guard": 0,
+    "crates/trit-ops/src/pool/residue_tests.rs::type::Probe": 0,
     "crates/trit-ops/src/pool/rows.rs::impl::Ptr": 1,
     "crates/trit-ops/src/pool/rows.rs::type::Ptr": 0,
     "crates/trit-ops/src/pool/shared.rs::impl::AliveGuard": 0,

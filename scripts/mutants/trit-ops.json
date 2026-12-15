@@ -42,8 +42,8 @@
  {
   "name": "ops-pool: 主线程 panic 不 catch 直接传播（不等 worker ⇒ UAF + run_lock 中毒）",
   "file": "crates/trit-ops/src/pool.rs",
-  "old": "            let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {\n                nested::enter(me, true).call(|| job.call(0))\n            }));\n            backoff::wait_pending(&self.shared);\n            finished = lock(&self.shared.job).take();\n            (main, self.shared.panicked.load(Ordering::Acquire), finished)",
-  "new": "            nested::enter(me, true).call(|| job.call(0));\n            let main: Result<(), Box<dyn std::any::Any + Send>> = Ok(());\n            backoff::wait_pending(&self.shared);\n            finished = lock(&self.shared.job).take();\n            (main, self.shared.panicked.load(Ordering::Acquire), finished)",
+  "old": "            let main = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {\n                nested::enter(me, true).call(|| job.call(0))\n            }));\n            backoff::wait_pending(&self.shared);\n            let finished = lock(&self.shared.job).take();\n            (main, self.shared.panicked.load(Ordering::Acquire), finished)",
+  "new": "            nested::enter(me, true).call(|| job.call(0));\n            let main: Result<(), Box<dyn std::any::Any + Send>> = Ok(());\n            backoff::wait_pending(&self.shared);\n            let finished = lock(&self.shared.job).take();\n            (main, self.shared.panicked.load(Ordering::Acquire), finished)",
   "pkg": "trit-ops",
   "filter": "main_thread_panic_propagates_but_waits_for_workers_and_pool_survives"
  },
@@ -196,8 +196,8 @@
  {
   "name": "ops-pool: run 收尾不从作业槽取走（下一次 run 撞「残留作业」永久失效）",
   "file": "crates/trit-ops/src/pool.rs",
-  "old": "            finished = lock(&self.shared.job).take();",
-  "new": "            finished = None;",
+  "old": "            let finished = lock(&self.shared.job).take();",
+  "new": "            let finished = None::<Arc<Job>>;",
   "pkg": "trit-ops",
   "filter": "pool_survives_its_own_nested_panic",
   "target": "test:pool_reuse_after_detection"
@@ -209,6 +209,15 @@
   "new": "    let end = (start + chunk).min(len);",
   "pkg": "trit-ops",
   "filter": "shard_arithmetic_saturates_instead_of_overflowing",
+  "target": "lib"
+ },
+ {
+  "name": "ops-pool: 残留作业留到展开里才丢（double panic 就 abort）",
+  "file": "crates/trit-ops/src/pool.rs",
+  "old": "let leftover = lock(&self.shared.job).take().is_some();",
+  "new": "let stale = lock(&self.shared.job).take();\n            let leftover = stale.is_some();",
+  "pkg": "trit-ops",
+  "filter": "leftover_job_is_dropped_before_the_panic",
   "target": "lib"
  }
 ]
