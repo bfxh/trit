@@ -9543,6 +9543,10 @@
       "lines": 162
     },
     {
+      "file": "crates/trit-wspace/tests/diff_pointwise.rs",
+      "lines": 77
+    },
+    {
       "file": "crates/trit-wspace/tests/explain.rs",
       "lines": 105
     },

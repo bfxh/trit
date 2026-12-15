@@ -53,7 +53,18 @@ def runF32 (f : List Int) : List Edit → List Int
   | [] => f
   | e :: es => runF32 (stepF32 f e) es
 
-/-- 单条编辑只可能保留或清空幅度。 -/
+/-- 逐点编辑：`Patch::diff`（`edit.rs:220`）只会产出 `SetTrit` / `SetBias` / `SetScale`
+这三类；换位、取反、整块写都不在差集里。 -/
+def Pointwise : Edit → Prop
+  | .setTrit _ _ => True
+  | .setBias _ _ => True
+  | .setScale _ _ => True
+  | _ => False
+
+/-- 整条补丁都是逐点编辑。 -/
+def PointwisePatch (p : List Edit) : Prop := ∀ e ∈ p, Pointwise e
+
+/-- 单条编辑只可能保留或清空幅度（模型口径：`swapRows` / `negateRow` 按投影不动）。 -/
 theorem stepF32_eq (f : List Int) (e : Edit) : stepF32 f e = f ∨ stepF32 f e = [] := by
   cases e <;> simp [stepF32]
 
@@ -69,13 +80,16 @@ theorem runF32_nil : ∀ es : List Edit, runF32 [] es = [] := by
   | nil => rfl
   | cons e es ih => simp [runF32, stepF32_nil, ih]
 
-/-- **任意编辑序列只可能保留或清空幅度**：没有补丁能把幅度写成新值。 -/
-theorem runF32_eq (f : List Int) (p : List Edit) : runF32 f p = f ∨ runF32 f p = [] := by
+/-- **逐点补丁只可能保留或清空幅度**：没有逐点补丁能把幅度写成新值。
+（`swapRows` / `negateRow` 在 Rust 里会置换 / 取反幅度，故不在这条断言的范围内；
+`Patch::diff` 不产出这两类，见 `Pointwise`。） -/
+theorem runF32_eq (f : List Int) (p : List Edit) (hp : PointwisePatch p) :
+    runF32 f p = f ∨ runF32 f p = [] := by
   induction p generalizing f with
   | nil => exact Or.inl rfl
   | cons e es ih =>
       rcases stepF32_eq f e with h | h
-      · rcases ih f with h' | h'
+      · rcases ih f (fun e' he' => hp e' (by simp [he'])) with h' | h'
         · exact Or.inl (by simpa [runF32, h] using h')
         · exact Or.inr (by simpa [runF32, h] using h')
       · exact Or.inr (by simp [runF32, h, runF32_nil])
@@ -83,12 +97,12 @@ theorem runF32_eq (f : List Int) (p : List Edit) : runF32 f p = f ∨ runF32 f p
 /-- 精确差集可行的判据：目标幅度要么等于原值，要么是"空"（被清空）。 -/
 def feasible (f t : List Int) : Prop := t = f ∨ t = []
 
-/-- **拒绝是精确的**：目标幅度既不等于原值也不空时，任何补丁都到不了。 -/
-theorem no_patch_reaches (f t : List Int) (h : ¬ feasible f t) (p : List Edit) :
-    runF32 f p ≠ t := by
+/-- **拒绝是精确的**：目标幅度既不等于原值也不空时，任何**逐点**补丁都到不了。 -/
+theorem no_patch_reaches (f t : List Int) (h : ¬ feasible f t) (p : List Edit)
+    (hp : PointwisePatch p) : runF32 f p ≠ t := by
   intro hEq
   apply h
-  rcases runF32_eq f p with h' | h'
+  rcases runF32_eq f p hp with h' | h'
   · exact Or.inl (by rw [← hEq, h'])
   · exact Or.inr (by rw [← hEq, h'])
 
@@ -109,18 +123,24 @@ def clearMag : Edit := .setBias 0 .Unknown
 theorem runF32_clear (f : List Int) : runF32 f [clearMag] = [] := by
   simp [clearMag, runF32, stepF32]
 
-/-- **可行性 ⇔ 可达性**：目标要么是原值（空补丁），要么是空（一条清空编辑）。 -/
+/-- **可行性 ⇔ 逐点可达性**：目标要么是原值（空补丁），要么是空（一条清空编辑）。
+反过来，任何逐点补丁都只能落在这两种状态上。 -/
 theorem feasible_iff_exists (f t : List Int) :
-    feasible f t ↔ ∃ p : List Edit, runF32 f p = t := by
+    feasible f t ↔ ∃ p : List Edit, PointwisePatch p ∧ runF32 f p = t := by
   constructor
   · intro h
     rcases h with h | h
-    · exact ⟨[], by rw [runF32, h]⟩
-    · exact ⟨[clearMag], by rw [runF32_clear, h]⟩
-  · rintro ⟨p, hp⟩
-    rcases runF32_eq f p with h | h
-    · exact Or.inl (by rw [← hp, h])
-    · exact Or.inr (by rw [← hp, h])
+    · refine ⟨[], ?_, by rw [runF32, h]⟩
+      intro e he
+      simp at he
+    · refine ⟨[clearMag], ?_, by rw [runF32_clear, h]⟩
+      intro e he
+      rcases List.mem_singleton.mp he with rfl
+      simp [Pointwise, clearMag]
+  · rintro ⟨p, hp, hpt⟩
+    rcases runF32_eq f p hp with h | h
+    · exact Or.inl (by rw [← hpt, h])
+    · exact Or.inr (by rw [← hpt, h])
 
 /-- 补丁里只要出现 `setBias`，幅度此后必空：`stepF32` 一次清空，之后 `runF32_nil` 兜住。 -/
 theorem runF32_nil_of_mem_setBias (f : List Int) (p : List Edit)
