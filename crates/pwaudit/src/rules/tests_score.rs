@@ -32,8 +32,7 @@ fn scored_order_same_candidates_and_respects_weights() {
         &model,
     );
     assert_eq!(n, spec.per_word() * 2);
-    assert_eq!(seen[0].0, "b0", "权重最高的 d1 块先走，块内 b 频率高");
-
+    assert_eq!(seen[0].0, "b1", "d1 块先走；后缀按公开层序，1 打头");
     let mut scored: Vec<String> = seen.iter().map(|(s, _)| s.clone()).collect();
     scored.sort();
     let c = Rules {

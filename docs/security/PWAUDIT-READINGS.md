@@ -395,3 +395,28 @@ curl -sO https://raw.githubusercontent.com/first20hours/google-10k-english/maste
 python -X utf8 scripts/pwaudit_public_eval.py --passwords passwords.txt --words 20k.txt \
     --outdir out/public --n 400 --train-top 5000 --seed 1 --jobs 4
 ```
+
+### 10.13 数字后缀层序：按公开频次重排后缀
+
+`score` 的数字块原来是 `for n in lo..hi` 升序铺。真实口令里后缀极不均匀：zxcvbn 训练片（前 20 000 条，按口令频次加权）里 `1` 出现 77 399 次，`2` 4 354、`7` 1 178；两位后缀 `12` 3 617、`69` 1 634、`23` 1 128，而 `93`–`98` 一次都没出现。于是把 `0–9` 与 `10–99` 两层按统计次数降序排成常量表（`crates/pwaudit/src/rules/digit_order.rs`），只改枚举顺序，3 位以上数字仍升序。候选多重集合不变，J7 有测试守住（`tables_are_complete_permutations`、`digits_follow_the_frequency_layer`）。
+
+先建位置模型核对：`tries = 前序块大小之和 + 后缀层号 × 词数 + 词在词频序里的位置`。用 390 个命中目标对照台账，**逐条相差 1（0 基计数），最大偏差 1**，所以下面的预估和实测可以对得上。
+
+实测（400 目标、basic 预设、预算 200 万、seed 1；`scripts/pwaudit_public_eval.py`）：
+
+| 目标集 | 顺序 | median | p75 | p90 |
+|---|---|---|---|---|
+| 留出片 rows 5 000+ | `rank`（未改） | 18 230 | 176 479 | 505 550 |
+| 同左 | `score` 改前 | 18 301 | 59 012 | 426 896 |
+| 同左 | `score` 改后 | 18 301 | **40 073** | **272 710** |
+| 留出片 rows 20 000+ | `score` 改前 | 42 249 | 195 019 | 640 333 |
+| 同左 | `score` 改后 | **23 291** | 194 497 | **371 978** |
+
+seed 2（留出片 rows 5 000+）：`score` p75 59 279 → 40 102、p90 485 452 → 311 613，median 17 677 不变，命中数 392 不变——方向与 seed 1 一致。
+
+读法：
+
+- 中位只在「数字后缀目标占多数」的那套语料上动（42 249 → 23 291，−45%）；留出片 rows 5 000+ 这套的中位由字典块决定（18 301 一动没动），所以看的是 p75 / p90：−32% / −36%。
+- p75 在 rows 20 000+ 那套上几乎不动（195 019 → 194 497）：低频后缀被推到更后面，正好和它们的收益相抵。这是这套改动唯一的代价，写在这里不藏。
+- `rank` / `class` / `word` / `feature` 的读数逐位不变（改动只在 `score` 的 `emit_block` 里），J7 仍「一致（5 顺序）」。
+- 表的来源：zxcvbn `data/passwords.txt` sha256 `6313cc5e…d951f`，训练片前 20 000 条，脚本口径同 `pwaudit_train.py`（词干 + 1–2 位数字）。换语料就要换表，换表要同时改本节。
