@@ -8,6 +8,8 @@
 
 口径：每个明文按 `rank` 的块序找第一个能生成它的块（年份优先于四位数字），
 块的权重 = 命中数 / 块大小（即「单位候选的命中密度」），词频 = 该词被命中的次数。
+`date` 块（`DDMMYYYY`/`YYYYMMDD`/`DDMMYY`，与 rules/date.rs 同口径）放在最后：
+前面所有块都解释不了时才归它。
 训练与评测必须用不同 seed（脚本不检查，报告里自己守）。
 """
 
@@ -18,7 +20,36 @@ from pathlib import Path
 
 SYMBOLS = "!@#$%^&*.-_"
 VARIANTS = ["dict", "lower", "upper", "cap", "rev", "dup", "leet"]
-WEIGHT_KEYS = ["v:" + v for v in VARIANTS] + ["d1", "d2", "d3", "year", "symbol", "sep", "d4", "pad4", "mask"]
+WEIGHT_KEYS = ["v:" + v for v in VARIANTS] + [
+    "d1", "d2", "d3", "year", "symbol", "sep", "d4", "pad4", "mask", "date",
+]
+
+
+def days_in_month(m: int, y: int) -> int:
+    if m in (1, 3, 5, 7, 8, 10, 12):
+        return 31
+    if m in (4, 6, 9, 11):
+        return 30
+    return 29 if (y % 4 == 0 and y % 100 != 0) or y % 400 == 0 else 28
+
+
+def date_block_size() -> int:
+    """与 rules/date.rs 的 count() 同口径：每年天数 x 3 种排版，年份 1900-2099。"""
+    return sum(sum(days_in_month(m, y) for m in range(1, 13)) * 3 for y in range(1900, 2100))
+
+
+def is_date(p: str) -> bool:
+    """与 rules/date.rs 的 emit() 同口径：DDMMYYYY / YYYYMMDD / DDMMYY。"""
+    if len(p) == 8 and p.isdigit():
+        d, m, y = int(p[0:2]), int(p[2:4]), int(p[4:8])
+        if 1900 <= y <= 2099 and 1 <= m <= 12 and 1 <= d <= days_in_month(m, y):
+            return True
+        y, m, d = int(p[0:4]), int(p[4:6]), int(p[6:8])
+        return 1900 <= y <= 2099 and 1 <= m <= 12 and 1 <= d <= days_in_month(m, y)
+    if len(p) == 6 and p.isdigit():
+        d, m = int(p[0:2]), int(p[2:4])
+        return 1 <= m <= 12 and 1 <= d <= days_in_month(m, 2000)
+    return False
 
 
 def render_variant(word: str, variant: str) -> str:
@@ -77,6 +108,8 @@ def classify(password: str, words):
         elif len(rest) == 2 and rest[0] in SYMBOLS and rest[1].isdigit():
             if best is None or len(word) > len(best[1]):
                 best = ("sep", word)
+    if best is None and is_date(password):
+        return ("date", "")
     return best
 
 
@@ -87,7 +120,7 @@ def block_sizes(n_words: int):
         "d1": n_words * 10, "d2": n_words * 90, "d3": n_words * 900,
         "year": n_words * 200, "symbol": n_words * len(SYMBOLS),
         "sep": n_words * len(SYMBOLS) * 10, "d4": n_words * 9000,
-        "pad4": n_words * 10000, "mask": 0,
+        "pad4": n_words * 10000, "mask": 0, "date": date_block_size(),
     }
 
 
@@ -114,7 +147,8 @@ def main():
             if got:
                 fam, word = got
                 hits[fam] += 1
-                word_hits[word] += 1
+                if word:
+                    word_hits[word] += 1
     sizes = block_sizes(len(words))
     weights = {}
     for key in WEIGHT_KEYS:
