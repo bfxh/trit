@@ -29,7 +29,7 @@
  {
   "name": "mutant_anchors: 登记表空了还报绿",
   "file": "scripts/mutant_anchors.py",
-  "old": "    if not registries or total == 0:",
+  "old": "    if total == 0 and not problems:",
   "new": "    if False:",
   "pkg": "scripts/mutant_anchors.py",
   "filter": "",
@@ -85,6 +85,42 @@
   "file": "scripts/mutant_anchors.py",
   "old": "            for problem in entry_problems(row, root):",
   "new": "            for problem in []:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 表读坏了当空表（整包的变异面静默消失）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "        except (OSError, ValueError) as exc:\n            problems.append(f\"{reg.name}: 读不出来（{exc.__class__.__name__}）⇒ 这个包的变异面整块消失\")\n            continue",
+  "new": "        except (OSError, ValueError) as exc:\n            continue",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 表顶层不是数组也照收（整篇贴错位置只少一批）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "        if not isinstance(rows, list):",
+  "new": "        if False:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 表被清空当没事（这个包没有反证了也不说）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "        if not rows:",
+  "new": "        if False:",
+  "pkg": "scripts/mutant_anchors.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutant_anchors: 没写 old 锚点不点名（空串在每行都命中）",
+  "file": "scripts/mutant_anchors.py",
+  "old": "    if not old:",
+  "new": "    if False:",
   "pkg": "scripts/mutant_anchors.py",
   "filter": "",
   "runner": "python"

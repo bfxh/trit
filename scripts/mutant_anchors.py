@@ -10,6 +10,10 @@ CI 的变异作业按改动选包（`mutation (changed crates)`），于是「�
 
 判定口径：
   - 拦：登记表目录空了（一道反证都没有 = 门自己没了）；
+  - 拦：某张表读不出来 / 顶层不是数组 / 是空表 ⇒ 那个包的变异面**整块消失**。
+        旧代码把这三种都当成「这张表没有条目」继续报绿，而仓里有 109 张表、
+        少一张只让总数小几十，谁也不会察觉（`god_object_surface.json` 被整篇
+        贴进来的残块骗过一整轮，就是同一个形状；这里是第二处）；
   - 拦：`file` 指向的文件不存在 ⇒ 点名条目与路径；
   - 拦：`old` 锚点在那个文件里出现 0 次或 >1 次 ⇒ 0 次等于门会 BAD MUTANT（或跳过），
         >1 次等于改错地方也能骗过；
@@ -37,19 +41,26 @@ def read_universal(path: pathlib.Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
 
 
-def load_registries(root: pathlib.Path) -> list[tuple[str, list[dict]]]:
+def load_registries(root: pathlib.Path) -> tuple[list[tuple[str, list[dict]]], list[str]]:
+    """返回（各表, 读表的问题）。读坏了必须交出去：一张表变空 = 那个包的变异面整块没了。"""
     here = root / REG_DIR
     if not here.is_dir():
-        return []
+        return [], [f"{REG_DIR} 目录不存在 ⇒ 变异面整个空了"]
     out: list[tuple[str, list[dict]]] = []
+    problems: list[str] = []
     for reg in sorted(here.glob("*.json")):
         try:
             rows = json.loads(reg.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            out.append((reg.name, []))
+        except (OSError, ValueError) as exc:
+            problems.append(f"{reg.name}: 读不出来（{exc.__class__.__name__}）⇒ 这个包的变异面整块消失")
             continue
-        out.append((reg.name, rows if isinstance(rows, list) else []))
-    return out
+        if not isinstance(rows, list):
+            problems.append(f"{reg.name}: 顶层是 {type(rows).__name__} 不是数组 ⇒ 整篇贴错位置，一条都没读")
+            continue
+        if not rows:
+            problems.append(f"{reg.name}: 表是空的 ⇒ 这个包一道反证都没有了")
+        out.append((reg.name, rows))
+    return out, problems
 
 
 def entry_problems(entry: dict, root: pathlib.Path) -> list[str]:
@@ -61,7 +72,10 @@ def entry_problems(entry: dict, root: pathlib.Path) -> list[str]:
     target = root / rel
     if not target.is_file():
         return [f"{name}: 锚点指向的文件不存在（{rel}）"]
-    count = read_universal(target).count(str(entry.get("old") or ""))
+    old = str(entry.get("old") or "")
+    if not old:
+        return [f"{name}: 没写 old 锚点（空串在每一行都算命中，等于没有反证）"]
+    count = read_universal(target).count(old)
     if count == 0:
         return [f"{name}: 锚点在 {rel} 里出现 0 次（代码搬走了或改写了）"]
     if count > 1:
@@ -84,11 +98,10 @@ def duplicate_problems(rows: list[dict]) -> list[str]:
 
 def audit(root: pathlib.Path) -> tuple[list[str], int]:
     """返回（问题清单，扫过的条目数）。"""
-    registries = load_registries(root)
+    registries, problems = load_registries(root)
     total = sum(len(rows) for _, rows in registries)
-    if not registries or total == 0:
-        return [f"{REG_DIR} 里一条登记都没有 ⇒ 变异面整个空了"], total
-    problems: list[str] = []
+    if total == 0 and not problems:
+        problems.append(f"{REG_DIR} 里一条登记都没有 ⇒ 变异面整个空了")
     for reg_name, rows in registries:
         for row in rows:
             if not isinstance(row, dict):
@@ -162,14 +175,40 @@ def self_test() -> int:
     check("没写 file ⇒ 点名",
           entry_problems({"name": "空", "old": "x"}, repo(good)), ["空: 没写 file"])
 
+    check("没写 old 锚点 ⇒ 点名（空串在每一行都算命中，等于没有反证）",
+          entry_problems({"name": "空锚", "file": "a.py"}, repo(good)),
+          ["空锚: 没写 old 锚点（空串在每一行都算命中，等于没有反证）"])
+
     dup = repo(good + [dict(good[0])])
     check("同包重名 ⇒ 判红（--only 点名会失准）",
-          len(duplicate_problems(load_registries(dup)[0][1])), 1)
+          len(duplicate_problems(load_registries(dup)[0][0][1])), 1)
 
     empty = pathlib.Path(tempfile.mkdtemp(prefix="anchors-empty-"))
     (empty / REG_DIR).mkdir(parents=True)
     check("登记表目录空了 ⇒ 判红而不是「没问题」", audit(empty)[0],
           [f"{REG_DIR} 里一条登记都没有 ⇒ 变异面整个空了"])
+
+    # 整张表被换掉/截断/清空：那个包的变异面整块消失，而别的表还在
+    # ⇒ 只靠「总条目数为 0」是抓不到的（这正是 #1433 那个残块的形状）。
+    swapped = repo(good)
+    (swapped / REG_DIR / "a.json").write_text('{"mutants": []}', encoding="utf-8")
+    check("表顶层被换成对象 ⇒ 点名那张表，而不是当「这张没条目」",
+          audit(swapped)[0], ["a.json: 顶层是 dict 不是数组 ⇒ 整篇贴错位置，一条都没读"])
+
+    broken = repo(good)
+    (broken / REG_DIR / "a.json").write_text('[{"name": "a: 去掉守卫",', encoding="utf-8")
+    check("表被截断成非法 JSON ⇒ 点名那张表",
+          audit(broken)[0], ["a.json: 读不出来（JSONDecodeError）⇒ 这个包的变异面整块消失"])
+
+    blank = repo(good)
+    (blank / REG_DIR / "a.json").write_text("[]", encoding="utf-8")
+    check("表被清成空数组 ⇒ 点名（这个包一道反证都没有了）",
+          audit(blank)[0], ["a.json: 表是空的 ⇒ 这个包一道反证都没有了"])
+
+    two = repo(good)
+    (two / REG_DIR / "b.json").write_text("{}", encoding="utf-8")
+    check("好表还在、坏表也在 ⇒ 照样点名坏的那张（总数 > 0 不能当没事）",
+          audit(two)[0], ["b.json: 顶层是 dict 不是数组 ⇒ 整篇贴错位置，一条都没读"])
 
     dead = repo([dict(good[0], old="    return 9")])
     check("audit 端到端 ⇒ 死锚点被点名到登记表与条目（不是只在小函数里对）",
