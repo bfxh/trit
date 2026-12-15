@@ -280,13 +280,20 @@ Lean 模块 + AxiomAudit。
         write_demo(root, "S-PLUS-BAD.md", bad)
         report = lint(root)
         if report["ok"]:
-            print("selftest: bad S+ card unexpectedly passed")
+            print("  FAIL 坏卡竟然通过")
             return 1
+        # 断言"点名了哪几处"，不是只断言"没过"：单点改坏时，别的检查会把 ok 继续压住，
+        # 只断言 ok 的夹具等于给变异留了掩体（cert 门那轮就是这么 SURVIVED 的）。
+        why = " / ".join(item["error"] for item in report["problems"])
+        for needle in ("role 形状非法", "主定理"):
+            if needle not in why:
+                print(f"  FAIL 坏卡没有点名「{needle}」：{why}")
+                return 1
 
         (root / "docs/AGENT-TASKS/S-PLUS-BAD.md").unlink()
         report = lint(root)
         if not report["ok"]:
-            print("selftest: valid S+ card rejected after bad card removed")
+            print("  FAIL 删掉坏卡后好卡被误拒")
             return 1
 
         (root / "docs/AGENT-TASKS/S-BAD.md").write_text(
@@ -296,9 +303,9 @@ Lean 模块 + AxiomAudit。
         if report["ok"] or not any(
             item["path"].endswith("S-BAD.md") for item in report["problems"]
         ):
-            print("selftest: bad S card unexpectedly passed or not named")
+            print("  FAIL 坏 S 卡竟然通过或没被点名")
             return 1
-    print("task-card-lint selftest: OK")
+    print("self-test: OK")
     return 0
 
 
@@ -306,7 +313,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default=".")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--selftest", "--self-test", dest="selftest", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         return self_test()
