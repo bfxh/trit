@@ -106,5 +106,23 @@
   "pkg": "scripts/doc_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "doc_gate: 规矩指到没变异条目的门也照算落地",
+  "file": "scripts/doc_gate.py",
+  "old": "                    if target and (root / target).exists() and target not in registered:",
+  "new": "                    if target and (root / target).exists():",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 规矩压到没条目的门上不报（链断在末段）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if count > chain_cap.get(rel, 0):",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
