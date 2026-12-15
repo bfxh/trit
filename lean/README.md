@@ -829,6 +829,7 @@ decodeBE? cs =
 | WSPGaugeRuleNet | `candidateRules_apply_target` ★ / `candidateRules_apply_next` ★ / `fold_swapAdjacentRowAt_prefix_exact` / `fold_negateRowAt_prefix_exact` | **候选规则作用到 `Net` 事务层**：`candidateRules` 把两段序列包成真实 `GaugeRule` 列表；连续 `swapAdjacentRowAt` / `negateRowAt` 只把目标层换成 `applySwaps` / `applyNegs`；精确版同时给出下一层的 `applyColSwaps` / `applyColNegs`，余层不变；若 `net.layers = pre ++ l :: L1 :: post`，执行完整列表后第 `pre.length` 层就是 `candidateLayer l index`，下一层就是 `candidateNextLayer L1 l index` | 对应 Rust `adjacent_swap_rules_realize_signed_permutation` 的逐层对拍；`Safe` 前提见 `WSPGaugeRuleSafe`；最终 `Net` 写回与整条路径 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上，具体小网的 `compose_rules` 重放由 `WSPCanonicalRuleTrace.fixture_composed_rule_apply` 覆盖 |
 | WSPGaugeRuleSafe | `candidateRules_safeL` ★ / `candidateRules_apply_target_and_forward_eq` ★ / `swapRules_safeL` / `negRules_safeL` / `fold_swap_shape` | **候选规则序列整体 `Safe` 且前向不变**：`Shape` 给出行长前提，`shape_swap` / `shape_negate` 保持形状，`swapRule_safe` / `negateRule_safe` 落到单条 `GaugeRule.Safe`；`RulesSafeL` 逐条推进层表，两段序列分别安全、可拼接，`candidateRules_safeL` 合成完整列表；`rulesSafeL_forward_eq` / `candidateRules_forward_eq` 接 `GaugeRule.forward_eq` 得整网前向输出逐位不变；`candidateRules_apply_target_and_forward_eq` 再把目标层 = `candidateLayer` 与前向不变合成一条结论 | `GaugeRule.Safe` / `forward_eq`；Rust 锚点 `candidate_rules_parse_and_check_before_apply` 对每个候选规则做文本解析 + `check` + `apply`；最终 `Net` 写回与整条候选路径的 `Safe` / 前向不变已由 `WSPCanonicalWritebackPath.selected_writeback_rules_safe` 接上 |
 | WSPGaugeRuleCheck | `safeChecked_safe` ★ / `safeChecked_forward_eq` / `safe_swapAdjacent_1x1` / `not_safeChecked_swapAdjacent_1x1` | **与 Rust `check` 行列边界对齐的加强版 Safe**：`SafeChecked` 在 `Safe` 之外补 `SwapAdjacent` 的 `2 ≤ L0.rows` / `2 ≤ L1.cols`、`SwapAdjacentRow` 的 `row + 1 < L0.rows` / `row + 2 ≤ L1.cols`、`NegateRow` 的 `row < L1.cols`、`SetScale` 的层存在与 `row < L0.rows`；`safeChecked_safe` 证它仍推出原 `Safe`，`safeChecked_forward_eq` 得前向逐位不变；`1×1` 层栈上的两对正/负例机器复现原缺口 | Rust `gauge_check_bounds::swap_adjacent_check_needs_two_rows_and_cols`；`Patch` 事务执行、f32 有限性未建模；`candidateRules` 的逐条 `SafeChecked` 由 `WSPGaugeRuleCandidateCheck` 接上 |
+| WSPGaugeScaleCheck | `scaleGate_bits_iff` ★ / `scaleGate_safeChecked` ★ / `safeChecked_scaleGate` / `scaleGate_structure` / `scaleGate_negative_false` / `scaleGate_nonfinite_false` / `gate_*` | **`setScale` 的位模式门接上 `SafeChecked`**：`ScaleGate n k row b` 把 Rust `check` 的两半前提并起来——层存在、`row < L0.rows`、`F32Bits.checkScale b = true`；`scaleGate_bits_iff` 把 `checkScale` 化成三条掩码事实（符号位 0、指数域非全 1、位模式非零）；`scaleGate_safeChecked` 在给定 `toRat : Bits → Rat` 且它把通过的位模式解成正数时，推出 DSL 的 `SafeChecked`；`safeChecked_scaleGate` 是反向，必须带 `∃ b, v = toRat b`——`Rat` 里的 `1/3` 没有 f32 位模式，这条界是真实的；`2×2` 单层上的行 / 层越界与 NaN 反例钉住结构项与位模式项各自独立 | `toRat` 的正性是显式假设，不建模 IEEE 解码与 f32 算术；`gate_*` 12 条 `decide` 表与 Rust `gauge_scale_check::set_scale_rule_check_matches_lean_table` 逐条相同；`Patch` 事务执行仍不在这一层 |
 | WSPGaugeRuleCandidateCheck | `bubbleToFront_swaps_succ_lt` / `permSwapsAux_swaps_succ_lt` / `candidateSwaps_succ_lt` / `swapRules_checkedL` / `negRules_checkedL` / `candidateRules_checkedL` / `rulesCheckedL_safeL` / `candidateRules_checked_forward_eq` | **候选规则逐条通过 `SafeChecked`**：冒泡 / 置换换位序列的每个下标满足 `i + 1 < rows`，因此 `swapAdjacentRow` 的 Rust 行边界成立；`RulesCheckedL` 逐条检查 `SafeChecked` 并随规则推进层表，`candidateRules` 的换位段与取反段分别由 `swapRules_checkedL` / `negRules_checkedL` 覆盖，拼成 `candidateRules_checkedL`；`rulesCheckedL_safeL` 把加强版逐条转回 `RulesSafeL`，再得 `candidateRules_checked_forward_eq` | 边界：只覆盖 `candidateRules` 产生的 `swapAdjacentRow` / `negateRow`，不覆盖 `setScale`；f32 有限性、`bias_f32`、`resid`、`Patch` 事务仍未建模 |
 | WSPGaugeBubbleRust | `rustBubbleKeys_eq_sortKeys` ★ / `rustBubbleOrder_eq_bubbleOrder` ★ / `rustPass_zero_eq_pass_of_nonempty` ★ / `rustBubbleFrom_map` ★ | **Rust 冒泡循环逐 pass 全域对拍**：`rustScan` 把内层展开成携带较大者的扫描，`rustPass_zero_eq_pass_of_nonempty` 证单个 pass 的键序列 = `Bubble.pass`；`rustPass_append_suffix_pass` / `foldl_rustPass_append_shift` 固定已排好的后缀，`rustBubbleFrom_map` 对任意初始 `order` 归纳出整个外层折叠 = `Bubble.sort`，最终 `rustBubbleKeys_eq_sortKeys` 对任意行键表给出 `rustBubbleKeys keys = sortKeys keys`；`rustBubbleOrder_eq_bubbleOrder` 把最终 `order` 数组与 Lean `bubbleOrder` 逐项对齐，`applySwaps_rustBubbleOrder` 让 `permSwapsAux` 序列回到同一 `order`，`rustBubbleSwaps_ne_permSwapsAux` 用三行反例证明两套换位串本身不同；`rustPass` 上界改写成语义等价的 `order.length - 1 - pass` 以便尾部归纳 | Rust `normalize_rules` 的冒泡循环；有限证书 `rustBubbleKeys_eq_sortKeysExec_small` 保留为独立 `decide` 锚点；序列级对齐已登记为负结果 |
 | WSPGaugeRowSort | `sortLayer_sorted` ★ / `sortLayer_eq_applySwaps` ★ / `structuralRulesFor_target_sorted` ★ / `normalizeRulesStateful_forward_eq` ★ | **行键字典序 + 具体排序排列 + 状态依赖多层规则表**：`RowKeyLe` / `rowKeyLeBool` 把 `row_key` 的字典序做成 choice-free 比较器（`rowKeyLe_refl` / `rowKeyLe_trans` / `rowKeyLe_total`）；`rowOrder` 用 `List.mergeSort` 排列 `range rows`，`sortLayer` 同步重排 `w` / `b` / `s`，`sortLayer_sorted` 证 `SortedRowKeys`；`sortSwaps` / `sortLayer_eq_applySwaps` 把排列实现成具体相邻换位序列；`normalizeRuleListStateful_layers` 证状态依赖规则表执行后的层表精确等于语义 `normalizeLayersStateful`，`normalizeRuleListStateful_safeL` 证整体安全，`normalizeRulesStateful_forward_eq` 证整网前向不变 | 对应 Rust `normalize_rules` 的行键排序、状态依赖 `swaps`、`normalize_rule` 的 `Seq` 折叠与 `normalize_sorts_hidden_rows_and_flips_first_nonzero`；`applySwaps_eq_sortLayer_of_sorted` 已证任意有序整行换位结果等于 `sortLayer`，逐 pass 序列见 `WSPGaugeBubbleRust` |
@@ -3481,6 +3482,33 @@ Rust 侧由 `validate_one` 先挡。
   把投影与层号、去层号互推，`two_layers_row_demo` 是两层各改一处的 `decide` 小例。
 
 边界仍是 f32 算术：换位 / 取反被建模成对 `List Int` 的 `set` / 取负，位模式与舍入不在此列。
+
+### 6.5.58 `setScale` 的位模式门接上 `SafeChecked`：`WSPGaugeScaleCheck`（2026-12-15）
+
+6.5.27 把 `GaugeRule::check` 的行列边界补进了 `SafeChecked`，6.5.44 把 `SetScale` 的数值
+判定按位模式建成了 `checkScale`。两半各自成立，但没有接起来：`SafeChecked` 的 `setScale`
+写的是 `0 < value : Rat`，而 Rust 手里的 `value` 是 f32，能出现 `NaN` / `±∞` / `-0.0`
+这些有理数里没有的位模式。新模块补这条缝：
+
+- `ScaleGate n k row b`：Rust `check` 在 `setScale` 上真正接受的位模式集合——层存在、
+  `row < L0.rows`、`F32Bits.checkScale b = true` 三条并起来。
+- `scaleGate_bits_iff`：`checkScale` ⇔ 符号位 0、指数域非全 1、位模式非零。这是
+  `is_finite()` / `> 0.0` 的纯掩码形式，不再依赖小数点。
+- `scaleGate_safeChecked`：给定 `toRat : Bits → Rat`，只要它把 `checkScale` 通过的位模式
+  解成正数，`ScaleGate` 就推出 DSL 层的 `SafeChecked`。`toRat` 的正性是 IEEE 解码的事，
+  本模块不证，作为显式假设传入——这是“判定逐位对齐”与“数值语义”之间唯一的接口。
+- `safeChecked_scaleGate`：反向只在 `∃ b, v = toRat b` 时成立。`Rat` 比 f32 宽，
+  `1/3` 没有精确位模式，所以反向必须带这个前提，否则命题是假的。
+- `gate_*` 12 条 `decide` 表（`1.0` / `0.5` / 最小正 subnormal / 最大有限值 / `±0` /
+  负 subnormal / `±∞` / 两种 NaN / 全 1），以及 `2×2` 单层上的行越界、层越界、NaN 三条
+  反例，钉住结构项与位模式项各自独立。
+
+Rust 侧的锚点是新测 `crates/trit-wspace/tests/gauge_scale_check.rs`：同 12 项位模式表走
+`GaugeRule::check`，另加行 / 层越界与 `seq` 的逐条检查。`lake build` 326 jobs，
+`lean_axioms` 169 文件 0 sorry / 0 axiom。
+
+边界：不建模 f32 算术（round-to-nearest、溢出）与 IEEE 解码本身；`Patch` 的事务执行仍在
+`edit/ops.rs`，这一层只对齐“接受 / 拒绝”。
 
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
