@@ -2937,5 +2937,21 @@
     "new": "if true {",
     "pkg": "trit-wspace",
     "filter": "rejects_preserved_mag_when_bias_edit_clears"
+  },
+  {
+    "name": "wspace: 行级匹配不看幅度（不同幅度也当可换位）",
+    "file": "crates/trit-wspace/src/edit/exact/rows.rs",
+    "old": "(Some(a), Some(b)) => (if flipped { -a } else { a }).to_bits() == b.to_bits(),",
+    "new": "(Some(_a), Some(_b)) => true,",
+    "pkg": "trit-wspace",
+    "filter": "rows_differing_only_in_magnitude_still_swap"
+  },
+  {
+    "name": "wspace: 行级匹配取反后不翻三值",
+    "file": "crates/trit-wspace/src/edit/exact/rows.rs",
+    "old": "let sign = |t: Trit| if flipped { t.neg() } else { t };",
+    "new": "let sign = |t: Trit| t;",
+    "pkg": "trit-wspace",
+    "filter": "every_permutation_with_signs_round_trips"
   }
 ]
