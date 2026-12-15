@@ -166,5 +166,13 @@
   "new": "    let table: &[u32] = if lo == 0 && hi == 0 {",
   "pkg": "pwaudit",
   "filter": "digits_follow_the_frequency_layer"
+ },
+ {
+  "name": "pwaudit: 日期层序热区失效",
+  "file": "crates/pwaudit/src/rules/date.rs",
+  "old": "    (a..=b).chain((1900..=2099).filter(move |y| !(a..=b).contains(y)))",
+  "new": "    (1900..=1900).chain((1900..=2099).filter(move |y| !(a..=b).contains(y)))",
+  "pkg": "pwaudit",
+  "filter": "hot_years_come_first"
  }
 ]

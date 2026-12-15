@@ -237,7 +237,7 @@ fn rules_file_full_equals_preset_full() {
 fn rules_file_defaults_and_off() {
     let spec = RuleSpec::parse("# 空文件也合法\nyears = off\n").unwrap();
     assert_eq!(spec.variants.len(), 7);
-    assert_eq!(spec.digit_max, 100);
+    assert_eq!(spec.digits.max, 100);
     assert_eq!(spec.years, None);
 }
 
