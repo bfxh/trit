@@ -1,73 +1,25 @@
 //! 输出层精确求解与隐藏层候选回推。
 
-use std::collections::HashSet;
-
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::oracle::Oracle;
-use crate::trit::Trit;
 
+use super::candidates::{Activations, collect_activations, hidden_candidates};
 use super::row::{
-    RowCheck, RowConstraint, RowSolveOptions, RowSolveOutcome, row_output, row_preactivation,
-    solve_row, verify_row_checks,
+    RowCheck, RowConstraint, RowSolveOptions, RowSolveOutcome, row_preactivation, solve_row,
+    verify_row_checks,
 };
-use super::{EditPlan, PlanOptions, PlanStep, compile_patch, verify_plan};
+use super::types::{EditPlan, PlanFailure, PlanFailureReason, PlanOptions, PlanOutcome, PlanStep};
+use super::{compile_patch, verify_plan};
 
-struct Activations {
-    /// `[layer][sample]`：进入该层的激活向量。
-    inputs: Vec<Vec<Vec<Trit>>>,
-    /// `[layer][sample]`：该层输出激活向量。
-    outputs: Vec<Vec<Vec<Trit>>>,
+enum OutputSolve {
+    Solved(Vec<PlanStep>),
+    Failed(PlanFailureReason),
 }
 
-fn layer_outputs(layer: &Layer, input: &[Trit]) -> Result<Vec<Trit>> {
-    if input.len() != layer.cols() {
-        return Err(Error::Shape {
-            what: "layer input",
-            expected: layer.cols(),
-            got: input.len(),
-        });
-    }
-    let mut out = Vec::with_capacity(layer.rows());
-    for row in 0..layer.rows() {
-        let weights = layer.row(row).ok_or(Error::OutOfBounds {
-            layer: 0,
-            row,
-            col: 0,
-        })?;
-        let bias = layer.bias_trit(row).ok_or(Error::OutOfBounds {
-            layer: 0,
-            row,
-            col: 0,
-        })?;
-        out.push(row_output(layer, row, weights, bias, input)?);
-    }
-    Ok(out)
-}
-
-fn collect_activations(net: &Net, inputs: &[Vec<Trit>]) -> Result<Activations> {
-    let depth = net.depth();
-    let mut layer_inputs = Vec::with_capacity(depth);
-    let mut layer_outputs_all = Vec::with_capacity(depth);
-    let mut prev = inputs.to_vec();
-    for index in 0..depth {
-        let layer = net.layer(index).ok_or(Error::OutOfBounds {
-            layer: index,
-            row: 0,
-            col: 0,
-        })?;
-        let mut outs = Vec::with_capacity(prev.len());
-        for sample in &prev {
-            outs.push(layer_outputs(layer, sample)?);
-        }
-        layer_inputs.push(prev);
-        layer_outputs_all.push(outs.clone());
-        prev = outs;
-    }
-    Ok(Activations {
-        inputs: layer_inputs,
-        outputs: layer_outputs_all,
-    })
+enum SearchOutcome {
+    Solved(Vec<PlanStep>),
+    Failed(PlanFailureReason),
 }
 
 fn make_step(
@@ -134,7 +86,7 @@ fn solve_output_layer(
     oracle: &Oracle,
     options: &PlanOptions,
     nodes: &mut u64,
-) -> Result<Option<Vec<PlanStep>>> {
+) -> Result<OutputSolve> {
     let layer_index = net.depth() - 1;
     let layer = net.layer(layer_index).ok_or(Error::OutOfBounds {
         layer: layer_index,
@@ -163,7 +115,7 @@ fn solve_output_layer(
         }
         let remaining = options.max_total_nodes.saturating_sub(*nodes);
         if remaining == 0 {
-            return Ok(None);
+            return Ok(OutputSolve::Failed(PlanFailureReason::TotalBudgetExhausted));
         }
         let row_options = RowSolveOptions {
             max_changes: options.max_row_changes,
@@ -171,142 +123,28 @@ fn solve_output_layer(
         };
         let outcome = solve_row(layer, row, &constraints, &row_options)?;
         *nodes = nodes.saturating_add(outcome.nodes());
-        let RowSolveOutcome::Solved(solution) = outcome else {
-            return Ok(None);
-        };
-        if solution.changed > 0 {
-            steps.push(make_step(layer_index, layer, row, &solution, &constraints)?);
-        }
-    }
-    Ok(Some(steps))
-}
-
-struct HiddenCandidate {
-    layer: usize,
-    row: usize,
-    targets: Vec<Trit>,
-    score: usize,
-}
-
-fn flip_options(value: Trit) -> Vec<Trit> {
-    match value {
-        Trit::Pos => vec![Trit::Neg],
-        Trit::Neg => vec![Trit::Pos],
-        Trit::Zero => vec![Trit::Pos, Trit::Neg],
-    }
-}
-
-fn forward_with_hidden_patch(
-    net: &Net,
-    acts: &Activations,
-    layer_index: usize,
-    row: usize,
-    targets: &[Trit],
-    sample: usize,
-) -> Result<Vec<Trit>> {
-    let mut current = acts.outputs[layer_index][sample].clone();
-    current[row] = targets[sample];
-    for upper in layer_index + 1..net.depth() {
-        let layer = net.layer(upper).ok_or(Error::OutOfBounds {
-            layer: upper,
-            row: 0,
-            col: 0,
-        })?;
-        current = layer_outputs(layer, &current)?;
-    }
-    Ok(current)
-}
-
-fn score_candidate(
-    net: &Net,
-    oracle: &Oracle,
-    acts: &Activations,
-    layer_index: usize,
-    row: usize,
-    targets: &[Trit],
-) -> Result<usize> {
-    let mut score = 0usize;
-    for sample in 0..targets.len() {
-        let output = forward_with_hidden_patch(net, acts, layer_index, row, targets, sample)?;
-        let wanted = oracle.outputs().get(sample).ok_or(Error::Shape {
-            what: "oracle outputs",
-            expected: oracle.len(),
-            got: sample,
-        })?;
-        score += output.iter().zip(wanted).filter(|(a, b)| a == b).count();
-    }
-    Ok(score)
-}
-
-fn hidden_candidates(
-    net: &Net,
-    oracle: &Oracle,
-    acts: &Activations,
-    mismatches: &[usize],
-    options: &PlanOptions,
-    used_rows: &[(usize, usize)],
-) -> Result<Vec<HiddenCandidate>> {
-    let samples = oracle.len();
-    let mut seen = HashSet::new();
-    let mut candidates = Vec::new();
-    for layer_index in (0..net.depth() - 1).rev() {
-        let layer = net.layer(layer_index).ok_or(Error::OutOfBounds {
-            layer: layer_index,
-            row: 0,
-            col: 0,
-        })?;
-        for row in 0..layer.rows() {
-            if used_rows.contains(&(layer_index, row)) {
-                continue;
-            }
-            let current: Vec<Trit> = (0..samples)
-                .map(|sample| acts.outputs[layer_index][sample][row])
-                .collect();
-            let mut patterns: Vec<Vec<Trit>> = Vec::new();
-            for &sample in mismatches {
-                for option in flip_options(current[sample]) {
-                    let mut targets = current.clone();
-                    targets[sample] = option;
-                    patterns.push(targets);
+        match outcome {
+            RowSolveOutcome::Solved(solution) => {
+                if solution.changed > 0 {
+                    steps.push(make_step(layer_index, layer, row, &solution, &constraints)?);
                 }
             }
-            // 两个“把所有失配样本一起翻”的变体：零激活统一取正或统一取负。
-            for zero_choice in [Trit::Pos, Trit::Neg] {
-                let mut targets = current.clone();
-                for &sample in mismatches {
-                    targets[sample] = match current[sample] {
-                        Trit::Pos => Trit::Neg,
-                        Trit::Neg => Trit::Pos,
-                        Trit::Zero => zero_choice,
-                    };
-                }
-                patterns.push(targets);
-            }
-            for targets in patterns {
-                if targets == current {
-                    continue;
-                }
-                if !seen.insert((layer_index, row, targets.clone())) {
-                    continue;
-                }
-                let score = score_candidate(net, oracle, acts, layer_index, row, &targets)?;
-                candidates.push(HiddenCandidate {
+            RowSolveOutcome::Infeasible { .. } => {
+                return Ok(OutputSolve::Failed(PlanFailureReason::RowInfeasible {
                     layer: layer_index,
                     row,
-                    targets,
-                    score,
-                });
+                    max_changes: options.max_row_changes,
+                }));
+            }
+            RowSolveOutcome::BudgetExhausted { .. } => {
+                return Ok(OutputSolve::Failed(PlanFailureReason::RowBudgetExhausted {
+                    layer: layer_index,
+                    row,
+                }));
             }
         }
     }
-    candidates.sort_by(|a, b| {
-        b.score
-            .cmp(&a.score)
-            .then(b.layer.cmp(&a.layer))
-            .then(a.row.cmp(&b.row))
-    });
-    candidates.truncate(options.max_branch);
-    Ok(candidates)
+    Ok(OutputSolve::Solved(steps))
 }
 
 fn search_plan(
@@ -316,31 +154,42 @@ fn search_plan(
     hidden_left: usize,
     used_rows: &mut Vec<(usize, usize)>,
     nodes: &mut u64,
-) -> Result<Option<Vec<PlanStep>>> {
+) -> Result<SearchOutcome> {
     if *nodes >= options.max_total_nodes {
-        return Ok(None);
+        return Ok(SearchOutcome::Failed(
+            PlanFailureReason::TotalBudgetExhausted,
+        ));
     }
     oracle.check_arch(net)?;
     if net.depth() == 0 {
         return Ok(if oracle.exact(net)? {
-            Some(Vec::new())
+            SearchOutcome::Solved(Vec::new())
         } else {
-            None
+            SearchOutcome::Failed(PlanFailureReason::EmptyNetwork)
         });
     }
     let acts = collect_activations(net, oracle.inputs())?;
-    if let Some(steps) = solve_output_layer(net, &acts, oracle, options, nodes)? {
-        return Ok(Some(steps));
-    }
+    let output_failure = match solve_output_layer(net, &acts, oracle, options, nodes)? {
+        OutputSolve::Solved(steps) => return Ok(SearchOutcome::Solved(steps)),
+        OutputSolve::Failed(reason) => reason,
+    };
     if hidden_left == 0 || net.depth() < 2 {
-        return Ok(None);
+        return Ok(SearchOutcome::Failed(output_failure));
     }
     let mismatches = oracle.mismatches(net)?;
     let candidates = hidden_candidates(net, oracle, &acts, &mismatches, options, used_rows)?;
+    if candidates.is_empty() {
+        return Ok(SearchOutcome::Failed(PlanFailureReason::NoHiddenCandidates));
+    }
+    let mut tried = 0usize;
+    let mut budget_hits = 0usize;
     for candidate in candidates {
         if *nodes >= options.max_total_nodes {
-            return Ok(None);
+            return Ok(SearchOutcome::Failed(
+                PlanFailureReason::TotalBudgetExhausted,
+            ));
         }
+        tried += 1;
         let layer = net.layer(candidate.layer).ok_or(Error::OutOfBounds {
             layer: candidate.layer,
             row: candidate.row,
@@ -368,8 +217,13 @@ fn search_plan(
         };
         let outcome = solve_row(layer, candidate.row, &constraints, &row_options)?;
         *nodes = nodes.saturating_add(outcome.nodes());
-        let RowSolveOutcome::Solved(solution) = outcome else {
-            continue;
+        let solution = match outcome {
+            RowSolveOutcome::Solved(solution) => solution,
+            RowSolveOutcome::Infeasible { .. } => continue,
+            RowSolveOutcome::BudgetExhausted { .. } => {
+                budget_hits += 1;
+                continue;
+            }
         };
         if solution.changed == 0 {
             continue;
@@ -396,13 +250,25 @@ fn search_plan(
             nodes,
         );
         used_rows.pop();
-        let rest = rest?;
-        if let Some(mut steps) = rest {
-            steps.insert(0, step);
-            return Ok(Some(steps));
+        match rest? {
+            SearchOutcome::Solved(mut steps) => {
+                steps.insert(0, step);
+                return Ok(SearchOutcome::Solved(steps));
+            }
+            SearchOutcome::Failed(PlanFailureReason::TotalBudgetExhausted) => {
+                return Ok(SearchOutcome::Failed(
+                    PlanFailureReason::TotalBudgetExhausted,
+                ));
+            }
+            SearchOutcome::Failed(PlanFailureReason::RowBudgetExhausted { .. }) => {
+                budget_hits += 1;
+            }
+            SearchOutcome::Failed(_) => {}
         }
     }
-    Ok(None)
+    Ok(SearchOutcome::Failed(
+        PlanFailureReason::HiddenCandidatesExhausted { tried, budget_hits },
+    ))
 }
 
 /// 生成满足 oracle 的编辑计划：先解输出层；不可行时按候选逐层回推隐藏层。
@@ -411,28 +277,50 @@ fn search_plan(
 /// 能修好时把该隐藏行编辑放到计划前面，再递归重解上层。`verify_plan` 会独立
 /// 复核最终计划，因此找不到时不返回不完整的计划。
 pub fn plan_edits(net: &Net, oracle: &Oracle, options: &PlanOptions) -> Result<Option<EditPlan>> {
+    Ok(match plan_edits_detailed(net, oracle, options)? {
+        PlanOutcome::Solved(plan) => Some(plan),
+        PlanOutcome::Failed(_) => None,
+    })
+}
+
+/// 生成满足 oracle 的编辑计划，并在失败时返回分类诊断。
+pub fn plan_edits_detailed(
+    net: &Net,
+    oracle: &Oracle,
+    options: &PlanOptions,
+) -> Result<PlanOutcome> {
     oracle.check_arch(net)?;
     let mut nodes = 0u64;
     let mut used_rows = Vec::new();
-    let Some(steps) = search_plan(
+    let outcome = search_plan(
         net,
         oracle,
         options,
         options.max_hidden_edits,
         &mut used_rows,
         &mut nodes,
-    )?
-    else {
-        return Ok(None);
-    };
-    let patch = compile_patch(&steps);
-    let plan = EditPlan {
-        steps,
-        patch,
-        nodes,
-    };
-    if !verify_plan(net, oracle, &plan)? {
-        return Ok(None);
+    )?;
+    match outcome {
+        SearchOutcome::Solved(steps) => {
+            let patch = compile_patch(&steps);
+            let plan = EditPlan {
+                steps,
+                patch,
+                nodes,
+            };
+            if !verify_plan(net, oracle, &plan)? {
+                return Ok(PlanOutcome::Failed(PlanFailure {
+                    reason: PlanFailureReason::VerificationFailed,
+                    nodes,
+                    mismatches: oracle.loss(net)?,
+                }));
+            }
+            Ok(PlanOutcome::Solved(plan))
+        }
+        SearchOutcome::Failed(reason) => Ok(PlanOutcome::Failed(PlanFailure {
+            reason,
+            nodes,
+            mismatches: oracle.loss(net)?,
+        })),
     }
-    Ok(Some(plan))
 }
