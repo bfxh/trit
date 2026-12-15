@@ -1,0 +1,47 @@
+[
+ {
+  "name": "fetch_textures: 缓存切片取成尾巴",
+  "file": "scripts/fetch_textures.py",
+  "old": "            return got[:count]",
+  "new": "            return got[count:]",
+  "pkg": "scripts/fetch_textures.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_textures: dict 形状无 default 时不取首个",
+  "file": "scripts/fetch_textures.py",
+  "old": "        return dfs.get(\"default\") or next(iter(dfs.values()), None)",
+  "new": "        return dfs.get(\"default\")",
+  "pkg": "scripts/fetch_textures.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_textures: 首选下载项从 1K 改成 2K",
+  "file": "scripts/fetch_textures.py",
+  "old": "        if x.get(\"attribute\", \"\").startswith(\"1K\"):",
+  "new": "        if x.get(\"attribute\", \"\").startswith(\"2K\"):",
+  "pkg": "scripts/fetch_textures.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_textures: Color 过滤不排目录项",
+  "file": "scripts/fetch_textures.py",
+  "old": "    return [m for m in members if \"color\" in m.lower() and not m.endswith(\"/\")]",
+  "new": "    return [m for m in members if \"color\" in m.lower()]",
+  "pkg": "scripts/fetch_textures.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "fetch_textures: downloads 为 dict 时不展平",
+  "file": "scripts/fetch_textures.py",
+  "old": "    if isinstance(dl, dict):\n        dl = list(dl.values())",
+  "new": "    if False:\n        dl = list(dl.values())",
+  "pkg": "scripts/fetch_textures.py",
+  "filter": "",
+  "runner": "python"
+ }
+]
