@@ -1,13 +1,13 @@
 //! `trit sync pull|serve`：PSK / 密钥环帧认证的 TCP 同步，运维真正能跑的那一层。
 //!
 //! 为什么要有：`pull_merge_ring` / `serve_merge_ring` 之前只有库 API，等于钥匙有了门没装。
-//! 这里给两条子命令——`pull` 拉一次并合并，`serve` 常驻接连接（`--once` 只接一个，
-//! 方便脚本与测试）。认证凭据三种：不给（明文）、`--psk-hex/--psk-file`（单钥）、
-//! `--ring-file`（密钥环，能验退役钥签的帧 -> 支持不停机轮换）。
+//! 认证凭据三种：不给（明文）、`--psk-hex/--psk-file`（单钥）、`--ring-file`（密钥环，能验
+//! 退役钥签的帧 -> 支持不停机轮换）。`pull` 另有 `--retry N`：连接类错误退避重试，
+//! 验签/协议错误一次就停（见 [`retry`]）。
 
 use super::attest_pq::hex_bytes;
 use super::{CliError, DEFAULT_LEDGER};
-use std::net::{SocketAddr, TcpListener};
+use std::net::TcpListener;
 use std::path::PathBuf;
 use trit_immune::sync::keys::KeyRing;
 use trit_immune::sync::tcp::{self, Mode};
@@ -15,7 +15,7 @@ use trit_immune::Journal;
 
 pub(super) fn dispatch(args: &[String]) -> Result<(), CliError> {
     match args.first().map(String::as_str) {
-        Some("pull") => pull(&args[1..]),
+        Some("pull") => pull::run(&args[1..]),
         Some("serve") => serve(&args[1..]),
         _ => Err(CliError::Usage("sync 需要 pull 或 serve".into())),
     }
@@ -149,9 +149,7 @@ fn read(path: String) -> Result<String, CliError> {
 }
 
 /// 环文件：`primary <hex>` 恰一行，`retired <hex>` 任意行，`#` 开头是注释。
-///
-/// 为什么用文本而不是 JSON：轮换靠运维手改本文件（改完重启 serve），一行一把钥，
-/// diff 一眼能看出来谁进谁出。
+/// 用文本而不是 JSON：轮换靠运维手改本文件（改完重启 serve），一行一把钥，diff 一眼能看出来谁进谁出。
 fn parse_ring(text: &str) -> Result<KeyRing, CliError> {
     let mut primary: Option<Vec<u8>> = None;
     let mut retired: Vec<Vec<u8>> = Vec::new();
@@ -185,27 +183,6 @@ fn parse_ring(text: &str) -> Result<KeyRing, CliError> {
 
 fn bad_ring(line: usize, why: &str) -> CliError {
     CliError::Usage(format!("环文件第 {} 行：{why}", line + 1))
-}
-
-fn pull(args: &[String]) -> Result<(), CliError> {
-    let o = parse(args)?;
-    let addr: SocketAddr = o
-        .addr
-        .parse()
-        .map_err(|_| CliError::Usage(format!("{} 不是 ip:port", o.addr)))?;
-    let mut j = open(&o.ledger)?;
-    let n = match o.auth.mode() {
-        Mode::Open => tcp::pull_merge(addr, &mut j),
-        Mode::Psk(k) => tcp::pull_merge_with(addr, &mut j, Some(k)),
-        Mode::Ring(r) => tcp::pull_merge_ring(addr, &mut j, Some(r)),
-    }
-    .map_err(|e| CliError::Runtime(format!("拉取失败：{}", explain(&e))))?;
-    println!(
-        "从 {addr} 合并 {n} 条（{}；账本 {}）",
-        o.auth.describe(),
-        o.ledger.display()
-    );
-    Ok(())
 }
 
 fn serve(args: &[String]) -> Result<(), CliError> {
@@ -243,15 +220,10 @@ fn open(path: &PathBuf) -> Result<Journal, CliError> {
         .map_err(|e| CliError::Runtime(format!("打开账本 {} 失败：{e}", path.display())))
 }
 
-/// 对端验签失败会直接断连、不回错误帧，客户端看到的只有 EOF——翻成人话再报。
-fn explain(e: &std::io::Error) -> String {
-    if e.kind() == std::io::ErrorKind::UnexpectedEof {
-        "对端没回帧（多半是验签失败被拒，或对端不是本协议）".to_string()
-    } else {
-        e.to_string()
-    }
-}
-
+#[path = "sync/pull.rs"]
+mod pull;
+#[path = "sync/retry.rs"]
+mod retry;
 #[cfg(test)]
 #[path = "sync/tests.rs"]
 mod tests;

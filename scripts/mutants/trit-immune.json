@@ -343,5 +343,13 @@
     "new": "    if missing >= 0 {",
     "pkg": "trit-immune",
     "filter": "shorter_log_is_refused_and_nothing_is_written"
+  },
+  {
+    "name": "immune: 重试次数多跑一轮（attempt <= extra）",
+    "file": "crates/trit-immune/src/bin/trit/sync/retry.rs",
+    "old": "            Err(e) if attempt < extra && retryable(&e) => {",
+    "new": "            Err(e) if attempt <= extra && retryable(&e) => {",
+    "pkg": "trit-immune",
+    "filter": "run_gives_up_after_extra_attempts"
   }
 ]
