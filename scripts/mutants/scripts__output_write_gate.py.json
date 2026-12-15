@@ -1,0 +1,47 @@
+[
+ {
+  "name": "output_write_gate: 同行裸写计数不累加",
+  "file": "scripts/output_write_gate.py",
+  "old": "            sizes[key] = sizes.get(key, 0) + 1",
+  "new": "            sizes[key] = 1",
+  "pkg": "scripts/output_write_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "output_write_gate: GREW 不判红",
+  "file": "scripts/output_write_gate.py",
+  "old": "        elif count > cap:",
+  "new": "        elif False:",
+  "pkg": "scripts/output_write_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "output_write_gate: 台账里的行消失不判红",
+  "file": "scripts/output_write_gate.py",
+  "old": "        if key not in sites:",
+  "new": "        if False:",
+  "pkg": "scripts/output_write_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "output_write_gate: update 放行条件取反",
+  "file": "scripts/output_write_gate.py",
+  "old": "    if fresh and not allow_new:",
+  "new": "    if fresh and allow_new:",
+  "pkg": "scripts/output_write_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "output_write_gate: NEW 不判红",
+  "file": "scripts/output_write_gate.py",
+  "old": "            failures.append(f\"NEW: {file}: {line} —— 走闸门（trit_fsguard::save::write / output_guard::write_bytes），或在台账里显式放行\")",
+  "new": "            pass",
+  "pkg": "scripts/output_write_gate.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

@@ -5,7 +5,6 @@
 scripts/agent_quality_gate.py
 scripts/lean_align.py
 scripts/mcp_smoke.py
-scripts/output_write_gate.py
 scripts/privacy_scan.py
 scripts/verify.py
 scripts/wsp_lean_align.py
