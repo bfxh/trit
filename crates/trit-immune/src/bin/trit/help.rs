@@ -17,7 +17,7 @@ pub(super) fn help_text() -> String {
   suspects [-f file]        0 态待办队列
   sync-git <repo> [-f file] [--open]   git 共存桥：提交历史入账（0 态+默认隔离）
   lock <Cargo.lock> [-f file] [--build X]   依赖坐标入账（幂等）
-  sync pull|serve|delta <addr> [-f file] [--once] [--max N] [--threads N] [--psk-hex|--ring-file ...] (pull/delta 另有 [--retry N])
+  sync pull|serve|delta <addr> [-f file] [--once] [--max N] [--threads N] [--psk-hex|--ring-file ...] (pull/delta 另有 [--retry N]) (delta 另有 [--watch [--interval N]])
                             帧认证 TCP 同步：pull 全量双向；delta 只拉不推（水位增量）；serve 常驻
   attest pq sign [-f file] --author A --product P --psk-hex H --seed-hex S
                 [--pq-id NAME] [-o att.json] [-k vk.hex]

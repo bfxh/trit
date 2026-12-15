@@ -901,6 +901,8 @@
     "crates/trit-immune/src/bin/trit/sync.rs::impl::Auth": 3,
     "crates/trit-immune/src/bin/trit/sync.rs::type::Auth": 0,
     "crates/trit-immune/src/bin/trit/sync.rs::type::Opts": 0,
+    "crates/trit-immune/src/bin/trit/sync/watch.rs::type::Job": 6,
+    "crates/trit-immune/src/bin/trit/sync/watch.rs::impl::Job": 0,
     "crates/trit-immune/src/bitparallel.rs::impl::PackError": 0,
     "crates/trit-immune/src/bitparallel.rs::impl::TriWord": 14,
     "crates/trit-immune/src/bitparallel.rs::type::PackError": 0,
