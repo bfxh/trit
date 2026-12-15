@@ -539,6 +539,10 @@ jobs:
       # 门的判定链自身也要有人盯：编译红当抓住、崩溃当断言、脚本落 cargo、空集放行
       - name: Gate self-test (verdicts / runner inference / empty selection)
         run: python3 scripts/mutation_check.py --self-test
+      # 门禁自己也要有人证：被 workflow / AGENTS.md 点名的每道 scripts/*.py 都得有变异条目，
+      # 欠的账冻结在 scripts/mutant_scope_baseline.txt 里，只许减少。
+      - name: Gate scope (every gate has mutants, baseline only shrinks)
+        run: python3 scripts/mutation_check.py --gate-scope
 
   snapshot:
     name: snapshot (self-test)

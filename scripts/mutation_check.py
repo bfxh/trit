@@ -1035,12 +1035,94 @@ def unregistered_sources(
     return [name for name in missing if covered_source(name) and (root / name).is_file()]
 
 
+GATE_BASELINE = pathlib.Path("scripts") / "mutant_scope_baseline.txt"
+GATE_CITE = re.compile(r"scripts/([A-Za-z0-9_.-]+\.py)")
+
+
+def cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
+    """被 CI workflow 或 AGENTS.md 点名的 `scripts/*.py` —— 这些是**门**，不是顺手小工具。
+
+    返回 `{脚本名: 第一个点名它的位置}`。只在 workflow 里被跑起来同样算：能被 CI
+    执行、能决定红绿的脚本，就是在替人做判决。
+    """
+    sites: dict[str, str] = {}
+    sites_seen: list[pathlib.Path] = sorted((root / ".github" / "workflows").glob("*.yml"))
+    sites_seen.append(root / "AGENTS.md")
+    for path in sites_seen:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for name in GATE_CITE.findall(text):
+            if (root / "scripts" / name).is_file():
+                sites.setdefault(name, path.relative_to(root).as_posix())
+    return sites
+
+
+def load_gate_baseline(root: pathlib.Path = ROOT) -> tuple[set[str], list[str]]:
+    """`scripts/mutant_scope_baseline.txt`：冻结的欠账清单，一行一个 `scripts/<门禁>.py`。"""
+    try:
+        text = (root / GATE_BASELINE).read_text(encoding="utf-8")
+    except OSError:
+        return set(), [f"{GATE_BASELINE.name} 读不到 ⇒ 哪些门禁还没有变异条目没人记"
+                       "（删掉清单不等于都补齐了）"]
+    frozen: set[str] = set()
+    problems: list[str] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        row = line.split("#", 1)[0].strip()
+        if not row:
+            continue
+        name = row[len("scripts/"):] if row.startswith("scripts/") else ""
+        if not name or not (root / "scripts" / name).is_file():
+            problems.append(f"gate-baseline-bad-line={lineno}: {row}"
+                            "（写 `scripts/<门禁>.py`，文件还得在）")
+            continue
+        if name in frozen:
+            problems.append(f"gate-baseline-dup={name}（同一行写了两遍）")
+            continue
+        frozen.add(name)
+    return frozen, problems
+
+
+def gate_scope_audit(mutants: list[dict], *, root: pathlib.Path = ROOT) -> list[str]:
+    """每道门都要有自己的变异条目；欠的账冻结在清单里，只许减少。
+
+    这一面原先没人管：`--files` 只逼 `crates/<pkg>/src/**`，脚本改动的登记全靠人记得，
+    新门（自己就是判决者）可以一条变异都没有就合进来，CI 也不会问。
+    「门」= 被 CI workflow 或 AGENTS.md 点名的 `scripts/*.py`。
+    """
+    frozen, problems = load_gate_baseline(root)
+    registered = {mutant["pkg"] for mutant in mutants}
+    for name, where in sorted(cited_gates(root).items()):
+        if name in frozen or f"scripts/{name}" in registered:
+            continue
+        problems.append(f"gate-no-mutants=scripts/{name}（{where} 点名它 ⇒ 它替人做判决，"
+                        "却一条变异都没有：补登记，别把门禁自己放进盲区）")
+    for name in sorted(frozen):
+        if name not in cited_gates(root):
+            problems.append(f"gate-baseline-stale=scripts/{name}（已经不被点名 ⇒ 清单该减）")
+        elif f"scripts/{name}" in registered:
+            problems.append(f"gate-baseline-stale=scripts/{name}（已有变异条目 ⇒ 清单该减）")
+    return problems
+
+
 def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
          partition: int = 0, logs: str = "", files: list[str] | None = None,
-         parallel: int = 0) -> int:
+         parallel: int = 0, gate_scope: bool = False) -> int:
     # Windows 控制台默认可能是 GBK；变异名里有中国字与 Ł，统一按 UTF-8 输出。
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if gate_scope:
+        gaps = gate_scope_audit(MUTANTS)
+        if gaps:
+            print(f"门禁面判红（{len(gaps)} 处）：")
+            for line in gaps:
+                print("  " + line)
+            print("修法：给这道门补一条变异（锚点 + 对应测试名），或把它从 workflow / "
+                  "AGENTS.md 里的点名删掉；清单只许减少，不许为新欠账加行。")
+            return 1
+        print(f"OK 门禁面：{len(cited_gates())} 道被点名的门都有变异条目或冻结在清单里")
+        return 0
     if partition:
         return partition_audit(partition, pathlib.Path(logs) if logs else None)
     mutants = select(pkgs, files)
@@ -1350,7 +1432,7 @@ def parse_parallel(text: str) -> int:
     return int(match.group(0))
 
 
-def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None, int, str, list[str], int]:
+def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None, int, str, list[str], int, bool]:
     pkgs: list[str] = []
     only = ""
     shard: tuple[int, int] | None = None
@@ -1358,10 +1440,13 @@ def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None,
     logs = ""
     files: list[str] = []
     parallel = 0
+    gate_scope = False
     rest = list(argv)
     while rest:
         arg = rest.pop(0)
-        if arg == "--pkg" and rest:
+        if arg == "--gate-scope":
+            gate_scope = True
+        elif arg == "--pkg" and rest:
             pkgs.append(rest.pop(0))
         elif arg.startswith("--pkg="):
             pkgs.append(arg.split("=", 1)[1])
@@ -1391,7 +1476,7 @@ def parse_args(argv: list[str]) -> tuple[list[str], str, tuple[int, int] | None,
             files = [part for part in arg.split("=", 1)[1].split(",") if part]
         else:
             raise SystemExit(f"未知参数: {arg}")
-    return pkgs, only, shard, partition, logs, files, parallel
+    return pkgs, only, shard, partition, logs, files, parallel, gate_scope
 
 
 def self_test() -> int:
@@ -2234,6 +2319,47 @@ def self_test() -> int:
     merged = coverage_report(sample[:-1], ["caught m1\nCRASH-KILL m2\n", "caught m3\nSURVIVED m4\n"])
     check("并行：缺判决点名", merged["missing"], ["m5", "m6", "m7"])
     check("并行：存活不进 caught", merged["not_killed"], ["m4"])
+
+    # 四c、门禁面：被 workflow / AGENTS.md 点名的门都要有变异条目；欠账冻结在清单里，只许减少。
+    with tempfile.TemporaryDirectory() as scope_tmp:
+        sroot = pathlib.Path(scope_tmp)
+        (sroot / "scripts").mkdir()
+        (sroot / ".github" / "workflows").mkdir(parents=True)
+        (sroot / "scripts" / "open_gate.py").write_text("x = 1\n", encoding="utf-8")
+        (sroot / "scripts" / "orphan.py").write_text("y = 1\n", encoding="utf-8")
+        (sroot / ".github" / "workflows" / "ci.yml").write_text(
+            "run: python3 scripts/open_gate.py\n", encoding="utf-8")
+        check("被点名的门认得出来", sorted(cited_gates(sroot)), ["open_gate.py"])
+        check("没被点名的小工具不算门", "orphan.py" in cited_gates(sroot), False)
+        (sroot / ".github" / "workflows" / "ghost.yml").write_text(
+            "run: python3 scripts/ghost.py\n", encoding="utf-8")
+        check("workflow 点名但文件不在 ⇒ 不算门（点错字不等于有一道门）",
+              "ghost.py" in cited_gates(sroot), False)
+        baseline = sroot / "scripts" / "mutant_scope_baseline.txt"
+        baseline.write_text("# 空清单\n", encoding="utf-8")
+        gap = gate_scope_audit([], root=sroot)
+        check("门一条变异都没有 ⇒ 红", [line.split("（")[0] for line in gap],
+              ["gate-no-mutants=scripts/open_gate.py"])
+        baseline.write_text("scripts/open_gate.py\n", encoding="utf-8")
+        check("冻结在清单里 ⇒ 绿", gate_scope_audit([], root=sroot), [])
+        registered = [{"name": "m", "pkg": "scripts/open_gate.py",
+                       "file": "scripts/open_gate.py", "old": "x = 1", "new": "x = 2"}]
+        check("已补齐却还留在清单 ⇒ 红（清单该减）",
+              [line.split("（")[0] for line in gate_scope_audit(registered, root=sroot)],
+              ["gate-baseline-stale=scripts/open_gate.py"])
+        baseline.write_text("scripts/orphan.py\n", encoding="utf-8")
+        check("清单指向不被点名的脚本 ⇒ 红",
+              any(line.startswith("gate-baseline-stale=scripts/orphan.py")
+                  for line in gate_scope_audit(registered, root=sroot)), True)
+        baseline.write_text("open_gate\n", encoding="utf-8")
+        check("清单行没写 scripts/ 前缀 ⇒ 红",
+              any("gate-baseline-bad-line" in line
+                  for line in gate_scope_audit([], root=sroot)), True)
+        baseline.unlink()
+        check("清单缺失 ⇒ 红（删清单不等于补齐）",
+              any("读不到" in line for line in gate_scope_audit([], root=sroot)), True)
+        check("`--gate-scope` 走的是审计不是跑变异",
+              parse_args(["--gate-scope"])[7], True)
 
     if failures:
         for line in failures:
