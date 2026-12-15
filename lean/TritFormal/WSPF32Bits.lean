@@ -31,8 +31,10 @@ f32 的算术（round-to-nearest、`resid` 跳连的数值语义）、`setScale`
 
 `resid` 不在这一层：它是 `Layer::resid: bool`（`net.rs:30`），只有一位，与 f32 无关。
 
-幅度（`bias_f32`）的写入模型在本文件末节：`writeBias` 只有"保留"与"清空"两种结果，
-所以 `diff_exact` 对不可达靶幅度的拒绝是精确的；比较按位模式，`+0.0` / `-0.0` 不相等。
+幅度（`bias_f32`）的写入模型在本文件末节：`set_bias`（`net.rs:270`）**无条件清空整层**，
+不看新旧位模式，所以 `writeBias` 取的是“这一层有没有同层 `SetBias`”这一位，而不是新偏置的位模式；
+未被点名则幅度一位不动。`diff_exact` 对“靶幅度既非原值也非空”的拒绝因此是精确的；
+比较按位模式，`+0.0` / `-0.0` 不相等。
 
 判定与 Rust 的对齐由两处钉子保证：
 
@@ -199,21 +201,31 @@ theorem allFinite_nan_false :
 /-- 幅度状态：`none` 表示这一层没有 f32 读数。 -/
 abbrev Mag := Option Bits
 
-/-- `Layer::set_bias` 对幅度的影响：同一位模式保持，否则整层清空。 -/
-def writeBias (m : Mag) (b : Bits) : Mag := if m = some b then m else none
+/-- `Layer::set_bias`（`net.rs:270`）对幅度的影响：**被点名就整层清空**，没点名则一位不动。
+参数是“这一层有没有同层 `SetBias`”（对应 `edit/exact/mag/bits.rs::clears`），不是新偏置的位模式：
+三值偏置一旦被编辑，旧 f32 读数就不再对应，哪怕新旧位模式相同也一样。 -/
+def writeBias (touched : Bool) (m : Mag) : Mag := if touched then none else m
+
+/-- 没被点名：幅度原样。 -/
+theorem writeBias_false (m : Mag) : writeBias false m = m := rfl
+
+/-- 被点名：幅度恒空。 -/
+theorem writeBias_true (m : Mag) : writeBias true m = none := rfl
+
+/-- 位模式相同也照清：`reconcile` 首档（#1411）必须拒绝，不能因为“位模式没变”就放行。 -/
+theorem writeBias_clears_same_bits (b : Bits) : writeBias true (some b) = none := rfl
 
 /-- 一条编辑之后幅度只有两种可能：还是原样，或者被清空。 -/
-theorem writeBias_eq_or_none (m : Mag) (b : Bits) :
-    writeBias m b = m ∨ writeBias m b = none := by
-  unfold writeBias
-  by_cases h : m = some b
-  · simp [h]
-  · simp [h]
+theorem writeBias_eq_or_none (touched : Bool) (m : Mag) :
+    writeBias touched m = m ∨ writeBias touched m = none := by
+  cases touched with
+  | false => exact Or.inl rfl
+  | true => exact Or.inr rfl
 
 /-- 靶幅度既不是原值也不是空 ⇒ 没有任何编辑能到达它（`diff_exact` 拒绝的正是这种）。 -/
-theorem unreachable_of_ne (m t : Mag) (h₁ : t ≠ m) (h₂ : t ≠ none) (b : Bits) :
-    writeBias m b ≠ t := by
-  rcases writeBias_eq_or_none m b with h | h
+theorem unreachable_of_ne (m t : Mag) (h₁ : t ≠ m) (h₂ : t ≠ none) (touched : Bool) :
+    writeBias touched m ≠ t := by
+  rcases writeBias_eq_or_none touched m with h | h
   · rw [h]; exact fun ht => h₁ ht.symm
   · rw [h]; exact fun ht => h₂ ht.symm
 
@@ -228,7 +240,7 @@ theorem posZero_ne_negZero_bits : (0x00000000 : Bits) ≠ 0x80000000 := by decid
 
 /-- 具体对照：原值 `+0.0`、靶 `-0.0` 不可达，所以必须拒绝而不是给空补丁。 -/
 theorem negZero_mag_unreachable :
-    writeBias (some 0x00000000) 0x00000000 ≠ some 0x80000000 := by decide
+    writeBias true (some 0x00000000) ≠ some 0x80000000 := by decide
 
 end F32Bits
 end WSP
