@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1430，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1434，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -137,6 +137,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-setbias-mag-clear` | #1423 | `7706167e6ae09d58a5207cb9ac2af164fd22d86b` | `writeBias` 模型修正：`set_bias` 无条件清空，参数换成“有没有同层 `SetBias`”，补 `writeBias_clears_same_bits` |
 | `feat/wsp-diff-pointwise` | #1428 | `09c9b4a6e082c0b5359e094db53fbdc7222e73d2` | 可达性定理限定到逐点补丁：`Pointwise` / `PointwisePatch`，Rust 锚点 `tests/diff_pointwise.rs` |
 | `feat/wsp-diff-feasible` | #1430 | `4ab66322cb977a5afd2638d113b7411ccd4f0007` | `diff_exact` 幅度门双向对齐 `feasible`：`tests/diff_exact_feasible.rs`（300 张随机单层网，Ok ⇔ 每层可行） |
+| `feat/wsp-journal-arch` | #1434 | `518cf34b08685322118f07d23902c82b5ce7b6a4` | `Journal` 记 `apply` 架构：`try_undo` 拒绝异架构且不留半改，实现拆到 `edit/journal.rs`，新测 `tests/journal_arch.rs` |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
