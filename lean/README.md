@@ -3343,6 +3343,35 @@ Rust 侧不需要改（`negate_row` 本来就是对的），锚点仍是 `tests/
 边界：投影只对“保内容 / 清空”这条投影成立，`swapRows` / `negateRow` 在两侧都被抽象成不动；
 `Int` 承载内容、不建模 f32 位模式与算术。
 
+### 6.5.53 `set_bias` 是无条件清空：`writeBias` 模型的修正（2026-12-15）
+
+6.5.48 把幅度写成 `Mag := Option Bits`，但 `writeBias` 的定义带了个不进 Rust 的分支：
+
+```lean
+def writeBias (m : Mag) (b : Bits) : Mag := if m = some b then m else none
+```
+
+注释说这是 `Layer::set_bias` 的形状——“同一位模式保持，否则整层清空”。实际 `net.rs:270` 是：
+
+```rust
+self.bias[row] = to;
+self.bias_f32.clear();
+```
+
+无条件清空，不读新旧位模式。也就是说模型保留了“位模式相同就放行”的分支，而这正是 #1411 在
+`reconcile` 里修掉的那类误判：模型本身在暗示一个不存在的实现路径。
+
+修正把参数从“新偏置的位模式”换成“这一层有没有同层 `SetBias`”，正好是
+`edit/exact/mag/bits.rs::clears` 判的那一位：
+
+- `writeBias true m = none`、`writeBias false m = m`（`writeBias_true` / `writeBias_false`）；
+- `writeBias_clears_same_bits`：`writeBias true (some b) = none`——位模式相同也照清，
+  这是 `reconcile` 首档拒绝的模型依据；
+- `writeBias_eq_or_none` / `unreachable_of_ne` 结论不变（后者参数由 `Bits` 换成 `Bool`）；
+- `negZero_mag_unreachable` 改成 `writeBias true (some 0x00000000) ≠ some 0x80000000`。
+
+边界不变：仍然只建模“清空 / 不动”，f32 位模式只用来比较相等，算术与舍入不在此列。
+
 ### 6.6 整行取反：`NegateRow`（2026-12-10）
 
 `WSPGaugeNeg` 新增第三条结构规则：把第 `k` 层第 `i` 个输出单元整行取反
