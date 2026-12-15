@@ -49,28 +49,28 @@ pub fn merge_replicas(replicas: Vec<(u32, Vec<Stamped>)>) -> MergeOutcome {
 /// 节点 id 就会指到错节点，整条增量会被判进隔离区。
 pub(crate) fn merge_with_bases(replicas: Vec<(u32, Vec<Stamped>, u32)>) -> MergeOutcome {
     // 1) 去重：stamp 即 Delta 身份（克隆副本共享相同戳），保留首次出现。BTreeMap 迭代序 =
-    //    Hlc 全序；同时记下首次提供该戳的副本标号——命名空间归属按副本流标号（审计 F39-2）。
+    //    Hlc 全序；命名空间按**副本标号**记，不能按写者 id——复制账本的边缘机沿用主库写者 id，
+    //    两份流会撞进同一个桶（审计 F39-2）。
     let mut uniq: BTreeMap<Hlc, (u32, Stamped)> = BTreeMap::new();
-    for (w, stream, _) in &replicas {
+    for (ns, (_, stream, _)) in replicas.iter().enumerate() {
         for s in stream {
-            uniq.entry(s.ts).or_insert_with(|| (*w, s.clone()));
+            uniq.entry(s.ts).or_insert_with(|| (ns as u32, s.clone()));
         }
     }
 
-    // 2) 每个写者的"自有 spawn 本地 id"：按本副本日志顺序推演；共同前缀里的 Spawn 归原作者副本。
+    // 2) 每个命名空间的"自有 spawn 本地 id"：按本副本日志顺序推演；共同前缀里的 Spawn 归首个提供者。
     let mut own_local: HashMap<u32, Vec<u32>> = HashMap::new();
-    for (w, stream, base) in &replicas {
-        let mut local = base + 1; // #0 是根
-        let mut list = Vec::new();
+    for (ns, (_, stream, base)) in replicas.iter().enumerate() {
+        let (ns, mut local, mut list) = (ns as u32, base + 1, Vec::new()); // #0 是根
         for s in stream {
             if matches!(s.delta, Delta::Spawn { .. }) {
-                if uniq.get(&s.ts).map(|(p, _)| *p) == Some(*w) {
+                if uniq.get(&s.ts).map(|(p, _)| *p) == Some(ns) {
                     list.push(local);
                 }
                 local += 1;
             }
         }
-        own_local.insert(*w, list);
+        own_local.insert(ns, list);
     }
     let mut own_global: HashMap<u32, Vec<u32>> =
         own_local.keys().map(|w| (*w, Vec::new())).collect();
