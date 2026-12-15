@@ -179,7 +179,7 @@ score 对 class 中位 **3.92×**，对 rank 中位 **1.36×**（1.26–1.43×�
 - **语料与词表同源**：100% 只证明「这套规则覆盖到了这个语料」，不是口令强度结论，也不代表真实人群分布。
 - **并行只到目标级**：候选级并行没做——那会让 `tries` 随调度漂移，破坏 J2；要做得先设计确定性分片。
 - **内存预算按输入估峰值**：不做运行中 RSS 采样；候选流式生成，峰值主要由清单/词表规模与线程数决定。
-- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt（PHC 与 crypt 的 `$7$`）/ argon2(v=16 与 v=19) 已接；PBKDF2 族不做。成本估计六条都在 ±10% 内（见 10.3），大 `m` 的 argon2 偏乐观约 9%。
+- **慢哈希只到 M2 的口径**：bcrypt(`$2a/$2b/$2y`) / scrypt（PHC 与 crypt 的 `$7$`）/ argon2(v=16 与 v=19) / PBKDF2（passlib 三 ident，§10.24）已接；Django 形式与 LDAP 前缀不做。成本估计六条都在 ±10% 内（见 10.3），大 `m` 的 argon2 偏乐观约 9%；pbkdf2 四条 1.00–1.10×（§10.24）。
 - **慢哈希不做候选级并行**：一个目标一个线程，`--jobs` 的收益只看清单条数。
 - **无可比基线**：本机未装 hashcat，J4 只有绝对值。
 
@@ -266,7 +266,7 @@ python3 scripts/pwaudit_replay.py /tmp/m2/cap0.jsonl --plain /tmp/m2/slow.plain.
 ### 10.7 边界
 
 - 标定是单进程、单次、本机 release；容器限频、热降频、异构核都会让 `est_ms` 漂。
-- 认的串：PHC 形式（bcrypt / scrypt / argon2 v=16 与 v=19）+ crypt(3) 的 `$7$`（见 `crates/pwaudit/src/kdf/mod.rs` 的 `Scheme::parse`）；PBKDF2 族与其它 crypt(3) 变体遇到即 `Unknown`，不猜参数。
+- 认的串：PHC 形式（bcrypt / scrypt / argon2 v=16 与 v=19）+ crypt(3) 的 `$7$` + passlib 的 `$pbkdf2…$`（见 `crates/pwaudit/src/kdf/parse.rs` 的 `Scheme::parse`）；Django 的 `pbkdf2_sha256$…`、LDAP 前缀与其它 crypt(3) 变体遇到即 `Unknown`，不猜参数。
 - 慢哈希没有候选级并行；`--jobs` 只按目标分片。
 - 跨族不做强度比较：`2^cost`、`N·r·p`、`m·t` 是三个不同量纲的"工作量"。
 
@@ -674,3 +674,39 @@ K×K 交叉的代价是 K²，而中位数要 K≈23 000 才吃得到一半 —�
 读法：按同一口径训出来的权重，`date` 落在 `d1` 之后，200 万预算吃不到；要吃到得把手设的权重抬到 `d1` 之上（`date = 0.01`），代价是 p90 翻倍。**「开日期块 +0.6pp」不是默认收益，是「知道目标含生日口令时，手工调权重」的选择。**
 
 口径边界：训练片里 56 条「日期」有一部分是 `111111`、`010203` 这类恰好能解析的串，不是真生日；它们同样进了分子，所以 0.000256 本身也是粗估。可复算文件：`baseline/score-date-trained.conf`（输入 `train5k.plain.jsonl` + `public.dict`，脚本即 `scripts/pwaudit_train.py`）。
+
+### 10.24 PBKDF2-HMAC：passlib 三 ident，ab64 盐/标签
+
+M2 未证栏里挂的「PBKDF2 族不做」这一轮接进来。认的是 passlib 的三种 ident：`$pbkdf2$`（HMAC-SHA1）、`$pbkdf2-sha256$`、`$pbkdf2-sha512$`（`crates/pwaudit/src/kdf/pbkdf2.rs`）。
+
+两处与 PHC 不一样，按 PHC 的 base64 解会错：
+
+1. **字段切分**：`$<ident>$<rounds>$<盐>$<标签>`，轮数是十进制数（不是 `i=` 键值）。
+2. **盐与标签是 passlib 的 adapted base64**（ab64）：标准字母表，但 `+` 写成 `.`，无填充。向量里两条专门把 `+` 换成了 `.`（盐 `..8Bc2FsdA`、标签里的 `.`），用标准 base64 解不出来。
+
+参考向量六条由 passlib 生成、再用 `hashlib.pbkdf2_hmac` 逐字节复核（`cargo test -p pwaudit kdf`），两套实现同值才算数。
+
+成本单位 = `rounds × 块数`（块数 = ⌈标签字节 / 摘要长⌉）；标定按 PRF 各量一次 1000 轮的实例，台账 meta 的 `kdf_calib` 多一个 `pbkdf2` 数组（sha1 / sha256 / sha512 三格）。台账 `kdf` 指纹是 `{"family":"pbkdf2-sha256","rounds":2500}`。
+
+release、单线程、`--preset dict`、每条目标 29 次尝试命中（三条短轮数 + 一条 10 倍的 sha256 看线性）：
+
+| 目标 | PRF | 轮数 | 实测 ms/次 | `est_ms` | 估计/实测 |
+|---|---|---|---|---|---|
+| `$pbkdf2$` | sha1 | 1 500 | 1.38 | 1.51 | 1.10× |
+| `$pbkdf2-sha256$` | sha256 | 2 500 | 3.07 | 3.19 | 1.04× |
+| `$pbkdf2-sha512$` | sha512 | 1 200 | 1.86 | 1.86 | 1.00× |
+| `$pbkdf2-sha256$` | sha256 | 25 000 | 29.24 | 31.35 | 1.07× |
+
+读法：四行都在 ±10% 内，同一份清单复跑三次的范围 1.00–1.10×，方向统一偏保守（估计 ≥ 实测）。第 2 行到第 4 行 10 倍轮数 → 9.5 倍实测（3.07 → 29.24 ms），随轮数线性。标定只在清单里出现该 PRF 时才量：单目标跑时 `kdf_calib.pbkdf2` 的另外两格是 0。
+
+成本闸门：25 000 轮那条（`est_ms` 30.6）加 `--max-cost-ms 5` 记 `Unknown(cost_over_cap)`、`tries=0`，整轮 0 次尝试。
+
+复核：`scripts/pwaudit_replay.py` 认 `$pbkdf2…$`（用 `hashlib.pbkdf2_hmac` 重算）——四条目标合跑台账 `复核 4 条，失败 0 条`；把明文里的 `correct horse` 改成 `correct horsE` 后，`pb_sha256_25000` 立即 `[FAIL] found_sha256 不匹配` + `[FAIL] 慢哈希重算不符（pbkdf2-sha256）`（复核 4 条，失败 2 条），不是 SKIP。
+
+边界：
+
+- 认的是 passlib 的 `$pbkdf2$` / `$pbkdf2-sha256$` / `$pbkdf2-sha512$`；Django 的 `pbkdf2_sha256$…`（没有 `$` 前缀、盐是明文）、LDAP 的 `{PBKDF2-SHA256}` 前缀仍记 `Unknown`，不猜参数。
+- 轮数 0 / 字段缺失 / 表外字符报 `bad_input`，未知 ident（如 `$pbkdf2-md5$`）报 `unsupported_kdf`。
+- 复核脚本的 ab64 只把 `.` 换回 `+` 再补 `=`；passlib 的 ab64 解码两边都认，所以 `+`/`/` 也照收。
+- 输入清单、明文与词表是合成小样（`targets.tsv`、`plain.jsonl`、`dict_all.txt`，四条目标是 passlib 现生成的串）。命令：`./target/release/pwaudit --targets targets.tsv --dict dict_all.txt --out out.jsonl --i-own-this "自建合成语料，用于本仓评测" --preset dict --budget-tries 100000 --jobs 1`。
+

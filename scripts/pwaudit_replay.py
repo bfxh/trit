@@ -6,7 +6,7 @@
   python -X utf8 scripts/pwaudit_replay.py out/audit.jsonl --plain pw.jsonl --targets targets.tsv
 
 `found_sha256` 一律用明文对照重算（与算法无关）；给了 `--targets` 时，
-慢哈希（bcrypt / scrypt / argon2）还会用**另一套实现**把口令重新跑一遍再比标签——
+慢哈希（bcrypt / scrypt / argon2 / pbkdf2）还会用**另一套实现**把口令重新跑一遍再比标签——
 这才是 J9 想说的"可复算"，而不是"台账自己说自己对"。
 缺库时明确记 SKIP，不假装通过。
 """
@@ -70,6 +70,12 @@ def bcrypt_b64_decode(text: str) -> bytes:
             bits -= 8
             out.append((acc >> bits) & 0xFF)
     return bytes(out)
+
+
+def ab64_decode(text: str) -> bytes:
+    """passlib 的 adapted base64：`.` 就是 `+`，无填充。"""
+    t = text.replace(".", "+")
+    return base64.b64decode(t + "=" * (-len(t) % 4))
 
 
 def load_targets(path: str) -> dict:
@@ -140,6 +146,20 @@ def verify_kdf(phc: str, password: str) -> str:
             dklen=len(tag),
             maxmem=(1 << 31) - 1,
         )
+        return "ok" if got == tag else "mismatch"
+    if phc.startswith("$pbkdf2"):
+        body = phc.split("$")
+        if len(body) != 5:
+            return "mismatch"
+        digest = {"pbkdf2": "sha1", "pbkdf2-sha256": "sha256", "pbkdf2-sha512": "sha512"}.get(body[1])
+        if digest is None:
+            return "mismatch"
+        try:
+            salt = ab64_decode(body[3])
+            tag = ab64_decode(body[4])
+            got = hashlib.pbkdf2_hmac(digest, pw, salt, int(body[2]), dklen=len(tag))
+        except (ValueError, TypeError):
+            return "mismatch"
         return "ok" if got == tag else "mismatch"
     if phc.startswith("$argon2"):
         try:

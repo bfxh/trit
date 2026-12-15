@@ -168,7 +168,11 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/calib.rs",
-      "lines": 272
+      "lines": 220
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/calib_tests.rs",
+      "lines": 105
     },
     {
       "file": "crates/pwaudit/src/kdf/crypt7.rs",
@@ -176,7 +180,15 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/mod.rs",
-      "lines": 276
+      "lines": 192
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/parse.rs",
+      "lines": 121
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+      "lines": 228
     },
     {
       "file": "crates/pwaudit/src/kdf/scrypt.rs",

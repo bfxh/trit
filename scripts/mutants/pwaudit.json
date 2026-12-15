@@ -105,7 +105,7 @@
  },
  {
   "name": "pwaudit: $7$ 前缀分发写错",
-  "file": "crates/pwaudit/src/kdf/mod.rs",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
   "old": "    if let Some(rest) = s.strip_prefix(\"$7$\") {",
   "new": "    if let Some(rest) = s.strip_prefix(\"$7x$\") {",
   "pkg": "pwaudit",
@@ -174,5 +174,61 @@
   "new": "    (1900..=1900).chain((1900..=2099).filter(move |y| !(a..=b).contains(y)))",
   "pkg": "pwaudit",
   "filter": "hot_years_come_first"
+ },
+ {
+  "name": "pwaudit: pbkdf2 少 XOR 一轮",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "        for _ in 1..rounds {",
+  "new": "        for _ in 2..rounds {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 的 ab64 不把 . 映射回 +",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "    let mapped: String = s.chars().map(|c| if c == '.' { '+' } else { c }).collect();",
+  "new": "    let mapped: String = s.to_string();",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 未知 ident 退回 sha1",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "        _ => return Err(\"unsupported_kdf\"),",
+  "new": "        _ => Prf::Sha1,",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_rejects_bad_shape"
+ },
+ {
+  "name": "pwaudit: pbkdf2 轮数 0 不拒",
+  "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
+  "old": "    if rounds == 0 {",
+  "new": "    if rounds == 0 && false {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_rejects_bad_shape"
+ },
+ {
+  "name": "pwaudit: pbkdf2 前缀分发漏掉",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
+  "old": "    if s.starts_with(\"$pbkdf2\") {",
+  "new": "    if s.starts_with(\"$pbkdf2x\") {",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 族名例外被删（pbkdf2-sha256 被当成不匹配）",
+  "file": "crates/pwaudit/src/kdf/parse.rs",
+  "old": "                && !(family == \"pbkdf2\" && want.starts_with(\"pbkdf2\"));",
+  "new": "                ;",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_vectors"
+ },
+ {
+  "name": "pwaudit: pbkdf2 标定三格串位（sha512 读成 sha1）",
+  "file": "crates/pwaudit/src/kdf/calib_tests.rs",
+  "old": "    assert_eq!(c.ns_per_unit(&pbkdf2(Prf::Sha512, 1000)), 5.0);",
+  "new": "    assert_eq!(c.ns_per_unit(&pbkdf2(Prf::Sha512, 1000)), 3.0);",
+  "pkg": "pwaudit",
+  "filter": "pbkdf2_uses_its_own_prf_slot"
  }
 ]
