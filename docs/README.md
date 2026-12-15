@@ -138,6 +138,7 @@
 | [WSP-SEC-LOOP.md](security/WSP-SEC-LOOP.md) | 语义红队 + 完整性审计模型（负结果与方向修正） |
 | [WSP-SHIELD.md](security/WSP-SHIELD.md) | 防御沙盘三件套：预测 / DDoS 盾 / 身份锁定（流量全合成） |
 | [WSP-SPAM-QAT.md](security/WSP-SPAM-QAT.md) | 三值 QAT + 工件红队：SMS Spam 全链闭环 |
+| [SYNC-OPS.md](security/SYNC-OPS.md) | 同步运维手册：`serve`/`pull`/`delta` 三种角色、密钥环三段轮换、`HAVE` 水位与排障表 |
 | [GUARD.md](security/GUARD.md) | 训练看门狗（parts-guard）：跑完知道、卡死不漏 GPU、崩了能续 |
 | [HAZARD-POLICY.md](security/HAZARD-POLICY.md) | 并发 / 内存高危用法的放行判据（`scripts/hazard_gate.py` 依据） |
 | [SECURITY-SCAN.md](security/SECURITY-SCAN.md) | 静态 / 动态 / 运行时统一安全门：adapter 矩阵、fail-closed gap、一次性审计与 MCP/插件审核边界 |

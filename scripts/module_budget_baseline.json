@@ -4291,6 +4291,10 @@
       "lines": 115
     },
     {
+      "file": "crates/trit-immune/tests/delta_parallel.rs",
+      "lines": 100
+    },
+    {
       "file": "crates/trit-immune/tests/delta_sync.rs",
       "lines": 135
     },
@@ -4309,6 +4313,10 @@
     {
       "file": "crates/trit-immune/tests/journal.rs",
       "lines": 294
+    },
+    {
+      "file": "crates/trit-immune/tests/merge_same_writer.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-immune/tests/parallel_tcp.rs",
