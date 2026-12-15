@@ -25,5 +25,23 @@
   "pkg": "scripts/ci_integrity.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 不在 merge_group 触发不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if not job[\"on_merge_group\"]:",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: if 不覆盖 merge_group 不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if cond and (\"merge_group\" not in cond or mg_negated):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
