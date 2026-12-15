@@ -11,13 +11,13 @@ name: semantics-drift
 # 和 Verus 的分工：Verus 保证「实现符合规格」，本门保证「行为没漂」。
 # 前者防写错，后者防悄悄改——后者正是 review 最难抓到的一类。
 #
-# 提成必需检查：把 job 名 `semantics drift (contract S)` 加进
-# `.github/required-checks.txt`，再用现有的保护规则对账脚本同步到 GitHub。
-# 本地先用 `python scripts/ci_integrity.py` 确认三者对得上。
+# 已是必需检查：job 名 `semantics drift (contract S)` 在 `.github/required-checks.txt` 里，
+# workflow 也带 merge_group 触发。改完用 `python scripts/ci_integrity.py` 确认三者对得上。
 
 on:
   push:
   pull_request:
+  merge_group:
 
 permissions:
   contents: read

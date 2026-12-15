@@ -28,3 +28,20 @@ merge forensics (self-test)
 alloc guard (limits enforcement)
 Kani proofs (trit-core)
 Lean proofs + Rust table alignment
+# ci.yml 里其余在 PR 上跑的 job：原先只有一部分进了必需清单，docs-gates（15+ 道文档/合规门
+# 都在里面）与 ci-integrity（本表自己的对账门）红了也不挡合并 ⇒ 全量补进必需检查。
+docs gates (hygiene / pointers / status)
+frontier design (default tools / S-level gates)
+agent checks (registry)
+release preflight (self-test)
+privacy (public tree)
+ci integrity (protection ↔ workflows)
+flake ledger (self-test)
+secret wiring (self-test)
+ci budget (self-test)
+oops recovery (self-test)
+mcp smoke (stdio client)
+# 其余 workflow 里跑门禁脚本 / 形式化验证的 PR job（ci_integrity 反向判据会查）
+proptest (trit-core algebra laws)
+semantics drift (contract S)
+Verus specs + trit-core bridge

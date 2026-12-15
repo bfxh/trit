@@ -7,7 +7,9 @@
   - 改了 workflow 的 job 名但没同步保护规则 ⇒ 旧名成为幽灵必需项；
   - 必需检查所在 workflow 不在 merge_group 触发（或 job 的 if 只认 pull_request）
     ⇒ 进 merge queue 后永远等不到它；
-  - 反过来：门 job 没进必需列表 ⇒ 检查是绿的，但没人拿它当门槛。
+  - 反过来：PR 上跑门禁脚本（scripts/ 或 tools/ 下的 .py/.sh）的 job 没进必需列表
+    ⇒ 检查是绿的，但没人拿它当门槛；要么进 required-checks.txt，要么在
+    .github/unrequired-gates.txt 写清为什么不能设成必需（带理由，条目死了也判红）。
 
 用法：
   python scripts/ci_integrity.py                # 本地：workflows ↔ .github/required-checks.txt
@@ -27,6 +29,9 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKFLOWS = pathlib.Path(".github/workflows")
 REQUIRED_FILE = pathlib.Path(".github/required-checks.txt")
+UNREQUIRED_FILE = pathlib.Path(".github/unrequired-gates.txt")
+# 一行里点到 scripts/ 或 tools/ 下的门禁脚本（python / bash）就算这个 job 跑了门禁。
+GATE_CALL = re.compile(r"(?:scripts|tools)/[A-Za-z0-9_./-]+\.(?:py|sh)\b")
 
 JOB_ID = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 JOB_NAME = re.compile(r"^    name:\s*(.+?)\s*$")
@@ -55,11 +60,14 @@ def parse_workflows(root: pathlib.Path) -> list[dict]:
             job_id = JOB_ID.match(line)
             if job_id:
                 current = {"workflow": path.name, "id": job_id.group(1), "name": "", "if": "",
-                           "on_pr": False, "on_merge_group": False, "has_matrix": False}
+                           "on_pr": False, "on_merge_group": False, "has_matrix": False,
+                           "runs_gate": False}
                 jobs.append(current)
                 continue
             if current is None:
                 continue
+            if GATE_CALL.search(line):
+                current["runs_gate"] = True
             name = JOB_NAME.match(line)
             if name:
                 current["name"] = name.group(1).strip("'\"")
@@ -100,7 +108,44 @@ def matches_context(job: dict, context: str) -> bool:
     return False
 
 
-def validate(jobs: list[dict], required: list[str], remote: list[str] | None = None) -> list[str]:
+def runs_on_pr(job: dict) -> bool:
+    """这个 job 在 PR 事件上是否真会跑：workflow 带 PR 触发，且 if 没把 PR 排除掉。"""
+    if not job["on_pr"]:
+        return False
+    cond = job["if"]
+    if not cond:
+        return True
+    negated = re.search(r"!=\s*['\"]pull_request['\"]", cond) is not None
+    return "pull_request" in cond and not negated
+
+
+def load_unrequired(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """`.github/unrequired-gates.txt`：跑了门禁脚本但没设成必需检查的 job，每行写清理由。
+
+    语法 `<workflow 文件名> <job id> <理由≥4字>`；文件不存在 = 没有例外（不是豁免通道）。
+    """
+    path = root / UNREQUIRED_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return [], []
+    rows: list[tuple[str, str, str]] = []
+    problems: list[str] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        row = line.strip()
+        if not row or row.startswith("#"):
+            continue
+        parts = row.split(None, 2)
+        if len(parts) < 3 or len(parts[2].strip()) < 4:
+            problems.append(f"unrequired-gate-bad-line={lineno}: {row}"
+                            "（要 `<workflow 文件名> <job id> <理由≥4字>`）")
+            continue
+        rows.append((parts[0], parts[1], parts[2].strip()))
+    return rows, problems
+
+
+def validate(jobs: list[dict], required: list[str], remote: list[str] | None = None,
+             unrequired: list[tuple[str, str, str]] | None = None) -> list[str]:
     problems: list[str] = []
     for context in required:
         matches = [job for job in jobs if matches_context(job, context)]
@@ -121,6 +166,29 @@ def validate(jobs: list[dict], required: list[str], remote: list[str] | None = N
             mg_negated = re.search(r"!=\s*['\"]merge_group['\"]", cond) is not None
             if cond and ("merge_group" not in cond or mg_negated):
                 problems.append(f"{context} 的 if 条件不覆盖 merge_group（{cond}）⇒ merge queue 会永远等不到它")
+
+    # 反向：PR 上跑门禁脚本的 job 必须被必需清单认领，或在 unrequired 表里写明理由。
+    exempt = {(wf, jid) for wf, jid, _reason in (unrequired or [])}
+    for job in jobs:
+        if not job.get("runs_gate") or not runs_on_pr(job):
+            continue
+        if any(matches_context(job, context) for context in required):
+            continue
+        if (job["workflow"], job["id"]) in exempt:
+            continue
+        problems.append(
+            f"gate-job-unrequired={job['workflow']}::{job['id']}「{job['name'] or job['id']}」"
+            "在 PR 上跑门禁脚本，却没进必需清单 ⇒ 它红了不挡合并；"
+            f"加进 {REQUIRED_FILE.as_posix()}，或在 {UNREQUIRED_FILE.as_posix()} 写明理由"
+        )
+    for wf, jid, _reason in (unrequired or []):
+        found = [j for j in jobs if j["workflow"] == wf and j["id"] == jid]
+        if not found:
+            problems.append(f"unrequired-gate-stale={wf}::{jid}（没有这个 job ⇒ 删掉这行）")
+        elif not found[0].get("runs_gate"):
+            problems.append(f"unrequired-gate-stale={wf}::{jid}（这个 job 不再跑门禁脚本 ⇒ 删掉这行）")
+        elif any(matches_context(found[0], context) for context in required):
+            problems.append(f"unrequired-gate-stale={wf}::{jid}（已经是必需检查 ⇒ 删掉这行）")
 
     if remote is not None:
         missing_remote = sorted(set(required) - set(remote))
@@ -262,7 +330,7 @@ def self_test() -> int:
         (root / WORKFLOWS).mkdir(parents=True)
         (root / WORKFLOWS / "ci.yml").write_text(
             "name: CI\non:\n  pull_request:\n  merge_group:\n\njobs:\n  check:\n    name: fmt + clippy + test\n"
-            "    runs-on: ubuntu-latest\n",
+            "    runs-on: ubuntu-latest\n    steps:\n      - run: python3 scripts/some_gate.py\n",
             encoding="utf-8",
         )
         (root / REQUIRED_FILE).write_text("# 注释\nfmt + clippy + test\n", encoding="utf-8")
@@ -270,6 +338,7 @@ def self_test() -> int:
         check("解析出 job 名", [j["name"] for j in parsed], ["fmt + clippy + test"])
         check("解析出 on.pull_request", parsed[0]["on_pr"], True)
         check("解析出 on.merge_group", parsed[0]["on_merge_group"], True)
+        check("解析出 job 跑了门禁脚本", parsed[0]["runs_gate"], True)
         check("读必需清单跳过注释", read_required(root), ["fmt + clippy + test"])
         check("端到端无问题", validate(parsed, read_required(root)), [])
         (root / WORKFLOWS / "ci.yml").write_text(
@@ -281,6 +350,51 @@ def self_test() -> int:
         check("解析出没有 on.merge_group", parsed_no_mg[0]["on_merge_group"], False)
         check("缺 merge_group 的必需检查判红",
               any("不在 merge_group" in p for p in validate(parsed_no_mg, read_required(root))), True)
+        (root / WORKFLOWS / "ci.yml").write_text(
+            "name: CI\non:\n  pull_request:\n\njobs:\n  gate:\n    name: some gate\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - run: python3 scripts/some_gate.py\n"
+            "  unit:\n    name: plain unit\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n",
+            encoding="utf-8",
+        )
+        parsed_gate = parse_workflows(root)
+        check("解析出哪个 job 跑了门禁脚本", [j["runs_gate"] for j in parsed_gate], [True, False])
+        check("parse 出来的 gate job 没进必需名单照样判红",
+              any("gate-job-unrequired" in p and "ci.yml::gate" in p
+                  for p in validate(parsed_gate, ["plain unit"])), True)
+
+    gate_job = {"workflow": "ci.yml", "id": "g", "name": "some gate", "if": "",
+                "on_pr": True, "on_merge_group": True, "runs_gate": True}
+    check("gate job 没进必需清单判红",
+          any("gate-job-unrequired" in p for p in validate([gate_job], [])), True)
+    check("gate job 进了必需清单放行", validate([gate_job], ["some gate"]), [])
+    check("allowlist 写了理由放行",
+          validate([gate_job], [], unrequired=[("ci.yml", "g", "只在某些 PR 上跑，写清理由")]), [])
+    check("allowlist 条目已是必需检查 ⇒ 陈旧判红",
+          any("unrequired-gate-stale" in p
+              for p in validate([gate_job], ["some gate"],
+                                unrequired=[("ci.yml", "g", "只在某些 PR 上跑，写清理由")])), True)
+    check("allowlist 指向不存在的 job ⇒ 判红",
+          any("unrequired-gate-stale" in p
+              for p in validate([gate_job], [], unrequired=[("ci.yml", "nope", "理由理由")])), True)
+    check("allowlist 指向不跑门禁的 job ⇒ 判红",
+          any("unrequired-gate-stale" in p
+              for p in validate([dict(gate_job, runs_gate=False)], [],
+                                unrequired=[("ci.yml", "g", "理由理由")])), True)
+    check("没跑门禁脚本的 job 不要求必需",
+          validate([dict(gate_job, runs_gate=False)], []), [])
+    check("PR 之外才跑的 gate job 不算缺口",
+          validate([dict(gate_job, name="nightly gate",
+                         **{"if": "github.event_name != 'pull_request'"})], []), [])
+    with tempfile.TemporaryDirectory() as tmp:
+        uroot = pathlib.Path(tmp)
+        (uroot / ".github").mkdir()
+        (uroot / UNREQUIRED_FILE).write_text(
+            "# 注释\nci.yml g 只在某些路径触发的 PR 上跑\nci.yml h\n", encoding="utf-8")
+        urows, uproblems = load_unrequired(uroot)
+        check("读 allowlist 跳注释、记理由", urows, [("ci.yml", "g", "只在某些路径触发的 PR 上跑")])
+        check("allowlist 缺理由判红", any("unrequired-gate-bad-line" in p for p in uproblems), True)
+    check("allowlist 文件不存在 = 没有例外",
+          load_unrequired(pathlib.Path(tempfile.gettempdir()) / "no-such-dir-xyz"), ([], []))
 
     sha = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
     with tempfile.TemporaryDirectory() as tmp:
@@ -327,7 +441,11 @@ def main(argv: list[str]) -> int:
     if not required:
         print(f"{REQUIRED_FILE} 为空或不存在 ⇒ 判红（否则这层等于没开）")
         return 1
-    problems = validate(parse_workflows(root), required, remote_required(repo) if "--remote" in argv else None)
+    unrequired, unrequired_problems = load_unrequired(root)
+    problems = list(unrequired_problems)
+    problems += validate(parse_workflows(root), required,
+                         remote_required(repo) if "--remote" in argv else None,
+                         unrequired=unrequired)
     problems += pin_violations(root)
     if problems:
         print(f"CI 完整性失败（{len(problems)} 项）：")
