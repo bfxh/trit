@@ -43,5 +43,41 @@
   "pkg": "scripts/ci_integrity.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ci-integrity: gate job 没进必需清单不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "        if not job.get(\"runs_gate\") or not runs_on_pr(job):",
+  "new": "        if True:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: allowlist 放行分支被废",
+  "file": "scripts/ci_integrity.py",
+  "old": "        if (job[\"workflow\"], job[\"id\"]) in exempt:",
+  "new": "        if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: allowlist 指向不跑门禁的 job 不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "        elif not found[0].get(\"runs_gate\"):",
+  "new": "        elif False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: PR 之外才跑的 gate job 也算缺口",
+  "file": "scripts/ci_integrity.py",
+  "old": "    return \"pull_request\" in cond and not negated",
+  "new": "    return True",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
