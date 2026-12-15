@@ -79,5 +79,41 @@
   "pkg": "scripts/ci_integrity.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ci-integrity: on 块里更深缩进的同名键也算触发",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if indent != 2:",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: on 块不遇顶层键停",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if not raw.startswith(\" \"):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 流式 on: [...] 不解析",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if rest.startswith(\"[\") and rest.endswith(\"]\"):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: on 块序列项不算触发事件",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if stripped.startswith(\"- \"):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
