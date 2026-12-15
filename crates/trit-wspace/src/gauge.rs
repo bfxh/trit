@@ -24,6 +24,7 @@ use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
 mod canonical;
+mod resid;
 #[cfg(feature = "lean-trace")]
 pub use canonical::lean_trace_fixture;
 pub use canonical::{
@@ -192,7 +193,7 @@ impl GaugeRule {
         Ok(rule)
     }
 
-    /// 规则的目标层和下一层（如果有）。
+    /// 规则的目标层和下一层（如果有）。结构规则要求两层都不是残差层。
     fn next_layer<'a>(&self, net: &'a Net) -> Result<&'a Layer> {
         let index = match *self {
             Self::SwapAdjacent { layer }
@@ -207,11 +208,7 @@ impl GaugeRule {
                 return Err(parse_err("seq 没有单一下一层"));
             }
         };
-        net.layer(index).ok_or(Error::OutOfBounds {
-            layer: index,
-            row: 0,
-            col: 0,
-        })
+        resid::plain_layer(net, index)
     }
 
     fn require_col(&self, layer: &Layer, layer_index: usize, col: usize) -> Result<()> {
