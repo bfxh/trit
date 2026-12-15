@@ -4275,6 +4275,10 @@
       "lines": 434
     },
     {
+      "file": "crates/trit-immune/tests/delta_auth.rs",
+      "lines": 115
+    },
+    {
       "file": "crates/trit-immune/tests/delta_sync.rs",
       "lines": 135
     },
