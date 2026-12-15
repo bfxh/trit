@@ -65,7 +65,7 @@
 - 临时探针文件（`Probe*.lean`）用完删除，不提交。
 - 关键定理提交前跑一次 `#print axioms`；覆盖性存在证明允许 `Classical.choice`，可执行路径尽量 choice-free。
 - 全量门禁：`lake build`、关键定理公理检查、`cargo test -p trit-wspace gauge::canonical`。
-- `lake build` 的预期任务数是 324；如果只有 274，先查 `lean/TritFormal.lean` 根导入，不要相信单模块绿色。
+- `lake build` 的预期任务数是 326；如果只有 274，先查 `lean/TritFormal.lean` 根导入，不要相信单模块绿色。
 - 预算不足必须显式返回 `none` / 报错，不允许静默回退；失败侧契约要有 `iff` 或 `none_iff` 定理。
 - 提交必须 SSH 签名（`commit.gpgsign=true`）；本地 `%G?` 显示 `N` 不代表 GitHub 不认，先查 `gh api .../commits/<sha> --jq .commit.verification`。
 - 不要给 `gpg.ssh.allowedSignersFile` 配一个不存在的文件；它会让 `git log %G?` 挂起，且对 GitHub 验证没有帮助。
