@@ -115,7 +115,63 @@ def download(url: str, dst: Path, retries: int = 2) -> bool:
     return False
 
 
+def color_members(members: list[str]) -> list[str]:
+    """zip 里只留 Color 贴图（不区分大小写，目录项不进）。"""
+    return [m for m in members if "color" in m.lower() and not m.endswith("/")]
+
+
+def self_test() -> int:
+    """纯 Python 夹具：清单形状、下载项挑选、Color 过滤、缓存命中。"""
+    import tempfile
+
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, cond))
+
+    f1 = {"folderName": "default", "x": 1}
+    f2 = {"folderName": "other", "x": 2}
+    check("folder_entry dict 取 default", folder_entry({"downloadFolders": {"default": f1, "o": f2}}) is f1)
+    check("folder_entry dict 无 default 取首个", folder_entry({"downloadFolders": {"a": f2, "b": f1}}) is f2)
+    check("folder_entry list 找 default", folder_entry({"downloadFolders": [f2, f1]}) is f1)
+    check("folder_entry list 无 default 取首个 dict", folder_entry({"downloadFolders": [f2, "x"]}) is f2)
+    check("folder_entry 缺失返回 None", folder_entry({}) is None)
+
+    def asset(dl, as_dict=False):
+        inner = {"downloadFiletypeCategories": {"zip": {"downloads": dl}}}
+        folders = {"default": inner} if as_dict else [{"folderName": "default", **inner}]
+        return {"downloadFolders": folders}
+
+    a = asset([{"attribute": "2K-JPG", "fullDownloadPath": "/2k.zip"},
+               {"attribute": "1K-JPG", "fullDownloadPath": "/1k.zip"}])
+    check("one_k_zip 优先 1K", one_k_zip(a) == "/1k.zip")
+    b = asset([{"attribute": "2K-JPG", "fullDownloadPath": "/2k.zip"}])
+    check("one_k_zip 无 1K 取首个", one_k_zip(b) == "/2k.zip")
+    c = asset({"k1": {"attribute": "1K-JPG", "fullDownloadPath": "/1k.zip"}}, as_dict=True)
+    check("one_k_zip downloads 是 dict 也认", one_k_zip(c) == "/1k.zip")
+    check("one_k_zip 空清单返回 None", one_k_zip(asset([])) is None)
+    check("one_k_zip 缺字段返回 None", one_k_zip({"downloadFolders": {}}) is None)
+
+    check("color_members 只留 Color 非目录",
+          color_members(["brick/Brick_1K-Color.jpg", "brick/NormalGL.jpg", "ColorDir/",
+                         "brick/BRICK_color.png"]) == ["brick/Brick_1K-Color.jpg", "brick/BRICK_color.png"])
+
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "api.json"
+        p.write_text(json.dumps([{"assetId": "A"}, {"assetId": "B"}, {"assetId": "C"}]), encoding="utf-8")
+        got = list_assets(2, "", cache=p)
+        check("list_assets 缓存够用就不联网", [g["assetId"] for g in got] == ["A", "B"])
+
+    failed = [label for label, ok in checks if not ok]
+    for label in failed:
+        print(f"  FAIL {label}")
+    print(f"self-test: {len(checks) - len(failed)}/{len(checks)} passed")
+    return 1 if failed else 0
+
+
 def main() -> int:
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "D:/KF/trit-data/textures/ambientcg")
     count = int(sys.argv[2]) if len(sys.argv) > 2 else 8
     cat = sys.argv[3] if len(sys.argv) > 3 else ""
@@ -156,7 +212,7 @@ def main() -> int:
             try:
                 with zipfile.ZipFile(tmp) as z:
                     members = z.namelist()
-                    keep = [m for m in members if "color" in m.lower() and not m.endswith("/")]
+                    keep = color_members(members)
                     if not keep:
                         print(f"{aid} zip 里没有 Color（{len(members)} 项）", flush=True)
                         return False
