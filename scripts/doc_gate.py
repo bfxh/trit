@@ -43,6 +43,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEDGER = pathlib.Path(__file__).resolve().parent / "doc_rules_baseline.json"
+CHAIN_NAME = "doc_chain_baseline.json"
 ROLES = pathlib.Path("scripts") / "doc_roles.txt"
 
 RULE = re.compile(r"禁止|严禁|不得|不许|不要|必须|一律|只许|绝不能")
@@ -293,6 +294,14 @@ def audit(root: pathlib.Path, ledger_path: pathlib.Path, list_all: bool = False)
             print(f"OK {rel}: {len(rows)}/{cap}")
     for rel in sorted(set(ledger) - set(found)):
         print(f"收紧：{rel} 已经没有未落到门禁的规矩句了（台账 {ledger[rel]} ⇒ 0）")
+    chain_cap, chain_problems = load_ledger(ledger_path.with_name(CHAIN_NAME))
+    chain = chain_measure(root, roles) if not chain_problems else {}
+    problems += chain_problems
+    for rel, count in sorted(chain.items()):
+        if count > chain_cap.get(rel, 0):
+            problems.append(f"{rel}: 规矩压在「没有变异条目」的门上 {count} 条"
+                            f" > 台账 {chain_cap.get(rel, 0)}（门自己没被抓过，"
+                            "它给规矩背书是空的 ⇒ 补变异条目，或把这句话改成能判的规则）")
     if problems:
         print(f"文档规矩台账判红（{len(problems)} 处）：")
         for line in problems[:30]:
@@ -323,11 +332,21 @@ def update(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
         return 1
     grew = [f"{rel} {old.get(rel, 0)} -> {count}（规矩变多且没有门禁，--update 不接受）"
             for rel, count in payload.items() if count > old.get(rel, 0)]
+    chain_old, chain_problems = load_ledger(ledger_path.with_name(CHAIN_NAME))
+    if chain_problems:
+        for line in chain_problems:
+            print(f"REFUSED {line}")
+        return 1
+    chain = chain_measure(root, roles)
+    grew += [f"{rel} {chain_old.get(rel, 0)} -> {count}（规矩压到没变异条目的门上，"
+             "--update 不接受）"
+             for rel, count in chain.items() if count > chain_old.get(rel, 0)]
     if grew:
         for line in grew:
             print(f"REFUSED {line}")
         return 1
     write_ledger(ledger_path, payload)
+    write_ledger(ledger_path.with_name(CHAIN_NAME), chain)
     print(f"台账已写：{len(payload)} 份，合计 {sum(payload.values())} 条 → {ledger_path.name}")
     return 0
 
@@ -342,8 +361,11 @@ def reseed(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
     found, skipped = measure(root, roles)
     payload = {rel: len(rows) for rel, rows in sorted(found.items())}
     write_ledger(ledger_path, payload)
+    chain = chain_measure(root, roles)
+    write_ledger(ledger_path.with_name(CHAIN_NAME), chain)
     print(f"台账已按「{UNIT}」重播：{len(payload)} 份，合计 {sum(payload.values())} 条"
-          f"（另有 {skipped} 条在 record 文档里）→ {ledger_path.name}（之后只许减少）")
+          f"（另有 {skipped} 条在 record 文档里）→ {ledger_path.name}（之后只许减少）；"
+          f"另有 {sum(chain.values())} 条压在没变异条目的门上 → {CHAIN_NAME}")
     return 0
 
 
@@ -351,6 +373,46 @@ def write_ledger(path: pathlib.Path, payload: dict[str, int]) -> None:
     data = {"unit": UNIT, "docs": payload}
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                     encoding="utf-8", newline="\n")
+
+
+def gate_pkgs(root: pathlib.Path) -> set[str]:
+    """变异登记表里已登记的 `pkg` —— 有变异条目，才算「这道门被抓过」。"""
+    out: set[str] = set()
+    for path in sorted((root / "scripts" / "mutants").glob("*.json")):
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for row in rows:
+            if isinstance(row, dict) and isinstance(row.get("pkg"), str):
+                out.add(row["pkg"])
+    return out
+
+
+def chain_measure(root: pathlib.Path, roles: list[tuple[str, str, str]]) -> dict[str, int]:
+    """每份文档里「指到没有变异条目的脚本」的规矩句数。
+
+    规矩 → 门 → 变异：门禁自己没被人证过，它给规矩背书就是空的。`lean/` 不算 ——
+    那一路由 Lean 的 CI 自己证明，不靠变异。
+    """
+    registered = gate_pkgs(root)
+    out: dict[str, int] = {}
+    for path in docs(root):
+        rel = path.relative_to(root).as_posix()
+        if "record" == role_of(rel, roles)[0]:  # 记录类不承担背书
+            continue
+        count = 0
+        for block in units(path.read_text(encoding="utf-8", errors="replace")):
+            if not any(RULE.search(line) for _, line in block):
+                continue
+            for _, line in block:
+                for match in GATE.finditer(line):
+                    target = match.group(1)
+                    if target and (root / target).exists() and target not in registered:
+                        count += 1
+        if count:
+            out[rel] = count
+    return out
 
 
 def self_test() -> int:
@@ -482,6 +544,34 @@ def self_test() -> int:
     check("被 AGENTS.md 当规矩引用 ⇒ 不能算 record", quiet_audit(rroot, rledger), 1)
     (rroot / "AGENTS.md").write_text("背景见 docs/a.md（历史事故记录）\n", encoding="utf-8")
     check("只是「背景见」引用 ⇒ 仍可算 record", quiet_audit(rroot, rledger), 0)
+
+    # 规矩 → 门 → 变异：门自己没被变异抓过，它给规矩背书就是空的。
+    croot = repo("禁止直接推 main：见 scripts/gate.py\n")
+    (croot / "scripts" / "gate.py").write_text("x = 1\n", encoding="utf-8")
+    cledger = croot / "scripts" / "ledger.json"
+    ledger_seed = json.dumps({"unit": "区块", "docs": {}}, ensure_ascii=False) + "\n"
+    cledger.write_text(ledger_seed, encoding="utf-8")
+    (croot / "scripts" / "doc_chain_baseline.json").write_text(ledger_seed, encoding="utf-8")
+    check("指到没变异条目的门 ⇒ 红", quiet_audit(croot, cledger), 1)
+    check("这条规矩不算「没落地」（它确实点了门）",
+          json.loads(cledger.read_text(encoding="utf-8"))["docs"], {})
+    check("门自己没被变异抓过就不该被算成「落地」",
+          chain_measure(croot, []), {"docs/a.md": 1})
+    quiet_reseed(croot, cledger)
+    check("重播后冻结成台账 ⇒ 绿（欠账可见、只许减少）", quiet_audit(croot, cledger), 0)
+    (croot / "scripts" / "mutants").mkdir()
+    (croot / "scripts" / "mutants" / "gate.json").write_text(
+        '[{"name": "m", "pkg": "scripts/gate.py", "file": "scripts/gate.py",'
+        ' "old": "x", "new": "y"}]', encoding="utf-8")
+    quiet_reseed(croot, cledger)
+    check("门有了变异条目 ⇒ 绿", quiet_audit(croot, cledger), 0)
+    check("有变异条目的门不算欠账（链的末段要真的查表）", chain_measure(croot, []), {})
+    check("变异登记表被认出来", gate_pkgs(croot), {"scripts/gate.py"})
+    (croot / "docs" / "a.md").write_text(
+        "禁止直接推 main：见 scripts/gate.py\n\n禁止跳过 hook：见 scripts/hook.py\n",
+        encoding="utf-8")
+    (croot / "scripts" / "hook.py").write_text("y = 1\n", encoding="utf-8")
+    check("新欠一条压在没有条目的门上 ⇒ 红", quiet_audit(croot, cledger), 1)
 
     if failures:
         for line in failures:
