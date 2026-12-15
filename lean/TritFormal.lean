@@ -133,6 +133,7 @@ import TritFormal.WSPSkipVectors
 import TritFormal.WSPNegateBias
 import TritFormal.WSPDiffExact
 import TritFormal.WSPDiffExactLayer
+import TritFormal.WSPDiffExactRow
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -271,6 +272,7 @@ TritFormal
 ├── TritFormal.WSPNegateBias  `NegateRow` 与 `bias_f32` 的同号约束：取反保 `Coherent`、只翻三值即破约束
 ├── TritFormal.WSPDiffExact  `Patch::diff` 的幅度盲区：编辑只能保留或清空 `bias_f32`，故精确差集必须能拒绝
 ├── TritFormal.WSPDiffExactLayer  幅度模型的逐层版：`setBias` 只清它点名的层，别的层一位不动
+├── TritFormal.WSPDiffExactRow  行级编辑的真实幅度语义：换位 / 取反不清空，`[]` 只能由 `setBias` 造出来
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
