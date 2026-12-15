@@ -61,5 +61,50 @@
   "pkg": "scripts/doc_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 文档照常计数",
+  "file": "scripts/doc_gate.py",
+  "old": "        if role_of(rel, roles)[0] == \"record\":",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 不写理由也收",
+  "file": "scripts/doc_gate.py",
+  "old": "        if role == \"record\" and len(reason) < 4:",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 默认角色当成 record",
+  "file": "scripts/doc_gate.py",
+  "old": "    return \"rule\", \"\"",
+  "new": "    return \"record\", \"\"",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 死条目不算（pattern 没命中也不管）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if not hits:",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 被 AGENTS.md 当规矩引用也照样算 record",
+  "file": "scripts/doc_gate.py",
+  "old": "            if cited_as_rule(root, rel):",
+  "new": "            if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

@@ -43,6 +43,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEDGER = pathlib.Path(__file__).resolve().parent / "doc_rules_baseline.json"
+ROLES = pathlib.Path("scripts") / "doc_roles.txt"
 
 RULE = re.compile(r"禁止|严禁|不得|不许|不要|必须|一律|只许|绝不能")
 GATE = re.compile(r"(scripts/[A-Za-z0-9_./-]+\.(?:py|sh))|(lean/[A-Za-z0-9_./-]+)")
@@ -137,14 +138,111 @@ def docs(root: pathlib.Path) -> list[pathlib.Path]:
     return sorted(out)
 
 
-def measure(root: pathlib.Path) -> dict[str, list[tuple[int, str]]]:
-    """逐份文档数出未落到门禁的规矩句（只留非零的）。"""
+def glob_regex(pattern: str) -> re.Pattern[str]:
+    """git 风格 glob → 正则：`**/` 可跨目录（含零段），`*` 不跨 `/`，`?` 单字符。"""
+    out: list[str] = []
+    i = 0
+    while i < len(pattern):
+        char = pattern[i]
+        if char == "*" and pattern[i:i + 2] == "**":
+            if pattern[i:i + 3] == "**/":
+                out.append("(?:.*/)?")
+                i += 3
+            else:
+                out.append(".*")
+                i += 2
+        elif char == "*":
+            out.append("[^/]*")
+            i += 1
+        elif char == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(char))
+            i += 1
+    return re.compile("^" + "".join(out) + "$")
+
+
+def load_roles(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """读文档角色声明；返回 `([(glob, 角色, 理由)], 坏行)`。文件缺失 ⇒ 空表 + 判红。"""
+    path = root / ROLES
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return [], [f"{ROLES.name} 读不到 ⇒ 哪些文档是「记录」没人声明"
+                    "（删掉声明不等于都成了硬规矩，只是没人知道哪些不是）"]
+    roles: list[tuple[str, str, str]] = []
+    problems: list[str] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        row = line.strip()
+        if not row or row.startswith("#"):
+            continue
+        parts = row.split(None, 2)
+        if len(parts) < 2 or parts[1] not in ("rule", "record"):
+            problems.append(f"role-bad-line={lineno}: {row}（要 `路径glob rule|record 理由`）")
+            continue
+        pattern, role = parts[0], parts[1]
+        reason = parts[2].strip() if len(parts) > 2 else ""
+        if role == "record" and len(reason) < 4:
+            problems.append(f"role-no-reason={pattern}（说 record 就得写清为什么它不是硬约束）")
+            continue
+        roles.append((pattern, role, reason))
+    return roles, problems
+
+
+def role_of(rel: str, roles: list[tuple[str, str, str]]) -> tuple[str, str]:
+    """`(角色, 命中的 glob)`；没命中 ⇒ `("rule", "")`（新文档默认是硬规矩）。"""
+    for pattern, role, _ in roles:
+        if glob_regex(pattern).match(rel):
+            return role, pattern
+    return "rule", ""
+
+
+def cited_as_rule(root: pathlib.Path, rel: str) -> bool:
+    """AGENTS.md 里是否把这个文件当规矩来源引用（「按 / 见 / 遵守 … 路径」）。"""
+    agents = root / "AGENTS.md"
+    try:
+        text = agents.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    pattern = re.compile(r"(?:^|[\s(（:：、，])(?:按|见|遵守|参照|依据|遵循|依照)"
+                         r"[^。\n]{0,24}" + re.escape(rel), re.M)
+    return bool(pattern.search(text))
+
+
+def role_audit(root: pathlib.Path, roles: list[tuple[str, str, str]]) -> list[str]:
+    """审角色声明：死条目、被 AGENTS.md 当规矩引用的却标成 record，两种都判红。"""
+    rels = [path.relative_to(root).as_posix() for path in docs(root)]
+    problems: list[str] = []
+    for pattern, role, _ in roles:
+        if role != "record":
+            continue
+        hits = [rel for rel in rels if glob_regex(pattern).match(rel)]
+        if not hits:
+            problems.append(f"role-dead={pattern}（没有 tracked 文档命中它）")
+            continue
+        for rel in hits:
+            if cited_as_rule(root, rel):
+                problems.append(f"role-cited-as-rule={rel}（AGENTS.md 按它执行 ⇒ 不能算记录）")
+    return problems
+
+
+def measure(root: pathlib.Path, roles: list[tuple[str, str, str]] | None = None
+            ) -> tuple[dict[str, list[tuple[int, str]]], int]:
+    """逐份文档数出未落到门禁的规矩句；record 文档不计数，返回 `(表, 跳过的条数)`。"""
+    if roles is None:
+        roles, _ = load_roles(root)
     out: dict[str, list[tuple[int, str]]] = {}
+    skipped = 0
     for path in docs(root):
+        rel = path.relative_to(root).as_posix()
         rows = scan_file(path, root)
+        if role_of(rel, roles)[0] == "record":
+            skipped += len(rows)
+            continue
         if rows:
-            out[path.relative_to(root).as_posix()] = rows
-    return out
+            out[rel] = rows
+    return out, skipped
 
 
 def load_ledger(path: pathlib.Path) -> tuple[dict[str, int], list[str]]:
@@ -168,8 +266,16 @@ def load_ledger(path: pathlib.Path) -> tuple[dict[str, int], list[str]]:
 
 
 def audit(root: pathlib.Path, ledger_path: pathlib.Path, list_all: bool = False) -> int:
-    found = measure(root)
-    ledger, problems = load_ledger(ledger_path)
+    roles, role_problems = load_roles(root)
+    found, skipped = measure(root, roles)
+    ledger, ledger_problems = load_ledger(ledger_path)
+    problems = role_problems + ledger_problems
+    if problems:
+        print(f"文档规矩台账判红（{len(problems)} 处）：")
+        for line in problems:
+            print("  " + line)
+        return 1
+    problems += role_audit(root, roles)
     if problems:
         print(f"文档规矩台账判红（{len(problems)} 处）：")
         for line in problems:
@@ -197,12 +303,18 @@ def audit(root: pathlib.Path, ledger_path: pathlib.Path, list_all: bool = False)
               "确要保留措辞，就先把它变成一条能判的规则。")
         return 1
     total = sum(len(rows) for rows in found.values())
-    print(f"OK 文档规矩 {len(ledger)} 份在管、未落到门禁 {total} 条（只许减少）")
+    print(f"OK 文档规矩 {len(ledger)} 份在管、未落到门禁 {total} 条（只许减少）；"
+          f"另有 {skipped} 条在 record 文档里（不算义务）")
     return 0
 
 
 def update(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
-    found = measure(root)
+    roles, role_problems = load_roles(root)
+    if role_problems:
+        for line in role_problems:
+            print(f"REFUSED {line}")
+        return 1
+    found, _ = measure(root, roles)
     payload = {rel: len(rows) for rel, rows in sorted(found.items())}
     old, problems = load_ledger(ledger_path)
     if problems:
@@ -222,11 +334,16 @@ def update(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
 
 def reseed(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
     """按当前口径重播（换判定单位 / 首次播种）。整本台账都会被改写，藏不住。"""
-    found = measure(root)
+    roles, role_problems = load_roles(root)
+    if role_problems:
+        for line in role_problems:
+            print(f"REFUSED {line}")
+        return 1
+    found, skipped = measure(root, roles)
     payload = {rel: len(rows) for rel, rows in sorted(found.items())}
     write_ledger(ledger_path, payload)
     print(f"台账已按「{UNIT}」重播：{len(payload)} 份，合计 {sum(payload.values())} 条"
-          f" → {ledger_path.name}（之后只许减少）")
+          f"（另有 {skipped} 条在 record 文档里）→ {ledger_path.name}（之后只许减少）")
     return 0
 
 
@@ -270,8 +387,9 @@ def self_test() -> int:
     def repo(doc: str, *, gate: bool = True) -> pathlib.Path:
         root = pathlib.Path(tempfile.mkdtemp(prefix="docgate-"))
         (root / "docs").mkdir()
+        (root / "scripts").mkdir()
+        (root / "scripts" / "doc_roles.txt").write_text("# 没有 record 文档\n", encoding="utf-8")
         if gate:
-            (root / "scripts").mkdir()
             (root / "scripts" / "real_gate.py").write_text("", encoding="utf-8")
         (root / "docs" / "a.md").write_text(doc, encoding="utf-8")
         return root
@@ -338,6 +456,32 @@ def self_test() -> int:
     check("改写成指门禁 ⇒ 绿", quiet_audit(root, ledger), 0)
     check("--update 允许变小", quiet_update(root, ledger), 0)
     check("变小后台账空了", json.loads(ledger.read_text(encoding="utf-8"))["docs"], {})
+
+    # 文档角色：record 不计义务，但必须写理由、不能是死条目、不能被 AGENTS.md 当规矩
+    rroot = repo("禁止直接推 main\n")
+    (rroot / "AGENTS.md").write_text("# 规矩\n", encoding="utf-8")
+    roles = rroot / "scripts" / "doc_roles.txt"
+    rledger = rroot / "scripts" / "ledger.json"
+    quiet_reseed(rroot, rledger)
+    check("默认角色是 rule：规矩句进台账",
+          json.loads(rledger.read_text(encoding="utf-8"))["docs"], {"docs/a.md": 1})
+    roles.write_text("docs/a.md record 教训日志，写的是当时踩过什么\n", encoding="utf-8")
+    quiet_reseed(rroot, rledger)
+    check("record 文档不进义务台账",
+          json.loads(rledger.read_text(encoding="utf-8"))["docs"], {})
+    check("record 文档不计数 ⇒ 绿", quiet_audit(rroot, rledger), 0)
+    roles.write_text("docs/a.md record\n", encoding="utf-8")
+    check("record 没写理由 ⇒ 红", quiet_audit(rroot, rledger), 1)
+    roles.write_text("docs/a.md maybe 理由在这里\n", encoding="utf-8")
+    check("角色词写错 ⇒ 红", quiet_audit(rroot, rledger), 1)
+    roles.write_text("docs/a.md record 教训日志\ndocs/none.md record 死条目没人写\n",
+                     encoding="utf-8")
+    check("record 没命中任何文档 ⇒ 红", quiet_audit(rroot, rledger), 1)
+    roles.write_text("docs/a.md record 教训日志\n", encoding="utf-8")
+    (rroot / "AGENTS.md").write_text("按 docs/a.md 的黑板口径执行\n", encoding="utf-8")
+    check("被 AGENTS.md 当规矩引用 ⇒ 不能算 record", quiet_audit(rroot, rledger), 1)
+    (rroot / "AGENTS.md").write_text("背景见 docs/a.md（历史事故记录）\n", encoding="utf-8")
+    check("只是「背景见」引用 ⇒ 仍可算 record", quiet_audit(rroot, rledger), 0)
 
     if failures:
         for line in failures:
