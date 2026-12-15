@@ -6,7 +6,7 @@
   2. **pattern 必须命中 tracked 文档** —— 死条目（`role-dead`）判红，防止规则老化后悄悄失效；
   3. **被 `AGENTS.md` 以「按 / 见 / 遵守 / 参照 / 依据 / 遵循 / 依照 + 路径」引用的一律判红**（`role-cited-as-rule`）—— 一旦有文档被当成执行依据，它就不是记录。「背景见 …」这类叙述不算引用，正则要求动词前是行首、空白或中文标点。
 - 默认 `rule` 是刻意的：新文档不声明就照旧算义务，想进 `record` 得改 `doc_roles.txt`，这个改动会明明白白出现在 PR diff 里，藏不住。
-- 真数：`--reseed` 后 **72 份 / 475 条义务**，另有 **416 条**在 `record` 文档里（台账记 `"unit": "区块"`，跳过数单独回报，不进 `docs` 表）。台账只许减少的口径不变。
+- 真数：`--reseed` 后 **72 份 / 476 条义务**，另有 **416 条**在 `record` 文档里（台账记 `"unit": "区块"`，跳过数单独回报，不进 `docs` 表）。台账只许减少的口径不变。
 - 反证：`--self-test` 18 → **26** 条（record 不计数、record 不写理由红、`role-dead` 红、被 `AGENTS.md` 当规矩引用红、「背景见」不算引用、默认角色是 rule、`role_of` 无匹配回 rule、`glob` 前缀匹配与 `**` 递归）。
 - 变异：7 → **12** 条，12/12 断言层 caught（record 照常计数 / 不写理由也收 / 默认角色改成 record / 死条目不管 / 被引用也照算）。
 - 踩坑：`ROLES` 最初写成 `pathlib.Path(__file__).resolve().parent / "doc_roles.txt"`（绝对路径），`root / ROLES` 会忽略夹具根，全部自测立刻红 —— 改成相对 `pathlib.Path("scripts") / "doc_roles.txt"`。
