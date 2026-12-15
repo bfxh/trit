@@ -9543,6 +9543,10 @@
       "lines": 61
     },
     {
+      "file": "crates/trit-wspace/tests/diff_exact_feasible.rs",
+      "lines": 108
+    },
+    {
       "file": "crates/trit-wspace/tests/diff_exact_soundness.rs",
       "lines": 162
     },
