@@ -1,6 +1,6 @@
 # Creusot 评估：本轮不接必跑
 
-> 定位：M4.4 的评估报告，回答「Creusot 要不要进 `scripts/verify.py` / CI」。
+> 定位：M4.4 的评估报告，回答「Creusot 是否进 `scripts/verify.py` / CI」。
 > 结论：**不接（本轮）**。不新增引擎、不加 CI job、不引入 `creusot-std` 依赖。
 > 边界：只评估接入成本与收益，不评估 Creusot 本身的证明能力；本机实测停在安装阶段，
 > 没有跑到第一条证明，下面把「没跑成」也作为证据写清楚。
