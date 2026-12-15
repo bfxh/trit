@@ -1,5 +1,5 @@
 {
-  "crate/pwaudit": 59,
+  "crate/pwaudit": 63,
   "crate/sansheng": 0,
   "crate/trit-attn": 28,
   "crate/trit-bdd": 28,
@@ -55,7 +55,7 @@
   "crate/trit-train": 40,
   "crate/trit-unsafe": 19,
   "crate/trit-wasm": 5,
-  "crate/trit-wspace": 687,
+  "crate/trit-wspace": 695,
   "script/agent_claims.py": 1,
   "script/agent_quality_gate.py": 0,
   "script/ai_vendor_scan.py": 1,
@@ -130,11 +130,11 @@
   "script/pwaudit_corpus.py": 0,
   "script/pwaudit_coverage.py": 0,
   "script/pwaudit_dict.py": 0,
-  "script/pwaudit_order_eval.py": 0,
+  "script/pwaudit_order_eval.py": 1,
   "script/pwaudit_paircost.py": 0,
   "script/pwaudit_pi_tables.py": 1,
   "script/pwaudit_public_eval.py": 0,
-  "script/pwaudit_replay.py": 0,
+  "script/pwaudit_replay.py": 1,
   "script/pwaudit_seeds.py": 0,
   "script/pwaudit_train.py": 0,
   "script/quilt_class_sweep.py": 0,
@@ -199,6 +199,6 @@
   "script/wsp_retrieval_eval.py": 0,
   "script/wsp_trace_align.py": 0,
   "script/wt_target.py": 1,
-  "script/yara_diff.py": 0,
-  "script/yara_scale.py": 0
+  "script/yara_diff.py": 1,
+  "script/yara_scale.py": 1
 }

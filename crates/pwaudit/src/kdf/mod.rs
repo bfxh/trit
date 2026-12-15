@@ -9,12 +9,15 @@ mod blowfish;
 mod blowfish_tables;
 mod calib;
 mod crypt7;
+mod parse;
+mod pbkdf2;
 mod scrypt;
 
 use pwaudit::target::Algo;
 
 pub use argon2::Variant;
 pub use calib::Calib;
+pub use pbkdf2::Prf;
 
 /// 一个目标对应的完整方案：快哈希只有算法，慢哈希还带盐与参数。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,57 +47,22 @@ pub enum Scheme {
         salt: Vec<u8>,
         tag: Vec<u8>,
     },
+    Pbkdf2 {
+        prf: Prf,
+        rounds: u32,
+        salt: Vec<u8>,
+        tag: Vec<u8>,
+    },
 }
 
 impl Scheme {
-    /// 从清单的 (algo, hash) 两列解析。错误串就是台账里的 `reason`。
-    pub fn parse(algo: &str, hash: &str) -> Result<Scheme, &'static str> {
-        let h = hash.trim();
-        if h.starts_with('$') {
-            let family = algo.trim().to_ascii_lowercase();
-            let s = parse_phc(h)?;
-            let want = match &s {
-                Scheme::Bcrypt { .. } => "bcrypt",
-                Scheme::Scrypt { .. } => "scrypt",
-                Scheme::Argon2 { variant, .. } => variant.name(),
-                Scheme::Fast { .. } => "fast",
-            };
-            let mismatch = !family.is_empty()
-                && family != want
-                && !(family == "argon2" && want.starts_with("argon2"));
-            if mismatch {
-                return Err("algo_hash_mismatch");
-            }
-            return Ok(s);
-        }
-        match Algo::parse(algo) {
-            Some(a) => {
-                let lowered = h.to_ascii_lowercase();
-                if lowered.len() != a.hex_len() || !lowered.chars().all(|c| c.is_ascii_hexdigit()) {
-                    return Err("bad_input");
-                }
-                Ok(Scheme::Fast {
-                    algo: a,
-                    hex: lowered,
-                })
-            }
-            None => {
-                if is_slow_name(algo) {
-                    // 只说 "bcrypt" 却没给 PHC 串：缺盐缺代价，无法复算。
-                    Err("unsupported_kdf")
-                } else {
-                    Err("unknown_algo")
-                }
-            }
-        }
-    }
-
     pub fn name(&self) -> &'static str {
         match self {
             Scheme::Fast { algo, .. } => algo.name(),
             Scheme::Bcrypt { .. } => "bcrypt",
             Scheme::Scrypt { .. } => "scrypt",
             Scheme::Argon2 { variant, .. } => variant.name(),
+            Scheme::Pbkdf2 { prf, .. } => prf.name(),
         }
     }
 
@@ -137,6 +105,12 @@ impl Scheme {
                 };
                 argon2::hash(cand.as_bytes(), salt, &prm, tag.len(), *version) == *tag
             }
+            Scheme::Pbkdf2 {
+                prf,
+                rounds,
+                salt,
+                tag,
+            } => pbkdf2::derive(cand, salt, *prf, *rounds, tag.len()) == *tag,
         }
     }
 
@@ -148,6 +122,10 @@ impl Scheme {
             Scheme::Bcrypt { cost, .. } => 1u64 << (*cost).min(63),
             Scheme::Scrypt { log_n, r, p, .. } => (1u64 << (*log_n).min(63)).saturating_mul(*r as u64).saturating_mul(*p as u64),
             Scheme::Argon2 { m_kib, t, .. } => (*m_kib as u64).saturating_mul(*t as u64).max(1),
+            Scheme::Pbkdf2 { prf, rounds, tag, .. } => {
+                let blocks = tag.len().div_ceil(prf.hash_len()).max(1) as u64;
+                (*rounds as u64).saturating_mul(blocks)
+            }
         }
     }
 
@@ -163,6 +141,7 @@ impl Scheme {
                     .saturating_mul(n.saturating_add(*p as u64))
             }
             Scheme::Argon2 { m_kib, p, .. } => (u64::from(*m_kib) << 10) + 1024 * u64::from(*p),
+            Scheme::Pbkdf2 { .. } => 0,
         }
     }
 
@@ -192,6 +171,9 @@ impl Scheme {
                     variant.name()
                 )
             }
+            Scheme::Pbkdf2 { prf, rounds, .. } => {
+                format!("{{\"family\":\"{}\",\"rounds\":{rounds}}}", prf.name())
+            }
         }
     }
 
@@ -204,72 +186,6 @@ impl Scheme {
 fn is_slow_name(s: &str) -> bool {
     let l = s.to_ascii_lowercase();
     l.contains("bcrypt") || l.contains("scrypt") || l.contains("argon") || l.contains("pbkdf")
-}
-
-/// 解析模块化 crypt 串；只认本仓实测过的族（bcrypt / scrypt PHC / `$7$` / argon2）。
-fn parse_phc(s: &str) -> Result<Scheme, &'static str> {
-    if s.starts_with("$2a$") || s.starts_with("$2b$") || s.starts_with("$2y$") {
-        let (cost, salt, tag) = bcrypt::parse(s).ok_or("bad_input")?;
-        return Ok(Scheme::Bcrypt { cost, salt, tag });
-    }
-    if let Some(rest) = s.strip_prefix("$scrypt$") {
-        return parse_scrypt(rest);
-    }
-    if let Some(rest) = s.strip_prefix("$7$") {
-        return crypt7::parse(rest);
-    }
-    for (prefix, variant) in [
-        ("$argon2id$", Variant::Id),
-        ("$argon2i$", Variant::I),
-        ("$argon2d$", Variant::D),
-    ] {
-        if let Some(rest) = s.strip_prefix(prefix) {
-            return argon2_phc::parse(rest, variant);
-        }
-    }
-    Err("unsupported_kdf")
-}
-
-fn parse_scrypt(rest: &str) -> Result<Scheme, &'static str> {
-    let parts: Vec<&str> = rest.split('$').collect();
-    if parts.len() != 3 {
-        return Err("bad_input");
-    }
-    let (mut log_n, mut r, mut p) = (None, None, None);
-    for kv in parts[0].split(',') {
-        let (k, v) = kv.split_once('=').ok_or("bad_input")?;
-        let n: u32 = v.parse().map_err(|_| "bad_input")?;
-        match k {
-            "ln" => log_n = Some(n as u8),
-            "N" | "n" => {
-                if !n.is_power_of_two() {
-                    return Err("bad_input");
-                }
-                log_n = Some(n.trailing_zeros() as u8);
-            }
-            "r" => r = Some(n),
-            "p" => p = Some(n),
-            _ => return Err("unsupported_param"),
-        }
-    }
-    let log_n = log_n.ok_or("bad_input")?;
-    let r = r.unwrap_or(8);
-    let p = p.unwrap_or(1);
-    if !(1..=30).contains(&log_n) || r == 0 || p == 0 || r > 64 || p > 64 {
-        return Err("bad_input");
-    }
-    let salt = base64::phc_decode(parts[1]).ok_or("bad_input")?;
-    let tag = base64::phc_decode(parts[2]).ok_or("bad_input")?;
-    if salt.is_empty() || tag.is_empty() || tag.len() > 1024 {
-        return Err("bad_input");
-    }
-    Ok(Scheme::Scrypt {
-        log_n,
-        r,
-        p,
-        salt,
-        tag,
-    })
 }
 
 #[cfg(test)]
