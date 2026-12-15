@@ -53,7 +53,7 @@ python -X utf8 scripts/pwaudit_compare.py out/audit.dict.jsonl out/audit.1k.json
 
 **J6 护栏**：清单里放一条 `https://example.com/a` → 退出码 3；`--expect-sha256 deadbeef` 与清单实算不符 → 退出码 3；指纹相符 → 退出码 0；缺 `--i-own-this` → 退出码 2；掩码非法（`abc?`）或空间超 `--mask-max-space`（`?l`×8 = 208,827,064,576 > 10⁹）→ 退出码 2，不悄悄截断。
 
-**J7 排序不增删候选**：同规则集下 `word` / `class` / `rank` / `score` 的候选多重集合完全相同（单测集合比对 + 三组规格 + score 单测），台账命中结果（`id / verdict / found_sha256 / length`）逐条一致，只有 `tries` 与 `elapsed_ms` 变。判红条件：任一候选缺失或多出、或恢复结果不同。`via` 允许在候选同时属于两个规则族时改归因（见第 8 节 168 / 74 条），必须可数、可解释。
+**J7 排序不增删候选**：同规则集下 `word` / `class` / `rank` / `score` 的候选多重集合完全相同（单测集合比对 + 三组规格 + score 单测，`scripts/pwaudit_order_eval.py` 复算 `tries`），台账命中结果（`id / verdict / found_sha256 / length`）逐条一致，只有 `tries` 与 `elapsed_ms` 变。判红条件：任一候选缺失或多出、或恢复结果不同。`via` 允许在候选同时属于两个规则族时改归因（见第 8 节 168 / 74 条），必须可数、可解释。
 
 ## 4. 负结果对照
 
