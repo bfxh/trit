@@ -33,17 +33,17 @@ python tools/task_evidence.py --all --root .
 
 - `task_id / level / task_card_sha256` 与任务卡一致。
 - 每条记录命令 `exit=0`；测试数 ≥ 1；docs / module / frontier 三个门禁为 0。
-- S+ 必须有 `oracle.independent=true`、`reproduction.status`、至少一条负结果。
-- S+ 必须有 `routing` 回执，且 role / task_id / task-card sha / prompt sha 与任务卡一致。
-- Lean 证据必须有 `build_exit=0`、`sorry=false`、显式 `axioms` 列表。
-- benchmark 若有：≥5 个原始样本，退化 ≤10%。
-- artifact 路径必须存在，sha256 必须匹配。
+- S+ 必须有 `oracle.independent=true`、`reproduction.status`、至少一条负结果。（门禁：`tools/task_evidence.py`）
+- S+ 必须有 `routing` 回执，且 role / task_id / task-card sha / prompt sha 与任务卡一致。（门禁：`tools/task_evidence.py`）
+- Lean 证据必须有 `build_exit=0`、`sorry=false`、显式 `axioms` 列表。（门禁：`tools/task_evidence.py`）
+- benchmark 若有：≥5 个原始样本，退化 ≤10%。（门禁：`tools/task_evidence.py`）
+- artifact 路径必须存在，sha256 必须匹配。（门禁：`tools/task_evidence.py`）
 
 Schema：[`TASK-EVIDENCE.schema.json`](specs/TASK-EVIDENCE.schema.json)。
 
 ## 3. model_router 回执绑定
 
-S+ 任务不能用「我跑过最强模型」当证据，必须把回执和任务卡绑死：
+S+ 任务不能用「我跑过最强模型」当证据，必须把回执和任务卡绑死（门禁：`tools/task_evidence.py`）：
 
 ```bash
 python tools/model_router.py call \
@@ -53,9 +53,9 @@ python tools/model_router.py call \
 
 - `--task-card` 把任务卡原文作为 prompt，按卡里的 `role` 路由；`--prompt` / `--prompt-file`
   与它互斥，显式 `--role` 与卡不一致直接拒绝。
-- 回执写入 `task_id`、`task_card_sha256`；`prompt_sha256` 必须等于同一张卡的哈希。
+- 回执写入 `task_id`、`task_card_sha256`；`prompt_sha256` 必须等于同一张卡的哈希。（门禁：`tools/task_evidence.py`）
 - S+ 证据包的 `routing` 段必须存在，且 `role / task_id / task_card_sha256 / prompt_sha256`
-  与任务卡一致；`ok=true`、`exit=0`、`model/provider/output_sha256` 齐全。
+  与任务卡一致；`ok=true`、`exit=0`、`model/provider/output_sha256` 齐全。（门禁：`tools/task_evidence.py`）
 - 这里仍然只校验**回执声明**，不重新调用模型；模型输出的质量仍靠 oracle、反例与评审。
 
 ## 4. agent_verify 链内挂钩
@@ -68,7 +68,7 @@ python tools/model_router.py call \
 - 没有点名任务时，链跑 `tools/task_evidence.py --all --root .`；任一证据包
   schema / 哈希 / 路由回执不一致，整条链拒绝。
 - 点名任务时，`--task-card` 与 `--task-evidence` 必须成对给出，且都位于
-  `docs/AGENT-TASKS` 或 `docs/specs`；`task_evidence.py` 用这对路径做精确校验。
+  `docs/AGENT-TASKS` 或 `docs/specs`；`task_evidence.py` 用这对路径做精确校验（门禁：`tools/task_evidence.py`）。
 - `.agent/task.json` 可把当前任务固定到链上；文件存在时链自动读取，不需要每次
   重复传参，也不能只写一半（它是本机状态，已加入 `.gitignore`）：
 
