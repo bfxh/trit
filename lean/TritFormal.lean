@@ -163,6 +163,7 @@ import TritFormal.IrCse
 import TritFormal.SyncMerge
 import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
+import TritFormal.TritMDD
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
