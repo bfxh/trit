@@ -120,6 +120,7 @@ import TritFormal.WSPCanonicalBoundedSearch
 import TritFormal.WSPCanonicalBoundedStats
 import TritFormal.WSPCanonicalCostBoundedStats
 import TritFormal.WSPCanonicalTrace
+import TritFormal.WSPCanonicalSearchLoop
 import TritFormal.WSPCanonicalTraceData
 import TritFormal.WSPCanonicalRuleTrace
 import TritFormal.WSPCanonicalWriteback
@@ -316,10 +317,11 @@ TritFormal
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
 ├── TritFormal.WSPGaugeRuleSafe  候选规则序列的 Safe 前提（Shape → RulesSafeL → 整网前向不变）
-├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 行列边界对齐的加强版 Safe
+├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 局部形状/行列边界 + 残差掩码 `SafeCheckedPlain`
 ├── TritFormal.WSPGaugeScaleCheck  `setScale` 的位模式门：`ScaleGate` → `SafeChecked`，`checkScale` 掩码三条件
 ├── TritFormal.WSPGaugeRuleCandidateCheck  候选规则序列逐条通过 `SafeChecked`（换位下标上界减一）
 ├── TritFormal.WSPCanonicalWritebackChecked  `AdjacentCols` 穿过 zipper 的 step/run：选中规则表逐条 `SafeChecked`
+├── TritFormal.WSPCanonicalSearchLoop  `search` 循环体语句级顺序：`seen.insert` / `branch` / 递归 / `path.truncate` 与成功路径恢复
 ├── TritFormal.WSPCanonicalComposeRules  Rust `compose_rules` 的通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套与叶子数
 ├── TritFormal.WSPF32Bits  `SetScale` / `bias_f32` 的 f32 判定按位模式建模：`isFiniteb`、`checkScale`、`allFinite`
 ├── TritFormal.WSPNegateBias  `NegateRow` 与 `bias_f32` 的同号约束：取反保 `Coherent`、只翻三值即破约束

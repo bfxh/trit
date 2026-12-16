@@ -5111,7 +5111,7 @@
       "lines": 369
     },
     {
-      "file": "crates/trit-ops/src/bin/bench_affinity.rs",
+"file": "crates/trit-ops/src/bin/bench_affinity.rs",
       "lines": 275
     },
     {
@@ -9953,6 +9953,10 @@
     {
       "file": "crates/trit-wspace/tests/gauge_check_bounds.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/tests/gauge_check_construction.rs",
+      "lines": 10
     },
     {
       "file": "crates/trit-wspace/tests/gauge_rule.rs",
