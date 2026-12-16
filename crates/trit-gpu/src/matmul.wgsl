@@ -133,25 +133,46 @@ fn main_tiled2(
     var s11 = 0;
     let word_tiles = (params.words + TILED_WORDS - 1u) / TILED_WORDS;
     for (var chunk = 0u; chunk < word_tiles; chunk = chunk + 1u) {
-        // 64 线程各装 2 槽：槽 = r*8+w（A 按行、B 按列）。
+        // `select` 会先求值两个分支，尾行/尾块仍会越界读全局缓冲；这里与 main_tiled
+        // 对齐，改成显式 guard 分支（对应 Lean 模型 `TritFormal.WGSL.loadWord`）。
         let s1 = idx;
         let s2 = idx + 64u;
         let ar1 = s1 / 8u;
         let aw1 = chunk * TILED_WORDS + s1 % 8u;
         let ar2 = s2 / 8u;
         let aw2 = chunk * TILED_WORDS + s2 % 8u;
-        tile_ap[(s1 / 8u) * 9u + s1 % 8u] = select(0u, a_pos[(row_base + ar1) * params.words + aw1], row_base + ar1 < params.m && aw1 < params.words);
-        tile_an[(s1 / 8u) * 9u + s1 % 8u] = select(0u, a_neg[(row_base + ar1) * params.words + aw1], row_base + ar1 < params.m && aw1 < params.words);
-        tile_ap[(s2 / 8u) * 9u + s2 % 8u] = select(0u, a_pos[(row_base + ar2) * params.words + aw2], row_base + ar2 < params.m && aw2 < params.words);
-        tile_an[(s2 / 8u) * 9u + s2 % 8u] = select(0u, a_neg[(row_base + ar2) * params.words + aw2], row_base + ar2 < params.m && aw2 < params.words);
+        if (row_base + ar1 < params.m && aw1 < params.words) {
+            tile_ap[(s1 / 8u) * 9u + s1 % 8u] = a_pos[(row_base + ar1) * params.words + aw1];
+            tile_an[(s1 / 8u) * 9u + s1 % 8u] = a_neg[(row_base + ar1) * params.words + aw1];
+        } else {
+            tile_ap[(s1 / 8u) * 9u + s1 % 8u] = 0u;
+            tile_an[(s1 / 8u) * 9u + s1 % 8u] = 0u;
+        }
+        if (row_base + ar2 < params.m && aw2 < params.words) {
+            tile_ap[(s2 / 8u) * 9u + s2 % 8u] = a_pos[(row_base + ar2) * params.words + aw2];
+            tile_an[(s2 / 8u) * 9u + s2 % 8u] = a_neg[(row_base + ar2) * params.words + aw2];
+        } else {
+            tile_ap[(s2 / 8u) * 9u + s2 % 8u] = 0u;
+            tile_an[(s2 / 8u) * 9u + s2 % 8u] = 0u;
+        }
         let bc1 = col_base + (s1 / 8u);
         let bw1 = chunk * TILED_WORDS + s1 % 8u;
         let bc2 = col_base + (s2 / 8u);
         let bw2 = chunk * TILED_WORDS + s2 % 8u;
-        tile_bp[(s1 / 8u) * 9u + s1 % 8u] = select(0u, b_pos[(bc1) * params.words + bw1], bc1 < params.n && bw1 < params.words);
-        tile_bn[(s1 / 8u) * 9u + s1 % 8u] = select(0u, b_neg[(bc1) * params.words + bw1], bc1 < params.n && bw1 < params.words);
-        tile_bp[(s2 / 8u) * 9u + s2 % 8u] = select(0u, b_pos[(bc2) * params.words + bw2], bc2 < params.n && bw2 < params.words);
-        tile_bn[(s2 / 8u) * 9u + s2 % 8u] = select(0u, b_neg[(bc2) * params.words + bw2], bc2 < params.n && bw2 < params.words);
+        if (bc1 < params.n && bw1 < params.words) {
+            tile_bp[(s1 / 8u) * 9u + s1 % 8u] = b_pos[(bc1) * params.words + bw1];
+            tile_bn[(s1 / 8u) * 9u + s1 % 8u] = b_neg[(bc1) * params.words + bw1];
+        } else {
+            tile_bp[(s1 / 8u) * 9u + s1 % 8u] = 0u;
+            tile_bn[(s1 / 8u) * 9u + s1 % 8u] = 0u;
+        }
+        if (bc2 < params.n && bw2 < params.words) {
+            tile_bp[(s2 / 8u) * 9u + s2 % 8u] = b_pos[(bc2) * params.words + bw2];
+            tile_bn[(s2 / 8u) * 9u + s2 % 8u] = b_neg[(bc2) * params.words + bw2];
+        } else {
+            tile_bp[(s2 / 8u) * 9u + s2 % 8u] = 0u;
+            tile_bn[(s2 / 8u) * 9u + s2 % 8u] = 0u;
+        }
         workgroupBarrier();
         for (var w = 0u; w < TILED_WORDS; w = w + 1u) {
             let a0p = tile_ap[r0 * 9u + w];
@@ -217,16 +238,27 @@ fn main_tiled4(
     let word_tiles = (params.words + T4_WORDS - 1u) / T4_WORDS;
     for (var chunk = 0u; chunk < word_tiles; chunk = chunk + 1u) {
         // 64 线程 × 4 槽 = 256 = 32 行/列 × 8 word。
+        // `select` 会先求值两个分支，尾行/尾块仍会越界读全局缓冲；改成显式 guard
+        // 分支（对应 Lean 模型 `TritFormal.WGSL.loadWord`）。
         for (var t = 0u; t < 4u; t = t + 1u) {
             let slot = idx + t * 64u;
             let line = slot / T4_WORDS;
             let word = chunk * T4_WORDS + slot % T4_WORDS;
-            let ok_a = row_base + line < params.m && word < params.words;
-            let ok_b = col_base + line < params.n && word < params.words;
-            t4_ap[(slot / 8u) * 9u + slot % 8u] = select(0u, a_pos[(row_base + line) * params.words + word], ok_a);
-            t4_an[(slot / 8u) * 9u + slot % 8u] = select(0u, a_neg[(row_base + line) * params.words + word], ok_a);
-            t4_bp[(slot / 8u) * 9u + slot % 8u] = select(0u, b_pos[(col_base + line) * params.words + word], ok_b);
-            t4_bn[(slot / 8u) * 9u + slot % 8u] = select(0u, b_neg[(col_base + line) * params.words + word], ok_b);
+            let shared_slot = (slot / 8u) * 9u + slot % 8u;
+            if (row_base + line < params.m && word < params.words) {
+                t4_ap[shared_slot] = a_pos[(row_base + line) * params.words + word];
+                t4_an[shared_slot] = a_neg[(row_base + line) * params.words + word];
+            } else {
+                t4_ap[shared_slot] = 0u;
+                t4_an[shared_slot] = 0u;
+            }
+            if (col_base + line < params.n && word < params.words) {
+                t4_bp[shared_slot] = b_pos[(col_base + line) * params.words + word];
+                t4_bn[shared_slot] = b_neg[(col_base + line) * params.words + word];
+            } else {
+                t4_bp[shared_slot] = 0u;
+                t4_bn[shared_slot] = 0u;
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < T4_WORDS; w = w + 1u) {

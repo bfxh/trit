@@ -3681,6 +3681,32 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 改成显式 guard 分支。Naga/SPIR-V/驱动翻译与真实 GPU 执行仍是可信基座，不在本证明
 范围内；`WgslTiledSource` 只绑定源文本，不声称源码已被编译器正确翻译。
 
+### 6.11 trit-gpu WGSL 寄存器阻塞内核（2×2 / 4×4，`WgslTiled24`，2026-12-17）
+
+`WgslTiled24` 把余下两个分块入口纳入同一套源级口径：
+- `main_tiled2`：8×8 workgroup、16×16 tile、每线程 2×2 寄存器阻塞；共享数组
+  `array<u32, 144>`，64 线程各装 2 槽（`idx` 与 `idx + 64`）；
+- `main_tiled4`：8×8 workgroup、32×32 tile、每线程 4×4 寄存器阻塞；共享数组
+  `array<u32, 288>`，64 线程 × 4 槽（`idx + t*64`）。
+
+两者共享槽位都由 `tileSlot s = (s / 8) * 9 + s % 8` 映射；`WgslTiled24Source` 由
+`scripts/wgsl_lean_align.py` 冻结 `main_tiled2`（`@compute` 起）与 `main_tiled4`
+（`const T4` 起）片段，CI 与 `WgslTiledSource` 一起逐字比对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `tileSlot_injective` / `tileSlot_line_word` | `line*8 + w`（`w < 8`）到行距 9 槽位的映射单射且等于 `line*9 + w` |
+| `tileSlot_lt_144` / `tileSlot_lt_288` | 2×2 的 128 个装载槽位 < 144；4×4 的 256 个装载槽位 < 288 |
+| `tiled2_read_slot_lt` / `tiled4_read_slot_lt` | 两个内核累加阶段的共享读槽位都在数组界内 |
+| `tiled2_thread_correct` / `tiled4_thread_correct` ★ | 每个有效输出格 `(tiled2Row, tiled2Col)` / `(tiled4Row, tiled4Col)` 的累加值 = `specDot`（打包三值点积） |
+| `tiled24_safety` | `Tiled24Safety p rowBase colBase`：`FitBounds p` + `rowBase/colBase + 31 < 2^32`（u32 基址不回绕）+ 槽位界/单射 + 全局读/输出界 + barrier 次数一致 |
+
+边界与 6.10 相同：这是 WGSL 源级受限子集模型；`main_tiled2` / `main_tiled4` 的装载
+同样改成显式 guard 分支（避免 `select` eager 求值在尾行/尾块越界读），模型用
+`WgslTiled.loadWord` 的 guard 语义对应；Naga/SPIR-V/驱动翻译和真实 GPU 执行不在证明内。
+`main_tiled4` 的 4×4 累加器只按寄存器映射到 `threadSum`，未逐个模拟 16 个局部变量
+的更新顺序（与循环展开后等价，依赖 WGSL 局部变量 SSA 语义）。
+
 ## 7. 运行
 
 ```bash
@@ -3688,7 +3714,8 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
-python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled 与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4 与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py --self-test  # 抽取/比对器自测
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
 lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
@@ -3703,8 +3730,8 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
-`main_tiled` 则重跑 `python3 scripts/wgsl_lean_align.py --write` 并重新审模型，
-`WgslTiledSource.lean` 是生成物，不要手改。
+`main_tiled` / `main_tiled2` / `main_tiled4` 则重跑 `python3 scripts/wgsl_lean_align.py --write`
+并重新审模型，`WgslTiledSource.lean` 与 `WgslTiled24Source.lean` 是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
