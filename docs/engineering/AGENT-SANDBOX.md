@@ -147,7 +147,7 @@ python tools/sandbox_matrix.py --cases 100 --parallel 12 --scenario hostwrite --
 - `sandbox_matrix.py` 新增 `hostwrite` 场景：每个 case 在**独立宿主**上用绝对路径写文件，
   必须判 `host-mutated` 且文件出现；共享宿主会把“别人写变了”误判成本 case 逃逸，故每个 case
   单独复制宿主。40 例矩阵中 **5/5 检出**；`--scenario hostwrite --cases 100 --parallel 12`
-  为 **100/100**（本机 **3.22 s**，workdir 100 个互不相同）。
+  为 **100/100**（本机 **3.22 s**，workdir 100 个互不相同；门禁：`tools/sandbox_run.py`）。
 - 未覆盖：Windows 原生 AppContainer/WFP、Linux seccomp 细粒度规则、超大量文件
   （>5000）性能、沙盒产物自动回收策略；WSL+bwrap 后端已覆盖 namespace/文件/网络/子进程。
 

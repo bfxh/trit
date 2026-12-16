@@ -53,7 +53,7 @@ python tools/agent_verify.py -Root . -Changed pkg/core.py -Lang python `
   `crates/trit-orch/src/claim/core.rs::normalize_paths` 的规矩验：空值、绝对路径、带盘符、`..`、`*`、
   超过 256 条或 512 字节一律拒收），要么显式 `--whole-repo`。**空 `paths` 只可能来自 `--whole-repo`**，
   它表示整个仓，三个读点（`conflicts` / `claims_audit.covers` / `gate`）都按全覆盖判——
-  以前 `gate` 把它当“什么都没占”，同一条声明一边拦所有人一边谁也不拦。
+  以前 `gate` 把它当“什么都没占”，同一条声明一边拦所有人一边谁也不拦（门禁：`scripts/agent_claims.py`）。
 
 ## 3. 交接门：`--handoff`
 
