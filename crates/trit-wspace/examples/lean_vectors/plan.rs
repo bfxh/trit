@@ -1,7 +1,8 @@
 //! 生成 `WspVectors.lean` 的 `plan` 段：把 Rust `plan::verify_plan` 的真实判定
 //! 变成 Lean `WSPPlanVerify.verifyPlan` 的逐例对拍向量。
 //! 每个用例都真跑 `Net::new` / `Oracle::new` / `verify_plan`，期望值由 Rust 侧断言后再写入。
-
+#[path = "gauge.rs"]
+mod gauge;
 use trit_wspace::plan::{EditPlan, PlanStep, RowCheck, verify_plan};
 use trit_wspace::{Edit, Layer, Net, Oracle, Patch, Trit};
 
@@ -127,7 +128,6 @@ fn lean_step(step: &PlanStep) -> String {
         checks
     )
 }
-
 fn lean_edit(edit: &Edit) -> String {
     match edit {
         Edit::SetTrit {
@@ -210,7 +210,6 @@ fn render_case(
         if expected { "true" } else { "false" }
     )
 }
-
 fn set_trit(layer: usize, row: usize, col: usize, to: Trit) -> Edit {
     Edit::SetTrit {
         layer,
@@ -522,5 +521,6 @@ pub fn render() -> String {
          theorem plan_verify_agree : planCases.all PlanCase.agree = true := by decide\n\n\
          end PlanVerify\n",
     );
+    out.push_str(&gauge::render());
     out
 }
