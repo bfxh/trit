@@ -2,7 +2,7 @@
 
 > 这份是**判据**，不是愿望清单。每条后面标它靠什么落地：
 > `门` = CI 里能判红的脚本；`表` = `scripts/layers.json` 等登记表；`人` = 只能靠评审（这类要尽量少，
-> 且必须写下"为什么门判不了"）。
+> 且必须写下"为什么门判不了"）（门禁：`scripts/doc_gate.py`）。
 > 分层与归位见 [LAYERS.md](LAYERS.md)，往里搬什么的排期见 [ROADMAP.md](ROADMAP.md)。
 
 ## 0. 一句话
@@ -16,7 +16,7 @@
 | # | 判据 | 反证的样子 | 落地 |
 |---|---|---|---|
 | R1 | **与具体项目无关**：不依赖某个项目的数据布局、服务、账号、UI | `parts_depth.rs` 里读某个场景目录名 | `人`（评审时看 import 与常量） |
-| R2 | **有独立判据**：能对拍（穷举 / 闭式解 / 另一引擎 / 上游参考），不是只跟自己比 | 新算法没有任何 oracle，只有"跑通一次" | `门` `mutation_check`（改一个真值表项必须判红）+ `门` `test_surface`（无断言测试会被警告） |
+| R2 | **有独立判据**：能对拍（穷举 / 闭式解 / 另一引擎 / 上游参考），不是只跟自己比 | 新算法没有任何 oracle，只有"跑通一次" | `门` `scripts/mutation_check.py`（改一个真值表项必须判红）+ `门` `scripts/test_surface.py`（无断言测试会被警告） |
 | R3 | **可归位**：落进 L0–L4 某一层的定义（见 LAYERS §1） | 说不清它是算子还是产品逻辑 | `门` `scripts/layers.py`（不登记就红） |
 | R4 | **能长期守**：公开面进 semver，或明确标 `publish = false` 的实验层 | 半截实现、TODO 挂三个月 | `门` `publish_graph` + `表` `layers.json` |
 
@@ -33,7 +33,7 @@
 
 ## 3. 数据与二进制政策（最容易写坏的一条，定死）
 
-一个素材要不要进仓，问三个问题：
+一个素材是否进仓，问三个问题：
 
 1. **它是不是判据的一部分？**（缺了它，某条测试就无法证明任何东西）
 2. **能不能再生？**（脚本 + 固定种子能否逐位重新产出）
@@ -68,7 +68,7 @@
 
 1. 先在 §1 四问 + §2 六类里定性质：**收 / 拒 / 搬（从别处搬进来）/ 拆（搬出去）**。
 2. 收或搬 ⇒ 在 `scripts/layers.json` 登记层；有跨层依赖就登记 `allows` 并给原因；
-   同能力已有权威实现 ⇒ 登记 `capabilities`，第二份必须带**含数字**的 `measured_gap`。
+   同能力已有权威实现 ⇒ 登记 `capabilities`，第二份必须带**含数字**的 `measured_gap`（门禁：`scripts/layers.py`）。
 3. 加 `[[bin]]`/CLI 面 ⇒ 想清楚是不是该进 `trit-cli`（可发布），别让底座 crate 各自长壳。
 4. 数据/夹具 ⇒ 按 §3 三问回答，答案写进 PR 描述。
 5. 收尾：`fmt` / **`cargo clippy --workspace --all-targets --locked -- -D warnings`**（逐字这条；
@@ -77,7 +77,7 @@
    `mutation_check` / `module_budget` / `test_surface` / `publish_graph` / `deps` / `ci_integrity` /
    `hazard` / `layers` / `docs_hygiene` / `claims_evidence` / `model_status` / `doc_pointers`。
 6. **合过 `origin/main` 的门线判红要分两笔账**：先 `git diff --name-only origin/main...HEAD` 确认红项所在文件不在本片改动里，
-   再把红归到债务条目（谁的文件谁修）。两条禁区：不许调宽基线来让它变绿，不许把"本片没红"写成"门全绿"。
+   再把红归到债务条目（谁的文件谁修）。两条禁区：不许调宽基线来让它变绿，不许把"本片没红"写成"门全绿"（门禁：`scripts/ratchet_guard.py`）。
    `docs_hygiene` / `claims_evidence` / `tech_collide` 这三道门尚未进 CI，存量红不拦 PR；
    **一旦并进去，同一批存量红会立刻拦住所有 PR**，所以并 CI 之前要先清零（现状计数见 §8）。
 
@@ -89,8 +89,8 @@
 | 同能力第二实现必须带实测差 | `门` `scripts/layers.py`（`capabilities`） | 缺字段、读数无数字、缺理由、同能力两条 |
 | 可发布 crate 不依赖未发布 crate | `门` `publish_graph.py` | 方向违例、必填字段缺 |
 | 不搞上帝模块 | `门` `module_budget.py` | 单文件 >800 行且未登记债务 |
-| 测试要真判东西、不许删 | `门` `test_surface.py` | 无断言测试（警告）、计数跌破台账（红） |
-| 关键规则改坏必须被发现 | `门` `mutation_check.py` | 存活变异、锚点找不到、空/等价变异混入 |
+| 测试要真判东西、不许删 | `门` `scripts/test_surface.py` | 无断言测试（警告）、计数跌破台账（红） |
+| 关键规则改坏必须被发现 | `门` `scripts/mutation_check.py` | 存活变异、锚点找不到、空/等价变异混入 |
 | 文档里的行号指针必须指得到、指得对 | `门` `scripts/doc_pointers.py` | 文件不存在；同名文件歧义（必须写带目录的路径）；行号越界；指针旁边的标识符不在该行 ±2 行内（行号漂了）；坏指针比基线变多 |
 | 能力句必须带读数或复算指针（完成度口径） | `门` `scripts/claims_evidence.py` | 有完成类动词却既无读数又无指针；读数没单位；无据句比基线变多 |
 | 完成度表里的计数与判定必须和代码对得上 | `门` `scripts/model_status.py` | 表里四列计数与复算不符；判「已跑通」但 `tests/` 提及 0 且没指到文件/§/PR；判定词漂出 §1 词表；表头读不出来（失明也判红） |
@@ -104,7 +104,7 @@
 ## 7.1 完成度口径（反"我以为做完了"）
 
 句子里出现「支持 / 可以 / 已实现 / 完成 / 达标 / 最快」这类能力断言时，**必须同时给出**
-①可复算的命令或文件行号、②读数（含单位与规模档），否则只能写成 `已实现未测` 或 `组件`。
+①可复算的命令或文件行号、②读数（含单位与规模档），否则只能写成 `已实现未测` 或 `组件`（门禁：`scripts/claims_evidence.py`）。
 状态词只有四个：`已跑通` / `已实现未测` / `组件` / `已否证`。现状实例与证据见 [STATUS.md](STATUS.md)。
 
 <!-- claims-end -->
@@ -115,7 +115,7 @@
   方向是拆 `bfxh/trit-tools`，**必须排在分层门进 CI 之后**（见 ROADMAP §3）。
 - 评测协议三件（清单 / 内容指纹 / 独立复核器）还在 `trit-parts` 里，该下沉 `trit-learn`（ROADMAP §1）。
 - `docs/` 存量文档里有本机绝对路径（`GENERAL-PLAN.md`、`DATASETS.md`、`VISUAL-PLAN.md` 等），
-  `docs_hygiene` 按目录计数进基线，**只许变少**；我没批量改别人的历史记录。
+  `docs_hygiene` 按目录计数进基线，**只许变少**（门禁：`scripts/docs_hygiene.py`）；我没批量改别人的历史记录。
 - `scripts/layers.py` 与 `docs_hygiene.py` 还没挂进 CI（`.github` 目录正被别的会话认领），
   现阶段只在本地与变异面生效——这是本文件所有"门"字目前最大的水分，写在这是为了不被当成已完成。
 - 2026-11-06 在 `feat/trit-bench` 合 `origin/main` 后逐字复跑的存量债（都不是这片引入的，逐号与复算尺记在交接账本 **A399** / **A367**）：
