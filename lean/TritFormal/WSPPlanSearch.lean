@@ -6,8 +6,8 @@ trit-formal / WSPPlanSearch.lean
 `WSPPlanCandidates.lean`（激活收集 / 隐藏候选生成）。
 
 模型范围（如实）：
-- `PlanOptions` / `PlanFailureReason` / `PlanFailureModel`：对应 `plan::types` 中的
-  搜索预算与失败分类；
+- `PlanOptions` / `PlanFailureReason` / `PlanFailureModel`：搜索预算与失败分类的
+  数据类型，供 `WSPPlanTypes` 复用；
 - `solveOutputRows`：镜像 `solve_output_layer` 的行循环——`remaining =
   maxTotalNodes - nodes`，`remaining = 0` 即 `TotalBudgetExhausted`，否则以
   `{ maxChanges = maxRowChanges, maxNodes = min maxRowNodes remaining }` 调 `solveRow`，
@@ -26,12 +26,15 @@ trit-formal / WSPPlanSearch.lean
   `planEditsDetailedModel_nodes_le`：在 `RowSolverContract` 下，节点计数始终不超过
   `maxTotalNodes`；
 - `planEditsDetailedModel_solved_verify` / `planEditsModel_verify`：成功返回的计划
-  一定通过 `verifyPlan`。
+  一定通过 `verifyPlan`；
+- `searchPlan_eq_noFuel` / `searchPlan_fuel_sufficient` /
+  `planEditsDetailedModel_eq_noFuel`：显式 `fuel` 足以覆盖 `hiddenLeft` 允许的全部
+  回推深度时，与无 `fuel` 的结构递归版本相等，顶层 `maxHiddenEdits + 1` 不会截断合法搜索。
 
-边界：`solveRow` 作为参数传入（其节点预算合同由 `RowSolverContract` 约束，具体
-搜索树/哈希去重由 `WSPPlanRow` 的节点协议与向量对拍负责）；`searchPlan` 带显式
-`fuel`，顶层调用使用 `maxHiddenEdits + 1`，每次递归同时消耗一层 `hiddenLeft` 与
-一份 `fuel`，保证足以覆盖全部允许的回推深度；Rust 的 `Result` 形状/越界错误路径
+边界：`solveRow` 作为参数传入，具体 Rust 行搜索状态机由 `WSPPlanRowSearch.lean`
+的 `solveRowModel` 建模并证明满足 `RowSolverContract`，向量对拍直接接入该模型；
+`searchPlan` 带显式 `fuel`，顶层调用使用 `maxHiddenEdits + 1`，每次递归同时消耗一层
+`hiddenLeft` 与一份 `fuel`，其充分性由上面的定理保证；Rust 的 `Result` 形状/越界错误路径
 与 `oracle.check_arch` 不在模型内（候选层越界/补丁应用失败按 Rust 的 `continue`
 处理；`makeStep` 失败映射为 `VerificationFailed`）。
 -/
@@ -260,7 +263,6 @@ theorem solveOutputRows_nodes_le
                   simp only [RowSolveOutcome.nodes]
                   exact hnodes1
               | some step =>
-                  simp only [hm]
                   exact ih (nodes + sol.nodes) (steps ++ [step]) hnodes1
         | infeasible n =>
             simp only [hout, RowSolveOutcome.nodes] at hnodes1 ⊢
@@ -335,6 +337,85 @@ def tryCandidates
                               tryCandidates solveRow opts samples usedRows recurse net rest
                                 nodesFinal tried1 budgetHits
 
+/-- 两个逐点相等的递归回调，在候选循环上产生相同结果。 -/
+theorem tryCandidates_congr
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome)
+    (opts : PlanOptions) (samples : List Sample) (usedRows : List (Nat × Nat))
+    (r1 r2 : PlanNet → List (Nat × Nat) → Nat → SearchOutcome)
+    (hr : ∀ (net : PlanNet) (used' : List (Nat × Nat)) (nodes' : Nat),
+      r1 net used' nodes' = r2 net used' nodes')
+    (net : PlanNet) (candidates : List PlanCandidates.HiddenCandidate) :
+    ∀ (nodes tried budgetHits : Nat),
+      tryCandidates solveRow opts samples usedRows r1 net candidates nodes tried budgetHits =
+      tryCandidates solveRow opts samples usedRows r2 net candidates nodes tried budgetHits := by
+  induction candidates with
+  | nil =>
+      intro nodes tried budgetHits
+      rfl
+  | cons cand rest ih =>
+      intro nodes tried budgetHits
+      simp only [tryCandidates]
+      by_cases hbudget : nodes ≥ opts.maxTotalNodes
+      · simp [hbudget]
+      · simp only [hbudget, ite_false]
+        cases hget : net.layers[cand.layer]? with
+        | none =>
+            dsimp only
+            exact ih nodes (tried + 1) budgetHits
+        | some L =>
+            dsimp only
+            cases hout : solveRow L cand.row (L.w.getD cand.row [])
+                (L.b.getD cand.row .Unknown) (candidateConstraints net samples cand)
+                { maxChanges := opts.maxRowChanges,
+                  maxNodes := min opts.maxRowNodes (opts.maxTotalNodes - nodes) } with
+            | infeasible n =>
+                dsimp only [RowSolveOutcome.nodes]
+                exact ih (nodes + n) (tried + 1) budgetHits
+            | budgetExhausted n =>
+                dsimp only [RowSolveOutcome.nodes]
+                exact ih (nodes + n) (tried + 1) (budgetHits + 1)
+            | solved sol =>
+                dsimp only [RowSolveOutcome.nodes]
+                by_cases hchg : sol.changed = 0
+                · simp only [hchg, ite_true]
+                  exact ih (nodes + sol.nodes) (tried + 1) budgetHits
+                · simp only [hchg, ite_false]
+                  cases hm : makeStep L cand.layer cand.row sol.newW sol.newB sol.changed
+                      (candidateConstraints net samples cand) with
+                  | none =>
+                      dsimp only
+                      exact ih (nodes + sol.nodes) (tried + 1) budgetHits
+                  | some step =>
+                      dsimp only
+                      cases hp : applyPatch net (compilePatch [step]) with
+                      | none =>
+                          dsimp only
+                          exact ih (nodes + sol.nodes) (tried + 1) budgetHits
+                      | some modified =>
+                          dsimp only
+                          rw [hr modified ((cand.layer, cand.row) :: usedRows) (nodes + sol.nodes)]
+                          cases hres : r2 modified ((cand.layer, cand.row) :: usedRows)
+                              (nodes + sol.nodes) with
+                          | solved steps nodesFinal =>
+                              rfl
+                          | failed reason nodesFinal =>
+                              cases reason with
+                              | totalBudgetExhausted =>
+                                  rfl
+                              | rowBudgetExhausted layer row =>
+                                  exact ih nodesFinal (tried + 1) (budgetHits + 1)
+                              | emptyNetwork =>
+                                  exact ih nodesFinal (tried + 1) budgetHits
+                              | rowInfeasible layer row maxChanges =>
+                                  exact ih nodesFinal (tried + 1) budgetHits
+                              | noHiddenCandidates =>
+                                  exact ih nodesFinal (tried + 1) budgetHits
+                              | hiddenCandidatesExhausted tried' budgetHits' =>
+                                  exact ih nodesFinal (tried + 1) budgetHits
+                              | verificationFailed =>
+                                  exact ih nodesFinal (tried + 1) budgetHits
+
 /-- 候选循环的节点数不超过 `maxTotalNodes`（在回调保持节点界的前提下）。 -/
 theorem tryCandidates_nodes_le
     {solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
@@ -360,10 +441,10 @@ theorem tryCandidates_nodes_le
       · simp only [hbudget, ite_false]
         cases hget : net.layers[cand.layer]? with
         | none =>
-            simp only [hget]
+            dsimp only
             exact ih nodes (tried + 1) budgetHits hnodes
         | some L =>
-            simp only [hget]
+            dsimp only
             have hnodes1 : nodes +
                 (solveRow L cand.row (L.w.getD cand.row [])
                   (L.b.getD cand.row .Unknown)
@@ -393,16 +474,16 @@ theorem tryCandidates_nodes_le
                   cases hm : makeStep L cand.layer cand.row sol.newW sol.newB sol.changed
                       (candidateConstraints net samples cand) with
                   | none =>
-                      simp only [hm]
+                      dsimp only
                       exact ih (nodes + sol.nodes) (tried + 1) budgetHits hnodes1
                   | some step =>
-                      simp only [hm]
+                      dsimp only
                       cases hp : applyPatch net (compilePatch [step]) with
                       | none =>
-                          simp only [hp]
+                          dsimp only
                           exact ih (nodes + sol.nodes) (tried + 1) budgetHits hnodes1
                       | some modified =>
-                          simp only [hp]
+                          dsimp only
                           have hrec := hrecurse modified
                             ((cand.layer, cand.row) :: usedRows) (nodes + sol.nodes) hnodes1
                           cases hr : recurse modified ((cand.layer, cand.row) :: usedRows)
@@ -470,6 +551,106 @@ def searchPlan
                     tryCandidates solveRow opts samples usedRows recurse net candidates
                       nodes1 0 0
 
+/-- 无显式 fuel 的结构递归版本：按 `hiddenLeft` 递减，镜像 Rust `search_plan`。 -/
+def searchPlanNoFuel
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome) :
+    (hiddenLeft : Nat) → PlanNet → List Sample → PlanOptions →
+      List (Nat × Nat) → Nat → SearchOutcome
+  | 0, net, samples, opts, _usedRows, nodes =>
+      if nodes ≥ opts.maxTotalNodes then
+        .failed .totalBudgetExhausted nodes
+      else if net.layers.isEmpty then
+        if oracleExact samples net then .solved [] nodes else .failed .emptyNetwork nodes
+      else
+        let layerIndex := net.layers.length - 1
+        match net.layers[layerIndex]? with
+        | none => .failed .emptyNetwork nodes
+        | some outputLayer =>
+            let inputs := layerInputSamples net samples layerIndex
+            let outputResult := solveOutputRows solveRow layerIndex outputLayer inputs samples opts
+              (List.range outputLayer.rows) nodes []
+            match outputResult with
+            | .solved steps nodes1 => .solved steps nodes1
+            | .failed outReason nodes1 => .failed outReason nodes1
+  | hiddenLeft + 1, net, samples, opts, usedRows, nodes =>
+      if nodes ≥ opts.maxTotalNodes then
+        .failed .totalBudgetExhausted nodes
+      else if net.layers.isEmpty then
+        if oracleExact samples net then .solved [] nodes else .failed .emptyNetwork nodes
+      else
+        let layerIndex := net.layers.length - 1
+        match net.layers[layerIndex]? with
+        | none => .failed .emptyNetwork nodes
+        | some outputLayer =>
+            let inputs := layerInputSamples net samples layerIndex
+            let outputResult := solveOutputRows solveRow layerIndex outputLayer inputs samples opts
+              (List.range outputLayer.rows) nodes []
+            match outputResult with
+            | .solved steps nodes1 => .solved steps nodes1
+            | .failed outReason nodes1 =>
+                if net.layers.length < 2 then
+                  .failed outReason nodes1
+                else
+                  let mismatches := PlanCandidates.mismatchIndices net samples
+                  let candidates := PlanCandidates.hiddenCandidates net samples mismatches
+                    usedRows opts.maxBranch
+                  if candidates.isEmpty then
+                    .failed .noHiddenCandidates nodes1
+                  else
+                    let recurse : PlanNet → List (Nat × Nat) → Nat → SearchOutcome :=
+                      fun modified used' nodes' =>
+                        searchPlanNoFuel solveRow hiddenLeft modified samples opts used' nodes'
+                    tryCandidates solveRow opts samples usedRows recurse net candidates
+                      nodes1 0 0
+
+/-- `searchPlan` 的 fuel 充分覆盖 `hiddenLeft` 时，与无 fuel 结构递归版本相等。 -/
+theorem searchPlan_eq_noFuel
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome) :
+    ∀ (fuel hiddenLeft : Nat) (net : PlanNet) (samples : List Sample)
+      (opts : PlanOptions) (usedRows : List (Nat × Nat)) (nodes : Nat),
+      hiddenLeft < fuel →
+      searchPlan solveRow fuel hiddenLeft net samples opts usedRows nodes =
+        searchPlanNoFuel solveRow hiddenLeft net samples opts usedRows nodes := by
+  intro fuel hiddenLeft
+  induction hiddenLeft generalizing fuel with
+  | zero =>
+      intro net samples opts usedRows nodes hlt
+      cases fuel with
+      | zero => exact absurd hlt (Nat.not_lt_zero _)
+      | succ fuel => simp [searchPlan, searchPlanNoFuel]
+  | succ h ih =>
+      intro net samples opts usedRows nodes hlt
+      cases fuel with
+      | zero => exact absurd hlt (Nat.not_lt_zero _)
+      | succ fuel =>
+          have hh : h < fuel := Nat.lt_of_succ_lt_succ hlt
+          have hrec : ∀ (modified : PlanNet) (used' : List (Nat × Nat)) (nodes' : Nat),
+              searchPlan solveRow fuel h modified samples opts used' nodes' =
+                searchPlanNoFuel solveRow h modified samples opts used' nodes' :=
+            fun modified used' nodes' => ih fuel modified samples opts used' nodes' hh
+          have hfun :
+              (fun (modified : PlanNet) (used' : List (Nat × Nat)) (nodes' : Nat) =>
+                searchPlan solveRow fuel h modified samples opts used' nodes') =
+              (fun (modified : PlanNet) (used' : List (Nat × Nat)) (nodes' : Nat) =>
+                searchPlanNoFuel solveRow h modified samples opts used' nodes') := by
+            funext modified used' nodes'
+            exact hrec modified used' nodes'
+          simp only [searchPlan, searchPlanNoFuel, Nat.add_sub_cancel, Nat.succ_ne_zero, false_or]
+          rw [hfun]
+
+/-- 顶层 fuel `maxHiddenEdits + 1` 足以覆盖全部允许的回推深度。 -/
+theorem searchPlan_fuel_sufficient
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome)
+    (hiddenLeft : Nat) (net : PlanNet) (samples : List Sample)
+    (opts : PlanOptions) (usedRows : List (Nat × Nat)) (nodes : Nat) :
+    searchPlan solveRow (hiddenLeft + 1) hiddenLeft net samples opts usedRows nodes =
+      searchPlanNoFuel solveRow hiddenLeft net samples opts usedRows nodes :=
+  searchPlan_eq_noFuel solveRow (hiddenLeft + 1) hiddenLeft net samples opts usedRows nodes
+    (Nat.lt_succ_self hiddenLeft)
+
 /-- 搜索递归的节点数不超过 `maxTotalNodes`。 -/
 theorem searchPlan_nodes_le
     {solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
@@ -495,12 +676,12 @@ theorem searchPlan_nodes_le
         · simp only [hempty, ite_true]
           by_cases hexact : oracleExact samples net <;>
             simp [hexact, SearchOutcome.nodes, hnodes]
-        · simp only [hempty, ite_false]
+        · simp only [hempty]
           cases hget : net.layers[net.layers.length - 1]? with
           | none =>
-              simp [hget, SearchOutcome.nodes, hnodes]
+              simp [SearchOutcome.nodes, hnodes]
           | some outputLayer =>
-              simp only [hget]
+              dsimp only
               have houtLe : ∀ (out : OutputSolve),
                   out = solveOutputRows solveRow (net.layers.length - 1) outputLayer
                     (layerInputSamples net samples (net.layers.length - 1)) samples opts
@@ -515,13 +696,14 @@ theorem searchPlan_nodes_le
                   (layerInputSamples net samples (net.layers.length - 1)) samples opts
                   (List.range outputLayer.rows) nodes [] with
               | solved steps nodes1 =>
-                  simp only [hout, SearchOutcome.nodes]
+                  dsimp only
+                  simp only [SearchOutcome.nodes]
                   have h1 : nodes1 ≤ opts.maxTotalNodes := by
                     simpa [hout, OutputSolve.nodes] using
                       houtLe _ rfl
                   exact h1
               | failed outReason nodes1 =>
-                  simp only [hout]
+                  dsimp only
                   have h1 : nodes1 ≤ opts.maxTotalNodes := by
                     simpa [hout, OutputSolve.nodes] using
                       houtLe _ rfl
@@ -565,6 +747,38 @@ def planEditsDetailedModel
         { reason := reason
           nodes := nodes
           mismatches := (PlanCandidates.mismatchIndices net samples).length }
+
+/-- 无 fuel 版本的详细规划模型：其余逻辑与 `planEditsDetailedModel` 相同。 -/
+def planEditsDetailedNoFuel
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome)
+    (net : PlanNet) (samples : List Sample) (opts : PlanOptions) : DetailedOutcome :=
+  let outcome := searchPlanNoFuel solveRow opts.maxHiddenEdits net samples opts [] 0
+  match outcome with
+  | .solved steps nodes =>
+      let plan : Plan := { steps := steps, patch := compilePatch steps }
+      if verifyPlan net plan samples then
+        .solved plan nodes
+      else
+        .failed
+          { reason := .verificationFailed
+            nodes := nodes
+            mismatches := (PlanCandidates.mismatchIndices net samples).length }
+  | .failed reason nodes =>
+      .failed
+        { reason := reason
+          nodes := nodes
+          mismatches := (PlanCandidates.mismatchIndices net samples).length }
+
+/-- 顶层 fuel `maxHiddenEdits + 1` 与无 fuel 结构递归版本给出同一详细结果。 -/
+theorem planEditsDetailedModel_eq_noFuel
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome)
+    (net : PlanNet) (samples : List Sample) (opts : PlanOptions) :
+    planEditsDetailedModel solveRow net samples opts =
+      planEditsDetailedNoFuel solveRow net samples opts := by
+  unfold planEditsDetailedModel planEditsDetailedNoFuel
+  rw [searchPlan_fuel_sufficient solveRow opts.maxHiddenEdits net samples opts [] 0]
 
 /-- `plan_edits` 的 Option 包装。 -/
 def planEditsModel
