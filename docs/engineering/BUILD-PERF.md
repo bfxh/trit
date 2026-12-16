@@ -466,3 +466,34 @@ CLI 端到端（`trit circuit <netlist> --from text --format json`，含 3^n 输
   不在这一刀的范围里。
 - 锥位集是 `O(门数²/64)` 的内存（3,000 门约 1.1 MB）；超大网表走粗档，只慢不误。
 - 10 输入上限不变；`2^n` 的行为面没有放宽。
+
+## 13. 本地开发快车道：`scripts/dev.py`（2026-12-17 落地）
+
+本地常用检查不再靠手拼 `cargo clippy -p ...` / `cargo nextest run -p ...`，也不往
+`.cargo/config.toml` 塞 alias（本机钩子与 `.gitignore` 占用该文件）：
+
+```bash
+python scripts/dev.py fast            # 用 ci_scope 算受影响 crate，跑 fmt -> clippy -> nextest
+python scripts/dev.py fast --base <sha> --dry-run
+python scripts/dev.py ci              # 全工作区 fmt / clippy / nextest + doctest
+python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
+```
+
+- **作用域同一把尺子**：直接复用 `scripts/ci_scope.py` 的 `load_graph` / `decide` /
+  `NEUTRAL_DIRS`，改动集合包含 `base...HEAD` 的已提交差异与暂存、未暂存、未跟踪文件；
+  未传 `--base` 时自动取 `HEAD` 与 `origin/main`（找不到则 `main`）的 merge-base。拿不到
+  base 且没有工作区改动时保守全量；依赖图读不到也回退全量。
+- **顺序与口径**：`fmt` 与 ci.yml 一样逐包跑 `cargo fmt -p <pkg> -- --check`（Windows 上
+  `cargo fmt --all` 会撞 CreateProcess 命令行上限，实测报 os error 206）；`clippy` 是
+  `--all-targets --locked -- -D warnings`（窄化时带 `-p` 列表，全量时 `--workspace`）；
+  `nextest` 是 `cargo nextest run --locked`。任一步失败立即停止并透传非零退出码。
+- **ci 模式**：忽略 diff 作用域，对全工作区跑同一套三门并补 `cargo test --workspace --locked --doc`
+  （nextest 不跑 doctest）。它是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
+  docs 等门；`fast` 在 `ci_scope` 判定 `only_docs`（例如只改文档）时跳过 Rust 门，若改动脚本
+  且被 crate 引用，仍按 `ci_scope` 规则保守回退全量。
+- **不落配置**：命令由脚本按 argv 列表直接执行，Windows / Linux / macOS 通用；不写
+  `.cargo/config.toml`，也不改现有 `scripts/trit-build-fast.sh` 单包入口。
+
+验证：`python scripts/dev.py --self-test`（15 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
+失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；`python scripts/dev.py ci --dry-run`
+核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，脚本变异 7/7 被杀。
