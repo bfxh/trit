@@ -12,7 +12,7 @@ pub fn parse_args() -> Opt {
             "用法：pwaudit --targets <jsonl|tsv> --dict <词表> --out <台账> --i-own-this \"<授权声明>\"\n\
              \x20      [--preset dict|basic|full|wide] [--rules <规则文件>] [--order word|class|rank|score|feature] [--score <权重>] [--freq <词频>]\n\
              \x20      [--mask '?l?l?d?d'] [--mask-max-space N]\n\
-             \x20      [--budget-tries N] [--time-limit-ms N] [--max-ram-mb N] [--max-cost-ms N] [--jobs N] [--expect-sha256 <hex>]"
+             \x20      [--budget-tries N] [--time-limit-ms N] [--budget-ms N] [--max-ram-mb N] [--max-cost-ms N] [--jobs N] [--expect-sha256 <hex>]"
         );
         exit(2);
     }
@@ -51,19 +51,10 @@ pub fn parse_args() -> Opt {
             }
             "--score" => opt.score = Some(PathBuf::from(val())),
             "--freq" => opt.freq = Some(PathBuf::from(val())),
-            "--budget-tries" => {
-                let v = val();
-                opt.budget_tries = v.parse().unwrap_or_else(|_| {
-                    eprintln!("--budget-tries 需要非负整数");
-                    exit(2);
-                })
-            }
-            "--time-limit-ms" => {
-                let v = val();
-                opt.time_limit_ms = v.parse().unwrap_or_else(|_| {
-                    eprintln!("--time-limit-ms 需要非负整数");
-                    exit(2);
-                })
+            "--budget-tries" => opt.budget_tries = num(&val(), "--budget-tries 需要非负整数"),
+            "--time-limit-ms" => opt.time_limit_ms = num(&val(), "--time-limit-ms 需要非负整数"),
+            "--budget-ms" => {
+                opt.budget_ms = num(&val(), "--budget-ms 需要非负整数（0 表示不启用毫秒调度）")
             }
             "--max-ram-mb" => {
                 let v = val();
@@ -74,11 +65,7 @@ pub fn parse_args() -> Opt {
                 opt.max_ram_mb = if n == 0 { None } else { Some(n) };
             }
             "--max-cost-ms" => {
-                let v = val();
-                opt.max_cost_ms = v.parse().unwrap_or_else(|_| {
-                    eprintln!("--max-cost-ms 需要非负整数（0 表示不设闸门）");
-                    exit(2);
-                })
+                opt.max_cost_ms = num(&val(), "--max-cost-ms 需要非负整数（0 表示不设闸门）")
             }
             "--jobs" => {
                 let v = val();
@@ -106,4 +93,11 @@ pub fn parse_args() -> Opt {
         i += 1;
     }
     opt
+}
+
+fn num(v: &str, msg: &str) -> u64 {
+    v.parse().unwrap_or_else(|_| {
+        eprintln!("{}", msg);
+        exit(2);
+    })
 }

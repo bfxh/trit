@@ -21,6 +21,7 @@ use pwaudit::metrics::Metrics;
 mod cli;
 mod kdf;
 mod opt;
+mod sched;
 mod targets;
 mod verdict;
 
@@ -62,7 +63,6 @@ fn main() {
         }
     };
     let jobs = opt.jobs.clamp(1, 256);
-
     let targets_bytes = std::fs::read(&targets_path).unwrap_or_else(|e| {
         eprintln!("读不到清单 {}: {}", targets_path.display(), e);
         exit(2);
@@ -71,13 +71,11 @@ fn main() {
         eprintln!("读不到词表 {}: {}", dict_path.display(), e);
         exit(2);
     });
-
     // J6：清单里出现 URL 形态直接拒绝——本模块没有网络栈。
     if targets_bytes.windows(3).any(|w| w == b"://") {
         eprintln!("清单里出现 URL 形态，拒绝执行（J6：不做在线）");
         exit(3);
     }
-
     // 规则来源：外部文件优先，否则用预设。
     let (spec, rules_sha, preset_name, rules_bytes) = match &opt.rules {
         Some(p) => {
@@ -103,7 +101,6 @@ fn main() {
             0u64,
         ),
     };
-
     // 掩码必须带显式空间上界：算不出来或超界一律拒绝，不悄悄截断。
     if let Some(m) = &opt.mask {
         match mask_space(m) {
@@ -122,24 +119,20 @@ fn main() {
             }
         }
     }
-
     let targets_sha = pwaudit::target::hex(&sha256(&targets_bytes));
     let dict_sha = pwaudit::target::hex(&sha256(&dict_bytes));
-
     if let Some(exp) = &opt.expect_sha
         && exp.trim().to_ascii_lowercase() != targets_sha
     {
         eprintln!("清单 sha256 与 --expect-sha256 不符（J6）");
         exit(3);
     }
-
     let rules = Arc::new(
         Rules::load(&dict_path, spec, opt.mask.clone(), opt.order).unwrap_or_else(|e| {
             eprintln!("词表解析失败: {}", e);
             exit(2);
         }),
     );
-
     // 打分排序的模型：权重 + 词频，只影响顺序、不增删候选。
     // 候选级顺序只与词表/规则有关：整轮算一次，所有目标共用同一条序列。
     let feature_seq = if opt.order == Order::Feature {
@@ -147,7 +140,6 @@ fn main() {
     } else {
         None
     };
-
     let (score_model, score_sha, freq_sha) = if opt.order == Order::Score {
         let sp = match &opt.score {
             Some(p) => p.clone(),
@@ -194,7 +186,6 @@ fn main() {
         (None, None, None)
     };
     let score_model = Arc::new(score_model);
-
     // 先按文件顺序解析全部目标；并行阶段只处理，不决定顺序。
     // 分两步：先把 (id, algo, scheme) 解出来，才有得标定；标定完再算每个目标的估计耗时。
     let raw: Vec<(String, String, Result<Scheme, &'static str>)> = {
@@ -226,7 +217,6 @@ fn main() {
             }
         })
         .collect();
-
     // 内存预算：慢哈希自己也占内存（argon2 的 m 是兆级），必须算进峰值，否则会被 OOM 杀掉。
     let max_kdf_bytes = items
         .iter()
@@ -267,6 +257,18 @@ fn main() {
         }
     }
 
+    let (quotas, fast_try_ns) = if opt.budget_ms > 0 {
+        sched::plan(
+            &items,
+            &calib,
+            opt.budget_ms,
+            opt.budget_tries,
+            opt.max_cost_ms,
+        )
+    } else {
+        (vec![opt.budget_tries; items.len()], 0.0)
+    };
+    let quotas = Arc::new(quotas);
     let items = Arc::new(items);
 
     // 零依赖 CLI，台账路径由用户显式给出；裸写已在 scripts/output_write_baseline.json 登记放行。
@@ -297,7 +299,7 @@ fn main() {
     };
     writeln!(
         out,
-        "{{\"schema\":\"pwaudit/1\",\"kind\":\"meta\",\"targets_sha256\":\"{}\",\"dict_sha256\":\"{}\",\"rules_sha256\":{},\"auth\":\"{}\",\"preset\":\"{}\",\"order\":\"{}\",\"mask\":{},\"mask_max_space\":{},\"budget_tries\":{},\"budget_time_ms\":{},\"max_ram_mb\":{},\"max_cost_ms\":{},\"kdf_calib\":{},\"jobs\":{},\"score_sha256\":{},\"freq_sha256\":{}}}",
+        "{{\"schema\":\"pwaudit/1\",\"kind\":\"meta\",\"targets_sha256\":\"{}\",\"dict_sha256\":\"{}\",\"rules_sha256\":{},\"auth\":\"{}\",\"preset\":\"{}\",\"order\":\"{}\",\"mask\":{},\"mask_max_space\":{},\"budget_tries\":{},\"budget_time_ms\":{},\"budget_ms\":{},\"fast_try_ns\":{:.6},\"max_ram_mb\":{},\"max_cost_ms\":{},\"kdf_calib\":{},\"jobs\":{},\"score_sha256\":{},\"freq_sha256\":{}}}",
         targets_sha,
         dict_sha,
         rules_sha_json,
@@ -308,6 +310,8 @@ fn main() {
         opt.mask_max_space,
         opt.budget_tries,
         opt.time_limit_ms,
+        opt.budget_ms,
+        fast_try_ns,
         ram_json,
         opt.max_cost_ms,
         calib.as_json(),
@@ -326,6 +330,7 @@ fn main() {
     let collected: Arc<Mutex<Vec<(usize, Outcome, u64)>>> =
         Arc::new(Mutex::new(Vec::with_capacity(items.len())));
 
+    let budget_label: &'static str = if opt.budget_ms > 0 { "ms" } else { "tries" };
     let started = Instant::now();
     let mut handles = Vec::with_capacity(jobs);
     for t in 0..jobs {
@@ -335,7 +340,7 @@ fn main() {
         let collected = Arc::clone(&collected);
         let score_model = Arc::clone(&score_model);
         let feature_seq = feature_seq.clone();
-        let budget_tries = opt.budget_tries;
+        let quotas = Arc::clone(&quotas);
         let cost_cap_ms = opt.max_cost_ms;
         let handle = thread::Builder::new()
             .name(format!("pwaudit-{t}"))
@@ -348,7 +353,7 @@ fn main() {
                     let started_one = Instant::now();
                     let model_ref = score_model.as_ref().as_ref();
                     #[rustfmt::skip]
-                    let outcome = audit_target(&items[i], &rules, model_ref, feature_seq.as_ref().map(|v| v.as_slice()), budget_tries, deadline, cost_cap_ms);
+                    let outcome = audit_target(&items[i], &rules, model_ref, feature_seq.as_ref().map(|v| v.as_slice()), (quotas[i], budget_label), deadline, cost_cap_ms);
                     let elapsed_ms = started_one.elapsed().as_millis() as u64;
                     lock_or_recover(&collected).push((i, outcome, elapsed_ms));
                 }
@@ -404,7 +409,6 @@ fn main() {
             Some(r) => format!("\"{}\"", r),
             None => "null".to_string(),
         };
-
         writeln!(
             out,
             "{{\"schema\":\"pwaudit/1\",\"id\":\"{}\",\"algo\":\"{}\",\"kdf\":{},\"family\":\"{}\",\"verdict\":\"{}\",\"found_sha256\":{},\"length\":{},\"via\":{},\"tries\":{},\"elapsed_ms\":{},\"est_ms\":{},\"budget_hit\":{},\"reason\":{}}}",
@@ -434,7 +438,6 @@ fn main() {
             reason_json
         )
         .ok();
-
         println!(
             "{}  {}  tries={}  elapsed={}ms",
             if outcome.verdict == Verdict::Cracked {
@@ -447,7 +450,6 @@ fn main() {
             elapsed_ms
         );
     }
-
     let total_ms = started.elapsed().as_millis() as u64;
     let wall_s = total_ms as f64 / 1000.0;
     let tps = if wall_s > 0.0 {
@@ -455,7 +457,6 @@ fn main() {
     } else {
         0.0
     };
-
     println!();
     println!(
         "汇总：cracked={}  not_within_budget={}  unknown={}",
@@ -497,10 +498,11 @@ fn audit_target(
     rules: &Rules,
     model: Option<&ScoreModel>,
     feature: Option<&[(String, &'static str)]>,
-    budget_tries: u64,
+    budget: (u64, &'static str),
     deadline: Option<Instant>,
     cost_cap_ms: u64,
 ) -> Outcome {
+    let (budget_tries, budget_label) = budget;
     let scheme = match &target.scheme {
         Ok(s) => s,
         Err(reason) => return give_up(reason),
@@ -511,12 +513,10 @@ fn audit_target(
     }
     // 慢哈希的一次判定本身就是毫秒级，按 4096 次才看表会把 --time-limit-ms 拖得很长。
     let deadline_stride: u64 = if scheme.is_slow() { 1 } else { 4096 };
-
     let mut n: u64 = 0;
     let mut found: Option<String> = None;
     let mut via: Option<&'static str> = None;
     let mut budget_hit: Option<&'static str> = None;
-
     let mut visit = |cand: &str, r: &'static str| -> bool {
         if let Some(dl) = deadline
             && n.is_multiple_of(deadline_stride)
@@ -526,7 +526,7 @@ fn audit_target(
             return false;
         }
         if n >= budget_tries {
-            budget_hit = Some("tries");
+            budget_hit = Some(budget_label);
             return false;
         }
         n += 1;
@@ -542,7 +542,6 @@ fn audit_target(
         (None, Some(seq)) => seq.iter().take_while(|(c, k)| visit(c, k)).for_each(drop),
         (None, None) => drop(rules.for_each(&mut visit)),
     }
-
     if let Some(p) = found {
         Outcome {
             verdict: Verdict::Cracked,

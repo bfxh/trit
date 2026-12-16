@@ -1,5 +1,5 @@
 {
-  "crate/pwaudit": 63,
+  "crate/pwaudit": 67,
   "crate/sansheng": 0,
   "crate/trit-attn": 28,
   "crate/trit-bdd": 28,
@@ -89,7 +89,7 @@
   "script/extract_frames.py": 0,
   "script/fetch_guard.py": 1,
   "script/fetch_objaverse.py": 0,
-  "script/fetch_textures.py": 0,
+  "script/fetch_textures.py": 1,
   "script/flake_ledger.py": 1,
   "script/fork_flush.py": 1,
   "script/gen_docs_charts.py": 0,

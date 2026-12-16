@@ -136,7 +136,7 @@
     },
     {
       "file": "crates/pwaudit/src/cli.rs",
-      "lines": 109
+      "lines": 103
     },
     {
       "file": "crates/pwaudit/src/kdf/argon2.rs",
@@ -188,7 +188,11 @@
     },
     {
       "file": "crates/pwaudit/src/kdf/pbkdf2.rs",
-      "lines": 228
+      "lines": 202
+    },
+    {
+      "file": "crates/pwaudit/src/kdf/pbkdf2_tests.rs",
+      "lines": 199
     },
     {
       "file": "crates/pwaudit/src/kdf/scrypt.rs",
@@ -204,7 +208,7 @@
     },
     {
       "file": "crates/pwaudit/src/main.rs",
-      "lines": 565
+      "lines": 564
     },
     {
       "file": "crates/pwaudit/src/metrics.rs",
@@ -257,6 +261,10 @@
     {
       "file": "crates/pwaudit/src/rules/tests_score.rs",
       "lines": 51
+    },
+    {
+      "file": "crates/pwaudit/src/sched.rs",
+      "lines": 147
     },
     {
       "file": "crates/pwaudit/src/targets.rs",

@@ -161,6 +161,35 @@ def verify_kdf(phc: str, password: str) -> str:
         except (ValueError, TypeError):
             return "mismatch"
         return "ok" if got == tag else "mismatch"
+    if phc.startswith("pbkdf2_sha1$") or phc.startswith("pbkdf2_sha256$"):
+        # Django：盐是 UTF-8 原文，标签是带填充的标准 base64。
+        body = phc.split("$")
+        if len(body) != 4:
+            return "mismatch"
+        digest = {"pbkdf2_sha1": "sha1", "pbkdf2_sha256": "sha256"}[body[0]]
+        try:
+            tag = base64.b64decode(body[3], validate=True)
+            got = hashlib.pbkdf2_hmac(digest, pw, body[2].encode(), int(body[1]), dklen=len(tag))
+        except (ValueError, TypeError):
+            return "mismatch"
+        return "ok" if got == tag else "mismatch"
+    if phc.startswith("{PBKDF2"):
+        # LDAP：`{PBKDF2-SHA256}1000$<ab64 盐>$<ab64 标签>`；`{PBKDF2}` 是 SHA-1。
+        try:
+            head, rest = phc.split("}", 1)
+            digest = {
+                "{PBKDF2": "sha1",
+                "{PBKDF2-SHA1": "sha1",
+                "{PBKDF2-SHA256": "sha256",
+                "{PBKDF2-SHA512": "sha512",
+            }[head]
+            rounds_s, salt_s, tag_s = rest.split("$")
+            salt = ab64_decode(salt_s)
+            tag = ab64_decode(tag_s)
+            got = hashlib.pbkdf2_hmac(digest, pw, salt, int(rounds_s), dklen=len(tag))
+        except (ValueError, TypeError):
+            return "mismatch"
+        return "ok" if got == tag else "mismatch"
     if phc.startswith("$argon2"):
         try:
             from argon2 import PasswordHasher
@@ -242,6 +271,15 @@ def self_test() -> int:
     check("crypt7_decode 三位落 2 字节", len(crypt7_decode("zzz")) == 2)
     check("bcrypt_b64 解 1 字节", bcrypt_b64_decode("Ze") == b"n")
     check("bcrypt_b64 跨 6 bit 边界", len(bcrypt_b64_decode("Zzzz")) == 3)
+    # Django / LDAP 两种 PBKDF2 外壳：分支各钉正例与反例。
+    dj = "pbkdf2_sha256$1000$somesalt$j4Aa14inUtOh7Sg/D7hH54ohymuHNQD4+ccfhepGWAY="
+    check("verify_kdf Django sha256 命中", verify_kdf(dj, "password") == "ok")
+    check("verify_kdf Django 错口令", verify_kdf(dj, "wrong") == "mismatch")
+    ldap = "{PBKDF2-SHA256}1000$c29tZXNhbHQ$j4Aa14inUtOh7Sg/D7hH54ohymuHNQD4.ccfhepGWAY"
+    check("verify_kdf LDAP sha256 命中", verify_kdf(ldap, "password") == "ok")
+    check("verify_kdf LDAP 错口令", verify_kdf(ldap, "wrong") == "mismatch")
+    ldap1 = "{PBKDF2}1000$c29tZXNhbHQ$nhpKdz3UCE/OUeC0aLwb8Rne5X8"
+    check("verify_kdf LDAP sha1 {PBKDF2} 命中", verify_kdf(ldap1, "password") == "ok")
 
     import hashlib as _h
 

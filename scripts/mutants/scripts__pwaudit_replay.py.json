@@ -43,5 +43,23 @@
   "pkg": "scripts/pwaudit_replay.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: Django 的 sha256 分支按 sha1 重算",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "        digest = {\"pbkdf2_sha1\": \"sha1\", \"pbkdf2_sha256\": \"sha256\"}[body[0]]",
+  "new": "        digest = {\"pbkdf2_sha1\": \"sha1\", \"pbkdf2_sha256\": \"sha1\"}[body[0]]",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_replay: LDAP 的 sha256 分支按 sha1 重算",
+  "file": "scripts/pwaudit_replay.py",
+  "old": "                \"{PBKDF2-SHA256\": \"sha256\",",
+  "new": "                \"{PBKDF2-SHA256\": \"sha1\",",
+  "pkg": "scripts/pwaudit_replay.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
