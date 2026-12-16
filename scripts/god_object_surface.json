@@ -2351,6 +2351,8 @@
     "crates/trit-wspace/examples/lean_vectors/model_scale.rs::impl::LayerSpec": 6,
     "crates/trit-wspace/examples/lean_vectors/plan.rs::impl::LayerSpec": 0,
     "crates/trit-wspace/examples/lean_vectors/plan.rs::type::LayerSpec": 0,
+    "crates/trit-wspace/examples/lean_vectors/row.rs::type::ProbeCase": 0,
+    "crates/trit-wspace/examples/lean_vectors/row.rs::type::SolveCase": 0,
     "crates/trit-wspace/examples/mcp_bench.rs::type::Sink": 0,
     "crates/trit-wspace/examples/redteam_flip.rs::type::Rng": 0,
     "crates/trit-wspace/examples/redteam_probe/metrics.rs::impl::Metrics": 0,
