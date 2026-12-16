@@ -3704,6 +3704,8 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 边界与 6.10 相同：这是 WGSL 源级受限子集模型；`main_tiled2` / `main_tiled4` 的装载
 同样改成显式 guard 分支（避免 `select` eager 求值在尾行/尾块越界读），模型用
 `WgslTiled.loadWord` 的 guard 语义对应；Naga/SPIR-V/驱动翻译和真实 GPU 执行不在证明内。
+WGSL 的语法、全部入口和资源绑定由默认测试 `crates/trit-gpu/tests/wgsl_naga.rs` 用 Naga 30
+解析/校验（不创建 GPU adapter）；这只证明源码可被 Naga 接受，仍不是翻译或执行证明。
 `main_tiled4` 的 4×4 累加器只按寄存器映射到 `threadSum`，未逐个模拟 16 个局部变量
 的更新顺序（与循环展开后等价，依赖 WGSL 局部变量 SSA 语义）。
 
