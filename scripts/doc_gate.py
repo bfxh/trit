@@ -352,16 +352,33 @@ def update(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
 
 
 def reseed(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
-    """按当前口径重播（换判定单位 / 首次播种）。整本台账都会被改写，藏不住。"""
+    """按当前口径重播（换判定单位 / 首次播种）。整本台账都会被改写，藏不住。
+
+    同口径旧台账读得出来时，重播也不接受变大（缺台账 / 旧口径 / 换单位才放行）；
+    否则 audit 红了跑一次 --reseed 就能把新规矩洗成「台账内」。
+    """
     roles, role_problems = load_roles(root)
     if role_problems:
         for line in role_problems:
             print(f"REFUSED {line}")
         return 1
+    old, old_problems = load_ledger(ledger_path)
+    chain_old, chain_problems = load_ledger(ledger_path.with_name(CHAIN_NAME))
     found, skipped = measure(root, roles)
     payload = {rel: len(rows) for rel, rows in sorted(found.items())}
-    write_ledger(ledger_path, payload)
     chain = chain_measure(root, roles)
+    loosened: list[str] = []
+    if not old_problems:
+        loosened += [f"{rel} {old.get(rel, 0)} -> {count}（同口径台账可读时 --reseed 不接受变大）"
+                     for rel, count in payload.items() if count > old.get(rel, 0)]
+    if not chain_problems:
+        loosened += [f"{rel} {chain_old.get(rel, 0)} -> {count}（chain 台账可读时 --reseed 不接受变大）"
+                     for rel, count in chain.items() if count > chain_old.get(rel, 0)]
+    if loosened:
+        for line in loosened:
+            print(f"REFUSED {line}")
+        return 1
+    write_ledger(ledger_path, payload)
     write_ledger(ledger_path.with_name(CHAIN_NAME), chain)
     print(f"台账已按「{UNIT}」重播：{len(payload)} 份，合计 {sum(payload.values())} 条"
           f"（另有 {skipped} 条在 record 文档里）→ {ledger_path.name}（之后只许减少）；"
@@ -514,6 +531,7 @@ def self_test() -> int:
     (root / "docs" / "a.md").write_text("禁止推\n禁止合\n", encoding="utf-8")
     check("超过台账 ⇒ 红", quiet_audit(root, ledger), 1)
     check("--update 拒绝变大", quiet_update(root, ledger), 1)
+    check("--reseed 同口径也拒绝变大", quiet_reseed(root, ledger), 1)
     (root / "docs" / "a.md").write_text("见 scripts/real_gate.py\n", encoding="utf-8")
     check("改写成指门禁 ⇒ 绿", quiet_audit(root, ledger), 0)
     check("--update 允许变小", quiet_update(root, ledger), 0)
@@ -557,6 +575,7 @@ def self_test() -> int:
           json.loads(cledger.read_text(encoding="utf-8"))["docs"], {})
     check("门自己没被变异抓过就不该被算成「落地」",
           chain_measure(croot, []), {"docs/a.md": 1})
+    cledger.with_name("doc_chain_baseline.json").unlink()  # 首次播种：缺台账才放行链条增长
     quiet_reseed(croot, cledger)
     check("重播后冻结成台账 ⇒ 绿（欠账可见、只许减少）", quiet_audit(croot, cledger), 0)
     (croot / "scripts" / "mutants").mkdir()
@@ -572,6 +591,7 @@ def self_test() -> int:
         encoding="utf-8")
     (croot / "scripts" / "hook.py").write_text("y = 1\n", encoding="utf-8")
     check("新欠一条压在没有条目的门上 ⇒ 红", quiet_audit(croot, cledger), 1)
+    check("--reseed 拒绝新欠账（chain 变大）", quiet_reseed(croot, cledger), 1)
 
     if failures:
         for line in failures:

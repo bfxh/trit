@@ -1,0 +1,47 @@
+[
+ {
+  "name": "ratchet_guard: 计数变大也放行",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if value <= old:",
+  "new": "        if True:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 超预算新文件也放行",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if limit is None or value <= limit:",
+  "new": "            if True:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 删掉有数的台账不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if base_text is not None and extract(kind, base_text):",
+  "new": "            if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 注释行也算欠账",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if not line or line.startswith(\"#\"):",
+  "new": "            if not line:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 拿不到 base 不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "    if probe.returncode != 0:",
+  "new": "    if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ }
+]
