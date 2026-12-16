@@ -130,6 +130,10 @@ jobs:
       - name: Cache hygiene self-test (wt_target)
         run: python3 scripts/wt_target.py --self-test
 
+      # 开发快车道自测（dev.py）；脚本改动会被归到 only_docs=true，所以这步不挂条件。
+      - name: Dev lane self-test (dev.py)
+        run: python3 scripts/dev.py --self-test
+
       # 编译/测试面按「直改 crate + 反向依赖闭包」收窄（scripts/ci_scope.py）。
       # 拿不到依赖图就退回全量：full 永远是安全方向。
       - name: Scope crates (PR only)

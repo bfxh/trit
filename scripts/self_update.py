@@ -124,6 +124,7 @@ GATE_EXEMPT = {
     # —— CI 只跑它的 `--self-test`（工具自测），它本身不是判定门 ⇒ 没有门读数可对齐 ——
     "autoflow.py": "CI 只跑 --self-test，工具自测不是判定门",
     "deps.py": "CI 只跑 --self-test，工具自测不是判定门",
+    "dev.py": "CI 只跑 --self-test，工具自测不是判定门",
     "gitflow.py": "CI 只跑 --self-test，工具自测不是判定门",
     "green_audit.py": "CI 只跑 --self-test，且判它要 PR 号（审面只会零参数调用）",
     "merge_forensics.py": "CI 只跑 --self-test，工具自测不是判定门",
