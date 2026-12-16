@@ -49,6 +49,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 MODES = {"init", "list", "check"}
 
@@ -372,7 +373,46 @@ def cmd_check(root, rules_file, a):
     return 0
 
 
+def self_test():
+    passed = 0
+    def ck(name, cond, detail=""):
+        nonlocal passed
+        if cond:
+            passed += 1
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: {detail}")
+
+    ck("glob ** spans directories", in_scope("crates/a/src/lib.rs", ["crates/**/src/**"]))
+    ck("glob rejects sibling path", not in_scope("crates/a/src2/lib.rs", ["crates/**/src/**"]))
+    with tempfile.TemporaryDirectory() as td:
+        diff_path = os.path.join(td, "change.diff")
+        with open(diff_path, "w", encoding="utf-8", newline="") as fh:
+            fh.write("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n@@ -0,0 +1 @@\n+pub fn x() {}\n"
+                     "--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
+        files = diff_files(td, diff_path)
+        ck("diff parser captures added line",
+           files.get("crates/a/src/lib.rs", {}).get("added") == ["pub fn x() {}"], repr(files))
+        ck("whole-file deletion is marked",
+           files.get("crates/a/tests/t.rs", {}).get("deleted") is True, repr(files))
+        ck("trash entry is required for no-raw-delete",
+           not trash_entry_exists(td, "crates/a/tests/t.rs"))
+        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
+        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+        with open(manifest, "w", encoding="utf-8") as fh:
+            json.dump({"entries": [{"path": "crates/a/tests/t.rs"}]}, fh)
+        ck("trash manifest credits the deleted path",
+           trash_entry_exists(td, "crates/a/tests/t.rs"))
+    ck("command-side rm is classified for deletion",
+       len(command_deletion_segments("rm -rf build")) == 1)
+    total = 7
+    print(f"constraints self-test: {passed}/{total}")
+    return 0 if passed == total else 1
+
+
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     a = parse_args(argv)
     mode = a.get("mode", "")
     root_in = a.get("root", "").strip()

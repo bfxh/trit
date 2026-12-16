@@ -2098,6 +2098,162 @@
       "run": "python tools/handoff.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C110",
+      "title": "安全扫描门（quick 静态/依赖/privacy/secrets fail-closed；tools/security_gate.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L93"
+      ],
+      "scope": [
+        "tools/security_gate.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:00:00+08:00",
+      "run": "python tools/security_gate.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C111",
+      "title": "LSP 注册表与安装 allowlist（tools/lsp_registry.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L60"
+      ],
+      "scope": [
+        "tools/lsp_registry.py",
+        "tools/lsp_registry.json"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:01:00+08:00",
+      "run": "python tools/lsp_registry.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C112",
+      "title": "审计回执折叠与报告哈希校验（tools/agent_audit.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L114"
+      ],
+      "scope": [
+        "tools/agent_audit.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:02:00+08:00",
+      "run": "python tools/agent_audit.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C113",
+      "title": "回执指标聚合与成本读数（tools/agent_metrics.py -SelfTest）",
+      "kind": "cmd",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/agent_metrics.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:03:00+08:00",
+      "run": "python tools/agent_metrics.py -SelfTest",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C114",
+      "title": "超时杀进程树（不留下占资源的孙进程；tools/proc_tree.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L129"
+      ],
+      "scope": [
+        "tools/proc_tree.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:04:00+08:00",
+      "run": "python tools/proc_tree.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C115",
+      "title": "PTC 命令驱动 preflight/verify/回执（tools/cmd_driver.py -SelfTest）",
+      "kind": "cmd",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/cmd_driver.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:05:00+08:00",
+      "run": "python tools/cmd_driver.py -SelfTest",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C116",
+      "title": "入口红队语料回归（0 漏检、overblock 可见；tools/guard_redteam.py --strict）",
+      "kind": "cmd",
+      "covers": [
+        "L154"
+      ],
+      "scope": [
+        "tools/guard_redteam.py",
+        "tools/context_guard.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:06:00+08:00",
+      "run": "python tools/guard_redteam.py --strict",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C117",
+      "title": "diff 侧禁止操作门（裸删/主库删除/测试删除/新增 unsafe 说明；tools/constraints.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L95"
+      ],
+      "scope": [
+        "tools/constraints.py",
+        "tools/policy.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:07:00+08:00",
+      "run": "python tools/constraints.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C118",
+      "title": "命令侧策略门（删除/破坏性 git/网络/warn 规则；tools/policy.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L95"
+      ],
+      "scope": [
+        "tools/policy.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T01:08:00+08:00",
+      "run": "python tools/policy.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"
