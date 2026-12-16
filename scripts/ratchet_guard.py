@@ -22,6 +22,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROLES = "scripts/doc_roles.txt"
+LEAN_SCOPE = ".github/lean-scope.txt"
+LEAN_PENDING = ".github/lean-pending.txt"
+LEAN_CRATES = ".github/lean-crates.txt"
+CRATE_RANK = {"none": 0, "pending": 1, "proven": 2}
 
 # (台账路径, 摊平方式)。新增台账要在这里登记，否则没有守卫。
 LEDGERS: list[tuple[str, str]] = [
@@ -177,6 +181,89 @@ def role_widening(root: pathlib.Path, base: str) -> list[str]:
     return out
 
 
+def _git_show(root: pathlib.Path, base: str, rel: str) -> str | None:
+    shown = subprocess.run(["git", "-C", str(root), "show", f"{base}:{rel}"], capture_output=True)
+    return shown.stdout.decode("utf-8", "replace") if shown.returncode == 0 else None
+
+
+def _tracked_at(root: pathlib.Path, rev: str) -> set[str] | None:
+    proc = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "--name-only", "-z", rev],
+                          capture_output=True)
+    if proc.returncode != 0:
+        return None
+    return {rel for rel in proc.stdout.decode("utf-8", "replace").split("\0") if rel}
+
+
+def _tracked_current(root: pathlib.Path) -> set[str] | None:
+    proc = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True)
+    if proc.returncode != 0:
+        return None
+    return {rel for rel in proc.stdout.decode("utf-8", "replace").split("\0") if rel}
+
+
+def _patterns(text: str) -> list[str]:
+    return [line.strip() for line in text.splitlines()
+            if line.strip() and not line.strip().startswith("#")]
+
+
+def _crate_states(text: str) -> dict[str, str]:
+    states: dict[str, str] = {}
+    for line in text.splitlines():
+        row = line.strip()
+        if not row or row.startswith("#"):
+            continue
+        parts = row.split()
+        if len(parts) == 2:
+            states[parts[0]] = parts[1]
+    return states
+
+
+def lean_surface_audit(root: pathlib.Path, base: str) -> list[str]:
+    """Lean 义务面只许扩大、不许缩水（相对 base 的证明域 / 未证明面 / crate 表态）。
+
+    只审当前自洽的 --verify 挡不住：删一条 lean-scope pattern 或把 proven crate
+    改成 pending / none，当前三张清单仍然互相一致，义务面却已经静默归零。
+    """
+    base_scope_text = _git_show(root, base, LEAN_SCOPE)
+    base_pending_text = _git_show(root, base, LEAN_PENDING)
+    base_crates_text = _git_show(root, base, LEAN_CRATES)
+    if base_scope_text is None and base_pending_text is None and base_crates_text is None:
+        return []
+    base_files = _tracked_at(root, base)
+    cur_files = _tracked_current(root)
+    if base_files is None or cur_files is None:
+        return ["lean-surface-unreadable=git ls-tree/ls-files 失败 ⇒ 判不出义务面是否缩水（fail-closed）"]
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import lean_scope
+
+    base_scope = _patterns(base_scope_text or "")
+    base_pending = _patterns(base_pending_text or "")
+    cur_scope = lean_scope.load_patterns(root)
+    cur_pending = lean_scope.load_pending(root)
+
+    def hits(rel: str, patterns: list[str]) -> bool:
+        return bool(lean_scope.match(rel, patterns))
+
+    out: list[str] = []
+    for rel in sorted(base_files & cur_files):
+        if hits(rel, base_scope) and not hits(rel, cur_scope):
+            out.append(f"lean-scope-shrunk={rel}（base 证明域内文件现在不被 lean-scope 命中）")
+        if hits(rel, base_pending) and not (hits(rel, cur_scope) or hits(rel, cur_pending)):
+            out.append(f"lean-pending-shrunk={rel}（base 未证明面文件被移出两张清单）")
+    cur_crates_path = root / LEAN_CRATES
+    cur_states = _crate_states(cur_crates_path.read_text(encoding="utf-8")) if cur_crates_path.is_file() else {}
+    base_states = _crate_states(base_crates_text or "")
+    if base_crates_text is not None and base_states and not cur_crates_path.is_file():
+        out.append(f"lean-crates-missing={LEAN_CRATES}（删表态表不等于都没有义务）")
+    for name, state in sorted(base_states.items()):
+        current = cur_states.get(name)
+        if current is None or f"crates/{name}/Cargo.toml" not in cur_files:
+            continue
+        if CRATE_RANK.get(current, -1) < CRATE_RANK.get(state, -1):
+            out.append(f"lean-crate-downgraded={name}: {state} -> {current}")
+    return out
+
+
 def run(root: pathlib.Path, base: str) -> int:
     probe = subprocess.run(
         ["git", "-C", str(root), "cat-file", "-e", f"{base}^{{commit}}"],
@@ -203,6 +290,7 @@ def run(root: pathlib.Path, base: str) -> int:
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"ratchet-bad-shape={rel}（{exc}）")
     problems.extend(role_widening(root, base))
+    problems.extend(lean_surface_audit(root, base))
     for line in problems:
         print(line)
     if problems:
@@ -379,6 +467,44 @@ def self_test() -> int:
         (rroot / "docs" / "a.md").write_text("见 scripts/gate.py\n", encoding="utf-8")
         (rroot / "scripts" / "gate.py").write_text("", encoding="utf-8")
         check("端到端：新增 record 覆盖的文档没有未落地规矩 ⇒ 不算放宽", quiet_run_role(), 0)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        lroot = pathlib.Path(tmp)
+        (lroot / ".github").mkdir()
+        (lroot / "crates" / "kc" / "src").mkdir(parents=True)
+        (lroot / ".github" / "lean-scope.txt").write_text("crates/kc/src/lib.rs\n", encoding="utf-8")
+        (lroot / ".github" / "lean-pending.txt").write_text("crates/kc/src/p.rs\n", encoding="utf-8")
+        (lroot / ".github" / "lean-crates.txt").write_text("kc proven\n", encoding="utf-8")
+        (lroot / "crates" / "kc" / "Cargo.toml").write_text("[package]\nname = \"kc\"\n", encoding="utf-8")
+        (lroot / "crates" / "kc" / "src" / "lib.rs").write_text("// lib\n", encoding="utf-8")
+        (lroot / "crates" / "kc" / "src" / "p.rs").write_text("// pending\n", encoding="utf-8")
+
+        def lgit(*args: str) -> None:
+            subprocess.run(["git", "-C", str(lroot), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        lgit("init", "-q")
+        lgit("add", "-A")
+        lgit("commit", "-q", "-m", "seed")
+
+        def quiet_run_lean() -> int:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return run(lroot, "HEAD")
+
+        check("端到端：Lean 义务面未动 ⇒ 绿", quiet_run_lean(), 0)
+        scope_file = lroot / ".github" / "lean-scope.txt"
+        pending_file = lroot / ".github" / "lean-pending.txt"
+        crates_file = lroot / ".github" / "lean-crates.txt"
+        scope_file.write_text("# 空\n", encoding="utf-8")
+        check("端到端：删证明域 pattern（缩水）⇒ 红", quiet_run_lean(), 1)
+        scope_file.write_text("crates/kc/src/lib.rs\n", encoding="utf-8")
+        crates_file.write_text("kc pending\n", encoding="utf-8")
+        check("端到端：crate 表态 proven→pending 降级 ⇒ 红", quiet_run_lean(), 1)
+        crates_file.write_text("kc proven\n", encoding="utf-8")
+        pending_file.write_text("# 空\n", encoding="utf-8")
+        check("端到端：未证明面文件被移出两张清单 ⇒ 红", quiet_run_lean(), 1)
+        scope_file.write_text("crates/kc/src/lib.rs\ncrates/kc/src/p.rs\n", encoding="utf-8")
+        check("端到端：pending 搬进 scope（升级）⇒ 绿", quiet_run_lean(), 0)
 
     if failures:
         for line in failures:
