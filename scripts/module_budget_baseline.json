@@ -9611,6 +9611,10 @@
       "lines": 362
     },
     {
+      "file": "crates/trit-wspace/src/weight_program.rs",
+      "lines": 370
+    },
+    {
       "file": "crates/trit-wspace/src/wire/compose.rs",
       "lines": 246
     },
@@ -10025,6 +10029,10 @@
     {
       "file": "crates/trit-wspace/tests/trit_train_artifacts.rs",
       "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/tests/weight_program.rs",
+      "lines": 104
     },
     {
       "file": "crates/trit-wspace/tests/wire.rs",

@@ -10,11 +10,9 @@
 //! | 回滚 | 存旧值即可逐位还原 | 需要快照 |
 //! | 行为验证 | 有界域可**穷举**，给出完全等价 | 只能抽样/留出 |
 //! | 规范形式 | `WSP1` 可 diff、可校验和 | 二进制 blob 不可读 |
-//!
 //! 代价同样明确：没有现成的 f32 预训练生态；表达力受三值限制；大规模网络的穷举
 //! 不可行（本库的 M0 边界就是小网络 + 有界域）。
 //! ## 三层结构
-//!
 //! - **表示层**：[`Net`] / [`Layer`] 是不可变的权重工件；[`codec`] 把它写成 WSP1 文本，
 //!   [`Trit`] 是唯一的权重单位。
 //! - **编辑层**：[`Edit`] / [`Patch`] 是事务式补丁；[`Journal`] 支持逐位回滚；
@@ -33,13 +31,10 @@
 //!   [`mod@dare`] 做 DARE 的三值对应物：按种子确定性丢弃差分 trit，重标度吸收进 scale。
 //!
 //! 规范自由度（不变量）：
-//!
 //! - 正 scale 不改行为，只改 f32 读数；
 //! - 隐藏层行置换 + 下一层列置换不改行为；
 //! - 因此行为判等必须用 [`Oracle`] 穷举，而不是比较权重。
-//!
 //! ## 快速开始
-//!
 //! 一个已经学会 XOR 的小网络被打坏一格；修补应只改一个三值：
 //!
 //! ```
@@ -124,6 +119,7 @@ pub mod task_merge;
 pub mod transplant;
 pub mod trit;
 pub mod tune;
+pub mod weight_program;
 pub mod wire;
 pub mod wsp2;
 pub mod wsp3;
@@ -166,6 +162,10 @@ pub use tune::{
     DEFAULT_TUNE_GRID, TuneMerge, TuneMetric, WeightTuning, tune_task_weights,
     tune_task_weights_argmax, tune_task_weights_hamming, tune_task_weights_metric,
     tune_task_weights_readout, tune_task_weights_with,
+};
+pub use weight_program::{
+    AcceptancePolicy, Certificate, CertificateLevel, ProgramReport, ProgramStep, WeightProgram,
+    apply_program,
 };
 pub use wsp2::{from_wsp2, to_wsp2};
 pub use wsp3::{from_wsp3, rle_decode, rle_encode, to_wsp3};
