@@ -281,6 +281,98 @@ def pin_violations(root: pathlib.Path) -> list[str]:
     return problems
 
 
+RELEASE_PROOF_WORKFLOWS = ("./.github/workflows/verus.yml", "./.github/workflows/lean.yml")
+
+
+def release_gate_violations(root: pathlib.Path) -> list[str]:
+    """发布 tag 必须和 PR 共用 verus/lean 证明门：release 的 needs 链要覆盖两者。
+
+    只检查文件里存在 uses 不够：proof job 若没被 `release` 经 `needs` 链依赖，
+    它红了也不会挡住 `publish`；而调用的 workflow 若没有 workflow_call，
+    tag 下的发布 job 会在运行时直接报错而不是成为门槛。
+    """
+    problems: list[str] = []
+    release = root / WORKFLOWS / "release.yml"
+    if not release.is_file():
+        return ["release-gate-missing: .github/workflows/release.yml 不存在"]
+    text = release.read_text(encoding="utf-8")
+    jobs: dict[str, dict[str, object]] = {}
+    in_jobs = False
+    current: str | None = None
+    needs_key = False
+    for line in text.splitlines():
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            current = None
+            needs_key = False
+            continue
+        if in_jobs and re.match(r"^[A-Za-z\"]", line):
+            in_jobs = False
+        if not in_jobs:
+            continue
+        job_id = JOB_ID.match(line)
+        if job_id:
+            current = job_id.group(1)
+            jobs[current] = {"uses": "", "needs": []}
+            needs_key = False
+            continue
+        if current is None:
+            continue
+        if needs_key:
+            item = re.match(r"^\s{6}-\s*([A-Za-z0-9_-]+)\s*$", line)
+            if item:
+                jobs[current]["needs"].append(item.group(1))  # type: ignore[union-attr]
+                continue
+            if line.strip() and not line.lstrip().startswith("#"):
+                needs_key = False
+        uses = re.match(r"^    uses:\s*(\S+)\s*$", line)
+        if uses:
+            jobs[current]["uses"] = uses.group(1)
+            continue
+        needs = re.match(r"^    needs:\s*(.+?)\s*$", line)
+        if needs:
+            raw = needs.group(1).strip()
+            if raw.startswith("[") and raw.endswith("]"):
+                jobs[current]["needs"] = [  # type: ignore[assignment]
+                    item.strip().strip("'\"") for item in raw[1:-1].split(",") if item.strip()
+                ]
+            else:
+                jobs[current]["needs"] = [raw.strip("'\"")]  # type: ignore[assignment]
+            continue
+        if re.match(r"^    needs:\s*$", line):
+            needs_key = True
+
+    reachable: set[str] = set()
+    stack = list(jobs.get("release", {}).get("needs", []))  # type: ignore[arg-type]
+    while stack:
+        dep = stack.pop()
+        if dep in reachable:
+            continue
+        reachable.add(dep)
+        stack.extend(jobs.get(dep, {}).get("needs", []))  # type: ignore[arg-type]
+
+    for workflow in RELEASE_PROOF_WORKFLOWS:
+        source = root / workflow[2:]
+        if not source.is_file():
+            problems.append(f"release-gate-missing-file: {workflow} 不存在")
+        elif "workflow_call" not in trigger_events(source.read_text(encoding="utf-8")):
+            problems.append(
+                f"release-gate-not-reusable: {workflow} 缺 workflow_call 触发 ⇒ release 无法复用"
+            )
+        proof_ids = [jid for jid, job in jobs.items() if job["uses"] == workflow]
+        if not proof_ids:
+            problems.append(
+                f"release-gate-missing-proof-call: release.yml 没有通过 uses 调用 {workflow}"
+            )
+            continue
+        for proof_id in proof_ids:
+            if proof_id not in reachable:
+                problems.append(
+                    f"release-gate-unreachable: {workflow} 的 job `{proof_id}` 未被 release 的 needs 链覆盖"
+                )
+    return problems
+
+
 def read_required(root: pathlib.Path) -> list[str]:
     path = root / REQUIRED_FILE
     if not path.is_file():
@@ -324,6 +416,17 @@ def remote_contexts(repo: str, run=subprocess.run) -> tuple[list[str] | None, li
 def self_test() -> int:
     failures: list[str] = []
     total = [0]
+
+    good_verus = "name: verus\non:\n  workflow_call:\n\njobs:\n  verify:\n    runs-on: ubuntu-latest\n"
+    good_lean = "name: lean\non:\n  workflow_call:\n\njobs:\n  verify:\n    runs-on: ubuntu-latest\n"
+    good_release = (
+        "name: Release\non:\n  push:\n    tags: [\"v*\"]\n\njobs:\n"
+        "  guard:\n    runs-on: ubuntu-latest\n"
+        "  prove-verus:\n    uses: ./.github/workflows/verus.yml\n"
+        "  prove-lean:\n    uses: ./.github/workflows/lean.yml\n"
+        "  build:\n    needs: [guard, prove-verus, prove-lean]\n    runs-on: ubuntu-latest\n"
+        "  release:\n    needs: build\n    runs-on: ubuntu-latest\n"
+    )
 
     def check(name: str, actual, expected) -> None:
         total[0] += 1
@@ -498,6 +601,9 @@ def self_test() -> int:
             "    name: fmt + clippy + test\n    runs-on: ubuntu-latest\n"
             "    steps:\n      - run: echo hi\n", encoding="utf-8")
         (mroot / REQUIRED_FILE).write_text("fmt + clippy + test\n", encoding="utf-8")
+        (mroot / WORKFLOWS / "verus.yml").write_text(good_verus, encoding="utf-8")
+        (mroot / WORKFLOWS / "lean.yml").write_text(good_lean, encoding="utf-8")
+        (mroot / WORKFLOWS / "release.yml").write_text(good_release, encoding="utf-8")
         old_remote = globals()["remote_required"]
         try:
             globals()["remote_required"] = lambda repo, run=None: (None, "boom")
@@ -536,6 +642,31 @@ def self_test() -> int:
         pin_file.write_text("jobs:\n  a:\n    steps:\n      - uses: actions/checkout\n", encoding="utf-8")
         check("反证 4：没写 @版本", any("没写 @版本" in p for p in pin_violations(pin_root)), True)
 
+    with tempfile.TemporaryDirectory() as tmp:
+        rroot = pathlib.Path(tmp)
+        (rroot / WORKFLOWS).mkdir(parents=True)
+        (rroot / WORKFLOWS / "verus.yml").write_text(good_verus, encoding="utf-8")
+        (rroot / WORKFLOWS / "lean.yml").write_text(good_lean, encoding="utf-8")
+        (rroot / WORKFLOWS / "release.yml").write_text(good_release, encoding="utf-8")
+        check("release gate 正例", release_gate_violations(rroot), [])
+        no_lean_call = good_release.replace(
+            "  prove-lean:\n    uses: ./.github/workflows/lean.yml\n", ""
+        ).replace("prove-verus, prove-lean", "prove-verus")
+        (rroot / WORKFLOWS / "release.yml").write_text(no_lean_call, encoding="utf-8")
+        check("release gate 缺 lean 调用判红",
+              any("release-gate-missing-proof-call" in p for p in release_gate_violations(rroot)), True)
+        unreachable = good_release.replace("prove-verus, prove-lean", "prove-verus")
+        (rroot / WORKFLOWS / "release.yml").write_text(unreachable, encoding="utf-8")
+        check("release gate proof job 不在 needs 链判红",
+              any("release-gate-unreachable" in p for p in release_gate_violations(rroot)), True)
+        (rroot / WORKFLOWS / "release.yml").write_text(good_release, encoding="utf-8")
+        (rroot / WORKFLOWS / "verus.yml").write_text(
+            "name: verus\non:\n  pull_request:\n\njobs:\n  verify:\n    runs-on: ubuntu-latest\n",
+            encoding="utf-8",
+        )
+        check("release gate 被调用 workflow 缺 workflow_call 判红",
+              any("release-gate-not-reusable" in p for p in release_gate_violations(rroot)), True)
+
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
         return 1
@@ -564,6 +695,7 @@ def main(argv: list[str]) -> int:
         problems += remote_problems
     problems += validate(parse_workflows(root), required, remote, unrequired=unrequired)
     problems += pin_violations(root)
+    problems += release_gate_violations(root)
     if problems:
         print(f"CI 完整性失败（{len(problems)} 项）：")
         for problem in problems:
