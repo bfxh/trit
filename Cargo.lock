@@ -3407,6 +3407,8 @@ name = "trit-mdd"
 version = "0.12.0"
 dependencies = [
  "thiserror 2.0.21",
+ "trit-bdd",
+ "trit-bench",
  "trit-core",
  "trit-eval",
 ]
