@@ -358,7 +358,8 @@ def main() -> int:
         description="urllib 出网逐跳地址校验（SSRF 收口）",
         epilog="自检：python scripts/fetch_guard.py --selftest",
     )
-    ap.add_argument("--selftest", action="store_true", help="无网络本地自检（纯本地断言，不出网）")
+    ap.add_argument("--selftest", "--self-test", dest="selftest", action="store_true",
+                    help="无网络本地自检（纯本地断言，不出网）")
     args = ap.parse_args()
     if args.selftest:
         return self_test()
