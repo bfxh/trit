@@ -58,6 +58,8 @@ trit-capacity.workspace = true
 trit-simd = { path = "../trit-simd" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+# 无 GPU 的 WGSL 解析/校验测试（tests/wgsl_naga.rs）：不创建 adapter，默认测试就会跑。
+naga = { version = "30", features = ["wgsl-in"] }
 
 [[example]]
 name = "mask2_lab"

@@ -3815,6 +3815,10 @@
       "lines": 271
     },
     {
+      "file": "crates/trit-gpu/tests/wgsl_naga.rs",
+      "lines": 131
+    },
+    {
       "file": "crates/trit-graph/src/classifier.rs",
       "lines": 394
     },
