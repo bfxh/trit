@@ -154,6 +154,8 @@ def validate(packet, now):
         value = packet.get(field)
         if not isinstance(value, str) or not value.strip():
             return False, "blank", f"field {field} is blank or not a string"
+        if MACHINE_PATH_RX.search(value):
+            return False, "bad", f"field {field} contains a machine path (must be repo-relative)"
     for field in LISTS:
         value = packet.get(field, [])
         if not isinstance(value, list):
@@ -161,6 +163,8 @@ def validate(packet, now):
         for item in value:
             if not isinstance(item, str) or not item.strip():
                 return False, "blank", f"field {field} contains a blank item"
+            if MACHINE_PATH_RX.search(item):
+                return False, "bad", f"field {field} contains a machine path (must be repo-relative)"
     exp = packet.get("expires_at")
     if not isinstance(exp, int) or isinstance(exp, bool) or exp <= 0:
         return False, "bad", "field expires_at must be a positive integer"
@@ -367,6 +371,54 @@ def cmd_list(a):
     return 0
 
 
+def self_test():
+    checks = []
+
+    def ck(name, cond, detail=""):
+        checks.append((name, bool(cond), detail))
+
+    now = 1000
+
+    def good():
+        return {
+            "id": "h1", "from": "agent-a", "to": "agent-b", "goal": "continue the task",
+            "base_commit": "abc123", "state_hash": "deadbeef",
+            "next_action": "run the plan", "idempotency_key": "agent-a|agent-b|h1",
+            "decisions": ["keep scope"], "open_questions": [], "claims": ["pkg/core.py"],
+            "evidence": ["tests passed"], "expires_at": now + 60,
+        }
+
+    ok, kind, detail = validate(good(), now)
+    ck("good packet validates", ok is True and kind == "" and detail == "", str((ok, kind, detail)))
+    p = good(); p["goal"] = " "
+    ok, kind, detail = validate(p, now)
+    ck("blank required field is False", (ok, kind) == (False, "blank"), str((ok, kind, detail)))
+    p = good(); p["decisions"] = ["ok", ""]
+    ok, kind, detail = validate(p, now)
+    ck("blank list item is False", (ok, kind) == (False, "blank"), str((ok, kind, detail)))
+    p = good(); p["expires_at"] = True
+    ok, kind, detail = validate(p, now)
+    ck("bool expires_at is bad", (ok, kind) == (False, "bad"), str((ok, kind, detail)))
+    p = good(); p["expires_at"] = now
+    ok, kind, detail = validate(p, now)
+    ck("expired packet is Unknown kind", (ok, kind) == (False, "expired"), str((ok, kind, detail)))
+    p = good(); p["goal"] = "C:" + chr(92) + "Users" + chr(92) + "secret" + chr(92) + "note.txt"
+    ok, kind, detail = validate(p, now)
+    ck("drive machine path is bad", (ok, kind) == (False, "bad"), str((ok, kind, detail)))
+    p = good(); p["evidence"] = [chr(92)*2 + "server" + chr(92) + "share" + chr(92) + "file.txt"]
+    ok, kind, detail = validate(p, now)
+    ck("UNC machine path is bad", (ok, kind) == (False, "bad"), str((ok, kind, detail)))
+    gate_verdict, gate_reason = gate(".", p, now)
+    ck("gate returns False for machine path", gate_verdict == "False" and "machine path" in gate_reason,
+       f"{gate_verdict}: {gate_reason}")
+
+    bad = [c for c in checks if not c[1]]
+    for name, ok, detail in checks:
+        print(("ok   " if ok else "FAIL ") + name + (f"  [{detail}]" if detail and not ok else ""))
+    print(f"handoff self-test: {len(checks) - len(bad)}/{len(checks)}")
+    return 0 if not bad else 1
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="handoff.py", description="agent handoff packet + state gate")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -414,6 +466,8 @@ def build_parser():
 
 
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     args = build_parser().parse_args(argv)
     return args.func(args)
 

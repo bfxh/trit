@@ -1,7 +1,7 @@
 {
   "docs": {
     "AGENT-GUARDRAILS.md": 15,
-    "AGENTS.md": 15,
+    "AGENTS.md": 14,
     "CONTRIBUTING.md": 4,
     "GOVERNANCE.md": 5,
     "docs/AGENT-TASK-STANDARD.md": 9,
@@ -12,10 +12,10 @@
     "docs/engineering/AGENT-BENCH.md": 2,
     "docs/engineering/AGENT-COMPLETION-PROVENANCE.md": 5,
     "docs/engineering/AGENT-CONTEXT-SEARCH.md": 2,
-    "docs/engineering/AGENT-COORDINATION.md": 4,
+    "docs/engineering/AGENT-COORDINATION.md": 1,
     "docs/engineering/AGENT-DELIVERY.md": 6,
     "docs/engineering/AGENT-MODEL-MANIFEST.md": 12,
-    "docs/engineering/AGENT-MODELS.md": 3,
+    "docs/engineering/AGENT-MODELS.md": 1,
     "docs/engineering/AGENT-REDTEAM.md": 5,
     "docs/engineering/AGENT-STABILITY.md": 2,
     "docs/engineering/AGENT-TEXT-GUARD.md": 4,
