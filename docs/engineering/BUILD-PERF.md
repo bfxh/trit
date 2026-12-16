@@ -355,6 +355,37 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 CI 的 release-preflight job 和 `release.yml` 的 guard 运行（门禁：`scripts/release_size.py`）。
 `check` 即使判失败也会写 `--out`，可直接从 artifact 看实际体积与差额。
 
+### 10.4 链接器裁剪与 fat LTO 实验（2026-12-17，仅记录不改默认档）
+
+目标是在不改运行语义、不改默认 `dist` 的前提下，实测链接器参数与 LTO 档位还能不能继续缩小
+`trit`。全部变体都能正常输出版本（`trit 0.12.0`）；本机还跑了 `cargo test -p trit-cli --locked`
+全部通过。CI 数字来自临时 workflow 的冷构建，未叠加 `release.yml` 的路径重映射，绝对值和 §10.3
+差几百字节，只看同批相对差与耗时：
+
+| 平台 / 环境 | 变体 | 二进制 | 相对 `dist` | 构建耗时 |
+|---|---|---:|---:|---:|
+| 本机 `x86_64-pc-windows-gnu`（rustc 1.100.1） | `dist` 基线 | 4,171,264 B | — | 56.1 s（删 exe 重链 0.8–1 s） |
+| 同上 | `rust-lld`（`-C link-arg=-fuse-ld=lld`） | 4,174,336 B | +3,072 B（+0.07%） | 70.0 s（重链 0.98 s） |
+| 同上 | `dist-fat`（`inherits = "dist"; lto = "fat"`） | 3,986,432 B | −184,832 B（−4.43%） | 75.9 s |
+| CI `x86_64-unknown-linux-gnu` | `dist` 基线 | 4,345,224 B | — | 69 s |
+| 同上 | `dist-fat` | 4,135,512 B | −209,712 B（−4.83%） | 66 s |
+| CI `x86_64-pc-windows-msvc` | `dist` 基线 | 4,979,200 B | — | 119 s |
+| 同上 | `/OPT:REF /OPT:ICF` | 4,979,200 B | 0 B（0%） | 130 s |
+| CI `aarch64-apple-darwin` | `dist` 基线 | 3,540,832 B | — | 91 s |
+| 同上 | `-dead_strip` | 3,540,832 B | 0 B（0%） | 100 s |
+
+结论：
+
+- **链接器裁剪项没有额外收益**：Linux 的 rustc 默认链接参数已带 `-Wl,--gc-sections`
+  （`rustc --print link-args --target x86_64-unknown-linux-gnu` 可复核；实验里再传裸
+  `-C link-arg=--gc-sections` 会被 cc 当成驱动参数拒绝，属于写法错误而非收益失败）；MSVC 的
+  `/OPT:REF /OPT:ICF` 与 macOS 的 `-dead_strip` 加上后字节数完全不变，说明默认流程已启用等价裁剪。
+  Windows GNU 换 rust-lld 反而略大且构建更慢，不采用。
+- **fat LTO 有稳定但有限的体积收益**：Windows GNU 与 Linux 都约 −4.4%～−4.8%（185～210 KB），
+  不改变运行语义，但发布构建更吃内存/链接时间（本机 Windows GNU 构建 56→76 s；CI 耗时受 runner
+  波动影响，Linux 两档 69 s / 66 s 不能当成变快）。收益不足以新增一个需要长期维护的可选档，
+  本次只记录、不改 `Cargo.toml` 与默认 `dist`；需要极限体积时已有带语义代价的 `dist-min`（§10.2）。
+
 ## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
 
 **现象**：同一个 3ⁿ 真值表，`.tri` 表达式链路 12 变量 / 531,441 行只要 **0.07s**；
