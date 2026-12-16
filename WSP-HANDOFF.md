@@ -4,7 +4,7 @@
 
 ## 0. 一分钟交接
 
-- 代码基线：`bbe3cdf8`（PR #1524，`plan::candidates` 与 `plan::lift` 搜索控制流的 Lean 模型与向量对拍）；此前 `92f10e80`（PR #1519，编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍）；此前 `34154ed4`（PR #1513，`plan::row` 的约束 / 剪枝界 / 穷举参照模型与向量对拍）；此前 `34d19901`（PR #1504，编辑计划 gauge 对齐的 Lean 模型与 Rust↔Lean 向量对拍）；此前 `3255b8c3`（PR #1499，编辑计划验证器 `verify_plan` 的 Rust↔Lean 向量对拍）；此前 `eebbd94e`（PR #1494，编辑计划验证器的 Lean 小内核 `WSPPlanVerify`）；此前 `75b0d96a`（PR #1492，编辑计划失败诊断 + 小网穷举对拍 + 残差层不可达目标约束修复）；此前 `c458296e`（PR #1487，proof-carrying edit plan：`trit_wspace::plan` 的 gauge 对齐、行级 margin 求解、隐藏层回推与证书复核）；此前 `ba42bd1a`（PR #1389，`SetScale` / `bias_f32` 的 f32 判定按位模式建模）、`d16c8926`（PR #1383，`compose_rules` 通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套、叶子数）；再前 `8d4cc09d`（PR #1381，`AdjacentCols` 穿过 zipper 的 `step` / `run`，选中规则表逐条 `SafeChecked`）；再前 `4f31fed3`（PR #1378，候选规则序列逐条通过 `SafeChecked`）；再前 `17099a1f`（PR #1377，`sameLayer` / `sameLayers` 可靠性 + 规则作用层表结构相等）；`9531302d`（PR #1376，`sameRule` 可靠性 + 组合规则结构相等）；`f3652830`（PR #1375，`compose_rules` `Seq` 树 fixture）；`be724a4a`（PR #1373，Rust 选中规则 fixture）；`e9cb3258`（PR #1370，`#27` 选中写回规则表整体 `Safe` + 单条 `Seq` 前向不变）；更早 `9dd946ff`（PR #1369，`#26` 选中状态写回完整 `GaugeRule` 列表）；再前 `21546113`（PR #1368，docs，记录 `#25`）；`e138c65e`（PR #1364，`#25` canonical trace → Lean 机械对拍）；`259c5f75`（PR #1365，帧认证换 RustCrypto，非 WSP）；`84446254`（PR #1360，`#24` canonical 搜索逐节点统计 trace）；`1a7368f8`（PR #1351，`#23` `bounded` 逐节点预算计数 + zipper 实例 / `WSPCanonicalCostBoundedStats`）；`7b33846c`（PR #1348，`#22` 两列表无预算计数）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 / #1346 / #1349 / #1368 已合入；后续 WSP 开发从最新 `main` 起分支。
+- 代码基线：`dd923c7b`（PR #1533，CI 证明门；此前 `bdb5dcf1` PR #1531 补 `plan/types.rs` 与 `solve_row` 搜索状态机模型、`bbe3cdf8` PR #1524 补 `plan::candidates` 与 `plan::lift` 搜索控制流）；此前 `92f10e80`（PR #1519，编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍）；此前 `34154ed4`（PR #1513，`plan::row` 的约束 / 剪枝界 / 穷举参照模型与向量对拍）；此前 `34d19901`（PR #1504，编辑计划 gauge 对齐的 Lean 模型与 Rust↔Lean 向量对拍）；此前 `3255b8c3`（PR #1499，编辑计划验证器 `verify_plan` 的 Rust↔Lean 向量对拍）；此前 `eebbd94e`（PR #1494，编辑计划验证器的 Lean 小内核 `WSPPlanVerify`）；此前 `75b0d96a`（PR #1492，编辑计划失败诊断 + 小网穷举对拍 + 残差层不可达目标约束修复）；此前 `c458296e`（PR #1487，proof-carrying edit plan：`trit_wspace::plan` 的 gauge 对齐、行级 margin 求解、隐藏层回推与证书复核）；此前 `ba42bd1a`（PR #1389，`SetScale` / `bias_f32` 的 f32 判定按位模式建模）、`d16c8926`（PR #1383，`compose_rules` 通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套、叶子数）；再前 `8d4cc09d`（PR #1381，`AdjacentCols` 穿过 zipper 的 `step` / `run`，选中规则表逐条 `SafeChecked`）；再前 `4f31fed3`（PR #1378，候选规则序列逐条通过 `SafeChecked`）；再前 `17099a1f`（PR #1377，`sameLayer` / `sameLayers` 可靠性 + 规则作用层表结构相等）；`9531302d`（PR #1376，`sameRule` 可靠性 + 组合规则结构相等）；`f3652830`（PR #1375，`compose_rules` `Seq` 树 fixture）；`be724a4a`（PR #1373，Rust 选中规则 fixture）；`e9cb3258`（PR #1370，`#27` 选中写回规则表整体 `Safe` + 单条 `Seq` 前向不变）；更早 `9dd946ff`（PR #1369，`#26` 选中状态写回完整 `GaugeRule` 列表）；再前 `21546113`（PR #1368，docs，记录 `#25`）；`e138c65e`（PR #1364，`#25` canonical trace → Lean 机械对拍）；`259c5f75`（PR #1365，帧认证换 RustCrypto，非 WSP）；`84446254`（PR #1360，`#24` canonical 搜索逐节点统计 trace）；`1a7368f8`（PR #1351，`#23` `bounded` 逐节点预算计数 + zipper 实例 / `WSPCanonicalCostBoundedStats`）；`7b33846c`（PR #1348，`#22` 两列表无预算计数）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 / #1346 / #1349 / #1368 已合入；后续 WSP 开发从最新 `main` 起分支。
 - 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）、#1342（记录 #1341 合并，`860c31ed`）、#1343（`bounded` 单列表计数，`8e8958e5`）、#1346（记录 #1343 合并，`56e1244d`）、#1348（`bounded` 两列表无预算计数，`WSPCanonicalCostBoundedStats`，`7b33846c`）、#1351（`bounded` 逐节点预算计数 + zipper 实例，`1a7368f8`）、#1360（canonical 搜索逐节点统计 trace，`84446254`）、#1364（trace → Lean 机械对拍，`e138c65e`）、#1365（帧认证换 RustCrypto / PSK 下限，非 WSP）、#1368（docs，记录 #25，`21546113`）、#1369（选中状态写回完整 `GaugeRule` 列表，`9dd946ff`）、#1370（整条规则表 / 单条 `Seq` 的 `Safe` 与前向不变，`e9cb3258`）、#1373（Rust 选中规则 fixture + 变异锚点，`be724a4a`）、#1375（`compose_rules` 的 `Seq` 树送进 Lean，`f3652830`）、#1376（`sameRule` 可靠性 + 组合规则结构相等，`9531302d`）、#1377（`sameLayer` / `sameLayers` 可靠性 + 规则作用层表相等，`17099a1f`）、#1378（候选规则序列逐条通过 `SafeChecked`，`4f31fed3`）、#1381（`AdjacentCols` 穿过 `step` / `run` + 选中规则表逐条 `SafeChecked`，`8d4cc09d`）、#1379（PSK 可轮换，非 WSP）、#1383（`compose_rules` 通用模型，`d16c8926`）、#1384（guardrails 去掉盘符路径，`24eb1916`）、#1387 / #1388（慢哈希审计、KeyRing 供应链，均非 WSP）、#1389（f32 判定按位模式建模，`ba42bd1a`）、#1494（编辑计划验证器 Lean 小内核 `WSPPlanVerify`，`eebbd94e`）、#1499（编辑计划验证器 `verify_plan` 向量对拍，`3255b8c3`）、#1504（编辑计划 gauge 对齐的 Lean 模型与向量对拍，`34d19901`）、#1513（`plan::row` 约束与参照求解模型 / 向量对拍，`34154ed4`）、#1519（`plan::lift` 部分模型与向量对拍，`92f10e80`）。
 - 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态；`GaugeRule` 列表写回、整条 `RulesSafeL`、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变均已证（PR #1369 / #1370）。跨语言侧已把 Rust 实际选中的规则表、`compose_rules` 的 `Seq` 树与层表写进 fixture，并证 `sameRule` / `sameLayers` 的 Bool 比较可靠、候选规则序列逐条通过 `SafeChecked`、这条 `SafeChecked` 已沿整条 zipper 路径提升到 first-min 选中状态（PR #1373 / #1375 / #1376 / #1377 / #1378 / #1381）；`compose_rules` 的“空表 → `Nop`、否则首元素作种子左折叠 `Seq`”已在 Lean 里建成 `composeFrom` / `composeRules`，并证与 `foldSeqRules` 在任意规则表上结构相等、表尾追加即外层套 `seq`、原子表叶子数等于原子数（PR #1383）；`setScale` 与 `bias_f32` 的 f32 判定已按 `UInt32` 位模式建模（`isFiniteb` / `checkScale` / `allFinite`），与 Rust 判定用同一张位模式表对齐，另有 1024 条指数域样本与约 1.5k 条正负样本的 Rust 抽样核对（PR #1389）。剩余边界：f32 算术（round-to-nearest）与 `setScale` 的数值大小关系、`bias_f32` 导出语义、`Patch` 事务；`resid` 是 `Layer::resid: bool`，不属于 f32 层。
 - 子任务 `#13` / `#14`–`#66`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式、层下界早退精确性、`bounded` 单列表 / 两列表计数、`bounded` 逐节点预算计数与 zipper 实例、canonical 逐节点统计 trace、trace → Lean 机械对拍、选中规则表写回、整条 / 单条规则 `Safe` 与前向不变、Rust 选中规则 fixture、`compose_rules` `Seq` 树、`sameRule` / `sameLayers` 可靠性、候选规则 `SafeChecked`、`AdjacentCols` 与整条路径的 `RulesCheckedL`、`compose_rules` 通用等价、f32 判定位模式层、残差跳连的 gauge 反例、`NegateRow` 与 `bias_f32` 同号、`Patch::diff` 的幅度盲区、`bias_f32` 位模式比较、`diff_exact` 的幅度清空可达性、`NegateRow` 的 `bias_f32` 符号位写回（`WspF32Negate`）、`diff_exact` 对“已带 `SetBias` 却要保住幅度”的拒绝、幅度的逐层模型（`WSPDiffExactLayer`）、`diff_exact` 的随机对拍、两层幅度模型之间的投影定理、`writeBias` 的无条件清空修正、可达性定理的逐点范围、`diff_exact` 幅度门的双向对齐与行级编辑的幅度语义（`WSPDiffExactRow`）与行级编辑的逐层语义（`WSPDiffExactRowLayer`）与 `diff_exact` 的行级 gauge 搜索（Rust 锚点）与 `setScale` 位模式门（`WSPGaugeScaleCheck`）与残差层的结构 gauge 守卫（Rust 锚点）、2×2 残差层 gauge 反例（`WSPSkip`）、跳连长度检查（`skipChecked`）、`setScale` 位模式解码正性（`decode` / `decode_pos`）、`setScale` 位模式解码补符号位与双向等价（`decode` / `decode_pos_iff`）、权重空间编辑计划（`trit_wspace::plan`，Rust 锚点）、编辑计划失败诊断与小网穷举对拍、残差层不可达目标约束修复（Rust 锚点）、编辑计划验证器 Lean 小内核（`WSPPlanVerify`）、编辑计划验证器的 Rust↔Lean 向量对拍（17 个 `PlanCase`）、编辑计划 gauge 对齐的 Lean 模型与向量对拍（`WSPPlanGauge` / 10 个 `GaugeCase`）、编辑计划 `plan::row` 的约束转换 / `max_gain` 界 / 穷举参照模型与向量对拍（`WSPPlanRow` / `RowProbe` + `RowSolve`）、编辑计划 `plan::lift` 的部分模型与向量对拍（`WSPPlanLift`：`make_step` / 独立复核门 / 输出层约束装配）均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts` / `searchBestBoundedCostCountsLayer`（`WSP-ISSUE-0007` 已 mitigated）。
@@ -269,6 +269,19 @@ git status --short
 - **plan 错误门**：`WSPPlanErrors.lean` 建模 `PlanError`、`checkArch`、`lastRows`、`rowError`（行号越界 → 残差非方阵 → 约束输入宽度）与 `planGate`（`check_arch` 优先，其次首个残差坏层），证 `rowError_outOfBounds_first` / `rowError_residual_before_constraint` / `planGate_of_checkArch` / `planGate_residual` 与 `verifyPlan_false_of_applyPatch_none`；`PlanErrors` 12 个用例逐例对拍 `check_arch` / `solve_row` / `plan_edits_detailed` 的错误分类与优先级。
 - **清单与门禁**：`.github/lean-scope.txt` 纳入 `gauge/canonical/choices_probe.rs`；根 `TritFormal.lean` 补两模块导入与地图行；`module_budget_baseline.json` 登记 4 个新 Rust 文件并收紧 `canonical.rs` / `lean_vectors.rs`；`lake build TritFormal.WspVectors` 通过，`lean_axioms` 0 sorry / 0 axiom、`native_decide` 22/22；`fmt` / `clippy` / 计划测试 / `module_budget` / `lean_scope` 对照通过；新增 `changelog.d/wsp-control-anchors.md`。
 
+### 4.15 `canonicalize_impl` 返回值状态机接线（本次分支）
+
+`lean/TritFormal/WSPCanonicalEntry.lean`：
+
+- `CanonicalRecord` 与 Rust `Canonicalization` 同字段：`net`、`rule`、`candidates`、`expanded`、`visited`、`pruned`、`deduped`、`bounded`、`filtered`、`scanned`；
+- `prePath L`（`normalize_rules` 为空 → `[]`，否则 `[foldSeqRules ...]`）与 `canonicalRules L ixs = prePath L ++ (run ixs (start L)).1`，对应 Rust `path` 的初始化与叶子累计规则；
+- `canonicalRecord L st ixs` 按 `best.expect` 后的字段顺序装配记录，`candidates` 用 `candidateTotal`（隐藏层逐层 `candidateCount` 乘积）；
+- `applyRules_prePath_eq_normalizeNet` 证前缀规则作用在原网上的结果就是 `normalizeNet`；
+- `canonicalRecord_rule_apply_eq_net` 证 `best` 为索引路径终点时 `record.rule.apply ⟨L⟩ = record.net`；
+- `canonicalRecord_selected_wiring` 把层下界预算计数搜索成功结果落到 first-min 状态 `q`，取提升后的索引路径 `qx`，逐字段给出返回值接线、`record.net = ⟨q.2.1 ++ q.2.2⟩` 与 `rule.apply` 原网等式（七个计数均为定义展开的 `rfl`）。
+
+边界：这是返回值与规则语义接线，不声称搜索树逐语句 refinement；跨语言规则树/最终网的具体小网对拍由 `WSPCanonicalTraceData` 覆盖。`module_budget` 不扫 Lean；根 `TritFormal.lean` 已补导入与地图行。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -306,18 +319,16 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 ### 5.3 Rust 控制流锚点
 
-已完成：
+已闭合：
 
-- `choices_at_min_layer_key` 的 `(kept, skipped)` 逐分支对拍：Rust `choices_probe.rs` + `GaugeChoices` 向量 + Lean `WSPGaugeChoiceFast`（行表、预筛表、kept/skipped 逐例 `decide`，含零行 tie 与重复行）。
-- `choicesAtMinLayerKeyFast_eq` 把可执行结构递归版接回原 `choicesAtMinLayerKey`；`scanChoicesAllowed_with_rowPrefilter_kept_iff_fullKeyMin` 仍给出 kept = 全键最小集合的语义锚点。
-- `WSPCanonicalTraceData` / `WSPCanonicalCostSearch` / `WSPCanonicalDedupSearch` 已有逐节点 trace、统计折叠与预算/去重契约，`PlanErrors` 向量覆盖计划侧错误门，不声称选择状态机逐语句 refinement。
+- `choices_at_min_layer_key` 的 `(kept, skipped)` 逐分支对拍：Rust `choices_probe.rs` + `GaugeChoices` 向量 + Lean `WSPGaugeChoiceFast`（行表、预筛表、kept/skipped 逐例 `decide`，含零行 tie 与重复行）；`choicesAtMinLayerKeyFast_eq` 把结构递归可执行版接回原 `choicesAtMinLayerKey`。
+- `canonicalize_impl` 返回值状态机：`WSPCanonicalEntry.canonicalRecord_selected_wiring` 覆盖 `prePath`、first-min 状态对应的选中索引路径、`net` / `rule` / 七个计数与 `candidates` 接线，并证 `canonicalRecord_rule_apply_eq_net`（`rule` 含前缀作用在原网上等于记录 `net`）。
+- 候选两两不同性：已确认不是必要前提，且在重复行时是伪命题（两行相同/取反后同层）；由 `netKey_inj_of_state_shaped` 与去重 search 的 `hcong` 抵消，不再列为缺口。
+- `WSPCanonicalTraceData` / `WSPCanonicalCostSearch` / `WSPCanonicalDedupSearch` 已有逐节点 trace、统计折叠、预算/去重契约；跨语言具体小网的 `rule` / 最终网对拍由 `WSPCanonicalTraceData` 覆盖。
 
-尚未逐行建模：
+尚未逐语句建模：
 
-- `canonicalize_impl` 的 `search` / `best` 返回值状态机（含 `pre` 规则前缀、`best` 路径与 `compose_rules` 的最终组合在单条 `canonicalize_with_rules` 返回记录上的逐字段接线）；
-- 候选两两不同性；
-- 逐行过滤顺序中 `choices_at_min_layer_key` 之外的部分（`search` 内循环与 `path.truncate` 的语句级对应）；
-- `plan/types.rs` 的类型与预算错误语义（仍登记 `.github/lean-pending.txt`）。
+- `search` 内部 `seen` 插入、`path.truncate` 与递归调用的语句级顺序；事件层 trace 已由 `WSPCanonicalTrace` 覆盖，但不声称逐指令 refinement。
 
 ### 5.4 完整端到端 refinement
 
@@ -393,6 +404,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #66 | completed | **编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanLift.lean`，建模 `makeStep` / `finishPlan` / `planEditsResult` / `outputConstraints`，证 `makeStep_some_sound`、`makeStep_checks_length`、`finishPlan_solved_verify`、`planEditsResult_verify`、`outputConstraints_hit`；新增 `examples/lean_vectors/lift.rs` 生成 4 个成功用例与 1 个输出行无解失败用例并提取 `makeStep` 对拍，`WspVectors.lean` 新增 `PlanLift` 段与 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree`；`plan/lift.rs` 因隐藏搜索语义继续留在 pending，`plan/{candidates,types}.rs` 继续留 pending (PR #1519，合并 `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d`) |
 | #67 | completed | **`choices_at_min_layer_key` 逐分支对拍**：`canonical/choices_probe.rs` 导出 `row_keys` / `allowed` / `kept` / `skipped`；`WSPGaugeChoiceFast` 用结构递归 `unrankFuel` 等建可执行版并证 `choicesAtMinLayerKeyFast_eq`；`GaugeChoices` 7 个夹具逐例 `decide` 对拍行表、预筛表与 `(kept, skipped)` |
 | #68 | completed | **plan 深层残差与错误门**：`PlanSearchDeep` / `PlanLiftDeep` 补 3 层残差成功、隐藏候选耗尽失败与逐步 `makeStep`；`WSPPlanErrors` 建模 `checkArch` / `rowError` / `planGate` 及优先级定理；`PlanErrors` 12 个用例逐例对拍 Rust 错误分类 |
+| #69 | completed | **`canonicalize_impl` 返回值状态机接线**：新增 `WSPCanonicalEntry.lean`，`CanonicalRecord` 按 Rust `Canonicalization` 同字段装配，`prePath` + 选中索引路径规则；证 `canonicalRecord_rule_apply_eq_net` 与 `canonicalRecord_selected_wiring`（first-min 状态、`net`、`rule`、七个计数与 `candidates` 接线），更新 §5.3 边界与 `WSPCanonicalNetZipper` / `WSPCanonicalWritebackPath` 注释 |
 
 ## 7. 工作方式与门禁
 

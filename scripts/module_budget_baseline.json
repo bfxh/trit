@@ -8972,7 +8972,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/plan_deep.rs",
-      "lines": 493
+      "lines": 335
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/plan_errors.rs",
@@ -8984,7 +8984,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
-      "lines": 27
+      "lines": 26
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/search.rs",

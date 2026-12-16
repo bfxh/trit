@@ -18,8 +18,9 @@ trit-formal / WSPCanonicalWritebackPath.lean
 - `selected_writeback_rule_safe`：同一规则表折成 Rust `compose_rules` 同形的
   左嵌套 `Seq`，单条规则也 `Safe` 且前向不变。
 
-边界：本文件把“选中状态 → 规则表 → 前向不变”接上；整条规则表与 Rust
-`canonicalize_with_rules` 的 `compose_rules` 逐条对拍仍未做。
+边界：本文件把“选中状态 → 规则表 → 前向不变”接上；`WSPCanonicalEntry` 再把
+`Canonicalization` 返回记录（`net` / `rule` / 七个计数）与 `pre` 前缀规则接线到
+选中状态，具体小网的 `rule` / 最终网对拍仍由 `WSPCanonicalTraceData` 覆盖。
 `selected_writeback*` 的 `normalizeNet` 端到端结论带 `Classical.choice`；
 `run_safe` / `run_forward_eq` 不带。
 -/
