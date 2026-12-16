@@ -1,5 +1,5 @@
 //! 输出 ICC 配置：标准组合使用自带紧凑 v4 矩阵/TRC 配置，非 sRGB 传递函数
-//! 在共享 TRC 槽内改写为 16-byte `curv` gamma。
+//! 在共享 TRC 槽内改写为 16-byte `para`（functionType=0）gamma。
 
 use super::{ColorSpace, Gamut};
 
@@ -46,8 +46,7 @@ fn with_gamma(base: &[u8], gamma: f32) -> Vec<u8> {
 
 fn gamma_curve(gamma: f32) -> [u8; 16] {
     let mut curve = [0u8; 16];
-    curve[0..4].copy_from_slice(b"curv");
-    curve[8..12].copy_from_slice(&1u32.to_be_bytes());
+    curve[0..4].copy_from_slice(b"para");
     let value = (gamma * 65_536.0).round() as u32;
     curve[12..16].copy_from_slice(&value.to_be_bytes());
     curve
