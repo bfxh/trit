@@ -124,5 +124,23 @@
   "pkg": "scripts/doc_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "doc_gate: --reseed 跳过同口径放大检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    if not old_problems:",
+  "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --reseed 跳过 chain 放大检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    if not chain_problems:",
+  "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
