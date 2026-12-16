@@ -262,5 +262,45 @@
   "new": "            max_feature_delta: 0.0,",
   "pkg": "trit-net",
   "filter": "feature_shift_within_limit_stays_green"
+ },
+ {
+  "name": "net: ternarize 不拦截越界特征下标",
+  "file": "crates/trit-net/src/netsec/features.rs",
+  "old": "        if rule.feature < N {",
+  "new": "        if true {",
+  "pkg": "trit-net",
+  "filter": "ternarize_ignores_out_of_bounds_feature_rule"
+ },
+ {
+  "name": "net: attack from_jsonl 节点 id 溢出用 wrapping 绕过",
+  "file": "crates/trit-net/src/netsec/attack.rs",
+  "old": "                    let next = id.checked_add(1).ok_or_else(|| {",
+  "new": "                    let next = Some(id.wrapping_add(1)).ok_or_else(|| {",
+  "pkg": "trit-net",
+  "filter": "attack_graph_from_jsonl_rejects_u32_max_node_id"
+ },
+ {
+  "name": "net: probe banner_timeout 为零时不跳过读取",
+  "file": "crates/trit-net/src/netsec/probe.rs",
+  "old": "    if timeout.is_zero() || stream.set_read_timeout(Some(timeout)).is_err() {",
+  "new": "    if false {",
+  "pkg": "trit-net",
+  "filter": "probe_zero_banner_timeout_skips_banner_read"
+ },
+ {
+  "name": "net: drift 重复 band 检测被关闭",
+  "file": "crates/trit-net/src/netsec/drift/mod.rs",
+  "old": "    if has_dup(baseline) || has_dup(current) {",
+  "new": "    if false {",
+  "pkg": "trit-net",
+  "filter": "drift_check_fails_closed_on_duplicate_bands"
+ },
+ {
+  "name": "net: ipv6 不校验版本号",
+  "file": "crates/trit-net/src/netsec/packet.rs",
+  "old": "    if payload[0] >> 4 != 6 {",
+  "new": "    if false {",
+  "pkg": "trit-net",
+  "filter": "ipv6_rejects_bad_version_and_ext_past_declared_length"
  }
 ]
