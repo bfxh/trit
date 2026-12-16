@@ -341,7 +341,15 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 `artifacts/release-size-<asset>.json` 并作为 artifact 保留 7 天，超过基线 1.5 倍只告警，
 避免 runner 抖动误判。user-facing Release 仍只收 `trit-*` 归档，体积报告不对外发布。
 
-基线是三平台 `dist` 实测值；有意增大产物时用 `python scripts/release_size.py record ...`
+基线是三平台 `dist` 实测值（2026-12-16 workflow_dispatch）：
+
+| 平台 | 二进制（未压缩） | 归档（压缩后） | 构建耗时 |
+|---|---:|---:|---:|
+| `x86_64-unknown-linux-gnu` | 4,344,456 B | 1,853,263 B | 55 s |
+| `x86_64-pc-windows-msvc` | 4,977,664 B | 1,899,344 B | 118 s |
+| `aarch64-apple-darwin` | 3,540,832 B | 1,627,565 B | 115 s |
+
+有意增大产物时用 `python scripts/release_size.py record ...`
 更新对应平台，改动会出现在 PR diff。`release_size.py --self-test` 与 `validate` 同时在
 CI 的 release-preflight job 和 `release.yml` 的 guard 运行（门禁：`scripts/release_size.py`）。
 `check` 即使判失败也会写 `--out`，可直接从 artifact 看实际体积与差额。
