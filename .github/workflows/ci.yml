@@ -653,7 +653,10 @@ jobs:
         run: python3 scripts/ci_integrity.py
       # 真对账 GitHub 上实际的分支保护：默认 GITHUB_TOKEN 没有读保护规则的权限，
       # 用仓 secret 里的细粒度 PAT；读不到就判红（fail-closed，不静默跳过）。
+      # fork PR 继承不到仓 secret（GitHub Actions 对 pull_request 的安全限制），
+      # 远端对账由 push main 与同仓 PR 承担；fork PR 仍跑上一步的 workflow 清单对账。
       - name: Required checks match GitHub protection (fail-closed)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ secrets.PROTECTION_READ_TOKEN }}
         run: python3 scripts/ci_integrity.py --remote
