@@ -3704,7 +3704,7 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2.rs",
-      "lines": 430
+      "lines": 404
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/arith.rs",
@@ -3736,7 +3736,11 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul/mod.rs",
-      "lines": 197
+      "lines": 194
+    },
+    {
+      "file": "crates/trit-gpu/src/matmul/shape.rs",
+      "lines": 288
     },
     {
       "file": "crates/trit-gpu/src/matmul/ternary.rs",
@@ -3781,6 +3785,14 @@
     {
       "file": "crates/trit-gpu/tests/matmul.rs",
       "lines": 170
+    },
+    {
+      "file": "crates/trit-gpu/tests/matmul_fit_bounds.rs",
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-gpu/tests/matmul_shape_constructors.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-gpu/tests/model_forward.rs",
