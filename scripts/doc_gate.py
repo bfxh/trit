@@ -47,7 +47,8 @@ CHAIN_NAME = "doc_chain_baseline.json"
 ROLES = pathlib.Path("scripts") / "doc_roles.txt"
 
 RULE = re.compile(r"禁止|严禁|不得|不许|不要|必须|一律|只许|绝不能")
-GATE = re.compile(r"(scripts/[A-Za-z0-9_./-]+\.(?:py|sh))|(lean/[A-Za-z0-9_./-]+)")
+GATE = re.compile(r"((?:scripts|tools)/[A-Za-z0-9_./-]+\.(?:py|sh))|(lean/[A-Za-z0-9_./-]+)")
+TOOLS_GATE = re.compile(r"tools/[A-Za-z0-9_./-]+\.py")
 BULLET = re.compile(r"^(?:[-*+]|\d+[.)])\s")
 TABLE_ROW = re.compile(r"^\|")
 EXCLUDE = {"CHANGELOG.md", "README.md"}
@@ -113,22 +114,29 @@ def fence_problems(root: pathlib.Path) -> list[str]:
     return problems
 
 
-def gated(block: list[tuple[int, str]], root: pathlib.Path) -> bool:
+def gated(block: list[tuple[int, str]], root: pathlib.Path, registered: set[str] | None = None) -> bool:
     """这一块里有没有点名一个真实存在的门禁/证明。"""
+    if registered is None:
+        registered = gate_pkgs(root)
     for _, line in block:
         for match in GATE.finditer(line):
             rel = match.group(1) or match.group(2)
+            if rel.startswith("tools/") and rel not in registered:
+                continue
             if (root / rel).exists():
                 return True
     return False
 
 
-def scan_file(path: pathlib.Path, root: pathlib.Path) -> list[tuple[int, str]]:
+def scan_file(path: pathlib.Path, root: pathlib.Path,
+              registered: set[str] | None = None) -> list[tuple[int, str]]:
     """返回这份文档里「未落到门禁上」的规矩句：[(行号, 文本)]。"""
     text = path.read_text(encoding="utf-8", errors="replace")
     found: list[tuple[int, str]] = []
+    if registered is None:
+        registered = gate_pkgs(root)
     for block in units(text):
-        if gated(block, root):
+        if gated(block, root, registered):
             continue
         for number, line in block:
             if line.lstrip().startswith("#"):
@@ -289,9 +297,10 @@ def measure(root: pathlib.Path, roles: list[tuple[str, str, str]] | None = None
         roles, _ = load_roles(root)
     out: dict[str, list[tuple[int, str]]] = {}
     skipped = 0
+    registered = gate_pkgs(root)
     for path in docs(root):
         rel = path.relative_to(root).as_posix()
-        rows = scan_file(path, root)
+        rows = scan_file(path, root, registered)
         if role_of(rel, roles)[0] == "record":
             skipped += len(rows)
             continue
@@ -473,8 +482,29 @@ def write_ledger(path: pathlib.Path, payload: dict[str, int]) -> None:
                     encoding="utf-8", newline="\n")
 
 
+def registry_fast_tools(root: pathlib.Path) -> set[str]:
+    """CI 经 `tools/checks.sh run -Ci` 会执行的 registry fast 自测工具。"""
+    try:
+        doc = json.loads((root / ".agent" / "checks" / "registry.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    checks = doc.get("checks") if isinstance(doc, dict) else None
+    if not isinstance(checks, list):
+        return set()
+    out: set[str] = set()
+    for check in checks:
+        if not isinstance(check, dict) or check.get("kind") != "cmd":
+            continue
+        if check.get("tier") == "heavy" or check.get("local_only"):
+            continue
+        run = check.get("run")
+        if isinstance(run, str):
+            out.update(TOOLS_GATE.findall(run))
+    return {rel for rel in out if (root / rel).is_file()}
+
+
 def gate_pkgs(root: pathlib.Path) -> set[str]:
-    """变异登记表里已登记的 `pkg` —— 有变异条目，才算「这道门被抓过」。"""
+    """有变异条目的 scripts 门，或登记了 CI fast 自测的 tools 门 —— 才算「这道门被抓过」。"""
     out: set[str] = set()
     for path in sorted((root / "scripts" / "mutants").glob("*.json")):
         try:
@@ -484,6 +514,7 @@ def gate_pkgs(root: pathlib.Path) -> set[str]:
         for row in rows:
             if isinstance(row, dict) and isinstance(row.get("pkg"), str):
                 out.add(row["pkg"])
+    out.update(registry_fast_tools(root))
     return out
 
 
@@ -506,6 +537,8 @@ def chain_measure(root: pathlib.Path, roles: list[tuple[str, str, str]]) -> dict
             for _, line in block:
                 for match in GATE.finditer(line):
                     target = match.group(1)
+                    if target and target.startswith("tools/") and target not in registered:
+                        continue
                     if target and (root / target).exists() and target not in registered:
                         count += 1
         if count:
@@ -681,6 +714,21 @@ def self_test() -> int:
     check("门有了变异条目 ⇒ 绿", quiet_audit(croot, cledger), 0)
     check("有变异条目的门不算欠账（链的末段要真的查表）", chain_measure(croot, []), {})
     check("变异登记表被认出来", gate_pkgs(croot), {"scripts/gate.py"})
+    (croot / "tools").mkdir()
+    (croot / "tools" / "gtool.py").write_text("x = 1\n", encoding="utf-8")
+    (croot / "docs" / "a.md").write_text("禁止乱来：见 tools/gtool.py\n", encoding="utf-8")
+    check("tools 门存在但没登记 CI 自测 ⇒ 规矩仍不算落地",
+          [n for n, _ in scan_file(croot / "docs" / "a.md", croot)], [1])
+    check("未登记的 tools 门不冒充已落地，也不记链条欠账",
+          chain_measure(croot, []), {})
+    (croot / ".agent" / "checks").mkdir(parents=True)
+    (croot / ".agent" / "checks" / "registry.json").write_text(
+        json.dumps({"checks": [{"id": "C1", "kind": "cmd", "tier": "fast",
+                                "run": "python tools/gtool.py --self-test"}]}),
+        encoding="utf-8")
+    check("tools 门有 registry fast 自测 ⇒ 链条认它", chain_measure(croot, []), {})
+    check("registry fast 自测的 tools 门被认出来", gate_pkgs(croot),
+          {"scripts/gate.py", "tools/gtool.py"})
     (croot / "docs" / "a.md").write_text(
         "禁止直接推 main：见 scripts/gate.py\n\n禁止跳过 hook：见 scripts/hook.py\n",
         encoding="utf-8")

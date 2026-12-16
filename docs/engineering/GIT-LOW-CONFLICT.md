@@ -8,9 +8,9 @@
 
 1. **Git / GitHub 继续做主线和发布面。** 不把 `trit-vcs` 提升为默认 VCS，不让它接管 `main`。
 2. **先做“写入分区 + 合并队列”，不要先做语义合并。** 这两件事能消掉 80% 的冲突；语义合并是剩下的 20%，成本高一个数量级。
-3. **一个 agent 一个 worktree、一个任务一个分支。** 禁止多个 agent 共用一个工作区，禁止在同一个 worktree 里反复切分支。
+3. **一个 agent 一个 worktree、一个任务一个分支。** 禁止多个 agent 共用一个工作区，禁止在同一个 worktree 里反复切分支（门禁：`scripts/worktree_guard.py`）。
 4. **写之前先认领路径。** 认领是 fail-closed 的：别人已认领的路径，本轮不写；TTL 到期自动释放。
-5. **合并必须串行。** 用 GitHub merge queue，或一个等价的自建合并队列；不允许“各自本地 rebase 完就同时合”。
+5. **合并必须串行。** 用 GitHub merge queue，或一个等价的自建合并队列；不允许“各自本地 rebase 完就同时合”（门禁：`scripts/gitflow.py`、`scripts/merge_gate.py`）。
 6. **格式要可合并。** 追加型文件用 `merge=union`，机器基线用确定性 JSON union；源码不搞 union；锁文件不手工合。
 7. **`trit-vcs` 只做 R&D 侧车。** 它的 claims、哈希链、结构化冲突对象可以借鉴/试点，但当前 `publish=false`、非 Git 兼容、网络 v0 无 TLS，不适合当主线。
 8. **语言/编译产物那条线单独做。** 如果以后编译产物是数据库，Git 里只提交“稳定 ID 的文本对象 + manifest”，数据库本身当本地缓存，永不进 Git。
@@ -103,7 +103,7 @@ git branch -D "agent/<id>/<task>"
 - 要求 PR 通过 required checks 后才入队。
 - 队列逐个把 PR rebase 到当前 `main`，再跑一次 required checks，成功才合。
 - 队列里一次只有一个合并落地；前一个失败，后面的重新排队。
-- 禁止直接 push `main`；禁止 admin 绕过，除非 break-glass 并留记录。
+- 禁止直接 push `main`；禁止 admin 绕过，除非 break-glass 并留记录（门禁：`scripts/gitflow.py`、`scripts/hooks.py`）。
 - 如果当前仓库套餐没有 merge queue，用下面的自建队列，不要退回“各自合并”。
 
 没有 GitHub merge queue 时的等价物：
@@ -128,7 +128,7 @@ git merge-tree --write-tree origin/main HEAD
 
 ### L4：格式可合并
 
-按文件类型定策略，不要全局 `union`：
+按文件类型定策略，不要全局 `union`（合并驱动：`scripts/merge_json_union.py`）：
 
 | 文件类型 | 策略 | 说明 |
 |---|---|---|
@@ -158,7 +158,7 @@ git merge-tree --write-tree origin/main HEAD
 2. 加脚本 `scripts/agent-worktree.sh`：创建/回收 worktree，带唯一分支名和基线检查。
 3. 开 `git rerere`：本地 `rerere.enabled=true`，把重复冲突的解决复用起来。
 4. 加 PR 预检 workflow：`git merge-tree --write-tree origin/main HEAD`，冲突直接红。
-5. 在 branch protection 里禁止 direct push `main`。
+5. 在 branch protection 里禁止 direct push `main`（门禁：`scripts/gitflow.py`）。
 
 验收：
 
