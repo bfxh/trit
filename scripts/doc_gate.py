@@ -89,6 +89,30 @@ def units(text: str) -> list[list[tuple[int, str]]]:
     return out
 
 
+def unclosed_fence(text: str) -> int | None:
+    """返回没闭合的 ``` 围栏起始行号；全部闭合返回 None。
+
+    未闭合时 `units()` 会把后面所有正文都当成代码块跳过 —— 一份文档开头放一个
+    孤立的 ```，整份文档的规矩句就一条都数不到，所以这里必须硬判红。
+    """
+    opened: int | None = None
+    for index, line in enumerate(text.splitlines(), start=1):
+        if line.lstrip().startswith("```"):
+            opened = index if opened is None else None
+    return opened
+
+
+def fence_problems(root: pathlib.Path) -> list[str]:
+    """有文档 ``` 围栏没闭合就判红：后面的正文会被静默当代码跳过。"""
+    problems: list[str] = []
+    for path in docs(root):
+        rel = path.relative_to(root).as_posix()
+        line = unclosed_fence(path.read_text(encoding="utf-8", errors="replace"))
+        if line is not None:
+            problems.append(f"doc-unclosed-fence={rel}:{line}（``` 没闭合 ⇒ 后面正文全被当代码块跳过）")
+    return problems
+
+
 def gated(block: list[tuple[int, str]], root: pathlib.Path) -> bool:
     """这一块里有没有点名一个真实存在的门禁/证明。"""
     for _, line in block:
@@ -199,6 +223,17 @@ def role_of(rel: str, roles: list[tuple[str, str, str]]) -> tuple[str, str]:
     return "rule", ""
 
 
+def broad_record_pattern(pattern: str) -> bool:
+    """record 的 glob 是否一把罩住整个 docs/（前缀空 / 只有 docs 这一级目录）。"""
+    literal = re.split(r"[*?\[]", pattern, maxsplit=1)[0]
+    if not literal:
+        return True
+    if literal.endswith("/"):
+        parts = [part for part in literal.strip("/").split("/") if part]
+        return len(parts) < 2
+    return False
+
+
 def cited_as_rule(root: pathlib.Path, rel: str) -> bool:
     """AGENTS.md 里是否把这个文件当规矩来源引用（「按 / 见 / 遵守 … 路径」）。"""
     agents = root / "AGENTS.md"
@@ -218,6 +253,9 @@ def role_audit(root: pathlib.Path, roles: list[tuple[str, str, str]]) -> list[st
     for pattern, role, _ in roles:
         if role != "record":
             continue
+        if broad_record_pattern(pattern):
+            problems.append(f"role-too-broad={pattern}（record 的 glob 至少限定到 docs/ 下的具体子目录或文件名，"
+                            "不许 docs/** 这种一把罩）")
         hits = [rel for rel in rels if glob_regex(pattern).match(rel)]
         if not hits:
             problems.append(f"role-dead={pattern}（没有 tracked 文档命中它）")
@@ -225,6 +263,22 @@ def role_audit(root: pathlib.Path, roles: list[tuple[str, str, str]]) -> list[st
         for rel in hits:
             if cited_as_rule(root, rel):
                 problems.append(f"role-cited-as-rule={rel}（AGENTS.md 按它执行 ⇒ 不能算记录）")
+    return problems
+
+
+def role_masks_debt(root: pathlib.Path, roles: list[tuple[str, str, str]],
+                    ledger: dict[str, int]) -> list[str]:
+    """台账里还有义务的文档被改判成 record：规矩句其实还在，只是被豁免藏起来了。"""
+    problems: list[str] = []
+    for rel, cap in ledger.items():
+        if role_of(rel, roles)[0] != "record":
+            continue
+        path = root / rel
+        if path.is_file():
+            rows = scan_file(path, root)
+            if rows:
+                problems.append(f"role-masks-debt={rel}（改判 record 藏起 {len(rows)} 条未落到门禁的规矩句，"
+                                f"台账 {cap}）")
     return problems
 
 
@@ -270,13 +324,19 @@ def audit(root: pathlib.Path, ledger_path: pathlib.Path, list_all: bool = False)
     roles, role_problems = load_roles(root)
     found, skipped = measure(root, roles)
     ledger, ledger_problems = load_ledger(ledger_path)
-    problems = role_problems + ledger_problems
+    problems = role_problems + ledger_problems + fence_problems(root)
     if problems:
         print(f"文档规矩台账判红（{len(problems)} 处）：")
         for line in problems:
             print("  " + line)
         return 1
     problems += role_audit(root, roles)
+    if problems:
+        print(f"文档规矩台账判红（{len(problems)} 处）：")
+        for line in problems:
+            print("  " + line)
+        return 1
+    problems += role_masks_debt(root, roles, ledger)
     if problems:
         print(f"文档规矩台账判红（{len(problems)} 处）：")
         for line in problems:
@@ -323,11 +383,21 @@ def update(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
         for line in role_problems:
             print(f"REFUSED {line}")
         return 1
+    fences = fence_problems(root)
+    if fences:
+        for line in fences:
+            print(f"REFUSED {line}")
+        return 1
     found, _ = measure(root, roles)
     payload = {rel: len(rows) for rel, rows in sorted(found.items())}
     old, problems = load_ledger(ledger_path)
     if problems:
         for line in problems:
+            print(f"REFUSED {line}")
+        return 1
+    masked = role_masks_debt(root, roles, old)
+    if masked:
+        for line in masked:
             print(f"REFUSED {line}")
         return 1
     grew = [f"{rel} {old.get(rel, 0)} -> {count}（规矩变多且没有门禁，--update 不接受）"
@@ -352,16 +422,44 @@ def update(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
 
 
 def reseed(root: pathlib.Path, ledger_path: pathlib.Path) -> int:
-    """按当前口径重播（换判定单位 / 首次播种）。整本台账都会被改写，藏不住。"""
+    """按当前口径重播（换判定单位 / 首次播种）。整本台账都会被改写，藏不住。
+
+    同口径旧台账读得出来时，重播也不接受变大（缺台账 / 旧口径 / 换单位才放行）；
+    否则 audit 红了跑一次 --reseed 就能把新规矩洗成「台账内」。
+    """
     roles, role_problems = load_roles(root)
     if role_problems:
         for line in role_problems:
             print(f"REFUSED {line}")
         return 1
+    fences = fence_problems(root)
+    if fences:
+        for line in fences:
+            print(f"REFUSED {line}")
+        return 1
+    old, old_problems = load_ledger(ledger_path)
+    chain_old, chain_problems = load_ledger(ledger_path.with_name(CHAIN_NAME))
+    if not old_problems:
+        masked = role_masks_debt(root, roles, old)
+        if masked:
+            for line in masked:
+                print(f"REFUSED {line}")
+            return 1
     found, skipped = measure(root, roles)
     payload = {rel: len(rows) for rel, rows in sorted(found.items())}
-    write_ledger(ledger_path, payload)
     chain = chain_measure(root, roles)
+    loosened: list[str] = []
+    if not old_problems:
+        loosened += [f"{rel} {old.get(rel, 0)} -> {count}（同口径台账可读时 --reseed 不接受变大）"
+                     for rel, count in payload.items() if count > old.get(rel, 0)]
+    if not chain_problems:
+        loosened += [f"{rel} {chain_old.get(rel, 0)} -> {count}（chain 台账可读时 --reseed 不接受变大）"
+                     for rel, count in chain.items() if count > chain_old.get(rel, 0)]
+    if loosened:
+        for line in loosened:
+            print(f"REFUSED {line}")
+        return 1
+    write_ledger(ledger_path, payload)
     write_ledger(ledger_path.with_name(CHAIN_NAME), chain)
     print(f"台账已按「{UNIT}」重播：{len(payload)} 份，合计 {sum(payload.values())} 条"
           f"（另有 {skipped} 条在 record 文档里）→ {ledger_path.name}（之后只许减少）；"
@@ -478,6 +576,14 @@ def self_test() -> int:
 
     root = repo("```\n禁止直接推 main\n```\n")
     check("代码块里的 `禁止` 不算规矩句", scan_file(root / "docs/a.md", root), [])
+    bad_fence = repo("```\n禁止直接推 main\n")
+    bf_ledger = bad_fence / "scripts" / "ledger.json"
+    check("未闭合围栏：重播拒绝（不能把后面规矩洗掉）", quiet_reseed(bad_fence, bf_ledger), 1)
+    write_ledger(bf_ledger, {})
+    write_ledger(bf_ledger.with_name(CHAIN_NAME), {})
+    check("未闭合围栏 ⇒ 硬判红（不靠台账计数）", quiet_audit(bad_fence, bf_ledger), 1)
+    check("未闭合围栏：--update 也拒绝（不能把被吞的规矩当零）", quiet_update(bad_fence, bf_ledger), 1)
+    check("未闭合围栏被点名", any("unclosed-fence" in p for p in fence_problems(bad_fence)), True)
     root = repo("# 禁止直接推 main\n")
     check("标题不算规矩句（那是目录，不是规矩）", scan_file(root / "docs/a.md", root), [])
 
@@ -514,6 +620,7 @@ def self_test() -> int:
     (root / "docs" / "a.md").write_text("禁止推\n禁止合\n", encoding="utf-8")
     check("超过台账 ⇒ 红", quiet_audit(root, ledger), 1)
     check("--update 拒绝变大", quiet_update(root, ledger), 1)
+    check("--reseed 同口径也拒绝变大", quiet_reseed(root, ledger), 1)
     (root / "docs" / "a.md").write_text("见 scripts/real_gate.py\n", encoding="utf-8")
     check("改写成指门禁 ⇒ 绿", quiet_audit(root, ledger), 0)
     check("--update 允许变小", quiet_update(root, ledger), 0)
@@ -528,10 +635,16 @@ def self_test() -> int:
     check("默认角色是 rule：规矩句进台账",
           json.loads(rledger.read_text(encoding="utf-8"))["docs"], {"docs/a.md": 1})
     roles.write_text("docs/a.md record 教训日志，写的是当时踩过什么\n", encoding="utf-8")
-    quiet_reseed(rroot, rledger)
+    check("改判 record 想抹掉台账旧义务 ⇒ 红", quiet_audit(rroot, rledger), 1)
+    check("--reseed 拒绝用 record 抹掉台账旧义务", quiet_reseed(rroot, rledger), 1)
+    write_ledger(rledger, {})
+    write_ledger(rledger.with_name(CHAIN_NAME), {})
     check("record 文档不进义务台账",
           json.loads(rledger.read_text(encoding="utf-8"))["docs"], {})
     check("record 文档不计数 ⇒ 绿", quiet_audit(rroot, rledger), 0)
+    roles.write_text("docs/** record 教训日志一把罩所有文档\n", encoding="utf-8")
+    check("record 宽 glob 一把罩整个 docs ⇒ 红", quiet_audit(rroot, rledger), 1)
+    roles.write_text("docs/a.md record 教训日志，写的是当时踩过什么\n", encoding="utf-8")
     roles.write_text("docs/a.md record\n", encoding="utf-8")
     check("record 没写理由 ⇒ 红", quiet_audit(rroot, rledger), 1)
     roles.write_text("docs/a.md maybe 理由在这里\n", encoding="utf-8")
@@ -557,6 +670,7 @@ def self_test() -> int:
           json.loads(cledger.read_text(encoding="utf-8"))["docs"], {})
     check("门自己没被变异抓过就不该被算成「落地」",
           chain_measure(croot, []), {"docs/a.md": 1})
+    cledger.with_name("doc_chain_baseline.json").unlink()  # 首次播种：缺台账才放行链条增长
     quiet_reseed(croot, cledger)
     check("重播后冻结成台账 ⇒ 绿（欠账可见、只许减少）", quiet_audit(croot, cledger), 0)
     (croot / "scripts" / "mutants").mkdir()
@@ -572,6 +686,7 @@ def self_test() -> int:
         encoding="utf-8")
     (croot / "scripts" / "hook.py").write_text("y = 1\n", encoding="utf-8")
     check("新欠一条压在没有条目的门上 ⇒ 红", quiet_audit(croot, cledger), 1)
+    check("--reseed 拒绝新欠账（chain 变大）", quiet_reseed(croot, cledger), 1)
 
     if failures:
         for line in failures:

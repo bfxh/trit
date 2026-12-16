@@ -389,6 +389,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0  # ratchet guard 要拿 base 提交里的台账原文做差
       # 文档门原先只活在本机命令行里：漏一个索引、断一条链接、行号漂一格，都要等人去跑。
       # 这些门早已全绿（2026-11-15 实测），接进 CI 只是把「知道自己跑了」变成「不跑就红」。
       - name: Docs hygiene self-test (shape + drive-path counterexamples)
@@ -439,6 +441,14 @@ jobs:
         run: python3 scripts/crypto_scan.py --self-test
       - name: Crypto scan (PQC only, no classical asymmetric primitives)
         run: python3 scripts/crypto_scan.py
+      # 各门禁的台账只拿「实测 vs 台账数字」自律：台账被改大一行，门禁自己看不出来。
+      # 这里和 base 提交的台账做差：计数只许 ≤、集合只许删；拿不到 base 直接红（fail-closed）。
+      - name: Ratchet guard self-test (ledger monotonicity counterexamples)
+        run: python3 scripts/ratchet_guard.py --self-test
+      - name: Ratchet guard (ledgers only tighten vs base)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: python3 scripts/ratchet_guard.py --base "$BASE_SHA"
 
   module-budget:
     name: module budget (god objects)
@@ -641,6 +651,12 @@ jobs:
       # 拼错的必需检查 = 永久卡死；只在 push 触发的 job 设成必需 = PR 永远等不到
       - name: Required checks match workflow jobs
         run: python3 scripts/ci_integrity.py
+      # 真对账 GitHub 上实际的分支保护：默认 GITHUB_TOKEN 没有读保护规则的权限，
+      # 用仓 secret 里的细粒度 PAT；读不到就判红（fail-closed，不静默跳过）。
+      - name: Required checks match GitHub protection (fail-closed)
+        env:
+          GH_TOKEN: ${{ secrets.PROTECTION_READ_TOKEN }}
+        run: python3 scripts/ci_integrity.py --remote
       # 语法坏掉的 workflow 在 GitHub 上是 0 秒红，本地却看不见（#1339：未加引号的
       # `server::` 让 tsan 每次 0 秒失败）。这里用 runner 自带的 ruby/Psych 解析一遍。
       - name: Workflows parse (YAML syntax)

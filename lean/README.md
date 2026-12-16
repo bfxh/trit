@@ -1,7 +1,7 @@
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 
 > 与 [`verus/`](../verus/)（`trit-verified`，Verus/SMT）**同位**的第二个验证锚点：
-> 用 Lean 4.36.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
+> 用 Lean 4.37.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
 > 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面 TriBit 单 lane
 > 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入、
 > `try_from_binary` 字数与尾部语义、`try_get` / `try_set` / `try_word` 索引错误与
@@ -3558,6 +3558,74 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 ⚠ = 负结果（性质**不**成立，用 `Unknown` 反例机器判定）——负结果与正结果
 同样是结论，防止有人把 K3 当经典逻辑用。
 
+### 6.6 trit-immune 同步合并：去重/收敛与命名空间分桶（`SyncMerge`，2026-12-16）
+
+对应 `crates/trit-immune/src/sync.rs` 的 `merge_with_bases`（#1456 修完后的内核）。
+模型把 HLC 全序与 Delta 载荷都抽象成 `Nat`：`put` 按戳插入按戳升序的规范日志、同戳保留
+先来者（`uniq.entry(ts).or_insert_with`），`collect rs` = 对 `rs.flatten` 逐条 `put`。
+
+| 定理 | 内容 |
+|---|---|
+| `lookup_put_same` / `lookup_put_ne` | `put` 的读回：先来者赢、他键不扰 |
+| `sorted_put` / `nodup_put` | `put` 维持「按戳升序 + 戳唯一」 |
+| `lookup_foldl_put` / `lookup_collect` | 折叠 / `collect` 的逐键读回 = 扫原始流的第一处 |
+| `collect_eq_of_mem_iff` / `collect_perm` | **收敛性**：同一批日志，副本怎么排（`Perm`）输出都逐条相同（`Agree` 下） |
+| `mem_collect_iff` | 不丢不重：`collect` 的输出恰好就是 `flatten` 的那批条目 |
+| `merge_comm` / `merge_idem` / `merge_assoc` | 规范合并 = 交换（`Agree` 下）/ 幂等 / 结合 |
+| `index_key_preserves` / `writer_key_overwrites` / `writer_key_loses` | **分桶键**：副本标号各桶互不相扰；写者 id 同写者 id 互相覆盖（F39-2 的模型版） |
+
+边界：模型层，只证去重 / 规范序 / 分桶这一步；DAG 重放、本地 id 改写、隔离区未建模。
+
+### 6.7 trit-immune PSK 轮换窗口状态机（`KeyRotation`，2026-12-16）
+
+对应 `crates/trit-immune/src/sync/keys.rs` 的 `KeyRing`（主钥签、退役钥只验不签）
+与 `tests/rotation_tcp.rs` 的三段轮换。`Ring = { sign : KeyId, accept : List KeyId }`，
+`Verify r k` 是钥在环上，`Talks a b` 是**双向**互通（彼此的主钥帧对方都认）。
+
+四阶段：`s0 a = new(a)` → `s1 a b = new(a).retire(b)` → `s2 a b = new(b).retire(a)`
+→ `s3 b = new(b)`。
+
+| 定理 | 内容 |
+|---|---|
+| `wellFormed_s0` / `s1` / `s2` / `s3` | 四阶段都良构（主钥总在环上；`retire` 保良构） |
+| `verify_s0` / `verify_s1` / `verify_s2` / `verify_s3` | 四阶段各自认哪些钥；`closed_rejects_old`：关窗后旧钥必被拒 |
+| `talks_same_s0..s3` / `talks_s0_s1` / `talks_s1_s2` / `talks_s2_s3` | 同阶段、相邻阶段（同步/异步差一步）都互通；`talks_s1_s2` 即轮换中段 |
+| `not_talks_s0_s2` / `not_talks_s1_s3` / `not_talks_s0_s3` | **跳步就断**：跳过预置 / 提前关窗 / 一步直切，双向验证失败 |
+| `talks_stage_iff` | 四阶段真值表恰好是「阶段差 ≤ 1」 |
+| `reach_invariant` / `reach_talks` | 带栅栏的状态机（一次只进一格、且对端阶段 ≥ 自己才许进）：从 `(0, 0)` 任意交错都保持阶段差 ≤ 1 ⇒ 两端任意时刻都互通 |
+| `reach_progress` / `reach_final` | 栅栏不会死锁，且 `(3, 3)` 可达（轮换能走完） |
+
+边界：模型层；MAC / HMAC 与 `key_id` 哈希性质、多把退役钥、并发多轮轮换、环文件解析与
+「无 KEYID 老帧逐个试钥」不建模；不声称为 Rust 实现级 refinement。
+
+### 6.8 trit-immune 后量子混合握手 transcript 结构（`HybridTranscript`，2026-12-16）
+
+对应 `crates/trit-immune/src/tls/provider.rs`（`kx_groups` 把 `X25519MLKEM768` 排第一）
+与 `crates/trit-immune/src/tls/tests.rs` 的两条断言（`provider_offers_ml_kem_first` /
+`handshake_negotiates_hybrid_group`）。模型层：`Group`（`hybrid` / `classical` / `pq`），
+`select offered enabled` 按客户端 `offered` 顺序取第一个服务端启用的组，
+`Components = { classical, pq }` 是两路共享秘密分量，`combine` 用带标签和长度前缀的
+`frame` 把两路拼成 key schedule 的 IKM，`Transcript` 是 `[ClientHello, ServerHello]`
+消息表（客户端报的组列表与两路 key share、服务端选中的组与两路回包）。
+
+| 定理 | 内容 |
+|---|---|
+| `frame_inj` / `append_inj_of_length` | 带长度前缀的帧、等长前缀拼接都可唯一拆开 |
+| `combine_inj` / `combine_eq_iff` | **组合单射**：合并 IKM 相等 ⇔ 两路分量逐项相等 |
+| `combine_ne_of_pq_ne` / `combine_ne_of_classical_ne` | 任一分量变化都会改变合并结果，一路盖不住另一路 |
+| `select_mem` / `select_head_eq` | 选中项必在 `offered` 且服务端启用；首项已启用则直接选中它 |
+| `hybrid_selected_when_offered_first` | **协商主定理**：混合组排第一且服务端启用 ⇒ 必然选中混合组 |
+| `classical_first_chooses_classical` | 反事实：纯经典组排第一时同条件会选经典组，说明顺序是实质条件 |
+| `hybrid_supported_fallback` / `fallback_skips_unsupported_classical` | 服务端不启用混合组时按后续顺序回落，回落目标必在列表且启用 |
+| `conformant_not_downgrade` | 混合组排第一且启用时，守规的 `select` 不可能返回纯经典组 |
+| `respond_hybrid_when_first` / `transcript_binds_selection` | 守规应答成功时 transcript 的 `ServerHello.selected` 只能是混合组 |
+| `transcript_inj` / `transcript_binds_offer` | transcript 对两端消息单射：两端字段可逐项还原 |
+| `transcript_ne_of_server_diff` / `transcript_ne_of_client_share_diff` | 改服务端回包或客户端 share ⇒ transcript 必不同 |
+
+边界：只证结构性质（协商顺序、字段可拆、transcript 字段单射），不建模 ML-KEM / X25519
+算法、HKDF / SHA-256 的抗碰撞与保密性、证书签名与 Finished MAC；`rustls` 实现不在模型内，
+不是 Rust 精化证明。
+
 ## 7. 运行
 
 ```bash
@@ -3571,7 +3639,7 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
 lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdin 读 DFA 语料）
 ```
 
-工具链锁定在 `lean-toolchain`（`4.36.0`）；`lakefile.lean` 无任何
+工具链锁定在 `lean-toolchain`（`4.37.0`）；`lakefile.lean` 无任何
 `require` 依赖（不装 Mathlib，全部用核心库 + `omega` 完成）。
 改了 `crates/trit-core/src/algebra.rs` / `value.rs` 的真值表后，先运行
 `python3 scripts/lean_align.py --write` 再 `lake build`；`GeneratedTables.lean`

@@ -12,7 +12,7 @@
   python scripts/gitflow.py worktree add|list|remove
   python scripts/gitflow.py pr triage|sync <n> [--dry-run]
   python scripts/gitflow.py stack [--repair [--apply]] | diagnose --pr <n> | flaky | dco | queue
-  python scripts/gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync]
+  python scripts/gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync [--auto-sync-max N]]
                                      [--require-signed-tags] [--allow-protection-gap]
                                      （同仓同一时刻只让一个 merge 动主干；确实要并行才设
                                        TRIT_MERGE_ALLOW_CONCURRENT=1，锁落在 git-common-dir 下）
@@ -767,6 +767,43 @@ def diff_contexts(got: list[str], wanted: list[str]) -> list[str]:
     return problems
 
 
+DEFAULT_CHECK_APP_ID = 15368  # GitHub Actions App：本仓 workflow 上报的 status 都来自它
+
+
+def check_entries(rule: dict, wanted: list[str]) -> list[dict]:
+    """为 PUT 的 required_status_checks.checks 组条目：已有上下文沿用 app_id，新门绑定 Actions App。
+
+    PUT 是整份替换，只送 contexts 不送 checks 会把服务端已绑定的 app_id 洗掉
+    （变成任何 App 都能报同名 status，等于削弱分支保护）。
+    """
+    status = rule.get("required_status_checks") or {}
+    existing: dict[str, int] = {}
+    for item in status.get("checks") or []:
+        if not isinstance(item, dict):
+            continue
+        context = item.get("context")
+        app_id = item.get("app_id")
+        if isinstance(context, str) and isinstance(app_id, int):
+            existing[context] = app_id
+    return [{"context": context, "app_id": existing.get(context, DEFAULT_CHECK_APP_ID)}
+            for context in wanted]
+
+
+def diff_check_apps(got: object, wanted: list[dict]) -> list[str]:
+    """推送后复核 checks 的 app_id 绑定，别让 contexts 对上但 App 绑定被洗成任意 App。"""
+    mapping: dict[str, object] = {}
+    if isinstance(got, list):
+        for item in got:
+            if isinstance(item, dict) and isinstance(item.get("context"), str):
+                mapping[item["context"]] = item.get("app_id")
+    problems: list[str] = []
+    for entry in wanted:
+        context = entry["context"]
+        if mapping.get(context) != entry["app_id"]:
+            problems.append(f"{context}: app_id 期望 {entry['app_id']} 实得 {mapping.get(context)}")
+    return problems
+
+
 def load_ci_integrity():
     """复用 ci_integrity 的 job 解析与矩阵匹配，避免两边口径漂移。"""
     import importlib.util
@@ -876,6 +913,9 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
     - `enforce_admins` 这里要布尔，不是 GET 那种 `{"enabled": true}`；`required_signatures`
       同一个 PUT 里也要布尔——按 GET 的形状回送会被整份 422 拒（"is not a boolean"），
       实测 2026-12-03 在 `bfxh/trit:main` 上就是这道 422。
+    - `required_status_checks` 里 `contexts` 与 `checks` 不能同时送：实测 2026-12-16
+      两者都带会被 GitHub 的 oneOf 校验整份 422 拒；只送 `checks`（带 app_id）才能
+      既过 schema 又保住 App 绑定，服务端回读时仍会同时给出 `contexts` 与 `checks`。
     所以显式列要送的字段，而不是把 GET 结果改两下就发出去（第一版就这么被拒了）。
 
     `required_signatures` 必须**逐次带上**：PUT 是整份替换，不送就等于把它的值交给默认 ⇒
@@ -893,7 +933,7 @@ def build_protection_body(rule: dict, wanted: list[str], sign: bool | None = Non
     admins = merge_gate.switch_enabled(rule, "enforce_admins")
     body = {
         "required_status_checks": {"strict": bool(status.get("strict", True)),
-                                   "contexts": list(wanted)},
+                                   "checks": check_entries(rule, wanted)},
         "required_pull_request_reviews": strip_urls(reviews) if reviews else None,
         "restrictions": strip_urls(restrictions) if restrictions else None,
         # 读不到现值时不留在 GitHub 的默认（=关）：判据表里有安全值，写它并在改动里说清。
@@ -1004,13 +1044,17 @@ def apply_required_checks(repo: str, branch: str, rule: dict, wanted: list[str],
         return 1
     after = gh(["api", f"repos/{repo}/branches/{branch}/protection/required_status_checks"])
     try:
-        got = (json.loads(after.stdout) or {}).get("contexts") or []
+        data = json.loads(after.stdout) or {}
+        got = data.get("contexts") or []
+        got_checks = data.get("checks")
     except json.JSONDecodeError:
         print(f"写完读不回，无法核对（回滚点：{rollback}）")
         return 1
     problems = diff_contexts(got, wanted)
-    if problems:
-        print(f"写完复核不一致：远端 {len(got)} 条｜{'、'.join(problems)}（回滚点：{rollback}）")
+    app_problems = diff_check_apps(got_checks, body["required_status_checks"]["checks"])
+    if problems or app_problems:
+        detail = "、".join(problems + app_problems)
+        print(f"写完复核不一致：远端 {len(got)} 条｜{detail}（回滚点：{rollback}）")
         return 1
     if flips:
         back = gh(["api", f"repos/{repo}/branches/{branch}/protection"])
@@ -2474,7 +2518,8 @@ def protect_after_merge(repo: str, base: str, number: str) -> int:
 
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     auto_sync: bool = False, require_signed_tags: bool = False,
-                    allow_gap: str = "", log_prefix: str = "merge") -> int:
+                    allow_gap: str = "", log_prefix: str = "merge",
+                    auto_sync_budget: int = 2) -> int:
     """等检查**真正**落定再合，并且只合“我审过的那个 commit”。
 
     只靠 `gh pr checks --watch` 不够：push 之后新的 run 还没注册时，它会拿着上一轮的
@@ -2517,7 +2562,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       queued/in_progress ⇒ 是真在跑或被容量挤着，不动它，但这句话要说出口。
       见 `ghost_candidates` / `run_completed` / `rerun_ghost_jobs`。
     """
-    syncs_left = 2
+    syncs_left = max(0, auto_sync_budget)
     reruns_left = 1
     ghost_used: set[str] = set()  # 每个 job 只给一次重跑额度（不是每个 PR 一次）
     sleep_budget = max(0, attempts * pause)
@@ -2733,7 +2778,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     print("  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply")
                     return 1
                 if syncs_left <= 0:
-                    print("FAIL 判红：自动同步的 2 次额度用完还合不上（主干一直在动）⇒ 停手，人工对齐后再跑")
+                    print(f"FAIL 判红：自动同步的 {auto_sync_budget} 次额度用完还合不上（主干一直在动）"
+                          "⇒ 停手，人工对齐或加 --auto-sync-max 后再跑")
                     return 1
                 number = pr_number_for_branch(repo, branch)
                 if not number:
@@ -2806,7 +2852,7 @@ def status(repo: str) -> int:
 # 反过来，`base branch policy prohibits the merge` 多半只是必需检查还没落定 ⇒ 继续等。
 # 实测教训：#234 同步 main 之后 watcher 被这句误判成"永远合不上"而提前退出（见 A291）。
 MERGE_BLOCKED_FOREVER = ("not up to date", "cannot be cleanly created", "merge conflict")
-VALUE_FLAGS = ("--repo", "--remote", "--base", "--from", "--path", "--stale-days", "--wait-minutes")
+VALUE_FLAGS = ("--repo", "--remote", "--base", "--from", "--path", "--stale-days", "--wait-minutes", "--auto-sync-max")
 
 def positional_args(tokens: list[str], value_flags: tuple[str, ...]) -> list[str]:
     """挑位置参数：`--flag 值` 的**值也是不带 -- 的裸词**，必须连 flag 一起跳掉。
@@ -2926,17 +2972,27 @@ def main(argv: list[str]) -> int:
         positional = positional_args(argv[1:], VALUE_FLAGS + ("--branch",))
         raw = argv[argv.index("--branch") + 1] if "--branch" in argv else (positional[0] if positional else "")
         if not raw:
-            return usage("用法：gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync]"
-                         "[--require-signed-tags] [--allow-protection-gap]（也接受 --branch <分支>）")
+            return usage("用法：gitflow.py merge <分支或 PR 号> [--wait-minutes N] "
+                         "[--auto-sync [--auto-sync-max N]] [--require-signed-tags] "
+                         "[--allow-protection-gap]（也接受 --branch <分支>）")
         target = resolve_merge_target(repo, raw)
         if not target:
             return usage(f"判红：拿不到 {raw} 的分支名（不猜分支名去合并）")
         wait = int(argv[argv.index("--wait-minutes") + 1]) if "--wait-minutes" in argv else 30
+        sync_kwargs: dict = {}
+        if "--auto-sync-max" in argv:
+            try:
+                budget = int(argv[argv.index("--auto-sync-max") + 1])
+            except (IndexError, ValueError):
+                return usage("--auto-sync-max 需要一个 0..10 的整数")
+            if not 0 <= budget <= 10:
+                return usage("--auto-sync-max 超出范围（0..10）")
+            sync_kwargs["auto_sync_budget"] = budget
         report_gate_provenance()
         return watch_and_merge(target, repo, attempts=max(1, wait * 2), pause=30,
                                require_signed_tags="--require-signed-tags" in argv,
                                allow_gap=merge_gate.protection_gap_pass("--allow-protection-gap" in argv),
-                               auto_sync="--auto-sync" in argv)
+                               auto_sync="--auto-sync" in argv, **sync_kwargs)
     if command == "diagnose":
         pr = argv[argv.index("--pr") + 1] if "--pr" in argv else ""
         if not pr:
@@ -4481,14 +4537,16 @@ def self_test() -> int:
         seen_auto: list[bool] = []
         seen_signed: list[bool] = []
         seen_gap: list[str] = []
+        seen_budget: list[int] = []
 
         def fake_watch(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                        auto_sync: bool = False, require_signed_tags: bool = False,
-                       allow_gap: str = "") -> int:
+                       allow_gap: str = "", **kwargs) -> int:
             seen_branch.append(branch)
             seen_auto.append(auto_sync)
             seen_signed.append(require_signed_tags)
             seen_gap.append(allow_gap)
+            seen_budget.append(kwargs.get("auto_sync_budget", 2))
             return 0
 
         try:
@@ -4521,6 +4579,13 @@ def self_test() -> int:
                   (main(["merge", "--repo", "o/r", "--remote", "origin", "--base", "main",
                          "feat/z", "--auto-sync"]), seen_auto[-1], seen_branch[-1]),
                   (0, True, "feat/z"))
+            check("默认自动同步额度仍是 2", seen_budget[-1], 2)
+            check("--auto-sync-max 可调额度（不吞分支名）",
+                  (main(["merge", "--repo", "o/r", "feat/m", "--auto-sync", "--auto-sync-max", "4"]),
+                   seen_budget[-1], seen_branch[-1]),
+                  (0, 4, "feat/m"))
+            check("--auto-sync-max 越界判用法错",
+                  main(["merge", "--repo", "o/r", "feat/m", "--auto-sync-max", "11"]), 2)
             globals()["gh"] = lambda args, timeout=None: _CP(args, 1, "", "")
             buf = _mio.StringIO()
             with _mcl.redirect_stdout(buf):
@@ -4621,6 +4686,11 @@ def self_test() -> int:
             rc_cap = watch_and_merge("feat/x", "o/r", attempts=9, pause=3, auto_sync=True)
             check("--auto-sync 只有 2 次额度（主干一直动就停手，不许刷 merge commit）",
                   (rc_cap, len(sync_state["calls"])), (1, 2))
+            sync_state["calls"] = []
+            rc_cap3 = watch_and_merge("feat/x", "o/r", attempts=9, pause=3, auto_sync=True,
+                                      auto_sync_budget=3)
+            check("--auto-sync-max 放宽额度（3 次）",
+                  (rc_cap3, len(sync_state["calls"])), (1, 3))
             sync_state["calls"] = []
             globals()["open_pr_list"] = lambda repo: [
                 {"number": 7, "headRefName": "feat/x"}, {"number": 8, "headRefName": "feat/x"}]
@@ -5122,7 +5192,20 @@ def self_test() -> int:
         check("payload 里不许有任何只读 url（GET 原样送回必 422）", has_url_key(bare), False)
         check("payload 必须带 restrictions 键（缺了也 422）", "restrictions" in bare, True)
         check("enforce_admins 要布尔不是对象", bare["enforce_admins"], True)
-        check("要推的清单原样进 contexts", bare["required_status_checks"]["contexts"], ["CI", "新门"])
+        check("要推的清单原样进 checks 的 context", [c["context"] for c in bare["required_status_checks"]["checks"]],
+              ["CI", "新门"])
+        check("required_status_checks 不能同时送 contexts 与 checks（GitHub oneOf 必 422）",
+              sorted(bare["required_status_checks"]), ["checks", "strict"])
+        check("PUT 必须带上 checks 的 app_id 绑定（只送 contexts 会洗掉服务端绑定）",
+              bare["required_status_checks"]["checks"],
+              [{"context": "CI", "app_id": 15368}, {"context": "新门", "app_id": 15368}])
+        bound = build_protection_body(
+            {"required_status_checks": {"strict": True, "contexts": ["CI"],
+                                        "checks": [{"context": "CI", "app_id": 12345}]}},
+            ["CI", "新门"])
+        check("已有上下文的 app_id 原样沿用，新门才落到 Actions App",
+              bound["required_status_checks"]["checks"],
+              [{"context": "CI", "app_id": 12345}, {"context": "新门", "app_id": 15368}])
         check("没有 restrictions 时也显式给 null", build_protection_body({}, ["CI"])["restrictions"], None)
         check("签名开关不点名就沿用服务端现值（PUT 是整份替换，不送等于关掉它）",
               build_protection_body({"required_signatures": {"enabled": True}}, ["CI"])
@@ -5153,6 +5236,7 @@ def self_test() -> int:
               merge_gate.switch_flips(hostile),
               [("allow_deletions", False), ("allow_force_pushes", False), ("enforce_admins", True)])
         sign_calls: list[str] = []
+        app_back: list[int] = [15368]
         gh_real_sign = globals()["gh"]
 
         def fake_sign_gh(args):
@@ -5164,11 +5248,14 @@ def self_test() -> int:
                 return subprocess.CompletedProcess(args, 0, json.dumps({"protected": True}), "")
             if line == "api repos/o/r/branches/main/protection":
                 return subprocess.CompletedProcess(args, 0, json.dumps({
-                    "required_status_checks": {"strict": True, "contexts": ["CI"]},
+                    "required_status_checks": {"strict": True, "contexts": ["CI"],
+                                               "checks": [{"context": "CI", "app_id": 15368}]},
                     "required_signatures": {"enabled": bool(sign_back[0])},
                     **switch_back[0]}), "")
             if "required_status_checks" in line:
-                return subprocess.CompletedProcess(args, 0, json.dumps({"contexts": ["CI"]}), "")
+                return subprocess.CompletedProcess(args, 0, json.dumps({
+                    "contexts": ["CI"],
+                    "checks": [{"context": "CI", "app_id": app_back[0]}]}), "")
             if "required_signatures" in line:
                 if sign_back[0] is None:
                     return subprocess.CompletedProcess(args, 1, "gh: Not Found (HTTP 404)", "")
@@ -5184,8 +5271,21 @@ def self_test() -> int:
             globals()["gh"] = fake_sign_gh
             check("签名开关写完读回一致 ⇒ 过",
                   apply_required_checks("o/r", "main", {"required_status_checks":
-                                                        {"strict": True, "contexts": ["CI"]}},
+                                                        {"strict": True, "contexts": ["CI"]},
+                                                        "required_signatures": {"enabled": True}},
                                         ["CI"], False, sign=True), 0)
+            app_back[0] = 0
+            buf_app = _pio.StringIO()
+            with _pcl.redirect_stdout(buf_app):
+                rc_app = apply_required_checks(
+                    "o/r", "main", {"required_status_checks":
+                                    {"strict": True, "contexts": ["CI"],
+                                     "checks": [{"context": "CI", "app_id": 15368}]},
+                                    "required_signatures": {"enabled": True}},
+                    ["CI"], False)
+            check("PUT 200 但 checks 的 app_id 被洗掉/改掉 ⇒ 判红",
+                  (rc_app, "app_id 期望 15368 实得 0" in buf_app.getvalue()), (1, True))
+            app_back[0] = 15368
             sign_back[0] = False
             check("PUT 返回 200 但开关没生效 ⇒ 判红（不许当写过）",
                   apply_required_checks("o/r", "main", {"required_status_checks":
@@ -5285,9 +5385,10 @@ def self_test() -> int:
                 return _CP(args, 0, json.dumps({name: {"enabled": val}
                                                 for name, val in merge_gate.SAFE_SWITCHES.items()}), "")
             if "required_status_checks" in line:
-                got_ctx = (create_bodies[-1]["required_status_checks"]["contexts"]
-                           if create_bodies else [])
-                return _CP(args, 0, json.dumps({"contexts": got_ctx}), "")
+                got_checks = (create_bodies[-1]["required_status_checks"]["checks"]
+                              if create_bodies else [])
+                got_ctx = [c["context"] for c in got_checks]
+                return _CP(args, 0, json.dumps({"contexts": got_ctx, "checks": got_checks}), "")
             if args[:2] == ["pr", "list"]:
                 return _CP(args, 0, "[]", "")
             return _CP(args, 1, "自测里不该走到的调用：" + line, "")
@@ -5339,6 +5440,14 @@ def self_test() -> int:
         check("写完复核：一致没话说", diff_contexts(["CI", "t3"], ["t3", "CI"]), [])
         check("写完复核：少了要点名", diff_contexts(["CI"], ["CI", "t3"]), ["少 t3"])
         check("写完复核：多了也要点名", diff_contexts(["CI", "旧门"], ["CI"]), ["多 旧门"])
+        check("写完复核：app_id 一致没话说",
+              diff_check_apps([{"context": "CI", "app_id": 15368}],
+                              [{"context": "CI", "app_id": 15368}]), [])
+        check("写完复核：app_id 对不上要点名（contexts 对上也不放过）",
+              diff_check_apps([{"context": "CI", "app_id": 0}],
+                              [{"context": "CI", "app_id": 15368}]), ["CI: app_id 期望 15368 实得 0"])
+        check("写完复核：远端根本没回 checks ⇒ 不算核对过",
+              len(diff_check_apps(None, [{"context": "CI", "app_id": 15368}])), 1)
 
         # 推保护之前先看开着的 PR 会不会被卡住（本仓差点把两个新门推上去卡住三条 PR）
         ci = load_ci_integrity()

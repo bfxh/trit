@@ -28,6 +28,10 @@
 #                     的撤销日志（f32 以 32-bit 位模式参与定位写，不做算术）
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
+#   WSPPlanVerify.lean —— plan/mod.rs 的 compile_patch / verify_plan 布尔内核
+#                         （WspVectors 的 PlanCase 逐例对拍）；row 求解 / lift 仍未建模。
+#   WSPPlanGauge.lean  —— plan/gauge.rs 的 align_gauge（贪心行匹配 + 残差耦合 +
+#                         输出层约束；GaugeCase 逐例对拍）。
 #   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
@@ -37,4 +41,7 @@ crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/**
-crates/trit-wspace/src/plan/**
+crates/trit-wspace/src/plan/candidates.rs
+crates/trit-wspace/src/plan/lift.rs
+crates/trit-wspace/src/plan/row.rs
+crates/trit-wspace/src/plan/types.rs

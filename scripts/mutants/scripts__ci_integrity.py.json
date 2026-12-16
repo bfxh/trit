@@ -43,5 +43,113 @@
   "pkg": "scripts/ci_integrity.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ci-integrity: gate job 没进必需清单不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "        if not job.get(\"runs_gate\") or not runs_on_pr(job):",
+  "new": "        if True:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: allowlist 放行分支被废",
+  "file": "scripts/ci_integrity.py",
+  "old": "        if (job[\"workflow\"], job[\"id\"]) in exempt:",
+  "new": "        if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: allowlist 指向不跑门禁的 job 不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "        elif not found[0].get(\"runs_gate\"):",
+  "new": "        elif False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: PR 之外才跑的 gate job 也算缺口",
+  "file": "scripts/ci_integrity.py",
+  "old": "    return \"pull_request\" in cond and not negated",
+  "new": "    return True",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: on 块里更深缩进的同名键也算触发",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if indent != 2:",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: on 块不遇顶层键停",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if not raw.startswith(\" \"):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 流式 on: [...] 不解析",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if rest.startswith(\"[\") and rest.endswith(\"]\"):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: on 块序列项不算触发事件",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if stripped.startswith(\"- \"):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 远端读不到保护规则不报错（fail-open）",
+  "file": "scripts/ci_integrity.py",
+  "old": "        return None, (f\"远端保护规则读不到（gh rc={result.returncode}）：\"\n                      f\"{result.stdout[-300:].strip()}\")",
+  "new": "        return None, None",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 远端返回坏 JSON 不报错",
+  "file": "scripts/ci_integrity.py",
+  "old": "        return None, f\"远端保护规则返回的不是 JSON（{exc}）\"",
+  "new": "        return None, None",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 远端缺 contexts 不报错",
+  "file": "scripts/ci_integrity.py",
+  "old": "        return None, \"远端保护规则里没有 contexts 列表\"",
+  "new": "        return [], None",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: --remote 读不到不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "    return (contexts if err is None else None), ([err] if err is not None else [])",
+  "new": "    return (contexts if err is None else None), []",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

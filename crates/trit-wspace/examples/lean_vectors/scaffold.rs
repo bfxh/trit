@@ -1,18 +1,18 @@
 //! `WspVectors.lean` 的骨架：文件头（生成标记 + import）与文件尾（各段对齐定理）。
-
+#[path = "plan.rs"]
+mod plan;
 /// 生成文件头。
 pub fn head() -> String {
     String::from(
         "/-\n自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`\n\
-         来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo`）\n-/\n\
-         import TritFormal.WspCore\nimport TritFormal.WspPatch\nimport TritFormal.WspJournal\n\
-         import TritFormal.WspNetJournal\nimport TritFormal.WspNet\n\nnamespace WspVectors\n\nopen WTrit\n\n",
+         来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo` / `plan::verify_plan`）\n-/\n\
+         import TritFormal.WspCore\nimport TritFormal.WspPatch\nimport TritFormal.WspJournal\nimport TritFormal.WspNetJournal\nimport TritFormal.WspNet\nimport TritFormal.WSPPlanVerify\nimport TritFormal.WSPPlanGauge\n\nnamespace WspVectors\n\nopen WTrit\n\n",
     )
 }
-
 /// 生成文件尾：每段一条 `decide` 定理。
-pub fn tail() -> &'static str {
-    "\n/-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/\n\
+pub fn tail() -> String {
+    plan::render()
+        + "\n/-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/\n\
      theorem patch_agree : patchCases.all PatchCase.agree = true := by decide\n\n\
      /-- 撤销与 Rust 一致：应用结果、逆序撤销后的还原结果逐条相同。 -/\n\
      theorem journal_agree : journalCases.all JournalCase.agree = true := by decide\n\n\
