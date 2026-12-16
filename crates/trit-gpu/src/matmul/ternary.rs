@@ -27,7 +27,8 @@ pub(crate) struct Session {
 }
 
 impl Session {
-    pub fn new(gpu: &Gpu, inp: &Inputs) -> Self {
+    pub fn new(gpu: &Gpu, inp: &Inputs, shape: super::shape::MatmulShape) -> Self {
+        debug_assert_eq!(super::shape::MatmulShape::from_inputs(inp), Ok(shape));
         let usage = gpu.usage;
         let make = |data: &[u32]| {
             gpu.device
@@ -43,7 +44,7 @@ impl Session {
         let b_neg_buf = make(&inp.b_neg);
         let out = gpu.device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
-            size: (inp.m * inp.n * 4) as u64,
+            size: shape.elems as u64 * 4,
             usage: usage | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -75,7 +76,7 @@ impl Session {
                 bind_group_layouts: &[Some(&layout)],
                 immediate_size: 0,
             });
-        let params: [u32; 3] = [inp.m as u32, inp.n as u32, inp.words as u32];
+        let params: [u32; 3] = shape.params();
         let params_buf = gpu
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -118,17 +119,16 @@ impl Session {
             ],
         });
 
-        let (m, n) = (inp.m as u32, inp.n as u32);
         Self {
             shader,
             pipeline_layout,
             bind,
             out,
-            grid1d: (m * n).div_ceil(WORKGROUP),
-            tiled: (n.div_ceil(16), m.div_ceil(16)),
-            reg4: (n.div_ceil(32), m.div_ceil(32)),
-            macs: inp.m * inp.n * inp.k,
-            elems: inp.m * inp.n,
+            grid1d: (shape.m * shape.n).div_ceil(WORKGROUP),
+            tiled: (shape.n.div_ceil(16), shape.m.div_ceil(16)),
+            reg4: (shape.n.div_ceil(32), shape.m.div_ceil(32)),
+            macs: shape.macs,
+            elems: shape.elems,
         }
     }
 

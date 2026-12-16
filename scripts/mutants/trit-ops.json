@@ -219,5 +219,23 @@
   "pkg": "trit-ops",
   "filter": "leftover_job_is_dropped_before_the_panic",
   "target": "lib"
+ },
+ {
+  "name": "ops-bench_tryte: 数值参数解析忽略传入值退回默认",
+  "file": "crates/trit-ops/src/bin/bench_tryte.rs",
+  "old": "arg_value(args, key).map_or(default, |v| v.parse().expect(\"选项值必须是非负整数\"))",
+  "new": "arg_value(args, key).map_or(default, |_| default)",
+  "pkg": "trit-ops",
+  "filter": "numeric_argument_and_default",
+  "target": "bin:bench_tryte"
+ },
+ {
+  "name": "ops-bench_tryte: 参数名匹配恒假（找不到选项）",
+  "file": "crates/trit-ops/src/bin/bench_tryte.rs",
+  "old": ".position(|a| a == key)",
+  "new": ".position(|_| false)",
+  "pkg": "trit-ops",
+  "filter": "missing_argument_value",
+  "target": "bin:bench_tryte"
  }
 ]

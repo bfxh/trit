@@ -6,7 +6,7 @@ mod bench;
 pub mod colmap;
 pub mod reuse;
 pub mod stripe;
-use super::{Inputs, gpu::Gpu, ternary::Session};
+use super::{Inputs, MatmulShape, gpu::Gpu, ternary::Session};
 use crate::bench::gpu_ops::{compute_pipeline, submit_compute};
 use crate::bench::{SAMPLES, WARMUPS, batch_ns_per, read_u32s};
 use arith::Formula;
@@ -170,35 +170,9 @@ impl TrialDevice {
 
     /// Prepare once; no CPU packing, uploads, or pipeline creation in the timed batches.
     pub fn plan<'a>(&'a self, inp: &'a Inputs, kinds: &[Kernel]) -> Result<Plan<'a>, String> {
-        let (m, k, n) = (inp.m, inp.k, inp.n);
-        if m == 0
-            || n == 0
-            || k == 0
-            || k > i32::MAX as usize
-            || m > (u32::MAX - 31) as usize
-            || n > (u32::MAX - 31) as usize
-        {
-            return Err("positive dimensions and an i32-exact dot product required".into());
-        }
-        let w = k.div_ceil(32);
-        let checked = |x: usize, y: usize| {
-            x.checked_mul(y)
-                .filter(|&z| z <= u32::MAX as usize)
-                .ok_or("packed index exceeds u32")
-        };
-        let (aw, bw, cw) = (checked(m, w)?, checked(n, w)?, checked(m, n)?);
-        let macs = cw.checked_mul(k).ok_or("logical MAC count exceeds usize")?;
-        if (
-            inp.words,
-            inp.a_pos.len(),
-            inp.a_neg.len(),
-            inp.b_pos.len(),
-            inp.b_neg.len(),
-            inp.expected.len(),
-        ) != (w, aw, aw, bw, bw, cw)
-        {
-            return Err("packed shapes/oracle length do not match dimensions".into());
-        }
+        let shape = MatmulShape::from_inputs(inp).map_err(|e| e.to_string())?;
+        let (aw, bw, cw) = (shape.a_words, shape.b_words, shape.elems);
+        let macs = shape.macs;
         let l = self.limits();
         if kinds.is_empty()
             || l.max_storage_buffers_per_shader_stage < 6
@@ -216,7 +190,7 @@ impl TrialDevice {
                     "SUBGROUP was not enabled; use main_stripe_lds8 or main_stripe_solo".into(),
                 );
             }
-            let (gx, gy, gz) = kind.grid(m as u32, n as u32);
+            let (gx, gy, gz) = kind.grid(shape.m, shape.n);
             let (wx, wy) = match kind {
                 Kernel::Naive | Kernel::KStripe(_) | Kernel::Col(_) | Kernel::Direct(_) => (64, 1),
                 Kernel::Tiled => (16, 16),
@@ -236,7 +210,7 @@ impl TrialDevice {
             }
         }
         let gpu = &self.0;
-        let session = Session::new(gpu, inp);
+        let session = Session::new(gpu, inp, shape);
         let shader_for = |width: u32, label: &'static str, src: &'static str| {
             kinds
                 .iter()
@@ -285,7 +259,7 @@ impl TrialDevice {
                         _ => session.shader(),
                     }
                 };
-                let grid = kind.grid(m as u32, n as u32);
+                let grid = kind.grid(shape.m, shape.n);
                 Launch {
                     kind,
                     grid,
@@ -306,7 +280,7 @@ impl TrialDevice {
             expected: &inp.expected,
             poison: vec![i32::MIN; cw],
             macs,
-            n,
+            n: inp.n,
         })
     }
 }
