@@ -1036,14 +1036,47 @@ def unregistered_sources(
 
 
 GATE_BASELINE = pathlib.Path("scripts") / "mutant_scope_baseline.txt"
+REGISTRY = pathlib.Path(".agent") / "checks" / "registry.json"
 GATE_CITE = re.compile(r"scripts/([A-Za-z0-9_.-]+\.py)")
 
 
-def cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
-    """被 CI workflow 或 AGENTS.md 点名的 `scripts/*.py` —— 这些是**门**，不是顺手小工具。
+def registry_cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
+    """CI 经 `tools/checks.sh run -Ci` 间接执行的 registry fast cmd 门。
 
-    返回 `{脚本名: 第一个点名它的位置}`。只在 workflow 里被跑起来同样算：能被 CI
-    执行、能决定红绿的脚本，就是在替人做判决。
+    workflow 里只点名了 `tools/checks.sh`，真正跑哪些 `scripts/*.py` 写在 registry.json
+    的 `run` 字段里；只扫 workflow 文本会漏掉这些间接门。CI 默认跑 fast 且跳过
+    local_only，所以只算这两类里的 cmd 检查。parse 失败不在这里判红：registry 坏时
+    CI 的 `checks.sh run/audit` 自己会红，此处只是不替它臆造覆盖面。
+    """
+    try:
+        doc = json.loads((root / REGISTRY).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    checks = doc.get("checks") if isinstance(doc, dict) else None
+    if not isinstance(checks, list):
+        return {}
+    out: dict[str, str] = {}
+    for check in checks:
+        if not isinstance(check, dict) or check.get("kind") != "cmd":
+            continue
+        if check.get("tier") == "heavy" or check.get("local_only"):
+            continue
+        run = check.get("run")
+        if not isinstance(run, str):
+            continue
+        cid = check.get("id") if isinstance(check.get("id"), str) else "?"
+        for name in GATE_CITE.findall(run):
+            if (root / "scripts" / name).is_file():
+                out.setdefault(name, f"{REGISTRY.as_posix()}#{cid}")
+    return out
+
+
+def cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
+    """被 CI workflow、`tools/checks.sh` 间接执行的 registry 检查或 AGENTS.md 点名的门。
+
+    返回 `{脚本名: 第一个点名它的位置}`。能被 CI 执行、能决定红绿的 `scripts/*.py`，
+    就是在替人做判决；workflow 只点名 `tools/checks.sh` 时，从 registry.json 的
+    fast cmd `run` 里继续找同一批门。
     """
     sites: dict[str, str] = {}
     workflows_dir = root / ".github" / "workflows"
@@ -1058,6 +1091,8 @@ def cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
         for name in GATE_CITE.findall(text):
             if (root / "scripts" / name).is_file():
                 sites.setdefault(name, path.relative_to(root).as_posix())
+    for name, where in registry_cited_gates(root).items():
+        sites.setdefault(name, where)
     return sites
 
 
@@ -2365,6 +2400,22 @@ def self_test() -> int:
             "run: python3 scripts/yaml_gate.py\n", encoding="utf-8")
         check("workflow 用 .yaml 后缀也被扫到（只认 *.yml 会漏一道门）",
               "yaml_gate.py" in cited_gates(sroot), True)
+        (sroot / ".agent" / "checks").mkdir(parents=True)
+        for name in ("registry_gate.py", "heavy_gate.py", "local_gate.py"):
+            (sroot / "scripts" / name).write_text("v = 1\n", encoding="utf-8")
+        (sroot / ".agent" / "checks" / "registry.json").write_text(json.dumps({"checks": [
+            {"id": "C1", "kind": "cmd", "tier": "fast",
+             "run": "python scripts/registry_gate.py --self-test"},
+            {"id": "C2", "kind": "cmd", "tier": "heavy",
+             "run": "python scripts/heavy_gate.py --self-test"},
+            {"id": "C3", "kind": "cmd", "tier": "fast", "local_only": True,
+             "run": "python scripts/local_gate.py --self-test"},
+        ]}), encoding="utf-8")
+        reg_cg = cited_gates(sroot)
+        check("tools/checks.sh 间接跑的 registry fast cmd 门也算门",
+              reg_cg.get("registry_gate.py"), ".agent/checks/registry.json#C1")
+        check("heavy / local_only 的 registry 检查 CI 不跑，不算门",
+              sorted(n for n in ("heavy_gate.py", "local_gate.py") if n in reg_cg), [])
         check("`--gate-scope` 走的是审计不是跑变异",
               parse_args(["--gate-scope"])[7], True)
 

@@ -76,6 +76,12 @@ jobs:
           if [ -n "$rust_files" ]; then
             args="$args --files $rust_files"
           fi
+          # 纯脚本/bash 目标不碰 cargo target，条目彼此独立、长度大头是逐条起子进程：
+          # 4 路各开临时检出跑分片，主进程仍按全表逐条对账（缺/重/存活都判红）。
+          # rust 文件改动保持串行，避免临时检出各自重新编译同一份 target。
+          if [ -n "$args" ] && [ -z "$rust_files" ]; then
+            args="$args --parallel 4"
+          fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
           echo "changed crates: ${pkgs:-none}"
       - name: Mutation gate (changed crates only)

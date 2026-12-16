@@ -565,5 +565,23 @@
   "pkg": "scripts/mutation_check.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "mutation_check: 漏扫 tools/checks.sh 经 registry 间接跑的门",
+  "file": "scripts/mutation_check.py",
+  "old": "    for name, where in registry_cited_gates(root).items():\n        sites.setdefault(name, where)\n    return sites\n",
+  "new": "    return sites\n",
+  "pkg": "scripts/mutation_check.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "mutation_check: registry 扫描把 CI 不跑的 local_only 检查也算门",
+  "file": "scripts/mutation_check.py",
+  "old": "        if check.get(\"tier\") == \"heavy\" or check.get(\"local_only\"):\n",
+  "new": "        if check.get(\"tier\") == \"heavy\":\n",
+  "pkg": "scripts/mutation_check.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
