@@ -21,6 +21,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROLES = "scripts/doc_roles.txt"
 
 # (台账路径, 摊平方式)。新增台账要在这里登记，否则没有守卫。
 LEDGERS: list[tuple[str, str]] = [
@@ -133,6 +134,49 @@ def compare(kind: str, rel: str, base_text: str | None, cur_text: str) -> list[s
     return out
 
 
+def role_globs(text: str) -> set[str]:
+    """doc_roles.txt 里的 record glob 集合。"""
+    out: set[str] = set()
+    for line in text.splitlines():
+        row = line.strip()
+        if not row or row.startswith("#"):
+            continue
+        parts = row.split(None, 2)
+        if len(parts) >= 2 and parts[1] == "record":
+            out.add(parts[0])
+    return out
+
+
+def role_widening(root: pathlib.Path, base: str) -> list[str]:
+    """record 覆盖不许靠改 doc_roles.txt 放宽到还有未落地规矩句的文档。
+
+    旧 record glob 是历史豁免，维持不动能过；本 PR 新增（或把 rule 改成 record）
+    的 glob 命中文档时，只要那些文档还有「未落到门禁」的规矩句，就判红 —— 否则
+    一行 `docs/** record 理由` 就能把 476 条义务洗成 0。
+    """
+    shown = subprocess.run(["git", "-C", str(root), "show", f"{base}:{ROLES}"], capture_output=True)
+    base_patterns = role_globs(shown.stdout.decode("utf-8", "replace")) if shown.returncode == 0 else set()
+    path = root / ROLES
+    if not path.is_file():
+        return []
+    new_patterns = sorted(role_globs(path.read_text(encoding="utf-8")) - base_patterns)
+    if not new_patterns:
+        return []
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import doc_gate
+    rels = [doc_path.relative_to(root).as_posix() for doc_path in doc_gate.docs(root)]
+    out: list[str] = []
+    for pattern in new_patterns:
+        regex = doc_gate.glob_regex(pattern)
+        for rel in rels:
+            if not regex.match(rel):
+                continue
+            rows = doc_gate.scan_file(root / rel, root)
+            if rows:
+                out.append(f"role-widened={pattern}::{rel}（新增 record 覆盖藏起 {len(rows)} 条未落到门禁的规矩句）")
+    return out
+
+
 def run(root: pathlib.Path, base: str) -> int:
     probe = subprocess.run(
         ["git", "-C", str(root), "cat-file", "-e", f"{base}^{{commit}}"],
@@ -158,6 +202,7 @@ def run(root: pathlib.Path, base: str) -> int:
             problems.extend(compare(kind, rel, base_text, path.read_text(encoding="utf-8")))
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"ratchet-bad-shape={rel}（{exc}）")
+    problems.extend(role_widening(root, base))
     for line in problems:
         print(line)
     if problems:
@@ -308,6 +353,32 @@ def self_test() -> int:
         check("端到端：删掉有数的台账 ⇒ 红", quiet_run("HEAD"), 1)
         ledger.write_text('{"README.md": 9}\n', encoding="utf-8")
         check("端到端：拿不到 base 提交 ⇒ 红（fail-closed）", quiet_run("no-such-sha"), 2)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        rroot = pathlib.Path(tmp)
+        (rroot / "scripts").mkdir()
+        (rroot / "docs").mkdir()
+        (rroot / "scripts" / "doc_roles.txt").write_text("# 没有 record 文档\n", encoding="utf-8")
+        (rroot / "docs" / "a.md").write_text("禁止直接推 main\n", encoding="utf-8")
+
+        def rgit(*args: str) -> None:
+            subprocess.run(["git", "-C", str(rroot), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        rgit("init", "-q")
+        rgit("add", "-A")
+        rgit("commit", "-q", "-m", "seed")
+        (rroot / "scripts" / "doc_roles.txt").write_text(
+            "docs/** record 教训日志一把罩所有文档\n", encoding="utf-8")
+
+        def quiet_run_role() -> int:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return run(rroot, "HEAD")
+
+        check("端到端：新增宽 record glob 藏起规矩句 ⇒ 红", quiet_run_role(), 1)
+        (rroot / "docs" / "a.md").write_text("见 scripts/gate.py\n", encoding="utf-8")
+        (rroot / "scripts" / "gate.py").write_text("", encoding="utf-8")
+        check("端到端：新增 record 覆盖的文档没有未落地规矩 ⇒ 不算放宽", quiet_run_role(), 0)
 
     if failures:
         for line in failures:

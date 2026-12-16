@@ -115,5 +115,41 @@
   "pkg": "scripts/ci_integrity.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 远端读不到保护规则不报错（fail-open）",
+  "file": "scripts/ci_integrity.py",
+  "old": "        return None, (f\"远端保护规则读不到（gh rc={result.returncode}）：\"\n                      f\"{result.stdout[-300:].strip()}\")",
+  "new": "        return None, None",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 远端返回坏 JSON 不报错",
+  "file": "scripts/ci_integrity.py",
+  "old": "        return None, f\"远端保护规则返回的不是 JSON（{exc}）\"",
+  "new": "        return None, None",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: 远端缺 contexts 不报错",
+  "file": "scripts/ci_integrity.py",
+  "old": "        return None, \"远端保护规则里没有 contexts 列表\"",
+  "new": "        return [], None",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ci-integrity: --remote 读不到不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "    return (contexts if err is None else None), ([err] if err is not None else [])",
+  "new": "    return (contexts if err is None else None), []",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
