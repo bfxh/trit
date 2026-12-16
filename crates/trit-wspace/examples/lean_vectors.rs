@@ -36,6 +36,6 @@ fn main() {
     out.push_str(&patch::render(&patch_cases));
     out.push_str(&f32_journal::render_all(&journal_cases, &net_l1, &net_l2));
     out.push_str(&net::render(&net::cases(&net_l1, &net_l2)));
-    out.push_str(scaffold::tail());
+    out.push_str(&scaffold::tail());
     print!("{out}");
 }
