@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "dist",
-  "note": "三平台 dist 发版产物体积上限（字节）。2026-12-16 三平台 workflow_dispatch 实测基线；超过即失败，有意增长时用 scripts/release_size.py record 更新基线并把原因写进 PR。",
+  "note": "三平台 dist 发版产物体积上限（字节）。2026-12-16 三平台 workflow_dispatch 实测基线；二进制超基线即失败，归档超基线先告警、超 4 KiB 压缩抖动容差才失败；有意增长时用 scripts/release_size.py record 更新基线并把原因写进 PR。",
   "platforms": {
     "x86_64-unknown-linux-gnu": {
       "asset": "trit-linux-x86_64",

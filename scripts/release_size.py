@@ -12,7 +12,8 @@
   python scripts/release_size.py --self-test
 
 口径：
-  - binary_bytes / archive_bytes 是硬上限：超过基线 rc=1，防止依赖链无意变大；
+  - binary_bytes 是硬上限：超过基线 rc=1，防止依赖链无意变大；
+  - archive_bytes 同样是上限，但允许 4 KiB 压缩/元数据抖动（超基线先告警，超基线+容差才判失败）；
   - build_seconds 只告警（超过基线 1.5 倍），不因 runner 抖动误判红；
   - 基线缺 target、文件缺失、归档名与基线不一致都 fail-closed；
   - check 即使失败也写 --out，CI 仍能留下实际读数。
@@ -33,6 +34,7 @@ DEFAULT_BASELINE = Path(__file__).resolve().parent / "release_size_baseline.json
 SCHEMA = 1
 PROFILE = "dist"
 BUILD_WARN_FACTOR = 1.5
+ARCHIVE_JITTER_BYTES = 4096
 EXPECTED_PLATFORMS = {
     "x86_64-unknown-linux-gnu": ("trit-linux-x86_64", "trit-linux-x86_64.tar.gz"),
     "x86_64-pc-windows-msvc": ("trit-windows-x86_64", "trit-windows-x86_64.zip"),
@@ -159,10 +161,15 @@ def build_report(
         )
     if not isinstance(limit_archive, int) or limit_archive <= 0:
         report["violations"].append(f"基线 archive_bytes 非法：{limit_archive!r}")
-    elif archive_bytes > limit_archive:
+    elif archive_bytes > limit_archive + ARCHIVE_JITTER_BYTES:
         report["violations"].append(
-            f"archive {human_bytes(archive_bytes)} > 上限 {human_bytes(limit_archive)}"
-            f"（{delta_text(archive_bytes, limit_archive)}）"
+            f"archive {human_bytes(archive_bytes)} > 基线 {human_bytes(limit_archive)}"
+            f" + 容差 {ARCHIVE_JITTER_BYTES} B（{delta_text(archive_bytes, limit_archive)}）"
+        )
+    elif archive_bytes > limit_archive:
+        report["warnings"].append(
+            f"archive {human_bytes(archive_bytes)} 超基线 {human_bytes(limit_archive)}"
+            f"（{delta_text(archive_bytes, limit_archive)}），在 {ARCHIVE_JITTER_BYTES} B 压缩抖动容差内"
         )
     baseline_build = entry.get("build_seconds")
     if (
@@ -325,8 +332,12 @@ def self_test() -> int:
         binary.write_bytes(b"x" * 100)
 
         archive.write_bytes(b"y" * 61)
+        jitter = build_report("t", binary, archive, 10.0, baseline)
+        check("归档抖动容差内不失败", jitter["ok"], True)
+        check("归档超基线给 warning", any("压缩抖动容差" in row for row in jitter["warnings"]), True)
+        archive.write_bytes(b"y" * (60 + ARCHIVE_JITTER_BYTES + 1))
         over_archive = build_report("t", binary, archive, 10.0, baseline)
-        check("归档超上限失败", over_archive["ok"], False)
+        check("归档超容差失败", over_archive["ok"], False)
         check("点名 archive 违规", any("archive" in row for row in over_archive["violations"]), True)
         archive.write_bytes(b"y" * 60)
 

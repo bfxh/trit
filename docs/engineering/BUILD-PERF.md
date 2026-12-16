@@ -337,7 +337,8 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 
 `release.yml` 的三平台 `dist` 构建在打包后运行 `scripts/release_size.py check`：读取
 `scripts/release_size_baseline.json`，比较未压缩二进制（`binary_bytes`）与压缩归档
-（`archive_bytes`），超过平台上限就判失败；构建耗时（`build_seconds`）与体积一起写进
+（`archive_bytes`）：二进制超基线即判失败；归档超基线先告警，超出 4 KiB 压缩/元数据抖动
+容差才判失败。构建耗时（`build_seconds`）与体积一起写进
 `artifacts/release-size-<asset>.json` 并作为 artifact 保留 7 天，超过基线 1.5 倍只告警，
 避免 runner 抖动误判。user-facing Release 仍只收 `trit-*` 归档，体积报告不对外发布。
 

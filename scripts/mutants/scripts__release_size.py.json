@@ -11,6 +11,15 @@
   {
     "name": "release_size: 放行归档超上限",
     "file": "scripts/release_size.py",
+    "old": "    elif archive_bytes > limit_archive + ARCHIVE_JITTER_BYTES:",
+    "new": "    elif False:",
+    "pkg": "scripts/release_size.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "release_size: 归档超基线容差不告警",
+    "file": "scripts/release_size.py",
     "old": "    elif archive_bytes > limit_archive:",
     "new": "    elif False:",
     "pkg": "scripts/release_size.py",
