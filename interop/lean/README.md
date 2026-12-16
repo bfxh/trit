@@ -2,7 +2,7 @@
 
 本目录把 `interop/spec/v0.md` 的核心语义写成 Lean 4 定理，作为 Rust/Go/汇编之外的**形式语义锚点**。
 
-- Lean：`4.35.0`（`lean-toolchain` 固定）
+- Lean：`4.37.0`（`lean-toolchain` 固定）
 - 依赖：仅 Lean 核心；不依赖 Mathlib
 - 构建：`cd interop/lean && lake build`
 - 数据桥：`lake exe tritLean > /tmp/lean-vectors.jsonl`，再由 `interop/runner -- --bridge ...` 对比 golden vectors

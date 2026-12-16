@@ -441,6 +441,7 @@ theorem stepVals_nonSelfFalse_unknown (n : Nat) :
       rw [List.replicate_succ, stepVals]
       have hstep : nonSelfFalseDfa.step3 0 (2 : Fin 3).val = 0 := by decide
       rw [hstep]
+      dsimp only
       rw [ih]
       rw [List.replicate_succ]
 
