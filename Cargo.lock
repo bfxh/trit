@@ -3317,6 +3317,7 @@ version = "0.12.0"
 dependencies = [
  "bytemuck",
  "half",
+ "naga",
  "pollster",
  "serde",
  "serde_json",
