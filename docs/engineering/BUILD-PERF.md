@@ -333,6 +333,19 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 带的 `itoa 0.4.8`、`syn 1.0.109/2.0.119`（主干其余路径用 `itoa 1.0`、`syn 3.0`）；它们都由可选
 `trit-circuit/sat` 链路引入，直接删/换 SAT 求解器风险大于收益，因此本次只记录不动依赖图。
 
+### 10.3 发版二进制体积门（2026-12-17 落地）
+
+`release.yml` 的三平台 `dist` 构建在打包后运行 `scripts/release_size.py check`：读取
+`scripts/release_size_baseline.json`，比较未压缩二进制（`binary_bytes`）与压缩归档
+（`archive_bytes`），超过平台上限就判失败；构建耗时（`build_seconds`）与体积一起写进
+`artifacts/release-size-<asset>.json` 并作为 artifact 保留 7 天，超过基线 1.5 倍只告警，
+避免 runner 抖动误判。user-facing Release 仍只收 `trit-*` 归档，体积报告不对外发布。
+
+基线是三平台 `dist` 实测值；有意增大产物时用 `python scripts/release_size.py record ...`
+更新对应平台，改动会出现在 PR diff。`release_size.py --self-test` 与 `validate` 同时在
+CI 的 release-preflight job 和 `release.yml` 的 guard 运行（门禁：`scripts/release_size.py`）。
+`check` 即使判失败也会写 `--out`，可直接从 artifact 看实际体积与差额。
+
 ## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
 
 **现象**：同一个 3ⁿ 真值表，`.tri` 表达式链路 12 变量 / 531,441 行只要 **0.07s**；

@@ -144,6 +144,7 @@
   "script/regress_holdout.sh": 0,
   "script/release.py": 1,
   "script/release_preflight.py": 1,
+  "script/release_size.py": 1,
   "script/render_obj.py": 0,
   "script/repo_doctor.py": 1,
   "script/rerender_matched.py": 0,

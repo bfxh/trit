@@ -528,7 +528,10 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Release preflight self-test
-        run: python3 scripts/release_preflight.py --self-test
+        run: |
+          python3 scripts/release_preflight.py --self-test
+          python3 scripts/release_size.py --self-test
+          python3 scripts/release_size.py validate
 
   hazard:
     name: hazard gate (concurrency/memory)

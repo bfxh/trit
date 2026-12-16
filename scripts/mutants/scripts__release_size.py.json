@@ -1,0 +1,47 @@
+[
+  {
+    "name": "release_size: 放行二进制超上限",
+    "file": "scripts/release_size.py",
+    "old": "    elif binary_bytes > limit_binary:",
+    "new": "    elif False:",
+    "pkg": "scripts/release_size.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "release_size: 放行归档超上限",
+    "file": "scripts/release_size.py",
+    "old": "    elif archive_bytes > limit_archive:",
+    "new": "    elif False:",
+    "pkg": "scripts/release_size.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "release_size: 不查归档名错平台",
+    "file": "scripts/release_size.py",
+    "old": "    if archive_name != expected_archive:",
+    "new": "    if False:",
+    "pkg": "scripts/release_size.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "release_size: 缺 target 也放行",
+    "file": "scripts/release_size.py",
+    "old": "    if not isinstance(entry, dict):\n        report[\"violations\"].append(f\"基线没有 target {target}（先 record 登记或补基线）\")",
+    "new": "    if False:\n        report[\"violations\"].append(f\"基线没有 target {target}（先 record 登记或补基线）\")",
+    "pkg": "scripts/release_size.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "release_size: 构建耗时告警失灵",
+    "file": "scripts/release_size.py",
+    "old": "        if build_seconds > baseline_build * BUILD_WARN_FACTOR:",
+    "new": "        if False:",
+    "pkg": "scripts/release_size.py",
+    "filter": "",
+    "runner": "python"
+  }
+]
