@@ -55,8 +55,11 @@ crates/trit-wspace/src/edit/**
 crates/trit-wspace/examples/lean_vectors.rs
 crates/trit-wspace/examples/lean_vectors/**
 # 编辑计划验证器：WSPPlanVerify.lean 建模 compile_patch / verify_plan；
-# WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan（row 求解/lift 仍在 pending）
+# WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan（lift/candidates/types 仍在 pending）
 crates/trit-wspace/src/plan/mod.rs
 # gauge 对齐层：WSPPlanGauge.lean 建模贪心行匹配、残差耦合与输出层约束；
 # WspVectors 的 GaugeCase 段逐例对拍 Rust align_gauge（含 Some 的 apply/verify 断言）
 crates/trit-wspace/src/plan/gauge.rs
+# 行求解：WSPPlanRow.lean 建模 target_clauses 约束等价、max_gain 剪枝界与穷举参照；
+# WspVectors 的 PlanRow 段逐例对拍 Rust row_preactivation/row_output/verify_row_checks/solve_row
+crates/trit-wspace/src/plan/row.rs
