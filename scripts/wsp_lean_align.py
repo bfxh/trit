@@ -10,7 +10,9 @@
 本脚本只负责调用、比对和写文件。Lean 侧由 `WspVectors` 的 `vectors_agree` /
 `patch_agree` / `journal_agree` / `net_journal_agree` / `net_agree` / `plan_verify_agree` /
 `gauge_align_agree` / `row_probe_agree` / `row_solve_agree` /
-`lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree`
+`lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree` /
+`candidate_agree` / `search_agree` / `plan_options_agree` / `plan_failure_agree` /
+`row_search_agree`
 用 `decide` 逐条重算——Rust 改了语义而没人重生成，这里红；重生成后模型不认新语义，
 `lake build` 红。两边都不红才算对齐。
 """

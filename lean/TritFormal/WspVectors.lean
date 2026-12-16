@@ -13,6 +13,8 @@ import TritFormal.WSPPlanRow
 import TritFormal.WSPPlanLift
 import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanCandidates
+import TritFormal.WSPPlanRowSearch
+import TritFormal.WSPPlanTypes
 
 namespace WspVectors
 
@@ -1071,27 +1073,8 @@ section PlanSearch
 open TritFormal.WSP
 open TritFormal.WSP.PlanVerify
 open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanRowSearch
 open TritFormal.WSP.PlanSearch
-
-/-- 脚本化行求解器条目：按层、行、约束与行预算匹配 Rust `solve_row` 结果。 -/
-structure RowScript where
-  layer : PlanLayerCase
-  row : Nat
-  constraints : List RowConstraintCase
-  maxChanges : Nat
-  maxNodes : Nat
-  outcome : RowSolveOutcome
-
-/-- 查表行求解器；未命中时返回 `.infeasible 0`，向量应覆盖全部真实调用。 -/
-def lookupRowScript (scripts : List RowScript)
-    (L : PlanLayer) (rowIndex : Nat) (_oldW : List Trit) (_oldB : Trit)
-    (constraints : List RowConstraint) (opts : RowSolveOptions) : RowSolveOutcome :=
-  match scripts.find? (fun s =>
-    let sc := s.constraints.map RowConstraintCase.toConstraint
-    decide (s.layer.toLayer = L && s.row = rowIndex && sc = constraints &&
-      s.maxChanges = opts.maxChanges && s.maxNodes = opts.maxNodes)) with
-  | some s => s.outcome
-  | none => .infeasible 0
 
 /-- 期望诊断：成功计划步骤表或失败分类 + 节点数 + 失配数。 -/
 inductive SearchVerdict where
@@ -1105,7 +1088,6 @@ structure SearchCase where
   layers : List PlanLayerCase
   samples : List PlanSampleCase
   options : PlanOptions
-  scripts : List RowScript
   expected : SearchVerdict
 
 def SearchCase.toNet (c : SearchCase) : PlanNet :=
@@ -1116,7 +1098,7 @@ def SearchCase.toSamples (c : SearchCase) : List Sample :=
 
 /-- Lean 搜索模型（含独立复核门）与 Rust 结果一致。 -/
 def SearchCase.agree (c : SearchCase) : Bool :=
-  let actual := planEditsDetailedModel (lookupRowScript c.scripts) c.toNet c.toSamples c.options
+  let actual := planEditsDetailedModel solveRowModel c.toNet c.toSamples c.options
   match c.expected, actual with
   | .solved expectedSteps nodes, .solved plan actualNodes =>
       decide (plan.steps = expectedSteps.map PlanStepCase.toStep) &&
@@ -1132,20 +1114,120 @@ def SearchCase.agree (c : SearchCase) : Bool :=
 def searchCases : List SearchCase := [
   { name := "search_single_solved", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.False] },
     { input := [.False], output := [.False] },
-    { input := [.Unknown], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }, row := 0, constraints := [{ input := [.True], target := .False }, { input := [.False], target := .False }, { input := [.Unknown], target := .False }], maxChanges := 6, maxNodes := 200000, outcome := RowSolveOutcome.solved { newW := [.Unknown], newB := .False, changed := 1, nodes := 4 } }], expected := SearchVerdict.solved [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }] 4 },
+    { input := [.Unknown], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.solved [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }] 4 },
   { name := "search_single_exact", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True] },
     { input := [.False], output := [.False] },
-    { input := [.Unknown], output := [.Unknown] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.False], target := .False }, { input := [.Unknown], target := .Unknown }], maxChanges := 6, maxNodes := 200000, outcome := RowSolveOutcome.solved { newW := [.True], newB := .Unknown, changed := 0, nodes := 1 } }], expected := SearchVerdict.solved [] 1 },
-  { name := "search_single_infeasible", layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 1, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 1, maxNodes := 200000, outcome := RowSolveOutcome.infeasible 2 }], expected := SearchVerdict.failed (PlanFailureReason.rowInfeasible 0 0 1) 2 1 },
-  { name := "search_row_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 0, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .False }], maxChanges := 6, maxNodes := 0, outcome := RowSolveOutcome.budgetExhausted 0 }], expected := SearchVerdict.failed (PlanFailureReason.rowBudgetExhausted 0 0) 0 1 },
-  { name := "search_total_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 0, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [], expected := SearchVerdict.failed (PlanFailureReason.totalBudgetExhausted) 0 1 },
-  { name := "search_two_layer_hidden_exhausted", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 1 }, scripts := [{ layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 0, maxNodes := 200000, outcome := RowSolveOutcome.infeasible 1 }, { layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 0, maxNodes := 200000, outcome := RowSolveOutcome.infeasible 1 }], expected := SearchVerdict.failed (PlanFailureReason.hiddenCandidatesExhausted 1 0) 2 1 }
+    { input := [.Unknown], output := [.Unknown] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.solved [] 1 },
+  { name := "search_single_infeasible", layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 1, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.failed (PlanFailureReason.rowInfeasible 0 0 1) 2 1 },
+  { name := "search_row_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 0, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.failed (PlanFailureReason.rowBudgetExhausted 0 0) 0 1 },
+  { name := "search_total_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 0, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.failed (PlanFailureReason.totalBudgetExhausted) 0 1 },
+  { name := "search_two_layer_hidden_exhausted", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 1 }, expected := SearchVerdict.failed (PlanFailureReason.hiddenCandidatesExhausted 1 0) 2 1 },
+  { name := "search_residual_hidden_exhausted", layers := [{ rows := 2, cols := 2, w := [[.True, .True], [.True, .False]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.True] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.failed (PlanFailureReason.hiddenCandidatesExhausted 8 0) 341 2 },
+  { name := "search_residual_hidden_solved", layers := [{ rows := 2, cols := 2, w := [[.Unknown, .Unknown], [.Unknown, .Unknown]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }], samples := [{ input := [.Unknown, .Unknown], output := [.False] },
+    { input := [.Unknown, .True], output := [.True] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.solved [{ layer := 0, row := 0, beforeW := [.Unknown, .Unknown], beforeB := .Unknown, afterW := [.Unknown, .False], afterB := .True, changed := 2, checks := [{ input := [.Unknown, .Unknown], target := .True, preactivation := 1 }, { input := [.Unknown, .True], target := .Unknown, preactivation := 0 }] }, { layer := 1, row := 0, beforeW := [.Unknown, .Unknown], beforeB := .Unknown, afterW := [.False, .True], afterB := .Unknown, changed := 2, checks := [{ input := [.True, .Unknown], target := .False, preactivation := -1 }, { input := [.Unknown, .True], target := .True, preactivation := 1 }] }] 20 }
 ]
 
 /-- 搜索控制流、失败分类与节点预算与 Lean 模型逐例一致。 -/
 theorem search_agree : searchCases.all SearchCase.agree = true := by decide
 
 end PlanSearch
+
+section PlanTypesVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanTypes
+
+/-- `PlanOptions::default` 向量。 -/
+structure PlanOptionCase where
+  name : String
+  maxRowChanges : Nat
+  maxRowNodes : Nat
+  maxTotalNodes : Nat
+  maxHiddenEdits : Nat
+  maxBranch : Nat
+  deriving DecidableEq
+
+def PlanOptionCase.agree (c : PlanOptionCase) : Bool :=
+  let o := defaultPlanOptions
+  decide (o.maxRowChanges = c.maxRowChanges && o.maxRowNodes = c.maxRowNodes &&
+    o.maxTotalNodes = c.maxTotalNodes && o.maxHiddenEdits = c.maxHiddenEdits &&
+    o.maxBranch = c.maxBranch) &&
+  decide (defaultPlanOptions = PlanSearch.defaultPlanOptions)
+
+/-- `PlanFailure` 字段与原因分类向量。 -/
+structure PlanFailureCase where
+  name : String
+  reason : PlanFailureReason
+  nodes : Nat
+  mismatches : Nat
+  expected : PlanFailure
+  deriving DecidableEq
+
+def PlanFailureCase.agree (c : PlanFailureCase) : Bool :=
+  decide (({ reason := c.reason, nodes := c.nodes, mismatches := c.mismatches } : PlanFailure) = c.expected)
+
+def planOptionCases : List PlanOptionCase := [
+  { name := "plan_options_default", maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }
+]
+
+def planFailureCases : List PlanFailureCase := [
+  { name := "failure_empty_network", reason := PlanSearch.PlanFailureReason.emptyNetwork, nodes := 0, mismatches := 1, expected := { reason := PlanSearch.PlanFailureReason.emptyNetwork, nodes := 0, mismatches := 1 } },
+  { name := "failure_row_infeasible", reason := PlanSearch.PlanFailureReason.rowInfeasible 1 2 3, nodes := 17, mismatches := 2, expected := { reason := PlanSearch.PlanFailureReason.rowInfeasible 1 2 3, nodes := 17, mismatches := 2 } },
+  { name := "failure_row_budget_exhausted", reason := PlanSearch.PlanFailureReason.rowBudgetExhausted 0 4, nodes := 200000, mismatches := 3, expected := { reason := PlanSearch.PlanFailureReason.rowBudgetExhausted 0 4, nodes := 200000, mismatches := 3 } },
+  { name := "failure_total_budget_exhausted", reason := PlanSearch.PlanFailureReason.totalBudgetExhausted, nodes := 2000000, mismatches := 1, expected := { reason := PlanSearch.PlanFailureReason.totalBudgetExhausted, nodes := 2000000, mismatches := 1 } },
+  { name := "failure_no_hidden_candidates", reason := PlanSearch.PlanFailureReason.noHiddenCandidates, nodes := 9, mismatches := 1, expected := { reason := PlanSearch.PlanFailureReason.noHiddenCandidates, nodes := 9, mismatches := 1 } },
+  { name := "failure_hidden_candidates_exhausted", reason := PlanSearch.PlanFailureReason.hiddenCandidatesExhausted 4 2, nodes := 512, mismatches := 5, expected := { reason := PlanSearch.PlanFailureReason.hiddenCandidatesExhausted 4 2, nodes := 512, mismatches := 5 } },
+  { name := "failure_verification_failed", reason := PlanSearch.PlanFailureReason.verificationFailed, nodes := 33, mismatches := 0, expected := { reason := PlanSearch.PlanFailureReason.verificationFailed, nodes := 33, mismatches := 0 } }
+]
+
+theorem plan_options_agree : planOptionCases.all PlanOptionCase.agree = true := by decide
+
+theorem plan_failure_agree : planFailureCases.all PlanFailureCase.agree = true := by decide
+
+end PlanTypesVectors
+
+section PlanRowSearchVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanRowSearch
+
+/-- `solve_row` 搜索状态机对拍用例（含精确节点数与预算分类）。 -/
+structure RowSearchCase where
+  name : String
+  layer : PlanLayerCase
+  row : Nat
+  constraints : List RowConstraintCase
+  maxChanges : Nat
+  maxNodes : Nat
+  expected : RowSolveOutcome
+  deriving DecidableEq
+
+def RowSearchCase.agree (c : RowSearchCase) : Bool :=
+  let L := c.layer.toLayer
+  let actual := solveRowModel L c.row (c.layer.w.getD c.row [])
+    (c.layer.b.getD c.row .Unknown)
+    (c.constraints.map RowConstraintCase.toConstraint)
+    { maxChanges := c.maxChanges, maxNodes := c.maxNodes }
+  decide (actual = c.expected) && actual.budgetOk c.maxNodes
+
+def rowSearchCases : List RowSearchCase := [
+  { name := "row_search_two_flip", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 3, maxNodes := 200000, expected := RowSolveOutcome.solved { newW := [.False, .False], newB := .Unknown, changed := 2, nodes := 5 } },
+  { name := "row_search_infeasible", layer := { rows := 1, cols := 1, w := [[.Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.True], target := .False }], maxChanges := 1, maxNodes := 10000, expected := RowSolveOutcome.infeasible 4 },
+  { name := "row_search_budget_one", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 2, maxNodes := 1, expected := RowSolveOutcome.budgetExhausted 1 },
+  { name := "row_search_iterative", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .True }, { input := [.False, .False], target := .False }], maxChanges := 2, maxNodes := 100000, expected := RowSolveOutcome.solved { newW := [.True, .Unknown], newB := .Unknown, changed := 1, nodes := 3 } },
+  { name := "row_search_residual", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.True], target := .Unknown }, { input := [.False], target := .Unknown }], maxChanges := 2, maxNodes := 100000, expected := RowSolveOutcome.solved { newW := [.False], newB := .Unknown, changed := 1, nodes := 3 } },
+  { name := "row_search_satisfied_zero_changes", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }], maxChanges := 0, maxNodes := 100, expected := RowSolveOutcome.solved { newW := [.True], newB := .Unknown, changed := 0, nodes := 1 } },
+  { name := "row_search_no_constraints", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [], maxChanges := 0, maxNodes := 0, expected := RowSolveOutcome.solved { newW := [.True], newB := .Unknown, changed := 0, nodes := 0 } }
+]
+
+theorem row_search_agree : rowSearchCases.all RowSearchCase.agree = true := by decide
+
+end PlanRowSearchVectors
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
