@@ -17,7 +17,7 @@ python scripts/task_card_lint.py --root . --json
 - S+ 卡：文件名 `S-PLUS-*.md`；`## 元数据` 七个字段齐全；`## 形式化 / 独立 oracle`
   五个字段齐全；验收段有真实命令块与「期望」；无 `<...>` / `TODO` / `TBD`。
 - 所有任务卡：禁止 `GPT / Claude / OpenAI / Anthropic / Gemini / Copilot / Qwen / DeepSeek`
-  等厂商/型号绑定；只写能力、角色与验收。
+  等厂商/型号绑定；只写能力、角色与验收（门禁：`scripts/task_card_lint.py`）。
 
 Schema：[`TASK-CARD.schema.json`](specs/TASK-CARD.schema.json)。
 
