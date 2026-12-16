@@ -6,7 +6,7 @@ pub fn head() -> String {
     String::from(
         "/-\n自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`\n\
          来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo` / `plan::verify_plan`）\n-/\n\
-         import TritFormal.WspCore\nimport TritFormal.WspPatch\nimport TritFormal.WspJournal\nimport TritFormal.WspNetJournal\nimport TritFormal.WspNet\nimport TritFormal.WSPPlanVerify\nimport TritFormal.WSPPlanGauge\n\nnamespace WspVectors\n\nopen WTrit\n\n",
+         import TritFormal.WspCore\nimport TritFormal.WspPatch\nimport TritFormal.WspJournal\nimport TritFormal.WspNetJournal\nimport TritFormal.WspNet\nimport TritFormal.WSPPlanVerify\nimport TritFormal.WSPPlanGauge\nimport TritFormal.WSPPlanRow\n\nnamespace WspVectors\n\nopen WTrit\n\n",
     )
 }
 /// 生成文件尾：每段一条 `decide` 定理。

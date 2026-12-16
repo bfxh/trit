@@ -3,6 +3,8 @@
 //! 每个用例都真跑 `Net::new` / `Oracle::new` / `verify_plan`，期望值由 Rust 侧断言后再写入。
 #[path = "gauge.rs"]
 mod gauge;
+#[path = "row.rs"]
+mod row;
 use trit_wspace::plan::{EditPlan, PlanStep, RowCheck, verify_plan};
 use trit_wspace::{Edit, Layer, Net, Oracle, Patch, Trit};
 
@@ -81,7 +83,6 @@ fn check(input: &[Trit], target: Trit, preactivation: i32) -> RowCheck {
         preactivation,
     }
 }
-
 fn step(
     layer: usize,
     row: usize,
@@ -101,7 +102,6 @@ fn step(
         checks,
     }
 }
-
 fn lean_step(step: &PlanStep) -> String {
     let checks = step
         .checks
@@ -148,7 +148,6 @@ fn lean_edit(edit: &Edit) -> String {
         other => panic!("plan 向量只应包含 SetTrit / SetBias，实际为 {other:?}"),
     }
 }
-
 fn render_case(
     name: &str,
     layers: &[LayerSpec],
@@ -522,5 +521,6 @@ pub fn render() -> String {
          end PlanVerify\n",
     );
     out.push_str(&gauge::render());
+    out.push_str(&row::render());
     out
 }

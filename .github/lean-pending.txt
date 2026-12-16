@@ -29,10 +29,14 @@
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
 #   WSPPlanVerify.lean —— plan/mod.rs 的 compile_patch / verify_plan 布尔内核
-#                         （WspVectors 的 PlanCase 逐例对拍）；row 求解 / lift 仍未建模。
+#                         （WspVectors 的 PlanCase 逐例对拍）；lift / candidates / types 仍未建模。
 #   WSPPlanGauge.lean  —— plan/gauge.rs 的 align_gauge（贪心行匹配 + 残差耦合 +
 #                         输出层约束；GaugeCase 逐例对拍）。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
+#   WSPPlanRow.lean    —— plan/row.rs 的目标约束转换 target_clauses_iff、max_gain 剪枝界与
+#                         穷举参照 minimalChanges（RowProbe / RowSolve 逐例对拍；不建模
+#                         search 内部节点计数与 BudgetExhausted）。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2*、plan/{candidates,lift,types}.rs
+#   仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
@@ -43,5 +47,4 @@ crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/**
 crates/trit-wspace/src/plan/candidates.rs
 crates/trit-wspace/src/plan/lift.rs
-crates/trit-wspace/src/plan/row.rs
 crates/trit-wspace/src/plan/types.rs

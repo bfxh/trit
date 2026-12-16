@@ -9,6 +9,7 @@ import TritFormal.WspNetJournal
 import TritFormal.WspNet
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPPlanGauge
+import TritFormal.WSPPlanRow
 
 namespace WspVectors
 
@@ -752,6 +753,114 @@ def gaugeCases : List GaugeCase := [
 theorem gauge_align_agree : gaugeCases.all GaugeCase.agree = true := by decide
 
 end GaugeAlign
+
+section PlanRow
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+
+/-- 一层行探测夹具。 -/
+structure RowLayoutCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+  resid : Bool
+  deriving DecidableEq
+
+def RowLayoutCase.toLayer (c : RowLayoutCase) : PlanLayer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, resid := c.resid }
+
+/-- 一条输入→目标约束（对应 Rust `RowConstraint`）。 -/
+structure RowConstraintCase where
+  input : List Trit
+  target : Trit
+  deriving DecidableEq
+
+def RowConstraintCase.toConstraint (c : RowConstraintCase) : RowConstraint :=
+  { input := c.input, target := c.target }
+
+/-- 一条行级见证（对应 Rust `RowCheck`）。 -/
+structure RowCheckCase where
+  input : List Trit
+  target : Trit
+  preactivation : Int
+  deriving DecidableEq
+
+def RowCheckCase.toCheck (c : RowCheckCase) : RowCheck :=
+  { input := c.input, target := c.target, preactivation := c.preactivation }
+
+/-- `row_preactivation` / `row_output` / `verify_row_checks` 对拍用例。 -/
+structure RowProbeCase where
+  name : String
+  layer : RowLayoutCase
+  row : Nat
+  weights : List Trit
+  bias : Trit
+  input : List Trit
+  expectedPre : Int
+  expectedOut : Trit
+  checks : List RowCheckCase
+  expectedVerify : Bool
+  deriving DecidableEq
+
+/-- Lean 重算三个公开探针，与 Rust 期望逐项一致。 -/
+def RowProbeCase.agree (c : RowProbeCase) : Bool :=
+  decide (rowPre c.weights c.bias c.input = c.expectedPre) &&
+  decide (rowOut c.layer.toLayer c.row c.weights c.bias c.input = c.expectedOut) &&
+  decide (verifyRowChecks c.layer.toLayer c.row c.weights c.bias
+    (c.checks.map RowCheckCase.toCheck) = c.expectedVerify)
+
+/-- `solve_row` 对拍用例：Rust 输出（无解为 `none`）与穷举参照。 -/
+structure RowSolveCase where
+  name : String
+  layer : RowLayoutCase
+  row : Nat
+  constraints : List RowConstraintCase
+  maxChanges : Nat
+  expected : Option (List Trit × Trit × Nat)
+  deriving DecidableEq
+
+/-- Lean 穷举参照 `minimalChanges` 与 Rust 结果核验：解的约束、改动数、最小性。 -/
+def RowSolveCase.agree (c : RowSolveCase) : Bool :=
+  let L := c.layer.toLayer
+  let oldW := c.layer.w.getD c.row []
+  let oldB := c.layer.b.getD c.row .Unknown
+  let cs := c.constraints.map RowConstraintCase.toConstraint
+  match c.expected with
+  | none => decide (minimalChanges L c.row oldW oldB cs c.maxChanges = none)
+  | some (ws, b, k) =>
+      rowSatisfies L c.row ws b cs &&
+      decide (changedCount oldW ws oldB b = k) &&
+      decide (minimalChanges L c.row oldW oldB cs c.maxChanges = some k)
+
+/-- Rust 侧真跑行探针得到的用例表。 -/
+def rowProbeCases : List RowProbeCase := [
+  { name := "plain_pos_accept", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, weights := [.True, .True], bias := .Unknown, input := [.True, .True], expectedPre := 2, expectedOut := .True, checks := [{ input := [.True, .True], target := .True, preactivation := 2 }], expectedVerify := true },
+  { name := "plain_neg_tampered_pre", layer := { rows := 2, cols := 2, w := [[.False, .True], [.Unknown, .False]], b := [.False, .Unknown], resid := false }, row := 1, weights := [.False, .True], bias := .False, input := [.True, .False], expectedPre := -3, expectedOut := .False, checks := [{ input := [.True, .False], target := .False, preactivation := -2 }], expectedVerify := false },
+  { name := "residual_skip_zero", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .Unknown], resid := true }, row := 1, weights := [.Unknown, .False], bias := .Unknown, input := [.True, .False], expectedPre := 1, expectedOut := .Unknown, checks := [{ input := [.True, .False], target := .Unknown, preactivation := 1 }], expectedVerify := true },
+  { name := "plain_wrong_target_rejected", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, weights := [.True, .True], bias := .Unknown, input := [.True, .True], expectedPre := 2, expectedOut := .True, checks := [{ input := [.True, .True], target := .False, preactivation := 2 }], expectedVerify := false }
+]
+
+/-- Rust 侧真跑 `solve_row` 得到的用例表。 -/
+def rowSolveCases : List RowSolveCase := [
+  { name := "solve_two_weight_flip", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 3, expected := some ([.False, .False], .Unknown, 2) },
+  { name := "solve_conflict_infeasible", layer := { rows := 1, cols := 1, w := [[.Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.True], target := .False }], maxChanges := 2, expected := none },
+  { name := "solve_already_satisfied", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }], maxChanges := 1, expected := some ([.True], .Unknown, 0) },
+  { name := "solve_bias_only", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.Unknown, .Unknown], target := .True }], maxChanges := 1, expected := some ([.Unknown, .Unknown], .True, 1) },
+  { name := "solve_residual_skip_zero", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.True], target := .Unknown }], maxChanges := 2, expected := some ([.False], .Unknown, 1) },
+  { name := "solve_residual_unreachable", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.False], target := .True }], maxChanges := 2, expected := none },
+  { name := "solve_no_constraints", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, row := 0, constraints := [], maxChanges := 2, expected := some ([.True, .Unknown], .False, 0) }
+]
+
+/-- 行 pre-activation / 输出 / 记录复核与 Lean 模型逐例一致。 -/
+theorem row_probe_agree : rowProbeCases.all RowProbeCase.agree = true := by decide
+
+/-- `solve_row` 的解有效性、最小改动数与无解分类与穷举参照逐例一致。 -/
+theorem row_solve_agree : rowSolveCases.all RowSolveCase.agree = true := by decide
+
+end PlanRow
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
