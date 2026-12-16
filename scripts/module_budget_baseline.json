@@ -8927,6 +8927,10 @@
       "lines": 59
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/lift.rs",
+      "lines": 357
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/model.rs",
       "lines": 54
     },

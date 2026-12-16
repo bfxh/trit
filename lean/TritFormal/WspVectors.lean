@@ -10,6 +10,7 @@ import TritFormal.WspNet
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPPlanGauge
 import TritFormal.WSPPlanRow
+import TritFormal.WSPPlanLift
 
 namespace WspVectors
 
@@ -861,6 +862,118 @@ theorem row_probe_agree : rowProbeCases.all RowProbeCase.agree = true := by deci
 theorem row_solve_agree : rowSolveCases.all RowSolveCase.agree = true := by decide
 
 end PlanRow
+
+section PlanLift
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanLift
+
+/-- 一个 `plan_edits_detailed` 成功用例：网络、oracle 与 Rust 产出的步骤。 -/
+structure LiftSolvedCase where
+  name : String
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  steps : List PlanStepCase
+
+def LiftSolvedCase.toNet (c : LiftSolvedCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def LiftSolvedCase.toSamples (c : LiftSolvedCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+def LiftSolvedCase.toSteps (c : LiftSolvedCase) : List PlanStep :=
+  c.steps.map PlanStepCase.toStep
+
+def LiftSolvedCase.toPlan (c : LiftSolvedCase) : Plan :=
+  { steps := c.toSteps, patch := compilePatch c.toSteps }
+
+/-- Lean 复核门与 `verifyPlan` 重算 Rust 的成功计划。 -/
+def LiftSolvedCase.agree (c : LiftSolvedCase) : Bool :=
+  decide (planEditsResult c.toNet c.toSamples c.toSteps 0 = some c.toPlan) &&
+  decide (verifyPlan c.toNet c.toPlan c.toSamples = true)
+
+/-- 一条从 solved 计划提取的 `makeStep` 对拍用例。 -/
+structure LiftStepCase where
+  name : String
+  layer : PlanLayerCase
+  layerIndex : Nat
+  row : Nat
+  afterW : List Trit
+  afterB : Trit
+  changed : Nat
+  constraints : List RowConstraintCase
+  expected : PlanStepCase
+
+/-- Lean `makeStep` 重建出的步骤与 Rust `PlanStep` 逐字段相等。 -/
+def LiftStepCase.agree (c : LiftStepCase) : Bool :=
+  decide (makeStep c.layer.toLayer c.layerIndex c.row c.afterW c.afterB c.changed
+    (c.constraints.map RowConstraintCase.toConstraint) = some c.expected.toStep)
+
+/-- 单层输出行无解用例：Rust 诊断与 `outputConstraints` 穷举参照对照。 -/
+structure LiftRowInfeasibleCase where
+  name : String
+  layer : PlanLayerCase
+  samples : List PlanSampleCase
+  maxChanges : Nat
+
+def LiftRowInfeasibleCase.toNet (c : LiftRowInfeasibleCase) : PlanNet :=
+  { layers := [c.layer.toLayer] }
+
+def LiftRowInfeasibleCase.toSamples (c : LiftRowInfeasibleCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+/-- `planEditsResult` 必须失败，且输出行约束在 `maxChanges` 内无解。 -/
+def LiftRowInfeasibleCase.agree (c : LiftRowInfeasibleCase) : Bool :=
+  let L := c.layer.toLayer
+  let samples := c.toSamples
+  let constraints := outputConstraints samples 0
+  let oldW := c.layer.w.getD 0 []
+  let oldB := c.layer.b.getD 0 .Unknown
+  decide (planEditsResult c.toNet samples [] 0 = none) &&
+  decide (minimalChanges L 0 oldW oldB constraints c.maxChanges = none)
+
+/-- Rust 侧真跑 `plan_edits_detailed` 得到的成功用例表。 -/
+def liftSolvedCases : List LiftSolvedCase := [
+  { name := "lift_output_edit_1x1", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.False] },
+    { input := [.False], output := [.False] },
+    { input := [.Unknown], output := [.False] }], steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }] },
+  { name := "lift_output_already_exact", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.Unknown] },
+    { input := [.False], output := [.False] },
+    { input := [.Unknown], output := [.False] }], steps := [] },
+  { name := "lift_output_edit_two_layer", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], steps := [{ layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] },
+  { name := "lift_hidden_row_pushback", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.Unknown] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], steps := [{ layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] }
+]
+
+/-- Rust 计划中每一步的 `makeStep` 对拍表。 -/
+def liftStepCases : List LiftStepCase := [
+  { name := "lift_output_edit_1x1_step0", layer := { rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }, layerIndex := 0, row := 0, afterW := [.Unknown], afterB := .False, changed := 1, constraints := [{ input := [.True], target := .False }, { input := [.False], target := .False }, { input := [.Unknown], target := .False }], expected := { layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] } },
+  { name := "lift_output_edit_two_layer_step0", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, layerIndex := 1, row := 0, afterW := [.True, .True], afterB := .False, changed := 1, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } },
+  { name := "lift_hidden_row_pushback_step0", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, layerIndex := 0, row := 1, afterW := [.True, .True], afterB := .False, changed := 2, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } }
+]
+
+/-- Rust 侧真跑失败诊断得到的输出行无解用例表。 -/
+def liftRowInfeasibleCases : List LiftRowInfeasibleCase := [
+  { name := "lift_row_infeasible_output", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, samples := [{ input := [.True, .True], output := [.False] }], maxChanges := 1 }
+]
+
+/-- 计划成功路径的独立复核门与 `verifyPlan` 与 Rust 一致。 -/
+theorem lift_solved_agree : liftSolvedCases.all LiftSolvedCase.agree = true := by decide
+
+/-- 计划步骤构造 `makeStep` 的字段、见证与复核与 Rust 逐例一致。 -/
+theorem lift_step_agree : liftStepCases.all LiftStepCase.agree = true := by decide
+
+/-- 单层输出行无解：失败门与 `outputConstraints` 穷举参照一致。 -/
+theorem lift_row_infeasible_agree : liftRowInfeasibleCases.all LiftRowInfeasibleCase.agree = true := by decide
+
+end PlanLift
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
