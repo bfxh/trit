@@ -629,7 +629,38 @@ def cmd_batch(profile, root_path, current_branch, kind, allow, allow_network,
     return 1 if any(r["exit"] != 0 for r in results) else 0
 
 
+def self_test():
+    cases = [
+        ("rm refuses as deletion", "rm -rf build", "deletion"),
+        ("force push is destructive", "git push --force origin main", "destructive"),
+        ("git status stays read-only", "git status", "read-or-exec"),
+        ("trash put is the allowed deletion path",
+         "python tools/trash.py put x --reason y", "trash-put"),
+    ]
+    passed = 0
+    total = len(cases) + 1
+    for name, command, want in cases:
+        d = decision(command)
+        got = d.get("kind") if d else None
+        if got == want:
+            passed += 1
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: want {want}, got {got}")
+    segs = split_command("ls && rm -rf build")
+    kinds = [(d.get("kind") if d else None) for d in (decision(s) for s in segs)]
+    if segs == ["ls", "rm -rf build"] and kinds == ["read-or-exec", "deletion"]:
+        passed += 1
+        print("ok   split keeps each segment classified")
+    else:
+        print(f"FAIL split/classify: {segs!r} {kinds!r}")
+    print(f"policy self-test: {passed}/{total}")
+    return 0 if passed == total else 1
+
+
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     a = parse_args(argv)
     profile = a.get("profile", "read-only")
     if profile.lower() not in PROFILES:

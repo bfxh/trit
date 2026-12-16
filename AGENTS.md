@@ -36,7 +36,7 @@
 - OpenAI, *The free uniform spanning forest is a factor of IID*, 2026-09-25：Abstract、Theorem 1.1、Section 1.3，以及明确说明 “without a finitary coding radius or a finite input alphabet” 的段落。
 - `docs/research/GAME-SCAN.md`（本仓游戏环境扫描、故障注入与恢复设计）。
 
-引用规则：只引用“观测/规则分离、无根/重标记等变、Borel 因子 ≠ finitary 局部算法”这三个设计原则；必须说明论文对象是 FUSF，不是本仓扫描器或生成树，不得写成“论文证明了本实现”。
+引用规则：只引用“观测/规则分离、无根/重标记等变、Borel 因子 ≠ finitary 局部算法”这三个设计原则；必须说明论文对象是 FUSF，不是本仓扫描器或生成树，不得写成“论文证明了本实现”（门禁：`scripts/cite_check.py`）。
 
 ## 多会话 / 多智能体规则（2026-11-12 事故后）
 

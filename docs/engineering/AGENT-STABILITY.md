@@ -151,7 +151,7 @@ python tools/stability_probe.py self-test
   杀）。边界：用第二次 `setsid()` 主动脱离进程组的孙进程，`killpg` 打不到
   （Windows 的 `/T` 按父子关系走，仍能打到）。
 - **命令是信任边界。** 清单里的 `command` 会被 shell 执行；接进 `agent_verify`
-  时会先过 `policy.py`，但 policy 允许不等于副作用安全。只对受信任的仓库/清单
+  时会先过 `tools/policy.py`，但 policy 允许不等于副作用安全。只对受信任的仓库/清单
   运行，不要把外部输入直接拼进清单。报告会原样记录 `command`，不要把 token/
   密码写进命令，改用环境变量或外部凭证。
 - **不自动修复。** 探针只分类和留证，不重跑直到绿、不修改测试、不判断
