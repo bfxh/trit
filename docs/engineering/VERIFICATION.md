@@ -229,7 +229,7 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   展开中真的出现（多写的变量等于给指数槽乱贴名字）。反证：把 `certificate.vars` 改成
   `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：证书 ["x","y","z"] /
   重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；改名成 `["x","w"]`
-  ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报「应为 integer」；
+  ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报「应为 integer」（门禁：`scripts/prove_align.py`）；
 - 整数证伪证书（`verdict=refuted`，`trit prove --int` 证伪时退 2 但照样落证书）从这一版起
   也带 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`：`--check`
   先逐项复算两张表、再按指数向量字典序找第一个系数不同的项，要求它就是证书点名的项、
@@ -258,7 +258,7 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   字多的那一份等于给指数槽乱贴名字）、表里用到的槽位也不能超出变量表。反证：给
   `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；`field.ring` 改成
   `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：Z/5Z[x,w]／重算 Z/5Z[x,y]」，
-  多模的 `Z/5Z×Z/7Z[x,w]` 同理；
+  多模的 `Z/5Z×Z/7Z[x,w]` 同理（门禁：`scripts/prove_align.py`）；
 - 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
   从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
   `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
@@ -273,7 +273,7 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
 - 多模证书（`kind=modn-multi`，`moduli` 一列 + `lhs` 按模数排成表数组）走同一份
   Lean 锚点：`certificate.moduli` 与 `field.moduli` 必须一致，表数必须等于模数个数，
   每个模数各重算一次、各比一张表；含除法的语句同样先交叉相乘再逐模比对（现写 4 份多模，含 1 份除法）。反证：
-  改第二张表的系数 `3→4` ⇒ 「模 7 交叉相乘后左侧不一致」；
+  改第二张表的系数 `3→4` ⇒ 「模 7 交叉相乘后左侧不一致」（门禁：`scripts/prove_align.py`）；
 - 强度标注（`certificate.integer_bound` 与顶层 `strength`）从这一版起也复核：单模按模数、
   多模按模数乘积判「够不够小」；证书里记了界，就必须与复核器重算的界相等、且 `strength`
   写成 `integer`，记 `null`（或干脆不写）只算「claim 模下相等」——自动降级证书就这么落，
@@ -281,7 +281,7 @@ padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍
   「记录 ≥ 实际 1-范数之和，且记录 < space」：这正好是「整数恒等」成立所需的那条，
   过度声称会被拒，保守方向放行。反证：单模界 `8→9` ⇒ Rust「integer_bound 与重算的界
   不一致」；`strength` 从 `integer` 改 `modn` ⇒ 「strength 与 integer_bound 不一致」；
-  多模界 `16→99` ⇒ Rust「不一致」、Lean「integer_bound=99 不小于 35」；
+  多模界 `16→99` ⇒ Rust「不一致」、Lean「integer_bound=99 不小于 35」（门禁：`scripts/prove_align.py`）；
 - `lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表：`compileFrom` 以**绝对下标**
   产出追加表与根下标，`run` 按同一套 `IrCert.Node` / `IrCert.evalOp` 求值，`compileFrom_correct`
   证根节点的值恒等于 `evalExpr`（对任意代数、任意赋值、任意已有前缀），`compile_correct` 是
