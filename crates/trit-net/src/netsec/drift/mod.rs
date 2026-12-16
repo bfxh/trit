@@ -57,25 +57,25 @@ pub fn drift_check(
     limits: DriftLimits,
 ) -> DriftVerdict {
     let mut structural = Vec::new();
-    if limits.max_fpr_delta < 0.0
-        || limits.max_tpr_delta < 0.0
-        || limits.max_abstain_delta < 0.0
-        || limits.max_feature_delta < 0.0
-        || !limits.max_fpr_delta.is_finite()
-        || !limits.max_tpr_delta.is_finite()
-        || !limits.max_abstain_delta.is_finite()
-        || !limits.max_feature_delta.is_finite()
-    {
+    let vals = [
+        limits.max_fpr_delta,
+        limits.max_tpr_delta,
+        limits.max_abstain_delta,
+        limits.max_feature_delta,
+    ];
+    if vals.iter().any(|&v| v < 0.0 || !v.is_finite()) {
         structural.push("阈值为负或非有限——漂移门不猜，拒绝运行".to_string());
     }
-    // band 匹配按数值精确相等（两份报告来自同一套 band 列表字面量）。
-    let find = |report: &CalibrationReport, band: f64| {
-        report
-            .bands
+    let has_dup = |r: &CalibrationReport| {
+        r.bands
             .iter()
-            .find(|reading| reading.band == band)
-            .cloned()
+            .enumerate()
+            .any(|(i, a)| r.bands[i + 1..].iter().any(|b| b.band == a.band))
     };
+    if has_dup(baseline) || has_dup(current) {
+        structural.push("存在重复 band 条目——fail-closed".to_string());
+    }
+    let find = |r: &CalibrationReport, b: f64| r.bands.iter().find(|x| x.band == b).cloned();
     let mut attribution_available = true;
     let mut bands: Vec<BandDelta> = Vec::new();
     for base in &baseline.bands {

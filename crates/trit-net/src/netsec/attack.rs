@@ -443,8 +443,9 @@ impl AttackGraph {
             if line.trim().is_empty() {
                 continue;
             }
+            let line_no = number + 1;
             let row: Row = serde_json::from_str(line)
-                .map_err(|error| AttackError::Json(format!("第 {} 行：{error}", number + 1)))?;
+                .map_err(|error| AttackError::Json(format!("第 {line_no} 行：{error}")))?;
             match row {
                 Row::Node {
                     id,
@@ -453,10 +454,10 @@ impl AttackGraph {
                     note,
                 } => {
                     let evidence = Evidence::parse_char(evidence).ok_or_else(|| {
-                        AttackError::Json(format!(
-                            "第 {} 行：证据字符 {evidence:?} 不认识",
-                            number + 1
-                        ))
+                        AttackError::Json(format!("第 {line_no} 行：证据字符 {evidence:?} 不认识"))
+                    })?;
+                    let next = id.checked_add(1).ok_or_else(|| {
+                        AttackError::Json(format!("第 {line_no} 行：节点 id 溢出 ({id})"))
                     })?;
                     graph.nodes.insert(
                         id,
@@ -466,7 +467,7 @@ impl AttackGraph {
                             note,
                         },
                     );
-                    graph.next_id = graph.next_id.max(id + 1);
+                    graph.next_id = graph.next_id.max(next);
                 }
                 Row::Edge {
                     from,
@@ -475,10 +476,7 @@ impl AttackGraph {
                     source,
                 } => {
                     let evidence = Evidence::parse_char(evidence).ok_or_else(|| {
-                        AttackError::Json(format!(
-                            "第 {} 行：证据字符 {evidence:?} 不认识",
-                            number + 1
-                        ))
+                        AttackError::Json(format!("第 {line_no} 行：证据字符 {evidence:?} 不认识"))
                     })?;
                     // 端点与出处不猜：坏了就报错，不静默丢行。
                     if !graph.nodes.contains_key(&from) {
