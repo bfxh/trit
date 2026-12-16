@@ -24,6 +24,8 @@ jobs:
         run: |
           python scripts/release_preflight.py --self-test
           python scripts/release.py --self-test
+          python scripts/release_size.py --self-test
+          python scripts/release_size.py validate
 
       - name: Tag must equal trit-cli version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -79,14 +81,17 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             asset: trit-linux-x86_64
+            archive: trit-linux-x86_64.tar.gz
             ext: ""
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             asset: trit-windows-x86_64
+            archive: trit-windows-x86_64.zip
             ext: ".exe"
           - os: macos-latest
             target: aarch64-apple-darwin
             asset: trit-macos-aarch64
+            archive: trit-macos-aarch64.tar.gz
             ext: ""
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -110,7 +115,11 @@ jobs:
         run: '"RUSTFLAGS=--remap-path-prefix=$env:USERPROFILE=~" | Out-File -FilePath $env:GITHUB_ENV -Append'
 
       - name: Build
-        run: cargo build --profile dist --locked --target ${{ matrix.target }} -p trit-cli --bin trit
+        shell: bash
+        run: |
+          start=$SECONDS
+          cargo build --profile dist --locked --target ${{ matrix.target }} -p trit-cli --bin trit
+          echo "TRIT_BUILD_SECONDS=$((SECONDS - start))" >> "$GITHUB_ENV"
 
       # 全量门已在 main 的 CI 跑过；发布作业只验证这次要发的 crate，避免三平台重复整仓测试。
       - name: Test (trit-cli)
@@ -127,7 +136,7 @@ jobs:
         run: |
           mkdir -p dist
           cp "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" "dist/${{ matrix.asset }}"
-          tar -czf "dist/${{ matrix.asset }}.tar.gz" -C dist "${{ matrix.asset }}"
+          tar -czf "dist/${{ matrix.archive }}" -C dist "${{ matrix.asset }}"
           rm "dist/${{ matrix.asset }}"
 
       - name: Package (windows)
@@ -136,8 +145,27 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item "target/${{ matrix.target }}/dist/trit.exe" "dist/${{ matrix.asset }}.exe"
-          Compress-Archive -Path "dist/${{ matrix.asset }}.exe" -DestinationPath "dist/${{ matrix.asset }}.zip"
+          Compress-Archive -Path "dist/${{ matrix.asset }}.exe" -DestinationPath "dist/${{ matrix.archive }}"
           Remove-Item "dist/${{ matrix.asset }}.exe"
+
+      - name: Release size gate
+        shell: bash
+        run: |
+          python scripts/release_size.py check \
+            --target "${{ matrix.target }}" \
+            --binary "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" \
+            --archive "dist/${{ matrix.archive }}" \
+            --build-seconds "${TRIT_BUILD_SECONDS}" \
+            --out "artifacts/release-size-${{ matrix.asset }}.json"
+
+      - name: Upload size report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-size-${{ matrix.asset }}
+          path: artifacts/release-size-${{ matrix.asset }}.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
