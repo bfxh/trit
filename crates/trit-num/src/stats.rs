@@ -8,30 +8,31 @@ pub fn median(values: &[f64]) -> Result<f64, NumError> {
     if values.is_empty() {
         return Err(NumError::Empty);
     }
-    for (i, value) in values.iter().enumerate() {
+    for (row, &value) in values.iter().enumerate() {
         if !value.is_finite() {
-            return Err(NumError::NonFinite {
-                row: i,
-                col: 0,
-                value: *value,
-            });
+            return Err(NumError::NonFinite { row, col: 0, value });
         }
     }
     let mut sorted = values.to_vec();
     sorted.sort_by(f64::total_cmp);
     let n = sorted.len();
     if n % 2 == 1 {
-        Ok(sorted[n / 2])
-    } else {
-        Ok(sum_neumaier(&[sorted[n / 2 - 1], sorted[n / 2]]) / 2.0)
+        return Ok(sorted[n / 2]);
     }
+    let (lo, hi) = (sorted[n / 2 - 1], sorted[n / 2]);
+    let sum = sum_neumaier(&[lo, hi]);
+    Ok(if sum.is_finite() {
+        sum / 2.0
+    } else {
+        lo / 2.0 + hi / 2.0
+    })
 }
 
-/// 中位绝对偏差：`median(|x − median(x)|)`（未乘 1.4826；需要正态一致性系数由调用方决定）。
+/// 中位绝对偏差：`median(|x − median(x)|)`（未乘 1.4826）。
 pub fn mad(values: &[f64]) -> Result<f64, NumError> {
     let center = median(values)?;
-    let deviations: Vec<f64> = values.iter().map(|value| (value - center).abs()).collect();
-    median(&deviations)
+    let devs: Vec<f64> = values.iter().map(|v| (v - center).abs()).collect();
+    median(&devs)
 }
 
 #[cfg(test)]
@@ -52,9 +53,7 @@ mod tests {
 
     #[test]
     fn mad_is_median_absolute_deviation() {
-        // 中位数 3；偏差 [2,1,0,1,2] ⇒ MAD = 1。
         assert_eq!(mad(&[1.0, 2.0, 3.0, 4.0, 5.0]).unwrap(), 1.0);
-        // 偶数样本：中位数 2.5；偏差 [1.5,.5,.5,1.5] ⇒ 中位数 1.0。
         assert_eq!(mad(&[1.0, 2.0, 3.0, 4.0]).unwrap(), 1.0);
         assert!(mad(&[]).is_err());
     }
