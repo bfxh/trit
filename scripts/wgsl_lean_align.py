@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""把 `crates/trit-gpu/src/matmul.wgsl` 的 `main_tiled` 源片段冻结进 Lean，
+"""把 `crates/trit-gpu/src/matmul.wgsl` 的 WGSL 内核源片段冻结进 Lean，
 防止 Lean 模型和 WGSL 实现各自漂移。
 
 用法：
 - `python3 scripts/wgsl_lean_align.py`：核对 `lean/TritFormal/WgslTiledSource.lean`
-  与当前 WGSL 片段逐字一致；不一致退出 1。
-- `python3 scripts/wgsl_lean_align.py --write`：按当前 WGSL 重新生成该文件。
+  与 `lean/TritFormal/WgslTiled24Source.lean` 和当前 WGSL 片段逐字一致；
+  不一致退出 1。
+- `python3 scripts/wgsl_lean_align.py --write`：按当前 WGSL 重新生成这些文件。
 
 口径：这是**源片段对齐**，不是 WGSL 解析器或编译器证明。Lean 模型
-（`TritFormal.WgslTiled`）证明的是该冻结片段对应的源级语义；Naga/SPIR-V/驱动
-仍不在证明范围内。
+（`TritFormal.WgslTiled` / `TritFormal.WgslTiled24`）证明的是这些冻结片段对应的
+源级语义；Naga/SPIR-V/驱动仍不在证明范围内。
 """
 
 from __future__ import annotations
@@ -22,6 +23,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WGSL = ROOT / "crates" / "trit-gpu" / "src" / "matmul.wgsl"
 TARGET = ROOT / "lean" / "TritFormal" / "WgslTiledSource.lean"
+TARGET24 = ROOT / "lean" / "TritFormal" / "WgslTiled24Source.lean"
+
+
+def extract_end(text: str, fn: int) -> int:
+    """从 `fn` 函数的首个 `{` 扫到匹配的右花括号，返回其下标。"""
+    open_brace = text.find("{", fn)
+    if open_brace < 0:
+        raise ValueError("找不到函数体")
+    depth = 0
+    for i in range(open_brace, len(text)):
+        ch = text[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError("函数花括号不配对")
 
 
 def extract_kernel(text: str) -> str:
@@ -32,19 +51,29 @@ def extract_kernel(text: str) -> str:
     fn = text.find("fn main_tiled(", start)
     if fn < 0:
         raise ValueError("找不到 `fn main_tiled(`")
-    open_brace = text.find("{", fn)
-    if open_brace < 0:
-        raise ValueError("找不到 main_tiled 函数体")
-    depth = 0
-    for i in range(open_brace, len(text)):
-        ch = text[i]
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                return text[start:i + 1]
-    raise ValueError("main_tiled 花括号不配对")
+    return text[start:extract_end(text, fn) + 1]
+
+
+def extract_tiled2(text: str) -> str:
+    """截取 `@compute @workgroup_size(8, 8)` 到 `main_tiled2` 的匹配右花括号。"""
+    fn = text.find("fn main_tiled2(")
+    if fn < 0:
+        raise ValueError("找不到 `fn main_tiled2(`")
+    start = text.rfind("@compute", 0, fn)
+    if start < 0:
+        raise ValueError("找不到 main_tiled2 的 @compute 属性")
+    return text[start:extract_end(text, fn) + 1]
+
+
+def extract_tiled4(text: str) -> str:
+    """截取 `const T4` 到 `main_tiled4` 的匹配右花括号。"""
+    start = text.find("const T4: u32 = 32u;")
+    if start < 0:
+        raise ValueError("找不到 `const T4: u32 = 32u;`")
+    fn = text.find("fn main_tiled4(", start)
+    if fn < 0:
+        raise ValueError("找不到 `fn main_tiled4(`")
+    return text[start:extract_end(text, fn) + 1]
 
 
 def esc(line: str) -> str:
@@ -56,7 +85,7 @@ def esc(line: str) -> str:
     )
 
 
-def render_source(source: str) -> str:
+def render_def(name: str, source: str) -> str:
     lines = source.split("\n")
     body = []
     for idx, line in enumerate(lines):
@@ -66,6 +95,10 @@ def render_source(source: str) -> str:
             body.append(f"  {literal} ++")
         else:
             body.append(f"  {literal}")
+    return f"def {name} : String :=\n" + "\n".join(body)
+
+
+def render_source(source: str) -> str:
     return (
         "/-\n"
         "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/matmul.wgsl 的\n"
@@ -73,8 +106,23 @@ def render_source(source: str) -> str:
         "证明见 TritFormal.WgslTiled（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
         "namespace TritFormal.WGSL\n\n"
-        "def mainTiledSource : String :=\n"
-        + "\n".join(body)
+        + render_def("mainTiledSource", source)
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
+def render_tiled24_source(tiled2: str, tiled4: str) -> str:
+    return (
+        "/-\n"
+        "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/matmul.wgsl 的\n"
+        "main_tiled2（@compute 起）与 const T4 到 main_tiled4 结束片段生成/核对；\n"
+        "不要手改。\n"
+        "证明见 TritFormal.WgslTiled24（源级模型），Naga/驱动翻译不在证明范围内。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + render_def("mainTiled2Source", tiled2)
+        + "\n\n"
+        + render_def("mainTiled4Source", tiled4)
         + "\n\nend TritFormal.WGSL\n"
     )
 
@@ -111,11 +159,58 @@ def self_test() -> int:
     check("一致源判同", same_source("abc", "abc"))
     check("漂移源判异", not same_source("abc", "abd"))
 
+    sample24 = (
+        "const TILED: u32 = 16u;\n"
+        "@compute @workgroup_size(8, 8)\n"
+        "fn main_tiled2(a: u32) {\n"
+        "  if (a > 0u) {\n"
+        "    workgroupBarrier();\n"
+        "  }\n"
+        "}\n"
+        "const T4: u32 = 32u;\n"
+        "fn main_tiled4(a: u32) {\n"
+        "  for (var i = 0u; i < 4u; i = i + 1u) {\n"
+        "    workgroupBarrier();\n"
+        "  }\n"
+        "}\n"
+    )
+    t2 = extract_tiled2(sample24)
+    t4 = extract_tiled4(sample24)
+    check("tiled2 从 @compute 起并含函数体",
+          t2.startswith("@compute @workgroup_size(8, 8)\nfn main_tiled2(")
+          and t2.endswith("}") and "workgroupBarrier();" in t2)
+    check("tiled4 从 const T4 起并含函数体",
+          t4.startswith("const T4: u32 = 32u;") and t4.endswith("}")
+          and "for (var i" in t4)
+    rendered24 = render_tiled24_source(t2, t4)
+    check("tiled24 渲染包含两个入口",
+          "def mainTiled2Source : String" in rendered24
+          and "def mainTiled4Source : String" in rendered24)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
     print(f"self-test: {len(checks) - len(bad)}/{len(checks)} passed")
     return 1 if bad else 0
+
+
+def check_target(actual_path: Path, expected: str) -> bool:
+    if not actual_path.exists():
+        print(f"缺少 {actual_path.relative_to(ROOT)}；先运行 --write", file=sys.stderr)
+        return False
+    actual = actual_path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    if same_source(actual, expected):
+        return True
+    diff = list(
+        difflib.unified_diff(
+            actual.splitlines(keepends=True),
+            expected.splitlines(keepends=True),
+            fromfile=f"{actual_path.relative_to(ROOT)}（当前提交）",
+            tofile=f"{actual_path.relative_to(ROOT)}（当前 WGSL）",
+        )
+    )
+    sys.stderr.writelines(diff)
+    return False
 
 
 def main() -> int:
@@ -125,28 +220,23 @@ def main() -> int:
     args = parser.parse_args()
     if args.self_test:
         return self_test()
-    expected = render_source(extract_kernel(WGSL.read_text(encoding="utf-8")))
+    text = WGSL.read_text(encoding="utf-8")
+    expected = render_source(extract_kernel(text))
+    expected24 = render_tiled24_source(extract_tiled2(text), extract_tiled4(text))
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
-        print(f"已写入 {TARGET.relative_to(ROOT)}")
+        TARGET24.write_text(expected24, encoding="utf-8", newline="\n")
+        print(f"已写入 {TARGET.relative_to(ROOT)} 与 {TARGET24.relative_to(ROOT)}")
         return 0
-    if not TARGET.exists():
-        print(f"缺少 {TARGET.relative_to(ROOT)}；先运行 --write", file=sys.stderr)
-        return 1
-    actual = TARGET.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
-    if same_source(actual, expected):
-        print(f"WGSL main_tiled ↔ Lean 冻结源一致：{TARGET.relative_to(ROOT)}")
-        return 0
-    diff = list(
-        difflib.unified_diff(
-            actual.splitlines(keepends=True),
-            expected.splitlines(keepends=True),
-            fromfile=f"{TARGET.relative_to(ROOT)}（当前提交）",
-            tofile=f"{TARGET.relative_to(ROOT)}（当前 WGSL）",
+    ok = check_target(TARGET, expected)
+    ok24 = check_target(TARGET24, expected24)
+    if ok and ok24:
+        print(
+            "WGSL main_tiled/main_tiled2/main_tiled4 ↔ Lean 冻结源一致："
+            f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}"
         )
-    )
-    sys.stderr.writelines(diff)
+        return 0
     print(
         "WGSL 源漂移：重建模型后运行 python3 scripts/wgsl_lean_align.py --write",
         file=sys.stderr,
