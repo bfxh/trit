@@ -161,7 +161,9 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 缓存条件。此前 `Compile requests 0` 的结论只描述接线前的状态，不再代表当前 workflow。
 判断是否有效不能只看 `rust-cache` full match 的 run（没有编译请求时 sccache 自然是 0）：
 要看冷缓存或缓存换代那一轮的 `--show-stats`（`Compile requests` / `Cache hits` / `Cache misses`
-与 job 墙钟）。若命中率对墙钟没有正收益，就删回安装与接线两步，别留“看起来有缓存”的噪音。
+与 job 墙钟）。PR #1511 首轮 Windows job（`e52241a5`）虽换了 `rust-cache` 键，但旧缓存里的产物对新
+profile 仍有效，整轮零条 `Compiling`，`--show-stats` 仍是 `Compile requests 0`，所以这一轮同样不算
+实测。若命中率对墙钟没有正收益，就删回安装与接线两步，别留“看起来有缓存”的噪音。
 
 
 ## 9. worktree 的产物落盘：E: 策略自动传播（2026-11-14 落地）
@@ -327,7 +329,7 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 的 `trit.exe`：**4,171,264 → 3,526,144 字节（-15.5%）**，墙钟 54.8s → 68.3s（需显式选档，发布默认仍用 `dist`）。
 
 代价是改 panic 语义：panic 不 unwind，`Drop` 不运行、`catch_unwind` 抓不住；依赖 panic 恢复或析构清理的
-服务不要用。依赖侧审计（`cargo tree -p trit-cli -d --locked`）：当前重复版本主要来自旧版 `varisat 0.2.2`
+服务不适合用这个档。依赖侧审计（`cargo tree -p trit-cli -d --locked`）：当前重复版本主要来自旧版 `varisat 0.2.2`
 带的 `itoa 0.4.8`、`syn 1.0.109/2.0.119`（主干其余路径用 `itoa 1.0`、`syn 3.0`）；它们都由可选
 `trit-circuit/sat` 链路引入，直接删/换 SAT 求解器风险大于收益，因此本次只记录不动依赖图。
 

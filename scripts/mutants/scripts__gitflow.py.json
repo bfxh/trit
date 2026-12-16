@@ -848,8 +848,8 @@
  {
   "name": "gitflow: 命令行 --auto-sync 开关被吞",
   "file": "scripts/gitflow.py",
-  "old": "                               auto_sync=\"--auto-sync\" in argv)",
-  "new": "                               auto_sync=False)",
+  "old": "                               auto_sync=\"--auto-sync\" in argv, **sync_kwargs)",
+  "new": "                               auto_sync=False, **sync_kwargs)",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"
