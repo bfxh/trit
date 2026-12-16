@@ -57,6 +57,7 @@ crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
 crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/weight_program.rs
+crates/trit-wspace/src/weight_program/**
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs

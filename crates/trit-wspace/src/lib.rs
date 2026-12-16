@@ -164,8 +164,8 @@ pub use tune::{
     tune_task_weights_readout, tune_task_weights_with,
 };
 pub use weight_program::{
-    AcceptancePolicy, Certificate, CertificateLevel, ProgramReport, ProgramStep, WeightProgram,
-    apply_program,
+    AcceptancePolicy, Certificate, CertificateLevel, LowRankGate, ProbeRule, ProgramReport,
+    ProgramStep, ReadoutEdit, WeightProgram, apply_program,
 };
 pub use wsp2::{from_wsp2, to_wsp2};
 pub use wsp3::{from_wsp3, rle_decode, rle_encode, to_wsp3};

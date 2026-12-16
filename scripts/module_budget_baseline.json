@@ -9612,7 +9612,19 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program.rs",
-      "lines": 370
+      "lines": 277
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/digest.rs",
+      "lines": 61
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/policy.rs",
+      "lines": 210
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/semantic.rs",
+      "lines": 100
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
@@ -10033,6 +10045,10 @@
     {
       "file": "crates/trit-wspace/tests/weight_program.rs",
       "lines": 104
+    },
+    {
+      "file": "crates/trit-wspace/tests/weight_program_semantic.rs",
+      "lines": 141
     },
     {
       "file": "crates/trit-wspace/tests/wire.rs",
