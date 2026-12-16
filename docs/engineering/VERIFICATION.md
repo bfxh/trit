@@ -119,7 +119,7 @@ Verus / Kani / proptest 已覆盖的命题重叠。复评触发条件写在同�
   验证锚点不进入运行时依赖。
 - **复核**：下游在自己的 CI 里调用 `python /path/to/trit/scripts/verify.py`，
   或在 PR 模板中引用 `verus` workflow 的结论。
-- **发布**：主库 tag 的 CI 必须包含 `verus` job；下游锁主库版本即锁验证结论。
+- **发布**：主库 tag 的 CI 必须包含 `verus` 与 `lean` job（复用同一套证明工作流，未过不发）；下游锁主库版本即锁验证结论。（门禁：`scripts/ci_integrity.py`）
 
 “所有依赖主库的都依赖它”在这里的含义是：**验证只做一次，结论随主库版本传播**，
 而不是每个下游各复制一份三值逻辑再各自证明。
