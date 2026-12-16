@@ -87,7 +87,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 - PR #1311 已 squash 合入 `main`（`6e62b101`）；合并前 40 项检查通过、2 项跳过、0 失败。
 - 归并策略：squash 合入；CI 40 项通过、2 项跳过、0 失败。
 
-## 当前克隆：WSP 增量（PR #1313–#1499，均已合并）
+## 当前克隆：WSP 增量（PR #1313–#1504，均已合并）
 
 | 分支 | PR | 合并提交 | 内容 |
 |---|---|---:|---|
@@ -152,6 +152,7 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-plan-diagnostics` | #1492 | `75b0d96a813a4c52d5ad5d649abd6d61fcaa75fd` | 编辑计划失败诊断与小网穷举对拍：修复残差 `target_clauses` 不可达组合、新增 `plan_edits_detailed` / `PlanOutcome` / `PlanFailure` / `PlanFailureReason`、拆出 `plan/types.rs` 与 `plan/candidates.rs`，新测 `tests/plan_diagnostics.rs`；无 Lean 改动 |
 | `feat/wsp-plan-verify` | #1494 | `eebbd94eec4c7c3cdbf662990e0b4cd9f8b10559` | 编辑计划验证器的 Lean 小内核 `WSPPlanVerify`：建模残差前向、行见证、步骤 / 事务补丁与 `verifyPlan`；证 `verifyPlan_sound` / `verifyPlan_oracle_exact` / `verifyPlan_row_checks_sound` 等；四条 `by decide` 夹具；未改 Rust，`plan/**` 仍在 pending |
 | `feat/wsp-plan-vectors` | #1499 | `3255b8c3842f697f2f8f02c9b3cffdb45de7bbd6` | 编辑计划验证器 `verify_plan` 的 Rust↔Lean 向量对拍：`lean_vectors/plan.rs` 生成 17 个 `PlanCase`（9 接受 / 8 拒绝），`WspVectors` 的 `plan_verify_agree` 逐例 `decide`；`plan/mod.rs` 进证明域，`plan/{candidates,gauge,lift,row,types}.rs` 留 pending |
+| `feat/wsp-plan-gauge` | #1504 | `34d19901791b1418c4ce0b8b9ba957dca858949a` | 编辑计划 gauge 对齐的 Lean 模型与向量对拍：`WSPPlanGauge` 建模 `SPerm` / `transformLayer` / `rowMatches` / 贪心 `matchRows` / 残差耦合与输出层约束的 `alignGauge` 并证 `alignGauge_sound`；`lean_vectors/gauge.rs` 生成 10 个 `GaugeCase`（5 接受 / 5 拒绝），`gauge_align_agree` 逐例 `decide`；`plan/gauge.rs` 进证明域，`plan/{candidates,lift,row,types}.rs` 留 pending |
 
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
