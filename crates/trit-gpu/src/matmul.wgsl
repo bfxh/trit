@@ -69,19 +69,29 @@ fn main_tiled(
         // 每段 8 字、tile 有 16×16 线程：A 由 lid.x<8 的线程装入 lid.y 行的 8 个槽，
         // B 由 lid.y<8 的线程装入 lid.x 列的 8 个槽——槽位布局必须与下方累加读取
         // 一致（否则就是「加载 16 宽、累加 8 宽」的错位，读进相邻 chunk 的字）。
+        // `select` 会先求值两个分支，越界 chunk/尾行仍会读 a_pos/a_neg；这里改成显式
+        // 分支，只在 guard 成立时索引（对应 Lean 模型 `TritFormal.WgslTiled.loadWord`）。
         if (lid.x < TILED_WORDS) {
             let a_word = chunk * TILED_WORDS + lid.x;
-            let a_ok = row < params.m && a_word < params.words;
             let slot = lid.y * 9u + lid.x;
-            tile_ap[slot] = select(0u, a_pos[row * params.words + a_word], a_ok);
-            tile_an[slot] = select(0u, a_neg[row * params.words + a_word], a_ok);
+            if (row < params.m && a_word < params.words) {
+                tile_ap[slot] = a_pos[row * params.words + a_word];
+                tile_an[slot] = a_neg[row * params.words + a_word];
+            } else {
+                tile_ap[slot] = 0u;
+                tile_an[slot] = 0u;
+            }
         }
         if (lid.y < TILED_WORDS) {
             let b_word = chunk * TILED_WORDS + lid.y;
-            let b_ok = col < params.n && b_word < params.words;
             let slot = lid.x * 9u + lid.y;
-            tile_bp[slot] = select(0u, b_pos[col * params.words + b_word], b_ok);
-            tile_bn[slot] = select(0u, b_neg[col * params.words + b_word], b_ok);
+            if (col < params.n && b_word < params.words) {
+                tile_bp[slot] = b_pos[col * params.words + b_word];
+                tile_bn[slot] = b_neg[col * params.words + b_word];
+            } else {
+                tile_bp[slot] = 0u;
+                tile_bn[slot] = 0u;
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < TILED_WORDS; w = w + 1u) {
