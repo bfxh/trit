@@ -82,10 +82,10 @@ python scripts/release.py check
 
 `release_preflight.py` 默认要求：git 顶层、origin `bfxh/trit`、分支 `main` 或
 `release/*`、工作区 clean、canonical worktree。`--allow-noncanonical` 只给 CI/发布
-专用 worktree，且会写进清单；本地发布不要用它绕过 clean 检查。
+专用 worktree，且会写进清单；本地发布不要用它绕过 clean 检查（门禁：`scripts/release_preflight.py`）。
 
 `release.py check` 以根 `Cargo.toml` 的 `[workspace.package] version` 为唯一版本来源，
-校验最新 tag 与 CHANGELOG：当前版本必须有对应段落，或 `[Unreleased]` 非空。
+校验最新 tag 与 CHANGELOG：当前版本必须有对应段落，或 `[Unreleased]` 非空（门禁：`scripts/release.py`）。
 
 ### 4.2 打 tag
 
@@ -94,7 +94,7 @@ python scripts/release.py tag --apply --push
 ```
 
 不带 `--apply` / `--push` 时是 dry-run。tag 形如 `vX.Y.Z`，必须与 workspace version
-一致；`release.yml` 的 `guard` 会再次用 `cargo metadata` 校验 `trit-cli` 版本。
+一致；`release.yml` 的 `guard` 会再次用 `cargo metadata` 校验 `trit-cli` 版本（门禁：`scripts/release.py`）。
 
 ### 4.3 GitHub Release
 
@@ -144,9 +144,9 @@ tag push 后：
 
 `scripts/ci_budget.py --offline` 是静态门：
 
-- 每个 workflow 必须有 workflow 级 `concurrency`；
-- 每个含 `runs-on` 的 job 必须有 `timeout-minutes`；
-- 默认 job 预算 30 分钟；超过必须在 `.github/ci-budget.txt` 登记理由；
+- 每个 workflow 必须有 workflow 级 `concurrency`（门禁：`scripts/ci_budget.py`）；
+- 每个含 `runs-on` 的 job 必须有 `timeout-minutes`（门禁：`scripts/ci_budget.py`）；
+- 默认 job 预算 30 分钟；超过必须在 `.github/ci-budget.txt` 登记理由（门禁：`scripts/ci_budget.py`）；
 - `concurrency.cancel-in-progress: false` 只警告。
 
 新增的 `agent-quality.yml` 与 `release.yml#agent-quality` 均为 10 分钟，不需要预算
@@ -170,14 +170,14 @@ tag push 后：
 | 变异条目声明了 `target`/`targets` 却报 `BASELINE NO TESTS` | 声明的 target 里 filter 没匹配到任何测试（例如 `test:wire` 写错、或 filter 改名）；多个 target 会逐个跑基线，任意一个 0 条就判红。门按 fail-closed 判红：0 个测试既不能算基线绿，也不能算变异存活。核对 `target` 写法（`lib` / `test:<名>` / `bin:<名>`，存在性按 `Cargo.toml` 的 `[[test]]`/`[[bin]]` path 认）与 `filter` |
 | 门「跑完没有」看不出来（后台管道报 exit 0，实际还在跑或被打断） | `scripts/.mutation-check.lock/progress` 里是 `N/总数 <变异名>`；接管陈旧锁时门会自己念出来（一条没开始 / 打断在中途 / 跑完却没回收锁 / 读数不认识四种话术）。输出末尾的「收尾自证：N 个被改过的文件全部回到开工原样」是另一格：没回到原样会点名文件并判红 |
 | 本机全绿、CI 只有某一个 OS 红 | 先怀疑并发夹具而不是平台：同一二进制里的测试是并发线程，按 pid 分的临时目录里再共用同名文件就会互相截断（`#1053` 的 `io_atomic` 两条测试正是这样在 Linux 读到空文件）。夹具按测试名分目录，别用 `--test-threads=1` 把窗口藏起来 |
-| PR 全绿但 `mergeStateStatus=BLOCKED` | 对照 `gh api repos/<owner>/<repo>/branches/main/protection/required_status_checks`；改 MSRV 或 job 名后必须同步分支保护的 `required_status_checks` |
+| PR 全绿但 `mergeStateStatus=BLOCKED` | 对照 `gh api repos/<owner>/<repo>/branches/main/protection/required_status_checks`；改 MSRV 或 job 名后必须同步分支保护的 `required_status_checks`（门禁：`scripts/ci_integrity.py --remote`） |
 | 本机想并行跑门、又不想手开四个终端 | `python scripts/mutation_check.py --parallel 4 --pkg <目标>`：按同一套 crc32 分片开 4 棵临时检出（`git worktree add --detach`，共享对象库、各带自己的锁），跑完按**全表**逐条对账；`--parallel` 与 `--shard` 同给 rc2；红时分片日志留档在 `.agent/logs/mutation-parallel-<时间>/`。**这是本机口径，CI 仍按矩阵分片 + 聚合 job 收口** |
 
 ## 8. 未落地 / 边界
 
 - 分支保护与 required checks 是 GitHub 仓库设置，不在本仓库文件里；本文只保证
   workflow 名称与触发条件可供配置。改 `MSRV (1.xx)` 这类 job 名时，必须同时更新
-  GitHub 分支保护的 required check 上下文，否则检查全绿但 PR 仍会 `BLOCKED`。
+  GitHub 分支保护的 required check 上下文，否则检查全绿但 PR 仍会 `BLOCKED`（门禁：`scripts/ci_integrity.py`）。
 - 当前质量门矩阵是 Ubuntu + Windows；macOS 由 `release.yml#build` 的构建、host test
   与 smoke 覆盖，未单独跑 Python 质量门。
 - 没有制品签名、SLSA provenance 或可重复构建声明；`SHA256SUMS` 只做传输完整性校验。
