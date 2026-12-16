@@ -124,7 +124,7 @@ python tools/sandbox_matrix.py --cases 100 --parallel 12 --scenario hostwrite --
   内核网络隔离。WSL 模式直接 `--unshare-all`，因此 `-AllowNetwork` 与之不兼容，直接拒绝。
 - `run_caps` 的 `procs` 帽在 POSIX 没有等价物（见其 docstring），本工具不伪造。
 - workdir 里生成的文件默认随成功清理；要取产物必须 `-Keep` 或显式从 workdir 复制回来，
-  不存在“沙盒自动把产物落回宿主”的隐式路径。
+  不存在“沙盒自动把产物落回宿主”的隐式路径（门禁：`tools/sandbox_run.py`）。
 - 不替代 `journal.py` 的撤销证据；沙盒的宿主指纹只回答“变没变”，不回答“怎么撤”。
 - capability 门是**动作级准入**，不是运行期隔离：一条 `python script.py` 内部写哪些
   路径、连哪些域名不可预知，所以策略若给 Write/Network 配了目标白名单，本工具会

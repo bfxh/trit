@@ -179,7 +179,7 @@ outputs）由容器强制**（读写同一校验）；层内取值域由 digit �
 ## 7. 转换（已落地）
 
 分层（按本仓发布图门的规矩：**实验层之间禁止常规路径依赖**——独立转换 crate
-依赖 trit-texture 会被 `publish_graph` 门拦下，自测钉死；所以文件 I/O 以
+依赖 trit-texture 会被 `scripts/publish_graph.py` 门拦下，自测钉死；所以文件 I/O 以
 **可选 feature** 收进格式 crate，默认构建依旧零图像解码依赖）：
 
 1. **纯转换**（默认构建就有）：`trit_texture::convert`——RGBA ↔ TTX1/TTX2、
