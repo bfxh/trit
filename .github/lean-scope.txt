@@ -55,11 +55,20 @@ crates/trit-wspace/src/edit/**
 crates/trit-wspace/examples/lean_vectors.rs
 crates/trit-wspace/examples/lean_vectors/**
 # 编辑计划验证器：WSPPlanVerify.lean 建模 compile_patch / verify_plan；
-# WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan（lift/candidates/types 仍在 pending）
+# WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan（types 仍在 pending）
 crates/trit-wspace/src/plan/mod.rs
+# Lean 向量探针：隐藏候选生成入口（WspVectors 的 PlanCandidates 段逐例对拍）
+crates/trit-wspace/src/plan/lean_probe.rs
 # gauge 对齐层：WSPPlanGauge.lean 建模贪心行匹配、残差耦合与输出层约束；
 # WspVectors 的 GaugeCase 段逐例对拍 Rust align_gauge（含 Some 的 apply/verify 断言）
 crates/trit-wspace/src/plan/gauge.rs
-# 行求解：WSPPlanRow.lean 建模 target_clauses 约束等价、max_gain 剪枝界与穷举参照；
-# WspVectors 的 PlanRow 段逐例对拍 Rust row_preactivation/row_output/verify_row_checks/solve_row
+# 行求解：WSPPlanRow.lean 建模 target_clauses 约束等价、max_gain 剪枝界、穷举参照、
+# RowSolveOutcome 与节点预算协议；WspVectors 的 PlanRow 段逐例对拍 Rust
+# row_preactivation/row_output/verify_row_checks/solve_row
 crates/trit-wspace/src/plan/row.rs
+# 隐藏候选：WSPPlanCandidates.lean 建模激活收集、flip 模式、去重、打分与排序截断；
+# WspVectors 的 PlanCandidates 段逐例对拍 Rust hidden_candidates
+crates/trit-wspace/src/plan/candidates.rs
+# 计划提升与搜索：WSPPlanLift.lean / WSPPlanSearch.lean 建模 make_step、复核门、
+# search_plan 控制流、节点预算与失败分类；WspVectors 的 Lift* / PlanSearch 段逐例对拍
+crates/trit-wspace/src/plan/lift.rs

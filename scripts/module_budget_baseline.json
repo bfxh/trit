@@ -8867,6 +8867,10 @@
       "lines": 41
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/candidates.rs",
+      "lines": 235
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/f32_journal.rs",
       "lines": 173
     },
@@ -8961,6 +8965,10 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
       "lines": 27
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/search.rs",
+      "lines": 479
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/single.rs",
@@ -9465,6 +9473,10 @@
     {
       "file": "crates/trit-wspace/src/plan/gauge.rs",
       "lines": 371
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/lean_probe.rs",
+      "lines": 28
     },
     {
       "file": "crates/trit-wspace/src/plan/lift.rs",
