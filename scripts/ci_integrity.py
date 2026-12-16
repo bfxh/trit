@@ -292,8 +292,9 @@ def read_required(root: pathlib.Path) -> list[str]:
     ]
 
 
-def remote_required(repo: str) -> list[str] | None:
-    result = subprocess.run(
+def remote_required(repo: str, run=subprocess.run) -> tuple[list[str] | None, str | None]:
+    """读 GitHub 上真实的必需检查清单；读不到 / 返回坏数据 ⇒ 错误（fail-closed，不静默跳过）。"""
+    result = run(
         ["gh", "api", f"repos/{repo}/branches/main/protection/required_status_checks"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -302,13 +303,22 @@ def remote_required(repo: str) -> list[str] | None:
         errors="replace",
     )
     if result.returncode != 0:
-        print("读不到远端保护规则（跳过远端核对）：")
-        print(result.stdout[-500:])
-        return None
+        return None, (f"远端保护规则读不到（gh rc={result.returncode}）："
+                      f"{result.stdout[-300:].strip()}")
     try:
-        return json.loads(result.stdout).get("contexts", [])
-    except json.JSONDecodeError:
-        return None
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        return None, f"远端保护规则返回的不是 JSON（{exc}）"
+    contexts = data.get("contexts") if isinstance(data, dict) else None
+    if not isinstance(contexts, list):
+        return None, "远端保护规则里没有 contexts 列表"
+    return [str(item) for item in contexts], None
+
+
+def remote_contexts(repo: str, run=subprocess.run) -> tuple[list[str] | None, list[str]]:
+    """--remote 的 fail-closed 包装：读不到就返回问题（由主流程判红），不静默跳过。"""
+    contexts, err = remote_required(repo, run)
+    return (contexts if err is None else None), ([err] if err is not None else [])
 
 
 def self_test() -> int:
@@ -365,6 +375,18 @@ def self_test() -> int:
                                               ["fmt + clippy + test (x)"])), True)
     drift = validate(jobs, good, remote=good[:-1] + ["stale-name"])
     check("远端漂移判红", bool(drift), True)
+
+    def fake_run(rc: int, out: str):
+        return lambda cmd, **kw: subprocess.CompletedProcess(cmd, rc, out)
+
+    check("远端读取失败返回错误（不静默跳过）",
+          remote_required("o/r", run=fake_run(1, "HTTP 403"))[1] is not None, True)
+    check("远端返回非 JSON 报错",
+          remote_required("o/r", run=fake_run(0, "not json"))[1] is not None, True)
+    check("远端缺 contexts 列表报错",
+          remote_required("o/r", run=fake_run(0, "{}"))[1] is not None, True)
+    check("远端正常读出 contexts",
+          remote_required("o/r", run=fake_run(0, json.dumps({"contexts": ["a"]}))), (["a"], None))
 
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
@@ -465,6 +487,30 @@ def self_test() -> int:
               spoof[0]["on_merge_group"], False)
         check("端到端：on_pr 仍为 True", spoof[0]["on_pr"], True)
 
+    # --remote 读不到远端保护规则时必须判红（以前打印「跳过」就 rc 0）
+    import contextlib
+    import io
+    with tempfile.TemporaryDirectory() as tmp:
+        mroot = pathlib.Path(tmp)
+        (mroot / WORKFLOWS).mkdir(parents=True)
+        (mroot / WORKFLOWS / "ci.yml").write_text(
+            "name: CI\non:\n  pull_request:\n  merge_group:\n\njobs:\n  check:\n"
+            "    name: fmt + clippy + test\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - run: echo hi\n", encoding="utf-8")
+        (mroot / REQUIRED_FILE).write_text("fmt + clippy + test\n", encoding="utf-8")
+        old_remote = globals()["remote_required"]
+        try:
+            globals()["remote_required"] = lambda repo, run=None: (None, "boom")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = main(["--root", str(mroot), "--remote"])
+            check("--remote 读不到保护规则 ⇒ 主流程红（不静默跳过）", rc, 1)
+            globals()["remote_required"] = lambda repo, run=None: (["fmt + clippy + test"], None)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = main(["--root", str(mroot), "--remote"])
+            check("--remote 对得上 ⇒ 主流程绿", rc, 0)
+        finally:
+            globals()["remote_required"] = old_remote
+
     sha = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
     with tempfile.TemporaryDirectory() as tmp:
         pin_root = pathlib.Path(tmp)
@@ -512,9 +558,11 @@ def main(argv: list[str]) -> int:
         return 1
     unrequired, unrequired_problems = load_unrequired(root)
     problems = list(unrequired_problems)
-    problems += validate(parse_workflows(root), required,
-                         remote_required(repo) if "--remote" in argv else None,
-                         unrequired=unrequired)
+    remote: list[str] | None = None
+    if "--remote" in argv:
+        remote, remote_problems = remote_contexts(repo)
+        problems += remote_problems
+    problems += validate(parse_workflows(root), required, remote, unrequired=unrequired)
     problems += pin_violations(root)
     if problems:
         print(f"CI 完整性失败（{len(problems)} 项）：")

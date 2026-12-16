@@ -651,6 +651,12 @@ jobs:
       # 拼错的必需检查 = 永久卡死；只在 push 触发的 job 设成必需 = PR 永远等不到
       - name: Required checks match workflow jobs
         run: python3 scripts/ci_integrity.py
+      # 真对账 GitHub 上实际的分支保护：默认 GITHUB_TOKEN 没有读保护规则的权限，
+      # 用仓 secret 里的细粒度 PAT；读不到就判红（fail-closed，不静默跳过）。
+      - name: Required checks match GitHub protection (fail-closed)
+        env:
+          GH_TOKEN: ${{ secrets.PROTECTION_READ_TOKEN }}
+        run: python3 scripts/ci_integrity.py --remote
       # 语法坏掉的 workflow 在 GitHub 上是 0 秒红，本地却看不见（#1339：未加引号的
       # `server::` 让 tsan 每次 0 秒失败）。这里用 runner 自带的 ruby/Psych 解析一遍。
       - name: Workflows parse (YAML syntax)

@@ -128,8 +128,8 @@
  {
   "name": "doc_gate: --reseed 跳过同口径放大检查",
   "file": "scripts/doc_gate.py",
-  "old": "    if not old_problems:",
-  "new": "    if False:",
+  "old": "    loosened: list[str] = []\n    if not old_problems:",
+  "new": "    loosened: list[str] = []\n    if False:",
   "pkg": "scripts/doc_gate.py",
   "filter": "",
   "runner": "python"
@@ -139,6 +139,60 @@
   "file": "scripts/doc_gate.py",
   "old": "    if not chain_problems:",
   "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 未闭合围栏不判红（后面正文被吞）",
+  "file": "scripts/doc_gate.py",
+  "old": "    problems = role_problems + ledger_problems + fence_problems(root)",
+  "new": "    problems = role_problems + ledger_problems",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --update 跳过未闭合围栏检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    fences = fence_problems(root)\n    if fences:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    found, _ = measure(root, roles)",
+  "new": "    fences = fence_problems(root)\n    if False:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    found, _ = measure(root, roles)",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --reseed 跳过未闭合围栏检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    fences = fence_problems(root)\n    if fences:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    old, old_problems = load_ledger(ledger_path)",
+  "new": "    fences = fence_problems(root)\n    if False:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    old, old_problems = load_ledger(ledger_path)",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 改判 record 藏起旧义务不判红",
+  "file": "scripts/doc_gate.py",
+  "old": "            if rows:\n                problems.append(f\"role-masks-debt={rel}（改判 record 藏起 {len(rows)} 条未落到门禁的规矩句，\"",
+  "new": "            if False:\n                problems.append(f\"role-masks-debt={rel}（改判 record 藏起 {len(rows)} 条未落到门禁的规矩句，\"",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 宽 glob 一把罩不判红",
+  "file": "scripts/doc_gate.py",
+  "old": "        return len(parts) < 2",
+  "new": "        return False",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 未闭合围栏检测永远不触发",
+  "file": "scripts/doc_gate.py",
+  "old": "            opened = index if opened is None else None",
+  "new": "            opened = None",
   "pkg": "scripts/doc_gate.py",
   "filter": "",
   "runner": "python"

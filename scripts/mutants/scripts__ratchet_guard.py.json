@@ -52,5 +52,23 @@
   "pkg": "scripts/ratchet_guard.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: record glob 放宽藏起规矩不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if rows:\n                out.append(f\"role-widened={pattern}::{rel}（新增 record 覆盖藏起 {len(rows)} 条未落到门禁的规矩句）\")",
+  "new": "            if False:\n                out.append(f\"role-widened={pattern}::{rel}（新增 record 覆盖藏起 {len(rows)} 条未落到门禁的规矩句）\")",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: record 行不解析（宽 glob 漏检）",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if len(parts) >= 2 and parts[1] == \"record\":",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
