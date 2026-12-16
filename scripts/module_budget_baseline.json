@@ -7108,11 +7108,11 @@
     },
     {
       "file": "crates/trit-re/src/elf/mod.rs",
-      "lines": 613
+      "lines": 610
     },
     {
       "file": "crates/trit-re/src/elf/symbols.rs",
-      "lines": 225
+      "lines": 221
     },
     {
       "file": "crates/trit-re/src/elf/tests.rs",
@@ -7164,7 +7164,11 @@
     },
     {
       "file": "crates/trit-re/src/functions/x86len.rs",
-      "lines": 550
+      "lines": 344
+    },
+    {
+      "file": "crates/trit-re/src/functions/x86len_tests.rs",
+      "lines": 220
     },
     {
       "file": "crates/trit-re/src/hash.rs",
@@ -7409,6 +7413,10 @@
     {
       "file": "crates/trit-re/tests/pe.rs",
       "lines": 318
+    },
+    {
+      "file": "crates/trit-re/tests/regex_yara_elf_fixes.rs",
+      "lines": 83
     },
     {
       "file": "crates/trit-re/tests/support/mod.rs",

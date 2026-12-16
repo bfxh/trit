@@ -336,19 +336,16 @@ pub fn parse(bytes: &[u8]) -> Result<ElfInfo, ParseError> {
         .iter()
         .find(|section| section.name == ".comment" && section.sh_type == SHT_PROGBITS)
         .and_then(|section| {
-            let data = bytes
-                .get(section.offset as usize..section.offset as usize + section.size as usize)?;
+            let start = usize::try_from(section.offset).ok()?;
+            let end = start.checked_add(usize::try_from(section.size).ok()?)?;
+            let data = bytes.get(start..end)?;
             let text: Vec<String> = data
                 .split(|b| *b == 0)
                 .filter(|part| !part.is_empty())
                 .map(|part| String::from_utf8_lossy(part).trim().to_string())
                 .filter(|part| !part.is_empty())
                 .collect();
-            if text.is_empty() {
-                None
-            } else {
-                Some(text.join("; "))
-            }
+            (!text.is_empty()).then(|| text.join("; "))
         });
     let build_id = sections
         .iter()
@@ -415,17 +412,17 @@ fn parse_imports(bytes: &[u8], sections: &[ElfSection], sixty_four: bool) -> Opt
 }
 
 fn note_build_id(bytes: &[u8], section: &ElfSection) -> Option<String> {
-    let data =
-        bytes.get(section.offset as usize..section.offset as usize + section.size as usize)?;
+    let start = usize::try_from(section.offset).ok()?;
+    let data = bytes.get(start..start.checked_add(usize::try_from(section.size).ok()?)?)?;
     let mut cursor = 0usize;
-    while cursor + 12 <= data.len() {
+    while cursor.checked_add(12).is_some_and(|e| e <= data.len()) {
         let namesz = u32_at(data, cursor)? as usize;
         let descsz = u32_at(data, cursor + 4)? as usize;
         let note_type = u32_at(data, cursor + 8)?;
         let name_start = cursor + 12;
-        let name = data.get(name_start..name_start + namesz)?;
-        let desc_start = name_start + namesz.div_ceil(4) * 4;
-        let desc = data.get(desc_start..desc_start + descsz)?;
+        let name = data.get(name_start..name_start.checked_add(namesz)?)?;
+        let desc_start = name_start.checked_add(namesz.div_ceil(4).checked_mul(4)?)?;
+        let desc = data.get(desc_start..desc_start.checked_add(descsz)?)?;
         if note_type == 3 && name.starts_with(b"GNU") && !desc.is_empty() {
             let mut hex = String::with_capacity(desc.len() * 2);
             for byte in desc.iter().take(64) {
@@ -433,7 +430,7 @@ fn note_build_id(bytes: &[u8], section: &ElfSection) -> Option<String> {
             }
             return Some(hex);
         }
-        cursor = desc_start + descsz.div_ceil(4) * 4;
+        cursor = desc_start.checked_add(descsz.div_ceil(4).checked_mul(4)?)?;
     }
     None
 }
