@@ -88,6 +88,8 @@ jobs:
           targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
 
       # 产物里别带构建机路径：Rust std 的 panic/diagnostic 会嵌 `$HOME\.rustup\...`（含用户名）。
       - name: Remap build paths (unix)
@@ -100,7 +102,7 @@ jobs:
         run: '"RUSTFLAGS=--remap-path-prefix=$env:USERPROFILE=~" | Out-File -FilePath $env:GITHUB_ENV -Append'
 
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        run: cargo build --profile dist --locked --target ${{ matrix.target }} -p trit-cli --bin trit
 
       - name: Test (host)
         run: cargo test --workspace --locked
@@ -108,14 +110,14 @@ jobs:
       - name: Smoke
         shell: bash
         run: |
-          "target/${{ matrix.target }}/release/trit${{ matrix.ext }}" --version
+          "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" --version
 
       - name: Package (unix)
         if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p dist
-          cp "target/${{ matrix.target }}/release/trit${{ matrix.ext }}" "dist/${{ matrix.asset }}"
+          cp "target/${{ matrix.target }}/dist/trit${{ matrix.ext }}" "dist/${{ matrix.asset }}"
           tar -czf "dist/${{ matrix.asset }}.tar.gz" -C dist "${{ matrix.asset }}"
           rm "dist/${{ matrix.asset }}"
 
@@ -124,7 +126,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/trit.exe" "dist/${{ matrix.asset }}.exe"
+          Copy-Item "target/${{ matrix.target }}/dist/trit.exe" "dist/${{ matrix.asset }}.exe"
           Compress-Archive -Path "dist/${{ matrix.asset }}.exe" -DestinationPath "dist/${{ matrix.asset }}.zip"
           Remove-Item "dist/${{ matrix.asset }}.exe"
 
