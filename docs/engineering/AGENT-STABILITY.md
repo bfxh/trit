@@ -62,7 +62,7 @@
 `require_identical_output`；CLI 的 `--repeat`、`--warmup`、`--timeout-s`、
 `--max-duration-ratio`、`--lenient-output` 会覆盖整份清单。命令用 shell 执行，
 工作目录固定为 `--root`；清单路径必须留在 root 内，绝对路径/`..` 逃逸按
-`manifest-outside-root` 拒绝。
+`manifest-outside-root` 拒绝（门禁：`tools/stability_probe.py`）。
 
 `warmup` 是为了把“首次编译/冷启动”从耗时判定里拿掉，不是为了让失败消失：
 预热运行如果超时或启动失败，整体仍是 `unknown`；预热运行如果非 0、正式测量
@@ -220,7 +220,7 @@ python tools/stability_probe.py \
 ## 不做什么
 
 - 不把 `stable-fail` 当 flaky：确定性失败是“坏了”，不是“偶尔坏”。
-- 不把 `unknown` 当通过：超时/启动失败没有结论，必须 fail-closed。
+- 不把 `unknown` 当通过：超时/启动失败没有结论，必须 fail-closed（门禁：`tools/stability_probe.py`）。
 - 不用单次 exit 0 冒充稳定；也不把重复 5 次全过写成“已证明稳定”。
 - 不替代语义对齐、代码审查、CI 历史分析；它只补“同一条命令重复跑是否稳”
   这一层观测。

@@ -132,7 +132,7 @@ python tools/subagent_dispatch.py --plan tasks.json --root . --parallel 3 `
   `allow_untrusted_origin` 决定；二进制定位同 `sandbox_run`，缺失即拒绝。
   不给策略时行为不变。
 - 输出路径、任务 id 必须唯一；`out` 拒绝绝对路径、`..`、`.git/.agent/node_modules/target`，
-  已存在默认拒绝，`--overwrite` 或任务内 `overwrite: true` 才覆盖。
+  已存在默认拒绝，`--overwrite` 或任务内 `overwrite: true` 才覆盖（门禁：`tools/subagent_dispatch.py`）。
 - 预算是**声明制**：`budget_tokens<=0` 调用前拒绝；声明了预算但 provider 不报 `usage`
   （例如本机 CLI）=> `budget-unmetered` 失败；报了 `usage` 才事后核对，超了标
   `budget-exceeded`。prompt 侧 token 调用前不可测，这一点不装成“已强制”。
