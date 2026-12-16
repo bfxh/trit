@@ -1046,7 +1046,9 @@ def cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
     执行、能决定红绿的脚本，就是在替人做判决。
     """
     sites: dict[str, str] = {}
-    sites_seen: list[pathlib.Path] = sorted((root / ".github" / "workflows").glob("*.yml"))
+    workflows_dir = root / ".github" / "workflows"
+    sites_seen: list[pathlib.Path] = sorted([*workflows_dir.glob("*.yml"),
+                                            *workflows_dir.glob("*.yaml")])
     sites_seen.append(root / "AGENTS.md")
     for path in sites_seen:
         try:
@@ -2358,6 +2360,11 @@ def self_test() -> int:
         baseline.unlink()
         check("清单缺失 ⇒ 红（删清单不等于补齐）",
               any("读不到" in line for line in gate_scope_audit([], root=sroot)), True)
+        (sroot / "scripts" / "yaml_gate.py").write_text("z = 1\n", encoding="utf-8")
+        (sroot / ".github" / "workflows" / "extra.yaml").write_text(
+            "run: python3 scripts/yaml_gate.py\n", encoding="utf-8")
+        check("workflow 用 .yaml 后缀也被扫到（只认 *.yml 会漏一道门）",
+              "yaml_gate.py" in cited_gates(sroot), True)
         check("`--gate-scope` 走的是审计不是跑变异",
               parse_args(["--gate-scope"])[7], True)
 

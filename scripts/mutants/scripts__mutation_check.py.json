@@ -556,5 +556,14 @@
   "pkg": "scripts/mutation_check.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "mutation_check: 门禁面只扫 *.yml 漏掉 *.yaml",
+  "file": "scripts/mutation_check.py",
+  "old": "    sites_seen: list[pathlib.Path] = sorted([*workflows_dir.glob(\"*.yml\"),\n                                            *workflows_dir.glob(\"*.yaml\")])",
+  "new": "    sites_seen: list[pathlib.Path] = sorted(workflows_dir.glob(\"*.yml\"))",
+  "pkg": "scripts/mutation_check.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
