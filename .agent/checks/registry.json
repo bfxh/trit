@@ -2064,6 +2064,40 @@
       "run": "python tools/task_evidence.py --selftest",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C108",
+      "title": "按角色模型路由与回执绑定（角色/任务卡哈希/secret 拒绝/失败不静默成功；tools/model_router.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L167"
+      ],
+      "scope": [
+        "tools/model_router.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T00:30:00+08:00",
+      "run": "python tools/model_router.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C109",
+      "title": "交接包结构与树状态门（空字段/过期/本机路径拒绝；tools/handoff.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L169"
+      ],
+      "scope": [
+        "tools/handoff.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T00:35:00+08:00",
+      "run": "python tools/handoff.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"
