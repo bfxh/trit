@@ -8899,6 +8899,10 @@
       "lines": 48
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/plan.rs",
+      "lines": 526
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
       "lines": 27
     },

@@ -54,3 +54,6 @@ crates/trit-wspace/src/edit.rs
 crates/trit-wspace/src/edit/**
 crates/trit-wspace/examples/lean_vectors.rs
 crates/trit-wspace/examples/lean_vectors/**
+# 编辑计划验证器：WSPPlanVerify.lean 建模 compile_patch / verify_plan；
+# WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan（gauge/row 求解/lift 仍在 pending）
+crates/trit-wspace/src/plan/mod.rs
