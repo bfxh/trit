@@ -3576,6 +3576,28 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 
 边界：模型层，只证去重 / 规范序 / 分桶这一步；DAG 重放、本地 id 改写、隔离区未建模。
 
+### 6.7 trit-immune PSK 轮换窗口状态机（`KeyRotation`，2026-12-16）
+
+对应 `crates/trit-immune/src/sync/keys.rs` 的 `KeyRing`（主钥签、退役钥只验不签）
+与 `tests/rotation_tcp.rs` 的三段轮换。`Ring = { sign : KeyId, accept : List KeyId }`，
+`Verify r k` 是钥在环上，`Talks a b` 是**双向**互通（彼此的主钥帧对方都认）。
+
+四阶段：`s0 a = new(a)` → `s1 a b = new(a).retire(b)` → `s2 a b = new(b).retire(a)`
+→ `s3 b = new(b)`。
+
+| 定理 | 内容 |
+|---|---|
+| `wellFormed_s0` / `s1` / `s2` / `s3` | 四阶段都良构（主钥总在环上；`retire` 保良构） |
+| `verify_s0` / `verify_s1` / `verify_s2` / `verify_s3` | 四阶段各自认哪些钥；`closed_rejects_old`：关窗后旧钥必被拒 |
+| `talks_same_s0..s3` / `talks_s0_s1` / `talks_s1_s2` / `talks_s2_s3` | 同阶段、相邻阶段（同步/异步差一步）都互通；`talks_s1_s2` 即轮换中段 |
+| `not_talks_s0_s2` / `not_talks_s1_s3` / `not_talks_s0_s3` | **跳步就断**：跳过预置 / 提前关窗 / 一步直切，双向验证失败 |
+| `talks_stage_iff` | 四阶段真值表恰好是「阶段差 ≤ 1」 |
+| `reach_invariant` / `reach_talks` | 带栅栏的状态机（一次只进一格、且对端阶段 ≥ 自己才许进）：从 `(0, 0)` 任意交错都保持阶段差 ≤ 1 ⇒ 两端任意时刻都互通 |
+| `reach_progress` / `reach_final` | 栅栏不会死锁，且 `(3, 3)` 可达（轮换能走完） |
+
+边界：模型层；MAC / HMAC 与 `key_id` 哈希性质、多把退役钥、并发多轮轮换、环文件解析与
+「无 KEYID 老帧逐个试钥」不建模；不声称为 Rust 实现级 refinement。
+
 ## 7. 运行
 
 ```bash
