@@ -9,9 +9,9 @@
 从零 `cargo check --workspace` **10.9s**，24 核 / NVMe）。真正的浪费不在本机，而在 CI：
 **只改脚本的 PR 也在全量重编 Rust 代码**（Windows job 12 分钟里 10 分钟花在没变的 Rust 上）。
 本次落地的是把这类改动从 cargo 矩阵里摘出去；本机加了 sccache，但它的收益有明确边界（见 §3）；
-测试执行换 cargo-nextest（跨二进制并行，见 §8）。CI 上真正生效的编译缓存只有 `rust-cache` 的
-target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，
-它一次都没接管 rustc 调用——证据与更正见 §8。
+测试执行换 cargo-nextest（跨二进制并行，见 §8）。CI 的编译缓存主力仍是 `rust-cache` 的 target
+目录缓存；sccache 在 2026-12-16 才把 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED` 真正接到 rustc 上
+（此前从未生效的证据与更正见 §8；接线后的读数见 §8 补记）。
 > 工具链版本切换不在本文的“性能回归”口径里：rustc 版本一变，target 指纹整体失效，首轮全量重编
 > 是预期行为。更新节奏、复验门与临时固定版本的边界见 [RUST-UPDATES.md](RUST-UPDATES.md)。
 
@@ -50,8 +50,8 @@ target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC
   共享 target 目录可以让命中成立，但会带来 cargo 锁竞争与指纹互相失效，不推荐。
 - 结论：**sccache 的收益集中在"路径稳定"的场景**（本机同 worktree 重建、删 target 重编）；
   多 worktree 的快速切换靠的是增量编译（已默认开启）+ 24 核并行，而不是缓存。
-  CI 表面上"每次同一路径"，可这个前提从未兑现：workflow 只装了 sccache 二进制、没接到 rustc 上，
-  收益一次也没有发生（见 §8「归因更正」）。
+  CI 表面上"每次同一路径"；2026-12-16 起 ci.yml 已接上 rustc 包装器与 GHA 后端（见 §8 补记），
+  此前只装二进制、没接 rustc 的归因更正同样保留在 §8。
 - **2026-11-29 本机复测**：`sccache --show-stats` 总命中率 **55.83%**（Rust **53.69%**、C/C++ 100%），
   缓存 **3.0 GiB / 上限 10 GiB**；非缓存原因里 `incremental` 360 次、`crate-type (bin)` 96 次。
   结论：日常 `dev` 仍应保留增量编译，不为追 sccache 命中率把它关掉；`lean`/CI 这种无增量场景才更适合吃 sccache。
@@ -97,7 +97,7 @@ PR 没碰任何 Rust 文件。落地改动（`.github/workflows/ci.yml`）：
 | Cranelift 后端（dev 构建） | 未采纳 | 仍需 nightly 组件；外部报告在低层依赖上直接失败（同上来源） |
 | mold（Linux 链接器） | 不需要 | Linux 自 Rust 1.90 起默认 `rust-lld`（[Rust 官方博客](https://blog.rust-lang.org/2025/09/01/rust-lld-on-1.90.0-stable/)），再换收益边际 |
 | cargo-nextest（测试执行） | **已落地**（读数见 §8） | 跨二进制并行；本机热态 63.7s → 58.4s（2502 条测试，24 核） |
-| CI 上的 sccache（GHA 后端） | **未生效**（只装了二进制，见 §8） | workflow 没设 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，sccache 不接管 rustc；CI 日志 `Compile requests 0`。CI 的收益全在 `rust-cache` + nextest（§8） |
+| CI 上的 sccache（GHA 后端） | **2026-12-16 已接线**（此前只装了二进制，见 §8） | 此前 workflow 没设 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，sccache 不接管 rustc；现在两者写入 `GITHUB_ENV`，效果看真实 run 的 `sccache --show-stats`。CI 收益仍以 `rust-cache` + nextest 为主（§8） |
 | 多 worktree 共享 target 目录 | 不推荐 | 锁竞争 + 指纹互相失效；实测跨目录 sccache 0 命中，共享目录也难两全 |
 
 ## 6. 复算命令
@@ -155,6 +155,14 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 - 要真接 sccache 是另一件事：workflow 需设 `RUSTC_WRAPPER` 与 `SCCACHE_GHA_ENABLED: true`，再接一轮
   实测。本 PR 不接，也不认领它过去的「收益」。
 
+**接线补记（2026-12-16）**：`.github/workflows/ci.yml` 已补上接线——安装
+`mozilla-actions/sccache-action`（版本钉 `v0.19.0`）后，把 `RUSTC_WRAPPER=sccache` 与
+`SCCACHE_GHA_ENABLED=true` 写入 `$GITHUB_ENV`；`CARGO_INCREMENTAL=0` 已在 job env，满足 sccache
+缓存条件。此前 `Compile requests 0` 的结论只描述接线前的状态，不再代表当前 workflow。
+判断是否有效不能只看 `rust-cache` full match 的 run（没有编译请求时 sccache 自然是 0）：
+要看冷缓存或缓存换代那一轮的 `--show-stats`（`Compile requests` / `Cache hits` / `Cache misses`
+与 job 墙钟）。若命中率对墙钟没有正收益，就删回安装与接线两步，别留“看起来有缓存”的噪音。
+
 
 ## 9. worktree 的产物落盘：E: 策略自动传播（2026-11-14 落地）
 
@@ -188,6 +196,19 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 手工配置不覆盖；多 worktree 各用 `<RAM_ROOT>/<树名>`，并行实验会成倍占内存，所以默认关。
 自测 `python scripts/wt_target.py --self-test` 覆盖默认关、内存阈值、缺根/不可写/读不到内存的
 fallback 以及生成配置换根重写（42 条）。
+
+**等内存到位后的手动准备（Windows，可选，不自动装驱动）**：
+
+- 建议可用物理内存 16 GiB 以上再开；`python scripts/repo_doctor.py --build` 会直接打印当前可用内存、
+  阈值、`mode`/`reason`、target 剩余空间与 nextest/sccache 是否可用。
+- 用 ImDisk Toolkit / OSFMount 手工建一个仅驻留内存的盘并挂载到固定盘符（4–8 GiB 起步，只给
+  `target/` 用；重启自动清空，不占 SSD，也正好让实验分支互不污染）。脚本不安装驱动、不挂载盘。
+- PowerShell 只在当前会话临时启用（默认仍关闭）：
+  `$env:TRIT_RAM_TARGET = "1"`、`$env:TRIT_RAM_ROOT = "<已挂载内存盘目录>"`，再跑
+  `python scripts/wt_target.py --status`；看到 `mode=ram reason=ok` 才算生效，否则按 `reason`
+  自动退回磁盘（如 `disk-fallback:low-memory`）。
+- 只把热 `target/` 放内存：源码、`out/` 与 `.trit-cache` 留磁盘；多实验并行时每个 worktree 各占
+  一份内存，先算总量再开。`--status` 在内存不足时继续如实报退回磁盘，不会强行写内存盘。
 
 ## 10. 构建瘦身：收窄补缺口、GPU 冒烟并行、调试信息减重（2026-11-15 落地）
 
@@ -261,7 +282,8 @@ debug-assertions / overflow-checks / opt-level 不变——测什么、怎么判
 workflow 没设 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`。核实结论（`git log -S` 逐条查过）：
 `RUSTC_WRAPPER` 与 `SCCACHE_GHA_ENABLED` 在 `.github/workflows/ci.yml` 的历史里都是空，两个变量
 从没进过这个文件；`sccache-action` 只在 #404（`05131a58`）引入过一次，且当时就没有配包装器。
-所以 §8 里把收益记在 sccache 头上是错的，详见那一节的「归因更正」。接上它是另一件事，本 PR 没动。
+所以 §8 里把收益记在 sccache 头上是错的，详见那一节的「归因更正」。接上它是另一件事：
+2026-12-16 起 `ci.yml` 已补 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED` 接线，当前状态与读数口径见 §8「接线补记」。
 
 **防复发（`scripts/worktree_guard.py` + `scripts/gitflow.py`）**：回收规则早在 AGENTS.md 里，
 仍攒下 33 个已合 PR 的工作树——没人跑，也不删外置 target。现在 `--apply` 连带删除该树
@@ -296,6 +318,18 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 `wt_target.py` 增加 `.trit-cache` 巡检：`--status --sizes --cache-report` 报告目录、manifest 数和体积；`--prune-caches --cache-keep N [--cache-max-bytes M]` 显式调用 `trit-build --cache prune`，不删任何东西除非显式加 `--prune-caches`。公共 CI 不持久化 `out/`，所以 CI 不跑真实 prune；`.github/workflows/ci.yml` 新增无条件的 `wt_target --self-test` 门，覆盖 prune 参数拼装、每个缓存目录调用一次和缺 `trit-build` 失败分支，脚本单独改动也能被拦住。跨 job 保留产物的流水线可在构建命令后加 `--cache-prune-after --cache-keep N`，或单独跑 `--cache prune` / `wt_target` 巡检。
 
 2026-11-29 测试补强：`trit-build` 从 191 增到 **227 passed / 1 ignored**，新增 36 个测试；其中 54 组随机表达式在 kleene/lukasiewicz/bochvar 上用独立 `trit_eval` oracle 逐行对拍，另有缓存多清单/预算/损坏恢复、CLI 契约和 `wt_target` 27/27 自测。
+
+### 10.2 可选 `dist-min` 体积档与依赖重复审计（2026-12-16 落地）
+
+`[profile.dist]` 已删符号 + thin LTO + 单 CGU；想再压体积时可用单独档
+`[profile.dist-min]`（继承 dist，`panic = "abort"`），默认 `dist` / `release` / `dev` 全部不变。
+本机 x86_64-pc-windows-gnu 干净 target 实测 `cargo build --profile dist --locked -p trit-cli --bin trit`
+的 `trit.exe`：**4,171,264 → 3,526,144 字节（-15.5%）**，墙钟 54.8s → 68.3s（需显式选档，发布默认仍用 `dist`）。
+
+代价是改 panic 语义：panic 不 unwind，`Drop` 不运行、`catch_unwind` 抓不住；依赖 panic 恢复或析构清理的
+服务不要用。依赖侧审计（`cargo tree -p trit-cli -d --locked`）：当前重复版本主要来自旧版 `varisat 0.2.2`
+带的 `itoa 0.4.8`、`syn 1.0.109/2.0.119`（主干其余路径用 `itoa 1.0`、`syn 3.0`）；它们都由可选
+`trit-circuit/sat` 链路引入，直接删/换 SAT 求解器风险大于收益，因此本次只记录不动依赖图。
 
 ## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
 
