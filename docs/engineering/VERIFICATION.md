@@ -151,7 +151,7 @@ padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆
 
 ## 4.1 Lean 锚点（`interop/lean`，模型层）
 
-`interop/lean` 是一个固定 Lean 4.35.0、零 Mathlib 的独立 Lake 包。它不从
+`interop/lean` 是一个固定 Lean 4.37.0、零 Mathlib 的独立 Lake 包。它不从
 `trit-core` 取代码，而是用符号模型证明同一批命题；与 Verus 的分工是
 “模型层 / 代码层”，细节见 [`LEAN.md`](LEAN.md)。
 
