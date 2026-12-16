@@ -59,7 +59,7 @@
 
 - 现状：**18 个 crate 仍 `publish = false`**（实验层），17 个可发布。可发布面是承诺：签名进 semver，
   动它要走「先 `deprecated` 一个 tag，下个 tag 才删」。
-- 本仓的硬约束（`publish_graph.py` 判红）：可发布 crate **不得**依赖 `publish = false` 的 crate。
+- 本仓的硬约束（`scripts/publish_graph.py` 判红）：可发布 crate **不得**依赖 `publish = false` 的 crate。
   这条就是 `trit-cli count` 之前的堵点。
 - **本轮翻面：`trit-count` → 可发布**（名字在 crates.io 实测未占用：`GET /api/v1/crates/trit-count` = 404）。
   判据不是"它成熟了"这种虚话，而是三条具体的：① 计数有**三方独立对拍**（DPLL / 穷举 / 闭式解 / BDD）；

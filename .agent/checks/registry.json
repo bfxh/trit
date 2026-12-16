@@ -2046,6 +2046,24 @@
       "run": "python scripts/gitflow.py --self-test && python scripts/merge_gate.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C107",
+      "title": "S/S+ 任务证据包硬门（证据包字段/哈希/Lean 证明/routing/benchmark/artifact；与 task_evidence.py --selftest 绑定）",
+      "kind": "cmd",
+      "covers": [
+        "L167"
+      ],
+      "scope": [
+        "tools/task_evidence.py",
+        "scripts/task_evidence.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T00:00:00+08:00",
+      "run": "python tools/task_evidence.py --selftest",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"
