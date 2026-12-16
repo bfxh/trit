@@ -43,10 +43,12 @@ use crate::gauge::{GaugeRule, normalize_rule};
 use crate::net::{Layer, Net};
 use std::cmp::Ordering;
 use std::collections::HashSet;
+mod choices_probe;
 #[cfg(feature = "lean-trace")]
 mod lean_trace;
 mod perm;
 mod trace;
+pub use self::choices_probe::lean_choices_probe;
 #[cfg(feature = "lean-trace")]
 pub use self::lean_trace::lean_trace_fixture;
 use self::{perm::signed_permutation_layer, trace::TraceState};
@@ -417,54 +419,8 @@ fn next_permutation(perm: &mut [usize]) -> bool {
 /// 都是当前游标的一部分，所以预筛只是一次数组查表，既不用构造置换副本，也不用
 /// 克隆层。
 fn choices_at_min_layer_key(layer: &Layer, rows: usize) -> (Vec<usize>, usize) {
-    let count = signed_permutation_count(rows).expect("调用方已检查候选数不溢出");
-    if rows == 0 || count == 0 {
-        return ((0..count).collect(), 0);
-    }
-
-    let mut best_row: Option<Vec<i8>> = None;
-    let mut row_keys: Vec<Vec<i8>> = Vec::with_capacity(rows * 2);
-    for row in 0..rows {
-        let weights = layer.row(row).expect("行号已检查");
-        for sign in 0..2usize {
-            let key: Vec<i8> = weights
-                .iter()
-                .map(|trit| {
-                    let signed = if sign == 1 { trit.neg() } else { *trit };
-                    signed.to_i8()
-                })
-                .collect();
-            if best_row.as_ref().is_none_or(|best| key < *best) {
-                best_row = Some(key.clone());
-            }
-            row_keys.push(key);
-        }
-    }
-    let best_row = best_row.expect("rows > 0 时至少有 rows × 2 个首行组合");
-    let allowed: Vec<bool> = row_keys.iter().map(|key| key == &best_row).collect();
-
-    let mut best_key: Option<Vec<i64>> = None;
-    let mut kept: Vec<usize> = Vec::new();
-    for_each_signed_permutation(rows, |index, perm, signs| {
-        if !allowed[perm[0] * 2 + usize::from(signs[0])] {
-            return Ok(());
-        }
-        let key = layer_key(&signed_permutation_layer(layer, perm, signs));
-        match best_key.as_ref().map(|best| key.cmp(best)) {
-            None | Some(Ordering::Less) => {
-                best_key = Some(key);
-                kept.clear();
-                kept.push(index);
-            }
-            Some(Ordering::Equal) => kept.push(index),
-            Some(Ordering::Greater) => {}
-        }
-        Ok(())
-    })
-    .expect("枚举不会失败");
-
-    let skipped = count - kept.len();
-    (kept, skipped)
+    let probe = choices_probe::probe_choices(layer, rows);
+    (probe.kept, probe.skipped)
 }
 
 fn signed_permutation_rules(layer: usize, perm: &[usize], signs: &[bool]) -> Vec<GaugeRule> {
