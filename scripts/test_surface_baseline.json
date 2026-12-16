@@ -75,6 +75,7 @@
  "script/claims_evidence.py": 1,
  "script/crypto_scan.py": 1,
  "script/deps.py": 1,
+ "script/dev.py": 1,
  "script/depth_catalogue.py": 1,
  "script/depth_sweep.py": 1,
  "script/device_matrix.py": 0,
