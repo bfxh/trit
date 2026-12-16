@@ -116,7 +116,8 @@ GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
                 "output_write_gate.py", "ai_vendor_scan.py", "tech_collide.py",
                 "readme_crates.py", "publish_graph.py", "alloc_guard.py",
                 "model_status.py", "claims_evidence.py", "secret_scan.py",
-                "crypto_scan.py", "ci_integrity.py", "doc_gate.py")
+                "crypto_scan.py", "ci_integrity.py", "doc_gate.py",
+                "wgsl_lean_align.py")
 GATE_EXEMPT = {
     "semantics_drift.py": "CI 传 --bin target/release/trit 才有读数；审面零参数无法构建/运行",
     "mcp_smoke.py": "CI 先 cargo build 再真起 mcp 子进程才有读数；审面零参数既不能构建也不能起进程",

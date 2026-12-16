@@ -169,6 +169,7 @@
   "script/verify.py": 1,
   "script/verify_materials.py": 0,
   "script/verify_report_gate.py": 1,
+  "script/wgsl_lean_align.py": 1,
   "script/worktree_guard.py": 1,
   "script/wsp_budget.py": 0,
   "script/wsp_budget_bootstrap.py": 0,

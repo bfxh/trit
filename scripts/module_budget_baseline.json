@@ -4703,6 +4703,10 @@
       "lines": 39
     },
     {
+      "file": "crates/trit-mdd/benches/vs_bdd.rs",
+      "lines": 323
+    },
+    {
       "file": "crates/trit-mdd/src/cert.rs",
       "lines": 391
     },

@@ -3626,6 +3626,61 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 算法、HKDF / SHA-256 的抗碰撞与保密性、证书签名与 Finished MAC；`rustls` 实现不在模型内，
 不是 Rust 精化证明。
 
+### 6.9 trit-mdd 三值决策图规范形（`TritMDD`，2026-12-16）
+
+对应 `crates/trit-mdd/src/mdd.rs` 的「多进制决策图」在 `Packing` 一层一个 trit
+（层基数 3）时的特例，以及 `mk` 的约简规则「小孩全同则抹掉该层」。模型层：
+`Tree n` 是剩余 `n` 个 trit 变量的有序三叉决策树（`leaf v` 常量 / `node a b c`
+按当前变量取 `False / Unknown / True` 走三叉 / `skip t` 这一层不看）；
+`Tree.eval t x` 把 `x : Fin n → Ternary` 喂进树读回三值；`norm f` 按三个余因子
+自底向上建规范形（余因子同形 ⇒ `skip`，否则 `node`）。
+
+| 定理 | 内容 |
+|---|---|
+| `eval_norm` | `eval (norm f) x = f x`：规范形算的就是 `f` |
+| `norm_congr` | 逐点相等的函数，规范形相同 |
+| `norm_eq_iff` | **规范形刻画函数**：`norm f = norm g ↔ ∀ x, f x = g x` |
+| `norm_node_self` | `mdd.rs::mk` 的约简规则：三个孩子全同 ⇒ 这一层被抹掉（退到 `skip`） |
+| `norm_eval_norm` / `isCanonical_norm` | `norm (eval (norm f)) = norm f`：规范形是规范形上的左逆 |
+| `canonical_unique` | **唯一性**：同一语义的两棵规范树相等 —— 固定变量序下只有一棵规范三叉决策树 |
+| `reduced_norm` / `norm_eval_of_reduced` | `norm` 的输出是约简树（`Reduced`），且约简树上 `norm (eval t) = t` |
+| `reduced_unique` | **结构版唯一性**：两棵约简树语义相同 ⇒ 树相同 |
+| `fullLeaves_eq` | 满三叉决策树 `n` 层有 `3^n` 个叶子 |
+| `three_pow_lt_four_pow` | `n > 0 ⇒ 3^n < 4^n`：原生三值是 `3^n` 个叶子，双轨（2 bit/trit）是 `4^n` 个码字 |
+| `invalidCodes_pos` | 双轨里 `4^n - 3^n` 个非法码字为正（每 trit 4 个码字只有 3 个合法） |
+| `two_trit_level` | `(3^2)^k = 3^(2k)`：一层装两个 trit（层基数 9）与两层 radix-3 状态数相同 |
+
+边界：模型层；不建模 `mdd.rs` 的哈希 cons / 节点编号 / 节点预算 / `apply` 的记忆化，
+也不把 `trit-mdd` / `trit-bdd` 的 Rust 实现搬进 Lean（不是精化证明）。
+
+### 6.10 trit-gpu WGSL 分块三值点积内核（`WgslWord` / `WgslTiled`，2026-12-17）
+
+对应 `crates/trit-gpu/src/matmul.wgsl` 的 `main_tiled`（16×16 workgroup，每次迭代
+8 个 u32 word，四个 `array<u32, 144>` 共享数组，行距 9，两次 `workgroupBarrier`）。
+`WgslWord` 把字级 `countOneBits` 双轨点积归约成 32 个 trit 位逐位乘积；
+`WgslTiled` 把 `Params`、`wordTiles = (words + 7) / 8`、带 guard 的 `loadWord`、
+`chunkAcc` / `threadSum` 与数学规格 `specDot` 编码成 Lean 模型。
+`WgslTiledSource` 由 `scripts/wgsl_lean_align.py` 从真实 WGSL 抽取
+`const TILED` 到 `main_tiled` 结束的片段并冻结，CI 逐字比对；WGSL 改了就红，
+必须重建模型再 `--write`。
+
+| 定理 | 内容 |
+|---|---|
+| `wordDot_eq_bits` ★ | 字级 popcount 双轨公式 = 32 位 `tritOf` 逐位乘积求和 |
+| `tiled_thread_correct` ★ | 对任意缓冲、参数、`row < p.m`、`col < p.n`：`threadSum` 恰好等于 `specDot`（打包三值点积） |
+| `a_slot_injective` / `b_slot_injective` | `lid.y*9+lid.x`（A）与 `lid.x*9+lid.y`（B）对有效写者单射，槽位不冲突 |
+| `shared_slot_lt_144` / `global_row_index_lt` / `global_col_index_lt` / `output_index_lt` | 共享槽位 < 144、A/B 全局读与输出写索引都落在声明范围 |
+| `words_le_wordTiles_mul8` / `sumRange_chunks` / `sumRange_prefix` | 尾块补齐到 8 的倍数、8 字分块求和 = 平坦求和、尾部补零不改变结果 |
+| `tiled_safety` | `TiledSafety p`：`FitBounds p`（u32 索引不溢出）+ 槽位/读写界限 + 所有 invocation 同一 `wordTiles`（barrier 次数一致） |
+
+边界：这是**WGSL 源级受限子集模型**，不是 WGSL 解析器 soundness 证明：模型用 `Nat`
+索引，隐含假设 `FitBounds p`（`m*n`、`m*words`、`n*words`、`words+7` 均 < 2^32）
+排除 u32 回绕；`countOneBits` 按数学 popcount 建模，未建模 f32/atomic；barrier 分相
+只编码了「所有 invocation 同一循环次数 + 写者槽位互异」，没有建模跨 invocation 的
+交错调度或内存模型；`main_tiled` 的装载已从 `select`（先求值两分支，尾块仍会越界读）
+改成显式 guard 分支。Naga/SPIR-V/驱动翻译与真实 GPU 执行仍是可信基座，不在本证明
+范围内；`WgslTiledSource` 只绑定源文本，不声称源码已被编译器正确翻译。
+
 ## 7. 运行
 
 ```bash
@@ -3633,6 +3688,7 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled 与 Lean 冻结源逐字一致
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
 lake build          # 零外部依赖，离线构建；全绿 = 全部定理通过内核验收
@@ -3646,7 +3702,9 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 是生成物，不要手改。改了 `crates/trit-wspace/src/net.rs` 的前向语义后，同理先跑
 `python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
-`WSPAuditVectors.lean` 也是生成物。
+`WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
+`main_tiled` 则重跑 `python3 scripts/wgsl_lean_align.py --write` 并重新审模型，
+`WgslTiledSource.lean` 是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
