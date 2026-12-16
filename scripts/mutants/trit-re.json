@@ -270,5 +270,37 @@
     "new": "            let next = cur.wrapping_add(ARM64_INSN_LEN);",
     "pkg": "trit-re",
     "filter": "walk_at_near_max_base_does_not_wrap_addresses"
+  },
+  {
+    "name": "trit-re: regex nocase 漏折大写模式字节",
+    "file": "crates/trit-re/src/sigscan/regex.rs",
+    "old": "                    || (nocase && b.is_ascii_alphabetic() && set[(b ^ 0x20) as usize]);",
+    "new": "                    || false;",
+    "pkg": "trit-re",
+    "filter": "regex_nocase_matches_uppercase_literals_and_classes"
+  },
+  {
+    "name": "trit-re: regex 类内否定转义类（\\D/\\W/\\S）忘记取反",
+    "file": "crates/trit-re/src/sigscan/regex.rs",
+    "old": "    let negate = e.is_ascii_uppercase();",
+    "new": "    let negate = false;",
+    "pkg": "trit-re",
+    "filter": "regex_negated_escape_classes_inside_brackets_work"
+  },
+  {
+    "name": "trit-re: for-all Kleene 遇到单条 False 仍退成 Unknown",
+    "file": "crates/trit-re/src/sigscan/eval.rs",
+    "old": "            } else if satisfied + abstained == total {",
+    "new": "            } else if abstained > 0 {",
+    "pkg": "trit-re",
+    "filter": "for_all_kleene_false_absorbs_unknown"
+  },
+  {
+    "name": "trit-re: x86len 短跳转 EB 错按 rel32 解码丢目标",
+    "file": "crates/trit-re/src/functions/x86len.rs",
+    "old": "        0xEB => (OpKind::Jump, rel8_target(j + 1)),",
+    "new": "        0xEB => (OpKind::Jump, rel_target(j + 1)),",
+    "pkg": "trit-re",
+    "filter": "short_jump_and_jcc_decode_rel8_targets"
   }
 ]
