@@ -7664,7 +7664,7 @@
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/cli.rs",
-      "lines": 33
+      "lines": 18
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/cli/args.rs",
@@ -7711,6 +7711,10 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-splat/src/bin/splat-render/cli/sh.rs",
+      "lines": 53
+    },
+    {
       "file": "crates/trit-splat/src/bin/splat-render/guard.rs",
       "lines": 14
     },
@@ -7752,7 +7756,7 @@
     },
     {
       "file": "crates/trit-splat/src/color/icc.rs",
-      "lines": 58
+      "lines": 57
     },
     {
       "file": "crates/trit-splat/src/color/icc/tests.rs",
@@ -7917,6 +7921,10 @@
     {
       "file": "crates/trit-splat/tests/common/mod.rs",
       "lines": 48
+    },
+    {
+      "file": "crates/trit-splat/tests/icc_ply_project_fixes.rs",
+      "lines": 107
     },
     {
       "file": "crates/trit-splat/tests/ply_rot_optional.rs",
