@@ -100,11 +100,14 @@ python scripts/release.py tag --apply --push
 
 tag push 后：
 
-1. `guard`：先跑 `release_preflight.py --self-test` 与 `release.py --self-test`，再用
-   `cargo metadata` 校验 tag 与 `trit-cli` 版本一致；
+1. `guard`：先跑 `release_preflight.py --self-test`、`release.py --self-test`，以及
+   `release_size.py --self-test` 与 `validate`，再用 `cargo metadata` 校验 tag 与
+   `trit-cli` 版本一致；
 2. `agent-quality`：质量门 34/34、81/81、20/20、4/4、13/13；
 3. `build`：Linux x86_64、Windows x86_64、macOS aarch64 构建、host test、`--version`
-   smoke、打包；
+   smoke、打包；打包后跑 `release_size.py check`，记录三平台未压缩/压缩后体积与构建耗时，
+   二进制超过 `scripts/release_size_baseline.json` 的平台上限或归档超出上限 + 4 KiB 抖动容差即失败
+   （体积报告 artifact 保留 7 天）；
 4. `release`：只下载 `trit-*`，生成 `SHA256SUMS`，上传 Release assets。
 
 手动 `workflow_dispatch` 可以跑质量门和构建，但 `release` job 有
