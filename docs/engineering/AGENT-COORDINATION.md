@@ -71,7 +71,7 @@ python tools/agent_verify.py -Root . -Changed pkg/core.py -Lang python `
 
 - 包字段严格镜像 Rust `HandoffPacket::validate`：`id`/`from`/`to`/`goal`/`base_commit`/
   `state_hash`/`next_action`/`idempotency_key` 必填非空；四个列表
-  `decisions`/`open_questions`/`claims`/`evidence` 的项必须非空；`expires_at` 为正整数且晚于 `now`。
+  `decisions`/`open_questions`/`claims`/`evidence` 的项必须非空；`expires_at` 为正整数且晚于 `now`。（门禁：`tools/handoff.py`）
 - `state_hash` = HEAD + `git status --porcelain -z --no-renames`（过滤本机账本后的行）+
   `git diff HEAD --binary` 的哈希 + 未跟踪文件内容哈希。它证明“交接时与接收时是同一棵树”，
   **不证明树是对的**；后者是测试/回执的活。超过 256 MB 或 20000 个未跟踪文件判“状态不可证”。
@@ -115,7 +115,7 @@ python tools/agent_verify.py -Root . -Changed pkg/core.py -Lang python `
   （见 [AGENT-DELIVERY.md](AGENT-DELIVERY.md)），`gate` 只在交接门为 `True` 时
   补 `sent+delivered`；`agent_verify --handoff` 仍只做交接门，宿主是否接
   `trit-orch delivery gate` 由调用方决定，不能声称单入口链已闭环。
-- 不合并内容冲突；冲突归 VCS。包内禁止本机盘符/UNC 路径，跨机传递用 `--out` 到共享位置。
+- 不合并内容冲突；冲突归 VCS。包内禁止本机盘符/UNC 路径，跨机传递用 `--out` 到共享位置。（门禁：`tools/handoff.py`）
 
 ## 6. 还没落地（下一棒清单）
 
