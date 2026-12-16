@@ -178,43 +178,41 @@ fn ipv6(payload: &[u8]) -> Result<Packet, Skip> {
     if payload.len() < 40 {
         return Err(Skip::Malformed("ipv6-header"));
     }
-    let declared = usize::from(u16::from_be_bytes([payload[4], payload[5]]));
-    let end = (40 + declared).min(payload.len());
-    let src = Addr::V6(payload[8..24].try_into().expect("长度已校验：IPv6 源地址"));
-    let dst = Addr::V6(
-        payload[24..40]
-            .try_into()
-            .expect("长度已校验：IPv6 目的地址"),
-    );
+    if payload[0] >> 4 != 6 {
+        return Err(Skip::Malformed("ipv6-version"));
+    }
+    let end = (40 + usize::from(u16::from_be_bytes([payload[4], payload[5]]))).min(payload.len());
+    let src = Addr::V6(payload[8..24].try_into().expect("IPv6 源地址"));
+    let dst = Addr::V6(payload[24..40].try_into().expect("IPv6 目的地址"));
     let mut next = payload[6];
     let mut offset = 40;
     let mut hops = 0;
     loop {
         match next {
             0 | 43 | 60 => {
-                if payload.len() < offset + 2 {
+                if end < offset + 2 {
                     return Err(Skip::Malformed("ipv6-extension"));
                 }
                 let length = (usize::from(payload[offset + 1]) + 1) * 8;
-                if payload.len() < offset + length {
+                if end < offset + length {
                     return Err(Skip::Malformed("ipv6-extension"));
                 }
                 next = payload[offset];
                 offset += length;
             }
             51 => {
-                if payload.len() < offset + 2 {
+                if end < offset + 2 {
                     return Err(Skip::Malformed("ipv6-ah"));
                 }
                 let length = (usize::from(payload[offset + 1]) + 2) * 4;
-                if payload.len() < offset + length {
+                if end < offset + length {
                     return Err(Skip::Malformed("ipv6-ah"));
                 }
                 next = payload[offset];
                 offset += length;
             }
             44 => {
-                if payload.len() < offset + 8 {
+                if end < offset + 8 {
                     return Err(Skip::Malformed("ipv6-fragment"));
                 }
                 let fragment = u16::from_be_bytes([payload[offset + 2], payload[offset + 3]]);
@@ -231,7 +229,6 @@ fn ipv6(payload: &[u8]) -> Result<Packet, Skip> {
             return Err(Skip::Malformed("ipv6-extension-chain"));
         }
     }
-    let end = end.max(offset).min(payload.len());
     transport(next, src, dst, &payload[offset..end])
 }
 

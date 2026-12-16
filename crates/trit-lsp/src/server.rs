@@ -1,6 +1,4 @@
-//! JSON-RPC 分发与文档状态。
-//!
-//! 只实现 `.tri` 需要的最小方法集（initialize/shutdown/didOpen/didChange/didClose/didSave/hover/completion/documentSymbol/definition/references/documentHighlight/rename）；未实现的方法返回 `-32601`，未知通知静默忽略。
+//! JSON-RPC 分发与文档状态：只实现 `.tri` 需要的最小方法集（initialize/shutdown/didOpen/didChange/didClose/didSave/hover/completion/documentSymbol/definition/references/documentHighlight/rename），未实现的方法返回 `-32601`，未知通知静默忽略。
 
 use std::collections::HashMap;
 
@@ -8,6 +6,7 @@ use serde_json::{Value, json};
 use trit_core::Algebra;
 
 use crate::analysis;
+use crate::doc_cache::DocCache;
 use crate::text::Position;
 
 #[derive(Debug)]
@@ -16,7 +15,7 @@ pub struct RpcError {
     pub message: String,
 }
 
-/// 打开文档数 / 单文档字节数硬顶：挡住海量 didOpen 与超大文档保留。
+/// 打开文档数 / 单文档字节数硬顶：挡住海量 didOpen 与超大文档保留；超限直接拒绝。
 pub const MAX_OPEN_DOCS: usize = 256;
 pub const MAX_DOC_BYTES: usize = 4 * 1024 * 1024;
 
@@ -33,6 +32,7 @@ fn retention_problem(open_count: usize, uri_exists: bool, text_len: usize) -> Op
 
 pub struct Server {
     texts: HashMap<String, String>,
+    analyses: DocCache,
     algebra: Algebra,
     shutdown: bool,
 }
@@ -47,19 +47,17 @@ impl Server {
     pub fn new() -> Self {
         Self {
             texts: HashMap::new(),
+            analyses: DocCache::default(),
             algebra: Algebra::Kleene,
             shutdown: false,
         }
     }
 
-    /// 是否收到过 `shutdown`（`exit` 的退出码用它决定）。
     pub fn shutdown_received(&self) -> bool {
         self.shutdown
     }
 
-    /// 处理请求；`Err` 由调用方包成 JSON-RPC error。
     pub fn request(&mut self, method: &str, params: &Value) -> Result<Value, RpcError> {
-        // shutdown 后除自身外的请求拒绝：-32600 Invalid Request，仍走既有 error 对象形状。
         if self.shutdown && method != "shutdown" {
             return Err(RpcError {
                 code: -32600,
@@ -109,7 +107,6 @@ impl Server {
         }
     }
 
-    /// 处理通知；返回要发回客户端的通知（目前只有 `publishDiagnostics`）。
     pub fn notification(&mut self, method: &str, params: &Value) -> Vec<Value> {
         // shutdown 后除 `exit` 外的通知一律丢弃：不改文档状态，也不回推诊断。
         if self.shutdown && method != "exit" {
@@ -132,6 +129,7 @@ impl Server {
                     return Vec::new();
                 }
                 self.texts.insert(uri.to_string(), text.to_string());
+                self.analyses.invalidate(uri);
                 vec![self.publish(uri)]
             }
             "textDocument/didChange" => {
@@ -148,6 +146,7 @@ impl Server {
                         .is_none()
                 {
                     self.texts.insert(uri.to_string(), text.to_string());
+                    self.analyses.invalidate(uri);
                 }
                 vec![self.publish(uri)]
             }
@@ -156,6 +155,7 @@ impl Server {
                     return Vec::new();
                 };
                 self.texts.remove(uri);
+                self.analyses.invalidate(uri);
                 vec![json!({
                     "jsonrpc": "2.0",
                     "method": "textDocument/publishDiagnostics",
@@ -185,7 +185,7 @@ impl Server {
 
     fn publish(&self, uri: &str) -> Value {
         let text = self.texts.get(uri).map(String::as_str).unwrap_or("");
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         json!({
             "jsonrpc": "2.0",
             "method": "textDocument/publishDiagnostics",
@@ -207,7 +207,7 @@ impl Server {
             .get("position")
             .map(Position::from_json)
             .unwrap_or(Position::new(0, 0));
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         Ok(
             match analysis::hover(text, position, self.algebra, &analysis) {
                 Some((markdown, range)) => json!({
@@ -224,7 +224,7 @@ impl Server {
             return Ok(json!({"isIncomplete": false, "items": []}));
         };
         let text = self.texts.get(uri).map(String::as_str).unwrap_or("");
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         Ok(json!({
             "isIncomplete": false,
             "items": analysis::completion(&analysis),
@@ -236,7 +236,7 @@ impl Server {
             return Ok(json!([]));
         };
         let text = self.texts.get(uri).map(String::as_str).unwrap_or("");
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         Ok(Value::Array(analysis::symbols(text, &analysis)))
     }
 
@@ -254,7 +254,7 @@ impl Server {
         let Some(text) = self.texts.get(uri) else {
             return Ok(Value::Null);
         };
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         let position = Self::position_of(params);
         Ok(match crate::nav::definition(text, position, &analysis) {
             Some(range) => json!({
@@ -272,7 +272,7 @@ impl Server {
         let Some(text) = self.texts.get(uri) else {
             return Ok(json!([]));
         };
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         let position = Self::position_of(params);
         let include_declaration = params
             .get("context")
@@ -294,7 +294,7 @@ impl Server {
         let Some(text) = self.texts.get(uri) else {
             return Ok(Value::Null);
         };
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         let position = Self::position_of(params);
         Ok(Value::Array(crate::nav::highlight(
             text, position, &analysis,
@@ -308,7 +308,7 @@ impl Server {
         let Some(text) = self.texts.get(uri) else {
             return Ok(Value::Null);
         };
-        let analysis = analysis::analyze(text);
+        let analysis = self.analyses.get(uri, text);
         let position = Self::position_of(params);
         let new_name = params.get("newName").and_then(Value::as_str).unwrap_or("");
         Ok(crate::nav::rename(text, uri, position, new_name, &analysis).unwrap_or(Value::Null))

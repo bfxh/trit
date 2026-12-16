@@ -1,0 +1,18 @@
+{"adapter":"NVIDIA GeForce RTX 4060 Ti","backend":"Vulkan","device":10243,"driver":"NVIDIA","driver_info":"616.92","event":"device","max_invocations_per_wg":1024,"max_shared_bytes_per_wg":49152,"pci_bus_id":"0000:81:00.0","subgroup_range":[32,32],"type":"DiscreteGpu","vendor":4318}
+{"event":"process","mode":"confirm-sweep","order":"ba","pid":21400,"shape":[1024,1024,1024]}
+{"base":"main_reuse_r8c4","candidate":"main_reuse_r8c4_s2","event":"series_start","first_block":1,"id":"confirm_sweep","k":1024,"m":1024,"n":1024,"nblocks":1,"words":32}
+{"block":1,"clock":"host submit + blocking device poll","data":"Inputs::generate","entries":["main_reuse_r8c4","main_reuse_r8c4_s2"],"event":"protocol","k":1024,"m":1024,"macs":1073741824,"n":1024,"rounds":5,"schedule":"holdout-ba","submits_per_sample":20,"warmups":20}
+{"block":1,"entry":"main_reuse_r8c4_s2","event":"sample","exact":true,"ns_per_mac":0.00011455733329057693,"position":1,"round":1}
+{"block":1,"entry":"main_reuse_r8c4","event":"sample","exact":true,"ns_per_mac":0.00008987262845039368,"position":2,"round":1}
+{"block":1,"entry":"main_reuse_r8c4","event":"sample","exact":true,"ns_per_mac":0.00011443160474300385,"position":1,"round":2}
+{"block":1,"entry":"main_reuse_r8c4_s2","event":"sample","exact":true,"ns_per_mac":0.00011181924492120743,"position":2,"round":2}
+{"block":1,"entry":"main_reuse_r8c4_s2","event":"sample","exact":true,"ns_per_mac":0.00011054333299398422,"position":1,"round":3}
+{"block":1,"entry":"main_reuse_r8c4","event":"sample","exact":true,"ns_per_mac":0.00009628944098949432,"position":2,"round":3}
+{"block":1,"entry":"main_reuse_r8c4","event":"sample","exact":true,"ns_per_mac":0.0000894768163561821,"position":1,"round":4}
+{"block":1,"entry":"main_reuse_r8c4_s2","event":"sample","exact":true,"ns_per_mac":0.00011298339813947678,"position":2,"round":4}
+{"block":1,"entry":"main_reuse_r8c4_s2","event":"sample","exact":true,"ns_per_mac":0.00011381227523088455,"position":1,"round":5}
+{"block":1,"entry":"main_reuse_r8c4","event":"sample","exact":true,"ns_per_mac":0.00009106937795877457,"position":2,"round":5}
+{"block":1,"entry":"main_reuse_r8c4","event":"median","ns_per_mac":0.00009106937795877457,"shared_bytes":0,"us_per_matmul":97.785}
+{"block":1,"entry":"main_reuse_r8c4_s2","event":"median","ns_per_mac":0.00011298339813947678,"shared_bytes":0,"us_per_matmul":121.315}
+{"all_blocks_below_0_129ps":true,"base":"main_reuse_r8c4","base_first":2,"candidate":"main_reuse_r8c4_s2","event":"series_result","id":"confirm_sweep","median_paired_time_change_pct":24.97315539193128,"pairs":5,"strict_4060ti":true,"wins":1}
+{"base":"main_reuse_r8c4","candidate":"main_reuse_r8c4_s2","event":"duel_complete","order":"ba","shape":[1024,1024,1024],"subgroup_enabled":true}

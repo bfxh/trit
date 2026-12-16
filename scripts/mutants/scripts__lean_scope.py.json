@@ -1,0 +1,127 @@
+[
+  {
+    "name": "lean-scope: **/ 不再匹配零段",
+    "file": "scripts/lean_scope.py",
+    "old": "                out.append(\"(?:.*/)?\")",
+    "new": "                out.append(\"(.+/)\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 单星跨目录",
+    "file": "scripts/lean_scope.py",
+    "old": "            out.append(\"[^/]*\")",
+    "new": "            out.append(\".*\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 注释也当路径",
+    "file": "scripts/lean_scope.py",
+    "old": "            if line.strip() and not line.strip().startswith(\"#\")]",
+    "new": "            if line.strip()]",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 有没有命中都算触碰",
+    "file": "scripts/lean_scope.py",
+    "old": "    verdict[\"relevant\"] = bool(verdict[\"hits\"])",
+    "new": "    verdict[\"relevant\"] = True",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 多星不跨目录",
+    "file": "scripts/lean_scope.py",
+    "old": "                out.append(\".*\")",
+    "new": "                out.append(\"[^/]*\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 死条目不再点名",
+    "file": "scripts/lean_scope.py",
+    "old": "            if not any(glob_regex(normalize(pattern)).match(normalize(path)) for path in files)], \"\"",
+    "new": "            if True], \"\"",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-scope: 归一回到 lstrip（吃 .github 前缀）",
+    "file": "scripts/lean_scope.py",
+    "old": "    return rel[2:] if rel.startswith(\"./\") else rel",
+    "new": "    return rel.lstrip(\"./\")",
+    "pkg": "scripts/lean_scope.py",
+    "filter": "",
+    "runner": "python"
+  },
+ {
+  "name": "lean-scope: 新 crate 没表态也放过",
+  "file": "scripts/lean_scope.py",
+  "old": "        if crate not in states:",
+  "new": "        if False:",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "lean-scope: 状态词写错也照收",
+  "file": "scripts/lean_scope.py",
+  "old": "        if state not in CRATE_STATES:",
+  "new": "        if False:",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "lean-scope: 状态与清单漂移不算",
+  "file": "scripts/lean_scope.py",
+  "old": "        expect = \"proven\" if proven else (\"pending\" if pend else \"none\")",
+  "new": "        expect = state",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "lean-scope: 表态表的死条目不算",
+  "file": "scripts/lean_scope.py",
+  "old": "        if name not in dirs:",
+  "new": "        if False:",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "lean-scope: --update 接受基线上涨",
+  "file": "scripts/lean_scope.py",
+  "old": "            if child not in accepted:", "new": "            if False:",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "lean-scope: crate 入口按 lib/xxx.rs 算（审成空）",
+  "file": "scripts/lean_scope.py",
+  "old": "        base = source.parent if source.name in (\"mod.rs\", \"lib.rs\", \"main.rs\") else source.with_suffix(\"\")",
+  "new": "        base = source.parent if source.name == \"mod.rs\" else source.with_suffix(\"\")",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "lean-scope: 入口新模块不点名",
+  "file": "scripts/lean_scope.py",
+  "old": "            if child not in known:",
+  "new": "            if False:",
+  "pkg": "scripts/lean_scope.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

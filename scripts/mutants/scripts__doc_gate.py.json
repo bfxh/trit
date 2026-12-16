@@ -1,0 +1,218 @@
+[
+ {
+  "name": "doc_gate: 列表与表格不切块（整节算一块）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if stripped.startswith(\"#\") or BULLET.match(stripped) or TABLE_ROW.match(stripped):",
+  "new": "        if stripped.startswith(\"#\"):",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 标题也当规矩句（目录被算成规矩）",
+  "file": "scripts/doc_gate.py",
+  "old": "            if line.lstrip().startswith(\"#\"):\n                continue",
+  "new": "            if False:\n                continue",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 扫全部 tracked md（crate 里的也算）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if rel.startswith(\"docs/\") or \"/\" not in rel:",
+  "new": "        if True:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 台账单位对不上也照收",
+  "file": "scripts/doc_gate.py",
+  "old": "    if data.get(\"unit\") != UNIT:",
+  "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 超过台账也不比",
+  "file": "scripts/doc_gate.py",
+  "old": "        if len(rows) > cap:",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --update 接受变大（棘轮变装饰）",
+  "file": "scripts/doc_gate.py",
+  "old": "    if grew:",
+  "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 点名的门禁不存在也算落地",
+  "file": "scripts/doc_gate.py",
+  "old": "            if (root / rel).exists():\n                return True",
+  "new": "            if True:\n                return True",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 文档照常计数",
+  "file": "scripts/doc_gate.py",
+  "old": "        if role_of(rel, roles)[0] == \"record\":",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 不写理由也收",
+  "file": "scripts/doc_gate.py",
+  "old": "        if role == \"record\" and len(reason) < 4:",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 默认角色当成 record",
+  "file": "scripts/doc_gate.py",
+  "old": "    return \"rule\", \"\"",
+  "new": "    return \"record\", \"\"",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 死条目不算（pattern 没命中也不管）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if not hits:",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 被 AGENTS.md 当规矩引用也照样算 record",
+  "file": "scripts/doc_gate.py",
+  "old": "            if cited_as_rule(root, rel):",
+  "new": "            if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 规矩指到没变异条目的门也照算落地",
+  "file": "scripts/doc_gate.py",
+  "old": "                    if target and (root / target).exists() and target not in registered:",
+  "new": "                    if target and (root / target).exists():",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 规矩压到没条目的门上不报（链断在末段）",
+  "file": "scripts/doc_gate.py",
+  "old": "        if count > chain_cap.get(rel, 0):",
+  "new": "        if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --reseed 跳过同口径放大检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    loosened: list[str] = []\n    if not old_problems:",
+  "new": "    loosened: list[str] = []\n    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --reseed 跳过 chain 放大检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    if not chain_problems:",
+  "new": "    if False:",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 未闭合围栏不判红（后面正文被吞）",
+  "file": "scripts/doc_gate.py",
+  "old": "    problems = role_problems + ledger_problems + fence_problems(root)",
+  "new": "    problems = role_problems + ledger_problems",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --update 跳过未闭合围栏检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    fences = fence_problems(root)\n    if fences:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    found, _ = measure(root, roles)",
+  "new": "    fences = fence_problems(root)\n    if False:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    found, _ = measure(root, roles)",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: --reseed 跳过未闭合围栏检查",
+  "file": "scripts/doc_gate.py",
+  "old": "    fences = fence_problems(root)\n    if fences:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    old, old_problems = load_ledger(ledger_path)",
+  "new": "    fences = fence_problems(root)\n    if False:\n        for line in fences:\n            print(f\"REFUSED {line}\")\n        return 1\n    old, old_problems = load_ledger(ledger_path)",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 改判 record 藏起旧义务不判红",
+  "file": "scripts/doc_gate.py",
+  "old": "            if rows:\n                problems.append(f\"role-masks-debt={rel}（改判 record 藏起 {len(rows)} 条未落到门禁的规矩句，\"",
+  "new": "            if False:\n                problems.append(f\"role-masks-debt={rel}（改判 record 藏起 {len(rows)} 条未落到门禁的规矩句，\"",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: record 宽 glob 一把罩不判红",
+  "file": "scripts/doc_gate.py",
+  "old": "        return len(parts) < 2",
+  "new": "        return False",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 未闭合围栏检测永远不触发",
+  "file": "scripts/doc_gate.py",
+  "old": "            opened = index if opened is None else None",
+  "new": "            opened = None",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: 未登记的 tools 门也当成已落地",
+  "file": "scripts/doc_gate.py",
+  "old": "            if rel.startswith(\"tools/\") and rel not in registered:\n                continue",
+  "new": "            if False:\n                continue",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: registry fast 自测的 tools 门不登记",
+  "file": "scripts/doc_gate.py",
+  "old": "    out.update(registry_fast_tools(root))",
+  "new": "    out.update(set())",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

@@ -22,7 +22,7 @@
 | `engineering/` | 构建、worktree、更新与运维 | 功能设计 |
 | `plans/` | 尚未落地的计划草案（每条都要写「边界」） | 已经落地的能力（挪进 `results/` 或 crate 文档） |
 | `specs/` | 写作与治理规范本身 | 任何实验结论 |
-| `AGENT-TASKS/` | 可直接派发给外部智能体的任务包（按 `S/A/B/C` 标级） | 需求讨论、过程记录 |
+| `AGENT-TASKS/` | 可直接派发给外部智能体的任务包（按 `S+/S/A/B/C` 标级） | 需求讨论、过程记录 |
 | `YARA-EXPR/` | YARA 完整语义的规范原文与可派发任务卡 | 实现进度与读数（放 `results/`） |
 | `review/` | 按日期的评审记录（历史，不改写） | 活跃文档 |
 
@@ -52,6 +52,7 @@
 | [AGENT-DATA.md](reference/AGENT-DATA.md) | 智能体/语言数据质量门 M0–M2 与数据卡判据 |
 | [CODEBASE-DATA.md](reference/CODEBASE-DATA.md) | 大型代码库数据：RepoUnit、依赖图、仓库级质量门 |
 | [REPO-SCAN.md](reference/REPO-SCAN.md) | 本地代码库全量扫描读数：依赖图、测试关联、去重、上下文 |
+| [PROVE-MODN.md](reference/PROVE-MODN.md) | `prove --mod-n`：模展开后端的界、互素要求、证书格式（含 `--cert-digest` 只存摘要）与 345 次上限 |
 | [TRACE-BACKENDS.md](TRACE-BACKENDS.md) | 轨迹后端：JSONL 或 trit-db 的取舍与迁移 |
 
 ## results/ — 读数与结论
@@ -59,6 +60,7 @@
 | 文档 | 一句话 |
 |---|---|
 | [RESULTS.md](results/RESULTS.md) | 结果总目录（自动生成）：各族读到哪一步 |
+| [SCORECARD.md](reference/SCORECARD.md) | 三值算子成绩单（自动生成）：带机器指纹的内存墙读数与复算命令 |
 | [TEST-MATRIX.md](TEST-MATRIX.md) | 测试扩面：为什么是这些格子（四 crate 补测的读数与判据） |
 | [DEPTH-RESULTS.md](results/DEPTH-RESULTS.md) | 深度头结果（自动生成） |
 | [PARTS-RESULTS.md](results/PARTS-RESULTS.md) | 部件头结果（自动生成） |
@@ -77,10 +79,17 @@
 
 | 文档 | 一句话 |
 |---|---|
+| [MDD-VS-BDD.md](research/MDD-VS-BDD.md) | 三值原生 MDD vs 双轨 BDD 同函数族对撞：节点数 / 耗时读数 + 负结果 |
 | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
 | [WSP-INTERNAL-LOGIC.md](research/WSP-INTERNAL-LOGIC.md) | 从「读特征」升级到「读程序」：最小自动机提取、轨迹承重、Tracr 反向闭环的判据与 M0 |
 | [WSP-INTERNAL-LOGIC-RESULTS.md](research/WSP-INTERNAL-LOGIC-RESULTS.md) | M0 读数：三值网络 → 最小 DFA 的提取与参考对拍（DIFF=0，7/7 状态） |
 | [WSP-LIMITS.md](research/WSP-LIMITS.md) | `trit-wspace` 未证栏汇总（每条给来源与补证所需） |
+| [WSP-BRANCH-MAP.md](research/WSP-BRANCH-MAP.md) | WSP 分支盘点、归档 refs 与恢复方式 |
+| [WSP-FORMALIZATION-GUARDRAILS.md](research/WSP-FORMALIZATION-GUARDRAILS.md) | WSP 形式化问题登记、已知坑与绕过模式 |
+| [WSP-SESSION-INDEX.md](research/WSP-SESSION-INDEX.md) | WSP 相关豆包会话索引与不要重复踩的结论 |
+| [MCP-HARDENING.md](research/MCP-HARDENING.md) | MCP 工具面硬化：验证分层、结构化错误、引用缓存、指标、并发与边界 |
+| [MCP-PERF.md](research/MCP-PERF.md) | MCP 性能读数：单次评估、引用复用、顺序 vs 并发 stdio |
+| [MCP-CLIENT.md](research/MCP-CLIENT.md) | MCP 接入：客户端配置、`--print-config`、真实进程 stdio 冒烟十项 |
 | [WSP-E2E-REAL-ACT.md](research/WSP-E2E-REAL-ACT.md) | 真实激活校准：MiniLM 第 0 层三段的随机 vs 真实输入对照 |
 | [WSP-BERT6-RESULTS.md](research/WSP-BERT6-RESULTS.md) | MiniLM 完整 6 层：f32 对照与三值线性权重（随机输入方向翻转） |
 | [WSP-ALT.md](research/WSP-ALT.md) | MXQ 之外的替代路线：BIAS/SCALE 负结果、BUDGET 同字节结果、ROTATE 与排序 |
@@ -117,6 +126,7 @@
 | [DEEP-RISK-MAP.md](research/DEEP-RISK-MAP.md) | 深层风险地图：更新 / 认领 / 牵连 |
 | [DEVICE-ADAPT.md](DEVICE-ADAPT.md) | 行为级设备仿真 × 设备适配策略：CPU / GPU / NPU 计划选择与实测校准 |
 | [DEVICE-ENV-MATRIX.md](DEVICE-ENV-MATRIX.md) | 多环境 / 多容器验证矩阵：同一份代码在原生宿主、WSL 与两个容器的读数对照 |
+| [GRADED-NEURON-M1.md](research/GRADED-NEURON-M1.md) | 分级神经元 M1：单神经元证据、符号关系与多层散射的现状、边界和验收设计（#166） |
 
 ## security/ — 威胁模型、红队与防御
 
@@ -130,20 +140,29 @@
 | [WSP-SEC-LOOP.md](security/WSP-SEC-LOOP.md) | 语义红队 + 完整性审计模型（负结果与方向修正） |
 | [WSP-SHIELD.md](security/WSP-SHIELD.md) | 防御沙盘三件套：预测 / DDoS 盾 / 身份锁定（流量全合成） |
 | [WSP-SPAM-QAT.md](security/WSP-SPAM-QAT.md) | 三值 QAT + 工件红队：SMS Spam 全链闭环 |
+| [SYNC-OPS.md](security/SYNC-OPS.md) | 同步运维手册：`serve`/`pull`/`delta` 三种角色、密钥环三段轮换、`HAVE` 水位与排障表 |
 | [GUARD.md](security/GUARD.md) | 训练看门狗（parts-guard）：跑完知道、卡死不漏 GPU、崩了能续 |
 | [HAZARD-POLICY.md](security/HAZARD-POLICY.md) | 并发 / 内存高危用法的放行判据（`scripts/hazard_gate.py` 依据） |
 | [SECURITY-SCAN.md](security/SECURITY-SCAN.md) | 静态 / 动态 / 运行时统一安全门：adapter 矩阵、fail-closed gap、一次性审计与 MCP/插件审核边界 |
+| [PWAUDIT.md](security/PWAUDIT.md) | 离线口令审计 M0：三值判定、可复算台账、J1–J7 判据与 `crates/pwaudit/` 边界 |
+| [PWAUDIT-READINGS.md](security/PWAUDIT-READINGS.md) | 口令审计读数：吞吐、J1–J7 逐条证据、class/rank/score 多 seed 对照 |
 
 ## engineering/ — 构建与运维
 
 | 文档 | 一句话 |
 |---|---|
 | [BUILD-PERF.md](engineering/BUILD-PERF.md) | 构建性能：本机 / CI 实测、缓存边界、采纳与未采纳项 |
-| [DOCTOR-V2.md](engineering/DOCTOR-V2.md) | doctor 开销治理：门缓存 1.26 s → 0.54 s（2.3×）、simchain 第七面接入（AI30–AI35）、ledger/registry 成本实测与不扩缓存的理由、Rust / 三进制 / 四进制评估与剩余待办 |
+| [RUST-UPDATES.md](engineering/RUST-UPDATES.md) | Rust stable 更新策略：安全优先、全量重编是预期成本、CI 版本记录与 1.100 首轮读数 |
+| [GPU-TEST-VECTORS.md](engineering/GPU-TEST-VECTORS.md) | GPU 精确穷举门：可选后端、Windows 自托管 runner、读数与边界 |
+| [HARDWARE-H1.md](engineering/HARDWARE-H1.md) | H1 嵌入式底座：no_std tryte GEMV、Cortex-M4 QEMU 读数与板级边界 |
+| [HARDWARE-H2.md](engineering/HARDWARE-H2.md) | H2 RTL 原型：串行 tryte GEMV、ECP5 综合 / PnR、fmax 18.36 MHz 与未上板边界 |
+| [GIT-LOW-CONFLICT.md](engineering/GIT-LOW-CONFLICT.md) | Git 低冲突方案（未落地）：worktree 隔离、写入认领、串行合并队列与格式可合并边界 |
+| [DOCTOR-V2.md](engineering/DOCTOR-V2.md) | doctor 开销治理：门缓存 1.26 s → 0.54 s（2.3×）、simchain 第七面接入（AI30–AI35）、ledger/registry 成本实测与不扩缓存的理由、Rust `trit-doctor` 主入口（七面 + Belnap 四值，暖态 0.110 s / 6.1×，Python 留作 reference oracle）与剩余待办 |
 | [AGENT-COORDINATION.md](engineering/AGENT-COORDINATION.md) | 多智能体认领门与交接门：`--claim-gate` / `--handoff` 的三态语义、state_hash 口径、开销实测（53 / 271 ms）与未落地项 |
 | [AGENT-DELIVERY.md](engineering/AGENT-DELIVERY.md) | 交接包的 DeliveryReceipt 四态账本（Rust）：sent/delivered/read/acted 顺序、actor、acted 证据、包哈希绑定、`.agent/delivery` 与 state_hash 跳过；`check` 只读预检一次给出交接门 + 账本状态；`cargo test -p trit-orch --test delivery --test delivery_cli --test delivery_check` 9/9 |
 | [AGENT-CAPACITY.md](engineering/AGENT-CAPACITY.md) | 本机容量租约与跨项目协调：CPU/load/内存/GPU/磁盘/IO 探针、共享租约目录 + 跨进程锁 + TTL + 硬 deadline + heartbeat、`subagent_dispatch --capacity auto / enforce` 的 provider 前准入与 CAPACITY CONTRACT、`sandbox_run`/`run_caps` 共用租约；21/21 自测与诚实边界 |
 | [AGENT-CONTEXT-SEARCH.md](engineering/AGENT-CONTEXT-SEARCH.md) | 1M 窗口 / 850K 触发 / 700K 目标：锚点保留 + 抽取式摘要 + fail-closed；搜索结果相关性/安全/权威/新鲜度/去重/token 预算评分与自动推理强度；23/23 + 22/22 自测、100/100 随机不变量、14/14 交叉接缝 |
+    | [tech-stack-policy.md](tech-stack-policy.md) | 新增 Python 只准测试代码：规则、执行方式（write_file / MCP）与边界 |
 | [AGENT-ALIGNMENT.md](engineering/AGENT-ALIGNMENT.md) | 目标→需求→产物/证据/变更的显式对齐门：v1 单目标、v2 单根目标树、v3 证据绑定实际成功 run 命令、每个 goal 必须被需求父链覆盖、non-goal 路径/对象级排除/声明范围、声明变更必须实际发生（空变更集不再免检）、父链、悬空引用、sha256/locator、未挂变更、需求矛盾、scaffold 空骨架、journal-end 后 run 后漂移复核；101/101 自测、100/100 随机不变量、AL27–AL40 链集成、全仓 710 通过 |
 | [AGENT-STABILITY.md](engineering/AGENT-STABILITY.md) | 稳定性/抖动探针：重复执行项目命令，按退出码混判、输出指纹和耗时比分出 stable-pass / stable-fail / flaky / nondeterministic / jittery / unknown；接进 `agent_verify` 默认链（有清单才启用），清单命令先过 policy；unknown 不放行、超时杀进程树、报告保留每次 exit/output SHA/耗时；38/38 自测、ST1-ST6 链集成、全仓 716 通过 |
 | [AGENT-MODELS.md](engineering/AGENT-MODELS.md) | 子智能体按角色选模型：`route/probe/call`、配置 schema、密钥只走环境变量、16 条路由自测、25 条派发与输出隔离自测、未落地项 |
@@ -158,6 +177,8 @@
 | [CMD-DRIVER.md](engineering/CMD-DRIVER.md) | PTC 命令行降错：plan 预检、argv 无 shell、逐步 verify、无盲重试、错误分类与摘要/本地回执分离；34/34 自测，work-bench 4 步 13/13、81/81 质量不变 |
 | [CI-CD.md](engineering/CI-CD.md) | CI/CD 与发布：开发侧 work-bench/PTC 质量门、agent-quality workflow、Release 质量前置与用户侧资产过滤、CI 预算规则 |
 | [VERIFICATION.md](engineering/VERIFICATION.md) | 主库三值语义的 Verus 验证锚点：K3 规格与代数律证明、3×3 完备对拍 `trit-core`、`scripts/verify.py` 统一入口（固定版本 + SHA-256）与 CI；覆盖范围与路线图 |
+| [CREUSOT.md](engineering/CREUSOT.md) | Creusot 评估（M4.4）：结论不接必跑；上游只覆盖 Linux/macOS、opam + Why3 安装实测停在 35 分钟、与 Verus/Kani/proptest 覆盖重叠，附复评条件与最小接入形态 |
+| [LEAN.md](engineering/LEAN.md) | Lean 4 证明锚点（模型层）：零 Mathlib 小仓库直证 TriVec 单点与位平面公式，与 Verus 代码层分工同一批命题 |
 | [LOGGING.md](engineering/LOGGING.md) | 统一运行时日志：`TRIT_LOG` 级别/前缀过滤、文本与 JSONL、文件输出；诊断走 `trit_log`、结果留 stdout 的口径与迁移现状 |
 | [WORKTREES.md](engineering/WORKTREES.md) | worktree 负责人表（`git worktree list` 实时生成） |
 | [AUTO-UPDATE.md](engineering/AUTO-UPDATE.md) | 自动更新与一键更新（`--check` / `--apply`） |
@@ -182,7 +203,14 @@
 | [TERMINOLOGY.md](specs/TERMINOLOGY.md) | 「三进制」的三层含义与唯一用词表 |
 | [README-SPEC.md](specs/README-SPEC.md) | README 规范：首屏只放什么、性能数字怎么给 |
 | [DOC-INDEX.md](specs/DOC-INDEX.md) | 新增 / 搬迁 / 改名文档的流程与判红条件 |
-| [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 高智商智能体任务标准：自包含起点、机器可判验收、显式禁区、失败回退、S/A/B/C 分级 |
+| [AGENT-TASK-STANDARD.md](AGENT-TASK-STANDARD.md) | 最强模型任务传输标准：S+/S 起评、自包含起点、机器可判验收、形式化/独立 oracle、显式禁区、失败回退、标准棘轮 |
+| [AGENT-TASK-GATE.md](AGENT-TASK-GATE.md) | S/S+ 任务门禁：任务卡 lint、证据包校验、agent_verify 链内挂钩的跑法与边界 |
+| [S-PLUS-TASK-TEMPLATE.md](specs/S-PLUS-TASK-TEMPLATE.md) | S+ 任务卡模板：元数据、形式化 / 独立 oracle、复现缺口、可复算验收 |
+| [S-PLUS-TRIVEC-BRIDGE.md](specs/S-PLUS-TRIVEC-BRIDGE.md) | 真实 S+ 任务：TriVec bulk 语义桥（Lean ↔ Rust/Verus，含细化缺口） |
+| [TRIVEC-REFINEMENT.md](specs/TRIVEC-REFINEMENT.md) | TriVec bulk 细化边界：Lean 模型已证、Verus 锚点覆盖、仍 assumed 与反例搜索 |
+| [FRONTIER.md](specs/FRONTIER.md) | 前沿设计宪章：默认 MCP/默认工具、反老旧设计三问、上帝对象上下游全禁、质量不变的超越（基线/读数/负结果） |
+| [FRONTIER-FORMATTER-TASK.md](specs/FRONTIER-FORMATTER-TASK.md) | S 级任务卡：prettier 类格式化器的 Rust 重写（oracle DIFF 0 + 幂等 + 吞吐/内存超越 + 负结果入册） |
+| [SEARCH-EVIDENCE-TASK.md](specs/SEARCH-EVIDENCE-TASK.md) | 任务卡（S 级）：搜索证据聚合底座 trit-evidence M0——四值立场、独立组去重、来路权重、PIC 裁决与覆盖账本 |
 
 ## AGENT-TASKS/ — 可派发的任务包
 
@@ -227,3 +255,4 @@
   （它同时核对「行号指针」与「markdown 链接目标存在」）。
 - **`CHANGELOG.md` 里的旧路径**：历史记录按当时路径叙述，不随搬迁改写；查当前路径以本索引为准。
 - **`review/`**：评审记录按日期沉淀，允许引用已过期路径，不参与活跃索引的维护要求。
+

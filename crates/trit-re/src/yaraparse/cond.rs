@@ -5,12 +5,15 @@
 use super::Tok;
 use crate::sigscan::{Condition, ForBound, Operand, Pattern};
 
+mod depth;
+
 pub(super) struct CondParser<'a> {
     pub(super) toks: &'a [Tok],
     pub(super) pos: usize,
     pub(super) strings: &'a [(String, Pattern)],
     /// for-of 嵌套深度：`$`/`#$`/`@$` 只在体内合法（>0），体外如实报错。
     pub(super) for_depth: usize,
+    depth: usize,
 }
 
 impl<'a> CondParser<'a> {
@@ -20,6 +23,7 @@ impl<'a> CondParser<'a> {
             pos: 0,
             strings,
             for_depth: 0,
+            depth: 0,
         }
     }
 
@@ -34,11 +38,9 @@ impl<'a> CondParser<'a> {
         }
         Ok(cond)
     }
-
     pub(super) fn peek(&self) -> Option<&Tok> {
         self.toks.get(self.pos)
     }
-
     pub(super) fn next(&mut self) -> Option<Tok> {
         let t = self.toks.get(self.pos).cloned();
         if t.is_some() {
@@ -46,7 +48,6 @@ impl<'a> CondParser<'a> {
         }
         t
     }
-
     pub(super) fn eat_sym(&mut self, c: char) -> bool {
         if self.peek() == Some(&Tok::Sym(c)) {
             self.pos += 1;
@@ -55,7 +56,6 @@ impl<'a> CondParser<'a> {
             false
         }
     }
-
     fn eat_word(&mut self, w: &str) -> bool {
         if self.word_is(w) {
             self.pos += 1;
@@ -64,15 +64,12 @@ impl<'a> CondParser<'a> {
             false
         }
     }
-
     fn word_is(&self, w: &str) -> bool {
         self.peek() == Some(&Tok::Word(w.to_string()))
     }
-
     pub(super) fn bail<T>(&self, why: &str) -> Result<T, String> {
         Err(format!("条件不支持：{why}（token {:?}）", self.peek()))
     }
-
     /// `or` 优先级最低。
     fn parse_expr(&mut self) -> Result<Condition, String> {
         let mut left = self.parse_and()?;
@@ -89,7 +86,6 @@ impl<'a> CondParser<'a> {
         }
         Ok(left)
     }
-
     fn parse_and(&mut self) -> Result<Condition, String> {
         let mut left = self.parse_unit()?;
         while self.word_is("and") {
@@ -105,12 +101,13 @@ impl<'a> CondParser<'a> {
         }
         Ok(left)
     }
-
-    // 数值叶子（parse_num_leaf / skip_balanced）在 cond_leaf.rs。
+    /// 数值叶子（parse_num_leaf / skip_balanced）在 cond_leaf.rs。
     fn parse_unit(&mut self) -> Result<Condition, String> {
         if self.word_is("not") {
             self.pos += 1;
+            depth::enter(&mut self.depth)?;
             let inner = self.parse_unit()?;
+            self.depth -= 1;
             return Ok(Condition::Not(Box::new(inner)));
         }
         if self.eat_word("any") {
@@ -135,7 +132,9 @@ impl<'a> CondParser<'a> {
             return Ok(Condition::Const(false));
         }
         if self.eat_sym('(') {
+            depth::enter(&mut self.depth)?;
             let inner = self.parse_expr()?;
+            self.depth -= 1;
             if !self.eat_sym(')') {
                 return self.bail("括号未闭合");
             }
@@ -181,7 +180,6 @@ impl<'a> CondParser<'a> {
         }
         self.bail("无法识别的条件起点")
     }
-
     /// `for <N|any|all> of <them|($x*)> : ( 体 )`——体内 `$`/`#$`/`@$`
     /// 绑定当前迭代串。
     fn parse_for(&mut self) -> Result<Condition, String> {
@@ -203,7 +201,9 @@ impl<'a> CondParser<'a> {
             return self.bail("for-of 体缺 '('");
         }
         self.for_depth += 1;
+        depth::enter(&mut self.depth)?;
         let body = self.parse_expr();
+        self.depth -= 1;
         self.for_depth -= 1;
         let body = body?;
         if !self.eat_sym(')') {

@@ -377,7 +377,7 @@ fn tcp_roundtrip_converges() {
 
 #[test]
 fn tcp_authenticated_roundtrip_converges() {
-    const PSK: &[u8] = b"psk-2026-trit-immune";
+    const PSK: &[u8] = b"psk-2026-trit-immune-0123456789abc";
     let pa = temp("sync-tcpauth-a");
     let pb = temp("sync-tcpauth-b");
     let _ = std::fs::remove_file(&pa);
@@ -417,8 +417,8 @@ fn tcp_authenticated_roundtrip_converges() {
 
 #[test]
 fn tcp_with_wrong_psk_is_rejected_both_ways() {
-    const K1: &[u8] = b"key-one";
-    const K2: &[u8] = b"key-two";
+    const K1: &[u8] = b"key-one-0123456789abcdefghijklmn";
+    const K2: &[u8] = b"key-two-0123456789abcdefghijklmn";
     let pa = temp("sync-tcpbad-a");
     let pb = temp("sync-tcpbad-b");
     let _ = std::fs::remove_file(&pa);

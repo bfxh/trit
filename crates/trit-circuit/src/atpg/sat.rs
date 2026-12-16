@@ -1,6 +1,6 @@
 //! SAT-based stuck-at ATPG（二进制域，最多 64 个主输入）。
 //!
-//! 对每个门引脚故障构造 good / faulty 两份 CNF（见 [`crate::sat_cnf`]），共享主输入，
+//! 对每个门引脚故障构造 good / faulty 两份 CNF（见 [`crate::sat::sat_cnf`]），共享主输入，
 //! 要求至少一个主输出不同：SAT 给出测试向量，UNSAT 证明不可测。`Fault.witness`
 //! 仍是 `u64` 位掩码（bit i = 第 i 个主输入），因此上限 64。
 
@@ -12,7 +12,7 @@ use trit_core::value::Ternary;
 use crate::circuit::{
     Circuit, CircuitError, Fault, GateKind, UntestableReason, topological_order, validate,
 };
-use crate::sat_cnf::{Cnf, FaultSpec, SatDefect, SharedCnf};
+use crate::sat::sat_cnf::{Cnf, FaultSpec, SatDefect, SharedCnf};
 
 use super::{AtpgReport, CoverageStat, TestPattern};
 

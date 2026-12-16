@@ -11,7 +11,6 @@ mod npy;
 pub use npy::{read_npy_i32, write_npy_i32};
 
 use std::path::{Path, PathBuf};
-
 /// 一帧的输入与标签。
 pub struct Sample {
     /// RGB，NHWC，`h*w*3`，值域 `[0,1]`。
@@ -175,6 +174,7 @@ pub fn write_rgb(path: &Path, w: usize, h: usize, pix: &[f32]) -> Result<(), Str
             h
         ));
     }
+    trit_fsguard::reject_output(path, "PNG")?;
     let file = File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut enc = png::Encoder::new(BufWriter::new(file), w as u32, h as u32);
     enc.set_color(png::ColorType::Rgb);

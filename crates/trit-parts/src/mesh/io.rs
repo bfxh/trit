@@ -167,7 +167,6 @@ pub fn clean(m: &Mesh) -> (Mesh, CleanStats) {
     let _ = split;
     (out, st)
 }
-
 /// 写带顶点颜色的 ASCII PLY（`None` = 未观测，写成灰色 128）。
 pub fn write_ply_rgb(path: &Path, m: &Mesh, colors: &[Option<[u8; 3]>]) -> Result<(), String> {
     use std::fmt::Write as _;
@@ -204,9 +203,9 @@ end_header",
     for t in &m.tris {
         writeln!(s, "3 {} {} {}", t[0], t[1], t[2]).map_err(|e| e.to_string())?;
     }
+    trit_fsguard::reject_output(path, "PLY")?;
     std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
 }
-
 /// 写 ASCII PLY。
 pub fn write_ply(path: &Path, m: &Mesh) -> Result<(), String> {
     use std::fmt::Write as _;
@@ -218,5 +217,6 @@ pub fn write_ply(path: &Path, m: &Mesh) -> Result<(), String> {
     for t in &m.tris {
         writeln!(s, "3 {} {} {}", t[0], t[1], t[2]).map_err(|e| e.to_string())?;
     }
+    trit_fsguard::reject_output(path, "PLY")?;
     std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
 }

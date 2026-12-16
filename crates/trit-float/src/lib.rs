@@ -91,7 +91,7 @@ impl TritFloat {
         // 直接 `round(x·3^p)` 会越界（5.0/p=1 得 2），再交给 normalize 二次舍入会系统性偏大。
         // 这里在 e−p..=e+2 上枚举候选指数，clamp 到 limit 后取误差最小者，只做一次舍入。
         let limit = mantissa_limit(precision);
-        let mut best: Option<(f64, i128, i32)> = None; // (误差, 尾数, 指数)
+        let mut best: Option<(f64, f64, i128, i32)> = None; // (误差, 缩放绝对值, 尾数, 指数)
         for delta in -(precision as i32)..=2 {
             let cand_e = exponent + delta;
             let scaled = x * 3f64.powi(-delta);
@@ -106,25 +106,21 @@ impl TritFloat {
             if m == 0 {
                 continue;
             }
-            let err = (x - m as f64 * 3f64.powi(delta)).abs();
+            let val = m as f64 * 3f64.powi(delta);
+            let err = (x - val).abs();
             let better = match best {
                 None => true,
-                // 误差相同时：HalfAway 取更大指数（远离零）；HalfEven 先取偶尾数。
-                Some((best_err, best_m, best_e)) => {
+                // 误差相同时：HalfAway 取更大绝对值（远离零）；HalfEven 先取偶尾数。
+                Some((best_err, best_val, best_m, _)) => {
                     let tol = best_err * 1e-12 + 1e-300;
                     if err < best_err - tol {
                         true
                     } else if err <= best_err + tol {
                         match mode {
-                            RoundMode::HalfAway => cand_e > best_e,
+                            RoundMode::HalfAway => val > best_val,
                             RoundMode::HalfEven => {
-                                let new_even = m % 2 == 0;
-                                let old_even = best_m % 2 == 0;
-                                if new_even != old_even {
-                                    new_even
-                                } else {
-                                    cand_e > best_e
-                                }
+                                let (ne, oe) = (m % 2 == 0, best_m % 2 == 0);
+                                if ne != oe { ne } else { val > best_val }
                             }
                         }
                     } else {
@@ -133,11 +129,10 @@ impl TritFloat {
                 }
             };
             if better {
-                best = Some((err, m * sign, cand_e));
+                best = Some((err, val, m * sign, cand_e));
             }
         }
-        let (_, mantissa, cand_e) = best?;
-        Some(Self::new(mantissa, cand_e, precision))
+        best.map(|(_, _, m, e)| Self::new(m, e, precision))
     }
 
     /// 转回 `f64`（可能溢出为 `±Inf` 或下溢为 `0`）。
@@ -148,7 +143,12 @@ impl TritFloat {
     /// 加法实现见 [`std::ops::Add`]。
     fn plus(self, other: Self) -> Self {
         let precision = self.precision.max(other.precision);
-        // 对齐到**较小**指数：把大指数那项的尾数乘 3^shift（精确），避免除法的精度损失。
+        if self.is_zero() {
+            return Self::new(other.mantissa, other.exponent, precision);
+        }
+        if other.is_zero() {
+            return Self::new(self.mantissa, self.exponent, precision);
+        }
         let (high, low, high_exp, low_exp) = if self.exponent >= other.exponent {
             (self.mantissa, other.mantissa, self.exponent, other.exponent)
         } else {

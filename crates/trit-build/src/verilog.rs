@@ -3,15 +3,13 @@
 //! 解析交给 `trit-circuit::parse_verilog`（与 BLIF/AIGER 共用门模型）；
 //! 本模块只负责：选主输出、跑 `propagate`（K3/Ł3/B3）、与 `.tri` 链路逐行对拍。
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use trit_circuit::{Circuit, parse_verilog, propagate};
+use trit_circuit::{Circuit, parse_verilog};
 use trit_core::Algebra;
 use trit_core::value::Ternary;
-use trit_eval::eval::{Assignment, eval};
 
 /// 一个 Verilog 设计在 3^n 组输入下的输出序列，外加原网表（`direct` 后端用）。
 pub struct Design {
@@ -21,16 +19,6 @@ pub struct Design {
     pub table: Vec<Ternary>,
     /// 原样保留的组合网表；`--backend direct|both` 从这里降 `direct.c`。
     pub circuit: Circuit,
-}
-
-fn digit_value(code: &mut u64) -> Ternary {
-    let digit = *code % 3;
-    *code /= 3;
-    match digit {
-        0 => Ternary::False,
-        1 => Ternary::Unknown,
-        _ => Ternary::True,
-    }
 }
 
 /// 解析 + 穷举仿真。
@@ -74,21 +62,13 @@ pub fn load(path: &Path, output: Option<&str>, alg: Algebra, max_vars: u32) -> R
     let count = 3u64
         .checked_pow(inputs.len() as u32)
         .context("输入太多，3^n 溢出")?;
-    let mut table = Vec::with_capacity(count as usize);
-    for code in 0..count {
-        let mut rest = code;
-        let mut assignment = BTreeMap::new();
-        for name in &inputs {
-            assignment.insert(name.clone(), digit_value(&mut rest));
-        }
-        let propagation = propagate(&circuit, &assignment, alg)
-            .map_err(|error| anyhow::anyhow!("仿真 {output} 失败：{error}"))?;
-        let value = propagation
-            .outputs
-            .get(&output)
-            .copied()
-            .with_context(|| format!("输出 {output} 在仿真结果里缺失"))?;
-        table.push(value);
+    // 位并行真值表：一次编译网表，64 行一块；不再对每一行重跑
+    // `validate + 拓扑排序 + 字符串 BTreeMap`。行序与 `bitplan::table` 相同。
+    let table: Vec<Ternary> = trit_circuit::simulate_output(&circuit, &output, alg)
+        .map_err(|error| anyhow::anyhow!("仿真 {output} 失败：{error}"))?
+        .with_context(|| format!("输出 {output} 不是网表的主输出"))?;
+    if table.len() as u64 != count {
+        bail!("仿真行数 {} 与 3^{} 不一致", table.len(), inputs.len());
     }
     Ok(Design {
         name: circuit.name.clone(),
@@ -119,16 +99,19 @@ pub fn cross_check(design: &Design, expression: &trit_core::Expr, alg: Algebra) 
             );
         }
     }
-    for (code, expected) in design.table.iter().enumerate() {
-        let mut rest = code as u64;
-        let mut assignment = Assignment::new();
-        for name in &design.inputs {
-            assignment.set(name.clone(), digit_value(&mut rest));
-        }
-        let actual = eval(expression, &assignment, alg);
-        if actual != *expected {
+    // 表达式侧也走位并行真值表，不再逐行建 Assignment 再标量求值。
+    let expected = crate::bitplan::table(expression, &design.inputs, alg, 1)?;
+    if expected.len() != design.table.len() {
+        bail!(
+            "两条链路的行数不一致：设计 {} 行，表达式 {} 行",
+            design.table.len(),
+            expected.len()
+        );
+    }
+    for (code, (actual, wanted)) in design.table.iter().zip(&expected).enumerate() {
+        if actual != wanted {
             bail!(
-                "两条链路不一致：code={code} 设计({})={expected:?} 表达式={actual:?}",
+                "两条链路不一致：code={code} 设计({})={actual:?} 表达式={wanted:?}",
                 design.output
             );
         }

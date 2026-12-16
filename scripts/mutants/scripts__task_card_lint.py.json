@@ -1,0 +1,20 @@
+[
+ {
+  "name": "task_card_lint: 不查 role 形状",
+  "file": "scripts/task_card_lint.py",
+  "old": "    if meta.get(\"role\") and not ROLE_RX.match(meta[\"role\"]):",
+  "new": "    if False:",
+  "pkg": "scripts/task_card_lint.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "task_card_lint: 形式化段占位符（主定理 TODO）不查",
+  "file": "scripts/task_card_lint.py",
+  "old": "        elif PLACEHOLDER_RX.search(value):",
+  "new": "        elif False:",
+  "pkg": "scripts/task_card_lint.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

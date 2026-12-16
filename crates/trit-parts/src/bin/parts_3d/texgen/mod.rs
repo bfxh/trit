@@ -39,7 +39,7 @@ pub(crate) fn tex_cmd(argv: &[String]) {
     for p in &px {
         bytes.extend_from_slice(p);
     }
-    std::fs::write(&out, bytes).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    super::output_guard::write_bytes(&out, bytes).unwrap_or_else(|e| fail(&e));
     println!(
         "{kind}: {n}×{n} 接缝比 {r:.2}（≈1 无缝）→ {}",
         out.display()

@@ -9,6 +9,8 @@
 
 use std::path::Path;
 
+mod digits;
+
 /// 部件清单（只取解码要用的部分：k、id、digits）。
 pub struct PartList {
     pub k: usize,
@@ -35,12 +37,7 @@ impl PartList {
                 last_id = field_num(after, "").map(|v| v as u32);
                 cursor = at + 5;
             } else if let Some(after) = rest.strip_prefix("\"digits\":") {
-                let open = after.find('[').ok_or("digits 缺 [")?;
-                let close = after.find(']').ok_or("digits 缺 ]")?;
-                let digits: Vec<u8> = after[open + 1..close]
-                    .split(',')
-                    .filter_map(|s| s.trim().parse().ok())
-                    .collect();
+                let digits = digits::parse(after)?;
                 let id = last_id.ok_or("digits 前没有 id")?;
                 if digits.len() != k {
                     return Err(format!("id {id}: digits 长度 {} != k {k}", digits.len()));

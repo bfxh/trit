@@ -84,6 +84,6 @@ impl Net {
                 }
             }
         }
-        std::fs::write(path, out).map_err(|e| format!("{}: {e}", path.display()))
+        trit_fsguard::save::write(path, &out, "纹理权重")
     }
 }

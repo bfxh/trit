@@ -1,12 +1,9 @@
 //! `trit-net`：三值权重网络的最小 CLI（实验层）。
-
 mod cli;
 mod netsec_cli;
 use cli::calibrate_cmd;
-
 use std::path::PathBuf;
 use std::process::ExitCode;
-
 use trit_core::value::Ternary;
 use trit_net::{
     Analysis, DEFAULT_BUDGET, Layer, Model, Outcome, TrainOptions, analyze, format,
@@ -51,6 +48,7 @@ fn format_cmd(args: &[String]) -> Result<(), String> {
             match args.iter().position(|arg| arg == "--out") {
                 Some(index) => {
                     let out = args.get(index + 1).ok_or("--out 缺少路径")?;
+                    trit_fsguard::reject_output(std::path::Path::new(out), "输出")?;
                     std::fs::write(out, &bytes)
                         .map_err(|error| format!("写入 {out} 失败：{error}"))?;
                     obj["out"] = serde_json::Value::String(out.clone());
@@ -249,16 +247,14 @@ fn flow_cmd(args: &[String]) -> Result<(), String> {
                     .iter()
                     .find(|entry| (entry.band - band).abs() < 1e-9)
                     .ok_or_else(|| {
-                        format!(
-                            "规则文件里没有 band={band}（有：{:?}）",
-                            band_rules
-                                .iter()
-                                .map(|entry| entry.band)
-                                .collect::<Vec<_>>()
-                        )
+                        let avail: Vec<_> = band_rules.iter().map(|e| e.band).collect();
+                        format!("规则文件里没有 band={band}（有：{avail:?}）")
                     })?,
                 None => band_rules.first().ok_or("规则文件为空")?,
             };
+            if let Some(bad) = picked.rules.iter().find(|r| r.feature >= netsec::flow::N) {
+                return Err(format!("规则特征下标越界：{}", bad.feature));
+            }
             Some((picked.band, picked.rules.clone()))
         }
         None => None,

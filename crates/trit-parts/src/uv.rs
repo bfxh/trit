@@ -7,7 +7,7 @@
 //! 对重建出来的稠密表面（体素/表面网）够用，对需要精确 UV 的美术资产不够。
 
 use crate::mesh::Mesh;
-use std::path::Path;
+use std::{fmt::Write as _, path::Path};
 
 /// 每个三角形三个角的 `(u, v)`；`uv.len() == 3 · tris.len()` 顺序为 `(三角, 角)`。
 pub fn box_uvs(m: &Mesh, tex_world: f32) -> Vec<[[f32; 2]; 3]> {
@@ -62,7 +62,6 @@ pub fn write_obj(
     uv: &[[[f32; 2]; 3]],
     tex_name: &str,
 ) -> Result<(), String> {
-    use std::fmt::Write as _;
     if uv.len() != m.tris.len() {
         return Err(format!("UV 数 {} != 三角形数 {}", uv.len(), m.tris.len()));
     }
@@ -80,24 +79,18 @@ pub fn write_obj(
     writeln!(s, "usemtl tex").map_err(|e| e.to_string())?;
     for (i, t) in m.tris.iter().enumerate() {
         let b = 3 * i + 1;
-        writeln!(
-            s,
-            "f {}/{} {}/{} {}/{}",
-            t[0] as usize + 1,
-            b,
-            t[1] as usize + 1,
-            b + 1,
-            t[2] as usize + 1,
-            b + 2
-        )
-        .map_err(|e| e.to_string())?;
+        let (a, b2, c) = (t[0] as usize + 1, t[1] as usize + 1, t[2] as usize + 1);
+        writeln!(s, "f {a}/{b} {b2}/{} {c}/{}", b + 1, b + 2).map_err(|e| e.to_string())?;
     }
+    let mp = path.with_file_name(format!("{stem}.mtl"));
+    [path, mp.as_path()]
+        .iter()
+        .try_for_each(|p| trit_fsguard::reject_output(p, "OBJ/MTL"))?;
     std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))?;
     let mtl = format!(
         "newmtl tex\nKa 1.000 1.000 1.000\nKd 1.000 1.000 1.000\nKs 0.000 0.000 0.000\n\
          illum 1\nmap_Kd {tex_name}\n"
     );
-    let mp = path.with_file_name(format!("{stem}.mtl"));
     std::fs::write(&mp, mtl).map_err(|e| format!("{}: {e}", mp.display()))
 }
 

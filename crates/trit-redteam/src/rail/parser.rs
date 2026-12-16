@@ -1,28 +1,24 @@
-use std::collections::BTreeMap;
-
 use anyhow::{Result, bail};
-
+use std::collections::BTreeMap;
+mod depth;
 struct Parser<'a> {
     chars: Vec<char>,
     index: usize,
     env: &'a BTreeMap<String, u8>,
+    depth: usize,
 }
-
 impl Parser<'_> {
     fn peek(&self) -> Option<char> {
         self.chars.get(self.index).copied()
     }
-
     fn rest(&self) -> String {
         self.chars[self.index..].iter().collect()
     }
-
     fn skip_ws(&mut self) {
         while matches!(self.peek(), Some(' ') | Some('\t')) {
             self.index += 1;
         }
     }
-
     fn parse_or(&mut self) -> Result<u8> {
         let mut value = self.parse_and()?;
         loop {
@@ -35,7 +31,6 @@ impl Parser<'_> {
             }
         }
     }
-
     fn parse_and(&mut self) -> Result<u8> {
         let mut value = self.parse_unary()?;
         loop {
@@ -48,18 +43,21 @@ impl Parser<'_> {
             }
         }
     }
-
     fn parse_unary(&mut self) -> Result<u8> {
         self.skip_ws();
         match self.peek() {
             Some('~') | Some('!') => {
                 self.index += 1;
+                depth::enter(&mut self.depth)?;
                 let value = self.parse_unary()?;
+                self.depth -= 1;
                 Ok(1 - value)
             }
             Some('(') => {
                 self.index += 1;
+                depth::enter(&mut self.depth)?;
                 let value = self.parse_or()?;
+                self.depth -= 1;
                 self.skip_ws();
                 if self.peek() != Some(')') {
                     bail!("位置 {}：缺少右括号", self.index);
@@ -110,6 +108,7 @@ pub fn eval_expr(text: &str, env: &BTreeMap<String, u8>) -> Result<u8> {
         chars: text.chars().collect(),
         index: 0,
         env,
+        depth: 0,
     };
     let value = parser.parse_or()?;
     // 尾部残留必须报错：`a b` 若静默只算 `a`，分析结论会指向一个不存在的表达式。

@@ -246,11 +246,22 @@ assert_eq!(m.deferred.len(), 0);
   安全边界：只接受字面 `IP:端口`（`SocketAddr`），**不做域名解析、不请求 URL**——
   把 SSRF / DNS 重绑定面从协议层排除；对端地址由运维显式配置；
 - **帧认证（可选 PSK）**：`sync::sign_frame / verify_frame` 用 HMAC-SHA256
-  （[`auth`](src/auth.rs) 模块，FIPS 180-4 / RFC 2104 标准算法 + 官方测试向量对拍，
-  常量时间比较）保证帧完整性与来源。威胁模型：无认证通道上最毒的攻击是注入伪造的
-  `+1` 裁决"洗白"漏洞节点；重放旧帧无害（stamp 去重 + 全序 LWW，旧 Delta 不可能
-  覆盖新裁决）。`*_with` 变体接受 PSK；合规部署建议将手写原语替换为经审计的
-  `sha2`/`hmac` crate（签名接口一致，替换不动调用方）。
+  （[`auth`](src/auth.rs) 模块，RustCrypto `sha2`/`hmac`/`subtle` 实现，FIPS 180-4 /
+  RFC 2104 官方测试向量逐一对拍，常量时间比较；`hmac` 开 `zeroize`，MAC 状态 drop 时清零）
+  保证帧完整性与来源。PSK 必须 **≥ 32 字节**（`auth::check_psk`：Grover 下 256 位密钥才
+  留 128 位余量），短钥在签名与验签两侧都直接 `Err`，不静默降级。威胁模型：无认证通道上
+  最毒的攻击是注入伪造的 `+1` 裁决"洗白"漏洞节点；重放旧帧无害（stamp 去重 + 全序 LWW，
+  旧 Delta 不可能覆盖新裁决）。
+- **传输加密（可选 `tls` feature）**：provider 走 `rustls-pq-rustcrypto`，TLS 1.3 首选
+  X25519MLKEM768（ML-KEM-768 与 X25519 的混合组，FIPS 203；IANA `0x11ec`），对端不支持
+  ML-KEM 时按 `kx_groups` 顺序回落到 X25519 / P-256 / P-384。用 `builder_with_provider`
+  而非 `install_default`：不改进程级默认 provider。诚实边界：证书签名仍是 ECDSA——
+  公共 CA 尚未签发 ML-DSA 证书，本模块只先把密钥交换面换掉；`tls::tests` 用真握手断言协商组。
+- **attestation 双签（PSK + ML-DSA-65）**：`attest::attest_pq` 在原有 HMAC statement 之上
+  再签一层 ML-DSA-65（FIPS 204，纯 Rust `ml-dsa`，确定性签名，不取系统熵），`verify_pq`
+  只凭公钥即可复核历史归档——PSK 泄漏不会让旧证词变成可伪造。`key_id` 带算法前缀
+  （`ml-dsa-65:<name>`），验签先核算法标识再选钥；`verify_all` 两层都验。诚实边界：只管
+  attestation 归档，不是证书链 PQC；签名 3309 字节，只在需要长期留证处开。
 
 ## 本地服务器（联网）
 

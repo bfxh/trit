@@ -11,6 +11,11 @@
 //!   parts-train --state out --steps 60000 ...
 //! ```
 //! 也可以 `--attach <pid> --log <path>` 托管一个已经在跑的进程。
+#[path = "parts_guard/free_space.rs"]
+mod free_space;
+#[path = "parts_guard/guard_io.rs"]
+mod guard_io;
+use free_space::free_gb;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -32,7 +37,14 @@ struct Args {
     disk_min_gb: f64,
     cmd: Vec<String>,
 }
-
+fn value(argv: &[String], i: &mut usize, what: &str) -> String {
+    let Some(v) = argv.get(*i + 1) else {
+        eprintln!("{what} 缺少取值");
+        std::process::exit(2);
+    };
+    *i += 2;
+    v.clone()
+}
 fn parse() -> Args {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut a = Args {
@@ -52,40 +64,32 @@ fn parse() -> Args {
         let key = argv[i].as_str();
         match key {
             "--stall-sec" => {
-                a.stall_sec = argv[i + 1].parse().unwrap_or(900);
-                i += 2;
+                a.stall_sec = value(&argv, &mut i, "--stall-sec").parse().unwrap_or(900);
             }
             "--poll-sec" => {
-                a.poll_sec = argv[i + 1].parse().unwrap_or(5);
-                i += 2;
+                a.poll_sec = value(&argv, &mut i, "--poll-sec").parse().unwrap_or(5);
             }
             "--retries" => {
-                a.retries = argv[i + 1].parse().unwrap_or(0);
-                i += 2;
+                a.retries = value(&argv, &mut i, "--retries").parse().unwrap_or(0);
             }
             "--status" => {
-                a.status = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                a.status = Some(PathBuf::from(value(&argv, &mut i, "--status")));
             }
             "--log" => {
-                a.log = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                a.log = Some(PathBuf::from(value(&argv, &mut i, "--log")));
             }
             "--attach" => {
-                a.attach = argv[i + 1].parse().ok();
-                i += 2;
+                a.attach = value(&argv, &mut i, "--attach").parse().ok();
             }
             "--notify" => {
                 a.notify_on = true;
                 i += 1;
             }
             "--registry" => {
-                a.registry = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                a.registry = Some(PathBuf::from(value(&argv, &mut i, "--registry")));
             }
             "--disk-min-gb" => {
-                a.disk_min_gb = argv[i + 1].parse().unwrap_or(5.0);
-                i += 2;
+                a.disk_min_gb = value(&argv, &mut i, "--disk-min-gb").parse().unwrap_or(5.0);
             }
             "--" => {
                 a.cmd = argv[i + 1..].to_vec();
@@ -99,7 +103,6 @@ fn parse() -> Args {
     }
     a
 }
-
 fn now_hms() -> String {
     let d = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
@@ -107,10 +110,12 @@ fn now_hms() -> String {
     let s = d.as_secs() % 86400;
     format!("{:02}:{:02}:{:02}", s / 3600, (s % 3600) / 60, s % 60)
 }
-
 fn write_status(path: &Option<PathBuf>, state: &str, detail: &str) {
     println!("[guard {}] {state} {detail}", now_hms());
     if let Some(p) = path {
+        if guard_io::reject_symlink(p).is_err() {
+            return;
+        }
         if let Some(dir) = p.parent() {
             std::fs::create_dir_all(dir).ok();
         }
@@ -119,10 +124,9 @@ fn write_status(path: &Option<PathBuf>, state: &str, detail: &str) {
             now_hms(),
             detail.replace('"', "'")
         );
-        std::fs::write(p, body).ok();
+        trit_fsguard::save::write(p, &body, "guard 状态").ok();
     }
 }
-
 /// 响铃 + 尽力弹一个系统提示（Windows：msg；失败则忽略）。
 fn notify(title: &str, body: &str, quiet: bool) {
     if quiet {
@@ -152,41 +156,11 @@ fn notify(title: &str, body: &str, quiet: bool) {
         let _ = Command::new("sh").args(["-c", "printf '\\a'"]).status();
     }
 }
-
-/// 目标盘剩余 GB（Windows 用 PowerShell 取；失败返回 None=不判）。
-fn free_gb(dir: &Path) -> Option<f64> {
-    #[cfg(windows)]
-    {
-        let drive = dir
-            .components()
-            .next()
-            .map(|c| {
-                c.as_os_str()
-                    .to_string_lossy()
-                    .trim_end_matches(':')
-                    .to_string()
-            })
-            .unwrap_or_default();
-        let out = Command::new("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                &format!("(Get-PSDrive -Name {drive} | Select-Object -ExpandProperty Free)/1GB"),
-            ])
-            .output()
-            .ok()?;
-        let s = String::from_utf8_lossy(&out.stdout);
-        s.trim().parse::<f64>().ok()
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = dir;
-        None
-    }
-}
-
 fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str) {
     let Some(p) = path else { return };
+    if guard_io::reject_symlink(p).is_err() {
+        return;
+    }
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).ok();
     }
@@ -207,11 +181,10 @@ fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str)
 ",
             ) + "
 ";
-            std::fs::write(p, keep).ok();
+            trit_fsguard::save::write(p, keep.as_bytes(), "guard 日志").ok();
         }
     }
 }
-
 /// 写状态文件 + 追加到登记表（`RUNS.md`），智能体下次开工就能看到。
 fn event(a: &Args, state: &str, detail: &str) {
     write_status(&a.status, state, detail);
@@ -254,6 +227,9 @@ fn spawn(cmd: &[String], log: Option<&Path>) -> std::io::Result<Child> {
 
 /// 把子进程输出原样追加进日志——日志 mtime 就是看门狗的心跳源。
 fn tee(r: impl Read + Send + 'static, log: PathBuf) {
+    if guard_io::reject_symlink(&log).is_err() {
+        return;
+    }
     std::thread::spawn(move || {
         let mut r = std::io::BufReader::new(r);
         let mut buf = [0u8; 4096];
@@ -310,12 +286,10 @@ fn wait_cmd(argv: &[String]) -> ! {
     while i < argv.len() {
         match argv[i].as_str() {
             "--status" => {
-                status = Some(PathBuf::from(&argv[i + 1]));
-                i += 2;
+                status = Some(PathBuf::from(value(argv, &mut i, "--status")));
             }
             "--timeout-sec" => {
-                timeout = argv[i + 1].parse().unwrap_or(0);
-                i += 2;
+                timeout = value(argv, &mut i, "--timeout-sec").parse().unwrap_or(0);
             }
             other => {
                 eprintln!("wait: 未知参数 {other}");

@@ -1,13 +1,9 @@
 //! 追加式日志：DeltaDB 的落盘形态——**日志即数据库**（v2：每条 Delta 带 HLC 时间戳）。
 //!
-//! - [`Journal::create`]：写头部 + 盖戳的 `ROOT`，之后每条变更追加一行
-//!   `<物理毫秒>:<计数>:<写者>\t<OP>\t...`；
-//! - [`Journal::open`]：优先用快照（`<journal>.snapshot`，只是重放缓存）恢复，
-//!   再只重放尾部 Delta；快照损坏/不匹配自动回退全量重放；
-//!   重放时**观察全部 HLC 戳**（非递增的日志直接拒绝），保证后续追加因果更晚；
+//! - [`Journal::create`]：写头部 + 盖戳的 `ROOT`，之后每条变更追加一行 `<物理毫秒>:<计数>:<写者>\t<OP>\t...`；
+//! - [`Journal::open`]：优先用快照（`<journal>.snapshot`，只是重放缓存）恢复，再只重放尾部 Delta；快照损坏/不匹配自动回退全量重放；
 //! - [`Journal::snapshot`]：把当前全量状态写成快照（临时文件 + 原子改名）；
 //! - 写盘失败进入 poison 状态，拒绝继续追加（内存/磁盘不静默分叉），重新 `open` 即恢复一致。
-
 use crate::dag::{ImmuneDag, NodeId, NodeKind};
 use crate::delta::{self, ApplyError, Delta, Stamped};
 use crate::hlc::{Clock, Hlc};
@@ -18,9 +14,9 @@ use std::fmt;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-
 /// 日志文件头（第一行）。
 pub const HEADER: &str = "trit-immune-journal v2";
+mod monotone;
 
 /// 打开日志的错误。
 #[derive(Debug)]
@@ -177,6 +173,7 @@ impl Journal {
     /// 保证后续追加因果更晚。
     pub fn open_as(path: impl AsRef<Path>, writer: u32) -> Result<Self, OpenError> {
         let path = path.as_ref();
+        crate::journal_guard::reject(path).map_err(OpenError::Io)?;
         let text = std::fs::read_to_string(path).map_err(OpenError::Io)?;
         if text.is_empty() {
             return Err(OpenError::Header("空文件".into()));
@@ -310,8 +307,9 @@ impl Journal {
     }
 
     /// 采纳合并后的规范日志：原子重写日志文件并重建内存状态（跨副本同步用）。
-    /// BackupMode::Auto 时自动备份旧日志到 `.backup`。
+    /// BackupMode::Auto 时自动备份旧日志到 `.backup`。只许增长：对端回的日志缺本机条目就拒绝（`journal::monotone`）。
     pub fn adopt(&mut self, canonical: Vec<Stamped>) -> io::Result<()> {
+        monotone::check(self.path(), &canonical)?;
         if self.backup_mode == BackupMode::Auto {
             let _ = self.backup();
         }
@@ -323,6 +321,7 @@ impl Journal {
             head.push('\n');
         }
         let tmp = self.path.with_extension("journal.tmp");
+        crate::journal_guard::reject(&tmp)?;
         std::fs::write(&tmp, head.as_bytes())?;
         std::fs::rename(&tmp, &self.path)?;
 

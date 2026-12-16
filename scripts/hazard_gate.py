@@ -64,6 +64,10 @@ ALLOW_RAW_MEMORY: dict[str, str] = {
         "轨迹提交：同一事务内写入后锚点失败即截断回 previous_len 并 sync_all，"
         "回滚语义由 WAL/锚点恢复兜底；不涉内存映射"
     ),
+    "crates/trit-wspace/src/cli/lock.rs": (
+        "CLI 写锁的持有者诊断回写：只有 try_lock 成功之后才 rewind + set_len(0)，"
+        "此刻 .lock 由本句柄独占，截断是为了不留下上一任更长内容的尾巴；不涉内存映射"
+    ),
 }
 
 ALLOW_SEND_SYNC: dict[str, str] = {
@@ -71,7 +75,7 @@ ALLOW_SEND_SYNC: dict[str, str] = {
         "只读映射视图：没有内部可变性，多线程共享等价于共享 &[u8]；"
         "文件与映射句柄仅由本结构体持有并在 Drop 释放一次"
     ),
-    "crates/trit-ops/src/pool.rs": (
+    "crates/trit-ops/src/pool/rows.rs": (
         "Ptr<T> 裸指针包装：只在 par_rows_mut 内按行切分使用，无重叠写，"
         "Pool::run 返回前全部 worker join（完整屏障）——并行 GEMV 的上限来源"
     ),
@@ -133,8 +137,28 @@ ALLOW_TARGET_FEATURE: dict[str, str] = {
 }
 
 ALLOW_RELAXED: dict[str, str] = {
+    "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs": (
+        "已处理连接计数：`fetch_add` 只在连接线程里累加，唯一读点在 `thread::scope` 返回之后，"
+        "而 scope 收尾会 join 所有线程（join 自带 happens-before），所以这个原子只做计数、"
+        "不承担任何可见性顺序；换成 SeqCst 只是白付屏障钱"
+    ),
     "crates/trit-ops/src/pool.rs": (
         "线程数配置与完成计数：单变量、无同步依赖，Relaxed 是教科书正确选择"
+    ),
+    "crates/trit-ops/src/pool/global.rs": (
+        "全局池线程数是纯配置读取：首次 get_or_init 前写入，之后只读，"
+        "不承担任何 happens-before；从 pool.rs 拆出后沿用同一放行"
+    ),
+    "crates/trit-wspace/src/cli/cli_mcp/http.rs": (
+        "会话 id 序号：fetch_add 只为同进程内生成不重复的会话 id，"
+        "唯一性只依赖原子性，不承担跨线程可见性顺序"
+    ),
+    "crates/trit-wspace/src/mcp/metrics.rs": (
+        "MCP 指标：requests/notifications/parse_errors/in_flight/max_in_flight 只做计数与"
+        "观测读数，线程间不靠这些原子建立 happens-before，Relaxed 足够"
+    ),
+    "crates/trit-wspace/examples/mcp_bench.rs": (
+        "MCP 基准的输出字节汇总只做计数；基准结束前由主线程读取，不承担同步"
     ),
     "crates/trit-orch/src/effects/persist.rs": (
         "SAVE_SEQ 只为台账原子写生成唯一临时名；Relaxed 只用于计数，不承担同步"
@@ -169,6 +193,33 @@ ALLOW_RELAXED: dict[str, str] = {
 }
 
 # ---------------------------------------------------------------------------
+
+ALLOW_LOCK_POISON_EXPECT: dict[str, str] = {
+    "crates/trit-build/src/parallel.rs": (
+        "scope 作用域内的调度锁：`shared` 是本次 run 的局部量，毒化随这次调用一起结束；"
+        "worker panic 时 thread::scope 本来就会把 panic 重抛给调用方，解毒不改变任何可观察结果"
+    ),
+    "crates/trit-immune/src/scheduler.rs": (
+        "同上：`queue`/`handler` 都是 run() 的局部量，worker panic 由 thread::scope 重抛，"
+        "毒化不可能跨调用存活（fail-fast 与现状收尾语义一致）"
+    ),
+}
+
+ALLOW_THREAD_SPAWN_PANIC: dict[str, str] = {
+    "crates/trit-data/src/rewrite/command_run.rs": (
+        "重写命令的 stdin/stdout/stderr 线程：读不到输出整次重写就无从记账，"
+        "调用方按失败整体退出，没有常驻服务可降级"
+    ),
+    "crates/trit-orch/src/bin/cli_finish/measure/core.rs": (
+        "CLI 量测的 pipe 读线程：一次性作业，起不来就整次量测失败"
+    ),
+    "crates/trit-parts/src/bin/parts_guard.rs": (
+        "看门狗 tee 线程：日志 mtime 就是心跳源，起不来就没有可守护的对象，直接失败"
+    ),
+    "crates/trit-procscan/src/collector.rs": (
+        "子进程管道读线程：pipe 没人读会反压住子进程，宁可整次采集失败也不假装采到"
+    ),
+}
 
 RULES: list[dict] = [
     {
@@ -214,12 +265,36 @@ RULES: list[dict] = [
         "allow": ALLOW_TARGET_FEATURE,
     },
     {
+        "id": "lock-unwrap",
+        "area": "concurrency",
+        "verdict": "有条件",
+        "why": "锁中毒只是一次持锁 panic 的信号，不代表被保护的值坏了；直接 unwrap 把一次 panic 升级成永久不可用。取锁要么走带恢复的 helper（如 pool/lock.rs），要么在 ALLOW 表登记为什么这里必须 fail-fast",
+        "pattern": r"\.(?:lock|read|write)\(\)\s*\.\s*unwrap\(\)",
+        "allow": {},
+    },
+    {
         "id": "relaxed-ordering",
         "area": "concurrency",
         "verdict": "有条件",
         "why": "Relaxed 只允许用于计数器/配置读取；用于同步就是数据竞争——登记过的文件外一律红",
         "pattern": r"Ordering::Relaxed",
         "allow": ALLOW_RELAXED,
+    },
+    {
+        "id": "lock-poison-expect",
+        "area": "concurrency",
+        "verdict": "有条件",
+        "why": "`.expect(\"…锁中毒\")` 把一次持锁 panic 升级成后续每次调用都红：只有「毒化状态不跨调用存活」的局部锁才配 fail-fast，其余一律走带恢复的取锁（`server/locks.rs` 的 rd/wr、`pool/lock.rs`、`http::handle` 的 clear_poison），或登记为什么必须 fail-fast",
+        "pattern": r'\.(?:lock|read|write)\(\)\s*\.\s*expect\(',
+        "allow": ALLOW_LOCK_POISON_EXPECT,
+    },
+    {
+        "id": "thread-spawn-panic",
+        "area": "concurrency",
+        "verdict": "有条件",
+        "why": "`std::thread::spawn`/`thread::spawn` 起不来是 panic 不是 Err：常驻服务里它会连 accept 循环一起掀掉，还常留下没人归还的名额。要写 `Builder::spawn` 并把 Err 交给调用方；只有「失败即整次操作失败、没有降级形态」的一次性工作线程才配登记 fail-hard",
+        "pattern": r"\b(?:std::)?thread::spawn\s*\(",
+        "allow": ALLOW_THREAD_SPAWN_PANIC,
     },
 ]
 
@@ -339,10 +414,13 @@ def safety_documented(original_lines: list[str], index: int) -> bool:
     return False
 
 
+TEST_CFG_RE = re.compile(r"#\[cfg\([^\]]*\btest\b")
+
+
 def inline_test_boundary(lines: list[str]) -> int:
-    """`#[cfg(test)]` 的行号（此后属于测试演练区）；没有则返回文件末尾外。"""
+    """`#[cfg(test)]` / `#[cfg(all(test, …))]` 的行号（此后属于测试演练区）；没有则返回文件末尾外。"""
     for index in range(len(lines) - 1, -1, -1):
-        if "#[cfg(test)]" in lines[index]:
+        if TEST_CFG_RE.search(lines[index]):
             return index
     return len(lines) + 1
 
@@ -420,6 +498,39 @@ def self_test() -> int:
                 "}\n"
             ),
             "bad_send_sync.rs": "struct P(*mut u8);\nunsafe impl Send for P {}\n",
+            "bad_lock_unwrap.rs": (
+                "use std::sync::Mutex;\n"
+                "fn f(m: &Mutex<u8>) {\n    let _ = m.lock().unwrap();\n}\n"
+            ),
+            "bad_poison_expect.rs": (
+                "use std::sync::Mutex;\n"
+                "fn f(m: &Mutex<u8>) -> u8 {\n    *m.lock().expect(\"锁中毒\")\n}\n"
+            ),
+            "good_lock_recover.rs": (
+                "use std::sync::Mutex;\n"
+                "fn f(m: &Mutex<u8>) {\n"
+                "    let _ = m.lock().unwrap_or_else(|e| e.into_inner());\n"
+                "}\n"
+            ),
+            "inline_all_test.rs": (
+                "pub fn ok() {}\n"
+                "#[cfg(all(test, feature = \"loom\"))]\n"
+                "mod tests {\n"
+                "    fn t() {\n"
+                "        std::thread::spawn(|| {});\n"
+                "    }\n"
+                "}\n"
+            ),
+            "bad_thread_spawn.rs": (
+                "use std::thread;\n"
+                "fn f() {\n    thread::spawn(move || {});\n}\n"
+            ),
+            "good_builder_spawn.rs": (
+                "use std::thread;\n"
+                "fn f() -> std::io::Result<()> {\n"
+                "    thread::Builder::new().spawn(move || {}).map(|_| ())\n"
+                "}\n"
+            ),
             "bad_relaxed.rs": (
                 "use std::sync::atomic::{AtomicUsize, Ordering};\n"
                 "static N: AtomicUsize = AtomicUsize::new(0);\n"
@@ -506,8 +617,11 @@ def self_test() -> int:
             ("static-mut", "bad_static_mut.rs"),
             ("transmute", "bad_transmute.rs"),
             ("unsafe-send-sync", "bad_send_sync.rs"),
+            ("lock-unwrap", "bad_lock_unwrap.rs"),
+            ("lock-poison-expect", "bad_poison_expect.rs"),
             ("relaxed-ordering", "bad_relaxed.rs"),
             ("raw-memory-api", "bad_raw_memory.rs"),
+            ("thread-spawn-panic", "bad_thread_spawn.rs"),
         ]:
             expected = f"crates/demo/src/{fixture}"
             if expected not in fired.get(rule_id, set()):
@@ -521,10 +635,13 @@ def self_test() -> int:
         if not any(f["file"].endswith("registered_no_safety.rs") for f in report["findings"]):
             failures.append("反证失败：已登记但没有 SAFETY 的文件必须仍然变红")
         for name in [
+            "good_lock_recover.rs",
             "inline_cfg.rs",
             "good_impl.rs",
             "good_fn.rs",
             "good_fn_far.rs",
+            "good_builder_spawn.rs",
+            "inline_all_test.rs",
         ]:
             for f in report["findings"]:
                 if f["file"].endswith(name):
@@ -534,7 +651,7 @@ def self_test() -> int:
     if failures:
         return 1
     print(
-        "self-test ok：5 条反证全部变红、needle/char/内联测试不自指、"
+        "self-test ok：8 条反证全部变红、needle/char/内联测试不自指、"
         "登记+SAFETY 两种正例放行、登记但无不变量仍红"
     )
     return 0

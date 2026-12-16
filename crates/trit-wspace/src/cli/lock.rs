@@ -1,32 +1,26 @@
-//! CLI 写锁：对 `--out` / `--log` 路径加 advisory 锁文件，防止多进程并发写坏。
+//! CLI 写锁：`--out` / `--log` 路径旁的 `.lock` 文件 + 操作系统文件锁。
 //!
-//! 锁文件用 `create_new`（`O_EXCL`）原子创建，内容记录 pid 与 unix_ms。进程退出时
-//! `Drop` 删除；崩溃遗留的锁超过 [`STALE_MS`] 后可被回收。`atomic_write` 防的是
-//! 半写，锁防的是两个读-改-写事务互相覆盖（lost update）。
+//! 旧实现用 `create_new`（`O_EXCL`）+ mtime 判陈旧：持有者活过阈值就被别的进程删锁，两个写者
+//! 能同时读-改-写同一工件。现改用 [`File::try_lock`]：锁跟句柄走，崩溃由内核释放；pid 只用于诊断。
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs::{self, File, OpenOptions, TryLockError};
+use std::io::{Seek, Write};
 use std::path::{Path, PathBuf};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const DEFAULT_WAIT_MS: u64 = 2_000;
-const STALE_MS: u128 = 600_000;
 const POLL_MS: u64 = 50;
 
-/// 一个持有中的锁；`Drop` 时只删除自己创建的锁文件。
+/// 一个持有中的锁；`Drop` 时 `unlock` 并关闭句柄，不删锁文件。
+#[derive(Debug)]
 pub(crate) struct ArtifactLock {
-    path: PathBuf,
-    pid: u32,
+    _file: File,
 }
 
 impl Drop for ArtifactLock {
     fn drop(&mut self) {
-        if let Ok(text) = fs::read_to_string(&self.path)
-            && text.contains(&format!("pid={}", self.pid))
-        {
-            let _ = fs::remove_file(&self.path);
-        }
+        let _ = self._file.unlock();
     }
 }
 
@@ -60,43 +54,57 @@ pub(crate) fn acquire_cli(args: &[String]) -> Result<Vec<ArtifactLock>, String> 
 
 fn acquire(path: &Path, wait: Duration) -> Result<ArtifactLock, String> {
     let lock_path = lock_path(path);
-    let pid = std::process::id();
-    let started = SystemTime::now();
+    if let Some(parent) = lock_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+    }
+    // 读 + 写：Windows 的 LockFileEx 不接受只写/只建的句柄。
+    let mut file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&lock_path)
+        .map_err(|error| format!("{}: {error}", lock_path.display()))?;
+    let started = Instant::now();
     loop {
-        match OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&lock_path)
-        {
-            Ok(mut file) => {
-                let _ = writeln!(file, "pid={pid}");
-                let _ = writeln!(file, "unix_ms={}", unix_ms());
-                let _ = file.sync_all();
-                return Ok(ArtifactLock {
-                    path: lock_path,
-                    pid,
-                });
+        match file.try_lock() {
+            Ok(()) => {
+                write_holder(&mut file);
+                return Ok(ArtifactLock { _file: file });
             }
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                if stale(&lock_path) {
-                    let _ = fs::remove_file(&lock_path);
-                    continue;
-                }
-                if started.elapsed().unwrap_or_default() >= wait {
-                    let holder = fs::read_to_string(&lock_path).unwrap_or_default();
+            Err(TryLockError::WouldBlock) => {
+                if started.elapsed() >= wait {
+                    let holder = match fs::read_to_string(&lock_path) {
+                        Ok(text) => text.trim().replace('\n', " "),
+                        // Windows 的排他锁会挡住别的句柄读：取不到记录就如实说未知，不猜持有者。
+                        Err(_) => "持有者未知".to_string(),
+                    };
                     return Err(format!(
                         "{} 被另一个进程锁定（{}）：等待 {} ms 超时（锁文件 {}）",
                         path.display(),
-                        holder.trim().replace('\n', " "),
+                        holder,
                         wait.as_millis(),
                         lock_path.display()
                     ));
                 }
                 thread::sleep(Duration::from_millis(POLL_MS));
             }
-            Err(error) => return Err(format!("{}: {error}", lock_path.display())),
+            Err(TryLockError::Error(error)) => {
+                return Err(format!("{}: {error}", lock_path.display()));
+            }
         }
     }
+}
+
+/// 把持有者写进锁文件，只为让等待方在超时报错里点名；写失败不影响互斥本身。
+fn write_holder(file: &mut File) {
+    // SAFETY: 只有 `try_lock` 成功后才走到这里，此刻文件由本句柄独占，截断不会与别人的写交错。
+    let _ = file.rewind();
+    let _ = file.set_len(0);
+    let _ = writeln!(file, "pid={}\nunix_ms={}", std::process::id(), unix_ms());
+    let _ = file.flush();
 }
 
 fn wait_ms() -> u64 {
@@ -110,14 +118,6 @@ fn lock_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".lock");
     PathBuf::from(name)
-}
-
-fn stale(lock_path: &Path) -> bool {
-    fs::metadata(lock_path)
-        .and_then(|meta| meta.modified())
-        .ok()
-        .and_then(|modified| modified.elapsed().ok())
-        .is_some_and(|age| age.as_millis() > STALE_MS)
 }
 
 fn unix_ms() -> u128 {

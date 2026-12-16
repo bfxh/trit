@@ -39,6 +39,14 @@ HEX64 = re.compile(r"^[0-9a-fA-F]{64}$")
 SKIP = {"node_modules", "target", ".git", ".journal", "__pycache__", ".venv", "dist", "build",
         "obj", ".qoder", ".pytest_cache", ".ruff_cache", ".mypy_cache", ".turbo", ".next", "coverage"}
 
+# Bytecode the interpreter drops next to the source it imported. Pruning `__pycache__` only at
+# the top level left a nested one (pkg/__pycache__/core.cpython-312.pyc -- the normal case for
+# any journaled run that imports) counted as an added file, so a run that changed nothing was
+# reported as an undeclared change. Excused by file, not by directory: a non-bytecode file
+# inside `__pycache__` still lands in the snapshot, so the dir stays useless as a hiding place.
+BYTECODE_DIRS = {"__pycache__"}
+BYTECODE_SUFFIXES = (".pyc", ".pyo")
+
 MAX_BYTES = 8 * 1024 * 1024
 
 
@@ -65,13 +73,18 @@ def walk_files(root):
 
     Skip rules are by top-level directory only, and files >= 8MB are left out: a journal
     that silently copied a 5GB artifact would be a worse bug than the change it catches.
+    Interpreter bytecode is the one exception, matched per file at any depth (see
+    BYTECODE_DIRS) because a run that merely imports its own source is not a change.
     """
     for dirpath, dirnames, filenames in os.walk(root):
         rel_dir = os.path.relpath(dirpath, root)
         if rel_dir == ".":
             rel_dir = ""
             dirnames[:] = [d for d in dirnames if d not in SKIP]
+        generated = any(part in BYTECODE_DIRS for part in re.split(r"[\\/]", rel_dir))
         for fn in filenames:
+            if generated and fn.endswith(BYTECODE_SUFFIXES):
+                continue
             full = os.path.join(dirpath, fn)
             rel = os.path.join(rel_dir, fn) if rel_dir else fn
             try:

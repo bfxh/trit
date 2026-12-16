@@ -6,7 +6,7 @@ use trit_data::repo;
 use trit_data::repo::Unit;
 use trit_learn::json::write_json;
 
-use super::{die, repo_dup, repo_json, repo_stats, write_lines};
+use super::{die, ensure_out_dir, repo_dup, repo_json, repo_stats, write_lines};
 
 #[allow(clippy::too_many_arguments)]
 pub fn write(
@@ -19,7 +19,7 @@ pub fn write(
     closure: Option<&str>,
     max_files: usize,
 ) {
-    std::fs::create_dir_all(dir).unwrap_or_else(|e| die(&format!("建不了 {}: {e}", dir.display())));
+    ensure_out_dir(dir);
     write_lines(&dir.join("repo.units.jsonl"), &repo_json::units_lines(units));
     let deps = repo_json::deps_document(root, units, d);
     write_json(&dir.join("repo.deps.json"), &deps).unwrap_or_else(|e| die(&e));

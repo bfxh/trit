@@ -8,7 +8,7 @@ fn every_row_visited_exactly_once() {
     let pool = Pool::new(4);
     let len = 1000usize;
     let mut hits = vec![0u32; len];
-    let base = Ptr(hits.as_mut_ptr());
+    let base = Ptr::new(hits.as_mut_ptr());
     pool.run(move |k| {
         let chunk = len.div_ceil(4);
         let start = k * chunk;

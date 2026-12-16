@@ -8,7 +8,7 @@ use trit_data::repo;
 use trit_data::repo_gate::{self, Config};
 use trit_learn::json::write_json;
 
-use super::{pipeline_report, write_lines};
+use super::{ensure_out_dir, pipeline_report, write_lines};
 
 pub struct Summary {
     pub files: usize,
@@ -34,7 +34,7 @@ pub fn execute(root: &Path, dir: &Path, cfg: &Config) -> Result<Summary, String>
         }
         rows.push((v.decision.as_str(), v.reasons));
     }
-    std::fs::create_dir_all(dir).map_err(|e| format!("建不了 {}: {e}", dir.display()))?;
+    ensure_out_dir(dir);
     write_lines(&dir.join("accepted.jsonl"), &accepted);
     write_lines(&dir.join("deferred.jsonl"), &deferred);
     write_lines(&dir.join("rejected.jsonl"), &rejected);

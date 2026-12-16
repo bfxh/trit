@@ -17,12 +17,9 @@
 //! `trit suspects`（0 态待办队列）。
 //!
 //! 默认账本：当前目录 `repo.tritj`（`-f` 可指定）。
-
 use std::path::PathBuf;
 use std::process::ExitCode;
-
-use trit_immune::{coords, delta, parse_stamped_line, supply, Journal, NodeId, NodeKind, Trit};
-
+use trit_immune::{delta, parse_stamped_line, Journal, NodeId, NodeKind, Trit};
 const DEFAULT_LEDGER: &str = "repo.tritj";
 
 fn main() -> ExitCode {
@@ -78,6 +75,8 @@ fn run(args: &[String]) -> Result<(), CliError> {
         "suspects" => cmd_suspects(rest),
         "sync-git" => cmd_sync_git(rest),
         "lock" => cmd_lock(rest),
+        "attest" => attest_pq::dispatch(rest),
+        "sync" => sync::dispatch(rest),
         "help" | "--help" | "-h" => {
             println!("{}", help_text());
             Ok(())
@@ -345,6 +344,9 @@ fn cmd_clone(args: &[String]) -> Result<(), CliError> {
         .split_first()
         .and_then(|(s, r)| r.first().map(|d| (s, d)))
         .ok_or_else(|| CliError::Usage("clone 需要 <src> <dst>".into()))?;
+    if std::fs::symlink_metadata(dst).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(CliError::Runtime("克隆目标是符号链接".into()));
+    }
     std::fs::copy(src, dst).map_err(|e| CliError::Runtime(format!("克隆失败：{e}")))?;
     println!("克隆 {src} → {dst}（含全部历史，追加式日志天然完整）");
     Ok(())
@@ -418,91 +420,19 @@ fn cmd_sync_git(args: &[String]) -> Result<(), CliError> {
     Ok(())
 }
 
-/// `trit lock <Cargo.lock> [-f file] [--build X]`：**依赖坐标入账**。
-///
-/// 把本项目锁文件里实际解析到的每个依赖，立成账本中的坐标节点（**0 态**——
-/// 外部事实入账，未验证不算安全），并连一条"消费 → 本仓根"的边，让库被打穿时
-/// 本仓的门禁与有效裁决直接看见。`--build` 给 feature/构建参数指纹
-/// （`Cargo.lock` 不记 feature 集，不传就只锁到 checksum 这一层）。
-/// 幂等：同坐标再跑不重复建节点。
-fn cmd_lock(args: &[String]) -> Result<(), CliError> {
-    // 参数惯例与 merge / sync-git 一致：位置参数在前、`-f` 在后也要认。
-    // 只走 split_ledger（认首位 `-f`）会把账本静默换成默认名——坐标写进别的文件。
-    let mut path = PathBuf::from(DEFAULT_LEDGER);
-    let mut build: Option<String> = None;
-    let mut lock_arg: Option<String> = None;
-    let mut i = 0usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-f" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| CliError::Usage("-f 需要跟一个文件".into()))?;
-                path = PathBuf::from(v);
-                i += 2;
-            }
-            "--build" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| CliError::Usage("--build 需要跟一个值".into()))?;
-                build = Some(v.clone());
-                i += 2;
-            }
-            other if other.starts_with('-') => i += 1,
-            other => {
-                if lock_arg.is_none() {
-                    lock_arg = Some(other.to_string());
-                }
-                i += 1;
-            }
-        }
-    }
-    let lock_arg = lock_arg.ok_or_else(|| CliError::Usage("lock 需要 <Cargo.lock>".into()))?;
-    let text = std::fs::read_to_string(&lock_arg)
-        .map_err(|e| CliError::Runtime(format!("读 {lock_arg} 失败：{e}")))?;
-    let pins = supply::parse_lock(&text);
-    let mut j = Journal::open_as(&path, 0)
-        .map_err(|e| CliError::Runtime(format!("打开账本 {} 失败：{e}", path.display())))?;
-    let report = coords::attach_pins(&mut j, &pins, build.as_deref())
-        .map_err(|e| CliError::Runtime(format!("坐标入账失败：{e}")))?;
-    println!(
-        "坐标入账 {} 条：新建 {}，复用 {}（账本 {}）",
-        report.all.len(),
-        report.created.len(),
-        report.reused,
-        path.display()
-    );
-    for (n, c) in &report.created {
-        println!("  #{:02} {}", n.0, c.key());
-    }
-    drop(j.into_dag().map_err(|e| CliError::Runtime(e.to_string()))?);
-    Ok(())
-}
+#[path = "trit/help.rs"]
+mod help;
+use help::help_text;
 
-fn help_text() -> String {
-    "trit —— journal 代替 git 的命令行（三进制免疫账本）
+#[path = "trit/lock.rs"]
+mod lock;
+use lock::cmd_lock;
 
-命令：
-  init <dir> [title]        建新账本（<dir>/repo.tritj）
-  log [-n N] [-f file]      HLC 全序 Delta 历史
-  status [-f file]          收敛度量 + 尾门禁 + 可疑数
-  branch <name> [-f file]   spawn 分支节点（DAG 天生分叉）
-  commit -m <note> [-v -1|0|+1] [-n <node>] [-f file]
-                            记录裁决事件（默认 0：未测不可信）
-  merge <other> [-f file]   δ-CRDT 合并（无冲突，与顺序无关）
-  checkout <node> [-f file] 时间旅行：重放到节点 N 的全图状态
-  clone <src> <dst>         账本即工件，复制即克隆
-  gate [-n node] [-f file]  三值门禁 + 打穿来源
-  suspects [-f file]        0 态待办队列
-  sync-git <repo> [-f file] [--open]
-                            git 共存桥：提交历史吸收进账本（0 态+默认隔离）
-  lock <Cargo.lock> [-f file] [--build X]
-                            依赖坐标入账：本项目实际解析到哪个库产物（幂等）
-  help                      本帮助
+#[path = "trit/attest_pq.rs"]
+mod attest_pq;
 
-默认账本：当前目录 repo.tritj（-f 可指定）。"
-        .to_string()
-}
+#[path = "trit/sync.rs"]
+mod sync;
 
 #[path = "trit/checkout.rs"]
 mod checkout;

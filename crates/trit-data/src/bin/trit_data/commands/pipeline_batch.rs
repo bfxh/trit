@@ -5,7 +5,7 @@ use std::path::Path;
 use trit_data::repo_gate::Config;
 use trit_learn::json::{read_json, write_json, Json};
 
-use super::{pipeline_diff, pipeline_run};
+use super::{ensure_out_dir, pipeline_diff, pipeline_run};
 
 pub fn run(config: &Path, out: &Path, promote: bool) -> Result<(), String> {
     let cfg = read_json(config)?;
@@ -64,7 +64,7 @@ fn gate(r: &Json) -> Config {
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(to).map_err(|e| format!("建不了 {}: {e}", to.display()))?;
+    ensure_out_dir(to);
     for entry in std::fs::read_dir(from).map_err(|e| format!("读不了 {}: {e}", from.display()))? {
         let p = entry.map_err(|e| e.to_string())?.path();
         if p.is_file() {

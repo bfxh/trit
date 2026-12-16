@@ -1,0 +1,58 @@
+# 已知未证明面：这些路径**没有**完整的 Lean 证明。
+#
+# 它们曾经写在 .github/lean-scope.txt 里。结果是：改 WSP 的 Rust 会触发 lean job，
+# job 跑一遍 trit-core 的真值表，然后绿 —— 看起来像验过了，其实一条 WSP 语义都没验。
+# 现在单列在这里：lean job 每轮打一条 notice 提醒这个缺口，但不冒充证明。
+#
+# 改这些路径会触发 `align` 窄门：只跑 `scripts/wsp_lean_align.py`（Rust 实跑向量 ↔
+# Lean 定义逐条比）并只建 `TritFormal.WspVectors`，不跑证明 —— 这里没有证明，也不冒充绿。
+# 窄门管的是「Rust 语义改了、Lean 向量没跟上」这种漂移，不是正确性。
+#
+# 要往 .github/lean-scope.txt 搬，先满足两条：
+#   1) lean/TritFormal/ 下有对应的 WSP 模型与定理（lake build 能编）；
+#   2) scripts/wsp_lean_align.py 能从 Rust 生成向量，并与 Lean 定义逐条比对。
+# 缺一条都别搬：那只是把「没验」换个地方藏起来。
+#
+# 清单本身也有人管（scripts/lean_scope.py --verify，CI 每轮跑）：文件缺失、一条 tracked
+# 文件都不命中的死条目、与证明域重叠（同一路径既说已证又说没证）一律判红。
+#
+# 已知的部分模型（搬清单前先看清覆盖到哪）：
+#   WspCore.lean  —— src/trit.rs 的三值权重语义与 SetTrit/SetBias/SetScale 原子写
+#   WspPatch.lean —— 由 SetTrit 组成的补丁事务（整批越界即 none）
+#   WspRow.lean   —— NegateRow 的逐元素行取反与两次取反回原层
+#   WspSwap.lean  —— SwapRows 的 w/b/scales 行置换与两次交换回原层
+#   WspTile.lean  —— SetTile / FillTile 的矩形索引表、写入与撤销（整层逐位还原）
+#   WspTileChecked.lean —— tile 的 checked apply（溢出拒在门口，成功时与旧块写逐位相同）
+#   WspTileLoop.lean —— Journal::undo 的逐 trit 循环 ↔ 块写（含 readTile 逐行读数）
+#   WspJournal.lean —— SetTrit / SetBias / SetScale / NegateRow / SwapRows / SetTile / FillTile
+#                     的撤销日志（f32 以 32-bit 位模式参与定位写，不做算术）
+#   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
+#   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
+#   WSPPlanVerify.lean —— plan/mod.rs 的 compile_patch / verify_plan 布尔内核
+#                         （WspVectors 的 PlanCase 逐例对拍）；types.rs 仍未建模。
+#   WSPPlanGauge.lean  —— plan/gauge.rs 的 align_gauge（贪心行匹配 + 残差耦合 +
+#                         输出层约束；GaugeCase 逐例对拍）。
+#   WSPPlanRow.lean    —— plan/row.rs 的目标约束转换 target_clauses_iff、max_gain 剪枝界、
+#                         穷举参照 minimalChanges、RowSolution / RowSolveOutcome 与节点
+#                         预算协议 RowSolverContract（RowProbe / RowSolve 逐例对拍；
+#                         不建模 Rust search 内部状态机与哈希去重）。
+#   WSPPlanLift.lean   —— plan/lift.rs 的 make_step（buildChecks / verifyRowChecks）、
+#                         solve_output_layer 的 outputConstraints 装配与 plan_edits /
+#                         plan_edits_detailed 末尾的独立 verifyPlan 复核门（LiftSolved /
+#                         LiftStep / LiftRowInfeasible 逐例对拍）。
+#   WSPPlanCandidates.lean —— plan/candidates.rs 的激活收集、flip 模式展开、去重、
+#                         候选打分与稳定排序截断（PlanCandidates 段逐例对拍）。
+#   WSPPlanSearch.lean —— plan/lift.rs 的 search_plan 控制流：输出层逐行求解、隐藏候选
+#                         递归回推、节点预算路径与失败原因分类（PlanSearch 段用脚本化
+#                         行求解器逐例对拍；不建模 Rust Result/越界错误路径）。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2*、plan/types.rs
+#   仍没有模型 —— 它们继续留在这张清单里。
+
+crates/trit-wspace/src/net.rs
+crates/trit-wspace/src/net/**
+crates/trit-wspace/src/program.rs
+crates/trit-wspace/src/repair.rs
+crates/trit-wspace/src/repair/**
+crates/trit-wspace/src/wsp2.rs
+crates/trit-wspace/src/wsp2/**
+crates/trit-wspace/src/plan/types.rs

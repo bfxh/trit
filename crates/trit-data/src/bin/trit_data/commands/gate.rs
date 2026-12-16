@@ -7,7 +7,7 @@ use trit_learn::json::{Json, write_json};
 
 use super::card::Card;
 use super::json::{gate_json, reasons_json};
-use super::{created_unix, die, usage, write_lines};
+use super::{created_unix, die, ensure_out_dir, usage, write_lines};
 
 #[path = "gate_opts.rs"]
 pub(crate) mod gate_opts;
@@ -77,8 +77,7 @@ pub fn run(argv: &[String]) {
     }
 
     if let Some(dir) = out {
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| die(&format!("建不了 {}: {e}", dir.display())));
+        ensure_out_dir(&dir);
         let names = ["accepted.jsonl", "rejected.jsonl", "deferred.jsonl"];
         for (name, lines) in names.iter().zip(buckets.iter()) {
             write_lines(&dir.join(name), lines);
@@ -131,3 +130,4 @@ pub fn run(argv: &[String]) {
         println!("报告 {}", rp.display());
     }
 }
+

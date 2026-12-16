@@ -8,21 +8,16 @@
 //!   写 `model.jsonl` 与 `human.jsonl`（compare 直接吃），并给出一致率。
 //!
 //! 抽样确定性：种子 `--seed` + 层名 FNV 混合；同输入同种子逐行可复现。
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
 use trit_core::fingerprint::file_sha256;
 use trit_data::gate::{Config, evaluate};
 use trit_data::schema::Trajectory;
 use trit_data::script::trajectory_text;
 use trit_learn::json::{Json, write_json};
-
-use super::{created_unix, die, usage, write_lines};
-
+use super::{created_unix, die, ensure_out_dir, usage, write_lines};
 pub const SEED_DEFAULT: u64 = 0x9e37_79b9_7f4a_7c15;
 const VALID: [&str; 3] = ["accept", "defer", "reject"];
-
 #[path = "label_csv.rs"]
 mod label_csv;
 
@@ -141,7 +136,7 @@ fn sample_run(path: &Path, sample: usize, seed: u64, out: &Path) {
     }
     selected.sort_unstable();
 
-    std::fs::create_dir_all(out).unwrap_or_else(|e| die(&format!("建不了 {}: {e}", out.display())));
+    ensure_out_dir(out);
     let rows: Vec<Vec<String>> = selected.iter().map(|id| row_of(&entries[*id])).collect();
     let csv = label_csv::encode(
         &[
@@ -155,7 +150,11 @@ fn sample_run(path: &Path, sample: usize, seed: u64, out: &Path) {
         ],
         &rows,
     );
-    std::fs::write(out.join("label.csv"), csv).unwrap_or_else(|e| die(&e.to_string()));
+    let csv_path = out.join("label.csv");
+    if std::fs::symlink_metadata(&csv_path).is_ok_and(|m| m.file_type().is_symlink()) {
+        die(&format!("{}: 输出是符号链接", csv_path.display()));
+    }
+    std::fs::write(csv_path, csv).unwrap_or_else(|e| die(&e.to_string()));
 
     let mut strata_json = Json::obj();
     for (key, ids) in &strata {
@@ -357,7 +356,7 @@ fn apply_run(csv_path: &Path, out: &Path) {
         die("没有可对拍的标注行");
     }
 
-    std::fs::create_dir_all(out).unwrap_or_else(|e| die(&format!("建不了 {}: {e}", out.display())));
+    ensure_out_dir(out);
     write_lines(&out.join("model.jsonl"), &model_lines);
     write_lines(&out.join("human.jsonl"), &human_lines);
     let n = human_lines.len();
@@ -462,3 +461,4 @@ mod tests {
         selected
     }
 }
+

@@ -1,0 +1,98 @@
+name: asan
+
+# Miri 能证明"这段代码没有 UB"，但它慢到只能跑固定小用例；ASan 用真机速度跑同一批
+# 用例（以及 trit-immune 的连接路径），抓的是真实长度、真实分片下的越界与 UAF。
+# 两者互补：Miri 管"语义上不可能"，ASan 管"这次真的踩到了"。
+# 不在必需检查里：nightly + build-std 会漂移，红了先看是不是工具链。
+on:
+  pull_request:
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
+      - 'crates/trit-immune/src/server/**'
+      - 'crates/trit-ops/Cargo.toml'
+      - 'crates/trit-immune/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/asan.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
+      - 'crates/trit-immune/src/server/**'
+
+concurrency:
+  group: asan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  asan:
+    name: asan (pool + immune conn)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: -Zsanitizer=address
+      RUST_BACKTRACE: '1'
+      ASAN_OPTIONS: abort_on_error=1:detect_leaks=1:strict_string_checks=1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      # 池的裸指针切片（par_rows_mut）只有在真实长度/分片下才会越界，Miri 的固定
+      # 用例覆盖不到；这里按真实测试跑。std 必须一起插桩（build-std），否则
+      # sanitizer 运行时和 std 的分配器对不上。
+      - name: pool::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::tests
+
+      - name: pool::lifecycle_tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::lifecycle_tests
+
+      # worker 起停：`AliveGuard` 的 Arc 与 join 后的句柄释放都在这里过一遍，查 UAF。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::workers
+
+      - name: pool::rows
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
+
+      # 并发内联同一个 n=1 池：池共享状态跨两个线程交接，Drop/join 下查 UAF。
+      - name: pool_inline_alias（并发内联同一池）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_inline_alias
+
+      # 跨池链：两层 run 的栈与作业在真实线程里交接，查越界与 UAF。
+      - name: pool_deadlock_chain（跨池链无环放行）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_deadlock_chain
+
+      # 同池自锁：标记写入 → `run` 入口读出 → panic 展开，三段都在作业线程的栈上；
+      # 这条此前只有 TSan/Miri 罩着，ASan 缺的正是「展开时作业帧还在不在」。
+      - name: pool::nested::tests（同池自锁 / 跨池放行）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::nested::tests
+
+      # 中毒恢复：guard 随 panic 展开释放，再从 `PoisonError` 里取回来用——查悬垂与重复释放。
+      - name: pool::poison_tests（锁中毒恢复）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::poison_tests
+
+      # 跨池成环：两个池各握对方的 `run_lock`，判环要在真阻塞前 panic 出来；
+      # 这条会留下「已展开的作业 + 仍在自旋的 worker」，是 ASan 最该看的一帧。
+      - name: pool::deadlock::tests（跨池成环判死）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::deadlock::tests
+
+      # 单线程池进等待图：内联递归跑在调用者的栈上，作业闭包与栈帧同生共死。
+      - name: pool_single_cycle（单线程池进等待图）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
+
+      # 判环/自锁 panic 之后池仍可用：这条同时压到「作业槽里那个 Arc 有没有被放掉」，
+      # 漏放就是每次 run 都留一个作业对象，ASan 的泄漏检查会点名。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_reuse_after_detection
+
+      # 连接处理路径：admit/guard 的计数与关闭顺序都在这里，panic 路径也要过一遍。
+      - name: trit-immune server
+        run: "cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-immune --lib --locked server::"

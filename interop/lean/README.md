@@ -2,7 +2,7 @@
 
 本目录把 `interop/spec/v0.md` 的核心语义写成 Lean 4 定理，作为 Rust/Go/汇编之外的**形式语义锚点**。
 
-- Lean：`4.35.0`（`lean-toolchain` 固定）
+- Lean：`4.37.0`（`lean-toolchain` 固定）
 - 依赖：仅 Lean 核心；不依赖 Mathlib
 - 构建：`cd interop/lean && lake build`
 - 数据桥：`lake exe tritLean > /tmp/lean-vectors.jsonl`，再由 `interop/runner -- --bridge ...` 对比 golden vectors
@@ -15,7 +15,8 @@
 | `Trit/K3.lean` | K3 的 NOT/AND/OR、交换律/结合律、位平面 encode/decode、`KGate` 表与 `gate U T ≠ implies U T` |
 | `Trit/Belnap4.lean` | Belnap4 的 NOT/AND/OR、位平面公式、`N∧B=F`、`N∨B=T` 等关键值 |
 | `Trit/Pack5.lean` | 5-trit `pack`/`unpack` 往返、尾部填充、错误语义、`pack < 243` |
-| `Main.lean` | `tritLean` 可执行：输出 738 条 conformance JSONL |
+| `Trit/Bulk.lean` | `TriVec`（位切片三值向量）：`view`/`fromTernary`/`get`/`set` 的视图律、`wf` 维持、位平面公式 ≡ 标量（K3 格序与 B3 毒值） |
+| `Main.lean` | `tritLean` 可执行：原 738 条 JSONL 后追加 30 条 bulk；`--bulk-query` 是单独的随机测试入口 |
 | `openai_math/` | 外置外部语料评测：固定提交、稀疏拉取、目录审计与手动 Comparator 入口 |
 | `Trit.lean` | 汇总导入 |
 
@@ -32,12 +33,18 @@
 - `Pack5.unpackGroup_packGroup1..5`（尾部 1–4 与完整 5 的往返）
 - `Pack5.unpackGroup_invalidByte`、`Pack5.unpackGroup_shortInput`（错误语义）
 - `Pack5.ofInt_neg_one`、`Pack5.ofInt_two`（`invalid_trit` 的类型外入口）
+- `Bulk`（`Trit/Bulk.lean`，已有语义定理，对应主库 `TriVec`）：
+  `fromTernary_wf` / `fromTernary_view`（打包往返）、
+  `set_view_self` / `set_view_other` / `set_wf`（写后读与 frame、不变式维持）、
+  `get?_set?_same` / `get?_set?_other` / `set?_out_of_range`（`try_get`/`try_set` 语义）、
+  `andv_view` / `orv_view` / `notv_view` / `notv_ones_eq_code`（位平面公式 ≡ 标量）、
+  `andvB3_view` / `orvB3_view`（Bochvar 毒值）
 
 > `Pack5` 的有限枚举证明已从 `native_decide` 换成 kernel 检查；`pack`/`unpack` 与 `pack < 243` 用 `decide`，`Except` 等式因核心库无 `DecidableEq` 实例而用 `rfl`；没有 `sorry`。
 
 ## Lean→Rust 数据桥
 
-- Lean 端：`lake exe tritLean` 按 golden vector 的 `id` 输出 738 条 JSONL（`expected` 或 `error`）。
+- Lean 端：`lake exe tritLean` 按 golden vector 的 `id` 输出 768 条 JSONL（`expected` 或 `error`）。
 - Rust 端：`interop/runner -- --bridge <file>` 逐条与 `interop/vectors` 对比；缺项、多项、值不一致都判红。
 - 这是**数据级**桥：Rust 调 Lean 可执行产物并比对，不是 Lean runtime FFI；后者仍未做。
 
@@ -45,6 +52,7 @@
 
 - 跨进程容器 v0.2、Belnap 5/9 值、SAT/BDD/ATPG：不在本目录范围。
 - Lean runtime FFI（Rust 直接调用 Lean 编译产物）：未做；当前是数据级 conformance 桥。
+- Lean 已证明有限 `BitVec 64` 字列表的合法读回；并未验证主库 `Vec<u64>` 的分配、尾掩码或所有 `usize` 机器行为。见[已证与 assumed 对照](../../docs/specs/TRIVEC-REFINEMENT.md)。
 
 ## 与 `openai/math` 的关系
 

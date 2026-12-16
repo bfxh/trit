@@ -75,7 +75,6 @@ pub(crate) fn audit(args: &[String]) -> Result<(), String> {
         .iter()
         .map(|tensor| trit_export::tensor_size(tensor.rows, tensor.cols))
         .sum();
-
     let temp: PathBuf =
         std::env::temp_dir().join(format!("trit-wspace-gguf-audit-{}", std::process::id()));
     let _ = fs::remove_dir_all(&temp);
@@ -99,7 +98,8 @@ pub(crate) fn audit(args: &[String]) -> Result<(), String> {
     let mut bias_preserved = 0usize;
     let mut matched = 0usize;
     for entry in &source {
-        let original_path = Path::new(dir).join(&entry.file);
+        let original_path = super::super::safe_path::resolve_existing(dir, &entry.file)
+            .map_err(|error| format!("{}", error))?;
         let original_text = fs::read_to_string(&original_path)
             .map_err(|error| format!("{}: {error}", original_path.display()))?;
         let original = from_wsp(&original_text).map_err(|error| error.to_string())?;

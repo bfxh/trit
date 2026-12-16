@@ -9,9 +9,11 @@
 从零 `cargo check --workspace` **10.9s**，24 核 / NVMe）。真正的浪费不在本机，而在 CI：
 **只改脚本的 PR 也在全量重编 Rust 代码**（Windows job 12 分钟里 10 分钟花在没变的 Rust 上）。
 本次落地的是把这类改动从 cargo 矩阵里摘出去；本机加了 sccache，但它的收益有明确边界（见 §3）；
-测试执行换 cargo-nextest（跨二进制并行，见 §8）。CI 上真正生效的编译缓存只有 `rust-cache` 的
-target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，
-它一次都没接管 rustc 调用——证据与更正见 §8。
+测试执行换 cargo-nextest（跨二进制并行，见 §8）。CI 的编译缓存主力仍是 `rust-cache` 的 target
+目录缓存；sccache 在 2026-12-16 才把 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED` 真正接到 rustc 上
+（此前从未生效的证据与更正见 §8；接线后的读数见 §8 补记）。
+> 工具链版本切换不在本文的“性能回归”口径里：rustc 版本一变，target 指纹整体失效，首轮全量重编
+> 是预期行为。更新节奏、复验门与临时固定版本的边界见 [RUST-UPDATES.md](RUST-UPDATES.md)。
 
 ## 1. 本机读数（24 核 Intel Ultra 7 270K Plus，NVMe SSD，rustc 1.99.0）
 
@@ -48,8 +50,16 @@ target 目录缓存：workflow 装了 sccache 二进制，却从没设过 `RUSTC
   共享 target 目录可以让命中成立，但会带来 cargo 锁竞争与指纹互相失效，不推荐。
 - 结论：**sccache 的收益集中在"路径稳定"的场景**（本机同 worktree 重建、删 target 重编）；
   多 worktree 的快速切换靠的是增量编译（已默认开启）+ 24 核并行，而不是缓存。
-  CI 表面上"每次同一路径"，可这个前提从未兑现：workflow 只装了 sccache 二进制、没接到 rustc 上，
-  收益一次也没有发生（见 §8「归因更正」）。
+  CI 表面上"每次同一路径"；2026-12-16 起 ci.yml 已接上 rustc 包装器与 GHA 后端（见 §8 补记），
+  此前只装二进制、没接 rustc 的归因更正同样保留在 §8。
+- **2026-11-29 本机复测**：`sccache --show-stats` 总命中率 **55.83%**（Rust **53.69%**、C/C++ 100%），
+  缓存 **3.0 GiB / 上限 10 GiB**；非缓存原因里 `incremental` 360 次、`crate-type (bin)` 96 次。
+  结论：日常 `dev` 仍应保留增量编译，不为追 sccache 命中率把它关掉；`lean`/CI 这种无增量场景才更适合吃 sccache。
+- **同日 basedirs 补齐**：此前 `SCCACHE_BASEDIRS` 只列 target 根；现已加入主 worktree 与 8 个
+  `trit-*` / `wt/verify-point-ops` 源码根，避免源码绝对路径不同导致跨 worktree 键不同。
+  重启 sccache 后复测一次 `lean` 构建：38 个请求中 `multiple input files` 16、`incremental` 15、
+  `crate-type (bin)` 4，仍全部不可缓存。结论：basedirs 只解决路径归一化，不能把不可缓存请求变可缓存；
+  命中率仍由增量和 bin 主导，不再宣称扩展 basedirs 带来收益。
 
 停用方法：删掉用户级 cargo 配置里 `[build] rustc-wrapper` 两行，或用
 `RUSTC_WRAPPER=` 单次覆盖；没有其它副作用。
@@ -87,7 +97,7 @@ PR 没碰任何 Rust 文件。落地改动（`.github/workflows/ci.yml`）：
 | Cranelift 后端（dev 构建） | 未采纳 | 仍需 nightly 组件；外部报告在低层依赖上直接失败（同上来源） |
 | mold（Linux 链接器） | 不需要 | Linux 自 Rust 1.90 起默认 `rust-lld`（[Rust 官方博客](https://blog.rust-lang.org/2025/09/01/rust-lld-on-1.90.0-stable/)），再换收益边际 |
 | cargo-nextest（测试执行） | **已落地**（读数见 §8） | 跨二进制并行；本机热态 63.7s → 58.4s（2502 条测试，24 核） |
-| CI 上的 sccache（GHA 后端） | **未生效**（只装了二进制，见 §8） | workflow 没设 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，sccache 不接管 rustc；CI 日志 `Compile requests 0`。CI 的收益全在 `rust-cache` + nextest（§8） |
+| CI 上的 sccache（GHA 后端） | **2026-12-16 已接线**（此前只装了二进制，见 §8） | 此前 workflow 没设 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，sccache 不接管 rustc；现在两者写入 `GITHUB_ENV`，效果看真实 run 的 `sccache --show-stats`。CI 收益仍以 `rust-cache` + nextest 为主（§8） |
 | 多 worktree 共享 target 目录 | 不推荐 | 锁竞争 + 指纹互相失效；实测跨目录 sccache 0 命中，共享目录也难两全 |
 
 ## 6. 复算命令
@@ -145,6 +155,16 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 - 要真接 sccache 是另一件事：workflow 需设 `RUSTC_WRAPPER` 与 `SCCACHE_GHA_ENABLED: true`，再接一轮
   实测。本 PR 不接，也不认领它过去的「收益」。
 
+**接线补记（2026-12-16）**：`.github/workflows/ci.yml` 已补上接线——安装
+`mozilla-actions/sccache-action`（版本钉 `v0.19.0`）后，把 `RUSTC_WRAPPER=sccache` 与
+`SCCACHE_GHA_ENABLED=true` 写入 `$GITHUB_ENV`；`CARGO_INCREMENTAL=0` 已在 job env，满足 sccache
+缓存条件。此前 `Compile requests 0` 的结论只描述接线前的状态，不再代表当前 workflow。
+判断是否有效不能只看 `rust-cache` full match 的 run（没有编译请求时 sccache 自然是 0）：
+要看冷缓存或缓存换代那一轮的 `--show-stats`（`Compile requests` / `Cache hits` / `Cache misses`
+与 job 墙钟）。PR #1511 首轮 Windows job（`e52241a5`）虽换了 `rust-cache` 键，但旧缓存里的产物对新
+profile 仍有效，整轮零条 `Compiling`，`--show-stats` 仍是 `Compile requests 0`，所以这一轮同样不算
+实测。若命中率对墙钟没有正收益，就删回安装与接线两步，别留“看起来有缓存”的噪音。
+
 
 ## 9. worktree 的产物落盘：E: 策略自动传播（2026-11-14 落地）
 
@@ -157,12 +177,40 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 - **本机自动层**：`.git/hooks/trit-hooks.py`（post-checkout，不入库的本机资产）在
   checkout/worktree add 时幂等生成 `.cargo/config.toml`；条件：策略根（产物盘的
   `cargo-target/` 目录）存在 + 顶层有 `Cargo.toml` + 配置尚不存在。生成失败静默，钩子永不阻塞 checkout。
-- **入库层**：`scripts/wt_target.py`（`--all` / `--status` / `--self-test`）把同样的
-  逻辑做成可复制、可审计的批量工具；`.gitignore` 收 `.cargo/config.toml`；
-  `AGENTS.md` 工程口径加一行指引。新 clone 没有本机钩子时用它补齐。
+- **入库层**：`scripts/wt_target.py`（`--all` / `--status` / `--status --sizes` / `--orphans` / `--prune-orphans` / `--cache-report` / `--prune-caches` / `--self-test`）把同样的
+  逻辑做成可复制、可审计的批量工具；`--status --sizes` 同时显示每个 worktree 的 target 体积和孤儿候选，
+  `--orphans` 只报告没有同名 worktree、也没有同名代码检出的 `trit-*` target，`--prune-orphans` 才显式删除；
+  `--cache-report` 报告 `.trit-cache`，`--prune-caches` 才显式 prune；
+  `.gitignore` 收 `.cargo/config.toml`；`AGENTS.md` 工程口径加一行指引。新 clone 没有本机钩子时用它补齐。
 
 仍然每 worktree 独立 target 目录，不共享（§3：共享 = cargo 锁竞争 + 指纹互相失效）；
-`SCCACHE_BASEDIRS` 已含产物盘的策略根，跨目录重建有 sccache 兜底。
+`SCCACHE_BASEDIRS` 已含产物盘策略根和 9 个 worktree 源码根，跨目录重建有 sccache 兜底；实测仍受不可缓存请求限制（§3）。
+
+### 9.1 可选内存 target 档（2026-12-16 落地）
+
+默认关闭。仅显式 `TRIT_RAM_TARGET=1` + `TRIT_RAM_ROOT=<已挂载内存盘目录>` 时启用；
+`scripts/wt_target.py` 只认已有挂载点，不挂载、不安装驱动。启用前依次检查：根目录存在且可写、
+可用物理内存 ≥ `TRIT_RAM_MIN_FREE_GB`（默认 8）——任一不满足自动退回 `TRIT_RAM_FALLBACK_ROOT`
+（默认 D 盘 `cargo-target` 目录，写模式会按需建目录）。`--status` 会打印 `mode`/`reason`
+（`ram` / `disk` / `disk-fallback:low-memory` 等）。只把 `target/` 放内存：源码、`out/` 与
+`.trit-cache` 留在磁盘；热构建产物不压缩（解压拖慢链接），冷层压缩沿用 `.trit-cache` 的 gzip
+与 sccache 的 zstd。已存在的生成配置（含 `generated by scripts/wt_target.py`）随策略根幂等重写，
+手工配置不覆盖；多 worktree 各用 `<RAM_ROOT>/<树名>`，并行实验会成倍占内存，所以默认关。
+自测 `python scripts/wt_target.py --self-test` 覆盖默认关、内存阈值、缺根/不可写/读不到内存的
+fallback 以及生成配置换根重写（42 条）。
+
+**等内存到位后的手动准备（Windows，可选，不自动装驱动）**：
+
+- 建议可用物理内存 16 GiB 以上再开；`python scripts/repo_doctor.py --build` 会直接打印当前可用内存、
+  阈值、`mode`/`reason`、target 剩余空间与 nextest/sccache 是否可用。
+- 用 ImDisk Toolkit / OSFMount 手工建一个仅驻留内存的盘并挂载到固定盘符（4–8 GiB 起步，只给
+  `target/` 用；重启自动清空，不占 SSD，也正好让实验分支互不污染）。脚本不安装驱动、不挂载盘。
+- PowerShell 只在当前会话临时启用（默认仍关闭）：
+  `$env:TRIT_RAM_TARGET = "1"`、`$env:TRIT_RAM_ROOT = "<已挂载内存盘目录>"`，再跑
+  `python scripts/wt_target.py --status`；看到 `mode=ram reason=ok` 才算生效，否则按 `reason`
+  自动退回磁盘（如 `disk-fallback:low-memory`）。
+- 只把热 `target/` 放内存：源码、`out/` 与 `.trit-cache` 留磁盘；多实验并行时每个 worktree 各占
+  一份内存，先算总量再开。`--status` 在内存不足时继续如实报退回磁盘，不会强行写内存盘。
 
 ## 10. 构建瘦身：收窄补缺口、GPU 冒烟并行、调试信息减重（2026-11-15 落地）
 
@@ -236,7 +284,8 @@ debug-assertions / overflow-checks / opt-level 不变——测什么、怎么判
 workflow 没设 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`。核实结论（`git log -S` 逐条查过）：
 `RUSTC_WRAPPER` 与 `SCCACHE_GHA_ENABLED` 在 `.github/workflows/ci.yml` 的历史里都是空，两个变量
 从没进过这个文件；`sccache-action` 只在 #404（`05131a58`）引入过一次，且当时就没有配包装器。
-所以 §8 里把收益记在 sccache 头上是错的，详见那一节的「归因更正」。接上它是另一件事，本 PR 没动。
+所以 §8 里把收益记在 sccache 头上是错的，详见那一节的「归因更正」。接上它是另一件事：
+2026-12-16 起 `ci.yml` 已补 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED` 接线，当前状态与读数口径见 §8「接线补记」。
 
 **防复发（`scripts/worktree_guard.py` + `scripts/gitflow.py`）**：回收规则早在 AGENTS.md 里，
 仍攒下 33 个已合 PR 的工作树——没人跑，也不删外置 target。现在 `--apply` 连带删除该树
@@ -247,3 +296,151 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 
 **回滚**：每一项都是独立的一处——`NEUTRAL_DIRS` 置空、ci.yml 两步并回一步、删掉 `Cargo.toml`
 末尾两段 profile、设 `TRIT_NO_AUTO_RECLAIM=1`。
+
+### 10.1 SAT 可选、最小 `clap` + `lean` 构建档（2026-11-29 落地）
+
+`trit-circuit` 把 ATPG/bridge/X-pessimism 收进 `sat` feature。工作区依赖默认关闭该 feature，`trit-build` 直接继承；`sansheng`、`trit-cli`、`trit-wasm` 这些 SAT 消费者显式开启 `sat`。关 SAT 后 `trit-circuit` 依赖树 **53 → 20** 个包（含根包）。`trit-build` 的 `clap` 再改成 `std / derive / help / usage / error-context / suggestions` 最小集，去掉彩色终端链，依赖树 **50 → 39** 个包；`varisat` 与 `anstream` 都不再进图。
+
+根 `Cargo.toml` 增加 `[profile.lean]`（继承 dev，`incremental = false`、`debug = false`）。隔离 target 干净构建 `trit-build` 的单包口径：
+
+| 档位 | target 体积 | 备注 |
+|---|---|---|
+| `dev`（无 SAT + 最小 clap） | 211.8 MiB | 保留增量、本仓行号表 |
+| `lean`（无 SAT + 最小 clap） | 114.9 MiB | 无增量、无本仓 debug |
+| 改造前 `dev` 记录 | 327.8 MiB | 上一轮同口径，只作参考 |
+
+用法：`cargo build --profile lean -p trit-build`。全工作区主 target 当前约 2.0 GiB（清理 `trit-build` 旧产物后复测）；`lean` 档不生成增量目录。过期根 `target` 963.7 MiB、孤儿 外部 clone 的同名 target 31.2 GB 已删，该盘余量从 0 回到 78.2 GiB。完整说明与测试读数见 `docs/reference/TERNARY-TOOLCHAIN.md` §14.1。
+
+孤儿 target 现在由 `python scripts/wt_target.py --orphans` 只报告，`--prune-orphans` 才显式删除；判定要求既没有同名 worktree、也没有同名代码检出（防止把 外部 clone 这类外部 clone 的 target 误删）。2026-11-29 实测该目录对应仍有一个外部 clone 和正在合并 PR 的进程，因此保留未动。
+
+缓存维护新增显式入口：`--no-cache` 一次性构建不写 `.trit-cache`；`--cache top --cache-top N` 按 `stored` 字节列出最大 blob；`--cache-prune-after` 在构建成功后按 `--cache-keep` 顺手 prune；`--cache-max-bytes M` 再按“最新清单优先 + 唯一 blob 存储字节”压到预算内。默认行为不变，只有显式传参才生效。
+
+`--verify-c` 和 `--verify-hdl` 都不再进缓存键：同一产物命中后只补跑这次请求的验证，并把 `verified` 写回 `build.json` / manifest。C 对拍写回 `verified.c`；HDL 从 `truth.tritbin` 重建 `design_tb.v` / `expected.mem` 后跑 iverilog，写回 `verified.hdl`。`--verify-hdl` 与 `--emit-verilog` 共用 `design.v` 的缓存键，tb/mem 不再分裂产物缓存。
+
+`wt_target.py` 增加 `.trit-cache` 巡检：`--status --sizes --cache-report` 报告目录、manifest 数和体积；`--prune-caches --cache-keep N [--cache-max-bytes M]` 显式调用 `trit-build --cache prune`，不删任何东西除非显式加 `--prune-caches`。公共 CI 不持久化 `out/`，所以 CI 不跑真实 prune；`.github/workflows/ci.yml` 新增无条件的 `wt_target --self-test` 门，覆盖 prune 参数拼装、每个缓存目录调用一次和缺 `trit-build` 失败分支，脚本单独改动也能被拦住。跨 job 保留产物的流水线可在构建命令后加 `--cache-prune-after --cache-keep N`，或单独跑 `--cache prune` / `wt_target` 巡检。
+
+2026-11-29 测试补强：`trit-build` 从 191 增到 **227 passed / 1 ignored**，新增 36 个测试；其中 54 组随机表达式在 kleene/lukasiewicz/bochvar 上用独立 `trit_eval` oracle 逐行对拍，另有缓存多清单/预算/损坏恢复、CLI 契约和 `wt_target` 27/27 自测。
+
+### 10.2 可选 `dist-min` 体积档与依赖重复审计（2026-12-16 落地）
+
+`[profile.dist]` 已删符号 + thin LTO + 单 CGU；想再压体积时可用单独档
+`[profile.dist-min]`（继承 dist，`panic = "abort"`），默认 `dist` / `release` / `dev` 全部不变。
+本机 x86_64-pc-windows-gnu 干净 target 实测 `cargo build --profile dist --locked -p trit-cli --bin trit`
+的 `trit.exe`：**4,171,264 → 3,526,144 字节（-15.5%）**，墙钟 54.8s → 68.3s（需显式选档，发布默认仍用 `dist`）。
+
+代价是改 panic 语义：panic 不 unwind，`Drop` 不运行、`catch_unwind` 抓不住；依赖 panic 恢复或析构清理的
+服务不适合用这个档。依赖侧审计（`cargo tree -p trit-cli -d --locked`）：当前重复版本主要来自旧版 `varisat 0.2.2`
+带的 `itoa 0.4.8`、`syn 1.0.109/2.0.119`（主干其余路径用 `itoa 1.0`、`syn 3.0`）；它们都由可选
+`trit-circuit/sat` 链路引入，直接删/换 SAT 求解器风险大于收益，因此本次只记录不动依赖图。
+
+## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
+
+**现象**：同一个 3ⁿ 真值表，`.tri` 表达式链路 12 变量 / 531,441 行只要 **0.07s**；
+Verilog 网表链路 8 输入 / 256 门要 **4.97s**，10 输入 / 256 门 **45.38s**，
+按 `3^n × 门数` 外推 12 输入要 **3–4 分钟**。门数再大就是"卡爆"。
+
+**根因**（不是"三值运算慢"，是三笔重复账）：
+
+1. `trit-build::verilog::load` 对每一行调用一次 `propagate`，于是
+   `validate + is_acyclic + topological_order` 被重跑 `3^n` 次；
+2. 旧的 `topological_order` 实现是 `while` 里对全部未排序门反复 `order.contains(i)`，
+   n 个门就是 O(n²) 串比较；
+3. `propagate` 每行都建 `BTreeMap<String, Ternary>` 信号表和每门一个
+   `BTreeSet<String>` origins——行数一上去，分配与字符串比较成为主成本。
+
+**改法**：
+
+- `trit-circuit` 新增 `simulate_output` / `simulate_outputs`：一次 `validate` + 一次
+  Kahn 拓扑排序，把网表编译成"下标 + 9 项 LUT"；仿真按 **64 行一块**，每个信号
+  压成 `pos` / `neg` 两根 `u64` 位平面。内存只跟信号数有关
+  （`16 B × 信号数`），不跟行数有关；12 输入 / 5,000 门峰值 **20 MB**。
+- `topological_order` 改成 Kahn：名字只在建图时查一次，之后全按下标走，O(n + e)。
+- `trit-build::verilog::load` 改用位并行表；`cross_check` 的表达式侧也改用
+  `bitplan::table`，不再逐行建 `Assignment` 标量求值。
+- 行序与 `bitplan` 保持同一口径：code 以 3 为基，第一个主输入最低位，
+  0 / 1 / 2 = False / Unknown / True。
+
+**读数**（2 核 Linux VM / 3 GB，release；`--force --no-cache`；改后为 5 轮中位，改前为单次）：
+
+| 场景 | 改前 | 改后 | 倍数 |
+|---|---|---|---|
+| 8 输入 / 256 门 | 4.97s | **0.011s** | 452× |
+| 10 输入 / 256 门 | 45.38s | **0.017s** | 2,669× |
+| 12 输入 / 128 门 | 未跑完（外推 3–4 分钟） | **0.061s** | — |
+| 12 输入 / 2,000 门 | 不可行（`3^n × 门数`） | **0.176s** | — |
+| 12 输入 / 5,000 门 | 不可行 | **0.439s** | — |
+
+- 正确性：8 输入 / 256 门的 `truth.tritbin` SHA-256 与改前逐字节相同
+  （`164f1a1b3b7c61fc`）；`trit-circuit` 新增测试对 1–5 输入、多组门链、三种语义
+  逐行对拍 `propagate`；`trit-build` 全量测试通过。
+- 复算：`cargo test --release -p trit-build --test m1 -- --ignored --nocapture bench_verilog_table`
+  打印 12 输入 / 256 门墙钟；手工口径见本节表格上方命令。
+
+**边界与负结果（不能顺手说成"全都快了"）**：
+
+- 位并行只覆盖"完整 3ⁿ 表"，构建上限仍是 12 变量；`MAX_BUILD_VARS` 没有放宽。
+- `trit-circuit::analyze` 与 `detect_faults` 已在 #1210 改为位并行输出域枚举；
+  10 输入上限不变；故障注入的 `2^n × 故障数` 已在 §12 换成"块外层 + 扇出锥"，
+  但深链形状（每道门都通向主输出）只有约 1.8×。
+- `--verify-hdl` 的 iverilog 真仿真是外部事件驱动仿真，531,441 行全量仍慢
+  （release 8.06s）；新增 `TRIT_HDL_SAMPLE=N` 抽样，N=256 时 **0.286s（约 28×）**，
+  但默认仍是全量，抽样不能替代全量验证。
+- 以上读数来自 2 核 VM，不能直接外推到 24 核主机；位并行倍数主要来自去掉
+  `3^n` 次重复校验/排序与字符串分配，属于算法级；HDL 抽样倍数来自少跑行数，
+  不是同一类加速。
+
+## 12. 故障注入：整表重算 → 块外层 + 扇出锥（2026-12-10 落地）
+
+**现象**：`analyze` 的输出域枚举已经位并行（#1210），但 stuck-at 判定还是
+"引脚 × 极性 × 每个 64 行块"各重算一遍整张网表：`2 × 引脚数 × 块数` 次完整仿真，
+每个块还要重新铺一遍输入平面。10 输入 / 3000 门的随机网表 `analyze_faults` 要 3.05s，
+分层网表 3.95s，其中绝大多数时间花在跟故障无关的扇出锥外。
+
+**改法**（`crates/trit-circuit/src/circuit/sim/table/fault.rs`，从 `analysis.rs` 拆出——
+那边已顶到模块预算的 180 行）：
+
+- **块外层**：一个块只铺一次输入、只算一次基线，整份平面留作回滚底；
+  故障循环放到块内，`witness` 仍按 mask 升序取第一个，判定口径不变。
+- **锥重算**：反向拓扑序给每个门建一张扇出锥位集（`gates × ceil(gates/64)` 个 u64，
+  超过 64 MiB 自动退回"从故障门重算到结尾"的粗档）。故障只重算锥里的门，
+  锥外门保持基线值；重算过的信号记在 `dirty` 里，下一故障前逐槽回滚。
+- **死逻辑**：不通向任何主输出的门，锥就是它自己——它的输出仍要算（决定
+  `redundant_inputs`），但不必再算它下游的整条链。
+- `same_gate`（两极是否在本门输出上同形）与冗余判定照旧；`witness`、`reason`
+  的取值与旧实现逐位一致。
+
+**读数**（本机 24 核 Windows，release，10 输入，`analyze_faults` 单跑，
+`cargo run --release -p trit-circuit --example fault_bench`）：
+
+| 形状 | 门数 | 改前 | 改后 | 倍数 |
+|---|---|---|---|---|
+| 链（每门吃上一门） | 1,001 | 0.435s | **0.194s** | 2.2× |
+| 链 | 3,001 | 3.537s | **2.020s** | 1.8× |
+| 随机扇入 | 1,001 | 0.291s | **0.005s** | 58× |
+| 随机扇入 | 3,001 | 3.053s | **0.019s** | 161× |
+| 分层 10×300 | 3,001 | 3.954s | **0.027s** | 146× |
+| 分层 20×150 | 3,001 | 3.854s | **0.159s** | 24× |
+
+CLI 端到端（`trit circuit <netlist> --from text --format json`，含 3^n 输出域与 JSON）：
+
+| 网表 | 改前 | 改后 |
+|---|---|---|
+| 链 10 输入 / 1,000 门 | 0.57s | **0.32s** |
+| 分层 10×20×50（1,000 门） | 0.39s | **0.10s** |
+| 随机扇入 10 输入 / 1,000 门 | 0.36s | **0.07s** |
+
+**正确性**：
+
+- 新增单元测试 `fault_report_matches_scalar_simulation`：把引脚换成常量后重建电路，
+  逐 mask 做标量 `propagate`，独立算出 witness / observable / 冗余，和位并行结果
+  逐条对拍；覆盖 4 张随机网表 × Kleene / Łukasiewicz / Bochvar 三种语义。
+- 上面三张 CLI 网表的 JSON 输出与改前 **SHA-256 逐字节相同**（含每条 fault 的
+  witness、reason 与 `redundant_inputs`）。
+
+**边界（不能顺手说成"全都快了"）**：
+
+- 深链形状只有 1.8–2.2×：链上每道门都通向主输出，锥就是整段后缀，能省的只有
+  "锥外重算"和"每块只铺一次输入"。想再快只能改判定口径（例如故障列表传播），
+  不在这一刀的范围里。
+- 锥位集是 `O(门数²/64)` 的内存（3,000 门约 1.1 MB）；超大网表走粗档，只慢不误。
+- 10 输入上限不变；`2^n` 的行为面没有放宽。

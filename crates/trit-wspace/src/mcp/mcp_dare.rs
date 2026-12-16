@@ -4,11 +4,11 @@ use serde_json::{Value, json};
 
 use crate::{ops, to_wsp, wire};
 
-use super::{err, flag, load, load_key, opt_u64, optional_oracle};
+use super::{Mcp, err, flag, opt_u64};
 
-pub(super) fn dare_drop(args: &Value) -> Result<Value, String> {
-    let base = load(args)?;
-    let tuned = load_key(args, "tuned")?;
+pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
+    let base = mc.load(args)?;
+    let tuned = mc.load_key(args, "tuned")?;
     let rate = args
         .get("rate")
         .and_then(Value::as_f64)
@@ -33,7 +33,7 @@ pub(super) fn dare_drop(args: &Value) -> Result<Value, String> {
     } else {
         crate::dare::dare_drop(&base, &tuned, rate, seed).map_err(err)?
     };
-    let oracle = optional_oracle(args)?;
+    let oracle = mc.optional_oracle(args)?;
     let applied = ops::apply_patch(
         &base,
         outcome.patch.clone(),
@@ -42,7 +42,7 @@ pub(super) fn dare_drop(args: &Value) -> Result<Value, String> {
         flag(args, "require_after"),
     )
     .map_err(err)?;
-    let mut value = json!({
+    let value = json!({
         "rate": rate,
         "seed": seed,
         "by_row": by_row,
@@ -58,11 +58,5 @@ pub(super) fn dare_drop(args: &Value) -> Result<Value, String> {
         "summary": wire::net_summary(&applied.net),
         "artifact": to_wsp(&applied.net),
     });
-    if let Some(oracle) = &oracle {
-        value["verify"] = json!({
-            "exact": oracle.exact(&applied.net).map_err(err)?,
-            "loss": oracle.loss(&applied.net).map_err(err)?,
-        });
-    }
     Ok(value)
 }

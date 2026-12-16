@@ -22,7 +22,7 @@ use varisat::Lit;
 use super::graph::topological_order;
 use super::sim::propagate;
 use super::types::{Circuit, CircuitError, Propagation};
-use crate::sat_cnf::BinaryCnf;
+use crate::sat::sat_cnf::BinaryCnf;
 
 /// 单个主输出的 X 判定。
 #[derive(Debug, Clone, PartialEq, Eq)]

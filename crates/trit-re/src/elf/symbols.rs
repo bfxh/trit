@@ -16,37 +16,30 @@ pub fn read_dynamic_symbols(
         .find(|section| section.sh_type == SHT_DYNSYM)
     else {
         // 没有节表（常见于删节表加壳）→ 不知道有哪些导入。
-        return if sections.is_empty() {
-            None
-        } else {
-            Some(Vec::new())
-        };
+        return (!sections.is_empty()).then(Vec::new);
     };
     let strtab = sections.get(dynsym.link as usize)?;
+    let str_start = usize::try_from(strtab.offset).ok()?;
     let strings =
-        bytes.get(strtab.offset as usize..strtab.offset as usize + strtab.size as usize)?;
+        bytes.get(str_start..str_start.checked_add(usize::try_from(strtab.size).ok()?)?)?;
+    let (info_off, shndx_off) = if sixty_four { (4, 6) } else { (12, 14) };
+    let default_size = if sixty_four { 24 } else { 16 };
     let entry_size = if dynsym.entsize > 0 {
         dynsym.entsize as usize
-    } else if sixty_four {
-        24
     } else {
-        16
+        default_size
     };
-    if entry_size < if sixty_four { 24 } else { 16 } {
+    if entry_size < default_size {
         return None;
     }
     let count = (dynsym.size as usize / entry_size).min(MAX_SYMBOLS);
-    let base = dynsym.offset as usize;
+    let base = usize::try_from(dynsym.offset).ok()?;
     let mut symbols = Vec::new();
     for index in 0..count {
-        let off = base + index * entry_size;
+        let off = base.checked_add(index.checked_mul(entry_size)?)?;
         let name_off = u32_at(bytes, off)? as usize;
-        let info = bytes.get(off + if sixty_four { 4 } else { 12 }).copied()?;
-        let shndx = if sixty_four {
-            u16_at(bytes, off + 6)?
-        } else {
-            u16_at(bytes, off + 14)?
-        };
+        let info = bytes.get(off.saturating_add(info_off)).copied()?;
+        let shndx = u16_at(bytes, off.saturating_add(shndx_off))?;
         if let Some(name) = cstr(strings, name_off, 512) {
             symbols.push(DynamicSymbol {
                 index,
@@ -77,29 +70,32 @@ pub fn read_function_symbols(
             continue;
         };
         let default_size = if sixty_four { 24 } else { 16 };
-        let entry_size = if section.entsize > 0 {
-            section.entsize as usize
-        } else {
-            default_size
-        };
+        let entry_size = usize::try_from(section.entsize)
+            .ok()
+            .filter(|&v| v > 0)
+            .unwrap_or(default_size);
         if entry_size < default_size {
             continue;
         }
+        let (info_off, shndx_off) = if sixty_four { (4, 6) } else { (12, 14) };
+        let Ok(sec_base) = usize::try_from(section.offset) else {
+            continue;
+        };
         let count = (section.size as usize / entry_size).min(MAX_SYMBOLS);
         for index in 0..count {
-            let base = section.offset as usize + index * entry_size;
-            let Some(info) = bytes.get(base + if sixty_four { 4 } else { 12 }).copied() else {
+            let Some(base) = index
+                .checked_mul(entry_size)
+                .and_then(|d| sec_base.checked_add(d))
+            else {
+                break;
+            };
+            let Some(info) = bytes.get(base.saturating_add(info_off)).copied() else {
                 break;
             };
             if info & 0xf != 2 {
                 continue;
             }
-            let shndx = if sixty_four {
-                u16_at(bytes, base + 6)
-            } else {
-                u16_at(bytes, base + 14)
-            };
-            let Some(shndx) = shndx else {
+            let Some(shndx) = u16_at(bytes, base.saturating_add(shndx_off)) else {
                 break;
             };
             if shndx == 0 {

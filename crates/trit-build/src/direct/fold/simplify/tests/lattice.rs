@@ -67,19 +67,12 @@ fn absorbing_c_has_one_statement_and_no_tables() {
             let expr = Parser::parse(source).expect("解析");
             let vars = expr.variables();
             let c = emit(&expr, &vars, alg).expect("生成");
-            assert_eq!(
-                c.matches("    int8_t t").count(),
-                0,
-                "{source} {alg:?}: {c}"
-            );
-            assert!(
-                !c.contains("static const int8_t T_"),
-                "{source} {alg:?}: {c}"
-            );
+            assert_eq!(c.matches("int t").count(), 0, "{source} {alg:?}: {c}");
+            assert!(!c.contains("C T[]"), "{source} {alg:?}: {c}");
         }
     }
     let expr = Parser::parse("a & (a | b)").expect("解析");
     let vars = expr.variables();
     let b3 = emit(&expr, &vars, Algebra::Bochvar).expect("生成");
-    assert!(b3.contains("T_AND") && b3.contains("T_OR"), "{b3}");
+    assert!(b3.contains("C T[]"), "{b3}");
 }

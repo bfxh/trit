@@ -1,0 +1,65 @@
+[
+ {
+  "name": "crypto-scan: dep 黑名单判定失效（任何经典 crate 都放行）",
+  "file": "scripts/crypto_scan.py",
+  "old": "        if not why:",
+  "new": "        if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: use x:: 路径判定失效（绕过 Cargo.toml 的引入都放行）",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if use_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: use x as y 别名判定失效",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if alias_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: extern crate 判定失效",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if extern_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: ::x:: 绝对路径判定失效",
+  "file": "scripts/crypto_scan.py",
+  "old": "            if abs_crate:",
+  "new": "            if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: 正向断言被拆也不报（绿着退化）",
+  "file": "scripts/crypto_scan.py",
+  "old": "        if needle not in path.read_text(encoding=\"utf-8\", errors=\"replace\"):",
+  "new": "        if False:",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "crypto-scan: run 不跑正向断言，只扫依赖面",
+  "file": "scripts/crypto_scan.py",
+  "old": "    hits = scan_tree(root / \"crates\", root) + check_required(root)",
+  "new": "    hits = scan_tree(root / \"crates\", root)",
+  "pkg": "scripts/crypto_scan.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

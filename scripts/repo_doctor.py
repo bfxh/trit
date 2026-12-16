@@ -15,6 +15,7 @@
   分支        已并入 main 且陈旧的本地分支数量（用 gitflow branch prune 清）
   必需检查    与 workflow 是否对得上（复用 ci_integrity）
   密钥        高置信度密钥（复用 secret_scan）
+  构建环境    target 位置/剩余空间、内存 target 档、nextest/sccache、孤儿 target（--build 看完整读数）
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -183,6 +185,117 @@ def lfs_plan(root: pathlib.Path) -> list[str]:
     ]
 
 
+def build_env_snapshot(
+    root: pathlib.Path,
+    *,
+    env: dict | None = None,
+    mem_bytes: int | None = None,
+    which=None,
+    disk_usage=None,
+) -> dict:
+    """本机构建环境读数：target 位置/剩余空间、内存档、nextest/sccache、孤儿 target。"""
+    env = os.environ if env is None else env
+    which = shutil.which if which is None else which
+    disk_usage = shutil.disk_usage if disk_usage is None else disk_usage
+    snap = {
+        "target": None,
+        "free_gib": None,
+        "mem_gib": None,
+        "ram_threshold_gib": None,
+        "ram_mode": None,
+        "ram_reason": None,
+        "nextest": bool(which("cargo-nextest")),
+        "sccache": bool(which("sccache")),
+        "orphans": [],
+    }
+    wt = load_tool("wt_target")
+    if wt is None:
+        return snap
+    target = wt.configured_target(root)
+    if target is not None:
+        snap["target"] = str(target)
+        probe = target
+        while not probe.exists() and probe.parent != probe:
+            probe = probe.parent
+        try:
+            snap["free_gib"] = disk_usage(probe).free / 1024**3
+        except OSError:
+            pass
+    avail = mem_bytes if mem_bytes is not None else wt.available_memory_bytes()
+    if avail is not None:
+        snap["mem_gib"] = avail / 1024**3
+    threshold = wt.ram_min_free_bytes(env)
+    snap["ram_threshold_gib"] = threshold / 1024**3
+    try:
+        _root, mode, reason = wt.select_root(env, avail, wt.writable_dir)
+    except OSError:
+        mode, reason = None, "error"
+    snap["ram_mode"], snap["ram_reason"] = mode, reason
+    if target is not None and target.parent.is_dir():
+        try:
+            tops = wt.worktree_roots(root)
+            code_roots = sorted({top.parent for top in tops} | {root.parent, target.parent.parent})
+            snap["orphans"] = [p.name for p in wt.orphan_targets(target.parent, tops, code_roots)]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return snap
+
+
+def build_env_findings(snap: dict) -> list[dict]:
+    """把构建环境读数转成可执行的体检发现（健康项不报，避免噪声）。"""
+    findings: list[dict] = []
+
+    def add(kind: str, level: str, detail: str, fix: str) -> None:
+        findings.append({"kind": kind, "level": level, "detail": detail, "fix": fix})
+
+    if snap.get("target") is None:
+        add("构建目录", "low", "当前 worktree 未配置外置 target 目录（构建产物会写进源码盘 target/）",
+            "python scripts/wt_target.py")
+    free = snap.get("free_gib")
+    if free is not None and free < 1:
+        add("构建目录", "high", f"target 所在盘只剩 {free:.1f} GiB，链接可能写满磁盘",
+            "python scripts/wt_target.py --status --sizes  然后清理旧 worktree/孤儿 target")
+    elif free is not None and free < 5:
+        add("构建目录", "medium", f"target 所在盘剩余 {free:.1f} GiB（低于 5 GiB 提醒线）",
+            "python scripts/wt_target.py --status --sizes  然后清理旧 worktree/孤儿 target")
+    mode, reason = snap.get("ram_mode"), snap.get("ram_reason")
+    if mode == "disk-fallback":
+        add("内存档", "medium", f"TRIT_RAM_TARGET 已开但内存档未生效，已退回磁盘（{reason}）",
+            "确认 TRIT_RAM_ROOT 是已挂载可写的内存盘，且可用内存 ≥ TRIT_RAM_MIN_FREE_GB")
+    elif mode == "disk" and snap.get("mem_gib") is not None and snap.get("ram_threshold_gib"):
+        if snap["mem_gib"] >= snap["ram_threshold_gib"] > 0:
+            add("内存档", "low",
+                f"可用内存 {snap['mem_gib']:.1f} GiB 已达内存档阈值 {snap['ram_threshold_gib']:.1f} GiB（当前默认未启用）",
+                "显式设置 TRIT_RAM_TARGET=1 与 TRIT_RAM_ROOT=<已挂载内存盘目录> 后再跑 wt_target.py --status")
+    if not snap.get("nextest"):
+        add("测试并行", "low", "未检测到 cargo-nextest（测试会按二进制逐个串行执行）",
+            "cargo install cargo-nextest --locked  # 版本与 CI 对齐")
+    orphans = snap.get("orphans") or []
+    if orphans:
+        example = "、".join(orphans[:3])
+        add("孤儿 target", "low", f"{len(orphans)} 个孤儿 target（例：{example}）",
+            "python scripts/wt_target.py --orphans  确认后加 --prune-orphans")
+    return findings
+
+
+def render_build_env(snap: dict) -> list[str]:
+    """`--build` 的完整读数（含健康项；给人看的单页）。"""
+    target = snap.get("target") or "（未配置，默认 <worktree>/target）"
+    free = snap.get("free_gib")
+    mem = snap.get("mem_gib")
+    threshold = snap.get("ram_threshold_gib")
+    lines = [
+        f"target      ：{target}",
+        f"target 剩余 ：{'读不到' if free is None else f'{free:.1f} GiB'}",
+        f"内存档      ：mode={snap.get('ram_mode')} reason={snap.get('ram_reason')}"
+        f"（可用 {'读不到' if mem is None else f'{mem:.1f} GiB'} / 阈值 {threshold if threshold is None else f'{threshold:.1f} GiB'}）",
+        f"测试并行    ：cargo-nextest {'可用' if snap.get('nextest') else '未找到'}；"
+        f"sccache {'可用' if snap.get('sccache') else '未找到'}",
+        f"孤儿 target ：{'无' if not snap.get('orphans') else '、'.join(snap['orphans'])}",
+    ]
+    return lines
+
+
 def diagnose(root: pathlib.Path, remote: bool, history: bool = False) -> list[dict]:
     findings: list[dict] = []
 
@@ -222,6 +335,10 @@ def diagnose(root: pathlib.Path, remote: bool, history: bool = False) -> list[di
     if tracked_build:
         add("构建产物", "high", f"{len(tracked_build)} 个构建产物被提交（例：{tracked_build[0]}）",
             "git rm -r --cached <目录> && 写进 .gitignore")
+
+    if (root / "Cargo.toml").is_file():
+        for item in build_env_findings(build_env_snapshot(root)):
+            add(item["kind"], item["level"], item["detail"], item["fix"])
 
     if (root / ".gitmodules").is_file():
         modules = parse_gitmodules((root / ".gitmodules").read_text(encoding="utf-8"))
@@ -403,6 +520,59 @@ def self_test() -> int:
         empty.mkdir()
         check("非 git 目录会说清楚", diagnose(empty, remote=False)[0]["kind"], "repo")
 
+        healthy = {
+            "target": str(root / "tgt"), "free_gib": 32.0, "mem_gib": 4.0,
+            "ram_threshold_gib": 8.0, "ram_mode": "disk", "ram_reason": "ram-disabled",
+            "nextest": True, "sccache": True, "orphans": [],
+        }
+        check("构建环境健康时不报发现", build_env_findings(healthy), [])
+        low_disk = build_env_findings({**healthy, "free_gib": 3.0})
+        check("target 盘 < 5 GiB 报 medium",
+              [(f["kind"], f["level"]) for f in low_disk], [("构建目录", "medium")])
+        high_disk = build_env_findings({**healthy, "free_gib": 0.4})
+        check("target 盘 < 1 GiB 报 high",
+              [(f["kind"], f["level"]) for f in high_disk], [("构建目录", "high")])
+        no_target = build_env_findings({**healthy, "target": None, "nextest": False})
+        check("缺 target 配置与 nextest 都点名",
+              {f["kind"] for f in no_target}, {"构建目录", "测试并行"})
+        fallback = build_env_findings({**healthy, "ram_mode": "disk-fallback", "ram_reason": "low-memory"})
+        check("内存档开启却退回磁盘报 medium",
+              [(f["kind"], f["level"]) for f in fallback], [("内存档", "medium")])
+        hint = build_env_findings({**healthy, "mem_gib": 16.0})
+        check("内存达阈值给出可选提示", [f["kind"] for f in hint], ["内存档"])
+        orphaned = build_env_findings({**healthy, "orphans": ["trit-a", "trit-b"]})
+        check("孤儿 target 点名", (orphaned[0]["kind"], len(orphaned)), ("孤儿 target", 1))
+
+        fake_env = {"TRIT_RAM_TARGET": "1", "TRIT_RAM_ROOT": str(root / "ram"),
+                    "TRIT_RAM_FALLBACK_ROOT": str(root / "fallback")}
+        (root / "ram").mkdir()
+        (root / "tgt").mkdir(exist_ok=True)
+        (root / ".cargo").mkdir(exist_ok=True)
+        (root / ".cargo" / "config.toml").write_text(
+            f'[build]\ntarget-dir = "{root / "tgt"}"\n', encoding="utf-8")
+
+        class _Disk:
+            free = 32 * 1024**3
+
+        snap = build_env_snapshot(
+            root, env=fake_env, mem_bytes=4 * 1024**3,
+            which=lambda name: name == "cargo-nextest",
+            disk_usage=lambda path: _Disk(),
+        )
+        check("快照读出 target 与剩余空间",
+              (snap["target"], snap["free_gib"], snap["nextest"], snap["sccache"]),
+              (str(root / "tgt"), 32.0, True, False))
+        check("内存不足时快照判 disk-fallback/low-memory",
+              (snap["ram_mode"], snap["ram_reason"]), ("disk-fallback", "low-memory"))
+        lines = render_build_env(snap)
+        check("--build 单页含内存档与孤儿行",
+              any(line.startswith("内存档") for line in lines) and any(line.startswith("孤儿 target") for line in lines), True)
+        # 接线面：带 Cargo.toml 的仓体检必须把构建环境发现挂进去
+        (root / ".cargo" / "config.toml").unlink()
+        (root / "Cargo.toml").write_text('[package]\nname = "x"\n', encoding="utf-8")
+        wired_env = {f["kind"] for f in diagnose(root, remote=False)}
+        check("诊断里有构建环境这一类", "构建目录" in wired_env, True)
+
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
         return 1
@@ -422,6 +592,15 @@ def main(argv: list[str]) -> int:
         for line in lfs_plan(root):
             print(line)
         return 0
+    if "--build" in argv:
+        snapshot = build_env_snapshot(root)
+        for line in render_build_env(snapshot):
+            print(line)
+        findings = build_env_findings(snapshot)
+        for finding in findings:
+            print(f"[{finding['level']:<6}] {finding['kind']}：{finding['detail']}")
+            print(f"          修复：{finding['fix']}")
+        return 1 if any(finding["level"] == "high" for finding in findings) else 0
     findings = diagnose(root, remote="--remote" in argv, history="--history" in argv)
     if "--json" in argv:
         print(json.dumps(findings, ensure_ascii=False, indent=1))

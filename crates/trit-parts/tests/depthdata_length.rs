@@ -13,7 +13,7 @@ use trit_parts::depthdata::load_sample;
 /// 小端 v1.0 `.npy` 夹具（与审计 driver 生成器同一格式口径）。
 fn npy_bytes(descr: &str, shape: &[usize], payload: &[u8]) -> Vec<u8> {
     let shape_s = if shape.len() == 1 {
-        format!("({},)", shape[0])
+        format!("(1, {})", shape[0])
     } else {
         format!("{shape:?}")
     };

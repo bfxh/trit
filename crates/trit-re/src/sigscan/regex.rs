@@ -18,6 +18,8 @@
 use super::Pattern;
 use super::Unscannable;
 
+mod emit;
+
 /// 单字节匹配器（字节集 + 否定）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ByteSet {
@@ -32,10 +34,13 @@ pub(crate) enum ByteSet {
 
 impl ByteSet {
     fn matches(&self, b: u8, nocase: bool) -> bool {
-        let b = if nocase { b.to_ascii_lowercase() } else { b };
         match self {
             ByteSet::AnyButNl => b != b'\n',
-            ByteSet::Set { negated, set } => set[b as usize] != *negated,
+            ByteSet::Set { negated, set } => {
+                let hit = set[b as usize]
+                    || (nocase && b.is_ascii_alphabetic() && set[(b ^ 0x20) as usize]);
+                hit != *negated
+            }
         }
     }
 }
@@ -79,22 +84,22 @@ pub(crate) enum Instr {
     Jmp(usize),
     Match,
 }
-
 // ── 解析器（递归下降）：alt → concat → repeat → atom ─────────────────
-
 /// NFA 指令数上限（{n,m} 展开与嵌套量词的爆炸闸）。
 const MAX_PROG: usize = 8192;
-
+/// AST 嵌套与连续量词上限；`emit` 和解析器共用，防止栈溢出。
+const MAX_DEPTH: usize = 256;
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    depth: usize,
 }
-
 /// 解析正则体（不含两端 `/`）为 AST；不支持的语法如实 `Err`。
 fn parse(body: &str) -> Result<Ast, String> {
     let mut p = Parser {
         src: body.as_bytes(),
         pos: 0,
+        depth: 0,
     };
     let ast = p.parse_alt()?;
     if p.pos != p.src.len() {
@@ -102,12 +107,10 @@ fn parse(body: &str) -> Result<Ast, String> {
     }
     Ok(ast)
 }
-
 impl<'a> Parser<'a> {
     fn eof(&self) -> bool {
         self.pos >= self.src.len()
     }
-
     fn peek(&self) -> Option<u8> {
         self.src.get(self.pos).copied()
     }
@@ -142,6 +145,7 @@ impl<'a> Parser<'a> {
     /// 重复后缀：`*` `+` `?` `{n}` `{n,}` `{n,m}`（懒惰后缀 `?`）。
     fn parse_repeat(&mut self) -> Result<Ast, String> {
         let mut node = self.parse_atom()?;
+        let mut wraps = 0usize;
         loop {
             let (min, max) = match self.peek() {
                 Some(b'*') => {
@@ -175,6 +179,10 @@ impl<'a> Parser<'a> {
                 max,
                 greedy,
             };
+            wraps += 1;
+            if wraps > MAX_DEPTH {
+                return Err(format!("量词链嵌套超过上限（{MAX_DEPTH}）"));
+            }
         }
         Ok(node)
     }
@@ -231,9 +239,14 @@ impl<'a> Parser<'a> {
             b'^' => Ast::Assert(AssertKind::FileStart),
             b'$' => Ast::Assert(AssertKind::FileEnd),
             b'(' => {
+                if self.depth >= MAX_DEPTH {
+                    return Err("正则分组嵌套超过上限".into());
+                }
+                self.depth += 1;
                 // 官方拒绝 (?:…)`——普通分组只有 (…)。捕获组语义 v1 不
                 // 涉及子匹配（YARA 条件用不到子匹配），只做结构分组。
                 let inner = self.parse_alt()?;
+                self.depth -= 1;
                 if self.peek() != Some(b')') {
                     return Err("分组未闭合".into());
                 }
@@ -371,8 +384,6 @@ impl<'a> Parser<'a> {
 }
 
 // ── 字节集助手 ────────────────────────────────────────────────────────
-
-/// 单字节集合。
 fn single(b: u8) -> ByteSet {
     let mut set = Box::new([false; 256]);
     set[b as usize] = true;
@@ -382,21 +393,20 @@ fn single(b: u8) -> ByteSet {
     }
 }
 
-/// 预定义转义类（\d \w \s 与大写取补）。
 fn escape_class(e: u8) -> ByteSet {
     let mut set = Box::new([false; 256]);
     merge_escape_class(e, &mut set);
     ByteSet::Set {
-        negated: e.is_ascii_uppercase(),
+        negated: false,
         set,
     }
 }
 
-/// 把预定义类并入集合（\d = 数字、\w = [A-Za-z0-9_]、\s = 空白）。
 fn merge_escape_class(e: u8, set: &mut [bool; 256]) {
+    let negate = e.is_ascii_uppercase();
     let mut add = |f: &dyn Fn(u8) -> bool| {
         for b in 0u8..=255 {
-            if f(b) {
+            if f(b) != negate {
                 set[b as usize] = true;
             }
         }
@@ -415,7 +425,7 @@ fn merge_escape_class(e: u8, set: &mut [bool; 256]) {
 pub(super) fn compile(body: &str, nocase: bool) -> Result<RegexPat, String> {
     let ast = parse(body)?;
     let mut prog = Vec::new();
-    emit(&ast, &mut prog)?;
+    emit::emit(&ast, &mut prog)?;
     prog.push(Instr::Match);
     if prog.len() > MAX_PROG {
         return Err(format!("NFA 超预算（{MAX_PROG} 指令）"));
@@ -442,111 +452,7 @@ impl super::Pattern {
     }
 }
 
-/// Thompson 展开：emit 子表达式，跳转尚未回填（用占位 0，随后 patch）。
-fn emit(ast: &Ast, prog: &mut Vec<Instr>) -> Result<(), String> {
-    if prog.len() > MAX_PROG {
-        return Err(format!("NFA 超预算（{MAX_PROG} 指令）"));
-    }
-    match ast {
-        Ast::Byte(bs) => prog.push(Instr::Byte(bs.clone())),
-        Ast::Assert(k) => prog.push(Instr::Assert(*k)),
-        Ast::Concat(items) => {
-            for it in items {
-                emit(it, prog)?;
-            }
-        }
-        Ast::Alt(branches) => {
-            // 链式 Split：branch1 → Jmp(end) → branch2 → …（分支序 = 优先序）
-            let mut jumps = Vec::new();
-            for (i, b) in branches.iter().enumerate() {
-                if i + 1 < branches.len() {
-                    let split_at = prog.len();
-                    prog.push(Instr::Split(0, 0));
-                    let branch_start = prog.len();
-                    emit(b, prog)?;
-                    jumps.push(prog.len());
-                    prog.push(Instr::Jmp(0));
-                    let next = prog.len();
-                    prog[split_at] = Instr::Split(branch_start, next);
-                } else {
-                    emit(b, prog)?;
-                }
-            }
-            let end = prog.len();
-            for j in jumps {
-                prog[j] = Instr::Jmp(end);
-            }
-        }
-        Ast::Repeat {
-            node,
-            min,
-            max,
-            greedy,
-        } => emit_repeat(node, *min, *max, *greedy, prog)?,
-    }
-    Ok(())
-}
-
-/// 重复展开：无上界 = Split 循环；有上界 = min 副本 + (max-min) 个可选。
-fn emit_repeat(
-    node: &Ast,
-    min: u32,
-    max: Option<u32>,
-    greedy: bool,
-    prog: &mut Vec<Instr>,
-) -> Result<(), String> {
-    if min > 255 || max.is_some_and(|m| m.saturating_sub(min) > 255) {
-        // 展开爆炸闸：副本数上界 255（超过如实不支持，不静默截断）
-        return Err("量词副本数超上限（255）".into());
-    }
-    match max {
-        None => {
-            // min 个必选副本 + 无界星环
-            for _ in 0..min {
-                emit(node, prog)?;
-            }
-            let l1 = prog.len();
-            prog.push(Instr::Split(0, 0));
-            let body = prog.len();
-            emit(node, prog)?;
-            prog.push(Instr::Jmp(l1));
-            let exit = prog.len();
-            prog[l1] = if greedy {
-                Instr::Split(body, exit)
-            } else {
-                Instr::Split(exit, body)
-            };
-        }
-        Some(m) => {
-            for _ in 0..min {
-                emit(node, prog)?;
-            }
-            let mut splits = Vec::new();
-            for _ in min..m {
-                let split_at = prog.len();
-                prog.push(Instr::Split(0, 0));
-                splits.push(split_at);
-                let body = prog.len();
-                emit(node, prog)?;
-                prog[split_at] = if greedy {
-                    Instr::Split(body, 0)
-                } else {
-                    Instr::Split(0, body)
-                };
-            }
-            let end = prog.len();
-            for s in splits {
-                prog[s] = match &prog[s] {
-                    Instr::Split(body, 0) if greedy => Instr::Split(*body, end),
-                    Instr::Split(0, body) => Instr::Split(end, *body),
-                    other => other.clone(),
-                };
-            }
-        }
-    }
-    Ok(())
-}
-
+// 编译器实现在 `emit.rs`：指令数与嵌套深度双重预算。
 // ── 运行器（Pike VM，线程优先序 = 回溯 DFS 首完成语义）────────────────
 
 /// 在数据上找全部命中**起点**（每起点至多一命中——获胜者 = 线程优先序

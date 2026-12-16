@@ -1,8 +1,6 @@
-//! MCP 配置体检：起每个 server 做一次 stdio 握手，量启动耗时、工具数、schema 体积，
-//! 给出"该关谁 / 该换成直连二进制"的建议。
+//! MCP 配置体检：起每个 server 做一次 stdio 握手，量启动耗时、工具数、schema 体积，给出"该关谁 / 该换成直连二进制"的建议。
 //!
-//! 体积口径是**上下文成本**：`tools/list` 的 schema 字节数（≈ tokens = 字节/4），
-//! 不是内存。启动耗时是 spawn → `initialize` 响应，含解释器/包管理器的冷启动。
+//! 体积口径是**上下文成本**：`tools/list` 的 schema 字节数（≈ tokens = 字节/4），不是内存；启动耗时含解释器冷启动。
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -126,15 +124,17 @@ where
     W: Write,
 {
     let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        for line in BufReader::new(reader).lines().map_while(Result::ok) {
-            if let Ok(value) = serde_json::from_str::<Value>(&line)
-                && sender.send(value).is_err()
-            {
-                break;
+    thread::Builder::new()
+        .spawn(move || {
+            for line in BufReader::new(reader).lines().map_while(Result::ok) {
+                if let Ok(value) = serde_json::from_str::<Value>(&line)
+                    && sender.send(value).is_err()
+                {
+                    break;
+                }
             }
-        }
-    });
+        })
+        .with_context(|| "起 stdout 读线程失败")?;
 
     let initialize = json!({
         "jsonrpc": "2.0", "id": 1, "method": "initialize",

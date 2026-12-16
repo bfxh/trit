@@ -25,6 +25,8 @@ mod dup_tests;
 #[cfg(test)]
 mod graph_tests;
 #[cfg(test)]
+mod imports_rust_tests;
+#[cfg(test)]
 mod imports_tests;
 #[cfg(test)]
 mod paths_tests;

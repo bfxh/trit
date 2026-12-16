@@ -1,12 +1,12 @@
 //! 三值量化与直通估计器（STE）——**base 层落点**。
 //!
-//! 为什么在 `trit-core` 而不是 `trit-learn`：量化到 `{-1,0,+1}` 与它的梯度约定是
-//! **表示层**的事（值域映射 + 梯度口径），算法层/图层的部件要用它而不该反向依赖学习层。
-//! `trit_learn::quant` 保留同名再导出，既有调用路径与外部 git pin 都不受影响。
-//!
-//! QAT 的常用形态：latent 权重是 f32，前向用 `q = clamp(round(w / scale), -1, 1)`，
-//! 反向把梯度**直通**回 latent。这里多给两个变体是因为直通并不唯一：
-//! 饱和区的梯度该不该归零、边界附近该不该软化，直接影响收敛（见 README 的对照）。
+//! 为什么在 `trit-core`：量化到 `{-1,0,+1}` 与梯度约定是表示层的事，算法/图层不该反向依赖学习层。
+//! `trit_learn::quant` 保留同名再导出，既有调用路径与外部 git pin 不受影响。
+//! QAT 常用形态：latent 权重是 f32，前向 `q = clamp(round(w / scale), -1, 1)`，反向直通梯度。
+//! 这里多给两个变体是因为直通并不唯一；饱和区梯度是否归零、边界是否软化，直接影响收敛。
+
+#[cfg(not(feature = "std"))]
+use alloc::{vec, vec::Vec};
 
 /// 直通估计器变体。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -78,7 +78,7 @@ pub fn ternarize(row: &[f32]) -> Quantized {
 pub fn quantize_with_scale(row: &[f32], scale: f32) -> Vec<i8> {
     let scale = scale.max(f32::MIN_POSITIVE);
     row.iter()
-        .map(|w| (w / scale).round().clamp(-1.0, 1.0) as i8)
+        .map(|w| ((w / scale) + if *w >= 0.0 { 0.5 } else { -0.5 }).clamp(-1.0, 1.0) as i8)
         .collect()
 }
 

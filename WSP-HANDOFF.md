@@ -1,0 +1,417 @@
+# WSP 形式化交接（2026-12-13）
+
+给下一个会话用的总入口。先读这一份，再按需跳到 `docs/research/WSP-INTERNAL-LOGIC.md`、`WSP-INTERNAL-LOGIC-RESULTS.md` 和 `WSP-FORMALIZATION-GUARDRAILS.md`。
+
+## 0. 一分钟交接
+
+- 代码基线：`92f10e80`（PR #1519，编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍）；此前 `34154ed4`（PR #1513，`plan::row` 的约束 / 剪枝界 / 穷举参照模型与向量对拍）；此前 `34d19901`（PR #1504，编辑计划 gauge 对齐的 Lean 模型与 Rust↔Lean 向量对拍）；此前 `3255b8c3`（PR #1499，编辑计划验证器 `verify_plan` 的 Rust↔Lean 向量对拍）；此前 `eebbd94e`（PR #1494，编辑计划验证器的 Lean 小内核 `WSPPlanVerify`）；此前 `75b0d96a`（PR #1492，编辑计划失败诊断 + 小网穷举对拍 + 残差层不可达目标约束修复）；此前 `c458296e`（PR #1487，proof-carrying edit plan：`trit_wspace::plan` 的 gauge 对齐、行级 margin 求解、隐藏层回推与证书复核）；此前 `ba42bd1a`（PR #1389，`SetScale` / `bias_f32` 的 f32 判定按位模式建模）、`d16c8926`（PR #1383，`compose_rules` 通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套、叶子数）；再前 `8d4cc09d`（PR #1381，`AdjacentCols` 穿过 zipper 的 `step` / `run`，选中规则表逐条 `SafeChecked`）；再前 `4f31fed3`（PR #1378，候选规则序列逐条通过 `SafeChecked`）；再前 `17099a1f`（PR #1377，`sameLayer` / `sameLayers` 可靠性 + 规则作用层表结构相等）；`9531302d`（PR #1376，`sameRule` 可靠性 + 组合规则结构相等）；`f3652830`（PR #1375，`compose_rules` `Seq` 树 fixture）；`be724a4a`（PR #1373，Rust 选中规则 fixture）；`e9cb3258`（PR #1370，`#27` 选中写回规则表整体 `Safe` + 单条 `Seq` 前向不变）；更早 `9dd946ff`（PR #1369，`#26` 选中状态写回完整 `GaugeRule` 列表）；再前 `21546113`（PR #1368，docs，记录 `#25`）；`e138c65e`（PR #1364，`#25` canonical trace → Lean 机械对拍）；`259c5f75`（PR #1365，帧认证换 RustCrypto，非 WSP）；`84446254`（PR #1360，`#24` canonical 搜索逐节点统计 trace）；`1a7368f8`（PR #1351，`#23` `bounded` 逐节点预算计数 + zipper 实例 / `WSPCanonicalCostBoundedStats`）；`7b33846c`（PR #1348，`#22` 两列表无预算计数）。文档同步 #1331 / #1332 / #1333 / #1335 收尾 / #1336 / #1342 / #1346 / #1349 / #1368 已合入；后续 WSP 开发从最新 `main` 起分支。
+- 已合并的相关增量：PR #1311（形式化栈，`6e62b101`）、#1313（文档状态）、#1315（`SearchStats` 计数初版）、#1316（根导入补齐 + 回退公共 `addStats`，`0c4576e2`）、#1317（计数累加器 / 解释器，`d03fddd5`）、#1319（计数版预算 DFS，`aa1cde49`）、#1320（守卫文档）、#1321（根计数契约，`84cb93fc`）、#1327（计数版接到 zipper / `normalizeNet`，`7b955b38`）、#1329（计数不超扫描，`e1fdf4b8`）、#1331（交接 / README 同步，`4023fba2`）、#1332（分支地图补计数线，`a68c1b6f`）、#1333（交接顶部改为代码基线，`332a0a36`）、#1334（`trit-pool` 锁外收尾，`f2ce946c`，非 WSP）、#1335（计数整记录等式 + 根 `CountsWithinScanned`，`06ff3b58`）、#1336（交接 / 分支地图 / 会话索引收尾，`52408b81`）、#1341（层下界早退 `WSPCanonicalBoundedSearch`，`347688a8`）、#1342（记录 #1341 合并，`860c31ed`）、#1343（`bounded` 单列表计数，`8e8958e5`）、#1346（记录 #1343 合并，`56e1244d`）、#1348（`bounded` 两列表无预算计数，`WSPCanonicalCostBoundedStats`，`7b33846c`）、#1351（`bounded` 逐节点预算计数 + zipper 实例，`1a7368f8`）、#1360（canonical 搜索逐节点统计 trace，`84446254`）、#1364（trace → Lean 机械对拍，`e138c65e`）、#1365（帧认证换 RustCrypto / PSK 下限，非 WSP）、#1368（docs，记录 #25，`21546113`）、#1369（选中状态写回完整 `GaugeRule` 列表，`9dd946ff`）、#1370（整条规则表 / 单条 `Seq` 的 `Safe` 与前向不变，`e9cb3258`）、#1373（Rust 选中规则 fixture + 变异锚点，`be724a4a`）、#1375（`compose_rules` 的 `Seq` 树送进 Lean，`f3652830`）、#1376（`sameRule` 可靠性 + 组合规则结构相等，`9531302d`）、#1377（`sameLayer` / `sameLayers` 可靠性 + 规则作用层表相等，`17099a1f`）、#1378（候选规则序列逐条通过 `SafeChecked`，`4f31fed3`）、#1381（`AdjacentCols` 穿过 `step` / `run` + 选中规则表逐条 `SafeChecked`，`8d4cc09d`）、#1379（PSK 可轮换，非 WSP）、#1383（`compose_rules` 通用模型，`d16c8926`）、#1384（guardrails 去掉盘符路径，`24eb1916`）、#1387 / #1388（慢哈希审计、KeyRing 供应链，均非 WSP）、#1389（f32 判定按位模式建模，`ba42bd1a`）、#1494（编辑计划验证器 Lean 小内核 `WSPPlanVerify`，`eebbd94e`）、#1499（编辑计划验证器 `verify_plan` 向量对拍，`3255b8c3`）、#1504（编辑计划 gauge 对齐的 Lean 模型与向量对拍，`34d19901`）、#1513（`plan::row` 约束与参照求解模型 / 向量对拍，`34154ed4`）、#1519（`plan::lift` 部分模型与向量对拍，`92f10e80`）。
+- 主线任务 `#10`：预算成功 ⇒ `normalizeNet` first-min 选中网已接；计数版也接到同一选中状态；`GaugeRule` 列表写回、整条 `RulesSafeL`、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变均已证（PR #1369 / #1370）。跨语言侧已把 Rust 实际选中的规则表、`compose_rules` 的 `Seq` 树与层表写进 fixture，并证 `sameRule` / `sameLayers` 的 Bool 比较可靠、候选规则序列逐条通过 `SafeChecked`、这条 `SafeChecked` 已沿整条 zipper 路径提升到 first-min 选中状态（PR #1373 / #1375 / #1376 / #1377 / #1378 / #1381）；`compose_rules` 的“空表 → `Nop`、否则首元素作种子左折叠 `Seq`”已在 Lean 里建成 `composeFrom` / `composeRules`，并证与 `foldSeqRules` 在任意规则表上结构相等、表尾追加即外层套 `seq`、原子表叶子数等于原子数（PR #1383）；`setScale` 与 `bias_f32` 的 f32 判定已按 `UInt32` 位模式建模（`isFiniteb` / `checkScale` / `allFinite`），与 Rust 判定用同一张位模式表对齐，另有 1024 条指数域样本与约 1.5k 条正负样本的 Rust 抽样核对（PR #1389）。剩余边界：f32 算术（round-to-nearest）与 `setScale` 的数值大小关系、`bias_f32` 导出语义、`Patch` 事务；`resid` 是 `Layer::resid: bool`，不属于 f32 层。
+- 子任务 `#13` / `#14`–`#66`：预算双向契约、计数累加器、计数版预算 DFS、根计数契约、zipper 桥接、计数不超扫描、预算计数整记录等式、层下界早退精确性、`bounded` 单列表 / 两列表计数、`bounded` 逐节点预算计数与 zipper 实例、canonical 逐节点统计 trace、trace → Lean 机械对拍、选中规则表写回、整条 / 单条规则 `Safe` 与前向不变、Rust 选中规则 fixture、`compose_rules` `Seq` 树、`sameRule` / `sameLayers` 可靠性、候选规则 `SafeChecked`、`AdjacentCols` 与整条路径的 `RulesCheckedL`、`compose_rules` 通用等价、f32 判定位模式层、残差跳连的 gauge 反例、`NegateRow` 与 `bias_f32` 同号、`Patch::diff` 的幅度盲区、`bias_f32` 位模式比较、`diff_exact` 的幅度清空可达性、`NegateRow` 的 `bias_f32` 符号位写回（`WspF32Negate`）、`diff_exact` 对“已带 `SetBias` 却要保住幅度”的拒绝、幅度的逐层模型（`WSPDiffExactLayer`）、`diff_exact` 的随机对拍、两层幅度模型之间的投影定理、`writeBias` 的无条件清空修正、可达性定理的逐点范围、`diff_exact` 幅度门的双向对齐与行级编辑的幅度语义（`WSPDiffExactRow`）与行级编辑的逐层语义（`WSPDiffExactRowLayer`）与 `diff_exact` 的行级 gauge 搜索（Rust 锚点）与 `setScale` 位模式门（`WSPGaugeScaleCheck`）与残差层的结构 gauge 守卫（Rust 锚点）、2×2 残差层 gauge 反例（`WSPSkip`）、跳连长度检查（`skipChecked`）、`setScale` 位模式解码正性（`decode` / `decode_pos`）、`setScale` 位模式解码补符号位与双向等价（`decode` / `decode_pos_iff`）、权重空间编辑计划（`trit_wspace::plan`，Rust 锚点）、编辑计划失败诊断与小网穷举对拍、残差层不可达目标约束修复（Rust 锚点）、编辑计划验证器 Lean 小内核（`WSPPlanVerify`）、编辑计划验证器的 Rust↔Lean 向量对拍（17 个 `PlanCase`）、编辑计划 gauge 对齐的 Lean 模型与向量对拍（`WSPPlanGauge` / 10 个 `GaugeCase`）、编辑计划 `plan::row` 的约束转换 / `max_gain` 界 / 穷举参照模型与向量对拍（`WSPPlanRow` / `RowProbe` + `RowSolve`）、编辑计划 `plan::lift` 的部分模型与向量对拍（`WSPPlanLift`：`make_step` / 独立复核门 / 输出层约束装配）均已闭合；默认 `searchBestBoundedCost` 仍返回计数 0，真实计数走 `searchBestBoundedCostCounts` / `searchBestBoundedCostCountsLayer`（`WSP-ISSUE-0007` 已 mitigated）。
+- `bounded`：剪枝判定（`WSPCanonicalBoundedSearch`，`347688a8`）与单列表计数（`WSPCanonicalBoundedStats`，PR #1343，`8e8958e5`）已闭合，`bounded` 字段进 `SearchStats`、`bounded ≤ pruned` 已证；两列表无预算版（PR #1348）与逐节点预算版 / zipper 实例（PR #1351，`1a7368f8`）已接；Rust 侧逐节点 trace（PR #1360，`84446254`）把 Visit / 两类早退 / Leaf / Expand / Branch / Close 折叠回 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`；跨语言机械对拍由 `WSPCanonicalTrace` 接上（PR #1364，`e138c65e`），`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件。
+- 全量 `lake build`：Windows 通过（含 `SyncMerge`、`WSPPlanVerify`、`WSPPlanGauge`、`WSPPlanRow`、`WSPPlanLift`、`PlanCase` / `GaugeCase` / `PlanRow` / `PlanLift` 向量与根导入），`sorry` / `admit` 为 0；Linux 由 PR CI 复核。`lean_axioms` 0 sorry / 0 axiom、`native_decide` 22/22。
+- `feat/wsp-formalization` 保留为历史分支；本地工作树干净。
+
+## 1. WSP 是什么
+
+WSP（weight-space programming）在 `bfxh/trit` 里指 `crates/trit-wspace`：不训练、直接改三值网络权重，并保证改动有语义契约。形式化分两条线：
+
+1. **结构规则 / 规范化线**：gauge 自由度（隐藏单元置换、行取反、正 scale）、`Patch` 事务、`canonicalize` 逐层过滤 + `seen` 去重 + first-min 选中。当前 `#10` / `#13` 在这条线上。
+2. **逻辑编译线**：三值前馈网与 DFA 的 L-C / L-D 对应，`compileCell` / `runCellAccept` / 任意 DFA 的二值输入桥。这条线已有独立成果，不是当前预算搜索的阻塞点。
+
+## 2. 仓库入口
+
+| 路径 | 作用 |
+|---|---|
+| `lean/TritFormal/WSP*.lean` | 60+ 个 WSP Lean 模块，根导入在 `lean/TritFormal.lean` |
+| `crates/trit-wspace/src/gauge/canonical.rs` | Rust `canonicalize` 真实控制流与 `SearchStats` |
+| `crates/trit-wspace/src/gauge.rs` | `GaugeRule` 解析 / 检查 / 应用 |
+| `crates/trit-wspace/src/plan/` | 权重空间编辑计划：`gauge.rs` 有符号置换对齐、`row.rs` 行级 margin 求解、`lift.rs` 隐藏层回推、`mod.rs` 计划与证书复核；`mod.rs` 的 `compile_patch` / `verify_plan` 已由 `WSPPlanVerify` 建模并接入 `PlanCase` 向量对拍，`gauge.rs` 已由 `WSPPlanGauge` 建模并接入 `GaugeCase` 向量对拍，`row.rs` 已由 `WSPPlanRow` 建模并接入 `RowProbe` / `RowSolve` 向量对拍，`lift.rs` 的 `make_step` / 复核门 / 输出层约束装配已由 `WSPPlanLift` 建模并接入 `Lift` 向量对拍（仍因隐藏搜索语义留在 pending）；`candidates.rs` / `lift.rs` / `types.rs` 仍登记 `.github/lean-pending.txt` |
+| `docs/research/WSP-INTERNAL-LOGIC.md` | 内部逻辑与形式化设计 |
+| `docs/research/WSP-INTERNAL-LOGIC-RESULTS.md` | 逐轮结果、边界、负结果 |
+| `docs/research/WSP-FORMALIZATION-GUARDRAILS.md` | 问题登记、已知坑、绕过模式 |
+| `docs/research/wsp-issues.jsonl` | 追加式机器日志 |
+| `lean/README.md` | 定理表、公理面、未证栏 |
+
+常用命令（Windows 客户端，PowerShell 7）：
+
+```powershell
+cd <repo>\lean
+lake build
+lake env lean ProbeX.lean   # 临时 #print axioms 探针
+cd <repo>
+cargo test -p trit-wspace gauge::canonical
+git status --short
+```
+
+## 3. 形式化分层地图
+
+### 3.1 语义与编辑底座
+
+- `WSP.lean`：带符号三值、`sign_of`、`Layer.act`、`scale` 不进行为路径、XOR 夹具。
+- `WSPGauge.lean`：相邻隐藏单元换位、下一层列同步置换、前向逐位不变、对合。
+- `WSPSkip.lean` / `WSPSkipVectors.lean`：残差跳连语义与 9 条 `by decide` 向量。
+- `WSPPatchTx.lean` / `WSPPatchDsl.lean` / `WSPDiff.lean` / `WSPAudit.lean` / `WSPChecksum.lean`：事务、补丁、差分、审计链、校验和。
+- `WSPWire.lean` / `WSPPack.lean`：WSP1/WSP2 线格式与打包。
+
+### 3.2 Gauge 规则与规范形
+
+- `WSPGaugeRule*.lean`：`GaugeRule` 的 `Safe`、`seq`、前向保持、应用算法。
+- `WSPGaugeRow*.lean` / `WSPGaugePerm.lean` / `WSPGaugeNeg.lean` / `WSPGaugeDsl.lean`：行排序、置换、取反、规则 DSL。
+- `WSPGaugeIndex.lean` / `WSPGaugeScan.lean` / `WSPGaugePrefilter.lean` / `WSPGaugeFilterScan.lean` / `WSPGaugeInlineScan.lean`：候选生成、过滤、扫描。
+- `WSPGaugeFullKey*.lean` / `WSPGaugeRowTable.lean` / `WSPGaugeCandidate.lean` / `WSPGaugeChoice.lean`：全键、行表、候选与选择。
+
+### 3.3 Canonical 搜索（当前主线）
+
+按依赖从下到上：
+
+| 模块 | 作用 |
+|---|---|
+| `WSPCanonicalKey.lean` / `WSPCanonicalPrefix.lean` | 键拼接、前缀比较、精确前缀剪枝 |
+| `WSPCanonicalBestSearch.lean` / `WSPCanonicalPrunedSearch.lean` | first-min `best` 折叠、`SearchStats`、精确前缀剪枝 DFS |
+| `WSPCanonicalStatePath.lean` / `WSPCanonicalStateSearch.lean` | 状态路径、层内计数、`scannedTotal_eq_sum`、过滤去重全树模型 |
+| `WSPCanonicalSearch.lean` / `WSPCanonicalLayerSearch.lean` | 层表搜索与全局最小路径 |
+| `WSPCanonicalNetKey.lean` / `WSPCanonicalNetZipper.lean` | 整网键与 zipper 状态 |
+| `WSPCanonicalNormalizeSearch.lean` | `normalizeNet`、栈形输入、`searchBest_normalizeNet_state_eq_selected` |
+| `WSPCanonicalDedupSearch.lean` | `dedupStatePathsFrom`、`seen` 去重、`zipperKept` 前身 |
+| `WSPCanonicalFuelSearch.lean` | 单列表 fuel 搜索、预算与失败侧契约 |
+| `WSPCanonicalBudgetPair.lean` / `WSPCanonicalCostTree.lean` | 双预算 `CostTree`、`walk` 成功 / 失败契约 |
+| `WSPCanonicalCostSearch.lean` | 两列表逐节点预算解释器：`all` 扣扫描、`kept` 递归 |
+| `WSPCanonicalCostZipper.lean` | 实例化到真实 zipper：`zipperKept`、`normalizeNet` 选中状态 |
+
+### 3.4 逻辑编译线
+
+- `WSPLogic.lean` / `WSPLogicXor.lean`：两层夹具、XOR / parity、hidden→state、干预。
+- `WSPLogicCell*.lean` / `WSPLogicCompile*.lean`：单元编译、任意 DFA 接受桥、读回 / 抽取。
+- `WSPLogicCellAny.lean`：`runCellAccept_any_binary` 等任意 DFA 二值输入结果。
+
+### 3.5 修复 / 重构 / 验证
+
+- `WSPRepair.lean` / `WSPRefactor.lean` / `WSPVerify.lean`：修复、合并 / 分片重构、固定宽度验证。
+
+### 3.6 权重空间编辑计划（Rust 锚点）
+
+- `crates/trit-wspace/src/plan/gauge.rs`：`SignedPerm` / `GaugeAlignment` / `align_gauge`，普通层有符号置换匹配、残差层 `Q_l = Q_{l-1}` 耦合、输出层 `Q = I`；Lean 模型见 §4.11。
+- `crates/trit-wspace/src/plan/row.rs`：`RowConstraint` / `solve_row`，普通与残差层的行 margin 约束化为整数线性不等式，迭代加深最小三值改动并返回 `RowCheck`；Lean 模型见 §4.12。
+- `crates/trit-wspace/src/plan/lift.rs` / `mod.rs`：`plan_edits` 输出层求解失败时在预算内回推隐藏行；`EditPlan` 带事务性 `Patch`，`verify_plan` 只用整数算术复核证书；`plan_edits_detailed` 在失败时返回 `PlanOutcome::Failed(PlanFailure)` 诊断；`lift.rs` 的部分 Lean 模型见 §4.13。
+- `crates/trit-wspace/src/plan/types.rs` / `candidates.rs`：公共计划 / 诊断类型与隐藏候选生成拆出，保持模块预算；`tests/plan_diagnostics.rs` 做小网穷举对拍与失败分类回归。
+- 验证器小内核见 `lean/TritFormal/WSPPlanVerify.lean`（§4.9，PR #1494）；PR #1499 已把 `plan/mod.rs`（仅 `compile_patch` / `verify_plan`）接入 `scripts/wsp_lean_align.py` 的 17 个 `PlanCase` 向量对拍（§4.10），并移出 `.github/lean-pending.txt`；PR #1504 把 `plan/gauge.rs` 的 `align_gauge` 建模为 `WSPPlanGauge.alignGauge` 并接入 10 个 `GaugeCase` 向量对拍（§4.11），`gauge.rs` 移出 pending；PR #1513 把 `plan/row.rs` 的约束转换 / `max_gain` 界 / 穷举参照建模为 `WSPPlanRow` 并接入 `RowProbe` / `RowSolve` 向量对拍（§4.12），`row.rs` 移出 pending；PR #1519 给 `plan/lift.rs` 补上 `WSPPlanLift` 部分模型与 `Lift` 向量对拍（§4.13），`lift.rs` 仍留在 pending；`plan/{candidates,lift,types}.rs` 仍留在 pending。
+
+## 4. 当前已闭合的关键结果
+
+### 4.1 预算搜索双向契约
+
+`WSPCanonicalCostSearch.lean`：
+
+- `searchBestCost_some_stats`：成功时统计量与 `searchBestStatsCost` 完全相同。
+- `searchBestCost_some_used` / `some_stats_used`：成功时剩余预算 = 初始预算 + 已消耗统计。
+- `searchBestCost_mono`：两条 cap 只增不减时成功结果与剩余预算不变。
+- `searchBestCost_some_of_within`：预算覆盖统计量 ⇒ 必成功。
+- `searchBestCost_some_le_caps`：成功 ⇒ 已用预算不超上限。
+- `searchBestBoundedCost_some_iff_within`：根调用成功 ⇔ `stats.nodes ≤ nodes ∧ stats.scanned ≤ scans`。
+- `searchBestBoundedCost_none_iff_not_within`：失败 ⇔ 至少一条预算不足。
+- `searchBestBoundedCost_some_best`：根成功时 `st.best = searchBest kept finish n s`。
+
+### 4.2 落到真实 zipper 与 `normalizeNet`
+
+`WSPCanonicalCostZipper.lean`：
+
+- `zipperKept s = dedupBranches zipperFullKey (minBranches layerZipperStep s)`。
+- `statePathsFrom_zipperKept_eq_dedupStatePathsFrom`：去重树路径表逐项相等。
+- `searchBest_zipperKept_state_eq_searchBest`：去重树选中状态 = 原始搜索选中状态。
+- `searchBest_zipperKept_some_of_live`：从 `Live layerZipperStep` 推出搜索成功，不需要显式存在性前提。
+- `searchBestBoundedCost_zipper_some_state_eq_searchBest`：预算成功返回的状态等于原始 `searchBest` 选中状态。
+- `searchBestBoundedCost_normalizeNet_some_state_eq_selected`：预算成功返回的 `best` 具体 `(pre, cur)` 落到 `normalizeNet L` 的 first-min 选中网。
+- `searchBestBoundedCostCountsLayer_zipper_some_stats`：层下界预算计数版在 zipper 根上成功时，整条 `SearchStats`（含 `bounded`）等于无预算层下界折叠。
+- `searchBestBoundedCostCountsLayer_zipper_some_state_eq_searchBest`：层下界预算计数版成功时，选中状态等于原 `searchBest layerZipperStep`；证明经 `searchBestStatsCountsLayer_best_eq` 与带 `ZipperInv` 不变量的 `searchBestLayerKept_nil_eq_searchBest_of_inv`。
+- `searchBestBoundedCostCountsLayer_normalizeNet_some_state_eq_selected`：在栈形输入上落到 `normalizeNet L` 的 first-min 选中网。
+
+公理面：上述 `normalizeNet` 端到端定理为 `[propext, Classical.choice, Quot.sound]`；`Classical.choice` 来自存在性结论，属于允许的覆盖性证明。其余关键定理通常只含 `[propext, Quot.sound]`。
+
+### 4.3 计数层已铺好的底座
+
+- `SearchStats` 已加入 `filtered` / `deduped` 字段，默认 0。
+- 公共 `mkStats` / `addStats` 保持五字段，旧证明不用逐点改；计数走 `mkStatsCounts` / `addStatsCounts` / `eraseCounts`。
+- `searchBestStatsCounts`：计数感知解释器，展开节点填 `filtered = |all| - |mid|`、`deduped = |mid| - |kept|`。
+- `eraseCounts_searchBestStatsCounts`：擦掉计数后与原 `searchBestStatsCost` 完全一致。
+- `searchBestCostCounts` / `searchBestBoundedCostCounts`：计数版逐节点预算 DFS 与根调用；`eraseResult_searchBestCostCounts` 证明擦掉计数后统计量、剩余预算、成功/失败行为与原 `searchBestCost` 一致。
+- `searchBestBoundedCostCounts_some_stats` / `_some_best`：根计数成功的统计投影与选中状态契约。
+- `searchBestCostCounts_some_stats`：预算成功返回的整条 `SearchStats`（含 `filtered` / `deduped`）等于无预算 `searchBestStatsCounts`，不再只是擦除计数后相等。
+- `searchBestBoundedCostCounts_some_statsCounts`：根计数搜索成功时整记录相等；`searchBestBoundedCostCounts_some_countsWithin` 把 `CountsWithinScanned` 从无预算解释器提到根预算入口。
+- `searchBestBoundedCostCounts_zipper_some_statsCounts` / `..._zipper_some_countsWithin`：上述两条在 `layerZipperStep` / `minBranches` / `zipperKept` 实例上的版本。
+- `searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer`：`bounded` 层下界分支接进两列表逐节点预算 DFS；层下界早退只扣 1 个节点、不扣扫描，展开节点才扣 `(all s).length`。
+- `searchBestCostCountsLayer_some_stats`：预算成功返回的整条统计（含 `bounded`）等于无预算 `searchBestStatsCountsLayer`。
+- `searchBestCostCountsLayer_some_used`：成功时剩余节点/扫描预算 = 初始预算 + 已消耗统计；层下界早退贡献 `nodes = 1`、`scanned = 0`。
+- `searchBestBoundedCostCountsLayer_some_stats`：根预算入口成功时整记录统计等于无预算层下界折叠。
+- `searchBestLayerKept_eq_mergeBest_of_inv` / `..._nil_eq_searchBest_of_inv`：带状态不变式 `P` 的层下界精确性，zipper 用 `P = ZipperInv` 实例化。
+- `searchBestBoundedCostCounts_zipper_some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`：计数版接到真实 zipper 与 `normalizeNet` 选中网。
+- `CountsWithinScanned` / `searchBestStatsCounts_countsWithin` / `searchBestStatsCounts_zipper_countsWithin`：`filtered ≤ scanned` 且 `deduped ≤ scanned`，并在 zipper 实例上成立。
+- `scannedTotal_eq_sum`：整棵过滤搜索树 `扫描 = 过滤 + 去重 + 展开`。
+- `filtered_add_deduped_le_scannedTotal`：`过滤 + 去重 ≤ 扫描`。
+
+### 4.4 层下界早退（`stats.bounded`）的底座
+
+`WSPCanonicalBoundedSearch.lean`（新文件，只依赖 `WSPCanonicalPrunedSearch`；已随 PR #1341 合入 `347688a8`）：
+
+- `incumbentLayer pre len best = (best.drop pre.length).take len`：incumbent 整键在当前深度的等长段。Rust 从 `best_net` 单独取 `best_layer`，形状一致时两者相同——**不需要扩 incumbent 的类型**。
+- `layerLowerPruneExact` / `layerLowerPruneExact_eq_true_iff`：`prefix == best[..len]` 且 `lb.length ≤ (best.drop pre.length).length`（保守长度门槛）时比较层键；布尔为真恰好拆成三个条件。
+- `keyLt_of_layerLower`：层下界剪枝的单叶子精确性（`KeyLt.trichotomy` + 等长拼后缀）。
+- `prefixPruneExact_false_of_layerLowerPruneExact`：两条早退互斥，`pruned` 不重复计。
+- `pruneWithLayer`：用本层候选键的 `keyMin?` 作下界；空层不剪。
+- `searchBestBoundedLayer` / `searchBestPrefixLayer`：层下界剪枝单独、以及与前缀剪枝合起来的 DFS；`..._eq_mergeBest` 证结果等于 `mergeBest best (searchBestPre …)`，`..._nil_eq_searchBest` 落到根调用。
+- `layerLowerPruneExact_fires_not_prefix`：具体见证（`pre=[]`、`lb=[2]`、`best=[1,9]`、候选 `[[2],[3]]`），说明剪枝不是空条件。
+- 公理面：全部为 `[propext]` 或 `[propext, Quot.sound]`，无 `Classical.choice`。
+
+### 4.5 `bounded` 计数进 `SearchStats`（单列表）
+
+`WSPCanonicalBoundedStats.lean`（只依赖 `WSPCanonicalBoundedSearch`）：
+
+- `SearchStats` 加 `bounded : Nat := 0`：默认值让旧构造 / 旧 `rfl` / 7 字段字面量原样编译；`eraseCounts` 一并清零。
+- `addStatsLayer`：在 `addStatsCounts` 之上把 `bounded` 逐项相加；`foldl_addStatsLayer_best` 证左折只取 `best` 与普通折叠一致；`foldl_addStatsLayer_bounded_le_pruned` 证“初值 + 每步满足 ⇒ 整条折叠满足”。
+- `searchBestLayerStats` 与 `searchBestPrefixLayer` 同形：前缀早退 `pruned=1, bounded=0`，层下界早退两者各加 1，展开节点用 `addStatsLayer` 折叠；`..._succ_of_prefix` / `..._succ_of_layer` / `..._succ_of_fold` 是三条单步展开等式。
+- `searchBestLayerStats_best_eq`：`best` 分量与 `searchBestPrefixLayer` 逐节点一致；`..._nil_best_eq_searchBest` 落到 `searchBest`。
+- `searchBestLayerStats_bounded_le_pruned`：任意节点 `bounded ≤ pruned`；根调用特例 `..._nil_bounded_le_pruned`。
+- `searchBestLayerStats_layerPrune_counts`：见证树（incumbent `[2,9]`、候选层键 `[3]`、`pre=[]`）上 `bounded = pruned = 1`。
+- 公理面：`[propext]` 或 `[propext, Quot.sound]`。
+
+边界：只覆盖单列表 `step` 世界；`all` / `mid` / `kept` 两列表无预算版见 §4.6，逐节点预算与 zipper 实例未接。
+
+### 4.6 `bounded` 两列表无预算计数
+
+`WSPCanonicalCostBoundedStats.lean`（依赖 `WSPCanonicalBoundedStats` 与 `WSPCanonicalCostSearch`，PR #1348）：
+
+- `searchBestLayerKept mid kept finish`：两列表层下界早退的五字段搜索。下界取 `(mid s).map (·.1)` 的 `keyMin?`，递归走 `kept`；前缀剪枝仍用 `pruneNow`。
+- `searchBestLayerKept_eq_mergeBest`：在 `hshapeMid`（`mid` 内层键等长）与 `hkept`（`kept` 的层键成员于 `mid`）下，剪枝分支用 `keyLt_of_layerLower` 逐叶子证整棵子树严格大于 incumbent，结果仍等于 `mergeBest best (searchBestPre kept …)`；`..._nil_eq_searchBest` 落到 `searchBest kept`。
+- `searchBestStatsCountsLayer`：与 `searchBestStatsCounts` 同形的统计折叠；层下界分支 `{ mkStats best 1 0 1 0 with bounded := 1 }`（同时 `pruned = 1`），展开节点按 `all` / `mid` / `kept` 记 `scanned` / `filtered` / `deduped`，再用 `addStatsLayer` 折叠。
+- `searchBestStatsCountsLayer_best_eq`：与五字段搜索的 `best` 逐节点一致（`foldl_best_congr` 提升到整条 `kept` 左折）；`..._nil_best_eq_searchBest` 落到根 `searchBest kept`。
+- `searchBestStatsCountsLayer_bounded_le_pruned` / `..._nil_bounded_le_pruned`：`bounded ≤ pruned`。
+- 见证：`..._midLayerPrune_counts`（`all` 两候选、`mid` / `kept` 各一个，层下界命中，`bounded = pruned = 1`）；`..._split_counts`（`kept = []`，`filtered = 1`、`deduped = 1`、`scanned = 2`、`bounded = 0`）。
+- 公理面：`[propext]` 或 `[propext, Quot.sound]`。
+
+边界：逐节点预算版与 zipper 实例未接。
+
+### 4.7 权重空间编辑计划（Rust 锚点，无 Lean 改动）
+
+`crates/trit-wspace/src/plan/`（PR #1487，合并 `c458296e8d3e052fb81a3e91e0f068f91b6d2f71`）：
+
+- **Gauge 对齐**：`SignedPerm` 校验排列与取反，`GaugeAlignment::apply` / `verify` 对齐整网；`align_gauge` 在普通隐藏层按变换后的输入逐行匹配直接 / 取反，残差层强制 `Q_l = Q_{l-1}` 并逐字段验证，输出层固定 `Q = I`（输出层带残差时要求前层 `Q = I`），任一字段不一致返回 `None`。
+- **行级 margin 求解**：`RowConstraint { input, target }` 转成对 pre-activation 的整数线性不等式；普通层 Pos / Neg / Zero 分别转 `pre >= 1` / `-pre >= 1` / `pre = 0`，残差层按 `sign(act + skip)` 的跳连语义精确转换；`solve_row` 迭代加深最小改动数，冲突约束驱动分支、预算剪枝与状态去重，返回 `Solved` / `Infeasible` / `BudgetExhausted`。
+- **编辑计划与证书**：`plan_edits` 先逐行求解输出层；不可行且 `max_hidden_edits > 0` 时从近到远回推隐藏行候选，用 `solve_row` 求解后递归重试上层，最终编成事务性 `Patch`。`verify_plan` 只做整数复核：架构、由步骤重编译的补丁一致、补丁可事务应用、步骤行唯一、前后值一致、每条 `RowCheck` 的 pre-activation 与最终网络一致、最终 `oracle.exact`。
+- **实现边界**：隐藏层回推是预算受限启发式（默认 `max_hidden_edits = 1`、`max_row_changes = 6`、`max_row_nodes = 200_000`、`max_total_nodes = 2_000_000`、`max_branch = 64`）；找不到完整计划返回 `None`，不返回不完整计划。残差层的行求解与 gauge 对齐已支持，但深层残差架构的计划生成未作专门测试。PR #1487 当时无 Lean 模型；验证器小内核见 §4.9（PR #1494），`plan/mod.rs` 的向量对拍见 §4.10（PR #1499），`plan/gauge.rs` 的模型与向量对拍见 §4.11（PR #1504），`plan/row.rs` 见 §4.12（PR #1513），`plan/lift.rs` 的部分模型见 §4.13（PR #1519）；`plan/{candidates,lift,types}.rs` 仍登记 `.github/lean-pending.txt`。
+- **门禁与测试**：`crates/trit-wspace/tests/plan_edit.rs` 8 条测试；4 条新增变异均 caught；`scripts/module_budget_baseline.json` 与 `scripts/god_object_surface.json` 已登记新文件 / 类型；changelog 片段 `changelog.d/1487-wsp-edit-plan.md`。
+
+### 4.8 编辑计划失败诊断与小网穷举对拍（Rust 锚点）
+
+`crates/trit-wspace/src/plan/`（PR #1492，合并 `75b0d96a813a4c52d5ad5d649abd6d61fcaa75fd`）：
+
+- **残差不可达目标修复**：`plan::row::target_clauses` 在跳连值与目标组合不可达时（`skip = Neg, target = Pos`；`skip = Pos, target = Neg`）改为输出一对矛盾约束，使 `solve_row` 正确返回 `Infeasible`，不再产出非法解后由 `make_step` 的见证复核报错。由 `tests/plan_diagnostics.rs` 的小网穷举对拍捕获并回归。
+- **失败诊断**：新增 `plan_edits_detailed` 返回 `PlanOutcome`（`Solved(EditPlan)` / `Failed(PlanFailure)`）；`PlanFailure` 带 `reason`、`nodes`、`mismatches`，`PlanFailureReason` 区分 `EmptyNetwork`、`RowInfeasible { layer,row,max_changes }`、`RowBudgetExhausted { layer,row }`、`TotalBudgetExhausted`、`NoHiddenCandidates`、`HiddenCandidatesExhausted { tried,budget_hits }` 与 `VerificationFailed`。`plan_edits` 保持返回 `Option<EditPlan>` 不变。
+- **模块拆分**：公共类型移到 `plan/types.rs`，前向激活与隐藏候选生成移到 `plan/candidates.rs`，`plan/mod.rs` 与 `plan/lift.rs` 收紧行数上限；职责面台账与模块预算台账同步更新。
+- **测试与变异**：`crates/trit-wspace/tests/plan_diagnostics.rs` 5 条测试：120 例普通 / 残差层 `solve_row` 穷举最小改动对拍、100 例单层 `plan_edits` 穷举对拍、80 例随机两层网（含残差）健全性与诊断一致性检查，以及失败分类 / 预算耗尽 / 隐藏候选缺口的显式断言。3 条新增变异（残差不可达 target、行无解误报、无隐藏候选误报）均 caught。
+- **边界**：诊断只区分顶层失败类别并定位到行；隐藏层回推仍是预算受限启发式，`None` / `Failed` 不证明全局无解，深层残差架构仍未专门覆盖；验证器已有 Lean 小内核 `WSPPlanVerify`（§4.9，PR #1494），`plan/mod.rs` 已接入 `wsp_lean_align.py` 向量对拍（§4.10，PR #1499），`plan/gauge.rs` 已接入 `WSPPlanGauge` 模型与 `GaugeCase` 向量对拍（§4.11，PR #1504），`plan/row.rs` 已接入 `WSPPlanRow` 与 `RowProbe` / `RowSolve` 向量对拍（§4.12，PR #1513），`plan/lift.rs` 已接入 `WSPPlanLift` 部分模型与 `Lift` 向量对拍（§4.13，PR #1519）；`plan/{candidates,lift,types}.rs` 继续挂在 `.github/lean-pending.txt`。
+
+### 4.9 编辑计划验证器的 Lean 小内核（PR #1494）
+
+`lean/TritFormal/WSPPlanVerify.lean`（PR #1494，合并 `eebbd94eec4c7c3cdbf662990e0b4cd9f8b10559`）：
+
+- **模型**：`PlanLayer` / `PlanNet` 的残差三值前向；`Sample` / `oracleExact`；`RowCheck` / `verifyRowChecks`；`PlanStep` / `PlanEdit` / `PlanPatch`、`compileStep` / `compilePatch`、事务性 `applyEdit` / `applyPatch`、`stepOk` / `stepsOk` 与 `verifyPlan`。`verifyPlan` 对应 Rust `verify_plan` 的布尔检查：补丁与步骤重编译一致、补丁可应用、步骤行唯一、原值 / 最终值 / 改动数一致、每条 `RowCheck` 成立、最终 `oracleExact`。
+- **定理**：`verifyRowChecks_sound`（每条行见证的 pre-activation 与目标成立）；`stepOk_sound`（单步字段展开）；`verifyPlan_sound`（接受 ⇒ 补丁一致、存在 `trial` 使 `applyPatch` 成功、步骤行唯一、每步 `stepOk`、`oracleExact oracle trial`）；`verifyPlan_oracle_exact`（接受 ⇒ 应用补丁后的网络在每个验证样本上逐位命中）；`verifyPlan_row_checks_sound`（接受 ⇒ 每个步骤的每条 `RowCheck` 在最终层上成立）。
+- **夹具**：最小 1×1 网用四条 `by decide` 定理钉住：正确恒等步骤被接受；篡改改动数 / 行见证目标 / 补丁与步骤不一致时被拒绝。
+- **边界**：仅把验证器当布尔函数建模，搜索器仍是不可信前端；未建模 `PlanOptions` 搜索预算、隐藏层回推搜索、`oracle.check_arch` 维度错误与 `Patch::apply` 溢出细节；不声称 Rust 实现 refinement。PR #1499 已给 `plan/mod.rs` 接上 `WspVectors` 的 `PlanCase` 向量对拍并移出 pending，PR #1504 又给 `plan/gauge.rs` 接上 `WSPPlanGauge` / `GaugeCase` 向量对拍并移出 pending，PR #1513 给 `plan/row.rs` 接上 `WSPPlanRow` / `RowProbe` + `RowSolve` 向量对拍并移出 pending，PR #1519 给 `plan/lift.rs` 接上 `WSPPlanLift` 部分模型与 `Lift` 向量对拍（`lift.rs` 仍留在 pending）；`plan/{candidates,lift,types}.rs` 仍留在 `.github/lean-pending.txt`。
+- **门禁**：`lake build` 330 jobs；`#print axioms` 仅 `propext` / `Quot.sound`；`lean_axioms` 171 个文件、0 sorry / 0 axiom、`native_decide` 22/22；根 `TritFormal.lean` 已补导入与模块地图。
+
+### 4.10 编辑计划验证器的 Rust↔Lean 向量对拍（PR #1499）
+
+`lean/TritFormal/WspVectors.lean` 的 `PlanCase` 段 + `crates/trit-wspace/examples/lean_vectors/plan.rs`（PR #1499，合并 `3255b8c3842f697f2f8f02c9b3cffdb45de7bbd6`）：
+
+- **向量生成**：用真实 `Net::new`、`Oracle::new`、`EditPlan`、`Patch::new`、`verify_plan` 生成并断言 17 个 `PlanCase`（9 接受 / 8 拒绝）：空计划精确命中、权重 / 偏置编辑、残差层权重 / 偏置与跳连抵消、两层输出层与隐藏层传播编辑、2×2 行编辑，以及补丁不一致、改动数篡改、行见证目标 / preactivation 篡改、重复步骤、before 不一致、层越界、行越界与 oracle 不匹配。
+- **逐例对齐**：`WspVectors.lean` 定义 `PlanLayerCase` / `PlanSampleCase` / `PlanCheckCase` / `PlanStepCase` / `PlanEditCase` / `PlanCase` 与转换函数，`planCases` 渲染同一批向量，定理 `plan_verify_agree : planCases.all PlanCase.agree = true := by decide` 由 Lean `WSPPlanVerify.verifyPlan` 逐例复算；`scripts/wsp_lean_align.py` 核对已接入。
+- **清单拆分**：`.github/lean-scope.txt` 把 `plan/mod.rs` 纳入证明域（仅覆盖 `compile_patch` / `verify_plan`）；`.github/lean-pending.txt` 把原 `plan/**` 收窄为 `plan/{candidates,gauge,lift,row,types}.rs` 五个未建模文件（后续 PR #1504 纳入 `gauge.rs`、PR #1513 纳入 `row.rs`、PR #1519 给 `lift.rs` 补部分模型但保留 pending，现余 `plan/{candidates,lift,types}.rs`）。
+- **门禁**：`lake build` 330 jobs；`lean_axioms` 171 个文件、0 sorry / 0 axiom、`native_decide` 22/22；`module_budget` / `god_object_surface` / `cargo fmt` / `cargo clippy -p trit-wspace --examples -- -D warnings` / `wsp_lean_align.py` / `lean_scope.py --verify` 全绿；新增 `changelog.d/1499-wsp-plan-vectors.md`。
+- **边界**：仅覆盖 `verify_plan` 布尔内核与 17 个向量的逐例一致；`gauge` 对齐的后续模型与向量对拍见 §4.11（PR #1504），`row` 见 §4.12（PR #1513），`lift` 的部分模型见 §4.13（PR #1519）；行 margin 求解、隐藏层回推搜索与计划生成的不完整部分仍在 pending，不声称完整 refinement。
+
+### 4.11 编辑计划 gauge 对齐的 Lean 模型与向量对拍（PR #1504）
+
+`lean/TritFormal/WSPPlanGauge.lean` + `lean/TritFormal/WspVectors.lean` 的 `GaugeCase` 段 + `crates/trit-wspace/examples/lean_vectors/gauge.rs`（PR #1504，合并 `34d19901791b1418c4ce0b8b9ba957dca858949a`）：
+
+- **模型**：`SPerm` 的有符号置换合法性（长度、下标范围、`Nodup`）；逐层 `GLayer` / `GNet`、`transformLayer`、`rowMatches`；按 Rust 贪心顺序先 `false` 后 `true` 选行的 `matchRows`；残差层强制 `qout = prev`、输出层 `qout = identity` 且残差末层要求 `prev.isIdentity` 的 `alignGauge`；并建模 `constraintsFrom` / `constraintsOK` 与 `applyAlignment` / `verifyAlignment`。
+- **定理**：`alignGauge_sound`（良构源 / 目标网络上 `alignGauge a b = some qs` ⇒ 约束成立且 `applyAlignment a qs = some b`）；另有 `matchRows_validB` / `matchRows_transform` 等逐层关键引理。
+- **向量对拍**：`examples/lean_vectors/gauge.rs` 用真实 `Net` / `Layer::with_scales` / `with_bias_f32` / `align_gauge` 生成并断言 10 个 `GaugeCase`（5 接受 / 5 拒绝），覆盖恒等单层、普通层符号置换、残差层恒等与耦合、残差单独置换拒绝、scale / `bias_f32` / bias 不匹配、输出层非恒等拒绝；Some 用例同时断言 `GaugeAlignment::verify` 与 `apply == 目标网络`。`WspVectors.lean` 定义 `GaugeLayerCase` / `GaugeNetCase` / `GaugeCase` 与 `gaugeCases`，定理 `gauge_align_agree : gaugeCases.all GaugeCase.agree = true := by decide` 逐例复算。
+- **清单与门禁**：`.github/lean-scope.txt` 纳入 `plan/gauge.rs`，`.github/lean-pending.txt` 收窄为 `plan/{candidates,lift,row,types}.rs`；`module_budget_baseline.json` 登记 `gauge.rs`；`lake build` 334 jobs，`lean_axioms` 173 个文件、0 sorry / 0 axiom、`native_decide` 22/22；`module_budget` / `god_object_surface` / `fmt` / `clippy` / `wsp_lean_align.py` / `lean_scope.py --verify` / `ratchet_guard` 全绿；新增 `changelog.d/wsp-plan-gauge.md`。
+- **边界**：`WSPPlanGauge` 覆盖 `align_gauge` 的贪心匹配与结构约束，不声称 Rust 逐位 refinement；`plan/row.rs` 的约束 / 剪枝界 / 参照模型见 §4.12，`plan/lift.rs` 的部分模型见 §4.13；候选生成、隐藏回推剩余搜索语义与计划类型仍在 pending。
+
+### 4.12 编辑计划行约束与求解器参照的 Lean 模型与向量对拍（PR #1513）
+
+`lean/TritFormal/WSPPlanRow.lean` + `lean/TritFormal/WspVectors.lean` 的 `PlanRow` 段 + `crates/trit-wspace/examples/lean_vectors/row.rs`（PR #1513，合并 `34154ed4380633cc4d259f70d2aa6667432c1404`）：
+
+- **模型**：`Clause` / `targetClauses` / `clauseHolds` / `clausesHold` / `rowResult`，覆盖普通层与残差层 9 种 `(skip, target)` 组合；`maxGain` 建模单变量贡献增量上界；`feasibleWithin` / `minimalChanges` 穷举参照模型按三值行向量与最小改动数给出可行解。
+- **定理**：`targetClauses_iff`（约束表成立 ⇔ 行最终输出等于目标）；`maxGain_ge_gain`（系数为 `±1/0` 时单变量增量不超过剪枝界）；`feasibleWithin_empty`（空约束在改动 0 即可满足）；signOf 三值分解辅助引理。
+- **向量对拍**：`examples/lean_vectors/row.rs` 真跑 `row_preactivation` / `row_output` / `verify_row_checks` 生成 4 个探针用例（普通层、残差跳连、篡改 preactivation、错误目标），并真跑 `solve_row` 生成 7 个求解用例（权重翻转、无解冲突、零改动、仅偏置、残差零输出、残差不可达目标、空约束）；`WspVectors.lean` 新增 `PlanRow` 段与 `row_probe_agree` / `row_solve_agree`，对同一组向量逐例 `decide`。
+- **清单与门禁**：`.github/lean-scope.txt` 纳入 `plan/row.rs`，`.github/lean-pending.txt` 收窄为 `plan/{candidates,lift,types}.rs`；`module_budget_baseline.json` 登记 `row.rs`，`plan.rs` 压缩回上限；新增 `changelog.d/wsp-plan-row.md`。
+- **边界**：不逐行复刻 `solve_row` 的 `seen` 去重、分支排序、`nodes` 计数与 `BudgetExhausted` 具体节点数；搜索器仍是不可信前端，`targetClauses_iff` / `maxGain_ge_gain` 给出约束与剪枝判据的语义锚点，向量负责结果对拍。
+
+### 4.13 编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍（PR #1519）
+
+`lean/TritFormal/WSPPlanLift.lean` + `lean/TritFormal/WspVectors.lean` 的 `PlanLift` 段 + `crates/trit-wspace/examples/lean_vectors/lift.rs`（PR #1519，合并 `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d`）：
+
+- **模型**：`buildChecks` / `makeStep` 对应 `make_step`（行号界检查 + 见证构造 + `verifyRowChecks`）；`finishPlan` / `planEditsResult` 对应 `plan_edits_detailed` 与 `plan_edits` 末尾的独立 `verifyPlan` 复核门；`outputConstraints` 对应 `solve_output_layer` 的行约束装配。
+- **定理**：`makeStep_some_sound` / `makeStep_checks_length`（步骤字段、见证与长度成立）；`finishPlan_solved_verify` / `planEditsResult_verify`（成功结果必过独立 `verifyPlan`）；`outputConstraints_hit`（约束逐条命中 ⇒ 带该行 oracle 输出的样本输出等于目标）。
+- **向量对拍**：`examples/lean_vectors/lift.rs` 真跑 `plan_edits_detailed` / `verify_plan` / `plan_edits` 生成 4 个成功用例（单层输出行编辑、空改动精确命中、两层输出层编辑、隐藏层回推）与 1 个输出行无解失败用例；从成功计划每步提取 `makeStep` 对拍用例，并断言失败诊断为 `RowInfeasible { layer: 0, row: 0, max_changes: 1 }`；`WspVectors.lean` 新增 `PlanLift` 段与 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree` 逐例 `decide`。
+- **清单与门禁**：`.github/lean-pending.txt` 中 `plan/lift.rs` 保留（诚实部分模型），`plan/{candidates,types}.rs` 继续留 pending；`module_budget_baseline.json` 登记 `lift.rs`，`scripts/god_object_surface.json` 登记 `LiftSolvedCase` / `LiftStepCase` / `LiftRowInfeasibleCase`；新增 `changelog.d/wsp-plan-lift.md`。
+- **边界**：不建模 `search_plan` 的隐藏候选排序、递归回推、`nodes` / `max_total_nodes` 预算路径、`solve_row` 内部搜索状态机与 `PlanFailureReason` 的具体分类；这些由 Rust 测试与 `plan_edits_detailed` 实跑向量覆盖，不声称完整 refinement。
+
+## 5. 未闭合边界（按优先级）
+
+### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
+
+现状：公共 `mkStats` 仍是五参数、计数恒为 0；真实计数走独立计数 API，不再动 36 处旧 witness。
+
+已落地：
+
+```text
+filtered = (all s).length - (mid s).length
+deduped  = (mid s).length - (kept s).length
+```
+
+- `searchBestStatsCounts` 在展开节点填上述两项，`eraseCounts_searchBestStatsCounts` 证明擦掉计数后与原统计折叠一致。
+- `searchBestCostCounts` / `searchBestBoundedCostCounts` 把计数接进预算 DFS 与根调用；`eraseResult_searchBestCostCounts` 证明擦除后统计、剩余预算、失败行为完全一致。
+- 计数版已接到 `layerZipperStep` / `minBranches` / `zipperKept`，成功返回的网与 `normalizeNet` 的 `chooseFirstMinState?` 选中网一致。
+- `CountsWithinScanned` 证明 `filtered` / `deduped` 各自不超过 `scanned`。
+- `searchBestCostCounts_some_stats` / `searchBestBoundedCostCounts_some_statsCounts` 把预算成功的**整条** `SearchStats`（含两项计数）对到无预算 `searchBestStatsCounts`；`searchBestBoundedCostCounts_some_countsWithin` 与 zipper 版把计数上界提到根预算入口。
+
+已接 Rust 侧逐节点 trace（`canonical/trace.rs` + `p5::trace_events_fold_to_search_stats`，PR #1360，`84446254`）：每节点的 `Visit` / `PrefixPrune` / `LayerPrune` / `Leaf` / `Expand` / `Branch` / `Close` 都闭合，展开节点的 `filtered = all - kept`、去重分支数与 `stats.deduped` 逐项相等。跨语言机械对拍由 `WSPCanonicalTrace` 接上（PR #1364，`e138c65e`）：生成器把一次真实小网搜索写成 `WSPCanonicalTraceData.lean`，`foldTrace` 复用 Lean 模型自己的 `addStatsLayer` 折回七个计数，`traceTreeOk` 校验节点进出栈与分支后继层；`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件。该对拍覆盖事件语言、计数折叠与树形约束，不声称 Lean 用 Rust 网逐节点重算整棵搜索树。默认 `searchBestBoundedCost` 仍返回计数 0，要切到 `searchBestBoundedCostCounts` 只差换入口（整记录等式已就绪）。登记为 `WSP-ISSUE-0007`（mitigated）。
+
+### 5.2 `bounded` 计数
+
+Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–259`：当前层所有有符号置换的最小键仍大于 incumbent 对应层键时，整棵子树剪掉。
+
+已落地（`WSPCanonicalBoundedSearch`）：剪枝判定与精确性。关键发现是**不必扩 incumbent 的类型**——incumbent 整键在 `pre.length` 之后的等长段就是 `best_layer`，所以 `layerLowerPruneExact (pre, lb, best.1)` 三个列表就能复刻 Rust 的条件；`searchBestPrefixLayer_eq_mergeBest` 证两层早退合起来不改变结果，`layerLowerPruneExact_fires_not_prefix` 给非平凡见证。
+
+已落地（`WSPCanonicalBoundedStats`，PR #1343）：单列表计数。`SearchStats` 已有 `bounded` 字段，`searchBestLayerStats` 在层下界分支同时给 `pruned` / `bounded` 各记 1，`searchBestLayerStats_bounded_le_pruned` 证 `bounded ≤ pruned`，`searchBestLayerStats_best_eq` 证统计折叠仍选 `searchBest` 的网。两列表无预算版也在 `WSPCanonicalCostBoundedStats`（PR #1348）：下界取 `mid` 的 `keyMin?`、递归走 `kept`，`searchBestStatsCountsLayer` 在层下界分支同时记 `pruned` / `bounded`，`..._best_eq` 与五字段搜索逐节点一致，根调用落到 `searchBest kept`；`bounded ≤ pruned` 同样逐节点保持。
+
+已接（PR #1351，`1a7368f8`）：两列表预算 DFS（`searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer`）与 zipper 实例；层下界早退只扣节点、不扣扫描，成功侧整记录统计与预算守恒已证。Rust 侧逐节点 trace（PR #1360）在 `p5::trace_events_fold_to_search_stats` 把 `LayerPrune` 数折回 `stats.bounded`，并核对早退节点没有 `Expand`。
+
+已完成：Rust trace 逐事件喂给 Lean 的机械对拍（PR #1364，`e138c65e`）。`WSPCanonicalTrace` 定义 `Event`、`foldTrace` 与 `traceTreeOk`；生成器把固定小网的真实搜索事件写成 `WSPCanonicalTraceData.lean`，7 条计数定理与 1 条树形定理均为 `by decide`；`scripts/wsp_trace_align.py` 在 CI 逐字比对生成文件。覆盖事件语言、七个计数与树形约束，不声称整棵搜索树由 Rust 网在 Lean 内逐节点重算。
+
+登记为 `WSP-ISSUE-0003`（mitigated：数学核心在 `347688a8` 建模，单列表计数在 PR #1343，两列表预算与 trace 在 PR #1351 / #1360，跨语言机械对拍在 PR #1364）。
+
+### 5.3 Rust 控制流锚点
+
+尚未逐行建模：
+
+- `canonicalize_impl` 的 `search` / `best` 返回值状态机；
+- 候选两两不同性；
+- 逐行过滤顺序；
+- `stats` 与预算截断在搜索层的集成；
+- `choices_at_min_layer_key` 的 `(kept, skipped)` 与 Lean `minBranches` / `dedupBranches` 的逐分支对拍。
+
+### 5.4 完整端到端 refinement
+
+`#10` 的 Lean 侧已闭：预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网，计数版也落到同一状态；zipper 索引路径已提升成完整 `GaugeRule` 列表，整条 `RulesSafeL`、任意输入前向逐位不变、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变都已证（PR #1369 / #1370）。跨语言侧已把 Rust 实际选中规则、`compose_rules` 的 `Seq` 树、原网与最终层表写进 fixture，证 `sameRule` / `sameLayers` 的 Bool 比较可靠，并把候选规则序列逐条提升到 `SafeChecked`（PR #1373 / #1375 / #1376 / #1377 / #1378）；通用 `compose_rules` 等价由 PR #1383 闭合。`setScale` 的位模式判定与 `SafeChecked` 已双向闭合（PR #1474 / #1480：`scaleGate_iff_safeChecked`，`0 < decode b ↔ checkScale b = true`）。剩余 refinement 边界是 §5.3 的控制流锚点，以及 `SafeChecked` 结构规则相对 Rust `GaugeRule::check` 的两处差：Rust `check` 不要求整栈 `StackShaped`，且自 #1463 起对结构规则调用 `resid::plain_layer` 拒绝残差层，Lean `SafeChecked` 仍未含这两项。
+
+### 5.5 已证伪 / 不再作为目标
+
+- “`normalize` 前后最小键相同”是假命题（`normalizeNet_single_layer_searchMin_ne`）。
+- `searchBestStatsCost` 与 `searchBestStats` 整记录不相等，只能证 `best` 投影（扫描初值不同）。
+- 三值输入含 `Unknown` 时，`False` 非自环的一般 DFA 不满足 `runCellAccept` 等式（`nonSelfFalseDfa_unknown_ne`），`hstep` / `_selfFalse` 是真实边界。
+
+## 6. 任务板
+
+| 编号 | 状态 | 内容 |
+|---|---|---|
+| #1–#9 | completed | 补丁事务、编码、工程门禁、DFA 编译、冒泡、规则安全、bias/残差、端到端骨架 |
+| #10 | in_progress | 端到端 `canonicalize` refinement；预算 → `normalizeNet`、`GaugeRule` 列表写回、整条 `RulesSafeL`、单条 `Seq` 前向不变已接；Rust 选中规则 / `Seq` 树 / `sameRule` / `sameLayers` fixture 与候选规则 `SafeChecked` 已接，`AdjacentCols` 已穿过 `step` / `run` 把整条 `RulesCheckedL` 提到 first-min 选中状态；通用 `compose_rules` 等价与 `setScale` 位模式 / `SafeChecked` 双向等价已闭；剩 §5.3 控制流锚点，以及 `SafeChecked` 结构规则与 Rust `GaugeRule::check` 的 `StackShaped` / `resid` 守卫差 |
+| #11 | pending | 隐性推理最小实验（三位数加法） |
+| #12 | completed | 分支盘点与归档（30 + 4 个已合并分支，见分支地图） |
+| #13 | completed | 预算解释器与根契约；计数 / `bounded` 留在 §5 |
+| #14 | completed | 计数感知统计累加器与解释器（PR #1317） |
+| #15 | completed | 计数感知预算 DFS 与擦除契约（PR #1319） |
+| #16 | completed | 根计数搜索的统计与最优状态契约（PR #1321） |
+| #17 | completed | 计数版根搜索接到 zipper 与 `normalizeNet`（PR #1327） |
+| #18 | completed | 计数不超扫描不变式（PR #1329） |
+| #19 | completed | 预算版计数结果与无预算 `searchBestStatsCounts` 的整记录相等 |
+| #20 | completed | 层下界早退（`stats.bounded`）的剪枝判定与精确性（`WSPCanonicalBoundedSearch`，PR #1341，合并 `347688a8`） |
+| #21 | completed | `stats.bounded` 单列表计数：`SearchStats` 加 `bounded` 字段、`bounded ≤ pruned`、统计折叠仍选 `searchBest`（`WSPCanonicalBoundedStats`，PR #1343，合并 `8e8958e5`） |
+| #22 | completed | `bounded` 两列表无预算计数：`searchBestLayerKept` / `searchBestStatsCountsLayer`，下界取 `mid` 的 `keyMin?`、递归走 `kept`，根调用仍选 `searchBest kept`（`WSPCanonicalCostBoundedStats`，PR #1348，合并 `7b33846c`） |
+| #23 | completed | `bounded` 接两列表逐节点预算 DFS：`searchBestCostCountsLayer` / `searchBestBoundedCostCountsLayer`，层下界早退只扣节点、不扣扫描，成功侧整记录统计与预算守恒已证；zipper 实例用 `ZipperInv` 不变量接到 `searchBestBoundedCostCountsLayer_zipper_some_stats` / `..._some_state_eq_searchBest` / `..._normalizeNet_some_state_eq_selected`；Rust 侧 `bounded_pruned_nodes_consume_node_budget` 对拍预算边界（PR #1351，合并 `1a7368f8`） |
+| #24 | completed | canonical 搜索逐节点统计 trace：`Visit` / `PrefixPrune` / `LayerPrune` / `Leaf` / `Expand` / `Branch` / `Close`，`p5::trace_events_fold_to_search_stats` 核对树形闭合与 `nodes` / `pruned` / `bounded` / `filtered` / `deduped` / `scanned`；`signed_permutation_layer` 拆到 `canonical/perm.rs`，trace 状态在 `canonical/trace.rs`（PR #1360，合并 `84446254`） |
+| #25 | completed | Rust trace → Lean 机械对拍：`WSPCanonicalTrace` 的 `Event` / `foldTrace`（复用 `addStatsLayer`）/ `traceTreeOk`，生成器把一次真实小网搜索写成 `WSPCanonicalTraceData.lean`，7 条计数定理与树形定理 `by decide`；`scripts/wsp_trace_align.py` 与 `lean.yml` 常驻逐字比对（PR #1364，合并 `e138c65e`） |
+| #26 | completed | 选中状态写回完整 `GaugeRule` 列表：`WSPCanonicalWriteback` 的 `step` / `run` / `PathValid` / `run_spec` / `writeback_layers` / `writeback_net`，`WSPCanonicalWritebackPath` 的 `ixStep` / `ixPathsFrom` / `exists_ix_of_mem_statePaths` / `selected_writeback_rules` / `selected_writeback` / `selected_writeback_layers`（PR #1369，合并 `9dd946ff`） |
+| #27 | completed | 写回规则表整体 `Safe` 且前向不变：`step_stackShaped` / `run_safe` / `run_forward_eq`，选中路径的 `selected_writeback_rules_safe` / `selected_writeback_rule_safe`；单条规则用 `foldSeqRules` 折成 Rust `compose_rules` 同形左嵌套 `Seq`（PR #1370，合并 `e9cb3258`） |
+| #28 | completed | Rust 选中规则 fixture：`WSPCanonicalRuleTrace` 的 `RuleAtom` / `decodeRules` / `sameRule`，生成 `fixtureSelectedRules` 并重放 (PR #1373，合并 `be724a4a`) |
+| #29 | completed | `compose_rules` 的 `Seq` 树送进 Lean：`fixtureComposedRule` 递归渲染左嵌套 `Seq`，`sameRule` 比较原树与 `foldSeqRules` 原子表 (PR #1375，合并 `f3652830`) |
+| #30 | completed | `sameRule` 可靠性 + 组合规则结构相等：`sameRule_eq_true`，生成定理改为 `fixtureComposedRule = foldSeqRules (decodeRules fixtureSelectedRules)` (PR #1376，合并 `9531302d`) |
+| #31 | completed | `sameLayer` / `sameLayers` 可靠性 + 规则作用层表相等：`sameLayer_eq_true` / `sameLayers_eq_true`，`fixture_composed_rule_apply` 升级为 `(fixtureComposedRule.apply fixtureBase).layers = fixtureFinal.layers` (PR #1377，合并 `17099a1f`) |
+| #32 | completed | 候选规则序列逐条通过 `SafeChecked`：`candidateSwaps_succ_lt`、`RulesCheckedL`、`swapRules_checkedL` / `negRules_checkedL`、`candidateRules_checkedL`，并接到 `RulesSafeL` / 前向不变 (PR #1378，合并 `4f31fed3`) |
+| #33 | completed | `AdjacentCols` 穿过 zipper 的 `step` / `run`：`AdjacentColsFrom` / `AdjacentCols`、`adjacentCols_split` / `adjacentCols_step`、`RowsPositive` + `adjacentCols_of_stackShaped`（含 `stackShaped_not_imp_adjacentCols` 反例）、`run_checked`、`selected_writeback_rules_checked` (PR #1381，合并 `8d4cc09d`) |
+| #34 | completed | `compose_rules` 通用模型：`composeFrom`（`Option` 累加器对应 `is_empty` 分支）/ `composeRules`、`composeFrom_some`、`composeRules_cons_eq_foldl`、`composeRules_eq_foldSeqRules`（任意规则表）、`composeRules_apply`、`composeRules_concat` / `_of_ne_nil`（左嵌套）、`atomCount` + `composeRules_atomCount` / `decodeRules_atomCount`（叶子数 = 原子数）、`rulesSafeL_composeRules_safe`、`composeRules_decodeRules` (PR #1383，合并 `d16c8926`) |
+| #35 | completed | `SetScale` / `bias_f32` 的 f32 判定按位模式建模：`WSPF32Bits` 的 `expField` / `mantField` / `negative` / `isNaNb` / `isInfb` / `isFiniteb` / `checkScale` / `allFinite`，`isFiniteb_iff_not_nan_inf`、`checkScale_iff`、`allFinite_iff` 与 12 条具体位模式引理；Rust 同表测试 `crates/trit-wspace/tests/f32_scale_bits.rs`（12 条表 + 1024 条指数域 + 约 1.5k 条正负样本）(PR #1389，合并 `ba42bd1a`) |
+| #36 | completed | 残差跳连下的 gauge 反例：`WSPSkip` 追加 `addSign_neg_self`、`layer1` / `twoLayer`、`skip_single_row_abstains`、`plain_negate_row_left/_right/_invariant`、`skip_negate_row_left/_right/_breaks`；Rust 同数值测试 `crates/trit-wspace/tests/residual_gauge.rs`（4 条），钉住 `normalize_rules` 对残差层报 `Error::Wire` 是**必要**的 (PR #1391，合并 `2567ab4f`) |
+| #37 | completed | `NegateRow` 与 `bias_f32` 的同号约束：新模块 `WSPNegateBias`（`Row` / `Coherent` / `negate` / `negateTritOnly`、`signOf_neg_int`、`negate_coherent`、`negate_negate`、`negateTritOnly_breaks(_generic)`）；Rust `Layer::negate_row` 让 `bias_f32` 一起翻，测试 `crates/trit-wspace/tests/negate_bias.rs`（6 条）(PR #1393，合并 `b20ebb9a`) |
+| #38 | completed | `Patch::diff` 的幅度盲区：新模块 `WSPDiffExact`（`Edit` / `stepF32` / `runF32`、`stepF32_eq` / `runF32_eq`、`feasible` / `no_patch_reaches`、`unreachable_of_sign_flip` / `setBias_clears`）证"任何编辑只能保留或清空 `bias_f32`"；Rust 新增 `Patch::diff_exact`（`diff` 行为不动，`resid` / `bias_f32` 两道门 + 保守拒绝），测试 `crates/trit-wspace/tests/diff_exact.rs`（6 条）(PR #1397，合并 `c75cf994`) |
+| #39 | completed | `bias_f32` 按位模式比：`WSPF32Bits` 末节 `Mag` / `writeBias` / `writeBias_eq_or_none` / `unreachable_of_ne` / `posZero_ne_negZero_bits` / `negZero_mag_unreachable` 钉住"±0 数值同零、位模式不同"；Rust `edit/exact.rs` 的 `same_bits` 改用 `to_bits()`，测试 `crates/trit-wspace/tests/bits_exact.rs`（5 条，含 `NegateRow` 造 `-0.0`）(PR #1398，合并 `9f701beb`) |
+| #40 | completed | `diff_exact` 认「目标幅度为空」可达：`WSPDiffExact` 补 `clearMag` / `runF32_clear` / `feasible_iff_exists`（可行 ⇔ 存在补丁）；Rust 把幅度门拆到 `edit/exact/mag.rs::reconcile`，目标为空时补一条不改三值的 `SetBias`，测试 `crates/trit-wspace/tests/mag_clear.rs`（6 条）(PR #1405，合并 `0f77b180`) |
+| #41 | completed | `NegateRow` 的 `bias_f32` 写回：新模块 `WspF32Negate` 的 `flipBias` / `flipBias_revert` / `negate` / `negate_revert`（取反翻符号位、翻两次回原样），`WspJournal` 加 `WF32Back.negateRow` 并接 `applyWF` / `undoOfWF` / `applyBackWF`，`journal_negateRow_f32_vector` 钉住 `0x00000000 → 0x80000000` 与撤销回原 (PR #1408，合并 `417a9f1bc016418d9a5508517dc89eda6aa5f23f`) |
+| #42 | completed | `diff_exact` 的充分方向：位模式相同、目标幅度非空、但补丁里已有同层 `SetBias` 时目标不可达（`set_bias` 清空整层），旧实现直接放行会返回“施加后幅度变空”的补丁；`mag::reconcile` 首档加这条拒绝，`same_bits` / `clears` / `ensure_clear` 拆到 `edit/exact/mag/bits.rs`（`mag.rs` 42→31 行），测试 `crates/trit-wspace/tests/diff_exact_bias_clear.rs`（3 条）；Lean 补 `runF32_nil_of_mem_setBias` / `runF32_ne_self_of_setBias` (PR #1411，合并 `4ca89e2a9ff5745a8986ada84a89166f16557fba`) |
+| #43 | completed | 幅度模型的**逐层版**：`WSPDiffExact` 是单层模型（`Edit` 没有层号），Rust `reconcile` 却逐层调用、`bits::clears` 只问同层 `SetBias`；新模块 `WSPDiffExactLayer` 把层号补进编辑语言（`EditL` / `Mags` / `stepM` / `runM` / `BiasAt`），证 `stepM_of_not_biasAt` / `stepM_of_biasAt` / `runM_untouched` / `runM_nil_preserved` / `runM_cleared` / `cleared_iff`，`two_layers_demo` 用 `decide` 钉住“只清点名那层” (PR #1417，合并 `195f2697adbad621b55fcf2ae8bf668c4fd0dda6`) |
+| #44 | completed | `diff_exact` 的随机对拍：`crates/trit-wspace/tests/diff_exact_soundness.rs` 用确定性 LCG 造 800 张同形状小网（1–2 层、1–3 列，`bias_f32` 含 `±0.0` 与整层留空），只检查 `Ok` 分支——`apply` 后 trits / bias / resid / scale 位模式 / `bias_f32` 位模式必须全同，另两条钉住“三值编辑不动幅度”与 `±0` 位模式，`#1411` 之后未再抓到反例 (PR #1416，合并 `bbdba7713983c3f1b08ac302afe5e407e414e143`) |
+| #45 | completed | 两层幅度模型之间的**投影定理**：`stripEdit` / `layerEdits` 把补丁筛成“只含第 `l` 层、去掉层号”，`stepM_getElem?` / `runM_getElem?` 证第 `l` 层读数等于 `runF32` 跑投影补丁，`runM_getElem?_none` 说越界层不会被创建，`runM_ne_of_biasAt` 把 `runF32_ne_self_of_setBias` 搬到逐层 (PR #1421，合并 `47eaa20a236de7d158a23395244b7d30f168662e`) |
+| #46 | completed | `writeBias` 模型修正：旧定义 `if m = some b then m else none` 保留了“位模式相同就保幅度”的分支，而 `net.rs:270` 的 `set_bias` 是**无条件** `bias_f32.clear()`（#1411 修的就是这种误判）。参数改成“这一层有没有同层 `SetBias`”（`Bool`），新增 `writeBias_true` / `writeBias_false` / `writeBias_clears_same_bits`，`unreachable_of_ne` / `negZero_mag_unreachable` 按新签名调整 (PR #1423，合并 `7706167e6ae09d58a5207cb9ac2af164fd22d86b`) |
+| #47 | completed | 幅度可达性定理的**范围修正**：`runF32_eq` / `no_patch_reaches` 原先声称“任意补丁”，但 `SwapRows` / `NegateRow` 在 Rust 里会置换 / 取反 `bias_f32`（`[3]` 能被送到 `[-3]`）。新增 `Pointwise` / `PointwisePatch`（只认 `SetTrit` / `SetBias` / `SetScale`），三条定理都带这条前提；Rust 锚点 `tests/diff_pointwise.rs` 用 200 张随机小网钉住 `diff` / `diff_exact` 只产逐点编辑 (PR #1428，合并 `09c9b4a6e082c0b5359e094db53fbdc7222e73d2`) |
+| #48 | completed | `diff_exact` 幅度门的**双向对齐**：新测 `tests/diff_exact_feasible.rs` 把 `feasible` 的判据（目标幅度为空，或位模式与源相同且补丁里无同层 `SetBias`）搬进 Rust，300 张随机单层网断言 `Ok` ⇔ 每层都可行；`Ok` 却不可行是 #1411 那类“说可达、施加后到不了”，`Err` 却全可行是过度拒绝，两侧都钉住，另加接受 / 拒绝各 ≥40 的样本量门槛 (PR #1430，合并 `4ab66322cb977a5afd2638d113b7411ccd4f0007`) |
+| #49 | completed | `Journal` 的**架构守卫**：`undo` 原先直接 `layer_mut` + `set_trit`，层号越界 panic、行列对不上则静默写错位置。`Journal` 记 `apply` 时的 `arch`，新增 `arch()` / `try_undo`（不一致返回 `ArchMismatch` 且不动目标网），`undo` 保留签名改成 `expect`；实现拆到 `edit/journal.rs`（`edit.rs` 275 → 265），新测 `tests/journal_arch.rs` 钉住同架构还原、三种异架构拒绝且不留半改、`undo` panic 文案，变异条目 caught (PR #1434，合并 `518cf34b08685322118f07d23902c82b5ce7b6a4`) |
+| #50 | completed | `Journal` 的**内容守卫**：架构守卫挡不住“形状对、内容变了”——`apply` 之后被别的补丁改过，`undo` 照样把旧值写回，别人的编辑静默消失。`Journal` 新增 `after`（`apply` 之后的 `codec::checksum`）与 `after()`，`try_undo` 先比架构再比校验和，不一致返回 `Error::Audit`（消息带两端校验和）且不动网；嵌套 apply/undo 仍成立。撤销入口拆到 `edit/journal/checked.rs`，新测 `tests/journal_drift.rs` 四条，两条变异条目均 caught (PR #1436，合并 `264be2befd524c6bd40e4f2cb73a29efe05893b0`) |
+| #51 | completed | **行级编辑的幅度语义**：`WSPDiffExact` 把 `swapRows` / `negateRow` 投影成“不动”，但 Rust 的 `net.rs::swap_rows` / `negate_row` 确实改 `bias_f32`（前者在非空时 `swap`，后者 `get_mut` 取负）。新增 `lean/TritFormal/WSPDiffExactRow.lean`：`stepMag` / `runMag` 给出真实动作；`runMag_ne_nil` 与 `runMag_nil_imp_mem_setBias` 合成“`[]` 只能由 `setBias` 造出来”，正是 `reconcile` 首档“目标为空、源不为空 ⇒ 必须清空”的依据；四条并排示例（`[3] → [-3]`、`[1,2] → [2,1]` 对 `runF32` 报原值）钉住 `Pointwise` 前提的必要性。顺带修正模块头“`List.set` 越界补零”的错误说法——Lean 是原样返回。`lake build` 322 jobs，`lean_axioms` 167 文件 0 sorry / 0 axiom (PR #1439，合并 `e61e6e8056a7412797b66b2c0dcc4138e15515a5`) |
+| #52 | completed | **行级编辑的逐层语义**：`WSPDiffExactRow` 给了行级动作、`WSPDiffExactLayer` 给了层，但层模型里 `swapRows` / `negateRow` 仍被当成不动，而 Rust 的 `reconcile` 逐层调用、`net.rs::swap_rows` / `negate_row` 只改自己那层。新增 `lean/TritFormal/WSPDiffExactRowLayer.lean`：`layerOf` / `editOf` / `stepRL` / `runRL` 把行级动作落到点名层；投影定理 `runRL_getElem?` 证第 `l` 层读数 = 筛出同层编辑后跑单层 `runMag`；`runRL_nil_imp_mem_setBias`（非空跑成空 ⇒ 必有该层 `setBias`）与 `runRL_ne_nil`（无该层 `setBias` ⇒ 非空保持非空）对任意 `EditL` 序列成立，`reconcile` 首档判定不再依赖 `Pointwise` 前提。`lake build` 324 jobs，`lean_axioms` 168 文件 0 sorry / 0 axiom (PR #1442，合并 `3927909a2071a0cd06cb4e8cdbf2ed5511a50744`) |
+| #53 | completed | **`diff_exact` 的行级 gauge 搜索**：Lean 侧 #1439 / #1442 只证了“行级编辑不清空幅度、不改写别层”，Rust 的 `Patch::diff_exact` 仍只会逐点，行序 / 整行符号的差异一律保守拒绝。新增 `crates/trit-wspace/src/edit/exact/rows.rs`：`row_matches` 逐行比对三值、偏置、`scale` 位模式与 `bias_f32` 位模式（取反时三值与幅度一起翻、`scale` 不动，`-0.0` 与 `0.0` 因比位模式而可区分）；`gauge_ops` 逐位置贪心找可对上（或取反后对上）的行，需要时先 `NegateRow` 再 `SwapRows`，任何位置找不到就整体 `None`；`align` 把成功的编辑作用到 `work` 并写入补丁。`exact.rs` 收成 35 行门面：arch → 逐层 resid + `rows::align` → 追加残余逐点 → `mag::reconcile`，`mag.rs` 语义未改。连带行为变化：`diff_exact` 不再只发逐点编辑，±0 差异可由一条 `NegateRow` 达成（`bits_exact` 断言随之改写，`diff_pointwise` 对 `diff_exact` 改为 apply-equals）。新测 `tests/diff_exact_rows.rs`（可达性 / scale-only / 5×8 置换取反往返）与 `tests/diff_exact_rows_mag.rs`（纯幅度换位必须发 `SwapRows`；单点幅度改写仍拒绝）；两条变异条目均 caught (PR #1451，合并 `56c6816d66fb36640d193df4902b68f0bd015e2f`) |
+| #54 | completed | **`setScale` 的位模式门接上 `SafeChecked`**：`WSPGaugeRuleCheck` 管层 / 行界，`WSPF32Bits.checkScale` 管位模式，两半各自成立但没接起来；`SafeChecked` 写的是 `0 < value : Rat`，Rust 手里的 `value` 是 f32，能出现 `NaN` / `±∞` / `-0.0`。新增 `lean/TritFormal/WSPGaugeScaleCheck.lean`：`ScaleGate n k row b` 把三条前提并起来（层存在、`row < rows`、`checkScale b = true`）；`scaleGate_bits_iff` 把 `checkScale` 化成符号位 0 / 指数域非全 1 / 位模式非零；`scaleGate_safeChecked` 在给定 `toRat : Bits → Rat` 且把通过的位模式解成正数时推出 `SafeChecked`，`safeChecked_scaleGate` 反向带 `∃ b, v = toRat b`（`Rat` 的 `1/3` 没有 f32 位模式）；`2×2` 单层上的行 / 层越界与 NaN 反例钉住两侧独立。Rust 新测 `tests/gauge_scale_check.rs` 走同一张 12 项位模式表。`lake build` 326 jobs，`lean_axioms` 169 文件 0 sorry / 0 axiom (PR #1459，合并 `c518f30bb952c675e03e7d8f82c5bb374cee0617`) |
+| #55 | completed | **残差层的结构 gauge 守卫**：跳连层输出是 `sign(act(x) + x)`，`NegateRow` / `SwapAdjacent` 只翻 `act` 不动 `x`，规则级入口原本不设防（`normalize_rules` 已拒绝，`GaugeRule::check` / `patch` 没有）。新增 `crates/trit-wspace/src/gauge/resid.rs`：`plain_layer` 同时检查目标层与下一层的 `resid`，由 `next_layer` 统一调用，三条结构规则出口共用；`SetScale` 不参与三值前向，继续放行。新测 `tests/resid_gauge.rs`：2×2 网手工写出取反后的网断言前向不同（锚定 Lean `TritFormal.WSP.SkipConn.skip_negate_row_breaks`），并钉住目标层 / 下游层两种拒绝、失败 `apply` 不改网络、残差层改 `scale` 仍合法。Rust 侧无 Lean 改动，`lake build` 仍 326 jobs。变异 `wspace: 结构规则不查残差层` caught (PR #1463，合并 `611c99310da25c2124107b2faa5e12b657f6198b`) |
+| #56 | completed | **2×2 残差层的 gauge 反例**：`WSPSkip` 原本只有 2 层 1×1 的 `skip_negate_row_breaks`，现在补上 2×2 同形反例，数值与 `tests/resid_gauge.rs` 完全一致。新增 `resid2x2` / `resid2x2Neg` / `plain2x2` / `plain2x2Neg` / `twoLayer2x2`，以及 `resid2x2_forward`（原网 `(1,0)`）、`resid2x2_negated_forward`（取反后 `(1,-1)`）、`resid2x2_negate_breaks`（两者不等）三条 `decide` 定理。无新模块，`lake build` 仍 326 jobs，168→169 文件不变 (PR #1467，合并 `4040f41f8949f1bfdebc3934a3bd0a18efd2d88f`) |
+| #57 | completed | **跳连长度检查进模型**：`WSPSkip` 原来明确把 `residual::skip` 的 `Error::Shape` 分支排除在外（`List.zipWith` 会截断）。新增 `skipChecked next prev`：长度相等返回 `some (zipWith addSign next prev)`，否则 `none`；`skipChecked_none_iff` 钉住“只有长度不等才报错”，`skipChecked_some_iff` 给出成功路径的充要条件，`skipChecked_length` 证成功时输出长度等于激活长度。`SkipLayer.actChecked` 把检查接到层上：关跳连恒 `some (l.act x)`，开跳连走 `skipChecked`；`actChecked_skip_on_none_iff` / `actChecked_skip_on_some_iff` 分别对齐报错条件与良构返回。无新模块，`lake build` 仍 326 jobs (PR #1470，合并 `d024ae1a421abff7250abd32af528fe74772ea5e`) |
+| #58 | completed | **`setScale` 位模式解码到有理数并证明正性**：`WSPGaugeScaleCheck` 原先只能把 `toRat` 的正性当显式假设（`scaleGate_safeChecked` 带 `hpos`）。新增 `expNat` / `mantNat` 与 `decode`：按 IEEE-754 binary32 把位模式解成精确有理数值（subnormal `m·2^-149`、normal `(2^23+m)·2^(e-150)`；非有限位模式置 0 进行域外补全）；`decode_pos` 证 `checkScale b = true → 0 < decode b`：subnormal 非零由 `WSPF32Bits.mantField_ne_zero_of_zero` 提供，normal 由 `2^23 + m > 0` 提供。`scaleGate_safeChecked` / `safeChecked_scaleGate` 改用 `decode`，去掉 `toRat` 正性假设；另补 `decode_one` / `decode_half` / `decode_minSubnormal` / `decode_maxFinite` / `decode_posZero` / `decode_nan` 六条与 `gate_*` 同表的具体值锚点。无新模块，`lake build` 仍 326 jobs (PR #1474，合并 `de35f32d6840dd7b0661d196358cc391377b4ca9`) |
+| #59 | completed | **`decode` 补上符号位并证明 `decode_pos_iff` 闭合 `setScale` 门**：上一版 `decode` 只看指数与尾数，负有限位模式会被解成正数。拆出绝对值 `magnitude`（subnormal `m·2^-149`、normal `(2^23+m)·2^(e-150)`、非有限补 0），`decode` 按 `F32Bits.negative` 取正负；新增 `magnitude_nonneg`、`magnitude_pos_of_checkScale` 与 `decode_pos_iff`（`0 < decode b ↔ checkScale b = true`）。`safeChecked_scaleGate` 对固定 `decode b` 不再需要额外假设，和 `scaleGate_safeChecked` 合成 `scaleGate_iff_safeChecked`；任意 `Rat` 值的反向由 `safeChecked_scaleGate_value` 给出（只需 `∃ b, v = decode b`）。补 `decode_negZero` / `decode_negNan` / `decode_negOne` / `decode_negHalf` 四条负号位锚点。无新模块，`lake build` 仍 326 jobs (PR #1480，合并 `af34deab35b684359ea802cbfa68bf7993cec1c9`) |
+| #60 | completed | **权重空间编辑计划（proof-carrying edit plan）**：新模块 `trit_wspace::plan`。`gauge.rs` 的 `SignedPerm` / `GaugeAlignment` / `align_gauge` 做普通层有符号置换对齐、残差层 `Q_l = Q_{l-1}` 耦合与输出层 `Q = I`；`row.rs` 的 `RowConstraint` / `solve_row` 把普通 / 残差层行 margin 约束化为整数线性不等式，迭代加深最小三值改动并返回 `RowCheck`；`lift.rs` / `mod.rs` 的 `plan_edits` 先在输出层求解，失败时在预算内回推隐藏行，编译为事务性 `Patch`，`verify_plan` 只做整数复核。新测 `tests/plan_edit.rs`（8 条），4 条变异均 caught；登记模块预算与职责面台账，并写入 `.github/lean-pending.txt`。无 Lean 改动 (PR #1487，合并 `c458296e8d3e052fb81a3e91e0f068f91b6d2f71`) |
+| #61 | completed | **编辑计划失败诊断与小网穷举对拍**：修复 `plan::row::target_clauses` 残差层不可达 `(skip, target)` 组合误给可行约束的问题（改为矛盾约束 ⇒ `Infeasible`）；新增 `plan_edits_detailed` / `PlanOutcome` / `PlanFailure` / `PlanFailureReason` 区分行无解、行 / 总预算耗尽、无隐藏候选、隐藏候选耗尽与复核失败，`plan_edits` 签名不变；拆出 `plan/types.rs` 与 `plan/candidates.rs` 守住模块预算；新增 `tests/plan_diagnostics.rs`（5 条）做普通 / 残差行求解与单层计划穷举对拍、随机两层网健全性与诊断一致性、失败分类断言。3 条新增变异均 caught；无 Lean 改动 (PR #1492，合并 `75b0d96a813a4c52d5ad5d649abd6d61fcaa75fd`) |
+| #62 | completed | **编辑计划验证器的 Lean 小内核**：新增 `lean/TritFormal/WSPPlanVerify.lean`，建模残差三值前向、`oracleExact`、`RowCheck` / `verifyRowChecks`、`PlanStep` / 补丁编译与事务应用、`stepOk` / `stepsOk` 与 `verifyPlan`；证 `verifyRowChecks_sound`、`stepOk_sound`、`verifyPlan_sound`、`verifyPlan_oracle_exact`、`verifyPlan_row_checks_sound`；四条 `by decide` 夹具钉住接受与三类篡改拒绝；根导入 / 模块地图各补一行。`lake build` 330 jobs，公理仅 `propext` / `Quot.sound`；未改 Rust，`plan/**` 仍在 `.github/lean-pending.txt` (PR #1494，合并 `eebbd94eec4c7c3cdbf662990e0b4cd9f8b10559`) |
+| #63 | completed | **编辑计划验证器的 Rust↔Lean 向量对拍**：新增 `crates/trit-wspace/examples/lean_vectors/plan.rs`，用真实 `Net::new` / `Oracle::new` / `EditPlan` / `verify_plan` 生成 17 个 `PlanCase`（9 接受 / 8 拒绝）；`WspVectors.lean` 新增 `PlanCase` 转换函数、`planCases` 与 `plan_verify_agree`，由 Lean `WSPPlanVerify.verifyPlan` 逐例 `decide`；`.github/lean-scope.txt` 纳入 `plan/mod.rs`（仅 `compile_patch` / `verify_plan`），`.github/lean-pending.txt` 收窄为 `plan/{candidates,gauge,lift,row,types}.rs`。`lake build` 330 jobs，`lean_axioms` 171 文件 0 sorry / 0 axiom、`native_decide` 22/22；`module_budget` / `god_object_surface` / `fmt` / `clippy` / `wsp_lean_align` / `lean_scope` 全绿 (PR #1499，合并 `3255b8c3842f697f2f8f02c9b3cffdb45de7bbd6`) |
+| #64 | completed | **编辑计划 gauge 对齐的 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanGauge.lean`，建模 `SPerm` / `transformLayer` / `rowMatches` / 贪心 `matchRows` / 残差耦合与输出层约束下的 `alignGauge` 并证 `alignGauge_sound`；新增 `examples/lean_vectors/gauge.rs` 生成 10 个 `GaugeCase`（5 接受 / 5 拒绝），`WspVectors.lean` 的 `gauge_align_agree` 逐例 `decide`；`.github/lean-scope.txt` 纳入 `plan/gauge.rs`，`.github/lean-pending.txt` 收窄为 `plan/{candidates,lift,row,types}.rs`。`lake build` 334 jobs，`lean_axioms` 173 文件 0 sorry / 0 axiom、`native_decide` 22/22；`module_budget` / `god_object_surface` / `fmt` / `clippy` / `wsp_lean_align` / `lean_scope` / `ratchet_guard` 全绿 (PR #1504，合并 `34d19901791b1418c4ce0b8b9ba957dca858949a`) |
+| #65 | completed | **编辑计划行约束与求解器参照的 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanRow.lean`，建模 `targetClauses` / `clausesHold` / `rowResult` 并证 `targetClauses_iff`，建模 `maxGain` 并证 `maxGain_ge_gain`，提供穷举参照 `feasibleWithin` / `minimalChanges` 与 `feasibleWithin_empty`；新增 `examples/lean_vectors/row.rs` 生成 4 个探针用例与 7 个求解用例，`WspVectors.lean` 新增 `PlanRow` 段与 `row_probe_agree` / `row_solve_agree`；`.github/lean-scope.txt` 纳入 `plan/row.rs`，pending 收窄为 `plan/{candidates,lift,types}.rs` (PR #1513，合并 `34154ed4380633cc4d259f70d2aa6667432c1404`) |
+| #66 | completed | **编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanLift.lean`，建模 `makeStep` / `finishPlan` / `planEditsResult` / `outputConstraints`，证 `makeStep_some_sound`、`makeStep_checks_length`、`finishPlan_solved_verify`、`planEditsResult_verify`、`outputConstraints_hit`；新增 `examples/lean_vectors/lift.rs` 生成 4 个成功用例与 1 个输出行无解失败用例并提取 `makeStep` 对拍，`WspVectors.lean` 新增 `PlanLift` 段与 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree`；`plan/lift.rs` 因隐藏搜索语义继续留在 pending，`plan/{candidates,types}.rs` 继续留 pending (PR #1519，合并 `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d`) |
+
+## 7. 工作方式与门禁
+
+- Windows 与 Linux 双端：Windows 用 PowerShell 7，Linux 用 Bash；两端各有仓库克隆。
+- Windows 主机 Bash 禁用；`&&` / `||` 只在 PowerShell 7 可用。
+- 提交只 `git add --` 指定路径，禁止 `git add -A`；提交前先 `git status --short`。
+- 大改前先小步构建目标模块；失败就 `git checkout --` 回滚，不把半成品留在工作树。
+- 临时探针 `Probe*.lean` 用完删除，不提交。
+- 关键定理跑 `#print axioms`；可执行路径尽量 choice-free，覆盖性存在证明允许 `Classical.choice`。
+- 预算不足必须显式 `none` / 报错，不允许静默回退。
+- 全量门禁：`lake build`、关键定理公理检查、`cargo test -p trit-wspace gauge::canonical`。
+- 出问题先登记 `docs/research/wsp-issues.jsonl`，再改代码；失败尝试记 `reverted`，不必删历史。
+
+## 8. 新会话起手建议
+
+1. 读 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md`，确认已知坑；`WSP-ISSUE-0007` 已走旁路计数；`WSP-ISSUE-0003` 的数学核心、单列表 / 两列表计数、预算 zipper、Rust trace → Lean 机械对拍、选中规则表写回与 `Safe` / 前向不变均已落地（PR #1341 / #1343 / #1348 / #1351 / #1360 / #1364 / #1369 / #1370）。
+2. 读 `WSPCanonicalCostSearch.lean` 的 `SearchStats` 构造点、`searchBestStatsCost`、`searchBestCost`、`searchBestStatsCounts`、`searchBestCostCounts`、`fold_some_stats_aux`；`SearchStats` 现在带 `bounded`（默认 0），`addStats` / `addStatsCounts` 仍不加它。
+3. 计数接线：默认路径保持五字段；真实计数走 `searchBestBoundedCostCounts`，成功时整记录已证等于 `searchBestStatsCounts`（#19 已闭，计数上界也已提到根入口）。Rust 逐节点 trace 与 Lean 机械对拍已由 #24 / #25 闭合（`WSPCanonicalTrace` + `scripts/wsp_trace_align.py`）；下一步是决定是否把默认入口切到计数版，并做 #10 的通用 `compose_rules` 对拍。
+4. `bounded` 两列表预算接入（#23）已闭：`WSPCanonicalCostBoundedStats` 的层下界分支、预算守恒与 zipper 实例都已接，Rust trace 到 Lean 的计数折叠也已机械对拍（#25）。
+5. `#10` 的 Lean 侧已闭：选中网 → 完整规则表 → 整条 `RulesSafeL` / 单条 `Seq` 前向不变，`RulesCheckedL` 也已沿整条 zipper 路径提到 first-min 选中状态（`AdjacentCols` + `RowsPositive`）；跨语言侧已接 Rust 选中规则 fixture、`Seq` 树、`sameRule` / `sameLayers` 可靠性、候选规则 `SafeChecked`、通用 `compose_rules` 等价（#34）与 f32 判定位模式（#35）。#36 补上残差跳连下的 gauge 反例，#37 补上 `NegateRow` 与 `bias_f32` 的同号约束，#38 补上 `Patch::diff` 的幅度盲区（`diff_exact`），#39 把幅度比较改到位模式（`±0` 不再算同一个键）。`Patch` 事务的撤销精确性其实早已闭合：`WspJournal.applyAllWFJ_revert` 证“成功应用 ⇒ 按日志逆序写回逐位还原”（含 `biasF32`，`SetBias` 记旧位模式表、`SwapRows` / `NegateRow` 重放即撤销）；#41 修的是其中 `NegateRow` 的模型偏差——旧模型说取反不动 `biasF32`，Rust 实际翻符号位；#42 补上 `diff_exact` 充分方向的那个漏洞：目标幅度要保住、补丁里却已有同层 `SetBias` 时目标不可达，旧实现会返回“施加后幅度变空”的补丁，现在 `reconcile` 直接拒，Lean 侧 `runF32_nil_of_mem_setBias` / `runF32_ne_self_of_setBias` 把这条写成定理。#43 补上幅度模型的“层”这一维（单层模型把“补丁里有 `setBias`”当成整网清空，Rust 只看同层），#44 给 `diff_exact` 加了 800 轮随机对拍（只检查 `Ok` 分支，压 `apply` 后逐位相等），#45 补上逐层模型与单层模型之间的投影定理（第 `l` 层读数 = `runF32` 跑筛掉别层的补丁），`reconcile` 的逐层判定因此两模型同语义；#46 修掉 `writeBias` 里“位模式相同就保幅度”的残留分支（`set_bias` 实际无条件清空）；#47 把可达性定理限定到逐点补丁（`Pointwise`），并加 Rust 锚点确认 `diff` 只产三类逐点编辑。下一步只剩 f32 算术（round-to-nearest）——成本高一个量级，需要先定近似口径；另有 #60 的 Rust 锚点 `trit_wspace::plan`（gauge 对齐 / 行 margin 求解 / 隐藏层回推 / 证书复核）；#62 已给 `verify_plan` 补上 Lean 小内核 `WSPPlanVerify`（PR #1494）；#63 / PR #1499 已接入 `wsp_lean_align.py` 的 17 个 `PlanCase` 向量对拍，`plan/mod.rs` 移出 pending；#64 / PR #1504 又把 `plan/gauge.rs` 的 `align_gauge` 建模为 `WSPPlanGauge.alignGauge` 并接入 10 个 `GaugeCase` 向量对拍，`gauge.rs` 移出 pending；#65 / PR #1513 把 `plan/row.rs` 的约束转换 / `max_gain` 界 / 穷举参照建模为 `WSPPlanRow` 并接入 `RowProbe` / `RowSolve` 向量对拍，`row.rs` 移出 pending；#66 / PR #1519 给 `plan/lift.rs` 补上 `WSPPlanLift` 部分模型与 `Lift` 向量对拍（隐藏候选排序、递归回推、预算路径与失败分类仍未建模，`lift.rs` 继续留在 pending）；现余 `plan/{candidates,lift,types}.rs` 仍在 pending。
+6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 为准；合并前只需一次人工 review。
+
+## 9. 分支整理
+
+已完成一轮 WSP 相关分支清理，详细表在 `docs/research/WSP-BRANCH-MAP.md`：
+
+- PR #1311 已 squash 合入 `main`（`6e62b101`）；`feat/wsp-formalization` 保留为历史分支。
+- 计数增量 #1315–#1348 均已 squash 合并；#1369 / #1370 把选中写回与 `Safe` 接上，#1373–#1378 接上 Rust 规则 fixture / `Seq` 树 / `sameRule` / `sameLayers` / 候选 `SafeChecked`，#1381 把 `AdjacentCols` 与整条 `RulesCheckedL` 提到选中状态，当前 `main` 为 `8d4cc09d`。
+- PR #1198 已 squash 合入 `main`（`c5c52632`），远端分支已删；本地 `feat/direct-v0-deref` 仅作历史。
+- 当前克隆归档并删除 30 个已 MERGED 的本地分支，删除 6 个干净 worktree。
+- `D 克隆` 归档并删除 4 个已 MERGED 的 WSP 分支。
+- 所有被删分支的 tip 都在 `refs/archive/wsp/<branch>`，可用 `git branch <branch> refs/archive/wsp/<branch>` 恢复。
+- 保留：`agent/10-hmac-canonical`（#804 CLOSED）、`chore/backend-build-clean`，以及 `D 克隆` 的 `bak/trit-wspace-m2-20261206`、`feat/trit-wspace-m3`、`feat/wspace-dim-sweep`、`fix/wspace-dim-sweep-ci`。
+- 远端分支未删；只做了 `git remote prune origin`。
+
+## 10. 相关会话索引
+
+见 `docs/research/WSP-SESSION-INDEX.md`：按主题整理了“权重空间编程用最新 lean 验证和主库”“游戏真实感制作需求清单”“trit-agent-kernel 扩展与论文查看方法”“修复问题”“优化 MCP”“检查老项目更新”等会话的结论与落点，并标出哪些是 WSP 主线、哪些只是同仓库的其他线。

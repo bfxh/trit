@@ -1,69 +1,30 @@
-//! CLI 写锁：`--out` / `--log` 锁文件、超时、stale 回收。
+//! CLI 写锁：`--out` / `--log` 上的操作系统互斥锁与释放判据。
+//!
+//! 锁跟着打开的句柄走（`File::try_lock`），进程退出或被 kill 都由内核释放；
+//! 判据是「别的进程能再拿到独占锁」，不是「`.lock` 路径消失」。年龄相关的回归
+//! 在 `lock_age.rs`。
 
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-use std::time::{Duration, SystemTime};
+mod common;
 
-use trit_wspace::{Layer, Net, to_wsp};
-
-fn temp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("trit-lock-{tag}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("temp dir");
-    dir
-}
-
-fn sample() -> Net {
-    Net::new(vec![
-        Layer::new(2, 3, &[1, 0, -1, 0, 1, -1], &[1, -1]).expect("layer"),
-    ])
-    .expect("net")
-}
-
-fn fixture(dir: &Path) -> (PathBuf, PathBuf) {
-    let source = dir.join("model.wsp");
-    let patch = dir.join("tile.json");
-    fs::write(&source, to_wsp(&sample())).expect("wsp1");
-    fs::write(
-        &patch,
-        r#"{"version":1,"edits":[{"op":"fill_tile","layer":0,"row_start":0,"rows":1,"col_start":0,"cols":1,"to":"+"}]}"#,
-    )
-    .expect("patch");
-    (source, patch)
-}
-
-fn run(args: &[&str], wait_ms: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_trit-wspace"))
-        .args(args)
-        .env("TRIT_LOCK_WAIT_MS", wait_ms)
-        .output()
-        .expect("run cli")
-}
+use common::{fixture, hold, patch_run, temp_dir};
+use std::fs::OpenOptions;
 
 #[test]
 fn out_lock_blocks_patch() {
     let dir = temp_dir("out");
     let (source, patch) = fixture(&dir);
     let out = dir.join("edited.wsp");
-    let lock = dir.join("edited.wsp.lock");
-    fs::write(&lock, "pid=4242\nunix_ms=0\n").expect("lock");
-    let output = run(
-        &[
-            "patch",
-            source.to_str().expect("source"),
-            "--patch",
-            patch.to_str().expect("patch"),
-            "--out",
-            out.to_str().expect("out"),
-        ],
-        "100",
-    );
+    let holder = hold(&dir.join("edited.wsp.lock"), 4242);
+    let output = patch_run(&source, &patch, &out, None, "100");
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("锁定"), "stderr: {stderr}");
+    assert!(stderr.contains("超时"), "stderr: {stderr}");
+    // 只有 Unix 能在持锁期间读到持有者记录；Windows 会报「持有者未知」。
+    #[cfg(unix)]
     assert!(stderr.contains("pid=4242"), "stderr: {stderr}");
     assert!(!out.exists());
+    drop(holder);
 }
 
 #[test]
@@ -72,45 +33,23 @@ fn log_lock_blocks_patch() {
     let (source, patch) = fixture(&dir);
     let out = dir.join("edited.wsp");
     let log = dir.join("audit.jsonl");
-    let lock = dir.join("audit.jsonl.lock");
-    fs::write(&lock, "pid=4243\nunix_ms=0\n").expect("lock");
-    let output = run(
-        &[
-            "patch",
-            source.to_str().expect("source"),
-            "--patch",
-            patch.to_str().expect("patch"),
-            "--out",
-            out.to_str().expect("out"),
-            "--log",
-            log.to_str().expect("log"),
-        ],
-        "100",
-    );
+    let holder = hold(&dir.join("audit.jsonl.lock"), 4243);
+    let output = patch_run(&source, &patch, &out, Some(&log), "100");
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("锁定"));
     assert!(!out.exists());
+    drop(holder);
 }
 
+/// 释放的判据是「别人能再拿到独占锁」，不是「路径消失」：删锁文件才会制造
+/// 读者看到文件消失的空窗，所以实现故意把空的 `.lock` 留在原地当会合点。
 #[test]
-fn successful_patch_removes_locks() {
+fn successful_patch_releases_locks() {
     let dir = temp_dir("ok");
     let (source, patch) = fixture(&dir);
     let out = dir.join("edited.wsp");
     let log = dir.join("audit.jsonl");
-    let output = run(
-        &[
-            "patch",
-            source.to_str().expect("source"),
-            "--patch",
-            patch.to_str().expect("patch"),
-            "--out",
-            out.to_str().expect("out"),
-            "--log",
-            log.to_str().expect("log"),
-        ],
-        "100",
-    );
+    let output = patch_run(&source, &patch, &out, Some(&log), "100");
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -118,41 +57,12 @@ fn successful_patch_removes_locks() {
     );
     assert!(out.exists());
     assert!(log.exists());
-    assert!(!dir.join("edited.wsp.lock").exists());
-    assert!(!dir.join("audit.jsonl.lock").exists());
-}
-
-#[test]
-fn stale_lock_is_reclaimed() {
-    let dir = temp_dir("stale");
-    let (source, patch) = fixture(&dir);
-    let out = dir.join("edited.wsp");
-    let lock = dir.join("edited.wsp.lock");
-    fs::write(&lock, "pid=4244\nunix_ms=0\n").expect("lock");
-    let file = fs::OpenOptions::new()
-        .write(true)
-        .open(&lock)
-        .expect("open lock");
-    let old = SystemTime::now() - Duration::from_secs(1200);
-    file.set_times(fs::FileTimes::new().set_modified(old))
-        .expect("mtime");
-    drop(file);
-    let output = run(
-        &[
-            "patch",
-            source.to_str().expect("source"),
-            "--patch",
-            patch.to_str().expect("patch"),
-            "--out",
-            out.to_str().expect("out"),
-        ],
-        "100",
-    );
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(out.exists());
-    assert!(!lock.exists());
+    for name in ["edited.wsp.lock", "audit.jsonl.lock"] {
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(dir.join(name))
+            .unwrap_or_else(|error| panic!("{name} 应留在原地作为会合点：{error}"));
+        assert!(file.try_lock().is_ok(), "{name}：写命令退出后锁必须已释放");
+    }
 }

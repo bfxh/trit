@@ -5,7 +5,9 @@
 
 use crate::trit::Trit;
 
+mod check;
 mod scale;
+pub use check::QuantError;
 pub use scale::{Scheme, dequantize, quantize, scale_for};
 
 /// 量化质量报告。
@@ -18,9 +20,12 @@ pub struct QuantReport {
 }
 
 /// 量化并给出误差报告。
-pub fn quantize_with_report(values: &[f32], scheme: Scheme) -> (Vec<Trit>, f32, QuantReport) {
+pub fn quantize_with_report(
+    values: &[f32],
+    scheme: Scheme,
+) -> Result<(Vec<Trit>, f32, QuantReport), QuantError> {
     let scale = scale_for(values, scheme);
-    let trits = quantize(values, scale);
+    let trits = quantize(values, scale)?;
     let mut err = 0.0f64;
     let mut norm = 0.0f64;
     let mut zeros = 0usize;
@@ -40,7 +45,7 @@ pub fn quantize_with_report(values: &[f32], scheme: Scheme) -> (Vec<Trit>, f32, 
             zeros as f64 / values.len() as f64
         },
     };
-    (trits, scale, report)
+    Ok((trits, scale, report))
 }
 
 #[cfg(test)]
@@ -54,7 +59,11 @@ mod tests {
         let v = [0.4f32, -2.0, 1.0, 0.0];
         let s = scale_for(&v, Scheme::AbsMax);
         assert_eq!(s, 2.0, "AbsMax 必须按 |v| 取上界，实得 {s}");
-        let q: Vec<i8> = quantize(&v, s).iter().map(|t| t.get()).collect();
+        let q: Vec<i8> = quantize(&v, s)
+            .expect("有限输入")
+            .iter()
+            .map(|t| t.get())
+            .collect();
         assert_eq!(q, vec![0, -1, 1, 0], "按 ±2 归一不该把负侧整体饱和");
 
         // 退化输入不能让 scale 落到 0（除零会毁掉整条量化）。
@@ -63,23 +72,6 @@ mod tests {
             "全零必须有回退值"
         );
         assert!(scale_for(&[], Scheme::AbsMean) > 0.0, "空输入必须有回退值");
-    }
-
-    #[test]
-    fn quantize_respects_sign_and_clamps() {
-        let v = [0.9f32, -0.9, 0.01, 0.0, 5.0];
-        let q = quantize(&v, 0.5);
-        assert_eq!(q[0].get(), 1);
-        assert_eq!(q[1].get(), -1);
-        assert_eq!(q[2].get(), 0);
-        assert_eq!(q[3].get(), 0);
-        assert_eq!(q[4].get(), 1, "超过 scale 必须截断到 +1");
-    }
-
-    #[test]
-    fn dequantize_inverts_scale() {
-        let t = [Trit::POS, Trit::NEG, Trit::ZERO];
-        assert_eq!(dequantize(&t, 0.25), vec![0.25, -0.25, 0.0]);
     }
 
     #[test]
@@ -111,7 +103,7 @@ mod tests {
     #[test]
     fn report_is_sane() {
         let vals: Vec<f32> = (0..1000).map(|i| ((i % 21) as f32 - 10.0) * 0.01).collect();
-        let (trits, _, report) = quantize_with_report(&vals, Scheme::AbsMean);
+        let (trits, _, report) = quantize_with_report(&vals, Scheme::AbsMean).expect("有限输入");
         assert_eq!(trits.len(), vals.len());
         assert!(report.rel_err > 0.0 && report.rel_err < 1.0);
         assert!(report.zero_ratio > 0.0 && report.zero_ratio < 1.0);

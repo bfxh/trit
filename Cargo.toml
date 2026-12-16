@@ -4,6 +4,7 @@ resolver = "3"
 exclude = ["fuzz", "t3", "benchmarks/dot_variants", "vendor", "third_party"]
 members = [
     "crates/trit-log",
+    "crates/trit-fsguard",
     "crates/trit-bench",
     "crates/trit-fuzz",
     "crates/trit-core",
@@ -27,8 +28,12 @@ members = [
     "crates/trit-build",
     "crates/trit-redteam",
     "crates/trit-bdd",
+    "crates/trit-mdd",
     "crates/trit-policy",
+    "crates/trit-fmt",
+    "crates/trit-evidence",
     "crates/trit-belnap",
+
     "crates/trit-wasm",
     "crates/sansheng",
     "crates/trit-schedule",
@@ -40,6 +45,7 @@ members = [
     "crates/trit-attn",
     "crates/trit-float",
     "crates/trit-dot",
+    "crates/trit-gemm",
     "crates/trit-gpu",
     "crates/trit-texture",
     "crates/trit-unsafe",
@@ -48,8 +54,13 @@ members = [
     "crates/trit-capacity",
     "crates/trit-re",
     "crates/trit-immune",
+    "crates/pwaudit",
     "crates/trit-orch",
+    "crates/trit-doctor",
     "crates/trit-wspace",
+    "crates/trit-splat",
+    "crates/trit-embedded",
+    "crates/trit-tensor",
 ]
 
 [workspace.package]
@@ -61,34 +72,60 @@ repository = "https://github.com/bfxh/trit"
 
 [workspace.dependencies]
 trit-log = { path = "crates/trit-log", version = "0.12.0" }
+trit-fsguard = { path = "crates/trit-fsguard", version = "0.12.0" }
 trit-core = { path = "crates/trit-core", version = "0.12.0" }
 trit-capacity = { path = "crates/trit-capacity", version = "0.12.0" }
 trit-learn = { path = "crates/trit-learn", version = "0.12.0" }
 trit-eval = { path = "crates/trit-eval", version = "0.12.0" }
+trit-ir = { path = "crates/trit-ir", version = "0.12.0" }
 trit-sat = { path = "crates/trit-sat", version = "0.12.0" }
-trit-circuit = { path = "crates/trit-circuit", version = "0.12.0" }
+trit-circuit = { path = "crates/trit-circuit", version = "0.12.0", default-features = false }
 trit-bdd = { path = "crates/trit-bdd", version = "0.12.0" }
+trit-mdd = { path = "crates/trit-mdd", version = "0.12.0" }
 trit-bench = { path = "crates/trit-bench", version = "0.12.0" }
 trit-fuzz = { path = "crates/trit-fuzz", version = "0.12.0" }
 trit-count = { path = "crates/trit-count", version = "0.12.0" }
 trit-policy = { path = "crates/trit-policy", version = "0.12.0" }
 trit-belnap = { path = "crates/trit-belnap", version = "0.12.0" }
-trit-codec = { path = "crates/trit-codec", version = "0.12.0" }
 trit-export = { path = "crates/trit-export", version = "0.12.0" }
-trit-wasm = { path = "crates/trit-wasm", version = "0.12.0" }
-sansheng = { path = "crates/sansheng", version = "0.12.0" }
 trit-schedule = { path = "crates/trit-schedule", version = "0.12.0" }
 trit-ops = { path = "crates/trit-ops", version = "0.12.0" }
+trit-dot = { path = "crates/trit-dot", version = "0.12.0" }
+trit-gemm = { path = "crates/trit-gemm", version = "0.12.0" }
 trit-orch = { path = "crates/trit-orch", version = "0.12.0" }
 trit-data = { path = "crates/trit-data", version = "0.12.0" }
 trit-wspace = { path = "crates/trit-wspace", version = "0.12.0" }
 trit-gamescan = { path = "crates/trit-gamescan", version = "0.12.0" }
+trit-embedded = { path = "crates/trit-embedded", version = "0.12.0" }
 
 # 测试/开发构建只保留本仓代码的行号表，依赖不带调试信息：测试二进制里 75% 的字节是调试信息
-# （链接、磁盘、CI 缓存都在搬它，见 docs/BUILD-PERF.md §10）。debug-assertions / overflow-checks /
+# （链接、磁盘、CI 缓存都在搬它，见 docs/engineering/BUILD-PERF.md §10）。debug-assertions / overflow-checks /
 # opt-level 不变，panic 回溯仍有本仓文件:行号；要单步调试时本地临时调回 `debug = true`。
 [profile.dev]
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# 存储优先档：不产生增量缓存、不带本仓调试信息。用于 CI / 产物体积测量；
+# 日常开发仍用 dev，保留增量缓存。
+[profile.lean]
+inherits = "dev"
+incremental = false
+debug = false
+
+# 发布档：只给 release.yml 打 tag 发包用，日常 dev / release 不受影响。
+# strip 只删符号表，运行时行为和速度不变；thin LTO + 单 CGU 通常持平或更快，代价只是发布时链接久一点。
+[profile.dist]
+inherits = "release"
+strip = "symbols"
+lto = "thin"
+codegen-units = 1
+
+# 体积优先档（可选，不替换 dist）：在 dist 基础上 panic=abort，进一步去掉 unwinding 表。
+# 代价是改 panic 语义：panic 不再 unwind，析构不运行、catch_unwind 抓不住；不要给需要
+# 捕获 panic 或依赖 Drop 清理的服务用。本机 x86_64-pc-windows-gnu 实测 trit.exe
+# 4.17 MB -> 3.53 MB（-15.5%）。运行时行为在正常路径上不变，需极限瘦身时显式选它。
+[profile.dist-min]
+inherits = "dist"
+panic = "abort"

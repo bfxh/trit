@@ -1,0 +1,10 @@
+[
+  {
+    "name": "fsguard: 硬链接阈值抬到 2（nlink=2 放行）",
+    "file": "crates/trit-fsguard/src/lib.rs",
+    "old": "        Ok(count) => Ok(count > 1),",
+    "new": "        Ok(count) => Ok(count > 2),",
+    "pkg": "trit-fsguard",
+    "filter": "hardlink_is_counted_and_rejected"
+  }
+]

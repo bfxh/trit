@@ -22,7 +22,7 @@
 |---|---|---|---|
 | ~~`trit-bench`~~ **已建**（2026-11-05） | base | 交错 ≥6 轮、min/median/max、规模档表现在**至少 5 份手写实现**（trit-dot main、trit-ops bench、trit-gpu bench、trit-parts parts_bench、`benchmarks/dot_variants`）；这是 §4 第一批要登记的重复能力 | 与 `benchmarks/dot_variants` 的读数对齐 |
 | ~~`trit-fuzz`~~ **已建（第一批）**（2026-11-05） | base | 精确尺 `grep -rlE "\^=.*<< 13" --include=*.rs crates/` ⇒ 本会话前 **67** 个文件各自手写 xorshift；`trit-fuzz` 第一批后 **65**、`trit-dot`/`trit-codec` 的 stress 改吃后 **63**、再吃下 `trit-float`/`trit-immune` 三份测试后 **60**（口径 `crates/`；含 `benchmarks/` 再多 1）（第一版我用宽松尺数到 64——散文里提到的模式也被算了，换成要求同一行有 `^=` 的精确尺）。收了：三值向量 / 表达式 / 变量名 / **CNF 子句集**（DIMACS 口径，无重字、无永真、无空子句）/ 单值取样 `trit`·`ternary_value`·`bipolar` | 消费者五条：`trit-count/tests/cnf_fuzz.rs`（432 例 DPLL vs `2^n` 穷举；`dpll.rs:78` 改错能抓 96 个不一致）+ CLI `trit-count --fuzz-cnf`（规模档地板：`--nvars 18/20/22` 最慢一题 183–294µs、24 档 490–538µs，各 3 次同种子同语料，全部与穷举一致）、`trit-dot/tests/stress.rs`、`trit-codec/tests/stress.rs`、`trit-float/tests/stress.rs`、`trit-immune/tests/fuzz_smoke.rs` |
-| ~~`trit-ir`~~ **已建（第一批）**（2026-11-11） | algo | 有序 arena DAG IR + pass 框架（常量折叠 / 复用 `trit-eval` 化简 / CSE），每步用 `trit-sat` + `trit-bdd` **双 oracle** 证明等价，oracle 预算不够 ⇒ 判红 | 批量表达式 × 三语义逐点对拍 + 8 条变异全抓 |
+| ~~`trit-ir`~~ **已建（第一批）**（2026-11-11） | algo | 有序 arena DAG IR + pass 框架（常量折叠 / 复用 `trit-eval` 化简 / CSE），每步用 `trit-sat` + `trit-bdd` **双求解器**加**有界全枚举**（≤8 变量，`3^n` 逐点）证明等价，算不出来 ⇒ 判红；另有 `.tspec` 最小前端（`circuit` + `assert equiv`），同一份规格生成 C 片段与 Lean 定理并在生成时把正文读回重做枚举；IR 证书（节点表 + 根 + `3^n` 真值串）可由 `trit ir cert` 生成、`trit ir check` 重建 DAG 后逐位复核 | 批量表达式 × 三语义逐点对拍 + 12 条变异全抓 |
 | ~~`trit-mv`~~ **已建（第一批）**（2026-11-11） | base | 有限 Łukasiewicz 链（整数精确）+ 4 种 t-norm（Minimum/Łukasiewicz/Drastic/幂零最小）+ residuum；三值档与 `trit-core` Kleene 逐点对拍 | 链上公理穷举（交换/结合/单位/单调）+ 伴随律（左连续三种）+ Kleene 对拍 |
 | ~~`trit-num`~~ **已建（第一批）**（2026-11-12） | ops | Neumaier 补偿求和、Welford 流式统计（可合并）、最小二乘/岭回归（正规方程 + Cholesky，截距不惩罚）、中位数/MAD、均值/中位数/线性插补；附 **f32 参考实现**对拍 | 精确直线恢复（<1e-12）、f64 vs f32 同题偏差（<1e-4）、奇异/共线/非有限输入结构化报错 |
 | `trit-export` | ops | **已建**：GGUF v3 最小子集 + `TYPE_TRIT`；落点在 `trit-wspace`（`cli_gguf` / `wspm`）与 `tests/gguf.rs` | 与 `trit-codec` 打包逐位一致 |
@@ -78,8 +78,8 @@
 
 ## 7. 自动化与跨仓（待办）
 
-- **一键更新（未实现）**：`scripts/self_update.py`（预检 → 快进 → 依赖 → 台账 → 门 → 报告），
-  设计见 [AUTO-UPDATE.md](../engineering/AUTO-UPDATE.md)；账本 **A415**。默认不自动提交/推送/合并，
-  脏工作区一律拒绝。
+- **一键更新（已实现）**：`scripts/self_update.py`（预检 → **先审后落** → 快进 → 依赖 → 报告），
+  判定者取更新前的树、门红默认自动回滚；设计见 [AUTO-UPDATE.md](../engineering/AUTO-UPDATE.md)；
+  账本 **A415**。默认不自动提交/推送/合并，脏工作区一律拒绝。
 - **`trit-vcs` 分支问题**：主库侧观察清单见 [VCS-BRANCH-ISSUES.md](../engineering/VCS-BRANCH-ISSUES.md)
   （只记录不修；`pull` 不动 HEAD、中央仓无 CAS、squash 合并后分支判定、worktree 独占等）。

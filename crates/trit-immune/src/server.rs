@@ -1,8 +1,7 @@
 //! 本地 HTTP 服务器：把免疫网络暴露成服务（std 线程 + RwLock，零依赖）。
 //!
 //! 并发模型（"AI 高频操作"的答案在架构上）：
-//! - **读多写少**：render/gate/suspects 走读锁并行；deltas（合并采纳）与
-//!   scan（校准入账）走写锁串行——单写者纪律在服务边界的体现；
+//! - **读多写少**：render/gate/suspects 走读锁并行；deltas（合并采纳）与 scan（校准入账）走写锁串行——单写者纪律在服务边界的体现；
 //! - **高频多写者**不在一个 journal 上抢锁，而是各开副本（各自写者 id）、
 //!   经 `/v1/deltas` 反熵合并——合并内核与输入顺序无关（有测试钉死）；
 //! - 安全边界：服务默认绑 127.0.0.1（监听 ≠ 出网请求）；本服务自身不发起
@@ -52,6 +51,7 @@ impl Server {
 mod auth;
 mod conn;
 pub(crate) mod http;
+pub(crate) mod locks;
 mod route;
 use route::route;
 

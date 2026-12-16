@@ -22,7 +22,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-audit@0.23.0
       - name: Audit
         run: cargo audit
 
@@ -48,7 +50,11 @@ jobs:
         with:
           components: rust-src
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # cargo-fuzz 不在 install-action 的托管清单里，但上游发布 linux-musl 预编译包；
+      # 默认 fallback 走 cargo-binstall，避免每周 cargo install 从源码全量编译。
       - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz --locked
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-fuzz@0.13.2
       - name: Fuzz
         run: cargo +nightly fuzz run ${{ matrix.target }} -- -runs=500

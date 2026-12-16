@@ -47,7 +47,7 @@
  {
   "name": "hazard: 内联测试边界失效（测试演练当产品代码）",
   "file": "scripts/hazard_gate.py",
-  "old": "        if \"#[cfg(test)]\" in lines[index]:",
+  "old": "        if TEST_CFG_RE.search(lines[index]):",
   "new": "        if False:",
   "pkg": "scripts/hazard_gate.py",
   "filter": "",

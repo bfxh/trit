@@ -70,5 +70,59 @@
     "pkg": "trit-ir",
     "filter": "simplify_reduces_and_is_verified",
     "runner": "cargo"
+  },
+  {
+    "name": "ir: 枚举复核把不等价当等价",
+    "file": "crates/trit-ir/src/enumerate.rs",
+    "old": "        if left != right {",
+    "new": "        if false {",
+    "pkg": "trit-ir",
+    "filter": "equivalent_returns_the_first_counterexample",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir: .tspec 丢掉实参替换",
+    "file": "crates/trit-ir/src/spec/lower.rs",
+    "old": "        Expr::Var(name) => Expr::Var(map.get(name).cloned().unwrap_or_else(|| name.clone())),",
+    "new": "        Expr::Var(name) => Expr::Var(name.clone()),",
+    "pkg": "trit-ir",
+    "filter": "renamed_inputs_are_substituted",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir: 产物打印把合取写成析取",
+    "file": "crates/trit-ir/src/emit.rs",
+    "old": "            Op::And => self.and,",
+    "new": "            Op::And => self.or,",
+    "pkg": "trit-ir",
+    "filter": "demo_emits_and_verifies_both_targets",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir: 证书读回把合取写成析取",
+    "file": "crates/trit-ir/src/cert.rs",
+    "old": "                \"and\" => Op::And,",
+    "new": "                \"and\" => Op::Or,",
+    "pkg": "trit-ir",
+    "filter": "cert_round_trips_and_checks",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir-skeleton: 变量节点取错字段（把行号当名字）",
+    "file": "crates/trit-ir/src/skeleton.rs",
+    "old": "                \"var\" => format!(\"var:{}\", t.get(2)?),",
+    "new": "                \"var\" => format!(\"var:{}\", t.get(1)?),",
+    "pkg": "trit-ir",
+    "filter": "skeleton_renders_each_node",
+    "runner": "cargo"
+  },
+  {
+    "name": "ir-skeleton: 节点之间用逗号连接",
+    "file": "crates/trit-ir/src/skeleton.rs",
+    "old": "        .map(|rows| rows.join(\";\"))",
+    "new": "        .map(|rows| rows.join(\",\"))",
+    "pkg": "trit-ir",
+    "filter": "skeleton_renders_each_node",
+    "runner": "cargo"
   }
 ]

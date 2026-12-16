@@ -261,8 +261,10 @@ fn port_hint(port: u16) -> Option<&'static str> {
 
 /// banner 捕获：连接成功后读一小段，只留可打印 ASCII（其余转 `.`）。
 fn grab_banner(stream: &TcpStream, timeout: Duration) -> String {
+    if timeout.is_zero() || stream.set_read_timeout(Some(timeout)).is_err() {
+        return String::new();
+    }
     let mut buf = [0u8; MAX_BANNER_BYTES];
-    stream.set_read_timeout(Some(timeout)).ok();
     let mut limited = stream.take(MAX_BANNER_BYTES as u64);
     match limited.read(&mut buf) {
         Ok(0) | Err(_) => String::new(),
@@ -299,8 +301,7 @@ pub struct ProbeFinding {
 pub struct ProbeReport {
     /// 逐条发现（按执行序）。
     pub findings: Vec<ProbeFinding>,
-    /// 被拒绝执行的目标（allowlist 校验在加载时已挡；这里是运行期兜底，
-    /// 目前恒空——保留给调用方在自定义目标源时复用）。
+    /// 被拒绝执行的目标（allowlist 校验在加载时已挡；运行期兜底保留）。
     pub refused: Vec<String>,
     /// allowlist 里计划的总探测数。
     pub planned: usize,
@@ -335,8 +336,7 @@ pub fn run(allowlist: &Allowlist, config: &ProbeConfig) -> Result<ProbeReport, P
         planned,
         ..ProbeReport::default()
     };
-    'outer: for (index, (ip, ports)) in allowlist.targets.iter().enumerate() {
-        let _ = index;
+    'outer: for (ip, ports) in &allowlist.targets {
         for &port in ports {
             if started.elapsed() >= config.deadline {
                 report.truncated = true;

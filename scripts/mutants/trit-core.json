@@ -161,7 +161,7 @@
   },
   {
     "name": "codec: 非法字节边界写成大于",
-    "file": "crates/trit-core/src/pack.rs",
+    "file": "crates/trit-core/src/pack/pack_alloc.rs",
     "old": "if u16::from(*byte) >= COMBINATIONS {",
     "new": "if u16::from(*byte) > COMBINATIONS {",
     "pkg": "trit-core",

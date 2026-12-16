@@ -9,6 +9,8 @@ cargo run -p trit-gpu --features gpu -- bench --trits 1048576
 
 没有可用 adapter 时测试自动跳过（`matmul::run` 返回 `None`）。
 
+新候选（独立入口，不替换历史基线）：[Mask2 的数据通路、逐元素测试和交错 benchmark](MASK2.md)。
+
 ## 内核与实测（RTX 4060 Ti，512×4096×512，ps/MAC，5 次中位数，多轮复测）
 
 | 内核 | 结构 | 三值 | f32 基线 |
@@ -24,6 +26,15 @@ cargo run -p trit-gpu --features gpu -- bench --trits 1048576
 | `main_tiled2k8`（f32） | 2×2 + K 段 8 | — | **0.755–0.763** |
 | `main_tiled4k32`（f32） | 4×4 + K 段 32（共享 8 KB） | — | **0.298–0.300** |
 | `main_tiled2k8_f16`（f32） | 2×2 + K 段 8，**fp16 存储 + f32 累加** | — | **0.635–0.644** |
+
+**Mask2（opt-in，2026-12-01）**
+
+`main_mask2` 是独立入口，不在上表的默认顺序里。RTX 4060 Ti 四次 15 路宽表为
+0.0848–0.0874 ps/MAC，每次都稳定快于同场 `main_tiled2o2`；四个形状的
+AB/BA 相邻配对中，K16 在三个填充足够的形状上比 K32 快 2.4–9.4%，但在
+128 CTA 的 `256×4096×256` 上慢 3.1%，且宽表 r1 有 0.1033 离群。当前把 K32
+`main_mask2` 当作稳定候选、K16 当作形状/顺序相关的 6 KiB 变体；**不换默认内核**。
+逐元素/6 KiB/形状表见 [MASK2.md](MASK2.md)。
 
 **f32 侧两步，都是内存层的账**
 

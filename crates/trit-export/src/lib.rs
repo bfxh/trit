@@ -10,20 +10,17 @@
 //! ```
 //!
 //! 打包与 `trit-codec` 共用 `trit_core::pack`；未知元数据类型、非三值/非 2D 张量一律显式报错。
-
 use std::collections::{BTreeMap, BTreeSet};
-
 use trit_core::Ternary;
-
 const MAGIC: &[u8; 4] = b"GGUF";
 const VERSION: u32 = 3;
+const MAX_TENSORS: usize = 100_000;
 /// 本仓自定义三值张量类型（上游 GGML type id 0..=30，100 起未占用）。
 pub const TYPE_TRIT: u32 = 100;
 const ALIGNMENT: usize = 32;
 const META_U32: u32 = 4;
 const META_F32: u32 = 6;
 const META_STR: u32 = 8;
-
 /// GGUF 元数据值（最小子集）。
 #[derive(Clone, Debug, PartialEq)]
 pub enum MetaValue {
@@ -63,6 +60,7 @@ pub struct Model {
 
 mod error;
 mod names;
+mod regions;
 pub use error::Error;
 
 /// 单张量数据区大小：trits + scales + bias。
@@ -241,6 +239,9 @@ pub fn read(bytes: &[u8]) -> Result<Model, Error> {
     }
     let tensor_count = usize::try_from(read_u64(bytes, &mut pos)?).map_err(|_| Error::Truncated)?;
     let meta_count = usize::try_from(read_u64(bytes, &mut pos)?).map_err(|_| Error::Truncated)?;
+    if tensor_count > MAX_TENSORS {
+        return Err(Error::TooManyTensors(tensor_count));
+    }
     let mut metadata = BTreeMap::new();
     for _ in 0..meta_count {
         let key = read_str(bytes, &mut pos)?;
@@ -280,36 +281,31 @@ pub fn read(bytes: &[u8]) -> Result<Model, Error> {
         });
     }
     let data_start = align(pos);
-    let mut tensors = Vec::with_capacity(infos.len());
-    for info in infos {
-        let start = data_start
-            .checked_add(info.offset)
-            .ok_or_else(|| Error::Tensor(info.name.clone()))?;
-        let trit_len = info.rows.saturating_mul(info.cols);
-        let packed = trit_len.div_ceil(5);
-        let bias_bytes = info.rows.div_ceil(5);
-        let end = start
-            .checked_add(packed)
-            .and_then(|value| value.checked_add(info.rows.saturating_mul(4)))
-            .and_then(|value| value.checked_add(bias_bytes))
-            .ok_or_else(|| Error::Tensor(info.name.clone()))?;
-        if end > bytes.len() {
-            return Err(Error::Tensor(info.name));
+    let prepared = regions::prepare(data_start, &infos)?;
+    let mut tensors = Vec::with_capacity(prepared.len());
+    for (info, region) in infos.iter().zip(prepared) {
+        if region.end > bytes.len() {
+            return Err(Error::Tensor(info.name.clone()));
         }
-        let trits = trit_core::pack::unpack_canonical(&bytes[start..start + packed], trit_len)
-            .map_err(|error| Error::Tensor(format!("{}: {error}", info.name)))?;
-        let scale_start = start + packed;
+        let trits = trit_core::pack::unpack_canonical(
+            &bytes[region.start..region.start + region.packed],
+            region.trit_len,
+        )
+        .map_err(|error| Error::Tensor(format!("{}: {error}", info.name)))?;
+        let scale_start = region.start + region.packed;
         let scales = (0..info.rows)
             .map(|row| {
                 let begin = scale_start + row * 4;
                 f32::from_le_bytes(bytes[begin..begin + 4].try_into().expect("4 字节"))
             })
             .collect();
-        let bias =
-            trit_core::pack::unpack_canonical(&bytes[scale_start + info.rows * 4..end], info.rows)
-                .map_err(|error| Error::Tensor(format!("{}: {error}", info.name)))?;
+        let bias = trit_core::pack::unpack_canonical(
+            &bytes[scale_start + info.rows * 4..region.end],
+            info.rows,
+        )
+        .map_err(|error| Error::Tensor(format!("{}: {error}", info.name)))?;
         tensors.push(Tensor {
-            name: info.name,
+            name: info.name.clone(),
             rows: info.rows,
             cols: info.cols,
             trits,

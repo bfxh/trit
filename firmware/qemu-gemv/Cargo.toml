@@ -1,0 +1,22 @@
+[package]
+name = "qemu-gemv"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 独立于 trit 工作区，避免把 cortex-m 依赖与 linker script 带进主仓 CI。
+[workspace]
+
+[dependencies]
+trit-embedded = { path = "../../crates/trit-embedded" }
+trit-core = { path = "../../crates/trit-core", default-features = false }
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+panic-halt = "0.2"
+cortex-m-semihosting = "0.5"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

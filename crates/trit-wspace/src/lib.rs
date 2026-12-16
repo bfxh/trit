@@ -3,7 +3,6 @@
 //! 直接读写 Qwen3.5-0.8B 的原始权重，改约 0.016% 的权重把 MATH-500 从 7.9% 提到 48.1%，不走梯度）把这条路线推到台前；该结果来自
 //! 外部报道，本仓**未复现**，这里只借用它的接口形态：读 / 写 / 验证。
 //! ## 三值为什么适合权重空间编程
-//!
 //! | 性质 | 三值权重 | f32 权重 |
 //! |---|---|---|
 //! | 一次编辑 | 离散、精确（`-1/0/+1` 三选一） | 连续值，编辑误差不可复现 |
@@ -14,7 +13,6 @@
 //!
 //! 代价同样明确：没有现成的 f32 预训练生态；表达力受三值限制；大规模网络的穷举
 //! 不可行（本库的 M0 边界就是小网络 + 有界域）。
-//!
 //! ## 三层结构
 //!
 //! - **表示层**：[`Net`] / [`Layer`] 是不可变的权重工件；[`codec`] 把它写成 WSP1 文本，
@@ -81,9 +79,8 @@
 //! ## 模型/脚本接口
 //! 二进制 `trit-wspace` 提供两套入口，共用同一条判决路径（[`ops`]）：
 //!
-//! - CLI：`read / verify / patch / repair / diff / merge`，输入 `-` 读 stdin，报告一律 JSON；MCP：`trit-wspace mcp` 走 stdio JSON-RPC，暴露 `wsp_read`、`wsp_verify`、`wsp_patch`、
-//!   `wsp_apply_candidate`、`wsp_repair`、`wsp_propose`、`wsp_explain`、`wsp_probe`、`wsp_localize`、
-//!   `wsp_audit`、`wsp_diff`、`wsp_merge`、`wsp_shard`、`wsp_audit_shards`、`wsp_run_script`、`wsp_task_merge`、`wsp_rebase`、`wsp_transplant`、`wsp_dare_drop` 十九个工具，参数与返回见 [`wire`]。
+//! - CLI：`read / verify / patch / repair / diff / merge`，输入 `-` 读 stdin，报告一律 JSON；MCP：`trit-wspace mcp` 走 stdio JSON-RPC，暴露 `wsp_read`、`wsp_verify`、`wsp_patch`、`wsp_apply_candidate`、`wsp_rebase`、`wsp_transplant`、`wsp_dare_drop`、
+//!   `wsp_repair`、`wsp_propose`、`wsp_explain`、`wsp_probe`、`wsp_localize`、`wsp_audit`、`wsp_diff`、`wsp_merge`、`wsp_shard`、`wsp_audit_shards`、`wsp_run_script`、`wsp_task_merge`、`wsp_task_scale`、`wsp_task_combine`、`wsp_stats` 二十二个工具，参数与返回见 [`wire`]。
 //!
 //! 补丁是稳定的 JSON 线格式（`version=1`），模型可以直接生成、人工可以逐条审。
 #![deny(missing_docs)]
@@ -100,7 +97,9 @@ pub mod dare;
 pub mod delta;
 pub mod edit;
 pub mod error;
+pub mod eval;
 pub mod explain;
+pub mod gauge;
 pub mod gptq;
 pub mod learned;
 pub mod localize;
@@ -111,6 +110,7 @@ pub mod merge;
 pub mod net;
 pub mod ops;
 pub mod oracle;
+pub mod plan;
 pub mod probe;
 pub mod program;
 pub mod rebase;

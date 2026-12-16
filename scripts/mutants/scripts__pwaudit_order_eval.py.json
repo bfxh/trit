@@ -1,0 +1,47 @@
+[
+ {
+  "name": "pwaudit_order_eval: leet 的 s 换成 5",
+  "file": "scripts/pwaudit_order_eval.py",
+  "old": "    leet = w.replace(\"a\", \"@\").replace(\"o\", \"0\").replace(\"i\", \"1\").replace(\"s\", \"$\")",
+  "new": "    leet = w.replace(\"a\", \"@\").replace(\"o\", \"0\").replace(\"i\", \"1\").replace(\"s\", \"5\")",
+  "pkg": "scripts/pwaudit_order_eval.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_order_eval: p75 取成 p70",
+  "file": "scripts/pwaudit_order_eval.py",
+  "old": "        \"p75\": q(0.75),",
+  "new": "        \"p75\": q(0.70),",
+  "pkg": "scripts/pwaudit_order_eval.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_order_eval: 语料周期 6 改成 5",
+  "file": "scripts/pwaudit_order_eval.py",
+  "old": "        kind = i % 6",
+  "new": "        kind = i % 5",
+  "pkg": "scripts/pwaudit_order_eval.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_order_eval: 词表洗牌忽略 seed",
+  "file": "scripts/pwaudit_order_eval.py",
+  "old": "    random.Random(seed).shuffle(words)",
+  "new": "    random.Random(0).shuffle(words)",
+  "pkg": "scripts/pwaudit_order_eval.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "pwaudit_order_eval: 目标哈希用 sha1",
+  "file": "scripts/pwaudit_order_eval.py",
+  "old": "        h = hashlib.md5(t[\"pw\"].encode()).hexdigest()",
+  "new": "        h = hashlib.sha1(t[\"pw\"].encode()).hexdigest()",
+  "pkg": "scripts/pwaudit_order_eval.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

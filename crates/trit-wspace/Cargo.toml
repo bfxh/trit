@@ -18,5 +18,13 @@ serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 [dev-dependencies]
 trit-train = { path = "../trit-train" }
 
+[features]
+# 仅供 `scripts/wsp_trace_align.py` 的 Lean fixture 生成器使用。
+lean-trace = []
+
 [[example]]
 name = "program_xor"
+
+[[example]]
+name = "lean_canonical_trace"
+required-features = ["lean-trace"]

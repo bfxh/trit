@@ -2,7 +2,19 @@
   "mcpServers": {
     "trit-wspace": {
       "command": "C:/path/to/trit-wspace.exe",
-      "args": ["mcp"]
+      "args": [
+        "mcp",
+        "--root",
+        "C:/path/to/workspace",
+        "--concurrency",
+        "4"
+      ],
+      "env": {
+        "TRIT_MCP_CACHE": "32",
+        "TRIT_MCP_CACHE_BYTES": "67108864",
+        "TRIT_MCP_MAX_INLINE_BYTES": "262144",
+        "TRIT_MCP_VERIFY": "auto"
+      }
     }
   }
 }

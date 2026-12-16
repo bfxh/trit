@@ -1,16 +1,19 @@
 //! 权重编辑：补丁是**事务**，失败不改工件；日志可以逐位回滚。
 //!
-//! 一条编辑只表达“把某个三值改成另一个三值”这类原子动作。批量编辑（[`Patch`]）
-//! 先整体校验再整体应用，应用失败不会留下半改状态；[`Journal`] 记录每一项的前值，
-//! 可以精确撤销（不是“再算一遍”）。
+//! 一条编辑只表达“把某个三值改成另一个三值”这类原子动作。批量编辑（[`Patch`]）先整体校验再整体应用，
+//! 应用失败不会留下半改状态；[`Journal`] 记录每一项的前值，可以精确撤销（不是“再算一遍”）。
 
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::trit::Trit;
 
 mod coord;
+mod exact;
+mod journal;
 mod ops;
-use ops::Undo;
+mod undo;
+
+pub use journal::Journal;
 
 /// 原子编辑。
 #[derive(Clone, Debug, PartialEq)]
@@ -53,7 +56,7 @@ pub enum Edit {
         /// 第二行。
         b: usize,
     },
-    /// 整行取反（权重与偏置一起）。
+    /// 整行取反（权重、偏置、`bias_f32` 一起）。
     NegateRow {
         /// 层号。
         layer: usize,
@@ -98,12 +101,6 @@ pub struct Patch {
     edits: Vec<Edit>,
 }
 
-/// 编辑日志；逆序播放即精确撤销。
-#[derive(Clone, Debug)]
-pub struct Journal {
-    entries: Vec<Undo>,
-}
-
 /// 改动量：`touched` 是“碰到的三值位置数”（含偏置），作为最小编辑的主指标。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cost {
@@ -121,45 +118,6 @@ pub struct Cost {
     pub tile_ops: usize,
     /// 碰到的三值位置数（scale 不计入）。
     pub touched: usize,
-}
-
-impl Journal {
-    /// 逆序撤销，恢复到 [`Patch::apply`] 之前的状态。
-    pub fn undo(self, net: &mut Net) {
-        for undo in self.entries.into_iter().rev() {
-            match undo {
-                Undo::Trit {
-                    layer,
-                    row,
-                    col,
-                    old,
-                } => net.layer_mut(layer).set_trit(row, col, old),
-                Undo::Bias { layer, row, old } => net.layer_mut(layer).set_bias(row, old),
-                Undo::Scale { layer, row, old } => net.layer_mut(layer).set_scale(row, old),
-                Undo::SwapRows { layer, a, b } => net.layer_mut(layer).swap_rows(a, b),
-                Undo::NegateRow { layer, row } => net.layer_mut(layer).negate_row(row),
-                Undo::Tile {
-                    layer,
-                    row_start,
-                    rows,
-                    col_start,
-                    cols,
-                    old,
-                } => {
-                    let target = net.layer_mut(layer);
-                    for row in 0..rows {
-                        for col in 0..cols {
-                            target.set_trit(
-                                row_start + row,
-                                col_start + col,
-                                old[row * cols + col],
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 impl Patch {
@@ -203,11 +161,12 @@ impl Patch {
     /// 事务式应用：先整体校验，再逐条应用；返回可撤销日志。
     pub fn apply(&self, net: &mut Net) -> Result<Journal> {
         self.validate(net)?;
+        let arch = net.arch();
         let mut entries = Vec::with_capacity(self.edits.len());
         for edit in &self.edits {
             entries.push(ops::apply_one(net, edit));
         }
-        Ok(Journal { entries })
+        Ok(Journal::capture(arch, net, entries))
     }
 
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。

@@ -28,11 +28,18 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if sys.path and os.path.abspath(sys.path[0]) == _SCRIPT_DIR:
     del sys.path[0]
 
+import importlib.util
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+# proc_tree 按路径加载：本脚本刻意不把 tools/ 放回 sys.path（见上面的 signal 遮蔽说明）。
+_pt_spec = importlib.util.spec_from_file_location(
+    "trit_proc_tree", os.path.join(_SCRIPT_DIR, "proc_tree.py"))
+_proc_tree = importlib.util.module_from_spec(_pt_spec)
+_pt_spec.loader.exec_module(_proc_tree)
 
 VERIFY_TYPES = {
     "stdout_contains", "stdout_not_contains", "stdout_regex",
@@ -331,7 +338,7 @@ def execute_plan(plan: dict[str, Any], root: Path, out_path: Path,
             status = "ok"
             error_class = ""
             try:
-                proc = subprocess.run(
+                proc = _proc_tree.run(
                     argv, cwd=str(cwd), env=env, capture_output=True,
                     text=True, encoding="utf-8", errors="replace",
                     timeout=float(step.get("timeout_s", per_step_timeout)),

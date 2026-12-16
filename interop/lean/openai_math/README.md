@@ -3,7 +3,7 @@
 本目录把一份**外部预印本语料**（地址不入库；抓取时用 `SOURCE_URL` 环境变量提供）作为
 外部评测语料接入，不把它变成依赖：
 
-- 不进入 Cargo/Lake 工作区，不引入 Mathlib；`interop/lean` 仍是无 Mathlib 的 4.35.0 项目。
+- 不进入 Cargo/Lake 工作区，不引入 Mathlib；`interop/lean` 仍是无 Mathlib 的 4.37.0 项目。
 - 外部语料的 Lean 库固定为 **Lean 4.34.1 + Mathlib + 30 个钉 SHA 的依赖**；两套 Lake 项目不混编。
 - 评测分两层，证据等级分开写：
   1. **目录审计（A，已实测）**：只读固定提交的 `lean/formalization.yaml`、`lakefile.lean` 和 comparator 配置，检查文件/模块/定理名/依赖钉是否自洽。

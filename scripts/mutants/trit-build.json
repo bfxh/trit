@@ -17,8 +17,8 @@
  },
  {
   "name": "build: 缓存不比对产物哈希",
-  "file": "crates/trit-build/src/cache.rs",
-  "old": "        if hash64(&bytes) != u64::from_str_radix(info.get(\"hash\")?.as_str()?, 16).ok()? {",
+  "file": "crates/trit-build/src/cache/hit.rs",
+  "old": "        if hex(hash64(&bytes)) != expected {",
   "new": "        if false {",
   "pkg": "trit-build",
   "filter": "cache_miss_when_artifact_was_tampered"
@@ -26,8 +26,8 @@
  {
   "name": "build: 缓存键漏掉 --emit-verilog",
   "file": "crates/trit-build/src/main.rs",
-  "old": "            options.emit_verilog,\n            options.verify_hdl,",
-  "new": "            false,\n            options.verify_hdl,",
+  "old": "let emit_verilog_key = options.emit_verilog || options.verify_hdl;",
+  "new": "let emit_verilog_key = options.verify_hdl;",
   "pkg": "trit-build",
   "filter": "emit_verilog_is_not_served_from_a_plain_cache"
  },
@@ -41,9 +41,9 @@
  },
  {
   "name": "egraph: 重写结果没接进构建",
-  "file": "crates/trit-build/src/main.rs",
+  "file": "crates/trit-build/src/build.rs",
   "old": "        } = egraph::rewrite_with(&simplified, algebra, options.egraph);",
-  "new": "        } = egraph::rewrite_with(&simplified, algebra, RewriteOptions { max_rounds: 0, ..options.egraph });",
+  "new": "        } = egraph::rewrite_with(&simplified, algebra, crate::egraph::RewriteOptions { max_rounds: 0, ..options.egraph });",
   "pkg": "trit-build",
   "filter": "rewrite_fires_and_preserves_truth_table"
  },
@@ -114,7 +114,7 @@
  {
   "name": "verilog: 对拍不一致不报错",
   "file": "crates/trit-build/src/verilog.rs",
-  "old": "        if actual != *expected {",
+  "old": "        if actual != wanted {",
   "new": "        if false {",
   "pkg": "trit-build",
   "filter": "cross_check_rejects_wrong_expression"
@@ -145,11 +145,19 @@
  },
  {
   "name": "hdl: expected.mem 把 True 编成 Unknown",
-  "file": "crates/trit-build/src/hdl.rs",
+  "file": "crates/trit-build/src/hdl/testbench.rs",
   "old": "        Ternary::True => 2,",
   "new": "        Ternary::True => 0,",
   "pkg": "trit-build",
   "filter": "hdl::tests::expected_mem_encodes_rails"
+ },
+ {
+  "name": "hdl: 抽样步长永远 1",
+  "file": "crates/trit-build/src/hdl.rs",
+  "old": "        rows.div_ceil(requested).max(1)",
+  "new": "        1",
+  "pkg": "trit-build",
+  "filter": "hdl::tests::sample_stride_is_bounded"
  },
  {
   "name": "gpu: 真值表位平面把 True 写进负轨",
@@ -338,8 +346,8 @@
  {
   "name": "connectives: 否定形状不别名",
   "file": "crates/trit-build/src/direct/fold/simplify/connectives.rs",
-  "old": "    if !matches!(alg, Algebra::Lukasiewicz)\n        && (is_not_of(kept, right, left) || is_not_of(kept, left, right))",
-  "new": "    if matches!(alg, Algebra::Lukasiewicz)\n        && (is_not_of(kept, right, left) || is_not_of(kept, left, right))",
+  "old": "    if !matches!(alg, Algebra::Lukasiewicz)\n        && (negated::is_not_of(kept, right, left) || negated::is_not_of(kept, left, right))",
+  "new": "    if matches!(alg, Algebra::Lukasiewicz)\n        && (negated::is_not_of(kept, right, left) || negated::is_not_of(kept, left, right))",
   "pkg": "trit-build",
   "filter": "direct::fold::simplify::connectives::tests::implication_constants_alias_or_fold"
  },
@@ -401,7 +409,7 @@
  },
  {
   "name": "negation: 双重否定不消",
-  "file": "crates/trit-build/src/direct/fold/simplify/negation.rs",
+  "file": "crates/trit-build/src/direct/fold/simplify/negation/resolved.rs",
   "old": "    if let Op::Not(target) = kept[inner] {\n        resolve.push(target);\n        return;\n    }",
   "new": "    if let Op::Not(_target) = kept[inner] {\n        resolve.push(inner);\n        return;\n    }",
   "pkg": "trit-build",
@@ -593,7 +601,7 @@
  },
  {
   "name": "negation: 常量否定不折",
-  "file": "crates/trit-build/src/direct/fold/simplify/negation.rs",
+  "file": "crates/trit-build/src/direct/fold/simplify/negation/resolved.rs",
   "old": "    if let Some(value) = consts[inner] {\n        push_const(resolve, kept, consts, !value);\n        return;\n    }",
   "new": "    if let Some(_value) = consts[inner] {\n        push_node(resolve, kept, consts, Op::Not(inner));\n        return;\n    }",
   "pkg": "trit-build",
@@ -649,19 +657,11 @@
  },
  {
   "name": "emit: 内联后不重编号",
-  "file": "crates/trit-build/src/direct/emit.rs",
+  "file": "crates/trit-build/src/direct/emit/body.rs",
   "old": "        names[index] = Some(next);",
   "new": "        names[index] = Some(index);",
   "pkg": "trit-build",
   "filter": "direct::emit::tests::shared_and_stays_a_separate_statement"
- },
- {
-  "name": "inline: 深度不封顶",
-  "file": "crates/trit-build/src/direct/emit/inline/plan.rs",
-  "old": "    if depth > MAX_INLINE_DEPTH {\n        // 到边界就不再并进上一层；该节点自己发射，子树重新计深度。\n        mark_children(uses, inlined, ops, &ops[index], 1);\n        return;\n    }\n",
-  "new": "",
-  "pkg": "trit-build",
-  "filter": "direct::emit::inline::tests::depth::depth_cap_keeps_deep_leaves_declared"
  },
  {
   "name": "emit: 根节点仍落临时变量",
@@ -672,21 +672,275 @@
   "filter": "direct::emit::tests::single_use_and_is_inlined_into_not"
  },
  {
-  "name": "inline: 不递归下钻",
+  "name": "inline: 不下钻子节点",
   "file": "crates/trit-build/src/direct/emit/inline/plan.rs",
-  "old": "            mark(uses, inlined, ops, left, depth);\n            mark(uses, inlined, ops, right, depth);",
-  "new": "            let _ = (left, right);",
+  "old": "    match *op {\n        Op::Const(_) | Op::Var(_) => {}\n        Op::Not(inner) => stack.push(inner),\n        Op::And(left, right)\n        | Op::Or(left, right)\n        | Op::Xor(left, right)\n        | Op::Xor2(left, right)\n        | Op::Implies(left, right)\n        | Op::Equiv(left, right) => {\n            stack.push(left);\n            stack.push(right);\n        }\n    }\n",
+  "new": "    let _ = (op, stack);\n",
   "pkg": "trit-build",
   "filter": "direct::emit::inline::tests::tree::multilevel_single_use_cone_fits_one_statement"
  },
  {
-  "name": "emit: 单二元调用不展开",
-  "file": "crates/trit-build/src/direct/emit.rs",
-  "old": ".count()\n        == 1;",
-  "new": ".count()\n        == 0;",
+  "name": "negated: ⇔F 否定反侧",
+  "file": "crates/trit-build/src/direct/fold/simplify/connectives/negated.rs",
+  "old": "        negation::push_resolved(resolve, kept, consts, right);",
+  "new": "        negation::push_resolved(resolve, kept, consts, left);",
   "pkg": "trit-build",
-  "filter": "direct::emit::tests::single_use_and_is_inlined_into_not"
+  "filter": "direct::fold::simplify::connectives::tests::negated::false_equivalence_negates_the_other_operand"
+ },
+ {
+  "name": "negated: 双取反蕴含不换序",
+  "file": "crates/trit-build/src/direct/fold/simplify/connectives/negated.rs",
+  "old": "        push_node(resolve, kept, consts, Op::Implies(b, a));",
+  "new": "        push_node(resolve, kept, consts, Op::Implies(a, b));",
+  "pkg": "trit-build",
+  "filter": "direct::fold::simplify::connectives::tests::negated::double_negated_operands_cancel"
+ },
+ {
+  "name": "negated: Ł3 同取反等价不折 T",
+  "file": "crates/trit-build/src/direct/fold/simplify/connectives/negated.rs",
+  "old": "        if a == b && matches!(alg, Algebra::Lukasiewicz) {",
+  "new": "        if false && matches!(alg, Algebra::Lukasiewicz) {",
+  "pkg": "trit-build",
+  "filter": "direct::fold::simplify::connectives::tests::negated::same_negated_equivalence_still_folds_only_in_lukasiewicz"
+ },
+ {
+  "name": "inline: 变量复用阈值失效（全部直写）",
+  "file": "crates/trit-build/src/direct/emit/inline/plan.rs",
+  "old": "        if matches!(ops[index], Op::Const(_)) || uses[index] <= 5 {",
+  "new": "        if true {",
+  "pkg": "trit-build",
+  "filter": "direct::emit::inline::tests::reuse::variable_reuse_boundary"
+ },
+ {
+  "name": "inline: 变量复用阈值提前到 5 次",
+  "file": "crates/trit-build/src/direct/emit/inline/plan.rs",
+  "old": "        if matches!(ops[index], Op::Const(_)) || uses[index] <= 5 {",
+  "new": "        if matches!(ops[index], Op::Const(_)) || uses[index] < 5 {",
+  "pkg": "trit-build",
+  "filter": "direct::emit::inline::tests::reuse::variable_reuse_boundary"
+ },
+ {
+  "name": "inline: 常量不再总是直写",
+  "file": "crates/trit-build/src/direct/emit/inline/plan.rs",
+  "old": "        if matches!(ops[index], Op::Const(_)) || uses[index] <= 5 {",
+  "new": "        if uses[index] <= 5 {",
+  "pkg": "trit-build",
+  "filter": "direct::emit::inline::tests::reuse::reused_constant_stays_inline"
+ },
+ {
+  "name": "inline: 常量叶子不进直写分支",
+  "file": "crates/trit-build/src/direct/emit/inline/plan.rs",
+  "old": "    if matches!(ops[index], Op::Var(_) | Op::Const(_)) {",
+  "new": "    if matches!(ops[index], Op::Var(_)) {",
+  "pkg": "trit-build",
+  "filter": "direct::emit::inline::tests::reuse::reused_constant_stays_inline"
+ },
+ {
+  "name": "inline: 表索引偏移少一",
+  "file": "crates/trit-build/src/direct/emit/inline/table/call.rs",
+  "old": "format!(\"T[3*{left}{sign}{right}+{}]\", table.offset)",
+  "new": "format!(\"T[3*{left}{sign}{right}+{}]\", table.offset - 1)",
+  "pkg": "trit-build",
+  "filter": "single_use_and_is_inlined_into_not"
+ },
+ {
+  "name": "body: 与门错用或表",
+  "file": "crates/trit-build/src/direct/emit/body/value.rs",
+  "old": "Op::And(left, right) => bin(tables.and(), *left, *right),",
+  "new": "Op::And(left, right) => bin(tables.or(), *left, *right),",
+  "pkg": "trit-build",
+  "filter": "shared_and_stays_a_separate_statement"
+ },
+ {
+  "name": "format: 表值整体加一",
+  "file": "crates/trit-build/src/direct/emit/format/table.rs",
+  "old": "|value| value.to_string()",
+  "new": "|value| (*value + 1).to_string()",
+  "pkg": "trit-build",
+  "filter": "binary_and_table_is_exact"
+ },
+ {
+  "name": "format: 取反丢负号",
+  "file": "crates/trit-build/src/direct/emit/format.rs",
+  "old": "format!(\"-{inner}\")",
+  "new": "format!(\"{inner}\")",
+  "pkg": "trit-build",
+  "filter": "single_use_and_is_inlined_into_not"
+ },
+ {
+  "name": "table: 多表合并基址错位",
+  "file": "crates/trit-build/src/direct/emit/inline/table.rs",
+  "old": "tables.set(name, 4 + merged.len());",
+  "new": "tables.set(name, 5 + merged.len());",
+  "pkg": "trit-build",
+  "filter": "verify_c_matches_fanout_every_row"
+ },
+ {
+  "name": "body: 临时变量不合并声明",
+  "file": "crates/trit-build/src/direct/emit/body.rs",
+  "old": "            text.push_str(&format!(\",t{next}=\"));",
+  "new": "            text.push_str(&format!(\"; C t{next}=\"));",
+  "pkg": "trit-build",
+  "filter": "multiple_temporaries_share_one_declaration"
+ },
+ {
+  "name": "body: 三目 guard 恒真",
+  "file": "crates/trit-build/src/direct/emit/body.rs",
+  "old": "        Some(format!(\"n<{}?0:\", vars.len()))",
+  "new": "        Some(format!(\"1?0:\"))",
+  "pkg": "trit-build",
+  "filter": "render_is_linear_not_a_truth_table"
+ },
+ {
+  "name": "table: 单表退回长表名",
+  "file": "crates/trit-build/src/direct/emit/inline/table/call.rs",
+  "old": "format!(\"T[3*{left}{sign}{right}+{}]\", table.offset)",
+  "new": "format!(\"T_AND[3*{left}{sign}{right}+{}]\", table.offset)",
+  "pkg": "trit-build",
+  "filter": "variable_order_is_respected"
+ },
+ {
+  "name": "table: 负右操作数退回 +-",
+  "file": "crates/trit-build/src/direct/emit/inline/table/call.rs",
+  "old": "    let sign = if right.starts_with('-') { \"\" } else { \"+\" };",
+  "new": "    let sign = \"+\";",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "format: 代数标签退回长名",
+  "file": "crates/trit-build/src/direct/emit/format.rs",
+  "old": "        Algebra::Kleene => \"K3\",",
+  "new": "        Algebra::Kleene => \"kleene v=\",",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "verify: 驱动器返回类型写成 int",
+  "file": "crates/trit-build/src/direct/verify.rs",
+  "old": "         int8_t f(int8_t *v, int n);\\n\\n\\",
+  "new": "         int f(int8_t *v, int n);\\n\\n\\",
+  "pkg": "trit-build",
+  "filter": "driver_source_declares_int8_return"
+ },
+ {
+  "name": "emit: And 不借 Or 表",
+  "file": "crates/trit-build/src/direct/emit/tables.rs",
+  "old": "    if has_and && !has_or {",
+  "new": "    if has_and {",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "emit: And 借表但不取反",
+  "file": "crates/trit-build/src/direct/emit/inline/table.rs",
+  "old": "        Table::negated(self.or.expect(\"And 节点没有登记表\").offset)",
+  "new": "        Table::at(self.or.expect(\"And 节点没有登记表\").offset)",
+  "pkg": "trit-build",
+  "filter": "verify_c_matches_fanout_every_row"
+ },
+ {
+  "name": "simplify: K3 蕴含不降格",
+  "file": "crates/trit-build/src/direct/fold/simplify/connectives.rs",
+  "old": "    if matches!(alg, Algebra::Kleene) {\n        kleene::implies(resolve, kept, consts, raw_left, raw_right);\n        return;\n    }",
+  "new": "    if false {\n        kleene::implies(resolve, kept, consts, raw_left, raw_right);\n        return;\n    }",
+  "pkg": "trit-build",
+  "filter": "direct::fold::simplify::connectives::tests::kleene::k3_implication_shares_or_table_and_keeps_resolve_aligned"
+ },
+ {
+  "name": "simplify: K3 蕴含降成 And",
+  "file": "crates/trit-build/src/direct/fold/simplify/connectives/kleene.rs",
+  "old": "    absorb::or(resolve, kept, consts, left_index, right, Algebra::Kleene);",
+  "new": "    absorb::and(resolve, kept, consts, left_index, right, Algebra::Kleene);",
+  "pkg": "trit-build",
+  "filter": "direct::fold::simplify::connectives::tests::kleene::k3_implication_shares_or_table_and_keeps_resolve_aligned"
+ },
+ {
+  "name": "simplify: K3 降格不截断 resolve",
+  "file": "crates/trit-build/src/direct/fold/simplify/connectives/kleene.rs",
+  "old": "    resolve.truncate(base);\n",
+  "new": "",
+  "pkg": "trit-build",
+  "filter": "direct::fold::simplify::connectives::tests::kleene::k3_implication_shares_or_table_and_keeps_resolve_aligned"
+ },
+ {
+  "name": "table: 同操作数不折 4*x",
+  "file": "crates/trit-build/src/direct/emit/inline/table/call.rs",
+  "old": "    let body = if left == right {",
+  "new": "    let body = if false {",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "lattice: 不识别同一对 p/q",
+  "file": "crates/trit-build/src/direct/fold/simplify/lattice/pair.rs",
+  "old": "            if (p == r && q == s) || (p == s && q == r) {",
+  "new": "            if false {",
+  "pkg": "trit-build",
+  "filter": "strong_xor_meet_join_identity_drops_and_or_tables"
+ },
+ {
+  "name": "xor: 强加不做格对偶",
+  "file": "crates/trit-build/src/direct/fold/simplify/xor.rs",
+  "old": "        push_node(resolve, kept, consts, Op::Xor(p, q));",
+  "new": "        push_node(resolve, kept, consts, Op::Xor(left, right));",
+  "pkg": "trit-build",
+  "filter": "strong_xor_meet_join_identity_drops_and_or_tables"
+ },
+ {
+  "name": "xor2: 经典 XOR 不做格对偶",
+  "file": "crates/trit-build/src/direct/fold/simplify/xor2.rs",
+  "old": "        push_node(resolve, kept, consts, Op::Xor2(p, q));",
+  "new": "        push_node(resolve, kept, consts, Op::Xor2(left, right));",
+  "pkg": "trit-build",
+  "filter": "fanout_bytes_stay_within_budget"
+ },
+ {
+  "name": "format: C 别名改成 unsigned char",
+  "file": "crates/trit-build/src/direct/emit.rs",
+  "old": "prefix.push_str(\"typedef signed char C;\");",
+  "new": "prefix.push_str(\"typedef unsigned char C;\");",
+  "pkg": "trit-build",
+  "filter": "verify_c_matches_verilog_every_row"
+ },
+ {
+  "name": "format: 类型别名后补换行",
+  "file": "crates/trit-build/src/direct/emit.rs",
+  "old": "prefix.push_str(\"typedef signed char C;\");",
+  "new": "prefix.push_str(\"typedef signed char C;\\n\");",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "table: 表声明加回 static",
+  "file": "crates/trit-build/src/direct/emit/format/table.rs",
+  "old": "    text.push_str(\"C \");",
+  "new": "    text.push_str(\"static C \");",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "body: 签名退回 int8_t",
+  "file": "crates/trit-build/src/direct/emit/body.rs",
+  "old": "String::from(\"C f(C*v,int n){\")",
+  "new": "String::from(\"int8_t f(int8_t*v,unsigned n){\")",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "emit: 头注释写回变量名",
+  "file": "crates/trit-build/src/direct/emit.rs",
+  "old": "    prefix.push_str(alg_tag(alg));",
+  "new": "    prefix.push_str(alg_tag(alg));\n    if !vars.is_empty() {\n        prefix.push(' ');\n        prefix.push_str(&vars.join(\",\"));\n    }",
+  "pkg": "trit-build",
+  "filter": "render_is_linear_not_a_truth_table"
+ },
+ {
+  "name": "body: 函数名退回 trit_direct",
+  "file": "crates/trit-build/src/direct/emit/body.rs",
+  "old": "String::from(\"C f(C*v,int n){\")",
+  "new": "String::from(\"C trit_direct(C*v,int n){\")",
+  "pkg": "trit-build",
+  "filter": "direct_c_bytes_stay_within_budget"
  }
 ]
-
-

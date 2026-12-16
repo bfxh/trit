@@ -13,8 +13,8 @@ use trit_core::algebra::Algebra;
 use trit_core::value::Ternary;
 
 use crate::circuit::{Circuit, CircuitError, Simulator, validate};
-use crate::pattern::TestPattern;
-use crate::sat_cnf::{Cnf, SatDefect};
+use crate::sat::pattern::TestPattern;
+use crate::sat::sat_cnf::{Cnf, SatDefect};
 
 /// 检查次数上限：`桥接对数 × 2^输入数`。
 const MAX_CHECKS: usize = 1_000_000;
@@ -277,14 +277,14 @@ pub fn generate_bridge_tests(
     if exhaustive
         && !by_mask.is_empty()
         && let Some((exact, proven)) =
-            crate::coverage::exact_cover(circuit, &by_mask, bridges.len(), 100_000)?
+            crate::sat::coverage::exact_cover(circuit, &by_mask, bridges.len(), 100_000)?
     {
         optimal = proven;
         patterns = exact;
     }
     if !optimal {
         let covered: Vec<bool> = bridges.iter().map(|bridge| bridge.testable).collect();
-        patterns = crate::coverage::greedy_cover(circuit, &by_mask, &covered)?;
+        patterns = crate::sat::coverage::greedy_cover(circuit, &by_mask, &covered)?;
     }
 
     Ok(BridgeReport {

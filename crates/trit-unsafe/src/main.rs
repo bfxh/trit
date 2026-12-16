@@ -4,18 +4,14 @@
 //! `Safe` = 该有的证据都在；`Risky` = 高危形态 + 既没说明也没检查；其余是 `Unknown`。
 //!
 //! 判定用 `trit-core` 的 `Ternary` 与 K3 的「或」合成（F∨U=U、U∨T=T）。
-
 mod lexer;
 mod scan;
-
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 use trit_core::value::Ternary;
-
 #[derive(Parser)]
 #[command(
     name = "trit-unsafe",
@@ -28,7 +24,6 @@ struct Cli {
     #[arg(long, global = true)]
     strict: bool,
 }
-
 #[derive(Subcommand)]
 enum Command {
     /// 扫描一个源码树
@@ -50,7 +45,6 @@ enum Command {
         exclude: Vec<String>,
     },
 }
-
 fn cargo_home() -> PathBuf {
     if let Ok(home) = std::env::var("CARGO_HOME") {
         return PathBuf::from(home);
@@ -60,7 +54,6 @@ fn cargo_home() -> PathBuf {
         .unwrap_or_default();
     PathBuf::from(user).join(".cargo")
 }
-
 fn registry_roots() -> Vec<PathBuf> {
     let registry = cargo_home().join("registry").join("src");
     let mut out = Vec::new();
@@ -73,17 +66,24 @@ fn registry_roots() -> Vec<PathBuf> {
     }
     out
 }
-
 fn find_dep_dir(name: &str, version: &str) -> Option<PathBuf> {
+    if !scan::limits::pair(name, version) {
+        return None;
+    }
     for root in registry_roots() {
+        let Ok(root) = root.canonicalize() else {
+            continue;
+        };
         let candidate = root.join(format!("{name}-{version}"));
-        if candidate.is_dir() {
-            return Some(candidate);
+        if let Ok(canon) = candidate.canonicalize()
+            && canon.starts_with(&root)
+            && canon.is_dir()
+        {
+            return Some(canon);
         }
     }
     None
 }
-
 fn site_json(site: &scan::Site) -> Value {
     json!({
         "file": site.file,

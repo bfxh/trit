@@ -1,0 +1,1167 @@
+/-
+自动生成，勿手改：`python3 scripts/wsp_lean_align.py --write`
+来源：`crates/trit-wspace/examples/lean_vectors.rs`（真跑 `Patch::apply` / `Journal::undo` / `plan::verify_plan`）
+-/
+import TritFormal.WspCore
+import TritFormal.WspPatch
+import TritFormal.WspJournal
+import TritFormal.WspNetJournal
+import TritFormal.WspNet
+import TritFormal.WSPPlanVerify
+import TritFormal.WSPPlanGauge
+import TritFormal.WSPPlanRow
+import TritFormal.WSPPlanLift
+import TritFormal.WSPPlanSearch
+import TritFormal.WSPPlanCandidates
+
+namespace WspVectors
+
+open WTrit
+
+/-- 一条 `SetTrit` + 一条 `SetBias` 的 Rust 侧结果。`none` 表示越界被拒。 -/
+structure Case where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- 权重行号。 -/
+  row : Nat
+  /-- 权重列号。 -/
+  col : Nat
+  /-- 目标权重。 -/
+  to : WTrit
+  /-- Rust 侧写权重后的整层权重。 -/
+  expectedW : Option (List WTrit)
+  /-- 偏置行号。 -/
+  biasRow : Nat
+  /-- 目标偏置。 -/
+  biasTo : WTrit
+  /-- Rust 侧写偏置后的整层偏置。 -/
+  expectedB : Option (List WTrit)
+  deriving DecidableEq, Repr
+
+/-- Lean 模型重算，与 Rust 期望逐字段比。 -/
+def Case.agree (c : Case) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  (c.expectedW == (L.setTrit c.row c.col c.to).map (fun L' => L'.w)) &&
+  (c.expectedB == (L.setBias c.biasRow c.biasTo).map (fun L' => L'.b))
+
+/-- Rust 侧 `Trit::sign_of` 的整数读数：`(输入, 输出的 i8)`。 -/
+def signCases : List (Int × Int) := [(-9, -1), (-1, -1), (0, 0), (1, 1), (4, 1), (127, 1), (-128, -1)]
+
+/-- Rust 侧跑出来的用例。 -/
+def cases : List Case := [
+  { name := "set_trit_corner", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 0, col := 0, to := .pos,
+    expectedW := some [.pos, .zero, .pos, .pos, .neg, .zero],
+    biasRow := 0, biasTo := .neg, expectedB := some [.neg, .pos] },
+  { name := "set_trit_inner", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 1, col := 2, to := .neg,
+    expectedW := some [.neg, .zero, .pos, .pos, .neg, .neg],
+    biasRow := 1, biasTo := .zero, expectedB := some [.zero, .zero] },
+  { name := "set_trit_col_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 0, col := 3, to := .pos,
+    expectedW := none,
+    biasRow := 0, biasTo := .pos, expectedB := some [.pos, .pos] },
+  { name := "set_trit_row_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    row := 2, col := 0, to := .pos,
+    expectedW := none,
+    biasRow := 2, biasTo := .pos, expectedB := none },
+  { name := "set_trit_narrow", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    row := 2, col := 0, to := .pos,
+    expectedW := some [.pos, .neg, .pos],
+    biasRow := 0, biasTo := .pos, expectedB := some [.pos, .zero, .pos] }
+]
+
+/-- 一条补丁（多条 `SetTrit` 顺序应用）在 Rust 侧的结果。
+`none` 表示整批被拒：任何一条越界都不写，不存在半改状态。 -/
+structure PatchCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List (Nat × Nat × WTrit)
+  /-- Rust 侧整批应用后的整层权重。 -/
+  expectedW : Option (List WTrit)
+  deriving DecidableEq, Repr
+
+/-- Lean `WspPatch.applyAll` 重算整批结果，与 Rust 逐条比。 -/
+def PatchCase.agree (c : PatchCase) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b }
+  let es : List TritEdit := c.edits.map (fun ⟨row, col, to⟩ => { row := row, col := col, to := to })
+  c.expectedW == (applyAll L es).map (fun L' => L'.w)
+
+/-- Rust 侧跑出来的补丁用例。 -/
+def patchCases : List PatchCase := [
+  { name := "patch_two_hits", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (1, 2, .neg)],
+    expectedW := some [.pos, .zero, .pos, .pos, .neg, .neg] },
+  { name := "patch_same_cell", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 1, .pos), (0, 1, .neg)],
+    expectedW := some [.neg, .neg, .pos, .pos, .neg, .zero] },
+  { name := "patch_oob_second", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .neg), (0, 3, .pos)],
+    expectedW := none },
+  { name := "patch_oob_first", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(5, 0, .pos), (0, 0, .neg)],
+    expectedW := none },
+  { name := "patch_oob_middle", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [(0, 0, .pos), (3, 0, .zero), (1, 1, .neg)],
+    expectedW := none },
+  { name := "patch_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos],
+    edits := [],
+    expectedW := some [.neg, .zero, .pos, .pos, .neg, .zero] },
+  { name := "patch_narrow_full", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(0, 0, .neg), (1, 0, .zero), (2, 0, .pos)],
+    expectedW := some [.neg, .zero, .pos] },
+  { name := "patch_narrow_oob", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos],
+    edits := [(2, 0, .pos), (2, 1, .pos)],
+    expectedW := none }
+]
+
+/-- 一次补丁的 Rust 实跑：应用后的权重/偏置/scale 与 `Journal::undo` 之后的快照。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure JournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- scale 的 f32 位模式。 -/
+  scales : List UInt32
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List WEdit
+  /-- Rust 侧应用后的整层权重。 -/
+  afterW : Option (List WTrit)
+  /-- Rust 侧应用后的整层偏置。 -/
+  afterB : Option (List WTrit)
+  /-- Rust 侧应用后的整层 scale。 -/
+  afterS : Option (List UInt32)
+  /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
+  revertW : Option (List WTrit)
+  /-- Rust 侧撤销后的整层偏置（应等于原 `b`）。 -/
+  revertB : Option (List WTrit)
+  /-- Rust 侧撤销后的整层 scale（应等于原 `scales`）。 -/
+  revertS : Option (List UInt32)
+  deriving DecidableEq, Repr
+
+/-- Lean 重算日志并逆序撤销，与 Rust 实跑逐条比：应用结果、撤销结果都要一致。 -/
+def JournalCase.agree (c : JournalCase) : Bool :=
+  let L : WLayer := { rows := c.rows, cols := c.cols, w := c.w, b := c.b, scales := c.scales }
+  match applyAllWJ L c.edits with
+  | none =>
+      c.afterW == none && c.afterB == none && c.afterS == none &&
+        c.revertW == none && c.revertB == none && c.revertS == none
+  | some p =>
+      c.afterW == some p.1.w && c.afterB == some p.1.b && c.afterS == some p.1.scales &&
+        c.revertW == some L.w && c.revertB == some L.b && c.revertS == some L.scales &&
+        (applyAllW p.1 p.2.reverse).map (fun L0 => (L0.w, L0.b, L0.scales)) ==
+          some (L.w, L.b, L.scales)
+
+/-- Rust 侧跑出来的撤销用例。 -/
+def journalCases : List JournalCase := [
+  { name := "journal_two", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 0 .pos, .trit 1 2 .neg],
+    afterW := some [.pos, .zero, .pos, .pos, .neg, .neg], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_same", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 1 .pos, .trit 0 1 .neg],
+    afterW := some [.neg, .neg, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_bias", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.bias 0 .neg, .bias 1 .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.neg, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_mixed", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 0 .neg, .bias 1 .pos],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_oob", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.trit 0 3 .pos],
+    afterW := none, afterB := none, afterS := none,
+    revertW := none, revertB := none, revertS := none },
+  { name := "journal_empty", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1065353216, 1073741824],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_narrow", rows := 3, cols := 1, w := [.pos, .neg, .zero], b := [.neg, .zero, .pos], scales := [1065353216, 1073741824, 1077936128],
+    edits := [.trit 0 0 .neg, .bias 1 .zero, .trit 2 0 .pos],
+    afterW := some [.neg, .neg, .pos], afterB := some [.neg, .zero, .pos], afterS := some [1065353216, 1073741824, 1077936128],
+    revertW := some [.pos, .neg, .zero], revertB := some [.neg, .zero, .pos], revertS := some [1065353216, 1073741824, 1077936128] },
+  { name := "journal_scale", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.setScale 0 1077936128, .setScale 1 1056964608],
+    afterW := some [.neg, .zero, .pos, .pos, .neg, .zero], afterB := some [.zero, .pos], afterS := some [1077936128, 1056964608],
+    revertW := some [.neg, .zero, .pos, .pos, .neg, .zero], revertB := some [.zero, .pos], revertS := some [1065353216, 1073741824] },
+  { name := "journal_scale_bad", rows := 2, cols := 3, w := [.neg, .zero, .pos, .pos, .neg, .zero], b := [.zero, .pos], scales := [1065353216, 1073741824],
+    edits := [.setScale 0 2143289344],
+    afterW := none, afterB := none, afterS := none,
+    revertW := none, revertB := none, revertS := none }
+]
+
+/-- 多层撤销用例：`Edit.layer` 真定位，整网快照在 `Journal::undo` 后逐层比对。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure NetJournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层。 -/
+  l1 : WLayer
+  /-- 次层。 -/
+  l2 : WLayer
+  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
+  edits : List (Nat × WEdit)
+  /-- Rust 侧应用后的整网快照。 -/
+  after : Option (List (List WTrit × List WTrit × List UInt32))
+  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
+  revert : Option (List (List WTrit × List WTrit × List UInt32))
+  deriving DecidableEq, Repr
+
+/-- 两层装成层表。 -/
+def NetJournalCase.net (c : NetJournalCase) : WLayers := [c.l1, c.l2]
+
+/-- 整网快照视图：逐层 `(权重, 偏置, scale)`。 -/
+def NetJournalCase.view (n : WLayers) : List (List WTrit × List WTrit × List UInt32) :=
+  n.map (fun L => (L.w, L.b, L.scales))
+
+/-- Lean 重算跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
+def NetJournalCase.agree (c : NetJournalCase) : Bool :=
+  let net := c.net
+  match applyAllNJ net c.edits with
+  | none => c.after == none && c.revert == none
+  | some p =>
+      c.after == some (NetJournalCase.view p.1) &&
+        c.revert == some (NetJournalCase.view net) &&
+        (applyAllN p.1 p.2.reverse).map NetJournalCase.view == some (NetJournalCase.view net)
+
+/-- Rust 侧跑出来的多层撤销用例。 -/
+def netJournalCases : List NetJournalCase := [
+  { name := "net_journal_two_layers",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .trit 0 0 .neg), (1, .trit 0 1 .pos)],
+    after := some [([.neg, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .pos], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_same_cell",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(1, .trit 0 0 .pos), (1, .trit 0 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.neg, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_bias",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.neg], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_negate",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .negateRow 1), (1, .negateRow 0)],
+    after := some [([.pos, .neg, .zero, .pos, .zero, .neg], [.neg, .neg], [1065353216, 1073741824]), ([.neg, .pos], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_swap",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .swapRows 0 1), (1, .swapRows 0 0)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1065353216]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setScale 0 1077936128), (1, .setScale 0 1056964608)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1077936128, 1073741824]), ([.pos, .neg], [.zero], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale_swap",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .swapRows 0 1), (0, .setScale 0 1082130432)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1082130432, 1065353216]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_scale_bad",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setScale 0 2139095040)],
+    after := none, revert := none },
+  { name := "net_journal_tile",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setTile 0 1 1 2 [.pos, .neg]), (1, .fillTile 0 1 0 2 .neg)],
+    after := some [([.pos, .pos, .neg, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.neg, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] },
+  { name := "net_journal_tile_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(0, .setTile 1 2 0 1 [.pos, .neg])],
+    after := none, revert := none },
+  { name := "net_journal_layer_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(2, .trit 0 0 .pos)],
+    after := none, revert := none },
+  { name := "net_journal_col_oob",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [(1, .trit 0 2 .pos)],
+    after := none, revert := none },
+  { name := "net_journal_empty",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    edits := [],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824]), ([.pos, .neg], [.zero], [1065353216])] }
+]
+
+/-- 多层撤销与 Rust 一致：跨层应用与逆序撤销后整网快照逐层相同。 -/
+theorem net_journal_agree : netJournalCases.all NetJournalCase.agree = true := by decide
+
+/-- 完整层 `WF32Layer` 的撤销用例：应用后与撤销后的 `w` / `b` / `scales` /
+`biasF32` 位模式逐项比对，`none` 表示整批被拒。 -/
+structure F32JournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 行数。 -/
+  rows : Nat
+  /-- 列数。 -/
+  cols : Nat
+  /-- 权重，行主序。 -/
+  w : List WTrit
+  /-- 偏置。 -/
+  b : List WTrit
+  /-- scale 的 f32 位模式。 -/
+  scales : List UInt32
+  /-- `bias_f32` 的 32-bit 位模式。 -/
+  biasF32 : List UInt32
+  /-- 补丁内容，按应用顺序。 -/
+  edits : List WEdit
+  /-- Rust 侧应用后的整层权重。 -/
+  afterW : Option (List WTrit)
+  /-- Rust 侧应用后的整层偏置。 -/
+  afterB : Option (List WTrit)
+  /-- Rust 侧应用后的整层 scale。 -/
+  afterS : Option (List UInt32)
+  /-- Rust 侧应用后的整层 `biasF32`。 -/
+  afterF : Option (List UInt32)
+  /-- Rust 侧撤销后的整层权重（应等于原 `w`）。 -/
+  revertW : Option (List WTrit)
+  /-- Rust 侧撤销后的整层偏置（应等于原 `b`）。 -/
+  revertB : Option (List WTrit)
+  /-- Rust 侧撤销后的整层 scale（应等于原 `scales`）。 -/
+  revertS : Option (List UInt32)
+  /-- Rust 侧撤销后的整层 `biasF32`（应等于原 `biasF32`）。 -/
+  revertF : Option (List UInt32)
+  deriving DecidableEq, Repr
+
+/-- 完整层日志重算：应用、逆序撤销和两端的 `biasF32` 都要一致。 -/
+def F32JournalCase.agree (c : F32JournalCase) : Bool :=
+  let F : WF32Layer := { base := { rows := c.rows, cols := c.cols, w := c.w, b := c.b, scales := c.scales }, biasF32 := c.biasF32 }
+  match applyAllWFJ F c.edits with
+  | none =>
+      c.afterW == none && c.afterB == none && c.afterS == none && c.afterF == none &&
+        c.revertW == none && c.revertB == none && c.revertS == none && c.revertF == none
+  | some p =>
+      c.afterW == some p.1.base.w && c.afterB == some p.1.base.b &&
+      c.afterS == some p.1.base.scales && c.afterF == some p.1.biasF32 &&
+      c.revertW == some F.base.w && c.revertB == some F.base.b &&
+      c.revertS == some F.base.scales && c.revertF == some F.biasF32 &&
+      (applyAllBackWF p.1 p.2.reverse).map (fun F0 => (F0.base.w, F0.base.b, F0.base.scales, F0.biasF32)) ==
+        some (F.base.w, F.base.b, F.base.scales, F.biasF32)
+
+/-- Rust 侧跑出来的完整层撤销用例。 -/
+def f32JournalCases : List F32JournalCase := [
+  { name := "f32_set_bias", rows := 2, cols := 1, w := [.pos, .neg], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.bias 0 .neg],
+    afterW := some [.pos, .neg], afterB := some [.neg, .neg], afterS := some [1069547520, 1075838976], afterF := some [],
+    revertW := some [.pos, .neg], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_swap_rows", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.swapRows 0 1],
+    afterW := some [.zero, .pos, .pos, .neg], afterB := some [.neg, .pos], afterS := some [1075838976, 1069547520], afterF := some [3208642560, 1048576000],
+    revertW := some [.pos, .neg, .zero, .pos], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_mixed_scale_swap_bias", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.setScale 0 1065353216, .swapRows 0 1, .bias 1 .pos],
+    afterW := some [.zero, .pos, .pos, .neg], afterB := some [.neg, .pos], afterS := some [1075838976, 1065353216], afterF := some [],
+    revertW := some [.pos, .neg, .zero, .pos], revertB := some [.pos, .neg], revertS := some [1069547520, 1075838976], revertF := some [1048576000, 3208642560] },
+  { name := "f32_reject_bad_scale", rows := 2, cols := 2, w := [.pos, .neg, .zero, .pos], b := [.pos, .neg], scales := [1069547520, 1075838976], biasF32 := [1048576000, 3208642560],
+    edits := [.setScale 0 2143289344],
+    afterW := none, afterB := none, afterS := none, afterF := none,
+    revertW := none, revertB := none, revertS := none, revertF := none }
+]
+
+/-- 完整层批量日志与 Rust 一致：七种编辑的应用、逆序撤销和 `biasF32` 都不漂移。 -/
+theorem f32_journal_agree : f32JournalCases.all F32JournalCase.agree = true := by decide
+
+/-- 完整层多层撤销用例：`Edit.layer` 真定位，整网快照逐层含 `biasF32`。
+被拒时全部 `none`（整批校验失败，没有日志可撤）。 -/
+structure F32NetJournalCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层（完整层）。 -/
+  l1 : WF32Layer
+  /-- 次层（完整层）。 -/
+  l2 : WF32Layer
+  /-- 补丁内容：`(layer, 编辑)`，按应用顺序。 -/
+  edits : List (Nat × WEdit)
+  /-- Rust 侧应用后的整网快照（逐层含 `biasF32`）。 -/
+  after : Option (List (List WTrit × List WTrit × List UInt32 × List UInt32))
+  /-- Rust 侧撤销后的整网快照（应等于原网络）。 -/
+  revert : Option (List (List WTrit × List WTrit × List UInt32 × List UInt32))
+  deriving DecidableEq, Repr
+
+/-- 两层装成完整层表。 -/
+def F32NetJournalCase.net (c : F32NetJournalCase) : WFLayers := [c.l1, c.l2]
+
+/-- 整网快照视图：逐层 `(权重, 偏置, scale, biasF32)`。 -/
+def F32NetJournalCase.view (n : WFLayers) :
+    List (List WTrit × List WTrit × List UInt32 × List UInt32) :=
+  n.map (fun F => (F.base.w, F.base.b, F.base.scales, F.biasF32))
+
+/-- Lean 重算完整层跨层日志并逆序撤销，与 Rust 实跑逐层比。 -/
+def F32NetJournalCase.agree (c : F32NetJournalCase) : Bool :=
+  let net := c.net
+  match applyAllNFJ net c.edits with
+  | none => c.after == none && c.revert == none
+  | some p =>
+      c.after == some (F32NetJournalCase.view p.1) &&
+        c.revert == some (F32NetJournalCase.view net) &&
+        (applyAllBackNF p.1 p.2.reverse).map F32NetJournalCase.view ==
+          some (F32NetJournalCase.view net)
+
+/-- Rust 侧跑出来的完整层多层撤销用例。 -/
+def f32NetJournalCases : List F32NetJournalCase := [
+  { name := "f32_net_bias",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .bias 0 .pos), (1, .bias 0 .neg)],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.pos, .pos], [1065353216, 1073741824], []), ([.pos, .neg], [.neg], [1065353216], [])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_swap",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .swapRows 0 1)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1065353216], [3208642560, 1048576000]), ([.pos, .neg], [.zero], [1065353216], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_mixed",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .setScale 0 1077936128), (0, .swapRows 0 1), (1, .bias 0 .pos)],
+    after := some [([.neg, .zero, .pos, .pos, .neg, .zero], [.pos, .neg], [1073741824, 1077936128], [3208642560, 1048576000]), ([.pos, .neg], [.pos], [1065353216], [])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] },
+  { name := "f32_net_reject",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(0, .setScale 0 2143289344)],
+    after := none, revert := none },
+  { name := "f32_net_layer_oob",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [(2, .bias 0 .pos)],
+    after := none, revert := none },
+  { name := "f32_net_empty",
+    l1 := { base := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] }, biasF32 := [1048576000, 3208642560] },
+    l2 := { base := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] }, biasF32 := [1056964608] },
+    edits := [],
+    after := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])], revert := some [([.pos, .neg, .zero, .neg, .zero, .pos], [.neg, .pos], [1065353216, 1073741824], [1048576000, 3208642560]), ([.pos, .neg], [.zero], [1065353216], [1056964608])] }
+]
+
+/-- 完整层多层撤销与 Rust 一致：跨层应用与逆序撤销后整网逐层（含 `biasF32`）相同。 -/
+theorem f32_net_journal_agree : f32NetJournalCases.all F32NetJournalCase.agree = true := by decide
+
+/-- 两层网络的前向用例：`Net::new` 真检查相接，`forward` 真跑。
+输入长度不对时 Rust 返回 `Err`，这里记 `none`。 -/
+structure NetCase where
+  /-- 用例名。 -/
+  name : String
+  /-- 首层。 -/
+  l1 : WLayer
+  /-- 次层。 -/
+  l2 : WLayer
+  /-- 相邻层相接的证明（`decide` 在字面量上成立）。 -/
+  hn : l1.rows = l2.cols
+  /-- 输入批次。 -/
+  inputs : List (List WTrit)
+  /-- 每个输入的 Rust 输出；`none` 表示长度不对。 -/
+  expected : List (Option (List WTrit))
+
+/-- 把两层装成良构网络。 -/
+def NetCase.net (c : NetCase) : WNet :=
+  { head := c.l1, tail := [c.l2], chain := WChain.cons c.hn (WChain.nil c.l2) }
+
+/-- Lean `forward` 重算每个输入，与 Rust 输出逐条比。 -/
+def NetCase.agree (c : NetCase) : Bool :=
+  c.inputs.map (fun x => c.net.forward x) == c.expected
+
+/-- Rust 侧跑出来的前向用例。 -/
+def netCases : List NetCase := [
+  { name := "net_two_layers",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    hn := by decide,
+    inputs := [[.pos, .pos, .neg], [.neg, .neg, .neg], [.zero, .zero, .zero], [.pos, .neg, .pos]],
+    expected := [some [.zero], some [.neg], some [.neg], some [.zero]] },
+  { name := "net_input_short",
+    l1 := { rows := 2, cols := 3, w := [.pos, .neg, .zero, .neg, .zero, .pos], b := [.neg, .pos], scales := [1065353216, 1073741824] },
+    l2 := { rows := 1, cols := 2, w := [.pos, .neg], b := [.zero], scales := [1065353216] },
+    hn := by decide,
+    inputs := [[.pos]],
+    expected := [none] }
+]
+
+section PlanVerify
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+
+/-- 一层夹具（与 Rust `Net::new` 真跑构造）。 -/
+structure PlanLayerCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+  resid : Bool
+  deriving DecidableEq
+
+/-- 一条 oracle 样本。 -/
+structure PlanSampleCase where
+  input : List Trit
+  output : List Trit
+  deriving DecidableEq
+
+/-- 一条行级见证。 -/
+structure PlanCheckCase where
+  input : List Trit
+  target : Trit
+  preactivation : Int
+  deriving DecidableEq
+
+/-- 一条计划步骤。 -/
+structure PlanStepCase where
+  layer : Nat
+  row : Nat
+  beforeW : List Trit
+  beforeB : Trit
+  afterW : List Trit
+  afterB : Trit
+  changed : Nat
+  checks : List PlanCheckCase
+  deriving DecidableEq
+
+/-- 一条补丁编辑。 -/
+inductive PlanEditCase where
+  | setTrit (layer row col : Nat) (to : Trit)
+  | setBias (layer row : Nat) (to : Trit)
+  deriving DecidableEq
+
+/-- 一个 `verify_plan` 对拍用例：网络、oracle、计划与 Rust 侧期望结果。 -/
+structure PlanCase where
+  name : String
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  steps : List PlanStepCase
+  patch : List PlanEditCase
+  expected : Bool
+  deriving DecidableEq
+
+def PlanLayerCase.toLayer (c : PlanLayerCase) : PlanLayer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, resid := c.resid }
+
+def PlanSampleCase.toSample (c : PlanSampleCase) : Sample :=
+  { input := c.input, output := c.output }
+
+def PlanCheckCase.toCheck (c : PlanCheckCase) : RowCheck :=
+  { input := c.input, target := c.target, preactivation := c.preactivation }
+
+def PlanStepCase.toStep (c : PlanStepCase) : PlanStep :=
+  { layer := c.layer, row := c.row, beforeW := c.beforeW, beforeB := c.beforeB,
+    afterW := c.afterW, afterB := c.afterB, changed := c.changed,
+    checks := c.checks.map PlanCheckCase.toCheck }
+
+def PlanEditCase.toEdit : PlanEditCase → PlanEdit
+  | .setTrit layer row col to => .setTrit layer row col to
+  | .setBias layer row to => .setBias layer row to
+
+def PlanCase.toNet (c : PlanCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def PlanCase.toPlan (c : PlanCase) : Plan :=
+  { steps := c.steps.map PlanStepCase.toStep, patch := c.patch.map PlanEditCase.toEdit }
+
+def PlanCase.toSamples (c : PlanCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+/-- Lean `verifyPlan` 重算，与 Rust `verify_plan` 的期望结果比。 -/
+def PlanCase.agree (c : PlanCase) : Bool :=
+  decide (verifyPlan c.toNet c.toPlan c.toSamples = c.expected)
+
+/-- Rust 侧真跑 `verify_plan` 得到的用例表。 -/
+def planCases : List PlanCase := [
+  { name := "accept_empty_exact",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [],
+    patch := [],
+    expected := true },
+  { name := "accept_weight_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := true },
+  { name := "accept_bias_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.Unknown]], b := [.False], resid := false }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.Unknown], beforeB := .False, afterW := [.Unknown], afterB := .True, changed := 1, checks := [{ input := [.True], target := .True, preactivation := 1 }] }],
+    patch := [PlanEditCase.setBias 0 0 .True],
+    expected := true },
+  { name := "accept_residual_bias",
+    layers := [{ rows := 1, cols := 1, w := [[.Unknown]], b := [.False], resid := true }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.Unknown], beforeB := .False, afterW := [.Unknown], afterB := .True, changed := 1, checks := [{ input := [.True], target := .True, preactivation := 1 }] }],
+    patch := [PlanEditCase.setBias 0 0 .True],
+    expected := true },
+  { name := "accept_residual_cancel_oracle",
+    layers := [{ rows := 1, cols := 1, w := [[.False]], b := [.Unknown], resid := true }],
+    samples := [{ input := [.False], output := [.Unknown] }],
+    steps := [],
+    patch := [],
+    expected := true },
+  { name := "accept_two_layer_output_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 1, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 1 0 0 .False],
+    expected := true },
+  { name := "accept_two_layer_hidden_edit",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := true },
+  { name := "accept_2x2_row_edit",
+    layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .True], resid := false }],
+    samples := [{ input := [.True, .Unknown], output := [.False, .True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True, .Unknown], beforeB := .Unknown, afterW := [.False, .Unknown], afterB := .Unknown, changed := 1, checks := [{ input := [.True, .Unknown], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := true },
+  { name := "reject_patch_mismatch",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [],
+    expected := false },
+  { name := "reject_changed",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 0, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_witness_target",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .True, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_witness_pre",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := 0 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_duplicate_step",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.True] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.True], afterB := .Unknown, changed := 0, checks := [{ input := [.True], target := .True, preactivation := 1 }] }, { layer := 0, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.True], afterB := .Unknown, changed := 0, checks := [{ input := [.True], target := .True, preactivation := 1 }] }],
+    patch := [],
+    expected := false },
+  { name := "reject_before_mismatch",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 0, beforeW := [.Unknown], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }] }],
+    patch := [PlanEditCase.setTrit 0 0 0 .False],
+    expected := false },
+  { name := "reject_out_of_range_layer",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 1, row := 0, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [] }],
+    patch := [PlanEditCase.setTrit 1 0 0 .False],
+    expected := false },
+  { name := "reject_out_of_range_row",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [{ layer := 0, row := 1, beforeW := [.True], beforeB := .Unknown, afterW := [.False], afterB := .Unknown, changed := 1, checks := [] }],
+    patch := [PlanEditCase.setTrit 0 1 0 .False],
+    expected := false },
+  { name := "reject_oracle_mismatch",
+    layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }],
+    samples := [{ input := [.True], output := [.False] }],
+    steps := [],
+    patch := [],
+    expected := false }
+]
+
+/-- `verify_plan` 与 Lean `verifyPlan` 逐例一致（含接受与各类篡改拒绝）。 -/
+theorem plan_verify_agree : planCases.all PlanCase.agree = true := by decide
+
+end PlanVerify
+
+section GaugeAlign
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanGauge
+
+/-- 一层 gauge 夹具（scale / bias_f32 以 32 位模式表示）。 -/
+structure GaugeLayerCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+  s : List UInt32
+  m : List UInt32
+  resid : Bool
+  deriving DecidableEq
+
+/-- 一个三值网络夹具。 -/
+structure GaugeNetCase where
+  inputDim : Nat
+  layers : List GaugeLayerCase
+  deriving DecidableEq
+
+/-- 一个 `align_gauge` 对拍用例：源网络、目标网络与 Rust 侧真实输出。 -/
+structure GaugeCase where
+  name : String
+  src : GaugeNetCase
+  dst : GaugeNetCase
+  expected : Option (List SPerm)
+  deriving DecidableEq
+
+def GaugeLayerCase.toLayer (c : GaugeLayerCase) : GLayer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, s := c.s, m := c.m, resid := c.resid }
+
+def GaugeNetCase.toNet (c : GaugeNetCase) : GNet :=
+  { inputDim := c.inputDim, layers := c.layers.map GaugeLayerCase.toLayer }
+
+/-- Lean `alignGauge` 与 Rust 的置换表逐条一致；Some 还要过约束与 `verifyAlignment`。 -/
+def GaugeCase.agree (c : GaugeCase) : Bool :=
+  decide (alignGauge c.src.toNet c.dst.toNet = c.expected) &&
+  match c.expected with
+  | none => true
+  | some qs => constraintsOK c.src.inputDim (c.src.layers.map GaugeLayerCase.toLayer) qs &&
+      verifyAlignment c.src.toNet c.dst.toNet qs
+
+/-- Rust 侧真跑 `align_gauge` 得到的用例表。 -/
+def gaugeCases : List GaugeCase := [
+  { name := "accept_single_identity", src := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [0], flip := [false] }] },
+  { name := "accept_plain_signed", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x40000000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.False, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.Unknown, .True], [.True, .Unknown]], b := [.False, .Unknown], s := [0x40000000, 0x3F800000], m := [0x3FC00000, 0x3F000000], resid := false }, { rows := 1, cols := 2, w := [[.False, .False]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [1, 0], flip := [true, false] }, { perm := [0], flip := [false] }] },
+  { name := "accept_plain_identity", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x40000000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.False, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x40000000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.False, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [0, 1], flip := [false, false] }, { perm := [0], flip := [false] }] },
+  { name := "accept_residual_identity", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [0, 1], flip := [false, false] }, { perm := [0], flip := [false] }] },
+  { name := "accept_residual_coupled", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x40000000], m := [0x3E800000, 0xBF400000], resid := false }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x3F800000], m := [0x3F000000, 0x3FC00000], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.Unknown, .True], [.False, .Unknown]], b := [.Unknown, .Unknown], s := [0x40000000, 0x3F800000], m := [0xBF400000, 0xBE800000], resid := false }, { rows := 2, cols := 2, w := [[.False, .Unknown], [.Unknown, .True]], b := [.True, .Unknown], s := [0x3F800000, 0x3F800000], m := [0x3FC00000, 0xBF000000], resid := true }, { rows := 1, cols := 2, w := [[.Unknown, .False]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [1, 0], flip := [false, true] }, { perm := [1, 0], flip := [false, true] }, { perm := [0], flip := [false] }] },
+  { name := "reject_residual_coupling", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.Unknown, .True], [.True, .Unknown]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.Unknown, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_scale_mismatch", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x40000000, 0x3F800000], m := [], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_bias_f32_mismatch", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [0x3F000000, 0x3FC00000], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_output_permutation", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }, { rows := 2, cols := 2, w := [[.Unknown, .True], [.True, .Unknown]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_bias_mismatch", src := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.True], s := [0x3F800000], m := [], resid := false }] }, expected := none }
+]
+
+/-- `align_gauge` 与 Lean `alignGauge` 逐例一致（含残差耦合与输出层约束）。 -/
+theorem gauge_align_agree : gaugeCases.all GaugeCase.agree = true := by decide
+
+end GaugeAlign
+
+section PlanRow
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+
+/-- 一层行探测夹具。 -/
+structure RowLayoutCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+  resid : Bool
+  deriving DecidableEq
+
+def RowLayoutCase.toLayer (c : RowLayoutCase) : PlanLayer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, resid := c.resid }
+
+/-- 一条输入→目标约束（对应 Rust `RowConstraint`）。 -/
+structure RowConstraintCase where
+  input : List Trit
+  target : Trit
+  deriving DecidableEq
+
+def RowConstraintCase.toConstraint (c : RowConstraintCase) : RowConstraint :=
+  { input := c.input, target := c.target }
+
+/-- 一条行级见证（对应 Rust `RowCheck`）。 -/
+structure RowCheckCase where
+  input : List Trit
+  target : Trit
+  preactivation : Int
+  deriving DecidableEq
+
+def RowCheckCase.toCheck (c : RowCheckCase) : RowCheck :=
+  { input := c.input, target := c.target, preactivation := c.preactivation }
+
+/-- `row_preactivation` / `row_output` / `verify_row_checks` 对拍用例。 -/
+structure RowProbeCase where
+  name : String
+  layer : RowLayoutCase
+  row : Nat
+  weights : List Trit
+  bias : Trit
+  input : List Trit
+  expectedPre : Int
+  expectedOut : Trit
+  checks : List RowCheckCase
+  expectedVerify : Bool
+  deriving DecidableEq
+
+/-- Lean 重算三个公开探针，与 Rust 期望逐项一致。 -/
+def RowProbeCase.agree (c : RowProbeCase) : Bool :=
+  decide (rowPre c.weights c.bias c.input = c.expectedPre) &&
+  decide (rowOut c.layer.toLayer c.row c.weights c.bias c.input = c.expectedOut) &&
+  decide (verifyRowChecks c.layer.toLayer c.row c.weights c.bias
+    (c.checks.map RowCheckCase.toCheck) = c.expectedVerify)
+
+/-- `solve_row` 对拍用例：Rust 输出（无解为 `none`）与穷举参照。 -/
+structure RowSolveCase where
+  name : String
+  layer : RowLayoutCase
+  row : Nat
+  constraints : List RowConstraintCase
+  maxChanges : Nat
+  expected : Option (List Trit × Trit × Nat)
+  deriving DecidableEq
+
+/-- Lean 穷举参照 `minimalChanges` 与 Rust 结果核验：解的约束、改动数、最小性。 -/
+def RowSolveCase.agree (c : RowSolveCase) : Bool :=
+  let L := c.layer.toLayer
+  let oldW := c.layer.w.getD c.row []
+  let oldB := c.layer.b.getD c.row .Unknown
+  let cs := c.constraints.map RowConstraintCase.toConstraint
+  match c.expected with
+  | none => decide (minimalChanges L c.row oldW oldB cs c.maxChanges = none)
+  | some (ws, b, k) =>
+      rowSatisfies L c.row ws b cs &&
+      decide (changedCount oldW ws oldB b = k) &&
+      decide (minimalChanges L c.row oldW oldB cs c.maxChanges = some k)
+
+/-- Rust 侧真跑行探针得到的用例表。 -/
+def rowProbeCases : List RowProbeCase := [
+  { name := "plain_pos_accept", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, weights := [.True, .True], bias := .Unknown, input := [.True, .True], expectedPre := 2, expectedOut := .True, checks := [{ input := [.True, .True], target := .True, preactivation := 2 }], expectedVerify := true },
+  { name := "plain_neg_tampered_pre", layer := { rows := 2, cols := 2, w := [[.False, .True], [.Unknown, .False]], b := [.False, .Unknown], resid := false }, row := 1, weights := [.False, .True], bias := .False, input := [.True, .False], expectedPre := -3, expectedOut := .False, checks := [{ input := [.True, .False], target := .False, preactivation := -2 }], expectedVerify := false },
+  { name := "residual_skip_zero", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .Unknown], resid := true }, row := 1, weights := [.Unknown, .False], bias := .Unknown, input := [.True, .False], expectedPre := 1, expectedOut := .Unknown, checks := [{ input := [.True, .False], target := .Unknown, preactivation := 1 }], expectedVerify := true },
+  { name := "plain_wrong_target_rejected", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, weights := [.True, .True], bias := .Unknown, input := [.True, .True], expectedPre := 2, expectedOut := .True, checks := [{ input := [.True, .True], target := .False, preactivation := 2 }], expectedVerify := false }
+]
+
+/-- Rust 侧真跑 `solve_row` 得到的用例表。 -/
+def rowSolveCases : List RowSolveCase := [
+  { name := "solve_two_weight_flip", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 3, expected := some ([.False, .False], .Unknown, 2) },
+  { name := "solve_conflict_infeasible", layer := { rows := 1, cols := 1, w := [[.Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.True], target := .False }], maxChanges := 2, expected := none },
+  { name := "solve_already_satisfied", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }], maxChanges := 1, expected := some ([.True], .Unknown, 0) },
+  { name := "solve_bias_only", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.Unknown, .Unknown], target := .True }], maxChanges := 1, expected := some ([.Unknown, .Unknown], .True, 1) },
+  { name := "solve_residual_skip_zero", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.True], target := .Unknown }], maxChanges := 2, expected := some ([.False], .Unknown, 1) },
+  { name := "solve_residual_unreachable", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.False], target := .True }], maxChanges := 2, expected := none },
+  { name := "solve_no_constraints", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, row := 0, constraints := [], maxChanges := 2, expected := some ([.True, .Unknown], .False, 0) }
+]
+
+/-- 行 pre-activation / 输出 / 记录复核与 Lean 模型逐例一致。 -/
+theorem row_probe_agree : rowProbeCases.all RowProbeCase.agree = true := by decide
+
+/-- `solve_row` 的解有效性、最小改动数与无解分类与穷举参照逐例一致。 -/
+theorem row_solve_agree : rowSolveCases.all RowSolveCase.agree = true := by decide
+
+end PlanRow
+
+section PlanLift
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanLift
+
+/-- 一个 `plan_edits_detailed` 成功用例：网络、oracle 与 Rust 产出的步骤。 -/
+structure LiftSolvedCase where
+  name : String
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  steps : List PlanStepCase
+
+def LiftSolvedCase.toNet (c : LiftSolvedCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def LiftSolvedCase.toSamples (c : LiftSolvedCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+def LiftSolvedCase.toSteps (c : LiftSolvedCase) : List PlanStep :=
+  c.steps.map PlanStepCase.toStep
+
+def LiftSolvedCase.toPlan (c : LiftSolvedCase) : Plan :=
+  { steps := c.toSteps, patch := compilePatch c.toSteps }
+
+/-- Lean 复核门与 `verifyPlan` 重算 Rust 的成功计划。 -/
+def LiftSolvedCase.agree (c : LiftSolvedCase) : Bool :=
+  decide (planEditsResult c.toNet c.toSamples c.toSteps 0 = some c.toPlan) &&
+  decide (verifyPlan c.toNet c.toPlan c.toSamples = true)
+
+/-- 一条从 solved 计划提取的 `makeStep` 对拍用例。 -/
+structure LiftStepCase where
+  name : String
+  layer : PlanLayerCase
+  layerIndex : Nat
+  row : Nat
+  afterW : List Trit
+  afterB : Trit
+  changed : Nat
+  constraints : List RowConstraintCase
+  expected : PlanStepCase
+
+/-- Lean `makeStep` 重建出的步骤与 Rust `PlanStep` 逐字段相等。 -/
+def LiftStepCase.agree (c : LiftStepCase) : Bool :=
+  decide (makeStep c.layer.toLayer c.layerIndex c.row c.afterW c.afterB c.changed
+    (c.constraints.map RowConstraintCase.toConstraint) = some c.expected.toStep)
+
+/-- 单层输出行无解用例：Rust 诊断与 `outputConstraints` 穷举参照对照。 -/
+structure LiftRowInfeasibleCase where
+  name : String
+  layer : PlanLayerCase
+  samples : List PlanSampleCase
+  maxChanges : Nat
+
+def LiftRowInfeasibleCase.toNet (c : LiftRowInfeasibleCase) : PlanNet :=
+  { layers := [c.layer.toLayer] }
+
+def LiftRowInfeasibleCase.toSamples (c : LiftRowInfeasibleCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+/-- `planEditsResult` 必须失败，且输出行约束在 `maxChanges` 内无解。 -/
+def LiftRowInfeasibleCase.agree (c : LiftRowInfeasibleCase) : Bool :=
+  let L := c.layer.toLayer
+  let samples := c.toSamples
+  let constraints := outputConstraints samples 0
+  let oldW := c.layer.w.getD 0 []
+  let oldB := c.layer.b.getD 0 .Unknown
+  decide (planEditsResult c.toNet samples [] 0 = none) &&
+  decide (minimalChanges L 0 oldW oldB constraints c.maxChanges = none)
+
+/-- Rust 侧真跑 `plan_edits_detailed` 得到的成功用例表。 -/
+def liftSolvedCases : List LiftSolvedCase := [
+  { name := "lift_output_edit_1x1", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.False] },
+    { input := [.False], output := [.False] },
+    { input := [.Unknown], output := [.False] }], steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }] },
+  { name := "lift_output_already_exact", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.Unknown] },
+    { input := [.False], output := [.False] },
+    { input := [.Unknown], output := [.False] }], steps := [] },
+  { name := "lift_output_edit_two_layer", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], steps := [{ layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] },
+  { name := "lift_hidden_row_pushback", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.Unknown] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], steps := [{ layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] }
+]
+
+/-- Rust 计划中每一步的 `makeStep` 对拍表。 -/
+def liftStepCases : List LiftStepCase := [
+  { name := "lift_output_edit_1x1_step0", layer := { rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }, layerIndex := 0, row := 0, afterW := [.Unknown], afterB := .False, changed := 1, constraints := [{ input := [.True], target := .False }, { input := [.False], target := .False }, { input := [.Unknown], target := .False }], expected := { layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] } },
+  { name := "lift_output_edit_two_layer_step0", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, layerIndex := 1, row := 0, afterW := [.True, .True], afterB := .False, changed := 1, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } },
+  { name := "lift_hidden_row_pushback_step0", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, layerIndex := 0, row := 1, afterW := [.True, .True], afterB := .False, changed := 2, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } }
+]
+
+/-- Rust 侧真跑失败诊断得到的输出行无解用例表。 -/
+def liftRowInfeasibleCases : List LiftRowInfeasibleCase := [
+  { name := "lift_row_infeasible_output", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, samples := [{ input := [.True, .True], output := [.False] }], maxChanges := 1 }
+]
+
+/-- 计划成功路径的独立复核门与 `verifyPlan` 与 Rust 一致。 -/
+theorem lift_solved_agree : liftSolvedCases.all LiftSolvedCase.agree = true := by decide
+
+/-- 计划步骤构造 `makeStep` 的字段、见证与复核与 Rust 逐例一致。 -/
+theorem lift_step_agree : liftStepCases.all LiftStepCase.agree = true := by decide
+
+/-- 单层输出行无解：失败门与 `outputConstraints` 穷举参照一致。 -/
+theorem lift_row_infeasible_agree : liftRowInfeasibleCases.all LiftRowInfeasibleCase.agree = true := by decide
+
+end PlanLift
+
+section PlanCandidates
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanCandidates
+
+/-- 一个隐藏候选条目：层、行、逐样本目标与评分。 -/
+structure CandidateItemCase where
+  layer : Nat
+  row : Nat
+  targets : List Trit
+  score : Nat
+  deriving DecidableEq
+
+/-- 一组隐藏候选对拍用例。 -/
+structure CandidateCase where
+  name : String
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  used : List (Nat × Nat)
+  maxBranch : Nat
+  expected : List CandidateItemCase
+  deriving DecidableEq
+
+def CandidateCase.toNet (c : CandidateCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def CandidateCase.toSamples (c : CandidateCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+/-- Lean `hiddenCandidates`（含激活收集、翻转模式、去重、评分、排序截断）与 Rust 一致。 -/
+def CandidateCase.agree (c : CandidateCase) : Bool :=
+  let net := c.toNet
+  let samples := c.toSamples
+  let actual := hiddenCandidates net samples (mismatchIndices net samples) c.used c.maxBranch
+  let expected := c.expected.map fun e =>
+    ({ layer := e.layer, row := e.row, targets := e.targets, score := e.score } : HiddenCandidate)
+  decide (actual = expected)
+
+/-- Rust 侧真跑 `hidden_candidates` 得到的候选表。 -/
+def candidateCases : List CandidateCase := [
+  { name := "candidates_two_layer_all_neg", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], used := [], maxBranch := 64, expected := [{ layer := 0, row := 0, targets := [.True, .False, .False, .False], score := 2 },
+    { layer := 0, row := 0, targets := [.False, .False, .True, .False], score := 2 },
+    { layer := 0, row := 1, targets := [.True, .False, .False, .False], score := 2 },
+    { layer := 0, row := 1, targets := [.False, .True, .False, .False], score := 2 },
+    { layer := 0, row := 0, targets := [.False, .True, .False, .False], score := 1 },
+    { layer := 0, row := 0, targets := [.True, .True, .True, .False], score := 1 },
+    { layer := 0, row := 1, targets := [.False, .False, .True, .False], score := 1 },
+    { layer := 0, row := 1, targets := [.True, .True, .True, .False], score := 1 }] },
+  { name := "candidates_used_row0_truncated", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], used := [(0, 0)], maxBranch := 3, expected := [{ layer := 0, row := 1, targets := [.True, .False, .False, .False], score := 2 },
+    { layer := 0, row := 1, targets := [.False, .True, .False, .False], score := 2 },
+    { layer := 0, row := 1, targets := [.False, .False, .True, .False], score := 1 }] },
+  { name := "candidates_residual_hidden", layers := [{ rows := 2, cols := 2, w := [[.True, .True], [.True, .False]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.True] }], used := [], maxBranch := 64, expected := [{ layer := 0, row := 0, targets := [.True, .False, .False, .False], score := 3 },
+    { layer := 0, row := 0, targets := [.True, .False, .False, .True], score := 3 },
+    { layer := 0, row := 0, targets := [.True, .True, .False, .True], score := 2 },
+    { layer := 0, row := 1, targets := [.True, .True, .Unknown, .False], score := 2 },
+    { layer := 0, row := 1, targets := [.True, .False, .Unknown, .False], score := 2 },
+    { layer := 0, row := 1, targets := [.True, .Unknown, .Unknown, .True], score := 2 },
+    { layer := 0, row := 1, targets := [.True, .True, .Unknown, .True], score := 2 },
+    { layer := 0, row := 1, targets := [.True, .False, .Unknown, .True], score := 2 }] },
+  { name := "candidates_three_layers_order", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 2, cols := 2, w := [[.Unknown, .Unknown], [.Unknown, .Unknown]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], used := [], maxBranch := 6, expected := [{ layer := 1, row := 0, targets := [.False, .False, .False, .False], score := 4 },
+    { layer := 1, row := 1, targets := [.False, .False, .False, .False], score := 4 },
+    { layer := 1, row := 0, targets := [.False, .Unknown, .Unknown, .Unknown], score := 1 },
+    { layer := 1, row := 0, targets := [.Unknown, .False, .Unknown, .Unknown], score := 1 },
+    { layer := 1, row := 0, targets := [.Unknown, .Unknown, .False, .Unknown], score := 1 },
+    { layer := 1, row := 0, targets := [.Unknown, .Unknown, .Unknown, .False], score := 1 }] },
+  { name := "candidates_single_layer_empty", layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], used := [], maxBranch := 64, expected := [] }
+]
+
+/-- 隐藏候选生成与 Lean 模型逐例一致。 -/
+theorem candidate_agree : candidateCases.all CandidateCase.agree = true := by decide
+
+end PlanCandidates
+
+section PlanSearch
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanSearch
+
+/-- 脚本化行求解器条目：按层、行、约束与行预算匹配 Rust `solve_row` 结果。 -/
+structure RowScript where
+  layer : PlanLayerCase
+  row : Nat
+  constraints : List RowConstraintCase
+  maxChanges : Nat
+  maxNodes : Nat
+  outcome : RowSolveOutcome
+
+/-- 查表行求解器；未命中时返回 `.infeasible 0`，向量应覆盖全部真实调用。 -/
+def lookupRowScript (scripts : List RowScript)
+    (L : PlanLayer) (rowIndex : Nat) (_oldW : List Trit) (_oldB : Trit)
+    (constraints : List RowConstraint) (opts : RowSolveOptions) : RowSolveOutcome :=
+  match scripts.find? (fun s =>
+    let sc := s.constraints.map RowConstraintCase.toConstraint
+    decide (s.layer.toLayer = L && s.row = rowIndex && sc = constraints &&
+      s.maxChanges = opts.maxChanges && s.maxNodes = opts.maxNodes)) with
+  | some s => s.outcome
+  | none => .infeasible 0
+
+/-- 期望诊断：成功计划步骤表或失败分类 + 节点数 + 失配数。 -/
+inductive SearchVerdict where
+  | solved (steps : List PlanStepCase) (nodes : Nat)
+  | failed (reason : PlanFailureReason) (nodes : Nat) (mismatches : Nat)
+  deriving DecidableEq
+
+/-- 一次 `plan_edits_detailed` 搜索对拍用例。 -/
+structure SearchCase where
+  name : String
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  options : PlanOptions
+  scripts : List RowScript
+  expected : SearchVerdict
+
+def SearchCase.toNet (c : SearchCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def SearchCase.toSamples (c : SearchCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+/-- Lean 搜索模型（含独立复核门）与 Rust 结果一致。 -/
+def SearchCase.agree (c : SearchCase) : Bool :=
+  let actual := planEditsDetailedModel (lookupRowScript c.scripts) c.toNet c.toSamples c.options
+  match c.expected, actual with
+  | .solved expectedSteps nodes, .solved plan actualNodes =>
+      decide (plan.steps = expectedSteps.map PlanStepCase.toStep) &&
+      decide (actualNodes = nodes) &&
+      decide (verifyPlan c.toNet plan c.toSamples = true)
+  | .failed expectedReason nodes mismatches, .failed failure =>
+      decide (failure.reason = expectedReason) &&
+      decide (failure.nodes = nodes) &&
+      decide (failure.mismatches = mismatches)
+  | _, _ => false
+
+/-- Rust 侧真跑 `plan_edits_detailed` 得到的搜索对拍用例表。 -/
+def searchCases : List SearchCase := [
+  { name := "search_single_solved", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.False] },
+    { input := [.False], output := [.False] },
+    { input := [.Unknown], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }, row := 0, constraints := [{ input := [.True], target := .False }, { input := [.False], target := .False }, { input := [.Unknown], target := .False }], maxChanges := 6, maxNodes := 200000, outcome := RowSolveOutcome.solved { newW := [.Unknown], newB := .False, changed := 1, nodes := 4 } }], expected := SearchVerdict.solved [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }] 4 },
+  { name := "search_single_exact", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True] },
+    { input := [.False], output := [.False] },
+    { input := [.Unknown], output := [.Unknown] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.False], target := .False }, { input := [.Unknown], target := .Unknown }], maxChanges := 6, maxNodes := 200000, outcome := RowSolveOutcome.solved { newW := [.True], newB := .Unknown, changed := 0, nodes := 1 } }], expected := SearchVerdict.solved [] 1 },
+  { name := "search_single_infeasible", layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 1, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 1, maxNodes := 200000, outcome := RowSolveOutcome.infeasible 2 }], expected := SearchVerdict.failed (PlanFailureReason.rowInfeasible 0 0 1) 2 1 },
+  { name := "search_row_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 0, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [{ layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .False }], maxChanges := 6, maxNodes := 0, outcome := RowSolveOutcome.budgetExhausted 0 }], expected := SearchVerdict.failed (PlanFailureReason.rowBudgetExhausted 0 0) 0 1 },
+  { name := "search_total_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 0, maxHiddenEdits := 1, maxBranch := 64 }, scripts := [], expected := SearchVerdict.failed (PlanFailureReason.totalBudgetExhausted) 0 1 },
+  { name := "search_two_layer_hidden_exhausted", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 1 }, scripts := [{ layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 0, maxNodes := 200000, outcome := RowSolveOutcome.infeasible 1 }, { layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 0, maxNodes := 200000, outcome := RowSolveOutcome.infeasible 1 }], expected := SearchVerdict.failed (PlanFailureReason.hiddenCandidatesExhausted 1 0) 2 1 }
+]
+
+/-- 搜索控制流、失败分类与节点预算与 Lean 模型逐例一致。 -/
+theorem search_agree : searchCases.all SearchCase.agree = true := by decide
+
+end PlanSearch
+
+/-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
+theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
+
+/-- 撤销与 Rust 一致：应用结果、逆序撤销后的还原结果逐条相同。 -/
+theorem journal_agree : journalCases.all JournalCase.agree = true := by decide
+
+/-- 前向与 Rust 一致：逐层 `sign(Σ w·x + b)`，长度不对即 `none`。 -/
+theorem net_agree : netCases.all NetCase.agree = true := by decide
+
+/-- 模型与 Rust 向量逐条一致：`decide` 穷举这些有限用例。 -/
+theorem vectors_agree : cases.all Case.agree = true := by decide
+
+/-- `signOf` 的整数读数与 Rust `sign_of` 一致。 -/
+theorem sign_agree :
+    signCases.all (fun (n, r) => WTrit.toInt (WTrit.signOf n) == r) = true := by
+  decide
+
+end WspVectors

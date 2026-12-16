@@ -127,7 +127,71 @@ rule p_for_named_off {
 """
 
 
+def self_test() -> int:
+    """纯 Python 夹具：PRNG 确定性、样本布点、规则生成各钉一条反证。"""
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, cond))
+
+    a, b, c = Xorshift64(7), Xorshift64(7), Xorshift64(8)
+    xa = [a.next() for _ in range(4)]
+    xb = [b.next() for _ in range(4)]
+    xc = [c.next() for _ in range(4)]
+    check("Xorshift64 首值钉死（与 fuzz_sigscan 同款）", Xorshift64(7).next() == 0x1C38EE1C7)
+    check("Xorshift64 同种子同序列", xa == xb)
+    check("Xorshift64 不同种子不同序列", xa != xc)
+    check("Xorshift64 输出在 64 位内", all(0 <= v < (1 << 64) for v in xa))
+    check("Xorshift64 种子 0 退到非零常数", Xorshift64(0).state == 0x9E3779B97F4A7C15)
+    r = Xorshift64(7)
+    check("below(0) 得 0", r.below(0) == 0)
+    check("below(1) 得 0", r.below(1) == 0)
+    check("below(n) 落在 [0,n)", all(0 <= Xorshift64(k).below(10) < 10 for k in range(20)))
+
+    needles = [f"nd{i:02d}Qz{i % 10}".encode("ascii") for i in range(10)]
+    wide = [f"wd{i:02d}" for i in range(5)]
+    with tempfile.TemporaryDirectory() as td:
+        p1, p2, p3 = Path(td) / "d1", Path(td) / "d2", Path(td) / "d3"
+        gen_samples(Xorshift64(7), 12, needles, p1)
+        gen_samples(Xorshift64(7), 12, needles, p2)
+        gen_samples(Xorshift64(8), 12, needles, p3)
+        f1 = sorted(p1.glob("*.bin"))
+        f2 = sorted(p2.glob("*.bin"))
+        f3 = sorted(p3.glob("*.bin"))
+        check("gen_samples 12 个样本", len(f1) == 12)
+        check("gen_samples 同种子逐字节复现",
+              [p.read_bytes() for p in f1] == [p.read_bytes() for p in f2])
+        check("gen_samples 异种子换内容",
+              [p.read_bytes() for p in f1] != [p.read_bytes() for p in f3])
+        data = [p.read_bytes() for p in f1]
+        check("gen_samples 长度在 64..511", all(64 <= len(d) <= 511 for d in data))
+        check("gen_samples 只含填充与针", all(set(d) <= {FILLER} | set(b"".join(needles)) for d in data))
+        check("gen_samples 至少埋进一根针", any(n in d for d in data for n in needles))
+        check("gen_samples 至少有目标缺席", any(n not in d for d in data for n in needles))
+        check("gen_samples 每个样本都带填充", all(FILLER in d for d in data))
+
+    rules = gen_rules(Xorshift64(7), 10, needles, wide)
+    check("gen_rules 条数", len(rules) == 10)
+    check("gen_rules 规则名递推", all(f"rule gen{i:03d} {{" in rules[i] for i in range(10)))
+    kinds = [
+        " ?? " in rules[0], "nocase" in rules[1], "wide" in rules[2], "xor(0x23)" in rules[3],
+        "#c >= 0 and @c[1]" in rules[4], "in (0 .. 100000)" in rules[5],
+        "uint16(0) <= 0xFFFF" in rules[6], "1 of ($a*)" in rules[7],
+        "for any of ($f*) : ( # >= 0 )" in rules[8], "filesize < 1MB" in rules[9],
+    ]
+    check("gen_rules 十种形态各归各位", kinds == [True] * 10)
+    check("gen_rules 同入参同结果", gen_rules(Xorshift64(7), 10, needles, wide) == rules)
+
+    failed = [label for label, ok in checks if not ok]
+    for label in failed:
+        print(f"  FAIL {label}")
+    print(f"self-test: {len(checks) - len(failed)}/{len(checks)} passed")
+    return 1 if failed else 0
+
+
 def main() -> int:
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trit", required=True, help="trit-re 可执行文件路径")
     parser.add_argument("--rules", type=int, default=40)

@@ -1,13 +1,11 @@
 //! MCP `wsp_task_merge`：任务向量合并（从 `mcp.rs` 拆出，控制单文件行数）。
-
 use serde_json::{Value, json};
 
+use super::{Mcp, err, flag, opt_u64, opt_usize};
 use crate::{Patch, task_merge, to_wsp, wire};
 
-use super::{err, flag, load_key, opt_u64, opt_usize, optional_oracle, parse_or_path};
-
-pub(super) fn task_merge(args: &Value) -> Result<Value, String> {
-    let base = load_key(args, "base")?;
+pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
+    let base = mc.load_key(args, "base")?;
     let raws = args
         .get("tasks")
         .and_then(Value::as_array)
@@ -16,7 +14,7 @@ pub(super) fn task_merge(args: &Value) -> Result<Value, String> {
     let aligned = flag(args, "aligned");
     for raw in raws {
         let text = raw.as_str().ok_or("tasks 必须是字符串数组")?;
-        let tuned = parse_or_path(text)?;
+        let tuned = mc.parse_text(text)?;
         let vector = if aligned {
             crate::task::TaskVector::between_aligned(&base, &tuned)
         } else {
@@ -33,7 +31,7 @@ pub(super) fn task_merge(args: &Value) -> Result<Value, String> {
         .and_then(Value::as_f64)
         .map(|rate| rate as f32);
     let dare_seed = opt_u64(args, "dare_seed", 0);
-    let oracle = optional_oracle(args)?;
+    let oracle = mc.optional_oracle(args)?;
     let tune_weights = flag(args, "tune_weights");
     let mut weights = match args.get("weights") {
         None | Some(Value::Null) => None,
@@ -153,11 +151,13 @@ pub(super) fn task_merge(args: &Value) -> Result<Value, String> {
         (net, Some(report))
     };
     let verify = if let Some(oracle) = oracle.as_ref() {
+        let before = crate::eval::evaluate(&base, oracle).map_err(err)?;
+        let after = crate::eval::evaluate(&merged, oracle).map_err(err)?;
         Some(json!({
-            "before": wire::metrics_value(&base, oracle).map_err(err)?,
-            "after": wire::metrics_value(&merged, oracle).map_err(err)?,
-            "before_classification": wire::classification_value(&base, oracle).map_err(err)?,
-            "after_classification": wire::classification_value(&merged, oracle).map_err(err)?,
+            "before": before.metrics_value(),
+            "after": after.metrics_value(),
+            "before_classification": before.classification.to_value(),
+            "after_classification": after.classification.to_value(),
         }))
     } else {
         None
@@ -179,14 +179,14 @@ pub(super) fn task_merge(args: &Value) -> Result<Value, String> {
     }))
 }
 
-pub(super) fn task_scale(args: &Value) -> Result<Value, String> {
-    let base = load_key(args, "base")?;
-    let tuned = parse_or_path(
+pub(super) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
+    let base = mc.load_key(args, "base")?;
+    let tuned = mc.parse_text(
         args.get("tuned")
             .and_then(Value::as_str)
             .ok_or("需要 tuned")?,
     )?;
-    let oracle = optional_oracle(args)?;
+    let oracle = mc.optional_oracle(args)?;
     let lambda = args.get("lambda").and_then(Value::as_f64).map(|v| v as f32);
     let lambdas = match args.get("lambdas") {
         Some(Value::Array(items)) => {
@@ -478,8 +478,8 @@ pub(super) fn task_scale(args: &Value) -> Result<Value, String> {
     }
 }
 
-pub(super) fn task_combine(args: &Value) -> Result<Value, String> {
-    let base = load_key(args, "base")?;
+pub(super) fn task_combine(mc: &Mcp, args: &Value) -> Result<Value, String> {
+    let base = mc.load_key(args, "base")?;
     let task_values = args
         .get("tasks")
         .and_then(Value::as_array)
@@ -498,7 +498,7 @@ pub(super) fn task_combine(args: &Value) -> Result<Value, String> {
     let mut tasks = Vec::with_capacity(task_values.len());
     for item in task_values {
         let text = item.as_str().ok_or("tasks 需要字符串数组")?;
-        let net = parse_or_path(text)?;
+        let net = mc.parse_text(text)?;
         tasks.push(crate::task::TaskVector::between(&base, &net).map_err(err)?);
     }
     let merged = crate::scale::combine_tasks(&base, &tasks, &lambdas).map_err(err)?;

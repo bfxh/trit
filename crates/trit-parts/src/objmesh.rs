@@ -122,8 +122,8 @@ pub fn write_scene(
             "newmtl mat-{id}\nKa 1.000 1.000 1.000\nKd 1.000 1.000 1.000\nKs 0.000 0.000 0.000\nillum 1\nmap_Kd obj-{id}.png\n\n"
         ));
     }
-    std::fs::write(dir.join("scene.obj"), s).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("scene.mtl"), mtl).map_err(|e| e.to_string())
+    trit_fsguard::save::write(&dir.join("scene.obj"), s.as_bytes(), "OBJ")?;
+    trit_fsguard::save::write(&dir.join("scene.mtl"), mtl.as_bytes(), "MTL")
 }
 
 #[cfg(test)]

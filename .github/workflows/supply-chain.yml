@@ -1,0 +1,36 @@
+name: supply-chain
+
+# 供应链基线：cargo-deny 审 advisories / bans / licenses / sources 四个面。
+#
+# 为什么单独一个 workflow：ci.yml 已经 42 KB，而这个面天然要联网拉 advisory 库、
+# 比别的门慢，独立成文件既能单独重跑，也不拖累主跑路径。
+#
+# 为什么暂不进 .github/required-checks.txt：新门先跑一段攒稳定度，确认没有假阳之后
+# 再提到必需——改分支保护要仓库管理员，清单和分支保护必须同步改，否则 ci_integrity
+# 的 --remote 会报两边不一致。
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # 每周一：advisory 库一直在变，不改代码也可能变红，这是这门的正常形态。
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: supply-chain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deny:
+    name: supply-chain (deny)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install cargo-deny (pinned)
+        run: cargo install cargo-deny --locked --version 0.20.2
+      # 四个面一起跑：advisories = 已知洞；bans = 多版本/通配；licenses = 许可白名单；
+      # sources = 只认 crates.io（任何 git 依赖都得先在 deny.toml 开口子）。
+      - name: cargo deny check
+        run: cargo deny check

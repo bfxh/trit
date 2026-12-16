@@ -31,6 +31,9 @@ import time
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import proc_tree  # noqa: E402  (same-directory tool, stdlib only; 超时杀进程树的实现口)
 DEFAULT_REGISTRY = os.path.join(HERE, "lsp_registry.json")
 
 
@@ -125,9 +128,11 @@ class LspSession:
 
     def __init__(self, command, cwd, timeout_s=20):
         self.timeout_s = float(timeout_s)
+        # 自成进程组：LSP server 普遍再 fork 子进程（rust-analyzer/pyright 起 worker），
+        # close() 要能把整棵树收掉，否则残留的 worker 一直占着文件和端口。
         self.proc = subprocess.Popen(command, cwd=cwd, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                     bufsize=0)
+                                     bufsize=0, **proc_tree.spawn_kwargs())
         self.q = queue.Queue()
         self.stderr = []
         self._stop = False
@@ -213,11 +218,8 @@ class LspSession:
                 try:
                     self.proc.wait(timeout=2)
                 except subprocess.TimeoutExpired:
-                    self.proc.terminate()
-                    try:
-                        self.proc.wait(timeout=2)
-                    except subprocess.TimeoutExpired:
-                        self.proc.kill()
+                    # 只 kill 直接子进程会留下 fork 出去的 worker：整棵树一起收。
+                    proc_tree.kill_tree(self.proc)
         finally:
             self._stop = True
             for stream in (self.proc.stdin, self.proc.stdout, self.proc.stderr):
@@ -264,8 +266,16 @@ def install(entry, doc, apply=False):
         return {"id": entry["id"], "status": "planned", "command": command}
     if shutil.which(command[0]) is None:
         return {"id": entry["id"], "status": "refused", "reason": f"manager not found: {command[0]}"}
-    r = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", timeout=600)
+    try:
+        r = proc_tree.run(command, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=600)
+    except subprocess.TimeoutExpired as exc:
+        # 装到一半超时：包管理器 fork 出去的编译器/下载器不能留在台上；
+        # 回执要写清楚是超时，不是 traceback（调用方按 status 判红）。
+        tail = ((exc.stdout or "") + (exc.stderr or "")) if isinstance(exc.stdout, str) else ""
+        return {"id": entry["id"], "status": "failed", "exit": 124, "command": command,
+                "reason": "install timed out after 600s",
+                "output": str(tail)[-1200:]}
     return {"id": entry["id"], "status": "ok" if r.returncode == 0 else "failed",
             "exit": r.returncode, "command": command,
             "output": ((r.stdout or "") + ("\n" + r.stderr if r.stderr else ""))[-1200:]}

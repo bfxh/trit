@@ -3,9 +3,9 @@
 //! 与训练存档 `TPNT3` 的区别：**体积小一个量级**（约 1.1 MB vs 7.5 MB）、只读、跨平台可直接加载。
 //! 布局：`magic(8) | 版本(u32) | 层数(u32) | 每层{cin,cout,kk,relu,convt,n} | q[i8×n] |
 //! scale/gamma/beta/bias[f32×cout]`。
-
 use std::path::Path;
-
+#[path = "tpm/limits.rs"]
+mod limits;
 /// 一层部署参数。
 #[derive(Clone)]
 pub struct TpmLayer {
@@ -36,7 +36,6 @@ impl TpmLayer {
 pub struct TpmModel {
     pub layers: Vec<TpmLayer>,
 }
-
 impl TpmModel {
     /// 转成设备无关表示（`RefCpu` 用）。
     pub fn to_tri(&self) -> crate::model::TriModel {
@@ -120,7 +119,6 @@ impl TpmModel {
         std::fs::write(&tmp, b)?;
         std::fs::rename(&tmp, path)
     }
-
     pub fn load(path: &Path) -> Result<Self, String> {
         let b = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         if b.len() < 16 || &b[0..8] != b"TPM1\0\0\0\0" {
@@ -132,11 +130,13 @@ impl TpmModel {
             return Err(format!("TPM1 版本 {ver} 未支持"));
         }
         let n = take_u32(&b, &mut at)? as usize;
+        limits::layers(n)?;
         let mut layers = Vec::with_capacity(n);
         for _ in 0..n {
             let cin = take_u32(&b, &mut at)?;
             let cout = take_u32(&b, &mut at)?;
             let kk = take_u32(&b, &mut at)?;
+            limits::dims(cin, cout, kk)?;
             let relu = take_u32(&b, &mut at)? != 0;
             let convt = take_u32(&b, &mut at)? != 0;
             let nw = take_u32(&b, &mut at)? as usize;

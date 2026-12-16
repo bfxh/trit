@@ -5,7 +5,11 @@
   - 保护规则里写了一个**拼错**的检查名 ⇒ 该 context 永不到来 ⇒ 所有 PR 永久卡死；
   - 某个 job 的 workflow 只在 push 触发 ⇒ 设成必需后 PR 永远等不到它；
   - 改了 workflow 的 job 名但没同步保护规则 ⇒ 旧名成为幽灵必需项；
-  - 反过来：门 job 没进必需列表 ⇒ 检查是绿的，但没人拿它当门槛。
+  - 必需检查所在 workflow 不在 merge_group 触发（或 job 的 if 只认 pull_request）
+    ⇒ 进 merge queue 后永远等不到它；
+  - 反过来：PR 上跑门禁脚本（scripts/ 或 tools/ 下的 .py/.sh）的 job 没进必需列表
+    ⇒ 检查是绿的，但没人拿它当门槛；要么进 required-checks.txt，要么在
+    .github/unrequired-gates.txt 写清为什么不能设成必需（带理由，条目死了也判红）。
 
 用法：
   python scripts/ci_integrity.py                # 本地：workflows ↔ .github/required-checks.txt
@@ -25,6 +29,9 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKFLOWS = pathlib.Path(".github/workflows")
 REQUIRED_FILE = pathlib.Path(".github/required-checks.txt")
+UNREQUIRED_FILE = pathlib.Path(".github/unrequired-gates.txt")
+# 一行里点到 scripts/ 或 tools/ 下的门禁脚本（python / bash）就算这个 job 跑了门禁。
+GATE_CALL = re.compile(r"(?:scripts|tools)/[A-Za-z0-9_./-]+\.(?:py|sh)\b")
 
 JOB_ID = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 JOB_NAME = re.compile(r"^    name:\s*(.+?)\s*$")
@@ -33,6 +40,52 @@ ON_PULL = re.compile(r"^\s{2,}pull_request(-[a-z_]+)?:\s*$|^\s{2}pull_request:\s
 USES_LINE = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)(?:\s*#\s*(.+?))?\s*$", re.MULTILINE)
 HEX_REF = re.compile(r"^[0-9a-fA-F]{7,}$")
 PIN_LEN = 40
+ON_KEY = re.compile(r"^['\"]?on['\"]?:\s*(.*)$")
+EVENT_KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:(?:\s|$)")
+
+
+def trigger_events(text: str) -> set[str]:
+    """只读顶层 `on:` 块里的触发事件：2 格缩进的直接子键 / 流式 `[a, b]` / 单值。
+
+    为什么不用一条正则：`on:[^#]*?merge_group` 会扫到 `on:` 之后、文件里任意位置的
+    那个词（某个 step 里 `echo merge_group` 都算）；`^\\s{2}merge_group` 又不看父键，
+    `env:\\n  merge_group:` 也算 —— 两种都能让「不在 merge_group 触发」的判红静默放行。
+    """
+    lines = text.splitlines()
+    events: set[str] = set()
+    for index, line in enumerate(lines):
+        head = ON_KEY.match(line)
+        if not head:
+            continue
+        rest = head.group(1).split("#", 1)[0].strip()
+        if rest:
+            if rest.startswith("[") and rest.endswith("]"):
+                for part in rest[1:-1].split(","):
+                    name = part.strip().strip("'\"")
+                    if name:
+                        events.add(name)
+            else:
+                events.add(rest.strip("'\""))
+            return events
+        for raw in lines[index + 1:]:
+            if not raw.strip() or raw.lstrip().startswith("#"):
+                continue
+            if not raw.startswith(" "):
+                break  # 回到顶层键 ⇒ on 块结束
+            indent = len(raw) - len(raw.lstrip(" "))
+            if indent != 2:
+                continue  # 事件自己的配置（branches / paths …）不是触发事件
+            stripped = raw.strip()
+            if stripped.startswith("- "):
+                item = stripped[2:].strip().strip("'\"")
+                match = EVENT_KEY.match(item)
+                events.add(match.group(1) if match else item)
+                continue
+            match = EVENT_KEY.match(stripped)
+            if match:
+                events.add(match.group(1))
+        return events
+    return events
 
 
 def parse_workflows(root: pathlib.Path) -> list[dict]:
@@ -53,11 +106,14 @@ def parse_workflows(root: pathlib.Path) -> list[dict]:
             job_id = JOB_ID.match(line)
             if job_id:
                 current = {"workflow": path.name, "id": job_id.group(1), "name": "", "if": "",
-                           "on_pr": False, "has_matrix": False}
+                           "on_pr": False, "on_merge_group": False, "has_matrix": False,
+                           "runs_gate": False}
                 jobs.append(current)
                 continue
             if current is None:
                 continue
+            if GATE_CALL.search(line):
+                current["runs_gate"] = True
             name = JOB_NAME.match(line)
             if name:
                 current["name"] = name.group(1).strip("'\"")
@@ -66,12 +122,11 @@ def parse_workflows(root: pathlib.Path) -> list[dict]:
                 current["if"] = guard.group(1).strip()
             if re.match(r"^\s+matrix:\s*$", line):
                 current["has_matrix"] = True
-        on_pr = bool(re.search(r"(?m)^on:[^#]*?\bpull_request\b", text)) or bool(
-            re.search(r"(?m)^\s{2}pull_request", text)
-        )
+        events = trigger_events(text)
         for job in jobs:
             if job["workflow"] == path.name:
-                job["on_pr"] = on_pr
+                job["on_pr"] = "pull_request" in events
+                job["on_merge_group"] = "merge_group" in events
     return jobs
 
 
@@ -94,7 +149,44 @@ def matches_context(job: dict, context: str) -> bool:
     return False
 
 
-def validate(jobs: list[dict], required: list[str], remote: list[str] | None = None) -> list[str]:
+def runs_on_pr(job: dict) -> bool:
+    """这个 job 在 PR 事件上是否真会跑：workflow 带 PR 触发，且 if 没把 PR 排除掉。"""
+    if not job["on_pr"]:
+        return False
+    cond = job["if"]
+    if not cond:
+        return True
+    negated = re.search(r"!=\s*['\"]pull_request['\"]", cond) is not None
+    return "pull_request" in cond and not negated
+
+
+def load_unrequired(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """`.github/unrequired-gates.txt`：跑了门禁脚本但没设成必需检查的 job，每行写清理由。
+
+    语法 `<workflow 文件名> <job id> <理由≥4字>`；文件不存在 = 没有例外（不是豁免通道）。
+    """
+    path = root / UNREQUIRED_FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return [], []
+    rows: list[tuple[str, str, str]] = []
+    problems: list[str] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        row = line.strip()
+        if not row or row.startswith("#"):
+            continue
+        parts = row.split(None, 2)
+        if len(parts) < 3 or len(parts[2].strip()) < 4:
+            problems.append(f"unrequired-gate-bad-line={lineno}: {row}"
+                            "（要 `<workflow 文件名> <job id> <理由≥4字>`）")
+            continue
+        rows.append((parts[0], parts[1], parts[2].strip()))
+    return rows, problems
+
+
+def validate(jobs: list[dict], required: list[str], remote: list[str] | None = None,
+             unrequired: list[tuple[str, str, str]] | None = None) -> list[str]:
     problems: list[str] = []
     for context in required:
         matches = [job for job in jobs if matches_context(job, context)]
@@ -110,6 +202,34 @@ def validate(jobs: list[dict], required: list[str], remote: list[str] | None = N
             negated = re.search(r"!=\s*['\"]pull_request['\"]", cond) is not None
             if cond and ("pull_request" not in cond or negated):
                 problems.append(f"{context} 的 if 条件不覆盖 pull_request（{cond}）⇒ 某些 PR 会等不到它")
+            if not job["on_merge_group"]:
+                problems.append(f"{context} 所在 workflow（{job['workflow']}）不在 merge_group 上触发 ⇒ merge queue 永远等不到")
+            mg_negated = re.search(r"!=\s*['\"]merge_group['\"]", cond) is not None
+            if cond and ("merge_group" not in cond or mg_negated):
+                problems.append(f"{context} 的 if 条件不覆盖 merge_group（{cond}）⇒ merge queue 会永远等不到它")
+
+    # 反向：PR 上跑门禁脚本的 job 必须被必需清单认领，或在 unrequired 表里写明理由。
+    exempt = {(wf, jid) for wf, jid, _reason in (unrequired or [])}
+    for job in jobs:
+        if not job.get("runs_gate") or not runs_on_pr(job):
+            continue
+        if any(matches_context(job, context) for context in required):
+            continue
+        if (job["workflow"], job["id"]) in exempt:
+            continue
+        problems.append(
+            f"gate-job-unrequired={job['workflow']}::{job['id']}「{job['name'] or job['id']}」"
+            "在 PR 上跑门禁脚本，却没进必需清单 ⇒ 它红了不挡合并；"
+            f"加进 {REQUIRED_FILE.as_posix()}，或在 {UNREQUIRED_FILE.as_posix()} 写明理由"
+        )
+    for wf, jid, _reason in (unrequired or []):
+        found = [j for j in jobs if j["workflow"] == wf and j["id"] == jid]
+        if not found:
+            problems.append(f"unrequired-gate-stale={wf}::{jid}（没有这个 job ⇒ 删掉这行）")
+        elif not found[0].get("runs_gate"):
+            problems.append(f"unrequired-gate-stale={wf}::{jid}（这个 job 不再跑门禁脚本 ⇒ 删掉这行）")
+        elif any(matches_context(found[0], context) for context in required):
+            problems.append(f"unrequired-gate-stale={wf}::{jid}（已经是必需检查 ⇒ 删掉这行）")
 
     if remote is not None:
         missing_remote = sorted(set(required) - set(remote))
@@ -172,8 +292,9 @@ def read_required(root: pathlib.Path) -> list[str]:
     ]
 
 
-def remote_required(repo: str) -> list[str] | None:
-    result = subprocess.run(
+def remote_required(repo: str, run=subprocess.run) -> tuple[list[str] | None, str | None]:
+    """读 GitHub 上真实的必需检查清单；读不到 / 返回坏数据 ⇒ 错误（fail-closed，不静默跳过）。"""
+    result = run(
         ["gh", "api", f"repos/{repo}/branches/main/protection/required_status_checks"],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -182,13 +303,22 @@ def remote_required(repo: str) -> list[str] | None:
         errors="replace",
     )
     if result.returncode != 0:
-        print("读不到远端保护规则（跳过远端核对）：")
-        print(result.stdout[-500:])
-        return None
+        return None, (f"远端保护规则读不到（gh rc={result.returncode}）："
+                      f"{result.stdout[-300:].strip()}")
     try:
-        return json.loads(result.stdout).get("contexts", [])
-    except json.JSONDecodeError:
-        return None
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        return None, f"远端保护规则返回的不是 JSON（{exc}）"
+    contexts = data.get("contexts") if isinstance(data, dict) else None
+    if not isinstance(contexts, list):
+        return None, "远端保护规则里没有 contexts 列表"
+    return [str(item) for item in contexts], None
+
+
+def remote_contexts(repo: str, run=subprocess.run) -> tuple[list[str] | None, list[str]]:
+    """--remote 的 fail-closed 包装：读不到就返回问题（由主流程判红），不静默跳过。"""
+    contexts, err = remote_required(repo, run)
+    return (contexts if err is None else None), ([err] if err is not None else [])
 
 
 def self_test() -> int:
@@ -202,25 +332,39 @@ def self_test() -> int:
             print(f"FAIL {name}：期望 {expected!r}，实际 {actual!r}")
 
     jobs = [
-        {"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test (ubuntu-latest)", "if": "", "on_pr": True},
-        {"workflow": "ci.yml", "id": "budget", "name": "module budget (god objects)", "if": "", "on_pr": True},
-        {"workflow": "t3.yml", "id": "check", "name": "t3 fmt + clippy + test", "if": "", "on_pr": True},
-        {"workflow": "push-only.yml", "id": "x", "name": "push only gate", "if": "", "on_pr": False},
-        {"workflow": "ci.yml", "id": "y", "name": "guarded gate", "if": "github.event_name != 'pull_request'", "on_pr": True},
+        {"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test (ubuntu-latest)", "if": "",
+         "on_pr": True, "on_merge_group": True},
+        {"workflow": "ci.yml", "id": "budget", "name": "module budget (god objects)", "if": "",
+         "on_pr": True, "on_merge_group": True},
+        {"workflow": "t3.yml", "id": "check", "name": "t3 fmt + clippy + test", "if": "",
+         "on_pr": True, "on_merge_group": True},
+        {"workflow": "push-only.yml", "id": "x", "name": "push only gate", "if": "",
+         "on_pr": False, "on_merge_group": False},
+        {"workflow": "ci.yml", "id": "y", "name": "guarded gate", "if": "github.event_name != 'pull_request'",
+         "on_pr": True, "on_merge_group": True},
     ]
     good = ["fmt + clippy + test (ubuntu-latest)", "module budget (god objects)", "t3 fmt + clippy + test"]
     check("正常清单无问题", validate(jobs, good), [])
     check("拼错检查名判红", any("找不到" in p for p in validate(jobs, good + ["fmt + clippy + test (ubunto)"])), True)
     check("只在 push 触发的 job 判红", any("不在 pull_request" in p for p in validate(jobs, ["push only gate"])), True)
-    check("if 为 pull_request 条件时放行",
+    check("if 同时覆盖 pull_request 与 merge_group 时放行",
           validate(jobs + [{"workflow": "ci.yml", "id": "z", "name": "pr only gate",
-                            "if": "github.event_name == 'pull_request'", "on_pr": True}], ["pr only gate"]), [])
-    check("if 条件不覆盖 PR 时判红", any("if 条件不覆盖" in p for p in validate(jobs, ["guarded gate"])), True)
+                            "if": "github.event_name == 'pull_request' || github.event_name == 'merge_group'",
+                            "on_pr": True, "on_merge_group": True}], ["pr only gate"]), [])
+    check("if 条件不覆盖 PR 时判红",
+          any("if 条件不覆盖 pull_request" in p for p in validate(jobs, ["guarded gate"])), True)
+    mg_missing = [dict(jobs[0], name="no mg gate", on_merge_group=False)]
+    check("不在 merge_group 触发的 job 判红",
+          any("不在 merge_group" in p for p in validate(mg_missing, ["no mg gate"])), True)
+    mg_guarded = [{"workflow": "ci.yml", "id": "g", "name": "pr only mg gate",
+                   "if": "github.event_name == 'pull_request'", "on_pr": True, "on_merge_group": True}]
+    check("if 只认 pull_request 时 merge_group 判红",
+          any("if 条件不覆盖 merge_group" in p for p in validate(mg_guarded, ["pr only mg gate"])), True)
     matrix_job = [{"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test (${{ matrix.os }})",
-                   "if": "", "on_pr": True}]
+                   "if": "", "on_pr": True, "on_merge_group": True}]
     check("矩阵模板匹配展开后的名字", validate(matrix_job, ["fmt + clippy + test (ubuntu-latest)"]), [])
     suffix_job = [{"workflow": "ci.yml", "id": "check", "name": "fmt + clippy + test", "if": "",
-                   "on_pr": True, "has_matrix": True}]
+                   "on_pr": True, "on_merge_group": True, "has_matrix": True}]
     check("矩阵后缀匹配（名字里没有占位）",
           validate(suffix_job, ["fmt + clippy + test (windows-latest)"]), [])
     check("无 matrix 时后缀不算匹配",
@@ -232,19 +376,140 @@ def self_test() -> int:
     drift = validate(jobs, good, remote=good[:-1] + ["stale-name"])
     check("远端漂移判红", bool(drift), True)
 
+    def fake_run(rc: int, out: str):
+        return lambda cmd, **kw: subprocess.CompletedProcess(cmd, rc, out)
+
+    check("远端读取失败返回错误（不静默跳过）",
+          remote_required("o/r", run=fake_run(1, "HTTP 403"))[1] is not None, True)
+    check("远端返回非 JSON 报错",
+          remote_required("o/r", run=fake_run(0, "not json"))[1] is not None, True)
+    check("远端缺 contexts 列表报错",
+          remote_required("o/r", run=fake_run(0, "{}"))[1] is not None, True)
+    check("远端正常读出 contexts",
+          remote_required("o/r", run=fake_run(0, json.dumps({"contexts": ["a"]}))), (["a"], None))
+
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
         (root / WORKFLOWS).mkdir(parents=True)
         (root / WORKFLOWS / "ci.yml").write_text(
-            "name: CI\non:\n  pull_request:\n\njobs:\n  check:\n    name: fmt + clippy + test\n    runs-on: ubuntu-latest\n",
+            "name: CI\non:\n  pull_request:\n  merge_group:\n\njobs:\n  check:\n    name: fmt + clippy + test\n"
+            "    runs-on: ubuntu-latest\n    steps:\n      - run: python3 scripts/some_gate.py\n",
             encoding="utf-8",
         )
         (root / REQUIRED_FILE).write_text("# 注释\nfmt + clippy + test\n", encoding="utf-8")
         parsed = parse_workflows(root)
         check("解析出 job 名", [j["name"] for j in parsed], ["fmt + clippy + test"])
         check("解析出 on.pull_request", parsed[0]["on_pr"], True)
+        check("解析出 on.merge_group", parsed[0]["on_merge_group"], True)
+        check("解析出 job 跑了门禁脚本", parsed[0]["runs_gate"], True)
         check("读必需清单跳过注释", read_required(root), ["fmt + clippy + test"])
         check("端到端无问题", validate(parsed, read_required(root)), [])
+        (root / WORKFLOWS / "ci.yml").write_text(
+            "name: CI\non:\n  pull_request:\n\njobs:\n  check:\n    name: fmt + clippy + test\n"
+            "    runs-on: ubuntu-latest\n",
+            encoding="utf-8",
+        )
+        parsed_no_mg = parse_workflows(root)
+        check("解析出没有 on.merge_group", parsed_no_mg[0]["on_merge_group"], False)
+        check("缺 merge_group 的必需检查判红",
+              any("不在 merge_group" in p for p in validate(parsed_no_mg, read_required(root))), True)
+        (root / WORKFLOWS / "ci.yml").write_text(
+            "name: CI\non:\n  pull_request:\n\njobs:\n  gate:\n    name: some gate\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - run: python3 scripts/some_gate.py\n"
+            "  unit:\n    name: plain unit\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n",
+            encoding="utf-8",
+        )
+        parsed_gate = parse_workflows(root)
+        check("解析出哪个 job 跑了门禁脚本", [j["runs_gate"] for j in parsed_gate], [True, False])
+        check("parse 出来的 gate job 没进必需名单照样判红",
+              any("gate-job-unrequired" in p and "ci.yml::gate" in p
+                  for p in validate(parsed_gate, ["plain unit"])), True)
+
+    gate_job = {"workflow": "ci.yml", "id": "g", "name": "some gate", "if": "",
+                "on_pr": True, "on_merge_group": True, "runs_gate": True}
+    check("gate job 没进必需清单判红",
+          any("gate-job-unrequired" in p for p in validate([gate_job], [])), True)
+    check("gate job 进了必需清单放行", validate([gate_job], ["some gate"]), [])
+    check("allowlist 写了理由放行",
+          validate([gate_job], [], unrequired=[("ci.yml", "g", "只在某些 PR 上跑，写清理由")]), [])
+    check("allowlist 条目已是必需检查 ⇒ 陈旧判红",
+          any("unrequired-gate-stale" in p
+              for p in validate([gate_job], ["some gate"],
+                                unrequired=[("ci.yml", "g", "只在某些 PR 上跑，写清理由")])), True)
+    check("allowlist 指向不存在的 job ⇒ 判红",
+          any("unrequired-gate-stale" in p
+              for p in validate([gate_job], [], unrequired=[("ci.yml", "nope", "理由理由")])), True)
+    check("allowlist 指向不跑门禁的 job ⇒ 判红",
+          any("unrequired-gate-stale" in p
+              for p in validate([dict(gate_job, runs_gate=False)], [],
+                                unrequired=[("ci.yml", "g", "理由理由")])), True)
+    check("没跑门禁脚本的 job 不要求必需",
+          validate([dict(gate_job, runs_gate=False)], []), [])
+    check("PR 之外才跑的 gate job 不算缺口",
+          validate([dict(gate_job, name="nightly gate",
+                         **{"if": "github.event_name != 'pull_request'"})], []), [])
+    with tempfile.TemporaryDirectory() as tmp:
+        uroot = pathlib.Path(tmp)
+        (uroot / ".github").mkdir()
+        (uroot / UNREQUIRED_FILE).write_text(
+            "# 注释\nci.yml g 只在某些路径触发的 PR 上跑\nci.yml h\n", encoding="utf-8")
+        urows, uproblems = load_unrequired(uroot)
+        check("读 allowlist 跳注释、记理由", urows, [("ci.yml", "g", "只在某些路径触发的 PR 上跑")])
+        check("allowlist 缺理由判红", any("unrequired-gate-bad-line" in p for p in uproblems), True)
+    check("allowlist 文件不存在 = 没有例外",
+          load_unrequired(pathlib.Path(tempfile.gettempdir()) / "no-such-dir-xyz"), ([], []))
+
+    # on: 块按缩进解析，不能拿全文正则碰运气
+    check("step 文案里的 merge_group 不算触发", trigger_events(
+        "name: X\non:\n  pull_request:\n\njobs:\n  a:\n    name: gate\n"
+        "    runs-on: ubuntu-latest\n    steps:\n      - run: echo merge_group\n"), {"pull_request"})
+    check("env 下的同名键不算触发", trigger_events(
+        "name: X\non:\n  pull_request:\nenv:\n  merge_group: keep\n\njobs:\n  a:\n"
+        "    name: gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n"), {"pull_request"})
+    check("on 块里更深缩进的同名键不算触发",
+          trigger_events("on:\n  push:\n    merge_group: weird\n"), {"push"})
+    check("流式 on: [push, pull_request, merge_group]",
+          trigger_events("on: [push, pull_request, merge_group]\n"),
+          {"push", "pull_request", "merge_group"})
+    check("单值 on: pull_request", trigger_events("on: pull_request\n"), {"pull_request"})
+    check("块序列 on: 下的 - pull_request",
+          trigger_events("on:\n  - push\n  - pull_request\n"), {"push", "pull_request"})
+    check("整份 workflow 里没有 on 块 ⇒ 空集", trigger_events("name: X\njobs:\n  a:\n    name: g\n"), set())
+    with tempfile.TemporaryDirectory() as tmp:
+        oroot = pathlib.Path(tmp)
+        (oroot / WORKFLOWS).mkdir(parents=True)
+        (oroot / WORKFLOWS / "spoof.yml").write_text(
+            "name: X\non:\n  pull_request:\n\njobs:\n  a:\n    name: spoof gate\n"
+            "    runs-on: ubuntu-latest\n    steps:\n      - run: echo merge_group\n",
+            encoding="utf-8")
+        spoof = parse_workflows(oroot)
+        check("端到端：run 文案里的 merge_group 不让 on_merge_group 变 True",
+              spoof[0]["on_merge_group"], False)
+        check("端到端：on_pr 仍为 True", spoof[0]["on_pr"], True)
+
+    # --remote 读不到远端保护规则时必须判红（以前打印「跳过」就 rc 0）
+    import contextlib
+    import io
+    with tempfile.TemporaryDirectory() as tmp:
+        mroot = pathlib.Path(tmp)
+        (mroot / WORKFLOWS).mkdir(parents=True)
+        (mroot / WORKFLOWS / "ci.yml").write_text(
+            "name: CI\non:\n  pull_request:\n  merge_group:\n\njobs:\n  check:\n"
+            "    name: fmt + clippy + test\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - run: echo hi\n", encoding="utf-8")
+        (mroot / REQUIRED_FILE).write_text("fmt + clippy + test\n", encoding="utf-8")
+        old_remote = globals()["remote_required"]
+        try:
+            globals()["remote_required"] = lambda repo, run=None: (None, "boom")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = main(["--root", str(mroot), "--remote"])
+            check("--remote 读不到保护规则 ⇒ 主流程红（不静默跳过）", rc, 1)
+            globals()["remote_required"] = lambda repo, run=None: (["fmt + clippy + test"], None)
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = main(["--root", str(mroot), "--remote"])
+            check("--remote 对得上 ⇒ 主流程绿", rc, 0)
+        finally:
+            globals()["remote_required"] = old_remote
 
     sha = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
     with tempfile.TemporaryDirectory() as tmp:
@@ -291,7 +556,13 @@ def main(argv: list[str]) -> int:
     if not required:
         print(f"{REQUIRED_FILE} 为空或不存在 ⇒ 判红（否则这层等于没开）")
         return 1
-    problems = validate(parse_workflows(root), required, remote_required(repo) if "--remote" in argv else None)
+    unrequired, unrequired_problems = load_unrequired(root)
+    problems = list(unrequired_problems)
+    remote: list[str] | None = None
+    if "--remote" in argv:
+        remote, remote_problems = remote_contexts(repo)
+        problems += remote_problems
+    problems += validate(parse_workflows(root), required, remote, unrequired=unrequired)
     problems += pin_violations(root)
     if problems:
         print(f"CI 完整性失败（{len(problems)} 项）：")

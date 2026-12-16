@@ -3,14 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use trit_core::algebra::Algebra;
-use trit_core::value::Ternary;
 
-use super::graph::topological_order;
-use super::sim::Simulator;
-use super::types::{
-    Circuit, CircuitError, CircuitReport, Fault, FaultReport, GateKind, GateSignalPair,
-    UntestableReason,
-};
+use super::sim::{detect_faults_bitplan, output_domains};
+use super::types::{Circuit, CircuitError, CircuitReport, Fault, FaultReport};
 use super::validate::validate;
 
 /// 对电路做一次完整分析。
@@ -20,60 +15,14 @@ pub fn analyze(circuit: &Circuit, alg: Algebra) -> Result<CircuitReport, Circuit
     if circuit.input_count() > 16 {
         return Err(CircuitError::TooManyInputs(circuit.input_count()));
     }
-    let order = topological_order(circuit)?;
 
-    let total = circuit.combination_count()?;
-    let mut unknown_outputs = 0u64;
-    let mut output_domains: BTreeMap<String, BTreeSet<Ternary>> = BTreeMap::new();
-    for o in &circuit.outputs {
-        output_domains.insert(o.name().to_string(), BTreeSet::new());
-    }
-
-    for combo in 0..total {
-        let mut values: BTreeMap<String, Ternary> = BTreeMap::new();
-        // 置入主输入
-        let mut t = combo;
-        for inp in &circuit.inputs {
-            let digit = t % 3;
-            t /= 3;
-            let v = match digit {
-                0 => Ternary::False,
-                1 => Ternary::True,
-                _ => Ternary::Unknown,
-            };
-            values.insert(inp.name().to_string(), v);
-        }
-        // 门求值：按真正的拓扑序，与声明顺序无关
-        for &idx in &order {
-            let gate = &circuit.gates[idx];
-            let ins: Vec<Ternary> = gate
-                .inputs
-                .iter()
-                .map(|s| values.get(s.name()).copied().unwrap_or(Ternary::Unknown))
-                .collect();
-            let v = if gate.kind == GateKind::Const {
-                gate.const_value.unwrap_or(Ternary::False)
-            } else {
-                gate.kind.eval(&ins, alg)
-            };
-            values.insert(gate.output.name().to_string(), v);
-        }
-
-        let mut any_unknown = false;
-        for o in &circuit.outputs {
-            let v = values.get(o.name()).copied().unwrap_or(Ternary::Unknown);
-            if v.is_unknown() {
-                any_unknown = true;
-            }
-            output_domains
-                .entry(o.name().to_string())
-                .or_default()
-                .insert(v);
-        }
-        if any_unknown {
-            unknown_outputs += 1;
-        }
-    }
+    let (unknown_outputs, domains) = output_domains(circuit, alg)?;
+    let output_domains: BTreeMap<String, BTreeSet<_>> = circuit
+        .outputs
+        .iter()
+        .zip(domains)
+        .map(|(output, domain)| (output.name().to_string(), domain))
+        .collect();
 
     let (redundant, faults) = detect_faults(circuit, alg)?;
 
@@ -127,71 +76,6 @@ fn detect_faults(circuit: &Circuit, alg: Algebra) -> Result<FaultReport, Circuit
     if input_count > 16 {
         return Err(CircuitError::TooManyInputs(input_count));
     }
-    let total = 1u64 << input_count;
     let reachable = reachable_signals(circuit);
-    let mut simulator = Simulator::new(circuit, alg)?;
-    let outputs = simulator.output_indices().to_vec();
-    let mut redundant: Vec<GateSignalPair> = Vec::new();
-    let mut faults: Vec<Fault> = Vec::new();
-
-    let base: Vec<Vec<Ternary>> = (0..total)
-        .map(|mask| {
-            let values = simulator.eval_binary(mask, None);
-            outputs.iter().map(|&index| values[index]).collect()
-        })
-        .collect();
-
-    for (gate_index, gate) in circuit.gates.iter().enumerate() {
-        if gate.kind == GateKind::Const {
-            continue;
-        }
-        let signal = simulator.signal_index(gate.output.name());
-        for (input_index, probe) in gate.inputs.iter().enumerate() {
-            let mut gate_values: [Vec<Ternary>; 2] = [Vec::new(), Vec::new()];
-            let mut witness: [Option<u64>; 2] = [None, None];
-            let mut fault_ids: Vec<usize> = Vec::with_capacity(2);
-            for (polarity, stuck) in [Ternary::False, Ternary::True].into_iter().enumerate() {
-                for mask in 0..total {
-                    let injected =
-                        simulator.eval_binary(mask, Some((gate_index, input_index, stuck)));
-                    gate_values[polarity].push(injected[signal]);
-                    if witness[polarity].is_none()
-                        && outputs
-                            .iter()
-                            .enumerate()
-                            .any(|(slot, &index)| injected[index] != base[mask as usize][slot])
-                    {
-                        witness[polarity] = Some(mask);
-                    }
-                }
-                fault_ids.push(faults.len());
-                faults.push(Fault {
-                    gate: gate.output.name().to_string(),
-                    input: probe.name().to_string(),
-                    input_index,
-                    stuck_at: stuck,
-                    observable: witness[polarity].is_some(),
-                    witness: witness[polarity],
-                    reason: None,
-                });
-            }
-            let is_redundant = gate_values[0] == gate_values[1];
-            if is_redundant {
-                redundant.push((gate.output.name().to_string(), probe.name().to_string()));
-            }
-            for id in fault_ids {
-                if faults[id].observable {
-                    continue;
-                }
-                faults[id].reason = Some(if is_redundant {
-                    UntestableReason::Redundant
-                } else if reachable.contains(gate.output.name()) {
-                    UntestableReason::Masked
-                } else {
-                    UntestableReason::Unobserved
-                });
-            }
-        }
-    }
-    Ok((redundant, faults))
+    detect_faults_bitplan(circuit, alg, &reachable)
 }

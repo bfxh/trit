@@ -1,0 +1,61 @@
+{
+  "crates/trit-cli/src/main.rs": [
+    "crates/trit-cli/src/bigtask.rs",
+    "crates/trit-cli/src/commands/mod.rs",
+    "crates/trit-cli/src/netlist_io.rs",
+    "crates/trit-cli/src/output.rs",
+    "crates/trit-cli/src/prove.rs",
+    "crates/trit-cli/src/stdin_io.rs",
+    "crates/trit-cli/src/timeout.rs"
+  ],
+  "crates/trit-core/src/lib.rs": [
+    "crates/trit-core/src/pack.rs",
+    "crates/trit-core/src/quant.rs",
+    "crates/trit-core/src/reexports.rs"
+  ],
+  "crates/trit-ir/src/lib.rs": [
+    "crates/trit-ir/src/emit.rs",
+    "crates/trit-ir/src/passes.rs",
+    "crates/trit-ir/src/skeleton.rs",
+    "crates/trit-ir/src/spec.rs"
+  ],
+  "crates/trit-wspace/src/lib.rs": [
+    "crates/trit-wspace/src/activations.rs",
+    "crates/trit-wspace/src/analyze.rs",
+    "crates/trit-wspace/src/artifact_shard.rs",
+    "crates/trit-wspace/src/audit.rs",
+    "crates/trit-wspace/src/certify.rs",
+    "crates/trit-wspace/src/cli.rs",
+    "crates/trit-wspace/src/cli_audit.rs",
+    "crates/trit-wspace/src/codec.rs",
+    "crates/trit-wspace/src/dare.rs",
+    "crates/trit-wspace/src/delta.rs",
+    "crates/trit-wspace/src/error.rs",
+    "crates/trit-wspace/src/eval.rs",
+    "crates/trit-wspace/src/explain.rs",
+    "crates/trit-wspace/src/gauge.rs",
+    "crates/trit-wspace/src/gptq.rs",
+    "crates/trit-wspace/src/learned.rs",
+    "crates/trit-wspace/src/localize.rs",
+    "crates/trit-wspace/src/manifest.rs",
+    "crates/trit-wspace/src/mcp.rs",
+    "crates/trit-wspace/src/mcp_tools.rs",
+    "crates/trit-wspace/src/merge.rs",
+    "crates/trit-wspace/src/ops.rs",
+    "crates/trit-wspace/src/oracle.rs",
+    "crates/trit-wspace/src/probe.rs",
+    "crates/trit-wspace/src/rebase.rs",
+    "crates/trit-wspace/src/residual.rs",
+    "crates/trit-wspace/src/safetensors.rs",
+    "crates/trit-wspace/src/scale.rs",
+    "crates/trit-wspace/src/shard.rs",
+    "crates/trit-wspace/src/task.rs",
+    "crates/trit-wspace/src/task_merge.rs",
+    "crates/trit-wspace/src/transplant.rs",
+    "crates/trit-wspace/src/tune.rs",
+    "crates/trit-wspace/src/wire/mod.rs",
+    "crates/trit-wspace/src/wsp3.rs",
+    "crates/trit-wspace/src/wsp4.rs",
+    "crates/trit-wspace/src/wspm/mod.rs"
+  ]
+}

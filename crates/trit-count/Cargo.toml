@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "三值表达式精确模型计数：dual-rail CNF + DPLL 组件缓存，DPLL/穷举/BDD 三方对拍"
 
+[features]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+
 [dependencies]
 trit-log.workspace = true
 trit-core.workspace = true
@@ -15,6 +18,9 @@ trit-bdd.workspace = true
 trit-fuzz.workspace = true
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+wgpu = { version = "30", optional = true }
+pollster = { version = "0.4", optional = true }
+bytemuck = { version = "1", optional = true }
 
 [dev-dependencies]
 trit-bench.workspace = true
@@ -24,3 +30,13 @@ trit-learn.workspace = true
 [[bin]]
 name = "trit-count"
 path = "src/main.rs"
+
+[[example]]
+name = "gpu_exhaustive"
+path = "examples/gpu_exhaustive.rs"
+required-features = ["gpu"]
+
+[[test]]
+name = "gpu_backend"
+path = "tests/gpu_backend.rs"
+required-features = ["gpu"]

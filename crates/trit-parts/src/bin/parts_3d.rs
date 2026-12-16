@@ -5,7 +5,6 @@
 //! - `infer`：模型预测 id + **外部深度**（任意来源，默认取 scene/depth）→ `.ply`（生产路径）；
 //! - `eval`：模型预测 id + GT depth → 与 GT 反投影逐部件比对（3D IoU / 质心误差）；
 //! - `mesh`：点云 → 实心占用 → Surface Nets 网格，并按 `--levels` 出 LOD 金字塔。
-
 #[path = "parts_3d/asset.rs"]
 mod asset;
 #[path = "parts_3d/cli.rs"]
@@ -30,6 +29,8 @@ mod objects_export;
 mod objects_mesh;
 #[path = "parts_3d/occ.rs"]
 mod occ;
+#[path = "parts_3d/output_guard.rs"]
+mod output_guard;
 #[path = "parts_3d/preview.rs"]
 mod preview;
 #[path = "parts_3d/recon.rs"]
@@ -46,7 +47,6 @@ mod texgen;
 mod texgen2;
 #[path = "parts_3d/texstyle.rs"]
 mod texstyle;
-
 use asset::export_asset_cmd;
 use cli::usage;
 use compose::compose_scene_cmd;

@@ -18,8 +18,12 @@ use crate::wsp2::{from_wsp2, to_wsp2};
 const MAGIC: &[u8; 4] = b"WSP3";
 const VERSION: u8 = 1;
 const HEADER: usize = 4 + 1 + 8;
+/// 解压后原始 WSP2 的绝对上限；256 MiB 足够覆盖当前模型工件，且挡住声明长度炸弹。
+const MAX_RAW_BYTES: usize = 256 * 1024 * 1024;
 
+mod format;
 mod rle;
+pub use format::pack_format;
 pub use rle::{rle_decode, rle_encode};
 
 /// 把网络编码成 WSP3（先 WSP2，再 RLE）。
@@ -64,16 +68,11 @@ pub fn from_wsp3(bytes: &[u8]) -> Result<Net> {
             payload_end - HEADER
         )));
     }
+    if raw_len > MAX_RAW_BYTES {
+        return Err(Error::Wire(format!(
+            "WSP3 原始长度 {raw_len} 超过上限 {MAX_RAW_BYTES}"
+        )));
+    }
     let raw = rle_decode(&bytes[HEADER..payload_end], raw_len)?;
     from_wsp2(&raw)
-}
-
-/// CLI 的容器名：`huffman` 优先于 `rle`，都没有时 WSP2。
-#[must_use]
-pub fn pack_format(huffman: bool, rle: bool) -> &'static str {
-    match (huffman, rle) {
-        (true, _) => "wsp4",
-        (_, true) => "wsp3",
-        _ => "wsp2",
-    }
 }

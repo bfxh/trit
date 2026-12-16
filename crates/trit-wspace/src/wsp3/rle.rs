@@ -36,7 +36,7 @@ pub fn rle_encode(input: &[u8]) -> Vec<u8> {
 
 /// PackBits 解码；解压长度必须等于 `expected`，超出/不足都报错。
 pub fn rle_decode(input: &[u8], expected: usize) -> Result<Vec<u8>> {
-    let mut out = Vec::with_capacity(expected);
+    let mut out = Vec::with_capacity(expected.min(input.len().saturating_mul(130)));
     let mut index = 0;
     while index < input.len() {
         let header = input[index];

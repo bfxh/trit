@@ -1,0 +1,75 @@
+# Lean 证明域：改动这些路径 ⇒ 必须跑 Lean 验证（CI 的 lean job + self_update 落地后的 Lean 门）。
+#
+# 这张清单是**唯一来源**：不要在 .github/workflows/lean.yml 里再抄一份路径。
+# 加减覆盖面只改这里；scripts/lean_scope.py 是唯一的解释器（CI 与 self_update 都用它）。
+#
+# 语法：git 风格 glob；`**` 跨目录，`*` 不跨 `/`，`?` 单字符；`#` 开头是注释。
+# 读不到这份清单时，两边都按「全跑」处理（读不到不等于没有）。
+# 每条 pattern 都必须命中 tracked 文件（`lean_scope.py --verify`，CI 每轮跑）：
+# 一条都不命中的是死条目 —— 清单看着完整，覆盖面已经静默归零。
+#
+# 只写**真有证明**的面。还没有 Lean 证明的路径放 .github/lean-pending.txt，别写进来：
+# 写进来只会让 lean job 跑一遍 trit-core 的定理然后绿，看起来像验过了。
+
+# Lean 证明本体
+lean/**
+
+# trit-core：三值真值表 / 位平面（GeneratedTables.lean 由 Rust 生成器镜像）
+crates/trit-core/src/algebra.rs
+crates/trit-core/src/value.rs
+crates/trit-core/src/bits.rs
+crates/trit-core/examples/lean_tables.rs
+
+# 对齐器、完整性闸与作用域本身：改它们等于改证明口径
+scripts/lean_align.py
+scripts/wsp_lean_align.py
+scripts/wgsl_lean_align.py
+scripts/lean_axioms.py
+scripts/lean_native_decide_baseline.json
+scripts/lean_scope.py
+.github/lean-scope.txt
+.github/lean-pending.txt
+.github/workflows/lean.yml
+# trit-ir 证书：Lean 侧独立解析 + 重算（scripts/ir_align.py 与 examples/ir-vectors 语料）
+crates/trit-ir/src/cert.rs
+crates/trit-ir/src/enumerate.rs
+crates/trit-ir/examples/ir_vectors.rs
+crates/trit-ir/examples/ir-vectors/**
+scripts/ir_align.py
+
+# trit prove 整数展开证书：Lean 侧独立解析 + 重算展开表（scripts/prove_align.py）
+crates/trit-cli/src/prove/zcheck.rs
+crates/trit-cli/src/prove/zcheck/**
+crates/trit-cli/src/prove/int/**
+crates/trit-cli/src/prove/modn/**
+crates/trit-cli/src/prove/witness/**
+scripts/prove_align.py
+
+# trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）、
+# SetTrit 补丁事务（WspPatch.lean）、撤销日志逆序还原（WspJournal.lean）、
+# 七种 Edit 的校验/应用与 tile 循环 ↔ 块写（WspPatchAll / WspTileChecked /
+# WspTileLoop）、相邻层前向（WspNet.lean），以及 Rust 实跑向量
+# （WspVectors.lean，由 examples/lean_vectors/ 生成）
+crates/trit-wspace/src/trit.rs
+crates/trit-wspace/src/edit.rs
+crates/trit-wspace/src/edit/**
+crates/trit-wspace/examples/lean_vectors.rs
+crates/trit-wspace/examples/lean_vectors/**
+# 编辑计划验证器：WSPPlanVerify.lean 建模 compile_patch / verify_plan；
+# WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan（types 仍在 pending）
+crates/trit-wspace/src/plan/mod.rs
+# Lean 向量探针：隐藏候选生成入口（WspVectors 的 PlanCandidates 段逐例对拍）
+crates/trit-wspace/src/plan/lean_probe.rs
+# gauge 对齐层：WSPPlanGauge.lean 建模贪心行匹配、残差耦合与输出层约束；
+# WspVectors 的 GaugeCase 段逐例对拍 Rust align_gauge（含 Some 的 apply/verify 断言）
+crates/trit-wspace/src/plan/gauge.rs
+# 行求解：WSPPlanRow.lean 建模 target_clauses 约束等价、max_gain 剪枝界、穷举参照、
+# RowSolveOutcome 与节点预算协议；WspVectors 的 PlanRow 段逐例对拍 Rust
+# row_preactivation/row_output/verify_row_checks/solve_row
+crates/trit-wspace/src/plan/row.rs
+# 隐藏候选：WSPPlanCandidates.lean 建模激活收集、flip 模式、去重、打分与排序截断；
+# WspVectors 的 PlanCandidates 段逐例对拍 Rust hidden_candidates
+crates/trit-wspace/src/plan/candidates.rs
+# 计划提升与搜索：WSPPlanLift.lean / WSPPlanSearch.lean 建模 make_step、复核门、
+# search_plan 控制流、节点预算与失败分类；WspVectors 的 Lift* / PlanSearch 段逐例对拍
+crates/trit-wspace/src/plan/lift.rs

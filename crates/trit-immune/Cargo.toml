@@ -12,7 +12,7 @@ repository = "https://github.com/bfxh/trit-immune"
 default = ["full"]
 # 工具层（人体工程与集成面）：--no-default-features = 内核形态（上游收录形态）
 full = []
-tls = ["dep:rustls", "dep:rustls-pemfile", "dep:rcgen"]
+tls = ["dep:rustls", "dep:rustls-pemfile", "dep:rcgen", "dep:rustls-pq-rustcrypto"]
 
 [[bin]]
 name = "trit-immune"
@@ -27,9 +27,16 @@ unexpected_cfgs = { level = "allow", check-cfg = ['cfg(kani)'] }
 trit-log.workspace = true
 # trit-core 互操作（compat 模块：Trit ↔ Ternary 双向映射 + 3×3 同构穷举测试）
 trit-core.workspace = true
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["std"], optional = true }
+rustls-pq-rustcrypto = { version = "0.1", optional = true }
 rustls-pemfile = { version = "2", optional = true }
 rcgen = { version = "0.13", optional = true }
+# ML-DSA-65 归档签名（FIPS 204）：纯 Rust，不引入 C 工具链；签名走确定性路径，不取系统熵
+ml-dsa = { version = "0.1", features = ["alloc"] }
+# 帧认证原语：RustCrypto 实现，替换手写 SHA-256/HMAC；hmac 开 zeroize，MAC 状态 drop 时清零
+sha2 = "0.11"
+hmac = { version = "0.13", features = ["zeroize"] }
+subtle = "2"
 
 [dev-dependencies]
 trit-fuzz.workspace = true

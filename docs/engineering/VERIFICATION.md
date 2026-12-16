@@ -38,6 +38,8 @@ B3:  trit-core::algebra::Bochvar      ≡  b3.rs       （3×3）
 B4:  trit-belnap::B4                  ≡  b4.rs       （4×4）
 BITS: trit-core::bits::TriBit          ≡  bits.rs     （spec/exec + Verus 逐位证明 + 8×8×64 对拍）
 BULK: trit-core::bulk::TriVec          ≡  bulk.rs     （spec/exec + Verus 整向量证明 + tests/bridge_bulk.rs）
+POINT: trit-core::bulk::TriVec 单点     ≡  point.rs    （get/set/from_ternary 视图等价 + tests/bridge_point.rs）
+LEAN:  bulk.rs                          ≡  interop/lean/Trit/Bulk.lean（同一句话的模型层独立证明）
 每行：执行版 ≡ spec（Verus ensures）
 ```
 
@@ -56,8 +58,21 @@ python scripts/verify.py --install
 
 # 每次：检查工具链 → cargo-verus verify → bridge 对拍
 python scripts/verify.py
-python scripts/verify.py --json            # 机器可读
-python scripts/verify.py --only verify     # 只跑证明
+python scripts/verify.py --report verify.json   # schema v1 报告（M4）
+python scripts/verify.py --json                 # 同上，打到 stdout
+python scripts/verify.py --only verify          # 只跑证明
+python scripts/verify.py --engine verus         # 只跑 Verus
+python scripts/verify.py --engine kani          # 只跑 Kani harness（Linux / macOS）
+python scripts/verify.py --engine proptest      # 只跑三套代数的 proptest
+python scripts/verify.py --engine all           # Verus + Kani + proptest
+python scripts/verify_report_gate.py verify.json --strict  # 只读报告判红绿
+```
+
+Kani 需单独装（官方只发 Linux / macOS）：
+
+```bash
+cargo install --locked kani-verifier@0.68.0
+cargo kani setup   # 下载 CBMC 6.11.0 + nightly-2026-08-21，约 2 GB
 ```
 
 依赖：
@@ -71,7 +86,32 @@ Windows 原生 release 需要 MSVC linker（Visual Studio Build Tools）；
 ### CI
 
 `.github/workflows/verus.yml`：ubuntu-latest，装 1.100.0，下载固定版本
-Verus（校验 SHA-256），跑 `scripts/verify.py --json` 并上传报告。
+Verus（校验 SHA-256），跑 `scripts/verify.py --engine verus --report verus-report.json`
+写 schema v1 报告，再由 `scripts/verify_report_gate.py --strict` 判红绿；报告作为
+artifact 上传。门禁只读报告，不重跑引擎；`required` 项 skip 也算红（没跑不算绿）。
+
+`.github/workflows/kani.yml`：ubuntu-latest 装 `kani-verifier 0.68.0` + `cargo kani setup`，
+跑 `scripts/verify.py --engine kani --report kani-report.json`（逐条 harness），同一道
+`verify_report_gate.py --strict` 判红绿。Windows / macOS 本机没有 Kani 时，`--engine kani`
+会把 `kani.toolchain` 记成 `skip` 并给出理由，报告整体 `ok=false`（没跑不算绿）。
+Kani job 在 M4.3 已尝试提升为 required，但 `python scripts/gitflow.py branch protect --apply`
+拒推：当时 12 个开着的旧 PR（#1284–#1294、#1198）的 head 没有 `kani.yml`，设成必需会把
+它们永久卡在「等一个不会上报的检查」。因此清单先维持 23 条；等这些 PR 清空或逐个
+`gitflow pr sync` 带来 workflow 后，再加 `Kani proofs (trit-core)` 并 apply。
+
+`.github/workflows/proptest.yml`：ubuntu-latest 跑
+`scripts/verify.py --engine proptest --report proptest-report.json`，三条记录分别对应
+`kleene` / `lukasiewicz` / `bochvar` 六个定律，再由同一道
+`verify_report_gate.py --strict` 判红绿。proptest job 暂不进 required 清单；等 Kani
+的旧 PR 队列问题解决后，再和它一起提。
+
+### Creusot（只评估，不接）
+
+M4.4 的结论是**不接必跑**：不加 `--engine creusot`、不加 CI job、不引入
+`creusot-std` 依赖。理由与实测记录见
+[CREUSOT.md](CREUSOT.md)：上游只覆盖 Linux / macOS；`./INSTALL` 需要 opam + Why3 +
+四个求解器，本机冷启动约 35 分钟仍停在 opam 初始化；它要证的 `Ternary` 算子与
+Verus / Kani / proptest 已覆盖的命题重叠。复评触发条件写在同文 §5。
 
 ## 4. 下游如何继承
 
@@ -84,9 +124,52 @@ Verus（校验 SHA-256），跑 `scripts/verify.py --json` 并上传报告。
 “所有依赖主库的都依赖它”在这里的含义是：**验证只做一次，结论随主库版本传播**，
 而不是每个下游各复制一份三值逻辑再各自证明。
 
+### 4.2 单点操作（`get` / `set` / `from_ternary`）
+
+`verus/src/point.rs` 新增三条 exec 与配套 spec（位级 lemma 在 `point/proofs.rs`）：
+
+| exec | 语义口径 | 证明位置 |
+|------|----------|----------|
+| `get_at(len, ones, unknowns, i)` | 第 `i` 位 == `tri_at(ones@, unknowns_view, i)` | `point.rs`（`bit_at_extract` 对齐 `(w >> b) & 1`） |
+| `set_planes(len, ones, unknowns, i, v)` | 结果视图 == `set_at_spec`：第 `i` 位换成 `v`、其余不变 | `point/proofs.rs::set_view_equiv` |
+| `from_ternary_planes(values)` | 结果视图 == `values@` | `point/from_ternary.rs`：逐点调用 `set_planes` + `prefix` 循环不变式 |
+| （结构不变式） | `wf` 保持：两个平面在 `len` 位内互斥 | `point/wf_lemmas.rs::set_word_wf` + `wf_none` |
+
+关键设计：把「第 `i` 位的掩码」显式写成参数
+`mask_word(w, word, bit) = if w == word { bit } else { 0u64 }`，
+位级推理只落在 `u64` 上（`int` 位移不进 bit-vector 求解）；
+`mask_bit_at` 证 `bit_at(mask_word(...), b) == (w == word && bit_at(bit, b))`，
+`bit_self` 证 `bit == 1 << s` 时 `bit_at(bit, b) == (b == s)`。
+
+结构不变式：`wf`（两平面互斥）已随单点写一起证——`set_word_wf`（单字写互斥）与
+`wf_none`（全零平面 + `None`）支撑 `set_planes` / `from_ternary_planes` 的
+`wf` ensures；`from_ternary` 的 exec 用逐点调用
+`set_planes` 代替主库的惰性 `get_or_insert_with`（语义一致，验证工作区不追性能）；
+padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆盖。
+单点操作同时补了运行时对拍：`get`/`try_get` 逐位与标量一致、越界报错；
+`try_set` 后逐位一致且清空最后一个 `Unknown` 时 `unknowns()` 归一为 `None`。
+
+## 4.1 Lean 锚点（`interop/lean`，模型层）
+
+`interop/lean` 是一个固定 Lean 4.37.0、零 Mathlib 的独立 Lake 包。它不从
+`trit-core` 取代码，而是用符号模型证明同一批命题；与 Verus 的分工是
+“模型层 / 代码层”，细节见 [`LEAN.md`](LEAN.md)。
+
+- `Trit/Bulk.lean`（本轮新增，35 条定理）：`fromTernary`/`get`/`set` 的
+  视图律与 `wf` 维持；`andv`/`orv`/`notv`/`andvB3`/`orvB3` 的视图逐位等于
+  标量运算。位平面公式与 `bulk.rs` 的 `o_out/f_out/x_out` 逐字同形。
+- 证明对 `∀ len`、`∀ i` 成立，不是抽样；`lake build` 7 个目标，无 `sorry`。
+- 数据桥 `lake exe tritLean → interop/runner --bridge` 目前覆盖
+  K3/B4/Pack5 共 738 条；`TriVec` 的 bulk profile 是下一轮（`LEAN.md` §7）。
+
+**为什么小仓库能直证**：三值语义的模型是符号的（3 元素代数 + 位公式），
+一条 `∀ i < len` 的定理覆盖任意长度；需要 64 位字打包、`Vec` 分配、
+padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍承担。
+
 ## 5. 覆盖范围（已证 / 未证）
 
-覆盖范围（当前 `scripts/verify.py` 报 85 verified）：
+覆盖范围（Verus 侧 `scripts/verify.py` 报 188 verified（含单点操作）；Lean 侧
+`interop/lean/Trit/Bulk.lean` 新增 35 条定理）：
 
 - K3：`!` 对合、`&`/`|` 交换与 De Morgan、`teq` 自反/互补、`rank` 单射、
   `table` 与 spec 一致；
@@ -97,14 +180,150 @@ Verus（校验 SHA-256），跑 `scripts/verify.py --json` 并上传报告。
   consensus/gullibility 交换、conflation 对合与知识序 De Morgan；
 - 位平面 `TriBit`：`not`/`and`/`or` 的 Verus 逐位等价（`bits/proofs.rs`）；
 - 位切片向量 `TriVec`：`not`/`and`/`or`（K3·Ł3 格序与 B3 毒值）的整向量等价
-  （`bulk/proofs.rs`，累计 152 verified）与 `tests/bridge_bulk.rs` 对拍。
+  （`bulk/proofs.rs` + `point/proofs.rs`，累计 188 verified）与 `tests/bridge_bulk.rs`
+  `tests/bridge_point.rs` 对拍；
+- 位切片向量单点操作：`get`/`set`/`from_ternary` 的视图等价（`point.rs` 的
+  `set_at_spec` / `prefix`），以及 `tests/bridge_point.rs` 中 get/set/from_ternary
+  与主库的对拍；
 
 未验证（明确缺口）：
 
-- SIMD 路径与标量路径等价；
-- `TriVec` 的 `set`/`get`/构造器等单点操作（本轮只覆盖批量运算）；
+- IR pass 的等价：`trit-sat` + `trit-bdd` 两条求解器 oracle，加 ≤8 变量的 `3^n` 全枚举复核；
+  三者都是代码级证据，`Ir::eval` / `from_expr` 尚未进入 Verus/Lean 锚点；
+- `.tspec` 前端：解析 `algebra` / `circuit` / `assert equiv`，实参按形参替换后复用同一条 IR
+  路径与全枚举复核；同一份规格还能生成 C 片段与 Lean 定理，两个目标都在**生成时**把正文
+  读回、重建 IR、再枚举一次（不等价就不落文件）。示例 `crates/trit-ir/examples/maj3.tspec`，
+  `examples/tspec_emit.rs --check` 会在本机有 `cc` / `lean` 时真编译、真证明；
+  构件本身的可信度仍取决于 C 编译器与 Lean 内核，不在本仓库的证书范围内；
+- IR 证书（`trit ir cert` / `trit ir check`）：证书文本只写**能重算的输入**——变量表、每个
+  节点的算子与子节点下标、根、`3^n` 真值串；`check` 重建 DAG、校验 arena 不变量与变量表，
+  再重算真值表逐位比对。它判的是“证书与这份 DAG 对不上/被改过”，**不判**生成者当初
+  有没有算错别的，也不覆盖 C 编译器与 Lean 内核；路径写 `-` 时从标准输入读，走的是同一条
+  复核代码，差别只在入口（省掉中间文件，不影响判定）；一次给多份路径时同样逐份走这条代码，
+  只是把「通过/失败」改成逐份一行并在末尾汇总，任一份失败整体退出 1——批量不放松任何单份判定；
+  路径也可以写在一份清单里（`--manifest`，每行一份、`#` 注释、相对路径按清单所在目录解析），
+  清单只负责展开成同一串路径，判定的还是同一条复核代码；CI 每次 PR 用
+  `scripts/cert_manifest_gate.py` 走一遍生成 → 写清单 → 按清单复核 → 篡改一份必须整批退 1；
+  清单里 IR 三份之外，prove 侧四类都上了清单：整数展开、模 n 展开、整数证伪（`--int` 退 2 也照落
+  证书）、赋值反例（`kind=witness`）；三类篡改（展开系数、证伪点名的系数、反例的赋值点）各自
+  整批退 1 并只点名被改的那一份；
+  Lean 锚点（`lean/TritFormal/IrCert.lean`）只从证书文本独立解析、独立重算，`scripts/ir_align.py`
+  把它的输出与 Rust 检查器逐字比对——两套实现不共享解析代码，同一个解析 bug 不会让两边一起错；
+  比对对象既包括仓库里的 11 份固定语料，也包括运行期用 `trit ir cert` 现写的 9 份（三个代数、
+  括号与优先级、常量、单双目），后者压的是**写入器打印出来的文本**，语料本身压不到这一侧；
+  每份证书比四列：路径、代数、真值串、节点表视图（`var:a;and:0,1`）——最后一列由 Lean
+  从**解析后的结构**重排，两侧真值相同但结构理解不同（比如把 `xor` 认成 `and`）也会判红；
+- `trit prove` 的整数/有理展开证书（`kind=expansion`）同样有 Lean 锚点
+  （`lean/TritFormal/ProveCert.lean`）：Lean 侧自带多项式引擎与语句解析器，只从证书文本
+  读变量表、两侧语句与两张展开表，重新展开后与证书记录逐项比对；含除法时按有理式
+  交叉相乘，`a/b ≡ c/d` 比的是 `a*d` 与 `c*b`，分母恒为零的语句直接拒。`scripts/prove_align.py`
+  用 `trit prove --cert` 现写 14 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
+  `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除），把证书里的表压成规范形后
+  与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
+- 整数证书的**变量表与强度**从这一版起也复核：`field.vars` 与 `certificate.vars` 都只是
+  写证书的人的说法，而两张展开表的键只是指数向量——第几个槽对应哪个变量全靠变量表。
+  复核器按 `int/judge.rs` 同一套办法重算（两侧交叉相乘后出现过的变量、按名字排序），
+  要求两处记录都与它逐字一致；`strength` 必须是 `integer`（Z 上没有模数可弱化，写
+  `modn`／`none` 不是更保守，是没有意义的说法）。`ProveCert.lean` 的同一处锚点也对账：
+  两侧 `vars` 必须相等、`strength` 必须是 `integer`、`field.vars` 里每个变量都得在一侧
+  展开中真的出现（多写的变量等于给指数槽乱贴名字）。反证：把 `certificate.vars` 改成
+  `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：证书 ["x","y","z"] /
+  重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；改名成 `["x","w"]`
+  ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报「应为 integer」；
+- 整数证伪证书（`verdict=refuted`，`trit prove --int` 证伪时退 2 但照样落证书）从这一版起
+  也带 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`：`--check`
+  先逐项复算两张表、再按指数向量字典序找第一个系数不同的项，要求它就是证书点名的项、
+  两个系数也与记录一致（此前这类记录没有 `certificate`，`--check` 直接判「不是证书」）。
+  `ProveCert.lean` 的 `parseRefuted`/`verifyRefuted` 用同一套多项式引擎独立复算，
+  `scripts/prove_align.py` 现写 4 份（`(x+1)^2` vs `x^2+1`、`(x-y)^2` vs `x^2+y^2`、
+  `1/x` vs `1/(x+1)`、`(x+y)^2` vs `x^2+y^2`）。反证：改证书里的系数 `2→3` ⇒
+  「左侧交叉相乘后不一致」；把 `counterexample.term` 改成 `[2,0,0]` ⇒
+  「反例项不一致：重算 1,0,0 / 证书 2,0,0」；只改 `counterexample.lhs` ⇒
+  「反例左侧系数不一致：重算 2 / 证书 3」；
+- 模 n 证书（`kind=modn-expansion`）另有 Lean 锚点（`lean/TritFormal/ModNCert.lean`）：
+  只读模数、`form=cross`、变量表与 `[[指数...], "系数"]` 项表，系数按 base64url 6 bit
+  变长编码解码，指数缺位补零，语句先交叉相乘、再在 `Z/nZ` 上展开后与证书记录比对；
+  `--mod-n` 证成时证书只有左侧一张表，自动降级证书的两张表都要对上。现写 8 份
+  （含 2 份除法、1 份减法）。反证：把一份证书的系数 `2` 改成 `3` ⇒ 「模 7 交叉相乘后
+  左侧不一致」；只改 `certificate.modulus` ⇒ 「与 field.modulus 不一致」；
+- 模 n 证书的**变量表与环名**从这一版起也复核：模展开表的键同样是指数向量，第几个槽
+  对应哪个变量全靠 `field.vars`；`field.ring` 又拿同一份变量表拼出来。复核器按 `judge`
+  同一套重算（两侧交叉相乘后出现过的变量、去重、排序），要求 `field.vars` 与它逐字
+  一致；`field.ring` 要么只写模数，要么把同一份变量表也拼进去——拼了就必须拼对。单模
+  证成、单模证伪、多模证成三条路径共用这一份复核。反证：`field.vars` 改成
+  `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：证书 ["x", "y", "z"] / 重算
+  ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报 `field.ring` 不一致；多模证书把
+  `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；`ModNCert.lean` 的锚点也跟上了：`field.ring`
+  必须与「模数 + 变量表」拼出来的写法一致，变量表里每个名字都得在某张表里真的用到（名
+  字多的那一份等于给指数槽乱贴名字）、表里用到的槽位也不能超出变量表。反证：给
+  `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；`field.ring` 改成
+  `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：Z/5Z[x,w]／重算 Z/5Z[x,y]」，
+  多模的 `Z/5Z×Z/7Z[x,w]` 同理；
+- 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
+  从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
+  `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
+  系数不同的项，要求它就是证书点名的项、两个系数也与记录一致，`counterexample.modulus`
+  还必须等于 `certificate.modulus`。`ModNCert.lean` 的 `parseRefutedCert`/`verifyRefuted`
+  用同一套引擎独立复算；`scripts/prove_align.py` 现写 4 份（`(x+1)^3` vs `x^3+1` @7、
+  `(x-y)^2` vs `x^2+y^2` @5、`1/x` vs `1/(x+1)` @7、`(x+y)^2` vs `x^2+y^2` @11）。
+  反证：改左侧表的一项系数 `3→4` ⇒ 「证书里的左侧展开表与复算结果不一致」／
+  「模 7 左侧展开表不一致」；把 `counterexample.term` 改成 `[2,0,…]` ⇒
+  「反例项不一致：重算 1,0,0 / 证书 2,0,0」；只改 `counterexample.lhs` ⇒
+  「反例左侧系数不一致：重算 3 / 证书 4」；
+- 多模证书（`kind=modn-multi`，`moduli` 一列 + `lhs` 按模数排成表数组）走同一份
+  Lean 锚点：`certificate.moduli` 与 `field.moduli` 必须一致，表数必须等于模数个数，
+  每个模数各重算一次、各比一张表；含除法的语句同样先交叉相乘再逐模比对（现写 4 份多模，含 1 份除法）。反证：
+  改第二张表的系数 `3→4` ⇒ 「模 7 交叉相乘后左侧不一致」；
+- 强度标注（`certificate.integer_bound` 与顶层 `strength`）从这一版起也复核：单模按模数、
+  多模按模数乘积判「够不够小」；证书里记了界，就必须与复核器重算的界相等、且 `strength`
+  写成 `integer`，记 `null`（或干脆不写）只算「claim 模下相等」——自动降级证书就这么落，
+  不判红。Lean 侧 `checkClaim` 拿不到表达式树的形状（它只有展开后的多项式），所以只能验
+  「记录 ≥ 实际 1-范数之和，且记录 < space」：这正好是「整数恒等」成立所需的那条，
+  过度声称会被拒，保守方向放行。反证：单模界 `8→9` ⇒ Rust「integer_bound 与重算的界
+  不一致」；`strength` 从 `integer` 改 `modn` ⇒ 「strength 与 integer_bound 不一致」；
+  多模界 `16→99` ⇒ Rust「不一致」、Lean「integer_bound=99 不小于 35」；
+- `lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表：`compileFrom` 以**绝对下标**
+  产出追加表与根下标，`run` 按同一套 `IrCert.Node` / `IrCert.evalOp` 求值，`compileFrom_correct`
+  证根节点的值恒等于 `evalExpr`（对任意代数、任意赋值、任意已有前缀），`compile_correct` 是
+  从空表起步的特例。这条定理压的是「编译不改语义」，与 `IrCert.lean` 的「两套实现算得一样」
+  互补。反证：把 `bin` 的根下标改成 `ra` ⇒ 主定理在 `nth?` 主元处证不出。
+- `lean/TritFormal/IrFold.lean` 在编译前先折常量：`fold alg` 自底向上把「孩子全为常量」的
+  节点折成常量，二元算子按传入代数取真值表（k3、l3、b3 不同表，不能共用一套）；`evalExpr_fold`
+  证折叠不改语义，`compile_fold_correct` 证折叠后再编译仍与原表达式同值。`enc` 与 `code` 互逆
+  把真值落回 `const` 的 `0/1/2` 编码。反证：把 `bin` 的两个孩子交换 ⇒ helper 引理全过，
+  主定理 `bin` 分支证不出。
+- `lean/TritFormal/IrCse.lean` 做公共子表达式消除：`go` 带一张「表达式 → 根下标」的线性记忆表，
+  命中就复用已发射的节点，未命中才追加；`Sound` 不变量要求每个登记项的下标落在表内、读出的值
+  等于该表达式的值，`memo_go` / `memo_subset_go` 保证编完的表达式一定登记、记忆表只增不减，
+  `go_correct` 对表达式归纳（`bin` 分支用 `getD_run_mono` 把左子树的值带进右子树编译后的表），
+  `compileCse_correct` 从空表起步收口；`exprSize` 数树节点，`compileFrom_length` 证逐节点展开
+  正好发 `exprSize` 个，`go_length_le` 证 `go` 最多为每个树节点发一个（命中不增长），
+  `compileCse_length_le` 收口成「CSE 表不比逐节点展开长」。反证：把 `bin` 的记忆键写成
+  `bin op b a`（孩子写反）⇒ `memo_go` 的 `bin` 分支证不出；语义上 `implies T F` 与 `implies F T`
+  会被并成同一个下标；`addNode` 改成一次追加两个节点 ⇒ `addNode_root` 的
+  `getD_append_singleton` 立刻失配，长度界也不再成立——「一次未命中只发一个节点」是前提。
+- 反例证书（`kind=witness`，`trit prove` 证伪时退 2 但照样落证书）走
+  `lean/TritFormal/WitnessCert.lean`：只读点 `{x,y,z}`、两侧语句与记录的**两个原文字符串**，
+  把点代进去按有理数重算（分子、分母各自求值后约到最简、分母恒正），要求重算值的
+  打印形式与记录逐字相等、且两侧确实不相等；`certificate` 与
+  `counterexample` 两份记录也必须一致。点仍是整数格点，记录值可以是分数
+  （`1/2`、`-1/2`），含 `/` 的语句因此也能出反例。`scripts/prove_align.py` 现写 6 份反例
+  （`(x+1)^2` vs `x^2+1`、`(x+y)^2` vs `x^2+y^2`、`(2*x+1)^2` vs `4*x^2+1`、
+  `(x+2)^3` vs `x^3+8`、`1/x` vs `1/(x+1)`、`1/(x-2)` vs `1/(x-1)`），
+  比对规模到 14 整数/有理 + 4 整数证伪 + 8 单模 + 4 单模证伪 + 4 多模 + 6 反例 = 40 份。反证：
+  改任一份的左侧记录值 ⇒ 「证书与反例记录不一致」；把分数反例的左侧记录值 `1→2` ⇒
+  「左侧值不一致：重算 1 / 证书 2」；把点改成两侧相等 ⇒
+  「证书声称反例，但代入后两侧都等于 …」；
+- SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。
+
+交叉相乘的判据：语句含除法时，两侧分母的模展开须是**非零多项式**（零点落在定义域外，
+`a/b = c/d` 比的是 `F_p(x)` 上的有理函数恒等），模数须是素数。实测 `1/(x+1)=1/(x+1)` 模 5
+退出码 0（非常数分母照旧过）；`1/2=1/2` 模 6 退出码 1，报文「交叉相乘只在模素数下等价；
+6 不是素数」；分母恒为零的证书（生成侧不产 `1/(x-x)`，拿正常证书改语句造一份）复核退出码 1，
+报文「左侧分母在模 5 下恒为零，证书没有意义，拒复核」；
+`1/2*(x+y)^2 = 1/2*(x^2+2xy+y^2)` 模 5 退出码 0，报文「复核通过：Z/5Z 模展开，完整表 3 项」。
 
 ## 6. 路线图
 
@@ -112,7 +331,46 @@ Verus（校验 SHA-256），跑 `scripts/verify.py --json` 并上传报告。
 2. **M2（落地）**：Ł3 / B3 / Belnap 四值的 spec、代数律与 bridge。
 3. **M3（落地）**：`verus/src/k3_impl.rs` 复制主库 `value.rs` 的 K3 实现体，
    由 `scripts/check_k3_impl.py` 逐字比对，再用 Verus 的 `ensures` 验证该实现；
-   `table ≡ spec` 的 bridge 降级为冗余检查。剩余：位平面/批量路径的等价证明。
-4. **M4**：统一入口 `trit-verify`：Verus / Kani / Creusot / 属性测试共用一套
-   报告与门禁。
-5. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
+   `table ≡ spec` 的 bridge 降级为冗余检查。位平面/批量路径与单点操作
+   已完成（188 verified，`python3 scripts/verify.py --only verify` 复算）；
+   剩余：padding 掩码、SIMD 口径（见 §7）。
+4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
+   与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
+   `#print axioms` 公理审计是下一轮。
+5. **M3.6（落地）**：Lean 的 `TritFormal.Ir`：`eval_compile`（`Expr → IR` 保语义）第一刀已
+   落地——`lean/TritFormal/IrSemantics.lean` 把树形 `Expr` 编译成线性节点表（`compileFrom`，
+   根下标取绝对下标），`compileFrom_correct` 证根节点值恒等于 `evalExpr`；结构引理
+   `run_length` / `run_append` / `getD_append_singleton` / `getD_append_of_lt` / `nth?_getD_eq` /
+   `getD_run_mono` / `compileFrom_bounds` 同文件。第二刀 `IrFold.lean` 证常量折叠保语义
+   （`evalExpr_fold`、`compile_fold_correct`）；第三刀 `IrCse.lean` 证 CSE 保语义（`compileCse_correct`，
+   记忆表复用已发射节点）与「表不更长」（`compileCse_length_le`）。反证：`bin` 根下标改成 `ra`、
+   交换 `bin` 孩子、把 `bin` 记忆键写反、一次追加两个节点，各自让对应定理证不出。M3.6 三刀齐。
+6. **M4（进行中）**：统一入口 `trit-verify`。M4.1 已落地 schema v1 报告
+   与 `scripts/verify_report_gate.py`：每项带
+   `required/status/reason/metrics`，`required` 非 `pass` 与任何 `fail` 判红，`skip`
+   必须登记在 `.github/verify-skip-allow.txt`；M4.2 已接 Kani：
+   `crates/trit-core/kani/proofs.rs` 三条 harness（`not_involution` / `and_commutes` /
+   `de_morgan`，三套代数，输入由 `u8 % 3` 覆盖），`--engine kani` 逐条跑并写报告；
+   M4.3 已接 proptest：`crates/trit-core/tests/proptest_algebra.rs` 三个模块各六条定律，
+   `--engine proptest` 按模块写三条记录；Kani required 的登记因 12 个旧 PR 没有
+   `kani.yml` 被 `branch protect --apply` 拒推，待队列清空后再加。M4.4 已完成 Creusot
+   评估，结论是不接必跑（[CREUSOT.md](CREUSOT.md)）。
+7. **M5**（远期）：面向三值/位平面领域更强的验证器（当前不启动）。
+
+## 7. SIMD：口径拆分
+
+“SIMD 路径与标量路径等价”不是一个命题，而是三层，能证的程度不同：
+
+| 层 | 位置 | 可证性 | 手段 |
+|---|---|---|---|
+| 寄存器内位并行（SWAR） | `trit-core/src/bulk.rs`、`bits.rs` 的 `u64` 平面 | **可证**，且已证 | Verus 整向量/逐位等价 + `tests/bridge_bits/bulk.rs` |
+| 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`pack` 路径 | **可证**（整数语义），尚未形式化 | 现为差分覆盖：`mask2_matches_single_bitwise` 等；后续可把 LUT 构造搬进 Verus |
+| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | Kani（位精确浮点）+ 差分测试；`x=1.0` 子集已做掩码空间穷举 `mask_kernel_exhaustive_bytes`（3^8 组互斥字节，位精确） |
+
+结论：能把“SIMD = 标量”证成定理的是第一层；第二层原理上可证但尚未
+形式化；第三层（浮点内核）即使输入取 `±1` 做了全掩码穷举，也只是**差分
+证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
+（AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
+可用 `popcount` 的位级定义 + 后端间差分覆盖。
+
+

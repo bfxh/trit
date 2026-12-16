@@ -1,0 +1,20 @@
+[
+  {
+    "name": "ir-align: 不一致也当通过（比对变空转）",
+    "file": "scripts/ir_align.py",
+    "old": "        if want != got:",
+    "new": "        if want == got:",
+    "pkg": "scripts/ir_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ir-align: 差异条数不再封顶（报告可能刷屏）",
+    "file": "scripts/ir_align.py",
+    "old": "            if len(out) >= 5:",
+    "new": "            if len(out) >= 50:",
+    "pkg": "scripts/ir_align.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

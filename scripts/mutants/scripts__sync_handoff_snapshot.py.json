@@ -1,0 +1,11 @@
+[
+  {
+    "name": "sync-handoff: 绝对路径前缀被抹掉",
+    "file": "scripts/sync_handoff_snapshot.py",
+    "old": "text = ABS_PATH.sub(lambda m: \"<local>/\"",
+    "new": "text = ABS_PATH.sub(lambda m: \"\"",
+    "pkg": "scripts/sync_handoff_snapshot.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

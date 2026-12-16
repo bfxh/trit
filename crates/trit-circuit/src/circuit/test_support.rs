@@ -1,12 +1,16 @@
 //! 测试辅助：按输入组合模拟、单故障注入。
 
+#[cfg(feature = "sat")]
+mod assignment;
+
 use std::collections::BTreeMap;
 
 use trit_core::algebra::Algebra;
 use trit_core::value::Ternary;
 
-use super::graph::topological_order;
 use super::types::{Circuit, GateKind};
+#[cfg(feature = "sat")]
+pub(crate) use assignment::simulate_assignment;
 
 /// 按给定输入组合模拟整个电路，返回所有信号取值。
 pub(crate) fn simulate_combo(
@@ -63,15 +67,4 @@ pub(crate) fn evaluate_with_fault(
         values.insert(gate.output.name().to_string(), v);
     }
     values
-}
-
-/// 测试辅助：用给定赋值求值，可选注入门引脚故障。
-pub(crate) fn simulate_assignment(
-    circuit: &Circuit,
-    inputs: &BTreeMap<String, Ternary>,
-    alg: Algebra,
-    fault: Option<(usize, usize, Ternary)>,
-) -> BTreeMap<String, Ternary> {
-    let order = topological_order(circuit).expect("测试电路应能拓扑排序");
-    evaluate_with_fault(circuit, inputs.clone(), alg, fault, &order)
 }

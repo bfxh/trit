@@ -47,11 +47,11 @@ struct Tex {
     texels: usize,
     unseen: usize,
 }
-
 pub(crate) fn export_asset_cmd(argv: &[String]) {
     let model_path = PathBuf::from(arg(argv, "--model").unwrap_or_else(|| usage()));
     let scene = PathBuf::from(arg(argv, "--scene").unwrap_or_else(|| usage()));
     let out = PathBuf::from(arg(argv, "--out").unwrap_or_else(|| usage()));
+    super::output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
     let frames: Vec<usize> = arg(argv, "--frames")
         .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect())
         .unwrap_or_else(|| vec![0, 1, 2, 3, 4, 5, 6, 7]);
@@ -268,6 +268,6 @@ pub(crate) fn export_asset_cmd(argv: &[String]) {
         textures_json.join(", ")
     );
     let mp = out.join("asset.manifest.json");
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    super::output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("清单 {}", mp.display());
 }

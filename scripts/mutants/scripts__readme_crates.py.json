@@ -1,0 +1,47 @@
+[
+ {
+  "name": "readme_crates: 表头计数不比对",
+  "file": "scripts/readme_crates.py",
+  "old": "    if len(names) != count:",
+  "new": "    if False:",
+  "pkg": "scripts/readme_crates.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "readme_crates: 重复行不判",
+  "file": "scripts/readme_crates.py",
+  "old": "        if name in seen:",
+  "new": "        if False:",
+  "pkg": "scripts/readme_crates.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "readme_crates: 表里的 crate 不存在也不报",
+  "file": "scripts/readme_crates.py",
+  "old": "        if not manifest.is_file():\n            problems.append(f\"`{name}` 不在 crates/ 下（找不到 {name}/Cargo.toml）\")\n            continue",
+  "new": "        if not manifest.is_file():\n            continue",
+  "pkg": "scripts/readme_crates.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "readme_crates: publish 禁用不判",
+  "file": "scripts/readme_crates.py",
+  "old": "        if publish_banned(manifest, workspace_publish):",
+  "new": "        if False:",
+  "pkg": "scripts/readme_crates.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "readme_crates: publish = false 当成可发布",
+  "file": "scripts/readme_crates.py",
+  "old": "    if publish is False:\n        return True",
+  "new": "    if publish is False:\n        return False",
+  "pkg": "scripts/readme_crates.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

@@ -5,6 +5,7 @@ on:
   schedule:
     - cron: "0 4 * * 1"
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   changed:
     name: mutation (changed crates)
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -30,10 +31,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ hashFiles('Cargo.toml') }}
+      - name: Install numpy for script self-tests
+        run: python3 -m pip install --user numpy scikit-learn
       - name: Collect changed crates
         id: crates
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           files=$(git diff --name-only "$BASE_SHA"...HEAD -- 'crates/**')
@@ -62,13 +65,22 @@ jobs:
           # 变异只跑**改动文件**里的条目：大 crate（trit-wspace 328 条）全包跑要 60+ 分钟，
           # 而只有被改过的文件里的变异才可能被这次改动影响；未改文件的变异已由 main 的 CI 验证。
           rust_files=$(git diff --name-only "$BASE_SHA"...HEAD -- 'crates/**' | grep -E '\.rs$' | paste -sd, - || true)
+          # 没有 rust 文件时：crate 的 Cargo.toml/文档改动不跑整包（大 crate 300+ 条要 60+ 分钟），
+          # 但脚本/bash 目标不是 cargo target，仍按 --pkg 跑；纯文档 PR 的 pkgs 为空，job 自然跳过。
           args=""
-          for pkg in $pkgs; do args="$args --pkg $pkg"; done
+          for pkg in $pkgs; do
+            if [ -n "$rust_files" ] || [ "${pkg%.py}" != "$pkg" ] || [ "${pkg%.sh}" != "$pkg" ]; then
+              args="$args --pkg $pkg"
+            fi
+          done
           if [ -n "$rust_files" ]; then
             args="$args --files $rust_files"
-          else
-            # 纯文档改动（README/CHANGELOG）不触发全 crate 变异。
-            args=""
+          fi
+          # 纯脚本/bash 目标不碰 cargo target，条目彼此独立、长度大头是逐条起子进程：
+          # 4 路各开临时检出跑分片，主进程仍按全表逐条对账（缺/重/存活都判红）。
+          # rust 文件改动保持串行，避免临时检出各自重新编译同一份 target。
+          if [ -n "$args" ] && [ -z "$rust_files" ]; then
+            args="$args --parallel 4"
           fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
           echo "changed crates: ${pkgs:-none}"
@@ -80,26 +92,34 @@ jobs:
           ARGS: ${{ steps.crates.outputs.args }}
         run: python3 scripts/mutation_check.py $ARGS
 
-  # full 拆 4 片并行（crc32(file\0name) 稳定分片）：每片一个独立检出（同树有单实例锁与共享文件）。
+  # full 拆 10 片并行（crc32(file\0name) 稳定分片）：每片一个独立检出（同树有单实例锁与共享文件）。
+  # 4 片 × 45 分钟实测在 shard 1/2 跑到 418/423 条就被掐断；8 片时 shard 6（229 条）仍在 30 分钟被掐断；
+  # 10 片把单片压到 ~178 条，回到 30 分钟预算内。
   # 聚合 job 保持原名 "mutation (full)"：它不在 required-checks.txt 里（只有 dispatch/schedule 跑），
   # 但名字不变，历史读数与任何外部引用仍对得上。required 的两个名字（self-test / changed crates）不动。
   full-shard:
-    name: mutation (full shard ${{ matrix.shard }}/4)
-    if: github.event_name != 'pull_request'
+    name: mutation (full shard ${{ matrix.shard }}/10)
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ hashFiles('Cargo.toml') }}
-      - name: mutation gate (shard ${{ matrix.shard }}/4)
-        run: python3 scripts/mutation_check.py --shard ${{ matrix.shard }}/4 2>&1 | tee "shard-${{ matrix.shard }}.log"
+      - name: Install numpy for script self-tests
+        run: python3 -m pip install --user numpy scikit-learn
+      - name: mutation gate (shard ${{ matrix.shard }}/10)
+        run: |
+          set -o pipefail
+          python3 scripts/mutation_check.py --shard ${{ matrix.shard }}/10 2>&1 | tee "shard-${{ matrix.shard }}.log"
       - name: upload shard log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -111,7 +131,7 @@ jobs:
     name: mutation (full)
     # always()：某片红了也要跑聚合——日志里的 SURVIVED/缺条目会被逐条点名，
     # 而不是让聚合 job 静默 skipped（"没跑"不等于"过了"）。
-    if: always() && github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request' && github.event_name != 'merge_group'
     needs: full-shard
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -123,4 +143,4 @@ jobs:
           path: shard-logs
           merge-multiple: true
       - name: aggregate (partition + per-mutant coverage)
-        run: python3 scripts/mutation_check.py --partition 4 --logs shard-logs
+        run: python3 scripts/mutation_check.py --partition 10 --logs shard-logs

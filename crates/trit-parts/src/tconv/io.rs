@@ -8,13 +8,13 @@ mod sections;
 /// （`Vec::with_capacity(n)`、`Conv::new(cin, cout, 1)`）能把进程直接打爆，
 /// 所以每个尺寸都是先查再分，不在分配之后才校验。
 const MAX_LAYERS: usize = 1024;
-const MAX_CH: usize = 2048;
+pub(crate) const MAX_CH: usize = 2048;
 /// 条件通道数上限（`cond = 0` 表示无条件）。`Net::input` 会为每个 `cond` 追加一张 `w×h` 常数图。
 const MAX_COND: usize = 64;
 /// FiLM 类别数上限（`nk = 0` 表示无 FiLM）。`Film` 的 g/b 各是 `(nk + 1) × cout`。
 const MAX_CLASSES: usize = 1024;
 /// 膨胀率上限。`Conv` 里 `dil` 要 `as i32` 再参与索引，2^31 之上会直接变负。
-const MAX_DIL: usize = 64;
+pub(crate) const MAX_DIL: usize = 64;
 
 impl Net {
     pub fn load(path: &std::path::Path) -> Result<Self, String> {

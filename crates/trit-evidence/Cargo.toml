@@ -1,0 +1,12 @@
+[package]
+name = "trit-evidence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "搜索证据聚合底座（M0）：四值立场、独立组去重、来路权重、PIC 裁决与覆盖账本"
+publish = false
+
+[dependencies]
+trit-belnap.workspace = true

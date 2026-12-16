@@ -68,7 +68,7 @@ pub(crate) fn objects_export_cmd(argv: &[String]) {
     if frames.is_empty() {
         fail("--frames 不能为空");
     }
-    std::fs::create_dir_all(&out).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    super::output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
     let out = out
         .canonicalize()
         .unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
@@ -202,7 +202,7 @@ pub(crate) fn objects_export_cmd(argv: &[String]) {
         skipped_json.join(", ")
     );
     let mp = out.join("objects.manifest.json");
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    super::output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!(
         "对象资产 {} 个（跳过 {} 个空对象）→ {}",
         entries.len(),

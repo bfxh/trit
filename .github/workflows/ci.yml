@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -73,6 +74,14 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # 发布/构建日志必须能回答“这次用的是哪版编译器”；Rust 更新策略见
+      # docs/engineering/RUST-UPDATES.md。
+      - name: Toolchain versions
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          rustc --version
+          cargo --version
+
       # 编译缓存：GHA 后端，跨 run 复用编译产物（与 rust-cache 互补：
       # 后者恢复 target 目录，前者在 target 缓存被淘汰/换 feature 组合时仍能命中）。
       # CARGO_INCREMENTAL=0 已在 job env，sccache 需要它才能缓存。
@@ -81,6 +90,16 @@ jobs:
         uses: mozilla-actions/sccache-action@d651010b8da762cde178750d8eda7b5febfe147a # v0.0.9
         with:
           version: "v0.19.0"
+
+      # sccache-action 只装二进制、导出 SCCACHE_PATH，不接管 cargo 调用：必须自己把 rustc 包装上，
+      # 否则它一次都不会生效（此前 CI 日志一直是 `Compile requests 0`，见 docs/engineering/BUILD-PERF.md §8）。
+      # 用 $GITHUB_ENV 而不是改每个编译步骤的 env：作用域 = 本 job 后续所有步骤，且只在 sccache 真装上时生效。
+      # CARGO_INCREMENTAL=0 已在 workflow env，sccache 需要它才能缓存（否则全是 `incremental` 不可缓存请求）。
+      - name: 接入 sccache（rustc 包装器）
+        if: steps.scope.outputs.only_docs != 'true'
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
 
       # 测试执行并行：cargo test 是一个测试二进制一个二进制串行跑，nextest 跨二进制调度。
       # 版本钉死，避免 CI 随上游漂移。
@@ -103,6 +122,13 @@ jobs:
       - name: Scope self-test (ci_scope)
         if: steps.scope.outputs.only_docs != 'true'
         run: python3 scripts/ci_scope.py --self-test
+
+      # 缓存巡检/prune 的参数拼装、缺二进制分支由 wt_target 自测覆盖。
+      # scripts/ 改动会被归到 only_docs=true，所以这步不挂条件，保证脚本单独改也进 CI 门。
+      # 公共 runner 不持久化 out/，这里不跑真实 prune，只跑自测；持久化产物的流水线
+      # 可在构建后加 `--cache-prune-after` 或单独跑 `wt_target --prune-caches`。
+      - name: Cache hygiene self-test (wt_target)
+        run: python3 scripts/wt_target.py --self-test
 
       # 编译/测试面按「直改 crate + 反向依赖闭包」收窄（scripts/ci_scope.py）。
       # 拿不到依赖图就退回全量：full 永远是安全方向。
@@ -174,9 +200,40 @@ jobs:
           echo "::error::iverilog 安装失败：Linux 的 HDL 仿真测试会静默跳过，按测试面缩水处理（不降级）"
           exit 1
 
+      # `--all` 把所有包攒进一次 cargo-fmt 调用，Windows 上会撞 CreateProcess 的命令行上限，
+      # 报 os error 206（文件名或扩展名太长）。同一棵树逐包跑就是绿的，且覆盖面对等：
+      # scripts/self_update.py 的 fmt 门早就这么改了（changelog.d/1107），ci 这里跟上。
       - name: Check formatting
         if: steps.scope.outputs.only_docs != 'true'
-        run: cargo fmt --all -- --check
+        shell: bash
+        run: |
+          set -uo pipefail
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
+          meta="$RUNNER_TEMP/fmt-meta.json"
+          if ! cargo metadata --no-deps --format-version 1 >"$meta" 2>"$RUNNER_TEMP/fmt-meta.err"; then
+            echo "fmt: cargo metadata 失败"
+            cat "$RUNNER_TEMP/fmt-meta.err"
+            exit 1
+          fi
+          pkgs=$("$PY" -c 'import json,sys;print("\n".join(p["name"] for p in json.load(open(sys.argv[1],encoding="utf-8"))["packages"]))' "$meta" | tr -d '\r')
+          # 包列表拿不到就等于这道门空跑了 —— 宁可红，也不能静默变绿。
+          if [ -z "$pkgs" ]; then
+            echo "fmt: 拿不到包列表，门不能空跑"
+            exit 1
+          fi
+          fail=0
+          n=0
+          for p in $pkgs; do
+            n=$((n + 1))
+            cargo fmt -p "$p" -- --check || { echo "fmt 红：$p"; fail=1; }
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "fmt: $n 个包里有个红的"
+          else
+            echo "fmt: $n 个包全绿"
+          fi
+          exit $fail
 
       # args 为空 = 全量：非 PR、改到 workspace 级文件、闭包吃掉大半仓，都走这条路。
       - name: Clippy
@@ -253,6 +310,17 @@ jobs:
           echo "::warning::scope 内 doctest 不可用或失败，退化为全量 doctest 复核"
           cargo test --workspace --locked --doc
 
+      # 证书流水线的端到端门：生成 IR/prove 证书 → 写清单（注释 + 相对路径）→ 按清单复核，
+      # 再篡改一份确认整批退出 1。单份/批量/清单的判定在 tests/cert_*_cmd.rs；这步盯的是
+      # 「换目录、真二进制、真文件」这一层，三平台都跑（python 脚本自己找二进制）。
+      - name: Certificates round-trip through a manifest
+        if: steps.scope.outputs.only_docs != 'true'
+        shell: bash
+        env:
+          # Windows runner 的 Python 默认 cp1252，脚本里的中文会直接炸；统一按 UTF-8 输出。
+          PYTHONIOENCODING: utf-8
+        run: python3 scripts/cert_manifest_gate.py
+
       # 三进制专项复核：codec_verify（58,945 例，含量化误差界与黄金语料回灌）
       # + gguf_verify（237 例），两个确定性复核器本机实测合计 <0.5s（不含编译）；
       # 这里把它变成每次 PR 的硬门，让「全绿」不再是一次性读数。失败退出码 2，step 直接红。
@@ -285,6 +353,12 @@ jobs:
         if: steps.scope.outputs.only_docs != 'true'
         run: cargo check -p trit-parts --bin parts-3d --features gpu --locked
 
+      # look/style 的 CSV 编码在 bin 内，--workspace --all-targets 跑不到；单独把
+      # 公式注入/RFC 4180 回归挂在 gpu 检查旁边，避免只有编译、没有行为验证。
+      - name: Test (trit-parts gpu feature, look/style CSV)
+        if: steps.scope.outputs.only_docs != 'true'
+        run: "cargo test -p trit-parts --features gpu --bin parts-3d look_csv:: --locked"
+
       # trit-build 的 gpu feature 同样默认关：至少让 WGSL 过 naga 解析/校验；
       # 有 adapter 时 gpu::tests 会再跑真机对拍，没有就跳过（naga 那条仍必跑）。
       - name: Test (trit-build gpu feature, naga shader smoke)
@@ -315,12 +389,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0  # ratchet guard 要拿 base 提交里的台账原文做差
       # 文档门原先只活在本机命令行里：漏一个索引、断一条链接、行号漂一格，都要等人去跑。
       # 这些门早已全绿（2026-11-15 实测），接进 CI 只是把「知道自己跑了」变成「不跑就红」。
       - name: Docs hygiene self-test (shape + drive-path counterexamples)
         run: python3 scripts/docs_hygiene.py --self-test
       - name: Docs hygiene (CHANGELOG shape, no new machine paths)
         run: python3 scripts/docs_hygiene.py
+      - name: Doc rules self-test (rule-in-prose counterexamples)
+        run: python3 scripts/doc_gate.py --self-test
+      - name: Doc rules (每条规矩都得指到门禁上，台账只许收紧)
+        run: python3 scripts/doc_gate.py
       - name: Doc pointers self-test (dead links / unindexed docs counterexamples)
         run: python3 scripts/doc_pointers.py --self-test
       - name: Doc pointers (line refs + link targets + index coverage)
@@ -337,6 +417,10 @@ jobs:
         run: python3 scripts/layers.py --self-test
       - name: Layers (every crate placed, dependencies point down)
         run: python3 scripts/layers.py
+      - name: Readme crates self-test (count / missing / publish=false / duplicate counterexamples)
+        run: python3 scripts/readme_crates.py --self-test
+      - name: Readme crates (stable-API table matches crates/ and publishable)
+        run: python3 scripts/readme_crates.py
       - name: Handoff snapshot self-test (sanitizer + missing-file counterexamples)
         run: python3 scripts/sync_handoff_snapshot.py --self-test
       - name: Tech collide self-test (positive + counterexamples)
@@ -351,6 +435,20 @@ jobs:
         run: python3 scripts/ai_vendor_scan.py --self-test
       - name: AI vendor scan (no vendor URLs / trailers / identities)
         run: python3 scripts/ai_vendor_scan.py
+      # 用户口径（2026-12-14）：库里有密码，经典非对称原语不许回流；TLS 只走
+      # X25519MLKEM768 混合组，归档签名只走 ML-DSA-65。
+      - name: Crypto primitives self-test (banned dep / use counterexamples)
+        run: python3 scripts/crypto_scan.py --self-test
+      - name: Crypto scan (PQC only, no classical asymmetric primitives)
+        run: python3 scripts/crypto_scan.py
+      # 各门禁的台账只拿「实测 vs 台账数字」自律：台账被改大一行，门禁自己看不出来。
+      # 这里和 base 提交的台账做差：计数只许 ≤、集合只许删；拿不到 base 直接红（fail-closed）。
+      - name: Ratchet guard self-test (ledger monotonicity counterexamples)
+        run: python3 scripts/ratchet_guard.py --self-test
+      - name: Ratchet guard (ledgers only tighten vs base)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: python3 scripts/ratchet_guard.py --base "$BASE_SHA"
 
   module-budget:
     name: module budget (god objects)
@@ -362,6 +460,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Output write gate self-test (red on new bare writes)
+        run: python3 scripts/output_write_gate.py --self-test
+      - name: No new bare fs::write / File::create (ratchet)
+        run: python3 scripts/output_write_gate.py
       - name: Disk guard self-test (signal merge + size classes)
         run: python3 scripts/disk_guard.py --self-test
       # 观测轮：虚拟化层会把固态报成机械盘（WSL2 的 /dev/sdd 实测 rotational=1），
@@ -369,6 +471,37 @@ jobs:
       - name: Disk guard (build/test scratch off spinning disks)
         run: python3 scripts/disk_guard.py --json
         continue-on-error: true
+
+  frontier:
+    name: frontier design (default tools / S-level gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@stable
+      # 判的是"默认件清单完整 + S 级任务包四门槛"，判不了设计是否真的更前沿（宪章 §3）。
+      - name: Default tools manifest + S-level task gates
+        run: cargo test -p trit-policy --test frontier_design
+      - name: God-object surface ratchet (pub fields / pub fns per type)
+        run: cargo test -p trit-policy --test god_object_surface
+      # 真实调用点：仓库里手写的 JSON 必须已经符合 trit-fmt 的输出（= prettier 风格）。
+      # 回退开关：设 TRIT_FMT=0 跳过本步（格式化器出问题时不必回滚整条 CI）。
+      - name: JSON formatting (trit-fmt; set TRIT_FMT=0 to skip)
+        if: ${{ env.TRIT_FMT != '0' }}
+        run: |
+          set -euo pipefail
+          cargo run -q -p trit-fmt --bin trit-fmt -- --check \
+            crates/trit-wspace/mcp.example.json \
+            examples/policy.json \
+            jobs/example.json \
+            .github/data-pipeline.json \
+            scripts/ai_vendor_baseline.json \
+            scripts/layers.json \
+            scripts/module_budget_baseline.json \
+            scripts/claims_evidence_baseline.json \
+            scripts/docs_hygiene_baseline.json \
+            scripts/test_surface_baseline.json \
+            scripts/alloc_guard_allow.json
 
   agent-checks:
     name: agent checks (registry)
@@ -417,6 +550,10 @@ jobs:
       # 门的判定链自身也要有人盯：编译红当抓住、崩溃当断言、脚本落 cargo、空集放行
       - name: Gate self-test (verdicts / runner inference / empty selection)
         run: python3 scripts/mutation_check.py --self-test
+      # 门禁自己也要有人证：被 workflow / AGENTS.md 点名的每道 scripts/*.py 都得有变异条目，
+      # 欠的账冻结在 scripts/mutant_scope_baseline.txt 里，只许减少。
+      - name: Gate scope (every gate has mutants, baseline only shrinks)
+        run: python3 scripts/mutation_check.py --gate-scope
 
   snapshot:
     name: snapshot (self-test)
@@ -514,6 +651,19 @@ jobs:
       # 拼错的必需检查 = 永久卡死；只在 push 触发的 job 设成必需 = PR 永远等不到
       - name: Required checks match workflow jobs
         run: python3 scripts/ci_integrity.py
+      # 真对账 GitHub 上实际的分支保护：默认 GITHUB_TOKEN 没有读保护规则的权限，
+      # 用仓 secret 里的细粒度 PAT；读不到就判红（fail-closed，不静默跳过）。
+      # fork PR 继承不到仓 secret（GitHub Actions 对 pull_request 的安全限制），
+      # 远端对账由 push main 与同仓 PR 承担；fork PR 仍跑上一步的 workflow 清单对账。
+      - name: Required checks match GitHub protection (fail-closed)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.PROTECTION_READ_TOKEN }}
+        run: python3 scripts/ci_integrity.py --remote
+      # 语法坏掉的 workflow 在 GitHub 上是 0 秒红，本地却看不见（#1339：未加引号的
+      # `server::` 让 tsan 每次 0 秒失败）。这里用 runner 自带的 ruby/Psych 解析一遍。
+      - name: Workflows parse (YAML syntax)
+        run: ruby -ryaml -e 'Dir[".github/workflows/*.{yml,yaml}"].each { |f| YAML.load_file(f) }'
 
   surface:
     name: test surface (ratchet)
@@ -743,3 +893,20 @@ jobs:
         with:
           key: ${{ hashFiles('Cargo.toml') }}
       - run: cargo build -p trit-wasm --target wasm32-unknown-unknown --locked
+
+  mcp-smoke:
+    name: mcp smoke (stdio client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
+      # 真起一个 `mcp` 子进程说话：合同测试调的是 Mcp::dispatch，测不到
+      # 「stdout 混进一行日志」「并发响应 id 配错」这类只在进程边界上出现的问题。
+      - name: Build trit-wspace
+        run: cargo build -p trit-wspace --locked
+      - name: Stdio smoke (real subprocess)
+        run: python3 scripts/mcp_smoke.py

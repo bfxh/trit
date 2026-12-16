@@ -1,7 +1,6 @@
 //! `trit-net calibrate` 子命令：CSV 数据集 → 分档校准 → 三值训练 → 计分与攻击面读数。
 //!
-//! 从 `main.rs` 拆出来：它是这个 CLI 里唯一要跑完整训练回路的一条命令，
-//! 参数面（rows/epochs/hidden/bands/train-fraction）和读数打印都自成一件事。
+//! 从 `main.rs` 拆出来：它是这个 CLI 里唯一要跑完整训练回路的一条命令，参数面（rows/epochs/hidden/bands/train-fraction）和读数打印都自成一件事。
 //! 子命令仍由 `main.rs` 的分派表调用，行为与公开面不变。
 
 use trit_net::netsec;
@@ -159,6 +158,7 @@ pub(crate) fn calibrate_cmd(args: &[String]) -> Result<(), String> {
                     "fn": report.fn_,
                     "attack_abstain": report.attack_abstain,
                     "benign_abstain": report.benign_abstain,
+                    "feature_hist": report.feature_hist,
                 })
             })
             .collect();
@@ -236,7 +236,6 @@ pub(crate) fn calibrate_cmd(args: &[String]) -> Result<(), String> {
     emit_rules(&band_rules, emit_rules_path.as_deref())?;
     Ok(())
 }
-
 /// 校准规则落盘：`{"bands": [{"band": b, "rules": [...]}]}`——`flow --rules`
 /// 的消费格式。只落盘不改账本（校准是检测面的前置，不是裁决）。
 fn emit_rules(
@@ -248,6 +247,7 @@ fn emit_rules(
     };
     let text = serde_json::to_string_pretty(band_rules)
         .map_err(|error| format!("规则序列化失败：{error}"))?;
+    trit_fsguard::reject_output(std::path::Path::new(path), "输出")?;
     std::fs::write(path, text).map_err(|error| format!("写 {path} 失败：{error}"))?;
     println!("校准规则已写 {path}");
     Ok(())

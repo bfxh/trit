@@ -49,7 +49,7 @@ pub(crate) fn preview_scene_cmd(argv: &[String]) {
     let fov_rad = f64::from(fov).to_radians();
     let radius = (f64::from(half) / (fov_rad / 2.0).tan() * 1.25) as f32;
 
-    std::fs::create_dir_all(&out).unwrap_or_else(|e| fail(&format!("{}: {e}", out.display())));
+    super::output_guard::ensure_dir(&out).unwrap_or_else(|e| fail(&e));
     let mut frames = Vec::with_capacity(views);
     let mut entries = Vec::with_capacity(views);
     for i in 0..views {
@@ -99,6 +99,6 @@ pub(crate) fn preview_scene_cmd(argv: &[String]) {
         entries.join(", ")
     );
     let mp = out.join("preview.manifest.json");
-    std::fs::write(&mp, body).unwrap_or_else(|e| fail(&format!("{}: {e}", mp.display())));
+    super::output_guard::write_bytes(&mp, body).unwrap_or_else(|e| fail(&e));
     println!("拼图 {sw}×{sh} → {}；清单 {}", sp.display(), mp.display());
 }

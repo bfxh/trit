@@ -16,7 +16,7 @@ trit-core.workspace = true
 trit-eval.workspace = true
 trit-sat.workspace = true
 trit-bdd.workspace = true
-trit-circuit.workspace = true
+trit-circuit = { workspace = true, features = ["sat"] }
 trit-policy.workspace = true
 trit-belnap.workspace = true
 trit-schedule.workspace = true

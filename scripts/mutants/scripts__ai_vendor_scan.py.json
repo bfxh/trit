@@ -1,0 +1,47 @@
+[
+ {
+  "name": "ai_vendor_scan: URL 命中不判",
+  "file": "scripts/ai_vendor_scan.py",
+  "old": "    if URL_RE.search(text):",
+  "new": "    if False:",
+  "pkg": "scripts/ai_vendor_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ai_vendor_scan: 邮箱命中不判",
+  "file": "scripts/ai_vendor_scan.py",
+  "old": "    if EMAIL_RE.search(text):",
+  "new": "    if False:",
+  "pkg": "scripts/ai_vendor_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ai_vendor_scan: trailer 命中不判",
+  "file": "scripts/ai_vendor_scan.py",
+  "old": "    if TRAILER_RE.search(text):",
+  "new": "    if False:",
+  "pkg": "scripts/ai_vendor_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ai_vendor_scan: 厂商表里 anthropic 拼错",
+  "file": "scripts/ai_vendor_scan.py",
+  "old": "    \"anthropic\",",
+  "new": "    \"anthropicx\",",
+  "pkg": "scripts/ai_vendor_scan.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ai_vendor_scan: 扫到命中也不报",
+  "file": "scripts/ai_vendor_scan.py",
+  "old": "        if hits:\n            problems.append({\"where\": str(path.relative_to(root)), \"kinds\": hits})",
+  "new": "        if False:\n            problems.append({\"where\": str(path.relative_to(root)), \"kinds\": hits})",
+  "pkg": "scripts/ai_vendor_scan.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

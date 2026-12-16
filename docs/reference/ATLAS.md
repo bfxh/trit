@@ -45,6 +45,7 @@
 ### 语义层（前后端共用的真值语义）
 
 `trit-eval`（求值/真值表/等价）、`trit-sat`（SAT 判定）、`trit-bdd`（规范形）、
+`trit-mdd`（多进制决策图 + GF(3)/GF(2^k) 多模数残数 + 证书）、
 `trit-policy`（决策表）、`trit-schedule`（三态调度）、`trit-belnap`（四值 opt-in）。
 
 ### 实验层（训练与模型，产出三值权重）

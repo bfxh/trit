@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "interop/**"
+      - "crates/trit-core/src/bulk.rs"
       - "other-languages/c/**"
       - "other-languages/go/**"
       - "other-languages/asm/**"
@@ -20,14 +21,14 @@ concurrency:
 
 jobs:
   runner:
-    name: interop runner (738 vectors)
+    name: interop runner (stable + bulk)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - name: Run conformance runner
-        run: cd interop/runner && cargo run --release
+        run: cd interop/runner && cargo test --locked && cargo run --release --locked
 
   go:
     name: go conformance
@@ -107,4 +108,7 @@ jobs:
       - name: Generate Lean conformance output
         run: cd interop/lean && lake exe tritLean > /tmp/lean-vectors.jsonl
       - name: Compare Lean output with golden vectors
-        run: cd interop/runner && cargo run --release -- --bridge /tmp/lean-vectors.jsonl
+        run: cd interop/runner && cargo run --release --locked -- --bridge /tmp/lean-vectors.jsonl
+      - name: Pair 10,000 random inputs against the Lean bulk reader
+        working-directory: interop/runner
+        run: cargo run --release --locked -- --bulk-random ../lean/.lake/build/bin/tritLean

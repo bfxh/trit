@@ -7,16 +7,26 @@
 //!
 //! Counts are `u128`; a subproblem with 128 or more free Boolean variables
 //! panics instead of wrapping.
+//!
+//! With the optional `gpu` feature, pure ternary exhaustive checks at 10–12
+//! variables are evaluated by the `gpu` backend and fall back to the CPU oracle
+//! when no GPU adapter is available, binary variables are present, or
+//! constraints are non-empty.
 
 #![forbid(unsafe_code)]
 
 pub mod cnf;
+mod crosscheck;
 pub mod dpll;
+#[cfg(feature = "gpu")]
+pub mod gpu;
 pub mod oracle;
 pub mod policy;
 
+pub use crosscheck::crosscheck_under_with_limits;
+
 use std::collections::HashSet;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use trit_bdd::BddRequest;
 
@@ -135,52 +145,4 @@ pub fn crosscheck_under(
         target,
         CROSSCHECK_BDD_LIMITS,
     )
-}
-
-/// 同 [`crosscheck_under`]，但 BDD 侧的节点预算由调用方给。
-///
-/// 预算拦下时只有两路出数：`matches` 仍可成立，`three_way` 必须为假。
-#[must_use]
-pub fn crosscheck_under_with_limits(
-    expr: &Expr,
-    constraints: &[Expr],
-    vars: &[String],
-    binary: &HashSet<String>,
-    alg: Algebra,
-    target: Ternary,
-    bdd_limits: BddLimits,
-) -> CrosscheckReport {
-    let start = Instant::now();
-    let result = count_models_under(expr, constraints, vars, binary, alg, target);
-    let dpll_time = start.elapsed();
-
-    let start = Instant::now();
-    let exhaustive_count =
-        oracle::count_exhaustive_under(expr, constraints, vars, binary, alg, target);
-    let exhaustive_time = start.elapsed();
-
-    let start = Instant::now();
-    let bdd = count_models_bdd(expr, constraints, vars, binary, alg, target, bdd_limits);
-    let bdd_time = start.elapsed();
-    let (bdd_count, bdd_error) = match bdd {
-        Ok(count) => (Some(count), None),
-        Err(error) => (None, Some(error.to_string())),
-    };
-
-    let dpll_exact = result.stats.overflows == 0;
-    let agrees = |count: u128| count == result.count;
-    let matches = dpll_exact && agrees(exhaustive_count) && bdd_count.is_none_or(agrees);
-    let three_way = dpll_exact && bdd_count.is_some_and(agrees);
-    CrosscheckReport {
-        dpll_count: result.count,
-        exhaustive_count,
-        bdd_count,
-        bdd_error,
-        matches,
-        three_way,
-        stats: result.stats,
-        dpll_time,
-        exhaustive_time,
-        bdd_time,
-    }
 }

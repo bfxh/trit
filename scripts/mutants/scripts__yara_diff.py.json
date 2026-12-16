@@ -1,0 +1,47 @@
+[
+ {
+  "name": "yara_diff: HIT 把类型名当规则名",
+  "file": "scripts/yara_diff.py",
+  "old": "            hits.add(parts[1])",
+  "new": "            hits.add(parts[0])",
+  "pkg": "scripts/yara_diff.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_diff: UNKNOWN/UNSUPPORTED 不从官方集合摘掉",
+  "file": "scripts/yara_diff.py",
+  "old": "    official_cmp = official - uns - unk",
+  "new": "    official_cmp = official",
+  "pkg": "scripts/yara_diff.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_diff: MATCH/DIFF 判反",
+  "file": "scripts/yara_diff.py",
+  "old": "    if official_cmp == set(trit):",
+  "new": "    if official_cmp != set(trit):",
+  "pkg": "scripts/yara_diff.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_diff: gap 漏计 UNSUPPORTED",
+  "file": "scripts/yara_diff.py",
+  "old": "    gap = {r for r in (official | unk) if r in unk or r in uns}",
+  "new": "    gap = {r for r in (official | unk) if r in unk}",
+  "pkg": "scripts/yara_diff.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "yara_diff: 无后缀样本被过滤掉",
+  "file": "scripts/yara_diff.py",
+  "old": "            path.suffix.lower() in SAMPLE_EXTS or path.suffix == \"\"",
+  "new": "            path.suffix.lower() in SAMPLE_EXTS",
+  "pkg": "scripts/yara_diff.py",
+  "filter": "",
+  "runner": "python"
+ }
+]

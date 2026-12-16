@@ -1,0 +1,11 @@
+[package]
+name = "trit-fsguard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "输出路径闸门：拒绝符号链接、非普通文件与硬链接（共享 inode 覆盖）"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }

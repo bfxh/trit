@@ -24,7 +24,7 @@ impl Tensors {
             let name = field_str(blk, "name").ok_or("weights.json 缺 name")?;
             let off: usize = field_num(blk, "off").ok_or("weights.json 缺 off")?;
             let n: usize = field_num(blk, "n").ok_or("weights.json 缺 n")?;
-            let shape = field_shape(blk).ok_or("weights.json 缺 shape")?;
+            let shape = field_shape(blk)?;
             let start = off
                 .checked_mul(4)
                 .ok_or_else(|| format!("{name}: off 偏移 {off} 溢出"))?;
@@ -80,18 +80,17 @@ fn field_num(blk: &str, key: &str) -> Option<usize> {
     rest[..end].parse().ok()
 }
 
-fn field_shape(blk: &str) -> Option<Vec<usize>> {
+fn field_shape(blk: &str) -> Result<Vec<usize>, String> {
     let k = "\"shape\":";
-    let i = blk.find(k)? + k.len();
+    let i = blk.find(k).ok_or("weights.json 缺 shape")? + k.len();
     let rest = &blk[i..];
-    let a = rest.find('[')? + 1;
-    let b = rest.find(']')?;
-    Some(
-        rest[a..b]
-            .split(',')
-            .filter_map(|s| s.trim().parse().ok())
-            .collect(),
-    )
+    let a = rest.find('[').ok_or("weights.json 的 shape 缺 [")? + 1;
+    let b = rest.find(']').ok_or("weights.json 的 shape 缺 ]")?;
+    let body = rest.get(a..b).ok_or("weights.json 的 shape ] 在 [ 之前")?;
+    Ok(body
+        .split(',')
+        .filter_map(|s| s.trim().parse().ok())
+        .collect())
 }
 
 /// 一层卷积的两种权重形态 + 折叠后的偏移。

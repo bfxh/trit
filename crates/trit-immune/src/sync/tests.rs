@@ -3,6 +3,8 @@
 use super::*;
 use crate::trit::Trit;
 
+mod frames;
+mod rotation;
 fn sd(writer: u32, phys: u64, counter: u32, delta: Delta) -> Stamped {
     Stamped {
         ts: Hlc::new(phys, counter, writer),
@@ -158,34 +160,6 @@ fn frame_roundtrip() {
     assert!(parse_frame("nope").is_err());
     assert!(parse_frame("trit-immune-log v1\n").is_err());
 }
-
-#[test]
-fn frame_sign_verify_and_tamper() {
-    let stamps = vec![sd(
-        0,
-        100,
-        0,
-        Delta::Root {
-            title: "main".into(),
-        },
-    )];
-    let unsigned = encode_frame(3, &stamps);
-    let signed = sign_frame(&unsigned, b"k1").expect("sign");
-    let f = verify_frame(&signed, b"k1").expect("verify");
-    assert_eq!(f.writer, 3);
-    assert_eq!(f.stamped, stamps);
-
-    // 篡改帧体任意一行 → HMAC 拒绝
-    let tampered = signed.replace("main", "mane");
-    assert!(verify_frame(&tampered, b"k1").is_err(), "篡改必须被拒绝");
-    // 错误密钥 → 拒绝
-    assert!(verify_frame(&signed, b"k2").is_err());
-    // 提供密钥即强制认证：缺 AUTH 行的无签帧直接拒绝
-    assert!(verify_frame(&unsigned, b"k1").is_err());
-    // 已签名的帧不能再签一次
-    assert!(sign_frame(&signed, b"k1").is_err());
-}
-
 #[test]
 fn record_referencing_a_not_yet_replayed_node_is_deferred_not_panicking() {
     // H2：伪造「引用先于 spawn」的乱序戳。RECORD@phys=1 引用本地 #1，但其 SPAWN@phys=5

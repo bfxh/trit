@@ -1,0 +1,98 @@
+name: miri
+
+# Miri 是唯一能"在机器上把 UB 跑出来"的检查：越界、悬垂引用、未定义数据竞争、
+# 生命周期错配都只有它抓得住。这里只钉住自旋池——它的 unsafe 密度最高。
+# 不在必需检查里：nightly 工具链本身会漂移。
+on:
+  pull_request:
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
+      - 'crates/trit-ops/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/miri.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
+
+concurrency:
+  group: miri-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pool:
+    name: miri (pool)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: crates/trit-ops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src, miri
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      # 分三段跑是因为 Miri 的线程泄漏检查：池测试全程用局部池，应当一个线程都不剩
+      # （这一步就是在断言 Drop 真的 join 干净）；rows 走的是进程级 GLOBAL 池，
+      # 它按设计活到进程退出，所以这一段只查内存不查泄漏。
+      - name: pool::tests（局部池，线程泄漏检查开启）
+        run: cargo miri test --lib --locked pool::tests
+
+      - name: pool::lifecycle_tests（建/跑/丢循环）
+        run: cargo miri test --lib --locked pool::lifecycle_tests
+
+      # worker 起停：半途 spawn 失败时要把已起的收走，Miri 盯着 join 与 AliveGuard 的
+      # 生命周期——漏 join 就是线程 + 8 MiB 栈永久泄漏，这里会直接报泄漏。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo miri test --lib --locked pool::workers
+
+      # 毒化路径要真跑一遍 catch_unwind + 恢复：Miri 会盯着 guard 的生命周期，
+      # 顺手证明“panic 展开后锁与作业槽没有被悬垂引用”。
+      - name: pool::poison_tests（锁中毒恢复）
+        run: cargo miri test --lib --locked pool::poison_tests
+
+      # 残留作业的收尾顺序：先丢旧作业、再断言。Miri 盯着 Drop 与 panic 时序，
+      # 顺手证明「拒绝复用」那一刻没有值还挂在展开栈上（那正是 double panic 的来源）。
+      - name: pool::residue_tests（残留作业的 Drop 时机）
+        run: cargo miri test --lib --locked pool::residue_tests
+
+      # 同池自锁的反证：作业线程里写标记、`run` 入口读标记，Miri 盯着 thread_local 的
+      # 生命周期；单线程成环则是纯内联递归，不该被等待图误杀。
+      - name: pool::nested::tests（同池自锁 / 跨池放行）
+        run: cargo miri test --lib --locked pool::nested::tests
+
+      # 集成用例：单线程池没有 run_lock，但跨池成环仍可能经由它绕回有锁的池。
+      - name: pool_single_cycle（单线程池进等待图）
+        run: cargo miri test --locked --test pool_single_cycle
+
+      # 安全网自己触发之后：自锁/成环 panic 的展开必须把 run_lock 与作业槽一起放干净，
+      # 否则「拦住挂死」换来的只是永久不可用。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo miri test --locked --test pool_reuse_after_detection
+
+      # 并发内联：两个线程同时把同一个 n=1 池内联，节点带线程 key 才不会混成一个。
+      - name: pool_inline_alias（并发内联同一池）
+        run: cargo miri test --locked --test pool_inline_alias
+
+      # 跨池链：A→B 两层嵌套但不成环，必须放行；边登记/撤销的生命周期由 Miri 盯住。
+      - name: pool_deadlock_chain（跨池链无环放行）
+        run: cargo miri test --locked --test pool_deadlock_chain
+
+      # 跨池成环：两个池互相等对方的 `run_lock`，判环必须在真阻塞前 panic；Miri 盯着
+      # 边表在 panic 展开下也不留悬垂引用（这几条此前只跑真机，没有 UB 语义检查）。
+      - name: pool::deadlock::tests（跨池成环判死）
+        run: cargo miri test --lib --locked pool::deadlock::tests
+
+      - name: pool::rows（GLOBAL 池，不查线程泄漏）
+        env:
+          MIRIFLAGS: -Zmiri-ignore-leaks
+        run: cargo miri test --lib --locked pool::rows

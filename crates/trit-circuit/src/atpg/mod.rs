@@ -7,7 +7,7 @@ use trit_core::value::Ternary;
 
 use crate::circuit::{Circuit, CircuitError, Fault, analyze_faults};
 
-pub use crate::pattern::TestPattern;
+pub use crate::sat::pattern::TestPattern;
 
 mod compact;
 mod sat;
@@ -237,14 +237,14 @@ pub fn generate_tests(circuit: &Circuit, alg: Algebra) -> Result<AtpgReport, Cir
     if exhaustive
         && !by_mask.is_empty()
         && let Some((exact, proven)) =
-            crate::coverage::exact_cover(circuit, &by_mask, faults.len(), 100_000)?
+            crate::sat::coverage::exact_cover(circuit, &by_mask, faults.len(), 100_000)?
     {
         optimal = proven;
         patterns = exact;
     }
     if !optimal {
         let covered: Vec<bool> = faults.iter().map(|fault| fault.observable).collect();
-        patterns = crate::coverage::greedy_cover(circuit, &by_mask, &covered)?;
+        patterns = crate::sat::coverage::greedy_cover(circuit, &by_mask, &covered)?;
     }
     annotate_dont_care(circuit, alg, &faults, &mut patterns);
     let merged = compact_patterns(circuit, alg, &faults, &mut patterns);

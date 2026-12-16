@@ -43,6 +43,34 @@ def official_hits(rules_path: Path, sample: Path):
     return {m.rule for m in matches}
 
 
+def parse_trit_output(text: str):
+    """把 trit-re sigscan 的 stdout 解析成 `(hits, unknown, unsupported)`。"""
+    hits, unknown, unsupported = set(), [], []
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if parts[0] == "HIT" and len(parts) > 1:
+            hits.add(parts[1])
+        elif parts[0] == "UNKNOWN" and len(parts) > 1:
+            unknown.append(parts[1])
+        elif parts[0] == "UNSUPPORTED" and len(parts) > 1:
+            unsupported.append(parts[1])
+    return hits, unknown, unsupported
+
+
+def classify(official: set, trit: set, unknown: list, unsupported: list):
+    """把两边命中集合对成四态：返回 `(status, official_cmp, trit_cmp, gap)`。
+
+    子集边界：trit-re 报 UNKNOWN/UNSUPPORTED 的规则从官方集合里摘掉单列成 gap，
+    剩余集合相等才算 MATCH（子集语义在 SECURITY-RE.md N4 行维护）。
+    """
+    unk, uns = set(unknown), set(unsupported)
+    gap = {r for r in (official | unk) if r in unk or r in uns}
+    official_cmp = official - uns - unk
+    if official_cmp == set(trit):
+        return "MATCH", official_cmp, set(trit), gap
+    return "DIFF", official_cmp, set(trit), gap
+
+
 def trit_hits(cli: Path, rules_path: Path, sample: Path):
     """trit-re sigscan 的命中集合 + UNKNOWN/UNSUPPORTED 清单。"""
     proc = subprocess.run(
@@ -55,16 +83,7 @@ def trit_hits(cli: Path, rules_path: Path, sample: Path):
     if proc.returncode != 0:
         print(f"  trit-re 失败 {sample.name}: {proc.stderr.strip()}", file=sys.stderr)
         return None, [], []
-    hits, unknown, unsupported = set(), [], []
-    for line in proc.stdout.splitlines():
-        parts = line.split("\t")
-        if parts[0] == "HIT":
-            hits.add(parts[1])
-        elif parts[0] == "UNKNOWN":
-            unknown.append(parts[1])
-        elif parts[0] == "UNSUPPORTED":
-            unsupported.append(parts[1])
-    return hits, unknown, unsupported
+    return parse_trit_output(proc.stdout)
 
 
 def iter_samples(root: Path):
@@ -78,7 +97,58 @@ def iter_samples(root: Path):
             yield path
 
 
+def self_test() -> int:
+    """纯 Python 夹具：stdout 解析、四态归类、样本枚举各钉一条反证。"""
+    import tempfile
+
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, cond))
+
+    hits, unknown, unsupported = parse_trit_output(
+        "HIT\tr1\nHIT\tr2\nUNKNOWN\tr3\nUNSUPPORTED\tr4\nnoise line\nHIT\n"
+    )
+    check("parse HIT 集合", hits == {"r1", "r2"})
+    check("parse UNKNOWN 清单", unknown == ["r3"])
+    check("parse UNSUPPORTED 清单", unsupported == ["r4"])
+    check("parse 无 tab 行忽略", "noise line" not in hits and len(unknown) == 1)
+
+    st, oc, tc, gap = classify({"a", "b"}, {"a", "b"}, [], [])
+    check("classify 全等 ⇒ MATCH", (st, oc, tc, gap) == ("MATCH", {"a", "b"}, {"a", "b"}, set()))
+    st, oc, tc, gap = classify({"a", "b"}, {"a"}, [], [])
+    check("classify 少一条 ⇒ DIFF", (st, oc, tc) == ("DIFF", {"a", "b"}, {"a"}))
+    st, oc, tc, gap = classify({"a", "b"}, {"a"}, ["b"], [])
+    check("classify UNKNOWN ⇒ 摘掉后 MATCH + gap", (st, oc, gap) == ("MATCH", {"a"}, {"b"}))
+    st, oc, tc, gap = classify({"a", "c"}, {"a"}, [], ["c"])
+    check("classify UNSUPPORTED ⇒ 摘掉后 MATCH + gap", (st, oc, gap) == ("MATCH", {"a"}, {"c"}))
+    st, oc, tc, gap = classify({"a", "b"}, {"a", "x"}, ["b"], [])
+    check("classify 摘完仍不等 ⇒ DIFF", (st, oc, tc) == ("DIFF", {"a"}, {"a", "x"}))
+    st, oc, tc, gap = classify({"a", "b"}, {"a"}, ["b"], ["b"])
+    check("classify 同一条两处记 ⇒ 摘一次就够", (st, oc, gap) == ("MATCH", {"a"}, {"b"}))
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        for rel in ("a.exe", "B.DLL", "noext", "note.txt", "sub/e.bin"):
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"x")
+        got = sorted(p.relative_to(root).as_posix() for p in iter_samples(root))
+        check("iter_samples 认后缀（不分大小写）+ 无后缀",
+              got == ["B.DLL", "a.exe", "noext", "sub/e.bin"])
+        check("iter_samples 单文件直出",
+              [p.name for p in iter_samples(root / "note.txt")] == ["note.txt"])
+
+    failed = [label for label, ok in checks if not ok]
+    for label in failed:
+        print(f"  FAIL {label}")
+    print(f"self-test: {len(checks) - len(failed)}/{len(checks)} passed")
+    return 1 if failed else 0
+
+
 def main() -> int:
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trit", required=True, help="trit-re 可执行文件路径")
     parser.add_argument("--rules", required=True, help=".yar 规则文件")
@@ -102,17 +172,12 @@ def main() -> int:
         trit, unknown, unsupported = trit_hits(cli, rules_path, sample)
         if trit is None:
             continue
-        # 子集边界：官方有裁决、trit-re 因不支持而 Unknown/未评估的规则——
-        # 从对照集合里摘掉，单独计数（子集语义在 N4 行维护，不是错误）
-        gap = {r for r in (official | set(unknown)) if r in unknown or r in unsupported}
-        official_cmp = official - set(unsupported) - set(unknown)
-        trit_cmp = trit
-        if official_cmp == trit_cmp:
+        # 子集边界由 classify 单列成 gap（子集语义在 N4 行维护，不是错误）
+        status, official_cmp, trit_cmp, gap = classify(official, trit, unknown, unsupported)
+        if status == "MATCH":
             stats["match"] += 1
-            status = "MATCH"
         else:
             stats["diff"] += 1
-            status = "DIFF"
             diff_cases.append((sample.name, official_cmp, trit_cmp))
         if gap:
             stats["subset_gap"] += 1

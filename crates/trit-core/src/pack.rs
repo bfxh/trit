@@ -58,6 +58,11 @@ pub enum PackError {
 
 use crate::value::Ternary;
 
+#[cfg(feature = "alloc")]
+mod pack_alloc;
+#[cfg(feature = "alloc")]
+pub use pack_alloc::{Packed5Vec, pack, unpack, unpack_canonical};
+
 /// 一个字节能装几个 trit。
 pub const TRITS_PER_BYTE: usize = 5;
 
@@ -67,80 +72,28 @@ pub const COMBINATIONS: u16 = 243;
 /// `3^i`，`i ∈ 0..5`。
 const POW3: [u16; TRITS_PER_BYTE] = [1, 3, 9, 27, 81];
 
-/// 把 trit 序列打包成字节；最后不足 5 个的低位补 `F`（解码时按长度截断）。
-pub fn pack(values: &[Ternary]) -> Vec<u8> {
-    values
-        .chunks(TRITS_PER_BYTE)
-        .map(|chunk| {
-            let mut byte = 0u8;
-            let mut power = 1u8;
-            for value in chunk {
-                byte += digit(*value) * power;
-                power *= 3;
-            }
-            byte
-        })
-        .collect()
-}
-
-/// 解码前 `len` 个 trit；`bytes` 里没被用到的尾部 trit 会被丢弃。
+/// 无分配打包：把 trit 序列写进调用方给的缓冲区。
 ///
-/// 宽松路径：不校验 padding 是否 canonical，也允许 `bytes` 长于 `len` 所需。
-/// 需要严格校验时用 [`unpack_canonical`]。
-pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
-    if len > bytes.len() * TRITS_PER_BYTE {
-        return Err(PackError::Length {
-            expected: len,
-            available: bytes.len() * TRITS_PER_BYTE,
-        });
-    }
-    let mut out = Vec::with_capacity(len.min(bytes.len() * TRITS_PER_BYTE));
-    for byte in bytes {
-        if u16::from(*byte) >= COMBINATIONS {
-            return Err(PackError::InvalidByte(*byte));
-        }
-        let mut rest = u16::from(*byte);
-        for _ in 0..TRITS_PER_BYTE {
-            out.push(match rest % 3 {
-                0 => Ternary::False,
-                1 => Ternary::Unknown,
-                _ => Ternary::True,
-            });
-            rest /= 3;
-        }
-    }
-    out.truncate(len);
-    Ok(out)
-}
-
-/// 严格解码：字节数必须精确等于 `len.div_ceil(5)`，且尾部填充必须是 `False`。
-///
-/// 这是**唯一**能保证「同一逻辑值只有一种字节表示」的入口。
-/// 用宽松的 [`unpack`] 接受非规范输入，会让同一序列出现多种字节串，
-/// 进而破坏哈希、签名与相等比较。
-pub fn unpack_canonical(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
-    let expected = len.div_ceil(TRITS_PER_BYTE);
-    if bytes.len() != expected {
+/// 这是 [`pack`] 的无 alloc 版本，线格式完全同一套实现。
+/// `out.len()` 必须至少为 `values.len().div_ceil(5)`；多余字节不写。
+pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
+    let need = values.len().div_ceil(TRITS_PER_BYTE);
+    if out.len() < need {
         return Err(PackError::WrongByteCount {
-            expected,
-            actual: bytes.len(),
+            expected: need,
+            actual: out.len(),
         });
     }
-    let mut out = Vec::with_capacity(len);
-    for byte in bytes {
-        let packed = Packed5::try_new(*byte)?;
-        let take = TRITS_PER_BYTE.min(len - out.len());
-        for i in 0..take {
-            out.push(packed.digit(i));
+    for (slot, chunk) in values.chunks(TRITS_PER_BYTE).enumerate() {
+        let mut byte = 0u8;
+        let mut power = 1u8;
+        for value in chunk {
+            byte += digit(*value) * power;
+            power *= 3;
         }
-        // 未使用的槽位必须是 False；否则不是 canonical 编码
-        for i in take..TRITS_PER_BYTE {
-            if packed.digit(i) != Ternary::False {
-                return Err(PackError::NonCanonicalPadding(*byte));
-            }
-        }
+        out[slot] = byte;
     }
-    Ok(out)
+    Ok(())
 }
 
 /// 同样内容在双导轨表示下要多少字节（2 bit/trit）。
@@ -208,64 +161,7 @@ impl Packed5 {
     }
 }
 
-/// 变长、canonical 的 5-trit/byte 序列。
-///
-/// 构造期一次性校验：字节数精确、每个字节 `< 243`、尾部填充为 `False`。
-/// 之后 [`Packed5Vec::get`] 不再做任何检查。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Packed5Vec {
-    len: usize,
-    bytes: Vec<u8>,
-}
-
-impl Packed5Vec {
-    /// 由 trit 序列构造；输出恒为 canonical。
-    pub fn from_trits(values: &[Ternary]) -> Self {
-        Self {
-            len: values.len(),
-            bytes: pack(values),
-        }
-    }
-
-    /// 外部字节入口：校验字节数、非法码与 padding。
-    pub fn try_from_bytes(bytes: Vec<u8>, len: usize) -> Result<Self, PackError> {
-        // 复用严格解码走一遍校验，避免两套规则各写一遍
-        unpack_canonical(&bytes, len)?;
-        Ok(Self { len, bytes })
-    }
-
-    /// trit 个数。
-    pub fn len(&self) -> usize {
-        self.len
-    }
-
-    /// 是否为空。
-    pub fn is_empty(&self) -> bool {
-        self.len == 0
-    }
-
-    /// canonical 字节视图。
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// 取第 `index` 个 trit；越界返回 `None`。
-    pub fn get(&self, index: usize) -> Option<Ternary> {
-        if index >= self.len {
-            return None;
-        }
-        let byte = *self.bytes.get(index / TRITS_PER_BYTE)?;
-        // 构造期已保证 byte < 243
-        Some(Packed5(byte).digit(index % TRITS_PER_BYTE))
-    }
-
-    /// 展开成 trit 向量。
-    pub fn unpack(&self) -> Vec<Ternary> {
-        (0..self.len).filter_map(|i| self.get(i)).collect()
-    }
-}
-
-#[cfg(test)]
+#[cfg(all(test, feature = "alloc"))]
 mod tests {
     use super::*;
 

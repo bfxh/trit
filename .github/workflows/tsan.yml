@@ -1,0 +1,100 @@
+name: tsan
+
+# loom 只在模型里穷尽交错；TSan 用真机速度跑真实的线程数，抓的是「这次真的撞上了」的
+# 数据竞争。池的 epoch/pending/job 槽全部是手工原子协议，正好补上这一层。
+# 不在必需检查里：nightly + build-std 会漂移，红了先看是不是工具链。
+on:
+  pull_request:
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
+      - 'crates/trit-immune/src/server/**'
+      - 'crates/trit-schedule/src/**'
+      - 'crates/trit-ops/Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/tsan.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/trit-ops/src/pool/**'
+      - 'crates/trit-ops/tests/pool_*.rs'
+      - 'crates/trit-immune/src/server/**'
+      - 'crates/trit-schedule/src/**'
+
+concurrency:
+  group: tsan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pool:
+    name: tsan (pool)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: -Zsanitizer=thread
+      RUST_BACKTRACE: '1'
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1:history_size=7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      # std 必须一起插桩：否则 sanitizer 运行时看不到 std 内部的同步，会把正常的
+      # 互斥/条件变量误报成竞争，真正的报告也会被噪声淹掉。
+      - name: pool::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::tests
+
+      - name: pool::lifecycle_tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::lifecycle_tests
+
+      # worker 起停：`stop` 的 stopped/epoch 与 worker 的两次读取在真机上交错；半途失败回收
+      # 还会跨「已 join 的句柄 + 仍在自旋的 worker」两条路径，正好让 TSan 看一遍。
+      - name: pool::workers::tests（起停 / 半途失败回收）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::workers
+
+      - name: pool::rows
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::rows
+
+      - name: pool::deadlock::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::deadlock::tests
+
+      # 单线程池参与的成环与同池嵌套：真机上这两条最容易撞出“marker 写/读”交错。
+      - name: pool::nested::tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::nested::tests
+
+      # 单线程池也在等待图里：边被标记为 unlocked 才允许内联递归；标错就会在真机上假死/误杀。
+      - name: pool_single_cycle（单线程池进等待图）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_single_cycle
+
+      # 判环/自锁 panic 之后池仍可用：展开路径要放掉 run_lock 并清空作业槽，这里看真机上的交错。
+      - name: pool_reuse_after_detection（拦下之后池仍可用）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_reuse_after_detection
+
+      # 并发内联同一个 n=1 池：线程 key 的首次分配与等待图边的加/删在真机上交错。
+      - name: pool_inline_alias（并发内联同一池）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_inline_alias
+
+      # 跨池链：边加/删与父节点线程 key 的读取在真机上交错。
+      - name: pool_deadlock_chain（跨池链无环放行）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --locked --test pool_deadlock_chain
+
+      # 中毒恢复：在真机上重放“持锁 panic → 取回值继续用”，看有没有对 guard 的竞争。
+      - name: pool::poison_tests
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-ops --lib --locked pool::poison_tests
+
+      # 免疫服务端：每连接一线程 + 并发位上界。ASan 已罩这一段，TSan 补上另一半——
+      # `live` 计数、连接线程的准入/归还、handler panic 的展开，都在真机上交错跑一遍。
+      - name: trit-immune server（连接准入与守卫）
+        run: "cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-immune --lib --locked server::"
+
+      # 调度器：worker 线程并发跑任务、preempt/cancel 与 checkpoint 都在多线程里交接。
+      # 这一段此前只有单线程逻辑测试，真机竞态没有工具盯着。
+      - name: trit-schedule lib（多 worker 调度）
+        run: cargo test -Zbuild-std --target x86_64-unknown-linux-gnu -p trit-schedule --lib --locked

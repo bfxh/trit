@@ -100,52 +100,8 @@ pub struct CalibOutput {
     pub band_rules: Vec<BandRules>,
 }
 
-/// 单个弃权带的读数。
-#[derive(Debug, Clone)]
-pub struct BandReport {
-    /// 弃权带宽度。
-    pub band: f64,
-    /// 判 `X` 的分位下界。
-    pub low_q: f64,
-    /// 判 `X` 的分位上界。
-    pub high_q: f64,
-    /// 训练集样本数。
-    pub train: usize,
-    /// 测试集样本数。
-    pub test: usize,
-    /// 测试集攻击样本数。
-    pub attack: usize,
-    /// 给出确定结论的比例。
-    pub coverage: f64,
-    /// 弃权比例。
-    pub abstain: f64,
-    /// 已判样本里的误报率。
-    pub fpr: f64,
-    /// 已判攻击里的检出率。
-    pub tpr: f64,
-    /// 已判阳性里的精确率。
-    pub precision: f64,
-    /// 已判样本的准确率。
-    pub accuracy: f64,
-    /// 真阳性。
-    pub tp: usize,
-    /// 假阳性。
-    pub fp: usize,
-    /// 真阴性。
-    pub tn: usize,
-    /// 假阴性（判成良性）。
-    pub fn_: usize,
-    /// 攻击样本的弃权率。
-    pub attack_abstain: f64,
-    /// 良性样本的弃权率。
-    pub benign_abstain: f64,
-    /// 训练集最后一轮的全批损失。
-    pub train_loss: f64,
-    /// 导出后的三值模型在训练集上的精度。
-    pub train_accuracy: f64,
-    /// 影子（未量化）模型在训练集上的精度。
-    pub shadow_accuracy: f64,
-}
+mod report;
+pub use report::BandReport;
 
 /// 按标签与特征的相关系数选前 `k` 维，方向由符号定。
 pub fn select_features(train: &[Sample], k: usize) -> Vec<Selected> {
@@ -456,8 +412,18 @@ fn evaluate(
     let mut attack_abstain = 0usize;
     let mut benign_abstain = 0usize;
     let mut attack = 0usize;
+    // 逐特征三值计数（`[False, Unknown, True]`），供逐特征漂移归因。
+    let mut feat_counts = vec![[0usize; 3]; N];
     for sample in test_set {
         let inputs = ternarize(&sample.features, rules);
+        for (i, value) in inputs.iter().enumerate() {
+            let slot = match value {
+                Ternary::False => 0,
+                Ternary::Unknown => 1,
+                Ternary::True => 2,
+            };
+            feat_counts[i][slot] += 1;
+        }
         let decision = decide(model, &inputs, DEFAULT_BUDGET).map_err(|error| error.to_string())?;
         let malicious = sample.label == Label::Malicious;
         if malicious {
@@ -504,6 +470,17 @@ fn evaluate(
         train_loss: f64::from(report.final_loss),
         train_accuracy: f64::from(report.ternary_accuracy),
         shadow_accuracy: f64::from(report.shadow_accuracy),
+        feature_hist: feat_counts
+            .iter()
+            .map(|counts| {
+                let total = (counts[0] + counts[1] + counts[2]).max(1) as f64;
+                [
+                    counts[0] as f64 / total,
+                    counts[1] as f64 / total,
+                    counts[2] as f64 / total,
+                ]
+            })
+            .collect(),
     })
 }
 

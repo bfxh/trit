@@ -3,8 +3,8 @@
 //! 只覆盖清单会出现的东西：对象、数组、字符串、数字、布尔、null。对象保留写入顺序；
 //! 数字保留原始字面量（`0.01` 不会变成 `0.009999999`），所以 `parse` 再 `write`
 //! 与自家清单的紧凑写法逐字节相同。顶层换行与缩进由各导出器决定，这里只负责嵌套值。
-
 use std::path::Path;
+mod text;
 
 /// 一个 JSON 值；`Obj` 的字段顺序就是输出顺序。
 #[derive(Clone, Debug, PartialEq)]
@@ -17,7 +17,6 @@ pub enum Json {
     Arr(Vec<Json>),
     Obj(Vec<(String, Json)>),
 }
-
 impl Json {
     pub fn obj() -> Self {
         Json::Obj(Vec::new())
@@ -136,6 +135,7 @@ impl Json {
         let mut p = Parser {
             src: text.as_bytes(),
             pos: 0,
+            depth: 0,
         };
         p.ws();
         let value = p.value()?;
@@ -208,14 +208,20 @@ pub fn read_json(path: &Path) -> Result<Json, String> {
 
 /// 写清单：紧凑 JSON + 末尾换行（与现有清单文件的收尾一致）。
 pub fn write_json(path: &Path, json: &Json) -> Result<(), String> {
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(format!("{}: 输出是符号链接", path.display()));
+    }
     let mut body = json.dump();
     body.push('\n');
     std::fs::write(path, body).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+const MAX_DEPTH: usize = 256;
+
 struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
+    depth: usize,
 }
 
 impl Parser<'_> {
@@ -239,7 +245,14 @@ impl Parser<'_> {
     }
 
     fn value(&mut self) -> Result<Json, String> {
-        match self.peek() {
+        let nested = matches!(self.peek(), Some(b'{') | Some(b'['));
+        if nested {
+            self.depth += 1;
+            if self.depth > MAX_DEPTH {
+                return Err(format!("位置 {}：嵌套超过 {MAX_DEPTH} 层", self.pos));
+            }
+        }
+        let result = match self.peek() {
             Some(b'{') => self.object(),
             Some(b'[') => self.array(),
             Some(b'"') => Ok(Json::Str(self.string()?)),
@@ -248,7 +261,11 @@ impl Parser<'_> {
             Some(b'n') => self.keyword("null", Json::Null),
             Some(c) if c == b'-' || c.is_ascii_digit() => self.number(),
             other => Err(format!("位置 {}：非法 JSON 值 {other:?}", self.pos)),
+        };
+        if nested {
+            self.depth -= 1;
         }
+        result
     }
 
     fn keyword(&mut self, word: &str, value: Json) -> Result<Json, String> {
@@ -350,12 +367,10 @@ impl Parser<'_> {
                     }
                 }
                 Some(_) => {
-                    // 原样拷贝一个 UTF-8 字符（清单里中文按 UTF-8 存）。
-                    let rest = std::str::from_utf8(&self.src[self.pos..])
-                        .map_err(|_| "字符串不是 UTF-8")?;
-                    let c = rest.chars().next().ok_or("字符串未闭合")?;
-                    out.push(c);
-                    self.pos += c.len_utf8();
+                    // 原样拷贝一个 UTF-8 字符（只验证该字符覆盖的字节）。
+                    let (character, width) = text::next_char(&self.src[self.pos..])?;
+                    out.push(character);
+                    self.pos += width;
                 }
             }
         }
@@ -413,32 +428,6 @@ mod tests {
         assert_eq!(levels[1].get("cell").unwrap().as_f64(), Some(0.02));
         assert_eq!(levels[1].get("verts").unwrap().as_u64(), Some(21));
         assert!(json.get("skipped").unwrap().as_array().unwrap().is_empty());
-    }
-
-    #[test]
-    fn strings_escape_and_unescape() {
-        let s = "a\"b\\c\nd\t\u{1}中文";
-        let json = Json::Str(s.to_string());
-        assert_eq!(json.dump(), json_str(s));
-        let back = Json::parse(&json.dump()).unwrap();
-        assert_eq!(back.as_str(), Some(s));
-    }
-
-    #[test]
-    fn bad_json_is_rejected() {
-        assert!(Json::parse("{\"a\": }").is_err());
-        assert!(Json::parse("{\"a\": 1} trailing").is_err());
-        assert!(Json::parse("[1, 2").is_err());
-        assert!(Json::parse("{\"a\": 1, \"a\": 2}").is_ok());
-    }
-
-    #[test]
-    fn numbers_keep_their_literal() {
-        let json = Json::parse("{\"big\": 18446744073709551615, \"exp\": 1e-5}").unwrap();
-        assert_eq!(
-            json.dump(),
-            "{\"big\": 18446744073709551615, \"exp\": 1e-5}"
-        );
     }
 
     #[test]

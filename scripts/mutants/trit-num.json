@@ -47,8 +47,8 @@
   {
     "name": "num: 偶数中位数只取左中位",
     "file": "crates/trit-num/src/stats.rs",
-    "old": "        Ok(sum_neumaier(&[sorted[n / 2 - 1], sorted[n / 2]]) / 2.0)",
-    "new": "        Ok(sorted[n / 2 - 1])",
+    "old": "    Ok(if sum.is_finite() {\n        sum / 2.0\n    } else {\n        lo / 2.0 + hi / 2.0\n    })",
+    "new": "    Ok(lo)",
     "pkg": "trit-num",
     "filter": "median_matches_sorted_reference",
     "runner": "cargo"
@@ -60,6 +60,24 @@
     "new": "        .map(|(value, label)| label.unwrap_or(fit.intercept))",
     "pkg": "trit-num",
     "filter": "linear_impute_recovers_exact_line",
+    "runner": "cargo"
+  },
+  {
+    "name": "num: Neumaier 溢出不清补偿导致出 NaN",
+    "file": "crates/trit-num/src/sums.rs",
+    "old": "        if !total.is_finite() {\n            compensation = 0.0;\n        } else if sum.abs() >= value.abs() {",
+    "new": "        if sum.abs() >= value.abs() {",
+    "pkg": "trit-num",
+    "filter": "neumaier_overflow_and_infinity_do_not_produce_nan",
+    "runner": "cargo"
+  },
+  {
+    "name": "num: ols_f32 不拦截非有限解",
+    "file": "crates/trit-num/src/ols.rs",
+    "old": "    if let Some(&v) = beta.iter().find(|v| !v.is_finite()) {\n        return Err(non_finite(f64::from(v)));\n    }",
+    "new": "    let _ = &beta;",
+    "pkg": "trit-num",
+    "filter": "ols_rejects_overflowing_targets_instead_of_returning_nan",
     "runner": "cargo"
   }
 ]

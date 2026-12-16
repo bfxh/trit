@@ -27,8 +27,10 @@ import platform
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +56,12 @@ Z3_ASSET = {
 }
 RELEASE_BASE = "https://github.com/verus-lang/verus/releases/download"
 Z3_BASE = "https://github.com/Z3Prover/z3/releases/download/z3-4.16.0"
+
+# Kani harness：`crates/trit-core/kani/proofs.rs` 里逐条 `#[kani::proof]`。
+KANI_HARNESSES = ("not_involution", "and_commutes", "de_morgan")
+
+# proptest：`crates/trit-core/tests/proptest_algebra.rs` 的三个模块名，也是测试过滤词。
+PROPTEST_TARGETS = ("kleene", "lukasiewicz", "bochvar")
 
 
 def host_os() -> str:
@@ -187,12 +195,223 @@ def check_toolchain(env: dict[str, str]) -> str:
     return version
 
 
+def now_utc() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def entry(
+    name: str,
+    kind: str,
+    required: bool,
+    status: str,
+    seconds: float,
+    summary: str = "",
+    reason: str = "",
+    metrics: dict[str, object] | None = None,
+    tool_version: str = "",
+) -> dict[str, object]:
+    """报告里的一项；`status` 只有 pass / skip / fail 三种。"""
+    item: dict[str, object] = {
+        "name": name,
+        "kind": kind,
+        "required": required,
+        "status": status,
+        "seconds": round(seconds, 2),
+    }
+    if summary:
+        item["summary"] = summary
+    if reason:
+        item["reason"] = reason
+    if metrics:
+        item["metrics"] = metrics
+    if tool_version:
+        item["tool_version"] = tool_version
+    return item
+
+
+def counts(report: dict[str, object]) -> dict[str, int]:
+    out = {"pass": 0, "skip": 0, "fail": 0}
+    for item in report["engines"]:  # type: ignore[index]
+        out[item["status"]] = out.get(item["status"], 0) + 1
+    return out
+
+
+def report_ok(report: dict[str, object]) -> bool:
+    """required 项必须 pass；任何 fail 都判红；skip 不贡献绿。"""
+    for item in report["engines"]:  # type: ignore[index]
+        if item["status"] == "fail":
+            return False
+        if item["required"] and item["status"] != "pass":
+            return False
+    return True
+
+
+def emit(report: dict[str, object], args: argparse.Namespace) -> int:
+    report["ok"] = report_ok(report)
+    text = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.report:
+        path = Path(args.report)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n", encoding="utf-8")
+    if args.json:
+        print(text)
+    else:
+        tally = counts(report)
+        print(
+            f"verify 报告：{len(report['engines'])} 项，"  # type: ignore[arg-type]
+            f"pass {tally['pass']} / skip {tally['skip']} / fail {tally['fail']}"
+        )
+        print("verify: OK" if report["ok"] else "verify: FAILED")
+    return 0 if report["ok"] else 1
+
+
+def last_line(output: str) -> str:
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    return lines[-1] if lines else ""
+
+
+def find_line(output: str, needle: str) -> str:
+    return next((line.strip() for line in output.splitlines() if needle in line), "")
+
+
+def verified_count(summary: str) -> int | None:
+    """从 `verification results:: 188 verified, 0 errors` 里取条数。"""
+    marker = " verified"
+    if marker not in summary:
+        return None
+    try:
+        return int(summary.split(marker)[0].rsplit(" ", 1)[-1])
+    except ValueError:
+        return None
+
+
+def kani_version(env: dict[str, str]) -> tuple[str, str]:
+    """返回 `(版本行, 失败理由)`；`cargo kani` 不可用时版本为空、理由非空。"""
+    cargo = find_tool("cargo")
+    result = run([cargo, "kani", "--version"], env, ROOT)
+    output = (result.stdout + result.stderr).strip()
+    if result.returncode != 0:
+        reason = (
+            find_line(output, "no such command")
+            or find_line(output, "error")
+            or last_line(output)
+        )
+        return "", reason or "cargo kani 不可用"
+    return find_line(output, "Kani Rust Verifier") or last_line(output), ""
+
+
+def run_kani(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
+    """逐条跑 `crates/trit-core/kani/proofs.rs` 的 harness；缺工具链记一条 skip。"""
+    version, error = kani_version(env)
+    if error:
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                "kani.toolchain",
+                "kani",
+                True,
+                "skip",
+                0.0,
+                reason=f"{error}（Kani 只支持 Linux / macOS；CI 的 ubuntu job 必跑）",
+            )
+        )
+        return
+    cargo = find_tool("cargo")
+    for harness in KANI_HARNESSES:
+        started = time.monotonic()
+        result = run(
+            [cargo, "kani", "-p", "trit-core", "--harness", harness], env, ROOT
+        )
+        output = result.stdout + result.stderr
+        if not args.json:
+            sys.stdout.write(output)
+        successful = output.count("VERIFICATION:- SUCCESSFUL")
+        failed = output.count("VERIFICATION:- FAILED") + output.count(
+            "VERIFICATION:- FAILURE"
+        )
+        ok = result.returncode == 0 and successful == 1 and failed == 0
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                f"kani.{harness}",
+                "kani",
+                True,
+                "pass" if ok else "fail",
+                time.monotonic() - started,
+                summary=find_line(output, "VERIFICATION:-") or last_line(output),
+                reason="" if ok else last_line(output),
+                metrics={"successful": successful, "failed": failed},
+                tool_version=version,
+            )
+        )
+        if not ok:
+            return
+
+
+def test_passed(output: str) -> int | None:
+    """从 cargo test 的 `test result: ok. N passed` 里取条数。"""
+    marker = "test result: ok. "
+    for line in output.splitlines():
+        if marker in line:
+            try:
+                return int(line.split(marker, 1)[1].split(" passed", 1)[0])
+            except ValueError:
+                return None
+    return None
+
+
+def run_proptest(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
+    """按三个代数模块跑 `tests/proptest_algebra.rs`，每个模块一条报告。"""
+    cargo = find_tool("cargo")
+    # Verus 的 Windows release 要 MSVC；本机开发默认是 GNU 工具链（无 VS 时 MSVC 不能链接）。
+    # proptest 不碰 Verus，Windows 上改用已装的 GNU 工具链，别把 MSVC 的缺链接器带进来。
+    if host_os() == "windows":
+        env = dict(env)
+        env["RUSTUP_TOOLCHAIN"] = "1.100.0-x86_64-pc-windows-gnu"
+    for target in PROPTEST_TARGETS:
+        started = time.monotonic()
+        result = run(
+            [cargo, "test", "-p", "trit-core", "--test", "proptest_algebra", target],
+            env,
+            ROOT,
+        )
+        output = result.stdout + result.stderr
+        if not args.json:
+            sys.stdout.write(output)
+        passed = test_passed(output)
+        ok = result.returncode == 0 and passed is not None and passed > 0
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                f"proptest.{target}",
+                "proptest",
+                True,
+                "pass" if ok else "fail",
+                time.monotonic() - started,
+                summary=find_line(output, "test result:") or last_line(output),
+                reason="" if ok else last_line(output),
+                metrics={"tests": passed or 0},
+            )
+        )
+        if not ok:
+            return
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="统一验证入口（Verus + 主库对拍）")
+    parser = argparse.ArgumentParser(
+        description="统一验证入口（M4：schema v1 报告；引擎 Verus / Kani / proptest）"
+    )
     parser.add_argument("--install", action="store_true", help="下载并校验 Verus / Z3")
-    parser.add_argument("--json", action="store_true", help="输出机器可读报告")
-    parser.add_argument("--only", choices=["sync", "verify", "bridge"], help="只跑其中一步")
+    parser.add_argument("--json", action="store_true", help="把报告打到 stdout")
+    parser.add_argument("--report", help="把 schema v1 报告写到这个路径")
+    parser.add_argument(
+        "--only", choices=["sync", "verify", "bridge"], help="只跑 verus 的其中一步（兼容旧用法）"
+    )
+    parser.add_argument(
+        "--engine",
+        choices=["verus", "kani", "proptest", "all"],
+        help="跑哪类引擎（verus / kani / proptest / all；默认 verus）",
+    )
     args = parser.parse_args()
+    if args.only and args.engine:
+        parser.error("--only 与 --engine 不能同时给")
 
     if args.install:
         install()
@@ -200,78 +419,121 @@ def main() -> int:
 
     env = tool_env()
     report: dict[str, object] = {
-        "engine": "verus",
+        "schema": 1,
+        "ok": False,
+        "started_at": now_utc(),
+        "host": host_os(),
         "verus_version": VERUS_VERSION,
         "toolchain": host_toolchain(),
-        "host": host_os(),
-        "ok": False,
+        "engines": [],
     }
+    steps = {"sync", "proofs", "bridge"}
+    want_verus = args.engine in (None, "verus", "all")
+    want_kani = args.engine in ("kani", "all")
+    want_proptest = args.engine in ("proptest", "all")
+    if not want_verus:
+        if want_kani:
+            run_kani(report, env, args)
+        if want_proptest:
+            run_proptest(report, env, args)
+        return emit(report, args)
+    if args.only == "sync":
+        steps = {"sync"}
+    elif args.only == "verify":
+        steps = {"proofs"}
+    elif args.only == "bridge":
+        steps = {"bridge"}
 
     # 同步门：verus/src/k3_impl.rs 的函数体必须与主库 value.rs 的 K3 实现一致。
-    if args.only in (None, "sync"):
+    if "sync" in steps:
+        started = time.monotonic()
         result = run([sys.executable, "scripts/check_k3_impl.py"], env, ROOT)
         output = result.stdout + result.stderr
         if not args.json:
             sys.stdout.write(output)
-        report["sync"] = {
-            "ok": result.returncode == 0,
-            "summary": output.strip().splitlines()[-1] if output.strip() else "",
-        }
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                "verus.sync",
+                "verus",
+                True,
+                "pass" if result.returncode == 0 else "fail",
+                time.monotonic() - started,
+                summary=last_line(output),
+                reason="" if result.returncode == 0 else last_line(output),
+            )
+        )
         if result.returncode != 0:
-            report["ok"] = False
-            if args.json:
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            return 1
+            return emit(report, args)
 
     if args.only == "sync":
-        report["ok"] = True
-        if args.json:
-            print(json.dumps(report, ensure_ascii=False, indent=2))
-        else:
-            print("verify: OK（K3 实现同步门通过）")
-        return 0
+        return emit(report, args)
 
-    version = check_toolchain(env)
+    try:
+        version = check_toolchain(env)
+    except SystemExit as exc:
+        message = str(exc) or "Verus 工具链不可用"
+        report["engines"].append(  # type: ignore[union-attr]
+            entry("verus.toolchain", "verus", True, "skip", 0.0, reason=message)
+        )
+        return emit(report, args)
     report["verus_cli"] = version
 
-    cargo_verus = find_tool("cargo-verus.exe" if host_os() == "windows" else "cargo-verus")
-    if args.only != "bridge":
+    if "proofs" in steps:
+        started = time.monotonic()
+        cargo_verus = find_tool("cargo-verus.exe" if host_os() == "windows" else "cargo-verus")
         result = run([cargo_verus, "verify"], env, VERUS_DIR)
         output = result.stdout + result.stderr
         if not args.json:
             sys.stdout.write(output)
-        report["verify"] = {
-            "ok": result.returncode == 0,
-            "summary": next((line.strip() for line in output.splitlines() if "verification results::" in line), ""),
-        }
+        summary = find_line(output, "verification results::")
+        metrics = {}
+        verified = verified_count(summary)
+        if verified is not None:
+            metrics["verified"] = verified
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                "verus.proofs",
+                "verus",
+                True,
+                "pass" if result.returncode == 0 else "fail",
+                time.monotonic() - started,
+                summary=summary,
+                reason="" if result.returncode == 0 else last_line(output),
+                metrics=metrics,
+                tool_version=version,
+            )
+        )
         if result.returncode != 0:
-            report["ok"] = False
-            if args.json:
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            return 1
+            return emit(report, args)
 
-    if args.only != "verify":
+    if "bridge" in steps:
+        started = time.monotonic()
         cargo = find_tool("cargo")
         result = run([cargo, "test"], env, VERUS_DIR)
         output = result.stdout + result.stderr
         if not args.json:
             sys.stdout.write(output)
-        report["bridge"] = {
-            "ok": result.returncode == 0,
-            "summary": next((line.strip() for line in output.splitlines() if "test result:" in line), ""),
-        }
+        report["engines"].append(  # type: ignore[union-attr]
+            entry(
+                "verus.bridge",
+                "verus",
+                True,
+                "pass" if result.returncode == 0 else "fail",
+                time.monotonic() - started,
+                summary=find_line(output, "test result:"),
+                reason="" if result.returncode == 0 else last_line(output),
+                tool_version=version,
+            )
+        )
         if result.returncode != 0:
-            report["ok"] = False
-            if args.json:
-                print(json.dumps(report, ensure_ascii=False, indent=2))
-            return 1
+            return emit(report, args)
 
-    report["ok"] = True
-    if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
-    else:
-        print("verify: OK（Verus 证明 + bridge 对拍均通过）")
-    return 0
+    if want_kani:
+        run_kani(report, env, args)
+    if want_proptest:
+        run_proptest(report, env, args)
+
+    return emit(report, args)
 
 
 if __name__ == "__main__":
