@@ -113,3 +113,11 @@ debug = false
 inherits = "dev"
 incremental = false
 debug = false
+
+# 发布档：只给 release.yml 打 tag 发包用，日常 dev / release 不受影响。
+# strip 只删符号表，运行时行为和速度不变；thin LTO + 单 CGU 通常持平或更快，代价只是发布时链接久一点。
+[profile.dist]
+inherits = "release"
+strip = "symbols"
+lto = "thin"
+codegen-units = 1
