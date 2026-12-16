@@ -12,7 +12,7 @@
   python scripts/gitflow.py worktree add|list|remove
   python scripts/gitflow.py pr triage|sync <n> [--dry-run]
   python scripts/gitflow.py stack [--repair [--apply]] | diagnose --pr <n> | flaky | dco | queue
-  python scripts/gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync]
+  python scripts/gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync [--auto-sync-max N]]
                                      [--require-signed-tags] [--allow-protection-gap]
                                      （同仓同一时刻只让一个 merge 动主干；确实要并行才设
                                        TRIT_MERGE_ALLOW_CONCURRENT=1，锁落在 git-common-dir 下）
@@ -2518,7 +2518,8 @@ def protect_after_merge(repo: str, base: str, number: str) -> int:
 
 def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     auto_sync: bool = False, require_signed_tags: bool = False,
-                    allow_gap: str = "", log_prefix: str = "merge") -> int:
+                    allow_gap: str = "", log_prefix: str = "merge",
+                    auto_sync_budget: int = 2) -> int:
     """等检查**真正**落定再合，并且只合“我审过的那个 commit”。
 
     只靠 `gh pr checks --watch` 不够：push 之后新的 run 还没注册时，它会拿着上一轮的
@@ -2561,7 +2562,7 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
       queued/in_progress ⇒ 是真在跑或被容量挤着，不动它，但这句话要说出口。
       见 `ghost_candidates` / `run_completed` / `rerun_ghost_jobs`。
     """
-    syncs_left = 2
+    syncs_left = max(0, auto_sync_budget)
     reruns_left = 1
     ghost_used: set[str] = set()  # 每个 job 只给一次重跑额度（不是每个 PR 一次）
     sleep_budget = max(0, attempts * pause)
@@ -2777,7 +2778,8 @@ def watch_and_merge(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                     print("  提示：python scripts/gitflow.py pr sync <n> --dry-run，无冲突再加 --apply")
                     return 1
                 if syncs_left <= 0:
-                    print("FAIL 判红：自动同步的 2 次额度用完还合不上（主干一直在动）⇒ 停手，人工对齐后再跑")
+                    print(f"FAIL 判红：自动同步的 {auto_sync_budget} 次额度用完还合不上（主干一直在动）"
+                          "⇒ 停手，人工对齐或加 --auto-sync-max 后再跑")
                     return 1
                 number = pr_number_for_branch(repo, branch)
                 if not number:
@@ -2850,7 +2852,7 @@ def status(repo: str) -> int:
 # 反过来，`base branch policy prohibits the merge` 多半只是必需检查还没落定 ⇒ 继续等。
 # 实测教训：#234 同步 main 之后 watcher 被这句误判成"永远合不上"而提前退出（见 A291）。
 MERGE_BLOCKED_FOREVER = ("not up to date", "cannot be cleanly created", "merge conflict")
-VALUE_FLAGS = ("--repo", "--remote", "--base", "--from", "--path", "--stale-days", "--wait-minutes")
+VALUE_FLAGS = ("--repo", "--remote", "--base", "--from", "--path", "--stale-days", "--wait-minutes", "--auto-sync-max")
 
 def positional_args(tokens: list[str], value_flags: tuple[str, ...]) -> list[str]:
     """挑位置参数：`--flag 值` 的**值也是不带 -- 的裸词**，必须连 flag 一起跳掉。
@@ -2970,17 +2972,27 @@ def main(argv: list[str]) -> int:
         positional = positional_args(argv[1:], VALUE_FLAGS + ("--branch",))
         raw = argv[argv.index("--branch") + 1] if "--branch" in argv else (positional[0] if positional else "")
         if not raw:
-            return usage("用法：gitflow.py merge <分支或 PR 号> [--wait-minutes N] [--auto-sync]"
-                         "[--require-signed-tags] [--allow-protection-gap]（也接受 --branch <分支>）")
+            return usage("用法：gitflow.py merge <分支或 PR 号> [--wait-minutes N] "
+                         "[--auto-sync [--auto-sync-max N]] [--require-signed-tags] "
+                         "[--allow-protection-gap]（也接受 --branch <分支>）")
         target = resolve_merge_target(repo, raw)
         if not target:
             return usage(f"判红：拿不到 {raw} 的分支名（不猜分支名去合并）")
         wait = int(argv[argv.index("--wait-minutes") + 1]) if "--wait-minutes" in argv else 30
+        sync_kwargs: dict = {}
+        if "--auto-sync-max" in argv:
+            try:
+                budget = int(argv[argv.index("--auto-sync-max") + 1])
+            except (IndexError, ValueError):
+                return usage("--auto-sync-max 需要一个 0..10 的整数")
+            if not 0 <= budget <= 10:
+                return usage("--auto-sync-max 超出范围（0..10）")
+            sync_kwargs["auto_sync_budget"] = budget
         report_gate_provenance()
         return watch_and_merge(target, repo, attempts=max(1, wait * 2), pause=30,
                                require_signed_tags="--require-signed-tags" in argv,
                                allow_gap=merge_gate.protection_gap_pass("--allow-protection-gap" in argv),
-                               auto_sync="--auto-sync" in argv)
+                               auto_sync="--auto-sync" in argv, **sync_kwargs)
     if command == "diagnose":
         pr = argv[argv.index("--pr") + 1] if "--pr" in argv else ""
         if not pr:
@@ -4525,14 +4537,16 @@ def self_test() -> int:
         seen_auto: list[bool] = []
         seen_signed: list[bool] = []
         seen_gap: list[str] = []
+        seen_budget: list[int] = []
 
         def fake_watch(branch: str, repo: str, attempts: int = 60, pause: int = 30,
                        auto_sync: bool = False, require_signed_tags: bool = False,
-                       allow_gap: str = "") -> int:
+                       allow_gap: str = "", **kwargs) -> int:
             seen_branch.append(branch)
             seen_auto.append(auto_sync)
             seen_signed.append(require_signed_tags)
             seen_gap.append(allow_gap)
+            seen_budget.append(kwargs.get("auto_sync_budget", 2))
             return 0
 
         try:
@@ -4565,6 +4579,13 @@ def self_test() -> int:
                   (main(["merge", "--repo", "o/r", "--remote", "origin", "--base", "main",
                          "feat/z", "--auto-sync"]), seen_auto[-1], seen_branch[-1]),
                   (0, True, "feat/z"))
+            check("默认自动同步额度仍是 2", seen_budget[-1], 2)
+            check("--auto-sync-max 可调额度（不吞分支名）",
+                  (main(["merge", "--repo", "o/r", "feat/m", "--auto-sync", "--auto-sync-max", "4"]),
+                   seen_budget[-1], seen_branch[-1]),
+                  (0, 4, "feat/m"))
+            check("--auto-sync-max 越界判用法错",
+                  main(["merge", "--repo", "o/r", "feat/m", "--auto-sync-max", "11"]), 2)
             globals()["gh"] = lambda args, timeout=None: _CP(args, 1, "", "")
             buf = _mio.StringIO()
             with _mcl.redirect_stdout(buf):
@@ -4665,6 +4686,11 @@ def self_test() -> int:
             rc_cap = watch_and_merge("feat/x", "o/r", attempts=9, pause=3, auto_sync=True)
             check("--auto-sync 只有 2 次额度（主干一直动就停手，不许刷 merge commit）",
                   (rc_cap, len(sync_state["calls"])), (1, 2))
+            sync_state["calls"] = []
+            rc_cap3 = watch_and_merge("feat/x", "o/r", attempts=9, pause=3, auto_sync=True,
+                                      auto_sync_budget=3)
+            check("--auto-sync-max 放宽额度（3 次）",
+                  (rc_cap3, len(sync_state["calls"])), (1, 3))
             sync_state["calls"] = []
             globals()["open_pr_list"] = lambda repo: [
                 {"number": 7, "headRefName": "feat/x"}, {"number": 8, "headRefName": "feat/x"}]
