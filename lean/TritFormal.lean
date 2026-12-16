@@ -171,6 +171,8 @@ import TritFormal.TritMDD
 import TritFormal.WgslWord
 import TritFormal.WgslTiledSource
 import TritFormal.WgslTiled
+import TritFormal.WgslTiled24Source
+import TritFormal.WgslTiled24
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
