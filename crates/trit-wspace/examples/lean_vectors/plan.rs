@@ -3,6 +3,8 @@
 //! 每个用例都真跑 `Net::new` / `Oracle::new` / `verify_plan`，期望值由 Rust 侧断言后再写入。
 #[path = "gauge.rs"]
 mod gauge;
+#[path = "lift.rs"]
+mod lift;
 #[path = "row.rs"]
 mod row;
 use trit_wspace::plan::{EditPlan, PlanStep, RowCheck, verify_plan};
@@ -16,7 +18,6 @@ struct LayerSpec {
     b: Vec<Trit>,
     resid: bool,
 }
-
 fn layer(rows: usize, cols: usize, w: &[&[Trit]], b: &[Trit], resid: bool) -> LayerSpec {
     LayerSpec {
         rows,
@@ -26,7 +27,6 @@ fn layer(rows: usize, cols: usize, w: &[&[Trit]], b: &[Trit], resid: bool) -> La
         resid,
     }
 }
-
 impl LayerSpec {
     fn layer(&self) -> Layer {
         let flat: Vec<i8> = self
@@ -39,7 +39,6 @@ impl LayerSpec {
         let layer = Layer::new(self.rows, self.cols, &flat, &bias).expect("夹具层必须合法");
         if self.resid { layer.residual() } else { layer }
     }
-
     fn lean(&self) -> String {
         let rows = self
             .w
@@ -522,5 +521,6 @@ pub fn render() -> String {
     );
     out.push_str(&gauge::render());
     out.push_str(&row::render());
+    out.push_str(&lift::render());
     out
 }

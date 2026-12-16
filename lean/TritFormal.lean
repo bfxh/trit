@@ -139,6 +139,7 @@ import TritFormal.WSPDiffExactRowLayer
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPPlanGauge
 import TritFormal.WSPPlanRow
+import TritFormal.WSPPlanLift
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -287,6 +288,7 @@ TritFormal
 ├── TritFormal.WSPPlanVerify  proof-carrying edit plan 的 Lean 小内核：`verifyPlan` 接受 ⇒ 补丁可应用且最终 oracle exact
 ├── TritFormal.WSPPlanGauge   gauge 对齐层：贪心行匹配 + 残差耦合 / 输出层约束的置换表可靠性
 ├── TritFormal.WSPPlanRow     行求解层：目标约束转换等价、max_gain 剪枝界与穷举参照对拍
+├── TritFormal.WSPPlanLift    计划构建与复核门：`makeStep` 字段 / 见证 / 复核、`planEditsResult` 独立 `verifyPlan` 门与 `outputConstraints` 约束装配
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
