@@ -355,6 +355,37 @@ CI 的 recovery job。仓库设置已开「合并后自动删除远端分支」�
 CI 的 release-preflight job 和 `release.yml` 的 guard 运行（门禁：`scripts/release_size.py`）。
 `check` 即使判失败也会写 `--out`，可直接从 artifact 看实际体积与差额。
 
+### 10.4 链接器裁剪与 fat LTO 实验（2026-12-17，仅记录不改默认档）
+
+目标是在不改运行语义、不改默认 `dist` 的前提下，实测链接器参数与 LTO 档位还能不能继续缩小
+`trit`。全部变体都能正常输出版本（`trit 0.12.0`）；本机还跑了 `cargo test -p trit-cli --locked`
+全部通过。CI 数字来自临时 workflow 的冷构建，未叠加 `release.yml` 的路径重映射，绝对值和 §10.3
+差几百字节，只看同批相对差与耗时：
+
+| 平台 / 环境 | 变体 | 二进制 | 相对 `dist` | 构建耗时 |
+|---|---|---:|---:|---:|
+| 本机 `x86_64-pc-windows-gnu`（rustc 1.100.1） | `dist` 基线 | 4,171,264 B | — | 56.1 s（删 exe 重链 0.8–1 s） |
+| 同上 | `rust-lld`（`-C link-arg=-fuse-ld=lld`） | 4,174,336 B | +3,072 B（+0.07%） | 70.0 s（重链 0.98 s） |
+| 同上 | `dist-fat`（`inherits = "dist"; lto = "fat"`） | 3,986,432 B | −184,832 B（−4.43%） | 75.9 s |
+| CI `x86_64-unknown-linux-gnu` | `dist` 基线 | 4,345,224 B | — | 69 s |
+| 同上 | `dist-fat` | 4,135,512 B | −209,712 B（−4.83%） | 66 s |
+| CI `x86_64-pc-windows-msvc` | `dist` 基线 | 4,979,200 B | — | 119 s |
+| 同上 | `/OPT:REF /OPT:ICF` | 4,979,200 B | 0 B（0%） | 130 s |
+| CI `aarch64-apple-darwin` | `dist` 基线 | 3,540,832 B | — | 91 s |
+| 同上 | `-dead_strip` | 3,540,832 B | 0 B（0%） | 100 s |
+
+结论：
+
+- **链接器裁剪项没有额外收益**：Linux 的 rustc 默认链接参数已带 `-Wl,--gc-sections`
+  （`rustc --print link-args --target x86_64-unknown-linux-gnu` 可复核；实验里再传裸
+  `-C link-arg=--gc-sections` 会被 cc 当成驱动参数拒绝，属于写法错误而非收益失败）；MSVC 的
+  `/OPT:REF /OPT:ICF` 与 macOS 的 `-dead_strip` 加上后字节数完全不变，说明默认流程已启用等价裁剪。
+  Windows GNU 换 rust-lld 反而略大且构建更慢，不采用。
+- **fat LTO 有稳定但有限的体积收益**：Windows GNU 与 Linux 都约 −4.4%～−4.8%（185～210 KB），
+  不改变运行语义，但发布构建更吃内存/链接时间（本机 Windows GNU 构建 56→76 s；CI 耗时受 runner
+  波动影响，Linux 两档 69 s / 66 s 不能当成变快）。收益不足以新增一个需要长期维护的可选档，
+  本次只记录、不改 `Cargo.toml` 与默认 `dist`；需要极限体积时已有带语义代价的 `dist-min`（§10.2）。
+
 ## 11. Verilog 真值表：逐行标量 → 64 行位并行（2026-12-10 落地）
 
 **现象**：同一个 3ⁿ 真值表，`.tri` 表达式链路 12 变量 / 531,441 行只要 **0.07s**；
@@ -466,3 +497,34 @@ CLI 端到端（`trit circuit <netlist> --from text --format json`，含 3^n 输
   不在这一刀的范围里。
 - 锥位集是 `O(门数²/64)` 的内存（3,000 门约 1.1 MB）；超大网表走粗档，只慢不误。
 - 10 输入上限不变；`2^n` 的行为面没有放宽。
+
+## 13. 本地开发快车道：`scripts/dev.py`（2026-12-17 落地）
+
+本地常用检查不再靠手拼 `cargo clippy -p ...` / `cargo nextest run -p ...`，也不往
+`.cargo/config.toml` 塞 alias（本机钩子与 `.gitignore` 占用该文件）：
+
+```bash
+python scripts/dev.py fast            # 用 ci_scope 算受影响 crate，跑 fmt -> clippy -> nextest
+python scripts/dev.py fast --base <sha> --dry-run
+python scripts/dev.py ci              # 全工作区 fmt / clippy / nextest + doctest
+python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
+```
+
+- **作用域同一把尺子**：直接复用 `scripts/ci_scope.py` 的 `load_graph` / `decide` /
+  `NEUTRAL_DIRS`，改动集合包含 `base...HEAD` 的已提交差异与暂存、未暂存、未跟踪文件；
+  未传 `--base` 时自动取 `HEAD` 与 `origin/main`（找不到则 `main`）的 merge-base。拿不到
+  base 且没有工作区改动时保守全量；依赖图读不到也回退全量。
+- **顺序与口径**：`fmt` 与 ci.yml 一样逐包跑 `cargo fmt -p <pkg> -- --check`（Windows 上
+  `cargo fmt --all` 会撞 CreateProcess 命令行上限，实测报 os error 206）；`clippy` 是
+  `--all-targets --locked -- -D warnings`（窄化时带 `-p` 列表，全量时 `--workspace`）；
+  `nextest` 是 `cargo nextest run --locked`。任一步失败立即停止并透传非零退出码。
+- **ci 模式**：忽略 diff 作用域，对全工作区跑同一套三门并补 `cargo test --workspace --locked --doc`
+  （nextest 不跑 doctest）。它是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
+  docs 等门；`fast` 在 `ci_scope` 判定 `only_docs`（例如只改文档）时跳过 Rust 门，若改动脚本
+  且被 crate 引用，仍按 `ci_scope` 规则保守回退全量。
+- **不落配置**：命令由脚本按 argv 列表直接执行，Windows / Linux / macOS 通用；不写
+  `.cargo/config.toml`，也不改现有 `scripts/trit-build-fast.sh` 单包入口。
+
+验证：`python scripts/dev.py --self-test`（15 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
+失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；`python scripts/dev.py ci --dry-run`
+核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，脚本变异 7/7 被杀。
