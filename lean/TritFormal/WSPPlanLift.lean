@@ -1,7 +1,7 @@
 /-
 trit-formal / WSPPlanLift.lean
 
-`plan::lift` 的部分模型（诚实边界）：
+`plan::lift` 的步骤构造与结果复核模型：
 
 - `buildChecks` / `makeStep`：对应 `lift.rs` 的 `make_step`。给定层、层号、行号、
   求解后的新权重 / 偏置、改动数与行约束，生成逐样本 `RowCheck`（`preactivation`
@@ -12,10 +12,12 @@ trit-formal / WSPPlanLift.lean
   `verifyPlan`；只有通过才返回 `Solved(plan)`。`finishPlan_solved_verify` 与
   `planEditsResult_verify` 证明成功结果一定通过 `verifyPlan`。
 
-不建模的部分（`lift.rs` 仍留在 `.github/lean-pending.txt`）：`search_plan` 的
-隐藏候选排序、递归回推、`nodes` / `max_total_nodes` 预算路径、失败原因
-`PlanFailureReason` 的具体分类，以及 `solve_row` 内部搜索状态机；这些由 Rust
-侧测试与 `plan_edits_detailed` 的实跑向量覆盖，不在本文件声称已验证。
+`search_plan` 的输出层逐行求解、隐藏候选回推、`nodes` / `max_total_nodes` 预算路径
+与 `PlanFailureReason` 分类由 `WSPPlanSearch.lean` 建模，并通过
+`lean_vectors/search.rs` 的脚本化行求解器与 Rust `plan_edits_detailed` 逐例对拍；
+隐藏候选生成由 `WSPPlanCandidates.lean` 与 `lean_vectors/candidates.rs` 对拍。
+边界：`solve_row` 内部搜索状态机仍由 Rust 侧测试与 `WSPPlanRow.lean` 的穷举参照
+覆盖，不在本文件声称已验证。
 -/
 
 import TritFormal.WSPPlanVerify

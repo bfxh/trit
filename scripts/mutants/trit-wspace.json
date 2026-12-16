@@ -3024,5 +3024,23 @@
     "pkg": "trit-wspace",
     "target": "test:plan_diagnostics",
     "filter": "diagnostics_classify_hidden_candidate_absence_and_exhaustion"
+  },
+  {
+    "name": "wspace: 计划复核跳过行见证",
+    "file": "crates/trit-wspace/src/plan/mod.rs",
+    "old": "if !verify_row_checks(",
+    "new": "if false && !verify_row_checks(",
+    "pkg": "trit-wspace",
+    "target": "test:plan_edit",
+    "filter": "plan_solves_output_layer_and_verifies_certificate"
+  },
+  {
+    "name": "wspace: 隐藏候选探针丢掉得分",
+    "file": "crates/trit-wspace/src/plan/lean_probe.rs",
+    "old": ".map(|item| (item.layer, item.row, item.targets, item.score))",
+    "new": ".map(|item| (item.layer, item.row, item.targets, 0))",
+    "pkg": "trit-wspace",
+    "target": "test:plan_lean_probe",
+    "filter": "lean_probe_returns_hidden_candidates_with_scores"
   }
 ]

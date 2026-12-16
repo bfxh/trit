@@ -11,18 +11,18 @@ pub mod gauge;
 pub mod row;
 
 mod candidates;
+mod lean_probe;
 mod lift;
 mod types;
-
+use crate::edit::{Edit, Patch};
 pub use gauge::{GaugeAlignment, SignedPerm, align_gauge};
+pub use lean_probe::lean_hidden_candidates;
 pub use lift::{plan_edits, plan_edits_detailed};
 pub use row::{
     RowCheck, RowConstraint, RowSolution, RowSolveOptions, RowSolveOutcome, row_output,
     row_preactivation, solve_row, verify_row_checks,
 };
 pub use types::{EditPlan, PlanFailure, PlanFailureReason, PlanOptions, PlanOutcome, PlanStep};
-
-use crate::edit::{Edit, Patch};
 
 /// 由步骤重新编译补丁（校验器也用它比对 `EditPlan::patch`）。
 pub(crate) fn compile_patch(steps: &[PlanStep]) -> Patch {
