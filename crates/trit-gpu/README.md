@@ -185,7 +185,9 @@ cuda-oxide 的参考内核没做；若他们同样处理，差距会缩小（幅
 - 计时是 5 组 ×20 次提交的中位数；GPU clock 与首次 pipeline 编译抖动大（reg2×2 在不同轮次 0.125–0.138）。
 - GPU 测试需要 `--features gpu` + 真实 adapter，CI 上没有，因此**变异门不覆盖这些内核**；
   正确性靠 `tests/matmul.rs` 在本机对拍（1×1×1、33×100×17 非整字/非方阵、k=37 标量装载回退；
-  三值与 f32 共 11 个内核全部逐元素校验）。
+  三值与 f32 共 11 个内核全部逐元素校验）。默认测试 `tests/wgsl_naga.rs` 不创建 GPU
+  adapter，只用 Naga 30 解析并校验完整 `matmul.wgsl`，同时钉住全部 `@compute` 入口的
+  workgroup 尺寸与 builtin 参数签名；改坏 WGSL 语法或入口签名时无需 GPU 就会红。
 - 三值的「3-popc + split-K 组合」**已做**（`main_splitk`，0.100–0.103 ps/MAC，POPC 利用率 88%，
   理论余量约 1.1×）。
 ## 局限
