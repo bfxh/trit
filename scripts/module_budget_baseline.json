@@ -9879,6 +9879,10 @@
       "lines": 311
     },
     {
+      "file": "crates/trit-wspace/tests/plan_lean_probe.rs",
+      "lines": 38
+    },
+    {
       "file": "crates/trit-wspace/tests/probe.rs",
       "lines": 320
     },
