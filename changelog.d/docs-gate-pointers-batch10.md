@@ -4,3 +4,4 @@
 - `tools/resume.py`、`tools/watch.py`、`tools/trash.py`、`tools/agent_verify.py`：新增 `--self-test`，全部只在临时目录跑、输出 `N/N`，不依赖仓库状态。
 - `AGENT-GUARDRAILS.md`：ASCII 回执与 compact 视图（`agent_verify`）、journal restore 回收站（`trash`）、task-id 约束（`resume`）、结果标签统计（`watch`）、sandbox-run 边界行补门禁指针（12 → 5）。
 - `scripts/doc_rules_baseline.json`：320 → 313（66 份在管，只减不增）。
+- `.agent/terms.json`：`agent_verify.py` 新增自测导致 `failed`/`verdict` 两处引文锚点下移，按 reason 重新锚定，术语契约漂移归零。
