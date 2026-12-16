@@ -5031,16 +5031,16 @@
       "lines": 369
     },
     {
+      "file": "crates/trit-ops/src/bin/bench_tryte.rs",
+      "lines": 261
+    },
+    {
       "file": "crates/trit-ops/src/bin/scorecard.rs",
       "lines": 342
     },
     {
       "file": "crates/trit-ops/src/bin/scorecard/fingerprint.rs",
       "lines": 114
-    },
-    {
-      "file": "crates/trit-ops/src/bin/bench_tryte.rs",
-      "lines": 261
     },
     {
       "file": "crates/trit-ops/src/frame.rs",
@@ -9785,6 +9785,10 @@
     {
       "file": "crates/trit-wspace/tests/gauge_check_bounds.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/tests/gauge_check_construction.rs",
+      "lines": 10
     },
     {
       "file": "crates/trit-wspace/tests/gauge_rule.rs",

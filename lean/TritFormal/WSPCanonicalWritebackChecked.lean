@@ -24,15 +24,17 @@ trit-formal / WSPCanonicalWritebackChecked.lean
   选中状态、逐条通过 `SafeChecked`、且前向输出逐位不变。
 
 边界：`AdjacentCols` **不能**由 `StackShaped` 单独推出——`Shape` 只约束
-`L1.w` 的行长，若 `L1.rows = 0` 则 `L1.w` 为空、`L1.cols` 完全自由，而
-`SafeChecked` 本身要求 `L1.cols = l.rows`（`stackShaped_not_imp_adjacentCols`
+`L1.w` 的行长，若 `L1.rows = 0` 则 `L1.w` 为空、`L1.cols` 完全自由；
+`SafeChecked` 只要求局部 `Shape` 与行列边界，本身不推出 `L1.cols = l.rows`，
+候选编号的界仍需要 `AdjacentCols` 提供的列对齐（`stackShaped_not_imp_adjacentCols`
 给了两层的具体反例）。所以定理带 `RowsPositive` 前提；它不是额外假设，而是
 Rust 构造器的形状不变量：`Layer::with_scales` 对 `rows == 0 || cols == 0`
 直接返回 `Error::EmptyLayer`。`SafeChecked` 与 Rust `check` 在 f32 有限性、
-`bias_f32`、`resid` 与 `Patch` 事务上的差别仍未建模；候选规则里不含
-`setScale`。`AdjacentCols` 系列与 `run_checked` 无 `Classical.choice`；
-`selected_writeback_rules_checked` 与既有 `selected_writeback*` 一样，从搜索
-选中定理继承 `Classical.choice`。
+`bias_f32` 与 `Patch` 事务上的差别仍未建模；残差层守卫由
+`WSPGaugeRuleCheck.SafeCheckedPlain` 外部掩码表达（候选规则本身在无残差层上
+通过普通 `SafeChecked`）。候选规则里不含 `setScale`。`AdjacentCols` 系列与
+`run_checked` 无 `Classical.choice`；`selected_writeback_rules_checked` 与既有
+`selected_writeback*` 一样，从搜索选中定理继承 `Classical.choice`。
 -/
 
 import TritFormal.WSPCanonicalWritebackPath
