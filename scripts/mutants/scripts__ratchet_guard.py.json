@@ -43,5 +43,14 @@
   "pkg": "scripts/ratchet_guard.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 测试下限变少也放行",
+  "file": "scripts/ratchet_guard.py",
+  "old": "            if value < old:",
+  "new": "            if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

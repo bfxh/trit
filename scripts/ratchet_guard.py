@@ -3,7 +3,8 @@
 
 各门禁自己的台账（`*_baseline.json` / `mutant_scope_baseline.txt`）只拿「当前实测 vs
 台账数字」比对 —— 台账本身被谁改大一行 / 加一个条目，门禁自己看不出来。本门把每份
-台账与 base 提交的版本做差：所有指标只许持平或变小，集合只许删条目，不许新增。
+台账与 base 提交的版本做差：债务类指标只许持平或变小，集合只许删条目，不许新增；
+`test_surface_baseline.json` 是反向的下限棘轮（测试条数只许多不许少），方向单独判。
 `module_budget_baseline.json` 的例外只有「登记新文件」：`lines <= base 的 limit` 才放行，
 超预算的新文件不能靠登记洗白。
 
@@ -27,7 +28,7 @@ LEDGERS: list[tuple[str, str]] = [
     ("scripts/doc_rules_baseline.json", "doc_ledger"),
     ("scripts/doc_chain_baseline.json", "doc_ledger"),
     ("scripts/docs_hygiene_baseline.json", "docs_hygiene"),
-    ("scripts/test_surface_baseline.json", "count_map"),
+    ("scripts/test_surface_baseline.json", "test_surface"),
     ("scripts/lean_native_decide_baseline.json", "lean_native"),
     ("scripts/output_write_baseline.json", "output_write"),
     ("scripts/module_budget_baseline.json", "module_budget"),
@@ -63,6 +64,8 @@ def extract(kind: str, text: str) -> dict[str, int]:
     data = _load_json(text)
     if kind == "count_map":
         return _int_map(data, "count:")
+    if kind == "test_surface":
+        return _int_map(data, "test:")
     if kind == "doc_ledger":
         return _int_map(data.get("docs", {}), "doc:")
     if kind == "docs_hygiene":
@@ -110,8 +113,15 @@ def compare(kind: str, rel: str, base_text: str | None, cur_text: str) -> list[s
     if base_text is None:
         return []
     base = extract(kind, base_text)
-    limit = base.get("limit")
     out: list[str] = []
+    if kind == "test_surface":
+        # 反向棘轮：测试面台账是下限（只许多不许少），改小它等于删测试不被拦。
+        for key, old in sorted(base.items()):
+            value = cur.get(key, 0)
+            if value < old:
+                out.append(f"ratchet-shrunk={rel}::{key}（测试下限 {old} -> {value}；只许变多不许变少）")
+        return out
+    limit = base.get("limit")
     for key, value in sorted(cur.items()):
         old = base.get(key, 0)
         if value <= old:
@@ -179,6 +189,17 @@ def self_test() -> int:
     check("count_map 改大判松", loosened("count_map", base_map, json.dumps({"README.md": 10})), True)
     check("count_map 新增键判松",
           loosened("count_map", base_map, json.dumps({"README.md": 9, "docs/new.md": 1})), True)
+
+    ts_base = json.dumps({"crate/a": 3, "script/x.py": 1})
+    check("test_surface 持平放行", loosened("test_surface", ts_base, ts_base), False)
+    check("test_surface 变多放行",
+          loosened("test_surface", ts_base, json.dumps({"crate/a": 4, "script/x.py": 1})), False)
+    check("test_surface 变少判松",
+          loosened("test_surface", ts_base, json.dumps({"crate/a": 2, "script/x.py": 1})), True)
+    check("test_surface 删条目判松", loosened("test_surface", ts_base, json.dumps({"crate/a": 3})), True)
+    check("test_surface 新增单位放行",
+          loosened("test_surface", ts_base,
+                   json.dumps({"crate/a": 3, "script/x.py": 1, "script/y.py": 1})), False)
 
     doc_base = json.dumps({"unit": "区块", "docs": {"AGENTS.md": 20}})
     check("doc_ledger 改大判松",

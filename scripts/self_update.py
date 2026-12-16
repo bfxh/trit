@@ -142,6 +142,8 @@ GATE_EXEMPT = {
                        "（实测 rc1：privacy: 需要在 git 仓库里跑）",
     "ci_budget.py": "CI 那一步带 --offline/--repo 参数读远端用量清单，审面只会零参数调用",
     "ci_scope.py": "CI 按 diff 上下文带参数调用它，零参数形态不是那道判定门",
+    "ratchet_guard.py": "CI 带 --base <sha> 参数调用（要 fetch-depth: 0 的 base 提交原文），"
+                        "零参数形态只出用法 ⇒ 不进审面",
     "disk_guard.py": "判的是本机磁盘余量（CI 用 --json 取数），不是仓库里的数据",
     "flake_ledger.py": "要 `ledger` 子命令加远端 run 记录才能判，零参数形态只出帮助",
     "secret_wiring.py": "要 --repo/--offline 拉远端 secrets 清单，审面里没有网络",

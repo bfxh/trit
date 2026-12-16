@@ -138,6 +138,7 @@
   "script/pwaudit_seeds.py": 0,
   "script/pwaudit_train.py": 0,
   "script/quilt_class_sweep.py": 0,
+  "script/ratchet_guard.py": 1,
   "script/readme_crates.py": 1,
   "script/refit_ood.sh": 0,
   "script/regress_holdout.sh": 0,
