@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "profile": "dist",
+  "note": "三平台 dist 发版产物体积上限（字节）。2026-12-16 三平台 workflow_dispatch 实测基线；二进制超基线即失败，归档超基线先告警、超 4 KiB 压缩抖动容差才失败；有意增长时用 scripts/release_size.py record 更新基线并把原因写进 PR。",
+  "platforms": {
+    "x86_64-unknown-linux-gnu": {
+      "asset": "trit-linux-x86_64",
+      "archive": "trit-linux-x86_64.tar.gz",
+      "binary_bytes": 4344456,
+      "archive_bytes": 1853263,
+      "build_seconds": 55.0,
+      "measured_at": "2026-12-16T21:32:15+00:00"
+    },
+    "x86_64-pc-windows-msvc": {
+      "asset": "trit-windows-x86_64",
+      "archive": "trit-windows-x86_64.zip",
+      "binary_bytes": 4977664,
+      "archive_bytes": 1899344,
+      "build_seconds": 118.0,
+      "measured_at": "2026-12-16T21:34:51+00:00"
+    },
+    "aarch64-apple-darwin": {
+      "asset": "trit-macos-aarch64",
+      "archive": "trit-macos-aarch64.tar.gz",
+      "binary_bytes": 3540832,
+      "archive_bytes": 1627565,
+      "build_seconds": 115.0,
+      "measured_at": "2026-12-16T21:49:58+00:00"
+    }
+  }
+}
