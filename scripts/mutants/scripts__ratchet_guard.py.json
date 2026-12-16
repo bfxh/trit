@@ -70,5 +70,41 @@
   "pkg": "scripts/ratchet_guard.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: Lean 证明域缩水不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if hits(rel, base_scope) and not hits(rel, cur_scope):",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 未证明面被移出清单不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if hits(rel, base_pending) and not (hits(rel, cur_scope) or hits(rel, cur_pending)):",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: crate 表态降级不判红",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if CRATE_RANK.get(current, -1) < CRATE_RANK.get(state, -1):",
+  "new": "        if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: pending 搬进 scope 仍算缩水",
+  "file": "scripts/ratchet_guard.py",
+  "old": "        if hits(rel, base_pending) and not (hits(rel, cur_scope) or hits(rel, cur_pending)):",
+  "new": "        if hits(rel, base_pending) and not hits(rel, cur_pending):",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
