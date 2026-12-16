@@ -72,11 +72,11 @@ pub fn impute_linear(x: &[f64], y: &[Option<f64>]) -> Result<Vec<f64>, NumError>
     }
     let mut design = Vec::new();
     let mut labels = Vec::new();
-    for (value, label) in x.iter().zip(y) {
+    for (row, (value, label)) in x.iter().zip(y).enumerate() {
         if let Some(label) = label {
             if !label.is_finite() {
                 return Err(NumError::NonFinite {
-                    row: labels.len(),
+                    row,
                     col: 0,
                     value: *label,
                 });
