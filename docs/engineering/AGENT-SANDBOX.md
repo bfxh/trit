@@ -124,7 +124,7 @@ python tools/sandbox_matrix.py --cases 100 --parallel 12 --scenario hostwrite --
   内核网络隔离。WSL 模式直接 `--unshare-all`，因此 `-AllowNetwork` 与之不兼容，直接拒绝。
 - `run_caps` 的 `procs` 帽在 POSIX 没有等价物（见其 docstring），本工具不伪造。
 - workdir 里生成的文件默认随成功清理；要取产物必须 `-Keep` 或显式从 workdir 复制回来，
-  不存在“沙盒自动把产物落回宿主”的隐式路径。
+  不存在“沙盒自动把产物落回宿主”的隐式路径（门禁：`tools/sandbox_run.py`）。
 - 不替代 `journal.py` 的撤销证据；沙盒的宿主指纹只回答“变没变”，不回答“怎么撤”。
 - capability 门是**动作级准入**，不是运行期隔离：一条 `python script.py` 内部写哪些
   路径、连哪些域名不可预知，所以策略若给 Write/Network 配了目标白名单，本工具会
@@ -147,7 +147,7 @@ python tools/sandbox_matrix.py --cases 100 --parallel 12 --scenario hostwrite --
 - `sandbox_matrix.py` 新增 `hostwrite` 场景：每个 case 在**独立宿主**上用绝对路径写文件，
   必须判 `host-mutated` 且文件出现；共享宿主会把“别人写变了”误判成本 case 逃逸，故每个 case
   单独复制宿主。40 例矩阵中 **5/5 检出**；`--scenario hostwrite --cases 100 --parallel 12`
-  为 **100/100**（本机 **3.22 s**，workdir 100 个互不相同）。
+  为 **100/100**（本机 **3.22 s**，workdir 100 个互不相同；门禁：`tools/sandbox_run.py`）。
 - 未覆盖：Windows 原生 AppContainer/WFP、Linux seccomp 细粒度规则、超大量文件
   （>5000）性能、沙盒产物自动回收策略；WSL+bwrap 后端已覆盖 namespace/文件/网络/子进程。
 

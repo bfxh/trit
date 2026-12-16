@@ -22,8 +22,8 @@
 
 ## 2. 依赖方向（可判红）
 
-- 只允许 **上层依赖下层**：L4 → L3 → L2 → L1 → L0，同层之间允许但必须点名原因。
-- **禁止**：L1 依赖 L2/L3（算子为了跑自己的基准去链求解器）、L2 依赖 L3、任何跨层回边。
+- 只允许 **上层依赖下层**：L4 → L3 → L2 → L1 → L0，同层之间允许但必须点名原因（门禁：`scripts/layers.py`）。
+- **禁止**：L1 依赖 L2/L3（算子为了跑自己的基准去链求解器）、L2 依赖 L3、任何跨层回边（门禁：`scripts/layers.py`）。
 - `trit-count` → `trit-bdd` 这类**同层**依赖要登记原因（一个引擎给另一个当第三方对拍）。
 - 落地：`门` `scripts/layers.py` 读 `scripts/layers.json` + 各 `Cargo.toml` 的内部依赖边，出现回边判红。
 - 文档也归位（谁写在哪）见 [ROADMAP.md](ROADMAP.md) §5：主库只写底座的事，项目口径留项目仓，
@@ -35,7 +35,7 @@
   登记原因，不许默认放行。
   原先还有一条 `trit-graph → trit-learn`（mpnn 要 `Ste`）
   已用「把 `Ste` 连同三值量化下沉到 `trit-core::quant`」消掉，`trit_learn::quant` 保留同名再导出，
-  既有导入路径与外部 git pin 不受影响。
+  既有导入路径与外部 git pin 不受影响（门禁：`scripts/layers.py`）。
 
 ## 3. 新东西进来时放哪（这是你日常最痛的一步）
 
@@ -70,7 +70,7 @@
   **不复制源码、不 vendor**。
 - 底座侧承诺：**L0/L1/L2 的 public API 只在 tag 边界变**；要动签名，先发 `deprecated` 一个 tag，
   下个 tag 才删。生产链适配代码因此可以只留一处薄的 pin 层，而不是每个项目抄一份胶水。
-- 发布面规则不变：可发布 crate 不得依赖 `publish = false` 的 crate（`publish_graph.py` 已在判红）。
+- 发布面规则不变：可发布 crate 不得依赖 `publish = false` 的 crate（门禁：`scripts/publish_graph.py`）。
 
 ## 6. 改名是另一个动作
 

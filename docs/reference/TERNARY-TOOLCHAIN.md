@@ -71,7 +71,7 @@
 与 red-team 的解析器都按这条契约拒绝非规范编码。
 
 **为什么 M0 用双导轨、M2 才换基 3**：`trit-codec`（5 trit/字节 + GF(3) CRC-3）是
-`publish = false` 的实验层，而本仓发布图门禁**禁止实验 crate 互相依赖**（`trit-build` 也是实验层）。
+`publish = false` 的实验层，而本仓发布图门禁**禁止实验 crate 互相依赖**（`trit-build` 也是实验层；门禁：`scripts/publish_graph.py`）。
 M0 先做"语义/复核/增量"，打包密度留到 M2。
 
 **M2 的取舍（如实）**：既没有把打包下沉 `trit-core`，也没有依赖 `trit-codec`，而是在

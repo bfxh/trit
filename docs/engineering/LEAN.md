@@ -168,7 +168,7 @@ lake env lean /tmp/Audit.lean
 ## 7. 路线图
 
 1. **Bulk 数据桥**：`vectors/bulk.json` + schema + runner，纳入 `conformance.yml`。
-2. **公理审计**：CI 增加 `#print axioms` 步骤，禁止 `sorryAx` 进入主分支。
+2. **公理审计**：CI 增加 `#print axioms` 步骤，禁止 `sorryAx` 进入主分支（门禁：`scripts/lean_axioms.py`）。
 3. **对齐表**：把“Lean 定理名 ↔ Verus 证明名 ↔ 主库函数”的对应写成
    `docs/engineering/VERIFICATION.md` 的一张三列对照表（人工维护，CI 检查名字存在）。
 4. **SIMD**：见 `VERIFICATION.md` §7 的口径拆分——位级掩码可证，浮点
