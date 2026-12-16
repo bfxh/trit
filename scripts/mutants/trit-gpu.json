@@ -38,5 +38,63 @@
   "new": "        .map(|(x, y)| i64::from(*x) + i64::from(*y))",
   "pkg": "trit-gpu",
   "filter": "packing_round_trips_across_word_boundaries"
+ },
+ {
+  "name": "gpu: FitBounds 误拒 words+7 上界",
+  "file": "crates/trit-gpu/src/matmul/shape.rs",
+  "old": "    if u64::from(words) + 7 > limit {",
+  "new": "    if u64::from(words) + 7 >= limit {",
+  "pkg": "trit-gpu",
+  "target": "lib",
+  "features": [
+   "gpu"
+  ],
+  "filter": "matmul"
+ },
+ {
+  "name": "gpu: tile 边距校验退化为 u32::MAX",
+  "file": "crates/trit-gpu/src/matmul/shape.rs",
+  "old": "        let side_limit = u32::MAX - 31;",
+  "new": "        let side_limit = u32::MAX;",
+  "pkg": "trit-gpu",
+  "target": "lib",
+  "features": [
+   "gpu"
+  ],
+  "filter": "matmul"
+ },
+ {
+  "name": "gpu: 随机输入 A 长度误用 B 的字数",
+  "file": "crates/trit-gpu/src/matmul/inputs.rs",
+  "old": "        let a: Vec<i32> = (0..shape.a_elems).map(|_| next()).collect();",
+  "new": "        let a: Vec<i32> = (0..shape.b_elems).map(|_| next()).collect();",
+  "pkg": "trit-gpu",
+  "features": [
+   "gpu"
+  ],
+  "filter": "matmul"
+ },
+ {
+  "name": "gpu: dense A 长度断言误用 B 长度",
+  "file": "crates/trit-gpu/src/matmul/inputs/dense.rs",
+  "old": "        assert_eq!(a.len(), shape.a_elems, \"A dimensions\");",
+  "new": "        assert_eq!(a.len(), shape.b_elems, \"A dimensions\");",
+  "pkg": "trit-gpu",
+  "features": [
+   "gpu"
+  ],
+  "filter": "matmul"
+ },
+ {
+  "name": "gpu: mask2 slab 顺序破坏相邻配对",
+  "file": "crates/trit-gpu/src/matmul/mask2.rs",
+  "old": "const SLAB_ORDER: [[usize; 4]; 4] = [[0, 1, 3, 2], [2, 3, 1, 0], [1, 0, 2, 3], [3, 2, 0, 1]];",
+  "new": "const SLAB_ORDER: [[usize; 4]; 4] = [[0, 2, 3, 1], [2, 3, 1, 0], [1, 0, 2, 3], [3, 2, 0, 1]];",
+  "pkg": "trit-gpu",
+  "target": "lib",
+  "features": [
+   "gpu"
+  ],
+  "filter": "matmul"
  }
 ]

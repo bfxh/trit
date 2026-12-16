@@ -17,11 +17,13 @@ mod gpu;
 mod gpu_opt;
 pub mod inputs;
 pub mod mask2;
+mod shape;
 mod ternary;
 
 pub(crate) use crate::bench::{storage, storage_with, uniform};
 use gpu::Gpu;
 pub use inputs::Inputs;
+pub use shape::{MatmulShape, ShapeError, run, try_run};
 
 /// 一次矩阵乘实验的结果。
 #[derive(Debug, Clone, PartialEq)]
@@ -93,16 +95,11 @@ pub struct MatmulReport {
     pub f32_f16_relative_error: f64,
 }
 
-/// 跑一次 `m×k · k×n` 矩阵乘实验；没有可用 adapter 时返回 `None`。
-pub fn run(m: usize, k: usize, n: usize) -> Option<MatmulReport> {
-    pollster::block_on(run_async(m, k, n))
-}
-
-async fn run_async(m: usize, k: usize, n: usize) -> Option<MatmulReport> {
+async fn run_async(m: usize, k: usize, n: usize, shape: MatmulShape) -> Option<MatmulReport> {
     let gpu = Gpu::open().await?;
     let inp = Inputs::generate(m, k, n);
     let exp = &inp.expected;
-    let tern = ternary::Session::new(&gpu, &inp);
+    let tern = ternary::Session::new(&gpu, &inp, shape);
 
     let (ternary_ns_per_mac, matches) = tern.naive(&gpu, exp)?;
     let (ternary_tiled_ns_per_mac, tiled_matches) = tern.tiled(&gpu, exp)?;
