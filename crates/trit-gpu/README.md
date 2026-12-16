@@ -9,6 +9,8 @@ cargo run -p trit-gpu --features gpu -- bench --trits 1048576
 
 没有可用 adapter 时测试自动跳过（`matmul::run` 返回 `None`）。
 
+所有 WGSL 内核变体的全局输入装载都使用显式 `if` guard，避免 `select` 在尾行/尾块预求值造成越界读。
+
 新候选（独立入口，不替换历史基线）：[Mask2 的数据通路、逐元素测试和交错 benchmark](MASK2.md)。
 
 ## 内核与实测（RTX 4060 Ti，512×4096×512，ps/MAC，5 次中位数，多轮复测）

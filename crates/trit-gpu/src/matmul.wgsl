@@ -341,14 +341,23 @@ fn main_tiled2v(
             let word = chunk * V_WORDS + slot % V_WORDS;
             let ok_a = row_base + line < params.m && word < params.words;
             let ok_b = col_base + line < params.n && word < params.words;
-            v_a[slot] = vec2<u32>(
-                select(0u, a_pos[(row_base + line) * params.words + word], ok_a),
-                select(0u, a_neg[(row_base + line) * params.words + word], ok_a),
-            );
-            v_b[slot] = vec2<u32>(
-                select(0u, b_pos[(col_base + line) * params.words + word], ok_b),
-                select(0u, b_neg[(col_base + line) * params.words + word], ok_b),
-            );
+            // 显式 guard：select 会先求值两分支，尾行/尾块仍会越界读全局缓冲。
+            if (ok_a) {
+                v_a[slot] = vec2<u32>(
+                    a_pos[(row_base + line) * params.words + word],
+                    a_neg[(row_base + line) * params.words + word],
+                );
+            } else {
+                v_a[slot] = vec2<u32>(0u, 0u);
+            }
+            if (ok_b) {
+                v_b[slot] = vec2<u32>(
+                    b_pos[(col_base + line) * params.words + word],
+                    b_neg[(col_base + line) * params.words + word],
+                );
+            } else {
+                v_b[slot] = vec2<u32>(0u, 0u);
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < V_WORDS; w = w + 1u) {
@@ -467,10 +476,21 @@ fn main_splitk(
             let word = first + slot % 8u;
             let ok_a = row_base + line < params.m && word < chunk_end;
             let ok_b = col_base + line < params.n && word < chunk_end;
-            k_ap[(slot / 8u) * 9u + slot % 8u] = select(0u, a_pos[(row_base + line) * params.words + word], ok_a);
-            k_an[(slot / 8u) * 9u + slot % 8u] = select(0u, a_neg[(row_base + line) * params.words + word], ok_a);
-            k_bp[(slot / 8u) * 9u + slot % 8u] = select(0u, b_pos[(col_base + line) * params.words + word], ok_b);
-            k_bn[(slot / 8u) * 9u + slot % 8u] = select(0u, b_neg[(col_base + line) * params.words + word], ok_b);
+            // 显式 guard：select 会先求值两分支，尾行/尾块仍会越界读全局缓冲。
+            if (ok_a) {
+                k_ap[(slot / 8u) * 9u + slot % 8u] = a_pos[(row_base + line) * params.words + word];
+                k_an[(slot / 8u) * 9u + slot % 8u] = a_neg[(row_base + line) * params.words + word];
+            } else {
+                k_ap[(slot / 8u) * 9u + slot % 8u] = 0u;
+                k_an[(slot / 8u) * 9u + slot % 8u] = 0u;
+            }
+            if (ok_b) {
+                k_bp[(slot / 8u) * 9u + slot % 8u] = b_pos[(col_base + line) * params.words + word];
+                k_bn[(slot / 8u) * 9u + slot % 8u] = b_neg[(col_base + line) * params.words + word];
+            } else {
+                k_bp[(slot / 8u) * 9u + slot % 8u] = 0u;
+                k_bn[(slot / 8u) * 9u + slot % 8u] = 0u;
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < 8u; w = w + 1u) {
@@ -542,10 +562,21 @@ fn main_tiled2w16(
             let word = chunk * W16_WORDS + slot % W16_WORDS;
             let ok_a = row_base + line < params.m && word < params.words;
             let ok_b = col_base + line < params.n && word < params.words;
-            w16_ap[slot] = select(0u, a_pos[(row_base + line) * params.words + word], ok_a);
-            w16_an[slot] = select(0u, a_neg[(row_base + line) * params.words + word], ok_a);
-            w16_bp[slot] = select(0u, b_pos[(col_base + line) * params.words + word], ok_b);
-            w16_bn[slot] = select(0u, b_neg[(col_base + line) * params.words + word], ok_b);
+            // 显式 guard：select 会先求值两分支，尾行/尾块仍会越界读全局缓冲。
+            if (ok_a) {
+                w16_ap[slot] = a_pos[(row_base + line) * params.words + word];
+                w16_an[slot] = a_neg[(row_base + line) * params.words + word];
+            } else {
+                w16_ap[slot] = 0u;
+                w16_an[slot] = 0u;
+            }
+            if (ok_b) {
+                w16_bp[slot] = b_pos[(col_base + line) * params.words + word];
+                w16_bn[slot] = b_neg[(col_base + line) * params.words + word];
+            } else {
+                w16_bp[slot] = 0u;
+                w16_bn[slot] = 0u;
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < W16_WORDS; w = w + 1u) {
@@ -625,10 +656,21 @@ fn main_tiled2o3(
             let word = chunk * 8u + slot % 8u;
             let ok_a = row_base + line < params.m && word < params.words;
             let ok_b = col_base + line < params.n && word < params.words;
-            o3_ap[(slot / 8u) * 9u + slot % 8u] = select(0u, a_pos[(row_base + line) * params.words + word], ok_a);
-            o3_an[(slot / 8u) * 9u + slot % 8u] = select(0u, a_neg[(row_base + line) * params.words + word], ok_a);
-            o3_bp[(slot / 8u) * 9u + slot % 8u] = select(0u, b_pos[(col_base + line) * params.words + word], ok_b);
-            o3_bn[(slot / 8u) * 9u + slot % 8u] = select(0u, b_neg[(col_base + line) * params.words + word], ok_b);
+            // 显式 guard：select 会先求值两分支，尾行/尾块仍会越界读全局缓冲。
+            if (ok_a) {
+                o3_ap[(slot / 8u) * 9u + slot % 8u] = a_pos[(row_base + line) * params.words + word];
+                o3_an[(slot / 8u) * 9u + slot % 8u] = a_neg[(row_base + line) * params.words + word];
+            } else {
+                o3_ap[(slot / 8u) * 9u + slot % 8u] = 0u;
+                o3_an[(slot / 8u) * 9u + slot % 8u] = 0u;
+            }
+            if (ok_b) {
+                o3_bp[(slot / 8u) * 9u + slot % 8u] = b_pos[(col_base + line) * params.words + word];
+                o3_bn[(slot / 8u) * 9u + slot % 8u] = b_neg[(col_base + line) * params.words + word];
+            } else {
+                o3_bp[(slot / 8u) * 9u + slot % 8u] = 0u;
+                o3_bn[(slot / 8u) * 9u + slot % 8u] = 0u;
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < 8u; w = w + 1u) {
@@ -687,10 +729,21 @@ fn main_tiled2o2(
             let word = chunk * 8u + slot % 8u;
             let ok_a = row_base + line < params.m && word < params.words;
             let ok_b = col_base + line < params.n && word < params.words;
-            o3_ap[(slot / 8u) * 9u + slot % 8u] = select(0u, a_pos[(row_base + line) * params.words + word], ok_a);
-            o3_an[(slot / 8u) * 9u + slot % 8u] = select(0u, a_neg[(row_base + line) * params.words + word], ok_a);
-            o3_bp[(slot / 8u) * 9u + slot % 8u] = select(0u, b_pos[(col_base + line) * params.words + word], ok_b);
-            o3_bn[(slot / 8u) * 9u + slot % 8u] = select(0u, b_neg[(col_base + line) * params.words + word], ok_b);
+            // 显式 guard：select 会先求值两分支，尾行/尾块仍会越界读全局缓冲。
+            if (ok_a) {
+                o3_ap[(slot / 8u) * 9u + slot % 8u] = a_pos[(row_base + line) * params.words + word];
+                o3_an[(slot / 8u) * 9u + slot % 8u] = a_neg[(row_base + line) * params.words + word];
+            } else {
+                o3_ap[(slot / 8u) * 9u + slot % 8u] = 0u;
+                o3_an[(slot / 8u) * 9u + slot % 8u] = 0u;
+            }
+            if (ok_b) {
+                o3_bp[(slot / 8u) * 9u + slot % 8u] = b_pos[(col_base + line) * params.words + word];
+                o3_bn[(slot / 8u) * 9u + slot % 8u] = b_neg[(col_base + line) * params.words + word];
+            } else {
+                o3_bp[(slot / 8u) * 9u + slot % 8u] = 0u;
+                o3_bn[(slot / 8u) * 9u + slot % 8u] = 0u;
+            }
         }
         workgroupBarrier();
         for (var w = 0u; w < 8u; w = w + 1u) {
