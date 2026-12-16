@@ -29,9 +29,9 @@ impl Inputs {
             state ^= state << 17;
             (state % 3) as i32 - 1
         };
-        let a: Vec<i32> = (0..m * k).map(|_| next()).collect();
-        let b: Vec<i32> = (0..k * n).map(|_| next()).collect();
-
+        let shape = crate::matmul::MatmulShape::checked(m, k, n);
+        let a: Vec<i32> = (0..shape.a_elems).map(|_| next()).collect();
+        let b: Vec<i32> = (0..shape.b_elems).map(|_| next()).collect();
         Self::from_dense(m, k, n, &a, &b)
     }
 }
