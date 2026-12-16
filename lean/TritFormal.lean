@@ -130,6 +130,7 @@ import TritFormal.WSPCanonicalWriteback
 import TritFormal.WSPCanonicalWritebackPath
 import TritFormal.WSPCanonicalWritebackChecked
 import TritFormal.WSPCanonicalComposeRules
+import TritFormal.WSPCanonicalEntry
 import TritFormal.WSPF32Bits
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
@@ -330,6 +331,7 @@ TritFormal
 ├── TritFormal.WSPCanonicalWritebackChecked  `AdjacentCols` 穿过 zipper 的 step/run：选中规则表逐条 `SafeChecked`
 ├── TritFormal.WSPCanonicalSearchLoop  `search` 循环体语句级顺序：`seen.insert` / `branch` / 递归 / `path.truncate` 与成功路径恢复
 ├── TritFormal.WSPCanonicalComposeRules  Rust `compose_rules` 的通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套与叶子数
+├── TritFormal.WSPCanonicalEntry  `canonicalize_impl` 返回值接线：`CanonicalRecord` 字段、`prePath` + 选中索引路径规则与 `rule.apply` 原网 = 最终 `net`
 ├── TritFormal.WSPF32Bits  `SetScale` / `bias_f32` 的 f32 判定按位模式建模：`isFiniteb`、`checkScale`、`allFinite`
 ├── TritFormal.WSPNegateBias  `NegateRow` 与 `bias_f32` 的同号约束：取反保 `Coherent`、只翻三值即破约束
 ├── TritFormal.WSPDiffExact  `Patch::diff` 的幅度盲区：编辑只能保留或清空 `bias_f32`，故精确差集必须能拒绝

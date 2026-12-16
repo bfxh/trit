@@ -23,8 +23,9 @@ zipper 的 first-min 选中状态已由 `zipper_chooseFirstMin_stateLayerPaths_s
 闭合；`zipper_statePaths_dims` / `zipper_statePaths_uniform` 给出整网维数与均匀
 scale 不变量，`zipper_statePaths_netKey_lt_iff_skeleton` 据此把整网键序退化为骨架
 键序，`zipper_chooseFirstMin_skeleton_min_filtered` 再用 `keyMin?_map_eq_of_orderIso`
-把 first-min 选中网的骨架键接到过滤搜索最小键。仍未逐分支对拍 Rust
-`choices_at_min_layer_key` 的过滤顺序，也未建模候选两两不同。
+把 first-min 选中网的骨架键接到过滤搜索最小键。Rust
+`choices_at_min_layer_key` 的过滤顺序由 `WSPGaugeChoiceFast` 与 `GaugeChoices`
+向量逐分支对拍；候选层两两不同在重复行时本身不成立（已知负结果，不作为搜索前提）。
 -/
 
 import TritFormal.WSPCanonicalStatePath
