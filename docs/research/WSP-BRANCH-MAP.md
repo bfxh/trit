@@ -156,6 +156,8 @@ git for-each-ref refs/archive/wsp --format='%(refname:short) %(objectname:short)
 | `feat/wsp-plan-row` | #1513 | `34154ed4380633cc4d259f70d2aa6667432c1404` | 编辑计划行约束与求解器参照：`WSPPlanRow` 建模 `targetClauses` / `clausesHold` / `rowResult` / `maxGain` / `feasibleWithin` / `minimalChanges`，证 `targetClauses_iff` / `maxGain_ge_gain` / `feasibleWithin_empty`；`lean_vectors/row.rs` 生成 4 个探针与 7 个求解用例，`row_probe_agree` / `row_solve_agree` 逐例 `decide`；`plan/row.rs` 进证明域，`plan/{candidates,lift,types}.rs` 留 pending |
 | `feat/wsp-plan-lift` | #1519 | `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d` | 编辑计划 `plan::lift` 部分模型：`WSPPlanLift` 建模 `makeStep` / `finishPlan` / `planEditsResult` / `outputConstraints`，证 `makeStep_some_sound` / `makeStep_checks_length` / `finishPlan_solved_verify` / `planEditsResult_verify` / `outputConstraints_hit`；`lean_vectors/lift.rs` 生成 4 个成功与 1 个失败用例并提取 `makeStep` 对拍，`lift_*_agree` 逐例 `decide`；`plan/lift.rs` 因隐藏搜索语义继续留在 pending |
 
+进行中：`feat/wsp-plan-lift-search`（基于 `2222181f`，本轮完成 `plan::row` 内部搜索状态机 / 节点计数 / `BudgetExhausted` 与 `plan::lift` 完整搜索语义、隐藏候选生成 / 排序 / 截断、失败分类，`plan/` 目录全部移出 `.github/lean-pending.txt`；待建 PR）。
+
 这些分支的远端 ref 已随 PR 合并删除；本地工作树不再保留同名分支，合并提交可直接从 `main` 追溯。
 
 ## 当前克隆：保留

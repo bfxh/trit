@@ -1,0 +1,7 @@
+### Added（wspace：补全 `plan::row` 搜索内部语义与 `plan::lift` 完整搜索模型）
+
+- `WSPPlanRow` 追加完整 `solveRow` 状态机：`RowSolveOptions` / `RowSolution` / `RowSolveOutcome`、`deltasFor` / `solveRowClauses` / `GainCount` / `initRemCounts`、`RowSearchState` / `RowSearchCtx` / `searchRow` / `runLimit` / `solveRow`，建模分支稳定排序、`seen` 规范化、节点计数 / 预算与 `BudgetExhausted`，并证 `solveRow_no_constraints`。
+- `WSPPlanLift` 追加完整搜索模型：`PlanOptions` / `PlanFailureReason` / `PlanFailure` / `PlanOutcome`、`collectActivations` / `forwardWithHiddenPatch` / `scoreCandidate` / `rowPatterns` / `dedupPatterns` / `hiddenCandidates`（`maxBranch` 截断），以及 `solveOutputLayer` / `oracleLoss` / `hiddenCandidateConstraints` / `searchCandidates` / `searchPlan` / `planEditsDetailed` / `planEdits`；证 `hiddenCandidates_length_le`、`planEditsDetailed_solved_verify`、`planEdits_some_verify`。
+- `lean_vectors` 增补：`row.rs` 增两条 `max_nodes=1/2` 节点预算耗尽夹具并用 `RowSolveCase.agree` 比较完整结果（含 `nodes`）；`lift.rs` 增两层隐藏行双编辑成功夹具 `lift_hidden_two_edits`，`lift_failed.rs` 覆盖 8 条失败诊断（含行 / 总预算、无隐藏候选、候选耗尽、预算命中与 `maxBranch` 截断）。探针夹具拆到 `row_probe.rs`、失败夹具拆到 `lift_failed.rs`，满足模块预算棘轮。
+- `.github/lean-pending.txt` 移除 `plan/{candidates,lift,types}.rs`，`.github/lean-scope.txt` 纳入三者，`plan/` 目录已全部移出 pending；`module_budget_baseline.json` 与 `scripts/god_object_surface.json` 同步登记拆分后的文件与类型。
+- `WSP-HANDOFF.md` / `docs/research/WSP-BRANCH-MAP.md` / `docs/research/WSP-SESSION-INDEX.md` 与 `lean/TritFormal.lean` 模块地图同步到完整模型；`TritFormal.WspVectors` 在 Lean 4.36 下构建通过，`lean_axioms` 检查 177 个文件 0 sorry / 0 axiom、`native_decide` 22/22。
