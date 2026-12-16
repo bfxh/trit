@@ -104,8 +104,9 @@ jobs:
       - name: Build
         run: cargo build --profile dist --locked --target ${{ matrix.target }} -p trit-cli --bin trit
 
-      - name: Test (host)
-        run: cargo test --workspace --locked
+      # 全量门已在 main 的 CI 跑过；发布作业只验证这次要发的 crate，避免三平台重复整仓测试。
+      - name: Test (trit-cli)
+        run: cargo test -p trit-cli --locked
 
       - name: Smoke
         shell: bash
