@@ -29,7 +29,7 @@ mod resid;
 pub use canonical::lean_trace_fixture;
 pub use canonical::{
     Canonicalization, MAX_CANDIDATES, MAX_LAYER_CANDIDATES, MAX_SCAN_WORK, MAX_SEARCH_NODES,
-    canonicalize, canonicalize_with_rules,
+    canonicalize, canonicalize_with_rules, lean_choices_probe,
 };
 /// 一条结构级 gauge 规则。
 #[derive(Clone, Debug, PartialEq)]

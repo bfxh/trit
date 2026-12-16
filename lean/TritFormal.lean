@@ -88,6 +88,7 @@ import TritFormal.WSPGaugeScan
 import TritFormal.WSPGaugeFilterScan
 import TritFormal.WSPGaugeRowTable
 import TritFormal.WSPGaugeInlineScan
+import TritFormal.WSPGaugeChoiceFast
 import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPCanonicalSearch
@@ -144,6 +145,7 @@ import TritFormal.WSPPlanLift
 import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
+import TritFormal.WSPPlanErrors
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -271,6 +273,7 @@ TritFormal
 ├── TritFormal.WSPGaugeFilterScan  首行预筛接进扫描（allowed 表 → kept = FullKeyMin）
 ├── TritFormal.WSPGaugeRowTable  候选首行键表 = rows × 2 行键表（best_row 等价）
 ├── TritFormal.WSPGaugeInlineScan  一遍循环内跳过 allowed=false（kept = FullKeyMin）
+├── TritFormal.WSPGaugeChoiceFast  结构递归可执行版 choices_at_min_layer_key（与 Rust 逐分支对拍）
 ├── TritFormal.WSPGaugeFullKey  层键三值前缀 + f32 尾部（尾部只在平局时判别）
 ├── TritFormal.WSPGaugeFullKeyScan  尾部恒定时完整键 kept = 前缀 argmin
 ├── TritFormal.WSPCanonicalSearch  抽象搜索树：下界剪枝 + incumbent 更新不丢更优叶
@@ -300,6 +303,7 @@ TritFormal
 ├── TritFormal.WSPPlanSearch  搜索控制流：输出层逐行求解、隐藏候选回推、节点预算与失败原因分类
 ├── TritFormal.WSPPlanRowSearch  solve_row 内部搜索状态机：迭代加深、分支排序、去重、精确节点数与 RowSolverContract
 ├── TritFormal.WSPPlanTypes  plan::types 数据类型：EditPlan / PlanOutcome / 默认选项与字段定理
+├── TritFormal.WSPPlanErrors  错误门：check_arch / rowError 优先级与 planGate / apply 失败分支
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）

@@ -79,3 +79,6 @@ crates/trit-wspace/src/plan/types.rs
 # solve_row 内部搜索状态机并证明 RowSolverContract；WspVectors 的 Lift* / PlanSearch /
 # PlanRowSearch 段逐例对拍
 crates/trit-wspace/src/plan/lift.rs
+# canonical choices 探针：WSPGaugeChoiceFast.lean 提供可执行结构递归模型与等价定理，
+# WspVectors 的 GaugeChoices 段逐例对拍 Rust choices_at_min_layer_key 的逐分支读数
+crates/trit-wspace/src/gauge/canonical/choices_probe.rs
