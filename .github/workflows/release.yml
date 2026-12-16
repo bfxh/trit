@@ -59,9 +59,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # Release must not build or publish a tag whose proofs have not passed.
+  # The reusable workflows are the same verus/lean gates required on PRs.
+  prove-verus:
+    uses: ./.github/workflows/verus.yml
+
+  prove-lean:
+    uses: ./.github/workflows/lean.yml
+
   build:
     name: build (${{ matrix.asset }})
-    needs: [guard, agent-quality]
+    needs: [guard, agent-quality, prove-verus, prove-lean]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:

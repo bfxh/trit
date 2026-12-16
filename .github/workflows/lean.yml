@@ -15,6 +15,8 @@ on:
   pull_request:
   # merge queue 的临时合并提交：与 pull_request 同一套必需检查，scope 步骤无 base ⇒ 全跑
   merge_group:
+  # release tag 发布前复用同一套 Lean 门，禁止另抄一份步骤（缺 workflow_call 由 ci_integrity 判红）
+  workflow_call:
   push:
     branches: [main]
   schedule:
