@@ -16,9 +16,11 @@ trit-formal / WSPPlanRow.lean
   `solve_row` 的 `Solved.changed` / `Infeasible` 分类与解的有效性。
 
 边界：本模型不逐行复刻 Rust `search` 的高阶状态机（`DefaultHasher` 的 `seen`
-去重、分支排序与 `nodes` 计数），也不建模 `BudgetExhausted` 的具体节点数；搜索
-器是不可信前端，`targetClauses_iff` 与 `maxGain_ge_gain` 给出它使用的约束与剪枝
-判据的语义锚点，`decide` 向量负责结果对拍。
+去重、分支排序与具体搜索树的分支），而是建模其节点预算协议：`visitNode` 对应
+`search` 入口的 `nodes >= max_nodes` 检查与自增，`runVisitNodes` 的定理给出
+“节点数不越界、耗尽标志成立时节点数等于预算”。搜索器是不可信前端，
+`targetClauses_iff` 与 `maxGain_ge_gain` 给出它使用的约束与剪枝判据的语义锚点，
+`decide` 向量负责结果与节点计数对拍。
 -/
 
 import TritFormal.WSPPlanVerify
@@ -244,6 +246,179 @@ theorem feasibleWithin_empty (L : PlanLayer) (row : Nat) (oldW : List Trit)
   · unfold changedCount
     rw [countP_zip_self]
     simp
+
+/-! ## 4. 行求解节点预算协议 -/
+
+/-- 行求解选项模型（对应 Rust `RowSolveOptions`）。 -/
+structure RowSolveOptions where
+  /-- 允许的最大改动数。 -/
+  maxChanges : Nat
+  /-- 单次 `solve_row` 的节点预算。 -/
+  maxNodes : Nat
+  deriving DecidableEq
+
+/-- 行解：新权重、新偏置、改动数与累计节点数（对应 Rust `RowSolution`）。 -/
+structure RowSolution where
+  /-- 新权重。 -/
+  newW : List Trit
+  /-- 新偏置。 -/
+  newB : Trit
+  /-- 改动数。 -/
+  changed : Nat
+  /-- 累计节点数。 -/
+  nodes : Nat
+  deriving DecidableEq
+
+/-- 行求解结果模型（对应 Rust `RowSolveOutcome`）。 -/
+inductive RowSolveOutcome where
+  /-- 找到解。 -/
+  | solved (solution : RowSolution)
+  /-- 在改动上限内无解：累计节点数。 -/
+  | infeasible (nodes : Nat)
+  /-- 节点预算耗尽：累计节点数。 -/
+  | budgetExhausted (nodes : Nat)
+  deriving DecidableEq
+
+/-- 结果携带的节点数，对应 Rust `RowSolveOutcome::nodes`。 -/
+def RowSolveOutcome.nodes : RowSolveOutcome → Nat
+  | .solved solution => solution.nodes
+  | .infeasible nodes => nodes
+  | .budgetExhausted nodes => nodes
+
+/-- 节点预算不变量：节点数不超过预算，且 `budgetExhausted` 时恰等于预算。 -/
+def RowSolveOutcome.budgetOk (outcome : RowSolveOutcome) (maxNodes : Nat) : Bool :=
+  decide (outcome.nodes ≤ maxNodes) &&
+    match outcome with
+    | .budgetExhausted nodes => decide (nodes = maxNodes)
+    | _ => true
+
+/-- `budgetOk = true` 蕴含节点数不超过预算。 -/
+theorem budgetOk_nodes_le {outcome : RowSolveOutcome} {maxNodes : Nat}
+    (h : outcome.budgetOk maxNodes = true) : outcome.nodes ≤ maxNodes := by
+  unfold RowSolveOutcome.budgetOk at h
+  rw [Bool.and_eq_true] at h
+  exact of_decide_eq_true h.1
+
+/-- `budgetOk = true` 蕴含预算耗尽时节点数等于预算。 -/
+theorem budgetOk_budgetExhausted_nodes {nodes maxNodes : Nat}
+    (h : (RowSolveOutcome.budgetExhausted nodes).budgetOk maxNodes = true) :
+    nodes = maxNodes := by
+  unfold RowSolveOutcome.budgetOk at h
+  simp only [RowSolveOutcome.nodes, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.2
+
+/-- Rust `search` 入口的节点访问协议：若 `nodes < maxNodes` 则自增 1 并继续，
+否则置耗尽标志且不再自增；返回 `(新节点数, 是否耗尽)`。 -/
+def visitNode (nodes maxNodes : Nat) : Nat × Bool :=
+  if nodes < maxNodes then (nodes + 1, false) else (nodes, true)
+
+/-- 节点访问不越过预算。 -/
+theorem visitNode_nodes_le {nodes maxNodes : Nat} (h : nodes ≤ maxNodes) :
+    (visitNode nodes maxNodes).1 ≤ maxNodes := by
+  unfold visitNode
+  split <;> omega
+
+/-- 在未越界的前提下，访问后耗尽标志成立当且仅当访问前已到预算。 -/
+theorem visitNode_exhausted_iff {nodes maxNodes : Nat} (h : nodes ≤ maxNodes) :
+    (visitNode nodes maxNodes).2 = true ↔ nodes = maxNodes := by
+  unfold visitNode
+  by_cases hlt : nodes < maxNodes
+  · simp [hlt, show nodes ≠ maxNodes by omega]
+  · have heq : nodes = maxNodes := by omega
+    simp [heq]
+
+/-- 访问后耗尽标志成立时，节点数恰为预算。 -/
+theorem visitNode_exhausted_nodes {nodes maxNodes : Nat} (h : nodes ≤ maxNodes)
+    (he : (visitNode nodes maxNodes).2 = true) :
+    (visitNode nodes maxNodes).1 = maxNodes := by
+  have heq := (visitNode_exhausted_iff h).mp he
+  rw [heq]
+  unfold visitNode
+  simp
+
+/-- 按节点访问协议顺序执行一串访问（每项对应一次 `search` 调用入口）。 -/
+def runVisitNodes (maxNodes : Nat) : Nat → List Unit → Nat × Bool
+  | nodes, [] => (nodes, false)
+  | nodes, _ :: rest =>
+      let step := visitNode nodes maxNodes
+      if step.2 then (step.1, true) else runVisitNodes maxNodes step.1 rest
+
+/-- 节点数随访问只增不减。 -/
+theorem runVisitNodes_ge (steps : List Unit) :
+    ∀ {nodes maxNodes : Nat}, nodes ≤ (runVisitNodes maxNodes nodes steps).1 := by
+  induction steps with
+  | nil => intro nodes maxNodes; simp [runVisitNodes]
+  | cons _ rest ih =>
+      intro nodes maxNodes
+      simp only [runVisitNodes]
+      by_cases hex : (visitNode nodes maxNodes).2 = true
+      · simp only [hex, ite_true]
+        unfold visitNode
+        split <;> omega
+      · simp only [hex, Bool.false_eq_true, ite_false]
+        have h1 : nodes ≤ (visitNode nodes maxNodes).1 := by
+          unfold visitNode
+          split <;> omega
+        exact Nat.le_trans h1 (ih (maxNodes := maxNodes))
+
+/-- 任意访问序列的结果节点数不超过预算（前提是起点不越界）。 -/
+theorem runVisitNodes_nodes_le (steps : List Unit) :
+    ∀ {nodes maxNodes : Nat}, nodes ≤ maxNodes →
+      (runVisitNodes maxNodes nodes steps).1 ≤ maxNodes := by
+  induction steps with
+  | nil => intro nodes maxNodes h; exact h
+  | cons _ rest ih =>
+      intro nodes maxNodes h
+      simp only [runVisitNodes]
+      by_cases hex : (visitNode nodes maxNodes).2 = true
+      · simp only [hex, ite_true]
+        exact visitNode_nodes_le h
+      · simp only [hex, Bool.false_eq_true, ite_false]
+        exact ih (visitNode_nodes_le h)
+
+/-- 访问序列耗尽时节点数恰等于预算。 -/
+theorem runVisitNodes_exhausted_nodes (steps : List Unit) :
+    ∀ {nodes maxNodes : Nat}, nodes ≤ maxNodes →
+      (runVisitNodes maxNodes nodes steps).2 = true →
+      (runVisitNodes maxNodes nodes steps).1 = maxNodes := by
+  induction steps with
+  | nil => intro nodes maxNodes h he; simp [runVisitNodes] at he
+  | cons _ rest ih =>
+      intro nodes maxNodes h he
+      simp only [runVisitNodes] at he ⊢
+      by_cases hex : (visitNode nodes maxNodes).2 = true
+      · simp only [hex, ite_true] at he ⊢
+        exact visitNode_exhausted_nodes h hex
+      · simp only [hex, Bool.false_eq_true, ite_false] at he ⊢
+        exact ih (visitNode_nodes_le h) he
+
+/-- 行求解器节点预算合同：`solveRow` 的每次调用满足 `budgetOk`；空约束直接返回
+零改动、零节点（对应 Rust `coeffs.is_empty()` 分支）。 -/
+structure RowSolverContract
+    (solveRow : PlanLayer → Nat → List Trit → Trit → List RowConstraint →
+      RowSolveOptions → RowSolveOutcome) : Prop where
+  /-- 任意调用的节点数满足预算合同。 -/
+  budgetOk : ∀ L row oldW oldB constraints opts,
+    (solveRow L row oldW oldB constraints opts).budgetOk opts.maxNodes = true
+  /-- 空约束直接零改动、零节点，权重与偏置保持原值。 -/
+  emptyOutcome : ∀ L row oldW oldB opts,
+    solveRow L row oldW oldB [] opts =
+      .solved { newW := oldW, newB := oldB, changed := 0, nodes := 0 }
+
+/-- 合同的直接推论：任意调用节点数不超过 `opts.maxNodes`。 -/
+theorem RowSolverContract.nodes_le {solveRow} (h : RowSolverContract solveRow)
+    (L : PlanLayer) (row : Nat) (oldW : List Trit) (oldB : Trit)
+    (constraints : List RowConstraint) (opts : RowSolveOptions) :
+    (solveRow L row oldW oldB constraints opts).nodes ≤ opts.maxNodes :=
+  budgetOk_nodes_le (h.budgetOk L row oldW oldB constraints opts)
+
+/-- 合同的直接推论：空约束返回零改动、零节点的原行解。 -/
+theorem RowSolverContract.empty_nodes {solveRow} (h : RowSolverContract solveRow)
+    (L : PlanLayer) (row : Nat) (oldW : List Trit) (oldB : Trit)
+    (opts : RowSolveOptions) :
+    solveRow L row oldW oldB [] opts =
+      .solved { newW := oldW, newB := oldB, changed := 0, nodes := 0 } :=
+  h.emptyOutcome L row oldW oldB opts
 
 end PlanRow
 end WSP

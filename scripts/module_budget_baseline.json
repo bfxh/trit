@@ -8871,6 +8871,10 @@
       "lines": 41
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/candidates.rs",
+      "lines": 235
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/f32_journal.rs",
       "lines": 173
     },
@@ -8965,6 +8969,10 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
       "lines": 27
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/search.rs",
+      "lines": 479
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/single.rs",
@@ -9471,6 +9479,10 @@
       "lines": 371
     },
     {
+      "file": "crates/trit-wspace/src/plan/lean_probe.rs",
+      "lines": 28
+    },
+    {
       "file": "crates/trit-wspace/src/plan/lift.rs",
       "lines": 326
     },
@@ -9865,6 +9877,10 @@
     {
       "file": "crates/trit-wspace/tests/plan_edit.rs",
       "lines": 311
+    },
+    {
+      "file": "crates/trit-wspace/tests/plan_lean_probe.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/tests/probe.rs",

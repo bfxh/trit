@@ -1,12 +1,16 @@
 //! 生成 `WspVectors.lean` 的 `plan` 段：把 Rust `plan::verify_plan` 的真实判定
 //! 变成 Lean `WSPPlanVerify.verifyPlan` 的逐例对拍向量。
 //! 每个用例都真跑 `Net::new` / `Oracle::new` / `verify_plan`，期望值由 Rust 侧断言后再写入。
+#[path = "candidates.rs"]
+mod candidates;
 #[path = "gauge.rs"]
 mod gauge;
 #[path = "lift.rs"]
 mod lift;
 #[path = "row.rs"]
 mod row;
+#[path = "search.rs"]
+mod search;
 use trit_wspace::plan::{EditPlan, PlanStep, RowCheck, verify_plan};
 use trit_wspace::{Edit, Layer, Net, Oracle, Patch, Trit};
 
@@ -56,7 +60,6 @@ impl LayerSpec {
         )
     }
 }
-
 fn lean_trit(trit: Trit) -> &'static str {
     match trit {
         // Lean 侧 `TritFormal.WSP.Trit` 用带符号三值：False=-1 / Unknown=0 / True=+1。
@@ -65,7 +68,6 @@ fn lean_trit(trit: Trit) -> &'static str {
         Trit::Pos => ".True",
     }
 }
-
 fn lean_trits(trits: &[Trit]) -> String {
     let body = trits
         .iter()
@@ -74,7 +76,6 @@ fn lean_trits(trits: &[Trit]) -> String {
         .join(", ");
     format!("[{body}]")
 }
-
 fn check(input: &[Trit], target: Trit, preactivation: i32) -> RowCheck {
     RowCheck {
         input: input.to_vec(),
@@ -172,7 +173,6 @@ fn render_case(
         actual, expected,
         "Rust verify_plan 与用例期望不一致：{name}"
     );
-
     let layers = layers
         .iter()
         .map(LayerSpec::lean)
@@ -216,11 +216,9 @@ fn set_trit(layer: usize, row: usize, col: usize, to: Trit) -> Edit {
         to,
     }
 }
-
 fn set_bias(layer: usize, row: usize, to: Trit) -> Edit {
     Edit::SetBias { layer, row, to }
 }
-
 /// Lean 侧 `PlanCase` 结构与 `plan_verify_agree` 定理、以及全部 Rust 真跑用例。
 pub fn render() -> String {
     let one_in: &[Trit] = &[Trit::Pos];
@@ -522,5 +520,7 @@ pub fn render() -> String {
     out.push_str(&gauge::render());
     out.push_str(&row::render());
     out.push_str(&lift::render());
+    out.push_str(&candidates::render());
+    out.push_str(&search::render());
     out
 }
