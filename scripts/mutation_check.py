@@ -1066,7 +1066,8 @@ def registry_cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
             continue
         cid = check.get("id") if isinstance(check.get("id"), str) else "?"
         for name in GATE_CITE.findall(run):
-            if (root / "scripts" / name).is_file():
+            script = root / "scripts" / name
+            if script.is_file():
                 out.setdefault(name, f"{REGISTRY.as_posix()}#{cid}")
     return out
 
