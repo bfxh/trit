@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added（tryte 整表/拆表分阶段对照）
+
+- `trit-ops` 增加 `bench_tryte`：直接分测建表、预建表查表和完整 GEMV，轮换顺序并校验输出；支持重复权重的局部性对照。
+- [实测报告](docs/results/TRYTE-LUT-COMPARISON.md)归档 38 次实验和 3724 条阶段计时：拆表省建表但查表更慢；8 线程、小行数获益，大行数完整 GEMV 整表更快。未取得 L1D 硬件计数，撤回“L1 miss 主导”的强结论，不改算子或选核阈值。
+
 ### Added（第五十轮：direct 单二元调用展开）
 
 - `direct/emit.rs` / `direct/emit/inline.rs`：统计折叠后的二元节点；全文只有一个二元

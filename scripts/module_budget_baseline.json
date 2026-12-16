@@ -2963,6 +2963,10 @@
       "lines": 373
     },
     {
+      "file": "crates/trit-ops/src/bin/bench_tryte.rs",
+      "lines": 261
+    },
+    {
       "file": "crates/trit-ops/src/frame.rs",
       "lines": 732
     },
