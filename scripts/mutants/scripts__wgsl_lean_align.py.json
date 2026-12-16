@@ -1,0 +1,20 @@
+[
+  {
+    "name": "wgsl-align: 源漂移也判同（对齐门空转）",
+    "file": "scripts/wgsl_lean_align.py",
+    "old": "    return actual == expected",
+    "new": "    return True",
+    "pkg": "scripts/wgsl_lean_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "wgsl-align: 花括号深度走错（抽取不到结尾也不报）",
+    "file": "scripts/wgsl_lean_align.py",
+    "old": "            depth -= 1",
+    "new": "            depth += 1",
+    "pkg": "scripts/wgsl_lean_align.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

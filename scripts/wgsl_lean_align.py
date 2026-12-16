@@ -56,8 +56,7 @@ def esc(line: str) -> str:
     )
 
 
-def render() -> str:
-    source = extract_kernel(WGSL.read_text(encoding="utf-8"))
+def render_source(source: str) -> str:
     lines = source.split("\n")
     body = []
     for idx, line in enumerate(lines):
@@ -80,11 +79,53 @@ def render() -> str:
     )
 
 
+def same_source(actual: str, expected: str) -> bool:
+    return actual == expected
+
+
+def self_test() -> int:
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, bool(cond)))
+
+    sample = (
+        "prefix\n"
+        "const TILED: u32 = 16u;\n"
+        "fn main_tiled(a: u32) {\n"
+        "  if (a > 0u) {\n"
+        "    workgroupBarrier();\n"
+        "  }\n"
+        "}\n"
+        "tail"
+    )
+    extracted = extract_kernel(sample)
+    check("从 const TILED 截到 main_tiled 结束",
+          extracted.startswith("const TILED: u32 = 16u;") and extracted.endswith("}")
+          and "tail" not in extracted)
+    check("嵌套花括号配对", extracted.count("{") == extracted.count("}")
+          and "workgroupBarrier();" in extracted)
+    rendered = render_source(extracted)
+    check("渲染把换行转义成 \\n", '"const TILED: u32 = 16u;\\n" ++' in rendered)
+    check("渲染带 namespace", "namespace TritFormal.WGSL" in rendered)
+    check("一致源判同", same_source("abc", "abc"))
+    check("漂移源判异", not same_source("abc", "abd"))
+
+    bad = [label for label, ok in checks if not ok]
+    for label in bad:
+        print(f"FAIL {label}")
+    print(f"self-test: {len(checks) - len(bad)}/{len(checks)} passed")
+    return 1 if bad else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="按当前 WGSL 重新生成")
+    parser.add_argument("--self-test", action="store_true", help="只跑抽取/比对器自测")
     args = parser.parse_args()
-    expected = render()
+    if args.self_test:
+        return self_test()
+    expected = render_source(extract_kernel(WGSL.read_text(encoding="utf-8")))
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
@@ -94,7 +135,7 @@ def main() -> int:
         print(f"缺少 {TARGET.relative_to(ROOT)}；先运行 --write", file=sys.stderr)
         return 1
     actual = TARGET.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
-    if actual == expected:
+    if same_source(actual, expected):
         print(f"WGSL main_tiled ↔ Lean 冻结源一致：{TARGET.relative_to(ROOT)}")
         return 0
     diff = list(
