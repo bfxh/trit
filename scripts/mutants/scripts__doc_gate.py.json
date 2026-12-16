@@ -196,5 +196,23 @@
   "pkg": "scripts/doc_gate.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "doc_gate: 未登记的 tools 门也当成已落地",
+  "file": "scripts/doc_gate.py",
+  "old": "            if rel.startswith(\"tools/\") and rel not in registered:\n                continue",
+  "new": "            if False:\n                continue",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "doc_gate: registry fast 自测的 tools 门不登记",
+  "file": "scripts/doc_gate.py",
+  "old": "    out.update(registry_fast_tools(root))",
+  "new": "    out.update(set())",
+  "pkg": "scripts/doc_gate.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

@@ -81,9 +81,9 @@ TraceDev 用异构 traceability graph 维护需求、设计、代码之间的一
 规则：`goals` 至少一个；`parent` 缺省/`null` 表示根；**必须有且只有一个根**；
 每个子目标的父链必须落到这个根，不能断开或成环。需求可以挂到任意子目标，
 但需求的父链最终仍必须落到根。`alignment/1` 与 `alignment/2` 不能混用
-`goal`/`goals` 字段。
+`goal`/`goals` 字段。（门禁：`tools/alignment_gate.py`）
 
-### 每个 goal 必须被需求覆盖
+### 每个 goal 必须被需求覆盖（门禁：`tools/alignment_gate.py`）
 
 目标树不是装饰：只声明一个子目标、却没有任何 requirement 的父链经过它，等于
 树里挂了一条永远不会被验收的枝。门会遍历每条 requirement 的父链（包括
@@ -125,7 +125,7 @@ requirement 之间可以互相挂的父链），把链上经过的 goal 都记�
 
 - `goals` 形状与 `alignment/2` 相同，仍是一棵单根目标树；
 - v3 的 evidence 额外接受 `kind`（`file`/`run`）与 `command`；`kind=run` 必须
-  声明非空 `command`，且 command 必须点名证据文件路径；
+  声明非空 `command`，且 command 必须点名证据文件路径；（门禁：`tools/alignment_gate.py`）
 - v3 的 `must` 需求至少要有**一条** `kind=run` 证据；`strict` 下 `should` 同，
   `--lenient` 只把 should 的缺口降为 warning；`may` 只警告；
 - 预检验证的是**声明**：命令形状、路径、哈希、locator 都成立，回执记
@@ -133,7 +133,7 @@ requirement 之间可以互相挂的父链），把链上经过的 goal 都记�
 - `agent_verify` 在 post-run 把本次 `run[]` 中 exit=0 的命令传给 gate，命令
   必须按空白/路径分隔符/大小写归一后**精确匹配**，否则
   `evidence-not-executed`，post 为 `unaligned`。此时回执的
-  `provenance_verified` 才变成 1；
+  `provenance_verified` 才变成 1；（门禁：`tools/alignment_gate.py`）
 - `alignment_gate check --run-command "..."` 可单独复算同一条件；不传
   `--run-command` 只得到 declared 证据，不冒充已执行。
 
@@ -155,7 +155,7 @@ non_goal 因此还接受两个显式排除列表：
 ```
 
 - `artifacts`/`evidence` 引用必须存在；requirement 引用被 non_goal 排除的对象
-  直接 `non-goal-artifact` / `non-goal-evidence` 拒绝；
+  直接 `non-goal-artifact` / `non-goal-evidence` 拒绝；（门禁：`tools/alignment_gate.py`）
 - 未被任何 requirement 引用的排除对象不因“引用”本身报错；产物路径仍受
   `non_goals.paths` 约束；
 - 产物路径命中 `non_goals.paths` 时 `non-goal-artifact-path` 拒绝；
@@ -168,7 +168,7 @@ non_goal 因此还接受两个显式排除列表：
 这不是 LLM 语义理解，而是把“明确排除”的对象也写进同一张图；non_goal 文本的
 语义真假仍由人负责。
 
-### 声明变更必须实际发生
+### 声明变更必须实际发生（门禁：`tools/alignment_gate.py`）
 
 `changes` 不是“可能会改”的注释，而是对本次 run 的承诺。预检没有实际变更集时只
 校验声明形状，`counts.changed_known=0`，不冒充已经发生过；post-run 拿到 journal
@@ -180,7 +180,7 @@ non_goal 因此还接受两个显式排除列表：
 里 `agent_verify -Changed pkg/core.py` 不会因为清单还声明了别的路径而误拒。
 
 - 每个 requirement 的每条 `changes` 都必须在实际变更集中有见证：字面路径要求精确
-  出现；glob 至少匹配一条实际路径；
+  出现；glob 至少匹配一条实际路径；（门禁：`tools/alignment_gate.py`）
 - 缺少任何一条即 `declared-change-missing`：`must` 永远拒绝；`strict` 下 `should`
   拒绝，`--lenient` 下 `should` 只警告；`may` 只警告；
 - 空实际变更集不是免检通行证；历史上 no-op smoke 曾出现 `changed=0` 仍 aligned，
@@ -200,28 +200,28 @@ python tools/alignment_gate.py scaffold --root . --manifest .agent/alignment.jso
   --requirement "产物包含目标字段" --requirement "补齐验收证据"
 ```
 
-已存在清单时默认不覆盖；需要重写才加 `--force`。输出路径必须在项目 root 内。
+已存在清单时默认不覆盖；需要重写才加 `--force`。输出路径必须在项目 root 内。（门禁：`tools/alignment_gate.py`）
 
 ### 字段约束
 
 | 字段 | 约束 |
 |---|---|
 | `goal`（v1） | 恰好一个；`id`/`text` 非空 |
-| `goals`（v2/v3） | 至少一个；恰好一个 `parent=null` 的根；子目标父链必须落到根，不能断/环；每个 goal 必须被至少一条 requirement 父链覆盖，否则 `goal-uncovered` |
+| `goals`（v2/v3） | 至少一个；恰好一个 `parent=null` 的根；子目标父链必须落到根，不能断/环；每个 goal 必须被至少一条 requirement 父链覆盖，否则 `goal-uncovered`；门禁：`tools/alignment_gate.py` |
 | `requirements` | 至少一条；`text` 非空；`priority` 为 `must/should/may`，缺省按 `must` |
-| `requirements.parent` | 必须存在，且父链最终落到根 `goal`；不能成环 |
-| `requirements.changes` | 仓库相对字面路径或 glob；实际变更集已知时，每条声明都必须有实际路径见证，否则 `declared-change-missing` |
-| `requirements.artifacts/evidence` | 必须引用已存在的 id；`must` 至少各一条有效引用 |
-| `evidence.kind`（v3） | `file` 或 `run`；`run` 额外要求 `command`，且 command 必须点名证据路径 |
-| `evidence.command`（v3） | `run` 的声明命令；post-run 必须在本次 exit=0 的 run 命令里精确匹配 |
+| `requirements.parent` | 必须存在，且父链最终落到根 `goal`；不能成环；门禁：`tools/alignment_gate.py` |
+| `requirements.changes` | 仓库相对字面路径或 glob；实际变更集已知时，每条声明都必须有实际路径见证，否则 `declared-change-missing`；门禁：`tools/alignment_gate.py` |
+| `requirements.artifacts/evidence` | 必须引用已存在的 id；`must` 至少各一条有效引用；门禁：`tools/alignment_gate.py` |
+| `evidence.kind`（v3） | `file` 或 `run`；`run` 额外要求 `command`，且 command 必须点名证据路径；门禁：`tools/alignment_gate.py` |
+| `evidence.command`（v3） | `run` 的声明命令；post-run 必须在本次 exit=0 的 run 命令里精确匹配；门禁：`tools/alignment_gate.py` |
 | `artifacts/evidence.path` | 仓库相对路径；不能绝对、`..` 逃逸或经符号链接逃出 root |
-| `sha256` | 可选；64 位十六进制，必须与磁盘内容一致 |
-| `locator` | 可选；`Lx`、`Lx-Ly` 或 `text:<片段>`，必须命中 |
+| `sha256` | 可选；64 位十六进制，必须与磁盘内容一致；门禁：`tools/alignment_gate.py` |
+| `locator` | 可选；`Lx`、`Lx-Ly` 或 `text:<片段>`，必须命中；门禁：`tools/alignment_gate.py` |
 | `non_goals.paths` | 仓库相对 glob；命中实际变更即拒绝 |
-| `non_goals.artifacts/evidence` | 可选；引用的 id 必须存在；被 requirement 引用即拒绝；产物路径/字面 declared change 与 non_goal 重叠也拒绝 |
+| `non_goals.artifacts/evidence` | 可选；引用的 id 必须存在；被 requirement 引用即拒绝；产物路径/字面 declared change 与 non_goal 重叠也拒绝；门禁：`tools/alignment_gate.py` |
 | `allow_unlinked` | 允许不挂需求的变更 glob（锁文件等），仍需仓库相对 |
-| `manifest` 自身 | 必须留在项目 root 内；`..`、盘符绝对路径、经符号链接逃出 root 的清单按 unknown 拒绝 |
-| `contradicts` | 引用的需求 id 必须存在；出现即成对拒绝 |
+| `manifest` 自身 | 必须留在项目 root 内；`..`、盘符绝对路径、经符号链接逃出 root 的清单按 unknown 拒绝；门禁：`tools/alignment_gate.py` |
+| `contradicts` | 引用的需求 id 必须存在；出现即成对拒绝；门禁：`tools/alignment_gate.py` |
 
 ## 检查与退出码
 
@@ -265,12 +265,12 @@ python tools/alignment_gate.py scaffold --root . --manifest .agent/alignment.jso
 
 - `journal-end` 的 `added/deleted/modified` 路径作为 `--changed` 重跑 gate，并用
   `--changed-set` 显式标记变更集已知（空集也算已知）；
-- 实际变更必须兑现每条 requirement 的 `changes`，否则 `declared-change-missing`；
+- 实际变更必须兑现每条 requirement 的 `changes`，否则 `declared-change-missing`；（门禁：`tools/alignment_gate.py`）
 - 产物/证据重新按磁盘内容验哈希与 locator；
 - v3 的 `kind=run` 证据命令必须出现在本次 exit=0 的 `run[]` 里，否则
-  `evidence-not-executed`；只声明“会跑”不算跑过；
-- 实际变更必须挂到 requirement 或 artifact；落进 `non_goal` 仍拒绝；
-- 清单被 run 改坏、journal 失败导致无法证明实际落盘，一律按 drift/unknown 处理；
+  `evidence-not-executed`；只声明“会跑”不算跑过；（门禁：`tools/alignment_gate.py`）
+- 实际变更必须挂到 requirement 或 artifact；落进 `non_goal` 仍拒绝；（门禁：`tools/alignment_gate.py`）
+- 清单被 run 改坏、journal 失败导致无法证明实际落盘，一律按 drift/unknown 处理；（门禁：`tools/alignment_gate.py`）
 - 失败 verdict 是 `unaligned after run`，exit 1；journal 已保留，成本/记忆仍会记账，
   不会用“拒绝”抹掉已经发生的写入；
 - 若 `Store` 显式放在项目 root 内，thin bookkeeping 的 store 路径会从“产品变更”
@@ -301,12 +301,12 @@ python tools/alignment_gate.py scaffold --root . --manifest .agent/alignment.jso
 - v3 的 command 匹配只证明“这条命令真的跑过且成功”，不证明它真的在测这条需求；
   `true # tests/test_a.py` 仍可钻空子。语义充分性要靠人/测试设计。
 - v3 预检的 `alignment.status=aligned` 是**声明对齐**；`provenance_verified` 只有
-  post-run 或显式 `--run-command` 才非零，不要把两者混读。
+  post-run 或显式 `--run-command` 才非零，不要把两者混读。（门禁：`tools/alignment_gate.py`）
 - `alignment-post` 只看 journal 覆盖范围内的实际差异；journal 明确跳过的目录
   （`target`/`.git`/`.journal`/`node_modules` 等）不会被它发现，这是 journal 的
   既有作用域，不是对齐门在放水。
 - 没有 LLM 评审；`scaffold` 只生成空骨架，不自动补产物/证据/变更，因此骨架本身
-  仍会被拒。清单必须由执行者显式写出，写不出就应该拒绝。
+  仍会被拒。清单必须由执行者显式写出，写不出就应该拒绝。（门禁：`tools/alignment_gate.py`）
 - 不替代 `security_gate`、`claim_audit`、`handoff`、`constraints`：它只管
   goal/requirement/artifact/evidence/change 这一条轴。
 - 对齐门只证明“本次 run 里这条命令成功过”，不证明同一命令重复跑仍稳定；

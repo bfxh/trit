@@ -45,7 +45,7 @@
   会让另一个会话/服务一读就"失灵"。
 - **闸门装在本机（不是只写在文档里）**：每台机器/每个 clone 先跑一次
   `python scripts/hooks.py install`，装三道钩子：
-  - `pre-commit`：共享工作树停在非 main（含 detached）时拒绝提交；main 上的提交一律拒绝；
+  - `pre-commit`：共享工作树停在非 main（含 detached）时拒绝提交；main 上的提交一律拒绝（门禁：`scripts/hooks.py`）；
   - `post-checkout`：共享工作树被切到非 main 时自动切回 main，切不回大声报；
   - `pre-push`：拒绝直推 main + 高置信度密钥扫描 + 交接账本快照新鲜度
     （本机没有 `_handoff/` 正本时自动跳过；确需跳过设 `TRIT_ALLOW_STALE_LEDGER=1`）。
@@ -83,7 +83,7 @@
   脏树 / 分叉 / detached / fetch 失败 / 门红 ⇒ rc1 并点名；可快进 + 门全绿 ⇒ rc0；
   `--apply` 未实现，落地仍走你自己的 merge/PR 流程。
 - 开工先 `python scripts/agent_claims.py check`，再 `claim`；收工 `release`。
-- `CHANGELOG.md` 只在 `## [Unreleased]` 后追加条目，不要重排/改写相邻条目。
+- `CHANGELOG.md` 只在 `## [Unreleased]` 后追加条目，不要重排/改写相邻条目（门禁：`scripts/docs_hygiene.py`）。
 - 长 CI（mutation 可达 1 小时）不要连环 rebase：先让基础门绿；同步用 `git merge origin/main`，
   不要 force-push 别人的分支。
 - mutation 分片：`python scripts/mutation_check.py --shard i/n`（crc32(file\0name) 稳定分片，
