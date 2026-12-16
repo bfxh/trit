@@ -39,6 +39,9 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      - name: Verify WGSL main_tiled ↔ Lean frozen source
+        run: python3 scripts/wgsl_lean_align.py
+
       - name: Decide scope (proof domain touched?)
         id: scope
         run: |

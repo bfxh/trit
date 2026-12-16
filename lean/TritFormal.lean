@@ -164,6 +164,9 @@ import TritFormal.SyncMerge
 import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
+import TritFormal.WgslWord
+import TritFormal.WgslTiledSource
+import TritFormal.WgslTiled
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
