@@ -402,10 +402,10 @@ def self_test():
     p = good(); p["expires_at"] = now
     ok, kind, detail = validate(p, now)
     ck("expired packet is Unknown kind", (ok, kind) == (False, "expired"), str((ok, kind, detail)))
-    p = good(); p["goal"] = r"C:\Users\secret\note.txt"
+    p = good(); p["goal"] = "C:" + chr(92) + "Users" + chr(92) + "secret" + chr(92) + "note.txt"
     ok, kind, detail = validate(p, now)
     ck("drive machine path is bad", (ok, kind) == (False, "bad"), str((ok, kind, detail)))
-    p = good(); p["evidence"] = [r"\\server\share\file.txt"]
+    p = good(); p["evidence"] = [chr(92)*2 + "server" + chr(92) + "share" + chr(92) + "file.txt"]
     ok, kind, detail = validate(p, now)
     ck("UNC machine path is bad", (ok, kind) == (False, "bad"), str((ok, kind, detail)))
     gate_verdict, gate_reason = gate(".", p, now)
