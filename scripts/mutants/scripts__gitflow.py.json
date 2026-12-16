@@ -1992,42 +1992,42 @@
   "filter": "",
   "runner": "python"
  },
-  {
-      "name": "等待器: 退避封顶从 90 秒塌成 60 秒",
-      "file": "scripts/gitflow.py",
-      "old": "    return min(pause * min(3, max(1, round_no)), budget_left)",
-      "new": "    return min(pause * min(2, max(1, round_no)), budget_left)",
-      "pkg": "scripts/gitflow.py",
-      "filter": "",
-      "runner": "python"
-  },
-  {
-      "name": "等待器: 不按预算截断（最后一轮超支）",
-      "file": "scripts/gitflow.py",
-      "old": "    return min(pause * min(3, max(1, round_no)), budget_left)",
-      "new": "    return pause * min(3, max(1, round_no))",
-      "pkg": "scripts/gitflow.py",
-      "filter": "",
-      "runner": "python"
-  },
-  {
-      "name": "等待器: 幽灵额度退回每个 PR 一次（已重跑过的 job 又重跑）",
-      "file": "scripts/gitflow.py",
-      "old": "                fresh = [hit for hit in hits if hit[\"job_id\"] not in ghost_used]",
-      "new": "                fresh = hits",
-      "pkg": "scripts/gitflow.py",
-      "filter": "",
-      "runner": "python"
-  },
-  {
-      "name": "等待器: 每轮都探（隔 3 轮的节流失效）",
-      "file": "scripts/gitflow.py",
-      "old": "            probed = bool(pending_rows) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
-      "new": "            probed = bool(pending_rows)",
-      "pkg": "scripts/gitflow.py",
-      "filter": "",
-      "runner": "python"
-  },
+ {
+  "name": "等待器: 退避封顶从 90 秒塌成 60 秒",
+  "file": "scripts/gitflow.py",
+  "old": "    return min(pause * min(3, max(1, round_no)), budget_left)",
+  "new": "    return min(pause * min(2, max(1, round_no)), budget_left)",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "等待器: 不按预算截断（最后一轮超支）",
+  "file": "scripts/gitflow.py",
+  "old": "    return min(pause * min(3, max(1, round_no)), budget_left)",
+  "new": "    return pause * min(3, max(1, round_no))",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "等待器: 幽灵额度退回每个 PR 一次（已重跑过的 job 又重跑）",
+  "file": "scripts/gitflow.py",
+  "old": "                fresh = [hit for hit in hits if hit[\"job_id\"] not in ghost_used]",
+  "new": "                fresh = hits",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "等待器: 每轮都探（隔 3 轮的节流失效）",
+  "file": "scripts/gitflow.py",
+  "old": "            probed = bool(pending_rows) and (waited == 1 or (waited - 1) % GHOST_PROBE_EVERY == 0)",
+  "new": "            probed = bool(pending_rows)",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
  {
   "name": "gitflow: flake 取明细失败当看过（收尾照说「没有不一致」）",
   "file": "scripts/gitflow.py",
@@ -2060,6 +2060,51 @@
   "file": "scripts/gitflow.py",
   "old": "    if unjudged:\n        return 1, lines\n",
   "new": "    if False:\n        return 1, lines\n",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: PUT 不送 checks（只送 contexts 会把 app_id 绑定洗掉）",
+  "file": "scripts/gitflow.py",
+  "old": "        \"required_status_checks\": {\"strict\": bool(status.get(\"strict\", True)),\n                                   \"checks\": check_entries(rule, wanted)},\n",
+  "new": "        \"required_status_checks\": {\"strict\": bool(status.get(\"strict\", True)),\n                                   \"contexts\": list(wanted)},\n",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 已有 checks 的 app_id 不沿用（全洗成 Actions App）",
+  "file": "scripts/gitflow.py",
+  "old": "\"app_id\": existing.get(context, DEFAULT_CHECK_APP_ID)}",
+  "new": "\"app_id\": DEFAULT_CHECK_APP_ID}",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 写完复核不比对 app_id（contexts 对上就放行）",
+  "file": "scripts/gitflow.py",
+  "old": "if mapping.get(context) != entry[\"app_id\"]:",
+  "new": "if False:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: 写完复核忽略 app_id 漂移",
+  "file": "scripts/gitflow.py",
+  "old": "if problems or app_problems:",
+  "new": "if problems:",
+  "pkg": "scripts/gitflow.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "gitflow: PUT 同时送 contexts 与 checks（GitHub oneOf 必 422）",
+  "file": "scripts/gitflow.py",
+  "old": "        \"required_status_checks\": {\"strict\": bool(status.get(\"strict\", True)),\n                                   \"checks\": check_entries(rule, wanted)},\n",
+  "new": "        \"required_status_checks\": {\"strict\": bool(status.get(\"strict\", True)),\n                                   \"contexts\": list(wanted),\n                                   \"checks\": check_entries(rule, wanted)},\n",
   "pkg": "scripts/gitflow.py",
   "filter": "",
   "runner": "python"

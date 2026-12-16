@@ -137,6 +137,7 @@ import TritFormal.WSPDiffExactLayer
 import TritFormal.WSPDiffExactRow
 import TritFormal.WSPDiffExactRowLayer
 import TritFormal.WSPPlanVerify
+import TritFormal.WSPPlanGauge
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -159,6 +160,7 @@ import TritFormal.IrFold
 import TritFormal.IrCse
 import TritFormal.SyncMerge
 import TritFormal.KeyRotation
+import TritFormal.HybridTranscript
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -281,6 +283,7 @@ TritFormal
 ├── TritFormal.WSPDiffExactRow  行级编辑的真实幅度语义：换位 / 取反不清空，`[]` 只能由 `setBias` 造出来
 ├── TritFormal.WSPDiffExactRowLayer  行级编辑的逐层版：任何 `EditL` 序列下，某层跑成空仍只可能由点名该层的 `setBias` 造成
 ├── TritFormal.WSPPlanVerify  proof-carrying edit plan 的 Lean 小内核：`verifyPlan` 接受 ⇒ 补丁可应用且最终 oracle exact
+├── TritFormal.WSPPlanGauge   gauge 对齐层：贪心行匹配 + 残差耦合 / 输出层约束的置换表可靠性
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）

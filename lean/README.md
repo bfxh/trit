@@ -3598,6 +3598,34 @@ XOR 网与原网逐点相同。取反规则也有对合律：`Layer.negateRowAt_
 边界：模型层；MAC / HMAC 与 `key_id` 哈希性质、多把退役钥、并发多轮轮换、环文件解析与
 「无 KEYID 老帧逐个试钥」不建模；不声称为 Rust 实现级 refinement。
 
+### 6.8 trit-immune 后量子混合握手 transcript 结构（`HybridTranscript`，2026-12-16）
+
+对应 `crates/trit-immune/src/tls/provider.rs`（`kx_groups` 把 `X25519MLKEM768` 排第一）
+与 `crates/trit-immune/src/tls/tests.rs` 的两条断言（`provider_offers_ml_kem_first` /
+`handshake_negotiates_hybrid_group`）。模型层：`Group`（`hybrid` / `classical` / `pq`），
+`select offered enabled` 按客户端 `offered` 顺序取第一个服务端启用的组，
+`Components = { classical, pq }` 是两路共享秘密分量，`combine` 用带标签和长度前缀的
+`frame` 把两路拼成 key schedule 的 IKM，`Transcript` 是 `[ClientHello, ServerHello]`
+消息表（客户端报的组列表与两路 key share、服务端选中的组与两路回包）。
+
+| 定理 | 内容 |
+|---|---|
+| `frame_inj` / `append_inj_of_length` | 带长度前缀的帧、等长前缀拼接都可唯一拆开 |
+| `combine_inj` / `combine_eq_iff` | **组合单射**：合并 IKM 相等 ⇔ 两路分量逐项相等 |
+| `combine_ne_of_pq_ne` / `combine_ne_of_classical_ne` | 任一分量变化都会改变合并结果，一路盖不住另一路 |
+| `select_mem` / `select_head_eq` | 选中项必在 `offered` 且服务端启用；首项已启用则直接选中它 |
+| `hybrid_selected_when_offered_first` | **协商主定理**：混合组排第一且服务端启用 ⇒ 必然选中混合组 |
+| `classical_first_chooses_classical` | 反事实：纯经典组排第一时同条件会选经典组，说明顺序是实质条件 |
+| `hybrid_supported_fallback` / `fallback_skips_unsupported_classical` | 服务端不启用混合组时按后续顺序回落，回落目标必在列表且启用 |
+| `conformant_not_downgrade` | 混合组排第一且启用时，守规的 `select` 不可能返回纯经典组 |
+| `respond_hybrid_when_first` / `transcript_binds_selection` | 守规应答成功时 transcript 的 `ServerHello.selected` 只能是混合组 |
+| `transcript_inj` / `transcript_binds_offer` | transcript 对两端消息单射：两端字段可逐项还原 |
+| `transcript_ne_of_server_diff` / `transcript_ne_of_client_share_diff` | 改服务端回包或客户端 share ⇒ transcript 必不同 |
+
+边界：只证结构性质（协商顺序、字段可拆、transcript 字段单射），不建模 ML-KEM / X25519
+算法、HKDF / SHA-256 的抗碰撞与保密性、证书签名与 Finished MAC；`rustls` 实现不在模型内，
+不是 Rust 精化证明。
+
 ## 7. 运行
 
 ```bash

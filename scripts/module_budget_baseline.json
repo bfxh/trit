@@ -8835,6 +8835,10 @@
       "lines": 57
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/gauge.rs",
+      "lines": 365
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/journal.rs",
       "lines": 16
     },

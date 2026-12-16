@@ -8,6 +8,7 @@ import TritFormal.WspJournal
 import TritFormal.WspNetJournal
 import TritFormal.WspNet
 import TritFormal.WSPPlanVerify
+import TritFormal.WSPPlanGauge
 
 namespace WspVectors
 
@@ -688,6 +689,69 @@ def planCases : List PlanCase := [
 theorem plan_verify_agree : planCases.all PlanCase.agree = true := by decide
 
 end PlanVerify
+
+section GaugeAlign
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanGauge
+
+/-- 一层 gauge 夹具（scale / bias_f32 以 32 位模式表示）。 -/
+structure GaugeLayerCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+  s : List UInt32
+  m : List UInt32
+  resid : Bool
+  deriving DecidableEq
+
+/-- 一个三值网络夹具。 -/
+structure GaugeNetCase where
+  inputDim : Nat
+  layers : List GaugeLayerCase
+  deriving DecidableEq
+
+/-- 一个 `align_gauge` 对拍用例：源网络、目标网络与 Rust 侧真实输出。 -/
+structure GaugeCase where
+  name : String
+  src : GaugeNetCase
+  dst : GaugeNetCase
+  expected : Option (List SPerm)
+  deriving DecidableEq
+
+def GaugeLayerCase.toLayer (c : GaugeLayerCase) : GLayer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, s := c.s, m := c.m, resid := c.resid }
+
+def GaugeNetCase.toNet (c : GaugeNetCase) : GNet :=
+  { inputDim := c.inputDim, layers := c.layers.map GaugeLayerCase.toLayer }
+
+/-- Lean `alignGauge` 与 Rust 的置换表逐条一致；Some 还要过约束与 `verifyAlignment`。 -/
+def GaugeCase.agree (c : GaugeCase) : Bool :=
+  decide (alignGauge c.src.toNet c.dst.toNet = c.expected) &&
+  match c.expected with
+  | none => true
+  | some qs => constraintsOK c.src.inputDim (c.src.layers.map GaugeLayerCase.toLayer) qs &&
+      verifyAlignment c.src.toNet c.dst.toNet qs
+
+/-- Rust 侧真跑 `align_gauge` 得到的用例表。 -/
+def gaugeCases : List GaugeCase := [
+  { name := "accept_single_identity", src := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [0], flip := [false] }] },
+  { name := "accept_plain_signed", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x40000000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.False, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.Unknown, .True], [.True, .Unknown]], b := [.False, .Unknown], s := [0x40000000, 0x3F800000], m := [0x3FC00000, 0x3F000000], resid := false }, { rows := 1, cols := 2, w := [[.False, .False]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [1, 0], flip := [true, false] }, { perm := [0], flip := [false] }] },
+  { name := "accept_plain_identity", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x40000000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.False, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x40000000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.False, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [0, 1], flip := [false, false] }, { perm := [0], flip := [false] }] },
+  { name := "accept_residual_identity", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [0, 1], flip := [false, false] }, { perm := [0], flip := [false] }] },
+  { name := "accept_residual_coupled", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x40000000], m := [0x3E800000, 0xBF400000], resid := false }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .False]], b := [.Unknown, .True], s := [0x3F800000, 0x3F800000], m := [0x3F000000, 0x3FC00000], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.Unknown, .True], [.False, .Unknown]], b := [.Unknown, .Unknown], s := [0x40000000, 0x3F800000], m := [0xBF400000, 0xBE800000], resid := false }, { rows := 2, cols := 2, w := [[.False, .Unknown], [.Unknown, .True]], b := [.True, .Unknown], s := [0x3F800000, 0x3F800000], m := [0x3FC00000, 0xBF000000], resid := true }, { rows := 1, cols := 2, w := [[.Unknown, .False]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := some [{ perm := [1, 0], flip := [false, true] }, { perm := [1, 0], flip := [false, true] }, { perm := [0], flip := [false] }] },
+  { name := "reject_residual_coupling", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.Unknown, .True], [.True, .Unknown]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := true }, { rows := 1, cols := 2, w := [[.Unknown, .True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_scale_mismatch", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x40000000, 0x3F800000], m := [], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_bias_f32_mismatch", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [0x3F000000, 0xBFC00000], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [0x3F000000, 0x3FC00000], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_output_permutation", src := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }] }, dst := { inputDim := 2, layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }, { rows := 2, cols := 2, w := [[.Unknown, .True], [.True, .Unknown]], b := [.Unknown, .Unknown], s := [0x3F800000, 0x3F800000], m := [], resid := false }] }, expected := none },
+  { name := "reject_bias_mismatch", src := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], s := [0x3F800000], m := [], resid := false }] }, dst := { inputDim := 1, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.True], s := [0x3F800000], m := [], resid := false }] }, expected := none }
+]
+
+/-- `align_gauge` 与 Lean `alignGauge` 逐例一致（含残差耦合与输出层约束）。 -/
+theorem gauge_align_agree : gaugeCases.all GaugeCase.agree = true := by decide
+
+end GaugeAlign
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
