@@ -813,28 +813,49 @@ def RowProbeCase.agree (c : RowProbeCase) : Bool :=
   decide (verifyRowChecks c.layer.toLayer c.row c.weights c.bias
     (c.checks.map RowCheckCase.toCheck) = c.expectedVerify)
 
-/-- `solve_row` 对拍用例：Rust 输出（无解为 `none`）与穷举参照。 -/
+/-- Rust `solve_row` 的完整结果（含解、节点数与 BudgetExhausted 分类）。 -/
+inductive RowOutcomeCase where
+  | solved (ws : List Trit) (b : Trit) (changed nodes : Nat)
+  | infeasible (nodes : Nat)
+  | budgetExhausted (nodes : Nat)
+  deriving DecidableEq
+
+/-- Lean `solveRow` 与 Rust 期望的逐字段比较。 -/
+def rowOutcomeMatches : RowSolveOutcome → RowOutcomeCase → Bool
+  | .solved s, .solved ws b k n =>
+      decide (s.newWeights = ws) && decide (s.newBias = b) &&
+        decide (s.changed = k) && decide (s.nodes = n)
+  | .infeasible nodes, .infeasible expected => decide (nodes = expected)
+  | .budgetExhausted nodes, .budgetExhausted expected => decide (nodes = expected)
+  | _, _ => false
+
+/-- `solve_row` 对拍用例：Rust 完整结果（含节点数）与穷举参照。 -/
 structure RowSolveCase where
   name : String
   layer : RowLayoutCase
   row : Nat
   constraints : List RowConstraintCase
   maxChanges : Nat
-  expected : Option (List Trit × Trit × Nat)
+  maxNodes : Nat
+  expected : RowOutcomeCase
   deriving DecidableEq
 
-/-- Lean 穷举参照 `minimalChanges` 与 Rust 结果核验：解的约束、改动数、最小性。 -/
+/-- Lean `solveRow` 与 Rust 完整结果一致，且解满足约束 / 最小性参照。 -/
 def RowSolveCase.agree (c : RowSolveCase) : Bool :=
   let L := c.layer.toLayer
   let oldW := c.layer.w.getD c.row []
   let oldB := c.layer.b.getD c.row .Unknown
   let cs := c.constraints.map RowConstraintCase.toConstraint
-  match c.expected with
-  | none => decide (minimalChanges L c.row oldW oldB cs c.maxChanges = none)
-  | some (ws, b, k) =>
-      rowSatisfies L c.row ws b cs &&
-      decide (changedCount oldW ws oldB b = k) &&
-      decide (minimalChanges L c.row oldW oldB cs c.maxChanges = some k)
+  let actual := solveRow L c.row cs { maxChanges := c.maxChanges, maxNodes := c.maxNodes }
+  rowOutcomeMatches actual c.expected &&
+    match c.expected with
+    | .solved ws b k _ =>
+        rowSatisfies L c.row ws b cs &&
+        decide (changedCount oldW ws oldB b = k) &&
+        decide (minimalChanges L c.row oldW oldB cs c.maxChanges = some k)
+    | .infeasible _ =>
+        decide (minimalChanges L c.row oldW oldB cs c.maxChanges = none)
+    | .budgetExhausted _ => true
 
 /-- Rust 侧真跑行探针得到的用例表。 -/
 def rowProbeCases : List RowProbeCase := [
@@ -844,21 +865,23 @@ def rowProbeCases : List RowProbeCase := [
   { name := "plain_wrong_target_rejected", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, weights := [.True, .True], bias := .Unknown, input := [.True, .True], expectedPre := 2, expectedOut := .True, checks := [{ input := [.True, .True], target := .False, preactivation := 2 }], expectedVerify := false }
 ]
 
-/-- Rust 侧真跑 `solve_row` 得到的用例表。 -/
+/-- Rust 侧真跑 `solve_row` 得到的完整结果表（含节点数 / BudgetExhausted）。 -/
 def rowSolveCases : List RowSolveCase := [
-  { name := "solve_two_weight_flip", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 3, expected := some ([.False, .False], .Unknown, 2) },
-  { name := "solve_conflict_infeasible", layer := { rows := 1, cols := 1, w := [[.Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.True], target := .False }], maxChanges := 2, expected := none },
-  { name := "solve_already_satisfied", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }], maxChanges := 1, expected := some ([.True], .Unknown, 0) },
-  { name := "solve_bias_only", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.Unknown, .Unknown], target := .True }], maxChanges := 1, expected := some ([.Unknown, .Unknown], .True, 1) },
-  { name := "solve_residual_skip_zero", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.True], target := .Unknown }], maxChanges := 2, expected := some ([.False], .Unknown, 1) },
-  { name := "solve_residual_unreachable", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.False], target := .True }], maxChanges := 2, expected := none },
-  { name := "solve_no_constraints", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, row := 0, constraints := [], maxChanges := 2, expected := some ([.True, .Unknown], .False, 0) }
+  { name := "solve_two_weight_flip", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .False }], maxChanges := 3, maxNodes := 200000, expected := RowOutcomeCase.solved [.False, .False] .Unknown 2 5 },
+  { name := "solve_conflict_infeasible", layer := { rows := 1, cols := 1, w := [[.Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }, { input := [.True], target := .False }], maxChanges := 2, maxNodes := 200000, expected := RowOutcomeCase.infeasible 7 },
+  { name := "solve_already_satisfied", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True], target := .True }], maxChanges := 1, maxNodes := 200000, expected := RowOutcomeCase.solved [.True] .Unknown 0 1 },
+  { name := "solve_bias_only", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.Unknown, .Unknown], target := .True }], maxChanges := 1, maxNodes := 200000, expected := RowOutcomeCase.solved [.Unknown, .Unknown] .True 1 3 },
+  { name := "solve_residual_skip_zero", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.True], target := .Unknown }], maxChanges := 2, maxNodes := 200000, expected := RowOutcomeCase.solved [.False] .Unknown 1 3 },
+  { name := "solve_residual_unreachable", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := true }, row := 0, constraints := [{ input := [.False], target := .True }], maxChanges := 2, maxNodes := 200000, expected := RowOutcomeCase.infeasible 10 },
+  { name := "solve_no_constraints", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, row := 0, constraints := [], maxChanges := 2, maxNodes := 200000, expected := RowOutcomeCase.solved [.True, .Unknown] .False 0 0 },
+  { name := "solve_budget_exhausted_one_node", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .True }], maxChanges := 3, maxNodes := 1, expected := RowOutcomeCase.budgetExhausted 1 },
+  { name := "solve_budget_exhausted_two_nodes", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }, row := 0, constraints := [{ input := [.True, .True], target := .True }], maxChanges := 3, maxNodes := 2, expected := RowOutcomeCase.budgetExhausted 2 }
 ]
 
 /-- 行 pre-activation / 输出 / 记录复核与 Lean 模型逐例一致。 -/
 theorem row_probe_agree : rowProbeCases.all RowProbeCase.agree = true := by decide
 
-/-- `solve_row` 的解有效性、最小改动数与无解分类与穷举参照逐例一致。 -/
+/-- `solve_row` 的解、节点数、BudgetExhausted 分类与穷举参照逐例一致。 -/
 theorem row_solve_agree : rowSolveCases.all RowSolveCase.agree = true := by decide
 
 end PlanRow
@@ -870,12 +893,14 @@ open TritFormal.WSP.PlanVerify
 open TritFormal.WSP.PlanRow
 open TritFormal.WSP.PlanLift
 
-/-- 一个 `plan_edits_detailed` 成功用例：网络、oracle 与 Rust 产出的步骤。 -/
+/-- 一个 `plan_edits_detailed` 成功用例：网络、oracle、预算、Rust 步骤与节点数。 -/
 structure LiftSolvedCase where
   name : String
   layers : List PlanLayerCase
   samples : List PlanSampleCase
+  options : PlanOptions
   steps : List PlanStepCase
+  nodes : Nat
 
 def LiftSolvedCase.toNet (c : LiftSolvedCase) : PlanNet :=
   { layers := c.layers.map PlanLayerCase.toLayer }
@@ -889,10 +914,12 @@ def LiftSolvedCase.toSteps (c : LiftSolvedCase) : List PlanStep :=
 def LiftSolvedCase.toPlan (c : LiftSolvedCase) : Plan :=
   { steps := c.toSteps, patch := compilePatch c.toSteps }
 
-/-- Lean 复核门与 `verifyPlan` 重算 Rust 的成功计划。 -/
+/-- Lean 完整搜索模型 `planEditsDetailed` / `planEdits` 与 Rust 结果（含节点数）一致。 -/
 def LiftSolvedCase.agree (c : LiftSolvedCase) : Bool :=
-  decide (planEditsResult c.toNet c.toSamples c.toSteps 0 = some c.toPlan) &&
-  decide (verifyPlan c.toNet c.toPlan c.toSamples = true)
+  decide (planEditsDetailed c.toNet c.toSamples c.options =
+    PlanOutcome.solved c.toPlan c.nodes) &&
+  decide (verifyPlan c.toNet c.toPlan c.toSamples = true) &&
+  decide (planEdits c.toNet c.toSamples c.options = some c.toPlan)
 
 /-- 一条从 solved 计划提取的 `makeStep` 对拍用例。 -/
 structure LiftStepCase where
@@ -911,67 +938,81 @@ def LiftStepCase.agree (c : LiftStepCase) : Bool :=
   decide (makeStep c.layer.toLayer c.layerIndex c.row c.afterW c.afterB c.changed
     (c.constraints.map RowConstraintCase.toConstraint) = some c.expected.toStep)
 
-/-- 单层输出行无解用例：Rust 诊断与 `outputConstraints` 穷举参照对照。 -/
-structure LiftRowInfeasibleCase where
+/-- 一个失败诊断用例：网络、预算、Rust 失败分类、节点数与失配数。 -/
+structure LiftFailedCase where
   name : String
-  layer : PlanLayerCase
+  layers : List PlanLayerCase
   samples : List PlanSampleCase
-  maxChanges : Nat
+  options : PlanOptions
+  expectedReason : PlanFailureReason
+  nodes : Nat
+  mismatches : Nat
 
-def LiftRowInfeasibleCase.toNet (c : LiftRowInfeasibleCase) : PlanNet :=
-  { layers := [c.layer.toLayer] }
+def LiftFailedCase.toNet (c : LiftFailedCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
 
-def LiftRowInfeasibleCase.toSamples (c : LiftRowInfeasibleCase) : List Sample :=
+def LiftFailedCase.toSamples (c : LiftFailedCase) : List Sample :=
   c.samples.map PlanSampleCase.toSample
 
-/-- `planEditsResult` 必须失败，且输出行约束在 `maxChanges` 内无解。 -/
-def LiftRowInfeasibleCase.agree (c : LiftRowInfeasibleCase) : Bool :=
-  let L := c.layer.toLayer
-  let samples := c.toSamples
-  let constraints := outputConstraints samples 0
-  let oldW := c.layer.w.getD 0 []
-  let oldB := c.layer.b.getD 0 .Unknown
-  decide (planEditsResult c.toNet samples [] 0 = none) &&
-  decide (minimalChanges L 0 oldW oldB constraints c.maxChanges = none)
+/-- Lean `planEditsDetailed` 的失败分类 / 节点数 / 失配数与 Rust 一致；`planEdits` 为 none。 -/
+def LiftFailedCase.agree (c : LiftFailedCase) : Bool :=
+  decide (planEditsDetailed c.toNet c.toSamples c.options =
+    PlanOutcome.failed
+      { reason := c.expectedReason, nodes := c.nodes, mismatches := c.mismatches }) &&
+  decide (planEdits c.toNet c.toSamples c.options = none)
 
 /-- Rust 侧真跑 `plan_edits_detailed` 得到的成功用例表。 -/
 def liftSolvedCases : List LiftSolvedCase := [
   { name := "lift_output_edit_1x1", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.False] },
     { input := [.False], output := [.False] },
-    { input := [.Unknown], output := [.False] }], steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }] },
+    { input := [.Unknown], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, steps := [{ layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] }], nodes := 4 },
   { name := "lift_output_already_exact", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }], samples := [{ input := [.True], output := [.Unknown] },
     { input := [.False], output := [.False] },
-    { input := [.Unknown], output := [.False] }], steps := [] },
+    { input := [.Unknown], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, steps := [], nodes := 1 },
   { name := "lift_output_edit_two_layer", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
     { input := [.True, .False], output := [.False] },
     { input := [.False, .True], output := [.False] },
-    { input := [.False, .False], output := [.False] }], steps := [{ layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] },
+    { input := [.False, .False], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, steps := [{ layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }], nodes := 4 },
   { name := "lift_hidden_row_pushback", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
     { input := [.True, .False], output := [.Unknown] },
     { input := [.False, .True], output := [.False] },
-    { input := [.False, .False], output := [.False] }], steps := [{ layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] }
+    { input := [.False, .False], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, steps := [{ layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }], nodes := 41 },
+  { name := "lift_hidden_two_edits", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.Unknown] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 2, maxBranch := 64 }, steps := [{ layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .Unknown, afterW := [.False, .True], afterB := .False, changed := 3, checks := [{ input := [.True, .True], target := .False, preactivation := -1 }, { input := [.True, .False], target := .False, preactivation := -3 }, { input := [.False, .True], target := .True, preactivation := 1 }, { input := [.False, .False], target := .False, preactivation := -1 }] }, { layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }], nodes := 131 }
 ]
 
 /-- Rust 计划中每一步的 `makeStep` 对拍表。 -/
 def liftStepCases : List LiftStepCase := [
   { name := "lift_output_edit_1x1_step0", layer := { rows := 1, cols := 1, w := [[.True]], b := [.False], resid := false }, layerIndex := 0, row := 0, afterW := [.Unknown], afterB := .False, changed := 1, constraints := [{ input := [.True], target := .False }, { input := [.False], target := .False }, { input := [.Unknown], target := .False }], expected := { layer := 0, row := 0, beforeW := [.True], beforeB := .False, afterW := [.Unknown], afterB := .False, changed := 1, checks := [{ input := [.True], target := .False, preactivation := -1 }, { input := [.False], target := .False, preactivation := -1 }, { input := [.Unknown], target := .False, preactivation := -1 }] } },
   { name := "lift_output_edit_two_layer_step0", layer := { rows := 1, cols := 2, w := [[.True, .Unknown]], b := [.False], resid := false }, layerIndex := 1, row := 0, afterW := [.True, .True], afterB := .False, changed := 1, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .False, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } },
-  { name := "lift_hidden_row_pushback_step0", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, layerIndex := 0, row := 1, afterW := [.True, .True], afterB := .False, changed := 2, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } }
+  { name := "lift_hidden_row_pushback_step0", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, layerIndex := 0, row := 1, afterW := [.True, .True], afterB := .False, changed := 2, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } },
+  { name := "lift_hidden_two_edits_step0", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, layerIndex := 1, row := 0, afterW := [.False, .True], afterB := .False, changed := 3, constraints := [{ input := [.True, .True], target := .False }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .True }, { input := [.False, .False], target := .False }], expected := { layer := 1, row := 0, beforeW := [.True, .Unknown], beforeB := .Unknown, afterW := [.False, .True], afterB := .False, changed := 3, checks := [{ input := [.True, .True], target := .False, preactivation := -1 }, { input := [.True, .False], target := .False, preactivation := -3 }, { input := [.False, .True], target := .True, preactivation := 1 }, { input := [.False, .False], target := .False, preactivation := -1 }] } },
+  { name := "lift_hidden_two_edits_step1", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, layerIndex := 0, row := 1, afterW := [.True, .True], afterB := .False, changed := 2, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 0, row := 1, beforeW := [.Unknown, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 2, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } }
 ]
 
-/-- Rust 侧真跑失败诊断得到的输出行无解用例表。 -/
-def liftRowInfeasibleCases : List LiftRowInfeasibleCase := [
-  { name := "lift_row_infeasible_output", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, samples := [{ input := [.True, .True], output := [.False] }], maxChanges := 1 }
+/-- Rust 侧真跑失败诊断得到的完整失败用例表（含预算与候选分类）。 -/
+def liftFailedCases : List LiftFailedCase := [
+  { name := "lift_row_infeasible_output", layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 1, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expectedReason := PlanFailureReason.rowInfeasible 0 0 1, nodes := 2, mismatches := 1 },
+  { name := "lift_row_budget_exhausted_output", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 1, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expectedReason := PlanFailureReason.rowBudgetExhausted 0 0, nodes := 1, mismatches := 1 },
+  { name := "lift_total_budget_zero", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 0, maxHiddenEdits := 1, maxBranch := 64 }, expectedReason := PlanFailureReason.totalBudgetExhausted, nodes := 0, mismatches := 1 },
+  { name := "lift_total_budget_between_rows", layers := [{ rows := 2, cols := 1, w := [[.True], [.True]], b := [.Unknown, .Unknown], resid := false }], samples := [{ input := [.True], output := [.True, .False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 1, maxHiddenEdits := 1, maxBranch := 64 }, expectedReason := PlanFailureReason.totalBudgetExhausted, nodes := 1, mismatches := 1 },
+  { name := "lift_no_hidden_candidates", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 0 }, expectedReason := PlanFailureReason.noHiddenCandidates, nodes := 1, mismatches := 1 },
+  { name := "lift_hidden_candidates_exhausted", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expectedReason := PlanFailureReason.hiddenCandidatesExhausted 1 0, nodes := 2, mismatches := 1 },
+  { name := "lift_hidden_candidates_budget_hits", layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }, { rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 1, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expectedReason := PlanFailureReason.hiddenCandidatesExhausted 1 1, nodes := 2, mismatches := 1 },
+  { name := "lift_hidden_branch_truncated", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := false }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 1 }, expectedReason := PlanFailureReason.hiddenCandidatesExhausted 1 0, nodes := 2, mismatches := 1 }
 ]
 
-/-- 计划成功路径的独立复核门与 `verifyPlan` 与 Rust 一致。 -/
+/-- 完整搜索模型与独立复核门和 Rust 逐例一致（含节点数）。 -/
 theorem lift_solved_agree : liftSolvedCases.all LiftSolvedCase.agree = true := by decide
 
 /-- 计划步骤构造 `makeStep` 的字段、见证与复核与 Rust 逐例一致。 -/
 theorem lift_step_agree : liftStepCases.all LiftStepCase.agree = true := by decide
 
-/-- 单层输出行无解：失败门与 `outputConstraints` 穷举参照一致。 -/
-theorem lift_row_infeasible_agree : liftRowInfeasibleCases.all LiftRowInfeasibleCase.agree = true := by decide
+/-- 计划失败分类、节点数与失配数与 Rust 逐例一致。 -/
+theorem lift_failed_agree : liftFailedCases.all LiftFailedCase.agree = true := by decide
 
 end PlanLift
 

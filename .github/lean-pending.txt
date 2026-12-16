@@ -29,19 +29,17 @@
 #   WspNetJournal.lean —— Edit.layer 定位的多层撤销（跨层日志逆序还原 + 条数）
 #   WspNet.lean   —— 相邻层 rows = cols 与逐层 sign(Σ w·x + b)
 #   WSPPlanVerify.lean —— plan/mod.rs 的 compile_patch / verify_plan 布尔内核
-#                         （WspVectors 的 PlanCase 逐例对拍）；candidates / types 仍未建模。
+#                         （WspVectors 的 PlanCase 逐例对拍）。
 #   WSPPlanGauge.lean  —— plan/gauge.rs 的 align_gauge（贪心行匹配 + 残差耦合 +
 #                         输出层约束；GaugeCase 逐例对拍）。
-#   WSPPlanRow.lean    —— plan/row.rs 的目标约束转换 target_clauses_iff、max_gain 剪枝界与
-#                         穷举参照 minimalChanges（RowProbe / RowSolve 逐例对拍；不建模
-#                         search 内部节点计数与 BudgetExhausted）。
-#   WSPPlanLift.lean   —— plan/lift.rs 的部分模型：make_step（buildChecks / verifyRowChecks）
-#                         与 plan_edits / plan_edits_detailed 末尾的独立 verifyPlan 复核门，
-#                         加 solve_output_layer 的 outputConstraints 装配（LiftSolved /
-#                         LiftStep / LiftRowInfeasible 逐例对拍）；隐藏候选排序、递归回推、
-#                         节点预算与失败原因分类尚未建模，lift.rs 因此继续留在本清单。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2*、plan/{candidates,types}.rs
-#   仍没有模型 —— 它们继续留在这张清单里。
+#   WSPPlanRow.lean    —— plan/row.rs 的目标约束转换 target_clauses_iff、max_gain 剪枝界、
+#                         穷举参照 minimalChanges 与 solve_row 完整搜索状态机（含节点计数、
+#                         BudgetExhausted；RowSolve 逐例比较完整结果）。
+#   WSPPlanLift.lean   —— plan/lift.rs + plan/candidates.rs + plan/types.rs 的完整模型：
+#                         make_step、激活收集、隐藏候选生成/去重/排序/截断、输出层求解、
+#                         search_plan 递归回推、used_rows、节点/总预算与 PlanFailureReason 分类，
+#                         末尾独立 verifyPlan 复核门（LiftSolved / LiftStep / LiftFailed 逐例对拍）。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2* 仍没有模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
@@ -50,6 +48,3 @@ crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/**
-crates/trit-wspace/src/plan/candidates.rs
-crates/trit-wspace/src/plan/lift.rs
-crates/trit-wspace/src/plan/types.rs

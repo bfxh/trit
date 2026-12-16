@@ -2,22 +2,24 @@
 //! 的真实结果变成 Lean `WSPPlanLift` 的逐例对拍向量。
 //!
 //! - solved 用例真跑 `plan_edits_detailed` / `verify_plan` / `plan_edits`，Lean 用
-//!   `planEditsResult` + `verifyPlan` 复核同一计划；
+//!   `planEditsDetailed` + `verifyPlan` 复核完整结果（含步骤与节点数）；
 //! - step 用例从 solved 计划的每一步提取，Lean 用 `makeStep` 精确重建 `PlanStep`；
-//! - row-infeasible 用例真跑失败诊断，Lean 用 `minimalChanges = none` 对照
-//!   `outputConstraints` 装配出的输出行约束。
+//! - 失败诊断用例放在 `lift_failed.rs`，覆盖全部公开可触发的 `PlanFailureReason`。
+
+#[path = "lift_failed.rs"]
+mod lift_failed;
 
 use trit_wspace::plan::{
-    PlanFailureReason, PlanOptions, PlanOutcome, PlanStep, RowCheck, plan_edits,
-    plan_edits_detailed, verify_plan,
+    EditPlan, PlanOptions, PlanOutcome, PlanStep, RowCheck, plan_edits, plan_edits_detailed,
+    verify_plan,
 };
 use trit_wspace::{Layer, Net, Oracle, Trit};
 
-fn layer(rows: usize, cols: usize, w: &[i8], b: &[i8]) -> Layer {
+pub(super) fn layer(rows: usize, cols: usize, w: &[i8], b: &[i8]) -> Layer {
     Layer::new(rows, cols, w, b).expect("夹具层必须合法")
 }
 
-fn lean_trit(value: Trit) -> &'static str {
+pub(super) fn lean_trit(value: Trit) -> &'static str {
     match value {
         Trit::Neg => ".False",
         Trit::Zero => ".Unknown",
@@ -34,7 +36,7 @@ fn lean_trits(values: &[Trit]) -> String {
     format!("[{body}]")
 }
 
-fn lean_layer(layer: &Layer) -> String {
+pub(super) fn lean_layer(layer: &Layer) -> String {
     let rows = (0..layer.rows())
         .map(|row| lean_trits(layer.row(row).expect("行在界内")))
         .collect::<Vec<_>>()
@@ -49,7 +51,7 @@ fn lean_layer(layer: &Layer) -> String {
     )
 }
 
-fn lean_samples(inputs: &[Vec<Trit>], outputs: &[Vec<Trit>]) -> String {
+pub(super) fn lean_samples(inputs: &[Vec<Trit>], outputs: &[Vec<Trit>]) -> String {
     inputs
         .iter()
         .zip(outputs)
@@ -110,11 +112,23 @@ fn pair(a: Trit, b: Trit) -> Vec<Trit> {
     vec![a, b]
 }
 
+pub(super) fn lean_options(options: &PlanOptions) -> String {
+    format!(
+        "{{ maxRowChanges := {}, maxRowNodes := {}, maxTotalNodes := {}, maxHiddenEdits := {}, maxBranch := {} }}",
+        options.max_row_changes,
+        options.max_row_nodes,
+        options.max_total_nodes,
+        options.max_hidden_edits,
+        options.max_branch
+    )
+}
+
 struct SolvedFixture {
     name: &'static str,
     layers: Vec<Layer>,
     inputs: Vec<Vec<Trit>>,
     outputs: Vec<Vec<Trit>>,
+    options: PlanOptions,
 }
 
 fn forward_outputs(net: &Net, inputs: &[Vec<Trit>]) -> Vec<Vec<Trit>> {
@@ -150,52 +164,52 @@ fn solved_fixtures() -> Vec<SolvedFixture> {
             layers: vec![layer(1, 1, &[1], &[-1])],
             inputs: one_inputs.clone(),
             outputs: vec![vec![Trit::Neg], vec![Trit::Neg], vec![Trit::Neg]],
+            options: PlanOptions::default(),
         },
         SolvedFixture {
             name: "lift_output_already_exact",
             layers: vec![layer(1, 1, &[1], &[-1])],
             inputs: one_inputs,
             outputs: exact_outputs,
+            options: PlanOptions::default(),
         },
         SolvedFixture {
             name: "lift_output_edit_two_layer",
             layers: vec![identity.clone(), layer(1, 2, &[1, 0], &[-1])],
             inputs: four_inputs.clone(),
             outputs: out_outputs,
+            options: PlanOptions::default(),
         },
         SolvedFixture {
             name: "lift_hidden_row_pushback",
-            layers: vec![identity, layer(1, 2, &[1, 1], &[0])],
-            inputs: four_inputs,
+            layers: vec![identity.clone(), layer(1, 2, &[1, 1], &[0])],
+            inputs: four_inputs.clone(),
             outputs: hidden_outputs,
+            options: PlanOptions::default(),
+        },
+        SolvedFixture {
+            name: "lift_hidden_two_edits",
+            layers: vec![identity.clone(), identity, layer(1, 2, &[1, 1], &[0])],
+            inputs: four_inputs,
+            outputs: vec![
+                vec![Trit::Zero],
+                vec![Trit::Neg],
+                vec![Trit::Neg],
+                vec![Trit::Neg],
+            ],
+            options: PlanOptions {
+                max_hidden_edits: 2,
+                ..PlanOptions::default()
+            },
         },
     ]
 }
 
-struct FailedFixture {
-    name: &'static str,
-    layer: Layer,
-    inputs: Vec<Vec<Trit>>,
-    outputs: Vec<Vec<Trit>>,
-    max_changes: usize,
-}
-
-fn failed_fixtures() -> Vec<FailedFixture> {
-    vec![FailedFixture {
-        name: "lift_row_infeasible_output",
-        layer: layer(1, 2, &[1, 1], &[0]),
-        inputs: vec![vec![Trit::Pos, Trit::Pos]],
-        outputs: vec![vec![Trit::Neg]],
-        max_changes: 1,
-    }]
-}
-
-fn assert_solved(fixture: &SolvedFixture) -> Vec<PlanStep> {
+fn assert_solved(fixture: &SolvedFixture) -> EditPlan {
     let net = Net::new(fixture.layers.clone()).expect("solved 夹具网络有效");
     let oracle = Oracle::new(fixture.inputs.clone(), fixture.outputs.clone())
         .expect("solved 夹具 oracle 有效");
-    let options = PlanOptions::default();
-    let outcome = plan_edits_detailed(&net, &oracle, &options).expect("计划不报错");
+    let outcome = plan_edits_detailed(&net, &oracle, &fixture.options).expect("计划不报错");
     let PlanOutcome::Solved(plan) = outcome else {
         panic!("用例 {} 应当有解: {}", fixture.name, outcome_str(&outcome));
     };
@@ -205,51 +219,19 @@ fn assert_solved(fixture: &SolvedFixture) -> Vec<PlanStep> {
         fixture.name
     );
     assert_eq!(
-        plan_edits(&net, &oracle, &options).expect("计划不报错"),
+        plan_edits(&net, &oracle, &fixture.options).expect("计划不报错"),
         Some(plan.clone()),
         "用例 {} 的 plan_edits 与 detailed 不一致",
         fixture.name
     );
-    plan.steps
+    plan
 }
 
-fn outcome_str(outcome: &PlanOutcome) -> String {
+pub(super) fn outcome_str(outcome: &PlanOutcome) -> String {
     match outcome {
         PlanOutcome::Solved(plan) => format!("Solved(steps={})", plan.steps.len()),
         PlanOutcome::Failed(failure) => format!("Failed({:?})", failure.reason),
     }
-}
-
-fn assert_failed(fixture: &FailedFixture) -> usize {
-    let net = Net::new(vec![fixture.layer.clone()]).expect("failed 夹具网络有效");
-    let oracle = Oracle::new(fixture.inputs.clone(), fixture.outputs.clone())
-        .expect("failed 夹具 oracle 有效");
-    let options = PlanOptions {
-        max_row_changes: fixture.max_changes,
-        ..PlanOptions::default()
-    };
-    let outcome = plan_edits_detailed(&net, &oracle, &options).expect("计划不报错");
-    let PlanOutcome::Failed(failure) = outcome else {
-        panic!("用例 {} 应当失败: {}", fixture.name, outcome_str(&outcome));
-    };
-    let expected = PlanFailureReason::RowInfeasible {
-        layer: 0,
-        row: 0,
-        max_changes: fixture.max_changes,
-    };
-    assert_eq!(
-        failure.reason, expected,
-        "用例 {} 的失败原因不符",
-        fixture.name
-    );
-    assert!(
-        plan_edits(&net, &oracle, &options)
-            .expect("计划不报错")
-            .is_none(),
-        "用例 {} 的 plan_edits 应为 none",
-        fixture.name
-    );
-    fixture.max_changes
 }
 
 /// 生成 `WspVectors.lean` 的 `PlanLift` 段。
@@ -257,9 +239,11 @@ pub fn render() -> String {
     let mut solved_rows = Vec::new();
     let mut step_rows = Vec::new();
     for fixture in solved_fixtures() {
-        let steps = assert_solved(&fixture);
+        let plan = assert_solved(&fixture);
+        let steps = &plan.steps;
         solved_rows.push(format!(
-            "  {{ name := \"{}\", layers := [{}], samples := [{}], steps := [{}] }}",
+            "  {{ name := \"{}\", layers := [{}], samples := [{}], options := {}, \
+             steps := [{}], nodes := {} }}",
             fixture.name,
             fixture
                 .layers
@@ -268,7 +252,9 @@ pub fn render() -> String {
                 .collect::<Vec<_>>()
                 .join(", "),
             lean_samples(&fixture.inputs, &fixture.outputs),
-            steps.iter().map(lean_step).collect::<Vec<_>>().join(", ")
+            lean_options(&fixture.options),
+            steps.iter().map(lean_step).collect::<Vec<_>>().join(", "),
+            plan.nodes
         ));
         for (index, step) in steps.iter().enumerate() {
             let layer = fixture.layers.get(step.layer).expect("步骤层号在界内");
@@ -288,45 +274,32 @@ pub fn render() -> String {
             ));
         }
     }
-    let failed_rows = failed_fixtures()
-        .iter()
-        .map(|fixture| {
-            let max_changes = assert_failed(fixture);
-            let outputs = &fixture.outputs;
-            format!(
-                "  {{ name := \"{}\", layer := {}, samples := [{}], maxChanges := {} }}",
-                fixture.name,
-                lean_layer(&fixture.layer),
-                lean_samples(&fixture.inputs, outputs),
-                max_changes
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(",\n");
+    let failed_rows = lift_failed::render_rows();
+
     let mut out = String::from(
         "\nsection PlanLift\n\n\
          open TritFormal.WSP\n\
          open TritFormal.WSP.PlanVerify\n\
          open TritFormal.WSP.PlanRow\n\
          open TritFormal.WSP.PlanLift\n\n\
-         /-- 一个 `plan_edits_detailed` 成功用例：网络、oracle 与 Rust 产出的步骤。 -/\n\
-         structure LiftSolvedCase where\n  name : String\n  layers : List PlanLayerCase\n  samples : List PlanSampleCase\n  steps : List PlanStepCase\n\n\
+         /-- 一个 `plan_edits_detailed` 成功用例：网络、oracle、预算、Rust 步骤与节点数。 -/\n\
+         structure LiftSolvedCase where\n  name : String\n  layers : List PlanLayerCase\n  samples : List PlanSampleCase\n  options : PlanOptions\n  steps : List PlanStepCase\n  nodes : Nat\n\n\
          def LiftSolvedCase.toNet (c : LiftSolvedCase) : PlanNet :=\n  { layers := c.layers.map PlanLayerCase.toLayer }\n\n\
          def LiftSolvedCase.toSamples (c : LiftSolvedCase) : List Sample :=\n  c.samples.map PlanSampleCase.toSample\n\n\
          def LiftSolvedCase.toSteps (c : LiftSolvedCase) : List PlanStep :=\n  c.steps.map PlanStepCase.toStep\n\n\
          def LiftSolvedCase.toPlan (c : LiftSolvedCase) : Plan :=\n  { steps := c.toSteps, patch := compilePatch c.toSteps }\n\n\
-         /-- Lean 复核门与 `verifyPlan` 重算 Rust 的成功计划。 -/\n\
-         def LiftSolvedCase.agree (c : LiftSolvedCase) : Bool :=\n  decide (planEditsResult c.toNet c.toSamples c.toSteps 0 = some c.toPlan) &&\n  decide (verifyPlan c.toNet c.toPlan c.toSamples = true)\n\n\
+         /-- Lean 完整搜索模型 `planEditsDetailed` / `planEdits` 与 Rust 结果（含节点数）一致。 -/\n\
+         def LiftSolvedCase.agree (c : LiftSolvedCase) : Bool :=\n  decide (planEditsDetailed c.toNet c.toSamples c.options =\n    PlanOutcome.solved c.toPlan c.nodes) &&\n  decide (verifyPlan c.toNet c.toPlan c.toSamples = true) &&\n  decide (planEdits c.toNet c.toSamples c.options = some c.toPlan)\n\n\
          /-- 一条从 solved 计划提取的 `makeStep` 对拍用例。 -/\n\
          structure LiftStepCase where\n  name : String\n  layer : PlanLayerCase\n  layerIndex : Nat\n  row : Nat\n  afterW : List Trit\n  afterB : Trit\n  changed : Nat\n  constraints : List RowConstraintCase\n  expected : PlanStepCase\n\n\
          /-- Lean `makeStep` 重建出的步骤与 Rust `PlanStep` 逐字段相等。 -/\n\
          def LiftStepCase.agree (c : LiftStepCase) : Bool :=\n  decide (makeStep c.layer.toLayer c.layerIndex c.row c.afterW c.afterB c.changed\n    (c.constraints.map RowConstraintCase.toConstraint) = some c.expected.toStep)\n\n\
-         /-- 单层输出行无解用例：Rust 诊断与 `outputConstraints` 穷举参照对照。 -/\n\
-         structure LiftRowInfeasibleCase where\n  name : String\n  layer : PlanLayerCase\n  samples : List PlanSampleCase\n  maxChanges : Nat\n\n\
-         def LiftRowInfeasibleCase.toNet (c : LiftRowInfeasibleCase) : PlanNet :=\n  { layers := [c.layer.toLayer] }\n\n\
-         def LiftRowInfeasibleCase.toSamples (c : LiftRowInfeasibleCase) : List Sample :=\n  c.samples.map PlanSampleCase.toSample\n\n\
-         /-- `planEditsResult` 必须失败，且输出行约束在 `maxChanges` 内无解。 -/\n\
-         def LiftRowInfeasibleCase.agree (c : LiftRowInfeasibleCase) : Bool :=\n  let L := c.layer.toLayer\n  let samples := c.toSamples\n  let constraints := outputConstraints samples 0\n  let oldW := c.layer.w.getD 0 []\n  let oldB := c.layer.b.getD 0 .Unknown\n  decide (planEditsResult c.toNet samples [] 0 = none) &&\n  decide (minimalChanges L 0 oldW oldB constraints c.maxChanges = none)\n\n\
+         /-- 一个失败诊断用例：网络、预算、Rust 失败分类、节点数与失配数。 -/\n\
+         structure LiftFailedCase where\n  name : String\n  layers : List PlanLayerCase\n  samples : List PlanSampleCase\n  options : PlanOptions\n  expectedReason : PlanFailureReason\n  nodes : Nat\n  mismatches : Nat\n\n\
+         def LiftFailedCase.toNet (c : LiftFailedCase) : PlanNet :=\n  { layers := c.layers.map PlanLayerCase.toLayer }\n\n\
+         def LiftFailedCase.toSamples (c : LiftFailedCase) : List Sample :=\n  c.samples.map PlanSampleCase.toSample\n\n\
+         /-- Lean `planEditsDetailed` 的失败分类 / 节点数 / 失配数与 Rust 一致；`planEdits` 为 none。 -/\n\
+         def LiftFailedCase.agree (c : LiftFailedCase) : Bool :=\n  decide (planEditsDetailed c.toNet c.toSamples c.options =\n    PlanOutcome.failed\n      { reason := c.expectedReason, nodes := c.nodes, mismatches := c.mismatches }) &&\n  decide (planEdits c.toNet c.toSamples c.options = none)\n\n\
          /-- Rust 侧真跑 `plan_edits_detailed` 得到的成功用例表。 -/\n\
          def liftSolvedCases : List LiftSolvedCase := [\n",
     );
@@ -339,18 +312,18 @@ pub fn render() -> String {
     out.push_str(&step_rows.join(",\n"));
     out.push_str(
         "\n]\n\n\
-         /-- Rust 侧真跑失败诊断得到的输出行无解用例表。 -/\n\
-         def liftRowInfeasibleCases : List LiftRowInfeasibleCase := [\n",
+         /-- Rust 侧真跑失败诊断得到的完整失败用例表（含预算与候选分类）。 -/\n\
+         def liftFailedCases : List LiftFailedCase := [\n",
     );
     out.push_str(&failed_rows);
     out.push_str(
         "\n]\n\n\
-         /-- 计划成功路径的独立复核门与 `verifyPlan` 与 Rust 一致。 -/\n\
+         /-- 完整搜索模型与独立复核门和 Rust 逐例一致（含节点数）。 -/\n\
          theorem lift_solved_agree : liftSolvedCases.all LiftSolvedCase.agree = true := by decide\n\n\
          /-- 计划步骤构造 `makeStep` 的字段、见证与复核与 Rust 逐例一致。 -/\n\
          theorem lift_step_agree : liftStepCases.all LiftStepCase.agree = true := by decide\n\n\
-         /-- 单层输出行无解：失败门与 `outputConstraints` 穷举参照一致。 -/\n\
-         theorem lift_row_infeasible_agree : liftRowInfeasibleCases.all LiftRowInfeasibleCase.agree = true := by decide\n\n\
+         /-- 计划失败分类、节点数与失配数与 Rust 逐例一致。 -/\n\
+         theorem lift_failed_agree : liftFailedCases.all LiftFailedCase.agree = true := by decide\n\n\
          end PlanLift\n",
     );
     out

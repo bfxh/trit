@@ -8932,7 +8932,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/lift.rs",
-      "lines": 357
+      "lines": 330
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/lift_failed.rs",
+      "lines": 209
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/model.rs",
@@ -8960,7 +8964,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/row.rs",
-      "lines": 397
+      "lines": 326
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/row_probe.rs",
+      "lines": 138
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
