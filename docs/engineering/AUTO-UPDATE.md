@@ -8,7 +8,7 @@
 ## 1. 为什么需要
 
 - 多 worktree / 多会话并行是常态，手工 `git pull` + `cargo update` + 重新生成台账容易漏项。
-- 台账（`module_budget` / `test_surface` / `mutants`）与依赖锁是“只许收紧”的棘轮；漏更新会让门在别人 PR 上红。
+- 台账（`module_budget` / `test_surface` / `mutants`）与依赖锁是“只许收紧”的棘轮；漏更新会让门在别人 PR 上红。（门禁：`scripts/module_budget.py`）
 - 跨仓（`trit-vcs`、`repo-tools`）更新没有统一入口。
 
 ## 2. 一条命令的边界（`scripts/self_update.py` 草案）
@@ -22,8 +22,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 
 | 步骤 | 做什么 | 失败时 |
 |---|---|---|
-| 1 预检 | 工作区必须干净；当前分支与 upstream 可快进；不在 detached HEAD | 拒绝，不改任何文件 |
-| 2 同步 | `git fetch origin <base>`（`--offline` 跳过）；分类 已最新/可快进/领先/分叉 | 分叉 ⇒ rc1 且零改动 |
+| 1 预检 | 工作区必须干净；当前分支与 upstream 可快进；不在 detached HEAD | 拒绝，不改任何文件 ；门禁：`scripts/self_update.py` || 2 同步 | `git fetch origin <base>`（`--offline` 跳过）；分类 已最新/可快进/领先/分叉 | 分叉 ⇒ rc1 且零改动 |
 | 3 隔离审判 | `--apply` 且可快进：新树先用 `git archive` 物化成**仓库外**副本，把更新前树里的 `scripts/` 镜像进去，再跑门 | 红 ⇒ 主检出一动不动，载荷代码没执行过 |
 | 4 落地 | 审绿才 `git merge --ff-only origin/<base>`；落地后核对 HEAD == 刚审过的 SHA | 不一致 ⇒ 判红并默认回滚 |
 | 5 依赖 | 存在 `Cargo.lock` 时 `cargo fetch --locked`（`--offline` 跳过） | 红 ⇒ 默认自动回滚 |
@@ -38,7 +37,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   「这次更新过不过得了门」。仓库零写入（副本落在 `trit-audit`，用完即删）；Lean 门与编译门仍只在
   落地后跑（它们要执行载荷代码）。分叉 / 已最新 ⇒ 明说「没得预览（不是绿）」。
 - 默认不自动提交、不自动推、不自动合并；“一键更新”指**工作区与门**，不是替用户做发布决定。
-- 脏工作区一律拒绝（与 `trit-vcs pull` 的“脏则拒”口径一致）。
+- 脏工作区一律拒绝（与 `trit-vcs pull` 的“脏则拒”口径一致）。（门禁：`scripts/self_update.py`）
 - **判定者不取载荷**：刚快进下来的 `scripts/*.py` 属于被审数据。门清单按判定者树里是否存在
   该脚本来挑，执行前逐字节核对副本与判定者的脚本；只在载荷里出现的新门记成「未审」，不执行。
 - **门红默认自动回滚**（`git reset --hard <旧 SHA>`）；`--keep-on-red` 改成只打印命令、保留现场。
@@ -61,14 +60,14 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   `cargo metadata --no-deps` 的 `packages` 里只有根成员，`cargo fmt -p <非成员>` 直接报
   `not a member of the workspace` —— 只遍历根成员就是**本地绿、CI 的 `cargo fmt --all -- --check` 红**。
   计划沿 `dependencies[].path` 逐层往外走（dev / build / 可选 / target 专属的路径依赖都在里面），
-  `cargo metadata` 读不到、输出解不开、计划为空 ⇒ 一律判红（空集不是绿）。
+  `cargo metadata` 读不到、输出解不开、计划为空 ⇒ 一律判红（空集不是绿）。（门禁：`scripts/self_update.py`）
 - **载荷台账面单独判**：三本棘轮台账（`scripts/module_budget_baseline.json`、
   `scripts/test_surface_baseline.json`、`scripts/docs_hygiene_baseline.json`）按 git 对象与更新前逐条比，
   **更松**（行数上限抬高 / 预算线抬高 / 测试计数改小 / CHANGELOG 字节下限降低 / 盘符路径上限抬高，
   含载荷新增的键）⇒ 点名具体条目并**拒绝落地**，没有放行旗标；台账被删、载荷新增、JSON 或形状读不懂
   ⇒ 按最坏处理。这一面必须单独判的理由：审副本时判定者的 `scripts/` 整份盖进副本，
   **载荷自己的台账在副本里根本不存在**，门读的是判定者的台账 —— 载荷把上限抬高在审的那一步完全隐形。
-  `--check` 只报告不判红（读数不是门），且同样只读 git 对象、不写工作区。
+  `--check` 只报告不判红（读数不是门），且同样只读 git 对象、不写工作区。（门禁：`scripts/self_update.py`）
 - **追加型台账面**：`scripts/mutants/*.json`（按 `name`）与 `.agent/checks/registry.json`（按 `id`）
   同样按 git 对象逐条比。**条目被删而它覆盖的代码还在载荷里**（变异条目的 `file` 还在、登记条目的
   `scope` 还匹配得上现存文件）⇒ 点名并拒绝落地，`--allow-ledger-drop` 才落；条目连同它覆盖的文件
@@ -84,7 +83,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   **target 目录默认落在副本自己的暂存目录里**（用完随副本删），不用环境里的 `CARGO_TARGET_DIR`：
   本机那份是共享的，两个会话各跑一轮就抢同一把 target 锁，cargo 只等不编、编译门静默挂到超时
   （变异门 2026-11-05 实测踩过）。图快可以 `TRIT_BUILD_TARGET_DIR` 指一个共享目录，回执会明说
-  「可能等锁」。
+  「可能等锁」。（门禁：`scripts/self_update.py`）
 - **副本祖先目录的 cargo 配置**只报数不拦：cargo 从 cwd 往上找 `.cargo/config{,.toml}`，
   副本的祖先目录里若有这么一份（本机环境，不是载荷），编译门会读它 —— 回执里点名，不判红。
 - **Lean 门**（默认开，`--no-lean` 关并记进更新台账）：作用域清单只有一处 ——
@@ -114,7 +113,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   让人等它结束；pid **已死**（残留锁）⇒ 接管并明说「旧锁 pid=… 已不在了」；
   锁**读不懂**或**别的机器写的** ⇒ 判不出死活，按最坏处理拒绝并给路径让人手工清。
   `--check` 只**报数**（「本轮读数可能与它交错」），不抢锁、不判红。
-  用完只删自己 token 的那把锁 —— token 对不上说明锁已被接管，别人的锁不许动。
+  用完只删自己 token 的那把锁 —— token 对不上说明锁已被接管，别人的锁不许动。（门禁：`scripts/self_update.py`）
 - **更新台账**（只有 `--apply` 写，`--no-history` 关）：同一个稳定根下按仓库取名的
   **append-only** JSONL。start 行在**落地前**写（时间 / 仓库 / 分支 / 这次带的放行旗标），
   end 行在**收尾**写（rc / relation / old→new / 落地后的 HEAD / 前 60 行回执）。
@@ -153,7 +152,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 
 对象是 `bfxh/trit-vcs`（已拆库，主库只留指针），问题清单见 `docs/engineering/VCS-BRANCH-ISSUES.md`。
 主库侧要的不是新协议，是把 §2 那六步的**数据源**从 `origin/<base>` 换成 trit-vcs 的 ref，
-判定与回滚语义一条都不许变。四条口径：
+判定与回滚语义一条都不许变（门禁：`scripts/self_update.py`）。四条口径：
 
 - **更新 = 快进 ref，别无他途**。`ref update <branch> --from <oid>` 只在 `<oid>` 是当前值的后代时写；
   其余（分叉、落后、非祖先）一律拒绝并回结构化原因。主库侧 `self_update` 把「分叉」继续判成
@@ -164,7 +163,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   物化后多余的本地文件被点名（不是静默保留、也不是静默删）。`self_update` 侧仍要求脏工作区一律拒绝，
   并沿用 §2 的逐字节零写入自证：两侧对“什么算脏”必须同口径，否则 trit-vcs 的未物化目录会被
   主库误判成别人的手活（VCS-BRANCH-ISSUES §2.3 已答：未物化目录在 status/diff 里**根本不出现**，
-  所以对面报「干净」只代表稀疏范围内干净——主库必须把范围外当未知，不能当干净）。
+  所以对面报「干净」只代表稀疏范围内干净——主库必须把范围外当未知，不能当干净）。（门禁：`scripts/self_update.py`）
 - **并发写 ref 的仲裁已经在那边了**。这一条原稿写的是「中央仓是个目录、无鉴权无锁（§1.2），所以 ref
   写入必须 compare-and-swap」——按 A458 的源码勘查更正：同一中央目录的 ref 写被状态锁串行化，非快进一律拒
   （HTTP 409），跨机有 Bearer token 且 actor 进事件。缺的不是 CAS，是**分支维度的授权**：任何合法 token
@@ -206,7 +205,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - 台账读不到 ⇒ 空清单不等于没要求，明说「这轮只按 bucket 判」，不静默当绿。保护规则读不到同理（只说话不拦）。
   `baseRefName` 读不到（gh 抖动、分支对应多个 PR）时服务端那半边整个没跑，也必须声明
   （`server_note_src`）——本地判据照跑（bucket + 台账在场；head SHA 和 base 是同一次 `gh pr list` 读的，
-  这一次多半也一起没了），但不许把「没查」写成「查过」。
+  这一次多半也一起没了），但不许把「没查」写成「查过」（门禁：`scripts/merge_gate.py`）。
 - **保护对账判的是服务端**：`required_status_checks.contexts ⊇ 台账` 且 `strict=true`，缺一条就点名并给修法
   （`python scripts/gitflow.py branch protect --apply`）。这道门可能当场修不上——`branch protect` 要先证明
   开着的 PR 上这些 job 真会跑，某个 head 读不到 workflow 时它就拒推。所以留了个只放这一段的名字：
@@ -236,7 +235,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   判据交给 `merge_gate.merge_lock_verdict`：锁不在、或持有者进程已不在 ⇒ 接管并把话说明白（"接管陈旧锁"）；
   **读不到 pid 一律当它还活着**，不猜死，交给人删锁；`TRIT_MERGE_ALLOW_CONCURRENT=1` 才并行。等锁不占同步额度、
   不动主干，超时诊断多出"等主干单飞锁 N 轮"这一读数。锁龄故意不读：判"挂了一小时"要在等待里读墙上时钟，
-  自测装的假时钟没有这个读数——与其编一个数，不如只报 pid 与分支，活着就该等、死了就该接管。
+  自测装的假时钟没有这个读数——与其编一个数，不如只报 pid 与分支，活着就该等、死了就该接管。（门禁：`scripts/merge_gate.py`）
 - **门版本先自报**：合并链的判据长在 `scripts/gitflow.py` 里，脚本从哪个目录跑就用哪份的门。多 worktree +
   叠栈时最容易踩的坑不是 CI，是队列的 `cd` 停在一个旧分支上：A444/A446 那些加固已经在 main 里了，跑着的合并
   却拿 `gh pr merge` 的滞后缓存判 "prohibited the merge"，实测那份副本落后 main 17 个 commit。所以 `merge`
@@ -258,17 +257,17 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - **写入侧也不许猜**：PUT 是整份替换，"没送这个键"等于把它改成 GitHub 默认（`enforce_admins` 默认关、
   `required_signatures` 默认关）。`enforce_admins` 读不到时写判据表的安全值（不更弱，也不会因为读不到就
   永远修不上）；`required_signatures` 读不到又没被点名 ⇒ `unreadable_carried` 直接拒写，
-  要么 `--require-signed-commits` 显式开，要么明知按默认写下去才 `--force`。
+  要么 `--require-signed-commits` 显式开，要么明知按默认写下去才 `--force`。（门禁：`scripts/merge_gate.py`）
 - **拦路证明按 PR 的 head commit 取 workflow，不按分支名**：fork PR 的分支名在 base 仓不存在
   （`?ref=feat/xxx` ⇒ 404），按分支名读会把「我取错了 ref」说成「这个 head 上没有这些 job」，
   进而把要推的门误判成「设了会卡死别人」。`open_pr_list` 因此读 `headRefOid`，
-  `remote_workflow_jobs` 按 SHA 取，拦路点名带 `分支名@sha8`；读不到才退回分支名，仍按「证明不了就不许设」判。
+  `remote_workflow_jobs` 按 SHA 取，拦路点名带 `分支名@sha8`；读不到才退回分支名，仍按「证明不了就不许设」判。（门禁：`scripts/gitflow.py`）
 - **tag 签名默认不拦**：远端已发布的 6 个 tag 读回来全是未签名（轻量 tag，直接指向 commit，
   没有签名块），一上来判红就是一把永远关不上的门。升级为拦只有两条路：服务端开了
   `required_signatures`（那就是已经生效的要求），或加 `--require-signed-tags`。不拦也必须把
   `v0.11.0=未签名(unsigned)` 这样的读数打出来——「没查」和「查了但没要求」要能被区分。
   签名读数一律走 `gh api .../git/tags/<sha>` 的 `verification`，不碰本机 gpg：
-  `git log --format=%G?`、`git verify-tag` 在这台机上会拉起挂着陈旧锁的 gpg-agent 直接卡死。
+  `git log --format=%G?`、`git verify-tag` 在这台机上会拉起挂着陈旧锁的 gpg-agent 直接卡死。（门禁：`scripts/merge_gate.py`）
 - **升级的次序是「先交代历史，再开门」**，反过来会让当天所有合并判红：
   1. `scripts/release.py` 从 `git tag -a` 换成 `git tag -s`——签不了名（没配 `user.signingkey`、
      `gpg.format=ssh` 但私钥文件不在、或签名命令卡死）就**拒绝**，不静默退回 `-a`；有意留一个
@@ -295,7 +294,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （`scripts/mutants/*.json`、`.agent/checks/registry.json` 走 `merge=json-union`）；装过旧驱动的
   检出要重跑一次 `python scripts/hooks.py install` 刷新稳定副本 `trit-json-union.py`，
   否则合并时跑的还是不认识这两种形状的老驱动。
-- 真 PR 读数（#1051，43 条检查）：41 pass + 2 skipping；`skipping` 那两条正是台账开头明令不许设为
+- 真 PR 读数（#1051，43 条检查）：41 pass + 2 skipping；`skipping` 那两条正是台账开头列为不可设为
   必需的 `mutation (full)` 系列 ⇒ 新判据不误伤日常合并。
 - 真仓读数（2026-12-02，`bfxh/trit:main`）：保护 contexts 已推平到台账 22 条（推之前 20 条，缺
   `security gate (quick, fail-closed)`、`alloc guard (limits enforcement)`；`strict=true` 一直没动）；
@@ -307,7 +306,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （GitHub 自己签的），所以走 PR 合并这条路不受影响；直推 main 本来就因 `enforce_admins=true` 被拦。
   远端 6 个 tag `v0.11.0 v0.9.0 v0.8.2 v0.8.1 v0.8.0
   archive/orchestration-core-2026-11-03` 历史未签名 ⇒ 由 `.github/legacy-unsigned-tags.txt` 逐条交代，
-  不需要重写任何已发布 ref。
+  不需要重写任何已发布 ref。（门禁：`scripts/gitflow.py`）
 - 真仓读数（2026-12-03，`bfxh/trit`）：签名门开着的情况下 #1064 以 squash 合入 main（`000f8d74`），
   `gh api repos/bfxh/trit/commits/000f8d74 --jq .commit.verification` 回来 `verified=true / reason=valid`
   ——这是**开关打开之后**取的第一个样本，前面那 4 个是回看历史。合并链这条路到此为止没被签名门堵过。
@@ -444,7 +443,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `--no-history` 照常落地且行数不变；把台账路径占成目录 ⇒ rc1、HEAD 不动、锁也放掉。
 - 对齐预演（真夹具）：本地侧红与载荷侧红都读得到（合并树两边都在）；两边改同一处 ⇒ 报冲突且
   **不跑门**；全绿 ⇒ 明说全绿而分叉照旧 rc1；仓库 `count-objects` 前后一致（夹具 13 → 13）。
-  合并树必须导到仓库外：带 `GIT_OBJECT_DIRECTORY` 实测 25 → 25，不带则 36 → 37。
+  合并树必须导到仓库外：带 `GIT_OBJECT_DIRECTORY` 实测 25 → 25，不带则 36 → 37。（门禁：`scripts/self_update.py`）
 - 编译门分级（真夹具，零依赖 crate）：`--payload-build clippy` ⇒ 回执
   `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` 绿；`nextest` ⇒
   `cargo nextest run --workspace --locked --offline` 绿（真跑了载荷那 1 个测试）；档位写错 ⇒
@@ -513,11 +512,11 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   notice；改这些路径不再产生「跑了别的证明然后绿」的假读数。清单本身也有闸
   （`lean_scope.py --verify`）：文件缺失 / 一条 tracked 文件都不命中的死条目 / 与证明域重叠
   （同一路径既说已证又说没证）一律判红；改 pending 路径时 lean job 跑 `align`：
-  `wsp_lean_align.py` + 只建 `WspVectors`，不跑证明，也不冒充绿。
+  `wsp_lean_align.py` + 只建 `WspVectors`，不跑证明，也不冒充绿。（门禁：`scripts/lean_scope.py`）
 - **拆文件盲区**：清单命中的 Rust 文件若声明 `mod foo;`，`foo` 子模块也必须被 scope 或
   pending 命中；`repair.rs` 拆出的 `repair/**` 因此补进 pending，
   `zcheck` 拆出的子模块补进 scope。只跳过 `mod tests;`（测试不改变证明口径）。这条由
-  `lean_scope.py --verify` 直接判，不依赖人工记得改清单。
+  `lean_scope.py --verify` 直接判，不依赖人工记得改清单。（门禁：`scripts/lean_scope.py`）
 
 ## 6. 未证栏
 
@@ -527,7 +526,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   （`crate/trit-data` 104→109，台账落后 5 条）。它不判红但会写脏工作区，而 `--apply` 是 ff、
   没有 commit 能带走 ⇒ 维持默认关；要用就在落地后由人单独 commit 那一条 delta。
 - 依赖升级仍是全人审：`--deps-report` 只出 `cargo update --dry-run` 的读数（不落锁、不判红、
-  `--offline`/无锁明说跳过）；真把锁升上去仍归人（CI 那侧由 `deps_lock` 门兜住不许漂）。
+  `--offline`/无锁明说跳过）；真把锁升上去仍归人（CI 那侧由 `deps_lock` 门兜住不漂）。
   **真仓已量（A462）**：72 条待升、9.2 秒、跑前跑后 `git status` 逐字节一致 ⇒ 已改成**默认开**
   （`--no-deps-report` 关）；读数形状是逐条 `Updating <name> vX -> vY` 再收一句「…还有 N 条」。
 - `trit-vcs` 侧已实现 ff-only 的 `branch update`（§3.1，`bfxh/trit-vcs#81`），主库侧**还没接**；
@@ -545,7 +544,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   载荷里嵌套的 `.cargo/config.toml` 门读不到（cwd 在副本根），但会随落地进到你的树里 ⇒ 这条
   由落地前的 blob 比对拦住，符号链接形状读不懂也按最坏处理。另一处没堵：副本的**祖先目录**
   若有 `.cargo/config.toml`（TMPDIR 上头），门与编译门照样读得到，那是本机环境不是载荷 ——
-  现在只**报数点名**、不拦；`--allow-payload-cargo-config` 落地后同理由用户自负。
+  现在只**报数点名**、不拦；`--allow-payload-cargo-config` 落地后同理由用户自负。（门禁：`scripts/self_update.py`）
 - 隔离副本里没有 `.git`：**已经撞上一次**——`privacy_scan.py` 裸跑要 `git ls-files` 取公开面，在无 `.git`
   的副本里实测 rc1（`privacy: 需要在 git 仓库里跑`）⇒ 它进的是豁免名单而不是审面。将来再接这类门时，
   要么先给副本补上最小 git 元数据，要么继续豁免；「门在 CI 里绿」不等于「门在审面里跑得动」。
@@ -572,7 +571,7 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
 - **单实例锁的「活着」判定是保守的**：Windows 上用 `OpenProcess` 探 pid —— 进程已经退出但还有句柄
   没关时会判成**活着**（实测：`Popen` 之后 `wait()` 但不关句柄，`_pid_alive` 仍为真）。
   那种形状下锁会一直拒绝，回执会点名 pid 与路径让人手工清；这是 fail-closed 的代价，不是漏判。
-  跨机器的锁与读不懂的锁同样一律拒绝（判不出死活 ≠ 没有别的会话）。
+  跨机器的锁与读不懂的锁同样一律拒绝（判不出死活 ≠ 没有别的会话）。（门禁：`scripts/self_update.py`）
 - **更新台账是新的信任面**：它落在仓库外、可被手工改写或删掉，判定从不读它（只做审计）；
   代价是 `--apply` 从此不是零写入（`--check` 仍是）。end 行写不进去只报不滚 —— 落地已经发生，
   不为记账回滚。
@@ -665,16 +664,16 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `none`），两层网络的实跑输出与 Lean 重算比在同一张向量表里的 `netCases`；批量前向
   `forwardBatch` 与 `mapM id` 对齐（`forwardBatch_length` / `forwardBatch_eq_mapM`），
   生成器里断言 `Net::forward_batch` 与逐行 `forward` 的 collect 一致。
-- **f32 口径写死（全层还原的边界）**：WSP 的 f32 分三层认领，定理必须点名自己落在哪层：
+- **f32 口径写死（全层还原的边界）**：WSP 的 f32 分三层认领，定理必须点名自己落在哪层：（门禁：`scripts/lean_scope.py`）
   - **存储位模式（可证）**：`scales` 与 `bias_f32` 在 Lean 里是 `UInt32` 位模式，只做定位写
     与行置换，不做 f32 算术。`SwapRows` 必须同时置换 `w` / `b` / `scales` / `bias_f32`；
-    只证 `w`/`b` 的对合**不算**整层还原。
+    只证 `w`/`b` 的对合**不算**整层还原。（门禁：`lean/TritFormal/WspJournal.lean`）
   - **符号行为（可证，但只到 `sign`）**：三值前向 `sign(Σ w·x + b)` 只用整数累加；`scales`
     只以正标量出现，正缩放不改符号；`bias_f32` 不进入符号判据。任何“行为不变”只在这个
     意义上成立。
   - **原始 f32 读数（未证，仍 pending）**：`Layer::raw` / `forward` 的 f32 累加、`scales`
     乘法、`bias_f32` 数值都未建模，`net.rs` 继续留在 `.github/lean-pending.txt`；不得用
-    前两层的定理冒充第三层。
+    前两层的定理冒充第三层。（门禁：`scripts/lean_scope.py`）
   - **当前认领范围**：`edit.rs` 在 scope 里认领的是 `w` / `b` / `scales`。`bias_f32` 的
     Rust 撤销已补齐（`Undo::Bias` 存旧位模式，`restore_bias_f32` 写回），Lean 侧
     `WspJournal.lean` 的完整层批量日志已接上：`WF32Back` 区分普通记录、`SwapRows` 自逆记录
@@ -693,11 +692,11 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `wsp2.rs` 仍在
   `.github/lean-pending.txt`，
   lean job 每轮打 notice；改它们会跑 WSP 向量对齐（窄门），但**对齐不是证明**。搬回证明域的
-  前提是模型先覆盖对应语义，不是把路径写回清单。
+  前提是模型先覆盖对应语义，不是把路径写回清单。（门禁：`scripts/lean_scope.py`）
 - **编辑面有穷举台账**：`crates/trit-wspace/tests/lean_coverage.rs` 对 `Edit` 做穷举 `match`，
   新增变体不归类就编译失败；当前七种变体全部 `Modeled`，未证集合为空。以后新增未证变体
   必须在 `.github/lean-pending.txt` 里逐名点名，集合变化测试也会红。防止“更新机制”悄悄
-  长出新编辑而证明域不知情。
+  长出新编辑而证明域不知情。（门禁：`scripts/lean_scope.py`）
 - 完整性闸只判「有没有 sorry/axiom、native_decide 有没有变多」，不判定理**说的是不是** Rust 的语义；
   `native_decide` 的那 20 处仍然信任编译器（kernel 不检查），棘轮只保证它不再变多。
 
@@ -706,4 +705,4 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   `LookupError`）——它证明守卫移除会炸，不证明有断言钉住。要钉住得让自测的 `run_main` 吞掉 `main()`
   里的在进程异常、折成 rc/回执，那会改掉全部条目共用的判定形状（崩溃这一类读数会整体消失）⇒ 改完必须
   全量复跑；本轮没动这条，仍按崩溃判红披露（CI 已把 74 条跑满：73 断言抓住 + 1 崩溃抓住、存活 0）。另一条 `更新台账不写` 已在 `bf824c81` 转成断言点名；它点名之后
-  自测仍会在下一条取 `rows21()[-1]` 处停下（空台账本就没有行可读），门按第一条 `FAIL` 记账。
+  自测仍会在下一条取 `rows21()[-1]` 处停下（空台账本就没有行可读），门按第一条 `FAIL` 记账。（门禁：`scripts/mutation_check.py`）
