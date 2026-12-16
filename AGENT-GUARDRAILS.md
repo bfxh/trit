@@ -106,7 +106,7 @@ verdict、exit。内置顺序是"先用本仓自己的引擎，再接存在且�
 
 ## 协议一：删除协议（绝不裸删）
 
-**产品规则只有一句：工作区里不许裸删。** 删除的每条路都被堵死，唯一的口是回收站。
+**产品规则只有一句：工作区里不许裸删。** 删除的每条路都被堵死，唯一的口是回收站（diff 侧门禁：`tools/constraints.py`；命令侧：`tools/policy.py`）。
 
 ### 命令侧：policy 的 DELETION 家族
 
@@ -644,7 +644,7 @@ policy/constraints 的活；这是**下一个模型读的东西**。条目内容
 | policy | 事前拦：DELETION 家族、git 破坏面、越界写、未授权网络；主库删除要人批（`.git` 目录=主检出，审批注记随放行落账） | 不是内核沙箱；拦不到工具**内部**的 unlink（由 constraints/journal 补）；`-Allow` 逐次放行之后靠 journal 取证；`--separate-git-dir` 主检出被误判 worktree（如实写明的盲区） |
 | trash | 裸删不可逆：内容与理由留账 | 同机 rename ledger，**不是备份**；能写工作区的人也能清空回收站 |
 | git_safe | 不可逆 git 操作之前有快照、出事有 rescue | refs 只在本 clone 的 `.git`，gc/删 ref 会丢；ignored 文件不进快照；恢复命令人工执行 |
-| constraints | diff 里的禁止操作（整删 `/dev/null` 盲区已修）；主检出整删已跟踪文件要人批（`main-tree-raw-delete`） | 只看 diff 与给定命令文本；规则没写的问题不响 |
+| constraints | diff 里的禁止操作（整删 `/dev/null` 盲区已修）；主检出整删已跟踪文件要人批（`main-tree-raw-delete`）（门禁：`tools/constraints.py`） | 只看 diff 与给定命令文本；规则没写的问题不响 |
 | resume | 断粮/中断丢上下文：有账、有续跑块 | `budget` 是声明制，测不了模型侧真实 token；账本不替你记计划本身 |
 | run_caps | 已放行命令的爆炸半径（内存/进程数/超时） | **不是安全边界**：不隔离文件系统/网络，防不了蓄意逃脱；POSIX 无 procs 帽等价物（如实说明） |
 | agent-verify | 调用者跳步：单一入口、闸门串联、回执可审计；run 段实际消耗自动上账（台账 + `cost:` 行）；同 root 并发链 fail-closed；journal-begin 判红不放 run；多智能体协调门（`--claim-gate` / `--handoff`）opt-in 且 false/unknown 都拒绝 | 回执写完之后的事它管不着；不传 `--budget-token` 就没有预算闸；tokens 是声明不是测量；compact 砍掉的是自由文本证据（审计要全量回执）；并行门只覆盖三个只读分类器，写面永远串行；认领账本是协调文件不是 ACL（能写它的人也能改它）；handoff 的 state_hash 只覆盖 `-Root` 下 git 看得见的东西，树外写入不在范围 |
