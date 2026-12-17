@@ -179,4 +179,4 @@ python tools/subagent_dispatch.py --plan tasks.json --root . --parallel 3 `
 - 前端模型负责人类面板、图表、论文式布局与录像；不碰内核语义和后端核心代码。
 - 人类面（README/面板）给人看；智能体面（JSON 清单/回执/`GateReport`）给宿主读。README 不是机器契约。
 - 人类视觉面要求 `text + image`；论文式证据要求 `video`，没有就标 `unrecorded`，不算完成。
-- 对比必须有图；没有数据写 `pending`，不画假图。完成裁决仍归 `trit-orch` 的完成闸门和可信回执。
+- 对比有图；没有数据写 `pending`，不画假图。完成裁决仍归 `trit-orch` 的完成闸门和可信回执。

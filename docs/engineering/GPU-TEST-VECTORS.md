@@ -1,7 +1,7 @@
 # GPU 测试向量门
 
 `crosscheck` 的 n=12 穷举路径有一个可选的精确 GPU 后端。它只接管纯三值、
-变量数 10–12、无 constraints、无 binary 变量的 `count_exhaustive`，其余一律回退
+变量数 10–12、无 constraints、无 binary 变量的 `count_exhaustive`，其余都回退
 CPU。后端不是近似，也不改变断言：GPU 结果会和 `trit_eval::truth_table` 的
 531,441 行逐例对比。
 
@@ -14,7 +14,7 @@ CPU。后端不是近似，也不改变断言：GPU 结果会和 `trit_eval::tru
 - `x64`
 - `gpu`（维护者加的信任标签，不是 GitHub 默认标签）
 
-runner 必须有 NVIDIA 驱动和 `nvidia-smi`。工作流第一步就是硬检查；没有物理
+runner 需有 NVIDIA 驱动和 `nvidia-smi`。工作流第一步就是硬检查；没有物理
 GPU 会直接失败，不会退回 WARP 软件后端假装跑过。
 
 ## 触发规则

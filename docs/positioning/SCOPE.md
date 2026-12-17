@@ -43,7 +43,7 @@
 - 1 是且 2 否（真机样本、外部下载）⇒ 存**内容级 SHA-256 清单 + 取数脚本 + 最小可判红切片**；
   全量素材留在本地数据目录，清单里写清指纹与规模。清单格式与指纹算法走
   `docs/reference/DATASETS.md` 与 `trit-learn` 的 `fingerprint` 面（内容级，不只看文件名与大小）。
-- 3 超限一律走上一条，不许"先塞进来再说"。
+- 3 超限走上一条，不走"先塞进来再说"。
 - 权重、缓存、`target/`、虚拟环境、模型 checkpoint ⇒ **永不进仓**（`.gitignore` + 门）。
 
 落地：`门` `hazard_gate`（大文件/二进制面）、`门` `secret scan`、`人` 评审三问的回答有没有写在 PR 里。
@@ -112,7 +112,7 @@
 ## 8. 现状与欠账（不粉饰）
 
 - prod 层 11/34 偏重；`trit-orch`/`trit-procscan`/`trit-redteam`/`trit-unsafe`/`trit-lsp`
-  方向是拆 `bfxh/trit-tools`，**必须排在分层门进 CI 之后**（见 ROADMAP §3）。
+  方向是拆 `bfxh/trit-tools`，**排在分层门进 CI 之后**（见 ROADMAP §3）。
 - 评测协议三件（清单 / 内容指纹 / 独立复核器）还在 `trit-parts` 里，该下沉 `trit-learn`（ROADMAP §1）。
 - `docs/` 存量文档里有本机绝对路径（`GENERAL-PLAN.md`、`DATASETS.md`、`VISUAL-PLAN.md` 等），
   `docs_hygiene` 按目录计数进基线，**只许变少**（门禁：`scripts/docs_hygiene.py`）；我没批量改别人的历史记录。
