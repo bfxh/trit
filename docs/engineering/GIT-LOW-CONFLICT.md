@@ -1,14 +1,14 @@
 # Git 低冲突方案（2026-11-29）
 
-> 结论先行：**不要先换 VCS，也不要把 AST 塞进数据库再指望自动合并。**
+> 结论先行：**不先换 VCS，也不把 AST 塞进数据库再指望自动合并。**
 > 低冲突的第一性原理是：**不同 agent 不同时写同一块；所有合并串行；格式本身可合并。**
 > Git 在这三件事上都还能用，缺的是工作流和一层认领门，不是缺一个“更高级的版本库”。
 
 ## 0. 结论
 
 1. **Git / GitHub 继续做主线和发布面。** 不把 `trit-vcs` 提升为默认 VCS，不让它接管 `main`。
-2. **先做“写入分区 + 合并队列”，不要先做语义合并。** 这两件事能消掉 80% 的冲突；语义合并是剩下的 20%，成本高一个数量级。
-3. **一个 agent 一个 worktree、一个任务一个分支。** 禁止多个 agent 共用一个工作区，禁止在同一个 worktree 里反复切分支（门禁：`scripts/worktree_guard.py`）。
+2. **先做“写入分区 + 合并队列”，不先做语义合并。** 这两件事能消掉 80% 的冲突；语义合并是剩下的 20%，成本高一个数量级。
+3. **一个 agent 一个 worktree、一个任务一个分支。** 多个 agent 不共用一个工作区，不在同一个 worktree 里反复切分支（门禁：`scripts/worktree_guard.py`）。
 4. **写之前先认领路径。** 认领是 fail-closed 的：别人已认领的路径，本轮不写；TTL 到期自动释放。
 5. **合并必须串行。** 用 GitHub merge queue，或一个等价的自建合并队列；不允许“各自本地 rebase 完就同时合”（门禁：`scripts/gitflow.py`、`scripts/merge_gate.py`）。
 6. **格式要可合并。** 追加型文件用 `merge=union`，机器基线用确定性 JSON union；源码不搞 union；锁文件不手工合。
@@ -76,7 +76,7 @@ git branch -D "agent/<id>/<task>"
 
 ### L2：写入认领（claim）
 
-这是最像 `trit-vcs` 的一层，但**不要把它做成新版本库**，只做成写前锁。
+这是最像 `trit-vcs` 的一层，但不把它做成新版本库，只做成写前锁。
 
 最小可用版（单机多 agent）：
 
@@ -104,7 +104,7 @@ git branch -D "agent/<id>/<task>"
 - 队列逐个把 PR rebase 到当前 `main`，再跑一次 required checks，成功才合。
 - 队列里一次只有一个合并落地；前一个失败，后面的重新排队。
 - 禁止直接 push `main`；禁止 admin 绕过，除非 break-glass 并留记录（门禁：`scripts/gitflow.py`、`scripts/hooks.py`）。
-- 如果当前仓库套餐没有 merge queue，用下面的自建队列，不要退回“各自合并”。
+- 如果当前仓库套餐没有 merge queue，用下面的自建队列，不退回“各自合并”。
 
 没有 GitHub merge queue 时的等价物：
 
@@ -124,7 +124,7 @@ git fetch origin
 git merge-tree --write-tree origin/main HEAD
 ```
 
-返回非 0 就是有冲突，先 rebase/解决，不要进队列。
+返回非 0 就是有冲突，先 rebase/解决，不进队列。
 
 ### L4：格式可合并
 
@@ -145,8 +145,8 @@ git merge-tree --write-tree origin/main HEAD
 - 一个模块一个文件，避免 3000 行单文件；不是为 Git 而拆，是为 review 和冲突隔离而拆。
 - CHANGELOG 片段：每个 PR 写一个 `changelog.d/<slug>.md`（一个 `###` 小节），收口时 `python scripts/docs_hygiene.py --fold` 聚合进 `## [Unreleased]`；`merge=union` 只作兜底。
 - 生成代码放 `generated/`，CI 检查“生成物与源一致”，不把生成物当手写文件合。
-- 大 JSON 拆成一条记录一个文件，或按稳定 key 排序；不要一个文件装整个数据库。
-- 格式化提交单独成批；不要和逻辑改动混在一个 PR。
+- 大 JSON 拆成一条记录一个文件，或按稳定 key 排序；不一个文件装整个数据库。
+- 格式化提交单独成批；不和逻辑改动混在一个 PR。
 
 ---
 
@@ -220,7 +220,7 @@ git merge-tree --write-tree origin/main HEAD
 
 这是另一条线，但和低冲突直接相关。
 
-**不要**把编译产物做成一个大的 SQLite/自定义 DB 文件提交进 Git。二进制数据库的冲突没法合并，只会逼你选一边。
+**避免**把编译产物做成一个大的 SQLite/自定义 DB 文件提交进 Git。二进制数据库的冲突没法合并，只会逼你选一边。
 
 要这样做：
 
@@ -236,7 +236,7 @@ git merge-tree --write-tree origin/main HEAD
 
 ## 6. 指标
 
-试点期只看五个数，不要凭感觉：
+试点期只看五个数，不凭感觉：
 
 | 指标 | 定义 | 目标 |
 |---|---|---|
@@ -329,7 +329,7 @@ submodule_hashes
 
 ### 10.2 数据库加在哪
 
-两种角色，必须分开：
+两种角色，分开：
 
 | 角色 | 用途 | 推荐 | 风险 |
 |---|---|---|---|
@@ -338,7 +338,7 @@ submodule_hashes
 | 三值分析库 | 三值事实、义务、证据、tritvec | `trit-db` 旁路 | 单写者、M0/M1 成熟度 |
 
 - **Build DB 用 SQLite，不用 `trit-db`**：SQLite 有成熟 WAL、崩溃恢复、跨进程读；`trit-db` 是 M0/M1 骨架，单写者、无 MVCC/优化器/跨进程锁，适合轨迹/分析，不适合编译缓存关键路径。
-- **AST/IR 数据库不要先做**：IR schema 会随编译器快速变化，迁移、版本兼容、损坏恢复都很贵；等有稳定节点 ID 和 canonical serialization 再上。
+- **AST/IR 数据库先不做**：IR schema 会随编译器快速变化，迁移、版本兼容、损坏恢复都很贵；等有稳定节点 ID 和 canonical serialization 再上。
 - **`trit-db` 放三值分析/审计**：`True / Unknown / False` 的分析事实、义务、证据、三值向量索引，这是它的独特位置，不是 codegen 的 build cache。
 
 ### 10.3 利弊总表
@@ -395,4 +395,4 @@ submodule_hashes
 
 **同日第二轮**：`--no-cache` 一次性构建不建 `.trit-cache`；`--cache top --cache-top N` 按 `stored` 字节列出最大 blob；`--cache-prune-after` 在构建成功后按 `--cache-keep` 顺手 prune（默认关闭）；`--cache-max-bytes M` 在 keep 上限内按“最新清单优先 + 唯一 blob 存储字节”压预算；`.tri` 的 `--expect` / `--output` 从缓存键归一化；`--verify-c` 和 `--verify-hdl` 都从缓存键拆开，命中后补跑对应验证（HDL 从 `truth.tritbin` 重建 tb/mem 并跑 iverilog）；`wt_target.py` 增加 `--cache-report` / `--prune-caches` 巡检。sccache 的 `SCCACHE_BASEDIRS` 补齐 9 个 worktree 源码根，但复测仍主要被 `multiple input files` / `incremental` / `crate-type (bin)` 挡住，不宣称命中率提升。公共 CI 没有持久化 `out/`，不跑真实 prune；`.github/workflows/ci.yml` 新增无条件的 `wt_target --self-test` 门，覆盖 prune 参数拼装与缺二进制分支；`--cache-prune-after` / `--cache prune` / `wt_target --prune-caches` 仍作为显式 CI/巡检入口，不塞进普通构建默认路径。
 
-最后复核：2026-11-29。本文是方案，不是实现；每一项落地后把状态改成“已实现/未做”，不要只改日期（状态口径见 `docs/positioning/STATUS.md` §1）。
+最后复核：2026-11-29。本文是方案，不是实现；每一项落地后把状态改成“已实现/未做”，不只改日期（状态口径见 `docs/positioning/STATUS.md` §1）。
