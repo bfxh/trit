@@ -94,5 +94,23 @@
   "new": "    let (prog, args) = echo_argv();",
   "pkg": "trit-data",
   "filter": "command_rewriter_keeps_empty_for_a_truly_quiet_child"
+ },
+ {
+  "name": "data-label: 导出 CSV 绕过原子写闸门直接写目标（硬链接写穿受害文件）",
+  "file": "crates/trit-data/src/bin/trit_data/commands/label.rs",
+  "old": "    trit_fsguard::save::write(&csv_path, csv, \"标注 CSV\").unwrap_or_else(|e| die(&e));",
+  "new": "    std::fs::write(&csv_path, csv).unwrap_or_else(|e| die(&e.to_string()));",
+  "pkg": "trit-data",
+  "target": "test:label_output_hardlink",
+  "filter": "sample_label_csv_hardlink_is_rejected_and_victim_untouched"
+ },
+ {
+  "name": "data-write-lines: 通用 jsonl 输出绕过原子写闸门（硬链接写穿受害文件）",
+  "file": "crates/trit-data/src/bin/trit_data/commands/shared.rs",
+  "old": "    trit_fsguard::save::write(path, body, \"输出\").unwrap_or_else(|e| die(&e));",
+  "new": "    std::fs::write(path, body).unwrap_or_else(|e| die(&e.to_string()));",
+  "pkg": "trit-data",
+  "target": "test:label_output_hardlink",
+  "filter": "apply_jsonl_hardlink_is_rejected_and_victim_untouched"
  }
 ]

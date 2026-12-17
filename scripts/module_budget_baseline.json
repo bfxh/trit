@@ -2628,7 +2628,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/label.rs",
-      "lines": 464
+      "lines": 461
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/label_csv.rs",
@@ -2664,11 +2664,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/out_dir.rs",
-      "lines": 12
-    },
-    {
-      "file": "crates/trit-data/src/bin/trit_data/commands/output.rs",
-      "lines": 11
+      "lines": 9
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/pipeline.rs",
@@ -2760,7 +2756,7 @@
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/shared.rs",
-      "lines": 25
+      "lines": 21
     },
     {
       "file": "crates/trit-data/src/bin/trit_data/commands/usage.rs",
@@ -3081,6 +3077,10 @@
     {
       "file": "crates/trit-data/src/style.rs",
       "lines": 221
+    },
+    {
+      "file": "crates/trit-data/tests/label_output_hardlink.rs",
+      "lines": 70
     },
     {
       "file": "crates/trit-data/tests/lang_output_hardlink.rs",
