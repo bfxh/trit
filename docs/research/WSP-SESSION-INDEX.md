@@ -6,7 +6,7 @@
 
 ### 1.1 权重空间编程用最新 lean 验证和主库（2026-12-07 ~ 12-13）
 
-当前主线会话。目标是用 Lean 4.36.0 零依赖形式化 `crates/trit-wspace` 的语义、gauge 规则、`canonicalize` 搜索和逻辑编译。
+当前主线会话（会话期间用 Lean 4.36.0，仓库工具链现已升至 4.37.1）。目标是用 Lean 零依赖形式化 `crates/trit-wspace` 的语义、gauge 规则、`canonicalize` 搜索和逻辑编译。
 
 关键节点：
 

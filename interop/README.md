@@ -36,7 +36,7 @@
 - **Go**：`k3` 21/21、`kgate` 9/9、`pack5` 657/657（错误向量映射到 `ErrTrit` / `ErrPackRange` / `ErrShortData`）；未实现 Belnap4/bitplane。
 - **C**：`k3` 28/28、`kgate` 9/9、`pack5` 657/657（**694/694**，`--profiles k3,kgate,pack5`）；header-only，未实现 Belnap4。
 - **asm**：K3 21/21、Belnap4 36/36、pack5 644 pass / 0 fail / 15 skipped（错误向量跳过；asm 快路径假设合法输入）。
-- **Lean 4**：`lake build` 通过（Lean 4.37.0，无 Mathlib）；K3/KGate/Belnap4/pack5 核心定理；`lake exe tritLean` 输出 738 条 JSONL，经 `runner -- --bridge` 对比 **738/738**。
+- **Lean 4**：`lake build` 通过（Lean 4.37.1，无 Mathlib）；K3/KGate/Belnap4/pack5 核心定理；`lake exe tritLean` 输出 738 条 JSONL，经 `runner -- --bridge` 对比 **738/738**。
 - **执行证据**：ARM64 NEON / AVX-512 的 CI 读数见 [other-languages/asm/README.md](../other-languages/asm/README.md)。
 
 ## 各实现怎么接
