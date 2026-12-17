@@ -422,9 +422,8 @@ impl LayerIndex {
                 .checked_mul(cols)
                 .ok_or_else(|| Error::Wire("索引块终点溢出".into()))?
                 .div_ceil(4);
-            if block.trits_offset != trits_offset + first
-                || block.trits_len != last.saturating_sub(first)
-            {
+            let want_offset = trits_offset.checked_add(first).ok_or_else(usize_overflow)?;
+            if block.trits_offset != want_offset || block.trits_len != last.saturating_sub(first) {
                 return Err(Error::Wire(format!(
                     "索引块 {}..{} 的 trits 偏移/长度与层不符",
                     block.row_start, block.row_end

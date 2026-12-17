@@ -624,8 +624,8 @@ pub(super) fn row_trits(value: &Value) -> Result<Vec<Trit>> {
                     return parse_trit(text);
                 }
                 if let Some(number) = item.as_i64() {
-                    return Trit::from_i8(number as i8)
-                        .ok_or_else(|| wire(format!("非法三值 {number}")));
+                    let trit = i8::try_from(number).ok().and_then(Trit::from_i8);
+                    return trit.ok_or_else(|| wire(format!("非法三值 {number}")));
                 }
                 Err(wire("三值必须是字符串或 -1/0/1"))
             })

@@ -598,7 +598,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
         }
     }
     let oracles = if let Some(parent_index) = parent {
-        if parent_index + 1 != expected {
+        if parent_index.checked_add(1) != Some(expected) {
             return Err(Error::Audit(format!(
                 "分片 {expected} 的 oracle_parent={parent_index}（应为上一片）"
             )));
@@ -625,7 +625,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
     }
 
     let parent_len = oracles.len().saturating_sub(local.len());
-    let mut entries = Vec::with_capacity(count);
+    let mut entries = Vec::with_capacity(count.min(1024));
     let mut used = vec![false; local.len()];
     for (line, raw) in lines.enumerate() {
         let value: Value = serde_json::from_str(raw).map_err(|error| {

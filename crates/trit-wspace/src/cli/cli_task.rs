@@ -449,7 +449,7 @@ pub(super) fn task_scale(args: &[String]) -> Result<(), String> {
         let block_size = req_usize(&parsed, "block-size")?;
         let total: usize = dims
             .iter()
-            .map(|(rows, cols)| *rows * cols.div_ceil(block_size))
+            .map(|(rows, cols)| *rows * cols.div_ceil(block_size.max(1)))
             .sum();
         if block_lambdas.len() != total {
             return Err(format!(

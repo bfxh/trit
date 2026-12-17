@@ -233,7 +233,7 @@ fn canonical_codes(lens: &[u8; 256]) -> Result<[(u32, u8); 256]> {
         .collect();
     pairs.sort();
     let mut codes = [(0u32, 0u8); 256];
-    let mut code = 0u32;
+    let mut code = 0u64;
     let mut prev = 0u8;
     for (len, symbol) in pairs {
         if len > MAX_CODE_LEN as u8 || len < prev {
@@ -243,7 +243,7 @@ fn canonical_codes(lens: &[u8; 256]) -> Result<[(u32, u8); 256]> {
         if code >> len != 0 {
             return Err(Error::Wire("WSP4 码表溢出（Kraft 不等式）".into()));
         }
-        codes[symbol] = (code, len);
+        codes[symbol] = (code as u32, len);
         code += 1;
         prev = len;
     }

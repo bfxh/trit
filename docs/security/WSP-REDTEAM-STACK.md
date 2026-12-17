@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是必须假设的基线攻击。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs`（9 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs`（共 15 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -33,7 +33,7 @@
 ## 复算
 
 ```bash
-cargo test -p trit-wspace --test redteam
+cargo test -p trit-wspace --test redteam --test redteam_round2
 ```
 
 修复前用同一文件可在 Windows 上复现 abort（R1/R2/R3 在 Linux overcommit 下
@@ -44,3 +44,18 @@ cargo test -p trit-wspace --test redteam
 - 模型侧（比特翻转攻击三值工件）见 `docs/security/WSP-REDTEAM-MODEL.md`；
 - 审计日志的篡改/重放已有哈希链与重放测试覆盖，未在本轮展开；
 - 写锁是 advisory（`docs/research/WSP-WRITE-LOCK.md`），本地多用户场景不在威胁模型内。
+
+## 第二轮补挖（2026-12-18）
+
+同一攻击模型（投递恶意容器 / 索引 / 分片 / JSON 给 CLI 或库）下继续对解析器做
+算术与分配审计，新增 6 个发现，全部已修并固化为 `tests/redteam_round2.rs` 的 R7–R12
+（总数 9 → 15）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R7 | **WSP4 码长 32 移位溢出**：`canonical_codes` 用 `u32` 执行 `>> len` / `<<= len`；单个码长 32 的 270 字节容器在 debug 下移位溢出 panic，release 下移位被掩码成 0，绕过 Kraft 校验 | 中（debug DoS / release 校验绕过） | 270 B | 码字计算改用 `u64`，保留 Kraft 上界检查后再 `u32::try_from` |
+| R8 | **WSP2 索引 JSON 偏移溢出**：`from_json` 校验 row_block 时 `trits_offset + first` 裸加，`usize::MAX` 附近的偏移可触发 debug 溢出 panic | 中（DoS） | 1 个索引 JSON | 改为 `checked_add` + 结构化 `Wire` 错误 |
+| R9 | **分片 header `count` 分配炸弹**：`parse_shard` 直接 `Vec::with_capacity(count)`，count 取自不可信 header；`count=usize::MAX` 触发 capacity overflow abort | 高（DoS） | 1 行 JSON | 预分配封顶 `count.min(1024)`，实际条目数仍由 `entries.len() == count` 精确核对 |
+| R10 | **分片 `oracle_parent + 1` 溢出**：父分片号接近 `usize::MAX` 时裸加 panic | 中（DoS） | 1 行 JSON | 改为 `checked_add(1)` 比较 |
+| R11 | **CLI `task-scale --block-size 0` 除零**：`cols.div_ceil(block_size)` 在参数校验前执行；MCP 同路径补防御（schema 已限制 `minimum: 1`） | 中（DoS） | 1 条命令 | `cols.div_ceil(block_size.max(1))` 避免展示总数计算除零；0 仍由 `scale_task_blocks` 拒绝（MCP schema 已限制 minimum 1） |
+| R12 | **JSON 三值数字截断**：`row_trits` 把任意 `i64` 直接 `as i8`，`257` 被接受为 `+1` 混入验证集 | 中（语义/校验绕过） | 1 个 oracle JSON | 先 `i8::try_from` 再 `Trit::from_i8`，越界返回 `Wire` 错误 |
