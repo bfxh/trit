@@ -8,52 +8,45 @@ WSPPack 证的是 2-bit 打包那一步；本文件往上一层，把线格式�
 
 ```text
 "WSP2" | version u8 | nlayers u16
-每层： rows u32 | cols u32 | flags u8 | scales(4·rows) | [bias_f32(4·rows)]
-       | trits 2bit(⌈rows·cols/4⌉) | bias 2bit(⌈rows/4⌉)
+每层： rows u32 | cols u32 | [flags u8，仅 v2] | scales(4·rows)
+       | [bias_f32(4·rows)] | trits 2bit(⌈rows·cols/4⌉) | bias 2bit(⌈rows/4⌉)
 末尾： fnv1a(payload) u64
 
-`flags`：bit0 = `bias_f32`，bit1 = `resid`（v3）；没有 bit1 的网络仍写 v2。
+version = 1 或 2；v2 的 flags 只允许 bit0 = `bias_f32`，其它位一律拒绝。
+`to_wsp2` 固定写 v2，flag 只由 `bias_f32` 是否为空决定，不写残差位。
 ```
 
-证的是五条：
+证的是这些：
 
 - `ofLeBytes_leBytes`：小端 `k` 字节解码是编码的左逆（`n < 256^k`）；
 - `decLayer_encLayer` ★：**单层载荷往返**，且不吃掉后面的字节（`rest` 原样返回）——
-  这条覆盖 `rows/cols/flags/scales/biasf/trits/bias` 全部字段，`flags` 的 bit0/bit1 都还原；
-- `decLayers_flatMap` / `decFile_encFile` ★：**整文件往返**——magic、版本、层数、
-  逐层载荷、校验和全对得上；
+  覆盖 `rows/cols/flags/scales/bias_f32/trits/bias` 全部字段与 v2 的 flags 字节；
+- `decLayers_flatMap` / `decFile_encFile` ★：**整文件往返**——magic、版本 2、层数、
+  逐层载荷、校验和、跨层形状全对得上；
 - `encFile_xorFile` ★：**v2 字节级锚点**——`to_wsp2` 对 XOR 网写出的 49 字节，
-  与 `encFile` 独立算出的字节逐个相同（`by decide` 走内核）；`decFile_xorFile`
-  再把实现字节解回同一台网。`scripts/wsp_lean_align.py` 每次 CI 重跑这条比对；
-- `encFile_residFile` ★：**v3 字节级锚点**——带残差跳连的网写版本 3、`flags = 2`，
-  34 字节与 Rust `to_wsp2` 实测输出逐字节相同；`decFile_residFile` 解回同一台网。
+  与 `encFile` 独立算出的字节逐个相同；`decFile_xorFile` 再解回同一台网；
+- 负结果：`decFile_bad_checksum` / `decFile_bad_magic` / `decFile_bad_version` /
+  `decFile_illShaped`，以及 `decFile_*` 的边界锚点（非法 flags / 非法 trit / 护栏）。
 
-负结果（与正结果同样是结论，本仓规矩）：
+与 Rust 的对应边界（逐条登记在 lean/README §8）：
 
-- `leBytes_lt` / `ofLeBytes_lt`：字节流每个字节都 < 256，解码值受 `256^k` 约束；
-- `fnv_lt`：FNV-1a 结果恒 < 2^64（Rust 侧是 `u64` 回绕乘）；
-- `decFile_bad_magic` / `decFile_bad_checksum`：magic 不符、校验和不符都拒绝；
-- `decFile_illShaped`：跨层形状接不上（`2→2` 后接 `1→3`）也拒绝——对应 `Net::new`
-  的 `Error::Shape`，且 `to_wsp2` 写得出这种文件（写出侧不查形状）；
-- `decFile_v2_rejects_resid`：把带 `flags` bit1 的层强行塞进 v2，版本检查拒绝——
-  v2 只允许 bit0，`resid` 必须升到 v3。
-
-建模取舍（与 Rust 的差异，逐条登记在 lean/README §8）：
-
-- 错误类型塌缩成 `Option`：本文件只关心"接受/拒绝"，不区分 `Error::Wire` 的文案；
-- `scale` / `bias_f32` 按**4 字节原样**建模（`List Nat`），`f32` 与 `u32` 的位等价由
-  Rust 标准库保证，不在核心里重证；
-- 版本建模 v2/v3：v3 允许 `flags` bit0|bit1，v2 只允许 bit0；`from_wsp2` 还接受 v1
-  （无 `flags` 字节），那条分支不在模型里；
-- 解码先读完全部层、最后用 `versionOK` 按版本拒绝非法 `resid`——Rust 在读层前就看版本；
-  两者对"接受/拒绝"等价，但错误发生的时机不建模；
-- 分配护栏（`rows.saturating_mul(4) > 剩余字节`）只在解码路径**检查**，
-  不证明它挡住了多少内存；层数上限 `1..=4096` 则进了 `WFile.ok`。
+- 错误类型塌缩成 `Option`：只关心“接受/拒绝”，不区分 `Error::Wire` 的文案；
+- `scale` / `bias_f32` 按**4 字节原样**建模（`List Nat`），合法性判定复用
+  `F32Bits.checkScale` / `F32Bits.isFiniteb`；`f32` 算术不在本文件；
+- `from_wsp2` 的版本检查在模型里先于校验和（Rust 先查 magic/版本再校验和）；
+- 解码按 Rust 的字节预算镜像：`decLayers` 在“层载荷 + 8 字节校验和”上继续切，
+  每层分配护栏用 `4*rows > 剩余载荷长度`（Rust 侧含 8 字节校验和，二者只在失败路径上差 8 字节，
+  接受/拒绝等价），最后要求载荷恰好用尽（对应 `pos == payload_end`）；
+- `rows * cols` 在 64-bit 上由两个 u32 相乘不会溢出，模型的 `Nat` 乘法对应其值；
+- `to_wsp2` 的编码边界（u16 层数、u32 行/列、bias_f32 长度）由 `toWsp2` 建模，
+  `WFile.ok` 覆盖 `from_wsp2` 接受的文件形状（层数 1..=4096、跨层 shape、每层字段）；
+- v1 没有 flags 字节也没有 `bias_f32`；模型解码时 `readFlags` 对 v1 不消费字节。
 
 零依赖：只用 Lean 核心库。
 -/
 
 import TritFormal.WSPPack
+import TritFormal.WSPF32Bits
 
 namespace TritFormal
 namespace WSP
@@ -131,15 +124,16 @@ theorem fnvStep_lt (h b : Nat) : fnvStep h b < 2 ^ 64 := by
   rw [this]
   exact Nat.mod_lt _ (by decide)
 
-theorem foldl_fnvStep_lt : ∀ (bs : List Nat) (acc : Nat), acc < 2 ^ 64 →
-    bs.foldl fnvStep acc < 2 ^ 64
-  | [], _, h => h
-  | b :: bs, acc, _ => foldl_fnvStep_lt bs (fnvStep acc b) (fnvStep_lt acc b)
+theorem foldl_fnvStep_lt (bs : List Nat) (init : Nat) (hinit : init < 2 ^ 64) :
+    bs.foldl fnvStep init < 2 ^ 64 := by
+  induction bs generalizing init with
+  | nil => exact hinit
+  | cons b t ih =>
+      exact ih _ (fnvStep_lt _ _)
 
-/-- 校验和恒 < 2^64（Rust 侧是 `u64`）。 -/
 theorem fnv_lt (bs : List Nat) : fnv bs < 2 ^ 64 := by
   unfold fnv
-  exact foldl_fnvStep_lt bs 14695981039346656037 (by decide)
+  exact foldl_fnvStep_lt bs _ (by decide)
 
 /-! ## 3. 取字节 -/
 
@@ -180,82 +174,105 @@ theorem takeN_append (n : Nat) (xs ys : List Nat) (h : n ≤ xs.length) :
   rw [takeN_eq n (xs ++ ys) (by simp; omega)]
   simp [List.take_append_of_le_length h, List.drop_append_of_le_length h]
 
-/-! ## 4. 单层载荷 -/
+/-! ## 4. f32 位段的合法性 -/
+
+/-- 四个小端字节拼成一个 f32 位模式（按 `UInt32`，与 `F32Bits` 共用）。 -/
+def u32Of4 (a b c d : Nat) : F32Bits.Bits :=
+  UInt32.ofNat (a + 256 * b + 65536 * c + 16777216 * d)
+
+/-- 把字节序列按每 4 字节切块并逐块判定；不足 4 字节的尾巴视为非法。 -/
+def allChunks (p : F32Bits.Bits → Bool) : List Nat → Bool
+  | [] => true
+  | a :: b :: c :: d :: rest => p (u32Of4 a b c d) && allChunks p rest
+  | _ => false
+
+/-- 每行 scale 都必须 `is_finite() && > 0.0`（`Layer::with_scales`）。 -/
+def scalesOk (bs : List Nat) : Bool := allChunks F32Bits.checkScale bs
+
+/-- `bias_f32` 每项都必须有限（`Layer::with_bias_f32`）。 -/
+def biasFOk (bs : List Nat) : Bool := allChunks F32Bits.isFiniteb bs
+
+/-! ## 5. 单层载荷 -/
 
 /-- 一层在线上要写的东西。`scales` / `biasF` 按 4 字节原样存（`f32` 的位）。 -/
 structure WLayer where
   rows : Nat
   cols : Nat
-  hasBiasF : Bool
-  resid : Bool
   scales : List Nat
   biasF : List Nat
   trits : List Trit
   bias : List Trit
+deriving DecidableEq
 
-/-- 良构：尺寸装得进 `u32`、非空、各段长度自洽。
-Rust 的 `Layer::with_scales` / `to_wsp2` 在构造期拒绝的就是这些。 -/
+/-- 良构：尺寸装得进 `u32`、非空、各段长度自洽、scale / bias_f32 通过 Rust 同位判定。
+Rust 的 `Layer::with_scales` / `with_bias_f32` / `to_wsp2` 在构造和写出期拒绝的就是这些。 -/
 def WLayer.ok (l : WLayer) : Prop :=
   l.rows < 2 ^ 32 ∧ l.cols < 2 ^ 32 ∧ 0 < l.rows ∧ 0 < l.cols ∧
-  l.scales.length = 4 * l.rows ∧
-  (l.hasBiasF = true → l.biasF.length = 4 * l.rows) ∧
-  (l.hasBiasF = false → l.biasF = []) ∧
-  l.trits.length = l.rows * l.cols ∧
-  l.bias.length = l.rows
+  l.scales.length = 4 * l.rows ∧ scalesOk l.scales = true ∧
+  (l.biasF = [] ∨ l.biasF.length = 4 * l.rows) ∧ biasFOk l.biasF = true ∧
+  l.trits.length = l.rows * l.cols ∧ l.bias.length = l.rows
 
-/-- `flags` bit0：是否有 f32 bias。 -/
-def hasBiasFFlag (f : Nat) : Bool := decide (f % 2 = 1)
-
-/-- `flags` bit1：是否残差跳连（WSP2 v3）。 -/
-def hasResidFlag (f : Nat) : Bool := decide (2 ≤ f)
-
-/-- `flags` 字节：bit0 = `bias_f32`，bit1 = `resid`（WSP2 v3）。 -/
+/-- `flags` bit0：是否有 f32 bias（`bias_f32` 非空）。 -/
 def flagByte (l : WLayer) : Nat :=
-  (if l.hasBiasF then 1 else 0) + (if l.resid then 2 else 0)
+  if l.biasF = [] then 0 else 1
 
 /-- 每层写出的段序列（按 `to_wsp2` 的顺序），再摊平。
 写成段列表是为了让证明能逐段剥，不用跟 `++` 的结合性缠斗。 -/
 def encLayerParts (l : WLayer) : List (List Nat) :=
   [leBytes l.rows 4, leBytes l.cols 4, [flagByte l], l.scales,
-    if l.hasBiasF then l.biasF else [], packTrits l.trits, packTrits l.bias]
+    if l.biasF = [] then [] else l.biasF, packTrits l.trits, packTrits l.bias]
 
 /-- 与 `to_wsp2` 的每层写出顺序逐段一致。 -/
 def encLayer (l : WLayer) : List Nat :=
   (encLayerParts l).flatten
 
+/-- 读版本相关的 flags 字节：v2 消费 1 字节且只允许 0/1；v1 不消费（flags=0）。 -/
+def readFlags (version : Nat) (bs : List Nat) : Option (Bool × List Nat) :=
+  if version = 2 then
+    match takeN 1 bs with
+    | none => none
+    | some (fb, rest) =>
+        let f := fb.headD 0
+        if 1 < f then none else some (decide (f = 1), rest)
+  else if version = 1 then some (false, bs)
+  else none
+
 /-- 与 `from_wsp2` 的每层读入顺序一致；`rest` 原样返回。 -/
-def decLayer (bs : List Nat) : Option (WLayer × List Nat) :=
+def decLayer (version : Nat) (bs : List Nat) : Option (WLayer × List Nat) :=
   match takeN 4 bs with
   | none => none
   | some (rb, r1) =>
     match takeN 4 r1 with
     | none => none
     | some (cb, r2) =>
-      match takeN 1 r2 with
+      let rows := ofLeBytes rb
+      let cols := ofLeBytes cb
+      if rows = 0 ∨ cols = 0 then none else
+      if 4 * rows > r2.length then none else
+      match readFlags version r2 with
       | none => none
-      | some (fb, r3) =>
-        let f := fb.headD 0
-        if 3 < f then none else
-        match takeN (4 * ofLeBytes rb) r3 with
+      | some (hasBF, r3) =>
+        match takeN (4 * rows) r3 with
         | none => none
         | some (scales, r4) =>
-          match (if hasBiasFFlag f then takeN (4 * ofLeBytes rb) r4 else some ([], r4)) with
+          if !scalesOk scales then none else
+          match (if hasBF then takeN (4 * rows) r4 else some ([], r4)) with
           | none => none
           | some (biasF, r5) =>
-            match takeN ((ofLeBytes rb * ofLeBytes cb + 3) / 4) r5 with
+            if !biasFOk biasF then none else
+            match takeN ((rows * cols + 3) / 4) r5 with
             | none => none
             | some (tb, r6) =>
-              match unpackTrits tb (ofLeBytes rb * ofLeBytes cb) with
+              match unpackTrits tb (rows * cols) with
               | none => none
               | some trits =>
-                match takeN ((ofLeBytes rb + 3) / 4) r6 with
+                match takeN ((rows + 3) / 4) r6 with
                 | none => none
                 | some (bb, r7) =>
-                  match unpackTrits bb (ofLeBytes rb) with
+                  match unpackTrits bb rows with
                   | none => none
                   | some bias =>
-                    some (⟨ofLeBytes rb, ofLeBytes cb, hasBiasFFlag f,
-                      hasResidFlag f, scales, biasF, trits, bias⟩, r7)
+                    some (⟨rows, cols, scales, biasF, trits, bias⟩, r7)
 
 /-- 打包字节数恰好是 `⌈n/4⌉`（`packTrits_length_spec` 的除法形式）。 -/
 theorem packTrits_length_eq (xs : List Trit) :
@@ -263,31 +280,23 @@ theorem packTrits_length_eq (xs : List Trit) :
   obtain ⟨h1, h2⟩ := packTrits_length_spec xs
   omega
 
-/-- 解码出的 `f = 1` 判定与原来的 `Bool` 一致（`flags` 位还原）。 -/
-theorem decide_flag (b : Bool) : decide (((if b then 1 else 0) : Nat) = 1) = b := by
-  cases b <;> rfl
+/-- `flags` 字节永远只落在 `0/1`。 -/
+theorem flagByte_le (l : WLayer) : flagByte l ≤ 1 := by
+  by_cases hb : l.biasF = [] <;> simp [flagByte, hb]
 
-/-- `flags` 字节永远落在 `0..=3`（v3 只允许 bit0|bit1）。 -/
-theorem flagByte_lt (l : WLayer) : flagByte l ≤ 3 := by
-  cases hb : l.hasBiasF <;> cases hr : l.resid <;> simp [flagByte, hb, hr]
-
-/-- `flags` 的 bit0 解码回 `hasBiasF`。 -/
-theorem hasBiasFFlag_flagByte (l : WLayer) :
-    hasBiasFFlag (flagByte l) = l.hasBiasF := by
-  cases hb : l.hasBiasF <;> cases hr : l.resid <;> simp [hasBiasFFlag, flagByte, hb, hr]
-
-/-- `flags` 的 bit1 解码回 `resid`。 -/
-theorem hasResidFlag_flagByte (l : WLayer) :
-    hasResidFlag (flagByte l) = l.resid := by
-  cases hb : l.hasBiasF <;> cases hr : l.resid <;> simp [hasResidFlag, flagByte, hb, hr]
+/-- `flags` 的 bit0 判定：`flagByte = 1` 正好对应 `bias_f32` 非空。 -/
+theorem decide_flagByte (l : WLayer) :
+    decide (flagByte l = 1) = decide (l.biasF ≠ []) := by
+  by_cases hb : l.biasF = [] <;> simp [flagByte, hb]
 
 /-- **单层载荷往返**：把一层编码后接任意 `rest`，解码拿回同一层，`rest` 原样返回。
 
 这一条覆盖 `rows / cols / flags / scales / bias_f32 / trits / bias` 全部字段，
 是整文件往返的归纳步。 -/
 theorem decLayer_encLayer (l : WLayer) (rest : List Nat) (h : l.ok) :
-    decLayer (encLayer l ++ rest) = some (l, rest) := by
-  obtain ⟨hrows, hcols, hrowsPos, hcolsPos, hscales, hbiasF, hbiasF0, htrits, hbias⟩ := h
+    decLayer 2 (encLayer l ++ rest) = some (l, rest) := by
+  obtain ⟨hrows, hcols, hrowsPos, hcolsPos, hscales, hscalesOk,
+    hbiasDisj, hbiasOk, htrits, hbias⟩ := h
   unfold decLayer encLayer
   simp only [encLayerParts, List.flatten_cons, List.flatten_nil, List.append_nil,
     List.append_assoc]
@@ -295,56 +304,84 @@ theorem decLayer_encLayer (l : WLayer) (rest : List Nat) (h : l.ok) :
   try dsimp only []
   rw [takeN_append_self 4 (leBytes l.cols 4) _ (by simp [leBytes_length])]
   try dsimp only []
-  rw [takeN_append_self 1 [flagByte l] _ (by simp)]
-  try dsimp only []
-  simp only [ofLeBytes_leBytes l.rows 4 hrows, ofLeBytes_leBytes l.cols 4 hcols,
-    List.headD_cons, hasBiasFFlag_flagByte, hasResidFlag_flagByte]
-  have hf : ¬ (3 < flagByte l) := by
-    have := flagByte_lt l
+  simp only [ofLeBytes_leBytes l.rows 4 hrows, ofLeBytes_leBytes l.cols 4 hcols]
+  have hpos : ¬ (l.rows = 0 ∨ l.cols = 0) := by omega
+  rw [ite_eq_right hpos]
+  have hguard : ¬ (4 * l.rows >
+      ([flagByte l] ++ (l.scales ++ ((if l.biasF = [] then [] else l.biasF) ++
+        (packTrits l.trits ++ (packTrits l.bias ++ rest))))).length) := by
+    simp only [List.length_append, List.length_cons, List.length_nil, hscales]
     omega
-  rw [ite_eq_right hf]
-  cases hb : l.hasBiasF
-  · simp only [Bool.false_eq_true, ite_false, List.nil_append]
-    try dsimp only []
-    rw [takeN_append_self (4 * l.rows) l.scales _ hscales.symm]
-    try dsimp only []
-    rw [takeN_append_self ((l.rows * l.cols + 3) / 4) (packTrits l.trits) _ (by
-      rw [packTrits_length_eq, htrits])]
-    try dsimp only []
-    rw [show l.rows * l.cols = l.trits.length from htrits.symm, unpackTrits_packTrits]
-    try dsimp only []
-    rw [takeN_append_self ((l.rows + 3) / 4) (packTrits l.bias) _ (by
-      rw [packTrits_length_eq, hbias])]
-    try dsimp only []
-    rw [show l.rows = l.bias.length from hbias.symm, unpackTrits_packTrits]
-    dsimp only [htrits, hbias]
-    cases l; simp_all
-  · simp only [ite_true]
-    try dsimp only []
-    rw [takeN_append_self (4 * l.rows) l.scales _ hscales.symm]
-    try dsimp only []
-    rw [takeN_append_self (4 * l.rows) l.biasF _ (by rw [hbiasF hb])]
-    try dsimp only []
-    rw [takeN_append_self ((l.rows * l.cols + 3) / 4) (packTrits l.trits) _ (by
-      rw [packTrits_length_eq, htrits])]
-    try dsimp only []
-    rw [show l.rows * l.cols = l.trits.length from htrits.symm, unpackTrits_packTrits]
-    try dsimp only []
-    rw [takeN_append_self ((l.rows + 3) / 4) (packTrits l.bias) _ (by
-      rw [packTrits_length_eq, hbias])]
-    try dsimp only []
-    rw [show l.rows = l.bias.length from hbias.symm, unpackTrits_packTrits]
-    dsimp only [htrits, hbias]
-    cases l; simp_all
+  rw [ite_eq_right hguard]
+  simp only [readFlags, ite_true]
+  rw [takeN_append_self 1 [flagByte l] _ (by simp)]
+  dsimp only []
+  simp [List.headD_cons]
+  have hf : ¬ (1 < flagByte l) := by
+    have := flagByte_le l
+    omega
+  simp [ite_eq_right hf]
+  cases hbf : l.biasF with
+  | nil =>
+      have hflag0 : flagByte l = 0 := by simp [flagByte, hbf]
+      rw [hflag0]
+      simp [hbf, hscalesOk, biasFOk, allChunks]
+      rw [takeN_append_self (4 * l.rows) l.scales _ hscales.symm]
+      dsimp only []
+      simp [hscalesOk]
+      rw [show (l.rows * l.cols + 3) / 4 = (packTrits l.trits).length by
+        rw [packTrits_length_eq, htrits]]
+      rw [takeN_append_self _ (packTrits l.trits) _
+        (by rw [packTrits_length_eq, htrits])]
+      dsimp only []
+      rw [show l.rows * l.cols = l.trits.length from htrits.symm, unpackTrits_packTrits]
+      dsimp only []
+      rw [takeN_append_self ((l.rows + 3) / 4) (packTrits l.bias) _
+        (by rw [packTrits_length_eq, hbias])]
+      dsimp only []
+      rw [show l.rows = l.bias.length from hbias.symm, unpackTrits_packTrits]
+      dsimp only [htrits, hbias]
+      cases l
+      simp_all
+  | cons b bs =>
+      have hbiasLen : (b :: bs).length = 4 * l.rows := by
+        rcases hbiasDisj with hb | hb
+        · simp [hbf] at hb
+        · simpa [hbf] using hb
+      have hflag1 : flagByte l = 1 := by simp [flagByte, hbf]
+      rw [hflag1]
+      simp [hbf, hscalesOk]
+      rw [takeN_append_self (4 * l.rows) l.scales _ hscales.symm]
+      dsimp only []
+      simp [hscalesOk]
+      rw [show b :: (bs ++ (packTrits l.trits ++ (packTrits l.bias ++ rest)))
+          = (b :: bs) ++ (packTrits l.trits ++ (packTrits l.bias ++ rest)) from rfl]
+      rw [takeN_append_self (4 * l.rows) (b :: bs) _ hbiasLen.symm]
+      dsimp only []
+      have hbiasOk' : biasFOk (b :: bs) = true := by simpa [hbf] using hbiasOk
+      simp [hbiasOk']
+      rw [takeN_append_self ((l.rows * l.cols + 3) / 4) (packTrits l.trits) _
+        (by rw [packTrits_length_eq, htrits])]
+      dsimp only []
+      rw [show l.rows * l.cols = l.trits.length from htrits.symm, unpackTrits_packTrits]
+      dsimp only []
+      rw [takeN_append_self ((l.rows + 3) / 4) (packTrits l.bias) _
+        (by rw [packTrits_length_eq, hbias])]
+      dsimp only []
+      rw [show l.rows = l.bias.length from hbias.symm, unpackTrits_packTrits]
+      dsimp only [htrits, hbias]
+      cases l
+      simp_all
 
-/-! ## 4. 整文件 WSP2 往返 -/
+/-! ## 6. 整文件 WSP2 往返 -/
 
 /-- `WSP2` 的 magic 字节（ASCII `WSP2`）。 -/
 def wspMagic : List Nat := [87, 83, 80, 50]
 
-/-- 一个 WSP2 文件。只建模几何与载荷字节，不建模 `Net` 的跨层形状约束。 -/
+/-- 一个 WSP2 文件。只建模几何与载荷字节，跨层形状由 `WFile.ok` 约束。 -/
 structure WFile where
   layers : List WLayer
+deriving DecidableEq
 
 /-- 跨层形状：上一层的输出宽度（`rows`）必须等于下一层的输入宽度（`cols`）。
 
@@ -359,47 +396,39 @@ def WFile.ok (f : WFile) : Prop :=
   f.layers ≠ [] ∧ f.layers.length ≤ 4096 ∧ chainOK f.layers = true ∧
     ∀ l ∈ f.layers, l.ok
 
-/-- 任一层带残差跳连：决定整文件写 v2 还是 v3。 -/
-def anyResid : List WLayer → Bool
-  | [] => false
-  | l :: t => l.resid || anyResid t
-
-/-- 写出侧选版本：有跳连写 3，否则写 2（与 `wsp2::flag::file_version` 一致）。 -/
-def versionOf (f : WFile) : Nat :=
-  if anyResid f.layers then 3 else 2
-
-/-- 解码侧版本检查：v2 不允许 resid 位，v3 允许；其它版本拒绝。 -/
-def versionOK (v : Nat) (ls : List WLayer) : Bool :=
-  if v = 2 then !(anyResid ls) else v = 3
-
-/-- 校验和之前的那段载荷（指定版本；`encFileBody` 用 `versionOf` 选版本）。 -/
-def encFileBodyAt (version : Nat) (f : WFile) : List Nat :=
-  wspMagic ++ [version] ++ leBytes f.layers.length 2 ++ f.layers.flatMap encLayer
-
-/-- 校验和之前的那段载荷。 -/
+/-- 校验和之前的那段载荷。`to_wsp2` 固定写 v2。 -/
 def encFileBody (f : WFile) : List Nat :=
-  encFileBodyAt (versionOf f) f
+  wspMagic ++ [2] ++ leBytes f.layers.length 2 ++ f.layers.flatMap encLayer
 
 /-- 整文件编码：载荷 + FNV-1a（小端 u64）。与 `to_wsp2` 的写出顺序一致。 -/
-def encFileAt (version : Nat) (f : WFile) : List Nat :=
-  encFileBodyAt version f ++ leBytes (fnv (encFileBodyAt version f)) 8
-
-/-- 整文件编码：自动选 v2/v3。 -/
 def encFile (f : WFile) : List Nat :=
-  encFileAt (versionOf f) f
+  encFileBody f ++ leBytes (fnv (encFileBody f)) 8
 
-/-- 逐层解码 `n` 层。 -/
-def decLayers : Nat → List Nat → Option (List WLayer × List Nat)
+/-- 单层写出的 Rust 侧前置检查（`u32` 行/列、非空 bias_f32 长度等于 rows）。 -/
+def encLayerCheck (l : WLayer) : Bool :=
+  decide (l.rows < 2 ^ 32 ∧ l.cols < 2 ^ 32) &&
+    (l.biasF == [] || decide (l.biasF.length = 4 * l.rows))
+
+/-- `to_wsp2` 的编码模型：u16 层数、u32 行列、bias_f32 长度检查后写出 v2 字节。
+`to_wsp2` 不检查跨层形状与 `MAX_LAYERS`（那是解码侧/`Net::new` 的职责）。 -/
+def toWsp2 (f : WFile) : Option (List Nat) :=
+  if 65536 ≤ f.layers.length then none
+  else if f.layers.all encLayerCheck then some (encFile f)
+  else none
+
+/-- 逐层解码 `n` 层（带版本：v1/v2）。 -/
+def decLayers (version : Nat) : Nat → List Nat → Option (List WLayer × List Nat)
   | 0, bs => some ([], bs)
   | n + 1, bs =>
-    match decLayer bs with
+    match decLayer version bs with
     | none => none
     | some (l, rest) =>
-      match decLayers n rest with
+      match decLayers version n rest with
       | none => none
       | some (ls, rest') => some (l :: ls, rest')
 
-/-- 整文件解码：长度下限 → 校验和 → magic → 版本 → 层数 → 各层 → 尾部恰好用尽。 -/
+/-- 整文件解码：长度下限 → 校验和 → magic → 版本 → 层数 → 各层 → 恰好剩校验和 →
+跨层形状。校验和/magic/版本三者的检查先后不影响接受/拒绝，只影响错误分类。 -/
 def decFile (bs : List Nat) : Option WFile :=
   if bs.length < 4 + 1 + 2 + 8 then none
   else
@@ -417,22 +446,24 @@ def decFile (bs : List Nat) : Option WFile :=
             | none => none
             | some (vb, r2) =>
               let v := vb.headD 0
-              match takeN 2 r2 with
-              | none => none
-              | some (nb, r3) =>
-                if ofLeBytes nb = 0 ∨ 4096 < ofLeBytes nb then none
-                else
-                  match decLayers (ofLeBytes nb) r3 with
-                  | none => none
-                  | some (ls, rest) =>
-                    if versionOK v ls then
-                      if rest ≠ [] then none else if chainOK ls then some ⟨ls⟩ else none
-                    else none
+              if v ≠ 1 ∧ v ≠ 2 then none
+              else
+                match takeN 2 r2 with
+                | none => none
+                | some (nb, r3) =>
+                  let n := ofLeBytes nb
+                  if n = 0 ∨ 4096 < n then none
+                  else
+                    match decLayers v n r3 with
+                    | none => none
+                    | some (ls, rest) =>
+                      if rest ≠ [] then none
+                      else if chainOK ls then some ⟨ls⟩ else none
 
 /-- 逐层解码对 `flatMap encLayer` 的往返（对层列表归纳）。 -/
 theorem decLayers_flatMap (ls : List WLayer) (rest : List Nat)
     (h : ∀ l ∈ ls, l.ok) :
-    decLayers ls.length (ls.flatMap encLayer ++ rest) = some (ls, rest) := by
+    decLayers 2 ls.length (ls.flatMap encLayer ++ rest) = some (ls, rest) := by
   induction ls generalizing rest with
   | nil => simp [decLayers]
   | cons a t ih =>
@@ -442,12 +473,6 @@ theorem decLayers_flatMap (ls : List WLayer) (rest : List Nat)
     rw [decLayer_encLayer a (t.flatMap encLayer ++ rest) (h a (by simp))]
     simp only []
     rw [ih rest (fun l hl => h l (by simp [hl]))]
-
-/-- 自动选出的版本一定通过解码侧版本检查。 -/
-theorem versionOK_versionOf (f : WFile) :
-    versionOK (versionOf f) f.layers = true := by
-  unfold versionOf versionOK
-  split <;> simp_all
 
 /-- **整文件往返**：`decFile` 是 `encFile` 的左逆（`f.ok` 保证层数在 `1..=4096`）。 -/
 theorem decFile_encFile (f : WFile) (h : f.ok) :
@@ -461,34 +486,38 @@ theorem decFile_encFile (f : WFile) (h : f.ok) :
   have h16 : f.layers.length < 2 ^ 16 := by omega
   unfold decFile encFile
   rw [ite_eq_right (by
-    simp only [encFileAt, encFileBodyAt, wspMagic, List.length_append, leBytes_length,
+    simp only [List.length_append, encFileBody, wspMagic, leBytes_length,
       List.length_cons, List.length_nil]
     omega)]
-  rw [show (encFileAt (versionOf f) f).length - 8
-      = (encFileBodyAt (versionOf f) f).length from by
-    simp only [encFileAt, List.length_append, leBytes_length]; omega]
-  simp only [encFileAt]
-  rw [takeN_append_self (encFileBodyAt (versionOf f) f).length
-    (encFileBodyAt (versionOf f) f) (leBytes (fnv (encFileBodyAt (versionOf f) f)) 8)
+  rw [show (encFileBody f ++ leBytes (fnv (encFileBody f)) 8).length - 8
+      = (encFileBody f).length from by
+    simp only [List.length_append, leBytes_length]; omega]
+  rw [takeN_append_self (encFileBody f).length (encFileBody f)
+    (leBytes (fnv (encFileBody f)) 8) rfl]
+  dsimp only []
+  rw [ofLeBytes_leBytes (fnv (encFileBody f)) 8 (fnv_lt _)]
+  simp only [ne_eq, not_true_eq_false, Bool.false_eq_true, ite_false]
+  simp only [encFileBody, List.append_assoc]
+  rw [takeN_append_self 4 wspMagic
+    ([2] ++ (leBytes f.layers.length 2 ++ f.layers.flatMap encLayer))
+    (by simp [wspMagic])]
+  dsimp only []
+  simp only [ne_eq, not_true_eq_false, ite_false]
+  rw [takeN_append_self 1 [2] (leBytes f.layers.length 2 ++ f.layers.flatMap encLayer)
     (by simp)]
-  simp only []
-  rw [ofLeBytes_leBytes (fnv (encFileBodyAt (versionOf f) f)) 8 (fnv_lt _)]
-  simp only [ne_eq, not_true_eq_false, ite_false, encFileBodyAt, List.append_assoc]
-  rw [takeN_append_self 4 wspMagic _ (by simp [wspMagic])]
-  simp only []
-  simp only [not_true_eq_false, ite_false]
-  rw [takeN_append_self 1 [versionOf f] _ (by simp)]
-  simp only [List.headD_cons]
-  rw [takeN_append_self 2 (leBytes f.layers.length 2) _ (leBytes_length _ 2).symm]
+  dsimp only []
+  simp only [List.headD_cons, Nat.reduceEqDiff, not_true_eq_false, Bool.false_eq_true,
+    and_false, ite_false]
+  rw [takeN_append_self 2 (leBytes f.layers.length 2) (f.layers.flatMap encLayer)
+    (leBytes_length _ 2).symm]
+  dsimp only []
   simp only [ofLeBytes_leBytes f.layers.length 2 h16]
   simp only [h0, h4096, false_or, ite_false]
-  rw [← List.append_nil (f.layers.flatMap encLayer)]
-  rw [decLayers_flatMap f.layers [] hls]
-  simp only []
-  rw [versionOK_versionOf f]
-  simp only [not_true_eq_false, ite_false]
-  rw [hchain]
-  simp
+  have hd := decLayers_flatMap f.layers [] hls
+  simp only [List.append_nil] at hd
+  rw [hd]
+  dsimp only []
+  simp [hchain]
 
 /-- **负结果**：校验和不符的文件被拒绝（`ck` 必须是 8 字节）。 -/
 theorem decFile_bad_checksum (body ck : List Nat) (hck : ck.length = 8)
@@ -499,7 +528,7 @@ theorem decFile_bad_checksum (body ck : List Nat) (hck : ck.length = 8)
   rw [show (body ++ ck).length - 8 = body.length from by
     simp only [List.length_append, hck]; omega]
   rw [takeN_append_self body.length body ck rfl]
-  simp only []
+  dsimp only []
   rw [ite_eq_left h]
 
 /-- **负结果**：magic 不符的文件被拒绝（即使校验和自洽）。 -/
@@ -508,38 +537,107 @@ theorem decFile_bad_magic (magic rest ck : List Nat) (hck : ck.length = 8)
     (hsum : ofLeBytes ck = fnv (magic ++ rest))
     (hlen : 15 ≤ (magic ++ rest ++ ck).length) :
     decFile (magic ++ rest ++ ck) = none := by
+  have hlen' : ¬ ((magic ++ rest ++ ck).length < 15) := by omega
   unfold decFile
-  rw [ite_eq_right (by omega)]
+  rw [ite_eq_right hlen']
   rw [show (magic ++ rest ++ ck).length - 8 = (magic ++ rest).length from by
     simp only [List.length_append, hck]; omega]
   rw [takeN_append_self (magic ++ rest).length (magic ++ rest) ck rfl]
-  simp only []
+  dsimp only []
   rw [hsum]
-  simp only [ne_eq, not_true_eq_false, ite_false]
+  simp only [ne_eq, not_true_eq_false, Bool.false_eq_true, ite_false]
   rw [takeN_append_self 4 magic rest hm.symm]
-  simp only []
+  dsimp only []
   rw [ite_eq_left hne]
 
-/-! ## 5. 字节级锚点：模型 vs 实现 -/
+/-- **负结果**：版本不是 1/2 的文件直接拒绝（即使 magic 与校验和都正确）；
+v3 不再被接受。 -/
+theorem decFile_bad_version (version : Nat) (rest ck : List Nat) (hck : ck.length = 8)
+    (hver : version ≠ 1 ∧ version ≠ 2)
+    (hsum : ofLeBytes ck = fnv (wspMagic ++ [version] ++ rest))
+    (hlen : 15 ≤ (wspMagic ++ [version] ++ rest ++ ck).length) :
+    decFile (wspMagic ++ [version] ++ rest ++ ck) = none := by
+  have hlen' : ¬ ((wspMagic ++ [version] ++ rest ++ ck).length < 15) := by omega
+  unfold decFile
+  rw [ite_eq_right hlen']
+  rw [show (wspMagic ++ [version] ++ rest ++ ck).length - 8
+      = (wspMagic ++ [version] ++ rest).length from by
+    simp only [List.length_append, hck]; omega]
+  rw [takeN_append_self (wspMagic ++ [version] ++ rest).length
+    (wspMagic ++ [version] ++ rest) ck rfl]
+  dsimp only []
+  rw [hsum]
+  simp only [ne_eq, not_true_eq_false, Bool.false_eq_true, ite_false]
+  simp only [List.append_assoc]
+  rw [takeN_append_self 4 wspMagic ([version] ++ rest) (by simp [wspMagic])]
+  dsimp only []
+  simp only [ne_eq, not_true_eq_false, ite_false]
+  rw [takeN_append_self 1 [version] rest (by simp)]
+  dsimp only []
+  simp [List.headD_cons, hver.1, hver.2]
 
-/-- `examples/program_xor.rs` 里那台 XOR 网（scale 全 1.0，无 bias_f32）。
+/-- 通用辅助：良构层满足 `to_wsp2` 写前检查。 -/
+theorem encLayerCheck_ok (l : WLayer) (h : l.ok) : encLayerCheck l = true := by
+  obtain ⟨hrows, hcols, _hrpos, _hcpos, _hsc, _hsok, hbdisj, _hbok, _ht, _hb⟩ := h
+  unfold encLayerCheck
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · exact ⟨hrows, hcols⟩
+  · rcases hbdisj with hb | hb
+    · simp [hb]
+    · simp [hb]
 
-`to_wsp2` 写出来的 49 字节见 `encFile_xorFile`；这是**实现**的字节，
+/-- `to_wsp2` 在良构文件上成功并写出与 `encFile` 相同的字节。 -/
+theorem toWsp2_encFile (f : WFile) (h : f.ok) :
+    toWsp2 f = some (encFile f) := by
+  obtain ⟨_hne, hlen, _hchain, hls⟩ := h
+  unfold toWsp2
+  have hlt : ¬ (65536 ≤ f.layers.length) := by omega
+  rw [ite_eq_right hlt]
+  have hall : f.layers.all encLayerCheck = true := by
+    rw [List.all_eq_true]
+    intro l hl
+    exact encLayerCheck_ok l (hls l hl)
+  simp [hall]
+
+/-! ## 7. 字节级锚点：模型 vs 实现 -/
+
+/-- XOR 网（scale 全 1.0，无 bias_f32），与 `examples/program_xor.rs` 同权重。
+
+`to_wsp2` 写出的 49 字节见 `encFile_xorFile`；这是**实现**的字节，
 不是本文件算出来的。 -/
 def xorFile : WFile :=
-  ⟨[⟨2, 2, false, false, [0, 0, 128, 63, 0, 0, 128, 63], [],
+  ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
       [.False, .False, .False, .False], [.False, .True]⟩,
-    ⟨1, 2, false, false, [0, 0, 128, 63], [], [.False, .True], [.False]⟩]⟩
+    ⟨1, 2, [0, 0, 128, 63], [], [.False, .True], [.False]⟩]⟩
 
-theorem xorFile_ok : xorFile.ok := by simp [WFile.ok, WLayer.ok, chainOK, xorFile]
+theorem xorLayer0_ok :
+    (⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
+      ([.False, .False, .False, .False] : List Trit), [.False, .True]⟩ : WLayer).ok := by
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
+    Or.inl rfl, by decide, by decide, by decide⟩
+
+theorem xorLayer1_ok :
+    (⟨1, 2, [0, 0, 128, 63], [],
+      ([.False, .True] : List Trit), [.False]⟩ : WLayer).ok := by
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
+    Or.inl rfl, by decide, by decide, by decide⟩
+
+theorem xorFile_ok : xorFile.ok := by
+  refine ⟨by simp [xorFile], by decide, by decide, ?_⟩
+  intro l hl
+  simp [xorFile] at hl
+  rcases hl with rfl | rfl
+  · exact xorLayer0_ok
+  · exact xorLayer1_ok
 
 set_option maxRecDepth 100000
 
 /-- **字节级锚点**：Lean 模型算出的整文件字节，逐字节等于 Rust `to_wsp2` 的实测输出。
 
-实测方法（`crates/trit-wspace`，探针用后即删）：构造同权重的 `Net`，
-`to_wsp2(&net)` 打印 `bytes.iter()`，得到下面这 49 个数。
-模型这边 `encFile` 是独立算的（`by decide` 走内核），两边对不上就编译失败。 -/
+实测方法（`crates/trit-wspace`）：构造同权重的 `Net`，`to_wsp2(&net)` 打印
+`bytes.iter()`，得到下面这 49 个数。模型这边 `encFile` 是独立算的（`by decide`
+走内核），两边对不上就编译失败。 -/
 theorem encFile_xorFile :
     encFile xorFile =
       [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63,
@@ -550,38 +648,34 @@ theorem encFile_xorFile :
 theorem decFile_xorFile : decFile (encFile xorFile) = some xorFile :=
   decFile_encFile xorFile xorFile_ok
 
-/-- 单层 2×2 残差跳连网，与 `WSPSkip.lean` 的夹具同权重；走 WSP2 **v3**（flags bit1）。 -/
-def residFile : WFile :=
-  ⟨[⟨2, 2, false, true, [0, 0, 128, 63, 0, 0, 128, 63], [],
-      [.True, .True, .Unknown, .False], [.False, .True]⟩]⟩
+/-- 单层带 `bias_f32` 的 2×2 网：flags = bit0，v2 载荷。 -/
+def biasFFile : WFile :=
+  ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63],
+      [0, 0, 0, 63, 0, 0, 64, 64],
+      [.True, .False, .Unknown, .True], [.True, .False]⟩]⟩
 
-theorem residFile_ok : residFile.ok := by
-  simp [WFile.ok, WLayer.ok, chainOK, residFile]
+theorem biasFFile_ok : biasFFile.ok := by
+  refine ⟨by simp [biasFFile], by decide, by decide, ?_⟩
+  intro l hl
+  simp [biasFFile] at hl
+  subst hl
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
+    Or.inr (by decide), by decide, by decide, by decide⟩
 
-/-- **v3 字节级锚点**：模型算出的字节逐字节等于 Rust `to_wsp2` 的实测输出
-（版本字节 3、flags 2、末尾 FNV 均一致）。 -/
-theorem encFile_residFile :
-    encFile residFile =
-      [87, 83, 80, 50, 3, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 128, 63, 0, 0, 128, 63,
-        26, 8, 185, 248, 226, 118, 65, 78, 107, 215] := by decide
+theorem decFile_biasFFile : decFile (encFile biasFFile) = some biasFFile :=
+  decFile_encFile biasFFile biasFFile_ok
 
-/-- v3 解回来还是同一台残差网。 -/
-theorem decFile_residFile : decFile (encFile residFile) = some residFile :=
-  decFile_encFile residFile residFile_ok
-
-/-- **负结果**：把带 resid 位的层强行塞进 v2 文件，版本检查必须拒绝
-（`flags = 2` 在 v2 里非法）。 -/
-theorem decFile_v2_rejects_resid :
-    decFile (encFileAt 2 residFile) = none := by decide
+theorem toWsp2_biasFFile : toWsp2 biasFFile = some (encFile biasFFile) :=
+  toWsp2_encFile biasFFile biasFFile_ok
 
 /-- 形状接不上的两层文件：`2→2` 之后接 `1→3`（`2 ≠ 3`）。
 
-`to_wsp2` 能写出来（写出侧不查跨层形状），`Net::new` 会在解码末尾拒绝——这就是
+`to_wsp2` 写得出（写出侧不查跨层形状），`Net::new` 会在解码末尾拒绝——这就是
 `from_wsp2` 里 `Net::new` 那条 `Error::Shape` 的模型对应物。 -/
 def illShaped : WFile :=
-  ⟨[⟨2, 2, false, false, [0, 0, 128, 63, 0, 0, 128, 63], [],
+  ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
       [.False, .False, .False, .False], [.False, .True]⟩,
-    ⟨1, 3, false, false, [0, 0, 128, 63], [], [.False, .True, .False], [.False]⟩]⟩
+    ⟨1, 3, [0, 0, 128, 63], [], [.False, .True, .False], [.False]⟩]⟩
 
 theorem illShaped_chain_false : chainOK illShaped.layers = false := by decide
 

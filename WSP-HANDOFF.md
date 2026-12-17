@@ -268,7 +268,7 @@ git status --short
 - **定理**：`runProgram_read_error` / `runProgram_before_blocked` / `runProgram_apply_error` / `runProgram_after_failed_rolls_back` / `runProgram_success_commits` 及报告 `failed` 语义；`runScript_sequence_error_no_rollback`（错误不恢复原子快照）、`runScript_sequence_atomic_rolls_back`、`runScript_sequence_non_atomic_keeps_state`、`runScript_sequence_success`、`runScript_when_*` 与 `scriptReport_*_failed`。
 - **向量对拍**：`examples/lean_vectors/program.rs` 实跑 `Program::run` / `Script::run` 生成 7 条 `ProgramRunCase` 与 10 条 `ScriptRunCase`（含前置阻断、后置回滚、应用/读取错误、成功提交、原子/非原子序列、嵌套序列、`when` 匹配/未匹配/无分支/分支错误、原子序列中步骤出错不回滚）；`program_run_agree` / `script_run_agree` 逐例 `decide`。
 - **清单与门禁**：`.github/lean-scope.txt` 纳入 `program.rs`，`.github/lean-pending.txt` 移除对应条目；`module_budget_baseline.json` 登记 `program.rs`；新增 `changelog.d/wsp-program-script.md`。
-- **边界**：`ProgramFacts` 把行为读取与补丁事务结果作为输入事实，不计算 FNV-1a 行为指纹；`Script` 的名字不进入模型。剩余未建模面为 `net.rs` 的 f32 算术、`repair.rs`、`wsp2.rs`。
+- **边界**：`ProgramFacts` 把行为读取与补丁事务结果作为输入事实，不计算 FNV-1a 行为指纹；`Script` 的名字不进入模型。剩余未建模面为 `net.rs` 的 f32 算术与 `repair.rs`。
 
 ### 4.15 WSP2 块索引区间几何 Lean 模型与向量对拍（PR #1544 续）
 
@@ -319,6 +319,16 @@ git status --short
 - **向量对拍**：`examples/lean_vectors/index_io.rs` 用 `std::io::Cursor` 实跑 `BlockIndex::read_layer_io` / `read_rows_io` 生成 24 条 `IOCase`，覆盖整层、整层行、块内、跨块、第二块、前缀、越界层/行范围/0 行、坏源长度/坏尾部校验和/坏 trit/非法 scale/非有限 `bias_f32`，以及 `has_bias_f32` 与 `bias_f32_offset` 不一致的四个边角用例（整层按 offset 附加、局部行按 flag 忽略）；`Wsp2IndexIOVectors` 的 `index_io_agree` 逐例 `decide`。
 - **清单与门禁**：`wsp2/index_io.rs` 完成建模并移出 `.github/lean-pending.txt`、纳入 `.github/lean-scope.txt`；`module_budget_baseline.json` 登记 `examples/lean_vectors/index_io.rs`；`scripts/wsp_lean_align.py` 文档串补 `index_io_agree`；新增 `changelog.d/wsp2-index-io.md`。
 - **边界**：读取器抽象为固定字节流 `List Nat`，不建模 `Read` / `Seek` 的 I/O 错误、分配失败与 64-bit `usize -> u64` 转换；错误类型塌缩为 `Option`。
+
+### 4.20 WSP2 编解码全链路 Lean 模型与向量对拍（PR #1544 续）
+
+`lean/TritFormal/WSPWire.lean` + `lean/TritFormal/WspVectors.lean` 的 `Wsp2WireVectors` 段 + `crates/trit-wspace/examples/lean_vectors/wsp2_wire.rs`：
+
+- **模型**：`WLayer` 字段为 `rows cols scales biasF trits bias`（无 `hasBiasF` / `resid`）；`flagByte` 只产生 0/1（bit0 对应 `bias_f32`）；`encLayerParts` / `encLayer` 按 `to_wsp2` 顺序写 `rows/cols`、flags、scales、非空 `bias_f32`、packed trits、packed bias；`readFlags` 对 v2 消费 1 字节且只允许 `0/1`、对 v1 不消费且返回 `false`；`decLayer` 逐字段检查非零、分配护栏、flags、`F32Bits.checkScale`、`F32Bits.isFiniteb`、trit/bias 解包与非法 code 3；`decFile` 依次检查长度下限 15、尾部 FNV、magic、版本 1/2、层数 `1..=4096`、逐层解析、尾部无剩余与 `chainOK` 跨层形状；`encFileBody` / `encFile` 固定写 v2 并追加 FNV-1a；`toWsp2` 建模编码前置检查（层数 `< 65536`、u32 行列、`biasF` 长度）。
+- **定理**：`decLayer_encLayer`、`decLayers_flatMap`、`decFile_encFile`、`toWsp2_encFile`、`toWsp2_biasFFile`、`decFile_biasFFile`；`encFile_xorFile` 的 49 字节 v2 锚点仍逐字节 `decide`；负结果 `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_bad_version` / `decFile_illShaped` 与 `encLayerCheck_ok`。
+- **向量对拍**：`examples/lean_vectors/wsp2_wire.rs` 使用真实 `to_wsp2` / `from_wsp2` 生成 4 条 `WireEncCase`（单层无 bias、两层带 `bias_f32`、5 行补齐、5 行 `bias_f32`）与 30 条 `WireDecCase`（合法 v2/v1、坏 magic/版本 0 与 3、坏校验和、0 层、4097 层、0 行/列、分配护栏、未知 flags 2/3、flag 与 `bias_f32` 不一致、非法 scale（0/-0/NaN/负数/inf）、非有限 `bias_f32`、trit/bias code 3、截断、尾部多余字节、跨层形状不匹配）；`WspVectors.lean` 新增 `WireEncCase` / `WireDecCase` / `wireEncCases` / `wireDecCases` 与 `wire_encode_agree` / `wire_decode_agree`。
+- **清单与门禁**：`wsp2.rs`、`wsp2/bytes.rs`、`wsp2/write.rs` 移出 `.github/lean-pending.txt` 并纳入 `.github/lean-scope.txt`（pending 只剩 `net.rs` 与 `repair.rs`）；`module_budget_baseline.json` 登记 `examples/lean_vectors/wsp2_wire.rs`；`god_object_surface.json` 登记新生成器类型并补齐分支前序条目；`scripts/wsp_lean_align.py` 文档串补 `wire_encode_agree` / `wire_decode_agree`；新增 `changelog.d/wsp2-wire.md`。
+- **边界**：错误类型塌缩为 `Option`；f32 只用位模式判定合法性（`checkScale` / `isFiniteb`），不建模乘加与舍入；`decFile` 在模型内先去掉 8 字节校验和再解析 payload，`rest = []` 才接受（与 Rust 剩余字节计数仅在失败路径相差校验和长度，接受/拒绝等价）；v2 解码在 Rust 先读版本后读校验和，模型先校验和，接受/拒绝等价；打包/解包以 `List Nat` 表示字节，`from_wsp2` 的 `Read`/`Seek` I/O 错误与内存分配失败不建模。
 
 ## 5. 未闭合边界（按优先级）
 
@@ -443,6 +453,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #70 | completed | **WSP2 索引随机读取 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexRead.lean`，建模 `BlockIndex::read_layer` / `read_rows` / `read_block_raw` / `read_rows_raw` / `check_source` / `into_layer` 与 `with_scales` / `with_bias_f32` 重建校验，证 `buildLayer_fields`、`readRows_full_eq_readLayer`；新增 `examples/lean_vectors/index_read.rs` 生成 20 条 `ReadCase`（整层/整层行/块内/跨块/前缀/带 bias_f32 与坏源/坏 trit/非法 scale/非有限 bias_f32），`WspVectors.lean` 新增 `Wsp2IndexReadVectors` 段与 `index_read_agree` 逐例 `decide`；`wsp2/index.rs` 继续留 pending（仅 JSON 解析未建模）(PR #1544 续) |
 | #71 | completed | **WSP2 索引 JSON Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexJson.lean`，建模 `BlockIndex::to_json` / `from_json`、`LayerIndex::from_json`、`RowBlock::from_json` 的字段/顺序/层号/行块公式与 `geom::check` 接线，证 `rowBlockFromJson_range` 与 `toJson`/`layerToJson` 字段投影；新增 `examples/lean_vectors/index_json.rs` 生成 36 条 `JsonParseCase` + 1 条 `JsonRenderCase`，`WspVectors.lean` 新增 `Wsp2IndexJsonVectors` 段与 `index_json_parse_agree` / `index_json_render_agree`；`wsp2/index.rs` 移出 pending 并纳入 lean-scope；`scaffold.rs` 合并模块声明保持预算 11 行 (PR #1544 续) |
 | #72 | completed | **WSP2 索引流式读取 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexIO.lean`，建模 `BlockIndex::read_layer_io` / `read_rows_io` / `check_source_io` / `read_at` / `read_f32s_at` 与 `with_scales` / `with_bias_f32` 重建，证 `checkSourceIO_eq_checkSource`、`readRowsIO_full_eq_readLayerIO`；新增 `examples/lean_vectors/index_io.rs` 用 `Cursor` 实跑生成 24 条 `IOCase`（含偏移/标志不一致四个边角），`WspVectors.lean` 新增 `Wsp2IndexIOVectors` 段与 `index_io_agree`；`wsp2/index_io.rs` 移出 pending 并纳入 lean-scope (PR #1544 续) |
+| #73 | completed | **WSP2 编解码全链路 Lean 模型与向量对拍**：重写 `lean/TritFormal/WSPWire.lean` 为真实 WSP2 v2/v1 布局（无 `resid`，flags 仅 bit0 `bias_f32`，`to_wsp2` 固定写 v2），建模 `encLayer` / `decLayer` / `readFlags` / `decFile` / `toWsp2` / 分配护栏 / 尾部与跨层形状，证 `decLayer_encLayer`、`decLayers_flatMap`、`decFile_encFile`、`toWsp2_encFile`、`toWsp2_biasFFile` 与负结果 `decFile_bad_version` 等；新增 `examples/lean_vectors/wsp2_wire.rs` 生成 4 条编码 + 30 条解码用例，`WspVectors.lean` 新增 `Wsp2WireVectors` 段与 `wire_encode_agree` / `wire_decode_agree`；`wsp2.rs` / `wsp2/bytes.rs` / `wsp2/write.rs` 移出 pending 并纳入 lean-scope，pending 仅余 `net.rs` / `repair.rs` (PR #1544 续) |
 
 ## 7. 工作方式与门禁
 

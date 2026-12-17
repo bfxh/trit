@@ -61,8 +61,7 @@
 #   WSP2Geom.lean —— wsp2/geom.rs 的块索引区间几何校验（段长度/相接、层终点、
 #                    行块连续覆盖与层间不重叠；Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json）。
 #   WSP2Scan.lean —— wsp2/index.rs 的 BlockIndex::scan / build_blocks 扫描模型（header/版本/
-#                    校验和/每层段长度/行块切分；Wsp2ScanVectors 段逐例对拍 BlockIndex::scan；
-#                    read_layer / read_rows / JSON 解析仍留在这张清单里）。
+#                    校验和/每层段长度/行块切分；Wsp2ScanVectors 段逐例对拍 BlockIndex::scan）。
 #   WSP2IndexRead.lean —— wsp2/index.rs 的 read_layer / read_rows / read_block_raw /
 #                    read_rows_raw / check_source / into_layer 随机读取与重建模型
 #                    （Wsp2IndexReadVectors 段逐例对拍）。
@@ -70,13 +69,12 @@
 #                    JSON 字段/顺序/几何校验模型（Wsp2IndexJsonVectors 段逐例对拍）。
 #   WSP2IndexIO.lean —— wsp2/index_io.rs 的 read_layer_io / read_rows_io / check_source_io /
 #                    read_at / read_f32s_at 流式读取模型（Wsp2IndexIOVectors 段逐例对拍）。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs、以及 wsp2.rs 的其余路径（字节/块索引读写）
-#   仍没有完整模型 —— 它们继续留在这张清单里。
+#   WSPWire.lean —— wsp2.rs 的 from_wsp2 / to_wsp2 与 wsp2/bytes.rs、wsp2/write.rs 全链路：
+#                    真实 v2/v1 布局、flags bit0、2-bit 打包、FNV、分配护栏、版本/层数/尾部、
+#                    f32 scale/bias_f32 位判定与跨层形状校验（Wsp2WireVectors 段逐例对拍）。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs 仍没有完整模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
-crates/trit-wspace/src/wsp2.rs
-crates/trit-wspace/src/wsp2/bytes.rs
-crates/trit-wspace/src/wsp2/write.rs

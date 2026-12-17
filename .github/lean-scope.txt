@@ -103,3 +103,10 @@ crates/trit-wspace/src/wsp2/index.rs
 # WSP2 流式读取路径：WSP2IndexIO 建模 read_layer_io / read_rows_io / check_source_io /
 # read_at / read_f32s_at，Wsp2IndexIOVectors 段逐例对拍
 crates/trit-wspace/src/wsp2/index_io.rs
+
+# WSP2 编解码路径：WSPWire 建模 from_wsp2 / to_wsp2 的真实 v2/v1 布局、flags bit0、
+# 2-bit 打包、FNV、分配护栏、版本/层数/尾部校验、f32 scale/bias_f32 位判定与跨层形状；
+# Wsp2WireVectors 段逐例对拍编码字节与解码结果
+crates/trit-wspace/src/wsp2.rs
+crates/trit-wspace/src/wsp2/bytes.rs
+crates/trit-wspace/src/wsp2/write.rs

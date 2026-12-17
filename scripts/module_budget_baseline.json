@@ -9083,6 +9083,10 @@
       "lines": 180
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/wsp2_wire.rs",
+      "lines": 495
+    },
+    {
       "file": "crates/trit-wspace/examples/mcp_bench.rs",
       "lines": 193
     },

@@ -845,8 +845,8 @@ decodeBE? cs =
 | WSPVerify | `exact_allInputs` ★ | **有界穷举 ⇒ 任意宽度 `n` 的输入逐位相等**（不止枚举到的那几个） | `verify --exact` |
 | WSPVerify | `bounded_not_global` ★ | **有界等价推不出全域等价**：两台只差超域宽权重的网络逐位不同 | 负结果：宽度前提不可省 |
 | WSPPack | `unpackTrits_packTrits` / `pack4_lt` | 2-bit 打包往返（含非 4 倍数）；打包结果不溢出 `u8` | `wsp2/bytes.rs::pack_trits` |
-| WSPWire | `decLayer_encLayer` / `decFile_encFile` / `encFile_xorFile` | 单层与整文件往返；模型独立算出的 49 字节 = `to_wsp2` 实测输出 | `wsp2` / `wsp2/write.rs` |
-| WSPWire | `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_illShaped` | 负结果：校验和、magic、跨层形状任一不对都拒绝 | `Error` |
+| WSPWire | `decLayer_encLayer` / `decLayers_flatMap` / `decFile_encFile` / `toWsp2_encFile` / `encFile_xorFile` / `decFile_biasFFile` / `toWsp2_biasFFile` | 真实 WSP2 v2/v1 布局（v2 flags 仅 bit0 `bias_f32`，无 `resid`）；2-bit 打包、FNV、分配护栏、版本/层数/尾部与跨层形状；模型独立算出的 49 字节 v2 = `to_wsp2` 实测输出；`Wsp2WireVectors` 4 条编码 + 30 条解码用 `wire_encode_agree` / `wire_decode_agree` 逐例 `decide` | `wsp2.rs` / `wsp2/bytes.rs` / `wsp2/write.rs` |
+| WSPWire | `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_bad_version` / `decFile_illShaped` / `encLayerCheck_ok` | 负结果：校验和、magic、版本（v0/v3 等）、跨层形状任一不对都拒绝；未知 flags、非法 scale/bias/trit、截断与尾部多余字节均拒绝 | `Error` |
 | WSPPatchTx | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
 | WSPChecksum | `encFile_injective` / `fnv_ne_of_single_byte` / `fnv_not_injective` | 编码单射、单字节敏感性；负结果：FNV-1a 64 不是单射 | `to_wsp2` / `fnv` |
 | WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
@@ -1061,13 +1061,18 @@ refinement 定理”；固定 4 状态 DFA 的 176 个整数锚点仍保留。`-
 `[propext, Quot.sound]`。第四，这是 Lean 模型层的读回定理，尚无对应的 Rust
 权重级读回差分锚点；`scripts/wsp_compile_refine.py` 仍只比对编译输出，不比对读回。
 
-WSPWire 把线格式接上：`decLayer_encLayer` 是单层载荷的往返（`rest` 原样返回，
-所以能往上层归纳），`decFile_encFile` 是容器层往返。真正钉住实现的是
-`encFile_xorFile`——那 49 个字节是 `to_wsp2(&xor_net)` **写出来的**，
-Lean 这边用 `encFile` 独立算一遍、`by decide` 逐字节核；`scripts/wsp_lean_align.py`
-每次 CI 都重跑这条比对（`cargo run -p trit-wspace --example lean_vectors -- --wsp2`），
-主库改布局或模型算错一个字节都会红。WSPWire 的定理 `#print axioms` 同样是
-`[propext, Quot.sound]`（`encFile_xorFile` 只用 `[propext]`）。
+WSPWire 按真实 WSP2 线格式建模：`from_wsp2` 接受 v1/v2，`to_wsp2` 固定写 v2，
+`flags` 只使用 bit0（`bias_f32`），没有残差标志。`decLayer_encLayer` 是单层载荷的
+往返（`rest` 原样返回，所以能往上层归纳），`decFile_encFile` 是容器层往返；
+`decFile` 依次校验长度下限、尾部 FNV、magic、版本、层数 `1..=4096`、逐层字段与
+分配护栏、尾部恰好结束以及 `Net::new` 的跨层形状。`Wsp2WireVectors` 用 Rust
+实跑 `to_wsp2` / `from_wsp2` 生成 4 条编码与 30 条解码向量（含 v1、`bias_f32`、
+补齐行、坏 magic/版本/校验和、层数边界、0 行/列、未知 flags、非法 scale/bias/trit、
+截断、尾部垃圾与跨层形状不匹配），由 `wire_encode_agree` / `wire_decode_agree`
+逐例 `decide`。真正钉住字节布局的是 `encFile_xorFile`——那 49 个字节是
+`to_wsp2(&xor_net)` 写出来的，Lean 用 `encFile` 独立算一遍、`by decide` 逐字节核；
+`scripts/wsp_lean_align.py` 每次 CI 都重新生成并比对，主库改布局或模型算错一个
+字节都会红。
 
 ### 6.4 逐点 edit DSL：把“改权重”变成可组合规则（2026-12-09）
 
