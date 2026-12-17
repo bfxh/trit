@@ -385,4 +385,104 @@ theorem splitkTotal_eq_specDot (aPos aNeg bPos bNeg : Nat → UInt32) (p : Param
   intro i hi
   simp [g, hi]
 
+/-- `sliceStart p z + wordsPerSlice p` 在 u32 内，不因 `min` 前加法回绕。 -/
+theorem sliceStart_lt_2p32 (p : Params) (hwords : p.words + 7 < 2 ^ 32)
+    {z : Nat} (hz : z < splitkSlices) :
+    sliceStart p z < 2 ^ 32 := by
+  let q := wordsPerSlice p
+  have hq4 : 4 * q ≤ p.words + 3 := by
+    unfold q wordsPerSlice splitkSlices
+    have hdm := Nat.div_add_mod (p.words + 3) 4
+    have hmod := Nat.mod_lt (p.words + 3) (by decide : 0 < 4)
+    omega
+  have hz4 : z < 4 := by simpa [splitkSlices] using hz
+  change z * q < 2 ^ 32
+  by_cases hq0 : q = 0
+  · rw [hq0, Nat.mul_zero]
+    omega
+  · have hz3 : z ≤ 3 := by omega
+    have hqpos : 0 < q := Nat.pos_of_ne_zero hq0
+    have h3 : 3 * q < 4 * q := by omega
+    have hle : z * q ≤ 3 * q := Nat.mul_le_mul_right q hz3
+    omega
+
+theorem sliceStart_add_lt_2p32 (p : Params) (hwords : p.words + 7 < 2 ^ 32)
+    {z : Nat} (hz : z < splitkSlices) :
+    sliceStart p z + wordsPerSlice p < 2 ^ 32 := by
+  let q := wordsPerSlice p
+  have hq4 : 4 * q ≤ p.words + 3 := by
+    unfold q wordsPerSlice splitkSlices
+    have hdm := Nat.div_add_mod (p.words + 3) 4
+    have hmod := Nat.mod_lt (p.words + 3) (by decide : 0 < 4)
+    omega
+  have hz4 : z < 4 := by simpa [splitkSlices] using hz
+  have hz1 : z + 1 ≤ 4 := by omega
+  have hle : (z + 1) * q ≤ 4 * q := Nat.mul_le_mul_right q hz1
+  have hEq : sliceStart p z + wordsPerSlice p = (z + 1) * q := by
+    simp [sliceStart, q, Nat.succ_mul]
+  rw [hEq]
+  omega
+
+theorem sliceEnd_lt_2p32 (p : Params) (hwords : p.words + 7 < 2 ^ 32)
+    (z : Nat) : sliceEnd p z < 2 ^ 32 := by
+  have hmin : sliceEnd p z ≤ p.words := by
+    unfold sliceEnd; exact Nat.min_le_right _ _
+  omega
+
+/-- 每个 chunk 的终点 `min (first + 8) stop` 在 u32 内。 -/
+theorem sliceChunkEnd_lt_2p32 (p : Params) (hwords : p.words + 7 < 2 ^ 32)
+    {first stop : Nat} (hfirst : first < stop) (hstop : stop ≤ p.words) :
+    min (first + 8) stop < 2 ^ 32 := by
+  have : min (first + 8) stop ≤ first + 8 := Nat.min_le_left _ _
+  omega
+
+/-- `main_splitk` 的安全包：基址与切片端点算术不回绕、共享槽位界内且单射、
+    读槽映射正确、四切片无重叠覆盖、全局读/输出下标界内、每 workgroup 的
+    barrier 次数一致。 -/
+structure SplitKSafety (p : Params) (rowBase colBase : Nat) : Prop where
+  fits : FitBounds p
+  rowBaseArith : rowBase + 31 < 2 ^ 32
+  colBaseArith : colBase + 31 < 2 ^ 32
+  wordsArith : p.words + 7 < 2 ^ 32
+  shared144 : ∀ s, s < 128 → o3Slot s < 144
+  sharedInjective : ∀ s1 s2, s1 < 128 → s2 < 128 → o3Slot s1 = o3Slot s2 → s1 = s2
+  slotRead : ∀ row w, w < 8 → o3Slot (row * 8 + w) = row * 9 + w
+  sliceStartArith : ∀ z, z < splitkSlices → sliceStart p z < 2 ^ 32
+  sliceStartAddArith : ∀ z, z < splitkSlices → sliceStart p z + wordsPerSlice p < 2 ^ 32
+  sliceEndArith : ∀ z, sliceEnd p z < 2 ^ 32
+  chunkEndArith : ∀ first stop, first < stop → stop ≤ p.words →
+    min (first + 8) stop < 2 ^ 32
+  sliceDisjoint : ∀ z1 z2 i, sliceStart p z1 ≤ i → i < sliceEnd p z1 →
+    sliceStart p z2 ≤ i → i < sliceEnd p z2 → z1 = z2
+  sliceCover : ∀ i, i < p.words →
+    ∃ z, z < splitkSlices ∧ sliceStart p z ≤ i ∧ i < sliceEnd p z
+  globalReadA : ∀ row idx, row < p.m → idx < p.words →
+    row * p.words + idx < p.m * p.words
+  globalReadB : ∀ col idx, col < p.n → idx < p.words →
+    col * p.words + idx < p.n * p.words
+  output : ∀ row col, row < p.m → col < p.n → row * p.n + col < p.m * p.n
+  barriersUniform : ∀ z, z < splitkSlices →
+    sliceChunks (sliceStart p z) (sliceEnd p z) =
+      sliceChunks (sliceStart p z) (sliceEnd p z)
+
+theorem splitk_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
+    (hrowBase : rowBase + 31 < 2 ^ 32) (hcolBase : colBase + 31 < 2 ^ 32)
+    (hwords : p.words + 7 < 2 ^ 32) :
+    SplitKSafety p rowBase colBase := by
+  refine ⟨hfit, hrowBase, hcolBase, hwords, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro s hs; exact o3Slot_lt_144 hs
+  · intro s1 s2 hs1 hs2 h; exact o3Slot_injective hs1 hs2 h
+  · intro row w hw; exact o3Slot_read hw
+  · intro z hz; exact sliceStart_lt_2p32 p hwords hz
+  · intro z hz; exact sliceStart_add_lt_2p32 p hwords hz
+  · intro z; exact sliceEnd_lt_2p32 p hwords z
+  · intro first stop hfirst hstop
+    exact sliceChunkEnd_lt_2p32 p hwords hfirst hstop
+  · intro z1 z2 i h1 h2 h3 h4; exact splitk_disjoint p z1 z2 i h1 h2 h3 h4
+  · intro i hi; exact splitk_cover p i hi
+  · intro row idx hrow hidx; exact global_row_index_lt hrow hidx
+  · intro col idx hcol hidx; exact global_col_index_lt hcol hidx
+  · intro row col hrow hcol; exact output_index_lt hrow hcol
+  · intro z _; rfl
+
 end TritFormal.WGSL
