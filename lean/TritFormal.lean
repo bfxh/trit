@@ -177,6 +177,8 @@ import TritFormal.WgslO23Source
 import TritFormal.WgslO23
 import TritFormal.WgslSplitKSource
 import TritFormal.WgslSplitK
+import TritFormal.WgslTiled2VW16Source
+import TritFormal.WgslTiled2VW16
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点

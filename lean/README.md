@@ -3758,6 +3758,31 @@ slice 的部分和，最后四个 slice 通过 `atomicAdd` 汇总到输出缓冲
 GPU 执行；`atomicAdd` 只按整数加法语义建模，不建模执行顺序、竞争或输出缓冲清零；
 `RailsDisjoint` 仍是宿主打包器不变量。
 
+### 6.14 trit-gpu WGSL 剩余 2×2 变体（`WgslTiled2VW16`，2026-12-17）
+
+`WgslTiled2VW16` 把最后两个 2×2 变体纳入同一套源级模型：
+- `main_tiled2v`：16×16 tile、8×8 workgroup、2×2 输出，8-word 段；共享内存用
+  `array<vec2<u32>, 128>` 把 pos/neg 打包成 64 位读（语义上仍是四张平面）；
+- `main_tiled2w16`：同结构但段宽 16 word（`W16_WORDS = 16`），共享内存为 256 槽，
+  每线程装 4 个槽，屏障次数减半。
+
+`WgslTiled2VW16Source` 由 `scripts/wgsl_lean_align.py` 冻结 `const V_TILE` 到
+`main_tiled2v` 结束、`const W16_WORDS` 到 `main_tiled2w16` 结束两段源码，与其余
+冻结源一起逐字比对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `wideTiles` / `wideLoadWord` / `wideChunkDot` / `wideThreadSum` | 参数化段宽 `width` 的 chunk 数与显式 guard 模型 |
+| `wideThreadSum_eq_specDot` ★ | 任意 `width > 0` 下每个有效输出格的线程累加值 = `specDot`，无需 `RailsDisjoint` |
+| `tiled2v_thread_correct` / `tiled2w16_thread_correct` ★ | 两个变体在 2×2 寄存器映射下每个有效输出格 = `specDot` |
+| `slotDivMod` / `tiled2v_read_slot_layout` / `tiled2w16_read_slot_layout` | 读槽 `line * width + w` 的除/模还原到 `(line, w)` |
+| `loadSlot_decomp` / `tiled2v_load_slot_decomp` / `tiled2w16_load_slot_decomp` | 装载循环 `idx + t * 64` 覆盖 `128` / `256` 槽位 |
+| `tiled2vw16_safety` | `Tiled2VW16Safety`：`FitBounds` + 基址、槽位、全局读与输出界限 + barrier 次数一致 |
+
+边界与 6.13 相同：这是 WGSL 源级受限子集模型，不覆盖 Naga/SPIR-V/驱动翻译与真实
+GPU 执行；`vec2<u32>` 只按「同槽同时读出 pos/neg 两平面」建模，不建模 ld.shared
+指令数；`FitBounds` 之外不建模 u32 回绕。
+
 ## 7. 运行
 
 ```bash
@@ -3765,7 +3790,7 @@ GPU 执行；`atomicAdd` 只按整数加法语义建模，不建模执行顺序�
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
-python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4/o3/o2/splitk 与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL 全部 kernel 变体与 Lean 冻结源逐字一致
 python3 scripts/wgsl_lean_align.py --self-test  # 抽取/比对器自测
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
@@ -3782,9 +3807,10 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
 `main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
-`main_splitk` 则重跑 `python3 scripts/wgsl_lean_align.py --write` 并重新审模型，
-`WgslTiledSource.lean`、`WgslTiled24Source.lean`、`WgslO23Source.lean` 与
-`WgslSplitKSource.lean` 是生成物，不要手改。
+`main_splitk` / `main_tiled2v` / `main_tiled2w16` 则重跑
+`python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
+`WgslTiled24Source.lean`、`WgslO23Source.lean`、`WgslSplitKSource.lean` 与
+`WgslTiled2VW16Source.lean` 是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
