@@ -112,3 +112,18 @@ crates/trit-wspace/src/wsp2/bytes.rs
 crates/trit-wspace/src/wsp2/write.rs
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/repair.rs
+
+# 残差/访问/形状路径：WSPNetRest 建模 bias_f32 / scales / restore_bias_f32 / residual /
+# checked_area 与 Net::forward 的 skipChecked；NetRestVectors 段逐例对拍
+crates/trit-wspace/src/net/access.rs
+crates/trit-wspace/src/net/residual.rs
+crates/trit-wspace/src/net/shape.rs
+crates/trit-wspace/src/net/state.rs
+
+# repair 选项/softplus/energy 独立模块模型：WSPRepairCore 建模 defaultROpts、>20 直通
+# 分支、softplus 表查找、target softArg 与 f32 顺序累加、10.0 × keep.loss；
+# RepairCoreVectors 段逐例对拍
+crates/trit-wspace/src/repair/energy.rs
+crates/trit-wspace/src/repair/options.rs
+crates/trit-wspace/src/repair/scope.rs
+crates/trit-wspace/src/repair/softplus.rs

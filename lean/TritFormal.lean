@@ -72,6 +72,7 @@ import TritFormal.WSPVerify
 import TritFormal.WSPPack
 import TritFormal.WSPWire
 import TritFormal.WSPNetF32
+import TritFormal.WSPNetRest
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
 import TritFormal.WSP2IndexRead
@@ -135,6 +136,7 @@ import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
 import TritFormal.WSPRepairSearch
+import TritFormal.WSPRepairCore
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip

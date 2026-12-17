@@ -470,6 +470,8 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 
 | #81 | completed | **PR #1605 CI 绿灯修复**：`repair/softplus.rs` 与 `lean_vectors/repair_search.rs` 改用 `libm::log1pf(libm::expf(v))`，消除平台 libm 造成的 `RepairSearchVectors.energy` ±1 ulp 漂移；重新生成 `scripts/god_object_surface.json` 登记 `net_f32.rs` / `repair_search.rs` 类型与 `semantic/gate.rs::LowRankGate`；本地 `C053` 三 crate 测试通过 |
 
+| #82 | completed | **net/ 与 repair/ 剩余模块补齐**：新增 `WSPNetRest.lean`（`bias_f32` / `scales` / `restore_bias_f32` / `residual` / `checked_area` / `Net::forward` 残差 `skipChecked`，正反 `decide` 向量 `NetRestVectors`）与 `WSPRepairCore.lean`（`defaultROpts`、`softplus >20` 直通、`libm` 表查找、`softArg`、`energy` 顺序累加与 `10.0 × keep.loss`，`RepairCoreVectors` 18 条 softplus + 6 条 energy + 1 条 options）；`net/**`、`repair/**` 全部移入 `.github/lean-scope.txt`，`lean-pending.txt` 清空对应条目；`lake build` 437 jobs 通过 |
+
 ## 7. 工作方式与门禁
 
 - Windows 与 Linux 双端：Windows 用 PowerShell 7，Linux 用 Bash；两端各有仓库克隆。

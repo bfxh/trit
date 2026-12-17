@@ -74,12 +74,13 @@
 #                    f32 scale/bias_f32 位判定与跨层形状校验（Wsp2WireVectors 段逐例对拍）。
 #   WSPNetF32.lean —— net.rs 的 f32 读数层：binary32 乘加舍入、sign_f32 边界、readout /
 #                    with_scales / with_bias_f32 / permute_rows / state_hash 与向量对拍。
+#   WSPNetRest.lean —— net/{access,shape,residual}.rs 与 Net::forward 残差跳连：bias_f32 /
+#                    scales / restore_bias_f32 / checked_area / skipChecked 长度检查
+#                    （NetRestVectors 段逐例对拍）。
 #   WSPRepairSearch.lean —— repair.rs 的搜索控制流：候选 / scope / same_coord / visited /
 #                    半径 1、2 / 束搜索稳定排序 / keep / 预算耗尽；Oracle loss 与 energy
-#                    （含 softplus 的 exp/ln_1p）在 Rust 侧真跑取表，模型只对 f32 位模式
-#                    做 total_cmp 排序，不重算超越函数。
-#   net/**（access/residual/state 其余路径）与 repair/**（energy 的超越函数公式、
-#   options/scope/softplus 的独立模块级模型）仍没有完整逐行模型 —— 它们继续留在这张清单里。
-
-crates/trit-wspace/src/net/**
-crates/trit-wspace/src/repair/**
+#                    在 Rust 侧真跑取表，模型只对 f32 位模式做 total_cmp 排序。
+#   WSPRepairCore.lean —— repair/{options,softplus,energy}.rs 独立模型：默认选项、
+#                    softplus >20 直通与 libm 表查找、softArg 目标分支、f32 顺序累加与
+#                    10.0 × keep.loss（RepairCoreVectors 段逐例对拍）。
+#   当前留 pending 的只剩尚未纳入 WSP 范围的其余 crate 路径；net/** 与 repair/** 已全部进入 lean-scope。

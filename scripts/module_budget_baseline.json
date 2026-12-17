@@ -9087,6 +9087,10 @@
       "lines": 665
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/net_rest.rs",
+      "lines": 244
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/patch.rs",
       "lines": 55
     },
@@ -9101,6 +9105,10 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/program.rs",
       "lines": 648
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/repair_core.rs",
+      "lines": 341
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/repair_search.rs",

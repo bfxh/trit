@@ -24,7 +24,9 @@ import TritFormal.WSP2IndexJson
 import TritFormal.WSP2IndexIO
 import TritFormal.WSPWire
 import TritFormal.WSPNetF32
+import TritFormal.WSPNetRest
 import TritFormal.WSPRepairSearch
+import TritFormal.WSPRepairCore
 
 namespace WspVectors
 
@@ -2301,6 +2303,87 @@ theorem nf_hash_6 : stateHash [{ rows := 1, cols := 2, trits := [Ternary.True, T
 
 end NetF32Vectors
 
+section NetRestVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.NetF32
+open TritFormal.WSP.NetRest
+
+structure NfAccessCase where
+name : String
+layer : LayerF
+biasF : List UInt32
+scales : List UInt32
+resid : Bool
+restored : List UInt32
+restoredLayer : LayerF
+residualized : LayerF
+deriving DecidableEq
+
+def NfAccessCase.agree (c : NfAccessCase) : Bool :=
+biasF32 c.layer == c.biasF && layerScales c.layer == c.scales &&
+isResidualF c.layer == c.resid &&
+restoreBiasF32 c.layer c.restored == c.restoredLayer &&
+residualF c.layer == c.residualized
+
+/-- Rust `Layer::bias_f32` / `scales` / `restore_bias_f32` / `residual` 用例。 -/
+def nfAccessCases : List NfAccessCase := [
+  { name := "access_no_bias", layer := { rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [], resid := false }, biasF := [], scales := [1056964608, 1048576000], resid := false, restored := [0, 0], restoredLayer := { rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [0, 0], resid := false }, residualized := { rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [], resid := true } },
+  { name := "access_with_bias", layer := { rows := 2, cols := 2, trits := [Ternary.False, Ternary.Unknown, Ternary.True, Ternary.True], bias := [Ternary.Unknown, Ternary.True], scales := [1065353216, 1073741824], biasF := [1048576000, 3204448256], resid := false }, biasF := [1048576000, 3204448256], scales := [1065353216, 1073741824], resid := false, restored := [1069547520, 3222274048], restoredLayer := { rows := 2, cols := 2, trits := [Ternary.False, Ternary.Unknown, Ternary.True, Ternary.True], bias := [Ternary.Unknown, Ternary.True], scales := [1065353216, 1073741824], biasF := [1069547520, 3222274048], resid := false }, residualized := { rows := 2, cols := 2, trits := [Ternary.False, Ternary.Unknown, Ternary.True, Ternary.True], bias := [Ternary.Unknown, Ternary.True], scales := [1065353216, 1073741824], biasF := [1048576000, 3204448256], resid := true } },
+  { name := "access_already_resid", layer := { rows := 1, cols := 2, trits := [Ternary.True, Ternary.Unknown], bias := [Ternary.True], scales := [1056964608], biasF := [1077936128], resid := true }, biasF := [1077936128], scales := [1056964608], resid := true, restored := [1073741824], restoredLayer := { rows := 1, cols := 2, trits := [Ternary.True, Ternary.Unknown], bias := [Ternary.True], scales := [1056964608], biasF := [1073741824], resid := true }, residualized := { rows := 1, cols := 2, trits := [Ternary.True, Ternary.Unknown], bias := [Ternary.True], scales := [1056964608], biasF := [1077936128], resid := true } }
+]
+
+theorem nf_access_agree : nfAccessCases.all NfAccessCase.agree = true := by decide
+
+structure NfAreaCase where
+name : String
+rows : Nat
+cols : Nat
+expected : AreaOutcome
+deriving DecidableEq
+
+def NfAreaCase.agree (c : NfAreaCase) : Bool :=
+checkedAreaF c.rows c.cols == c.expected
+
+/-- Rust `net/shape.rs::checked_area` 的零维 / 合法 / 64 位溢出用例。 -/
+def nfAreaCases : List NfAreaCase := [
+  { name := "area_rows_zero", rows := 0, cols := 2, expected := AreaOutcome.empty },
+  { name := "area_cols_zero", rows := 2, cols := 0, expected := AreaOutcome.empty },
+  { name := "area_both_zero", rows := 0, cols := 0, expected := AreaOutcome.empty },
+  { name := "area_one", rows := 1, cols := 1, expected := AreaOutcome.ok 1 },
+  { name := "area_two_by_three", rows := 2, cols := 3, expected := AreaOutcome.ok 6 },
+  { name := "area_overflow_max_two", rows := 18446744073709551615, cols := 2, expected := AreaOutcome.overflow },
+  { name := "area_large_ok", rows := 65536, cols := 65536, expected := AreaOutcome.ok 4294967296 },
+  { name := "area_max_by_one", rows := 18446744073709551615, cols := 1, expected := AreaOutcome.ok 18446744073709551615 }
+]
+
+theorem nf_area_agree : nfAreaCases.all NfAreaCase.agree = true := by decide
+
+structure NfForwardCase where
+name : String
+layers : List LayerF
+input : List Trit
+expected : Option (List Trit)
+deriving DecidableEq
+
+def NfForwardCase.agree (c : NfForwardCase) : Bool :=
+forwardF c.layers c.input == c.expected
+
+/-- Rust `Net::forward` 的残差跳连同形 / 异形 / 长度错误 / 双层路径。 -/
+def nfForwardCases : List NfForwardCase := [
+  { name := "fwd_single_plain", layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1065353216, 1056964608], biasF := [], resid := false }], input := [Ternary.True, Ternary.False], expected := some [Ternary.True, Ternary.False] },
+  { name := "fwd_single_resid_same", layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1065353216, 1056964608], biasF := [], resid := true }], input := [Ternary.True, Ternary.False], expected := some [Ternary.True, Ternary.False] },
+  { name := "fwd_single_resid_shape_none", layers := [{ rows := 1, cols := 2, trits := [Ternary.True, Ternary.False], bias := [Ternary.True], scales := [1065353216], biasF := [], resid := true }], input := [Ternary.True, Ternary.False], expected := none },
+  { name := "fwd_single_plain_shape_ok", layers := [{ rows := 1, cols := 2, trits := [Ternary.True, Ternary.False], bias := [Ternary.True], scales := [1065353216], biasF := [], resid := false }], input := [Ternary.True, Ternary.False], expected := some [Ternary.True] },
+  { name := "fwd_two_layer_resid_middle", layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1065353216, 1056964608], biasF := [], resid := true }, { rows := 2, cols := 2, trits := [Ternary.True, Ternary.True, Ternary.False, Ternary.Unknown], bias := [Ternary.Unknown, Ternary.True], scales := [1056964608, 1065353216], biasF := [], resid := false }], input := [Ternary.False, Ternary.True], expected := some [Ternary.Unknown, Ternary.True] },
+  { name := "fwd_two_layer_plain", layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1065353216, 1056964608], biasF := [], resid := false }, { rows := 2, cols := 2, trits := [Ternary.True, Ternary.True, Ternary.False, Ternary.Unknown], bias := [Ternary.Unknown, Ternary.True], scales := [1056964608, 1065353216], biasF := [], resid := false }], input := [Ternary.False, Ternary.True], expected := some [Ternary.False, Ternary.True] },
+  { name := "fwd_input_len_bad", layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1065353216, 1056964608], biasF := [], resid := true }], input := [Ternary.True], expected := none }
+]
+
+theorem nf_forward_agree : nfForwardCases.all NfForwardCase.agree = true := by decide
+
+end NetRestVectors
+
 section RepairSearchVectors
 
 open TritFormal.WSP
@@ -2417,6 +2500,138 @@ set_option maxRecDepth 200000 in
 theorem repair_search_agree : repairSearchCases.all RepairSearchCase.agree = true := by decide
 
 end RepairSearchVectors
+
+section RepairCoreVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.NetF32
+open TritFormal.WSP.RepairSearch
+open TritFormal.WSP.RepairCore
+
+structure RcOptsCase where
+maxEdits : Nat
+beamWidth : Nat
+exhaustivePairs : Nat
+exhaustiveStates : Nat
+scopeNone : Bool
+rowOps : Bool
+keepNone : Bool
+deriving DecidableEq
+
+def RcOptsCase.agree (c : RcOptsCase) : Bool :=
+defaultROpts.maxEdits == c.maxEdits &&
+defaultROpts.beamWidth == c.beamWidth &&
+defaultROpts.exhaustivePairs == c.exhaustivePairs &&
+defaultROpts.exhaustiveStates == c.exhaustiveStates &&
+defaultROpts.scope.isNone == c.scopeNone &&
+defaultROpts.rowOps == c.rowOps &&
+defaultROpts.keepTable.isNone == c.keepNone
+
+/-- Rust `RepairOptions::default()` 的 7 个字段。 -/
+def rcOptsCases : List RcOptsCase := [
+{ maxEdits := 8, beamWidth := 64, exhaustivePairs := 20000, exhaustiveStates := 200000, scopeNone := true, rowOps := false, keepNone := true }
+]
+
+theorem rc_opts_agree : rcOptsCases.all RcOptsCase.agree = true := by decide
+
+structure RcSoftplusCase where
+name : String
+input : UInt32
+output : UInt32
+table : List (UInt32 × UInt32)
+passthrough : Bool
+deriving DecidableEq
+
+def RcSoftplusCase.agree (c : RcSoftplusCase) : Bool :=
+isGtTwenty c.input == c.passthrough &&
+softplusWith c.table c.input == some c.output
+
+/-- Rust `softplus` 的 >20 直通分支与 libm 表位模式。 -/
+def rcSoftplusCases : List RcSoftplusCase := [
+  { name := "sp_zero", input := 0, output := 1060205080, table := [(0, 1060205080)], passthrough := false },
+  { name := "sp_neg_zero", input := 2147483648, output := 1060205080, table := [(2147483648, 1060205080)], passthrough := false },
+  { name := "sp_one", input := 1065353216, output := 1067981045, table := [(1065353216, 1067981045)], passthrough := false },
+  { name := "sp_neg_one", input := 3212836864, output := 1050698710, table := [(3212836864, 1050698710)], passthrough := false },
+  { name := "sp_twenty", input := 1101004800, output := 1101004800, table := [(1101004800, 1101004800)], passthrough := false },
+  { name := "sp_above_twenty", input := 1101004801, output := 1101004801, table := [(1101004801, 1101004801)], passthrough := true },
+  { name := "sp_twenty_five", input := 1103626240, output := 1103626240, table := [(1103626240, 1103626240)], passthrough := true },
+  { name := "sp_hundred", input := 1120403456, output := 1120403456, table := [(1120403456, 1120403456)], passthrough := true },
+  { name := "sp_pos_inf", input := 2139095040, output := 2139095040, table := [(2139095040, 2139095040)], passthrough := true },
+  { name := "sp_neg_inf", input := 4286578688, output := 0, table := [(4286578688, 0)], passthrough := false },
+  { name := "sp_qnan", input := 2143289344, output := 2143289344, table := [(2143289344, 2143289344)], passthrough := false },
+  { name := "sp_snan", input := 2139095041, output := 2139095041, table := [(2139095041, 2139095041)], passthrough := false },
+  { name := "sp_neg_qnan", input := 4290772992, output := 4290772992, table := [(4290772992, 4290772992)], passthrough := false },
+  { name := "sp_min_subnormal", input := 1, output := 1060205080, table := [(1, 1060205080)], passthrough := false },
+  { name := "sp_neg_tiny", input := 2147483649, output := 1060205080, table := [(2147483649, 1060205080)], passthrough := false },
+  { name := "sp_max_finite", input := 2139095039, output := 2139095039, table := [(2139095039, 2139095039)], passthrough := true },
+  { name := "sp_neg_max_finite", input := 4286578687, output := 0, table := [(4286578687, 0)], passthrough := false }
+]
+
+theorem rc_softplus_agree : rcSoftplusCases.all RcSoftplusCase.agree = true := by decide
+
+structure RcEnergyCase where
+name : String
+layers : List LayerF
+inputs : List (List Trit)
+wants : List (List Trit)
+keepLoss : Option Nat
+table : List (UInt32 × UInt32)
+expected : Option UInt32
+deriving DecidableEq
+
+def RcEnergyCase.agree (c : RcEnergyCase) : Bool :=
+energyF c.table c.layers c.inputs c.wants c.keepLoss == c.expected
+
+/-- Rust `repair/energy.rs` 的 readout / target 分支 / 累加 / keep 项用例。 -/
+def rcEnergyCases : List RcEnergyCase := [
+  { name := "energy_basic_mix",
+    layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [], resid := false }],
+    inputs := [[Ternary.True, Ternary.False], [Ternary.False, Ternary.Unknown]],
+    wants := [[Ternary.True, Ternary.Unknown], [Ternary.Unknown, Ternary.False]],
+    keepLoss := none,
+    table := [(3217031168, 1045315401), (1056964608, 1064918300), (0, 1060205080), (3196059648, 1058238660)],
+    expected := some 1075606514 },
+  { name := "energy_keep_exact_zero",
+    layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [], resid := false }],
+    inputs := [[Ternary.True, Ternary.False], [Ternary.False, Ternary.Unknown]],
+    wants := [[Ternary.True, Ternary.Unknown], [Ternary.Unknown, Ternary.False]],
+    keepLoss := some 0,
+    table := [(3217031168, 1045315401), (1056964608, 1064918300), (0, 1060205080), (3196059648, 1058238660)],
+    expected := some 1075606514 },
+  { name := "energy_keep_mismatch",
+    layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [], resid := false }],
+    inputs := [[Ternary.True, Ternary.False], [Ternary.False, Ternary.Unknown]],
+    wants := [[Ternary.True, Ternary.Unknown], [Ternary.Unknown, Ternary.False]],
+    keepLoss := some 2,
+    table := [(3217031168, 1045315401), (1056964608, 1064918300), (0, 1060205080), (3196059648, 1058238660)],
+    expected := some 1102286462 },
+  { name := "energy_overflow_inf",
+    layers := [{ rows := 1, cols := 1, trits := [Ternary.True], bias := [Ternary.True], scales := [2139095039], biasF := [], resid := false }],
+    inputs := [[Ternary.True], [Ternary.False]],
+    wants := [[Ternary.False], [Ternary.Unknown]],
+    keepLoss := none,
+    table := [(2139095040, 2139095040), (0, 1060205080)],
+    expected := some 2139095040 },
+  { name := "energy_multi_layer",
+    layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.True, Ternary.True], bias := [Ternary.True, Ternary.Unknown], scales := [1056964608, 1069547520], biasF := [], resid := false }, { rows := 2, cols := 2, trits := [Ternary.True, Ternary.Unknown, Ternary.False, Ternary.True], bias := [Ternary.Unknown, Ternary.True], scales := [1065353216, 1048576000], biasF := [], resid := false }],
+    inputs := [[Ternary.True, Ternary.False]],
+    wants := [[Ternary.True, Ternary.Unknown]],
+    keepLoss := none,
+    table := [(3212836864, 1050698710), (0, 1060205080)],
+    expected := some 1065406978 },
+  { name := "energy_readout_shape_error",
+    layers := [{ rows := 2, cols := 2, trits := [Ternary.True, Ternary.False, Ternary.Unknown, Ternary.True], bias := [Ternary.True, Ternary.False], scales := [1056964608, 1048576000], biasF := [], resid := false }],
+    inputs := [[Ternary.True, Ternary.False, Ternary.Unknown]],
+    wants := [[Ternary.True, Ternary.Unknown]],
+    keepLoss := none,
+    table := [],
+    expected := none }
+]
+
+set_option maxRecDepth 200000 in
+theorem rc_energy_agree : rcEnergyCases.all RcEnergyCase.agree = true := by decide
+
+end RepairCoreVectors
 
 section PlanTypesVectors
 
