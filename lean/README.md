@@ -3848,6 +3848,24 @@ K32 / K16 两个内核及其 S2 双片入口的源级模型：
 顺序、Naga/SPIR-V/驱动翻译与真实 GPU 执行；u32 索引按 `FitBounds` 不回绕，
 S2 的 `words + 63` 跨度计算另要求 `p.words + 63 < 2^32`。
 
+### 6.17 trit-gpu O23 / SplitK 安全包（`WgslO23` / `WgslSplitK`，2026-12-17）
+
+补齐 144 槽 3-popc 两个入口的源级安全定理（数值正确性此前已由 6.12 / 6.13 覆盖）：
+
+- `o3Slot s = (s / 8) * 9 + s % 8`：`o3Slot_lt_144` 证明 `s < 128 ⇒ o3Slot s < 144`；
+  `o3Slot_injective` 证明写入槽 `s = idx + t * 64` 在 0..127 上单射（无共享槽写冲突）；
+  `o3Slot_read` 证明读线程 `row * 9 + w` 等于 `o3Slot (row * 8 + w)`；
+- `O23Safety` / `o23_safety`：基址加 31 不回绕、共享界与单射、读槽映射、A/B 全局读
+  下标、输出下标与 barrier 次数一致；`main_tiled2o3` / `main_tiled2o2` 共用同一布局；
+- `SplitKSafety` / `splitk_safety`：在 O23 共享布局之外，证明 `sliceStart` 与
+  `sliceStart + wordsPerSlice` 不回绕（`p.words + 7 < 2^32` 且 `z < 4`）、
+  `sliceEnd` 与 chunk 终点 `min (first + 8) stop` 界内，并把四切片两两不交、
+  覆盖 `[0, p.words)` 一并收进安全包。
+
+边界：仍为源级模型，不建模 `atomicAdd` 并发顺序、共享内存硬件内存序、Naga/驱动翻译
+与真实 GPU 执行；SplitK 的切片算术安全前提是 `p.words + 7 < 2^32`（由 `FitBounds`
+给出）并调用方限定 `z < SLICES`。
+
 ## 7. 运行
 
 ```bash
