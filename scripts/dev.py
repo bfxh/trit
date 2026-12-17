@@ -15,9 +15,12 @@
   - 先跑逐包 `cargo fmt -p <pkg> -- --check`（与 ci.yml 同口径，避开 Windows 上
     `cargo fmt --all` 的 CreateProcess 命令行上限），再对受影响 crate 跑
     `cargo clippy ... --all-targets --locked -- -D warnings`，最后
-    `cargo nextest run ... --locked`；只改文档/脚本时跳过 Rust 门。
+    `cargo nextest run ... --locked`；只改文档/脚本时跳过 Rust 门，但仍会在最前面跑
+    对应的轻量 Python 门：文档改动跑 docs_hygiene / doc_gate / doc_pointers，脚本改动跑
+    test_surface（Rust + 文档/脚本混合改动时 Python 门也先跑）。
   - ci：无视作用域，对全工作区跑同一套 fmt / clippy / nextest，并补 nextest 不覆盖的
-    doctest。它只是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation / docs 等门。
+    doctest（不含 Python 门）。它只是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
+    docs 等门。
   - 不写 .cargo/config.toml、不注册 cargo alias；命令由本脚本直接按参数列表执行。
 
 exit：0 全绿或按范围跳过；1 任一门失败；2 用法/--base 无效。
@@ -127,15 +130,40 @@ def _scope_args(scope: dict) -> list[str]:
     return [token for token in scope.get("args", "").split() if token]
 
 
+def python_steps(files: list[str]) -> list[tuple[str, list[list[str]]]]:
+    """非 Rust 改动的轻量 Python 门：文档门与测试面体检，按改动面触发。"""
+    docs_touched = any(ci_scope.is_docs(path) for path in files)
+    scripts_touched = any(path.replace("\\", "/").startswith("scripts/") for path in files)
+    steps: list[tuple[str, list[list[str]]]] = []
+    if docs_touched:
+        steps.append(
+            (
+                "docs-gates",
+                [
+                    [sys.executable, "scripts/docs_hygiene.py"],
+                    [sys.executable, "scripts/doc_gate.py"],
+                    [sys.executable, "scripts/doc_pointers.py"],
+                ],
+            )
+        )
+    if scripts_touched:
+        steps.append(("test-surface", [[sys.executable, "scripts/test_surface.py"]]))
+    return steps
+
+
 def build_steps(
-    scope: dict, mode: str, packages: list[str]
+    scope: dict,
+    mode: str,
+    packages: list[str],
+    files: list[str] | None = None,
 ) -> list[tuple[str, list[list[str]]]]:
     """把作用域决策编译成顺序门；每门可含多条命令（fmt 逐包，避开 Windows 命令行上限）。"""
     if mode not in ("fast", "ci"):
         raise ValueError(f"未知模式：{mode}")
+    nonrust = python_steps(files or []) if mode == "fast" else []
     if mode == "fast":
         if scope.get("only_docs") and not scope.get("full"):
-            return []
+            return nonrust
         full = bool(scope.get("full")) or not _scope_args(scope)
     else:
         full = True
@@ -152,6 +180,7 @@ def build_steps(
         nextest = ["cargo", "nextest", "run", *args, "--locked"]
 
     steps: list[tuple[str, list[list[str]]]] = [
+        *nonrust,
         ("fmt", fmt_commands),
         ("clippy", [clippy]),
         ("nextest", [nextest]),
@@ -210,7 +239,7 @@ def run_steps(
 
 def describe_scope(scope: dict) -> str:
     if scope.get("only_docs") and not scope.get("full"):
-        return "只改文档（跳过 Rust 门）"
+        return "只改文档/脚本（跳过 Rust 门）"
     if scope.get("full"):
         return f"全量（{scope.get('reason', '')}）"
     return f"窄化：{scope.get('crates', '')}（{scope.get('reason', '')}）"
@@ -284,7 +313,38 @@ def self_test() -> int:
         == [["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]]
         and ci_steps[3][1] == [["cargo", "test", "--workspace", "--locked", "--doc"]],
     )
-    check("只改文档时 fast 不跑 Rust 门", build_steps(docs, "fast", packages) == [])
+    docs_steps = build_steps(docs, "fast", packages, ["docs/08.md"])
+    check(
+        "只改文档时 fast 跳过 Rust 门但跑文档 Python 门",
+        [label for label, _ in docs_steps] == ["docs-gates"]
+        and docs_steps[0][1]
+        == [
+            [sys.executable, "scripts/docs_hygiene.py"],
+            [sys.executable, "scripts/doc_gate.py"],
+            [sys.executable, "scripts/doc_pointers.py"],
+        ],
+    )
+    script_steps = build_steps(docs, "fast", packages, ["scripts/dev.py"])
+    check(
+        "只改脚本时 fast 跑 test_surface",
+        [label for label, _ in script_steps] == ["test-surface"]
+        and script_steps[0][1] == [[sys.executable, "scripts/test_surface.py"]],
+    )
+    mixed_steps = build_steps(
+        narrow,
+        "fast",
+        packages,
+        ["crates/trit-core/src/lib.rs", "docs/08.md", "scripts/dev.py"],
+    )
+    check(
+        "Rust + 文档/脚本改动：Python 门先跑，再跑 fmt/clippy/nextest",
+        [label for label, _ in mixed_steps]
+        == ["docs-gates", "test-surface", "fmt", "clippy", "nextest"],
+    )
+    check(
+        "没有改动文件时不凭 only_docs 空跑 Python 门",
+        build_steps(docs, "fast", packages) == [],
+    )
     check(
         "非全量但没有 -p 参数时兜底全量",
         build_steps({"full": False, "only_docs": False, "args": ""}, "fast", packages)[1][1][0][2]
@@ -424,10 +484,10 @@ def main(argv: list[str]) -> int:
     if packages is None:
         print("dev.py: 无法读取 workspace 包列表 => fmt 门不能空跑", file=sys.stderr)
         return 2
-    steps = build_steps(scope, "fast", packages)
+    steps = build_steps(scope, "fast", packages, files)
     if not steps:
         print(
-            "dev.py fast：没有受影响的 Rust crate，跳过 fmt / clippy / nextest；"
+            "dev.py fast：没有受影响的 Rust crate，也没有需要跑的轻量 Python 门；"
             "全量检查用 `python scripts/dev.py ci`。",
             flush=True,
         )
