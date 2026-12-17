@@ -7,5 +7,14 @@
   "pkg": "scripts/release_verify.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "release_verify: provenance 不绑定 source-digest",
+  "file": "scripts/release_verify.py",
+  "old": "            \"--source-digest\", digest,",
+  "new": "            \"--source-digest\", \"0\" * 40,",
+  "pkg": "scripts/release_verify.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

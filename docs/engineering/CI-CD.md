@@ -22,7 +22,10 @@
   或测试夹具写进说明。需要解释质量时，只写“质量门通过”这类结论。
 - `release.yml` 发布前用 `scripts/release_verify.py` 硬校验：`tag` 必须经 GitHub API
   验证为已签名且指向当前提交，`assets --dir dist` 要求 `SHA256SUMS` 与发布文件逐字节一致
-  且无漏列/多列；`assemble` 生成清单后也会 `sha256sum -c` 自检（非 tag 演练同样跑）。
+  且无漏列/多列，`provenance --dir dist` 对目录里每个文件（含 `SHA256SUMS`）调
+  `gh attestation verify`，绑定仓库、release workflow、tag ref、提交摘要与 GitHub 托管
+  runner，任一文件缺有效 SLSA provenance v1 即拒绝发布；`assemble` 生成清单后也会
+  `sha256sum -c` 自检（非 tag 演练同样跑）。
 
 ## 2. Workflow 分工
 
@@ -186,12 +189,15 @@ tag push 后：
   GitHub 分支保护的 required check 上下文，否则检查全绿但 PR 仍会 `BLOCKED`（门禁：`scripts/ci_integrity.py`）。
 - 当前质量门矩阵是 Ubuntu + Windows；macOS 由 `release.yml#build` 的构建、host test
   与 smoke 覆盖，未单独跑 Python 质量门。
-- 没有制品签名、SLSA provenance 或可重复构建声明；`SHA256SUMS` 只做传输完整性校验。
+- 已生成并验收 OIDC SLSA provenance v1（三平台归档与 `SHA256SUMS` 各自有 attestation，
+  发布前由 `release_verify.py provenance` 逐个校验）；仍未做制品独立签名、可重复构建声明
+  或离线验签方案。
 - `ci_budget.py --offline` 只做静态预算检查，不代替真实 runner 的耗时观测。
 
 ## 9. 预发布演练与回滚
 
 - 受控预发布用带后缀的签名 tag（例如 `v0.12.0-rc.1`）：基版本与 `trit-cli` 版本一致，
-  `release.yml` 会把它发布为 GitHub prerelease；发布前仍硬校验 tag 签名与 `SHA256SUMS`。
+  `release.yml` 会把它发布为 GitHub prerelease；发布前仍硬校验 tag 签名、`SHA256SUMS`
+  与 provenance attestation。
 - 一键回滚：`gh release delete <tag> --yes --cleanup-tag` 同时删除 GitHub Release 与远端 tag；
   再 `git tag -d <tag>` 清本地 tag。回滚后再次推送同 tag 会重新走完整发布链。

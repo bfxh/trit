@@ -231,6 +231,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      attestations: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -250,6 +251,17 @@ jobs:
 
       - name: Verify release assets
         run: python scripts/release_verify.py assets --dir dist
+
+      - name: Verify provenance attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/release_verify.py provenance \
+            --dir dist \
+            --repo "${GITHUB_REPOSITORY}" \
+            --workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" \
+            --source-ref "${GITHUB_REF}" \
+            --source-digest "$(git rev-parse HEAD)"
 
       - name: Upload release assets
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2

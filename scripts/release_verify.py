@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""发布前校验：tag 签名（GitHub API）与组装好的发布资产校验和。
+"""发布前校验：tag 签名、发布资产校验和与 provenance attestation。
 
 用法：
   python scripts/release_verify.py tag --repo OWNER/REPO --tag vX.Y.Z \
       [--expect-commit SHA] [--allow-unsigned]
   python scripts/release_verify.py tagname --tag vX.Y.Z[-rc.N] --version 0.12.0
   python scripts/release_verify.py assets --dir dist
+  python scripts/release_verify.py provenance --dir dist --repo OWNER/REPO \
+      --workflow OWNER/REPO/.github/workflows/release.yml \
+      --source-ref refs/tags/vX.Y.Z --source-digest SHA
   python scripts/release_verify.py --self-test
 
 口径：
@@ -16,6 +19,9 @@
 - `--expect-commit` 非空时要求 tag 指向的提交与它逐字一致，防止发错对象。
 - `assets` 要求 `SHA256SUMS` 恰好覆盖目录里的普通文件：缺文件、多文件、
   摘要不符、非法/重复行都判红。只接受纯文件名，不接受路径分隔符或符号链接。
+- `provenance` 对目录里每个普通文件（含 `SHA256SUMS`）调用 `gh attestation verify`，
+  逐个绑定 repo、signer workflow、tag ref 与 commit digest，且要求 GitHub-hosted
+  runner 签出的 SLSA provenance v1；任一文件验不过整条判红。
 - 未知响应形状、gh 调用失败一律 fail-closed；`--allow-unsigned` 是显式逃生口，
   放行时必须在输出里点名「未签名」。
 """
@@ -34,6 +40,11 @@ TAG_RE = re.compile(r"^[A-Za-z0-9._+-]+$")
 VER_RE = re.compile(r"^\d+\.\d+\.\d+(?:\.\d+)?$")
 PRE_RE = re.compile(r"^[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*$")
 SUM_RE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")
+DIGEST_RE = re.compile(r"^[0-9a-f]{40}$")
+PROV_REF_RE = re.compile(r"^refs/tags/[A-Za-z0-9._+-]+$")
+PROV_WORKFLOW_RE = re.compile(
+    r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml$")
+PROVENANCE_PREDICATE = "https://slsa.dev/provenance/v1"
 
 
 def _gh_api_default(path: str) -> tuple[dict | None, str]:
@@ -189,6 +200,82 @@ def verify_assets(directory: pathlib.Path) -> tuple[bool, list[str]]:
     return True, lines
 
 
+def _gh_attestation_default(cmd: list[str]) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(
+            ["gh", "attestation", "verify", *cmd],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace", timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, str(exc)
+    output = (proc.stderr.strip() or proc.stdout.strip())
+    return proc.returncode, output
+
+
+def verify_provenance(
+    directory: pathlib.Path,
+    repo: str,
+    workflow: str,
+    source_ref: str,
+    source_digest: str,
+    runner: object = None,
+) -> tuple[bool, list[str]]:
+    """逐个文件验证 SLSA provenance attestation；runner 可注入用于自测。"""
+    if not REPO_RE.match(repo):
+        return False, [f"FAIL repo 形状不对：{repo!r}（要 owner/repo）"]
+    workflow = workflow.strip()
+    if not PROV_WORKFLOW_RE.match(workflow) or not workflow.startswith(repo + "/"):
+        return False, [f"FAIL signer workflow 形状不对或不属于 {repo}：{workflow!r}"]
+    source_ref = source_ref.strip()
+    if not PROV_REF_RE.match(source_ref):
+        return False, [f"FAIL --source-ref 要 refs/tags/<tag>：{source_ref!r}"]
+    digest = source_digest.strip().lower()
+    if not DIGEST_RE.match(digest):
+        return False, [f"FAIL --source-digest 要 40 位十六进制：{source_digest!r}"]
+    if not directory.is_dir():
+        return False, [f"FAIL 资产目录不存在：{directory}"]
+    files: list[pathlib.Path] = []
+    red: list[str] = []
+    for path in sorted(directory.iterdir(), key=lambda item: item.name):
+        if path.is_symlink() or not path.is_file():
+            red.append(f"FAIL provenance 输入不是普通文件：{path.name}")
+        else:
+            files.append(path)
+    if red:
+        return False, red
+    names = [path.name for path in files]
+    if "SHA256SUMS" not in names:
+        return False, ["FAIL provenance 输入缺 SHA256SUMS"]
+    if len(files) < 2:
+        return False, ["FAIL provenance 输入除 SHA256SUMS 外没有发布资产"]
+
+    run = runner or _gh_attestation_default
+    lines: list[str] = []
+    for path in files:
+        cmd = [
+            str(path),
+            "--repo", repo,
+            "--signer-workflow", workflow,
+            "--source-ref", source_ref,
+            "--source-digest", digest,
+            "--predicate-type", PROVENANCE_PREDICATE,
+            "--deny-self-hosted-runners",
+        ]
+        rc, output = run(cmd)
+        if rc == 0:
+            lines.append(f"OK provenance {path.name}（{workflow} @ {source_ref}，commit {digest[:12]}）")
+        else:
+            detail = (output or "").strip().splitlines()
+            detail_line = detail[-1] if detail else f"rc={rc}"
+            lines.append(f"FAIL provenance {path.name}：{detail_line[:240]}")
+            red.append(path.name)
+    if red:
+        return False, lines
+    lines.append(f"OK provenance：{len(files)} 个文件全部通过 SLSA provenance 验收")
+    return True, lines
+
+
 def _value(argv: list[str], flag: str, default: str = "") -> str:
     if flag not in argv:
         return default
@@ -200,7 +287,9 @@ def _value(argv: list[str], flag: str, default: str = "") -> str:
 
 def _usage() -> int:
     print("用法：release_verify.py tag --repo OWNER/REPO --tag TAG [--expect-commit SHA] "
-          "[--allow-unsigned] | assets --dir DIR | --self-test")
+          "[--allow-unsigned] | tagname --tag TAG --version VER | assets --dir DIR | "
+          "provenance --dir DIR --repo OWNER/REPO --workflow OWNER/REPO/.github/workflows/release.yml "
+          "--source-ref refs/tags/TAG --source-digest SHA | --self-test")
     return 2
 
 
@@ -269,6 +358,60 @@ def self_test() -> int:
     check("空预发布后缀判红", verify_tag_name("v0.12.0-", "0.12.0")[0], False)
     check("无 v 前缀判红", verify_tag_name("0.12.0", "0.12.0")[0], False)
     check("工作区版本非法判红", verify_tag_name("v0.12.0", "latest")[0], False)
+
+    def provenance_case(files: dict[str, bytes], *, fail_name: str = "",
+                        repo: str = "o/r", workflow: str = "o/r/.github/workflows/release.yml",
+                        source_ref: str = "refs/tags/v1.2.3",
+                        source_digest: str = commit) -> tuple[bool, list[str], list[list[str]]]:
+        calls: list[list[str]] = []
+
+        def fake_run(cmd: list[str]) -> tuple[int, str]:
+            calls.append(cmd)
+            if fail_name and pathlib.Path(cmd[0]).name == fail_name:
+                return 1, "verification failed: no matching attestations"
+            return 0, ""
+
+        with tempfile.TemporaryDirectory(prefix="release-provenance-") as tmp:
+            root = pathlib.Path(tmp)
+            for name, body in files.items():
+                (root / name).write_bytes(body)
+            ok_, lines_ = verify_provenance(root, repo, workflow, source_ref,
+                                            source_digest, runner=fake_run)
+        return ok_, lines_, calls
+
+    prov_files = {"SHA256SUMS": b"sums", "a.tar.gz": b"alpha"}
+    ok, lines, calls = provenance_case(prov_files)
+    check("provenance 逐文件通过", ok, True)
+    check("provenance 覆盖 SHA256SUMS 与资产", len(calls), 2)
+    check("provenance 命令绑定 repo/workflow/ref/digest",
+          all("--repo" in cmd and "o/r" in cmd and "--signer-workflow" in cmd
+              and "o/r/.github/workflows/release.yml" in cmd
+              and "--source-ref" in cmd and "refs/tags/v1.2.3" in cmd
+              and "--source-digest" in cmd and commit in cmd for cmd in calls), True)
+    check("provenance 要求 SLSA v1 与托管 runner",
+          all("--predicate-type" in cmd and PROVENANCE_PREDICATE in cmd
+              and "--deny-self-hosted-runners" in cmd for cmd in calls), True)
+    check("provenance 输出汇总", any("provenance" in line and "2 个文件" in line for line in lines),
+          True)
+    ok, lines, calls = provenance_case(prov_files, fail_name="a.tar.gz")
+    check("任一文件 provenance 失败则整体判红", ok, False)
+    check("provenance 失败点名文件", any("FAIL provenance a.tar.gz" in line for line in lines),
+          True)
+    check("provenance 失败仍检查其余文件", len(calls), 2)
+    check("provenance 非法 digest 判红", provenance_case(prov_files, source_digest="abc")[0], False)
+    check("provenance 非 tag ref 判红",
+          provenance_case(prov_files, source_ref="refs/heads/main")[0], False)
+    check("provenance workflow 不属于 repo 判红",
+          provenance_case(prov_files, workflow="x/y/.github/workflows/release.yml")[0], False)
+    check("provenance 缺 SHA256SUMS 判红",
+          provenance_case({"a.tar.gz": b"alpha"})[0], False)
+    check("provenance 只有 SHA256SUMS 判红",
+          provenance_case({"SHA256SUMS": b"sums"})[0], False)
+    with tempfile.TemporaryDirectory(prefix="release-provenance-empty-") as tmp:
+        check("provenance 目录缺失判红",
+              verify_provenance(pathlib.Path(tmp) / "missing", "o/r",
+                                "o/r/.github/workflows/release.yml",
+                                "refs/tags/v1.2.3", commit)[0], False)
 
     def assets_case(files: dict[str, bytes], manifest_text: str | None = None) -> tuple[bool, list[str]]:
         with tempfile.TemporaryDirectory(prefix="release-verify-") as tmp:
@@ -346,6 +489,14 @@ def main(argv: list[str]) -> int:
             )
         elif cmd == "assets":
             ok, lines = verify_assets(pathlib.Path(_value(argv, "--dir")))
+        elif cmd == "provenance":
+            ok, lines = verify_provenance(
+                pathlib.Path(_value(argv, "--dir")),
+                _value(argv, "--repo"),
+                _value(argv, "--workflow"),
+                _value(argv, "--source-ref"),
+                _value(argv, "--source-digest"),
+            )
         else:
             return _usage()
     except SystemExit as exc:
