@@ -15,19 +15,19 @@ impl TraceEventStore {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
             Err(error) => return Err(self.io(error)),
         };
-        if bytes.is_empty() {
-            return Ok(0);
-        }
         let Some(position) = bytes.iter().rposition(|byte| *byte == b'\n') else {
+            if bytes.is_empty() {
+                return Ok(0);
+            }
             let dropped = bytes.len() as u64;
-            std::fs::write(&self.path, b"").map_err(|error| self.io(error))?;
+            self.write_guarded(&self.path, b"", "轨迹文件")?;
             return Ok(dropped);
         };
         if position + 1 == bytes.len() {
             return Ok(0);
         }
         let dropped = (bytes.len() - position - 1) as u64;
-        std::fs::write(&self.path, &bytes[..=position]).map_err(|error| self.io(error))?;
+        self.write_guarded(&self.path, &bytes[..=position], "轨迹文件")?;
         Ok(dropped)
     }
 }

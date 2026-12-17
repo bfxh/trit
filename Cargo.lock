@@ -3472,6 +3472,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "trit-core",
+ "trit-fsguard",
  "trit-log",
  "trit-ops",
  "trit-schedule",

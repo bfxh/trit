@@ -5472,7 +5472,7 @@
     },
     {
       "file": "crates/trit-orch/src/delivery.rs",
-      "lines": 476
+      "lines": 474
     },
     {
       "file": "crates/trit-orch/src/delivery/check.rs",
@@ -5587,12 +5587,8 @@
       "lines": 357
     },
     {
-      "file": "crates/trit-orch/src/io_atomic.rs",
-      "lines": 83
-    },
-    {
       "file": "crates/trit-orch/src/lib.rs",
-      "lines": 35
+      "lines": 34
     },
     {
       "file": "crates/trit-orch/src/model.rs",
@@ -5704,7 +5700,7 @@
     },
     {
       "file": "crates/trit-orch/src/shadow/store.rs",
-      "lines": 277
+      "lines": 269
     },
     {
       "file": "crates/trit-orch/src/status.rs",
@@ -5756,7 +5752,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/anchor.rs",
-      "lines": 199
+      "lines": 191
     },
     {
       "file": "crates/trit-orch/src/trace_store/commit.rs",
@@ -5808,7 +5804,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/watermark.rs",
-      "lines": 50
+      "lines": 47
     },
     {
       "file": "crates/trit-orch/src/trace_store/write.rs",
@@ -6065,6 +6061,10 @@
     {
       "file": "crates/trit-orch/tests/obligations/core.rs",
       "lines": 551
+    },
+    {
+      "file": "crates/trit-orch/tests/output_write_hardlink.rs",
+      "lines": 184
     },
     {
       "file": "crates/trit-orch/tests/patch.rs",

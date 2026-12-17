@@ -114,22 +114,20 @@ impl DeliveryJournal {
         self.validate()?;
         let path = Self::path(root, &self.packet_id);
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|error| Error::InputParse {
-                message: format!("create {}: {error}", parent.display()),
+            trit_fsguard::dir::ensure_dir(parent, "交接账本目录").map_err(|message| {
+                Error::InputParse {
+                    message: format!("create {}: {message}", parent.display()),
+                }
             })?;
         }
         let text = serde_json::to_vec_pretty(self).map_err(|error| Error::InputParse {
             message: format!("serialize ledger: {error}"),
         })?;
-        let temp = path.with_extension("json.tmp");
-        fs::write(&temp, text).map_err(|error| Error::InputParse {
-            message: format!("write {}: {error}", temp.display()),
+        trit_fsguard::save::write(&path, text, "交接账本").map_err(|message| {
+            Error::InputParse {
+                message: format!("write {}: {message}", path.display()),
+            }
         })?;
-        if let Err(error) = crate::io_atomic::replace_file(&temp, &path) {
-            return Err(Error::InputParse {
-                message: format!("rename {}: {error}", path.display()),
-            });
-        }
         Ok(path)
     }
 

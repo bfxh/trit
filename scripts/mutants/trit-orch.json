@@ -502,5 +502,65 @@
     "pkg": "trit-orch",
     "filter": "handoff_gate_uses_state_hash_and_expiry",
     "diagnostic": "ORCH_HANDOFF_EXPIRED"
+  },
+  {
+    "name": "orch: delivery ledger must reject hardlinked target",
+    "file": "crates/trit-orch/src/delivery.rs",
+    "old": "trit_fsguard::save::write(&path, text, \"交接账本\")",
+    "new": "std::fs::write(&path, text)",
+    "pkg": "trit-orch",
+    "filter": "delivery_journal_rejects_hardlinked_target",
+    "diagnostic": "ORCH_DELIVERY_OUTPUT_GUARD",
+    "target": "output_write_hardlink"
+  },
+  {
+    "name": "orch: recover empty trace must reject hardlinked target",
+    "file": "crates/trit-orch/src/trace_store/recover.rs",
+    "old": "self.write_guarded(&self.path, b\"\", \"轨迹文件\")",
+    "new": "std::fs::write(&self.path, b\"\").map_err(|error| self.io(error))",
+    "pkg": "trit-orch",
+    "filter": "recover_truncation_rejects_hardlinked_target",
+    "diagnostic": "ORCH_RECOVER_ALL_OUTPUT_GUARD",
+    "target": "output_write_hardlink"
+  },
+  {
+    "name": "orch: recover tail trim must reject hardlinked target",
+    "file": "crates/trit-orch/src/trace_store/recover.rs",
+    "old": "self.write_guarded(&self.path, &bytes[..=position], \"轨迹文件\")",
+    "new": "std::fs::write(&self.path, &bytes[..=position]).map_err(|error| self.io(error))",
+    "pkg": "trit-orch",
+    "filter": "recover_trim_rejects_hardlinked_target",
+    "diagnostic": "ORCH_RECOVER_TAIL_OUTPUT_GUARD",
+    "target": "output_write_hardlink"
+  },
+  {
+    "name": "orch: watermark must reject hardlinked target",
+    "file": "crates/trit-orch/src/trace_store/watermark.rs",
+    "old": "trit_fsguard::save::write(&path, format!(\"{seq}\\n\"), \"轨迹水位\")",
+    "new": "std::fs::write(&path, format!(\"{seq}\\n\")).map_err(|error| error.to_string())",
+    "pkg": "trit-orch",
+    "filter": "trace_watermark_rejects_hardlinked_target",
+    "diagnostic": "ORCH_WATERMARK_OUTPUT_GUARD",
+    "target": "output_write_hardlink"
+  },
+  {
+    "name": "orch: trace anchor must reject hardlinked target",
+    "file": "crates/trit-orch/src/trace_store/anchor.rs",
+    "old": "trit_fsguard::save::write(&path, text.as_bytes(), \"轨迹锚点\")",
+    "new": "std::fs::write(&path, text.as_bytes()).map_err(|error| error.to_string())",
+    "pkg": "trit-orch",
+    "filter": "trace_anchor_rejects_hardlinked_target",
+    "diagnostic": "ORCH_TRACE_ANCHOR_OUTPUT_GUARD",
+    "target": "output_write_hardlink"
+  },
+  {
+    "name": "orch: shadow anchor must reject hardlinked target",
+    "file": "crates/trit-orch/src/shadow/store.rs",
+    "old": "trit_fsguard::save::write(&data, text.as_bytes(), \"影子锚点\")",
+    "new": "std::fs::write(&data, text.as_bytes()).map_err(|error| error.to_string())",
+    "pkg": "trit-orch",
+    "filter": "shadow_anchor_rejects_hardlinked_target",
+    "diagnostic": "ORCH_SHADOW_ANCHOR_OUTPUT_GUARD",
+    "target": "output_write_hardlink"
   }
 ]

@@ -7,7 +7,6 @@
 use std::fmt;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
@@ -154,18 +153,11 @@ impl ShadowAnchor {
             message: error.to_string(),
         })?;
         let data = self.data_path();
-        static SEQ: AtomicU64 = AtomicU64::new(0);
-        let serial = SEQ.fetch_add(1, Ordering::Relaxed);
-        let mut temporary = data.as_os_str().to_os_string();
-        temporary.push(format!(".{}.{}.tmp", std::process::id(), serial));
-        let temporary = PathBuf::from(temporary);
-        std::fs::write(&temporary, text).map_err(|error| Error::TraceIo {
-            path: temporary.display().to_string(),
-            message: error.to_string(),
-        })?;
-        crate::io_atomic::replace_file(&temporary, &data).map_err(|error| Error::TraceIo {
-            path: data.display().to_string(),
-            message: error.to_string(),
+        trit_fsguard::save::write(&data, text.as_bytes(), "影子锚点").map_err(|message| {
+            Error::TraceIo {
+                path: data.display().to_string(),
+                message,
+            }
         })
     }
 }
