@@ -188,8 +188,13 @@ cuda-oxide 的参考内核没做；若他们同样处理，差距会缩小（幅
 - GPU 测试需要 `--features gpu` + 真实 adapter，CI 上没有，因此**变异门不覆盖这些内核**；
   正确性靠 `tests/matmul.rs` 在本机对拍（1×1×1、33×100×17 非整字/非方阵、k=37 标量装载回退；
   三值与 f32 共 11 个内核全部逐元素校验）。默认测试 `tests/wgsl_naga.rs` 不创建 GPU
-  adapter，只用 Naga 30 解析并校验完整 `matmul.wgsl`，同时钉住全部 `@compute` 入口的
-  workgroup 尺寸与 builtin 参数签名；改坏 WGSL 语法或入口签名时无需 GPU 就会红。
+  adapter，用 Naga 30 解析并校验全部独立 WGSL 模块（matmul / split-K / mask2 / wf32 /
+  dp4a / ternary / float / texture / sampler / raster / f32 / f16）、拼接后的
+  sampler/raster 模块，以及经 `wgsl_sources` 暴露的 arith / colmap / reuse / stripe
+  全部生成变体，并钉住入口集合、阶段与 workgroup 尺寸；还带一条反例测试确认语法/类型
+  错误的 WGSL 会被 Naga 拒绝，以及一条覆盖守卫要求每个 `.wgsl` 文件要么进校验、要么
+  登记为显式拼接片段。改坏 WGSL 语法、入口签名、漏登记变体或新增未归类文件时无需 GPU
+  就会红。
 - 三值的「3-popc + split-K 组合」**已做**（`main_splitk`，0.100–0.103 ps/MAC，POPC 利用率 88%，
   理论余量约 1.1×）。
 ## 局限

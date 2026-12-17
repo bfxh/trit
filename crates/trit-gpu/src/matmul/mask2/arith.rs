@@ -1,6 +1,4 @@
 //! Matched arithmetic paths. Static WGSL text, no runtime mode or override.
-use super::Kernel;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Formula {
     Raw4,
@@ -8,15 +6,6 @@ pub enum Formula {
     Hot2,
     Staged2,
 }
-
-// Same tile/epilogue within both pairs. A: merge the four signed products
-// on raw rails. B: move the xor-of-rails from the word loop to cooperative load.
-pub const ARITH_KERNELS: [Kernel; 4] = [
-    Kernel::Calc(Formula::Raw4),
-    Kernel::Calc(Formula::Union2),
-    Kernel::Calc(Formula::Hot2),
-    Kernel::Calc(Formula::Staged2),
-];
 
 macro_rules! kernel {
     ($entry:ident, $plane:literal, $dot:literal, $popc:literal) => {

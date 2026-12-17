@@ -171,6 +171,8 @@ pub struct Report {
     pub float_relative_error: f64,
 }
 
+pub mod wgsl_sources;
+
 #[cfg(feature = "gpu")]
 mod bench;
 #[cfg(feature = "gpu")]

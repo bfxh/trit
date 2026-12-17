@@ -1,14 +1,24 @@
 //! Opt-in experiments. The legacy benchmark order and production choices are unchanged.
 //! All variants in a plan use the same device, four input buffers, output, and CPU oracle.
 
-pub mod arith;
+pub mod arith {
+    pub use crate::wgsl_sources::arith::Formula;
+
+    use super::Kernel;
+
+    /// 四条算术路径与同一个 KW32 tile 配对，供实验串口遍历。
+    pub const ARITH_KERNELS: [Kernel; 4] = [
+        Kernel::Calc(Formula::Raw4),
+        Kernel::Calc(Formula::Union2),
+        Kernel::Calc(Formula::Hot2),
+        Kernel::Calc(Formula::Staged2),
+    ];
+}
 mod bench;
-pub mod colmap;
-pub mod reuse;
-pub mod stripe;
 use super::{Inputs, MatmulShape, gpu::Gpu, ternary::Session};
 use crate::bench::gpu_ops::{compute_pipeline, submit_compute};
 use crate::bench::{SAMPLES, WARMUPS, batch_ns_per, read_u32s};
+pub use crate::wgsl_sources::{colmap, reuse, stripe};
 use arith::Formula;
 use colmap::Panel;
 use reuse::Micro;

@@ -4062,6 +4062,27 @@ Naga/驱动翻译与真实 GPU 执行不在本模块；u32 算术不回绕由 `M
 新文件不得登记进基线绕过门禁。历史文件若在 PR 中新增 `theorem` / `lemma`，该文件
 同样必须补齐完整三件套（`lean.yml` 用 `--base FETCH_HEAD` 检查）。
 
+### 6.27 trit-gpu 并发内存模型：barrier 分相与 atomicAdd（`WgslConcurrency`，2026-12-17）
+
+`WgslConcurrency` 补上现有 kernel 安全包边界里明确排除的并发前提，把“共享内存写入＋
+`workgroupBarrier()`”和“`atomicAdd` 整数累加”从单线程数学语义推进到调度重排层：
+
+- **共享内存分相**：同一 phase 内写入槽位两两不同（`SlotsDistinct`）时，任意写入顺序
+  得到同一共享内存快照（`sharedWrites_order_independent`）；按 phase 依次经屏障隔离后，
+  每一 phase 的写入重排都不改变总结果（`runSharedPhases_perm`）。`readAfterWrite`
+  刻画屏障后读，反例 `missing_barrier_reads_stale` 说明屏障前读会看到旧值。
+- **atomicAdd 顺序**：整数加法交换律使任意 `atomicAdd` 贡献重排得到相同总和
+  （`atomicAdd_order_independent`），并具体连到 `splitkTotal` 的四个 slice 贡献表
+  （`splitkTotal_eq_sumList_splitkContributions` / `splitk_atomic_order_independent`）。
+- **反例与加固**：去掉原子性时两线程读-改-写丢更新（`non_atomic_lost_update_ne`，
+  1 ≠ 2）；加上每 phase 槽位单射、phase 间屏障、phase 内 atomic 任意重排后，
+  `barrier_atomic_safe` 证明共享内存快照与 atomic 总和都不随调度重排改变。
+- **三件套**：positive `atomicAdd_order_independent`、negative
+  `non_atomic_lost_update_ne`、hardened `barrier_atomic_safe`（均已登记在文件头）。
+- **边界**：仍未建模硬件弱内存序、GPU 执行器调度、Naga/驱动翻译、Rust 编译器；
+  `barriersUniform` 的相次数一致性由 Rust 源级测试与 kernel 模型覆盖，本模块不把
+  Rust 侧定时器/调度器执行也纳入定理。
+
 ## 7. 运行
 
 ```bash

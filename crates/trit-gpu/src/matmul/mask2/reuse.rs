@@ -2,6 +2,7 @@
 //! at pipeline construction, not in the timer. No dynamic array of accumulators.
 use std::sync::OnceLock;
 
+#[path = "reuse/render.rs"]
 mod render;
 pub use render::Split;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
