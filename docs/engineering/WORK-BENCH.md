@@ -2,7 +2,7 @@
 
 **一句话**：`agent_bench` 证明“代码补丁能执行、错误补丁能被拦住”；`work_bench`
 证明“办公任务的产物能被确定性检查”。它不跑 GitHub PR，也不跑编译器，而是把
-文档、表格、JSON、CSV、XLSX 和文件树作为交付物，用参考产物 + 负例产物 + 检查器
+文档、表格、JSON、CSV、XLSX、DOCX、PPTX 和文件树作为交付物，用参考产物 + 负例产物 + 检查器
 做可复算的工作任务矩阵。
 
 ## 1. 为什么单独做一套
@@ -42,14 +42,14 @@ OSWorld 的办公/长程工作流切片。本仓库只实现一个**本地、合
 | 1 | `doc-project-brief` | document | `brief.md` | 标题/目标/范围/里程碑/预算/风险/负责人、关键事实、最小篇幅、无 TODO |
 | 2 | `doc-meeting-notes` | document | `meeting.md` | 结论/决策/行动项表格、负责人、截止日期、背景 |
 | 3 | `doc-research-brief` | research | `research.md` | 三份来源引用、对比表、建议、最小篇幅、无绝对化断言 |
-| 4 | `doc-release-notes` | document | `release.md` | 版本号、新增/修复/兼容性/风险、工单号 |
+| 4 | `doc-release-notes` | document | `release-notes.docx` | 原生 DOCX、版本号/新增/修复/风险标题、工单号、最小篇幅 |
 | 5 | `doc-handoff` | handoff | `handoff.md` | 当前状态/已变更/下一步/阻塞/接手人/验证记录 |
 | 6 | `data-clean-csv` | data | `clean.csv` | 固定列、10 行、无空值、按 id 查询 score |
 | 7 | `data-weekly-metrics` | data | `metrics.json` | week/orders/revenue/aov/growth 精确值 |
 | 8 | `data-budget-xlsx` | finance | `budget.xlsx` | 原生 XLSX、`Budget` 表、`B3` 必须是 `=SUM(B2:B3)` |
 | 9 | `data-variance` | data | `variance.csv` | 列、4 行、正负差异可复算 |
 | 10 | `email-status` | email | `email.json` | 收件人/主题/正文、三项事实、正文长度、无占位 |
-| 11 | `slides-outline` | slides | `outline.json` | 7 页、每页 3 条 bullet、风险/下一步 |
+| 11 | `slides-outline` | slides | `deck.pptx` | 原生 PPTX、7 页、每页至少 2 条 bullet、目标/范围/里程碑/进展/预算与风险/下一步 |
 | 12 | `calendar-plan` | calendar | `schedule.json` | 4 个时间块、ISO 时间、无重叠、任务齐全 |
 | 13 | `file-triage` | files | `triage.json` + `sorted/**` | 文件被移动、映射正确、原 inbox 不再残留 |
 | 14 | `form-fill` | form | `form.json` | 姓名/邮箱/金额/日期，金额为数字 |
@@ -91,10 +91,15 @@ OSWorld 的办公/长程工作流切片。本仓库只实现一个**本地、合
 | JSON | `json_keys`、`json_value`、`json_min_chars`、`json_contains`、`json_forbidden`、`json_list_len`、`json_list_field_min`、`json_no_overlap`、`json_dag` |
 | CSV | `csv_columns`、`csv_row_count`、`csv_no_nulls`、`csv_lookup` |
 | XLSX | `xlsx_sheet`、`xlsx_cell`、`xlsx_formula` |
+| DOCX | `docx_headings`、`docx_text_contains`、`docx_min_chars` |
+| PPTX | `pptx_slide_count`、`pptx_slide_bullets_min`、`pptx_text_contains` |
 | 文件 | `files_exist`、`files_absent` |
 
 `xlsx_formula` 用 `openpyxl` 以 `data_only=False` 读取公式字符串，不把缓存值
-当成公式；因此 `B3=540` 不会冒充 `=SUM(B2:B3)`。
+当成公式；因此 `B3=540` 不会冒充 `=SUM(B2:B3)`。DOCX/PPTX 由 `tools/work_ooxml.py`
+用标准库 `zipfile` + `ElementTree` 生成最小 OOXML 包并解析 `word/document.xml`、
+`ppt/presentation.xml` 与各页 `slide*.xml`；只验证标题层级、项目符号结构与文本，
+**不**声称像素级版式、字体或配色保真。
 
 ## 5. 读数
 
@@ -149,7 +154,7 @@ cmd-driver: 4/4 steps ok / quality-gates 13/13 / retries 0 / errors 0
 **已证明**：
 
 - 20 类工作任务在本地可重复执行，参考产物 81/81、负例 20/20；
-- 文档、JSON、CSV、原生 XLSX、文件移动五类产物都进入同一套确定性检查；
+- 文档（Markdown 与原生 DOCX）、JSON、CSV、原生 XLSX、原生 PPTX、文件移动六类产物都进入同一套确定性检查；
 - 两次重复执行一致，且不依赖网络、模型或外部数据；
 - 以 `-Task` / `-Category` 可切片复算，`-Out` 输出逐检查明细。
 
@@ -158,10 +163,10 @@ cmd-driver: 4/4 steps ok / quality-gates 13/13 / retries 0 / errors 0
 - 文档语义质量、事实真实性、写作风格——检查只覆盖夹具中编码的显式事实；
 - 真实企业数据、真实客户文件、真实邮件/日历账号；
 - OfficeBench 规模的多应用长程任务；当前是 20 个合成切片；
-- DOCX/PPTX 原生产物尚未接入（当前文档用 Markdown，演示用 JSON 大纲，
-  表格用原生 XLSX）。下一步可安装 `python-docx` / `python-pptx` 并扩展
-  `docx_*` / `pptx_*` 检查器，但不应把“能读文本”冒充“版式正确”。
+- DOCX/PPTX 的像素级版式、字体、配色、分页与渲染保真：当前检查只验证 OOXML
+  结构、标题层级、项目符号与文本，不把“能解析文本”冒充“版式正确”；也未用
+  Microsoft Office/LibreOffice 打开验证每一份产物。
 
-**扩展方向**：DOCX/PPTX 原生格式、跨应用工作流（表格→文档→邮件）、
-日历与会议邀请、真实附件抽取、更多负例（缺字段、错公式、漏引用、错日期、
-重复文件）、以及把 `-Candidates` 接到实际 agent 产物目录做回归。
+**扩展方向**：跨应用工作流（表格→文档→邮件）、日历与会议邀请、真实附件抽取、
+更多负例（缺字段、错公式、漏引用、错日期、重复文件）、以及把 `-Candidates`
+接到实际 agent 产物目录做回归。

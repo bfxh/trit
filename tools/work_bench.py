@@ -2,7 +2,7 @@
 """Deterministic work-task benchmark for agent deliverables.
 
 Unlike a code benchmark, a work task is judged by the artifact it leaves behind:
-a document, JSON record, CSV table, native XLSX workbook or a file tree.  The
+a document, JSON record, CSV table, native XLSX/DOCX/PPTX file or a file tree.  The
 same task therefore has a reference artifact, a deliberately defective negative
 artifact, and a small set of deterministic checks.  No model call is involved.
 """
@@ -23,6 +23,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from work_ooxml import check_ooxml, write_docx, write_pptx, write_xlsx
+
 SUITE = "work-bench"
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TASKS = ROOT / "testdata" / "work-bench" / "tasks.json"
@@ -32,6 +34,8 @@ CHECK_TYPES = {
     "json_list_len", "json_list_field_min", "json_no_overlap", "json_dag",
     "csv_columns", "csv_row_count", "csv_no_nulls", "csv_lookup",
     "xlsx_sheet", "xlsx_cell", "xlsx_formula",
+    "docx_headings", "docx_text_contains", "docx_min_chars",
+    "pptx_slide_count", "pptx_slide_bullets_min", "pptx_text_contains",
     "files_exist", "files_absent",
 }
 
@@ -98,31 +102,12 @@ def _load_json(path: Path) -> tuple[bool, Any, str]:
 # Artifact materialization
 # ---------------------------------------------------------------------------
 
-def write_xlsx(path: Path, spec: dict[str, Any]) -> None:
-    try:
-        from openpyxl import Workbook
-    except ImportError as exc:  # pragma: no cover - depends on host
-        raise RuntimeError("openpyxl is required for native XLSX tasks") from exc
-    path.parent.mkdir(parents=True, exist_ok=True)
-    wb = Workbook()
-    wb.remove(wb.active)
-    sheets = spec.get("sheets")
-    if isinstance(sheets, dict):
-        sheets = [{"name": name, "rows": rows} for name, rows in sheets.items()]
-    if not sheets:
-        raise ValueError("xlsx spec needs sheets")
-    for sheet in sheets:
-        ws = wb.create_sheet(str(sheet.get("name") or "Sheet1"))
-        for row in sheet.get("rows", []):
-            ws.append(row)
-    wb.save(path)
-
-
 def materialize(root: Path, rel: str, spec: Any) -> None:
     target = _safe_join(root, rel)
     target.parent.mkdir(parents=True, exist_ok=True)
-    if isinstance(spec, dict) and spec.get("format") == "xlsx":
-        write_xlsx(target, spec)
+    if isinstance(spec, dict) and spec.get("format") in ("xlsx", "docx", "pptx"):
+        fmt = spec["format"]
+        (write_xlsx if fmt == "xlsx" else write_docx if fmt == "docx" else write_pptx)(target, spec)
     elif isinstance(spec, str):
         target.write_text(spec, encoding="utf-8", newline="\n")
     else:
@@ -333,6 +318,9 @@ def eval_check(artifact: Path, check: dict[str, Any]) -> tuple[bool, str]:
                 return _equal(actual, expected), f"{cell}={actual!r} need {expected!r}"
             return str(actual) == str(expected), f"{cell} formula={actual!r} need {expected!r}"
 
+        if kind and (kind.startswith("docx_") or kind.startswith("pptx_")):
+            return check_ooxml(kind, artifact, check)
+
         if kind in ("files_exist", "files_absent"):
             base = artifact.parent if artifact else None
             # Artifact "" means task root; the caller passes root as artifact.
@@ -417,8 +405,8 @@ def validate_suite(data: dict[str, Any]) -> list[str]:
 
 def _artifact_format(task: dict[str, Any]) -> str:
     for spec in (task.get("artifacts") or {}).values():
-        if isinstance(spec, dict) and spec.get("format") == "xlsx":
-            return "xlsx"
+        if isinstance(spec, dict) and spec.get("format") in ("xlsx", "docx", "pptx"):
+            return str(spec["format"])
         suffix = Path(str(next(iter(task.get("artifacts") or {})))).suffix.lower()
         return suffix.lstrip(".") or "none"
     return "none"
