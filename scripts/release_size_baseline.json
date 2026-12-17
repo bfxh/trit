@@ -6,26 +6,26 @@
     "x86_64-unknown-linux-gnu": {
       "asset": "trit-linux-x86_64",
       "archive": "trit-linux-x86_64.tar.gz",
-      "binary_bytes": 4344456,
-      "archive_bytes": 1853263,
-      "build_seconds": 55.0,
-      "measured_at": "2026-12-16T21:32:15+00:00"
+      "binary_bytes": 4348888,
+      "archive_bytes": 1855619,
+      "build_seconds": 64.0,
+      "measured_at": "2026-12-17T08:19:47.834461+00:00"
     },
     "x86_64-pc-windows-msvc": {
       "asset": "trit-windows-x86_64",
       "archive": "trit-windows-x86_64.zip",
-      "binary_bytes": 4977664,
-      "archive_bytes": 1899344,
-      "build_seconds": 118.0,
-      "measured_at": "2026-12-16T21:34:51+00:00"
+      "binary_bytes": 4983296,
+      "archive_bytes": 1901504,
+      "build_seconds": 132.0,
+      "measured_at": "2026-12-17T08:19:48.040059+00:00"
     },
     "aarch64-apple-darwin": {
       "asset": "trit-macos-aarch64",
       "archive": "trit-macos-aarch64.tar.gz",
-      "binary_bytes": 3540832,
-      "archive_bytes": 1627565,
-      "build_seconds": 115.0,
-      "measured_at": "2026-12-16T21:49:58+00:00"
+      "binary_bytes": 3541008,
+      "archive_bytes": 1628407,
+      "build_seconds": 145.0,
+      "measured_at": "2026-12-17T08:19:48.212225+00:00"
     }
   }
 }
