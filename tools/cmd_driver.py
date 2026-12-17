@@ -659,7 +659,7 @@ def self_test() -> int:
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"cmd-driver self-test: {passed}/{passed + failed}")
     for d in details[:20]:
-        print("  -", d)
+        print("FAIL " + d)
     if len(details) > 20:
         print(f"  ... {len(details)-20} more")
     return 0 if failed == 0 else 1

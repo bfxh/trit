@@ -20,6 +20,12 @@
   CI artifact 保留 7 天，供维护者排障；不写进 Release，不贴进用户 release notes。
 - Release 说明由 GitHub 生成，面向用户；不要把内部 job 名、命令行参数、receipt 路径
   或测试夹具写进说明。需要解释质量时，只写“质量门通过”这类结论。
+- `release.yml` 发布前用 `scripts/release_verify.py` 硬校验：`tag` 必须经 GitHub API
+  验证为已签名且指向当前提交，`assets --dir dist` 要求 `SHA256SUMS` 与发布文件逐字节一致
+  且无漏列/多列，`provenance --dir dist` 对目录里每个文件（含 `SHA256SUMS`）调
+  `gh attestation verify`，绑定仓库、release workflow、tag ref、提交摘要与 GitHub 托管
+  runner，任一文件缺有效 SLSA provenance v1 即拒绝发布；`assemble` 生成清单后也会
+  `sha256sum -c` 自检（非 tag 演练同样跑）。
 
 ## 2. Workflow 分工
 
@@ -27,7 +33,7 @@
 |---|---|---|---|
 | `ci.yml` | push / PR | Rust fmt、clippy、test、registry、preflight self-test、hazard、package、wasm 等仓库级检查 | 否 |
 | `agent-quality.yml` | PR 到 `main` 且触及 work-bench / cmd-driver / selftest / 夹具；手动 dispatch | 在 Ubuntu + Windows 跑 `agent_quality_gate.py`，保留 receipt 与报告 | 否 |
-| `release.yml` | push tag `v*`；手动 dispatch | `guard` 校验 tag=版本 → `agent-quality` 质量门 → 三平台 build/test/smoke/打包 → 生成校验和并发布 | 只发布资产与说明 |
+| `release.yml` | push tag `v*`；手动 dispatch | `guard` 校验 tag 与 `trit-cli` 版本一致（允许 `-rc.N` 等预发布后缀，发布时标 prerelease）→ `agent-quality` 质量门 → 三平台 build/test/smoke/打包 → 生成校验和并发布 | 只发布资产与说明 |
 
 `agent-quality.yml` 用路径过滤而不是全量触发：它依赖 `openpyxl` 安装，且只在
 work-bench / PTC 相关文件变化时才需要重跑。全仓库 Rust 测试仍由 `ci.yml` 的
@@ -183,5 +189,15 @@ tag push 后：
   GitHub 分支保护的 required check 上下文，否则检查全绿但 PR 仍会 `BLOCKED`（门禁：`scripts/ci_integrity.py`）。
 - 当前质量门矩阵是 Ubuntu + Windows；macOS 由 `release.yml#build` 的构建、host test
   与 smoke 覆盖，未单独跑 Python 质量门。
-- 没有制品签名、SLSA provenance 或可重复构建声明；`SHA256SUMS` 只做传输完整性校验。
+- 已生成并验收 OIDC SLSA provenance v1（三平台归档与 `SHA256SUMS` 各自有 attestation，
+  发布前由 `release_verify.py provenance` 逐个校验）；仍未做制品独立签名、可重复构建声明
+  或离线验签方案。
 - `ci_budget.py --offline` 只做静态预算检查，不代替真实 runner 的耗时观测。
+
+## 9. 预发布演练与回滚
+
+- 受控预发布用带后缀的签名 tag（例如 `v0.12.0-rc.1`）：基版本与 `trit-cli` 版本一致，
+  `release.yml` 会把它发布为 GitHub prerelease；发布前仍硬校验 tag 签名、`SHA256SUMS`
+  与 provenance attestation。
+- 一键回滚：`gh release delete <tag> --yes --cleanup-tag` 同时删除 GitHub Release 与远端 tag；
+  再 `git tag -d <tag>` 清本地 tag。回滚后再次推送同 tag 会重新走完整发布链。

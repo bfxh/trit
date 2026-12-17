@@ -79,7 +79,9 @@
 | 文档 | 一句话 |
 |---|---|
 | [MDD-VS-BDD.md](research/MDD-VS-BDD.md) | 三值原生 MDD vs 双轨 BDD 同函数族对撞：节点数 / 耗时读数 + 负结果 |
+| [MDD-VS-BDD-ROUND2.md](research/MDD-VS-BDD-ROUND2.md) | 公平口径重测（完整三值函数 + 四种序 + Ł3/B3 + 等价/反例）、3^n vs 4^n 指数墙量化、radix 3/9/27 扫参 |
 | [TRYTE-LUT-COMPARISON.md](research/TRYTE-LUT-COMPARISON.md) | tryte 整表/拆表的建表、查表及完整 GEMV 分测，局部性对照与 L1 未证边界 |
+| [AFFINITY-COMPARISON.md](research/AFFINITY-COMPARISON.md) | P/E 绑核与优先级对照：16/24 线程崩盘归因（调度/抢占 × 自旋屏障） |
 | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
 | [WSP-INTERNAL-LOGIC.md](research/WSP-INTERNAL-LOGIC.md) | 从「读特征」升级到「读程序」：最小自动机提取、轨迹承重、Tracr 反向闭环的判据与 M0 |
 | [WSP-INTERNAL-LOGIC-RESULTS.md](research/WSP-INTERNAL-LOGIC-RESULTS.md) | M0 读数：三值网络 → 最小 DFA 的提取与参考对拍（DIFF=0，7/7 状态） |

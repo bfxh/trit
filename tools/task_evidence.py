@@ -418,21 +418,21 @@ def selftest() -> int:
         evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
         problems = validate(root, task, evidence_path)
         if problems:
-            print("selftest valid bundle rejected:", problems)
+            print("FAIL selftest valid bundle rejected:", problems)
             return 1
 
         evidence["routing"]["role"] = "docs"
         evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
         problems = validate(root, task, evidence_path)
         if not any("routing.role mismatch" in problem for problem in problems):
-            print("selftest routing role mismatch accepted")
+            print("FAIL selftest routing role mismatch accepted")
             return 1
 
         del evidence["routing"]
         evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
         problems = validate(root, task, evidence_path)
         if not any("S+ requires routing receipt" in problem for problem in problems):
-            print("selftest S+ without routing accepted")
+            print("FAIL selftest S+ without routing accepted")
             return 1
 
         evidence["routing"] = {
@@ -451,7 +451,7 @@ def selftest() -> int:
         evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
         problems = validate(root, task, evidence_path)
         if not problems:
-            print("selftest tampered artifact accepted")
+            print("FAIL selftest tampered artifact accepted")
             return 1
     print("task-evidence selftest: OK")
     return 0

@@ -2254,6 +2254,74 @@
       "run": "python tools/policy.py --self-test",
       "shell": "bash",
       "expect_exit": 0
+    },
+    {
+      "id": "C119",
+      "title": "任务会话状态机：预算、暂停=censored、恢复与拒绝覆盖（tools/resume.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L117"
+      ],
+      "scope": [
+        "tools/resume.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:20:00+08:00",
+      "run": "python tools/resume.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C120",
+      "title": "事件账本与疲劳/结果标签统计（tools/watch.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L117"
+      ],
+      "scope": [
+        "tools/watch.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:21:00+08:00",
+      "run": "python tools/watch.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C121",
+      "title": "回收站移动/恢复/双确认销毁与边界拒绝（tools/trash.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L95"
+      ],
+      "scope": [
+        "tools/trash.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:22:00+08:00",
+      "run": "python tools/trash.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
+    },
+    {
+      "id": "C122",
+      "title": "编排回执 ASCII/compact/delta 与策略证据形状（tools/agent_verify.py --self-test）",
+      "kind": "cmd",
+      "covers": [
+        "L123"
+      ],
+      "scope": [
+        "tools/agent_verify.py"
+      ],
+      "since": "2026-12-17",
+      "tier": "fast",
+      "added": "2026-12-17T07:23:00+08:00",
+      "run": "python tools/agent_verify.py --self-test",
+      "shell": "bash",
+      "expect_exit": 0
     }
   ],
   "ledger_from": "L56"

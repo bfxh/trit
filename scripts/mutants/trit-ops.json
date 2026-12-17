@@ -237,5 +237,23 @@
   "pkg": "trit-ops",
   "filter": "missing_argument_value",
   "target": "bin:bench_tryte"
+ },
+ {
+  "name": "ops-bench_affinity: CPU 列表解析不再过滤空段",
+  "file": "crates/trit-ops/src/bin/bench_affinity.rs",
+  "old": ".filter(|x| !x.is_empty())",
+  "new": ".filter(|_| true)",
+  "pkg": "trit-ops",
+  "filter": "parse_cpus_ignores_empty_and_parses_numbers",
+  "target": "bin:bench_affinity"
+ },
+ {
+  "name": "ops-bench_affinity: 掩码按位与代替按位或",
+  "file": "crates/trit-ops/src/bin/bench_affinity.rs",
+  "old": "cpus.iter().fold(0usize, |m, &c| m | (1usize << c))",
+  "new": "cpus.iter().fold(0usize, |m, &c| m & (1usize << c))",
+  "pkg": "trit-ops",
+  "filter": "mask_of_sets_one_bit_per_cpu",
+  "target": "bin:bench_affinity"
  }
 ]

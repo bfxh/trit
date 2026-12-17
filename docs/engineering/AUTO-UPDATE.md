@@ -158,7 +158,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   其余（分叉、落后、非祖先）一律拒绝并回结构化原因。主库侧 `self_update` 把「分叉」继续判成
   rc1 零改动，绝不因为对面是 trit-vcs 就退化成“取最新快照”。对面现状见 VCS-BRANCH-ISSUES §2.1：
   快进门已经存在于 `publish` 层（主库不需要再要求加 CAS），但「分叉」与「单纯落后」都归成同一个
-  `NonFastForward`——要提的是把原因码分开，否则主库分不清该重跑还是该停。
+  `NonFastForward`——要提的是把原因码分开，否则主库分不清该重跑还是该停。（门禁：scripts/self_update.py 的预检/自测）
 - **ref 写了，工作区才算跟上**。`pull --update-ref <branch>` 的验收面是 HEAD 与该 ref 一致、
   物化后多余的本地文件被点名（不是静默保留、也不是静默删）。`self_update` 侧仍要求脏工作区一律拒绝，
   并沿用 §2 的逐字节零写入自证：两侧对“什么算脏”必须同口径，否则 trit-vcs 的未物化目录会被
@@ -530,8 +530,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   **真仓已量（A462）**：72 条待升、9.2 秒、跑前跑后 `git status` 逐字节一致 ⇒ 已改成**默认开**
   （`--no-deps-report` 关）；读数形状是逐条 `Updating <name> vX -> vY` 再收一句「…还有 N 条」。
 - `trit-vcs` 侧已实现 ff-only 的 `branch update`（§3.1，`bfxh/trit-vcs#81`），主库侧**还没接**；
-  更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
-  tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了 `required_signatures` 才硬拦）。
+  更新来源仍是 `origin/<base>` 的 Git ref。发布链已补 `scripts/release_verify.py`：tag 签名走
+  GitHub API 校验，`SHA256SUMS` 与发布文件逐字节对账，`release.yml` 发布前硬拦；但 `self_update`
+  自身仍不校验 tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了
+  `required_signatures` 才硬拦）。
   required checks 被合并门管住了一半（§4：必需检查在场 + 审的 SHA 绑定），但那两条
   **只在经 `gitflow merge` 时生效**——在 GitHub 页面上手点合并、或直接 push main 都绕过它；
   **合进 main 的东西仍然会在下一次 `--check` 时被执行**（那时判定者就是当前树自己）。

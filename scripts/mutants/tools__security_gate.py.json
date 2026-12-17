@@ -1,0 +1,14 @@
+[
+ {
+  "name": "security_gate: stdout 为空时丢失输出",
+  "file": "tools/security_gate.py",
+  "old": "        out = (p.stdout or \"\") + (\"\\n\" + p.stderr if p.stderr else \"\")",
+  "new": "        out = (p.stdout and \"\") + (\"\\n\" + p.stderr if p.stderr else \"\")",
+  "pkg": "tools/security_gate.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

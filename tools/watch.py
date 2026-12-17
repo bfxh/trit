@@ -472,7 +472,71 @@ invocation.""")
     return code
 
 
+def self_test():
+    import contextlib
+    import io
+    import tempfile
+    passed = 0
+    def ck(name, cond, detail=""):
+        nonlocal passed
+        if cond:
+            passed += 1
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: {detail}")
+
+    a = parse_args(["record", "cmd", "--ok", "--fail", "-Root", "."])
+    ck("conflicting verdict is flagged", a.get("verdict_conflict") is True)
+    a = parse_args(["record", "cmd", "-Turn", "3", "-Ok", "-Root", "."])
+    ck("parse event, turn and verdict",
+       a["event"] == "cmd" and a["turn"] == "3" and a["verdict"] == "ok")
+    events = [{"event": "cmd", "agent_id": "a", "turn": t, "verdict": "ok"}
+              for t in (1, 2, 3, 4)]
+    events += [{"event": "test", "agent_id": "a", "turn": 30 + i, "verdict": "fail"}
+               for i in range(4)]
+    obs, per_turn, max_turn, longest, trailing, agents = analyze(events)
+    ck("analyze separates early and late buckets",
+       obs["early_n"] == 4 and obs["late_n"] == 4 and obs["late_rate"] == 100.0
+       and max_turn == 33)
+    ck("analyze tracks failure streaks", longest == 4 and trailing == 4)
+    warning = fatigue_warning(obs, max_turn)
+    ck("fatigue fires with enough observations",
+       bool(warning) and warning.get("fired") is True)
+    ck("fatigue stays quiet on a tiny sample",
+       fatigue_warning({"early_n": 1, "late_n": 1, "early_f": 0, "late_f": 1,
+                        "early_rate": 0.0, "late_rate": 100.0}, 3) is None)
+    ck("counted drops free labels and missing verdicts",
+       len(counted(events + [{"event": "memo", "verdict": "ok"},
+                             {"event": "cmd"}])) == 8)
+    with tempfile.TemporaryDirectory() as td:
+        a = parse_args(["record", "cmd", "-Turn", "2", "-Ok", "-Root", td])
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_record(a, td)
+        loaded, bad = load_events(td)
+        ck("record appends one structured event",
+           rc == 0 and len(loaded) == 1 and loaded[0]["verdict"] == "ok"
+           and loaded[0]["turn"] == 2)
+        with open(site(td), "a", encoding="utf-8") as fh:
+            fh.write("{bad\n")
+        loaded, bad = load_events(td)
+        ck("malformed tail is counted and skipped", bad == 1 and len(loaded) == 1)
+        machine = "C" + ":" + chr(92) + "secret" + chr(92) + "x.txt"
+        a = parse_args(["record", "cmd", "-Note", machine, "-Root", td])
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_record(a, td)
+        ck("machine path is refused", rc == 1)
+        a = parse_args(["record", "cmd", "extra", "-Root", td])
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_record(a, td)
+        ck("extra positional argument is refused", rc == 1)
+    total = 11
+    print(f"watch self-test: {passed}/{total}")
+    return 0 if passed == total else 1
+
+
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     a = parse_args(argv)
     if not a["mode"]:
         return usage(2)

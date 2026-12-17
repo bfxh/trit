@@ -180,6 +180,16 @@ import TritFormal.WgslTiledSource
 import TritFormal.WgslTiled
 import TritFormal.WgslTiled24Source
 import TritFormal.WgslTiled24
+import TritFormal.WgslO23Source
+import TritFormal.WgslO23
+import TritFormal.WgslSplitKSource
+import TritFormal.WgslSplitK
+import TritFormal.WgslTiled2VW16Source
+import TritFormal.WgslTiled2VW16
+import TritFormal.WgslPackSource
+import TritFormal.WgslPack
+import TritFormal.WgslMask2Source
+import TritFormal.WgslMask2
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点

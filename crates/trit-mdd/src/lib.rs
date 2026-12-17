@@ -18,7 +18,6 @@
 //!
 //! MDD 不解决指数爆炸，只把爆炸点从编码层挪到函数结构层：高维随机函数上可能更差，
 //! 必须按函数族选择。范围锁死在「无量词、多值组合等价 + 算术恒等式」，不做通用 SMT。
-
 #![forbid(unsafe_code)]
 
 pub mod cert;
@@ -31,6 +30,7 @@ pub mod mdd;
 pub mod modpoly;
 pub mod multipoly;
 pub mod residue;
+mod table;
 pub mod term;
 mod witness;
 

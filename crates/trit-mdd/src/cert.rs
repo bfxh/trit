@@ -10,8 +10,9 @@
 use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;
 use trit_core::value::Ternary;
-use trit_eval::{Assignment, decode_assignment, eval};
 
+#[path = "cert_check.rs"]
+mod check;
 use crate::expr::PolyExpr;
 use crate::residue::{ModulusPlan, Poly, ResidueError};
 
@@ -247,14 +248,15 @@ pub fn verify_equiv(
     max_points: u64,
 ) -> Result<(), CertError> {
     match verdict {
-        Verdict::Proven(Certificate::Table(cert)) => verify_table(cert, lhs, rhs, alg, max_points),
-        Verdict::Proven(other) => {
-            let _ = other;
+        Verdict::Proven(Certificate::Table(cert)) => {
+            check::verify_table(cert, lhs, rhs, alg, max_points)
+        }
+        Verdict::Refuted(Refutation::Assignment(witness)) => {
+            check::verify_witness(witness, lhs, rhs, alg)
+        }
+        Verdict::Proven(_) | Verdict::Refuted(_) | Verdict::Unknown(_) => {
             Err(CertError::StatementMismatch)
         }
-        Verdict::Refuted(Refutation::Assignment(witness)) => verify_witness(witness, lhs, rhs, alg),
-        Verdict::Refuted(_) => Err(CertError::StatementMismatch),
-        Verdict::Unknown(_) => Err(CertError::StatementMismatch),
     }
 }
 
@@ -264,104 +266,26 @@ pub fn verify_identity(verdict: &Verdict, lhs: &PolyExpr, rhs: &PolyExpr) -> Res
         Verdict::Proven(Certificate::Residue(cert)) => verify_residue(cert, lhs, rhs),
         Verdict::Proven(Certificate::Identical(cert)) => {
             if &cert.lhs != lhs || &cert.rhs != rhs {
-                return Err(CertError::StatementMismatch);
+                Err(CertError::StatementMismatch)
+            } else if lhs != rhs {
+                Err(CertError::NotIdentical)
+            } else {
+                Ok(())
             }
-            if lhs != rhs {
-                return Err(CertError::NotIdentical);
-            }
-            Ok(())
         }
-        Verdict::Proven(_) => Err(CertError::StatementMismatch),
         Verdict::Refuted(Refutation::ResidueMismatch(mismatch)) => {
-            if mismatch.lhs != lhs.eval_mod(&mismatch.modulus)? {
-                return Err(CertError::ResidueTableMismatch);
-            }
-            if mismatch.rhs != rhs.eval_mod(&mismatch.modulus)? {
-                return Err(CertError::ResidueTableMismatch);
-            }
-            if mismatch.lhs == mismatch.rhs {
+            if mismatch.lhs != lhs.eval_mod(&mismatch.modulus)?
+                || mismatch.rhs != rhs.eval_mod(&mismatch.modulus)?
+                || mismatch.lhs == mismatch.rhs
+            {
                 return Err(CertError::ResidueTableMismatch);
             }
             Ok(())
         }
-        Verdict::Refuted(_) => Err(CertError::StatementMismatch),
-        Verdict::Unknown(_) => Err(CertError::StatementMismatch),
-    }
-}
-
-fn verify_table(
-    cert: &TableCert,
-    lhs: &Expr,
-    rhs: &Expr,
-    alg: Algebra,
-    max_points: u64,
-) -> Result<(), CertError> {
-    if cert.alg != alg || &cert.lhs != lhs || &cert.rhs != rhs {
-        return Err(CertError::StatementMismatch);
-    }
-    let actual = 3u64
-        .checked_pow(
-            u32::try_from(cert.vars.len()).map_err(|_| CertError::PointBudget {
-                points: u64::MAX,
-                limit: max_points,
-            })?,
-        )
-        .ok_or(CertError::PointBudget {
-            points: u64::MAX,
-            limit: max_points,
-        })?;
-    if actual != cert.points {
-        return Err(CertError::PointCountMismatch {
-            claimed: cert.points,
-            actual,
-        });
-    }
-    if actual > max_points {
-        return Err(CertError::PointBudget {
-            points: actual,
-            limit: max_points,
-        });
-    }
-    for index in 0..actual {
-        let assignment = decode_assignment(index, &cert.vars);
-        let left = eval(lhs, &assignment, alg);
-        let right = eval(rhs, &assignment, alg);
-        if left != right {
-            return Err(CertError::TableMismatch {
-                index,
-                lhs: left,
-                rhs: right,
-            });
+        Verdict::Proven(_) | Verdict::Refuted(_) | Verdict::Unknown(_) => {
+            Err(CertError::StatementMismatch)
         }
     }
-    Ok(())
-}
-
-fn verify_witness(
-    witness: &AssignmentWitness,
-    lhs: &Expr,
-    rhs: &Expr,
-    alg: Algebra,
-) -> Result<(), CertError> {
-    if witness.values.len() != witness.vars.len() {
-        return Err(CertError::StatementMismatch);
-    }
-    let mut assignment = Assignment::new();
-    for (name, value) in witness.vars.iter().zip(&witness.values) {
-        assignment.set(name.clone(), *value);
-    }
-    let left = eval(lhs, &assignment, alg);
-    let right = eval(rhs, &assignment, alg);
-    if left != witness.lhs {
-        return Err(CertError::WitnessValueMismatch {
-            recorded: witness.lhs,
-            actual: left,
-        });
-    }
-    if left == right {
-        return Err(CertError::WitnessNotRefuting(left));
-    }
-    Ok(())
 }
 
 fn verify_residue(cert: &ResidueCert, lhs: &PolyExpr, rhs: &PolyExpr) -> Result<(), CertError> {
@@ -387,5 +311,5 @@ fn verify_residue(cert: &ResidueCert, lhs: &PolyExpr, rhs: &PolyExpr) -> Result<
 
 /// 次数上界：两侧结构性上界的较大者 `+ 1`。
 pub fn degree_bound(lhs: &PolyExpr, rhs: &PolyExpr) -> usize {
-    lhs.degree_bound().max(rhs.degree_bound()) + 1
+    lhs.degree_bound().max(rhs.degree_bound()).saturating_add(1)
 }

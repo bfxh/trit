@@ -44,6 +44,8 @@ that one invocation.
 Ported from constraints.ps1; refusal texts and exit codes are kept identical.
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -375,8 +377,10 @@ def cmd_check(root, rules_file, a):
 
 def self_test():
     passed = 0
+    total = 0
     def ck(name, cond, detail=""):
-        nonlocal passed
+        nonlocal passed, total
+        total += 1
         if cond:
             passed += 1
             print(f"ok   {name}")
@@ -405,7 +409,62 @@ def self_test():
            trash_entry_exists(td, "crates/a/tests/t.rs"))
     ck("command-side rm is classified for deletion",
        len(command_deletion_segments("rm -rf build")) == 1)
-    total = 7
+    # End-to-end checks through cmd_check: a rule that only has helpers tested can
+    # silently stop firing. Each case writes its own diff into a throwaway root.
+    with tempfile.TemporaryDirectory() as td:
+        store = os.path.join(td, ".agent")
+        os.makedirs(store, exist_ok=True)
+        rules_path = os.path.join(store, "constraints.json")
+        with open(rules_path, "w", encoding="utf-8") as fh:
+            json.dump(DEFAULT_RULES, fh)
+
+        def check_diff(diff_text, commands="", allow=None, approval_note=""):
+            diff_path = os.path.join(td, "case.diff")
+            with open(diff_path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(diff_text)
+            args = {"diff": diff_path, "commands": commands, "allow": allow or [],
+                    "approval_note": approval_note, "no_prune": False}
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = cmd_check(td, rules_path, args)
+            return code, buf.getvalue()
+
+        def ck_e2e(name, diff_text, want_code, want_text, **kw):
+            code, out = check_diff(diff_text, **kw)
+            ok = code == want_code and want_text in out
+            ck(name, ok, f"code={code} want={want_code} text={want_text!r} out={out[:120]!r}")
+
+        unsafe_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+                       "@@ -0,0 +1,2 @@\n+unsafe { }\n")
+        safety_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+                       "@@ -0,0 +1,3 @@\n+// SAFETY: caller guarantees\n+unsafe { }\n")
+        println_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+                        "@@ -0,0 +1,2 @@\n+println!(\"x\");\n")
+        unwrap_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+                       "@@ -0,0 +1,2 @@\n+let x = foo().unwrap();\n")
+        pub_diff = ("--- a/crates/a/src/lib.rs\n+++ b/crates/a/src/lib.rs\n"
+                    "@@ -1,2 +1 @@\n-pub fn api() {}\n")
+        del_src = ("--- a/crates/a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn old() {}\n")
+        del_test = ("--- a/crates/a/tests/t.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-#[test]\n")
+
+        ck_e2e("unsafe without SAFETY note blocks", unsafe_diff, 1, "unsafe-needs-safety-note")
+        ck_e2e("unsafe with SAFETY note passes", safety_diff, 0, "pass (")
+        ck_e2e("println! in src blocks", println_diff, 1, "no-debug-output")
+        ck_e2e("unwrap in src warns but passes", unwrap_diff, 0, "WARN [no-new-unwrap]")
+        ck_e2e("removed pub fn blocks", pub_diff, 1, "public-api-change")
+        ck_e2e("whole test-file deletion blocks", del_test, 1, "no-test-deletion")
+        ck_e2e("raw source deletion blocks without trash entry", del_src, 1, "no-raw-delete")
+        ck_e2e("raw rm command blocks", "", 1, "命令侧裸删", commands="rm -rf build")
+        manifest = os.path.join(td, ".journal", "trash", "manifest.json")
+        os.makedirs(os.path.dirname(manifest), exist_ok=True)
+        with open(manifest, "w", encoding="utf-8") as fh:
+            json.dump({"entries": [{"path": "crates/a/src/old.rs"}]}, fh)
+        ck_e2e("trash entry lets raw source deletion pass", del_src, 0, "pass (")
+        with open(rules_path, "w", encoding="utf-8") as fh:
+            json.dump([], fh)
+        ck_e2e("emptied rule table still restores kernel rules", unsafe_diff, 1,
+               "kernel rule(s) absent")
+
     print(f"constraints self-test: {passed}/{total}")
     return 0 if passed == total else 1
 

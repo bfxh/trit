@@ -165,6 +165,24 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 profile 仍有效，整轮零条 `Compiling`，`--show-stats` 仍是 `Compile requests 0`，所以这一轮同样不算
 实测。若命中率对墙钟没有正收益，就删回安装与接线两步，别留“看起来有缓存”的噪音。
 
+**实测收口（2026-12-17）**：接线后抽查 2026-12-16 的 CI run（如 `49931339922`、`49931102915`），
+每个 job 末尾 `Post sccache（GHA 后端）` 会自动打印 `--show-stats`：
+
+| 平台 | 抽到的 job 结果 | 结论 |
+|---|---|---|
+| Ubuntu | 1788 个 compile requests 中 1703 个不可缓存（多输入文件 909、crate-type 668、bin 109 等）；可缓存的 85 个全部命中（另有 run 为 36 hit / 7 miss，miss 后有 7 次写入）；读取命中耗时约 20–57 s，无读写错误 | sccache 真实接管 rustc，命中缓存有效 |
+| macOS | 1745 个请求中 1600 个不可缓存；可缓存的 145 个全部命中（另有 run 为 43 hit / 16 miss + 16 次写入）；无读写错误 | 同上 |
+| Windows | 后续步骤 env 里没有 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，`Compile requests 0`，缓存位置是 `Local disk` | 接线失效：该步默认 shell 是 pwsh，`$GITHUB_ENV` 未定义，变量没写进去 |
+
+所以保留 sccache 与接线，并给「接入 sccache」步骤显式加 `shell: bash` 修好 Windows；
+`rust-cache` 仍是主力（1700+/1745 的请求是 clippy / bin / 多输入文件等 sccache 不缓存的形态），
+两者互补而不是替代。
+
+修好后的 Windows 实测验证（run `49939341091`，在带 Rust 改动的分支上临时触发）：`接入 sccache` 之后的步骤 env 已同时出现 `RUSTC_WRAPPER: sccache` 与 `SCCACHE_GHA_ENABLED: true`；`Post sccache` 的缓存位置变为 `ghac`（不再是 `Local disk`）；冷缓存下 `Compile requests 2263` / `executed 531` / `misses 526` / `hits 0`，`Cache errors 0`。后续命中情况需在 Windows 连续运行同一构建后再抽样确认。
+
+**热命中复核（2026-12-17）**：修好后 PR #1544（run `49953288538`）的 Windows job `153970225816` 再次运行同一构建，日志里 `RUSTC_WRAPPER: sccache`、`SCCACHE_GHA_ENABLED: true` 齐全；`Post sccache` 读数：`Compile requests 2269` / `executed 531` / `Cache hits 469`（C/C++ 1、Rust 468）/ `Cache misses 57`（均 Rust）/ `Cache hits rate 89.16%` / `Cache errors 0` / `Average cache read hit 0.066 s`，缓存位置 `ghac`。Windows 接线真实生效且热缓存命中率高，保留 sccache 配置。
+但墙钟收益尚未被同作用域 A/B 证实：该 job 总耗时 845s，修复后的对照 job（run `49931339922` 的 Windows job `153895392294`）为 800s；step 时长 Clippy 71s→97s、nextest 570s→542s、GPU 检查/测试 4s→20s 与 9s→34s。runner 负载与改动作用域不同，总时长没有明显缩短，不能把命中率直接换算成墙钟收益；后续如需评估，应在同一提交、同一 scope 下对比开关 sccache 两轮。
+
 
 ## 9. worktree 的产物落盘：E: 策略自动传播（2026-11-14 落地）
 
@@ -517,14 +535,84 @@ python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
 - **顺序与口径**：`fmt` 与 ci.yml 一样逐包跑 `cargo fmt -p <pkg> -- --check`（Windows 上
   `cargo fmt --all` 会撞 CreateProcess 命令行上限，实测报 os error 206）；`clippy` 是
   `--all-targets --locked -- -D warnings`（窄化时带 `-p` 列表，全量时 `--workspace`）；
-  `nextest` 是 `cargo nextest run --locked`。任一步失败立即停止并透传非零退出码。
+  `nextest` 是 `cargo nextest run --locked`。`trit-parts` 的 8 个资产/场景复核 bin 带
+  `required-features = ["verify-tools"]`，因此全量 clippy/nextest 自动带
+  `--features trit-parts/verify-tools`（窄化且包含 `trit-parts` 时也带上），避免 bin 内单测被跳过。
+  任一步失败立即停止并透传非零退出码。
 - **ci 模式**：忽略 diff 作用域，对全工作区跑同一套三门并补 `cargo test --workspace --locked --doc`
   （nextest 不跑 doctest）。它是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
-  docs 等门；`fast` 在 `ci_scope` 判定 `only_docs`（例如只改文档）时跳过 Rust 门，若改动脚本
-  且被 crate 引用，仍按 `ci_scope` 规则保守回退全量。
+  docs 等门；`fast` 在 `ci_scope` 判定 `only_docs` 时跳过 Rust 门，若改动脚本且被 crate 引用，
+  仍按 `ci_scope` 规则保守回退全量。
+- **非 Rust 改动的轻量门（2026-12-17 补）**：`fast` 在 Rust 门之前先按改动面跑 Python 门——
+  文档/`*.md`/`changelog.d` 改动跑 `docs_hygiene.py`、`doc_gate.py`、`doc_pointers.py`；
+  `scripts/**` 改动跑 `test_surface.py`；`.github/workflows/**` 改动跑 `ci_integrity.py`；
+  多类都改就按 docs → test-surface → workflow 顺序全跑（只改文档/脚本/workflow 时不会因为跳过
+  Rust 门而什么都不查）。`ci` 模式仍只跑 Rust 四门，不包含这些 Python 门。
 - **不落配置**：命令由脚本按 argv 列表直接执行，Windows / Linux / macOS 通用；不写
   `.cargo/config.toml`，也不改现有 `scripts/trit-build-fast.sh` 单包入口。
 
-验证：`python scripts/dev.py --self-test`（15 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
-失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；`python scripts/dev.py ci --dry-run`
-核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，脚本变异 7/7 被杀。
+验证：`python scripts/dev.py --self-test`（20 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
+verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；
+`python scripts/dev.py ci --dry-run` 核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，
+脚本变异 10/10 被杀。
+
+## 14. 编译耗时排查：`cargo build --timings`（2026-12-17）
+
+目的：找出 workspace 全量构建最慢的编译单元与链接阶段，判断有没有值得拆分的重 crate 或不必要的 feature 分支。本段只记录实测与候选方向，不改默认 profile、依赖或运行时语义。
+
+环境与命令：Intel Ultra 7 270K Plus（24 逻辑核）、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；独立空 target 目录，`cargo build --workspace --locked --timings`（dev profile，开启 incremental）。墙钟 99.7s，256 个 unit，最大并发 25，HTML 报告 unit 时间合计 1996.5s（累计时间，不是墙钟）。
+
+| 维度 | 实测读数 |
+| --- | --- |
+| 全部 unit | 256 个 / 1996.5s |
+| 47 个 `bin` 链接单元 | 890.8s，占累计 unit 时间 44.6%；单个 7.1s～33.6s，均值约 19.0s |
+| 最慢单个编译单元 | `windows-sys 0.61.2` 63.5s（frontend 2.2s / codegen 61.3s；8 个 Win32 feature） |
+| 最慢本地 crate | `trit-immune` 34.3s（FE 6.8 / CG 27.5，features `default,full`）；`trit-circuit` 33.7s（4.8 / 28.9，`default,sat`）；`trit-parts` lib 33.2s（5.1 / 28.1）；`trit-orch` 32.0s、`trit-ops` 30.4s、`trit-net` 30.1s、`trit-wspace` 29.5s、`trit-schedule` 28.2s |
+| 最慢链接单元 | `trit-cli` `trit` 33.6s；`trit-build` 33.1s；`pwaudit` 32.6s；`trit-data` 30.4s；`trit-orch` 29.7s；`trit-redteam` 28.8s；`trit-unsafe` 27.0s；`trit-re` 24.9s |
+| 按 crate 聚合 | `trit-parts` 15 个 unit 合计 319.4s，其中 14 个 bin 链接 286.2s（占全部 bin 链接时间 32.1%，占全构建 unit 时间 14.3%）；`trit-ops` 4 个 93.8s；`trit-codec` 3 个 61.2s；`pwaudit` 2 个 44.6s |
+
+结论与候选方向（原始排查记录；其中 trit-parts 部分已在 §14.1 落地）：
+
+- **最大结构性成本是链接 47 个二进制，不是某个库的 codegen。** 47 个 `bin` 链接单元占全部累计 unit 时间约 45%，且彼此独立，24 核也难完全摊平；干净构建尾段主要在等链接。
+- **`trit-parts` 最值得单独看。** 它的 14 个 bin 每个链接 7s～25s，其中多数是 `parts-*-verify` 校验工具。可以评估把纯校验工具改为 `examples/`（`cargo build --workspace` 默认不构建 examples）或合并成子命令；`trit-ops` 的 `bench_tryte` / `scorecard` 等基准工具也类似。这里会改变 CLI 或脚本调用方式，值得先盘点 tests / CI / 文档引用，再单独做实验，不混入本排查。
+- **`windows-sys` 是最慢单点，但 feature 面已经很窄。** 只有 8 个 Win32 feature，主要来自 clap/anstream 链路、`tempfile`、`trit-fsguard`（dev 依赖）与 `trit-mmap`；`trit-build` 已使用最小 clap。可审计其它 CLI crate 能否同样收窄 clap 默认 feature，但收益只影响首次冷构建，且要防 CLI 帮助/着色行为变化，先记录不改。
+- **没有明显可删的本地 feature。** `trit-immune` 的 `default = ["full"]` 与 `trit-circuit` 的 `sat` 是本地 crate 最慢来源，但当前 workspace 默认构建确实需要这些能力（`trit-immune` 的 bin 也带 `required-features = ["full"]`），为 timings 数字改默认 feature 不划算。
+- **不做的事：** 不调整 dev profile 的 `opt-level` / `debug`，不为时序结果改运行时语义；`incremental` 的复测与调整见 §15。不把 sccache 变成本地默认（它是 CI `rust-cache` 的补充，见 §8）。
+
+### 14.1 trit-parts bin 收敛（2026-12-17 落地）
+
+盘点 14 个默认 bin 的引用面：`parts-cli` / `parts-guard` 被 crate 测试与脚本依赖；`parts-depth-verify` / `parts-extract-verify` / `parts-verify` 被 `scripts/depth_sweep.py`、`scripts/depth_catalogue.py` 按可执行文件名直接调用（脚本假定 `cargo build --release` 后能在 `target/release` 找到它们）；`parts-depth-unet` 暂留默认。其余 8 个资产/场景/对象/GLB/预览复核器（`parts-asset-verify`、`parts-splat-verify`、`parts-scene-verify`、`parts-objects-verify`、`parts-compose-verify`、`parts-preview-verify`、`parts-glb-verify`、`parts-objectmesh-verify`）没有脚本、CI 或工具引用，但 bin 内有 27 条单测（nextest 实测 326→353），不能删掉或改成 `examples/`（实测 nextest 不收集 example 内的单测）。
+
+落地方案：新增 `verify-tools` feature，这 8 个 bin 设 `required-features = ["verify-tools"]`；默认 `cargo build --workspace` 不再链接它们，需要时 `cargo build -p trit-parts --features verify-tools`。CI 的 clippy / nextest / test（含 MSRV job）和 `scripts/dev.py` 在作用域包含 `trit-parts` 或全量时显式带上 `--features trit-parts/verify-tools`，bin 内单测照常运行。
+
+实测（同机、独立空 target 目录、`cargo build --workspace --locked --timings`）：baseline 256 unit、累计 1159.8s，47 个 bin 链接 392.5s，trit-parts 14 个 bin 126.9s，墙钟 61.8s（复测 79.9s）；`verify-tools` 默认关闭后 248 unit、累计 920.3s（-239.5s，-20.6%），39 个 bin 链接 304.5s（-88.0s，-22.4%），trit-parts 6 个 bin 53.4s（-73.5s），墙钟 55.3s。
+## 15. 增量构建异常复测与 dev 关闭 incremental（2026-12-17）
+
+背景：§14 记录过 touch `trit-core` 后增量重编墙钟反超干净构建的异常。本轮用两个独立空 target 目录复测，并加做 `CARGO_INCREMENTAL=0` 对照。
+
+环境：Intel Ultra 7 270K Plus（24 逻辑核）、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；命令 `cargo build --workspace --locked --timings`。
+
+| 配置 | 干净构建墙钟 / unit 累计 | touch `crates/trit-core/src/lib.rs` 后墙钟 / 重编 unit 累计 |
+|---|---|---|
+| 默认 dev（incremental 开） | 64.2s / 256 unit / 1248.3s | 102.9s / 78 unit / 2047.4s |
+| `CARGO_INCREMENTAL=0` | 38.6s / 256 unit / 611.9s | 21.8s / 78 unit / 386.2s |
+
+- 复现稳定：增量模式下干净构建单 crate 耗时约翻倍（windows-sys 39.0s 对 24.1s、trit-parts 32.5s 对 8.35s）；touch 后确实只有 78 个脏 unit（占 256 的 30%），但 trit-orch 73.9s、trit-parts 67.5s、trit-re 65.5s、trit-data 65.4s、trit-circuit 64.5s、trit-wspace 62.8s、trit-immune 62.0s，累计 2047.4s，小改动因此反比全量重建更慢。
+- 根因不在依赖重编数量，而在本机/工具链下 rustc incremental 模式本身让每个脏 unit 的编译与链接耗时约翻倍；关掉增量后同样 78 个脏 unit 只花 21.8s。
+- 决策：`[profile.dev]` 显式 `incremental = false`，不改 `debug` / `opt-level` 与产物语义；本地需要增量时用 `CARGO_INCREMENTAL=1` 覆盖，`profile.lean` 继续显式关闭。CI 的 job env 本来就设 `CARGO_INCREMENTAL=0`，与本地默认口径一致。
+- 报告文件：`cargo-timing-20261217T021706765Z-c7695d48cf39e943.html`（增量干净）、`cargo-timing-20261217T021816117Z-c7695d48cf39e943.html`（增量 touch）、`cargo-timing-20261217T022031608Z-c7695d48cf39e943.html`（非增量干净）、`cargo-timing-20261217T022110190Z-c7695d48cf39e943.html`（非增量 touch）。
+
+## 16. clap / windows-sys feature 面审计（2026-12-17）
+
+盘点：除已使用最小 clap 的 `trit-build` 外，仍有 5 个 crate（`trit-cli`、`trit-procscan`、`trit-re`、`trit-redteam`、`trit-unsafe`）声明 `clap = { version = "4.6.7", features = ["derive"] }`，默认带 `std` / `color` / `help` / `usage` / `error-context` / `suggestions`。workspace 构建中 `windows-sys 0.61.2` 统一启用 8 个 Win32 feature；其中 `Win32_System_Console` 来自 clap → anstream → anstyle-query / anstyle-wincon，其余由 `tempfile`、`trit-fsguard`、`trit-mmap` 等路径拉入。
+
+隔离原型（与 §15 同一 worktree、`CARGO_INCREMENTAL=0`、独立空 target 目录）：把 5 个 crate 的 clap 改成 `default-features = false` + `["std", "derive", "help", "usage", "error-context", "suggestions"]` 后重新 `cargo build --workspace --locked --timings`：
+
+| 指标 | 基线 | 收窄 clap 后 |
+|---|---|---|
+| 编译单元数 | 256 | 248（少 anstream / anstyle-query / anstyle-wincon 等 8 个） |
+| `windows-sys` 编译时间 | 24.1s（8 个 Win32 feature） | 15.85s（7 个，去掉 Win32_System_Console） |
+| `clap_builder` / `trit-cli` | 4.21s / 11.96s | 3.15s / 8.24s |
+| 墙钟 / unit 累计 | 38.6s / 611.9s | 33.0s / 606.6s |
+
+结论：收窄只影响首次冷构建（墙钟约 -5.6s），代价是这 5 个 CLI 的 help / 错误输出失去着色，属于用户可见行为变化；`windows-sys` 本体也仍被 `tempfile` / `trit-fsguard` / `trit-mmap` 拉入，不能靠 clap 消除。因此保持默认不改，原型清单改动已回退。

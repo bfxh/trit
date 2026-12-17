@@ -1,6 +1,6 @@
 {
   "docs": {
-    "AGENT-GUARDRAILS.md": 12,
+    "AGENT-GUARDRAILS.md": 5,
     "AGENTS.md": 11,
     "CONTRIBUTING.md": 4,
     "GOVERNANCE.md": 5,
@@ -19,10 +19,10 @@
     "docs/engineering/AGENT-REDTEAM.md": 5,
     "docs/engineering/AGENT-STABILITY.md": 1,
     "docs/engineering/AGENT-TEXT-GUARD.md": 4,
-    "docs/engineering/AUTO-UPDATE.md": 5,
+    "docs/engineering/AUTO-UPDATE.md": 4,
     "docs/engineering/BUILD-PERF.md": 3,
     "docs/engineering/CI-CD.md": 4,
-    "docs/engineering/CMD-DRIVER.md": 2,
+    "docs/engineering/CMD-DRIVER.md": 1,
     "docs/engineering/DOCTOR-V2.md": 2,
     "docs/engineering/GIT-LOW-CONFLICT.md": 12,
     "docs/engineering/GPU-TEST-VECTORS.md": 2,

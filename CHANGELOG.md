@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added（P/E 绑核与线程池诊断）
+
+- `trit-ops` 增加 `bench_affinity`（Windows）：`single` 逐核扫频率与单线程速率，`bench` 按 CPU 集合绑核 + `--prio` 跑 measure_rounds，`pool` 量派发开销与定工作量下的最慢核效应。
+- [诊断报告](docs/research/AFFINITY-COMPARISON.md)：16/24 线程崩盘主因是调度/抢占 × 自旋屏障——同一 ALL-24 配置 realtime 211–254 mask GMAC/s、normal 8–25；核性能差异 E/P=0.68 只能解释 ≤1.45×；自旋争用只在真超订（16 线程压 8 个 P 核）时致命。
+
 ### Added（tryte 整表/拆表分阶段对照）
 
 - `trit-ops` 增加 `bench_tryte`：直接分测建表、预建表查表和完整 GEMV，轮换顺序并校验输出；支持重复权重的局部性对照。

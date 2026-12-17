@@ -1,0 +1,14 @@
+[
+ {
+  "name": "agent_metrics: 单值统计分支反转",
+  "file": "tools/agent_metrics.py",
+  "old": "    if len(vals) == 1:",
+  "new": "    if len(vals) != 1:",
+  "pkg": "tools/agent_metrics.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "-SelfTest"
+  ]
+ }
+]

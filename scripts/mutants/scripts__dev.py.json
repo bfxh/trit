@@ -1,65 +1,92 @@
 [
-  {
-    "name": "dev: 只改文档仍跑 Rust 门（fast 跳过失效）",
-    "file": "scripts/dev.py",
-    "old": "        if scope.get(\"only_docs\") and not scope.get(\"full\"):",
-    "new": "        if False:",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "dev: 窄化范围被丢掉（受影响 crate 也跑全量 workspace）",
-    "file": "scripts/dev.py",
-    "old": "    if full:\n        clippy = [\"cargo\", \"clippy\", \"--workspace\"",
-    "new": "    if True:\n        clippy = [\"cargo\", \"clippy\", \"--workspace\"",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "dev: ci 模式漏掉 doctest（nextest 不覆盖 doctest）",
-    "file": "scripts/dev.py",
-    "old": "    if mode == \"ci\":\n        steps.append((\"doctest\"",
-    "new": "    if False:\n        steps.append((\"doctest\"",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "dev: 任一步失败后继续跑（失败被后续成功掩盖）",
-    "file": "scripts/dev.py",
-    "old": "            if rc != 0:\n                if verbose:",
-    "new": "            if False:\n                if verbose:",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "dev: 改动集合漏掉未跟踪文件（新文件不进作用域）",
-    "file": "scripts/dev.py",
-    "old": "    rc, out = run_git(root, \"ls-files\", \"--others\", \"--exclude-standard\")\n    if rc == 0:",
-    "new": "    rc, out = run_git(root, \"ls-files\", \"--others\", \"--exclude-standard\")\n    if False:",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "dev: 改动集合漏掉暂存文件（git add 后的改动不进作用域）",
-    "file": "scripts/dev.py",
-    "old": "    add_diff([])\n    add_diff([\"--cached\"])",
-    "new": "    add_diff([])\n    pass",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  },
-  {
-    "name": "dev: fmt 退回 cargo fmt --all（Windows 上撞命令行上限）",
-    "file": "scripts/dev.py",
-    "old": "    fmt_commands = [[\"cargo\", \"fmt\", \"-p\", pkg, \"--\", \"--check\"] for pkg in packages]",
-    "new": "    fmt_commands = [[\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\"]]",
-    "pkg": "scripts/dev.py",
-    "filter": "",
-    "runner": "python"
-  }
+ {
+  "name": "dev: 只改文档仍跑 Rust 门（fast 跳过失效）",
+  "file": "scripts/dev.py",
+  "old": "        if scope.get(\"only_docs\") and not scope.get(\"full\"):",
+  "new": "        if False:",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 窄化范围被丢掉（受影响 crate 也跑全量 workspace）",
+  "file": "scripts/dev.py",
+  "old": "    if full:\n        clippy = [\"cargo\", \"clippy\", \"--workspace\"",
+  "new": "    if True:\n        clippy = [\"cargo\", \"clippy\", \"--workspace\"",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: ci 模式漏掉 doctest（nextest 不覆盖 doctest）",
+  "file": "scripts/dev.py",
+  "old": "    if mode == \"ci\":\n        steps.append((\"doctest\"",
+  "new": "    if False:\n        steps.append((\"doctest\"",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 任一步失败后继续跑（失败被后续成功掩盖）",
+  "file": "scripts/dev.py",
+  "old": "            if rc != 0:\n                if verbose:",
+  "new": "            if False:\n                if verbose:",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 改动集合漏掉未跟踪文件（新文件不进作用域）",
+  "file": "scripts/dev.py",
+  "old": "    rc, out = run_git(root, \"ls-files\", \"--others\", \"--exclude-standard\")\n    if rc == 0:",
+  "new": "    rc, out = run_git(root, \"ls-files\", \"--others\", \"--exclude-standard\")\n    if False:",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 改动集合漏掉暂存文件（git add 后的改动不进作用域）",
+  "file": "scripts/dev.py",
+  "old": "    add_diff([])\n    add_diff([\"--cached\"])",
+  "new": "    add_diff([])\n    pass",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: fmt 退回 cargo fmt --all（Windows 上撞命令行上限）",
+  "file": "scripts/dev.py",
+  "old": "    fmt_commands = [[\"cargo\", \"fmt\", \"-p\", pkg, \"--\", \"--check\"] for pkg in packages]",
+  "new": "    fmt_commands = [[\"cargo\", \"fmt\", \"--all\", \"--\", \"--check\"]]",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 改脚本时漏跑 test_surface（非 Rust 改动无门禁）",
+  "file": "scripts/dev.py",
+  "old": "    if scripts_touched:\n        steps.append((\"test-surface\"",
+  "new": "    if False:\n        steps.append((\"test-surface\"",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 全量 nextest 漏开 verify-tools（trit-parts 复核器测试被跳过）",
+  "file": "scripts/dev.py",
+  "old": "            \"--workspace\",\n            \"--features\",\n            \"trit-parts/verify-tools\",\n            \"--locked\",",
+  "new": "            \"--workspace\",\n            \"--locked\",",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 改 workflow 时漏跑 ci_integrity（workflow 改动无门禁）",
+  "file": "scripts/dev.py",
+  "old": "    if workflows_touched:\n        steps.append((\"workflow-gates\"",
+  "new": "    if False:\n        steps.append((\"workflow-gates\"",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ }
 ]

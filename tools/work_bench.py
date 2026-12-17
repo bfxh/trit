@@ -645,7 +645,7 @@ def self_test(tasks_path: Path = DEFAULT_TASKS) -> int:
     print(f"work-bench self-test: {passed}/{total}")
     if details:
         for item in details[:20]:
-            print("  -", item)
+            print("FAIL " + item)
         if len(details) > 20:
             print(f"  ... {len(details)-20} more")
     return 0 if failed == 0 else 1

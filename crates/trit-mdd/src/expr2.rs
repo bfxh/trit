@@ -61,7 +61,7 @@ impl Poly2Expr {
     /// 完整展开求值（只用于小规模自检）。
     pub fn eval(&self, field: Gf2) -> Result<Poly2, Gf2Error> {
         match self {
-            Self::Const(value) => Ok(Poly2::constant(field, *value)),
+            Self::Const(value) => Poly2::from_coeffs(field, &[*value]),
             Self::X => Ok(Poly2::x(field)),
             Self::Plus(a, b) => a.eval(field)?.add(&b.eval(field)?),
             Self::Times(a, b) => a.eval(field)?.mul(&b.eval(field)?),
@@ -84,7 +84,7 @@ impl Poly2Expr {
     /// 在商环 `GF(2^k)[x]/(modulus)` 里求值，**不展开**。
     pub fn eval_mod(&self, field: Gf2, modulus: &Poly2) -> Result<Poly2, Gf2Error> {
         match self {
-            Self::Const(value) => Ok(Poly2::constant(field, *value).rem(modulus)?),
+            Self::Const(value) => Poly2::from_coeffs(field, &[*value])?.rem(modulus),
             Self::X => Ok(Poly2::x(field).rem(modulus)?),
             Self::Plus(a, b) => Ok(a
                 .eval_mod(field, modulus)?
@@ -102,7 +102,7 @@ impl Poly2Expr {
 
 /// 次数上界：两侧结构性上界的较大者 `+ 1`。
 pub fn degree_bound(lhs: &Poly2Expr, rhs: &Poly2Expr) -> usize {
-    lhs.degree_bound().max(rhs.degree_bound()) + 1
+    lhs.degree_bound().max(rhs.degree_bound()).saturating_add(1)
 }
 
 /// 残数证书：模数表 + 两侧在每个模数下的余式。

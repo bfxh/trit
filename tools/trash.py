@@ -502,7 +502,75 @@ overwrite. TRASH_FORCE_COPY=1 forces the copy+verify branch (test seam).""")
     return code
 
 
+def self_test():
+    import contextlib
+    import io
+    import tempfile
+    passed = 0
+    def ck(name, cond, detail=""):
+        nonlocal passed
+        if cond:
+            passed += 1
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: {detail}")
+
+    with tempfile.TemporaryDirectory() as td:
+        root = os.path.join(td, "root")
+        os.makedirs(root)
+        store = os.path.join(td, "store")
+        ck("containment uses path-component boundary",
+           is_inside(os.path.join(root, "a.txt"), root)
+           and not is_inside(root + "-evil", root))
+        target = os.path.join(root, "a.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("hello-trash")
+        entries, err = put_paths(root, store, ["a.txt"], "selftest")
+        ck("put moves file into bin", not err and len(entries) == 1
+           and not os.path.exists(target))
+        entry = entries[0]
+        ck("put ledger digest matches content",
+           entry["sha256"] == hashlib.sha256(b"hello-trash").hexdigest().upper()
+           and entry["state"] == "kept")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_restore({"entry": entry["id"], "into": ""}, root, store)
+        ck("restore returns the original content",
+           rc == 0 and open(target, encoding="utf-8").read() == "hello-trash")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_restore({"entry": entry["id"], "into": ""}, root, store)
+        ck("restore runs once and refuses the second time", rc == 1)
+        target2 = os.path.join(root, "b.txt")
+        with open(target2, "w", encoding="utf-8") as fh:
+            fh.write("bye")
+        entries2, err2 = put_paths(root, store, ["b.txt"], "selftest purge")
+        e2 = entries2[0]
+        blob2 = os.path.join(store, "trash", e2["blob"].replace("/", os.sep))
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc_no = cmd_purge({"entry": e2["id"], "confirm": ""}, root, store)
+            rc_bad = cmd_purge({"entry": e2["id"], "confirm": e2["id"] + "x"},
+                               root, store)
+        ck("purge needs the exact id twice",
+           rc_no == 1 and rc_bad == 1 and os.path.exists(blob2))
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_purge({"entry": e2["id"], "confirm": e2["id"]}, root, store)
+        manifest = load_manifest(os.path.join(store, "trash"))
+        states = {e["id"]: e["state"] for e in manifest["entries"]}
+        ck("purge removes blob and marks purged",
+           rc == 0 and states[e2["id"]] == "purged" and not os.path.exists(blob2))
+        outside = os.path.join(td, "out.txt")
+        with open(outside, "w", encoding="utf-8") as fh:
+            fh.write("x")
+        e3, err3 = put_paths(root, store, [outside], "selftest outside")
+        ck("outside root boundary is refused",
+           bool(err3) and len(e3) == 0 and os.path.exists(outside))
+    total = 8
+    print(f"trash self-test: {passed}/{total}")
+    return 0 if passed == total else 1
+
+
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     a = parse_args(argv)
     if not a["mode"]:
         return usage(2)

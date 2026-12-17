@@ -3709,6 +3709,163 @@ WGSL 的语法、全部入口和资源绑定由默认测试 `crates/trit-gpu/tes
 `main_tiled4` 的 4×4 累加器只按寄存器映射到 `threadSum`，未逐个模拟 16 个局部变量
 的更新顺序（与循环展开后等价，依赖 WGSL 局部变量 SSA 语义）。
 
+### 6.12 trit-gpu WGSL 3-popc / 2-popc 变体（`WgslO23`，2026-12-17）
+
+`WgslO23` 把 `main_tiled2` 的两个点积替换入口纳入同一套源级模型：
+- `main_tiled2o3`：共享布局、chunk 循环、2×2 输出映射同 `main_tiled2`，只把每个
+  word 的点积换成 `wordDot3`（`popc(ap&bp)+popc(an&bn)-popc((ap&bn)|(an&bp))`），
+  依赖双导轨不交叠不变量 `ap &&& an = 0`；
+- `main_tiled2o2`：同样结构，点积换成 `wordDot2`（同号项和异号项各合并一次 OR 的
+  2-popc 公式），对任意输入成立，不依赖不交叠。
+
+`WgslO23Source` 由 `scripts/wgsl_lean_align.py` 冻结从 `var<workgroup> o3_ap` 到
+`main_tiled2o2` 结束的连续片段（含 `dot_word_2popc`），与 `WgslTiledSource` /
+`WgslTiled24Source` 一起在 CI 逐字比对。定义复用 `WgslTiled24.tiled2Row` /
+`tiled2Col` 与 `WgslTiled.threadSum`：
+
+| 定理/定义 | 内容 |
+|---|---|
+| `wordDot3` / `wordDot2` | 与 `matmul.wgsl` 内联公式及 `dot_word_2popc` 对应的点积定义 |
+| `wordDot3_eq_wordDot` | 双导轨不交叠下 3-popc 点积 = 4-popc `wordDot`（`popc_or_cast_of_disjoint`） |
+| `wordDot2_eq_wordDot` | 2-popc 点积 = `wordDot`，无需任何额外前提（`popc_or_add_and_cast`） |
+| `wordDot3` / `wordDot2` 分块桥 | `chunkDotWith_wordDot3_eq` / `threadSumWith_wordDot3_eq` 把显式 guard 的 `loadWord` 装入接到 `threadSum`；`wordDot2` 版本无前提 |
+| `tiled2o3_thread_correct` ★ | `RailsDisjoint`（每个有效输入字 `pos &&& neg = 0`）前提下，`main_tiled2o3` 每个有效输出格的累加值 = `specDot` |
+| `tiled2o2_thread_correct` ★ | `main_tiled2o2` 每个有效输出格的累加值 = `specDot`，不需要 `RailsDisjoint` |
+
+边界与 6.11 相同：这是 WGSL 源级受限子集模型，不覆盖 Naga/SPIR-V/驱动翻译与真实
+GPU 执行；`RailsDisjoint` 是宿主打包器（`pack_rows` / `pack_columns`）必须维持的
+不变量，模型把它作为显式前提，而不是从 Rust 打包代码证明出来。`loadWord` 的 guard
+语义对应 6.11 的显式 `if` 装载；3-popc / 2-popc 的代数恒等式是逐位 popcount 证明，
+未依赖浮点或 atomic 语义。
+
+### 6.13 trit-gpu WGSL Split-K 内核（`WgslSplitK`，2026-12-17）
+
+`WgslSplitK` 覆盖 `matmul.wgsl` 的 `main_splitk`：K 维按 `SLICES = 4` 切段，
+`words_per_slice = (words + 3) / 4`，每个 workgroup 用 8-word chunk 循环累加一个
+slice 的部分和，最后四个 slice 通过 `atomicAdd` 汇总到输出缓冲。`WgslSplitKSource`
+由 `scripts/wgsl_lean_align.py` 冻结从 `const SLICES: u32 = 4u;` 到 `main_splitk`
+结束的片段（含其前置共享声明与群组索引定义），与前三份冻结源一起逐字核对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `sliceChunkDot` / `sliceAcc` / `sliceThreadSum` | 单个 slice 的 8-word chunk、循环累加器与线程部分和模型（尾词守卫装载） |
+| `sliceAcc_eq` / `sliceRange_chunks_eq` / `sliceThreadSum_eq_range` | 累加器展开为 chunk 求和，再化为 slice 区间上平坦的 `wordDot3` 求和 |
+| `sliceThreadSum_eq_block` | slice 部分和 = 长度为 `wordsPerSlice` 的零填充块和（块外自动补 0） |
+| `splitk_cover` / `splitk_disjoint` | 四个 slice 区间两两不交且覆盖 `[0, p.words)` |
+| `splitkTotal_eq_specDot` ★ | `RailsDisjoint` 前提下，四个 slice 部分和的 `atomicAdd` 总和 = 有效输出格的 `specDot` |
+
+边界与 6.12 相同：这是 WGSL 源级受限子集模型，不覆盖 Naga/SPIR-V/驱动翻译与真实
+GPU 执行；`atomicAdd` 只按整数加法语义建模，不建模执行顺序、竞争或输出缓冲清零；
+`RailsDisjoint` 仍是宿主打包器不变量。
+
+### 6.14 trit-gpu WGSL 剩余 2×2 变体（`WgslTiled2VW16`，2026-12-17）
+
+`WgslTiled2VW16` 把最后两个 2×2 变体纳入同一套源级模型：
+- `main_tiled2v`：16×16 tile、8×8 workgroup、2×2 输出，8-word 段；共享内存用
+  `array<vec2<u32>, 128>` 把 pos/neg 打包成 64 位读（语义上仍是四张平面）；
+- `main_tiled2w16`：同结构但段宽 16 word（`W16_WORDS = 16`），共享内存为 256 槽，
+  每线程装 4 个槽，屏障次数减半。
+
+`WgslTiled2VW16Source` 由 `scripts/wgsl_lean_align.py` 冻结 `const V_TILE` 到
+`main_tiled2v` 结束、`const W16_WORDS` 到 `main_tiled2w16` 结束两段源码，与其余
+冻结源一起逐字比对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `wideTiles` / `wideLoadWord` / `wideChunkDot` / `wideThreadSum` | 参数化段宽 `width` 的 chunk 数与显式 guard 模型 |
+| `wideThreadSum_eq_specDot` ★ | 任意 `width > 0` 下每个有效输出格的线程累加值 = `specDot`，无需 `RailsDisjoint` |
+| `tiled2v_thread_correct` / `tiled2w16_thread_correct` ★ | 两个变体在 2×2 寄存器映射下每个有效输出格 = `specDot` |
+| `slotDivMod` / `tiled2v_read_slot_layout` / `tiled2w16_read_slot_layout` | 读槽 `line * width + w` 的除/模还原到 `(line, w)` |
+| `loadSlot_decomp` / `tiled2v_load_slot_decomp` / `tiled2w16_load_slot_decomp` | 装载循环 `idx + t * 64` 覆盖 `128` / `256` 槽位 |
+| `tiled2vw16_safety` | `Tiled2VW16Safety`：`FitBounds` + 基址、槽位、全局读与输出界限 + barrier 次数一致 |
+
+边界与 6.13 相同：这是 WGSL 源级受限子集模型，不覆盖 Naga/SPIR-V/驱动翻译与真实
+GPU 执行；`vec2<u32>` 只按「同槽同时读出 pos/neg 两平面」建模，不建模 ld.shared
+指令数；`FitBounds` 之外不建模 u32 回绕。
+
+### 6.15 trit-gpu 双导轨打包器不交叠不变量（`WgslPack`，2026-12-17）
+
+`WgslO23` / `WgslSplitK` 的 3-popc 正确性依赖 `RailsDisjoint`（每个有效输入字
+`pos &&& neg = 0`）。`WgslPack` 把 `crates/trit-gpu/src/lib.rs` 的
+`pack_dual_rail` / `pack_rows` / `pack_columns` 建模成 32 位字（低位在前），从宿主
+打包器一侧证掉这条不变量：
+
+- `bit_packBits` 给出构造字 `packBits` 的逐位语义；`bit_packRowPos` /
+  `bit_packRowNeg` / `bit_packColPos` / `bit_packColNeg` 与 Rust 的 `match value`、
+  `index % 32`、`index / 32` 对齐；
+- `packRow_disjoint` / `packCol_disjoint`：同一个字里 `+1` 位与 `-1` 位不可能重叠；
+- `packed_railsDisjoint` ★：`p.words = packWords k` 时，`pack_rows` / `pack_columns`
+  产出的双导轨满足 `RailsDisjoint`，可直接代入 `tiled2o3_thread_correct` 与
+  `splitkTotal_eq_specDot`；
+- `splitkTotal_packed_eq_specDot` ★：打包输入下 `main_splitk` 的四路加法总和 =
+  有效输出格的 `specDot`；
+- `le_packWords_mul` / `wordIndex_lt` / `bit_packRowPos_of_ge`：字数覆盖 `0..k-1`、
+  `index / 32` 不越界、尾字补齐位为 0。
+
+冻结源 `WgslPackSource.lean` 由 `scripts/wgsl_lean_align.py` 从 `TRITS_PER_WORD`、
+`pack_dual_rail`、`pack_columns`、`pack_rows` 四段源码抽取并逐字核对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `packWords` | 对应 `len.div_ceil(32)` 的每行/列字数 |
+| `packDualRailPos` / `packDualRailNeg` | 单条行/列切片的 `pack_dual_rail` 模型 |
+| `packRowPos_eq_dual` / `packColPos_eq_dual` | `pack_rows` / `pack_columns` 的每一行/列就是一次 `pack_dual_rail` |
+| `bit_packBits` / `bit_packRowPos` / `bit_packColPos` | 构造函数与逐位语义 |
+| `packRow_disjoint` / `packCol_disjoint` | 单字 `pos &&& neg = 0` |
+| `packed_railsDisjoint` ★ | 打包结果满足 `WgslO23.RailsDisjoint` |
+| `splitkTotal_packed_eq_specDot` ★ | 打包输入的 split-K 总和 = `specDot` |
+| `le_packWords_mul` / `wordIndex_lt` / `bit_packRowPos_of_ge` | 字数覆盖、索引界与尾位 0 |
+
+边界：仍是源级受限子集模型，不提取 Rust 编译语义，也不建模 `Vec` 分配/运行时；
+`pack_rows` 依赖 Rust `a.chunks(k)` 的 `k > 0` 约定；`wordIndex_lt` 只证明索引不越界，
+不替代运行时断言；不覆盖 Naga/SPIR-V/驱动翻译与真实 GPU 执行。
+
+### 6.16 trit-gpu Mask2 2-popc 内核（`WgslMask2`，2026-12-17）
+
+`crates/trit-gpu/src/matmul/mask2.wgsl` 把 `(pos, neg)` 在装载时折叠为
+`mask = pos ^ neg`、`sign = neg`，用 2-popc 公式计算点积。`WgslMask2` 给出
+K32 / K16 两个内核及其 S2 双片入口的源级模型：
+
+- `mask2WordDot_eq_wordDot` ★：对任意双导轨位模式（包括两轨同时置位的非法
+  输入，此时 `mask = 0`、贡献也为 0），2-popc 公式都等于 `wordDot` —— 不依赖
+  `WgslPack` 的 `RailsDisjoint` 前提；
+- `mask2Slot_injective` / `mask2Slot_lt_512` / `mask2Slot_lt_1024`：
+  K32 swizzle `slot(line, w) = (33 * line) ^ w` 的单射与共享数组界；
+- `mask2Slot_xor_row8/16/24`：`slot ^ ROW8/16/24` 正好选中 `line + 8/16/24`；
+- K16 的 `mask2Slot16_injective` / `mask2Slot16_xor_bias8/16/24` 与 256/512
+  half-word 界；
+- `mask2ThreadSum_eq_specDot` ★：`main_mask2` / `main_mask2_k16` 的逐词
+  slab 累加等于 `specDot`；`mask2S2Total_eq_specDot` ★：
+  `main_mask2_s2` / `main_mask2_k16_s2` 的两片 `span = ((words + 63) / 64) * 32`
+  按整数加法汇总等于 `specDot`；
+- `mask2K32_safety` / `mask2K16_safety`：共享槽位界、单射、偏置寻址、全局读/
+  输出下标与 barrier 次数一致组成的安全包。
+
+冻结源 `WgslMask2Source.lean` 由 `scripts/wgsl_lean_align.py` 从
+`matmul/mask2.wgsl` 与 `matmul/mask2_k16.wgsl` 全文生成并逐字核对。
+
+边界：源级受限子集模型，不建模共享内存的硬件内存序、`atomicAdd` 的并发执行
+顺序、Naga/SPIR-V/驱动翻译与真实 GPU 执行；u32 索引按 `FitBounds` 不回绕，
+S2 的 `words + 63` 跨度计算另要求 `p.words + 63 < 2^32`。
+
+### 6.17 trit-gpu O23 / SplitK 安全包（`WgslO23` / `WgslSplitK`，2026-12-17）
+
+补齐 144 槽 3-popc 两个入口的源级安全定理（数值正确性此前已由 6.12 / 6.13 覆盖）：
+
+- `o3Slot s = (s / 8) * 9 + s % 8`：`o3Slot_lt_144` 证明 `s < 128 ⇒ o3Slot s < 144`；
+  `o3Slot_injective` 证明写入槽 `s = idx + t * 64` 在 0..127 上单射（无共享槽写冲突）；
+  `o3Slot_read` 证明读线程 `row * 9 + w` 等于 `o3Slot (row * 8 + w)`；
+- `O23Safety` / `o23_safety`：基址加 31 不回绕、共享界与单射、读槽映射、A/B 全局读
+  下标、输出下标与 barrier 次数一致；`main_tiled2o3` / `main_tiled2o2` 共用同一布局；
+- `SplitKSafety` / `splitk_safety`：在 O23 共享布局之外，证明 `sliceStart` 与
+  `sliceStart + wordsPerSlice` 不回绕（`p.words + 7 < 2^32` 且 `z < 4`）、
+  `sliceEnd` 与 chunk 终点 `min (first + 8) stop` 界内，并把四切片两两不交、
+  覆盖 `[0, p.words)` 一并收进安全包。
+
+边界：仍为源级模型，不建模 `atomicAdd` 并发顺序、共享内存硬件内存序、Naga/驱动翻译
+与真实 GPU 执行；SplitK 的切片算术安全前提是 `p.words + 7 < 2^32`（由 `FitBounds`
+给出）并调用方限定 `z < SLICES`。
+
 ## 7. 运行
 
 ```bash
@@ -3716,7 +3873,7 @@ WGSL 的语法、全部入口和资源绑定由默认测试 `crates/trit-gpu/tes
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
-python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4 与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL 全部 kernel 变体、Rust 打包器与 Lean 冻结源逐字一致
 python3 scripts/wgsl_lean_align.py --self-test  # 抽取/比对器自测
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
@@ -3732,8 +3889,14 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
-`main_tiled` / `main_tiled2` / `main_tiled4` 则重跑 `python3 scripts/wgsl_lean_align.py --write`
-并重新审模型，`WgslTiledSource.lean` 与 `WgslTiled24Source.lean` 是生成物，不要手改。
+`main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
+`main_splitk` / `main_tiled2v` / `main_tiled2w16`、`matmul/mask2.wgsl` 或
+`matmul/mask2_k16.wgsl`，或改了 `crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` /
+`pack_dual_rail` / `pack_columns` / `pack_rows`，则重跑
+`python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
+`WgslTiled24Source.lean`、`WgslO23Source.lean`、`WgslSplitKSource.lean`、
+`WgslTiled2VW16Source.lean`、`WgslPackSource.lean` 与 `WgslMask2Source.lean`
+都是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
