@@ -4,14 +4,15 @@
 
 用法：
 - `python3 scripts/wgsl_lean_align.py`：核对 `lean/TritFormal/WgslTiledSource.lean`
-  与 `lean/TritFormal/WgslTiled24Source.lean`、`lean/TritFormal/WgslO23Source.lean`
-  和当前 WGSL 片段逐字一致；
+  与 `lean/TritFormal/WgslTiled24Source.lean`、`lean/TritFormal/WgslO23Source.lean`、
+  `lean/TritFormal/WgslSplitKSource.lean` 和当前 WGSL 片段逐字一致；
   不一致退出 1。
 - `python3 scripts/wgsl_lean_align.py --write`：按当前 WGSL 重新生成这些文件。
 
 口径：这是**源片段对齐**，不是 WGSL 解析器或编译器证明。Lean 模型
-（`TritFormal.WgslTiled` / `TritFormal.WgslTiled24`）证明的是这些冻结片段对应的
-源级语义；Naga/SPIR-V/驱动仍不在证明范围内。
+（`TritFormal.WgslTiled` / `TritFormal.WgslTiled24` / `TritFormal.WgslO23` /
+`TritFormal.WgslSplitK`）证明的是这些冻结片段对应的源级语义；
+Naga/SPIR-V/驱动仍不在证明范围内。
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ WGSL = ROOT / "crates" / "trit-gpu" / "src" / "matmul.wgsl"
 TARGET = ROOT / "lean" / "TritFormal" / "WgslTiledSource.lean"
 TARGET24 = ROOT / "lean" / "TritFormal" / "WgslTiled24Source.lean"
 TARGET23 = ROOT / "lean" / "TritFormal" / "WgslO23Source.lean"
+TARGET_SPLITK = ROOT / "lean" / "TritFormal" / "WgslSplitKSource.lean"
 
 
 def extract_end(text: str, fn: int) -> int:
@@ -89,6 +91,17 @@ def extract_o23(text: str) -> str:
     return text[start:extract_end(text, fn) + 1]
 
 
+def extract_splitk(text: str) -> str:
+    """截取 `const SLICES` 到 `main_splitk` 的匹配右花括号。"""
+    start = text.find("const SLICES: u32 = 4u;")
+    if start < 0:
+        raise ValueError("找不到 `const SLICES: u32 = 4u;`")
+    fn = text.find("fn main_splitk(", start)
+    if fn < 0:
+        raise ValueError("找不到 `fn main_splitk(`")
+    return text[start:extract_end(text, fn) + 1]
+
+
 def esc(line: str) -> str:
     return (
         line.replace("\\", "\\\\")
@@ -149,6 +162,19 @@ def render_o23_source(source: str) -> str:
         "-/\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainTiledO23Source", source)
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
+def render_splitk_source(source: str) -> str:
+    return (
+        "/-\n"
+        "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/matmul.wgsl 的\n"
+        "`const SLICES` 到 main_splitk 结束片段生成/核对；\n"
+        "不要手改。证明见 TritFormal.WgslSplitK（源级模型），Naga/驱动翻译不在证明范围内。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + render_def("mainSplitkSource", source)
         + "\n\nend TritFormal.WGSL\n"
     )
 
@@ -230,6 +256,19 @@ def self_test() -> int:
     rendered23 = render_o23_source(o23)
     check("o23 渲染包含冻结源", "def mainTiledO23Source : String" in rendered23)
 
+    sample_splitk = (
+        "const SLICES: u32 = 4u;\n"
+        "@compute @workgroup_size(8, 8)\n"
+        "fn main_splitk(a: u32) {\n  while (a > 0u) {\n    a = a - 1u;\n  }\n}\n"
+        "tail"
+    )
+    splitk = extract_splitk(sample_splitk)
+    check("splitk 从 const SLICES 截到函数结束",
+          splitk.startswith("const SLICES: u32 = 4u;") and splitk.endswith("}")
+          and "tail" not in splitk and "while" in splitk)
+    rendered_splitk = render_splitk_source(splitk)
+    check("splitk 渲染包含冻结源", "def mainSplitkSource : String" in rendered_splitk)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -267,22 +306,27 @@ def main() -> int:
     expected = render_source(extract_kernel(text))
     expected24 = render_tiled24_source(extract_tiled2(text), extract_tiled4(text))
     expected23 = render_o23_source(extract_o23(text))
+    expected_splitk = render_splitk_source(extract_splitk(text))
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
         TARGET24.write_text(expected24, encoding="utf-8", newline="\n")
         TARGET23.write_text(expected23, encoding="utf-8", newline="\n")
+        TARGET_SPLITK.write_text(expected_splitk, encoding="utf-8", newline="\n")
         print(
-            f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)} 与 {TARGET23.relative_to(ROOT)}"
+            f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)}、"
+            f"{TARGET23.relative_to(ROOT)} 与 {TARGET_SPLITK.relative_to(ROOT)}"
         )
         return 0
     ok = check_target(TARGET, expected)
     ok24 = check_target(TARGET24, expected24)
     ok23 = check_target(TARGET23, expected23)
-    if ok and ok24 and ok23:
+    ok_splitk = check_target(TARGET_SPLITK, expected_splitk)
+    if ok and ok24 and ok23 and ok_splitk:
         print(
-            "WGSL main_tiled/main_tiled2/main_tiled4/o3/o2 ↔ Lean 冻结源一致："
-            f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, {TARGET23.relative_to(ROOT)}"
+            "WGSL main_tiled/main_tiled2/main_tiled4/o3/o2/splitk ↔ Lean 冻结源一致："
+            f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, "
+            f"{TARGET23.relative_to(ROOT)}, {TARGET_SPLITK.relative_to(ROOT)}"
         )
         return 0
     print(

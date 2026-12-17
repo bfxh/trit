@@ -3738,6 +3738,26 @@ GPU 执行；`RailsDisjoint` 是宿主打包器（`pack_rows` / `pack_columns`�
 语义对应 6.11 的显式 `if` 装载；3-popc / 2-popc 的代数恒等式是逐位 popcount 证明，
 未依赖浮点或 atomic 语义。
 
+### 6.13 trit-gpu WGSL Split-K 内核（`WgslSplitK`，2026-12-17）
+
+`WgslSplitK` 覆盖 `matmul.wgsl` 的 `main_splitk`：K 维按 `SLICES = 4` 切段，
+`words_per_slice = (words + 3) / 4`，每个 workgroup 用 8-word chunk 循环累加一个
+slice 的部分和，最后四个 slice 通过 `atomicAdd` 汇总到输出缓冲。`WgslSplitKSource`
+由 `scripts/wgsl_lean_align.py` 冻结从 `const SLICES: u32 = 4u;` 到 `main_splitk`
+结束的片段（含其前置共享声明与群组索引定义），与前三份冻结源一起逐字核对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `sliceChunkDot` / `sliceAcc` / `sliceThreadSum` | 单个 slice 的 8-word chunk、循环累加器与线程部分和模型（尾词守卫装载） |
+| `sliceAcc_eq` / `sliceRange_chunks_eq` / `sliceThreadSum_eq_range` | 累加器展开为 chunk 求和，再化为 slice 区间上平坦的 `wordDot3` 求和 |
+| `sliceThreadSum_eq_block` | slice 部分和 = 长度为 `wordsPerSlice` 的零填充块和（块外自动补 0） |
+| `splitk_cover` / `splitk_disjoint` | 四个 slice 区间两两不交且覆盖 `[0, p.words)` |
+| `splitkTotal_eq_specDot` ★ | `RailsDisjoint` 前提下，四个 slice 部分和的 `atomicAdd` 总和 = 有效输出格的 `specDot` |
+
+边界与 6.12 相同：这是 WGSL 源级受限子集模型，不覆盖 Naga/SPIR-V/驱动翻译与真实
+GPU 执行；`atomicAdd` 只按整数加法语义建模，不建模执行顺序、竞争或输出缓冲清零；
+`RailsDisjoint` 仍是宿主打包器不变量。
+
 ## 7. 运行
 
 ```bash
@@ -3745,7 +3765,7 @@ GPU 执行；`RailsDisjoint` 是宿主打包器（`pack_rows` / `pack_columns`�
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
-python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4/o3/o2 与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4/o3/o2/splitk 与 Lean 冻结源逐字一致
 python3 scripts/wgsl_lean_align.py --self-test  # 抽取/比对器自测
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
@@ -3761,9 +3781,10 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
-`main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` 则重跑
-`python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
-`WgslTiled24Source.lean` 与 `WgslO23Source.lean` 是生成物，不要手改。
+`main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
+`main_splitk` 则重跑 `python3 scripts/wgsl_lean_align.py --write` 并重新审模型，
+`WgslTiledSource.lean`、`WgslTiled24Source.lean`、`WgslO23Source.lean` 与
+`WgslSplitKSource.lean` 是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
