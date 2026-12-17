@@ -61,5 +61,14 @@
     "pkg": "scripts/dev.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "dev: 改脚本时漏跑 test_surface（非 Rust 改动无门禁）",
+    "file": "scripts/dev.py",
+    "old": "    if scripts_touched:\n        steps.append((\"test-surface\"",
+    "new": "    if False:\n        steps.append((\"test-surface\"",
+    "pkg": "scripts/dev.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

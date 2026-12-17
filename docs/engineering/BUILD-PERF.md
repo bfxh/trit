@@ -520,14 +520,19 @@ python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
   `nextest` 是 `cargo nextest run --locked`。任一步失败立即停止并透传非零退出码。
 - **ci 模式**：忽略 diff 作用域，对全工作区跑同一套三门并补 `cargo test --workspace --locked --doc`
   （nextest 不跑 doctest）。它是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
-  docs 等门；`fast` 在 `ci_scope` 判定 `only_docs`（例如只改文档）时跳过 Rust 门，若改动脚本
-  且被 crate 引用，仍按 `ci_scope` 规则保守回退全量。
+  docs 等门；`fast` 在 `ci_scope` 判定 `only_docs` 时跳过 Rust 门，若改动脚本且被 crate 引用，
+  仍按 `ci_scope` 规则保守回退全量。
+- **非 Rust 改动的轻量门（2026-12-17 补）**：`fast` 在 Rust 门之前先按改动面跑 Python 门——
+  文档/`*.md`/`changelog.d` 改动跑 `docs_hygiene.py`、`doc_gate.py`、`doc_pointers.py`；
+  `scripts/**` 改动跑 `test_surface.py`；两者都改就两组都跑（只改文档/脚本时不会因为跳过
+  Rust 门而什么都不查）。`ci` 模式仍只跑 Rust 四门，不包含这些 Python 门。
 - **不落配置**：命令由脚本按 argv 列表直接执行，Windows / Linux / macOS 通用；不写
   `.cargo/config.toml`，也不改现有 `scripts/trit-build-fast.sh` 单包入口。
 
-验证：`python scripts/dev.py --self-test`（15 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
-失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；`python scripts/dev.py ci --dry-run`
-核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，脚本变异 7/7 被杀。
+验证：`python scripts/dev.py --self-test`（18 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
+文档/脚本 Python 门触发与顺序、失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；
+`python scripts/dev.py ci --dry-run` 核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，
+脚本变异 8/8 被杀。
 
 ## 14. 编译耗时排查：`cargo build --timings`（2026-12-17）
 
