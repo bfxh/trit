@@ -20,7 +20,7 @@ cargo test --workspace
 python scripts/hazard_gate.py   # 并发/内存高危门（政策见 docs/security/HAZARD-POLICY.md）
 ```
 
-三条命令必须全部通过（退出码 0）才允许提交。
+上述门禁命令全部通过（退出码 0）后才提交；并发与内存门见 `scripts/hazard_gate.py`。
 
 完整检查矩阵与本地跑法：
 
@@ -38,15 +38,15 @@ python scripts/hazard_gate.py   # 并发/内存高危门（政策见 docs/securi
 ## 代码约定
 
 - 公共 API 需要文档注释（`#![deny(missing_docs)]`）。
-- 语义相关代码必须注明适用的是哪套语义（Kleene / Łukasiewicz / Bochvar）。
+- 语义相关代码注明适用的是哪套语义（Kleene / Łukasiewicz / Bochvar）。
   **三套语义对 `X` 的处理不同，规则不可混用**：
   - K3 / Ł3 的 `∧` `∨` 是格序的 min / max，`X` 是中间元；
   - B3 的 `X` 是毒值，吸收一切，**吸收律与分配律都不成立**；
   - Ł3 的 `X ⊕ X = 1`、`X ⊗ X = 0`、`X ⇒ X = 1`；
   - **矛盾律 `a ∧ ¬a = 0` 在三套语义下都不成立**（`a = X` 时 `X ∧ X = X`）。
-- 位并行实现（`crates/trit-core/src/bits.rs`）改动后，必须有属性测试保证
+- 位并行实现（`crates/trit-core/src/bits.rs`）改动后由属性测试保证
   与标量语义逐位一致（见 `crates/trit-eval/tests/properties.rs`）。
-- 化简规则改动后，必须验证**不改变语义**（`simplify_preserves_semantics`）。
+- 化简规则改动后验证**不改变语义**（`simplify_preserves_semantics`）。
 - **Lean 证明三件套强制**：以后任何证明「没有问题」的 Lean 模块，必须同时给出
   ① 正向安全/正确性；② 反向反例（去掉前提/不加防护时确实有问题，`¬` / `∃` /
   `False` / `≠`）；③ 加上条件或修复后「没有问题」的独立定理。三条定理须在文件内用

@@ -18,8 +18,8 @@
   下载构建产物，`agent-quality-evidence` 不在该模式内。
 - `agent-quality` 的 gate JSON、`ptc-receipt.json`、`work-bench-report.json` 只作为
   CI artifact 保留 7 天，供维护者排障；不写进 Release，不贴进用户 release notes。
-- Release 说明由 GitHub 生成，面向用户；不要把内部 job 名、命令行参数、receipt 路径
-  或测试夹具写进说明。需要解释质量时，只写“质量门通过”这类结论。
+- Release 说明由 GitHub 生成，面向用户；其中不含内部 job 名、命令行参数、receipt 路径
+  或测试夹具。需要解释质量时，只写“质量门通过”这类结论。
 - `release.yml` 发布前用 `scripts/release_verify.py` 硬校验：`tag` 必须经 GitHub API
   验证为已签名且指向当前提交，`assets --dir dist` 要求 `SHA256SUMS` 与发布文件逐字节一致
   且无漏列/多列，`provenance --dir dist` 对目录里每个文件（含 `SHA256SUMS`）调
@@ -148,7 +148,7 @@ tag push 后：
 - 下载 `SHA256SUMS`，校验三平台归档。
 ```
 
-不要写“哪个 CI job 红了又绿”“用了什么 receipt 路径”“错误分类怎么分”；
+这里不写“哪个 CI job 红了又绿”“用了什么 receipt 路径”“错误分类怎么分”；
 这些属于维护者排障信息，留在 CI 运行页或 engineering 文档。
 
 ## 6. CI 预算与并发
@@ -169,10 +169,10 @@ tag push 后：
 | 现象 | 先看 |
 |---|---|
 | `agent-quality` 红 | gate JSON 的 `reasons`、`artifacts`；再看 `ptc-receipt.json` 的 `steps[].status` 与 `error_class` |
-| work-bench 负例未抓住 | `work-bench-report.json` 的 `negative.failures`，不要改参考产物来“修绿” |
+| work-bench 负例未抓住 | `work-bench-report.json` 的 `negative.failures`；参考产物不是修绿入口 |
 | XLSX 任务失败 | preflight 是否报 `openpyxl` 缺失；CI 固定 `openpyxl==3.1.5` |
 | `release` 没有发布 | 是否 tag 触发；`guard` 是否版本不一致；`build` 是否被 `agent-quality` 拦住 |
-| Release 出现内部文件 | 检查 `download-artifact` 的 `pattern` 是否仍为 `trit-*`；不得改成 `*` |
+| Release 出现内部文件 | 检查 `download-artifact` 的 `pattern` 是否仍为 `trit-*`（`*` 会把内部文件带进来） |
 | `mutation` PREFLIGHT 报“锚点出现 0 次” | 函数被拆分/移动；用 `rg -n '<old 锚点片段>' scripts/mutants/*.json` 找到条目，把 `file` 同步到新文件，再 `python scripts/mutation_check.py --pkg <crate> --only '<名字>'` 复跑该条 |
 | 门报 `UNREGISTERED CHANGED FILES` | 改动的 `crates/<pkg>/src/**` 文件在登记表里 0 条，且这次 `--files` 选中 0 条 ⇒ 判红：补登记（锚点 + 对应测试名），或确认纯转发/无判决面后进 `EXEMPT`。同一批里还有别的条目在跑时只点名提醒、不判红；`tests/benches/examples` 改动与删除型 PR 的已删文件不逼登记 |
 | 变异复跑报“存活 1”，但那条规则看着明明生效 | 多半是断言只判了返回值：同一个 rc 往往有好几条路能到（例如发版拒绝既可能是版本不符，也可能是没配密钥）。把断言改成「rc + 拒绝原因文案」，缺陷才会真咬住 |

@@ -624,7 +624,7 @@ policy/constraints 的活；这是**下一个模型读的东西**。条目内容
 
 以上协议管的是动作怎么安全；这一节管的是行为怎么不歪。四条，都是硬规则：
 
-1. **方案可以反驳，但必须按用户要求的做。** 用户意图不许降权：不同意，用嘴说——提出更好的
+1. **方案可以反驳，但按用户要求执行。** 用户意图不降权：不同意，用嘴说——提出更好的
    方案、摆出证据，让用户改主意；执行，用手做——按用户的要求把事做完。把"我不同意"当成
    "我不做"或"我做个打折版"，是把用户意图当可选项。反驳记录在案、执行不打折扣，两件事同时成立。
 2. **知道自己不行的长程任务就只做一个任务，不贪多。** 预算不够、能力不够、上下文装不下——
@@ -635,7 +635,7 @@ policy/constraints 的活；这是**下一个模型读的东西**。条目内容
 4. **基准协议：对比取最强基准，弱基准/只报正结果的读数不入册。** 这是 `docs/specs/DOCUMENTATION.md`
    §5 三条硬规则的精神，也是 AGENTS.md 工程口径的原文：弱基线 + 只报正结果会把结论放大一个量级
    （公开系统综述量到 79% 的论文用弱基线、94.8% 只报正面结果）。拿"我赢过的那个基准"当
-   默认对比面，等于自己给自己发奖；负结果照旧必须留档。
+   默认对比面，等于自己给自己发奖；负结果照旧留档。
 
 ## 防什么 / 不防什么（诚实边界总表）
 
@@ -777,7 +777,7 @@ pwsh tools/selftest.ps1
 python tools/terminology.py check   # 术语契约：锚点漂移/混用/孤儿 三类漂移机器可查
 ```
 
-结尾行必须长这样（实测）：
+结尾行实测长这样：
 
 ```text
 selftest: passed=667 failed=0 skipped=0
@@ -788,7 +788,7 @@ terms: files=27 terms=17 anchors=35 drift=0
 terms: clean -- authorities still say what the registry cites
 ```
 
-**必须 675 条全绿 + terminology check 干净。**（编排链成熟轮 +37：AF 组——并发锁/崩溃恢复/畸形存储/超大计划/
+**实测 675 条全绿 + terminology check（`tools/terminology.py`）干净。**（编排链成熟轮 +37：AF 组——并发锁/崩溃恢复/畸形存储/超大计划/
 compact 一致性/并行门一致性；此前 affected 的 rust 减集下沉到 cargo target 级时 +16：
 B 组新增 B5 与 B(续) B6–B19，组数不变；cognition/collect 落地时 +32：AE 组；防偷换概念 +26：AH 组；
 多智能体协调门 +8：AF23/AF24 认领/交接，AF 组从 38 到 46；子智能体执行面 +5：AN1/AN2/AN3、AO1、
@@ -839,7 +839,7 @@ agent-verify 的回执（`-Receipt` 指定的 JSON，或 stdout 尾部）按三�
 | `refused by journal` | journal 快照建不起来——没有证据链的 run 不发生 | 1 |
 | `refused by claim gate` | 改动路径没有被 `--claim-who` 的在效认领完整覆盖（false=别人占着，unknown=没登记） | 1 |
 | `refused by handoff` | 交接包与本树对不上（Unknown=过期/挪树/状态不可证；False=包结构不合法） | 1 |
-| `refused by plan` | 注入的 plan 文件无法解析（坏 JSON 不许静默变成空计划） | 1 |
+| `refused by plan` | 注入的 plan 文件无法解析（坏 JSON 不静默变成空计划） | 1 |
 
 2. **`steps[]`**——每步 `{step, verdict, exit, seconds, output(尾部≤6行)}`；
    跳过的步骤以 `skipped` 留痕（跳过也算一步，不允许"跳了就消失"）。

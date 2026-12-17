@@ -165,7 +165,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   主库误判成别人的手活（VCS-BRANCH-ISSUES §2.3 已答：未物化目录在 status/diff 里**根本不出现**，
   所以对面报「干净」只代表稀疏范围内干净——主库必须把范围外当未知，不能当干净）。（门禁：`scripts/self_update.py`）
 - **并发写 ref 的仲裁已经在那边了**。这一条原稿写的是「中央仓是个目录、无鉴权无锁（§1.2），所以 ref
-  写入必须 compare-and-swap」——按 A458 的源码勘查更正：同一中央目录的 ref 写被状态锁串行化，非快进一律拒
+  写入要 compare-and-swap」——按 A458 的源码勘查更正：同一中央目录的 ref 写被状态锁串行化，非快进都拒
   （HTTP 409），跨机有 Bearer token 且 actor 进事件。缺的不是 CAS，是**分支维度的授权**：任何合法 token
   都能写任何分支（VCS-BRANCH-ISSUES §3.2）。`self_update` 侧把 409 / `NonFastForward` 当作「这轮没更新」
   而非「红」，前提是它确实等于撞车；在对面把「落后」与「分叉」拆成两个原因码之前（那篇 §2.1），主库要自己拿
@@ -176,15 +176,15 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
 
 实现前要先答的三件事（都落在 trit-vcs 那侧，主库不动手）已经答完（A458，`VCS-BRANCH-ISSUES` §2）：
 CAS 那格**不需要**（状态锁 + 快进门已在，缺的只是原因码）；分叉检测**真做了**（`merge_base` 走完整父图）；
-未物化目录**在 status/diff 里根本不出现**（脏口径因此必须由主库补齐）。另外两格改了主库的前提：
+未物化目录**在 status/diff 里根本不出现**（脏口径因此由主库补齐）。另外两格改了主库的前提：
 删除分支会在对面留下 `ref_missing` 红而不是无痕（那篇 §3.1），对面**没有**分支保护、只有 token 鉴权
 （那篇 §3.2）——门审要继续独立于对面，不能指望远端替你拦。
 主库这边的接法不变：`self_update` 加 `--source vcs` 时只是把 precheck 第 2 步的 ref 读取换掉，
 其余五步与全部旗标语义复用现有实现，反证夹具同样复用 §5 那批。
 
-落地情况（A468）：trit-vcs 已按第一条落了 `branch update`（`bfxh/trit-vcs#81`，`9938b3f`）——目标必须在库里、
+落地情况（A468）：trit-vcs 已按第一条落了 `branch update`（`bfxh/trit-vcs#81`，`9938b3f`）——目标在库里、
 ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_base(current, target) == current` 才写，
-回退/分叉/未知目标一律拒（`NonFastForward`，未知目标实际落到 `Store`）。主库侧尚未切数据源：
+回退/分叉/未知目标都拒（`NonFastForward`，未知目标实际落到 `Store`）。主库侧尚未切数据源：
 `self_update` 仍读 `origin/<base>`，`--source vcs` 与「落后/分叉」原因码拆分都还没做。
 
 ## 4. 合并时证据门（`scripts/gitflow.py merge`）

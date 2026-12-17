@@ -129,7 +129,7 @@ gh api repos/bfxh/trit/actions/runs/<run-id>/jobs --jq '.jobs[] | {name, started
   `cargo nextest run --workspace --locked` **58.4s**（其中执行 50.0s）——本机核心多，收益只有 ~8%；
   CI 的 4 核 runner 上跨二进制调度收益更大（见下）。
 - **CI 首轮（缓存未命中，整仓冷编译）**：Windows job 727s → 700s、macOS 255s → 217s、Ubuntu 220s → 200s；
-  其中 `Test` step 240s → 218s（另有独立 doctest step 7s，nextest 不跑 doctest，必须单列）。
+  其中 `Test` step 240s → 218s（另有独立 doctest step 7s，nextest 不跑 doctest，doctest 单列）。
 - **CI 稳态（`rust-cache` 命中，同一提交重跑）**：Windows job **727s → 493s（-32%）**，其中 GPU 冒烟 372s → 219s、Test 240s → 167s；macOS 255s → 222s、Ubuntu 220s → 200s。
   说明：target 缓存要第二趟才热（首趟全编），这一趟的收益来自恢复 `rust-cache` + nextest 跨二进制并行。
 - 成本：安装步骤 sccache 1s（装了但没接上 rustc，见下）、nextest 3s（`taiki-e/install-action`，版本钉死）。
@@ -291,9 +291,9 @@ debug-assertions / overflow-checks / opt-level 不变——测什么、怎么判
 
 §5 那次 27.2s vs 27.5s 测的是 GPU 冒烟那一步（瓶颈在 wgpu 编译）；测试构建要链接几十个
 测试二进制，调试信息的生成、搬运和写盘才是大头。CI 上链接同样变轻，`rust-cache` 要存取的
-依赖产物也变小。要单步调试时本地临时把 `debug` 调回 `true`（不要提交）。
+依赖产物也变小。要单步调试时本地临时把 `debug` 调回 `true`（本地临时改动，提交前还原）。
 
-改 profile 必须让 CI 缓存换代：`rust-cache` 的键只哈希依赖（`Cargo.lock` 与各清单的依赖段），
+改 profile 同步换代 CI 缓存：`rust-cache` 的键只哈希依赖（`Cargo.lock` 与各清单的依赖段），
 不含 `[profile]`。#502 的前三轮 CI 都 full match 恢复了 main 的旧缓存（main 最近一次 push 也是
 同一把键），产物在新 profile 下全部作废、整仓重编，随后又因「键已存在」不保存——合并后 main
 也会一直这样。现在 ci.yml / mutation.yml 的 `rust-cache` 都带 `key: ${{ hashFiles('Cargo.toml') }}`，
