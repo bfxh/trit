@@ -88,7 +88,6 @@
     "crates/trit-procscan/src/collector.rs\tfs::write(&file, b\"one\").unwrap();": 1,
     "crates/trit-procscan/src/collector.rs\tfs::write(&file, b\"two-longer\").unwrap();": 1,
     "crates/trit-procscan/src/collector.rs\tfs::write(dir.join(\"b.txt\"), b\"x\").unwrap();": 1,
-    "crates/trit-procscan/src/main.rs\tfs::write(path, text).with_context(|| format!(\"写 {} 失败\", path.display()))?;": 1,
     "crates/trit-redteam/src/fuzz.rs\tfs::write(&cases_path, &buffer).context(\"写用例文件\")?;": 1,
     "crates/trit-redteam/src/fuzz.rs\tfs::write(&source, HARNESS).context(\"写 harness.c\")?;": 1,
     "crates/trit-schedule/src/checkpoint/file.rs\tfs::write(&temp, &bytes).map_err(io_error)?;": 1,

@@ -7184,7 +7184,7 @@
     },
     {
       "file": "crates/trit-procscan/src/main.rs",
-      "lines": 206
+      "lines": 202
     },
     {
       "file": "crates/trit-procscan/src/mcp.rs",
@@ -7195,8 +7195,16 @@
       "lines": 569
     },
     {
+      "file": "crates/trit-procscan/src/output.rs",
+      "lines": 17
+    },
+    {
       "file": "crates/trit-procscan/src/trace.rs",
       "lines": 396
+    },
+    {
+      "file": "crates/trit-procscan/tests/events_output_hardlink.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-re/src/collect.rs",

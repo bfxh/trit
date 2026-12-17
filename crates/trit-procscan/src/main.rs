@@ -17,6 +17,7 @@ mod collector;
 mod event;
 mod mcp;
 mod net;
+mod output;
 mod trace;
 
 use std::collections::BTreeMap;
@@ -92,12 +93,7 @@ fn run_command(
     };
     let events = collector::run(target, &options)?;
     if let Some(path) = events_path {
-        let mut text = String::new();
-        for event in &events {
-            text.push_str(&event.to_json().to_string());
-            text.push('\n');
-        }
-        fs::write(path, text).with_context(|| format!("写 {} 失败", path.display()))?;
+        output::write_events(path, &events)?;
     }
     let report = analyze::analyze(&events)?;
     Ok((

@@ -62,5 +62,14 @@
   "new": "                out.insert(path, (mtime, 0u64));",
   "pkg": "trit-procscan",
   "filter": "snapshot_detects_new_and_changed_files"
+ },
+ {
+  "name": "procscan: --events 绕过 fsguard 直接写事件文件（硬链接写穿）",
+  "file": "crates/trit-procscan/src/output.rs",
+  "old": "    trit_fsguard::save::write(path, text, \"事件\")\n        .map_err(|error| anyhow::anyhow!(\"写 {} 失败：{error}\", path.display()))",
+  "new": "    std::fs::write(path, text).map_err(|error| anyhow::anyhow!(\"写 {} 失败：{error}\", path.display()))",
+  "pkg": "trit-procscan",
+  "target": "test:events_output_hardlink",
+  "filter": "hardlink_events_output_is_rejected_and_victim_untouched"
  }
 ]
