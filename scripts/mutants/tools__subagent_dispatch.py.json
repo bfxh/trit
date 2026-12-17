@@ -1,0 +1,14 @@
+[
+ {
+  "name": "subagent_dispatch: 路径逃逸判断 or 写成 and",
+  "file": "tools/subagent_dispatch.py",
+  "old": "    if rel in (\"\", \".\", \"..\") or rel.startswith(\"..\" + os.sep):",
+  "new": "    if rel in (\"\", \".\", \"..\") and rel.startswith(\"..\" + os.sep):",
+  "pkg": "tools/subagent_dispatch.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

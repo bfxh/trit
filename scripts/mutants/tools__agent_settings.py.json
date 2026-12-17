@@ -1,0 +1,14 @@
+[
+ {
+  "name": "agent_settings: env 默认值传入时被忽略",
+  "file": "tools/agent_settings.py",
+  "old": "    env = os.environ if env is None else env",
+  "new": "    env = os.environ if env is not None else env",
+  "pkg": "tools/agent_settings.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]
