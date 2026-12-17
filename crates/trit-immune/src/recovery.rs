@@ -166,10 +166,10 @@ impl BackupVault {
         for rel in &victims {
             let src = dir.join(rel);
             let dst = base.join(rel);
-            if let Some(parent) = dst.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::copy(&src, &dst)?;
+            let parent = dst.parent().unwrap_or(base);
+            trit_fsguard::dir::ensure_dir(parent, "恢复目录").map_err(io::Error::other)?;
+            trit_fsguard::save::write(&dst, fs::read(&src)?, "恢复文件")
+                .map_err(io::Error::other)?;
             n += 1;
         }
         Ok(n)

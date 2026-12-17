@@ -320,10 +320,7 @@ impl Journal {
             head.push_str(&format!("{}\t{}", s.ts, delta::encode(&s.delta)));
             head.push('\n');
         }
-        let tmp = self.path.with_extension("journal.tmp");
-        crate::journal_guard::reject(&tmp)?;
-        std::fs::write(&tmp, head.as_bytes())?;
-        std::fs::rename(&tmp, &self.path)?;
+        trit_fsguard::save::write(&self.path, head.as_bytes(), "日志").map_err(io::Error::other)?;
 
         let mut dag = ImmuneDag::empty();
         let mut clock = Clock::new(self.clock.writer());
@@ -353,16 +350,16 @@ impl Journal {
             prefix_fnv: snapshot::fnv1a_bytes(&raw[..plen]),
         };
         let snap = snapshot::sidecar_path(&self.path);
-        let tmp = snap.with_extension("snapshot.tmp");
-        std::fs::write(&tmp, snapshot::encode(&self.dag, &meta))?;
-        std::fs::rename(&tmp, &snap)?;
+        trit_fsguard::save::write(&snap, snapshot::encode(&self.dag, &meta), "快照")
+            .map_err(io::Error::other)?;
         Ok(snap)
     }
 
     /// 备份当前日志文件到 `<path>.backup`（原子复制）。
     pub fn backup(&self) -> io::Result<PathBuf> {
         let backup = self.path.with_extension("journal.backup");
-        std::fs::copy(&self.path, &backup)?;
+        let body = std::fs::read(&self.path)?;
+        trit_fsguard::save::write(&backup, body, "日志备份").map_err(io::Error::other)?;
         Ok(backup)
     }
 

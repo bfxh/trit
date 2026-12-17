@@ -141,7 +141,7 @@ pub use lifecycle::{Lifecycle, LifecycleNode};
 #[cfg(feature = "full")]
 pub use lsp::{parse_lsp_stream, LspDiagnostic};
 pub use migrate::{detect_version, migrate_to_current, verify_after_migration, MigrationReport};
-pub use net::check_url;
+pub use net::{check_url, resolve_public_ips};
 pub use policy::{decide, next_layer, Action, Channel, Decision, MergePolicy, PrSnapshot};
 pub use propagate::Contagion;
 #[cfg(feature = "full")]

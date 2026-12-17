@@ -27,6 +27,7 @@ unexpected_cfgs = { level = "allow", check-cfg = ['cfg(kani)'] }
 trit-log.workspace = true
 # trit-core 互操作（compat 模块：Trit ↔ Ternary 双向映射 + 3×3 同构穷举测试）
 trit-core.workspace = true
+trit-fsguard.workspace = true
 rustls = { version = "0.23", default-features = false, features = ["std"], optional = true }
 rustls-pq-rustcrypto = { version = "0.1", optional = true }
 rustls-pemfile = { version = "2", optional = true }

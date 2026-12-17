@@ -9,3 +9,4 @@ description = "三值训练原语：三值量化、直通估计器（STE）与 s
 
 [dependencies]
 trit-core.workspace = true
+trit-fsguard.workspace = true

@@ -29,7 +29,7 @@ fn grayscale_png_expands_to_rgba() {
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join("gray.png");
     let file = File::create(&p).unwrap();
-    let mut enc = png::Encoder::new(BufWriter::new(file), 4, 2);
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), 4, 2);
     enc.set_color(png::ColorType::Grayscale);
     enc.set_depth(png::BitDepth::Eight);
     let mut w = enc.write_header().unwrap();

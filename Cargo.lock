@@ -3351,6 +3351,7 @@ dependencies = [
  "sha2",
  "subtle",
  "trit-core",
+ "trit-fsguard",
  "trit-fuzz",
  "trit-log",
 ]
@@ -3371,6 +3372,7 @@ name = "trit-learn"
 version = "0.12.0"
 dependencies = [
  "trit-core",
+ "trit-fsguard",
 ]
 
 [[package]]
@@ -3642,6 +3644,7 @@ dependencies = [
  "serde_json",
  "trit-core",
  "trit-export",
+ "trit-fsguard",
  "trit-learn",
  "trit-log",
  "trit-train",

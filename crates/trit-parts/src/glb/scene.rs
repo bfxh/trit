@@ -21,7 +21,7 @@ pub fn load_scene(
     objects_mesh_dir: &std::path::Path,
     layout_override: Option<&std::path::Path>,
 ) -> Result<Loaded, String> {
-    let mm = objects_mesh_dir.join("objects-mesh.manifest.json");
+    let mm = resolve(objects_mesh_dir, "objects-mesh.manifest.json".to_string())?;
     let txt = read(&mm)?;
     let inputs = object_block(&txt, "inputs").ok_or("清单缺 inputs")?;
     let oman = object_block(inputs, "objects_manifest").ok_or("清单缺 objects_manifest")?;

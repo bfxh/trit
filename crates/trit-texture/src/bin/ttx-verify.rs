@@ -279,8 +279,7 @@ fn run() -> Result<i32, String> {
             "pack.verify.json"
         }));
     }
-    trit_texture::output::reject_symlink(&vp)?;
-    std::fs::write(&vp, body).map_err(|e| format!("写复核记录 {}: {e}", vp.display()))?;
+    trit_fsguard::save::write(&vp, body, "复核记录")?;
     println!(
         "复核记录 {}（{}）",
         vp.display(),

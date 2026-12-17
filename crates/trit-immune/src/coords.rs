@@ -466,14 +466,7 @@ pub fn parse_line(line: &str) -> Option<(Role, CoordDecl)> {
 
 /// 追加一行到坐标注册表（账外无数据：声明必须落盘）。
 fn append_line(path: &std::path::Path, line: &str) -> std::io::Result<()> {
-    use std::io::Write as _;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    f.write_all(line.as_bytes())?;
-    f.write_all(b"\n")?;
-    Ok(())
+    trit_fsguard::save::append(path, format!("{line}\n"), "坐标账本").map_err(io::Error::other)
 }
 
 /// 从注册表读取全部坐标声明（坏行如实计数返回，不静默丢）。

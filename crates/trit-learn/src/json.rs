@@ -208,12 +208,9 @@ pub fn read_json(path: &Path) -> Result<Json, String> {
 
 /// 写清单：紧凑 JSON + 末尾换行（与现有清单文件的收尾一致）。
 pub fn write_json(path: &Path, json: &Json) -> Result<(), String> {
-    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(format!("{}: 输出是符号链接", path.display()));
-    }
     let mut body = json.dump();
     body.push('\n');
-    std::fs::write(path, body).map_err(|e| format!("{}: {e}", path.display()))
+    trit_fsguard::save::write(path, body, "JSON 输出")
 }
 
 const MAX_DEPTH: usize = 256;

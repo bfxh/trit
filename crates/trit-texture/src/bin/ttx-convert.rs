@@ -12,7 +12,6 @@
 #![forbid(unsafe_code)]
 use std::path::Path;
 use std::process::ExitCode;
-use trit_fsguard::dir::check_dir;
 use trit_texture::convert::{
     RgbaImage, build_mip_chain, rgba_to_ttx1, rgba_to_ttx2, rgba_to_ttx2_mips, ttx1_to_rgba,
     ttx1_to_ttx2, ttx2_to_rgba, ttx2_to_ttx1,
@@ -60,10 +59,7 @@ fn run() -> Result<String, String> {
             } else {
                 1
             };
-            let parent = Path::new(&output).parent().unwrap_or(Path::new(""));
-            check_dir(parent, "输出目录")?;
-            trit_texture::output::reject_symlink(Path::new(&output))?;
-            std::fs::write(Path::new(&output), &bytes).map_err(|e| e.to_string())?;
+            trit_fsguard::save::write(Path::new(&output), &bytes, "输出")?;
             Ok(format!(
                 "{input} → {output}（{}×{}，{levels} 级，{} 字节）",
                 image.width,
@@ -77,9 +73,6 @@ fn run() -> Result<String, String> {
             let image = ttx2_to_rgba(&bytes)
                 .or_else(|_| ttx1_to_rgba(&bytes))
                 .map_err(|_| format!("{input} 不是可解码的 TTX 纹理"))?;
-            let parent = Path::new(&output).parent().unwrap_or(Path::new(""));
-            check_dir(parent, "输出目录")?;
-            trit_texture::output::reject_symlink(Path::new(&output))?;
             save_png_rgba(Path::new(&output), &image).map_err(|e| e.to_string())?;
             Ok(format!(
                 "{input} → {output}（{}×{}）",
@@ -90,8 +83,7 @@ fn run() -> Result<String, String> {
             let (input, output) = parse_two(rest)?;
             let bytes = std::fs::read(Path::new(&input)).map_err(|e| e.to_string())?;
             let upgraded = ttx1_to_ttx2(&bytes).map_err(|e| e.to_string())?;
-            trit_texture::output::reject_symlink(Path::new(&output))?;
-            std::fs::write(Path::new(&output), &upgraded).map_err(|e| e.to_string())?;
+            trit_fsguard::save::write(Path::new(&output), &upgraded, "输出")?;
             Ok(format!(
                 "{input} → {output}（TTX2，{} 字节）",
                 upgraded.len()
@@ -102,8 +94,7 @@ fn run() -> Result<String, String> {
             let bytes = std::fs::read(Path::new(&input)).map_err(|e| e.to_string())?;
             let downgraded = ttx2_to_ttx1(&bytes)
                 .map_err(|e| format!("降级失败（mip 链会丢级，仅单级 TEX 可降）：{e}"))?;
-            trit_texture::output::reject_symlink(Path::new(&output))?;
-            std::fs::write(Path::new(&output), &downgraded).map_err(|e| e.to_string())?;
+            trit_fsguard::save::write(Path::new(&output), &downgraded, "输出")?;
             Ok(format!(
                 "{input} → {output}（TTX1，{} 字节）",
                 downgraded.len()

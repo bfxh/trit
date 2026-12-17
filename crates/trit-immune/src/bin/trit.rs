@@ -344,10 +344,9 @@ fn cmd_clone(args: &[String]) -> Result<(), CliError> {
         .split_first()
         .and_then(|(s, r)| r.first().map(|d| (s, d)))
         .ok_or_else(|| CliError::Usage("clone 需要 <src> <dst>".into()))?;
-    if std::fs::symlink_metadata(dst).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(CliError::Runtime("克隆目标是符号链接".into()));
-    }
-    std::fs::copy(src, dst).map_err(|e| CliError::Runtime(format!("克隆失败：{e}")))?;
+    let body = std::fs::read(src).map_err(|e| CliError::Runtime(format!("读 {src} 失败：{e}")))?;
+    trit_fsguard::save::write(std::path::Path::new(dst), body, "克隆目标")
+        .map_err(|e| CliError::Runtime(format!("克隆失败：{e}")))?;
     println!("克隆 {src} → {dst}（含全部历史，追加式日志天然完整）");
     Ok(())
 }
