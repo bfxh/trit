@@ -4037,6 +4037,31 @@ u32 算术不回绕由 `Wf32Fit` / `Wf32Reg4Fit` 前提给出。
 边界：源级受限子集模型；f32/f16 舍入与 fma、类型转换、共享内存数据竞争、
 Naga/驱动翻译与真实 GPU 执行不在本模块；u32 算术不回绕由 `MatmulFFit` 前提给出。
 
+### 6.26 Lean 证明三件套强制门（2026-12-17）
+
+自 2026-12-17 起，任何新的证明模块（`lean/**/*.lean`，生成物 `*Source.lean` 与
+文件头标注「自动生成 / **生成物」的数据文件除外）都必须同时给出三条**不同**的
+`theorem` / `lemma`，并在文件内用以下三行登记：
+
+```lean
+-- @proof-triple positive: <正向定理名>
+-- @proof-triple negative: <反例定理名>
+-- @proof-triple hardened: <加固后定理名>
+```
+
+- **positive**：现有实现 / 前置条件下「没有问题」的安全或正确性定理；
+- **negative**：反向证明「去掉这个前提 / 不加防护时确实有问题」，命题必须带
+  `¬` / `∃` / `False` / `≠` 的反例或否定形状；
+- **hardened**：加上条件、guard 或修复之后「没有问题」的独立定理。
+
+三条定理必须两两不同、都是同文件内真实声明的定理，且继续受 `lean_axioms.py`
+约束（无 `sorry` / `admit` / `axiom`）。只写正向安全包、不写反例和不变量加固
+证明的 PR，`scripts/lean_proof_triple.py` 直接判红，CI 不通过。
+
+历史已合入模块冻结在 `scripts/lean_proof_triple_baseline.json` 中豁免且只许变短；
+新文件不得登记进基线绕过门禁。历史文件若在 PR 中新增 `theorem` / `lemma`，该文件
+同样必须补齐完整三件套（`lean.yml` 用 `--base FETCH_HEAD` 检查）。
+
 ## 7. 运行
 
 ```bash

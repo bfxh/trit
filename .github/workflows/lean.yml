@@ -60,6 +60,16 @@ jobs:
       - name: 证明完整性（sorry/admit/axiom 一律红；native_decide 棘轮）
         run: python3 scripts/lean_axioms.py
 
+      - name: 证明三件套（正向 + 反例 + 加固后，缺一即红）
+        run: |
+          set -euo pipefail
+          python3 scripts/lean_proof_triple.py --self-test
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 scripts/lean_proof_triple.py --base FETCH_HEAD
+          else
+            python3 scripts/lean_proof_triple.py
+          fi
+
       - name: 证明域清单没有死条目（每条 pattern 至少命中一个 tracked 文件）
         run: python3 scripts/lean_scope.py --verify
 
