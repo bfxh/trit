@@ -24,7 +24,9 @@
   验证为已签名且指向当前提交，`assets --dir dist` 要求 `SHA256SUMS` 与发布文件逐字节一致
   且无漏列/多列，`provenance --dir dist` 对目录里每个文件（含 `SHA256SUMS`）调
   `gh attestation verify`，绑定仓库、release workflow、tag ref、提交摘要与 GitHub 托管
-  runner，任一文件缺有效 SLSA provenance v1 即拒绝发布；`assemble` 生成清单后也会
+  runner，任一文件缺有效 SLSA provenance v1 即拒绝发布；离线验签可用
+  `provenance-bundles` 逐文件落 bundle + `provenance-root` 导出 trusted root，再给
+  `provenance` 加 `--bundle-dir/--trusted-root` 只读本地 bundle 校验；`assemble` 生成清单后也会
   `sha256sum -c` 自检（非 tag 演练同样跑）。
 
 ## 2. Workflow 分工
@@ -190,8 +192,9 @@ tag push 后：
 - 当前质量门矩阵是 Ubuntu + Windows；macOS 由 `release.yml#build` 的构建、host test
   与 smoke 覆盖，未单独跑 Python 质量门。
 - 已生成并验收 OIDC SLSA provenance v1（三平台归档与 `SHA256SUMS` 各自有 attestation，
-  发布前由 `release_verify.py provenance` 逐个校验）；仍未做制品独立签名、可重复构建声明
-  或离线验签方案。
+  发布前由 `release_verify.py provenance` 逐个校验；离线可用 `provenance-bundles` 落盘的
+  bundle 与 `provenance-root` 导出的 trusted root 走 `--bundle-dir/--trusted-root` 校验）；
+  仍未做制品独立签名或可重复构建声明。
 - `ci_budget.py --offline` 只做静态预算检查，不代替真实 runner 的耗时观测。
 
 ## 9. 预发布演练与回滚
