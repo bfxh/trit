@@ -12,6 +12,7 @@ use crate::ops;
 use crate::oracle::Oracle;
 use crate::wire;
 
+mod args_utf8;
 mod cli_artifact_shard;
 mod cli_block;
 mod cli_certify;
@@ -35,14 +36,11 @@ use usage::USAGE;
 
 /// 进程入口：返回退出码（0 成功，1 失败）。
 #[must_use]
-pub fn entry() -> i32 {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match run(&args) {
+#[rustfmt::skip] pub fn entry() -> i32 {
+    let result = args_utf8::collect().and_then(|args| run(&args));
+    match result {
         Ok(()) => 0,
-        Err(error) => {
-            eprintln!("FAIL {error}");
-            1
-        }
+        Err(error) => { eprintln!("FAIL {error}"); 1 }
     }
 }
 

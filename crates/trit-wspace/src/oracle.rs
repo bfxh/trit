@@ -11,6 +11,7 @@ use crate::trit::Trit;
 pub const MAX_BOOLEAN_VARS: usize = 20;
 /// 输入域上限（三进制）。
 pub const MAX_TERNARY_VARS: usize = 10;
+pub(crate) const MAX_SAMPLES: usize = 65_536;
 
 /// 一个网络在某个验证集上的完整输出（按验证集顺序）。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -181,15 +182,13 @@ impl Oracle {
     ///
     /// `vars` 必须等于 `net.input_dim()`；`samples` 必须非零。同一 seed 同结果。
     /// 期望输出就是网络当前行为，所以 `before_loss` 恒为 0；行消融时看 `changed`。
-    pub fn sampled_behavior(net: &Net, vars: usize, samples: usize, seed: u64) -> Result<Self> {
-        if vars == 0 || vars > MAX_BOOLEAN_VARS {
-            return Err(Error::DomainTooLarge {
-                vars,
-                limit: MAX_BOOLEAN_VARS,
-            });
-        }
+    #[rustfmt::skip]    pub fn sampled_behavior(net: &Net, vars: usize, samples: usize, seed: u64) -> Result<Self> {
+        if vars == 0 || vars > MAX_BOOLEAN_VARS { return Err(Error::DomainTooLarge { vars, limit: MAX_BOOLEAN_VARS }); }
         if samples == 0 {
             return Err(Error::EmptyOracle);
+        }
+        if samples > MAX_SAMPLES {
+            return Err(Error::Wire(format!("采样数 {samples} 超过上限 {MAX_SAMPLES}")));
         }
         if net.input_dim() != vars {
             return Err(Error::Shape {

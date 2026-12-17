@@ -15,6 +15,14 @@ import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanCandidates
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
+import TritFormal.WSPWeightProgram
+import TritFormal.WSPProgram
+import TritFormal.WSP2Geom
+import TritFormal.WSP2Scan
+import TritFormal.WSP2IndexRead
+import TritFormal.WSP2IndexJson
+import TritFormal.WSP2IndexIO
+import TritFormal.WSPWire
 
 namespace WspVectors
 
@@ -1135,6 +1143,800 @@ theorem search_agree : searchCases.all SearchCase.agree = true := by decide
 
 end PlanSearch
 
+section Wsp2GeomVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.Wsp2Geom
+
+structure GeomCase where
+  name : String
+  index : GeomIndex
+  expected : Bool
+  deriving DecidableEq
+
+def GeomCase.agree (c : GeomCase) : Bool :=
+  decide (check c.index = c.expected)
+
+/-- Rust 真跑 `BlockIndex::from_json`（先做字段检查，再走 `geom::check`）得到的用例表。 -/
+def geomCases : List GeomCase := [
+  { name := "valid_two_layers_biasf",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := true },
+  { name := "overlap_layers",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 628, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "scales_offset_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 17, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "bias_f32_end_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 17, biasFOffset := some 297, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "trits_bias_offset_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 612, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "bias_end_offset_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 630, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "end_beyond_source",
+    index := { sourceBytes := 681, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_start_gap",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 65, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_end_past_rows",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 71, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_missing_tail",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_before_trits",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 575, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_past_trits",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 1032 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "single_block_split",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 70, tritsOffset := 576, tritsLen := 35 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := true },
+  { name := "rows_mul_overflow",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 9223372036854775807, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "cols_mul_overflow",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 9223372036854775807, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false }
+]
+
+/-- 索引几何校验与 Rust 逐例一致：合法索引接受，越界/重叠/行块缺口拒绝。 -/
+theorem geom_accept_agree : geomCases.all GeomCase.agree = true := by decide
+
+end Wsp2GeomVectors
+
+section Wsp2ScanVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.Wsp2Scan
+
+structure ScanCase where
+  name : String
+  bytes : List Nat
+  expected : Option ScanIndex
+  deriving DecidableEq
+
+def ScanCase.agree (c : ScanCase) : Bool :=
+  decide (scan c.bytes = c.expected)
+
+/-- Rust 真跑 `BlockIndex::scan` 得到的扫描用例表。 -/
+def scanCases : List ScanCase := [
+  { name := "valid_two_layers",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 213, 73, 8, 166, 188, 15, 61, 35],
+    expected := some { sourceBytes := 49, sourceChecksum := 2539203067820657109, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 24, biasOffset := 25, endOffset := 26, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 24, tritsLen := 1 }] }, { index := 1, rows := 1, cols := 2, hasBiasF := false, layerOffset := 26, scalesOffset := 35, biasFOffset := none, tritsOffset := 39, biasOffset := 40, endOffset := 41, rowBlocks := [{ rowStart := 0, rowEnd := 1, tritsOffset := 39, tritsLen := 1 }] }] } },
+  { name := "valid_bias_f32",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 192, 63, 36, 6, 2, 246, 120, 154, 215, 225, 25, 37],
+    expected := some { sourceBytes := 42, sourceChecksum := 2673416169946936834, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 24, tritsOffset := 32, biasOffset := 33, endOffset := 34, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 32, tritsLen := 1 }] }] } },
+  { name := "valid_multi_blocks",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 65, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 1, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 26, 202, 13, 195, 30, 208, 82, 232],
+    expected := some { sourceBytes := 318, sourceChecksum := 16740671595429612058, blockRows := 64, layers := [{ index := 0, rows := 65, cols := 1, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 276, biasOffset := 293, endOffset := 310, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 276, tritsLen := 16 }, { rowStart := 64, rowEnd := 65, tritsOffset := 292, tritsLen := 1 }] }] } },
+  { name := "valid_version_one",
+    bytes := [87, 83, 80, 50, 1, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 85, 5, 151, 65, 145, 15, 115, 98, 21, 216],
+    expected := some { sourceBytes := 33, sourceChecksum := 15570459533025296791, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := false, layerOffset := 7, scalesOffset := 15, biasFOffset := none, tritsOffset := 23, biasOffset := 24, endOffset := 25, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 23, tritsLen := 1 }] }] } },
+  { name := "too_short",
+    bytes := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    expected := none },
+  { name := "bad_checksum",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 213, 73, 8, 166, 188, 15, 61, 34],
+    expected := none },
+  { name := "bad_magic",
+    bytes := [168, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 216, 60, 31, 153, 206, 190, 174, 26],
+    expected := none },
+  { name := "bad_version",
+    bytes := [87, 83, 80, 50, 3, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 166, 32, 241, 89, 162, 243, 226, 21],
+    expected := none },
+  { name := "zero_layers",
+    bytes := [87, 83, 80, 50, 2, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 163, 23, 189, 244, 138, 128, 164, 231],
+    expected := none },
+  { name := "too_many_layers",
+    bytes := [87, 83, 80, 50, 2, 1, 16, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 154, 133, 194, 19, 100, 199, 224, 42],
+    expected := none },
+  { name := "empty_rows",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 83, 2, 229, 236, 181, 61, 168, 20],
+    expected := none },
+  { name := "empty_cols",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 179, 243, 183, 102, 206, 129, 232, 245],
+    expected := none },
+  { name := "unknown_flags_2",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 83, 80, 55, 255, 9, 220, 183, 32],
+    expected := none },
+  { name := "unknown_flags_255",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 255, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 70, 124, 206, 174, 99, 33, 221, 194],
+    expected := none },
+  { name := "allocation_guard_rows",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 232, 3, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 246, 24, 41, 253, 173, 156, 84, 173],
+    expected := none },
+  { name := "truncated_trits",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 133, 142, 31, 228, 160, 50, 178, 87],
+    expected := none },
+  { name := "extra_tail",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 0, 239, 116, 21, 32, 142, 146, 11, 233],
+    expected := none },
+  { name := "bias_flag_without_bytes",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 60, 124, 221, 61, 50, 244, 232, 54],
+    expected := none },
+  { name := "version_one_with_flags",
+    bytes := [87, 83, 80, 50, 1, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 156, 19, 1, 213, 250, 248, 114, 104],
+    expected := none },
+  { name := "truncated_scales",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 107, 76, 86, 156, 204, 205, 210, 101],
+    expected := none }
+]
+
+set_option maxRecDepth 100000 in
+/-- WSP2 扫描结果与 Rust 逐例一致：合法字节得到索引，截断/坏头/越界拒绝。 -/
+theorem scan_agree : scanCases.all ScanCase.agree = true := by decide
+
+end Wsp2ScanVectors
+
+section Wsp2IndexReadVectors
+
+open TritFormal.WSP.Wsp2Scan
+open TritFormal.WSP.Wsp2IndexRead
+
+inductive ReadOp where
+| readLayer (layer : Nat)
+| readRows (layer rowStart rows : Nat)
+deriving DecidableEq
+
+def ReadOp.run (idx : ScanIndex) (bytes : List Nat) : ReadOp → Option ReadLayer
+| .readLayer layer => TritFormal.WSP.Wsp2IndexRead.readLayer idx bytes layer
+| .readRows layer rowStart rows => TritFormal.WSP.Wsp2IndexRead.readRows idx bytes layer rowStart rows
+
+structure ReadCase where
+name : String
+index : ScanIndex
+bytes : List Nat
+op : ReadOp
+expected : Option ReadLayer
+deriving DecidableEq
+
+def ReadCase.agree (c : ReadCase) : Bool :=
+decide (c.op.run c.index c.bytes = c.expected)
+
+/-- Rust 真跑 `BlockIndex::read_layer` / `read_rows` 得到的读取用例表。 -/
+def readCases : List ReadCase := [
+  { name := "small_layer0",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 0,
+    expected := some { rows := 5, cols := 4, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown], bias := [.True, .Unknown, .False, .True, .Unknown], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368], biasF := [] } },
+  { name := "small_layer1_bias_f32",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 1,
+    expected := some { rows := 3, cols := 5, hasBiasF := true, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912], biasF := [1056964608, 1069547520, 1075838976] } },
+  { name := "small_layer_out_of_range",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 2,
+    expected := none },
+  { name := "small_rows_full",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 0 5,
+    expected := some { rows := 5, cols := 4, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown], bias := [.True, .Unknown, .False, .True, .Unknown], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368], biasF := [] } },
+  { name := "small_rows_prefix",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 1 1 2,
+    expected := some { rows := 2, cols := 5, hasBiasF := true, trits := [.True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.Unknown, .False], scales := [1056964608, 1061158912], biasF := [1069547520, 1075838976] } },
+  { name := "small_rows_zero",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 2 0,
+    expected := none },
+  { name := "small_rows_past_end",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 4 2,
+    expected := none },
+  { name := "small_rows_bad_layer",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 2 0 1,
+    expected := none },
+  { name := "small_read_layer_bad_len",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_layer_bad_tail",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 51],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_rows_bad_tail",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 51],
+    op := .readRows 0 0 2,
+    expected := none },
+  { name := "small_read_layer_bad_trit",
+    index := { sourceBytes := 89, sourceChecksum := 2054438127642674312, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 255, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 136, 4, 41, 155, 151, 212, 130, 28],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_rows_bad_trit",
+    index := { sourceBytes := 89, sourceChecksum := 2054438127642674312, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 255, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 136, 4, 41, 155, 151, 212, 130, 28],
+    op := .readRows 0 0 1,
+    expected := none },
+  { name := "small_read_layer_bad_scale",
+    index := { sourceBytes := 89, sourceChecksum := 511917008113786624, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 192, 127, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 0, 95, 26, 127, 206, 177, 26, 7],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_layer_bad_bias_f32",
+    index := { sourceBytes := 89, sourceChecksum := 9842915121048775509, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 127, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 85, 235, 110, 16, 39, 15, 153, 136],
+    op := .readLayer 1,
+    expected := none },
+  { name := "multi_layer_read_layer",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readLayer 0,
+    expected := some { rows := 66, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368, 1069547520, 1071644672, 1073741824, 1074790400, 1075838976, 1076887552, 1077936128, 1078984704, 1080033280, 1081081856, 1082130432, 1082654720, 1083179008, 1083703296, 1084227584, 1084751872, 1085276160, 1085800448, 1086324736, 1086849024, 1087373312, 1087897600, 1088421888, 1088946176, 1089470464, 1089994752, 1090519040, 1090781184, 1091043328, 1091305472, 1091567616, 1091829760, 1092091904, 1092354048, 1092616192, 1092878336, 1093140480, 1093402624, 1093664768, 1093926912, 1094189056, 1094451200, 1094713344, 1094975488, 1095237632, 1095499776, 1095761920, 1096024064, 1096286208, 1096548352, 1096810496, 1097072640, 1097334784, 1097596928, 1097859072, 1098121216, 1098383360, 1098645504, 1098907648, 1099038720, 1099169792], biasF := [] } },
+  { name := "multi_layer_rows_full",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 0 66,
+    expected := some { rows := 66, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368, 1069547520, 1071644672, 1073741824, 1074790400, 1075838976, 1076887552, 1077936128, 1078984704, 1080033280, 1081081856, 1082130432, 1082654720, 1083179008, 1083703296, 1084227584, 1084751872, 1085276160, 1085800448, 1086324736, 1086849024, 1087373312, 1087897600, 1088421888, 1088946176, 1089470464, 1089994752, 1090519040, 1090781184, 1091043328, 1091305472, 1091567616, 1091829760, 1092091904, 1092354048, 1092616192, 1092878336, 1093140480, 1093402624, 1093664768, 1093926912, 1094189056, 1094451200, 1094713344, 1094975488, 1095237632, 1095499776, 1095761920, 1096024064, 1096286208, 1096548352, 1096810496, 1097072640, 1097334784, 1097596928, 1097859072, 1098121216, 1098383360, 1098645504, 1098907648, 1099038720, 1099169792], biasF := [] } },
+  { name := "multi_layer_rows_within_block",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 3 4,
+    expected := some { rows := 4, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True], scales := [1065353216, 1067450368, 1069547520, 1071644672], biasF := [] } },
+  { name := "multi_layer_rows_span_blocks",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 61 6,
+    expected := none },
+  { name := "multi_layer_rows_second_block",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 64 1,
+    expected := some { rows := 1, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True], bias := [.Unknown], scales := [1099038720], biasF := [] } }
+]
+
+set_option maxRecDepth 200000 in
+/-- WSP2 索引读取与 Rust 逐例一致：整层/跨块/前缀读取逐字段相同，坏源/坏块/非法数值拒绝。 -/
+theorem index_read_agree : readCases.all ReadCase.agree = true := by decide
+
+end Wsp2IndexReadVectors
+
+section Wsp2IndexJsonVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.Wsp2Geom
+open TritFormal.WSP.Wsp2Scan
+open TritFormal.WSP.Wsp2IndexJson
+
+structure JsonParseCase where
+name : String
+input : JsonVal
+expected : Option ScanIndex
+
+def JsonParseCase.agree (c : JsonParseCase) : Bool :=
+decide (indexFromJson c.input = c.expected)
+
+structure JsonRenderCase where
+name : String
+index : ScanIndex
+expected : String
+deriving DecidableEq
+
+def JsonRenderCase.agree (c : JsonRenderCase) : Bool :=
+decide (renderVal (toJson c.index) = c.expected)
+
+/-- Rust 真跑 `BlockIndex::from_json` 得到的解析用例表。 -/
+def jsonParseCases : List JsonParseCase := [
+  { name := "valid_base",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := some { sourceBytes := 61, sourceChecksum := 17871565200738956820, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 24, tritsOffset := 32, biasOffset := 33, endOffset := 34, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 32, tritsLen := 1 }] }, { index := 1, rows := 2, cols := 2, hasBiasF := false, layerOffset := 34, scalesOffset := 43, biasFOffset := none, tritsOffset := 51, biasOffset := 52, endOffset := 53, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 51, tritsLen := 1 }] }] } },
+  { name := "extra_unknown_fields",
+    input := .obj [("block_rows", .num 64), ("extra", .bool true), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("extra_layer", .arr [.num 1, .num 2]), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("extra_block", .str "x"), ("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := some { sourceBytes := 61, sourceChecksum := 17871565200738956820, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 24, tritsOffset := 32, biasOffset := 33, endOffset := 34, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 32, tritsLen := 1 }] }, { index := 1, rows := 2, cols := 2, hasBiasF := false, layerOffset := 34, scalesOffset := 43, biasFOffset := none, tritsOffset := 51, biasOffset := 52, endOffset := 53, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 51, tritsLen := 1 }] }] } },
+  { name := "bias_offset_wrong_type_no_bias",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .str "bad"), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := some { sourceBytes := 61, sourceChecksum := 17871565200738956820, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 24, tritsOffset := 32, biasOffset := 33, endOffset := 34, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 32, tritsLen := 1 }] }, { index := 1, rows := 2, cols := 2, hasBiasF := false, layerOffset := 34, scalesOffset := 43, biasFOffset := none, tritsOffset := 51, biasOffset := 52, endOffset := 53, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 51, tritsLen := 1 }] }] } },
+  { name := "bias_offset_missing_with_bias",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "bias_offset_string_with_bias",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .str "bad"), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "has_bias_false_with_offset",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .num 10), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "missing_magic",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "wrong_magic",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX2"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "non_string_magic",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .num 1), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "wrong_version",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 2)],
+    expected := none },
+  { name := "missing_version",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820)],
+    expected := none },
+  { name := "missing_source_bytes",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "source_bytes_wrong_type",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .str "89"), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "missing_source_checksum",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("version", .num 1)],
+    expected := none },
+  { name := "block_rows_zero",
+    input := .obj [("block_rows", .num 0), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "layers_empty",
+    input := .obj [("block_rows", .num 64), ("layers", .arr []), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "layers_wrong_type",
+    input := .obj [("block_rows", .num 64), ("layers", .obj []), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "layer_index_gap",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 3), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "layer_rows_zero",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 0), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "layer_cols_zero",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 0), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "has_bias_missing",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "has_bias_wrong_type",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .num 1), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "offset_order_invalid",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 16), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_blocks_missing",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_blocks_empty",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr []), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_blocks_wrong_type",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .str "no"), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_block_missing_field",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_block_range_empty",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 2), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_block_trits_len_zero",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 0), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_blocks_gap",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)], .obj [("row_end", .num 3), ("row_start", .num 2), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_blocks_coverage_short",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 1), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_block_trits_offset_mismatch",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 33)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_block_trits_len_mismatch",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 2), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "row_block_cols_mul_overflow",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 18446744073709551615), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "geometry_layer_overlap",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 16), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 33), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none },
+  { name := "geometry_scales_shift",
+    input := .obj [("block_rows", .num 64), ("layers", .arr [.obj [("bias_f32_offset", .num 24), ("bias_offset", .num 33), ("cols", .num 2), ("end_offset", .num 34), ("has_bias_f32", .bool true), ("index", .num 0), ("layer_offset", .num 7), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 32)]]), ("rows", .num 2), ("scales_offset", .num 17), ("trits_offset", .num 32)], .obj [("bias_f32_offset", .null), ("bias_offset", .num 52), ("cols", .num 2), ("end_offset", .num 53), ("has_bias_f32", .bool false), ("index", .num 1), ("layer_offset", .num 34), ("row_blocks", .arr [.obj [("row_end", .num 2), ("row_start", .num 0), ("trits_len", .num 1), ("trits_offset", .num 51)]]), ("rows", .num 2), ("scales_offset", .num 43), ("trits_offset", .num 51)]]), ("magic", .str "WSP2-IDX"), ("source_bytes", .num 61), ("source_checksum", .num 17871565200738956820), ("version", .num 1)],
+    expected := none }
+]
+
+/-- Rust `BlockIndex::to_json()` 的紧凑 JSON 字符串。 -/
+def jsonRenderCases : List JsonRenderCase := [
+  { name := "base_index",
+    index := { sourceBytes := 61, sourceChecksum := 17871565200738956820, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 24, tritsOffset := 32, biasOffset := 33, endOffset := 34, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 32, tritsLen := 1 }] }, { index := 1, rows := 2, cols := 2, hasBiasF := false, layerOffset := 34, scalesOffset := 43, biasFOffset := none, tritsOffset := 51, biasOffset := 52, endOffset := 53, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 51, tritsLen := 1 }] }] },
+    expected := "{\"block_rows\":64,\"layers\":[{\"bias_f32_offset\":24,\"bias_offset\":33,\"cols\":2,\"end_offset\":34,\"has_bias_f32\":true,\"index\":0,\"layer_offset\":7,\"row_blocks\":[{\"row_end\":2,\"row_start\":0,\"trits_len\":1,\"trits_offset\":32}],\"rows\":2,\"scales_offset\":16,\"trits_offset\":32},{\"bias_f32_offset\":null,\"bias_offset\":52,\"cols\":2,\"end_offset\":53,\"has_bias_f32\":false,\"index\":1,\"layer_offset\":34,\"row_blocks\":[{\"row_end\":2,\"row_start\":0,\"trits_len\":1,\"trits_offset\":51}],\"rows\":2,\"scales_offset\":43,\"trits_offset\":51}],\"magic\":\"WSP2-IDX\",\"source_bytes\":61,\"source_checksum\":17871565200738956820,\"version\":1}" }
+]
+
+set_option maxRecDepth 200000 in
+theorem index_json_parse_agree : jsonParseCases.all JsonParseCase.agree = true := by decide
+
+set_option maxRecDepth 200000 in
+theorem index_json_render_agree : jsonRenderCases.all JsonRenderCase.agree = true := by decide
+
+end Wsp2IndexJsonVectors
+
+section Wsp2IndexIOVectors
+
+open TritFormal.WSP.Wsp2Scan
+open TritFormal.WSP.Wsp2IndexRead
+open TritFormal.WSP.Wsp2IndexIO
+
+inductive IOO where
+| readLayer (layer : Nat)
+| readRows (layer rowStart rows : Nat)
+deriving DecidableEq
+
+def IOO.run (idx : ScanIndex) (bytes : List Nat) : IOO → Option ReadLayer
+| .readLayer layer => TritFormal.WSP.Wsp2IndexIO.readLayerIO idx bytes layer
+| .readRows layer rowStart rows => TritFormal.WSP.Wsp2IndexIO.readRowsIO idx bytes layer rowStart rows
+
+structure IOCase where
+name : String
+index : ScanIndex
+bytes : List Nat
+op : IOO
+expected : Option ReadLayer
+deriving DecidableEq
+
+def IOCase.agree (c : IOCase) : Bool :=
+decide (c.op.run c.index c.bytes = c.expected)
+
+/-- Rust 真跑 `BlockIndex::read_layer_io` / `read_rows_io` 得到的读取用例表。 -/
+def ioCases : List IOCase := [
+  { name := "small_layer0",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 0,
+    expected := some { rows := 5, cols := 4, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown], bias := [.True, .Unknown, .False, .True, .Unknown], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368], biasF := [] } },
+  { name := "small_layer1_bias_f32",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 1,
+    expected := some { rows := 3, cols := 5, hasBiasF := true, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912], biasF := [1056964608, 1069547520, 1075838976] } },
+  { name := "small_layer_out_of_range",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 2,
+    expected := none },
+  { name := "small_rows_full",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 0 5,
+    expected := some { rows := 5, cols := 4, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown], bias := [.True, .Unknown, .False, .True, .Unknown], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368], biasF := [] } },
+  { name := "small_rows_prefix",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 1 1 2,
+    expected := some { rows := 2, cols := 5, hasBiasF := true, trits := [.True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.Unknown, .False], scales := [1056964608, 1061158912], biasF := [1069547520, 1075838976] } },
+  { name := "small_rows_zero",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 2 0,
+    expected := none },
+  { name := "small_rows_past_end",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 4 2,
+    expected := none },
+  { name := "small_rows_bad_layer",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 2 0 1,
+    expected := none },
+  { name := "small_read_layer_bad_len",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_layer_bad_tail",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 51],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_rows_bad_tail",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 51],
+    op := .readRows 0 0 2,
+    expected := none },
+  { name := "small_read_layer_bad_trit",
+    index := { sourceBytes := 89, sourceChecksum := 2054438127642674312, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 255, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 136, 4, 41, 155, 151, 212, 130, 28],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_rows_bad_trit",
+    index := { sourceBytes := 89, sourceChecksum := 2054438127642674312, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 255, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 136, 4, 41, 155, 151, 212, 130, 28],
+    op := .readRows 0 0 1,
+    expected := none },
+  { name := "small_read_layer_bad_scale",
+    index := { sourceBytes := 89, sourceChecksum := 511917008113786624, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 192, 127, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 0, 95, 26, 127, 206, 177, 26, 7],
+    op := .readLayer 0,
+    expected := none },
+  { name := "small_read_layer_bad_bias_f32",
+    index := { sourceBytes := 89, sourceChecksum := 9842915121048775509, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 127, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 85, 235, 110, 16, 39, 15, 153, 136],
+    op := .readLayer 1,
+    expected := none },
+  { name := "multi_layer_read_layer",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readLayer 0,
+    expected := some { rows := 66, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368, 1069547520, 1071644672, 1073741824, 1074790400, 1075838976, 1076887552, 1077936128, 1078984704, 1080033280, 1081081856, 1082130432, 1082654720, 1083179008, 1083703296, 1084227584, 1084751872, 1085276160, 1085800448, 1086324736, 1086849024, 1087373312, 1087897600, 1088421888, 1088946176, 1089470464, 1089994752, 1090519040, 1090781184, 1091043328, 1091305472, 1091567616, 1091829760, 1092091904, 1092354048, 1092616192, 1092878336, 1093140480, 1093402624, 1093664768, 1093926912, 1094189056, 1094451200, 1094713344, 1094975488, 1095237632, 1095499776, 1095761920, 1096024064, 1096286208, 1096548352, 1096810496, 1097072640, 1097334784, 1097596928, 1097859072, 1098121216, 1098383360, 1098645504, 1098907648, 1099038720, 1099169792], biasF := [] } },
+  { name := "multi_layer_rows_full",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 0 66,
+    expected := some { rows := 66, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False, .True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368, 1069547520, 1071644672, 1073741824, 1074790400, 1075838976, 1076887552, 1077936128, 1078984704, 1080033280, 1081081856, 1082130432, 1082654720, 1083179008, 1083703296, 1084227584, 1084751872, 1085276160, 1085800448, 1086324736, 1086849024, 1087373312, 1087897600, 1088421888, 1088946176, 1089470464, 1089994752, 1090519040, 1090781184, 1091043328, 1091305472, 1091567616, 1091829760, 1092091904, 1092354048, 1092616192, 1092878336, 1093140480, 1093402624, 1093664768, 1093926912, 1094189056, 1094451200, 1094713344, 1094975488, 1095237632, 1095499776, 1095761920, 1096024064, 1096286208, 1096548352, 1096810496, 1097072640, 1097334784, 1097596928, 1097859072, 1098121216, 1098383360, 1098645504, 1098907648, 1099038720, 1099169792], biasF := [] } },
+  { name := "multi_layer_rows_within_block",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 3 4,
+    expected := some { rows := 4, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True], scales := [1065353216, 1067450368, 1069547520, 1071644672], biasF := [] } },
+  { name := "multi_layer_rows_span_blocks",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 61 6,
+    expected := none },
+  { name := "multi_layer_rows_second_block",
+    index := { sourceBytes := 355, sourceChecksum := 4450924580911461435, blockRows := 64, layers := [{ index := 0, rows := 66, cols := 3, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 280, biasOffset := 330, endOffset := 347, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 280, tritsLen := 48 }, { rowStart := 64, rowEnd := 66, tritsOffset := 328, tritsLen := 2 }] }] },
+    bytes := [87, 83, 80, 50, 2, 1, 0, 66, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 0, 0, 132, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 9, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 59, 52, 72, 7, 83, 220, 196, 61],
+    op := .readRows 0 64 1,
+    expected := some { rows := 1, cols := 3, hasBiasF := false, trits := [.False, .Unknown, .True], bias := [.Unknown], scales := [1099038720], biasF := [] } },
+  { name := "inconsistent_offset_some_flag_false_layer",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := false, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 1,
+    expected := some { rows := 3, cols := 5, hasBiasF := true, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False], scales := [1048576000, 1056964608, 1061158912], biasF := [1056964608, 1069547520, 1075838976] } },
+  { name := "inconsistent_offset_some_flag_false_rows",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := false, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 1 1 2,
+    expected := some { rows := 2, cols := 5, hasBiasF := false, trits := [.True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.Unknown, .False], scales := [1056964608, 1061158912], biasF := [] } },
+  { name := "inconsistent_flag_true_offset_none_layer",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readLayer 0,
+    expected := some { rows := 5, cols := 4, hasBiasF := false, trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown], bias := [.True, .Unknown, .False, .True, .Unknown], scales := [1048576000, 1056964608, 1061158912, 1065353216, 1067450368], biasF := [] } },
+  { name := "inconsistent_flag_true_offset_none_rows",
+    index := { sourceBytes := 89, sourceChecksum := 3629127253915104405, blockRows := 64, layers := [{ index := 0, rows := 5, cols := 4, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 36, biasOffset := 41, endOffset := 43, rowBlocks := [{ rowStart := 0, rowEnd := 5, tritsOffset := 36, tritsLen := 5 }] }, { index := 1, rows := 3, cols := 5, hasBiasF := true, layerOffset := 43, scalesOffset := 52, biasFOffset := some 64, tritsOffset := 76, biasOffset := 80, endOffset := 81, rowBlocks := [{ rowStart := 0, rowEnd := 3, tritsOffset := 76, tritsLen := 4 }] }] },
+    bytes := [87, 83, 80, 50, 2, 2, 0, 5, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 73, 134, 1, 3, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 73, 146, 36, 6, 149, 116, 76, 110, 2, 64, 93, 50],
+    op := .readRows 0 1 2,
+    expected := some { rows := 2, cols := 4, hasBiasF := false, trits := [.Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.Unknown, .False], scales := [1056964608, 1061158912], biasF := [] } }
+]
+
+set_option maxRecDepth 200000 in
+/-- WSP2 索引读取与 Rust 逐例一致：整层/跨块/前缀读取逐字段相同，坏源/坏块/非法数值拒绝。 -/
+theorem index_io_agree : ioCases.all IOCase.agree = true := by decide
+
+end Wsp2IndexIOVectors
+
+section Wsp2WireVectors
+
+structure WireEncCase where
+name : String
+file : TritFormal.WSP.WFile
+expected : List Nat
+deriving DecidableEq
+
+def WireEncCase.agree (c : WireEncCase) : Bool :=
+decide (TritFormal.WSP.toWsp2 c.file = some c.expected)
+
+structure WireDecCase where
+name : String
+bytes : List Nat
+expected : Option TritFormal.WSP.WFile
+deriving DecidableEq
+
+def WireDecCase.agree (c : WireDecCase) : Bool :=
+decide (TritFormal.WSP.decFile c.bytes = c.expected)
+
+/-- Rust 真跑 `to_wsp2` 的编码用例表（期望字节逐字节来自实现）。 -/
+def wireEncCases : List WireEncCase := [
+  { name := "single_no_bias",
+    file := { layers := [{ rows := 2, cols := 2, scales := [0, 0, 128, 63, 0, 0, 128, 63], biasF := [], trits := [.False, .False, .False, .False], bias := [.False, .True] }] },
+    expected := [87, 83, 80, 50, 2, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 0, 8, 92, 151, 134, 165, 225, 202, 196, 252] },
+  { name := "two_layer_with_bias_f32",
+    file := { layers := [{ rows := 3, cols := 2, scales := [0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63], biasF := [0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64], trits := [.False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False] }, { rows := 2, cols := 3, scales := [0, 0, 128, 63, 0, 0, 0, 64], biasF := [], trits := [.False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown] }] },
+    expected := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 123, 210, 116, 31, 194, 251, 232, 145] },
+  { name := "padding_rows5",
+    file := { layers := [{ rows := 5, cols := 3, scales := [0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63], biasF := [], trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True, .Unknown] }] },
+    expected := [87, 83, 80, 50, 2, 1, 0, 5, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 134, 1, 232, 29, 172, 212, 208, 240, 206, 118] },
+  { name := "bias_f32_rows5",
+    file := { layers := [{ rows := 5, cols := 2, scales := [0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63], biasF := [0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 192, 63, 0, 0, 0, 64, 0, 0, 32, 64], trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False], bias := [.True, .Unknown, .False, .True, .Unknown] }] },
+    expected := [87, 83, 80, 50, 2, 1, 0, 5, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 192, 63, 0, 0, 0, 64, 0, 0, 32, 64, 36, 73, 2, 134, 1, 9, 2, 203, 234, 245, 244, 160, 30] }
+]
+
+/-- Rust 真跑 `from_wsp2` 的解码用例表（成功给出完整 WFile，失败为 none）。 -/
+def wireDecCases : List WireDecCase := [
+  { name := "valid_two_layer_bias_f32",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 123, 210, 116, 31, 194, 251, 232, 145],
+    expected := some { layers := [{ rows := 3, cols := 2, scales := [0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63], biasF := [0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64], trits := [.False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False] }, { rows := 2, cols := 3, scales := [0, 0, 128, 63, 0, 0, 0, 64], biasF := [], trits := [.False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown] }] } },
+  { name := "valid_single_no_bias",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 0, 8, 92, 151, 134, 165, 225, 202, 196, 252],
+    expected := some { layers := [{ rows := 2, cols := 2, scales := [0, 0, 128, 63, 0, 0, 128, 63], biasF := [], trits := [.False, .False, .False, .False], bias := [.False, .True] }] } },
+  { name := "valid_padding_rows5",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 5, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 36, 73, 146, 36, 134, 1, 232, 29, 172, 212, 208, 240, 206, 118],
+    expected := some { layers := [{ rows := 5, cols := 3, scales := [0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63], biasF := [], trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True], bias := [.True, .Unknown, .False, .True, .Unknown] }] } },
+  { name := "valid_bias_f32_rows5",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 5, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 192, 63, 0, 0, 0, 64, 0, 0, 32, 64, 36, 73, 2, 134, 1, 9, 2, 203, 234, 245, 244, 160, 30],
+    expected := some { layers := [{ rows := 5, cols := 2, scales := [0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63], biasF := [0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 192, 63, 0, 0, 0, 64, 0, 0, 32, 64], trits := [.False, .Unknown, .True, .False, .Unknown, .True, .False, .Unknown, .True, .False], bias := [.True, .Unknown, .False, .True, .Unknown] }] } },
+  { name := "valid_v1",
+    bytes := [87, 83, 80, 50, 1, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 0, 8, 173, 185, 184, 14, 115, 131, 22, 215],
+    expected := some { layers := [{ rows := 2, cols := 2, scales := [0, 0, 128, 63, 0, 0, 128, 63], biasF := [], trits := [.False, .False, .False, .False], bias := [.False, .True] }] } },
+  { name := "too_short_14",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0],
+    expected := none },
+  { name := "bad_magic",
+    bytes := [86, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 80, 17, 185, 232, 142, 170, 145, 3],
+    expected := none },
+  { name := "bad_version_3",
+    bytes := [87, 83, 80, 50, 3, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 156, 237, 77, 0, 215, 77, 37, 120],
+    expected := none },
+  { name := "bad_version_0",
+    bytes := [87, 83, 80, 50, 0, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 89, 6, 194, 188, 41, 141, 104, 25],
+    expected := none },
+  { name := "bad_checksum",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 123, 210, 116, 31, 194, 251, 232, 144],
+    expected := none },
+  { name := "zero_layers",
+    bytes := [87, 83, 80, 50, 2, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 161, 181, 104, 26, 110, 12, 151, 111],
+    expected := none },
+  { name := "layers_4097",
+    bytes := [87, 83, 80, 50, 2, 1, 16, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 224, 119, 43, 178, 161, 195, 120, 211],
+    expected := none },
+  { name := "rows_zero",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 200, 58, 146, 14, 192, 37, 129, 54],
+    expected := none },
+  { name := "cols_zero",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 17, 2, 127, 201, 71, 7, 255, 150],
+    expected := none },
+  { name := "allocation_guard_rows_max",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 255, 255, 255, 255, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 100, 115, 56, 37, 39, 126, 211, 32],
+    expected := none },
+  { name := "unknown_flags_2",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 232, 156, 26, 167, 91, 3, 8, 160],
+    expected := none },
+  { name := "unknown_flags_3",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 241, 109, 194, 188, 252, 213, 12, 182],
+    expected := none },
+  { name := "flag_bias_without_bias_f32",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 63, 0, 0, 128, 63, 0, 8, 151, 188, 168, 27, 135, 147, 2, 47],
+    expected := none },
+  { name := "scale_zero",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 181, 0, 161, 174, 128, 29, 168, 252],
+    expected := none },
+  { name := "scale_neg_zero",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 128, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 53, 181, 208, 203, 26, 182, 25, 254],
+    expected := none },
+  { name := "scale_nan",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 192, 127, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 242, 216, 15, 217, 95, 162, 164, 215],
+    expected := none },
+  { name := "scale_negative",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 191, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 114, 1, 242, 208, 180, 93, 230, 62],
+    expected := none },
+  { name := "scale_inf",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 127, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 178, 122, 131, 253, 209, 13, 136, 240],
+    expected := none },
+  { name := "bias_f32_nan",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 192, 127, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 251, 200, 144, 134, 208, 23, 240, 111],
+    expected := none },
+  { name := "bias_f32_inf",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 128, 127, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 59, 245, 47, 44, 167, 152, 98, 138],
+    expected := none },
+  { name := "bad_trit_code3",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 255, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 250, 197, 239, 44, 174, 144, 144, 222],
+    expected := none },
+  { name := "bad_bias_code3",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 255, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 200, 208, 47, 121, 20, 141, 90, 161],
+    expected := none },
+  { name := "truncated_payload",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 31, 184, 212, 114, 133, 0, 16, 214],
+    expected := none },
+  { name := "trailing_payload_byte",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 3, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 128, 63, 0, 0, 0, 63, 0, 0, 192, 63, 0, 0, 32, 64, 36, 9, 6, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 64, 36, 9, 6, 0, 1, 167, 129, 115, 219, 69, 182, 99],
+    expected := none },
+  { name := "shape_mismatch",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 0, 8, 1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 128, 63, 36, 1, 127, 208, 153, 229, 142, 150, 31, 36],
+    expected := none }
+]
+
+set_option maxRecDepth 200000 in
+/-- WSP2 编码与 Rust 逐字节一致：v2、bias_f32、2-bit 补齐全覆盖。 -/
+theorem wire_encode_agree : wireEncCases.all WireEncCase.agree = true := by decide
+
+set_option maxRecDepth 200000 in
+/-- WSP2 解码与 Rust 逐例一致：v2/v1、坏头/坏校验、护栏、非法位模式与形状拒绝。 -/
+theorem wire_decode_agree : wireDecCases.all WireDecCase.agree = true := by decide
+
+end Wsp2WireVectors
+
+section ProgramVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.ProgramModel
+
+structure ProgramRunCase where
+  name : String
+  initialSig : Nat
+  readBefore : Bool
+  beforeOk : Bool
+  applyOk : Bool
+  afterOk : Bool
+  changedSig : Nat
+  outcome : ProgramRun
+  deriving DecidableEq
+
+def ProgramRunCase.agree (c : ProgramRunCase) : Bool :=
+  decide (runProgram { signature := c.initialSig }
+    { readBefore := c.readBefore, beforeOk := c.beforeOk, applyOk := c.applyOk,
+      afterOk := c.afterOk, changedSignature := c.changedSig } = c.outcome)
+
+def programRunCases : List ProgramRunCase := [
+  { name := "program_before_blocked", initialSig := 10565135468733683509, readBefore := true, beforeOk := false, applyOk := false, afterOk := false, changedSig := 0, outcome := ProgramRun.ok ({ applied := false, rolledBack := false, beforeOk := false, afterOk := false, beforeSignature := 10565135468733683509, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 }) { signature := 10565135468733683509 } },
+  { name := "program_apply_error", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := false, afterOk := false, changedSig := 0, outcome := ProgramRun.error { signature := 10565135468733683509 } },
+  { name := "program_after_failed_rollback", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSig := 2045019484368058675, outcome := ProgramRun.ok ({ applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 10565135468733683509 }) { signature := 10565135468733683509 } },
+  { name := "program_after_success", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSig := 2045019484368058675, outcome := ProgramRun.ok ({ applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }) { signature := 2045019484368058675 } },
+  { name := "program_no_conditions", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSig := 2045019484368058675, outcome := ProgramRun.ok ({ applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }) { signature := 2045019484368058675 } },
+  { name := "program_before_and_after_success", initialSig := 2045019484368058675, readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSig := 10565135468733683509, outcome := ProgramRun.ok ({ applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 }) { signature := 10565135468733683509 } },
+  { name := "program_read_error", initialSig := 0, readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSig := 0, outcome := ProgramRun.error { signature := 0 } }
+]
+
+theorem program_run_agree : programRunCases.all ProgramRunCase.agree = true := by decide
+
+structure ScriptRunCase where
+  name : String
+  initialSig : Nat
+  script : ScriptModel
+  outcome : ScriptRun
+  deriving DecidableEq
+
+def ScriptRunCase.agree (c : ScriptRunCase) : Bool :=
+  decide (runScript c.script { signature := c.initialSig } = c.outcome)
+
+def scriptRunCases : List ScriptRunCase := [
+  { name := "script_step_success", initialSig := 10565135468733683509, script := (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), outcome := ScriptRun.ok (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }) { signature := 2045019484368058675 } },
+  { name := "script_sequence_atomic_success", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence true [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 })] false 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_sequence_atomic_rollback", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence true [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 2045019484368058675 })] true 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_sequence_non_atomic_keeps", initialSig := 10565135468733683509, script := (ScriptModel.sequence false [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence false [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 2045019484368058675 })] false 2045019484368058675) { signature := 2045019484368058675 } },
+  { name := "script_outer_continues_after_inner_non_atomic_failure", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.sequence false [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSignature := 10565135468733683509 })]), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence true [(ScriptReportModel.sequence false [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 2045019484368058675 })] false 2045019484368058675), (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 })] false 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_when_matched", initialSig := 2045019484368058675, script := (ScriptModel.when true true (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 10565135468733683509 }) (some (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 }))), outcome := ScriptRun.ok (ScriptReportModel.when true (some (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 })) 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_when_otherwise", initialSig := 10565135468733683509, script := (ScriptModel.when true false (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 }) (some (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }))), outcome := ScriptRun.ok (ScriptReportModel.when false (some (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 })) 2045019484368058675) { signature := 2045019484368058675 } },
+  { name := "script_when_unmatched_none", initialSig := 2045019484368058675, script := (ScriptModel.when true false (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 }) none), outcome := ScriptRun.ok (ScriptReportModel.when false none 2045019484368058675) { signature := 2045019484368058675 } },
+  { name := "script_sequence_atomic_error_no_rollback", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := false, afterOk := false, changedSignature := 0 }), (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 })]), outcome := ScriptRun.error { signature := 2045019484368058675 } },
+  { name := "script_when_then_error", initialSig := 10565135468733683509, script := (ScriptModel.when true true (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := false, afterOk := false, changedSignature := 0 }) none), outcome := ScriptRun.error { signature := 10565135468733683509 } }
+]
+
+theorem script_run_agree : scriptRunCases.all ScriptRunCase.agree = true := by decide
+
+end ProgramVectors
+
 section PlanTypesVectors
 
 open TritFormal.WSP
@@ -1228,6 +2030,345 @@ def rowSearchCases : List RowSearchCase := [
 theorem row_search_agree : rowSearchCases.all RowSearchCase.agree = true := by decide
 
 end PlanRowSearchVectors
+
+section WeightProgramVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+structure LevelSatisfiesCase where
+  name : String
+  level : CertificateLevel
+  required : CertificateLevel
+  expected : Bool
+  deriving DecidableEq
+
+def LevelSatisfiesCase.agree (c : LevelSatisfiesCase) : Bool :=
+  decide (c.level.satisfies c.required = c.expected)
+
+def levelSatisfiesCases : List LevelSatisfiesCase := [
+  { name := "exact_satisfies_exact", level := CertificateLevel.exact, required := CertificateLevel.exact, expected := true },
+  { name := "exact_satisfies_local", level := CertificateLevel.exact, required := CertificateLevel.local, expected := true },
+  { name := "exact_satisfies_empirical", level := CertificateLevel.exact, required := CertificateLevel.empirical, expected := true },
+  { name := "local_satisfies_exact", level := CertificateLevel.local, required := CertificateLevel.exact, expected := false },
+  { name := "local_satisfies_local", level := CertificateLevel.local, required := CertificateLevel.local, expected := true },
+  { name := "local_satisfies_empirical", level := CertificateLevel.local, required := CertificateLevel.empirical, expected := true },
+  { name := "empirical_satisfies_exact", level := CertificateLevel.empirical, required := CertificateLevel.exact, expected := false },
+  { name := "empirical_satisfies_local", level := CertificateLevel.empirical, required := CertificateLevel.local, expected := false },
+  { name := "empirical_satisfies_empirical", level := CertificateLevel.empirical, required := CertificateLevel.empirical, expected := true }
+]
+
+structure ProgramLevelCase where
+  name : String
+  steps : List StepKind
+  expected : CertificateLevel
+  deriving DecidableEq
+
+def ProgramLevelCase.agree (c : ProgramLevelCase) : Bool :=
+  decide (programLevel c.steps = c.expected)
+
+def programLevelCases : List ProgramLevelCase := [
+  { name := "empty", steps := [], expected := CertificateLevel.exact },
+  { name := "gauge_only", steps := [StepKind.gauge], expected := CertificateLevel.exact },
+  { name := "readout_only", steps := [StepKind.readoutEdit], expected := CertificateLevel.local },
+  { name := "low_rank_only", steps := [StepKind.lowRankGate], expected := CertificateLevel.empirical },
+  { name := "gauge_plus_readout", steps := [StepKind.gauge, StepKind.readoutEdit], expected := CertificateLevel.local },
+  { name := "gauge_plus_gate", steps := [StepKind.gauge, StepKind.lowRankGate], expected := CertificateLevel.empirical },
+  { name := "all_three", steps := [StepKind.gauge, StepKind.readoutEdit, StepKind.lowRankGate], expected := CertificateLevel.empirical }
+]
+
+structure PolicyCase where
+  name : String
+  require : CertificateLevel
+  hasProbe : Bool
+  rule : ProbeRule
+  expected : Policy
+  deriving DecidableEq
+
+def PolicyCase.agree (c : PolicyCase) : Bool :=
+  decide (({ require := c.require, hasProbe := c.hasProbe, rule := c.rule } : Policy) = c.expected)
+
+def policyCases : List PolicyCase := [
+  { name := "policy_exact", require := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, expected := Policy.exact },
+  { name := "policy_local", require := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, expected := Policy.local },
+  { name := "policy_empirical", require := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, expected := Policy.empirical }
+]
+
+structure AcceptanceCase where
+  name : String
+  applyOk : Bool
+  level : CertificateLevel
+  hasProbe : Bool
+  rule : ProbeRule
+  forwardEqual : Bool
+  lossBefore : Option Nat
+  lossAfter : Option Nat
+  require : CertificateLevel
+  expected : ProgramOutcome
+  deriving DecidableEq
+
+def AcceptanceCase.agree (c : AcceptanceCase) : Bool :=
+  decide (acceptanceModel c.applyOk c.level c.hasProbe c.rule c.forwardEqual
+    c.lossBefore c.lossAfter c.require = c.expected)
+
+def acceptanceCases : List AcceptanceCase := [
+  { name := "gauge_exact_no_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.accepted },
+  { name := "gauge_exact_with_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := true, rule := ProbeRule.equal, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.exact, expected := ProgramOutcome.accepted },
+  { name := "gauge_local_requirement", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "gauge_invalid_step_error", applyOk := false, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.error },
+  { name := "empty_program_exact", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.accepted },
+  { name := "readout_local_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "readout_exact_policy_rejected", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.rejectedSome },
+  { name := "readout_local_probe_regression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.local, expected := ProgramOutcome.rejectedNone },
+  { name := "readout_local_probe_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 2), require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "readout_local_probe_forward_equal", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "readout_exact_probe_forward_changed", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.equal, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.exact, expected := ProgramOutcome.rejectedNone },
+  { name := "readout_custom_exact_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.exact, expected := ProgramOutcome.rejectedSome },
+  { name := "readout_custom_empirical_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.empirical, expected := ProgramOutcome.accepted },
+  { name := "readout_out_of_bounds_error", applyOk := false, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.error },
+  { name := "readout_probe_dimension_mismatch_error", applyOk := false, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.error },
+  { name := "gate_empirical_improves", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, expected := ProgramOutcome.accepted },
+  { name := "gate_empirical_no_improvement", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.empirical, expected := ProgramOutcome.rejectedNone },
+  { name := "gate_empirical_probe_regresses", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.empirical, expected := ProgramOutcome.rejectedNone },
+  { name := "gate_local_no_probe", applyOk := true, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.rejectedNone },
+  { name := "gate_local_with_probe_rejected_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.local, expected := ProgramOutcome.rejectedSome },
+  { name := "mixed_program_weakest_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, expected := ProgramOutcome.accepted },
+  { name := "gate_empty_rows_error", applyOk := false, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.error }
+]
+
+theorem level_satisfies_agree : levelSatisfiesCases.all LevelSatisfiesCase.agree = true := by decide
+
+theorem program_level_agree : programLevelCases.all ProgramLevelCase.agree = true := by decide
+
+theorem policy_default_agree : policyCases.all PolicyCase.agree = true := by decide
+
+theorem acceptance_agree : acceptanceCases.all AcceptanceCase.agree = true := by decide
+
+end WeightProgramVectors
+
+section WeightProgramTxVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+structure ReportCase where
+  name : String
+  applyOk : Bool
+  level : CertificateLevel
+  hasProbe : Bool
+  rule : ProbeRule
+  forwardEqual : Bool
+  lossBefore : Option Nat
+  lossAfter : Option Nat
+  require : CertificateLevel
+  outcome : ProgramOutcome
+  hasReport : Bool
+  accepted : Bool
+  committed : Bool
+  rolledBack : Bool
+  hasCertificate : Bool
+  finalEqualsBefore : Bool
+  finalEqualsCandidate : Bool
+  deriving DecidableEq
+
+def ReportCase.agree (c : ReportCase) : Bool :=
+  let outcome := acceptanceModel c.applyOk c.level c.hasProbe c.rule c.forwardEqual
+    c.lossBefore c.lossAfter c.require
+  let report := reportModel outcome
+  let finalOk :=
+    match outcome with
+    | .accepted => c.finalEqualsCandidate
+    | _ => c.finalEqualsBefore
+  decide (c.outcome = outcome) &&
+    decide (c.hasReport = report.hasReport) &&
+    decide (c.accepted = report.accepted) &&
+    decide (c.committed = report.committed) &&
+    decide (c.rolledBack = report.rolledBack) &&
+    decide (c.hasCertificate = report.hasCertificate) &&
+    finalOk
+
+def reportCases : List ReportCase := [
+  { name := "gauge_exact_no_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "gauge_exact_with_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := true, rule := ProbeRule.equal, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.exact, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "gauge_local_requirement", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "gauge_invalid_step_error", applyOk := false, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "empty_program_exact", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "readout_local_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_exact_policy_rejected", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.rejectedSome, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_local_probe_regression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.local, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_local_probe_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 2), require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_local_probe_forward_equal", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_exact_probe_forward_changed", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.equal, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.exact, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_custom_exact_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.exact, outcome := ProgramOutcome.rejectedSome, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_custom_empirical_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.empirical, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_out_of_bounds_error", applyOk := false, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_probe_dimension_mismatch_error", applyOk := false, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "gate_empirical_improves", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "gate_empirical_no_improvement", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.empirical, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "gate_empirical_probe_regresses", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.empirical, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "gate_local_no_probe", applyOk := true, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "gate_local_with_probe_rejected_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.local, outcome := ProgramOutcome.rejectedSome, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "mixed_program_weakest_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "gate_empty_rows_error", applyOk := false, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false }
+]
+
+theorem report_agree : reportCases.all ReportCase.agree = true := by decide
+
+end WeightProgramTxVectors
+
+section WeightProgramCertVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+structure CertCase where
+  name : String
+  sealOk : Bool
+  level : CertificateLevel
+  programLevel : CertificateLevel
+  programDigestOk : Bool
+  beforeDigestOk : Bool
+  afterDigestOk : Bool
+  forwardBefore : Bool
+  forwardAfter : Bool
+  lossBefore : Bool
+  lossAfter : Bool
+  forwardEqual : Bool
+  lossEqual : Bool
+  reason : VerifyReason
+  deriving DecidableEq
+
+def CertCase.agree (c : CertCase) : Bool :=
+  let facts : CertificateFacts :=
+    { sealOk := c.sealOk, level := c.level, programLevel := c.programLevel,
+      programDigestOk := c.programDigestOk, beforeDigestOk := c.beforeDigestOk,
+      afterDigestOk := c.afterDigestOk, forwardBefore := c.forwardBefore,
+      forwardAfter := c.forwardAfter, lossBefore := c.lossBefore,
+      lossAfter := c.lossAfter, forwardEqual := c.forwardEqual, lossEqual := c.lossEqual }
+  decide (verifyReason facts = c.reason)
+
+def certCases : List CertCase := [
+  { name := "gauge_exact_no_probe", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.ok },
+  { name := "gauge_exact_with_probe", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := true, forwardAfter := true, lossBefore := true, lossAfter := true, forwardEqual := true, lossEqual := true, reason := VerifyReason.ok },
+  { name := "readout_local_no_probe", sealOk := true, level := CertificateLevel.local, programLevel := CertificateLevel.local, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.ok },
+  { name := "readout_local_probe_nonregression", sealOk := true, level := CertificateLevel.local, programLevel := CertificateLevel.local, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := true, forwardAfter := true, lossBefore := true, lossAfter := true, forwardEqual := false, lossEqual := true, reason := VerifyReason.ok },
+  { name := "gate_empirical_improves", sealOk := true, level := CertificateLevel.empirical, programLevel := CertificateLevel.empirical, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := true, forwardAfter := true, lossBefore := true, lossAfter := true, forwardEqual := false, lossEqual := false, reason := VerifyReason.ok },
+  { name := "seal_mismatch", sealOk := false, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := false, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.sealMismatch },
+  { name := "level_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.local, programDigestOk := false, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.levelMismatch },
+  { name := "program_digest_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := false, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.programDigestMismatch },
+  { name := "before_digest_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := false, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.beforeDigestMismatch },
+  { name := "after_digest_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := true, afterDigestOk := false, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.afterDigestMismatch }
+]
+
+theorem certificate_verify_agree : certCases.all CertCase.agree = true := by decide
+
+end WeightProgramCertVectors
+
+section WeightProgramEditVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+def layerRowsAt (net : WLayers) (i : Nat) : Nat :=
+  match net[i]? with | some L => L.rows | none => 0
+
+def layerColsAt (net : WLayers) (i : Nat) : Nat :=
+  match net[i]? with | some L => L.cols | none => 0
+
+def layerWAt (net : WLayers) (i : Nat) : List WTrit :=
+  match net[i]? with | some L => L.w | none => []
+
+def readoutFixture : WLayers := [
+  { rows := 2, cols := 2, w := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero],
+    b := [WTrit.zero, WTrit.zero], scales := [0x3F800000, 0x3F800000] },
+  { rows := 2, cols := 2, w := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.pos],
+    b := [WTrit.zero, WTrit.zero], scales := [0x3F800000, 0x3F800000] }
+]
+
+structure ReadoutCase where
+  name : String
+  cls : Nat
+  feat : Nat
+  to : WTrit
+  ok : Bool
+  rows0 : Nat
+  cols0 : Nat
+  w0 : List WTrit
+  rows1 : Nat
+  cols1 : Nat
+  w1 : List WTrit
+  deriving DecidableEq
+
+def ReadoutCase.agree (c : ReadoutCase) : Bool :=
+  match applyReadout readoutFixture c.cls c.feat c.to with
+  | none => !c.ok
+  | some net' =>
+      c.ok && decide (net'.length = 2) &&
+        decide (layerRowsAt net' 0 = c.rows0) &&
+        decide (layerColsAt net' 0 = c.cols0) &&
+        decide (layerWAt net' 0 = c.w0) &&
+        decide (layerRowsAt net' 1 = c.rows1) &&
+        decide (layerColsAt net' 1 = c.cols1) &&
+        decide (layerWAt net' 1 = c.w1)
+
+def readoutCases : List ReadoutCase := [
+  { name := "readout_in_bounds_0", cls := 0, feat := 0, to := WTrit.neg, ok := true, rows0 := 2, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero], rows1 := 2, cols1 := 2, w1 := [WTrit.neg, WTrit.zero, WTrit.neg, WTrit.pos] },
+  { name := "readout_in_bounds_1", cls := 1, feat := 1, to := WTrit.pos, ok := true, rows0 := 2, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero], rows1 := 2, cols1 := 2, w1 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.pos] },
+  { name := "readout_in_bounds_2", cls := 1, feat := 0, to := WTrit.zero, ok := true, rows0 := 2, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero], rows1 := 2, cols1 := 2, w1 := [WTrit.pos, WTrit.zero, WTrit.zero, WTrit.pos] },
+  { name := "readout_class_oob", cls := 2, feat := 0, to := WTrit.neg, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "readout_feature_oob", cls := 0, feat := 2, to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] }
+]
+
+theorem readout_edit_agree : readoutCases.all ReadoutCase.agree = true := by decide
+
+def gateFixture : WLayers := [
+  { rows := 3, cols := 2, w := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero, WTrit.zero, WTrit.pos],
+    b := [WTrit.zero, WTrit.zero, WTrit.zero], scales := [0x3F800000, 0x3F800000, 0x3F800000] },
+  { rows := 1, cols := 3, w := [WTrit.pos, WTrit.zero, WTrit.neg],
+    b := [WTrit.zero], scales := [0x3F800000] }
+]
+
+structure GateCase where
+  name : String
+  layer : Nat
+  rows : List Nat
+  cols : List Nat
+  to : WTrit
+  ok : Bool
+  rows0 : Nat
+  cols0 : Nat
+  w0 : List WTrit
+  rows1 : Nat
+  cols1 : Nat
+  w1 : List WTrit
+  deriving DecidableEq
+
+def GateCase.agree (c : GateCase) : Bool :=
+  match applyGate gateFixture c.layer c.rows c.cols c.to with
+  | none => !c.ok
+  | some net' =>
+      c.ok && decide (net'.length = 2) &&
+        decide (layerRowsAt net' 0 = c.rows0) &&
+        decide (layerColsAt net' 0 = c.cols0) &&
+        decide (layerWAt net' 0 = c.w0) &&
+        decide (layerRowsAt net' 1 = c.rows1) &&
+        decide (layerColsAt net' 1 = c.cols1) &&
+        decide (layerWAt net' 1 = c.w1)
+
+def gateCases : List GateCase := [
+  { name := "gate_rows_0_2_cols_0_1", layer := 0, rows := [0, 2], cols := [0, 1], to := WTrit.neg, ok := true, rows0 := 3, cols0 := 2, w0 := [WTrit.neg, WTrit.neg, WTrit.neg, WTrit.zero, WTrit.neg, WTrit.neg], rows1 := 1, cols1 := 3, w1 := [WTrit.pos, WTrit.zero, WTrit.neg] },
+  { name := "gate_duplicate_rows_cols", layer := 0, rows := [0, 0, 2], cols := [1, 1], to := WTrit.pos, ok := true, rows0 := 3, cols0 := 2, w0 := [WTrit.pos, WTrit.pos, WTrit.neg, WTrit.zero, WTrit.zero, WTrit.pos], rows1 := 1, cols1 := 3, w1 := [WTrit.pos, WTrit.zero, WTrit.neg] },
+  { name := "gate_output_layer", layer := 1, rows := [0], cols := [1, 2], to := WTrit.neg, ok := true, rows0 := 3, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero, WTrit.zero, WTrit.pos], rows1 := 1, cols1 := 3, w1 := [WTrit.pos, WTrit.neg, WTrit.neg] },
+  { name := "gate_empty_rows", layer := 0, rows := [], cols := [0], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_empty_cols", layer := 0, rows := [0], cols := [], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_row_oob", layer := 0, rows := [3], cols := [0], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_col_oob", layer := 0, rows := [0], cols := [2], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_layer_oob", layer := 2, rows := [0], cols := [0], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] }
+]
+
+theorem gate_edit_agree : gateCases.all GateCase.agree = true := by decide
+
+end WeightProgramEditVectors
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide

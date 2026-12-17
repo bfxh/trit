@@ -16,8 +16,6 @@ mod tile;
 use crate::analyze::{
     Analysis, EditImpact, PairAnalysis, PairImpact, TripleAnalysis, TripleImpact,
 };
-use crate::codec::checksum;
-use crate::edit::{Cost, Edit, Patch};
 use crate::error::{Error, Result};
 use crate::explain::{SampleEditImpact, SampleExplanation};
 use crate::localize::{LocalizeReport, RowLocalization, TritImpact};
@@ -28,6 +26,7 @@ use crate::program::Report;
 use crate::rebase::RebaseReport;
 use crate::repair::Repair;
 use crate::trit::Trit;
+#[rustfmt::skip] use crate::{codec::checksum, edit::{Cost, Edit, Patch}};
 
 mod compose;
 pub use compose::{
@@ -404,7 +403,7 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
 }
 
 /// 验证集 → JSON。
-pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
+#[rustfmt::skip] pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
     if value.get("inputs").is_some() || value.get("outputs").is_some() {
         let inputs = parse_rows(field(value, "inputs")?)?;
         let outputs = parse_rows(field(value, "outputs")?)?;
@@ -419,44 +418,43 @@ pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
         .get("table")
         .and_then(Value::as_str)
         .ok_or_else(|| wire("oracle.table 必须是字符串"))?;
+    let base = match domain {
+        "boolean" if (1..=crate::oracle::MAX_BOOLEAN_VARS).contains(&vars) => 2usize,
+        "boolean" => return Err(Error::DomainTooLarge { vars, limit: crate::oracle::MAX_BOOLEAN_VARS }),
+        "ternary" if (1..=crate::oracle::MAX_TERNARY_VARS).contains(&vars) => 3usize,
+        "ternary" => return Err(Error::DomainTooLarge { vars, limit: crate::oracle::MAX_TERNARY_VARS }),
+        other => return Err(wire(format!("未知 domain `{other}`（boolean / ternary）"))),
+    };
+    let expected = base
+        .checked_pow(vars as u32)
+        .ok_or_else(|| wire(format!("{domain} vars 太大")))?;
     let chars: Vec<char> = table.chars().collect();
-    match domain {
-        "boolean" => {
-            let base = Oracle::boolean_trit(vars, |_| Trit::Zero)?;
-            let expected = 1usize
-                .checked_shl(vars as u32)
-                .ok_or_else(|| wire("boolean vars 太大"))?;
-            if chars.len() != expected {
-                return Err(wire(format!(
-                    "boolean 表长度 {}，期望 {expected}（2^{vars}）",
-                    chars.len()
-                )));
-            }
-            let outputs = chars
-                .iter()
-                .map(|&c| Ok(vec![boolean_trit(c)?]))
-                .collect::<Result<Vec<_>>>()?;
-            Oracle::new(base.inputs().to_vec(), outputs)
-        }
-        "ternary" => {
-            let base = Oracle::ternary(vars, |_| Trit::Zero)?;
-            let expected = 3usize
-                .checked_pow(vars as u32)
-                .ok_or_else(|| wire("ternary vars 太大"))?;
-            if chars.len() != expected {
-                return Err(wire(format!(
-                    "ternary 表长度 {}，期望 {expected}（3^{vars}）",
-                    chars.len()
-                )));
-            }
-            let outputs = chars
-                .iter()
-                .map(|&c| Ok(vec![parse_trit_char(c)?]))
-                .collect::<Result<Vec<_>>>()?;
-            Oracle::new(base.inputs().to_vec(), outputs)
-        }
-        other => Err(wire(format!("未知 domain `{other}`（boolean / ternary）"))),
+    if chars.len() != expected {
+        return Err(wire(format!(
+            "{domain} 表长度 {}，期望 {expected}（{base}^{vars}）",
+            chars.len()
+        )));
     }
+    let mut inputs = Vec::with_capacity(expected);
+    let mut outputs = Vec::with_capacity(expected);
+    for (index, &c) in chars.iter().enumerate() {
+        let out = if base == 2 { boolean_trit(c)? } else { parse_trit_char(c)? };
+        outputs.push(vec![out]);
+        let mut row = vec![Trit::Zero; vars];
+        if base == 2 {
+            for (j, slot) in row.iter_mut().enumerate() {
+                *slot = if (index >> (vars - 1 - j)) & 1 == 1 { Trit::Pos } else { Trit::Neg };
+            }
+        } else {
+            let mut rest = index;
+            for slot in row.iter_mut().rev() {
+                *slot = Trit::ALL[rest % 3];
+                rest /= 3;
+            }
+        }
+        inputs.push(row);
+    }
+    Oracle::new(inputs, outputs)
 }
 
 /// 验证集读数（loss / exact / accuracy）→ JSON；CLI 与 MCP 共用。
@@ -467,17 +465,17 @@ pub fn metrics_value(net: &Net, oracle: &Oracle) -> Result<Value> {
         "accuracy": oracle.accuracy(net)?,
     }))
 }
-
 /// 分类读数：per-class 精度与混淆矩阵（期望类别 × 预测类别）。
 ///
 /// 一维输出按符号分类（2 类）；多维输出按最大 trit 的位置分类。输出维度同时作为
 /// 类别数。样本的期望类别与预测类别都落在 `0..classes`（越界样本不计入）。
-pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
+#[rustfmt::skip] pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
     let actual = oracle.outputs_of(net)?;
     let expected = oracle.outputs();
     let classes = expected
         .first()
         .map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
+    if classes > 1024 { return Err(Error::Wire(format!("分类类别数 {classes} 超过上限 1024"))); }
     let mut confusion = vec![vec![0usize; classes]; classes];
     let mut counts = vec![0usize; classes];
     let mut correct = vec![0usize; classes];
@@ -624,8 +622,8 @@ pub(super) fn row_trits(value: &Value) -> Result<Vec<Trit>> {
                     return parse_trit(text);
                 }
                 if let Some(number) = item.as_i64() {
-                    return Trit::from_i8(number as i8)
-                        .ok_or_else(|| wire(format!("非法三值 {number}")));
+                    let trit = i8::try_from(number).ok().and_then(Trit::from_i8);
+                    return trit.ok_or_else(|| wire(format!("非法三值 {number}")));
                 }
                 Err(wire("三值必须是字符串或 -1/0/1"))
             })

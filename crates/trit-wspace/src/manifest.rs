@@ -136,7 +136,7 @@ impl ShardManifest {
     }
 
     /// 按清单核对分片文本：数量、顺序、条数、链头与摘要。
-    pub fn verify_texts(&self, texts: &[String]) -> Result<()> {
+    #[rustfmt::skip]    pub fn verify_texts(&self, texts: &[String]) -> Result<()> {
         if self.shards.len() != texts.len() {
             return Err(Error::Audit(format!(
                 "manifest 声明 {} 片，实际 {} 片",
@@ -153,7 +153,7 @@ impl ShardManifest {
                     item.digest
                 )));
             }
-            total += item.count;
+            total = total.checked_add(item.count).ok_or_else(|| Error::Audit("manifest 条数合计溢出".into()))?;
         }
         if total != self.entries {
             return Err(Error::Audit(format!(

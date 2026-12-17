@@ -12,7 +12,12 @@
 `gauge_align_agree` / `row_probe_agree` / `row_solve_agree` /
 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree` /
 `candidate_agree` / `search_agree` / `plan_options_agree` / `plan_failure_agree` /
-`row_search_agree`
+`row_search_agree` / `level_satisfies_agree` / `program_level_agree` /
+`policy_default_agree` / `acceptance_agree` / `report_agree` /
+`certificate_verify_agree` / `readout_edit_agree` / `gate_edit_agree` /
+`program_run_agree` / `script_run_agree` / `geom_accept_agree` / `scan_agree` /
+`index_read_agree` / `index_json_parse_agree` / `index_json_render_agree` /
+`index_io_agree` / `wire_encode_agree` / `wire_decode_agree`
 用 `decide` 逐条重算——Rust 改了语义而没人重生成，这里红；重生成后模型不认新语义，
 `lake build` 红。两边都不红才算对齐。
 """

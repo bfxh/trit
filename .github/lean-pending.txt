@@ -50,13 +50,31 @@
 #                         排序、去重、精确节点数与 RowSolverContract（RowSearch 段逐例对拍）。
 #   WSPPlanTypes.lean —— plan/types.rs 的 EditPlan / PlanOutcome / 默认选项与失败类型
 #                         （PlanTypes 段逐例对拍）。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2*
-#   仍没有模型 —— 它们继续留在这张清单里。
+#   WSPWeightProgram.lean —— weight_program.rs 的 CertificateLevel / 最弱程序级别 /
+#                         probeOk / 证书逐项校验顺序与拒绝原因分类 / applyProgram 结果分类 /
+#                         ReadoutEdit 与 LowRankGate 实际权重写入，以及报告字段、逐步骤执行
+#                         与事务终态模型（WeightProgram / WeightProgramTx / WeightProgramCert /
+#                         WeightProgramEdit 段逐例对拍）。
+#   WSPProgram.lean —— program.rs 的 Program::run 前置/补丁/后置/回滚报告与 Script::run
+#                     的 step / 原子与非原子序列 / when 分支 / 错误传播控制流模型
+#                     （ProgramVectors 段 ProgramRun / ScriptRun 逐例对拍）。
+#   WSP2Geom.lean —— wsp2/geom.rs 的块索引区间几何校验（段长度/相接、层终点、
+#                    行块连续覆盖与层间不重叠；Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json）。
+#   WSP2Scan.lean —— wsp2/index.rs 的 BlockIndex::scan / build_blocks 扫描模型（header/版本/
+#                    校验和/每层段长度/行块切分；Wsp2ScanVectors 段逐例对拍 BlockIndex::scan）。
+#   WSP2IndexRead.lean —— wsp2/index.rs 的 read_layer / read_rows / read_block_raw /
+#                    read_rows_raw / check_source / into_layer 随机读取与重建模型
+#                    （Wsp2IndexReadVectors 段逐例对拍）。
+#   WSP2IndexJson.lean —— wsp2/index.rs 的 to_json / from_json 与 LayerIndex / RowBlock
+#                    JSON 字段/顺序/几何校验模型（Wsp2IndexJsonVectors 段逐例对拍）。
+#   WSP2IndexIO.lean —— wsp2/index_io.rs 的 read_layer_io / read_rows_io / check_source_io /
+#                    read_at / read_f32s_at 流式读取模型（Wsp2IndexIOVectors 段逐例对拍）。
+#   WSPWire.lean —— wsp2.rs 的 from_wsp2 / to_wsp2 与 wsp2/bytes.rs、wsp2/write.rs 全链路：
+#                    真实 v2/v1 布局、flags bit0、2-bit 打包、FNV、分配护栏、版本/层数/尾部、
+#                    f32 scale/bias_f32 位判定与跨层形状校验（Wsp2WireVectors 段逐例对拍）。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs 仍没有完整模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
-crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
-crates/trit-wspace/src/wsp2.rs
-crates/trit-wspace/src/wsp2/**
