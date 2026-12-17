@@ -74,6 +74,8 @@ import TritFormal.WSPWire
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
 import TritFormal.WSP2IndexRead
+import TritFormal.WSP2IndexJson
+import TritFormal.WSP2IndexIO
 import TritFormal.WSPPatchTx
 import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
@@ -316,6 +318,8 @@ TritFormal
 ├── TritFormal.WSP2Geom WSP2 块索引区间几何校验（段相接 / 行块覆盖 / 层间不重叠）
 ├── TritFormal.WSP2Scan WSP2 块索引扫描模型（BlockIndex::scan / build_blocks 与向量对拍）
 ├── TritFormal.WSP2IndexRead WSP2 索引随机读取模型（read_layer / read_rows / check_source 与向量对拍）
+├── TritFormal.WSP2IndexJson WSP2 索引 JSON 模型（to_json / from_json 字段与几何校验与向量对拍）
+├── TritFormal.WSP2IndexIO WSP2 索引流式读取模型（Read + Seek 的 read_layer_io / read_rows_io 与向量对拍）
 ├── TritFormal.WSPPatchTx Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
 ├── TritFormal.WSPChecksum  WSP2 编码单射 + FNV 单字节敏感性 + 非单射（整族碰撞）
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）

@@ -300,6 +300,26 @@ git status --short
 - **清单与门禁**：`wsp2/index.rs` 仍保留在 `.github/lean-pending.txt`（JSON 解析仍未建模）；`module_budget_baseline.json` 登记 `examples/lean_vectors/index_read.rs` 并把 `scaffold.rs` 上限更新为 11；`scripts/wsp_lean_align.py` 文档串补 `index_read_agree`；新增 `changelog.d/wsp2-index-read.md`。
 - **边界**：错误类型塌缩为 `Option`；f32 只按位模式做合法性与有限性判定，不建模算术；JSON 序列化/反序列化不在本模块内。
 
+### 4.18 WSP2 索引 JSON Lean 模型与向量对拍（PR #1544 续）
+
+`lean/TritFormal/WSP2IndexJson.lean` + `lean/TritFormal/WspVectors.lean` 的 `Wsp2IndexJsonVectors` 段 + `crates/trit-wspace/examples/lean_vectors/index_json.rs`：
+
+- **模型**：`JsonVal` 表示已解析 JSON 值（null/bool/非负整数/字符串/数组/对象）；`usizeField` / `boolField` / `strField` / `arrayField` 对应 `Value` 取字段；`rowBlockFromJson` / `parseBlocks` / `blocksFormulaOk` 建模 `RowBlock::from_json` 与连续行块覆盖及 trits 偏移/长度公式；`layerFromJson` 建模 `LayerIndex::from_json` 的 rows/cols 非零、`has_bias_f32` 与 `bias_f32_offset` 一致、偏移严格递增、行块非空/连续/公式；`parseLayers` / `indexFromJson` 建模顶层 magic/version/source_bytes/source_checksum/block_rows/layers 检查、层号连续与最终 `Wsp2Geom.check`；`blockToJson` / `layerToJson` / `toJson` 按 `serde_json::Map` 字典序重建对象；`renderVal` / `renderList` / `renderFields` 做紧凑序列化。
+- **定理**：`rowBlockFromJson_range`（成功解析的行块行区间非空且 `trits_len ≠ 0`）；`toJson_get_magic` / `toJson_get_version` / `toJson_get_block_rows` / `toJson_get_source_bytes` / `toJson_get_source_checksum`；`layerToJson_get_fields`（含 `bias_f32_offset` 的 null / 数字编码投影）。
+- **向量对拍**：`examples/lean_vectors/index_json.rs` 用真实 `to_wsp2` / `BlockIndex::scan` / `BlockIndex::to_json` 构造两层小索引并对 JSON 值字段级篡改，生成 36 条 `JsonParseCase`（合法、额外字段、`bias_f32_offset` 类型/add/缺字段、缺失/错误 magic/version、空 layers、层号不连续、rows/cols 为 0、`has_bias_f32` 不匹配、偏移顺序、row_blocks 缺失/空/类型错/字段缺失/范围空/`trits_len=0`/缺口/覆盖不足/公式偏移/长度错、cols 乘法溢出、几何重叠、scales 偏移错位）与 1 条 `JsonRenderCase`；`Wsp2IndexJsonVectors` 的 `index_json_parse_agree` / `index_json_render_agree` 逐例 `decide`。
+- **清单与门禁**：`wsp2/index.rs` 的 JSON 路径完成建模，与 `WSP2Scan` / `WSP2IndexRead` 合并将该文件移出 `.github/lean-pending.txt` 并纳入 `.github/lean-scope.txt`；`module_budget_baseline.json` 登记 `examples/lean_vectors/index_json.rs`（439）与 `index_io.rs`（400），并把 `scaffold.rs` 的三个模块声明合并到一行以保持 11 行上限；`scripts/wsp_lean_align.py` 文档串补 `index_json_parse_agree` / `index_json_render_agree`；新增 `changelog.d/wsp2-index-json.md`。
+- **边界**：输入是已解析的 `JsonVal`，不建模 `serde_json` 文本词法、浮点/负数语法、转义与重复键保留策略；`usize::try_from(u64)` 在 64-bit 下恒成功，模型以 `Nat < 2^64` 表示；`trits_offset + first` 按 `Nat` 加法，不建模 64-bit 溢出回绕/panic；错误类型塌缩为 `Option`。
+
+### 4.19 WSP2 索引流式读取 Lean 模型与向量对拍（PR #1544 续）
+
+`lean/TritFormal/WSP2IndexIO.lean` + `lean/TritFormal/WspVectors.lean` 的 `Wsp2IndexIOVectors` 段 + `crates/trit-wspace/examples/lean_vectors/index_io.rs`：
+
+- **模型**：`checkSourceIO` 对应 `check_source_io`（`seek(End(0))` 取长度 + `seek(End(-8))` 读尾部校验和）；`readAt` 对应 `read_at` 的 `sliceBytes`；`withScalesLayer` / `withBiasF` 对应 `Layer::with_scales` / `with_bias_f32`（空 `bias_f32` 清空并成功）；`readLayerIO` 对应 `read_layer_io` 的字段读取顺序与按 `bias_f32_offset` 附加幅度；`readBlockIO` / `readRowsIOLoop` / `readRowsIO` 对应 `read_rows_io` 的 checked 行范围、整层走 `read_layer_io`、其余逐块 `findBlock` 拼接并按 `has_bias_f32` 决定是否调用 `with_bias_f32`。
+- **定理**：`checkSourceIO_eq_checkSource`；`readRowsIO_full_eq_readLayerIO`（覆盖整层且行数合法、源检查通过时走整层分支）。
+- **向量对拍**：`examples/lean_vectors/index_io.rs` 用 `std::io::Cursor` 实跑 `BlockIndex::read_layer_io` / `read_rows_io` 生成 24 条 `IOCase`，覆盖整层、整层行、块内、跨块、第二块、前缀、越界层/行范围/0 行、坏源长度/坏尾部校验和/坏 trit/非法 scale/非有限 `bias_f32`，以及 `has_bias_f32` 与 `bias_f32_offset` 不一致的四个边角用例（整层按 offset 附加、局部行按 flag 忽略）；`Wsp2IndexIOVectors` 的 `index_io_agree` 逐例 `decide`。
+- **清单与门禁**：`wsp2/index_io.rs` 完成建模并移出 `.github/lean-pending.txt`、纳入 `.github/lean-scope.txt`；`module_budget_baseline.json` 登记 `examples/lean_vectors/index_io.rs`；`scripts/wsp_lean_align.py` 文档串补 `index_io_agree`；新增 `changelog.d/wsp2-index-io.md`。
+- **边界**：读取器抽象为固定字节流 `List Nat`，不建模 `Read` / `Seek` 的 I/O 错误、分配失败与 64-bit `usize -> u64` 转换；错误类型塌缩为 `Option`。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -421,6 +441,8 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #68 | completed | **WSP2 块索引区间几何 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Geom.lean`，建模 `geom::check_layer` / `geom::check` 的段长度与相接、行块连续覆盖、层终点界与相邻层不重叠，证 `blocksOk_sound`、`checkLayer_sound`、`layersOk_sound`、`noOverlap_sound`、`check_sound`、`check_consecutive_nonoverlap`、`check_false_of_overlap` 等；新增 `examples/lean_vectors/geom.rs` 用真实 `to_wsp2` / `BlockIndex::scan` 生成 15 个 `GeomCase`，`WspVectors.lean` 新增 `Wsp2GeomVectors` 段与 `geom_accept_agree` 逐例 `decide`；`wsp2/geom.rs` 移入 `.github/lean-scope.txt`，`.github/lean-pending.txt` 的 `wsp2/**` 通配收窄为显式未证明子文件 (PR #1544 续) |
 | #69 | completed | **WSP2 块索引扫描 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Scan.lean`，建模 `BlockIndex::scan` / `scanLayer` / `scanLayers` 的 header、版本、校验和、层数与每层段长度校验，以及 `build_blocks` / `buildBlocksFrom` 的 64 行切块；证明 `buildBlocksFrom_bounds`、`buildBlocksFrom_chain`、`buildBlocks_chain`、`scanLayers_length`、`scan_none_short`；新增 `examples/lean_vectors/scan.rs` 生成 20 条 `ScanCase`（4 合法 + 16 拒绝），`WspVectors.lean` 新增 `Wsp2ScanVectors` 段与 `scan_agree` 逐例 `decide`；`wsp2/index.rs` 继续留 pending 但已覆盖扫描路径 (PR #1544 续) |
 | #70 | completed | **WSP2 索引随机读取 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexRead.lean`，建模 `BlockIndex::read_layer` / `read_rows` / `read_block_raw` / `read_rows_raw` / `check_source` / `into_layer` 与 `with_scales` / `with_bias_f32` 重建校验，证 `buildLayer_fields`、`readRows_full_eq_readLayer`；新增 `examples/lean_vectors/index_read.rs` 生成 20 条 `ReadCase`（整层/整层行/块内/跨块/前缀/带 bias_f32 与坏源/坏 trit/非法 scale/非有限 bias_f32），`WspVectors.lean` 新增 `Wsp2IndexReadVectors` 段与 `index_read_agree` 逐例 `decide`；`wsp2/index.rs` 继续留 pending（仅 JSON 解析未建模）(PR #1544 续) |
+| #71 | completed | **WSP2 索引 JSON Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexJson.lean`，建模 `BlockIndex::to_json` / `from_json`、`LayerIndex::from_json`、`RowBlock::from_json` 的字段/顺序/层号/行块公式与 `geom::check` 接线，证 `rowBlockFromJson_range` 与 `toJson`/`layerToJson` 字段投影；新增 `examples/lean_vectors/index_json.rs` 生成 36 条 `JsonParseCase` + 1 条 `JsonRenderCase`，`WspVectors.lean` 新增 `Wsp2IndexJsonVectors` 段与 `index_json_parse_agree` / `index_json_render_agree`；`wsp2/index.rs` 移出 pending 并纳入 lean-scope；`scaffold.rs` 合并模块声明保持预算 11 行 (PR #1544 续) |
+| #72 | completed | **WSP2 索引流式读取 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexIO.lean`，建模 `BlockIndex::read_layer_io` / `read_rows_io` / `check_source_io` / `read_at` / `read_f32s_at` 与 `with_scales` / `with_bias_f32` 重建，证 `checkSourceIO_eq_checkSource`、`readRowsIO_full_eq_readLayerIO`；新增 `examples/lean_vectors/index_io.rs` 用 `Cursor` 实跑生成 24 条 `IOCase`（含偏移/标志不一致四个边角），`WspVectors.lean` 新增 `Wsp2IndexIOVectors` 段与 `index_io_agree`；`wsp2/index_io.rs` 移出 pending 并纳入 lean-scope (PR #1544 续) |
 
 ## 7. 工作方式与门禁
 

@@ -94,3 +94,12 @@ crates/trit-wspace/src/program.rs
 # WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
 # 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json
 crates/trit-wspace/src/wsp2/geom.rs
+
+# WSP2 索引路径：WSP2Scan / WSP2IndexRead / WSP2IndexJson 建模 BlockIndex::scan、
+# read_layer / read_rows、to_json / from_json 与几何校验，Wsp2ScanVectors /
+# Wsp2IndexReadVectors / Wsp2IndexJsonVectors 段逐例对拍
+crates/trit-wspace/src/wsp2/index.rs
+
+# WSP2 流式读取路径：WSP2IndexIO 建模 read_layer_io / read_rows_io / check_source_io /
+# read_at / read_f32s_at，Wsp2IndexIOVectors 段逐例对拍
+crates/trit-wspace/src/wsp2/index_io.rs

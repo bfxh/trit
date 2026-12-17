@@ -5031,16 +5031,16 @@
       "lines": 369
     },
     {
+      "file": "crates/trit-ops/src/bin/bench_tryte.rs",
+      "lines": 261
+    },
+    {
       "file": "crates/trit-ops/src/bin/scorecard.rs",
       "lines": 342
     },
     {
       "file": "crates/trit-ops/src/bin/scorecard/fingerprint.rs",
       "lines": 114
-    },
-    {
-      "file": "crates/trit-ops/src/bin/bench_tryte.rs",
-      "lines": 261
     },
     {
       "file": "crates/trit-ops/src/frame.rs",
@@ -8919,6 +8919,14 @@
       "lines": 202
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/index_io.rs",
+      "lines": 400
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/index_json.rs",
+      "lines": 439
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/index_read.rs",
       "lines": 357
     },
@@ -9003,12 +9011,12 @@
       "lines": 397
     },
     {
-      "file": "crates/trit-wspace/examples/lean_vectors/scan.rs",
-      "lines": 219
-    },
-    {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
       "lines": 11
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/scan.rs",
+      "lines": 219
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/search.rs",

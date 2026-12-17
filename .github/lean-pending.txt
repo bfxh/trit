@@ -65,7 +65,11 @@
 #                    read_layer / read_rows / JSON 解析仍留在这张清单里）。
 #   WSP2IndexRead.lean —— wsp2/index.rs 的 read_layer / read_rows / read_block_raw /
 #                    read_rows_raw / check_source / into_layer 随机读取与重建模型
-#                    （Wsp2IndexReadVectors 段逐例对拍；JSON 解析仍留在这张清单里）。
+#                    （Wsp2IndexReadVectors 段逐例对拍）。
+#   WSP2IndexJson.lean —— wsp2/index.rs 的 to_json / from_json 与 LayerIndex / RowBlock
+#                    JSON 字段/顺序/几何校验模型（Wsp2IndexJsonVectors 段逐例对拍）。
+#   WSP2IndexIO.lean —— wsp2/index_io.rs 的 read_layer_io / read_rows_io / check_source_io /
+#                    read_at / read_f32s_at 流式读取模型（Wsp2IndexIOVectors 段逐例对拍）。
 #   net.rs 的 f32 读数 / scales 乘法、repair.rs、以及 wsp2.rs 的其余路径（字节/块索引读写）
 #   仍没有完整模型 —— 它们继续留在这张清单里。
 
@@ -75,6 +79,4 @@ crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/bytes.rs
-crates/trit-wspace/src/wsp2/index.rs
-crates/trit-wspace/src/wsp2/index_io.rs
 crates/trit-wspace/src/wsp2/write.rs
