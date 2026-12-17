@@ -47,7 +47,7 @@
 - **resume**：预算闸与命令失败检查点的账本；
 - **run_caps**：`--caps` 时包裹 run 段的每条命令。
 
-回执**纯 ASCII**（`ensure_ascii=True`）写在最后：机器产物必须能在任何解码器下活下来。
+回执**纯 ASCII**（`ensure_ascii=True`）写在最后：机器产物必须能在任何解码器下活下来（门禁：`tools/agent_verify.py`）。
 退出码：0 全部通过；1 有闸拒绝或命令失败；2 调用错误。**闸门步骤任一拒绝 ⇒ 整体拒绝**。
 
 ## 多用户设置：默认强，用户可调，证据不丢
@@ -181,7 +181,7 @@ trash: refuse -- the bin site is not git-ignored, so puts would dirty git status
 
 - **诚实边界原文**：`a rename ledger on the same machine, not a backup`——能写工作区的人
   也能清空回收站；它是账，不是异地备份。
-- **journal restore 也走回收站**（ERRORS.md L95）：快照之后新增的文件一律 `trash.put_paths`
+- **journal restore 也走回收站**（ERRORS.md L95）：快照之后新增的文件一律 `trash.put_paths`（门禁：`tools/trash.py`）
   进站（reason 记 `journal-restore:<快照时间>`）；回收站拒收时文件**留在原地**、restore 返回 1
   ——不完整的还原不许看起来像成功。回执尾部追加 `journal: trash <entry-id> <rel>`。
 
@@ -291,7 +291,7 @@ python tools/resume.py suspend fix-parse-bug --reason budget # stop cleanly if t
 - `progress` 对 suspended 会话先隐式 resume（打印并记入历史）；
 - `finish` 对 suspended 会话 ⇒ `censored`（关闭而未完成，**明确不是失败**）；对 open ⇒ `finished`；
 - 已关闭的会话拒绝一切写操作（begin 撞已有 session 也拒绝——被静默覆盖的账本就是丢了历史）；
-- task-id 必须匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`（session id 永远成不了路径）。
+- task-id 必须匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`（session id 永远成不了路径）（门禁：`tools/resume.py`）。
 
 ### 预算闸 --budget-token：声明制，说穿
 
@@ -511,7 +511,7 @@ python docstring 是字符串——不剥也不计；js 正则字面量靠末 to
 `tools/watch.py` 是事件台账 + 观测面：发生了什么、谁干的、在哪个轮位、整盘还健康吗。
 台账 `<Root>/.agent/watch.jsonl`，每行固定六键 `{ts, event, agent_id, turn, verdict, note}`。
 **事件标签自由**（不设白名单——harness 造词的速度快过白名单老化）；`report` 只数认得的
-结果标签（cmd/test/build/check/commit/verify）且必须带 verdict——自由标签进不了分母。
+结果标签（cmd/test/build/check/commit/verify）且必须带 verdict——自由标签进不了分母（门禁：`tools/watch.py`）。
 
 - `record`：追加一行。拒绝机器绝对路径（盘符、`/Users/`、`/home/`、`/mnt/`）——事件文件随仓提交；
 - `report`（**疲劳面**）：失败率按轮位分桶（early 1..10 / late 25+）。两桶各 ≥4 观测、
@@ -652,7 +652,7 @@ policy/constraints 的活；这是**下一个模型读的东西**。条目内容
 | subagent-dispatch | 批量任务按 role 分模型、真并行；id/out 唯一、out 在 root 内、已存在默认拒绝；硬链接/符号链接/junction、大小写/尾点 denied component 全部拒绝；`budget_tokens<=0` 调用前拒绝，无 usage 的预算 fail-closed；默认 `--guard enforce` 在调用 provider 前隔离 `context_guard` 判 `quarantine` 的 prompt，并把高风险管理产物移到 `.quarantine`（原路径留空）；`--capacity auto / enforce` 在 provider 调用前向 capacity-lease 申请 worker/内存/GPU/磁盘/IO 与硬 deadline，失败整批拒绝并注入 CAPACITY CONTRACT，运行中 heartbeat、结束先停再释放；`sandbox_run --capacity-lease`/`run_caps --lease` 共用同一租约 | 不验证产出质量；预算 prompt 侧不可测，usage 只能事后核对；文字扫描是启发式，不能保证模型不被语义改写绕过；不自动套 `sandbox_run`，也不替代 `agent_verify`；二进制产物只抽可打印段与有限 zip/tar 文本成员，不做 OCR、不递归嵌套归档；容量租约是估算+协调文件，不是 cgroup，绕过派发器仍可超；GPU 只按卡数、IO 只是 advisory slot |
 | capacity-lease | 本机容量准入：逻辑核/load/可用内存/磁盘探针；跨项目共享租约目录 + 跨进程锁 + TTL；`reserve/status/release/renew/contract`；损坏租约 fail-closed；派发器把 worker/内存/deadline 写进 prompt | **不是硬隔离**：租约靠调用方遵守，绕过 `subagent_dispatch` 直接调 provider 仍可超；只覆盖本机，不跨机/不防伪造；NUMA、容器配额、GPU 显存、磁盘 IO 未纳入；`auto` 仅在 `--parallel > 2` 启用，阈值是策略不是安全证明 |
 | context-guard | 外部文字入口卫生：剥离隐形/控制字符、HTML 实体/percent/`\u`/`\x` 多层解码、NFKD+组合标记清除、同形字折叠后扫描，并解 URL-safe/换行/嵌套四层/任意位置 base64 与分隔 hex/ROT13；带 nonce 的不可信数据封套；`quarantine` 默认 exit 1，`wrap` 明确标记隔离 | **不是模型对齐/训练去毒**；静态规则会被翻译、开放式语义改写绕过，base64 仍受 64 MiB 总预算限制（adaptive attack 可绕多数防御）；`clean` 只表示规则集没发现；不自动获得工具动作权限控制 |
-| sandbox-run | 子智能体命令的 workspace 边界：cwd 在宿主外、只复制声明输入（拒绝 reparse point/硬链接/大小写尾点）、policy 先拒、run_caps 兜底、宿主指纹事后判 `host-mutated`（exit 3，含 `.agent/.git/.qoder`、git index 语义哈希、构建缓存 name/size/mtime；64 MiB 总预算内大文件也内容哈希）；`-Isolation wsl` 走 WSL+bwrap 真内核命名空间（user/pid/net/ipc/uts/cgroup 全切、空根只 bind `/work`、`--cap-drop ALL`） | **默认模式不是内核隔离**：绝对路径/网络 socket/子进程/ctypes 可逃出；要真隔离必须显式 `-Isolation wsl`，且它只接受 Linux 命令、拒绝 Windows `.exe`/绝对路径参数；宿主写完改回 size/mtime 在构建缓存和超 64 MiB 预算时仍可逃；`-AllowNetwork` 在 WSL 模式不可用；POSIX 无 procs 帽等价物 |
+| sandbox-run | 子智能体命令的 workspace 边界（门禁：`tools/sandbox_run.py`）：cwd 在宿主外、只复制声明输入（拒绝 reparse point/硬链接/大小写尾点）、policy 先拒、run_caps 兜底、宿主指纹事后判 `host-mutated`（exit 3，含 `.agent/.git/.qoder`、git index 语义哈希、构建缓存 name/size/mtime；64 MiB 总预算内大文件也内容哈希）；`-Isolation wsl` 走 WSL+bwrap 真内核命名空间（user/pid/net/ipc/uts/cgroup 全切、空根只 bind `/work`、`--cap-drop ALL`） | **默认模式不是内核隔离**：绝对路径/网络 socket/子进程/ctypes 可逃出；要真隔离必须显式 `-Isolation wsl`，且它只接受 Linux 命令、拒绝 Windows `.exe`/绝对路径参数；宿主写完改回 size/mtime 在构建缓存和超 64 MiB 预算时仍可逃；`-AllowNetwork` 在 WSL 模式不可用；POSIX 无 procs 帽等价物 |
 | signal | （观测面）分诊与惩罚信号记账，给 harness 与未来模型训练用 | 规则分诊不是模型判断，查全率/误报率未知；**改不了模型行为**——它只改变 harness 下一步做什么；`--with-text` 语料树内拒收，但树外仍靠人自律 |
 | declutter | 注释债只紧不松（budget 棘轮）；clean 的每个原件先进回收站 | 字符串里的注释形态不保证识别；unterminated string 时宁可不动；audit/budget/export 本身不改正本 |
 | watch | （观测面）失败率按轮位分桶、整盘健康四报警、污染模式点名 | 行为证据推断，不是读心；**什么也不拦**——exit 1 只表示"有东西要看"；事件标签自由，认不出的标签进不了分母 |
@@ -857,7 +857,7 @@ agent-verify 的回执（`-Receipt` 指定的 JSON，或 stdout 尾部）按三�
    `{command,exit,seconds}`、budget 数字、cost、agent_id、changes 计数；砍掉自由文本
    证据。实测见 `python tools/bench_orchestration.py`。
 6. **`--model-receipt <path>`**（模型视图，不替代审计）——`-Receipt` 仍写完整审计回执，
-   同时另写一份 compact 路由视图。模型/父代理优先读这份，不要 `cat` 整份 full receipt；
+   同时另写一份 compact 路由视图。模型/父代理优先读这份，不要 `cat` 整份 full receipt（门禁：`tools/agent_verify.py`）；
    需要核对拒绝原因、WARN 或原始输出时再回审计原文。
 7. **`--brief`**——stdout 成功时只打一行命令汇总，失败命令才逐条列出；变更只打
    `changes: N`，完整路径仍在回执 `changes[]`。它只减少模型看到的成功行，不改判定。

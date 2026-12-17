@@ -393,7 +393,92 @@ def cmd_list(a, root):
     return 0
 
 
+def self_test():
+    import contextlib
+    import io
+    import tempfile
+    passed = 0
+    def ck(name, cond, detail=""):
+        nonlocal passed
+        if cond:
+            passed += 1
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: {detail}")
+
+    a, err = parse_args(["begin", "task-1", "--bogus"])
+    ck("unknown flag is rejected", a is None and err and "unknown flag" in err)
+    ck("bad task id rejected while valid accepted",
+       not TASK_RE.match("../escape") and bool(TASK_RE.match("task-1.a_b")))
+    ck("budget parser rejects negative and accepts zero+",
+       parse_budget("-1")[1] is not None and parse_budget("0") == (0, None))
+    ck("proven word mapping",
+       proven_word(True) == "proven" and proven_word(False) == "unproven"
+       and proven_word(None) == "unspecified")
+    with tempfile.TemporaryDirectory() as td:
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        a = {"task": "t1", "budget": "10", "step": "", "note": "",
+             "reason": "budget", "proven": True, "root": td}
+        with quiet:
+            rc = cmd_begin(a, td)
+        ck("begin creates session", rc == 0)
+        doc = load_session(td, "t1")
+        ck("begin stores open session with budget",
+           doc["status"] == "open" and doc["budget"] == 10)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_begin(a, td)
+        ck("duplicate begin refuses", rc == 2)
+        a["step"] = "s1"
+        with contextlib.redirect_stdout(io.StringIO()):
+            cmd_progress(a, td)
+        doc = load_session(td, "t1")
+        ck("progress records proven step",
+           len(doc["steps"]) == 1 and doc["steps"][0]["step"] == "s1"
+           and doc["steps"][0]["proven"] is True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_suspend(a, td)
+        doc = load_session(td, "t1")
+        ck("suspend censors instead of failing",
+           rc == 0 and doc["status"] == "suspended"
+           and doc["censor"]["reason"] == "budget")
+        a["step"] = "s2"
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_progress(a, td)
+        doc = load_session(td, "t1")
+        ck("progress resumes a suspended session",
+           rc == 0 and doc["status"] == "open"
+           and any(h.get("event") == "resume" for h in doc["history"]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            cmd_suspend(a, td)
+            rc = cmd_finish(a, td)
+        doc = load_session(td, "t1")
+        ck("finish after suspend closes as censored",
+           rc == 0 and doc["status"] == "censored")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_progress(a, td)
+        ck("closed session refuses progress", rc == 2)
+        a2 = dict(a, task="t2", step="done")
+        with contextlib.redirect_stdout(io.StringIO()):
+            cmd_begin(a2, td)
+            rc = cmd_finish(a2, td)
+        ck("normal task finishes cleanly",
+           rc == 0 and load_session(td, "t2")["status"] == "finished")
+        path = session_path(td, "bad")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("{bad")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_begin(dict(a, task="bad"), td)
+        ck("corrupt session is not overwritten",
+           rc == 2 and open(path, encoding="utf-8").read() == "{bad")
+    total = 14
+    print(f"resume self-test: {passed}/{total}")
+    return 0 if passed == total else 1
+
+
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     a, err = parse_args(argv)
     if err:
         print(f"resume: {err}")
