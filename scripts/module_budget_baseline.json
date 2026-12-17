@@ -8980,11 +8980,15 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
-      "lines": 41
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/candidates.rs",
       "lines": 235
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/choices.rs",
+      "lines": 219
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/extras.rs",
@@ -9101,6 +9105,14 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/plan.rs",
       "lines": 526
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/plan_deep.rs",
+      "lines": 335
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/plan_errors.rs",
+      "lines": 331
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/program.rs",
@@ -9452,7 +9464,11 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
-      "lines": 597
+      "lines": 553
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/choices_probe.rs",
+      "lines": 83
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",

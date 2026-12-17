@@ -25,6 +25,11 @@ trit-formal / WSPCanonicalEntry.lean
 的 f32 位模式与 `bias_f32` / `resid` 读数仍不在本模型内。
 -/
 
+-- @proof-triple positive: canonicalRecord_rule_apply_eq_net
+-- @proof-triple negative: canonicalRecord_none_net_ne_cons
+-- @proof-triple hardened: canonicalRecord_selected_wiring
+
+
 import TritFormal.WSPCanonicalComposeRules
 import TritFormal.WSPCanonicalCostZipper
 import TritFormal.WSPCanonicalWritebackPath
@@ -111,6 +116,12 @@ theorem applyRules_prePath_eq_normalizeNet (L : List Layer) :
     applyRules (prePath L) (⟨L⟩ : Net) = normalizeNet L := by
   have h := applyRules_prePath_layers L
   exact congrArg (fun ls => (⟨ls⟩ : Net)) h
+
+theorem canonicalRecord_none_net_ne_cons
+    (L : List Layer) (st : SearchStats ZState) (ixs : List Nat)
+    (h : st.best = none) {l : Layer} {rest : List Layer} :
+    (canonicalRecord L st ixs).net.layers ≠ l :: rest := by
+  simp [canonicalRecord, h]
 
 /-- **返回值规则接线**：若统计量里的 `best` 正好是索引路径 `ixs` 的终点，
 则装配记录的 `rule` 执行在原网上恰好得到记录里的 `net`。 -/

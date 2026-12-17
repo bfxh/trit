@@ -27,6 +27,9 @@ import TritFormal.WSPNetF32
 import TritFormal.WSPNetRest
 import TritFormal.WSPRepairSearch
 import TritFormal.WSPRepairCore
+import TritFormal.WSPGaugeChoiceFast
+import TritFormal.WSPPlanErrors
+import TritFormal.WSPCanonicalEntry
 
 namespace WspVectors
 
@@ -2632,6 +2635,176 @@ set_option maxRecDepth 200000 in
 theorem rc_energy_agree : rcEnergyCases.all RcEnergyCase.agree = true := by decide
 
 end RepairCoreVectors
+
+section GaugeChoices
+
+open TritFormal.WSP
+open TritFormal.WSP.CanonicalKey
+open TritFormal.WSP.GaugeCandidate
+open TritFormal.WSP.GaugeRowTable
+open TritFormal.WSP.GaugeChoiceFast
+
+/-- `choices_at_min_layer_key` 对拍层：只含 layerKey 会用到的字段。 -/
+structure ChoiceLayerCase where
+  rows : Nat
+  cols : Nat
+  w : List (List Trit)
+  b : List Trit
+
+def ChoiceLayerCase.toLayer (c : ChoiceLayerCase) : Layer :=
+  { rows := c.rows, cols := c.cols, w := c.w, b := c.b, s := [] }
+
+/-- 单层候选过滤的逐分支读数：行表、allowed 表、kept 与 skipped。 -/
+structure ChoiceCase where
+  name : String
+  layer : ChoiceLayerCase
+  rk : List (List Int)
+  allowed : List Bool
+  kept : List Nat
+  skipped : Nat
+
+/-- Lean 行表、预筛表与 `(kept, skipped)` 与 Rust 逐分支一致。 -/
+def ChoiceCase.agree (c : ChoiceCase) : Bool :=
+  let l := c.layer.toLayer
+  decide (rowKeys l = c.rk) &&
+  decide (rowAllowedTable l = c.allowed) &&
+  decide (choicesAtMinLayerKeyFast l = (c.kept, c.skipped))
+
+/-- Rust 侧真跑 `choices_at_min_layer_key` 得到的逐分支用例表。 -/
+def choiceCases : List ChoiceCase := [
+  { name := "choices_1x1_pos", layer := { rows := 1, cols := 1, w := [[.True]], b := [.Unknown] }, rk := [[1], [-1]], allowed := [false, true], kept := [1], skipped := 1 },
+  { name := "choices_1x2_zero_tie", layer := { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown] }, rk := [[0, 0], [0, 0]], allowed := [true, true], kept := [0, 1], skipped := 0 },
+  { name := "choices_2x2_duplicate_rows", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.True, .Unknown]], b := [.Unknown, .Unknown] }, rk := [[1, 0], [-1, 0], [1, 0], [-1, 0]], allowed := [false, true, false, true], kept := [3, 7], skipped := 6 },
+  { name := "choices_2x2_row_bias", layer := { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .True] }, rk := [[1, 0], [-1, 0], [0, 1], [0, -1]], allowed := [false, true, false, false], kept := [3], skipped := 7 },
+  { name := "choices_2x3_varied", layer := { rows := 2, cols := 3, w := [[.True, .Unknown, .False], [.Unknown, .True, .True]], b := [.Unknown, .False] }, rk := [[1, 0, -1], [-1, 0, 1], [0, 1, 1], [0, -1, -1]], allowed := [false, true, false, false], kept := [3], skipped := 7 },
+  { name := "choices_3x2_duplicate_rows", layer := { rows := 3, cols := 2, w := [[.True, .False], [.Unknown, .Unknown], [.True, .False]], b := [.Unknown, .Unknown, .Unknown] }, rk := [[1, -1], [-1, 1], [0, 0], [0, 0], [1, -1], [-1, 1]], allowed := [false, true, false, false, false, true], kept := [11, 15, 35, 39], skipped := 44 },
+  { name := "choices_3x3_zero_all_kept", layer := { rows := 3, cols := 3, w := [[.Unknown, .Unknown, .Unknown], [.Unknown, .Unknown, .Unknown], [.Unknown, .Unknown, .Unknown]], b := [.Unknown, .Unknown, .Unknown] }, rk := [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], allowed := [true, true, true, true, true, true], kept := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47], skipped := 0 }
+]
+
+/-- 首行预筛、行表最小值与 kept/skipped 与 Rust 逐例一致。 -/
+theorem gauge_choices_agree : choiceCases.all ChoiceCase.agree = true := by decide
+
+end GaugeChoices
+
+section PlanSearchDeep
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanSearch
+
+/-- 深层残差网络搜索对拍：残差两层 + 输出层的成功与隐藏候选耗尽。 -/
+def deepSearchCases : List SearchCase := [
+  { name := "search_deep_residual_solved", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := true }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], options := { maxRowChanges := 6, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 64 }, expected := SearchVerdict.solved [{ layer := 2, row := 0, beforeW := [.True, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] 5 },
+  { name := "search_deep_residual_hidden_exhausted", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := true }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.False] }], options := { maxRowChanges := 0, maxRowNodes := 200000, maxTotalNodes := 2000000, maxHiddenEdits := 1, maxBranch := 1 }, expected := SearchVerdict.failed (PlanFailureReason.hiddenCandidatesExhausted 1 0) 2 1 }
+]
+
+/-- 深层残差搜索与 Lean 模型逐例一致（含残差前向与复核门）。 -/
+theorem deep_search_agree : deepSearchCases.all SearchCase.agree = true := by decide
+
+end PlanSearchDeep
+
+section PlanLiftDeep
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanLift
+
+/-- 深层残差 `plan_edits_detailed` 成功用例。 -/
+def deepLiftSolvedCases : List LiftSolvedCase := [
+  { name := "lift_deep_residual_output", layers := [{ rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := true }, { rows := 2, cols := 2, w := [[.True, .Unknown], [.Unknown, .True]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] },
+    { input := [.True, .False], output := [.False] },
+    { input := [.False, .True], output := [.False] },
+    { input := [.False, .False], output := [.False] }], steps := [{ layer := 2, row := 0, beforeW := [.True, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] }] }
+]
+
+/-- 深层残差成功计划的 `makeStep` 对拍表。 -/
+def deepLiftStepCases : List LiftStepCase := [
+  { name := "lift_deep_residual_output_step0", layer := { rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }, layerIndex := 2, row := 0, afterW := [.True, .True], afterB := .False, changed := 1, constraints := [{ input := [.True, .True], target := .True }, { input := [.True, .False], target := .False }, { input := [.False, .True], target := .False }, { input := [.False, .False], target := .False }], expected := { layer := 2, row := 0, beforeW := [.True, .True], beforeB := .Unknown, afterW := [.True, .True], afterB := .False, changed := 1, checks := [{ input := [.True, .True], target := .True, preactivation := 1 }, { input := [.True, .False], target := .False, preactivation := -1 }, { input := [.False, .True], target := .False, preactivation := -1 }, { input := [.False, .False], target := .False, preactivation := -3 }] } }
+]
+
+/-- 深层残差计划复核门与 `verifyPlan` 与 Rust 一致。 -/
+theorem deep_lift_solved_agree : deepLiftSolvedCases.all LiftSolvedCase.agree = true := by decide
+
+/-- 深层残差步骤 `makeStep` 与 Rust 一致。 -/
+theorem deep_lift_step_agree : deepLiftStepCases.all LiftStepCase.agree = true := by decide
+
+end PlanLiftDeep
+
+section PlanErrors
+
+open TritFormal.WSP
+open TritFormal.WSP.PlanVerify
+open TritFormal.WSP.PlanRow
+open TritFormal.WSP.PlanErrors
+
+/-- 错误门：`check_arch`、`solve_row` 或 `plan_edits_detailed` 的前置错误。 -/
+inductive ErrorGate where
+| checkArch
+| row
+| plan
+deriving DecidableEq
+
+structure ErrConstraintCase where
+  input : List Trit
+deriving DecidableEq
+
+def ErrConstraintCase.toConstraint (c : ErrConstraintCase) : RowConstraint :=
+  { input := c.input, target := .Unknown }
+
+/-- 一个错误门对拍用例。 -/
+structure PlanErrorCase where
+  name : String
+  gate : ErrorGate
+  layers : List PlanLayerCase
+  samples : List PlanSampleCase
+  row : Nat
+  constraints : List ErrConstraintCase
+  expected : Option PlanError
+deriving DecidableEq
+
+def PlanErrorCase.toNet (c : PlanErrorCase) : PlanNet :=
+  { layers := c.layers.map PlanLayerCase.toLayer }
+
+def PlanErrorCase.toSamples (c : PlanErrorCase) : List Sample :=
+  c.samples.map PlanSampleCase.toSample
+
+def PlanErrorCase.result (c : PlanErrorCase) : Option PlanError :=
+  match c.gate with
+  | .checkArch => checkArch c.toNet c.toSamples
+  | .plan => planGate c.toNet c.toSamples
+  | .row =>
+    match c.layers with
+    | [] => none
+    | l :: _ => rowError l.toLayer c.row (c.constraints.map ErrConstraintCase.toConstraint)
+
+def PlanErrorCase.agree (c : PlanErrorCase) : Bool :=
+  decide (c.result = c.expected)
+
+/-- Rust 侧真跑 `check_arch` / `solve_row` / `plan_edits_detailed` 得到的错误门用例。 -/
+def planErrorCases : List PlanErrorCase := [
+  { name := "err_arch_input", gate := .checkArch, layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True] }], row := 0, constraints := [], expected := some { kind := .inputDim, expected := 1, got := 2 } },
+  { name := "err_arch_output", gate := .checkArch, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True, .True] }], row := 0, constraints := [], expected := some { kind := .outputDim, expected := 2, got := 1 } },
+  { name := "err_arch_input_before_output", gate := .checkArch, layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True, .True] }], row := 0, constraints := [], expected := some { kind := .inputDim, expected := 1, got := 2 } },
+  { name := "err_row_out_of_bounds", gate := .row, layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] }], row := 1, constraints := [{ input := [.True, .True] }], expected := some { kind := .rowOutOfBounds, expected := 1, got := 1 } },
+  { name := "err_row_residual_before_constraint", gate := .row, layers := [{ rows := 2, cols := 3, w := [[.Unknown, .Unknown, .Unknown], [.Unknown, .Unknown, .Unknown]], b := [.Unknown, .Unknown], resid := true }], samples := [{ input := [.True, .True, .True], output := [.True, .True] }], row := 0, constraints := [{ input := [.True] }], expected := some { kind := .residual, expected := 2, got := 3 } },
+  { name := "err_row_out_of_bounds_before_residual", gate := .row, layers := [{ rows := 2, cols := 3, w := [[.Unknown, .Unknown, .Unknown], [.Unknown, .Unknown, .Unknown]], b := [.Unknown, .Unknown], resid := true }], samples := [{ input := [.True, .True, .True], output := [.True, .True] }], row := 2, constraints := [{ input := [.True] }], expected := some { kind := .rowOutOfBounds, expected := 2, got := 2 } },
+  { name := "err_row_constraint_input", gate := .row, layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] }], row := 0, constraints := [{ input := [.True] }], expected := some { kind := .constraintInput, expected := 2, got := 1 } },
+  { name := "err_row_ok", gate := .row, layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .True], output := [.True] }], row := 0, constraints := [{ input := [.Unknown, .Unknown] }], expected := none },
+  { name := "err_plan_residual_first_layer", gate := .plan, layers := [{ rows := 2, cols := 3, w := [[.Unknown, .Unknown, .Unknown], [.Unknown, .Unknown, .Unknown]], b := [.Unknown, .Unknown], resid := true }], samples := [{ input := [.True, .True, .True], output := [.True, .True] }], row := 0, constraints := [], expected := some { kind := .residual, expected := 2, got := 3 } },
+  { name := "err_plan_residual_later_layer", gate := .plan, layers := [{ rows := 3, cols := 3, w := [[.True, .Unknown, .Unknown], [.Unknown, .True, .Unknown], [.Unknown, .Unknown, .True]], b := [.Unknown, .Unknown, .Unknown], resid := false }, { rows := 2, cols := 3, w := [[.Unknown, .Unknown, .Unknown], [.Unknown, .Unknown, .Unknown]], b := [.Unknown, .Unknown], resid := true }, { rows := 1, cols := 2, w := [[.Unknown, .Unknown]], b := [.Unknown], resid := false }], samples := [{ input := [.True, .False, .True], output := [.True] }], row := 0, constraints := [], expected := some { kind := .residual, expected := 2, got := 3 } },
+  { name := "err_plan_input_mismatch", gate := .plan, layers := [{ rows := 1, cols := 2, w := [[.True, .True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True] }], row := 0, constraints := [], expected := some { kind := .inputDim, expected := 1, got := 2 } },
+  { name := "err_plan_output_mismatch", gate := .plan, layers := [{ rows := 1, cols := 1, w := [[.True]], b := [.Unknown], resid := false }], samples := [{ input := [.True], output := [.True, .True] }], row := 0, constraints := [], expected := some { kind := .outputDim, expected := 2, got := 1 } }
+]
+
+/-- 形状错误分类、expected/got 与错误门优先级与 Rust 逐例一致。 -/
+theorem plan_error_agree : planErrorCases.all PlanErrorCase.agree = true := by decide
+
+end PlanErrors
 
 section PlanTypesVectors
 

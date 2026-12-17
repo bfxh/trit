@@ -1,8 +1,6 @@
 //! 生成 `WspVectors.lean`：把 Rust 侧 `trit-wspace` 的真实编辑结果变成 Lean 能 `decide` 的向量；生成器按段拆在 `examples/lean_vectors/` 里，避免单文件越过模块预算。
 #[path = "lean_vectors/choices.rs"]
 mod choices;
-#[path = "lean_vectors/extras.rs"]
-mod extras;
 #[path = "lean_vectors/f32_journal.rs"]
 mod f32_journal;
 #[path = "lean_vectors/journal.rs"]

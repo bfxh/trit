@@ -20,6 +20,11 @@ trit-formal / WSPGaugeChoiceFast.lean
 `[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
+-- @proof-triple positive: candidateLayerFast_eq_candidateLayer
+-- @proof-triple negative: rowAllowedFast_out_of_range_ne_true
+-- @proof-triple hardened: choicesAtMinLayerKeyFast_eq
+
+
 import TritFormal.WSPGaugeInlineScan
 
 set_option autoImplicit false
@@ -146,6 +151,10 @@ def rowAllowedFast (l : Layer) (i : Nat) : Bool :=
     | none => false
     | some m => decide (firstRowKeyFast l i = m)
   else false
+
+theorem rowAllowedFast_out_of_range_ne_true (l : Layer) (i : Nat)
+    (hi : ¬ i < candidateCount l) : rowAllowedFast l i ≠ true := by
+  simp [rowAllowedFast, hi]
 
 theorem rowAllowedFast_eq_rowAllowed {l : Layer} {i : Nat}
     (hi : i < candidateCount l) :

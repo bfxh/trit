@@ -16,6 +16,11 @@ trit-formal / WSPPlanErrors.lean
 规模远小于 `i32` 范围）。主定理 `[propext, Quot.sound]`，无 `Classical.choice`。
 -/
 
+-- @proof-triple positive: rowError_residual_before_constraint
+-- @proof-triple negative: rowError_outOfBounds_ne_residual
+-- @proof-triple hardened: planGate_of_checkArch
+
+
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPPlanRow
 
@@ -108,6 +113,13 @@ theorem rowError_outOfBounds_first {layer : PlanLayer} {row : Nat}
     rowError layer row constraints =
       some { kind := .rowOutOfBounds, expected := layer.rows, got := row } := by
   simp [rowError, hrow]
+
+theorem rowError_outOfBounds_ne_residual {layer : PlanLayer} {row : Nat}
+    {constraints : List RowConstraint} (hrow : layer.rows ≤ row) :
+    rowError layer row constraints ≠
+      some { kind := .residual, expected := layer.rows, got := layer.cols } := by
+  rw [rowError_outOfBounds_first hrow]
+  simp
 
 theorem rowError_residual_before_constraint {layer : PlanLayer} {row : Nat}
     {constraints : List RowConstraint} (hrow : row < layer.rows)

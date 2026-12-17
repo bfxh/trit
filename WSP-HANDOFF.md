@@ -330,6 +330,28 @@ git status --short
 - **清单与门禁**：`wsp2.rs`、`wsp2/bytes.rs`、`wsp2/write.rs` 移出 `.github/lean-pending.txt` 并纳入 `.github/lean-scope.txt`（pending 只剩 `net.rs` 与 `repair.rs`）；`module_budget_baseline.json` 登记 `examples/lean_vectors/wsp2_wire.rs`；`god_object_surface.json` 登记新生成器类型并补齐分支前序条目；`scripts/wsp_lean_align.py` 文档串补 `wire_encode_agree` / `wire_decode_agree`；新增 `changelog.d/wsp2-wire.md`。
 - **边界**：错误类型塌缩为 `Option`；f32 只用位模式判定合法性（`checkScale` / `isFiniteb`），不建模乘加与舍入；`decFile` 在模型内先去掉 8 字节校验和再解析 payload，`rest = []` 才接受（与 Rust 剩余字节计数仅在失败路径相差校验和长度，接受/拒绝等价）；v2 解码在 Rust 先读版本后读校验和，模型先校验和，接受/拒绝等价；打包/解包以 `List Nat` 表示字节，`from_wsp2` 的 `Read`/`Seek` I/O 错误与内存分配失败不建模。
 
+### 4.21 控制流锚点：choices 逐分支向量与 plan 深层残差 / 错误门
+
+`lean/TritFormal/WSPGaugeChoiceFast.lean` + `lean/TritFormal/WSPPlanErrors.lean` + `lean/TritFormal/WspVectors.lean` 的 `GaugeChoices` / `PlanSearchDeep` / `PlanLiftDeep` / `PlanErrors` 段 + `examples/lean_vectors/{choices,plan_deep,plan_errors}.rs`：
+
+- **choices 逐分支对拍**：Rust `canonical/choices_probe.rs` 抽出 `probe_choices` 并导出 `lean_choices_probe`（保留 `row_keys` / `allowed` / `kept` / `skipped`）；Lean `WSPGaugeChoiceFast` 用结构递归 `unrankFuel` / `candidateLayerFast` / `rowAllowedFast` / `choicesAtMinLayerKeyFast` 绕开 `unrank` 的 well-founded 递归，证 `choicesAtMinLayerKeyFast_eq` 与原定义逐位一致；`GaugeChoices` 7 个夹具逐分支对拍行表、预筛表与 `(kept, skipped)`，含零行 tie、重复行与全零全保留。
+- **plan 深层残差**：`plan_deep.rs` 真跑 3 层（2 层残差恒等 + 输出层）的成功用例（四角输入，输出层 bias 编辑）与隐藏候选耗尽失败用例（`HiddenCandidatesExhausted{tried:1,budget_hits:0}`、`nodes=2`、`mismatches=1`），并逐步对拍 `makeStep`；`WspVectors` 新增 `PlanSearchDeep` / `PlanLiftDeep` 两段。
+- **plan 错误门**：`WSPPlanErrors.lean` 建模 `PlanError`、`checkArch`、`lastRows`、`rowError`（行号越界 → 残差非方阵 → 约束输入宽度）与 `planGate`（`check_arch` 优先，其次首个残差坏层），证 `rowError_outOfBounds_first` / `rowError_residual_before_constraint` / `planGate_of_checkArch` / `planGate_residual` 与 `verifyPlan_false_of_applyPatch_none`；`PlanErrors` 12 个用例逐例对拍 `check_arch` / `solve_row` / `plan_edits_detailed` 的错误分类与优先级。
+- **清单与门禁**：`.github/lean-scope.txt` 纳入 `gauge/canonical/choices_probe.rs`；根 `TritFormal.lean` 补模块导入与地图行；`module_budget_baseline.json` 登记 3 个新 Rust 文件并收紧 `canonical.rs` / `lean_vectors.rs`；`scripts/god_object_surface.json` 登记新生成器类型；`lake build`、`wsp_lean_align`、`lean_axioms`、`lean_proof_triple` 均通过；新增 `changelog.d/wsp-control-anchors.md`。
+
+### 4.22 `canonicalize_impl` 返回值状态机接线
+
+`lean/TritFormal/WSPCanonicalEntry.lean`：
+
+- `CanonicalRecord` 与 Rust `Canonicalization` 同字段：`net`、`rule`、`candidates`、`expanded`、`visited`、`pruned`、`deduped`、`bounded`、`filtered`、`scanned`；
+- `prePath L`（`normalize_rules` 为空 → `[]`，否则 `[foldSeqRules ...]`）与 `canonicalRules L ixs = prePath L ++ (run ixs (start L)).1`，对应 Rust `path` 的初始化与叶子累计规则；
+- `canonicalRecord L st ixs` 按 `best.expect` 后的字段顺序装配记录，`candidates` 用 `candidateTotal`（隐藏层逐层 `candidateCount` 乘积）；
+- `applyRules_prePath_eq_normalizeNet` 证前缀规则作用在原网上的结果就是 `normalizeNet`；
+- `canonicalRecord_rule_apply_eq_net` 证 `best` 为索引路径终点时 `record.rule.apply ⟨L⟩ = record.net`；
+- `canonicalRecord_selected_wiring` 把层下界预算计数搜索成功结果落到 first-min 状态 `q`，取提升后的索引路径 `qx`，逐字段给出返回值接线、`record.net = ⟨q.2.1 ++ q.2.2⟩` 与 `rule.apply` 原网等式（七个计数均为定义展开的 `rfl`）。
+
+边界：这是返回值与规则语义接线，不声称搜索树逐指令 refinement；跨语言规则树/最终网的具体小网对拍由 `WSPCanonicalTraceData` 覆盖。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -370,19 +392,17 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 已闭合：
 
 - `search` 循环体语句级顺序：`WSPCanonicalSearchLoop` 的 `applySeq` / `loop` 按 `path.extend` → 规则顺序应用 → 可选 `seen.insert` → `branch` → 递归 → `path.truncate` 建模；`loop_apply_fail` 证规则失败时路径已扩展，`loop_dedup_hit` / `loop_dedup_miss_ok` / `loop_dedup_miss_err` 对拍去重命中、未命中与递归错误分支，`loop_no_dedup_*` 对拍 1024 门槛关闭去重，`loop_ok_path` 证成功返回时路径恢复，`loop_ok_events_close` 证成功结束以 `close layer` 收尾；
-- `SafeChecked` 与 Rust `GaugeRule::check` 的两处结构差：`SafeChecked` 只要求目标相邻两层局部 `Shape`（不再要求整栈 `StackShaped`），`WSPGaugeRuleCheck.safeChecked_nonStackShaped_swap` 钉住非栈形网络仍可检查；残差层守卫由 `SafeCheckedPlain` 的 `PlainRule` / `PlainPair` 掩码表达（结构规则要求第 `k` / `k+1` 层均非残差，`SetScale` 放行），Rust 侧锚点为 `gauge_check_construction::non_stacked_net_is_rejected_at_construction` 与 `resid_gauge`。
+- `SafeChecked` 与 Rust `GaugeRule::check` 的两处结构差：`SafeChecked` 只要求目标相邻两层局部 `Shape`（不再要求整栈 `StackShaped`），`WSPGaugeRuleCheck.safeChecked_nonStackShaped_swap` 钉住非栈形网络仍可检查；残差层守卫由 `SafeCheckedPlain` 的 `PlainRule` / `PlainPair` 掩码表达，Rust 锚点为 `gauge_check_construction::non_stacked_net_is_rejected_at_construction` 与 `resid_gauge`；
+- `choices_at_min_layer_key` 的 `(kept, skipped)` 逐分支对拍：Rust `choices_probe.rs` + `GaugeChoices` 向量 + Lean `WSPGaugeChoiceFast`（行表、预筛表、kept/skipped 逐例 `decide`，含零行 tie 与重复行）；`choicesAtMinLayerKeyFast_eq` 把结构递归可执行版接回原 `choicesAtMinLayerKey`；
+- `canonicalize_impl` 返回值状态机：`WSPCanonicalEntry.canonicalRecord_selected_wiring` 覆盖 `prePath`、first-min 状态对应的选中索引路径、`net` / `rule` / 七个计数与 `candidates` 接线，并证 `canonicalRecord_rule_apply_eq_net`（`rule` 含前缀作用在原网上等于记录 `net`）；
+- 候选两两不同性：已确认不是必要前提，且在重复行时是伪命题（两行相同/取反后同层）；由 `netKey_inj_of_state_shaped` 与去重 search 的 `hcong` 抵消，不再列为缺口；
+- `stats` 与预算截断在搜索层的集成：`WSPCanonicalCostSearch` / `WSPCanonicalCostBoundedStats` / `WSPCanonicalFuelSearch` / `WSPCanonicalTrace` 与 `WSPCanonicalTraceData` 已有逐节点 trace、统计折叠与预算/去重契约；跨语言具体小网的 `rule` / 最终网对拍由 `WSPCanonicalTraceData` 覆盖。
 
-尚未逐行建模：
-
-- `canonicalize_impl` 的 `search` / `best` 返回值状态机；
-- 候选两两不同性；
-- 逐行过滤顺序；
-- `stats` 与预算截断在搜索层的集成；
-- `choices_at_min_layer_key` 的 `(kept, skipped)` 与 Lean `minBranches` / `dedupBranches` 的逐分支对拍。
+边界：不声称对整个 Rust 函数做逐指令 refinement；事件层 trace 与逐分支向量是可执行的机械对拍锚点。
 
 ### 5.4 完整端到端 refinement
 
-`#10` 的 Lean 侧已闭：预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网，计数版也落到同一状态；zipper 索引路径已提升成完整 `GaugeRule` 列表，整条 `RulesSafeL`、任意输入前向逐位不变、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变都已证（PR #1369 / #1370）。跨语言侧已把 Rust 实际选中规则、`compose_rules` 的 `Seq` 树、原网与最终层表写进 fixture，证 `sameRule` / `sameLayers` 的 Bool 比较可靠，并把候选规则序列逐条提升到 `SafeChecked`（PR #1373 / #1375 / #1376 / #1377 / #1378）；通用 `compose_rules` 等价由 PR #1383 闭合。`setScale` 的位模式判定与 `SafeChecked` 已双向闭合（PR #1474 / #1480：`scaleGate_iff_safeChecked`，`0 < decode b ↔ checkScale b = true`）。`SafeChecked` 相对 Rust `GaugeRule::check` 的两处结构差已闭：`SafeChecked` 只要求局部 `Shape`，不要求整栈 `StackShaped`；残差层守卫由 `SafeCheckedPlain` 的外部掩码 `PlainRule` 表达（结构规则拒绝第 `k` / `k+1` 层为残差，`SetScale` 放行），Rust 锚点为 `gauge_check_construction::non_stacked_net_is_rejected_at_construction` 与 `resid_gauge`。剩余 refinement 边界是 §5.3 的控制流锚点（`search` 循环体语句级顺序已由 `WSPCanonicalSearchLoop` 闭合，余 `best` 返回值状态机、逐行过滤顺序、`stats` / 预算集成与 `choices` 逐分支向量）。
+`#10` 的 Lean 侧已闭：预算成功 ⇒ 选中状态等于 `normalizeNet` 的 first-min 选中网，计数版也落到同一状态；zipper 索引路径已提升成完整 `GaugeRule` 列表，整条 `RulesSafeL`、任意输入前向逐位不变、折成 Rust `compose_rules` 同形单条 `Seq` 的 `Safe` 与前向不变都已证（PR #1369 / #1370）。跨语言侧已把 Rust 实际选中规则、`compose_rules` 的 `Seq` 树、原网与最终层表写进 fixture，证 `sameRule` / `sameLayers` 的 Bool 比较可靠，并把候选规则序列逐条提升到 `SafeChecked`（PR #1373 / #1375 / #1376 / #1377 / #1378）；通用 `compose_rules` 等价由 PR #1383 闭合。`setScale` 的位模式判定与 `SafeChecked` 已双向闭合（PR #1474 / #1480：`scaleGate_iff_safeChecked`，`0 < decode b ↔ checkScale b = true`）。`SafeChecked` 相对 Rust `GaugeRule::check` 的两处结构差已闭：`SafeChecked` 只要求局部 `Shape`，不要求整栈 `StackShaped`；残差层守卫由 `SafeCheckedPlain` 的外部掩码 `PlainRule` 表达（结构规则拒绝第 `k` / `k+1` 层为残差，`SetScale` 放行），Rust 锚点为 `gauge_check_construction::non_stacked_net_is_rejected_at_construction` 与 `resid_gauge`。§5.3 的控制流锚点已闭合（`search` 循环体由 `WSPCanonicalSearchLoop` 建模，`choices` 逐分支由 `WSPGaugeChoiceFast` + `GaugeChoices` 对拍，返回值状态机由 `WSPCanonicalEntry` 接线）；剩余边界只是不声称对整个 Rust 函数逐指令 refinement。
 
 ### 5.5 已证伪 / 不再作为目标
 
@@ -395,7 +415,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | 编号 | 状态 | 内容 |
 |---|---|---|
 | #1–#9 | completed | 补丁事务、编码、工程门禁、DFA 编译、冒泡、规则安全、bias/残差、端到端骨架 |
-| #10 | in_progress | 端到端 `canonicalize` refinement；预算 → `normalizeNet`、`GaugeRule` 列表写回、整条 `RulesSafeL`、单条 `Seq` 前向不变已接；Rust 选中规则 / `Seq` 树 / `sameRule` / `sameLayers` fixture 与候选规则 `SafeChecked` 已接，`AdjacentCols` 已穿过 `step` / `run` 把整条 `RulesCheckedL` 提到 first-min 选中状态；通用 `compose_rules` 等价与 `setScale` 位模式 / `SafeChecked` 双向等价已闭；`SafeChecked` 局部形状与 `SafeCheckedPlain` 残差守卫已补，`search` 循环体语句级顺序由 `WSPCanonicalSearchLoop` 建模；剩 §5.3 的 `best` 返回值状态机、逐行过滤顺序与 `stats` / 预算集成 |
+| #10 | completed | 端到端 `canonicalize` refinement；预算 → `normalizeNet`、`GaugeRule` 列表写回、整条 `RulesSafeL`、单条 `Seq` 前向不变已接；Rust 选中规则 / `Seq` 树 / `sameRule` / `sameLayers` fixture 与候选规则 `SafeChecked` 已接，`AdjacentCols` 已穿过 `step` / `run` 把整条 `RulesCheckedL` 提到 first-min 选中状态；通用 `compose_rules` 等价与 `setScale` 位模式 / `SafeChecked` 双向等价已闭；`SafeChecked` 局部形状与 `SafeCheckedPlain` 残差守卫、`search` 循环体语句级顺序（`WSPCanonicalSearchLoop`）、`choices_at_min_layer_key` 逐分支向量（`WSPGaugeChoiceFast`）、`canonicalize_impl` 返回值状态机（`WSPCanonicalEntry`）均已闭合；边界是不声称逐指令 refinement |
 | #11 | pending | 隐性推理最小实验（三位数加法） |
 | #12 | completed | 分支盘点与归档（30 + 4 个已合并分支，见分支地图） |
 | #13 | completed | 预算解释器与根契约；计数 / `bounded` 留在 §5 |
@@ -471,6 +491,8 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #81 | completed | **PR #1605 CI 绿灯修复**：`repair/softplus.rs` 与 `lean_vectors/repair_search.rs` 改用 `libm::log1pf(libm::expf(v))`，消除平台 libm 造成的 `RepairSearchVectors.energy` ±1 ulp 漂移；重新生成 `scripts/god_object_surface.json` 登记 `net_f32.rs` / `repair_search.rs` 类型与 `semantic/gate.rs::LowRankGate`；本地 `C053` 三 crate 测试通过 |
 
 | #82 | completed | **net/ 与 repair/ 剩余模块补齐**：新增 `WSPNetRest.lean`（`bias_f32` / `scales` / `restore_bias_f32` / `residual` / `checked_area` / `Net::forward` 残差 `skipChecked`，正反 `decide` 向量 `NetRestVectors`）与 `WSPRepairCore.lean`（`defaultROpts`、`softplus >20` 直通、`libm` 表查找、`softArg`、`energy` 顺序累加与 `10.0 × keep.loss`，`RepairCoreVectors` 18 条 softplus + 6 条 energy + 1 条 options）；`net/**`、`repair/**` 全部移入 `.github/lean-scope.txt`，`lean-pending.txt` 清空对应条目；`lake build` 437 jobs 通过 |
+| #83 | completed | **控制流锚点：choices 逐分支向量、plan 深层残差与错误门**：`choices_probe.rs` 导出 `lean_choices_probe`，`WSPGaugeChoiceFast` 用结构递归建可执行版并证 `choicesAtMinLayerKeyFast_eq`，`GaugeChoices` 7 个夹具逐分支对拍行表/预筛/`(kept, skipped)`；`PlanSearchDeep` / `PlanLiftDeep` 补 3 层残差成功与隐藏候选耗尽失败并逐步对拍 `makeStep`；`WSPPlanErrors` 建模 `checkArch` / `rowError` / `planGate` 及优先级，`PlanErrors` 12 个用例逐例对拍 |
+| #84 | completed | **`canonicalize_impl` 返回值状态机接线**：新增 `WSPCanonicalEntry.lean`，`CanonicalRecord` 按 Rust `Canonicalization` 同字段装配，`prePath` + 选中索引路径规则；证 `canonicalRecord_rule_apply_eq_net` 与 `canonicalRecord_selected_wiring`（first-min 状态、`net`、`rule`、七个计数与 `candidates` 接线）；三个新 Lean 模块补证明三件套并更新全部门禁 |
 
 ## 7. 工作方式与门禁
 
