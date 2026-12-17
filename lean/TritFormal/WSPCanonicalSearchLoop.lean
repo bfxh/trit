@@ -19,6 +19,12 @@ Rust `gauge::canonical::search` 的循环体语句级状态机模型：
 
 import TritFormal.WSPCanonicalTrace
 
+-- @proof-triple positive: loop_ok_path
+-- @proof-triple negative: loop_toy_not_err
+-- @proof-triple hardened: loop_ok_events_close
+
+
+
 set_option autoImplicit false
 
 namespace TritFormal
@@ -353,6 +359,11 @@ theorem toy_loop_no_dedup :
     loop toyEnv [[], []] () [] none 0 none [] =
       .ok none 0 [.branch 0 false, .branch 0 false, .close 0] [] := by
   decide
+
+/-- 反例形状：去重打开时玩具搜索不是错误分支（与 `toy_loop_no_dedup` 区分）。 -/
+theorem loop_toy_not_err :
+    loop toyEnv [[]] () [] none 0 (some []) [] ≠ .err [] := by
+  simp [toyEnv, loop, applySeq]
 
 end SearchLoop
 end GaugeSearch

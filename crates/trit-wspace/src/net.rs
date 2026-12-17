@@ -11,6 +11,7 @@ use crate::trit::Trit;
 
 mod access;
 mod residual;
+mod shape;
 mod state;
 
 /// 一层三值全连接权重。
@@ -38,7 +39,8 @@ impl Layer {
 
     /// 全零层（偏置也零）。
     pub fn zeros(rows: usize, cols: usize) -> Result<Self> {
-        Self::new(rows, cols, &vec![0; rows * cols], &vec![0; rows])
+        let area = shape::checked_area(rows, cols)?;
+        Self::new(rows, cols, &vec![0; area], &vec![0; rows])
     }
 
     /// 带 scale 新建一层。
@@ -49,13 +51,11 @@ impl Layer {
         bias: &[i8],
         scales: Vec<f32>,
     ) -> Result<Self> {
-        if rows == 0 || cols == 0 {
-            return Err(Error::EmptyLayer { rows, cols });
-        }
-        if trits.len() != rows * cols {
+        let area = shape::checked_area(rows, cols)?;
+        if trits.len() != area {
             return Err(Error::Shape {
                 what: "trits",
-                expected: rows * cols,
+                expected: area,
                 got: trits.len(),
             });
         }

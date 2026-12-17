@@ -110,3 +110,5 @@ crates/trit-wspace/src/wsp2/index_io.rs
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/bytes.rs
 crates/trit-wspace/src/wsp2/write.rs
+crates/trit-wspace/src/net.rs
+crates/trit-wspace/src/repair.rs

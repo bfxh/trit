@@ -72,9 +72,14 @@
 #   WSPWire.lean —— wsp2.rs 的 from_wsp2 / to_wsp2 与 wsp2/bytes.rs、wsp2/write.rs 全链路：
 #                    真实 v2/v1 布局、flags bit0、2-bit 打包、FNV、分配护栏、版本/层数/尾部、
 #                    f32 scale/bias_f32 位判定与跨层形状校验（Wsp2WireVectors 段逐例对拍）。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs 仍没有完整模型 —— 它们继续留在这张清单里。
+#   WSPNetF32.lean —— net.rs 的 f32 读数层：binary32 乘加舍入、sign_f32 边界、readout /
+#                    with_scales / with_bias_f32 / permute_rows / state_hash 与向量对拍。
+#   WSPRepairSearch.lean —— repair.rs 的搜索控制流：候选 / scope / same_coord / visited /
+#                    半径 1、2 / 束搜索稳定排序 / keep / 预算耗尽；Oracle loss 与 energy
+#                    （含 softplus 的 exp/ln_1p）在 Rust 侧真跑取表，模型只对 f32 位模式
+#                    做 total_cmp 排序，不重算超越函数。
+#   net/**（access/residual/state 其余路径）与 repair/**（energy 的超越函数公式、
+#   options/scope/softplus 的独立模块级模型）仍没有完整逐行模型 —— 它们继续留在这张清单里。
 
-crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
-crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**

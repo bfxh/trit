@@ -34,6 +34,10 @@ trit-formal / WSPGaugeRuleCheck.lean
 
 import TritFormal.WSPGaugeRuleSafe
 
+-- @proof-triple positive: safeChecked_safe
+-- @proof-triple negative: not_safeChecked_swapAdjacent_1x1
+-- @proof-triple hardened: safeChecked_nonStackShaped_swap
+
 set_option autoImplicit false
 
 namespace TritFormal

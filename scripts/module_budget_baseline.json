@@ -5111,7 +5111,7 @@
       "lines": 369
     },
     {
-"file": "crates/trit-ops/src/bin/bench_affinity.rs",
+      "file": "crates/trit-ops/src/bin/bench_affinity.rs",
       "lines": 275
     },
     {
@@ -9083,6 +9083,10 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/net_f32.rs",
+      "lines": 665
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/patch.rs",
       "lines": 55
     },
@@ -9097,6 +9101,10 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/program.rs",
       "lines": 648
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/repair_search.rs",
+      "lines": 499
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/row.rs",
@@ -9432,7 +9440,7 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge.rs",
-      "lines": 570
+      "lines": 564
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
@@ -9493,6 +9501,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/resid.rs",
       "lines": 25
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/rule_guard.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
@@ -9625,6 +9637,10 @@
     {
       "file": "crates/trit-wspace/src/net/residual.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-wspace/src/net/shape.rs",
+      "lines": 11
     },
     {
       "file": "crates/trit-wspace/src/net/state.rs",
@@ -9764,7 +9780,11 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program/digest.rs",
-      "lines": 61
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/digest/rule.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/src/weight_program/policy.rs",
@@ -9776,7 +9796,11 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program/semantic.rs",
-      "lines": 100
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/semantic/gate.rs",
+      "lines": 73
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
@@ -10105,6 +10129,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",
       "lines": 228
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round5.rs",
+      "lines": 95
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",

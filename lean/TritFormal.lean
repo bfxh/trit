@@ -71,6 +71,7 @@ import TritFormal.WSPVectorsGen
 import TritFormal.WSPVerify
 import TritFormal.WSPPack
 import TritFormal.WSPWire
+import TritFormal.WSPNetF32
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
 import TritFormal.WSP2IndexRead
@@ -133,6 +134,7 @@ import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
+import TritFormal.WSPRepairSearch
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip
@@ -353,6 +355,8 @@ TritFormal
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）
 ├── TritFormal.WSPPatchDsl  逐点 edit DSL（nop / write / diffTo / seq 的语义规则）
 ├── TritFormal.WSPRepair 逐层搜索的最小性（首次命中的层号 = 最小编辑数）
+├── TritFormal.WSPNetF32 net.rs 的 f32 读数层：binary32 舍入、raw/readout、permute_rows、state_hash
+├── TritFormal.WSPRepairSearch repair.rs 搜索控制流：候选/scope/same_coord/半径 1、2/束搜索/keep 与能量表排序
 ├── TritFormal.WSPAudit  审计链（追加不变量 + 不重算链的单字节篡改；重封/碰撞两条反证）
 ├── TritFormal.WSPRefactor  merge_vote 的 resid 保真 + 分片 split/join 的结构保真
 ├── TritFormal.WSPLogic  L-C/L-D 最小锚点（DFA 程序等价 + 前激活轨迹）
