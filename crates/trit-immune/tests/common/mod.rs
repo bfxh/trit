@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use trit_immune::*;
 
 /// 写端点 PSK（未配 PSK 时写端点默认禁用）。
-pub const PSK: &[u8] = b"test-psk";
+pub const PSK: &[u8] = b"0123456789abcdef0123456789abcdef";
 
 /// 带 PSK 的写请求（读仍走 `server::client::get`）。
 pub fn post(addr: SocketAddr, path: &str, body: &str) -> std::io::Result<(u16, String)> {

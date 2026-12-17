@@ -37,16 +37,8 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 #[test]
-fn empty_psk_is_forbidden_even_with_empty_bearer() {
-    let (addr, path) = start("empty-psk", Vec::new());
-    let (status, body) = server::client::post_auth(addr, "/v1/deltas", b"", "").unwrap();
-    assert_eq!(status, 403, "空 PSK 必须失败关闭：{body}");
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
 fn duplicate_authorization_header_is_rejected_before_route() {
-    let psk = b"secret";
+    let psk = b"0123456789abcdef0123456789abcdef";
     let (addr, path) = start("dup-auth", psk.to_vec());
     let token = hex(psk);
     let normal = raw_exchange(
@@ -82,7 +74,7 @@ fn duplicate_authorization_header_is_rejected_before_route() {
 
 #[test]
 fn non_utf8_header_or_body_is_rejected() {
-    let psk = b"secret";
+    let psk = b"0123456789abcdef0123456789abcdef";
     let (addr, path) = start("utf8", psk.to_vec());
     let token = hex(psk);
     let bad_head = raw_exchange(

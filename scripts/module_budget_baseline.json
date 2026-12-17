@@ -4239,6 +4239,10 @@
       "lines": 72
     },
     {
+      "file": "crates/trit-immune/src/server/auth/tests/psk_tests.rs",
+      "lines": 20
+    },
+    {
       "file": "crates/trit-immune/src/server/conn.rs",
       "lines": 41
     },
@@ -4256,7 +4260,11 @@
     },
     {
       "file": "crates/trit-immune/src/server/http.rs",
-      "lines": 51
+      "lines": 41
+    },
+    {
+      "file": "crates/trit-immune/src/server/http/handle.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-immune/src/server/http_text.rs",
@@ -4460,7 +4468,11 @@
     },
     {
       "file": "crates/trit-immune/tests/http_hardening.rs",
-      "lines": 105
+      "lines": 97
+    },
+    {
+      "file": "crates/trit-immune/tests/http_psk_floor.rs",
+      "lines": 34
     },
     {
       "file": "crates/trit-immune/tests/immune.rs",

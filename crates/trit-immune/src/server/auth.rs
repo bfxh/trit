@@ -27,7 +27,7 @@ pub(crate) fn is_write(method: &str, path: &str) -> bool {
         )
 }
 
-/// 写请求授权：写端点未配 PSK ⇒ 403（默认禁用）；配了 ⇒ 必须带正确 Bearer，否则 401。
+/// 写请求授权：写端点未配 PSK ⇒ 403（默认禁用）；配了 ⇒ 必须带正确 Bearer，否则 401；非法短/空 PSK ⇒ 500。
 pub(crate) fn authorize_write(
     psk: Option<&[u8]>,
     method: &str,
