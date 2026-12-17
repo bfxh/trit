@@ -654,6 +654,45 @@ def self_test():
         print("ok   split keeps each segment classified")
     else:
         print(f"FAIL split/classify: {segs!r} {kinds!r}")
+    extra = []
+    def expect_exit(name, code, want):
+        extra.append((name, code == want, code, want))
+
+    def classify(profile, command, root_kind="none", allow=None, allow_network=False,
+                 approval_note=""):
+        _, code = classify_one(profile, command, "", "", root_kind, allow or [],
+                               allow_network, approval_note)
+        return code
+
+    expect_exit("network denied by default",
+                classify("workspace-write", "curl https://example.com"), 1)
+    expect_exit("network allowed only with explicit grant",
+                classify("workspace-write", "curl https://example.com", allow_network=True), 0)
+    expect_exit("no allow escape for raw deletion",
+                classify("workspace-write", "rm -rf build", allow=["no-raw-delete"]), 1)
+    expect_exit("main-delete approval without note is refused",
+                classify("workspace-write", "rm -rf build", "main", allow=["main-delete"]), 1)
+    expect_exit("main-delete with approval note allowed",
+                classify("workspace-write", "rm -rf build", "main", allow=["main-delete"],
+                         approval_note="lead approved one-shot delete"), 0)
+    expect_exit("trash-put allowed in workspace-write",
+                classify("workspace-write", "python tools/trash.py put x --reason y"), 0)
+    expect_exit("trash-put refused in read-only",
+                classify("read-only", "python tools/trash.py put x --reason y"), 1)
+    expect_exit("force push refused by default",
+                classify("workspace-write", "git push --force origin main"), 1)
+    expect_exit("git-destructive explicit grant allowed",
+                classify("workspace-write", "git push --force origin main",
+                         allow=["git-destructive"]), 0)
+    expect_exit("read-only refuses writes",
+                classify("read-only", "touch x"), 1)
+    for name, ok, code, want in extra:
+        if ok:
+            passed += 1
+            print(f"ok   {name}")
+        else:
+            print(f"FAIL {name}: want exit {want}, got {code}")
+    total += len(extra)
     print(f"policy self-test: {passed}/{total}")
     return 0 if passed == total else 1
 
