@@ -5043,6 +5043,10 @@
       "lines": 261
     },
     {
+      "file": "crates/trit-ops/src/bin/bench_affinity.rs",
+      "lines": 275
+    },
+    {
       "file": "crates/trit-ops/src/frame.rs",
       "lines": 401
     },
