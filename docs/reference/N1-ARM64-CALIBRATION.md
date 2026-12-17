@@ -86,10 +86,10 @@ ARM64 侧包含跳板展开（`adrp+ldr+br` 桩 → `bl`/`b` 调用方），x64 
 |---|---|---|---|
 | 1 | 台账 `slot`/`addr` 写成十六进制裸值（`0x2a0378`），**不是合法 JSON** | 非法 → 合法（数字） | 台账测试逐行 `serde_json` 解析；Python `json.loads` 复算 |
 | 2 | `.pdata` 条目上限 65,536，大二进制函数表被截断 | Node 函数 65,536 → 93,643；x64 未归属 1,039 → 148 | 同一二进制重跑；Deno 713 → 156 |
-| 3 | ARM64 窗口过窄（`adrp` 与 `ldr` 必须相邻、`ldr` 后只看 2 条） | 覆盖率 52%–80% → 91%–98% | 上表；独立复算偏差 ≤4% |
+| 3 | ARM64 窗口过窄（`adrp` 与 `ldr` 相邻、`ldr` 后只看 2 条） | 覆盖率 52%–80% → 91%–98% | 上表；独立复算偏差 ≤4% |
 | 4 | 跨 `BL`/`BLR` 未把 x0–x18 视为已破坏 | 加入"保守写寄存器判定"（不认识就断链） | 单元测试 `interleaved_instructions_do_not_hide_the_reference` / `clobbered_register_breaks_the_chain` |
 | 5 | **只取地址**的导入被记成"无调用点" | 新增 `mark_taken`：地址被计算但无直接调用 → `Unknown` + note | PE ARM64 未引用：Node 23→2、ripgrep 12→2、coreclr 11→1；对应未知 21/10/10 |
-| 6 | ELF：只要有带大小符号就标 `exact`；数据符号也当导入；无 JUMP_SLOT 记 `False` | 符号覆盖 <90% 退化启发式；只收 FUNC/NOTYPE/IFUNC；无槽位一律 `Unknown` | 真实 ARM64 ELF：3 个符号 → 19,709 个启发式函数；`environ` 等 3 个 OBJECT 不再出现；无槽位 8 → 5（弱符号） |
+| 6 | ELF：只要有带大小符号就标 `exact`；数据符号也当导入；无 JUMP_SLOT 记 `False` | 符号覆盖 <90% 退化启发式；只收 FUNC/NOTYPE/IFUNC；无槽位都记 `Unknown` | 真实 ARM64 ELF：3 个符号 → 19,709 个启发式函数；`environ` 等 3 个 OBJECT 不再出现；无槽位 8 → 5（弱符号） |
 | 7 | x64 的 `lea/mov [rip+slot]` 未纳入"取地址" | 补 64 位 `48/4C/49/4D 8B/8D 05` 与 32 位绝对寻址；同 ARM64 降 `Unknown` | x64 Node/Deno/ripgrep 的"无调用点" 2/11/6 → 0，未知 2/11/6 |
 | 8 | 共享库把自己导出的函数（`malloc`/`free`）的 JUMP_SLOT 也当"导入" | 只保留未定义 + FUNC/NOTYPE/IFUNC | glibc ARM64 行数 18→13、x64 15→13，与导入数一致；两架构读数对称（各 13 导入 / 40 调用点） |
 | 9 | 裁剪 ELF 没有可用函数边界（3 个符号 → 启发式） | 解析 `.eh_frame` 的 CIE/FDE，来源标 `eh_frame` | ripgrep ELF：19,709 启发式 → 3,480 个 FDE 函数；glibc arm64/x64：3,500/3,858 |
@@ -98,12 +98,12 @@ ARM64 侧包含跳板展开（`adrp+ldr+br` 桩 → `bl`/`b` 调用方），x64 
 对目标寄存器执行保守的写判定（`ADR/ADRP`、`ADD/SUB`、`LDR/STR`、`LDP/STP`、
 `MOVZ/MOVK`、逻辑/位域/条件选择、`BL`/`BLR` 破坏 x0–x18 与 x30），
 遇到不认识的指令直接断链——**宁可不报，也不把调用算到错误的导入上**。
-IAT 槽位按 8 字节紧邻排列，一个寄存器判错就会把调用记到隔壁导入，所以这条必须保守。
+IAT 槽位按 8 字节紧邻排列，一个寄存器判错就会把调用记到隔壁导入，所以这条保守。
 
 ## 5. 为什么这些数字可信
 
-- 槽位必须**精确命中** IAT（不是"落在附近"）；
-- 调用点必须仍在**精确函数区间**内才能参与同函数共现（ARM64 未归属为 0）；
+- 槽位**精确命中** IAT（不是"落在附近"）；
+- 调用点仍在**精确函数区间**内才参与同函数共现（ARM64 未归属为 0）；
 - 两个独立实现（Rust 工具 + Python 复算）在 8 个样本上互相对账；
 - `pwsh.exe`（44 万字节级小样本）与 `coreclr.dll`（3 万函数）的覆盖率都在 97% 左右，
   没有随规模劣化。
@@ -210,7 +210,7 @@ CIE 的 augmentation 现在按 DWARF 规范解释，不再"遇到就跳过整条
 - `R` 读 1 字节指针编码，`L` 跳过 1 字节，`P` 读编码字节 + 按编码跳过 personality 指针，
   `S`/`B`/`G` 无数据；其余字母**返回失败**而不是猜；
 - 指针编码支持格式 `absptr`/`uleb`/`sleb`/`udata2,4,8`/`sdata2,4,8`，应用位支持绝对（`0x00`）
-  与 `pcrel`（`0x10`）；`indirect`/`datarel`/`textrel` 一律失败；
+  与 `pcrel`（`0x10`）；`indirect`/`datarel`/`textrel` 都失败；
 - `parse_fde` 的初址用完整编码（含 `pcrel`，基准是节地址 + 字段偏移），范围字段只取低 4 位格式
   （按无符号读）。
 
@@ -226,7 +226,7 @@ CIE 的 augmentation 现在按 DWARF 规范解释，不再"遇到就跳过整条
 - 重定位是 `SHT_REL`（8 字节/条）：`r_offset` 4 字节，`r_info` 是「符号:类型 = 24:8」；
 - PIE（Ubuntu 的 `gcc -m32` 默认产物）的 PLT 桩是 `FF A3 disp32`（`jmp *disp(%ebx)`），
   槽位 = GOT 基址 + disp；基址来自 `call __x86.get_pc_thunk.bx; add $imm,%ebx`，
-  两条都要按字节确认（thunk 体必须是 `8B 1C 24 C3`），否则不采信；
+  两条都要按字节确认（thunk 体为 `8B 1C 24 C3`），否则不采信；
 - 非 PIE 的桩是 `FF 25 abs32`，地址就是槽位。
 
 ```bash
