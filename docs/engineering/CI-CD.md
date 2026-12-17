@@ -185,3 +185,10 @@ tag push 后：
   与 smoke 覆盖，未单独跑 Python 质量门。
 - 没有制品签名、SLSA provenance 或可重复构建声明；`SHA256SUMS` 只做传输完整性校验。
 - `ci_budget.py --offline` 只做静态预算检查，不代替真实 runner 的耗时观测。
+
+## 9. 预发布演练与回滚
+
+- 受控预发布用带后缀的签名 tag（例如 `v0.12.0-rc.1`）：基版本必须等于 `trit-cli` 版本，
+  `release.yml` 会把它发布为 GitHub prerelease；发布前仍硬校验 tag 签名与 `SHA256SUMS`。
+- 一键回滚：`gh release delete <tag> --yes --cleanup-tag` 同时删除 GitHub Release 与远端 tag；
+  再 `git tag -d <tag>` 清本地 tag。回滚后再次推送同 tag 会重新走完整发布链。
