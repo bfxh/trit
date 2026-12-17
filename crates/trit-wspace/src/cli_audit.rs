@@ -13,7 +13,7 @@ use crate::cli::{
 };
 use crate::codec::to_wsp;
 use crate::manifest::{ShardManifest, text_digest};
-use crate::shard::{ShardCursor, ShardReplay};
+use crate::shard::{ShardCursor, ShardReplay, verify_checkpoint};
 use crate::wire;
 
 pub(crate) fn cmd_audit(args: &[String]) -> Result<(), String> {
@@ -194,26 +194,13 @@ pub(crate) fn cmd_audit_shards(args: &[String]) -> Result<(), String> {
         (paths, digests)
     };
     if let Some(checkpoint) = &checkpoint {
-        if checkpoint.shard > paths.len() {
-            return Err(format!(
-                "检查点 shard={} 超过分片数 {}",
-                checkpoint.shard,
-                paths.len()
-            ));
-        }
-        let mut prefix = ShardCursor::new();
-        for (path, want) in paths.iter().zip(&digests).take(checkpoint.shard) {
-            prefix.push(&read_shard(path, *want)?).map_err(err)?;
-        }
-        if prefix.shard_count() != checkpoint.shard
-            || prefix.entries() != checkpoint.entries
-            || prefix.head() != checkpoint.head
-        {
-            return Err(format!(
-                "检查点与分片前缀不一致（检查点 shard={} entries={} head={:016x}）",
-                checkpoint.shard, checkpoint.entries, checkpoint.head
-            ));
-        }
+        let prefix = paths
+            .iter()
+            .zip(&digests)
+            .take(checkpoint.shard)
+            .map(|(path, want)| read_shard(path, *want))
+            .collect::<Result<Vec<String>, String>>()?;
+        verify_checkpoint(&prefix, checkpoint)?;
     }
     let mut replay = match &checkpoint {
         Some(checkpoint) => Some(ShardReplay::resume(checkpoint)),

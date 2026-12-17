@@ -858,8 +858,8 @@
   {
     "name": "wspace-cli: 不核对检查点前缀",
     "file": "crates/trit-wspace/src/cli_audit.rs",
-    "old": "        if prefix.shard_count() != checkpoint.shard\n            || prefix.entries() != checkpoint.entries\n            || prefix.head() != checkpoint.head\n        {",
-    "new": "        if false {",
+    "old": "        verify_checkpoint(&prefix, checkpoint)?;",
+    "new": "        let _ = (&prefix, checkpoint);",
     "pkg": "trit-wspace",
     "filter": "shard_manifest_detects_missing_extra_and_tampering"
   },
@@ -2885,7 +2885,9 @@
     "old": "render_selected_rules(&canonical.rule, &mut out)?;",
     "new": "render_selected_rules(&canonical.rule, &mut String::new())?;",
     "pkg": "trit-wspace",
-    "features": ["lean-trace"],
+    "features": [
+      "lean-trace"
+    ],
     "filter": "lean_trace_fixture_contains_selected_rules"
   },
   {
@@ -2894,7 +2896,9 @@
     "old": "Trit::Neg => \".False\",",
     "new": "Trit::Neg => \".True\",",
     "pkg": "trit-wspace",
-    "features": ["lean-trace"],
+    "features": [
+      "lean-trace"
+    ],
     "filter": "lean_trace_fixture_contains_selected_rules"
   },
   {
@@ -2903,7 +2907,9 @@
     "old": "\"def fixtureComposedRule :",
     "new": "\"def fixtureComposedRulX :",
     "pkg": "trit-wspace",
-    "features": ["lean-trace"],
+    "features": [
+      "lean-trace"
+    ],
     "filter": "lean_trace_fixture_contains_selected_rules"
   },
   {
@@ -3042,5 +3048,113 @@
     "pkg": "trit-wspace",
     "target": "test:plan_lean_probe",
     "filter": "lean_probe_returns_hidden_candidates_with_scores"
+  },
+  {
+    "name": "wspace: 证书级别从强到弱顺序颠倒",
+    "file": "crates/trit-wspace/src/lib.rs",
+    "old": "pub const CERTIFICATE_LEVEL_ORDER: [CertificateLevel; 3] = [\n    CertificateLevel::Exact,\n    CertificateLevel::Local,\n    CertificateLevel::Empirical,\n];",
+    "new": "pub const CERTIFICATE_LEVEL_ORDER: [CertificateLevel; 3] = [\n    CertificateLevel::Empirical,\n    CertificateLevel::Local,\n    CertificateLevel::Exact,\n];",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_digest",
+    "filter": "certificate_level_order_is_strong_to_weak"
+  },
+  {
+    "name": "wspace: LowRankGate 级别抬成 Local",
+    "file": "crates/trit-wspace/src/weight_program.rs",
+    "old": "Self::LowRankGate(_) => CertificateLevel::Empirical,",
+    "new": "Self::LowRankGate(_) => CertificateLevel::Local,",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "low_rank_gate_requires_empirical_improvement"
+  },
+  {
+    "name": "wspace: Empirical 严格改善退化成非回归",
+    "file": "crates/trit-wspace/src/weight_program.rs",
+    "old": "matches!((probe_loss_before, probe_loss_after), (Some(b), Some(a)) if a < b)",
+    "new": "matches!((probe_loss_before, probe_loss_after), (Some(b), Some(a)) if a <= b)",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "low_rank_gate_requires_empirical_improvement"
+  },
+  {
+    "name": "wspace: Empirical 无探针直通",
+    "file": "crates/trit-wspace/src/weight_program.rs",
+    "old": "if level == CertificateLevel::Empirical && policy.probe.is_none() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "low_rank_gate_requires_empirical_improvement"
+  },
+  {
+    "name": "wspace: 证书级别 satisfy 方向反转",
+    "file": "crates/trit-wspace/src/weight_program/policy.rs",
+    "old": "self.rank() >= required.rank()",
+    "new": "self.rank() <= required.rank()",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "readout_edit_accepts_at_local_and_rejects_exact"
+  },
+  {
+    "name": "wspace: Empirical 策略改成非回归",
+    "file": "crates/trit-wspace/src/weight_program/policy.rs",
+    "old": "probe_rule: ProbeRule::Improvement,",
+    "new": "probe_rule: ProbeRule::NonRegression,",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "low_rank_gate_requires_empirical_improvement"
+  },
+  {
+    "name": "wspace: 证书不校验封签",
+    "file": "crates/trit-wspace/src/weight_program/policy.rs",
+    "old": "if self.seal != self.compute_seal() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_digest",
+    "filter": "certificate_seal_binds_probe_witnesses"
+  },
+  {
+    "name": "wspace: FNV 忽略字节内容",
+    "file": "crates/trit-wspace/src/weight_program/digest.rs",
+    "old": "hash ^= u64::from(byte);",
+    "new": "hash ^= 0;",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_digest",
+    "filter": "program_digest_commits_to_name_and_readout_fields"
+  },
+  {
+    "name": "wspace: 摘要不绑定 readout 目标三值",
+    "file": "crates/trit-wspace/src/weight_program/digest.rs",
+    "old": "*hash = fnv_update(*hash, &[trit.to_i8() as u8]);",
+    "new": "*hash = fnv_update(*hash, &[0]);",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_digest",
+    "filter": "program_digest_commits_to_name_and_readout_fields"
+  },
+  {
+    "name": "wspace: 证书封签忽略探针失配数值",
+    "file": "crates/trit-wspace/src/weight_program/digest.rs",
+    "old": "hash_usize(hash, value);",
+    "new": "let _ = value;",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_digest",
+    "filter": "certificate_seal_binds_probe_witnesses"
+  },
+  {
+    "name": "wspace: ReadoutEdit 目标退化成零",
+    "file": "crates/trit-wspace/src/weight_program/semantic.rs",
+    "old": "            row: self.class,\n            col: self.feature,\n            to: self.to,",
+    "new": "            row: self.class,\n            col: self.feature,\n            to: Trit::Zero,",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "readout_edit_accepts_at_local_and_rejects_exact"
+  },
+  {
+    "name": "wspace: LowRankGate 目标退化成零",
+    "file": "crates/trit-wspace/src/weight_program/semantic.rs",
+    "old": "                    layer: self.layer,\n                    row,\n                    col,\n                    to: self.to,",
+    "new": "                    layer: self.layer,\n                    row,\n                    col,\n                    to: Trit::Zero,",
+    "pkg": "trit-wspace",
+    "target": "test:weight_program_semantic",
+    "filter": "low_rank_gate_requires_empirical_improvement"
   }
 ]

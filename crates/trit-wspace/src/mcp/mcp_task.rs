@@ -417,7 +417,7 @@ pub(super) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
             .ok_or("block_size 需要正整数")? as usize;
         let total: usize = dims
             .iter()
-            .map(|(rows, cols)| *rows * cols.div_ceil(block_size))
+            .map(|(rows, cols)| *rows * cols.div_ceil(block_size.max(1)))
             .sum();
         if block_lambdas.len() != total {
             return Err(format!(

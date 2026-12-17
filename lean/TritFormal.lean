@@ -71,6 +71,11 @@ import TritFormal.WSPVectorsGen
 import TritFormal.WSPVerify
 import TritFormal.WSPPack
 import TritFormal.WSPWire
+import TritFormal.WSP2Geom
+import TritFormal.WSP2Scan
+import TritFormal.WSP2IndexRead
+import TritFormal.WSP2IndexJson
+import TritFormal.WSP2IndexIO
 import TritFormal.WSPPatchTx
 import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
@@ -144,6 +149,8 @@ import TritFormal.WSPPlanLift
 import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
+import TritFormal.WSPWeightProgram
+import TritFormal.WSPProgram
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -328,10 +335,17 @@ TritFormal
 ├── TritFormal.WSPPlanSearch  搜索控制流：输出层逐行求解、隐藏候选回推、节点预算与失败原因分类
 ├── TritFormal.WSPPlanRowSearch  solve_row 内部搜索状态机：迭代加深、分支排序、去重、精确节点数与 RowSolverContract
 ├── TritFormal.WSPPlanTypes  plan::types 数据类型：EditPlan / PlanOutcome / 默认选项与字段定理
+├── TritFormal.WSPWeightProgram  权重程序协议：步骤/程序证据级别、探针验收规则与证书见证检查
+├── TritFormal.WSPProgram  程序与脚本控制流：前置/后置检查、补丁事务、原子回滚、条件分支与错误传播
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
 ├── TritFormal.WSPWire  整文件 WSP2 编解码往返 + 与实现逐字节对照
+├── TritFormal.WSP2Geom WSP2 块索引区间几何校验（段相接 / 行块覆盖 / 层间不重叠）
+├── TritFormal.WSP2Scan WSP2 块索引扫描模型（BlockIndex::scan / build_blocks 与向量对拍）
+├── TritFormal.WSP2IndexRead WSP2 索引随机读取模型（read_layer / read_rows / check_source 与向量对拍）
+├── TritFormal.WSP2IndexJson WSP2 索引 JSON 模型（to_json / from_json 字段与几何校验与向量对拍）
+├── TritFormal.WSP2IndexIO WSP2 索引流式读取模型（Read + Seek 的 read_layer_io / read_rows_io 与向量对拍）
 ├── TritFormal.WSPPatchTx Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
 ├── TritFormal.WSPChecksum  WSP2 编码单射 + FNV 单字节敏感性 + 非单射（整族碰撞）
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）

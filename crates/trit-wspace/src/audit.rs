@@ -409,7 +409,7 @@ impl ReplayState {
         )
     }
 
-    pub(crate) fn apply_entry(&mut self, entry: &LogEntry) -> Result<()> {
+    #[rustfmt::skip]    pub(crate) fn apply_entry(&mut self, entry: &LogEntry) -> Result<()> {
         let oracle = match &entry.oracle {
             Some(value) => Some(wire::oracle_from_value(value)?),
             None => None,
@@ -439,14 +439,14 @@ impl ReplayState {
             )));
         }
         if !entry.applied {
-            self.skipped += 1;
+            self.skipped = self.skipped.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
         } else {
             let journal = entry.patch.apply(&mut self.current)?;
             if entry.rolled_back {
                 journal.undo(&mut self.current);
-                self.rolled_back += 1;
+                self.rolled_back = self.rolled_back.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
             } else {
-                self.applied += 1;
+                self.applied = self.applied.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
             }
         }
         let after = checksum(&self.current);
@@ -466,9 +466,9 @@ impl ReplayState {
                     sig
                 )));
             }
-            self.behavior_checked += 1;
+            self.behavior_checked = self.behavior_checked.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
         }
-        self.entries += 1;
+        self.entries = self.entries.checked_add(1).ok_or_else(|| Error::Audit("重放计数溢出".into()))?;
         Ok(())
     }
 

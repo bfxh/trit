@@ -79,3 +79,34 @@ crates/trit-wspace/src/plan/types.rs
 # solve_row 内部搜索状态机并证明 RowSolverContract；WspVectors 的 Lift* / PlanSearch /
 # PlanRowSearch 段逐例对拍
 crates/trit-wspace/src/plan/lift.rs
+
+# 权重程序协议：WSPWeightProgram.lean 建模步骤/程序证据级别、探针验收、证书逐项校验顺序与
+# 拒绝原因、报告字段/逐步骤事务终态，以及 ReadoutEdit / LowRankGate 的实际权重写入与越界/空集合
+# 行为；WspVectors 的 WeightProgram / WeightProgramTx / WeightProgramCert / WeightProgramEdit 段逐例对拍
+crates/trit-wspace/src/weight_program.rs
+crates/trit-wspace/src/weight_program/**
+
+# 程序与脚本控制流：WSPProgram.lean 建模 Program::run 的前置/补丁应用/后置/回滚报告与
+# Script::run 的 step / 原子与非原子序列 / when 分支 / 错误传播；WspVectors 的
+# ProgramVectors 段逐例对拍 program_run_agree / script_run_agree
+crates/trit-wspace/src/program.rs
+
+# WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
+# 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json
+crates/trit-wspace/src/wsp2/geom.rs
+
+# WSP2 索引路径：WSP2Scan / WSP2IndexRead / WSP2IndexJson 建模 BlockIndex::scan、
+# read_layer / read_rows、to_json / from_json 与几何校验，Wsp2ScanVectors /
+# Wsp2IndexReadVectors / Wsp2IndexJsonVectors 段逐例对拍
+crates/trit-wspace/src/wsp2/index.rs
+
+# WSP2 流式读取路径：WSP2IndexIO 建模 read_layer_io / read_rows_io / check_source_io /
+# read_at / read_f32s_at，Wsp2IndexIOVectors 段逐例对拍
+crates/trit-wspace/src/wsp2/index_io.rs
+
+# WSP2 编解码路径：WSPWire 建模 from_wsp2 / to_wsp2 的真实 v2/v1 布局、flags bit0、
+# 2-bit 打包、FNV、分配护栏、版本/层数/尾部校验、f32 scale/bias_f32 位判定与跨层形状；
+# Wsp2WireVectors 段逐例对拍编码字节与解码结果
+crates/trit-wspace/src/wsp2.rs
+crates/trit-wspace/src/wsp2/bytes.rs
+crates/trit-wspace/src/wsp2/write.rs

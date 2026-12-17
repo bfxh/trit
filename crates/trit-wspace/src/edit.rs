@@ -94,13 +94,11 @@ pub enum Edit {
         to: Trit,
     },
 }
-
 /// 一组按顺序应用的编辑。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Patch {
     edits: Vec<Edit>,
 }
-
 /// 改动量：`touched` 是“碰到的三值位置数”（含偏置），作为最小编辑的主指标。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cost {
@@ -126,30 +124,25 @@ impl Patch {
     pub fn new(edits: Vec<Edit>) -> Self {
         Self { edits }
     }
-
     /// 全部编辑（按应用顺序）。
     #[must_use]
     pub fn edits(&self) -> &[Edit] {
         &self.edits
     }
-
     /// 编辑条数。
     #[must_use]
     pub fn len(&self) -> usize {
         self.edits.len()
     }
-
     /// 是否空补丁。
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.edits.is_empty()
     }
-
     /// 追加一条（搜索用）。
     pub(crate) fn push(&mut self, edit: Edit) {
         self.edits.push(edit);
     }
-
     /// 整体校验：任何一条非法就报错，不做任何修改。
     pub fn validate(&self, net: &Net) -> Result<()> {
         for edit in &self.edits {
@@ -169,6 +162,11 @@ impl Patch {
         Ok(Journal::capture(arch, net, entries))
     }
 
+    #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
+        for edit in &self.edits { ops::validate_one(net, edit)?; }
+        for edit in &self.edits { ops::apply_one(net, edit); }
+        Ok(())
+    }
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。
     #[must_use]
     pub fn cost(&self, net: &Net) -> Cost {

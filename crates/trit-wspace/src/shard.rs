@@ -7,7 +7,6 @@
 //!
 //! 校验分两层：加载时验表（索引合法、无重复、无未引用项、表摘要匹配），
 //! [`ShardedLog::verify_chain`] 再验跨分片的 `seq` / `prev` / `head` 与逐条 `chain`。
-
 use serde_json::{Value, json};
 
 use crate::audit::{
@@ -17,13 +16,13 @@ use crate::audit::{
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::wire;
-
+mod checkpoint;
+pub use checkpoint::verify_checkpoint;
 /// 分片 header 的版本。
 pub const SHARD_VERSION: u64 = 2;
 
 /// 分片 header 的 `kind` 值。
 pub const SHARD_KIND: &str = "wspace-shard";
-
 /// 分片头。
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShardHeader {
@@ -429,7 +428,7 @@ fn verify_shard(
     }
     let local: &[Value] = match header.oracle_parent {
         Some(parent_index) => {
-            if parent_index + 1 != index {
+            if parent_index.checked_add(1) != Some(index) {
                 return Err(Error::Audit(format!(
                     "分片 {index} 的 oracle_parent={parent_index}（应为上一片）"
                 )));
@@ -598,7 +597,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
         }
     }
     let oracles = if let Some(parent_index) = parent {
-        if parent_index + 1 != expected {
+        if parent_index.checked_add(1) != Some(expected) {
             return Err(Error::Audit(format!(
                 "分片 {expected} 的 oracle_parent={parent_index}（应为上一片）"
             )));
@@ -625,7 +624,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
     }
 
     let parent_len = oracles.len().saturating_sub(local.len());
-    let mut entries = Vec::with_capacity(count);
+    let mut entries = Vec::with_capacity(count.min(1024));
     let mut used = vec![false; local.len()];
     for (line, raw) in lines.enumerate() {
         let value: Value = serde_json::from_str(raw).map_err(|error| {
