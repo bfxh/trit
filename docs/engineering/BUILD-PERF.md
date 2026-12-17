@@ -165,6 +165,19 @@ sccache 命中」——错。CI 里的 sccache 从未生效，`rust-cache` 是�
 profile 仍有效，整轮零条 `Compiling`，`--show-stats` 仍是 `Compile requests 0`，所以这一轮同样不算
 实测。若命中率对墙钟没有正收益，就删回安装与接线两步，别留“看起来有缓存”的噪音。
 
+**实测收口（2026-12-17）**：接线后抽查 2026-12-16 的 CI run（如 `49931339922`、`49931102915`），
+每个 job 末尾 `Post sccache（GHA 后端）` 会自动打印 `--show-stats`：
+
+| 平台 | 抽到的 job 结果 | 结论 |
+|---|---|---|
+| Ubuntu | 1788 个 compile requests 中 1703 个不可缓存（多输入文件 909、crate-type 668、bin 109 等）；可缓存的 85 个全部命中（另有 run 为 36 hit / 7 miss，miss 后有 7 次写入）；读取命中耗时约 20–57 s，无读写错误 | sccache 真实接管 rustc，命中缓存有效 |
+| macOS | 1745 个请求中 1600 个不可缓存；可缓存的 145 个全部命中（另有 run 为 43 hit / 16 miss + 16 次写入）；无读写错误 | 同上 |
+| Windows | 后续步骤 env 里没有 `RUSTC_WRAPPER` / `SCCACHE_GHA_ENABLED`，`Compile requests 0`，缓存位置是 `Local disk` | 接线失效：该步默认 shell 是 pwsh，`$GITHUB_ENV` 未定义，变量没写进去 |
+
+所以保留 sccache 与接线，并给「接入 sccache」步骤显式加 `shell: bash` 修好 Windows；
+`rust-cache` 仍是主力（1700+/1745 的请求是 clippy / bin / 多输入文件等 sccache 不缓存的形态），
+两者互补而不是替代。
+
 
 ## 9. worktree 的产物落盘：E: 策略自动传播（2026-11-14 落地）
 
