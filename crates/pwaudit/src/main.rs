@@ -4,8 +4,8 @@
 //! 这样每个目标的 `tries` 与单线程完全一致，台账可逐字节复算；按候选分片会让
 //! `tries` 随调度漂移，直接破坏 J2。
 
-use std::fs::File;
-use std::io::{BufRead, BufReader, Write};
+use std::fmt::Write as _;
+use std::io::{BufRead, BufReader};
 use std::process::exit;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -271,11 +271,7 @@ fn main() {
     let quotas = Arc::new(quotas);
     let items = Arc::new(items);
 
-    // 零依赖 CLI，台账路径由用户显式给出；裸写已在 scripts/output_write_baseline.json 登记放行。
-    let mut out = File::create(&out_path).unwrap_or_else(|e| {
-        eprintln!("写不了台账 {}: {}", out_path.display(), e);
-        exit(2);
-    });
+    let mut out = String::new();
 
     let mask_json = match &opt.mask {
         Some(m) => format!("\"{}\"", json_escape(m)),
@@ -451,6 +447,10 @@ fn main() {
         );
     }
     let total_ms = started.elapsed().as_millis() as u64;
+    if let Err(error) = trit_fsguard::save::write(&out_path, &out, "台账") {
+        eprintln!("写不了台账 {}: {error}", out_path.display());
+        exit(2);
+    }
     let wall_s = total_ms as f64 / 1000.0;
     let tps = if wall_s > 0.0 {
         total_tries as f64 / wall_s

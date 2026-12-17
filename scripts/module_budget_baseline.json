@@ -275,6 +275,10 @@
       "lines": 25
     },
     {
+      "file": "crates/pwaudit/tests/output_hardlink.rs",
+      "lines": 74
+    },
+    {
       "file": "crates/sansheng/src/lib.rs",
       "lines": 57
     },
@@ -764,7 +768,7 @@
     },
     {
       "file": "crates/trit-build/src/direct/verify.rs",
-      "lines": 112
+      "lines": 111
     },
     {
       "file": "crates/trit-build/src/direct/verify/compiler.rs",
@@ -1101,6 +1105,10 @@
     {
       "file": "crates/trit-build/tests/symlink_artifact.rs",
       "lines": 37
+    },
+    {
+      "file": "crates/trit-build/tests/verify_driver_hardlink.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-capacity/src/lib.rs",

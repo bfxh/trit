@@ -1,8 +1,6 @@
 {
   "note": "裸 fs::write / File::create 台账。--update 只收紧，**不**登记新行；新增裸写必须 trit_fsguard::save::write / output_guard::write_bytes，确需裸写时用 --allow-new 并接受评审。",
   "sites": {
-    "crates/pwaudit/src/main.rs\tlet mut out = File::create(&out_path).unwrap_or_else(|e| {": 1,
-    "crates/trit-build/src/direct/verify.rs\tfs::write(&driver_path, driver_source(vars.len()))": 1,
     "crates/trit-core/src/fingerprint.rs\tstd::fs::write(&p, &data).unwrap();": 1,
     "crates/trit-data/src/bin/trit_data/commands/label.rs\tstd::fs::write(csv_path, csv).unwrap_or_else(|e| die(&e.to_string()));": 1,
     "crates/trit-data/src/bin/trit_data/commands/pipeline_diff.rs\tstd::fs::write(dir.join(name), body).unwrap();": 1,

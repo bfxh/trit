@@ -942,5 +942,14 @@
   "new": "String::from(\"C trit_direct(C*v,int n){\")",
   "pkg": "trit-build",
   "filter": "direct_c_bytes_stay_within_budget"
+ },
+ {
+  "name": "verify: C 驱动写盘绕过 fsguard",
+  "file": "crates/trit-build/src/direct/verify.rs",
+  "old": "trit_fsguard::save::write(&driver_path, driver_source(vars.len()), \"C 驱动\")",
+  "new": "std::fs::write(&driver_path, driver_source(vars.len()))",
+  "pkg": "trit-build",
+  "filter": "verify_c_rejects_hardlinked_driver_target",
+  "target": "test:verify_driver_hardlink"
  }
 ]

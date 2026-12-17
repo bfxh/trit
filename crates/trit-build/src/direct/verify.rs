@@ -3,7 +3,6 @@
 //! 与 `direct.rs` 的代码生成分开，避免把「产物生成」和「宿主工具链调用」
 //! 混在同一个模块里；两者共用 `f` 的签名契约。
 
-use std::fs;
 use std::path::Path;
 use std::process::Command;
 
@@ -19,8 +18,8 @@ pub(crate) fn verify(out_dir: &Path, vars: &[String], expected_rows: usize) -> R
         .canonicalize()
         .with_context(|| format!("解析输出目录 {} 失败", out_dir.display()))?;
     let driver_path = out_dir.join("direct_check.c");
-    fs::write(&driver_path, driver_source(vars.len()))
-        .with_context(|| format!("写 {} 失败", driver_path.display()))?;
+    trit_fsguard::save::write(&driver_path, driver_source(vars.len()), "C 驱动")
+        .map_err(anyhow::Error::msg)?;
     let exe_name = if cfg!(windows) {
         "direct_check.exe"
     } else {

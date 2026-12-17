@@ -286,5 +286,14 @@
   "new": "            \"{PBKDF2-SHA256}\",",
   "pkg": "pwaudit",
   "filter": "pbkdf2_ldap_vectors"
+ },
+ {
+  "name": "pwaudit: 台账写盘绕过 fsguard",
+  "file": "crates/pwaudit/src/main.rs",
+  "old": "trit_fsguard::save::write(&out_path, &out, \"台账\")",
+  "new": "std::fs::write(&out_path, &out)",
+  "pkg": "pwaudit",
+  "filter": "hardlinked_ledger_target_is_rejected",
+  "target": "output_hardlink"
  }
 ]
