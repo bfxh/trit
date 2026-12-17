@@ -1,6 +1,9 @@
 # trit-vcs 分支与更新问题清单（主库侧观察）
 
 状态：**只记录，不修**（用户要求先写文档）。原先"待查"的五格已在 §2、§3 答完（账本 A458，一次源码勘查，对象 commit `32cda1b9`）；这类结论会随对面提交漂，复算口径见 §6。
+
+后续（`bfxh/trit-vcs#87`，`89b1569`）：分支维度 ACL（token 行 `allow=/deny=`、403 `ref_forbidden`）与非快进原因码拆分（`non_fast_forward_behind` / `non_fast_forward_diverged`，HTTP 仍 409）见 `bfxh/trit-vcs#87`；§1.2、§2.1、§2.2、§3.2、§4、§5 中“未做”的描述已过时，以本节与 §7 为准，§2/§3 主体保留 `32cda1b9` 勘查原貌。
+
 对象：`bfxh/trit-vcs`（已从主库拆出；主库只留指针与跨仓记录）。
 
 ## 0. 口径
@@ -30,7 +33,7 @@
 - 影响：并发更新可能互相覆盖；冲突只能事后人工发现。
 - 建议：ref 写入用 compare-and-swap（旧值不匹配即拒绝），失败原因结构化。
 - **复查修正（源码 `32cda1b9`）**：这条的三个断言里有**两个已经过期**。① "无网络协议"不再成立——`serve` / `push` / `fetch` 已实现（HTTP + Bearer，`net/mod.rs`:11 起）。② "无鉴权"也不再成立——token 至少 16 字节、常量时间比较、没配 token 服务端不启动（`net/mod.rs`:181-236），而且 token→actor 绑定会把主体写进事件（`net/mod.rs`:414-441 → `remote.rs`:385-426）。③ "没有仲裁"写重了：仲裁在 `publish` 层而不是 `set_ref` 层——同目录的 ref 写被状态锁串行化，非快进被拒（细节见 §2.1）。
-- 所以"加 CAS"不是缺口，还缺的是两样：**授权**（有 token 就能推任意分支，没有分支维度的 allow/deny，见 §3.2）和**结构化原因**（"分叉"与"单纯落后"都归成 `NonFastForward`，主库脚本分不出该重跑还是该停）。
+- 所以"加 CAS"不是缺口；勘查时还缺两样（`#87` 已补，见 §7）：**授权**（当时有 token 就能推任意分支，没有分支维度的 allow/deny，见 §3.2）和**结构化原因**（当时"分叉"与"单纯落后"都归成 `NonFastForward`，主库脚本分不出该重跑还是该停）。
 
 ### 1.3 squash 合并后的本地分支判定（实测）
 
@@ -62,7 +65,7 @@
 
 - `Repo::set_ref`（`repo.rs`:272-303）是**无条件赋值**：既不比较旧值，也没有 expected-value 参数——按 git 的口径就是没有 compare-and-swap。
 - 但不是裸写：`set_ref` 先取状态锁 `lock_state`（`repo.rs`:436 → `fslock.rs`:48-77），OS 级 advisory flock，抢不到直接返回 `StateLocked` 且**不重试**。同一中央目录上的 ref 写因此是串行的。
-- "快进才放行"的门在上一层 `central::publish`（`central.rs`:87-105 → `remote.rs`:396-417）：拿旧 tip 与新 head 求 `merge_base`，新 head 不是旧 tip 的后代就拒（`NonFastForward`），HTTP 侧回 409。
+- "快进才放行"的门在上一层 `central::publish`（`central.rs`:87-105 → `remote.rs`:396-417）：拿旧 tip 与新 head 求 `merge_base`，新 head 不是旧 tip 的后代就拒（`NonFastForward`），HTTP 侧回 409（`#87` 后拆成 behind / diverged 两个原因码，见 §7）。
 - 于是同分支并发 push 的实际行为：后到者若基于前者 ⇒ 成功；若没拿到前者的提交 ⇒ 409 拒。**不会静默覆盖，也不会自动合并**。
 - 线协议里没有"我以为是哪个"这一格，只有 `X-Trit-Tip`（`net/mod.rs`:536）——判断依据是服务端自己读到的旧 tip，不是客户端声明的旧值。
 - 绕过 `publish` 直接调 `set_ref` 确实能静默回退，`trit-vcs` 自己的测试就是这么写的（`repo/tests.rs`:677）。三条"能回退吗"要分开看：
@@ -74,7 +77,7 @@
 
 ### 2.2 分叉检测：做到了；`merge` 不是只有快进
 
-- `merge_base` 走完整父图（`repo.rs`:664-673，配 `graph.rs`:20 处理多于两个父），分叉判定是"既不是旧 tip 也不是新 head 的后代"（`remote.rs`:400）。也就是说实现里**不区分**"分叉"与"单纯落后/回退"，都归为"非后代即拒"——主库侧拿到的错误码分不出这两种，这是 §1.2 那条"失败原因结构化"的真正落点。
+- `merge_base` 走完整父图（`repo.rs`:664-673，配 `graph.rs`:20 处理多于两个父），分叉判定是"既不是旧 tip 也不是新 head 的后代"（`remote.rs`:400）。在 `32cda1b9` 时实现里**不区分**"分叉"与"单纯落后/回退"，都归为"非后代即拒"——主库侧拿到的错误码分不出这两种，这是 §1.2 那条"失败原因结构化"的真正落点；`#87` 后已拆成 `non_fast_forward_behind` / `non_fast_forward_diverged`，见 §7。
 - `trit-vcs merge` 会做行级三方合并并产出结构化冲突（`merge.rs`:419-428），但**不动 HEAD、不动 ref、不动索引**（`merge.rs`:356-359）。合并结果要落地仍需显式提交再 publish，所以"合并"本身不构成对快进门的绕过。
 - 测试：`repo/graph.rs`、`repo/tests.rs`:547（分叉图上的 `merge_base`）、`central.rs`:704-748。
 
@@ -99,24 +102,26 @@
 - 测试只钉住"盘上多出来的 ref 被抓"（`audit.rs`:623、`tests/audit_cli.rs`:199）；`ref_missing`、`ref_mismatch` 这两个 kind 在 src 与 tests 里除了定义处**零命中**。docs 也漏：`docs/AUDIT-STRENGTH.md`:505-530 与 README.md:24 的 issue kind 清单都没列它们。
 - 主库口径：`trit-vcs` 的哈希链是**内容/提交账本**，不是**分支账本**。别拿"链验绿"当"分支历史完整"。本仓 gitflow 的 squash 合并 + `delete_head_branch` 在那边留下的正是"一条只有 OID 的合并事件 + 一个 `ref_missing` 红"——要么接受这个红并把它解释清楚，要么在主库侧另记一份分支生命周期。
 
-### 3.2 分支保护/权限：**鉴权有，授权没有**
+### 3.2 分支保护/权限：勘查时**鉴权有，授权没有**（`#87` 已补 token 级 ref ACL）
+
+> 本节正文是 `32cda1b9` 的勘查记录；`#87`（`89b1569`）之后的状态见 §7。
 
 - 有：Bearer token，常量时间比较（`net/auth.rs`:27-46）；token 太短或没配 ⇒ 服务端不启动（`net/mod.rs`:226-260、`net/tests.rs`:90）；token→actor 绑定把主体写进事件（`net/mod.rs`:414-441 → `remote.rs`:385-426）。
 - 没有：任何 ref 级的 allow/deny——**任何合法 token 都能写任何分支**。`grep -i protect src` 零命中；`policy.rs`:38-70 的六个开关全是 witness/intent/签名/配额，没有 refs 字段；角色 `author|auditor|release`（`policy.rs`:16、`audit/attestation_event.rs`:266）只管签名人数，不管写权限。`gate.rs`:1-8 那个"门"是按 claim 覆盖路径判本地提交，属本地写门，不是服务端分支保护。
 - 唯一硬门槛还是快进（§2.1）。`--force` 不算绕过保护的开关：网络面不开放，本地面留 `force` 事件。
 - 与自述**一致**，不是文档漂移：`docs/AUDIT-STRENGTH.md`:104 明说跨机靠"Bearer token + 收端重算 BLAKE3 + 只准快进"；`:661`、`:676` 把"受保护 ref 的 N 个独立 cosigner"列在 P3 未落；`:752` 的对比表直接把"分支保护/审批"归给 GitHub 而不是 trit-vcs。
-- 主库含义：`--source vcs` 的信任模型**不能**建立在"对面有分支保护"上。要么继续拿 GitHub 的分支保护当唯一强制点，要么接受"任何持 token 者可写任意 ref，只有快进挡着"——后者意味着门审继续独立于对面。
+- 主库含义：`--source vcs` 的信任模型不建立在"对面有分支保护"上。勘查时任何持 token 者可写任意 ref；`#87` 后 token 行可通过 `allow=/deny=` 限制可写 ref，但这是按 token 的 opt-in ACL，不等于完整的托管分支保护/审批，门审继续独立于对面。
 
 ## 4. 仍查不出（不是没查，是那边没有）
 
 - 分支删除/重命名的**事件类型**：不存在。
 - `ref_missing` / `ref_mismatch` 两条对账路径的测试：不存在。
-- ref 级服务端 ACL、按 token 或角色区分可写分支：不存在（不是"有字段没生效"，是这个概念没有）。
+- ref 级服务端 ACL、按 token 区分可写分支：勘查时（`32cda1b9`）不存在；`#87` 已补 token 行的 `allow=/deny=`（按角色区分仍不存在，角色只用于签名人数，见 §3.2/§7）。
 - 跨进程真并发 publish 同一 ref：代码路径能推出"串行 + 后来者非后代即拒"，但**没有哪个测试同时起两个进程抢同一个 ref**——`tests/remote_cli.rs`:341-360 是在一个测试进程里先推一条、再从另一个目录推一条不相干历史。
 
 ## 5. 建议的验收面（将来补实现时）
 
-- `ref update`：快进成功与非快进被拒**在 trit-vcs 里已有测试**（`central.rs`:679、`tests/remote_cli.rs`:341-360），"并发 CAS 失败"这格按 §2.1 撤掉——它要的不是 CAS。还缺三条：跨进程各起一个 publish 抢同一 ref；把"分叉"与"单纯落后"报成不同的原因码；`ref_missing` / `ref_mismatch` 各一条测试（§3.1，现在零命中）。
+- `ref update`：快进成功与非快进被拒**在 trit-vcs 里已有测试**（`central.rs`:679、`tests/remote_cli.rs`:341-360），"并发 CAS 失败"这格按 §2.1 撤掉——它要的不是 CAS。还缺两条：跨进程各起一个 publish 抢同一 ref；`ref_missing` / `ref_mismatch` 各一条测试（§3.1，现在零命中）。"分叉"与"单纯落后"的不同原因码已由 `#87` 补上（见 §7）。
 - `pull --update-ref`：HEAD 与工作区一致；脏工作区零改动。其中"脏"的判定显式覆盖稀疏范围外，否则是 §2.3 的失明当绿灯。
 - 稀疏 pull（带 prefix）：补上 HEAD 快进与 staged 脏两道门，或者显式拒绝并说明只动了范围内（§2.3）。原来那格"全量 checkout 静默覆盖范围外改动"按 A459 撤回，不再算验收面。
 - 分支清理：squash 合并的分支能按 PR 状态识别并安全删除；对面是 trit-vcs 时还要承认删除分支会留一个 `ref_missing` 红（§3.1），别把它当篡改去查。
@@ -134,4 +139,10 @@
 - `grep -rin "protect" src` —— §3.2 应当是零命中；一旦不为零，这条结论作废；
 - `grep -rn "TokenBinding" src/net` —— §3.2 的"鉴权有、授权没有"。
 
-本文件的 §2、§3 只在 `32cda1b9` 上成立。后续 trit-vcs 动了 ref 写入、sparse 口径或加了 ACL，以它自己的测试为准。
+本文件的 §2、§3 正文只在 `32cda1b9` 上成立。后续 trit-vcs 动了 ref 写入、sparse 口径或加了 ACL，以它自己的测试为准。
+
+## 7. 后续状态：`bfxh/trit-vcs#87`（`89b1569`）
+
+- **非快进原因码已拆分**：`branch update` / `publish` / `pull` 的非快进拒绝分 `non_fast_forward_behind`（目标落后于当前，回退）与 `non_fast_forward_diverged`（与当前分叉）；HTTP 状态保持 409，错误文案与 remediation 分别给对应下一步。`NonFastForwardKind::Behind` / `Diverged` 由 `merge_base` 是否为 target 判定。
+- **按 token 的 ref ACL 已落地**：`serve --token-file` 每行 `<token> [actor] [allow=p1,p2] [deny=p1,p2]`；模式限 ASCII 字母数字与 `. _ - * ?`，`*` 任意长度、`?` 单字符，deny 优先；不写 `allow=`/`deny=` 的旧 token 保持可写任意 ref。publish 被 ACL 拒绝回 403 `ref_forbidden`，落 `deny` 审计事件，不写 ref；pull 读路径不在 ACL 约束内。角色（`author|auditor|release`）仍只管签名人数，不代表 ref 写权限。
+- **仍未做**：`pull --update-ref`（§1.1）；稀疏 pull 的 HEAD 快进 / staged 脏两道门（§2.3）；跨进程并发 publish 同 ref 的测试与 `ref_missing` / `ref_mismatch` 测试（§4、§5）；分支删除/重命名事件（§3.1）。主库 `self_update --source vcs` 仍未接上（见 `docs/engineering/AUTO-UPDATE.md` §3.1）。
