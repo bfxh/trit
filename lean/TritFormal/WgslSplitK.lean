@@ -12,7 +12,8 @@ guard 装载和 3-popc 点积建模成 `sliceThreadSum`，并证明：
   的数学语义）等于 `specDot`。
 
 边界：atomicAdd 只按整数加法语义建模（不建模执行顺序/清零缓冲）；`RailsDisjoint`
-仍是宿主打包器不变量；不覆盖 Naga/驱动翻译与真实 GPU 执行。
+的宿主打包器来源由 `TritFormal.WgslPack` 对 `pack_rows` / `pack_columns` 的源级模型
+证明；不覆盖 Rust 编译器/运行时、Naga/驱动翻译与真实 GPU 执行。
 -/
 
 namespace TritFormal.WGSL

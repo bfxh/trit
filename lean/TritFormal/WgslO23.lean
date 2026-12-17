@@ -12,7 +12,9 @@ import TritFormal.WgslO23Source
 证明把两种点积归约到 `WgslWord.wordDot`，从而复用 `WgslTiled.threadSum` 的
 逐 chunk / 逐输出格正确性。
 
-边界：模型假设共享槽位与索引算术不溢出；不覆盖 Naga/驱动翻译。
+边界：模型假设共享槽位与索引算术不溢出；`RailsDisjoint` 的宿主打包器来源由
+`TritFormal.WgslPack` 对 `pack_rows` / `pack_columns` 的源级模型证明；不覆盖
+Naga/驱动翻译与真实 GPU 执行。
 -/
 
 namespace TritFormal.WGSL
