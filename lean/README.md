@@ -3929,6 +3929,29 @@ S2 的 `words + 63` 跨度计算另要求 `p.words + 63 < 2^32`。
 边界：Rust 侧字符串拼接/模板渲染（`arith.rs`、`colmap.rs`、`reuse/render.rs`）由
 Rust 测试覆盖，不在 Lean 模型内；subgroup 归约的物理 lane/shuffle 语义、共享内存
 硬件内存序与真实 GPU 执行也不在证明范围内。
+### 6.21 「trit 和 mod 3」的 F₂/F₃ 代数分离（`TritMod3`，2026-12-17）
+
+对应「`n` 个 trit 之和 ≡ c (mod 3)」（双轨 2 bit/trit，`(1,1) ↦ 0` 自然零延拓）：
+`val3 a b = (card a + 2·card b) % 3`，`valEq a b c` 是其指示函数。
+`anf2 f Sa Sb` 是同一 `2n` 个布尔位上关于两条轨的 Möbius（ANF）系数；
+`W n c` 是满足 `val3 = c` 的赋值数。读数与边界见
+`docs/research/TRIT-MOD3-DEGREE.md`，数值复算 `scripts/trit_mod3_repro.py`。
+结论属 [A] 表示层（同输入、同 2n 位，F₂ ANF 次数 `2n` vs F₃ 次数 ≤ 2）。
+
+| 定理 | 内容 |
+|---|---|
+| `valEq_full_coeff` | `n ≥ 1`、`c = 1` 或 `2`：满单项（全部 `2n` 变量）ANF 系数为 `1` ⇒ ANF 次数 `2n` |
+| `valEq_full_coeff_zero` | `n ≥ 1`、`c = 0`：满单项 ANF 系数为 `0`（次数 ≤ `2n − 1`） |
+| `valEq_sparsity_ge` | `n ≥ 1`、`c = 1`：ANF 非零小项数 ≥ `2^(n−1) − 1` |
+| `indicator_quadratic` | `t, c < 3`：`F3Quad.eval (indCoeff c) t == 1 ↔ t == c`（`1+2t²` / `2t²+2t` / `2t²+t`） |
+| `valEq_quadratic` | 同一 `valEq` = 把 `val3` 代入上述 F₃ 二次指示多项式（次数 ≤ 2） |
+| `W_succ` / `W_parity` | 计数递推 `W(n+1,c) = 2W(n,c)+W(n,c+1)+W(n,c+2)`；`n ≥ 1` 时 `W n 0` 偶、`W n 1`/`W n 2` 奇 |
+| `pvec_period` | 子集大小 mod 3 计数的奇偶向量周期 3（`pvec_p1_iff` 给出 `p1` 判定） |
+| `A_succ0` / `A_succ1` / `A_succ2` / `A_sum` / `A01_ge` | 按 `card mod 3` 分桶计数与 `2^n ≤ A(n+1)0 + A(n+1)1` |
+
+边界：模型层代数结论（ANF 次数 / 单项数 / F₃ 次数），不是运行时长或吞吐读数；
+`(1,1)` 取零延拓；精确单项数闭式只在 `scripts/trit_mod3_repro.py` 的 n ≤ 4 复算，
+Lean 证满次数与指数下界；无 `sorry` / `axiom` / `native_decide`。
 
 ## 7. 运行
 
@@ -4236,4 +4259,3 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   起步；benchmark 的 `from_accepts` 与既有夹具都是 `start = 0`，任意 `start` 对原
   `d.run` 的等式未证。若要覆盖任意 `start`，用 §10.5 的起点归一化桥把比较对象换成
   `{ d with start := 0 }.run`。
-
