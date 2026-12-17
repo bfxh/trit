@@ -281,6 +281,36 @@ def pin_violations(root: pathlib.Path) -> list[str]:
     return problems
 
 
+def job_blocks(text: str) -> dict[str, str]:
+    """按 `jobs:` 下 2 空格缩进的 job id 切块，保留每个 job 的完整原文给发布供应链检查用。"""
+    blocks: dict[str, str] = {}
+    in_jobs = False
+    current: str | None = None
+    buf: list[str] = []
+    for line in text.splitlines():
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            current = None
+            buf = []
+            continue
+        if in_jobs and re.match(r"^[A-Za-z\"']", line):
+            in_jobs = False
+        if not in_jobs:
+            continue
+        m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if m:
+            if current is not None:
+                blocks[current] = "\n".join(buf)
+            current = m.group(1)
+            buf = []
+            continue
+        if current is not None:
+            buf.append(line)
+    if current is not None:
+        blocks[current] = "\n".join(buf)
+    return blocks
+
+
 RELEASE_PROOF_WORKFLOWS = ("./.github/workflows/verus.yml", "./.github/workflows/lean.yml")
 
 
@@ -370,6 +400,24 @@ def release_gate_violations(root: pathlib.Path) -> list[str]:
                 problems.append(
                     f"release-gate-unreachable: {workflow} 的 job `{proof_id}` 未被 release 的 needs 链覆盖"
                 )
+
+    # 发布产物的供应链证据：构建归档与最终 SHA256SUMS 必须有 GitHub OIDC
+    # provenance，且对应 job 必须拿到 id-token / attestations 权限。
+    blocks = job_blocks(text)
+    provenance = "actions/attest-build-provenance@"
+    for job_id, subject in (("build", "dist/${{ matrix.archive }}"), ("release", "dist/SHA256SUMS")):
+        block = blocks.get(job_id)
+        if block is None:
+            continue
+        if provenance not in block or subject not in block:
+            problems.append(
+                f"release-gate-provenance-missing: release.yml 的 `{job_id}` 作业没有对 {subject} 生成 provenance"
+            )
+        for perm in ("id-token: write", "attestations: write"):
+            if perm not in block:
+                problems.append(
+                    f"release-gate-provenance-permissions: release.yml 的 `{job_id}` 作业缺 `{perm}`"
+                )
     return problems
 
 
@@ -425,7 +473,15 @@ def self_test() -> int:
         "  prove-verus:\n    uses: ./.github/workflows/verus.yml\n"
         "  prove-lean:\n    uses: ./.github/workflows/lean.yml\n"
         "  build:\n    needs: [guard, prove-verus, prove-lean]\n    runs-on: ubuntu-latest\n"
+        "    permissions:\n      contents: read\n      id-token: write\n      attestations: write\n"
+        "    steps:\n"
+        "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4\n"
+        "        with:\n          subject-path: dist/${{ matrix.archive }}\n"
         "  release:\n    needs: build\n    runs-on: ubuntu-latest\n"
+        "    permissions:\n      contents: write\n      id-token: write\n      attestations: write\n"
+        "    steps:\n"
+        "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4\n"
+        "        with:\n          subject-path: dist/SHA256SUMS\n"
     )
 
     def check(name: str, actual, expected) -> None:
@@ -666,6 +722,23 @@ def self_test() -> int:
         )
         check("release gate 被调用 workflow 缺 workflow_call 判红",
               any("release-gate-not-reusable" in p for p in release_gate_violations(rroot)), True)
+        (rroot / WORKFLOWS / "release.yml").write_text(good_release, encoding="utf-8")
+        no_build_attest = good_release.replace(
+            "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4\n"
+            "        with:\n          subject-path: dist/${{ matrix.archive }}\n", "")
+        (rroot / WORKFLOWS / "release.yml").write_text(no_build_attest, encoding="utf-8")
+        check("release gate build 缺 provenance 判红",
+              any("release-gate-provenance-missing" in p for p in release_gate_violations(rroot)), True)
+        no_release_attest = good_release.replace(
+            "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4\n"
+            "        with:\n          subject-path: dist/SHA256SUMS\n", "")
+        (rroot / WORKFLOWS / "release.yml").write_text(no_release_attest, encoding="utf-8")
+        check("release gate release 缺 SHA256SUMS provenance 判红",
+              any("release-gate-provenance-missing" in p for p in release_gate_violations(rroot)), True)
+        no_perm = good_release.replace("      attestations: write\n", "", 1)
+        (rroot / WORKFLOWS / "release.yml").write_text(no_perm, encoding="utf-8")
+        check("release gate build 缺 attestations 权限判红",
+              any("release-gate-provenance-permissions" in p for p in release_gate_violations(rroot)), True)
 
     if failures:
         print(f"self-test: {total[0] - len(failures)}/{total[0]} passed")
