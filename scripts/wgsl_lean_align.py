@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""把 `crates/trit-gpu/src/matmul.wgsl` 的 WGSL 内核源片段冻结进 Lean，
-防止 Lean 模型和 WGSL 实现各自漂移。
+"""把 `crates/trit-gpu/src/matmul.wgsl` 的 WGSL 内核片段与
+`crates/trit-gpu/src/lib.rs` 的双导轨打包器源片段冻结进 Lean，防止模型和实现各自漂移。
 
 用法：
 - `python3 scripts/wgsl_lean_align.py`：核对 `lean/TritFormal/WgslTiledSource.lean`
   与 `lean/TritFormal/WgslTiled24Source.lean`、`lean/TritFormal/WgslO23Source.lean`、
-  `lean/TritFormal/WgslSplitKSource.lean`、`lean/TritFormal/WgslTiled2VW16Source.lean`
-  和当前 WGSL 片段逐字一致；不一致退出 1。
-- `python3 scripts/wgsl_lean_align.py --write`：按当前 WGSL 重新生成这些文件。
+  `lean/TritFormal/WgslSplitKSource.lean`、`lean/TritFormal/WgslTiled2VW16Source.lean`、
+  `lean/TritFormal/WgslPackSource.lean` 和当前源片段逐字一致；不一致退出 1。
+- `python3 scripts/wgsl_lean_align.py --write`：按当前源重新生成这些文件。
 
 口径：这是**源片段对齐**，不是 WGSL 解析器或编译器证明。Lean 模型
 （`TritFormal.WgslTiled` / `TritFormal.WgslTiled24` / `TritFormal.WgslO23` /
-`TritFormal.WgslSplitK` / `TritFormal.WgslTiled2VW16`）证明的是这些冻结片段对应的源级语义；
-Naga/SPIR-V/驱动仍不在证明范围内。
+`TritFormal.WgslSplitK` / `TritFormal.WgslTiled2VW16` / `TritFormal.WgslPack`）
+证明的是这些冻结片段对应的源级语义；Naga/SPIR-V/驱动与 Rust 运行时仍不在证明范围内。
 """
 
 from __future__ import annotations
@@ -24,11 +24,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WGSL = ROOT / "crates" / "trit-gpu" / "src" / "matmul.wgsl"
+PACK_LIB = ROOT / "crates" / "trit-gpu" / "src" / "lib.rs"
 TARGET = ROOT / "lean" / "TritFormal" / "WgslTiledSource.lean"
 TARGET24 = ROOT / "lean" / "TritFormal" / "WgslTiled24Source.lean"
 TARGET23 = ROOT / "lean" / "TritFormal" / "WgslO23Source.lean"
 TARGET_SPLITK = ROOT / "lean" / "TritFormal" / "WgslSplitKSource.lean"
 TARGET_V16 = ROOT / "lean" / "TritFormal" / "WgslTiled2VW16Source.lean"
+TARGET_PACK = ROOT / "lean" / "TritFormal" / "WgslPackSource.lean"
 
 
 def extract_end(text: str, fn: int) -> int:
@@ -125,6 +127,34 @@ def extract_tiled2w16(text: str) -> str:
     return text[start:extract_end(text, fn) + 1]
 
 
+def extract_trits_per_word(text: str) -> str:
+    """截取 Rust 的 `TRITS_PER_WORD` 常量声明行。"""
+    line = "pub const TRITS_PER_WORD: usize = 32;"
+    if line not in text:
+        raise ValueError("找不到 `pub const TRITS_PER_WORD: usize = 32;`")
+    return line
+
+
+def extract_pack_fn(text: str, name: str) -> str:
+    """截取一个 `pub fn <name>(` 到匹配右花括号的 Rust 源片段。"""
+    start = text.find(f"pub fn {name}(")
+    if start < 0:
+        raise ValueError(f"找不到 `pub fn {name}(`")
+    return text[start:extract_end(text, start) + 1]
+
+
+def extract_pack_dual_rail(text: str) -> str:
+    return extract_pack_fn(text, "pack_dual_rail")
+
+
+def extract_pack_columns(text: str) -> str:
+    return extract_pack_fn(text, "pack_columns")
+
+
+def extract_pack_rows(text: str) -> str:
+    return extract_pack_fn(text, "pack_rows")
+
+
 def esc(line: str) -> str:
     return (
         line.replace("\\", "\\\\")
@@ -214,6 +244,26 @@ def render_tiled2vw16_source(tiled2v: str, tiled2w16: str) -> str:
         + render_def("mainTiled2VSource", tiled2v)
         + "\n\n"
         + render_def("mainTiled2W16Source", tiled2w16)
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
+def render_pack_source(trits_per_word: str, dual_rail: str, columns: str,
+                       rows: str) -> str:
+    return (
+        "/-\n"
+        "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/lib.rs 的\n"
+        "`TRITS_PER_WORD`、`pack_dual_rail`、`pack_columns`、`pack_rows` 源片段\n"
+        "生成/核对；不要手改。证明见 TritFormal.WgslPack（源级模型）。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + render_def("tritsPerWordSource", trits_per_word)
+        + "\n\n"
+        + render_def("packDualRailSource", dual_rail)
+        + "\n\n"
+        + render_def("packColumnsSource", columns)
+        + "\n\n"
+        + render_def("packRowsSource", rows)
         + "\n\nend TritFormal.WGSL\n"
     )
 
@@ -334,6 +384,34 @@ def self_test() -> int:
           "def mainTiled2VSource : String" in rendered_v16
           and "def mainTiled2W16Source : String" in rendered_v16)
 
+    sample_pack_lib = (
+        "pub const TRITS_PER_WORD: usize = 32;\n"
+        "pub fn pack_dual_rail(values: &[i32]) -> (Vec<u32>, Vec<u32>) {\n"
+        "    match value { 1 => { pos[i] |= bit; } _ => {} }\n"
+        "}\n"
+        "pub fn pack_columns(b: &[i32], k: usize, n: usize) -> (Vec<u32>, Vec<u32>) {\n"
+        "}\n"
+        "pub fn pack_rows(a: &[i32], k: usize) -> (Vec<u32>, Vec<u32>) {\n"
+        "}\n"
+    )
+    tpw = extract_trits_per_word(sample_pack_lib)
+    dual = extract_pack_dual_rail(sample_pack_lib)
+    cols = extract_pack_columns(sample_pack_lib)
+    rows = extract_pack_rows(sample_pack_lib)
+    check("Rust 常量行截取", tpw == "pub const TRITS_PER_WORD: usize = 32;")
+    check("pack_dual_rail 嵌套花括号截取",
+          dual.startswith("pub fn pack_dual_rail(") and dual.endswith("}")
+          and "match value" in dual and "pack_columns" not in dual)
+    check("pack_columns / pack_rows 分别截取",
+          cols.startswith("pub fn pack_columns(") and cols.endswith("}")
+          and rows.startswith("pub fn pack_rows(") and rows.endswith("}"))
+    rendered_pack = render_pack_source(tpw, dual, cols, rows)
+    check("pack 渲染包含四个冻结源",
+          "def tritsPerWordSource : String" in rendered_pack
+          and "def packDualRailSource : String" in rendered_pack
+          and "def packColumnsSource : String" in rendered_pack
+          and "def packRowsSource : String" in rendered_pack)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -373,6 +451,13 @@ def main() -> int:
     expected23 = render_o23_source(extract_o23(text))
     expected_splitk = render_splitk_source(extract_splitk(text))
     expected_v16 = render_tiled2vw16_source(extract_tiled2v(text), extract_tiled2w16(text))
+    pack_text = PACK_LIB.read_text(encoding="utf-8")
+    expected_pack = render_pack_source(
+        extract_trits_per_word(pack_text),
+        extract_pack_dual_rail(pack_text),
+        extract_pack_columns(pack_text),
+        extract_pack_rows(pack_text),
+    )
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
@@ -380,10 +465,11 @@ def main() -> int:
         TARGET23.write_text(expected23, encoding="utf-8", newline="\n")
         TARGET_SPLITK.write_text(expected_splitk, encoding="utf-8", newline="\n")
         TARGET_V16.write_text(expected_v16, encoding="utf-8", newline="\n")
+        TARGET_PACK.write_text(expected_pack, encoding="utf-8", newline="\n")
         print(
             f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)}、"
-            f"{TARGET23.relative_to(ROOT)}、{TARGET_SPLITK.relative_to(ROOT)} 与 "
-            f"{TARGET_V16.relative_to(ROOT)}"
+            f"{TARGET23.relative_to(ROOT)}、{TARGET_SPLITK.relative_to(ROOT)}、"
+            f"{TARGET_V16.relative_to(ROOT)} 与 {TARGET_PACK.relative_to(ROOT)}"
         )
         return 0
     ok = check_target(TARGET, expected)
@@ -391,12 +477,14 @@ def main() -> int:
     ok23 = check_target(TARGET23, expected23)
     ok_splitk = check_target(TARGET_SPLITK, expected_splitk)
     ok_v16 = check_target(TARGET_V16, expected_v16)
-    if ok and ok24 and ok23 and ok_splitk and ok_v16:
+    ok_pack = check_target(TARGET_PACK, expected_pack)
+    if ok and ok24 and ok23 and ok_splitk and ok_v16 and ok_pack:
         print(
-            "WGSL main_tiled/tiled2/tiled4/o3/o2/splitk/tiled2v/tiled2w16 ↔ Lean 冻结源一致："
+            "WGSL main_tiled/tiled2/tiled4/o3/o2/splitk/tiled2v/tiled2w16 与 "
+            "Rust pack_dual_rail/pack_columns/pack_rows ↔ Lean 冻结源一致："
             f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, "
             f"{TARGET23.relative_to(ROOT)}, {TARGET_SPLITK.relative_to(ROOT)}, "
-            f"{TARGET_V16.relative_to(ROOT)}"
+            f"{TARGET_V16.relative_to(ROOT)}, {TARGET_PACK.relative_to(ROOT)}"
         )
         return 0
     print(
