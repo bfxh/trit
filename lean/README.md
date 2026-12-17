@@ -3953,6 +3953,90 @@ Rust 测试覆盖，不在 Lean 模型内；subgroup 归约的物理 lane/shuffl
 `(1,1)` 取零延拓；精确单项数闭式只在 `scripts/trit_mod3_repro.py` 的 n ≤ 4 复算，
 Lean 证满次数与指数下界；无 `sorry` / `axiom` / `native_decide`。
 
+### 6.22 trit-gpu float 归约内核（`WgslFloat`，2026-12-17）
+
+`crates/trit-gpu/src/float.wgsl` 的 256×16384 步长循环与 8 层共享树归约：
+
+- `floatStride_pos` / `floatStride_eq`：`floatStride = 256 * 16384 = 4194304`；
+- `floatLoop_index_lt` / `floatLoop_access_lt`：`gid + t * floatStride < len`
+  时被读下标严格小于 `len`；`floatCount_eq_zero` / `floatCount_eq_succ` 给出
+  有效迭代次数；
+- `floatTreeOffsets_nonzero` / `floatTreeOffsets_length` / `floatTreeOffsets_head` /
+  `floatTree_halve_step` / `floatTree_read_lt`：8 层偏移 `[128,64,32,16,8,4,2,1]`
+  非零、长度 8、首项 128、逐层减半且 `lid + off < 256`；
+- `FloatSafety` / `float_safety`：把上述索引界与循环覆盖打包。
+
+冻结源 `WgslFloatSource.lean` 由 `scripts/wgsl_lean_align.py` 从 `float.wgsl` 全文生成。
+
+边界：源级受限子集模型；f32 累加顺序与舍入不在本模块，u32 下标不回绕由
+`FloatSafety` 前提给出。
+
+### 6.23 trit-gpu wf32 矩阵乘四内核（`WgslWf32`，2026-12-17）
+
+`matmul_wf32.wgsl`、`matmul_wf32_transpose.wgsl`、`matmul_wf32_tiled.wgsl`、
+`matmul_wf32_reg4.wgsl` 共用整数索引安全包：
+
+- `Wf32Fit` / `Wf32Safety` / `wf32_safety`：`index / n < m`、`index % n < n`、
+  A 的 `row*words+w`、B 的 `col*(words*32)+kk`（`kk<words*32` 由 `k ≤ words*32`
+  与分段条件给出）与输出 `row*n+col` 界；
+- `Wf32TransposeFit` / `Wf32TransposeSafety` / `wf32Transpose_safety`：
+  `stride = words*32` 下 `idx = c*stride+r` 分解、`c < cols`、`r < rows` 时
+  `r*cols+c < rows*cols` 的 `dst -> src` 映射；
+- `Wf32TiledSafety` / `wf32Tiled_safety`：`btile` 144 槽界
+  （`c<16, j<8 -> c*9+j<144`）、`lid` 行列界、A/B 全局下标、
+  `K=8` 槽 swizzle 的移位界；
+- `Wf32Reg4Fit` / `Wf32Reg4Safety` / `wf32Reg4_safety`：`groups = (n+3)/4` 正性与
+  `n ≤ groups*4`、`gid/groups < m`、`gid%groups` 界、`c0=g*4 < n`、末尾四列
+  `min(c+k, n-1) < n`、A/B/输出下标界。
+
+冻结源 `WgslWf32Source.lean` 由 `scripts/wgsl_lean_align.py` 从四个 wf32 文件全文生成。
+
+边界：源级受限子集模型；f32 算术语义、Naga/驱动翻译与真实 GPU 执行不在本模块，
+u32 算术不回绕由 `Wf32Fit` / `Wf32Reg4Fit` 前提给出。
+
+### 6.24 trit-gpu texture / sampler / raster（`WgslTexture`，2026-12-17）
+
+`texture.wgsl`、`sampler_common.wgsl`、`sampler_entry.wgsl`、`raster_entry.wgsl`：
+
+- `expand5_lt_256` / `expand6_lt_256`：5/6 位通道展开到 8 位仍在 256 内；
+- `pow3Loop_eq` / `pow3Loop_lt` / `pow3Loop_pos`：3 的幂循环等于 `3^n`，
+  `n<5` 时 `<243` 且恒正；`tritDigit_lt` 给出 trit 数字 `<3`；
+- `texelIndex_lt`、`packRGB_lt_2p32`：texel 下标 `<64`，RGB 打包不溢出 u32；
+- `div8_lt_ceil8` / `blockCol_lt` / `blockRow_lt` / `texel_y_lt` /
+  `texel_block_id_lt` / `texel_offsets_lt`：`ceil8` 分块、块行列与块基址+
+  16 字节偏移均落在 `words*4` 内；`TextureSafety` / `texture_safety`；
+- `wrapClamp_range` / `wrapMod_range` / `wrapMirror_range` / `wrapIndex_range` /
+  `wrapIndex_toNat_lt` / `SamplerSafety` / `sampler_safety`：clamp、mod、mirror
+  三种 wrap 模式结果恒在 `[0, n)` 内（`n>0`），转回 u32 也严格小于 `n`。
+
+冻结源 `WgslTextureSource.lean` 由 `scripts/wgsl_lean_align.py` 从四个文件全文生成。
+
+边界：源级受限子集模型；f32 采样权重/插值、纹理格式与硬件采样器语义不在证明范围。
+
+### 6.25 trit-gpu f32 / f16 矩阵乘（`WgslMatmulF`，2026-12-17）
+
+`matmul_f32.wgsl` 六个内核与 `matmul_f16.wgsl` 的源级索引安全模型：
+
+- `MatmulF2dSafety` / `matmulF2d_safety`：`main2d` 的 vec4 路径
+  `(row*k)/4 + w`（`k%4=0` 时等于 `row*(k/4)+w`）与标量路径下标；
+- `MatmulFTiledSafety` / `matmulFTiled_safety`：`main_tiled` 的 128 槽共享
+  switche、`tail_a/tail_b` 256 标量槽、尾段全局读与输出下标；
+- `MatmulFTiled4Safety` / `matmulFTiled4_safety`：`main_tiled4` 的 `idx/2`、
+  `part<2` 装载分解、`part ^ ((r>>2)&7)` 槽与 4×4 输出 guard；
+- `MatmulFTiled2k8Safety` / `matmulFTiled2k8_safety` / `matmulF16_safety`：
+  16×16 / 2×2 内核的 128 槽 `part ^ ((r>>1)&7)` 布局与 `main_tiled2k8_f16`
+  同构复用；
+- `MatmulFTiled4k32Safety` / `matmulFTiled4k32_safety`：`t<4` 分组装载
+  `g = idx + t*64 < 256`、`r = g/8 < 32`、`part = g%8 < 8`、256 槽布局；
+- 公共引理 `f32_swizzle_lt` / `f32_plain_slot_lt` / `f32_swizzled_slot_lt` /
+  `f32_seg_lt_k4` / `f32_mul_div_four` 统一给出槽位、K 段与整数除法界。
+
+冻结源 `WgslMatmulFSource.lean` 由 `scripts/wgsl_lean_align.py` 从
+`matmul_f32.wgsl` 与 `matmul_f16.wgsl` 全文生成。
+
+边界：源级受限子集模型；f32/f16 舍入与 fma、类型转换、共享内存数据竞争、
+Naga/驱动翻译与真实 GPU 执行不在本模块；u32 算术不回绕由 `MatmulFFit` 前提给出。
+
 ## 7. 运行
 
 ```bash
@@ -3978,13 +4062,18 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
 `main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
 `main_splitk` / `main_tiled2v` / `main_tiled2w16`、`matmul/mask2.wgsl` 或
-`matmul/mask2_k16.wgsl`、`ternary.wgsl`、`dp4a.wgsl` 或
-`matmul/mask2/` 下 8 个变体部件，或改了 `crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` /
+`matmul/mask2_k16.wgsl`、`ternary.wgsl`、`dp4a.wgsl`、
+`matmul/mask2/` 下 8 个变体部件、`float.wgsl`、`matmul_wf32.wgsl`、
+`matmul_wf32_transpose.wgsl`、`matmul_wf32_tiled.wgsl`、`matmul_wf32_reg4.wgsl`、
+`texture.wgsl`、`sampler_common.wgsl`、`sampler_entry.wgsl`、`raster_entry.wgsl`、
+`matmul_f32.wgsl`、`matmul_f16.wgsl`，或改了 `crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` /
 `pack_dual_rail` / `pack_columns` / `pack_rows`，则重跑
 `python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
 `WgslTiled24Source.lean`、`WgslO23Source.lean`、`WgslSplitKSource.lean`、
 `WgslTiled2VW16Source.lean`、`WgslPackSource.lean`、`WgslMask2Source.lean`、
-`WgslTernarySource.lean`、`WgslDp4aSource.lean` 与 `WgslMask2VariantsSource.lean`
+`WgslTernarySource.lean`、`WgslDp4aSource.lean`、`WgslMask2VariantsSource.lean`、
+`WgslFloatSource.lean`、`WgslWf32Source.lean`、`WgslTextureSource.lean` 与
+`WgslMatmulFSource.lean`
 都是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
