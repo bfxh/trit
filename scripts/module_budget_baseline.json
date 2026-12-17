@@ -4424,11 +4424,15 @@
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
-      "lines": 91
+      "lines": 77
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
       "lines": 72
+    },
+    {
+      "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/serial.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-immune/src/sync/tcp/keyring/serve/mode.rs",

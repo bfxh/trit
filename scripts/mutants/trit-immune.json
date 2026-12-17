@@ -391,5 +391,14 @@
     "new": "            let _ = dag.apply(&s.delta);",
     "pkg": "trit-immune",
     "filter": "malformed_superset_is_refused_before_replacing_ledger"
+  },
+  {
+    "name": "immune: 串行 serve 遇到坏连接直接终止（单坏连接打挂常驻服务）",
+    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/serial.rs",
+    "old": "            Err(error) => println!(\"  ! {peer} 连接失败：{error}\"),",
+    "new": "            Err(error) => return Err(error),",
+    "pkg": "trit-immune",
+    "target": "lib",
+    "filter": "bad_peer_does_not_terminate_serial_server"
   }
 ]
