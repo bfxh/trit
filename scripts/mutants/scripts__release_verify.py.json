@@ -20,8 +20,26 @@
  {
   "name": "release_verify: 离线验签不传 custom trusted root",
   "file": "scripts/release_verify.py",
-  "old": "            cmd += [\"--bundle\", str(bundle), \"--custom-trusted-root\", str(trusted_root)]",
-  "new": "            cmd += [\"--bundle\", str(bundle)]",
+  "old": "            cmd += [\"--bundle\", str(bundle.resolve()),\n                    \"--custom-trusted-root\", str(trusted_root.resolve())]",
+  "new": "            cmd += [\"--bundle\", str(bundle.resolve())]",
+  "pkg": "scripts/release_verify.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release_verify: 放过 SHA256SUMS 符号链接",
+  "file": "scripts/release_verify.py",
+  "old": "    if manifest.is_symlink():",
+  "new": "    if False:",
+  "pkg": "scripts/release_verify.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "release_verify: 放过 '-' 开头文件名（gh 选项注入）",
+  "file": "scripts/release_verify.py",
+  "old": "        elif path.name.startswith(\"-\"):",
+  "new": "        elif False:",
   "pkg": "scripts/release_verify.py",
   "filter": "",
   "runner": "python"
