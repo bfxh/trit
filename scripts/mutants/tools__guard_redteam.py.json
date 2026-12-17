@@ -1,0 +1,14 @@
+[
+ {
+  "name": "guard_redteam: 红队期望比对反转",
+  "file": "tools/guard_redteam.py",
+  "old": "        if got != expect:",
+  "new": "        if got == expect:",
+  "pkg": "tools/guard_redteam.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--strict"
+  ]
+ }
+]

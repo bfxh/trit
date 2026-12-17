@@ -1,0 +1,14 @@
+[
+ {
+  "name": "cmd_driver: 空路径检查反转",
+  "file": "tools/cmd_driver.py",
+  "old": "    if not path:",
+  "new": "    if path:",
+  "pkg": "tools/cmd_driver.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "-SelfTest"
+  ]
+ }
+]

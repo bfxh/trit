@@ -1,0 +1,14 @@
+[
+ {
+  "name": "terminology: 同文件冲突判定 and 写成 or",
+  "file": "tools/terminology.py",
+  "old": "                    if hit_t and hit_f:",
+  "new": "                    if hit_t or hit_f:",
+  "pkg": "tools/terminology.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "check"
+  ]
+ }
+]
