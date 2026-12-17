@@ -18,6 +18,7 @@ import TritFormal.WSPPlanTypes
 import TritFormal.WSPWeightProgram
 import TritFormal.WSPProgram
 import TritFormal.WSP2Geom
+import TritFormal.WSP2Scan
 
 namespace WspVectors
 
@@ -1205,6 +1206,90 @@ def geomCases : List GeomCase := [
 theorem geom_accept_agree : geomCases.all GeomCase.agree = true := by decide
 
 end Wsp2GeomVectors
+
+section Wsp2ScanVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.Wsp2Scan
+
+structure ScanCase where
+  name : String
+  bytes : List Nat
+  expected : Option ScanIndex
+  deriving DecidableEq
+
+def ScanCase.agree (c : ScanCase) : Bool :=
+  decide (scan c.bytes = c.expected)
+
+/-- Rust 真跑 `BlockIndex::scan` 得到的扫描用例表。 -/
+def scanCases : List ScanCase := [
+  { name := "valid_two_layers",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 213, 73, 8, 166, 188, 15, 61, 35],
+    expected := some { sourceBytes := 49, sourceChecksum := 2539203067820657109, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 24, biasOffset := 25, endOffset := 26, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 24, tritsLen := 1 }] }, { index := 1, rows := 1, cols := 2, hasBiasF := false, layerOffset := 26, scalesOffset := 35, biasFOffset := none, tritsOffset := 39, biasOffset := 40, endOffset := 41, rowBlocks := [{ rowStart := 0, rowEnd := 1, tritsOffset := 39, tritsLen := 1 }] }] } },
+  { name := "valid_bias_f32",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 0, 63, 0, 0, 192, 63, 36, 6, 2, 246, 120, 154, 215, 225, 25, 37],
+    expected := some { sourceBytes := 42, sourceChecksum := 2673416169946936834, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 24, tritsOffset := 32, biasOffset := 33, endOffset := 34, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 32, tritsLen := 1 }] }] } },
+  { name := "valid_multi_blocks",
+    bytes := [87, 83, 80, 50, 2, 1, 0, 65, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 0, 0, 64, 63, 0, 0, 128, 63, 0, 0, 160, 63, 0, 0, 192, 63, 0, 0, 224, 63, 0, 0, 0, 64, 0, 0, 16, 64, 0, 0, 32, 64, 0, 0, 48, 64, 0, 0, 64, 64, 0, 0, 80, 64, 0, 0, 96, 64, 0, 0, 112, 64, 0, 0, 128, 64, 0, 0, 136, 64, 0, 0, 144, 64, 0, 0, 152, 64, 0, 0, 160, 64, 0, 0, 168, 64, 0, 0, 176, 64, 0, 0, 184, 64, 0, 0, 192, 64, 0, 0, 200, 64, 0, 0, 208, 64, 0, 0, 216, 64, 0, 0, 224, 64, 0, 0, 232, 64, 0, 0, 240, 64, 0, 0, 248, 64, 0, 0, 0, 65, 0, 0, 4, 65, 0, 0, 8, 65, 0, 0, 12, 65, 0, 0, 16, 65, 0, 0, 20, 65, 0, 0, 24, 65, 0, 0, 28, 65, 0, 0, 32, 65, 0, 0, 36, 65, 0, 0, 40, 65, 0, 0, 44, 65, 0, 0, 48, 65, 0, 0, 52, 65, 0, 0, 56, 65, 0, 0, 60, 65, 0, 0, 64, 65, 0, 0, 68, 65, 0, 0, 72, 65, 0, 0, 76, 65, 0, 0, 80, 65, 0, 0, 84, 65, 0, 0, 88, 65, 0, 0, 92, 65, 0, 0, 96, 65, 0, 0, 100, 65, 0, 0, 104, 65, 0, 0, 108, 65, 0, 0, 112, 65, 0, 0, 116, 65, 0, 0, 120, 65, 0, 0, 124, 65, 0, 0, 128, 65, 0, 0, 130, 65, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 73, 146, 36, 1, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 97, 24, 134, 1, 26, 202, 13, 195, 30, 208, 82, 232],
+    expected := some { sourceBytes := 318, sourceChecksum := 16740671595429612058, blockRows := 64, layers := [{ index := 0, rows := 65, cols := 1, hasBiasF := false, layerOffset := 7, scalesOffset := 16, biasFOffset := none, tritsOffset := 276, biasOffset := 293, endOffset := 310, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 276, tritsLen := 16 }, { rowStart := 64, rowEnd := 65, tritsOffset := 292, tritsLen := 1 }] }] } },
+  { name := "valid_version_one",
+    bytes := [87, 83, 80, 50, 1, 1, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 128, 63, 0, 0, 128, 63, 85, 5, 151, 65, 145, 15, 115, 98, 21, 216],
+    expected := some { sourceBytes := 33, sourceChecksum := 15570459533025296791, blockRows := 64, layers := [{ index := 0, rows := 2, cols := 2, hasBiasF := false, layerOffset := 7, scalesOffset := 15, biasFOffset := none, tritsOffset := 23, biasOffset := 24, endOffset := 25, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 23, tritsLen := 1 }] }] } },
+  { name := "too_short",
+    bytes := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    expected := none },
+  { name := "bad_checksum",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 213, 73, 8, 166, 188, 15, 61, 34],
+    expected := none },
+  { name := "bad_magic",
+    bytes := [168, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 216, 60, 31, 153, 206, 190, 174, 26],
+    expected := none },
+  { name := "bad_version",
+    bytes := [87, 83, 80, 50, 3, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 166, 32, 241, 89, 162, 243, 226, 21],
+    expected := none },
+  { name := "zero_layers",
+    bytes := [87, 83, 80, 50, 2, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 163, 23, 189, 244, 138, 128, 164, 231],
+    expected := none },
+  { name := "too_many_layers",
+    bytes := [87, 83, 80, 50, 2, 1, 16, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 154, 133, 194, 19, 100, 199, 224, 42],
+    expected := none },
+  { name := "empty_rows",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 83, 2, 229, 236, 181, 61, 168, 20],
+    expected := none },
+  { name := "empty_cols",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 179, 243, 183, 102, 206, 129, 232, 245],
+    expected := none },
+  { name := "unknown_flags_2",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 83, 80, 55, 255, 9, 220, 183, 32],
+    expected := none },
+  { name := "unknown_flags_255",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 255, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 70, 124, 206, 174, 99, 33, 221, 194],
+    expected := none },
+  { name := "allocation_guard_rows",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 232, 3, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 246, 24, 41, 253, 173, 156, 84, 173],
+    expected := none },
+  { name := "truncated_trits",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 133, 142, 31, 228, 160, 50, 178, 87],
+    expected := none },
+  { name := "extra_tail",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 0, 239, 116, 21, 32, 142, 146, 11, 233],
+    expected := none },
+  { name := "bias_flag_without_bytes",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 60, 124, 221, 61, 50, 244, 232, 54],
+    expected := none },
+  { name := "version_one_with_flags",
+    bytes := [87, 83, 80, 50, 1, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 0, 0, 0, 63, 36, 6, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 4, 2, 156, 19, 1, 213, 250, 248, 114, 104],
+    expected := none },
+  { name := "truncated_scales",
+    bytes := [87, 83, 80, 50, 2, 2, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 128, 62, 107, 76, 86, 156, 204, 205, 210, 101],
+    expected := none }
+]
+
+set_option maxRecDepth 100000 in
+/-- WSP2 扫描结果与 Rust 逐例一致：合法字节得到索引，截断/坏头/越界拒绝。 -/
+theorem scan_agree : scanCases.all ScanCase.agree = true := by decide
+
+end Wsp2ScanVectors
 
 section ProgramVectors
 

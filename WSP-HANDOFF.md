@@ -280,6 +280,16 @@ git status --short
 - **清单与门禁**：`.github/lean-scope.txt` 纳入 `crates/trit-wspace/src/wsp2/geom.rs`；`.github/lean-pending.txt` 将 `wsp2/**` 通配收窄为显式 `bytes.rs` / `index.rs` / `index_io.rs` / `write.rs` 并保留 `wsp2.rs`，不再把已建模的 `geom.rs` 列在未证明面；`module_budget_baseline.json` 登记 `examples/lean_vectors/geom.rs` 并保持 `scaffold.rs` 在上限内；`scripts/wsp_lean_align.py` 文档串补 `geom_accept_agree`；新增 `changelog.d/wsp2-geom.md`。
 - **边界**：`GeomIndex` 只含几何字段（`sourceBytes` / `layers`），不建模 `source_checksum` / `block_rows` 与 JSON 解析；`BlockIndex::from_json` 在调用 `geom::check` 前的字段检查（层号连续、偏移顺序、行块 trits 公式等）不在 Lean 内核中，向量以 `from_json` 的最终接受结果与 Lean `check` 对拍；错误信息文案不建模。
 
+### 4.16 WSP2 块索引扫描 Lean 模型与向量对拍（PR #1544 续）
+
+`lean/TritFormal/WSP2Scan.lean` + `lean/TritFormal/WspVectors.lean` 的 `Wsp2ScanVectors` 段 + `crates/trit-wspace/examples/lean_vectors/scan.rs`：
+
+- **模型**：`ScanIndex` 对应 `BlockIndex` 的扫描结果（`sourceBytes` / `sourceChecksum` / `blockRows` / `layers`，层结构复用 `WSP2Geom.GeomLayer`）；`scan` 建模 `BlockIndex::scan` 的完整布局校验顺序（15 字节下限、magic、版本 1/2、尾部 FNV-1a、层数 `1..=4096`、每层 `rows/cols` 非零与分配护栏、v1 无 flags / v2 flags 只许 `0/1`、scales / `[bias_f32]` / trits / bias 段推进、尾部无多余字节）；`scanLayer` / `scanLayers` 建模逐层扫描与偏移计算；`buildBlocksFrom` / `buildBlocks` 建模固定 64 行切块与 `first = start*cols/4`、`last = ceil(stop*cols/4)`、`len = last - first`。
+- **定理**：`buildBlocksFrom_bounds`（每块行区间非空且不越 `rows`）；`buildBlocksFrom_chain` / `buildBlocks_chain`（行块链从 0 连续覆盖到 `rows`）；`scanLayers_length`（扫描成功时返回层数等于请求层数）；`scan_none_short`（不足 15 字节一律拒绝）。
+- **向量对拍**：`examples/lean_vectors/scan.rs` 用真实 `to_wsp2` 构造合法两层 / 带 `bias_f32` / 65 行多块字节流，并手工构造 v1 字节流与截断、坏校验和、坏 magic、坏版本、0 层、4097 层、0 行/0 列、未知 flags、分配护栏 rows、trits 截断、尾部垃圾、bias flags 缺字节、v1 带 flags、scales 截断等负例；共 20 条 `ScanCase`，`expected` 由 `BlockIndex::scan` 实跑取得，逐字段对拍完整 `ScanIndex`。`WspVectors.lean` 新增 `ScanCase` 与 `scanCases`，定理 `scan_agree` 逐例 `decide`。
+- **清单与门禁**：`wsp2/index.rs` 仍保留在 `.github/lean-pending.txt`（本次只覆盖 `BlockIndex::scan` / `build_blocks`，`read_layer` / `read_rows` / JSON 解析仍未建模）；`module_budget_baseline.json` 登记 `examples/lean_vectors/scan.rs` 并收紧 `scaffold.rs` 行数；`scripts/wsp_lean_align.py` 文档串补 `scan_agree`；新增 `changelog.d/wsp2-scan.md`。
+- **边界**：`scan` 不解析 scales 数值、不重建 `Layer`、不检查跨层形状；输入字节流以 `List Nat` 表示（向量保证每项 `< 256`）；`usize` 乘加在 64-bit 下对 `u32` 行/列输入不会溢出，因此模型直接使用 `Nat` 算术；错误类型塌缩为 `Option`。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -399,6 +409,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #66 | completed | **编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanLift.lean`，建模 `makeStep` / `finishPlan` / `planEditsResult` / `outputConstraints`，证 `makeStep_some_sound`、`makeStep_checks_length`、`finishPlan_solved_verify`、`planEditsResult_verify`、`outputConstraints_hit`；新增 `examples/lean_vectors/lift.rs` 生成 4 个成功用例与 1 个输出行无解失败用例并提取 `makeStep` 对拍，`WspVectors.lean` 新增 `PlanLift` 段与 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree`；`plan/lift.rs` 因隐藏搜索语义继续留在 pending，`plan/{candidates,types}.rs` 继续留 pending (PR #1519，合并 `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d`) |
 | #67 | completed | **程序与脚本控制流 Lean 模型与向量对拍**：新增 `WSPProgram.lean`，建模 `Program::run` 的前置/补丁/后置/回滚报告与 `Script::run` 的 step / 原子与非原子序列 / when 分支 / 错误传播，证单步四路径、原子错误不恢复快照、原子回滚/非原子保留、分支路径与报告 `failed` 语义等定理；新增 `examples/lean_vectors/program.rs` 生成 7 条 `ProgramRunCase` + 10 条 `ScriptRunCase`，`WspVectors.lean` 新增 `ProgramVectors` 段与 `program_run_agree` / `script_run_agree` 逐例 `decide`；`program.rs` 移入 `.github/lean-scope.txt` 并移出 `.github/lean-pending.txt` (PR #1544) |
 | #68 | completed | **WSP2 块索引区间几何 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Geom.lean`，建模 `geom::check_layer` / `geom::check` 的段长度与相接、行块连续覆盖、层终点界与相邻层不重叠，证 `blocksOk_sound`、`checkLayer_sound`、`layersOk_sound`、`noOverlap_sound`、`check_sound`、`check_consecutive_nonoverlap`、`check_false_of_overlap` 等；新增 `examples/lean_vectors/geom.rs` 用真实 `to_wsp2` / `BlockIndex::scan` 生成 15 个 `GeomCase`，`WspVectors.lean` 新增 `Wsp2GeomVectors` 段与 `geom_accept_agree` 逐例 `decide`；`wsp2/geom.rs` 移入 `.github/lean-scope.txt`，`.github/lean-pending.txt` 的 `wsp2/**` 通配收窄为显式未证明子文件 (PR #1544 续) |
+| #69 | completed | **WSP2 块索引扫描 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Scan.lean`，建模 `BlockIndex::scan` / `scanLayer` / `scanLayers` 的 header、版本、校验和、层数与每层段长度校验，以及 `build_blocks` / `buildBlocksFrom` 的 64 行切块；证明 `buildBlocksFrom_bounds`、`buildBlocksFrom_chain`、`buildBlocks_chain`、`scanLayers_length`、`scan_none_short`；新增 `examples/lean_vectors/scan.rs` 生成 20 条 `ScanCase`（4 合法 + 16 拒绝），`WspVectors.lean` 新增 `Wsp2ScanVectors` 段与 `scan_agree` 逐例 `decide`；`wsp2/index.rs` 继续留 pending 但已覆盖扫描路径 (PR #1544 续) |
 
 ## 7. 工作方式与门禁
 
