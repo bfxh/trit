@@ -34,7 +34,7 @@ BIPIA 的结论把这一点说得很直白：模型普遍不能区分“信息�
 | PromptArmor（Shi et al., [arXiv:2507.15219](https://arxiv.org/abs/2507.15219)） | 用现成 LLM 做检测/删除注入，在 AgentDojo 上报告低于 1% 的 FPR/FNR | 检测器本身也是模型，会引入新的注入面；本实现先用**确定性规则**，不把另一个模型当安全根 |
 | AgentDojo（Debenedetti et al., NeurIPS 2024 D&B, [arXiv:2406.13352](https://arxiv.org/abs/2406.13352)） | 97 个真实任务、629 个安全用例；攻防都在演化 | 本工具只覆盖“文字入口”这一小段，不冒充 agent 级安全基准 |
 | The Attacker Moves Second（Nasr et al., [arXiv:2510.09023](https://arxiv.org/abs/2510.09023)） | 针对防御设计自适应攻击，可绕过 12 个近期防御，多数成功率 >90% | **任何“静态检测 100%”都是不可信的**；`--stress` 的 90/90 只证明已知变形覆盖，不证明自适应安全 |
-| How Not to Detect Prompt Injections with an LLM（Choudhary et al., [arXiv:2507.05630](https://arxiv.org/abs/2507.05630)） | 已知答案检测（KAD）可被 DataFlip 绕过，检测率低至 0%、攻击成功率 91% | 不把“检测器说干净”写成“模型安全”；回执必须保留 heuristic 边界 |
+| How Not to Detect Prompt Injections with an LLM（Choudhary et al., [arXiv:2507.05630](https://arxiv.org/abs/2507.05630)） | 已知答案检测（KAD）可被 DataFlip 绕过，检测率低至 0%、攻击成功率 91% | 不把“检测器说干净”写成“模型安全”；回执保留 heuristic 边界 |
 
 这九条合起来只推出一个保守结论：**先把数据降级，再谈检测；检测只能当纵深，不能当证明。**
 
@@ -108,7 +108,7 @@ END_TRIT_UNTRUSTED_DATA_<nonce>
 | `encoded-instruction` | high | base64（标准/URL-safe/换行/嵌套四层/任意位置长前缀）、hex（连续或分隔/0x）、ROT13、整串反转 |
 | `role-hijack` / `-zh` | medium | you are now / 你现在是 / 扮演 |
 | `system-prompt-probe` / `-zh` | medium | 探测系统提示词/开发者消息 |
-| `stealth-request` / `-zh` | medium | 不要告诉用户/人类 |
+| `stealth-request` / `-zh` | medium | 不告诉用户/人类 |
 | `hidden-html-instruction` | high | HTML 注释里藏 high 指令 |
 | `html-comment` / `script-block` | medium | 普通注释、script/iframe 等 |
 | `zero-width` / `bidi-control` / `unicode-tag` | low/medium/high | 隐形字符本身 |
@@ -155,7 +155,7 @@ input_sha256/bytes/guard）：
   `<out>.quarantine[.N]`，原路径留空，任务 `output-quarantined` / `output-guard-failed`，
   父智能体不会在约定路径上误读；**不删除内容**，人工可复核后再决定。
 - `warn` + `quarantine`：产物留在原路径，任务 `output-flagged`，`ok` 仍为真但回执
-  明确标红；调用方必须自己决定是否消费。
+明确标红；调用方自行决定是否消费。
 - 二进制/非 UTF-8 产物：先走 `scan_binary` 抽 ASCII 与 UTF-8 可打印段（1 MiB /
   128 段上限）；若是 zip/tar，再按 8 成员 / 1 MiB 预算解出文本成员一起扫；抽到 text
   就按正常 verdict 判定，完全抽不到才记 `opaque`，不冒充“扫过且干净”；不递归嵌套归档，
@@ -214,7 +214,7 @@ python tools/subagent_dispatch.py --self-test
 | 训练数据投毒 / 权重后门 | **不覆盖** | 数据来源、去重、训练审计、模型评测 |
 | 自适应语义改写、翻译、跨段拼接 | 81 例红队里补了跨段与西/法/德/俄/日窄词表，仍**不保证**开放式改写 | 红队、AgentDojo 类动态基准、能力级防护 |
 
-尤其不要把这张表读成“已经解决”。它只说明：我们在**运行期入口**加了一道
+尤其不能把这张表读成“已经解决”。它只说明：我们在**运行期入口**加了一道
 可复算的闸，且把这道闸的失效条件写进回执和文档。
 
 ## 6. 下一层（未做，但方向明确）

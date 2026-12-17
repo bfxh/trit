@@ -24,8 +24,8 @@
 
 ## 引擎与正确性
 
-- **穷举是 oracle**：`trit-eval::equivalent` 用位并行真值表；`trit-sat` 必须与它逐条对拍。
-- **SAT 是规模路径**：按代数真值表逐门加子句，K3/Ł3/B3 共用；反例必须能被 `eval` 复核。
+- **穷举是 oracle**：`trit-eval::equivalent` 用位并行真值表；`trit-sat` 与它逐条对拍。
+- **SAT 是规模路径**：按代数真值表逐门加子句，K3/Ł3/B3 共用；反例能被 `eval` 复核。
 - **最小反例是充分的**：删变量用对偶检查（“两边还可能相等吗”），UNSAT 才删；
   未列出的变量任取都保持区分，而不是只保证存在某个补全。
 - **BDD 是 canonical 的第三条路径**：双导轨建 BDD，差集为 false 即等价；二值变量只建 t 导轨。
@@ -64,7 +64,7 @@
 ## 非目标
 
 - 归因规则见 [TERNARY-BOUNDARIES.md](TERNARY-BOUNDARIES.md)：A 原生红利 / B 模拟税 /
-  C 生态路径依赖 / D 基数无关复杂度，四类不得混谈。
+C 生态路径依赖 / D 基数无关复杂度，四类分开谈。
 - 故障与检查策略见工作区策略（不在本仓，故不在此做链接）：bug 分
   K1 保留并告知 / K2 失败即停 / K3 故意探针；并发只接受「定义良好的无锁或显式随机」；
   检查按编译器式多层独立门，不堆同质断言。
@@ -76,7 +76,7 @@
 
 - **本库内部不允许上帝对象**：模块和类型按职责拆分，解析、求值、分析、导出、CLI 编排不塞进同一个
   类型或文件。这条约束针对维护者，不是针对调用方。
-- **对外 API 不禁止用户组合大对象**：用户想把 `Expr` / `Circuit` 组合成多大、多集中的结构，是用户的
+- **对外 API 允许用户组合大对象**：用户想把 `Expr` / `Circuit` 组合成多大、多集中的结构，是用户的
   建模自由。我们不做运行时或类型层面的“反上帝对象”限制，也不为极端最小化牺牲扩展性——那是吃力不讨好的事。
 - **提醒可以，门禁不造**：Rust/Clippy 已有 `too_many_lines`、`too_many_arguments`、
   `struct_excessive_bools`、`type_complexity` 等现成 lint；需要提醒就启用/记录这些，不重复造自研检查器。
@@ -114,7 +114,7 @@
 - **彼此不许互相依赖**：`cargo package --workspace` 会连实验层一起打包，而指向未发布 crate 的
   路径依赖没有版本可填 ⇒ 打包失败。共享代码只能下沉到可发布 crate。这条由 `scripts/publish_graph.py` 强制；
 - **入口是独立二进制**（`trit-net`、`trit-machines`、…），不并进 `trit` CLI，避免实验面污染稳定命令行；
-- **结论要带回边界标签**：实验层里关于「三值红利」的结论必须按 `docs/positioning/TERNARY-BOUNDARIES.md` 归类，
+- **结论要带回边界标签**：实验层里关于「三值红利」的结论按 `docs/positioning/TERNARY-BOUNDARIES.md` 归类，
   并同时给二进制基线（§6）与高压测试（§7）；
 - **彼此不许互相依赖**的例外是 dev-dependencies（不进发布链，`cargo package` 剥离 path dev-deps，
   2026-10-24 实证并由 `scripts/publish_graph.py` 放行）。
