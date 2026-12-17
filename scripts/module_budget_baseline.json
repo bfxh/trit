@@ -880,11 +880,19 @@
     },
     {
       "file": "crates/trit-build/src/store/stream.rs",
-      "lines": 137
+      "lines": 129
     },
     {
       "file": "crates/trit-build/src/store/stream/atomic.rs",
-      "lines": 17
+      "lines": 10
+    },
+    {
+      "file": "crates/trit-build/src/store/stream/temp.rs",
+      "lines": 50
+    },
+    {
+      "file": "crates/trit-build/src/store/stream/temp_tests.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-build/src/store/stream_hash.rs",
@@ -4232,7 +4240,15 @@
     },
     {
       "file": "crates/trit-immune/src/server/request_head.rs",
-      "lines": 47
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-immune/src/server/request_parse.rs",
+      "lines": 76
+    },
+    {
+      "file": "crates/trit-immune/src/server/request_parse_tests.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-immune/src/server/request_tests.rs",
@@ -5472,7 +5488,7 @@
     },
     {
       "file": "crates/trit-orch/src/delivery.rs",
-      "lines": 476
+      "lines": 470
     },
     {
       "file": "crates/trit-orch/src/delivery/check.rs",
@@ -5496,7 +5512,7 @@
     },
     {
       "file": "crates/trit-orch/src/effects/persist/backup.rs",
-      "lines": 82
+      "lines": 79
     },
     {
       "file": "crates/trit-orch/src/effects/persist/core.rs",
@@ -5588,7 +5604,15 @@
     },
     {
       "file": "crates/trit-orch/src/io_atomic.rs",
-      "lines": 83
+      "lines": 49
+    },
+    {
+      "file": "crates/trit-orch/src/io_atomic_tests.rs",
+      "lines": 190
+    },
+    {
+      "file": "crates/trit-orch/src/io_secure.rs",
+      "lines": 84
     },
     {
       "file": "crates/trit-orch/src/lib.rs",
@@ -5704,7 +5728,7 @@
     },
     {
       "file": "crates/trit-orch/src/shadow/store.rs",
-      "lines": 277
+      "lines": 266
     },
     {
       "file": "crates/trit-orch/src/status.rs",
@@ -5756,7 +5780,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/anchor.rs",
-      "lines": 199
+      "lines": 186
     },
     {
       "file": "crates/trit-orch/src/trace_store/commit.rs",
@@ -5768,7 +5792,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/legacy.rs",
-      "lines": 134
+      "lines": 125
     },
     {
       "file": "crates/trit-orch/src/trace_store/legacy_migrate.rs",
@@ -5776,7 +5800,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/lock.rs",
-      "lines": 86
+      "lines": 85
     },
     {
       "file": "crates/trit-orch/src/trace_store/lock_age_test.rs",
@@ -5808,11 +5832,11 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/watermark.rs",
-      "lines": 50
+      "lines": 36
     },
     {
       "file": "crates/trit-orch/src/trace_store/write.rs",
-      "lines": 87
+      "lines": 85
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend.rs",
@@ -5824,7 +5848,7 @@
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/cas_anchor.rs",
-      "lines": 65
+      "lines": 59
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/cas_chain.rs",
@@ -6123,6 +6147,10 @@
       "lines": 70
     },
     {
+      "file": "crates/trit-orch/tests/storage_links.rs",
+      "lines": 94
+    },
+    {
       "file": "crates/trit-orch/tests/store.rs",
       "lines": 2
     },
@@ -6356,7 +6384,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard.rs",
-      "lines": 23
+      "lines": 20
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard_tests.rs",
@@ -6588,7 +6616,7 @@
     },
     {
       "file": "crates/trit-parts/src/geo.rs",
-      "lines": 285
+      "lines": 284
     },
     {
       "file": "crates/trit-parts/src/glb/manifest.rs",
@@ -6668,7 +6696,7 @@
     },
     {
       "file": "crates/trit-parts/src/mesh/io.rs",
-      "lines": 222
+      "lines": 220
     },
     {
       "file": "crates/trit-parts/src/mesh/mod.rs",
@@ -6796,7 +6824,7 @@
     },
     {
       "file": "crates/trit-parts/src/splat/io/write.rs",
-      "lines": 52
+      "lines": 48
     },
     {
       "file": "crates/trit-parts/src/splat/layout.rs",
@@ -6820,7 +6848,7 @@
     },
     {
       "file": "crates/trit-parts/src/state/mod.rs",
-      "lines": 177
+      "lines": 175
     },
     {
       "file": "crates/trit-parts/src/state/tpn.rs",
@@ -6892,7 +6920,7 @@
     },
     {
       "file": "crates/trit-parts/src/tpm.rs",
-      "lines": 246
+      "lines": 244
     },
     {
       "file": "crates/trit-parts/src/tpm/limits.rs",
@@ -6900,7 +6928,7 @@
     },
     {
       "file": "crates/trit-parts/src/uv.rs",
-      "lines": 171
+      "lines": 168
     },
     {
       "file": "crates/trit-parts/src/weights.rs",
@@ -7668,7 +7696,7 @@
     },
     {
       "file": "crates/trit-schedule/src/checkpoint/file.rs",
-      "lines": 398
+      "lines": 393
     },
     {
       "file": "crates/trit-schedule/src/checkpoint/index.rs",
@@ -7731,6 +7759,10 @@
       "lines": 66
     },
     {
+      "file": "crates/trit-schedule/tests/checkpoint_symlink.rs",
+      "lines": 48
+    },
+    {
       "file": "crates/trit-schedule/tests/stop_promotion.rs",
       "lines": 67
     },
@@ -7768,11 +7800,11 @@
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/batch/load.rs",
-      "lines": 21
+      "lines": 18
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/batch/metrics.rs",
-      "lines": 49
+      "lines": 46
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/batch/parallel.rs",
@@ -7996,7 +8028,7 @@
     },
     {
       "file": "crates/trit-splat/src/raster/render.rs",
-      "lines": 168
+      "lines": 164
     },
     {
       "file": "crates/trit-splat/src/raster/tail.rs",
@@ -9280,7 +9312,15 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
-      "lines": 417
+      "lines": 309
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request.rs",
+      "lines": 201
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_security_tests.rs",
+      "lines": 128
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_tests.rs",

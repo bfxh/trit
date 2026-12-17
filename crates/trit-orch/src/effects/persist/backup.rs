@@ -1,6 +1,6 @@
 //! 台账的原子替换与备份回退。目标损坏或缺失时都回退固定 `.bak`。
 
-use std::io::{ErrorKind, Write};
+use std::io::ErrorKind;
 use std::path::PathBuf;
 
 use crate::{Error, Ledger};
@@ -19,15 +19,12 @@ impl LedgerStore {
     pub fn save(&self, ledger: &Ledger) -> Result<(), Error> {
         let _file_lock = self.lock()?;
         let temporary = self.temporary_path();
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
-        let mut file = std::fs::File::create(&temporary).map_err(|error| self.io(error))?;
-        file.write_all(ledger.to_json().as_bytes())
-            .map_err(|error| self.io(error))?;
-        file.sync_all().map_err(|error| self.io(error))?;
+        crate::io_atomic::ensure_parent(&self.path, "台账")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
+        crate::io_atomic::reject(&self.path, "台账")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
+        crate::io_atomic::write_synced(&temporary, ledger.to_json().as_bytes(), "台账")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
         let backup = self.backup_path();
         if self.path.exists() {
             let _ = std::fs::remove_file(&backup);

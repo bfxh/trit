@@ -673,7 +673,7 @@ pub(crate) fn tex_gen_cmd(argv: &[String]) {
         println!("{k:<8} {gm:.3}±{gs:.3}      {dm:.3}±{ds:.3}      {sr:.2}    {pd:.3}");
         let _ = &data;
         if let Some(dir) = &outdir {
-            std::fs::create_dir_all(dir).ok();
+            trit_fsguard::dir::ensure_dir(dir, "调试图目录").ok();
             let mut bytes = format!(
                 "P6
 {n} {n}
@@ -685,7 +685,7 @@ pub(crate) fn tex_gen_cmd(argv: &[String]) {
                 let c = (v.clamp(0.0, 1.0) * 255.0) as u8;
                 bytes.extend_from_slice(&[c, c, c]);
             }
-            std::fs::write(dir.join(format!("gen_{k}.ppm")), bytes).ok();
+            trit_fsguard::save::write(&dir.join(format!("gen_{k}.ppm")), bytes, "调试图").ok();
         }
     }
     println!("（接缝比 ≈1 表示边界与内部同量级；最近补丁距太小 = 在抄训练集）");

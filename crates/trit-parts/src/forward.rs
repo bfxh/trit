@@ -27,7 +27,7 @@ pub fn forward(
             for f in &v {
                 bytes.extend_from_slice(&f.to_le_bytes());
             }
-            std::fs::write(d.join(format!("mid_{name}.bin")), bytes).ok();
+            trit_fsguard::save::write(&d.join(format!("mid_{name}.bin")), bytes, "调试转储").ok();
             trit_log::debug!("  转储 mid_{name} ({n} 元素)");
         }
     };

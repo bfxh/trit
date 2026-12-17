@@ -2817,9 +2817,9 @@
   },
   {
     "name": "wspace-mcp-http: chunked 不再拒（当空体解析）",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
-    "old": "            chunked = true;",
-    "new": "            chunked = false;",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request.rs",
+    "old": "            return Err(reject(411, \"只接受带 Content-Length 的请求\"));",
+    "new": "            continue;",
     "pkg": "trit-wspace",
     "filter": "chunked_and_wrong_content_type_are_refused"
   },

@@ -40,10 +40,7 @@ pub(super) fn write_psnr_json(
         "mean_db": mean.filter(|v| v.is_finite()),
         "mean_infinite": mean.map(|v| v.is_infinite()).unwrap_or(false),
     });
-    crate::guard::reject_symlink(path)?;
-    std::fs::write(
-        path,
-        serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| format!("写 PSNR JSON {}: {e}", path.display()))
+    let body = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
+    trit_fsguard::save::write(path, body, "PSNR JSON")
+        .map_err(|e| format!("写 PSNR JSON {}: {e}", path.display()))
 }

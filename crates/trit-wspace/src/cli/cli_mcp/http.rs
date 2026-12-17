@@ -7,7 +7,7 @@
 //! 请求必须是本机来源，挡 DNS rebinding；头 64 KiB、体 32 MiB 超了回 413；会话数有上限。
 
 use std::collections::HashMap;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -17,6 +17,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::{Value, json};
 
 use crate::mcp::{Mcp, PROTOCOL_VERSIONS};
+
+mod request;
+use request::{REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
 
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
@@ -96,6 +99,10 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
             let _ = respond(&mut stream, 503, &[], b"too many connections");
             continue;
         }
+        if configure_stream(&stream, REQUEST_WAIT).is_err() {
+            live.fetch_sub(1, Ordering::AcqRel);
+            continue;
+        }
         let sessions = Arc::clone(&sessions);
         let slot = Arc::clone(&live);
         if thread::Builder::new()
@@ -109,20 +116,6 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-/// 一次解析完的请求。
-struct Request {
-    method: String,
-    path: String,
-    headers: Vec<(String, String)>,
-    body: Vec<u8>,
-}
-
-/// 读请求失败时的状态码：400 报文坏、413 太大、411 缺长度。
-struct Rejected {
-    status: u16,
-    message: String,
 }
 
 fn handle(stream: &mut TcpStream, sessions: &Sessions) -> io::Result<()> {
@@ -245,21 +238,6 @@ fn header<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
         .map(|(_, value)| value.as_str())
 }
 
-/// `Origin` 只放行本机来源：浏览器里的恶意页面不该借 DNS rebinding 打进来。
-fn origin_allowed(origin: &str) -> bool {
-    let rest = origin.split_once("://").map_or(origin, |(_, rest)| rest);
-    let authority = rest.split(['/', '?']).next().unwrap_or(rest);
-    let host = if let Some(inner) = authority.strip_prefix('[') {
-        inner.split(']').next().unwrap_or(inner)
-    } else {
-        authority.split(':').next().unwrap_or(authority)
-    };
-    matches!(
-        host.to_ascii_lowercase().as_str(),
-        "localhost" | "127.0.0.1" | "::1"
-    )
-}
-
 fn error_body(id: Value, code: i64, message: &str) -> String {
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}}).to_string()
 }
@@ -280,96 +258,6 @@ fn new_session_id() -> String {
         .build_hasher()
         .finish();
     format!("{:016x}{:016x}", left.finish(), right)
-}
-
-fn read_request(stream: &mut TcpStream) -> Result<Request, Rejected> {
-    let mut buffer = Vec::new();
-    let mut chunk = [0u8; 4096];
-    let head_end = loop {
-        if let Some(position) = find(&buffer, b"\r\n\r\n") {
-            break position + 4;
-        }
-        if buffer.len() > MAX_HEAD {
-            return Err(Rejected {
-                status: 431,
-                message: "请求头过大".to_string(),
-            });
-        }
-        let read = stream.read(&mut chunk).map_err(io_rejected)?;
-        if read == 0 {
-            return Err(Rejected {
-                status: 400,
-                message: "连接提前关闭".to_string(),
-            });
-        }
-        buffer.extend_from_slice(&chunk[..read]);
-    };
-    let head = String::from_utf8_lossy(&buffer[..head_end]).to_string();
-    let mut lines = head.split("\r\n");
-    let mut parts = lines.next().unwrap_or("").split_whitespace();
-    let method = parts.next().unwrap_or("").to_ascii_uppercase();
-    let target = parts.next().unwrap_or("");
-    let mut headers: Vec<(String, String)> = Vec::new();
-    let mut content_length = 0usize;
-    let mut chunked = false;
-    for line in lines {
-        let Some((key, value)) = line.split_once(':') else {
-            continue;
-        };
-        let (key, value) = (key.trim().to_string(), value.trim().to_string());
-        if key.eq_ignore_ascii_case("content-length") {
-            content_length = value.parse().unwrap_or(0);
-        }
-        if key.eq_ignore_ascii_case("transfer-encoding") && value.eq_ignore_ascii_case("chunked") {
-            chunked = true;
-        }
-        headers.push((key, value));
-    }
-    if chunked {
-        return Err(Rejected {
-            status: 411,
-            message: "只接受带 Content-Length 的请求".to_string(),
-        });
-    }
-    if content_length > MAX_BODY {
-        return Err(Rejected {
-            status: 413,
-            message: "请求体过大".to_string(),
-        });
-    }
-    let mut body = buffer[head_end..].to_vec();
-    while body.len() < content_length {
-        let read = stream.read(&mut chunk).map_err(io_rejected)?;
-        if read == 0 {
-            break;
-        }
-        body.extend_from_slice(&chunk[..read]);
-    }
-    body.truncate(content_length);
-    let path = target
-        .split(['?', '#'])
-        .next()
-        .unwrap_or(target)
-        .to_string();
-    Ok(Request {
-        method,
-        path,
-        headers,
-        body,
-    })
-}
-
-fn io_rejected(error: io::Error) -> Rejected {
-    Rejected {
-        status: 400,
-        message: format!("读请求失败：{error}"),
-    }
-}
-
-fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack
-        .windows(needle.len())
-        .position(|window| window == needle)
 }
 
 fn respond(
@@ -415,3 +303,7 @@ fn reason(status: u16) -> &'static str {
 #[cfg(test)]
 #[path = "http_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "http_security_tests.rs"]
+mod security_tests;

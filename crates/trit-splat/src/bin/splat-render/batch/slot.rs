@@ -1,6 +1,4 @@
-//! 单帧落盘：RGB PNG 与可选 16-bit 深度 PNG。
-//! 深度 PNG 为灰度 16-bit，按 `--depth-max` 线性量化（0..65535）；
-//! 未覆盖背景与超出 range 的远点都饱和到 65535。
+//! 单帧落盘：RGB PNG 与可选 16-bit 深度 PNG；深度按 `--depth-max` 线性量化到 0..65535。
 use std::path::{Path, PathBuf};
 use trit_splat::camera::Transforms;
 use trit_splat::color::ColorConfig;
@@ -111,11 +109,13 @@ fn write_depth_png(
             clipped, depth_max
         );
     }
-    crate::guard::reject_symlink(path)?;
-    let file = std::fs::File::create(path).map_err(|e| format!("建深度 PNG 失败: {e}"))?;
-    let mut encoder = png::Encoder::new(file, width, height);
-    encoder.set_color(png::ColorType::Grayscale);
-    encoder.set_depth(png::BitDepth::Sixteen);
-    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    writer.write_image_data(&data).map_err(|e| e.to_string())
+    let mut png_out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut png_out, width, height);
+        encoder.set_color(png::ColorType::Grayscale);
+        encoder.set_depth(png::BitDepth::Sixteen);
+        let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
+        writer.write_image_data(&data).map_err(|e| e.to_string())?;
+    }
+    trit_fsguard::save::write(path, &png_out, "深度 PNG")
 }

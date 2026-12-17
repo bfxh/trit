@@ -36,48 +36,14 @@ pub(crate) fn replace_file(temp: &Path, dest: &Path) -> io::Result<()> {
     }
 }
 
+/// 安全写、拒绝链接、原子落盘与临时名分配都在这里。
+#[path = "io_secure.rs"]
+mod io_secure;
+
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) use io_secure::NEXT_TEMP;
+pub(crate) use io_secure::{ensure_parent, reject, trace_reject, trace_write, write_synced};
 
-    struct Dir(std::path::PathBuf);
-
-    impl Drop for Dir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    /// 夹具按测试名分目录：二进制内测试是并发线程，只按 pid 分会撞同一个 `ledger.json`，截断窗口里读到空文件。
-    fn dir(tag: &str) -> Dir {
-        let base = std::env::temp_dir();
-        let path = base.join(format!("trit-io-atomic-{}-{tag}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).expect("temp dir");
-        Dir(path)
-    }
-
-    #[test]
-    fn replace_swaps_whole_file_over_existing_target() {
-        let dir = dir("swap");
-        let dest = dir.0.join("ledger.json");
-        let temp = dir.0.join("ledger.json.tmp");
-        std::fs::write(&dest, b"old").unwrap();
-        std::fs::write(&temp, b"new").unwrap();
-        replace_file(&temp, &dest).expect("目标存在时 rename 就该直接覆盖");
-
-        assert_eq!(std::fs::read(&dest).unwrap(), b"new");
-        assert!(!temp.exists(), "换成功后不应留下 tmp");
-    }
-
-    #[test]
-    fn failed_replace_leaves_target_alone() {
-        let dir = dir("fail");
-        let dest = dir.0.join("ledger.json");
-        std::fs::write(&dest, b"old").unwrap();
-
-        let error = replace_file(&dir.0.join("missing.tmp"), &dest);
-        assert!(error.is_err());
-        assert_eq!(std::fs::read(&dest).unwrap(), b"old");
-    }
-}
+#[cfg(test)]
+#[path = "io_atomic_tests.rs"]
+mod tests;

@@ -32,25 +32,24 @@ impl FileLock {
         let mut name = log.as_os_str().to_os_string();
         name.push(".lock");
         let path = PathBuf::from(name);
-        if let Some(parent) = path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|error| Error::TraceIo {
-                path: parent.display().to_string(),
-                message: error.to_string(),
-            })?;
-        }
+        crate::io_atomic::ensure_parent(&path, "轨迹锁").map_err(|message| Error::TraceIo {
+            path: path.display().to_string(),
+            message,
+        })?;
         // 读 + 写：Windows 的 LockFileEx 不接受只开 append 的句柄。
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&path)
-            .map_err(|error| Error::TraceIo {
-                path: path.display().to_string(),
-                message: error.to_string(),
-            })?;
+        let file = {
+            crate::io_atomic::trace_reject(&path, "轨迹锁")?;
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(&path)
+                .map_err(|error| Error::TraceIo {
+                    path: path.display().to_string(),
+                    message: error.to_string(),
+                })?
+        };
         let started = Instant::now();
         loop {
             match file.try_lock() {

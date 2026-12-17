@@ -325,9 +325,9 @@ fn run(argv: &[String]) {
             "⚠️ 域外嫌疑：部件占比 {f:.3} 不在 [{lo:.3}, {hi:.3}]；输出仍写出，勿直接下游使用"
         );
     }
-    std::fs::create_dir_all(&outdir).ok();
+    trit_fsguard::dir::ensure_dir(&outdir, "输出目录").ok();
     let bin: Vec<u8> = ids.iter().flat_map(|v| v.to_le_bytes()).collect();
-    std::fs::write(outdir.join("ids.bin"), bin).ok();
+    trit_fsguard::save::write(outdir.join("ids.bin"), bin, "输出").ok();
     let mut pgm = format!(
         "P5
 {res} {res}
@@ -338,7 +338,7 @@ fn run(argv: &[String]) {
     for &id in &ids {
         pgm.extend_from_slice(&(id as u16).to_be_bytes());
     }
-    std::fs::write(outdir.join("ids.pgm"), pgm).ok();
+    trit_fsguard::save::write(outdir.join("ids.pgm"), pgm, "输出").ok();
     println!(
         "{}  {}²  后端 {backend}  {ms:.1} ms  部件像素 {parts}（{:.2}%）  不同 id {}  清单外 {unk}",
         image.display(),
@@ -450,7 +450,7 @@ fn batch(argv: &[String]) {
             .unwrap_or_default()
             .to_string_lossy()
             .to_string();
-        std::fs::write(outdir.join(format!("{stem}.ids.bin")), bin).ok();
+        trit_fsguard::save::write(outdir.join(format!("{stem}.ids.bin")), bin, "输出").ok();
         frames += 1;
     }
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -596,9 +596,9 @@ fn pipeline(argv: &[String]) {
     }
 
     let ids = decode_ids(&logits, res as u32, &pl);
-    std::fs::create_dir_all(&outdir).ok();
+    trit_fsguard::dir::ensure_dir(&outdir, "输出目录").ok();
     let bin: Vec<u8> = ids.iter().flat_map(|v| v.to_le_bytes()).collect();
-    std::fs::write(outdir.join("ids.bin"), bin).ok();
+    trit_fsguard::save::write(outdir.join("ids.bin"), bin, "输出").ok();
     let parts_px = ids.iter().filter(|&&v| v > 0).count();
     println!(
         "{}  {w0}×{h0} → {res}²  {ms:.1} ms  部件像素 {parts_px}（{:.2}%）",
