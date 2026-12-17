@@ -20,7 +20,7 @@ S+；约 3–5 天；可拆成 Lean 语义、Rust 数据桥、Verus 打包层三
 - 仓库：`bfxh/trit`
 - 分支：`feat/trivec-bulk-bridge`
 - 起点 SHA：`337fb667`
-- 环境：Lean `4.35.0`（`interop/lean/lean-toolchain` 固定）；Rust 1.89+；Verus 按 `verus/` 现有工具链。
+- 环境：Lean `4.37.1`（`interop/lean/lean-toolchain` 固定）；Rust 1.89+；Verus 按 `verus/` 现有工具链。
 
 ## 必读（按顺序）
 - `interop/lean/Trit/Bulk.lean`：现有 `TVec` 语义模型与 35 条定理。

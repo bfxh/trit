@@ -1,7 +1,7 @@
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
 
 > 与 [`verus/`](../verus/)（`trit-verified`，Verus/SMT）**同位**的第二个验证锚点：
-> 用 Lean 4.37.0（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
+> 用 Lean 4.37.1（依赖类型论内核）这套**独立证明系统**，交叉核对 `trit-core`
 > 的 K3 / Ł3 / B3 真值表，补上 verus 已覆盖的四值 B4、位平面 TriBit 单 lane
 > 与 `TriVec` 整向量逐 lane 语义、`TriPlane` 位平面打包/尾部 mask/`set` 写入、
 > `try_from_binary` 字数与尾部语义、`try_get` / `try_set` / `try_word` 索引错误与
@@ -4103,7 +4103,7 @@ lake build          # 零外部依赖，离线构建；全绿 = 全部定理通�
 lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdin 读 DFA 语料）
 ```
 
-工具链锁定在 `lean-toolchain`（`4.37.0`）；`lakefile.lean` 无任何
+工具链锁定在 `lean-toolchain`（`4.37.1`）；`lakefile.lean` 无任何
 `require` 依赖（不装 Mathlib，全部用核心库 + `omega` 完成）。
 改了 `crates/trit-core/src/algebra.rs` / `value.rs` 的真值表后，先运行
 `python3 scripts/lean_align.py --write` 再 `lake build`；`GeneratedTables.lean`

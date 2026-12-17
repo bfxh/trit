@@ -6,7 +6,7 @@
 
 ## 1. 一句话结论
 
-`interop/lean` 是**一个独立的小 Lake 包**（固定 Lean 4.37.0、零 Mathlib、
+`interop/lean` 是**一个独立的小 Lake 包**（固定 Lean 4.37.1、零 Mathlib、
 7 个构建目标、`Trit/Bulk.lean` 约 330 行），它不需要把 `trit-core` 搬进 Lean，
 也不需要枚举 2^n 个位模式，就能对**所有长度、所有下标**证明：
 
@@ -30,7 +30,7 @@ view (orvB3 a b) i             = poisonOr  (view a i) (view b i)
 ## 2. 小仓库的结构
 
 ```text
-interop/lean/               独立 Lake 包（lean-toolchain = 4.37.0）
+interop/lean/               独立 Lake 包（lean-toolchain = 4.37.1）
 ├── lakefile.lean           lean_lib Trit + lean_exe tritLean
 ├── Trit/K3.lean            K3 语义、位平面 encode/decode、andBits/orBits/notBits
 ├── Trit/Belnap4.lean       Belnap 四值语义与位平面公式
@@ -140,7 +140,7 @@ EOF
 lake env lean /tmp/Audit.lean
 ```
 
-实测输出（2026-12-16，本机 Lean 4.37.0）：
+实测输出（2026-12-18，本机 Lean 4.37.1）：
 
 ```text
 'TritFormal.andv_view' depends on axioms: [propext, Classical.choice]
