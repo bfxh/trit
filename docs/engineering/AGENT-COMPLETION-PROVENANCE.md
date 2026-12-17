@@ -27,12 +27,12 @@ snapshot 里写一个 `Passed`，`finish` 就会报完成，不需要任何 exec
   3. 用 `receipt.report(&spec)` 重算 `CheckReport`，比较 `epoch` / `checks` / `result`；
   4. 缺 receipt → `UnattestedEvidence { count, tasks }`；
   5. 不一致 → `ReceiptMismatch { task }`。
-- 同一个完成门还收紧了授权：`Settled` 任务必须 `authorization == True`；`False` / `Unknown`
-  一律计入 `inconclusive`，不能用一条 `Passed` 反推“已授权完成”。复现实验：
+- 同一个完成门还收紧了授权：`Settled` 任务要求 `authorization == True`；`False` / `Unknown`
+  都计入 `inconclusive`，不能用一条 `Passed` 反推“已授权完成”。复现实验：
   `authorization:"False"` + 有效 receipt 在修复前返回 `ok:true`，修复后返回
   `kind:"incomplete"`、`inconclusive:1`。
 - 旧 `Progress::finish` 保留为库层旧入口，并标记 `deprecated`：它只从快照计事实，
-  不要求回执；新调用方应使用 `finish_with_receipts`。
+  无需回执；新调用方应使用 `finish_with_receipts`。
 - CLI `finish` 新增 `receipts` 映射；`min_assertions` 为可选全局下限，缺省时完全采用
   各 `TaskSpec.policy.min_assertions`（旧 JSON 缺该字段时默认 1）；默认要求回执。
 - `trit-orch finish --allow-unattested` 是显式 legacy 逃生门，只接受无回执的旧快照；
@@ -94,11 +94,11 @@ printf '%s' '{"tasks":[{"task":{"id":"a","priority":0,"duration":1,"deps":[]},
 - `Receipt` 只是**执行器自报**的 exit/断言数，不是密码学签名。恶意宿主可以伪造一条 receipt；
   本层解决的是「模型只写 CheckReport、不提供执行回执」这一类幻觉，不解决「宿主本身不可信」。
 - `finish_with_receipts` 的默认 `HostMeasuredOnly` 路径已要求每条 decisive 回执带
-  `plan`：`revision` 必须等于 `snapshot.revision`，`acceptance_digest` 必须等于
+  `plan`：`revision` 与 `snapshot.revision` 相等，`acceptance_digest` 与
   `acceptance_digest(spec, effective_threshold)`（见 `crates/trit-orch/src/progress/finish/check.rs`）。
   `effective_threshold = max(TaskSpec.policy.min_assertions, 调用方全局下限)`；缺绑定/不符返回
   `receipt_observation_mismatch`，`field` 取 `plan` / `revision` /
-  `acceptance_digest`；显式 `--allow-self-reported` 逃生舱不要求 `plan` 绑定。
+  `acceptance_digest`；显式 `--allow-self-reported` 逃生舱跳过 `plan` 绑定。
 - `acceptance_digest` 固定的是 `TaskSpec` 的 `serde_json` 字节（现在包含
   `policy.min_assertions`）加本次有效阈值，属于结构等价而非跨语言语义规范哈希；
   它防「测量后换阈值」，但不证明阈值本身合理。

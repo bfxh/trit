@@ -18,11 +18,11 @@ sent -> delivered -> read -> acted
 | 状态 | 谁登记 | 必填 | 含义 |
 |---|---|---|---|
 | `sent` | 包的 `from` | 包文件 | 发送方把包写进本地账本，绑定包字节 SHA-256 |
-| `delivered` | 包的 `to` | `actor` 必须是 `to` | 接收方确认包已到手 |
+| `delivered` | 包的 `to` | `actor` 是 `to` | 接收方确认包已到手 |
 | `read` | 包的 `to` | 同上 | 接收方确认读过 goal/next_action |
-| `acted` | 包的 `to` | 同上 + `evidence` | 接收方确认已动手，证据必须是仓库相对文本 |
+| `acted` | 包的 `to` | 同上 + `evidence` | 接收方确认已动手，证据是仓库相对文本 |
 
-- 顺序不可跳：`act` 之前必须有 `read`，`read` 之前必须有 `delivered`；跳态返回
+- 顺序固定：`act` 之前有 `read`，`read` 之前有 `delivered`；跳态返回
   `ReceiptSkip`。
 - actor 不可冒名：`sent` 只能是 `from`，后三态只能是 `to`；不匹配 `InputParse`。
 - `acted` 的证据不能为空，不能带盘符/UNC 路径；可以写 `commit:<sha>`、
@@ -97,7 +97,7 @@ CLI 仍是 stdin 一份 JSON、stdout 一份 JSON：
 - `cargo test -p trit-orch --test delivery --test delivery_cli --test delivery_check`：**9/9**
   - `sent_then_attach_is_idempotent_and_stays_at_delivered`：sent 幂等、attach 只到
     delivered、重复 attach 不再推进；
-  - `four_states_require_order_actor_and_acted_evidence`：跳态拒绝、actor 必须匹配、
+- `four_states_require_order_actor_and_acted_evidence`：跳态拒绝、actor 匹配、
     acted 缺证据拒绝、四态齐全后 `verify=complete`；
   - `skip_and_packet_tampering_are_refused`：`act` 跳态被拒；包字节改写后 `sent`
     拒绝续账、`verify=invalid`；
@@ -122,7 +122,7 @@ CLI 仍是 stdin 一份 JSON、stdout 一份 JSON：
   在本地账本上登记了这个事件。
 - **不替 handoff 判树**：包哈希只绑定包字节；树是否仍是交接时那棵，仍由交接门的
   `base_commit + state_hash` 回答。
-- **不自动推进 read/acted**：`attach`/`gate` 最多写 delivered；read/acted 必须由接收方
+- **不自动推进 read/acted**：`attach`/`gate` 最多写 delivered；read/acted 由接收方
   显式调用 `advance`，避免把“gate 通过”误写成“已读/已做”。
 - **宿主集成是调用方责任**：Rust CLI 已提供 `gate` 一键落账和 `check` 只读预检，但
   `agent_verify --handoff` 仍只做交接门；是否在宿主里接 `check`/`gate` 由调用方决定，
@@ -130,4 +130,4 @@ CLI 仍是 stdin 一份 JSON、stdout 一份 JSON：
 - **跨机不适用**：账本默认在本机 `.agent/delivery/`；跨机交接仍需把包放到共享位置，
   账本各自维护。
 - **Python 版本已退场**：`tools/delivery_receipt.py` 与 `selftest.ps1` 的 AW1–AW3 不再
-  维护；不要新增 Python attach 路径。
+维护；不新增 Python attach 路径。

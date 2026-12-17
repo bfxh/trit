@@ -1,7 +1,7 @@
 # trit worktree 负责人表（2026-11-10 治理更新）
 
 数据源：`git worktree list` 实时生成；负责人经用户确认为 bfxh（本人工程，非智能体所有）。
-脏工作区在确认前不要 rebase/清理；“已并入 main”按 `git merge-base --is-ancestor HEAD main` 判定（squash 合入的分支此法判 no，需 PR 证据）。
+脏工作区在确认前不 rebase/清理；“已并入 main”按 `git merge-base --is-ancestor HEAD main` 判定（squash 合入的分支此法判 no，需 PR 证据）。
 
 | 路径 | 分支 | 负责人 | 脏 | 已并入 main | 最后提交 |
 |---|---|---|---:|---|---|

@@ -36,7 +36,7 @@
 - 缓存（`tools/doctor.py:288`、`:346`）：`.agent/doctor-cache.json` 只存 gates 面
   `{status, evidence, detail}` + 指纹；指纹一致才复用，`--refresh`（`:453`）强制重跑并重写。
   落盘前过 `tools/doctor.py:337` 的 `cache_allowed`：树能忽略这个文件（`git check-ignore`）才写，
-  没有 `.gitignore` 的仓库不写——体检工具不许把体检对象弄脏。
+  没有 `.gitignore` 的仓库不写——体检工具不能把体检对象弄脏。
 - simchain 面（`tools/doctor.py:390`）：只读 `.agent/last-simchain.json`，`violations > 0` 判 FAIL；
   文件缺失 / 坏 JSON / 自相矛盾（顶层计数与 `scenario_details` 的行数或违规数不一致）判
   UNAVAILABLE 并给重跑命令。不判报告新鲜度，只把 `at` 打进 evidence/detail——与 selftest 面
@@ -211,6 +211,6 @@ pwsh tools/selftest.ps1                 # AM25 / AM25b / AM26 + AI30–AI35
 - racy 漏检（同尺寸同 mtime 改写）：**没有构造攻击样例**；只有 Git 的同类边界作参照。
 - POSIX 上 journal 的 `safe_rel` 行为：**没有实机验证**。
 - simchain 报告的新鲜度：**没有过期判据**；doctor 只把 `at` 打进 detail，多久没跑算过期、
-  要不要判 WARN 未定义。
+  是否判 WARN 未定义。
 - simchain 面的违规分支只在 fixture 里验过（AI32/AI33）；真仓最近一份报告是 0 违规，
   没有“真实违规报告进 doctor”的实机读数。

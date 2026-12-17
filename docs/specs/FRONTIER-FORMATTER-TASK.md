@@ -15,7 +15,7 @@
 
 - `docs/specs/FRONTIER.md` §1.4（质量不变的超越：基线 / 读数 / 负结果）
 - `docs/AGENT-TASK-STANDARD.md` §2（S 级四门槛）
-- `docs/tech-stack-policy.md`（新增 `.py` 只准落测试路径；实现必须是 Rust）
+- `docs/tech-stack-policy.md`（新增 `.py` 只落测试路径；实现走 Rust）
 - `docs/positioning/LAYERS.md`（新代码归位判据）
 
 ## 目标（G1..G5）
@@ -40,7 +40,7 @@ oracle：prettier **3.10.1**（Node 20+，`prettier.format` API，单进程）�
 | 峰值内存 | RSS 264–277 MB；heapUsed 114–177 MB |
 
 G3 据此换算：单线程 ≥ **2.6 MiB/s**（2×），4 线程 ≥ **3.9 MiB/s**（3×），RSS ≤ **265 MB**。
-读数随机器变化，派发时必须在同机重测并替换本节。
+读数随机器变化，派发时同机重测并替换本节。
 
 复算要点（语料与脚本放仓外临时目录，不提交）：
 
@@ -85,9 +85,9 @@ node tools/frontier/bench_prettier.js --corpus <语料目录> --out target/prett
 ## 失败模式与回退
 
 - 无法覆盖的语法（装饰器、JSX 边缘、TypeScript 类型语法的最深嵌套）→ 记录到负结果表，
-  退化为**原文透传 + 显式警告**，不许静默改写。
-- 性能未达到 G3 的目标值 → 保留 prettier 为默认件，写清差多少与原因；不许"先替换再优化"。
-- oracle 行为不确定（prettier 版本差异）→ 固定 oracle 版本并记录，不许拿不同版本对比。
+退化为**原文透传 + 显式警告**，不静默改写。
+- 性能未达到 G3 的目标值 → 保留 prettier 为默认件，写清差多少与原因；不“先替换再优化”。
+- oracle 行为不确定（prettier 版本差异）→ 固定 oracle 版本并记录，不拿不同版本对比。
 
 ## 交付物
 
@@ -134,7 +134,7 @@ node tools/frontier/bench_prettier.js --corpus <语料目录> --out target/prett
 - setext 标题（`Title` + `=====`）与 frontmatter 明确 `Unsupported`，不静默改写。
 - 范围只有 JSON 与 Markdown；JS/TS 返回 `FormatError::Unsupported`，没有半成品实现。
 - 4 线程 **3.32×** 已在 24 核机器验证（`benches/threads.rs`）；8 线程 3.90×，继续加线程受内存带宽限制。
-  分块必须按**字节**：按文档数会把 84 KB 大文档压到一个线程，实测只有 2.83×。
+分块按**字节**：按文档数会把 84 KB 大文档压到一个线程，实测只有 2.83×。
 - 接入面只有 4 个手写 JSON（`crates/trit-wspace/mcp.example.json`、`examples/policy.json`、
   `jobs/example.json`、`.github/data-pipeline.json`）；机器生成的基线文件（`scripts/*baseline*.json`）
   仍是 `json.dump` 风格，没有接进来——它们与 prettier 风格的差异会产生巨大 diff，需要单独一轮迁移。

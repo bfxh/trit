@@ -17,7 +17,7 @@
 4. **记录版本**。CI 在编译前打印 `rustc --version` 与 `cargo --version`；发布产物/日志带上
    `rustc -vV`，避免事后无法归因。
 5. **接受首轮全量重编**。rustc 版本一变，target 指纹整体失效；这是缓存正确性，不是 cache 配置坏了。
-   不要跨版本共享 target，也不要指望 sccache 跨编译器版本复用产物。CI 的 `rust-cache` 会随
+   跨版本共享 target 或指望 sccache 跨编译器版本复用产物都不成立。CI 的 `rust-cache` 会随
    rustc 版本换代，首轮冷、后续暖。
 6. **坏了就修，不长期 pin**。新 stable 的 lint/编译失败优先 fix forward。只有确认是编译器
    regression 时，才用 `rust-toolchain.toml` 临时固定到上一个 stable，并同时开 issue、写回归期限；
@@ -60,5 +60,5 @@ python scripts/module_budget.py
 
 - 临时固定版本只写 `channel = "stable"`，不写具体点版本；确认 regression 才写上一个 stable，
   并附 issue 与恢复期限。
-- 本机回退命令：`rustup default <上一个 stable>`；不要删旧工具链，方便复现。
-- 冻结/解冻工具链时同步检查 CI 的 `rust-cache` 键是否随版本换代，不要把旧 target 当新版本产物。
+- 本机回退命令：`rustup default <上一个 stable>`；旧工具链保留，方便复现。
+- 冻结/解冻工具链时同步检查 CI 的 `rust-cache` 键是否随版本换代，旧 target 不当新版本产物。
