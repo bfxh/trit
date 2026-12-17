@@ -76,8 +76,7 @@ fn run() -> Result<String, String> {
     let model = import_gguf(&bytes, &options).map_err(|error| error.to_string())?;
     let container =
         to_ttx2(&TtxDocument::Model(model.clone())).map_err(|error| error.to_string())?;
-    trit_texture::output::reject_symlink(output)?;
-    std::fs::write(output, &container).map_err(|error| format!("写入 {output:?} 失败：{error}"))?;
+    trit_fsguard::save::write(output, &container, "输出")?;
     let weights: usize = model.layers.iter().map(|layer| layer.weights.len()).sum();
     let zeros = model
         .layers

@@ -80,8 +80,7 @@ fn run() -> Result<(), String> {
     if files.is_empty() {
         return Err(format!("{} 下没有 PNG", data.display()));
     }
-    trit_texture::output::reject_symlink(&out)?;
-    std::fs::create_dir_all(&out).map_err(|e| format!("建不了 {}: {e}", out.display()))?;
+    trit_fsguard::dir::ensure_dir(&out, "输出目录")?;
 
     let mut entries: Vec<Entry> = Vec::with_capacity(files.len());
     let (mut checked, mut bad) = (0usize, 0usize);
@@ -93,7 +92,7 @@ fn run() -> Result<(), String> {
             .and_then(|s| s.to_str())
             .ok_or_else(|| format!("文件名非法: {}", p.display()))?;
         let ttx_name = format!("{}.ttx", name.trim_end_matches(".png"));
-        std::fs::write(out.join(&ttx_name), &ttx).map_err(|e| format!("写 {ttx_name}: {e}"))?;
+        trit_fsguard::save::write(&out.join(&ttx_name), &ttx, "纹理")?;
         let (psnr, max_err, c, b) = measure(&img.rgba, img.width, img.height, &ttx, stride)?;
         checked += c;
         bad += b;
@@ -111,7 +110,7 @@ fn run() -> Result<(), String> {
     }
 
     let index = tsv(&entries);
-    std::fs::write(out.join("pack.index.tsv"), &index).map_err(|e| format!("写索引: {e}"))?;
+    trit_fsguard::save::write(&out.join("pack.index.tsv"), &index, "索引")?;
     let index_sha = trit_core::fingerprint::sha256_hex(index.as_bytes());
     let fp = fingerprint_pngs(&files)?;
 
@@ -150,8 +149,7 @@ fn run() -> Result<(), String> {
     let manifest = arg(&argv, "--run-manifest")
         .map(PathBuf::from)
         .unwrap_or_else(|| out.join("pack.manifest.json"));
-    trit_texture::output::reject_symlink(&manifest)?;
-    std::fs::write(&manifest, body).map_err(|e| format!("写清单: {e}"))?;
+    trit_fsguard::save::write(&manifest, body, "清单")?;
     println!(
         "包 {}：{} 张，{:.2} dB，{:.3} bpp，{} 字节；索引 {}；清单 {}",
         out.display(),

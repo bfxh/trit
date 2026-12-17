@@ -47,6 +47,7 @@ pub fn detect_version(path: &Path) -> io::Result<u32> {
 /// 迁移使用合成 HLC 戳（物理位 = 0，计数递增，写者 = 0），
 /// 保证顺序不变。迁移后重放校验节点数一致。
 pub fn migrate_v1_to_v2(path: &Path) -> io::Result<MigrationReport> {
+    crate::journal_guard::reject(path)?;
     let text = std::fs::read_to_string(path)?;
     let mut lines = text.lines();
 
@@ -82,14 +83,13 @@ pub fn migrate_v1_to_v2(path: &Path) -> io::Result<MigrationReport> {
         counter += 1;
     }
 
-    // 备份旧文件
+    // 备份旧文件（过闸 + 原子写，拒绝符号链接/硬链接目标）
     let backup = backup_path(path);
-    std::fs::copy(path, &backup)?;
-
+    trit_fsguard::save::write(&backup, std::fs::read(path)?, "日志备份")
+        .map_err(io::Error::other)?;
     // 原子替换
-    let tmp = path.with_extension("journal.migrate-tmp");
-    std::fs::write(&tmp, new_lines.join("\n") + "\n")?;
-    std::fs::rename(&tmp, path)?;
+    trit_fsguard::save::write(path, new_lines.join("\n") + "\n", "日志")
+        .map_err(io::Error::other)?;
 
     // 删除旧快照（格式已变，缓存失效）
     let snap = path.with_extension("snapshot");

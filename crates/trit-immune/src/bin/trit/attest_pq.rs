@@ -80,7 +80,7 @@ fn pq_sign(args: &[String]) -> Result<(), CliError> {
     let text = render(&att);
     match out {
         Some(path) => {
-            std::fs::write(&path, &text)
+            trit_fsguard::save::write(&path, &text, "证词")
                 .map_err(|e| CliError::Runtime(format!("写 {} 失败：{e}", path.display())))?;
             println!("证词：{}（{} 字节）", path.display(), text.len());
         }
@@ -88,7 +88,7 @@ fn pq_sign(args: &[String]) -> Result<(), CliError> {
     }
     let vk_hex = verifying_key_hex(&vk);
     if let Some(path) = f.get("-k") {
-        std::fs::write(path, format!("{vk_hex}\n"))
+        trit_fsguard::save::write(std::path::Path::new(path), format!("{vk_hex}\n"), "公钥")
             .map_err(|e| CliError::Runtime(format!("写 {path} 失败：{e}")))?;
         println!("公钥：{path}");
     }

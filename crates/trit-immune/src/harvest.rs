@@ -9,7 +9,7 @@
 use crate::delta::{esc, unesc};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// 视为构建产物的目录名（命中即整棵删除）。
@@ -204,13 +204,8 @@ impl Registry {
             esc(&census),
             report.removed.len()
         );
-        let mut f = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)?;
-        f.write_all(line.as_bytes())?;
-        f.write_all(b"\n")?;
-        f.flush()?;
+        trit_fsguard::save::append(&self.path, format!("{line}\n"), "收割账本")
+            .map_err(io::Error::other)?;
         Ok(line)
     }
 
