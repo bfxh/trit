@@ -185,33 +185,94 @@
     },
     {
       "id": "doc-release-notes",
-      "title": "从变更清单写 v1.4.0 发布说明",
+      "title": "从变更清单写 v1.4.0 原生 DOCX 发布说明",
       "category": "document",
       "source": "OfficeEditBench-style",
-      "prompt": "根据 changes.md 写 v1.4.0 发布说明，必须包含新增、修复、风险三节，并写清两个工单号。",
+      "prompt": "根据 changes.md 写 v1.4.0 发布说明，生成 release-notes.docx（原生 DOCX），必须包含 v1.4.0 发布说明、新增、修复、风险四个标题，并写清两个工单号。",
       "inputs": {
         "changes.md": "T-104：新增批量导出；\nT-112：修复灰度开关在重启后丢失；\n风险：旧版客户端不兼容新的分页参数。\n"
       },
       "artifacts": {
-        "release.md": "# v1.4.0 发布说明\n\n## 新增\n- T-104：批量导出支持按日期范围筛选，导出任务可重试。\n\n## 修复\n- T-112：修复灰度开关在进程重启后丢失的问题；启动时从配置中心恢复开关状态。\n\n## 兼容性\n- 新分页参数默认关闭，服务端保持旧响应字段一个版本。\n- 批量导出任务增加幂等键，重复提交不会生成重复文件。\n\n## 风险\n旧版客户端不兼容新的分页参数；发布前需要确认 2.3 以下客户端的升级窗口。若升级窗口不足，先关闭新分页开关，仅发布修复项。\n"
+        "release-notes.docx": {
+          "format": "docx",
+          "paragraphs": [
+            {
+              "text": "v1.4.0 发布说明",
+              "heading": 1
+            },
+            {
+              "text": "新增",
+              "heading": 2
+            },
+            {
+              "text": "T-104：批量导出支持按日期范围筛选，导出任务可重试。"
+            },
+            {
+              "text": "修复",
+              "heading": 2
+            },
+            {
+              "text": "T-112：修复灰度开关在进程重启后丢失的问题；启动时从配置中心恢复开关状态。"
+            },
+            {
+              "text": "兼容性",
+              "heading": 2
+            },
+            {
+              "text": "新分页参数默认关闭，旧版客户端在 2.3 版本前保持兼容，服务端保留旧响应字段一个版本。"
+            },
+            {
+              "text": "批量导出任务增加幂等键，重复提交不会生成重复文件。"
+            },
+            {
+              "text": "风险",
+              "heading": 2
+            },
+            {
+              "text": "旧版客户端不兼容新的分页参数；发布前需要确认 2.3 以下客户端的升级窗口。若升级窗口不足，先关闭新分页开关，仅发布修复项。"
+            }
+          ]
+        }
       },
       "negative": {
-        "release.md": "# v1.3.0 发布说明\n## 新增\n批量导出。\n## 修复\n灰度开关。\n"
+        "release-notes.docx": {
+          "format": "docx",
+          "paragraphs": [
+            {
+              "text": "v1.3.0 发布说明",
+              "heading": 1
+            },
+            {
+              "text": "新增",
+              "heading": 2
+            },
+            {
+              "text": "批量导出。"
+            },
+            {
+              "text": "修复",
+              "heading": 2
+            },
+            {
+              "text": "灰度开关。"
+            }
+          ]
+        }
       },
       "checks": [
         {
-          "artifact": "release.md",
-          "type": "md_sections",
+          "artifact": "release-notes.docx",
+          "type": "docx_headings",
           "values": [
-            "# v1.4.0 发布说明",
-            "## 新增",
-            "## 修复",
-            "## 风险"
+            "v1.4.0 发布说明",
+            "新增",
+            "修复",
+            "风险"
           ]
         },
         {
-          "artifact": "release.md",
-          "type": "md_phrases",
+          "artifact": "release-notes.docx",
+          "type": "docx_text_contains",
           "values": [
             "v1.4.0",
             "T-104",
@@ -220,14 +281,15 @@
           ]
         },
         {
-          "artifact": "release.md",
-          "type": "md_min_chars",
+          "artifact": "release-notes.docx",
+          "type": "docx_min_chars",
           "value": 180
         }
       ],
       "tags": [
         "document",
         "release",
+        "docx",
         "office"
       ],
       "order": 4
@@ -639,53 +701,124 @@
     },
     {
       "id": "slides-outline",
-      "title": "把项目简报压成 7 页汇报大纲",
+      "title": "把项目简报压成 7 页原生 PPTX 汇报",
       "category": "slides",
       "source": "OfficeBench-style",
-      "prompt": "根据 brief.md 生成 outline.json，7 页，每页至少 2 个 bullet，必须包含风险和下一步。",
+      "prompt": "根据 brief.md 生成 deck.pptx（原生 PPTX），7 页，每页至少 2 个 bullet，必须包含风险和下一步。",
       "inputs": {
         "brief.md": "Q4 迁移：方案冻结、灰度 10%、全量 12/05；风险是供应商交付延迟；下一步压测。\n"
       },
       "artifacts": {
-        "outline.json": "{\n  \"title\": \"Q4 迁移评审\",\n  \"slides\": [\n    {\"title\": \"目标\", \"bullets\": [\"12/05 全量\", \"灰度期间双写可回滚\"]},\n    {\"title\": \"范围\", \"bullets\": [\"订单库\", \"用户画像\", \"账单附件\"]},\n    {\"title\": \"里程碑\", \"bullets\": [\"10/15 方案冻结\", \"11/10 灰度\", \"12/05 全量\"]},\n    {\"title\": \"当前进展\", \"bullets\": [\"灰度 10% 完成\", \"延迟增加 18 ms\"]},\n    {\"title\": \"预算\", \"bullets\": [\"120 万元\", \"包含回滚演练\"]},\n    {\"title\": \"风险\", \"bullets\": [\"供应商交付延迟\", \"10/25 未交付启用自研脚本\"]},\n    {\"title\": \"下一步\", \"bullets\": [\"完成压测\", \"确认预算和回滚窗口\"]}\n  ]\n}\n"
+        "deck.pptx": {
+          "format": "pptx",
+          "slides": [
+            {
+              "title": "目标",
+              "bullets": [
+                "12/05 全量",
+                "灰度期间双写可回滚"
+              ]
+            },
+            {
+              "title": "范围",
+              "bullets": [
+                "订单库",
+                "用户画像",
+                "账单附件"
+              ]
+            },
+            {
+              "title": "里程碑",
+              "bullets": [
+                "10/15 方案冻结",
+                "11/10 灰度",
+                "12/05 全量"
+              ]
+            },
+            {
+              "title": "当前进展",
+              "bullets": [
+                "灰度 10% 完成",
+                "延迟增加 18 ms"
+              ]
+            },
+            {
+              "title": "预算",
+              "bullets": [
+                "120 万元",
+                "包含回滚演练"
+              ]
+            },
+            {
+              "title": "风险",
+              "bullets": [
+                "供应商交付延迟",
+                "10/25 未交付启用自研脚本"
+              ]
+            },
+            {
+              "title": "下一步",
+              "bullets": [
+                "完成压测",
+                "确认预算和回滚窗口"
+              ]
+            }
+          ]
+        }
       },
       "negative": {
-        "outline.json": "{\"title\": \"Q4 迁移评审\", \"slides\": [{\"title\": \"目标\", \"bullets\": [\"12/05 全量\"]}, {\"title\": \"进展\", \"bullets\": [\"灰度完成\"]}]}\n"
+        "deck.pptx": {
+          "format": "pptx",
+          "slides": [
+            {
+              "title": "目标",
+              "bullets": [
+                "12/05 全量"
+              ]
+            },
+            {
+              "title": "进展",
+              "bullets": [
+                "灰度完成"
+              ]
+            }
+          ]
+        }
       },
       "checks": [
         {
-          "artifact": "outline.json",
-          "type": "json_keys",
-          "values": [
-            "title",
-            "slides"
-          ]
-        },
-        {
-          "artifact": "outline.json",
-          "type": "json_list_len",
-          "path": "slides",
+          "artifact": "deck.pptx",
+          "type": "pptx_slide_count",
           "equals": 7
         },
         {
-          "artifact": "outline.json",
-          "type": "json_contains",
+          "artifact": "deck.pptx",
+          "type": "pptx_text_contains",
           "values": [
             "风险",
             "下一步"
           ]
         },
         {
-          "artifact": "outline.json",
-          "type": "json_list_field_min",
-          "path": "slides",
-          "field": "bullets",
+          "artifact": "deck.pptx",
+          "type": "pptx_text_contains",
+          "values": [
+            "目标",
+            "范围",
+            "里程碑",
+            "当前进展",
+            "预算"
+          ]
+        },
+        {
+          "artifact": "deck.pptx",
+          "type": "pptx_slide_bullets_min",
           "min": 2
         }
       ],
       "tags": [
         "slides",
-        "json",
+        "pptx",
         "office"
       ],
       "order": 11
