@@ -68,8 +68,8 @@
 
 约束：
 
-- `task_id`、`model`、`steps` 必填；`steps[*].action.args` 必须是对象（无参数写 `{}`）。
-- `outcome.verifier` 不得为空；`passed` 是布尔；`evidence` 每项是 `sha256:<64 hex>`。
+- `task_id`、`model`、`steps` 必填；`steps[*].action.args` 是对象（无参数写 `{}`）。
+- `outcome.verifier` 非空；`passed` 是布尔；`evidence` 每项是 `sha256:<64 hex>`。
 - `source`/`license`/`harness` 缺失时数据可读，但数据卡会把它标成 `provenance_incomplete`（defer，不 reject）。
 
 ## 3. 质量门（M0）
@@ -79,7 +79,7 @@
 | 代码 | 判据 |
 |---|---|
 | `schema` | task_id / model 非空；steps 非空；每步 role 非空 |
-| `action_args` | 有 tool 的步必须有 args（对象），tool 名非空 |
+| `action_args` | 有 tool 的步有 args（对象），tool 名非空 |
 | `budget` | steps ≤ 64；tokens_in+tokens_out ≤ 200000；tool_calls ≤ 128 |
 | `loop` | 连续 3 步 `(tool, args)` 完全相同 |
 | `verified` | 要求验证时：`verifier != "none"` 且 `passed == true` |
@@ -108,15 +108,15 @@
 ## 4. 语言增强（M1，重写闭环）
 
 1. 语言门给样本分层：`accept`（直接入池）、`defer`（重写/再采样）、`reject`（只入负样本）。
-2. 对 `defer` 中“信息量高但表达差”的样本做重写（WRAP/PRewrite/Magpie 式），**重写版本必须再过同一门**。
-3. 保真检查用可复算规则：关键实体、数字、代码块、URL、引用编号必须保留（抽取式比对）；不通过则拒绝重写版本。
+2. 对 `defer` 中“信息量高但表达差”的样本做重写（WRAP/PRewrite/Magpie 式），**重写版本再过同一门**。
+3. 保真检查用可复算规则：关键实体、数字、代码块、URL、引用编号保留（抽取式比对）；不通过则拒绝重写版本。
 4. 原始与重写都保留 `provenance`，数据卡记录重写模型与提示词版本；训练配比按技能标签分层（DoReMi/RegMix 的小规模消融）。
 
 ## 5. 验收（机器可判）
 
 - 单测：每条硬门/软门至少一正一反；三支决策覆盖 accept/reject/defer；指纹稳定（同内容不同顺序不影响文件集哈希，序列化顺序固定）。
 - 对拍：500 条人工标注样本上，硬门与人工一致率 100%（硬门是定义）；软门与 LLM judge 的 Cohen's κ ≥ 0.6（低于则调阈值，不宣称有效）。
-- 训练消融：固定 token/步数预算，raw vs gated vs gated+rewrite；下游 agent 任务与语言基准同时报告，**不许只报提升项**。
+- 训练消融：固定 token/步数预算，raw vs gated vs gated+rewrite；下游 agent 任务与语言基准同时报告，**不只报提升项**。
 - 数据卡：`dataset.manifest.json` 可重建；来源/许可证/去污染（benchmark 题目与答案）逐项列出。
 
 ## 6. 实施顺序
@@ -127,7 +127,7 @@
 
 ## 7. 边界与风险
 
-- 不训练“唯一裁判”模型；模型分数只能进软门，且必须记录模型版本与阈值。
+- 不训练“唯一裁判”模型；模型分数只能进软门，且记录模型版本与阈值。
 - 不把 benchmark 题目/答案混入训练；去污染是硬门的一部分。
 - 许可证不明或来源不可追溯的数据只能 `defer`，不能 `accept`。
 - 长尾/失败轨迹不丢：reject 是训练信号（Agent Q），不是垃圾。
@@ -152,7 +152,7 @@
     stdin 传文本、stdout 收结果，三线程并行 + 截止时间轮询；超时 kill（`timeout: 超过 Ns`）、
     非 0 退出（`exit: <code> <stderr>`；stderr 本身解不动 UTF-8 时写作 `<非 UTF-8 stderr N 字节> <替换片段>`，
     字节数不丢，不再只剩一个退出码）、输出不是 UTF-8（`not-utf8: stdout 有 N 字节，但只有前 M 字节是
-    UTF-8`）、空输出（`empty:`）一律 fail-closed 保留原文入 `rewrite.failed.jsonl`。
+    UTF-8`）、空输出（`empty:`）都 fail-closed 保留原文入 `rewrite.failed.jsonl`。
     Windows 下 PowerShell 5.1 的 `[Console]::In` / `Write-Output` 会经控制台码页转码，中文语料出来就不是
     UTF-8 —— 重写器要显式按 UTF-8 读写裸流（`[Console]::OpenStandardOutput()` + `UTF8Encoding`）。
   - 保真口径：短文本（<100 字）用绝对上下限 `b >= a*0.5 && b <= a*4+40`，长文本仍用 0.5..=2.0 比例；
@@ -207,7 +207,7 @@
   导致 `rewrite.failed.jsonl` 出现同名字段两次。
 - **仍是缺口（不宣称）**：500 条人工/LLM judge 标注语料尚未提供，软门 vs judge 的 Cohen's κ 与硬门一致率
   没有对拍读数；`label`（导出标注包）与 `compare`（算 κ）工具已就绪，填完 `human_decision` 即可跑，
-  低于 κ≥0.6 不得宣称有效。
+  低于 κ≥0.6 不宣称有效。
 
 - **M2 CLI 与数据卡（复算：`trit-data decontaminate ...`、`trit-data mix ...`）**：
   - `trit-data decontaminate --jsonl <in> --bench <bench.jsonl> [--ngram 13] [--threshold 0.2] [--out <dir>]`：

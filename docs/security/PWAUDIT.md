@@ -23,8 +23,8 @@
 
 - **在线爆破 / 撞库 / 口令喷洒**：模块没有网络栈。输入里出现 URL、host、端口形态直接报错退出。
 - **从系统里取凭据**：不读 SAM / LSASS / 浏览器口令库 / NTFS，不做内存抓取。输入只能是使用者自己给出的哈希清单文件。
-- **针对第三方的清单**：输入必须带 `--i-own-this` 授权声明，声明文本与清单 `sha256` 一起进台账；无声明不跑、声明与清单对不上不跑。
-- **慢哈希**（bcrypt / scrypt / argon2）：M0 不实现，一律 `Unknown`（`unsupported_kdf`），不假装「破不了」。
+- **针对第三方的清单**：输入带 `--i-own-this` 授权声明，声明文本与清单 `sha256` 一起进台账；无声明不跑、声明与清单对不上不跑。
+- **慢哈希**（bcrypt / scrypt / argon2）：M0 不实现，都记 `Unknown`（`unsupported_kdf`），不假装「破不了」。
 - **生成式猜测模型**（PassGAN 一类）：M0 不做，理由写在 §6。
 
 **做**
@@ -33,14 +33,14 @@
 
 ## 2. 三值判定
 
-| 值 | 含义 | 不许写成 |
+| 值 | 含义 | 不宜写成 |
 |---|---|---|
 | `Cracked` | 在预算内找到候选使 `H(候选) == 目标` | 「口令弱」（命中只说明这条规则覆盖到了，不说明强度分布） |
 | `NotWithinBudget` | 预算耗尽，搜索按计划走完 | 「强口令」「破不了」 |
 | `Unknown` | 算法/参数不在能力面内、输入坏、字典截断、没给预算 | 静默跳过，或折成 False |
 
 纪律沿用主仓 `docs/security/SECURITY-RE.md` §3.1：`NotWithinBudget` 只承诺「本次预算内没找到」；
-`Unknown` 不许被下游折成 False。
+`Unknown` 不被下游折成 False。
 
 ## 3. 模块划分（`crates/pwaudit/`）
 
@@ -89,7 +89,7 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
    - 认 `$2a$ / $2b$ / $2y$`（bcrypt）、`$scrypt$ln=..,r=..,p=..$salt$tag`、`$7$`（crypt scrypt）、`$argon2id|i|d$v=16|v=19$m=..,t=..,p=..$salt$tag`、`$pbkdf2(-sha256|-sha512)?$<rounds>$<盐>$<标签>`（passlib 的 ab64 盐/标签，`+` 写成 `.`）、Django 的 `pbkdf2_sha256$<rounds>$<原文盐>$<标准 base64 标签>` / `pbkdf2_sha1$…`（标签带 `=` 填充）、LDAP 的 `{PBKDF2-SHA256|SHA512|SHA1}<rounds>$<ab64 盐>$<ab64 标签>`（`{PBKDF2}` 是 SHA-1）；
    - 外壳认 algo 列与串内 ident 对得上：大小写归一、`_` 当 `-`、去掉 `{}`；写通用族名 `pbkdf2` 也认，写别族（如 `bcrypt`）仍 `algo_hash_mismatch`；
    - 口径分开：`matches()` 只比字节（唯一判定入口）；`cost_units()` 与 `mem_bytes()` 只喂 ETA、闸门与内存预算，**不参与判定**；
-   - 参数缺失/越界/族与串不符一律 `Unknown`，理由分别是 `unsupported_kdf` / `bad_input` / `algo_hash_mismatch` / `unsupported_param` / `unsupported_version`；
+   - 参数缺失/越界/族与串不符都记 `Unknown`，理由分别是 `unsupported_kdf` / `bad_input` / `algo_hash_mismatch` / `unsupported_param` / `unsupported_version`；
    - 单候选成本闸门 `--max-cost-ms`（0=不设）：超过就记 `Unknown(cost_over_cap)` 且 `tries=0`，不跑到一半再停。
 2. **rules/**：候选生成，全部确定、可枚举、可算总数（`mod.rs` 管规则与顺序，`mask.rs` 管掩码，`score.rs` 管打分模型）。
    - 字典：本地词表按行读，UTF-8，去重保序；
@@ -99,7 +99,7 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
    - `score` 的权重 = 块命中密度（命中数 / 块大小），由 `scripts/pwaudit_train.py` 只在合成明文上训练；词频 = 同一批明文的词命中次数。产物只有数字，不含明文；训练/评测按 seed 切开（1–5 训、6–10 评），不碰真实清单。空权重文件等价于 `rank`，已用同一 seed 的 `tries` 逐条核对。
    - 规则集：预设 `--preset dict|basic|full|wide`（纯字典 / +后缀数字 0..99 / +后缀数字 0..9999 与年份 / 再加符号后缀、符号+数字、补零四位），
      也可用 `--rules <path>` 外置：行式 `key = value`（`variants`、`digit_max`、`years`），
-     不引第三方 TOML 解析器以保持零依赖；未知键 / 未知变体 / 重复变体 / 越界区间一律报错。
+     不引第三方 TOML 解析器以保持零依赖；未知键 / 未知变体 / 重复变体 / 越界区间都报错。
      展开型变体（`symbol` / `sep` / `pad4`）各自带固定 `width()`，候选总数仍可先算后跑。
 3. **main.rs / sched.rs**：预算四件——`--budget-tries`、`--time-limit-ms`、`--budget-ms` 收敛为 `NotWithinBudget`（`budget_hit` 写清是 `tries` / `time` / `ms` 哪个先耗光，`space` 表示候选空间走完）；`--max-ram-mb` 在运行前按「清单 + 词表 + 规则文件 + 每线程 1 MiB + 每线程 KDF 峰值」估峰值，超限退出 3——内存不足是运行级拒绝，不伪装成 `NotWithinBudget`。KDF 峰值取清单里最大的一个方案的 `mem_bytes()`（argon2 的 `m` 就是兆级，不算进去会静默 OOM）。
    `--budget-ms B`（0=关）是**静态等估计毫秒配额**：先算每个会跑目标的单次估计耗时 `c_t`（慢哈希用 `kdf_calib` 的 `est_ms`；快哈希用实测单次 `matches` 的 `fast_try_ns`，只含哈希核、不含候选生成），设 N 为会跑的目标数（解析失败与被 `--max-cost-ms` 闸掉的不计），每目标配额 = `floor((B/N)/c_t)`，再以 `--budget-tries` 封顶。理由：若各目标命中位次同分布（先验 `p(第 k 次命中) ∝ 1/k`），总估计毫秒约束下的贪心最优是给每目标分**相等的估计毫秒**，不是相等的尝试次数——否则 25 000 轮的 PBKDF2 目标会把快哈希目标的预算一起拖没。台账 meta 记 `budget_ms` 与 `fast_try_ns`，配额可按 `budget_ms` + `kdf_calib` + `fast_try_ns` 复算；剩余份额不重分配（早命中、候选空间耗尽、闸门目标都会留下未用预算），与 tries 口径一样不承诺花满。
@@ -127,12 +127,12 @@ M0 落在本仓 workspace 成员 `crates/pwaudit/`；源码按上表拆分，每
 | J4 | 吞吐 | release、单线程 `tries/s`；给绝对值 **和** 同机对照（有 hashcat 就并排跑，没有就标「不可比」） | 只报「快」不给基线即红 |
 | J5 | 隐私 | 台账无明文、无用户名/来源字段、无盘符路径 | 出现任一即红 |
 | J6 | 护栏 | 输入含 URL/host、缺 `--i-own-this`、声明与清单 `sha256` 不符、掩码非法或空间超 `--mask-max-space` | 任一放行即红 |
-| J8 | 慢哈希成本口径 | `--max-cost-ms` 前后各跑一次同清单；台账 `est_ms` 与 `elapsed_ms/tries` 对账；`cost_over_cap` 必须 `tries=0` | 估算与实测差一个数量级以上、或超闸门仍被跑、或闸门关掉时不得拒绝 |
+| J8 | 慢哈希成本口径 | `--max-cost-ms` 前后各跑一次同清单；台账 `est_ms` 与 `elapsed_ms/tries` 对账；`cost_over_cap` 的 `tries=0` | 估算与实测差一个数量级以上、或超闸门仍被跑、或闸门关掉时错误拒绝 |
 | J9 | 慢哈希可复算 | `scripts/pwaudit_replay.py --targets` 用另一套实现（pycryptodome bcrypt / hashlib.scrypt / argon2-cffi）重算标签；篡改明文必须判红 | 任一条"自己说自己对"、或缺库时静默通过 |
-| J10 | PHC 参数不猜 | 清单只给算法名不给 PHC 串（如 `bcrypt` + 十六进制）必须 `Unknown(unsupported_kdf)`；族与串不符必须 `algo_hash_mismatch` | 任一处按默认参数硬跑 |
+| J10 | PHC 参数不猜 | 清单只给算法名不给 PHC 串（如 `bcrypt` + 十六进制）记 `Unknown(unsupported_kdf)`；族与串不符记 `algo_hash_mismatch` | 任一处按默认参数硬跑 |
 | J7 | 排序不增删候选 | 同规则集下 `word` / `class` / `rank` / `score` / `feature` 的候选多重集合完全相同；台账命中结果（`id/verdict/found_sha256/length`）逐条一致 | 任一候选缺失或多出、或恢复结果不同即红 |
 
-J7 附注（`rank` 引入）：`via` 是归因标签，不是恢复结果。一个候选可同时属于两个规则族（`w1990` 既是四位数字、也是年份），块的先后变了，先命中的族就换了标签。实测 `classic` 168 条、`wide` 74 条由 `rule:digits` 改标 `rule:year`，`found_sha256` 全部不变；这类差异必须逐条可数、可解释，不允许出现无法归因的 `via` 漂移。
+J7 附注（`rank` 引入）：`via` 是归因标签，不是恢复结果。一个候选可同时属于两个规则族（`w1990` 既是四位数字、也是年份），块的先后变了，先命中的族就换了标签。实测 `classic` 168 条、`wide` 74 条由 `rule:digits` 改标 `rule:year`，`found_sha256` 全部不变；这类差异逐条可数、可解释，不出现无法归因的 `via` 漂移。
 
 负结果留档：M0 若「字典 + 规则」命中率不高于纯字典，就按负结果入册，不靠加规则凑数。
 
@@ -177,7 +177,7 @@ M0 实测读数与逐条证据见 [`PWAUDIT-READINGS.md`](PWAUDIT-READINGS.md)�
 - **未实现 GPU 核**：M0 只有 CPU；与外部工具的对比只在 CPU 上成立。
 - **慢哈希的覆盖边界**：只做 bcrypt(`$2a/$2b/$2y`) / scrypt（两种写法：`$scrypt$` 的 PHC 形式与 crypt(3) 的 `$7$`）/ argon2(d/i/id，v=16 与 v=19 两个版本) / PBKDF2-HMAC（passlib 三 ident §10.24；Django 的 `pbkdf2_sha256$…` / `pbkdf2_sha1$…` 与 LDAP 的 `{PBKDF2-SHA256|SHA512|SHA1|}` 外壳 §10.25）。**不做**：`$6$`（sha512crypt）等其它 crypt(3) 变体、`$md5crypt$`/`{SSHA}` 等 LDAP/Unix 其它方案——遇到就 `Unknown`，不猜参数。
 - **慢哈希没有候选级并行**：一个目标一个线程；`--jobs` 的多线程加速靠清单条数。bcrypt/argon2 本身可并行（lane 级、块级），但会改变 `tries` 与耗时口径，暂不做。
-- **标定是这台机器的数**：`kdf_calib` 随时钟、内存带宽与编译器版本漂移，只用于 ETA 与闸门，不参与判定；换机器必须重新标定（跑一次审计即可）。
+- **标定是这台机器的数**：`kdf_calib` 随时钟、内存带宽与编译器版本漂移，只用于 ETA 与闸门，不参与判定；换机器需重新标定（跑一次审计即可）。
 - **成本是粗粒度单位**：`2^cost` / `N·r·p` / `m·t` 只是同族可比的"工作量"，跨族不可比（bcrypt 一个单位比 scrypt 一个单位便宜得多），所以只用同族标定系数换算 ETA，不做跨算法强度结论。
 - **模型排序的边界**：只允许在公开/合成语料上训练与评测，只对确定性规则已生成的候选做**排序**，不生成新候选、不接真实清单。已落地的 `score` 是**块权重 + 词频**的线性排序（`--score` / `--freq`），`rank` 不含任何参数；`feature` 是逐候选特征打分，但 v1 实测**不如** `rank`（中位 42.5k vs 17.1k 次，`PWAUDIT-READINGS.md` §10.10），只作可复现对照、不作默认；候选数上限 800 万，且全量序列在起线程前**只算一次**、所有目标共用（wide 预设 2.0s / 416MB，与目标数无关，§10.11）。
 - **数字后缀层序（§10.13）**：`score` 的 0–9 与 10–99 两层按公开口令频次降序排（`rules/digit_order.rs`，只改顺序、不增删候选）。实测 p75 −32%、p90 −36%（目标集由数字后缀主导时中位 −45%），代价是低频后缀更靠后，p75 在另一套目标上基本持平。

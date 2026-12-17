@@ -164,7 +164,7 @@ padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆
 
 **为什么小仓库能直证**：三值语义的模型是符号的（3 元素代数 + 位公式），
 一条 `∀ i < len` 的定理覆盖任意长度；需要 64 位字打包、`Vec` 分配、
-padding 掩码的部分才必须落到代码级，那由 Verus 与 bridge 对拍承担。
+padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担。
 
 ## 5. 覆盖范围（已证 / 未证）
 

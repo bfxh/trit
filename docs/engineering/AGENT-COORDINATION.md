@@ -32,7 +32,7 @@ python tools/agent_verify.py -Root . -Changed pkg/core.py -Lang python `
 ```
 
 - `--claim-who` 必填，形态是 `宿主:会话id`；它和 `--agent-id`（自由 run 标签）是两个身份：
-  前者对账本，后者对回执。文档与命令里不要混用。
+  前者对账本，后者对回执。文档与命令里分开使用。
 - 只检查本次 `-Changed` 的路径：先转成仓库相对（绝对路径在 `-Root` 内合法，越界即 unknown），
   再调 `scripts/agent_claims.py gate --json`。账本默认在宿主仓外的 `_handoff/CLAIMS.md`
   `--claims-ledger` 可覆盖（夹具/临时仓用）。

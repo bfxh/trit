@@ -41,7 +41,7 @@ cargo run --release -p trit-wspace --example spam_redteam -- \
 ## 3. 过程中的两个坑（对后续训练有用）
 
 1. **scale 初始化决定生死**：latent=±0.05、scale0=1 ⇒ `round(w/scale)=0`
-   全层量化成 0，网络是死的（loss 恒 1.0，全预测多数类）。scale0 必须取
+   全层量化成 0，网络是死的（loss 恒 1.0，全预测多数类）。scale0 取
    **行 absmean**（与 `Layer::from_f32` 同口径），第一个 epoch 就正常收敛。
 2. 特征化里 `len + 1 < width` 的 usize 下溢（release 静默 wrap）——已改
    `len < width`。
@@ -65,7 +65,7 @@ cargo run --release -p trit-wspace --example spam_redteam -- \
 - **攻击后模型退化成「常量预测器」**：k 大之后漏检率单调下降到 0（全判
   spam）——攻击把网络推向单侧输出，而不是精细误分类；
 - **结论**：三值工件若用于安全判别（垃圾/钓鱼/恶意），完整性保护不是
-  可选项——容器校验和（FNV，任意 1 bit 检出）必须配签名/审计链，且
+   可选项——容器校验和（FNV，任意 1 bit 检出）配签名/审计链，且
   「检出后拒绝加载」应成为加载器默认行为。
 
 ## 5. 边界（未证栏）

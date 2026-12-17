@@ -16,5 +16,14 @@
   "pkg": "scripts/release_verify.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "release_verify: 离线验签不传 custom trusted root",
+  "file": "scripts/release_verify.py",
+  "old": "            cmd += [\"--bundle\", str(bundle), \"--custom-trusted-root\", str(trusted_root)]",
+  "new": "            cmd += [\"--bundle\", str(bundle)]",
+  "pkg": "scripts/release_verify.py",
+  "filter": "",
+  "runner": "python"
  }
 ]

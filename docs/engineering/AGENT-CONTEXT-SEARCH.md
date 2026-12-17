@@ -84,7 +84,7 @@ URL/路径/引文的行。这样模型可以看到“删了什么”，审计也
 
 `params` 同时给出 `search_depth`、`max_results`、`verify`、`budget_tokens`。
 用户可用 `reasoning.mode=fixed` 强制档位；`min_effort/max_effort` 做夹取。
-阈值由 22 条自测钉住，改阈值必须先改测试和文档。
+阈值由 22 条自测钉住，改阈值先改测试和文档。
 
 ## 5. 命令
 
@@ -98,7 +98,7 @@ python tools/search_policy.py self-test
 ```
 
 `context_window` 的 `status` 为 `noop|compacted|refused`；`refused` 退出码 3，
-调用方必须换策略（提高目标、拆会话或人工删减），不得把空 transcript 当成功。
+调用方换策略（提高目标、拆会话或人工删减），不把空 transcript 当成功。
 `search_policy` 的 `status` 为 `ok|empty|no_safe_results|disabled`；后两者
 不会伪造“已检索”。
 

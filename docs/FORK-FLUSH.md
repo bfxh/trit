@@ -39,7 +39,7 @@ python scripts/fork_flush.py pick \
   --runs ../trit-fork-1 ../trit-fork-2 ../trit-fork-3 --merge
 ```
 
-验收命令必须自己把结果压成最后一行 `SCORE=<float>`，例如：
+验收命令自己把结果压成最后一行 `SCORE=<float>`，例如：
 
 ```bash
 python -m pytest -q 2>&1 | tail -1        # 不能直接当分数

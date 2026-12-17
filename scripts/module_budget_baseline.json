@@ -3716,11 +3716,11 @@
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2.rs",
-      "lines": 404
+      "lines": 402
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/arith.rs",
-      "lines": 52
+      "lines": 12
     },
     {
       "file": "crates/trit-gpu/src/matmul/mask2/bench.rs",
@@ -3787,6 +3787,14 @@
       "lines": 179
     },
     {
+      "file": "crates/trit-gpu/src/wgsl_sources.rs",
+      "lines": 13
+    },
+    {
+      "file": "crates/trit-gpu/src/wgsl_sources/arith.rs",
+      "lines": 41
+    },
+    {
       "file": "crates/trit-gpu/tests/dot_identity.rs",
       "lines": 145
     },
@@ -3829,6 +3837,10 @@
     {
       "file": "crates/trit-gpu/tests/wgsl_naga.rs",
       "lines": 131
+    },
+    {
+      "file": "crates/trit-gpu/tests/wgsl_naga_all.rs",
+      "lines": 346
     },
     {
       "file": "crates/trit-graph/src/classifier.rs",

@@ -171,7 +171,7 @@ python tools/stability_probe.py self-test
 - 回执 `stability` 段记录 `status`、`exit`、`commands`、`runs`、`warmup_runs`、
   各分类计数、失败命令 id 和报告路径/哈希；`target/agent-stability/stability-gate.json`
   是完整报告；
-- 探针命令在 `journal-begin` 前执行，所以**必须写临时目录/被 git 忽略的路径**；
+- 探针命令在 `journal-begin` 前执行，所以**写临时目录/被 git 忽略的路径**；
   它们不属于本次任务的 journal 变更。`policy` 通过不等于副作用安全。
 
 独立运行仍然可用，适合在提交前手动探一条命令：

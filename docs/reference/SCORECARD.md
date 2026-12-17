@@ -65,7 +65,7 @@ cargo run --release -p trit-ops --bin scorecard
 cargo run --release -p trit-ops --bin scorecard -- --rounds 9 --iters 3 --small-iters 200 --out docs/reference/SCORECARD.md
 ```
 
-换线程数加 `--threads N`。读数与机器强相关：换机后请重跑，不要引用本页数字去比另一个平台的结果。
+换线程数加 `--threads N`。读数与机器强相关：换机后请重跑，不引用本页数字去比另一个平台的结果。
 
 ## 口径边界
 

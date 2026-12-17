@@ -2,14 +2,14 @@
 
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
-自行计算 ⇒ 「校验和合法但内容恶意」是必须假设的基线攻击。攻击套件固定在
+自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
 `crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs`（共 15 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
 | # | 发现 | 严重度 | 攻击成本 | 修复 |
 |---|---|---|---|---|
-| R1 | **WSP2 行数分配炸弹**：`from_wsp2` 在校验和之后直接 `Vec::with_capacity(rows)`，rows 取自容器头（u32）。15 字节的 `rows=u32::MAX` 文件让 64 位平台试图分配 ~16GB ⇒ `handle_alloc_error` abort | 高（DoS） | 15 B | 分配前护栏：`rows × 4` 必须 ≤ 剩余字节（每行至少 4 B scale），否则 `Wire` 错误 |
+| R1 | **WSP2 行数分配炸弹**：`from_wsp2` 在校验和之后直接 `Vec::with_capacity(rows)`，rows 取自容器头（u32）。15 字节的 `rows=u32::MAX` 文件让 64 位平台试图分配 ~16GB ⇒ `handle_alloc_error` abort | 高（DoS） | 15 B | 分配前护栏：`rows × 4` ≤ 剩余字节（每行至少 4 B scale），否则 `Wire` 错误 |
 | R2 | **WSP3 声明长度炸弹**：`from_wsp3` 把头部 `raw_len`（u64）直通 `rle_decode` 的 `with_capacity`。13 字节文件声明 2^40 ⇒ TB 级分配 abort | 高（DoS） | 13 B | 护栏：`raw_len ≤ 压缩数据 × 130`（PackBits 理论最大展开率），超出报「解压上界」 |
 | R3 | **WSP4 符号数炸弹**：`huffman_decode` 的 `with_capacity(raw_len)` 同型。266 字节（256 码长表 + 头）声明 2^40 符号 ⇒ abort | 高（DoS） | 266 B | 护栏：每个符号至少 1 bit ⇒ `raw_len ≤ 位流字节 × 8` |
 | R4 | **WSPM blob 偏移溢出**：`start + len`（均取自 entry，u64）在 usize 上直接相加——debug 构建溢出 panic，release 回绕后可能落到错误区间 | 中 | 修改 8 字节 | `u64::checked_add` 后再与 `payload_end` 比较，溢出显式报错 |
