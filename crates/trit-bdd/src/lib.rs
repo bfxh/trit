@@ -1,24 +1,20 @@
 //! 三值等价的 BDD（canonical）判定。
 //!
-//! 每个 trit 仍然是双导轨 `(t, x)`：`(0,0)=False`、`(1,0)=True`、`(0,1)=Unknown`。
-//! 与 SAT 路径不同，这里把导轨直接建成 BDD：
-//!
-//! - 纯二值变量只建一根 `t` 导轨（`x ≡ false`），不付 unknown 的变量成本；
-//! - 三值变量建 `t` / `x` 两根导轨，并在根上检查 `¬(t ∧ x)`；
-//! - 门按代数真值表逐行构造（把每个输入组合的条件 OR 起来），K3/Ł3/B3 共用；
-//! - 等价 = `valid ∧ ¬(a.t ↔ b.t ∧ a.x ↔ b.x)` 为 false（BDD 是 canonical 的）；
-//! - 不等价时从差集 BDD 取一个满足赋值，还原成反例编号。
-//!
+//! 每个 trit 是双导轨 `(t, x)`：`(0,0)=False`、`(1,0)=True`、`(0,1)=Unknown`；
+//! 与 SAT 路径不同，这里把导轨直接建成 BDD：纯二值变量只建 `t` 导轨，三值变量
+//! 建 `t`/`x` 两根并在根上检查 `¬(t ∧ x)`；门按代数真值表逐行构造（K3/Ł3/B3 共用）；
+//! 等价 = `valid ∧ ¬(a.t ↔ b.t ∧ a.x ↔ b.x)` 为 false；不等价时从差集取赋值还原反例。
 //! BDD 的规模依赖变量顺序与函数结构；结构化公式通常很小，但某些函数会指数爆炸。
 //! 默认变量顺序是表达式首次出现顺序。
-
 #![forbid(unsafe_code)]
 
 use trit_eval::EquivalenceResult;
 
+mod assign;
 mod count;
 mod encode;
 mod equiv;
+mod function;
 mod order;
 mod quantify;
 
@@ -29,6 +25,10 @@ pub use equiv::{
     premise_counterexample_bdd, premise_counterexample_bdd_with,
     premise_counterexample_bdd_with_order, satisfiable_bdd, satisfiable_bdd_with,
     satisfiable_bdd_with_order,
+};
+pub use function::{
+    FunctionNodes, TableError, boolean_bdd_nodes_from_table, function_bdd_nodes,
+    function_bdd_nodes_from_table,
 };
 pub use order::{VarOrder, order_variables};
 pub use quantify::{

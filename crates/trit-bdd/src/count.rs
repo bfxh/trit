@@ -44,7 +44,7 @@ pub fn count_models_bdd(
         None => all,
     };
 
-    let enc = Encoder::new(alg, &ordered, binary_vars, request.limits)?;
+    let mut enc = Encoder::new(alg, &ordered, binary_vars, request.limits)?;
     let mut acc = rail_value(&enc.encode(expr)?, target);
     for constraint in constraints {
         let node = enc.encode(constraint)?;
