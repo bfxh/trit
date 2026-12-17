@@ -25,7 +25,7 @@
 |---|---|---|
 | G1 | 四值立场与独立组去重 | 同组多来源只贡献一个组权重；组内用 `gullibility` 保留冲突；`tests/oracle.rs` 对 4×4 双轨真值表穷举，DIFF 0 |
 | G2 | 来路权重 | `Tier` 先验 1000/900/600/400/300/100/50；实测可靠度覆盖先验并按 1000 截断；`Provenance::weight` 不溢出 |
-| G3 | PIC 裁决 | `T` 必须同时满足 `S≥θ`、`G_s≥k`、`S≥λR`；`F` 对称；`B` 要求两侧 `≥θ/2` 且互不压倒；其余 `N`。手算表 ≥8 例逐条断言 |
+| G3 | PIC 裁决 | `T` 同时满足 `S≥θ`、`G_s≥k`、`S≥λR`；`F` 对称；`B` 要求两侧 `≥θ/2` 且互不压倒；其余 `N`。手算表 ≥8 例逐条断言 |
 | G4 | 覆盖账本 | 无适配器 / 全空有盲区 → `N`；全空无盲区 → `F`；有命中但有盲区 → `B`；无盲区且 ≥2 个适配器命中 → `T`；单源命中 → `B` |
 | G5 | 垃圾源评分卡 | 撤稿 / 论文工厂 / 掠夺性期刊硬否决；其余按 `<200` 丢、`<450` 降权、否则保留；六种画像各 ≥1 例 |
 | G6 | 门禁与读数 | `cargo test -p trit-evidence` ≥30 条；`clippy -D warnings`；`layers.py` / `module_budget.py` / `frontier_design` / `god_object_surface` 全绿；性能读数入本文 |
@@ -56,13 +56,13 @@ cargo test -p trit-policy --test god_object_surface
 - 知识序 De Morgan：`conflation(a ⊗ b) = conflation(a) ⊕ conflation(b)`（`not` 只对真序的 `and/or` 成立）；
 - 知识序上下界：`a⊗b ≤ₖ a,b`，`a ≤ₖ a⊕b`；
 - 聚合层：断言顺序无关、重复断言幂等、`groups_total` 只数独立组、`support ≤ 1000×G_s`、`refute ≤ 1000×G_a`；
-- 弃权不折叠：`N` 不得被当成 `F`，也不得被单源抬成 `T`。
+- 弃权不折叠：`N` 不当成 `F`，也不被单源抬成 `T`。
 
 ## 性能 / 预算
 
 - 预算：10,000 条断言 × 20 轮聚合，debug 构建 < 2s；内存 O(独立组 + 来源数)，不随断言数线性分配。
 - 本机 M0 读数：**约 0.10s**（10,000 条断言 ×20 轮，含 10k 来源/断言构造，debug 测试二进制；预算 2s）。
-- 约束：新增 crate 不得让既有 workspace 吞吐/内存退化超过 10%；M0 只加 crate，不改既有路径。
+- 约束：新增 crate 不让既有 workspace 吞吐/内存退化超过 10%；M0 只加 crate，不改既有路径。
 
 ## 负结果（必须留档）
 
@@ -80,7 +80,7 @@ cargo test -p trit-policy --test god_object_surface
 
 消融：去掉独立组去重 → 1.98%（×8.6）；去掉来路权重 → 0.71%（×3.1）；两者都去掉 → 2.97%。
 
-**结论**：PIC 用 52.40% 的弃权换 0.23% 的幻觉；这是有意的保守。若产品要求更高覆盖率，必须由产品层补检索/澄清，不得把 `N` 硬折成 `T/F`。
+**结论**：PIC 用 52.40% 的弃权换 0.23% 的幻觉；这是有意的保守。若产品要求更高覆盖率，由产品层补检索/澄清，不把 `N` 硬折成 `T/F`。
 
 ### E2 垃圾源评分卡（6 画像 ×400 篇 +20% 信号扰动）
 
@@ -97,7 +97,7 @@ cargo test -p trit-policy --test god_object_surface
 | three-valued logic retrieval | **0** | 211,232 | 1,434,093 | **0** |
 | deep research agent citation grounding | **0** | 20,361 | 15,471,762 | 8 |
 
-**结论**：同一 query 在 arXiv 为 0、OpenAlex 为 21 万——单源会得出相反结论；Crossref 自报 1,500 万是关键词宽匹配，不能当覆盖；GitHub 首条命中可能完全不相关。覆盖账本必须按适配器分别记，不得合并成一个「全网命中数」。
+**结论**：同一 query 在 arXiv 为 0、OpenAlex 为 21 万——单源会得出相反结论；Crossref 自报 1,500 万是关键词宽匹配，不能当覆盖；GitHub 首条命中可能完全不相关。覆盖账本按适配器分别记，不合并成一个「全网命中数」。
 
 ## 非目标
 
@@ -119,5 +119,5 @@ cargo test -p trit-policy --test god_object_surface
 - oracle 与实现不一致 → 改实现，不改 oracle 表；
 - 组归属不可判定 → 每个来源单独成组（保守，宁可少判 `T`）；
 - 覆盖不确定 → 输出 `N`，不输出 `F`；
-- 性能超预算 → 先 profile 再决定是否换 `BTreeMap` 为排序 Vec，不得放宽预算；
-- 任何做不到的边界 → 写入本文「负结果」与 `CHANGELOG.md`，不许静默删减。
+- 性能超预算 → 先 profile 再决定是否换 `BTreeMap` 为排序 Vec，不放宽预算；
+- 任何做不到的边界 → 写入本文「负结果」与 `CHANGELOG.md`，不静默删减。
