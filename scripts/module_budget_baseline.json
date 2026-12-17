@@ -3472,7 +3472,11 @@
     },
     {
       "file": "crates/trit-fsguard/src/save.rs",
-      "lines": 68
+      "lines": 60
+    },
+    {
+      "file": "crates/trit-fsguard/src/save_append.rs",
+      "lines": 17
     },
     {
       "file": "crates/trit-fsguard/tests/save_guard.rs",
