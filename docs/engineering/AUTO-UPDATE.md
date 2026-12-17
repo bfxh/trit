@@ -158,7 +158,7 @@ python scripts/self_update.py [--check|--apply] [--offline] [--base main] [--kee
   其余（分叉、落后、非祖先）一律拒绝并回结构化原因。主库侧 `self_update` 把「分叉」继续判成
   rc1 零改动，绝不因为对面是 trit-vcs 就退化成“取最新快照”。对面现状见 VCS-BRANCH-ISSUES §2.1：
   快进门已经存在于 `publish` 层（主库不需要再要求加 CAS），但「分叉」与「单纯落后」都归成同一个
-  `NonFastForward`——要提的是把原因码分开，否则主库分不清该重跑还是该停。
+  `NonFastForward`——要提的是把原因码分开，否则主库分不清该重跑还是该停。（门禁：scripts/self_update.py 的预检/自测）
 - **ref 写了，工作区才算跟上**。`pull --update-ref <branch>` 的验收面是 HEAD 与该 ref 一致、
   物化后多余的本地文件被点名（不是静默保留、也不是静默删）。`self_update` 侧仍要求脏工作区一律拒绝，
   并沿用 §2 的逐字节零写入自证：两侧对“什么算脏”必须同口径，否则 trit-vcs 的未物化目录会被
