@@ -17,7 +17,8 @@
     `cargo clippy ... --all-targets --locked -- -D warnings`，最后
     `cargo nextest run ... --locked`；只改文档/脚本时跳过 Rust 门，但仍会在最前面跑
     对应的轻量 Python 门：文档改动跑 docs_hygiene / doc_gate / doc_pointers，脚本改动跑
-    test_surface（Rust + 文档/脚本混合改动时 Python 门也先跑）。
+    test_surface，`.github/workflows/**` 改动跑 ci_integrity（Rust + 非 Rust 混合改动时
+    Python 门也先跑）。
   - ci：无视作用域，对全工作区跑同一套 fmt / clippy / nextest，并补 nextest 不覆盖的
     doctest（不含 Python 门）。它只是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
     docs 等门。
@@ -131,9 +132,12 @@ def _scope_args(scope: dict) -> list[str]:
 
 
 def python_steps(files: list[str]) -> list[tuple[str, list[list[str]]]]:
-    """非 Rust 改动的轻量 Python 门：文档门与测试面体检，按改动面触发。"""
+    """非 Rust 改动的轻量 Python 门：文档门、测试面体检与 workflow 完整性，按改动面触发。"""
     docs_touched = any(ci_scope.is_docs(path) for path in files)
     scripts_touched = any(path.replace("\\", "/").startswith("scripts/") for path in files)
+    workflows_touched = any(
+        path.replace("\\", "/").startswith(".github/workflows/") for path in files
+    )
     steps: list[tuple[str, list[list[str]]]] = []
     if docs_touched:
         steps.append(
@@ -148,6 +152,8 @@ def python_steps(files: list[str]) -> list[tuple[str, list[list[str]]]]:
         )
     if scripts_touched:
         steps.append(("test-surface", [[sys.executable, "scripts/test_surface.py"]]))
+    if workflows_touched:
+        steps.append(("workflow-gates", [[sys.executable, "scripts/ci_integrity.py"]]))
     return steps
 
 
@@ -261,7 +267,7 @@ def run_steps(
 
 def describe_scope(scope: dict) -> str:
     if scope.get("only_docs") and not scope.get("full"):
-        return "只改文档/脚本（跳过 Rust 门）"
+        return "只改文档/脚本/工作流（跳过 Rust 门）"
     if scope.get("full"):
         return f"全量（{scope.get('reason', '')}）"
     return f"窄化：{scope.get('crates', '')}（{scope.get('reason', '')}）"
@@ -388,16 +394,27 @@ def self_test() -> int:
         [label for label, _ in script_steps] == ["test-surface"]
         and script_steps[0][1] == [[sys.executable, "scripts/test_surface.py"]],
     )
+    workflow_steps = build_steps(docs, "fast", packages, [".github/workflows/ci.yml"])
+    check(
+        "只改 workflow 时 fast 跑 ci_integrity",
+        [label for label, _ in workflow_steps] == ["workflow-gates"]
+        and workflow_steps[0][1] == [[sys.executable, "scripts/ci_integrity.py"]],
+    )
     mixed_steps = build_steps(
         narrow,
         "fast",
         packages,
-        ["crates/trit-core/src/lib.rs", "docs/08.md", "scripts/dev.py"],
+        [
+            "crates/trit-core/src/lib.rs",
+            "docs/08.md",
+            "scripts/dev.py",
+            ".github/workflows/ci.yml",
+        ],
     )
     check(
-        "Rust + 文档/脚本改动：Python 门先跑，再跑 fmt/clippy/nextest",
+        "Rust + 文档/脚本/工作流改动：Python 门先跑，再跑 fmt/clippy/nextest",
         [label for label, _ in mixed_steps]
-        == ["docs-gates", "test-surface", "fmt", "clippy", "nextest"],
+        == ["docs-gates", "test-surface", "workflow-gates", "fmt", "clippy", "nextest"],
     )
     check(
         "没有改动文件时不凭 only_docs 空跑 Python 门",

@@ -542,15 +542,16 @@ python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
   仍按 `ci_scope` 规则保守回退全量。
 - **非 Rust 改动的轻量门（2026-12-17 补）**：`fast` 在 Rust 门之前先按改动面跑 Python 门——
   文档/`*.md`/`changelog.d` 改动跑 `docs_hygiene.py`、`doc_gate.py`、`doc_pointers.py`；
-  `scripts/**` 改动跑 `test_surface.py`；两者都改就两组都跑（只改文档/脚本时不会因为跳过
+  `scripts/**` 改动跑 `test_surface.py`；`.github/workflows/**` 改动跑 `ci_integrity.py`；
+  多类都改就按 docs → test-surface → workflow 顺序全跑（只改文档/脚本/workflow 时不会因为跳过
   Rust 门而什么都不查）。`ci` 模式仍只跑 Rust 四门，不包含这些 Python 门。
 - **不落配置**：命令由脚本按 argv 列表直接执行，Windows / Linux / macOS 通用；不写
   `.cargo/config.toml`，也不改现有 `scripts/trit-build-fast.sh` 单包入口。
 
-验证：`python scripts/dev.py --self-test`（19 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
-verify-tools 触发、文档/脚本 Python 门触发与顺序、失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；
+验证：`python scripts/dev.py --self-test`（20 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
+verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；
 `python scripts/dev.py ci --dry-run` 核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，
-脚本变异 9/9 被杀。
+脚本变异 10/10 被杀。
 
 ## 14. 编译耗时排查：`cargo build --timings`（2026-12-17）
 
