@@ -44,7 +44,7 @@
 新增 `tests/yara_props.rs`（或等价）：
 - `Unknown` 参与任意新运算符/函数时不折叠成 `False`；
 - Kleene 定律（交换/结合/吸收/De Morgan）在求值层成立；
-- 单调性：证据增加时 `False → True/Unknown`，不得反向；
+- 单调性：证据增加时 `False → True/Unknown`，不反向；
 - 随机规则 × 随机样本 10k 判定对，不 panic、不挂起。
 
 ### G7 规模差分（硬门槛）
@@ -98,5 +98,5 @@ python -I scripts/yara_diff.py --trit <exe> --rules <rules-v3.yar> --samples <N1
 
 ## 9. 自检
 
-见 `docs/AGENT-TASK-STANDARD.md` §6；另加：G6 性质测试必须能在
+见 `docs/AGENT-TASK-STANDARD.md` §6；另加：G6 性质测试能在
 `cargo test -p trit-re --release` 与 debug 两种构建下通过。

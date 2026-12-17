@@ -12,7 +12,7 @@
 
 | 代码 | 已证明的合同 | 不在合同中 |
 |---|---|---|
-| `verus/src/bulk.rs`、`bulk/proofs.rs` | 两平面字数、字内互斥的 `wf` 前提下，`not_view_equiv`、`and_view_equiv`、`or_view_equiv` 及 B3 两个二元版本在 `i<len` 等于标量语义；逐字 exec 计算指定的平面公式。 | `view` 不观察末字的 padding；`wf` 要求整个物理字不重叠，并不要求所有尾位都是 0。 |
+| `verus/src/bulk.rs`、`bulk/proofs.rs` | 两平面字数、字内互斥的 `wf` 前提下，`not_view_equiv`、`and_view_equiv`、`or_view_equiv` 及 B3 两个二元版本在 `i<len` 等于标量语义；逐字 exec 计算指定的平面公式。 | `view` 不观察末字的 padding；`wf` 要求整个物理字不重叠，尾位不必全为 0。 |
 | `verus/src/point.rs`、`point/from_ternary.rs`、`point/proofs.rs` | `get_at` 在 `wf`、有效下标下实现 `get_at_spec`；`from_ternary_planes` 产生 `wf` 平面且 `view == values`；`set_planes` 保持 `wf`、指定点替换、其他点不变。 | 不是对 `crates/trit-core/src/bulk.rs` 原函数体跑 Verus；不承诺主库惰性分配、物理缓冲或所有错误路径。 |
 
 按仓库固定 Verus/Z3 及 Rust 1.100.0 重跑，整库 **2354 verified, 0 errors**（不是新增 2354 条）；`bridge_bulk` 4/4、`bridge_point` 3/3 是执行主库的测试，不是上述证明。

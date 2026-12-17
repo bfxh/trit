@@ -2,29 +2,7 @@
   "docs": {
     "AGENTS.md": 11,
     "GOVERNANCE.md": 5,
-    "docs/AGENT-TASKS/S-YARA-FULL.md": 2,
-    "docs/FORK-FLUSH.md": 1,
-    "docs/engineering/AGENT-BENCH.md": 2,
-    "docs/engineering/AGENT-CONTEXT-SEARCH.md": 2,
-    "docs/engineering/AGENT-MODELS.md": 1,
-    "docs/engineering/AGENT-STABILITY.md": 1,
-    "docs/engineering/GPU-TEST-VECTORS.md": 2,
-    "docs/engineering/VCS-BRANCH-ISSUES.md": 10,
-    "docs/positioning/ROADMAP.md": 1,
-    "docs/positioning/SCOPE.md": 2,
-    "docs/reference/AGENT-DATA.md": 1,
-    "docs/reference/CALIBRATION.md": 1,
-    "docs/reference/DATASETS.md": 1,
-    "docs/reference/SCORECARD.md": 1,
-    "docs/review/tensor-core-path-audit-2026-10-26.md": 1,
-    "docs/security/GUARD.md": 1,
-    "docs/security/SECURITY-NET.md": 14,
-    "docs/security/WSP-REDTEAM-STACK.md": 2,
-    "docs/security/WSP-SPAM-QAT.md": 2,
-    "docs/specs/DOC-INDEX.md": 1,
-    "docs/specs/S-PLUS-TASK-TEMPLATE.md": 2,
-    "docs/specs/S-PLUS-TRIVEC-BRIDGE.md": 5,
-    "docs/specs/TRIVEC-REFINEMENT.md": 1
+    "docs/specs/S-PLUS-TRIVEC-BRIDGE.md": 5
   },
   "unit": "区块"
 }

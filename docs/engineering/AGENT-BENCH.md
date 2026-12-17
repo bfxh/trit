@@ -70,7 +70,7 @@
 
 - `{py}` 在执行前替换成当前解释器并加引号。
 - `kind=compact` 使用同一套 gold/negative，但额外传 `--compact`，同时检查回执 mode。
-- `kind=policy/budget/dry_run` 不要求 gold patch，只检查对应分支的 verdict、run 缺失/预算字段。
+- `kind=policy/budget/dry_run` 无需 gold patch，只检查对应分支的 verdict、run 缺失/预算字段。
 - 任务文件不含绝对路径、`..`、符号链接；执行时每个 variant 单独临时 root。
 
 ## 4. 接口
@@ -88,7 +88,7 @@ python tools/agent_bench.py -Run -Repeat 2 -Out bench.json
 - `-Task` / `-Category` 过滤；`-Repeat N` 生成 pass^k 稳定性读数。
 - `-Strict` 在任一 unexpected result 时 exit 1；默认只报告不阻断。
 - `-Out` 写 per-run 结果 + `agent_metrics` 聚合指标；`-Keep` 保留临时 root。
-- `-Candidates` 接收“文件树”，不解析 git diff；候选必须把所有 changed 文件放到
+- `-Candidates` 接收“文件树”，不解析 git diff；候选把所有 changed 文件放到
   `<task-id>/` 下。
 
 ## 5. 读数

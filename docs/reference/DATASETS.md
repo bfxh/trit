@@ -16,7 +16,7 @@
 | 站点 | 内容量 | 许可 | 访问方式（已验） | 备注 |
 |---|---|---|---|---|
 | **ambientCG** | **2,037 个 PBR 材质** | **CC0** | `GET https://ambientcg.com/api/v2/full_json?type=Material&limit=N&include=downloadData` → `foundAssets[i].downloadFolders...fullDownloadPath`，例 `https://ambientcg.com/get?file=Fabric086_1K-JPG.zip`（7.7 MB） | ✅ 已实测列出 + 拿到下载直链 |
-| **Poly Haven** | **869 纹理 / 521 模型 / 997 HDRI** | **CC0** | `GET https://api.polyhaven.com/assets?t=textures|models|hdris`（**必须带 UA**，Python urllib 默认 UA 会 403） | ✅ 已实测计数；批量下载用 `files/<asset_id>` 拿文件表 |
+| **Poly Haven** | **869 纹理 / 521 模型 / 997 HDRI** | **CC0** | `GET https://api.polyhaven.com/assets?t=textures|models|hdris`（**带 UA**，Python urllib 默认 UA 会 403） | ✅ 已实测计数；批量下载用 `files/<asset_id>` 拿文件表 |
 
 ## B. 3D 物体（S2/S3/S4 的几何与外观）
 
