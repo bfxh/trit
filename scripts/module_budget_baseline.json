@@ -4427,6 +4427,10 @@
       "lines": 102
     },
     {
+      "file": "crates/trit-immune/tests/adopt_replay_guard.rs",
+      "lines": 66
+    },
+    {
       "file": "crates/trit-immune/tests/adoption.rs",
       "lines": 213
     },

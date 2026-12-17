@@ -305,10 +305,17 @@ impl Journal {
         self.clock.observe(ts);
     }
 
-    /// 采纳合并后的规范日志：原子重写日志文件并重建内存状态（跨副本同步用）。
-    /// BackupMode::Auto 时自动备份旧日志到 `.backup`。只许增长：对端回的日志缺本机条目就拒绝（`journal::monotone`）。
+    /// 采纳合并后的规范日志：先验证重放，再原子重写文件并重建状态（跨副本同步用）。
+    /// BackupMode::Auto 时自动备份；缺本机条目或无法重放的远端帧都在落盘前拒绝（`journal::monotone`）。
     pub fn adopt(&mut self, canonical: Vec<Stamped>) -> io::Result<()> {
         monotone::check(self.path(), &canonical)?;
+        let mut dag = ImmuneDag::empty();
+        let mut clock = Clock::new(self.clock.writer());
+        for s in &canonical {
+            clock.observe(&s.ts);
+            dag.apply(&s.delta)
+                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
+        }
         if self.backup_mode == BackupMode::Auto {
             let _ = self.backup();
         }
@@ -321,13 +328,6 @@ impl Journal {
         }
         trit_fsguard::save::write(&self.path, head.as_bytes(), "日志").map_err(io::Error::other)?;
 
-        let mut dag = ImmuneDag::empty();
-        let mut clock = Clock::new(self.clock.writer());
-        for s in &canonical {
-            clock.observe(&s.ts);
-            dag.apply(&s.delta)
-                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
-        }
         self.file = trit_fsguard::open::append(&self.path, "日志")
             .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
         self.dag = dag;
