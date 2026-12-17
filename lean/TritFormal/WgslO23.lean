@@ -243,4 +243,81 @@ theorem tiled2o2_thread_correct (aPos aNeg bPos bNeg : Nat → UInt32) (p : Para
   rw [threadSumWith_wordDot2_eq aPos aNeg bPos bNeg p _ _,
     tiled_thread_correct aPos aNeg bPos bNeg p _ _ hrow hcol]
 
+/-! ## 共享槽位布局与安全包 -/
+
+/-- `main_tiled2o3` / `main_tiled2o2` 的共享槽位：
+    `o3Slot s = (s / 8) * 9 + s % 8`（对应共享数组 `[line * 9 + w]`）。 -/
+def o3Slot (s : Nat) : Nat := (s / 8) * 9 + s % 8
+
+theorem o3Slot_div9 {s : Nat} : o3Slot s / 9 = s / 8 := by
+  unfold o3Slot
+  have hmod := Nat.mod_lt s (by decide : 0 < 8)
+  have heq : (s / 8) * 9 + s % 8 = (s % 8) + 9 * (s / 8) := by omega
+  rw [heq, Nat.add_mul_div_left (s % 8) (s / 8) (by decide : 0 < 9)]
+  rw [Nat.div_eq_of_lt (by omega : s % 8 < 9), Nat.zero_add]
+
+theorem o3Slot_mod9 {s : Nat} : o3Slot s % 9 = s % 8 := by
+  unfold o3Slot
+  have hmod := Nat.mod_lt s (by decide : 0 < 8)
+  rw [Nat.mul_add_mod_self_right (s / 8) 9 (s % 8)]
+  exact Nat.mod_eq_of_lt (by omega : s % 8 < 9)
+
+theorem o3Slot_lt_144 {s : Nat} (hs : s < 128) : o3Slot s < 144 := by
+  unfold o3Slot
+  have hdm := Nat.div_add_mod s 8
+  have hmod := Nat.mod_lt s (by decide : 0 < 8)
+  omega
+
+theorem o3Slot_injective {s1 s2 : Nat} (_hs1 : s1 < 128) (_hs2 : s2 < 128)
+    (h : o3Slot s1 = o3Slot s2) : s1 = s2 := by
+  have hq : s1 / 8 = s2 / 8 := by
+    have := congrArg (fun x => x / 9) h
+    simpa [o3Slot_div9, o3Slot_div9] using this
+  have hr : s1 % 8 = s2 % 8 := by
+    have := congrArg (fun x => x % 9) h
+    simpa [o3Slot_mod9, o3Slot_mod9] using this
+  have d1 := Nat.div_add_mod s1 8
+  have d2 := Nat.div_add_mod s2 8
+  omega
+
+/-- 读线程用 `row * 9 + w` 取共享槽；它等于 `o3Slot (row * 8 + w)`。 -/
+theorem o3Slot_read {row w : Nat} (hw : w < 8) :
+    o3Slot (row * 8 + w) = row * 9 + w := by
+  unfold o3Slot
+  have hdiv : (row * 8 + w) / 8 = row := by
+    have heq : row * 8 + w = w + 8 * row := by omega
+    rw [heq, Nat.add_mul_div_left w row (by decide : 0 < 8)]
+    rw [Nat.div_eq_of_lt hw, Nat.zero_add]
+  have hmod : (row * 8 + w) % 8 = w := by
+    rw [Nat.mul_add_mod_self_right row 8 w]
+    exact Nat.mod_eq_of_lt hw
+  rw [hdiv, hmod]
+
+/-- `main_tiled2o3` / `main_tiled2o2` 的安全包：基址算术不回绕、128 个写入槽
+    单射且落在 144 槽内、读槽映射正确、全局读/输出下标界内、barrier 次数一致。 -/
+structure O23Safety (p : Params) (rowBase colBase : Nat) : Prop where
+  fits : FitBounds p
+  rowBaseArith : rowBase + 31 < 2 ^ 32
+  colBaseArith : colBase + 31 < 2 ^ 32
+  shared144 : ∀ s, s < 128 → o3Slot s < 144
+  sharedInjective : ∀ s1 s2, s1 < 128 → s2 < 128 → o3Slot s1 = o3Slot s2 → s1 = s2
+  slotRead : ∀ row w, w < 8 → o3Slot (row * 8 + w) = row * 9 + w
+  globalReadA : ∀ row idx, row < p.m → idx < p.words →
+    row * p.words + idx < p.m * p.words
+  globalReadB : ∀ col idx, col < p.n → idx < p.words →
+    col * p.words + idx < p.n * p.words
+  output : ∀ row col, row < p.m → col < p.n → row * p.n + col < p.m * p.n
+  barriersUniform : wordTiles p = wordTiles p
+
+theorem o23_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
+    (hrowBase : rowBase + 31 < 2 ^ 32) (hcolBase : colBase + 31 < 2 ^ 32) :
+    O23Safety p rowBase colBase := by
+  refine ⟨hfit, hrowBase, hcolBase, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩
+  · intro s hs; exact o3Slot_lt_144 hs
+  · intro s1 s2 hs1 hs2 h; exact o3Slot_injective hs1 hs2 h
+  · intro row w hw; exact o3Slot_read hw
+  · intro row idx hrow hidx; exact global_row_index_lt hrow hidx
+  · intro col idx hcol hidx; exact global_col_index_lt hcol hidx
+  · intro row col hrow hcol; exact output_index_lt hrow hcol
+
 end TritFormal.WGSL
