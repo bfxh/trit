@@ -7,7 +7,6 @@ use biodivine_lib_bdd::{Bdd, BddVariable, BddVariableSet};
 use trit_core::algebra::Algebra;
 use trit_core::ast::Expr;
 use trit_core::value::Ternary;
-use trit_eval::Assignment;
 
 use crate::{BddError, BddLimits};
 
@@ -25,6 +24,7 @@ pub(crate) struct Encoder {
     false_bdd: Bdd,
     pub(crate) true_bdd: Bdd,
     limits: BddLimits,
+    memo: HashMap<usize, Node>,
 }
 
 impl Encoder {
@@ -78,9 +78,9 @@ impl Encoder {
             false_bdd,
             true_bdd,
             limits,
+            memo: HashMap::new(),
         })
     }
-
     pub(crate) fn guard(&self, bdd: Bdd) -> Result<Bdd, BddError> {
         if bdd.size() > self.limits.max_nodes {
             Err(BddError::BudgetExceeded {
@@ -90,10 +90,13 @@ impl Encoder {
             Ok(bdd)
         }
     }
-
-    pub(crate) fn encode(&self, expr: &Expr) -> Result<Node, BddError> {
+    pub(crate) fn encode(&mut self, expr: &Expr) -> Result<Node, BddError> {
+        let key = expr as *const Expr as usize;
+        if let Some(hit) = self.memo.get(&key) {
+            return Ok(hit.clone());
+        }
         let alg = self.alg;
-        Ok(match expr {
+        let node = match expr {
             Expr::Const(value) => match value {
                 Ternary::False => Node {
                     t: self.false_bdd.clone(),
@@ -147,11 +150,12 @@ impl Encoder {
             Expr::Equiv(a, b) => {
                 self.binary_op(a, b, |x, y| x.iff(y), |v| alg.equiv(v[0], v[1]))?
             }
-        })
+        };
+        self.memo.insert(key, node.clone());
+        Ok(node)
     }
-
     fn binary_op(
-        &self,
+        &mut self,
         a: &Expr,
         b: &Expr,
         binary: impl Fn(&Bdd, &Bdd) -> Bdd,
@@ -223,26 +227,4 @@ impl Encoder {
         }
         Ok(valid)
     }
-}
-
-pub(crate) fn assignment_from_valuation(
-    enc: &Encoder,
-    vars: &[String],
-    bits: &[bool],
-) -> Assignment {
-    let mut assignment = Assignment::new();
-    for name in vars {
-        let (t_var, x_var) = enc.varids[name];
-        let t = bits[t_var.to_index()];
-        let x = x_var.is_some_and(|v| bits[v.to_index()]);
-        let value = if t {
-            Ternary::True
-        } else if x {
-            Ternary::Unknown
-        } else {
-            Ternary::False
-        };
-        assignment.set(name.clone(), value);
-    }
-    assignment
 }

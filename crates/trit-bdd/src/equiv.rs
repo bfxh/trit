@@ -7,10 +7,10 @@ use trit_core::ast::Expr;
 use trit_core::limits::{Limits, check_expr};
 use trit_eval::{Assignment, EquivalenceResult, assignment_index};
 
-use crate::encode::{Encoder, assignment_from_valuation};
+use crate::assign::assignment_from_valuation;
+use crate::encode::Encoder;
 use crate::order::{VarOrder, merge_order, order_variables, union_vars};
 use crate::{BddError, BddLimits, BddRequest, BddVerdict};
-
 /// 用 BDD 判定两个表达式在给定语义下是否等价。
 pub fn equivalent_bdd(
     a: &Expr,
@@ -130,7 +130,7 @@ fn verdict_with_vars(
     vars: &[String],
     limits: BddLimits,
 ) -> Result<BddVerdict, BddError> {
-    let enc = Encoder::new(alg, vars, binary_vars, limits)?;
+    let mut enc = Encoder::new(alg, vars, binary_vars, limits)?;
     let ra = enc.encode(a)?;
     let rb = enc.encode(b)?;
     let equal = enc.guard(ra.t.iff(&rb.t).and(&ra.x.iff(&rb.x)))?;
@@ -211,7 +211,7 @@ fn satisfiable_with_vars(
     limits: BddLimits,
 ) -> Result<Option<Assignment>, BddError> {
     check_expr(expr, Limits::default())?;
-    let enc = Encoder::new(alg, vars, binary_vars, limits)?;
+    let mut enc = Encoder::new(alg, vars, binary_vars, limits)?;
     let node = enc.encode(expr)?;
     // 必须限定在合法三值域内：非法导轨 (1,1) 可能被 table 解释成 False，再被 Not 变成 True。
     let sat = enc.guard(enc.valid()?.and(&node.t).and(&node.x.not()))?;
@@ -306,7 +306,7 @@ fn premise_with_vars(
     for expr in [premise, assertion] {
         check_expr(expr, Limits::default())?;
     }
-    let enc = Encoder::new(alg, vars, binary_vars, limits)?;
+    let mut enc = Encoder::new(alg, vars, binary_vars, limits)?;
     let p = enc.encode(premise)?;
     let a = enc.encode(assertion)?;
     let bad = enc.guard(enc.valid()?.and(&p.t).and(&p.x.not()).and(&a.t.not()))?;

@@ -183,7 +183,7 @@ impl Mdd {
     }
 
     /// 哈希 cons + 约简（小孩全同则返回该小孩）。
-    fn mk(&mut self, level: u32, children: Vec<NodeId>) -> Result<NodeId, MddError> {
+    pub(crate) fn mk(&mut self, level: u32, children: Vec<NodeId>) -> Result<NodeId, MddError> {
         let expected = self.packing.radix(level as usize)? as usize;
         if children.len() != expected {
             return Err(MddError::Malformed("小孩数与层基数不一致"));
