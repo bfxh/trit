@@ -169,7 +169,7 @@
   },
   {
     "name": "immune: 服务端不回包（连接被关掉，客户端永远等不到响应）",
-    "file": "crates/trit-immune/src/server/http.rs",
+    "file": "crates/trit-immune/src/server/http/handle.rs",
     "old": "    stream.write_all(format_response(status, &text).as_bytes())",
     "new": "    Ok(())",
     "pkg": "trit-immune",
@@ -375,5 +375,13 @@
     "new": "    if false {",
     "pkg": "trit-immune",
     "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
+  },
+  {
+    "name": "immune: HTTP 写端点跳过 PSK 长度下限（短/空钥可认证）",
+    "file": "crates/trit-immune/src/server/auth/check.rs",
+    "old": "    if let Err(why) = crate::auth::check_psk(psk) {\n        return Err((500, format!(\"写端点 PSK 配置非法：{why}\\n\")));\n    }",
+    "new": "    if false {\n        return Err((500, String::new()));\n    }",
+    "pkg": "trit-immune",
+    "filter": "empty_or_short_psk_is_rejected_even_with_matching_bearer"
   }
 ]
