@@ -51,8 +51,8 @@
 #   WSPPlanTypes.lean —— plan/types.rs 的 EditPlan / PlanOutcome / 默认选项与失败类型
 #                         （PlanTypes 段逐例对拍）。
 #   WSPWeightProgram.lean —— weight_program.rs 的 CertificateLevel / 最弱程序级别 /
-#                         probeOk / 证书见证检查 / apply_program 结果分类
-#                         （WeightProgram 段逐例对拍）。
+#                         probeOk / 证书见证检查 / apply_program 结果分类，以及报告字段、
+#                         逐步骤执行与事务终态模型（WeightProgram / WeightProgramTx 段逐例对拍）。
 #   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2*
 #   仍没有模型 —— 它们继续留在这张清单里。
 

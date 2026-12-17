@@ -13,7 +13,7 @@
 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree` /
 `candidate_agree` / `search_agree` / `plan_options_agree` / `plan_failure_agree` /
 `row_search_agree` / `level_satisfies_agree` / `program_level_agree` /
-`policy_default_agree` / `acceptance_agree`
+`policy_default_agree` / `acceptance_agree` / `report_agree`
 用 `decide` 逐条重算——Rust 改了语义而没人重生成，这里红；重生成后模型不认新语义，
 `lake build` 红。两边都不红才算对齐。
 """

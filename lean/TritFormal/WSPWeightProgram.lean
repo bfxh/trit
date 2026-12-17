@@ -281,6 +281,148 @@ theorem empirical_no_probe_rejected (applyOk : Bool) (forwardEqual : Bool)
   unfold acceptanceModel
   cases applyOk <;> simp
 
+/-- `ProgramReport` 的提交/回滚/证书状态摘要（步骤失败返回 `Error` 时没有报告，全 false）。 -/
+structure ReportModel where
+  /-- 是否生成了 `ProgramReport`。 -/
+  hasReport : Bool
+  /-- 是否通过验收。 -/
+  accepted : Bool
+  /-- 是否提交候选网络。 -/
+  committed : Bool
+  /-- 是否保持原网络不变。 -/
+  rolledBack : Bool
+  /-- 是否带证书。 -/
+  hasCertificate : Bool
+  deriving DecidableEq, Repr
+
+/-- 从验收结果推导报告布尔字段（对应 Rust `ProgramReport` / `Err`）。 -/
+def reportModel : ProgramOutcome → ReportModel
+  | .error =>
+      { hasReport := false, accepted := false, committed := false,
+        rolledBack := false, hasCertificate := false }
+  | .rejectedNone =>
+      { hasReport := true, accepted := false, committed := false,
+        rolledBack := true, hasCertificate := false }
+  | .rejectedSome =>
+      { hasReport := true, accepted := false, committed := false,
+        rolledBack := true, hasCertificate := true }
+  | .accepted =>
+      { hasReport := true, accepted := true, committed := true,
+        rolledBack := false, hasCertificate := true }
+
+/-- 事务结束后网络状态：仅 `accepted` 提交候选网，其余保持原网。 -/
+def finalState {α : Type} (outcome : ProgramOutcome) (before candidate : α) : α :=
+  match outcome with
+  | .accepted => candidate
+  | .error => before
+  | .rejectedNone => before
+  | .rejectedSome => before
+
+/-- 逐条执行程序步骤（`none` 表示某步失败）。 -/
+def applySteps {α : Type} (step : StepKind → α → Option α) :
+    List StepKind → α → Option α
+  | [], state => some state
+  | kind :: rest, state =>
+      match step kind state with
+      | none => none
+      | some next => applySteps step rest next
+
+/-- 完整的抽象事务模型：步骤失败/验收拒绝回滚，验收通过才提交候选状态。 -/
+def transactionModel {α : Type} (step : StepKind → α → Option α) (before : α)
+    (steps : List StepKind) (level : CertificateLevel) (hasProbe : Bool)
+    (rule : ProbeRule) (forwardEqual : Bool) (lossBefore lossAfter : Option Nat)
+    (require : CertificateLevel) : ProgramOutcome × α :=
+  match applySteps step steps before with
+  | none => (.error, before)
+  | some candidate =>
+      let outcome := acceptanceModel true level hasProbe rule forwardEqual
+        lossBefore lossAfter require
+      (outcome, finalState outcome before candidate)
+
+theorem report_accepted_iff_committed (outcome : ProgramOutcome) :
+    (reportModel outcome).accepted = (reportModel outcome).committed := by
+  cases outcome <;> rfl
+
+theorem report_committed_implies_has_certificate (outcome : ProgramOutcome) :
+    (reportModel outcome).committed = true →
+      (reportModel outcome).hasCertificate = true := by
+  cases outcome <;> simp [reportModel]
+
+theorem report_accepted_implies_not_rolled_back (outcome : ProgramOutcome) :
+    (reportModel outcome).accepted = true →
+      (reportModel outcome).rolledBack = false := by
+  cases outcome <;> simp [reportModel]
+
+theorem report_rolled_back_implies_not_accepted (outcome : ProgramOutcome) :
+    (reportModel outcome).rolledBack = true →
+      (reportModel outcome).accepted = false := by
+  cases outcome <;> simp [reportModel]
+
+theorem finalState_accepted {α : Type} (before candidate : α) :
+    finalState .accepted before candidate = candidate := rfl
+
+theorem finalState_of_ne_accepted {α : Type} (outcome : ProgramOutcome)
+    (before candidate : α) (h : outcome ≠ .accepted) :
+    finalState outcome before candidate = before := by
+  cases outcome <;> simp_all [finalState]
+
+theorem applySteps_nil {α : Type} (step : StepKind → α → Option α) (state : α) :
+    applySteps step [] state = some state := rfl
+
+theorem applySteps_cons_none {α : Type} (step : StepKind → α → Option α)
+    (kind : StepKind) (rest : List StepKind) (state : α)
+    (h : step kind state = none) :
+    applySteps step (kind :: rest) state = none := by
+  simp [applySteps, h]
+
+theorem applySteps_cons_some {α : Type} (step : StepKind → α → Option α)
+    (kind : StepKind) (rest : List StepKind) (state next : α)
+    (h : step kind state = some next) :
+    applySteps step (kind :: rest) state = applySteps step rest next := by
+  simp [applySteps, h]
+
+theorem transaction_step_failure_preserves {α : Type}
+    (step : StepKind → α → Option α) (before : α) (steps : List StepKind)
+    (level : CertificateLevel) (hasProbe : Bool) (rule : ProbeRule)
+    (forwardEqual : Bool) (lossBefore lossAfter : Option Nat)
+    (require : CertificateLevel)
+    (h : applySteps step steps before = none) :
+    (transactionModel step before steps level hasProbe rule forwardEqual
+      lossBefore lossAfter require).1 = .error ∧
+    (transactionModel step before steps level hasProbe rule forwardEqual
+      lossBefore lossAfter require).2 = before := by
+  simp [transactionModel, h]
+
+theorem transaction_rejected_preserves {α : Type}
+    (step : StepKind → α → Option α) (before candidate : α)
+    (steps : List StepKind) (level : CertificateLevel) (hasProbe : Bool)
+    (rule : ProbeRule) (forwardEqual : Bool) (lossBefore lossAfter : Option Nat)
+    (require : CertificateLevel)
+    (happly : applySteps step steps before = some candidate)
+    (hout : acceptanceModel true level hasProbe rule forwardEqual lossBefore
+      lossAfter require ≠ .accepted) :
+    (transactionModel step before steps level hasProbe rule forwardEqual
+      lossBefore lossAfter require).2 = before := by
+  unfold transactionModel
+  rw [happly]
+  exact finalState_of_ne_accepted _ before candidate hout
+
+theorem transaction_accepted_commits {α : Type}
+    (step : StepKind → α → Option α) (before candidate : α)
+    (steps : List StepKind) (level : CertificateLevel) (hasProbe : Bool)
+    (rule : ProbeRule) (forwardEqual : Bool) (lossBefore lossAfter : Option Nat)
+    (require : CertificateLevel)
+    (happly : applySteps step steps before = some candidate)
+    (hout : acceptanceModel true level hasProbe rule forwardEqual lossBefore
+      lossAfter require = .accepted) :
+    (transactionModel step before steps level hasProbe rule forwardEqual
+      lossBefore lossAfter require).1 = .accepted ∧
+    (transactionModel step before steps level hasProbe rule forwardEqual
+      lossBefore lossAfter require).2 = candidate := by
+  unfold transactionModel
+  rw [happly]
+  simp [hout, finalState]
+
 end WeightProgram
 end WSP
 end TritFormal

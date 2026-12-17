@@ -9004,7 +9004,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/weight_program.rs",
-      "lines": 535
+      "lines": 464
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/weight_program_tx.rs",
+      "lines": 180
     },
     {
       "file": "crates/trit-wspace/examples/mcp_bench.rs",

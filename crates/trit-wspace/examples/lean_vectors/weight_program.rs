@@ -3,9 +3,14 @@
 
 use trit_wspace::gauge::GaugeRule;
 use trit_wspace::{
-    AcceptancePolicy, Behavior, CertificateLevel, Edit, Layer, LowRankGate, Net, Oracle, Patch,
-    ProbeRule, ProgramStep, ReadoutEdit, Trit, WeightProgram, apply_program,
+    AcceptancePolicy, CertificateLevel, Layer, LowRankGate, Net, Oracle, ProbeRule, ProgramStep,
+    ReadoutEdit, Trit, WeightProgram, apply_program,
 };
+
+#[path = "weight_program_tx.rs"]
+mod tx;
+
+use tx::observe;
 
 struct Fixture {
     name: &'static str,
@@ -114,82 +119,6 @@ fn readout_zero_input_oracle() -> Oracle {
 
 fn gauge_probe(net: &Net) -> Oracle {
     Oracle::sampled_behavior(net, net.input_dim(), 16, 7).expect("gauge probe")
-}
-
-fn apply_step(net: &mut Net, step: &ProgramStep) -> bool {
-    match step {
-        ProgramStep::Gauge(rule) => rule.apply(net).is_ok(),
-        ProgramStep::ReadoutEdit(edit) => {
-            let Some(layer) = net.layers().len().checked_sub(1) else {
-                return false;
-            };
-            let Some(output) = net.layer(layer) else {
-                return false;
-            };
-            if edit.class >= output.rows() || edit.feature >= output.cols() {
-                return false;
-            }
-            Patch::new(vec![Edit::SetTrit {
-                layer,
-                row: edit.class,
-                col: edit.feature,
-                to: edit.to,
-            }])
-            .apply(net)
-            .is_ok()
-        }
-        ProgramStep::LowRankGate(gate) => {
-            let Some(layer) = net.layer(gate.layer) else {
-                return false;
-            };
-            if gate.rows.is_empty() || gate.cols.is_empty() {
-                return false;
-            }
-            if gate.rows.iter().any(|&row| row >= layer.rows())
-                || gate.cols.iter().any(|&col| col >= layer.cols())
-            {
-                return false;
-            }
-            let mut edits = Vec::new();
-            for &row in &gate.rows {
-                for &col in &gate.cols {
-                    edits.push(Edit::SetTrit {
-                        layer: gate.layer,
-                        row,
-                        col,
-                        to: gate.to,
-                    });
-                }
-            }
-            Patch::new(edits).apply(net).is_ok()
-        }
-    }
-}
-
-fn observe(
-    before: &Net,
-    program: &WeightProgram,
-    policy: &AcceptancePolicy,
-) -> Option<(bool, Option<usize>, Option<usize>, bool)> {
-    let mut candidate = before.clone();
-    for step in program.steps() {
-        if !apply_step(&mut candidate, step) {
-            return None;
-        }
-    }
-    let Some(probe) = policy.probe.as_ref() else {
-        return Some((true, None, None, false));
-    };
-    let forward_before = Behavior::of(before, probe).ok()?;
-    let forward_after = Behavior::of(&candidate, probe).ok()?;
-    let loss_before = probe.loss(before).ok()?;
-    let loss_after = probe.loss(&candidate).ok()?;
-    Some((
-        true,
-        Some(loss_before),
-        Some(loss_after),
-        forward_before == forward_after,
-    ))
 }
 
 fn level_rows() -> String {
@@ -531,5 +460,5 @@ pub fn render() -> String {
         level_rows(),
         policy_rows(),
         acceptance_rows()
-    )
+    ) + &tx::render()
 }

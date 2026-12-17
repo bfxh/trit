@@ -1345,6 +1345,76 @@ theorem acceptance_agree : acceptanceCases.all AcceptanceCase.agree = true := by
 
 end WeightProgramVectors
 
+section WeightProgramTxVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+structure ReportCase where
+  name : String
+  applyOk : Bool
+  level : CertificateLevel
+  hasProbe : Bool
+  rule : ProbeRule
+  forwardEqual : Bool
+  lossBefore : Option Nat
+  lossAfter : Option Nat
+  require : CertificateLevel
+  outcome : ProgramOutcome
+  hasReport : Bool
+  accepted : Bool
+  committed : Bool
+  rolledBack : Bool
+  hasCertificate : Bool
+  finalEqualsBefore : Bool
+  finalEqualsCandidate : Bool
+  deriving DecidableEq
+
+def ReportCase.agree (c : ReportCase) : Bool :=
+  let outcome := acceptanceModel c.applyOk c.level c.hasProbe c.rule c.forwardEqual
+    c.lossBefore c.lossAfter c.require
+  let report := reportModel outcome
+  let finalOk :=
+    match outcome with
+    | .accepted => c.finalEqualsCandidate
+    | _ => c.finalEqualsBefore
+  decide (c.outcome = outcome) &&
+    decide (c.hasReport = report.hasReport) &&
+    decide (c.accepted = report.accepted) &&
+    decide (c.committed = report.committed) &&
+    decide (c.rolledBack = report.rolledBack) &&
+    decide (c.hasCertificate = report.hasCertificate) &&
+    finalOk
+
+def reportCases : List ReportCase := [
+  { name := "gauge_exact_no_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "gauge_exact_with_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := true, rule := ProbeRule.equal, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.exact, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "gauge_local_requirement", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "gauge_invalid_step_error", applyOk := false, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "empty_program_exact", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "readout_local_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_exact_policy_rejected", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, outcome := ProgramOutcome.rejectedSome, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_local_probe_regression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.local, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_local_probe_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 2), require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_local_probe_forward_equal", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.local, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_exact_probe_forward_changed", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.equal, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.exact, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_custom_exact_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.exact, outcome := ProgramOutcome.rejectedSome, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_custom_empirical_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.empirical, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "readout_out_of_bounds_error", applyOk := false, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "readout_probe_dimension_mismatch_error", applyOk := false, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "gate_empirical_improves", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "gate_empirical_no_improvement", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.empirical, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := true },
+  { name := "gate_empirical_probe_regresses", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.empirical, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "gate_local_no_probe", applyOk := true, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.rejectedNone, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "gate_local_with_probe_rejected_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.local, outcome := ProgramOutcome.rejectedSome, hasReport := true, accepted := false, committed := false, rolledBack := true, hasCertificate := true, finalEqualsBefore := true, finalEqualsCandidate := false },
+  { name := "mixed_program_weakest_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, outcome := ProgramOutcome.accepted, hasReport := true, accepted := true, committed := true, rolledBack := false, hasCertificate := true, finalEqualsBefore := false, finalEqualsCandidate := true },
+  { name := "gate_empty_rows_error", applyOk := false, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, outcome := ProgramOutcome.error, hasReport := false, accepted := false, committed := false, rolledBack := false, hasCertificate := false, finalEqualsBefore := true, finalEqualsCandidate := false }
+]
+
+theorem report_agree : reportCases.all ReportCase.agree = true := by decide
+
+end WeightProgramTxVectors
+
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
 
