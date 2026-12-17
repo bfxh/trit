@@ -375,5 +375,14 @@
     "new": "    if false {",
     "pkg": "trit-immune",
     "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
+  },
+  {
+    "name": "immune: journal 追加打开跳过闸门",
+    "file": "crates/trit-immune/src/journal_guard.rs",
+    "old": "    reject(path)?;",
+    "new": "    let _ = path;",
+    "pkg": "trit-immune",
+    "target": "test:journal_append_guard",
+    "filter": "open_rejects_valid_hardlinked_journal"
   }
 ]

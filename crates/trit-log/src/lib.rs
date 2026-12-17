@@ -262,6 +262,7 @@ pub fn log(level: Level, target: &str, args: fmt::Arguments<'_>) {
 }
 
 fn open_sink(path: &Path) -> Option<File> {
+    trit_fsguard::reject_output(path, "日志").ok()?;
     OpenOptions::new().create(true).append(true).open(path).ok()
 }
 
@@ -373,104 +374,5 @@ macro_rules! trace {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn filters(pairs: &[(&str, Level)]) -> Vec<(String, Level)> {
-        let mut out: Vec<(String, Level)> = pairs
-            .iter()
-            .map(|(target, level)| (normalize_target(target), *level))
-            .collect();
-        out.sort_by_key(|(target, _)| std::cmp::Reverse(target.len()));
-        out
-    }
-
-    #[test]
-    fn parses_every_level_and_alias() {
-        assert_eq!(parse_level("ERROR"), Some(Level::Error));
-        assert_eq!(parse_level("warning"), Some(Level::Warn));
-        assert_eq!(parse_level("off"), Some(Level::Off));
-        assert_eq!(parse_level("nope"), None);
-    }
-
-    #[test]
-    fn default_is_info() {
-        assert_eq!(State::new().default, Level::Info);
-    }
-
-    #[test]
-    fn filter_spec_parses_bare_and_scoped() {
-        let mut state = State::new();
-        state.apply_spec("warn, trit-parts=debug, trit_parts::train = trace, broken, =nope");
-        assert_eq!(state.default, Level::Warn);
-        assert_eq!(
-            effective_level(&state.filters, state.default, "trit_parts"),
-            Level::Debug
-        );
-        assert_eq!(
-            effective_level(&state.filters, state.default, "trit_parts::train"),
-            Level::Trace
-        );
-        assert_eq!(
-            effective_level(&state.filters, state.default, "trit_parts::train::step"),
-            Level::Trace
-        );
-        assert_eq!(
-            effective_level(&state.filters, state.default, "trit_core"),
-            Level::Warn
-        );
-    }
-
-    #[test]
-    fn longest_prefix_wins() {
-        let f = filters(&[
-            ("trit_parts", Level::Debug),
-            ("trit_parts::train", Level::Trace),
-        ]);
-        assert_eq!(
-            effective_level(&f, Level::Info, "trit_parts::train"),
-            Level::Trace
-        );
-        assert_eq!(
-            effective_level(&f, Level::Info, "trit_parts::model"),
-            Level::Debug
-        );
-        assert_eq!(effective_level(&f, Level::Info, "trit_partsx"), Level::Info);
-    }
-
-    #[test]
-    fn render_text_has_utc_stamp_and_level() {
-        let state = State::new();
-        assert_eq!(
-            state.render(Level::Warn, "trit_parts::train", "坏批", 0),
-            "1970-01-01T00:00:00.000Z WARN  trit_parts::train - 坏批"
-        );
-        assert_eq!(iso8601(1_700_000_000_123), "2023-11-14T22:13:20.123Z");
-    }
-
-    #[test]
-    fn render_jsonl_escapes() {
-        let mut state = State::new();
-        state.format = Format::Jsonl;
-        let line = state.render(Level::Error, "trit::x", "引号\" 反斜杠\\ 换行\n", 0);
-        assert_eq!(
-            line,
-            "{\"ts\":\"1970-01-01T00:00:00.000Z\",\"level\":\"error\",\"target\":\"trit::x\",\"msg\":\"引号\\\" 反斜杠\\\\ 换行\\n\"}"
-        );
-        assert!(!line.contains('\n'));
-    }
-
-    #[test]
-    fn civil_dates_round_trip_known_points() {
-        assert_eq!(civil_from_days(0), (1970, 1, 1));
-        assert_eq!(civil_from_days(19_782), (2024, 2, 29));
-        assert_eq!(civil_from_days(-1), (1969, 12, 31));
-    }
-
-    #[test]
-    fn off_silences_everything() {
-        let mut state = State::new();
-        state.default = Level::Off;
-        assert!(!state.enabled(Level::Error, "trit::x"));
-    }
-}
+#[path = "lib_tests.rs"]
+mod tests;

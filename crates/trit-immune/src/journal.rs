@@ -126,11 +126,10 @@ impl Journal {
         root_title: &str,
         writer: u32,
     ) -> Result<Self, JournalError> {
+        let path = path.as_ref();
+        crate::journal_guard::reject(path)?;
         let mut clock = Clock::new(writer);
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path.as_ref())?;
+        let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
         let ts = clock.tick();
         let mut head = String::new();
         head.push_str(HEADER);
@@ -152,7 +151,7 @@ impl Journal {
         Ok(Self {
             dag,
             file,
-            path: path.as_ref().to_path_buf(),
+            path: path.to_path_buf(),
             poisoned: false,
             clock,
             applied: 1,
@@ -173,7 +172,6 @@ impl Journal {
     /// 保证后续追加因果更晚。
     pub fn open_as(path: impl AsRef<Path>, writer: u32) -> Result<Self, OpenError> {
         let path = path.as_ref();
-        crate::journal_guard::reject(path).map_err(OpenError::Io)?;
         let text = std::fs::read_to_string(path).map_err(OpenError::Io)?;
         if text.is_empty() {
             return Err(OpenError::Header("空文件".into()));
@@ -255,10 +253,7 @@ impl Journal {
             tail += 1;
         }
 
-        let file = OpenOptions::new()
-            .append(true)
-            .open(path)
-            .map_err(OpenError::Io)?;
+        let file = crate::journal_guard::open_append(path).map_err(OpenError::Io)?;
         Ok(Self {
             dag,
             file,
@@ -329,7 +324,7 @@ impl Journal {
             dag.apply(&s.delta)
                 .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
         }
-        self.file = OpenOptions::new().append(true).open(&self.path)?;
+        self.file = crate::journal_guard::open_append(&self.path)?;
         self.dag = dag;
         self.clock = clock;
         self.applied = canonical.len();

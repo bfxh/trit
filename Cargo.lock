@@ -3378,6 +3378,9 @@ dependencies = [
 [[package]]
 name = "trit-log"
 version = "0.12.0"
+dependencies = [
+ "trit-fsguard",
+]
 
 [[package]]
 name = "trit-look"

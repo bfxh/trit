@@ -3156,5 +3156,14 @@
     "pkg": "trit-wspace",
     "target": "test:weight_program_semantic",
     "filter": "low_rank_gate_requires_empirical_improvement"
+  },
+  {
+    "name": "wspace: 锁文件跳过 fsguard 闸门",
+    "file": "crates/trit-wspace/src/cli/lock.rs",
+    "old": "    trit_fsguard::reject_output(&lock_path, \"锁文件\")\n        .map_err(|error| format!(\"{}: {error}\", lock_path.display()))?;",
+    "new": "    let _ = &lock_path;",
+    "pkg": "trit-wspace",
+    "target": "test:lock_output_guard",
+    "filter": "patch_rejects_hardlinked_out_lock"
   }
 ]

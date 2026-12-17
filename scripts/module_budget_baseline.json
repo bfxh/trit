@@ -4124,7 +4124,7 @@
     },
     {
       "file": "crates/trit-immune/src/journal.rs",
-      "lines": 506
+      "lines": 501
     },
     {
       "file": "crates/trit-immune/src/journal/monotone.rs",
@@ -4132,7 +4132,7 @@
     },
     {
       "file": "crates/trit-immune/src/journal_guard.rs",
-      "lines": 16
+      "lines": 15
     },
     {
       "file": "crates/trit-immune/src/journal_guard_tests.rs",
@@ -4435,6 +4435,10 @@
       "lines": 294
     },
     {
+      "file": "crates/trit-immune/tests/journal_append_guard.rs",
+      "lines": 55
+    },
+    {
       "file": "crates/trit-immune/tests/journal_output_guard.rs",
       "lines": 66
     },
@@ -4656,7 +4660,11 @@
     },
     {
       "file": "crates/trit-log/src/lib.rs",
-      "lines": 476
+      "lines": 378
+    },
+    {
+      "file": "crates/trit-log/src/lib_tests.rs",
+      "lines": 142
     },
     {
       "file": "crates/trit-lsp/src/analysis.rs",
@@ -6484,7 +6492,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard.rs",
-      "lines": 499
+      "lines": 488
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/free_space.rs",
@@ -6492,7 +6500,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/guard_io.rs",
-      "lines": 10
+      "lines": 7
     },
     {
       "file": "crates/trit-parts/src/bin/parts_inst.rs",
@@ -6973,6 +6981,10 @@
     {
       "file": "crates/trit-parts/tests/dims_bounds.rs",
       "lines": 64
+    },
+    {
+      "file": "crates/trit-parts/tests/guard_output_guard.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-parts/tests/guard_status_hardlink.rs",
@@ -10065,6 +10077,10 @@
     {
       "file": "crates/trit-wspace/tests/lock_age.rs",
       "lines": 57
+    },
+    {
+      "file": "crates/trit-wspace/tests/lock_output_guard.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-wspace/tests/mag_clear.rs",

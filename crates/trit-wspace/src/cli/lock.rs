@@ -51,14 +51,14 @@ pub(crate) fn acquire_cli(args: &[String]) -> Result<Vec<ArtifactLock>, String> 
     }
     Ok(locks)
 }
-
 fn acquire(path: &Path, wait: Duration) -> Result<ArtifactLock, String> {
     let lock_path = lock_path(path);
-    if let Some(parent) = lock_path.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+    if let Some(parent) = lock_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        trit_fsguard::dir::ensure_dir(parent, "锁文件")
+            .map_err(|error| format!("{}: {error}", parent.display()))?;
     }
+    trit_fsguard::reject_output(&lock_path, "锁文件")
+        .map_err(|error| format!("{}: {error}", lock_path.display()))?;
     // 读 + 写：Windows 的 LockFileEx 不接受只写/只建的句柄。
     let mut file = OpenOptions::new()
         .read(true)

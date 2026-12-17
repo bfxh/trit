@@ -3,8 +3,5 @@
 use std::path::Path;
 
 pub(crate) fn reject_symlink(path: &Path) -> Result<(), String> {
-    match std::fs::symlink_metadata(path) {
-        Ok(meta) if !meta.is_file() => Err(format!("{} 已存在且不是普通文件", path.display())),
-        _ => Ok(()),
-    }
+    trit_fsguard::reject_output(path, "guard 输出")
 }

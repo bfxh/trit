@@ -158,32 +158,17 @@ fn notify(title: &str, body: &str, quiet: bool) {
 }
 fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str) {
     let Some(p) = path else { return };
-    if guard_io::reject_symlink(p).is_err() {
-        return;
-    }
     if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d).ok();
+        trit_fsguard::dir::ensure_dir(d, "guard 日志目录").ok();
     }
-    use std::io::Write as _;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(p)
-    {
-        let _ = writeln!(f, "- {} `{}` **{}** {}", now_hms(), run, state, detail);
-    }
+    let mut body = std::fs::read_to_string(p).unwrap_or_default();
+    body.push_str(&format!("- {} `{run}` **{state}** {detail}\n", now_hms()));
     // 只留最近 200 行，避免无限增长
-    if let Ok(txt) = std::fs::read_to_string(p) {
-        let lines: Vec<&str> = txt.lines().collect();
-        if lines.len() > 200 {
-            let keep = lines[lines.len() - 200..].join(
-                "
-",
-            ) + "
-";
-            trit_fsguard::save::write(p, keep.as_bytes(), "guard 日志").ok();
-        }
+    let lines: Vec<&str> = body.lines().collect();
+    if lines.len() > 200 {
+        body = lines[lines.len() - 200..].join("\n") + "\n";
     }
+    trit_fsguard::save::write(p, body.as_bytes(), "guard 日志").ok();
 }
 /// 写状态文件 + 追加到登记表（`RUNS.md`），智能体下次开工就能看到。
 fn event(a: &Args, state: &str, detail: &str) {
@@ -227,9 +212,18 @@ fn spawn(cmd: &[String], log: Option<&Path>) -> std::io::Result<Child> {
 
 /// 把子进程输出原样追加进日志——日志 mtime 就是看门狗的心跳源。
 fn tee(r: impl Read + Send + 'static, log: PathBuf) {
-    if guard_io::reject_symlink(&log).is_err() {
-        return;
-    }
+    let mut f = if trit_fsguard::reject_output(&log, "guard 日志").is_ok() {
+        if let Some(dir) = log.parent() {
+            trit_fsguard::dir::ensure_dir(dir, "guard 日志目录").ok();
+        }
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log)
+            .ok()
+    } else {
+        None
+    };
     std::thread::spawn(move || {
         let mut r = std::io::BufReader::new(r);
         let mut buf = [0u8; 4096];
@@ -237,11 +231,7 @@ fn tee(r: impl Read + Send + 'static, log: PathBuf) {
             match r.read(&mut buf) {
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
-                    if let Ok(mut f) = std::fs::OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(&log)
-                    {
+                    if let Some(f) = f.as_mut() {
                         let _ = f.write_all(&buf[..n]);
                         let _ = f.flush();
                     }
@@ -250,7 +240,6 @@ fn tee(r: impl Read + Send + 'static, log: PathBuf) {
         }
     });
 }
-
 fn alive_pid(pid: u32) -> bool {
     #[cfg(windows)]
     {

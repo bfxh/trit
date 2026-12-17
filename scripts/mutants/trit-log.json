@@ -38,5 +38,14 @@
   "new": "let millis = (ms / 1000) as u32;",
   "pkg": "trit-log",
   "filter": "render_text_has_utc_stamp_and_level"
+ },
+ {
+  "name": "log: 文件 sink 跳过 fsguard 闸门",
+  "file": "crates/trit-log/src/lib.rs",
+  "old": "    trit_fsguard::reject_output(path, \"日志\").ok()?;",
+  "new": "    let _ = path;",
+  "pkg": "trit-log",
+  "target": "lib",
+  "filter": "open_sink_rejects_hardlink_target"
  }
 ]
