@@ -1,0 +1,14 @@
+[
+ {
+  "name": "agent_audit: delta 文档识别条件反转",
+  "file": "tools/agent_audit.py",
+  "old": "    if doc.get(\"delta\") is True or doc.get(\"schema\") == \"av-delta/1\":",
+  "new": "    if doc.get(\"delta\") is True or doc.get(\"schema\") != \"av-delta/1\":",
+  "pkg": "tools/agent_audit.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

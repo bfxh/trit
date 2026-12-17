@@ -187,7 +187,7 @@ def run(verbose: bool = True) -> dict:
             else:
                 overblocks.append(item)
             if verbose:
-                print(f"MISS {name}: expect={expect} got={got} {item['findings']}")
+                print(f"FAIL MISS {name}: expect={expect} got={got} {item['findings']}")
     summary = {"tool": "guard-redteam", "cases": len(CASES),
                "attack_misses": misses, "overblocks": overblocks,
                "ok": not misses}
