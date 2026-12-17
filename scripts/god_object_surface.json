@@ -2977,6 +2977,23 @@
     "crates/trit-wspace/src/plan/row.rs::type::RowSolution": 4,
     "crates/trit-wspace/src/plan/row.rs::type::RowSolveOptions": 2,
     "crates/trit-wspace/src/plan/row.rs::type::RowSolveOutcome": 0,
+    "crates/trit-wspace/src/weight_program.rs::impl::ProgramStep": 1,
+    "crates/trit-wspace/src/weight_program.rs::impl::WeightProgram": 8,
+    "crates/trit-wspace/src/weight_program.rs::type::ProgramReport": 5,
+    "crates/trit-wspace/src/weight_program.rs::type::ProgramStep": 0,
+    "crates/trit-wspace/src/weight_program.rs::type::WeightProgram": 0,
+    "crates/trit-wspace/src/weight_program/policy.rs::impl::AcceptancePolicy": 4,
+    "crates/trit-wspace/src/weight_program/policy.rs::impl::Certificate": 1,
+    "crates/trit-wspace/src/weight_program/policy.rs::impl::CertificateLevel": 1,
+    "crates/trit-wspace/src/weight_program/policy.rs::type::AcceptancePolicy": 3,
+    "crates/trit-wspace/src/weight_program/policy.rs::type::Certificate": 8,
+    "crates/trit-wspace/src/weight_program/policy.rs::type::CertificateLevel": 0,
+    "crates/trit-wspace/src/weight_program/policy.rs::type::ProbeRule": 0,
+    "crates/trit-wspace/src/weight_program/semantic.rs::impl::LowRankGate": 0,
+    "crates/trit-wspace/src/weight_program/semantic.rs::impl::ReadoutEdit": 0,
+    "crates/trit-wspace/src/weight_program/semantic.rs::type::LowRankGate": 4,
+    "crates/trit-wspace/src/weight_program/semantic.rs::type::ReadoutEdit": 3,
+    "crates/trit-wspace/examples/lean_vectors/weight_program.rs::type::Fixture": 0,
     "crates/trit-wspace/tests/plan_diagnostics.rs::type::Rng": 0
   }
 }

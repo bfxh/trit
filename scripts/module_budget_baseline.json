@@ -10051,6 +10051,10 @@
       "lines": 104
     },
     {
+      "file": "crates/trit-wspace/tests/weight_program_digest.rs",
+      "lines": 72
+    },
+    {
       "file": "crates/trit-wspace/tests/weight_program_semantic.rs",
       "lines": 141
     },
