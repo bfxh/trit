@@ -290,6 +290,16 @@ git status --short
 - **清单与门禁**：`wsp2/index.rs` 仍保留在 `.github/lean-pending.txt`（本次只覆盖 `BlockIndex::scan` / `build_blocks`，`read_layer` / `read_rows` / JSON 解析仍未建模）；`module_budget_baseline.json` 登记 `examples/lean_vectors/scan.rs` 并收紧 `scaffold.rs` 行数；`scripts/wsp_lean_align.py` 文档串补 `scan_agree`；新增 `changelog.d/wsp2-scan.md`。
 - **边界**：`scan` 不解析 scales 数值、不重建 `Layer`、不检查跨层形状；输入字节流以 `List Nat` 表示（向量保证每项 `< 256`）；`usize` 乘加在 64-bit 下对 `u32` 行/列输入不会溢出，因此模型直接使用 `Nat` 算术；错误类型塌缩为 `Option`。
 
+### 4.17 WSP2 索引随机读取 Lean 模型与向量对拍（PR #1544 续）
+
+`lean/TritFormal/WSP2IndexRead.lean` + `lean/TritFormal/WspVectors.lean` 的 `Wsp2IndexReadVectors` 段 + `crates/trit-wspace/examples/lean_vectors/index_read.rs`：
+
+- **模型**：`ScanIndex` 复用 `WSP2Scan.ScanIndex`；`checkSource` 建模长度 + 尾部 8 字节小端校验和；`readLayer` 走 `readRowsRaw(0, info.rows)`；`readRows` 建模行范围 checked add、整层等价 `read_layer` 分支与 `readRowsLoop` 逐块 `findBlock` / `readBlockRaw` 拼接；`sliceBytes` / `readF32s` / `unpackSlice` 保留 64-bit 偏移与长度检查；`buildLayer` 重建 `ReadLayer` 并校验 `Layer::with_scales` 与 `Layer::with_bias_f32` 的行列非零、长度、`F32Bits.checkScale` 与有限性。
+- **定理**：`buildLayer_fields`（成功重建的层保留请求行数、索引列数与 `hasBiasF`）；`readRows_full_eq_readLayer`（整层行读取与 `read_layer` 同路径）。
+- **向量对拍**：`examples/lean_vectors/index_read.rs` 用真实 `to_wsp2` / `BlockIndex::scan` 构造两层夹具（含 `bias_f32` 层）与 66 行多块夹具；共 20 条 `ReadCase`，覆盖整层读取、整层行读取、块内/跨块/第二块/前缀读取、越界层/行范围/0 行，以及坏源长度、坏尾部校验和、坏 trit 代码（3）、NaN scale、非有限 `bias_f32` 等拒绝路径；`expected` 由 `BlockIndex::read_layer` / `read_rows` 实跑取得，`WspVectors.lean` 的 `index_read_agree` 逐例 `decide`。
+- **清单与门禁**：`wsp2/index.rs` 仍保留在 `.github/lean-pending.txt`（JSON 解析仍未建模）；`module_budget_baseline.json` 登记 `examples/lean_vectors/index_read.rs` 并把 `scaffold.rs` 上限更新为 11；`scripts/wsp_lean_align.py` 文档串补 `index_read_agree`；新增 `changelog.d/wsp2-index-read.md`。
+- **边界**：错误类型塌缩为 `Option`；f32 只按位模式做合法性与有限性判定，不建模算术；JSON 序列化/反序列化不在本模块内。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -410,6 +420,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #67 | completed | **程序与脚本控制流 Lean 模型与向量对拍**：新增 `WSPProgram.lean`，建模 `Program::run` 的前置/补丁/后置/回滚报告与 `Script::run` 的 step / 原子与非原子序列 / when 分支 / 错误传播，证单步四路径、原子错误不恢复快照、原子回滚/非原子保留、分支路径与报告 `failed` 语义等定理；新增 `examples/lean_vectors/program.rs` 生成 7 条 `ProgramRunCase` + 10 条 `ScriptRunCase`，`WspVectors.lean` 新增 `ProgramVectors` 段与 `program_run_agree` / `script_run_agree` 逐例 `decide`；`program.rs` 移入 `.github/lean-scope.txt` 并移出 `.github/lean-pending.txt` (PR #1544) |
 | #68 | completed | **WSP2 块索引区间几何 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Geom.lean`，建模 `geom::check_layer` / `geom::check` 的段长度与相接、行块连续覆盖、层终点界与相邻层不重叠，证 `blocksOk_sound`、`checkLayer_sound`、`layersOk_sound`、`noOverlap_sound`、`check_sound`、`check_consecutive_nonoverlap`、`check_false_of_overlap` 等；新增 `examples/lean_vectors/geom.rs` 用真实 `to_wsp2` / `BlockIndex::scan` 生成 15 个 `GeomCase`，`WspVectors.lean` 新增 `Wsp2GeomVectors` 段与 `geom_accept_agree` 逐例 `decide`；`wsp2/geom.rs` 移入 `.github/lean-scope.txt`，`.github/lean-pending.txt` 的 `wsp2/**` 通配收窄为显式未证明子文件 (PR #1544 续) |
 | #69 | completed | **WSP2 块索引扫描 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Scan.lean`，建模 `BlockIndex::scan` / `scanLayer` / `scanLayers` 的 header、版本、校验和、层数与每层段长度校验，以及 `build_blocks` / `buildBlocksFrom` 的 64 行切块；证明 `buildBlocksFrom_bounds`、`buildBlocksFrom_chain`、`buildBlocks_chain`、`scanLayers_length`、`scan_none_short`；新增 `examples/lean_vectors/scan.rs` 生成 20 条 `ScanCase`（4 合法 + 16 拒绝），`WspVectors.lean` 新增 `Wsp2ScanVectors` 段与 `scan_agree` 逐例 `decide`；`wsp2/index.rs` 继续留 pending 但已覆盖扫描路径 (PR #1544 续) |
+| #70 | completed | **WSP2 索引随机读取 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2IndexRead.lean`，建模 `BlockIndex::read_layer` / `read_rows` / `read_block_raw` / `read_rows_raw` / `check_source` / `into_layer` 与 `with_scales` / `with_bias_f32` 重建校验，证 `buildLayer_fields`、`readRows_full_eq_readLayer`；新增 `examples/lean_vectors/index_read.rs` 生成 20 条 `ReadCase`（整层/整层行/块内/跨块/前缀/带 bias_f32 与坏源/坏 trit/非法 scale/非有限 bias_f32），`WspVectors.lean` 新增 `Wsp2IndexReadVectors` 段与 `index_read_agree` 逐例 `decide`；`wsp2/index.rs` 继续留 pending（仅 JSON 解析未建模）(PR #1544 续) |
 
 ## 7. 工作方式与门禁
 

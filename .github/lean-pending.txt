@@ -63,6 +63,9 @@
 #   WSP2Scan.lean —— wsp2/index.rs 的 BlockIndex::scan / build_blocks 扫描模型（header/版本/
 #                    校验和/每层段长度/行块切分；Wsp2ScanVectors 段逐例对拍 BlockIndex::scan；
 #                    read_layer / read_rows / JSON 解析仍留在这张清单里）。
+#   WSP2IndexRead.lean —— wsp2/index.rs 的 read_layer / read_rows / read_block_raw /
+#                    read_rows_raw / check_source / into_layer 随机读取与重建模型
+#                    （Wsp2IndexReadVectors 段逐例对拍；JSON 解析仍留在这张清单里）。
 #   net.rs 的 f32 读数 / scales 乘法、repair.rs、以及 wsp2.rs 的其余路径（字节/块索引读写）
 #   仍没有完整模型 —— 它们继续留在这张清单里。
 

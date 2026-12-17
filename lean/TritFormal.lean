@@ -73,6 +73,7 @@ import TritFormal.WSPPack
 import TritFormal.WSPWire
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
+import TritFormal.WSP2IndexRead
 import TritFormal.WSPPatchTx
 import TritFormal.WSPChecksum
 import TritFormal.WSPDiff
@@ -314,6 +315,7 @@ TritFormal
 ├── TritFormal.WSPWire  整文件 WSP2 编解码往返 + 与实现逐字节对照
 ├── TritFormal.WSP2Geom WSP2 块索引区间几何校验（段相接 / 行块覆盖 / 层间不重叠）
 ├── TritFormal.WSP2Scan WSP2 块索引扫描模型（BlockIndex::scan / build_blocks 与向量对拍）
+├── TritFormal.WSP2IndexRead WSP2 索引随机读取模型（read_layer / read_rows / check_source 与向量对拍）
 ├── TritFormal.WSPPatchTx Patch 事务语义（校验零改动 / 日志精确回滚 / diff 必要性）
 ├── TritFormal.WSPChecksum  WSP2 编码单射 + FNV 单字节敏感性 + 非单射（整族碰撞）
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）
