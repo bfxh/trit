@@ -1386,6 +1386,7 @@
     "crates/trit-ops/src/bench.rs::type::Measurement": 6,
     "crates/trit-ops/src/bench.rs::type::Prepared": 0,
     "crates/trit-ops/src/bench.rs::type::SplitCost": 5,
+    "crates/trit-ops/src/bin/bench_affinity.rs::type::FileTime": 0,
     "crates/trit-ops/src/frame.rs::impl::FrameCode": 2,
     "crates/trit-ops/src/frame.rs::impl::FrameCodec": 1,
     "crates/trit-ops/src/frame.rs::impl::FrameReject": 0,
