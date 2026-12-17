@@ -16,6 +16,7 @@ import TritFormal.WSPPlanCandidates
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
 import TritFormal.WSPWeightProgram
+import TritFormal.WSPProgram
 
 namespace WspVectors
 
@@ -1135,6 +1136,66 @@ def searchCases : List SearchCase := [
 theorem search_agree : searchCases.all SearchCase.agree = true := by decide
 
 end PlanSearch
+
+section ProgramVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.ProgramModel
+
+structure ProgramRunCase where
+  name : String
+  initialSig : Nat
+  readBefore : Bool
+  beforeOk : Bool
+  applyOk : Bool
+  afterOk : Bool
+  changedSig : Nat
+  outcome : ProgramRun
+  deriving DecidableEq
+
+def ProgramRunCase.agree (c : ProgramRunCase) : Bool :=
+  decide (runProgram { signature := c.initialSig }
+    { readBefore := c.readBefore, beforeOk := c.beforeOk, applyOk := c.applyOk,
+      afterOk := c.afterOk, changedSignature := c.changedSig } = c.outcome)
+
+def programRunCases : List ProgramRunCase := [
+  { name := "program_before_blocked", initialSig := 10565135468733683509, readBefore := true, beforeOk := false, applyOk := false, afterOk := false, changedSig := 0, outcome := ProgramRun.ok ({ applied := false, rolledBack := false, beforeOk := false, afterOk := false, beforeSignature := 10565135468733683509, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 }) { signature := 10565135468733683509 } },
+  { name := "program_apply_error", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := false, afterOk := false, changedSig := 0, outcome := ProgramRun.error { signature := 10565135468733683509 } },
+  { name := "program_after_failed_rollback", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSig := 2045019484368058675, outcome := ProgramRun.ok ({ applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 10565135468733683509 }) { signature := 10565135468733683509 } },
+  { name := "program_after_success", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSig := 2045019484368058675, outcome := ProgramRun.ok ({ applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }) { signature := 2045019484368058675 } },
+  { name := "program_no_conditions", initialSig := 10565135468733683509, readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSig := 2045019484368058675, outcome := ProgramRun.ok ({ applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }) { signature := 2045019484368058675 } },
+  { name := "program_before_and_after_success", initialSig := 2045019484368058675, readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSig := 10565135468733683509, outcome := ProgramRun.ok ({ applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 }) { signature := 10565135468733683509 } },
+  { name := "program_read_error", initialSig := 0, readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSig := 0, outcome := ProgramRun.error { signature := 0 } }
+]
+
+theorem program_run_agree : programRunCases.all ProgramRunCase.agree = true := by decide
+
+structure ScriptRunCase where
+  name : String
+  initialSig : Nat
+  script : ScriptModel
+  outcome : ScriptRun
+  deriving DecidableEq
+
+def ScriptRunCase.agree (c : ScriptRunCase) : Bool :=
+  decide (runScript c.script { signature := c.initialSig } = c.outcome)
+
+def scriptRunCases : List ScriptRunCase := [
+  { name := "script_step_success", initialSig := 10565135468733683509, script := (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), outcome := ScriptRun.ok (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }) { signature := 2045019484368058675 } },
+  { name := "script_sequence_atomic_success", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence true [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 })] false 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_sequence_atomic_rollback", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence true [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 2045019484368058675 })] true 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_sequence_non_atomic_keeps", initialSig := 10565135468733683509, script := (ScriptModel.sequence false [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence false [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 2045019484368058675 })] false 2045019484368058675) { signature := 2045019484368058675 } },
+  { name := "script_outer_continues_after_inner_non_atomic_failure", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.sequence false [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := false, changedSignature := 10565135468733683509 })]), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 10565135468733683509 })]), outcome := ScriptRun.ok (ScriptReportModel.sequence true [(ScriptReportModel.sequence false [(ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 }), (ScriptReportModel.step { applied := true, rolledBack := true, beforeOk := true, afterOk := false, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 2045019484368058675 })] false 2045019484368058675), (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 })] false 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_when_matched", initialSig := 2045019484368058675, script := (ScriptModel.when true true (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 10565135468733683509 }) (some (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 }))), outcome := ScriptRun.ok (ScriptReportModel.when true (some (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 2045019484368058675, changedSignature := 10565135468733683509, finalSignature := 10565135468733683509 })) 10565135468733683509) { signature := 10565135468733683509 } },
+  { name := "script_when_otherwise", initialSig := 10565135468733683509, script := (ScriptModel.when true false (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 }) (some (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }))), outcome := ScriptRun.ok (ScriptReportModel.when false (some (ScriptReportModel.step { applied := true, rolledBack := false, beforeOk := true, afterOk := true, beforeSignature := 10565135468733683509, changedSignature := 2045019484368058675, finalSignature := 2045019484368058675 })) 2045019484368058675) { signature := 2045019484368058675 } },
+  { name := "script_when_unmatched_none", initialSig := 2045019484368058675, script := (ScriptModel.when true false (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 }) none), outcome := ScriptRun.ok (ScriptReportModel.when false none 2045019484368058675) { signature := 2045019484368058675 } },
+  { name := "script_sequence_atomic_error_no_rollback", initialSig := 10565135468733683509, script := (ScriptModel.sequence true [(ScriptModel.step { readBefore := true, beforeOk := true, applyOk := true, afterOk := true, changedSignature := 2045019484368058675 }), (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := false, afterOk := false, changedSignature := 0 }), (ScriptModel.step { readBefore := false, beforeOk := false, applyOk := false, afterOk := false, changedSignature := 0 })]), outcome := ScriptRun.error { signature := 2045019484368058675 } },
+  { name := "script_when_then_error", initialSig := 10565135468733683509, script := (ScriptModel.when true true (ScriptModel.step { readBefore := true, beforeOk := true, applyOk := false, afterOk := false, changedSignature := 0 }) none), outcome := ScriptRun.error { signature := 10565135468733683509 } }
+]
+
+theorem script_run_agree : scriptRunCases.all ScriptRunCase.agree = true := by decide
+
+end ProgramVectors
 
 section PlanTypesVectors
 

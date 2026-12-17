@@ -85,3 +85,8 @@ crates/trit-wspace/src/plan/lift.rs
 # 行为；WspVectors 的 WeightProgram / WeightProgramTx / WeightProgramCert / WeightProgramEdit 段逐例对拍
 crates/trit-wspace/src/weight_program.rs
 crates/trit-wspace/src/weight_program/**
+
+# 程序与脚本控制流：WSPProgram.lean 建模 Program::run 的前置/补丁应用/后置/回滚报告与
+# Script::run 的 step / 原子与非原子序列 / when 分支 / 错误传播；WspVectors 的
+# ProgramVectors 段逐例对拍 program_run_agree / script_run_agree
+crates/trit-wspace/src/program.rs

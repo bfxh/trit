@@ -145,6 +145,7 @@ import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
 import TritFormal.WSPWeightProgram
+import TritFormal.WSPProgram
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -304,6 +305,7 @@ TritFormal
 ├── TritFormal.WSPPlanRowSearch  solve_row 内部搜索状态机：迭代加深、分支排序、去重、精确节点数与 RowSolverContract
 ├── TritFormal.WSPPlanTypes  plan::types 数据类型：EditPlan / PlanOutcome / 默认选项与字段定理
 ├── TritFormal.WSPWeightProgram  权重程序协议：步骤/程序证据级别、探针验收规则与证书见证检查
+├── TritFormal.WSPProgram  程序与脚本控制流：前置/后置检查、补丁事务、原子回滚、条件分支与错误传播
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）

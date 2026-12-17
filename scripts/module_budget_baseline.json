@@ -8987,6 +8987,10 @@
       "lines": 526
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/program.rs",
+      "lines": 648
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/row.rs",
       "lines": 397
     },

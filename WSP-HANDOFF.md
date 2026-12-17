@@ -260,6 +260,16 @@ git status --short
 - **清单与门禁**：`.github/lean-pending.txt` 中 `plan/lift.rs` 保留（诚实部分模型），`plan/{candidates,types}.rs` 继续留 pending；`module_budget_baseline.json` 登记 `lift.rs`，`scripts/god_object_surface.json` 登记 `LiftSolvedCase` / `LiftStepCase` / `LiftRowInfeasibleCase`；新增 `changelog.d/wsp-plan-lift.md`。
 - **边界**：不建模 `search_plan` 的隐藏候选排序、递归回推、`nodes` / `max_total_nodes` 预算路径、`solve_row` 内部搜索状态机与 `PlanFailureReason` 的具体分类；这些由 Rust 测试与 `plan_edits_detailed` 实跑向量覆盖，不声称完整 refinement。
 
+### 4.14 程序与脚本控制流 Lean 模型与向量对拍（PR #1544）
+
+`lean/TritFormal/WSPProgram.lean` + `lean/TritFormal/WspVectors.lean` 的 `ProgramVectors` 段 + `crates/trit-wspace/examples/lean_vectors/program.rs`（PR #1544）：
+
+- **模型**：`ReportModel` / `ProgramFacts` / `ProgramRun` / `runProgram` 对应 `Program::run`（行为读取、前置条件、`Patch::apply`、后置条件、回滚报告）；`ScriptModel` / `ScriptReportModel` / `ScriptRun` / `runScript` / `runSequenceLoop` 对应 `Script::run`（单步、原子/非原子序列、`when` 分支、错误传播与 `report.failed`）。
+- **定理**：`runProgram_read_error` / `runProgram_before_blocked` / `runProgram_apply_error` / `runProgram_after_failed_rolls_back` / `runProgram_success_commits` 及报告 `failed` 语义；`runScript_sequence_error_no_rollback`（错误不恢复原子快照）、`runScript_sequence_atomic_rolls_back`、`runScript_sequence_non_atomic_keeps_state`、`runScript_sequence_success`、`runScript_when_*` 与 `scriptReport_*_failed`。
+- **向量对拍**：`examples/lean_vectors/program.rs` 实跑 `Program::run` / `Script::run` 生成 7 条 `ProgramRunCase` 与 10 条 `ScriptRunCase`（含前置阻断、后置回滚、应用/读取错误、成功提交、原子/非原子序列、嵌套序列、`when` 匹配/未匹配/无分支/分支错误、原子序列中步骤出错不回滚）；`program_run_agree` / `script_run_agree` 逐例 `decide`。
+- **清单与门禁**：`.github/lean-scope.txt` 纳入 `program.rs`，`.github/lean-pending.txt` 移除对应条目；`module_budget_baseline.json` 登记 `program.rs`；新增 `changelog.d/wsp-program-script.md`。
+- **边界**：`ProgramFacts` 把行为读取与补丁事务结果作为输入事实，不计算 FNV-1a 行为指纹；`Script` 的名字不进入模型。剩余未建模面为 `net.rs` 的 f32 算术、`repair.rs`、`wsp2.rs`。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -377,6 +387,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #64 | completed | **编辑计划 gauge 对齐的 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanGauge.lean`，建模 `SPerm` / `transformLayer` / `rowMatches` / 贪心 `matchRows` / 残差耦合与输出层约束下的 `alignGauge` 并证 `alignGauge_sound`；新增 `examples/lean_vectors/gauge.rs` 生成 10 个 `GaugeCase`（5 接受 / 5 拒绝），`WspVectors.lean` 的 `gauge_align_agree` 逐例 `decide`；`.github/lean-scope.txt` 纳入 `plan/gauge.rs`，`.github/lean-pending.txt` 收窄为 `plan/{candidates,lift,row,types}.rs`。`lake build` 334 jobs，`lean_axioms` 173 文件 0 sorry / 0 axiom、`native_decide` 22/22；`module_budget` / `god_object_surface` / `fmt` / `clippy` / `wsp_lean_align` / `lean_scope` / `ratchet_guard` 全绿 (PR #1504，合并 `34d19901791b1418c4ce0b8b9ba957dca858949a`) |
 | #65 | completed | **编辑计划行约束与求解器参照的 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanRow.lean`，建模 `targetClauses` / `clausesHold` / `rowResult` 并证 `targetClauses_iff`，建模 `maxGain` 并证 `maxGain_ge_gain`，提供穷举参照 `feasibleWithin` / `minimalChanges` 与 `feasibleWithin_empty`；新增 `examples/lean_vectors/row.rs` 生成 4 个探针用例与 7 个求解用例，`WspVectors.lean` 新增 `PlanRow` 段与 `row_probe_agree` / `row_solve_agree`；`.github/lean-scope.txt` 纳入 `plan/row.rs`，pending 收窄为 `plan/{candidates,lift,types}.rs` (PR #1513，合并 `34154ed4380633cc4d259f70d2aa6667432c1404`) |
 | #66 | completed | **编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanLift.lean`，建模 `makeStep` / `finishPlan` / `planEditsResult` / `outputConstraints`，证 `makeStep_some_sound`、`makeStep_checks_length`、`finishPlan_solved_verify`、`planEditsResult_verify`、`outputConstraints_hit`；新增 `examples/lean_vectors/lift.rs` 生成 4 个成功用例与 1 个输出行无解失败用例并提取 `makeStep` 对拍，`WspVectors.lean` 新增 `PlanLift` 段与 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree`；`plan/lift.rs` 因隐藏搜索语义继续留在 pending，`plan/{candidates,types}.rs` 继续留 pending (PR #1519，合并 `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d`) |
+| #67 | completed | **程序与脚本控制流 Lean 模型与向量对拍**：新增 `WSPProgram.lean`，建模 `Program::run` 的前置/补丁/后置/回滚报告与 `Script::run` 的 step / 原子与非原子序列 / when 分支 / 错误传播，证单步四路径、原子错误不恢复快照、原子回滚/非原子保留、分支路径与报告 `failed` 语义等定理；新增 `examples/lean_vectors/program.rs` 生成 7 条 `ProgramRunCase` + 10 条 `ScriptRunCase`，`WspVectors.lean` 新增 `ProgramVectors` 段与 `program_run_agree` / `script_run_agree` 逐例 `decide`；`program.rs` 移入 `.github/lean-scope.txt` 并移出 `.github/lean-pending.txt` (PR #1544) |
 
 ## 7. 工作方式与门禁
 
