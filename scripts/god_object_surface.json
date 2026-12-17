@@ -1036,6 +1036,7 @@
     "crates/trit-immune/src/scheduler.rs::type::WorkReport": 3,
     "crates/trit-immune/src/server.rs::impl::Server": 4,
     "crates/trit-immune/src/server.rs::type::Server": 1,
+    "crates/trit-immune/src/server/request_head.rs::type::RequestHead": 0,
     "crates/trit-immune/src/snapshot.rs::type::SnapshotMeta": 3,
     "crates/trit-immune/src/supply.rs::impl::SupplyKind": 1,
     "crates/trit-immune/src/supply.rs::type::Pin": 4,

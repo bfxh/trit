@@ -4,10 +4,10 @@
 use std::io;
 
 pub(super) struct RequestHead {
-    pub method: String,
-    pub target: String,
-    pub content_length: usize,
-    pub headers: Vec<(String, String)>,
+    pub(super) method: String,
+    pub(super) target: String,
+    pub(super) content_length: usize,
+    pub(super) headers: Vec<(String, String)>,
 }
 
 fn invalid(message: impl Into<String>) -> io::Error {

@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 fn temp_sibling(path: &Path) -> PathBuf {
-    let seq = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
+    let seq = NEXT_TEMP.fetch_add(1, Ordering::AcqRel);
     let pid = std::process::id();
     let name = path
         .file_name()

@@ -210,7 +210,8 @@
         "L64"
       ],
       "scope": [
-        "crates/trit-parts/src/glb/manifest.rs"
+        "crates/trit-parts/src/glb/manifest.rs",
+        "crates/trit-parts/src/glb/manifest_tests.rs"
       ],
       "since": "2026-11-20",
       "tier": "fast",
