@@ -71,7 +71,7 @@ python -X utf8 scripts/pwaudit_compare.py out/audit.dict.jsonl out/audit.1k.json
 | `--rules` 外部规则文件 | 用 `variants/digit_max/years` 复刻 `full` 预设，台账目标行与预设相同 | 1000 行 `identical=True`，1 线程 2.77M tries/s |
 | `--max-ram-mb` 内存预算 | 1 MiB 上限跑 1000 条清单 | 预估峰值 1.1 MiB → 退出码 3，提示分项占用 |
 
-外部规则文件故意做成行式 `key = value` 而不是 TOML：不引第三方解析器（零依赖），未知键 / 未知变体 / 重复变体 / 越界年份一律报错退出 2，不静默取默认——已用 `bogus = 1` 验过。
+外部规则文件故意做成行式 `key = value` 而不是 TOML：不引第三方解析器（零依赖），未知键 / 未知变体 / 重复变体 / 越界年份都报错退出 2，不静默取默认——已用 `bogus = 1` 验过。
 
 ## 6. M1 第一步：确定性重排（`--order class`）
 
@@ -128,7 +128,7 @@ python -X utf8 scripts/pwaudit_compare.py out/audit.dict.jsonl out/audit.1k.json
 - 单测 `rank_matches_class_across_specs`：三组规格（无数字尾巴 / 两位数字 / `full` 满额）下 `class` 与 `rank` 集合相同。
 - 台账逐条比对：classic 与 wide 两份语料的 `id / verdict / found_sha256 / length` **0 条差异**；`replay` 1000/1000 通过（wide）。
 
-**`via` 归因差异（必须记账，不算 J7 红）**：年份候选本来就被四位数字块覆盖（`w1990` 同时属于 `rule:digits` 与 `rule:year`），`rank` 先走年份块，于是 classic 168 条、wide 74 条的 `via` 由 `rule:digits` 改为 `rule:year`。恢复的口令（`found_sha256`）一条没变；这是标签归属变化，不是恢复结果变化。判据已相应拆成「候选集合 + 命中结果」主判据与「归因可解释差异」附注。
+**`via` 归因差异（记账项，不算 J7 红）**：年份候选本来就被四位数字块覆盖（`w1990` 同时属于 `rule:digits` 与 `rule:year`），`rank` 先走年份块，于是 classic 168 条、wide 74 条的 `via` 由 `rule:digits` 改为 `rule:year`。恢复的口令（`found_sha256`）一条没变；这是标签归属变化，不是恢复结果变化。判据已相应拆成「候选集合 + 命中结果」主判据与「归因可解释差异」附注。
 
 **限制**：`rank` 是固定块序，不含任何训练参数；它的收益同样只在合成语料上量过，词表分布一变就会摊薄。
 
@@ -261,7 +261,7 @@ python3 scripts/pwaudit_replay.py /tmp/m2/cap0.jsonl --plain /tmp/m2/slow.plain.
 复核 6 条，失败 12 条
 ```
 
-即"台账说命中"必须同时过两道：候选的 `sha256` 对得上，且另一套 KDF 实现重算出的 tag 对得上。缺库（没有 `argon2-cffi` 等）记 SKIP，不算通过。
+即"台账说命中"同时过两道：候选的 `sha256` 对得上，且另一套 KDF 实现重算出的 tag 对得上。缺库（没有 `argon2-cffi` 等）记 SKIP，不算通过。
 
 ### 10.7 边界
 
@@ -303,7 +303,7 @@ PHC 那套是 base64 解盐；`$7$` 不是。实测（本机 libcrypt 的 `crypt
 `v=16` 与 `v=19` 共用同一份填充核，差别只有两处，任一处理按 1.3 猜都不报错、只出错标签：
 
 1. **H_0 里的版本字**：`0x10` 与 `0x13` 各写各的，不写就退化成「两个版本算同一串」。
-2. **后续 pass 的写入语义**：1.0 一律**覆盖**，1.3 在 `pass > 0` 时 **XOR 旧值**（`fill_segment` 里的 `with_xor`）。
+2. **后续 pass 的写入语义**：1.0 **覆盖**，1.3 在 `pass > 0` 时 **XOR 旧值**（`fill_segment` 里的 `with_xor`）。
 
 这两处正是 `argon2_v10_vectors`（`p=2,t=3` 那条专门吃第 2 点）与 `argon2_version_changes_tag` 两条单测盯的东西；变异门里对应「1.0 在后续 pass 上也 XOR」「H_0 版本字写死 1.3」两条，都被抓住。
 
@@ -481,7 +481,7 @@ seed 2（留出片 rows 5 000+）：`score` p75 59 279 → 40 102、p90 485 452 
 
 **结论（决定下一步怎么做）**：
 
-- 覆盖率不能只报静态数字，必须报「预算内覆盖率」：给定 `--budget-tries`，空间多大、能覆盖多少。三个预设的静态覆盖（14.2% / 25.3% / 27.6%）只能当上界读。
+- 覆盖率不能只报静态数字，要报「预算内覆盖率」：给定 `--budget-tries`，空间多大、能覆盖多少。三个预设的静态覆盖（14.2% / 25.3% / 27.6%）只能当上界读。
 - 直接扩词表在「已覆盖目标」的口径下是回归（396 → 338 命中，见上表）；但在等权抽样下是另一回事——覆盖率反而翻了倍，见 §10.16。两个口径都要报，不能只挑一个。
 - 拼词规则也不是免费的：要么限定 K（覆盖换空间），要么与词块交错排序（要动排序器与 J7 口径）。先做「预算内覆盖率」评测口径，再决定拼词值不值。
 
@@ -554,7 +554,7 @@ python -X utf8 scripts/pwaudit_dict.py   --words words-google-20k.txt   --extra 
 
 - 这是**换词表**，不是换规则：`--preset basic` 没动，候选集合的定义没动，所以不涉及 J7；但它确实换了候选空间，跨词表比 tries 没有意义，只能比「预算内命中率」。
 - 代价照 §10.16：同一份 400 目标（旧词表已覆盖）命中 396 → 338、p75 4.4×。要「覆盖优先」就用这份词表，要「已覆盖的更快出结果」就留 20k。
-- 补充表都是 zxcvbn 仓库里的公开频率表（MIT），sha256 记进 manifest，换表必须同时改本节。
+- 补充表都是 zxcvbn 仓库里的公开频率表（MIT），sha256 记进 manifest，换表同时改本节。
 
 ### 10.19 日期块：852 条日期口令里捞出 30%，但整体覆盖率不动
 
