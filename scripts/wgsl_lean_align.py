@@ -5,13 +5,13 @@
 用法：
 - `python3 scripts/wgsl_lean_align.py`：核对 `lean/TritFormal/WgslTiledSource.lean`
   与 `lean/TritFormal/WgslTiled24Source.lean`、`lean/TritFormal/WgslO23Source.lean`、
-  `lean/TritFormal/WgslSplitKSource.lean` 和当前 WGSL 片段逐字一致；
-  不一致退出 1。
+  `lean/TritFormal/WgslSplitKSource.lean`、`lean/TritFormal/WgslTiled2VW16Source.lean`
+  和当前 WGSL 片段逐字一致；不一致退出 1。
 - `python3 scripts/wgsl_lean_align.py --write`：按当前 WGSL 重新生成这些文件。
 
 口径：这是**源片段对齐**，不是 WGSL 解析器或编译器证明。Lean 模型
 （`TritFormal.WgslTiled` / `TritFormal.WgslTiled24` / `TritFormal.WgslO23` /
-`TritFormal.WgslSplitK`）证明的是这些冻结片段对应的源级语义；
+`TritFormal.WgslSplitK` / `TritFormal.WgslTiled2VW16`）证明的是这些冻结片段对应的源级语义；
 Naga/SPIR-V/驱动仍不在证明范围内。
 """
 
@@ -28,6 +28,7 @@ TARGET = ROOT / "lean" / "TritFormal" / "WgslTiledSource.lean"
 TARGET24 = ROOT / "lean" / "TritFormal" / "WgslTiled24Source.lean"
 TARGET23 = ROOT / "lean" / "TritFormal" / "WgslO23Source.lean"
 TARGET_SPLITK = ROOT / "lean" / "TritFormal" / "WgslSplitKSource.lean"
+TARGET_V16 = ROOT / "lean" / "TritFormal" / "WgslTiled2VW16Source.lean"
 
 
 def extract_end(text: str, fn: int) -> int:
@@ -99,6 +100,28 @@ def extract_splitk(text: str) -> str:
     fn = text.find("fn main_splitk(", start)
     if fn < 0:
         raise ValueError("找不到 `fn main_splitk(`")
+    return text[start:extract_end(text, fn) + 1]
+
+
+def extract_tiled2v(text: str) -> str:
+    """截取 `const V_TILE` 到 `main_tiled2v` 的匹配右花括号。"""
+    start = text.find("const V_TILE: u32 = 16u;")
+    if start < 0:
+        raise ValueError("找不到 `const V_TILE: u32 = 16u;`")
+    fn = text.find("fn main_tiled2v(", start)
+    if fn < 0:
+        raise ValueError("找不到 `fn main_tiled2v(`")
+    return text[start:extract_end(text, fn) + 1]
+
+
+def extract_tiled2w16(text: str) -> str:
+    """截取 `const W16_WORDS` 到 `main_tiled2w16` 的匹配右花括号。"""
+    start = text.find("const W16_WORDS: u32 = 16u;")
+    if start < 0:
+        raise ValueError("找不到 `const W16_WORDS: u32 = 16u;`")
+    fn = text.find("fn main_tiled2w16(", start)
+    if fn < 0:
+        raise ValueError("找不到 `fn main_tiled2w16(`")
     return text[start:extract_end(text, fn) + 1]
 
 
@@ -175,6 +198,22 @@ def render_splitk_source(source: str) -> str:
         "-/\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainSplitkSource", source)
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
+def render_tiled2vw16_source(tiled2v: str, tiled2w16: str) -> str:
+    return (
+        "/-\n"
+        "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/matmul.wgsl 的\n"
+        "`const V_TILE` 到 main_tiled2v 与 `const W16_WORDS` 到 main_tiled2w16\n"
+        "结束片段生成/核对；不要手改。\n"
+        "证明见 TritFormal.WgslTiled2VW16（源级模型），Naga/驱动翻译不在证明范围内。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + render_def("mainTiled2VSource", tiled2v)
+        + "\n\n"
+        + render_def("mainTiled2W16Source", tiled2w16)
         + "\n\nend TritFormal.WGSL\n"
     )
 
@@ -269,6 +308,32 @@ def self_test() -> int:
     rendered_splitk = render_splitk_source(splitk)
     check("splitk 渲染包含冻结源", "def mainSplitkSource : String" in rendered_splitk)
 
+    sample_v = (
+        "const V_TILE: u32 = 16u;\n"
+        "@compute @workgroup_size(8, 8)\n"
+        "fn main_tiled2v(a: u32) {\n  workgroupBarrier();\n}\n"
+        "tail"
+    )
+    v = extract_tiled2v(sample_v)
+    check("tiled2v 从 const V_TILE 截到函数结束",
+          v.startswith("const V_TILE: u32 = 16u;") and v.endswith("}")
+          and "tail" not in v and "workgroupBarrier();" in v)
+
+    sample_w16 = (
+        "const W16_WORDS: u32 = 16u;\n"
+        "@compute @workgroup_size(8, 8)\n"
+        "fn main_tiled2w16(a: u32) {\n  for (var t = 0u; t < 4u; t = t + 1u) {}\n}\n"
+        "tail"
+    )
+    w16 = extract_tiled2w16(sample_w16)
+    check("tiled2w16 从 const W16_WORDS 截到函数结束",
+          w16.startswith("const W16_WORDS: u32 = 16u;") and w16.endswith("}")
+          and "tail" not in w16 and "for (var t" in w16)
+    rendered_v16 = render_tiled2vw16_source(v, w16)
+    check("tiled2v/w16 渲染包含两个冻结源",
+          "def mainTiled2VSource : String" in rendered_v16
+          and "def mainTiled2W16Source : String" in rendered_v16)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -307,26 +372,31 @@ def main() -> int:
     expected24 = render_tiled24_source(extract_tiled2(text), extract_tiled4(text))
     expected23 = render_o23_source(extract_o23(text))
     expected_splitk = render_splitk_source(extract_splitk(text))
+    expected_v16 = render_tiled2vw16_source(extract_tiled2v(text), extract_tiled2w16(text))
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
         TARGET24.write_text(expected24, encoding="utf-8", newline="\n")
         TARGET23.write_text(expected23, encoding="utf-8", newline="\n")
         TARGET_SPLITK.write_text(expected_splitk, encoding="utf-8", newline="\n")
+        TARGET_V16.write_text(expected_v16, encoding="utf-8", newline="\n")
         print(
             f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)}、"
-            f"{TARGET23.relative_to(ROOT)} 与 {TARGET_SPLITK.relative_to(ROOT)}"
+            f"{TARGET23.relative_to(ROOT)}、{TARGET_SPLITK.relative_to(ROOT)} 与 "
+            f"{TARGET_V16.relative_to(ROOT)}"
         )
         return 0
     ok = check_target(TARGET, expected)
     ok24 = check_target(TARGET24, expected24)
     ok23 = check_target(TARGET23, expected23)
     ok_splitk = check_target(TARGET_SPLITK, expected_splitk)
-    if ok and ok24 and ok23 and ok_splitk:
+    ok_v16 = check_target(TARGET_V16, expected_v16)
+    if ok and ok24 and ok23 and ok_splitk and ok_v16:
         print(
-            "WGSL main_tiled/main_tiled2/main_tiled4/o3/o2/splitk ↔ Lean 冻结源一致："
+            "WGSL main_tiled/tiled2/tiled4/o3/o2/splitk/tiled2v/tiled2w16 ↔ Lean 冻结源一致："
             f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, "
-            f"{TARGET23.relative_to(ROOT)}, {TARGET_SPLITK.relative_to(ROOT)}"
+            f"{TARGET23.relative_to(ROOT)}, {TARGET_SPLITK.relative_to(ROOT)}, "
+            f"{TARGET_V16.relative_to(ROOT)}"
         )
         return 0
     print(
