@@ -302,5 +302,23 @@
   "new": "    if false {",
   "pkg": "trit-net",
   "filter": "ipv6_rejects_bad_version_and_ext_past_declared_length"
+ },
+ {
+  "name": "net-format: encode --out 绕过 fsguard 直接写目标（硬链接写穿）",
+  "file": "crates/trit-net/src/main.rs",
+  "old": "                    trit_fsguard::save::write(std::path::Path::new(out), &bytes, \"输出\")?;",
+  "new": "                    std::fs::write(out, &bytes).map_err(|error| format!(\"写入 {out} 失败：{error}\"))?;",
+  "pkg": "trit-net",
+  "target": "test:format_output_hardlink",
+  "filter": "hardlink_output_is_rejected_and_victim_untouched"
+ },
+ {
+  "name": "net-calibrate: emit-rules 绕过 fsguard 直接写目标（硬链接写穿）",
+  "file": "crates/trit-net/src/cli/calibrate.rs",
+  "old": "    trit_fsguard::save::write(std::path::Path::new(path), text, \"输出\")?;",
+  "new": "    std::fs::write(path, text).map_err(|error| format!(\"写 {path} 失败：{error}\"))?;",
+  "pkg": "trit-net",
+  "target": "test:calibrate_emit_rules_hardlink",
+  "filter": "calibrate_rules_hardlink_is_rejected_and_victim_untouched"
  }
 ]

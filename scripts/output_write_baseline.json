@@ -39,8 +39,6 @@
     "crates/trit-learn/src/manifest_tests.rs\tstd::fs::write(root.join(\"b.bin\"), b\"beta\").unwrap();": 1,
     "crates/trit-learn/src/verify/paths.rs\tstd::fs::write(&pass, \"old\").unwrap();": 1,
     "crates/trit-mmap/src/lib.rs\tlet mut file = File::create(&path).unwrap();": 1,
-    "crates/trit-net/src/cli/calibrate.rs\tstd::fs::write(path, text).map_err(|error| format!(\"写 {path} 失败：{error}\"))?;": 1,
-    "crates/trit-net/src/main.rs\tstd::fs::write(out, &bytes)": 1,
     "crates/trit-orch/src/delivery.rs\tfs::write(&temp, text).map_err(|error| Error::InputParse {": 1,
     "crates/trit-orch/src/effects/persist/backup.rs\tlet mut file = std::fs::File::create(&temporary).map_err(|error| self.io(error))?;": 1,
     "crates/trit-orch/src/io_atomic.rs\tstd::fs::write(&dest, b\"old\").unwrap();": 2,

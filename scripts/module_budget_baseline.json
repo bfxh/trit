@@ -4900,7 +4900,7 @@
     },
     {
       "file": "crates/trit-net/src/cli/calibrate.rs",
-      "lines": 254
+      "lines": 253
     },
     {
       "file": "crates/trit-net/src/cli/mod.rs",
@@ -4920,7 +4920,7 @@
     },
     {
       "file": "crates/trit-net/src/main.rs",
-      "lines": 579
+      "lines": 577
     },
     {
       "file": "crates/trit-net/src/model.rs",
@@ -5009,6 +5009,10 @@
     {
       "file": "crates/trit-net/tests/calibrate_emit_rules_guard.rs",
       "lines": 61
+    },
+    {
+      "file": "crates/trit-net/tests/calibrate_emit_rules_hardlink.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-net/tests/cli.rs",
