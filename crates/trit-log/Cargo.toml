@@ -8,3 +8,4 @@ repository.workspace = true
 description = "统一运行时日志：级别过滤、文本/JSONL 格式、终端或文件输出"
 
 [dependencies]
+trit-fsguard.workspace = true

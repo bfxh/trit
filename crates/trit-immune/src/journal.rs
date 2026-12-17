@@ -126,11 +126,11 @@ impl Journal {
         root_title: &str,
         writer: u32,
     ) -> Result<Self, JournalError> {
+        let path = path.as_ref();
+        trit_fsguard::dir::check_dir(path.parent().unwrap_or(Path::new("")), "日志目录")
+            .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
         let mut clock = Clock::new(writer);
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path.as_ref())?;
+        let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
         let ts = clock.tick();
         let mut head = String::new();
         head.push_str(HEADER);
@@ -152,7 +152,7 @@ impl Journal {
         Ok(Self {
             dag,
             file,
-            path: path.as_ref().to_path_buf(),
+            path: path.to_path_buf(),
             poisoned: false,
             clock,
             applied: 1,
@@ -255,10 +255,9 @@ impl Journal {
             tail += 1;
         }
 
-        let file = OpenOptions::new()
-            .append(true)
-            .open(path)
-            .map_err(OpenError::Io)?;
+        let file = trit_fsguard::open::append(path, "日志").map_err(|message| {
+            OpenError::Io(io::Error::new(io::ErrorKind::InvalidInput, message))
+        })?;
         Ok(Self {
             dag,
             file,
@@ -329,7 +328,8 @@ impl Journal {
             dag.apply(&s.delta)
                 .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
         }
-        self.file = OpenOptions::new().append(true).open(&self.path)?;
+        self.file = trit_fsguard::open::append(&self.path, "日志")
+            .map_err(|message| io::Error::new(io::ErrorKind::InvalidInput, message))?;
         self.dag = dag;
         self.clock = clock;
         self.applied = canonical.len();

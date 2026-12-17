@@ -6,7 +6,7 @@
 //! 且请求带 `Authorization: Bearer <hex(psk)>`。强制自定义头本身也挡掉浏览器跨站——简单
 //! 请求带不了 `Authorization`，跨域会触发预检被挡（防 CSRF）。
 
-use crate::auth::ct_eq;
+mod check;
 
 /// 会改状态的写端点（POST）。读端点不在此列，保持公开。
 pub(crate) fn is_write(method: &str, path: &str) -> bool {
@@ -40,21 +40,7 @@ pub(crate) fn authorize_write(
     let Some(psk) = psk else {
         return Err((403, "写端点未配置 PSK（默认禁用写操作）\n".into()));
     };
-    let expected = to_hex(psk);
-    let provided = headers
-        .iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case("authorization"))
-        .and_then(|(_, v)| v.strip_prefix("Bearer "))
-        .map(str::trim);
-    match provided {
-        Some(tok) if tok.len() == expected.len() && ct_eq(tok.as_bytes(), expected.as_bytes()) => {
-            Ok(())
-        }
-        _ => Err((
-            401,
-            "认证失败：写端点需要 `Authorization: Bearer <hex(psk)>`\n".into(),
-        )),
-    }
+    check::verify(psk, headers)
 }
 
 pub(crate) fn to_hex(bytes: &[u8]) -> String {

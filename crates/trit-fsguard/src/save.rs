@@ -57,12 +57,7 @@ pub fn write(path: &Path, body: impl AsRef<[u8]>, noun: &str) -> Result<(), Stri
 
 /// 拒绝链接/非普通文件后追加写入（保留既有内容）。`noun` 用于错误信息。
 pub fn append(path: &Path, body: impl AsRef<[u8]>, noun: &str) -> Result<(), String> {
-    super::reject_output(path, noun)?;
-    let mut file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut file = super::open::append(path, noun)?;
     file.write_all(body.as_ref())
         .map_err(|e| format!("{}: {e}", path.display()))
 }

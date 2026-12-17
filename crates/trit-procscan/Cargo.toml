@@ -13,6 +13,7 @@ name = "trit-procscan"
 path = "src/main.rs"
 
 [dependencies]
+trit-fsguard.workspace = true
 trit-log.workspace = true
 anyhow = "1.0.104"
 clap = { version = "4.6.7", features = ["derive"] }

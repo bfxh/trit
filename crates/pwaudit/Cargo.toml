@@ -14,3 +14,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "pwaudit"
 path = "src/main.rs"
+
+[dependencies]
+trit-fsguard.workspace = true
