@@ -46,7 +46,7 @@ OSWorld 的办公/长程工作流切片。本仓库只实现一个**本地、合
 | 5 | `doc-handoff` | handoff | `handoff.md` | 当前状态/已变更/下一步/阻塞/接手人/验证记录 |
 | 6 | `data-clean-csv` | data | `clean.csv` | 固定列、10 行、无空值、按 id 查询 score |
 | 7 | `data-weekly-metrics` | data | `metrics.json` | week/orders/revenue/aov/growth 精确值 |
-| 8 | `data-budget-xlsx` | finance | `budget.xlsx` | 原生 XLSX、`Budget` 表、`B3` 必须是 `=SUM(B2:B3)` |
+| 8 | `data-budget-xlsx` | finance | `budget.xlsx` | 原生 XLSX、`Budget` 表、`B3` 为 `=SUM(B2:B3)` |
 | 9 | `data-variance` | data | `variance.csv` | 列、4 行、正负差异可复算 |
 | 10 | `email-status` | email | `email.json` | 收件人/主题/正文、三项事实、正文长度、无占位 |
 | 11 | `slides-outline` | slides | `deck.pptx` | 原生 PPTX、7 页、每页至少 2 条 bullet、目标/范围/里程碑/进展/预算与风险/下一步 |
@@ -54,7 +54,7 @@ OSWorld 的办公/长程工作流切片。本仓库只实现一个**本地、合
 | 13 | `file-triage` | files | `triage.json` + `sorted/**` | 文件被移动、映射正确、原 inbox 不再残留 |
 | 14 | `form-fill` | form | `form.json` | 姓名/邮箱/金额/日期，金额为数字 |
 | 15 | `extract-invoice` | extraction | `invoice.json` | vendor/date/total/tax 四字段 |
-| 16 | `kb-answer` | research | `answer.json` | 30 分钟/72 小时、两份来源、禁止“不知道/立即” |
+| 16 | `kb-answer` | research | `answer.json` | 30 分钟/72 小时、两份来源、不含“不知道/立即” |
 | 17 | `compliance-review` | compliance | `flags.json` | PII-01、RET-02、high/medium 风险 |
 | 18 | `translation-glossary` | translation | `translated.md` | 译文、术语数、关键术语按术语表 |
 | 19 | `task-plan` | planning | `plan.json` | 6 个任务、负责人、依赖无环 |
@@ -77,7 +77,7 @@ OSWorld 的办公/长程工作流切片。本仓库只实现一个**本地、合
 }
 ```
 
-- **参考产物**必须让全部检查通过；
+- **参考产物**让全部检查通过；
 - **负例产物**至少让一条检查失败，否则该任务不算有效；
 - 检查器按产物路径读取文件，不存在“只检查 prompt”或“让人打分”模式（见 `tools/work_bench.py`）；
 - `remove_inputs` 用于“移动文件”类任务；参考产物会删除原输入，负例保留，
