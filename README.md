@@ -92,6 +92,13 @@ GitHub Releases（`v0.3.1` 起）提供：
 | macOS arm64 | `trit-macos-aarch64.tar.gz` |
 | 校验 | `SHA256SUMS` |
 
+压缩包与 `SHA256SUMS` 都由 GitHub Actions OIDC 生成 SLSA provenance（`actions/attest-build-provenance`），可用 GitHub CLI 验证来源：
+
+```bash
+gh attestation verify trit-linux-x86_64.tar.gz --repo bfxh/trit
+gh attestation verify SHA256SUMS --repo bfxh/trit
+```
+
 ## 工作区
 
 | crate | 内容 |
