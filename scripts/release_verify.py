@@ -8,7 +8,10 @@
   python scripts/release_verify.py assets --dir dist
   python scripts/release_verify.py provenance --dir dist --repo OWNER/REPO \
       --workflow OWNER/REPO/.github/workflows/release.yml \
-      --source-ref refs/tags/vX.Y.Z --source-digest SHA
+      --source-ref refs/tags/vX.Y.Z --source-digest SHA \
+      [--bundle-dir bundles --trusted-root trusted_root.jsonl]
+  python scripts/release_verify.py provenance-bundles --dir dist --repo OWNER/REPO --bundle-dir bundles
+  python scripts/release_verify.py provenance-root --out trusted_root.jsonl
   python scripts/release_verify.py --self-test
 
 口径：
@@ -21,7 +24,10 @@
   摘要不符、非法/重复行都判红。只接受纯文件名，不接受路径分隔符或符号链接。
 - `provenance` 对目录里每个普通文件（含 `SHA256SUMS`）调用 `gh attestation verify`，
   逐个绑定 repo、signer workflow、tag ref 与 commit digest，且要求 GitHub-hosted
-  runner 签出的 SLSA provenance v1；任一文件验不过整条判红。
+  runner 签出的 SLSA provenance v1；任一文件验不过整条判红。加 `--bundle-dir` 与
+  `--trusted-root` 时切离线验签：只读本地 `sha256-<digest>.jsonl` bundle 与 trusted root，
+  不再向 GitHub 拉 attestation；`provenance-bundles` 负责给目录逐文件下载 bundle，
+  `provenance-root` 负责导出离线 trusted root。
 - 未知响应形状、gh 调用失败一律 fail-closed；`--allow-unsigned` 是显式逃生口，
   放行时必须在输出里点名「未签名」。
 """
@@ -213,6 +219,138 @@ def _gh_attestation_default(cmd: list[str]) -> tuple[int, str]:
     return proc.returncode, output
 
 
+def _gh_download_default(cmd: list[str], cwd: str) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(
+            ["gh", "attestation", "download", *cmd],
+            cwd=cwd,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace", timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, str(exc)
+    return proc.returncode, (proc.stderr.strip() or proc.stdout.strip())
+
+
+def _gh_root_default() -> tuple[int, str]:
+    try:
+        proc = subprocess.run(
+            ["gh", "attestation", "trusted-root"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace", timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, str(exc)
+    return proc.returncode, (proc.stdout.strip() or proc.stderr.strip())
+
+
+def _sha256_file(path: pathlib.Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _bundle_candidates(bundle_dir: pathlib.Path, path: pathlib.Path) -> list[pathlib.Path]:
+    digest = _sha256_file(path)
+    return [
+        bundle_dir / f"sha256-{digest}.jsonl",
+        bundle_dir / f"sha256:{digest}.jsonl",
+    ]
+
+
+def _find_bundle(bundle_dir: pathlib.Path, path: pathlib.Path) -> pathlib.Path | None:
+    for candidate in _bundle_candidates(bundle_dir, path):
+        if candidate.is_file() and not candidate.is_symlink() and candidate.stat().st_size > 0:
+            return candidate
+    return None
+
+
+def _collect_provenance_files(directory: pathlib.Path) -> tuple[list[pathlib.Path], list[str]]:
+    if not directory.is_dir():
+        return [], [f"FAIL 资产目录不存在：{directory}"]
+    files: list[pathlib.Path] = []
+    red: list[str] = []
+    for path in sorted(directory.iterdir(), key=lambda item: item.name):
+        if path.is_symlink() or not path.is_file():
+            red.append(f"FAIL provenance 输入不是普通文件：{path.name}")
+        else:
+            files.append(path)
+    if red:
+        return [], red
+    names = [path.name for path in files]
+    if "SHA256SUMS" not in names:
+        return [], ["FAIL provenance 输入缺 SHA256SUMS"]
+    if len(files) < 2:
+        return [], ["FAIL provenance 输入除 SHA256SUMS 外没有发布资产"]
+    return files, []
+
+
+def download_provenance_bundles(
+    directory: pathlib.Path,
+    repo: str,
+    bundle_dir: pathlib.Path,
+    runner: object = None,
+) -> tuple[bool, list[str]]:
+    """为目录里每个资产下载 GitHub attestation bundle（sha256-<digest>.jsonl）。"""
+    if not REPO_RE.match(repo):
+        return False, [f"FAIL repo 形状不对：{repo!r}（要 owner/repo）"]
+    files, errors = _collect_provenance_files(directory)
+    if errors:
+        return False, errors
+    if bundle_dir.is_symlink():
+        return False, [f"FAIL bundle 输出目录不能是符号链接：{bundle_dir}"]
+    if bundle_dir.exists() and not bundle_dir.is_dir():
+        return False, [f"FAIL bundle 输出不是目录：{bundle_dir}"]
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+    run = runner or _gh_download_default
+    lines: list[str] = []
+    red = False
+    for path in files:
+        for candidate in _bundle_candidates(bundle_dir, path):
+            if candidate.exists() or candidate.is_symlink():
+                candidate.unlink()
+        cmd = [
+            str(path),
+            "--repo", repo,
+            "--predicate-type", PROVENANCE_PREDICATE,
+        ]
+        rc, output = run(cmd, str(bundle_dir))
+        bundle = _find_bundle(bundle_dir, path)
+        if rc != 0 or bundle is None:
+            detail = (output or "").strip().splitlines()
+            detail_line = detail[-1] if detail else ("bundle 没落盘" if rc == 0 else f"rc={rc}")
+            lines.append(f"FAIL 下载 bundle {path.name}：{detail_line[:240]}")
+            red = True
+        else:
+            lines.append(f"OK 下载 bundle {path.name} → {bundle.name}")
+    if red:
+        return False, lines
+    lines.append(f"OK 下载 attestation bundle：{len(files)} 个文件，输出目录 {bundle_dir}")
+    return True, lines
+
+
+def export_trusted_root(out: pathlib.Path, runner: object = None) -> tuple[bool, list[str]]:
+    """把 `gh attestation trusted-root` 的输出落成离线验签用的 trusted_root.jsonl。"""
+    if out.is_symlink():
+        return False, [f"FAIL trusted-root 输出不能是符号链接：{out}"]
+    if out.exists() and not out.is_file():
+        return False, [f"FAIL trusted-root 输出不是普通文件：{out}"]
+    if not out.parent.is_dir():
+        return False, [f"FAIL trusted-root 输出目录不存在：{out.parent}"]
+    run = runner or _gh_root_default
+    rc, output = run()
+    text = (output or "").strip()
+    if rc != 0:
+        detail = text.splitlines()[-1] if text else f"rc={rc}"
+        return False, [f"FAIL 获取 trusted root：{detail[:240]}"]
+    if not text or not text.startswith("{"):
+        return False, ["FAIL trusted root 输出为空或不是 JSONL 对象"]
+    out.write_text(text + "\n", encoding="utf-8", newline="\n")
+    return True, [f"OK trusted root 已写入 {out}（{out.stat().st_size} 字节）"]
+
+
 def verify_provenance(
     directory: pathlib.Path,
     repo: str,
@@ -220,8 +358,15 @@ def verify_provenance(
     source_ref: str,
     source_digest: str,
     runner: object = None,
+    bundle_dir: pathlib.Path | None = None,
+    trusted_root: pathlib.Path | None = None,
 ) -> tuple[bool, list[str]]:
-    """逐个文件验证 SLSA provenance attestation；runner 可注入用于自测。"""
+    """逐个文件验证 SLSA provenance attestation；runner 可注入用于自测。
+
+    指定 `bundle_dir` 与 `trusted_root` 时走离线验签：每个文件必须匹配本地
+    `sha256-<digest>.jsonl`（或 `sha256:<digest>.jsonl`）bundle，并传
+    `--custom-trusted-root`，不依赖在线拉取 attestation。
+    """
     if not REPO_RE.match(repo):
         return False, [f"FAIL repo 形状不对：{repo!r}（要 owner/repo）"]
     workflow = workflow.strip()
@@ -233,25 +378,22 @@ def verify_provenance(
     digest = source_digest.strip().lower()
     if not DIGEST_RE.match(digest):
         return False, [f"FAIL --source-digest 要 40 位十六进制：{source_digest!r}"]
-    if not directory.is_dir():
-        return False, [f"FAIL 资产目录不存在：{directory}"]
-    files: list[pathlib.Path] = []
-    red: list[str] = []
-    for path in sorted(directory.iterdir(), key=lambda item: item.name):
-        if path.is_symlink() or not path.is_file():
-            red.append(f"FAIL provenance 输入不是普通文件：{path.name}")
-        else:
-            files.append(path)
-    if red:
-        return False, red
-    names = [path.name for path in files]
-    if "SHA256SUMS" not in names:
-        return False, ["FAIL provenance 输入缺 SHA256SUMS"]
-    if len(files) < 2:
-        return False, ["FAIL provenance 输入除 SHA256SUMS 外没有发布资产"]
+    offline = bundle_dir is not None or trusted_root is not None
+    if offline and (bundle_dir is None or trusted_root is None):
+        return False, ["FAIL 离线验签要同时给 --bundle-dir 与 --trusted-root"]
+    if bundle_dir is not None:
+        if bundle_dir.is_symlink() or not bundle_dir.is_dir():
+            return False, [f"FAIL offline bundle 目录不存在或不是目录：{bundle_dir}"]
+    if trusted_root is not None:
+        if trusted_root.is_symlink() or not trusted_root.is_file() or trusted_root.stat().st_size == 0:
+            return False, [f"FAIL offline trusted-root 文件不存在或为空：{trusted_root}"]
+    files, errors = _collect_provenance_files(directory)
+    if errors:
+        return False, errors
 
     run = runner or _gh_attestation_default
     lines: list[str] = []
+    red: list[str] = []
     for path in files:
         cmd = [
             str(path),
@@ -262,9 +404,17 @@ def verify_provenance(
             "--predicate-type", PROVENANCE_PREDICATE,
             "--deny-self-hosted-runners",
         ]
+        if offline:
+            bundle = _find_bundle(bundle_dir, path)
+            if bundle is None:
+                lines.append(f"FAIL provenance {path.name}：缺离线 bundle sha256-{_sha256_file(path)}.jsonl")
+                red.append(path.name)
+                continue
+            cmd += ["--bundle", str(bundle), "--custom-trusted-root", str(trusted_root)]
         rc, output = run(cmd)
         if rc == 0:
-            lines.append(f"OK provenance {path.name}（{workflow} @ {source_ref}，commit {digest[:12]}）")
+            mode = "offline " if offline else ""
+            lines.append(f"OK {mode}provenance {path.name}（{workflow} @ {source_ref}，commit {digest[:12]}）")
         else:
             detail = (output or "").strip().splitlines()
             detail_line = detail[-1] if detail else f"rc={rc}"
@@ -272,7 +422,8 @@ def verify_provenance(
             red.append(path.name)
     if red:
         return False, lines
-    lines.append(f"OK provenance：{len(files)} 个文件全部通过 SLSA provenance 验收")
+    suffix = "离线 " if offline else ""
+    lines.append(f"OK {suffix}provenance：{len(files)} 个文件全部通过 SLSA provenance 验收")
     return True, lines
 
 
@@ -289,7 +440,9 @@ def _usage() -> int:
     print("用法：release_verify.py tag --repo OWNER/REPO --tag TAG [--expect-commit SHA] "
           "[--allow-unsigned] | tagname --tag TAG --version VER | assets --dir DIR | "
           "provenance --dir DIR --repo OWNER/REPO --workflow OWNER/REPO/.github/workflows/release.yml "
-          "--source-ref refs/tags/TAG --source-digest SHA | --self-test")
+          "--source-ref refs/tags/TAG --source-digest SHA [--bundle-dir DIR --trusted-root FILE] | "
+          "provenance-bundles --dir DIR --repo OWNER/REPO --bundle-dir DIR | "
+          "provenance-root --out FILE | --self-test")
     return 2
 
 
@@ -413,6 +566,90 @@ def self_test() -> int:
                                 "o/r/.github/workflows/release.yml",
                                 "refs/tags/v1.2.3", commit)[0], False)
 
+    with tempfile.TemporaryDirectory(prefix="release-provenance-offline-") as tmp:
+        root = pathlib.Path(tmp)
+        assets = root / "dist"
+        assets.mkdir()
+        for name, body in prov_files.items():
+            (assets / name).write_bytes(body)
+        bundles = root / "bundles"
+        bundles.mkdir()
+        for name, body in prov_files.items():
+            digest = hashlib.sha256(body).hexdigest()
+            (bundles / f"sha256-{digest}.jsonl").write_text("{}\n", encoding="utf-8")
+        trusted = root / "trusted_root.jsonl"
+        trusted.write_text('{"mediaType":"application/vnd.dev.sigstore.trustedroot+json;version=0.1"}\n',
+                           encoding="utf-8")
+        calls: list[list[str]] = []
+
+        def offline_run(cmd: list[str]) -> tuple[int, str]:
+            calls.append(cmd)
+            return 0, ""
+
+        ok, lines = verify_provenance(assets, "o/r", "o/r/.github/workflows/release.yml",
+                                      "refs/tags/v1.2.3", commit, runner=offline_run,
+                                      bundle_dir=bundles, trusted_root=trusted)
+        check("provenance 离线 bundle 验签通过", ok, True)
+        check("provenance 离线验签带 --bundle/--custom-trusted-root",
+              all("--bundle" in cmd and "--custom-trusted-root" in cmd for cmd in calls)
+              and len(calls) == 2, True)
+        check("provenance 离线验签仍绑定 repo/ref/digest",
+              all("--repo" in cmd and "--source-ref" in cmd and commit in cmd for cmd in calls), True)
+        missing_dir = root / "empty-bundles"
+        missing_dir.mkdir()
+        ok, lines = verify_provenance(assets, "o/r", "o/r/.github/workflows/release.yml",
+                                      "refs/tags/v1.2.3", commit, runner=offline_run,
+                                      bundle_dir=missing_dir, trusted_root=trusted)
+        check("缺离线 bundle 判红", ok, False)
+        check("缺离线 bundle 不调用 gh",
+              any("缺离线 bundle" in line for line in lines), True)
+        check("离线验签只给一半参数判红",
+              verify_provenance(assets, "o/r", "o/r/.github/workflows/release.yml",
+                                "refs/tags/v1.2.3", commit, runner=offline_run,
+                                bundle_dir=bundles)[0], False)
+        check("离线 trusted-root 为空判红",
+              verify_provenance(assets, "o/r", "o/r/.github/workflows/release.yml",
+                                "refs/tags/v1.2.3", commit, runner=offline_run,
+                                bundle_dir=bundles, trusted_root=root / "missing.jsonl")[0], False)
+
+        downloads = root / "downloads"
+        dl_calls: list[tuple[list[str], str]] = []
+
+        def fake_download(cmd: list[str], cwd: str) -> tuple[int, str]:
+            dl_calls.append((cmd, cwd))
+            digest = hashlib.sha256(pathlib.Path(cmd[0]).read_bytes()).hexdigest()
+            (pathlib.Path(cwd) / f"sha256-{digest}.jsonl").write_text('{"bundle":true}\n',
+                                                                      encoding="utf-8")
+            return 0, ""
+
+        ok, lines = download_provenance_bundles(assets, "o/r", downloads, runner=fake_download)
+        check("provenance-bundles 逐文件下载", ok, True)
+        check("provenance-bundles 调对目录与 predicate",
+              len(dl_calls) == 2 and all("--predicate-type" in cmd and PROVENANCE_PREDICATE in cmd
+                                         and "--repo" in cmd for cmd, _ in dl_calls)
+              and all(cwd == str(downloads) for _, cwd in dl_calls), True)
+        check("provenance-bundles 产出两个 bundle",
+              len(list(downloads.glob("*.jsonl"))) == 2, True)
+
+        def fail_download(cmd: list[str], cwd: str) -> tuple[int, str]:
+            return 1, "no attestations found"
+
+        check("下载 bundle 失败判红",
+              download_provenance_bundles(assets, "o/r", root / "bad", runner=fail_download)[0], False)
+        check("下载 bundle 空目录判红",
+              download_provenance_bundles(assets, "o/r", root / "empty-out",
+                                          runner=lambda cmd, cwd: (0, ""))[0], False)
+
+        ok, lines = export_trusted_root(root / "root.jsonl",
+                                        runner=lambda: (0, '{"mediaType":"trustedroot"}\n'))
+        check("导出 trusted root 成功", ok, True)
+        check("trusted root 落盘内容正确",
+              (root / "root.jsonl").read_text(encoding="utf-8").startswith('{"mediaType"'), True)
+        check("trusted root 失败判红",
+              export_trusted_root(root / "root2.jsonl", runner=lambda: (1, "network down"))[0], False)
+        check("trusted root 非 JSONL 判红",
+              export_trusted_root(root / "root3.jsonl", runner=lambda: (0, "not json"))[0], False)
+
     def assets_case(files: dict[str, bytes], manifest_text: str | None = None) -> tuple[bool, list[str]]:
         with tempfile.TemporaryDirectory(prefix="release-verify-") as tmp:
             root = pathlib.Path(tmp)
@@ -490,13 +727,25 @@ def main(argv: list[str]) -> int:
         elif cmd == "assets":
             ok, lines = verify_assets(pathlib.Path(_value(argv, "--dir")))
         elif cmd == "provenance":
+            bundle_dir = _value(argv, "--bundle-dir")
+            trusted_root = _value(argv, "--trusted-root")
             ok, lines = verify_provenance(
                 pathlib.Path(_value(argv, "--dir")),
                 _value(argv, "--repo"),
                 _value(argv, "--workflow"),
                 _value(argv, "--source-ref"),
                 _value(argv, "--source-digest"),
+                bundle_dir=pathlib.Path(bundle_dir) if bundle_dir else None,
+                trusted_root=pathlib.Path(trusted_root) if trusted_root else None,
             )
+        elif cmd == "provenance-bundles":
+            ok, lines = download_provenance_bundles(
+                pathlib.Path(_value(argv, "--dir")),
+                _value(argv, "--repo"),
+                pathlib.Path(_value(argv, "--bundle-dir")),
+            )
+        elif cmd == "provenance-root":
+            ok, lines = export_trusted_root(pathlib.Path(_value(argv, "--out")))
         else:
             return _usage()
     except SystemExit as exc:
