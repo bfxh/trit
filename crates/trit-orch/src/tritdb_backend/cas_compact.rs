@@ -3,7 +3,6 @@
 //! 压缩只改 anchor 指向：旧 manifest 仍在 CAS chunk 里，可凭
 //! `<cas_root>/trit-trace.compacted` 里记录的 hash 手工恢复。
 
-use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -64,13 +63,9 @@ pub fn compact(
 fn record_compacted(cas_root: &Path, previous: Hash) -> Result<(), Error> {
     let path = cas_root.join("trit-trace.compacted");
     let line = format!("{} {}\n", now_secs(), previous.to_hex());
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-        .map_err(|error| io(&path, error))?;
-    file.write_all(line.as_bytes())
-        .map_err(|error| io(&path, error))
+    crate::io_atomic::append_synced(&path, line.as_bytes(), "压缩记录")
+        .map_err(|message| io(&path, message))?;
+    Ok(())
 }
 
 fn now_secs() -> u64 {

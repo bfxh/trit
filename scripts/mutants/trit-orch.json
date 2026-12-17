@@ -502,5 +502,25 @@
     "pkg": "trit-orch",
     "filter": "handoff_gate_uses_state_hash_and_expiry",
     "diagnostic": "ORCH_HANDOFF_EXPIRED"
+  },
+  {
+    "name": "orch: trace append bypasses fsguard",
+    "file": "crates/trit-orch/src/trace_store/write.rs",
+    "old": "        let previous = crate::io_atomic::append_synced(&self.path, text.as_bytes(), \"轨迹文件\")\n            .map_err(|message| self.io(std::io::Error::other(message)))?;",
+    "new": "        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.path).map_err(|e| self.io(e))?;\n        std::io::Write::write_all(&mut f, text.as_bytes()).map_err(|e| self.io(e))?;\n        let previous = Vec::new();",
+    "pkg": "trit-orch",
+    "filter": "trace_append_rejects_hardlinked_target",
+    "diagnostic": "ORCH_TRACE_APPEND_GUARD",
+    "target": "output_append_hardlink"
+  },
+  {
+    "name": "orch: shadow append bypasses fsguard",
+    "file": "crates/trit-orch/src/shadow/store.rs",
+    "old": "        let previous = crate::io_atomic::append_synced(&self.path, body.as_bytes(), \"轨迹文件\")\n            .map_err(|message| self.io(std::io::Error::other(message)))?;",
+    "new": "        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.path).map_err(|e| self.io(e))?;\n        std::io::Write::write_all(&mut f, body.as_bytes()).map_err(|e| self.io(e))?;\n        let previous = Vec::new();",
+    "pkg": "trit-orch",
+    "filter": "shadow_append_rejects_hardlinked_target",
+    "diagnostic": "ORCH_SHADOW_APPEND_GUARD",
+    "target": "output_append_hardlink"
   }
 ]

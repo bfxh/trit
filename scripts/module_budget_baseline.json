@@ -5603,6 +5603,10 @@
       "lines": 357
     },
     {
+      "file": "crates/trit-orch/src/io_append.rs",
+      "lines": 22
+    },
+    {
       "file": "crates/trit-orch/src/io_atomic.rs",
       "lines": 49
     },
@@ -5728,7 +5732,7 @@
     },
     {
       "file": "crates/trit-orch/src/shadow/store.rs",
-      "lines": 266
+      "lines": 253
     },
     {
       "file": "crates/trit-orch/src/status.rs",
@@ -5784,7 +5788,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/commit.rs",
-      "lines": 59
+      "lines": 56
     },
     {
       "file": "crates/trit-orch/src/trace_store/core.rs",
@@ -5836,7 +5840,7 @@
     },
     {
       "file": "crates/trit-orch/src/trace_store/write.rs",
-      "lines": 85
+      "lines": 74
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend.rs",
@@ -5856,7 +5860,7 @@
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/cas_compact.rs",
-      "lines": 81
+      "lines": 76
     },
     {
       "file": "crates/trit-orch/src/tritdb_backend/cas_restore.rs",
@@ -6089,6 +6093,10 @@
     {
       "file": "crates/trit-orch/tests/obligations/core.rs",
       "lines": 551
+    },
+    {
+      "file": "crates/trit-orch/tests/output_append_hardlink.rs",
+      "lines": 84
     },
     {
       "file": "crates/trit-orch/tests/patch.rs",

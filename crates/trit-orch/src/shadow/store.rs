@@ -5,7 +5,6 @@
 //! 完整性，不是完成闸证据。
 
 use std::fmt;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -194,32 +193,20 @@ impl TraceStore {
 
     /// 追加一步。目录不存在会被创建；锚点更新失败时回滚这一步。
     pub fn append(&self, step: &TraceStep) -> Result<(), Error> {
-        crate::io_atomic::trace_reject(&self.path, "轨迹文件")?;
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
-        let previous_len = std::fs::metadata(&self.path)
-            .map(|metadata| metadata.len())
-            .unwrap_or(0);
+        crate::io_atomic::ensure_parent(&self.path, "轨迹文件")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
         let line = serde_json::to_string(step).map_err(|error| Error::TraceParse {
             path: self.path.display().to_string(),
             line: 0,
             message: error.to_string(),
         })?;
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .map_err(|error| self.io(error))?;
-        writeln!(file, "{line}").map_err(|error| self.io(error))?;
-        file.sync_data().map_err(|error| self.io(error))?;
+        let body = format!("{line}\n");
+        let previous = crate::io_atomic::append_synced(&self.path, body.as_bytes(), "轨迹文件")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
         if let Some(anchor) = &self.anchor
             && let Err(error) = anchor.update()
         {
-            let _ = file.set_len(previous_len); // SAFETY: 回滚到本次追加前长度并 sync_all；崩溃由锚点兜底
-            let _ = file.sync_all();
+            let _ = crate::io_atomic::write_synced(&self.path, &previous, "轨迹文件");
             return Err(error);
         }
         Ok(())

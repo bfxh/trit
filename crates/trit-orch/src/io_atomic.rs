@@ -1,11 +1,9 @@
 //! 原子替换：临时文件写完后直接 rename 到目标。
-//!
 //! `std::fs::rename` 在 Unix 是原子替换，在 Windows 走 `MoveFileExW` +
 //! `MOVEFILE_REPLACE_EXISTING`，目标存在也能直接换。**不要先删目标**：删除与
 //! rename 之间的窗口会让读者看到文件消失，并发写者还会互删对方刚写好的产物。
 //! Windows 唯一需要处理的是目标被别的进程占用（sharing violation），短暂重试；
 //! 重试仍失败就 fail-closed，保留目标原样。
-
 use std::io;
 use std::path::Path;
 use std::time::Duration;
@@ -36,10 +34,12 @@ pub(crate) fn replace_file(temp: &Path, dest: &Path) -> io::Result<()> {
     }
 }
 
+#[path = "io_append.rs"]
+mod io_append;
 /// 安全写、拒绝链接、原子落盘与临时名分配都在这里。
 #[path = "io_secure.rs"]
 mod io_secure;
-
+pub(crate) use io_append::append_synced;
 #[cfg(test)]
 pub(crate) use io_secure::NEXT_TEMP;
 pub(crate) use io_secure::{ensure_parent, reject, trace_reject, trace_write, write_synced};

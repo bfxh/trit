@@ -1,8 +1,6 @@
 //! 日志与 sidecar（水位/锚点）的尽力事务：sidecar 失败时把日志回滚到写入前长度，
 //! 避免出现“日志已含新事件、水位/锚点还是旧的”半提交状态。
 
-use std::fs::File;
-
 use crate::{Error, TraceEvent};
 
 use super::TraceEventStore;
@@ -10,8 +8,7 @@ use super::TraceEventStore;
 impl TraceEventStore {
     pub(super) fn commit_sidecars(
         &self,
-        file: &mut File,
-        previous_len: u64,
+        previous: &[u8],
         previous_watermark: Option<u64>,
         last: &TraceEvent,
     ) -> Result<(), Error> {
@@ -28,7 +25,7 @@ impl TraceEventStore {
                 path: self.path.display().to_string(),
                 message: "sidecar update failed".into(),
             });
-        let rollback_log = file.set_len(previous_len).and_then(|_| file.sync_all()); // SAFETY: 回滚到追加前长度并落盘；崩溃由 WAL/锚点兜底
+        let rollback_log = crate::io_atomic::write_synced(&self.path, previous, "轨迹文件");
         let rollback_watermark = match previous_watermark {
             Some(seq) => self.write_watermark(seq),
             None => remove_watermark(&self.watermark_path()),
