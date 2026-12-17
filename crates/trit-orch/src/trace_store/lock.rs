@@ -5,7 +5,7 @@
 //! 现在用 [`File::try_lock`]（Rust 1.89 稳定）：锁跟着打开的句柄走，进程退出或
 //! 崩溃由内核释放，不再依赖 mtime / pid，也不会误删别人的锁。
 
-use std::fs::{File, OpenOptions, TryLockError};
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -36,20 +36,12 @@ impl FileLock {
             path: path.display().to_string(),
             message,
         })?;
-        // 读 + 写：Windows 的 LockFileEx 不接受只开 append 的句柄。
-        let file = {
-            crate::io_atomic::trace_reject(&path, "轨迹锁")?;
-            OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create(true)
-                .truncate(false)
-                .open(&path)
-                .map_err(|error| Error::TraceIo {
-                    path: path.display().to_string(),
-                    message: error.to_string(),
-                })?
-        };
+        // 读 + 写：Windows 的 LockFileEx 不接受只开 append 的句柄；打开后复核链接身份。
+        let file =
+            trit_fsguard::open::update(&path, "轨迹锁").map_err(|message| Error::TraceIo {
+                path: path.display().to_string(),
+                message,
+            })?;
         let started = Instant::now();
         loop {
             match file.try_lock() {

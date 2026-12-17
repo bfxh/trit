@@ -51,6 +51,7 @@ impl Server {
 mod auth;
 mod conn;
 pub(crate) mod http;
+mod http_text;
 pub(crate) mod locks;
 mod request_head;
 mod route;
@@ -64,7 +65,6 @@ type ParsedRequest = (
     Vec<(String, String)>,
     String,
 );
-
 pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -81,7 +81,7 @@ pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> 
         }
         buf.extend_from_slice(&chunk[..n]);
     };
-    let head = String::from_utf8_lossy(&buf[..header_end]).to_string();
+    let head = http_text::head(&buf[..header_end])?;
     let request_head::RequestHead {
         method,
         target,
@@ -100,7 +100,7 @@ pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> 
         body.extend_from_slice(&chunk[..n]);
     }
     body.truncate(content_length);
-    let body = String::from_utf8_lossy(&body).to_string();
+    let body = http_text::body(body)?;
     let (path, query_str) = target.split_once('?').unwrap_or((&target, ""));
     let query: Vec<(String, String)> = query_str
         .split('&')

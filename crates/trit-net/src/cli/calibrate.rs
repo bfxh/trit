@@ -247,8 +247,8 @@ fn emit_rules(
     };
     let text = serde_json::to_string_pretty(band_rules)
         .map_err(|error| format!("规则序列化失败：{error}"))?;
-    trit_fsguard::reject_output(std::path::Path::new(path), "输出")?;
-    std::fs::write(path, text).map_err(|error| format!("写 {path} 失败：{error}"))?;
+    trit_fsguard::save::write(std::path::Path::new(path), &text, "输出")
+        .map_err(|error| format!("写 {path} 失败：{error}"))?;
     println!("校准规则已写 {path}");
     Ok(())
 }

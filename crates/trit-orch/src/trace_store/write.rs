@@ -3,7 +3,6 @@
 //! 单条 append 与 `append_step` 的 4 条事件都走这里：一次锁、一次 `write_all`、
 //! 一次 `sync_data`、一次水位与锚点更新。
 
-use std::fs;
 use std::io::Write;
 
 use trit_ops::encode_line;
@@ -64,15 +63,16 @@ impl TraceEventStore {
             last_sealed = Some(sealed);
         }
 
-        let previous_len = fs::metadata(&self.path).map(|m| m.len()).unwrap_or(0);
         let previous_watermark = self.read_watermark()?;
         crate::io_atomic::ensure_parent(&self.path, "轨迹文件")
             .map_err(|message| self.io(std::io::Error::other(message)))?;
-        let mut file = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .map_err(|error| self.io(error))?;
+        let mut file = trit_fsguard::open::append(&self.path, "轨迹文件").map_err(|message| {
+            Error::TraceIo {
+                path: self.path.display().to_string(),
+                message,
+            }
+        })?;
+        let previous_len = file.metadata().map(|m| m.len()).unwrap_or(0);
         file.write_all(text.as_bytes())
             .map_err(|error| self.io(error))?;
         file.sync_data().map_err(|error| self.io(error))?;

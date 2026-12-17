@@ -17,7 +17,7 @@ mod free_space;
 mod guard_io;
 use free_space::free_gb;
 
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
@@ -158,19 +158,15 @@ fn notify(title: &str, body: &str, quiet: bool) {
 }
 fn append_registry(path: &Option<PathBuf>, run: &str, state: &str, detail: &str) {
     let Some(p) = path else { return };
-    if guard_io::reject_symlink(p).is_err() {
+    if let Some(parent) = p.parent()
+        && !parent.as_os_str().is_empty()
+        && trit_fsguard::dir::ensure_dir(parent, "guard 日志目录").is_err()
+    {
         return;
     }
-    if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d).ok();
-    }
-    use std::io::Write as _;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(p)
-    {
-        let _ = writeln!(f, "- {} `{}` **{}** {}", now_hms(), run, state, detail);
+    let line = format!("- {} `{}` **{}** {}\n", now_hms(), run, state, detail);
+    if trit_fsguard::save::append(p, line, "guard 日志").is_err() {
+        return;
     }
     // 只留最近 200 行，避免无限增长
     if let Ok(txt) = std::fs::read_to_string(p) {
@@ -237,14 +233,7 @@ fn tee(r: impl Read + Send + 'static, log: PathBuf) {
             match r.read(&mut buf) {
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
-                    if let Ok(mut f) = std::fs::OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(&log)
-                    {
-                        let _ = f.write_all(&buf[..n]);
-                        let _ = f.flush();
-                    }
+                    let _ = trit_fsguard::save::append(&log, &buf[..n], "guard 日志");
                 }
             }
         }
@@ -497,3 +486,7 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+#[path = "parts_guard/tests.rs"]
+mod tests;

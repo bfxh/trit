@@ -1,9 +1,8 @@
-//! HTTP 请求头解析实现：只接受 HTTP/1.1 单空格请求行、合法头名、唯一十进制
-//! Content-Length，拒绝折叠行/畸形头/Transfer-Encoding。
-
 use std::io;
 
 use super::RequestHead;
+#[path = "request_parse_guard.rs"]
+mod guard;
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
@@ -61,6 +60,7 @@ pub(crate) fn parse(head: &str) -> io::Result<RequestHead> {
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             return Err(invalid("不支持 Transfer-Encoding"));
         }
+        guard::check(name, &headers)?;
         headers.push((name.to_string(), value.to_string()));
     }
     Ok(RequestHead {

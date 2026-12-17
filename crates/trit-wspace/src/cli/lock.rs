@@ -3,7 +3,7 @@
 //! 旧实现用 `create_new`（`O_EXCL`）+ mtime 判陈旧：持有者活过阈值就被别的进程删锁，两个写者
 //! 能同时读-改-写同一工件。现改用 [`File::try_lock`]：锁跟句柄走，崩溃由内核释放；pid 只用于诊断。
 
-use std::fs::{self, File, OpenOptions, TryLockError};
+use std::fs::{self, File, TryLockError};
 use std::io::{Seek, Write};
 use std::path::{Path, PathBuf};
 use std::thread;
@@ -57,16 +57,10 @@ fn acquire(path: &Path, wait: Duration) -> Result<ArtifactLock, String> {
     if let Some(parent) = lock_path.parent()
         && !parent.as_os_str().is_empty()
     {
-        fs::create_dir_all(parent).map_err(|error| format!("{}: {error}", parent.display()))?;
+        trit_fsguard::dir::ensure_dir(parent, "锁目录")?;
     }
-    // 读 + 写：Windows 的 LockFileEx 不接受只写/只建的句柄。
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(&lock_path)
-        .map_err(|error| format!("{}: {error}", lock_path.display()))?;
+    // 读 + 写：Windows 的 LockFileEx 不接受只写/只建的句柄；打开后复核链接身份。
+    let mut file = trit_fsguard::open::update(&lock_path, "CLI 锁")?;
     let started = Instant::now();
     loop {
         match file.try_lock() {

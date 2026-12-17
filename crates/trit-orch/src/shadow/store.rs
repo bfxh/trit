@@ -194,25 +194,24 @@ impl TraceStore {
 
     /// 追加一步。目录不存在会被创建；锚点更新失败时回滚这一步。
     pub fn append(&self, step: &TraceStep) -> Result<(), Error> {
-        crate::io_atomic::trace_reject(&self.path, "轨迹文件")?;
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
-        let previous_len = std::fs::metadata(&self.path)
-            .map(|metadata| metadata.len())
-            .unwrap_or(0);
+        crate::io_atomic::ensure_parent(&self.path, "轨迹文件").map_err(|message| {
+            Error::TraceIo {
+                path: self.path.display().to_string(),
+                message,
+            }
+        })?;
         let line = serde_json::to_string(step).map_err(|error| Error::TraceParse {
             path: self.path.display().to_string(),
             line: 0,
             message: error.to_string(),
         })?;
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .map_err(|error| self.io(error))?;
+        let mut file = trit_fsguard::open::append(&self.path, "轨迹文件").map_err(|message| {
+            Error::TraceIo {
+                path: self.path.display().to_string(),
+                message,
+            }
+        })?;
+        let previous_len = file.metadata().map(|metadata| metadata.len()).unwrap_or(0);
         writeln!(file, "{line}").map_err(|error| self.io(error))?;
         file.sync_data().map_err(|error| self.io(error))?;
         if let Some(anchor) = &self.anchor
