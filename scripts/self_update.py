@@ -160,6 +160,10 @@ GATE_EXEMPT = {
                       "（scripts/lean_native_decide_baseline.json）：审副本里 scripts/ 会被判定者整份盖掉，"
                       "拿判定者基线判载荷，会把「抬基线 + 加 native_decide」这种合法改动误杀。"
                       "CI 每轮跑（lean.yml），落地后由 Lean 门在同一棵树上补证",
+    "lean_proof_triple.py": "只读扫文本，但判据带**载荷自己的**历史豁免基线"
+                            "（scripts/lean_proof_triple_baseline.json）：审副本里 scripts/ 会被判定者整份盖掉，"
+                            "拿判定者基线判载荷，会把「新文件已补齐三件套但尚未进基线」的合法改动误杀。"
+                            "CI 每轮跑 --self-test 与主检查（lean.yml），落地后由 Lean 门在同一棵树上补证",
     "wsp_lean_align.py": "同 lean_align.py：要先 cargo run 载荷的 lean_vectors 例子；"
                          "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
     "wsp_trace_align.py": "同 wsp_lean_align.py：要先 cargo run 载荷的 lean_canonical_trace 例子；"

@@ -1,0 +1,29 @@
+[
+  {
+    "name": "lean-proof-triple: 缺三件套标记不再判红（门空转）",
+    "file": "scripts/lean_proof_triple.py",
+    "old": "    missing = [k for k in KINDS if not markers[k]]",
+    "new": "    missing = []",
+    "pkg": "scripts/lean_proof_triple.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-proof-triple: negative 不检查反例形状",
+    "file": "scripts/lean_proof_triple.py",
+    "old": "            if not any(shape in stmt for shape in NEGATIVE_SHAPES):",
+    "new": "            if False:",
+    "pkg": "scripts/lean_proof_triple.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-proof-triple: 允许三件套复用同一定理",
+    "file": "scripts/lean_proof_triple.py",
+    "old": "            both = sets[KINDS[a]] & sets[KINDS[b]]",
+    "new": "            both = set()",
+    "pkg": "scripts/lean_proof_triple.py",
+    "filter": "",
+    "runner": "python"
+  }
+]
