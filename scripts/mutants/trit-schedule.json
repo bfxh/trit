@@ -310,5 +310,13 @@
   "new": "                        *p < priority && (state.idle == 0 || !might_fit(&state, *high))\n",
   "pkg": "trit-schedule",
   "filter": "threaded_preemption_keeps_task_state"
+ },
+ {
+  "name": "checkpoint: 版本目录改回 create_dir_all（沿符号链接创建任务目录）",
+  "file": "crates/trit-schedule/src/checkpoint/file.rs",
+  "old": "        trit_fsguard::dir::ensure_dir(&dir, \"检查点目录\").map_err(CheckpointError::Io)?;",
+  "new": "        fs::create_dir_all(&dir).map_err(io_error)?;",
+  "pkg": "trit-schedule",
+  "filter": "symlinked_version_dir_rejected_without_creating_target"
  }
 ]

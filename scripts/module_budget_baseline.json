@@ -7668,7 +7668,7 @@
     },
     {
       "file": "crates/trit-schedule/src/checkpoint/file.rs",
-      "lines": 398
+      "lines": 393
     },
     {
       "file": "crates/trit-schedule/src/checkpoint/index.rs",
@@ -7729,6 +7729,10 @@
     {
       "file": "crates/trit-schedule/tests/checkpoint_order.rs",
       "lines": 66
+    },
+    {
+      "file": "crates/trit-schedule/tests/checkpoint_output_guard.rs",
+      "lines": 68
     },
     {
       "file": "crates/trit-schedule/tests/stop_promotion.rs",

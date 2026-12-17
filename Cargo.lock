@@ -3564,6 +3564,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "trit-core",
+ "trit-fsguard",
 ]
 
 [[package]]

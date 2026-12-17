@@ -91,7 +91,6 @@
     "crates/trit-procscan/src/main.rs\tfs::write(path, text).with_context(|| format!(\"写 {} 失败\", path.display()))?;": 1,
     "crates/trit-redteam/src/fuzz.rs\tfs::write(&cases_path, &buffer).context(\"写用例文件\")?;": 1,
     "crates/trit-redteam/src/fuzz.rs\tfs::write(&source, HARNESS).context(\"写 harness.c\")?;": 1,
-    "crates/trit-schedule/src/checkpoint/file.rs\tfs::write(&temp, &bytes).map_err(io_error)?;": 1,
     "crates/trit-splat/src/bin/splat-render/batch/metrics.rs\tstd::fs::write(": 1,
     "crates/trit-splat/src/bin/splat-render/batch/slot.rs\tlet file = std::fs::File::create(path).map_err(|e| format!(\"建深度 PNG 失败: {e}\"))?;": 1,
     "crates/trit-splat/src/bin/splat-render/cli/gt/decode/tests.rs\tlet mut enc = Encoder::new(File::create(&path).unwrap(), 2, 2);": 1,
