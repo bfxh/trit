@@ -153,7 +153,7 @@ impl ShardManifest {
                     item.digest
                 )));
             }
-            total += item.count;
+            total = total.checked_add(item.count).ok_or_else(|| Error::Audit("manifest 条数合计溢出".into()))?;
         }
         if total != self.entries {
             return Err(Error::Audit(format!(

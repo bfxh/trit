@@ -429,7 +429,7 @@ fn verify_shard(
     }
     let local: &[Value] = match header.oracle_parent {
         Some(parent_index) => {
-            if parent_index + 1 != index {
+            if parent_index.checked_add(1) != Some(index) {
                 return Err(Error::Audit(format!(
                     "分片 {index} 的 oracle_parent={parent_index}（应为上一片）"
                 )));

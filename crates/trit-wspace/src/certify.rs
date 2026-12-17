@@ -291,9 +291,8 @@ pub fn apply_and_certify(
 /// 这份保持集回答的是“行为一字未变”，不需要外部标签。宽输入也能用
 /// （[`Oracle::sampled_behavior`] 受穷举域上限约束，这里不受）。
 pub fn behavior_set(net: &Net, samples: usize, seed: u64) -> Result<Oracle> {
-    if samples == 0 {
-        return Err(crate::error::Error::EmptyOracle);
-    }
+    if samples == 0 { return Err(crate::error::Error::EmptyOracle); }
+    if samples > crate::oracle::MAX_SAMPLES { return Err(crate::error::Error::Wire(format!("采样数 {samples} 超过上限 {}", crate::oracle::MAX_SAMPLES))); }
     let width = net.input_dim();
     let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;
     if state == 0 {

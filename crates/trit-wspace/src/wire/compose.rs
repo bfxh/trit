@@ -80,22 +80,18 @@ pub fn checkpoint_from_value(value: &Value) -> Result<Checkpoint> {
     for oracle in &oracles {
         super::oracle_from_value(oracle)?;
     }
-    Ok(Checkpoint {
-        shard: usize::try_from(field("shard")?).map_err(|_| wire("checkpoint shard 超出 usize"))?,
-        entries: usize::try_from(field("entries")?)
-            .map_err(|_| wire("checkpoint entries 超出 usize"))?,
-        head,
-        net: from_wsp(artifact)?,
-        applied: usize::try_from(field("applied").unwrap_or(0))
-            .map_err(|_| wire("checkpoint applied 超出 usize"))?,
-        rolled_back: usize::try_from(field("rolled_back").unwrap_or(0))
-            .map_err(|_| wire("checkpoint rolled_back 超出 usize"))?,
-        skipped: usize::try_from(field("skipped").unwrap_or(0))
-            .map_err(|_| wire("checkpoint skipped 超出 usize"))?,
-        behavior_checked: usize::try_from(field("behavior_checked").unwrap_or(0))
-            .map_err(|_| wire("checkpoint behavior_checked 超出 usize"))?,
-        oracles,
-    })
+    let (shard, entries) = (
+        usize::try_from(field("shard")?).map_err(|_| wire("checkpoint shard 超出 usize"))?,
+        usize::try_from(field("entries")?).map_err(|_| wire("checkpoint entries 超出 usize"))?,
+    );
+    let applied = usize::try_from(field("applied").unwrap_or(0)).map_err(|_| wire("checkpoint applied 超出 usize"))?;
+    let rolled_back = usize::try_from(field("rolled_back").unwrap_or(0)).map_err(|_| wire("checkpoint rolled_back 超出 usize"))?;
+    let skipped = usize::try_from(field("skipped").unwrap_or(0)).map_err(|_| wire("checkpoint skipped 超出 usize"))?;
+    let behavior_checked = usize::try_from(field("behavior_checked").unwrap_or(0)).map_err(|_| wire("checkpoint behavior_checked 超出 usize"))?;
+    if applied.checked_add(rolled_back).and_then(|n| n.checked_add(skipped)) != Some(entries) || behavior_checked > entries {
+        return Err(wire("checkpoint 计数与 entries 不一致或溢出"));
+    }
+    Ok(Checkpoint { shard, entries, head, net: from_wsp(artifact)?, applied, rolled_back, skipped, behavior_checked, oracles })
 }
 
 /// 脚本 → JSON（type = step / sequence / when）。

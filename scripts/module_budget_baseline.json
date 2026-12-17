@@ -9184,7 +9184,7 @@
     },
     {
       "file": "crates/trit-wspace/src/certify.rs",
-      "lines": 371
+      "lines": 370
     },
     {
       "file": "crates/trit-wspace/src/certify/facts.rs",
@@ -9384,7 +9384,7 @@
     },
     {
       "file": "crates/trit-wspace/src/eval.rs",
-      "lines": 664
+      "lines": 663
     },
     {
       "file": "crates/trit-wspace/src/explain.rs",
@@ -9499,6 +9499,10 @@
       "lines": 253
     },
     {
+      "file": "crates/trit-wspace/src/mcp/checkpoint_guard.rs",
+      "lines": 27
+    },
+    {
       "file": "crates/trit-wspace/src/mcp/error.rs",
       "lines": 139
     },
@@ -9588,7 +9592,7 @@
     },
     {
       "file": "crates/trit-wspace/src/oracle.rs",
-      "lines": 318
+      "lines": 317
     },
     {
       "file": "crates/trit-wspace/src/plan/candidates.rs",
@@ -9728,11 +9732,11 @@
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
-      "lines": 246
+      "lines": 242
     },
     {
       "file": "crates/trit-wspace/src/wire/mod.rs",
-      "lines": 693
+      "lines": 692
     },
     {
       "file": "crates/trit-wspace/src/wire/tile.rs",
@@ -10041,6 +10045,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
       "lines": 167
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round3.rs",
+      "lines": 165
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",

@@ -475,9 +475,8 @@ pub fn metrics_value(net: &Net, oracle: &Oracle) -> Result<Value> {
 pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
     let actual = oracle.outputs_of(net)?;
     let expected = oracle.outputs();
-    let classes = expected
-        .first()
-        .map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
+    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
+    if classes > 1024 { return Err(Error::Wire(format!("分类类别数 {classes} 超过上限 1024"))); }
     let mut confusion = vec![vec![0usize; classes]; classes];
     let mut counts = vec![0usize; classes];
     let mut correct = vec![0usize; classes];

@@ -3,7 +3,6 @@
 //! 这里只做参数 → 库调用的翻译；验证、缓存、指标统一由父模块的后处理负责。
 
 use serde_json::{Value, json};
-
 use crate::analyze;
 use crate::audit::AuditLog;
 use crate::codec::to_wsp;
@@ -16,7 +15,7 @@ use crate::repair::RepairOptions;
 use crate::shard::{ShardReplay, ShardedLog};
 use crate::wire;
 
-use super::{Mcp, err, flag, mcp_dare, mcp_task, opt_u64, opt_usize, read_log, verify};
+use super::{Mcp, checkpoint_guard, err, flag, mcp_dare, mcp_task, opt_u64, opt_usize, read_log, verify};
 
 impl Mcp {
     pub(super) fn invoke(&self, name: &str, args: &Value) -> Result<Value, String> {
@@ -322,7 +321,7 @@ impl Mcp {
                 let end = if limit == 0 {
                     total
                 } else {
-                    (start + limit).min(total)
+                    start.saturating_add(limit).min(total)
                 };
                 let manifest = ShardManifest::of(&shards).to_value();
                 Ok(json!({
@@ -395,10 +394,11 @@ impl Mcp {
                 } else {
                     None
                 };
-                if checkpoint.is_some()
-                    && let Err(error) = shards.verify_chain()
-                {
+                if checkpoint.is_some() && let Err(error) = shards.verify_chain() {
                     return Ok(json!({"valid": false, "error": error.to_string()}));
+                }
+                if let Some(cp) = &checkpoint && let Err(error) = checkpoint_guard::verify(&texts, cp) {
+                    return Ok(json!({"valid": false, "error": error}));
                 }
                 if let Some(mut replay) = replay {
                     let start = checkpoint.as_ref().map_or(0, |checkpoint| checkpoint.shard);

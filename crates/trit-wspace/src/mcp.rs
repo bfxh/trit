@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 
 use crate::codec::{from_wsp, to_wsp};
 use crate::wire;
-
 mod cache;
+mod checkpoint_guard;
 mod error;
 pub(crate) mod load;
 mod mcp_core;
