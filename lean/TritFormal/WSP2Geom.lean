@@ -418,4 +418,8 @@ theorem check_false_of_overlap {idx : GeomIndex} {pre rest : List GeomLayer}
 
 end Wsp2Geom
 end WSP
+-- @proof-triple positive: check_sound
+-- @proof-triple negative: checkLayer_sound
+-- @proof-triple hardened: check_false_of_overlap
+
 end TritFormal

@@ -683,4 +683,8 @@ theorem illShaped_chain_false : chainOK illShaped.layers = false := by decide
 theorem decFile_illShaped : decFile (encFile illShaped) = none := by decide
 
 end WSP
+-- @proof-triple positive: decFile_encFile
+-- @proof-triple negative: decFile_bad_checksum
+-- @proof-triple hardened: toWsp2_encFile
+
 end TritFormal

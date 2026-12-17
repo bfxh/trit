@@ -858,8 +858,8 @@
   {
     "name": "wspace-cli: 不核对检查点前缀",
     "file": "crates/trit-wspace/src/cli_audit.rs",
-    "old": "        if prefix.shard_count() != checkpoint.shard\n            || prefix.entries() != checkpoint.entries\n            || prefix.head() != checkpoint.head\n        {",
-    "new": "        if false {",
+    "old": "        verify_checkpoint(&prefix, checkpoint)?;",
+    "new": "        let _ = (&prefix, checkpoint);",
     "pkg": "trit-wspace",
     "filter": "shard_manifest_detects_missing_extra_and_tampering"
   },

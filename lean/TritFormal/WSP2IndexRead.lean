@@ -356,6 +356,14 @@ theorem readRows_full_eq_readLayer (idx : ScanIndex) (bytes : List Nat) (layer :
   · simp [hc]
   · simp [hc]
 
+theorem buildLayer_zero_rows_ne_some (info : GeomLayer) (raw : RowsRaw) (layer : ReadLayer) :
+    buildLayer 0 info raw ≠ some layer := by
+  simp [buildLayer]
+
+-- @proof-triple positive: buildLayer_fields
+-- @proof-triple negative: buildLayer_zero_rows_ne_some
+-- @proof-triple hardened: readRows_full_eq_readLayer
+
 end Wsp2IndexRead
 end WSP
 end TritFormal

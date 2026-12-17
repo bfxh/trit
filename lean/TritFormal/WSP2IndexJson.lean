@@ -276,4 +276,8 @@ end
 
 end Wsp2IndexJson
 end WSP
+-- @proof-triple positive: toJson_get_magic
+-- @proof-triple negative: rowBlockFromJson_range
+-- @proof-triple hardened: layerToJson_get_fields
+
 end TritFormal

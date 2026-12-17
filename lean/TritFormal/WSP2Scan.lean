@@ -264,6 +264,15 @@ theorem scan_none_short (bytes : List Nat) (h : bytes.length < 15) :
   unfold scan
   simp [h]
 
+theorem scan_nil_ne_some (idx : ScanIndex) : scan [] ≠ some idx := by
+  have h := scan_none_short [] (by decide)
+  rw [h]
+  simp
+
+-- @proof-triple positive: buildBlocksFrom_bounds
+-- @proof-triple negative: scan_nil_ne_some
+-- @proof-triple hardened: scan_none_short
+
 end Wsp2Scan
 end WSP
 end TritFormal

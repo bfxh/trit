@@ -16,8 +16,7 @@ mod tile;
 use crate::analyze::{
     Analysis, EditImpact, PairAnalysis, PairImpact, TripleAnalysis, TripleImpact,
 };
-use crate::codec::checksum;
-use crate::edit::{Cost, Edit, Patch};
+use crate::{codec::checksum, edit::{Cost, Edit, Patch}};
 use crate::error::{Error, Result};
 use crate::explain::{SampleEditImpact, SampleExplanation};
 use crate::localize::{LocalizeReport, RowLocalization, TritImpact};
@@ -466,7 +465,6 @@ pub fn metrics_value(net: &Net, oracle: &Oracle) -> Result<Value> {
         "accuracy": oracle.accuracy(net)?,
     }))
 }
-
 /// 分类读数：per-class 精度与混淆矩阵（期望类别 × 预测类别）。
 ///
 /// 一维输出按符号分类（2 类）；多维输出按最大 trit 的位置分类。输出维度同时作为
@@ -474,7 +472,9 @@ pub fn metrics_value(net: &Net, oracle: &Oracle) -> Result<Value> {
 pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
     let actual = oracle.outputs_of(net)?;
     let expected = oracle.outputs();
-    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
+    let classes = expected
+        .first()
+        .map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
     if classes > 1024 { return Err(Error::Wire(format!("分类类别数 {classes} 超过上限 1024"))); }
     let mut confusion = vec![vec![0usize; classes]; classes];
     let mut counts = vec![0usize; classes];

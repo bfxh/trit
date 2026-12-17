@@ -1142,4 +1142,8 @@ theorem applyGate_target {net net' : WLayers} {layer : Nat} {rows cols : List Na
 
 end WeightProgram
 end WSP
+-- @proof-triple positive: report_accepted_iff_committed
+-- @proof-triple negative: finalState_of_ne_accepted
+-- @proof-triple hardened: verify_ok_implies
+
 end TritFormal

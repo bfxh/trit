@@ -143,7 +143,6 @@ impl Patch {
     pub(crate) fn push(&mut self, edit: Edit) {
         self.edits.push(edit);
     }
-
     /// 整体校验：任何一条非法就报错，不做任何修改。
     pub fn validate(&self, net: &Net) -> Result<()> {
         for edit in &self.edits {
@@ -164,11 +163,10 @@ impl Patch {
     }
 
     pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
-        self.validate(net)?;
+        for edit in &self.edits { ops::validate_one(net, edit)?; }
         for edit in &self.edits { ops::apply_one(net, edit); }
         Ok(())
     }
-
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。
     #[must_use]
     pub fn cost(&self, net: &Net) -> Cost {

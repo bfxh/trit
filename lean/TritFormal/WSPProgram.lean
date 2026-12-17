@@ -522,4 +522,8 @@ theorem scriptReport_when_failed (matched : Bool)
 
 end ProgramModel
 end WSP
+-- @proof-triple positive: runProgram_success_commits
+-- @proof-triple negative: runProgram_after_failed_report_failed
+-- @proof-triple hardened: runScript_sequence_atomic_rolls_back
+
 end TritFormal

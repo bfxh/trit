@@ -222,6 +222,13 @@ theorem readRowsIO_full_eq_readLayerIO
   rw [hadd]
   simp [hRows, hSource]
 
+theorem checkSourceIO_nil_ne_true (idx : ScanIndex) : checkSourceIO idx [] ≠ true := by
+  simp [checkSourceIO]
+
+-- @proof-triple positive: checkSourceIO_eq_checkSource
+-- @proof-triple negative: checkSourceIO_nil_ne_true
+-- @proof-triple hardened: readRowsIO_full_eq_readLayerIO
+
 end Wsp2IndexIO
 end WSP
 end TritFormal
