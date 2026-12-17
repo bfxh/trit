@@ -4,7 +4,8 @@
 
 用法：
 - `python3 scripts/wgsl_lean_align.py`：核对 `lean/TritFormal/WgslTiledSource.lean`
-  与 `lean/TritFormal/WgslTiled24Source.lean` 和当前 WGSL 片段逐字一致；
+  与 `lean/TritFormal/WgslTiled24Source.lean`、`lean/TritFormal/WgslO23Source.lean`
+  和当前 WGSL 片段逐字一致；
   不一致退出 1。
 - `python3 scripts/wgsl_lean_align.py --write`：按当前 WGSL 重新生成这些文件。
 
@@ -24,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WGSL = ROOT / "crates" / "trit-gpu" / "src" / "matmul.wgsl"
 TARGET = ROOT / "lean" / "TritFormal" / "WgslTiledSource.lean"
 TARGET24 = ROOT / "lean" / "TritFormal" / "WgslTiled24Source.lean"
+TARGET23 = ROOT / "lean" / "TritFormal" / "WgslO23Source.lean"
 
 
 def extract_end(text: str, fn: int) -> int:
@@ -76,6 +78,17 @@ def extract_tiled4(text: str) -> str:
     return text[start:extract_end(text, fn) + 1]
 
 
+def extract_o23(text: str) -> str:
+    """截取 o3 共享内存声明到 `main_tiled2o2` 的匹配右花括号（含 `dot_word_2popc`）。"""
+    start = text.find("var<workgroup> o3_ap: array<u32, 144>;")
+    if start < 0:
+        raise ValueError("找不到 `var<workgroup> o3_ap: array<u32, 144>;`")
+    fn = text.find("fn main_tiled2o2(", start)
+    if fn < 0:
+        raise ValueError("找不到 `fn main_tiled2o2(`")
+    return text[start:extract_end(text, fn) + 1]
+
+
 def esc(line: str) -> str:
     return (
         line.replace("\\", "\\\\")
@@ -123,6 +136,19 @@ def render_tiled24_source(tiled2: str, tiled4: str) -> str:
         + render_def("mainTiled2Source", tiled2)
         + "\n\n"
         + render_def("mainTiled4Source", tiled4)
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
+def render_o23_source(source: str) -> str:
+    return (
+        "/-\n"
+        "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/matmul.wgsl 的\n"
+        "`var<workgroup> o3_ap` 到 main_tiled2o2 结束片段生成/核对；\n"
+        "不要手改。证明见 TritFormal.WgslO23（源级模型），Naga/驱动翻译不在证明范围内。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + render_def("mainTiledO23Source", source)
         + "\n\nend TritFormal.WGSL\n"
     )
 
@@ -187,6 +213,23 @@ def self_test() -> int:
           "def mainTiled2Source : String" in rendered24
           and "def mainTiled4Source : String" in rendered24)
 
+    sample23 = (
+        "var<workgroup> o3_ap: array<u32, 144>;\n"
+        "fn dot_word_2popc(a: u32) -> i32 { return 0; }\n"
+        "@compute @workgroup_size(8, 8)\n"
+        "fn main_tiled2o3(a: u32) {}\n"
+        "@compute @workgroup_size(8, 8)\n"
+        "fn main_tiled2o2(a: u32) {\n  workgroupBarrier();\n}\n"
+        "tail"
+    )
+    o23 = extract_o23(sample23)
+    check("o23 从共享声明截到 main_tiled2o2 结束",
+          o23.startswith("var<workgroup> o3_ap: array<u32, 144>;")
+          and o23.endswith("}") and "tail" not in o23
+          and "dot_word_2popc" in o23)
+    rendered23 = render_o23_source(o23)
+    check("o23 渲染包含冻结源", "def mainTiledO23Source : String" in rendered23)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -223,18 +266,23 @@ def main() -> int:
     text = WGSL.read_text(encoding="utf-8")
     expected = render_source(extract_kernel(text))
     expected24 = render_tiled24_source(extract_tiled2(text), extract_tiled4(text))
+    expected23 = render_o23_source(extract_o23(text))
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
         TARGET24.write_text(expected24, encoding="utf-8", newline="\n")
-        print(f"已写入 {TARGET.relative_to(ROOT)} 与 {TARGET24.relative_to(ROOT)}")
+        TARGET23.write_text(expected23, encoding="utf-8", newline="\n")
+        print(
+            f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)} 与 {TARGET23.relative_to(ROOT)}"
+        )
         return 0
     ok = check_target(TARGET, expected)
     ok24 = check_target(TARGET24, expected24)
-    if ok and ok24:
+    ok23 = check_target(TARGET23, expected23)
+    if ok and ok24 and ok23:
         print(
-            "WGSL main_tiled/main_tiled2/main_tiled4 ↔ Lean 冻结源一致："
-            f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}"
+            "WGSL main_tiled/main_tiled2/main_tiled4/o3/o2 ↔ Lean 冻结源一致："
+            f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, {TARGET23.relative_to(ROOT)}"
         )
         return 0
     print(

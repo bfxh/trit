@@ -3709,6 +3709,35 @@ WGSL 的语法、全部入口和资源绑定由默认测试 `crates/trit-gpu/tes
 `main_tiled4` 的 4×4 累加器只按寄存器映射到 `threadSum`，未逐个模拟 16 个局部变量
 的更新顺序（与循环展开后等价，依赖 WGSL 局部变量 SSA 语义）。
 
+### 6.12 trit-gpu WGSL 3-popc / 2-popc 变体（`WgslO23`，2026-12-17）
+
+`WgslO23` 把 `main_tiled2` 的两个点积替换入口纳入同一套源级模型：
+- `main_tiled2o3`：共享布局、chunk 循环、2×2 输出映射同 `main_tiled2`，只把每个
+  word 的点积换成 `wordDot3`（`popc(ap&bp)+popc(an&bn)-popc((ap&bn)|(an&bp))`），
+  依赖双导轨不交叠不变量 `ap &&& an = 0`；
+- `main_tiled2o2`：同样结构，点积换成 `wordDot2`（同号项和异号项各合并一次 OR 的
+  2-popc 公式），对任意输入成立，不依赖不交叠。
+
+`WgslO23Source` 由 `scripts/wgsl_lean_align.py` 冻结从 `var<workgroup> o3_ap` 到
+`main_tiled2o2` 结束的连续片段（含 `dot_word_2popc`），与 `WgslTiledSource` /
+`WgslTiled24Source` 一起在 CI 逐字比对。定义复用 `WgslTiled24.tiled2Row` /
+`tiled2Col` 与 `WgslTiled.threadSum`：
+
+| 定理/定义 | 内容 |
+|---|---|
+| `wordDot3` / `wordDot2` | 与 `matmul.wgsl` 内联公式及 `dot_word_2popc` 对应的点积定义 |
+| `wordDot3_eq_wordDot` | 双导轨不交叠下 3-popc 点积 = 4-popc `wordDot`（`popc_or_cast_of_disjoint`） |
+| `wordDot2_eq_wordDot` | 2-popc 点积 = `wordDot`，无需任何额外前提（`popc_or_add_and_cast`） |
+| `wordDot3` / `wordDot2` 分块桥 | `chunkDotWith_wordDot3_eq` / `threadSumWith_wordDot3_eq` 把显式 guard 的 `loadWord` 装入接到 `threadSum`；`wordDot2` 版本无前提 |
+| `tiled2o3_thread_correct` ★ | `RailsDisjoint`（每个有效输入字 `pos &&& neg = 0`）前提下，`main_tiled2o3` 每个有效输出格的累加值 = `specDot` |
+| `tiled2o2_thread_correct` ★ | `main_tiled2o2` 每个有效输出格的累加值 = `specDot`，不需要 `RailsDisjoint` |
+
+边界与 6.11 相同：这是 WGSL 源级受限子集模型，不覆盖 Naga/SPIR-V/驱动翻译与真实
+GPU 执行；`RailsDisjoint` 是宿主打包器（`pack_rows` / `pack_columns`）必须维持的
+不变量，模型把它作为显式前提，而不是从 Rust 打包代码证明出来。`loadWord` 的 guard
+语义对应 6.11 的显式 `if` 装载；3-popc / 2-popc 的代数恒等式是逐位 popcount 证明，
+未依赖浮点或 atomic 语义。
+
 ## 7. 运行
 
 ```bash
@@ -3716,7 +3745,7 @@ WGSL 的语法、全部入口和资源绑定由默认测试 `crates/trit-gpu/tes
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
-python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4 与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL main_tiled/tiled2/tiled4/o3/o2 与 Lean 冻结源逐字一致
 python3 scripts/wgsl_lean_align.py --self-test  # 抽取/比对器自测
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
@@ -3732,8 +3761,9 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `python3 scripts/wsp_lean_align.py --write`；`WSPVectorsGen.lean` 也是生成物。改了
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
-`main_tiled` / `main_tiled2` / `main_tiled4` 则重跑 `python3 scripts/wgsl_lean_align.py --write`
-并重新审模型，`WgslTiledSource.lean` 与 `WgslTiled24Source.lean` 是生成物，不要手改。
+`main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` 则重跑
+`python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
+`WgslTiled24Source.lean` 与 `WgslO23Source.lean` 是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
