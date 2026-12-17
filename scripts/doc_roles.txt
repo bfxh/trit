@@ -6,6 +6,13 @@
 # 三条防线（本文件自己也被门禁管）：record 必须命中 tracked 文档、必须写理由、
 # 被 AGENTS.md 以「按 / 见 / 遵守 … 路径」引用的一律降级回 rule（说明它是执行依据）。
 # 新文档默认 rule：想进 record，就来改这个文件，改动会出现在 PR diff 里。
+# 冻结说明（不再为纯设计/读数类文档造门）：
+#   TEST-MATRIX / MODEL-CARD / AGENT-MODEL-MANIFEST / GIT-LOW-CONFLICT / SECURITY-NET /
+#   VCS-BRANCH-ISSUES / PWAUDIT(-READINGS) / SECURITY-RE / AGENT-DATA / N1-ARM64-CALIBRATION /
+#   COUNT-EVOLUTION / AGENT-BENCH / WSP-REDTEAM-STACK / WSP-SPAM-QAT / SCORECARD / DATASETS /
+#   review/tensor-core-path-audit 等属于报告、读数、设计草稿或计划，没有诚实的执行门。
+#   它们留在 doc_rules_baseline.json 里按现有数量冻结（只许减少），不强行补假门；
+#   也不要改判 record 把义务藏起来——ratchet_guard 会拒绝新增 record 覆盖有欠账的文档。
 
 docs/ERRORS.md record 教训日志：每条是当时踩过的坑与重跑方式，不是现在的硬约束
 docs/results/** record 实验结果：一次跑的读数与结论，改读数该重跑，不是规矩
