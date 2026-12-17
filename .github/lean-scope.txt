@@ -79,3 +79,8 @@ crates/trit-wspace/src/plan/types.rs
 # solve_row 内部搜索状态机并证明 RowSolverContract；WspVectors 的 Lift* / PlanSearch /
 # PlanRowSearch 段逐例对拍
 crates/trit-wspace/src/plan/lift.rs
+
+# 权重程序协议：WSPWeightProgram.lean 建模步骤/程序证据级别、探针验收与证书见证检查；
+# WspVectors 的 WeightProgram 段逐例对拍 apply_program
+crates/trit-wspace/src/weight_program.rs
+crates/trit-wspace/src/weight_program/**

@@ -8992,7 +8992,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/scaffold.rs",
-      "lines": 27
+      "lines": 19
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/search.rs",
@@ -9001,6 +9001,10 @@
     {
       "file": "crates/trit-wspace/examples/lean_vectors/single.rs",
       "lines": 111
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/weight_program.rs",
+      "lines": 535
     },
     {
       "file": "crates/trit-wspace/examples/mcp_bench.rs",

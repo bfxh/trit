@@ -15,6 +15,7 @@ import TritFormal.WSPPlanSearch
 import TritFormal.WSPPlanCandidates
 import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
+import TritFormal.WSPWeightProgram
 
 namespace WspVectors
 
@@ -1228,6 +1229,121 @@ def rowSearchCases : List RowSearchCase := [
 theorem row_search_agree : rowSearchCases.all RowSearchCase.agree = true := by decide
 
 end PlanRowSearchVectors
+
+section WeightProgramVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+structure LevelSatisfiesCase where
+  name : String
+  level : CertificateLevel
+  required : CertificateLevel
+  expected : Bool
+  deriving DecidableEq
+
+def LevelSatisfiesCase.agree (c : LevelSatisfiesCase) : Bool :=
+  decide (c.level.satisfies c.required = c.expected)
+
+def levelSatisfiesCases : List LevelSatisfiesCase := [
+  { name := "exact_satisfies_exact", level := CertificateLevel.exact, required := CertificateLevel.exact, expected := true },
+  { name := "exact_satisfies_local", level := CertificateLevel.exact, required := CertificateLevel.local, expected := true },
+  { name := "exact_satisfies_empirical", level := CertificateLevel.exact, required := CertificateLevel.empirical, expected := true },
+  { name := "local_satisfies_exact", level := CertificateLevel.local, required := CertificateLevel.exact, expected := false },
+  { name := "local_satisfies_local", level := CertificateLevel.local, required := CertificateLevel.local, expected := true },
+  { name := "local_satisfies_empirical", level := CertificateLevel.local, required := CertificateLevel.empirical, expected := true },
+  { name := "empirical_satisfies_exact", level := CertificateLevel.empirical, required := CertificateLevel.exact, expected := false },
+  { name := "empirical_satisfies_local", level := CertificateLevel.empirical, required := CertificateLevel.local, expected := false },
+  { name := "empirical_satisfies_empirical", level := CertificateLevel.empirical, required := CertificateLevel.empirical, expected := true }
+]
+
+structure ProgramLevelCase where
+  name : String
+  steps : List StepKind
+  expected : CertificateLevel
+  deriving DecidableEq
+
+def ProgramLevelCase.agree (c : ProgramLevelCase) : Bool :=
+  decide (programLevel c.steps = c.expected)
+
+def programLevelCases : List ProgramLevelCase := [
+  { name := "empty", steps := [], expected := CertificateLevel.exact },
+  { name := "gauge_only", steps := [StepKind.gauge], expected := CertificateLevel.exact },
+  { name := "readout_only", steps := [StepKind.readoutEdit], expected := CertificateLevel.local },
+  { name := "low_rank_only", steps := [StepKind.lowRankGate], expected := CertificateLevel.empirical },
+  { name := "gauge_plus_readout", steps := [StepKind.gauge, StepKind.readoutEdit], expected := CertificateLevel.local },
+  { name := "gauge_plus_gate", steps := [StepKind.gauge, StepKind.lowRankGate], expected := CertificateLevel.empirical },
+  { name := "all_three", steps := [StepKind.gauge, StepKind.readoutEdit, StepKind.lowRankGate], expected := CertificateLevel.empirical }
+]
+
+structure PolicyCase where
+  name : String
+  require : CertificateLevel
+  hasProbe : Bool
+  rule : ProbeRule
+  expected : Policy
+  deriving DecidableEq
+
+def PolicyCase.agree (c : PolicyCase) : Bool :=
+  decide (({ require := c.require, hasProbe := c.hasProbe, rule := c.rule } : Policy) = c.expected)
+
+def policyCases : List PolicyCase := [
+  { name := "policy_exact", require := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, expected := Policy.exact },
+  { name := "policy_local", require := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, expected := Policy.local },
+  { name := "policy_empirical", require := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, expected := Policy.empirical }
+]
+
+structure AcceptanceCase where
+  name : String
+  applyOk : Bool
+  level : CertificateLevel
+  hasProbe : Bool
+  rule : ProbeRule
+  forwardEqual : Bool
+  lossBefore : Option Nat
+  lossAfter : Option Nat
+  require : CertificateLevel
+  expected : ProgramOutcome
+  deriving DecidableEq
+
+def AcceptanceCase.agree (c : AcceptanceCase) : Bool :=
+  decide (acceptanceModel c.applyOk c.level c.hasProbe c.rule c.forwardEqual
+    c.lossBefore c.lossAfter c.require = c.expected)
+
+def acceptanceCases : List AcceptanceCase := [
+  { name := "gauge_exact_no_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.accepted },
+  { name := "gauge_exact_with_probe", applyOk := true, level := CertificateLevel.exact, hasProbe := true, rule := ProbeRule.equal, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.exact, expected := ProgramOutcome.accepted },
+  { name := "gauge_local_requirement", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "gauge_invalid_step_error", applyOk := false, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.error },
+  { name := "empty_program_exact", applyOk := true, level := CertificateLevel.exact, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.accepted },
+  { name := "readout_local_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "readout_exact_policy_rejected", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.exact, expected := ProgramOutcome.rejectedSome },
+  { name := "readout_local_probe_regression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.local, expected := ProgramOutcome.rejectedNone },
+  { name := "readout_local_probe_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 2), require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "readout_local_probe_forward_equal", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.local, expected := ProgramOutcome.accepted },
+  { name := "readout_exact_probe_forward_changed", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.equal, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.exact, expected := ProgramOutcome.rejectedNone },
+  { name := "readout_custom_exact_nonregression", applyOk := true, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.exact, expected := ProgramOutcome.rejectedSome },
+  { name := "readout_custom_empirical_no_probe", applyOk := true, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.equal, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.empirical, expected := ProgramOutcome.accepted },
+  { name := "readout_out_of_bounds_error", applyOk := false, level := CertificateLevel.local, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.error },
+  { name := "readout_probe_dimension_mismatch_error", applyOk := false, level := CertificateLevel.local, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.error },
+  { name := "gate_empirical_improves", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, expected := ProgramOutcome.accepted },
+  { name := "gate_empirical_no_improvement", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := true, lossBefore := (some 0), lossAfter := (some 0), require := CertificateLevel.empirical, expected := ProgramOutcome.rejectedNone },
+  { name := "gate_empirical_probe_regresses", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 0), lossAfter := (some 2), require := CertificateLevel.empirical, expected := ProgramOutcome.rejectedNone },
+  { name := "gate_local_no_probe", applyOk := true, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.rejectedNone },
+  { name := "gate_local_with_probe_rejected_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.local, expected := ProgramOutcome.rejectedSome },
+  { name := "mixed_program_weakest_level", applyOk := true, level := CertificateLevel.empirical, hasProbe := true, rule := ProbeRule.improvement, forwardEqual := false, lossBefore := (some 2), lossAfter := (some 0), require := CertificateLevel.empirical, expected := ProgramOutcome.accepted },
+  { name := "gate_empty_rows_error", applyOk := false, level := CertificateLevel.empirical, hasProbe := false, rule := ProbeRule.nonRegression, forwardEqual := false, lossBefore := none, lossAfter := none, require := CertificateLevel.local, expected := ProgramOutcome.error }
+]
+
+theorem level_satisfies_agree : levelSatisfiesCases.all LevelSatisfiesCase.agree = true := by decide
+
+theorem program_level_agree : programLevelCases.all ProgramLevelCase.agree = true := by decide
+
+theorem policy_default_agree : policyCases.all PolicyCase.agree = true := by decide
+
+theorem acceptance_agree : acceptanceCases.all AcceptanceCase.agree = true := by decide
+
+end WeightProgramVectors
 
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
