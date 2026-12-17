@@ -50,10 +50,26 @@
  {
   "name": "cert: 次数上界少算一",
   "file": "crates/trit-mdd/src/cert.rs",
-  "old": "    lhs.degree_bound().max(rhs.degree_bound()) + 1",
+  "old": "    lhs.degree_bound().max(rhs.degree_bound()).saturating_add(1)",
   "new": "    lhs.degree_bound().max(rhs.degree_bound())",
   "pkg": "trit-mdd",
   "filter": "modulus_product_is_invisible_without_the_degree_bound"
+ },
+ {
+  "name": "cert: 跳过变量表覆盖检查",
+  "file": "crates/trit-mdd/src/cert_check.rs",
+  "old": "    if declared.len() != cert.vars.len() || !covered {",
+  "new": "    if false {",
+  "pkg": "trit-mdd",
+  "filter": "table_cert_missing_variables_is_rejected"
+ },
+ {
+  "name": "cert: 跳过反例右侧复核",
+  "file": "crates/trit-mdd/src/cert_check.rs",
+  "old": "    if right != witness.rhs {",
+  "new": "    if false {",
+  "pkg": "trit-mdd",
+  "filter": "witness_rhs_mismatch_is_rejected"
  },
  {
   "name": "cert: 跳过次数上界检查",
@@ -82,7 +98,7 @@
  {
   "name": "expr2: 次数上界少算一",
   "file": "crates/trit-mdd/src/expr2.rs",
-  "old": "    lhs.degree_bound().max(rhs.degree_bound()) + 1",
+  "old": "    lhs.degree_bound().max(rhs.degree_bound()).saturating_add(1)",
   "new": "    lhs.degree_bound().max(rhs.degree_bound())",
   "pkg": "trit-mdd",
   "filter": "insufficient_degree_reports_unknown"
