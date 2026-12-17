@@ -203,8 +203,7 @@ end_header",
     for t in &m.tris {
         writeln!(s, "3 {} {} {}", t[0], t[1], t[2]).map_err(|e| e.to_string())?;
     }
-    trit_fsguard::reject_output(path, "PLY")?;
-    std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
+    trit_fsguard::save::write(path, s, "PLY")
 }
 /// 写 ASCII PLY。
 pub fn write_ply(path: &Path, m: &Mesh) -> Result<(), String> {
@@ -217,6 +216,5 @@ pub fn write_ply(path: &Path, m: &Mesh) -> Result<(), String> {
     for t in &m.tris {
         writeln!(s, "3 {} {} {}", t[0], t[1], t[2]).map_err(|e| e.to_string())?;
     }
-    trit_fsguard::reject_output(path, "PLY")?;
-    std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
+    trit_fsguard::save::write(path, s, "PLY")
 }

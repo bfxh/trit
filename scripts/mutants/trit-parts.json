@@ -694,5 +694,50 @@
     "new": "res * res * 3",
     "pkg": "trit-parts",
     "filter": "resizing_an_image_to_a_huge_square_panics"
+  },
+  {
+    "name": "parts-depthunet: save 绕过 fsguard 直接写目标（硬链接写穿）",
+    "file": "crates/trit-parts/src/depthunet.rs",
+    "old": "        trit_fsguard::save::write(path, s, \"深度 UNet\")",
+    "new": "        std::fs::write(path, s).map_err(|e| format!(\"{}: {e}\", path.display()))",
+    "pkg": "trit-parts",
+    "target": "test:output_write_hardlink",
+    "filter": "depthunet_save_hardlink_rejected"
+  },
+  {
+    "name": "parts-data: write_rgb 绕过 fsguard 直接写 PNG（硬链接写穿）",
+    "file": "crates/trit-parts/src/data.rs",
+    "old": "    trit_fsguard::save::write(path, png_bytes, \"PNG\")",
+    "new": "    std::fs::write(path, png_bytes).map_err(|e| e.to_string())",
+    "pkg": "trit-parts",
+    "target": "test:output_write_hardlink",
+    "filter": "data_write_rgb_hardlink_rejected"
+  },
+  {
+    "name": "parts-geo: write_ply 绕过 fsguard 直接写 PLY（硬链接写穿）",
+    "file": "crates/trit-parts/src/geo.rs",
+    "old": "    trit_fsguard::save::write(path, s, \"PLY\").map_err(std::io::Error::other)",
+    "new": "    std::fs::write(path, s)",
+    "pkg": "trit-parts",
+    "target": "test:output_write_hardlink",
+    "filter": "geo_write_ply_hardlink_rejected"
+  },
+  {
+    "name": "parts-mesh: write_ply 绕过 fsguard 直接写 PLY（硬链接写穿）",
+    "file": "crates/trit-parts/src/mesh/io.rs",
+    "old": "    for (v, c) in m.verts.iter().zip(colors) {\n        let [r, g, b] = c.unwrap_or([128, 128, 128]);\n        writeln!(s, \"{} {} {} {r} {g} {b}\", v[0], v[1], v[2]).map_err(|e| e.to_string())?;\n    }\n    for t in &m.tris {\n        writeln!(s, \"3 {} {} {}\", t[0], t[1], t[2]).map_err(|e| e.to_string())?;\n    }\n    trit_fsguard::save::write(path, s, \"PLY\")",
+    "new": "    for (v, c) in m.verts.iter().zip(colors) {\n        let [r, g, b] = c.unwrap_or([128, 128, 128]);\n        writeln!(s, \"{} {} {} {r} {g} {b}\", v[0], v[1], v[2]).map_err(|e| e.to_string())?;\n    }\n    for t in &m.tris {\n        writeln!(s, \"3 {} {} {}\", t[0], t[1], t[2]).map_err(|e| e.to_string())?;\n    }\n    std::fs::write(path, s).map_err(|e| format!(\"{}: {e}\", path.display()))",
+    "pkg": "trit-parts",
+    "target": "test:output_write_hardlink",
+    "filter": "mesh_write_ply_hardlinks_rejected"
+  },
+  {
+    "name": "parts-splat: write_ply_3dgs 绕过 fsguard 直接写 PLY（硬链接写穿）",
+    "file": "crates/trit-parts/src/splat/io/write.rs",
+    "old": "    trit_fsguard::save::write(path, out, \"PLY\")",
+    "new": "    std::fs::write(path, out).map_err(|e| format!(\"{}: {e}\", path.display()))",
+    "pkg": "trit-parts",
+    "target": "test:output_write_hardlink",
+    "filter": "splat_write_ply_hardlink_rejected"
   }
 ]

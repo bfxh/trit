@@ -6356,7 +6356,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard.rs",
-      "lines": 23
+      "lines": 20
     },
     {
       "file": "crates/trit-parts/src/bin/parts_3d/output_guard_tests.rs",
@@ -6588,7 +6588,7 @@
     },
     {
       "file": "crates/trit-parts/src/geo.rs",
-      "lines": 285
+      "lines": 284
     },
     {
       "file": "crates/trit-parts/src/glb/manifest.rs",
@@ -6668,7 +6668,7 @@
     },
     {
       "file": "crates/trit-parts/src/mesh/io.rs",
-      "lines": 222
+      "lines": 220
     },
     {
       "file": "crates/trit-parts/src/mesh/mod.rs",
@@ -6796,7 +6796,7 @@
     },
     {
       "file": "crates/trit-parts/src/splat/io/write.rs",
-      "lines": 52
+      "lines": 46
     },
     {
       "file": "crates/trit-parts/src/splat/layout.rs",
@@ -7033,6 +7033,10 @@
     {
       "file": "crates/trit-parts/tests/ood_tpo2.rs",
       "lines": 53
+    },
+    {
+      "file": "crates/trit-parts/tests/output_write_hardlink.rs",
+      "lines": 112
     },
     {
       "file": "crates/trit-parts/tests/parts_guard_argv.rs",
