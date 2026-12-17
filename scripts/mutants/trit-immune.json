@@ -391,5 +391,21 @@
     "new": "            let _ = dag.apply(&s.delta);",
     "pkg": "trit-immune",
     "filter": "malformed_superset_is_refused_before_replacing_ledger"
+  },
+  {
+    "name": "immune: recovery restore 把符号链接快照目录当真实目录",
+    "file": "crates/trit-immune/src/recovery.rs",
+    "old": "            Ok(meta) if meta.file_type().is_dir() => {}",
+    "new": "            Ok(meta) if meta.file_type().is_dir() || meta.file_type().is_symlink() => {}",
+    "pkg": "trit-immune",
+    "filter": "restore_rejects_symlinked_snapshot_root"
+  },
+  {
+    "name": "immune: recovery 捕获放过符号链接源目录",
+    "file": "crates/trit-immune/src/recovery_guard.rs",
+    "old": "                    return Err(corrupt(format!(\"快照源目录 {} 是符号链接\", cur.display())))",
+    "new": "                    let _ = cur;",
+    "pkg": "trit-immune",
+    "filter": "capture_rejects_symlinked_parent_in_base"
   }
 ]

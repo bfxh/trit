@@ -4284,7 +4284,11 @@
     },
     {
       "file": "crates/trit-immune/src/recovery.rs",
-      "lines": 417
+      "lines": 406
+    },
+    {
+      "file": "crates/trit-immune/src/recovery_guard.rs",
+      "lines": 69
     },
     {
       "file": "crates/trit-immune/src/sandbox.rs",
@@ -4589,6 +4593,10 @@
     {
       "file": "crates/trit-immune/tests/properties.rs",
       "lines": 360
+    },
+    {
+      "file": "crates/trit-immune/tests/recovery_guard.rs",
+      "lines": 134
     },
     {
       "file": "crates/trit-immune/tests/rotation_tcp.rs",
