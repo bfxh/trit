@@ -4,7 +4,6 @@
 //! 提到 crate 顶层后，`tests/wgsl_naga.rs` 可以在默认特性下把
 //! arith / colmap / reuse / stripe 的全部变体都交给 Naga 解析并校验。
 
-#[path = "matmul/mask2/arith.rs"]
 pub mod arith;
 #[path = "matmul/mask2/colmap.rs"]
 pub mod colmap;

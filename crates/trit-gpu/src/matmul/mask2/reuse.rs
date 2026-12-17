@@ -1,7 +1,6 @@
 //! Statically named 4/8 by 4/8 direct register tiles. Materialize WGSL once
 //! at pipeline construction, not in the timer. No dynamic array of accumulators.
 use std::sync::OnceLock;
-
 #[path = "reuse/render.rs"]
 mod render;
 pub use render::Split;
