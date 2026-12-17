@@ -597,6 +597,17 @@ verify-tools / bench-tools 触发、文档/脚本/workflow Python 门触发与�
 
 实测（同机、独立空 target 目录、`cargo build --workspace --locked --timings`）：门控前 249 unit / 40 个 bin 链接，trit-ops 5 个 unit 合计 34.2s（其中 4 个工具 bin 28.67s：bench_affinity 7.67s、bench_tryte 7.05s、bench 7.01s、scorecard 6.94s；lib 5.47s）；`bench-tools` 默认关闭后 245 unit / 36 个 bin 链接，trit-ops 只剩 lib 5.27s（-28.9s）。墙钟 73.9s→54.5s，但公共单元绝对耗时受同机负载波动（windows-sys 59.0s→41.9s），墙钟差值不单独归因；结构性收益是稳定少 4 个编译单元与 4 个 bin 链接。
 
+### 14.3 剩余默认 bin 盘点（2026-12-17）
+
+`bench-tools` 门控后默认构建剩 245 unit / 36 个 bin（链接累计 211.1s）；多 bin 的 crate 只有下面 4 个，其余 24 个 crate 各 1 个默认 bin（合计约 139.7s）：
+
+| crate | 默认 bin | 链接合计 | 后续判断 |
+| --- | --- | ---: | --- |
+| `trit-parts` | `parts-cli`、`parts-depth-unet`、`parts-depth-verify`、`parts-extract-verify`、`parts-guard`、`parts-verify` | 28.3s | 前 5 个被脚本/测试引用；`parts-depth-unet` 引用面未盘点，暂留 |
+| `trit-codec` | `trit-codec`、`codec_verify` | 18.9s | `codec_verify` 被 ci.yml 三进制专项复核 step 按 bin 名直接运行，若门控需同步改该 step |
+| `trit-train` | `train-bench`、`shape_bench` | 17.7s | 下一个最值得盘点的候选，先确认 scripts/tests/docs 引用 |
+| `trit-texture` | `trit-texture`、`gguf-to-mod` | 6.5s | 合计收益较小，暂不建议动 |
+
 ## 15. 增量构建异常复测与 dev 关闭 incremental（2026-12-17）
 
 背景：§14 记录过 touch `trit-core` 后增量重编墙钟反超干净构建的异常。本轮用两个独立空 target 目录复测，并加做 `CARGO_INCREMENTAL=0` 对照。
