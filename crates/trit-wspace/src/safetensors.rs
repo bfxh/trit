@@ -89,16 +89,11 @@ impl Weights {
     /// 按 absmean 三值化成一层；`bias` 逐元素取符号（正/负/零 → `+1/-1/0`），
     /// 长度必须等于行数。真实模型的 1D bias 是 f32，这里只保留方向信息。
     pub fn to_layer_with_bias(&self, bias: Option<&[f32]>) -> Result<Layer> {
-        if let Some(values) = bias
-            && values.len() != self.rows
-        {
-            return Err(Error::Shape {
-                what: "bias",
-                expected: self.rows,
-                got: values.len(),
-            });
-        }
-        let mut trits = Vec::with_capacity(self.rows * self.cols);
+        if self.rows == 0 || self.cols == 0 { return Err(Error::EmptyLayer { rows: self.rows, cols: self.cols }); }
+        let area = self.rows.checked_mul(self.cols).ok_or_else(|| Error::Wire("权重 rows×cols 溢出".into()))?;
+        if self.values.len() != area { return Err(Error::Shape { what: "weights", expected: area, got: self.values.len() }); }
+        if let Some(values) = bias && values.len() != self.rows { return Err(Error::Shape { what: "bias", expected: self.rows, got: values.len() }); }
+        let mut trits = Vec::with_capacity(area);
         let mut scales = Vec::with_capacity(self.rows);
         for row in 0..self.rows {
             let q = trit_learn::ternarize(&self.values[row * self.cols..(row + 1) * self.cols]);

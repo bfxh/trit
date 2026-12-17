@@ -7,7 +7,6 @@
 //!
 //! 校验分两层：加载时验表（索引合法、无重复、无未引用项、表摘要匹配），
 //! [`ShardedLog::verify_chain`] 再验跨分片的 `seq` / `prev` / `head` 与逐条 `chain`。
-
 use serde_json::{Value, json};
 
 use crate::audit::{
@@ -17,13 +16,13 @@ use crate::audit::{
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::wire;
-
+mod checkpoint;
+pub use checkpoint::verify_checkpoint;
 /// 分片 header 的版本。
 pub const SHARD_VERSION: u64 = 2;
 
 /// 分片 header 的 `kind` 值。
 pub const SHARD_KIND: &str = "wspace-shard";
-
 /// 分片头。
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShardHeader {

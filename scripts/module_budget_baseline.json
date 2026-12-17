@@ -9196,7 +9196,11 @@
     },
     {
       "file": "crates/trit-wspace/src/cli.rs",
-      "lines": 643
+      "lines": 641
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/args_utf8.rs",
+      "lines": 12
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_artifact_shard.rs",
@@ -9316,7 +9320,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli_audit.rs",
-      "lines": 319
+      "lines": 306
     },
     {
       "file": "crates/trit-wspace/src/codec.rs",
@@ -9392,7 +9396,7 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge.rs",
-      "lines": 574
+      "lines": 570
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
@@ -9445,6 +9449,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/canonical/trace.rs",
       "lines": 83
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/limit.rs",
+      "lines": 35
     },
     {
       "file": "crates/trit-wspace/src/gauge/resid.rs",
@@ -9500,7 +9508,7 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/checkpoint_guard.rs",
-      "lines": 27
+      "lines": 7
     },
     {
       "file": "crates/trit-wspace/src/mcp/error.rs",
@@ -9664,7 +9672,7 @@
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
-      "lines": 488
+      "lines": 483
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
@@ -9672,7 +9680,11 @@
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
-      "lines": 744
+      "lines": 743
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/checkpoint.rs",
+      "lines": 86
     },
     {
       "file": "crates/trit-wspace/src/task.rs",
@@ -9736,7 +9748,7 @@
     },
     {
       "file": "crates/trit-wspace/src/wire/mod.rs",
-      "lines": 692
+      "lines": 691
     },
     {
       "file": "crates/trit-wspace/src/wire/tile.rs",
@@ -10049,6 +10061,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
       "lines": 165
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round4.rs",
+      "lines": 228
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",

@@ -24,6 +24,7 @@ use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
 mod canonical;
+mod limit;
 mod resid;
 #[cfg(feature = "lean-trace")]
 pub use canonical::lean_trace_fixture;
@@ -105,6 +106,8 @@ fn tokenize(text: &str) -> Vec<String> {
     tokens
 }
 
+const MAX_RULE_DEPTH: usize = 128;
+
 struct RuleParser<'a> {
     tokens: &'a [String],
     pos: usize,
@@ -134,7 +137,10 @@ impl<'a> RuleParser<'a> {
             .map_err(|_| parse_err(format!("{what} 不是非负整数: `{text}`")))
     }
 
-    fn rule(&mut self) -> Result<GaugeRule> {
+    fn rule(&mut self, depth: usize) -> Result<GaugeRule> {
+        if depth > MAX_RULE_DEPTH {
+            return Err(parse_err(format!("规则嵌套超过上限 {MAX_RULE_DEPTH}")));
+        }
         let op = self.bump("规则")?;
         match op {
             "nop" => Ok(GaugeRule::Nop),
@@ -160,10 +166,10 @@ impl<'a> RuleParser<'a> {
             }
             "seq" => {
                 self.expect("(")?;
-                let first = Box::new(self.rule()?);
+                let first = Box::new(self.rule(depth + 1)?);
                 self.expect(")")?;
                 self.expect("(")?;
-                let second = Box::new(self.rule()?);
+                let second = Box::new(self.rule(depth + 1)?);
                 self.expect(")")?;
                 Ok(GaugeRule::Seq { first, second })
             }
@@ -186,7 +192,7 @@ impl GaugeRule {
             tokens: &tokens,
             pos: 0,
         };
-        let rule = parser.rule()?;
+        let rule = parser.rule(0)?;
         if parser.pos != tokens.len() {
             return Err(parse_err("规则尾部还有多余参数"));
         }
@@ -421,8 +427,8 @@ pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
                     row,
                     value: 1.0,
                 };
-                rule.apply(&mut scratch)?;
-                rules.push(rule);
+                rule.patch(&scratch)?.apply_edits_only(&mut scratch)?;
+                limit::push(&mut rules, rule)?;
             }
         }
 
@@ -437,8 +443,8 @@ pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
             );
             if negate {
                 let rule = GaugeRule::NegateRow { layer, row };
-                rule.apply(&mut scratch)?;
-                rules.push(rule);
+                rule.patch(&scratch)?.apply_edits_only(&mut scratch)?;
+                limit::push(&mut rules, rule)?;
             }
         }
 
@@ -450,8 +456,8 @@ pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
             for j in 0..rows.saturating_sub(1).saturating_sub(pass) {
                 if keys[order[j]] > keys[order[j + 1]] {
                     let rule = GaugeRule::SwapAdjacentRow { layer, row: j };
-                    rule.apply(&mut scratch)?;
-                    rules.push(rule);
+                    rule.patch(&scratch)?.apply_edits_only(&mut scratch)?;
+                    limit::push(&mut rules, rule)?;
                     order.swap(j, j + 1);
                 }
             }
@@ -465,18 +471,7 @@ pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
 ///
 /// 折叠后的规则仍然只走一个 [`Patch`] 事务，失败时原网络不变。
 pub fn normalize_rule(net: &Net) -> Result<GaugeRule> {
-    let mut iter = normalize_rules(net)?.into_iter();
-    let Some(first) = iter.next() else {
-        return Ok(GaugeRule::Nop);
-    };
-    let mut rule = first;
-    for next in iter {
-        rule = GaugeRule::Seq {
-            first: Box::new(rule),
-            second: Box::new(next),
-        };
-    }
-    Ok(rule)
+    Ok(limit::fold_balanced(normalize_rules(net)?))
 }
 
 /// 快速预归一化：按 [`normalize_rules`] 执行一次行符号/行序修正；原网络不被修改。
@@ -488,9 +483,10 @@ pub fn normalize_rule(net: &Net) -> Result<GaugeRule> {
 /// 这不是表示唯一的规范形：重复行或全零行仍可能留下不同的行序/符号。需要精确
 /// 表示唯一时用 [`canonicalize`]。
 pub fn normalize(net: &Net) -> Result<Net> {
-    let rule = normalize_rule(net)?;
     let mut out = net.clone();
-    rule.apply(&mut out)?;
+    for rule in normalize_rules(net)? {
+        rule.patch(&out)?.apply_edits_only(&mut out)?;
+    }
     Ok(out)
 }
 

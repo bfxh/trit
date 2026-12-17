@@ -19,7 +19,7 @@ pub fn quantize_grouped_bits(
     if rows == 0 || cols == 0 {
         return Err(Error::EmptyLayer { rows, cols });
     }
-    assert!((2..=8).contains(&bits), "均匀位宽要在 2..=8");
+    if !(2..=8).contains(&bits) { return Err(Error::Wire(format!("均匀位宽要在 2..=8，得到 {bits}"))); }
     let group = group.clamp(1, cols);
     let groups = cols.div_ceil(group);
     let qmax = ((1i32 << (bits - 1)) - 1) as f32;
