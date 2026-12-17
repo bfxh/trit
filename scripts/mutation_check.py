@@ -135,8 +135,26 @@ RUNNERS: dict[str, dict[str, str]] = {
 }
 
 
+def test_args_of(mutant: dict) -> list[str] | None:
+    """条目的自定义测试参数；没写 = 旧口径 `--self-test`。
+
+    `tools/*.py` 的用户态门禁不全是 `--self-test` 统一参数（有的是子命令、有的是
+    `-SelfTest` 或直接无参运行），允许在条目上显式声明。空数组表示"真的不带参数"，
+    与没写（默认 `--self-test`）区分开。
+    """
+    raw = mutant.get("test_args")
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or any(not isinstance(item, str) or not item for item in raw):
+        raise ValueError("test_args 必须是字符串数组")
+    return list(raw)
+
+
 def selftest_marker(runner: str) -> str:
     return SELFTEST_MARKER_SH if runner == "bash" else SELFTEST_MARKER
+
+
+SELFTEST_FUNC = re.compile(r"(?m)^def (?:_?self_?test|_?selftest)\(")
 
 
 def declared_targets(mutant: dict) -> list[str]:
@@ -282,8 +300,10 @@ def argv_of(
     runner: str,
     targets: list[str] | None = None,
     features: list[str] | None = None,
+    test_args: list[str] | None = None,
 ) -> list[str]:
-    """跑法：脚本走自己的 --self-test，crate 走 cargo test；声明了 target 就只编它。
+    """跑法：脚本走自己的 `--self-test`（或条目声明的 test_args），crate 走 cargo test；
+    声明了 target 就只编它。
 
     `features` 只对 cargo 有意义：feature 门后的代码（如 `tls`）默认构建不编译，
     变异必须带上开关，否则改掉的是一段死代码，测试永远绿。
@@ -291,11 +311,12 @@ def argv_of(
     if runner in ("python", "bash"):
         if targets or features:
             raise ValueError(f"{runner} 目标不支持 target/targets/features（它们不是 cargo 概念）")
+        args = ["--self-test"] if test_args is None else list(test_args)
         if runner == "python":
             # -X utf8 是硬要求：中文 Windows 默认 cp936，子进程打的 `FAIL <例名>` 会被
             # 按 utf-8 解成乱码 ⇒ 门还能判红，但点名的那条断言读不出人话。
-            return [sys.executable, "-X", "utf8", pkg, "--self-test"]
-        return ["bash", pkg, "--self-test"]
+            return [sys.executable, "-X", "utf8", pkg, *args]
+        return ["bash", pkg, *args]
     flags: list[str] = []
     for target in targets or []:
         kind, name = target_spec(target, pkg)
@@ -455,9 +476,10 @@ def run_tests(
     targets: list[str] | None = None,
     lock_grace: float | None = None,
     features: list[str] | None = None,
+    test_args: list[str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     return run_command(
-        argv_of(pkg, test_filter, runner, targets, features),
+        argv_of(pkg, test_filter, runner, targets, features, test_args),
         DEFAULT_TIMEOUT_SECS if timeout is None else timeout,
         lock_grace=lock_grace,
         detect_lock=(runner == "cargo"),
@@ -749,6 +771,13 @@ def preflight(mutants: list[dict], *, root: pathlib.Path = ROOT) -> list[str]:
             targets = []
         if targets and runner != "cargo":
             problems.append(f"{mutant['name']}: {runner} 目标不支持 target/targets")
+        try:
+            test_args = test_args_of(mutant)
+        except ValueError as exc:
+            problems.append(f"{mutant['name']}: {exc}")
+            test_args = None
+        if test_args is not None and runner not in ("python", "bash"):
+            problems.append(f"{mutant['name']}: {runner} 目标不支持 test_args")
         for target in targets:
             problem = target_problem(mutant["pkg"], target, root=root)
             if problem:
@@ -768,7 +797,11 @@ def preflight(mutants: list[dict], *, root: pathlib.Path = ROOT) -> list[str]:
             problems.append(f"{mutant['name']}: 锚点出现 {count} 次（{raw}）")
             continue
         anchor = text.find(mutant["old"])
-        if runner in ("python", "bash"):
+        if runner == "python":
+            matches = [m.start() for m in SELFTEST_FUNC.finditer(text)]
+            at = matches[-1] if matches else -1
+            label = "自测函数"
+        elif runner == "bash":
             marker = selftest_marker(runner)
             at = text.rfind(marker)
             label = marker
@@ -812,7 +845,7 @@ def classify(out: str, rc: int, runner: str) -> tuple[str, str]:
         #   `SELF-TEST FAIL: <规则>`（hazard_gate）、
         #   裸 `assert` 抛出的 `AssertionError: <话>`（pr_hygiene）—— 那也是断言。
         for probe in (
-            lambda: next((l for l in out.splitlines() if l.lstrip().startswith("FAIL ")), None),
+            lambda: next((l for l in out.splitlines() if l.lstrip().startswith(("FAIL ", "FAIL:"))), None),
             lambda: next((l for l in out.splitlines() if "SELF-TEST FAIL" in l), None),
             lambda: next(
                 (
@@ -1038,6 +1071,7 @@ def unregistered_sources(
 GATE_BASELINE = pathlib.Path("scripts") / "mutant_scope_baseline.txt"
 REGISTRY = pathlib.Path(".agent") / "checks" / "registry.json"
 GATE_CITE = re.compile(r"scripts/([A-Za-z0-9_.-]+\.py)")
+TOOL_CITE = re.compile(r"tools/([A-Za-z0-9_.-]+\.py)")
 
 
 def registry_cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
@@ -1097,6 +1131,54 @@ def cited_gates(root: pathlib.Path = ROOT) -> dict[str, str]:
     return sites
 
 
+def registry_cited_tools(root: pathlib.Path = ROOT) -> dict[str, str]:
+    """registry fast cmd 里点名的 `tools/*.py` 门禁（与 scripts 门同一口径）。"""
+    try:
+        doc = json.loads((root / REGISTRY).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    checks = doc.get("checks") if isinstance(doc, dict) else None
+    if not isinstance(checks, list):
+        return {}
+    out: dict[str, str] = {}
+    for check in checks:
+        if not isinstance(check, dict) or check.get("kind") != "cmd":
+            continue
+        if check.get("tier") == "heavy" or check.get("local_only"):
+            continue
+        run = check.get("run")
+        if not isinstance(run, str):
+            continue
+        cid = check.get("id") if isinstance(check.get("id"), str) else "?"
+        for name in TOOL_CITE.findall(run):
+            if (root / "tools" / name).is_file():
+                out.setdefault(name, f"{REGISTRY.as_posix()}#{cid}")
+    return out
+
+
+def cited_tools(root: pathlib.Path = ROOT) -> dict[str, str]:
+    """被 CI workflow 或 registry fast cmd 点名的 `tools/*.py` 门禁。
+
+    AGENTS.md 里点名的工具里有一批是操作辅助命令（declutter / git_safe / pitfalls /
+    signal 等，没有自测面），不是 CI 判决门；tools 口径只认真正在 CI/registry 跑的门。
+    """
+    sites: dict[str, str] = {}
+    workflows_dir = root / ".github" / "workflows"
+    sites_seen: list[pathlib.Path] = sorted([*workflows_dir.glob("*.yml"),
+                                            *workflows_dir.glob("*.yaml")])
+    for path in sites_seen:
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for name in TOOL_CITE.findall(text):
+            if (root / "tools" / name).is_file():
+                sites.setdefault(name, path.relative_to(root).as_posix())
+    for name, where in registry_cited_tools(root).items():
+        sites.setdefault(name, where)
+    return sites
+
+
 def load_gate_baseline(root: pathlib.Path = ROOT) -> tuple[set[str], list[str]]:
     """`scripts/mutant_scope_baseline.txt`：冻结的欠账清单，一行一个 `scripts/<门禁>.py`。"""
     try:
@@ -1136,6 +1218,11 @@ def gate_scope_audit(mutants: list[dict], *, root: pathlib.Path = ROOT) -> list[
             continue
         problems.append(f"gate-no-mutants=scripts/{name}（{where} 点名它 ⇒ 它替人做判决，"
                         "却一条变异都没有：补登记，别把门禁自己放进盲区）")
+    for name, where in sorted(cited_tools(root).items()):
+        if f"tools/{name}" in registered:
+            continue
+        problems.append(f"tool-gate-no-mutants=tools/{name}（{where} 点名它 ⇒ 它替人做判决，"
+                        "却一条变异都没有：补登记，别把门禁自己放进盲区）")
     for name in sorted(frozen):
         if name not in cited_gates(root):
             problems.append(f"gate-baseline-stale=scripts/{name}（已经不被点名 ⇒ 清单该减）")
@@ -1159,7 +1246,8 @@ def main(pkgs: list[str], only: str = "", shard: tuple[int, int] | None = None,
             print("修法：给这道门补一条变异（锚点 + 对应测试名），或把它从 workflow / "
                   "AGENTS.md 里的点名删掉；清单只许减少，不许为新欠账加行。")
             return 1
-        print(f"OK 门禁面：{len(cited_gates())} 道被点名的门都有变异条目或冻结在清单里")
+        print(f"OK 门禁面：{len(cited_gates())} 道 scripts 门、{len(cited_tools())} 道 tools 门"
+              "都有变异条目或冻结在清单里")
         return 0
     if partition:
         return partition_audit(partition, pathlib.Path(logs) if logs else None)
@@ -1263,11 +1351,12 @@ def tally(
 
 
 def baseline_problem(
-    key: tuple[str, str, str, tuple[str, ...]],
+    key: tuple[object, ...],
     pkg: str,
     filt: str,
     runner: str,
     targets: list[str],
+    test_args: list[str] | None = None,
 ) -> str | None:
     """基线自检：声明的**每个** target 都必须真跑到测试。
 
@@ -1277,7 +1366,7 @@ def baseline_problem(
     """
     specs = [[target] for target in targets] if len(targets) > 1 else [targets]
     for spec in specs:
-        result = run_tests(pkg, filt, runner, targets=spec or None)
+        result = run_tests(pkg, filt, runner, targets=spec or None, test_args=test_args)
         label = key if len(targets) <= 1 else f"{key} target={spec[0]}"
         if result.returncode == LOCK_WAIT_RC:
             return f"BASELINE LOCK-WAIT：{label}\n{result.stdout[-1200:]}"
@@ -1302,7 +1391,7 @@ def _run(mutants: list[dict]) -> int:
             print(f"  {problem}")
         return 1
 
-    baseline: dict[tuple[str, str, str, tuple[str, ...]], bool] = {}
+    baseline: dict[tuple[object, ...], bool] = {}
     timed_out: list[str] = []
     hang_kills: list[str] = []
     lock_waits: list[str] = []
@@ -1319,10 +1408,11 @@ def _run(mutants: list[dict]) -> int:
         filt = mutant["filter"]
         runner = runner_of(mutant)
         targets = declared_targets(mutant)
+        test_args = test_args_of(mutant)
         features = mutant.get("features") or []
-        key = (pkg, filt, runner, tuple(targets))
+        key = (pkg, filt, runner, tuple(targets), None if test_args is None else tuple(test_args))
         if key not in baseline:
-            problem = baseline_problem(key, pkg, filt, runner, targets)
+            problem = baseline_problem(key, pkg, filt, runner, targets, test_args)
             if problem:
                 print(problem)
                 return 1
@@ -1346,7 +1436,8 @@ def _run(mutants: list[dict]) -> int:
         # 声明了 hang_secs 的变异：拆掉终止守卫后测试永不返回，短超时即可判死循环
         hang = hang_secs_of(mutant)
         try:
-            result = run_tests(pkg, filt, runner, timeout=hang, targets=targets, features=features)
+            result = run_tests(pkg, filt, runner, timeout=hang, targets=targets,
+                               features=features, test_args=test_args)
         finally:
             # 恢复按字节，保证工作树回到原样（换行风格也不许被门顺手改掉）
             write_atomic(path, original_bytes)
@@ -1865,11 +1956,22 @@ def self_test() -> int:
         except ValueError:
             script_argv_raised = True
         check("脚本 argv 不接受 target", script_argv_raised, True)
+        check(
+            "脚本条目可声明自定义 test_args",
+            argv_of("tools/gate.py", "t", "python", test_args=["self-test"]),
+            [sys.executable, "-X", "utf8", "tools/gate.py", "self-test"],
+        )
+        check(
+            "test_args 空数组表示真的无参",
+            argv_of("tools/gate.py", "t", "python", test_args=[]),
+            [sys.executable, "-X", "utf8", "tools/gate.py"],
+        )
 
         # 三d、基线 0 测试按 target 逐条判：聚合 ran_any 会让「另一个 target 0 条」混过去。
         saved_run_tests = globals()["run_tests"]
 
-        def fake_run_tests(pkg, filt, runner="cargo", timeout=None, targets=None, lock_grace=None):
+        def fake_run_tests(pkg, filt, runner="cargo", timeout=None, targets=None,
+                           lock_grace=None, features=None, test_args=None):
             outs = []
             for target in targets or []:
                 if target == "test:wire":
@@ -2419,6 +2521,20 @@ def self_test() -> int:
               sorted(n for n in ("heavy_gate.py", "local_gate.py") if n in reg_cg), [])
         check("`--gate-scope` 走的是审计不是跑变异",
               parse_args(["--gate-scope"])[7], True)
+        (sroot / "tools").mkdir()
+        (sroot / "tools" / "tool_gate.py").write_text("q = 1\n", encoding="utf-8")
+        (sroot / ".github" / "workflows" / "tool.yml").write_text(
+            "run: python tools/tool_gate.py --self-test\n", encoding="utf-8")
+        check("tools 门也被门禁面扫到", "tool_gate.py" in cited_tools(sroot), True)
+        tool_gap = gate_scope_audit([], root=sroot)
+        check("tools 门缺变异条目 ⇒ 红",
+              any(line.startswith("tool-gate-no-mutants=tools/tool_gate.py")
+                  for line in tool_gap), True)
+        tool_registered = [{"name": "tm", "pkg": "tools/tool_gate.py",
+                            "file": "tools/tool_gate.py", "old": "q = 1", "new": "q = 2"}]
+        check("tools 门补上变异条目 ⇒ 该条缺口消失",
+              any(line.startswith("tool-gate-no-mutants=tools/tool_gate.py")
+                  for line in gate_scope_audit(tool_registered, root=sroot)), False)
 
     if failures:
         for line in failures:

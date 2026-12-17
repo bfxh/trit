@@ -1,0 +1,14 @@
+[
+ {
+  "name": "sandbox_run: is_inside 包含判定 or 写成 and",
+  "file": "tools/sandbox_run.py",
+  "old": "    return a == b or a.startswith(b + os.sep)",
+  "new": "    return a == b and a.startswith(b + os.sep)",
+  "pkg": "tools/sandbox_run.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

@@ -1,0 +1,14 @@
+[
+ {
+  "name": "watch: 选项参数识别反转",
+  "file": "tools/watch.py",
+  "old": "        if not a.startswith(\"-\"):",
+  "new": "        if a.startswith(\"-\"):",
+  "pkg": "tools/watch.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

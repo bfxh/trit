@@ -1,0 +1,14 @@
+[
+ {
+  "name": "search_policy: 空文本分支反转",
+  "file": "tools/search_policy.py",
+  "old": "    if not text:",
+  "new": "    if text:",
+  "pkg": "tools/search_policy.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "self-test"
+  ]
+ }
+]

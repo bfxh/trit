@@ -1,0 +1,14 @@
+[
+ {
+  "name": "resume: 空 task 判断反转",
+  "file": "tools/resume.py",
+  "old": "    if not task:",
+  "new": "    if task:",
+  "pkg": "tools/resume.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

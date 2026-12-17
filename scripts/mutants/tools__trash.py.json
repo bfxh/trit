@@ -1,0 +1,14 @@
+[
+ {
+  "name": "trash: 路径包含相等判断反转",
+  "file": "tools/trash.py",
+  "old": "    return f == r or f.startswith(r + \"\\\\\")",
+  "new": "    return f != r or f.startswith(r + \"\\\\\")",
+  "pkg": "tools/trash.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

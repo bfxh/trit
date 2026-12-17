@@ -1,0 +1,14 @@
+[
+ {
+  "name": "policy: trash put 放行条件反转",
+  "file": "tools/policy.py",
+  "old": "        if base == \"trash\" and idx + 1 < len(tokens) and tokens[idx + 1].lower() == \"put\":",
+  "new": "        if base != \"trash\" and idx + 1 < len(tokens) and tokens[idx + 1].lower() == \"put\":",
+  "pkg": "tools/policy.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]
