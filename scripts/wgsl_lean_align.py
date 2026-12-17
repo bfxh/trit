@@ -32,6 +32,22 @@ MASK2_K16 = ROOT / "crates" / "trit-gpu" / "src" / "matmul" / "mask2_k16.wgsl"
 TERNARY = ROOT / "crates" / "trit-gpu" / "src" / "ternary.wgsl"
 DP4A = ROOT / "crates" / "trit-gpu" / "src" / "dp4a.wgsl"
 MASK2_DIR = ROOT / "crates" / "trit-gpu" / "src" / "matmul" / "mask2"
+GPU_SRC = ROOT / "crates" / "trit-gpu" / "src"
+FLOAT = GPU_SRC / "float.wgsl"
+MATMUL_F32 = GPU_SRC / "matmul_f32.wgsl"
+MATMUL_F16 = GPU_SRC / "matmul_f16.wgsl"
+TEXTURE_SOURCES = [
+    ("textureSource", "texture.wgsl"),
+    ("samplerCommonSource", "sampler_common.wgsl"),
+    ("samplerEntrySource", "sampler_entry.wgsl"),
+    ("rasterEntrySource", "raster_entry.wgsl"),
+]
+WF32_SOURCES = [
+    ("matmulWf32Source", "matmul_wf32.wgsl"),
+    ("matmulWf32TransposeSource", "matmul_wf32_transpose.wgsl"),
+    ("matmulWf32TiledSource", "matmul_wf32_tiled.wgsl"),
+    ("matmulWf32Reg4Source", "matmul_wf32_reg4.wgsl"),
+]
 MASK2_VARIANT_FILES = [
     ("mask2ArithSource", "arith_core.wgsl"),
     ("mask2ColmapSource", "colmap.wgsl"),
@@ -53,6 +69,10 @@ TARGET_MASK2 = ROOT / "lean" / "TritFormal" / "WgslMask2Source.lean"
 TARGET_TERNARY = ROOT / "lean" / "TritFormal" / "WgslTernarySource.lean"
 TARGET_DP4A = ROOT / "lean" / "TritFormal" / "WgslDp4aSource.lean"
 TARGET_MASK2_VARIANTS = ROOT / "lean" / "TritFormal" / "WgslMask2VariantsSource.lean"
+TARGET_FLOAT_SOURCE = ROOT / "lean" / "TritFormal" / "WgslFloatSource.lean"
+TARGET_MATMUL_F_SOURCE = ROOT / "lean" / "TritFormal" / "WgslMatmulFSource.lean"
+TARGET_TEXTURE_SOURCE = ROOT / "lean" / "TritFormal" / "WgslTextureSource.lean"
+TARGET_WF32_SOURCE = ROOT / "lean" / "TritFormal" / "WgslWf32Source.lean"
 
 
 def extract_end(text: str, fn: int) -> int:
@@ -344,6 +364,19 @@ def render_mask2_variants_source(parts: list[tuple[str, str]]) -> str:
     )
 
 
+def render_full_sources(origin: str, proof: str, parts: list[tuple[str, str]]) -> str:
+    body = "\n\n".join(render_def(name, source) for name, source in parts)
+    return (
+        "/-\n"
+        f"由 scripts/wgsl_lean_align.py 从 {origin} 全文生成/核对；不要手改。\n"
+        f"证明见 {proof}（源级模型），Naga/驱动翻译不在证明范围内。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + body
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
 def same_source(actual: str, expected: str) -> bool:
     return actual == expected
 
@@ -517,6 +550,17 @@ def self_test() -> int:
           and "def mask2ColmapSource : String" in rendered_variants
           and "TritFormal.WgslMask2Variants" in rendered_variants)
 
+    rendered_misc = render_full_sources(
+        "crates/trit-gpu/src/misc 下 2 个 WGSL 源",
+        "TritFormal.WgslMisc",
+        [("floatSource", "fn main() {}\n"), ("textureSource", "fn main() {}\n")],
+    )
+    check("misc 冻结源渲染包含两个定义与证明归属",
+          "def floatSource : String" in rendered_misc
+          and "def textureSource : String" in rendered_misc
+          and "TritFormal.WgslMisc" in rendered_misc
+          and '"fn main() {}\\n" ++' in rendered_misc)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -575,6 +619,25 @@ def main() -> int:
         part_text = (MASK2_DIR / fname).read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
         variant_parts.append((def_name, part_text))
     expected_mask2_variants = render_mask2_variants_source(variant_parts)
+    def read_full(path: Path) -> str:
+        return path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+    expected_float = render_full_sources(
+        "crates/trit-gpu/src/float.wgsl", "TritFormal.WgslFloat",
+        [("floatSource", read_full(FLOAT))])
+    expected_matmul_f = render_full_sources(
+        "crates/trit-gpu/src/matmul_f32.wgsl 与 matmul_f16.wgsl",
+        "TritFormal.WgslMatmulF",
+        [("matmulF32Source", read_full(MATMUL_F32)),
+         ("matmulF16Source", read_full(MATMUL_F16))])
+    expected_texture = render_full_sources(
+        "crates/trit-gpu/src/texture.wgsl、sampler_common.wgsl、sampler_entry.wgsl 与 raster_entry.wgsl",
+        "TritFormal.WgslTexture",
+        [(n, read_full(GPU_SRC / f)) for n, f in TEXTURE_SOURCES])
+    expected_wf32 = render_full_sources(
+        "crates/trit-gpu/src/matmul_wf32.wgsl、matmul_wf32_transpose.wgsl、matmul_wf32_tiled.wgsl 与 matmul_wf32_reg4.wgsl",
+        "TritFormal.WgslWf32",
+        [(n, read_full(GPU_SRC / f)) for n, f in WF32_SOURCES])
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
@@ -587,12 +650,18 @@ def main() -> int:
         TARGET_TERNARY.write_text(expected_ternary, encoding="utf-8", newline="\n")
         TARGET_DP4A.write_text(expected_dp4a, encoding="utf-8", newline="\n")
         TARGET_MASK2_VARIANTS.write_text(expected_mask2_variants, encoding="utf-8", newline="\n")
+        TARGET_FLOAT_SOURCE.write_text(expected_float, encoding="utf-8", newline="\n")
+        TARGET_MATMUL_F_SOURCE.write_text(expected_matmul_f, encoding="utf-8", newline="\n")
+        TARGET_TEXTURE_SOURCE.write_text(expected_texture, encoding="utf-8", newline="\n")
+        TARGET_WF32_SOURCE.write_text(expected_wf32, encoding="utf-8", newline="\n")
         print(
             f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)}、"
             f"{TARGET23.relative_to(ROOT)}、{TARGET_SPLITK.relative_to(ROOT)}、"
             f"{TARGET_V16.relative_to(ROOT)}、{TARGET_PACK.relative_to(ROOT)}、"
             f"{TARGET_MASK2.relative_to(ROOT)}、{TARGET_TERNARY.relative_to(ROOT)}、"
-            f"{TARGET_DP4A.relative_to(ROOT)} 与 {TARGET_MASK2_VARIANTS.relative_to(ROOT)}"
+            f"{TARGET_DP4A.relative_to(ROOT)}、{TARGET_MASK2_VARIANTS.relative_to(ROOT)}、"
+            f"{TARGET_FLOAT_SOURCE.relative_to(ROOT)}、{TARGET_MATMUL_F_SOURCE.relative_to(ROOT)}、"
+            f"{TARGET_TEXTURE_SOURCE.relative_to(ROOT)} 与 {TARGET_WF32_SOURCE.relative_to(ROOT)}"
         )
         return 0
     ok = check_target(TARGET, expected)
@@ -605,16 +674,23 @@ def main() -> int:
     ok_ternary = check_target(TARGET_TERNARY, expected_ternary)
     ok_dp4a = check_target(TARGET_DP4A, expected_dp4a)
     ok_mask2_variants = check_target(TARGET_MASK2_VARIANTS, expected_mask2_variants)
-    if ok and ok24 and ok23 and ok_splitk and ok_v16 and ok_pack and ok_mask2 and ok_ternary and ok_dp4a and ok_mask2_variants:
+    ok_float = check_target(TARGET_FLOAT_SOURCE, expected_float)
+    ok_matmul_f = check_target(TARGET_MATMUL_F_SOURCE, expected_matmul_f)
+    ok_texture = check_target(TARGET_TEXTURE_SOURCE, expected_texture)
+    ok_wf32 = check_target(TARGET_WF32_SOURCE, expected_wf32)
+    if (ok and ok24 and ok23 and ok_splitk and ok_v16 and ok_pack and ok_mask2 and ok_ternary
+            and ok_dp4a and ok_mask2_variants and ok_float and ok_matmul_f and ok_texture and ok_wf32):
         print(
             "WGSL main_tiled/tiled2/tiled4/o3/o2/splitk/tiled2v/tiled2w16/mask2/mask2_k16/ternary/dp4a/"
-            "mask2_variants 与 "
+            "mask2_variants/float/matmul_f32/matmul_f16/texture/sampler/raster/wf32 与 "
             "Rust pack_dual_rail/pack_columns/pack_rows ↔ Lean 冻结源一致："
             f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, "
             f"{TARGET23.relative_to(ROOT)}, {TARGET_SPLITK.relative_to(ROOT)}, "
             f"{TARGET_V16.relative_to(ROOT)}, {TARGET_PACK.relative_to(ROOT)}, "
             f"{TARGET_MASK2.relative_to(ROOT)}, {TARGET_TERNARY.relative_to(ROOT)}, "
-            f"{TARGET_DP4A.relative_to(ROOT)}, {TARGET_MASK2_VARIANTS.relative_to(ROOT)}"
+            f"{TARGET_DP4A.relative_to(ROOT)}, {TARGET_MASK2_VARIANTS.relative_to(ROOT)}, "
+            f"{TARGET_FLOAT_SOURCE.relative_to(ROOT)}, {TARGET_MATMUL_F_SOURCE.relative_to(ROOT)}, "
+            f"{TARGET_TEXTURE_SOURCE.relative_to(ROOT)}, {TARGET_WF32_SOURCE.relative_to(ROOT)}"
         )
         return 0
     print(
