@@ -10,22 +10,8 @@ use std::thread;
 mod retry;
 use retry::accept;
 
-/// 串行接连接：`max == 0` 表示一直转到进程被中断，返回实际处理了多少个连接。
-pub fn serve_forever(
-    listener: &TcpListener,
-    local: &mut Journal,
-    mode: Mode<'_>,
-    max: usize,
-) -> io::Result<usize> {
-    let mut done = 0usize;
-    while max == 0 || done < max {
-        let (mut stream, peer) = accept(listener)?;
-        let outcome = handle_stream(&mut stream, local, mode)?;
-        done += 1;
-        println!("  ← {peer} 合并后 {} 条", outcome.canonical.len());
-    }
-    Ok(done)
-}
+mod serial;
+pub use serial::serve_forever;
 
 /// 有界并发接连接：最多 `threads` 条连接同时在飞，合并段串行（账本单写者）。
 ///
