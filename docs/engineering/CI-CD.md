@@ -30,7 +30,7 @@
 |---|---|---|---|
 | `ci.yml` | push / PR | Rust fmt、clippy、test、registry、preflight self-test、hazard、package、wasm 等仓库级检查 | 否 |
 | `agent-quality.yml` | PR 到 `main` 且触及 work-bench / cmd-driver / selftest / 夹具；手动 dispatch | 在 Ubuntu + Windows 跑 `agent_quality_gate.py`，保留 receipt 与报告 | 否 |
-| `release.yml` | push tag `v*`；手动 dispatch | `guard` 校验 tag=版本 → `agent-quality` 质量门 → 三平台 build/test/smoke/打包 → 生成校验和并发布 | 只发布资产与说明 |
+| `release.yml` | push tag `v*`；手动 dispatch | `guard` 校验 tag 与 `trit-cli` 版本一致（允许 `-rc.N` 等预发布后缀，发布时标 prerelease）→ `agent-quality` 质量门 → 三平台 build/test/smoke/打包 → 生成校验和并发布 | 只发布资产与说明 |
 
 `agent-quality.yml` 用路径过滤而不是全量触发：它依赖 `openpyxl` 安装，且只在
 work-bench / PTC 相关文件变化时才需要重跑。全仓库 Rust 测试仍由 `ci.yml` 的

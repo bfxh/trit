@@ -4,10 +4,13 @@
 用法：
   python scripts/release_verify.py tag --repo OWNER/REPO --tag vX.Y.Z \
       [--expect-commit SHA] [--allow-unsigned]
+  python scripts/release_verify.py tagname --tag vX.Y.Z[-rc.N] --version 0.12.0
   python scripts/release_verify.py assets --dir dist
   python scripts/release_verify.py --self-test
 
 口径：
+- `tagname` 允许 `vX.Y.Z` 或 `vX.Y.Z-<prerelease>`（后缀仅字母数字与 . -），破折号前的基版本
+  必须等于 `trit-cli` 工作区版本；不匹配、空前/后缀非法或没有 v 前缀一律判红。
 - tag 签名只读 GitHub API `git/ref/tags/<tag>` → `git/tags/<sha>` 的
   `verification.verified`，不碰本机 gpg；轻量 tag（直接指向 commit）视为未签名。
 - `--expect-commit` 非空时要求 tag 指向的提交与它逐字一致，防止发错对象。
@@ -28,6 +31,8 @@ import tempfile
 
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 TAG_RE = re.compile(r"^[A-Za-z0-9._+-]+$")
+VER_RE = re.compile(r"^\d+\.\d+\.\d+(?:\.\d+)?$")
+PRE_RE = re.compile(r"^[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*$")
 SUM_RE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")
 
 
@@ -46,6 +51,27 @@ def _gh_api_default(path: str) -> tuple[dict | None, str]:
     except json.JSONDecodeError as exc:
         return None, f"JSON 解析失败：{exc}"
     return data if isinstance(data, dict) else None, "响应不是 JSON 对象"
+
+
+def verify_tag_name(tag: str, version: str) -> tuple[bool, list[str]]:
+    """校验发布 tag 名：v<version> 或 v<version>-<prerelease>；返回 (ok, lines)。"""
+    version = version.strip()
+    if not VER_RE.match(version):
+        return False, [f"FAIL 工作区版本形状不对：{version!r}"]
+    if not tag.startswith("v"):
+        return False, [f"FAIL tag 必须以 v 开头：{tag!r}"]
+    bare = tag[1:]
+    if "-" in bare:
+        base, _, pre = bare.partition("-")
+        if not pre or not PRE_RE.match(pre):
+            return False, [f"FAIL tag 的预发布后缀不合法：{tag!r}"]
+        kind = f"预发布（{pre}）"
+    else:
+        base = bare
+        kind = "正式"
+    if base != version:
+        return False, [f"FAIL tag {tag} 的基版本是 {base}，不是工作区版本 {version}"]
+    return True, [f"OK tag {tag} 与 trit-cli 版本 {version} 一致（{kind}）"]
 
 
 def verify_tag(
@@ -236,6 +262,14 @@ def self_test() -> int:
     check("expect-commit 非法判红", verify_tag("o/r", "v1.2.3", expect_commit="abc", api=fake)[0],
           False)
 
+    check("正式 tag 与版本一致", verify_tag_name("v0.12.0", "0.12.0")[0], True)
+    check("预发布 tag 与基版本一致", verify_tag_name("v0.12.0-rc.1", "0.12.0")[0], True)
+    check("预发布读数点名后缀", "rc.1" in verify_tag_name("v0.12.0-rc.1", "0.12.0")[1][0], True)
+    check("基版本不符判红", verify_tag_name("v0.12.1-rc.1", "0.12.0")[0], False)
+    check("空预发布后缀判红", verify_tag_name("v0.12.0-", "0.12.0")[0], False)
+    check("无 v 前缀判红", verify_tag_name("0.12.0", "0.12.0")[0], False)
+    check("工作区版本非法判红", verify_tag_name("v0.12.0", "latest")[0], False)
+
     def assets_case(files: dict[str, bytes], manifest_text: str | None = None) -> tuple[bool, list[str]]:
         with tempfile.TemporaryDirectory(prefix="release-verify-") as tmp:
             root = pathlib.Path(tmp)
@@ -294,6 +328,15 @@ def main(argv: list[str]) -> int:
     if not argv or "-h" in argv or "--help" in argv:
         return _usage()
     cmd = argv[0]
+    if cmd == "tagname":
+        try:
+            ok, lines = verify_tag_name(_value(argv, "--tag"), _value(argv, "--version"))
+        except SystemExit as exc:
+            print(f"FAIL {exc}")
+            return 2
+        for line in lines:
+            print(line)
+        return 0 if ok else 1
     try:
         if cmd == "tag":
             ok, lines = verify_tag(

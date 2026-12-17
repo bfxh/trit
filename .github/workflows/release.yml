@@ -28,15 +28,14 @@ jobs:
           python scripts/release_size.py validate
           python scripts/release_verify.py --self-test
 
-      - name: Tag must equal trit-cli version
+      - name: Tag must match trit-cli version (prerelease allowed)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
           version="$(cargo metadata --no-deps --format-version 1 --locked \
             | jq -r '.packages[] | select(.name == "trit-cli") | .version')"
-          echo "tag=${tag} trit-cli=${version}"
-          test "${tag}" = "${version}"
+          echo "tag=${GITHUB_REF_NAME} trit-cli=${version}"
+          python scripts/release_verify.py tagname --tag "${GITHUB_REF_NAME}" --version "${version}"
 
   # Developer-only quality gate.  It must pass before a release build starts,
   # but its receipt and test fixtures are never uploaded as release assets.
@@ -257,3 +256,4 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
