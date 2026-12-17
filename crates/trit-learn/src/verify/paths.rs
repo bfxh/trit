@@ -80,7 +80,7 @@ fn publish_paths(
         }
     };
     guard::reject_symlink(&path)?;
-    std::fs::write(&path, body).map_err(|e| format!("写复核记录 {}: {e}", path.display()))?;
+    trit_fsguard::save::write(&path, body, "复核记录")?;
     Ok(path)
 }
 

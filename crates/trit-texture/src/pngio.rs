@@ -5,7 +5,7 @@
 //! 本模块只补文件这一层。
 
 use std::fs::File;
-use std::io::{BufReader, BufWriter};
+use std::io::BufReader;
 use std::path::Path;
 
 use crate::convert::RgbaImage;
@@ -115,19 +115,18 @@ pub fn load_png_rgba(path: &Path) -> Result<RgbaImage, PngError> {
     }
 }
 
-/// 把 RGBA8 写成 PNG 文件。
+/// 把 RGBA8 写成 PNG：先内存编码，再过 `trit_fsguard::save::write` 闸门并原子替换。
 pub fn save_png_rgba(path: &Path, image: &RgbaImage) -> Result<(), PngError> {
-    let file = File::create(path)?;
-    let mut encoder = png::Encoder::new(
-        BufWriter::new(file),
-        image.width as u32,
-        image.height as u32,
-    );
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header()?;
-    writer.write_image_data(&image.rgba)?;
-    Ok(())
+    let mut encoded = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut encoded, image.width as u32, image.height as u32);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header()?;
+        writer.write_image_data(&image.rgba)?;
+        writer.finish()?;
+    }
+    trit_fsguard::save::write(path, encoded, "PNG 输出").map_err(PngError::Io)
 }
 
 #[cfg(test)]

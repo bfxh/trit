@@ -86,6 +86,19 @@ pub(super) fn resolve(base: &Path, p: String) -> Result<PathBuf, String> {
     if !norm.starts_with(&fence) {
         return Err(format!("清单里的路径越出包目录：{p}"));
     }
+    // 词法通过只说明路径字面在包内；目标已存在时还要解析真实路径，拒绝包内
+    // 符号链接把读取带出包目录（与 resolve_asset 的 canonicalize 口径一致）。
+    if std::fs::symlink_metadata(&joined).is_ok() {
+        let real_target = joined
+            .canonicalize()
+            .map_err(|e| format!("清单里的路径无法解析（可能是悬空链接）：{p}: {e}"))?;
+        let real_fence = fence
+            .canonicalize()
+            .map_err(|e| format!("包目录无法解析：{}: {e}", fence.display()))?;
+        if !real_target.starts_with(&real_fence) {
+            return Err(format!("清单里的路径经符号链接越出包目录：{p}"));
+        }
+    }
     Ok(joined)
 }
 
@@ -131,20 +144,5 @@ pub(super) fn mesh_entries(txt: &str) -> Vec<MeshEntry> {
     out
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn manifest_paths_cannot_escape_the_package_dir() {
-        let base = Path::new("pkg/meshes");
-        // 真实产物就是这样引用上级的对象清单，必须放行。
-        assert!(resolve(base, "../objects.manifest.json".into()).is_ok());
-        assert!(resolve(base, "obj-1.obj".into()).is_ok());
-        assert!(resolve(base, "sub/obj-1.obj".into()).is_ok());
-        // 越出包目录就不行。
-        assert!(resolve(base, "../../etc/passwd".into()).is_err());
-        assert!(resolve(base, "a/../../../etc/passwd".into()).is_err());
-        // 绝对路径也不允许，避免读包外文件。
-        assert!(resolve(base, "/abs/obj-1.obj".into()).is_err());
-    }
-}
+#[path = "manifest_tests.rs"]
+mod tests;

@@ -11,6 +11,7 @@ publish = false
 [dependencies]
 trit-log.workspace = true
 trit-core.workspace = true
+trit-fsguard.workspace = true
 trit-export.workspace = true
 trit-learn.workspace = true
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }

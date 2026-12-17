@@ -19,7 +19,7 @@ use crate::trit::Trit;
 use crate::NodeId;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// 落地状态机的六个状态。
@@ -649,9 +649,5 @@ impl Adoption {
 }
 
 fn append(path: &Path, line: &str) -> io::Result<()> {
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    f.write_all(line.as_bytes())
+    trit_fsguard::save::append(path, line, "采纳账本").map_err(io::Error::other)
 }

@@ -52,6 +52,7 @@ mod auth;
 mod conn;
 pub(crate) mod http;
 pub(crate) mod locks;
+mod request_head;
 mod route;
 use route::route;
 
@@ -81,22 +82,12 @@ pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> 
         buf.extend_from_slice(&chunk[..n]);
     };
     let head = String::from_utf8_lossy(&buf[..header_end]).to_string();
-    let mut lines = head.split("\r\n");
-    let request_line = lines.next().unwrap_or("");
-    let mut parts = request_line.split_whitespace();
-    let method = parts.next().unwrap_or("").to_string();
-    let target = parts.next().unwrap_or("").to_string();
-    let mut content_length = 0usize;
-    let mut headers: Vec<(String, String)> = Vec::new();
-    for h in lines {
-        if let Some((k, v)) = h.split_once(':') {
-            let (k, v) = (k.trim().to_string(), v.trim().to_string());
-            if k.eq_ignore_ascii_case("content-length") {
-                content_length = v.parse().unwrap_or(0);
-            }
-            headers.push((k, v));
-        }
-    }
+    let request_head::RequestHead {
+        method,
+        target,
+        content_length,
+        headers,
+    } = request_head::parse(&head)?;
     if content_length > MAX_BODY {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "请求体过大"));
     }
@@ -210,6 +201,9 @@ pub mod client {
         Ok((status, body))
     }
 }
+
+#[cfg(test)]
+mod request_tests;
 
 #[cfg(test)]
 mod tests {

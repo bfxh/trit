@@ -52,13 +52,7 @@ impl Fleet {
                 pass,
                 esc(note)
             );
-            let mut f = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(ledger)
-                .map_err(|e| e.to_string())?;
-            use std::io::Write as _;
-            f.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+            trit_fsguard::save::append(ledger, &line, "跨仓边账本")?;
         }
         self.cross_links.push(link);
         Ok(())
