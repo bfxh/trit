@@ -29,8 +29,8 @@
  {
   "name": "gate: preflight 不按语言分判自测边界",
   "file": "scripts/mutation_check.py",
-  "old": "        if runner in (\"python\", \"bash\"):\n            marker = selftest_marker(runner)",
-  "new": "        if False:\n            marker = selftest_marker(runner)",
+  "old": "        if runner == \"python\":\n            matches = [m.start() for m in SELFTEST_FUNC.finditer(text)]\n            at = matches[-1] if matches else -1\n            label = \"自测函数\"",
+  "new": "        if False:\n            matches = [m.start() for m in SELFTEST_FUNC.finditer(text)]\n            at = matches[-1] if matches else -1\n            label = \"自测函数\"",
   "pkg": "scripts/mutation_check.py",
   "filter": "",
   "runner": "python"
@@ -182,8 +182,8 @@
  {
   "name": "mutation-check: 点名不认缩进的 FAIL 行（50 条真抓住被降级成未点名⇒门红在错的地方）",
   "file": "scripts/mutation_check.py",
-  "old": "            lambda: next((l for l in out.splitlines() if l.lstrip().startswith(\"FAIL \")), None),",
-  "new": "            lambda: next((l for l in out.splitlines() if l.startswith(\"FAIL \")), None),",
+  "old": "            lambda: next((l for l in out.splitlines() if l.lstrip().startswith((\"FAIL \", \"FAIL:\"))), None),",
+  "new": "            lambda: next((l for l in out.splitlines() if l.startswith((\"FAIL \", \"FAIL:\"))), None),",
   "filter": "",
   "pkg": "scripts/mutation_check.py",
   "runner": "python"
@@ -560,8 +560,8 @@
  {
   "name": "mutation_check: 门禁面只扫 *.yml 漏掉 *.yaml",
   "file": "scripts/mutation_check.py",
-  "old": "    sites_seen: list[pathlib.Path] = sorted([*workflows_dir.glob(\"*.yml\"),\n                                            *workflows_dir.glob(\"*.yaml\")])",
-  "new": "    sites_seen: list[pathlib.Path] = sorted(workflows_dir.glob(\"*.yml\"))",
+  "old": "    sites_seen: list[pathlib.Path] = sorted([*workflows_dir.glob(\"*.yml\"),\n                                            *workflows_dir.glob(\"*.yaml\")])\n    sites_seen.append(root / \"AGENTS.md\")",
+  "new": "    sites_seen: list[pathlib.Path] = sorted(workflows_dir.glob(\"*.yml\"))\n    sites_seen.append(root / \"AGENTS.md\")",
   "pkg": "scripts/mutation_check.py",
   "filter": "",
   "runner": "python"
@@ -578,8 +578,8 @@
  {
   "name": "mutation_check: registry 扫描把 CI 不跑的 local_only 检查也算门",
   "file": "scripts/mutation_check.py",
-  "old": "        if check.get(\"tier\") == \"heavy\" or check.get(\"local_only\"):\n",
-  "new": "        if check.get(\"tier\") == \"heavy\":\n",
+  "old": "    local_only，所以只算这两类里的 cmd 检查。parse 失败不在这里判红：registry 坏时\n    CI 的 `checks.sh run/audit` 自己会红，此处只是不替它臆造覆盖面。\n    \"\"\"\n    try:\n        doc = json.loads((root / REGISTRY).read_text(encoding=\"utf-8\"))\n    except (OSError, json.JSONDecodeError):\n        return {}\n    checks = doc.get(\"checks\") if isinstance(doc, dict) else None\n    if not isinstance(checks, list):\n        return {}\n    out: dict[str, str] = {}\n    for check in checks:\n        if not isinstance(check, dict) or check.get(\"kind\") != \"cmd\":\n            continue\n        if check.get(\"tier\") == \"heavy\" or check.get(\"local_only\"):",
+  "new": "    local_only，所以只算这两类里的 cmd 检查。parse 失败不在这里判红：registry 坏时\n    CI 的 `checks.sh run/audit` 自己会红，此处只是不替它臆造覆盖面。\n    \"\"\"\n    try:\n        doc = json.loads((root / REGISTRY).read_text(encoding=\"utf-8\"))\n    except (OSError, json.JSONDecodeError):\n        return {}\n    checks = doc.get(\"checks\") if isinstance(doc, dict) else None\n    if not isinstance(checks, list):\n        return {}\n    out: dict[str, str] = {}\n    for check in checks:\n        if not isinstance(check, dict) or check.get(\"kind\") != \"cmd\":\n            continue\n        if check.get(\"tier\") == \"heavy\":",
   "pkg": "scripts/mutation_check.py",
   "filter": "",
   "runner": "python"

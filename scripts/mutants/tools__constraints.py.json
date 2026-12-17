@@ -1,0 +1,14 @@
+[
+ {
+  "name": "constraints: 文件存在判断反转",
+  "file": "tools/constraints.py",
+  "old": "    if not os.path.exists(path):",
+  "new": "    if os.path.exists(path):",
+  "pkg": "tools/constraints.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--self-test"
+  ]
+ }
+]

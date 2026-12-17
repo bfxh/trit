@@ -1,0 +1,14 @@
+[
+ {
+  "name": "task_evidence: 元数据区段解析条件反转",
+  "file": "tools/task_evidence.py",
+  "old": "        if current != \"元数据\":",
+  "new": "        if current == \"元数据\":",
+  "pkg": "tools/task_evidence.py",
+  "filter": "",
+  "runner": "python",
+  "test_args": [
+   "--selftest"
+  ]
+ }
+]
