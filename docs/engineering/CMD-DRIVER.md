@@ -46,7 +46,7 @@ plan.json
 }
 ```
 
-`${ROOT}`、`${OUTDIR}`、`${PLAN_DIR}` 由驱动展开。`argv` 必须是字符串数组；**不允许 `shell`、管道字符串和 `retry` 字段**，从源头消掉引号、转义和盲目重试。
+`${ROOT}`、`${OUTDIR}`、`${PLAN_DIR}` 由驱动展开。`argv` 必须是字符串数组；**不允许 `shell`、管道字符串和 `retry` 字段**，从源头消掉引号、转义和盲目重试。（门禁：tools/cmd_driver.py 计划校验/自测）
 
 ## 3. 失败策略
 
