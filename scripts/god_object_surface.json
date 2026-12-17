@@ -2978,6 +2978,9 @@
     "crates/trit-wspace/src/plan/row.rs::type::RowSolution": 4,
     "crates/trit-wspace/src/plan/row.rs::type::RowSolveOptions": 2,
     "crates/trit-wspace/src/plan/row.rs::type::RowSolveOutcome": 0,
-    "crates/trit-wspace/tests/plan_diagnostics.rs::type::Rng": 0
+    "crates/trit-wspace/tests/plan_diagnostics.rs::type::Rng": 0,
+    "crates/trit-bdd/src/function.rs::type::FunctionNodes": 3,
+    "crates/trit-bdd/src/function.rs::type::TableError": 0,
+    "crates/trit-mdd/src/table.rs::impl::Mdd": 1
   }
 }

@@ -291,7 +291,7 @@ fn quantify_with_vars(
         .filter(|v| !quantified.iter().any(|q| q == *v))
         .cloned()
         .collect();
-    let enc = Encoder::new(alg, vars, binary_vars, limits)?;
+    let mut enc = Encoder::new(alg, vars, binary_vars, limits)?;
     let node = enc.encode(expr)?;
     let pred = node.t.and(&node.x.not());
 

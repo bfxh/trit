@@ -311,16 +311,24 @@
       "lines": 97
     },
     {
+      "file": "crates/trit-bdd/src/assign.rs",
+      "lines": 28
+    },
+    {
       "file": "crates/trit-bdd/src/count.rs",
       "lines": 69
     },
     {
       "file": "crates/trit-bdd/src/encode.rs",
-      "lines": 248
+      "lines": 230
     },
     {
       "file": "crates/trit-bdd/src/equiv.rs",
       "lines": 324
+    },
+    {
+      "file": "crates/trit-bdd/src/function.rs",
+      "lines": 181
     },
     {
       "file": "crates/trit-bdd/src/lib.rs",
@@ -345,6 +353,10 @@
     {
       "file": "crates/trit-bdd/tests/crosscheck.rs",
       "lines": 202
+    },
+    {
+      "file": "crates/trit-bdd/tests/function.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-bdd/tests/ordering.rs",
@@ -4719,8 +4731,20 @@
       "lines": 39
     },
     {
+      "file": "crates/trit-mdd/benches/fair.rs",
+      "lines": 288
+    },
+    {
+      "file": "crates/trit-mdd/benches/radix.rs",
+      "lines": 155
+    },
+    {
       "file": "crates/trit-mdd/benches/vs_bdd.rs",
       "lines": 323
+    },
+    {
+      "file": "crates/trit-mdd/benches/wall.rs",
+      "lines": 117
     },
     {
       "file": "crates/trit-mdd/src/cert.rs",
@@ -4767,6 +4791,10 @@
       "lines": 493
     },
     {
+      "file": "crates/trit-mdd/src/table.rs",
+      "lines": 71
+    },
+    {
       "file": "crates/trit-mdd/src/term.rs",
       "lines": 75
     },
@@ -4785,6 +4813,10 @@
     {
       "file": "crates/trit-mdd/tests/proof.rs",
       "lines": 306
+    },
+    {
+      "file": "crates/trit-mdd/tests/truth_table.rs",
+      "lines": 88
     },
     {
       "file": "crates/trit-mmap/src/error.rs",
@@ -5031,20 +5063,20 @@
       "lines": 369
     },
     {
-      "file": "crates/trit-ops/src/bin/scorecard.rs",
-      "lines": 342
-    },
-    {
-      "file": "crates/trit-ops/src/bin/scorecard/fingerprint.rs",
-      "lines": 114
+      "file": "crates/trit-ops/src/bin/bench_affinity.rs",
+      "lines": 275
     },
     {
       "file": "crates/trit-ops/src/bin/bench_tryte.rs",
       "lines": 261
     },
     {
-      "file": "crates/trit-ops/src/bin/bench_affinity.rs",
-      "lines": 275
+      "file": "crates/trit-ops/src/bin/scorecard.rs",
+      "lines": 342
+    },
+    {
+      "file": "crates/trit-ops/src/bin/scorecard/fingerprint.rs",
+      "lines": 114
     },
     {
       "file": "crates/trit-ops/src/frame.rs",

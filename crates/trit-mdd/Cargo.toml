@@ -19,3 +19,15 @@ trit-bench.workspace = true
 [[bench]]
 name = "vs_bdd"
 harness = false
+
+[[bench]]
+name = "fair"
+harness = false
+
+[[bench]]
+name = "radix"
+harness = false
+
+[[bench]]
+name = "wall"
+harness = false
