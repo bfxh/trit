@@ -172,12 +172,34 @@ def build_steps(
         raise ValueError("packages 不能为空：fmt 门不能空跑")
     fmt_commands = [["cargo", "fmt", "-p", pkg, "--", "--check"] for pkg in packages]
     if full:
-        clippy = ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]
-        nextest = ["cargo", "nextest", "run", "--workspace", "--locked"]
+        clippy = ["cargo", "clippy", "--workspace", "--features", "trit-parts/verify-tools",
+                  "--all-targets", "--locked", "--", "-D", "warnings"]
+        nextest = [
+            "cargo",
+            "nextest",
+            "run",
+            "--workspace",
+            "--features",
+            "trit-parts/verify-tools",
+            "--locked",
+        ]
     else:
         args = _scope_args(scope)
-        clippy = ["cargo", "clippy", *args, "--all-targets", "--locked", "--", "-D", "warnings"]
-        nextest = ["cargo", "nextest", "run", *args, "--locked"]
+        verify_features = (
+            ["--features", "trit-parts/verify-tools"] if "trit-parts" in args else []
+        )
+        clippy = [
+            "cargo",
+            "clippy",
+            *args,
+            *verify_features,
+            "--all-targets",
+            "--locked",
+            "--",
+            "-D",
+            "warnings",
+        ]
+        nextest = ["cargo", "nextest", "run", *args, *verify_features, "--locked"]
 
     steps: list[tuple[str, list[list[str]]]] = [
         *nonrust,
@@ -295,14 +317,40 @@ def self_test() -> int:
     )
 
     full_steps = build_steps(full, "fast", packages)
+    verify_feature = ["--features", "trit-parts/verify-tools"]
     check(
-        "全量 clippy 用 --workspace",
+        "全量 clippy 用 --workspace 并启用 trit-parts/verify-tools",
         full_steps[1][1]
-        == [["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]],
+        == [[
+            "cargo",
+            "clippy",
+            "--workspace",
+            *verify_feature,
+            "--all-targets",
+            "--locked",
+            "--",
+            "-D",
+            "warnings",
+        ]],
     )
     check(
-        "全量 nextest 用 --workspace",
-        full_steps[2][1] == [["cargo", "nextest", "run", "--workspace", "--locked"]],
+        "全量 nextest 用 --workspace 并启用 trit-parts/verify-tools",
+        full_steps[2][1]
+        == [["cargo", "nextest", "run", "--workspace", *verify_feature, "--locked"]],
+    )
+
+    parts_scope = {
+        "full": False,
+        "only_docs": False,
+        "args": "-p trit-parts -p trit-core",
+        "crates": "trit-core trit-parts",
+    }
+    parts_steps = build_steps(parts_scope, "fast", packages)
+    check(
+        "窄化含 trit-parts 时 clippy/nextest 也启用 verify-tools",
+        "trit-parts" in parts_steps[1][1][0]
+        and parts_steps[1][1][0].count("trit-parts/verify-tools") == 1
+        and parts_steps[2][1][0].count("trit-parts/verify-tools") == 1,
     )
 
     ci_steps = build_steps(narrow, "ci", packages)
@@ -310,7 +358,17 @@ def self_test() -> int:
         "ci 模式固定全量且补 doctest",
         [label for label, _ in ci_steps] == ["fmt", "clippy", "nextest", "doctest"]
         and ci_steps[1][1]
-        == [["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]]
+        == [[
+            "cargo",
+            "clippy",
+            "--workspace",
+            *verify_feature,
+            "--all-targets",
+            "--locked",
+            "--",
+            "-D",
+            "warnings",
+        ]]
         and ci_steps[3][1] == [["cargo", "test", "--workspace", "--locked", "--doc"]],
     )
     docs_steps = build_steps(docs, "fast", packages, ["docs/08.md"])

@@ -249,10 +249,15 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
+          # 8 个资产/场景复核 bin 带 required-features = ["verify-tools"]：clippy/test 显式开启才不丢它们的单测。
+          VERIFY_FEATURES=""
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+          esac
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo clippy $SCOPE_ARGS --all-targets --locked -- -D warnings
+            cargo clippy $SCOPE_ARGS $VERIFY_FEATURES --all-targets --locked -- -D warnings
           else
-            cargo clippy --workspace --all-targets --locked -- -D warnings
+            cargo clippy --workspace --features trit-parts/verify-tools --all-targets --locked -- -D warnings
           fi
 
       # gpu feature（默认关）不单独跑，CI 就永远碰不到：#149 的事故就是这块代码从没被门编译过
@@ -294,10 +299,14 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
+          VERIFY_FEATURES=""
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+          esac
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo nextest run $SCOPE_ARGS --locked
+            cargo nextest run $SCOPE_ARGS $VERIFY_FEATURES --locked
           else
-            cargo nextest run --workspace --locked
+            cargo nextest run --workspace --features trit-parts/verify-tools --locked
           fi
 
       # nextest 不跑 doctest（文档示例也算测试面，不能悄悄丢）。
@@ -871,10 +880,14 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
+          VERIFY_FEATURES=""
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+          esac
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo test $SCOPE_ARGS --locked
+            cargo test $SCOPE_ARGS $VERIFY_FEATURES --locked
           else
-            cargo test --workspace --locked
+            cargo test --workspace --features trit-parts/verify-tools --locked
           fi
 
   package:

@@ -70,5 +70,14 @@
     "pkg": "scripts/dev.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "dev: 全量 nextest 漏开 verify-tools（trit-parts 复核器测试被跳过）",
+    "file": "scripts/dev.py",
+    "old": "            \"--workspace\",\n            \"--features\",\n            \"trit-parts/verify-tools\",\n            \"--locked\",",
+    "new": "            \"--workspace\",\n            \"--locked\",",
+    "pkg": "scripts/dev.py",
+    "filter": "",
+    "runner": "python"
   }
 ]
