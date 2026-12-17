@@ -7768,11 +7768,11 @@
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/batch/load.rs",
-      "lines": 21
+      "lines": 19
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/batch/metrics.rs",
-      "lines": 49
+      "lines": 46
     },
     {
       "file": "crates/trit-splat/src/bin/splat-render/batch/parallel.rs",
@@ -7996,7 +7996,7 @@
     },
     {
       "file": "crates/trit-splat/src/raster/render.rs",
-      "lines": 168
+      "lines": 164
     },
     {
       "file": "crates/trit-splat/src/raster/tail.rs",
@@ -8073,6 +8073,10 @@
     {
       "file": "crates/trit-splat/tests/splat_dimensions.rs",
       "lines": 34
+    },
+    {
+      "file": "crates/trit-splat/tests/splat_output_hardlink.rs",
+      "lines": 119
     },
     {
       "file": "crates/trit-splat/tests/splat_render_ancestor.rs",

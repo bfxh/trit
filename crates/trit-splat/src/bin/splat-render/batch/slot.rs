@@ -75,7 +75,6 @@ fn depth_path(rgb: &Path) -> PathBuf {
         _ => PathBuf::from(name),
     }
 }
-
 fn write_depth_png(
     path: &Path,
     width: u32,
@@ -111,11 +110,12 @@ fn write_depth_png(
             clipped, depth_max
         );
     }
-    crate::guard::reject_symlink(path)?;
-    let file = std::fs::File::create(path).map_err(|e| format!("建深度 PNG 失败: {e}"))?;
-    let mut encoder = png::Encoder::new(file, width, height);
+    let mut png_bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png_bytes, width, height);
     encoder.set_color(png::ColorType::Grayscale);
     encoder.set_depth(png::BitDepth::Sixteen);
     let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    writer.write_image_data(&data).map_err(|e| e.to_string())
+    writer.write_image_data(&data).map_err(|e| e.to_string())?;
+    drop(writer);
+    trit_fsguard::save::write(path, png_bytes, "深度 PNG")
 }

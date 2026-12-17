@@ -81,13 +81,9 @@ fn render_impl(
             ]);
         }
         let bytes: Vec<u8> = rows.iter().flat_map(|v| v.to_le_bytes()).collect();
-        if std::fs::symlink_metadata(&dump_path).is_ok_and(|m| m.file_type().is_symlink()) {
-            eprintln!("SPLAT_DUMP 目标是符号链接，拒绝写入: {dump_path}");
-        } else {
-            match std::fs::write(&dump_path, &bytes) {
-                Ok(_) => println!("SPLAT_DUMP 写出 {} 颗 → {dump_path}", splats.len()),
-                Err(e) => eprintln!("SPLAT_DUMP 写出失败: {e}"),
-            }
+        match trit_fsguard::save::write(std::path::Path::new(&dump_path), &bytes, "SPLAT_DUMP") {
+            Ok(()) => println!("SPLAT_DUMP 写出 {} 颗 → {dump_path}", splats.len()),
+            Err(e) => eprintln!("SPLAT_DUMP 写出失败: {e}"),
         }
     }
 

@@ -142,5 +142,49 @@
     "new": "        && true",
     "pkg": "trit-splat",
     "filter": "project_rejects_nan_and_non_positive_focal_length"
+  },
+  {
+    "name": "splat: RGB PNG 绕过 fsguard 直接截断目标",
+    "file": "crates/trit-splat/src/bin/splat-render/cli/png/write.rs",
+    "old": "    trit_fsguard::save::write(path, bytes, \"PNG\")",
+    "new": "    std::fs::write(path, bytes).map_err(|e| e.to_string())",
+    "pkg": "trit-splat",
+    "features": [
+      "png"
+    ],
+    "filter": "rgb_png_hardlink_is_rejected_and_victim_untouched"
+  },
+  {
+    "name": "splat: 深度 PNG 绕过 fsguard 直接截断目标",
+    "file": "crates/trit-splat/src/bin/splat-render/batch/slot.rs",
+    "old": "    trit_fsguard::save::write(path, png_bytes, \"深度 PNG\")",
+    "new": "    std::fs::write(path, png_bytes).map_err(|e| e.to_string())",
+    "pkg": "trit-splat",
+    "features": [
+      "png"
+    ],
+    "filter": "depth_png_hardlink_is_rejected_and_victim_untouched"
+  },
+  {
+    "name": "splat: PSNR JSON 绕过 fsguard 直接截断目标",
+    "file": "crates/trit-splat/src/bin/splat-render/batch/metrics.rs",
+    "old": "    trit_fsguard::save::write(path, text, \"PSNR JSON\")",
+    "new": "    std::fs::write(path, text).map_err(|e| e.to_string())",
+    "pkg": "trit-splat",
+    "features": [
+      "png"
+    ],
+    "filter": "psnr_json_hardlink_is_rejected_and_victim_untouched"
+  },
+  {
+    "name": "splat: SPLAT_DUMP 绕过 fsguard 直接截断目标",
+    "file": "crates/trit-splat/src/raster/render.rs",
+    "old": "        match trit_fsguard::save::write(std::path::Path::new(&dump_path), &bytes, \"SPLAT_DUMP\") {",
+    "new": "        match std::fs::write(&dump_path, &bytes) {",
+    "pkg": "trit-splat",
+    "features": [
+      "png"
+    ],
+    "filter": "splat_dump_hardlink_is_not_written"
   }
 ]
