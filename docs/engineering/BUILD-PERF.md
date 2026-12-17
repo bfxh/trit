@@ -528,3 +528,26 @@ python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
 验证：`python scripts/dev.py --self-test`（15 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
 失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；`python scripts/dev.py ci --dry-run`
 核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，脚本变异 7/7 被杀。
+
+## 14. 编译耗时排查：`cargo build --timings`（2026-12-17）
+
+目的：找出 workspace 全量构建最慢的编译单元与链接阶段，判断有没有值得拆分的重 crate 或不必要的 feature 分支。本段只记录实测与候选方向，不改默认 profile、依赖或运行时语义。
+
+环境与命令：Intel Ultra 7 270K Plus（24 逻辑核）、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；独立空 target 目录，`cargo build --workspace --locked --timings`（dev profile，开启 incremental）。墙钟 99.7s，256 个 unit，最大并发 25，HTML 报告 unit 时间合计 1996.5s（累计时间，不是墙钟）。
+
+| 维度 | 实测读数 |
+| --- | --- |
+| 全部 unit | 256 个 / 1996.5s |
+| 47 个 `bin` 链接单元 | 890.8s，占累计 unit 时间 44.6%；单个 7.1s～33.6s，均值约 19.0s |
+| 最慢单个编译单元 | `windows-sys 0.61.2` 63.5s（frontend 2.2s / codegen 61.3s；8 个 Win32 feature） |
+| 最慢本地 crate | `trit-immune` 34.3s（FE 6.8 / CG 27.5，features `default,full`）；`trit-circuit` 33.7s（4.8 / 28.9，`default,sat`）；`trit-parts` lib 33.2s（5.1 / 28.1）；`trit-orch` 32.0s、`trit-ops` 30.4s、`trit-net` 30.1s、`trit-wspace` 29.5s、`trit-schedule` 28.2s |
+| 最慢链接单元 | `trit-cli` `trit` 33.6s；`trit-build` 33.1s；`pwaudit` 32.6s；`trit-data` 30.4s；`trit-orch` 29.7s；`trit-redteam` 28.8s；`trit-unsafe` 27.0s；`trit-re` 24.9s |
+| 按 crate 聚合 | `trit-parts` 15 个 unit 合计 319.4s，其中 14 个 bin 链接 286.2s（占全部 bin 链接时间 32.1%，占全构建 unit 时间 14.3%）；`trit-ops` 4 个 93.8s；`trit-codec` 3 个 61.2s；`pwaudit` 2 个 44.6s |
+
+结论与候选方向（均未实施）：
+
+- **最大结构性成本是链接 47 个二进制，不是某个库的 codegen。** 47 个 `bin` 链接单元占全部累计 unit 时间约 45%，且彼此独立，24 核也难完全摊平；干净构建尾段主要在等链接。
+- **`trit-parts` 最值得单独看。** 它的 14 个 bin 每个链接 7s～25s，其中多数是 `parts-*-verify` 校验工具。可以评估把纯校验工具改为 `examples/`（`cargo build --workspace` 默认不构建 examples）或合并成子命令；`trit-ops` 的 `bench_tryte` / `scorecard` 等基准工具也类似。这里会改变 CLI 或脚本调用方式，值得先盘点 tests / CI / 文档引用，再单独做实验，不混入本排查。
+- **`windows-sys` 是最慢单点，但 feature 面已经很窄。** 只有 8 个 Win32 feature，主要来自 clap/anstream 链路、`tempfile`、`trit-fsguard`（dev 依赖）与 `trit-mmap`；`trit-build` 已使用最小 clap。可审计其它 CLI crate 能否同样收窄 clap 默认 feature，但收益只影响首次冷构建，且要防 CLI 帮助/着色行为变化，先记录不改。
+- **没有明显可删的本地 feature。** `trit-immune` 的 `default = ["full"]` 与 `trit-circuit` 的 `sat` 是本地 crate 最慢来源，但当前 workspace 默认构建确实需要这些能力（`trit-immune` 的 bin 也带 `required-features = ["full"]`），为 timings 数字改默认 feature 不划算。
+- **不做的事：** 不调整 dev profile 的 `opt-level` / `debug` / `incremental`，不把 sccache 变成本地默认（它是 CI `rust-cache` 的补充，见 §8），不为时序结果改运行时语义。
