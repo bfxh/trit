@@ -2,7 +2,8 @@
   "docs": {
     "AGENTS.md": 11,
     "GOVERNANCE.md": 5,
-    "docs/specs/S-PLUS-TRIVEC-BRIDGE.md": 5
+    "docs/specs/S-PLUS-TRIVEC-BRIDGE.md": 5,
+    "docs/specs/TRIVEC-REFINEMENT.md": 1
   },
   "unit": "区块"
 }
