@@ -72,10 +72,19 @@
   "runner": "python"
  },
  {
-  "name": "dev: 全量 nextest 漏开 verify-tools（trit-parts 复核器测试被跳过）",
+  "name": "dev: 全量 nextest 漏开工具 bin features（复核器/基准工具测试被跳过）",
   "file": "scripts/dev.py",
-  "old": "            \"--workspace\",\n            \"--features\",\n            \"trit-parts/verify-tools\",\n            \"--locked\",",
-  "new": "            \"--workspace\",\n            \"--locked\",",
+  "old": "            \"--features\",\n            ALL_TOOL_FEATURES,\n            \"--locked\",",
+  "new": "            \"--locked\",",
+  "pkg": "scripts/dev.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
+  "name": "dev: 窄化作用域丢掉工具 bin feature（trit-parts/trit-ops 单测被跳过）",
+  "file": "scripts/dev.py",
+  "old": "    selected = [feat for pkg, feat in TOOL_FEATURES.items() if pkg in args]",
+  "new": "    selected = []",
   "pkg": "scripts/dev.py",
   "filter": "",
   "runner": "python"

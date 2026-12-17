@@ -250,15 +250,22 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          # 8 个资产/场景复核 bin 带 required-features = ["verify-tools"]：clippy/test 显式开启才不丢它们的单测。
-          VERIFY_FEATURES=""
+          # 带 required-features 的工具 bin（trit-parts/verify-tools、trit-ops/bench-tools）：clippy/test 显式开启才不丢 bin 内单测。
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo clippy $SCOPE_ARGS $VERIFY_FEATURES --all-targets --locked -- -D warnings
+            cargo clippy $SCOPE_ARGS $FEATURE_ARGS --all-targets --locked -- -D warnings
           else
-            cargo clippy --workspace --features trit-parts/verify-tools --all-targets --locked -- -D warnings
+            cargo clippy --workspace --features trit-parts/verify-tools,trit-ops/bench-tools --all-targets --locked -- -D warnings
           fi
 
       # gpu feature（默认关）不单独跑，CI 就永远碰不到：#149 的事故就是这块代码从没被门编译过
@@ -300,14 +307,21 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          VERIFY_FEATURES=""
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo nextest run $SCOPE_ARGS $VERIFY_FEATURES --locked
+            cargo nextest run $SCOPE_ARGS $FEATURE_ARGS --locked
           else
-            cargo nextest run --workspace --features trit-parts/verify-tools --locked
+            cargo nextest run --workspace --features trit-parts/verify-tools,trit-ops/bench-tools --locked
           fi
 
       # nextest 不跑 doctest（文档示例也算测试面，不能悄悄丢）。
@@ -882,14 +896,21 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          VERIFY_FEATURES=""
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo test $SCOPE_ARGS $VERIFY_FEATURES --locked
+            cargo test $SCOPE_ARGS $FEATURE_ARGS --locked
           else
-            cargo test --workspace --features trit-parts/verify-tools --locked
+            cargo test --workspace --features trit-parts/verify-tools,trit-ops/bench-tools --locked
           fi
 
   package:

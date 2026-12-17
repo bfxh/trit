@@ -229,13 +229,16 @@ STE 微调（2500 步、573 秒、CPU），三值化规则与引擎一致，结�
 ## 复现
 
 ```bash
-cargo test -p trit-ops
-cargo run --release -p trit-ops --bin bench -- --stream            # 默认线程（本机 24 核 → 16）
-cargo run --release -p trit-ops --bin bench -- --stream --threads 8
-cargo run --release -p trit-ops --bin bench -- --threads 8
-cargo run --release -p trit-ops --bin bench -- --rows 576 --cols 576 --iters 2000
+cargo test -p trit-ops --features bench-tools
+cargo run --release -p trit-ops --features bench-tools --bin bench -- --stream            # 默认线程（本机 24 核 → 16）
+cargo run --release -p trit-ops --features bench-tools --bin bench -- --stream --threads 8
+cargo run --release -p trit-ops --features bench-tools --bin bench -- --threads 8
+cargo run --release -p trit-ops --features bench-tools --bin bench -- --rows 576 --cols 576 --iters 2000
 pwsh -File tools/thread-sweep.ps1 -Bench target/release/bench.exe  # 线程扫描出表
 ```
+
+基准/评分/亲和性工具 bin（`bench`、`bench_affinity`、`bench_tryte`、`scorecard`）默认不构建，统一由
+`trit-ops` 的 `bench-tools` feature 门控；需要时加 `--features bench-tools`。
 
 `--threads` 不写时按逻辑核数的 2/3 自动选，夹在 `[4, 16]`（24 核 → 16）。
 本机实测（131072×1024 流式、双导轨掩码，跨多轮）：8 线程 110–114 GMAC/s，14 线程 158–188，
@@ -249,7 +252,7 @@ pwsh -File tools/thread-sweep.ps1 -Bench target/release/bench.exe  # 线程扫�
 而不是挑一个好看的数写进 README。
 
 ```powershell
-cargo build --release -p trit-ops --bin bench
+cargo build --release -p trit-ops --features bench-tools --bin bench
 pwsh -File tools/thread-sweep.ps1 -Bench target/release/bench.exe        # 默认 1,2,4,8,10,12,14,16,18,20
 pwsh -File tools/thread-sweep.ps1 -Bench <bench> -Threads 1,2,4,8,16 -Rounds 5
 ```

@@ -38,6 +38,18 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
+# 带 required-features 的工具 bin：作用域含对应 crate（或全量）时显式开启，避免 clippy/nextest 丢掉 bin 内单测。
+TOOL_FEATURES = {
+    "trit-parts": "trit-parts/verify-tools",
+    "trit-ops": "trit-ops/bench-tools",
+}
+ALL_TOOL_FEATURES = ",".join(TOOL_FEATURES.values())
+
+
+def _tool_feature_args(args: list[str]) -> list[str]:
+    selected = [feat for pkg, feat in TOOL_FEATURES.items() if pkg in args]
+    return ["--features", ",".join(selected)] if selected else []
+
 # Windows 的 stdout 默认 cp1252，中文标签会 UnicodeEncodeError；统一 UTF-8。
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
@@ -178,7 +190,7 @@ def build_steps(
         raise ValueError("packages 不能为空：fmt 门不能空跑")
     fmt_commands = [["cargo", "fmt", "-p", pkg, "--", "--check"] for pkg in packages]
     if full:
-        clippy = ["cargo", "clippy", "--workspace", "--features", "trit-parts/verify-tools",
+        clippy = ["cargo", "clippy", "--workspace", "--features", ALL_TOOL_FEATURES,
                   "--all-targets", "--locked", "--", "-D", "warnings"]
         nextest = [
             "cargo",
@@ -186,26 +198,24 @@ def build_steps(
             "run",
             "--workspace",
             "--features",
-            "trit-parts/verify-tools",
+            ALL_TOOL_FEATURES,
             "--locked",
         ]
     else:
         args = _scope_args(scope)
-        verify_features = (
-            ["--features", "trit-parts/verify-tools"] if "trit-parts" in args else []
-        )
+        tool_features = _tool_feature_args(args)
         clippy = [
             "cargo",
             "clippy",
             *args,
-            *verify_features,
+            *tool_features,
             "--all-targets",
             "--locked",
             "--",
             "-D",
             "warnings",
         ]
-        nextest = ["cargo", "nextest", "run", *args, *verify_features, "--locked"]
+        nextest = ["cargo", "nextest", "run", *args, *tool_features, "--locked"]
 
     steps: list[tuple[str, list[list[str]]]] = [
         *nonrust,
@@ -323,15 +333,15 @@ def self_test() -> int:
     )
 
     full_steps = build_steps(full, "fast", packages)
-    verify_feature = ["--features", "trit-parts/verify-tools"]
+    full_features = ["--features", "trit-parts/verify-tools,trit-ops/bench-tools"]
     check(
-        "全量 clippy 用 --workspace 并启用 trit-parts/verify-tools",
+        "全量 clippy 用 --workspace 并启用工具 bin features",
         full_steps[1][1]
         == [[
             "cargo",
             "clippy",
             "--workspace",
-            *verify_feature,
+            *full_features,
             "--all-targets",
             "--locked",
             "--",
@@ -340,9 +350,9 @@ def self_test() -> int:
         ]],
     )
     check(
-        "全量 nextest 用 --workspace 并启用 trit-parts/verify-tools",
+        "全量 nextest 用 --workspace 并启用工具 bin features",
         full_steps[2][1]
-        == [["cargo", "nextest", "run", "--workspace", *verify_feature, "--locked"]],
+        == [["cargo", "nextest", "run", "--workspace", *full_features, "--locked"]],
     )
 
     parts_scope = {
@@ -353,10 +363,53 @@ def self_test() -> int:
     }
     parts_steps = build_steps(parts_scope, "fast", packages)
     check(
-        "窄化含 trit-parts 时 clippy/nextest 也启用 verify-tools",
+        "窄化含 trit-parts 时 clippy/nextest 启用 verify-tools 且不带 bench-tools",
         "trit-parts" in parts_steps[1][1][0]
         and parts_steps[1][1][0].count("trit-parts/verify-tools") == 1
-        and parts_steps[2][1][0].count("trit-parts/verify-tools") == 1,
+        and parts_steps[1][1][0].count("bench-tools") == 0
+        and parts_steps[2][1][0].count("trit-parts/verify-tools") == 1
+        and parts_steps[2][1][0].count("bench-tools") == 0,
+    )
+
+    ops_scope = {
+        "full": False,
+        "only_docs": False,
+        "args": "-p trit-ops -p trit-core",
+        "crates": "trit-core trit-ops",
+    }
+    ops_steps = build_steps(ops_scope, "fast", packages)
+    check(
+        "窄化含 trit-ops 时 clippy/nextest 启用 bench-tools 且不带 verify-tools",
+        ops_steps[1][1][0].count("trit-ops/bench-tools") == 1
+        and ops_steps[1][1][0].count("verify-tools") == 0
+        and ops_steps[2][1][0].count("trit-ops/bench-tools") == 1
+        and ops_steps[2][1][0].count("verify-tools") == 0,
+    )
+
+    both_scope = {
+        "full": False,
+        "only_docs": False,
+        "args": "-p trit-ops -p trit-parts",
+        "crates": "trit-ops trit-parts",
+    }
+    both_steps = build_steps(both_scope, "fast", packages)
+    both_clippy = ",".join(both_steps[1][1][0])
+    check(
+        "窄化同时含 trit-ops 与 trit-parts 时两个工具 feature 都启用",
+        "trit-parts/verify-tools" in both_clippy
+        and "trit-ops/bench-tools" in both_clippy
+        and both_steps[2][1][0] == [
+            "cargo",
+            "nextest",
+            "run",
+            "-p",
+            "trit-ops",
+            "-p",
+            "trit-parts",
+            "--features",
+            "trit-parts/verify-tools,trit-ops/bench-tools",
+            "--locked",
+        ],
     )
 
     ci_steps = build_steps(narrow, "ci", packages)
@@ -368,7 +421,7 @@ def self_test() -> int:
             "cargo",
             "clippy",
             "--workspace",
-            *verify_feature,
+            *full_features,
             "--all-targets",
             "--locked",
             "--",
