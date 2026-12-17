@@ -7,9 +7,10 @@ use trit_wspace::{
     ReadoutEdit, Trit, WeightProgram, apply_program,
 };
 
+#[path = "weight_program_ext.rs"]
+mod ext;
 #[path = "weight_program_tx.rs"]
 mod tx;
-
 use tx::observe;
 
 struct Fixture {
@@ -34,7 +35,6 @@ fn lean_rule(rule: ProbeRule) -> &'static str {
         ProbeRule::Improvement => "ProbeRule.improvement",
     }
 }
-
 fn lean_step(step: &ProgramStep) -> &'static str {
     match step {
         ProgramStep::Gauge(_) => "StepKind.gauge",
@@ -42,7 +42,6 @@ fn lean_step(step: &ProgramStep) -> &'static str {
         ProgramStep::LowRankGate(_) => "StepKind.lowRankGate",
     }
 }
-
 fn lean_opt(value: Option<usize>) -> String {
     match value {
         Some(value) => format!("(some {value})"),
@@ -461,4 +460,5 @@ pub fn render() -> String {
         policy_rows(),
         acceptance_rows()
     ) + &tx::render()
+        + &ext::render()
 }

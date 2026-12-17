@@ -1415,6 +1415,160 @@ theorem report_agree : reportCases.all ReportCase.agree = true := by decide
 
 end WeightProgramTxVectors
 
+section WeightProgramCertVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+structure CertCase where
+  name : String
+  sealOk : Bool
+  level : CertificateLevel
+  programLevel : CertificateLevel
+  programDigestOk : Bool
+  beforeDigestOk : Bool
+  afterDigestOk : Bool
+  forwardBefore : Bool
+  forwardAfter : Bool
+  lossBefore : Bool
+  lossAfter : Bool
+  forwardEqual : Bool
+  lossEqual : Bool
+  reason : VerifyReason
+  deriving DecidableEq
+
+def CertCase.agree (c : CertCase) : Bool :=
+  let facts : CertificateFacts :=
+    { sealOk := c.sealOk, level := c.level, programLevel := c.programLevel,
+      programDigestOk := c.programDigestOk, beforeDigestOk := c.beforeDigestOk,
+      afterDigestOk := c.afterDigestOk, forwardBefore := c.forwardBefore,
+      forwardAfter := c.forwardAfter, lossBefore := c.lossBefore,
+      lossAfter := c.lossAfter, forwardEqual := c.forwardEqual, lossEqual := c.lossEqual }
+  decide (verifyReason facts = c.reason)
+
+def certCases : List CertCase := [
+  { name := "gauge_exact_no_probe", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.ok },
+  { name := "gauge_exact_with_probe", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := true, forwardAfter := true, lossBefore := true, lossAfter := true, forwardEqual := true, lossEqual := true, reason := VerifyReason.ok },
+  { name := "readout_local_no_probe", sealOk := true, level := CertificateLevel.local, programLevel := CertificateLevel.local, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.ok },
+  { name := "readout_local_probe_nonregression", sealOk := true, level := CertificateLevel.local, programLevel := CertificateLevel.local, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := true, forwardAfter := true, lossBefore := true, lossAfter := true, forwardEqual := false, lossEqual := true, reason := VerifyReason.ok },
+  { name := "gate_empirical_improves", sealOk := true, level := CertificateLevel.empirical, programLevel := CertificateLevel.empirical, programDigestOk := true, beforeDigestOk := true, afterDigestOk := true, forwardBefore := true, forwardAfter := true, lossBefore := true, lossAfter := true, forwardEqual := false, lossEqual := false, reason := VerifyReason.ok },
+  { name := "seal_mismatch", sealOk := false, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := false, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.sealMismatch },
+  { name := "level_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.local, programDigestOk := false, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.levelMismatch },
+  { name := "program_digest_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := false, beforeDigestOk := true, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.programDigestMismatch },
+  { name := "before_digest_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := false, afterDigestOk := true, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.beforeDigestMismatch },
+  { name := "after_digest_mismatch", sealOk := true, level := CertificateLevel.exact, programLevel := CertificateLevel.exact, programDigestOk := true, beforeDigestOk := true, afterDigestOk := false, forwardBefore := false, forwardAfter := false, lossBefore := false, lossAfter := false, forwardEqual := true, lossEqual := true, reason := VerifyReason.afterDigestMismatch }
+]
+
+theorem certificate_verify_agree : certCases.all CertCase.agree = true := by decide
+
+end WeightProgramCertVectors
+
+section WeightProgramEditVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.WeightProgram
+
+def layerRowsAt (net : WLayers) (i : Nat) : Nat :=
+  match net[i]? with | some L => L.rows | none => 0
+
+def layerColsAt (net : WLayers) (i : Nat) : Nat :=
+  match net[i]? with | some L => L.cols | none => 0
+
+def layerWAt (net : WLayers) (i : Nat) : List WTrit :=
+  match net[i]? with | some L => L.w | none => []
+
+def readoutFixture : WLayers := [
+  { rows := 2, cols := 2, w := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero],
+    b := [WTrit.zero, WTrit.zero], scales := [0x3F800000, 0x3F800000] },
+  { rows := 2, cols := 2, w := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.pos],
+    b := [WTrit.zero, WTrit.zero], scales := [0x3F800000, 0x3F800000] }
+]
+
+structure ReadoutCase where
+  name : String
+  cls : Nat
+  feat : Nat
+  to : WTrit
+  ok : Bool
+  rows0 : Nat
+  cols0 : Nat
+  w0 : List WTrit
+  rows1 : Nat
+  cols1 : Nat
+  w1 : List WTrit
+  deriving DecidableEq
+
+def ReadoutCase.agree (c : ReadoutCase) : Bool :=
+  match applyReadout readoutFixture c.cls c.feat c.to with
+  | none => !c.ok
+  | some net' =>
+      c.ok && decide (net'.length = 2) &&
+        decide (layerRowsAt net' 0 = c.rows0) &&
+        decide (layerColsAt net' 0 = c.cols0) &&
+        decide (layerWAt net' 0 = c.w0) &&
+        decide (layerRowsAt net' 1 = c.rows1) &&
+        decide (layerColsAt net' 1 = c.cols1) &&
+        decide (layerWAt net' 1 = c.w1)
+
+def readoutCases : List ReadoutCase := [
+  { name := "readout_in_bounds_0", cls := 0, feat := 0, to := WTrit.neg, ok := true, rows0 := 2, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero], rows1 := 2, cols1 := 2, w1 := [WTrit.neg, WTrit.zero, WTrit.neg, WTrit.pos] },
+  { name := "readout_in_bounds_1", cls := 1, feat := 1, to := WTrit.pos, ok := true, rows0 := 2, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero], rows1 := 2, cols1 := 2, w1 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.pos] },
+  { name := "readout_in_bounds_2", cls := 1, feat := 0, to := WTrit.zero, ok := true, rows0 := 2, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero], rows1 := 2, cols1 := 2, w1 := [WTrit.pos, WTrit.zero, WTrit.zero, WTrit.pos] },
+  { name := "readout_class_oob", cls := 2, feat := 0, to := WTrit.neg, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "readout_feature_oob", cls := 0, feat := 2, to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] }
+]
+
+theorem readout_edit_agree : readoutCases.all ReadoutCase.agree = true := by decide
+
+def gateFixture : WLayers := [
+  { rows := 3, cols := 2, w := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero, WTrit.zero, WTrit.pos],
+    b := [WTrit.zero, WTrit.zero, WTrit.zero], scales := [0x3F800000, 0x3F800000, 0x3F800000] },
+  { rows := 1, cols := 3, w := [WTrit.pos, WTrit.zero, WTrit.neg],
+    b := [WTrit.zero], scales := [0x3F800000] }
+]
+
+structure GateCase where
+  name : String
+  layer : Nat
+  rows : List Nat
+  cols : List Nat
+  to : WTrit
+  ok : Bool
+  rows0 : Nat
+  cols0 : Nat
+  w0 : List WTrit
+  rows1 : Nat
+  cols1 : Nat
+  w1 : List WTrit
+  deriving DecidableEq
+
+def GateCase.agree (c : GateCase) : Bool :=
+  match applyGate gateFixture c.layer c.rows c.cols c.to with
+  | none => !c.ok
+  | some net' =>
+      c.ok && decide (net'.length = 2) &&
+        decide (layerRowsAt net' 0 = c.rows0) &&
+        decide (layerColsAt net' 0 = c.cols0) &&
+        decide (layerWAt net' 0 = c.w0) &&
+        decide (layerRowsAt net' 1 = c.rows1) &&
+        decide (layerColsAt net' 1 = c.cols1) &&
+        decide (layerWAt net' 1 = c.w1)
+
+def gateCases : List GateCase := [
+  { name := "gate_rows_0_2_cols_0_1", layer := 0, rows := [0, 2], cols := [0, 1], to := WTrit.neg, ok := true, rows0 := 3, cols0 := 2, w0 := [WTrit.neg, WTrit.neg, WTrit.neg, WTrit.zero, WTrit.neg, WTrit.neg], rows1 := 1, cols1 := 3, w1 := [WTrit.pos, WTrit.zero, WTrit.neg] },
+  { name := "gate_duplicate_rows_cols", layer := 0, rows := [0, 0, 2], cols := [1, 1], to := WTrit.pos, ok := true, rows0 := 3, cols0 := 2, w0 := [WTrit.pos, WTrit.pos, WTrit.neg, WTrit.zero, WTrit.zero, WTrit.pos], rows1 := 1, cols1 := 3, w1 := [WTrit.pos, WTrit.zero, WTrit.neg] },
+  { name := "gate_output_layer", layer := 1, rows := [0], cols := [1, 2], to := WTrit.neg, ok := true, rows0 := 3, cols0 := 2, w0 := [WTrit.pos, WTrit.zero, WTrit.neg, WTrit.zero, WTrit.zero, WTrit.pos], rows1 := 1, cols1 := 3, w1 := [WTrit.pos, WTrit.neg, WTrit.neg] },
+  { name := "gate_empty_rows", layer := 0, rows := [], cols := [0], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_empty_cols", layer := 0, rows := [0], cols := [], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_row_oob", layer := 0, rows := [3], cols := [0], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_col_oob", layer := 0, rows := [0], cols := [2], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] },
+  { name := "gate_layer_oob", layer := 2, rows := [0], cols := [0], to := WTrit.pos, ok := false, rows0 := 0, cols0 := 0, w0 := [], rows1 := 0, cols1 := 0, w1 := [] }
+]
+
+theorem gate_edit_agree : gateCases.all GateCase.agree = true := by decide
+
+end WeightProgramEditVectors
+
 /-- 补丁事务与 Rust 一致：越界整批 `none`，在界整批写成功。 -/
 theorem patch_agree : patchCases.all PatchCase.agree = true := by decide
 

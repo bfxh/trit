@@ -9007,6 +9007,10 @@
       "lines": 464
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/weight_program_ext.rs",
+      "lines": 478
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/weight_program_tx.rs",
       "lines": 180
     },
@@ -9629,6 +9633,10 @@
     {
       "file": "crates/trit-wspace/src/weight_program/policy.rs",
       "lines": 210
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/policy/policy_tests.rs",
+      "lines": 129
     },
     {
       "file": "crates/trit-wspace/src/weight_program/semantic.rs",

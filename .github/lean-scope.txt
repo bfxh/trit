@@ -80,7 +80,8 @@ crates/trit-wspace/src/plan/types.rs
 # PlanRowSearch 段逐例对拍
 crates/trit-wspace/src/plan/lift.rs
 
-# 权重程序协议：WSPWeightProgram.lean 建模步骤/程序证据级别、探针验收与证书见证检查，
-# 以及报告字段/逐步骤事务终态；WspVectors 的 WeightProgram / WeightProgramTx 段逐例对拍
+# 权重程序协议：WSPWeightProgram.lean 建模步骤/程序证据级别、探针验收、证书逐项校验顺序与
+# 拒绝原因、报告字段/逐步骤事务终态，以及 ReadoutEdit / LowRankGate 的实际权重写入与越界/空集合
+# 行为；WspVectors 的 WeightProgram / WeightProgramTx / WeightProgramCert / WeightProgramEdit 段逐例对拍
 crates/trit-wspace/src/weight_program.rs
 crates/trit-wspace/src/weight_program/**

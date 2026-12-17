@@ -21,11 +21,7 @@ pub enum CertificateLevel {
 
 impl CertificateLevel {
     pub(super) fn rank(self) -> u8 {
-        match self {
-            Self::Exact => 3,
-            Self::Local => 2,
-            Self::Empirical => 1,
-        }
+        [3, 2, 1][self as usize]
     }
 
     /// 本级证书是否满足 `required` 的要求（更高级别可向下兼容）。
@@ -208,3 +204,7 @@ impl Certificate {
         Ok(())
     }
 }
+
+/// 证书校验内部见证分支的单元测试。
+#[cfg(test)]
+mod policy_tests;
