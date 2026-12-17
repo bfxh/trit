@@ -3,12 +3,10 @@
 
 pub mod arith;
 mod bench;
-pub mod colmap;
-pub mod reuse;
-pub mod stripe;
 use super::{Inputs, MatmulShape, gpu::Gpu, ternary::Session};
 use crate::bench::gpu_ops::{compute_pipeline, submit_compute};
 use crate::bench::{SAMPLES, WARMUPS, batch_ns_per, read_u32s};
+pub use crate::wgsl_sources::{colmap, reuse, stripe};
 use arith::Formula;
 use colmap::Panel;
 use reuse::Micro;

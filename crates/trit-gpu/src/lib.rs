@@ -170,7 +170,6 @@ pub struct Report {
     /// f32 相对误差。
     pub float_relative_error: f64,
 }
-
 #[cfg(feature = "gpu")]
 mod bench;
 #[cfg(feature = "gpu")]
@@ -197,6 +196,7 @@ pub mod render;
 pub mod sampler;
 #[cfg(feature = "gpu")]
 pub mod texture;
+pub mod wgsl_sources;
 
 #[cfg(test)]
 mod tests {
