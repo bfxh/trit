@@ -115,9 +115,7 @@ impl TpmModel {
                 }
             }
         }
-        let tmp = path.with_extension("tmp");
-        std::fs::write(&tmp, b)?;
-        std::fs::rename(&tmp, path)
+        trit_fsguard::save::write(path, b, "TPM1 部署包").map_err(std::io::Error::other)
     }
     pub fn load(path: &Path) -> Result<Self, String> {
         let b = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;

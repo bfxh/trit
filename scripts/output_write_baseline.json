@@ -81,8 +81,6 @@
     "crates/trit-parts/src/splat/io.rs\tstd::fs::write(&a, &bytes).unwrap();": 1,
     "crates/trit-parts/src/splat/io/write.rs\tlet f = std::fs::File::create(path).map_err(|e| format!(\"{}: {e}\", path.display()))?;": 1,
     "crates/trit-parts/src/state/mod.rs\tstd::fs::write(&p, &v).unwrap();": 1,
-    "crates/trit-parts/src/state/mod.rs\tstd::fs::write(&tmp, b)?;": 1,
-    "crates/trit-parts/src/tpm.rs\tstd::fs::write(&tmp, b)?;": 1,
     "crates/trit-parts/src/uv.rs\tstd::fs::write(&mp, mtl).map_err(|e| format!(\"{}: {e}\", mp.display()))": 1,
     "crates/trit-parts/src/uv.rs\tstd::fs::write(path, s).map_err(|e| format!(\"{}: {e}\", path.display()))?;": 1,
     "crates/trit-procscan/src/collector.rs\tfs::write(&file, b\"one\").unwrap();": 1,

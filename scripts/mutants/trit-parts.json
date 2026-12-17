@@ -694,5 +694,21 @@
     "new": "res * res * 3",
     "pkg": "trit-parts",
     "filter": "resizing_an_image_to_a_huge_square_panics"
+  },
+  {
+    "name": "parts: TPM1 保存绕过 fsguard 直接写目标（硬链接写穿）",
+    "file": "crates/trit-parts/src/tpm.rs",
+    "old": "        trit_fsguard::save::write(path, b, \"TPM1 部署包\").map_err(std::io::Error::other)",
+    "new": "        std::fs::write(path, b)",
+    "pkg": "trit-parts",
+    "filter": "tpm_save_rejects_hardlinked_target"
+  },
+  {
+    "name": "parts: TPM1 保存退回可预测 .tmp 写盘（硬链接写穿）",
+    "file": "crates/trit-parts/src/tpm.rs",
+    "old": "        trit_fsguard::save::write(path, b, \"TPM1 部署包\").map_err(std::io::Error::other)",
+    "new": "        let tmp = path.with_extension(\"tmp\");\n        std::fs::write(&tmp, b)?;\n        std::fs::rename(&tmp, path)",
+    "pkg": "trit-parts",
+    "filter": "tpm_save_ignores_hardlinked_legacy_tmp"
   }
 ]

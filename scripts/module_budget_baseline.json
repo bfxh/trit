@@ -6820,7 +6820,7 @@
     },
     {
       "file": "crates/trit-parts/src/state/mod.rs",
-      "lines": 177
+      "lines": 175
     },
     {
       "file": "crates/trit-parts/src/state/tpn.rs",
@@ -6892,7 +6892,7 @@
     },
     {
       "file": "crates/trit-parts/src/tpm.rs",
-      "lines": 246
+      "lines": 244
     },
     {
       "file": "crates/trit-parts/src/tpm/limits.rs",
@@ -7087,6 +7087,10 @@
       "lines": 56
     },
     {
+      "file": "crates/trit-parts/tests/state_output_hardlink.rs",
+      "lines": 62
+    },
+    {
       "file": "crates/trit-parts/tests/tconv_contract.rs",
       "lines": 18
     },
@@ -7113,6 +7117,10 @@
     {
       "file": "crates/trit-parts/tests/tpm_cout_limit.rs",
       "lines": 24
+    },
+    {
+      "file": "crates/trit-parts/tests/tpm_output_hardlink.rs",
+      "lines": 75
     },
     {
       "file": "crates/trit-parts/tests/tpm_shape.rs",

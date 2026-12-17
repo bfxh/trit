@@ -1,7 +1,7 @@
 //! 断点（进程存档）读写：模型 + Adam + step + RNG。
 //!
 //! 独立成模块是为了守住「单文件 ≤800 行」的门。格式：
-//! `magic(8) | 层数(u32) | step(u64) | rng(u64) | 每层参数…`，**原子写**（先 `.tmp` 再 rename）。
+//! `magic(8) | 层数(u32) | step(u64) | rng(u64) | 每层参数…`，**原子写**（经 fsguard 写唯一临时文件再 rename）。
 
 mod tpn;
 use tpn::{need, take_f, take_u32, take_u64};
@@ -46,9 +46,7 @@ pub fn save(net: &Net, path: &Path, step: u64, rng: u64) -> std::io::Result<()> 
         }
         b.extend_from_slice(&l.t.to_le_bytes());
     }
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, b)?;
-    std::fs::rename(&tmp, path)
+    trit_fsguard::save::write(path, b, "断点文件").map_err(std::io::Error::other)
 }
 
 /// 读断点。返回 `(网, step, RNG)`；老存档没有 RNG 时返回 `None`。
