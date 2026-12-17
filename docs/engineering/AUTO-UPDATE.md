@@ -530,8 +530,10 @@ ref 不存在则创建、已指向则 no-op（不写事件），只有 `merge_ba
   **真仓已量（A462）**：72 条待升、9.2 秒、跑前跑后 `git status` 逐字节一致 ⇒ 已改成**默认开**
   （`--no-deps-report` 关）；读数形状是逐条 `Updating <name> vX -> vY` 再收一句「…还有 N 条」。
 - `trit-vcs` 侧已实现 ff-only 的 `branch update`（§3.1，`bfxh/trit-vcs#81`），主库侧**还没接**；
-  更新来源仍是 `origin/<base>` 的 Git ref，`self_update` 自己不校验
-  tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了 `required_signatures` 才硬拦）。
+  更新来源仍是 `origin/<base>` 的 Git ref。发布链已补 `scripts/release_verify.py`：tag 签名走
+  GitHub API 校验，`SHA256SUMS` 与发布文件逐字节对账，`release.yml` 发布前硬拦；但 `self_update`
+  自身仍不校验 tag 签名或 release 产物（tag 签名归合并门那侧判，§4：默认报数，开了
+  `required_signatures` 才硬拦）。
   required checks 被合并门管住了一半（§4：必需检查在场 + 审的 SHA 绑定），但那两条
   **只在经 `gitflow merge` 时生效**——在 GitHub 页面上手点合并、或直接 push main 都绕过它；
   **合进 main 的东西仍然会在下一次 `--check` 时被执行**（那时判定者就是当前树自己）。

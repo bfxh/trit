@@ -20,6 +20,9 @@
   CI artifact 保留 7 天，供维护者排障；不写进 Release，不贴进用户 release notes。
 - Release 说明由 GitHub 生成，面向用户；不要把内部 job 名、命令行参数、receipt 路径
   或测试夹具写进说明。需要解释质量时，只写“质量门通过”这类结论。
+- `release.yml` 发布前用 `scripts/release_verify.py` 硬校验：`tag` 必须经 GitHub API
+  验证为已签名且指向当前提交，`assets --dir dist` 要求 `SHA256SUMS` 与发布文件逐字节一致
+  且无漏列/多列；`assemble` 生成清单后也会 `sha256sum -c` 自检（非 tag 演练同样跑）。
 
 ## 2. Workflow 分工
 
@@ -27,7 +30,7 @@
 |---|---|---|---|
 | `ci.yml` | push / PR | Rust fmt、clippy、test、registry、preflight self-test、hazard、package、wasm 等仓库级检查 | 否 |
 | `agent-quality.yml` | PR 到 `main` 且触及 work-bench / cmd-driver / selftest / 夹具；手动 dispatch | 在 Ubuntu + Windows 跑 `agent_quality_gate.py`，保留 receipt 与报告 | 否 |
-| `release.yml` | push tag `v*`；手动 dispatch | `guard` 校验 tag=版本 → `agent-quality` 质量门 → 三平台 build/test/smoke/打包 → 生成校验和并发布 | 只发布资产与说明 |
+| `release.yml` | push tag `v*`；手动 dispatch | `guard` 校验 tag 与 `trit-cli` 版本一致（允许 `-rc.N` 等预发布后缀，发布时标 prerelease）→ `agent-quality` 质量门 → 三平台 build/test/smoke/打包 → 生成校验和并发布 | 只发布资产与说明 |
 
 `agent-quality.yml` 用路径过滤而不是全量触发：它依赖 `openpyxl` 安装，且只在
 work-bench / PTC 相关文件变化时才需要重跑。全仓库 Rust 测试仍由 `ci.yml` 的

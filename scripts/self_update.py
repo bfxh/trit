@@ -132,6 +132,7 @@ GATE_EXEMPT = {
     "release.py": "CI 只跑 --self-test；真跑会写 tag/CHANGELOG ⇒ 判定者不许写盘",
     "release_preflight.py": "CI 只跑 --self-test，工具自测不是判定门",
     "release_size.py": "CI 的 fast 层只跑 --self-test 与 validate（基线格式校验）；真体积门要构建产物路径，只在 release.yml 三平台 build 里有读数",
+    "release_verify.py": "CI 在 guard 只跑 --self-test；真校验要 GitHub API / 发布资产目录（tag 签名与 SHA256SUMS），不在审面里",
     "snapshot.py": "CI 只跑 --self-test；真跑会建快照目录 ⇒ 判定者不许写盘",
     "sync_handoff_snapshot.py": "CI 只跑 --self-test，工具自测不是判定门",
     "vendor.py": "CI 只跑 --self-test；真跑会往仓里落 vendor/ ⇒ 判定者不许写盘",
