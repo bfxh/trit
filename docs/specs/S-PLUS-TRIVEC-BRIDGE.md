@@ -31,19 +31,19 @@ S+；约 3–5 天；可拆成 Lean 语义、Rust 数据桥、Verus 打包层三
 ## 目标
 ### G1 Lean 侧数据桥
 `interop/lean/Main.lean` 输出 `TriVec` 的 bulk 向量（至少覆盖长度 0 / 1 / 63 / 64 / 65 / 130），
-字段与 `interop/runner` 的 JSONL 契约一致；不改变现有 738 条 K3/Belnap4/Pack5 输出。
+字段与 `interop/runner` 的 JSONL 契约一致；不得改变现有 738 条 K3/Belnap4/Pack5 输出。
 
 ### G2 Rust 侧对拍
 新增 `interop/vectors/bulk.json` 与 runner 分支，逐条比较 Lean `view` 与 Rust `TriVec::get`；
-`Unknown` 不折叠成 `False`；缺项、多项、值不一致都判红。
+`Unknown` 不得折叠成 `False`；缺项、多项、值不一致都判红。
 
 ### G3 形式化接口
 在 `Trit/Bulk.lean` 增加并证明 `bulkBridge_view`：对合法 `TVec`，数据桥读出的第 `i` 位
-等于 `view`；若只能做到有限长度，写明覆盖域，不用 4 位穷举冒充 0..130。
+等于 `view`；若只能做到有限长度，必须写明覆盖域，不得用 4 位穷举冒充 0..130。
 
 ### G4 细化缺口
 把「Lean 语义层已证 / Verus 打包层已证 / 仍 assumed」三类逐条写进
-`docs/specs/TRIVEC-REFINEMENT.md`；每一条 assumed 给出反例搜索或为什么不可判定。
+`docs/specs/TRIVEC-REFINEMENT.md`；每一条 assumed 必须给出反例搜索或为什么不可判定。
 
 ## 非目标
 - 不用 Lean 定理直接声称 Rust `TriVec` 实现正确；不把数据级桥说成 runtime FFI。
@@ -71,7 +71,7 @@ python -I scripts/module_budget.py
 ## 禁区
 - 不推 `main`；不抬 `module_budget` 台账上限；不改判据含义或测试期望。
 - 不用 `sorry` / `axiom` / `native_decide` / `unsafe` 过门。
-- 不把 Lean 定理写成「Rust 内核已正确」；两者分开。
+- 不把 Lean 定理写成「Rust 内核已正确」；两者必须分开。
 - 不新增 `docs/AGENT-TASKS/` 文件（公开树 privacy 门禁不允许）；任务卡放 `docs/specs/`。
 
 ## 失败模式与回退
