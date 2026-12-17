@@ -217,8 +217,12 @@ fn scratch(name: &str) -> PathBuf {
             .unwrap_or(0)
     ));
     let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("创建临时目录");
+    trit_fsguard::dir::ensure_dir(&dir, "临时目录").expect("创建临时目录");
     dir
+}
+
+fn write_file(path: &Path, body: &[u8], noun: &str) -> Result<()> {
+    trit_fsguard::save::write(path, body, noun).map_err(anyhow::Error::msg)
 }
 
 fn compiler() -> Option<String> {
@@ -250,7 +254,7 @@ fn build_harness(cc: &str, dir: &Path) -> Result<PathBuf> {
         bail!("找不到 C 运行时：{}", runtime.display());
     }
     let source = dir.join("harness.c");
-    fs::write(&source, HARNESS).context("写 harness.c")?;
+    write_file(&source, HARNESS.as_bytes(), "harness.c").context("写 harness.c")?;
     let exe = dir.join(format!("harness{}", std::env::consts::EXE_SUFFIX));
     let output = Command::new(cc)
         .arg("-std=c99")
@@ -283,7 +287,7 @@ fn run_c(harness: &Path, cases: &[Vec<u8>]) -> Result<Vec<Verdict>> {
         buffer.extend_from_slice(&(case.len() as u32).to_le_bytes());
         buffer.extend_from_slice(case);
     }
-    fs::write(&cases_path, &buffer).context("写用例文件")?;
+    write_file(&cases_path, &buffer, "用例文件").context("写用例文件")?;
     let output = Command::new(harness)
         .arg(&cases_path)
         .output()
@@ -372,66 +376,5 @@ pub fn run(blob_bytes: &[u8], iterations: usize, seed: u64) -> Result<(Value, bo
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const FIXTURE: &str = "5452423202000209000000514004";
-
-    fn fixture() -> Vec<u8> {
-        (0..FIXTURE.len())
-            .step_by(2)
-            .map(|i| u8::from_str_radix(&FIXTURE[i..i + 2], 16).unwrap())
-            .collect()
-    }
-
-    #[test]
-    fn mutation_corpus_is_deterministic() {
-        let base = fixture();
-        let first = mutants(7, &base, 64);
-        let again = mutants(7, &base, 64);
-        assert_eq!(first, again, "同一种子必须给出同一批用例");
-        let other = mutants(8, &base, 64);
-        assert_ne!(first, other, "换种子必须换语料");
-        assert!(first.iter().any(|case| case != &base), "语料里必须有变异");
-    }
-
-    #[test]
-    fn comparator_reports_both_kinds_of_disagreement() {
-        let cases = vec![vec![1u8], vec![2u8], vec![3u8], vec![4u8]];
-        let rust = vec![
-            Verdict::Ok { count: 3, hash: 9 },
-            Verdict::Err,
-            Verdict::Ok { count: 3, hash: 9 },
-            Verdict::Ok { count: 3, hash: 9 },
-        ];
-        let c = vec![
-            Verdict::Ok { count: 3, hash: 9 },  // 一致
-            Verdict::Err,                       // 一致
-            Verdict::Err,                       // Rust 接受、C 拒绝
-            Verdict::Ok { count: 3, hash: 10 }, // 都接受但值不同
-        ];
-        let comparison = compare(&rust, &c, &cases);
-        assert_eq!(comparison.cases, 4);
-        assert_eq!(comparison.accepted, 2);
-        assert_eq!(comparison.rejected, 1);
-        assert_eq!(comparison.disagreements.len(), 2);
-        assert_eq!(comparison.disagreements[0].index, 2);
-        assert_eq!(comparison.disagreements[1].index, 3);
-    }
-
-    #[test]
-    fn fuzz_finds_no_disagreement_on_a_real_blob() {
-        if compiler().is_none() {
-            trit_log::warn!("跳过：本机没有 C 编译器");
-            return;
-        }
-        let (report, finding) = run(&fixture(), 200, 1).unwrap();
-        assert!(!finding, "出现了分歧：{report}");
-        assert_eq!(report["disagreements"], 0);
-        assert!(report["cases"].as_u64().unwrap() == 200);
-        assert!(
-            report["rejected"].as_u64().unwrap() > 0,
-            "变异语料里必须真被拒绝的用例：{report}"
-        );
-    }
-}
+#[path = "fuzz_tests.rs"]
+mod tests;

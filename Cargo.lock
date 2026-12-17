@@ -3542,6 +3542,7 @@ dependencies = [
  "anyhow",
  "clap",
  "serde_json",
+ "trit-fsguard",
  "trit-log",
 ]
 

@@ -110,5 +110,14 @@
   "new": "    Ok(true)",
   "pkg": "trit-redteam",
   "filter": "strict_decoders_accept_only_the_canonical_encoding"
+ },
+ {
+  "name": "redteam: fuzz 临时文件绕过 fsguard",
+  "file": "crates/trit-redteam/src/fuzz.rs",
+  "old": "    trit_fsguard::save::write(path, body, noun).map_err(anyhow::Error::msg)",
+  "new": "    std::fs::write(path, body).map_err(anyhow::Error::msg)",
+  "pkg": "trit-redteam",
+  "target": "bin:trit-redteam",
+  "filter": "rejects_hardlinked"
  }
 ]

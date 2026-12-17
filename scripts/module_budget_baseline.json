@@ -7636,11 +7636,15 @@
     },
     {
       "file": "crates/trit-redteam/src/fuzz.rs",
-      "lines": 437
+      "lines": 380
     },
     {
       "file": "crates/trit-redteam/src/fuzz_cli.rs",
       "lines": 16
+    },
+    {
+      "file": "crates/trit-redteam/src/fuzz_tests.rs",
+      "lines": 111
     },
     {
       "file": "crates/trit-redteam/src/main.rs",
