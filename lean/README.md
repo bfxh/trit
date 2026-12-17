@@ -3783,6 +3783,43 @@ GPU 执行；`atomicAdd` 只按整数加法语义建模，不建模执行顺序�
 GPU 执行；`vec2<u32>` 只按「同槽同时读出 pos/neg 两平面」建模，不建模 ld.shared
 指令数；`FitBounds` 之外不建模 u32 回绕。
 
+### 6.15 trit-gpu 双导轨打包器不交叠不变量（`WgslPack`，2026-12-17）
+
+`WgslO23` / `WgslSplitK` 的 3-popc 正确性依赖 `RailsDisjoint`（每个有效输入字
+`pos &&& neg = 0`）。`WgslPack` 把 `crates/trit-gpu/src/lib.rs` 的
+`pack_dual_rail` / `pack_rows` / `pack_columns` 建模成 32 位字（低位在前），从宿主
+打包器一侧证掉这条不变量：
+
+- `bit_packBits` 给出构造字 `packBits` 的逐位语义；`bit_packRowPos` /
+  `bit_packRowNeg` / `bit_packColPos` / `bit_packColNeg` 与 Rust 的 `match value`、
+  `index % 32`、`index / 32` 对齐；
+- `packRow_disjoint` / `packCol_disjoint`：同一个字里 `+1` 位与 `-1` 位不可能重叠；
+- `packed_railsDisjoint` ★：`p.words = packWords k` 时，`pack_rows` / `pack_columns`
+  产出的双导轨满足 `RailsDisjoint`，可直接代入 `tiled2o3_thread_correct` 与
+  `splitkTotal_eq_specDot`；
+- `splitkTotal_packed_eq_specDot` ★：打包输入下 `main_splitk` 的四路加法总和 =
+  有效输出格的 `specDot`；
+- `le_packWords_mul` / `wordIndex_lt` / `bit_packRowPos_of_ge`：字数覆盖 `0..k-1`、
+  `index / 32` 不越界、尾字补齐位为 0。
+
+冻结源 `WgslPackSource.lean` 由 `scripts/wgsl_lean_align.py` 从 `TRITS_PER_WORD`、
+`pack_dual_rail`、`pack_columns`、`pack_rows` 四段源码抽取并逐字核对。
+
+| 定理/定义 | 内容 |
+|---|---|
+| `packWords` | 对应 `len.div_ceil(32)` 的每行/列字数 |
+| `packDualRailPos` / `packDualRailNeg` | 单条行/列切片的 `pack_dual_rail` 模型 |
+| `packRowPos_eq_dual` / `packColPos_eq_dual` | `pack_rows` / `pack_columns` 的每一行/列就是一次 `pack_dual_rail` |
+| `bit_packBits` / `bit_packRowPos` / `bit_packColPos` | 构造函数与逐位语义 |
+| `packRow_disjoint` / `packCol_disjoint` | 单字 `pos &&& neg = 0` |
+| `packed_railsDisjoint` ★ | 打包结果满足 `WgslO23.RailsDisjoint` |
+| `splitkTotal_packed_eq_specDot` ★ | 打包输入的 split-K 总和 = `specDot` |
+| `le_packWords_mul` / `wordIndex_lt` / `bit_packRowPos_of_ge` | 字数覆盖、索引界与尾位 0 |
+
+边界：仍是源级受限子集模型，不提取 Rust 编译语义，也不建模 `Vec` 分配/运行时；
+`pack_rows` 依赖 Rust `a.chunks(k)` 的 `k > 0` 约定；`wordIndex_lt` 只证明索引不越界，
+不替代运行时断言；不覆盖 Naga/SPIR-V/驱动翻译与真实 GPU 执行。
+
 ## 7. 运行
 
 ```bash
@@ -3790,7 +3827,7 @@ GPU 执行；`vec2<u32>` 只按「同槽同时读出 pos/neg 两平面」建模�
 export PATH="$USERPROFILE/.elan/bin:$PATH"
 python3 scripts/lean_align.py       # 先核对 Rust → Lean 真值表是否逐格一致
 python3 scripts/wsp_lean_align.py   # 再核对 trit-wspace 前向向量是否逐点一致
-python3 scripts/wgsl_lean_align.py  # 核对 WGSL 全部 kernel 变体与 Lean 冻结源逐字一致
+python3 scripts/wgsl_lean_align.py  # 核对 WGSL 全部 kernel 变体、Rust 打包器与 Lean 冻结源逐字一致
 python3 scripts/wgsl_lean_align.py --self-test  # 抽取/比对器自测
 python3 scripts/wsp_compile_refine.py --negative  # Lean/Rust compile 权重差分 + 自测
 cd lean
@@ -3807,10 +3844,12 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
 `main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
-`main_splitk` / `main_tiled2v` / `main_tiled2w16` 则重跑
-`python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
-`WgslTiled24Source.lean`、`WgslO23Source.lean`、`WgslSplitKSource.lean` 与
-`WgslTiled2VW16Source.lean` 是生成物，不要手改。
+`main_splitk` / `main_tiled2v` / `main_tiled2w16`，或改了
+`crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` / `pack_dual_rail` /
+`pack_columns` / `pack_rows`，则重跑 `python3 scripts/wgsl_lean_align.py --write`
+并重新审模型，`WgslTiledSource.lean`、`WgslTiled24Source.lean`、
+`WgslO23Source.lean`、`WgslSplitKSource.lean`、`WgslTiled2VW16Source.lean` 与
+`WgslPackSource.lean` 是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 
