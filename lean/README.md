@@ -3866,6 +3866,70 @@ S2 的 `words + 63` 跨度计算另要求 `p.words + 63 < 2^32`。
 与真实 GPU 执行；SplitK 的切片算术安全前提是 `p.words + 7 < 2^32`（由 `FitBounds`
 给出）并调用方限定 `z < SLICES`。
 
+### 6.18 trit-gpu ternary 归约内核（`WgslTernary`，2026-12-17）
+
+`crates/trit-gpu/src/ternary.wgsl` 用两次 popc 求三值点积，再沿 256 槽做树归约：
+
+- `ternaryWord_eq_wordDot` ★：`popc((ap&bp)|(an&bn)) - popc((ap&bn)|(an&bp))`
+  对任意双导轨位模式等于 `wordDot`，不依赖 `RailsDisjoint`；`naiveWord_eq_wordDot` /
+  `popc2Word_eq_ternaryWord` 覆盖朴素四 popc 与 2-popc 两条路径；
+- `popc_or_cast` / `popc_and_or_cast`：或/与聚合与 `Nat` 计数的加法恒等式；
+- `treeFold_sum`：8 层共享内存树归约等于 256 槽求和（每层步长与存活槽数匹配）；
+- `threadTotal_eq_sum` / `ternaryTotal_eq_sum`：`256 * grid` 步长循环对 `i < n`
+  恰好覆盖一次（需 `grid > 0`）；
+- `ternaryMain_eq_spec` / `naiveTotal_eq_spec`：`main` 与朴素版本的总和等于
+  `ternarySpec`（需 `n ≤ 256 * grid`）。
+
+冻结源 `WgslTernarySource.lean` 由 `scripts/wgsl_lean_align.py` 从 `ternary.wgsl` 全文生成。
+
+边界：源级受限子集模型；不建模共享内存硬件内存序、barrier 的物理执行、atomic
+并发顺序、Naga/驱动翻译与真实 GPU 执行，u32 下标不回绕由调用方约束。
+
+### 6.19 trit-gpu int8 DP4A 内核（`WgslDp4a`，2026-12-17）
+
+`crates/trit-gpu/src/dp4a.wgsl` 以 4 个有符号 int8 lane 打包成一个 u32，
+`dp4aThreadSum` 逐 K 段累加：
+
+- `i8x4Dot_zero_left` / `i8x4Dot_zero_right`：零填充 word 的贡献为 0；
+- `u8` / `s8` 按位定义与 `i8x4Dot` 的 32 位打包点积；
+- `dp4aLoadSlot_decomp` / `dp4aLoadSlot_injective` / `dp4aReadSlot_lt` /
+  `dp4aReadSlot_eq_loadSlot`：256 槽共享 A/B 装载的分解、单射、读槽界与读槽映射；
+- `dp4aThreadSum_eq_spec` ★：有效输出格 `(m0+line, n0+line)` 的 8-word 分段累加
+  等于 `dp4aSpec`（覆盖 `dp4aSteps kw * 8` 的尾段零填充）；
+- `Dp4aSafety` / `dp4a_safety`：基址与步进 word 算术不回绕、共享装载/读取界与单射、
+  A/B 全局读下标、输出下标与 barrier 次数一致。
+
+冻结源 `WgslDp4aSource.lean` 由 `scripts/wgsl_lean_align.py` 从 `dp4a.wgsl` 全文生成。
+
+边界：源级受限子集模型；不建模 Naga/驱动翻译、真实 GPU 执行与共享内存硬件内存序；
+索引算术安全前提为 `Dp4aFit`（`m*kw`、`n*kw`、`m*n` 与 `kw + 7` 均小于 `2^32`）。
+
+### 6.20 trit-gpu Mask2 实验变体（`WgslMask2Variants`，2026-12-17）
+
+`crates/trit-gpu/src/matmul/mask2/` 下 8 个静态 WGSL 变体部件由
+`WgslMask2VariantsSource.lean` 冻结；本模块覆盖其共用语义与安全面：
+
+- `raw4Dot_eq_wordDot` / `union2Dot_eq_wordDot` / `hot2Dot_eq_wordDot` /
+  `staged2Dot_eq_wordDot` ★：`Raw4`、`Union2`、`Hot2`、`Staged2` 四条算术路径
+  在任意双导轨位模式下都等于 `wordDot`；
+- `colMap_lt32` / `colMap_add_lt32` / `colMap_add_injective`：`colmap` 列映射
+  `x -> (x/P)*(4*P) + x%P`（P∈{1,2,4,8}）的界内与 `(x, j)` 单射；
+- `clampRow_lt` / `clamped_index_lt` / `putIndex_lt`：`partial4` 的 clamp 读与
+  `put1` 输出 guard 的全局下标界；
+- `stripeAddr_lt` / `stripeAddr_injective` / `div64_add_eq`：`stripe_lds8`
+  的 1024 槽共享地址 `plane*64 + (tid ^ (plane%8))` 界内且单射；
+- `reuse_cover` / `reuse_disjoint` / `reuse_words_le_factor_mul_span` /
+  `reuseBegin_add_lt_2p32`：`reuse` 的 floor/ceil split 区间覆盖 `[0, words)`、
+  两两不交且终点不回绕（factor∈{2,4}）；
+- `burstScalarLane_index_lt` / `burstVecWordIndex_eq` / `burstVecLane_index_lt`：
+  scalar 尾块零填充索引与 vec4 展开索引在 `words` 4 对齐时一致且界内；
+- `ColmapSafety` / `colmap_safety`、`StripeLdsSafety` / `stripe_lds_safety`、
+  `ReuseSplitSafety` / `reuse_split_safety`：三组安全包。
+
+边界：Rust 侧字符串拼接/模板渲染（`arith.rs`、`colmap.rs`、`reuse/render.rs`）由
+Rust 测试覆盖，不在 Lean 模型内；subgroup 归约的物理 lane/shuffle 语义、共享内存
+硬件内存序与真实 GPU 执行也不在证明范围内。
+
 ## 7. 运行
 
 ```bash
@@ -3891,11 +3955,13 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
 `main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
 `main_splitk` / `main_tiled2v` / `main_tiled2w16`、`matmul/mask2.wgsl` 或
-`matmul/mask2_k16.wgsl`，或改了 `crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` /
+`matmul/mask2_k16.wgsl`、`ternary.wgsl`、`dp4a.wgsl` 或
+`matmul/mask2/` 下 8 个变体部件，或改了 `crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` /
 `pack_dual_rail` / `pack_columns` / `pack_rows`，则重跑
 `python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
 `WgslTiled24Source.lean`、`WgslO23Source.lean`、`WgslSplitKSource.lean`、
-`WgslTiled2VW16Source.lean`、`WgslPackSource.lean` 与 `WgslMask2Source.lean`
+`WgslTiled2VW16Source.lean`、`WgslPackSource.lean`、`WgslMask2Source.lean`、
+`WgslTernarySource.lean`、`WgslDp4aSource.lean` 与 `WgslMask2VariantsSource.lean`
 都是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）

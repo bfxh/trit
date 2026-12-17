@@ -183,6 +183,12 @@ import TritFormal.WgslPackSource
 import TritFormal.WgslPack
 import TritFormal.WgslMask2Source
 import TritFormal.WgslMask2
+import TritFormal.WgslTernarySource
+import TritFormal.WgslTernary
+import TritFormal.WgslDp4aSource
+import TritFormal.WgslDp4a
+import TritFormal.WgslMask2VariantsSource
+import TritFormal.WgslMask2Variants
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
