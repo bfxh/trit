@@ -46,9 +46,7 @@ pub fn save(net: &Net, path: &Path, step: u64, rng: u64) -> std::io::Result<()> 
         }
         b.extend_from_slice(&l.t.to_le_bytes());
     }
-    let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, b)?;
-    std::fs::rename(&tmp, path)
+    trit_fsguard::save::write(path, b, "模型断点").map_err(std::io::Error::other)
 }
 
 /// 读断点。返回 `(网, step, RNG)`；老存档没有 RNG 时返回 `None`。

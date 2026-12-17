@@ -95,7 +95,7 @@ pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> 
     while body.len() < content_length {
         let n = stream.read(&mut chunk)?;
         if n == 0 {
-            break;
+            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "请求体不完整"));
         }
         body.extend_from_slice(&chunk[..n]);
     }

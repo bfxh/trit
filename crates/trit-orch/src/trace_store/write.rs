@@ -29,6 +29,7 @@ impl TraceEventStore {
 
         let lock = lock::path_lock(&self.path);
         let _guard = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        crate::io_atomic::trace_reject(&self.path, "轨迹文件")?;
         let _file_lock = FileLock::acquire(&self.path)?;
 
         // 旧格式文件第一次被追加时先整体迁移，之后的链接才有前驱摘要。
@@ -65,11 +66,8 @@ impl TraceEventStore {
 
         let previous_len = fs::metadata(&self.path).map(|m| m.len()).unwrap_or(0);
         let previous_watermark = self.read_watermark()?;
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
+        crate::io_atomic::ensure_parent(&self.path, "轨迹文件")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
         let mut file = fs::OpenOptions::new()
             .create(true)
             .append(true)

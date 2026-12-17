@@ -83,15 +83,12 @@ pub fn write_obj(
         writeln!(s, "f {a}/{b} {b2}/{} {c}/{}", b + 1, b + 2).map_err(|e| e.to_string())?;
     }
     let mp = path.with_file_name(format!("{stem}.mtl"));
-    [path, mp.as_path()]
-        .iter()
-        .try_for_each(|p| trit_fsguard::reject_output(p, "OBJ/MTL"))?;
-    std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))?;
+    trit_fsguard::save::write(path, s, "OBJ")?;
     let mtl = format!(
         "newmtl tex\nKa 1.000 1.000 1.000\nKd 1.000 1.000 1.000\nKs 0.000 0.000 0.000\n\
          illum 1\nmap_Kd {tex_name}\n"
     );
-    std::fs::write(&mp, mtl).map_err(|e| format!("{}: {e}", mp.display()))
+    trit_fsguard::save::write(&mp, mtl, "MTL")
 }
 
 #[cfg(test)]

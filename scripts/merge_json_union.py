@@ -261,7 +261,11 @@ def _git(repo: pathlib.Path, *args: str) -> tuple[int, str]:
         ["git", "-C", str(repo), *args],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        env={**os.environ, "GIT_MERGE_AUTOEDIT": "no"},
+        env={
+            **os.environ,
+            "GIT_MERGE_AUTOEDIT": "no",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+        },
     )
     return proc.returncode, proc.stdout.decode("utf-8", "replace")
 

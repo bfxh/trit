@@ -1,8 +1,6 @@
 //! 旧格式兼容：没有内容摘要的历史事件按 `seq` 迁移成一条真实链；混合格式 fail-closed。
 
 use std::fs;
-use std::io::Write;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use trit_ops::encode_line;
 
@@ -94,20 +92,13 @@ impl TraceEventStore {
             text.push_str(&line);
             text.push('\n');
         }
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
         let mut temporary = self.path.as_os_str().to_os_string();
-        static SEQ: AtomicU64 = AtomicU64::new(0);
-        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-        temporary.push(format!(".migrate.{}.{}.tmp", std::process::id(), seq));
+        temporary.push(".migrate.tmp");
         let temporary = std::path::PathBuf::from(temporary);
-        let mut file = fs::File::create(&temporary).map_err(|error| self.io(error))?;
-        file.write_all(text.as_bytes())
-            .map_err(|error| self.io(error))?;
-        file.sync_all().map_err(|error| self.io(error))?;
+        crate::io_atomic::ensure_parent(&self.path, "轨迹文件")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
+        crate::io_atomic::write_synced(&temporary, text.as_bytes(), "轨迹文件")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
 
         let mut backup = self.path.as_os_str().to_os_string();
         backup.push(".migrate.bak");

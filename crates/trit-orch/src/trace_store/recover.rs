@@ -20,14 +20,14 @@ impl TraceEventStore {
         }
         let Some(position) = bytes.iter().rposition(|byte| *byte == b'\n') else {
             let dropped = bytes.len() as u64;
-            std::fs::write(&self.path, b"").map_err(|error| self.io(error))?;
+            crate::io_atomic::trace_write(&self.path, b"", "轨迹文件")?;
             return Ok(dropped);
         };
         if position + 1 == bytes.len() {
             return Ok(0);
         }
         let dropped = (bytes.len() - position - 1) as u64;
-        std::fs::write(&self.path, &bytes[..=position]).map_err(|error| self.io(error))?;
+        crate::io_atomic::trace_write(&self.path, &bytes[..=position], "轨迹文件")?;
         Ok(dropped)
     }
 }
