@@ -3820,6 +3820,34 @@ GPU 执行；`vec2<u32>` 只按「同槽同时读出 pos/neg 两平面」建模�
 `pack_rows` 依赖 Rust `a.chunks(k)` 的 `k > 0` 约定；`wordIndex_lt` 只证明索引不越界，
 不替代运行时断言；不覆盖 Naga/SPIR-V/驱动翻译与真实 GPU 执行。
 
+### 6.16 trit-gpu Mask2 2-popc 内核（`WgslMask2`，2026-12-17）
+
+`crates/trit-gpu/src/matmul/mask2.wgsl` 把 `(pos, neg)` 在装载时折叠为
+`mask = pos ^ neg`、`sign = neg`，用 2-popc 公式计算点积。`WgslMask2` 给出
+K32 / K16 两个内核及其 S2 双片入口的源级模型：
+
+- `mask2WordDot_eq_wordDot` ★：对任意双导轨位模式（包括两轨同时置位的非法
+  输入，此时 `mask = 0`、贡献也为 0），2-popc 公式都等于 `wordDot` —— 不依赖
+  `WgslPack` 的 `RailsDisjoint` 前提；
+- `mask2Slot_injective` / `mask2Slot_lt_512` / `mask2Slot_lt_1024`：
+  K32 swizzle `slot(line, w) = (33 * line) ^ w` 的单射与共享数组界；
+- `mask2Slot_xor_row8/16/24`：`slot ^ ROW8/16/24` 正好选中 `line + 8/16/24`；
+- K16 的 `mask2Slot16_injective` / `mask2Slot16_xor_bias8/16/24` 与 256/512
+  half-word 界；
+- `mask2ThreadSum_eq_specDot` ★：`main_mask2` / `main_mask2_k16` 的逐词
+  slab 累加等于 `specDot`；`mask2S2Total_eq_specDot` ★：
+  `main_mask2_s2` / `main_mask2_k16_s2` 的两片 `span = ((words + 63) / 64) * 32`
+  按整数加法汇总等于 `specDot`；
+- `mask2K32_safety` / `mask2K16_safety`：共享槽位界、单射、偏置寻址、全局读/
+  输出下标与 barrier 次数一致组成的安全包。
+
+冻结源 `WgslMask2Source.lean` 由 `scripts/wgsl_lean_align.py` 从
+`matmul/mask2.wgsl` 与 `matmul/mask2_k16.wgsl` 全文生成并逐字核对。
+
+边界：源级受限子集模型，不建模共享内存的硬件内存序、`atomicAdd` 的并发执行
+顺序、Naga/SPIR-V/驱动翻译与真实 GPU 执行；u32 索引按 `FitBounds` 不回绕，
+S2 的 `words + 63` 跨度计算另要求 `p.words + 63 < 2^32`。
+
 ## 7. 运行
 
 ```bash
@@ -3844,12 +3872,13 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
 `audit.rs` 的 `canonical` / `chain_of`（字段、顺序、哈希）后同样 `--write`，
 `WSPAuditVectors.lean` 也是生成物；改了 `crates/trit-gpu/src/matmul.wgsl` 的
 `main_tiled` / `main_tiled2` / `main_tiled4` / `main_tiled2o3` / `main_tiled2o2` /
-`main_splitk` / `main_tiled2v` / `main_tiled2w16`，或改了
-`crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` / `pack_dual_rail` /
-`pack_columns` / `pack_rows`，则重跑 `python3 scripts/wgsl_lean_align.py --write`
-并重新审模型，`WgslTiledSource.lean`、`WgslTiled24Source.lean`、
-`WgslO23Source.lean`、`WgslSplitKSource.lean`、`WgslTiled2VW16Source.lean` 与
-`WgslPackSource.lean` 是生成物，不要手改。
+`main_splitk` / `main_tiled2v` / `main_tiled2w16`、`matmul/mask2.wgsl` 或
+`matmul/mask2_k16.wgsl`，或改了 `crates/trit-gpu/src/lib.rs` 的 `TRITS_PER_WORD` /
+`pack_dual_rail` / `pack_columns` / `pack_rows`，则重跑
+`python3 scripts/wgsl_lean_align.py --write` 并重新审模型，`WgslTiledSource.lean`、
+`WgslTiled24Source.lean`、`WgslO23Source.lean`、`WgslSplitKSource.lean`、
+`WgslTiled2VW16Source.lean`、`WgslPackSource.lean` 与 `WgslMask2Source.lean`
+都是生成物，不要手改。
 
 ## 8. 边界与未证栏（缺口当场说明）
 

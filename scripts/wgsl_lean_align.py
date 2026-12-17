@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""把 `crates/trit-gpu/src/matmul.wgsl` 的 WGSL 内核片段与
-`crates/trit-gpu/src/lib.rs` 的双导轨打包器源片段冻结进 Lean，防止模型和实现各自漂移。
+"""把 `crates/trit-gpu/src/matmul.wgsl` / `matmul/mask2.wgsl` / `matmul/mask2_k16.wgsl`
+的 WGSL 内核片段与 `crates/trit-gpu/src/lib.rs` 的双导轨打包器源片段冻结进 Lean，
+防止模型和实现各自漂移。
 
 用法：
 - `python3 scripts/wgsl_lean_align.py`：核对 `lean/TritFormal/WgslTiledSource.lean`
   与 `lean/TritFormal/WgslTiled24Source.lean`、`lean/TritFormal/WgslO23Source.lean`、
   `lean/TritFormal/WgslSplitKSource.lean`、`lean/TritFormal/WgslTiled2VW16Source.lean`、
-  `lean/TritFormal/WgslPackSource.lean` 和当前源片段逐字一致；不一致退出 1。
+  `lean/TritFormal/WgslPackSource.lean`、`lean/TritFormal/WgslMask2Source.lean`
+  和当前源片段逐字一致；不一致退出 1。
 - `python3 scripts/wgsl_lean_align.py --write`：按当前源重新生成这些文件。
 
 口径：这是**源片段对齐**，不是 WGSL 解析器或编译器证明。Lean 模型
 （`TritFormal.WgslTiled` / `TritFormal.WgslTiled24` / `TritFormal.WgslO23` /
-`TritFormal.WgslSplitK` / `TritFormal.WgslTiled2VW16` / `TritFormal.WgslPack`）
+`TritFormal.WgslSplitK` / `TritFormal.WgslTiled2VW16` / `TritFormal.WgslPack` /
+`TritFormal.WgslMask2`）
 证明的是这些冻结片段对应的源级语义；Naga/SPIR-V/驱动与 Rust 运行时仍不在证明范围内。
 """
 
@@ -24,6 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WGSL = ROOT / "crates" / "trit-gpu" / "src" / "matmul.wgsl"
+MASK2 = ROOT / "crates" / "trit-gpu" / "src" / "matmul" / "mask2.wgsl"
+MASK2_K16 = ROOT / "crates" / "trit-gpu" / "src" / "matmul" / "mask2_k16.wgsl"
 PACK_LIB = ROOT / "crates" / "trit-gpu" / "src" / "lib.rs"
 TARGET = ROOT / "lean" / "TritFormal" / "WgslTiledSource.lean"
 TARGET24 = ROOT / "lean" / "TritFormal" / "WgslTiled24Source.lean"
@@ -31,6 +36,7 @@ TARGET23 = ROOT / "lean" / "TritFormal" / "WgslO23Source.lean"
 TARGET_SPLITK = ROOT / "lean" / "TritFormal" / "WgslSplitKSource.lean"
 TARGET_V16 = ROOT / "lean" / "TritFormal" / "WgslTiled2VW16Source.lean"
 TARGET_PACK = ROOT / "lean" / "TritFormal" / "WgslPackSource.lean"
+TARGET_MASK2 = ROOT / "lean" / "TritFormal" / "WgslMask2Source.lean"
 
 
 def extract_end(text: str, fn: int) -> int:
@@ -268,6 +274,21 @@ def render_pack_source(trits_per_word: str, dual_rail: str, columns: str,
     )
 
 
+def render_mask2_source(mask2: str, mask2_k16: str) -> str:
+    return (
+        "/-\n"
+        "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/matmul/mask2.wgsl 与\n"
+        "crates/trit-gpu/src/matmul/mask2_k16.wgsl 全文生成/核对；不要手改。\n"
+        "证明见 TritFormal.WgslMask2（源级模型），Naga/驱动翻译不在证明范围内。\n"
+        "-/\n\n"
+        "namespace TritFormal.WGSL\n\n"
+        + render_def("mainMask2Source", mask2)
+        + "\n\n"
+        + render_def("mainMask2K16Source", mask2_k16)
+        + "\n\nend TritFormal.WGSL\n"
+    )
+
+
 def same_source(actual: str, expected: str) -> bool:
     return actual == expected
 
@@ -412,6 +433,16 @@ def self_test() -> int:
           and "def packColumnsSource : String" in rendered_pack
           and "def packRowsSource : String" in rendered_pack)
 
+    rendered_mask2 = render_mask2_source("fn four() {}\n", "fn main_mask2_k16() {}\n")
+    check("mask2 渲染包含两个冻结源",
+          "def mainMask2Source : String" in rendered_mask2
+          and "def mainMask2K16Source : String" in rendered_mask2)
+    check("mask2 全文换行转义",
+          '"fn four() {}\\n" ++' in rendered_mask2
+          and '"fn main_mask2_k16() {}\\n" ++' in rendered_mask2)
+    check("mask2 冻结源标注证明归属",
+          "TritFormal.WgslMask2" in rendered_mask2)
+
     bad = [label for label, ok in checks if not ok]
     for label in bad:
         print(f"FAIL {label}")
@@ -458,6 +489,9 @@ def main() -> int:
         extract_pack_columns(pack_text),
         extract_pack_rows(pack_text),
     )
+    mask2_text = MASK2.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    mask2_k16_text = MASK2_K16.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    expected_mask2 = render_mask2_source(mask2_text, mask2_k16_text)
     if args.write:
         TARGET.parent.mkdir(parents=True, exist_ok=True)
         TARGET.write_text(expected, encoding="utf-8", newline="\n")
@@ -466,10 +500,12 @@ def main() -> int:
         TARGET_SPLITK.write_text(expected_splitk, encoding="utf-8", newline="\n")
         TARGET_V16.write_text(expected_v16, encoding="utf-8", newline="\n")
         TARGET_PACK.write_text(expected_pack, encoding="utf-8", newline="\n")
+        TARGET_MASK2.write_text(expected_mask2, encoding="utf-8", newline="\n")
         print(
             f"已写入 {TARGET.relative_to(ROOT)}、{TARGET24.relative_to(ROOT)}、"
             f"{TARGET23.relative_to(ROOT)}、{TARGET_SPLITK.relative_to(ROOT)}、"
-            f"{TARGET_V16.relative_to(ROOT)} 与 {TARGET_PACK.relative_to(ROOT)}"
+            f"{TARGET_V16.relative_to(ROOT)}、{TARGET_PACK.relative_to(ROOT)} "
+            f"与 {TARGET_MASK2.relative_to(ROOT)}"
         )
         return 0
     ok = check_target(TARGET, expected)
@@ -478,13 +514,15 @@ def main() -> int:
     ok_splitk = check_target(TARGET_SPLITK, expected_splitk)
     ok_v16 = check_target(TARGET_V16, expected_v16)
     ok_pack = check_target(TARGET_PACK, expected_pack)
-    if ok and ok24 and ok23 and ok_splitk and ok_v16 and ok_pack:
+    ok_mask2 = check_target(TARGET_MASK2, expected_mask2)
+    if ok and ok24 and ok23 and ok_splitk and ok_v16 and ok_pack and ok_mask2:
         print(
-            "WGSL main_tiled/tiled2/tiled4/o3/o2/splitk/tiled2v/tiled2w16 与 "
+            "WGSL main_tiled/tiled2/tiled4/o3/o2/splitk/tiled2v/tiled2w16/mask2/mask2_k16 与 "
             "Rust pack_dual_rail/pack_columns/pack_rows ↔ Lean 冻结源一致："
             f"{TARGET.relative_to(ROOT)}, {TARGET24.relative_to(ROOT)}, "
             f"{TARGET23.relative_to(ROOT)}, {TARGET_SPLITK.relative_to(ROOT)}, "
-            f"{TARGET_V16.relative_to(ROOT)}, {TARGET_PACK.relative_to(ROOT)}"
+            f"{TARGET_V16.relative_to(ROOT)}, {TARGET_PACK.relative_to(ROOT)}, "
+            f"{TARGET_MASK2.relative_to(ROOT)}"
         )
         return 0
     print(
