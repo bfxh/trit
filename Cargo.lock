@@ -3280,6 +3280,7 @@ name = "trit-fmt"
 version = "0.12.0"
 dependencies = [
  "serde_json",
+ "trit-fsguard",
 ]
 
 [[package]]

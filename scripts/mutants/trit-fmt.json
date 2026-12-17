@@ -38,5 +38,13 @@
   "new": "            format!(\"{{{}}}\", body.join(\", \"))",
   "pkg": "trit-fmt",
   "filter": "matches_prettier_golden"
+ },
+ {
+  "name": "fmt: --write 绕过 fsguard 直接写（硬链接受害文件被改写）",
+  "file": "crates/trit-fmt/src/bin/trit-fmt.rs",
+  "old": "                && let Err(error) = save::write(Path::new(file), &formatted, \"文件\")",
+  "new": "                && let Err(error) = std::fs::write(file, &formatted)",
+  "pkg": "trit-fmt",
+  "filter": "write_refuses_hardlink_input"
  }
 ]

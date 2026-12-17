@@ -16,7 +16,6 @@
     "crates/trit-data/src/repo/context_tests.rs\tstd::fs::write(root.join(rel), body).unwrap();": 1,
     "crates/trit-data/src/repo/dup_tests.rs\tstd::fs::write(root.join(rel), body).unwrap();": 1,
     "crates/trit-data/src/repo_tests.rs\tstd::fs::write(p, body).unwrap();": 1,
-    "crates/trit-fmt/src/bin/trit-fmt.rs\t&& let Err(error) = std::fs::write(file, &formatted)": 1,
     "crates/trit-fsguard/src/dir_tests.rs\tstd::fs::write(&file, b\"x\").unwrap();": 1,
     "crates/trit-fsguard/src/lib.rs\tstd::fs::write(&out, b\"REPLACED\").unwrap();": 1,
     "crates/trit-fsguard/src/lib.rs\tstd::fs::write(&regular, b\"data\").unwrap();": 1,

@@ -3419,6 +3419,10 @@
       "lines": 213
     },
     {
+      "file": "crates/trit-fmt/tests/cli_write_hardlink.rs",
+      "lines": 24
+    },
+    {
       "file": "crates/trit-fmt/tests/cli_write_symlink.rs",
       "lines": 30
     },

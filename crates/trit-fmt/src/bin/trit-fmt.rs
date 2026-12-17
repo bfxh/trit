@@ -4,8 +4,10 @@
 //! 文件按扩展名推断语法（`.json` / `.jsonc` / `.md`）；其它扩展名明确报
 //! `unsupported syntax`，不猜。stdin 用 `--parser <json|markdown>` 指定（缺省 json）。
 use std::io::Read;
+use std::path::Path;
 use std::process::ExitCode;
 use trit_fmt::format_path;
+use trit_fsguard::save;
 const HELP: &str = include_str!("help.txt");
 fn fail(message: &str, code: u8) -> ExitCode {
     eprintln!("trit-fmt: {message}");
@@ -54,7 +56,6 @@ fn main() -> ExitCode {
             Err(error) => fail(&format!("{error}"), 1),
         };
     }
-
     let mut failed = 0usize;
     for file in &files {
         if std::fs::symlink_metadata(file).is_ok_and(|m| m.file_type().is_symlink()) {
@@ -87,7 +88,7 @@ fn main() -> ExitCode {
         }
         if write {
             if formatted != source
-                && let Err(error) = std::fs::write(file, &formatted)
+                && let Err(error) = save::write(Path::new(file), &formatted, "文件")
             {
                 eprintln!("trit-fmt: {file}: 写入失败: {error}");
                 failed += 1;
@@ -96,6 +97,5 @@ fn main() -> ExitCode {
         }
         print!("{formatted}");
     }
-
     ExitCode::from(if failed == 0 { 0 } else { 1 })
 }
