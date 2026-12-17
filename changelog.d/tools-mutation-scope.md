@@ -7,3 +7,4 @@
 - `cmd_driver`、`task_evidence`、`guard_redteam`、`work_bench` 自测失败行统一打 `FAIL ...`，变异门能点名；
   其余 `FAIL:` 输出也被归类为断言失败。
 - `python scripts/mutation_check.py --pkg tools/<name>.py` 共 28/28 条断言抓住，0 存活 0 崩溃。
+- `mutation.yml` 自测依赖补 `openpyxl`（`work_bench` 的 XLSX 夹具在无该依赖的 Linux runner 上会让基线自检判红）。
