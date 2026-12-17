@@ -2,7 +2,6 @@
 //!
 //! 这里只做参数 → 库调用的翻译；验证、缓存、指标统一由父模块的后处理负责。
 
-use serde_json::{Value, json};
 use crate::analyze;
 use crate::audit::AuditLog;
 use crate::codec::to_wsp;
@@ -14,11 +13,12 @@ use crate::ops;
 use crate::repair::RepairOptions;
 use crate::shard::{ShardReplay, ShardedLog};
 use crate::wire;
+use serde_json::{Value, json};
 
-use super::{Mcp, checkpoint_guard, err, flag, mcp_dare, mcp_task, opt_u64, opt_usize, read_log, verify};
+#[rustfmt::skip] use super::{Mcp, checkpoint_guard, err, flag, mcp_dare, mcp_task, opt_u64, opt_usize, read_log, verify};
 
 impl Mcp {
-    pub(super) fn invoke(&self, name: &str, args: &Value) -> Result<Value, String> {
+    #[rustfmt::skip]    pub(super) fn invoke(&self, name: &str, args: &Value) -> Result<Value, String> {
         match name {
             "wsp_read" => {
                 let net = self.load(args)?;

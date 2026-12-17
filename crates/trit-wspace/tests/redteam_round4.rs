@@ -26,12 +26,12 @@ fn call(server: &mut Mcp, name: &str, args: Value) -> Value {
     response["result"].clone()
 }
 
-fn payload(result: &Value) -> Value {
+#[rustfmt::skip] fn payload(result: &Value) -> Value {
     let raw = result["content"][0]["text"].as_str().expect("text").to_string();
     serde_json::from_str(&raw).unwrap_or_else(|error| panic!("payload: {error}; raw={raw}"))
 }
 
-fn one_shard() -> (Net, String) {
+#[rustfmt::skip] fn one_shard() -> (Net, String) {
     let base = xor_net();
     let patch = Patch::new(vec![Edit::SetTrit {
         layer: 0,

@@ -6,7 +6,7 @@ use super::{Error, Result, check_shape, damped_inverse};
 ///
 /// `scales` 按块内绝对值最大值定标，布局仍是 `(row * groups + g)`；返回的码值
 /// 在 `[-qmax, qmax]`，调用方按块 scale 反量化。
-pub fn quantize_grouped_bits(
+#[rustfmt::skip] pub fn quantize_grouped_bits(
     weight: &[f32],
     rows: usize,
     cols: usize,

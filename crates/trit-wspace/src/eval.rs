@@ -130,7 +130,7 @@ impl Evaluation {
 }
 
 /// 跑一次前向，产出完整评估。
-pub fn evaluate(net: &Net, oracle: &Oracle) -> Result<Evaluation> {
+#[rustfmt::skip] pub fn evaluate(net: &Net, oracle: &Oracle) -> Result<Evaluation> {
     let outputs = oracle.outputs_of(net)?;
     let expected = oracle.outputs();
     let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });

@@ -5,7 +5,7 @@ use crate::audit::GENESIS;
 use crate::codec::checksum;
 
 /// 校验检查点与前缀分片在链头、工件校验和、oracle 表与计数器上完全一致。
-pub fn verify_checkpoint(texts: &[String], checkpoint: &Checkpoint) -> Result<(), String> {
+#[rustfmt::skip] pub fn verify_checkpoint(texts: &[String], checkpoint: &Checkpoint) -> Result<(), String> {
     if checkpoint.shard > texts.len() {
         return Err(format!(
             "检查点 shard={} 超过分片数 {}",

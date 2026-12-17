@@ -48,7 +48,7 @@ pub fn checkpoint_to_value(checkpoint: &Checkpoint) -> Value {
 }
 
 /// JSON → 检查点。
-pub fn checkpoint_from_value(value: &Value) -> Result<Checkpoint> {
+#[rustfmt::skip] pub fn checkpoint_from_value(value: &Value) -> Result<Checkpoint> {
     let version = value
         .get("version")
         .and_then(Value::as_u64)

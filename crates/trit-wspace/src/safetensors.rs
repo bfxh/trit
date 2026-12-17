@@ -88,7 +88,7 @@ impl Weights {
 
     /// 按 absmean 三值化成一层；`bias` 逐元素取符号（正/负/零 → `+1/-1/0`），
     /// 长度必须等于行数。真实模型的 1D bias 是 f32，这里只保留方向信息。
-    pub fn to_layer_with_bias(&self, bias: Option<&[f32]>) -> Result<Layer> {
+    #[rustfmt::skip]    pub fn to_layer_with_bias(&self, bias: Option<&[f32]>) -> Result<Layer> {
         if self.rows == 0 || self.cols == 0 { return Err(Error::EmptyLayer { rows: self.rows, cols: self.cols }); }
         let area = self.rows.checked_mul(self.cols).ok_or_else(|| Error::Wire("权重 rows×cols 溢出".into()))?;
         if self.values.len() != area { return Err(Error::Shape { what: "weights", expected: area, got: self.values.len() }); }

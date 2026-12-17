@@ -182,7 +182,7 @@ impl Oracle {
     ///
     /// `vars` 必须等于 `net.input_dim()`；`samples` 必须非零。同一 seed 同结果。
     /// 期望输出就是网络当前行为，所以 `before_loss` 恒为 0；行消融时看 `changed`。
-    pub fn sampled_behavior(net: &Net, vars: usize, samples: usize, seed: u64) -> Result<Self> {
+    #[rustfmt::skip]    pub fn sampled_behavior(net: &Net, vars: usize, samples: usize, seed: u64) -> Result<Self> {
         if vars == 0 || vars > MAX_BOOLEAN_VARS { return Err(Error::DomainTooLarge { vars, limit: MAX_BOOLEAN_VARS }); }
         if samples == 0 {
             return Err(Error::EmptyOracle);

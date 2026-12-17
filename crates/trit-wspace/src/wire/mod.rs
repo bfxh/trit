@@ -16,7 +16,6 @@ mod tile;
 use crate::analyze::{
     Analysis, EditImpact, PairAnalysis, PairImpact, TripleAnalysis, TripleImpact,
 };
-use crate::{codec::checksum, edit::{Cost, Edit, Patch}};
 use crate::error::{Error, Result};
 use crate::explain::{SampleEditImpact, SampleExplanation};
 use crate::localize::{LocalizeReport, RowLocalization, TritImpact};
@@ -27,6 +26,7 @@ use crate::program::Report;
 use crate::rebase::RebaseReport;
 use crate::repair::Repair;
 use crate::trit::Trit;
+#[rustfmt::skip] use crate::{codec::checksum, edit::{Cost, Edit, Patch}};
 
 mod compose;
 pub use compose::{
@@ -403,7 +403,7 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
 }
 
 /// 验证集 → JSON。
-pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
+#[rustfmt::skip] pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
     if value.get("inputs").is_some() || value.get("outputs").is_some() {
         let inputs = parse_rows(field(value, "inputs")?)?;
         let outputs = parse_rows(field(value, "outputs")?)?;
@@ -469,7 +469,7 @@ pub fn metrics_value(net: &Net, oracle: &Oracle) -> Result<Value> {
 ///
 /// 一维输出按符号分类（2 类）；多维输出按最大 trit 的位置分类。输出维度同时作为
 /// 类别数。样本的期望类别与预测类别都落在 `0..classes`（越界样本不计入）。
-pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
+#[rustfmt::skip] pub fn classification_value(net: &Net, oracle: &Oracle) -> Result<Value> {
     let actual = oracle.outputs_of(net)?;
     let expected = oracle.outputs();
     let classes = expected

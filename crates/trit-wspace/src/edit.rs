@@ -162,7 +162,7 @@ impl Patch {
         Ok(Journal::capture(arch, net, entries))
     }
 
-    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
+    #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
         for edit in &self.edits { ops::validate_one(net, edit)?; }
         for edit in &self.edits { ops::apply_one(net, edit); }
         Ok(())

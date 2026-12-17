@@ -290,7 +290,7 @@ pub fn apply_and_certify(
 /// 期望输出就是网络当前行为，所以任何输出漂移都会记成 [`Verdict::Regressed`]：
 /// 这份保持集回答的是“行为一字未变”，不需要外部标签。宽输入也能用
 /// （[`Oracle::sampled_behavior`] 受穷举域上限约束，这里不受）。
-pub fn behavior_set(net: &Net, samples: usize, seed: u64) -> Result<Oracle> {
+#[rustfmt::skip] pub fn behavior_set(net: &Net, samples: usize, seed: u64) -> Result<Oracle> {
     if samples == 0 { return Err(crate::error::Error::EmptyOracle); }
     if samples > crate::oracle::MAX_SAMPLES { return Err(crate::error::Error::Wire(format!("采样数 {samples} 超过上限 {}", crate::oracle::MAX_SAMPLES))); }
     let width = net.input_dim();

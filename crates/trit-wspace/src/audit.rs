@@ -409,7 +409,7 @@ impl ReplayState {
         )
     }
 
-    pub(crate) fn apply_entry(&mut self, entry: &LogEntry) -> Result<()> {
+    #[rustfmt::skip]    pub(crate) fn apply_entry(&mut self, entry: &LogEntry) -> Result<()> {
         let oracle = match &entry.oracle {
             Some(value) => Some(wire::oracle_from_value(value)?),
             None => None,

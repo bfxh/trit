@@ -36,7 +36,7 @@ use usage::USAGE;
 
 /// 进程入口：返回退出码（0 成功，1 失败）。
 #[must_use]
-pub fn entry() -> i32 {
+#[rustfmt::skip] pub fn entry() -> i32 {
     let result = args_utf8::collect().and_then(|args| run(&args));
     match result {
         Ok(()) => 0,
