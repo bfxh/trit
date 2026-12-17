@@ -20,6 +20,9 @@
   CI artifact 保留 7 天，供维护者排障；不写进 Release，不贴进用户 release notes。
 - Release 说明由 GitHub 生成，面向用户；不要把内部 job 名、命令行参数、receipt 路径
   或测试夹具写进说明。需要解释质量时，只写“质量门通过”这类结论。
+- `release.yml` 发布前用 `scripts/release_verify.py` 硬校验：`tag` 必须经 GitHub API
+  验证为已签名且指向当前提交，`assets --dir dist` 要求 `SHA256SUMS` 与发布文件逐字节一致
+  且无漏列/多列；`assemble` 生成清单后也会 `sha256sum -c` 自检（非 tag 演练同样跑）。
 
 ## 2. Workflow 分工
 
