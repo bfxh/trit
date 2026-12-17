@@ -301,7 +301,10 @@ fn write_reproduce(out: &mut String, rounds: usize, wall_iters: usize, small_ite
         "在仓库根目录执行（只要 Rust 工具链，无第三方依赖）：\n"
     );
     let _ = writeln!(out, "```text");
-    let _ = writeln!(out, "cargo run --release -p trit-ops --features bench-tools --bin scorecard");
+    let _ = writeln!(
+        out,
+        "cargo run --release -p trit-ops --features bench-tools --bin scorecard"
+    );
     let _ = writeln!(
         out,
         "cargo run --release -p trit-ops --features bench-tools --bin scorecard -- --rounds {rounds} --iters {wall_iters} --small-iters {small_iters} --out docs/reference/SCORECARD.md"
