@@ -17,6 +17,7 @@ import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
 import TritFormal.WSPWeightProgram
 import TritFormal.WSPProgram
+import TritFormal.WSP2Geom
 
 namespace WspVectors
 
@@ -1136,6 +1137,74 @@ def searchCases : List SearchCase := [
 theorem search_agree : searchCases.all SearchCase.agree = true := by decide
 
 end PlanSearch
+
+section Wsp2GeomVectors
+
+open TritFormal.WSP
+open TritFormal.WSP.Wsp2Geom
+
+structure GeomCase where
+  name : String
+  index : GeomIndex
+  expected : Bool
+  deriving DecidableEq
+
+def GeomCase.agree (c : GeomCase) : Bool :=
+  decide (check c.index = c.expected)
+
+/-- Rust 真跑 `BlockIndex::from_json`（先做字段检查，再走 `geom::check`）得到的用例表。 -/
+def geomCases : List GeomCase := [
+  { name := "valid_two_layers_biasf",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := true },
+  { name := "overlap_layers",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 628, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "scales_offset_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 17, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "bias_f32_end_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 17, biasFOffset := some 297, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "trits_bias_offset_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 612, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "bias_end_offset_shift",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 630, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "end_beyond_source",
+    index := { sourceBytes := 681, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_start_gap",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 65, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_end_past_rows",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 71, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_missing_tail",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_before_trits",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 575, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "row_block_past_trits",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 1032 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "single_block_split",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 70, tritsOffset := 576, tritsLen := 35 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := true },
+  { name := "rows_mul_overflow",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 9223372036854775807, cols := 2, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false },
+  { name := "cols_mul_overflow",
+    index := { sourceBytes := 690, layers := [{ index := 0, rows := 70, cols := 9223372036854775807, hasBiasF := true, layerOffset := 7, scalesOffset := 16, biasFOffset := some 296, tritsOffset := 576, biasOffset := 611, endOffset := 629, rowBlocks := [{ rowStart := 0, rowEnd := 64, tritsOffset := 576, tritsLen := 32 }, { rowStart := 64, rowEnd := 70, tritsOffset := 608, tritsLen := 3 }] }, { index := 1, rows := 2, cols := 70, hasBiasF := false, layerOffset := 629, scalesOffset := 638, biasFOffset := none, tritsOffset := 646, biasOffset := 681, endOffset := 682, rowBlocks := [{ rowStart := 0, rowEnd := 2, tritsOffset := 646, tritsLen := 35 }] }] },
+    expected := false }
+]
+
+/-- 索引几何校验与 Rust 逐例一致：合法索引接受，越界/重叠/行块缺口拒绝。 -/
+theorem geom_accept_agree : geomCases.all GeomCase.agree = true := by decide
+
+end Wsp2GeomVectors
 
 section ProgramVectors
 

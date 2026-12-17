@@ -270,6 +270,16 @@ git status --short
 - **清单与门禁**：`.github/lean-scope.txt` 纳入 `program.rs`，`.github/lean-pending.txt` 移除对应条目；`module_budget_baseline.json` 登记 `program.rs`；新增 `changelog.d/wsp-program-script.md`。
 - **边界**：`ProgramFacts` 把行为读取与补丁事务结果作为输入事实，不计算 FNV-1a 行为指纹；`Script` 的名字不进入模型。剩余未建模面为 `net.rs` 的 f32 算术、`repair.rs`、`wsp2.rs`。
 
+### 4.15 WSP2 块索引区间几何 Lean 模型与向量对拍（PR #1544 续）
+
+`lean/TritFormal/WSP2Geom.lean` + `lean/TritFormal/WspVectors.lean` 的 `Wsp2GeomVectors` 段 + `crates/trit-wspace/examples/lean_vectors/geom.rs`：
+
+- **模型**：`GeomBlock` / `GeomLayer` / `GeomIndex` 对应 `RowBlock` / `LayerIndex` / `BlockIndex` 的几何字段；`mulChecked` / `addChecked` 对应 64-bit `usize` 的 `checked_mul` / `checked_add`（溢出条件为 `≥ 2^64`）；`blocksOk` 对应 `check_layer` 的行块循环；`checkLayer` 对应 `scales → [bias_f32] → trits → bias → end` 的段长度/相接/终点界与行块覆盖校验；`check` 对应 `geom::check` 的逐层校验加相邻层 `prev.end_offset ≤ next.layer_offset`。
+- **定理**：`blocksOk_sound`（行块链从 `expected` 起、首尾相接、`row_end ≤ rows`、每块 trits 区间在界且加法成功、末尾覆盖 `rows`）；`blocksChain_mem_bounds`；`blocksOk_first_start`；`blocksOk_nonempty_of_rows_pos`；`checkLayer_sound`（所有乘法/加法成功值、各段相接、`end_offset ≤ source_bytes`、行块校验通过）；`checkLayer_end_le_source` / `checkLayer_blocks_sound`；`layersOk_sound`；`noOverlap_sound`；`check_sound`；`check_consecutive_nonoverlap`；`check_end_le_source`；`check_blocks_sound`；`check_false_of_overlap`。
+- **向量对拍**：`examples/lean_vectors/geom.rs` 用真实 `to_wsp2` + `BlockIndex::scan` 构造两层索引（首层 70 行带 `bias_f32`、切成 2 个行块；次层无 `bias_f32`），再对字段定向篡改生成 15 个 `GeomCase`；`expected` 由 `BlockIndex::from_json` 实跑取得，覆盖合法索引、层间重叠、`scales` / `bias_f32` / `trits` / `bias` / `end` 各段错位、层终点越 `source_bytes`、行块起点缺口 / 越过 rows / 缺尾块 / 越出 trits 区 / 单块合并、`rows*4` 与 `rows*cols` 溢出。`WspVectors.lean` 新增 `GeomCase` 与 `geomCases`，定理 `geom_accept_agree` 逐例 `decide`。
+- **清单与门禁**：`.github/lean-scope.txt` 纳入 `crates/trit-wspace/src/wsp2/geom.rs`；`.github/lean-pending.txt` 将 `wsp2/**` 通配收窄为显式 `bytes.rs` / `index.rs` / `index_io.rs` / `write.rs` 并保留 `wsp2.rs`，不再把已建模的 `geom.rs` 列在未证明面；`module_budget_baseline.json` 登记 `examples/lean_vectors/geom.rs` 并保持 `scaffold.rs` 在上限内；`scripts/wsp_lean_align.py` 文档串补 `geom_accept_agree`；新增 `changelog.d/wsp2-geom.md`。
+- **边界**：`GeomIndex` 只含几何字段（`sourceBytes` / `layers`），不建模 `source_checksum` / `block_rows` 与 JSON 解析；`BlockIndex::from_json` 在调用 `geom::check` 前的字段检查（层号连续、偏移顺序、行块 trits 公式等）不在 Lean 内核中，向量以 `from_json` 的最终接受结果与 Lean `check` 对拍；错误信息文案不建模。
+
 ## 5. 未闭合边界（按优先级）
 
 ### 5.1 `filtered` / `deduped` 真实计数（已接旁路，剩逐分支对拍）
@@ -388,6 +398,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #65 | completed | **编辑计划行约束与求解器参照的 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanRow.lean`，建模 `targetClauses` / `clausesHold` / `rowResult` 并证 `targetClauses_iff`，建模 `maxGain` 并证 `maxGain_ge_gain`，提供穷举参照 `feasibleWithin` / `minimalChanges` 与 `feasibleWithin_empty`；新增 `examples/lean_vectors/row.rs` 生成 4 个探针用例与 7 个求解用例，`WspVectors.lean` 新增 `PlanRow` 段与 `row_probe_agree` / `row_solve_agree`；`.github/lean-scope.txt` 纳入 `plan/row.rs`，pending 收窄为 `plan/{candidates,lift,types}.rs` (PR #1513，合并 `34154ed4380633cc4d259f70d2aa6667432c1404`) |
 | #66 | completed | **编辑计划 `plan::lift` 的部分 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSPPlanLift.lean`，建模 `makeStep` / `finishPlan` / `planEditsResult` / `outputConstraints`，证 `makeStep_some_sound`、`makeStep_checks_length`、`finishPlan_solved_verify`、`planEditsResult_verify`、`outputConstraints_hit`；新增 `examples/lean_vectors/lift.rs` 生成 4 个成功用例与 1 个输出行无解失败用例并提取 `makeStep` 对拍，`WspVectors.lean` 新增 `PlanLift` 段与 `lift_solved_agree` / `lift_step_agree` / `lift_row_infeasible_agree`；`plan/lift.rs` 因隐藏搜索语义继续留在 pending，`plan/{candidates,types}.rs` 继续留 pending (PR #1519，合并 `92f10e8032b7dbf4b488a59b5d4c5b806c83c35d`) |
 | #67 | completed | **程序与脚本控制流 Lean 模型与向量对拍**：新增 `WSPProgram.lean`，建模 `Program::run` 的前置/补丁/后置/回滚报告与 `Script::run` 的 step / 原子与非原子序列 / when 分支 / 错误传播，证单步四路径、原子错误不恢复快照、原子回滚/非原子保留、分支路径与报告 `failed` 语义等定理；新增 `examples/lean_vectors/program.rs` 生成 7 条 `ProgramRunCase` + 10 条 `ScriptRunCase`，`WspVectors.lean` 新增 `ProgramVectors` 段与 `program_run_agree` / `script_run_agree` 逐例 `decide`；`program.rs` 移入 `.github/lean-scope.txt` 并移出 `.github/lean-pending.txt` (PR #1544) |
+| #68 | completed | **WSP2 块索引区间几何 Lean 模型与向量对拍**：新增 `lean/TritFormal/WSP2Geom.lean`，建模 `geom::check_layer` / `geom::check` 的段长度与相接、行块连续覆盖、层终点界与相邻层不重叠，证 `blocksOk_sound`、`checkLayer_sound`、`layersOk_sound`、`noOverlap_sound`、`check_sound`、`check_consecutive_nonoverlap`、`check_false_of_overlap` 等；新增 `examples/lean_vectors/geom.rs` 用真实 `to_wsp2` / `BlockIndex::scan` 生成 15 个 `GeomCase`，`WspVectors.lean` 新增 `Wsp2GeomVectors` 段与 `geom_accept_agree` 逐例 `decide`；`wsp2/geom.rs` 移入 `.github/lean-scope.txt`，`.github/lean-pending.txt` 的 `wsp2/**` 通配收窄为显式未证明子文件 (PR #1544 续) |
 
 ## 7. 工作方式与门禁
 

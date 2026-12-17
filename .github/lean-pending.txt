@@ -58,12 +58,17 @@
 #   WSPProgram.lean —— program.rs 的 Program::run 前置/补丁/后置/回滚报告与 Script::run
 #                     的 step / 原子与非原子序列 / when 分支 / 错误传播控制流模型
 #                     （ProgramVectors 段 ProgramRun / ScriptRun 逐例对拍）。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs、wsp2*
-#   仍没有模型 —— 它们继续留在这张清单里。
+#   WSP2Geom.lean —— wsp2/geom.rs 的块索引区间几何校验（段长度/相接、层终点、
+#                    行块连续覆盖与层间不重叠；Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json）。
+#   net.rs 的 f32 读数 / scales 乘法、repair.rs、以及 wsp2.rs 的其余路径（字节/块索引读写）
+#   仍没有完整模型 —— 它们继续留在这张清单里。
 
 crates/trit-wspace/src/net.rs
 crates/trit-wspace/src/net/**
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/src/wsp2.rs
-crates/trit-wspace/src/wsp2/**
+crates/trit-wspace/src/wsp2/bytes.rs
+crates/trit-wspace/src/wsp2/index.rs
+crates/trit-wspace/src/wsp2/index_io.rs
+crates/trit-wspace/src/wsp2/write.rs

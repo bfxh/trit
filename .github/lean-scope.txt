@@ -90,3 +90,7 @@ crates/trit-wspace/src/weight_program/**
 # Script::run 的 step / 原子与非原子序列 / when 分支 / 错误传播；WspVectors 的
 # ProgramVectors 段逐例对拍 program_run_agree / script_run_agree
 crates/trit-wspace/src/program.rs
+
+# WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
+# 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json
+crates/trit-wspace/src/wsp2/geom.rs
