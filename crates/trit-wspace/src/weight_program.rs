@@ -171,8 +171,8 @@ pub struct ProgramReport {
 ///
 /// # Errors
 ///
-/// 某一步结构校验/应用失败时返回对应 [`Error`]，且不修改 `net`；探针与实际权重
-/// 维度不符时也返回 [`Error`]。
+/// 某一步结构校验/应用失败时返回对应 [`crate::Error`]，且不修改 `net`；探针与实际权重
+/// 维度不符时也返回 [`crate::Error`]。
 pub fn apply_program(
     net: &mut Net,
     program: &WeightProgram,
