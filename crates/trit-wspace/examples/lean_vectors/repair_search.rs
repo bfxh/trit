@@ -124,8 +124,12 @@ fn softplus(value: f32) -> f32 {
     if value > 20.0 {
         value
     } else {
-        value.exp().ln_1p()
+        softplus_exp(value)
     }
+}
+
+fn softplus_exp(value: f32) -> f32 {
+    libm::log1pf(libm::expf(value))
 }
 
 /// 与 `repair/energy.rs::energy` 同式重算（私有函数，向量生成器内复刻）。

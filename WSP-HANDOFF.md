@@ -468,6 +468,8 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #80 | completed | **权重程序协议第五轮红队（R26–R28）**：修 `LowRankGate` 重复 rows/cols 的 Edit 向量分配放大（HashSet 去重 + 直接 `set_trit`，不再构造 rows×cols `Patch`，重复索引保持幂等语义）、`Layer::with_scales`/`Layer::zeros` 面积裸乘溢出（`checked_mul`）、手工深 `Seq` 绕过解析深度上限（`GaugeRule::patch` 迭代深度守卫 + `hash_rule` 改显式栈迭代）；`tests/redteam_round5.rs` 3 条通过，红队测试总数 31 条，`docs/security/WSP-REDTEAM-STACK.md` 记录 R26–R28 |
 
 
+| #81 | completed | **PR #1605 CI 绿灯修复**：`repair/softplus.rs` 与 `lean_vectors/repair_search.rs` 改用 `libm::log1pf(libm::expf(v))`，消除平台 libm 造成的 `RepairSearchVectors.energy` ±1 ulp 漂移；重新生成 `scripts/god_object_surface.json` 登记 `net_f32.rs` / `repair_search.rs` 类型与 `semantic/gate.rs::LowRankGate`；本地 `C053` 三 crate 测试通过 |
+
 ## 7. 工作方式与门禁
 
 - Windows 与 Linux 双端：Windows 用 PowerShell 7，Linux 用 Bash；两端各有仓库克隆。
