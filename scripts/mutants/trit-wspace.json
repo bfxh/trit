@@ -777,24 +777,24 @@
   },
   {
     "name": "wspace-script: 原子序列不回滚",
-    "file": "crates/trit-wspace/src/program.rs",
-    "old": "                let rolled_back = failed && *atomic;",
+    "file": "crates/trit-wspace/src/program/run.rs",
+    "old": "            let rolled_back = failed && *atomic;",
     "new": "                let rolled_back = false && failed && *atomic;",
     "pkg": "trit-wspace",
     "filter": "atomic_sequence_rolls_back_every_step"
   },
   {
     "name": "wspace-script: 不识别步骤失败",
-    "file": "crates/trit-wspace/src/program.rs",
-    "old": "                    failed = report.failed();",
+    "file": "crates/trit-wspace/src/program/run.rs",
+    "old": "                failed = report.failed();",
     "new": "                    failed = false;",
     "pkg": "trit-wspace",
     "filter": "atomic_sequence_rolls_back_every_step"
   },
   {
     "name": "wspace-script: 条件恒成立",
-    "file": "crates/trit-wspace/src/program.rs",
-    "old": "                let matched = &Behavior::of(net, oracle)? == expected;",
+    "file": "crates/trit-wspace/src/program/run.rs",
+    "old": "            let matched = &Behavior::of(net, oracle)? == expected;",
     "new": "                let matched = true;",
     "pkg": "trit-wspace",
     "filter": "when_selects_then_or_otherwise"

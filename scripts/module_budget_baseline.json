@@ -9120,11 +9120,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/repair_core.rs",
-      "lines": 341
+      "lines": 324
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/repair_search.rs",
-      "lines": 499
+      "lines": 492
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/row.rs",
@@ -9712,7 +9712,11 @@
     },
     {
       "file": "crates/trit-wspace/src/program.rs",
-      "lines": 331
+      "lines": 282
+    },
+    {
+      "file": "crates/trit-wspace/src/program/run.rs",
+      "lines": 69
     },
     {
       "file": "crates/trit-wspace/src/rebase.rs",
@@ -9740,7 +9744,11 @@
     },
     {
       "file": "crates/trit-wspace/src/repair/softplus.rs",
-      "lines": 9
+      "lines": 8
+    },
+    {
+      "file": "crates/trit-wspace/src/repair/softplus/poly.rs",
+      "lines": 79
     },
     {
       "file": "crates/trit-wspace/src/residual.rs",
@@ -10157,6 +10165,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
       "lines": 95
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round6.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",

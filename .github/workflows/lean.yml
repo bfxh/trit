@@ -76,9 +76,13 @@ jobs:
       - name: 已知未证明面（缺口，不是绿）
         run: |
           set -euo pipefail
-          count=$(grep -vc '^#\|^$' .github/lean-pending.txt || true)
+          count=$(sed -e '/^#/d' -e '/^[[:space:]]*$/d' .github/lean-pending.txt | wc -l | tr -d ' ')
           echo "::notice::已知未证明面 ${count} 条（WSP），本 job 不验它们，见 .github/lean-pending.txt"
-          grep -v '^#' .github/lean-pending.txt | grep -v '^$' | sed 's/^/  /' || true
+          if [ "$count" -gt 0 ]; then
+            sed -e '/^#/d' -e '/^[[:space:]]*$/d' .github/lean-pending.txt | sed 's/^/  /'
+          else
+            echo "::notice::.github/lean-pending.txt 为空：当前没有登记在案的未证明 WSP 路径"
+          fi
 
       - name: 未触碰证明域 ⇒ 明说不跑（不是绿，是没这项）
         if: steps.scope.outputs.relevant != 'true' && steps.scope.outputs.align != 'true'

@@ -10,10 +10,10 @@ trit-formal / WSPRepairSearch.lean
   的候选枚举顺序（trit 的 `Neg/Zero/Pos` 顺序、bias、行级原语、给定 scope 时的
   `BTreeSet` 去重升序）；
 - `ROpts` / `RProbe` / `RState` / `RRepair`：预算、候选表、搜索状态与结果；Oracle 的
-  loss 与 energy 以表形式给出——表由 Rust 真跑 `Oracle::loss` / `energy` 得到，
-  其中 energy 里的 `softplus` 含 `f32::exp / ln_1p`（libm 超越函数，不在内核可归约
-  语义内），所以模型只对 energy 的 **f32 位模式** 用 `totalCmp` 逐位比较排序，
-  不重算超越函数；`softplus` 的 `> 20.0` 分支在 Rust 侧表生成时覆盖；
+  loss 与 energy 以表形式给出——表由 Rust 真跑 `Oracle::loss` / `energy` 得到
+  （`softplus` 已是纯 f32 分段多项式、无 libm，公式与逐位语义由 `WSPRepairCore`
+  独立建模），本模块只对 energy 的 **f32 位模式** 用 `totalCmp` 逐位比较排序，
+  不重算 energy 表；
 - `repairModel`：先查架构与 before_loss / keep（`before_loss == 0` 时 keep 不过返回
   `none`），`max_edits == 0` 返回 `none`；`params ≤ 20 ∧ 3^params ≤ exhaustive_states`
   走 `bfs`；否则走半径 1 → 半径 2（`max_edits ≥ 2 ∧ candidates² ≤ exhaustive_pairs`，

@@ -1,9 +1,10 @@
 //! 生成 `WspVectors.lean` 的 `RepairSearchVectors` 段：用真实 `repair`/
 //! `RepairOptions` 设置构造小网络夹具，逐例对拍 Lean `WSPRepairSearch.repairModel`
 //! 的控制流（候选顺序 / scope / same_coord / visited / 半径 1、2 / 束搜索 / keep /
-//! 预算耗尽）。Oracle loss 与 energy（含 softplus）在 Rust 侧真跑取表，Lean 只做
-//! f32 位模式的 `total_cmp` 排序，见 `WSPRepairSearch.lean` 说明。
+//! 预算耗尽）。Oracle loss 与 energy（含确定性多项式 softplus，无 libm）在 Rust 侧
+//! 真跑取表，Lean 只做 f32 位模式的 `total_cmp` 排序，见 `WSPRepairSearch.lean` 说明。
 
+use trit_wspace::repair::softplus_reference;
 use trit_wspace::{Edit, Layer, Net, Oracle, Repair, RepairOptions, Trit, repair};
 
 fn trit_name(trit: Trit) -> &'static str {
@@ -120,14 +121,6 @@ struct RepairCase {
     expected: Option<Repair>,
 }
 
-fn softplus(value: f32) -> f32 {
-    if value > 20.0 {
-        value
-    } else {
-        libm::log1pf(libm::expf(value))
-    }
-}
-
 /// 与 `repair/energy.rs::energy` 同式重算（私有函数，向量生成器内复刻）。
 fn energy_replica(net: &Net, oracle: &Oracle, keep: Option<&Oracle>) -> f32 {
     let mut total = 0.0_f32;
@@ -136,9 +129,9 @@ fn energy_replica(net: &Net, oracle: &Oracle, keep: Option<&Oracle>) -> f32 {
         let raw = net.readout(&as_f32).expect("readout 必须成功");
         for (&value, &target) in raw.iter().zip(want) {
             total += match target {
-                Trit::Pos => softplus(-value),
-                Trit::Neg => softplus(value),
-                Trit::Zero => softplus(value.abs()),
+                Trit::Pos => softplus_reference(-value),
+                Trit::Neg => softplus_reference(value),
+                Trit::Zero => softplus_reference(value.abs()),
             };
         }
     }
