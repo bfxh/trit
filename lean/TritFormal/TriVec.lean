@@ -244,3 +244,7 @@ example : (constant 64 .Unknown) 63 = .Unknown := rfl
 example : (not (constant 64 .False)) 63 = .True := rfl
 
 end TriVec
+
+-- @proof-triple positive: length_eq
+-- @proof-triple negative: orK_false
+-- @proof-triple hardened: get_not

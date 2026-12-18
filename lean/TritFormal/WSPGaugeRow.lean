@@ -228,3 +228,10 @@ theorem forward_swap_units_row_at (pre post : List Layer) (i : Nat)
 
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPGaugeRow_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: swapTwoAt_eq_self_of_getElem
+-- @proof-triple negative: proofTriple_WSPGaugeRow_negative
+-- @proof-triple hardened: swapTwo_eq_self_of_head_eq

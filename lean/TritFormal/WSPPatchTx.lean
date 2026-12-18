@@ -31,10 +31,10 @@ trit-formal / WSPPatchTx.lean
 - `exists_dedup_patch` ★：任何补丁都能换成一份**坐标互异、长度不增、效果相同**的补丁
   ——`repair.rs` 里 `patch.same_coord(candidate)` 那条跳过规则因此不损失最短解。
 
-未证（如实登记在 lean/README §8）：`repair` 的最小编辑数**最优性**（`WSPRepair.lean`
-证了"逐层全枚举"这一模型；模型与实现之间只差 `visited` 用 `u64` 状态哈希去重，
-而 `WSPChecksum.fnv_not_injective` 说明这个哈希在全定义域上**不是**单射）；
-行级编辑（`SwapRows` / `NegateRow` / tile）没有进模型，只建模逐点编辑。
+未证（如实登记在 lean/README §8）：`repair` 的全域最小（`WSPRepair`）、无损
+`state_key`（`WSPNetStateKey`）与精确键逐层去重保持首次命中深度（`WSPRepairDedup`）
+已形式化；大网络束搜索不承诺最小性，行级编辑（`SwapRows` / `NegateRow` / tile）
+没有进 `WSPRepair` 模型，只建模逐点编辑。
 
 零依赖：只用 Lean 核心库。
 -/
@@ -465,3 +465,7 @@ theorem breakPatch_final_cases (post : State → Bool) :
 end Tx
 end WSP
 end TritFormal
+
+-- @proof-triple positive: dedup_coords_iff
+-- @proof-triple negative: patch_must_touch_diff_aux
+-- @proof-triple hardened: run_after_ok

@@ -379,3 +379,7 @@ theorem layerCandidates_keyShape (l : Layer)
 end GaugeCandidate
 end WSP
 end TritFormal
+
+-- @proof-triple positive: sum_map_length_eq_mul
+-- @proof-triple negative: mem_layerCandidates
+-- @proof-triple hardened: getD_eq_getElem

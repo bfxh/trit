@@ -855,10 +855,13 @@ decodeBE? cs =
 | WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
 | WSPPatchDsl | `apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo` | 逐点 edit DSL：`nop` / `write` / `diffTo` / `seq`；同值保持、单坐标 frame、精确 diff、组合语义 | `WSPPatchTx` / `WSPDiff` |
 | WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
-| WSPRepairSearch | `sameCoord` / `patchSameCoord` / `applyEdit` / `candidates` / `scopedCandidates` / `sortR` / `keepOk` / `tritCount` / `repairModel` | **repair.rs 的搜索控制流**：`REdit` 覆盖搜索候选四种编辑（`SetTrit` / `SetBias` / `NegateRow` / `SwapRows`），`sameCoord` / `patchSameCoord` 对齐 `Edit::same_coord`（含 `SwapRows` 对称判等）；`applyEdit` 与 `NegateRow` / `SwapRows` 的切片翻转/交换对齐 `ops::apply_one`；`candidates` 严格按 trit `Neg→Zero→Pos` 过滤、逐行先 trit 后 bias、最后按行追加行级原语；`scopedCandidates` 保留 scope 顺序，`row_ops` 时按 `BTreeSet<(layer,row)>` 升序去重追加 `NegateRow` / 相邻 `SwapRows`；`ROpts` / `RProbe` 把 `RepairOptions` 与 Rust 真跑 `Oracle::loss` / `energy` 的探针表作为输入；`softplus` 已改为纯 f32 分段多项式（`softplus_reference`，无 libm），公式与逐位语义由 `WSPRepairCore` 独立建模，本模块仍按 `totalCmpKey` 复现 `f32::total_cmp` 的位模式全序，`sortR` 为稳定插入排序（对齐 `slice::sort_by`）；`repairModel` 覆盖 before_loss=0 的 keep 门、`max_edits=0`、`params ≤ 20 ∧ 3^params ≤ exhaustive_states` 的 BFS（visited / evaluated / 同坐标剪枝）、启发式半径 1 → 半径 2（预算跳过）、束搜索截断与 visited 去重、keep 拒绝、预算耗尽返回 `none`；`WspVectors` 的 `RepairSearchVectors` 段 18 条用例逐例 `decide`（覆盖 BFS 距离 1/2、阈值 27/26、启发式半径 1/2、skip pairs、束宽 1、深度 3、scope 顺序、`row_ops` 的 `NegateRow` / `SwapRows`、空 scope、初态精确 keep 正反、`max_edits=0`） | `repair.rs` 的 `repair` / `bfs` 与 `repair/options.rs` / `repair/scope.rs` 的候选与作用域；`repair/energy.rs` / `repair/softplus.rs` 由 `WSPRepairCore` 独立建模，搜索向量只把探针表当输入 |
+| WSPRepairDedup | `anyGoal_dedupLayer` / `searchDedup_eq` / `noninjective_key_dedup_loses_goal` | 精确键逐层去重保持层内解存在性与首次命中深度；常量键反例说明非单射会丢解 | `repair.rs::bfs` 的 `visited` |
+| WSPNetReadout | `readout_two` / `signQ_neg_scale_flips` / `checkedReadout_two` | f32 读数分支（raw / sign / raw_trit）与正 scale guard；负 scale 翻转符号反例 | `net.rs::readout` |
+| WSPNetStateKey | `keyNetTuple_inj` / `distinct_states_distinct_bytes` / `keyNetBytes_eq_of_eq` | 无损状态键字段单射与字节布局；scale 不参与键 | `net/state.rs::state_key` |
+| WSPRepairSearch | `sameCoord` / `patchSameCoord` / `applyEdit` / `candidates` / `scopedCandidates` / `sortR` / `keepOk` / `tritCount` / `repairModel` | **repair.rs 的搜索控制流**：`REdit` 覆盖搜索候选四种编辑（`SetTrit` / `SetBias` / `NegateRow` / `SwapRows`），`sameCoord` / `patchSameCoord` 对齐 `Edit::same_coord`（含 `SwapRows` 对称判等）；`applyEdit` 与 `NegateRow` / `SwapRows` 的切片翻转/交换对齐 `ops::apply_one`；`candidates` 严格按 trit `Neg→Zero→Pos` 过滤、逐行先 trit 后 bias、最后按行追加行级原语；`scopedCandidates` 保留 scope 顺序，`row_ops` 时按 `BTreeSet<(layer,row)>` 升序去重追加 `NegateRow` / 相邻 `SwapRows`；`ROpts` / `RProbe` 把 `RepairOptions` 与 Rust 真跑 `Oracle::loss` / `energy` 的探针表作为输入；`softplus` 已改为纯 f32 分段多项式（`softplus_reference`，无 libm），公式与逐位语义由 `WSPRepairCore` 独立建模，本模块仍按 `totalCmpKey` 复现 `f32::total_cmp` 的位模式全序，`sortR` 为稳定插入排序（对齐 `slice::sort_by`）；`repairModel` 覆盖 before_loss=0 的 keep 门、`max_edits=0`、`params ≤ 20 ∧ 3^params ≤ exhaustive_states` 的 BFS（visited / evaluated / 同坐标剪枝）、启发式半径 1 → 半径 2（预算跳过）、束搜索截断与 visited 去重、keep 拒绝、预算耗尽返回 `none`；`WspVectors` 的 `RepairSearchVectors` 段 18 条用例逐例 `decide`（覆盖 BFS 距离 1/2、阈值 27/26、启发式半径 1/2、skip pairs、束宽 1、深度 3、scope 顺序、`row_ops` 的 `NegateRow` / `SwapRows`、空 scope、初态精确 keep 正反、`max_edits=0`） | `repair.rs` 的 `repair` / `bfs` 与 `repair/options.rs` / `repair/scope.rs` 的候选与作用域；`repair/energy.rs` / `repair/softplus.rs` 由 `WSPRepairCore` 独立建模，搜索向量只把探针表当输入；精确键状态判等已由 `WSPNetStateKey` 覆盖 |
 | WSPNetRest | `biasF32` / `layerScales` / `restoreBiasF32` / `residualF` / `isResidualF` / `checkedAreaF` / `forwardLayersF` / `forwardF` | **`net/{access,shape,residual}.rs` 与 `Net::forward` 残差跳连**：`restoreBiasF32` 直接覆盖 `bias_f32`；`checkedAreaF` 对齐 64 位 `checked_area`（零维 `empty`、乘积溢出 `overflow`、否则 `ok area`）；`forwardF` 按 `input.length == cols` 与 `resid` 分支走 `SkipConn.skipChecked`，长度不齐返回 `none`；`NetRestVectors` 段逐例对拍访问器、面积护栏与残差前向 | `net/access.rs` / `shape.rs` / `residual.rs`；未区分 `Error::Shape` 载荷 |
 | WSPRepairCore | `defaultROpts` / `isGtTwenty` / `isLtNegTwenty` / `horner` / `softplusBits` / `softArg` / `addTerms` / `energyLoop` / `energyF` | **`repair/{options,softplus,energy}.rs` 独立模块模型**：`defaultROpts` 对齐 7 个默认字段；`softplusBits` 对齐 `> 20` 直通、`NaN` 规范 quiet NaN、`< -20` 取 0 与 `|x| ≤ 20` 三段 Horner 多项式（`[0,4]` 7 次、`[4,10]` 6 次、`[10,20]` 4 次，仅用 `f32Add` / `f32Mul`）；`softArg` 对齐 `Pos → -v` / `Neg → v` / `Zero → |v|`，`energyLoop` / `energyF` 对齐 `readout → 目标分支 → f32 顺序累加 → 10.0 × keep.loss`（`natToBits` 用 `roundDyad` 复现 `usize as f32`）；`RepairCoreVectors` 段逐例对拍（含边界输入） | 多项式与 Rust 同式的逐位可执行语义；近似误差（< 6e-5）不是形式化命题；`keep.loss` 失败路径以 `none` 表示 |
-| WSPNetF32 | `withScalesF_some_iff` / `withBiasF32F_nil` / `withBiasF32F_cons` / `signF32_zero_iff` / `signF32_of_neg` / `signF32_of_pos` / `signF32_cases` / `permuteRowsF_output_layer` / `permuteRowsF_bad_layer` / `fnvBytes_append` | **net.rs 的 f32 读数层**：`Dyad` 精确二进有理数与 binary32 位解码 `decodeDyad`；`roundDyad` 按 round-to-nearest-ties-to-even（normal/subnormal/下溢/溢出/±0），`f32Mul` / `f32Add` 逐位建模 NaN 规范化（`0x7FC00000`）、`∞*0` / `∞-∞`、零符号与舍入；`rawRow` 严格按 `acc := f32(bias); acc += f32(w)*x; scale*acc` 顺序（不融合/不结合）；`readoutF` 对齐 `Net::readout`（单层直接 raw、多层首层 raw→sign→中间 activate→末层 raw_trit，不跳过残差——Rust 当前同实现）；`signF32` 对齐 `sign_f32`（NaN/±0→Zero、负号位含 -∞→False、+∞→True）；`withScalesF` / `withBiasF32F` 对齐 `with_scales` / `with_bias_f32` 接受条件与清空语义；`permuteRowsF` 对齐 `permute_rows` 的层越界/输出层拒绝/perm 长度与去重及行列置换；`stateHash` 对齐 `state_hash`（FNV-1a 64，只覆盖层数/形状/resid/三值）；`WspVectors` 的 `NetF32Vectors` 段：21 条 scales、12 条 bias_f32、18 条 sign_f32 位模式、约 26 条 readout（含顺序舍入、subnormal、溢出、NaN、resid 被忽略）、10 条 permute 与 7 条 state_hash 分块证明逐例 `decide` | `net.rs` 的 `with_scales` / `with_bias_f32` / `readout` / `permute_rows` / `sign_f32` / `fnv` 与 `net/state.rs::state_hash`；`net/**` 的 access/residual 仍留 pending |
+| WSPNetF32 | `withScalesF_some_iff` / `withBiasF32F_nil` / `withBiasF32F_cons` / `signF32_zero_iff` / `signF32_of_neg` / `signF32_of_pos` / `signF32_cases` / `permuteRowsF_output_layer` / `permuteRowsF_bad_layer` / `fnvBytes_append` | **net.rs 的 f32 读数层**：`Dyad` 精确二进有理数与 binary32 位解码 `decodeDyad`；`roundDyad` 按 round-to-nearest-ties-to-even（normal/subnormal/下溢/溢出/±0），`f32Mul` / `f32Add` 逐位建模 NaN 规范化（`0x7FC00000`）、`∞*0` / `∞-∞`、零符号与舍入；`rawRow` 严格按 `acc := f32(bias); acc += f32(w)*x; scale*acc` 顺序（不融合/不结合）；`readoutF` 对齐 `Net::readout`（单层直接 raw、多层首层 raw→sign→中间 activate→末层 raw_trit，不跳过残差——Rust 当前同实现）；`signF32` 对齐 `sign_f32`（NaN/±0→Zero、负号位含 -∞→False、+∞→True）；`withScalesF` / `withBiasF32F` 对齐 `with_scales` / `with_bias_f32` 接受条件与清空语义；`permuteRowsF` 对齐 `permute_rows` 的层越界/输出层拒绝/perm 长度与去重及行列置换；`stateHash` 对齐 `state_hash`（FNV-1a 64，只覆盖层数/形状/resid/三值）；`WspVectors` 的 `NetF32Vectors` 段：21 条 scales、12 条 bias_f32、18 条 sign_f32 位模式、约 26 条 readout（含顺序舍入、subnormal、溢出、NaN、resid 被忽略）、10 条 permute 与 7 条 state_hash 分块证明逐例 `decide` | `net.rs` 的 `with_scales` / `with_bias_f32` / `readout` / `permute_rows` / `sign_f32` / `fnv` 与 `net/state.rs::state_hash`；`net/**` 的 access/residual 由 `WSPNetRest` 覆盖 |
 | WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
 | WSPSkip | `zero_layer_skip_identity` / `addSign_neg_self` / `skip_single_row_abstains` / `plain_negate_row_invariant` / `skip_negate_row_breaks` | 零层残差跳连是恒等（`y = sign(act + x)`）；2 层 1×1 最小反例：无跳连时整行取反是 gauge 的，开跳连后把输出从 `0` 变成 `-1` | `skip` 语义；Rust 锚点 `crates/trit-wspace/tests/residual_gauge.rs` |
@@ -1081,9 +1084,9 @@ WSPWire 按真实 WSP2 线格式建模：`from_wsp2` 接受 v1/v2，`to_wsp2` �
 `scripts/wsp_lean_align.py` 每次 CI 都重新生成并比对，主库改布局或模型算错一个
 字节都会红。
 
-WSPNetF32 把 `net.rs` 的读数层按 binary32 位模式建模：`Dyad` 精确二进有理数 + round-to-nearest-ties-to-even 的 `f32Mul` / `f32Add`，按 Rust 顺序逐项累加；`readoutF` 的行为与当前 `Net::readout` 一致（多层忽略 residual 跳连，直接走 `activate`）。`NetF32Vectors` 覆盖 21 条 scales、12 条 bias_f32、18 条 sign 位模式、约 26 条 readout（顺序舍入、subnormal/溢出/NaN、resid 被忽略）、10 条 permute 与 7 条 state_hash。边界：`net/**` 的 access/residual 路径仍未进模型；`WSPRepairCore` 的 softplus 已是纯 f32 分段多项式并逐位建模，不再依赖 libm。
+WSPNetF32 把 `net.rs` 的读数层按 binary32 位模式建模：`Dyad` 精确二进有理数 + round-to-nearest-ties-to-even 的 `f32Mul` / `f32Add`，按 Rust 顺序逐项累加；`readoutF` 的行为与当前 `Net::readout` 一致（多层忽略 residual 跳连，直接走 `activate`）。`NetF32Vectors` 覆盖 21 条 scales、12 条 bias_f32、18 条 sign 位模式、约 26 条 readout（顺序舍入、subnormal/溢出/NaN、resid 被忽略）、10 条 permute 与 7 条 state_hash。边界：`net/**` 的 access/residual 路径由 `WSPNetRest` 覆盖，读数分支与正 scale guard 另由 `WSPNetReadout` 建模；`WSPRepairCore` 的 softplus 已是纯 f32 分段多项式并逐位建模，不再依赖 libm。
 
-WSPRepairSearch 把 `repair.rs` 的搜索控制流（候选顺序、scope + row_ops、same_coord、visited、半径 1/2、束搜索稳定排序与截断、keep 门、预算耗尽）送进 Lean；Oracle 的 loss 与 energy 探针表由 Rust 真跑取表；`softplus` 已改为纯 f32 分段多项式（无 libm），生成向量跨平台逐位可复现，Lean 只对 f32 位模式用 `totalCmpKey` 排序，`RepairSearchVectors` 18 条用例逐例 `decide`。边界：搜索向量只把探针表当输入，公式与逐位语义（含 `energy` 循环 / 阈值分支 / 三段多项式）由 `WSPRepairCore` 独立建模；`options.rs` / `scope.rs` 同样已建模。
+WSPRepairSearch 把 `repair.rs` 的搜索控制流（候选顺序、scope + row_ops、same_coord、visited、半径 1/2、束搜索稳定排序与截断、keep 门、预算耗尽）送进 Lean；`visited` 与 `rank` 的键已换成 `WSPNetStateKey.keyNetBytes` 投影的无损状态键（与 Rust `Net::state_key()` 字节一致，探针表哈希只作 Oracle 索引）；Oracle 的 loss 与 energy 探针表由 Rust 真跑取表；`softplus` 已改为纯 f32 分段多项式（无 libm），生成向量跨平台逐位可复现，Lean 只对 f32 位模式用 `totalCmpKey` 排序，`RepairSearchVectors` 18 条用例逐例 `decide`。边界：搜索向量只把探针表当输入，公式与逐位语义（含 `energy` 循环 / 阈值分支 / 三段多项式）由 `WSPRepairCore` 独立建模；`options.rs` / `scope.rs` 同样已建模。
 
 ### 6.4 逐点 edit DSL：把“改权重”变成可组合规则（2026-12-09）
 
@@ -4074,9 +4077,11 @@ Naga/驱动翻译与真实 GPU 执行不在本模块；u32 算术不回绕由 `M
 约束（无 `sorry` / `admit` / `axiom`）。只写正向安全包、不写反例和不变量加固
 证明的 PR，`scripts/lean_proof_triple.py` 直接判红，CI 不通过。
 
-历史已合入模块冻结在 `scripts/lean_proof_triple_baseline.json` 中豁免且只许变短；
-新文件不得登记进基线绕过门禁。历史文件若在 PR 中新增 `theorem` / `lemma`，该文件
-同样必须补齐完整三件套（`lean.yml` 用 `--base FETCH_HEAD` 检查）。
+历史已合入模块曾冻结在 `scripts/lean_proof_triple_baseline.json` 中豁免；2026-12-19 已把
+192 条历史豁免全部回填并**清空基线**（`files: []`），冻结为空表且禁止再登记文件。
+构建配置/转储入口/导入伞/向量生成脚本由脚本的 `NON_PROOF_FILES` /
+`NON_PROOF_PREFIXES` 明确排除，不冒充证明模块；其余全部证明模块必须携带完整三件套，
+PR 中新增 `theorem` / `lemma` 时同样检查（`lean.yml` 用 `--base FETCH_HEAD`）。
 
 ### 6.27 trit-gpu 并发内存模型：barrier 分相与 atomicAdd（`WgslConcurrency`，2026-12-17）
 
@@ -4314,19 +4319,19 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   `compile_suffix_forward` / `compile_ignores_suffix`。
   代价是换位引理按用途写成两条**单态**版（值域 `Int` / `Trit`）；
   早先的全多态版本会带进 `Classical.choice`，已删除。
-- **WSP 未证栏（本轮收窄后）**：`Patch` 事务层与 `repair` 的最小编辑数最优性**已经建模**
-  （`WSPPatchTx` / `WSPDiff` / `WSPRepair`），剩下的缺口只有三处，且都写在对应模块的
-  文件头里：① 去重：原先 `repair.rs` 的 `visited: HashSet<u64>` 按 `Net::state_hash()`
-  判等，而 `state_hash` 不是单射（`fnv_not_injective`），去重原则上会误删状态；**本轮已换成
-  `HashSet<Box<[u8]>>` + `Net::state_key()`**（等键 ⟺ 状态逐位相同，`net/state.rs`），
-  哈希不再参与判等。`WSPRepair` 的层定义仍**不去重**（更保守），"去重不改变首次命中深度"
-  这条论证（相同状态有相同后继）**未形式化**，目前只由 `state_key` 的编码结构与单测承担；
-  ② 最小性原来只相对**给定候选编辑集**，现已抬成**全域最小**——`allCands n` 覆盖所有
-  坐标在界内的单点编辑，`search_minimal_all` 给出「任一能把 `goal` 做成的补丁长度
-  ≥ 首次命中层号」；仍然不含行级编辑（见文末 WSPPatchTx 边界）；
-  ③ 大网络的 `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs`
-  自己也没这么主张），模型只镜像小网络那条 BFS。任意非相邻置换、跨多层整链、
-  任意前后缀现在都有了（`preAct_of_perm_zip` / `forward_swap_units_at`），不再挂在未证栏。
+- **WSP 未证栏（本轮收口后）**：`.github/lean-pending.txt` 当前为空；`net/**` 与
+  `repair/**` 已移入证明域。`Patch` 事务层、`repair` 最小编辑数、无损状态键与 f32
+  读数分支均已建模（`WSPPatchTx` / `WSPDiff` / `WSPRepair` / `WSPRepairDedup` /
+  `WSPNetStateKey` / `WSPNetReadout`），并由 `WSPNetRepairVectors` 从 Rust 实跑
+  `readout` / `state_key` / `repair` 逐例对拍。仍如实保留的边界：① 大网络的
+  `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs` 自己也没这么
+  主张），模型只镜像小网络 BFS；② `WSPRepairDedup` 证明的是逐层精确键去重保持解存在性
+  与首次命中深度，Rust 的全局 `visited` 跨层剪枝靠同一「等键⟺状态相同」事实与向量对拍
+  支撑，未单独做跨层状态集形式化；③ f32 读数用精确有理数 `Q` 模型覆盖分支与乘法，
+  IEEE-754 舍入/溢出仍由 `WSPF32Bits` 分类模型与 Rust 向量对拍承担，不是完整 IEEE 语义；
+  ④ 行级编辑（`SwapRows` / `NegateRow` / tile）没有进 `WSPRepair` 模型。
+  任意非相邻置换、跨多层整链、任意前后缀现在都有了（`preAct_of_perm_zip` /
+  `forward_swap_units_at`），不再挂在未证栏。
 - **本轮新增的公理面事实（如实记录）**：`WSPDiff` / `WSPRepair` / `WSPChecksum` 的新定理
   实测 `[propext, Quot.sound]`（`WSPRepair` 的 `layerAt_sound` / `layerAt_complete` /
   `search_sound` 只有 `[propext]`）；但 `WSPPatchTx` §5 的 `applyAux_dedup` /

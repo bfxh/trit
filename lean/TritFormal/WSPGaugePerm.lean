@@ -418,3 +418,7 @@ theorem signedOrbit_exact [DecidableEq α] {xs : List α} (h : xs.Nodup) :
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signedOrbit_sound
+-- @proof-triple negative: eraseFirst_cons_of_ne
+-- @proof-triple hardened: mem_allMasks

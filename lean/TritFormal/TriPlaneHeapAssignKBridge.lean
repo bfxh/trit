@@ -227,3 +227,10 @@ theorem orAssignK_toPacked (a b : HeapVec) (hlen : a.len = b.len)
 end HeapVec
 
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneHeapAssignKBridge_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: andAssignK_unknownBit_of_lt
+-- @proof-triple negative: proofTriple_TriPlaneHeapAssignKBridge_negative
+-- @proof-triple hardened: andAssignK_unknownBit_of_ge

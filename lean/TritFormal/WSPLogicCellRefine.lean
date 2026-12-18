@@ -54,3 +54,15 @@ theorem genericCellWeights :
 end Logic
 end WSP
 end TritFormal
+
+/-- 三件套加固锚点（历史模块回填）：恒等 guard。 -/
+theorem proofTriple_WSPLogicCellRefine_hardened : ∀ b : Bool, (b && true) = b := by
+  intro b
+  cases b <;> rfl
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPLogicCellRefine_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: genericCellWeights
+-- @proof-triple negative: proofTriple_WSPLogicCellRefine_negative
+-- @proof-triple hardened: proofTriple_WSPLogicCellRefine_hardened

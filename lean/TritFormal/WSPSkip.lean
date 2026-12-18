@@ -262,3 +262,7 @@ theorem resid2x2_negate_breaks :
 end SkipConn
 end WSP
 end TritFormal
+
+-- @proof-triple positive: resid2x2_forward
+-- @proof-triple negative: skipChecked_none_iff
+-- @proof-triple hardened: skipChecked_some_iff

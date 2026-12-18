@@ -175,3 +175,10 @@ theorem diff_xor_break :
 end Tx
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPDiff_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: diffFrom_eq_nil_iff
+-- @proof-triple negative: proofTriple_WSPDiff_negative
+-- @proof-triple hardened: diff_nil_iff

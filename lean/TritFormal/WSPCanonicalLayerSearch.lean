@@ -215,3 +215,7 @@ end WSP
 end TritFormal
 
 
+
+-- @proof-triple positive: mem_keysAtMin_of
+-- @proof-triple negative: keysAtMin_ne_nil
+-- @proof-triple hardened: keysAtMin_subset

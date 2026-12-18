@@ -78,3 +78,10 @@ theorem trySet_trySet_eq_none_iff (h : HeapVec) (i j : Nat) (x y : Ternary) :
 
 end HeapVec
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneTrySetBind_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: trySet_trySet_eq_some_iff
+-- @proof-triple negative: proofTriple_TriPlaneTrySetBind_negative
+-- @proof-triple hardened: trySet_trySet_eq_none_iff

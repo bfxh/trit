@@ -276,3 +276,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: eq_of_dvd_sub_mul
+-- @proof-triple negative: fnv_collision_two_ne
+-- @proof-triple hardened: fnvMod_eq

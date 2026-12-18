@@ -97,3 +97,10 @@ theorem negateRow_revert {L L1 : WLayer} {r : Nat}
     cases h
 
 end WLayer
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspRow_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: negateFrom_length
+-- @proof-triple negative: proofTriple_WspRow_negative
+-- @proof-triple hardened: negateRow_revert

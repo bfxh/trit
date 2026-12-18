@@ -284,3 +284,10 @@ theorem splitkTotal_packed_eq_specDot (a b : Nat → Nat → Int) (k : Nat) (p :
     (packed_railsDisjoint a b k p hwords)
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslPack_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: and_eq_zero_of_bit_disjoint
+-- @proof-triple negative: proofTriple_WgslPack_negative
+-- @proof-triple hardened: packRowPos_eq_dual

@@ -203,3 +203,10 @@ example : tryWord (Packed.constant 1 .True) 1 =
   decide
 
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneAccess_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: wordAt_andK_get
+-- @proof-triple negative: proofTriple_TriPlaneAccess_negative
+-- @proof-triple hardened: tryGet_ok

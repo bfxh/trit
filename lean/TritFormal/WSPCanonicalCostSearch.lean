@@ -1578,3 +1578,7 @@ end CostSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: searchBestStatsCost_best_eq_searchBestPrunedExact
+-- @proof-triple negative: searchBestBoundedCost_none_iff_not_within
+-- @proof-triple hardened: searchBestBoundedCost_some_iff_within

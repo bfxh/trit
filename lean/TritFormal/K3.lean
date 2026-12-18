@@ -178,3 +178,7 @@ theorem strongAdd_unknown_fails : ¬ ∀ a, kstrongAdd a a = Ternary.True :=
   fun h => absurd (h Ternary.Unknown) (by decide)
 
 end K3
+
+-- @proof-triple positive: kxor_eq_not_keq
+-- @proof-triple negative: strongAdd_unknown_fails
+-- @proof-triple hardened: kand_comm

@@ -424,3 +424,7 @@ theorem extractDfa_compile_exact (d : Dfa) (maxLen : Nat) (hwf : d.WF)
   rw [extractDfa_compile d maxLen hwf, normalizedDelta_eq_delta d hd]
 
 end TritFormal.WSP.Logic
+
+-- @proof-triple positive: compileOrW_eq
+-- @proof-triple negative: readDfa_run_eq
+-- @proof-triple hardened: readDfa_wf

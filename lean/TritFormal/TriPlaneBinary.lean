@@ -148,3 +148,7 @@ example : (ofWords [wordLow3] 3 (by decide)).get 3 = .False := by
   native_decide
 
 end TriPlane
+
+-- @proof-triple positive: get_ofWords_append
+-- @proof-triple negative: get_ofWords_padded
+-- @proof-triple hardened: tryFromBinary_ok

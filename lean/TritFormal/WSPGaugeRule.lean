@@ -572,3 +572,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: map_eq_map_finRange_getD_of_length
+-- @proof-triple negative: exists_applySwaps_eq_signedLayer_false
+-- @proof-triple hardened: applySwaps_eq_map_getD_w

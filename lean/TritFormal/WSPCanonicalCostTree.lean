@@ -128,3 +128,7 @@ end CostTreeSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: walk_searchCostTree_some_iff
+-- @proof-triple negative: walk_searchCostTree_none_iff
+-- @proof-triple hardened: keys_searchCostTree

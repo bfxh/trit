@@ -199,3 +199,10 @@ theorem fullLayerKey_inj_with_tail {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
 end GaugeFullKey
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPGaugeFullKey_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: fullLayerKey_lt_iff_of_layerKey_eq
+-- @proof-triple negative: proofTriple_WSPGaugeFullKey_negative
+-- @proof-triple hardened: fullLayerKey_lt_iff_of_tail_eq

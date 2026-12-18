@@ -137,3 +137,7 @@ example : (orAssignB (constant 2 .Unknown) (constant 2 .True)).isOk = true := by
 
 end Packed
 end TriPlane
+
+-- @proof-triple positive: andAssignK_ok
+-- @proof-triple negative: orAssignK_error
+-- @proof-triple hardened: checkShape_ok

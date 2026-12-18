@@ -269,3 +269,7 @@ theorem reach_final : Reach (3, 3) := by
 
 end KeyRotation
 end TritFormal
+
+-- @proof-triple positive: wellFormed_fresh
+-- @proof-triple negative: closed_rejects_old
+-- @proof-triple hardened: wellFormed_retire

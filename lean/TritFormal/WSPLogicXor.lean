@@ -169,3 +169,7 @@ theorem xor_unit0_load_bearing :
 end LogicXor
 end WSP
 end TritFormal
+
+-- @proof-triple positive: xor_forward_eq_hidden
+-- @proof-triple negative: xor_hidden_not_injective
+-- @proof-triple hardened: xor_net_eq_dfa

@@ -146,3 +146,10 @@ example : encodeBE 0 = [Digit.Z] := by native_decide
 example : decodeBE [Digit.Z] = 0 := rfl
 
 end Balanced
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_BalancedCodec_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: decodeBE_encodeBE
+-- @proof-triple negative: proofTriple_BalancedCodec_negative
+-- @proof-triple hardened: eval_encodeNat

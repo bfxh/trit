@@ -114,3 +114,7 @@ example :
 
 end Packed
 end TriPlane
+
+-- @proof-triple positive: get_set_self
+-- @proof-triple negative: set_unknown_not_isBinary
+-- @proof-triple hardened: set_len

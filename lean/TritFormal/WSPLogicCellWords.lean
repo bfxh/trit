@@ -211,3 +211,7 @@ theorem mod3Cell_trace_any (w : List Trit) (n : Nat) :
 end Logic
 end WSP
 end TritFormal
+
+-- @proof-triple positive: encode3_eq_flatMap
+-- @proof-triple negative: encode3_succ
+-- @proof-triple hardened: encOf_eq_symBits

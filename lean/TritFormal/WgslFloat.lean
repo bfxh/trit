@@ -118,3 +118,7 @@ theorem float_safety (lenA lenB grid partialsLen : Nat)
     omega
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: floatTreeOffsets_length
+-- @proof-triple negative: floatTreeOffsets_nonzero
+-- @proof-triple hardened: float_safety

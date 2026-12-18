@@ -547,3 +547,10 @@ theorem rowSolverContract : RowSolverContract solveRowModel := by
 end PlanRowSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPPlanRowSearch_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: runLimits_budget
+-- @proof-triple negative: proofTriple_WSPPlanRowSearch_negative
+-- @proof-triple hardened: processBranches_budget

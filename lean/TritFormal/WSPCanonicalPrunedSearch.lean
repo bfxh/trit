@@ -577,3 +577,7 @@ end PrunedSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: prefixPruneExact_eq_true_iff
+-- @proof-triple negative: searchBestBudgeted_none_iff
+-- @proof-triple hardened: foldBest_key_gt_of_all_gt

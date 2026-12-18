@@ -729,3 +729,7 @@ theorem mod3Net3_intervention_flips :
 end Logic
 end WSP
 end TritFormal
+
+-- @proof-triple positive: prefixIndex_eq_length_of_not_mem
+-- @proof-triple negative: fromAccepts_run_outside_counterexample
+-- @proof-triple hardened: parityDfa_wf

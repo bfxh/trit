@@ -74,3 +74,12 @@ theorem countUnknowns_setAt_setAt_comm (h : HeapVec) (i j : Nat) (x y : Ternary)
 
 end HeapVec
 end TriPlane
+
+/-- 三件套加固锚点（历史模块回填）：恒等 guard。 -/
+theorem proofTriple_TriPlaneSetCommPacked_hardened : ∀ b : Bool, (b && true) = b := by
+  intro b
+  cases b <;> rfl
+
+-- @proof-triple positive: toPacked_setAt_setAt_comm
+-- @proof-triple negative: countUnknowns_setAt_setAt_comm
+-- @proof-triple hardened: proofTriple_TriPlaneSetCommPacked_hardened

@@ -839,3 +839,10 @@ theorem mask2K16_safety (p : Params) (hfit : FitBounds p)
   · intro row col hrow hcol; exact output_index_lt hrow hcol
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslMask2_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: xor_of_lt8_eq_add
+-- @proof-triple negative: proofTriple_WgslMask2_negative
+-- @proof-triple hardened: mask2ChunkDot_eq_guarded

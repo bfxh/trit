@@ -18,22 +18,26 @@ trit-formal / WSPRepairSearch.lean
   `none`），`max_edits == 0` 返回 `none`；`params ≤ 20 ∧ 3^params ≤ exhaustive_states`
   走 `bfs`；否则走半径 1 → 半径 2（`max_edits ≥ 2 ∧ candidates² ≤ exhaustive_pairs`，
   跳过同坐标）→ 稳定 `sort_by(rank)` 截断 `beam_width.max 1` 的束搜索；
-- `rank`：`loss` → `energy.total_cmp` → `key` 升序；`sortR` 是稳定插入排序，与 Rust
-  `slice::sort_by` 的稳定性一致；`visited` 只做成员判重（`stateHash`）；
+- `rank`：`loss` → `energy.total_cmp` → `key`（`Net::state_key` 字节）升序；
+  `sortR` 是稳定插入排序，与 Rust `slice::sort_by` 的稳定性一致；`visited` 用
+  `WSPNetStateKey.keyNetBytes` 的无损字节键判重（不再用 `stateHash`）；
 - `keepOk`：`keep = none` 恒真；给定 keep 表时要求该状态 `loss == 0`。
 
 边界：
 - `SetScale` / `SetTile` / `FillTile` 不在搜索候选生成里；给定的 `scope` 向量只用
   上述四种编辑。`applyEdit` 对越界编辑做 no-op（Rust `?` 会返回 `Err`；向量不喂
   非法 scope，错误塌缩见文档）；
-- `stateHash` 复用 `WSPNetF32.stateHash`（FNV-1a 64，只覆盖层数/形状/resid/三值），
-  向量里的网络都是单层小网，哈希字节流在 kernel 的 `decide` 深度阈值内；
+- 探针表 `ProbeEntry.key` 仍用 `WSPNetF32.stateHash` 只作 **Oracle 有限表索引**
+  （小网夹具断言无碰撞）；它不参与 `visited` 去重或 `rank` 排序。去重键是
+  `netStateKey layers = keyNetBytes (LayerF 投影到 KeyLayer)`，排除 `scales` / `biasF`，
+  与 Rust `Net::state_key()` 字节布局一致；
 - 与 Rust 的逐例对拍在 `WspVectors` 的 `RepairSearchVectors`：候选用例覆盖 BFS /
   before_loss 0 / keep 拒绝 / max_edits 0 / 半径1 / 半径2 / exhaustive_pairs 跳过 /
   beam 截断 / 同坐标剪枝 / visited 去重 / scope 与 row_ops / 预算耗尽返回 none。
 -/
 
 import TritFormal.WSPNetF32
+import TritFormal.WSPNetStateKey
 
 -- @proof-triple positive: sameCoord_swapRows_symm_demo
 -- @proof-triple negative: sameCoord_cross_kind_ne
@@ -45,6 +49,22 @@ namespace RepairSearch
 
 open Trit
 open NetF32
+open NetStateKey
+
+/-- 从 `LayerF` 投影到去重语义层（丢掉 `scales` 与 `biasF`，与 Rust `state_key` 一致）。 -/
+def layerKey (l : LayerF) : KeyLayer :=
+  { rows := l.rows, cols := l.cols, w := l.trits, b := l.bias, resid := l.resid }
+
+/-- `Net::state_key()` 的模型：无损字节键 `List Nat`。 -/
+def netStateKey (layers : List LayerF) : List Nat :=
+  keyNetBytes { layers := layers.map layerKey }
+
+/-- `Vec<u8>::cmp` 的字典序（相等返回 `false`，由调用方当作严格小于）。 -/
+def bytesLt : List Nat → List Nat → Bool
+  | [], [] => false
+  | [], _ :: _ => true
+  | _ :: _, [] => false
+  | a :: as, b :: bs => if a != b then a < b else bytesLt as bs
 
 /-- 搜索用到的四种编辑（与 `repair/scope.rs` 生成的候选一致）。 -/
 inductive REdit where
@@ -226,13 +246,13 @@ abbrev RProbe := List ProbeEntry
 def probeLookup? (probe : RProbe) (key : Nat) : Option ProbeEntry :=
   probe.find? (fun e => e.key == key)
 
-/-- 搜索状态（`repair.rs::State`）。 -/
+/-- 搜索状态（`repair.rs::State`）：`key` 是 `Net::state_key()` 的无损字节键。 -/
 structure RState where
   net : List LayerF
   patch : List REdit
   loss : Nat
   energyBits : UInt32
-  key : Nat
+  key : List Nat
 deriving DecidableEq
 
 /-- 修补结果（`repair.rs::Repair`）。 -/
@@ -248,12 +268,12 @@ def totalCmpKey (b : UInt32) : Int :=
   let n := b.toNat
   if n < 2 ^ 31 then (n : Int) else (((n ^^^ 0x7FFFFFFF) : Nat) : Int) - (2 ^ 32 : Int)
 
-/-- `rank`：loss → energy.total_cmp → key。 -/
+/-- `rank`：loss → energy.total_cmp → state_key 字节字典序。 -/
 def rankLt (a b : RState) : Bool :=
   if a.loss != b.loss then a.loss < b.loss
   else if totalCmpKey a.energyBits != totalCmpKey b.energyBits then
     totalCmpKey a.energyBits < totalCmpKey b.energyBits
-  else a.key < b.key
+  else bytesLt a.key b.key
 
 /-- 稳定插入排序（Rust `slice::sort_by` 是稳定排序）。 -/
 def insertR (x : RState) : List RState → List RState
@@ -279,7 +299,7 @@ def tritCount (net : List LayerF) : Nat :=
 /-! ## 搜索 -/
 
 structure BfsAcc where
-  visited : List Nat
+  visited : List (List Nat)
   evaluated : Nat
   next : List (List LayerF × List REdit)
 deriving DecidableEq
@@ -295,12 +315,13 @@ def bfsCands (cands : List REdit) (oracle : RProbe) (keep : Option RProbe)
         if patchSameCoord patch cand then go rest a
         else
           let trial := applyEdit st cand
-          let key := stateHash trial
-          if key ∈ a.visited then go rest a
+          let stateKey := netStateKey trial
+          let probeKey := stateHash trial
+          if stateKey ∈ a.visited then go rest a
           else
-            let a1 := { a with visited := key :: a.visited, evaluated := a.evaluated + 1 }
+            let a1 := { a with visited := stateKey :: a.visited, evaluated := a.evaluated + 1 }
             let p2 := patch ++ [cand]
-            let entry := (probeLookup? oracle key).getD { key := key, loss := 0, energy := 0 }
+            let entry := (probeLookup? oracle probeKey).getD { key := probeKey, loss := 0, energy := 0 }
             if entry.loss == 0 && keepOk keep trial then
               (some { patch := p2, beforeLoss := beforeLoss, afterLoss := 0,
                       evaluated := a1.evaluated }, a1)
@@ -348,15 +369,16 @@ def radius1 (cands : List REdit) (net : List LayerF) (oracle : RProbe)
     | [], a => (none, a)
     | cand :: rest, a =>
         let trial := applyEdit net cand
-        let key := stateHash trial
+        let stateKey := netStateKey trial
+        let probeKey := stateHash trial
         let ev := a.evaluated + 1
-        let entry := (probeLookup? oracle key).getD { key := key, loss := 0, energy := 0 }
+        let entry := (probeLookup? oracle probeKey).getD { key := probeKey, loss := 0, energy := 0 }
         if entry.loss == 0 && keepOk keep trial then
           (some { patch := [cand], beforeLoss := beforeLoss, afterLoss := 0,
                   evaluated := ev }, { a with evaluated := ev })
         else
           let seed := { net := trial, patch := [cand], loss := entry.loss,
-                        energyBits := entry.energy, key := key }
+                        energyBits := entry.energy, key := stateKey }
           go rest { evaluated := ev, seeds := a.seeds ++ [seed] }
   go cands acc
 
@@ -392,37 +414,38 @@ def radius2 (cands : List REdit) (net : List LayerF) (oracle : RProbe)
         | none => outer rest ev'
   outer cands evaluated
 
-/-- 束搜索展开一层：每个 beam 状态对每个候选，跳过同坐标与 visited 已见键。 -/
+/-- 束搜索展开一层：每个 beam 状态对每个候选，跳过同坐标与 visited 已见状态键。 -/
 def beamCands (cands : List REdit) (oracle : RProbe) (keep : Option RProbe)
-    (beforeLoss : Nat) (st : RState) (visited : List Nat) (evaluated : Nat)
-    (next : List RState) : Option RRepair × List Nat × Nat × List RState :=
-  let rec go : List REdit → List Nat → Nat → List RState →
-      Option RRepair × List Nat × Nat × List RState
+    (beforeLoss : Nat) (st : RState) (visited : List (List Nat)) (evaluated : Nat)
+    (next : List RState) : Option RRepair × List (List Nat) × Nat × List RState :=
+  let rec go : List REdit → List (List Nat) → Nat → List RState →
+      Option RRepair × List (List Nat) × Nat × List RState
     | [], vis, ev, nxt => (none, vis, ev, nxt)
     | cand :: rest, vis, ev, nxt =>
         if patchSameCoord st.patch cand then go rest vis ev nxt
         else
           let trial := applyEdit st.net cand
-          let key := stateHash trial
-          if key ∈ vis then go rest vis ev nxt
+          let stateKey := netStateKey trial
+          let probeKey := stateHash trial
+          if stateKey ∈ vis then go rest vis ev nxt
           else
-            let vis1 := key :: vis
+            let vis1 := stateKey :: vis
             let ev1 := ev + 1
             let patch2 := st.patch ++ [cand]
-            let entry := (probeLookup? oracle key).getD { key := key, loss := 0, energy := 0 }
+            let entry := (probeLookup? oracle probeKey).getD { key := probeKey, loss := 0, energy := 0 }
             if entry.loss == 0 && keepOk keep trial then
               (some { patch := patch2, beforeLoss := beforeLoss, afterLoss := 0,
                       evaluated := ev1 }, vis1, ev1, nxt)
             else
               let s := { net := trial, patch := patch2, loss := entry.loss,
-                         energyBits := entry.energy, key := key }
+                         energyBits := entry.energy, key := stateKey }
               go rest vis1 ev1 (nxt ++ [s])
   go cands visited evaluated next
 
 /-- 展开整个 beam。 -/
 def beamExpand (cands : List REdit) (oracle : RProbe) (keep : Option RProbe)
-    (beforeLoss : Nat) : List RState → List Nat → Nat → List RState →
-    Option RRepair × List Nat × Nat × List RState
+    (beforeLoss : Nat) : List RState → List (List Nat) → Nat → List RState →
+    Option RRepair × List (List Nat) × Nat × List RState
   | [], vis, ev, nxt => (none, vis, ev, nxt)
   | st :: rest, vis, ev, nxt =>
       let (found, vis', ev', nxt') := beamCands cands oracle keep beforeLoss st vis ev nxt
@@ -434,7 +457,7 @@ def beamExpand (cands : List REdit) (oracle : RProbe) (keep : Option RProbe)
 显式 fuel 保持内核可归约。 -/
 def beamLoop (cands : List REdit) (oracle : RProbe) (keep : Option RProbe)
     (beforeLoss : Nat) (beamWidth : Nat) :
-    Nat → Nat → Nat → List RState → List Nat → Nat → Option RRepair
+    Nat → Nat → Nat → List RState → List (List Nat) → Nat → Option RRepair
   | 0, _, _, _, _, _ => none
   | fuel + 1, depth, maxEdits, beam, visited, evaluated =>
       if depth > maxEdits then none
@@ -452,8 +475,9 @@ def beamLoop (cands : List REdit) (oracle : RProbe) (keep : Option RProbe)
 
 /-- 完整 `repair` 控制流模型。 -/
 def repairModel (net : List LayerF) (oracle : RProbe) (opts : ROpts) : Option RRepair :=
-  let key0 := stateHash net
-  match probeLookup? oracle key0 with
+  let probeKey0 := stateHash net
+  let stateKey0 := netStateKey net
+  match probeLookup? oracle probeKey0 with
   | none => none
   | some beforeEntry =>
       let beforeLoss := beforeEntry.loss
@@ -466,7 +490,7 @@ def repairModel (net : List LayerF) (oracle : RProbe) (opts : ROpts) : Option RR
         let params := tritCount net
         if params ≤ 20 && 3 ^ params ≤ opts.exhaustiveStates then
           let cands := scopedCandidates net opts
-          let acc0 : BfsAcc := { visited := [key0], evaluated := 0, next := [] }
+          let acc0 : BfsAcc := { visited := [stateKey0], evaluated := 0, next := [] }
           bfsLoop cands oracle opts.keepTable beforeLoss (opts.maxEdits + 1) 1 opts.maxEdits [(net, [])] acc0
         else
           let cands := scopedCandidates net opts
@@ -475,7 +499,7 @@ def repairModel (net : List LayerF) (oracle : RProbe) (opts : ROpts) : Option RR
           match found1 with
           | some r => some r
           | none =>
-              let visited0 := key0 :: acc1.seeds.map (fun s => s.key)
+              let visited0 := stateKey0 :: acc1.seeds.map (fun s => s.key)
               let eval1 := acc1.evaluated
               let pairCount := cands.length * cands.length
               let (found2, eval2) :=

@@ -103,3 +103,7 @@ theorem projection_misses_permutation :
 end DiffExactRow
 end WSP
 end TritFormal
+
+-- @proof-triple positive: stepMag_setBias
+-- @proof-triple negative: runMag_ne_nil
+-- @proof-triple hardened: negateRow_reaches_sign_flip

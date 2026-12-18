@@ -446,3 +446,7 @@ end GaugeSearch
 end WSP
 end TritFormal
 
+
+-- @proof-triple positive: visit_sound
+-- @proof-triple negative: visit_none_no_beat
+-- @proof-triple hardened: visitBounded_eq_visitStack

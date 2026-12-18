@@ -190,3 +190,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: candidateRules_apply_target
+-- @proof-triple negative: fold_negateRowAt_prefix
+-- @proof-triple hardened: fold_swapAdjacentRowAt_prefix_exact

@@ -423,3 +423,7 @@ theorem RowSolverContract.empty_nodes {solveRow} (h : RowSolverContract solveRow
 end PlanRow
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signOf_eq_true_iff
+-- @proof-triple negative: signOf_eq_false_iff
+-- @proof-triple hardened: budgetOk_nodes_le

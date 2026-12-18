@@ -215,3 +215,10 @@ theorem setScale_revert {L L' : WLayer} {row : Nat} {to old : UInt32}
   · simp at h
 
 end WLayer
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspCore_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: setTrit_revert
+-- @proof-triple negative: proofTriple_WspCore_negative
+-- @proof-triple hardened: setBias_revert

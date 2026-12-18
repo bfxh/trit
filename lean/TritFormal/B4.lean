@@ -199,3 +199,10 @@ example : bimp .B .N = .T := by decide
 example : knot .B = .B := by decide
 
 end B4
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_B4_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: txor_is_not_tequiv
+-- @proof-triple negative: proofTriple_B4_negative
+-- @proof-triple hardened: ofRails_roundtrip

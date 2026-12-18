@@ -137,6 +137,10 @@ import TritFormal.WSPGaugeBubbleRust
 import TritFormal.WSPBudget
 import TritFormal.WSPBudgetPair
 import TritFormal.WSPRepair
+import TritFormal.WSPNetReadout
+import TritFormal.WSPNetStateKey
+import TritFormal.WSPRepairDedup
+import TritFormal.WSPNetRepairVectors
 import TritFormal.WSPRepairSearch
 import TritFormal.WSPRepairCore
 import TritFormal.WSPAudit

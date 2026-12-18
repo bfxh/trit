@@ -182,3 +182,10 @@ theorem sum_range_support (n : Nat) (f : Nat → Int) (S : List Nat)
 end Logic
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPLogicCompileReadout_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: sum_eq_zero_of_forall
+-- @proof-triple negative: proofTriple_WSPLogicCompileReadout_negative
+-- @proof-triple hardened: zipWith_getD

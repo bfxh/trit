@@ -342,3 +342,7 @@ example : (fromBinary (1#64)).get 0 = Ternary.True := by
 
 end WordBits
 end TriPlane
+
+-- @proof-triple positive: allOnes_eq_not_zero
+-- @proof-triple negative: get_fromBinary
+-- @proof-triple hardened: checkedGet_of_lt

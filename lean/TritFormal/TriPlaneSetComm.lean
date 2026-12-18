@@ -122,3 +122,7 @@ theorem get?_setAt_setAt_comm (h : HeapVec) (i j k : Nat) (x y : Ternary)
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: get_setAt_setAt_comm
+-- @proof-triple negative: onesBit_setAt_setAt_comm
+-- @proof-triple hardened: unknownBit_setAt_setAt_comm

@@ -486,3 +486,7 @@ theorem splitk_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
   · intro z _; rfl
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: sliceThreadSum_eq_range
+-- @proof-triple negative: splitk_cover
+-- @proof-triple hardened: splitk_safety

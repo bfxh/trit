@@ -299,3 +299,7 @@ theorem demoLog_verify : Verify demoLog := by
 end Audit
 end WSP
 end TritFormal
+
+-- @proof-triple positive: verifyFrom_append_iff
+-- @proof-triple negative: byte_tamper_rejected
+-- @proof-triple hardened: verify_append_singleton_iff

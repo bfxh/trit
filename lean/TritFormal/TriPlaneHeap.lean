@@ -137,3 +137,7 @@ end HeapVec
 
 
 end TriPlane
+
+-- @proof-triple positive: words_eq_wordCount
+-- @proof-triple negative: toPacked_get_padded
+-- @proof-triple hardened: heapBitAt_mul_add

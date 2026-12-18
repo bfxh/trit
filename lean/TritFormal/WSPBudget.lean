@@ -225,3 +225,7 @@ theorem walk_contract {fuel : Nat} {t : SearchTree} {ks : List (List Int)} :
     rwa [hsum] at hext
 
 end TritFormal.WSP.Budget
+
+-- @proof-triple positive: stackWork_append
+-- @proof-triple negative: walk_complete
+-- @proof-triple hardened: walk_keys

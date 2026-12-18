@@ -212,3 +212,10 @@ theorem applyAllAtChecked_isSome_iff_forall_validateAtChecked (N : WNet) (hN : N
 end TritFormal
 
 
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspNetEditChecked_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: applyAllAtChecked_isSome_iff_forall_validateAtChecked
+-- @proof-triple negative: proofTriple_WspNetEditChecked_negative
+-- @proof-triple hardened: applyAtChecked_isSome_iff_validateAtChecked

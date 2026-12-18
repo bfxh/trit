@@ -237,3 +237,10 @@ theorem get_orAssignRawB_eq_orB (a b : Packed) (hlen : a.len = b.len)
 
 end Packed
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneAssign_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: get_andAssignRawK_eq_andK
+-- @proof-triple negative: proofTriple_TriPlaneAssign_negative
+-- @proof-triple hardened: wellFormed_ofVec

@@ -327,3 +327,7 @@ end CostZipper
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: searchBestBoundedCostCounts_zipper_some_state_eq_searchBest
+-- @proof-triple negative: searchBestBoundedCost_normalizeNet_some_state_eq_selected
+-- @proof-triple hardened: searchBestBoundedCost_zipper_some_state_eq_searchBest

@@ -469,3 +469,7 @@ theorem reuse_split_safety (words factor : Nat) (hfactor : reuseFactorValid fact
     exact reuseBegin_add_lt_2p32 words factor z hfactor hw hz
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: div64_add_eq
+-- @proof-triple negative: reuse_cover
+-- @proof-triple hardened: colmap_safety

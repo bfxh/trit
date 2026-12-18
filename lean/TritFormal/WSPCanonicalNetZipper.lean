@@ -1126,3 +1126,7 @@ end NetZipper
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: layerKey_lengths_map_eq_of_dims
+-- @proof-triple negative: zipper_step_ne_nil
+-- @proof-triple hardened: netKey_lt_iff_skeleton_lt_of_dims_uniform

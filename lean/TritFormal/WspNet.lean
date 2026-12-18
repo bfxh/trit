@@ -172,3 +172,7 @@ theorem no_chain_of_mismatch {L L' : WLayer} {ls : List WLayer}
   intro hc
   cases hc with
   | cons hrow _ => exact h hrow
+
+-- @proof-triple positive: forwardBatch_eq_mapM
+-- @proof-triple negative: no_chain_of_mismatch
+-- @proof-triple hardened: activate_length

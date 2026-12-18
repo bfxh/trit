@@ -519,3 +519,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: sum_map_length_eq_length_mul
+-- @proof-triple negative: scaleKey_ne_nil
+-- @proof-triple hardened: layerBranches_walk_min_all

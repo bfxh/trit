@@ -405,3 +405,7 @@ example : toBools (ofTernary [Ternary.True, Ternary.False]) = some [true, false]
 
 end Packed
 end TriPlane
+
+-- @proof-triple positive: countUnknowns_eq_zero_iff
+-- @proof-triple negative: laneUnknowns_known
+-- @proof-triple hardened: isBinaryB_iff

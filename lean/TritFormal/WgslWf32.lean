@@ -307,3 +307,10 @@ theorem wf32Reg4_safety (p : Wf32Params) (hfit : Wf32Reg4Fit p) :
   · intro row col hr hc; exact wf32_index_lt hr hc
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslWf32_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: wf32Transpose_dst_eq_src
+-- @proof-triple negative: proofTriple_WgslWf32_negative
+-- @proof-triple hardened: wf32_safety

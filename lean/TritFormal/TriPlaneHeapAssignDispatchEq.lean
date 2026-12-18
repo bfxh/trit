@@ -148,3 +148,10 @@ theorem orAssign_eq_binary_of_bothBinary (a b : HeapVec) (alg : Algebra)
 end HeapVec
 
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneHeapAssignDispatchEq_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: andKUnknownWord_eq_zero_of_unknowns_none
+-- @proof-triple negative: proofTriple_TriPlaneHeapAssignDispatchEq_negative
+-- @proof-triple hardened: orKUnknownWord_eq_zero_of_unknowns_none

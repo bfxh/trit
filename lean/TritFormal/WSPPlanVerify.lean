@@ -412,3 +412,7 @@ theorem demo_verifyPlan_rejects_patch : verifyPlan demoNet
 end PlanVerify
 end WSP
 end TritFormal
+
+-- @proof-triple positive: oracleExact_sound
+-- @proof-triple negative: verifyPlan_sound
+-- @proof-triple hardened: verifyRowChecks_sound
