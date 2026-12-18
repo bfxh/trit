@@ -383,5 +383,13 @@
     "new": "    if false {\n        return Err((500, String::new()));\n    }",
     "pkg": "trit-immune",
     "filter": "empty_or_short_psk_is_rejected_even_with_matching_bearer"
+  },
+  {
+    "name": "immune: adopt 忽略重放失败（坏远端帧把本地账本写坏）",
+    "file": "crates/trit-immune/src/journal.rs",
+    "old": "            dag.apply(&s.delta)\n                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;",
+    "new": "            let _ = dag.apply(&s.delta);",
+    "pkg": "trit-immune",
+    "filter": "malformed_superset_is_refused_before_replacing_ledger"
   }
 ]
