@@ -43,6 +43,8 @@ crates/trit-cli/src/prove/zcheck/**
 crates/trit-cli/src/prove/int/**
 crates/trit-cli/src/prove/modn/**
 crates/trit-cli/src/prove/witness/**
+# 规范形证书（trit prove --normalize）：ProveCert.lean 独立解析项表与两侧语句、交叉相乘复核
+crates/trit-cli/src/prove/normalize.rs
 scripts/prove_align.py
 
 # trit-wspace 权重工件：层的良构 / 按下标写 / 逐位回滚（WspCore.lean）、

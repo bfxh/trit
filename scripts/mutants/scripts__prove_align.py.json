@@ -70,5 +70,23 @@
     "pkg": "scripts/prove_align.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "prove-align: 规范形证书不校 backend",
+    "file": "scripts/prove_align.py",
+    "old": "if data.get(\"backend\") != \"normalize\":",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 规范形证书不校 kind",
+    "file": "scripts/prove_align.py",
+    "old": "if cert.get(\"kind\") != \"rational-normal-form\":",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

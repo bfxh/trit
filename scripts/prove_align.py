@@ -5,18 +5,21 @@
 
 被比对的两侧：
 
-- Rust：`trit prove` 现写的五类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
+- Rust：`trit prove` 现写的六类证书 —— `kind=expansion` 的 `certificate.lhs/rhs`
   是整数或有理展开表（键是三个槽位的指数，值是整数系数）；`kind=modn-expansion` 的
   `certificate.lhs` 是 `[[指数...], "系数"]` 数组（系数 base64url 6 bit 编码）；
   `kind=modn-multi` 是 `certificate.moduli` 一列 + 同长的 `lhs` 表数组；
   `kind=witness` 是反例证书：`counterexample.point` 与记录的两个整数值；
+  `kind=rational-normal-form` 是规范化证书：`certificate.numerator/denominator`
+  两张稀疏项表 + `statement.lhs/rhs`；
   `verdict=refuted` 也是证书：`certificate` 里两张展开表 + `counterexample` 的
   `term`/`lhs`/`rhs`（`--int` 证伪时落这一种，`--check` 先复算表再认反例）。
   含除法的语句在整数/模 n 证书里是交叉相乘后的展开表，不再是分母形式；
 - Lean：`lake env lean --run scripts/prove_vectors.lean` /
   `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
-  `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对，
-  打印同一组规范形。
+  `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对；
+  `scripts/normalize_vectors.lean` 复核 `rational-normal-form` 证书，检查证书分子/分母
+  与两侧表达式交叉相乘恒等。三者都打印同一组规范形。
 
 两侧打印的行必须完全一致（路径、kind、左展开、右展开）。任何一行不同都判红：
 这说明有一侧的解析或展开与另一侧漂移了。`--self-test` 只跑比对器的反例，不碰工具链。
@@ -102,6 +105,17 @@ WITNESS_CASES: list[tuple[str, str]] = [
     ("(x+2)^3", "x^3+8"),
     ("1/x", "1/(x+1)"),
     ("1/(x-2)", "1/(x-1)"),
+]
+
+# 规范形证书：单表达式，证书落互素的 `numerator`/`denominator` 两张稀疏项表；
+# 覆盖单变量约分、多变量约分、整数内容、互素保持与高次展开。
+NORMALIZE_CASES: list[str] = [
+    "(x^2-1)/(x-1)",
+    "(x^2-y^2)/(x-y)",
+    "(2*x+2)/(4*x+4)",
+    "(x+1)/(x+2)",
+    "(x^2*y-y)/(x*y-y)",
+    "(x^3-1)/(x-1)",
 ]
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -193,6 +207,8 @@ def generated_lines(path: Path) -> list[str]:
         ]
     if kind == "witness":
         return [witness_line(path, data)]
+    if kind == "rational-normal-form":
+        return [normalize_line(path, data)]
     raise ValueError(f"{path.name} 的 kind 不是锚点认识的种类：{kind!r}")
 
 
@@ -208,6 +224,18 @@ def witness_line(path: Path, data: dict) -> str:
             str(cex["rhs"]),
             f"{point['x']},{point['y']},{point['z']}",
         ]
+    )
+
+
+def normalize_line(path: Path, data: dict) -> str:
+    """规范形证书压成一行：路径、kind、分子项表、分母项表。"""
+    if data.get("backend") != "normalize":
+        raise ValueError(f"{path.name} 的 backend 不是 normalize：{data.get('backend')!r}")
+    cert = data["certificate"]
+    if cert.get("kind") != "rational-normal-form":
+        raise ValueError(f"{path.name} 的证书种类不是 rational-normal-form：{cert.get('kind')!r}")
+    return "\t".join(
+        [str(path), "normalize", canonical(cert["numerator"]), canonical(cert["denominator"])]
     )
 
 
@@ -302,10 +330,47 @@ def write_cert(
     return path
 
 
+def write_normalize_cert(out_dir: Path, name: str, expr: str) -> Path | None:
+    """用 `trit prove --normalize` 写一份规范形证书。"""
+    path = out_dir / name
+    cmd = [
+        "cargo",
+        "run",
+        "--quiet",
+        "--locked",
+        "-p",
+        "trit-cli",
+        "--",
+        "prove",
+        "--normalize",
+        expr,
+        "--cert",
+        str(path),
+    ]
+    proc = run(cmd, ROOT)
+    if not cert_ok(proc.returncode, path.is_file()):
+        sys.stderr.write(proc.stdout)
+        sys.stderr.write(proc.stderr)
+        sys.stderr.write(f"prove 锚点：现写规范形证书失败（`{expr}`）\n")
+        return None
+    return path
+
+
 def generate(
     out_dir: Path,
-) -> tuple[list[Path], list[Path], list[Path], list[Path], list[Path], list[Path]] | None:
-    """用真实的 `trit prove` 写出六类证书；失败返回 None。"""
+) -> (
+    tuple[
+        list[Path],
+        list[Path],
+        list[Path],
+        list[Path],
+        list[Path],
+        list[Path],
+        list[Path],
+    ]
+    | None
+):
+    """用真实的 `trit prove` 写出七类证书；失败返回 None。"""
     poly: list[Path] = []
     for index, (lhs, rhs) in enumerate(CASES, start=1):
         made = write_cert(out_dir, f"prove-{index:02d}.json", lhs, rhs, None)
@@ -344,7 +409,13 @@ def generate(
         if made is None:
             return None
         witness.append(made)
-    return poly, int_refuted, modn, modn_refuted, multi, witness
+    normalize: list[Path] = []
+    for index, expr in enumerate(NORMALIZE_CASES, start=1):
+        made = write_normalize_cert(out_dir, f"normalize-{index:02d}.json", expr)
+        if made is None:
+            return None
+        normalize.append(made)
+    return poly, int_refuted, modn, modn_refuted, multi, witness, normalize
 
 
 def self_test() -> int:
@@ -398,7 +469,39 @@ def self_test() -> int:
             )
         ),
     )
-    check("证伪退 2 也认", cert_ok(2, True))
+    check(
+        "证伪退 2 也认",
+        cert_ok(2, True),
+    )
+    norm_sample = {
+        "backend": "normalize",
+        "certificate": {
+            "kind": "rational-normal-form",
+            "numerator": {"1,0,0": "1", "0,0,0": "1"},
+            "denominator": {"0,0,0": "1"},
+        },
+    }
+    check(
+        "规范形一行",
+        normalize_line(Path("n.json"), norm_sample)
+        == "n.json\tnormalize\t0,0,0:1;1,0,0:1\t0,0,0:1",
+    )
+    check(
+        "规范形 backend 校验",
+        _raises(lambda: normalize_line(Path("n.json"), {**norm_sample, "backend": "expansion"})),
+    )
+    check(
+        "规范形 kind 校验",
+        _raises(
+            lambda: normalize_line(
+                Path("n.json"),
+                {
+                    "backend": "normalize",
+                    "certificate": {**norm_sample["certificate"], "kind": "expansion"},
+                },
+            )
+        ),
+    )
     check("没写盘不认", cert_ok(0, False) is False)
     sample_mod_ref = {
         "verdict": "refuted",
@@ -449,14 +552,27 @@ def main() -> int:
         made = generate(Path(tmp))
         if made is None:
             return 1
-        poly, int_refuted, modn, modn_refuted, multi, witness = made
+        poly, int_refuted, modn, modn_refuted, multi, witness, normalize = made
         try:
             expected: list[str] = []
-            for path in poly + int_refuted + modn + modn_refuted + multi + witness:
+            for path in poly + int_refuted + modn + modn_refuted + multi + witness + normalize:
                 expected.extend(generated_lines(path))
         except (ValueError, KeyError, json.JSONDecodeError) as err:
             sys.stderr.write(f"prove 锚点：证书结构不对：{err}\n")
             return 1
+
+        # 反向证明：改证书项表、改右侧规范形原文都必须被 Lean 侧拒绝。
+        tampered = json.loads(normalize[0].read_text(encoding="utf-8"))
+        key = sorted(tampered["certificate"]["numerator"])[0]
+        tampered["certificate"]["numerator"][key] = str(
+            int(tampered["certificate"]["numerator"][key]) + 1
+        )
+        bad_table = Path(tmp) / "bad-normalize-table.json"
+        bad_table.write_text(json.dumps(tampered, ensure_ascii=False), encoding="utf-8")
+        bad_rhs_data = json.loads(normalize[0].read_text(encoding="utf-8"))
+        bad_rhs_data["statement"]["rhs"] = "x + 999"
+        bad_rhs = Path(tmp) / "bad-normalize-rhs.json"
+        bad_rhs.write_text(json.dumps(bad_rhs_data, ensure_ascii=False), encoding="utf-8")
 
         lake = shutil.which("lake")
         if lake is None:
@@ -483,6 +599,7 @@ def main() -> int:
             ("scripts/prove_vectors.lean", poly + int_refuted),
             ("scripts/modn_vectors.lean", modn + modn_refuted + multi),
             ("scripts/witness_vectors.lean", witness),
+            ("scripts/normalize_vectors.lean", normalize),
         ):
             lean = run(
                 [lake, "env", "lean", "--run", script, *map(str, paths)],
@@ -495,19 +612,28 @@ def main() -> int:
                 return 1
             actual.extend(lines_of(lean))
 
+        for label, bad in (("项表被改", bad_table), ("右侧原文被改", bad_rhs)):
+            rejected = run(
+                [lake, "env", "lean", "--run", "scripts/normalize_vectors.lean", str(bad)],
+                lean_dir,
+            )
+            if rejected.returncode == 0:
+                sys.stderr.write(f"prove 锚点：反向用例未被杀：{label}\n")
+                return 1
+
         problems = diff(expected, actual)
         if problems:
             sys.stderr.write("\n".join(problems) + "\n")
             sys.stderr.write(
                 f"prove 锚点："
-                f"{len(poly) + len(int_refuted) + len(modn) + len(modn_refuted) + len(multi) + len(witness)} "
+                f"{len(poly) + len(int_refuted) + len(modn) + len(modn_refuted) + len(multi) + len(witness) + len(normalize)} "
                 "份证书里两侧输出不一致\n"
             )
             return 1
     print(
         f"prove 锚点：{len(poly)} 份整数/有理展开 + {len(int_refuted)} 份整数证伪 + "
         f"{len(modn)} 份模 n + {len(modn_refuted)} 份模 n 证伪 + {len(multi)} 份多模 + "
-        f"{len(witness)} 份反例证书，"
+        f"{len(witness)} 份反例 + {len(normalize)} 份规范形证书，"
         "Rust 与 Lean 逐字一致"
     )
     return 0

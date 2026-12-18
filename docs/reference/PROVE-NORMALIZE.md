@@ -59,6 +59,24 @@ CLI 接线位于 `crates/trit-cli/src/prove/normalize.rs`。
 分派，从 `statement.lhs` 重算规范形、重新检查 `statement.rhs` 与 `certificate` 内的变量表、
 分子/分母项表，一致才退出 `0`。任何一处不一致都退出 `1` 并给出原因。
 
+## Lean 独立复核
+
+`kind = "rational-normal-form"` 证书也有 Lean 锚点（`lean/TritFormal/ProveCert.lean` 的
+`parseNormalize` / `verifyNormalize` + `lean/scripts/normalize_vectors.lean`）：
+Lean 只从证书文本解析 `statement.lhs/rhs`、顶层与 `certificate` 内的变量表、两张稀疏项表，
+用自己的多项式引擎重新展开两侧，校验：
+
+- 顶层 `vars` 与 `certificate.vars` 一致，只允许 `x/y/z` 且不重复、不超过 3 个；
+- 顶层 `numerator/denominator` 与 `certificate` 内两张表逐项一致，分母非零；
+- `lhs * den = num * lhs.den`、`rhs * den = num * rhs.den`、`lhs.num * rhs.den = rhs.num * lhs.den`。
+
+`scripts/prove_align.py` 现写 6 份规范形证书（`(x^2-1)/(x-1)`、`(x^2-y^2)/(x-y)`、
+`(2*x+2)/(4*x+4)`、`(x+1)/(x+2)`、`(x^2*y-y)/(x*y-y)`、`(x^3-1)/(x-1)`），把证书项表压成
+规范形与 Lean 输出逐字比对；并在同一轮反向注入两份篡改证书（改分子项表系数、改右侧规范形
+原文），要求 Lean 侧都判失败。**边界**：Lean 锚点验证的是规范化等式与证书表本身，不实现
+多项式 GCD；最小性（GCD 已约尽）仍由 Rust `--check` 从 `statement.lhs` 重算规范形文本与项表
+保证。
+
 ## 边界
 
 - `--normalize` 只接受一个表达式，与 `--right` / `--gf2` / `--gf3` / `--int` / `--mod-n` /
