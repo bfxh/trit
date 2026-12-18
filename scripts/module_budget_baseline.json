@@ -3644,7 +3644,11 @@
     },
     {
       "file": "crates/trit-gemm/src/kernel.rs",
-      "lines": 198
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-gemm/src/kernel_tests.rs",
+      "lines": 87
     },
     {
       "file": "crates/trit-gemm/src/lib.rs",
@@ -3656,7 +3660,11 @@
     },
     {
       "file": "crates/trit-gemm/src/pack.rs",
-      "lines": 209
+      "lines": 174
+    },
+    {
+      "file": "crates/trit-gemm/src/pack_tests.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-gemm/src/report.rs",
