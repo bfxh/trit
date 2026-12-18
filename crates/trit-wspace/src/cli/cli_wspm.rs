@@ -13,7 +13,6 @@ use crate::wspm::{self, ModelItem};
 
 use super::cli_safetensors::safe_name;
 use super::{atomic_write_bytes, emit, err, one, parse, value};
-
 pub(super) fn pack(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
     let dir = one(
@@ -44,6 +43,7 @@ pub(super) fn pack(args: &[String]) -> Result<(), String> {
         return Err("manifest 里没有张量".into());
     }
     let mut names = Vec::with_capacity(entries.len());
+    let mut seen = std::collections::HashSet::with_capacity(entries.len());
     let mut nets = Vec::with_capacity(entries.len());
     let mut source_bytes = 0u64;
     for entry in entries {
@@ -51,7 +51,7 @@ pub(super) fn pack(args: &[String]) -> Result<(), String> {
             .get("name")
             .and_then(Value::as_str)
             .ok_or_else(|| "manifest 条目缺 name".to_string())?;
-        if names.iter().any(|other: &String| other == name) {
+        if !seen.insert(name) {
             return Err(format!("manifest 里有重复张量名 `{name}`"));
         }
         names.push(name.to_string());

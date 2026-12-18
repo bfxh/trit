@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs`（共 53 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs`（共 57 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -189,3 +189,17 @@ cargo test -p trit-wspace --test redteam
 | R50 | **`artifact_shard::join` 接受残差分片并丢弃标志**：第十轮 R43 只让 `split` 拒绝残差网络；R44 放开 WSP1 `layer N resid` 后，手工构造 manifest 与残差单层分片调用 `join`，会读取分片后重建普通层并返回，残差标志被静默清除 | 中（静默语义破坏 / 分片入口绕过） | 1 份手工 manifest + 1 个单层 WSP1 分片 | `join` 在读取每个分片网络后立即检查 `is_residual()`，命中返回 `Error::Wire`；普通分片合并与 WSP1 往返回归保持不变 |
 
 补充审计记录：同一轮还核对了 `safetensors` / `GGUF` 的反向导入路径（导入输入是张量或 GGUF，本身无残差位，构造普通层属于格式定义），以及 `task` / `merge` / `repair` / `plan` 入口均经库内 `Patch` 或克隆保留 `resid`；`gguf-audit` 的 `tensor_core_equal` 仍只比较 trits / bias / scale，但残差源已在 `read_source` 前被拒，不会再出现“审计通过但语义已丢”的路径。
+
+## 第十三轮补挖（2026-12-19）
+
+复查 WSPM 批量容器的公共库入口（`wspm::pack` / `unpack`）与 CLI 清单解析，发现 4 处条目契约、元数据与二次方放大问题，
+已修复并固化为 `tests/redteam_round13.rs` 的 R51–R54（总数 53 → 57）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R51 | **WSPM 单层条目契约只靠文档**：`ModelEntry` 的 `rows/cols` 与 `ModelPack.nets` 都声明每个条目是单层网络，但 `wspm::pack` 只取 `layers().first()` 记录形状却把全部层编码进 WSP2/3/4 blob；`wspm::unpack` 也只比较第一层形状，多层网络可通过公共 API 往返，条目元数据只描述第一层 | 中（元数据/内容不一致 / 契约绕过） | 1 次库 API 或 CLI 清单调用 | 新增 `wspm/check.rs::single_layer`，`pack` 在编码前、`unpack` 在解码后拒绝非单层网络 |
+| R52 | **`wspm::pack` 接受自引用 bias 并产出无法解包的容器**：bias 解析只检查名字存在，不检查目标是否就是当前条目；手工清单或库调用把 `bias` 指向自身时打包成功，但生成的 WSPM 会被 `unpack` 以“引用了自己”拒绝 | 中（产出自校验失败的工件） | 1 份清单或 1 次库调用 | `pack` 解析 bias 目标时拒绝 `target == index`，与 `unpack` 的错误语义一致 |
+| R53 | **`wspm::unpack` 不校验 `entry.method` 与 blob 实际格式**：`decode_auto` 只看 blob 魔数，篡改 entry 的 `method` 并重算 FNV 校验和后仍能解包，返回的 `ModelEntry.method` 与 blob 真实格式不符 | 低/中（元数据完整性） | 1 个手工 WSPM 容器 | 新增 `wspm/check.rs::blob_method`，解码前比对 `WSP2/WSP3/WSP4` 魔数与 `entry.method` |
+| R54 | **WSPM 名称唯一性与 bias 解析的二次方扫描**：`wspm::pack` 逐条扫描 `entries` 查重并用 `position` 解析 bias，`wspm::unpack` 逐条扫描历史名称查重，`cli_wspm::pack` 也逐条扫描 `names`；数万条唯一名称的清单或条目表即可放大 CPU | 中（CPU 放大 / DoS） | 1 份大清单或大条目数组 | 三处改用 `HashMap` / `HashSet` 线性查重与 O(1) bias 解析，输出容器与错误语义保持不变 |
+
+补充审计记录：同一轮复核了 `wspm::unpack` 的条目区间不相交校验、形状 `rows/cols == 0` 拒绝、bias 越界拒绝以及 CLI `pack-model` 的单层 WSP1 检查，未发现新的绕过；`Net::readout` 对残差层的既有口径仍按 `WSPNetF32.readoutF` 的约定保留，未在本轮改动。

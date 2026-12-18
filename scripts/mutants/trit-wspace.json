@@ -3156,5 +3156,41 @@
     "pkg": "trit-wspace",
     "target": "test:weight_program_semantic",
     "filter": "low_rank_gate_requires_empirical_improvement"
+  },
+  {
+    "name": "wspace: WSPM 单层校验恒放行",
+    "file": "crates/trit-wspace/src/wspm/check.rs",
+    "old": "if layers == 1 {",
+    "new": "if layers >= 1 {",
+    "pkg": "trit-wspace",
+    "filter": "r51_wspm_enforces_single_layer_entries",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM method 元数据不比对",
+    "file": "crates/trit-wspace/src/wspm/check.rs",
+    "old": "Some(actual) if actual != method =>",
+    "new": "Some(actual) if actual != method && false =>",
+    "pkg": "trit-wspace",
+    "filter": "r53_wspm_unpack_rejects_forged_method_metadata",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM 打包允许自引用 bias",
+    "file": "crates/trit-wspace/src/wspm/mod.rs",
+    "old": "Some(&target) if target == index => {",
+    "new": "Some(&target) if target == index && false => {",
+    "pkg": "trit-wspace",
+    "filter": "r52_wspm_pack_rejects_self_bias_like_unpack",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: WSPM 清单重复名不查",
+    "file": "crates/trit-wspace/src/cli/cli_wspm.rs",
+    "old": "if !seen.insert(name) {",
+    "new": "if !seen.insert(name) && false {",
+    "pkg": "trit-wspace",
+    "filter": "r54_cli_manifest_duplicate_name_rejected_before_io",
+    "target": "test:redteam"
   }
 ]

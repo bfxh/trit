@@ -15,22 +15,19 @@
 //!
 //! `offset` 是绝对文件偏移；`method`：0=WSP2、1=WSP3、2=WSP4；
 //! `bias_ref` 指向同容器里的另一个 entry（清单 `bias` 字段的语义），`u32::MAX` 表示无。
-
+mod check;
 mod entry;
 mod intervals;
-
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::wsp2::bytes::fnv;
 use crate::wsp4::{decode_auto, encode};
-
 pub use entry::ModelEntry;
-use entry::read_entry;
-
+use entry::{ENTRY_FIXED, NO_BIAS, read_entry};
+use std::collections::{HashMap, HashSet};
 const MAGIC: &[u8; 4] = b"WSPM";
 const VERSION: u8 = 1;
 const HEADER: usize = 10;
-use entry::{ENTRY_FIXED, NO_BIAS};
 
 /// 打包格式：`auto` 逐张量选最小的；其余固定。
 pub const FORMATS: [&str; 4] = ["auto", "wsp2", "wsp3", "wsp4"];
@@ -106,16 +103,15 @@ pub fn pack(items: &[ModelItem<'_>], format: &str) -> Result<PackOutput> {
     let mut entries = Vec::with_capacity(items.len());
     let mut blobs = Vec::with_capacity(items.len());
     let mut formats = Vec::with_capacity(items.len());
+    let mut names: HashMap<&str, usize> = HashMap::with_capacity(items.len());
     for (index, item) in items.iter().enumerate() {
         if item.name.is_empty() {
             return Err(Error::Wire(format!("第 {index} 个张量名为空")));
         }
-        if entries
-            .iter()
-            .any(|entry: &ModelEntry| entry.name == item.name)
-        {
+        if names.insert(item.name, index).is_some() {
             return Err(Error::Wire(format!("重复张量名 `{}`", item.name)));
         }
+        check::single_layer(item.net, item.name)?;
         let layer = item.net.layers().first().ok_or(Error::EmptySizes)?;
         let (method, blob) = encode_blob(item.net, format)?;
         formats.push(method_name(method));
@@ -133,8 +129,11 @@ pub fn pack(items: &[ModelItem<'_>], format: &str) -> Result<PackOutput> {
     }
     for (index, item) in items.iter().enumerate() {
         entries[index].bias = match item.bias {
-            Some(name) => match items.iter().position(|item| item.name == name) {
-                Some(target) => Some(target),
+            Some(name) => match names.get(name) {
+                Some(&target) if target == index => {
+                    return Err(Error::Wire(format!("`{}` 的 bias 引用了自己", item.name)));
+                }
+                Some(&target) => Some(target),
                 None => {
                     return Err(Error::Wire(format!(
                         "`{}` 的 bias 引用 `{name}` 不在张量列表里",
@@ -212,6 +211,7 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
     for _ in 0..count {
         entries.push(read_entry(bytes, &mut pos)?);
     }
+    let mut seen_names: HashSet<&str> = HashSet::with_capacity(entries.len());
     for (index, entry) in entries.iter().enumerate() {
         if let Some(target) = entry.bias {
             if target >= entries.len() {
@@ -228,10 +228,7 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
         if entry.rows == 0 || entry.cols == 0 {
             return Err(Error::Wire(format!("`{}` 的形状为 0", entry.name)));
         }
-        if entries[..index]
-            .iter()
-            .any(|other| other.name == entry.name)
-        {
+        if !seen_names.insert(entry.name.as_str()) {
             return Err(Error::Wire(format!("重复张量名 `{}`", entry.name)));
         }
     }
@@ -247,8 +244,11 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
                 )));
             }
         };
-        let net = decode_auto(&bytes[entry.offset as usize..end as usize])
+        let blob = &bytes[entry.offset as usize..end as usize];
+        check::blob_method(blob, entry.method, &entry.name)?;
+        let net = decode_auto(blob)
             .map_err(|error| Error::Wire(format!("`{}` 解码失败：{error}", entry.name)))?;
+        check::single_layer(&net, &entry.name)?;
         let layer = net.layers().first().ok_or(Error::EmptySizes)?;
         if layer.rows() != entry.rows || layer.cols() != entry.cols {
             return Err(Error::Wire(format!(
