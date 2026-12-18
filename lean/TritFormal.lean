@@ -184,6 +184,8 @@ import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
 import TritFormal.TritMod3
+import TritFormal.TritParity
+import TritFormal.TritSketch
 import TritFormal.WgslWord
 import TritFormal.WgslTiledSource
 import TritFormal.WgslTiled

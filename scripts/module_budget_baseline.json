@@ -4867,6 +4867,10 @@
       "lines": 117
     },
     {
+      "file": "crates/trit-mdd/examples/mod3_parity.rs",
+      "lines": 381
+    },
+    {
       "file": "crates/trit-mdd/src/cert.rs",
       "lines": 315
     },
