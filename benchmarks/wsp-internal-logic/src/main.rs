@@ -9,6 +9,7 @@
 //! **「最小」是相对声明域的最小**：域截断后「剩余可扩展长度」成为状态的一部分，
 //! 所以域内状态数会大于该语言在全域上的经典最小 DFA（本例域内 7、全域 3）。
 
+mod addition;
 mod audit;
 mod cases;
 mod compile;
@@ -392,25 +393,22 @@ fn declared_demo() {
 }
 
 fn main() {
-    if std::env::args().any(|a| a == "--budget") {
-        budget();
-        return;
-    }
-    if std::env::args().any(|a| a == "--trace-cell") {
-        trace_cell();
-        return;
-    }
-    if std::env::args().any(|a| a == "--audit") {
-        audit_demo();
-        return;
-    }
-    if std::env::args().any(|a| a == "--declared") {
-        declared_demo();
-        return;
+    let args: Vec<String> = std::env::args().collect();
+    let flag = args
+        .iter()
+        .map(String::as_str)
+        .find(|a| a.starts_with("--"));
+    match flag {
+        Some("--addition") => return addition::demo(),
+        Some("--budget") => return budget(),
+        Some("--trace-cell") => return trace_cell(),
+        Some("--audit") => return audit_demo(),
+        Some("--declared") => return declared_demo(),
+        _ => {}
     }
 
-    let dump = std::env::args().any(|a| a == "--trace");
-    let dump_int = std::env::args().any(|a| a == "--intervene");
+    let dump = args.iter().any(|a| a == "--trace");
+    let dump_int = args.iter().any(|a| a == "--intervene");
     let mut failed = false;
     for case in cases::all() {
         let r = run(&case, dump);

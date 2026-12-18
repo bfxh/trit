@@ -1785,7 +1785,8 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
   `WSPLogicCellWords`，含实际 `encode3` 串和 `WSPLogicCellAccept` 的任意步数
   接受；`WSPLogicCellAny` 单步任意 DFA + 条件版任意长度轨迹 + 二值输入接受桥；
   `WSPLogicCompileAny` 任意良构 DFA / 任意 `max_len` 的展开式 `compile` 整网
-  L-C/L-D），但都仍是模型层/小规模语言；3-bit 加法器、括号匹配、Tomita #3 都未做。
+  L-C/L-D），但都仍是模型层/小规模语言；三位数十进制加法已在 §16 做最小实验，
+  但仍只有 Rust 穷举、没有 Lean 锚点；3-bit 二进制加法器、括号匹配、Tomita #3 仍未做。
   M0f 另有 10 个程序（§10），但那是编译→提取闭环，不是本案例的泛化。
 - 7 个前缀树状态里哪些是「语言状态」、哪些是「域截断造成的」，目前只靠人工对照；三状态
   DFA 已给出声明域内的正确程序，但“状态命名”仍没有通用判据。
@@ -1878,3 +1879,35 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 
 
 
+
+## 16. #11 隐性推理最小实验（三位数加法）
+
+> 2026-12-18，Rust 穷举实验，入口 `benchmarks/wsp-internal-logic` 的 `cargo run --release -- --addition`。
+> 本页仅主张声明域内的读数；没有 Lean 锚点，也没有“任意加法器都被隐式学会”的泛化结论。
+
+网络 `addition::build()` 是手写三值前馈网：`[73, 75, 75, 66, 56, 28]`，21,614 个三值参数。
+输入为 6 个十进制数字 × 9 位 unary 编码 + 19 个常量 `Pos`；显式按列执行“阈值 + 进位 +
+合并输出”，其中 `c1/c2/c3` 分别是层 0/1/2 输出里的独立进位单元，且与用于计算当前位
+数字的阈值 `q*_10` 分开（否则强制进位会顺带改掉已算好的低位输出）。
+
+| 判据 | 声明域 | 读数 |
+|---|---|---|
+| L-C 输出等价 | `D_out`：全部 `1000 × 1000 = 1,000,000` 对三位数 | `checked=1000000 diff=0` |
+| 隐藏进位可读 | `D_carry`：每位数字 ∈ `{0,4,5,9}` 的 `4^6 = 4096` 对 | `read_diff=0` |
+| 隐藏进位可干预/承重 | `D_carry` × `c1/c2/c3` × 强制 `Neg/Pos`（`24,576` 次） | `intervention_diff=0` |
+| 单点故障 + `repair` 行为恢复 | 故障：`q1_10` 的 `c1` 输入权重 `+1→0`；作用域=故障行；256 条样本 | `faulty_surface_diff=1024`（`D_carry`）；`edits=1 evaluated=58`；`restored_D_out_diff=0 restored_D_carry_diff=0` |
+| 修复后的机制 | 同上，对修复后的网重跑 `D_carry` 读数/干预 | `carry_read_diff=0`，`intervention_diff=1024` |
+
+**关键负结果：行为修复不等于机制恢复。** `repair` 找到的单编辑补丁没有恢复 `c1` 权重，
+而是把同层输入 `q0_10`（`c1` 的克隆副本，正常前向下与 `c1` 相等）的权重从 0 切成 `+1`，
+从而在输入输出上等价地绕过被剪断的进位连线。修复后 I/O 在两个声明域上都全对、隐藏
+进位单元的读数也仍全对，但强制 `c1` 时尾部网络不再跟随——只有 L-D 干预能检出这条
+“检查通过但机制已被改道”的捷径。这也是 `repair` 作用域声明必须和结果一起报告的原因。
+
+复算：
+
+```bash
+cd benchmarks/wsp-internal-logic
+cargo run --release -- --addition
+cargo test --release
+```

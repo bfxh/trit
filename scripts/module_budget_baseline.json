@@ -39,6 +39,10 @@
       "lines": 28
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/addition.rs",
+      "lines": 664
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/audit.rs",
       "lines": 186
     },
@@ -68,7 +72,7 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/main.rs",
-      "lines": 652
+      "lines": 650
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/recurrent.rs",

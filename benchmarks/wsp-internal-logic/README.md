@@ -53,9 +53,48 @@ cargo run --release
 cargo test --release
 ```
 
-## 未做（后续里程碑）
+## #11 隐性推理最小实验：三位数十进制加法
 
-- 3-bit 加法器、括号匹配、Tomita #3；
-- 轨迹提取（`pre_activations` → 状态命名）与穷尽干预；
-- Tracr 反向闭环（程序 → 权重 → 程序 的恢复率）；
-- 状态爆炸预算（等价类数上限与负结果入册）。
+独立入口（不属于 M0 DFA 提取链，复用同一 benchmark workspace）：
+
+```bash
+cargo run --release -- --addition
+```
+
+网络 `addition::build()`：5 层，形状 `[73, 75, 75, 66, 56, 28]`，共 `21,614` 个三值参数。
+输入把 `a/b` 的个、十、百位各用 9 位 unary 编码（`d >= k` 为 `Pos`，否则 `Neg`），
+再附 19 个常量 `Pos`。层 1 生成个位阈值 `q0` 与独立进位 `c1`；层 2 生成十位阈值
+`q1`、个位输出的中间门 `g0` 与独立进位 `c2`；层 3 生成百位阈值 `q2`、十位门 `g1`、
+个位输出 `O0` 与独立进位 `c3`；层 4/5 合并输出四位 unary 结果。进位状态与阈值比较
+使用**独立副本**，因此强制进位只沿进位链向前传播，不会改写已算好的低位输出。
+
+判据与读数（`--addition` 实际输出）：
+
+```text
+addition: domain=D_out(000..999 x 000..999) arch=[73, 75, 75, 66, 56, 28] trits=21614 checked=1000000 diff=0 first_diff=None
+carries: probes=c1@L0.38,c2@L1.74,c3@L2.65 domain=D_carry checked=4096 read_diff=0 intervention_checked=24576 intervention_diff=0
+repair: faulty_surface_diff=1024 edits=1 evaluated=58 restored_D_out_diff=0 restored_D_carry_diff=0 carry_read_diff=0 intervention_diff=1024 patch=Patch { edits: [SetTrit { layer: 1, row: 64, col: 28, to: Pos }] }
+```
+
+- `D_out`：全部 `1000 × 1000 = 1,000,000` 对三位数，逐位 unary 输出与 `a + b` 完全一致
+  （`diff=0`）；
+- `D_carry`：每位十进制数字取自 `{0,4,5,9}` 的 `4^6 = 4096` 对输入。三个隐藏进位单元
+  `c1@L0.38 / c2@L1.74 / c3@L2.65` 的读数与参考进位逐对一致（`read_diff=0`）；对
+  `c1/c2/c3` 分别强制 `Neg/Pos`，尾部输出与“强制该十进制列进位后的参考加法”逐对一致
+  （`4096 × 3 × 2 = 24,576` 次干预，`intervention_diff=0`）；
+- 修复实验：在 `q1_10` 行把来自 `c1` 的输入权重 `+1 → 0` 注入故障（`D_carry` 上
+  `1024` 对输出漂移）。限定作用域为故障行、256 条样本上 `repair` 返回单编辑补丁
+  （`evaluated=58`），恢复到 `D_out` / `D_carry` 输出全对；但补丁把同层输入克隆
+  `q0_10` 的权重从 `0` 改成 `+1`，而不是恢复 `c1` 权重。因此隐藏进位读数仍全对，
+  强制进位干预却有 `1024` 次不一致：**行为修复 ≠ 机制恢复**，I/O 穷举无法代替 L-D 干预。
+
+## 已做与未做
+
+已做：轨迹提取与穷尽干预（`--trace` / `--intervene`）、Tracr 反向闭环（10 个程序）、
+状态爆炸预算（`--budget`）、M3 循环执行（`--trace-cell`），以及 #11 三位数十进制加法
+（`--addition`）。
+
+未做（后续里程碑）：
+
+- 括号匹配、Tomita #3；3-bit 二进制加法器（与 #11 的三位数十进制加法是不同夹具）；
+- #11 目前只有 Rust 穷举实验，没有像 `atLeastTwoOnes` / `WSPLogicCompile` 那样的 Lean 锚点。
