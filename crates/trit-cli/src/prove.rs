@@ -4,7 +4,6 @@
 //! 强弱的单向性：`Z[x]` 上成立 ⇒ 每个有限域上都成立，反过来不成立（`(x+1)^128 ≡ x^128+1`
 //! 在 `GF(2)` 上是 Frobenius）。所以域上的「证伪」可采信；`equiv` 判的是三值逻辑上的等价，
 //! 这里判的是**多项式环**上的恒等式。三条不变量：判定当场自检；证书**自包含**；退出码 `0` / `2` / `1` 三态。
-
 use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
@@ -13,7 +12,6 @@ use trit_mdd::{
     Certificate, Gf2, ModulusPlan, Plan2, Poly, Poly2, Refutation, Verdict, Verdict2, degree_bound,
     expr2, prove_poly_identity, prove_poly2_identity, verify_identity, verify_residue_cert2,
 };
-
 mod ast;
 mod auto;
 mod cert_note;
@@ -29,20 +27,22 @@ mod gf2args;
 mod int;
 mod limits;
 mod modn;
+mod normalize;
 mod report;
 mod schema;
 mod source;
 mod warn;
 mod witness;
 mod zcheck;
-pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs, report::report};
-
 use emit_out::emit;
 use format::{fmt_poly2, fmt_poly3, join_moduli, parse_u16};
 use source::{parse_source, to_poly2, to_poly3};
-
+pub(crate) use {ast::PExpr, cli::ProveArgs, gf2args::Gf2Args, limits::LimitArgs, report::report};
 /// `prove` 的入口。
 pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
+    if args.normalize {
+        return normalize::run(args);
+    }
     if !args.check.is_empty() || args.manifest.path().is_some() {
         return check_batch::cmd_checks(&args.check, args.manifest.path(), args.format);
     }

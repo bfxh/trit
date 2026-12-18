@@ -6,7 +6,7 @@
 use trit_mdd::{MultiPoly, Term, VAR_COUNT, fmt_term};
 
 /// `Z[x,y,z]` 的展开式，高次在前，大系数按三位分组。
-pub(super) fn fmt_multipoly(poly: &MultiPoly) -> String {
+pub(crate) fn fmt_multipoly(poly: &MultiPoly) -> String {
     if poly.is_zero() {
         return "0".to_string();
     }

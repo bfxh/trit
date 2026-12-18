@@ -29,11 +29,11 @@ pub mod intexpr;
 pub mod mdd;
 pub mod modpoly;
 pub mod multipoly;
+pub mod ratfunc;
 pub mod residue;
 mod table;
 pub mod term;
 mod witness;
-
 pub use cert::{
     AssignmentWitness, CertError, Certificate, IdenticalCert, Refutation, ResidueCert,
     ResidueMismatch, TableCert, UnknownReason, Verdict, degree_bound, verify_equiv,

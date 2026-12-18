@@ -1616,7 +1616,7 @@
     },
     {
       "file": "crates/trit-cli/src/prove/check_out.rs",
-      "lines": 73
+      "lines": 72
     },
     {
       "file": "crates/trit-cli/src/prove/cli.rs",
@@ -1839,6 +1839,10 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-cli/src/prove/normalize.rs",
+      "lines": 238
+    },
+    {
       "file": "crates/trit-cli/src/prove/report.rs",
       "lines": 26
     },
@@ -2043,6 +2047,10 @@
       "lines": 18
     },
     {
+      "file": "crates/trit-cli/tests/groups/cli_prove_normalize.rs",
+      "lines": 4
+    },
+    {
       "file": "crates/trit-cli/tests/groups/cli_prove_witness.rs",
       "lines": 12
     },
@@ -2205,6 +2213,10 @@
     {
       "file": "crates/trit-cli/tests/prove_multi_cmd.rs",
       "lines": 72
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_normalize_cmd.rs",
+      "lines": 132
     },
     {
       "file": "crates/trit-cli/tests/prove_rat_cmd.rs",
@@ -4997,6 +5009,10 @@
     {
       "file": "crates/trit-mdd/src/multipoly.rs",
       "lines": 305
+    },
+    {
+      "file": "crates/trit-mdd/src/ratfunc.rs",
+      "lines": 543
     },
     {
       "file": "crates/trit-mdd/src/residue.rs",
