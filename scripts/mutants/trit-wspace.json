@@ -801,7 +801,7 @@
   },
   {
     "name": "wspace-script: 步骤报告 type 写错",
-    "file": "crates/trit-wspace/src/wire/compose.rs",
+    "file": "crates/trit-wspace/src/wire/compose/script.rs",
     "old": "            value[\"type\"] = json!(\"step\");",
     "new": "            value[\"type\"] = json!(\"nope\");",
     "pkg": "trit-wspace",
@@ -825,7 +825,7 @@
   },
   {
     "name": "wspace-script: 线格式丢 step patch",
-    "file": "crates/trit-wspace/src/wire/compose.rs",
+    "file": "crates/trit-wspace/src/wire/compose/script.rs",
     "old": "                \"patch\": patch_to_value(program.patch()),",
     "new": "                \"patch\": json!({}),",
     "pkg": "trit-wspace",

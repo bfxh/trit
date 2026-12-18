@@ -16,7 +16,6 @@
 //! [`canonicalize`] 是表示唯一的规范形：在隐藏层有符号置换的完整轨道上取
 //! 字典序最小网络；[`normalize`] 只是它的快速预归一化，本身不保证精确不变性。
 
-use std::fmt;
 use std::str::FromStr;
 
 use crate::edit::{Edit, Patch};
@@ -28,6 +27,7 @@ mod canonical;
 mod limit;
 mod resid;
 mod rule_guard;
+mod rule_traits;
 #[cfg(feature = "lean-trace")]
 pub use canonical::lean_trace_fixture;
 pub use canonical::{
@@ -35,7 +35,6 @@ pub use canonical::{
     canonicalize, canonicalize_with_rules, lean_choices_probe,
 };
 /// 一条结构级 gauge 规则。
-#[derive(Clone, Debug, PartialEq)]
 pub enum GaugeRule {
     /// 空规则。
     Nop,
@@ -489,26 +488,6 @@ impl FromStr for GaugeRule {
 
     fn from_str(s: &str) -> Result<Self> {
         Self::parse(s)
-    }
-}
-
-impl fmt::Display for GaugeRule {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match *self {
-            Self::Nop => write!(f, "nop"),
-            Self::SwapAdjacent { layer } => write!(f, "swap-adjacent {layer}"),
-            Self::SwapAdjacentRow { layer, row } => {
-                write!(f, "swap-adjacent-row {layer} {row}")
-            }
-            Self::NegateRow { layer, row } => write!(f, "negate-row {layer} {row}"),
-            Self::SetScale { layer, row, value } => {
-                write!(f, "set-scale {layer} {row} {value}")
-            }
-            Self::Seq {
-                ref first,
-                ref second,
-            } => write!(f, "seq ({first}) ({second})"),
-        }
     }
 }
 
