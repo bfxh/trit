@@ -9231,6 +9231,10 @@
       "lines": 143
     },
     {
+      "file": "crates/trit-wspace/examples/net_repair_vectors.rs",
+      "lines": 315
+    },
+    {
       "file": "crates/trit-wspace/examples/program_xor.rs",
       "lines": 88
     },
@@ -9727,6 +9731,10 @@
       "lines": 26
     },
     {
+      "file": "crates/trit-wspace/src/net/state/key.rs",
+      "lines": 27
+    },
+    {
       "file": "crates/trit-wspace/src/ops.rs",
       "lines": 82
     },
@@ -10161,6 +10169,10 @@
     {
       "file": "crates/trit-wspace/tests/negate_bias.rs",
       "lines": 112
+    },
+    {
+      "file": "crates/trit-wspace/tests/net_state_key.rs",
+      "lines": 55
     },
     {
       "file": "crates/trit-wspace/tests/plan_diagnostics.rs",

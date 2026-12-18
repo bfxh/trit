@@ -18,10 +18,11 @@
   声明的 `theorem`/`lemma`（`lean_axioms.py` 继续保证无 sorry/admit/axiom）。
 
 豁免与续期：
-  - `scripts/lean_proof_triple_baseline.json` 是已合入历史模块的冻结豁免名单；
+  - `scripts/lean_proof_triple_baseline.json` 已清空（历史 192 条已全部补齐三件套）；
     基线只许变短，新文件不得登记进基线绕过门禁；
-  - 历史文件若在 PR 中新增了 `theorem`/`lemma`，该文件必须补齐完整三件套
-    （由 `--base FETCH_HEAD` 检查）；仅改文字/证明体不强制回填。
+  - 非证明模块（构建配置 `lean/lakefile.lean`、转储入口 `CompileDump.lean` /
+    `GaugeDump.lean`、导入伞 `TritFormal.lean`、向量生成脚本 `lean/scripts/**`）
+    由 `NON_PROOF_FILES` / `NON_PROOF_PREFIXES` 明确排除，不冒充证明文件；
   - `*Source.lean` 与文件头含「自动生成 / **生成物」的数据文件自动跳过。
 
 用法：
@@ -67,6 +68,13 @@ GENERATED_NAMES = {
     "WspVectors.lean",
 }
 NEGATIVE_SHAPES = ("¬", "∃", "False", "≠")
+NON_PROOF_FILES = {
+    "lean/CompileDump.lean",
+    "lean/GaugeDump.lean",
+    "lean/TritFormal.lean",
+    "lean/lakefile.lean",
+}
+NON_PROOF_PREFIXES = ("lean/scripts/",)
 
 
 def strip_comments(text: str) -> str:
@@ -212,6 +220,8 @@ def candidate_files(root: pathlib.Path) -> list[str]:
     out: list[str] = []
     for path in sorted(lean.rglob("*.lean")):
         rel = path.relative_to(root).as_posix()
+        if rel in NON_PROOF_FILES or rel.startswith(NON_PROOF_PREFIXES):
+            continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if is_generated(rel, text):
             continue
