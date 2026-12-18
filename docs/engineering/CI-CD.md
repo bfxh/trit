@@ -189,6 +189,10 @@ tag push 后：
 - 分支保护与 required checks 是 GitHub 仓库设置，不在本仓库文件里；本文只保证
   workflow 名称与触发条件可供配置。改 `MSRV (1.xx)` 这类 job 名时，必须同时更新
   GitHub 分支保护的 required check 上下文，否则检查全绿但 PR 仍会 `BLOCKED`（门禁：`scripts/ci_integrity.py`）。
+- workflow 里所有外部 Actions 引用都必须固定到 40 位 commit SHA（本地 `./` action 除外）；
+  `scripts/ci_integrity.py` 会拒绝 `@v4` / `@nightly` 这类可移动 tag/branch，因为上游改一次
+  ref 就会把未审过的代码带进 runner。注意 tag 保护（尤其是谁能创建/移动 `refs/tags/v*`）
+  仍属 GitHub 侧设置，`ci_integrity.py --remote` 目前只对账 `main` 的 required status checks。
 - 当前质量门矩阵是 Ubuntu + Windows；macOS 由 `release.yml#build` 的构建、host test
   与 smoke 覆盖，未单独跑 Python 质量门。
 - 已生成并验收 OIDC SLSA provenance v1（三平台归档与 `SHA256SUMS` 各自有 attestation，
