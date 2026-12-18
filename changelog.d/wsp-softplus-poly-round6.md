@@ -1,4 +1,4 @@
-# repair softplus 去 libm + 工程债收尾 + 第六轮红队
+### Added（wspace：repair softplus 去 libm、工程债收尾与第六轮红队 R29）
 
 - `repair/softplus.rs` 改为纯 f32 三段 Horner 多项式（`|x| ≤ 20`；`> 20` 直通、NaN 规范 quiet NaN、`< -20` 取 0），移除 `libm` 依赖，`Cargo.toml` / `Cargo.lock` 同步删除；`repair::softplus_reference` 供向量生成器复用。
 - `WSPRepairCore.lean` 重写为 `isLtNegTwenty` / `horner` / `softplusBits` 与 `WSPRepairCore` 逐位向量（新增边界用例），`RepairSearchVectors` 改由多项式实现生成。

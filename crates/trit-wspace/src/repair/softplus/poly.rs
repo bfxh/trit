@@ -64,12 +64,7 @@ pub(super) fn softplus(value: f32) -> f32 {
     } else {
         horner(&P2, t * S2 + O2)
     };
-    if value < 0.0 {
-        g
-    } else {
-        let prod = g + value;
-        prod
-    }
+    if value < 0.0 { g } else { g + value }
 }
 
 /// 测试 / Lean 向量生成用：`repair` 的确定性 softplus 近似。

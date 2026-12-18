@@ -9856,7 +9856,7 @@
     },
     {
       "file": "crates/trit-wspace/src/repair/softplus/poly.rs",
-      "lines": 79
+      "lines": 74
     },
     {
       "file": "crates/trit-wspace/src/residual.rs",
