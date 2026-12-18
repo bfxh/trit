@@ -88,5 +88,14 @@
     "pkg": "scripts/ci_scope.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "ci_scope: needs_parts_gpu 恒假（trit-parts gpu 检查被跳过）",
+    "file": "scripts/ci_scope.py",
+    "old": "    for key, (_feature, gate_crate) in FEATURE_GATES.items():\n        out[key] = gate_crate in closure",
+    "new": "    for key, (_feature, gate_crate) in FEATURE_GATES.items():\n        out[key] = False if key == \"needs_parts_gpu\" else gate_crate in closure",
+    "pkg": "scripts/ci_scope.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

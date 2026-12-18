@@ -50,6 +50,7 @@ FEATURE_GATES = {
     "needs_png": ("png", "trit-texture"),
     "needs_gpu": ("gpu", "trit-gpu"),
     "needs_build_gpu": ("gpu", "trit-build"),
+    "needs_parts_gpu": ("gpu", "trit-parts"),
 }
 # 闭包占全仓的比例阈值：超过就全量。
 CLOSURE_RATIO = 2.0 / 3.0
@@ -290,6 +291,7 @@ def emit(decision: dict, mode: str, stream) -> None:
         "needs_png",
         "needs_gpu",
         "needs_build_gpu",
+        "needs_parts_gpu",
         "crates",
         "changed",
         "args",
@@ -307,6 +309,7 @@ def self_test() -> int:
         "trit-core": "crates/trit-core",
         "trit-ops": "crates/trit-ops",
         "trit-gpu": "crates/trit-gpu",
+        "trit-parts": "crates/trit-parts",
         "trit-texture": "crates/trit-texture",
         "trit-cli": "crates/trit-cli",
         "trit-wasm": "crates/trit-wasm",
@@ -340,7 +343,33 @@ def self_test() -> int:
 
     d = decide(["crates/trit-texture/src/ttx.rs"], pkg_dirs, dependents)
     check("改叶子 crate => 只有自己", d["crates"] == "trit-texture" and d["needs_png"])
-    check("改叶子 => 不跑 gpu step", not d["needs_gpu"])
+    check("改叶子 => 不跑 gpu step", not d["needs_gpu"] and not d["needs_parts_gpu"])
+
+    d = decide(["crates/trit-parts/src/lib.rs"], pkg_dirs, dependents)
+    check(
+        "改 trit-parts => 只亮 parts gpu 门",
+        d["crates"] == "trit-parts"
+        and d["needs_parts_gpu"]
+        and not d["needs_gpu"]
+        and not d["needs_build_gpu"],
+    )
+    parts_dirs = {
+        "trit-core": "crates/trit-core",
+        "trit-parts": "crates/trit-parts",
+        "trit-x": "crates/trit-x",
+        "trit-y": "crates/trit-y",
+    }
+    d = decide(
+        ["crates/trit-core/src/lib.rs"], parts_dirs, {"trit-core": {"trit-parts"}}
+    )
+    check(
+        "改 trit-parts 的依赖 => needs_parts_gpu 随闭包亮",
+        "trit-parts" in d["crates"] and d["needs_parts_gpu"],
+    )
+    check(
+        "全量兜底 => needs_parts_gpu 默认 true",
+        decide([], pkg_dirs, dependents)["needs_parts_gpu"],
+    )
 
     d = decide(["Cargo.lock"], pkg_dirs, dependents)
     check("Cargo.lock => 全量", d["full"])
