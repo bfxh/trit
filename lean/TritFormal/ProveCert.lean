@@ -551,6 +551,122 @@ def verifyRefuted (c : RefInfo) : Except String (String × String × String) := 
       | _, _ => throw "反例系数不是十进制整数"
       pure (renderExps term, c.lhsText, c.rhsText)
 
+/-! ## 规范形证书（`kind = "rational-normal-form"`）
+
+`trit prove --normalize` 把单个表达式化成互素规范有理式，证书里没有 `field`/`strength`，
+而是 `vars`/`cancelled` 与 `numerator`/`denominator` 两张稀疏项表。锚点独立解析
+`statement.lhs`/`statement.rhs` 与证书两张项表：验证变量表与顶层重复字段一致、变量名
+落在 `x/y/z` 且不重复、两侧表达式与证书分子/分母交叉相乘后恒等。最小性（GCD 已约尽）
+由 Rust 侧 `--check` 复算规范形文本与项表保证；这里复核的是规范化等式与证书表本身。
+-/
+
+/-- 规范形证书里与锚点有关的部分。 -/
+structure NormInfo where
+  /-- 顶层变量表。 -/
+  vars : List String
+  /-- 证书内 `certificate.vars`。 -/
+  certVars : List String
+  /-- 左侧原表达式原文。 -/
+  lhsStmt : String
+  /-- 右侧规范形原文。 -/
+  rhsStmt : String
+  /-- `certificate.numerator` 解析出的多项式。 -/
+  num : Poly
+  /-- `certificate.denominator` 解析出的多项式。 -/
+  den : Poly
+  /-- 顶层重复的 `numerator`。 -/
+  numTop : Poly
+  /-- 顶层重复的 `denominator`。 -/
+  denTop : Poly
+  deriving Repr
+
+/-- 找最后一次出现的子串，返回其后的内容。 -/
+partial def lastAfterSub (needle : List Char) : List Char → Option (List Char)
+  | [] => none
+  | cs@(_ :: rest) =>
+      let cur := if cs.take needle.length == needle then some (cs.drop needle.length) else none
+      match lastAfterSub needle rest with
+      | some later => some later
+      | none => cur
+
+/-- 找最后一个 `"key":` 之后的内容（顶层字段出现在 `certificate` 之后时用）。 -/
+def afterKeyLast (key : String) (text : String) : Option String :=
+  (lastAfterSub (("\"" ++ key ++ "\":").toList) text.toList).map String.ofList
+
+/-- 从一段文本里读一个展开表字段（`"key": { ... }`）。 -/
+def parsePolyField (name : String) (text : String) : Except String Poly := do
+  let rest ← (afterKey name text).elim (throw s!"缺 {name}") pure
+  match parsePairs (dropBrace (skip rest.toList)) with
+  | some (pairs, _) => (toPoly pairs).elim (throw s!"{name} 的键或系数不合法") pure
+  | none => throw s!"{name} 不是展开表对象"
+
+/-- 解析一份 `normalize` 证书。 -/
+def parseNormalize (text : String) : Except String NormInfo := do
+  let backend ← strValue "backend" text
+  unless backend == "normalize" do
+    throw s!"锚点只认 backend=normalize，收到 {backend}"
+  let verdict ← strValue "verdict" text
+  unless verdict == "simplified" do
+    throw s!"规范形证书的 verdict 应为 simplified，收到 {verdict}"
+  let certText ← (afterKey "certificate" text).elim (throw "缺 certificate") pure
+  let certStr := String.ofList certText.toList
+  let kind ← strValue "kind" certStr
+  unless kind == "rational-normal-form" do
+    throw s!"锚点只认 kind=rational-normal-form，收到 {kind}"
+  let stmt ← (afterKey "statement" text).elim (throw "缺 statement") pure
+  let stmtStr := String.ofList stmt.toList
+  let lhsStmt ← strValue "lhs" stmtStr
+  let rhsStmt ← strValue "rhs" stmtStr
+  let varsText ← (afterKeyLast "vars" text).elim (throw "缺 vars") pure
+  let certVarsText ← (afterKey "vars" certStr).elim (throw "缺 certificate.vars") pure
+  let vars ← parseVars "vars" varsText
+  let certVars ← parseVars "certificate.vars" certVarsText
+  let num ← parsePolyField "numerator" certStr
+  let den ← parsePolyField "denominator" certStr
+  let numTopText ← (afterKeyLast "numerator" text).elim (throw "缺顶层 numerator") pure
+  let numTopPairs ←
+    (match parsePairs (dropBrace (skip numTopText.toList)) with
+    | some (pairs, _) => pure pairs
+    | none => throw "顶层 numerator 不是展开表对象")
+  let numTop ← (toPoly numTopPairs).elim (throw "顶层 numerator 的键或系数不合法") pure
+  let denTopText ← (afterKeyLast "denominator" text).elim (throw "缺顶层 denominator") pure
+  let denTopPairs ←
+    (match parsePairs (dropBrace (skip denTopText.toList)) with
+    | some (pairs, _) => pure pairs
+    | none => throw "顶层 denominator 不是展开表对象")
+  let denTop ← (toPoly denTopPairs).elim (throw "顶层 denominator 的键或系数不合法") pure
+  pure { vars, certVars, lhsStmt, rhsStmt, num, den, numTop, denTop }
+
+/-- 复核一份规范形证书：解析两侧与证书项表，交叉相乘核对等式与重复字段。 -/
+def verifyNormalize (c : NormInfo) : Except String (String × String) := do
+  unless c.vars == c.certVars do
+    throw s!"证书里的 vars 与 certificate.vars 不一致：{c.vars} / {c.certVars}"
+  if c.vars.length > 3 then
+    throw s!"锚点只支持 ≤3 个变量，收到 {c.vars.length} 个：{c.vars}"
+  unless c.vars.all (fun v => ["x", "y", "z"].contains v) do
+    throw s!"vars 只允许 x/y/z，收到 {c.vars}"
+  unless c.vars.eraseDups.length == c.vars.length do
+    throw s!"vars 有重复变量：{c.vars}"
+  if c.den.isEmpty then
+    throw "证书的分母恒为零"
+  unless c.num == c.numTop && c.den == c.denTop do
+    throw "顶层 numerator/denominator 与 certificate 内不一致"
+  let lhs ← parseRatStatement c.vars c.lhsStmt
+  let rhs ← parseRatStatement c.vars c.rhsStmt
+  let lhsBack := mul lhs.num c.den
+  let lhsFront := mul c.num lhs.den
+  unless lhsBack == lhsFront do
+    throw s!"左侧表达式与证书规范形不等：{render lhsBack} ≠ {render lhsFront}"
+  let rhsBack := mul rhs.num c.den
+  let rhsFront := mul c.num rhs.den
+  unless rhsBack == rhsFront do
+    throw s!"右侧规范形与证书项表不等：{render rhsBack} ≠ {render rhsFront}"
+  let crossL := mul lhs.num rhs.den
+  let crossR := mul rhs.num lhs.den
+  unless crossL == crossR do
+    throw s!"两侧交叉相乘后不相等：{render crossL} ≠ {render crossR}"
+  pure (render c.num, render c.den)
+
 end ProveCert
 
 /-- 三件套正向锚点（历史模块回填）。 -/
