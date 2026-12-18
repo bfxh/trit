@@ -9888,7 +9888,7 @@
     },
     {
       "file": "crates/trit-wspace/src/merge/vote.rs",
-      "lines": 26
+      "lines": 25
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
