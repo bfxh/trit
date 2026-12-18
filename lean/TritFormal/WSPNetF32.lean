@@ -13,7 +13,8 @@ trit-formal / WSPNetF32.lean
   `Layer::raw_trit` / `Layer::activate` / `Net::readout` 的 f32 读数全路径；
 - `signF32`：对应 `sign_f32`，按位模式把 `-0.0`、`+0.0`、NaN（任意载荷）判为
   `Zero`，`±∞` 与有限非零按符号位判 `Pos`/`Neg`；
-- `isPermF` / `permuteRowsF`：对应 `Net::permute_rows` 的合法性检查与行列置换；
+- `isPermF` / `permuteRowsF`：对应 `Net::permute_rows` 的合法性检查与行列置换
+  （目标层或下一层带 `resid` 时拒绝）；
 - `stateHash`：对应 `Net::state_hash`（FNV-1a 64，只覆盖层数、形状、`resid`、
   三值权重与偏置，不含 scale / bias_f32）。
 
@@ -351,11 +352,18 @@ def updateAt : List LayerF → Nat → (LayerF → LayerF) → List LayerF
   | x :: xs, 0, f => f x :: xs
   | x :: xs, n + 1, f => x :: updateAt xs n f
 
-/-- `Net::permute_rows`：检查层号不是输出层、perm 是合法排列，然后同时置换该层
-行与下一层列；失败返回 `none`。 -/
+/-- 置换会碰到残差跳连：目标层或下一层 `resid` 为真，或越界。 -/
+def residBlocksPermute (layers : List LayerF) (k : Nat) : Bool :=
+  match layers[k]?, layers[k+1]? with
+  | some a, some b => a.resid || b.resid
+  | _, _ => false
+
+/-- `Net::permute_rows`：检查层号不是输出层、不碰残差跳连、perm 是合法排列，然后同时
+置换该层行与下一层列；失败返回 `none`。 -/
 def permuteRowsF (layers : List LayerF) (k : Nat) (perm : List Nat) : Option (List LayerF) :=
   if h : k < layers.length then
     if k + 1 == layers.length then none
+    else if residBlocksPermute layers k then none
     else if perm.length != (layers[k]'h).rows then none
     else if !isPermF (layers[k]'h).rows perm then none
     else

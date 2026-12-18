@@ -1,8 +1,5 @@
 //! WSP1 权重分片：把单层网络按行切成多个合法 WSP1 文件 + 一份 manifest。
-//!
-//! 真实模型的大张量（例如 30522×384 的 embedding）WSP1 文本可达数十 MB；按行切块后
-//! 每块仍是可 `read` / `patch` / 校验的独立工件，manifest 记录顺序与行范围。合并时
-//! 校验 cols、总行数与块顺序，不做“能拼就拼”的猜测。
+//! 合并时校验 cols、总行数、块顺序与 residual（WSP1 无法表达跳连）；不做“能拼就拼”的猜测。
 
 use serde_json::{Value, json};
 
@@ -99,6 +96,9 @@ pub fn split(net: &Net, shard_rows: usize) -> Result<(WeightManifest, Vec<String
         return Err(Error::InvalidBlock { block: shard_rows });
     }
     let layer = &net.layers()[0];
+    if layer.is_residual() {
+        return Err(Error::Wire("分片格式不支持 residual 跳连层".into()));
+    }
     let (rows, cols) = (layer.rows(), layer.cols());
     let mut manifest = WeightManifest {
         rows,

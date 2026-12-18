@@ -382,28 +382,19 @@ fn permute_case(name: &'static str, net: Net, layer_index: usize, perm: &[usize]
     NfPermuteCase { name, net, layer: layer_index, perm: perm.to_vec(), expected }
 }
 
+#[rustfmt::skip]
 fn permute_cases() -> Vec<NfPermuteCase> {
-    let base = net(vec![
-        layer(
-            3,
-            3,
-            &[1, -1, 0, 0, 1, 1, -1, 0, 1],
-            &[1, 0, -1],
-            &[0.5, 1.25, 2.0],
-            Some(&[0.25, -0.5, 1.0]),
-            true,
-        ),
-        layer(2, 3, &[1, 0, -1, -1, 1, 0], &[0, 1], &[0.75, 1.0], None, false),
-    ]);
-    let three = net(vec![
-        layer(2, 2, &[1, 0, -1, 1], &[0, 1], &[0.5, 1.0], None, false),
-        layer(2, 2, &[1, -1, 0, 1], &[1, 0], &[1.5, 0.25], Some(&[2.0, -2.0]), false),
-        layer(1, 2, &[1, 1], &[0], &[1.0], None, false),
-    ]);
+    let base = net(vec![layer(3, 3, &[1, -1, 0, 0, 1, 1, -1, 0, 1], &[1, 0, -1], &[0.5, 1.25, 2.0], Some(&[0.25, -0.5, 1.0]), false), layer(2, 3, &[1, 0, -1, -1, 1, 0], &[0, 1], &[0.75, 1.0], None, false)]);
+    let res_target = net(vec![layer(3, 3, &[1, -1, 0, 0, 1, 1, -1, 0, 1], &[1, 0, -1], &[0.5, 1.25, 2.0], None, true), layer(2, 3, &[1, 0, -1, -1, 1, 0], &[0, 1], &[0.75, 1.0], None, false)]);
+    let res_next = net(vec![layer(3, 3, &[1, -1, 0, 0, 1, 1, -1, 0, 1], &[1, 0, -1], &[1.0, 1.0, 1.0], None, false), layer(3, 3, &[1, 0, 0, 0, 1, 0, 0, 0, 1], &[0, 0, 0], &[1.0, 1.0, 1.0], None, true), layer(1, 3, &[1, -1, 1], &[0], &[1.0], None, false)]);
+    let three = net(vec![layer(2, 2, &[1, 0, -1, 1], &[0, 1], &[0.5, 1.0], None, false), layer(2, 2, &[1, -1, 0, 1], &[1, 0], &[1.5, 0.25], Some(&[2.0, -2.0]), false), layer(1, 2, &[1, 1], &[0], &[1.0], None, false)]);
     vec![
         permute_case("two_layer_perm_3", base.clone(), 0, &[2, 0, 1]),
         permute_case("two_layer_identity_perm", base.clone(), 0, &[0, 1, 2]),
         permute_case("three_layer_perm_last_hidden", three.clone(), 1, &[1, 0]),
+        permute_case("residual_target_rejected", res_target, 0, &[2, 0, 1]),
+        permute_case("residual_next_rejected", res_next.clone(), 0, &[2, 0, 1]),
+        permute_case("residual_hidden_rejected", res_next, 1, &[2, 0, 1]),
         permute_case("output_layer_rejected", base.clone(), 1, &[1, 0]),
         permute_case("single_layer_output_rejected", net(vec![layer(1, 1, &[1], &[0], &[1.0], None, false)]), 0, &[0]),
         permute_case("layer_out_of_bounds", base.clone(), 2, &[0]),

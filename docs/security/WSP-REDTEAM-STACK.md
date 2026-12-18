@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs`（共 42 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs`（共 46 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -147,3 +147,18 @@ cargo test -p trit-wspace --test redteam
 | R39 | **`Net::random` 面积裸乘溢出**：`Vec::with_capacity(rows * cols)` 与 `0..rows * cols` 均使用裸乘；`Net::random(&[2, usize::MAX], 1)` 在 debug 下 panic，release 下回绕为巨大容量触发容量溢出 panic | 中（库 DoS） | 1 次库调用 | `Net::random` 改为 `checked_alloc_area(rows, cols)?`，在容量预留与循环前同时拒绝溢出与超限分配 |
 
 补充审计记录：本轮同时复核了 `gptq` 的 `check_shape`（已用 `checked_mul`）、`codec::sizes::parse`（相邻维度面积上限 `MAX_ELEMS`）、`dare` 的 `rate` / `block` 校验与 `wsp2` 索引读取守卫（R32），未发现新的可利用问题；`Layer::with_scales` / `Layer::from_f32` 仍只对调用方已持有的已有切片做校验，不新增按尺寸直接分配的点。
+
+## 第十轮补挖（2026-12-19）
+
+转向语义层：审计残差跳连标志（`Layer::resid`）在行置换、前激活、合并投票与分片入口中的传播。
+带 `resid` 的层输出是 `sign(act(x) + x)`，任何只翻 `act` 或丢弃标志的变换都会静默改变行为，
+共新增 4 个发现并固化为 `tests/redteam_round10.rs` 的 R40–R43（总数 42 → 46）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R40 | **`Net::permute_rows` 忽略残差跳连**：对残差层或“下一层是残差”的隐藏层做行置换时，只置换 `act` 与下一层列，跳连通道 `x` 未跟着置换；`forward` 输出改变，`merge::align` / `merge_aligned` 也继承该错误并返回语义不同的网 | 中（静默语义破坏） | 1 次库调用或 `merge --aligned` | `permute_rows` 在输出层检查后拒绝目标层或下一层 `is_residual()`（`Error::Wire`）；Lean `WSPNetF32` 新增 `residBlocksPermute` 并接入 `permuteRowsF`，`NetF32Vectors` 新增目标层 / 下一层 / 隐藏残差层拒绝 3 例 |
+| R41 | **`Net::pre_activations` 漏做下游残差跳连**：层间直接把 `sign(pre)` 作为下一层输入，未加本层跳连 `x`，后续层 pre-activation 与 `forward` 不一致；残差层行列不等时也不会报形状错 | 中（探针 / 局部化读数错误） | 1 次库调用 | 每层算出 `next` 后执行 `residual::skip(&mut next, &current)?` 再传给下一层，保留本层 `pre` 为跳连前的整数累加值；回归覆盖跳连改变第二层 pre 与行列不等报 `Error::Shape` |
+| R42 | **`merge_vote` 丢残差标志 / 接受异构跳连**：两个网络 `arch` 相同就能投票，结果层经 `Layer::with_scales` 重建为普通层；两网 `resid` 不一致也被接受，投票结果静默丢失跳连 | 中（静默语义破坏） | 1 次库调用或 `merge --vote` | 任意层 `a.is_residual() != b.is_residual()` 返回 `Error::Wire`；一致为残差时对结果层调用 `.residual()` 保留标志 |
+| R43 | **`artifact_shard::split` 静默丢弃单层残差标志**：单层 `resid` 网通过分片校验后按行重建分片层，WSP1 无 `resid` 语法，合并回来变成普通层且校验和仍合法 | 中（静默语义破坏） | 1 次库调用或分片命令 | `split` 在切片前拒绝 `layer.is_residual()`（`Error::Wire`），普通单层分片 / 合并保持原样 |
+
+补充审计记录：`Net::readout` / `WSPNetF32.readoutF` 对残差跳连的忽略是已建模并逐例对拍的既有口径（`NetF32Vectors` 的 readout 段），未在本轮改变；`Net::state_hash` / `state_key` 已覆盖 `resid`（既有测试 `tests/net_state_key.rs`），`diff_exact` / gauge 结构规则也已有残差守卫（`tests/resid_gauge.rs`）。

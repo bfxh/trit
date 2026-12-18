@@ -271,7 +271,6 @@ impl Layer {
         // 三值偏置一旦被编辑，旧的 f32 幅度就不再对应。
         self.bias_f32.clear();
     }
-
     pub(crate) fn set_scale(&mut self, row: usize, to: f32) {
         self.scales[row] = to;
     }
@@ -289,7 +288,6 @@ impl Layer {
         }
         self.scales.swap(a, b);
     }
-
     pub(crate) fn negate_row(&mut self, row: usize) {
         for index in row * self.cols..(row + 1) * self.cols {
             self.trits[index] = self.trits[index].neg();
@@ -301,13 +299,11 @@ impl Layer {
         }
     }
 }
-
 /// 前馈三值网络。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Net {
     layers: Vec<Layer>,
 }
-
 impl Net {
     /// 从层列表新建；相邻层必须首尾相接。
     pub fn new(layers: Vec<Layer>) -> Result<Self> {
@@ -463,8 +459,7 @@ impl Net {
         batch.iter().map(|row| self.forward(row)).collect()
     }
 
-    /// 每层每行的 **pre-activation** 整数累加值（不取符号）。
-    ///
+    /// 每层每行的 **pre-activation** 整数累加值（不取符号）；残差层把跳连后的激活传给下一层。
     /// 用于探针选行：行内累加值非零的次数与幅值能廉价地说明“这一行在不在工作”。
     pub fn pre_activations(&self, input: &[Trit]) -> Result<Vec<Vec<i32>>> {
         if input.len() != self.input_dim() {
@@ -489,6 +484,9 @@ impl Net {
                 next.push(Trit::sign_of(acc));
             }
             all.push(pre);
+            if layer.resid {
+                residual::skip(&mut next, &current)?;
+            }
             current = next;
         }
         Ok(all)
@@ -517,8 +515,7 @@ impl Net {
     }
 
     /// 对隐藏层做行置换：`perm[i]` 是“变成第 `i` 行”的旧行号。
-    ///
-    /// 同时置换下一层的列（隐藏单元重命名）。输出层没有这种对称性，会报错。
+    /// 同时置换下一层的列；输出层或涉及残差跳连的相邻层没有这种对称性，会报错。
     pub fn permute_rows(&self, layer: usize, perm: &[usize]) -> Result<Self> {
         if layer >= self.layers.len() {
             return Err(Error::OutOfBounds {
@@ -529,6 +526,9 @@ impl Net {
         }
         if layer + 1 == self.layers.len() {
             return Err(Error::OutputLayerPermutation { layer });
+        }
+        if self.layers[layer].is_residual() || self.layers[layer + 1].is_residual() {
+            return Err(Error::Wire(format!("残差跳连层不支持行置换（层 {layer}）")));
         }
         let rows = self.layers[layer].rows();
         if perm.len() != rows {

@@ -9308,7 +9308,7 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/net_f32.rs",
-      "lines": 665
+      "lines": 656
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/net_repair_rat.rs",
@@ -9888,7 +9888,7 @@
     },
     {
       "file": "crates/trit-wspace/src/merge/vote.rs",
-      "lines": 50
+      "lines": 25
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
@@ -10457,6 +10457,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam.rs",
       "lines": 232
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round10.rs",
+      "lines": 135
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
