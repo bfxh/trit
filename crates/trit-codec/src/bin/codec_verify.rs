@@ -7,7 +7,7 @@
 //! 用法：
 //!
 //! ```text
-//! cargo run -p trit-codec --bin codec_verify [-- --json] [--quick] [--seed 0x...]
+//! cargo run -p trit-codec --features verify-tools --bin codec_verify [-- --json] [--quick] [--seed 0x...]
 //!     [--corpus <examples 输出目录>]
 //! ```
 //!

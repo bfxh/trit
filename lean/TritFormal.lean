@@ -71,6 +71,8 @@ import TritFormal.WSPVectorsGen
 import TritFormal.WSPVerify
 import TritFormal.WSPPack
 import TritFormal.WSPWire
+import TritFormal.WSPNetF32
+import TritFormal.WSPNetRest
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
 import TritFormal.WSP2IndexRead
@@ -93,6 +95,7 @@ import TritFormal.WSPGaugeScan
 import TritFormal.WSPGaugeFilterScan
 import TritFormal.WSPGaugeRowTable
 import TritFormal.WSPGaugeInlineScan
+import TritFormal.WSPGaugeChoiceFast
 import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeFullKeyScan
 import TritFormal.WSPCanonicalSearch
@@ -120,12 +123,14 @@ import TritFormal.WSPCanonicalBoundedSearch
 import TritFormal.WSPCanonicalBoundedStats
 import TritFormal.WSPCanonicalCostBoundedStats
 import TritFormal.WSPCanonicalTrace
+import TritFormal.WSPCanonicalSearchLoop
 import TritFormal.WSPCanonicalTraceData
 import TritFormal.WSPCanonicalRuleTrace
 import TritFormal.WSPCanonicalWriteback
 import TritFormal.WSPCanonicalWritebackPath
 import TritFormal.WSPCanonicalWritebackChecked
 import TritFormal.WSPCanonicalComposeRules
+import TritFormal.WSPCanonicalEntry
 import TritFormal.WSPF32Bits
 import TritFormal.WSPGaugeBubble
 import TritFormal.WSPGaugeBubbleRust
@@ -136,6 +141,8 @@ import TritFormal.WSPNetReadout
 import TritFormal.WSPNetStateKey
 import TritFormal.WSPRepairDedup
 import TritFormal.WSPNetRepairVectors
+import TritFormal.WSPRepairSearch
+import TritFormal.WSPRepairCore
 import TritFormal.WSPAudit
 import TritFormal.WSPAuditVectors
 import TritFormal.WSPSkip
@@ -155,6 +162,7 @@ import TritFormal.WSPPlanRowSearch
 import TritFormal.WSPPlanTypes
 import TritFormal.WSPWeightProgram
 import TritFormal.WSPProgram
+import TritFormal.WSPPlanErrors
 import TritFormal.WSPRefactor
 import TritFormal.WSPLogic
 import TritFormal.WSPLogicXor
@@ -167,6 +175,7 @@ import TritFormal.WSPLogicCellAny
 import TritFormal.WSPLogicCellRefine
 import TritFormal.WSPLogicCompileAny
 import TritFormal.WSPLogicCompileExtract
+import TritFormal.WSPLogicAddition
 import TritFormal.BalancedString
 import TritFormal.IrCert
 import TritFormal.ProveCert
@@ -180,6 +189,8 @@ import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
 import TritFormal.TritMDD
 import TritFormal.TritMod3
+import TritFormal.TritParity
+import TritFormal.TritSketch
 import TritFormal.WgslWord
 import TritFormal.WgslTiledSource
 import TritFormal.WgslTiled
@@ -310,6 +321,7 @@ TritFormal
 ├── TritFormal.WSPGaugeFilterScan  首行预筛接进扫描（allowed 表 → kept = FullKeyMin）
 ├── TritFormal.WSPGaugeRowTable  候选首行键表 = rows × 2 行键表（best_row 等价）
 ├── TritFormal.WSPGaugeInlineScan  一遍循环内跳过 allowed=false（kept = FullKeyMin）
+├── TritFormal.WSPGaugeChoiceFast  结构递归可执行版 choices_at_min_layer_key（与 Rust 逐分支对拍）
 ├── TritFormal.WSPGaugeFullKey  层键三值前缀 + f32 尾部（尾部只在平局时判别）
 ├── TritFormal.WSPGaugeFullKeyScan  尾部恒定时完整键 kept = 前缀 argmin
 ├── TritFormal.WSPCanonicalSearch  抽象搜索树：下界剪枝 + incumbent 更新不丢更优叶
@@ -320,11 +332,13 @@ TritFormal
 ├── TritFormal.WSPGaugeRuleAlg  候选编号 → 具体规则序列（bubble/permSwapsAux → candidateSwaps / candidateNegs）
 ├── TritFormal.WSPGaugeRuleNet  候选规则作用到 Net 事务层（candidateRules → 目标层 = candidateLayer）
 ├── TritFormal.WSPGaugeRuleSafe  候选规则序列的 Safe 前提（Shape → RulesSafeL → 整网前向不变）
-├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 行列边界对齐的加强版 Safe
+├── TritFormal.WSPGaugeRuleCheck  与 Rust `GaugeRule::check` 局部形状/行列边界 + 残差掩码 `SafeCheckedPlain`
 ├── TritFormal.WSPGaugeScaleCheck  `setScale` 的位模式门：`ScaleGate` → `SafeChecked`，`checkScale` 掩码三条件
 ├── TritFormal.WSPGaugeRuleCandidateCheck  候选规则序列逐条通过 `SafeChecked`（换位下标上界减一）
 ├── TritFormal.WSPCanonicalWritebackChecked  `AdjacentCols` 穿过 zipper 的 step/run：选中规则表逐条 `SafeChecked`
+├── TritFormal.WSPCanonicalSearchLoop  `search` 循环体语句级顺序：`seen.insert` / `branch` / 递归 / `path.truncate` 与成功路径恢复
 ├── TritFormal.WSPCanonicalComposeRules  Rust `compose_rules` 的通用模型：与 `foldSeqRules` 在任意规则表上相等、左嵌套与叶子数
+├── TritFormal.WSPCanonicalEntry  `canonicalize_impl` 返回值接线：`CanonicalRecord` 字段、`prePath` + 选中索引路径规则与 `rule.apply` 原网 = 最终 `net`
 ├── TritFormal.WSPF32Bits  `SetScale` / `bias_f32` 的 f32 判定按位模式建模：`isFiniteb`、`checkScale`、`allFinite`
 ├── TritFormal.WSPNegateBias  `NegateRow` 与 `bias_f32` 的同号约束：取反保 `Coherent`、只翻三值即破约束
 ├── TritFormal.WSPDiffExact  `Patch::diff` 的幅度盲区：编辑只能保留或清空 `bias_f32`，故精确差集必须能拒绝
@@ -341,6 +355,7 @@ TritFormal
 ├── TritFormal.WSPPlanTypes  plan::types 数据类型：EditPlan / PlanOutcome / 默认选项与字段定理
 ├── TritFormal.WSPWeightProgram  权重程序协议：步骤/程序证据级别、探针验收规则与证书见证检查
 ├── TritFormal.WSPProgram  程序与脚本控制流：前置/后置检查、补丁事务、原子回滚、条件分支与错误传播
+├── TritFormal.WSPPlanErrors  错误门：check_arch / rowError 优先级与 planGate / apply 失败分支
 ├── TritFormal.WSPVectorsGen  主库实测向量的逐条读数（生成物）
 ├── TritFormal.WSPVerify 穷举判定 = 域上全称命题，及有界穷举的边界
 ├── TritFormal.WSPPack  wsp2 的 2-bit 打包往返（编解码层）
@@ -355,6 +370,8 @@ TritFormal
 ├── TritFormal.WSPDiff   Patch::diff 充分性（施加 diff 一定到位 / 空补丁 ⟺ 无差异）
 ├── TritFormal.WSPPatchDsl  逐点 edit DSL（nop / write / diffTo / seq 的语义规则）
 ├── TritFormal.WSPRepair 逐层搜索的最小性（首次命中的层号 = 最小编辑数）
+├── TritFormal.WSPNetF32 net.rs 的 f32 读数层：binary32 舍入、raw/readout、permute_rows、state_hash
+├── TritFormal.WSPRepairSearch repair.rs 搜索控制流：候选/scope/same_coord/半径 1、2/束搜索/keep 与能量表排序
 ├── TritFormal.WSPAudit  审计链（追加不变量 + 不重算链的单字节篡改；重封/碰撞两条反证）
 ├── TritFormal.WSPRefactor  merge_vote 的 resid 保真 + 分片 split/join 的结构保真
 ├── TritFormal.WSPLogic  L-C/L-D 最小锚点（DFA 程序等价 + 前激活轨迹）
@@ -368,6 +385,7 @@ TritFormal
 ├── TritFormal.WSPLogicCellRefine  固定 4 状态 DFA 的 compile_cell 权重逐位锚点（176 个整数，对拍 Rust `wsp_weights.rs`）
 ├── TritFormal.WSPLogicCompileAny  任意良构 DFA / 任意 `max_len` 的 `compile` 整网 L-C/L-D（含长度边界负结果）
 ├── TritFormal.WSPLogicCompileExtract  从 `compile` 的 init / OR / out 三层权重读回 DFA（归一化 `delta`）
+├── TritFormal.WSPLogicAddition  #11 三位数加法的行族/逐列进位语义锚点（L-C / 强制进位加固 / 负结果；模型级）
 └── TritFormal.BalancedString  字符解析 / 空串 / 非法字符 / i64 溢出
 ```
 

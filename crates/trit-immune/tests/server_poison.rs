@@ -31,7 +31,7 @@ fn poisoned_journal(name: &str) -> Arc<RwLock<Journal>> {
 
 fn serve(shared: Arc<RwLock<Journal>>, psk: bool) -> SocketAddr {
     let srv = Server::from_shared(shared);
-    let srv = if psk { srv.with_psk(b"test-psk") } else { srv };
+    let srv = if psk { srv.with_psk([b'k'; 32]) } else { srv };
     srv.serve("127.0.0.1:0".parse().unwrap()).expect("起服务器")
 }
 
@@ -56,7 +56,7 @@ fn poisoned_journal_still_serves_writes() {
     let (s, b) = server::client::post_auth(
         addr,
         "/v1/scan",
-        b"test-psk",
+        b"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
         "SNIP\t1\tel.innerHTML = userInput;",
     )
     .unwrap_or_else(|e| panic!("写端点不应在中毒后断连：{e}"));

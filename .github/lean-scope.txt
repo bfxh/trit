@@ -90,6 +90,9 @@ crates/trit-wspace/src/weight_program/**
 # Script::run 的 step / 原子与非原子序列 / when 分支 / 错误传播；WspVectors 的
 # ProgramVectors 段逐例对拍 program_run_agree / script_run_agree
 crates/trit-wspace/src/program.rs
+crates/trit-wspace/src/program/run.rs
+# R30 深树 trait 与脚本深度守卫；控制流语义由 WSPProgram 覆盖
+crates/trit-wspace/src/program/traits.rs
 
 # WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
 # 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json
@@ -110,7 +113,6 @@ crates/trit-wspace/src/wsp2/index_io.rs
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/bytes.rs
 crates/trit-wspace/src/wsp2/write.rs
-
 # 网络读数、无损状态键与修补：WSPNetReadout 建模 f32 读数分支（raw/raw_trit、
 # 隐藏层符号、正 scale guard），WSPNetStateKey 建模 state_key 字节布局与字段单射，
 # WSPRepairDedup 建模精确键逐层去重与首次命中深度；WSPNetRepairVectors（由
@@ -120,3 +122,7 @@ crates/trit-wspace/src/net/**
 crates/trit-wspace/src/repair.rs
 crates/trit-wspace/src/repair/**
 crates/trit-wspace/examples/net_repair_vectors.rs
+
+# 残差/访问/形状路径（WSPNetRest）与 repair 选项/softplus/energy（WSPRepairCore）
+# 及 canonical choices 探针均已在上述 `net/**` / `repair/**` 通配范围内
+crates/trit-wspace/src/gauge/canonical/choices_probe.rs

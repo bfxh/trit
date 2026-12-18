@@ -242,14 +242,18 @@ def validate(jobs: list[dict], required: list[str], remote: list[str] | None = N
 
 
 def pin_violations(root: pathlib.Path) -> list[str]:
-    """`uses:` 的 action pin 要自洽：固定 SHA 必须 40 位，同一 action 的同一版本标签必须同一个 ref。
+    """`uses:` 必须固定到 40 位 commit SHA，且同一 action 的同一版本标签必须同一个 ref。
 
     为什么加这一层（2026-11-15 真实事故）：新增 docs-gates job 时把 `actions/checkout` 的 pin
     抄成 39 位（`d5a048` 掉了 `d`），本机 YAML 能解析、本门另外三条判据也查不出，只有 runner 在
     `Set up job` 里报 "Unable to resolve action" —— 整条门禁一次都没跑。
 
+    为什么不允许 `@v4` / `@nightly` 这类可移动 ref：上游 tag/branch 指向的代码一变，
+    下一次 PR 在拿仓库 token 的 runner 上跑的就是新代码；只有 40 位 commit SHA 才把
+    “这次审过的是哪份 action 代码”钉死。本地 `./` action 与 `docker://` 不在本检查内。
+
     为什么按「注释标签」比一致而不是按 action 比：`dtolnay/rust-toolchain` 的 ref 是**工具链版本的
-    commit**（`# stable` / `# 1.88` / `@nightly` 各不相同是设计，不是漂移）；按 action 强行一致会误伤。
+    commit**（`# stable` / `# 1.88` / `# nightly` 各不相同是设计，不是漂移）；按 action 强行一致会误伤。
     而 `# v5`、`# v2` 这类标签天然就是「同一版本」的声明，同一标签给两种 pin 一定有一处抄错。
     """
     problems: list[str] = []
@@ -263,11 +267,18 @@ def pin_violations(root: pathlib.Path) -> list[str]:
             if not version:
                 problems.append(f"{path.name} 的 `uses: {ref}` 没写 @版本 —— tag 会漂，CI 无声变样")
                 continue
-            if HEX_REF.match(version) and len(version) != PIN_LEN:
-                problems.append(
-                    f"{path.name} 的 `uses: {ref}`：看着像 commit SHA 却只有 {len(version)} 位"
-                    f"（要求 {PIN_LEN} 位；runner 会报 Unable to resolve action）"
-                )
+            if not re.fullmatch(r"[0-9a-fA-F]{40}", version):
+                if HEX_REF.match(version):
+                    problems.append(
+                        f"{path.name} 的 `uses: {ref}`：看着像 commit SHA，但长度是 {len(version)} 位"
+                        f"（要求 {PIN_LEN} 位；runner 会报 Unable to resolve action）"
+                    )
+                else:
+                    problems.append(
+                        f"{path.name} 的 `uses: {ref}` 没固定到 {PIN_LEN} 位 commit SHA"
+                        " —— tag/branch 可被上游移动，CI 供应链会漂移"
+                    )
+                continue
             if not label:
                 continue
             previous = seen.get((action, label))
@@ -738,7 +749,13 @@ def self_test() -> int:
         check("正例：40 位 SHA、同一标签同一个 ref", pin_violations(pin_root), [])
 
         pin_file.write_text(good_pin.replace(sha, sha[:-1]), encoding="utf-8")
-        check("反证 1：SHA 少一位（39 位）", any("只有 39 位" in p for p in pin_violations(pin_root)), True)
+        check("反证 1：SHA 少一位（39 位）", any("长度是 39 位" in p for p in pin_violations(pin_root)), True)
+
+        pin_file.write_text("jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n", encoding="utf-8")
+        check("反证 1b：可变 tag 判红", any("没固定到 40 位" in p for p in pin_violations(pin_root)), True)
+
+        pin_file.write_text("jobs:\n  a:\n    steps:\n      - uses: dtolnay/rust-toolchain@nightly\n", encoding="utf-8")
+        check("反证 1c：可变 branch 判红", any("没固定到 40 位" in p for p in pin_violations(pin_root)), True)
 
         pin_file.write_text(good_pin + f"      - uses: actions/checkout@{sha[:-1]}d # v5\n", encoding="utf-8")
         check("反证 2：同一标签两种 pin", any("两种 pin" in p for p in pin_violations(pin_root)), True)

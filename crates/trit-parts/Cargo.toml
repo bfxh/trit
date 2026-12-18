@@ -14,6 +14,8 @@ gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
 # 资产/场景/对象/GLB/预览复核器：默认不构建，避免 `cargo build --workspace` 多链接 8 个 bin；
 # 需要时 `--features verify-tools`（CI 与 scripts/dev.py 的 clippy/nextest 会显式启用以保留 bin 内单测）。
 verify-tools = []
+# CPU 深度头训练实验 bin：默认不构建，需要时 `--features train-tools`。
+train-tools = []
 
 [dependencies]
 trit-log.workspace = true
@@ -72,6 +74,7 @@ required-features = ["gpu"]
 [[bin]]
 name = "parts-depth-unet"
 path = "src/bin/parts_depth_unet.rs"
+required-features = ["train-tools"]
 
 [[bin]]
 name = "parts-depth-verify"

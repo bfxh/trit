@@ -15,5 +15,8 @@
   `lean_proof_triple_baseline.json`（`files: []`，此后基线冻结为空表）。
 - `scripts/wsp_lean_align.py` 同时比对 `WspVectors.lean` 与 `WSPNetRepairVectors.lean`；
   `lean.yml` 允许 `lean-pending.txt` 为空（`grep -vc` 返回 0 不再误红）。
+- 合并最新 `main` 的 WSP 新模块（`WSPNetRest` / `WSPRepairCore` / `WSPRepairSearch`）：
+  `WSPRepairSearch` 的 `visited` 与 `rank` 键从 `stateHash` 换成 `WSPNetStateKey` 投影的
+  无损字节键（探针表哈希只作 Oracle 索引），与 Rust `Net::state_key()` 对齐。
 - 同步更新 `docs/engineering/LEAN.md`（bulk 数据桥已完成状态）、`lean/README.md` 边界栏
   与 `WSPRepair.lean` / `WSPPatchTx.lean` 头部说明，并登记 module budget 基线。

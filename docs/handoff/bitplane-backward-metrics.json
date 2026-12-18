@@ -585,8 +585,8 @@
     "第三十四轮只把 AVX2 探测提到 SGD 整步入口，train_step 约 1.8%（5/9 快、4/9 平、0/9 慢）；shape_bench 中位差属噪声，不能写成 shape 加速；train_step_with_grad/Adam 不走该内核。"
   ],
   "provenance": {
-    "command": "cargo run -p trit-train --release --bin train-bench -- --mtrits 1 --rounds 7 --rows 4096 --cols 576 --threads 1 --ste-steps 1",
-    "training_step_command": "cargo run -p trit-train --release --bin train-bench -- --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 25 --ste-steps 1 --train-steps 3",
+    "command": "cargo run -p trit-train --features bench-tools --release --bin train-bench -- --mtrits 1 --rounds 7 --rows 4096 --cols 576 --threads 1 --ste-steps 1",
+    "training_step_command": "cargo run -p trit-train --features bench-tools --release --bin train-bench -- --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 25 --ste-steps 1 --train-steps 3",
     "fused_backward_command": "cargo run -p trit-train --release --example fused_backward_probe",
     "grad_step_command": "train-bench --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 9 --ste-steps 1 --train-steps 3",
     "note": "--mtrits 只控制位平面 ALU 基准；反向/训练步形状由 --rows/--cols 决定。",

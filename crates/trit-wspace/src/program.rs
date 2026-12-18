@@ -9,6 +9,9 @@ use crate::error::Result;
 use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 
+mod run;
+pub(crate) mod traits;
+
 /// 一个可执行、可回滚的权重编辑程序。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
@@ -135,7 +138,6 @@ impl Program {
 }
 
 /// 组合脚本：单步、原子序列或按行为选择分支。
-#[derive(Clone, Debug, PartialEq)]
 pub struct Script {
     pub(crate) kind: Kind,
 }
@@ -199,16 +201,6 @@ impl ScriptReport {
             | Self::When {
                 final_signature, ..
             } => *final_signature,
-        }
-    }
-
-    /// 是否失败（单步未应用/回滚，或原子序列回滚，或选中分支失败）。
-    #[must_use]
-    pub fn failed(&self) -> bool {
-        match self {
-            Self::Step(report) => !report.applied || report.rolled_back,
-            Self::Sequence { rolled_back, .. } => *rolled_back,
-            Self::When { chosen, .. } => chosen.as_ref().is_some_and(|report| report.failed()),
         }
     }
 }
@@ -275,57 +267,6 @@ impl Script {
 
     /// 执行脚本；序列按 `atomic` 决定失败后是否回滚已执行的步骤。
     pub fn run(&self, net: &mut Net, oracle: &Oracle) -> Result<ScriptReport> {
-        match &self.kind {
-            Kind::Step(program) => Ok(ScriptReport::Step(program.run(net, oracle)?)),
-            Kind::Sequence {
-                name,
-                atomic,
-                steps,
-            } => {
-                let snapshot = atomic.then(|| net.clone());
-                let mut reports = Vec::with_capacity(steps.len());
-                let mut failed = false;
-                for step in steps {
-                    let report = step.run(net, oracle)?;
-                    failed = report.failed();
-                    reports.push(report);
-                    if failed {
-                        break;
-                    }
-                }
-                let rolled_back = failed && *atomic;
-                if let (true, Some(snapshot)) = (rolled_back, snapshot) {
-                    *net = snapshot;
-                }
-                Ok(ScriptReport::Sequence {
-                    name: name.clone(),
-                    atomic: *atomic,
-                    steps: reports,
-                    rolled_back,
-                    final_signature: Behavior::of(net, oracle)?.signature(),
-                })
-            }
-            Kind::When {
-                name,
-                expected,
-                then,
-                otherwise,
-            } => {
-                let matched = &Behavior::of(net, oracle)? == expected;
-                let chosen = if matched {
-                    Some(Box::new(then.run(net, oracle)?))
-                } else if let Some(otherwise) = otherwise {
-                    Some(Box::new(otherwise.run(net, oracle)?))
-                } else {
-                    None
-                };
-                Ok(ScriptReport::When {
-                    name: name.clone(),
-                    matched,
-                    chosen,
-                    final_signature: Behavior::of(net, oracle)?.signature(),
-                })
-            }
-        }
+        traits::run(self, net, oracle)
     }
 }

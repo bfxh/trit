@@ -154,6 +154,7 @@ jobs:
               echo "needs_png=true"
               echo "needs_gpu=true"
               echo "needs_build_gpu=true"
+              echo "needs_parts_gpu=true"
               echo "reason=$1"
             } >> "$GITHUB_OUTPUT"
             echo "收窄不可用，走全量：$1"
@@ -249,15 +250,31 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          # 8 个资产/场景复核 bin 带 required-features = ["verify-tools"]：clippy/test 显式开启才不丢它们的单测。
-          VERIFY_FEATURES=""
+          # 带 required-features 的工具 bin（verify-tools / bench-tools / train-tools / gguf-tools）：clippy/test 显式开启才不丢 bin 内单测。
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools,trit-parts/train-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-train "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-train/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-codec "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-codec/verify-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-texture "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-texture/gguf-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo clippy $SCOPE_ARGS $VERIFY_FEATURES --all-targets --locked -- -D warnings
+            cargo clippy $SCOPE_ARGS $FEATURE_ARGS --all-targets --locked -- -D warnings
           else
-            cargo clippy --workspace --features trit-parts/verify-tools --all-targets --locked -- -D warnings
+            cargo clippy --workspace --features trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools --all-targets --locked -- -D warnings
           fi
 
       # gpu feature（默认关）不单独跑，CI 就永远碰不到：#149 的事故就是这块代码从没被门编译过
@@ -299,14 +316,30 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          VERIFY_FEATURES=""
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools,trit-parts/train-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-train "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-train/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-codec "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-codec/verify-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-texture "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-texture/gguf-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo nextest run $SCOPE_ARGS $VERIFY_FEATURES --locked
+            cargo nextest run $SCOPE_ARGS $FEATURE_ARGS --locked
           else
-            cargo nextest run --workspace --features trit-parts/verify-tools --locked
+            cargo nextest run --workspace --features trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools --locked
           fi
 
       # nextest 不跑 doctest（文档示例也算测试面，不能悄悄丢）。
@@ -345,7 +378,7 @@ jobs:
         shell: bash
         run: |
           cargo run --locked -q -p trit-codec --example ternary_corpus -- target/ternary-corpus
-          cargo run --locked -q -p trit-codec --bin codec_verify -- --corpus target/ternary-corpus
+          cargo run --locked -q -p trit-codec --features verify-tools --bin codec_verify -- --corpus target/ternary-corpus
           cargo run --locked -q -p trit-export --bin gguf_verify
 
       # png feature（默认关）：单独测 + clippy，否则 CI 永远碰不到这些代码。
@@ -364,15 +397,16 @@ jobs:
 
       # parts-3d 是 required-features = ["gpu"]：--workspace --all-targets 会整块跳过它，
       # meshtex 里 light::… 这类只在 gpu 下编的路径从来没有进过 CI。单独 check 一遍。
-      # gpu 的 dep 是 wgpu/pollster/bytemuck，不在 trit-gpu 闭包里，needs_gpu 抓不到，这里不走门控。
+      # gpu 的 dep 是 wgpu/pollster/bytemuck，不在 trit-gpu 闭包里；按 trit-parts
+      # 自己的反向依赖闭包门控，只有会直接影响它的 PR 才在三平台跑这两步。
       - name: Check (trit-parts gpu feature, parts-3d bin)
-        if: steps.scope.outputs.only_docs != 'true'
+        if: steps.scope.outputs.only_docs != 'true' && steps.crates.outputs.needs_parts_gpu == 'true'
         run: cargo check -p trit-parts --bin parts-3d --features gpu --locked
 
       # look/style 的 CSV 编码在 bin 内，--workspace --all-targets 跑不到；单独把
       # 公式注入/RFC 4180 回归挂在 gpu 检查旁边，避免只有编译、没有行为验证。
       - name: Test (trit-parts gpu feature, look/style CSV)
-        if: steps.scope.outputs.only_docs != 'true'
+        if: steps.scope.outputs.only_docs != 'true' && steps.crates.outputs.needs_parts_gpu == 'true'
         run: "cargo test -p trit-parts --features gpu --bin parts-3d look_csv:: --locked"
 
       # trit-build 的 gpu feature 同样默认关：至少让 WGSL 过 naga 解析/校验；
@@ -494,7 +528,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       # 判的是"默认件清单完整 + S 级任务包四门槛"，判不了设计是否真的更前沿（宪章 §3）。
       - name: Default tools manifest + S-level task gates
         run: cargo test -p trit-policy --test frontier_design
@@ -880,14 +914,30 @@ jobs:
         env:
           SCOPE_ARGS: ${{ steps.crates.outputs.args }}
         run: |
-          VERIFY_FEATURES=""
+          TOOL_FEATURES=""
           case " ${SCOPE_ARGS:-} " in
-            *" -p trit-parts "*) VERIFY_FEATURES="--features trit-parts/verify-tools" ;;
+            *" -p trit-parts "*) TOOL_FEATURES="trit-parts/verify-tools,trit-parts/train-tools" ;;
           esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-ops "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-ops/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-train "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-train/bench-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-codec "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-codec/verify-tools" ;;
+          esac
+          case " ${SCOPE_ARGS:-} " in
+            *" -p trit-texture "*) TOOL_FEATURES="${TOOL_FEATURES:+$TOOL_FEATURES,}trit-texture/gguf-tools" ;;
+          esac
+          FEATURE_ARGS=""
+          if [ -n "$TOOL_FEATURES" ]; then
+            FEATURE_ARGS="--features $TOOL_FEATURES"
+          fi
           if [ -n "${SCOPE_ARGS:-}" ]; then
-            cargo test $SCOPE_ARGS $VERIFY_FEATURES --locked
+            cargo test $SCOPE_ARGS $FEATURE_ARGS --locked
           else
-            cargo test --workspace --features trit-parts/verify-tools --locked
+            cargo test --workspace --features trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools --locked
           fi
 
   package:

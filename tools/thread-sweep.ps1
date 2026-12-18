@@ -18,7 +18,7 @@ param(
     [string]$OutDir = $PSScriptRoot
 )
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path $Bench)) { throw "找不到 bench 二进制：$Bench（先 cargo build --release -p trit-ops --bin bench）" }
+if (-not (Test-Path $Bench)) { throw "找不到 bench 二进制：$Bench（先 cargo build --release -p trit-ops --features bench-tools --bin bench）" }
 
 function Get-Load {
     # 跨平台：Windows 用 CIM，Linux 用 /proc/loadavg 折算成百分比；取不到返回 -1

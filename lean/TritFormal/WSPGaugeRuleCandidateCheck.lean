@@ -18,10 +18,11 @@ trit-formal / WSPGaugeRuleCandidateCheck.lean
 - `rulesCheckedL_safeL` / `candidateRules_checked_forward_eq`：加强版逐条通过
   仍是 `RulesSafeL`，因此整网前向逐位不变。
 
-边界：`SafeChecked` 与 Rust `check` 的 f32 有限性、`bias_f32`、`resid`、
-`Patch` 事务执行仍未建模；本文件只覆盖 `candidateRules` 产生的结构规则
-（`swapAdjacentRow` / `negateRow`），不覆盖 `setScale`。所有定理无
-`Classical.choice`。
+边界：`SafeChecked` 与 Rust `check` 的 f32 有限性、`bias_f32`、`Patch` 事务
+执行仍未建模；残差层守卫不在本文件的普通 `SafeChecked` 里，而由
+`WSPGaugeRuleCheck.SafeCheckedPlain` 的掩码 `PlainRule` 表达。本文件只覆盖
+`candidateRules` 产生的结构规则（`swapAdjacentRow` / `negateRow`），不覆盖
+`setScale`。所有定理无 `Classical.choice`。
 -/
 
 import TritFormal.WSPGaugeRuleAlg
@@ -131,7 +132,8 @@ theorem swapRule_checked (pre post : List Layer) (l L1 : Layer) (i : Nat)
     (hi : i + 1 < l.rows) :
     SafeChecked (GaugeRule.swapAdjacentRow pre.length i)
       (⟨pre ++ l :: L1 :: post⟩ : Net) x := by
-  refine ⟨hstack, pre, post, l, L1, rfl, rfl, hi, ?_⟩
+  have hshape : Shape l L1 := stackShaped_shape pre hstack
+  refine ⟨pre, post, l, L1, rfl, rfl, hshape, hi, ?_⟩
   omega
 
 /-- 单条候选取反规则通过 `SafeChecked`。 -/
@@ -142,7 +144,8 @@ theorem negateRule_checked (pre post : List Layer) (l L1 : Layer) (i : Nat)
     (hi : i < l.rows) :
     SafeChecked (GaugeRule.negateRow pre.length i)
       (⟨pre ++ l :: L1 :: post⟩ : Net) x := by
-  refine ⟨hstack, pre, post, l, L1, rfl, rfl, hi, ?_⟩
+  have hshape : Shape l L1 := stackShaped_shape pre hstack
+  refine ⟨pre, post, l, L1, rfl, rfl, hshape, hi, ?_⟩
   omega
 
 /-- 整段换位序列逐条通过 `SafeChecked`。 -/

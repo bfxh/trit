@@ -1,10 +1,10 @@
-//! 写端点 PSK 校验：拒绝空 PSK 与重复 Authorization（代理/后端解析歧义）。
+//! 写端点 PSK 校验：拒绝短/空 PSK 与重复 Authorization（代理/后端解析歧义）。
 
 use crate::auth::ct_eq;
 
 pub(super) fn verify(psk: &[u8], headers: &[(String, String)]) -> Result<(), (u16, String)> {
-    if psk.is_empty() {
-        return Err((403, "写端点 PSK 为空（默认禁用写操作）\n".into()));
+    if let Err(why) = crate::auth::check_psk(psk) {
+        return Err((500, format!("写端点 PSK 配置非法：{why}\n")));
     }
     let expected = super::to_hex(psk);
     let mut values = headers
@@ -35,13 +35,13 @@ mod tests {
     #[test]
     fn empty_psk_fails_closed() {
         let empty_bearer = vec![("Authorization".to_string(), "Bearer ".to_string())];
-        assert_eq!(verify(b"", &empty_bearer).unwrap_err().0, 403);
-        assert_eq!(verify(b"", &[]).unwrap_err().0, 403);
+        assert_eq!(verify(b"", &empty_bearer).unwrap_err().0, 500);
+        assert_eq!(verify(b"", &[]).unwrap_err().0, 500);
     }
 
     #[test]
     fn duplicate_authorization_headers_are_rejected() {
-        let psk = b"secret";
+        let psk = b"0123456789abcdef0123456789abcdef";
         let good = format!("Bearer {}", to_hex(psk));
         let headers = vec![
             ("Authorization".to_string(), good.clone()),
@@ -60,7 +60,7 @@ mod tests {
 
     #[test]
     fn unique_right_bearer_is_accepted() {
-        let psk = b"secret";
+        let psk = b"0123456789abcdef0123456789abcdef";
         let headers = vec![(
             "Authorization".to_string(),
             format!("Bearer {}", to_hex(psk)),

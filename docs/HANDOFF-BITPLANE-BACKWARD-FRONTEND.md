@@ -482,15 +482,15 @@ cargo test -p trit-train
 cargo clippy -p trit-train --all-targets -- -D warnings
 
 # 3. 反向 dX 读数
-cargo run -p trit-train --release --bin train-bench -- \
+cargo run -p trit-train --features bench-tools --release --bin train-bench -- \
   --mtrits 1 --rounds 7 --rows 4096 --cols 576 --threads 1 --ste-steps 1
 
 # 4. 训练步读数（第二十四至二十五轮）
-cargo run -p trit-train --release --bin train-bench -- \
+cargo run -p trit-train --features bench-tools --release --bin train-bench -- \
   --mtrits 1 --rows 4096 --cols 576 --threads 1 --rounds 25 --ste-steps 1 --train-steps 3
 
 # 5. 多形状矩阵（SGD + Adam）
-cargo run -p trit-train --release --bin shape_bench
+cargo run -p trit-train --features bench-tools --release --bin shape_bench
 
 # 6. 门禁
 python scripts/hazard_gate.py

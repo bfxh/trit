@@ -171,6 +171,15 @@
   "runner": "python"
  },
  {
+  "name": "ci-integrity: 可变 tag/branch action 不判红",
+  "file": "scripts/ci_integrity.py",
+  "old": "            if not re.fullmatch(r\"[0-9a-fA-F]{40}\", version):",
+  "new": "            if False:",
+  "pkg": "scripts/ci_integrity.py",
+  "filter": "",
+  "runner": "python"
+ },
+ {
   "name": "ci-integrity: 证明 job 不在 release needs 链不判红",
   "file": "scripts/ci_integrity.py",
   "old": "if proof_id not in reachable:",

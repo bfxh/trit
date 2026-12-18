@@ -444,7 +444,7 @@ Verilog 网表链路 8 输入 / 256 门要 **4.97s**，10 输入 / 256 门 **45.
 - 正确性：8 输入 / 256 门的 `truth.tritbin` SHA-256 与改前逐字节相同
   （`164f1a1b3b7c61fc`）；`trit-circuit` 新增测试对 1–5 输入、多组门链、三种语义
   逐行对拍 `propagate`；`trit-build` 全量测试通过。
-- 复算：`cargo test --release -p trit-build --test m1 -- --ignored --nocapture bench_verilog_table`
+- 复算：`cargo test --release -p trit-build --test build_lower -- --ignored --nocapture bench_verilog_table`
   打印 12 输入 / 256 门墙钟；手工口径见本节表格上方命令。
 
 **边界与负结果（不能顺手说成"全都快了"）**：
@@ -535,9 +535,11 @@ python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
 - **顺序与口径**：`fmt` 与 ci.yml 一样逐包跑 `cargo fmt -p <pkg> -- --check`（Windows 上
   `cargo fmt --all` 会撞 CreateProcess 命令行上限，实测报 os error 206）；`clippy` 是
   `--all-targets --locked -- -D warnings`（窄化时带 `-p` 列表，全量时 `--workspace`）；
-  `nextest` 是 `cargo nextest run --locked`。`trit-parts` 的 8 个资产/场景复核 bin 带
-  `required-features = ["verify-tools"]`，因此全量 clippy/nextest 自动带
-  `--features trit-parts/verify-tools`（窄化且包含 `trit-parts` 时也带上），避免 bin 内单测被跳过。
+  `nextest` 是 `cargo nextest run --locked`。`trit-parts` 的 8 个复核 bin 带
+  `required-features = ["verify-tools"]`，`trit-ops` 的 4 个工具 bin 带
+  `required-features = ["bench-tools"]`，因此全量 clippy/nextest 自动带
+  `--features trit-parts/verify-tools,trit-ops/bench-tools`（窄化且包含对应 crate 时只带对应 feature），
+  避免 bin 内单测被跳过。
   任一步失败立即停止并透传非零退出码。
 - **ci 模式**：忽略 diff 作用域，对全工作区跑同一套三门并补 `cargo test --workspace --locked --doc`
   （nextest 不跑 doctest）。它是本地 Rust 编译/测试快照，不替代 CI 的 prove / mutation /
@@ -551,10 +553,10 @@ python scripts/dev.py scope --json    # 只看作用域决策，不跑 cargo
 - **不落配置**：命令由脚本按 argv 列表直接执行，Windows / Linux / macOS 通用；不写
   `.cargo/config.toml`，也不改现有 `scripts/trit-build-fast.sh` 单包入口。
 
-验证：`python scripts/dev.py --self-test`（20 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
-verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；
+验证：`python scripts/dev.py --self-test`（22 项：顺序、逐包 fmt、窄化/全量命令、ci doctest、
+verify-tools / bench-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败即停、临时 git 仓的 base/改动集合/暂存/未跟踪/无效 rev）；
 `python scripts/dev.py ci --dry-run` 核对四条全量门。`ci.yml` 的 check job 无条件跑该自测，
-脚本变异 10/10 被杀。
+脚本变异 11/11 被杀。
 
 ## 14. 编译耗时排查：`cargo build --timings`（2026-12-17）
 
@@ -571,7 +573,7 @@ verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败�
 | 最慢链接单元 | `trit-cli` `trit` 33.6s；`trit-build` 33.1s；`pwaudit` 32.6s；`trit-data` 30.4s；`trit-orch` 29.7s；`trit-redteam` 28.8s；`trit-unsafe` 27.0s；`trit-re` 24.9s |
 | 按 crate 聚合 | `trit-parts` 15 个 unit 合计 319.4s，其中 14 个 bin 链接 286.2s（占全部 bin 链接时间 32.1%，占全构建 unit 时间 14.3%）；`trit-ops` 4 个 93.8s；`trit-codec` 3 个 61.2s；`pwaudit` 2 个 44.6s |
 
-结论与候选方向（原始排查记录；其中 trit-parts 部分已在 §14.1 落地）：
+结论与候选方向（原始排查记录；其中 trit-parts / trit-ops 部分已在 §14.1 / §14.2 落地）：
 
 - **最大结构性成本是链接 47 个二进制，不是某个库的 codegen。** 47 个 `bin` 链接单元占全部累计 unit 时间约 45%，且彼此独立，24 核也难完全摊平；干净构建尾段主要在等链接。
 - **`trit-parts` 最值得单独看。** 它的 14 个 bin 每个链接 7s～25s，其中多数是 `parts-*-verify` 校验工具。可以评估把纯校验工具改为 `examples/`（`cargo build --workspace` 默认不构建 examples）或合并成子命令；`trit-ops` 的 `bench_tryte` / `scorecard` 等基准工具也类似。这里会改变 CLI 或脚本调用方式，值得先盘点 tests / CI / 文档引用，再单独做实验，不混入本排查。
@@ -586,6 +588,26 @@ verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败�
 落地方案：新增 `verify-tools` feature，这 8 个 bin 设 `required-features = ["verify-tools"]`；默认 `cargo build --workspace` 不再链接它们，需要时 `cargo build -p trit-parts --features verify-tools`。CI 的 clippy / nextest / test（含 MSRV job）和 `scripts/dev.py` 在作用域包含 `trit-parts` 或全量时显式带上 `--features trit-parts/verify-tools`，bin 内单测照常运行。
 
 实测（同机、独立空 target 目录、`cargo build --workspace --locked --timings`）：baseline 256 unit、累计 1159.8s，47 个 bin 链接 392.5s，trit-parts 14 个 bin 126.9s，墙钟 61.8s（复测 79.9s）；`verify-tools` 默认关闭后 248 unit、累计 920.3s（-239.5s，-20.6%），39 个 bin 链接 304.5s（-88.0s，-22.4%），trit-parts 6 个 bin 53.4s（-73.5s），墙钟 55.3s。
+
+### 14.2 trit-ops 工具 bin 收敛（2026-12-17 落地）
+
+盘点：`trit-ops` 默认有 4 个工具 bin——`bench`、`bench_affinity`、`bench_tryte`、`scorecard`（后两者由 `src/bin/` 自动发现）。没有脚本/CI 按可执行文件名调用它们：`bench` 仅在 README / `tools/thread-sweep.ps1` 作为人工复现命令，`scorecard` 用于生成 `docs/reference/SCORECARD.md`，`bench_affinity` / `bench_tryte` 只在 `docs/research/` 里复算。4 个 bin 内共有 13 条单测（nextest 147→160：bench 0、bench_affinity 2、bench_tryte 5、scorecard 6），不能改成 `examples/` 丢掉测试。
+
+落地方案：新增 `bench-tools` feature，4 个 bin 设 `required-features = ["bench-tools"]`；默认 `cargo build --workspace` 不再链接它们，需要时 `cargo run --release -p trit-ops --features bench-tools --bin bench`（README / thread-sweep / SCORECARD / research 复算命令已同步补 feature）。CI 的 clippy / nextest / test（含 MSRV job）和 `scripts/dev.py` 在作用域包含 `trit-ops` 或全量时显式带上 `--features trit-ops/bench-tools`，bin 内单测照常运行。
+
+实测（同机、独立空 target 目录、`cargo build --workspace --locked --timings`）：门控前 249 unit / 40 个 bin 链接，trit-ops 5 个 unit 合计 34.2s（其中 4 个工具 bin 28.67s：bench_affinity 7.67s、bench_tryte 7.05s、bench 7.01s、scorecard 6.94s；lib 5.47s）；`bench-tools` 默认关闭后 245 unit / 36 个 bin 链接，trit-ops 只剩 lib 5.27s（-28.9s）。墙钟 73.9s→54.5s，但公共单元绝对耗时受同机负载波动（windows-sys 59.0s→41.9s），墙钟差值不单独归因；结构性收益是稳定少 4 个编译单元与 4 个 bin 链接。
+
+### 14.3 剩余默认 bin 盘点（2026-12-17）
+
+`bench-tools` 门控后默认构建剩 245 unit / 36 个 bin（链接累计 211.1s）；多 bin 的 crate 只有下面 4 个，其余 24 个 crate 各 1 个默认 bin（合计约 139.7s）：
+
+| crate | 默认 bin | 链接合计 | 后续判断 |
+| --- | --- | ---: | --- |
+| `trit-parts` | `parts-cli`、`parts-depth-unet`、`parts-depth-verify`、`parts-extract-verify`、`parts-guard`、`parts-verify` | 28.3s | 前 5 个被脚本/测试引用；`parts-depth-unet` 已由 `train-tools` 门控（§20） |
+| `trit-codec` | `trit-codec`、`codec_verify` | 18.9s | `codec_verify` 已由 `verify-tools` 门控，ci.yml 三进制专项 step 已同步启用（§20） |
+| `trit-train` | `train-bench`、`shape_bench` | 17.7s | `train-bench` / `shape_bench` 已由 `bench-tools` 门控（§20） |
+| `trit-texture` | `trit-texture`、`gguf-to-mod` | 6.5s | `gguf-to-mod` 已由 `gguf-tools` 门控（§20） |
+
 ## 15. 增量构建异常复测与 dev 关闭 incremental（2026-12-17）
 
 背景：§14 记录过 touch `trit-core` 后增量重编墙钟反超干净构建的异常。本轮用两个独立空 target 目录复测，并加做 `CARGO_INCREMENTAL=0` 对照。
@@ -616,3 +638,107 @@ verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败�
 | 墙钟 / unit 累计 | 38.6s / 611.9s | 33.0s / 606.6s |
 
 结论：收窄只影响首次冷构建（墙钟约 -5.6s），代价是这 5 个 CLI 的 help / 错误输出失去着色，属于用户可见行为变化；`windows-sys` 本体也仍被 `tempfile` / `trit-fsguard` / `trit-mmap` 拉入，不能靠 clap 消除。因此保持默认不改，原型清单改动已回退。
+
+## 17. trit-wspace 集成测试 target 合并试点（2026-12-18）
+
+背景：Cargo 默认把 `tests/*.rs` 顶层每个文件当一个独立集成测试二进制；仅 `trit-wspace/tests` 就有 106 个（另有 `trit-cli` 56 个、`trit-build` 33 个本轮未动）。每个测试二进制都要独立链接同一份库、依赖与行号表，是 `cargo test` / nextest 与 `rust-cache` 体积的主要重复成本。
+
+落地方案：`crates/trit-wspace/Cargo.toml` 设 `autotests = false`，按域在 `tests/groups/` 下用 9 个显式 `[[test]]` target（`wspace_core` / `wspace_diff` / `wspace_plan` / `wspace_weights` / `wspace_format` / `wspace_wsp` / `wspace_analyze` / `mcp` / `redteam`）通过 `#[path = "../<原文件>.rs"] mod ...;` 合并；`lock` / `lock_age` / `lock_hardlink` 保留原 target 名与共享 `common` 夹具，文档里 `--test mcp` / `--test redteam` / `--test lock` 复算命令仍可直接跑。测试文件本身零改动，模块路径只是多了分组前缀。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target、命令 `cargo test -p trit-wspace --no-run --locked`；墙钟与体积基线为 b4039a2d，rebase 到 e3ea46cc 后 #1609 新增的 `redteam_round7` 已并入 `redteam` 组）：
+
+| 指标 | 合并前（106 个集成 target） | 合并后（12 个集成 target） |
+|---|---|---|
+| 干净构建墙钟 | 83.9s | 27.3s（-67.5%） |
+| target 总大小 | 3708.2 MB | 1656.9 MB（-55.3%） |
+| trit-wspace 输出 exe 数 / 大小 | 140 个 / 2985.7 MB | 46 个 / 934.5 MB（-68.7%） |
+| nextest suite 数 | 108 | 14 |
+| nextest 测试总数 | 749 | 749 |
+| 实跑 `cargo nextest run -p trit-wspace --locked` | — | 738 passed / 11 skipped（e3ea46cc 基线） |
+
+下一步同法可继续收 `trit-cli`（56）与 `trit-build`（33）；本轮只做 `trit-wspace` 试点，不混入其它 crate。
+## 18. trit-cli 集成测试 target 合并（2026-12-18）
+
+背景：继 `trit-wspace` 试点（§17）之后，`crates/trit-cli/tests` 顶层有 56 个集成测试文件，Cargo 默认把每个文件当成独立测试二进制，重复链接同一份 `trit` 依赖与行号表。
+
+落地方案：`crates/trit-cli/Cargo.toml` 设 `autotests = false`，在 `tests/groups/` 下按域合并成 8 个显式 `[[test]]` target（`cli_core` / `cli_cert` / `cli_prove_core` / `cli_prove_auto` / `cli_prove_cert` / `cli_prove_check` / `cli_prove_modn` / `cli_prove_witness`），通过 `#[path = "../<原文件>.rs"] mod ...;` 引入。原测试文件与断言零改动；多个文件各自 `#[path = "support/bin.rs"] mod bin;`，wrapper 顶层用 `#![allow(clippy::duplicate_mod)]` 说明这是有意的分组内重复引入。测试总数保持 321（8 个集成 target + 单测）。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target、命令 `cargo test -p trit-cli --no-run --locked`）：
+
+| 指标 | 合并前（56 个集成 target） | 合并后（8 个集成 target） |
+|---|---|---|
+| 干净构建墙钟 | 69.7s | 33.4s（-52.1%） |
+| target 总大小 | 779.9 MB | 410.3 MB（-47.4%） |
+| `debug/build/trit-cli` 下 exe 数 / 大小 | 58 个 / 503.5 MB | 10 个 / 134.1 MB（-73.4%） |
+| nextest suite 数 | 57 | 9 |
+| nextest 测试总数 | 321 | 321 |
+| 实跑 `cargo nextest run -p trit-cli --locked` | — | 321 passed / 0 skipped，20.0s |
+
+下一步同法可继续收 `trit-build`（33 个集成测试文件）。
+
+## 19. trit-build 集成测试 target 合并（2026-12-18）
+
+背景：继 `trit-wspace`（§17）与 `trit-cli`（§18）之后，`crates/trit-build/tests` 顶层有 33 个集成测试文件（其中若干文件还带 `mod common;` 与各自子目录回归模块），Cargo 默认把每个顶层 `.rs` 当作独立测试二进制。
+
+落地方案：`crates/trit-build/Cargo.toml` 设 `autotests = false`，在 `tests/groups/` 下按域合并成 6 个显式 `[[test]]` target（`build_core` / `build_artifacts` / `build_cache` / `build_backends` / `build_lower` / `build_machines`），通过 `#[path = "../<原文件>.rs"] mod ...;` 引入；33 个文件全部恰好归属一次。`build_artifacts` 与 `build_cache` 多个原文件各自 `mod common;`，wrapper 顶层用 `#![allow(clippy::duplicate_mod)]` 说明是有意重复引入。原测试断言未改，仅更新 `tests/bench_verilog.rs` 文件头的复算命令注释；测试总数保持 264（260 run + 4 skipped，6 个集成 target + 单测）。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target、命令 `cargo test -p trit-build --no-run --locked`）：
+
+| 指标 | 合并前（33 个集成 target） | 合并后（6 个集成 target） |
+|---|---|---|
+| 干净构建墙钟 | 21.0s | 15.4s（-26.7%） |
+| target 总大小 | 415.2 MB | 208.0 MB（-49.9%） |
+| `debug/build/trit-build` 下 exe 数 / 大小 | 35 个 / 298.9 MB | 8 个 / 91.8 MB（-69.3%） |
+| nextest suite 数 | 34 | 7 |
+| nextest 测试总数 | 264（260 run + 4 skipped） | 264（260 run + 4 skipped） |
+| 实跑 `cargo nextest run -p trit-build --locked` | — | 260 passed / 4 skipped，53.2s |
+
+下一步可继续审计其它顶层测试文件较多的 crate（如 `trit-data`、`trit-ops` 等）。
+
+## 20. 其余工具 bin 门控：trit-train / trit-codec / trit-parts / trit-texture（2026-12-18）
+
+背景：§14.3 盘点后默认构建还剩 36 个 bin；本轮把引用面已确认的 5 个工具/实验 bin 用 `required-features` 收口，不删除任何代码与单测。
+
+落地方案：
+- `trit-train` 新增 `bench-tools` feature：`train-bench`（`src/bin/bench.rs`）与 `shape_bench`（`src/bin/shape_bench.rs`，补显式 `[[bin]]`）设 `required-features = ["bench-tools"]`；README / `HANDOFF-BITPLANE-BACKWARD-FRONTEND.md` / `docs/handoff/bitplane-backward-metrics.json` 复算命令同步加 `--features bench-tools`。
+- `trit-codec` 新增 `verify-tools` feature：`codec_verify` 设 `required-features = ["verify-tools"]`；`ci.yml` 三进制专项复核 step 改为 `cargo run --locked -q -p trit-codec --features verify-tools --bin codec_verify -- --corpus target/ternary-corpus`，`TERNARY-AUDIT.md` 复算命令同步补 feature；bin 内 10 条单测仍由 CI / `scripts/dev.py` 在作用域含 `trit-codec` 或全量时显式启用 `verify-tools` 保留。
+- `trit-parts` 新增 `train-tools` feature：`parts-depth-unet` 设 `required-features = ["train-tools"]`；其余 5 个默认 bin 仍由脚本 / 测试 / CLI 使用，保持默认。
+- `trit-texture` 新增 `gguf-tools` feature：`gguf-to-mod` 设 `required-features = ["gguf-tools"]`；`TTX.md` 与 bin 头注释同步补 feature。
+- `ci.yml` 的 clippy / nextest / MSRV test 与 `scripts/dev.py` 的 `TOOL_FEATURES` 统一转发 `trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools`；`scripts/dev.py --self-test` 22/22 通过。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target 目录，`cargo build --workspace --locked --timings -j 8`，基线 `4ac2c0cd`）：
+
+| 指标 | 门控前 | 门控后 |
+|---|---|---|
+| 编译单元总数 | 245 | 240（-5） |
+| 默认 bin 链接单元数 | 36 | 31（-5：`train-bench` / `shape_bench` / `codec_verify` / `parts-depth-unet` / `gguf-to-mod`） |
+| bin 链接累计耗时 | 99.4s | 89.9s（-9.5s；受同机负载噪声影响） |
+| 全量 unit 累计耗时 | 361.0s | 328.2s（-32.8s，含机器负载波动，不单独归因） |
+| 干净构建墙钟 | 48.4s | 48.2s（公共依赖占比大，墙钟差异在噪声内） |
+
+结构性收益稳定少 5 个 bin 编译/链接单元；需要这些工具时显式加对应 feature 即可。
+
+## 21. `CARGO_PROFILE_TEST_DEBUG=0` 与本地 sccache A/B（2026-12-18 实验记录）
+
+### 21.1 测试 target 关调试信息
+
+实验对象：`trit-cli`，干净 target 目录、`-j 8`，默认 `debug = 2` 对比 `CARGO_PROFILE_TEST_DEBUG=0`。
+
+| 指标 | 默认 `debug = 2` | `CARGO_PROFILE_TEST_DEBUG=0` |
+|---|---:|---:|
+| 干净构建墙钟 | 68.7s | 21.9s（-68.1%） |
+| target 总大小 | 410.3 MB | 313.3 MB（-23.6%） |
+| 10 个测试 exe 总大小 | 134.1 MB | 61.1 MB（-54.4%） |
+
+代价：测试二进制不再携带 DWARF 调试信息，测试失败时的源码行号 / backtrace 调试体验变差。因此只记录实验，不改默认 profile / CI 配置。
+
+### 21.2 本地 sccache A/B（未设为默认）
+
+环境：sccache 0.19.0，rustc 1.100.1，独立空 target 与独立 sccache 缓存目录，target 落 E 盘（不使用 C/F 盘）。
+
+- 冷缓存 `-j 8`：失败（exit 101，`cache_errors` Rust=1、`compile_fails`=10，出现 metadata stub / rlib 错误与 `STATUS_STACK_BUFFER_OVERRUN`）；降 `-j 4` 增量续跑 14.0s 成功。
+- 清空 target 后热缓存 `-j 4`：干净构建 25.0s 成功；累计请求 252 / executed 181 / hits 77 / misses 89 / writes 89。
+- 对照组：同机默认无 sccache、`-j 8` 干净构建 33.4s；无 sccache `-j 4` 干净构建因本机 15.4 GiB 物理内存 / 31.4 GiB commit 上限资源不足失败（rustc 找不到 std），无法得到同并发干净对照。
+- 约束：本地 cargo 默认 `rustc-wrapper` 是盘符守卫 `cargo-drive-guard.exe`，直接校验 `--out-dir` 后 exec rustc，不能无改造串联 sccache。
+
+结论：不把本地 sccache 设为默认。CI 已有 GHA sccache（历史 Windows 热命中 89.16%，见 §8），本地冷缓存不稳定且存在 wrapper 串联与内存约束；保留现有 drive guard 策略。

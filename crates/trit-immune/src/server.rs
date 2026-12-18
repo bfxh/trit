@@ -376,7 +376,7 @@ mod tests {
     fn fleet_server_tcp_smoke() {
         use crate::server::client;
         let f = temp_fleet();
-        let psk = b"fleet-psk";
+        let psk = b"0123456789abcdef0123456789abcdef";
         let srv = FleetServer::new(f).with_psk(psk);
         let addr = srv
             .serve(std::net::SocketAddr::from(([127, 0, 0, 1], 0)))
@@ -410,17 +410,17 @@ mod tests {
         let p = std::env::temp_dir().join(format!("trit-auth-{}.journal", std::process::id()));
         let _ = std::fs::remove_file(&p);
         let j = Journal::create_as(&p, "t", 0).unwrap();
-        let srv = Server::new(j).with_psk(b"k1");
+        let psk = b"0123456789abcdef0123456789abcdef";
+        let srv = Server::new(j).with_psk(psk);
         let addr = srv.serve(lo).unwrap();
         let (s, _) = client::get(addr, "/v1/render").unwrap();
         assert_eq!(s, 200, "读端点公开");
         let (s, _) = client::post_auth(addr, "/v1/diag?node=0", b"wrong", "{}").unwrap();
         assert_eq!(s, 401, "错误 Bearer");
-        let (s, body) = client::post_auth(addr, "/v1/diag?node=0", b"k1", "{}").unwrap();
+        let (s, body) = client::post_auth(addr, "/v1/diag?node=0", psk, "{}").unwrap();
         assert_eq!(s, 400, "空诊断须拒绝而非 +1：{body}");
         let _ = std::fs::remove_file(&p);
     }
-
     #[test]
     fn routing_status_codes() {
         let j = RwLock::new(temp_journal());
