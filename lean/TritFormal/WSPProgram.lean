@@ -275,7 +275,7 @@ def runScript : ScriptModel → State → ScriptRun
       | .ok report next => .ok (.step report) next
   | .sequence atomic steps, state =>
       match runSequenceLoop steps state with
-      | .error next => .error next
+      | .error next => .error (if atomic then state else next)
       | .done reports failed finalState =>
           let rolledBack := failed && atomic
           let endState := if rolledBack then state else finalState
@@ -298,7 +298,8 @@ def runScript : ScriptModel → State → ScriptRun
                 .ok (.when false (some report) next.signature) next
 
 
-/-- 从左到右执行序列，遇到失败立即停止；错误原样传出（原子调用方不恢复快照）。 -/
+/-- 从左到右执行序列，遇到失败立即停止；错误携带出错子步骤留下的状态，由外层
+`sequence` 按 `atomic` 决定是否恢复入口快照。 -/
 def runSequenceLoop : List ScriptModel → State → SeqLoopResult
   | [], state => .done [] false state
   | script :: rest, state =>
@@ -429,11 +430,18 @@ theorem runScript_step_eq (facts : ProgramFacts) (state : State) :
       | .ok report next => .ok (.step report) next := by
   unfold runScript; simp
 
-/-- 序列循环出错时原样传出该状态；即使 `atomic = true` 也不恢复入口快照。 -/
-theorem runScript_sequence_error_no_rollback (steps : List ScriptModel) (state : State)
-    (atomic : Bool) (next : State)
+/-- 原子序列遇到子步骤 `Err` 时恢复入口快照，只把错误传出。 -/
+theorem runScript_sequence_atomic_error_rolls_back (steps : List ScriptModel)
+    (state : State) (next : State)
     (h : runSequenceLoop steps state = .error next) :
-    runScript (.sequence atomic steps) state = .error next := by
+    runScript (.sequence true steps) state = .error state := by
+  unfold runScript; simp [h]
+
+/-- 非原子序列遇到子步骤 `Err` 时保留出错子步骤留下的状态原样传出。 -/
+theorem runScript_sequence_non_atomic_error_keeps (steps : List ScriptModel)
+    (state : State) (next : State)
+    (h : runSequenceLoop steps state = .error next) :
+    runScript (.sequence false steps) state = .error next := by
   unfold runScript; simp [h]
 
 /-- 原子序列因失败而回滚时，终态回到入口状态。 -/

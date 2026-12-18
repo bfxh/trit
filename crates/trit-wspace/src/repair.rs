@@ -27,7 +27,7 @@ mod energy;
 use energy::energy;
 
 mod softplus;
-
+pub use softplus::softplus_reference;
 /// 修补结果（只在验证集完全正确时返回）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Repair {

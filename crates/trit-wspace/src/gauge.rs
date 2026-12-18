@@ -23,14 +23,16 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
+use rule_guard::{MAX_RULE_DEPTH, check_depth, parse_err};
 mod canonical;
 mod limit;
 mod resid;
+mod rule_guard;
 #[cfg(feature = "lean-trace")]
 pub use canonical::lean_trace_fixture;
 pub use canonical::{
     Canonicalization, MAX_CANDIDATES, MAX_LAYER_CANDIDATES, MAX_SCAN_WORK, MAX_SEARCH_NODES,
-    canonicalize, canonicalize_with_rules,
+    canonicalize, canonicalize_with_rules, lean_choices_probe,
 };
 /// 一条结构级 gauge 规则。
 #[derive(Clone, Debug, PartialEq)]
@@ -74,13 +76,6 @@ pub enum GaugeRule {
     },
 }
 
-fn parse_err(msg: impl Into<String>) -> Error {
-    Error::Parse {
-        line: 1,
-        msg: msg.into(),
-    }
-}
-
 fn tokenize(text: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     let mut current = String::new();
@@ -105,8 +100,6 @@ fn tokenize(text: &str) -> Vec<String> {
     }
     tokens
 }
-
-const MAX_RULE_DEPTH: usize = 128;
 
 struct RuleParser<'a> {
     tokens: &'a [String],
@@ -250,6 +243,7 @@ impl GaugeRule {
 
     /// 由当前网络算出规则对应的原子编辑计划；只读，不改网络。
     pub fn patch(&self, net: &Net) -> Result<Patch> {
+        check_depth(self)?;
         let mut edits = Vec::new();
         match *self {
             Self::Nop => {}

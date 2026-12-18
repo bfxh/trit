@@ -9084,11 +9084,15 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors.rs",
-      "lines": 41
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/candidates.rs",
       "lines": 235
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/choices.rs",
+      "lines": 219
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/extras.rs",
@@ -9187,6 +9191,14 @@
       "lines": 85
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/net_f32.rs",
+      "lines": 665
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/net_rest.rs",
+      "lines": 244
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/patch.rs",
       "lines": 55
     },
@@ -9199,8 +9211,24 @@
       "lines": 526
     },
     {
+      "file": "crates/trit-wspace/examples/lean_vectors/plan_deep.rs",
+      "lines": 335
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/plan_errors.rs",
+      "lines": 331
+    },
+    {
       "file": "crates/trit-wspace/examples/lean_vectors/program.rs",
       "lines": 648
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/repair_core.rs",
+      "lines": 324
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/repair_search.rs",
+      "lines": 492
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/row.rs",
@@ -9544,11 +9572,15 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge.rs",
-      "lines": 570
+      "lines": 564
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
-      "lines": 597
+      "lines": 553
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/canonical/choices_probe.rs",
+      "lines": 83
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical/lean_trace.rs",
@@ -9605,6 +9637,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/resid.rs",
       "lines": 25
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/rule_guard.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
@@ -9739,6 +9775,10 @@
       "lines": 37
     },
     {
+      "file": "crates/trit-wspace/src/net/shape.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-wspace/src/net/state.rs",
       "lines": 26
     },
@@ -9784,7 +9824,11 @@
     },
     {
       "file": "crates/trit-wspace/src/program.rs",
-      "lines": 331
+      "lines": 282
+    },
+    {
+      "file": "crates/trit-wspace/src/program/run.rs",
+      "lines": 69
     },
     {
       "file": "crates/trit-wspace/src/rebase.rs",
@@ -9812,7 +9856,11 @@
     },
     {
       "file": "crates/trit-wspace/src/repair/softplus.rs",
-      "lines": 9
+      "lines": 8
+    },
+    {
+      "file": "crates/trit-wspace/src/repair/softplus/poly.rs",
+      "lines": 74
     },
     {
       "file": "crates/trit-wspace/src/residual.rs",
@@ -9876,7 +9924,11 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program/digest.rs",
-      "lines": 61
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/digest/rule.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/src/weight_program/policy.rs",
@@ -9888,7 +9940,11 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program/semantic.rs",
-      "lines": 100
+      "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/semantic/gate.rs",
+      "lines": 73
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
@@ -10067,6 +10123,10 @@
       "lines": 37
     },
     {
+      "file": "crates/trit-wspace/tests/gauge_check_construction.rs",
+      "lines": 10
+    },
+    {
       "file": "crates/trit-wspace/tests/gauge_rule.rs",
       "lines": 774
     },
@@ -10217,6 +10277,14 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",
       "lines": 228
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round5.rs",
+      "lines": 95
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round6.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",

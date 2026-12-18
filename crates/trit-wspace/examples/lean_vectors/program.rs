@@ -610,7 +610,7 @@ fn script_rows() -> String {
         ("script_when_otherwise", net.clone(), when_otherwise),
         ("script_when_unmatched_none", broken_net(), when_none),
         (
-            "script_sequence_atomic_error_no_rollback",
+            "script_sequence_atomic_error_rolls_back",
             net.clone(),
             atomic_error,
         ),
