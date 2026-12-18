@@ -1,0 +1,14 @@
+{
+  "c1": 64,
+  "c2": 128,
+  "dim": 384,
+  "depth": 8,
+  "num_heads": 6,
+  "ffn_dim": 1024,
+  "t_emb_dim": 256,
+  "in_channels": 4,
+  "low_split_256": 96,
+  "use_gate": true,
+  "time_window": null,
+  "arch": "base"
+}
