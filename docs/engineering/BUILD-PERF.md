@@ -717,3 +717,28 @@ verify-tools / bench-tools 触发、文档/脚本/workflow Python 门触发与�
 | 干净构建墙钟 | 48.4s | 48.2s（公共依赖占比大，墙钟差异在噪声内） |
 
 结构性收益稳定少 5 个 bin 编译/链接单元；需要这些工具时显式加对应 feature 即可。
+
+## 21. `CARGO_PROFILE_TEST_DEBUG=0` 与本地 sccache A/B（2026-12-18 实验记录）
+
+### 21.1 测试 target 关调试信息
+
+实验对象：`trit-cli`，干净 target 目录、`-j 8`，默认 `debug = 2` 对比 `CARGO_PROFILE_TEST_DEBUG=0`。
+
+| 指标 | 默认 `debug = 2` | `CARGO_PROFILE_TEST_DEBUG=0` |
+|---|---:|---:|
+| 干净构建墙钟 | 68.7s | 21.9s（-68.1%） |
+| target 总大小 | 410.3 MB | 313.3 MB（-23.6%） |
+| 10 个测试 exe 总大小 | 134.1 MB | 61.1 MB（-54.4%） |
+
+代价：测试二进制不再携带 DWARF 调试信息，测试失败时的源码行号 / backtrace 调试体验变差。因此只记录实验，不改默认 profile / CI 配置。
+
+### 21.2 本地 sccache A/B（未设为默认）
+
+环境：sccache 0.19.0，rustc 1.100.1，独立空 target 与独立 sccache 缓存目录，target 落 E 盘（不使用 C/F 盘）。
+
+- 冷缓存 `-j 8`：失败（exit 101，`cache_errors` Rust=1、`compile_fails`=10，出现 metadata stub / rlib 错误与 `STATUS_STACK_BUFFER_OVERRUN`）；降 `-j 4` 增量续跑 14.0s 成功。
+- 清空 target 后热缓存 `-j 4`：干净构建 25.0s 成功；累计请求 252 / executed 181 / hits 77 / misses 89 / writes 89。
+- 对照组：同机默认无 sccache、`-j 8` 干净构建 33.4s；无 sccache `-j 4` 干净构建因本机 15.4 GiB 物理内存 / 31.4 GiB commit 上限资源不足失败（rustc 找不到 std），无法得到同并发干净对照。
+- 约束：本地 cargo 默认 `rustc-wrapper` 是盘符守卫 `cargo-drive-guard.exe`，直接校验 `--out-dir` 后 exec rustc，不能无改造串联 sccache。
+
+结论：不把本地 sccache 设为默认。CI 已有 GHA sccache（历史 Windows 热命中 89.16%，见 §8），本地冷缓存不稳定且存在 wrapper 串联与内存约束；保留现有 drive guard 策略。
