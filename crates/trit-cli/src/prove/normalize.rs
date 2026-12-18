@@ -1,8 +1,5 @@
-//! `trit prove --normalize`：把单个表达式化为规范有理式。
-//!
-//! 与 `--int` 判等式共用同一套输入语法与整数展开语义，但输出的是最简形式：
-//! 分子/分母各自展开成 `Z[x…]` 多项式，约去最大公因子（含整数内容），分母首项为正。
-//! 生成时可落到证书文件，`--check` 会从原表达式重新展开并逐项复核。
+//! `trit prove --normalize`：把单个表达式化为规范有理式（两个表达式时转规范化判等）。
+//! 共享 `--int` 的整数展开语义：分子/分母展开成 `Z[x…]` 多项式，约去最大公因子（含整数内容），分母首项为正。
 
 use std::fmt::Write as _;
 
@@ -18,7 +15,7 @@ use super::source::parse_source;
 use super::{PExpr, ProveArgs, base_json, emit};
 
 /// 规范化失败的结构化原因（文本和 JSON 共用）。
-enum NormError {
+pub(super) enum NormError {
     Budget { terms: usize, limit: usize },
     Math(RatError),
     Parse(anyhow::Error),
@@ -34,19 +31,19 @@ impl std::fmt::Display for NormError {
         }
     }
 }
-struct Normalized {
-    text: String,
-    num: MultiPoly,
-    den: MultiPoly,
-    vars: Vec<&'static str>,
-    cancelled: bool,
+pub(super) struct Normalized {
+    pub(super) text: String,
+    pub(super) num: MultiPoly,
+    pub(super) den: MultiPoly,
+    pub(super) vars: Vec<&'static str>,
+    pub(super) cancelled: bool,
 }
 pub(crate) fn run(args: &ProveArgs) -> Result<()> {
     let Some(src) = &args.left else {
         bail!("--normalize 需要一个表达式，例如 trit prove --normalize \"(x^2-1)/(x-1)\"");
     };
     if args.right.is_some() {
-        bail!("--normalize 只接受一个表达式，不要给第二个");
+        return super::normalize_equiv::run(args);
     }
     let mut text = String::new();
     let mut json = base_json("normalize", src, "", None);
@@ -113,6 +110,9 @@ pub(crate) fn check_normalize(
     rhs_src: &str,
     verdict: &str,
 ) -> Result<Note> {
+    if value["certificate"]["kind"] == "rational-equivalence" {
+        return super::normalize_equiv::check(value, lhs_src, rhs_src, verdict);
+    }
     if verdict != "simplified" {
         bail!("证书结论 {verdict:?} 没有可复核的规范形");
     }
@@ -146,7 +146,7 @@ pub(crate) fn check_normalize(
     }
     report(Ok("simplified"), "normalize", None)
 }
-fn compute(src: &str, max_terms: usize) -> Result<Normalized, NormError> {
+pub(super) fn compute(src: &str, max_terms: usize) -> Result<Normalized, NormError> {
     let expr = parse_source(src).map_err(NormError::Parse)?;
     let (num_expr, den_expr) = super::expr_ops::to_fraction(&expr);
     let terms = num_expr.terms_upper().max(den_expr.terms_upper());
@@ -188,17 +188,14 @@ fn render_rational(value: &RatFunc) -> String {
         format!("({numerator})/({denominator})")
     }
 }
-fn one() -> MultiPoly {
-    MultiPoly::one()
-}
 fn math(error: IntOverflow) -> RatError {
     RatError::Overflow(error)
 }
 
 fn eval(expr: &PExpr) -> Result<(MultiPoly, MultiPoly), RatError> {
     match expr {
-        PExpr::Const(value) => Ok((MultiPoly::constant(i128::from(*value)), one())),
-        PExpr::Var(var) => Ok((MultiPoly::var(*var), one())),
+        PExpr::Const(value) => Ok((MultiPoly::constant(i128::from(*value)), MultiPoly::one())),
+        PExpr::Var(var) => Ok((MultiPoly::var(*var), MultiPoly::one())),
         PExpr::Neg(inner) => {
             let (num, den) = eval(inner)?;
             Ok((num.neg().map_err(math)?, den))

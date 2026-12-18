@@ -20,8 +20,8 @@ pub(crate) struct ProveArgs {
     pub(crate) mod_n: Vec<u64>,
     #[arg(long, conflicts_with_all = ["gf2", "gf3", "int", "mod_n"], help = "只跑赋值反例搜索：代小整数，命中即证伪，不展开。`--witness-deep` 让深扫覆盖所有变量。")]
     pub(crate) witness: bool,
-    /// 把单个表达式化为规范有理式（展开、约去最大公因子）。
-    #[arg(long, conflicts_with_all = ["right", "gf2", "gf3", "int", "mod_n", "witness", "witness_deep", "cert_digest", "check", "manifest"])]
+    /// 把表达式化为规范有理式；给两个表达式时分别规范化并判定等价 / 不等价。
+    #[arg(long, conflicts_with_all = ["gf2", "gf3", "int", "mod_n", "witness", "witness_deep", "cert_digest", "check", "manifest"])]
     pub(crate) normalize: bool,
     #[arg(long = "witness-deep", requires = "witness")]
     pub(crate) witness_deep: bool,

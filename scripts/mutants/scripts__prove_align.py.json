@@ -88,5 +88,23 @@
     "pkg": "scripts/prove_align.py",
     "filter": "",
     "runner": "python"
+  },
+  {
+    "name": "prove-align: 判等证书不校 kind",
+    "file": "scripts/prove_align.py",
+    "old": "if cert.get(\"kind\") != \"rational-equivalence\":",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "prove-align: 判等 equal 与 verdict 不对账",
+    "file": "scripts/prove_align.py",
+    "old": "if bool(cert.get(\"equal\")) != (verdict == \"equivalent\"):",
+    "new": "if False:",
+    "pkg": "scripts/prove_align.py",
+    "filter": "",
+    "runner": "python"
   }
 ]

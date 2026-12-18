@@ -72,3 +72,7 @@ path = "tests/groups/cli_prove_witness.rs"
 [[test]]
 name = "cli_prove_normalize"
 path = "tests/groups/cli_prove_normalize.rs"
+
+[[test]]
+name = "cli_prove_normalize_equiv"
+path = "tests/groups/cli_prove_normalize_equiv.rs"
