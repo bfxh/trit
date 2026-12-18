@@ -2,7 +2,7 @@
 
 use crate::error::{Error, Result};
 
-pub(super) fn checked_area(rows: usize, cols: usize) -> Result<usize> {
+pub(crate) fn checked_area(rows: usize, cols: usize) -> Result<usize> {
     if rows == 0 || cols == 0 {
         return Err(Error::EmptyLayer { rows, cols });
     }

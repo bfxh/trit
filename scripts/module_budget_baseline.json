@@ -9899,6 +9899,10 @@
       "lines": 23
     },
     {
+      "file": "crates/trit-wspace/src/net/alloc.rs",
+      "lines": 17
+    },
+    {
       "file": "crates/trit-wspace/src/net/residual.rs",
       "lines": 37
     },
@@ -10004,11 +10008,11 @@
     },
     {
       "file": "crates/trit-wspace/src/residual.rs",
-      "lines": 345
+      "lines": 343
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
-      "lines": 483
+      "lines": 478
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
@@ -10481,6 +10485,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round8.rs",
       "lines": 147
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round9.rs",
+      "lines": 61
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",
