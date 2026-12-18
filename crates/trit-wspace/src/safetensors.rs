@@ -401,12 +401,7 @@ pub fn write_tensors(path: &str, tensors: &[TensorOut<'_>]) -> Result<()> {
     let mut header = serde_json::Map::new();
     let mut data: Vec<u8> = Vec::new();
     for tensor in tensors {
-        if tensor.rows == 0 || tensor.cols == 0 {
-            return Err(Error::EmptyLayer {
-                rows: tensor.rows,
-                cols: tensor.cols,
-            });
-        }
+        let area = crate::net::shape::checked_area(tensor.rows, tensor.cols)?;
         if tensor.vector && tensor.rows != 1 {
             return Err(Error::Shape {
                 what: "safetensors vector rows",
@@ -414,10 +409,10 @@ pub fn write_tensors(path: &str, tensors: &[TensorOut<'_>]) -> Result<()> {
                 got: tensor.rows,
             });
         }
-        if tensor.values.len() != tensor.rows * tensor.cols {
+        if tensor.values.len() != area {
             return Err(Error::Shape {
                 what: "safetensors values",
-                expected: tensor.rows * tensor.cols,
+                expected: area,
                 got: tensor.values.len(),
             });
         }

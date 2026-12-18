@@ -5,15 +5,13 @@
 //! - 每层 `y[r] = sign(scale[r] · (Σ_c w[r,c]·x[c] + b[r]))`；
 //! - 激活是**符号**，所以 `scale` 只要为正就**不影响行为**（见 [`crate`] 文档的规范差）；
 //! - `Σ = 0` 输出 `Zero`（弃权），不是随机 tie-break。
-
 use crate::error::{Error, Result};
 use crate::trit::Trit;
-
 mod access;
+mod alloc;
 mod residual;
-mod shape;
+pub(crate) mod shape;
 mod state;
-
 /// 一层三值全连接权重。
 /// 权重、偏置都是三值；`scales` 是 f32 的**规范自由度**（只影响 f32 读数，
 /// 不影响符号判决）。改 scale 不改行为，这一点由 `scale_gauge_is_behavioral_noop` 钉住。
@@ -34,12 +32,12 @@ impl Layer {
     /// 新建一层；scale 全部取 `1.0`。
     /// `trits` 是行主序的 `rows × cols`，`bias` 长度是 `rows`。
     pub fn new(rows: usize, cols: usize, trits: &[i8], bias: &[i8]) -> Result<Self> {
-        Self::with_scales(rows, cols, trits, bias, vec![1.0; rows])
+        Self::with_scales(rows, cols, trits, bias, vec![1.0; bias.len()])
     }
 
     /// 全零层（偏置也零）。
     pub fn zeros(rows: usize, cols: usize) -> Result<Self> {
-        let area = shape::checked_area(rows, cols)?;
+        let area = alloc::checked_alloc_area(rows, cols)?;
         Self::new(rows, cols, &vec![0; area], &vec![0; rows])
     }
 
@@ -100,10 +98,11 @@ impl Layer {
     /// 从 f32 权重构造：复用 `trit-learn` 的 absmean 三值化口径。
     /// 全零行会得到 `scale = 1.0`（而不是 0），保证“scale 必须为正”的层不变量。
     pub fn from_f32(rows: usize, cols: usize, weights: &[f32], bias: &[f32]) -> Result<Self> {
-        if weights.len() != rows * cols {
+        let area = shape::checked_area(rows, cols)?;
+        if weights.len() != area {
             return Err(Error::Shape {
                 what: "trits",
-                expected: rows * cols,
+                expected: area,
                 got: weights.len(),
             });
         }
@@ -114,7 +113,7 @@ impl Layer {
                 got: bias.len(),
             });
         }
-        let mut trits = Vec::with_capacity(rows * cols);
+        let mut trits = Vec::with_capacity(area);
         let mut scales = Vec::with_capacity(rows);
         for row in 0..rows {
             let q = trit_learn::ternarize(&weights[row * cols..(row + 1) * cols]);
@@ -357,8 +356,9 @@ impl Net {
         let mut layers = Vec::with_capacity(sizes.len() - 1);
         for pair in sizes.windows(2) {
             let (rows, cols) = (pair[1], pair[0]);
-            let mut trits = Vec::with_capacity(rows * cols);
-            for _ in 0..rows * cols {
+            let area = alloc::checked_alloc_area(rows, cols)?;
+            let mut trits = Vec::with_capacity(area);
+            for _ in 0..area {
                 trits.push(match next() % 3 {
                     0 => -1,
                     1 => 0,

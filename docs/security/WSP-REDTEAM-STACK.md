@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs`（共 34 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs`（共 42 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -132,3 +132,18 @@ cargo test -p trit-wspace --test redteam
 | R34 | **多行块索引逐块读取 O(B²)**：`read_rows` / `read_rows_io` 在 while 循环里每行都从 `row_blocks` 起始 `.iter().find(...)`；合法多块划分（每块至少 1 行）跨越大量块时形成 O(B²) 扫描 | 中（CPU 放大） | 1 个合法多块索引 | `read_guard::block_for_row` 改用 `partition_point` 二分定位并校验 `row_start <= row < row_end`（同时覆盖行间隙），切片与流式读路径统一调用 |
 
 补充审计记录：本轮同时复核了 `WeightProgram` 的 `apply_program` 事务回滚与 `Certificate::verify` 证书绑定（失败均发生在 candidate 上，`net` 不被改写；`seal` 为私有字段绑定 behavior signature 等字段），以及 plan 编辑证书的篡改路径（复核语义由 R33 的回归覆盖），未发现新的可利用问题。
+
+## 第九轮补挖（2026-12-19）
+
+继续沿「公共库 API 的尺寸乘加溢出、先分配后校验与按裸尺寸直接分配」审计，新增 5 个发现，
+全部已修并固化为 `tests/redteam_round9.rs` 的 R35–R39（总数 37 → 42）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R35 | **`LowRankResidual::build` 面积裸乘溢出**：公共入口先算 `weight.len() != rows * cols` / `trits.len() != rows * cols` 与 `rows * groups`；`2 × (usize::MAX/2+1)` 在 debug 下乘法溢出 panic，release 下回绕为 0 可绕过权重 / trit 长度检查，零长度输入可进一步让 `rows * groups` 回绕并通过 scale 检查 | 中（debug DoS / release 校验绕过） | 1 次库调用 | 放宽 `net/shape.rs::checked_area` 可见性并复用于 `build`：先算 area 再核对 weight / trits 长度；`groups <= cols` 且 `rank <= min(rows, cols)` 保证后续乘积落在 area 内 |
+| R36 | **`write_tensors` 张量面积裸乘溢出**：`TensorOut` 公开字段可手工构造 `rows=2, cols=usize::MAX/2+1`；`tensor.rows * tensor.cols` 在 debug 下 panic，release 下回绕为 0 可让空 `values` 通过校验并写出形状与数据不符的 safetensors 头 | 中（debug DoS / release 校验绕过） | 1 次库调用 | `write_tensors` 改用 `checked_area(tensor.rows, tensor.cols)?` 计算并核对面积；零维仍返回 `EmptyLayer`，溢出返回 `Error::Wire` |
+| R37 | **`Layer::from_f32` 面积裸乘溢出**：`weights.len() != rows * cols` 与 `Vec::with_capacity(rows * cols)` 均未做 checked_mul；`2 × overflow` debug 下 panic，release 下回绕为 0 通过权重检查后在按行切片 `weights[0..cols]` 越界 panic | 中（库 DoS） | 1 次库调用 | 入口先 `checked_area(rows, cols)?`，权重检查、容量预留与后续行切片统一以校验后的 area 为准 |
+| R38 | **分配型构造器按裸尺寸直接分配 / 先分配后校验**：`Layer::new` 先 `vec![1.0; rows]` 再交给 `with_scales` 校验，`Layer::new(usize::MAX, 1, &[], &[])` 在拒绝 `trits` 前触发容量溢出 panic/abort；`Layer::zeros` / `Net::zeros` / `Net::random` 对面积未溢出但远超可用内存的尺寸（如 `usize::MAX × 1` 或 `1 × 2^25`）直接分配，触发容量溢出 panic 或 OOM abort | 高（库 DoS） | 1 次库调用 | `Layer::new` 按调用方已有的 `bias.len()` 预置默认 scale，形状不匹配时先由 `with_scales` 返回形状错误且不按 dimensions 分配；新增 `net/alloc.rs::checked_alloc_area`（`1 << 24` 元素上限，与 WSP1 `codec::sizes::MAX_ELEMS` 同口径），`Layer::zeros` / `Net::zeros` / `Net::random` 超限返回 `Error::Wire` |
+| R39 | **`Net::random` 面积裸乘溢出**：`Vec::with_capacity(rows * cols)` 与 `0..rows * cols` 均使用裸乘；`Net::random(&[2, usize::MAX], 1)` 在 debug 下 panic，release 下回绕为巨大容量触发容量溢出 panic | 中（库 DoS） | 1 次库调用 | `Net::random` 改为 `checked_alloc_area(rows, cols)?`，在容量预留与循环前同时拒绝溢出与超限分配 |
+
+补充审计记录：本轮同时复核了 `gptq` 的 `check_shape`（已用 `checked_mul`）、`codec::sizes::parse`（相邻维度面积上限 `MAX_ELEMS`）、`dare` 的 `rate` / `block` 校验与 `wsp2` 索引读取守卫（R32），未发现新的可利用问题；`Layer::with_scales` / `Layer::from_f32` 仍只对调用方已持有的已有切片做校验，不新增按尺寸直接分配的点。

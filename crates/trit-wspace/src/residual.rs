@@ -47,20 +47,18 @@ impl LowRankResidual {
         group: usize,
         rank: usize,
     ) -> Result<Option<Self>> {
-        if rows == 0 || cols == 0 {
-            return Err(Error::EmptyLayer { rows, cols });
-        }
-        if weight.len() != rows * cols {
+        let area = crate::net::shape::checked_area(rows, cols)?;
+        if weight.len() != area {
             return Err(Error::Shape {
                 what: "weight",
-                expected: rows * cols,
+                expected: area,
                 got: weight.len(),
             });
         }
-        if trits.len() != rows * cols {
+        if trits.len() != area {
             return Err(Error::Shape {
                 what: "trits",
-                expected: rows * cols,
+                expected: area,
                 got: trits.len(),
             });
         }
