@@ -246,6 +246,13 @@
 | [mimosa-deep-scan-2026-10-28.md](review/mimosa-deep-scan-2026-10-28.md) | Mimosa 深度安全扫描复核 |
 | [self-audit-2026-10-28.md](review/self-audit-2026-10-28.md) | 工具链自审：用自己的扫描器挖自己 |
 
+## 噪声与独立性审计
+
+| 文档 | 一句话 |
+|---|---|
+| [noise-model-register.md](noise-model-register.md) | 主库多副本 / 重试 / 校验 / 冗余设计的独立性与 `rho` 登记表；空白或未测即未定价，不列发布清单 |
+| [consensus-noise-audit.md](consensus-noise-audit.md) | `trit-orch` 与 `netsec` 的投票/仲裁/重试独立性审计：无多数票，重点收口同盘回退与可选锚点口径 |
+
 ## 其他
 
 - `assets/`：README 图表（SVG，由 `scripts/gen_docs_charts.py` 生成）。
