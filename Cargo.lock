@@ -2080,6 +2080,9 @@ dependencies = [
 [[package]]
 name = "pwaudit"
 version = "0.12.0"
+dependencies = [
+ "trit-fsguard",
+]
 
 [[package]]
 name = "pxfm"
@@ -3280,6 +3283,7 @@ name = "trit-fmt"
 version = "0.12.0"
 dependencies = [
  "serde_json",
+ "trit-fsguard",
 ]
 
 [[package]]
@@ -3378,6 +3382,9 @@ dependencies = [
 [[package]]
 name = "trit-log"
 version = "0.12.0"
+dependencies = [
+ "trit-fsguard",
+]
 
 [[package]]
 name = "trit-look"
@@ -3472,6 +3479,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "trit-core",
+ "trit-fsguard",
  "trit-log",
  "trit-ops",
  "trit-schedule",
@@ -3518,6 +3526,7 @@ dependencies = [
  "anyhow",
  "clap",
  "serde_json",
+ "trit-fsguard",
  "trit-log",
 ]
 
@@ -3541,6 +3550,7 @@ dependencies = [
  "anyhow",
  "clap",
  "serde_json",
+ "trit-fsguard",
  "trit-log",
 ]
 
@@ -3564,6 +3574,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "trit-core",
+ "trit-fsguard",
 ]
 
 [[package]]

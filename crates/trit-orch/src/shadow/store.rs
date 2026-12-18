@@ -7,7 +7,6 @@
 use std::fmt;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
@@ -154,19 +153,7 @@ impl ShadowAnchor {
             message: error.to_string(),
         })?;
         let data = self.data_path();
-        static SEQ: AtomicU64 = AtomicU64::new(0);
-        let serial = SEQ.fetch_add(1, Ordering::Relaxed);
-        let mut temporary = data.as_os_str().to_os_string();
-        temporary.push(format!(".{}.{}.tmp", std::process::id(), serial));
-        let temporary = PathBuf::from(temporary);
-        std::fs::write(&temporary, text).map_err(|error| Error::TraceIo {
-            path: temporary.display().to_string(),
-            message: error.to_string(),
-        })?;
-        crate::io_atomic::replace_file(&temporary, &data).map_err(|error| Error::TraceIo {
-            path: data.display().to_string(),
-            message: error.to_string(),
-        })
+        crate::io_atomic::trace_write(&data, text.as_bytes(), "轨迹锚点")
     }
 }
 
@@ -207,24 +194,24 @@ impl TraceStore {
 
     /// 追加一步。目录不存在会被创建；锚点更新失败时回滚这一步。
     pub fn append(&self, step: &TraceStep) -> Result<(), Error> {
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
-        let previous_len = std::fs::metadata(&self.path)
-            .map(|metadata| metadata.len())
-            .unwrap_or(0);
+        crate::io_atomic::ensure_parent(&self.path, "轨迹文件").map_err(|message| {
+            Error::TraceIo {
+                path: self.path.display().to_string(),
+                message,
+            }
+        })?;
         let line = serde_json::to_string(step).map_err(|error| Error::TraceParse {
             path: self.path.display().to_string(),
             line: 0,
             message: error.to_string(),
         })?;
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .map_err(|error| self.io(error))?;
+        let mut file = trit_fsguard::open::append(&self.path, "轨迹文件").map_err(|message| {
+            Error::TraceIo {
+                path: self.path.display().to_string(),
+                message,
+            }
+        })?;
+        let previous_len = file.metadata().map(|metadata| metadata.len()).unwrap_or(0);
         writeln!(file, "{line}").map_err(|error| self.io(error))?;
         file.sync_data().map_err(|error| self.io(error))?;
         if let Some(anchor) = &self.anchor
@@ -239,6 +226,7 @@ impl TraceStore {
 
     /// 读全部步骤；行号从 1 开始。配置锚点时先验整文件哈希与 HMAC。
     pub fn load(&self) -> Result<Vec<TraceStep>, Error> {
+        crate::io_atomic::trace_reject(&self.path, "轨迹文件")?;
         let text = match std::fs::read_to_string(&self.path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {

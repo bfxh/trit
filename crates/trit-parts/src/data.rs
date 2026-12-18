@@ -5,7 +5,7 @@
 //! `plane[i] = ((id−1) / 3^(k−1−i)) % 3`，valid=0 处平面置 0。
 
 use std::fs::File;
-use std::io::{BufReader, BufWriter};
+use std::io::BufReader;
 mod npy;
 
 pub use npy::{read_npy_i32, write_npy_i32};
@@ -174,19 +174,19 @@ pub fn write_rgb(path: &Path, w: usize, h: usize, pix: &[f32]) -> Result<(), Str
             h
         ));
     }
-    trit_fsguard::reject_output(path, "PNG")?;
-    let file = File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut enc = png::Encoder::new(BufWriter::new(file), w as u32, h as u32);
-    enc.set_color(png::ColorType::Rgb);
-    enc.set_depth(png::BitDepth::Eight);
-    let mut wr = enc.write_header().map_err(|e| e.to_string())?;
-    let bytes: Vec<u8> = pix
-        .iter()
-        .map(|v| (v.clamp(0.0, 1.0) * 255.0) as u8)
-        .collect();
-    wr.write_image_data(&bytes).map_err(|e| e.to_string())
+    let mut png_out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut png_out, w as u32, h as u32);
+        enc.set_color(png::ColorType::Rgb);
+        enc.set_depth(png::BitDepth::Eight);
+        let mut wr = enc.write_header().map_err(|e| e.to_string())?;
+        let mut bytes = Vec::with_capacity(pix.len());
+        pix.iter()
+            .for_each(|v| bytes.push((v.clamp(0.0, 1.0) * 255.0) as u8));
+        wr.write_image_data(&bytes).map_err(|e| e.to_string())?;
+    }
+    trit_fsguard::save::write(path, &png_out, "PNG")
 }
-
 /// 读 PNG，返回 `(宽, 高, RGB 的 f32 NHWC)`。
 fn read_png_rgb(path: &Path) -> Result<(usize, usize, Vec<f32>), String> {
     let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;

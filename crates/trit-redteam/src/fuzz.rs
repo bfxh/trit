@@ -1,8 +1,5 @@
 //! TRB2 的差分模糊测试：**Rust 解析器 vs C 运行时**必须对每个畸形 blob 给出一致结论。
-//!
-//! 两份实现互为 oracle：只要有一边把「该拒绝的」接受、或对同一字节串解出不同的表，
-//! 就说明格式契约没写清或有实现 bug。这比单侧断言强，因为单侧测试只能证明"它自己喜欢自己"。
-//!
+//! 两份实现互为 oracle：只要有一边把「该拒绝的」接受、或对同一字节串解出不同的表，就说明格式契约没写清或有实现 bug。这比单侧断言强，因为单侧测试只能证明"它自己喜欢自己"。
 //! 输入用确定性的变异语料（固定种子 ⇒ 可复现）：翻位、改成非法字节 243..255、
 //! 截断/加长、改头字段（版本/语义/nvars/长度）、改填充槽。
 
@@ -14,6 +11,9 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 
 use crate::blob;
+
+mod scratch;
+use scratch::write_scratch_file;
 
 /// C 侧 harness：读「长度前缀 + blob」的用例文件，每例输出一行。
 const HARNESS: &str = r#"
@@ -250,7 +250,7 @@ fn build_harness(cc: &str, dir: &Path) -> Result<PathBuf> {
         bail!("找不到 C 运行时：{}", runtime.display());
     }
     let source = dir.join("harness.c");
-    fs::write(&source, HARNESS).context("写 harness.c")?;
+    write_scratch_file(&source, HARNESS.as_bytes(), "harness 源码").context("写 harness.c")?;
     let exe = dir.join(format!("harness{}", std::env::consts::EXE_SUFFIX));
     let output = Command::new(cc)
         .arg("-std=c99")
@@ -283,7 +283,7 @@ fn run_c(harness: &Path, cases: &[Vec<u8>]) -> Result<Vec<Verdict>> {
         buffer.extend_from_slice(&(case.len() as u32).to_le_bytes());
         buffer.extend_from_slice(case);
     }
-    fs::write(&cases_path, &buffer).context("写用例文件")?;
+    write_scratch_file(&cases_path, &buffer, "用例文件").context("写用例文件")?;
     let output = Command::new(harness)
         .arg(&cases_path)
         .output()

@@ -1,7 +1,6 @@
 //! `server::auth` 的鉴权单测（从 auth.rs 拆出，控制行数预算）。
 
 use super::*;
-
 #[test]
 fn reads_need_no_auth() {
     assert!(authorize_write(None, "GET", "/v1/render", &[]).is_ok());
@@ -40,7 +39,7 @@ fn write_without_configured_psk_is_forbidden() {
 
 #[test]
 fn write_with_right_bearer_ok() {
-    let psk = b"secret";
+    let psk = b"0123456789abcdef0123456789abcdef";
     let h = vec![(
         "authorization".to_string(),
         format!("Bearer {}", to_hex(psk)),
@@ -53,20 +52,21 @@ fn write_with_right_bearer_ok() {
     )];
     assert!(authorize_write(Some(psk), "POST", "/v1/lsp", &h2).is_ok());
 }
-
 #[test]
 fn write_with_wrong_or_missing_bearer_is_unauthorized() {
+    let psk = b"0123456789abcdef0123456789abcdef";
     let wrong = vec![("Authorization".to_string(), "Bearer deadbeef".to_string())];
     assert_eq!(
-        authorize_write(Some(b"secret"), "POST", "/v1/deltas", &wrong)
+        authorize_write(Some(psk), "POST", "/v1/deltas", &wrong)
             .unwrap_err()
             .0,
         401
     );
     assert_eq!(
-        authorize_write(Some(b"secret"), "POST", "/v1/deltas", &[])
+        authorize_write(Some(psk), "POST", "/v1/deltas", &[])
             .unwrap_err()
             .0,
         401
     );
 }
+mod psk_tests;

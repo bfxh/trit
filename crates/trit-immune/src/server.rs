@@ -51,6 +51,7 @@ impl Server {
 mod auth;
 mod conn;
 pub(crate) mod http;
+mod http_text;
 pub(crate) mod locks;
 mod request_head;
 mod route;
@@ -64,7 +65,6 @@ type ParsedRequest = (
     Vec<(String, String)>,
     String,
 );
-
 pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -81,7 +81,7 @@ pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> 
         }
         buf.extend_from_slice(&chunk[..n]);
     };
-    let head = String::from_utf8_lossy(&buf[..header_end]).to_string();
+    let head = http_text::head(&buf[..header_end])?;
     let request_head::RequestHead {
         method,
         target,
@@ -95,12 +95,12 @@ pub(crate) fn read_request(stream: &mut TcpStream) -> io::Result<ParsedRequest> 
     while body.len() < content_length {
         let n = stream.read(&mut chunk)?;
         if n == 0 {
-            break;
+            return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "请求体不完整"));
         }
         body.extend_from_slice(&chunk[..n]);
     }
     body.truncate(content_length);
-    let body = String::from_utf8_lossy(&body).to_string();
+    let body = http_text::body(body)?;
     let (path, query_str) = target.split_once('?').unwrap_or((&target, ""));
     let query: Vec<(String, String)> = query_str
         .split('&')
@@ -376,7 +376,7 @@ mod tests {
     fn fleet_server_tcp_smoke() {
         use crate::server::client;
         let f = temp_fleet();
-        let psk = b"fleet-psk";
+        let psk = b"0123456789abcdef0123456789abcdef";
         let srv = FleetServer::new(f).with_psk(psk);
         let addr = srv
             .serve(std::net::SocketAddr::from(([127, 0, 0, 1], 0)))
@@ -410,17 +410,17 @@ mod tests {
         let p = std::env::temp_dir().join(format!("trit-auth-{}.journal", std::process::id()));
         let _ = std::fs::remove_file(&p);
         let j = Journal::create_as(&p, "t", 0).unwrap();
-        let srv = Server::new(j).with_psk(b"k1");
+        let psk = b"0123456789abcdef0123456789abcdef";
+        let srv = Server::new(j).with_psk(psk);
         let addr = srv.serve(lo).unwrap();
         let (s, _) = client::get(addr, "/v1/render").unwrap();
         assert_eq!(s, 200, "读端点公开");
         let (s, _) = client::post_auth(addr, "/v1/diag?node=0", b"wrong", "{}").unwrap();
         assert_eq!(s, 401, "错误 Bearer");
-        let (s, body) = client::post_auth(addr, "/v1/diag?node=0", b"k1", "{}").unwrap();
+        let (s, body) = client::post_auth(addr, "/v1/diag?node=0", psk, "{}").unwrap();
         assert_eq!(s, 400, "空诊断须拒绝而非 +1：{body}");
         let _ = std::fs::remove_file(&p);
     }
-
     #[test]
     fn routing_status_codes() {
         let j = RwLock::new(temp_journal());

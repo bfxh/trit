@@ -1,18 +1,18 @@
-//! 流式产物写盘：临时文件 + 边写边哈希，缓存 blob 从临时文件压缩或复制。
+//! 流式产物写盘：安全临时文件 + 边写边哈希，缓存 blob 从临时文件压缩或复制。
 
 use super::ArtifactStore;
 use anyhow::{Context, Result, anyhow, bail};
 use flate2::GzBuilder;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::path::Path;
 use std::time::Duration;
 
 #[path = "stream_hash.rs"]
 mod hashing;
+#[path = "stream/temp.rs"]
+mod temp;
 use hashing::HashingWriter;
-static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// 大产物用快速 gzip 档：12 变量 `truth.csv` 约 19.5 MB，默认档压缩耗时
 /// 比快速档多约 3.8 倍，而体积只小约 25%。阈值以下的文本仍用默认档。
@@ -25,9 +25,7 @@ impl ArtifactStore {
     where
         F: FnOnce(&mut dyn Write) -> io::Result<()>,
     {
-        let tmp = temp_path(dest)?;
-        let file =
-            File::create(&tmp).with_context(|| format!("创建临时产物 {} 失败", tmp.display()))?;
+        let (tmp, file) = temp::create_temp(dest, "输出")?;
         let mut writer = HashingWriter::new(BufWriter::new(file));
         if let Err(error) = emit(&mut writer) {
             let _ = fs::remove_file(&tmp);
@@ -53,18 +51,15 @@ impl ArtifactStore {
         let Some(root) = self.blob_root() else {
             return Ok(());
         };
-        fs::create_dir_all(root)
-            .with_context(|| format!("创建 blob 目录 {} 失败", root.display()))?;
+        trit_fsguard::dir::ensure_dir(root, "blob 目录").map_err(anyhow::Error::msg)?;
         let raw_len = fs::metadata(source)
             .with_context(|| format!("读临时产物元数据 {} 失败", source.display()))?
             .len();
         let gz_target = root.join(format!("{hash}.gz"));
-        let gz_tmp = temp_path(&gz_target)?;
+        let (gz_tmp, output) = temp::create_temp(&gz_target, "输出")?;
         let gz_len = {
             let mut input = File::open(source)
                 .with_context(|| format!("读临时产物 {} 失败", source.display()))?;
-            let output = File::create(&gz_tmp)
-                .with_context(|| format!("创建临时 blob {} 失败", gz_tmp.display()))?;
             let mut encoder = GzBuilder::new().mtime(0).write(
                 output,
                 if raw_len >= FAST_GZIP_BYTES {
@@ -85,23 +80,16 @@ impl ArtifactStore {
         }
         let _ = fs::remove_file(&gz_tmp);
         let raw_target = root.join(hash);
-        let raw_tmp = temp_path(&raw_target)?;
-        fs::copy(source, &raw_tmp)
-            .with_context(|| format!("复制 blob {} 失败", raw_tmp.display()))?;
+        let (raw_tmp, mut output) = temp::create_temp(&raw_target, "输出")?;
+        let mut input =
+            File::open(source).with_context(|| format!("读临时产物 {} 失败", source.display()))?;
+        if let Err(error) = io::copy(&mut input, &mut output).context("复制 blob 失败") {
+            let _ = fs::remove_file(&raw_tmp);
+            return Err(error);
+        }
+        drop(output);
         replace_temp(&raw_tmp, &raw_target)
     }
-}
-
-/// 同目录临时文件名；同名产物并发写时用进程号 + 序号区分。
-fn temp_path(path: &Path) -> Result<PathBuf> {
-    let parent = path.parent().context("路径没有父目录")?;
-    fs::create_dir_all(parent).with_context(|| format!("创建目录 {} 失败", parent.display()))?;
-    let name = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("artifact");
-    let seq = TEMP_SEQ.fetch_add(1, Ordering::SeqCst);
-    Ok(parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), seq)))
 }
 
 /// 临时文件原子替换目标。
@@ -135,3 +123,7 @@ fn replace_temp(tmp: &Path, dest: &Path) -> Result<()> {
 mod atomic;
 
 pub(crate) use atomic::write_atomic;
+
+#[cfg(test)]
+#[path = "stream/temp_tests.rs"]
+mod temp_tests;

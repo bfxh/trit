@@ -1,6 +1,6 @@
 # 「n 个 trit 之和 mod 3」的 F₂ 次数爆炸 vs F₃ 二次
 
-Lean 文件：`lean/TritFormal/TritMod3.lean`（零 Mathlib，纯核心 Lean 4.37.0，
+Lean 文件：`lean/TritFormal/TritMod3.lean`（零 Mathlib，纯核心 Lean 4.37.1，
 `TritFormal.lean` 引入）。数值复算：`scripts/trit_mod3_repro.py`。
 
 ## 结论（先归类）

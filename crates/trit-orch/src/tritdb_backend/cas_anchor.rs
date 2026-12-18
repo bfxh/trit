@@ -1,7 +1,6 @@
 //! CAS 快照的 anchor sidecar：记录 manifest 头，并可选做 HMAC。
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use tritdb_cas::{Anchor, Hash};
 
@@ -40,20 +39,15 @@ pub(super) fn write_head(
     key: Option<&[u8]>,
 ) -> Result<PathBuf, Error> {
     let path = self::path(cas_root);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|error| io(&path, error))?;
-    }
+    trit_fsguard::dir::ensure_dir(cas_root, "CAS 锚点目录").map_err(|message| Error::TraceIo {
+        path: path.display().to_string(),
+        message,
+    })?;
     let mut anchor = Anchor::new(head);
     if let Some(key) = key {
         anchor.sign(key);
     }
-    let mut temporary = path.as_os_str().to_os_string();
-    static SEQ: AtomicU64 = AtomicU64::new(0);
-    let serial = SEQ.fetch_add(1, Ordering::Relaxed);
-    temporary.push(format!(".{}.{}.tmp", std::process::id(), serial));
-    let temporary = PathBuf::from(temporary);
-    std::fs::write(&temporary, anchor.encode()).map_err(|error| io(&temporary, error))?;
-    crate::io_atomic::replace_file(&temporary, &path).map_err(|error| io(&path, error))?;
+    crate::io_atomic::trace_write(&path, &anchor.encode(), "CAS 锚点")?;
     Ok(path)
 }
 

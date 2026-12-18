@@ -43,7 +43,7 @@ impl FileCheckpointStore {
         checkpoint.validate()?;
         checked_task_id(&checkpoint.task_id)?;
         let dir = self.task_dir(&checkpoint.task_id);
-        fs::create_dir_all(&dir).map_err(io_error)?;
+        trit_fsguard::dir::ensure_dir(&dir, "检查点目录").map_err(CheckpointError::Io)?;
         let latest = best_candidate(&dir)?.map(|(generation, _)| generation);
         let generation = match latest {
             None => 1u64,
@@ -55,13 +55,8 @@ impl FileCheckpointStore {
         };
         let bytes = serde_json::to_vec(checkpoint)
             .map_err(|error| CheckpointError::InvalidState(error.to_string()))?;
-        let temp = dir.join(format!(".tmp-{}-{}", std::process::id(), nanos()));
-        fs::write(&temp, &bytes).map_err(io_error)?;
         let target = dir.join(format!("{generation:020}.json"));
-        if let Err(error) = fs::rename(&temp, &target) {
-            let _ = fs::remove_file(&temp);
-            return Err(io_error(error));
-        }
+        trit_fsguard::save::write(&target, &bytes, "检查点").map_err(CheckpointError::Io)?;
         Ok(generation)
     }
 

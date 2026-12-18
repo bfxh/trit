@@ -1,8 +1,7 @@
 //! `trit-fmt` 命令行：`--check`（只判，不写）/ `--write`（原地写）/ 无参数（stdin → stdout）。
 //!
 //! 退出码：0 = 全部符合；1 = 有文件需要格式化、读不到或不支持的语法；2 = 参数错误。
-//! 文件按扩展名推断语法（`.json` / `.jsonc` / `.md`）；其它扩展名明确报
-//! `unsupported syntax`，不猜。stdin 用 `--parser <json|markdown>` 指定（缺省 json）。
+//! 按扩展名推断语法（`.json` / `.jsonc` / `.md`），其它明确报 `unsupported syntax`；stdin 需 `--parser`。
 use std::io::Read;
 use std::process::ExitCode;
 use trit_fmt::format_path;
@@ -87,7 +86,8 @@ fn main() -> ExitCode {
         }
         if write {
             if formatted != source
-                && let Err(error) = std::fs::write(file, &formatted)
+                && let Err(error) =
+                    trit_fsguard::save::write(std::path::Path::new(file), &formatted, "格式化文件")
             {
                 eprintln!("trit-fmt: {file}: 写入失败: {error}");
                 failed += 1;

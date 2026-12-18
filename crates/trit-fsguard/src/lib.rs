@@ -72,7 +72,7 @@ pub fn reject_output(path: &Path, noun: &str) -> Result<(), String> {
         Err(error) => Err(format!("{}: {error}", path.display())),
     }
 }
-
+pub mod open;
 pub mod save;
 
 #[cfg(test)]

@@ -1,10 +1,7 @@
 //! CLI：pwaudit —— 离线口令审计（三值判定、可复算台账）。
-//!
 //! 并行口径：`--jobs N` 按**目标**分片（一个目标只由一个线程处理），不是按候选分片。
-//! 这样每个目标的 `tries` 与单线程完全一致，台账可逐字节复算；按候选分片会让
-//! `tries` 随调度漂移，直接破坏 J2。
+//! 这样每个目标的 `tries` 与单线程完全一致，台账可逐字节复算；按候选分片会让 `tries` 随调度漂移，直接破坏 J2。
 
-use std::fs::File;
 use std::io::{BufRead, BufReader, Write};
 use std::process::exit;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -133,8 +130,7 @@ fn main() {
             exit(2);
         }),
     );
-    // 打分排序的模型：权重 + 词频，只影响顺序、不增删候选。
-    // 候选级顺序只与词表/规则有关：整轮算一次，所有目标共用同一条序列。
+    // 打分排序的模型：权重 + 词频，只影响顺序、不增删候选；候选级顺序只与词表/规则有关，整轮算一次，所有目标共用同一条序列。
     let feature_seq = if opt.order == Order::Feature {
         Some(Arc::new(pwaudit::rules::feature_order(&rules)))
     } else {
@@ -186,8 +182,7 @@ fn main() {
         (None, None, None)
     };
     let score_model = Arc::new(score_model);
-    // 先按文件顺序解析全部目标；并行阶段只处理，不决定顺序。
-    // 分两步：先把 (id, algo, scheme) 解出来，才有得标定；标定完再算每个目标的估计耗时。
+    // 先按文件顺序解析全部目标；并行阶段只处理，不决定顺序；先解出 (id, algo, scheme) 再标定，最后算每目标估计耗时。
     let raw: Vec<(String, String, Result<Scheme, &'static str>)> = {
         let reader = BufReader::new(targets_bytes.as_slice());
         let mut v = Vec::new();
@@ -271,11 +266,12 @@ fn main() {
     let quotas = Arc::new(quotas);
     let items = Arc::new(items);
 
-    // 零依赖 CLI，台账路径由用户显式给出；裸写已在 scripts/output_write_baseline.json 登记放行。
-    let mut out = File::create(&out_path).unwrap_or_else(|e| {
-        eprintln!("写不了台账 {}: {}", out_path.display(), e);
+    // 台账先过路径闸门尽早失败，最终整文件原子落盘（不跟随符号链接/硬链接）。
+    if let Err(message) = trit_fsguard::reject_output(&out_path, "台账") {
+        eprintln!("写不了台账: {message}");
         exit(2);
-    });
+    }
+    let mut out: Vec<u8> = Vec::new();
 
     let mask_json = match &opt.mask {
         Some(m) => format!("\"{}\"", json_escape(m)),
@@ -449,6 +445,10 @@ fn main() {
             outcome.tries,
             elapsed_ms
         );
+    }
+    if let Err(message) = trit_fsguard::save::write(&out_path, &out, "台账") {
+        eprintln!("写不了台账: {message}");
+        exit(2);
     }
     let total_ms = started.elapsed().as_millis() as u64;
     let wall_s = total_ms as f64 / 1000.0;

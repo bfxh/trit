@@ -3,7 +3,6 @@
 //! 单条 append 与 `append_step` 的 4 条事件都走这里：一次锁、一次 `write_all`、
 //! 一次 `sync_data`、一次水位与锚点更新。
 
-use std::fs;
 use std::io::Write;
 
 use trit_ops::encode_line;
@@ -29,6 +28,7 @@ impl TraceEventStore {
 
         let lock = lock::path_lock(&self.path);
         let _guard = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        crate::io_atomic::trace_reject(&self.path, "轨迹文件")?;
         let _file_lock = FileLock::acquire(&self.path)?;
 
         // 旧格式文件第一次被追加时先整体迁移，之后的链接才有前驱摘要。
@@ -63,18 +63,16 @@ impl TraceEventStore {
             last_sealed = Some(sealed);
         }
 
-        let previous_len = fs::metadata(&self.path).map(|m| m.len()).unwrap_or(0);
         let previous_watermark = self.read_watermark()?;
-        if let Some(parent) = self.path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent).map_err(|error| self.io(error))?;
-        }
-        let mut file = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .map_err(|error| self.io(error))?;
+        crate::io_atomic::ensure_parent(&self.path, "轨迹文件")
+            .map_err(|message| self.io(std::io::Error::other(message)))?;
+        let mut file = trit_fsguard::open::append(&self.path, "轨迹文件").map_err(|message| {
+            Error::TraceIo {
+                path: self.path.display().to_string(),
+                message,
+            }
+        })?;
+        let previous_len = file.metadata().map(|m| m.len()).unwrap_or(0);
         file.write_all(text.as_bytes())
             .map_err(|error| self.io(error))?;
         file.sync_data().map_err(|error| self.io(error))?;

@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-
 use trit_parts::data::read_npy_i32;
 use trit_parts::geo::{Camera, read_npy_f32};
 
@@ -194,7 +193,7 @@ pub(crate) fn splat_cmd(argv: &[String]) {
             ps.push(masked_psnr(&img, gt, &v.ids));
             if let Some(dir) = arg(argv, "--dump") {
                 let d = PathBuf::from(dir);
-                std::fs::create_dir_all(&d).ok();
+                trit_fsguard::dir::ensure_dir(&d, "调试图目录").ok();
                 let mut bytes = format!(
                     "P6
 {} {}
@@ -208,7 +207,8 @@ pub(crate) fn splat_cmd(argv: &[String]) {
                         bytes.push((img[p * 3 + c].clamp(0.0, 1.0) * 255.0) as u8);
                     }
                 }
-                let _ = std::fs::write(d.join(format!("splat_{cell:.3}.ppm")), bytes);
+                trit_fsguard::save::write(&d.join(format!("splat_{cell:.3}.ppm")), bytes, "调试图")
+                    .ok();
             }
         }
         let mean = avg(&ps);

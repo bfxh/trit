@@ -9,14 +9,14 @@
 //! - `mcp <config.json>`：逐个起 MCP server 做 stdio 握手，量启动耗时、工具数、schema
 //!   体积，并给出"关谁/换直连"的建议。
 //!
-//! 证据面边界：本机非管理员 ⇒ 内核 ETW 不可用，**文件读取、注册表、DNS 未采集**；
-//! 报告里显式写"未采集"，不猜。Rust 运行时的分析/攻击不在本工具范围（后续单独立项）。
+//! 证据面边界：本机非管理员 ⇒ 内核 ETW 不可用，**文件读取、注册表、DNS 未采集**；报告里显式写"未采集"，不猜。Rust 运行时的分析/攻击不在本工具范围（后续单独立项）。
 
 mod analyze;
 mod collector;
 mod event;
 mod mcp;
 mod net;
+mod output;
 mod trace;
 
 use std::collections::BTreeMap;
@@ -97,7 +97,7 @@ fn run_command(
             text.push_str(&event.to_json().to_string());
             text.push('\n');
         }
-        fs::write(path, text).with_context(|| format!("写 {} 失败", path.display()))?;
+        output::write_events(path, &text)?;
     }
     let report = analyze::analyze(&events)?;
     Ok((

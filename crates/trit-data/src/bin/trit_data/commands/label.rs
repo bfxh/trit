@@ -151,10 +151,7 @@ fn sample_run(path: &Path, sample: usize, seed: u64, out: &Path) {
         &rows,
     );
     let csv_path = out.join("label.csv");
-    if std::fs::symlink_metadata(&csv_path).is_ok_and(|m| m.file_type().is_symlink()) {
-        die(&format!("{}: 输出是符号链接", csv_path.display()));
-    }
-    std::fs::write(csv_path, csv).unwrap_or_else(|e| die(&e.to_string()));
+    trit_fsguard::save::write(&csv_path, csv, "标注 CSV").unwrap_or_else(|e| die(&e));
 
     let mut strata_json = Json::obj();
     for (key, ids) in &strata {

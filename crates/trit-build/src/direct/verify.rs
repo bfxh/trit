@@ -3,14 +3,15 @@
 //! 与 `direct.rs` 的代码生成分开，避免把「产物生成」和「宿主工具链调用」
 //! 混在同一个模块里；两者共用 `f` 的签名契约。
 
-use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 
 mod compiler;
+mod driver;
 use compiler::find_compiler;
+use driver::write_driver;
 /// 生成 C 驱动器，用 `cc` 编译 `direct.c` + 驱动器，逐行读 `truth.csv` 对拍。
 /// 需要 C 编译器（`CC` / `cc` / `gcc` / `clang` 任一）；没有就明确报错，不静默跳过。
 pub(crate) fn verify(out_dir: &Path, vars: &[String], expected_rows: usize) -> Result<String> {
@@ -18,9 +19,7 @@ pub(crate) fn verify(out_dir: &Path, vars: &[String], expected_rows: usize) -> R
     let out_dir = out_dir
         .canonicalize()
         .with_context(|| format!("解析输出目录 {} 失败", out_dir.display()))?;
-    let driver_path = out_dir.join("direct_check.c");
-    fs::write(&driver_path, driver_source(vars.len()))
-        .with_context(|| format!("写 {} 失败", driver_path.display()))?;
+    write_driver(&out_dir, vars.len())?;
     let exe_name = if cfg!(windows) {
         "direct_check.exe"
     } else {

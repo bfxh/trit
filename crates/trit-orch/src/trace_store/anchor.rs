@@ -7,7 +7,6 @@
 
 use std::fmt;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
@@ -166,19 +165,7 @@ impl TraceAnchor {
             message: error.to_string(),
         })?;
         let path = self.data_path();
-        static SEQ: AtomicU64 = AtomicU64::new(0);
-        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-        let mut temporary = path.as_os_str().to_os_string();
-        temporary.push(format!(".{}.{}.tmp", std::process::id(), seq));
-        let temporary = PathBuf::from(temporary);
-        std::fs::write(&temporary, text).map_err(|error| Error::TraceIo {
-            path: temporary.display().to_string(),
-            message: error.to_string(),
-        })?;
-        crate::io_atomic::replace_file(&temporary, &path).map_err(|error| Error::TraceIo {
-            path: path.display().to_string(),
-            message: error.to_string(),
-        })
+        crate::io_atomic::trace_write(&path, text.as_bytes(), "轨迹锚点")
     }
 }
 

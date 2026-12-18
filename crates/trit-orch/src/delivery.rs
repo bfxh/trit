@@ -92,6 +92,8 @@ impl DeliveryJournal {
             return Err(invalid("packet id is not a valid id"));
         }
         let path = Self::path(root, packet_id);
+        trit_fsguard::reject_output(&path, "交接账本")
+            .map_err(|message| Error::InputParse { message })?;
         if !path.is_file() {
             return Err(Error::ReceiptNotFound {
                 key: packet_id.to_owned(),
@@ -114,22 +116,14 @@ impl DeliveryJournal {
         self.validate()?;
         let path = Self::path(root, &self.packet_id);
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|error| Error::InputParse {
-                message: format!("create {}: {error}", parent.display()),
-            })?;
+            trit_fsguard::dir::ensure_dir(parent, "交接账本目录")
+                .map_err(|message| Error::InputParse { message })?;
         }
         let text = serde_json::to_vec_pretty(self).map_err(|error| Error::InputParse {
             message: format!("serialize ledger: {error}"),
         })?;
-        let temp = path.with_extension("json.tmp");
-        fs::write(&temp, text).map_err(|error| Error::InputParse {
-            message: format!("write {}: {error}", temp.display()),
-        })?;
-        if let Err(error) = crate::io_atomic::replace_file(&temp, &path) {
-            return Err(Error::InputParse {
-                message: format!("rename {}: {error}", path.display()),
-            });
-        }
+        trit_fsguard::save::write(&path, text, "交接账本")
+            .map_err(|message| Error::InputParse { message })?;
         Ok(path)
     }
 

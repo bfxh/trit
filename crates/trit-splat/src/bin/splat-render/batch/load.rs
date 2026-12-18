@@ -1,14 +1,11 @@
 //! 高斯资产加载：`.spz` 直读（需 spz feature），否则按 PLY 解析。
-
-use std::path::Path;
-
 use trit_splat::ply::{RawGaussian, parse_ply};
 
 pub(super) fn load_gaussians(path: &str) -> Result<Vec<RawGaussian>, String> {
     if path.to_ascii_lowercase().ends_with(".spz") {
         #[cfg(feature = "spz")]
         {
-            return trit_splat::spz::load_spz(Path::new(path))
+            return trit_splat::spz::load_spz(std::path::Path::new(path))
                 .map_err(|e| format!("SPZ 解析: {e}"));
         }
         #[cfg(not(feature = "spz"))]

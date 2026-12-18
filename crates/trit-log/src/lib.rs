@@ -24,7 +24,7 @@
 #![forbid(unsafe_code)]
 
 use std::fmt;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use std::sync::{LazyLock, Mutex};
@@ -262,9 +262,8 @@ pub fn log(level: Level, target: &str, args: fmt::Arguments<'_>) {
 }
 
 fn open_sink(path: &Path) -> Option<File> {
-    OpenOptions::new().create(true).append(true).open(path).ok()
+    trit_fsguard::open::append(path, "日志文件").ok()
 }
-
 fn normalize_target(target: &str) -> String {
     target.trim().replace('-', "_")
 }
@@ -473,4 +472,5 @@ mod tests {
         state.default = Level::Off;
         assert!(!state.enabled(Level::Error, "trit::x"));
     }
+    include!("log_sink_tests.rs");
 }

@@ -5,13 +5,13 @@
   "base_sha": "3d9eece1052595b37a1b9e38b571ba63cbc81875",
   "branch": "feat/trivec-bulk-bridge",
   "task_card": "docs/specs/S-PLUS-TRIVEC-BRIDGE.md",
-  "task_card_sha256": "2e6b36115f8c4af15ba4f6922e692abeb7acd6475f0c02156d4c3fe19703e5ab",
+  "task_card_sha256": "ebd7cb60e7bf8bdc1e5893e31bd6e3cb475b67d21d4e110ab02d9e2602959465",
   "routing": {
     "tool": "model-router",
     "role": "formal",
     "model": "local-formal-review",
     "provider": "command",
-    "prompt_sha256": "2e6b36115f8c4af15ba4f6922e692abeb7acd6475f0c02156d4c3fe19703e5ab",
+    "prompt_sha256": "ebd7cb60e7bf8bdc1e5893e31bd6e3cb475b67d21d4e110ab02d9e2602959465",
     "prompt_bytes": 5234,
     "ok": true,
     "exit": 0,
@@ -21,7 +21,7 @@
     "output_bytes": 470,
     "error": null,
     "task_id": "trivec-bulk-bridge",
-    "task_card_sha256": "2e6b36115f8c4af15ba4f6922e692abeb7acd6475f0c02156d4c3fe19703e5ab",
+    "task_card_sha256": "ebd7cb60e7bf8bdc1e5893e31bd6e3cb475b67d21d4e110ab02d9e2602959465",
     "response_id": null
   },
   "commands": [
@@ -50,14 +50,14 @@
     "frontier_design": 0
   },
   "formal": {
-    "tool": "Lean 4.35.0",
+    "tool": "Lean 4.37.1",
     "theorem": "TritFormal.Bulk.bulkBridge_view",
-    "axioms": ["propext", "Quot.sound"],
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
     "axiom_audit": [
-      "'TritFormal.Bulk.bulkBridge_view' depends on axioms: [propext, Quot.sound]",
-      "'TritFormal.Bulk.bulkBridge_overlap' depends on axioms: [propext, Quot.sound]",
-      "'TritFormal.Bulk.bulkBridge_outOfRange' depends on axioms: [propext]",
-      "'TritFormal.fromTernary_view' depends on axioms: [propext]"
+      "'TritFormal.Bulk.bulkBridge_view' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "'TritFormal.Bulk.bulkBridge_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+      "'TritFormal.Bulk.bulkBridge_outOfRange' depends on axioms: [propext, Classical.choice]",
+      "'TritFormal.fromTernary_view' depends on axioms: [propext, Classical.choice]"
     ],
     "sorry": false,
     "build_exit": 0

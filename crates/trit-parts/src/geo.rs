@@ -226,8 +226,7 @@ pub fn write_ply(path: &Path, parts: &BTreeMap<u32, Vec<[f32; 3]>>) -> std::io::
             writeln!(s, "{:.4} {:.4} {:.4} {r} {g} {b}", p[0], p[1], p[2]).ok();
         }
     }
-    trit_fsguard::reject_output(path, "PLY").map_err(std::io::Error::other)?;
-    std::fs::write(path, s)
+    trit_fsguard::save::write(path, s, "PLY").map_err(std::io::Error::other)
 }
 
 /// 部件 id → 稳定可辨的颜色。
