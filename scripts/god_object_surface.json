@@ -2548,6 +2548,7 @@
     "crates/trit-wspace/src/net/access.rs::impl::Layer": 2,
     "crates/trit-wspace/src/net/residual.rs::impl::super": 2,
     "crates/trit-wspace/src/net/state.rs::impl::Net": 1,
+    "crates/trit-wspace/src/net/state/key.rs::impl::Net": 1,
     "crates/trit-wspace/src/ops.rs::type::PatchOutcome": 4,
     "crates/trit-wspace/src/oracle.rs::impl::Behavior": 4,
     "crates/trit-wspace/src/oracle.rs::impl::Oracle": 15,
