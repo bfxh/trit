@@ -9924,7 +9924,7 @@
     },
     {
       "file": "crates/trit-wspace/src/plan/mod.rs",
-      "lines": 124
+      "lines": 27
     },
     {
       "file": "crates/trit-wspace/src/plan/row.rs",
@@ -9933,6 +9933,10 @@
     {
       "file": "crates/trit-wspace/src/plan/types.rs",
       "lines": 121
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/verify.rs",
+      "lines": 105
     },
     {
       "file": "crates/trit-wspace/src/probe.rs",
@@ -10096,11 +10100,15 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index.rs",
-      "lines": 680
+      "lines": 671
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index_io.rs",
-      "lines": 167
+      "lines": 163
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp2/read_guard.rs",
+      "lines": 34
     },
     {
       "file": "crates/trit-wspace/src/wsp2/write.rs",
@@ -10288,7 +10296,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/groups/redteam.rs",
-      "lines": 16
+      "lines": 9
     },
     {
       "file": "crates/trit-wspace/tests/groups/wspace_analyze.rs",
@@ -10453,6 +10461,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round7.rs",
       "lines": 87
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round8.rs",
+      "lines": 147
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",
