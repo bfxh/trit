@@ -635,6 +635,25 @@ verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败�
 | 实跑 `cargo nextest run -p trit-wspace --locked` | — | 738 passed / 11 skipped（e3ea46cc 基线） |
 
 下一步同法可继续收 `trit-cli`（56）与 `trit-build`（33）；本轮只做 `trit-wspace` 试点，不混入其它 crate。
+## 18. trit-cli 集成测试 target 合并（2026-12-18）
+
+背景：继 `trit-wspace` 试点（§17）之后，`crates/trit-cli/tests` 顶层有 56 个集成测试文件，Cargo 默认把每个文件当成独立测试二进制，重复链接同一份 `trit` 依赖与行号表。
+
+落地方案：`crates/trit-cli/Cargo.toml` 设 `autotests = false`，在 `tests/groups/` 下按域合并成 8 个显式 `[[test]]` target（`cli_core` / `cli_cert` / `cli_prove_core` / `cli_prove_auto` / `cli_prove_cert` / `cli_prove_check` / `cli_prove_modn` / `cli_prove_witness`），通过 `#[path = "../<原文件>.rs"] mod ...;` 引入。原测试文件与断言零改动；多个文件各自 `#[path = "support/bin.rs"] mod bin;`，wrapper 顶层用 `#![allow(clippy::duplicate_mod)]` 说明这是有意的分组内重复引入。测试总数保持 321（8 个集成 target + 单测）。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target、命令 `cargo test -p trit-cli --no-run --locked`）：
+
+| 指标 | 合并前（56 个集成 target） | 合并后（8 个集成 target） |
+|---|---|---|
+| 干净构建墙钟 | 69.7s | 33.4s（-52.1%） |
+| target 总大小 | 779.9 MB | 410.3 MB（-47.4%） |
+| `debug/build/trit-cli` 下 exe 数 / 大小 | 58 个 / 503.5 MB | 10 个 / 134.1 MB（-73.4%） |
+| nextest suite 数 | 57 | 9 |
+| nextest 测试总数 | 321 | 321 |
+| 实跑 `cargo nextest run -p trit-cli --locked` | — | 321 passed / 0 skipped，20.0s |
+
+下一步同法可继续收 `trit-build`（33 个集成测试文件）。
+
 ## 19. trit-build 集成测试 target 合并（2026-12-18）
 
 背景：继 `trit-wspace`（§17）与 `trit-cli`（§18）之后，`crates/trit-build/tests` 顶层有 33 个集成测试文件（其中若干文件还带 `mod common;` 与各自子目录回归模块），Cargo 默认把每个顶层 `.rs` 当作独立测试二进制。

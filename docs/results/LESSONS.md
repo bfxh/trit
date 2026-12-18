@@ -664,5 +664,5 @@
   白等一轮 8–10 分钟。收尾的门线全绿之后再推一次，比边写边推省时间。
 - **CLI 的解析本身就吃栈**：clap 派生在 debug 下会把 20+ 个分支的临时量摊进同一个栈帧。
   只把**分发**搬到工作线程没用——`Cli::parse()` 还在主线程上；要连解析一起搬。
-  本地尺子：`RUSTFLAGS="-C link-arg=-Wl,--stack,524288" cargo test -p trit-cli --test capacity_exec`
+  本地尺子：`RUSTFLAGS="-C link-arg=-Wl,--stack,524288" cargo test -p trit-cli --test cli_core capacity_exec`
   （压小主线程栈就能稳定复现，不必等 CI 抽奖）。见 `crates/trit-cli/src/bigtask.rs`。

@@ -2015,6 +2015,38 @@
       "lines": 80
     },
     {
+      "file": "crates/trit-cli/tests/groups/cli_cert.rs",
+      "lines": 8
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_core.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_auto.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_cert.rs",
+      "lines": 30
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_check.rs",
+      "lines": 10
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_core.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_modn.rs",
+      "lines": 18
+    },
+    {
+      "file": "crates/trit-cli/tests/groups/cli_prove_witness.rs",
+      "lines": 12
+    },
+    {
       "file": "crates/trit-cli/tests/prove_auto_cmd.rs",
       "lines": 111
     },
