@@ -31,7 +31,7 @@ pub(super) fn check(index: &BlockIndex) -> Result<()> {
     Ok(())
 }
 
-fn check_layer(info: &LayerIndex, source_bytes: usize) -> Result<()> {
+pub(super) fn check_layer(info: &LayerIndex, source_bytes: usize) -> Result<()> {
     let rows = info.rows;
     let scales_len = rows.checked_mul(4).ok_or_else(|| overflow("scales"))?;
     let biasf_len = rows.checked_mul(4).ok_or_else(|| overflow("bias_f32"))?;

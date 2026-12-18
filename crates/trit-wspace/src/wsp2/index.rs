@@ -215,11 +215,7 @@ impl BlockIndex {
         let mut bias_f32 = Vec::with_capacity(rows);
         let mut row = row_start;
         while row < end {
-            let block = info
-                .row_blocks
-                .iter()
-                .find(|block| row >= block.row_start && row < block.row_end)
-                .ok_or_else(|| Error::Wire(format!("行 {row} 不在任何块内")))?;
+            let block = super::read_guard::block_for_row(info, row)?;
             let take = (block.row_end - row).min(end - row);
             let raw = read_block_raw(bytes, info, block, row, take)?;
             trits.extend_from_slice(&raw.trits);
@@ -302,12 +298,7 @@ impl BlockIndex {
     }
 
     pub(crate) fn layer(&self, index: usize) -> Result<&LayerIndex> {
-        self.layers.get(index).ok_or_else(|| {
-            Error::Wire(format!(
-                "层号 {index} 越界（索引共 {} 层）",
-                self.layers.len()
-            ))
-        })
+        super::read_guard::layer(self, index)
     }
 
     /// 轻量源检查：长度 + 尾部校验和（不重算整文件 FNV）。

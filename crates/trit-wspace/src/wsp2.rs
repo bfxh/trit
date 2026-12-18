@@ -97,11 +97,11 @@ pub fn from_wsp2(bytes: &[u8]) -> Result<Net> {
 
 pub(crate) mod bytes;
 mod write;
-
 use bytes::*;
 pub use write::to_wsp2;
 
 mod geom;
 mod index;
 mod index_io;
+mod read_guard;
 pub use index::{BlockIndex, DEFAULT_BLOCK_ROWS, LayerIndex, RowBlock};
