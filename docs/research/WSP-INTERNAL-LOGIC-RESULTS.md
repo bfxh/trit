@@ -1882,8 +1882,8 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 
 ## 16. #11 隐性推理最小实验（三位数加法）
 
-> 2026-12-18，Rust 穷举实验，入口 `benchmarks/wsp-internal-logic` 的 `cargo run --release -- --addition`。
-> 本页仅主张声明域内的读数；没有 Lean 锚点，也没有“任意加法器都被隐式学会”的泛化结论。
+> 2026-12-18，Rust 穷举实验 + 模型级 Lean 锚点，入口 `benchmarks/wsp-internal-logic` 的 `cargo run --release -- --addition`。
+> 本页声明域读数以 Rust 穷举为准；Lean 模型级锚点见 `lean/TritFormal/WSPLogicAddition.lean`，不逐位复刻 21,614 个权重，也没有“任意加法器都被隐式学会”的泛化结论。
 
 网络 `addition::build()` 是手写三值前馈网：`[73, 75, 75, 66, 56, 28]`，21,614 个三值参数。
 输入为 6 个十进制数字 × 9 位 unary 编码 + 19 个常量 `Pos`；显式按列执行“阈值 + 进位 +
@@ -1897,6 +1897,8 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 | 隐藏进位可干预/承重 | `D_carry` × `c1/c2/c3` × 强制 `Neg/Pos`（`24,576` 次） | `intervention_diff=0` |
 | 单点故障 + `repair` 行为恢复 | 故障：`q1_10` 的 `c1` 输入权重 `+1→0`；作用域=故障行；256 条样本 | `faulty_surface_diff=1024`（`D_carry`）；`edits=1 evaluated=58`；`restored_D_out_diff=0 restored_D_carry_diff=0` |
 | 修复后的机制 | 同上，对修复后的网重跑 `D_carry` 读数/干预 | `carry_read_diff=0`，`intervention_diff=1024` |
+
+**Lean 锚点（模型级）**：`lean/TritFormal/WSPLogicAddition.lean` 按 `addition.rs` 的行族方程建模：阈值行 `q m s = sign(2·(s−m)+1)`、门行 `AND-NOT` / `OR`、逐列进位链。证 `addition_net_eq_ref`（任意三位数输入上三列符号网络 = 显式逐列加法）、`addition_carries_eq_ref`（隐藏进位读数 = 参考进位）、`addition_forced_eq_ref`（`c1/c2/c3` 强制为 0/1 后尾部输出 = 强制后的参考输出）与负结果 `forced_carry_changes_output`（`0+4` 强制 `c1=1` 与 `c1=0` 输出不同）。边界：模型级行族/逐列语义，不是 75×75 稠密三值权重的逐位 refinement；权重实现与声明域读数仍由 `addition.rs` + Rust 穷举承担。
 
 **关键负结果：行为修复不等于机制恢复。** `repair` 找到的单编辑补丁没有恢复 `c1` 权重，
 而是把同层输入 `q0_10`（`c1` 的克隆副本，正常前向下与 `c1` 相等）的权重从 0 切成 `+1`，

@@ -97,4 +97,4 @@ repair: faulty_surface_diff=1024 edits=1 evaluated=58 restored_D_out_diff=0 rest
 未做（后续里程碑）：
 
 - 括号匹配、Tomita #3；3-bit 二进制加法器（与 #11 的三位数十进制加法是不同夹具）；
-- #11 目前只有 Rust 穷举实验，没有像 `atLeastTwoOnes` / `WSPLogicCompile` 那样的 Lean 锚点。
+- #11 除 Rust 穷举实验外，模型级 Lean 锚点见 `lean/TritFormal/WSPLogicAddition.lean`（行族 / 逐列进位语义；不逐位复刻 21,614 个权重）。

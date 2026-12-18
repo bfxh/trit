@@ -171,6 +171,7 @@ import TritFormal.WSPLogicCellAny
 import TritFormal.WSPLogicCellRefine
 import TritFormal.WSPLogicCompileAny
 import TritFormal.WSPLogicCompileExtract
+import TritFormal.WSPLogicAddition
 import TritFormal.BalancedString
 import TritFormal.IrCert
 import TritFormal.ProveCert
@@ -380,6 +381,7 @@ TritFormal
 ├── TritFormal.WSPLogicCellRefine  固定 4 状态 DFA 的 compile_cell 权重逐位锚点（176 个整数，对拍 Rust `wsp_weights.rs`）
 ├── TritFormal.WSPLogicCompileAny  任意良构 DFA / 任意 `max_len` 的 `compile` 整网 L-C/L-D（含长度边界负结果）
 ├── TritFormal.WSPLogicCompileExtract  从 `compile` 的 init / OR / out 三层权重读回 DFA（归一化 `delta`）
+├── TritFormal.WSPLogicAddition  #11 三位数加法的行族/逐列进位语义锚点（L-C / 强制进位加固 / 负结果；模型级）
 └── TritFormal.BalancedString  字符解析 / 空串 / 非法字符 / i64 溢出
 ```
 

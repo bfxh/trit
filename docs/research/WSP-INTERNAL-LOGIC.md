@@ -91,6 +91,7 @@
 > `WSPLogicCompileAny` 在模型层证出，但仍不是 Rust refinement。
 
 > **2026-12-18 #11 加法实验**：三位数十进制加法的最小隐性推理实验已跑通（`--addition`，见 §16）
+> **2026-12-18 #11 Lean 锚点**：`lean/TritFormal/WSPLogicAddition.lean` 已补模型级锚点（`addition_net_eq_ref` / `addition_carries_eq_ref` / `addition_forced_eq_ref` / `forced_carry_changes_output`），覆盖阈值行、门行与逐列进位语义；不逐位复刻 21,614 个权重。
 > （`benchmarks/wsp-internal-logic` 的 `--addition`）：`D_out` 1,000,000 对 `diff=0`；
 > `D_carry` 4096 对隐藏进位读数 `read_diff=0`、24,576 次强制进位干预
 > `intervention_diff=0`；并用 `repair` 暴露“行为修复可绕过隐藏进位机制”的负结果。
