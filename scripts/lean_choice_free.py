@@ -158,6 +158,7 @@ lemma also_ok : True := trivial
 namespace Rule
 theorem apply_write_get?_ne : True := trivial
 end Rule
+theorem after_rule : True := trivial
 end Tx
 end WSP
 end TritFormal
@@ -167,6 +168,7 @@ end TritFormal
         "TritFormal.WSP.Tx.ok",
         "TritFormal.WSP.Tx.also_ok",
         "TritFormal.WSP.Tx.Rule.apply_write_get?_ne",
+        "TritFormal.WSP.Tx.after_rule",
     ])
     check("注释里的伪 theorem 不算",
           full_names("x.lean", "-- theorem fake\n/- theorem fake2 -/\ntheorem real : True := trivial\n"),
