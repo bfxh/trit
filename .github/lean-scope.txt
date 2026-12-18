@@ -90,6 +90,7 @@ crates/trit-wspace/src/weight_program/**
 # Script::run 的 step / 原子与非原子序列 / when 分支 / 错误传播；WspVectors 的
 # ProgramVectors 段逐例对拍 program_run_agree / script_run_agree
 crates/trit-wspace/src/program.rs
+crates/trit-wspace/src/program/run.rs
 
 # WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
 # 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json
@@ -127,6 +128,7 @@ crates/trit-wspace/src/repair/energy.rs
 crates/trit-wspace/src/repair/options.rs
 crates/trit-wspace/src/repair/scope.rs
 crates/trit-wspace/src/repair/softplus.rs
+crates/trit-wspace/src/repair/softplus/poly.rs
 # canonical choices 探针：WSPGaugeChoiceFast.lean 提供可执行结构递归模型与等价定理，
 # WspVectors 的 GaugeChoices 段逐例对拍 Rust choices_at_min_layer_key 的逐分支读数
 crates/trit-wspace/src/gauge/canonical/choices_probe.rs
