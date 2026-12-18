@@ -1700,6 +1700,8 @@
     "crates/trit-parts/src/bin/parts_depth_unet.rs::type::Sample": 0,
     "crates/trit-parts/src/bin/parts_gradcheck.rs::type::Check": 0,
     "crates/trit-parts/src/bin/parts_guard.rs::type::Args": 0,
+    "crates/trit-parts/src/bin/parts_guard/tee.rs::impl::Fill": 0,
+    "crates/trit-parts/src/bin/parts_guard/tee.rs::type::Fill": 0,
     "crates/trit-parts/src/bin/parts_objectmesh_verify.rs::type::Entry": 0,
     "crates/trit-parts/src/bin/parts_objectmesh_verify.rs::type::Obj": 0,
     "crates/trit-parts/src/bin/parts_objects_verify.rs::type::Obj": 0,

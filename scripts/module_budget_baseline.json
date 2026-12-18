@@ -6616,7 +6616,7 @@
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard.rs",
-      "lines": 492
+      "lines": 474
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/free_space.rs",
@@ -6625,6 +6625,10 @@
     {
       "file": "crates/trit-parts/src/bin/parts_guard/guard_io.rs",
       "lines": 10
+    },
+    {
+      "file": "crates/trit-parts/src/bin/parts_guard/tee.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-parts/src/bin/parts_guard/tests.rs",
