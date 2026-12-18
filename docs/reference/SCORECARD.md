@@ -1,6 +1,6 @@
 # 三值算子成绩单
 
-> 读数不靠形容词：同一台机器、同一条命令、9 轮取中位数，每个形状先跑一轮预热并丢弃。本页由 `cargo run --release -p trit-ops --bin scorecard` 生成，没有手抄。
+> 读数不靠形容词：同一台机器、同一条命令、9 轮取中位数，每个形状先跑一轮预热并丢弃。本页由 `cargo run --release -p trit-ops --features bench-tools --bin scorecard` 生成，没有手抄。
 
 **一句话**：内存墙形状 131072×1024 下，trit tryte 查表 (0.2 B) 比 f32 基线快 **13.31×**。
 
@@ -61,8 +61,8 @@
 在仓库根目录执行（只要 Rust 工具链，无第三方依赖）：
 
 ```text
-cargo run --release -p trit-ops --bin scorecard
-cargo run --release -p trit-ops --bin scorecard -- --rounds 9 --iters 3 --small-iters 200 --out docs/reference/SCORECARD.md
+cargo run --release -p trit-ops --features bench-tools --bin scorecard
+cargo run --release -p trit-ops --features bench-tools --bin scorecard -- --rounds 9 --iters 3 --small-iters 200 --out docs/reference/SCORECARD.md
 ```
 
 换线程数加 `--threads N`。读数与机器强相关：换机后请重跑，不引用本页数字去比另一个平台的结果。
@@ -74,4 +74,4 @@ cargo run --release -p trit-ops --bin scorecard -- --rounds 9 --iters 3 --small-
 
 ---
 
-本文件由 `cargo run --release -p trit-ops --bin scorecard` 生成，请勿手改。
+本文件由 `cargo run --release -p trit-ops --features bench-tools --bin scorecard` 生成，请勿手改。

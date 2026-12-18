@@ -70,7 +70,10 @@
   "old": "            let med = ns[ns.len() / 2];",
   "new": "            let med = ns[0];",
   "pkg": "trit-ops",
-  "filter": "median_ignores_outlier_round_and_recomputes_rates"
+  "filter": "median_ignores_outlier_round_and_recomputes_rates",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "scorecard: 带宽不乘字节/权重（四字节与四分之一字节一视同仁）",
@@ -78,7 +81,10 @@
   "old": "                gbs: macs * first[k].bytes_per_weight / med,",
   "new": "                gbs: macs / med,",
   "pkg": "trit-ops",
-  "filter": "median_ignores_outlier_round_and_recomputes_rates"
+  "filter": "median_ignores_outlier_round_and_recomputes_rates",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "scorecard: 挑最慢的内核当冠军",
@@ -86,7 +92,10 @@
   "old": "            if cur.1 > acc.1 { cur } else { acc }",
   "new": "            if cur.1 < acc.1 { cur } else { acc }",
   "pkg": "trit-ops",
-  "filter": "best_ratio_picks_fastest_non_baseline"
+  "filter": "best_ratio_picks_fastest_non_baseline",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "scorecard: 半 IQR 当全 IQR 报（波动翻倍）",
@@ -94,7 +103,10 @@
   "old": "    format!(\"±{:.1}%\", (p75 - p25) / med * 50.0)",
   "new": "    format!(\"±{:.1}%\", (p75 - p25) / med * 100.0)",
   "pkg": "trit-ops",
-  "filter": "spread_reports_half_iqr_percent"
+  "filter": "spread_reports_half_iqr_percent",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "scorecard: 参数取值错位（吃 key 不吃 value）",
@@ -102,7 +114,10 @@
   "old": "        .and_then(|i| args.get(i + 1))",
   "new": "        .and_then(|i| args.get(i))",
   "pkg": "trit-ops",
-  "filter": "arg_value_returns_following_token"
+  "filter": "arg_value_returns_following_token",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "scorecard: 日历纪元偏移一天",
@@ -110,7 +125,10 @@
   "old": "    let z = days + 719_468;",
   "new": "    let z = days + 719_469;",
   "pkg": "trit-ops",
-  "filter": "civil_from_days_matches_calendar"
+  "filter": "civil_from_days_matches_calendar",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "ops-pool: worker panic 标志不置位（run 吞掉 worker 的 panic）",
@@ -227,7 +245,10 @@
   "new": "arg_value(args, key).map_or(default, |_| default)",
   "pkg": "trit-ops",
   "filter": "numeric_argument_and_default",
-  "target": "bin:bench_tryte"
+  "target": "bin:bench_tryte",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "ops-bench_tryte: 参数名匹配恒假（找不到选项）",
@@ -236,7 +257,10 @@
   "new": ".position(|_| false)",
   "pkg": "trit-ops",
   "filter": "missing_argument_value",
-  "target": "bin:bench_tryte"
+  "target": "bin:bench_tryte",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "ops-bench_affinity: CPU 列表解析不再过滤空段",
@@ -245,7 +269,10 @@
   "new": ".filter(|_| true)",
   "pkg": "trit-ops",
   "filter": "parse_cpus_ignores_empty_and_parses_numbers",
-  "target": "bin:bench_affinity"
+  "target": "bin:bench_affinity",
+  "features": [
+   "bench-tools"
+  ]
  },
  {
   "name": "ops-bench_affinity: 掩码按位与代替按位或",
@@ -254,6 +281,9 @@
   "new": "cpus.iter().fold(0usize, |m, &c| m & (1usize << c))",
   "pkg": "trit-ops",
   "filter": "mask_of_sets_one_bit_per_cpu",
-  "target": "bin:bench_affinity"
+  "target": "bin:bench_affinity",
+  "features": [
+   "bench-tools"
+  ]
  }
 ]

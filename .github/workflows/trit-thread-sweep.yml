@@ -43,7 +43,7 @@ jobs:
           echo "托管 runner 的核数与负载不可控，本 job 的绝对值不可与 README 的本机数字比较。"
 
       - name: build bench
-        run: cargo build --release -p trit-ops --bin bench
+        run: cargo build --release -p trit-ops --features bench-tools --bin bench
 
       - name: thread sweep (1,2,4,8) —— 只扫到核数以内的档位
         run: |
