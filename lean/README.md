@@ -1116,9 +1116,9 @@ inductive Rule where
 边界：当前 DSL 只覆盖逐点 `SetTrit` 语义；Rust `edit.rs` 的 `SetBias` /
 `SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 没有进模型。
 它是 Lean 规则层，不是 Rust 侧 DSL 解析器；`apply_diffTo` 走 `WSPDiff`
-的 `diff_spec`，因此 `#print axioms` 是 `[propext, Classical.choice, Quot.sound]`
-（`apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` 只有
-`[propext]`）。`Rule.diffTo` 的精确到达需要源与目标等长；不等长时 `diff`
+的 `diff_spec`（`WSPPatchTx` / `WSPDiff` / `WSPPatchDsl` 的全部定理均已
+choice-free，`#print axioms` 只出现 `[propext]` / `[propext, Quot.sound]`
+或无公理，见 §8）。`Rule.diffTo` 的精确到达需要源与目标等长；不等长时 `diff`
 只按公共前缀生成补丁，不主张到达。
 
 ### 6.5 结构级 gauge DSL：换位 / scale 规则与组合（2026-12-09）
@@ -4332,19 +4332,21 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   ④ 行级编辑（`SwapRows` / `NegateRow` / tile）没有进 `WSPRepair` 模型。
   任意非相邻置换、跨多层整链、任意前后缀现在都有了（`preAct_of_perm_zip` /
   `forward_swap_units_at`），不再挂在未证栏。
-- **本轮新增的公理面事实（如实记录）**：`WSPDiff` / `WSPRepair` / `WSPChecksum` 的新定理
-  实测 `[propext, Quot.sound]`（`WSPRepair` 的 `layerAt_sound` / `layerAt_complete` /
-  `search_sound` 只有 `[propext]`）；但 `WSPPatchTx` §5 的 `applyAux_dedup` /
-  `dedup_coords_nodup` / `exists_dedup_patch` 与 `WSPDiff` 的 `apply_diffFrom` /
-  `diffFrom_eq_nil_iff` / `diff_spec` 带 `Classical.choice`。成因是 `by_cases` 在
-  `Ternary` 等式、列表成员的可判定性上插入了 `Classical.propDecidable`，
-  **不是**证明里显式调用选择公理；命题本身不受影响，但这几条不再可执行（noncomputable）。
-  若要把它们清零，得把那些 `by_cases` 换成构造性的 `cases` 分派——尚未做。
+- **补丁/差分/编辑 DSL 的 choice-free 面（2026-12-19）**：`WSPPatchTx` /
+  `WSPDiff` / `WSPPatchDsl` 的全部定理经 `#print axioms` 实测只依赖
+  `[propext]` / `[propext, Quot.sound]`（或无公理），无 `Classical.choice`。
+  此前 `WSPPatchTx` §5 与 `WSPDiff` 的定理带 choice，根因是 core `List.getD` /
+  `List.getElem?` 的引用，以及 `by_cases` 在列表成员命题、`omega` 上引入的
+  可判定性/算术依赖；已在 `WSPPatchTx` 换成结构递归 `get` / `getD`、Bool 版
+  `memCoord` 与构造性长度归纳，`WSPDiff` 去掉矛盾分支的 `simp` 与 `omega`，
+  `WSPPatchDsl` 的 `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo`
+  也随之 choice-free（frame 改述为 `get` 读数）。新增
+  `scripts/lean_choice_free.py` 在 `lean.yml` 常驻守门，防回归。
 - **edit DSL 的边界（2026-12-09）**：`WSPPatchDsl` 只覆盖逐点 `SetTrit` 语义
   （`nop` / `write` / `diffTo` / `seq`），没有把 Rust `edit.rs` 的 `SetBias` /
   `SetScale` / `SwapRows` / `NegateRow` / `SetTile` / `FillTile` 建模；也没有 Rust
   侧 DSL 解析器或规则级差分锚点。`Rule.diffTo` 的精确到达以源/目标等长为前提；
-  `apply_diffTo` 经 `WSPDiff.diff_spec` 带 `Classical.choice`，不是 choice-free。
+  `apply_diffTo` 走 `WSPDiff.diff_spec`，已随链路 choice-free。
   这条 DSL 是“规则语义已证”，不是“任意编辑程序都已验证”。
 - **结构级 gauge DSL 的边界（2026-12-10）**：`WSPGaugeDsl` 已把换位从“前两个
   单元”推广到任意第 `i` / `i+1` 个单元，并加入 `setScale`（三值前向恒等）与

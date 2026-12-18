@@ -123,6 +123,13 @@ jobs:
           lint: "false"
           use-mathlib-cache: "false"
 
+      - name: WSP 补丁/差分/编辑 DSL choice-free（只许 propext / Quot.sound）
+        if: steps.scope.outputs.relevant == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/lean_choice_free.py --self-test
+          python3 scripts/lean_choice_free.py
+
       # 未证明面被改时只装工具链、不整包构建：跑全量等于拿别的证明冒充这里验过。
       - name: Set up Lean（未证明面：只装工具链）
         if: steps.scope.outputs.relevant != 'true' && steps.scope.outputs.align == 'true'

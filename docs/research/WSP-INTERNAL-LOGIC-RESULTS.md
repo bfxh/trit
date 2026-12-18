@@ -560,8 +560,9 @@ Rust 权重级读回差分，`scripts/wsp_compile_refine.py` 只比对编译输�
 边界：只覆盖逐点 `SetTrit`，Rust 的 `SetBias` / `SetScale` / `SwapRows` /
 `NegateRow` / `SetTile` / `FillTile` 未进逐点模型；逐点 DSL 没有 Rust 解析器或
 规则级差分锚点（结构级执行路径见 §10.8 / §10.9）。`apply_diffTo` 依赖
-`WSPDiff.diff_spec`，`#print axioms` 含 `Classical.choice`；`apply_eq_applyAux_patch` /
-`apply_write_same` / `apply_write_get?_ne` 只有 `[propext]`。这是“规则语义已证”，
+`WSPDiff.diff_spec`；`WSPPatchTx` / `WSPDiff` / `WSPPatchDsl` 的全部定理
+已 choice-free（`#print axioms` 只出现 `[propext]` / `[propext, Quot.sound]`
+或无公理），并由 `scripts/lean_choice_free.py` 守门。这是“规则语义已证”，
 不是“任意编辑程序都已有证明”。
 
 ### 10.8 结构级 gauge DSL：换位 / scale 的语义与组合
@@ -1822,7 +1823,9 @@ cargo run --release -- --budget   # 状态爆炸预算（max_len 1..=14）
 - **edit DSL 的边界**：`WSPPatchDsl` 只证了逐点 `nop` / `write` / `diffTo` / `seq`
   的规则语义与事务桥；Rust `edit.rs` 的行级 / tile 级 / scale 编辑没有进逐点模型，
   逐点 DSL 也没有 Rust 解析或规则级差分锚点。`diffTo` 的精确到达需源/目标等长；
-  `apply_diffTo` 带 `Classical.choice`。因此不能说“WSPPatchTx 的任意编辑都已有证明”。
+  `WSPPatchTx` / `WSPDiff` / `WSPPatchDsl` 的全部定理已 choice-free（`#print axioms`
+  只出现 `[propext]` / `[propext, Quot.sound]` 或无公理，并由
+  `scripts/lean_choice_free.py` 守门）。因此不能说“WSPPatchTx 的任意编辑都已有证明”。
 - **结构级 gauge DSL 的边界**：`WSPGaugeDsl` 已覆盖第 `k` 层任意相邻
   `i`/`i+1` 单元换位、整行取反与 `setScale`（三值前向恒等），但不是任意 `i`/`j`
   对；`setScale` 的 Lean `Safe` 已要求 `0 < value`，Rust `Patch` 还额外拒绝

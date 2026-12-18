@@ -59,8 +59,17 @@ abbrev Patch := List Edit
 /-- 补丁碰到的坐标序列（可重复）。 -/
 def coords (p : Patch) : List Nat := p.map (fun e => e.1)
 
-/-- 第 `i` 个坐标的值（越界为 `none`）。 -/
-def get (s : State) (i : Nat) : Option Trit := s[i]?
+/-- 第 `i` 个坐标的值（结构递归；避免 core `getElem?` 引理带入 `Classical.choice`）。 -/
+def get : State → Nat → Option Trit
+  | [], _ => none
+  | x :: _, 0 => some x
+  | _ :: xs, n + 1 => get xs n
+
+/-- 第 `i` 个坐标的值，越界给默认值（与 `List.getD` 语义一致但 choice-free）。 -/
+def getD (s : State) (i : Nat) (d : Trit) : Trit :=
+  match get s i with
+  | some x => x
+  | none => d
 
 /-- 改写第 `i` 个坐标；越界时是 no-op（与 `List.set` 一致）。 -/
 def set (s : State) (i : Nat) (t : Trit) : State := s.set i t
@@ -68,16 +77,43 @@ def set (s : State) (i : Nat) (t : Trit) : State := s.set i t
 /-- 整体校验：任何一条越界就整份拒绝（`Patch::validate`）。 -/
 def valid (s : State) (p : Patch) : Bool := p.all (fun e => decide (e.1 < s.length))
 
-/-- 把原值写回原位即复原。 -/
-theorem set_getD_self (s : State) (i : Nat) (d : Trit) : set s i (s.getD i d) = s := by
-  induction s generalizing i with
-  | nil => simp [set, List.set]
-  | cons a t ih =>
+/-- 不同坐标的改写互不影响（choice-free 版 `List.getElem?_set_ne`）。 -/
+theorem get_set_ne (s : State) (i j : Nat) (t : Trit) (h : j ≠ i) :
+    get (set s i t) j = get s j := by
+  induction s generalizing i j with
+  | nil => rfl
+  | cons a as ih =>
       cases i with
-      | zero => simp [set, List.set_cons_zero]
+      | zero =>
+          cases j with
+          | zero => exact absurd rfl h
+          | succ m => rfl
       | succ n =>
-          have hn : t.set n (t.getD n d) = t := ih n
-          rw [set, List.getD_cons_succ, List.set_cons_succ, hn]
+          cases j with
+          | zero => rfl
+          | succ m =>
+              exact ih n m (by intro hh; exact h (by rw [hh]))
+
+/-- 改写落在目标坐标上时读到新值（越界前提显式给出）。 -/
+theorem get_set_self (s : State) (i : Nat) (t : Trit) (h : i < s.length) :
+    get (set s i t) i = some t := by
+  induction s generalizing i with
+  | nil => simp at h
+  | cons a as ih =>
+      cases i with
+      | zero => rfl
+      | succ n =>
+          have hn : n < as.length := by simpa using h
+          exact ih n hn
+
+/-- 把原值写回原位即复原。 -/
+theorem set_getD_self (s : State) (i : Nat) (d : Trit) : set s i (getD s i d) = s := by
+  induction s generalizing i with
+  | nil => rfl
+  | cons a as ih =>
+      cases i with
+      | zero => rfl
+      | succ n => exact congrArg (a :: ·) (ih n)
 
 /-! ## 2. 应用与撤销 -/
 
@@ -86,7 +122,7 @@ def applyAux : State → Patch → State × Patch
   | s, [] => (s, [])
   | s, e :: rest =>
       let r := applyAux (set s e.1 e.2) rest
-      (r.1, (e.1, s.getD e.1 .Unknown) :: r.2)
+      (r.1, (e.1, getD s e.1 .Unknown) :: r.2)
 
 /-- 逆序回放日志（`Journal::undo`）。 -/
 def undoAux : State → Patch → State
@@ -241,7 +277,7 @@ theorem run_final_cases (s : State) (p : Patch) (post : State → Bool) :
 /-- 补丁没碰的坐标，应用后仍是原值。 -/
 theorem applyAux_get?_not_mem (s : State) (p : Patch) (i : Nat)
     (h : i ∉ coords p) :
-    (applyAux s p).1[i]? = s[i]? := by
+    get (applyAux s p).1 i = get s i := by
   induction p generalizing s with
   | nil => rfl
   | cons e rest ih =>
@@ -255,11 +291,11 @@ theorem applyAux_get?_not_mem (s : State) (p : Patch) (i : Nat)
         exact h (List.mem_cons_of_mem _ hh)
       simp only [applyAux]
       rw [ih (set s e.1 e.2) hr]
-      exact List.getElem?_set_ne he
+      exact get_set_ne s e.1 i e.2 (by intro hhi; exact he hhi.symm)
 
 /-- 逐条归纳的核心：被改动过的坐标一定出现在补丁里。 -/
 theorem patch_must_touch_diff_aux : ∀ (p : Patch) (a b : State) (i : Nat),
-    (applyAux a p).1 = b → a[i]? ≠ b[i]? →
+    (applyAux a p).1 = b → get a i ≠ get b i →
       i ∈ coords p
   | [], a, b, i, h, hi => by
       have ha : a = b := by simpa [applyAux] using h
@@ -268,7 +304,8 @@ theorem patch_must_touch_diff_aux : ∀ (p : Patch) (a b : State) (i : Nat),
   | e :: rest, a, b, i, h, hi => by
       by_cases he : e.1 = i
       · exact List.mem_map.mpr ⟨e, List.mem_cons_self, he⟩
-      · have hstep : (set a e.1 e.2)[i]? = a[i]? := List.getElem?_set_ne he
+      · have hstep : get (set a e.1 e.2) i = get a i :=
+          get_set_ne a e.1 i e.2 (by intro hhi; exact he hhi.symm)
         have hrec : (applyAux (set a e.1 e.2) rest).1 = b := by
           simpa [applyAux] using h
         exact List.mem_cons_of_mem _
@@ -278,7 +315,7 @@ theorem patch_must_touch_diff_aux : ∀ (p : Patch) (a b : State) (i : Nat),
 
 `Patch::diff` 的编辑集因此不可能再省：省掉哪个差异坐标上的编辑，那个坐标就回不到 `b`。 -/
 theorem patch_must_touch_diff (a b : State) (p : Patch)
-    (h : (applyAux a p).1 = b) {i : Nat} (hi : a[i]? ≠ b[i]?) :
+    (h : (applyAux a p).1 = b) {i : Nat} (hi : get a i ≠ get b i) :
     i ∈ coords p :=
   patch_must_touch_diff_aux p a b i h hi
 
@@ -340,25 +377,58 @@ theorem applyAux_set_irrel (s : State) (i : Nat) (x : Trit) (q : Patch)
         rw [hcomm]
         exact ih (set s e.1 e.2) hrest
 
+/-- 坐标是否在列表里（Bool 版，避免命题成员的可判定实例引入 `Classical.choice`）。 -/
+def memCoord (i : Nat) : List Nat → Bool
+  | [] => false
+  | x :: xs => if x = i then true else memCoord i xs
+
+theorem memCoord_iff (i : Nat) (l : List Nat) : memCoord i l = true ↔ i ∈ l := by
+  induction l with
+  | nil => simp [memCoord]
+  | cons x xs ih =>
+      by_cases h : x = i
+      · subst h
+        simp [memCoord]
+      · simp [memCoord, h, ih, List.mem_cons, Ne.symm h]
+
 /-- 去掉"同一坐标的早期编辑"（保留最后一次）：语义等价的最短化。 -/
 def dedup : Patch → Patch
   | [] => []
   | e :: rest =>
-      if e.1 ∈ coords (dedup rest) then dedup rest else e :: dedup rest
+      let d := dedup rest
+      if memCoord e.1 (coords d) then d else e :: d
 
 theorem dedup_cons (e : Edit) (rest : Patch) :
     dedup (e :: rest) =
-      (if e.1 ∈ coords (dedup rest) then dedup rest else e :: dedup rest) := rfl
+      (if memCoord e.1 (coords (dedup rest)) then dedup rest else e :: dedup rest) := rfl
 
 /-- 条件成立时的展开式（避免用已废弃的 `if_pos`）。 -/
 theorem dedup_cons_of_mem (e : Edit) (rest : Patch)
     (h : e.1 ∈ coords (dedup rest)) : dedup (e :: rest) = dedup rest := by
-  rw [dedup_cons]; simp only [h, ↓reduceIte]
+  rw [dedup_cons]
+  have hm : memCoord e.1 (coords (dedup rest)) = true :=
+    (memCoord_iff e.1 (coords (dedup rest))).mpr h
+  simp only [hm, ↓reduceIte]
 
 /-- 条件不成立时的展开式。 -/
 theorem dedup_cons_of_not_mem (e : Edit) (rest : Patch)
     (h : e.1 ∉ coords (dedup rest)) : dedup (e :: rest) = e :: dedup rest := by
-  rw [dedup_cons]; simp only [h, ↓reduceIte]
+  rw [dedup_cons]
+  have hm : memCoord e.1 (coords (dedup rest)) = false := by
+    cases hb : memCoord e.1 (coords (dedup rest)) with
+    | false => rfl
+    | true => exact absurd ((memCoord_iff e.1 (coords (dedup rest))).mp hb) h
+  simp only [hm, Bool.false_eq_true, ↓reduceIte]
+
+theorem mem_of_memCoord_true {i : Nat} {l : List Nat} (h : memCoord i l = true) :
+    i ∈ l := (memCoord_iff i l).mp h
+
+theorem not_mem_of_memCoord_false {i : Nat} {l : List Nat} (h : memCoord i l = false) :
+    i ∉ l := by
+  intro hm
+  have ht : memCoord i l = true := (memCoord_iff i l).mpr hm
+  rw [h] at ht
+  exact Bool.false_ne_true ht
 
 /-- 去重不改坐标集合（丢掉的都是"后面还会再改一次"的坐标）。 -/
 theorem dedup_coords_iff (p : Patch) (i : Nat) :
@@ -366,47 +436,63 @@ theorem dedup_coords_iff (p : Patch) (i : Nat) :
   induction p generalizing i with
   | nil => simp [dedup, coords]
   | cons e rest ih =>
-      by_cases hmem : e.1 ∈ coords (dedup rest)
-      · rw [dedup_cons_of_mem e rest hmem]
-        rw [show coords (e :: rest) = e.1 :: coords rest from rfl, List.mem_cons]
-        constructor
-        · exact fun h => Or.inr ((ih i).mp h)
-        · intro h
-          rcases h with h1 | h2
-          · rw [h1]; exact hmem
-          · exact (ih i).mpr h2
-      · rw [dedup_cons_of_not_mem e rest hmem]
-        rw [show coords (e :: dedup rest) = e.1 :: coords (dedup rest) from rfl,
-            show coords (e :: rest) = e.1 :: coords rest from rfl,
-            List.mem_cons, List.mem_cons]
-        constructor
-        · intro h
-          rcases h with h1 | h2
-          · exact Or.inl h1
-          · exact Or.inr ((ih i).mp h2)
-        · intro h
-          rcases h with h1 | h2
-          · exact Or.inl h1
-          · exact Or.inr ((ih i).mpr h2)
+      cases hb : memCoord e.1 (coords (dedup rest)) with
+      | true =>
+          have hmem := mem_of_memCoord_true hb
+          rw [dedup_cons_of_mem e rest hmem]
+          rw [show coords (e :: rest) = e.1 :: coords rest from rfl, List.mem_cons]
+          constructor
+          · exact fun h => Or.inr ((ih i).mp h)
+          · intro h
+            rcases h with h1 | h2
+            · rw [h1]; exact hmem
+            · exact (ih i).mpr h2
+      | false =>
+          have hmem := not_mem_of_memCoord_false hb
+          rw [dedup_cons_of_not_mem e rest hmem]
+          rw [show coords (e :: dedup rest) = e.1 :: coords (dedup rest) from rfl,
+              show coords (e :: rest) = e.1 :: coords rest from rfl,
+              List.mem_cons, List.mem_cons]
+          constructor
+          · intro h
+            rcases h with h1 | h2
+            · exact Or.inl h1
+            · exact Or.inr ((ih i).mp h2)
+          · intro h
+            rcases h with h1 | h2
+            · exact Or.inl h1
+            · exact Or.inr ((ih i).mpr h2)
 
 /-- 去重后坐标互不重复。 -/
 theorem dedup_coords_nodup (p : Patch) : (coords (dedup p)).Nodup := by
   induction p with
   | nil => simp [dedup, coords]
   | cons e rest ih =>
-      by_cases hmem : e.1 ∈ coords (dedup rest)
-      · rw [dedup_cons_of_mem e rest hmem]; exact ih
-      · rw [dedup_cons_of_not_mem e rest hmem]
-        exact List.nodup_cons.mpr ⟨hmem, ih⟩
+      cases hb : memCoord e.1 (coords (dedup rest)) with
+      | true =>
+          have hmem := mem_of_memCoord_true hb
+          rw [dedup_cons_of_mem e rest hmem]; exact ih
+      | false =>
+          have hmem := not_mem_of_memCoord_false hb
+          rw [dedup_cons_of_not_mem e rest hmem]
+          exact List.nodup_cons.mpr ⟨hmem, ih⟩
 
 /-- 去重只会变短。 -/
 theorem dedup_length_le (p : Patch) : (dedup p).length ≤ p.length := by
   induction p with
-  | nil => simp [dedup]
+  | nil => exact Nat.le_refl 0
   | cons e rest ih =>
-      by_cases hmem : e.1 ∈ coords (dedup rest)
-      · rw [dedup_cons_of_mem e rest hmem]; simp only [List.length_cons]; omega
-      · rw [dedup_cons_of_not_mem e rest hmem]; simp only [List.length_cons]; omega
+      cases hb : memCoord e.1 (coords (dedup rest)) with
+      | true =>
+          have hmem := mem_of_memCoord_true hb
+          rw [dedup_cons_of_mem e rest hmem]
+          simp only [List.length_cons]
+          exact Nat.le_trans ih (Nat.le_succ _)
+      | false =>
+          have hmem := not_mem_of_memCoord_false hb
+          rw [dedup_cons_of_not_mem e rest hmem]
+          simp only [List.length_cons]
+          exact Nat.succ_le_succ ih
 
 /-- **去重不改行为**：同坐标的早期编辑被后面的覆盖，删掉不影响最终状态。 -/
 theorem applyAux_dedup (s : State) (p : Patch) :
@@ -414,15 +500,20 @@ theorem applyAux_dedup (s : State) (p : Patch) :
   induction p generalizing s with
   | nil => rfl
   | cons e rest ih =>
-      by_cases hmem : e.1 ∈ coords (dedup rest)
-      · rw [dedup_cons_of_mem e rest hmem]
-        rw [ih s]
-        show (applyAux s rest).1 = (applyAux (set s e.1 e.2) rest).1
-        exact (applyAux_set_irrel s e.1 e.2 rest ((dedup_coords_iff rest e.1).mp hmem)).symm
-      · rw [dedup_cons_of_not_mem e rest hmem]
-        show (applyAux (set s e.1 e.2) (dedup rest)).1 =
-          (applyAux (set s e.1 e.2) rest).1
-        exact ih (set s e.1 e.2)
+      cases hb : memCoord e.1 (coords (dedup rest)) with
+      | true =>
+          have hmem := mem_of_memCoord_true hb
+          rw [dedup_cons_of_mem e rest hmem]
+          rw [ih s]
+          show (applyAux s rest).1 = (applyAux (set s e.1 e.2) rest).1
+          exact (applyAux_set_irrel s e.1 e.2 rest
+            ((dedup_coords_iff rest e.1).mp hmem)).symm
+      | false =>
+          have hmem := not_mem_of_memCoord_false hb
+          rw [dedup_cons_of_not_mem e rest hmem]
+          show (applyAux (set s e.1 e.2) (dedup rest)).1 =
+            (applyAux (set s e.1 e.2) rest).1
+          exact ih (set s e.1 e.2)
 
 /-- **同坐标剪枝不损失最短解**：任何补丁都能换成一份坐标互异、长度不增、
 效果完全相同的补丁。`repair.rs` 里 `same_coord` 那条跳过因此是安全的。 -/
@@ -445,11 +536,11 @@ def breakPatch : Patch := [(0, .Unknown)]
 
 /-- 实测点：应用后坐标 0 变成 `.Unknown`。 -/
 theorem breakPatch_applied :
-    (applyAux xorState breakPatch).1[0]? = some .Unknown := by decide
+    get (applyAux xorState breakPatch).1 0 = some .Unknown := by decide
 
 /-- 实测点：没被碰的坐标不动（`program_xor` 里靠它说明"只动了一格"）。 -/
 theorem breakPatch_others :
-    (applyAux xorState breakPatch).1[4]? = xorState[4]? := by decide
+    get (applyAux xorState breakPatch).1 4 = get xorState 4 := by decide
 
 /-- 回滚把那一格还原（`program_xor` 里 `rolled_back` 之后权重哈希不变那条断言）。 -/
 theorem breakPatch_rolled_back :

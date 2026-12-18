@@ -81,15 +81,16 @@ theorem apply_write (s : State) (i : Nat) (t : Trit) :
 
 /-- `write` 到当前值：状态逐坐标不变，是一条**语义保持**规则。 -/
 theorem apply_write_same (s : State) (i : Nat) (t : Trit)
-    (h : t = s.getD i .Unknown) :
+    (h : t = getD s i .Unknown) :
     (Rule.write i t).apply s = s := by
-  rw [apply_write, h, set_getD_self]
+  rw [apply_write, h]
+  exact set_getD_self s i .Unknown
 
 /-- `write` 的 frame：除了目标坐标 `i`，其它坐标都保持原值。 -/
 theorem apply_write_get?_ne (s : State) (i j : Nat) (t : Trit) (h : j ≠ i) :
-    ((Rule.write i t).apply s)[j]? = s[j]? := by
+    get ((Rule.write i t).apply s) j = get s j := by
   simp only [apply_write, set]
-  exact List.getElem?_set_ne (by intro hji; exact h hji.symm)
+  exact get_set_ne s i j t h
 
 /-- `diffTo` 在等长时恰好到达目标状态。 -/
 theorem apply_diffTo (s target : State) (hlen : s.length = target.length) :
