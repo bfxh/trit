@@ -66,6 +66,7 @@ GENERATED_NAMES = {
     "WSPSkipVectors.lean",
     "WSPVectorsGen.lean",
     "WspVectors.lean",
+    "WSPCanonicalTraceData.lean",
 }
 NEGATIVE_SHAPES = ("¬", "∃", "False", "≠")
 NON_PROOF_FILES = {
