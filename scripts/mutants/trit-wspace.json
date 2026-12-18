@@ -3033,7 +3033,7 @@
   },
   {
     "name": "wspace: 计划复核跳过行见证",
-    "file": "crates/trit-wspace/src/plan/mod.rs",
+    "file": "crates/trit-wspace/src/plan/verify.rs",
     "old": "if !verify_row_checks(",
     "new": "if false && !verify_row_checks(",
     "pkg": "trit-wspace",
