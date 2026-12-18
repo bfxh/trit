@@ -1043,6 +1043,30 @@
       "lines": 129
     },
     {
+      "file": "crates/trit-build/tests/groups/build_artifacts.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_backends.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_cache.rs",
+      "lines": 10
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_core.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_lower.rs",
+      "lines": 12
+    },
+    {
+      "file": "crates/trit-build/tests/groups/build_machines.rs",
+      "lines": 6
+    },
+    {
       "file": "crates/trit-build/tests/hdl.rs",
       "lines": 103
     },

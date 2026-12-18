@@ -444,7 +444,7 @@ Verilog 网表链路 8 输入 / 256 门要 **4.97s**，10 输入 / 256 门 **45.
 - 正确性：8 输入 / 256 门的 `truth.tritbin` SHA-256 与改前逐字节相同
   （`164f1a1b3b7c61fc`）；`trit-circuit` 新增测试对 1–5 输入、多组门链、三种语义
   逐行对拍 `propagate`；`trit-build` 全量测试通过。
-- 复算：`cargo test --release -p trit-build --test m1 -- --ignored --nocapture bench_verilog_table`
+- 复算：`cargo test --release -p trit-build --test build_lower -- --ignored --nocapture bench_verilog_table`
   打印 12 输入 / 256 门墙钟；手工口径见本节表格上方命令。
 
 **边界与负结果（不能顺手说成"全都快了"）**：
@@ -635,3 +635,21 @@ verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败�
 | 实跑 `cargo nextest run -p trit-wspace --locked` | — | 738 passed / 11 skipped（e3ea46cc 基线） |
 
 下一步同法可继续收 `trit-cli`（56）与 `trit-build`（33）；本轮只做 `trit-wspace` 试点，不混入其它 crate。
+## 19. trit-build 集成测试 target 合并（2026-12-18）
+
+背景：继 `trit-wspace`（§17）与 `trit-cli`（§18）之后，`crates/trit-build/tests` 顶层有 33 个集成测试文件（其中若干文件还带 `mod common;` 与各自子目录回归模块），Cargo 默认把每个顶层 `.rs` 当作独立测试二进制。
+
+落地方案：`crates/trit-build/Cargo.toml` 设 `autotests = false`，在 `tests/groups/` 下按域合并成 6 个显式 `[[test]]` target（`build_core` / `build_artifacts` / `build_cache` / `build_backends` / `build_lower` / `build_machines`），通过 `#[path = "../<原文件>.rs"] mod ...;` 引入；33 个文件全部恰好归属一次。`build_artifacts` 与 `build_cache` 多个原文件各自 `mod common;`，wrapper 顶层用 `#![allow(clippy::duplicate_mod)]` 说明是有意重复引入。原测试断言未改，仅更新 `tests/bench_verilog.rs` 文件头的复算命令注释；测试总数保持 264（260 run + 4 skipped，6 个集成 target + 单测）。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target、命令 `cargo test -p trit-build --no-run --locked`）：
+
+| 指标 | 合并前（33 个集成 target） | 合并后（6 个集成 target） |
+|---|---|---|
+| 干净构建墙钟 | 21.0s | 15.4s（-26.7%） |
+| target 总大小 | 415.2 MB | 208.0 MB（-49.9%） |
+| `debug/build/trit-build` 下 exe 数 / 大小 | 35 个 / 298.9 MB | 8 个 / 91.8 MB（-69.3%） |
+| nextest suite 数 | 34 | 7 |
+| nextest 测试总数 | 264（260 run + 4 skipped） | 264（260 run + 4 skipped） |
+| 实跑 `cargo nextest run -p trit-build --locked` | — | 260 passed / 4 skipped，53.2s |
+
+下一步可继续审计其它顶层测试文件较多的 crate（如 `trit-data`、`trit-ops` 等）。

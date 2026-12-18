@@ -324,7 +324,7 @@ release 本机多次重复（Windows 24 核，旧/新各 5 次以上，2026-12-0
 
 ```bash
 # 3) 真 HDL（本机 iverilog 14；没有则测试自动跳过）
-cargo test -p trit-build --test hdl
+cargo test -p trit-build --test build_lower hdl
 trit-build e.tri --out out --verify-hdl --algebra bochvar
 
 # 4) 真 GPU 对拍（需要 wgpu feature 与可用 adapter）
@@ -405,7 +405,7 @@ trit-build --decode out/truth.tritbin --out dec  # 用规范产物重生成 CSV/
 测试：
 
 ```bash
-cargo test -p trit-build --test build
+cargo test -p trit-build --test build_core build::
 # 覆盖：默认 lean、--full 产物、--decode 重生成、删产物从 blob 还原、
 #       篡改产物仍 miss、cache stats 压缩/去重读数、cache gc 删未引用 blob、
 #       cache prune 保留最新 manifest 并回收旧 blob、cache top 按 stored 排序、
