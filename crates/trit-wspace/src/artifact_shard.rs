@@ -17,7 +17,6 @@ pub struct WeightShard {
     /// 行数。
     pub rows: usize,
 }
-
 /// 分片清单。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WeightManifest {
@@ -30,7 +29,6 @@ pub struct WeightManifest {
     /// 分片列表（按顺序）。
     pub shards: Vec<WeightShard>,
 }
-
 impl WeightManifest {
     /// 转成 JSON（CLI 写 `manifest.json`）。
     #[must_use]
@@ -46,7 +44,6 @@ impl WeightManifest {
             })).collect::<Vec<_>>(),
         })
     }
-
     /// 从 JSON 解析；形状不对时返回 [`Error::Wire`]。
     pub fn from_json(value: &Value) -> Result<Self> {
         let rows = usize_of(value, "rows")?;
@@ -159,6 +156,9 @@ pub fn join(manifest: &WeightManifest, texts: &[String]) -> Result<Net> {
             return Err(Error::Wire(format!("分片 {} 不是单层", shard.file)));
         }
         let layer = &net.layers()[0];
+        if layer.is_residual() {
+            return Err(Error::Wire(format!("分片 {} 是残差层", shard.file)));
+        }
         if layer.rows() != shard.rows || layer.cols() != manifest.cols {
             return Err(Error::Wire(format!(
                 "分片 {} 形状 {}×{}，清单要求 {}×{}",

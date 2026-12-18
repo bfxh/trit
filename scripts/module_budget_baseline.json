@@ -10467,6 +10467,10 @@
       "lines": 98
     },
     {
+      "file": "crates/trit-wspace/tests/redteam_round12.rs",
+      "lines": 141
+    },
+    {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
       "lines": 167
     },

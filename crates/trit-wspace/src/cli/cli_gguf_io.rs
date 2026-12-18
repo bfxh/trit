@@ -10,12 +10,10 @@ use serde_json::{Value, json};
 use trit_core::Ternary;
 use trit_export::{MetaValue, Model, Tensor};
 
-use crate::trit::Trit;
-use crate::{Layer, Net, from_wsp, to_wsp};
-
 use super::super::cli_safetensors::safe_name;
 use super::super::err;
-
+use crate::trit::Trit;
+use crate::{Layer, Net, from_wsp, to_wsp};
 pub(super) struct SourceEntry {
     pub name: String,
     pub file: String,
@@ -76,6 +74,9 @@ pub(super) fn read_source(dir: &str) -> Result<(Model, Vec<SourceEntry>), String
             ));
         }
         let layer = &net.layers()[0];
+        if layer.is_residual() {
+            return Err(format!("GGUF 导出不支持残差层（{file}）"));
+        }
         source.push(SourceEntry {
             name: name.to_string(),
             file: file.to_string(),
@@ -105,7 +106,6 @@ pub(super) fn read_source(dir: &str) -> Result<(Model, Vec<SourceEntry>), String
     metadata.insert("trit.wsp1".to_string(), MetaValue::U32(1));
     Ok((Model { metadata, tensors }, source))
 }
-
 /// 把 GGUF 模型逐张量写成单层 WSP1 目录。
 pub(super) fn write_model_dir(model: &Model, out: &Path) -> Result<Vec<Value>, String> {
     super::super::output_guard::ensure_dir(out)?;
