@@ -119,3 +119,16 @@ cargo test -p trit-wspace --test redteam
 |---|---|---|---|---|
 | R30 | **手工深 `GaugeRule::Seq` 的派生 trait 吃栈**：R28 只堵住了 `patch` / `hash_rule` 的递归入口，但 `GaugeRule` 的 `#[derive(Clone, Debug, PartialEq)]`、`Display` 与递归 `Drop` 在公共 enum 被手工构造极深 `Seq` 时仍会逐层递归，格式化 / 克隆 / 比较 / 析构任一项都可栈溢出 | 中（库 DoS） | 1 次库调用（手工链） | 拆分 `gauge/rule_traits.rs`：`Display`、`Debug`、`Clone`、`PartialEq` 与 `Drop` 全部改显式栈迭代（`Drop` 用 `mem::replace` 拆子节点）；新增 50 000 层深树回归覆盖格式化、相等、克隆与析构 |
 | R31 | **手工深 `Script` / 深 JSON 脚本吃栈**：`Script` 的派生 trait、`Debug` / `Drop` 与 `wire` 的 `script_to_value` / `script_from_value` / `script_report_to_value` 递归；手工构造深 `when` 或深嵌套 JSON 可绕过解析在运行、序列化或析构时栈溢出，且 `Script::run` 本身无深度守卫 | 中（库 DoS） | 1 次库调用 / 1 个 JSON | 新增 `program/traits.rs`：`MAX_SCRIPT_DEPTH = 128`，`Script::run` 入口迭代检查深度并报「嵌套超过上限」；`Clone` / `PartialEq` / `Drop` 迭代化，`Debug` 按深度截断，`ScriptReport::failed` 迭代化；`wire/compose/script.rs` 拆出脚本线格式，`script_to_value` / `script_report_to_value` 迭代构造、`script_from_value` 带同一深度守卫；新增深 `Script` 与 140 层 JSON 脚本回归 |
+
+## 第八轮补挖（2026-12-19）
+
+继续沿「手工索引绕过、计划复核与多块读取的二次方放大」审计，新增 3 个发现，
+全部已修并固化为 `tests/redteam_round8.rs` 的 R32–R34（总数 34 → 37）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R32 | **手工构造 `BlockIndex` 绕过几何校验进入读路径 panic**：`BlockIndex` / `LayerIndex` / `RowBlock` 字段全公开，几何校验只在 `from_json` 调用；手工构造 `rows=usize::MAX, cols=usize::MAX` 后调用 `read_rows` / `read_rows_io` 会在 `Vec::with_capacity(rows.saturating_mul(info.cols))` 触发容量溢出 panic，流式路径亦有多处未校验偏移运算 | 高（库 DoS） | 1 次库调用（手工结构体） | 新增 `wsp2/read_guard.rs`，`BlockIndex::layer()` 在取层前统一重跑本层几何校验 `geom::check_layer`（溢出 / 越界 / 行块覆盖），切片与流式读入口全部走该守卫并返回 `Error::Wire` |
+| R33 | **`verify_plan` 重复步骤检查 O(n²)**：`seen` 用 `Vec::contains` 线性扫描，宽浅网 + 大量步骤的伪造计划在输入 O(n) 下产生 O(n²) 比较 CPU 放大 | 中（CPU 放大） | 1 个伪造计划 JSON | 把 `compile_patch` / `verify_plan` 拆到 `plan/verify.rs`，`seen` 改为 `HashSet` 判重，复核语义保持不变（重新编译、事务应用、逐步 before/after、changed、row checks 与最终 oracle exact） |
+| R34 | **多行块索引逐块读取 O(B²)**：`read_rows` / `read_rows_io` 在 while 循环里每行都从 `row_blocks` 起始 `.iter().find(...)`；合法多块划分（每块至少 1 行）跨越大量块时形成 O(B²) 扫描 | 中（CPU 放大） | 1 个合法多块索引 | `read_guard::block_for_row` 改用 `partition_point` 二分定位并校验 `row_start <= row < row_end`（同时覆盖行间隙），切片与流式读路径统一调用 |
+
+补充审计记录：本轮同时复核了 `WeightProgram` 的 `apply_program` 事务回滚与 `Certificate::verify` 证书绑定（失败均发生在 candidate 上，`net` 不被改写；`seal` 为私有字段绑定 behavior signature 等字段），以及 plan 编辑证书的篡改路径（复核语义由 R33 的回归覆盖），未发现新的可利用问题。

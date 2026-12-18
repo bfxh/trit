@@ -58,11 +58,7 @@ impl BlockIndex {
         let mut bias_f32 = Vec::with_capacity(rows);
         let mut row = row_start;
         while row < end {
-            let block = info
-                .row_blocks
-                .iter()
-                .find(|block| row >= block.row_start && row < block.row_end)
-                .ok_or_else(|| Error::Wire(format!("行 {row} 不在任何块内")))?;
+            let block = super::read_guard::block_for_row(info, row)?;
             let take = (block.row_end - row).min(end - row);
             let relative_start = row - block.row_start;
             let relative_end = relative_start + take;

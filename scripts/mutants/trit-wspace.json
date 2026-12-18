@@ -2974,7 +2974,7 @@
     "old": "let q_out = prev.clone();",
     "new": "let q_out = SignedPerm::identity(src.rows());",
     "pkg": "trit-wspace",
-    "target": "test:plan_edit",
+    "target": "test:wspace_plan",
     "filter": "gauge_alignment_respects_residual_coupling"
   },
   {
@@ -2983,7 +2983,7 @@
     "old": "let max_k = options.max_changes.min(n_vars);",
     "new": "let max_k = 0;",
     "pkg": "trit-wspace",
-    "target": "test:plan_edit",
+    "target": "test:wspace_plan",
     "filter": "row_solver_finds_minimal_edit_and_rejects_parallel_targets"
   },
   {
@@ -2992,7 +2992,7 @@
     "old": "if pre != check.preactivation {",
     "new": "if false {",
     "pkg": "trit-wspace",
-    "target": "test:plan_edit",
+    "target": "test:wspace_plan",
     "filter": "plan_solves_output_layer_and_verifies_certificate"
   },
   {
@@ -3001,7 +3001,7 @@
     "old": "if hidden_left == 0 || net.depth() < 2 {",
     "new": "if hidden_left == 0 || net.depth() <= 2 {",
     "pkg": "trit-wspace",
-    "target": "test:plan_edit",
+    "target": "test:wspace_plan",
     "filter": "plan_lifts_to_hidden_row_when_output_layer_is_infeasible"
   },
   {
@@ -3033,11 +3033,11 @@
   },
   {
     "name": "wspace: 计划复核跳过行见证",
-    "file": "crates/trit-wspace/src/plan/mod.rs",
+    "file": "crates/trit-wspace/src/plan/verify.rs",
     "old": "if !verify_row_checks(",
     "new": "if false && !verify_row_checks(",
     "pkg": "trit-wspace",
-    "target": "test:plan_edit",
+    "target": "test:wspace_plan",
     "filter": "plan_solves_output_layer_and_verifies_certificate"
   },
   {
