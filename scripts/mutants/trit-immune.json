@@ -1,395 +1,420 @@
 [
-  {
-    "name": "immune: 入账不按标题采纳既有坐标节点（幂等破）",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": ".find(|n| n.title == title)",
-    "new": ".find(|n| n.title == \"不可能命中的键\")",
-    "pkg": "trit-immune",
-    "filter": "attach_and_sync_are_idempotent"
-  },
-  {
-    "name": "immune: 只按包名连边（忽略版本）",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": "p.coord.key() != u.coord.key()",
-    "new": "p.coord.name != u.coord.name",
-    "pkg": "trit-immune",
-    "filter": "fanout_is_scoped_to_the_exact_coordinate"
-  },
-  {
-    "name": "immune: 坐标按家族匹配连边（丢版本/来源/摘要）",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": "p.coord.key() != u.coord.key()",
-    "new": "p.coord.family() != u.coord.family()",
-    "pkg": "trit-immune",
-    "filter": "derive_edges_only_for_exact_key_match_and_never_self"
-  },
-  {
-    "name": "immune: 坐标缺口一律不上报（fail-open）",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": "if exact {",
-    "new": "if true {",
-    "pkg": "trit-immune",
-    "filter": "coordinate_without_provider_is_reported"
-  },
-  {
-    "name": "immune: 坐标节点不连回本仓根",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": "        j.cross_link(node, NodeId(0), Trit::Vulnerable, &format!(\"消费 {title}\"))\n            .map_err(io::Error::other)?;\n",
-    "new": "        let _ = (node, &title);\n",
-    "pkg": "trit-immune",
-    "filter": "coordinate_breach_reaches_the_gate_and_vetoes_merge"
-  },
-  {
-    "name": "immune: 放宽「变坏才落账」（相等也落）",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": "if out >= dv {",
-    "new": "if out > dv {",
-    "pkg": "trit-immune",
-    "filter": "fanout_is_scoped_to_the_exact_coordinate"
-  },
-  {
-    "name": "immune: 策略忽略传播后的 -1",
-    "file": "crates/trit-immune/src/policy.rs",
-    "old": "if pr.verdict == Trit::Vulnerable {",
-    "new": "if pr.verdict == Trit::Vulnerable && false {",
-    "pkg": "trit-immune",
-    "filter": "propagated_minus_one_vetoes_even_with_allow_gate"
-  },
-  {
-    "name": "immune: 跨仓落账不溯源坐标",
-    "file": "crates/trit-immune/src/coords.rs",
-    "old": "format!(\"{note} ← coord {}:{}\", fr, fid.0)",
-    "new": "format!(\"{note}\")",
-    "pkg": "trit-immune",
-    "filter": "landing_is_monotonic_and_never_whitewashes"
-  },
-  {
-    "name": "immune: daemon 帧头行不封顶（无界头行撑内存）",
-    "file": "crates/trit-immune/src/daemon.rs",
-    "old": "        if buf.len() > MAX_HEADER_LINE_BYTES {",
-    "new": "        if false && buf.len() > MAX_HEADER_LINE_BYTES {",
-    "pkg": "trit-immune",
-    "filter": "oversized_header_line_is_rejected"
-  },
-  {
-    "name": "immune: daemon 帧体尺寸门边界写成严格小于",
-    "file": "crates/trit-immune/src/daemon.rs",
-    "old": "    len <= MAX_FRAME_BYTES",
-    "new": "    len < MAX_FRAME_BYTES",
-    "pkg": "trit-immune",
-    "filter": "frame_len_cap_boundary"
-  },
-  {
-    "name": "immune: daemon Content-Length 超硬顶不在分配前拒绝",
-    "file": "crates/trit-immune/src/daemon.rs",
-    "old": "    if !frame_len_ok(len) {",
-    "new": "    if false && !frame_len_ok(len) {",
-    "pkg": "trit-immune",
-    "filter": "oversized_content_length_is_rejected_before_allocation"
-  },
-  {
-    "name": "immune: translate 越界 globals[i]（引用先于 spawn ⇒ 锁内 panic 永久 DoS）",
-    "file": "crates/trit-immune/src/sync/translate.rs",
-    "old": "        Ok(i) => globals\n            .get(i)\n            .copied()\n            .ok_or_else(|| format!(\"写者 #{w} 引用了尚未重放的本地节点 #{x:02}\")),",
-    "new": "        Ok(i) => Ok(globals[i]),",
-    "pkg": "trit-immune",
-    "filter": "record_referencing_a_not_yet_replayed_node_is_deferred_not_panicking"
-  },
-  {
-    "name": "immune: attack_chains 不夹 max_depth（爆栈 + 深链枚举）",
-    "file": "crates/trit-immune/src/attack.rs",
-    "old": "    let max_depth = max_depth.min(MAX_ATTACK_DEPTH);",
-    "new": "    let _ = MAX_ATTACK_DEPTH; // clamp 移除",
-    "pkg": "trit-immune",
-    "filter": "attack_chain_depth_cap_bounds_huge_max_depth"
-  },
-  {
-    "name": "immune: attack walk 不查访问预算（满图 n! 枚举 DoS）",
-    "file": "crates/trit-immune/src/attack/walk.rs",
-    "old": "    // 全局访问预算：耗尽即如实截断，杜绝满图 + 大深度下的 n! 枚举（H6）。\n    if *budget == 0 {\n        out.truncated = true;\n        return;\n    }\n    *budget -= 1;",
-    "new": "    let _ = budget; // 预算移除",
-    "pkg": "trit-immune",
-    "filter": "attack_chain_visit_budget_bounds_dense_graph"
-  },
-  {
-    "name": "immune: 写端点认证恒放行（H1/H5 认证失效）",
-    "file": "crates/trit-immune/src/server/auth.rs",
-    "old": "    if !is_write(method, path) {\n        return Ok(());\n    }",
-    "new": "    if true {\n        return Ok(());\n    }",
-    "pkg": "trit-immune",
-    "filter": "write_endpoints_require_psk"
-  },
-  {
-    "name": "immune: 未配 PSK 的写端点也放行（默认禁用失效）",
-    "file": "crates/trit-immune/src/server/auth.rs",
-    "old": "    let Some(psk) = psk else {\n        return Err((403, \"写端点未配置 PSK（默认禁用写操作）\\n\".into()));\n    };",
-    "new": "    let Some(psk) = psk else {\n        return Ok(());\n    };",
-    "pkg": "trit-immune",
-    "filter": "write_endpoints_require_psk"
-  },
-  {
-    "name": "immune: diag 空诊断守卫移除（空 POST 把节点洗成 +1）",
-    "file": "crates/trit-immune/src/server/route.rs",
-    "old": "            let diags = diag::parse_rustc_stream(body);\n            if diags.is_empty() && !body.contains(\"\\\"success\\\":true\") {",
-    "new": "            let diags = diag::parse_rustc_stream(body);\n            if false {",
-    "pkg": "trit-immune",
-    "filter": "write_endpoints_require_psk"
-  },
-  {
-    "name": "hlc: observe 不夹远端物理位（u64::MAX 冻死时钟、本地写入被去重丢光）",
-    "file": "crates/trit-immune/src/hlc.rs",
-    "old": "        let remote_phys = remote.physical_ms.min(pt.saturating_add(MAX_SKEW_MS));",
-    "new": "        let remote_phys = remote.physical_ms;",
-    "pkg": "trit-immune",
-    "filter": "hostile_far_future_stamp_does_not_freeze_the_clock"
-  },
-  {
-    "name": "hlc: 计数溢出饱和成同一戳（tick 不再前进）",
-    "file": "crates/trit-immune/src/hlc.rs",
-    "old": "            None => Hlc {\n                physical_ms: physical_ms.saturating_add(1),\n                counter: 0,\n                writer,\n            },",
-    "new": "            None => Hlc {\n                physical_ms,\n                counter: u32::MAX,\n                writer,\n            },",
-    "pkg": "trit-immune",
-    "filter": "counter_overflow_carries_into_physical"
-  },
-  {
-    "name": "conn: 并发连接上限失效（连接耗尽 DoS）",
-    "file": "crates/trit-immune/src/server/conn.rs",
-    "old": "    if live.fetch_add(1, Ordering::SeqCst) >= max {",
-    "new": "    if live.fetch_add(1, Ordering::SeqCst) >= usize::MAX {",
-    "pkg": "trit-immune",
-    "filter": "admit_caps_concurrent_connections"
-  },
-  {
-    "name": "conn: handler panic 跳过并发位归还（槽泄漏，256 次 panic 后永久拒服）",
-    "file": "crates/trit-immune/src/server/conn/guard.rs",
-    "old": "    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));",
-    "new": "    f();",
-    "pkg": "trit-immune",
-    "filter": "panic_still_releases_slot"
-  },
-  {
-    "name": "immune: 服务端不回包（连接被关掉，客户端永远等不到响应）",
-    "file": "crates/trit-immune/src/server/http/handle.rs",
-    "old": "    stream.write_all(format_response(status, &text).as_bytes())",
-    "new": "    Ok(())",
-    "pkg": "trit-immune",
-    "filter": "write_endpoints_require_psk"
-  },
-  {
-    "name": "conn: 线程起不来不归还并发位（256 次 spawn 失败后永久拒连）",
-    "file": "crates/trit-immune/src/server/conn/listen.rs",
-    "old": "live.fetch_sub(1, Ordering::SeqCst)",
-    "new": "live.fetch_sub(0, Ordering::SeqCst)",
-    "pkg": "trit-immune",
-    "filter": "account_keeps_the_slot_balance",
-    "target": "lib"
-  },
-  {
-    "name": "immune: 取锁不解毒（中毒后服务端每次请求都 panic）",
-    "file": "crates/trit-immune/src/server/locks.rs",
-    "old": "    m.read().unwrap_or_else(PoisonError::into_inner)",
-    "new": "    m.read().unwrap()",
-    "pkg": "trit-immune",
-    "filter": "poisoned_read_is_still_served"
-  },
-  {
-    "name": "immune: 服务端 TLS 降级到 1.2（混合组只存在于 1.3，降级即丢掉后量子密钥交换）",
-    "file": "crates/trit-immune/src/tls.rs",
-    "old": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
-    "new": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
-    "pkg": "trit-immune",
-    "features": [
-      "tls"
-    ],
-    "filter": "tls::tests::handshake_negotiates_hybrid_group"
-  },
-  {
-    "name": "immune: 客户端 TLS 降级到 1.2（同一支握手的另一侧）",
-    "file": "crates/trit-immune/src/tls.rs",
-    "old": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
-    "new": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
-    "pkg": "trit-immune",
-    "features": [
-      "tls"
-    ],
-    "filter": "tls::tests::handshake_negotiates_hybrid_group"
-  },
-  {
-    "name": "immune: ML-DSA 层不看算法标签（密钥选择交给签名随行文自证）",
-    "file": "crates/trit-immune/src/attest/pq.rs",
-    "old": "    if att.pq.alg != PQ_ALG || !att.pq.key_id.starts_with(PQ_KEY_ID_PREFIX) {",
-    "new": "    if false {",
-    "pkg": "trit-immune",
-    "filter": "attest::pq::tests::forged_algorithm_tags_are_rejected"
-  },
-  {
-    "name": "immune: 归档验签恒真（payload 被改也放行）",
-    "file": "crates/trit-immune/src/attest/pq.rs",
-    "old": "    vk.verify_with_context(att.statement.payload.as_bytes(), PQ_CONTEXT, &sig)",
-    "new": "    let _ = (vk, sig); true",
-    "pkg": "trit-immune",
-    "filter": "attest::pq::tests::tampered_payload_fails_the_archive_layer"
-  },
-  {
-    "name": "immune: PSK 下限恒真（短钥静默放行 = 悄悄降级）",
-    "file": "crates/trit-immune/src/auth.rs",
-    "old": "    if key.len() < MIN_PSK_BYTES {",
-    "new": "    if false {",
-    "pkg": "trit-immune",
-    "filter": "auth::tests::psk_floor_rejects_short_keys"
-  },
-  {
-    "name": "immune: 常量时间比较恒真（HMAC 标签对不上也放行）",
-    "file": "crates/trit-immune/src/auth.rs",
-    "old": "    a.ct_eq(b).into()",
-    "new": "    true",
-    "pkg": "trit-immune",
-    "filter": "auth::tests::ct_eq_is_length_aware_and_sound"
-  },
-  {
-    "name": "immune: 帧签名跳过 PSK 下限（签名侧收短钥）",
-    "file": "crates/trit-immune/src/sync.rs",
-    "old": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {\n    auth::check_psk(key)?;",
-    "new": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {",
-    "pkg": "trit-immune",
-    "filter": "sync::tests::frames::short_psk_is_refused_at_the_gate"
-  },
-  {
-    "name": "immune: 带 KEYID 的帧按老位置读 AUTH（轮换帧全废）",
-    "file": "crates/trit-immune/src/sync/keys.rs",
-    "old": "        let tag_index = if keyid.is_some() { 3 } else { 2 };",
-    "new": "        let tag_index = 2;",
-    "pkg": "trit-immune",
-    "filter": "sync::tests::rotation::signed_frame_carries_key_id_and_verifies"
-  },
-  {
-    "name": "immune: 未知 KEYID 降级成环内全试（id 点名失效）",
-    "file": "crates/trit-immune/src/sync/keys.rs",
-    "old": "                    None => return Err(format!(\"密钥 id 不在环上：{want}\")),",
-    "new": "                    None => self.keys().collect(),",
-    "pkg": "trit-immune",
-    "filter": "sync::tests::rotation::unknown_key_id_is_rejected"
-  },
-  {
-    "name": "immune: HMAC 体把 AUTH 行也算进去（任何签名都验不过）",
-    "file": "crates/trit-immune/src/sync/keys.rs",
-    "old": "            if i == tag_index {\n                continue;",
-    "new": "            if false {\n                continue;",
-    "pkg": "trit-immune",
-    "filter": "sync::tests::rotation::signed_frame_carries_key_id_and_verifies"
-  },
-  {
-    "name": "immune: 退役钥不真进环（轮换期旧帧全废）",
-    "file": "crates/trit-immune/src/sync/keys.rs",
-    "old": "        self.retired.push(key);",
-    "new": "        let _ = key;",
-    "pkg": "trit-immune",
-    "filter": "sync::tests::rotation::retired_key_frames_still_verify_during_rotation"
-  },
-  {
-    "name": "immune: 环文件允许多行 primary（后一行静默覆盖前一行）",
-    "file": "crates/trit-immune/src/bin/trit/sync.rs",
-    "old": "                if primary.is_some() {",
-    "new": "                if false {",
-    "pkg": "trit-immune",
-    "filter": "ring_file_needs_exactly_one_primary"
-  },
-  {
-    "name": "immune: 密钥环模式下不验签，直接当明文解帧",
-    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/mode.rs",
-    "old": "            Mode::Ring(r) => r.verify_frame(frame),",
-    "new": "            Mode::Ring(_) => parse_frame(frame),",
-    "pkg": "trit-immune",
-    "filter": "mixed_signing_keys_converge_in_the_window"
-  },
-  {
-    "name": "immune: 并发接连接成功却不计数（serve 说处理了 0 个）",
-    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
-    "old": "    done.fetch_add(1, Ordering::Relaxed);",
-    "new": "    done.fetch_add(0, Ordering::Relaxed);",
-    "pkg": "trit-immune",
-    "filter": "three_clients_pull_at_once_and_server_keeps_all"
-  },
-  {
-    "name": "immune: accept 出错不退避（忙等）",
-    "file": "crates/trit-immune/src/server/conn/listen.rs",
-    "old": "Duration::from_millis(20)",
-    "new": "Duration::ZERO",
-    "pkg": "trit-immune",
-    "filter": "accept_error_backs_off_instead_of_spinning",
-    "target": "lib"
-  },
-  {
-    "name": "immune: 客户端连上不设超时（半开对端能把 pull 卡死）",
-    "file": "crates/trit-immune/src/sync/tcp/timeout.rs",
-    "old": "    harden(&stream)?;",
-    "new": "    let _ = &stream;",
-    "pkg": "trit-immune",
-    "filter": "connect_sets_both_timeouts"
-  },
-  {
-    "name": "immune: 同步 serve 的 accept 只试一次（瞬时错误直接抬掉服务）",
-    "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
-    "old": "    for _ in 1..ACCEPT_RETRIES {",
-    "new": "    for _ in 1..1 {",
-    "pkg": "trit-immune",
-    "filter": "transient_errors_are_retried_with_backoff",
-    "target": "lib"
-  },
-  {
-    "name": "immune: adopt 接受了缩短的日志（本机历史被对端抹掉）",
-    "file": "crates/trit-immune/src/journal/monotone.rs",
-    "old": "    if missing == 0 {",
-    "new": "    if missing >= 0 {",
-    "pkg": "trit-immune",
-    "filter": "shorter_log_is_refused_and_nothing_is_written"
-  },
-  {
-    "name": "immune: 重试次数多跑一轮（attempt <= extra）",
-    "file": "crates/trit-immune/src/bin/trit/sync/retry.rs",
-    "old": "            Err(e) if attempt < extra && retryable(&e) => {",
-    "new": "            Err(e) if attempt <= extra && retryable(&e) => {",
-    "pkg": "trit-immune",
-    "filter": "run_gives_up_after_extra_attempts"
-  },
-  {
-    "name": "immune: 增量把「水位相等」当缺（多发一条已同步的）",
-    "file": "crates/trit-immune/src/sync/frame.rs",
-    "old": "        if *n > known {",
-    "new": "        if *n >= known {",
-    "pkg": "trit-immune",
-    "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
-  },
-  {
-    "name": "immune: 增量尾巴丢掉 spawn 本地 id 偏移（RECORD 指到错节点）",
-    "file": "crates/trit-immune/src/sync/tcp/delta.rs",
-    "old": "    let out = merge_with_bases(vec![(w, mine, 0), (remote.writer, remote.stamped, base)]);",
-    "new": "    let out = merge_with_bases(vec![(w, mine, 0), (remote.writer, remote.stamped, 0)]);",
-    "pkg": "trit-immune",
-    "filter": "delta_converges_to_the_same_log_as_full_pull"
-  },
-  {
-    "name": "immune: serve 不认 v2 水位（增量退化成全量）",
-    "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
-    "old": "    if !remote.have.is_empty() {",
-    "new": "    if false {",
-    "pkg": "trit-immune",
-    "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
-  },
-  {
-    "name": "immune: HTTP 写端点跳过 PSK 长度下限（短/空钥可认证）",
-    "file": "crates/trit-immune/src/server/auth/check.rs",
-    "old": "    if let Err(why) = crate::auth::check_psk(psk) {\n        return Err((500, format!(\"写端点 PSK 配置非法：{why}\\n\")));\n    }",
-    "new": "    if false {\n        return Err((500, String::new()));\n    }",
-    "pkg": "trit-immune",
-    "filter": "empty_or_short_psk_is_rejected_even_with_matching_bearer"
-  },
-  {
-    "name": "immune: adopt 忽略重放失败（坏远端帧把本地账本写坏）",
-    "file": "crates/trit-immune/src/journal.rs",
-    "old": "            dag.apply(&s.delta)\n                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;",
-    "new": "            let _ = dag.apply(&s.delta);",
-    "pkg": "trit-immune",
-    "filter": "malformed_superset_is_refused_before_replacing_ledger"
-  }
+ {
+  "name": "immune: 入账不按标题采纳既有坐标节点（幂等破）",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": ".find(|n| n.title == title)",
+  "new": ".find(|n| n.title == \"不可能命中的键\")",
+  "pkg": "trit-immune",
+  "filter": "attach_and_sync_are_idempotent"
+ },
+ {
+  "name": "immune: 只按包名连边（忽略版本）",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": "p.coord.key() != u.coord.key()",
+  "new": "p.coord.name != u.coord.name",
+  "pkg": "trit-immune",
+  "filter": "fanout_is_scoped_to_the_exact_coordinate"
+ },
+ {
+  "name": "immune: 坐标按家族匹配连边（丢版本/来源/摘要）",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": "p.coord.key() != u.coord.key()",
+  "new": "p.coord.family() != u.coord.family()",
+  "pkg": "trit-immune",
+  "filter": "derive_edges_only_for_exact_key_match_and_never_self"
+ },
+ {
+  "name": "immune: 坐标缺口一律不上报（fail-open）",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": "if exact {",
+  "new": "if true {",
+  "pkg": "trit-immune",
+  "filter": "coordinate_without_provider_is_reported"
+ },
+ {
+  "name": "immune: 坐标节点不连回本仓根",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": "        j.cross_link(node, NodeId(0), Trit::Vulnerable, &format!(\"消费 {title}\"))\n            .map_err(io::Error::other)?;\n",
+  "new": "        let _ = (node, &title);\n",
+  "pkg": "trit-immune",
+  "filter": "coordinate_breach_reaches_the_gate_and_vetoes_merge"
+ },
+ {
+  "name": "immune: 放宽「变坏才落账」（相等也落）",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": "if out >= dv {",
+  "new": "if out > dv {",
+  "pkg": "trit-immune",
+  "filter": "fanout_is_scoped_to_the_exact_coordinate"
+ },
+ {
+  "name": "immune: 策略忽略传播后的 -1",
+  "file": "crates/trit-immune/src/policy.rs",
+  "old": "if pr.verdict == Trit::Vulnerable {",
+  "new": "if pr.verdict == Trit::Vulnerable && false {",
+  "pkg": "trit-immune",
+  "filter": "propagated_minus_one_vetoes_even_with_allow_gate"
+ },
+ {
+  "name": "immune: 跨仓落账不溯源坐标",
+  "file": "crates/trit-immune/src/coords.rs",
+  "old": "format!(\"{note} ← coord {}:{}\", fr, fid.0)",
+  "new": "format!(\"{note}\")",
+  "pkg": "trit-immune",
+  "filter": "landing_is_monotonic_and_never_whitewashes"
+ },
+ {
+  "name": "immune: daemon 帧头行不封顶（无界头行撑内存）",
+  "file": "crates/trit-immune/src/daemon.rs",
+  "old": "        if buf.len() > MAX_HEADER_LINE_BYTES {",
+  "new": "        if false && buf.len() > MAX_HEADER_LINE_BYTES {",
+  "pkg": "trit-immune",
+  "filter": "oversized_header_line_is_rejected"
+ },
+ {
+  "name": "immune: daemon 帧体尺寸门边界写成严格小于",
+  "file": "crates/trit-immune/src/daemon.rs",
+  "old": "    len <= MAX_FRAME_BYTES",
+  "new": "    len < MAX_FRAME_BYTES",
+  "pkg": "trit-immune",
+  "filter": "frame_len_cap_boundary"
+ },
+ {
+  "name": "immune: daemon Content-Length 超硬顶不在分配前拒绝",
+  "file": "crates/trit-immune/src/daemon.rs",
+  "old": "    if !frame_len_ok(len) {",
+  "new": "    if false && !frame_len_ok(len) {",
+  "pkg": "trit-immune",
+  "filter": "oversized_content_length_is_rejected_before_allocation"
+ },
+ {
+  "name": "immune: translate 越界 globals[i]（引用先于 spawn ⇒ 锁内 panic 永久 DoS）",
+  "file": "crates/trit-immune/src/sync/translate.rs",
+  "old": "        Ok(i) => globals\n            .get(i)\n            .copied()\n            .ok_or_else(|| format!(\"写者 #{w} 引用了尚未重放的本地节点 #{x:02}\")),",
+  "new": "        Ok(i) => Ok(globals[i]),",
+  "pkg": "trit-immune",
+  "filter": "record_referencing_a_not_yet_replayed_node_is_deferred_not_panicking"
+ },
+ {
+  "name": "immune: attack_chains 不夹 max_depth（爆栈 + 深链枚举）",
+  "file": "crates/trit-immune/src/attack.rs",
+  "old": "    let max_depth = max_depth.min(MAX_ATTACK_DEPTH);",
+  "new": "    let _ = MAX_ATTACK_DEPTH; // clamp 移除",
+  "pkg": "trit-immune",
+  "filter": "attack_chain_depth_cap_bounds_huge_max_depth"
+ },
+ {
+  "name": "immune: attack walk 不查访问预算（满图 n! 枚举 DoS）",
+  "file": "crates/trit-immune/src/attack/walk.rs",
+  "old": "    // 全局访问预算：耗尽即如实截断，杜绝满图 + 大深度下的 n! 枚举（H6）。\n    if *budget == 0 {\n        out.truncated = true;\n        return;\n    }\n    *budget -= 1;",
+  "new": "    let _ = budget; // 预算移除",
+  "pkg": "trit-immune",
+  "filter": "attack_chain_visit_budget_bounds_dense_graph"
+ },
+ {
+  "name": "immune: 写端点认证恒放行（H1/H5 认证失效）",
+  "file": "crates/trit-immune/src/server/auth.rs",
+  "old": "    if !is_write(method, path) {\n        return Ok(());\n    }",
+  "new": "    if true {\n        return Ok(());\n    }",
+  "pkg": "trit-immune",
+  "filter": "write_endpoints_require_psk"
+ },
+ {
+  "name": "immune: 未配 PSK 的写端点也放行（默认禁用失效）",
+  "file": "crates/trit-immune/src/server/auth.rs",
+  "old": "    let Some(psk) = psk else {\n        return Err((403, \"写端点未配置 PSK（默认禁用写操作）\\n\".into()));\n    };",
+  "new": "    let Some(psk) = psk else {\n        return Ok(());\n    };",
+  "pkg": "trit-immune",
+  "filter": "write_endpoints_require_psk"
+ },
+ {
+  "name": "immune: diag 空诊断守卫移除（空 POST 把节点洗成 +1）",
+  "file": "crates/trit-immune/src/server/route.rs",
+  "old": "            let diags = diag::parse_rustc_stream(body);\n            if diags.is_empty() && !body.contains(\"\\\"success\\\":true\") {",
+  "new": "            let diags = diag::parse_rustc_stream(body);\n            if false {",
+  "pkg": "trit-immune",
+  "filter": "write_endpoints_require_psk"
+ },
+ {
+  "name": "hlc: observe 不夹远端物理位（u64::MAX 冻死时钟、本地写入被去重丢光）",
+  "file": "crates/trit-immune/src/hlc.rs",
+  "old": "        let remote_phys = remote.physical_ms.min(pt.saturating_add(MAX_SKEW_MS));",
+  "new": "        let remote_phys = remote.physical_ms;",
+  "pkg": "trit-immune",
+  "filter": "hostile_far_future_stamp_does_not_freeze_the_clock"
+ },
+ {
+  "name": "hlc: 计数溢出饱和成同一戳（tick 不再前进）",
+  "file": "crates/trit-immune/src/hlc.rs",
+  "old": "            None => Hlc {\n                physical_ms: physical_ms.saturating_add(1),\n                counter: 0,\n                writer,\n            },",
+  "new": "            None => Hlc {\n                physical_ms,\n                counter: u32::MAX,\n                writer,\n            },",
+  "pkg": "trit-immune",
+  "filter": "counter_overflow_carries_into_physical"
+ },
+ {
+  "name": "conn: 并发连接上限失效（连接耗尽 DoS）",
+  "file": "crates/trit-immune/src/server/conn.rs",
+  "old": "    if live.fetch_add(1, Ordering::SeqCst) >= max {",
+  "new": "    if live.fetch_add(1, Ordering::SeqCst) >= usize::MAX {",
+  "pkg": "trit-immune",
+  "filter": "admit_caps_concurrent_connections"
+ },
+ {
+  "name": "conn: handler panic 跳过并发位归还（槽泄漏，256 次 panic 后永久拒服）",
+  "file": "crates/trit-immune/src/server/conn/guard.rs",
+  "old": "    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));",
+  "new": "    f();",
+  "pkg": "trit-immune",
+  "filter": "panic_still_releases_slot"
+ },
+ {
+  "name": "immune: 服务端不回包（连接被关掉，客户端永远等不到响应）",
+  "file": "crates/trit-immune/src/server/http/handle.rs",
+  "old": "    stream.write_all(format_response(status, &text).as_bytes())",
+  "new": "    Ok(())",
+  "pkg": "trit-immune",
+  "filter": "write_endpoints_require_psk"
+ },
+ {
+  "name": "conn: 线程起不来不归还并发位（256 次 spawn 失败后永久拒连）",
+  "file": "crates/trit-immune/src/server/conn/listen.rs",
+  "old": "live.fetch_sub(1, Ordering::SeqCst)",
+  "new": "live.fetch_sub(0, Ordering::SeqCst)",
+  "pkg": "trit-immune",
+  "filter": "account_keeps_the_slot_balance",
+  "target": "lib"
+ },
+ {
+  "name": "immune: 取锁不解毒（中毒后服务端每次请求都 panic）",
+  "file": "crates/trit-immune/src/server/locks.rs",
+  "old": "    m.read().unwrap_or_else(PoisonError::into_inner)",
+  "new": "    m.read().unwrap()",
+  "pkg": "trit-immune",
+  "filter": "poisoned_read_is_still_served"
+ },
+ {
+  "name": "immune: 服务端 TLS 降级到 1.2（混合组只存在于 1.3，降级即丢掉后量子密钥交换）",
+  "file": "crates/trit-immune/src/tls.rs",
+  "old": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
+  "new": "    let config = rustls::ServerConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
+  "pkg": "trit-immune",
+  "features": [
+   "tls"
+  ],
+  "filter": "tls::tests::handshake_negotiates_hybrid_group"
+ },
+ {
+  "name": "immune: 客户端 TLS 降级到 1.2（同一支握手的另一侧）",
+  "file": "crates/trit-immune/src/tls.rs",
+  "old": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS13])\n",
+  "new": "    let config = rustls::ClientConfig::builder_with_provider(provider())\n        .with_protocol_versions(&[&rustls::version::TLS12])\n",
+  "pkg": "trit-immune",
+  "features": [
+   "tls"
+  ],
+  "filter": "tls::tests::handshake_negotiates_hybrid_group"
+ },
+ {
+  "name": "immune: ML-DSA 层不看算法标签（密钥选择交给签名随行文自证）",
+  "file": "crates/trit-immune/src/attest/pq.rs",
+  "old": "    if att.pq.alg != PQ_ALG || !att.pq.key_id.starts_with(PQ_KEY_ID_PREFIX) {",
+  "new": "    if false {",
+  "pkg": "trit-immune",
+  "filter": "attest::pq::tests::forged_algorithm_tags_are_rejected"
+ },
+ {
+  "name": "immune: 归档验签恒真（payload 被改也放行）",
+  "file": "crates/trit-immune/src/attest/pq.rs",
+  "old": "    vk.verify_with_context(att.statement.payload.as_bytes(), PQ_CONTEXT, &sig)",
+  "new": "    let _ = (vk, sig); true",
+  "pkg": "trit-immune",
+  "filter": "attest::pq::tests::tampered_payload_fails_the_archive_layer"
+ },
+ {
+  "name": "immune: PSK 下限恒真（短钥静默放行 = 悄悄降级）",
+  "file": "crates/trit-immune/src/auth.rs",
+  "old": "    if key.len() < MIN_PSK_BYTES {",
+  "new": "    if false {",
+  "pkg": "trit-immune",
+  "filter": "auth::tests::psk_floor_rejects_short_keys"
+ },
+ {
+  "name": "immune: 常量时间比较恒真（HMAC 标签对不上也放行）",
+  "file": "crates/trit-immune/src/auth.rs",
+  "old": "    a.ct_eq(b).into()",
+  "new": "    true",
+  "pkg": "trit-immune",
+  "filter": "auth::tests::ct_eq_is_length_aware_and_sound"
+ },
+ {
+  "name": "immune: 帧签名跳过 PSK 下限（签名侧收短钥）",
+  "file": "crates/trit-immune/src/sync.rs",
+  "old": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {\n    auth::check_psk(key)?;",
+  "new": "pub fn sign_frame(unsigned: &str, key: &[u8]) -> Result<String, String> {",
+  "pkg": "trit-immune",
+  "filter": "sync::tests::frames::short_psk_is_refused_at_the_gate"
+ },
+ {
+  "name": "immune: 带 KEYID 的帧按老位置读 AUTH（轮换帧全废）",
+  "file": "crates/trit-immune/src/sync/keys.rs",
+  "old": "        let tag_index = if keyid.is_some() { 3 } else { 2 };",
+  "new": "        let tag_index = 2;",
+  "pkg": "trit-immune",
+  "filter": "sync::tests::rotation::signed_frame_carries_key_id_and_verifies"
+ },
+ {
+  "name": "immune: 未知 KEYID 降级成环内全试（id 点名失效）",
+  "file": "crates/trit-immune/src/sync/keys.rs",
+  "old": "                    None => return Err(format!(\"密钥 id 不在环上：{want}\")),",
+  "new": "                    None => self.keys().collect(),",
+  "pkg": "trit-immune",
+  "filter": "sync::tests::rotation::unknown_key_id_is_rejected"
+ },
+ {
+  "name": "immune: HMAC 体把 AUTH 行也算进去（任何签名都验不过）",
+  "file": "crates/trit-immune/src/sync/keys.rs",
+  "old": "            if i == tag_index {\n                continue;",
+  "new": "            if false {\n                continue;",
+  "pkg": "trit-immune",
+  "filter": "sync::tests::rotation::signed_frame_carries_key_id_and_verifies"
+ },
+ {
+  "name": "immune: 退役钥不真进环（轮换期旧帧全废）",
+  "file": "crates/trit-immune/src/sync/keys.rs",
+  "old": "        self.retired.push(key);",
+  "new": "        let _ = key;",
+  "pkg": "trit-immune",
+  "filter": "sync::tests::rotation::retired_key_frames_still_verify_during_rotation"
+ },
+ {
+  "name": "immune: 环文件允许多行 primary（后一行静默覆盖前一行）",
+  "file": "crates/trit-immune/src/bin/trit/sync.rs",
+  "old": "                if primary.is_some() {",
+  "new": "                if false {",
+  "pkg": "trit-immune",
+  "filter": "ring_file_needs_exactly_one_primary"
+ },
+ {
+  "name": "immune: 密钥环模式下不验签，直接当明文解帧",
+  "file": "crates/trit-immune/src/sync/tcp/keyring/serve/mode.rs",
+  "old": "            Mode::Ring(r) => r.verify_frame(frame),",
+  "new": "            Mode::Ring(_) => parse_frame(frame),",
+  "pkg": "trit-immune",
+  "filter": "mixed_signing_keys_converge_in_the_window"
+ },
+ {
+  "name": "immune: 并发接连接成功却不计数（serve 说处理了 0 个）",
+  "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept.rs",
+  "old": "    done.fetch_add(1, Ordering::Relaxed);",
+  "new": "    done.fetch_add(0, Ordering::Relaxed);",
+  "pkg": "trit-immune",
+  "filter": "three_clients_pull_at_once_and_server_keeps_all"
+ },
+ {
+  "name": "immune: accept 出错不退避（忙等）",
+  "file": "crates/trit-immune/src/server/conn/listen.rs",
+  "old": "Duration::from_millis(20)",
+  "new": "Duration::ZERO",
+  "pkg": "trit-immune",
+  "filter": "accept_error_backs_off_instead_of_spinning",
+  "target": "lib"
+ },
+ {
+  "name": "immune: 客户端连上不设超时（半开对端能把 pull 卡死）",
+  "file": "crates/trit-immune/src/sync/tcp/timeout.rs",
+  "old": "    harden(&stream)?;",
+  "new": "    let _ = &stream;",
+  "pkg": "trit-immune",
+  "filter": "connect_sets_both_timeouts"
+ },
+ {
+  "name": "immune: 同步 serve 的 accept 只试一次（瞬时错误直接抬掉服务）",
+  "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/retry.rs",
+  "old": "    for _ in 1..ACCEPT_RETRIES {",
+  "new": "    for _ in 1..1 {",
+  "pkg": "trit-immune",
+  "filter": "transient_errors_are_retried_with_backoff",
+  "target": "lib"
+ },
+ {
+  "name": "immune: adopt 接受了缩短的日志（本机历史被对端抹掉）",
+  "file": "crates/trit-immune/src/journal/monotone.rs",
+  "old": "    if missing == 0 {",
+  "new": "    if missing >= 0 {",
+  "pkg": "trit-immune",
+  "filter": "shorter_log_is_refused_and_nothing_is_written"
+ },
+ {
+  "name": "immune: 重试次数多跑一轮（attempt <= extra）",
+  "file": "crates/trit-immune/src/bin/trit/sync/retry.rs",
+  "old": "            Err(e) if attempt < extra && retryable(&e) => {",
+  "new": "            Err(e) if attempt <= extra && retryable(&e) => {",
+  "pkg": "trit-immune",
+  "filter": "run_gives_up_after_extra_attempts"
+ },
+ {
+  "name": "immune: 增量把「水位相等」当缺（多发一条已同步的）",
+  "file": "crates/trit-immune/src/sync/frame.rs",
+  "old": "        if *n > known {",
+  "new": "        if *n >= known {",
+  "pkg": "trit-immune",
+  "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
+ },
+ {
+  "name": "immune: 增量尾巴丢掉 spawn 本地 id 偏移（RECORD 指到错节点）",
+  "file": "crates/trit-immune/src/sync/tcp/delta.rs",
+  "old": "    let out = merge_with_bases(vec![(w, mine, 0), (remote.writer, remote.stamped, base)]);",
+  "new": "    let out = merge_with_bases(vec![(w, mine, 0), (remote.writer, remote.stamped, 0)]);",
+  "pkg": "trit-immune",
+  "filter": "delta_converges_to_the_same_log_as_full_pull"
+ },
+ {
+  "name": "immune: serve 不认 v2 水位（增量退化成全量）",
+  "file": "crates/trit-immune/src/sync/tcp/keyring/serve.rs",
+  "old": "    if !remote.have.is_empty() {",
+  "new": "    if false {",
+  "pkg": "trit-immune",
+  "filter": "delta_sends_only_the_tail_and_second_round_is_empty"
+ },
+ {
+  "name": "immune: HTTP 写端点跳过 PSK 长度下限（短/空钥可认证）",
+  "file": "crates/trit-immune/src/server/auth/check.rs",
+  "old": "    if let Err(why) = crate::auth::check_psk(psk) {\n        return Err((500, format!(\"写端点 PSK 配置非法：{why}\\n\")));\n    }",
+  "new": "    if false {\n        return Err((500, String::new()));\n    }",
+  "pkg": "trit-immune",
+  "filter": "empty_or_short_psk_is_rejected_even_with_matching_bearer"
+ },
+ {
+  "name": "immune: adopt 忽略重放失败（坏远端帧把本地账本写坏）",
+  "file": "crates/trit-immune/src/journal.rs",
+  "old": "            dag.apply(&s.delta)\n                .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;",
+  "new": "            let _ = dag.apply(&s.delta);",
+  "pkg": "trit-immune",
+  "filter": "malformed_superset_is_refused_before_replacing_ledger"
+ },
+ {
+  "name": "immune: recovery restore 把符号链接快照目录当真实目录",
+  "file": "crates/trit-immune/src/recovery.rs",
+  "old": "            Ok(meta) if meta.file_type().is_dir() => {}",
+  "new": "            Ok(meta) if meta.file_type().is_dir() || meta.file_type().is_symlink() => {}",
+  "pkg": "trit-immune",
+  "filter": "restore_rejects_symlinked_snapshot_root"
+ },
+ {
+  "name": "immune: recovery 捕获放过符号链接源目录",
+  "file": "crates/trit-immune/src/recovery_guard.rs",
+  "old": "                    return Err(corrupt(format!(\"快照源目录 {} 是符号链接\", cur.display())))",
+  "new": "                    let _ = cur;",
+  "pkg": "trit-immune",
+  "filter": "capture_rejects_symlinked_parent_in_base"
+ },
+ {
+  "name": "immune: 串行 serve 遇到坏连接直接终止（单坏连接打挂常驻服务）",
+  "file": "crates/trit-immune/src/sync/tcp/keyring/serve/accept/serial.rs",
+  "old": "            Err(error) => println!(\"  ! {peer} 连接失败：{error}\"),",
+  "new": "            Err(error) => return Err(error),",
+  "pkg": "trit-immune",
+  "target": "lib",
+  "filter": "bad_peer_does_not_terminate_serial_server"
+ }
 ]
