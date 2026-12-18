@@ -5,7 +5,7 @@
 //! ```text
 //! wsp1
 //! arch 2 2 1
-//! layer 0
+//! layer 0 resid  # 仅残差跳连层带 resid 词
 //! scale 1 1
 //! bias 0 0
 //! row -0
@@ -21,13 +21,10 @@
 //! - 每个 trit 一个字符（`-` / `0` / `+`），一行一个神经元，git diff 按行读；
 //! - 解析时允许空行与 `#` 注释，但序列化永远输出规范形式；
 //! - 校验和按**解析后的规范文本**重算，所以注释/空白改不动它，改一个 trit 一定变。
-
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
-
 mod sizes;
-
 /// 文件头。
 pub const MAGIC: &str = "wsp1";
 
@@ -85,13 +82,14 @@ pub fn from_wsp(text: &str) -> Result<Net> {
         let cols = sizes[index];
         let (line, header) = next(&lines, &mut pos, "layer")?;
         let header_tokens: Vec<&str> = header.split_whitespace().collect();
-        if header_tokens.len() != 2
+        let resid = header_tokens.get(2) == Some(&"resid");
+        if header_tokens.len() != 2 + usize::from(resid)
             || header_tokens[0] != "layer"
             || header_tokens[1] != index.to_string()
         {
             return Err(Error::Parse {
                 line,
-                msg: format!("期望 `layer {index}`"),
+                msg: format!("期望 `layer {index}` 或 `layer {index} resid`"),
             });
         }
 
@@ -165,7 +163,8 @@ pub fn from_wsp(text: &str) -> Result<Net> {
             trits.extend(parse_trits(&row_tokens[1..], cols, line, "row")?);
         }
         let layer = Layer::with_scales(rows, cols, &trits, &bias, scales)?;
-        layers.push(layer.with_bias_f32(bias_f32)?);
+        let layer = layer.with_bias_f32(bias_f32)?;
+        layers.push(if resid { layer.residual() } else { layer });
     }
 
     let (line, end) = next(&lines, &mut pos, "end")?;
@@ -213,7 +212,8 @@ fn body(net: &Net) -> String {
     }
     out.push('\n');
     for (index, layer) in net.layers().iter().enumerate() {
-        out.push_str(&format!("layer {index}\n"));
+        let tag = if layer.is_residual() { " resid" } else { "" };
+        out.push_str(&format!("layer {index}{tag}\n"));
         out.push_str("scale");
         for &scale in layer.scales() {
             out.push(' ');

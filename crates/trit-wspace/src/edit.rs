@@ -2,17 +2,14 @@
 //!
 //! 一条编辑只表达“把某个三值改成另一个三值”这类原子动作。批量编辑（[`Patch`]）先整体校验再整体应用，
 //! 应用失败不会留下半改状态；[`Journal`] 记录每一项的前值，可以精确撤销（不是“再算一遍”）。
-
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::trit::Trit;
-
 mod coord;
 mod exact;
 mod journal;
 mod ops;
 mod undo;
-
 pub use journal::Journal;
 
 /// 原子编辑。
@@ -211,6 +208,9 @@ impl Patch {
         }
         let mut edits = Vec::new();
         for (index, (a, b)) in from.layers().iter().zip(to.layers()).enumerate() {
+            if a.is_residual() != b.is_residual() {
+                return Err(Error::Wire(format!("diff: 第 {index} 层 resid 不同")));
+            }
             for row in 0..a.rows() {
                 for col in 0..a.cols() {
                     let left = a.trit(row, col).expect("row/col in range");

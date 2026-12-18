@@ -848,7 +848,7 @@ decodeBE? cs =
 | WSPVerify | `exact_allInputs` ★ | **有界穷举 ⇒ 任意宽度 `n` 的输入逐位相等**（不止枚举到的那几个） | `verify --exact` |
 | WSPVerify | `bounded_not_global` ★ | **有界等价推不出全域等价**：两台只差超域宽权重的网络逐位不同 | 负结果：宽度前提不可省 |
 | WSPPack | `unpackTrits_packTrits` / `pack4_lt` | 2-bit 打包往返（含非 4 倍数）；打包结果不溢出 `u8` | `wsp2/bytes.rs::pack_trits` |
-| WSPWire | `decLayer_encLayer` / `decLayers_flatMap` / `decFile_encFile` / `toWsp2_encFile` / `encFile_xorFile` / `decFile_biasFFile` / `toWsp2_biasFFile` | 真实 WSP2 v2/v1 布局（v2 flags 仅 bit0 `bias_f32`，无 `resid`）；2-bit 打包、FNV、分配护栏、版本/层数/尾部与跨层形状；模型独立算出的 49 字节 v2 = `to_wsp2` 实测输出；`Wsp2WireVectors` 4 条编码 + 30 条解码用 `wire_encode_agree` / `wire_decode_agree` 逐例 `decide` | `wsp2.rs` / `wsp2/bytes.rs` / `wsp2/write.rs` |
+| WSPWire | `decLayer_encLayer` / `decLayers_flatMap` / `decFile_encFile` / `toWsp2_encFile` / `encFile_xorFile` / `decFile_biasFFile` / `toWsp2_biasFFile` / `toWsp2_residualFile` | 真实 WSP2 v2/v1 布局（v2 flags 仅 bit0 `bias_f32`，无 `resid` 位；`WLayer.resid` 为真时 `toWsp2` 返回 `none`）；2-bit 打包、FNV、分配护栏、版本/层数/尾部与跨层形状；模型独立算出的 49 字节 v2 = `to_wsp2` 实测输出；`Wsp2WireVectors` 4 条编码 + 30 条解码用 `wire_encode_agree` / `wire_decode_agree` 逐例 `decide` | `wsp2.rs` / `wsp2/bytes.rs` / `wsp2/write.rs` |
 | WSPWire | `decFile_bad_checksum` / `decFile_bad_magic` / `decFile_bad_version` / `decFile_illShaped` / `encLayerCheck_ok` | 负结果：校验和、magic、版本（v0/v3 等）、跨层形状任一不对都拒绝；未知 flags、非法 scale/bias/trit、截断与尾部多余字节均拒绝 | `Error` |
 | WSPPatchTx | `undo_applyAux` / `run_rolled_back_final` / `patch_must_touch_diff` | 日志精确回滚、回滚后状态严格等于执行前、diff 必要性 | `edit.rs` |
 | WSPChecksum | `encFile_injective` / `fnv_ne_of_single_byte` / `fnv_not_injective` | 编码单射、单字节敏感性；负结果：FNV-1a 64 不是单射 | `to_wsp2` / `fnv` |

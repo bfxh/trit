@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs`（共 46 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs`（共 50 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -162,3 +162,17 @@ cargo test -p trit-wspace --test redteam
 | R43 | **`artifact_shard::split` 静默丢弃单层残差标志**：单层 `resid` 网通过分片校验后按行重建分片层，WSP1 无 `resid` 语法，合并回来变成普通层且校验和仍合法 | 中（静默语义破坏） | 1 次库调用或分片命令 | `split` 在切片前拒绝 `layer.is_residual()`（`Error::Wire`），普通单层分片 / 合并保持原样 |
 
 补充审计记录：`Net::readout` / `WSPNetF32.readoutF` 对残差跳连的忽略是已建模并逐例对拍的既有口径（`NetF32Vectors` 的 readout 段），未在本轮改变；`Net::state_hash` / `state_key` 已覆盖 `resid`（既有测试 `tests/net_state_key.rs`），`diff_exact` / gauge 结构规则也已有残差守卫（`tests/resid_gauge.rs`）。
+
+## 第十一轮补挖（2026-12-19）
+
+继续沿残差跳连标志在线格式、校验和、差集与 JSON 索引入口中的盲区审计，新增 4 个发现，
+全部已修并固化为 `tests/redteam_round11.rs` 的 R44–R47（总数 46 → 50）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R44 | **WSP1 与 `checksum` 不绑定 `resid`**：规范文本只写权重/偏置/scale/bias_f32，同权重普通网与残差网校验和相同；`to_wsp` 静默把残差层写成普通层，`from_wsp` 读回后丢掉跨层跳连，且 `Certificate::verify` 仅比对 `checksum`，普通网的精确证书可跨用到残差权重对；`TaskVector.base` 等摘要同样把两种拓扑视为同一基准 | 中（静默语义破坏 / 证书跨用） | 1 次库调用或 WSP1 往返 | 规范层头写 `layer N resid`，`from_wsp` 解析并恢复 `.residual()`，普通网 WSP1 文本与既有校验和逐字节不变；`checksum` 覆盖 `resid`，证书摘要、任务基准与审计重放随之绑定拓扑 |
+| R45 | **`to_wsp2` 静默丢弃残差标志**：WSP2 flags 只保留 bit0 `bias_f32`，写出循环未检查 `is_residual()`；残差网可编码为普通 WSP2 字节且 FNV 合法，读回后变成普通层并静默改变行为 | 中（静默语义破坏） | 1 次库调用或编码命令 | `to_wsp2` 在层循环开头拒绝残差层（`Error::Wire`）；Lean `WSPWire` 为 `WLayer` 增加 `resid`、`encLayerCheck` 拒绝残差并新增 `toWsp2_residualFile`，`Wsp2WireVectors` 重新生成带 `resid := false` |
+| R46 | **`Patch::diff` 忽略残差拓扑差异**：差集只比较 trit / bias / scale，两个同权重但 `resid` 不同的网得到空补丁；`diff_exact` 虽有残差守卫，但直接调用公共 `Patch::diff` 或其 CLI / MCP 包装仍会得到不能把 `from` 变成 `to` 的差集 | 中（静默语义破坏） | 1 次库调用或 diff 命令 | `Patch::diff` 在逐层循环开始比对 `is_residual()`，不一致返回 `Error::Wire`（含层号与 resid 提示）；同权重普通网与残差网不再返回空补丁 |
+| R47 | **`BlockIndex::from_json` 绕过 4096 层上限并预分配放大**：`scan` 与 `from_wsp2` 都限制 `MAX_LAYERS = 4096`，JSON 入口只判空，随后在解析任何元素前执行 `Vec::with_capacity(entries.len())`；数 MB 的 `{}` 数组即可触发按 `LayerIndex` 尺寸的大额预分配后才报错 | 中（内存放大 / 护栏绕过） | 1 个小型索引 JSON | `from_json` 在读条目与预留容量前检查 `entries.len() > MAX_LAYERS` 并返回 `Error::Wire`；Lean `WSP2IndexJson.indexFromJson` 同步 `4096 < entries.length` 拒绝分支 |
+
+补充审计记录：本轮同时复核了 `WeightProgram::apply_program` 的事务失败路径与证书封签字段、`plan::verify_plan` 的步骤/补丁一致性与 `diff_exact` 的既有残差守卫，未发现新的可利用问题；`WSP2` 解码侧没有 `resid` 位，残差网只允许通过 WSP1 `layer N resid` 语法往返。
