@@ -10187,6 +10187,42 @@
       "lines": 163
     },
     {
+      "file": "crates/trit-wspace/tests/groups/mcp.rs",
+      "lines": 14
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/redteam.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_analyze.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_core.rs",
+      "lines": 36
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_diff.rs",
+      "lines": 26
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_format.rs",
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_plan.rs",
+      "lines": 24
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_weights.rs",
+      "lines": 32
+    },
+    {
+      "file": "crates/trit-wspace/tests/groups/wspace_wsp.rs",
+      "lines": 20
+    },
+    {
       "file": "crates/trit-wspace/tests/invariants.rs",
       "lines": 469
     },

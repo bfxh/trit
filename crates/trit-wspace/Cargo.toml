@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "三值权重空间编程：可 diff 的权重 IR、事务式编辑、无梯度最小修补与穷举验证（不属于稳定 API）"
 publish = false
+# 顶层 tests/*.rs 不再各自成为独立测试二进制：按域在 tests/groups/ 下显式合并成
+# 9 个 target；lock 三件仍保留原 target 名。避免 106 次重复链接同一份库。
+autotests = false
 
 [dependencies]
 trit-log.workspace = true
@@ -29,3 +32,51 @@ name = "program_xor"
 [[example]]
 name = "lean_canonical_trace"
 required-features = ["lean-trace"]
+
+[[test]]
+name = "wspace_core"
+path = "tests/groups/wspace_core.rs"
+
+[[test]]
+name = "wspace_diff"
+path = "tests/groups/wspace_diff.rs"
+
+[[test]]
+name = "wspace_plan"
+path = "tests/groups/wspace_plan.rs"
+
+[[test]]
+name = "wspace_weights"
+path = "tests/groups/wspace_weights.rs"
+
+[[test]]
+name = "wspace_format"
+path = "tests/groups/wspace_format.rs"
+
+[[test]]
+name = "wspace_wsp"
+path = "tests/groups/wspace_wsp.rs"
+
+[[test]]
+name = "wspace_analyze"
+path = "tests/groups/wspace_analyze.rs"
+
+[[test]]
+name = "mcp"
+path = "tests/groups/mcp.rs"
+
+[[test]]
+name = "redteam"
+path = "tests/groups/redteam.rs"
+
+[[test]]
+name = "lock"
+path = "tests/lock.rs"
+
+[[test]]
+name = "lock_age"
+path = "tests/lock_age.rs"
+
+[[test]]
+name = "lock_hardlink"
+path = "tests/lock_hardlink.rs"

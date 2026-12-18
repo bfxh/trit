@@ -616,3 +616,22 @@ verify-tools 触发、文档/脚本/workflow Python 门触发与顺序、失败�
 | 墙钟 / unit 累计 | 38.6s / 611.9s | 33.0s / 606.6s |
 
 结论：收窄只影响首次冷构建（墙钟约 -5.6s），代价是这 5 个 CLI 的 help / 错误输出失去着色，属于用户可见行为变化；`windows-sys` 本体也仍被 `tempfile` / `trit-fsguard` / `trit-mmap` 拉入，不能靠 clap 消除。因此保持默认不改，原型清单改动已回退。
+
+## 17. trit-wspace 集成测试 target 合并试点（2026-12-18）
+
+背景：Cargo 默认把 `tests/*.rs` 顶层每个文件当一个独立集成测试二进制；仅 `trit-wspace/tests` 就有 106 个（另有 `trit-cli` 56 个、`trit-build` 33 个本轮未动）。每个测试二进制都要独立链接同一份库、依赖与行号表，是 `cargo test` / nextest 与 `rust-cache` 体积的主要重复成本。
+
+落地方案：`crates/trit-wspace/Cargo.toml` 设 `autotests = false`，按域在 `tests/groups/` 下用 9 个显式 `[[test]]` target（`wspace_core` / `wspace_diff` / `wspace_plan` / `wspace_weights` / `wspace_format` / `wspace_wsp` / `wspace_analyze` / `mcp` / `redteam`）通过 `#[path = "../<原文件>.rs"] mod ...;` 合并；`lock` / `lock_age` / `lock_hardlink` 保留原 target 名与共享 `common` 夹具，文档里 `--test mcp` / `--test redteam` / `--test lock` 复算命令仍可直接跑。测试文件本身零改动，模块路径只是多了分组前缀。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target、命令 `cargo test -p trit-wspace --no-run --locked`；墙钟与体积基线为 b4039a2d，rebase 到 e3ea46cc 后 #1609 新增的 `redteam_round7` 已并入 `redteam` 组）：
+
+| 指标 | 合并前（106 个集成 target） | 合并后（12 个集成 target） |
+|---|---|---|
+| 干净构建墙钟 | 83.9s | 27.3s（-67.5%） |
+| target 总大小 | 3708.2 MB | 1656.9 MB（-55.3%） |
+| trit-wspace 输出 exe 数 / 大小 | 140 个 / 2985.7 MB | 46 个 / 934.5 MB（-68.7%） |
+| nextest suite 数 | 108 | 14 |
+| nextest 测试总数 | 749 | 749 |
+| 实跑 `cargo nextest run -p trit-wspace --locked` | — | 738 passed / 11 skipped（e3ea46cc 基线） |
+
+下一步同法可继续收 `trit-cli`（56）与 `trit-build`（33）；本轮只做 `trit-wspace` 试点，不混入其它 crate。

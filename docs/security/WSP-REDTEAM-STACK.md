@@ -33,7 +33,7 @@
 ## 复算
 
 ```bash
-cargo test -p trit-wspace --test redteam --test redteam_round2 --test redteam_round3 --test redteam_round4 --test redteam_round5 --test redteam_round6 --test redteam_round7
+cargo test -p trit-wspace --test redteam
 ```
 
 修复前用同一文件可在 Windows 上复现 abort（R1/R2/R3 在 Linux overcommit 下

@@ -58,6 +58,6 @@ patch 内容）。设计边界（非漏洞）：FNV 无密钥 + `recompute_chain
 ## 4. 复算
 
 ```bash
-cargo test -p trit-wspace --test redteam_semantics
+cargo test -p trit-wspace --test redteam
 cargo run --release -p trit-wspace --example artifact_guard
 ```
