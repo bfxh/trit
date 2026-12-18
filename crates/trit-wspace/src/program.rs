@@ -10,6 +10,7 @@ use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 
 mod run;
+pub(crate) mod traits;
 
 /// 一个可执行、可回滚的权重编辑程序。
 #[derive(Clone, Debug, PartialEq)]
@@ -137,7 +138,6 @@ impl Program {
 }
 
 /// 组合脚本：单步、原子序列或按行为选择分支。
-#[derive(Clone, Debug, PartialEq)]
 pub struct Script {
     pub(crate) kind: Kind,
 }
@@ -201,16 +201,6 @@ impl ScriptReport {
             | Self::When {
                 final_signature, ..
             } => *final_signature,
-        }
-    }
-
-    /// 是否失败（单步未应用/回滚，或原子序列回滚，或选中分支失败）。
-    #[must_use]
-    pub fn failed(&self) -> bool {
-        match self {
-            Self::Step(report) => !report.applied || report.rolled_back,
-            Self::Sequence { rolled_back, .. } => *rolled_back,
-            Self::When { chosen, .. } => chosen.as_ref().is_some_and(|report| report.failed()),
         }
     }
 }
@@ -277,6 +267,6 @@ impl Script {
 
     /// 执行脚本；序列按 `atomic` 决定失败后是否回滚已执行的步骤。
     pub fn run(&self, net: &mut Net, oracle: &Oracle) -> Result<ScriptReport> {
-        run::run(self, net, oracle)
+        traits::run(self, net, oracle)
     }
 }

@@ -9580,7 +9580,7 @@
     },
     {
       "file": "crates/trit-wspace/src/gauge.rs",
-      "lines": 564
+      "lines": 543
     },
     {
       "file": "crates/trit-wspace/src/gauge/canonical.rs",
@@ -9649,6 +9649,10 @@
     {
       "file": "crates/trit-wspace/src/gauge/rule_guard.rs",
       "lines": 29
+    },
+    {
+      "file": "crates/trit-wspace/src/gauge/rule_traits.rs",
+      "lines": 200
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
@@ -9832,11 +9836,15 @@
     },
     {
       "file": "crates/trit-wspace/src/program.rs",
-      "lines": 282
+      "lines": 272
     },
     {
       "file": "crates/trit-wspace/src/program/run.rs",
       "lines": 69
+    },
+    {
+      "file": "crates/trit-wspace/src/program/traits.rs",
+      "lines": 305
     },
     {
       "file": "crates/trit-wspace/src/rebase.rs",
@@ -9956,7 +9964,11 @@
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
-      "lines": 242
+      "lines": 97
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/script.rs",
+      "lines": 286
     },
     {
       "file": "crates/trit-wspace/src/wire/mod.rs",
@@ -10293,6 +10305,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round7.rs",
+      "lines": 87
     },
     {
       "file": "crates/trit-wspace/tests/redteam_semantics.rs",

@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs`（共 32 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs`（共 34 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -33,7 +33,7 @@
 ## 复算
 
 ```bash
-cargo test -p trit-wspace --test redteam --test redteam_round2 --test redteam_round3 --test redteam_round4 --test redteam_round5 --test redteam_round6
+cargo test -p trit-wspace --test redteam --test redteam_round2 --test redteam_round3 --test redteam_round4 --test redteam_round5 --test redteam_round6 --test redteam_round7
 ```
 
 修复前用同一文件可在 Windows 上复现 abort（R1/R2/R3 在 Linux overcommit 下
@@ -109,3 +109,13 @@ cargo test -p trit-wspace --test redteam --test redteam_round2 --test redteam_ro
 | # | 发现 | 严重度 | 攻击成本 | 修复 |
 |---|---|---|---|---|
 | R29 | **原子脚本遇子步骤 `Err` 不回滚**：`Script::run` 的原子序列先克隆快照，但循环内 `step.run(net, oracle)?` 在子步骤返回 `Err` 时直接 `?` 逃逸，快照被丢弃；前序步骤对 `net` 的修改留在调用方，违反原子序列「任一步失败恢复原样」契约（如 step1 合法改 bias、step2 越界补丁返回 `Err`，调用方看到 `Err` 但网络已被改） | 中（事务语义破坏） | 1 个脚本 JSON / 库调用 | 循环内显式匹配 `Err`：若 `atomic` 则把快照写回 `net` 再返回错误；非原子保持部分执行语义；同步更新 `WSPProgram.lean` 模型/定理与 `script_sequence_atomic_error_rolls_back` 向量；新增 `redteam_round6.rs` 回归 |
+
+## 第七轮补挖（2026-12-18）
+
+继续沿「公共 enum 手工深树导致递归 trait / 格式化 / 线格式吃栈」审计，新增 2 个发现，
+全部已修并固化为 `tests/redteam_round7.rs` 的 R30–R31（总数 32 → 34）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R30 | **手工深 `GaugeRule::Seq` 的派生 trait 吃栈**：R28 只堵住了 `patch` / `hash_rule` 的递归入口，但 `GaugeRule` 的 `#[derive(Clone, Debug, PartialEq)]`、`Display` 与递归 `Drop` 在公共 enum 被手工构造极深 `Seq` 时仍会逐层递归，格式化 / 克隆 / 比较 / 析构任一项都可栈溢出 | 中（库 DoS） | 1 次库调用（手工链） | 拆分 `gauge/rule_traits.rs`：`Display`、`Debug`、`Clone`、`PartialEq` 与 `Drop` 全部改显式栈迭代（`Drop` 用 `mem::replace` 拆子节点）；新增 50 000 层深树回归覆盖格式化、相等、克隆与析构 |
+| R31 | **手工深 `Script` / 深 JSON 脚本吃栈**：`Script` 的派生 trait、`Debug` / `Drop` 与 `wire` 的 `script_to_value` / `script_from_value` / `script_report_to_value` 递归；手工构造深 `when` 或深嵌套 JSON 可绕过解析在运行、序列化或析构时栈溢出，且 `Script::run` 本身无深度守卫 | 中（库 DoS） | 1 次库调用 / 1 个 JSON | 新增 `program/traits.rs`：`MAX_SCRIPT_DEPTH = 128`，`Script::run` 入口迭代检查深度并报「嵌套超过上限」；`Clone` / `PartialEq` / `Drop` 迭代化，`Debug` 按深度截断，`ScriptReport::failed` 迭代化；`wire/compose/script.rs` 拆出脚本线格式，`script_to_value` / `script_report_to_value` 迭代构造、`script_from_value` 带同一深度守卫；新增深 `Script` 与 140 层 JSON 脚本回归 |
