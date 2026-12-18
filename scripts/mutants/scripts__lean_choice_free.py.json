@@ -1,0 +1,38 @@
+[
+  {
+    "name": "lean-choice-free: 放过含 Classical.choice 的读数",
+    "file": "scripts/lean_choice_free.py",
+    "old": "            if bad:",
+    "new": "            if False:",
+    "pkg": "scripts/lean_choice_free.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-choice-free: 缺公理读数不判红",
+    "file": "scripts/lean_choice_free.py",
+    "old": "        rows = seen.get(name)",
+    "new": "        rows = seen.get(name) or [[]]",
+    "pkg": "scripts/lean_choice_free.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-choice-free: 把 Classical.choice 放进白名单",
+    "file": "scripts/lean_choice_free.py",
+    "old": "ALLOWED = {\"propext\", \"Quot.sound\"}",
+    "new": "ALLOWED = {\"propext\", \"Quot.sound\", \"Classical.choice\"}",
+    "pkg": "scripts/lean_choice_free.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-choice-free: namespace 栈不再弹出",
+    "file": "scripts/lean_choice_free.py",
+    "old": "        if end and stack and stack[-1] == end.group(1):",
+    "new": "        if False:",
+    "pkg": "scripts/lean_choice_free.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

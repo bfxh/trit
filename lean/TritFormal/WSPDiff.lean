@@ -63,11 +63,11 @@ theorem apply_diffFrom (as bs : State) (i : Nat) (pre tail : State)
   induction as generalizing bs i pre with
   | nil =>
       cases bs with
-      | nil => simp [diffFrom, applyAux]
-      | cons b bs => simp at hlen
+      | nil => rfl
+      | cons b bs => exact absurd hlen.symm (Nat.succ_ne_zero bs.length)
   | cons a as' ih =>
       cases bs with
-      | nil => simp at hlen
+      | nil => exact absurd hlen (Nat.succ_ne_zero as'.length)
       | cons b bs' =>
           have hlen' : as'.length = bs'.length := by simpa using hlen
           have hpat : diffFrom i (a :: as') (b :: bs')
@@ -110,10 +110,13 @@ theorem diff_spec (a b : State) (hlen : a.length = b.length) :
 theorem diffFrom_length_le (as bs : State) (i : Nat) :
     (diffFrom i as bs).length ≤ as.length := by
   induction as generalizing bs i with
-  | nil => simp [diffFrom]
+  | nil =>
+      cases bs with
+      | nil => exact Nat.le_refl 0
+      | cons b bs => exact Nat.le_refl 0
   | cons a as' ih =>
       cases bs with
-      | nil => simp [diffFrom]
+      | nil => exact Nat.zero_le (as'.length + 1)
       | cons b bs' =>
           have hpat : diffFrom i (a :: as') (b :: bs')
               = (if a = b then [] else [(i, b)]) ++ diffFrom (i + 1) as' bs' := rfl
@@ -124,7 +127,11 @@ theorem diffFrom_length_le (as bs : State) (i : Nat) :
             · simp only [hab, ↓reduceIte]; exact Nat.le_refl 1
           have h2 : (diffFrom (i + 1) as' bs').length ≤ as'.length := ih bs' (i + 1)
           simp only [List.length_append, List.length_cons]
-          omega
+          have hsum : (if a = b then ([] : Patch) else [(i, b)]).length +
+              (diffFrom (i + 1) as' bs').length ≤ 1 + as'.length :=
+            Nat.add_le_add h1 h2
+          rw [Nat.add_comm 1 as'.length] at hsum
+          exact hsum
 
 /-- **不多不少**：等长时补丁为空 ⟺ 两个状态相等。 -/
 theorem diffFrom_eq_nil_iff (as bs : State) (i : Nat) (hlen : as.length = bs.length) :
@@ -132,11 +139,11 @@ theorem diffFrom_eq_nil_iff (as bs : State) (i : Nat) (hlen : as.length = bs.len
   induction as generalizing bs i with
   | nil =>
       cases bs with
-      | nil => simp [diffFrom]
-      | cons b bs => simp at hlen
+      | nil => exact ⟨fun _ => rfl, fun _ => rfl⟩
+      | cons b bs => exact absurd hlen.symm (Nat.succ_ne_zero bs.length)
   | cons a as' ih =>
       cases bs with
-      | nil => simp at hlen
+      | nil => exact absurd hlen (Nat.succ_ne_zero as'.length)
       | cons b bs' =>
           have hlen' : as'.length = bs'.length := by simpa using hlen
           have hpat : diffFrom i (a :: as') (b :: bs')
