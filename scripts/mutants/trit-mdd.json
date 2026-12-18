@@ -142,5 +142,21 @@
   "new": "        self.add(other)",
   "pkg": "trit-mdd",
   "filter": "zero_coefficients_are_dropped"
+ },
+ {
+  "name": "ratfunc: 约分跳过 GCD",
+  "file": "crates/trit-mdd/src/ratfunc.rs",
+  "old": "    let g = gcd_map(&n, &d)?;",
+  "new": "    let g = Poly::new();",
+  "pkg": "trit-mdd",
+  "filter": "cancels_univariate_factor"
+ },
+ {
+  "name": "ratfunc: 不归一分母符号",
+  "file": "crates/trit-mdd/src/ratfunc.rs",
+  "old": "    if leading_coeff(&dq).is_some_and(|coeff| coeff < 0) {",
+  "new": "    if false {",
+  "pkg": "trit-mdd",
+  "filter": "cancels_content_and_sign"
  }
 ]

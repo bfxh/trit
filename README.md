@@ -361,6 +361,8 @@ cargo run --release -p trit-cli -- prove --int "(x+1)^2" "x^2+2*x+1"            
 cargo run --release -p trit-cli -- prove --int "(x+y)^2" "x^2+2*x*y+y^2"          # 多变量：交叉项
 cargo run --release -p trit-cli -- prove --int "(x+y+z)^2" "x^2+y^2+z^2+2*x*y+2*x*z+2*y*z"
 cargo run --release -p trit-cli -- prove --int "(x^2-1)/(x-1)" "x+1"               # 有理函数：交叉相乘
+cargo run --release -p trit-cli -- prove --normalize "(x^2-1)/(x-1)"              # 化简：规范形 x + 1
+cargo run --release -p trit-cli -- prove --normalize "(2*x+2)/(4*x+4)"            # 约去整数内容：1/2
 cargo run --release -p trit-cli -- prove --mod-n 65537 "(x+1)^1000" "(x+1)^1000"   # Z/nZ：每步取模，1001 项不溢出
 cargo run --release -p trit-cli -- prove --mod-n 5 "(x^2-1)/(x-1)" "x+1"        # 模 n 下的除法：交叉相乘
 cargo run --release -p trit-cli -- prove "x^2" "x"                              # 赋值反例：x = -1
@@ -399,6 +401,13 @@ cargo run --release -p trit-cli -- prove --check - < cert.json                 #
 有限域后端保持**未展开**，`^` 在商环里走快速幂，所以 `(x+1)^128` 不需要 129 项；
 `--int` 必须展开，系数一旦越过 `i128` 就报 `Unknown` 并提示换后端，不猜。
 退出码 `0` 证成、`2` 证伪、`1` 判不了；`--cert` 写出的证书自包含，`--check` 只读它复算。
+
+`prove --normalize` 把单个表达式化简成规范有理式：分子和分母都在 `Z[x…q]` 上展开，按本原
+伪余式序列约去多变量最大公因子与整数内容，并让分母首项为正；输出形如 `x + 1`、
+`(x + 1)/(x + 2)`、`1/2`。分母恒为零或整数中间系数越过 `i128` 时如实报判不了，不猜结论。
+展开前先按 `--max-terms` 预估项数；`--cert` 写出的证书带 `numerator` / `denominator` 项表，
+`--check` 从原表达式重算规范形与两张表并逐项比对。详见
+[docs/reference/PROVE-NORMALIZE.md](docs/reference/PROVE-NORMALIZE.md)。
 
 多变量在 `--int` 和 `--mod-n` 上都成立：词法上是 `x` `y` `z` `w` `u` `v` `p` `q` 八个变量名、
 指数 `u16`；`--int` 的系数是 `i128`、存储是稀疏表，`--mod-n` 每步取模、不碰 `i128`。

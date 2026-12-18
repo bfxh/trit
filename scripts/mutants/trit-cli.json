@@ -673,5 +673,21 @@
     "new": "        if false {",
     "pkg": "trit-cli",
     "filter": "a_division_certificate_needs_a_nonzero_denominator"
+  },
+  {
+    "name": "normalize: 证书复核不比对证书项表",
+    "file": "crates/trit-cli/src/prove/normalize.rs",
+    "old": "    if certificate[\"numerator\"] != numerator || certificate[\"denominator\"] != denominator {",
+    "new": "    if false {",
+    "pkg": "trit-cli",
+    "filter": "normalize_certificate_roundtrips_and_rejects_tampering"
+  },
+  {
+    "name": "normalize: cancelled 永远写 false",
+    "file": "crates/trit-cli/src/prove/normalize.rs",
+    "old": "    let cancelled = result.num != num || result.den != den;",
+    "new": "    let cancelled = false;",
+    "pkg": "trit-cli",
+    "filter": "normalize_json_carries_terms_and_certificate"
   }
 ]

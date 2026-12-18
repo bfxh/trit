@@ -53,6 +53,7 @@
 | [CODEBASE-DATA.md](reference/CODEBASE-DATA.md) | 大型代码库数据：RepoUnit、依赖图、仓库级质量门 |
 | [REPO-SCAN.md](reference/REPO-SCAN.md) | 本地代码库全量扫描读数：依赖图、测试关联、去重、上下文 |
 | [PROVE-MODN.md](reference/PROVE-MODN.md) | `prove --mod-n`：模展开后端的界、互素要求、证书格式（含 `--cert-digest` 只存摘要）与 345 次上限 |
+| [PROVE-NORMALIZE.md](reference/PROVE-NORMALIZE.md) | `prove --normalize`：有理函数规范形、多变量 GCD、证书字段与边界 |
 | [TRACE-BACKENDS.md](TRACE-BACKENDS.md) | 轨迹后端：JSONL 或 trit-db 的取舍与迁移 |
 
 ## results/ — 读数与结论

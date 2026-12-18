@@ -68,3 +68,7 @@ path = "tests/groups/cli_prove_modn.rs"
 [[test]]
 name = "cli_prove_witness"
 path = "tests/groups/cli_prove_witness.rs"
+
+[[test]]
+name = "cli_prove_normalize"
+path = "tests/groups/cli_prove_normalize.rs"
