@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs`（共 50 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs`（共 53 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -176,3 +176,16 @@ cargo test -p trit-wspace --test redteam
 | R47 | **`BlockIndex::from_json` 绕过 4096 层上限并预分配放大**：`scan` 与 `from_wsp2` 都限制 `MAX_LAYERS = 4096`，JSON 入口只判空，随后在解析任何元素前执行 `Vec::with_capacity(entries.len())`；数 MB 的 `{}` 数组即可触发按 `LayerIndex` 尺寸的大额预分配后才报错 | 中（内存放大 / 护栏绕过） | 1 个小型索引 JSON | `from_json` 在读条目与预留容量前检查 `entries.len() > MAX_LAYERS` 并返回 `Error::Wire`；Lean `WSP2IndexJson.indexFromJson` 同步 `4096 < entries.length` 拒绝分支 |
 
 补充审计记录：本轮同时复核了 `WeightProgram::apply_program` 的事务失败路径与证书封签字段、`plan::verify_plan` 的步骤/补丁一致性与 `diff_exact` 的既有残差守卫，未发现新的可利用问题；`WSP2` 解码侧没有 `resid` 位，残差网只允许通过 WSP1 `layer N resid` 语法往返。
+
+## 第十二轮补挖（2026-12-19）
+
+继续检查 WSP1 `layer N resid` 进入线格式之后的下游导入 / 导出与分片入口，发现 3 处仍会把残差层静默写成普通层，
+已修复并固化为 `tests/redteam_round12.rs` 的 R48–R50（总数 50 → 53）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R48 | **safetensors 单文件 / 目录导出静默丢掉 `resid`**：`export-safetensors` 从 WSP1 装载含残差层的网络后按权重展开为 f32 张量，`export-safetensors-dir` 读取每片单层 WSP1 后直接 `to_wsp` 写普通层；两条导出路径均未看 `is_residual()`，残差网络导出再导入后退化为普通网络且张量内容看起来完全合法 | 中（静默语义破坏 / 不可逆导出丢失） | 1 次 CLI 导出调用 | 两条路径在写出任何张量前检查 `Layer::is_residual()`，命中返回含“残差层”的错误且不生成目标文件 |
+| R49 | **GGUF 导出与审计静默丢掉 `resid`**：`export-gguf` 与 `gguf-audit` 共用的 `read_source` 逐个读取单层 WSP1，只转 trits / bias / scale 到 GGUF，不检查 `is_residual()`；残差源目录会被编码成普通 GGUF 模型，回导后跳连消失，审计也不报告 | 中（静默语义破坏 / 审计漏报） | 1 次 CLI 导出或审计调用 | `read_source` 在组装张量前拒绝残差层并带上文件名，`export-gguf` 与 `gguf-audit` 同步拒绝 |
+| R50 | **`artifact_shard::join` 接受残差分片并丢弃标志**：第十轮 R43 只让 `split` 拒绝残差网络；R44 放开 WSP1 `layer N resid` 后，手工构造 manifest 与残差单层分片调用 `join`，会读取分片后重建普通层并返回，残差标志被静默清除 | 中（静默语义破坏 / 分片入口绕过） | 1 份手工 manifest + 1 个单层 WSP1 分片 | `join` 在读取每个分片网络后立即检查 `is_residual()`，命中返回 `Error::Wire`；普通分片合并与 WSP1 往返回归保持不变 |
+
+补充审计记录：同一轮还核对了 `safetensors` / `GGUF` 的反向导入路径（导入输入是张量或 GGUF，本身无残差位，构造普通层属于格式定义），以及 `task` / `merge` / `repair` / `plan` 入口均经库内 `Patch` 或克隆保留 `resid`；`gguf-audit` 的 `tensor_core_equal` 仍只比较 trits / bias / scale，但残差源已在 `read_source` 前被拒，不会再出现“审计通过但语义已丢”的路径。

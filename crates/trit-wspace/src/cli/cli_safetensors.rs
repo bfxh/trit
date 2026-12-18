@@ -11,7 +11,6 @@ use crate::safetensors;
 use crate::{from_wsp, to_wsp};
 
 use super::{emit, err, load_net, one, parse, value, write_out};
-
 pub(super) fn list(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
     let path = one(&parsed, "list-safetensors <file>")?;
@@ -29,7 +28,6 @@ pub(super) fn list(args: &[String]) -> Result<(), String> {
         .collect();
     emit(&json!({ "tensors": tensors }))
 }
-
 pub(super) fn import(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
     let path = one(
@@ -83,7 +81,6 @@ pub(super) fn import(args: &[String]) -> Result<(), String> {
     }
     emit(&value)
 }
-
 pub(super) fn export(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &["vector", "bias"])?;
     let path = one(
@@ -95,6 +92,9 @@ pub(super) fn export(args: &[String]) -> Result<(), String> {
     let out = value(&parsed, "out")?;
     let net = load_net(path)?;
     let layers = net.layers();
+    if let Some(layer) = layers.iter().position(crate::Layer::is_residual) {
+        return Err(format!("safetensors 导出不支持残差层（第 {layer} 层）"));
+    }
     let names: Vec<String> = match parsed.values.get("tensor") {
         Some(raw) => raw
             .split(',')
@@ -188,7 +188,6 @@ pub(super) fn export(args: &[String]) -> Result<(), String> {
         "out": out,
     }))
 }
-
 pub(super) fn safe_name(name: &str) -> String {
     let mapped: String = name
         .chars()
@@ -207,7 +206,6 @@ pub(super) fn safe_name(name: &str) -> String {
         trimmed.to_string()
     }
 }
-
 pub(super) fn import_dir(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
     let source = one(&parsed, "import-safetensors-dir <file> --out <dir>")?;
@@ -288,7 +286,6 @@ struct BufferedLayer {
     bias_name: Option<String>,
     bias_values: Vec<f32>,
 }
-
 pub(super) fn export_dir(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
     let dir = one(&parsed, "export-safetensors-dir <dir> --out <file>")?;
@@ -335,6 +332,9 @@ pub(super) fn export_dir(args: &[String]) -> Result<(), String> {
             ));
         }
         let layer = &net.layers()[0];
+        if layer.is_residual() {
+            return Err(format!("safetensors 目录导出不支持残差层（{file}）"));
+        }
         let (rows, cols) = (layer.rows(), layer.cols());
         let mut values = Vec::with_capacity(rows * cols);
         for row in 0..rows {
