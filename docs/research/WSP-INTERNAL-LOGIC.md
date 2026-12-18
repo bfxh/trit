@@ -90,7 +90,7 @@
 > 展开式 `compile` 自身的任意良构 DFA / 任意 `max_len` L-C/L-D 已由
 > `WSPLogicCompileAny` 在模型层证出，但仍不是 Rust refinement。
 
-> **2026-12-18 #11 加法实验**：三位数十进制加法的最小隐性推理实验已跑通
+> **2026-12-18 #11 加法实验**：三位数十进制加法的最小隐性推理实验已跑通（`--addition`，见 §16）
 > （`benchmarks/wsp-internal-logic` 的 `--addition`）：`D_out` 1,000,000 对 `diff=0`；
 > `D_carry` 4096 对隐藏进位读数 `read_diff=0`、24,576 次强制进位干预
 > `intervention_diff=0`；并用 `repair` 暴露“行为修复可绕过隐藏进位机制”的负结果。
