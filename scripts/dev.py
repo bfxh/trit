@@ -40,8 +40,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 # 带 required-features 的工具 bin：作用域含对应 crate（或全量）时显式开启，避免 clippy/nextest 丢掉 bin 内单测。
 TOOL_FEATURES = {
-    "trit-parts": "trit-parts/verify-tools",
+    "trit-parts": "trit-parts/verify-tools,trit-parts/train-tools",
     "trit-ops": "trit-ops/bench-tools",
+    "trit-train": "trit-train/bench-tools",
+    "trit-codec": "trit-codec/verify-tools",
+    "trit-texture": "trit-texture/gguf-tools",
 }
 ALL_TOOL_FEATURES = ",".join(TOOL_FEATURES.values())
 
@@ -333,7 +336,7 @@ def self_test() -> int:
     )
 
     full_steps = build_steps(full, "fast", packages)
-    full_features = ["--features", "trit-parts/verify-tools,trit-ops/bench-tools"]
+    full_features = ["--features", "trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools"]
     check(
         "全量 clippy 用 --workspace 并启用工具 bin features",
         full_steps[1][1]
@@ -362,13 +365,16 @@ def self_test() -> int:
         "crates": "trit-core trit-parts",
     }
     parts_steps = build_steps(parts_scope, "fast", packages)
+    parts_clippy = ",".join(parts_steps[1][1][0])
+    parts_nextest = ",".join(parts_steps[2][1][0])
     check(
-        "窄化含 trit-parts 时 clippy/nextest 启用 verify-tools 且不带 bench-tools",
-        "trit-parts" in parts_steps[1][1][0]
-        and parts_steps[1][1][0].count("trit-parts/verify-tools") == 1
-        and parts_steps[1][1][0].count("bench-tools") == 0
-        and parts_steps[2][1][0].count("trit-parts/verify-tools") == 1
-        and parts_steps[2][1][0].count("bench-tools") == 0,
+        "窄化含 trit-parts 时 clippy/nextest 启用 verify-tools/train-tools 且不带 bench-tools",
+        "trit-parts/verify-tools" in parts_clippy
+        and "trit-parts/train-tools" in parts_clippy
+        and "trit-ops/bench-tools" not in parts_clippy
+        and "trit-parts/verify-tools" in parts_nextest
+        and "trit-parts/train-tools" in parts_nextest
+        and "trit-ops/bench-tools" not in parts_nextest,
     )
 
     ops_scope = {
@@ -407,7 +413,7 @@ def self_test() -> int:
             "-p",
             "trit-parts",
             "--features",
-            "trit-parts/verify-tools,trit-ops/bench-tools",
+            "trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools",
             "--locked",
         ],
     )

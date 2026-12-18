@@ -13,6 +13,8 @@ publish = false
 # png 是 crates.io 可选依赖，发布图门只管 path 依赖，不受影响）。
 default = []
 png = ["dep:png", "dep:trit-log"]
+# GGUF → MOD 模型导入 bin：默认不构建，需要时 `--features gguf-tools`。
+gguf-tools = []
 
 [dependencies]
 trit-fsguard.workspace = true
@@ -33,6 +35,7 @@ required-features = ["png"]
 [[bin]]
 name = "gguf-to-mod"
 path = "src/bin/gguf-to-mod.rs"
+required-features = ["gguf-tools"]
 
 [[bin]]
 name = "ttx-pack"
