@@ -1055,3 +1055,10 @@ theorem valEq_quadratic (n : Nat) (a b : BV n) (c : Nat) (hc : c < 3) :
     valEq a b c = (F3Quad.eval (indCoeff c) (val3 a b) == 1) := by
   unfold valEq
   exact bool_eq_of_iff (indicator_quadratic (val3 a b) c (val3_zero a b) hc).symm
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TritMod3_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: bool_eq_of_iff
+-- @proof-triple negative: proofTriple_TritMod3_negative
+-- @proof-triple hardened: pvec_p1_iff

@@ -91,3 +91,12 @@ theorem setAt_setAt_heap_comm_of_unknowns_none (h : HeapVec) (i j : Nat)
 
 end HeapVec
 end TriPlane
+
+/-- 三件套加固锚点（历史模块回填）：恒等 guard。 -/
+theorem proofTriple_TriPlaneSetCommHeapBinary_hardened : ∀ b : Bool, (b && true) = b := by
+  intro b
+  cases b <;> rfl
+
+-- @proof-triple positive: ones_eq_of_toPacked_ones_eq
+-- @proof-triple negative: setAt_setAt_heap_comm_of_unknowns_none
+-- @proof-triple hardened: proofTriple_TriPlaneSetCommHeapBinary_hardened

@@ -245,3 +245,7 @@ theorem tiled2vw16_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds
   · intro row col hrow hcol; exact output_index_lt hrow hcol
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: tiled2v_thread_correct
+-- @proof-triple negative: tiled2w16_load_slot_decomp
+-- @proof-triple hardened: tiled2vw16_safety

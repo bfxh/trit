@@ -191,3 +191,7 @@ theorem not_safeChecked_swapAdjacentRow_1x1 :
 end GaugeRuleCheck
 end WSP
 end TritFormal
+
+-- @proof-triple positive: safeChecked_forward_eq
+-- @proof-triple negative: not_safeChecked_swapAdjacent_1x1
+-- @proof-triple hardened: safeChecked_safe

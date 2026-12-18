@@ -287,3 +287,7 @@ theorem transcript_ne_of_client_share_diff {c c' : ClientHello} {s : ServerHello
 
 end HybridTranscript
 end TritFormal
+
+-- @proof-triple positive: combine_eq_iff
+-- @proof-triple negative: transcript_ne_of_server_diff
+-- @proof-triple hardened: select_head_eq

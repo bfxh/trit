@@ -344,3 +344,7 @@ end Logic
 end WSP
 end TritFormal
 
+
+-- @proof-triple positive: atLeastTwoOnes_forward_eq_trace
+-- @proof-triple negative: atLeastTwoOnes_hidden_not_injective
+-- @proof-triple hardened: atLeastTwoOnes_net_eq_dfa

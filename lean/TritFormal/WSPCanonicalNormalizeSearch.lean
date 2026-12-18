@@ -508,3 +508,7 @@ end NormalizeSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: applyColNegs_row_length
+-- @proof-triple negative: normalizeNet_zipper_skeletonKey_eq_pathsFromMin
+-- @proof-triple hardened: normalizeNet_zipper_chooseFirstMin_stateLayerPaths_state_eq

@@ -377,3 +377,7 @@ theorem rowAllowed_eq_table_lookup (l : Layer) {i : Nat}
 end GaugeRowTable
 end WSP
 end TritFormal
+
+-- @proof-triple positive: rowAllowed_eq_table_lookup
+-- @proof-triple negative: rowKeys_ne_nil
+-- @proof-triple hardened: rowAllowed_iff_firstRowMin

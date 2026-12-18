@@ -218,3 +218,7 @@ theorem setAt_setAt_heap_comm_of_known_known (h : HeapVec) (i j : Nat)
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: allZero_eq_false_of_heapBitAt_true
+-- @proof-triple negative: unknowns_eq_of_unknownBit_eq_normalized
+-- @proof-triple hardened: allZero_of_forall_heapBitAt_false

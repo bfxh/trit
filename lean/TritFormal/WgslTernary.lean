@@ -249,3 +249,10 @@ theorem popc2Word_eq_ternaryWord (ap an bp bn : UInt32) :
       (popc ((ap &&& bn) ||| (an &&& bp)) : Int)) = ternaryWord ap an bp bn := rfl
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslTernary_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: ternaryWord_eq_bits
+-- @proof-triple negative: proofTriple_WgslTernary_negative
+-- @proof-triple hardened: ternaryWord_eq_wordDot

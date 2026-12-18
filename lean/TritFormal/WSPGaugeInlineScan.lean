@@ -230,3 +230,7 @@ theorem scanChoicesAllowedBounded_eq_none_iff (keys : Nat → List Int)
 end GaugeInline
 end WSP
 end TritFormal
+
+-- @proof-triple positive: scanChoicesAllowedBounded_eq_some_iff
+-- @proof-triple negative: exists_scanChoicesAllowed_with_rowPrefilter_best_and_kept_fullKeyMin
+-- @proof-triple hardened: scanChoicesAllowedBounded_eq_none_iff

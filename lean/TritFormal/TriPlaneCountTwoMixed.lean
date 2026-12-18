@@ -149,3 +149,7 @@ theorem countUnknowns_trySet_trySet_known_unknown_of_unknown_unknown
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: countUnknowns_pos_of_unknownBit
+-- @proof-triple negative: countUnknowns_trySet_trySet_known_unknown_of_unknown_unknown
+-- @proof-triple hardened: countUnknowns_setAt_known_unknown_of_known_known

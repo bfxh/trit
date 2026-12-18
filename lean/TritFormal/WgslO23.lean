@@ -321,3 +321,7 @@ theorem o23_safety (p : Params) (rowBase colBase : Nat) (hfit : FitBounds p)
   · intro row col hrow hcol; exact output_index_lt hrow hcol
 
 end TritFormal.WGSL
+
+-- @proof-triple positive: tiled2o3_thread_correct
+-- @proof-triple negative: not_both_of_and_eq_zero
+-- @proof-triple hardened: o23_safety

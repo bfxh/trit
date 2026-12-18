@@ -18,11 +18,10 @@ trit-formal / WSPRepair.lean
 
 1. 本模型**不剪同坐标**（`repair.rs` 的 `patch.same_coord` 跳过）。结论因此更强
    （对所有补丁成立），而 `WSPPatchTx.exists_dedup_patch` 说明那条剪枝不损失最短解；
-2. 本模型**不去重**（`repair.rs` 的 `visited`）。实现侧已把去重键从
-   `Net::state_hash()`（FNV-1a 64，`WSPChecksum.fnv_not_injective` 说明它不是单射）
-   换成无损键 `Net::state_key()`（`net/state.rs`：等键 ⟺ 状态逐位相同），所以去重只删
-   真正相同的状态；但"去重不改变首次命中深度"（相同状态有相同后继）这一步**仍未形式化**，
-   本模型选择不去重（结论更强、更保守）；
+2. 本模型**不去重**（`repair.rs` 的 `visited`）。实现侧用无损键 `Net::state_key()`
+   （`net/state.rs`：等键 ⟺ 状态逐位相同），去重只删真正相同的状态；"精确键逐层去重
+   不改变首次命中深度"与"非单射键会丢解"由 `WSPRepairDedup` 形式化。
+   本模型仍选择不去重（结论更强、更保守）；
 3. 候选集是外部给定的 `cands`（对应 `scope::candidates` / `scoped_candidates` 的输出），
    最小性是"相对候选集"的。
 
@@ -359,3 +358,7 @@ theorem demo_minimal_all :
 end Repair
 end WSP
 end TritFormal
+
+-- @proof-triple positive: expand_step_mem
+-- @proof-triple negative: extendOne_spec
+-- @proof-triple hardened: layerAt_complete

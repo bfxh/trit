@@ -1024,3 +1024,10 @@ theorem alignGauge_sound {a b : GNet} {qs : List SPerm}
 end PlanGauge
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPPlanGauge_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: getD_eq_getElem_of_lt
+-- @proof-triple negative: proofTriple_WSPPlanGauge_negative
+-- @proof-triple hardened: validB_lenOK

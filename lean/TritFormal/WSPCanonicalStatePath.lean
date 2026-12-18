@@ -292,3 +292,7 @@ end StatePath
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: layerBranches_statePaths_min_eq
+-- @proof-triple negative: chooseMinState
+-- @proof-triple hardened: flatMap_congr

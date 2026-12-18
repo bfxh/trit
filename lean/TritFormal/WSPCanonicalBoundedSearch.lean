@@ -432,3 +432,7 @@ end BoundedSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: layerLowerPruneExact_eq_true_iff
+-- @proof-triple negative: layerLowerPruneExact_fires_not_prefix
+-- @proof-triple hardened: searchBestBoundedLayer_eq_mergeBest

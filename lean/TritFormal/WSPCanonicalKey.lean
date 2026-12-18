@@ -733,3 +733,7 @@ end CanonicalKey
 end WSP
 end TritFormal
 
+
+-- @proof-triple positive: layerKey_length_eq
+-- @proof-triple negative: levelwise_argmin_not_beaten
+-- @proof-triple hardened: KeyLt

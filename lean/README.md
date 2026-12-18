@@ -852,6 +852,9 @@ decodeBE? cs =
 | WSPDiff | `diff_spec` / `diffFrom_eq_nil_iff` | diff 充分性（施加 diff 一定到位）与空补丁判定 | `Patch::diff` |
 | WSPPatchDsl | `apply_eq_applyAux_patch` / `apply_write_same` / `apply_write_get?_ne` / `apply_diffTo` | 逐点 edit DSL：`nop` / `write` / `diffTo` / `seq`；同值保持、单坐标 frame、精确 diff、组合语义 | `WSPPatchTx` / `WSPDiff` |
 | WSPRepair | `layerAt_sound` / `layerAt_complete` / `search_minimal_all` | BFS 逐层不漏解；候选集为全部单点编辑时给全域最小 | `repair.rs::bfs` |
+| WSPRepairDedup | `anyGoal_dedupLayer` / `searchDedup_eq` / `noninjective_key_dedup_loses_goal` | 精确键逐层去重保持层内解存在性与首次命中深度；常量键反例说明非单射会丢解 | `repair.rs::bfs` 的 `visited` |
+| WSPNetReadout | `readout_two` / `signQ_neg_scale_flips` / `checkedReadout_two` | f32 读数分支（raw / sign / raw_trit）与正 scale guard；负 scale 翻转符号反例 | `net.rs::readout` |
+| WSPNetStateKey | `keyNetTuple_inj` / `distinct_states_distinct_bytes` / `keyNetBytes_eq_of_eq` | 无损状态键字段单射与字节布局；scale 不参与键 | `net/state.rs::state_key` |
 | WSPRefactor | `mergeLayer_resid` / `splitLayer_join` / `splitLayer_join_total` | merge_vote 的 resid 保真；split→join 取回原层与末行总数检查 | `merge/vote.rs` / `artifact_shard` |
 | WSPAudit | 追加不变量 / 单字节篡改拒绝 / `reseal_any` / `substitution_undetected` | 审计链正结果与两条负结果 | `audit.rs` |
 | WSPSkip | `zero_layer_skip_identity` / `addSign_neg_self` / `skip_single_row_abstains` / `plain_negate_row_invariant` / `skip_negate_row_breaks` | 零层残差跳连是恒等（`y = sign(act + x)`）；2 层 1×1 最小反例：无跳连时整行取反是 gauge 的，开跳连后把输出从 `0` 变成 `-1` | `skip` 语义；Rust 锚点 `crates/trit-wspace/tests/residual_gauge.rs` |
@@ -4063,9 +4066,11 @@ Naga/驱动翻译与真实 GPU 执行不在本模块；u32 算术不回绕由 `M
 约束（无 `sorry` / `admit` / `axiom`）。只写正向安全包、不写反例和不变量加固
 证明的 PR，`scripts/lean_proof_triple.py` 直接判红，CI 不通过。
 
-历史已合入模块冻结在 `scripts/lean_proof_triple_baseline.json` 中豁免且只许变短；
-新文件不得登记进基线绕过门禁。历史文件若在 PR 中新增 `theorem` / `lemma`，该文件
-同样必须补齐完整三件套（`lean.yml` 用 `--base FETCH_HEAD` 检查）。
+历史已合入模块曾冻结在 `scripts/lean_proof_triple_baseline.json` 中豁免；2026-12-19 已把
+192 条历史豁免全部回填并**清空基线**（`files: []`），冻结为空表且禁止再登记文件。
+构建配置/转储入口/导入伞/向量生成脚本由脚本的 `NON_PROOF_FILES` /
+`NON_PROOF_PREFIXES` 明确排除，不冒充证明模块；其余全部证明模块必须携带完整三件套，
+PR 中新增 `theorem` / `lemma` 时同样检查（`lean.yml` 用 `--base FETCH_HEAD`）。
 
 ### 6.27 trit-gpu 并发内存模型：barrier 分相与 atomicAdd（`WgslConcurrency`，2026-12-17）
 
@@ -4303,19 +4308,19 @@ lake env lean --run CompileDump.lean  # 手工转储 compile 的层权重（stdi
   `compile_suffix_forward` / `compile_ignores_suffix`。
   代价是换位引理按用途写成两条**单态**版（值域 `Int` / `Trit`）；
   早先的全多态版本会带进 `Classical.choice`，已删除。
-- **WSP 未证栏（本轮收窄后）**：`Patch` 事务层与 `repair` 的最小编辑数最优性**已经建模**
-  （`WSPPatchTx` / `WSPDiff` / `WSPRepair`），剩下的缺口只有三处，且都写在对应模块的
-  文件头里：① 去重：原先 `repair.rs` 的 `visited: HashSet<u64>` 按 `Net::state_hash()`
-  判等，而 `state_hash` 不是单射（`fnv_not_injective`），去重原则上会误删状态；**本轮已换成
-  `HashSet<Box<[u8]>>` + `Net::state_key()`**（等键 ⟺ 状态逐位相同，`net/state.rs`），
-  哈希不再参与判等。`WSPRepair` 的层定义仍**不去重**（更保守），"去重不改变首次命中深度"
-  这条论证（相同状态有相同后继）**未形式化**，目前只由 `state_key` 的编码结构与单测承担；
-  ② 最小性原来只相对**给定候选编辑集**，现已抬成**全域最小**——`allCands n` 覆盖所有
-  坐标在界内的单点编辑，`search_minimal_all` 给出「任一能把 `goal` 做成的补丁长度
-  ≥ 首次命中层号」；仍然不含行级编辑（见文末 WSPPatchTx 边界）；
-  ③ 大网络的 `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs`
-  自己也没这么主张），模型只镜像小网络那条 BFS。任意非相邻置换、跨多层整链、
-  任意前后缀现在都有了（`preAct_of_perm_zip` / `forward_swap_units_at`），不再挂在未证栏。
+- **WSP 未证栏（本轮收口后）**：`.github/lean-pending.txt` 当前为空；`net/**` 与
+  `repair/**` 已移入证明域。`Patch` 事务层、`repair` 最小编辑数、无损状态键与 f32
+  读数分支均已建模（`WSPPatchTx` / `WSPDiff` / `WSPRepair` / `WSPRepairDedup` /
+  `WSPNetStateKey` / `WSPNetReadout`），并由 `WSPNetRepairVectors` 从 Rust 实跑
+  `readout` / `state_key` / `repair` 逐例对拍。仍如实保留的边界：① 大网络的
+  `radius1 → radius2 → beam_width` 束搜索**没有**最小性保证（`repair.rs` 自己也没这么
+  主张），模型只镜像小网络 BFS；② `WSPRepairDedup` 证明的是逐层精确键去重保持解存在性
+  与首次命中深度，Rust 的全局 `visited` 跨层剪枝靠同一「等键⟺状态相同」事实与向量对拍
+  支撑，未单独做跨层状态集形式化；③ f32 读数用精确有理数 `Q` 模型覆盖分支与乘法，
+  IEEE-754 舍入/溢出仍由 `WSPF32Bits` 分类模型与 Rust 向量对拍承担，不是完整 IEEE 语义；
+  ④ 行级编辑（`SwapRows` / `NegateRow` / tile）没有进 `WSPRepair` 模型。
+  任意非相邻置换、跨多层整链、任意前后缀现在都有了（`preAct_of_perm_zip` /
+  `forward_swap_units_at`），不再挂在未证栏。
 - **本轮新增的公理面事实（如实记录）**：`WSPDiff` / `WSPRepair` / `WSPChecksum` 的新定理
   实测 `[propext, Quot.sound]`（`WSPRepair` 的 `layerAt_sound` / `layerAt_complete` /
   `search_sound` 只有 `[propext]`）；但 `WSPPatchTx` §5 的 `applyAux_dedup` /

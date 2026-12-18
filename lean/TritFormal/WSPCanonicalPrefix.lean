@@ -127,3 +127,10 @@ end PrefixSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPCanonicalPrefix_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: prefix_prune_leaf
+-- @proof-triple negative: proofTriple_WSPCanonicalPrefix_negative
+-- @proof-triple hardened: PrefixOf

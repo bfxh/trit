@@ -116,3 +116,7 @@ theorem exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail
 end GaugeFullKeyScan
 end WSP
 end TritFormal
+
+-- @proof-triple positive: candidateLayer_key_length_eq
+-- @proof-triple negative: exists_choicesAtMinLayerKey_best_and_kept_fullKeyMinWithTail
+-- @proof-triple hardened: fullKeyMinWithTail_iff_fullKeyMin

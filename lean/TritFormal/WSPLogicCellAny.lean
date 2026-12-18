@@ -1183,3 +1183,7 @@ end Logic
 end WSP
 end TritFormal
 
+
+-- @proof-triple positive: any_beq_true_of_mem
+-- @proof-triple negative: hasTarget_ne
+-- @proof-triple hardened: runCellAccept_any_wf

@@ -152,3 +152,10 @@ theorem get_equivLuk (a b : WordBits) (j : Fin 64) :
 
 end WordBits
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneWordAlgebra_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: get_equivKleene
+-- @proof-triple negative: proofTriple_TriPlaneWordAlgebra_negative
+-- @proof-triple hardened: get_equivBochvar

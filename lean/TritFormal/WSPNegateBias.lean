@@ -115,3 +115,7 @@ theorem negateTritOnly_breaks_generic (m : Int) (hm : m ≠ 0) :
 end NegateBias
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signOf_neg_int
+-- @proof-triple negative: negateTritOnly_breaks_generic
+-- @proof-triple hardened: negate_negate

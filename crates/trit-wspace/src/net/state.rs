@@ -1,8 +1,8 @@
-//! `Net::state_hash`：行为状态哈希。
-//!
-//! 只覆盖权重与偏置；scale 是规范自由度，故意排除。
+//! `Net::state_hash`：行为状态哈希（FNV-1a 64；scale 是规范自由度，故意排除）。
 
 use super::{Net, fnv};
+
+mod key;
 
 impl Net {
     /// 行为状态哈希：只覆盖权重与偏置（scale 是规范自由度，故意排除）。

@@ -72,9 +72,8 @@
 #   WSPWire.lean —— wsp2.rs 的 from_wsp2 / to_wsp2 与 wsp2/bytes.rs、wsp2/write.rs 全链路：
 #                    真实 v2/v1 布局、flags bit0、2-bit 打包、FNV、分配护栏、版本/层数/尾部、
 #                    f32 scale/bias_f32 位判定与跨层形状校验（Wsp2WireVectors 段逐例对拍）。
-#   net.rs 的 f32 读数 / scales 乘法、repair.rs 仍没有完整模型 —— 它们继续留在这张清单里。
-
-crates/trit-wspace/src/net.rs
-crates/trit-wspace/src/net/**
-crates/trit-wspace/src/repair.rs
-crates/trit-wspace/src/repair/**
+#   net.rs 的 f32 读数 / scales 乘法、net/state.rs 的无损状态键、repair.rs 逐层去重
+#   已有 WSPNetReadout / WSPNetStateKey / WSPRepairDedup 与 WSPNetRepairVectors 逐例对拍，
+#   已移入 .github/lean-scope.txt。
+#
+# 当前没有未证明路径。

@@ -389,3 +389,7 @@ end TritFormal
 
 
 
+
+-- @proof-triple positive: writePairs_getD_of_not_mem
+-- @proof-triple negative: getD_set_of_ne
+-- @proof-triple hardened: setTile_revert

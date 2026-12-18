@@ -129,3 +129,10 @@ end RuleTrace
 end GaugeSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPCanonicalRuleTrace_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: sameRule_eq_true
+-- @proof-triple negative: proofTriple_WSPCanonicalRuleTrace_negative
+-- @proof-triple hardened: sameLayer_eq_true

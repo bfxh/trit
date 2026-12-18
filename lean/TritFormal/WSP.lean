@@ -223,3 +223,7 @@ example : Net.forward xorNet [.False, .False] = [.False] := by decide
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: signOf_mul_pos
+-- @proof-triple negative: signOf_neg
+-- @proof-triple hardened: toInt_inj

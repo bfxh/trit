@@ -171,3 +171,7 @@ end Rule
 end Tx
 end WSP
 end TritFormal
+
+-- @proof-triple positive: apply_eq_applyAux_patch
+-- @proof-triple negative: apply_write_get
+-- @proof-triple hardened: run_after_ok

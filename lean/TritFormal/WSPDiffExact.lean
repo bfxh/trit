@@ -166,3 +166,7 @@ theorem runF32_ne_self_of_setBias (f : List Int) (hf : f ≠ []) (p : List Edit)
 end DiffExact
 end WSP
 end TritFormal
+
+-- @proof-triple positive: runF32_eq
+-- @proof-triple negative: runF32_ne_self_of_setBias
+-- @proof-triple hardened: stepF32_eq

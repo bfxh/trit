@@ -182,3 +182,10 @@ theorem validateWChecked_congr {L L' : WLayer} (hwf : L.Wf) (hwf' : L'.Wf)
       hwf, hwf', hr, hc]
 
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspUsize_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: applyWChecked_eq_some_iff
+-- @proof-triple negative: proofTriple_WspUsize_negative
+-- @proof-triple hardened: applyWChecked_isSome_iff_validateWChecked

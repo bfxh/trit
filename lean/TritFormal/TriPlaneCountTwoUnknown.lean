@@ -69,3 +69,7 @@ theorem countUnknowns_setAt_two_unknown_of_unknown_unknown (h : HeapVec) (i j : 
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: countUnknowns_setAt_two_unknown_of_known_known
+-- @proof-triple negative: countUnknowns_setAt_two_unknown_of_unknown_unknown
+-- @proof-triple hardened: countUnknowns_setAt_two_unknown_of_known_unknown

@@ -270,3 +270,7 @@ theorem negZero_mag_unreachable :
 end F32Bits
 end WSP
 end TritFormal
+
+-- @proof-triple positive: writeBias_eq_or_none
+-- @proof-triple negative: negZero_mag_unreachable
+-- @proof-triple hardened: isFiniteb_allOnes

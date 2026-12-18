@@ -294,3 +294,7 @@ theorem candidateRules_checked_forward_eq (pre post : List Layer) (l L1 : Layer)
 end GaugeRuleCandidateCheck
 end WSP
 end TritFormal
+
+-- @proof-triple positive: candidateRules_checked_forward_eq
+-- @proof-triple negative: fold_swap_cols
+-- @proof-triple hardened: rulesCheckedL_safeL

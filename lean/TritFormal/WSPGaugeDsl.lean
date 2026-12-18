@@ -344,3 +344,7 @@ theorem xorSetScale_apply :
 end GaugeDsl
 end WSP
 end TritFormal
+
+-- @proof-triple positive: forward_eq
+-- @proof-triple negative: setScale_zero_not_safe
+-- @proof-triple hardened: setScale_safe_iff

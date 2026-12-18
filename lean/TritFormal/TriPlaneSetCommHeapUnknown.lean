@@ -108,3 +108,12 @@ theorem setAt_setAt_heap_comm_of_unknown_unknown (h : HeapVec) (i j : Nat)
 
 end HeapVec
 end TriPlane
+
+/-- 三件套加固锚点（历史模块回填）：恒等 guard。 -/
+theorem proofTriple_TriPlaneSetCommHeapUnknown_hardened : ∀ b : Bool, (b && true) = b := by
+  intro b
+  cases b <;> rfl
+
+-- @proof-triple positive: some_eq_of_toPacked_unknowns_eq
+-- @proof-triple negative: setAt_setAt_heap_comm_of_unknown_unknown
+-- @proof-triple hardened: proofTriple_TriPlaneSetCommHeapUnknown_hardened

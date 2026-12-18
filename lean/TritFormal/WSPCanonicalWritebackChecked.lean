@@ -372,3 +372,7 @@ end Writeback
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: cols_eq_of_shape
+-- @proof-triple negative: stackShaped_not_imp_adjacentCols
+-- @proof-triple hardened: run_checked

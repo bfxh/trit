@@ -272,3 +272,7 @@ theorem layerEdits_demo :
 end DiffExactLayer
 end WSP
 end TritFormal
+
+-- @proof-triple positive: runM_nil_preserved
+-- @proof-triple negative: stepM_of_not_biasAt
+-- @proof-triple hardened: stepM_of_biasAt

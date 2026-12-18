@@ -110,3 +110,13 @@ crates/trit-wspace/src/wsp2/index_io.rs
 crates/trit-wspace/src/wsp2.rs
 crates/trit-wspace/src/wsp2/bytes.rs
 crates/trit-wspace/src/wsp2/write.rs
+
+# 网络读数、无损状态键与修补：WSPNetReadout 建模 f32 读数分支（raw/raw_trit、
+# 隐藏层符号、正 scale guard），WSPNetStateKey 建模 state_key 字节布局与字段单射，
+# WSPRepairDedup 建模精确键逐层去重与首次命中深度；WSPNetRepairVectors（由
+# examples/net_repair_vectors.rs 生成）逐例对拍 Net::readout / Net::state_key / repair
+crates/trit-wspace/src/net.rs
+crates/trit-wspace/src/net/**
+crates/trit-wspace/src/repair.rs
+crates/trit-wspace/src/repair/**
+crates/trit-wspace/examples/net_repair_vectors.rs

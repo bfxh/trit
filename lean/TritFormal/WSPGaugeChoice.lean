@@ -359,3 +359,7 @@ theorem keptByMinKey_subset_firstRowMin {l : Layer} {m : List Int} {i : Nat}
 end GaugeChoice
 end WSP
 end TritFormal
+
+-- @proof-triple positive: keyLtBool_eq_true_iff
+-- @proof-triple negative: exists_candidateMinKey_lowerBound
+-- @proof-triple hardened: KeyLt_iff_lt

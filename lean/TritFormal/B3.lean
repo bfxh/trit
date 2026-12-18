@@ -129,3 +129,7 @@ theorem lem_fails : ¬ ∀ a, bor a (Ternary.knot a) = Ternary.True :=
   fun h => absurd (h Ternary.Unknown) (by decide)
 
 end B3
+
+-- @proof-triple positive: de_morgan_and
+-- @proof-triple negative: lem_fails
+-- @proof-triple hardened: band_poison_left

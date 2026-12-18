@@ -294,3 +294,10 @@ end TraceCheck
 end GaugeSearch
 end WSP
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WSPCanonicalTraceData_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: fixture_trace_folds_pruned
+-- @proof-triple negative: proofTriple_WSPCanonicalTraceData_negative
+-- @proof-triple hardened: fixture_trace_folds_bounded

@@ -544,3 +544,7 @@ theorem nonSelfFalseDfa_unknown_run3_ne :
 end Logic
 end WSP
 end TritFormal
+
+-- @proof-triple positive: symbolOf_eq_opt
+-- @proof-triple negative: nonSelfFalseDfa_unknown_run_ne
+-- @proof-triple hardened: lastStep_bound

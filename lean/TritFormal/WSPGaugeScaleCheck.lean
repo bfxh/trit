@@ -409,3 +409,7 @@ theorem not_gate_net2x2_nan : ¬ ScaleGate net2x2 0 0 0x7FC00000 := by
 end GaugeScaleCheck
 end WSP
 end TritFormal
+
+-- @proof-triple positive: decode_pos_iff
+-- @proof-triple negative: not_gate_net2x2_row2
+-- @proof-triple hardened: scaleGate_iff_safeChecked

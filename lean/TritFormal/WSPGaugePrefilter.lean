@@ -132,3 +132,7 @@ theorem exists_firstRowMin (l : Layer) (hrows : 0 < l.rows)
 end GaugePrefilter
 end WSP
 end TritFormal
+
+-- @proof-triple positive: candidateKeys_equal_length
+-- @proof-triple negative: candidateKeys_ne_nil
+-- @proof-triple hardened: keptByLayerFilter_iff_fullKeyMin

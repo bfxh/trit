@@ -65,3 +65,7 @@ theorem get?_trySet_some_ne (h : HeapVec) (i j : Nat) (x : Ternary) (h' : HeapVe
 
 end HeapVec
 end TriPlane
+
+-- @proof-triple positive: trySet_some_eq_setAt_aux
+-- @proof-triple negative: unknownBit_trySet_some_ne
+-- @proof-triple hardened: onesBit_trySet_some_ne

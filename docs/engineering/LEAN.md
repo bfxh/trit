@@ -1,13 +1,13 @@
 # Lean 4 证明锚点：小仓库如何直证 TriVec
 
-> 状态：**第二个锚点（模型层）**。`interop/lean` 这个零依赖小仓库已经证明
+> 状态：**模型层 + 数据桥均已接线**。`interop/lean` 这个零依赖小仓库已经证明
 > `TriVec` 的单点操作与位平面公式；代码层（真实 `u64` 字与循环）由
-> `verus/` 锚点证明，两者证的是同一句话。数据桥（bulk profile）是下一轮。
+> `verus/` 锚点证明，两者证的是同一句话。bulk 数据桥已落地并通过 768/768 对拍。
 
 ## 1. 一句话结论
 
 `interop/lean` 是**一个独立的小 Lake 包**（固定 Lean 4.37.1、零 Mathlib、
-7 个构建目标、`Trit/Bulk.lean` 约 330 行），它不需要把 `trit-core` 搬进 Lean，
+`Trit` 库 + `tritLean` 可执行、`Trit/Bulk.lean` 约 330 行），它不需要把 `trit-core` 搬进 Lean，
 也不需要枚举 2^n 个位模式，就能对**所有长度、所有下标**证明：
 
 ```text
@@ -35,8 +35,9 @@ interop/lean/               独立 Lake 包（lean-toolchain = 4.37.1）
 ├── Trit/K3.lean            K3 语义、位平面 encode/decode、andBits/orBits/notBits
 ├── Trit/Belnap4.lean       Belnap 四值语义与位平面公式
 ├── Trit/Pack5.lean         5-trit pack/unpack 往返与错误语义
-├── Trit/Bulk.lean          TriVec 模型：view/fromTernary/get/set + 平面公式（本轮）
-├── Main.lean               tritLean：输出 738 条 conformance JSONL
+├── Trit/Bulk.lean          TriVec 模型：view/fromTernary/get/set + 平面公式
+├── Trit/BulkEmit.lean      bulk 向量发射（含 --bulk-query 查询流）
+├── Main.lean               tritLean：输出 738 条原语义 + 30 条 bulk = 768 条 JSONL
 └── Trit.lean               汇总导入
 ```
 
@@ -71,14 +72,14 @@ interop/lean/               独立 Lake 包（lean-toolchain = 4.37.1）
 
 | 层 | 文件 | 证什么 | 覆盖量 |
 |---|---|---|---|
-| Lean 模型 | `interop/lean/Trit/Bulk.lean` | `view/fromTernary/get/set` 的律、平面公式 ≡ 标量、`wf` 维持 | 35 条定理，∀ `len`/`i` |
+| Lean 模型 | `interop/lean/Trit/Bulk.lean` | `view/fromTernary/get/set` 的律、平面公式 ≡ 标量、`wf` 维持 | 38 条定理，∀ `len`/`i` |
 | Verus 代码 | `verus/src/bulk.rs` + `bulk/proofs.rs` | 真实 `u64` 平面与 `Vec` 循环的结果视图 ≡ 标量 | 见 `verus/README.md` 的 verified 计数 |
-| 数据桥 | `interop/lean/Main.lean` + `interop/runner` | 两边可执行结果逐条一致（K3/B4/Pack5 共 738 条） | 738/738；bulk 下一轮 |
+| 数据桥 | `interop/lean/Main.lean` + `interop/runner` | 两边可执行结果逐条一致（原 738 条 + bulk 30 条） | 768/768 |
 
 三层不是互相替代：Lean 不建模 `u64` 打包与 `Vec` 分配，Verus 不建模
 Lean 的归纳定义；数据桥把“两边说的是同一件事”变成可执行检查。
 
-## 4. 本轮新增的定理（`Trit/Bulk.lean`）
+## 4. 本轮新增的定理（`Trit/Bulk.lean`，共 38 条）
 
 ### 4.1 表示与基础
 
@@ -119,9 +120,10 @@ Lean 的归纳定义；数据桥把“两边说的是同一件事”变成可执
 
 ```bash
 cd interop/lean
-lake build                                   # 7 个目标；无 sorry、无 Mathlib
-lake exe tritLean > /tmp/lean-vectors.jsonl  # 738 条 conformance JSONL
+lake build                                   # Trit 库 + tritLean；无 sorry、无 Mathlib
+lake exe tritLean > /tmp/lean-vectors.jsonl  # 768 条 conformance JSONL
 cd ../runner && cargo run --release -- --bridge /tmp/lean-vectors.jsonl
+cd ../runner && cargo run --release -- --bulk-random ../lean/.lake/build/bin/tritLean
 ```
 
 CI：`.github/workflows/conformance.yml` 的 `lean 4 semantics` job
@@ -152,10 +154,10 @@ lake env lean /tmp/Audit.lean
 
 ## 6. 未证 / 不在本仓库范围
 
-- **bulk 的数据桥**：`Main.lean` 还没有输出 `TriVec` 向量，`interop/vectors/`
-  没有 `bulk.json`，runner 没有 `bulk` profile。下一轮按 K3 的同一模板加三处
-  （`vectors/bulk.json`、`schema` 的 profile 枚举、`runner` 的 `run_bulk`），
-  把“`from_ternary → get/set → and/or/not` 的端到端结果”变成 700+ 条对拍。
+- **bulk 数据桥已落地**：`Main.lean` 在 738 条原语义之后追加 30 条 `TriVec` 向量，
+  `interop/vectors/bulk.json`、schema 的 `bulk` profile、runner 的 `run_bulk` 均已接线；
+  `runner --bridge` 实测 `768/768 pass, 0 fail, 768 lines`，`--bulk-random` 10,000 对
+  随机抽样 `DIFF=0`（证据见 `docs/specs/S-PLUS-TRIVEC-BRIDGE.evidence.json`）。
 - **`u64` 打包、padding 掩码、`usize` 溢出**：Lean 模型按无限位平面，
   不建模 64 位窗口与 `len` 外清零；这些由 `verus/` 与 `tests/bridge_bulk.rs` 覆盖。
 - **`Vec` / `Option` 的分配与别名**：模型是纯函数，不建模
@@ -167,7 +169,7 @@ lake env lean /tmp/Audit.lean
 
 ## 7. 路线图
 
-1. **Bulk 数据桥**：`vectors/bulk.json` + schema + runner，纳入 `conformance.yml`。
+1. ~~**Bulk 数据桥**~~（已完成）：`vectors/bulk.json` + schema + runner + `Main.lean`，已纳入 `conformance.yml`，768/768。
 2. **公理审计**：CI 增加 `#print axioms` 步骤，禁止 `sorryAx` 进入主分支（门禁：`scripts/lean_axioms.py`）。
 3. **对齐表**：把“Lean 定理名 ↔ Verus 证明名 ↔ 主库函数”的对应写成
    `docs/engineering/VERIFICATION.md` 的一张三列对照表（人工维护，CI 检查名字存在）。

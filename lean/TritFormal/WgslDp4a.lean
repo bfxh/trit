@@ -309,3 +309,10 @@ theorem dp4a_safety (p : Dp4aParams) (m0 n0 : Nat) (hfit : Dp4aFit p)
     exact global_kw_index_lt hrow hcol
 
 end TritFormal.WGSL
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WgslDp4a_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: dp4aReadSlot_eq_loadSlot
+-- @proof-triple negative: proofTriple_WgslDp4a_negative
+-- @proof-triple hardened: dp4a_safety

@@ -555,3 +555,7 @@ theorem journal_negateRow_f32_vector :
         [.negateRow 0] = some F := by
   decide
 
+
+-- @proof-triple positive: applyAllWJ_length_aux
+-- @proof-triple negative: applyOneWF_undo_plain
+-- @proof-triple hardened: applyAllWFJ_revert_aux

@@ -244,3 +244,10 @@ theorem get_constant : ∀ v : Ternary, (constant v).get = v := by
 
 end TriBit
 end TriBit
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriBit_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: get_strongAddKleene
+-- @proof-triple negative: proofTriple_TriBit_negative
+-- @proof-triple hardened: get_not

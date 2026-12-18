@@ -1066,3 +1066,7 @@ end FuelSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: fold_none_eq_none
+-- @proof-triple negative: searchBestBounded_none_iff_within
+-- @proof-triple hardened: searchBestBounded_some_stats

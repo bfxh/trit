@@ -922,3 +922,7 @@ end CostBoundedStats
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: searchBestLayerKept_eq_mergeBest_of_inv
+-- @proof-triple negative: searchBestCostCountsLayer_succ_of_prefix
+-- @proof-triple hardened: searchBestStatsCountsLayer_bounded_le_pruned

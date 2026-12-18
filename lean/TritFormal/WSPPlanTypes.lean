@@ -87,3 +87,7 @@ theorem planOutcome_cases (outcome : PlanOutcome) :
 end PlanTypes
 end WSP
 end TritFormal
+
+-- @proof-triple positive: editPlan_toPlan_steps
+-- @proof-triple negative: planOutcome_cases
+-- @proof-triple hardened: defaultPlanOptions_fields

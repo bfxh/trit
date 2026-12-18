@@ -46,7 +46,7 @@ struct State {
     patch: Patch,
     loss: usize,
     energy: f32,
-    key: u64,
+    key: Vec<u8>,
 }
 
 /// 搜一个让 `oracle` 全部通过的补丁；预算内找不到返回 `None`。
@@ -93,15 +93,15 @@ pub fn repair(net: &Net, oracle: &Oracle, options: &RepairOptions) -> Result<Opt
         }
         let energy = energy(&trial, oracle, options.keep.as_ref())?;
         seeds.push(State {
-            key: trial.state_hash(),
+            key: trial.state_key(),
             net: trial,
             patch: Patch::new(vec![candidate.clone()]),
             loss,
             energy,
         });
     }
-    let mut visited: HashSet<u64> = seeds.iter().map(|state| state.key).collect();
-    visited.insert(net.state_hash());
+    let mut visited: HashSet<Vec<u8>> = seeds.iter().map(|state| state.key.clone()).collect();
+    visited.insert(net.state_key());
 
     // 半径 2：仍然是最小解（两条不同坐标的编辑）。
     if options.max_edits >= 2 && candidates.len() * candidates.len() <= options.exhaustive_pairs {
@@ -142,8 +142,8 @@ pub fn repair(net: &Net, oracle: &Oracle, options: &RepairOptions) -> Result<Opt
                 }
                 let mut trial = state.net.clone();
                 candidate.apply_to(&mut trial)?;
-                let key = trial.state_hash();
-                if !visited.insert(key) {
+                let key = trial.state_key();
+                if !visited.insert(key.clone()) {
                     continue;
                 }
                 evaluated += 1;
@@ -188,8 +188,8 @@ fn bfs(
 ) -> Result<Option<Repair>> {
     let candidates = scoped_candidates(net, options);
     let mut evaluated = 0usize;
-    let mut visited: HashSet<u64> = HashSet::new();
-    visited.insert(net.state_hash());
+    let mut visited: HashSet<Vec<u8>> = HashSet::new();
+    visited.insert(net.state_key());
     let mut frontier: Vec<(Net, Patch)> = vec![(net.clone(), Patch::default())];
     for _depth in 1..=options.max_edits {
         let mut next = Vec::new();
@@ -200,7 +200,7 @@ fn bfs(
                 }
                 let mut trial = state.clone();
                 candidate.apply_to(&mut trial)?;
-                let key = trial.state_hash();
+                let key = trial.state_key();
                 if !visited.insert(key) {
                     continue;
                 }

@@ -686,3 +686,7 @@ end StateSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: rustBubbleKeys_eq_sortKeys_of_mem_small
+-- @proof-triple negative: rustBubbleSwaps_ne_permSwapsAux
+-- @proof-triple hardened: rustPass_zero_eq_rustScan

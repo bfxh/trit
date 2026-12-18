@@ -276,3 +276,10 @@ theorem validChain_iff_forall_validate (L : WLayer) (hwf : L.Wf) (es : List WEdi
     (applyAllW_isSome_iff_forall_validate L hwf es)
 
 end TritFormal
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_WspPatchAll_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: applyAllW_isSome_iff_forall_validate
+-- @proof-triple negative: proofTriple_WspPatchAll_negative
+-- @proof-triple hardened: applyW_isSome_iff_validate

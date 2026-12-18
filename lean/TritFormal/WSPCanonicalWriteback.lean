@@ -272,3 +272,7 @@ end Writeback
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: run_forward_eq
+-- @proof-triple negative: writeback_net
+-- @proof-triple hardened: run_safe

@@ -386,3 +386,7 @@ def mismatchIndices (N : PlanNet) (samples : List Sample) : List Nat :=
 end PlanCandidates
 end WSP
 end TritFormal
+
+-- @proof-triple positive: mem_candidatePatterns_length
+-- @proof-triple negative: flipOptions_ne
+-- @proof-triple hardened: mem_dedupList_iff

@@ -170,3 +170,7 @@ end ComposeRules
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: sum_map_atomCount_eq_length
+-- @proof-triple negative: composeRules_concat_of_ne_nil
+-- @proof-triple hardened: rulesSafeL_composeRules_safe

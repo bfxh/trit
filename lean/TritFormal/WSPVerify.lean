@@ -189,3 +189,7 @@ theorem bounded_not_global :
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: allInputs_length_eq
+-- @proof-triple negative: bounded_not_global
+-- @proof-triple hardened: mem_allInputs

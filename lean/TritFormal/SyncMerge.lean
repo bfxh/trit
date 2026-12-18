@@ -632,3 +632,7 @@ theorem writer_key_loses (r1 r2 : Replica)
   rw [writer_key_overwrites r1 r2 hw]
   intro h
   exact hs (Option.some.inj h).symm
+
+-- @proof-triple positive: collect_eq_of_mem_iff
+-- @proof-triple negative: lookup_none_iff
+-- @proof-triple hardened: lookup_eq_of_mem_nodup

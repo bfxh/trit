@@ -719,3 +719,7 @@ end DedupSearch
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: searchBest_key_eq_dedupPaths_min
+-- @proof-triple negative: searchBest_dedup_normalizeNet_state_eq_selected
+-- @proof-triple hardened: searchBest_state_eq_dedupStatePaths_zipper

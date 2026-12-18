@@ -349,3 +349,7 @@ end Writeback
 end GaugeSearch
 end WSP
 end TritFormal
+
+-- @proof-triple positive: ixStep_valid
+-- @proof-triple negative: selected_writeback_rules_safe
+-- @proof-triple hardened: ixPaths_valid

@@ -164,3 +164,7 @@ theorem pack_example : packTrits [.True, .Unknown, .False, .True] = [134] := by 
 
 end WSP
 end TritFormal
+
+-- @proof-triple positive: packTrits_length_spec
+-- @proof-triple negative: unpackAll_packTrits
+-- @proof-triple hardened: tritCode_le

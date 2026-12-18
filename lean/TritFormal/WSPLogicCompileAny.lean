@@ -1624,3 +1624,7 @@ theorem compile_ignores_suffix (d : Dfa) (maxLen : Nat) (w extra : List Trit)
 end Logic
 end WSP
 end TritFormal
+
+-- @proof-triple positive: mem_acceptingOf_iff
+-- @proof-triple negative: compile_steps_lane_read
+-- @proof-triple hardened: acceptingOf_mem_iff_accept

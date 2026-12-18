@@ -1105,3 +1105,7 @@ theorem normalizeRuleListRows_structuralRuleTable_safeL_stackShaped
 end GaugeRuleSafe
 end WSP
 end TritFormal
+
+-- @proof-triple positive: candidateRules_apply_target_and_forward_eq
+-- @proof-triple negative: fold_negate_shape
+-- @proof-triple hardened: rulesSafeL_forward_eq

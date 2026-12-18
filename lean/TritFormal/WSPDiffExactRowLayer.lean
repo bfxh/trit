@@ -242,3 +242,7 @@ theorem two_layers_row_demo :
 end DiffExactRowLayer
 end WSP
 end TritFormal
+
+-- @proof-triple positive: runRL_getElem
+-- @proof-triple negative: stripEdit_eq_none_iff
+-- @proof-triple hardened: getElem

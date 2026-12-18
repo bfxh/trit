@@ -642,3 +642,7 @@ theorem demo_merge_self : mergeLayer demoMergeLayer demoMergeLayer = some demoMe
 end Refactor
 end WSP
 end TritFormal
+
+-- @proof-triple positive: mergeTrit_comm
+-- @proof-triple negative: mergeNet_reject_depth
+-- @proof-triple hardened: mergeTrit_idem

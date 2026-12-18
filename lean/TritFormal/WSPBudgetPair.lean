@@ -298,3 +298,7 @@ theorem walk_contract {nodes scans : Nat} {t : CostTree} {ks : List (List Int)} 
 end TritFormal.WSP.BudgetPair
 
 
+
+-- @proof-triple positive: walk_short_fails
+-- @proof-triple negative: walk_complete
+-- @proof-triple hardened: stackNodes_append

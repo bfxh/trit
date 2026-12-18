@@ -194,3 +194,7 @@ example : decodeBE? ['+', '2', '-'] = .error (.invalidDigit '2') := by
   simp [decodeBE?, parseDigits?, charToDigit?]
 
 end Balanced
+
+-- @proof-triple positive: decodeBE
+-- @proof-triple negative: encodeNat_ne_nil
+-- @proof-triple hardened: charToDigit

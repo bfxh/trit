@@ -413,3 +413,7 @@ theorem trySet_trySet_idem (h : HeapVec) (i : Nat) (x : Ternary)
 end HeapVec
 end TriPlane
 
+
+-- @proof-triple positive: normalizeUnknowns_eq_none_iff_aux
+-- @proof-triple negative: setAt_unknown_after_known_aux
+-- @proof-triple hardened: heapWordAt_eq_zero_of_allZero_aux

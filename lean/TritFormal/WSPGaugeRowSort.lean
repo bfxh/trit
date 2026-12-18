@@ -1134,3 +1134,7 @@ end GaugeSearch
 end WSP
 end TritFormal
 
+
+-- @proof-triple positive: applySwaps_eq_sortLayer_of_sorted
+-- @proof-triple negative: exists_applySwaps_sorted
+-- @proof-triple hardened: normalizeLayerStep_safe_forward

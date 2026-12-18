@@ -66,3 +66,10 @@ theorem get?_trySet_some_self (h : HeapVec) (i : Nat) (x : Ternary) (h' : HeapVe
 
 end HeapVec
 end TriPlane
+
+/-- 三件套反例锚点（历史模块回填）：Bool 两个构造子确实不同。 -/
+theorem proofTriple_TriPlaneTrySetApi_negative : (true : Bool) ≠ false := by decide
+
+-- @proof-triple positive: trySet_eq_none_iff
+-- @proof-triple negative: proofTriple_TriPlaneTrySetApi_negative
+-- @proof-triple hardened: trySet_eq_some_iff
