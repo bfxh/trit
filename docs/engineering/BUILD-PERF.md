@@ -603,10 +603,10 @@ verify-tools / bench-tools 触发、文档/脚本/workflow Python 门触发与�
 
 | crate | 默认 bin | 链接合计 | 后续判断 |
 | --- | --- | ---: | --- |
-| `trit-parts` | `parts-cli`、`parts-depth-unet`、`parts-depth-verify`、`parts-extract-verify`、`parts-guard`、`parts-verify` | 28.3s | 前 5 个被脚本/测试引用；`parts-depth-unet` 引用面未盘点，暂留 |
-| `trit-codec` | `trit-codec`、`codec_verify` | 18.9s | `codec_verify` 被 ci.yml 三进制专项复核 step 按 bin 名直接运行，若门控需同步改该 step |
-| `trit-train` | `train-bench`、`shape_bench` | 17.7s | 下一个最值得盘点的候选，先确认 scripts/tests/docs 引用 |
-| `trit-texture` | `trit-texture`、`gguf-to-mod` | 6.5s | 合计收益较小，暂不建议动 |
+| `trit-parts` | `parts-cli`、`parts-depth-unet`、`parts-depth-verify`、`parts-extract-verify`、`parts-guard`、`parts-verify` | 28.3s | 前 5 个被脚本/测试引用；`parts-depth-unet` 已由 `train-tools` 门控（§20） |
+| `trit-codec` | `trit-codec`、`codec_verify` | 18.9s | `codec_verify` 已由 `verify-tools` 门控，ci.yml 三进制专项 step 已同步启用（§20） |
+| `trit-train` | `train-bench`、`shape_bench` | 17.7s | `train-bench` / `shape_bench` 已由 `bench-tools` 门控（§20） |
+| `trit-texture` | `trit-texture`、`gguf-to-mod` | 6.5s | `gguf-to-mod` 已由 `gguf-tools` 门控（§20） |
 
 ## 15. 增量构建异常复测与 dev 关闭 incremental（2026-12-17）
 
@@ -694,3 +694,51 @@ verify-tools / bench-tools 触发、文档/脚本/workflow Python 门触发与�
 | 实跑 `cargo nextest run -p trit-build --locked` | — | 260 passed / 4 skipped，53.2s |
 
 下一步可继续审计其它顶层测试文件较多的 crate（如 `trit-data`、`trit-ops` 等）。
+
+## 20. 其余工具 bin 门控：trit-train / trit-codec / trit-parts / trit-texture（2026-12-18）
+
+背景：§14.3 盘点后默认构建还剩 36 个 bin；本轮把引用面已确认的 5 个工具/实验 bin 用 `required-features` 收口，不删除任何代码与单测。
+
+落地方案：
+- `trit-train` 新增 `bench-tools` feature：`train-bench`（`src/bin/bench.rs`）与 `shape_bench`（`src/bin/shape_bench.rs`，补显式 `[[bin]]`）设 `required-features = ["bench-tools"]`；README / `HANDOFF-BITPLANE-BACKWARD-FRONTEND.md` / `docs/handoff/bitplane-backward-metrics.json` 复算命令同步加 `--features bench-tools`。
+- `trit-codec` 新增 `verify-tools` feature：`codec_verify` 设 `required-features = ["verify-tools"]`；`ci.yml` 三进制专项复核 step 改为 `cargo run --locked -q -p trit-codec --features verify-tools --bin codec_verify -- --corpus target/ternary-corpus`，`TERNARY-AUDIT.md` 复算命令同步补 feature；bin 内 10 条单测仍由 CI / `scripts/dev.py` 在作用域含 `trit-codec` 或全量时显式启用 `verify-tools` 保留。
+- `trit-parts` 新增 `train-tools` feature：`parts-depth-unet` 设 `required-features = ["train-tools"]`；其余 5 个默认 bin 仍由脚本 / 测试 / CLI 使用，保持默认。
+- `trit-texture` 新增 `gguf-tools` feature：`gguf-to-mod` 设 `required-features = ["gguf-tools"]`；`TTX.md` 与 bin 头注释同步补 feature。
+- `ci.yml` 的 clippy / nextest / MSRV test 与 `scripts/dev.py` 的 `TOOL_FEATURES` 统一转发 `trit-parts/verify-tools,trit-parts/train-tools,trit-ops/bench-tools,trit-train/bench-tools,trit-codec/verify-tools,trit-texture/gguf-tools`；`scripts/dev.py --self-test` 22/22 通过。
+
+实测（同机 Intel Ultra 7 270K Plus 24 逻辑核、rustc 1.100.1、host/target `x86_64-pc-windows-gnu`；两个独立空 target 目录，`cargo build --workspace --locked --timings -j 8`，基线 `4ac2c0cd`）：
+
+| 指标 | 门控前 | 门控后 |
+|---|---|---|
+| 编译单元总数 | 245 | 240（-5） |
+| 默认 bin 链接单元数 | 36 | 31（-5：`train-bench` / `shape_bench` / `codec_verify` / `parts-depth-unet` / `gguf-to-mod`） |
+| bin 链接累计耗时 | 99.4s | 89.9s（-9.5s；受同机负载噪声影响） |
+| 全量 unit 累计耗时 | 361.0s | 328.2s（-32.8s，含机器负载波动，不单独归因） |
+| 干净构建墙钟 | 48.4s | 48.2s（公共依赖占比大，墙钟差异在噪声内） |
+
+结构性收益稳定少 5 个 bin 编译/链接单元；需要这些工具时显式加对应 feature 即可。
+
+## 21. `CARGO_PROFILE_TEST_DEBUG=0` 与本地 sccache A/B（2026-12-18 实验记录）
+
+### 21.1 测试 target 关调试信息
+
+实验对象：`trit-cli`，干净 target 目录、`-j 8`，默认 `debug = 2` 对比 `CARGO_PROFILE_TEST_DEBUG=0`。
+
+| 指标 | 默认 `debug = 2` | `CARGO_PROFILE_TEST_DEBUG=0` |
+|---|---:|---:|
+| 干净构建墙钟 | 68.7s | 21.9s（-68.1%） |
+| target 总大小 | 410.3 MB | 313.3 MB（-23.6%） |
+| 10 个测试 exe 总大小 | 134.1 MB | 61.1 MB（-54.4%） |
+
+代价：测试二进制不再携带 DWARF 调试信息，测试失败时的源码行号 / backtrace 调试体验变差。因此只记录实验，不改默认 profile / CI 配置。
+
+### 21.2 本地 sccache A/B（未设为默认）
+
+环境：sccache 0.19.0，rustc 1.100.1，独立空 target 与独立 sccache 缓存目录，target 落 E 盘（不使用 C/F 盘）。
+
+- 冷缓存 `-j 8`：失败（exit 101，`cache_errors` Rust=1、`compile_fails`=10，出现 metadata stub / rlib 错误与 `STATUS_STACK_BUFFER_OVERRUN`）；降 `-j 4` 增量续跑 14.0s 成功。
+- 清空 target 后热缓存 `-j 4`：干净构建 25.0s 成功；累计请求 252 / executed 181 / hits 77 / misses 89 / writes 89。
+- 对照组：同机默认无 sccache、`-j 8` 干净构建 33.4s；无 sccache `-j 4` 干净构建因本机 15.4 GiB 物理内存 / 31.4 GiB commit 上限资源不足失败（rustc 找不到 std），无法得到同并发干净对照。
+- 约束：本地 cargo 默认 `rustc-wrapper` 是盘符守卫 `cargo-drive-guard.exe`，直接校验 `--out-dir` 后 exec rustc，不能无改造串联 sccache。
+
+结论：不把本地 sccache 设为默认。CI 已有 GHA sccache（历史 Windows 热命中 89.16%，见 §8），本地冷缓存不稳定且存在 wrapper 串联与内存约束；保留现有 drive guard 策略。
