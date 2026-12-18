@@ -416,7 +416,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 |---|---|---|
 | #1–#9 | completed | 补丁事务、编码、工程门禁、DFA 编译、冒泡、规则安全、bias/残差、端到端骨架 |
 | #10 | completed | 端到端 `canonicalize` refinement；预算 → `normalizeNet`、`GaugeRule` 列表写回、整条 `RulesSafeL`、单条 `Seq` 前向不变已接；Rust 选中规则 / `Seq` 树 / `sameRule` / `sameLayers` fixture 与候选规则 `SafeChecked` 已接，`AdjacentCols` 已穿过 `step` / `run` 把整条 `RulesCheckedL` 提到 first-min 选中状态；通用 `compose_rules` 等价与 `setScale` 位模式 / `SafeChecked` 双向等价已闭；`SafeChecked` 局部形状与 `SafeCheckedPlain` 残差守卫、`search` 循环体语句级顺序（`WSPCanonicalSearchLoop`）、`choices_at_min_layer_key` 逐分支向量（`WSPGaugeChoiceFast`）、`canonicalize_impl` 返回值状态机（`WSPCanonicalEntry`）均已闭合；边界是不声称逐指令 refinement |
-| #11 | pending | 隐性推理最小实验（三位数加法） |
+| #11 | completed | **隐性推理最小实验（三位数加法）**：`benchmarks/wsp-internal-logic` 新增 `addition.rs` / `--addition`，手写 5 层三值网 `[73,75,75,66,56,28]`（21,614 trits）；`D_out` 全部 1,000,000 对输出 `diff=0`；`D_carry` 4096 对隐藏进位 `c1@L0.38 / c2@L1.74 / c3@L2.65` 读数 `read_diff=0`、24,576 次强制进位干预 `intervention_diff=0`；单点故障行内 `repair` 恢复 `D_out` / `D_carry` 行为但绕过进位机制（`intervention_diff=1024`），负结果与复算见 `docs/research/WSP-INTERNAL-LOGIC-RESULTS.md` §16；仅 Rust 穷举，无 Lean 锚点 |
 | #12 | completed | 分支盘点与归档（30 + 4 个已合并分支，见分支地图） |
 | #13 | completed | 预算解释器与根契约；计数 / `bounded` 留在 §5 |
 | #14 | completed | 计数感知统计累加器与解释器（PR #1317） |
@@ -494,7 +494,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 | #83 | completed | **控制流锚点：choices 逐分支向量、plan 深层残差与错误门**：`choices_probe.rs` 导出 `lean_choices_probe`，`WSPGaugeChoiceFast` 用结构递归建可执行版并证 `choicesAtMinLayerKeyFast_eq`，`GaugeChoices` 7 个夹具逐分支对拍行表/预筛/`(kept, skipped)`；`PlanSearchDeep` / `PlanLiftDeep` 补 3 层残差成功与隐藏候选耗尽失败并逐步对拍 `makeStep`；`WSPPlanErrors` 建模 `checkArch` / `rowError` / `planGate` 及优先级，`PlanErrors` 12 个用例逐例对拍 |
 | #84 | completed | **`canonicalize_impl` 返回值状态机接线**：新增 `WSPCanonicalEntry.lean`，`CanonicalRecord` 按 Rust `Canonicalization` 同字段装配，`prePath` + 选中索引路径规则；证 `canonicalRecord_rule_apply_eq_net` 与 `canonicalRecord_selected_wiring`（first-min 状态、`net`、`rule`、七个计数与 `candidates` 接线）；三个新 Lean 模块补证明三件套并更新全部门禁 |
 | #85 | completed | **消除 repair softplus 的 libm 黑盒 + 工程债收尾 + 第六轮红队 R29**：`repair/softplus.rs` 从 `libm::log1pf(libm::expf(v))` 改为纯 f32 三段 Horner 多项式（`>20` 直通、NaN 规范 quiet NaN、`<-20` 取 0，误差 < 6e-5），移除 `libm` 依赖；`WSPRepairCore.lean` 改为 `isLtNegTwenty` / `horner` / `softplusBits` 并更新 `RepairCoreVectors`；`WSPProgram.lean` 同步原子脚本错误回滚语义（`runScript_sequence_atomic_error_rolls_back` / `runScript_sequence_non_atomic_error_keeps`）与 `script_sequence_atomic_error_rolls_back` 向量；`.github/workflows/lean.yml` 空 pending 改为显式 notice 分支并压缩 `.github/lean-pending.txt`；R29 修复 `Script::run` 原子序列子步骤 `Err` 不回滚（`tests/redteam_round6.rs`，红队总数 32）；`docs/security/WSP-REDTEAM-STACK.md` 记录 R29 |
-| #86 | in-progress | **第七轮红队 R30–R31：深树 trait / 线格式栈安全 + `WSP-HANDOFF.md` 单一口径收口**：`GaugeRule` 的 `Display` / `Debug` / `Clone` / `PartialEq` / `Drop` 改显式栈迭代（`gauge/rule_traits.rs`）；`Script` 的 `Clone` / `PartialEq` / `Drop` 迭代化、`Debug` 限深截断并加 `MAX_SCRIPT_DEPTH = 128` 运行守卫（`program/traits.rs`）；`wire/compose/script.rs` 拆出脚本线格式，序列化改迭代构造、`script_from_value` 加同深度守卫；新增 `tests/redteam_round7.rs`（红队测试 32 → 34）；`WSP-HANDOFF.md` 清理 pending / softplus / `plan/**` 陈旧陈述并同步当前 `lean-scope.txt` / `lean-pending.txt` 状态 |
+| #86 | completed | **第七轮红队 R30–R31：深树 trait / 线格式栈安全 + `WSP-HANDOFF.md` 单一口径收口**：`GaugeRule` 的 `Display` / `Debug` / `Clone` / `PartialEq` / `Drop` 改显式栈迭代（`gauge/rule_traits.rs`）；`Script` 的 `Clone` / `PartialEq` / `Drop` 迭代化、`Debug` 限深截断并加 `MAX_SCRIPT_DEPTH = 128` 运行守卫（`program/traits.rs`）；`wire/compose/script.rs` 拆出脚本线格式，序列化改迭代构造、`script_from_value` 加同深度守卫；新增 `tests/redteam_round7.rs`（红队测试 32 → 34）；`WSP-HANDOFF.md` 清理 pending / softplus / `plan/**` 陈旧陈述并同步当前 `lean-scope.txt` / `lean-pending.txt` 状态；PR #1609 已合并（`e3ea46cc`） |
 
 
 ## 7. 工作方式与门禁
@@ -515,7 +515,7 @@ Rust `stats.bounded` 是 `pruned` 的子集，触发点在 `canonical.rs:256–2
 2. 数值与搜索语义已闭合：`net.rs` f32 读数层与 `net/**`（#78/#82）、`repair.rs` 搜索与 `repair/**`（#79/#82）、softplus 无 libm 多项式（#85）均已有 Lean 模型与 Rust↔Lean 向量对拍；`plan/**` 的 gauge / row / lift / candidates / types 与 `WSPProgram` / `WSP2` 全链路均已纳入。
 3. 默认入口与计数契约：`searchBestBoundedCostCounts` 是真实计数路径，`searchBestBoundedCost` 仍保留旧计数口径（`WSP-ISSUE-0007` mitigated）；若要做默认入口切换，先单独开题评估门禁与兼容性。
 4. 红队基线：`tests/redteam.rs` + `redteam_round2.rs` … `redteam_round7.rs` 共 34 条，覆盖容器解析、分片、MCP、权重程序协议、Seq / Script / GaugeRule 深树与脚本事务回滚；新增攻击面优先写入对应 round 并在 `docs/security/WSP-REDTEAM-STACK.md` 记一条。
-5. 后续可开的新方向（均未开工）：#11 隐性推理最小实验（三位数加法）；`plan` 编辑证书伪造 / WeightProgram 事务回滚 / JSON 索引边界的新一轮对抗；以及把默认搜索入口切到计数版的独立设计题。
+5. #11 隐性推理最小实验（三位数加法）已完成（Rust 穷举，见 RESULTS §16）；后续可开的新方向（均未开工）：`plan` 编辑证书伪造 / WeightProgram 事务回滚 / JSON 索引边界的新一轮对抗；以及把默认搜索入口切到计数版的独立设计题。
 6. 分支与 PR 状态以 `docs/research/WSP-BRANCH-MAP.md` 与远端为准；合并前只需一次人工 review。
 
 ## 9. 分支整理

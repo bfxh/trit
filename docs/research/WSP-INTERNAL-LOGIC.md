@@ -90,6 +90,13 @@
 > 展开式 `compile` 自身的任意良构 DFA / 任意 `max_len` L-C/L-D 已由
 > `WSPLogicCompileAny` 在模型层证出，但仍不是 Rust refinement。
 
+> **2026-12-18 #11 加法实验**：三位数十进制加法的最小隐性推理实验已跑通（`--addition`，见 §16）
+> （`benchmarks/wsp-internal-logic` 的 `--addition`）：`D_out` 1,000,000 对 `diff=0`；
+> `D_carry` 4096 对隐藏进位读数 `read_diff=0`、24,576 次强制进位干预
+> `intervention_diff=0`；并用 `repair` 暴露“行为修复可绕过隐藏进位机制”的负结果。
+> 读数与边界见 [WSP-INTERNAL-LOGIC-RESULTS.md](WSP-INTERNAL-LOGIC-RESULTS.md) §16。
+> 这是 Rust 穷举实验，尚无 Lean 锚点，也不改变 M0 的模型层边界。
+
 ## 0. 一句话
 
 把「读懂权重」从**特征层**（这个方向对应什么概念）提到**程序层**（这段权重等价于什么
