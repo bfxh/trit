@@ -1357,6 +1357,7 @@ def baseline_problem(
     runner: str,
     targets: list[str],
     test_args: list[str] | None = None,
+    features: list[str] | None = None,
 ) -> str | None:
     """基线自检：声明的**每个** target 都必须真跑到测试。
 
@@ -1366,7 +1367,8 @@ def baseline_problem(
     """
     specs = [[target] for target in targets] if len(targets) > 1 else [targets]
     for spec in specs:
-        result = run_tests(pkg, filt, runner, targets=spec or None, test_args=test_args)
+        result = run_tests(pkg, filt, runner, targets=spec or None,
+                           features=features, test_args=test_args)
         label = key if len(targets) <= 1 else f"{key} target={spec[0]}"
         if result.returncode == LOCK_WAIT_RC:
             return f"BASELINE LOCK-WAIT：{label}\n{result.stdout[-1200:]}"
@@ -1410,9 +1412,11 @@ def _run(mutants: list[dict]) -> int:
         targets = declared_targets(mutant)
         test_args = test_args_of(mutant)
         features = mutant.get("features") or []
-        key = (pkg, filt, runner, tuple(targets), None if test_args is None else tuple(test_args))
+        key = (pkg, filt, runner, tuple(targets),
+               None if test_args is None else tuple(test_args), tuple(features))
         if key not in baseline:
-            problem = baseline_problem(key, pkg, filt, runner, targets, test_args)
+            problem = baseline_problem(key, pkg, filt, runner, targets, test_args,
+                                       features=features)
             if problem:
                 print(problem)
                 return 1
@@ -1969,9 +1973,11 @@ def self_test() -> int:
 
         # 三d、基线 0 测试按 target 逐条判：聚合 ran_any 会让「另一个 target 0 条」混过去。
         saved_run_tests = globals()["run_tests"]
+        seen_features: list[tuple[str, ...]] = []
 
         def fake_run_tests(pkg, filt, runner="cargo", timeout=None, targets=None,
                            lock_grace=None, features=None, test_args=None):
+            seen_features.append(tuple(features or []))
             outs = []
             for target in targets or []:
                 if target == "test:wire":
@@ -2028,6 +2034,20 @@ def self_test() -> int:
                 "基线无 target 保持旧口径",
                 baseline_problem(("real", "t", "cargo", ()), "real", "t", "cargo", []),
                 None,
+            )
+            seen_features.clear()
+            check(
+                "基线带 features 仍放行",
+                baseline_problem(
+                    ("real", "t", "cargo", ("lib",), (), ("gpu",)),
+                    "real", "t", "cargo", ["lib"], features=["gpu"],
+                ),
+                None,
+            )
+            check(
+                "基线 features 透传给 cargo",
+                seen_features[-1],
+                ("gpu",),
             )
         finally:
             globals()["run_tests"] = saved_run_tests

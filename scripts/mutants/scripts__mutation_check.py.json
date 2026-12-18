@@ -583,5 +583,14 @@
   "pkg": "scripts/mutation_check.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "mutation_check: baseline 自检丢弃 features",
+  "file": "scripts/mutation_check.py",
+  "old": "        result = run_tests(pkg, filt, runner, targets=spec or None,\n                           features=features, test_args=test_args)",
+  "new": "        result = run_tests(pkg, filt, runner, targets=spec or None,\n                           features=None, test_args=test_args)",
+  "pkg": "scripts/mutation_check.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
