@@ -154,6 +154,7 @@ jobs:
               echo "needs_png=true"
               echo "needs_gpu=true"
               echo "needs_build_gpu=true"
+              echo "needs_parts_gpu=true"
               echo "reason=$1"
             } >> "$GITHUB_OUTPUT"
             echo "收窄不可用，走全量：$1"
@@ -364,15 +365,16 @@ jobs:
 
       # parts-3d 是 required-features = ["gpu"]：--workspace --all-targets 会整块跳过它，
       # meshtex 里 light::… 这类只在 gpu 下编的路径从来没有进过 CI。单独 check 一遍。
-      # gpu 的 dep 是 wgpu/pollster/bytemuck，不在 trit-gpu 闭包里，needs_gpu 抓不到，这里不走门控。
+      # gpu 的 dep 是 wgpu/pollster/bytemuck，不在 trit-gpu 闭包里；按 trit-parts
+      # 自己的反向依赖闭包门控，只有会直接影响它的 PR 才在三平台跑这两步。
       - name: Check (trit-parts gpu feature, parts-3d bin)
-        if: steps.scope.outputs.only_docs != 'true'
+        if: steps.scope.outputs.only_docs != 'true' && steps.crates.outputs.needs_parts_gpu == 'true'
         run: cargo check -p trit-parts --bin parts-3d --features gpu --locked
 
       # look/style 的 CSV 编码在 bin 内，--workspace --all-targets 跑不到；单独把
       # 公式注入/RFC 4180 回归挂在 gpu 检查旁边，避免只有编译、没有行为验证。
       - name: Test (trit-parts gpu feature, look/style CSV)
-        if: steps.scope.outputs.only_docs != 'true'
+        if: steps.scope.outputs.only_docs != 'true' && steps.crates.outputs.needs_parts_gpu == 'true'
         run: "cargo test -p trit-parts --features gpu --bin parts-3d look_csv:: --locked"
 
       # trit-build 的 gpu feature 同样默认关：至少让 WGSL 过 naga 解析/校验；
