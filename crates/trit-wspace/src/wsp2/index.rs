@@ -13,7 +13,6 @@
 //! 读取整层时按 `scales → trits → bias` 解码；读取行块时把 trits 起点向下取整到
 //! 字节、解出块内前缀后截取目标行。索引本身不验证权重内容（`scan` 做一次全量
 //! FNV），随机读取只比较文件长度与尾部校验和。
-
 use serde_json::{Value, json};
 
 use crate::error::{Error, Result};
@@ -273,8 +272,8 @@ impl BlockIndex {
             .get("layers")
             .and_then(Value::as_array)
             .ok_or_else(|| Error::Wire("索引缺 layers 数组".into()))?;
-        if entries.is_empty() {
-            return Err(Error::Wire("索引 layers 为空".into()));
+        if entries.is_empty() || entries.len() > MAX_LAYERS {
+            return Err(Error::Wire("索引 layers 为空或超过 4096".into()));
         }
         let mut layers = Vec::with_capacity(entries.len());
         for (index, entry) in entries.iter().enumerate() {

@@ -5,5 +5,5 @@
 #[rustfmt::skip] #[path = "../redteam_round5.rs"] mod redteam_round5;
 #[rustfmt::skip] #[path = "../redteam_round6.rs"] mod redteam_round6;
 #[rustfmt::skip] #[path = "../redteam_round7.rs"] mod redteam_round7;
-#[rustfmt::skip] #[path = "../redteam_round8.rs"] mod redteam_round8; #[rustfmt::skip] #[path = "../redteam_round9.rs"] mod redteam_round9; #[rustfmt::skip] #[path = "../redteam_round10.rs"] mod redteam_round10;
+#[rustfmt::skip] #[path = "../redteam_round8.rs"] mod redteam_round8; #[rustfmt::skip] #[path = "../redteam_round9.rs"] mod redteam_round9; #[rustfmt::skip] #[path = "../redteam_round10.rs"] mod redteam_round10; #[rustfmt::skip] #[path = "../redteam_round11.rs"] mod redteam_round11;
 #[rustfmt::skip] #[path = "../redteam_semantics.rs"] mod redteam_semantics;

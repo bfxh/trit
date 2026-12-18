@@ -1,11 +1,8 @@
 //! WSP2 的编码侧（从 `wsp2.rs` 拆出，模块预算"要腾就拆"）。
-
-use crate::error::{Error, Result};
-use crate::net::Net;
-
 use super::bytes::{fnv, pack_trits};
 use super::{MAGIC, VERSION};
-
+use crate::error::{Error, Result};
+use crate::net::Net;
 /// 把网络编码成 WSP2 二进制。
 pub fn to_wsp2(net: &Net) -> Result<Vec<u8>> {
     let nlayers =
@@ -15,6 +12,9 @@ pub fn to_wsp2(net: &Net) -> Result<Vec<u8>> {
     out.push(VERSION);
     out.extend_from_slice(&nlayers.to_le_bytes());
     for layer in net.layers() {
+        if layer.is_residual() {
+            return Err(Error::Wire("WSP2 不支持 residual 跳连层".into()));
+        }
         let rows = u32::try_from(layer.rows()).map_err(|_| Error::Wire("行数超过 u32".into()))?;
         let cols = u32::try_from(layer.cols()).map_err(|_| Error::Wire("列数超过 u32".into()))?;
         let has_bias_f32 = !layer.bias_f32().is_empty();

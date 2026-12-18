@@ -10120,7 +10120,7 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index.rs",
-      "lines": 671
+      "lines": 670
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index_io.rs",
@@ -10461,6 +10461,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round10.rs",
       "lines": 135
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round11.rs",
+      "lines": 98
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",

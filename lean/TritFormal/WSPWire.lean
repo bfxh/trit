@@ -13,7 +13,7 @@ WSPPack 证的是 2-bit 打包那一步；本文件往上一层，把线格式�
 末尾： fnv1a(payload) u64
 
 version = 1 或 2；v2 的 flags 只允许 bit0 = `bias_f32`，其它位一律拒绝。
-`to_wsp2` 固定写 v2，flag 只由 `bias_f32` 是否为空决定，不写残差位。
+`to_wsp2` 固定写 v2，flag 只由 `bias_f32` 是否为空决定；残差层没有对应位，直接拒绝。
 ```
 
 证的是这些：
@@ -38,7 +38,7 @@ version = 1 或 2；v2 的 flags 只允许 bit0 = `bias_f32`，其它位一律�
   每层分配护栏用 `4*rows > 剩余载荷长度`（Rust 侧含 8 字节校验和，二者只在失败路径上差 8 字节，
   接受/拒绝等价），最后要求载荷恰好用尽（对应 `pos == payload_end`）；
 - `rows * cols` 在 64-bit 上由两个 u32 相乘不会溢出，模型的 `Nat` 乘法对应其值；
-- `to_wsp2` 的编码边界（u16 层数、u32 行/列、bias_f32 长度）由 `toWsp2` 建模，
+- `to_wsp2` 的编码边界（u16 层数、u32 行/列、bias_f32 长度、拒绝残差层）由 `toWsp2` 建模，
   `WFile.ok` 覆盖 `from_wsp2` 接受的文件形状（层数 1..=4096、跨层 shape、每层字段）；
 - v1 没有 flags 字节也没有 `bias_f32`；模型解码时 `readFlags` 对 v1 不消费字节。
 
@@ -202,15 +202,16 @@ structure WLayer where
   biasF : List Nat
   trits : List Trit
   bias : List Trit
+  resid : Bool
 deriving DecidableEq
 
-/-- 良构：尺寸装得进 `u32`、非空、各段长度自洽、scale / bias_f32 通过 Rust 同位判定。
-Rust 的 `Layer::with_scales` / `with_bias_f32` / `to_wsp2` 在构造和写出期拒绝的就是这些。 -/
+/-- 良构：尺寸装得进 `u32`、非空、各段长度自洽、scale / bias_f32 通过 Rust 同位判定，
+且不是残差层（WSP2 无 resid 位，`to_wsp2` 拒绝）。 -/
 def WLayer.ok (l : WLayer) : Prop :=
   l.rows < 2 ^ 32 ∧ l.cols < 2 ^ 32 ∧ 0 < l.rows ∧ 0 < l.cols ∧
   l.scales.length = 4 * l.rows ∧ scalesOk l.scales = true ∧
   (l.biasF = [] ∨ l.biasF.length = 4 * l.rows) ∧ biasFOk l.biasF = true ∧
-  l.trits.length = l.rows * l.cols ∧ l.bias.length = l.rows
+  l.trits.length = l.rows * l.cols ∧ l.bias.length = l.rows ∧ l.resid = false
 
 /-- `flags` bit0：是否有 f32 bias（`bias_f32` 非空）。 -/
 def flagByte (l : WLayer) : Nat :=
@@ -272,7 +273,7 @@ def decLayer (version : Nat) (bs : List Nat) : Option (WLayer × List Nat) :=
                   match unpackTrits bb rows with
                   | none => none
                   | some bias =>
-                    some (⟨rows, cols, scales, biasF, trits, bias⟩, r7)
+                    some (⟨rows, cols, scales, biasF, trits, bias, false⟩, r7)
 
 /-- 打包字节数恰好是 `⌈n/4⌉`（`packTrits_length_spec` 的除法形式）。 -/
 theorem packTrits_length_eq (xs : List Trit) :
@@ -296,7 +297,7 @@ theorem decide_flagByte (l : WLayer) :
 theorem decLayer_encLayer (l : WLayer) (rest : List Nat) (h : l.ok) :
     decLayer 2 (encLayer l ++ rest) = some (l, rest) := by
   obtain ⟨hrows, hcols, hrowsPos, hcolsPos, hscales, hscalesOk,
-    hbiasDisj, hbiasOk, htrits, hbias⟩ := h
+    hbiasDisj, hbiasOk, htrits, hbias, hresid⟩ := h
   unfold decLayer encLayer
   simp only [encLayerParts, List.flatten_cons, List.flatten_nil, List.append_nil,
     List.append_assoc]
@@ -404,10 +405,11 @@ def encFileBody (f : WFile) : List Nat :=
 def encFile (f : WFile) : List Nat :=
   encFileBody f ++ leBytes (fnv (encFileBody f)) 8
 
-/-- 单层写出的 Rust 侧前置检查（`u32` 行/列、非空 bias_f32 长度等于 rows）。 -/
+/-- 单层写出的 Rust 侧前置检查（`u32` 行/列、非空 bias_f32 长度等于 rows、非残差层）。 -/
 def encLayerCheck (l : WLayer) : Bool :=
   decide (l.rows < 2 ^ 32 ∧ l.cols < 2 ^ 32) &&
-    (l.biasF == [] || decide (l.biasF.length = 4 * l.rows))
+    (l.biasF == [] || decide (l.biasF.length = 4 * l.rows)) &&
+    (l.resid == false)
 
 /-- `to_wsp2` 的编码模型：u16 层数、u32 行列、bias_f32 长度检查后写出 v2 字节。
 `to_wsp2` 不检查跨层形状与 `MAX_LAYERS`（那是解码侧/`Net::new` 的职责）。 -/
@@ -578,14 +580,10 @@ theorem decFile_bad_version (version : Nat) (rest ck : List Nat) (hck : ck.lengt
 
 /-- 通用辅助：良构层满足 `to_wsp2` 写前检查。 -/
 theorem encLayerCheck_ok (l : WLayer) (h : l.ok) : encLayerCheck l = true := by
-  obtain ⟨hrows, hcols, _hrpos, _hcpos, _hsc, _hsok, hbdisj, _hbok, _ht, _hb⟩ := h
-  unfold encLayerCheck
-  simp only [Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · exact ⟨hrows, hcols⟩
-  · rcases hbdisj with hb | hb
-    · simp [hb]
-    · simp [hb]
+  obtain ⟨hrows, hcols, _hrpos, _hcpos, _hsc, _hsok, hbdisj, _hbok, _ht, _hb, hres⟩ := h
+  have hdim : decide (l.rows < 2 ^ 32 ∧ l.cols < 2 ^ 32) = true := by simp [hrows, hcols]
+  simp [encLayerCheck, hdim, hres]
+  exact hbdisj
 
 /-- `to_wsp2` 在良构文件上成功并写出与 `encFile` 相同的字节。 -/
 theorem toWsp2_encFile (f : WFile) (h : f.ok) :
@@ -608,20 +606,20 @@ theorem toWsp2_encFile (f : WFile) (h : f.ok) :
 不是本文件算出来的。 -/
 def xorFile : WFile :=
   ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
-      [.False, .False, .False, .False], [.False, .True]⟩,
-    ⟨1, 2, [0, 0, 128, 63], [], [.False, .True], [.False]⟩]⟩
+      [.False, .False, .False, .False], [.False, .True], false⟩,
+    ⟨1, 2, [0, 0, 128, 63], [], [.False, .True], [.False], false⟩]⟩
 
 theorem xorLayer0_ok :
     (⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
-      ([.False, .False, .False, .False] : List Trit), [.False, .True]⟩ : WLayer).ok := by
+      ([.False, .False, .False, .False] : List Trit), [.False, .True], false⟩ : WLayer).ok := by
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    Or.inl rfl, by decide, by decide, by decide⟩
+    Or.inl rfl, by decide, by decide, by decide, by decide⟩
 
 theorem xorLayer1_ok :
     (⟨1, 2, [0, 0, 128, 63], [],
-      ([.False, .True] : List Trit), [.False]⟩ : WLayer).ok := by
+      ([.False, .True] : List Trit), [.False], false⟩ : WLayer).ok := by
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    Or.inl rfl, by decide, by decide, by decide⟩
+    Or.inl rfl, by decide, by decide, by decide, by decide⟩
 
 theorem xorFile_ok : xorFile.ok := by
   refine ⟨by simp [xorFile], by decide, by decide, ?_⟩
@@ -652,7 +650,7 @@ theorem decFile_xorFile : decFile (encFile xorFile) = some xorFile :=
 def biasFFile : WFile :=
   ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63],
       [0, 0, 0, 63, 0, 0, 64, 64],
-      [.True, .False, .Unknown, .True], [.True, .False]⟩]⟩
+      [.True, .False, .Unknown, .True], [.True, .False], false⟩]⟩
 
 theorem biasFFile_ok : biasFFile.ok := by
   refine ⟨by simp [biasFFile], by decide, by decide, ?_⟩
@@ -660,7 +658,7 @@ theorem biasFFile_ok : biasFFile.ok := by
   simp [biasFFile] at hl
   subst hl
   refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    Or.inr (by decide), by decide, by decide, by decide⟩
+    Or.inr (by decide), by decide, by decide, by decide, by decide⟩
 
 theorem decFile_biasFFile : decFile (encFile biasFFile) = some biasFFile :=
   decFile_encFile biasFFile biasFFile_ok
@@ -674,13 +672,20 @@ theorem toWsp2_biasFFile : toWsp2 biasFFile = some (encFile biasFFile) :=
 `from_wsp2` 里 `Net::new` 那条 `Error::Shape` 的模型对应物。 -/
 def illShaped : WFile :=
   ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
-      [.False, .False, .False, .False], [.False, .True]⟩,
-    ⟨1, 3, [0, 0, 128, 63], [], [.False, .True, .False], [.False]⟩]⟩
+      [.False, .False, .False, .False], [.False, .True], false⟩,
+    ⟨1, 3, [0, 0, 128, 63], [], [.False, .True, .False], [.False], false⟩]⟩
 
 theorem illShaped_chain_false : chainOK illShaped.layers = false := by decide
 
 /-- **负结果**：形状接不上的文件，magic 与校验和都对也照样拒绝。 -/
 theorem decFile_illShaped : decFile (encFile illShaped) = none := by decide
+
+/-- 残差层文件：WSP2 没有 resid 位，`to_wsp2` 必须拒绝。 -/
+def residualFile : WFile :=
+  ⟨[⟨2, 2, [0, 0, 128, 63, 0, 0, 128, 63], [],
+      [.False, .False, .False, .False], [.False, .True], true⟩]⟩
+
+theorem toWsp2_residualFile : toWsp2 residualFile = none := by decide
 
 end WSP
 -- @proof-triple positive: decFile_encFile

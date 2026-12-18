@@ -173,7 +173,7 @@ def indexFromJson (v : JsonVal) : Option ScanIndex := do
   let blockRows ← usizeField v "block_rows"
   if blockRows = 0 then none else
   let entries ← arrayField v "layers"
-  if entries.isEmpty then none else
+  if entries.isEmpty || 4096 < entries.length then none else
   match parseLayers entries 0 [] with
   | none => none
   | some layers =>
