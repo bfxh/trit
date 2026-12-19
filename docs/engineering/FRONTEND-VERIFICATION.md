@@ -2,7 +2,7 @@
 
 > 结论先说：前端验证难，不是断言难写，而是**层多、等待飘、oracle 假、共享状态脏**。
 > 本仓的解法是把前端验证拆成四层——纯 Rust API、真实浏览器 WASM 差分、真实 DOM 场景、
-> 反向变异门——全部用一条 `node playground/verify/cli.mjs` 跑完，零 npm 依赖。
+> 反向变异门——再加多浏览器矩阵，全部用一条 `node playground/verify/cli.mjs` 跑完，零 npm 依赖。
 
 ## 1. 为什么以前难用
 
@@ -21,12 +21,12 @@
 |---|---|---|
 | Watt, *Mechanising and Verifying the WebAssembly Specification*, CPP 2018. <https://doi.org/10.1145/3167082> | Wasm 核心有机械化语义、类型 soundness 证明和可执行解释器；但证明边界不等于浏览器宿主。 | 不在前端重复造语义证明；浏览器边界用「同一份纯 Rust API + 真实 WASM 产物」做差分，证明的是宿主/胶水/产物没有漂。 |
 | Zhou et al., *WADIFF: A Differential Testing Framework for WebAssembly Runtimes*, ASE 2023. <https://doi.org/10.1109/ASE56229.2023.00188> | 给多个 Wasm 运行时喂同一批用例、比对结果，能在 7 个运行时发现 417 条不一致指令和 21 个 bug。 | `oracle.mjs` 在原生目标上跑 `trit_wasm::api` / `api_belnap`；`driver.apiBatch` 在浏览器里跑同一批 111 条语料，逐条比对 JSON 与错误文案。 |
-| O'Connor & Wickström, *Quickstrom: property-based acceptance testing with LTL specifications*, PLDI 2022. <https://doi.org/10.1145/3519939.3523728>（预印本 <https://arxiv.org/abs/2203.11532>） | 从用户可见行为出发，用随机生成的交互和时序性质做验收测试；在几乎一半 TodoMVC 实现上发现 bug。 | 本仓先把「用户可见行为」固化成显式 DOM 场景；表达式语料用固定种子伪随机生成（可复现，不掷骰子），后续可把场景序列升级成状态机/LTL 属性。 |
-| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先把性质写在代码里（`suites.mjs`）并强制用变异门检查性质质量；不引入 LLM 推断依赖。 |
-| Liu et al., *WEFix: Intelligent Automatic Generation of Explicit Waits for Efficient Web End-to-End Flaky Tests*, WWW 2024. <https://doi.org/10.1145/3589334.3645628> | UI 测试 flaky 的常见根因是测试代码与被测前端执行顺序不确定；固定等待可带来最高 36× 开销，显式等待可把开销从 3.7× 降到 1.25×、修好 98% 的 flaky 用例。 | `driver.mjs` 没有任何业务固定 sleep，所有同步都 `waitFor(条件)` 盯 DOM 状态；页面每次重新导航，`Network.setCacheDisabled` 禁缓存；每轮都记录失败请求与未捕获异常。 |
+| O'Connor & Wickström, *Quickstrom: property-based acceptance testing with LTL specifications*, PLDI 2022. <https://doi.org/10.1145/3519939.3523728>（预印本 <https://arxiv.org/abs/2203.11532>） | 从用户可见行为出发，用随机生成的交互和时序性质做验收测试；在几乎一半 TodoMVC 实现上发现 bug。 | `property.mjs` 用 3 个固定种子各生成 9 步随机交互（求值/真值表/等价/ATPG/模式切换/Ctrl+Enter，含合法与非法输入），`checkInvariants` 检查模式/页签/禁用态/状态与 meta/result 形状、错误保留旧结果等 LTL 式不变量；失败时 `shrink.mjs` 用 ddmin 收缩出最小动作反例。 |
+| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先把性质写在代码里（`suites.mjs` / `property.mjs`）并用 15 个单点变异检查性质质量（含随机交互与焦点轮廓变异）；不引入 LLM 推断依赖。 |
+| Liu et al., *WEFix: Intelligent Automatic Generation of Explicit Waits for Efficient Web End-to-End Flaky Tests*, WWW 2024. <https://doi.org/10.1145/3589334.3645628> | UI 测试 flaky 的常见根因是测试代码与被测前端执行顺序不确定；固定等待可带来最高 36× 开销，显式等待可把开销从 3.7× 降到 1.25×、修好 98% 的 flaky 用例。 | `driver.mjs` 没有任何业务固定 sleep，所有同步都 `waitFor(条件)` 盯 DOM 状态（页面用 `body[data-seq]` 标记操作完成序号）；页面每次重新导航，`Network.setCacheDisabled` 禁缓存；每轮都记录失败请求与未捕获异常。 |
 | wasm-bindgen-test 指南 <https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/index.html> | `#[wasm_bindgen_test]` 适合在浏览器/Node 里测 Rust 导出函数。 | 它测不到 DOM 事件、键盘快捷键、文案和加载失败状态；所以本仓用零依赖 Node 22 + Chrome DevTools Protocol（<https://chromedevtools.github.io/devtools-protocol/>）驱动真实 Edge/Chrome，同时保留宿主单测。 |
 
-## 3. 四层结构
+## 3. 四层结构 + 浏览器矩阵
 
 1. **纯 Rust API（L0）**：`crates/trit-wasm/src/api.rs` 收走三值求值/真值表/等价/ATPG，
    `api_belnap.rs` 收走四值求值/真值表/等价，二者共用 `js_args.rs` 的入参解析；
@@ -40,18 +40,36 @@
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
    非法输入错误提示且不污染旧结果、刷新重置、站外请求为零、未捕获异常为零。
+   另有三类属性场景：
+   - `random-sequence`：3 个固定种子（`0x5eed0010` / `0x5eed0021` / `0x5eed002d`）各生成 9 步
+     真实交互，每步检查页签/模式一致、Belnap 禁用语义下拉、四按钮可用、状态样式与
+     meta/result 形状、错误保留旧结果、切换后字段恢复模式默认值；失败自动 ddmin 收缩最小反例；
+   - `accessibility-keyboard`：审计 `lang`/`main`/`h1`/`h2`/label/按钮名称与 `type=button`/页签
+     `aria-controls`/`role=tabpanel`/`status` live region，按 12 项可交互控件的真实 Tab 顺序检查
+     `:focus-visible` 可见轮廓，并用 Enter / Shift+Tab 验证纯键盘切换页签；
+   - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
+     真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 13 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 15 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
-   WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记），要求每个变异都被**指定检查**杀死；
+   WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓），
+   要求每个变异都被**指定检查**杀死；其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获；
    再篡改一条 oracle 结果，要求差分报错；最后恢复原站重跑，要求回到全绿。
    另外 `wasm-load-failure` 场景通过本地服务器注入 `.wasm` 404，验证页面进入
    `body[data-wasm="error"]`、状态显示 `WASM 加载失败：…`、四个运行按钮保持禁用且不泄漏未捕获异常。
+5. **多浏览器矩阵**：`discoverBrowsers` 枚举本机全部 Edge/Chrome（按家族去重，chromium 仅在没有
+   Edge/Chrome 时兜底；`--browser` 可重复传入指定多个可执行文件），每个浏览器跑完整核心套件；
+   自动发现但无法启动的浏览器记入 `skippedBrowsers` 并跳过，显式指定的浏览器启动失败则直接报错；
+   变异门跑在主浏览器（首个成功启动的浏览器）上，报告分别记录 `browsers[]` 的产品/UA/轮次/指标，
+   并把各轮汇总到 `runs[]`。
 
 ## 4. 前端本身的可验证性改动
 
-- `body` 显式状态：`data-wasm=loading|ready|error`、`data-mode=ternary|belnap`；
-- 初始四个运行按钮 `disabled`，WASM 就绪后才启用；加载失败保持禁用；
+- `body` 显式状态：`data-wasm=loading|ready|error`、`data-mode=ternary|belnap`、`data-seq`（操作完成序号，供显式等待）；
+- 初始四个运行按钮 `disabled`，WASM 就绪后才启用；加载失败保持禁用；按钮统一 `type="button"`；
+- 页签补齐 `aria-controls="mainGrid"`、主面板 `role="tabpanel"` 与随模式更新的 `aria-labelledby`；
+- `:focus-visible` 统一 2px 强调色轮廓，移除此前输入控件的 `outline: none`；
+- 初始自动求值完成后记录 `window.__tritReadyMs` 与 `performance.mark("trit:ready")` 供性能预算读取；
 - `init()` 包 `try/catch`：失败时写错误状态与 `WASM 加载失败：…`（之前是未处理 rejection + 假「就绪」）；
 - `#status` 加 `role="status" aria-live="polite"`，测试直接盯这个状态节点；
 - 内联空 favicon，避免无关 404 干扰「零失败请求」检查；
@@ -65,14 +83,18 @@
 ## 5. 怎么跑
 
 前置：Node ≥ 22（自带 `WebSocket` / `fetch`）、`wasm-pack`、`wasm32-unknown-unknown` target、
-本机有 Edge 或 Chrome（或用 `TRIT_BROWSER` / `--browser` 指定）。
+本机有 Edge 或 Chrome（默认自动发现全部可执行文件；也支持 `TRIT_BROWSER` / 可重复 `--browser`）。
 
 ```bash
-# 一行：构建 WASM + 跑完整套件 + 反向变异门
+# 一行：构建 WASM + 跑完整套件 + 反向变异门（自动浏览器矩阵）
 node playground/verify/cli.mjs --build --repeat 2 --mutation
 
 # 已经构建过 playground/pkg 时
 node playground/verify/cli.mjs --repeat 2 --mutation --report frontend-report.json
+
+# 指定单个浏览器或显式传入多个组成矩阵
+node playground/verify/cli.mjs --browser /path/to/chrome --repeat 2
+node playground/verify/cli.mjs --browser /path/to/edge --browser /path/to/chrome
 
 # 验证别的站点目录（CI / 变异调试）
 node playground/verify/cli.mjs --site playground
@@ -89,13 +111,19 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 ## 6. 当前证据与边界
 
-本地实测（2026-12-19，Edge headless + Windows）：
+本地实测（2026-12-20，Edge 159 headless + Windows；本机自动发现 1 个浏览器）：
 
-- 差分语料 111 条；核心套件 370 项检查 × 2 轮全绿；
-- 13/13 个单点变异全部被预期检查杀死；篡改 oracle 被差分抓到；恢复原站后 370 项检查再次全绿；
-- 站外请求 0、失败请求 0、未捕获异常 0、浏览器错误日志 0（正常路径）。
+- 差分语料 111 条；核心套件 504 项检查 × 2 轮全绿（14 个场景，含 27 步随机交互、12 项 Tab 顺序与 8 项性能预算）；
+- 15/15 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  1 步最小反例；篡改 oracle 被差分抓到；恢复原站后 504 项检查再次全绿；
+- 性能预算实测：WASM ready 约 17–22ms，50 次求值均值 <0.01ms，6 变量三值真值表约 4ms，
+  6 变量四值真值表约 9–10ms，等价/Belnap 等价 <1ms，ATPG 约 3ms（预算见 `suites.mjs`，为回归上界）；
+- 站外请求 0、失败请求 0、未捕获异常 0、浏览器错误日志 0（正常路径）；
+- 浏览器矩阵机制（`cli.mjs --browser` 可重复传入）枚举多个 Edge/Chrome 并逐个跑完整套件；本机只装有 Edge，矩阵实测条目为 1，
+  报告字段 `browsers[]` 已记录产品、UA、轮次与指标；多浏览器安装环境可直接扩展矩阵条目。
 
 **不证明什么**：不证明浏览器引擎或 WASM 核心语义 sound（分别由浏览器/Wasm 规范与仓库 Lean/Verus
-锚点负责）；不做像素级视觉回归、屏幕阅读器、性能或高并发竞态；只在本地 headless Edge/Chrome
-跑，不做多浏览器矩阵；LTL/状态机式全局性质留作下一步。它证明的是：**同一批输入下，浏览器产物
-和原生实现一致；页面交互路径、错误处理和失败状态按契约工作；测试本身对典型坏改动会变红。**
+锚点负责）；像素级视觉回归、真实屏幕阅读器、高并发竞态与跨浏览器引擎（Gecko/WebKit）未纳入；
+性能预算只是防灾难性回归的宽松上界，不是基准测试；变异门只在主浏览器上跑。
+它证明的是：**同一批输入下，浏览器产物和原生实现一致；页面交互状态机与错误契约在真实事件序列下
+成立；键盘焦点/无障碍基线与性能预算不退化；测试本身对典型坏改动会变红。**

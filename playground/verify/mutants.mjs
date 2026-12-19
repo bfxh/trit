@@ -103,6 +103,20 @@ const MUTANTS = [
     replace: "void next;",
     expectFailure: "切到 Belnap 模式",
   },
+  {
+    id: "exprb-mode-default",
+    description: "切回三值模式时 exprB 默认值不恢复",
+    find: '$("exprB").value = next === "ternary" ? "(a & b) | (a & c)" : "b & a";',
+    replace: '$("exprB").value = "b & a";',
+    expectFailure: "默认值 exprB",
+  },
+  {
+    id: "focus-outline-removed",
+    description: "键盘焦点可见轮廓被关掉",
+    find: ":focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }",
+    replace: ":focus-visible { outline: 0; outline-offset: 0; }",
+    expectFailure: "键盘焦点",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {

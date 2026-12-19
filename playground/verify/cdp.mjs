@@ -25,17 +25,58 @@ const POSIX_BROWSERS = [
   "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 ];
 
-export function discoverBrowser(explicit = process.env.TRIT_BROWSER) {
-  const candidates = explicit
-    ? [explicit]
+function browserFamily(candidate) {
+  const lower = candidate.toLowerCase();
+  if (lower.includes("msedge") || lower.includes("microsoft-edge") || lower.includes("microsoft edge.app")) {
+    return "edge";
+  }
+  if (lower.includes("google-chrome") || lower.includes("google chrome.app") || lower.includes("/opt/google/chrome/")) {
+    return "chrome";
+  }
+  if (lower.includes("chromium")) return "chromium";
+  return null;
+}
+
+export function discoverBrowsers(explicit = process.env.TRIT_BROWSER) {
+  const requested = Array.isArray(explicit) ? explicit : explicit ? [explicit] : [];
+  const auto = requested.length === 0;
+  const candidates = requested.length > 0
+    ? requested
     : process.platform === "win32"
       ? [...WINDOWS_BROWSERS, ...POSIX_BROWSERS]
       : [...POSIX_BROWSERS, ...WINDOWS_BROWSERS];
+  const found = [];
+  const seen = new Set();
   for (const candidate of candidates) {
-    if (candidate && fs.existsSync(candidate)) return candidate;
+    if (!candidate || !fs.existsSync(candidate)) continue;
+    let key = path.resolve(candidate);
+    try {
+      key = fs.realpathSync(key);
+    } catch {
+      // 保留 path.resolve 结果做去重键。
+    }
+    if (process.platform === "win32") key = key.toLowerCase();
+    // 自动发现时同一家族的包装脚本与真实二进制（如 /usr/bin/google-chrome 与
+    // /opt/google/chrome/chrome）只保留第一个候选，避免矩阵重复跑同一浏览器。
+    const family = auto ? browserFamily(candidate) : null;
+    if (family) key = `family:${family}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push(candidate);
+  }
+  if (found.length > 0) {
+    if (!auto) return found;
+    // 自动矩阵优先 Edge/Chrome；某些 CI 镜像的 chromium 是 snap 壳/残缺包，
+    // 只有找不到 Edge/Chrome 时才退回 chromium。
+    const preferred = found.filter((candidate) => browserFamily(candidate) !== "chromium");
+    return preferred.length > 0 ? preferred : found;
   }
   const searched = candidates.join("\n  ");
   throw new Error(`找不到 Edge/Chrome。设置 TRIT_BROWSER 指向浏览器可执行文件。\n已尝试：\n  ${searched}`);
+}
+
+export function discoverBrowser(explicit = process.env.TRIT_BROWSER) {
+  return discoverBrowsers(explicit)[0];
 }
 
 function delay(ms) {

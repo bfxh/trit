@@ -1,5 +1,8 @@
-// 前端验证核心套件：真实 DOM 场景 + 浏览器/原生差分 + 故障注入。
+// 前端验证核心套件：真实 DOM 场景 + 浏览器/原生差分 + 故障注入 + 随机交互/无障碍/性能。
 import { startStaticServer } from "./server.mjs";
+import { RANDOM_SEEDS, SEQUENCE_LENGTH, generateActions } from "./property.mjs";
+import { replayActions } from "./interaction.mjs";
+import { shrinkSelfTest, shrinkSequence } from "./shrink.mjs";
 
 function short(value, limit = 360) {
   const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -9,10 +12,17 @@ function short(value, limit = 360) {
 
 function makeChecker() {
   let count = 0;
+  const metrics = {};
   const fail = (message) => {
     throw new Error(message);
   };
   return {
+    credit(amount) {
+      count += amount;
+    },
+    record(key, value) {
+      metrics[key] = value;
+    },
     check(condition, message) {
       count += 1;
       if (!condition) fail(message);
@@ -39,6 +49,9 @@ function makeChecker() {
     },
     get count() {
       return count;
+    },
+    get metrics() {
+      return metrics;
     },
   };
 }
@@ -113,6 +126,7 @@ function expectedTable(rows) {
 
 export async function runCoreVerification({ siteDir, page, corpus, oracleResults }) {
   const failures = [];
+  const metrics = {};
   let checks = 0;
   const server = await startStaticServer({ rootDir: siteDir });
   const failServer = await startStaticServer({ rootDir: siteDir, failWasm: true });
@@ -431,6 +445,205 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["random-sequence", async (t) => {
+      const selfTest = await shrinkSelfTest();
+      t.check(selfTest.ok, `收缩器自检失败：${short(selfTest)}`);
+      t.eq(selfTest.shrunk.length, 2, "收缩器应删除无关步骤");
+      t.eq(JSON.stringify(selfTest.single), JSON.stringify(["boom"]), "收缩器应保留最小单步反例");
+      const reset = async () => {
+        await openReady(page, server);
+      };
+      const sequences = [];
+      for (const seed of RANDOM_SEEDS) {
+        const actions = generateActions(seed, SEQUENCE_LENGTH);
+        const outcome = await replayActions(page, reset, actions);
+        if (!outcome.ok) {
+          let minimized = actions;
+          let shrinkError = null;
+          try {
+            minimized = await shrinkSequence(
+              actions,
+              async (candidate) => !(await replayActions(page, reset, candidate)).ok,
+            );
+          } catch (error) {
+            shrinkError = error.message || String(error);
+          }
+          t.credit(outcome.checks);
+          const suffix = shrinkError ? `；收缩器异常：${shrinkError}` : "";
+          t.check(false, `随机交互失败 seed=0x${seed.toString(16)}：${outcome.failure}；最小反例 ${minimized.length} 步：${short(minimized, 600)}${suffix}`);
+          return;
+        }
+        t.credit(outcome.checks);
+        sequences.push({ seed: `0x${seed.toString(16)}`, steps: actions.length });
+      }
+      assertCleanPage(t, page, server, origin);
+      t.record("random", { seeds: RANDOM_SEEDS.length, steps: SEQUENCE_LENGTH, sequences });
+    }],
+
+    ["accessibility-keyboard", async (t) => {
+      await openReady(page, server);
+      const audit = await page.evaluate(() => {
+        const fieldIds = ["exprA", "exprB", "assign", "algebra", "netlist", "atpg-algebra"];
+        const fields = {};
+        for (const id of fieldIds) {
+          const element = document.getElementById(id);
+          const label = element ? document.querySelector(`label[for="${id}"]`) : null;
+          fields[id] = {
+            present: !!element,
+            label: label?.textContent?.trim() || "",
+            ariaLabel: element?.getAttribute("aria-label")?.trim() || "",
+          };
+        }
+        const buttons = [...document.querySelectorAll("button")].map((button) => ({
+          id: button.id || "(无 id)",
+          name: (button.getAttribute("aria-label") || button.textContent || "").trim(),
+          type: button.getAttribute("type"),
+        }));
+        const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => ({
+          id: tab.id,
+          role: tab.getAttribute("role"),
+          controls: tab.getAttribute("aria-controls"),
+          controlsExists: !!document.getElementById(tab.getAttribute("aria-controls") || ""),
+        }));
+        const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
+        const status = document.getElementById("status");
+        const panel = document.getElementById("mainGrid");
+        return {
+          lang: document.documentElement.lang,
+          mainCount: document.querySelectorAll("main").length,
+          h1Count: document.querySelectorAll("h1").length,
+          h2Count: document.querySelectorAll("h2").length,
+          duplicateIds: ids.length - new Set(ids).size,
+          fields,
+          buttons,
+          tabs,
+          statusRole: status?.getAttribute("role"),
+          statusLive: status?.getAttribute("aria-live"),
+          panelRole: panel?.getAttribute("role"),
+          panelLabel: panel?.getAttribute("aria-labelledby"),
+        };
+      });
+      t.eq(audit.lang, "zh-CN", "文档语言");
+      t.eq(audit.mainCount, 1, "main 地标数量");
+      t.eq(audit.h1Count, 1, "h1 数量");
+      t.eq(audit.h2Count, 1, "h2 数量");
+      t.eq(audit.duplicateIds, 0, "页面不应有重复 id");
+      for (const [id, field] of Object.entries(audit.fields)) {
+        t.check(field.present && (field.label.length > 0 || field.ariaLabel.length > 0),
+          `表单控件 ${id} 应有可读的无障碍名称（label[for] 或 aria-label）`);
+      }
+      for (const button of audit.buttons) {
+        t.check(button.name.length > 0, `按钮 ${button.id} 应有可读名称`);
+        t.eq(button.type, "button", `按钮 ${button.id} 的 type`);
+      }
+      t.eq(audit.tabs.length, 2, "页签数量");
+      for (const tab of audit.tabs) {
+        t.eq(tab.role, "tab", `页签 ${tab.id} role`);
+        t.eq(tab.controls, "mainGrid", `页签 ${tab.id} aria-controls`);
+        t.check(tab.controlsExists, `页签 ${tab.id} aria-controls 应指向存在元素`);
+      }
+      t.eq(audit.statusRole, "status", "status 角色");
+      t.eq(audit.statusLive, "polite", "status aria-live");
+      t.eq(audit.panelRole, "tabpanel", "主面板 role");
+      t.eq(audit.panelLabel, "tab3", "主面板初始 aria-labelledby");
+
+      await page.evaluate(() => {
+        document.activeElement?.blur?.();
+        document.body?.focus?.();
+      });
+      const expectedOrder = [
+        "tab3", "tab4", "exprA", "exprB", "assign", "algebra",
+        "btn-eval", "btn-table", "btn-equiv", "netlist", "atpg-algebra", "btn-atpg",
+      ];
+      const focusStates = [];
+      for (let index = 0; index < expectedOrder.length; index += 1) {
+        await page.pressTab();
+        focusStates.push(await page.focusState());
+      }
+      const actualOrder = focusStates.map((state) => state?.id || null);
+      t.eq(JSON.stringify(actualOrder), JSON.stringify(expectedOrder), "Tab 焦点顺序应覆盖全部可交互控件");
+      for (let index = 0; index < focusStates.length; index += 1) {
+        const state = focusStates[index];
+        const visible = !!state && state.outlineStyle !== "none"
+          && state.outlineWidth !== "0px" && parseFloat(state.outlineWidth) >= 1;
+        t.check(visible, `键盘焦点 ${expectedOrder[index]} 应有可见轮廓（实际 ${short(state)}）`);
+      }
+
+      await openReady(page, server);
+      await page.pressTab();
+      await page.pressTab();
+      let focus = await page.focusState();
+      t.eq(focus?.id, "tab4", "第二次 Tab 应聚焦 Belnap 页签");
+      await page.pressEnter();
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "键盘 Enter 激活 Belnap 页签",
+      });
+      const panelBelnap = await page.evaluate(() => document.getElementById("mainGrid")?.getAttribute("aria-labelledby"));
+      t.eq(panelBelnap, "tab4", "切换后主面板 aria-labelledby 应跟随 Belnap 页签");
+      await page.pressTab({ shift: true });
+      focus = await page.focusState();
+      t.eq(focus?.id, "tab3", "Shift+Tab 应回到三值页签");
+      await page.pressEnter();
+      await page.waitFor(() => document.body?.dataset.mode === "ternary", {
+        description: "键盘 Enter 激活三值页签",
+      });
+      const panelTernary = await page.evaluate(() => document.getElementById("mainGrid")?.getAttribute("aria-labelledby"));
+      t.eq(panelTernary, "tab3", "切回后主面板 aria-labelledby 应回到三值页签");
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["performance-budget", async (t) => {
+      await openReady(page, server);
+      const netlist = "input a\ninput b\noutput y\ngate AND a b y";
+      const measured = await page.evaluate(async (defaultNetlist) => {
+        const moduleUrl = new URL("./pkg/trit_wasm.js", document.baseURI).href;
+        const wasm = await import(moduleUrl);
+        const measure = (fn) => {
+          const started = performance.now();
+          const value = fn();
+          return { ms: +(performance.now() - started).toFixed(3), length: String(value).length };
+        };
+        const evalSingle = measure(() => wasm.evalExpr("a & (b | c)", "a=1,b=X,c=0", "kleene"));
+        const loopStart = performance.now();
+        for (let index = 0; index < 50; index += 1) {
+          wasm.evalExpr("a & (b | c)", "a=1,b=X,c=0", "kleene");
+        }
+        const evalAvgMs = +((performance.now() - loopStart) / 50).toFixed(3);
+        const table = measure(() => wasm.truthTable("a & b & c & d & e & f", "kleene"));
+        const equiv = measure(() => wasm.equivalent("!(a & b)", "!a | !b", "kleene"));
+        const belnapTable = measure(() => wasm.belnapTable("a & b & c & d & e & f"));
+        const belnapEquiv = measure(() => wasm.belnapEquiv("!(a & b)", "!a | !b"));
+        const atpg = measure(() => wasm.atpg_js(defaultNetlist, "kleene"));
+        return {
+          readyMs: window.__tritReadyMs ?? null,
+          evalMs: evalSingle.ms,
+          evalAvgMs,
+          tableMs: table.ms,
+          equivMs: equiv.ms,
+          belnapTableMs: belnapTable.ms,
+          belnapEquivMs: belnapEquiv.ms,
+          atpgMs: atpg.ms,
+        };
+      }, netlist);
+      const budgets = {
+        readyMs: 5000,
+        evalMs: 200,
+        evalAvgMs: 50,
+        tableMs: 1000,
+        equivMs: 1000,
+        belnapTableMs: 2000,
+        belnapEquivMs: 1000,
+        atpgMs: 1000,
+      };
+      for (const [key, budget] of Object.entries(budgets)) {
+        const value = measured[key];
+        t.check(Number.isFinite(value) && value >= 0 && value <= budget,
+          `性能预算 ${key}=${value}ms 超过上限 ${budget}ms（或非有限数）`);
+      }
+      t.record("performance", { measured, budgets });
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["wasm-load-failure", async (t) => {
       failServer.resetRequests();
       await page.goto(failServer.url);
@@ -464,8 +677,10 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       try {
         await run(t);
         checks += t.count;
+        Object.assign(metrics, t.metrics);
       } catch (error) {
         checks += t.count;
+        Object.assign(metrics, t.metrics);
         failures.push(`[${id}] ${error.message || error}`);
       }
     }
@@ -473,5 +688,5 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
     await server.close();
     await failServer.close();
   }
-  return { passed: failures.length === 0, checks, failures };
+  return { passed: failures.length === 0, checks, failures, metrics };
 }

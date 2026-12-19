@@ -48,7 +48,8 @@
   }
   textarea { resize: vertical; min-height: 58px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 14px; }
   input { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: #48566a; }
+  input:focus, select:focus, textarea:focus { border-color: #48566a; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   button.run {
@@ -83,7 +84,7 @@
   .atpg .actions { margin-top: 10px; }
 </style>
 </head>
-<body data-wasm="loading" data-mode="ternary">
+<body data-wasm="loading" data-mode="ternary" data-seq="0">
 <main>
   <header>
     <h1>trit playground</h1>
@@ -92,11 +93,11 @@
   <p class="lede">在浏览器里跑同一套 Rust 引擎：单点求值、真值表、等价判定。按 <code>Ctrl+Enter</code> 运行。</p>
 
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tab3" aria-selected="true">三值</button>
-    <button class="tab" role="tab" id="tab4" aria-selected="false">四值 Belnap</button>
+    <button type="button" class="tab" role="tab" id="tab3" aria-selected="true" aria-controls="mainGrid">三值</button>
+    <button type="button" class="tab" role="tab" id="tab4" aria-selected="false" aria-controls="mainGrid">四值 Belnap</button>
   </div>
 
-  <div class="grid">
+  <div class="grid" id="mainGrid" role="tabpanel" aria-labelledby="tab3">
     <div>
       <label for="exprA">表达式 A</label>
       <textarea id="exprA" spellcheck="false">a &amp; (b | c)</textarea>
@@ -122,9 +123,9 @@
   </div>
 
   <div class="actions">
-    <button class="run primary" id="btn-eval" disabled>求值</button>
-    <button class="run" id="btn-table" disabled>真值表</button>
-    <button class="run" id="btn-equiv" disabled>等价</button>
+    <button type="button" class="run primary" id="btn-eval" disabled>求值</button>
+    <button type="button" class="run" id="btn-table" disabled>真值表</button>
+    <button type="button" class="run" id="btn-equiv" disabled>等价</button>
   </div>
 
   <section class="atpg">
@@ -150,7 +151,7 @@ gate AND a b y</textarea>
       </div>
     </div>
     <div class="actions">
-      <button class="run" id="btn-atpg" disabled>生成测试向量</button>
+      <button type="button" class="run" id="btn-atpg" disabled>生成测试向量</button>
     </div>
   </section>
 
@@ -274,11 +275,14 @@ function setMode(next) {
   document.body.dataset.mode = next;
   $("tab3").setAttribute("aria-selected", String(next === "ternary"));
   $("tab4").setAttribute("aria-selected", String(next === "belnap"));
+  $("mainGrid").setAttribute("aria-labelledby", next === "ternary" ? "tab3" : "tab4");
   $("algebra").disabled = next === "belnap";
   $("assign").value = next === "ternary" ? "a=1,b=X,c=0" : "a=N,b=B,c=T";
   $("exprA").value = next === "ternary" ? "a & (b | c)" : "a & b";
   $("exprB").value = next === "ternary" ? "(a & b) | (a & c)" : "b & a";
 }
+
+let opSeq = 0;
 
 function guard(fn) {
   return async () => {
@@ -286,6 +290,8 @@ function guard(fn) {
       await fn();
     } catch (error) {
       setStatus(String(error), "bad");
+    } finally {
+      document.body.dataset.seq = String(++opSeq);
     }
   };
 }
@@ -307,7 +313,9 @@ try {
   await init();
   setWasmState("ready");
   setStatus("WASM 已就绪", "ok");
-  guard(runEval)();
+  await guard(runEval)();
+  window.__tritReadyMs = Math.round(performance.now());
+  performance.mark("trit:ready");
 } catch (error) {
   setWasmState("error");
   const message = error instanceof Error ? error.message : String(error);

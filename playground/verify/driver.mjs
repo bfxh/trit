@@ -196,6 +196,68 @@ export class PageDriver {
     await this.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
   }
 
+  async pressKey({ key, code, windowsVirtualKeyCode = 0, modifiers = 0, text } = {}) {
+    const base = {
+      key,
+      code: code || key,
+      windowsVirtualKeyCode,
+      nativeVirtualKeyCode: windowsVirtualKeyCode,
+      modifiers,
+    };
+    await this.cdp.send("Input.dispatchKeyEvent", {
+      type: "keyDown", ...base, ...(text ? { text } : {}),
+    });
+    await this.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+  }
+
+  async pressTab({ shift = false } = {}) {
+    await this.pressKey({
+      key: "Tab",
+      code: "Tab",
+      windowsVirtualKeyCode: 9,
+      modifiers: shift ? 8 : 0,
+    });
+  }
+
+  async pressEnter() {
+    await this.pressKey({
+      key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r",
+    });
+  }
+
+  async focusState() {
+    return this.evaluate(() => {
+      const el = document.activeElement;
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return {
+        id: el.id || null,
+        tag: el.tagName,
+        role: el.getAttribute("role"),
+        name: (el.getAttribute("aria-label") || el.textContent || "").trim(),
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+        outlineColor: style.outlineColor,
+        boxShadow: style.boxShadow,
+        borderColor: style.borderColor,
+      };
+    });
+  }
+
+  async browserInfo() {
+    let product = null;
+    let revision = null;
+    try {
+      const version = await this.cdp.send("Browser.getVersion");
+      product = version.product || null;
+      revision = version.revision || null;
+    } catch {
+      // 某些浏览器/协议版本不支持 Browser.getVersion，退回 UA。
+    }
+    const userAgent = await this.evaluate(() => navigator.userAgent);
+    return { product, revision, userAgent };
+  }
+
   async snapshot() {
     return this.evaluate(() => {
       const byId = (id) => document.getElementById(id);
@@ -222,6 +284,7 @@ export class PageDriver {
         netlist: byId("netlist")?.value ?? null,
         atpgAlgebra: byId("atpg-algebra")?.value ?? null,
         buttonsDisabled: [...document.querySelectorAll("button.run")].map((button) => button.disabled),
+        seq: document.body?.dataset.seq ?? null,
       };
     });
   }

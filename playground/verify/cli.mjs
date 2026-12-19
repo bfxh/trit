@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { launchBrowser } from "./cdp.mjs";
+import { discoverBrowsers, launchBrowser } from "./cdp.mjs";
 import { buildCorpus } from "./corpus.mjs";
 import { PageDriver } from "./driver.mjs";
 import { runMutationGate } from "./mutants.mjs";
@@ -21,7 +21,7 @@ function usage() {
 选项：
   --build            先调用 wasm-pack 构建 crates/trit-wasm 到 playground/pkg
   --site <dir>       指定要验证的站点目录（默认：playground）
-  --browser <path>   指定 Edge/Chrome 可执行文件（默认自动发现或 TRIT_BROWSER）
+  --browser <path>   指定浏览器可执行文件，可重复传入组成矩阵（默认自动发现全部 Edge/Chrome）
   --repeat <n>       同一套件重复跑 n 轮（默认 1；CI 用 2）
   --mutation         追加反向证明：单点缺陷变异门 + oracle 篡改控制
   --report <file>    把结果写成 JSON 报告
@@ -35,7 +35,7 @@ function parseArgs(argv) {
   const options = {
     build: false,
     site: path.join(REPO_ROOT, "playground"),
-    browser: undefined,
+    browsers: [],
     repeat: 1,
     mutation: false,
     report: undefined,
@@ -58,7 +58,7 @@ function parseArgs(argv) {
       options.site = path.resolve(process.cwd(), needValue(i, arg));
       i += 1;
     } else if (arg === "--browser") {
-      options.browser = needValue(i, arg);
+      options.browsers.push(needValue(i, arg));
       i += 1;
     } else if (arg === "--repeat") {
       options.repeat = Number(needValue(i, arg));
@@ -123,66 +123,129 @@ async function main() {
   const corpus = buildCorpus();
   console.log(`[frontend-verify] 语料 ${corpus.length} 条；计算原生 oracle…`);
   const oracleResults = runNativeOracle(REPO_ROOT, corpus.map(({ op, args }) => ({ op, args })));
-  console.log(`[frontend-verify] 启动真实浏览器（${options.browser || process.env.TRIT_BROWSER || "自动发现"}）`);
+  const strictBrowsers = options.browsers.length > 0 || Boolean(process.env.TRIT_BROWSER);
+  const browserExecutables = discoverBrowsers(options.browsers.length > 0 ? options.browsers : undefined);
   fs.mkdirSync(options.workDir, { recursive: true });
-  const runtime = await launchBrowser({ executable: options.browser, tempBase: options.workDir });
-  let page;
   const report = {
     site: options.site,
     corpus: corpus.length,
     repeat: options.repeat,
+    browsers: [],
+    skippedBrowsers: [],
     runs: [],
     mutation: null,
     passed: false,
   };
   let exitCode = 0;
-  try {
-    const connection = await runtime.openPage();
-    page = new PageDriver(connection);
-    await page.enable();
-    for (let round = 1; round <= options.repeat; round += 1) {
-      console.log(`[frontend-verify] 第 ${round}/${options.repeat} 轮`);
-      const result = await runCoreVerification({
-        siteDir: options.site, page, corpus, oracleResults,
-      });
-      report.runs.push({ round, passed: result.passed, checks: result.checks, failures: result.failures });
-      if (!result.passed) {
-        exitCode = 1;
-        console.error(`[frontend-verify] 第 ${round} 轮失败（${result.failures.length} 个场景）：`);
-        for (const failure of result.failures) console.error(`  - ${failure}`);
-      } else {
-        console.log(`[frontend-verify] 第 ${round} 轮通过：${result.checks} 项检查`);
+  console.log(`[frontend-verify] 浏览器矩阵（${browserExecutables.length} 个）：${browserExecutables.map((exe) => path.basename(exe)).join("、")}`);
+  for (let browserIndex = 0; browserIndex < browserExecutables.length; browserIndex += 1) {
+    const executable = browserExecutables[browserIndex];
+    const label = path.basename(executable);
+    console.log(`[frontend-verify] 浏览器 ${browserIndex + 1}/${browserExecutables.length}：${label}`);
+    let runtime;
+    try {
+      runtime = await launchBrowser({ executable, tempBase: options.workDir });
+    } catch (error) {
+      if (strictBrowsers) throw error;
+      const message = error?.message || String(error);
+      report.skippedBrowsers.push({ name: label, executable, error: message });
+      console.warn(`[frontend-verify] 跳过无法启动的自动发现浏览器 ${label}：${message}`);
+      continue;
+    }
+    const primary = report.browsers.length === 0;
+    let page;
+    const browserReport = {
+      name: label,
+      executable,
+      product: null,
+      userAgent: null,
+      runs: [],
+      passed: true,
+    };
+    try {
+      const connection = await runtime.openPage();
+      page = new PageDriver(connection);
+      await page.enable();
+      const info = await page.browserInfo();
+      browserReport.product = info.product;
+      browserReport.userAgent = info.userAgent;
+      for (let round = 1; round <= options.repeat; round += 1) {
+        console.log(`[frontend-verify] ${label} 第 ${round}/${options.repeat} 轮`);
+        const result = await runCoreVerification({
+          siteDir: options.site, page, corpus, oracleResults,
+        });
+        const run = {
+          browser: label,
+          round,
+          passed: result.passed,
+          checks: result.checks,
+          failures: result.failures,
+          metrics: result.metrics,
+        };
+        report.runs.push(run);
+        browserReport.runs.push({
+          round,
+          passed: result.passed,
+          checks: result.checks,
+          failures: result.failures,
+          metrics: result.metrics,
+        });
+        if (!result.passed) {
+          exitCode = 1;
+          browserReport.passed = false;
+          continue;
+        }
+        const perf = result.metrics?.performance?.measured;
+        const perfText = perf ? `；ready=${perf.readyMs}ms，eval≈${perf.evalAvgMs}ms` : "";
+        console.log(`[frontend-verify] ${label} 第 ${round} 轮通过：${result.checks} 项检查${perfText}`);
       }
-    }
+      report.browsers.push(browserReport);
+      if (!browserReport.passed) {
+        console.error(`[frontend-verify] ${label} 失败：`);
+        for (const run of browserReport.runs) {
+          for (const failure of run.failures) console.error(`  - [${label} 第 ${run.round} 轮] ${failure}`);
+        }
+        exitCode = 1;
+      }
 
-    if (exitCode === 0 && options.mutation) {
-      console.log("[frontend-verify] 反向证明：变异门 + oracle 篡改控制");
-      const mutation = await runMutationGate({
-        siteDir: options.site,
-        page,
-        corpus,
-        oracleResults,
-        tempBase: options.workDir,
-        log: (message) => console.log(`[frontend-verify] ${message}`),
-      });
-      report.mutation = mutation;
-      console.log(`[frontend-verify] 变异门通过：基线 ${mutation.baseline.checks} 项检查；杀死 ${mutation.mutants.length}/${mutation.mutants.length} 个变异；恢复后 ${mutation.after.checks} 项检查全绿`);
+      if (primary && browserReport.passed && options.mutation) {
+        console.log(`[frontend-verify] 反向证明：变异门 + oracle 篡改控制（主浏览器 ${label}）`);
+        const mutation = await runMutationGate({
+          siteDir: options.site,
+          page,
+          corpus,
+          oracleResults,
+          tempBase: options.workDir,
+          log: (message) => console.log(`[frontend-verify] ${message}`),
+        });
+        report.mutation = { browser: label, ...mutation };
+        console.log(`[frontend-verify] 变异门通过（${label}）：基线 ${mutation.baseline.checks} 项检查；杀死 ${mutation.mutants.length}/${mutation.mutants.length} 个变异；恢复后 ${mutation.after.checks} 项检查全绿`);
+      }
+    } finally {
+      page?.cdp.close();
+      runtime.stop();
     }
-
-    report.passed = exitCode === 0;
-    if (options.report) {
-      fs.writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`, "utf8");
-    }
-    if (exitCode === 0) {
-      console.log(`FRONTEND VERIFY: PASS（${corpus.length} 条差分用例 × ${options.repeat} 轮${options.mutation ? `；${report.mutation?.mutants.length ?? 0} 个变异全部被杀` : ""}）`);
-    } else {
-      console.error("FRONTEND VERIFY: FAIL");
-    }
-    return exitCode;
-  } finally {
-    page?.cdp.close();
-    runtime.stop();
   }
+
+  if (report.browsers.length === 0) {
+    exitCode = 1;
+    console.error("[frontend-verify] 没有浏览器成功完成验证");
+  }
+  report.passed = exitCode === 0
+    && report.browsers.length > 0
+    && report.browsers.length + report.skippedBrowsers.length === browserExecutables.length
+    && report.browsers.every((entry) => entry.passed)
+    && (!options.mutation || report.mutation?.passed === true);
+  if (options.report) {
+    fs.writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  }
+  if (report.passed) {
+    const skippedText = report.skippedBrowsers.length > 0 ? `；跳过 ${report.skippedBrowsers.length} 个无法启动的自动发现浏览器` : "";
+    console.log(`FRONTEND VERIFY: PASS（${corpus.length} 条差分用例 × ${options.repeat} 轮 × ${report.browsers.length} 个浏览器${skippedText}${report.mutation ? `；${report.mutation.mutants.length} 个变异全部被杀` : ""}）`);
+  } else {
+    console.error("FRONTEND VERIFY: FAIL");
+  }
+  return report.passed ? 0 : 1;
 }
 
 main()
