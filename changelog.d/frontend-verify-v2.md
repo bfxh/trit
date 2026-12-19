@@ -12,6 +12,7 @@
   对照宽松回归预算，指标写入报告 `metrics`。
 - 多浏览器矩阵：`discoverBrowsers` 枚举本机 Edge/Chrome（chromium 仅作兜底），`--browser` 可重复传入；
   报告新增 `browsers[]`（产品/UA/轮次/指标）与 `skippedBrowsers[]`（自动发现但无法启动的条目），
-  变异门在主浏览器执行。
+  变异门在主浏览器执行；Linux 无头验证统一加 `--no-sandbox`（临时 profile），避免 CI 镜像
+  SUID sandbox helper 限制挡住 Edge/Chromium 启动。
 - 变异门 13 → 15：新增 `exprb-mode-default`（只被随机交互捕获并收缩为 1 步反例）与
   `focus-outline-removed`（被键盘焦点检查捕获）；核心检查 370 → 504 项/轮，场景 11 → 14。
