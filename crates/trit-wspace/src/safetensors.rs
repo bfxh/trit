@@ -1,10 +1,7 @@
 //! safetensors 外部权重读写：把真实模型的 2D 权重张量读成三值 [`Layer`]，或写回 f32。
-//!
-//! `list` 接受任意维度的张量（真实模型里常见的 1D/4D 也能列出来）；`read_tensor` /
-//! `write_tensor` 只处理 2D（`rows × cols`）与 `F32` / `F16` / `BF16` 三种 dtype。这是“权重空间
-//! 模型”接真实权重的第一条入口，整模型分片/压缩仍另做。文件格式是 safetensors 的
-//! 公开布局：8 字节小端 header 长度 + JSON header + 数据区，`data_offsets` 相对数据区
-//! 起点。读取只 seek 到目标张量，不把整个权重文件读进内存。
+//! `list` 接受任意维度张量（1D/4D 也能列出）；`read_tensor` / `write_tensor` 只处理 2D 与
+//! `F32` / `F16` / `BF16`。文件格式是 8 字节小端 header 长度 + JSON header + 数据区，
+//! `data_offsets` 相对数据区起点；读取只 seek 到目标张量，不把整个权重文件读进内存。
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -415,6 +412,9 @@ pub fn write_tensors(path: &str, tensors: &[TensorOut<'_>]) -> Result<()> {
                 expected: area,
                 got: tensor.values.len(),
             });
+        }
+        if header.contains_key(tensor.name) {
+            return Err(fail(&format!("重复张量名 `{}`", tensor.name)));
         }
         if let Some((index, value)) = tensor
             .values

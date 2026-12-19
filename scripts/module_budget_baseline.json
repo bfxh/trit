@@ -9495,6 +9495,10 @@
       "lines": 603
     },
     {
+      "file": "crates/trit-wspace/src/audit/limits.rs",
+      "lines": 18
+    },
+    {
       "file": "crates/trit-wspace/src/certify.rs",
       "lines": 370
     },
@@ -9584,7 +9588,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_safetensors.rs",
-      "lines": 404
+      "lines": 402
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task.rs",
@@ -10501,6 +10505,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round13_cli.rs",
       "lines": 31
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round14.rs",
+      "lines": 133
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",

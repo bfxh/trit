@@ -1,16 +1,12 @@
 //! CLI `list-safetensors` / `import-safetensors` / `export-safetensors`：
 //! 真实权重张量 ↔ 三值 WSP1（从 `cli.rs` 拆出，控制单文件行数）。
-
+use super::{emit, err, load_net, one, parse, value, write_out};
+use crate::safetensors;
+use crate::{from_wsp, to_wsp};
+use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-
-use serde_json::{Value, json};
-
-use crate::safetensors;
-use crate::{from_wsp, to_wsp};
-
-use super::{emit, err, load_net, one, parse, value, write_out};
 pub(super) fn list(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
     let path = one(&parsed, "list-safetensors <file>")?;
@@ -326,10 +322,7 @@ pub(super) fn export_dir(args: &[String]) -> Result<(), String> {
             fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
         let net = from_wsp(&text).map_err(err)?;
         if net.layers().len() != 1 {
-            return Err(format!(
-                "{file} 是 {} 层，不是单层 WSP1",
-                net.layers().len()
-            ));
+            return Err(format!("{file} 非单层 WSP1（{} 层）", net.layers().len()));
         }
         let layer = &net.layers()[0];
         if layer.is_residual() {
@@ -344,16 +337,14 @@ pub(super) fn export_dir(args: &[String]) -> Result<(), String> {
                 values.push(f32::from(trit.to_i8()) * scale);
             }
         }
-        let bias_values = if bias_name.is_some() {
-            if layer.bias_f32().len() == rows {
-                layer.bias_f32().to_vec()
-            } else {
-                layer
-                    .bias()
-                    .iter()
-                    .map(|trit| f32::from(trit.to_i8()))
-                    .collect()
-            }
+        let bias_values = if bias_name.is_some() && layer.bias_f32().len() == rows {
+            layer.bias_f32().to_vec()
+        } else if bias_name.is_some() {
+            layer
+                .bias()
+                .iter()
+                .map(|trit| f32::from(trit.to_i8()))
+                .collect()
         } else {
             Vec::new()
         };
@@ -367,12 +358,19 @@ pub(super) fn export_dir(args: &[String]) -> Result<(), String> {
             bias_values,
         });
     }
-    let unique: BTreeSet<&String> = names.iter().collect();
+    let unique: BTreeSet<&str> = names.iter().map(String::as_str).collect();
     if unique.len() != names.len() {
         return Err("manifest 里有重复张量名".into());
     }
+    let bs: BTreeSet<&str> = buffered
+        .iter()
+        .filter_map(|l| l.bias_name.as_deref())
+        .collect();
     let mut tensors: Vec<safetensors::TensorOut> = Vec::new();
     for (name, layer) in names.iter().zip(&buffered) {
+        if bs.contains(name.as_str()) {
+            continue;
+        }
         tensors.push(safetensors::TensorOut {
             name,
             rows: layer.rows,

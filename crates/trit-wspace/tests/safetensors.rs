@@ -568,7 +568,7 @@ fn cli_dir_rejects_duplicate_names() {
         exported.to_str().unwrap(),
     ]);
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("重复张量名"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("manifest 里有重复张量名"));
 }
 
 #[test]

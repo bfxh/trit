@@ -290,8 +290,8 @@
   {
     "name": "wspace-dedup: 关闭验证集去重",
     "file": "crates/trit-wspace/src/audit.rs",
-    "old": "(Some(value), root, Some(before_sig), Some(after_sig))",
-    "new": "(Some(value), None, Some(before_sig), Some(after_sig))",
+    "old": "                root,\n                Some(before_sig),",
+    "new": "                None,\n                Some(before_sig),",
     "pkg": "trit-wspace",
     "filter": "repeated_oracle_is_content_addressed"
   },
@@ -618,8 +618,8 @@
   {
     "name": "wspace-shard: oracle 表不去重",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "            && !table.contains(oracle)",
-    "new": "            && true",
+    "old": "&& !table.contains(oracle.as_ref())",
+    "new": "&& true",
     "pkg": "trit-wspace",
     "filter": "oracle_table_holds_each_oracle_once_per_shard"
   },
@@ -3192,5 +3192,68 @@
     "pkg": "trit-wspace",
     "filter": "r54_cli_manifest_duplicate_name_rejected_before_io",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM 区间不检查条目表起点",
+    "file": "crates/trit-wspace/src/wspm/intervals.rs",
+    "old": "if entry.offset < entries_end {",
+    "new": "if entry.offset < entries_end && false {",
+    "pkg": "trit-wspace",
+    "filter": "r55_wspm_rejects_blob_offset_inside_entry_table",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM 解包含条目表末尾传 0",
+    "file": "crates/trit-wspace/src/wspm/mod.rs",
+    "old": "intervals::check(&entries, pos as u64, payload_end as u64)?;",
+    "new": "intervals::check(&entries, 0, payload_end as u64)?;",
+    "pkg": "trit-wspace",
+    "filter": "r55_wspm_rejects_blob_offset_inside_entry_table",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: safetensors 写张量不查重名",
+    "file": "crates/trit-wspace/src/safetensors.rs",
+    "old": "if header.contains_key(tensor.name) {",
+    "new": "if false && header.contains_key(tensor.name) {",
+    "pkg": "trit-wspace",
+    "filter": "r56_safetensors_write_tensors_rejects_duplicate_names",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: 日志验证集上限恒放行",
+    "file": "crates/trit-wspace/src/audit/limits.rs",
+    "old": "if oracle.len() > MAX_LOGGED_ORACLE {",
+    "new": "if oracle.len() > MAX_LOGGED_ORACLE && false {",
+    "pkg": "trit-wspace",
+    "filter": "r57_log_and_shard_parse_enforce_oracle_size_limit",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: 日志解析跳过验证集上限",
+    "file": "crates/trit-wspace/src/audit.rs",
+    "old": "limits::check_logged_oracle(raw)?;",
+    "new": "let _ = limits::check_logged_oracle(raw);",
+    "pkg": "trit-wspace",
+    "filter": "r57_log_and_shard_parse_enforce_oracle_size_limit",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: 分片解析跳过验证集上限",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "crate::audit::limits::check_logged_oracle(oracle)?;",
+    "new": "let _ = crate::audit::limits::check_logged_oracle(oracle);",
+    "pkg": "trit-wspace",
+    "filter": "r57_log_and_shard_parse_enforce_oracle_size_limit",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: safetensors 目录导出重复 bias",
+    "file": "crates/trit-wspace/src/cli/cli_safetensors.rs",
+    "old": "if bs.contains(name.as_str()) {",
+    "new": "if bs.contains(name.as_str()) && false {",
+    "pkg": "trit-wspace",
+    "filter": "export_dir_writes_bias_back",
+    "target": "test:wspace_format"
   }
 ]

@@ -232,7 +232,7 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
             return Err(Error::Wire(format!("重复张量名 `{}`", entry.name)));
         }
     }
-    intervals::check(&entries, payload_end as u64)?;
+    intervals::check(&entries, pos as u64, payload_end as u64)?;
     let mut nets = Vec::with_capacity(entries.len());
     for entry in &entries {
         let end = match entry.offset.checked_add(entry.len) {
