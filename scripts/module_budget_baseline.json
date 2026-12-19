@@ -9692,7 +9692,11 @@
     },
     {
       "file": "crates/trit-wspace/src/delta.rs",
-      "lines": 138
+      "lines": 131
+    },
+    {
+      "file": "crates/trit-wspace/src/delta/importance.rs",
+      "lines": 12
     },
     {
       "file": "crates/trit-wspace/src/edit.rs",
@@ -10072,7 +10076,11 @@
     },
     {
       "file": "crates/trit-wspace/src/rebase/classify.rs",
-      "lines": 260
+      "lines": 217
+    },
+    {
+      "file": "crates/trit-wspace/src/rebase/classify/rows.rs",
+      "lines": 109
     },
     {
       "file": "crates/trit-wspace/src/repair.rs",
@@ -10168,7 +10176,7 @@
     },
     {
       "file": "crates/trit-wspace/src/transplant.rs",
-      "lines": 100
+      "lines": 98
     },
     {
       "file": "crates/trit-wspace/src/trit.rs",
@@ -10665,6 +10673,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round22.rs",
       "lines": 142
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round23.rs",
+      "lines": 191
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",

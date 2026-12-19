@@ -1,16 +1,10 @@
 //! 跨层单元移植：把一个隐藏单元连同它的入边、偏置、scale 和**出边**整体搬到另一个网络。
-//!
-//! 一个隐藏单元在第 `l` 层是第 `r` 行；它到下一层的连接是第 `l+1` 层的第 `r` 列。
-//! 只搬行会留下半截单元（入边换了、出边还是旧的），所以这里两类坐标一起改。
-//! 输出层没有下游列，只搬行（权重 + 偏置 + scale）。
-//!
+//! 第 `l` 层第 `r` 行是隐藏单元，第 `l+1` 层第 `r` 列是它的出边，两类坐标一起改；输出层只搬行。
 //! 产物是普通 [`Patch`]（逐点编辑），可以再走事务、审计日志、三方重放。
-
-use std::collections::BTreeSet;
-
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
+use std::collections::BTreeSet;
 
 /// 把 `source` 第 `layer` 层 `rows` 里的单元移植到 `dest`（两者必须同架构）。
 ///
@@ -28,6 +22,11 @@ pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) 
         row: 0,
         col: 0,
     })?;
+    if src.is_residual() || dst.is_residual() {
+        return Err(Error::Wire(format!(
+            "残差跳连层不支持单元移植（层 {layer}）"
+        )));
+    }
     let mut seen = BTreeSet::new();
     for &row in rows {
         if row >= src.rows() {
@@ -52,7 +51,6 @@ pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) 
     } else {
         None
     };
-
     let mut edits = Vec::new();
     for &row in rows {
         for col in 0..src.cols() {

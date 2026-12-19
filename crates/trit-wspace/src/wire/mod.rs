@@ -136,7 +136,7 @@ pub fn cost_to_value(cost: &Cost) -> Value {
     })
 }
 
-/// 网络摘要 → JSON（不含 WSP1 正文）。
+/// 网络摘要 → JSON（state 是完整工件校验和，behavior_state 是行为哈希）。
 #[must_use]
 pub fn net_summary(net: &Net) -> Value {
     json!({
@@ -144,10 +144,10 @@ pub fn net_summary(net: &Net) -> Value {
         "depth": net.depth(),
         "trits": net.trit_count(),
         "checksum": format!("{:016x}", checksum(net)),
-        "state": format!("{:016x}", net.state_hash()),
+        "state": format!("{:016x}", checksum(net)),
+        "behavior_state": format!("{:016x}", net.state_hash()),
     })
 }
-
 /// 程序执行报告 → JSON。
 #[must_use]
 pub fn report_to_value(report: &Report) -> Value {

@@ -11,6 +11,8 @@ use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::safetensors::Weights;
 
+mod importance;
+
 /// 差分统计。
 #[derive(Clone, Debug, PartialEq)]
 pub struct DiffStats {
@@ -60,7 +62,7 @@ pub fn diff_weights(
     let tuned_layer = tuned.to_layer_with_bias(tuned_bias)?;
     let base_net = Net::new(vec![base_layer])?;
     let tuned_net = Net::new(vec![tuned_layer])?;
-    let mut candidates: Vec<(f32, Edit)> = Vec::new();
+    let mut candidates: Vec<(f64, Edit)> = Vec::new();
     for row in 0..base.rows {
         for col in 0..base.cols {
             let from = base_net.layers()[0].trit(row, col).expect("trit");
@@ -69,10 +71,7 @@ pub fn diff_weights(
                 continue;
             }
             let index = row * base.cols + col;
-            let importance = (tuned.values[index] - base.values[index]).abs();
-            if !importance.is_finite() {
-                continue;
-            }
+            let importance = importance::weight(tuned.values[index], base.values[index]);
             candidates.push((
                 importance,
                 Edit::SetTrit {
@@ -88,13 +87,7 @@ pub fn diff_weights(
         if from == to {
             continue;
         }
-        let importance = match (base_bias, tuned_bias) {
-            (Some(left), Some(right)) => (right[row] - left[row]).abs(),
-            _ => 1.0,
-        };
-        if !importance.is_finite() {
-            continue;
-        }
+        let importance = importance::bias(base_bias, tuned_bias, row);
         candidates.push((importance, Edit::SetBias { layer: 0, row, to }));
     }
     let changed_trits = candidates
