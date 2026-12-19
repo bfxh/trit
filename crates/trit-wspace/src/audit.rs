@@ -2,6 +2,7 @@
 //! `verify_chain` 抓篡改与乱序，`replay` 逐条核对前后校验和与行为指纹；回滚/未应用须前后一致。
 
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::codec::checksum;
@@ -10,7 +11,11 @@ use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 use crate::wire;
+mod fields;
 pub(crate) mod limits;
+use fields::{
+    hex_field, hex_opt, optional_hex_field, optional_usize_field, parse_oracle, usize_field,
+};
 
 /// 日志线格式版本。
 pub const LOG_VERSION: u64 = 1;
@@ -77,6 +82,7 @@ pub struct ReplayReport {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AuditLog {
     entries: Vec<LogEntry>,
+    oracle_cache: HashMap<String, (usize, Arc<Value>)>,
 }
 
 impl AuditLog {
@@ -149,33 +155,34 @@ impl AuditLog {
         if rolled_back && before_sum != after_sum {
             return Err(Error::Audit("回滚条目前后工件校验和不同".into()));
         }
-        let (oracle_value, oracle_ref, behavior_before, behavior_after) = if let Some(oracle) =
-            oracle
-        {
-            if oracle.len() > MAX_LOGGED_ORACLE {
-                return Err(Error::Audit(format!(
-                    "验证集 {} 条超过日志上限 {MAX_LOGGED_ORACLE}",
-                    oracle.len()
-                )));
-            }
-            let before_sig = Behavior::of(before, oracle)?.signature();
-            let after_sig = Behavior::of(after, oracle)?.signature();
-            if (!applied || rolled_back) && before_sig != after_sig {
-                return Err(Error::Audit("回滚/未应用条目的行为指纹发生变化".into()));
-            }
-            let value = wire::oracle_to_value(oracle);
-            let root = self.entries.iter().enumerate().find_map(|(index, entry)| {
-                (entry.oracle.as_deref() == Some(&value)).then(|| entry.oracle_ref.unwrap_or(index))
-            });
-            (
-                Some(Arc::new(value)),
-                root,
-                Some(before_sig),
-                Some(after_sig),
-            )
-        } else {
-            (None, None, None, None)
-        };
+        let (oracle_value, oracle_ref, behavior_before, behavior_after) =
+            if let Some(oracle) = oracle {
+                if oracle.len() > MAX_LOGGED_ORACLE {
+                    return Err(Error::Audit(format!(
+                        "验证集 {} 条超过日志上限 {MAX_LOGGED_ORACLE}",
+                        oracle.len()
+                    )));
+                }
+                let before_sig = Behavior::of(before, oracle)?.signature();
+                let after_sig = Behavior::of(after, oracle)?.signature();
+                if (!applied || rolled_back) && before_sig != after_sig {
+                    return Err(Error::Audit("回滚/未应用条目的行为指纹发生变化".into()));
+                }
+                let value = wire::oracle_to_value(oracle);
+                let key = crate::shard::value_key(&value);
+                let (oracle_value, oracle_ref) = match self.oracle_cache.get(&key) {
+                    Some((root, existing)) => (Some(existing.clone()), Some(*root)),
+                    None => {
+                        let shared = Arc::new(value);
+                        let root = self.entries.len();
+                        self.oracle_cache.insert(key, (root, shared.clone()));
+                        (Some(shared), None)
+                    }
+                };
+                (oracle_value, oracle_ref, Some(before_sig), Some(after_sig))
+            } else {
+                (None, None, None, None)
+            };
         let seq = self.entries.len();
         let prev = self.head();
         let cost = wire::cost_to_value(&patch.cost(before));
@@ -284,7 +291,17 @@ impl AuditLog {
                         index + 1
                     )));
                 }
-                (Some(oracle), None) => Some(Arc::new(oracle)),
+                (Some(oracle), None) => {
+                    let shared = Arc::new(oracle);
+                    let key = crate::shard::value_key(&shared);
+                    if let Some((_, existing)) = log.oracle_cache.get(&key) {
+                        Some(existing.clone())
+                    } else {
+                        log.oracle_cache
+                            .insert(key, (log.entries.len(), shared.clone()));
+                        Some(shared)
+                    }
+                }
                 (None, Some(root)) => {
                     let Some(entry) = log.entries.get(root) else {
                         return Err(Error::Audit(format!(
@@ -545,59 +562,4 @@ pub(crate) fn fnv(bytes: &[u8]) -> u64 {
 
 pub(crate) fn hex(value: u64) -> String {
     format!("{value:016x}")
-}
-
-fn hex_opt(value: Option<u64>) -> String {
-    value.map_or_else(|| "无".to_string(), hex)
-}
-
-fn hex_field(value: &Value, name: &str) -> Result<u64> {
-    let text = value
-        .get(name)
-        .and_then(Value::as_str)
-        .ok_or_else(|| Error::Audit(format!("缺少十六进制字段 `{name}`")))?;
-    u64::from_str_radix(text, 16)
-        .map_err(|_| Error::Audit(format!("`{name}` 不是 16 位十六进制：{text}")))
-}
-
-fn optional_hex_field(value: &Value, name: &str) -> Result<Option<u64>> {
-    match value.get(name) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(text)) => u64::from_str_radix(text, 16)
-            .map(Some)
-            .map_err(|_| Error::Audit(format!("`{name}` 不是十六进制：{text}"))),
-        Some(_) => Err(Error::Audit(format!("`{name}` 必须是字符串"))),
-    }
-}
-
-fn optional_usize_field(value: &Value, name: &str) -> Result<Option<usize>> {
-    match value.get(name) {
-        None | Some(Value::Null) => Ok(None),
-        Some(raw) => {
-            let number = raw
-                .as_u64()
-                .ok_or_else(|| Error::Audit(format!("`{name}` 必须是非负整数")))?;
-            usize::try_from(number)
-                .map(Some)
-                .map_err(|_| Error::Audit(format!("`{name}` 超出 usize")))
-        }
-    }
-}
-
-fn parse_oracle(value: &Value) -> Result<Option<Value>> {
-    match value.get("oracle") {
-        None | Some(Value::Null) => Ok(None),
-        Some(raw) => {
-            limits::check_logged_oracle(raw)?;
-            Ok(Some(raw.clone()))
-        }
-    }
-}
-
-pub(crate) fn usize_field(value: &Value, name: &str) -> Result<usize> {
-    let number = value
-        .get(name)
-        .and_then(Value::as_u64)
-        .ok_or_else(|| Error::Audit(format!("缺少整数字段 `{name}`")))?;
-    usize::try_from(number).map_err(|_| Error::Audit(format!("`{name}` 超出 usize")))
 }

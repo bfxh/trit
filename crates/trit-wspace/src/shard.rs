@@ -6,17 +6,24 @@
 //!
 //! 校验分两层：加载时验表（索引合法、无重复、无未引用项、表摘要匹配），
 //! [`ShardedLog::verify_chain`] 再验跨分片的 `seq` / `prev` / `head` 与逐条 `chain`。
-use serde_json::{Value, json};
+use serde_json::Value;
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::audit::{
-    AuditLog, GENESIS, LogEntry, ReplayReport, ReplayState, canonical, chain_of, fnv, hex,
-    parse_entry, replay_entries,
+    AuditLog, GENESIS, LogEntry, ReplayReport, ReplayState, chain_of, parse_entry, replay_entries,
 };
 use crate::error::{Error, Result};
 use crate::net::Net;
 mod checkpoint;
+mod oracles;
+mod text;
 pub use checkpoint::verify_checkpoint;
+pub(crate) use oracles::value_key;
+use oracles::{
+    MAX_SHARD_ORACLES, MAX_TOTAL_ORACLE_REFS, clone_values, oracle_table, oracles_digest,
+};
+use text::shard_text;
 /// 分片 header 的版本。
 pub const SHARD_VERSION: u64 = 2;
 
@@ -35,8 +42,8 @@ pub struct ShardHeader {
     pub prev: u64,
     /// 本分片的链头。
     pub head: u64,
-    /// 分片内验证集表（有效表 = 父表 + 本片新增，按首次出现排序）。
-    pub oracles: Vec<Value>,
+    /// 分片内验证集表（有效表 = 父表 + 本片新增，按首次出现排序；跨片共享 `Arc`）。
+    pub oracles: Vec<Arc<Value>>,
     /// 复用哪一片的 oracle 表（`Some(p)` 表示 `oracles` 的前 `p` 片部分继承而来）。
     pub oracle_parent: Option<usize>,
     /// 本片**新增**验证集的摘要（不含继承部分）。
@@ -89,17 +96,26 @@ impl AuditLog {
         let mut shards: Vec<Shard> = Vec::new();
         let mut offset = 0usize;
         let mut prev = GENESIS;
-        let mut inherited: Vec<Value> = Vec::new();
+        let mut inherited: Vec<Arc<Value>> = Vec::new();
+        let mut inherited_keys: HashSet<String> = HashSet::new();
+        let mut total_refs = 0usize;
         while offset < entries.len() {
             let end = (offset + max_entries).min(entries.len());
             let chunk = &entries[offset..end];
-            let local: Vec<Value> = oracle_table(chunk)
+            let local: Vec<Arc<Value>> = oracle_table(chunk)
                 .into_iter()
-                .filter(|oracle| !inherited.contains(oracle))
+                .filter(|oracle| !inherited_keys.contains(&value_key(oracle.as_ref())))
                 .collect();
             let digest = oracles_digest(&local);
             let mut oracles = inherited.clone();
-            oracles.extend(local);
+            for oracle in &local {
+                inherited_keys.insert(value_key(oracle.as_ref()));
+                oracles.push(oracle.clone());
+            }
+            total_refs = total_refs
+                .checked_add(oracles.len())
+                .filter(|total| *total <= MAX_TOTAL_ORACLE_REFS)
+                .ok_or_else(|| Error::Audit("分片 oracle 表累计引用超过上限".into()))?;
             let head = chunk.last().map_or(prev, |entry| entry.chain);
             let parent = if shards.is_empty() {
                 None
@@ -182,10 +198,16 @@ impl ShardedLog {
     /// 引用本分片的 oracle 表。
     pub fn from_texts(texts: &[String]) -> Result<Self> {
         let mut shards = Vec::with_capacity(texts.len());
-        let mut inherited: Vec<Value> = Vec::new();
+        let mut total_refs = 0usize;
         for (index, text) in texts.iter().enumerate() {
-            let shard = parse_shard(text, index, &inherited)?;
-            inherited = shard.header.oracles.clone();
+            let inherited = shards
+                .last()
+                .map_or(&[][..], |shard: &Shard| shard.header.oracles.as_slice());
+            let shard = parse_shard(text, index, inherited)?;
+            total_refs = total_refs
+                .checked_add(shard.header.oracles.len())
+                .filter(|total| *total <= MAX_TOTAL_ORACLE_REFS)
+                .ok_or_else(|| Error::Audit("分片 oracle 表累计引用超过上限".into()))?;
             shards.push(shard);
         }
         Ok(Self { shards })
@@ -228,7 +250,8 @@ pub struct ShardCursor {
     shards: usize,
     prev: u64,
     seq: usize,
-    table: Vec<Value>,
+    table: Vec<Arc<Value>>,
+    oracle_refs: usize,
 }
 
 /// 分片重放的检查点：下一个分片号、已消费条数、链头与当前工件。
@@ -258,11 +281,13 @@ impl ShardCursor {
     /// 从检查点继续：下一次 `push` 必须是 `shard` 号分片。
     #[must_use]
     pub fn resume(shard: usize, entries: usize, head: u64, table: Vec<Value>) -> Self {
+        let oracle_refs = table.len();
         Self {
             shards: shard,
             prev: head,
             seq: entries,
-            table,
+            table: table.into_iter().map(Arc::new).collect(),
+            oracle_refs,
         }
     }
 
@@ -275,6 +300,11 @@ impl ShardCursor {
     /// 读入下一个分片（必须是下一序号），校验并返回；调用方可以随即丢弃。
     pub fn push(&mut self, text: &str) -> Result<Shard> {
         let shard = parse_shard(text, self.shards, &self.table)?;
+        let oracle_refs = self
+            .oracle_refs
+            .checked_add(shard.header.oracles.len())
+            .filter(|total| *total <= MAX_TOTAL_ORACLE_REFS)
+            .ok_or_else(|| Error::Audit("分片 oracle 表累计引用超过上限".into()))?;
         let parent = if self.shards == 0 {
             None
         } else {
@@ -282,6 +312,7 @@ impl ShardCursor {
         };
         verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent)?;
         self.table = shard.header.oracles.clone();
+        self.oracle_refs = oracle_refs;
         self.shards += 1;
         Ok(shard)
     }
@@ -367,7 +398,7 @@ impl ShardReplay {
             rolled_back,
             skipped,
             behavior_checked,
-            oracles: self.cursor.table.clone(),
+            oracles: clone_values(&self.cursor.table),
         }
     }
 
@@ -404,7 +435,7 @@ fn verify_shard(
     index: usize,
     prev: &mut u64,
     seq: &mut usize,
-    parent: Option<&[Value]>,
+    parent: Option<&[Arc<Value>]>,
 ) -> Result<()> {
     let header = &shard.header;
     if header.shard != index {
@@ -425,7 +456,7 @@ fn verify_shard(
             header.prev, *prev
         )));
     }
-    let local: &[Value] = match header.oracle_parent {
+    let local: &[Arc<Value>] = match header.oracle_parent {
         Some(parent_index) => {
             if parent_index.checked_add(1) != Some(index) {
                 return Err(Error::Audit(format!(
@@ -495,56 +526,7 @@ fn verify_shard(
     Ok(())
 }
 
-fn shard_text(log: &ShardedLog, index: usize, shard: &Shard) -> String {
-    let header = &shard.header;
-    let local: Vec<Value> = match header.oracle_parent {
-        Some(parent_index) => {
-            let parent = &log.shards[parent_index].header.oracles;
-            if header.oracles.starts_with(parent) {
-                header.oracles[parent.len()..].to_vec()
-            } else {
-                header.oracles.clone()
-            }
-        }
-        None => header.oracles.clone(),
-    };
-    let digest = oracles_digest(&local);
-    let parent_value = header
-        .oracle_parent
-        .map_or(Value::Null, |parent_index| json!(parent_index));
-    let mut out = json!({
-        "v": SHARD_VERSION,
-        "kind": SHARD_KIND,
-        "shard": index,
-        "first_seq": header.first_seq,
-        "count": header.count,
-        "prev": hex(header.prev),
-        "head": hex(header.head),
-        "oracle_parent": parent_value,
-        "oracles": local,
-        "oracles_digest": hex(digest),
-    })
-    .to_string();
-    out.push('\n');
-    for entry in &shard.entries {
-        let mut value = canonical(entry, true);
-        if let Some(oracle) = &entry.oracle {
-            let index = header
-                .oracles
-                .iter()
-                .position(|candidate| candidate == oracle.as_ref())
-                .expect("oracle table built from entries");
-            let map = value.as_object_mut().expect("entry is an object");
-            map.remove("oracle");
-            map.insert("oracle_index".to_string(), json!(index));
-        }
-        out.push_str(&value.to_string());
-        out.push('\n');
-    }
-    out
-}
-
-fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard> {
+fn parse_shard(text: &str, expected: usize, inherited: &[Arc<Value>]) -> Result<Shard> {
     let mut lines = text.lines().filter(|line| !line.trim().is_empty());
     let raw_header = lines
         .next()
@@ -588,32 +570,37 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
     for oracle in &local {
         crate::audit::limits::check_logged_oracle(oracle)?;
     }
+    if inherited.len().saturating_add(local.len()) > MAX_SHARD_ORACLES {
+        return Err(Error::Audit(format!(
+            "分片 {expected} 的 oracle 表超过上限 {MAX_SHARD_ORACLES}"
+        )));
+    }
+    let mut local_keys = HashSet::with_capacity(local.len());
     for (left, value) in local.iter().enumerate() {
-        if local[..left].contains(value) {
+        if !local_keys.insert(value_key(value)) {
             return Err(Error::Audit(format!(
                 "分片 {expected} 的 oracle 表第 {left} 项重复"
             )));
         }
     }
-    let oracles = if let Some(parent_index) = parent {
+    if let Some(parent_index) = parent {
         if parent_index.checked_add(1) != Some(expected) {
             return Err(Error::Audit(format!(
                 "分片 {expected} 的 oracle_parent={parent_index}（应为上一片）"
             )));
         }
-        let mut effective = inherited.to_vec();
-        for value in &local {
-            if effective.contains(value) {
-                return Err(Error::Audit(format!(
-                    "分片 {expected} 的增量表重复了父表里的验证集"
-                )));
-            }
-            effective.push(value.clone());
+        let inherited_keys: HashSet<String> = inherited
+            .iter()
+            .map(|value| value_key(value.as_ref()))
+            .collect();
+        if local_keys.iter().any(|key| inherited_keys.contains(key)) {
+            return Err(Error::Audit(format!(
+                "分片 {expected} 的增量表重复了父表里的验证集"
+            )));
         }
-        effective
-    } else {
-        local.clone()
-    };
+    }
+    let local_len = local.len();
+    let local: Vec<Arc<Value>> = local.into_iter().map(Arc::new).collect();
     let digest = hex_field(&header_value, "oracles_digest", expected)?;
     let want_digest = oracles_digest(&local);
     if digest != want_digest {
@@ -621,11 +608,16 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
             "分片 {expected} 的 oracle 表摘要={digest:016x}，重算 {want_digest:016x}"
         )));
     }
-
-    let parent_len = oracles.len().saturating_sub(local.len());
-    let shared: Vec<Arc<Value>> = oracles.iter().cloned().map(Arc::new).collect();
+    let oracles = if parent.is_some() {
+        let mut effective = inherited.to_vec();
+        effective.extend(local);
+        effective
+    } else {
+        local
+    };
+    let parent_len = oracles.len().saturating_sub(local_len);
     let mut entries = Vec::with_capacity(count.min(1024));
-    let mut used = vec![false; local.len()];
+    let mut used = vec![false; local_len];
     for (line, raw) in lines.enumerate() {
         let value: Value = serde_json::from_str(raw).map_err(|error| {
             Error::Audit(format!("分片 {expected} 第 {} 行 JSON：{error}", line + 2))
@@ -639,17 +631,17 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
         }
         let oracle = match parts.oracle_index {
             Some(index) => {
-                let _value = oracles.get(index).ok_or_else(|| {
-                    Error::Audit(format!(
+                if index >= oracles.len() {
+                    return Err(Error::Audit(format!(
                         "分片 {expected} 第 {} 行 oracle_index={index} 越界（表长 {}）",
                         line + 2,
                         oracles.len()
-                    ))
-                })?;
+                    )));
+                }
                 if index >= parent_len {
                     used[index - parent_len] = true;
                 }
-                Some(shared[index].clone())
+                Some(oracles[index].clone())
             }
             None if parts.oracle_ref.is_some() => {
                 return Err(Error::Audit(format!(
@@ -701,27 +693,6 @@ fn optional_usize_field(value: &Value, name: &str, shard: usize) -> Result<Optio
                 .map_err(|_| Error::Audit(format!("分片 {shard} 的 `{name}` 超出 usize")))
         }
     }
-}
-
-fn oracle_table(entries: &[LogEntry]) -> Vec<Value> {
-    let mut table: Vec<Value> = Vec::new();
-    for entry in entries {
-        if let Some(oracle) = &entry.oracle
-            && !table.contains(oracle.as_ref())
-        {
-            table.push(oracle.as_ref().clone());
-        }
-    }
-    table
-}
-
-fn oracles_digest(oracles: &[Value]) -> u64 {
-    let mut bytes = Vec::new();
-    for oracle in oracles {
-        bytes.extend_from_slice(oracle.to_string().as_bytes());
-        bytes.push(b'\n');
-    }
-    fnv(&bytes)
 }
 
 fn hex_field(value: &Value, name: &str, shard: usize) -> Result<u64> {

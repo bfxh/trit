@@ -1,8 +1,6 @@
 //! WSP1 权重分片：把单层网络按行切成多个合法 WSP1 文件 + 一份 manifest。
 //! 合并时校验 cols、总行数、块顺序与 residual（WSP1 无法表达跳连）；不做“能拼就拼”的猜测。
 
-use serde_json::{Value, json};
-
 use crate::codec::{from_wsp, to_wsp};
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
@@ -29,58 +27,7 @@ pub struct WeightManifest {
     /// 分片列表（按顺序）。
     pub shards: Vec<WeightShard>,
 }
-impl WeightManifest {
-    /// 转成 JSON（CLI 写 `manifest.json`）。
-    #[must_use]
-    pub fn to_json(&self) -> Value {
-        json!({
-            "rows": self.rows,
-            "cols": self.cols,
-            "shard_rows": self.shard_rows,
-            "shards": self.shards.iter().map(|shard| json!({
-                "file": shard.file,
-                "start": shard.start,
-                "rows": shard.rows,
-            })).collect::<Vec<_>>(),
-        })
-    }
-    /// 从 JSON 解析；形状不对时返回 [`Error::Wire`]。
-    pub fn from_json(value: &Value) -> Result<Self> {
-        let rows = usize_of(value, "rows")?;
-        let cols = usize_of(value, "cols")?;
-        let shard_rows = usize_of(value, "shard_rows")?;
-        let entries = value
-            .get("shards")
-            .and_then(Value::as_array)
-            .ok_or_else(|| Error::Wire("manifest 缺 shards 数组".into()))?;
-        let mut shards = Vec::with_capacity(entries.len());
-        for entry in entries {
-            let file = entry
-                .get("file")
-                .and_then(Value::as_str)
-                .ok_or_else(|| Error::Wire("manifest 分片缺 file".into()))?
-                .to_string();
-            let start = usize_of(entry, "start")?;
-            let rows = usize_of(entry, "rows")?;
-            shards.push(WeightShard { file, start, rows });
-        }
-        Ok(Self {
-            rows,
-            cols,
-            shard_rows,
-            shards,
-        })
-    }
-}
-
-fn usize_of(value: &Value, key: &str) -> Result<usize> {
-    value
-        .get(key)
-        .and_then(Value::as_u64)
-        .map(|value| value as usize)
-        .ok_or_else(|| Error::Wire(format!("manifest 缺整数 {key}")))
-}
-
+mod manifest;
 /// 把单层网络按 `shard_rows` 行切块；返回清单与每块的 WSP1 文本。
 pub fn split(net: &Net, shard_rows: usize) -> Result<(WeightManifest, Vec<String>)> {
     if net.layers().len() != 1 {
@@ -132,6 +79,9 @@ pub fn split(net: &Net, shard_rows: usize) -> Result<(WeightManifest, Vec<String
 
 /// 按清单合并分片文本；校验顺序、cols、总行数与块形状。
 pub fn join(manifest: &WeightManifest, texts: &[String]) -> Result<Net> {
+    if manifest.shard_rows == 0 {
+        return Err(Error::Wire("manifest 的 shard_rows 必须大于 0".into()));
+    }
     if texts.len() != manifest.shards.len() {
         return Err(Error::Wire(format!(
             "分片数 {} 与清单 {} 不符",
@@ -145,6 +95,12 @@ pub fn join(manifest: &WeightManifest, texts: &[String]) -> Result<Net> {
     let mut bias_f32: Option<Vec<f32>> = None;
     let mut next = 0usize;
     for (shard, text) in manifest.shards.iter().zip(texts) {
+        if shard.rows == 0 || shard.rows > manifest.shard_rows {
+            return Err(Error::Wire(format!(
+                "分片 {} 声明行数 {} 不在 1..={}",
+                shard.file, shard.rows, manifest.shard_rows
+            )));
+        }
         if shard.start != next {
             return Err(Error::Wire(format!(
                 "分片 {} 从第 {} 行开始，期望 {next}",

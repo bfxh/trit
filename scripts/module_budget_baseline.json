@@ -9488,11 +9488,19 @@
     },
     {
       "file": "crates/trit-wspace/src/artifact_shard.rs",
-      "lines": 202
+      "lines": 158
+    },
+    {
+      "file": "crates/trit-wspace/src/artifact_shard/manifest.rs",
+      "lines": 64
     },
     {
       "file": "crates/trit-wspace/src/audit.rs",
-      "lines": 603
+      "lines": 565
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/fields.rs",
+      "lines": 60
     },
     {
       "file": "crates/trit-wspace/src/audit/limits.rs",
@@ -10044,11 +10052,19 @@
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
-      "lines": 743
+      "lines": 714
     },
     {
       "file": "crates/trit-wspace/src/shard/checkpoint.rs",
       "lines": 86
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/oracles.rs",
+      "lines": 107
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/text.rs",
+      "lines": 58
     },
     {
       "file": "crates/trit-wspace/src/task.rs",
@@ -10188,7 +10204,11 @@
     },
     {
       "file": "crates/trit-wspace/src/wspm/intervals.rs",
-      "lines": 44
+      "lines": 29
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/layout.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/src/wspm/mod.rs",
@@ -10509,6 +10529,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round14.rs",
       "lines": 133
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round15.rs",
+      "lines": 143
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
