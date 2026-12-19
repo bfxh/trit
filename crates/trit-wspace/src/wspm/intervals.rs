@@ -1,12 +1,9 @@
-//! WSPM 条目 blob 区间校验：两两不相交、不早于条目表末尾、不越出载荷段（issue #631）。
-//! 修前只比对载荷上界与条目区间重叠，blob 起点可落在 header / entry 表内。
-
+//! WSPM 条目 blob 区间入口：构造区间并交给 layout 校验不相交与完整覆盖（issue #631）。
 use super::entry::ModelEntry;
 use crate::error::{Error, Result};
-
-/// 校验所有条目 blob 区间互不相交、不早于 `entries_end`，且不越出载荷段。
+/// 校验所有条目的 blob 区间不早于 `entries_end`、不越出 `payload_end`，且互不相交、无间隙。
 pub(super) fn check(entries: &[ModelEntry], entries_end: u64, payload_end: u64) -> Result<()> {
-    let mut intervals: Vec<(u64, u64, &ModelEntry)> = entries
+    let intervals: Vec<(u64, u64, &ModelEntry)> = entries
         .iter()
         .map(|entry| {
             let end = entry
@@ -28,17 +25,5 @@ pub(super) fn check(entries: &[ModelEntry], entries_end: u64, payload_end: u64) 
             Ok((entry.offset, end, entry))
         })
         .collect::<Result<Vec<_>>>()?;
-    intervals.sort_by_key(|(start, _, _)| *start);
-
-    for pair in intervals.windows(2) {
-        let (_, prev_end, prev) = &pair[0];
-        let (next_start, next_end, next) = &pair[1];
-        if prev_end > next_start {
-            return Err(Error::Wire(format!(
-                "条目 `{}` 区间 {}..{} 与条目 `{}` 区间 {}..{} 重叠",
-                prev.name, prev.offset, prev_end, next.name, next.offset, next_end
-            )));
-        }
-    }
-    Ok(())
+    super::layout::check(&intervals, entries_end, payload_end)
 }

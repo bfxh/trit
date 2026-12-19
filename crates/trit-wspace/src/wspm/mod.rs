@@ -18,6 +18,7 @@
 mod check;
 mod entry;
 mod intervals;
+mod layout;
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::wsp2::bytes::fnv;
@@ -28,7 +29,6 @@ use std::collections::{HashMap, HashSet};
 const MAGIC: &[u8; 4] = b"WSPM";
 const VERSION: u8 = 1;
 const HEADER: usize = 10;
-
 /// 打包格式：`auto` 逐张量选最小的；其余固定。
 pub const FORMATS: [&str; 4] = ["auto", "wsp2", "wsp3", "wsp4"];
 

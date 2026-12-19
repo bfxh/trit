@@ -290,8 +290,8 @@
   {
     "name": "wspace-dedup: 关闭验证集去重",
     "file": "crates/trit-wspace/src/audit.rs",
-    "old": "                root,\n                Some(before_sig),",
-    "new": "                None,\n                Some(before_sig),",
+    "old": "Some((root, existing)) => (Some(existing.clone()), Some(*root)),",
+    "new": "Some((_, existing)) => (Some(existing.clone()), None),",
     "pkg": "trit-wspace",
     "filter": "repeated_oracle_is_content_addressed"
   },
@@ -617,17 +617,17 @@
   },
   {
     "name": "wspace-shard: oracle 表不去重",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "&& !table.contains(oracle.as_ref())",
-    "new": "&& true",
+    "file": "crates/trit-wspace/src/shard/oracles.rs",
+    "old": "&& seen.insert(value_key(oracle.as_ref()))",
+    "new": "&& (seen.insert(value_key(oracle.as_ref())) || true)",
     "pkg": "trit-wspace",
     "filter": "oracle_table_holds_each_oracle_once_per_shard"
   },
   {
     "name": "wspace-shard: 记录仍内嵌 oracle",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "            map.remove(\"oracle\");",
-    "new": "            let _ = &map;",
+    "file": "crates/trit-wspace/src/shard/text.rs",
+    "old": "map.remove(\"oracle\");",
+    "new": "let _ = &map;",
     "pkg": "trit-wspace",
     "filter": "shard_round_trip_preserves_chain_and_replay"
   },
@@ -914,16 +914,16 @@
   {
     "name": "wspace-shard: 增量表包含父表项",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "                .filter(|oracle| !inherited.contains(oracle))",
-    "new": "                .filter(|_| true)",
+    "old": ".filter(|oracle| !inherited_keys.contains(&value_key(oracle.as_ref())))",
+    "new": ".filter(|_| { let _ = &inherited_keys; true })",
     "pkg": "trit-wspace",
     "filter": "cross_shard_oracle_table_is_inherited"
   },
   {
     "name": "wspace-shard: 序列化重复整张表",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "                header.oracles[parent.len()..].to_vec()",
-    "new": "                header.oracles.clone()",
+    "file": "crates/trit-wspace/src/shard/text.rs",
+    "old": "header.oracles[parent.len()..].to_vec()",
+    "new": "header.oracles.clone()",
     "pkg": "trit-wspace",
     "filter": "cross_shard_oracle_table_is_inherited"
   },
@@ -3231,7 +3231,7 @@
   },
   {
     "name": "wspace: 日志解析跳过验证集上限",
-    "file": "crates/trit-wspace/src/audit.rs",
+    "file": "crates/trit-wspace/src/audit/fields.rs",
     "old": "limits::check_logged_oracle(raw)?;",
     "new": "let _ = limits::check_logged_oracle(raw);",
     "pkg": "trit-wspace",
@@ -3255,5 +3255,95 @@
     "pkg": "trit-wspace",
     "filter": "export_dir_writes_bias_back",
     "target": "test:wspace_format"
+  },
+  {
+    "name": "wspm-layout: 允许载荷尾部未覆盖",
+    "file": "crates/trit-wspace/src/wspm/layout.rs",
+    "old": "if cursor != payload_end {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r59_wspm_rejects_uncovered_payload_gap",
+    "target": "test:redteam"
+  },
+  {
+    "name": "artifact-shard: 清单允许 shard_rows=0",
+    "file": "crates/trit-wspace/src/artifact_shard/manifest.rs",
+    "old": "if shard_rows == 0 {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r60_weight_manifest_enforces_shard_rows_and_join_limits",
+    "target": "test:redteam"
+  },
+  {
+    "name": "artifact-shard: 清单允许单片行数超限",
+    "file": "crates/trit-wspace/src/artifact_shard/manifest.rs",
+    "old": "if rows == 0 || rows > shard_rows {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r60_weight_manifest_enforces_shard_rows_and_join_limits",
+    "target": "test:redteam"
+  },
+  {
+    "name": "artifact-shard: join 跳过 shard_rows=0 守卫",
+    "file": "crates/trit-wspace/src/artifact_shard.rs",
+    "old": "if manifest.shard_rows == 0 {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r60_weight_manifest_enforces_shard_rows_and_join_limits",
+    "target": "test:redteam"
+  },
+  {
+    "name": "artifact-shard: join 跳过单片行数守卫",
+    "file": "crates/trit-wspace/src/artifact_shard.rs",
+    "old": "if shard.rows == 0 || shard.rows > manifest.shard_rows {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r60_weight_manifest_enforces_shard_rows_and_join_limits",
+    "target": "test:redteam"
+  },
+  {
+    "name": "shard: 关闭本地 oracle 重复检查",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "if !local_keys.insert(value_key(value)) {",
+    "new": "if false && !local_keys.insert(value_key(value)) {",
+    "pkg": "trit-wspace",
+    "filter": "r61_shard_oracle_table_shares_arc_and_canonical_duplicates",
+    "target": "test:redteam"
+  },
+  {
+    "name": "shard: 关闭父表 oracle 重复检查",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "if local_keys.iter().any(|key| inherited_keys.contains(key)) {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r61_shard_oracle_table_shares_arc_and_canonical_duplicates",
+    "target": "test:redteam"
+  },
+  {
+    "name": "shard: 切片 oracle 不再共享 Arc",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "Some(oracles[index].clone())",
+    "new": "Some(Arc::new(oracles[index].as_ref().clone()))",
+    "pkg": "trit-wspace",
+    "filter": "r61_shard_oracle_table_shares_arc_and_canonical_duplicates",
+    "target": "test:redteam"
+  },
+  {
+    "name": "shard: 条目表不再复用 Arc",
+    "file": "crates/trit-wspace/src/shard/oracles.rs",
+    "old": "table.push(oracle.clone());",
+    "new": "table.push(Arc::new(oracle.as_ref().clone()));",
+    "pkg": "trit-wspace",
+    "filter": "r61_shard_oracle_table_shares_arc_and_canonical_duplicates",
+    "target": "test:redteam"
+  },
+  {
+    "name": "audit: 缓存命中仍复制验证集",
+    "file": "crates/trit-wspace/src/audit.rs",
+    "old": "Some((root, existing)) => (Some(existing.clone()), Some(*root)),",
+    "new": "Some((root, existing)) => (Some(Arc::new(existing.as_ref().clone())), Some(*root)),",
+    "pkg": "trit-wspace",
+    "filter": "r62_audit_record_with_oracle_shares_storage_and_roundtrips",
+    "target": "test:redteam"
   }
 ]
