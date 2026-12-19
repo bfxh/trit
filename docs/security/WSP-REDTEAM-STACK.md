@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs`（共 65 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs`（共 69 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -231,3 +231,17 @@ cargo test -p trit-wspace --test redteam
 | R62 | **审计日志重复验证集记录 O(n²) 扫描且不共享存储**：`record_with_oracle` 每条记录遍历全部历史条目逐个完整比较 `Value`，命中后仍 `Arc::new(value)` 新分配一份；大量重复 oracle 记录时 CPU 随条数平方增长、内存仍逐条复制 | 中（CPU / 内存放大） | 连续追加重复 oracle 的记录 | `AuditLog` 增加私有 `oracle_cache`（`HashMap<value_key, (root, Arc<Value>)>`），`record_with_oracle` 命中直接复用 `Arc` 与根序号；`from_jsonl` 同步填充缓存并让重复内嵌验证集共享 `Arc`；字段解析辅助拆到 `audit/fields.rs` |
 
 补充审计记录：同一轮复核了 WSP1 分片 `split` / `join` 的 `resid` 拒绝、`MAX_LOGGED_ORACLE` 统一入口与 `Arc` 共享语义；`audit/fields.rs`、`artifact_shard/manifest.rs`、`shard/oracles.rs`、`shard/text.rs`、`wspm/layout.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记并收紧旧文件上限。
+
+## 第十六轮补挖（2026-12-19）
+
+继续沿“验证集上限的解析顺序”“检查点输入”“分片产出可读性”和“改动量计算”审计，发现 4 处资源放大 / 溢出与产出不可回读问题，
+已修复并固化为 `tests/redteam_round16.rs` 的 R63–R66（总数 65 → 69）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R63 | **日志 / 分片验证集上限在构造后生效，仍可先放大再拒绝**：`check_logged_oracle` 先调用 `oracle_from_value` 构造完整 `Oracle` 再比 `len`；domain 分支也先把任意长 `table` 收集成 `Vec<char>` 再比长度。`boolean vars=20` 的约 1 MiB 表会先展开为 1,048,576 行（百 MB 级分配与 CPU）才被拒绝，`from_jsonl` / `parse_shard` 都可达 | 中（CPU / 内存放大，R57 上限的预检缺口） | 1 条含大 domain 或显式行数组的 JSONL 行 / 分片 header | 拆出 `audit/limits/preflight.rs`，在构造 `Oracle` 前从 JSON 声明估算样本数（显式 `inputs` / `outputs` 取数组最大长度，domain 按 `base^vars`），超过 `MAX_LOGGED_ORACLE` 提前拒绝；`oracle_from_value` 先 `chars().count()` 再收集并保留解析后长度兜底 |
+| R64 | **检查点解析绕过验证集上限且 oracle 表项数无上限**：`checkpoint_from_value` 直接 `oracle_from_value` 后丢弃结果，不调用 `check_logged_oracle`，可接受 8192 条乃至 1,048,576 条样本的 oracle；`oracles` 数组先整体 `.cloned()` 再逐项解析，项数无上限，可借 65k+ 项或大验证集放大内存 / CPU | 中（资源放大 / 护栏绕过） | 1 个手工 checkpoint JSON | checkpoint 解析移到 `wire/compose/checkpoint.rs`：非数组直接拒绝，先检 `items.len() <= MAX_SHARD_ORACLES`，再逐项调用 `check_logged_oracle`，通过后才克隆 |
+| R65 | **`into_shards` 不执行单分片 oracle 表上限，产出自己拒绝的分片**：`parse_shard` / `from_texts` 限制单表 65,536 项，但 `into_shards` 只查累计 1,000,000 引用；65,537 个不同 oracle 的日志会切出 1 个含 65,537 项的 header 分片，落盘后 `from_texts` 必拒绝（分片不可回读） | 中（产出不可自解析工件） | 65,537 条小验证集日志 | `into_shards` 拆到 `shard/into.rs`，在扩展父表前检查 `inherited + local <= MAX_SHARD_ORACLES`，超限返回错误而不是产出分片；同时释放 `shard.rs` 行数预算 |
+| R66 | **`Patch::cost` 对不可信 tile 维度累加溢出**：`cost()` 不校验 tile 越界，`SwapRows` / `NegateRow` / `SetTile` / `FillTile` 的计数与 `touched += rows.saturating_mul(cols)` 使用普通 `+=`；两个 `FillTile{rows: usize::MAX, cols: usize::MAX}` 在 debug 下溢出 panic（release 回绕），而 `Program::run` 在验证补丁前先算 `cost`，script / patch JSON 可触发 | 中（debug panic / 成本回绕） | 1 个含两项超大 tile 的补丁 | 所有计数与 `touched` 改 `saturating_add` / `saturating_mul`，饱和后继续走 `validate` 返回越界错误、网络保持原样；`Program::run` 与 `AuditLog` 记录路径不再溢出 |
+
+补充审计记录：`audit/limits/preflight.rs`、`wire/compose/checkpoint.rs`、`shard/into.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记为上限；`edit.rs` 通过删除空行抵消新增行，`shard.rs` 因移出 `into_shards` 低于旧上限。

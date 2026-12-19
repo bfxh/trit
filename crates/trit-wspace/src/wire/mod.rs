@@ -428,13 +428,13 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
     let expected = base
         .checked_pow(vars as u32)
         .ok_or_else(|| wire(format!("{domain} vars 太大")))?;
-    let chars: Vec<char> = table.chars().collect();
-    if chars.len() != expected {
+    let count = table.chars().count();
+    if count != expected {
         return Err(wire(format!(
-            "{domain} 表长度 {}，期望 {expected}（{base}^{vars}）",
-            chars.len()
+            "{domain} 表长度 {count}，期望 {expected}（{base}^{vars}）"
         )));
     }
+    let chars: Vec<char> = table.chars().collect();
     let mut inputs = Vec::with_capacity(expected);
     let mut outputs = Vec::with_capacity(expected);
     for (index, &c) in chars.iter().enumerate() {
