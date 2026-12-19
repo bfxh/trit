@@ -123,6 +123,7 @@ async function main() {
   const corpus = buildCorpus();
   console.log(`[frontend-verify] 语料 ${corpus.length} 条；计算原生 oracle…`);
   const oracleResults = runNativeOracle(REPO_ROOT, corpus.map(({ op, args }) => ({ op, args })));
+  const strictBrowsers = options.browsers.length > 0 || Boolean(process.env.TRIT_BROWSER);
   const browserExecutables = discoverBrowsers(options.browsers.length > 0 ? options.browsers : undefined);
   fs.mkdirSync(options.workDir, { recursive: true });
   const report = {
@@ -130,6 +131,7 @@ async function main() {
     corpus: corpus.length,
     repeat: options.repeat,
     browsers: [],
+    skippedBrowsers: [],
     runs: [],
     mutation: null,
     passed: false,
@@ -140,7 +142,17 @@ async function main() {
     const executable = browserExecutables[browserIndex];
     const label = path.basename(executable);
     console.log(`[frontend-verify] 浏览器 ${browserIndex + 1}/${browserExecutables.length}：${label}`);
-    const runtime = await launchBrowser({ executable, tempBase: options.workDir });
+    let runtime;
+    try {
+      runtime = await launchBrowser({ executable, tempBase: options.workDir });
+    } catch (error) {
+      if (strictBrowsers) throw error;
+      const message = error?.message || String(error);
+      report.skippedBrowsers.push({ name: label, executable, error: message });
+      console.warn(`[frontend-verify] 跳过无法启动的自动发现浏览器 ${label}：${message}`);
+      continue;
+    }
+    const primary = report.browsers.length === 0;
     let page;
     const browserReport = {
       name: label,
@@ -196,7 +208,7 @@ async function main() {
         exitCode = 1;
       }
 
-      if (browserIndex === 0 && browserReport.passed && options.mutation) {
+      if (primary && browserReport.passed && options.mutation) {
         console.log(`[frontend-verify] 反向证明：变异门 + oracle 篡改控制（主浏览器 ${label}）`);
         const mutation = await runMutationGate({
           siteDir: options.site,
@@ -215,15 +227,21 @@ async function main() {
     }
   }
 
+  if (report.browsers.length === 0) {
+    exitCode = 1;
+    console.error("[frontend-verify] 没有浏览器成功完成验证");
+  }
   report.passed = exitCode === 0
-    && report.browsers.length === browserExecutables.length
+    && report.browsers.length > 0
+    && report.browsers.length + report.skippedBrowsers.length === browserExecutables.length
     && report.browsers.every((entry) => entry.passed)
     && (!options.mutation || report.mutation?.passed === true);
   if (options.report) {
     fs.writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   }
   if (report.passed) {
-    console.log(`FRONTEND VERIFY: PASS（${corpus.length} 条差分用例 × ${options.repeat} 轮 × ${browserExecutables.length} 个浏览器${report.mutation ? `；${report.mutation.mutants.length} 个变异全部被杀` : ""}）`);
+    const skippedText = report.skippedBrowsers.length > 0 ? `；跳过 ${report.skippedBrowsers.length} 个无法启动的自动发现浏览器` : "";
+    console.log(`FRONTEND VERIFY: PASS（${corpus.length} 条差分用例 × ${options.repeat} 轮 × ${report.browsers.length} 个浏览器${skippedText}${report.mutation ? `；${report.mutation.mutants.length} 个变异全部被杀` : ""}）`);
   } else {
     console.error("FRONTEND VERIFY: FAIL");
   }

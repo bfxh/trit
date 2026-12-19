@@ -64,7 +64,13 @@ export function discoverBrowsers(explicit = process.env.TRIT_BROWSER) {
     seen.add(key);
     found.push(candidate);
   }
-  if (found.length > 0) return found;
+  if (found.length > 0) {
+    if (!auto) return found;
+    // 自动矩阵优先 Edge/Chrome；某些 CI 镜像的 chromium 是 snap 壳/残缺包，
+    // 只有找不到 Edge/Chrome 时才退回 chromium。
+    const preferred = found.filter((candidate) => browserFamily(candidate) !== "chromium");
+    return preferred.length > 0 ? preferred : found;
+  }
   const searched = candidates.join("\n  ");
   throw new Error(`找不到 Edge/Chrome。设置 TRIT_BROWSER 指向浏览器可执行文件。\n已尝试：\n  ${searched}`);
 }
