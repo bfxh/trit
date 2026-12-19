@@ -275,7 +275,10 @@ export async function launchBrowser({ executable, timeoutMs = 15000, tempBase } 
     "--disable-features=Translate,MediaRouter,OptimizationHints,msEdgeIdentityFeature,msEdgeSync",
     "about:blank",
   ];
-  if (process.getuid?.() === 0 || process.env.TRIT_BROWSER_NO_SANDBOX === "1") {
+  // Linux CI 的 Edge/chromium 常因镜像里 SUID sandbox helper 权限不对而拒绝启动；
+  // 验证器用临时 profile 跑 headless 页面，Linux 上统一关 sandbox 保证浏览器矩阵可用。
+  if (process.platform === "linux" || process.getuid?.() === 0
+    || process.env.TRIT_BROWSER_NO_SANDBOX === "1") {
     args.unshift("--no-sandbox");
   }
   const stderrRef = { text: "" };

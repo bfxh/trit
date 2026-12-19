@@ -60,6 +60,8 @@
 5. **多浏览器矩阵**：`discoverBrowsers` 枚举本机全部 Edge/Chrome（按家族去重，chromium 仅在没有
    Edge/Chrome 时兜底；`--browser` 可重复传入指定多个可执行文件），每个浏览器跑完整核心套件；
    自动发现但无法启动的浏览器记入 `skippedBrowsers` 并跳过，显式指定的浏览器启动失败则直接报错；
+   Linux 无头验证统一带 `--no-sandbox`（配合临时 profile），避免 CI 镜像的 SUID sandbox helper
+   权限限制挡住 Edge/Chromium 启动；
    变异门跑在主浏览器（首个成功启动的浏览器）上，报告分别记录 `browsers[]` 的产品/UA/轮次/指标，
    并把各轮汇总到 `runs[]`。
 
