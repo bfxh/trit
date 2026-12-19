@@ -14,6 +14,7 @@ use crate::task::TaskVector;
 use crate::task_merge::merge_tasks_weighted;
 use crate::trit::Trit;
 mod dims;
+mod expected;
 
 /// 三值任务算术：`lambda > 0` 原样、`lambda == 0` 丢弃、`lambda < 0` 取反。
 ///
@@ -137,6 +138,16 @@ pub fn scale_task_units(
             scales.push((*layer, *row, *scale));
         }
     }
+    if let Some(expected) = expected::expected_len(unit, dims) {
+        let expected = expected?;
+        if lambdas.len() != expected {
+            return Err(Error::Shape {
+                what: "unit_lambdas",
+                expected,
+                got: lambdas.len(),
+            });
+        }
+    }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
 
@@ -243,7 +254,6 @@ pub fn scale_task_rows_patterns(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 /// 按块模式缩放：键是 `[layer, row, col/block]`，支持 `*` 与 `a-b` 区间。
 pub fn scale_task_blocks_patterns(
     vector: &TaskVector,
@@ -274,7 +284,6 @@ pub fn scale_task_blocks_patterns(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
     for pattern in patterns {
         if !pattern.lambda.is_finite() {
@@ -285,14 +294,12 @@ fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
     }
     Ok(())
 }
-
 fn pattern_lambda(patterns: &[UnitPattern], key: &[usize]) -> f32 {
     patterns
         .iter()
         .find(|pattern| pattern.matches(key))
         .map_or(1.0, |pattern| pattern.lambda)
 }
-
 /// 按 `(layer, row)` 键值对缩放；未给出的行默认保留（λ=1）。
 ///
 /// 键值对是**稀疏**形式：只写出需要改的行，其余行按 λ=1 处理。`λ=0` 丢弃该行、
@@ -320,7 +327,6 @@ pub fn scale_task_rows_map(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 /// 按 `(layer, row, block)` 键值对缩放；未给出的块默认保留（λ=1）。
 ///
 /// 块索引是 `col / block`；`block` 必须大于 0。
@@ -352,7 +358,6 @@ pub fn scale_task_blocks_map(
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 fn validate_map<'a>(values: impl Iterator<Item = &'a f32>) -> Result<()> {
     for value in values {
         if !value.is_finite() {
@@ -361,7 +366,6 @@ fn validate_map<'a>(values: impl Iterator<Item = &'a f32>) -> Result<()> {
     }
     Ok(())
 }
-
 fn edit_key(edit: &Edit) -> (usize, usize, usize) {
     match edit {
         Edit::SetTrit {
@@ -371,7 +375,6 @@ fn edit_key(edit: &Edit) -> (usize, usize, usize) {
         _ => (0, 0, 0),
     }
 }
-
 fn scaled_edit(edit: &Edit, lambda: f32) -> Option<Edit> {
     if lambda == 0.0 {
         return None;
@@ -400,7 +403,6 @@ fn scaled_edit(edit: &Edit, lambda: f32) -> Option<Edit> {
         edit.clone()
     })
 }
-
 /// 三值任务算术组合：对每个任务按 `lambdas[i]` 缩放后加权合并。
 ///
 /// `λ > 0` 保留、`λ == 0` 丢弃、`λ < 0` 取反；合并权重取 `|λ|`（三值没有幅度，
@@ -424,7 +426,6 @@ pub fn combine_tasks(base: &Net, tasks: &[TaskVector], lambdas: &[f32]) -> Resul
     }
     merge_tasks_weighted(base, &scaled, &weights)
 }
-
 /// 按层缩放：`lambdas[layer]` 逐个作用在该层的差分上（`0` 丢弃、`<0` 取反、`>0` 原样）。
 ///
 /// 与 [`scale_task`] 的全局系数不同，这里每个层可以给不同的 λ。`TaskVector` 只记录
@@ -489,7 +490,6 @@ pub fn scale_task_layers(vector: &TaskVector, lambdas: &[f32]) -> Result<TaskVec
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
 }
-
 fn negate_trit(trit: Trit) -> Trit {
     match trit {
         Trit::Pos => Trit::Neg,

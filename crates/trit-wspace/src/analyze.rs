@@ -9,6 +9,7 @@ use std::collections::HashSet;
 
 use crate::edit::Edit;
 
+mod budget;
 mod keys;
 use crate::error::Result;
 use crate::net::Net;
@@ -128,11 +129,7 @@ pub fn analyze_triples(
     let before_loss = before_mismatches.len();
 
     let candidates = repair::candidates(net, false);
-    let count = candidates.len();
-    let total = count
-        .saturating_mul(count.saturating_sub(1))
-        .saturating_mul(count.saturating_sub(2))
-        / 6;
+    let total = budget::triple_count(&candidates);
     if total > max_triples {
         return Err(crate::error::Error::CombinationBudget {
             depth: 3,
@@ -223,10 +220,7 @@ pub fn analyze_pairs(
     let before_loss = before_mismatches.len();
 
     let candidates = repair::candidates(net, false);
-    let total_pairs = candidates
-        .len()
-        .saturating_mul(candidates.len().saturating_sub(1))
-        / 2;
+    let total_pairs = budget::pair_count(&candidates);
     if total_pairs > max_pairs {
         return Err(crate::error::Error::PairBudget {
             pairs: total_pairs,

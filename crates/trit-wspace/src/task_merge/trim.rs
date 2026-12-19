@@ -37,6 +37,9 @@ impl TrimOptions {
             None => available,
             Some(TrimTop::Count(count)) => count.min(available),
             Some(TrimTop::Fraction(ratio)) => {
+                if available == 0 {
+                    return 0;
+                }
                 let scaled = (f64::from(ratio) * available as f64).ceil() as usize;
                 scaled.clamp(1, available)
             }
@@ -54,7 +57,6 @@ impl TrimOptions {
 fn vote_magnitude(vote: &(Trit, f64), current: Trit) -> i8 {
     (vote.0.to_i8() - current.to_i8()).abs()
 }
-
 /// 裁剪一个坐标的票并返回加权票和；调用方再用 `trim.margin` 判是否丢弃。
 pub(super) fn trim_and_sum(
     targets: &mut Vec<(Trit, f64)>,
@@ -75,7 +77,6 @@ pub(super) fn trim_and_sum(
         .map(|(target, weight)| f64::from(target.to_i8()) * weight)
         .sum()
 }
-
 /// TIES 式合并：先逐坐标裁剪票（[`TrimOptions`]），再投票。
 ///
 /// `TrimOptions::default()` 与 [`super::merge_tasks_weighted_report`] 逐位一致。
@@ -88,7 +89,6 @@ pub fn merge_tasks_weighted_trim_report(
     validate_weights(tasks.len(), weights)?;
     merge_weighted(base, tasks, weights, trim)
 }
-
 /// TIES 式合并（不带报告）。
 pub fn merge_tasks_weighted_trim(
     base: &Net,

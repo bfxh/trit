@@ -9496,7 +9496,11 @@
     },
     {
       "file": "crates/trit-wspace/src/analyze.rs",
-      "lines": 365
+      "lines": 359
+    },
+    {
+      "file": "crates/trit-wspace/src/analyze/budget.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/src/analyze/keys.rs",
@@ -9684,7 +9688,11 @@
     },
     {
       "file": "crates/trit-wspace/src/dare.rs",
-      "lines": 299
+      "lines": 298
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/plan.rs",
+      "lines": 68
     },
     {
       "file": "crates/trit-wspace/src/dare/scale.rs",
@@ -10129,6 +10137,10 @@
     {
       "file": "crates/trit-wspace/src/scale/dims.rs",
       "lines": 70
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/expected.rs",
+      "lines": 28
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
@@ -10677,6 +10689,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round23.rs",
       "lines": 191
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round24.rs",
+      "lines": 205
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
