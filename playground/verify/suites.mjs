@@ -1,5 +1,6 @@
 // 前端验证核心套件：真实 DOM 场景 + 浏览器/原生差分 + 故障注入 + 随机交互/无障碍/性能。
 import { startStaticServer } from "./server.mjs";
+import { fuzzSelfTest } from "./fuzz.mjs";
 import { RANDOM_SEEDS, SEQUENCE_LENGTH, generateActions } from "./property.mjs";
 import { replayActions } from "./interaction.mjs";
 import { shrinkSelfTest, shrinkSequence } from "./shrink.mjs";
@@ -124,7 +125,9 @@ function expectedTable(rows) {
   return ["a b | 值", ...rows.map(([a, b, value]) => `${a} ${b} | ${value}`)].join("\n");
 }
 
-export async function runCoreVerification({ siteDir, page, corpus, oracleResults }) {
+export async function runCoreVerification({
+  siteDir, page, corpus, oracleResults, fuzzCases = [], fuzzOracleResults = [],
+}) {
   const failures = [];
   const metrics = {};
   let checks = 0;
@@ -151,6 +154,44 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       }
       assertCleanPage(t, page, server, origin);
     }],
+
+    ...(fuzzCases.length > 0 ? [["api-fuzz", async (t) => {
+      const selfTest = fuzzSelfTest();
+      t.check(selfTest.ok, `模糊生成器自检失败：${short(selfTest)}`);
+      t.eq(selfTest.cases, 35, "模糊自检用例数");
+      await openReady(page, server);
+      const browserResults = await page.apiBatch(fuzzCases.map(({ op, args }) => ({ op, args })));
+      t.eq(browserResults.length, fuzzOracleResults.length, "FUZZ API 返回条数");
+      const ops = {};
+      let malformed = 0;
+      let success = 0;
+      let errors = 0;
+      for (let index = 0; index < fuzzCases.length; index += 1) {
+        const item = fuzzCases[index];
+        const expected = fuzzOracleResults[index];
+        const actual = browserResults[index];
+        if (item.malformed) malformed += 1;
+        ops[item.op] = (ops[item.op] ?? 0) + 1;
+        if (expected.ok) {
+          success += 1;
+          t.eq(actual.ok, true, `FUZZ 差分不一致 [${item.id}] 应成功，实际 ${short(actual)}`);
+          t.eq(actual.value, expected.value, `FUZZ 差分不一致 [${item.id}]`);
+        } else {
+          errors += 1;
+          t.eq(actual.ok, false, `FUZZ 差分不一致 [${item.id}] 应报错，实际 ${short(actual)}`);
+          t.eq(actual.error, expected.error, `FUZZ 差分不一致 [${item.id}] 错误文案`);
+        }
+      }
+      t.record("fuzz", {
+        cases: fuzzCases.length,
+        malformed,
+        success,
+        errors,
+        ops,
+        generatorSelfTest: selfTest,
+      });
+      assertCleanPage(t, page, server, origin);
+    }]] : []),
 
     ["load-ready", async (t) => {
       await openReady(page, server);

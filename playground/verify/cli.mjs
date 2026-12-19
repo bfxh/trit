@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { discoverBrowsers, launchBrowser } from "./cdp.mjs";
 import { buildCorpus } from "./corpus.mjs";
 import { PageDriver } from "./driver.mjs";
+import { buildFuzzCorpus, DEFAULT_FUZZ_COUNT, FUZZ_SEEDS } from "./fuzz.mjs";
 import { runMutationGate } from "./mutants.mjs";
 import { runNativeOracle } from "./oracle.mjs";
 import { runCoreVerification } from "./suites.mjs";
@@ -23,6 +24,7 @@ function usage() {
   --site <dir>       指定要验证的站点目录（默认：playground）
   --browser <path>   指定浏览器可执行文件，可重复传入组成矩阵（默认自动发现全部 Edge/Chrome）
   --repeat <n>       同一套件重复跑 n 轮（默认 1；CI 用 2）
+  --fuzz <n>         固定种子差分模糊用例数（默认 ${DEFAULT_FUZZ_COUNT}；0 关闭）
   --mutation         追加反向证明：单点缺陷变异门 + oracle 篡改控制
   --report <file>    把结果写成 JSON 报告
   --work-dir <dir>   浏览器 profile 与变异临时目录（默认仓库内 .frontend-verify-tmp）
@@ -37,6 +39,7 @@ function parseArgs(argv) {
     site: path.join(REPO_ROOT, "playground"),
     browsers: [],
     repeat: 1,
+    fuzz: DEFAULT_FUZZ_COUNT,
     mutation: false,
     report: undefined,
     workDir: path.join(REPO_ROOT, ".frontend-verify-tmp"),
@@ -63,6 +66,9 @@ function parseArgs(argv) {
     } else if (arg === "--repeat") {
       options.repeat = Number(needValue(i, arg));
       i += 1;
+    } else if (arg === "--fuzz") {
+      options.fuzz = Number(needValue(i, arg));
+      i += 1;
     } else if (arg === "--report") {
       options.report = path.resolve(process.cwd(), needValue(i, arg));
       i += 1;
@@ -75,6 +81,9 @@ function parseArgs(argv) {
   }
   if (!Number.isInteger(options.repeat) || options.repeat < 1 || options.repeat > 20) {
     throw new Error("--repeat 需要 1..20 的整数");
+  }
+  if (!Number.isInteger(options.fuzz) || options.fuzz < 0 || options.fuzz > 5000) {
+    throw new Error("--fuzz 需要 0..5000 的整数");
   }
   return options;
 }
@@ -121,14 +130,23 @@ async function main() {
   requirePrerequisites(options.site);
 
   const corpus = buildCorpus();
-  console.log(`[frontend-verify] 语料 ${corpus.length} 条；计算原生 oracle…`);
-  const oracleResults = runNativeOracle(REPO_ROOT, corpus.map(({ op, args }) => ({ op, args })));
+  const fuzzCases = buildFuzzCorpus({ total: options.fuzz });
+  console.log(`[frontend-verify] 语料 ${corpus.length} 条 + 固定种子模糊 ${fuzzCases.length} 条（${FUZZ_SEEDS.length} 个种子）；计算原生 oracle…`);
+  const oracleResults = runNativeOracle(
+    REPO_ROOT,
+    [...corpus, ...fuzzCases].map(({ op, args }) => ({ op, args })),
+  );
+  const fuzzOracleResults = oracleResults.splice(corpus.length);
   const strictBrowsers = options.browsers.length > 0 || Boolean(process.env.TRIT_BROWSER);
   const browserExecutables = discoverBrowsers(options.browsers.length > 0 ? options.browsers : undefined);
   fs.mkdirSync(options.workDir, { recursive: true });
   const report = {
     site: options.site,
     corpus: corpus.length,
+    fuzz: {
+      count: fuzzCases.length,
+      seeds: FUZZ_SEEDS.map((seed) => `0x${seed.toString(16)}`),
+    },
     repeat: options.repeat,
     browsers: [],
     skippedBrowsers: [],
@@ -172,7 +190,7 @@ async function main() {
       for (let round = 1; round <= options.repeat; round += 1) {
         console.log(`[frontend-verify] ${label} 第 ${round}/${options.repeat} 轮`);
         const result = await runCoreVerification({
-          siteDir: options.site, page, corpus, oracleResults,
+          siteDir: options.site, page, corpus, oracleResults, fuzzCases, fuzzOracleResults,
         });
         const run = {
           browser: label,
@@ -215,6 +233,8 @@ async function main() {
           page,
           corpus,
           oracleResults,
+          fuzzCases,
+          fuzzOracleResults,
           tempBase: options.workDir,
           log: (message) => console.log(`[frontend-verify] ${message}`),
         });
@@ -241,7 +261,8 @@ async function main() {
   }
   if (report.passed) {
     const skippedText = report.skippedBrowsers.length > 0 ? `；跳过 ${report.skippedBrowsers.length} 个无法启动的自动发现浏览器` : "";
-    console.log(`FRONTEND VERIFY: PASS（${corpus.length} 条差分用例 × ${options.repeat} 轮 × ${report.browsers.length} 个浏览器${skippedText}${report.mutation ? `；${report.mutation.mutants.length} 个变异全部被杀` : ""}）`);
+    const fuzzText = fuzzCases.length > 0 ? ` + 模糊 ${fuzzCases.length} 条` : "";
+    console.log(`FRONTEND VERIFY: PASS（${corpus.length} 条差分用例${fuzzText} × ${options.repeat} 轮 × ${report.browsers.length} 个浏览器${skippedText}${report.mutation ? `；${report.mutation.mutants.length} 个变异全部被杀` : ""}）`);
   } else {
     console.error("FRONTEND VERIFY: FAIL");
   }
