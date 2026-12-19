@@ -84,7 +84,7 @@ pub fn merge_tasks(base: &Net, tasks: &[TaskVector]) -> Result<Net> {
             values[values.len() / 2]
         } else {
             let mid = values.len() / 2;
-            (values[mid - 1] + values[mid]) * 0.5
+            crate::merge::midpoint(values[mid - 1], values[mid])
         };
         let current = base
             .layer(layer)
@@ -308,7 +308,7 @@ fn weighted_median(mut items: Vec<(f32, f64)>) -> Option<f32> {
         }
         if next == half {
             if let Some((next_value, _)) = items.get(index + 1) {
-                return Some((*value + *next_value) * 0.5);
+                return Some(crate::merge::midpoint(*value, *next_value));
             }
             return Some(*value);
         }

@@ -16,6 +16,8 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 
+mod scale;
+
 /// 行级决策的列标记（与偏置的 `usize::MAX` 区分）。
 const ROW_UNIT: usize = usize::MAX - 1;
 
@@ -101,9 +103,7 @@ fn dare_drop_impl(
     seed: u64,
     mode: DareMode,
 ) -> Result<DropOutcome> {
-    if base.arch() != tuned.arch() {
-        return Err(Error::ArchMismatch);
-    }
+    base.check_same_topology(tuned, "DARE")?;
     if !rate.is_finite() || !(0.0..1.0).contains(&rate) {
         return Err(Error::InvalidRate { rate });
     }
@@ -154,8 +154,7 @@ fn dare_drop_impl(
                         continue;
                     }
                     let scale = dst.scale(row).expect("row in range");
-                    let rescaled = scale * factor;
-                    if rescaled.to_bits() != scale.to_bits() {
+                    if let Some(rescaled) = scale::rescale(scale, factor, row)? {
                         layer_edits.push(Edit::SetScale {
                             layer,
                             row,
@@ -206,8 +205,7 @@ fn dare_drop_impl(
                     edits.extend(row_edits);
                     if rate > 0.0 {
                         let scale = dst.scale(row).expect("row in range");
-                        let rescaled = scale * factor;
-                        if rescaled.to_bits() != scale.to_bits() {
+                        if let Some(rescaled) = scale::rescale(scale, factor, row)? {
                             edits.push(Edit::SetScale {
                                 layer,
                                 row,
@@ -264,8 +262,7 @@ fn dare_drop_impl(
             }
             if kept_any && rate > 0.0 {
                 let scale = dst.scale(row).expect("row in range");
-                let rescaled = scale * factor;
-                if rescaled.to_bits() != scale.to_bits() {
+                if let Some(rescaled) = scale::rescale(scale, factor, row)? {
                     edits.push(Edit::SetScale {
                         layer,
                         row,

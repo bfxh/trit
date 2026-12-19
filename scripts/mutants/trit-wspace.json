@@ -1061,8 +1061,8 @@
   {
     "name": "wspace-rebase: 架构不一致不报错",
     "file": "crates/trit-wspace/src/rebase.rs",
-    "old": "    if base.arch() != target.arch() {",
-    "new": "    if false {",
+    "old": "base.check_same_topology(target, \"rebase\")?;",
+    "new": "let _ = (base, target);",
     "pkg": "trit-wspace",
     "filter": "arch_mismatch_is_rejected"
   },
@@ -1141,8 +1141,8 @@
   {
     "name": "wspace-transplant: 架构不一致不报错",
     "file": "crates/trit-wspace/src/transplant.rs",
-    "old": "    if source.arch() != dest.arch() {",
-    "new": "    if false {",
+    "old": "source.check_same_topology(dest, \"transplant\")?;",
+    "new": "let _ = (source, dest);",
     "pkg": "trit-wspace",
     "filter": "transplant_rejects_bad_rows_and_arch"
   },
@@ -1221,8 +1221,8 @@
   {
     "name": "wspace-dare: 架构不同不判错",
     "file": "crates/trit-wspace/src/dare.rs",
-    "old": "    if base.arch() != tuned.arch() {",
-    "new": "    if false {",
+    "old": "base.check_same_topology(tuned, \"DARE\")?;",
+    "new": "let _ = (base, tuned);",
     "pkg": "trit-wspace",
     "filter": "arch_mismatch_is_error"
   },
@@ -1605,7 +1605,7 @@
   {
     "name": "wspace-scale: 偶数中位数不平均",
     "file": "crates/trit-wspace/src/task_merge.rs",
-    "old": "            (values[mid - 1] + values[mid]) * 0.5",
+    "old": "            crate::merge::midpoint(values[mid - 1], values[mid])",
     "new": "            values[mid]",
     "pkg": "trit-wspace",
     "filter": "merge_scale_median_even"
@@ -1661,7 +1661,7 @@
   {
     "name": "wspace-weight: 加权中位数不插值",
     "file": "crates/trit-wspace/src/task_merge.rs",
-    "old": "            if let Some((next_value, _)) = items.get(index + 1) {\n                return Some((*value + *next_value) * 0.5);\n            }",
+    "old": "            if let Some((next_value, _)) = items.get(index + 1) {\n                return Some(crate::merge::midpoint(*value, *next_value));\n            }",
     "new": "            if items.get(index + 1).is_some() {\n                return Some(*value);\n            }",
     "pkg": "trit-wspace",
     "filter": "merge_weight_scale_median"
@@ -3735,6 +3735,132 @@
     "new": "expected: index + 1,",
     "pkg": "trit-wspace",
     "filter": "r83_scale_task_units_checked_dims_and_lambda_index",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: align 只查形状不查残差拓扑",
+    "file": "crates/trit-wspace/src/merge.rs",
+    "old": "reference.check_same_topology(other, \"align\")?;",
+    "new": "if reference.arch() != other.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "pkg": "trit-wspace",
+    "filter": "r84_align_rejects_residual_topology_mismatch",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: transplant 只查形状不查残差拓扑",
+    "file": "crates/trit-wspace/src/transplant.rs",
+    "old": "source.check_same_topology(dest, \"transplant\")?;",
+    "new": "if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "pkg": "trit-wspace",
+    "filter": "r85_transplant_and_rebase_reject_residual_topology_mismatch",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: rebase 只查形状不查残差拓扑",
+    "file": "crates/trit-wspace/src/rebase.rs",
+    "old": "base.check_same_topology(target, \"rebase\")?;",
+    "new": "if base.arch() != target.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "pkg": "trit-wspace",
+    "filter": "r85_transplant_and_rebase_reject_residual_topology_mismatch",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: DARE 只查形状不查残差拓扑",
+    "file": "crates/trit-wspace/src/dare.rs",
+    "old": "base.check_same_topology(tuned, \"DARE\")?;",
+    "new": "if base.arch() != tuned.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "pkg": "trit-wspace",
+    "filter": "r86_dare_rejects_residual_mismatch_and_rescale_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: DARE 重标度溢出检查失效",
+    "file": "crates/trit-wspace/src/dare/scale.rs",
+    "old": "if !rescaled.is_finite() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r86_dare_rejects_residual_mismatch_and_rescale_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: f32 中点改回先加后乘",
+    "file": "crates/trit-wspace/src/merge/mid.rs",
+    "old": "left + (right - left) * 0.5",
+    "new": "(left + right) * 0.5",
+    "pkg": "trit-wspace",
+    "filter": "r87_merge_midpoints_do_not_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: task 等权中位数改回先加后乘",
+    "file": "crates/trit-wspace/src/task_merge.rs",
+    "old": "crate::merge::midpoint(values[mid - 1], values[mid])",
+    "new": "(values[mid - 1] + values[mid]) * 0.5",
+    "pkg": "trit-wspace",
+    "filter": "r87_merge_midpoints_do_not_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: task 加权中位数改回先加后乘",
+    "file": "crates/trit-wspace/src/task_merge.rs",
+    "old": "return Some(crate::merge::midpoint(*value, *next_value));",
+    "new": "return Some((*value + *next_value) * 0.5);",
+    "pkg": "trit-wspace",
+    "filter": "r87_merge_midpoints_do_not_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GPTQ 非有限扫描恒不命中",
+    "file": "crates/trit-wspace/src/gptq/check.rs",
+    "old": ".find(|(_, value)| !value.is_finite())",
+    "new": ".find(|_| false)",
+    "pkg": "trit-wspace",
+    "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GPTQ scale 有限性检查失效",
+    "file": "crates/trit-wspace/src/gptq/check.rs",
+    "old": "if !value.is_finite() || value <= 0.0 {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GPTQ grouped scale 检查被绕过",
+    "file": "crates/trit-wspace/src/gptq.rs",
+    "old": "scales[row * groups + chunk] = check::scale(if mean == 0.0 { 1.0 } else { mean }, row)?;",
+    "new": "scales[row * groups + chunk] = if mean == 0.0 { 1.0 } else { mean };",
+    "pkg": "trit-wspace",
+    "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GPTQ grouped 跳过 Hessian 有限性检查",
+    "file": "crates/trit-wspace/src/gptq.rs",
+    "old": "    check::finite(weight, \"weight\")?;\n    check::finite(hessian, \"hessian\")?;\n    if rows == 0 || cols == 0 {",
+    "new": "    check::finite(weight, \"weight\")?;\n    if rows == 0 || cols == 0 {",
+    "pkg": "trit-wspace",
+    "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GPTQ bits 跳过权重有限性检查",
+    "file": "crates/trit-wspace/src/gptq/bits.rs",
+    "old": "check_shape(weight, rows, cols, \"weight\")?; super::check::finite(weight, \"weight\")?;",
+    "new": "check_shape(weight, rows, cols, \"weight\")?;",
+    "pkg": "trit-wspace",
+    "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GPTQ bits 跳过 scale 检查",
+    "file": "crates/trit-wspace/src/gptq/bits.rs",
+    "old": "scales[row * groups + chunk] = super::check::scale(raw, row)?;",
+    "new": "scales[row * groups + chunk] = raw;",
+    "pkg": "trit-wspace",
+    "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
     "target": "test:redteam"
   }
 ]

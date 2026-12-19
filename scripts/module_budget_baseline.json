@@ -9684,7 +9684,11 @@
     },
     {
       "file": "crates/trit-wspace/src/dare.rs",
-      "lines": 302
+      "lines": 299
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/scale.rs",
+      "lines": 14
     },
     {
       "file": "crates/trit-wspace/src/delta.rs",
@@ -9824,11 +9828,15 @@
     },
     {
       "file": "crates/trit-wspace/src/gptq.rs",
-      "lines": 117
+      "lines": 115
     },
     {
       "file": "crates/trit-wspace/src/gptq/bits.rs",
       "lines": 69
+    },
+    {
+      "file": "crates/trit-wspace/src/gptq/check.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/src/gptq/inverse.rs",
@@ -9947,6 +9955,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-wspace/src/merge/mid.rs",
+      "lines": 11
+    },
+    {
       "file": "crates/trit-wspace/src/merge/vote.rs",
       "lines": 25
     },
@@ -9977,6 +9989,10 @@
     {
       "file": "crates/trit-wspace/src/net/state/key.rs",
       "lines": 27
+    },
+    {
+      "file": "crates/trit-wspace/src/net/topology.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/src/ops.rs",
@@ -10040,7 +10056,7 @@
     },
     {
       "file": "crates/trit-wspace/src/rebase.rs",
-      "lines": 83
+      "lines": 81
     },
     {
       "file": "crates/trit-wspace/src/rebase/classify.rs",
@@ -10140,7 +10156,7 @@
     },
     {
       "file": "crates/trit-wspace/src/transplant.rs",
-      "lines": 102
+      "lines": 100
     },
     {
       "file": "crates/trit-wspace/src/trit.rs",
@@ -10629,6 +10645,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round20.rs",
       "lines": 217
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round21.rs",
+      "lines": 169
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",

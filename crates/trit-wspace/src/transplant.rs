@@ -17,9 +17,7 @@ use crate::net::Net;
 /// 只生成与 `dest` 现状不同的编辑；`rows` 为空时返回空补丁。重复行号判错，
 /// 避免“搬了两遍”这种静默语义。
 pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) -> Result<Patch> {
-    if source.arch() != dest.arch() {
-        return Err(Error::ArchMismatch);
-    }
+    source.check_same_topology(dest, "transplant")?;
     let src = source.layer(layer).ok_or(Error::OutOfBounds {
         layer,
         row: 0,
