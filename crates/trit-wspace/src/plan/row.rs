@@ -15,6 +15,9 @@ use crate::error::{Error, Result};
 use crate::net::Layer;
 use crate::trit::Trit;
 
+mod verify;
+pub use verify::verify_row_checks;
+
 const D_NEG: [i8; 3] = [0, 1, 2];
 const D_ZERO: [i8; 3] = [-1, 0, 1];
 const D_POS: [i8; 3] = [-2, -1, 0];
@@ -162,27 +165,6 @@ pub fn row_output(
     } else {
         Ok(act)
     }
-}
-
-/// 校验一组行记录是否与给定行权重 / 偏置一致且逐样本命中目标。
-pub fn verify_row_checks(
-    layer: &Layer,
-    row: usize,
-    weights: &[Trit],
-    bias: Trit,
-    checks: &[RowCheck],
-) -> Result<bool> {
-    for check in checks {
-        let pre = row_preactivation(layer, row, weights, bias, &check.input)?;
-        if pre != check.preactivation {
-            return Ok(false);
-        }
-        let output = row_output(layer, row, weights, bias, &check.input)?;
-        if output != check.target {
-            return Ok(false);
-        }
-    }
-    Ok(true)
 }
 
 /// 解一行的最小改动三值编辑。

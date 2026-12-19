@@ -9867,6 +9867,10 @@
       "lines": 279
     },
     {
+      "file": "crates/trit-wspace/src/localize/input.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-wspace/src/main.rs",
       "lines": 5
     },
@@ -10008,7 +10012,11 @@
     },
     {
       "file": "crates/trit-wspace/src/plan/gauge.rs",
-      "lines": 371
+      "lines": 340
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/gauge/row_match.rs",
+      "lines": 58
     },
     {
       "file": "crates/trit-wspace/src/plan/lean_probe.rs",
@@ -10024,7 +10032,11 @@
     },
     {
       "file": "crates/trit-wspace/src/plan/row.rs",
-      "lines": 503
+      "lines": 485
+    },
+    {
+      "file": "crates/trit-wspace/src/plan/row/verify.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-wspace/src/plan/types.rs",
@@ -10649,6 +10661,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round21.rs",
       "lines": 169
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round22.rs",
+      "lines": 142
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",

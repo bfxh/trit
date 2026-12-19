@@ -2992,7 +2992,7 @@
   },
   {
     "name": "wspace: 行记录不复核 pre-activation",
-    "file": "crates/trit-wspace/src/plan/row.rs",
+    "file": "crates/trit-wspace/src/plan/row/verify.rs",
     "old": "if pre != check.preactivation {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -3014,7 +3014,7 @@
     "old": "Trit::Pos => vec![(1, 1), (-1, 1)],",
     "new": "Trit::Pos => vec![(1, 1)],",
     "pkg": "trit-wspace",
-    "target": "test:plan_diagnostics",
+    "target": "test:wspace_plan",
     "filter": "row_solver_matches_brute_force_on_small_layers"
   },
   {
@@ -3023,7 +3023,7 @@
     "old": "RowSolveOutcome::Infeasible { .. } => {",
     "new": "RowSolveOutcome::Infeasible { .. } => { return Ok(OutputSolve::Failed(PlanFailureReason::TotalBudgetExhausted));",
     "pkg": "trit-wspace",
-    "target": "test:plan_diagnostics",
+    "target": "test:wspace_plan",
     "filter": "diagnostics_distinguish_total_budget_row_budget_and_infeasible"
   },
   {
@@ -3032,7 +3032,7 @@
     "old": "PlanFailureReason::NoHiddenCandidates));",
     "new": "PlanFailureReason::HiddenCandidatesExhausted { tried: 0, budget_hits: 0 }));",
     "pkg": "trit-wspace",
-    "target": "test:plan_diagnostics",
+    "target": "test:wspace_plan",
     "filter": "diagnostics_classify_hidden_candidate_absence_and_exhaustion"
   },
   {
@@ -3861,6 +3861,69 @@
     "new": "scales[row * groups + chunk] = raw;",
     "pkg": "trit-wspace",
     "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: gauge 行匹配回退到 bias_f32 位模式比较",
+    "file": "crates/trit-wspace/src/plan/gauge/row_match.rs",
+    "old": "Ok(a == b)",
+    "new": "Ok(a.to_bits() == b.to_bits())",
+    "pkg": "trit-wspace",
+    "filter": "r89_gauge_alignment_accepts_signed_zero_bias_flip",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: GaugeAlignment 跳过残差耦合校验",
+    "file": "crates/trit-wspace/src/plan/gauge.rs",
+    "old": "if q_out != &prev {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r90_gauge_alignment_apply_rejects_residual_coupling_mismatch",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: localize 前层输入跳过残差跳连",
+    "file": "crates/trit-wspace/src/localize/input.rs",
+    "old": "if prior_layer.is_residual() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r91_localize_row_uses_residual_layer_input",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: localize 残差跳连未叠加输入",
+    "file": "crates/trit-wspace/src/localize/input.rs",
+    "old": "*slot = Trit::sign_of(i32::from(slot.to_i8()) + i32::from(skip.to_i8()));",
+    "new": "*slot = *slot;",
+    "pkg": "trit-wspace",
+    "filter": "r91_localize_row_uses_residual_layer_input",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: readout 调权跳过架构校验",
+    "file": "crates/trit-wspace/src/tune.rs",
+    "old": "fn readout_loss(oracle: &Oracle, net: &Net) -> Result<usize> {\n    oracle.check_arch(net)?;",
+    "new": "fn readout_loss(oracle: &Oracle, net: &Net) -> Result<usize> {",
+    "pkg": "trit-wspace",
+    "filter": "r92_tune_readout_rejects_output_shape_mismatch",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: verify_row_checks 空记录跳过行号校验",
+    "file": "crates/trit-wspace/src/plan/row/verify.rs",
+    "old": ") -> Result<bool> {\n    if row >= layer.rows() {",
+    "new": ") -> Result<bool> {\n    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r93_verify_row_checks_validates_empty_checks_and_shapes",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: verify_row_checks 空记录跳过权重长度校验",
+    "file": "crates/trit-wspace/src/plan/row/verify.rs",
+    "old": "if weights.len() != layer.cols() {\n        return Err(Error::Shape {\n            what: \"row weights\",",
+    "new": "if false {\n        return Err(Error::Shape {\n            what: \"row weights\",",
+    "pkg": "trit-wspace",
+    "filter": "r93_verify_row_checks_validates_empty_checks_and_shapes",
     "target": "test:redteam"
   }
 ]
