@@ -9824,7 +9824,7 @@
     },
     {
       "file": "crates/trit-wspace/src/learned.rs",
-      "lines": 375
+      "lines": 365
     },
     {
       "file": "crates/trit-wspace/src/learned/features.rs",
@@ -9833,6 +9833,10 @@
     {
       "file": "crates/trit-wspace/src/learned/gradient.rs",
       "lines": 117
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/samples.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-wspace/src/lib.rs",
@@ -9968,7 +9972,7 @@
     },
     {
       "file": "crates/trit-wspace/src/oracle.rs",
-      "lines": 317
+      "lines": 296
     },
     {
       "file": "crates/trit-wspace/src/plan/candidates.rs",
@@ -10009,6 +10013,10 @@
     {
       "file": "crates/trit-wspace/src/program.rs",
       "lines": 272
+    },
+    {
+      "file": "crates/trit-wspace/src/program/report_traits.rs",
+      "lines": 240
     },
     {
       "file": "crates/trit-wspace/src/program/run.rs",
@@ -10229,6 +10237,10 @@
     {
       "file": "crates/trit-wspace/src/wsp4/huffman.rs",
       "lines": 75
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/bias.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-wspace/src/wspm/check.rs",
@@ -10560,7 +10572,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round13.rs",
-      "lines": 141
+      "lines": 140
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round13_cli.rs",
@@ -10585,6 +10597,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round18.rs",
       "lines": 170
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round19.rs",
+      "lines": 206
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",

@@ -21,6 +21,7 @@ use crate::repair;
 
 mod features;
 mod gradient;
+mod samples;
 pub use gradient::gradient_scores;
 
 use features::FeatureTable;
@@ -210,18 +211,7 @@ pub fn samples_from_analysis(
     oracle: &Oracle,
     analysis: &Analysis,
 ) -> Result<Vec<Sample>> {
-    let table = FeatureTable::new(net, oracle)?;
-    Ok(analysis
-        .candidates
-        .iter()
-        .map(|impact| {
-            let total = (analysis.before_loss + impact.after_loss).max(1) as f32;
-            Sample {
-                features: table.extract(&impact.edit),
-                target: impact.gain as f32 / total,
-            }
-        })
-        .collect())
+    samples::from_analysis(net, oracle, analysis)
 }
 
 /// 训练线性打分器（SGD + L2）。

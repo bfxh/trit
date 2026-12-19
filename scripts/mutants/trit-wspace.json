@@ -3565,5 +3565,68 @@
     "pkg": "trit-wspace",
     "filter": "r74_safetensors_rejects_overlapping_and_uncovered_data",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace: ScriptReport Clone 丢失 chosen 分支",
+    "file": "crates/trit-wspace/src/program/report_traits.rs",
+    "old": "has_chosen: chosen.is_some(),",
+    "new": "has_chosen: false,",
+    "pkg": "trit-wspace",
+    "filter": "r75_manual_deep_script_report_traits_and_drop_do_not_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: ScriptReport PartialEq 忽略 When 字段",
+    "file": "crates/trit-wspace/src/program/report_traits.rs",
+    "old": "if n1 != n2 || m1 != m2 || f1 != f2 {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r75_manual_deep_script_report_traits_and_drop_do_not_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: Oracle::new 放行超限显式样本",
+    "file": "crates/trit-wspace/src/oracle.rs",
+    "old": "if inputs.len() > MAX_SAMPLES {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r76_oracle_new_rejects_sample_count_over_cap",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM bias_ref 形状契约恒放行",
+    "file": "crates/trit-wspace/src/wspm/bias.rs",
+    "old": "if !bias.vector || bias.cols != source.rows {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r77_wspm_bias_ref_requires_vector_target_of_matching_length",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM bias_ref 只查 vector 不查长度",
+    "file": "crates/trit-wspace/src/wspm/bias.rs",
+    "old": "if !bias.vector || bias.cols != source.rows {",
+    "new": "if !bias.vector {",
+    "pkg": "trit-wspace",
+    "filter": "r77_wspm_bias_ref_requires_vector_target_of_matching_length",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: learned 分析候选跳过网络校验",
+    "file": "crates/trit-wspace/src/learned/samples.rs",
+    "old": "Patch::new(vec![impact.edit.clone()]).validate(net)?;",
+    "new": "let _ = Patch::new(vec![impact.edit.clone()]);",
+    "pkg": "trit-wspace",
+    "filter": "r78_samples_from_analysis_validates_candidates_and_saturates_loss",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: learned 损失分母相加溢出",
+    "file": "crates/trit-wspace/src/learned/samples.rs",
+    "old": ".saturating_add(impact.after_loss)",
+    "new": ".wrapping_add(impact.after_loss)",
+    "pkg": "trit-wspace",
+    "filter": "r78_samples_from_analysis_validates_candidates_and_saturates_loss",
+    "target": "test:redteam"
   }
 ]

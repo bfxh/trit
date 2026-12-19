@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 
+mod report_traits;
 mod run;
 pub(crate) mod traits;
 
@@ -159,7 +160,6 @@ pub(crate) enum Kind {
 }
 
 /// 脚本执行报告（树形）。
-#[derive(Clone, Debug, PartialEq)]
 pub enum ScriptReport {
     /// 单步报告。
     Step(Report),

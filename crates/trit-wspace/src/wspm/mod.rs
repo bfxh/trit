@@ -15,6 +15,7 @@
 //!
 //! `offset` 是绝对文件偏移；`method`：0=WSP2、1=WSP3、2=WSP4；
 //! `bias_ref` 指向同容器里的另一个 entry（清单 `bias` 字段的语义），`u32::MAX` 表示无。
+mod bias;
 mod check;
 mod entry;
 mod guard;
@@ -33,7 +34,6 @@ const VERSION: u8 = 1;
 const HEADER: usize = 10;
 /// 打包格式：`auto` 逐张量选最小的；其余固定。
 pub const FORMATS: [&str; 4] = ["auto", "wsp2", "wsp3", "wsp4"];
-
 /// 打包输入：一个名字 + 元数据 + 单层网络。
 pub struct ModelItem<'a> {
     /// 张量名。
@@ -45,7 +45,6 @@ pub struct ModelItem<'a> {
     /// 单层网络。
     pub net: &'a Net,
 }
-
 /// 解码结果：条目 + 对应网络（与条目同序）。
 pub struct ModelPack {
     /// 条目（按容器顺序）。
@@ -53,7 +52,6 @@ pub struct ModelPack {
     /// 每个条目解码出的单层网络。
     pub nets: Vec<Net>,
 }
-
 fn encode_blob(net: &Net, format: &str) -> Result<(u8, Vec<u8>)> {
     if format == "auto" {
         let wsp2 = crate::wsp2::to_wsp2(net)?;
@@ -128,6 +126,7 @@ pub fn pack(items: &[ModelItem<'_>], format: &str) -> Result<PackOutput> {
             },
             None => None,
         };
+        bias::check(&entries, index)?;
     }
     let mut offset = HEADER
         + items
@@ -218,6 +217,7 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
             return Err(Error::Wire(format!("重复张量名 `{}`", entry.name)));
         }
     }
+    bias::check_all(&entries)?;
     intervals::check(&entries, pos as u64, payload_end as u64)?;
     let mut nets = Vec::with_capacity(entries.len());
     for entry in &entries {

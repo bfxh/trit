@@ -88,18 +88,19 @@ fn r52_wspm_pack_rejects_self_bias_like_unpack() {
     let error = wspm::pack(&self_ref, "wsp2").err().expect("自引用 bias 打包必须被拒绝");
     assert!(error.to_string().contains("引用了自己"), "{error}");
 
+    let line = Net::zeros(&[1, 1]).expect("1×1 向量");
     let items = [
         ModelItem {
             name: "a",
-            vector: false,
+            vector: true,
             bias: None,
-            net: &net,
+            net: &line,
         },
         ModelItem {
             name: "b",
-            vector: false,
+            vector: true,
             bias: Some("a"),
-            net: &net,
+            net: &line,
         },
     ];
     let packed = wspm::pack(&items, "wsp2").expect("跨条目 bias");
@@ -120,15 +121,13 @@ fn r53_wspm_unpack_rejects_forged_method_metadata() {
 
 #[test]
 fn r54_wspm_large_unique_table_roundtrips() {
-    let net = plain();
+    let net = Net::zeros(&[1, 1]).expect("1×1 向量");
     let count = 4096usize;
-    let names: Vec<String> = (0..count).map(|index| format!("t{index}")).collect();
-    let items: Vec<ModelItem<'_>> = names
-        .iter()
-        .enumerate()
-        .map(|(index, name)| ModelItem {
-            name,
-            vector: false,
+    let names: Vec<String> = (0..=count).map(|index| format!("t{index}")).collect();
+    let items: Vec<ModelItem<'_>> = (0..count)
+        .map(|index| ModelItem {
+            name: &names[index],
+            vector: true,
             bias: Some(names[(index + 1) % count].as_str()),
             net: &net,
         })
