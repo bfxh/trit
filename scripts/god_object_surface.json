@@ -2521,6 +2521,7 @@
     "crates/trit-wspace/src/manifest.rs::impl::ShardManifest": 3,
     "crates/trit-wspace/src/manifest.rs::type::ManifestShard": 6,
     "crates/trit-wspace/src/manifest.rs::type::ShardManifest": 4,
+    "crates/trit-wspace/src/manifest/verify.rs::impl::ShardManifest": 1,
     "crates/trit-wspace/src/mcp.rs::impl::Mcp": 4,
     "crates/trit-wspace/src/mcp.rs::type::Inner": 0,
     "crates/trit-wspace/src/mcp.rs::type::Mcp": 0,

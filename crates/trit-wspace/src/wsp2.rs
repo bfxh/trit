@@ -99,7 +99,7 @@ pub(crate) mod bytes;
 mod write;
 use bytes::*;
 pub use write::to_wsp2;
-
+mod anchor;
 mod geom;
 mod index;
 mod index_io;

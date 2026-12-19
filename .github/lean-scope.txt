@@ -113,6 +113,8 @@ crates/trit-wspace/src/wsp2/index.rs
 crates/trit-wspace/src/wsp2/index_io.rs
 # R32/R34 索引读取守卫：取层前重算本层几何（防手工索引绕过 from_json），行块二分定位
 crates/trit-wspace/src/wsp2/read_guard.rs
+# R67 索引布局与源文件头锚定：WSP2IndexRead / WSP2IndexIO 的 checkLayout / checkSourceHeader
+crates/trit-wspace/src/wsp2/anchor.rs
 
 # WSP2 编解码路径：WSPWire 建模 from_wsp2 / to_wsp2 的真实 v2/v1 布局、flags bit0、
 # 2-bit 打包、FNV、分配护栏、版本/层数/尾部校验、f32 scale/bias_f32 位判定与跨层形状；

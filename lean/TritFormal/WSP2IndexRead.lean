@@ -6,9 +6,11 @@ trit-formal / WSP2IndexRead.lean
 
 模型边界：
 
-- 索引输入复用 `Wsp2Scan.ScanIndex`（由 `BlockIndex::scan` 得到），读取函数按
-  `layer` 取 `GeomLayer`，再用 `checkSource` 做轻量源检查（长度 + 尾部 8 字节校验和），
-  不重算整文件 FNV（与 Rust `check_source` 一致）；
+- 索引输入复用 `Wsp2Scan.ScanIndex`（由 `BlockIndex::scan` 得到）。读取入口复用
+  `read_guard::layer`：取层后先做 `anchor::check_layout` 布局锚定（首层偏移 7、层头
+  长度 8/9、层间相接、末层对齐尾部校验和）与 `geom::check_layer`；`checkSource` 再
+  做轻量源检查（长度、尾部 8 字节校验和，以及 R67 新增的源文件头/逐层真实层头核对
+  `check_source_header`），不重算整文件 FNV；
 - `read_layer` 走 `readRowsRaw(0, info.rows)`；`read_rows` 先检查行范围，整层调用时走
   `read_layer` 分支，其余逐块找 `RowBlock`、按块 `readBlockRaw` 拼接；
 - trits / bias 按 2-bit 解码（复用 `WSPPack.unpackTrits`），trits 与 scales / f32 的字节
@@ -97,16 +99,82 @@ def readF32s (bytes : List Nat) (offset count : Nat) : Option (List Nat) :=
 def tail8 (bytes : List Nat) : List Nat :=
   (bytes.drop (bytes.length - 8)).take 8
 
+/-- `anchor::check_layout`（R67）：首层偏移 7、层头长度 8/9、层间首尾相接、
+末层终点对齐 `sourceBytes - 8`。 -/
+def checkLayoutLayers (sourceBytes : Nat) : List GeomLayer → Option Nat → Bool
+  | [], prev => prev == some (sourceBytes - 8)
+  | info :: rest, prev =>
+      let startOk := match prev with
+        | none => info.layerOffset == 7
+        | some endPos => info.layerOffset == endPos
+      if !startOk then false
+      else if info.scalesOffset < info.layerOffset then false
+      else
+        let header := info.scalesOffset - info.layerOffset
+        if header ≠ 8 ∧ header ≠ 9 then false
+        else checkLayoutLayers sourceBytes rest (some info.endOffset)
+
+/-- 索引结构锚定入口（`BlockIndex::from_json` / `read_guard::layer` 调用）。 -/
+def checkLayout (idx : ScanIndex) : Bool :=
+  if idx.sourceBytes < 8 then false
+  else if idx.layers.isEmpty then false
+  else checkLayoutLayers idx.sourceBytes idx.layers none
+
+/-- `anchor::check_source_header`（R67）：源文件头 magic/版本/层数，并逐层核对真实
+层头的 `rows/cols/flags`、`scales_offset` 与终点对齐。 -/
+def checkSourceHeaderLayers (version payloadEnd pos : Nat) (bytes : List Nat) :
+    List GeomLayer → Bool
+  | [] => pos == payloadEnd
+  | info :: rest =>
+      if info.layerOffset != pos then false
+      else
+        let headerLen := if version = 2 then 9 else 8
+        match takeN headerLen (bytes.drop pos) with
+        | none => false
+        | some (header, _) =>
+            let rows := ofLeBytes (header.take 4)
+            let cols := ofLeBytes ((header.drop 4).take 4)
+            let flags := (header.drop 8).headD 0
+            if flags > 1 then false
+            else if rows != info.rows ∨ cols != info.cols ∨
+                ((flags == 1) != info.hasBiasF) then false
+            else if info.scalesOffset != pos + headerLen then false
+            else checkSourceHeaderLayers version payloadEnd info.endOffset bytes rest
+
+/-- 内存与流式源头核对共享的接受集合（R67）：`check_source_header` 按固定层头长度
+读内存，`check_source_header_io` 先比对索引层头长度再 seek 读同名字段。 -/
+def checkSourceHeader (idx : ScanIndex) (bytes : List Nat) : Bool :=
+  if bytes.length < 8 then false
+  else
+    match takeN 7 bytes with
+    | none => false
+    | some (head, _) =>
+        let magic := head.take 4
+        let version := (head.drop 4).headD 0
+        let nlayers := ofLeBytes ((head.drop 5).take 2)
+        if magic ≠ [87, 83, 80, 50] then false
+        else if version ≠ 1 ∧ version ≠ 2 then false
+        else if nlayers ≠ idx.layers.length then false
+        else checkSourceHeaderLayers version (bytes.length - 8) 7 bytes idx.layers
+
 /-- `BlockIndex::check_source`：长度等于索引记录的 `source_bytes`、长度至少 8、
-尾部 8 字节小端 u64 等于 `source_checksum`。 -/
+尾部 8 字节小端 u64 等于 `source_checksum`，且源文件头与索引逐层一致。 -/
 def checkSource (idx : ScanIndex) (bytes : List Nat) : Bool :=
   decide (bytes.length = idx.sourceBytes) &&
   decide (8 ≤ bytes.length) &&
-  decide (ofLeBytes (tail8 bytes) = idx.sourceChecksum)
+  decide (ofLeBytes (tail8 bytes) = idx.sourceChecksum) &&
+  checkSourceHeader idx bytes
 
 /-- 取第 `layer` 层的索引；越界返回 `none`。 -/
 def layerAt (idx : ScanIndex) (layer : Nat) : Option GeomLayer :=
   idx.layers[layer]?
+
+/-- `read_guard::layer`：取层后依次做 `anchor::check_layout` 与 `geom::check_layer`。 -/
+def layerAccess (idx : ScanIndex) (layer : Nat) : Option GeomLayer :=
+  match layerAt idx layer with
+  | none => none
+  | some info =>
+      if checkLayout idx && checkLayer info idx.sourceBytes then some info else none
 
 /-- 在行块表里找包含第 `row` 行的块。 -/
 def findBlock (row : Nat) : List GeomBlock → Option GeomBlock
@@ -284,9 +352,9 @@ def readRowsLoop (bytes : List Nat) (info : GeomLayer) (endRow : Nat) :
                 readRowsLoop bytes info endRow fuel (row + take) (acc.append raw)
       else some acc
 
-/-- `BlockIndex::read_layer`：取层、检查源、读全层原始数据、重建层。 -/
+/-- `BlockIndex::read_layer`：取层并锚定几何、检查源、读全层原始数据、重建层。 -/
 def readLayer (idx : ScanIndex) (bytes : List Nat) (layer : Nat) : Option ReadLayer :=
-  match layerAt idx layer with
+  match layerAccess idx layer with
   | none => none
   | some info =>
       if checkSource idx bytes then
@@ -299,7 +367,7 @@ def readLayer (idx : ScanIndex) (bytes : List Nat) (layer : Nat) : Option ReadLa
 其余逐块拼接后重建层。 -/
 def readRows (idx : ScanIndex) (bytes : List Nat) (layer rowStart rows : Nat) :
     Option ReadLayer :=
-  match layerAt idx layer with
+  match layerAccess idx layer with
   | none => none
   | some info =>
       match addChecked rowStart rows with
@@ -346,7 +414,7 @@ theorem buildLayer_fields {rows : Nat} {info : GeomLayer} {raw : RowsRaw} {layer
 
 /-- 读取整个层（`rowStart = 0, rows = info.rows`）与 `readLayer` 走同一路径。 -/
 theorem readRows_full_eq_readLayer (idx : ScanIndex) (bytes : List Nat) (layer : Nat)
-    {info : GeomLayer} (hl : layerAt idx layer = some info)
+    {info : GeomLayer} (hl : layerAccess idx layer = some info)
     (hrows : info.rows < usizeBound) (hne : info.rows ≠ 0) :
     readRows idx bytes layer 0 info.rows = readLayer idx bytes layer := by
   unfold readRows readLayer

@@ -7,8 +7,9 @@ trit-formal / WSP2IndexIO.lean
 模型边界：
 
 - 读取器抽象为固定字节流 `List Nat`：`read_at(offset, len)` 对应 `sliceBytes`，
-  seek 到末尾得到 `bytes.length`，`checkSourceIO` 与 `check_source_io` 一样只比较
-  长度与尾部 8 字节校验和；
+  seek 到末尾得到 `bytes.length`；`checkSourceIO` 与 `check_source_io` 一样比较
+  长度、尾部 8 字节校验和，并按 R67 核对源文件头与各层真实层头（`checkSourceHeader`），
+  入口同样经 `layerAccess` 做布局锚定与层几何校验；
 - `readLayerIO` 建模 `read_layer_io` 的字段读取顺序与 `Layer::with_scales` /
   `with_bias_f32` 重建：整层读取按 `bias_f32_offset`（而非 `has_bias_f32`）决定是否
   附加 `bias_f32`，与 Rust 一致；`with_bias_f32([])` 清空幅度并成功返回；
@@ -34,11 +35,13 @@ open Wsp2Geom
 open Wsp2Scan
 open Wsp2IndexRead
 
-/-- 流式源检查：`seek(End(0))` 得到长度，再比较长度与尾部 8 字节校验和。 -/
+/-- 流式源检查：`seek(End(0))` 得到长度，比较长度与尾部 8 字节校验和，并核对
+源文件头 / 各层真实层头（与内存 `checkSource` 的接受集合一致）。 -/
 def checkSourceIO (idx : ScanIndex) (bytes : List Nat) : Bool :=
   decide (bytes.length = idx.sourceBytes) &&
   decide (8 ≤ bytes.length) &&
-  decide (ofLeBytes (tail8 bytes) = idx.sourceChecksum)
+  decide (ofLeBytes (tail8 bytes) = idx.sourceChecksum) &&
+  checkSourceHeader idx bytes
 
 theorem checkSourceIO_eq_checkSource (idx : ScanIndex) (bytes : List Nat) :
     checkSourceIO idx bytes = checkSource idx bytes := rfl
@@ -70,7 +73,7 @@ def withBiasF (layer : ReadLayer) (bits : List Nat) : Option ReadLayer :=
 /-- `BlockIndex::read_layer_io`：取层、流式源检查、读 trits/bias/scales、重建层，
 再按 `bias_f32_offset` 读并附加幅度。 -/
 def readLayerIO (idx : ScanIndex) (bytes : List Nat) (layer : Nat) : Option ReadLayer :=
-  match layerAt idx layer with
+  match layerAccess idx layer with
   | none => none
   | some info =>
       if !checkSourceIO idx bytes then none
@@ -187,7 +190,7 @@ def readRowsIOLoop (bytes : List Nat) (info : GeomLayer) (endRow : Nat) :
 `readLayerIO`，其余逐块拼接后重建并可选附加 `bias_f32`。 -/
 def readRowsIO (idx : ScanIndex) (bytes : List Nat) (layer rowStart rows : Nat) :
     Option ReadLayer :=
-  match layerAt idx layer with
+  match layerAccess idx layer with
   | none => none
   | some info =>
       match addChecked rowStart rows with
@@ -210,7 +213,7 @@ def readRowsIO (idx : ScanIndex) (bytes : List Nat) (layer rowStart rows : Nat) 
 /-- 当请求覆盖整层、行数合法且源检查通过时，`readRowsIO` 走 `readLayerIO` 分支。 -/
 theorem readRowsIO_full_eq_readLayerIO
     (idx : ScanIndex) (bytes : List Nat) (layer : Nat) (info : GeomLayer)
-    (hLayer : layerAt idx layer = some info)
+    (hLayer : layerAccess idx layer = some info)
     (hRows : info.rows ≠ 0) (hBound : info.rows < usizeBound)
     (hSource : checkSourceIO idx bytes = true) :
     readRowsIO idx bytes layer 0 info.rows = readLayerIO idx bytes layer := by
