@@ -68,11 +68,13 @@ crates/trit-wspace/src/plan/lean_probe.rs
 # gauge 对齐层：WSPPlanGauge.lean 建模贪心行匹配、残差耦合与输出层约束；
 # WspVectors 的 GaugeCase 段逐例对拍 Rust align_gauge（含 Some 的 apply/verify 断言）
 crates/trit-wspace/src/plan/gauge.rs
+crates/trit-wspace/src/plan/gauge/**
 # 行求解：WSPPlanRow.lean 建模 target_clauses 约束等价、max_gain 剪枝界、穷举参照、
 # RowSolveOutcome 与节点预算协议；WSPPlanRowSearch.lean 建模 solve_row 内部搜索状态机
 # 并证明 RowSolverContract；WspVectors 的 PlanRow / PlanRowSearch 段逐例对拍 Rust
 # row_preactivation/row_output/verify_row_checks/solve_row
 crates/trit-wspace/src/plan/row.rs
+crates/trit-wspace/src/plan/row/**
 # 隐藏候选：WSPPlanCandidates.lean 建模激活收集、flip 模式、去重、打分与排序截断；
 # WspVectors 的 PlanCandidates 段逐例对拍 Rust hidden_candidates
 crates/trit-wspace/src/plan/candidates.rs

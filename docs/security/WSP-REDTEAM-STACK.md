@@ -317,3 +317,17 @@ cargo test -p trit-wspace --test redteam
 | R88 | **GPTQ 接受非有限输入并产出非法 scale**：`absmean` / `quantize_grouped` / `quantize_grouped_bits` 未扫描非有限权重或 Hessian；NaN 在 bits 的 `max` 折叠中被忽略后返回 `Ok` 假 scale，有限大值求和溢出成 `inf`、次正规最大值除位宽上界下溢成 `0` 也都返回 `Ok`，产出不可用于 `Layer::with_scales` 的非法 scale | 中（无效工件 / 数值契约破坏） | 1 次 GPTQ 库调用 | 新增 `gptq/check.rs`：`finite` 拒绝任意 NaN/±∞ 输入（错误含位置与实际值），`scale` 要求结果有限且严格为正；`absmean`、`quantize_grouped`、`quantize_grouped_bits` 全部接入 |
 
 补充审计记录：`net/topology.rs`、`dare/scale.rs`、`gptq/check.rs`、`merge/mid.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；原有 `wspace-rebase` / `wspace-transplant` / `wspace-dare` 架构变异与 `wspace-scale` / `wspace-weight` 中位数变异随代码迁移更新锚点并继续 caught；新增 14 条变异逐条 caught。`delta.rs`（NaN/Inf 由 `to_layer_with_bias` 拒绝、`trim` NaN 归一）、`transplant` 的重复行 / 越界（已有 guard）、`task_merge` 加权偏置（f64 累加）经复核未发现新增问题。本轮无 Lean `.lean` 改动，Lean job 只复核既有模型与向量。
+
+## 第二十二轮补挖（2026-12-20）
+
+继续沿“gauge 对齐的带符号零与残差耦合”“局部化残差层输入重构”“readout 调权架构校验”与“空行记录校验”审计，发现 5 处公开库 API 的等价性、拓扑校验、启发式评分与输入校验问题，已修复并固化为 `tests/redteam_round22.rs` 的 R89–R93（总数 91 → 96）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R89 | **`align_gauge` 的 `bias_f32` 行匹配把带符号零判成不匹配**：`row_matches` 用 `f32::to_bits` 比较偏置幅度；当隐藏行需要符号翻转且 `bias_f32` 为 `+0.0` 时，源行翻转得到 `-0.0`，与目标 `+0.0` 位模式不等，返回 `None`；但 `Layer` 派生 `PartialEq` 认为 `-0.0 == +0.0`，同一置换经 `apply` / `verify` 又确实通过，出现“存在对齐却搜不到”的自相矛盾 | 低（合法输入误拒绝 / 认证不一致） | 1 次 `align_gauge` 库调用 | `plan/gauge/row_match.rs` 的 `bias_f32` 比较改为 `a == b`（与 `Layer::PartialEq` 及 `verify` 同口径），保留 `None` / `Some` 存在性检查与 scale 位模式比较 |
+| R90 | **`GaugeAlignment::apply` 不校验目标网络的残差耦合**：`apply` 只检查层数，逐层调用 `transform_layer` 即可；把从普通网络得到的非恒等隐藏置换对齐作用到同形状残差网络时，残差层要求 `Q_l = Q_{l-1}` 却被绕过，返回一个前向行为已改变的网络，调用方会误以为这是合法 gauge 变换 | 低/中（拓扑语义绕过 / 非等价网络） | 1 次 `apply` 库调用 | `apply` 对每层校验残差层为方阵且 `Q_l == Q_{l-1}`，并校验输出层 `Q` 恒等；不满足返回 `Shape` / `Wire`，普通网络及合法残差对齐保持可用 |
+| R91 | **`localize::position_scores` 忽略残差跳连，自适应选点打分用了错误输入**：旧实现取 `net.pre_activations(input)?[layer - 1]` 再直接 `sign_of`，但上一层的真实激活还要与跳连输入相加（`sign(act + x)`）；残差前层会让“本层活跃列”被记成 0 分，`localize_row` 在 `max_trits` 受限时选错位置 | 低/中（启发式选点错误 / 漏掉 culprit） | 1 次含残差前层的 `localize_row` 库调用 | 新增 `localize/input.rs::layer_input`：按真实前向逐步重放前 `layer` 层并对残差层做 `sign(act + skip)` 再取符号，`position_scores` 改用该结果 |
+| R92 | **`TuneMetric::Readout` 漏检输出维度**：`readout_loss` 直接 `net.readout` 后比较类别下标，没有调用 `oracle.check_arch(net)`；输入维度匹配但输出维度不一致时，`Exact` / `Hamming` / `Argmax` 都返回 `Shape` 错误，只有 `Readout` 静默返回 `Ok(WeightTuning)`，把不可比类别空间的损失当成合法调权结果 | 低/中（无效调权结果 / 契约不一致） | 1 次 `tune_task_weights_metric` 库调用 | `readout_loss` 入口补 `oracle.check_arch(net)?`，与其余指标统一校验输入 / 输出架构 |
+| R93 | **`verify_row_checks` 在空 `checks` 时绕过行号与权重长度校验**：公开校验函数只在循环里调用 `row_preactivation` / `row_output` 校验参数；`checks=[]` 时循环不执行，越界 `row` 或错误长度的 `weights` 都返回 `Ok(true)`，调用方会误把无效行记录当成验证通过 | 低（校验绕过） | 1 次 `verify_row_checks` 库调用 | `plan/row/verify.rs` 在遍历 `checks` 前先校验 `row < layer.rows()` 与 `weights.len() == layer.cols()`，空记录也返回 `OutOfBounds` / `Shape` |
+
+补充审计记录：`plan/gauge/row_match.rs`、`localize/input.rs`、`plan/row/verify.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记并收紧 `plan/gauge.rs` / `plan/row.rs` 上限；`.github/lean-scope.txt` 为 `plan/gauge/**` 与 `plan/row/**` 补 glob，避免拆出的子模块掉出证明域。本轮修改了已有 Lean 覆盖面的 `plan/gauge.rs` / `plan/row.rs` 及子模块，既有 Lean 模型与向量未改（新增的带符号零 / 异网 `apply` 拒绝 / 空记录前置校验边界不在现有向量中），`wsp_lean_align.py` 重跑与既有向量一致，Lean job 复核既有证明。`delta.rs`、`explain.rs`、`probe.rs`、`learned/**`、`plan/{candidates,lift,types,verify}.rs`、`weight_program/**` 经复核未发现新增确定问题。

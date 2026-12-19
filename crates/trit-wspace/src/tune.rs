@@ -320,8 +320,8 @@ pub fn tune_task_weights_readout(
         TuneMerge::Plain,
     )
 }
-
 fn readout_loss(oracle: &Oracle, net: &Net) -> Result<usize> {
+    oracle.check_arch(net)?;
     let mut errors = 0usize;
     for (input, want) in oracle.inputs().iter().zip(oracle.outputs()) {
         let input_f32: Vec<f32> = input.iter().map(|trit| f32::from(trit.to_i8())).collect();
