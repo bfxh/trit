@@ -172,14 +172,17 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 
 - `crates/trit-wasm/src/api.rs` 与 `api_belnap.rs` 是唯一实现；`exports.rs` 的 JS 导出只做薄封装；
   宿主目标上的 `examples/frontend_oracle.rs` 复用同一 API，保证原生 oracle 与浏览器 WASM 的错误文案一致；
-- `node playground/verify/cli.mjs --repeat 2 --mutation` 在真实 headless Edge/Chrome 里跑
-  111 条差分语料与 11 个 DOM 场景（显式条件等待、不做固定 sleep），再用 13 个单点缺陷变异
-  和 1 个 oracle 篡改做反向证明，恢复原站后要求重新全绿；
+- `node playground/verify/cli.mjs --repeat 2 --mutation` 在真实 headless Edge/Chrome 里按自动发现
+  的多浏览器矩阵跑 111 条差分语料与 14 个 DOM 场景（显式条件等待、不做固定 sleep），包含
+  3 条固定种子随机交互序列的状态机/LTL 不变量、Tab 焦点/无障碍审计与性能预算；
+  再用 15 个单点缺陷变异（含随机交互才捕获的 exprB 默认值缺陷、键盘焦点轮廓缺陷）和
+  1 个 oracle 篡改做反向证明，恢复原站后要求重新全绿；
 - 页面覆盖三值求值/真值表/等价、Belnap 求值/真值表/等价（含反例）与网表 ATPG 面板；
 - 前端对加载失败做显式状态（`body[data-wasm="error"]` + `WASM 加载失败：…` + 禁用按钮），
   并有 `.wasm` 404 故障注入场景验证；
-- 不证明浏览器引擎/WASM 核心 sound，不做像素级视觉回归或 LTL 全局性质；细节与论文依据见
-  [`FRONTEND-VERIFICATION.md`](FRONTEND-VERIFICATION.md)。
+- 覆盖边界止于交互状态机不变量与宽松性能预算；像素级视觉回归、真实屏幕阅读器、
+  高并发压测未纳入，浏览器引擎/WASM 核心 sound 由规范与仓库 Lean/Verus 锚点负责；
+  细节与论文依据见 [`FRONTEND-VERIFICATION.md`](FRONTEND-VERIFICATION.md)。
 
 ## 5. 覆盖范围（已证 / 未证）
 
