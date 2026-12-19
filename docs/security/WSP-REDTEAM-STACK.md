@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs`（共 73 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs`（共 77 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -259,3 +259,17 @@ cargo test -p trit-wspace --test redteam
 | R70 | **`ShardManifest::verify_texts` 未逐片核对元数据**：旧实现只核对每片文本摘要之和、总条数、最后一片 `head == manifest.head`，不检查中间分片 `head`、`first_seq` 连续性、`shard` 序号或文本头字段；篡改中间清单项仍可通过验证 | 中（清单完整性绕过） | 1 份 3 条以上日志的分片清单 + 篡改中间项 | `verify_texts` 拆到 `manifest/verify.rs`，在原有数量/摘要/总条数/链头检查上逐项核对 `item.shard == index`、`item.first_seq == expected_seq`（累加 count 并检查溢出），并解析每个文本首个非空行 JSON 头核对 `shard/first_seq/count/head` 与清单项一致 |
 
 补充审计记录：`wsp2/anchor.rs`、`wsp4/huffman.rs`、`manifest/verify.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；旧 `tests/redteam_round8.rs` 的 `r34_many_row_blocks_use_binary_search_and_read_correctly` 改为构造真实锚定的 WSP2 文件与索引，保留原二分读取断言。
+
+## 第十八轮补挖（2026-12-19）
+
+继续沿“分片 JSON 内存放大”“人工构造 WSP2 索引”“WSPM 元数据契约”“safetensors 头部布局与 32 位截断”审计，发现 4 处
+校验顺序、索引公式与元数据/布局问题，已修复并固化为 `tests/redteam_round18.rs` 的 R71–R74（总数 73 → 77）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R71 | **`parse_shard` 先深拷贝 `oracles` 再查上限与逐项校验**：旧代码对 header 的 `oracles` 数组先 `.clone()` 整份 `Vec<Value>`，之后才调用 `check_logged_oracle` 并检查 `inherited + local <= MAX_SHARD_ORACLES`；恶意分片头可含远超上限的 oracle 数组，在拒绝前把整份 JSON 数组复制一份造成内存放大，且逐项校验先于项数上限 | 中（内存放大 / 校验顺序） | 1 行超长分片 header | `parse_shard` 改为 `get_mut("oracles")…take()` 直接移出数组（不复制），先做 `MAX_SHARD_ORACLES` 上限检查，再沿用 `check_logged_oracle` 逐项校验；错误文案缩短并同步回归断言 |
+| R72 | **人工构造 `BlockIndex` 可绕过行块偏移/长度公式**：`LayerIndex::from_json` 有逐块公式校验，但 `BlockIndex` 字段公开，`geom::check_layer` 只检查行块连续覆盖 `0..rows` 且 trits 区间落在层 trits 内，不拒绝零行块（`row_start >= row_end`），也不重算 `trits_offset` / `trits_len` 的写侧逐块公式；手工索引可让非首块指回本层 trits 起点或插入零行块，仍通过 `read_guard::layer` 并读到错误行字节 | 中（读守卫绕过 / 错行权重） | 1 个手工构造的索引对象 + 合法 WSP2 | 行块校验拆到 `wsp2/geom_blocks.rs`（登记 `lean-scope.txt`），新增 `row_start < row_end` 与 `floor(row_start*cols/4)` / `ceil(row_end*cols/4)` 精确偏移长度公式校验；同步 Lean `Wsp2Geom` 新增 `blockFormulaOk`、`blocksOk` 公式合取、`BlocksChain` 公式字段与 `blocksOk_formula_sound`；`geom.rs` 向量新增 `row_block_offset_formula` / `row_block_zero_rows`（期望 `false`）并重生成 `WspVectors` |
+| R73 | **WSPM `vector` 标志与形状脱节**：`wspm::pack` 接受 `vector=true` 但 `rows != 1` 的多行张量并写入容器；`unpack` 只校验 `rows > 0`，不与 `vector` 对照，产出“标记为 1×cols 向量、实际 rows>1”的自相矛盾包（后续 `export-safetensors-dir` 会因 `vector && rows != 1` 拒绝，且元数据语义被伪造） | 低/中（元数据契约绕过 / 产出不可用工件） | 1 个打包调用或修改 1 字节 `vector` 标志 | 新增 `wspm/guard.rs::vector_shape`：`vector=true` 时要求 `rows == 1`；`pack` 经 `single_layer(net, vector, name)` 与 `unpack` 元数据解析及 `single_layer` 解码后配对校验；同时用 `guard::usize_field` 把 WSPM entry 的 rows/cols 改为 `usize::try_from` |
+| R74 | **safetensors 头部张量区间可重叠或留下隐藏数据**：`parse_header` 只逐张量检查 `start <= end <= data_len` 与形状字节数，不检查多个张量 `data_offsets` 的重叠、前导间隙或尾部未覆盖字节；重叠张量可让两个名字共享同一段权重，尾部字节可在不报错的情况下夹带隐藏载荷；另 shape 维度与 offsets 的 `u64 as usize` 在 32 位平台截断 | 低/中（隐藏数据 / 别名张量 / 32 位截断） | 1 个手工 safetensors header | 新增 `safetensors/layout.rs`（`dim` / `offset` 用 `usize::try_from`，`check_spans` 排序后要求区间按起点恰好首尾相接覆盖 `0..data_len`，拒绝重叠、前导间隙与尾部未覆盖）；`parse_header` 收集 span 并接线，回归覆盖重叠 / 尾部 / 前导间隙三种坏文件 |
+
+补充审计记录：`wsp2/geom_blocks.rs`、`wspm/guard.rs`、`safetensors/layout.rs`、`examples/lean_vectors/geom_cases.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；`examples/lean_vectors/geom.rs` 移出夹具用例后低于旧上限，`tests/groups/redteam.rs` 将 `redteam_round18` 追加到既有模块声明行以保持预算。

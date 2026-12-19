@@ -9,7 +9,11 @@
 //!   / flags 对账）；
 //! * 层内各段按序相邻、互不相交；
 //! * 层终点不越 `source_bytes`；层间区间不重叠（恰好相接放行）；
-//! * 行块表连续覆盖 `0..rows`、互不重叠，且不越出本层 trits 区。
+//! * 行块表连续覆盖 `0..rows`、互不重叠、不越出本层 trits 区，且每块
+//!   `trits_offset` / `trits_len` 符合写侧逐块公式、`row_start < row_end`。
+
+#[path = "geom_blocks.rs"]
+mod geom_blocks;
 
 use super::index::{BlockIndex, LayerIndex};
 use crate::error::{Error, Result};
@@ -79,36 +83,7 @@ pub(super) fn check_layer(info: &LayerIndex, source_bytes: usize) -> Result<()> 
         )));
     }
 
-    let mut expected_start = 0usize;
-    for block in &info.row_blocks {
-        if block.row_start != expected_start || block.row_end > rows {
-            return Err(Error::Wire(format!(
-                "索引层 {} 行块 {}..{} 未连续覆盖 0..{rows}",
-                info.index, block.row_start, block.row_end
-            )));
-        }
-        expected_start = block.row_end;
-        let block_end = add(block.trits_offset, block.trits_len)?;
-        if block.trits_offset < info.trits_offset || block_end > trits_end {
-            return Err(Error::Wire(format!(
-                "索引层 {} 行块 {}..{} trits 区间 {}..{} 越出本层 trits 区 {}..{}",
-                info.index,
-                block.row_start,
-                block.row_end,
-                block.trits_offset,
-                block_end,
-                info.trits_offset,
-                trits_end
-            )));
-        }
-    }
-    if expected_start != rows {
-        return Err(Error::Wire(format!(
-            "索引层 {} 行块覆盖到 {expected_start}，层有 {rows} 行",
-            info.index
-        )));
-    }
-    Ok(())
+    geom_blocks::check(info, rows, trits_end)
 }
 
 fn add(offset: usize, len: usize) -> Result<usize> {

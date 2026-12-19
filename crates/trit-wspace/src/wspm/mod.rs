@@ -17,6 +17,7 @@
 //! `bias_ref` 指向同容器里的另一个 entry（清单 `bias` 字段的语义），`u32::MAX` 表示无。
 mod check;
 mod entry;
+mod guard;
 mod intervals;
 mod layout;
 use crate::error::{Error, Result};
@@ -25,6 +26,7 @@ use crate::wsp2::bytes::fnv;
 use crate::wsp4::{decode_auto, encode};
 pub use entry::ModelEntry;
 use entry::{ENTRY_FIXED, NO_BIAS, read_entry};
+use guard::{method_id, method_name, single_layer, vector_shape};
 use std::collections::{HashMap, HashSet};
 const MAGIC: &[u8; 4] = b"WSPM";
 const VERSION: u8 = 1;
@@ -50,23 +52,6 @@ pub struct ModelPack {
     pub entries: Vec<ModelEntry>,
     /// 每个条目解码出的单层网络。
     pub nets: Vec<Net>,
-}
-
-fn method_id(format: &str) -> Result<u8> {
-    match format {
-        "wsp2" => Ok(0),
-        "wsp3" => Ok(1),
-        "wsp4" => Ok(2),
-        other => Err(Error::Wire(format!("未知打包格式 `{other}`"))),
-    }
-}
-
-fn method_name(method: u8) -> &'static str {
-    match method {
-        1 => "wsp3",
-        2 => "wsp4",
-        _ => "wsp2",
-    }
 }
 
 fn encode_blob(net: &Net, format: &str) -> Result<(u8, Vec<u8>)> {
@@ -111,7 +96,7 @@ pub fn pack(items: &[ModelItem<'_>], format: &str) -> Result<PackOutput> {
         if names.insert(item.name, index).is_some() {
             return Err(Error::Wire(format!("重复张量名 `{}`", item.name)));
         }
-        check::single_layer(item.net, item.name)?;
+        single_layer(item.net, item.vector, item.name)?;
         let layer = item.net.layers().first().ok_or(Error::EmptySizes)?;
         let (method, blob) = encode_blob(item.net, format)?;
         formats.push(method_name(method));
@@ -228,6 +213,7 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
         if entry.rows == 0 || entry.cols == 0 {
             return Err(Error::Wire(format!("`{}` 的形状为 0", entry.name)));
         }
+        vector_shape(entry.rows, entry.vector, &entry.name)?;
         if !seen_names.insert(entry.name.as_str()) {
             return Err(Error::Wire(format!("重复张量名 `{}`", entry.name)));
         }
@@ -248,7 +234,7 @@ pub fn unpack(bytes: &[u8]) -> Result<ModelPack> {
         check::blob_method(blob, entry.method, &entry.name)?;
         let net = decode_auto(blob)
             .map_err(|error| Error::Wire(format!("`{}` 解码失败：{error}", entry.name)))?;
-        check::single_layer(&net, &entry.name)?;
+        single_layer(&net, entry.vector, &entry.name)?;
         let layer = net.layers().first().ok_or(Error::EmptySizes)?;
         if layer.rows() != entry.rows || layer.cols() != entry.cols {
             return Err(Error::Wire(format!(

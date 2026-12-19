@@ -1,5 +1,5 @@
 #[rustfmt::skip] #[path = "net_f32.rs"] mod net_f32; #[rustfmt::skip] #[path = "net_rest.rs"] mod net_rest; #[rustfmt::skip] #[path = "repair_search.rs"] mod repair_search; #[rustfmt::skip] #[path = "repair_core.rs"] mod repair_core; #[rustfmt::skip] #[path = "extras.rs"] mod extras;
-#[rustfmt::skip] #[path = "geom.rs"] mod geom;
+#[rustfmt::skip] #[path = "geom.rs"] mod geom; #[rustfmt::skip] #[path = "geom_cases.rs"] mod geom_cases;
 #[rustfmt::skip] #[path = "index_read.rs"] mod index_read; #[rustfmt::skip] #[path = "index_json.rs"] mod index_json; #[rustfmt::skip] #[path = "index_io.rs"] mod index_io; #[rustfmt::skip] #[path = "wsp2_wire.rs"] mod wsp2_wire;
 #[rustfmt::skip] #[path = "plan.rs"] mod plan;
 #[rustfmt::skip] #[path = "program.rs"] mod program;

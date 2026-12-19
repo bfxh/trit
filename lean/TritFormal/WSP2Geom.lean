@@ -79,8 +79,24 @@ structure GeomIndex where
   layers : List GeomLayer
 deriving Repr, DecidableEq
 
-/-- `check_layer` 的行块循环：从 `expected` 开始检查行块覆盖与 trits 区间。
-末尾要求 `expected = rows`（覆盖完整个 `0..rows`）。 -/
+/-- 行块的 trits 偏移/长度必须符合写侧公式：
+`trits_offset = 层 trits_offset + floor(row_start*cols/4)`，
+`trits_len = ceil(row_end*cols/4) - floor(row_start*cols/4)`，且 `row_start < row_end`。 -/
+def blockFormulaOk (l : GeomLayer) (b : GeomBlock) : Bool :=
+  match mulChecked b.rowStart l.cols, mulChecked b.rowEnd l.cols with
+  | some startElems, some endElems =>
+      let first := startElems / 4
+      let last := divCeil4 endElems
+      match addChecked l.tritsOffset first with
+      | none => false
+      | some wantOffset =>
+          decide (b.rowStart < b.rowEnd ∧
+                  b.tritsOffset = wantOffset ∧
+                  b.tritsLen = last - first)
+  | _, _ => false
+
+/-- `check_layer` 的行块循环：从 `expected` 开始检查行块覆盖、trits 区间与
+写侧偏移/长度公式。末尾要求 `expected = rows`（覆盖完整个 `0..rows`）。 -/
 def blocksOk (l : GeomLayer) (tritsEnd : Nat) : List GeomBlock → Nat → Bool
   | [], expected => decide (expected = l.rows)
   | b :: bs, expected =>
@@ -88,7 +104,8 @@ def blocksOk (l : GeomLayer) (tritsEnd : Nat) : List GeomBlock → Nat → Bool
       (match addChecked b.tritsOffset b.tritsLen with
        | none => false
        | some blockEnd =>
-           decide (l.tritsOffset ≤ b.tritsOffset ∧ blockEnd ≤ tritsEnd) &&
+           (decide (l.tritsOffset ≤ b.tritsOffset ∧ blockEnd ≤ tritsEnd) &&
+            blockFormulaOk l b) &&
            blocksOk l tritsEnd bs b.rowEnd)
 
 /-- `geom::check_layer`：一层各段长度等式、段间相接、层终点不越界与行块覆盖。 -/
@@ -132,18 +149,21 @@ def check (idx : GeomIndex) : Bool :=
 /-! ## 行块链 -/
 
 /-- 行块校验通过所断言的链关系：从 `expected` 开始，逐块首尾相接，
-`row_end ≤ rows`，`trits` 区间在本层 trits 区且不溢出，末尾覆盖到 `rows`。 -/
+`row_end ≤ rows`，`trits` 区间在本层 trits 区且不溢出，并符合写侧
+偏移/长度公式，末尾覆盖到 `rows`。 -/
 inductive BlocksChain (l : GeomLayer) (tritsEnd : Nat) :
     List GeomBlock → Nat → Prop
   /-- 没有行块时，只有 `expected = rows` 才算覆盖完成。 -/
   | nil : BlocksChain l tritsEnd [] l.rows
-  /-- 一个行块：行起点相接、行终点不超 rows、trits 区间在界且加法不溢出。 -/
+  /-- 一个行块：行起点相接、行终点不超 rows、trits 区间在界且加法不溢出、
+  偏移/长度公式成立。 -/
   | cons {b : GeomBlock} {bs : List GeomBlock} {expected blockEnd : Nat}
       (hstart : b.rowStart = expected)
       (hend : b.rowEnd ≤ l.rows)
       (hadd : addChecked b.tritsOffset b.tritsLen = some blockEnd)
       (hlo : l.tritsOffset ≤ b.tritsOffset)
       (hhi : blockEnd ≤ tritsEnd)
+      (hformula : blockFormulaOk l b = true)
       (hrest : BlocksChain l tritsEnd bs b.rowEnd) :
       BlocksChain l tritsEnd (b :: bs) expected
 
@@ -165,8 +185,31 @@ theorem blocksOk_sound (l : GeomLayer) (tritsEnd : Nat) :
       | none => simp [hb] at htail
       | some blockEnd =>
           simp only [hb, Bool.and_eq_true, decide_eq_true_eq] at htail
-          obtain ⟨⟨hlo, hhi⟩, hrest⟩ := htail
-          exact BlocksChain.cons hstart hend hb hlo hhi (blocksOk_sound l tritsEnd bs b.rowEnd hrest)
+          obtain ⟨⟨⟨hlo, hhi⟩, hformula⟩, hrest⟩ := htail
+          exact BlocksChain.cons hstart hend hb hlo hhi hformula
+            (blocksOk_sound l tritsEnd bs b.rowEnd hrest)
+
+/-- 行块校验通过 ⇒ 每块都满足写侧 trits 偏移/长度公式。 -/
+theorem blocksOk_formula_sound (l : GeomLayer) (tritsEnd : Nat) :
+    ∀ (bs : List GeomBlock) (expected : Nat),
+      blocksOk l tritsEnd bs expected = true →
+        ∀ b ∈ bs, blockFormulaOk l b = true := by
+  intro bs
+  induction bs with
+  | nil => intro expected _ b hb; simp at hb
+  | cons b0 rest ih =>
+      intro expected h b hb
+      rw [blocksOk] at h
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨_, htail⟩ := h
+      cases hbadd : addChecked b0.tritsOffset b0.tritsLen with
+      | none => simp [hbadd] at htail
+      | some blockEnd =>
+          simp only [hbadd, Bool.and_eq_true] at htail
+          rcases List.mem_cons.mp hb with h1 | h2
+          · subst h1
+            exact htail.1.2
+          · exact ih b0.rowEnd htail.2 b h2
 
 /-- 行块链的每一块都满足行区间与 trits 区间约束。 -/
 theorem blocksChain_mem_bounds {l : GeomLayer} {tritsEnd : Nat} :
@@ -179,7 +222,7 @@ theorem blocksChain_mem_bounds {l : GeomLayer} {tritsEnd : Nat} :
   | [], expected, _, b, hb => by simp at hb
   | b0 :: bs, expected, hc, b, hb => by
       cases hc with
-      | cons hstart hend hadd hlo hhi hrest =>
+      | cons hstart hend hadd hlo hhi _hformula hrest =>
           rcases List.mem_cons.mp hb with h1 | h2
           · subst h1
             refine ⟨hend, hlo, ?_⟩

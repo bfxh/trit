@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 use crate::error::{Error, Result};
 use crate::net::Layer;
 
+mod layout;
+
 /// safetensors 支持的元素类型。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dtype {
@@ -158,6 +160,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
     let data_start = 8 + header_len;
     let data_len = usize::try_from(total - data_start).map_err(|_| fail("数据区长度超出 usize"))?;
     let mut entries = BTreeMap::new();
+    let mut spans: Vec<(usize, usize, &str)> = Vec::new();
     for (name, value) in object {
         if name == "__metadata__" {
             continue;
@@ -172,11 +175,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
             .and_then(Value::as_array)
             .ok_or_else(|| fail(&format!("张量 {name} 缺 shape")))?
             .iter()
-            .map(|dim| {
-                dim.as_u64()
-                    .map(|dim| dim as usize)
-                    .ok_or_else(|| fail(&format!("张量 {name} 的 shape 含非整数")))
-            })
+            .map(|dim| layout::dim(dim, name))
             .collect::<Result<Vec<_>>>()?;
         if shape.contains(&0) {
             return Err(fail(&format!("张量 {name} 的形状 {shape:?} 含 0")));
@@ -188,14 +187,8 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
         if offsets.len() != 2 {
             return Err(fail(&format!("张量 {name} 的 data_offsets 必须是两个整数")));
         }
-        let start = offsets[0]
-            .as_u64()
-            .map(|value| value as usize)
-            .ok_or_else(|| fail(&format!("张量 {name} 的 data_offsets[0] 非法")))?;
-        let end = offsets[1]
-            .as_u64()
-            .map(|value| value as usize)
-            .ok_or_else(|| fail(&format!("张量 {name} 的 data_offsets[1] 非法")))?;
+        let start = layout::offset(&offsets[0], name, 0)?;
+        let end = layout::offset(&offsets[1], name, 1)?;
         if start > end || end > data_len {
             return Err(fail(&format!(
                 "张量 {name} 的 data_offsets [{start}, {end}) 越界（数据区 {data_len} 字节）"
@@ -217,6 +210,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
                 )));
             }
         }
+        spans.push((start, end, name.as_str()));
         entries.insert(
             name.clone(),
             Entry {
@@ -230,6 +224,7 @@ fn parse_header(file: &mut File, total: u64) -> Result<(u64, BTreeMap<String, En
             },
         );
     }
+    layout::check_spans(&mut spans, data_len)?;
     Ok((data_start, entries))
 }
 

@@ -3163,9 +3163,9 @@
   },
   {
     "name": "wspace: WSPM 单层校验恒放行",
-    "file": "crates/trit-wspace/src/wspm/check.rs",
-    "old": "if layers == 1 {",
-    "new": "if layers >= 1 {",
+    "file": "crates/trit-wspace/src/wspm/guard.rs",
+    "old": "if layers != 1 {",
+    "new": "if false {",
     "pkg": "trit-wspace",
     "filter": "r51_wspm_enforces_single_layer_entries",
     "target": "test:redteam"
@@ -3245,8 +3245,8 @@
   {
     "name": "wspace: 分片解析跳过验证集上限",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "crate::audit::limits::check_logged_oracle(oracle)?;",
-    "new": "let _ = crate::audit::limits::check_logged_oracle(oracle);",
+    "old": "local\n        .iter()\n        .try_for_each(crate::audit::limits::check_logged_oracle)?;",
+    "new": "local.iter().try_for_each(|_| Ok::<(), Error>(()))?;",
     "pkg": "trit-wspace",
     "filter": "r57_log_and_shard_parse_enforce_oracle_size_limit",
     "target": "test:redteam"
@@ -3492,6 +3492,78 @@
     "new": "            if false {",
     "pkg": "trit-wspace",
     "filter": "r70_manifest_verifies_every_shard_metadata_field",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: oracle 表上限检查恒放行",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "    if inherited.len().saturating_add(local.len()) > MAX_SHARD_ORACLES {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r71_shard_oracle_cap_is_checked_before_validation_and_clone",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSP2 索引行块公式恒放行",
+    "file": "crates/trit-wspace/src/wsp2/geom_blocks.rs",
+    "old": "        if block.trits_offset != want_offset || block.trits_len != want_len {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r72_manual_index_row_blocks_must_match_formula_and_be_nonempty",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSP2 索引允许零行行块",
+    "file": "crates/trit-wspace/src/wsp2/geom_blocks.rs",
+    "old": "        if block.row_start != expected_start\n            || block.row_start >= block.row_end\n            || block.row_end > rows\n        {",
+    "new": "        if block.row_start != expected_start || block.row_end > rows {",
+    "pkg": "trit-wspace",
+    "filter": "r72_manual_index_row_blocks_must_match_formula_and_be_nonempty",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM pack 跳过 vector 形状检查",
+    "file": "crates/trit-wspace/src/wspm/mod.rs",
+    "old": "        single_layer(item.net, item.vector, item.name)?;",
+    "new": "        single_layer(item.net, false, item.name)?;",
+    "pkg": "trit-wspace",
+    "filter": "r73_wspm_vector_flag_requires_row_one_on_pack_and_unpack",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: WSPM vector 形状契约恒放行",
+    "file": "crates/trit-wspace/src/wspm/guard.rs",
+    "old": "    if vector && rows != 1 {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r73_wspm_vector_flag_requires_row_one_on_pack_and_unpack",
+    "target": "test:redteam"
+  },
+  {
+    "name": "safetensors: 不检查张量区间重叠",
+    "file": "crates/trit-wspace/src/safetensors/layout.rs",
+    "old": "        if *start < cursor {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r74_safetensors_rejects_overlapping_and_uncovered_data",
+    "target": "test:redteam"
+  },
+  {
+    "name": "safetensors: 不检查前导间隙",
+    "file": "crates/trit-wspace/src/safetensors/layout.rs",
+    "old": "        if *start > cursor {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r74_safetensors_rejects_overlapping_and_uncovered_data",
+    "target": "test:redteam"
+  },
+  {
+    "name": "safetensors: 不检查尾部未覆盖字节",
+    "file": "crates/trit-wspace/src/safetensors/layout.rs",
+    "old": "    if cursor != data_len {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r74_safetensors_rejects_overlapping_and_uncovered_data",
     "target": "test:redteam"
   }
 ]
