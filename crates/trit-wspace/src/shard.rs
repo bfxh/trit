@@ -472,7 +472,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Arc<Value>]) -> Result<
     let raw_header = lines
         .next()
         .ok_or_else(|| Error::Audit(format!("分片 {expected} 是空的")))?;
-    let header_value: Value = serde_json::from_str(raw_header)
+    let mut header_value: Value = serde_json::from_str(raw_header)
         .map_err(|error| Error::Audit(format!("分片 {expected} 的 header JSON：{error}")))?;
     let version = header_value
         .get("v")
@@ -503,19 +503,19 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Arc<Value>]) -> Result<
     let prev = hex_field(&header_value, "prev", expected)?;
     let head = hex_field(&header_value, "head", expected)?;
     let parent = optional_usize_field(&header_value, "oracle_parent", expected)?;
-    let local = header_value
-        .get("oracles")
-        .and_then(Value::as_array)
+    let Value::Array(local) = header_value
+        .get_mut("oracles")
         .ok_or_else(|| Error::Audit(format!("分片 {expected} 缺少 oracles 数组")))?
-        .clone();
-    for oracle in &local {
-        crate::audit::limits::check_logged_oracle(oracle)?;
-    }
+        .take()
+    else {
+        return Err(Error::Audit(format!("分片 {expected} 缺少 oracles 数组")));
+    };
     if inherited.len().saturating_add(local.len()) > MAX_SHARD_ORACLES {
-        return Err(Error::Audit(format!(
-            "分片 {expected} 的 oracle 表超过上限 {MAX_SHARD_ORACLES}"
-        )));
+        return Err(Error::Audit(format!("分片 {expected} 超 oracle 上限")));
     }
+    local
+        .iter()
+        .try_for_each(crate::audit::limits::check_logged_oracle)?;
     let mut local_keys = HashSet::with_capacity(local.len());
     for (left, value) in local.iter().enumerate() {
         if !local_keys.insert(value_key(value)) {

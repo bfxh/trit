@@ -1,16 +1,6 @@
-//! WSPM 条目校验：单层契约与 entry.method / blob 格式一致性。
+//! WSPM 条目校验：entry.method / blob 格式一致性。
 
 use crate::error::{Error, Result};
-use crate::net::Net;
-
-/// 每个 WSPM 条目只允许单层网络（entry 的 rows / cols 只描述这一层）。
-pub(super) fn single_layer(net: &Net, name: &str) -> Result<()> {
-    let layers = net.layers().len();
-    if layers == 1 {
-        return Ok(());
-    }
-    Err(Error::Wire(format!("`{name}` 不是单层网络（{layers} 层）")))
-}
 
 /// `entry.method` 与 blob 首部魔数不符时拒绝（0=WSP2、1=WSP3、2=WSP4）。
 /// 未知魔数留给 `decode_auto` 报原有的解码错误。

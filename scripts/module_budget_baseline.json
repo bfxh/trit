@@ -9252,7 +9252,11 @@
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/geom.rs",
-      "lines": 202
+      "lines": 87
+    },
+    {
+      "file": "crates/trit-wspace/examples/lean_vectors/geom_cases.rs",
+      "lines": 131
     },
     {
       "file": "crates/trit-wspace/examples/lean_vectors/index_io.rs",
@@ -10052,7 +10056,11 @@
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
-      "lines": 478
+      "lines": 473
+    },
+    {
+      "file": "crates/trit-wspace/src/safetensors/layout.rs",
+      "lines": 46
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
@@ -10176,7 +10184,11 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp2/geom.rs",
-      "lines": 122
+      "lines": 97
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp2/geom_blocks.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-wspace/src/wsp2/index.rs",
@@ -10220,11 +10232,15 @@
     },
     {
       "file": "crates/trit-wspace/src/wspm/check.rs",
-      "lines": 33
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/src/wspm/entry.rs",
-      "lines": 76
+      "lines": 74
+    },
+    {
+      "file": "crates/trit-wspace/src/wspm/guard.rs",
+      "lines": 42
     },
     {
       "file": "crates/trit-wspace/src/wspm/intervals.rs",
@@ -10236,7 +10252,7 @@
     },
     {
       "file": "crates/trit-wspace/src/wspm/mod.rs",
-      "lines": 266
+      "lines": 252
     },
     {
       "file": "crates/trit-wspace/tests/activations.rs",
@@ -10565,6 +10581,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round17.rs",
       "lines": 172
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round18.rs",
+      "lines": 170
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
