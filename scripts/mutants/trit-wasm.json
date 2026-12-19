@@ -9,10 +9,34 @@
  },
  {
   "name": "wasm: 等价判定把结论取反",
-  "file": "crates/trit-wasm/src/lib.rs",
+  "file": "crates/trit-wasm/src/api.rs",
   "old": "\"equivalent\": verdict.equivalent,",
   "new": "\"equivalent\": !verdict.equivalent,",
   "pkg": "trit-wasm",
   "filter": "de_morgan_is_equivalent"
+ },
+ {
+  "name": "wasm: 真值表变量上限归零让两变量求表失败",
+  "file": "crates/trit-wasm/src/api.rs",
+  "old": "max_vars: 10,",
+  "new": "max_vars: 0,",
+  "pkg": "trit-wasm",
+  "filter": "truth_table_has_three_to_the_n_rows"
+ },
+ {
+  "name": "wasm: 求值赋值解析被硬编码成 a=1",
+  "file": "crates/trit-wasm/src/api.rs",
+  "old": "let assignment = parse_assignment(assign)?;",
+  "new": "let assignment = parse_assignment(\"a=1\")?;",
+  "pkg": "trit-wasm",
+  "filter": "eval_expr_works_on_host"
+ },
+ {
+  "name": "wasm: Belnap 赋值解析被硬编码成 a=T,b=T",
+  "file": "crates/trit-wasm/src/api.rs",
+  "old": "let assignment = parse_b4_assignment(assign)?;",
+  "new": "let assignment = parse_b4_assignment(\"a=T,b=T\")?;",
+  "pkg": "trit-wasm",
+  "filter": "belnap_conflict_is_false"
  }
 ]

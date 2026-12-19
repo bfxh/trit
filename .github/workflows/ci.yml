@@ -954,7 +954,7 @@ jobs:
         run: python3 scripts/package_publishable.py
 
   wasm:
-    name: wasm (wasm32 build + frontend verify)
+    name: wasm (wasm32 build)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
