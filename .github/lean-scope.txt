@@ -98,6 +98,8 @@ crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/program/run.rs
 # R30 深树 trait 与脚本深度守卫；控制流语义由 WSPProgram 覆盖
 crates/trit-wspace/src/program/traits.rs
+# R75 ScriptReport 深树 trait；控制流语义由 WSPProgram 覆盖
+crates/trit-wspace/src/program/report_traits.rs
 
 # WSP2 块索引几何：WSP2Geom.lean 建模 check_layer / check 的段长度、行块覆盖、
 # 层终点界与层间不重叠；WspVectors 的 Wsp2GeomVectors 段逐例对拍 BlockIndex::from_json

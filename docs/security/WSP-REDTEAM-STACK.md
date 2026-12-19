@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs`（共 77 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs` + `tests/redteam_round19.rs`（共 81 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -273,3 +273,17 @@ cargo test -p trit-wspace --test redteam
 | R74 | **safetensors 头部张量区间可重叠或留下隐藏数据**：`parse_header` 只逐张量检查 `start <= end <= data_len` 与形状字节数，不检查多个张量 `data_offsets` 的重叠、前导间隙或尾部未覆盖字节；重叠张量可让两个名字共享同一段权重，尾部字节可在不报错的情况下夹带隐藏载荷；另 shape 维度与 offsets 的 `u64 as usize` 在 32 位平台截断 | 低/中（隐藏数据 / 别名张量 / 32 位截断） | 1 个手工 safetensors header | 新增 `safetensors/layout.rs`（`dim` / `offset` 用 `usize::try_from`，`check_spans` 排序后要求区间按起点恰好首尾相接覆盖 `0..data_len`，拒绝重叠、前导间隙与尾部未覆盖）；`parse_header` 收集 span 并接线，回归覆盖重叠 / 尾部 / 前导间隙三种坏文件 |
 
 补充审计记录：`wsp2/geom_blocks.rs`、`wspm/guard.rs`、`safetensors/layout.rs`、`examples/lean_vectors/geom_cases.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；`examples/lean_vectors/geom.rs` 移出夹具用例后低于旧上限，`tests/groups/redteam.rs` 将 `redteam_round18` 追加到既有模块声明行以保持预算。
+
+## 第十九轮补挖（2026-12-19）
+
+继续沿“库公共递归类型 / 显式 oracle 样本上限 / WSPM bias 引用契约 / learned 分析输入”审计，发现 4 处
+深树 trait、资源上限旁路与输入校验/溢出问题，已修复并固化为 `tests/redteam_round19.rs` 的 R75–R78（总数 77 → 81）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R75 | **公共 `ScriptReport` 深树派生 trait 吃栈**：`Script` 已有迭代 `Clone` / `PartialEq` / `Drop` 与深度截断 `Debug`（R30），但公开 enum `ScriptReport`（`chosen: Option<Box<ScriptReport>>`）仍派生 `Clone/Debug/PartialEq`，且 `Sequence.steps` 可任意嵌套；调用方手工构造 5 万层 `ScriptReport::When` 后执行 clone、判等、Debug 格式化或直接 drop 都会递归爆栈（Drop 尤甚，正常返回路径也无法避免） | 中（库 DoS / 进程 abort） | 1 次库调用（手工构造报告链） | 新增 `program/report_traits.rs`（登记 `lean-scope.txt`），为 `ScriptReport` 实现显式栈的 `Clone`、`PartialEq`、`Drop`（detach 子节点）与受 `MAX_SCRIPT_DEPTH` 截断的 `Debug`；新增 50,000 层手工报告回归覆盖克隆/判等/格式化/不同字段与释放 |
+| R76 | **显式 `Oracle::new` 绕过 `MAX_SAMPLES` 上限**：`Oracle::boolean` / `sampled_behavior` / `behavior_set` 都强制样本数 ≤ `MAX_SAMPLES = 65_536`，但 `Oracle::new(inputs, outputs)` 与 `wire::oracle_from_value` 的显式 `inputs`/`outputs` 路径只检查非空、等长与维度，不检查总样本数；恶意 oracle JSON/库调用可携带任意多行，放大后续 analyze / repair / evaluate 的逐样本计算成本 | 中（资源上限旁路 / 计算放大） | 1 个超大显式 oracle JSON 或 `Oracle::new` 调用 | `Oracle::new` 在形状检查前拒绝 `inputs.len() > MAX_SAMPLES`，统一所有 oracle 构造路径的样本上限；错误文案给出实际样本数与上限，新增 65,536 接受 / 65,537 拒绝回归 |
+| R77 | **WSPM `bias_ref` 目标形状与 `vector` 标记脱节**：`wspm::pack` 只检查目标存在且非自引用，`unpack` 只检查序号越界，不验证目标条目是否为 `vector=true` 且 `cols == 源 rows`；可打包/解码出 bias 指向二维矩阵或长度不符向量的容器，破坏清单 `bias` 语义，后续 `export-safetensors-dir` 会按错误的偏置长度重写覆盖目标张量 | 低/中（元数据契约绕过 / 导出数据错配） | 1 个打包调用或修改 1 字节 vector 标志 | 新增 `wspm/bias.rs`，`pack` 逐条、`unpack` 全表校验目标为 `vector=true` 且 `cols == source.rows`；更新两条旧测试夹具使用合法向量目标，新增 pack 非向量/长度不符与 unpack 伪造非向量目标的回归 |
+| R78 | **`learned::samples_from_analysis` 信任手工 `Analysis` 导致 panic/溢出**：`Analysis` 字段公开，候选 `Edit` 可构造越界 `layer/row/col`；旧实现在 `FeatureTable::extract_point` 盲目索引层与 `trit(row,col).expect(..)`、`row(row).expect(..)`，直接 panic；同时 `analysis.before_loss + impact.after_loss` 可被构造为 `usize::MAX + 1` 在 debug 溢出 panic | 低/中（库输入 panic / 溢出） | 1 个手工构造 `Analysis` 调用 | 新增 `learned/samples.rs`，构造样本前对每条候选 `Patch::validate(net)`，形状/坐标非法返回 Err；损失分母改 `saturating_add(...).max(1)`；新增越界候选返回 Err 与 `usize::MAX + 1` 饱和不 panic 回归 |
+
+补充审计记录：`program/report_traits.rs`、`learned/samples.rs`、`wspm/bias.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；`oracle.rs` 通过压缩 `Oracle::new` 保持预算内，旧 `tests/redteam_round13.rs` 的 R52/R54 夹具同步为合法 vector bias 目标。

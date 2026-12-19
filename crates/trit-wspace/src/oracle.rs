@@ -62,39 +62,18 @@ pub struct Oracle {
 
 impl Oracle {
     /// 从输入/期望输出构造；两者非空、等长、各自维度一致。
-    pub fn new(inputs: Vec<Vec<Trit>>, outputs: Vec<Vec<Trit>>) -> Result<Self> {
-        if inputs.is_empty() {
-            return Err(Error::EmptyOracle);
-        }
-        if inputs.len() != outputs.len() {
-            return Err(Error::Shape {
-                what: "oracle",
-                expected: inputs.len(),
-                got: outputs.len(),
-            });
-        }
+    #[rustfmt::skip]    pub fn new(inputs: Vec<Vec<Trit>>, outputs: Vec<Vec<Trit>>) -> Result<Self> {
+        if inputs.is_empty() { return Err(Error::EmptyOracle); }
+        if inputs.len() > MAX_SAMPLES { return Err(Error::Wire(format!("验证集样本数 {} 超过上限 {MAX_SAMPLES}", inputs.len()))); }
+        if inputs.len() != outputs.len() { return Err(Error::Shape { what: "oracle", expected: inputs.len(), got: outputs.len() }); }
         let input_dim = inputs[0].len();
         let output_dim = outputs[0].len();
-        if input_dim == 0 || output_dim == 0 {
-            return Err(Error::EmptySizes);
-        }
+        if input_dim == 0 || output_dim == 0 { return Err(Error::EmptySizes); }
         for row in &inputs {
-            if row.len() != input_dim {
-                return Err(Error::Shape {
-                    what: "input",
-                    expected: input_dim,
-                    got: row.len(),
-                });
-            }
+            if row.len() != input_dim { return Err(Error::Shape { what: "input", expected: input_dim, got: row.len() }); }
         }
         for row in &outputs {
-            if row.len() != output_dim {
-                return Err(Error::Shape {
-                    what: "output",
-                    expected: output_dim,
-                    got: row.len(),
-                });
-            }
+            if row.len() != output_dim { return Err(Error::Shape { what: "output", expected: output_dim, got: row.len() }); }
         }
         Ok(Self { inputs, outputs })
     }
