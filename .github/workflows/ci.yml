@@ -956,16 +956,24 @@ jobs:
   wasm:
     name: wasm (wasm32 build)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: wasm-pack
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ hashFiles('Cargo.toml') }}
       - run: cargo build -p trit-wasm --target wasm32-unknown-unknown --locked
+      - name: Frontend verify (real browser + wasm diff + mutation gate)
+        run: node playground/verify/cli.mjs --build --repeat 2 --mutation --report frontend-report.json
 
   mcp-smoke:
     name: mcp smoke (stdio client)

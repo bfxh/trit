@@ -8823,12 +8823,20 @@
       "lines": 33
     },
     {
+      "file": "crates/trit-wasm/examples/frontend_oracle.rs",
+      "lines": 71
+    },
+    {
+      "file": "crates/trit-wasm/src/api.rs",
+      "lines": 216
+    },
+    {
       "file": "crates/trit-wasm/src/js_args.rs",
-      "lines": 94
+      "lines": 86
     },
     {
       "file": "crates/trit-wasm/src/lib.rs",
-      "lines": 212
+      "lines": 51
     },
     {
       "file": "crates/trit-wspace/examples/adaptive_defense/adv_train.rs",

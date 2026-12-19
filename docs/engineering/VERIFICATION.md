@@ -166,6 +166,20 @@ padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆
 一条 `∀ i < len` 的定理覆盖任意长度；需要 64 位字打包、`Vec` 分配、
 padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担。
 
+## 4.2 浏览器前端（`playground/` / `trit-wasm`）
+
+前端不走 Lean/Verus 证明，而走「共享纯 Rust API + 真实浏览器差分 + 反向变异门」：
+
+- `crates/trit-wasm/src/api.rs` 是唯一实现；JS 导出只做薄封装；宿主目标上的
+  `examples/frontend_oracle.rs` 复用同一 API，保证原生 oracle 与浏览器 WASM 的错误文案一致；
+- `node playground/verify/cli.mjs --repeat 2 --mutation` 在真实 headless Edge/Chrome 里跑
+  98 条差分语料与 10 个 DOM 场景（显式条件等待、不做固定 sleep），再用 10 个单点缺陷变异
+  和 1 个 oracle 篡改做反向证明，恢复原站后要求重新全绿；
+- 前端对加载失败做显式状态（`body[data-wasm="error"]` + `WASM 加载失败：…` + 禁用按钮），
+  并有 `.wasm` 404 故障注入场景验证；
+- 不证明浏览器引擎/WASM 核心 sound，不做像素级视觉回归或 LTL 全局性质；细节与论文依据见
+  [`FRONTEND-VERIFICATION.md`](FRONTEND-VERIFICATION.md)。
+
 ## 5. 覆盖范围（已证 / 未证）
 
 覆盖范围（Verus 侧 `scripts/verify.py` 报 188 verified（含单点操作）；Lean 侧
