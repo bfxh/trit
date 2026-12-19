@@ -14,8 +14,8 @@ use super::{Error, Result, check_shape, damped_inverse};
     group: usize,
     bits: u32,
 ) -> Result<(Vec<i8>, Vec<f32>)> {
-    check_shape(weight, rows, cols, "weight")?;
-    check_shape(hessian, cols, cols, "hessian")?;
+    check_shape(weight, rows, cols, "weight")?; super::check::finite(weight, "weight")?;
+    check_shape(hessian, cols, cols, "hessian")?; super::check::finite(hessian, "hessian")?;
     if rows == 0 || cols == 0 {
         return Err(Error::EmptyLayer { rows, cols });
     }
@@ -32,7 +32,7 @@ use super::{Error, Result, check_shape, damped_inverse};
             let max = weight[row * cols + start..row * cols + end]
                 .iter()
                 .fold(0.0f32, |max, value| max.max(value.abs()));
-            scales[row * groups + chunk] = if max == 0.0 { 1.0 } else { max / qmax };
+            let raw = if max == 0.0 { 1.0 } else { max / qmax }; scales[row * groups + chunk] = super::check::scale(raw, row)?;
         }
     }
     let mut working = weight.to_vec();

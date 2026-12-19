@@ -12,6 +12,7 @@ mod alloc;
 mod residual;
 pub(crate) mod shape;
 mod state;
+mod topology;
 /// 一层三值全连接权重。
 /// 权重、偏置都是三值；`scales` 是 f32 的**规范自由度**（只影响 f32 读数，
 /// 不影响符号判决）。改 scale 不改行为，这一点由 `scale_gauge_is_behavioral_noop` 钉住。
@@ -27,7 +28,6 @@ pub struct Layer {
     /// 残差跳连：`y = sign(act(x) + x)`，只在 `rows == cols` 时有意义。
     resid: bool,
 }
-
 impl Layer {
     /// 新建一层；scale 全部取 `1.0`。
     /// `trits` 是行主序的 `rows × cols`，`bias` 长度是 `rows`。

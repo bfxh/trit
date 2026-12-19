@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs` + `tests/redteam_round19.rs` + `tests/redteam_round20.rs`（共 86 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs` + `tests/redteam_round19.rs` + `tests/redteam_round20.rs` + `tests/redteam_round21.rs`（共 91 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -302,3 +302,18 @@ cargo test -p trit-wspace --test redteam
 | R83 | **`scale_task_units` 信任调用方 `dims` 与缺 lambda 索引**：公开 `scale_task_units`（以及 `scale_task_rows` / `scale_task_blocks`）遍历 `dims` 时裸写 `offset += rows`、`rows * cols.div_ceil(block)`、`offset + row * … + col / block`，不一致 `dims` 可触发 debug 溢出 panic/release 回绕；当 `dims` 让计算出的扁平索引等于 `usize::MAX` 时，缺 lambda 的错误构造 `expected: index + 1` 也溢出 | 低/中（公开库 API panic / 溢出） | 1 次带恶意 `dims` 的库调用 | 新增 `scale/dims.rs`：行/块前缀、层面积、行块乘加全部改 `checked_add`/`checked_mul`，溢出返回 `Error::Shape{what:"dims_index"}`；`ScaleUnit::Block(0)` 兜底拒绝；缺 lambda 错误改 `need_lambda` 用 `saturating_add(1)` 并替换两处旧 `index + 1` |
 
 补充审计记录：`activations/bounded.rs`、`residual/row.rs`、`scale/dims.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记并收紧旧文件上限；`scale.rs` 原有 3 条 `wspace-task-scale` 变异锚点已跟随 `dims::index_of` 搬迁到 `scale/dims.rs` 并继续命中，新增 12 条变异逐条 caught；`eval.rs` 删除 6 行旧模块说明以抵消新增过滤闭包的行数。本轮无 Lean `.lean` 改动，Lean job 只复核既有模型与向量。
+
+## 第二十一轮补挖（2026-12-20）
+
+继续沿“算法层公开 API 的残差拓扑一致性”“DARE 重标度溢出”“合并缩放中点溢出”与“GPTQ 非有限输入 / 非法 scale”审计，发现 5 处公开库 API 的
+拓扑盲区、溢出与无效工件问题，已修复并固化为 `tests/redteam_round21.rs` 的 R84–R88（总数 86 → 91）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R84 | **`merge::align` 对残差拓扑只查形状不查 `resid`**：`align` 只比较 `arch()`；单层网络或输出层 `resid` 不一致时隐藏层循环不触发 `permute_rows` 检查，直接返回 `Ok(other.clone())`，调用方会拿到与 `reference` 拓扑不同的对齐结果 | 低/中（拓扑语义绕过） | 1 次 `align` 库调用 | 新增 `net/topology.rs::Net::check_same_topology`：形状之外逐层比较 `is_residual()`，不一致返回 `Wire`；`align` 改走该入口 |
+| R85 | **`transplant_units` 与 `rebase` 漏检残差拓扑**：二者同样只比较 `arch()`；`transplant_units` 可把普通网络单元搬进形状相同的残差网络（或反向），`rebase` 可把普通拓扑补丁重放到残差拓扑并返回干净报告，但补丁无法改变 `resid`，语义不可重放 | 低/中（拓扑语义绕过 / 错误重放报告） | 1 次库调用或 1 份补丁 | `transplant_units`、`rebase` 统一改为 `check_same_topology`，形状或残差标志不一致都报错 |
+| R86 | **DARE 漏检残差拓扑且重标度可溢出成非法补丁**：`dare_drop*` 只比较 `arch()`，可在不同残差拓扑间返回 `Ok` 补丁；另一路 `scale * factor` 未检查有限性，`tuned` 的 scale 为 `f32::MAX`、`rate=0.5`（factor 2）时产生 `SetScale { to: inf }`，`dare_drop` 仍返回 `Ok(outcome)`，但该补丁应用前校验必然报 `InvalidScale` | 中（无效补丁 / 契约破坏） | 1 次 DARE 库调用 | `dare_drop_impl` 改走 `check_same_topology`；新增 `dare/scale.rs::rescale`，`scale * factor` 非有限时返回 `Error::InvalidScale`，三处重标度路径统一调用 |
+| R87 | **合并缩放 / 偏置中点先加后乘溢出**：`merge_vote` 对 scale 与 `bias_f32` 用 `(x + y) * 0.5`，`task_merge` 的等权 / 加权中位数同样先加后乘；两个合法网络均为 `f32::MAX` 时和在 f32 内变成 `inf`，导致本应得到 `f32::MAX` 的合并返回 `InvalidScale` 或偏置非有限错误 | 低/中（合法输入失败） | 1 次合并调用 | 新增 `merge/mid.rs::midpoint`：同号改用 `a + (b - a) * 0.5`、异号用半值相加，避免溢出且保留次正规数；`merge_vote`、`task_merge` 中位数与加权中位数统一接入 |
+| R88 | **GPTQ 接受非有限输入并产出非法 scale**：`absmean` / `quantize_grouped` / `quantize_grouped_bits` 未扫描非有限权重或 Hessian；NaN 在 bits 的 `max` 折叠中被忽略后返回 `Ok` 假 scale，有限大值求和溢出成 `inf`、次正规最大值除位宽上界下溢成 `0` 也都返回 `Ok`，产出不可用于 `Layer::with_scales` 的非法 scale | 中（无效工件 / 数值契约破坏） | 1 次 GPTQ 库调用 | 新增 `gptq/check.rs`：`finite` 拒绝任意 NaN/±∞ 输入（错误含位置与实际值），`scale` 要求结果有限且严格为正；`absmean`、`quantize_grouped`、`quantize_grouped_bits` 全部接入 |
+
+补充审计记录：`net/topology.rs`、`dare/scale.rs`、`gptq/check.rs`、`merge/mid.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；原有 `wspace-rebase` / `wspace-transplant` / `wspace-dare` 架构变异与 `wspace-scale` / `wspace-weight` 中位数变异随代码迁移更新锚点并继续 caught；新增 14 条变异逐条 caught。`delta.rs`（NaN/Inf 由 `to_layer_with_bias` 拒绝、`trim` NaN 归一）、`transplant` 的重复行 / 越界（已有 guard）、`task_merge` 加权偏置（f64 累加）经复核未发现新增问题。本轮无 Lean `.lean` 改动，Lean job 只复核既有模型与向量。
