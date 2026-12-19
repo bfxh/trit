@@ -3749,8 +3749,8 @@
   {
     "name": "wspace: transplant 只查形状不查残差拓扑",
     "file": "crates/trit-wspace/src/transplant.rs",
-    "old": "source.check_same_topology(dest, \"transplant\")?;",
-    "new": "if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "old": "    source.check_same_topology(dest, \"transplant\")?;\n    let src = source.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    if src.is_residual() || dst.is_residual() {\n        return Err(Error::Wire(format!(\n            \"残差跳连层不支持单元移植（层 {layer}）\"\n        )));\n    }",
+    "new": "    if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }\n    let src = source.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;",
     "pkg": "trit-wspace",
     "filter": "r85_transplant_and_rebase_reject_residual_topology_mismatch",
     "target": "test:redteam"
@@ -3924,6 +3924,87 @@
     "new": "if false {\n        return Err(Error::Shape {\n            what: \"row weights\",",
     "pkg": "trit-wspace",
     "filter": "r93_verify_row_checks_validates_empty_checks_and_shapes",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: delta 权重差分溢出丢弃",
+    "file": "crates/trit-wspace/src/delta.rs",
+    "old": "            let importance = importance::weight(tuned.values[index], base.values[index]);",
+    "new": "            let importance = (tuned.values[index] - base.values[index]).abs() as f64;\n            if !importance.is_finite() {\n                continue;\n            }",
+    "pkg": "trit-wspace",
+    "filter": "r94_diff_weights_keeps_overflowing_importance",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: delta 偏置差分溢出丢弃",
+    "file": "crates/trit-wspace/src/delta.rs",
+    "old": "        let importance = importance::bias(base_bias, tuned_bias, row);",
+    "new": "        let importance = match (base_bias, tuned_bias) {\n            (Some(left), Some(right)) => {\n                let value = (right[row] - left[row]).abs() as f64;\n                if !value.is_finite() {\n                    continue;\n                }\n                value\n            }\n            _ => 1.0,\n        };",
+    "pkg": "trit-wspace",
+    "filter": "r94_diff_weights_keeps_overflowing_importance",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: transplant 放行残差层",
+    "file": "crates/trit-wspace/src/transplant.rs",
+    "old": "    if src.is_residual() || dst.is_residual() {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r95_transplant_rejects_residual_layer",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: rebase 行等价忽略 bias_f32",
+    "file": "crates/trit-wspace/src/rebase/classify/rows.rs",
+    "old": "        && row_bias_f32_eq(left, left_row, right, right_row)",
+    "new": "        && true",
+    "pkg": "trit-wspace",
+    "filter": "r96_rebase_row_and_bias_classification_tracks_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: rebase 行取反忽略 bias_f32",
+    "file": "crates/trit-wspace/src/rebase/classify/rows.rs",
+    "old": "        (Some(a), Some(b)) => (-*a).to_bits() == b.to_bits(),",
+    "new": "        (Some(_), Some(_)) => true,",
+    "pkg": "trit-wspace",
+    "filter": "r96_rebase_row_and_bias_classification_tracks_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: rebase SetBias 忽略 bias_f32",
+    "file": "crates/trit-wspace/src/rebase/classify.rs",
+    "old": "            if before == now && bias_f32_eq(before_layer, now_layer) {",
+    "new": "            if before == now && true {",
+    "pkg": "trit-wspace",
+    "filter": "r96_rebase_row_and_bias_classification_tracks_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: MCP 变更判定退回行为哈希",
+    "file": "crates/trit-wspace/src/mcp/verify.rs",
+    "old": "        checksum(before) != checksum(after)",
+    "new": "        before.state_hash() != after.state_hash()",
+    "pkg": "trit-wspace",
+    "filter": "r97_scale_only_patch_passes_structural_verification",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: net_summary state 退回行为哈希",
+    "file": "crates/trit-wspace/src/wire/mod.rs",
+    "old": "        \"state\": format!(\"{:016x}\", checksum(net)),\n        \"behavior_state\": format!(\"{:016x}\", net.state_hash()),",
+    "new": "        \"state\": format!(\"{:016x}\", net.state_hash()),\n        \"behavior_state\": format!(\"{:016x}\", net.state_hash()),",
+    "pkg": "trit-wspace",
+    "filter": "r97_scale_only_patch_passes_structural_verification",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: expect_state 退回行为哈希",
+    "file": "crates/trit-wspace/src/mcp/verify.rs",
+    "old": "    let actual = format!(\"{:016x}\", checksum(net));",
+    "new": "    let actual = format!(\"{:016x}\", net.state_hash());",
+    "pkg": "trit-wspace",
+    "filter": "r98_expect_state_detects_scale_only_stale_artifact",
     "target": "test:redteam"
   }
 ]

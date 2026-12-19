@@ -6,7 +6,7 @@
 
 use serde_json::{Value, json};
 
-use crate::codec::{from_wsp, to_wsp};
+use crate::codec::{checksum, from_wsp, to_wsp};
 use crate::eval;
 use crate::net::Net;
 use crate::oracle::Oracle;
@@ -73,7 +73,7 @@ pub(crate) fn check_expect(args: &Value, net: &Net) -> Result<(), String> {
     let Some(expected) = args.get("expect_state").and_then(Value::as_str) else {
         return Ok(());
     };
-    let actual = format!("{:016x}", net.state_hash());
+    let actual = format!("{:016x}", checksum(net));
     if expected.trim().eq_ignore_ascii_case(&actual) {
         return Ok(());
     }
@@ -103,16 +103,16 @@ pub(crate) fn mutation(
         ));
     }
     let roundtrip_ok = from_wsp(&to_wsp(after))
-        .map(|parsed| parsed.state_hash() == after.state_hash())
+        .map(|parsed| checksum(&parsed) == checksum(after))
         .unwrap_or(false);
     let arch_ok = before.arch() == after.arch();
     let changed_ok = if applied {
-        before.state_hash() != after.state_hash()
+        checksum(before) != checksum(after)
     } else {
         true
     };
     let rollback_ok = if rolled_back {
-        before.state_hash() == after.state_hash()
+        checksum(before) == checksum(after)
     } else {
         true
     };
@@ -122,12 +122,12 @@ pub(crate) fn mutation(
         "arch_preserved": arch_ok,
         "state_changed": changed_ok,
         "rollback_consistent": rollback_ok,
-        "before_state": format!("{:016x}", before.state_hash()),
-        "after_state": format!("{:016x}", after.state_hash()),
+        "before_state": format!("{:016x}", checksum(before)),
+        "after_state": format!("{:016x}", checksum(after)),
         "arch": after.arch(),
     });
     let mut checks = vec![
-        json!({"name": "wsp_roundtrip", "ok": roundtrip_ok, "detail": "to_wsp/from_wsp state hash"}),
+        json!({"name": "wsp_roundtrip", "ok": roundtrip_ok, "detail": "to_wsp/from_wsp checksum"}),
         json!({"name": "arch_preserved", "ok": arch_ok, "detail": format!("{:?}", after.arch())}),
         json!({"name": "state_changed", "ok": changed_ok,
                "detail": format!("{} applied", applied)}),
@@ -190,12 +190,12 @@ pub(crate) fn strict_gate(policy: VerifyPolicy, verification: &Value) -> Result<
 #[must_use]
 pub(crate) fn read_integrity(net: &Net) -> Value {
     let roundtrip = from_wsp(&to_wsp(net))
-        .map(|parsed| parsed.state_hash() == net.state_hash())
+        .map(|parsed| checksum(&parsed) == checksum(net))
         .unwrap_or(false);
     json!({
         "level": "structural",
         "ok": roundtrip,
         "checks": [{"name": "wsp_roundtrip", "ok": roundtrip,
-                    "detail": "to_wsp/from_wsp state hash"}],
+                    "detail": "to_wsp/from_wsp checksum"}],
     })
 }
