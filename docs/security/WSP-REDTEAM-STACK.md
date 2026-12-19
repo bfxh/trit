@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs`（共 57 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs`（共 61 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -203,3 +203,17 @@ cargo test -p trit-wspace --test redteam
 | R54 | **WSPM 名称唯一性与 bias 解析的二次方扫描**：`wspm::pack` 逐条扫描 `entries` 查重并用 `position` 解析 bias，`wspm::unpack` 逐条扫描历史名称查重，`cli_wspm::pack` 也逐条扫描 `names`；数万条唯一名称的清单或条目表即可放大 CPU | 中（CPU 放大 / DoS） | 1 份大清单或大条目数组 | 三处改用 `HashMap` / `HashSet` 线性查重与 O(1) bias 解析，输出容器与错误语义保持不变 |
 
 补充审计记录：同一轮复核了 `wspm::unpack` 的条目区间不相交校验、形状 `rows/cols == 0` 拒绝、bias 越界拒绝以及 CLI `pack-model` 的单层 WSP1 检查，未发现新的绕过；`Net::readout` 对残差层的既有口径仍按 `WSPNetF32.readoutF` 的约定保留，未在本轮改动。
+
+## 第十四轮补挖（2026-12-19）
+
+继续沿 WSPM 条目表边界、safetensors 写出入口与审计日志 / 分片验证集存储审计，发现 4 处边界与共享存储问题，
+已修复并固化为 `tests/redteam_round14.rs` 的 R55–R58（总数 57 → 61）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R55 | **WSPM blob 起点可落在条目表内**：`wspm::unpack` 的 `intervals::check` 只检查区间不越出 `payload_end` 且两两不相交，未检查 `entry.offset` 不早于条目表末尾；把合法 WSP2 blob 放进张量名字节并令 `offset` 指向名字起点时，条目表自身被当成载荷解码，完整往返可通过 | 中（容器布局边界绕过） | 1 个手工 WSPM 容器 | `intervals::check` 增加 `entries_end` 参数并拒绝 `entry.offset < entries_end`，`unpack` 用读完条目后的 `pos` 传入 |
+| R56 | **safetensors 重名张量静默覆盖 header 条目**：`write_tensors` 把张量名直接 `insert` 进 header map，不检查重名；数据区写入两份 f32，但 header 只保留最后一份的 offsets。`export-safetensors-dir` 的 bias 名与权重名或另一个 bias 重名时产出元数据与数据不一致的工件 | 中（数据静默覆盖 / 工件损坏） | 1 次库调用或清单 | `write_tensors` 在写入数据前检查 `header.contains_key(tensor.name)`，重名返回含张量名的错误且不落盘；`export-safetensors-dir` 跳过被其他条目当作 bias 引用的独立张量条目，由权重侧写出带精确 `bias_f32` 的唯一 bias 张量 |
+| R57 | **日志 / 分片解析绕过验证集大小上限**：`record_with_oracle` 拒绝超过 `MAX_LOGGED_ORACLE = 4096` 的验证集，但 `AuditLog::from_jsonl` 与 `parse_shard` 只调用 `wire::oracle_from_value`，不检查条数；伪造日志行或分片 header 写入 `vars=13` 的 8192 样本 domain oracle 可通过解析，绕过落盘护栏并放大内存 | 中（护栏绕过 / 内存放大） | 1 行日志或 1 个分片 header | 新增 `audit/limits.rs::check_logged_oracle`，统一核对 `wire::oracle_from_value` 后的 `oracle.len() <= MAX_LOGGED_ORACLE`，两处解析入口复用 |
+| R58 | **重复验证集引用逐条深拷贝整份 JSON**：`from_jsonl` 的 `oracle_ref` 分支与 `parse_shard` 的 `oracle_index` 分支对每条记录都 `clone` 完整 `Value`；一个 4096 样本验证集配数千条引用行即可让小日志膨胀成数十倍内存 | 中（内存放大 / DoS） | 1 份带重复引用的日志或分片 | `LogEntry.oracle` 改为 `Option<Arc<Value>>`，`oracle_ref` 直接克隆 `Arc`；分片解析为有效表建立 `Arc` 共享表，同片 `oracle_index` 引用共享同一份存储 |
+
+补充审计记录：同一轮复核了 `wsp2` / `wspm` 既有几何与校验和测试、`wire::oracle_from_value` 的 domain 表长度校验（R20 已有）以及分片 `oracle_parent` / 摘要绑定（R19 已有）；`wire::oracle_from_value` 未限制 2^vars 域大小以外的手写 `inputs` 行数，但日志与分片入口已由 R57 统一拦截，普通 oracle 文件仍按调用方自行控制规模。

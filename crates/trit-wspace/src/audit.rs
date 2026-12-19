@@ -1,14 +1,8 @@
-//! 可重放的编辑审计日志：JSONL + 哈希链。
-//!
-//! 每一行是一条编辑记录：前/后工件校验和、补丁、改动量、应用/回滚标志，
-//! 以及 `prev` / `chain` 两个哈希链字段。`verify_chain` 抓篡改与乱序；
-//! `replay` 从初始工件逐条重放，校验每一步的 `before` / `after` 校验和。
-//!
-//! 记录时如果给了验证集，还会存下验证集规范 + 前/后**行为指纹**；重放会同时
-//! 核对“权重链”和“行为链”。回滚条目必须前后同校验和、同行为指纹；
-//! 未应用条目（前置不成立）同理。三条不变量让日志本身自洽。
+//! 可重放的编辑审计日志：JSONL + 哈希链（权重链 + 行为链），带验证集时共享 `Arc` 存储。
+//! `verify_chain` 抓篡改与乱序，`replay` 逐条核对前后校验和与行为指纹；回滚/未应用须前后一致。
 
 use serde_json::{Value, json};
+use std::sync::Arc;
 
 use crate::codec::checksum;
 use crate::edit::Patch;
@@ -16,6 +10,7 @@ use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 use crate::wire;
+pub(crate) mod limits;
 
 /// 日志线格式版本。
 pub const LOG_VERSION: u64 = 1;
@@ -47,8 +42,8 @@ pub struct LogEntry {
     pub patch: Patch,
     /// 记录时使用的验证集（可选；紧凑 `inputs` / `outputs` JSON）。
     ///
-    /// 即使本条只写了 `oracle_ref`，解析时也会解析成完整值放在这里，供重放核对。
-    pub oracle: Option<Value>,
+    /// 即使本条只写了 `oracle_ref`，解析时也会解析成完整值放在这里，供重放核对；同一验证集共享 `Arc`。
+    pub oracle: Option<Arc<Value>>,
     /// 同一验证集首次出现的那条记录的序号；`None` 表示本条自己内嵌了验证集。
     pub oracle_ref: Option<usize>,
     /// 验证集上的行为指纹（可选）。
@@ -170,9 +165,14 @@ impl AuditLog {
             }
             let value = wire::oracle_to_value(oracle);
             let root = self.entries.iter().enumerate().find_map(|(index, entry)| {
-                (entry.oracle.as_ref() == Some(&value)).then(|| entry.oracle_ref.unwrap_or(index))
+                (entry.oracle.as_deref() == Some(&value)).then(|| entry.oracle_ref.unwrap_or(index))
             });
-            (Some(value), root, Some(before_sig), Some(after_sig))
+            (
+                Some(Arc::new(value)),
+                root,
+                Some(before_sig),
+                Some(after_sig),
+            )
         } else {
             (None, None, None, None)
         };
@@ -284,7 +284,7 @@ impl AuditLog {
                         index + 1
                     )));
                 }
-                (Some(oracle), None) => Some(oracle),
+                (Some(oracle), None) => Some(Arc::new(oracle)),
                 (None, Some(root)) => {
                     let Some(entry) = log.entries.get(root) else {
                         return Err(Error::Audit(format!(
@@ -518,7 +518,7 @@ pub(crate) fn canonical(entry: &LogEntry, with_chain: bool) -> Value {
             map.insert("oracle_ref".to_string(), json!(root));
         }
         (Some(oracle), None) => {
-            map.insert("oracle".to_string(), oracle.clone());
+            map.insert("oracle".to_string(), oracle.as_ref().clone());
         }
         _ => {}
     }
@@ -588,7 +588,7 @@ fn parse_oracle(value: &Value) -> Result<Option<Value>> {
     match value.get("oracle") {
         None | Some(Value::Null) => Ok(None),
         Some(raw) => {
-            wire::oracle_from_value(raw)?;
+            limits::check_logged_oracle(raw)?;
             Ok(Some(raw.clone()))
         }
     }

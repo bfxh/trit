@@ -2,12 +2,12 @@
 //!
 //! 长日志按条数切成多个分片文件；第一条是 header（JSON），其后是原样的 v1 记录行。
 //! header 声明本分片的序号/起止、父分片链头、本分片链头，以及**分片内 oracle 表**：
-//! 记录行不再内嵌验证集，只写 `oracle_index` 指向表项（同一验证集在一个分片内只存一次）。
-//! 链字段保持不变：`chain_of` 用解析后的完整验证集重算，跨分片仍是同一条哈希链。
+//! 记录行只写 `oracle_index` 指向表项（同一验证集在一个分片内只存一次）；链字段保持不变，跨分片仍是同一条哈希链。
 //!
 //! 校验分两层：加载时验表（索引合法、无重复、无未引用项、表摘要匹配），
 //! [`ShardedLog::verify_chain`] 再验跨分片的 `seq` / `prev` / `head` 与逐条 `chain`。
 use serde_json::{Value, json};
+use std::sync::Arc;
 
 use crate::audit::{
     AuditLog, GENESIS, LogEntry, ReplayReport, ReplayState, canonical, chain_of, fnv, hex,
@@ -15,7 +15,6 @@ use crate::audit::{
 };
 use crate::error::{Error, Result};
 use crate::net::Net;
-use crate::wire;
 mod checkpoint;
 pub use checkpoint::verify_checkpoint;
 /// 分片 header 的版本。
@@ -533,7 +532,7 @@ fn shard_text(log: &ShardedLog, index: usize, shard: &Shard) -> String {
             let index = header
                 .oracles
                 .iter()
-                .position(|candidate| candidate == oracle)
+                .position(|candidate| candidate == oracle.as_ref())
                 .expect("oracle table built from entries");
             let map = value.as_object_mut().expect("entry is an object");
             map.remove("oracle");
@@ -587,7 +586,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
         .ok_or_else(|| Error::Audit(format!("分片 {expected} 缺少 oracles 数组")))?
         .clone();
     for oracle in &local {
-        wire::oracle_from_value(oracle)?;
+        crate::audit::limits::check_logged_oracle(oracle)?;
     }
     for (left, value) in local.iter().enumerate() {
         if local[..left].contains(value) {
@@ -624,6 +623,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
     }
 
     let parent_len = oracles.len().saturating_sub(local.len());
+    let shared: Vec<Arc<Value>> = oracles.iter().cloned().map(Arc::new).collect();
     let mut entries = Vec::with_capacity(count.min(1024));
     let mut used = vec![false; local.len()];
     for (line, raw) in lines.enumerate() {
@@ -639,7 +639,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
         }
         let oracle = match parts.oracle_index {
             Some(index) => {
-                let value = oracles.get(index).ok_or_else(|| {
+                let _value = oracles.get(index).ok_or_else(|| {
                     Error::Audit(format!(
                         "分片 {expected} 第 {} 行 oracle_index={index} 越界（表长 {}）",
                         line + 2,
@@ -649,7 +649,7 @@ fn parse_shard(text: &str, expected: usize, inherited: &[Value]) -> Result<Shard
                 if index >= parent_len {
                     used[index - parent_len] = true;
                 }
-                Some(value.clone())
+                Some(shared[index].clone())
             }
             None if parts.oracle_ref.is_some() => {
                 return Err(Error::Audit(format!(
@@ -707,9 +707,9 @@ fn oracle_table(entries: &[LogEntry]) -> Vec<Value> {
     let mut table: Vec<Value> = Vec::new();
     for entry in entries {
         if let Some(oracle) = &entry.oracle
-            && !table.contains(oracle)
+            && !table.contains(oracle.as_ref())
         {
-            table.push(oracle.clone());
+            table.push(oracle.as_ref().clone());
         }
     }
     table
