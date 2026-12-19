@@ -67,7 +67,6 @@ pub struct LayerIndex {
     /// 行块表（按行递增、无重叠、覆盖 `0..rows`）。
     pub row_blocks: Vec<RowBlock>,
 }
-
 /// WSP2 文件索引。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BlockIndex {
@@ -293,6 +292,7 @@ impl BlockIndex {
             layers,
         };
         super::geom::check(&index)?;
+        super::anchor::check_layout(&index)?;
         Ok(index)
     }
 
@@ -319,10 +319,10 @@ impl BlockIndex {
                 got: tail,
             });
         }
+        super::anchor::check_source_header(bytes, self)?;
         Ok(())
     }
 }
-
 impl LayerIndex {
     fn to_json(&self) -> Value {
         json!({

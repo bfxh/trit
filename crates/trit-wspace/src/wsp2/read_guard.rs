@@ -9,7 +9,6 @@ use crate::error::{Error, Result};
 
 use super::geom;
 use super::index::{BlockIndex, LayerIndex, RowBlock};
-
 /// 取目标层并校验本层几何。
 pub(super) fn layer(index: &BlockIndex, at: usize) -> Result<&LayerIndex> {
     let info = index.layers.get(at).ok_or_else(|| {
@@ -18,6 +17,7 @@ pub(super) fn layer(index: &BlockIndex, at: usize) -> Result<&LayerIndex> {
             index.layers.len()
         ))
     })?;
+    super::anchor::check_layout(index)?;
     geom::check_layer(info, index.source_bytes)?;
     Ok(info)
 }

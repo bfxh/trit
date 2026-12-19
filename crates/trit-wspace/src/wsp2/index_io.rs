@@ -131,10 +131,10 @@ impl BlockIndex {
                 got,
             });
         }
+        super::anchor::check_source_header_io(reader, self)?;
         Ok(())
     }
 }
-
 fn read_at<R: Read + Seek>(reader: &mut R, offset: usize, len: usize) -> Result<Vec<u8>> {
     let start = u64::try_from(offset).map_err(|_| Error::Wire("偏移超出 u64".into()))?;
     reader

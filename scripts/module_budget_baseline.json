@@ -9844,7 +9844,11 @@
     },
     {
       "file": "crates/trit-wspace/src/manifest.rs",
-      "lines": 191
+      "lines": 156
+    },
+    {
+      "file": "crates/trit-wspace/src/manifest/verify.rs",
+      "lines": 104
     },
     {
       "file": "crates/trit-wspace/src/mcp.rs",
@@ -10163,6 +10167,10 @@
       "lines": 107
     },
     {
+      "file": "crates/trit-wspace/src/wsp2/anchor.rs",
+      "lines": 205
+    },
+    {
       "file": "crates/trit-wspace/src/wsp2/bytes.rs",
       "lines": 77
     },
@@ -10200,11 +10208,15 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp4.rs",
-      "lines": 282
+      "lines": 236
     },
     {
       "file": "crates/trit-wspace/src/wsp4/bitwriter.rs",
       "lines": 38
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp4/huffman.rs",
+      "lines": 75
     },
     {
       "file": "crates/trit-wspace/src/wspm/check.rs",
@@ -10549,6 +10561,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round16.rs",
       "lines": 140
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round17.rs",
+      "lines": 172
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",

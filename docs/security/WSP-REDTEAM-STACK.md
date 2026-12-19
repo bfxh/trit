@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs`（共 69 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs`（共 73 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -245,3 +245,17 @@ cargo test -p trit-wspace --test redteam
 | R66 | **`Patch::cost` 对不可信 tile 维度累加溢出**：`cost()` 不校验 tile 越界，`SwapRows` / `NegateRow` / `SetTile` / `FillTile` 的计数与 `touched += rows.saturating_mul(cols)` 使用普通 `+=`；两个 `FillTile{rows: usize::MAX, cols: usize::MAX}` 在 debug 下溢出 panic（release 回绕），而 `Program::run` 在验证补丁前先算 `cost`，script / patch JSON 可触发 | 中（debug panic / 成本回绕） | 1 个含两项超大 tile 的补丁 | 所有计数与 `touched` 改 `saturating_add` / `saturating_mul`，饱和后继续走 `validate` 返回越界错误、网络保持原样；`Program::run` 与 `AuditLog` 记录路径不再溢出 |
 
 补充审计记录：`audit/limits/preflight.rs`、`wire/compose/checkpoint.rs`、`shard/into.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记为上限；`edit.rs` 通过删除空行抵消新增行，`shard.rs` 因移出 `into_shards` 低于旧上限。
+
+## 第十七轮补挖（2026-12-19）
+
+继续沿“WSP2 索引锚定”“WSP4 解压分配与位流尾随”“分片清单逐片元数据”审计，发现 4 处布局绑定、内存放大与隐藏数据问题，
+已修复并固化为 `tests/redteam_round17.rs` 的 R67–R70（总数 69 → 73）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R67 | **WSP2 索引未锚定源文件布局**：`BlockIndex::from_json` 只调用 `geom::check`，而 `geom::check` 只校验层内段长与区间不重叠、`end_offset <= source_bytes`，不校验首层起点、层头长度、层间连续或末层终点是否对齐尾部校验和；`check_source` 也只校验总长度与尾部 8 字节校验和。因此伪造索引可让 `scales/trits` 指向 WSP2 文件头或校验和字节，默认读路径仍能解出“权重” | 中（容器布局绕过 / 伪权重读取） | 1 份手工 JSON 索引 + 1 个合法或伪造的 WSP2 文件 | 新增 `wsp2/anchor.rs`：`check_layout` 要求首层 `layer_offset == 7`、每层 `scales_offset - layer_offset ∈ {8,9}`、相邻层首尾相接、末层 `end_offset == source_bytes - 8`；`check_source_header` / `check_source_header_io` 核对 magic / version / nlayers、各层真实层头 `rows/cols/flags`、`scales_offset` 与终点对齐；`from_json`、`check_source`、`check_source_io` 与 `read_guard::layer` 全部接线；同步更新 Lean `WSP2IndexRead`（`checkLayout` / `layerAccess` / `checkSourceHeader`）与 `WSP2IndexIO` 并重生成 `WspVectors` |
+| R68 | **WSP4 解压缺少 `raw_len` 绝对上限**：`wsp3.rs` 有 `MAX_RAW_BYTES = 256 MiB`，但 `wsp4::huffman_decode` 只有“每符号至少 1 bit”的相对护栏，允许约 8 倍内存放大（`from_wsp4` 与公开 `huffman_decode` 均受影响） | 中（内存放大 / DoS） | 1 个最小 WSP4 容器或直接调用 `huffman_decode` | `huffman_decode` 拆到 `wsp4/huffman.rs`，在解码前拒绝 `raw_len > MAX_RAW_BYTES`；`wsp3::MAX_RAW_BYTES` 改为 `pub(crate)` 共用同一上限 |
+| R69 | **WSP4 位流尾随 / 非零填充可夹带隐藏数据**：旧 `huffman_decode` 解满 `raw_len` 个符号即返回，忽略同一字节内剩余填充位与位流末尾多余字节；空码表 `used==0 && raw_len==0` 也直接返回空向量并忽略位流。可在 WSP4 中夹带隐藏字节、重算 FNV 后仍被 `from_wsp4` 接受 | 低/中（隐藏数据 / 非规范编码） | 1 个手工 WSP4 容器 | `wsp4/huffman.rs` 跟踪已消费位流长度，解码后要求 `pos.div_ceil(8) == bits.len()` 且末字节低位填充掩码为 0；空码表分支仅允许 `raw_len==0 && data.len()==256` |
+| R70 | **`ShardManifest::verify_texts` 未逐片核对元数据**：旧实现只核对每片文本摘要之和、总条数、最后一片 `head == manifest.head`，不检查中间分片 `head`、`first_seq` 连续性、`shard` 序号或文本头字段；篡改中间清单项仍可通过验证 | 中（清单完整性绕过） | 1 份 3 条以上日志的分片清单 + 篡改中间项 | `verify_texts` 拆到 `manifest/verify.rs`，在原有数量/摘要/总条数/链头检查上逐项核对 `item.shard == index`、`item.first_seq == expected_seq`（累加 count 并检查溢出），并解析每个文本首个非空行 JSON 头核对 `shard/first_seq/count/head` 与清单项一致 |
+
+补充审计记录：`wsp2/anchor.rs`、`wsp4/huffman.rs`、`manifest/verify.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；旧 `tests/redteam_round8.rs` 的 `r34_many_row_blocks_use_binary_search_and_read_correctly` 改为构造真实锚定的 WSP2 文件与索引，保留原二分读取断言。

@@ -19,7 +19,7 @@ const MAGIC: &[u8; 4] = b"WSP3";
 const VERSION: u8 = 1;
 const HEADER: usize = 4 + 1 + 8;
 /// 解压后原始 WSP2 的绝对上限；256 MiB 足够覆盖当前模型工件，且挡住声明长度炸弹。
-const MAX_RAW_BYTES: usize = 256 * 1024 * 1024;
+pub(crate) const MAX_RAW_BYTES: usize = 256 * 1024 * 1024;
 
 mod format;
 mod rle;

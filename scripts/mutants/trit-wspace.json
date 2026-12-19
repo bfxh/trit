@@ -713,27 +713,30 @@
   },
   {
     "name": "wspace-manifest: 不校验分片摘要",
-    "file": "crates/trit-wspace/src/manifest.rs",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
     "old": "            if digest != item.digest {",
     "new": "            if false {",
     "pkg": "trit-wspace",
-    "filter": "manifest_matches_and_detects_wrong_text"
+    "filter": "manifest_matches_and_detects_wrong_text",
+    "target": "test:wspace_format"
   },
   {
     "name": "wspace-manifest: 不校验总条数",
-    "file": "crates/trit-wspace/src/manifest.rs",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
     "old": "        if total != self.entries {",
     "new": "        if false {",
     "pkg": "trit-wspace",
-    "filter": "manifest_matches_and_detects_wrong_text"
+    "filter": "manifest_matches_and_detects_wrong_text",
+    "target": "test:wspace_format"
   },
   {
     "name": "wspace-manifest: 不校验链头",
-    "file": "crates/trit-wspace/src/manifest.rs",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
     "old": "            && last.head != self.head",
     "new": "            && true",
     "pkg": "trit-wspace",
-    "filter": "manifest_matches_and_detects_wrong_text"
+    "filter": "manifest_matches_and_detects_wrong_text",
+    "target": "test:wspace_format"
   },
   {
     "name": "wspace-manifest: 不校验分片序号连续",
@@ -2745,11 +2748,12 @@
   },
   {
     "name": "wsp4: 解码少读一个符号",
-    "file": "crates/trit-wspace/src/wsp4.rs",
+    "file": "crates/trit-wspace/src/wsp4/huffman.rs",
     "old": "    while out.len() < raw_len {",
     "new": "    while out.len() + 1 < raw_len {",
     "pkg": "trit-wspace",
-    "filter": "huffman_round_trips"
+    "filter": "huffman_round_trips",
+    "target": "test:wspace_wsp"
   },
   {
     "name": "wsp4: 不校验版本",
@@ -3398,6 +3402,96 @@
     "new": "                    cost.touched += rows.saturating_mul(cols);",
     "pkg": "trit-wspace",
     "filter": "r66_patch_cost_saturates_on_untrusted_tile_sizes",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp2-index: 跳过层头长度校验",
+    "file": "crates/trit-wspace/src/wsp2/anchor.rs",
+    "old": "        if header != 8 && header != 9 {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r67_wsp2_index_anchor_rejects_forged_header_offsets",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp2-index: 源文件头不核对内存源",
+    "file": "crates/trit-wspace/src/wsp2/index.rs",
+    "old": "        super::anchor::check_source_header(bytes, self)?;\n",
+    "new": "        let _ = bytes;\n",
+    "pkg": "trit-wspace",
+    "filter": "r67_wsp2_index_anchor_rejects_forged_header_offsets",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp2-index: 源文件头不核对流式源",
+    "file": "crates/trit-wspace/src/wsp2/index_io.rs",
+    "old": "        super::anchor::check_source_header_io(reader, self)?;\n",
+    "new": "        let _ = &reader;\n",
+    "pkg": "trit-wspace",
+    "filter": "r67_wsp2_index_anchor_rejects_forged_header_offsets",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp4: 原始长度跳过绝对上限",
+    "file": "crates/trit-wspace/src/wsp4/huffman.rs",
+    "old": "    if raw_len > MAX_RAW_BYTES {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r68_wsp4_raw_len_has_absolute_allocation_cap",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp4: 空码表不校验尾随",
+    "file": "crates/trit-wspace/src/wsp4/huffman.rs",
+    "old": "        if raw_len == 0 && data.len() == 256 {",
+    "new": "        if raw_len == 0 {",
+    "pkg": "trit-wspace",
+    "filter": "r69_wsp4_rejects_hidden_trailing_bitstream",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp4: 跳过尾随字节校验",
+    "file": "crates/trit-wspace/src/wsp4/huffman.rs",
+    "old": "    if used_bytes != bits.len() {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r69_wsp4_rejects_hidden_trailing_bitstream",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wsp4: 跳过填充位校验",
+    "file": "crates/trit-wspace/src/wsp4/huffman.rs",
+    "old": "        if bits.last().is_some_and(|byte| byte & mask != 0) {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r69_wsp4_rejects_hidden_trailing_bitstream",
+    "target": "test:redteam"
+  },
+  {
+    "name": "manifest: 跳过逐片头字段核对",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
+    "old": "            if header.0 != item.shard\n                || header.1 != item.first_seq\n                || header.2 != item.count\n                || header.3 != item.head\n            {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r70_manifest_verifies_every_shard_metadata_field",
+    "target": "test:redteam"
+  },
+  {
+    "name": "manifest: 跳过 first_seq 连续性",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
+    "old": "            if item.first_seq != expected {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r70_manifest_verifies_every_shard_metadata_field",
+    "target": "test:redteam"
+  },
+  {
+    "name": "manifest: 跳过逐片 shard 序号",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
+    "old": "            if item.shard != index {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r70_manifest_verifies_every_shard_metadata_field",
     "target": "test:redteam"
   }
 ]

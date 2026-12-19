@@ -90,14 +90,14 @@ fn r33_verify_plan_deduplicates_steps_without_quadratic_scan() {
 }
 
 #[test]
+#[rustfmt::skip]
 fn r34_many_row_blocks_use_binary_search_and_read_correctly() {
     let rows = 2048usize;
-    let scales_offset = 1usize;
-    let trits_offset = scales_offset + rows * 4;
-    let bias_offset = trits_offset + rows.div_ceil(4);
-    let end_offset = bias_offset + rows.div_ceil(4);
-    let source_bytes = end_offset + 16;
-    let mut bytes = vec![0u8; source_bytes];
+    let layer_offset = 7usize; let scales_offset = 16usize; let trits_offset = scales_offset + rows * 4;
+    let bias_offset = trits_offset + rows.div_ceil(4); let end_offset = bias_offset + rows.div_ceil(4);
+    let source_bytes = end_offset + 8; let mut bytes = vec![0u8; source_bytes];
+    bytes[..4].copy_from_slice(b"WSP2"); bytes[4] = 2; bytes[5..7].copy_from_slice(&1u16.to_le_bytes());
+    bytes[7..11].copy_from_slice(&u32::try_from(rows).expect("rows").to_le_bytes()); bytes[11..15].copy_from_slice(&1u32.to_le_bytes()); bytes[15] = 0;
     for index in 0..rows {
         let start = scales_offset + index * 4;
         bytes[start..start + 4].copy_from_slice(&1.0f32.to_le_bytes());
@@ -118,7 +118,7 @@ fn r34_many_row_blocks_use_binary_search_and_read_correctly() {
         rows,
         cols: 1,
         has_bias_f32: false,
-        layer_offset: 0,
+        layer_offset,
         scales_offset,
         bias_f32_offset: None,
         trits_offset,

@@ -10,6 +10,8 @@ use crate::audit::{fnv, hex};
 use crate::error::{Error, Result};
 use crate::shard::ShardedLog;
 
+mod verify;
+
 /// 清单版本。
 pub const MANIFEST_VERSION: u64 = 1;
 
@@ -133,43 +135,6 @@ impl ShardManifest {
             head,
             shards,
         })
-    }
-
-    /// 按清单核对分片文本：数量、顺序、条数、链头与摘要。
-    #[rustfmt::skip]    pub fn verify_texts(&self, texts: &[String]) -> Result<()> {
-        if self.shards.len() != texts.len() {
-            return Err(Error::Audit(format!(
-                "manifest 声明 {} 片，实际 {} 片",
-                self.shards.len(),
-                texts.len()
-            )));
-        }
-        let mut total = 0usize;
-        for (index, (item, text)) in self.shards.iter().zip(texts).enumerate() {
-            let digest = text_digest(text);
-            if digest != item.digest {
-                return Err(Error::Audit(format!(
-                    "第 {index} 片摘要={digest:016x}，manifest 记录 {:016x}",
-                    item.digest
-                )));
-            }
-            total = total.checked_add(item.count).ok_or_else(|| Error::Audit("manifest 条数合计溢出".into()))?;
-        }
-        if total != self.entries {
-            return Err(Error::Audit(format!(
-                "manifest 条数={}，各片合计 {total}",
-                self.entries
-            )));
-        }
-        if let Some(last) = self.shards.last()
-            && last.head != self.head
-        {
-            return Err(Error::Audit(format!(
-                "manifest head={:016x}，最后一片 {:016x}",
-                self.head, last.head
-            )));
-        }
-        Ok(())
     }
 }
 

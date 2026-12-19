@@ -14,6 +14,8 @@
 //! ```
 
 mod bitwriter;
+mod huffman;
+pub use huffman::huffman_decode;
 
 use std::cmp::Reverse;
 
@@ -51,54 +53,6 @@ pub fn huffman_encode(input: &[u8]) -> Option<Vec<u8>> {
     }
     writer.finish(&mut out);
     Some(out)
-}
-
-/// 按 256 码长 + 位流解码出 `raw_len` 个符号。
-pub fn huffman_decode(data: &[u8], raw_len: usize) -> Result<Vec<u8>> {
-    if data.len() < 256 {
-        return Err(Error::Wire("WSP4 码长表截断".into()));
-    }
-    // 分配护栏：每个符号至少 1 bit，声明符号数不得超过位流容量。
-    // 否则声明 raw_len=2^40 的 266 字节文件就能让 with_capacity 试图分配 TB 级内存。
-    if raw_len > (data.len() - 256).saturating_mul(8) {
-        return Err(Error::Wire(format!(
-            "WSP4 声明长度 {raw_len} 超出位流 {} 字节的符号上界",
-            data.len() - 256
-        )));
-    }
-    let lens: [u8; 256] = data[..256].try_into().expect("256 字节码长");
-    let used = lens.iter().filter(|&&len| len > 0).count();
-    if used == 0 {
-        return if raw_len == 0 {
-            Ok(Vec::new())
-        } else {
-            Err(Error::Wire("WSP4 空码表但 raw_len > 0".into()))
-        };
-    }
-    let table = decode_table(&lens)?;
-    let bits = &data[256..];
-    let mut out = Vec::with_capacity(raw_len);
-    let mut code = 0u32;
-    let mut len = 0u8;
-    let mut pos = 0usize;
-    while out.len() < raw_len {
-        let byte = *bits
-            .get(pos / 8)
-            .ok_or_else(|| Error::Wire("WSP4 位流截断".into()))?;
-        let bit = (byte >> (7 - (pos % 8))) & 1;
-        pos += 1;
-        code = (code << 1) | u32::from(bit);
-        len += 1;
-        if len > MAX_CODE_LEN as u8 {
-            return Err(Error::Wire("WSP4 码长越界".into()));
-        }
-        if let Some(&symbol) = table.get(&(len, code)) {
-            out.push(symbol);
-            code = 0;
-            len = 0;
-        }
-    }
-    Ok(out)
 }
 
 /// 把网络编码成 WSP4（先 WSP2，再 Huffman；压缩不更小就原样存）。
