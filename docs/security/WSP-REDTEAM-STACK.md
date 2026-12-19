@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs` + `tests/redteam_round19.rs`（共 81 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs` + `tests/redteam_round16.rs` + `tests/redteam_round17.rs` + `tests/redteam_round18.rs` + `tests/redteam_round19.rs` + `tests/redteam_round20.rs`（共 86 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -287,3 +287,18 @@ cargo test -p trit-wspace --test redteam
 | R78 | **`learned::samples_from_analysis` 信任手工 `Analysis` 导致 panic/溢出**：`Analysis` 字段公开，候选 `Edit` 可构造越界 `layer/row/col`；旧实现在 `FeatureTable::extract_point` 盲目索引层与 `trit(row,col).expect(..)`、`row(row).expect(..)`，直接 panic；同时 `analysis.before_loss + impact.after_loss` 可被构造为 `usize::MAX + 1` 在 debug 溢出 panic | 低/中（库输入 panic / 溢出） | 1 个手工构造 `Analysis` 调用 | 新增 `learned/samples.rs`，构造样本前对每条候选 `Patch::validate(net)`，形状/坐标非法返回 Err；损失分母改 `saturating_add(...).max(1)`；新增越界候选返回 Err 与 `usize::MAX + 1` 饱和不 panic 回归 |
 
 补充审计记录：`program/report_traits.rs`、`learned/samples.rs`、`wspm/bias.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记；`oracle.rs` 通过压缩 `Oracle::new` 保持预算内，旧 `tests/redteam_round13.rs` 的 R52/R54 夹具同步为合法 vector bias 目标。
+
+## 第二十轮补挖（2026-12-19）
+
+继续沿“公开结构体/补丁 API 的未校验坐标”“激活文件先整读后检查”“公开 `Evaluation` 字段信任”“低秩残差行号边界”与“任务向量缩放 `dims` 未检查算术”审计，发现 5 处公开库 API 的
+溢出 / CPU / 内存放大与 panic 问题，已修复并固化为 `tests/redteam_round20.rs` 的 R79–R83（总数 81 → 86）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R79 | **`certify::patch_facts` 信任未校验 tile 维度**：`tile_is_noop` 检查了 `checked_add` 与层边界，但公开 `patch_facts(base, patch)` 随后调用的 `for_each_target` 对 `SetTile`/`FillTile` 直接 `for r in 0..rows { for c in 0..cols }` 展开坐标并裸算 `row_start + r`/`col_start + c`；手工空 `Patch::new(vec![Edit::FillTile{row_start: usize::MAX, rows: 2, …}])` 可让 debug 构建溢出 panic，`rows=cols=usize::MAX` 可让 release 长时间空转（R66 只修了 `Patch::cost` 饱和累加） | 中（库 DoS / 溢出 panic） | 1 个手工 `Patch` 调用 | 抽出 `checked_tile`（取层、`checked_add` 行尾/列尾并比对层边界），`tile_is_noop` 与 `for_each_target` 共用；非法 tile 直接跳过坐标枚举，`repeated` 不再虚高也不会溢出/空转 | 
+| R80 | **激活读取先 `fs::read` 整文件再检查长度/形状**：`activations::read_matrix_with_limit` 与 `read_mask` 注释称有元素上限，但实际先无条件读入整个文件，之后才检查 16 字节头、`elements > limit` 与 `bytes.len() != expected`；大文件或合法小头 + 超大尾部（含特殊文件）会在拒绝前整份分配内存（内存放大/OOM），超出 `MAX_ELEMENTS` 的声明也挡不住先读文件 | 中（内存放大 / 资源护栏旁路） | 1 个巨大激活文件或合法头 + 大尾随文件 | 新增 `activations/bounded.rs`：`open_head` 只用 `take(16)` 读头并校验截断；计算 `expected` 后 `read_payload` 先用 metadata 长度对普通文件早拒，再以 `take(payload + 1)` 有界读取，分配容量也设上限；矩阵/掩码共用该路径，错误文案保留实际长度与期望长度 |
+| R81 | **公开 `Evaluation` 字段被 `mismatches_value` 盲目索引**：`Evaluation` 的 `outputs`/`mismatches`/`loss` 全公开，旧方法对 `mismatches` 里的下标直接取 `oracle.inputs()[index]`、`oracle.outputs()[index]`、`self.outputs[index]`；手工构造 `Evaluation{mismatches: vec![1, usize::MAX], outputs: vec![…]}` 调 `mismatches_value(&oracle, 1)` 直接越界 panic | 低/中（公开库 API panic） | 1 次手工 `Evaluation` 调用 | 改用 `get(index)?` 的 `filter_map`，任一来源缺少该下标就跳过见证（保留合法条目的输出与 `count=self.loss`/`truncated` 语义）；越界见证不再 panic，合法条目照常输出 | 
+| R82 | **`LowRankResidual::correction` / `correction_direct` 对行号裸乘与切片**：公开方法接收任意 `row: usize`，旧实现 `&self.u[row * self.capacity..row * self.capacity + self.rank]` 未 `checked_mul`/`checked_add` 也未用 `get`；`row=usize::MAX` 在 debug 溢出 panic，`row >= rows` 越界切片 panic（`correction_direct` 同步受影响） | 低/中（公开库 API panic / 溢出） | 1 次越界行号调用 | 新增 `residual/row.rs`：`checked_mul` + `checked_add` + `u.get(start..end)` 链式取值，越界/溢出返回空切片从而修正量为 0；`correction` 委托该入口，`correction_direct` 自动同步 |
+| R83 | **`scale_task_units` 信任调用方 `dims` 与缺 lambda 索引**：公开 `scale_task_units`（以及 `scale_task_rows` / `scale_task_blocks`）遍历 `dims` 时裸写 `offset += rows`、`rows * cols.div_ceil(block)`、`offset + row * … + col / block`，不一致 `dims` 可触发 debug 溢出 panic/release 回绕；当 `dims` 让计算出的扁平索引等于 `usize::MAX` 时，缺 lambda 的错误构造 `expected: index + 1` 也溢出 | 低/中（公开库 API panic / 溢出） | 1 次带恶意 `dims` 的库调用 | 新增 `scale/dims.rs`：行/块前缀、层面积、行块乘加全部改 `checked_add`/`checked_mul`，溢出返回 `Error::Shape{what:"dims_index"}`；`ScaleUnit::Block(0)` 兜底拒绝；缺 lambda 错误改 `need_lambda` 用 `saturating_add(1)` 并替换两处旧 `index + 1` |
+
+补充审计记录：`activations/bounded.rs`、`residual/row.rs`、`scale/dims.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记并收紧旧文件上限；`scale.rs` 原有 3 条 `wspace-task-scale` 变异锚点已跟随 `dims::index_of` 搬迁到 `scale/dims.rs` 并继续命中，新增 12 条变异逐条 caught；`eval.rs` 删除 6 行旧模块说明以抵消新增过滤闭包的行数。本轮无 Lean `.lean` 改动，Lean job 只复核既有模型与向量。

@@ -13,6 +13,7 @@ use crate::net::Net;
 use crate::task::TaskVector;
 use crate::task_merge::merge_tasks_weighted;
 use crate::trit::Trit;
+mod dims;
 
 /// 三值任务算术：`lambda > 0` 原样、`lambda == 0` 丢弃、`lambda < 0` 取反。
 ///
@@ -84,37 +85,6 @@ pub fn scale_task_units(
     if matches!(unit, ScaleUnit::Block(0)) {
         return Err(Error::InvalidBlock { block: 0 });
     }
-    let index_of = |layer: usize, row: usize, col: usize| -> Result<usize> {
-        match unit {
-            ScaleUnit::Layer => Ok(layer),
-            ScaleUnit::Row => {
-                let mut offset = 0usize;
-                for (rows, _) in dims.iter().take(layer) {
-                    offset += rows;
-                }
-                if dims.get(layer).is_none() {
-                    return Err(Error::Shape {
-                        what: "row_lambdas",
-                        expected: layer + 1,
-                        got: dims.len(),
-                    });
-                }
-                Ok(offset + row)
-            }
-            ScaleUnit::Block(block) => {
-                let mut offset = 0usize;
-                for (rows, cols) in dims.iter().take(layer) {
-                    offset += rows * cols.div_ceil(block);
-                }
-                let (_, cols) = dims.get(layer).ok_or(Error::Shape {
-                    what: "block_lambdas",
-                    expected: layer + 1,
-                    got: dims.len(),
-                })?;
-                Ok(offset + row * cols.div_ceil(block) + col / block)
-            }
-        }
-    };
     let keep_bias = lambdas.iter().all(|lambda| *lambda > 0.0);
     let mut edits = Vec::new();
     for edit in vector.edits() {
@@ -125,12 +95,10 @@ pub fn scale_task_units(
             Edit::SetBias { layer, row, .. } => (*layer, *row, 0),
             _ => continue,
         };
-        let index = index_of(layer, row, col)?;
-        let lambda = *lambdas.get(index).ok_or(Error::Shape {
-            what: "unit_lambdas",
-            expected: index + 1,
-            got: lambdas.len(),
-        })?;
+        let index = dims::index_of(unit, dims, layer, row, col)?;
+        let lambda = *lambdas
+            .get(index)
+            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;
         if lambda == 0.0 {
             continue;
         }
@@ -161,12 +129,10 @@ pub fn scale_task_units(
     }
     let mut scales = Vec::new();
     for (layer, row, scale) in vector.scales() {
-        let index = index_of(*layer, *row, 0)?;
-        let lambda = *lambdas.get(index).ok_or(Error::Shape {
-            what: "unit_lambdas",
-            expected: index + 1,
-            got: lambdas.len(),
-        })?;
+        let index = dims::index_of(unit, dims, *layer, *row, 0)?;
+        let lambda = *lambdas
+            .get(index)
+            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;
         if lambda > 0.0 {
             scales.push((*layer, *row, *scale));
         }

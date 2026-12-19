@@ -11,6 +11,7 @@
 //! 的非单调伪影（幂迭代 + 一次正交化在谱比接近 1 时做不到这一点）。
 
 use crate::error::{Error, Result};
+mod row;
 
 /// Jacobi 全分解的固定扫描轮数；384 维在这个轮数下已收敛到 f64 精度。
 const SWEEPS: usize = 20;
@@ -185,13 +186,9 @@ impl LowRankResidual {
         out
     }
 
-    /// 第 `row` 行的修正量：`Σ_k u[row, k] · projections[k]`。
+    /// 第 `row` 行的修正量：`Σ_k u[row, k] · projections[k]`；越界行返回 0。
     pub fn correction(&self, row: usize, projections: &[f32]) -> f64 {
-        let line = &self.u[row * self.capacity..row * self.capacity + self.rank];
-        line.iter()
-            .zip(projections)
-            .map(|(&u, &p)| f64::from(u) * f64::from(p))
-            .sum()
+        row::correction(self, row, projections)
     }
 
     /// 便捷入口：直接从输入算第 `row` 行的修正量（内部会做一次投影）。
