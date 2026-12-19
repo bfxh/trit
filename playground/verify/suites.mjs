@@ -149,12 +149,14 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       t.eq(snap.statusLive, "polite", "状态元素 aria-live");
       t.eq(snap.meta, "kleene", "默认语义");
       t.eq(snap.result, "a & (b | c)\n  = X", "默认表达式自动求值");
-      t.eq(JSON.stringify(snap.buttonsDisabled), JSON.stringify([false, false, false]), "三个运行按钮应全部可用");
+      t.eq(JSON.stringify(snap.buttonsDisabled), JSON.stringify([false, false, false, false]), "四个运行按钮应全部可用");
       t.eq(snap.algebraDisabled, false, "三值模式下语义下拉框应可用");
       t.eq(snap.exprA, "a & (b | c)", "默认表达式 A");
       t.eq(snap.exprB, "(a & b) | (a & c)", "默认表达式 B");
       t.eq(snap.assign, "a=1,b=X,c=0", "默认赋值");
       t.eq(snap.algebra, "kleene", "默认下拉值");
+      t.eq(snap.netlist, "input a\ninput b\noutput y\ngate AND a b y", "默认网表");
+      t.eq(snap.atpgAlgebra, "kleene", "默认 ATPG 语义");
       t.eq(snap.tab3Selected, "true", "默认选中三值页签");
       t.eq(snap.tab4Selected, "false", "默认未选中 Belnap 页签");
       assertCleanPage(t, page, server, origin);
@@ -264,14 +266,24 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       t.eq(belnapTable, expectedTable(BELNAP_AND_ROWS), "Belnap 真值表渲染不一致");
 
       await page.click("#btn-equiv");
-      await page.waitFor(() => (
-        document.getElementById("status")?.textContent === "Belnap 等价请用 CLI：trit belnap equiv"
-      ), { description: "Belnap 等价守卫提示" });
+      await page.waitFor(() => document.getElementById("status")?.textContent === "等价", {
+        description: "Belnap 等价判定为真",
+      });
       snap = await page.snapshot();
-      t.eq(snap.statusClass, "bad", "Belnap 等价守卫样式");
-      t.eq(snap.status, "Belnap 等价请用 CLI：trit belnap equiv", "Belnap 等价守卫文案");
-      t.eq(snap.meta, "16 行", "Belnap 守卫不覆盖 meta");
-      t.eq(snap.result, belnapTable, "Belnap 守卫不覆盖结果");
+      t.eq(snap.statusClass, "ok", "Belnap 等价状态样式");
+      t.eq(snap.meta, "2 个变量", "Belnap 等价变量数");
+      t.eq(snap.result, "A ≡ B 在 belnap 下逐点相等\n变量数 2", "Belnap 等价渲染");
+
+      await page.fill("#exprA", "a & b");
+      await page.fill("#exprB", "a | b");
+      await page.click("#btn-equiv");
+      await page.waitFor(() => document.getElementById("status")?.textContent === "不等价", {
+        description: "Belnap 不等价给出反例",
+      });
+      snap = await page.snapshot();
+      t.eq(snap.statusClass, "bad", "Belnap 不等价状态样式");
+      t.eq(snap.meta, "2 个变量", "Belnap 不等价变量数");
+      t.eq(snap.result, "反例：a=F，b=N", "Belnap 反例渲染");
 
       await page.click("#tab3");
       await page.waitFor(() => document.body?.dataset.mode === "ternary", {
@@ -339,10 +351,14 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       snap = await page.snapshot();
       t.eq(snap.statusClass, "bad", "Belnap 变量超限样式");
 
+      await page.fill("#exprA", "a & b & c & d & e & f & g & h & i");
       await page.click("#btn-equiv");
-      await page.waitFor(() => document.getElementById("status")?.textContent === "Belnap 等价请用 CLI：trit belnap equiv", {
-        description: "Belnap 等价守卫提示",
-      });
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent
+          === "Belnap 等价最多 8 个变量（4^9 = 262144 组），当前 9"
+      ), { description: "Belnap 等价变量数上限提示" });
+      snap = await page.snapshot();
+      t.eq(snap.statusClass, "bad", "Belnap 等价变量超限样式");
 
       await page.click("#tab3");
       await page.waitFor(() => document.body?.dataset.mode === "ternary", { description: "恢复三值" });
@@ -350,6 +366,52 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       await page.fill("#assign", "a=1,b=1");
       await page.click("#btn-eval");
       await waitEval(page, "a & b", "1", "kleene");
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["atpg-flow", async (t) => {
+      await openReady(page, server);
+      await page.click("#btn-atpg");
+      await page.waitFor(() => document.getElementById("status")?.textContent === "ATPG 完成", {
+        description: "ATPG 完成",
+      });
+      let snap = await page.snapshot();
+      t.eq(snap.statusClass, "ok", "ATPG 状态样式");
+      t.eq(snap.meta, "覆盖 100.0% · 3 个向量 · kleene", "ATPG 覆盖率与向量数");
+      t.eq(snap.result, [
+        "覆盖 100.0%（4/4 可测）",
+        "测试向量 3 个（穷举：是；最优：是；不可测：0；X 覆盖：0.0%）",
+        "  1. a=1，b=1 → 覆盖 [0,2]",
+        "  2. a=0，b=1 → 覆盖 [1]",
+        "  3. a=1，b=0 → 覆盖 [3]",
+      ].join("\n"), "ATPG 结果渲染");
+
+      await page.select("#atpg-algebra", "lukasiewicz");
+      await page.click("#btn-atpg");
+      await page.waitFor(() => (
+        document.getElementById("meta")?.textContent === "覆盖 100.0% · 3 个向量 · lukasiewicz"
+      ), { description: "ATPG 语义切换" });
+      snap = await page.snapshot();
+      t.eq(snap.atpgAlgebra, "lukasiewicz", "ATPG 语义选择");
+
+      const okResult = snap.result;
+      const okMeta = snap.meta;
+      await page.fill("#netlist", "input a\noutput y\nbogus a y");
+      await page.click("#btn-atpg");
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "第 3 行：未知指令 \"bogus\""
+      ), { description: "ATPG 非法网表提示" });
+      snap = await page.snapshot();
+      t.eq(snap.statusClass, "bad", "ATPG 非法网表样式");
+      t.eq(snap.result, okResult, "ATPG 错误不覆盖旧结果");
+      t.eq(snap.meta, okMeta, "ATPG 错误不覆盖旧 meta");
+
+      const eleven = `${Array.from({ length: 11 }, (_, index) => `input i${index}`).join("\n")}\noutput y\ngate AND i0 i1 y`;
+      await page.fill("#netlist", eleven);
+      await page.click("#btn-atpg");
+      await page.waitFor(() => document.getElementById("status")?.textContent === "ATPG 最多 10 个主输入", {
+        description: "ATPG 主输入上限提示",
+      });
       assertCleanPage(t, page, server, origin);
     }],
 
@@ -384,7 +446,7 @@ export async function runCoreVerification({ siteDir, page, corpus, oracleResults
       t.eq(snap.bodyWasm, "error", "加载失败后的 body[data-wasm]");
       t.starts(snap.status, "WASM 加载失败：", "加载失败状态文案");
       t.eq(snap.statusClass, "bad", "加载失败状态样式");
-      t.eq(JSON.stringify(snap.buttonsDisabled), JSON.stringify([true, true, true]), "加载失败应禁用三个运行按钮");
+      t.eq(JSON.stringify(snap.buttonsDisabled), JSON.stringify([true, true, true, true]), "加载失败应禁用四个运行按钮");
       t.eq(page.exceptions.length, 0, `加载失败不应泄漏未捕获异常：${short(page.exceptions)}`);
       const blocked = failServer.requests.find((entry) => entry.path.endsWith(".wasm") && entry.status === 404);
       t.check(!!blocked, `故障注入应真的拦住 wasm 请求：${short(failServer.requests)}`);

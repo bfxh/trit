@@ -821,7 +821,7 @@ trit belnap equiv "a | !a" "1"             # 不等价，反例 a=N，退出码 
 ## WASM Playground
 
 `playground/` 是浏览器端的同一套 Rust 引擎（`trit-wasm`，wasm-bindgen）。
-三值面板支持求值 / 真值表 / 等价，四值面板支持 Belnap 求值与真值表。
+三值面板支持求值 / 真值表 / 等价，四值面板支持 Belnap 求值、真值表与等价判定（反例给出 B4 赋值）；另提供网表 ATPG 面板，输入 `input` / `output` / `gate` 网表并选择语义，输出覆盖率与测试向量。
 
 ```bash
 rustup target add wasm32-unknown-unknown

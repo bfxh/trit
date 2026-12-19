@@ -8828,7 +8828,15 @@
     },
     {
       "file": "crates/trit-wasm/src/api.rs",
-      "lines": 216
+      "lines": 167
+    },
+    {
+      "file": "crates/trit-wasm/src/api_belnap.rs",
+      "lines": 134
+    },
+    {
+      "file": "crates/trit-wasm/src/exports.rs",
+      "lines": 54
     },
     {
       "file": "crates/trit-wasm/src/js_args.rs",
@@ -8836,7 +8844,7 @@
     },
     {
       "file": "crates/trit-wasm/src/lib.rs",
-      "lines": 51
+      "lines": 13
     },
     {
       "file": "crates/trit-wspace/examples/adaptive_defense/adv_train.rs",

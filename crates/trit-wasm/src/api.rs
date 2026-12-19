@@ -3,11 +3,11 @@
 use serde_json::{Map, Value, json};
 
 use trit_circuit::netlist::parse_netlist;
-use trit_core::limits::{Limits, check_expr};
+use trit_core::limits::Limits;
 use trit_core::parser::Parser;
 use trit_eval::eval::{decode_assignment, equivalent_within, eval_within, truth_table_within};
 
-use crate::js_args::{assignment_json, parse_algebra, parse_assignment, parse_b4_assignment};
+use crate::js_args::{assignment_json, parse_algebra, parse_assignment};
 
 /// 单点求值，返回 `0` / `1` / `X`。
 pub fn eval_expr(expr: &str, assign: &str, algebra: &str) -> Result<String, String> {
@@ -67,43 +67,6 @@ pub fn equivalent(left: &str, right: &str, algebra: &str) -> Result<String, Stri
         "counterexample": counterexample,
     })
     .to_string())
-}
-
-/// Belnap 四值单点求值，返回 `T` / `F` / `B` / `N`。
-pub fn belnap_eval(expr: &str, assign: &str) -> Result<String, String> {
-    let parsed = Parser::parse(expr).map_err(|e| format!("解析失败：{e}"))?;
-    check_expr(&parsed, Limits::default()).map_err(|e| format!("{e}"))?;
-    let assignment = parse_b4_assignment(assign)?;
-    Ok(trit_belnap::eval(&parsed, &assignment)
-        .as_char()
-        .to_string())
-}
-
-/// Belnap 四值真值表（最多 6 个变量）。
-pub fn belnap_table(expr: &str) -> Result<String, String> {
-    let parsed = Parser::parse(expr).map_err(|e| format!("解析失败：{e}"))?;
-    check_expr(&parsed, Limits::default()).map_err(|e| format!("{e}"))?;
-    let vars = parsed.variables();
-    if vars.len() > 6 {
-        return Err("四值真值表最多 6 个变量".to_string());
-    }
-    let table = trit_belnap::table(&parsed).map_err(|e| format!("{e}"))?;
-    let rows: Vec<Value> = table
-        .rows
-        .iter()
-        .map(|row| {
-            json!({
-                "assignment": table
-                    .vars
-                    .iter()
-                    .zip(row.values.iter())
-                    .map(|(name, value)| (name.clone(), Value::String(value.as_char().to_string())))
-                    .collect::<Map<String, Value>>(),
-                "value": row.value.as_char().to_string(),
-            })
-        })
-        .collect();
-    Ok(json!({ "variables": table.vars, "rows": rows }).to_string())
 }
 
 /// 对网表做 ATPG，返回覆盖率、测试向量与不可测故障数（JSON 字符串）。
@@ -172,14 +135,6 @@ mod tests {
     }
 
     #[test]
-    fn belnap_conflict_is_false() {
-        assert_eq!(belnap_eval("a & b", "a=N,b=B").unwrap(), "F");
-        let raw = belnap_table("a | !a").unwrap();
-        let value: Value = serde_json::from_str(&raw).unwrap();
-        assert_eq!(value["rows"].as_array().unwrap().len(), 4);
-    }
-
-    #[test]
     fn assignment_json_marks_variables_without_a_value_as_x() {
         // 出口契约：没赋值的变量要显式印成 `X`（页面看得见"这格没值"），
         // 不能省略键，也不能被读成别的意思。
@@ -207,10 +162,6 @@ mod tests {
             eval_expr("a", "a=1", "nope")
                 .unwrap_err()
                 .contains("未知语义")
-        );
-        assert_eq!(
-            belnap_table("a & b & c & d & e & f & g").unwrap_err(),
-            "四值真值表最多 6 个变量"
         );
     }
 }
