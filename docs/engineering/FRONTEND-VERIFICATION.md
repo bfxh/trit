@@ -1,8 +1,8 @@
 # 浏览器前端验证（playground / trit-wasm）
 
 > 结论先说：前端验证难，不是断言难写，而是**层多、等待飘、oracle 假、共享状态脏**。
-> 本仓的解法是把前端验证拆成四层——纯 Rust API、真实浏览器 WASM 差分、真实 DOM 场景、
-> 反向变异门——再加多浏览器矩阵，全部用一条 `node playground/verify/cli.mjs` 跑完，零 npm 依赖。
+> 本仓的解法是把前端验证拆成四层——纯 Rust API、真实浏览器 WASM 差分（含 600 条固定种子模糊）、
+> 真实 DOM 场景、反向变异门——再加多浏览器矩阵，全部用一条 `node playground/verify/cli.mjs` 跑完，零 npm 依赖。
 
 ## 1. 为什么以前难用
 
@@ -20,9 +20,9 @@
 | 来源 | 关键结论 | 在 `playground/verify/` 的落地 |
 |---|---|---|
 | Watt, *Mechanising and Verifying the WebAssembly Specification*, CPP 2018. <https://doi.org/10.1145/3167082> | Wasm 核心有机械化语义、类型 soundness 证明和可执行解释器；但证明边界不等于浏览器宿主。 | 不在前端重复造语义证明；浏览器边界用「同一份纯 Rust API + 真实 WASM 产物」做差分，证明的是宿主/胶水/产物没有漂。 |
-| Zhou et al., *WADIFF: A Differential Testing Framework for WebAssembly Runtimes*, ASE 2023. <https://doi.org/10.1109/ASE56229.2023.00188> | 给多个 Wasm 运行时喂同一批用例、比对结果，能在 7 个运行时发现 417 条不一致指令和 21 个 bug。 | `oracle.mjs` 在原生目标上跑 `trit_wasm::api` / `api_belnap`；`driver.apiBatch` 在浏览器里跑同一批 111 条语料，逐条比对 JSON 与错误文案。 |
+| Zhou et al., *WADIFF: A Differential Testing Framework for WebAssembly Runtimes*, ASE 2023. <https://doi.org/10.1109/ASE56229.2023.00188> | 给多个 Wasm 运行时喂同一批用例、比对结果，能在 7 个运行时发现 417 条不一致指令和 21 个 bug。 | `oracle.mjs` 在原生目标上跑 `trit_wasm::api` / `api_belnap`；`driver.apiBatch` 在浏览器里跑同一批 111 条语料与 600 条固定种子模糊用例，逐条比对 JSON 与错误文案。 |
 | O'Connor & Wickström, *Quickstrom: property-based acceptance testing with LTL specifications*, PLDI 2022. <https://doi.org/10.1145/3519939.3523728>（预印本 <https://arxiv.org/abs/2203.11532>） | 从用户可见行为出发，用随机生成的交互和时序性质做验收测试；在几乎一半 TodoMVC 实现上发现 bug。 | `property.mjs` 用 3 个固定种子各生成 9 步随机交互（求值/真值表/等价/ATPG/模式切换/Ctrl+Enter，含合法与非法输入），`checkInvariants` 检查模式/页签/禁用态/状态与 meta/result 形状、错误保留旧结果等 LTL 式不变量；失败时 `shrink.mjs` 用 ddmin 收缩出最小动作反例。 |
-| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先把性质写在代码里（`suites.mjs` / `property.mjs`）并用 15 个单点变异检查性质质量（含随机交互与焦点轮廓变异）；不引入 LLM 推断依赖。 |
+| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 15 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
 | Liu et al., *WEFix: Intelligent Automatic Generation of Explicit Waits for Efficient Web End-to-End Flaky Tests*, WWW 2024. <https://doi.org/10.1145/3589334.3645628> | UI 测试 flaky 的常见根因是测试代码与被测前端执行顺序不确定；固定等待可带来最高 36× 开销，显式等待可把开销从 3.7× 降到 1.25×、修好 98% 的 flaky 用例。 | `driver.mjs` 没有任何业务固定 sleep，所有同步都 `waitFor(条件)` 盯 DOM 状态（页面用 `body[data-seq]` 标记操作完成序号）；页面每次重新导航，`Network.setCacheDisabled` 禁缓存；每轮都记录失败请求与未捕获异常。 |
 | wasm-bindgen-test 指南 <https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/index.html> | `#[wasm_bindgen_test]` 适合在浏览器/Node 里测 Rust 导出函数。 | 它测不到 DOM 事件、键盘快捷键、文案和加载失败状态；所以本仓用零依赖 Node 22 + Chrome DevTools Protocol（<https://chromedevtools.github.io/devtools-protocol/>）驱动真实 Edge/Chrome，同时保留宿主单测。 |
 
@@ -36,6 +36,11 @@
 2. **浏览器 WASM 差分（L1）**：`corpus.mjs` 共 111 条（人工边界 67 + 固定种子生成 44），
    覆盖三语义求值/真值表/等价、Belnap 求值/真值表/等价（含反例与变量上限）、ATPG、JSON 形状、错误路径、变量数上限；
    浏览器一次批量调用真实 `playground/pkg/trit_wasm.js`，与原生 oracle 逐条全等。
+   `fuzz.mjs` 另用固定种子 `0x5eedf001` / `0x5eedf002` 生成 600 条模糊用例（默认 `--fuzz 600`，
+   `--fuzz 0` 关闭），覆盖 `evalExpr` / `truthTable` / `equivalent` / `belnapEval` / `belnapTable` /
+   `belnapEquiv` / `atpg` 七种操作，其中 77 条故意注入坏语法、坏赋值、坏语义、越限变量数或坏网表；
+   `api-fuzz` 场景与原生 oracle 逐条比对成功输出或错误文案，并先用 35 条语料自检生成器的确定性、
+   种子敏感性、操作/三语义覆盖与合法/畸形混合。
 3. **真实 DOM 场景（L2）**：`suites.mjs` 用 CDP 真实鼠标/键盘事件（不是直接改 DOM）驱动页面：
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
@@ -54,7 +59,8 @@
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
    WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓），
    要求每个变异都被**指定检查**杀死；其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获；
-   再篡改一条 oracle 结果，要求差分报错；最后恢复原站重跑，要求回到全绿。
+   再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
+   最后恢复原站重跑，要求回到全绿。
    另外 `wasm-load-failure` 场景通过本地服务器注入 `.wasm` 404，验证页面进入
    `body[data-wasm="error"]`、状态显示 `WASM 加载失败：…`、四个运行按钮保持禁用且不泄漏未捕获异常。
 5. **多浏览器矩阵**：`discoverBrowsers` 枚举本机全部 Edge/Chrome（按家族去重，chromium 仅在没有
@@ -94,6 +100,9 @@ node playground/verify/cli.mjs --build --repeat 2 --mutation
 # 已经构建过 playground/pkg 时
 node playground/verify/cli.mjs --repeat 2 --mutation --report frontend-report.json
 
+# 指定模糊规模（默认 600；0 关闭）
+node playground/verify/cli.mjs --repeat 2 --fuzz 600 --mutation
+
 # 指定单个浏览器或显式传入多个组成矩阵
 node playground/verify/cli.mjs --browser /path/to/chrome --repeat 2
 node playground/verify/cli.mjs --browser /path/to/edge --browser /path/to/chrome
@@ -115,9 +124,12 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 本地实测（2026-12-20，Edge 159 headless + Windows；本机自动发现 1 个浏览器）：
 
-- 差分语料 111 条；核心套件 504 项检查 × 2 轮全绿（14 个场景，含 27 步随机交互、12 项 Tab 顺序与 8 项性能预算）；
+- 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
+  操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
+  `belnapEquiv` 69、`atpg` 42）；核心套件 1713 项检查 × 2 轮全绿（15 个场景，含 27 步随机交互、
+  12 项 Tab 顺序与 8 项性能预算）；
 - 15/15 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
-  1 步最小反例；篡改 oracle 被差分抓到；恢复原站后 504 项检查再次全绿；
+  1 步最小反例；原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 1713 项检查再次全绿；
 - 性能预算实测：WASM ready 约 17–22ms，50 次求值均值 <0.01ms，6 变量三值真值表约 4ms，
   6 变量四值真值表约 9–10ms，等价/Belnap 等价 <1ms，ATPG 约 3ms（预算见 `suites.mjs`，为回归上界）；
 - 站外请求 0、失败请求 0、未捕获异常 0、浏览器错误日志 0（正常路径）；
@@ -126,6 +138,7 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 **不证明什么**：不证明浏览器引擎或 WASM 核心语义 sound（分别由浏览器/Wasm 规范与仓库 Lean/Verus
 锚点负责）；像素级视觉回归、真实屏幕阅读器、高并发竞态与跨浏览器引擎（Gecko/WebKit）未纳入；
-性能预算只是防灾难性回归的宽松上界，不是基准测试；变异门只在主浏览器上跑。
+模糊层是固定种子语法生成（默认 600 条），不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的宽松上界，
+不是基准测试；变异门只在主浏览器上跑。
 它证明的是：**同一批输入下，浏览器产物和原生实现一致；页面交互状态机与错误契约在真实事件序列下
 成立；键盘焦点/无障碍基线与性能预算不退化；测试本身对典型坏改动会变红。**

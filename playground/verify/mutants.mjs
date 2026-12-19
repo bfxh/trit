@@ -124,7 +124,9 @@ function materializeSite(siteDir, targetDir) {
   fs.cpSync(path.join(siteDir, "pkg"), path.join(targetDir, "pkg"), { recursive: true });
 }
 
-export async function runMutationGate({ siteDir, page, corpus, oracleResults, tempBase, log = () => {} }) {
+export async function runMutationGate({
+  siteDir, page, corpus, oracleResults, fuzzCases = [], fuzzOracleResults = [], tempBase, log = () => {},
+}) {
   const base = tempBase || process.env.TRIT_VERIFY_TMP || os.tmpdir();
   fs.mkdirSync(base, { recursive: true });
   const tempDir = fs.mkdtempSync(path.join(base, "mut-"));
@@ -134,8 +136,11 @@ export async function runMutationGate({ siteDir, page, corpus, oracleResults, te
   try {
     materializeSite(siteDir, tempDir);
 
+    const runArgs = {
+      siteDir: tempDir, page, corpus, oracleResults, fuzzCases, fuzzOracleResults,
+    };
     log("正控：原站在临时目录先跑一遍完整套件");
-    const baseline = await runCoreVerification({ siteDir: tempDir, page, corpus, oracleResults });
+    const baseline = await runCoreVerification(runArgs);
     if (!baseline.passed) {
       throw new Error(`基线未通过，不能进入变异门：\n${baseline.failures.join("\n")}`);
     }
@@ -145,14 +150,30 @@ export async function runMutationGate({ siteDir, page, corpus, oracleResults, te
     const tamperedOracle = oracleResults.map((entry) => ({ ...entry }));
     if (!tamperedOracle[0]?.ok) throw new Error("首条 oracle 结果不是成功值，无法构造篡改控制");
     tamperedOracle[0] = { ok: true, value: `${tamperedOracle[0].value}!` };
-    const tampered = await runCoreVerification({
-      siteDir: tempDir, page, corpus, oracleResults: tamperedOracle,
-    });
+    const tampered = await runCoreVerification({ ...runArgs, oracleResults: tamperedOracle });
     const tamperedText = tampered.failures.join("\n");
     if (tampered.passed || !tamperedText.includes("API 差分不一致")) {
       throw new Error(`反向控制失败：被篡改的 oracle 没有被 API 差分抓到。failures=${short(tamperedText)}`);
     }
     results.controls.push({ id: "oracle-tamper", killed: true, failure: tampered.failures[0] });
+
+    if (fuzzCases.length > 0) {
+      log("反控：篡改一条模糊 oracle 结果，FUZZ 差分必须报错");
+      const tamperedFuzz = fuzzOracleResults.map((entry) => ({ ...entry }));
+      const fuzzIndex = tamperedFuzz.findIndex((entry) => entry.ok);
+      if (fuzzIndex < 0) throw new Error("模糊 oracle 没有成功结果，无法构造篡改控制");
+      tamperedFuzz[fuzzIndex] = { ok: true, value: `${tamperedFuzz[fuzzIndex].value}!` };
+      const fuzzOutcome = await runCoreVerification({ ...runArgs, fuzzOracleResults: tamperedFuzz });
+      const fuzzText = fuzzOutcome.failures.join("\n");
+      if (fuzzOutcome.passed || !fuzzText.includes("FUZZ 差分不一致")) {
+        throw new Error(`反向控制失败：被篡改的模糊 oracle 没有被 FUZZ 差分抓到。failures=${short(fuzzText)}`);
+      }
+      results.controls.push({
+        id: "fuzz-oracle-tamper",
+        killed: true,
+        failure: fuzzOutcome.failures.find((entry) => entry.includes("FUZZ 差分不一致")) || fuzzOutcome.failures[0],
+      });
+    }
 
     let index = 0;
     for (const mutant of MUTANTS) {
@@ -168,7 +189,7 @@ export async function runMutationGate({ siteDir, page, corpus, oracleResults, te
       log(`变异 ${index}/${MUTANTS.length}：${mutant.id}（${mutant.description}）`);
       let outcome;
       try {
-        outcome = await runCoreVerification({ siteDir: tempDir, page, corpus, oracleResults });
+        outcome = await runCoreVerification(runArgs);
       } finally {
         fs.writeFileSync(tempIndex, originalHtml, "utf8");
       }
@@ -186,7 +207,7 @@ export async function runMutationGate({ siteDir, page, corpus, oracleResults, te
 
     log("正控：恢复原站后再跑一遍，必须回到全绿");
     fs.writeFileSync(tempIndex, originalHtml, "utf8");
-    const restored = await runCoreVerification({ siteDir: tempDir, page, corpus, oracleResults });
+    const restored = await runCoreVerification(runArgs);
     if (!restored.passed) {
       throw new Error(`恢复原站后未通过：\n${restored.failures.join("\n")}`);
     }
