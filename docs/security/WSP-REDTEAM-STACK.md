@@ -3,7 +3,7 @@
 攻击对象是**本仓自己的软件**（授权红队）。方法不是随机 fuzz，而是**带着解析器的
 逆向知识构造结构化恶意输入**：所有容器尾部校验和都是无密钥 FNV-1a，攻击者可以
 自行计算 ⇒ 「校验和合法但内容恶意」是基线攻击假设。攻击套件固定在
-`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs`（共 61 条，CI 常跑），每条对应下面一个发现。
+`crates/trit-wspace/tests/redteam.rs` + `tests/redteam_round2.rs` + `tests/redteam_round3.rs` + `tests/redteam_round4.rs` + `tests/redteam_round5.rs` + `tests/redteam_round6.rs` + `tests/redteam_round7.rs` + `tests/redteam_round8.rs` + `tests/redteam_round9.rs` + `tests/redteam_round10.rs` + `tests/redteam_round11.rs` + `tests/redteam_round12.rs` + `tests/redteam_round13.rs` + `tests/redteam_round13_cli.rs` + `tests/redteam_round14.rs` + `tests/redteam_round15.rs`（共 65 条，CI 常跑），每条对应下面一个发现。
 
 ## 发现与修复（同 PR 修复）
 
@@ -217,3 +217,17 @@ cargo test -p trit-wspace --test redteam
 | R58 | **重复验证集引用逐条深拷贝整份 JSON**：`from_jsonl` 的 `oracle_ref` 分支与 `parse_shard` 的 `oracle_index` 分支对每条记录都 `clone` 完整 `Value`；一个 4096 样本验证集配数千条引用行即可让小日志膨胀成数十倍内存 | 中（内存放大 / DoS） | 1 份带重复引用的日志或分片 | `LogEntry.oracle` 改为 `Option<Arc<Value>>`，`oracle_ref` 直接克隆 `Arc`；分片解析为有效表建立 `Arc` 共享表，同片 `oracle_index` 引用共享同一份存储 |
 
 补充审计记录：同一轮复核了 `wsp2` / `wspm` 既有几何与校验和测试、`wire::oracle_from_value` 的 domain 表长度校验（R20 已有）以及分片 `oracle_parent` / 摘要绑定（R19 已有）；`wire::oracle_from_value` 未限制 2^vars 域大小以外的手写 `inputs` 行数，但日志与分片入口已由 R57 统一拦截，普通 oracle 文件仍按调用方自行控制规模。
+
+## 第十五轮补挖（2026-12-19）
+
+继续沿 WSPM 载荷布局、权重分片清单、分片验证集表存储与审计日志去重审计，发现 4 处布局 / 形状 / 二次方与共享存储问题，
+已修复并固化为 `tests/redteam_round15.rs` 的 R59–R62（总数 61 → 65）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R59 | **WSPM 载荷区间允许未覆盖间隙**：`intervals::check` 只检查区间互不相交且落在 `entries_end..payload_end` 内，未检查是否铺满；在合法 WSPM 末尾追加一个载荷字节并重算 FNV 校验和后仍可解包，隐藏字节 / 非规范编码被静默接受 | 中（容器布局绕过） | 1 个手工 WSPM 容器 | 拆出 `wspm/layout.rs`，按起点排序后拒绝重叠、前导间隙、相邻间隙与尾部未覆盖字节，要求区间严格铺满 `entries_end..payload_end` |
+| R60 | **权重分片清单形状与 32 位截断**：`WeightManifest::from_json` 接受 `shard_rows=0` 且用 `as usize` 截断 u64；`join` 不检查 `shard_rows`，也不拒绝 `shard.rows > shard_rows` 或零行分片，清单元数据与实际分片可不一致；`shards` 数组按原始长度预分配 | 中（容器元数据契约绕过 / 资源放大） | 改 1 个 manifest 字段 | `from_json` 拒绝 `shard_rows=0`、校验每片 `1 <= rows <= shard_rows`、`usize::try_from` 并限制预分配 1024；`join` 同样校验 `shard_rows` 与每片声明行数 |
+| R61 | **分片累积 oracle 表跨片深拷贝与二次方扫描**：`ShardHeader.oracles` 为 `Vec<Value>`，`from_texts` / `ShardCursor::push` / `into_shards` 每片都深克隆整张累积表（N 片逐片新增时 O(N²) 值复制）；`parse_shard` 用 `Vec::contains` 查本地与父表重复，`shard_text` 用 `position` 找索引，`parse_shard` 还把整张有效表克隆进 `shared` 供条目引用，未引用项也复制 | 高（CPU / 内存放大） | N 个各带 1 条小 oracle 的分片或大表 | `ShardHeader.oracles` 改为 `Vec<Arc<Value>>`，分片间与条目共享同一 `Arc`；新增 `shard/oracles.rs` 以与 `Value` 相等语义一致的 `value_key` 驱动 `HashSet` 去重、索引表与摘要；`parse_shard` / `into_shards` / `shard_text` 改线性路径并复用条目 `Arc`；`from_texts` 直接借用上一片表；增加单表 65_536 与累计 1_000_000 引用上限 |
+| R62 | **审计日志重复验证集记录 O(n²) 扫描且不共享存储**：`record_with_oracle` 每条记录遍历全部历史条目逐个完整比较 `Value`，命中后仍 `Arc::new(value)` 新分配一份；大量重复 oracle 记录时 CPU 随条数平方增长、内存仍逐条复制 | 中（CPU / 内存放大） | 连续追加重复 oracle 的记录 | `AuditLog` 增加私有 `oracle_cache`（`HashMap<value_key, (root, Arc<Value>)>`），`record_with_oracle` 命中直接复用 `Arc` 与根序号；`from_jsonl` 同步填充缓存并让重复内嵌验证集共享 `Arc`；字段解析辅助拆到 `audit/fields.rs` |
+
+补充审计记录：同一轮复核了 WSP1 分片 `split` / `join` 的 `resid` 拒绝、`MAX_LOGGED_ORACLE` 统一入口与 `Arc` 共享语义；`audit/fields.rs`、`artifact_shard/manifest.rs`、`shard/oracles.rs`、`shard/text.rs`、`wspm/layout.rs` 为控行数拆出的新模块，已由 `module_budget.py --update` 登记并收紧旧文件上限。

@@ -51,7 +51,7 @@ use crate::codec::checksum;
             entry.after
         ));
     }
-    if checkpoint.oracles.as_slice() != last.header().oracles.as_slice() {
+    if !super::oracles::same_values(&checkpoint.oracles, &last.header().oracles) {
         return Err("检查点 oracle 表与前缀有效表不一致".into());
     }
     let (mut applied, mut rolled_back, mut skipped, mut behavior) = (0usize, 0usize, 0usize, 0usize);
