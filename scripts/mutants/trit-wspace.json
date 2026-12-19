@@ -3749,8 +3749,8 @@
   {
     "name": "wspace: transplant 只查形状不查残差拓扑",
     "file": "crates/trit-wspace/src/transplant.rs",
-    "old": "source.check_same_topology(dest, \"transplant\")?;",
-    "new": "if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "old": "    source.check_same_topology(dest, \"transplant\")?;\n    let src = source.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    if src.is_residual() || dst.is_residual() {\n        return Err(Error::Wire(format!(\n            \"残差跳连层不支持单元移植（层 {layer}）\"\n        )));\n    }",
+    "new": "    if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }\n    let src = source.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;",
     "pkg": "trit-wspace",
     "filter": "r85_transplant_and_rebase_reject_residual_topology_mismatch",
     "target": "test:redteam"
