@@ -76,6 +76,11 @@
     font-size: 13.5px; line-height: 1.5; color: #d6dbe3; white-space: pre;
   }
   #result:empty::before { content: "运行一次看结果"; color: #5d6673; }
+
+  .atpg { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .atpg h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  .atpg .actions { margin-top: 10px; }
 </style>
 </head>
 <body data-wasm="loading" data-mode="ternary">
@@ -122,6 +127,33 @@
     <button class="run" id="btn-equiv" disabled>等价</button>
   </div>
 
+  <section class="atpg">
+    <h2>网表 ATPG</h2>
+    <p class="hint">每行一条 input / output / gate；最多 10 个主输入，输出覆盖率与测试向量。</p>
+    <div class="grid">
+      <div class="row">
+        <div>
+          <label for="netlist">网表</label>
+          <textarea id="netlist" spellcheck="false">input a
+input b
+output y
+gate AND a b y</textarea>
+        </div>
+        <div>
+          <label for="atpg-algebra">语义</label>
+          <select id="atpg-algebra">
+            <option value="kleene">Kleene</option>
+            <option value="lukasiewicz">Łukasiewicz</option>
+            <option value="bochvar">Bochvar</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="run" id="btn-atpg" disabled>生成测试向量</button>
+    </div>
+  </section>
+
   <section class="out">
     <div class="out-head"><span id="status" role="status" aria-live="polite">就绪</span><span id="meta"></span></div>
     <pre id="result"></pre>
@@ -130,7 +162,7 @@
 
 <script type="module">
 import init, {
-  evalExpr, truthTable, equivalent, belnapEval, belnapTable,
+  evalExpr, truthTable, equivalent, belnapEval, belnapTable, belnapEquiv, atpg_js,
 } from "./pkg/trit_wasm.js";
 
 const $ = (id) => document.getElementById(id);
@@ -171,6 +203,23 @@ function renderCounterexample(counterexample) {
   return entries.map(([k, v]) => `${k}=${v}`).join("，");
 }
 
+function renderAtpg(data) {
+  const pct = (data.coverage * 100).toFixed(1);
+  const xPct = (data.x_coverage * 100).toFixed(1);
+  const lines = [
+    `覆盖 ${pct}%（${data.testable}/${data.total} 可测）`,
+    `测试向量 ${data.patterns.length} 个（穷举：${data.exhaustive ? "是" : "否"}；最优：${data.optimal ? "是" : "否"}；不可测：${data.untestable}；X 覆盖：${xPct}%）`,
+  ];
+  for (const [index, pattern] of data.patterns.entries()) {
+    const inputs = Object.entries(pattern.inputs).map(([k, v]) => `${k}=${v}`).join("，");
+    const covers = pattern.covers.length ? pattern.covers.join(",") : "无";
+    const dontCare = pattern.dont_care.length ? `；无关位 ${pattern.dont_care.join(",")}` : "";
+    lines.push(`  ${index + 1}. ${inputs} → 覆盖 [${covers}]${dontCare}`);
+  }
+  if (!data.patterns.length) lines.push("  （没有测试向量）");
+  return lines.join("\n");
+}
+
 async function runEval() {
   const expr = $("exprA").value;
   const assign = $("assign").value;
@@ -195,22 +244,29 @@ async function runTable() {
 }
 
 async function runEquiv() {
-  if (mode !== "ternary") {
-    setStatus("Belnap 等价请用 CLI：trit belnap equiv", "bad");
-    return;
-  }
+  const left = $("exprA").value;
+  const right = $("exprB").value;
+  const algebra = mode === "ternary" ? $("algebra").value : "belnap";
   const data = JSON.parse(
-    equivalent($("exprA").value, $("exprB").value, $("algebra").value),
+    mode === "ternary" ? equivalent(left, right, algebra) : belnapEquiv(left, right),
   );
   if (data.equivalent) {
     setStatus("等价", "ok");
     metaEl.textContent = `${data.variable_count} 个变量`;
-    resultEl.textContent = `A ≡ B 在 ${$("algebra").value} 下逐点相等\n变量数 ${data.variable_count}`;
+    resultEl.textContent = `A ≡ B 在 ${algebra} 下逐点相等\n变量数 ${data.variable_count}`;
   } else {
     setStatus("不等价", "bad");
     metaEl.textContent = `${data.variable_count} 个变量`;
     resultEl.textContent = `反例：${renderCounterexample(data.counterexample)}`;
   }
+}
+
+async function runAtpg() {
+  const algebra = $("atpg-algebra").value;
+  const data = JSON.parse(atpg_js($("netlist").value, algebra));
+  setStatus("ATPG 完成", "ok");
+  metaEl.textContent = `覆盖 ${(data.coverage * 100).toFixed(1)}% · ${data.patterns.length} 个向量 · ${algebra}`;
+  resultEl.textContent = renderAtpg(data);
 }
 
 function setMode(next) {
@@ -237,6 +293,7 @@ function guard(fn) {
 $("btn-eval").addEventListener("click", guard(runEval));
 $("btn-table").addEventListener("click", guard(runTable));
 $("btn-equiv").addEventListener("click", guard(runEquiv));
+$("btn-atpg").addEventListener("click", guard(runAtpg));
 $("tab3").addEventListener("click", () => setMode("ternary"));
 $("tab4").addEventListener("click", () => setMode("belnap"));
 document.addEventListener("keydown", (event) => {

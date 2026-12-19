@@ -1,15 +1,14 @@
 //! 前端验证的原生 oracle。
 //!
 //! 从 stdin 读 `{ "requests": [{ "op": "evalExpr", "args": [...] }] }`，
-//! 在宿主目标上调用与浏览器 WASM 共用同一份 `trit_wasm::api`，把结果写成
-//! `{ "results": [{ "ok": true, "value": "..." } | { "ok": false, "error": "..." }] }`。
-//! 浏览器端只需要证明「同一输入，WASM 产物与原生实现输出一致」。
+//! 在宿主目标上调用与浏览器 WASM 共用同一份 `trit_wasm::api` / `api_belnap`，
+//! 把结果写成 `{ "results": [{ "ok": true, "value": "..." } | { "ok": false, "error": "..." }] }`；浏览器端只需证明同一输入下 WASM 与原生输出一致。
 
 use std::io::{self, Read};
 
 use serde_json::{Value, json};
 
-use trit_wasm::api;
+use trit_wasm::{api, api_belnap};
 
 fn arg<'a>(args: &'a [Value], index: usize, op: &str) -> Result<&'a str, String> {
     args.get(index)
@@ -22,8 +21,9 @@ fn invoke(op: &str, args: &[Value]) -> Result<Result<String, String>, String> {
         "evalExpr" => api::eval_expr(arg(args, 0, op)?, arg(args, 1, op)?, arg(args, 2, op)?),
         "truthTable" => api::truth_table(arg(args, 0, op)?, arg(args, 1, op)?),
         "equivalent" => api::equivalent(arg(args, 0, op)?, arg(args, 1, op)?, arg(args, 2, op)?),
-        "belnapEval" => api::belnap_eval(arg(args, 0, op)?, arg(args, 1, op)?),
-        "belnapTable" => api::belnap_table(arg(args, 0, op)?),
+        "belnapEval" => api_belnap::eval(arg(args, 0, op)?, arg(args, 1, op)?),
+        "belnapTable" => api_belnap::table(arg(args, 0, op)?),
+        "belnapEquiv" => api_belnap::equivalent(arg(args, 0, op)?, arg(args, 1, op)?),
         "atpg" => api::atpg(arg(args, 0, op)?, arg(args, 1, op)?),
         other => return Err(format!("未知 op：{other}")),
     };

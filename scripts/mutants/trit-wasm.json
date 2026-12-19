@@ -33,10 +33,26 @@
  },
  {
   "name": "wasm: Belnap 赋值解析被硬编码成 a=T,b=T",
-  "file": "crates/trit-wasm/src/api.rs",
+  "file": "crates/trit-wasm/src/api_belnap.rs",
   "old": "let assignment = parse_b4_assignment(assign)?;",
   "new": "let assignment = parse_b4_assignment(\"a=T,b=T\")?;",
   "pkg": "trit-wasm",
   "filter": "belnap_conflict_is_false"
+ },
+ {
+  "name": "wasm: Belnap 等价结论取反",
+  "file": "crates/trit-wasm/src/api_belnap.rs",
+  "old": "\"equivalent\": counterexample.is_none(),",
+  "new": "\"equivalent\": counterexample.is_some(),",
+  "pkg": "trit-wasm",
+  "filter": "belnap_equivalence_reports_counterexample"
+ },
+ {
+  "name": "wasm: Belnap 等价变量上限检查被删",
+  "file": "crates/trit-wasm/src/api_belnap.rs",
+  "old": "if vars.len() > MAX_EQUIV_VARS {",
+  "new": "if false {",
+  "pkg": "trit-wasm",
+  "filter": "belnap_errors_keep_plain_string_messages_for_native_oracle"
  }
 ]

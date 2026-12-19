@@ -102,6 +102,16 @@ function curatedCases() {
     ["belnapTable", ["a & b & c"]],
     ["belnapTable", ["a & b & c & d & e & f & g"]],
     ["belnapTable", ["a &"]],
+    // belnapEquiv
+    ["belnapEquiv", ["!(a & b)", "!a | !b"]],
+    ["belnapEquiv", ["a & b", "b & a"]],
+    ["belnapEquiv", ["a | b", "b | a"]],
+    ["belnapEquiv", ["a & b", "a | b"]],
+    ["belnapEquiv", ["a & !a", "0"]],
+    ["belnapEquiv", ["a <=> b", "(a => b) & (b => a)"]],
+    ["belnapEquiv", ["a & b & c & d & e & f & g & h & i", "0"]],
+    ["belnapEquiv", ["a &", "a"]],
+    ["belnapEquiv", ["a", "a &"]],
     // atpg
     ["atpg", [andNetlist, "kleene"]],
     ["atpg", [andNetlist, "lukasiewicz"]],
@@ -160,6 +170,17 @@ function generatedCases() {
       id: `generated/belnap-table/${index}`,
       op: "belnapTable",
       args: [randomExpr(rng, 2)],
+    });
+  }
+  for (let index = 0; index < 4; index += 1) {
+    const expr = randomExpr(rng, 2);
+    cases.push({
+      id: `generated/belnap-equiv/${index}`,
+      op: "belnapEquiv",
+      args: [
+        index % 2 === 0 ? expr : `!!(${expr})`,
+        index % 2 === 0 ? `!!(${expr})` : randomExpr(rng, 2),
+      ],
     });
   }
   return cases;

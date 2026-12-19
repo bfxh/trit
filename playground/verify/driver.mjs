@@ -219,6 +219,8 @@ export class PageDriver {
         algebraDisabled: !!algebra?.disabled,
         tab3Selected: tab3?.getAttribute("aria-selected") ?? null,
         tab4Selected: tab4?.getAttribute("aria-selected") ?? null,
+        netlist: byId("netlist")?.value ?? null,
+        atpgAlgebra: byId("atpg-algebra")?.value ?? null,
         buttonsDisabled: [...document.querySelectorAll("button.run")].map((button) => button.disabled),
       };
     });
@@ -234,6 +236,7 @@ export class PageDriver {
         equivalent: "equivalent",
         belnapEval: "belnapEval",
         belnapTable: "belnapTable",
+        belnapEquiv: "belnapEquiv",
         atpg: "atpg_js",
       };
       return batch.map(({ op, args }) => {
