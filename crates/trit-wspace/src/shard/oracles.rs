@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::audit::{LogEntry, fnv};
 /// 单个分片有效 oracle 表最多保留多少项。
-pub(super) const MAX_SHARD_ORACLES: usize = 65_536;
+pub(crate) const MAX_SHARD_ORACLES: usize = 65_536;
 /// 一份分片日志跨所有分片的有效表项累计上限，避免累积表平方级指针放大。
 pub(super) const MAX_TOTAL_ORACLE_REFS: usize = 1_000_000;
 

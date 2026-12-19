@@ -114,7 +114,6 @@ pub struct Cost {
     /// 碰到的三值位置数（scale 不计入）。
     pub touched: usize,
 }
-
 impl Patch {
     /// 从编辑列表构造。
     #[must_use]
@@ -174,27 +173,28 @@ impl Patch {
         for edit in &self.edits {
             match *edit {
                 Edit::SetTrit { .. } => {
-                    cost.trits += 1;
-                    cost.touched += 1;
+                    cost.trits = cost.trits.saturating_add(1);
+                    cost.touched = cost.touched.saturating_add(1);
                 }
                 Edit::SetBias { .. } => {
-                    cost.biases += 1;
-                    cost.touched += 1;
+                    cost.biases = cost.biases.saturating_add(1);
+                    cost.touched = cost.touched.saturating_add(1);
                 }
-                Edit::SetScale { .. } => cost.scales += 1,
+                Edit::SetScale { .. } => cost.scales = cost.scales.saturating_add(1),
                 Edit::SwapRows { layer, .. } => {
-                    cost.row_ops += 1;
+                    cost.row_ops = cost.row_ops.saturating_add(1);
                     let cols = net.layer(layer).map_or(0, |l| l.cols());
-                    cost.touched += 2 * cols + 2;
+                    let touched = cols.saturating_mul(2).saturating_add(2);
+                    cost.touched = cost.touched.saturating_add(touched);
                 }
                 Edit::NegateRow { layer, .. } => {
-                    cost.row_ops += 1;
+                    cost.row_ops = cost.row_ops.saturating_add(1);
                     let cols = net.layer(layer).map_or(0, |l| l.cols());
-                    cost.touched += cols + 1;
+                    cost.touched = cost.touched.saturating_add(cols.saturating_add(1));
                 }
                 Edit::SetTile { rows, cols, .. } | Edit::FillTile { rows, cols, .. } => {
-                    cost.tile_ops += 1;
-                    cost.touched += rows.saturating_mul(cols);
+                    cost.tile_ops = cost.tile_ops.saturating_add(1);
+                    cost.touched = cost.touched.saturating_add(rows.saturating_mul(cols));
                 }
             }
         }

@@ -905,7 +905,7 @@
   },
   {
     "name": "wspace-shard: 分片不复用 oracle 表",
-    "file": "crates/trit-wspace/src/shard.rs",
+    "file": "crates/trit-wspace/src/shard/into.rs",
     "old": "            let parent = if shards.is_empty() {\n                None\n            } else {\n                Some(shards.len() - 1)\n            };",
     "new": "            let parent = None;",
     "pkg": "trit-wspace",
@@ -913,7 +913,7 @@
   },
   {
     "name": "wspace-shard: 增量表包含父表项",
-    "file": "crates/trit-wspace/src/shard.rs",
+    "file": "crates/trit-wspace/src/shard/into.rs",
     "old": ".filter(|oracle| !inherited_keys.contains(&value_key(oracle.as_ref())))",
     "new": ".filter(|_| { let _ = &inherited_keys; true })",
     "pkg": "trit-wspace",
@@ -3222,9 +3222,9 @@
   },
   {
     "name": "wspace: 日志验证集上限恒放行",
-    "file": "crates/trit-wspace/src/audit/limits.rs",
-    "old": "if oracle.len() > MAX_LOGGED_ORACLE {",
-    "new": "if oracle.len() > MAX_LOGGED_ORACLE && false {",
+    "file": "crates/trit-wspace/src/audit/limits/preflight.rs",
+    "old": "    if let Some(count) = declared_samples(value)\n        && count > MAX_LOGGED_ORACLE\n    {\n        return Err(too_large(count));\n    }\n    let oracle = wire::oracle_from_value(value)?;\n    if oracle.len() > MAX_LOGGED_ORACLE {",
+    "new": "    let _ = declared_samples(value);\n    let oracle = wire::oracle_from_value(value)?;\n    if oracle.len() > MAX_LOGGED_ORACLE && false {",
     "pkg": "trit-wspace",
     "filter": "r57_log_and_shard_parse_enforce_oracle_size_limit",
     "target": "test:redteam"
@@ -3344,6 +3344,60 @@
     "new": "Some((root, existing)) => (Some(Arc::new(existing.as_ref().clone())), Some(*root)),",
     "pkg": "trit-wspace",
     "filter": "r62_audit_record_with_oracle_shares_storage_and_roundtrips",
+    "target": "test:redteam"
+  },
+  {
+    "name": "audit-limits: domain 上限预检跳过",
+    "file": "crates/trit-wspace/src/audit/limits/preflight.rs",
+    "old": "    base.checked_pow(vars as u32)",
+    "new": "    Some(1)",
+    "pkg": "trit-wspace",
+    "filter": "r63_logged_oracle_limit_rejects_declared_large_domain_before_parse",
+    "target": "test:redteam"
+  },
+  {
+    "name": "audit-limits: 显式条数预检跳过",
+    "file": "crates/trit-wspace/src/audit/limits/preflight.rs",
+    "old": "        let inputs = value.get(\"inputs\").and_then(Value::as_array).map(Vec::len);\n        let outputs = value.get(\"outputs\").and_then(Value::as_array).map(Vec::len);",
+    "new": "        let inputs = Some(1usize);\n        let outputs = Some(1usize);",
+    "pkg": "trit-wspace",
+    "filter": "r63_logged_oracle_limit_rejects_declared_large_domain_before_parse",
+    "target": "test:redteam"
+  },
+  {
+    "name": "checkpoint: 跳过 oracle 大小校验",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
+    "old": "                crate::audit::limits::check_logged_oracle(oracle)?;",
+    "new": "                let _ = crate::audit::limits::check_logged_oracle(oracle);",
+    "pkg": "trit-wspace",
+    "filter": "r64_checkpoint_rejects_oversized_and_too_many_oracles",
+    "target": "test:redteam"
+  },
+  {
+    "name": "checkpoint: 跳过 oracle 表项数上限",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
+    "old": "            if items.len() > crate::shard::MAX_SHARD_ORACLES {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r64_checkpoint_rejects_oversized_and_too_many_oracles",
+    "target": "test:redteam"
+  },
+  {
+    "name": "shard: into_shards 跳过单表上限",
+    "file": "crates/trit-wspace/src/shard/into.rs",
+    "old": "            if inherited.len().saturating_add(local.len()) > MAX_SHARD_ORACLES {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r65_into_shards_rejects_per_shard_oracle_table_over_limit",
+    "target": "test:redteam"
+  },
+  {
+    "name": "edit: cost 累加不饱和",
+    "file": "crates/trit-wspace/src/edit.rs",
+    "old": "                    cost.touched = cost.touched.saturating_add(rows.saturating_mul(cols));",
+    "new": "                    cost.touched += rows.saturating_mul(cols);",
+    "pkg": "trit-wspace",
+    "filter": "r66_patch_cost_saturates_on_untrusted_tile_sizes",
     "target": "test:redteam"
   }
 ]

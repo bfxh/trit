@@ -11,18 +11,17 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::audit::{
-    AuditLog, GENESIS, LogEntry, ReplayReport, ReplayState, chain_of, parse_entry, replay_entries,
+    GENESIS, LogEntry, ReplayReport, ReplayState, chain_of, parse_entry, replay_entries,
 };
 use crate::error::{Error, Result};
 use crate::net::Net;
 mod checkpoint;
+mod into;
 mod oracles;
 mod text;
 pub use checkpoint::verify_checkpoint;
-pub(crate) use oracles::value_key;
-use oracles::{
-    MAX_SHARD_ORACLES, MAX_TOTAL_ORACLE_REFS, clone_values, oracle_table, oracles_digest,
-};
+pub(crate) use oracles::{MAX_SHARD_ORACLES, value_key};
+use oracles::{MAX_TOTAL_ORACLE_REFS, clone_values, oracles_digest};
 use text::shard_text;
 /// 分片 header 的版本。
 pub const SHARD_VERSION: u64 = 2;
@@ -83,64 +82,6 @@ impl Shard {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShardedLog {
     shards: Vec<Shard>,
-}
-
-impl AuditLog {
-    /// 按条数切分（先验证整条链；空日志得到 0 个分片）。
-    pub fn into_shards(self, max_entries: usize) -> Result<ShardedLog> {
-        if max_entries == 0 {
-            return Err(Error::Audit("分片大小必须大于 0".into()));
-        }
-        self.verify_chain()?;
-        let entries = self.entries().to_vec();
-        let mut shards: Vec<Shard> = Vec::new();
-        let mut offset = 0usize;
-        let mut prev = GENESIS;
-        let mut inherited: Vec<Arc<Value>> = Vec::new();
-        let mut inherited_keys: HashSet<String> = HashSet::new();
-        let mut total_refs = 0usize;
-        while offset < entries.len() {
-            let end = (offset + max_entries).min(entries.len());
-            let chunk = &entries[offset..end];
-            let local: Vec<Arc<Value>> = oracle_table(chunk)
-                .into_iter()
-                .filter(|oracle| !inherited_keys.contains(&value_key(oracle.as_ref())))
-                .collect();
-            let digest = oracles_digest(&local);
-            let mut oracles = inherited.clone();
-            for oracle in &local {
-                inherited_keys.insert(value_key(oracle.as_ref()));
-                oracles.push(oracle.clone());
-            }
-            total_refs = total_refs
-                .checked_add(oracles.len())
-                .filter(|total| *total <= MAX_TOTAL_ORACLE_REFS)
-                .ok_or_else(|| Error::Audit("分片 oracle 表累计引用超过上限".into()))?;
-            let head = chunk.last().map_or(prev, |entry| entry.chain);
-            let parent = if shards.is_empty() {
-                None
-            } else {
-                Some(shards.len() - 1)
-            };
-            shards.push(Shard {
-                header: ShardHeader {
-                    shard: shards.len(),
-                    first_seq: offset,
-                    count: chunk.len(),
-                    prev,
-                    head,
-                    oracles: oracles.clone(),
-                    oracle_parent: parent,
-                    oracles_digest: digest,
-                },
-                entries: chunk.to_vec(),
-            });
-            inherited = oracles;
-            prev = head;
-            offset = end;
-        }
-        Ok(ShardedLog { shards })
-    }
 }
 
 impl ShardedLog {
