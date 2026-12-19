@@ -1840,7 +1840,11 @@
     },
     {
       "file": "crates/trit-cli/src/prove/normalize.rs",
-      "lines": 238
+      "lines": 235
+    },
+    {
+      "file": "crates/trit-cli/src/prove/normalize_equiv.rs",
+      "lines": 393
     },
     {
       "file": "crates/trit-cli/src/prove/report.rs",
@@ -2051,6 +2055,10 @@
       "lines": 4
     },
     {
+      "file": "crates/trit-cli/tests/groups/cli_prove_normalize_equiv.rs",
+      "lines": 4
+    },
+    {
       "file": "crates/trit-cli/tests/groups/cli_prove_witness.rs",
       "lines": 12
     },
@@ -2217,6 +2225,10 @@
     {
       "file": "crates/trit-cli/tests/prove_normalize_cmd.rs",
       "lines": 132
+    },
+    {
+      "file": "crates/trit-cli/tests/prove_normalize_equiv_cmd.rs",
+      "lines": 168
     },
     {
       "file": "crates/trit-cli/tests/prove_rat_cmd.rs",

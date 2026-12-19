@@ -28,6 +28,7 @@ mod int;
 mod limits;
 mod modn;
 mod normalize;
+mod normalize_equiv;
 mod report;
 mod schema;
 mod source;
@@ -67,7 +68,6 @@ pub(crate) fn cmd_prove(args: &ProveArgs) -> Result<()> {
         auto::run_auto(left, right, args)
     }
 }
-
 // ---------------------------------------------------------------- GF(3) 后端
 
 fn run_gf3(left: &str, right: &str, opts: &ProveArgs) -> Result<()> {

@@ -204,9 +204,10 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   路径也可以写在一份清单里（`--manifest`，每行一份、`#` 注释、相对路径按清单所在目录解析），
   清单只负责展开成同一串路径，判定的还是同一条复核代码；CI 每次 PR 用
   `scripts/cert_manifest_gate.py` 走一遍生成 → 写清单 → 按清单复核 → 篡改一份必须整批退 1；
-  清单里 IR 三份之外，prove 侧四类都上了清单：整数展开、模 n 展开、整数证伪（`--int` 退 2 也照落
-  证书）、赋值反例（`kind=witness`）；三类篡改（展开系数、证伪点名的系数、反例的赋值点）各自
-  整批退 1 并只点名被改的那一份；
+  清单里 IR 三份之外，prove 侧七类都上了清单：整数展开、模 n 展开、整数证伪（`--int` 退 2 也照落
+  证书）、赋值反例（`kind=witness`）、规范形（`kind=rational-normal-form`）、判等等价与判等
+  不等价（`kind=rational-equivalence`）；六类篡改（展开系数、证伪点名的系数、反例赋值点、
+  规范形系数、判等项表、判等反例值）各自整批退 1 并只点名被改的那一份；
   Lean 锚点（`lean/TritFormal/IrCert.lean`）只从证书文本独立解析、独立重算，`scripts/ir_align.py`
   把它的输出与 Rust 检查器逐字比对——两套实现不共享解析代码，同一个解析 bug 不会让两边一起错；
   比对对象既包括仓库里的 11 份固定语料，也包括运行期用 `trit ir cert` 现写的 9 份（三个代数、
@@ -217,19 +218,21 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   （`lean/TritFormal/ProveCert.lean`）：Lean 侧自带多项式引擎与语句解析器，只从证书文本
   读变量表、两侧语句与两张展开表，重新展开后与证书记录逐项比对；含除法时按有理式
   交叉相乘，`a/b ≡ c/d` 比的是 `a*d` 与 `c*b`，分母恒为零的语句直接拒。`scripts/prove_align.py`
-  用 `trit prove --cert` 现写 14 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
-  `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除），把证书里的表压成规范形后
-  与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
+  用 `trit prove --cert` 现写 16 份证书（双目、括号与优先级、三元、带系数常量、九项展开、
+  `1/x+1/y`、`(x^2-1)/(x-1)`、`(x+1)/(x-1)`、减法、连除、稀疏变量 `z+1`、`y*z+1`），
+  把证书里的表压成规范形后与 Lean 输出逐字比对。反证：改证书里任一系数 ⇒ Lean 判「交叉相乘后不一致」，rc=1；
 - 整数证书的**变量表与强度**从这一版起也复核：`field.vars` 与 `certificate.vars` 都只是
-  写证书的人的说法，而两张展开表的键只是指数向量——第几个槽对应哪个变量全靠变量表。
+  写证书的人的说法；指数向量的槽位固定对应 `x=0 / y=1 / z=2`，变量表按名字登记实际出现的
+  变量，不再按列表位置重排槽位（否则 `z+1` 这类稀疏变量证书会把 z 错认成 x）。
   复核器按 `int/judge.rs` 同一套办法重算（两侧交叉相乘后出现过的变量、按名字排序），
   要求两处记录都与它逐字一致；`strength` 必须是 `integer`（Z 上没有模数可弱化，写
   `modn`／`none` 不是更保守，是没有意义的说法）。`ProveCert.lean` 的同一处锚点也对账：
   两侧 `vars` 必须相等、`strength` 必须是 `integer`、`field.vars` 里每个变量都得在一侧
-  展开中真的出现（多写的变量等于给指数槽乱贴名字）。反证：把 `certificate.vars` 改成
-  `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：证书 ["x","y","z"] /
-  重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；改名成 `["x","w"]`
-  ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报「应为 integer」（门禁：`scripts/prove_align.py`）；
+  展开中真的出现（多写的变量等于给指数槽乱贴名字），且只允许 `x/y/z`、不重复。反证：把
+  `certificate.vars` 改成 `["x","y","z"]` ⇒ 「certificate.vars 与重算的变量表不一致：
+  证书 ["x","y","z"] / 重算 ["x","y"]」、Lean「certificate.vars 与 field.vars 不一致」；
+  改名成 `["x","w"]` ⇒ Rust 同上、Lean「未知变量 y」；`strength` 改 `modn` ⇒ 两侧都报
+  「应为 integer」；稀疏 `z+1` / `y*z+1` 证书现也通过并纳入 `scripts/prove_align.py`；
 - 整数证伪证书（`verdict=refuted`，`trit prove --int` 证伪时退 2 但照样落证书）从这一版起
   也带 `certificate`（两张展开表）与 `counterexample = {kind, term, lhs, rhs}`：`--check`
   先逐项复算两张表、再按指数向量字典序找第一个系数不同的项，要求它就是证书点名的项、
@@ -246,19 +249,19 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   `--mod-n` 证成时证书只有左侧一张表，自动降级证书的两张表都要对上。现写 8 份
   （含 2 份除法、1 份减法）。反证：把一份证书的系数 `2` 改成 `3` ⇒ 「模 7 交叉相乘后
   左侧不一致」；只改 `certificate.modulus` ⇒ 「与 field.modulus 不一致」；
-- 模 n 证书的**变量表与环名**从这一版起也复核：模展开表的键同样是指数向量，第几个槽
-  对应哪个变量全靠 `field.vars`；`field.ring` 又拿同一份变量表拼出来。复核器按 `judge`
-  同一套重算（两侧交叉相乘后出现过的变量、去重、排序），要求 `field.vars` 与它逐字
-  一致；`field.ring` 要么只写模数，要么把同一份变量表也拼进去——拼了就必须拼对。单模
-  证成、单模证伪、多模证成三条路径共用这一份复核。反证：`field.vars` 改成
-  `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：证书 ["x", "y", "z"] / 重算
-  ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报 `field.ring` 不一致；多模证书把
-  `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；`ModNCert.lean` 的锚点也跟上了：`field.ring`
-  必须与「模数 + 变量表」拼出来的写法一致，变量表里每个名字都得在某张表里真的用到（名
-  字多的那一份等于给指数槽乱贴名字）、表里用到的槽位也不能超出变量表。反证：给
-  `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；`field.ring` 改成
-  `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：Z/5Z[x,w]／重算 Z/5Z[x,y]」，
-  多模的 `Z/5Z×Z/7Z[x,w]` 同理（门禁：`scripts/prove_align.py`）；
+- 模 n 证书的**变量表与环名**从这一版起也复核：模展开表的指数槽位同样固定
+  `x=0 / y=1 / z=2`，`field.vars` 按名字登记实际出现的变量，不再按列表位置重排槽位；
+  `field.ring` 又拿同一份变量表拼出来。复核器按 `judge` 同一套重算（两侧交叉相乘后
+  出现过的变量、去重、排序），要求 `field.vars` 与它逐字一致；`field.ring` 要么只写模数，
+  要么把同一份变量表也拼进去——拼了就必须拼对。单模证成、单模证伪、多模证成三条路径共用
+  这一份复核。反证：`field.vars` 改成 `["x","y","z"]` ⇒ 「field.vars 与重算的变量表不一致：
+  证书 ["x", "y", "z"] / 重算 ["x", "y"]」；`field.ring` 改成 `Z/5Z[x,w]` ⇒ 报
+  `field.ring` 不一致；多模证书把 `field.ring` 改成 `Z/5Z×Z/7Z[x,w]` 同样被拒；
+  `ModNCert.lean` 的锚点也跟上了：`field.ring` 必须与「模数 + 变量表」拼出来的写法一致，
+  变量表只允许 `x/y/z`、不重复，每个名字都得在其固定槽位的某张表里真的用到、表里用到的
+  槽位也不能超出变量表。反证：给 `field.vars` 添一个 `z` ⇒ 「变量 z 在任何一张表里都没出现」；
+  `field.ring` 改成 `Z/5Z[x,w]` ⇒ 「证书里的 field.ring 与变量表不一致：
+  Z/5Z[x,w]／重算 Z/5Z[x,y]」，多模的 `Z/5Z×Z/7Z[x,w]` 同理（门禁：`scripts/prove_align.py`）；
 - 模 n 的证伪证书（`verdict=refuted`，`--mod-n` 与自动流水线的模预筛共用一份形状）
   从这一版起也带 `certificate`：两张模展开表 + `counterexample = {kind, modulus, term, lhs, rhs}`。
   `--check` 先逐项复算两张表（与证成同一条交叉相乘口径）、再按指数向量字典序找第一个
@@ -310,7 +313,8 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   （`1/2`、`-1/2`），含 `/` 的语句因此也能出反例。`scripts/prove_align.py` 现写 6 份反例
   （`(x+1)^2` vs `x^2+1`、`(x+y)^2` vs `x^2+y^2`、`(2*x+1)^2` vs `4*x^2+1`、
   `(x+2)^3` vs `x^3+8`、`1/x` vs `1/(x+1)`、`1/(x-2)` vs `1/(x-1)`），
-  比对规模到 14 整数/有理 + 4 整数证伪 + 8 单模 + 4 单模证伪 + 4 多模 + 6 反例 + 6 规范形 = 46 份。反证：
+  比对规模到 16 整数/有理 + 4 整数证伪 + 9 单模 + 4 单模证伪 + 4 多模 + 6 反例 + 8 规范形 +
+  13 判等 = 64 份。反证：
   改任一份的左侧记录值 ⇒ 「证书与反例记录不一致」；把分数反例的左侧记录值 `1→2` ⇒
   「左侧值不一致：重算 1 / 证书 2」；把点改成两侧相等 ⇒
   「证书声称反例，但代入后两侧都等于 …」；
@@ -318,12 +322,22 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   `ProveCert.lean` 的 `parseNormalize`/`verifyNormalize` 只从证书文本读 `statement.lhs/rhs`、
   顶层与 `certificate` 内的变量表（只允许 `x/y/z`、不重复、≤3 个）和两张稀疏项表，核对顶层
   重复字段与证书内一致、分母非零，并用同一套多项式引擎验证 `lhs*den = num*lhs.den`、
-  `rhs*den = num*rhs.den` 以及两侧交叉相乘恒等。`scripts/prove_align.py` 现写 6 份规范形证书
-  （单变量约分、多变量约分、整数内容、互素保持、高次展开），与 Lean 输出逐字比对；反证：
-  把分子项表系数改一位、把右侧规范形原文改成 `x + 999`，Lean 锚点都必须拒绝（`prove_align.py`
-  在同一轮自动跑这两份反向注入，任一被放过即整条门禁判红）。最小性（GCD 已约尽）不在 Lean
-  侧重算，由 Rust `--check` 从原表达式重算规范形文本与项表保证——两侧锚点范围写清，不拿
-  等式验证冒充规范最小性证明；
+  `rhs*den = num*rhs.den` 以及两侧交叉相乘恒等。变量槽位固定 `x=0 / y=1 / z=2`，`vars` 只作
+  出现变量白名单，不按列表位置重排。`scripts/prove_align.py` 现写 8 份规范形证书
+  （单变量约分、多变量约分、整数内容、互素保持、高次展开、稀疏 `z+1`、`(z^2-y^2)/(z-y)`），
+  与 Lean 输出逐字比对；反证：把分子项表系数改一位、把右侧规范形原文改成 `x + 999`、把稀疏
+  证书的 z 槽挪到 y 槽，Lean 锚点都必须拒绝（`prove_align.py` 在同一轮自动跑三份反向注入，
+  任一被放过即整条门禁判红）。最小性（GCD 已约尽）不在 Lean 侧重算，由 Rust `--check` 从原
+  表达式重算规范形文本与项表保证——两侧锚点范围写清，不拿等式验证冒充规范最小性证明；
+- 双表达式判等证书（`kind=rational-equivalence`，`trit prove --normalize LHS RHS` 落盘）新增
+  Lean 锚点 `lean/TritFormal/EquivCert.lean` + `lean/scripts/equiv_vectors.lean`：只读证书文本，
+  核对顶层与 `certificate` 内 `left_*`/`right_*` 重复字段、`equal` 与 `verdict` 一致，对两侧
+  分别验证原表达式 = 规范形项表且规范形文本 = 同一有理式；`equivalent` 要求两侧规范形项表逐项
+  一致，`different` 要求两侧项表不同且用非负整数反例点自行代入两侧原表达式重算，核对分母非零、
+  记录值逐字一致且两侧不等。`scripts/prove_align.py` 现写 13 份判等证书（7 等价、6 不等价，
+  含稀疏 `z+1` vs `y+1`、约分、可再约分、`x*(x-1)*(x-2)` 反例在 `x=3`）；反向注入三份篡改
+  （改一侧项表、改反例记录值、把等价改判不等价）Lean 全部拒绝。两侧判等协议与 `--check`
+  在 `crates/trit-cli/src/prove/normalize_equiv.rs` 中单独比对重复字段与反例；
 - SIMD 路径与标量路径等价（见 §7 的分层口径）；
 - 并发、`unsafe`、内存模型；
 - Verus 自身、z3 模型、Rust 编译器的可信基。

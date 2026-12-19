@@ -12,6 +12,8 @@
   `kind=witness` 是反例证书：`counterexample.point` 与记录的两个整数值；
   `kind=rational-normal-form` 是规范化证书：`certificate.numerator/denominator`
   两张稀疏项表 + `statement.lhs/rhs`；
+  `kind=rational-equivalence` 是双表达式判等证书：`certificate` 与顶层的
+  `left_*`/`right_*` 规范形字段，`different` 时另带 `counterexample` 非负整数点；
   `verdict=refuted` 也是证书：`certificate` 里两张展开表 + `counterexample` 的
   `term`/`lhs`/`rhs`（`--int` 证伪时落这一种，`--check` 先复算表再认反例）。
   含除法的语句在整数/模 n 证书里是交叉相乘后的展开表，不再是分母形式；
@@ -19,7 +21,8 @@
   `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
   `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对；
   `scripts/normalize_vectors.lean` 复核 `rational-normal-form` 证书，检查证书分子/分母
-  与两侧表达式交叉相乘恒等。三者都打印同一组规范形。
+  与两侧表达式交叉相乘恒等；`scripts/equiv_vectors.lean` 复核 `rational-equivalence`
+  证书，检查两侧规范形等式，并在 `different` 时用反例点代入重算。四者都打印同一组规范形。
 
 两侧打印的行必须完全一致（路径、kind、左展开、右展开）。任何一行不同都判红：
 这说明有一侧的解析或展开与另一侧漂移了。`--self-test` 只跑比对器的反例，不碰工具链。
@@ -55,6 +58,8 @@ CASES: list[tuple[str, str]] = [
     ("(x+1)/(x-1)", "(x^2+2*x+1)/(x^2-1)"),
     ("(x-y)^2", "x^2-2*x*y+y^2"),
     ("x/y/z", "x/(y*z)"),
+    ("z+1", "z+1"),
+    ("y*z+1", "z*y+1"),
 ]
 
 # 整数证伪证书：`trit prove --int` 对不等的语句落 verdict=refuted，
@@ -77,6 +82,7 @@ MOD_CASES: list[tuple[str, str, int]] = [
     ("1/x+1/y", "(x+y)/(x*y)", 7),
     ("(x^2-1)/(x-1)", "x+1", 11),
     ("(x-y)^2", "x^2-2*x*y+y^2", 7),
+    ("z+1", "1+z", 7),
 ]
 
 # 模 n 证伪证书：`--mod-n` 判不等时也落两张表（`verdict=refuted`），
@@ -116,6 +122,26 @@ NORMALIZE_CASES: list[str] = [
     "(x+1)/(x+2)",
     "(x^2*y-y)/(x*y-y)",
     "(x^3-1)/(x-1)",
+    "z+1",
+    "(z^2-y^2)/(z-y)",
+]
+
+# 双表达式判等证书：覆盖等价（约分、整数内容、稀疏变量、可约分）与不等价
+# （稀疏变量、反例点需要搜索的表达式、多变量）；不等价证书另带非负整数反例点。
+EQUIV_CASES: list[tuple[str, str]] = [
+    ("(x^2-1)/(x-1)", "x+1"),
+    ("(x^2-y^2)/(x-y)", "x+y"),
+    ("(2*x+2)/(4*x+4)", "1/2"),
+    ("x/y", "x*y/y^2"),
+    ("z+1", "1+z"),
+    ("x*z+1", "1+z*x"),
+    ("(z^2-y^2)/(z-y)", "z+y"),
+    ("x+1", "x+2"),
+    ("y+1", "y+2"),
+    ("z+1", "y+1"),
+    ("x/(y+1)", "x/(y+2)"),
+    ("(x+y)^2", "x^2+y^2"),
+    ("x*(x-1)*(x-2)", "0"),
 ]
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -190,6 +216,8 @@ def generated_lines(path: Path) -> list[str]:
         return [
             "\t".join([str(path), kind, canonical(cert["lhs"]), canonical(cert["rhs"])])
         ]
+    if kind == "rational-equivalence":
+        return [equivalence_line(path, data)]
     if kind == "modn-expansion":
         return [
             "\t".join(
@@ -237,6 +265,43 @@ def normalize_line(path: Path, data: dict) -> str:
     return "\t".join(
         [str(path), "normalize", canonical(cert["numerator"]), canonical(cert["denominator"])]
     )
+
+
+def equivalence_line(path: Path, data: dict) -> str:
+    """判等证书压成一行：路径、kind、verdict、左右规范形项表（不等价再带反例）。"""
+    if data.get("backend", "") != "normalize":
+        raise ValueError(f"{path.name} 的 backend 不是 normalize：{data.get('backend')!r}")
+    cert = data["certificate"]
+    if cert.get("kind") != "rational-equivalence":
+        raise ValueError(f"{path.name} 的证书种类不是 rational-equivalence：{cert.get('kind')!r}")
+    verdict = data.get("verdict")
+    if verdict not in ("equivalent", "different"):
+        raise ValueError(f"{path.name} 的 verdict 不是 equivalent/different：{verdict!r}")
+    if bool(cert.get("equal")) != (verdict == "equivalent"):
+        raise ValueError(f"{path.name} 的 certificate.equal 与 verdict 矛盾：{verdict!r}")
+    row = [
+        str(path),
+        "equivalence",
+        str(verdict),
+        canonical(cert["left_numerator"]),
+        canonical(cert["left_denominator"]),
+        canonical(cert["right_numerator"]),
+        canonical(cert["right_denominator"]),
+    ]
+    if verdict == "equivalent":
+        if data.get("counterexample") is not None:
+            raise ValueError(f"{path.name} 的 equivalent 证书不应带 counterexample")
+        return "\t".join(row)
+    cex = data["counterexample"]
+    point = cex["point"]
+    row.extend(
+        [
+            ",".join(str(point[axis]) for axis in ("x", "y", "z")),
+            str(cex["lhs"]),
+            str(cex["rhs"]),
+        ]
+    )
+    return "\t".join(row)
 
 
 def padded_term(path: Path, raw: list[int]) -> list[int]:
@@ -356,21 +421,37 @@ def write_normalize_cert(out_dir: Path, name: str, expr: str) -> Path | None:
     return path
 
 
-def generate(
-    out_dir: Path,
-) -> (
-    tuple[
-        list[Path],
-        list[Path],
-        list[Path],
-        list[Path],
-        list[Path],
-        list[Path],
-        list[Path],
+def write_equivalence_cert(
+    out_dir: Path, name: str, lhs: str, rhs: str
+) -> Path | None:
+    """用 `trit prove --normalize LHS RHS` 写一份判等证书（退出 0 或 2 都算成功）。"""
+    path = out_dir / name
+    cmd = [
+        "cargo",
+        "run",
+        "--quiet",
+        "--locked",
+        "-p",
+        "trit-cli",
+        "--",
+        "prove",
+        "--normalize",
+        lhs,
+        rhs,
+        "--cert",
+        str(path),
     ]
-    | None
-):
-    """用真实的 `trit prove` 写出七类证书；失败返回 None。"""
+    proc = run(cmd, ROOT)
+    if not cert_ok(proc.returncode, path.is_file()):
+        sys.stderr.write(proc.stdout)
+        sys.stderr.write(proc.stderr)
+        sys.stderr.write(f"prove 锚点：现写判等证书失败（`{lhs}` ≟ `{rhs}`）\n")
+        return None
+    return path
+
+
+def generate(out_dir: Path) -> tuple[list[Path], ...] | None:
+    """用真实的 `trit prove` 写出八类证书；失败返回 None。"""
     poly: list[Path] = []
     for index, (lhs, rhs) in enumerate(CASES, start=1):
         made = write_cert(out_dir, f"prove-{index:02d}.json", lhs, rhs, None)
@@ -415,7 +496,13 @@ def generate(
         if made is None:
             return None
         normalize.append(made)
-    return poly, int_refuted, modn, modn_refuted, multi, witness, normalize
+    equiv: list[Path] = []
+    for index, (lhs, rhs) in enumerate(EQUIV_CASES, start=1):
+        made = write_equivalence_cert(out_dir, f"equiv-{index:02d}.json", lhs, rhs)
+        if made is None:
+            return None
+        equiv.append(made)
+    return poly, int_refuted, modn, modn_refuted, multi, witness, normalize, equiv
 
 
 def self_test() -> int:
@@ -503,6 +590,70 @@ def self_test() -> int:
         ),
     )
     check("没写盘不认", cert_ok(0, False) is False)
+    equiv_sample = {
+        "backend": "normalize",
+        "verdict": "equivalent",
+        "certificate": {
+            "kind": "rational-equivalence",
+            "equal": True,
+            "left_numerator": {"1,0,0": "1"},
+            "left_denominator": {"0,0,0": "1"},
+            "right_numerator": {"0,0,1": "1"},
+            "right_denominator": {"0,0,0": "1"},
+        },
+    }
+    check(
+        "判等等价一行",
+        equivalence_line(Path("e.json"), equiv_sample)
+        == "e.json\tequivalence\tequivalent\t1,0,0:1\t0,0,0:1\t0,0,1:1\t0,0,0:1",
+    )
+    equiv_different = {
+        **equiv_sample,
+        "verdict": "different",
+        "certificate": {**equiv_sample["certificate"], "equal": False},
+        "counterexample": {
+            "point": {"x": 3, "y": 0, "z": 1},
+            "lhs": "6",
+            "rhs": "0",
+        },
+    }
+    check(
+        "判等不等价一行",
+        equivalence_line(Path("d.json"), equiv_different)
+        == "d.json\tequivalence\tdifferent\t1,0,0:1\t0,0,0:1\t0,0,1:1\t0,0,0:1\t3,0,1\t6\t0",
+    )
+    check(
+        "判等 backend 校验",
+        _raises(lambda: equivalence_line(Path("e.json"), {**equiv_sample, "backend": "z"})),
+    )
+    check(
+        "判等 kind 校验",
+        _raises(
+            lambda: equivalence_line(
+                Path("e.json"),
+                {
+                    **equiv_sample,
+                    "certificate": {**equiv_sample["certificate"], "kind": "rational-normal-form"},
+                },
+            )
+        ),
+    )
+    check(
+        "判等 equal 与 verdict 对账",
+        _raises(
+            lambda: equivalence_line(
+                Path("e.json"),
+                {
+                    **equiv_different,
+                    "certificate": {**equiv_different["certificate"], "equal": True},
+                },
+            )
+        ),
+    )
+    check(
+        "判等等价证书拒反例",
+        _raises(lambda: equivalence_line(Path("e.json"), {**equiv_sample, "counterexample": {}})),
+    )
     sample_mod_ref = {
         "verdict": "refuted",
         "certificate": {"kind": "modn-expansion", "modulus": 7},
@@ -552,16 +703,18 @@ def main() -> int:
         made = generate(Path(tmp))
         if made is None:
             return 1
-        poly, int_refuted, modn, modn_refuted, multi, witness, normalize = made
+        poly, int_refuted, modn, modn_refuted, multi, witness, normalize, equiv = made
         try:
             expected: list[str] = []
-            for path in poly + int_refuted + modn + modn_refuted + multi + witness + normalize:
+            for path in (
+                poly + int_refuted + modn + modn_refuted + multi + witness + normalize + equiv
+            ):
                 expected.extend(generated_lines(path))
         except (ValueError, KeyError, json.JSONDecodeError) as err:
             sys.stderr.write(f"prove 锚点：证书结构不对：{err}\n")
             return 1
 
-        # 反向证明：改证书项表、改右侧规范形原文都必须被 Lean 侧拒绝。
+        # 反向证明：篡改规范形、判等与稀疏变量槽位的证书都必须被 Lean 侧拒绝。
         tampered = json.loads(normalize[0].read_text(encoding="utf-8"))
         key = sorted(tampered["certificate"]["numerator"])[0]
         tampered["certificate"]["numerator"][key] = str(
@@ -573,6 +726,53 @@ def main() -> int:
         bad_rhs_data["statement"]["rhs"] = "x + 999"
         bad_rhs = Path(tmp) / "bad-normalize-rhs.json"
         bad_rhs.write_text(json.dumps(bad_rhs_data, ensure_ascii=False), encoding="utf-8")
+        sparse_path = next(
+            path
+            for path in normalize
+            if json.loads(path.read_text(encoding="utf-8")).get("vars") == ["z"]
+        )
+        sparse_data = json.loads(sparse_path.read_text(encoding="utf-8"))
+        sparse_num = dict(sparse_data["certificate"]["numerator"])
+        sparse_num["0,1,0"] = sparse_num.pop("0,0,1")
+        sparse_data["certificate"]["numerator"] = sparse_num
+        sparse_data["numerator"] = sparse_num
+        bad_sparse = Path(tmp) / "bad-normalize-sparse-slot.json"
+        bad_sparse.write_text(json.dumps(sparse_data, ensure_ascii=False), encoding="utf-8")
+
+        equiv_equal = next(
+            path
+            for path in equiv
+            if json.loads(path.read_text(encoding="utf-8"))["verdict"] == "equivalent"
+        )
+        equiv_diff = next(
+            path
+            for path in equiv
+            if json.loads(path.read_text(encoding="utf-8"))["verdict"] == "different"
+        )
+        bad_eq_table_data = json.loads(equiv_equal.read_text(encoding="utf-8"))
+        right_key = sorted(bad_eq_table_data["certificate"]["right_numerator"])[0]
+        bumped = str(
+            int(bad_eq_table_data["certificate"]["right_numerator"][right_key]) + 1
+        )
+        bad_eq_table_data["certificate"]["right_numerator"][right_key] = bumped
+        bad_eq_table_data["right_numerator"][right_key] = bumped
+        bad_eq_table = Path(tmp) / "bad-equiv-table.json"
+        bad_eq_table.write_text(
+            json.dumps(bad_eq_table_data, ensure_ascii=False), encoding="utf-8"
+        )
+        bad_eq_cex_data = json.loads(equiv_diff.read_text(encoding="utf-8"))
+        bad_eq_cex_data["counterexample"]["lhs"] = "999"
+        bad_eq_cex = Path(tmp) / "bad-equiv-cex.json"
+        bad_eq_cex.write_text(
+            json.dumps(bad_eq_cex_data, ensure_ascii=False), encoding="utf-8"
+        )
+        bad_eq_verdict_data = json.loads(equiv_equal.read_text(encoding="utf-8"))
+        bad_eq_verdict_data["verdict"] = "different"
+        bad_eq_verdict_data["certificate"]["equal"] = False
+        bad_eq_verdict = Path(tmp) / "bad-equiv-verdict.json"
+        bad_eq_verdict.write_text(
+            json.dumps(bad_eq_verdict_data, ensure_ascii=False), encoding="utf-8"
+        )
 
         lake = shutil.which("lake")
         if lake is None:
@@ -586,6 +786,7 @@ def main() -> int:
                 "TritFormal.ProveCert",
                 "TritFormal.ModNCert",
                 "TritFormal.WitnessCert",
+                "TritFormal.EquivCert",
             ],
             lean_dir,
         )
@@ -600,6 +801,7 @@ def main() -> int:
             ("scripts/modn_vectors.lean", modn + modn_refuted + multi),
             ("scripts/witness_vectors.lean", witness),
             ("scripts/normalize_vectors.lean", normalize),
+            ("scripts/equiv_vectors.lean", equiv),
         ):
             lean = run(
                 [lake, "env", "lean", "--run", script, *map(str, paths)],
@@ -612,9 +814,17 @@ def main() -> int:
                 return 1
             actual.extend(lines_of(lean))
 
-        for label, bad in (("项表被改", bad_table), ("右侧原文被改", bad_rhs)):
+        bad_cases = (
+            ("规范形项表被改", bad_table, "scripts/normalize_vectors.lean"),
+            ("规范形右侧原文被改", bad_rhs, "scripts/normalize_vectors.lean"),
+            ("稀疏变量槽位被挪", bad_sparse, "scripts/normalize_vectors.lean"),
+            ("判等项表被改", bad_eq_table, "scripts/equiv_vectors.lean"),
+            ("判等反例值被改", bad_eq_cex, "scripts/equiv_vectors.lean"),
+            ("判等语义被改", bad_eq_verdict, "scripts/equiv_vectors.lean"),
+        )
+        for label, bad, script in bad_cases:
             rejected = run(
-                [lake, "env", "lean", "--run", "scripts/normalize_vectors.lean", str(bad)],
+                [lake, "env", "lean", "--run", script, str(bad)],
                 lean_dir,
             )
             if rejected.returncode == 0:
@@ -624,16 +834,18 @@ def main() -> int:
         problems = diff(expected, actual)
         if problems:
             sys.stderr.write("\n".join(problems) + "\n")
-            sys.stderr.write(
-                f"prove 锚点："
-                f"{len(poly) + len(int_refuted) + len(modn) + len(modn_refuted) + len(multi) + len(witness) + len(normalize)} "
-                "份证书里两侧输出不一致\n"
+            total = sum(
+                len(items)
+                for items in (
+                    poly, int_refuted, modn, modn_refuted, multi, witness, normalize, equiv
+                )
             )
+            sys.stderr.write(f"prove 锚点：{total} 份证书里两侧输出不一致\n")
             return 1
     print(
         f"prove 锚点：{len(poly)} 份整数/有理展开 + {len(int_refuted)} 份整数证伪 + "
         f"{len(modn)} 份模 n + {len(modn_refuted)} 份模 n 证伪 + {len(multi)} 份多模 + "
-        f"{len(witness)} 份反例 + {len(normalize)} 份规范形证书，"
+        f"{len(witness)} 份反例 + {len(normalize)} 份规范形 + {len(equiv)} 份判等证书，"
         "Rust 与 Lean 逐字一致"
     )
     return 0

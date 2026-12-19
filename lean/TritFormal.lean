@@ -181,6 +181,7 @@ import TritFormal.IrCert
 import TritFormal.ProveCert
 import TritFormal.ModNCert
 import TritFormal.WitnessCert
+import TritFormal.EquivCert
 import TritFormal.IrSemantics
 import TritFormal.IrFold
 import TritFormal.IrCse

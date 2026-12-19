@@ -400,6 +400,7 @@
     "crates/trit-cli/src/prove/normalize.rs::impl::NormError": 0,
     "crates/trit-cli/src/prove/normalize.rs::type::NormError": 0,
     "crates/trit-cli/src/prove/normalize.rs::type::Normalized": 0,
+    "crates/trit-cli/src/prove/normalize_equiv.rs::type::Counterexample": 0,
     "crates/trit-cli/src/prove/source.rs::impl::SourceParser": 0,
     "crates/trit-cli/src/prove/source.rs::type::SourceParser": 0,
     "crates/trit-cli/src/prove/witness/frac.rs::impl::Frac": 0,

@@ -93,16 +93,16 @@ fn normalize_zero_denominator_is_unknown() {
     assert!(stdout.contains("分母恒为零"), "{stdout}");
 }
 #[test]
-fn normalize_rejects_overflow_and_second_expression() {
+fn normalize_rejects_overflow_and_reports_difference() {
     let (stdout, _, code) = run(&["prove", "--normalize", "(x+1)^200"]);
     assert_eq!(code, 1, "{stdout}");
     assert!(
         stdout.contains("判不了") && stdout.contains("i128"),
         "{stdout}"
     );
-    let (_, stderr, code) = run(&["prove", "--normalize", "x", "y"]);
-    assert_eq!(code, 2, "{stderr}");
-    assert!(stderr.contains("--normalize"), "{stderr}");
+    let (stdout, stderr, code) = run(&["prove", "--normalize", "x", "y"]);
+    assert_eq!(code, 2, "stdout={stdout} stderr={stderr}");
+    assert!(stdout.contains("不等价"), "{stdout}");
 }
 #[test]
 fn normalize_respects_term_budget() {

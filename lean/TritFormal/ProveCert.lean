@@ -93,12 +93,16 @@ def isAlpha (c : Char) : Bool := (c ≥ 'a' && c ≤ 'z') || (c ≥ 'A' && c ≤
 def skip (s : List Char) : List Char :=
   s.dropWhile fun c => c = ' ' || c = '\t' || c = '\n' || c = '\r'
 
-/-- 变量名 → 下标。 -/
+/-- 变量名 → 固定指数槽（`x=0`、`y=1`、`z=2`，与证书 JSON 的三槽键一致）。 -/
+def varSlot : String → Option Nat
+  | "x" => some 0
+  | "y" => some 1
+  | "z" => some 2
+  | _ => none
+
+/-- 变量名 → 固定槽位；变量表只放实际出现的名字，不能改变槽位顺序。 -/
 def findVar (vars : List String) (name : String) : Option Nat :=
-  let rec go : List String → Nat → Option Nat
-    | [], _ => none
-    | v :: vs, i => if v = name then some i else go vs (i + 1)
-  go vars 0
+  if vars.contains name then varSlot name else none
 
 /-- 取一串数字（自然数）。 -/
 def takeNat (s : List Char) : Nat × List Char :=
@@ -391,9 +395,17 @@ def varUsed (i : Nat) (p : Poly) : Bool :=
     | x :: _ => x ≠ 0
     | [] => false
 
+/-- 变量表合法：≤3 个、不重复、只允许 `x/y/z`。 -/
+def validVars (vars : List String) : Bool :=
+  vars.length ≤ 3 && vars.eraseDups.length == vars.length &&
+  vars.all fun name => (varSlot name).isSome
+
 /-- 变量表里每个变量都得在两侧之一出现：多写的变量等于给指数槽乱贴名字。 -/
 def varsUsed (vars : List String) (lhs rhs : Poly) : Bool :=
-  (List.range vars.length).all fun i => varUsed i lhs || varUsed i rhs
+  validVars vars && vars.all fun name =>
+    match varSlot name with
+    | some i => varUsed i lhs || varUsed i rhs
+    | none => false
 
 /-- 变量表与强度这三条是证书自己的说法，锚点按重算结果对账。 -/
 def checkMeta (vars certVars : List String) (strength : String) (lhs rhs : Poly) :

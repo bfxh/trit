@@ -350,18 +350,30 @@ def reduceMod (modulus : Nat) (p : Poly) : Poly :=
 def ringPrefix (moduli : List Nat) : String :=
   String.intercalate "×" (moduli.map fun m => s!"Z/{m}Z")
 
-/-- 变量表里每个名字都得在某张表里真的用到；表里用到的槽位也不能超出变量表。 -/
+/-- 变量表合法：≤3 个、不重复、只允许 `x/y/z`；每个名字按固定槽位在表里真的用到。 -/
 def checkVarsUsed (vars : List String) (tables : List Poly) : Except String Unit := do
-  for index in List.range vars.length do
-    let name := vars.getD index ""
-    let used := tables.any fun table => table.any fun mono => mono.exps.getD index 0 != 0
+  if vars.length > 3 then
+    throw s!"变量表最多 3 个变量，收到 {vars.length} 个：{vars}"
+  unless vars.all (fun name => (varSlot name).isSome) do
+    throw s!"变量表只允许 x/y/z，收到 {vars}"
+  unless vars.eraseDups.length == vars.length do
+    throw s!"变量表有重复变量：{vars}"
+  for name in vars do
+    let slot ← match varSlot name with
+      | some slot => pure slot
+      | none => throw s!"变量表里有非法变量名：{name}"
+    let used := tables.any fun table => table.any fun mono => mono.exps.getD slot 0 != 0
     unless used do
       throw s!"变量 {name} 在任何一张表里都没出现"
-  for index in List.range 3 do
-    if index ≥ vars.length then
-      let used := tables.any fun table => table.any fun mono => mono.exps.getD index 0 != 0
+  for slot in List.range 3 do
+    let listed := vars.any fun name =>
+      match varSlot name with
+      | some s => s == slot
+      | none => false
+    if !listed then
+      let used := tables.any fun table => table.any fun mono => mono.exps.getD slot 0 != 0
       if used then
-        throw s!"表里用到第 {index + 1} 个槽位，变量表只有 {vars.length} 个名字"
+        throw s!"表里用到槽位 {slot}，但变量表没有对应名字：{vars}"
 
 /-- 复核 `field.ring` 与变量表：ring 要么只写模数，要么把同一份变量表拼进去。 -/
 def checkMeta (c : ModCert) : Except String Unit := do
