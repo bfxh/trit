@@ -182,6 +182,7 @@
 | [CMD-DRIVER.md](engineering/CMD-DRIVER.md) | PTC 命令行降错：plan 预检、argv 无 shell、逐步 verify、无盲重试、错误分类与摘要/本地回执分离；34/34 自测，work-bench 4 步 13/13、81/81 质量不变 |
 | [CI-CD.md](engineering/CI-CD.md) | CI/CD 与发布：开发侧 work-bench/PTC 质量门、agent-quality workflow、Release 质量前置与用户侧资产过滤、CI 预算规则 |
 | [VERIFICATION.md](engineering/VERIFICATION.md) | 主库三值语义的 Verus 验证锚点：K3 规格与代数律证明、3×3 完备对拍 `trit-core`、`scripts/verify.py` 统一入口（固定版本 + SHA-256）与 CI；覆盖范围与路线图 |
+| [FRONTEND-VERIFICATION.md](engineering/FRONTEND-VERIFICATION.md) | 浏览器前端四层验证：原生 oracle 与 WASM 差分、真实 DOM 场景、变异/篡改反向证明、运行命令与边界 |
 | [CREUSOT.md](engineering/CREUSOT.md) | Creusot 评估（M4.4）：结论不接必跑；上游只覆盖 Linux/macOS、opam + Why3 安装实测停在 35 分钟、与 Verus/Kani/proptest 覆盖重叠，附复评条件与最小接入形态 |
 | [LEAN.md](engineering/LEAN.md) | Lean 4 证明锚点（模型层）：零 Mathlib 小仓库直证 TriVec 单点与位平面公式，与 Verus 代码层分工同一批命题 |
 | [LOGGING.md](engineering/LOGGING.md) | 统一运行时日志：`TRIT_LOG` 级别/前缀过滤、文本与 JSONL、文件输出；诊断走 `trit_log`、结果留 stdout 的口径与迁移现状 |

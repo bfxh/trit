@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>trit playground</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
     --bg: #0b0d10;
@@ -55,6 +56,7 @@
     color: var(--text); padding: 8px 16px; border-radius: 6px; cursor: pointer;
   }
   button.run:hover { border-color: #4c5b6e; }
+  button.run:disabled { opacity: .45; cursor: not-allowed; }
   button.primary { border-color: #6b5a22; color: var(--accent); }
 
   .out {
@@ -76,7 +78,7 @@
   #result:empty::before { content: "运行一次看结果"; color: #5d6673; }
 </style>
 </head>
-<body>
+<body data-wasm="loading" data-mode="ternary">
 <main>
   <header>
     <h1>trit playground</h1>
@@ -115,13 +117,13 @@
   </div>
 
   <div class="actions">
-    <button class="run primary" id="btn-eval">求值</button>
-    <button class="run" id="btn-table">真值表</button>
-    <button class="run" id="btn-equiv">等价</button>
+    <button class="run primary" id="btn-eval" disabled>求值</button>
+    <button class="run" id="btn-table" disabled>真值表</button>
+    <button class="run" id="btn-equiv" disabled>等价</button>
   </div>
 
   <section class="out">
-    <div class="out-head"><span id="status">就绪</span><span id="meta"></span></div>
+    <div class="out-head"><span id="status" role="status" aria-live="polite">就绪</span><span id="meta"></span></div>
     <pre id="result"></pre>
   </section>
 </main>
@@ -140,6 +142,14 @@ let mode = "ternary";
 function setStatus(text, kind) {
   statusEl.textContent = text;
   statusEl.className = kind || "";
+}
+
+function setWasmState(state) {
+  document.body.dataset.wasm = state;
+  const ready = state === "ready";
+  for (const button of document.querySelectorAll("button.run")) {
+    button.disabled = !ready;
+  }
 }
 
 function renderTable(data) {
@@ -205,6 +215,7 @@ async function runEquiv() {
 
 function setMode(next) {
   mode = next;
+  document.body.dataset.mode = next;
   $("tab3").setAttribute("aria-selected", String(next === "ternary"));
   $("tab4").setAttribute("aria-selected", String(next === "belnap"));
   $("algebra").disabled = next === "belnap";
@@ -235,9 +246,16 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-await init();
-setStatus("WASM 已就绪", "ok");
-guard(runEval)();
+try {
+  await init();
+  setWasmState("ready");
+  setStatus("WASM 已就绪", "ok");
+  guard(runEval)();
+} catch (error) {
+  setWasmState("error");
+  const message = error instanceof Error ? error.message : String(error);
+  setStatus(`WASM 加载失败：${message}`, "bad");
+}
 </script>
 </body>
 </html>

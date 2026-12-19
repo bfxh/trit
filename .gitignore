@@ -1,5 +1,6 @@
 /target
 /playground/pkg
+.frontend-verify-tmp/
 **/*.rs.bk
 *.pdb
 .idea/

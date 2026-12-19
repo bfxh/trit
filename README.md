@@ -830,7 +830,16 @@ python -m http.server 8765 --directory playground
 # 打开 http://127.0.0.1:8765/
 ```
 
-`playground/pkg/` 是生成物，不入库；CI 只做 `cargo build -p trit-wasm --target wasm32-unknown-unknown`。
+`playground/pkg/` 是生成物，不入库；CI 会构建并在真实浏览器里验证前端。
+
+浏览器面验证（零 npm 依赖；真实 Edge/Chrome + 原生/WASM 差分 + DOM 场景 + 反向变异门）：
+
+```bash
+node playground/verify/cli.mjs --build --repeat 2 --mutation
+```
+
+论文/技术依据、四层结构与不证明边界见
+[`docs/engineering/FRONTEND-VERIFICATION.md`](docs/engineering/FRONTEND-VERIFICATION.md)。
 
 ## 网表
 
