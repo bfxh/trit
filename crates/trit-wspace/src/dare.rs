@@ -16,14 +16,13 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 
+mod plan;
 mod scale;
 
 /// 行级决策的列标记（与偏置的 `usize::MAX` 区分）。
 const ROW_UNIT: usize = usize::MAX - 1;
-
 /// 层级的决策标记（与行级、偏置区分）。
 const LAYER_UNIT: usize = usize::MAX - 2;
-
 /// 丢弃的决策单位。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DareMode {
@@ -36,7 +35,6 @@ enum DareMode {
     /// 整层一起。
     Layer,
 }
-
 /// 丢弃结果：补丁 + 读数。
 #[derive(Clone, Debug, PartialEq)]
 pub struct DropOutcome {
@@ -49,40 +47,25 @@ pub struct DropOutcome {
     /// 被乘以 `1/(1-rate)` 重标度的行数。
     pub rescaled_rows: usize,
 }
-
 /// 对 `base → tuned` 的差分做 DARE 丢弃（两者必须同架构）。
 ///
-/// `rate` 是丢弃概率，必须在 `[0, 1)`：`0` 等价于完整差分（不重标度），
-/// 越接近 `1` 丢得越多。`rate = 1` 会把重标度变成除零，直接判错。
-/// 返回的补丁只含 `SetTrit` / `SetBias` / `SetScale`，可走事务、审计、三方重放。
-///
-/// 这是**坐标级**版本：每个差分坐标独立决定保留或丢弃。
+/// `rate` 在 `[0, 1)`：`0` 等价于完整差分（不重标度），返回补丁只含
+/// `SetTrit` / `SetBias` / `SetScale`，可走事务、审计、三方重放；坐标级独立决策。
 pub fn dare_drop(base: &Net, tuned: &Net, rate: f32, seed: u64) -> Result<DropOutcome> {
     dare_drop_impl(base, tuned, rate, seed, DareMode::Coord)
 }
-
-/// 行级 DARE：整行（trit + 偏置）一起保留或一起丢回基准值。
-///
-/// 决策单位是 `(seed, layer, row)`：一行只要有任何 trit/偏置差分，就整行保留或
-/// 整行丢弃，不会出现“半行保留”。`kept` / `dropped` 仍按**差分坐标数**计数。
-/// 只改本层该行的入边与偏置，不碰下一层的出边列（单元粒度整体搬运见
-/// [`crate::transplant`]）。
+/// 行级 DARE：整行（trit + 偏置）一起保留或一起丢回基准值；决策单位 `(seed, layer, row)`，
+/// `kept` / `dropped` 按差分坐标数计数；只改本层该行入边与偏置。
 pub fn dare_drop_rows(base: &Net, tuned: &Net, rate: f32, seed: u64) -> Result<DropOutcome> {
     dare_drop_impl(base, tuned, rate, seed, DareMode::Row)
 }
-
-/// 层 DARE：整层（所有行、所有 trit 与偏置）一起保留或一起丢弃。
-///
-/// 决策单位是 `(seed, layer)`；`kept` / `dropped` 仍按差分坐标数计数，重标度只落在
-/// 有保留差分的行上。
+/// 层 DARE：整层（所有行、所有 trit 与偏置）一起保留或一起丢弃；决策单位 `(seed, layer)`，
+/// `kept` / `dropped` 按差分坐标数计数，重标度只落在有保留差分的行上。
 pub fn dare_drop_layers(base: &Net, tuned: &Net, rate: f32, seed: u64) -> Result<DropOutcome> {
     dare_drop_impl(base, tuned, rate, seed, DareMode::Layer)
 }
-
-/// 块级 DARE：同一行内按固定列块（`col / block`）一起保留或一起丢弃。
-///
-/// 偏置仍按坐标级单独决策；`block = 1` 退化为坐标级。`block = 0` 判错。
-/// `kept` / `dropped` 仍按差分坐标数计数。
+/// 块级 DARE：同一行内按固定列块（`col / block`）一起保留或一起丢弃；偏置按坐标级单独决策，
+/// `block = 0` 判错，`kept` / `dropped` 按差分坐标数计数。
 pub fn dare_drop_blocks(
     base: &Net,
     tuned: &Net,
@@ -95,7 +78,6 @@ pub fn dare_drop_blocks(
     }
     dare_drop_impl(base, tuned, rate, seed, DareMode::Block(block))
 }
-
 fn dare_drop_impl(
     base: &Net,
     tuned: &Net,
@@ -106,6 +88,9 @@ fn dare_drop_impl(
     base.check_same_topology(tuned, "DARE")?;
     if !rate.is_finite() || !(0.0..1.0).contains(&rate) {
         return Err(Error::InvalidRate { rate });
+    }
+    if rate == 0.0 {
+        return plan::full(base, tuned);
     }
     let factor = 1.0 / (1.0 - rate);
     let mut edits = Vec::new();
@@ -142,34 +127,37 @@ fn dare_drop_impl(
                 }
             }
             if deltas == 0 {
+                for row in 0..src.rows() {
+                    let base_scale = src.scale(row).expect("row in range");
+                    let tuned_scale = dst.scale(row).expect("row in range");
+                    plan::push_plain(&mut edits, layer, row, base_scale, tuned_scale);
+                }
                 continue;
             }
-            let mut layer_rescaled = 0usize;
-            if rate > 0.0 {
-                for row in 0..src.rows() {
-                    let row_diff = (0..src.cols())
-                        .any(|col| src.trit(row, col) != dst.trit(row, col))
-                        || src.bias_trit(row) != dst.bias_trit(row);
-                    if !row_diff {
-                        continue;
-                    }
-                    let scale = dst.scale(row).expect("row in range");
-                    if let Some(rescaled) = scale::rescale(scale, factor, row)? {
-                        layer_edits.push(Edit::SetScale {
-                            layer,
-                            row,
-                            to: rescaled,
-                        });
-                        layer_rescaled += 1;
-                    }
-                }
-            }
+            let mut kept_layer = false;
             if keep(seed, layer, LAYER_UNIT, LAYER_UNIT, rate) {
                 kept += deltas;
-                rescaled_rows += layer_rescaled;
                 edits.extend(layer_edits);
+                kept_layer = true;
             } else {
                 dropped += deltas;
+            }
+            for row in 0..src.rows() {
+                let row_diff = (0..src.cols()).any(|col| src.trit(row, col) != dst.trit(row, col))
+                    || src.bias_trit(row) != dst.bias_trit(row);
+                let base_scale = src.scale(row).expect("row in range");
+                let tuned_scale = dst.scale(row).expect("row in range");
+                if plan::push_row(
+                    &mut edits,
+                    layer,
+                    row,
+                    base_scale,
+                    tuned_scale,
+                    factor,
+                    kept_layer && row_diff,
+                )? {
+                    rescaled_rows += 1;
+                }
             }
             continue;
         }
@@ -198,6 +186,9 @@ fn dare_drop_impl(
                     });
                 }
                 if row_edits.is_empty() {
+                    let base = src.scale(row).expect("row in range");
+                    let tuned = dst.scale(row).expect("row in range");
+                    plan::push_plain(&mut edits, layer, row, base, tuned);
                     continue;
                 }
                 if keep(seed, layer, row, ROW_UNIT, rate) {
@@ -216,6 +207,9 @@ fn dare_drop_impl(
                     }
                 } else {
                     dropped += row_edits.len();
+                    let base = src.scale(row).expect("row in range");
+                    let tuned = dst.scale(row).expect("row in range");
+                    plan::push_plain(&mut edits, layer, row, base, tuned);
                 }
                 continue;
             }
@@ -270,6 +264,11 @@ fn dare_drop_impl(
                     });
                     rescaled_rows += 1;
                 }
+            } else if let Some(to) = plan::unscaled(
+                src.scale(row).expect("row in range"),
+                dst.scale(row).expect("row in range"),
+            ) {
+                edits.push(Edit::SetScale { layer, row, to });
             }
         }
     }

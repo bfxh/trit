@@ -148,7 +148,6 @@ fn copy_bias_f32(from: &Net, to: &mut Net) -> Result<()> {
     }
     Ok(())
 }
-
 pub(crate) fn validate_weights(task_count: usize, weights: &[f32]) -> Result<()> {
     if weights.len() != task_count {
         return Err(Error::Shape {
@@ -167,7 +166,6 @@ pub(crate) fn validate_weights(task_count: usize, weights: &[f32]) -> Result<()>
     }
     Ok(())
 }
-
 pub(super) fn merge_weighted(
     base: &Net,
     tasks: &[TaskVector],
@@ -211,6 +209,10 @@ pub(super) fn merge_weighted(
     for ((layer, row, col), mut targets) in votes {
         let current = current_value(base, layer, row, col)?;
         let sum = trim::trim_and_sum(&mut targets, current, trim);
+        if targets.is_empty() {
+            dropped += 1;
+            continue;
+        }
         if trim.margin > 0.0 && sum.abs() < trim.margin {
             dropped += 1;
             continue;
@@ -291,7 +293,6 @@ pub(super) fn merge_weighted(
         },
     ))
 }
-
 fn weighted_median(mut items: Vec<(f32, f64)>) -> Option<f32> {
     items.retain(|(_, weight)| *weight > 0.0);
     if items.is_empty() {
@@ -316,7 +317,6 @@ fn weighted_median(mut items: Vec<(f32, f64)>) -> Option<f32> {
     }
     items.last().map(|(value, _)| *value)
 }
-
 fn current_value(base: &Net, layer: usize, row: usize, col: usize) -> Result<Trit> {
     let target = base
         .layer(layer)

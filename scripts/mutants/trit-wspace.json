@@ -2109,8 +2109,8 @@
   {
     "name": "wspace-dare-layer: 整层跳过",
     "file": "crates/trit-wspace/src/dare.rs",
-    "old": "            if deltas == 0 {\n                continue;\n            }",
-    "new": "            if true {\n                continue;\n            }",
+    "old": "            if deltas == 0 {",
+    "new": "            if true {",
     "pkg": "trit-wspace",
     "filter": "layer_drop_keeps_layers_whole_and_can_drop"
   },
@@ -4005,6 +4005,78 @@
     "new": "    let actual = format!(\"{:016x}\", net.state_hash());",
     "pkg": "trit-wspace",
     "filter": "r98_expect_state_detects_scale_only_stale_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: analyze_pairs 预算退回同坐标计数",
+    "file": "crates/trit-wspace/src/analyze.rs",
+    "old": "    let total_pairs = budget::pair_count(&candidates);",
+    "new": "    let total_pairs = candidates.len().saturating_mul(candidates.len().saturating_sub(1)) / 2;",
+    "pkg": "trit-wspace",
+    "filter": "r99_analyze_budget_excludes_same_coordinate_combinations",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: analyze_triples 预算退回同坐标计数",
+    "file": "crates/trit-wspace/src/analyze.rs",
+    "old": "    let total = budget::triple_count(&candidates);",
+    "new": "    let total = candidates.len().saturating_mul(candidates.len().saturating_sub(1)).saturating_mul(candidates.len().saturating_sub(2)) / 6;",
+    "pkg": "trit-wspace",
+    "filter": "r99_analyze_budget_excludes_same_coordinate_combinations",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-dare: rate=0 不走完整差分",
+    "file": "crates/trit-wspace/src/dare.rs",
+    "old": "    if rate == 0.0 {\n        return plan::full(base, tuned);\n    }",
+    "new": "    if rate == -1.0 {\n        return plan::full(base, tuned);\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r100_dare_keeps_scale_diffs_and_checks_layer_keep_first",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-dare: 丢弃层也先重标度",
+    "file": "crates/trit-wspace/src/dare.rs",
+    "old": "                    kept_layer && row_diff,",
+    "new": "                    row_diff,",
+    "pkg": "trit-wspace",
+    "filter": "r100_dare_keeps_scale_diffs_and_checks_layer_keep_first",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-dare: 未重标度行丢 scale 差分",
+    "file": "crates/trit-wspace/src/dare/plan.rs",
+    "old": "    (tuned_scale.to_bits() != base_scale.to_bits()).then_some(tuned_scale)",
+    "new": "    let _ = (base_scale, tuned_scale); None",
+    "pkg": "trit-wspace",
+    "filter": "r100_dare_keeps_scale_diffs_and_checks_layer_keep_first",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 空任务向量跳过 lambdas 长度校验",
+    "file": "crates/trit-wspace/src/scale.rs",
+    "old": "        if lambdas.len() != expected {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r101_scale_units_rejects_wrong_lambdas_for_empty_vector",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-trim: available=0 时 Fraction 仍 clamp",
+    "file": "crates/trit-wspace/src/task_merge/trim.rs",
+    "old": "                if available == 0 {\n                    return 0;\n                }",
+    "new": "                if false {\n                    return 0;\n                }",
+    "pkg": "trit-wspace",
+    "filter": "r102_trim_keep_zero_available_is_not_panic",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-trim: Count(0) 空票集不丢弃",
+    "file": "crates/trit-wspace/src/task_merge.rs",
+    "old": "        if targets.is_empty() {\n            dropped += 1;\n            continue;\n        }",
+    "new": "        if false {\n            dropped += 1;\n            continue;\n        }",
+    "pkg": "trit-wspace",
+    "filter": "r103_trim_count_zero_drops_vote_without_panic",
     "target": "test:redteam"
   }
 ]

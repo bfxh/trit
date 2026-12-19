@@ -70,6 +70,10 @@ fn r86_dare_rejects_residual_mismatch_and_rescale_overflow() {
         dare_drop(&plain, &resid, 0.0, 0).is_err(),
         "DARE 不得接受残差拓扑不一致的网络"
     );
+    assert!(
+        dare_drop(&plain, &resid, 0.5, 0).is_err(),
+        "rate>0 路径同样不得接受残差拓扑不一致的网络"
+    );
 
     let base = one_layer(1, 1.0);
     let tuned = one_layer(-1, f32::MAX);
@@ -78,7 +82,6 @@ fn r86_dare_rejects_residual_mismatch_and_rescale_overflow() {
         "重标度溢出成非有限 scale 时必须报错而不是返回不可应用补丁"
     );
 }
-
 #[test]
 fn r87_merge_midpoints_do_not_overflow() {
     let left = Net::new(vec![
@@ -91,7 +94,6 @@ fn r87_merge_midpoints_do_not_overflow() {
     .expect("right net");
     let merged = merge_vote(&left, &right).expect("等价最大 scale 的中点仍应可合并");
     assert_eq!(merged.layer(0).and_then(|layer| layer.scale(0)), Some(f32::MAX));
-
     let bias_left = Net::new(vec![
         Layer::new(1, 1, &[1], &[0])
             .expect("layer")
@@ -111,7 +113,6 @@ fn r87_merge_midpoints_do_not_overflow() {
         merged_bias.layer(0).map(Layer::bias_f32),
         Some(&[f32::MAX][..])
     );
-
     let base = one_layer(1, 1.0);
     let tuned = one_layer(1, f32::MAX);
     let task_a = TaskVector::between(&base, &tuned).expect("task a");
@@ -129,7 +130,6 @@ fn r87_merge_midpoints_do_not_overflow() {
         Some(f32::MAX)
     );
 }
-
 #[test]
 fn r88_gptq_rejects_non_finite_inputs_and_invalid_scales() {
     assert!(absmean(&[f32::NAN], 1, 1).is_err(), "NaN 权重必须拒绝");
