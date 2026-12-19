@@ -1,12 +1,6 @@
-//! 单次前向的验证评估：一次 `outputs_of` 同时算出 loss / exact / accuracy /
-//! 见证 / 混淆矩阵 / 行为签名。
-//!
-//! 旧路径在同一个 oracle 上反复调用 `exact`、`loss`、`accuracy`、`mismatches`、
-//! `classification`，每个函数各自跑一遍前向；同一份读数被算了 5–6 次。这里把
-//! 逐样本结果收进一个 [`Evaluation`]，所有读数从同一份输出派生。
-//!
-//! 额外提供 [`audit`]：在报读数前先审 oracle 自身（重复输入、矛盾标注、域覆盖、
-//! 类别失衡、留出集差距、置信区间），避免把“弱验证集上的巧合”当成验证结论。
+//! 单次前向的验证评估：一次 `outputs_of` 同时算出 loss / exact / accuracy / 见证 / 混淆矩阵 / 行为签名。
+//! 旧路径反复跑前向；这里把逐样本结果收进 [`Evaluation`]，所有读数从同一份输出派生。
+//! 额外提供 [`audit`]：报读数前先审 oracle 自身（重复输入、矛盾标注、域覆盖、类别失衡、留出集差距、置信区间）。
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
@@ -112,13 +106,16 @@ impl Evaluation {
             .mismatches
             .iter()
             .take(limit)
-            .map(|&index| {
-                json!({
+            .filter_map(|&index| {
+                let input = oracle.inputs().get(index)?;
+                let want = oracle.outputs().get(index)?;
+                let got = self.outputs.get(index)?;
+                Some(json!({
                     "index": index,
-                    "input": crate::wire::trits_text(&oracle.inputs()[index]),
-                    "want": crate::wire::trits_text(&oracle.outputs()[index]),
-                    "got": crate::wire::trits_text(&self.outputs[index]),
-                })
+                    "input": crate::wire::trits_text(input),
+                    "want": crate::wire::trits_text(want),
+                    "got": crate::wire::trits_text(got),
+                }))
             })
             .collect();
         json!({

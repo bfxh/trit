@@ -138,28 +138,21 @@ fn is_noop(net: &Net, edit: &Edit) -> bool {
     }
 }
 
+/// tile 块边界合法时返回目标层；越界或加法溢出返回 `None`。
+#[rustfmt::skip]
+fn checked_tile(net: &Net, layer: usize, row_start: usize, rows: usize, col_start: usize, cols: usize) -> Option<&crate::net::Layer> {
+    let one = net.layer(layer)?;
+    let row_end = row_start.checked_add(rows)?;
+    let col_end = col_start.checked_add(cols)?;
+    (row_end <= one.rows() && col_end <= one.cols()).then_some(one)
+}
+
 /// tile 目标是否与当前块逐位相同；越界或 `values` 长度不足都判非 noop。
-fn tile_is_noop(
-    net: &Net,
-    layer: usize,
-    row_start: usize,
-    rows: usize,
-    col_start: usize,
-    cols: usize,
-    target: impl Fn(usize, usize) -> Option<Trit>,
-) -> bool {
-    let Some(one) = net.layer(layer) else {
+#[rustfmt::skip]
+fn tile_is_noop(net: &Net, layer: usize, row_start: usize, rows: usize, col_start: usize, cols: usize, target: impl Fn(usize, usize) -> Option<Trit>) -> bool {
+    let Some(one) = checked_tile(net, layer, row_start, rows, col_start, cols) else {
         return false;
     };
-    let Some(row_end) = row_start.checked_add(rows) else {
-        return false;
-    };
-    let Some(col_end) = col_start.checked_add(cols) else {
-        return false;
-    };
-    if row_end > one.rows() || col_end > one.cols() {
-        return false;
-    }
     (0..rows).all(|r| {
         (0..cols).all(|c| {
             target(r, c).is_some_and(|want| one.trit(row_start + r, col_start + c) == Some(want))
@@ -203,6 +196,9 @@ fn for_each_target(net: &Net, edit: &Edit, mut f: impl FnMut((usize, u8, usize, 
             col_start,
             ..
         } => {
+            if checked_tile(net, layer, row_start, rows, col_start, cols).is_none() {
+                return;
+            }
             for r in 0..rows {
                 for c in 0..cols {
                     f((layer, 0, row_start + r, col_start + c));

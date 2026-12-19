@@ -2220,25 +2220,25 @@
   },
   {
     "name": "wspace-task-scale: 行 λ 忽略层偏移",
-    "file": "crates/trit-wspace/src/scale.rs",
-    "old": "                let mut offset = 0usize;\n                for (rows, _) in dims.iter().take(layer) {\n                    offset += rows;\n                }\n                if dims.get(layer).is_none() {",
-    "new": "                let mut offset = 0usize;\n                for (rows, _) in dims.iter().take(0) {\n                    offset += rows;\n                }\n                if dims.get(layer).is_none() {",
+    "file": "crates/trit-wspace/src/scale/dims.rs",
+    "old": "            for &(rows, _) in dims.iter().take(layer) {\n                offset = offset.checked_add(rows).ok_or_else(|| overflow(dims))?;",
+    "new": "            for &(rows, _) in dims.iter().take(0) {\n                offset = offset.checked_add(rows).ok_or_else(|| overflow(dims))?;",
     "pkg": "trit-wspace",
     "filter": "row_lambdas_scale_per_row"
   },
   {
     "name": "wspace-task-scale: 块 λ 忽略行",
-    "file": "crates/trit-wspace/src/scale.rs",
-    "old": "                Ok(offset + row * cols.div_ceil(block) + col / block)",
-    "new": "                Ok(offset + col / block)",
+    "file": "crates/trit-wspace/src/scale/dims.rs",
+    "old": "            row.checked_mul(blocks)\n                .and_then(|row_blocks| offset.checked_add(row_blocks))\n                .and_then(|base| base.checked_add(col / block))",
+    "new": "            row.checked_mul(blocks)\n                .and_then(|_row_blocks| Some(offset))\n                .and_then(|base| base.checked_add(col / block))",
     "pkg": "trit-wspace",
     "filter": "block_lambdas_scale_per_block"
   },
   {
     "name": "wspace-task-scale: 按单位 λ=0 未丢",
     "file": "crates/trit-wspace/src/scale.rs",
-    "old": "        let lambda = *lambdas.get(index).ok_or(Error::Shape {\n            what: \"unit_lambdas\",\n            expected: index + 1,\n            got: lambdas.len(),\n        })?;\n        if lambda == 0.0 {\n            continue;\n        }",
-    "new": "        let lambda = *lambdas.get(index).ok_or(Error::Shape {\n            what: \"unit_lambdas\",\n            expected: index + 1,\n            got: lambdas.len(),\n        })?;\n        if false {\n            continue;\n        }",
+    "old": "        let lambda = *lambdas\n            .get(index)\n            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;\n        if lambda == 0.0 {",
+    "new": "        let lambda = *lambdas\n            .get(index)\n            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;\n        if false {",
     "pkg": "trit-wspace",
     "filter": "row_lambdas_scale_per_row"
   },
@@ -3627,6 +3627,114 @@
     "new": ".wrapping_add(impact.after_loss)",
     "pkg": "trit-wspace",
     "filter": "r78_samples_from_analysis_validates_candidates_and_saturates_loss",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: patch_facts tile 行尾用未检查加法",
+    "file": "crates/trit-wspace/src/certify/facts.rs",
+    "old": "let row_end = row_start.checked_add(rows)?;",
+    "new": "let row_end = row_start + rows;",
+    "pkg": "trit-wspace",
+    "filter": "r79_patch_facts_checks_tile_bounds_before_enumerating",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: patch_facts 忽略 tile 越界",
+    "file": "crates/trit-wspace/src/certify/facts.rs",
+    "old": "(row_end <= one.rows() && col_end <= one.cols()).then_some(one)",
+    "new": "Some(one)",
+    "pkg": "trit-wspace",
+    "filter": "r79_patch_facts_checks_tile_bounds_before_enumerating",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: 激活读取 tail 无界",
+    "file": "crates/trit-wspace/src/activations/bounded.rs",
+    "old": "reader.take(payload as u64 + 1).read_to_end(&mut tail)?;",
+    "new": "reader.take(u64::MAX).read_to_end(&mut tail)?;",
+    "pkg": "trit-wspace",
+    "filter": "r80_bounded_tail_reads_at_most_payload_plus_one",
+    "target": "lib"
+  },
+  {
+    "name": "wspace: 激活长度 metadata 早拒被跳过",
+    "file": "crates/trit-wspace/src/activations/bounded.rs",
+    "old": "&& metadata.len() != expected as u64",
+    "new": "&& false",
+    "pkg": "trit-wspace",
+    "filter": "r80_activation_readers_reject_trailing_bytes_by_declared_length",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: 激活掩码元素上限失效",
+    "file": "crates/trit-wspace/src/activations/mask.rs",
+    "old": "if elements > MAX_ELEMENTS {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r80_activation_readers_reject_trailing_bytes_by_declared_length",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: Evaluation.mismatches_value 信任 outputs 下标",
+    "file": "crates/trit-wspace/src/eval.rs",
+    "old": "let got = self.outputs.get(index)?;",
+    "new": "let got = &self.outputs[index];",
+    "pkg": "trit-wspace",
+    "filter": "r81_evaluation_mismatches_value_skips_forged_public_indices",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: LowRankResidual 行偏移不检查乘法",
+    "file": "crates/trit-wspace/src/residual/row.rs",
+    "old": "let start = row.checked_mul(sidecar.capacity);",
+    "new": "let start = Some(row * sidecar.capacity);",
+    "pkg": "trit-wspace",
+    "filter": "r82_low_rank_residual_correction_rejects_bad_row_without_panic",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: LowRankResidual 行切片越界改 unwrap",
+    "file": "crates/trit-wspace/src/residual/row.rs",
+    "old": ".unwrap_or(&[]);",
+    "new": ".unwrap();",
+    "pkg": "trit-wspace",
+    "filter": "r82_low_rank_residual_correction_rejects_bad_row_without_panic",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: scale dims 行前缀未检查累加",
+    "file": "crates/trit-wspace/src/scale/dims.rs",
+    "old": "offset = offset.checked_add(rows).ok_or_else(|| overflow(dims))?;",
+    "new": "offset += rows;",
+    "pkg": "trit-wspace",
+    "filter": "r83_scale_task_units_checked_dims_and_lambda_index",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: scale dims block 面积用 wrapping 乘法",
+    "file": "crates/trit-wspace/src/scale/dims.rs",
+    "old": "                let blocks = rows\n                    .checked_mul(cols.div_ceil(block))\n                    .ok_or_else(|| overflow(dims))?;",
+    "new": "                let blocks = Some(rows.wrapping_mul(cols.div_ceil(block)))\n                    .ok_or_else(|| overflow(dims))?;",
+    "pkg": "trit-wspace",
+    "filter": "r83_scale_task_units_checked_dims_and_lambda_index",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: scale dims 最终索引加法不检查",
+    "file": "crates/trit-wspace/src/scale/dims.rs",
+    "old": ".and_then(|base| base.checked_add(col / block))",
+    "new": ".and_then(|base| Some(base.wrapping_add(col / block)))",
+    "pkg": "trit-wspace",
+    "filter": "r83_scale_task_units_checked_dims_and_lambda_index",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace: scale need_lambda expected 未饱和加",
+    "file": "crates/trit-wspace/src/scale/dims.rs",
+    "old": "expected: index.saturating_add(1),",
+    "new": "expected: index + 1,",
+    "pkg": "trit-wspace",
+    "filter": "r83_scale_task_units_checked_dims_and_lambda_index",
     "target": "test:redteam"
   }
 ]

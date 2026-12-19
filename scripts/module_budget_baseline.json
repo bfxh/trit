@@ -9479,8 +9479,12 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-wspace/src/activations/bounded.rs",
+      "lines": 76
+    },
+    {
       "file": "crates/trit-wspace/src/activations/mask.rs",
-      "lines": 39
+      "lines": 27
     },
     {
       "file": "crates/trit-wspace/src/activations/matrix.rs",
@@ -9488,7 +9492,7 @@
     },
     {
       "file": "crates/trit-wspace/src/activations/matrix/limit.rs",
-      "lines": 47
+      "lines": 35
     },
     {
       "file": "crates/trit-wspace/src/analyze.rs",
@@ -9528,7 +9532,7 @@
     },
     {
       "file": "crates/trit-wspace/src/certify/facts.rs",
-      "lines": 214
+      "lines": 210
     },
     {
       "file": "crates/trit-wspace/src/certify/verdicts.rs",
@@ -9736,7 +9740,7 @@
     },
     {
       "file": "crates/trit-wspace/src/eval.rs",
-      "lines": 663
+      "lines": 660
     },
     {
       "file": "crates/trit-wspace/src/explain.rs",
@@ -10068,7 +10072,11 @@
     },
     {
       "file": "crates/trit-wspace/src/residual.rs",
-      "lines": 343
+      "lines": 340
+    },
+    {
+      "file": "crates/trit-wspace/src/residual/row.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
@@ -10080,7 +10088,11 @@
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
-      "lines": 533
+      "lines": 499
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/dims.rs",
+      "lines": 70
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
@@ -10613,6 +10625,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round2.rs",
       "lines": 167
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round20.rs",
+      "lines": 217
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
