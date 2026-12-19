@@ -3014,7 +3014,7 @@
     "old": "Trit::Pos => vec![(1, 1), (-1, 1)],",
     "new": "Trit::Pos => vec![(1, 1)],",
     "pkg": "trit-wspace",
-    "target": "test:plan_diagnostics",
+    "target": "test:wspace_plan",
     "filter": "row_solver_matches_brute_force_on_small_layers"
   },
   {
@@ -3023,7 +3023,7 @@
     "old": "RowSolveOutcome::Infeasible { .. } => {",
     "new": "RowSolveOutcome::Infeasible { .. } => { return Ok(OutputSolve::Failed(PlanFailureReason::TotalBudgetExhausted));",
     "pkg": "trit-wspace",
-    "target": "test:plan_diagnostics",
+    "target": "test:wspace_plan",
     "filter": "diagnostics_distinguish_total_budget_row_budget_and_infeasible"
   },
   {
@@ -3032,7 +3032,7 @@
     "old": "PlanFailureReason::NoHiddenCandidates));",
     "new": "PlanFailureReason::HiddenCandidatesExhausted { tried: 0, budget_hits: 0 }));",
     "pkg": "trit-wspace",
-    "target": "test:plan_diagnostics",
+    "target": "test:wspace_plan",
     "filter": "diagnostics_classify_hidden_candidate_absence_and_exhaustion"
   },
   {
