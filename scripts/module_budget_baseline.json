@@ -5295,6 +5295,10 @@
       "lines": 195
     },
     {
+      "file": "crates/trit-ops/benches/f3_linear.rs",
+      "lines": 506
+    },
+    {
       "file": "crates/trit-ops/benches/interval_bench.rs",
       "lines": 281
     },
@@ -5341,6 +5345,10 @@
     {
       "file": "crates/trit-ops/src/golay.rs",
       "lines": 382
+    },
+    {
+      "file": "crates/trit-ops/src/golay_syn.rs",
+      "lines": 137
     },
     {
       "file": "crates/trit-ops/src/interval.rs",
