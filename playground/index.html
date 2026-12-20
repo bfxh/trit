@@ -164,7 +164,7 @@ gate AND a b y</textarea>
   </section>
 
   <section class="out">
-    <div class="out-head"><span id="status" role="status" aria-live="polite">就绪</span><span id="meta"></span></div>
+    <div class="out-head"><span id="status" role="status" aria-live="polite">正在加载 WASM…</span><span id="meta"></span></div>
     <pre id="result"></pre>
   </section>
 </main>
@@ -179,6 +179,7 @@ const statusEl = $("status");
 const metaEl = $("meta");
 const resultEl = $("result");
 let mode = "ternary";
+let wasmReady = false;
 
 function setStatus(text, kind) {
   statusEl.textContent = text;
@@ -296,6 +297,7 @@ let opSeq = 0;
 
 function guard(fn) {
   return async () => {
+    if (!wasmReady) return;
     try {
       await fn();
     } catch (error) {
@@ -339,6 +341,7 @@ document.addEventListener("keydown", (event) => {
 
 try {
   await init();
+  wasmReady = true;
   setWasmState("ready");
   setStatus("WASM 已就绪", "ok");
   await guard(runEval)();
