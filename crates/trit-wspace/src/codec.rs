@@ -24,6 +24,7 @@
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
+mod guard;
 mod sizes;
 /// 文件头。
 pub const MAGIC: &str = "wsp1";
@@ -57,7 +58,6 @@ pub fn from_wsp(text: &str) -> Result<Net> {
         })
         .collect();
     let mut pos = 0usize;
-
     let (_, magic) = next(&lines, &mut pos, "wsp1")?;
     if magic != MAGIC {
         return Err(Error::Parse {
@@ -75,7 +75,7 @@ pub fn from_wsp(text: &str) -> Result<Net> {
         });
     }
     let sizes = sizes::parse(&tokens[1..], line, text.len())?;
-
+    guard::layers(sizes.len() - 1, lines.len().saturating_sub(pos), line)?;
     let mut layers = Vec::with_capacity(sizes.len() - 1);
     for index in 0..sizes.len() - 1 {
         let rows = sizes[index + 1];

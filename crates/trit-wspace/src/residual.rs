@@ -67,7 +67,7 @@ impl LowRankResidual {
                 return Err(Error::InvalidTrit(value));
             }
         }
-        let group = group.clamp(1, cols);
+        let group = crate::gptq::group::checked_group(group, cols)?;
         let groups = cols.div_ceil(group);
         if scales.len() != rows * groups {
             return Err(Error::Shape {
