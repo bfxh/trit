@@ -42,8 +42,8 @@
   {
     "name": "core: 取反把 X 变成 0",
     "file": "crates/trit-core/src/value.rs",
-    "old": "            Self::Unknown => Self::Unknown,\n        }\n    }\n}\n\n/// **Kleene** 合取",
-    "new": "            Self::Unknown => Self::False,\n        }\n    }\n}\n\n/// **Kleene** 合取",
+    "old": "fn k3_not(value: Ternary) -> Ternary {\n    k3_from_index(2 - k3_index(value))\n}",
+    "new": "fn k3_not(value: Ternary) -> Ternary {\n    if value == Ternary::Unknown {\n        Ternary::False\n    } else {\n        k3_from_index(2 - k3_index(value))\n    }\n}",
     "pkg": "trit-core",
     "filter": "operators_use_kleene_and_classic_xor"
   },
@@ -162,8 +162,8 @@
   {
     "name": "codec: 非法字节边界写成大于",
     "file": "crates/trit-core/src/pack/pack_alloc.rs",
-    "old": "if u16::from(*byte) >= COMBINATIONS {",
-    "new": "if u16::from(*byte) > COMBINATIONS {",
+    "old": "        if u16::from(byte) >= COMBINATIONS {\n            return Err(PackError::InvalidByte(byte));\n        }\n        let digits = &EXPAND[byte as usize];",
+    "new": "        if u16::from(byte) > COMBINATIONS {\n            return Err(PackError::InvalidByte(byte));\n        }\n        let digits = &EXPAND[byte as usize];",
     "pkg": "trit-core",
     "filter": "invalid_byte_is_rejected"
   }

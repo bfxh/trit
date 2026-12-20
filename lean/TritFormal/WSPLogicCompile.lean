@@ -9,7 +9,10 @@ benchmark 自带两个程序的**编译后网络**锚点：
 
 这不是另画一台“像编译器”的网络：`compile` 按 `compile.rs` 的同一套构造展开
 （每步 AND 层 + OR 层、3 符号 one-hot、End 自环、OR 用常量补扇入），
-`parityNet3` / `mod3Net3` 都是 `compile dfa 3` 的直接求值。模型边界：
+`parityNet3` / `mod3Net3` 都是 `compile dfa 3` 的直接求值；有限域等价锚点
+`parityNet3_eq_dfa` / `parityNet3_eq_lang` / `mod3Net3_eq_dfa` / `mod3Net3_eq_lang`
+与中间状态轨迹 `*Net3_state_trace` 移至 `WSPLogicAnchors.lean`，改由
+`compile_forward_eq` / `compile_outputsAt_state` 的通用证明直接导出。模型边界：
 
 - 只建模 `compile`（展开式），不建模 `compile_cell` / 循环执行；
 - 只证明 `max_len = 3` 的实例，不证明“任意 DFA / 任意 max_len”的编译器正确性；
@@ -157,27 +160,15 @@ def parityNet3 : Net := compile parityDfa 3
 theorem parityNet3_shape :
     parityNet3.layers.map (fun l => (l.rows, l.cols)) =
       [(13, 9), (17, 13), (13, 17), (17, 13), (13, 17), (17, 13), (13, 17), (1, 13)] := by
-  decide
+  decide +kernel
 
 /-- 显式 parity DFA 与参考语言在声明域上一致。 -/
 theorem parityDfa_eq_lang :
     ∀ w ∈ allWords 3, parityDfa.run w = parityLang w := by
-  decide
+  decide +kernel
 
-set_option maxRecDepth 100000 in
-/-- **L-C 锚点（对 DFA 程序）**：编译网络在 15 个串上 = `parityDfa` 的判决。 -/
-theorem parityNet3_eq_dfa :
-    ∀ w ∈ allWords 3,
-      netOutputBit parityNet3 (encode3 w 3) = [if parityDfa.run w then 1 else 0] := by
-  decide
-
-set_option maxRecDepth 100000 in
-/-- **L-C 锚点（对参考语言）**：编译网络 = 偶数个 1。 -/
-theorem parityNet3_eq_lang :
-    ∀ w ∈ allWords 3,
-      netOutputBit parityNet3 (encode3 w 3) = [if parityLang w then 1 else 0] := by
-  intro w hw
-  rw [parityNet3_eq_dfa w hw, parityDfa_eq_lang w hw]
+/-! `parityNet3_eq_dfa` / `parityNet3_eq_lang` 移至 `WSPLogicAnchors.lean`，
+由 `compile_forward_eq` 直接推出。 -/
 
 /-! ## 3. `mod3`：1 的个数模 3 为 0 -/
 
@@ -190,20 +181,20 @@ def mod3Dfa : Dfa where
 /-- `parityDfa` 是良构的：两个状态、两条转移目标都在界内。 -/
 theorem parityDfa_wf : parityDfa.WF := by
   constructor
-  · decide
+  · decide +kernel
   · intro q hq
     have hq2 : q < 2 := by simpa [parityDfa] using hq
     have hq01 : q = 0 ∨ q = 1 := by omega
-    rcases hq01 with rfl | rfl <;> decide
+    rcases hq01 with rfl | rfl <;> decide +kernel
 
 /-- `mod3Dfa` 是良构的：三个状态、三条转移目标都在界内。 -/
 theorem mod3Dfa_wf : mod3Dfa.WF := by
   constructor
-  · decide
+  · decide +kernel
   · intro q hq
     have hq3 : q < 3 := by simpa [mod3Dfa] using hq
     have hq012 : q = 0 ∨ q = 1 ∨ q = 2 := by omega
-    rcases hq012 with rfl | rfl | rfl <;> decide
+    rcases hq012 with rfl | rfl | rfl <;> decide +kernel
 
 /-! ## 3.5 `Dfa.WF` 的来源：Rust `dfa.rs::from_accepts` 的前缀树 -/
 
@@ -626,7 +617,7 @@ theorem fromAccepts_run_outside_counterexample :
       w ∉ allWords 0 ∧ (fromAccepts 0 accepts).run w ≠ accepts w := by
   refine ⟨acceptsAll, [.True], ?_, ?_⟩
   · simp [allWords, wordsOfLen]
-  · decide
+  · decide +kernel
 
 /-- mod3 参考语言。 -/
 def mod3Lang (w : List Trit) : Bool := countPos w % 3 == 0
@@ -638,27 +629,15 @@ def mod3Net3 : Net := compile mod3Dfa 3
 theorem mod3Net3_shape :
     mod3Net3.layers.map (fun l => (l.rows, l.cols)) =
       [(14, 9), (20, 14), (14, 20), (20, 14), (14, 20), (20, 14), (14, 20), (1, 14)] := by
-  decide
+  decide +kernel
 
 /-- 显式 mod3 DFA 与参考语言在声明域上一致。 -/
 theorem mod3Dfa_eq_lang :
     ∀ w ∈ allWords 3, mod3Dfa.run w = mod3Lang w := by
-  decide
+  decide +kernel
 
-set_option maxRecDepth 100000 in
-/-- **L-C 锚点（对 DFA 程序）**：编译网络在 15 个串上 = `mod3Dfa` 的判决。 -/
-theorem mod3Net3_eq_dfa :
-    ∀ w ∈ allWords 3,
-      netOutputBit mod3Net3 (encode3 w 3) = [if mod3Dfa.run w then 1 else 0] := by
-  decide
-
-set_option maxRecDepth 100000 in
-/-- **L-C 锚点（对参考语言）**：mod3 编译网络 = 1 的个数模 3 为 0。 -/
-theorem mod3Net3_eq_lang :
-    ∀ w ∈ allWords 3,
-      netOutputBit mod3Net3 (encode3 w 3) = [if mod3Lang w then 1 else 0] := by
-  intro w hw
-  rw [mod3Net3_eq_dfa w hw, mod3Dfa_eq_lang w hw]
+/-! `mod3Net3_eq_dfa` / `mod3Net3_eq_lang` 移至 `WSPLogicAnchors.lean`，
+由 `compile_forward_eq` 直接推出。 -/
 
 /-! ## 4. L-D：编译网络的中间状态轨迹 -/
 
@@ -677,21 +656,8 @@ def mod3StateBits (s : Nat) : List Trit :=
    if s = 1 then .True else .False,
    if s = 2 then .True else .False]
 
-set_option maxRecDepth 100000 in
-/-- **L-D 状态轨迹**：parity 每步 OR 层前 2 个状态位 = DFA 走完该步后的 one-hot。 -/
-theorem parityNet3_state_trace :
-    ∀ w ∈ allWords 3, ∀ step ∈ List.range 3,
-      ((outputsAt parityNet3.layers (encode3 w 3)).getD (2 + 2 * step) []).take 2 =
-        parityStateBits (parityDfa.stateOf (w.take (step + 1))) := by
-  decide
-
-set_option maxRecDepth 100000 in
-/-- **L-D 状态轨迹**：mod3 每步 OR 层前 3 个状态位 = DFA 走完该步后的 one-hot。 -/
-theorem mod3Net3_state_trace :
-    ∀ w ∈ allWords 3, ∀ step ∈ List.range 3,
-      ((outputsAt mod3Net3.layers (encode3 w 3)).getD (2 + 2 * step) []).take 3 =
-        mod3StateBits (mod3Dfa.stateOf (w.take (step + 1))) := by
-  decide
+/-! `parityNet3_state_trace` / `mod3Net3_state_trace` 移至 `WSPLogicAnchors.lean`，
+由 `compile_outputsAt_state` 直接推出。 -/
 
 /-- 中间层输出按整数编码。 -/
 def outputBits (xs : List Trit) : List Int :=
@@ -708,7 +674,7 @@ set_option maxRecDepth 100000 in
 /-- 未干预的 `111`：parity 拒绝（奇数个 1）。 -/
 theorem parityNet3_111_reject :
     outputBits (Net.forward parityNet3 (encode3 [.True, .True, .True] 3)) = [0] := by
-  decide
+  decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- **承重见证**：`111` 在最后一步 OR 层（层 6）的状态位被改成「偶」，输出翻成接受。 -/
@@ -716,7 +682,7 @@ theorem parityNet3_intervention_flips :
     outputBits
         (forwardWithEdit parityNet3.layers (encode3 [.True, .True, .True] 3) (some 6)
           (fun y => parityStateBits 0 ++ y.drop 2)) = [1] := by
-  decide
+  decide +kernel
 
 set_option maxRecDepth 100000 in
 /-- **承重见证**：`111` 在 mod3 中接受；把最后一步状态改成「1」后拒绝。 -/
@@ -724,7 +690,7 @@ theorem mod3Net3_intervention_flips :
     outputBits
         (forwardWithEdit mod3Net3.layers (encode3 [.True, .True, .True] 3) (some 6)
           (fun y => mod3StateBits 1 ++ y.drop 3)) = [0] := by
-  decide
+  decide +kernel
 
 end Logic
 end WSP

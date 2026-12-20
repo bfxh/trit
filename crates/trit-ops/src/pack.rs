@@ -120,16 +120,23 @@ impl Rail {
     /// 精确三值点积（双导轨，4 组 `AND + popcount`）。
     ///
     /// 两个向量长度必须相同。
+    #[inline]
     pub fn dot(&self, other: &Rail) -> i64 {
         assert_eq!(self.len, other.len, "点积长度不一致");
         let mut acc = 0i64;
-        for i in 0..self.pos.len() {
-            let (ap, an) = (self.pos[i], self.neg[i]);
-            let (bp, bn) = (other.pos[i], other.neg[i]);
-            acc += (ap & bp).count_ones() as i64;
-            acc += (an & bn).count_ones() as i64;
-            acc -= (ap & bn).count_ones() as i64;
-            acc -= (an & bp).count_ones() as i64;
+        for (((&ap, &an), &bp), &bn) in self
+            .pos
+            .iter()
+            .zip(&self.neg)
+            .zip(&other.pos)
+            .zip(&other.neg)
+        {
+            // pos/neg 两导轨互不重叠：同号匹配可先 OR 再 popcount，异号同理，
+            // 每个字从 4 次 popcount 降到 2 次。
+            let positive = (ap & bp) | (an & bn);
+            let negative = (ap & bn) | (an & bp);
+            acc += positive.count_ones() as i64;
+            acc -= negative.count_ones() as i64;
         }
         acc
     }
@@ -270,7 +277,6 @@ mod tests {
             assert_eq!(rail.to_trits(), v, "长度 {n}");
         }
     }
-
     #[test]
     fn rail_dot_matches_scalar() {
         for n in [1usize, 7, 64, 100, 256] {
@@ -279,17 +285,14 @@ mod tests {
             assert_eq!(a.dot(&b), a.dot_scalar(&b), "长度 {n}");
         }
     }
-
     #[test]
     fn rail_rejects_overlapping_planes() {
         assert!(Rail::from_planes(vec![1], vec![1], 1).is_none());
     }
-
     #[test]
     fn rail_rejects_dirty_tail() {
         assert!(Rail::from_planes(vec![1u64 << 63], vec![0], 1).is_none());
     }
-
     #[test]
     fn trytes_roundtrip_at_odd_lengths() {
         for n in [0usize, 1, 4, 5, 6, 11, 100, 576] {
@@ -300,12 +303,10 @@ mod tests {
             assert_eq!(t.to_trits(), v, "长度 {n}");
         }
     }
-
     #[test]
     fn trytes_reject_out_of_range_code() {
         assert!(Trytes::from_codes(vec![243], 5).is_none());
     }
-
     #[test]
     fn tryte_code_is_base3() {
         // [-1,-1,-1,-1,-1] -> 0；[+1,+1,+1,+1,+1] -> 242
@@ -314,7 +315,6 @@ mod tests {
         assert_eq!(lo.codes()[0], 0);
         assert_eq!(hi.codes()[0], 242);
     }
-
     #[test]
     fn sparsity_counts_zeros() {
         let v = [Trit::ZERO, Trit::POS, Trit::ZERO, Trit::NEG];
