@@ -98,10 +98,10 @@ impl Evaluation {
         })
     }
 
-    /// 失配见证 → JSON；`limit` 控制返回条数，`count` 始终是全量。
+    /// 失配见证 → JSON；`limit` 控制返回条数（`0`=全部、`count` 始终是全量）。
     #[must_use]
     pub fn mismatches_value(&self, oracle: &Oracle, limit: usize) -> Value {
-        let limit = limit.min(self.mismatches.len());
+        let limit = if limit == 0 { usize::MAX } else { limit }.min(self.mismatches.len());
         let items: Vec<Value> = self
             .mismatches
             .iter()
