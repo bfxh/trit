@@ -17,7 +17,7 @@ use super::features::FeatureTable;
 /// 输出层保留 `scale * (acc + skip)`；损失是 raw 与目标 trit（-1/0/+1）的平方误差。
 /// 隐藏层 `sign` 的导数用直通估计器（STE，恒为 1），残差跳连的恒等项按同一估计器回传。
 pub fn gradient_scores(net: &Net, oracle: &Oracle) -> Result<Vec<ScoredEdit>> {
-    let table = FeatureTable::new(net, oracle)?;
+    let table = FeatureTable::new(net, oracle, net.trit_count().saturating_mul(2), "梯度打分")?;
     let samples = oracle.len();
     if samples == 0 { return Ok(Vec::new()); }
     let depth = net.depth();

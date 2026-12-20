@@ -17,8 +17,8 @@ pub(super) struct FeatureTable<'a> {
 
 impl<'a> FeatureTable<'a> {
     #[rustfmt::skip]
-    pub(super) fn new(net: &'a Net, oracle: &'a Oracle) -> Result<Self> {
-        oracle.check_arch(net)?;
+    pub(super) fn new(net: &'a Net, oracle: &'a Oracle, candidates: usize, what: &str) -> Result<Self> {
+        crate::analyze::work::prepare_learning(net, oracle, candidates, what)?;
         let depth = net.depth();
         let mut layer_inputs = vec![Vec::with_capacity(oracle.len()); depth];
         let mut layer_pre = vec![Vec::with_capacity(oracle.len()); depth];

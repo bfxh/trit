@@ -302,7 +302,7 @@ pub fn propose(
     scorer: &Scorer,
     limit: usize,
 ) -> Result<Vec<ScoredEdit>> {
-    let table = FeatureTable::new(net, oracle)?;
+    let table = FeatureTable::new(net, oracle, net.trit_count() * 2, "学习式提议")?;
     let mut scored: Vec<ScoredEdit> = repair::candidates(net, false)
         .into_iter()
         .map(|edit| ScoredEdit {

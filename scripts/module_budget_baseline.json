@@ -9508,7 +9508,11 @@
     },
     {
       "file": "crates/trit-wspace/src/analyze/work.rs",
-      "lines": 29
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-wspace/src/analyze/work/guard.rs",
+      "lines": 144
     },
     {
       "file": "crates/trit-wspace/src/artifact_shard.rs",
@@ -10729,6 +10733,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round28.rs",
       "lines": 132
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round29.rs",
+      "lines": 89
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
