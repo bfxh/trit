@@ -4,6 +4,9 @@ import { fuzzSelfTest } from "./fuzz.mjs";
 import { RANDOM_SEEDS, SEQUENCE_LENGTH, generateActions } from "./property.mjs";
 import { replayActions } from "./interaction.mjs";
 import { shrinkSelfTest, shrinkSequence } from "./shrink.mjs";
+import {
+  analyzePng, diffPng, pageFocusedControlAudit, pageVisualAudit, visualMathSelfTest,
+} from "./visual.mjs";
 
 function short(value, limit = 360) {
   const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -865,6 +868,178 @@ export async function runCoreVerification({
         await page.resetViewport();
       }
       t.record("responsiveLayout", { viewports: recorded });
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["visual-and-contrast", async (t) => {
+      const math = visualMathSelfTest();
+      t.check(math.ok, `视觉数学自检失败：${short(math.checks)}`);
+      t.eq(math.cases, 6, "视觉数学自检用例数");
+      const waitPaint = () => page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      const checkTextAudit = (label, audit) => {
+        t.eq(audit.wasm, "ready", `${label} 页面 WASM 状态`);
+        const visible = audit.texts.filter((item) => !item.disabled && item.kind !== "pseudo");
+        const generated = audit.texts.filter((item) => !item.disabled && item.kind === "pseudo");
+        t.check(visible.length >= 20, `视觉对比度：${label} 可审计文本过少（实际 ${visible.length}）`);
+        let minimum = null;
+        for (const item of [...visible, ...generated]) {
+          t.check(item.ratio >= item.threshold,
+            `视觉对比度：${label} ${item.target} “${item.text}” 对比度 ${item.ratio}:1 低于 ${item.threshold}:1（前景 ${item.fg}，背景 ${item.bg}）`);
+          if (item.kind === "text" && (!minimum || item.ratio < minimum.ratio)) {
+            minimum = {
+              target: item.target, text: item.text, ratio: item.ratio, threshold: item.threshold,
+            };
+          }
+        }
+        return {
+          visibleTexts: visible.length,
+          generatedTexts: generated.length,
+          minimum,
+          placeholder: generated.find((item) => item.target === "#result::before") ?? null,
+        };
+      };
+      await openReady(page, server);
+      const recorded = { states: {}, pixels: {} };
+      try {
+        await page.setViewport(1280, 900);
+        await waitPaint();
+        const auditReady = await page.evaluate(pageVisualAudit);
+        recorded.states.ready = checkTextAudit("就绪态", auditReady);
+        t.eq(auditReady.mode, "ternary", "视觉状态：就绪态模式");
+        const readyStyles = auditReady.styles;
+        t.check(!!readyStyles["btn-eval"] && readyStyles["btn-eval"].opacity === 1,
+          "视觉状态：就绪后求值按钮应为可用样式（opacity=1）");
+        t.check(!!readyStyles["algebra"] && readyStyles["algebra"].opacity === 1,
+          "视觉状态：可用三值语义下拉框应为可用样式（opacity=1）");
+        t.check(readyStyles["tab3"].backgroundColor !== readyStyles["tab4"].backgroundColor,
+          "视觉状态：选中的三值页签背景应与未选中不同");
+        t.check(readyStyles["tab3"].color !== readyStyles["tab4"].color,
+          "视觉状态：选中的三值页签文字色应与未选中不同");
+        const placeholder = recorded.states.ready.placeholder;
+        t.check(!!placeholder && placeholder.text === "运行一次看结果",
+          `视觉对比度：应审计到空结果占位符（实际 ${short(placeholder)}）`);
+        t.check(!!placeholder && placeholder.ratio >= 4.5,
+          `视觉对比度：空结果占位符对比度不足（${short(placeholder)}）`);
+
+        const desktopShot = await page.captureScreenshot();
+        const desktopStats = analyzePng(desktopShot);
+        t.eq(desktopStats.width, 1280, "渲染像素：桌面截图宽度");
+        t.eq(desktopStats.height, 900, "渲染像素：桌面截图高度");
+        t.check(desktopStats.distinctColors >= 32,
+          `渲染像素：桌面截图颜色数过少（${desktopStats.distinctColors}），疑似未绘制`);
+        t.check(desktopStats.stdLuminance >= 0.02,
+          `渲染像素：桌面截图亮度标准差过低（${desktopStats.stdLuminance}），疑似空白`);
+        t.check(desktopStats.brightFraction >= 0.004,
+          `渲染像素：桌面截图亮像素占比过低（${desktopStats.brightFraction}），疑似文字未绘制`);
+        recorded.pixels.desktop = desktopStats;
+
+        await page.setViewport(375, 812);
+        await waitPaint();
+        const mobileShot = await page.captureScreenshot();
+        const mobileStats = analyzePng(mobileShot);
+        t.eq(mobileStats.width, 375, "渲染像素：手机截图宽度");
+        t.eq(mobileStats.height, 812, "渲染像素：手机截图高度");
+        t.check(mobileStats.distinctColors >= 32,
+          `渲染像素：手机截图颜色数过少（${mobileStats.distinctColors}），疑似未绘制`);
+        t.check(mobileStats.stdLuminance >= 0.02,
+          `渲染像素：手机截图亮度标准差过低（${mobileStats.stdLuminance}），疑似空白`);
+        t.check(mobileStats.brightFraction >= 0.008,
+          `渲染像素：手机截图亮像素占比过低（${mobileStats.brightFraction}），疑似文字未绘制`);
+        recorded.pixels.mobile = mobileStats;
+
+        await page.setViewport(1280, 900);
+        await waitPaint();
+        const headRect = await page.evaluate(() => {
+          const rect = document.querySelector(".out-head").getBoundingClientRect();
+          return {
+            x: Math.max(0, Math.floor(rect.left)),
+            y: Math.max(0, Math.floor(rect.top)),
+            width: Math.ceil(rect.width),
+            height: Math.ceil(rect.height),
+          };
+        });
+        t.check(headRect.width > 200 && headRect.height >= 24
+          && headRect.x + headRect.width <= 1280 && headRect.y + headRect.height <= 900,
+        `视觉状态：状态区应完整落在桌面视口内（${short(headRect)}）`);
+        const clip = {
+          x: headRect.x, y: headRect.y, width: headRect.width, height: headRect.height,
+        };
+        const okHeadShot = await page.captureScreenshot({ clip });
+
+        await page.evaluate(() => {
+          document.activeElement?.blur?.();
+        });
+        const focusOrder = [
+          "tab3", "tab4", "exprA", "exprB", "assign", "algebra",
+          "btn-eval", "btn-table", "btn-equiv", "netlist", "atpg-algebra", "btn-atpg",
+        ];
+        const focusRecords = [];
+        for (const expectedId of focusOrder) {
+          await page.pressTab();
+          const focus = await page.evaluate(pageFocusedControlAudit);
+          t.eq(focus?.id, expectedId, "视觉焦点：Tab 聚焦顺序");
+          t.check(focus?.outlineStyle !== "none" && focus?.outlineWidth >= 2,
+            `视觉对比度：焦点控件 ${expectedId} 应有可见轮廓（实际 ${short(focus)}）`);
+          t.check((focus?.ratio ?? 0) >= 3,
+            `视觉对比度：焦点控件 ${expectedId} 轮廓对比度 ${focus?.ratio}:1 低于 3:1（${focus?.outlineColor} / ${focus?.adjacentBackground}）`);
+          focusRecords.push({ id: expectedId, ratio: focus?.ratio, outlineColor: focus?.outlineColor });
+        }
+        recorded.focus = {
+          controls: focusRecords.length,
+          minimum: Math.min(...focusRecords.map((item) => item.ratio ?? 0)),
+          records: focusRecords,
+        };
+
+        await page.fill("#exprA", "a &");
+        await page.click("#btn-eval");
+        await page.waitFor(
+          () => document.getElementById("status")?.textContent?.startsWith("解析失败："),
+          { description: "视觉审计：语法错误状态" },
+        );
+        await waitPaint();
+        const auditError = await page.evaluate(pageVisualAudit);
+        recorded.states.error = checkTextAudit("错误态", auditError);
+        const errorStatus = auditError.texts.find((item) => item.target === "#status");
+        t.check(!!errorStatus && errorStatus.ratio >= 4.5,
+          `视觉对比度：错误态状态文本未通过审计（${short(errorStatus)}）`);
+        t.check(auditError.styles["status"].color !== readyStyles["status"].color,
+          "视觉状态：错误态状态颜色应与成功态不同");
+        const badHeadShot = await page.captureScreenshot({ clip });
+        const stateDiff = diffPng(okHeadShot, badHeadShot);
+        t.eq(stateDiff.width, clip.width, "视觉状态：状态区裁剪宽度");
+        t.eq(stateDiff.height, clip.height, "视觉状态：状态区裁剪高度");
+        t.check(stateDiff.changed >= 100 && stateDiff.ratio >= 0.002,
+          `视觉状态：成功态与错误态状态区截图像素差过少（${stateDiff.changed} 像素，占比 ${stateDiff.ratio}）`);
+        recorded.pixels.stateDiff = stateDiff;
+
+        await openReady(page, server);
+        await page.setViewport(1280, 900);
+        await waitPaint();
+        await page.click("#tab4");
+        await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+          description: "视觉审计：切到 Belnap 模式",
+        });
+        await waitPaint();
+        const auditBelnap = await page.evaluate(pageVisualAudit);
+        recorded.states.belnap = checkTextAudit("Belnap 态", auditBelnap);
+        const belnapStyles = auditBelnap.styles;
+        t.eq(belnapStyles["algebra"].disabled, true, "视觉状态：Belnap 模式禁用三值语义下拉框");
+        t.check(belnapStyles["algebra"].opacity < 0.9,
+          `视觉状态：禁用的三值语义下拉框应视觉变淡（opacity=${belnapStyles["algebra"].opacity}）`);
+        t.eq(belnapStyles["algebra"].cursor, "not-allowed", "视觉状态：禁用的三值语义下拉框光标");
+        t.check(belnapStyles["atpg-algebra"].opacity === 1 && belnapStyles["atpg-algebra"].cursor === "default",
+          `视觉状态：网表语义下拉框应保持可用样式（${short(belnapStyles["atpg-algebra"])}）`);
+        t.check(belnapStyles["tab4"].backgroundColor !== belnapStyles["tab3"].backgroundColor,
+          "视觉状态：Belnap 选中页签背景应与未选中不同");
+        recorded.disabledAffordance = {
+          opacity: belnapStyles["algebra"].opacity, cursor: belnapStyles["algebra"].cursor,
+        };
+      } finally {
+        await page.resetViewport();
+      }
+      t.record("visual", { mathCases: math.cases, ...recorded });
       assertCleanPage(t, page, server, origin);
     }],
 

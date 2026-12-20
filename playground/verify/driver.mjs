@@ -273,6 +273,14 @@ export class PageDriver {
     await this.cdp.send("Emulation.clearDeviceMetricsOverride");
   }
 
+  async captureScreenshot({ clip } = {}) {
+    const params = { format: "png", fromSurface: true, captureBeyondViewport: false };
+    if (clip) params.clip = { ...clip, scale: 1 };
+    const result = await this.cdp.send("Page.captureScreenshot", params);
+    if (!result?.data) throw new Error("Page.captureScreenshot 未返回图像数据");
+    return Buffer.from(result.data, "base64");
+  }
+
   async snapshot() {
     return this.evaluate(() => {
       const byId = (id) => document.getElementById(id);

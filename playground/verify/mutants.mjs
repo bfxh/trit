@@ -131,6 +131,41 @@ const MUTANTS = [
     replace: "@media (max-width: 1px) {",
     expectFailure: "响应式布局",
   },
+  {
+    id: "placeholder-low-contrast",
+    description: "空结果占位符颜色退回低对比度灰",
+    find: '#result:empty::before { content: "运行一次看结果"; color: #7b8796; }',
+    replace: '#result:empty::before { content: "运行一次看结果"; color: #5d6673; }',
+    expectFailure: "视觉对比度",
+  },
+  {
+    id: "error-status-low-contrast",
+    description: "错误状态文字被改成与面板背景近乎同色",
+    find: "#status.bad { color: var(--bad); }",
+    replace: "#status.bad { color: #3b2020; }",
+    expectFailure: "视觉对比度",
+  },
+  {
+    id: "focus-ring-low-contrast",
+    description: "键盘焦点轮廓仍在但颜色接近背景",
+    find: ":focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }",
+    replace: ":focus-visible { outline: 2px solid #1f2833; outline-offset: 2px; }",
+    expectFailure: "视觉对比度",
+  },
+  {
+    id: "disabled-select-looks-enabled",
+    description: "禁用的三值语义下拉框恢复不透明并显示可点击光标",
+    find: "</style>",
+    replace: "select:disabled { opacity: 1; cursor: pointer; }\n</style>",
+    expectFailure: "视觉状态",
+  },
+  {
+    id: "paint-overlay-erases-page",
+    description: "主内容被同背景色全屏覆盖层遮住（计算样式不变，渲染像素空白）",
+    find: "</style>",
+    replace: 'main::after { content: ""; position: fixed; inset: 0; background: #0b0d10; pointer-events: none; }\n</style>',
+    expectFailure: "渲染像素",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {
