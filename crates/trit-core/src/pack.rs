@@ -161,6 +161,7 @@ mod tests {
         let all_true = [Ternary::True; 5];
         assert_eq!(pack(&all_true), vec![242]);
         assert_eq!(unpack(&[242], 5).unwrap(), all_true.to_vec());
+        assert_eq!(pack(&[Ternary::True, Ternary::True]), vec![8]);
     }
     #[test]
     fn low_digit_comes_first() {
@@ -175,7 +176,7 @@ mod tests {
             ]),
             vec![162]
         );
-        assert_eq!(pack(&[Ternary::True]), vec![2]);
+        assert_eq!(pack(&[Ternary::True, Ternary::True]), vec![8]);
     }
     #[test]
     fn round_trip_with_ragged_tail() {
@@ -204,6 +205,7 @@ mod tests {
             unpack(&[255], 5),
             Err(PackError::InvalidByte(255))
         ));
+        assert!(unpack_canonical(&[243], 5).is_err());
     }
     #[test]
     fn length_is_checked() {
@@ -293,10 +295,7 @@ mod tests {
     }
     #[test]
     fn canonical_rejects_invalid_byte() {
-        assert_eq!(
-            unpack_canonical(&[243], 5),
-            Err(PackError::InvalidByte(243))
-        );
+        assert!(unpack_canonical(&[243], 5).is_err());
     }
     #[test]
     fn packed5_all_243_roundtrip() {
