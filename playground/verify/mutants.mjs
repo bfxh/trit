@@ -166,6 +166,34 @@ const MUTANTS = [
     replace: 'main::after { content: ""; position: fixed; inset: 0; background: #0b0d10; pointer-events: none; }\n</style>',
     expectFailure: "渲染像素",
   },
+  {
+    id: "tablist-arrow-right-off",
+    description: "页签 ArrowRight 键盘切换失效",
+    find: 'if (event.key === "ArrowRight") next = TABS[(index + 1) % TABS.length];',
+    replace: 'if (false) next = TABS[(index + 1) % TABS.length];',
+    expectFailure: "键盘页签",
+  },
+  {
+    id: "tablist-home-off",
+    description: "页签 Home 键盘跳转首页签失效",
+    find: 'else if (event.key === "Home") next = TABS[0];',
+    replace: 'else if (false) next = TABS[0];',
+    expectFailure: "键盘页签",
+  },
+  {
+    id: "tablist-roving-tabindex-off",
+    description: "页签切换不更新 roving tabindex，非选中页签仍可 Tab 到达",
+    find: '$("tab3").tabIndex = next === "ternary" ? 0 : -1;',
+    replace: "void next;",
+    expectFailure: "键盘页签",
+  },
+  {
+    id: "error-blur-focus",
+    description: "运行报错时把键盘焦点从输入框移走",
+    find: 'setStatus(String(error), "bad");',
+    replace: 'setStatus(String(error), "bad"); document.activeElement?.blur?.();',
+    expectFailure: "键盘焦点",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {
