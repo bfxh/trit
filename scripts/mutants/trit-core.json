@@ -42,8 +42,8 @@
   {
     "name": "core: 取反把 X 变成 0",
     "file": "crates/trit-core/src/value.rs",
-    "old": "Self::from_index(2 - self.index())",
-    "new": "Self::from_index(if self.index() == 1 { 0 } else { 2 - self.index() })",
+    "old": "            Self::Unknown => Self::Unknown,\n        }\n    }\n}\n\n/// **Kleene** 合取",
+    "new": "            Self::Unknown => Self::False,\n        }\n    }\n}\n\n/// **Kleene** 合取",
     "pkg": "trit-core",
     "filter": "operators_use_kleene_and_classic_xor"
   },
