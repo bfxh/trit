@@ -215,6 +215,34 @@ const MUTANTS = [
     replace: 'wasmReady = true;\n  setWasmState("ready");\n  await init();',
     expectFailure: "慢加载",
   },
+  {
+    id: "out-head-fixed-height",
+    description: "状态栏固定高度并在换行时裁剪文本",
+    find: '.out-head {\n    display: flex; justify-content: space-between; align-items: center;\n    padding: 8px 12px; border-bottom: 1px solid var(--line);\n    gap: 4px 12px;\n    color: var(--muted); font-size: 12px;\n  }',
+    replace: '.out-head {\n    display: flex; justify-content: space-between; align-items: center;\n    padding: 8px 12px; border-bottom: 1px solid var(--line);\n    gap: 4px 12px;\n    color: var(--muted); font-size: 12px;\n    height: 34px; overflow: hidden;\n  }',
+    expectFailure: "文本间距",
+  },
+  {
+    id: "status-nowrap-clipped",
+    description: "状态文案强制不换行并截断溢出部分",
+    find: "#status.ok { color: var(--ok); }",
+    replace: "#status { white-space: nowrap; overflow: hidden; max-width: 80px; }\n  #status.ok { color: var(--ok); }",
+    expectFailure: "文本间距",
+  },
+  {
+    id: "status-inner-html",
+    description: "状态文案改用 innerHTML 渲染，允许未受信输入注入 DOM",
+    find: "statusEl.textContent = text;",
+    replace: "statusEl.innerHTML = text;",
+    expectFailure: "未受信内容",
+  },
+  {
+    id: "guard-error-inner-html",
+    description: "异常提示改用 innerHTML 直出，允许错误文案里的载荷注入 DOM",
+    find: 'setStatus(String(error), "bad");',
+    replace: 'statusEl.innerHTML = String(error); statusEl.className = "bad";',
+    expectFailure: "未受信内容",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {
