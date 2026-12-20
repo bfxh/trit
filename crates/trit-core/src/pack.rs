@@ -319,7 +319,7 @@ mod tests {
             let len = (state % 41) as usize;
             let values: Vec<Ternary> = (0..len)
                 .map(|_| {
-                    state = state.wrapping_mul(680_093).wrapping_add(1_013_904_223);
+                    state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                     match (state >> 16) % 3 {
                         0 => Ternary::False,
                         1 => Ternary::Unknown,
