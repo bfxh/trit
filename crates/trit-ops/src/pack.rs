@@ -277,7 +277,6 @@ mod tests {
             assert_eq!(rail.to_trits(), v, "长度 {n}");
         }
     }
-
     #[test]
     fn rail_dot_matches_scalar() {
         for n in [1usize, 7, 64, 100, 256] {
@@ -286,17 +285,14 @@ mod tests {
             assert_eq!(a.dot(&b), a.dot_scalar(&b), "长度 {n}");
         }
     }
-
     #[test]
     fn rail_rejects_overlapping_planes() {
         assert!(Rail::from_planes(vec![1], vec![1], 1).is_none());
     }
-
     #[test]
     fn rail_rejects_dirty_tail() {
         assert!(Rail::from_planes(vec![1u64 << 63], vec![0], 1).is_none());
     }
-
     #[test]
     fn trytes_roundtrip_at_odd_lengths() {
         for n in [0usize, 1, 4, 5, 6, 11, 100, 576] {
@@ -307,12 +303,10 @@ mod tests {
             assert_eq!(t.to_trits(), v, "长度 {n}");
         }
     }
-
     #[test]
     fn trytes_reject_out_of_range_code() {
         assert!(Trytes::from_codes(vec![243], 5).is_none());
     }
-
     #[test]
     fn tryte_code_is_base3() {
         // [-1,-1,-1,-1,-1] -> 0；[+1,+1,+1,+1,+1] -> 242
@@ -321,7 +315,6 @@ mod tests {
         assert_eq!(lo.codes()[0], 0);
         assert_eq!(hi.codes()[0], 242);
     }
-
     #[test]
     fn sparsity_counts_zeros() {
         let v = [Trit::ZERO, Trit::POS, Trit::ZERO, Trit::NEG];
