@@ -83,6 +83,7 @@
 | [MDD-VS-BDD-ROUND2.md](research/MDD-VS-BDD-ROUND2.md) | 公平口径重测（完整三值函数 + 四种序 + Ł3/B3 + 等价/反例）、3^n vs 4^n 指数墙量化、radix 3/9/27 扫参 |
 | [TRIT-MOD3-DEGREE.md](research/TRIT-MOD3-DEGREE.md) | 和 mod 3 谓词的 F₂ ANF 满次数 2n + 指数稠密 vs F₃ 二次式（Lean 定理与 n≤4 复算） |
 | [TRIT-PARITY.md](research/TRIT-PARITY.md) | 合法域模三和：线性探针 1 次、自适应 XOR 恰 n+1 次、固定 XOR 恰 2n 次、随机下界与进位实现 |
+| [TRIT-LINEAR.md](research/TRIT-LINEAR.md) | 任意非零权重 F₃ 线性式：坐标缩放双射搬运精确界，覆盖校验行/线性草图 |
 | [TRYTE-LUT-COMPARISON.md](research/TRYTE-LUT-COMPARISON.md) | tryte 整表/拆表的建表、查表及完整 GEMV 分测，局部性对照与 L1 未证边界 |
 | [AFFINITY-COMPARISON.md](research/AFFINITY-COMPARISON.md) | P/E 绑核与优先级对照：16/24 线程崩盘归因（调度/抢占 × 自旋屏障） |
 | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
