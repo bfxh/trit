@@ -1,7 +1,5 @@
-//! TIES 的 trim 步骤（从 `task_merge.rs` 拆出，控制单文件行数）。
-//!
-//! 三值空间里一票的幅度 |Δ| 只有 0/1/2 三档：符号翻转、与 0 互换、没变。
-//! 所以 trim 退化成“按档位裁剪”：先保符号翻转的票，再保 ±0 互换的票。
+//! TIES trim 步骤（从 `task_merge.rs` 拆出）：三值票幅只有 0/1/2 三档，
+//! 按档位裁剪：先保符号翻转，再保 ±0 互换。
 
 use crate::error::Result;
 use crate::net::Net;
@@ -9,6 +7,7 @@ use crate::task::TaskVector;
 use crate::trit::Trit;
 
 use super::{MergeReport, merge_weighted, validate_weights};
+mod trim_check;
 
 /// TIES 的 trim 保留规则。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -87,6 +86,7 @@ pub fn merge_tasks_weighted_trim_report(
     trim: &TrimOptions,
 ) -> Result<(Net, MergeReport)> {
     validate_weights(tasks.len(), weights)?;
+    trim_check::validate(trim)?;
     merge_weighted(base, tasks, weights, trim)
 }
 /// TIES 式合并（不带报告）。

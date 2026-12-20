@@ -4456,5 +4456,50 @@
     "pkg": "trit-wspace",
     "filter": "r130_transplant_rejects_layers_with_bias_f32",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-repair: 作用域行原语对 usize::MAX 行号做加一溢出",
+    "file": "crates/trit-wspace/src/repair/scope.rs",
+    "old": "if row.checked_add(1).is_some_and(|next| next < row_count) {",
+    "new": "if row + 1 < row_count {",
+    "pkg": "trit-wspace",
+    "filter": "r131_repair_scope_row_ops_handles_usize_max_row_without_panic",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-residual: 低秩残差跳过非有限权重检查",
+    "file": "crates/trit-wspace/src/residual/input.rs",
+    "old": "    if let Some((index, value)) = weight\n        .iter()\n        .enumerate()\n        .find(|(_, value)| !value.is_finite())\n    {\n        return Err(Error::Wire(format!(\n            \"低秩残差权重第 {index} 个元素是 {value}（非有限值）\"\n        )));\n    }",
+    "new": "    let _ = weight;",
+    "pkg": "trit-wspace",
+    "filter": "r132_low_rank_residual_rejects_non_finite_weight",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-residual: 低秩残差跳过非法 scale 检查",
+    "file": "crates/trit-wspace/src/residual/input.rs",
+    "old": "    for (index, &value) in scales.iter().enumerate() {\n        if !value.is_finite() || value <= 0.0 {\n            return Err(Error::InvalidScale {\n                row: index / groups,\n                value,\n            });\n        }\n    }",
+    "new": "    let _ = scales;",
+    "pkg": "trit-wspace",
+    "filter": "r133_low_rank_residual_rejects_non_positive_or_non_finite_scale",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-trim: TIES margin 跳过有限非负校验",
+    "file": "crates/trit-wspace/src/task_merge/trim/trim_check.rs",
+    "old": "    if !trim.margin.is_finite() || trim.margin < 0.0 {\n        return Err(Error::Wire(format!(\n            \"TIES margin {} 必须是有限非负数\",\n            trim.margin\n        )));\n    }",
+    "new": "    let _ = trim.margin;",
+    "pkg": "trit-wspace",
+    "filter": "r134_ties_trim_rejects_invalid_fraction_and_margin",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-trim: TIES Fraction 跳过有限非负校验",
+    "file": "crates/trit-wspace/src/task_merge/trim/trim_check.rs",
+    "old": "    if let Some(TrimTop::Fraction(ratio)) = trim.top\n        && (!ratio.is_finite() || ratio < 0.0)\n    {\n        return Err(Error::Wire(format!(\n            \"TIES Fraction 比率 {ratio} 必须是有限非负数\"\n        )));\n    }",
+    "new": "    let _ = trim.top;",
+    "pkg": "trit-wspace",
+    "filter": "r134_ties_trim_rejects_invalid_fraction_and_margin",
+    "target": "test:redteam"
   }
 ]
