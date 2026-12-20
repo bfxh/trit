@@ -44,7 +44,8 @@ impl DiffStats {
 
 /// 把 base/tuned 的 f32 权重差转成三值补丁；返回补丁、base 的三值网络与统计。
 ///
-/// `trim=1.0` 保留全部变化，`trim=0.5` 按 `|tuned - base|` 保留 top 50%。
+/// `trim=1.0` 保留全部变化，`trim=0.5` 按 `|tuned - base|` 保留 top 50%，必须是 `[0, 1]` 内的有限数。
+#[rustfmt::skip]
 pub fn diff_weights(
     base: &Weights,
     tuned: &Weights,
@@ -52,6 +53,9 @@ pub fn diff_weights(
     tuned_bias: Option<&[f32]>,
     trim: f32,
 ) -> Result<(Patch, Net, DiffStats)> {
+    if !trim.is_finite() || !(0.0..=1.0).contains(&trim) {
+        return Err(Error::Wire(format!("trim 必须是 [0, 1] 内的有限数，得到 {trim}")));
+    }
     if base.rows != tuned.rows || base.cols != tuned.cols {
         return Err(Error::Wire(format!(
             "base/tuned 形状不一致：{}×{} vs {}×{}",
@@ -101,11 +105,6 @@ pub fn diff_weights(
             .total_cmp(&left.0)
             .then_with(|| edit_key(&left.1).cmp(&edit_key(&right.1)))
     });
-    let trim = if trim.is_finite() {
-        trim.clamp(0.0, 1.0)
-    } else {
-        1.0
-    };
     let keep = ((candidates.len() as f32) * trim).ceil() as usize;
     let selected: Vec<Edit> = candidates
         .iter()

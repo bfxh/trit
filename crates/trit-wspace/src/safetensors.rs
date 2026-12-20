@@ -408,8 +408,8 @@ pub fn write_tensors(path: &str, tensors: &[TensorOut<'_>]) -> Result<()> {
                 got: tensor.values.len(),
             });
         }
-        if header.contains_key(tensor.name) {
-            return Err(fail(&format!("重复张量名 `{}`", tensor.name)));
+        if tensor.name == "__metadata__" || header.contains_key(tensor.name) {
+            return Err(fail(&format!("张量名 `{}` 重复或保留", tensor.name)));
         }
         if let Some((index, value)) = tensor
             .values
