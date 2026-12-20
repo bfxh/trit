@@ -4654,5 +4654,77 @@
     "pkg": "trit-wspace",
     "filter": "r146_arch_layer_count_must_fit_following_lines",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-http: 请求总期限退回固定 15 秒预算",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/deadline.rs",
+    "old": "    pub(super) fn after(budget: Duration) -> Self {\n        Self {\n            at: Instant::now() + budget,\n        }\n    }",
+    "new": "    pub(super) fn after(_budget: Duration) -> Self {\n        Self {\n            at: Instant::now() + Duration::from_secs(15),\n        }\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r147_request_read_has_total_deadline",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-scale: 模式匹配工作量上限被绕过",
+    "file": "crates/trit-wspace/src/scale/guard.rs",
+    "old": "    let work = 3u128.saturating_mul(entries).saturating_mul(cost);\n    if work > MAX_SCALE_WORK {",
+    "new": "    let work = 3u128.saturating_mul(entries).saturating_mul(cost);\n    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r148_pattern_scaling_rejects_quadratic_pattern_scan",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: rows_patterns 绕过模式工作量检查",
+    "file": "crates/trit-wspace/src/scale.rs",
+    "old": "    check_patterns(vector, &ordered, 2)?;",
+    "new": "    if false { check_patterns(vector, &ordered, 2)?; }",
+    "pkg": "trit-wspace",
+    "filter": "r148_pattern_scaling_rejects_quadratic_pattern_scan",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: blocks_patterns 绕过模式工作量检查",
+    "file": "crates/trit-wspace/src/scale.rs",
+    "old": "    check_patterns(vector, &ordered, 3)?;",
+    "new": "    if false { check_patterns(vector, &ordered, 3)?; }",
+    "pkg": "trit-wspace",
+    "filter": "r148_pattern_scaling_rejects_quadratic_pattern_scan",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: scale_task_units 绕过单位索引工作量检查",
+    "file": "crates/trit-wspace/src/scale.rs",
+    "old": "    check_units(vector, dims, unit)?;",
+    "new": "    let _ = unit;",
+    "pkg": "trit-wspace",
+    "filter": "r149_unit_scaling_rejects_repeated_prefix_dims_scan",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: 行为采样工作量上限被绕过",
+    "file": "crates/trit-wspace/src/oracle/sampling_guard.rs",
+    "old": "    if work > MAX_SAMPLING_WORK {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r150_behavior_sampling_rejects_sample_network_product",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: certify::behavior_set 绕过采样规模检查",
+    "file": "crates/trit-wspace/src/certify.rs",
+    "old": "crate::oracle::sampling_guard::check(net, samples, \"行为采样集\")?;",
+    "new": "let _ = (net, samples);",
+    "pkg": "trit-wspace",
+    "filter": "r150_behavior_sampling_rejects_sample_network_product",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: sampled_behavior 绕过采样规模检查",
+    "file": "crates/trit-wspace/src/oracle.rs",
+    "old": "        sampling_guard::check(net, samples, \"行为探针\")?;",
+    "new": "        let _ = (net, samples);",
+    "pkg": "trit-wspace",
+    "filter": "r150_behavior_sampling_rejects_sample_network_product",
+    "target": "test:redteam"
   }
 ]

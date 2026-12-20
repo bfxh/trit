@@ -181,6 +181,7 @@ impl Oracle {
         if samples > MAX_SAMPLES {
             return Err(Error::Wire(format!("采样数 {samples} 超过上限 {MAX_SAMPLES}")));
         }
+        sampling_guard::check(net, samples, "行为探针")?;
         if net.input_dim() != vars {
             return Err(Error::Shape {
                 what: "input",
@@ -286,10 +287,5 @@ impl Oracle {
     }
 }
 
-fn fnv(mut hash: u64, bytes: &[u8]) -> u64 {
-    for &byte in bytes {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x100_0000_01b3);
-    }
-    hash
-}
+#[rustfmt::skip] fn fnv(mut hash: u64, bytes: &[u8]) -> u64 { for &byte in bytes { hash ^= u64::from(byte); hash = hash.wrapping_mul(0x100_0000_01b3); } hash }
+pub(crate) mod sampling_guard;
