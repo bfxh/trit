@@ -278,14 +278,12 @@ mod tests {
         assert_eq!(Ternary::parse_char('?'), Some(Ternary::Unknown));
         assert_eq!(Ternary::parse_char('z'), None);
     }
-
     #[test]
     fn numeric_mapping() {
         assert!((Ternary::False.as_f64() - 0.0).abs() < f64::EPSILON);
         assert!((Ternary::Unknown.as_f64() - 0.5).abs() < f64::EPSILON);
         assert!((Ternary::True.as_f64() - 1.0).abs() < f64::EPSILON);
     }
-
     #[test]
     fn binarization() {
         assert!(!Ternary::Unknown.to_bool_strict());
