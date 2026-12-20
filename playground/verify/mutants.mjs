@@ -264,6 +264,34 @@ const MUTANTS = [
     replace: 'if (event.isComposing && event.target?.id === "exprA") return;',
     expectFailure: "输入法",
   },
+  {
+    id: "print-theme-disabled",
+    description: "打印媒体主题规则失效，打印时仍使用深色主题浅色文字",
+    find: "@media print {",
+    replace: "@media print and (min-width: 99999px) {",
+    expectFailure: "打印媒体",
+  },
+  {
+    id: "print-pre-no-wrap",
+    description: "打印结果区不换行，长结果在纸张宽度上被截断/横向溢出",
+    find: "white-space: pre-wrap; overflow-wrap: anywhere;",
+    replace: "white-space: pre; overflow-wrap: normal;",
+    expectFailure: "打印媒体",
+  },
+  {
+    id: "print-button-dark-background",
+    description: "打印按钮仍保留深色背景，深色文字在白底/深底间不可读",
+    find: "button.run { background: #ffffff; color: #111111; border-color: #666666; }",
+    replace: "button.run { border-color: #666666; }",
+    expectFailure: "打印媒体",
+  },
+  {
+    id: "print-selected-tab-theme-missing",
+    description: "打印选中页签保留深色背景但文字改为深色，对比度不足",
+    find: ".tab[aria-selected=\"true\"] { color: #111111; border-color: #555555; background: #f2f2f2; }",
+    replace: ".tab[aria-selected=\"true\"] { color: #111111; }",
+    expectFailure: "打印媒体",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {

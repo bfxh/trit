@@ -92,6 +92,27 @@
     .row { grid-template-columns: 1fr; }
     .actions button.run { flex: 1 1 auto; }
   }
+  @media print {
+    :root {
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --line: #666666;
+      --text: #111111;
+      --muted: #444444;
+      --accent: #6b4e00;
+      --ok: #065f46;
+      --bad: #991b1b;
+    }
+    html, body { height: auto; }
+    body { background: #ffffff; color: #111111; padding: 0; }
+    main { max-width: none; }
+    .tab[aria-selected="true"] { color: #111111; border-color: #555555; background: #f2f2f2; }
+    input, select, textarea { background: #ffffff; color: #111111; border-color: #666666; }
+    button.run { background: #ffffff; color: #111111; border-color: #666666; }
+    button.primary { color: #6b4e00; border-color: #6b4e00; }
+    pre { color: #111111; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+    #result:empty::before { color: #555555; }
+  }
 </style>
 </head>
 <body data-wasm="loading" data-mode="ternary" data-seq="0">
