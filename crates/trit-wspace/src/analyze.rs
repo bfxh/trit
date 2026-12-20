@@ -11,6 +11,7 @@ use crate::edit::Edit;
 
 mod budget;
 mod keys;
+pub(crate) mod work;
 use crate::error::Result;
 use crate::net::Net;
 use crate::oracle::Oracle;
@@ -122,7 +123,7 @@ pub fn analyze_triples(
     limit: usize,
     max_triples: usize,
 ) -> Result<TripleAnalysis> {
-    oracle.check_arch(net)?;
+    work::prepare(net, oracle, oracle.len(), "三编辑分析")?;
     let before_outputs = oracle.outputs_of(net)?;
     let before_mismatches = mismatches(&before_outputs, oracle);
     let before_set: HashSet<usize> = before_mismatches.iter().copied().collect();
@@ -213,7 +214,7 @@ pub fn analyze_pairs(
     limit: usize,
     max_pairs: usize,
 ) -> Result<PairAnalysis> {
-    oracle.check_arch(net)?;
+    work::prepare(net, oracle, oracle.len(), "双编辑分析")?;
     let before_outputs = oracle.outputs_of(net)?;
     let before_mismatches = mismatches(&before_outputs, oracle);
     let before_set: HashSet<usize> = before_mismatches.iter().copied().collect();
@@ -291,7 +292,7 @@ pub fn analyze_pairs(
 /// 排序键：`gain` 降序 → `after_loss` 升序 → `broken` 升序 → `changed` 升序 →
 /// 坐标字典序。最后一项保证同分时结果确定。
 pub fn analyze(net: &Net, oracle: &Oracle, limit: usize) -> Result<Analysis> {
-    oracle.check_arch(net)?;
+    work::prepare(net, oracle, oracle.len(), "单编辑分析")?;
     let before_outputs = oracle.outputs_of(net)?;
     let before_mismatches: Vec<usize> = mismatches(&before_outputs, oracle);
     let before_set: HashSet<usize> = before_mismatches.iter().copied().collect();
@@ -349,11 +350,4 @@ pub fn analyze(net: &Net, oracle: &Oracle, limit: usize) -> Result<Analysis> {
     })
 }
 
-fn mismatches(outputs: &[Vec<crate::trit::Trit>], oracle: &Oracle) -> Vec<usize> {
-    outputs
-        .iter()
-        .zip(oracle.outputs())
-        .enumerate()
-        .filter_map(|(index, (got, want))| (got != want).then_some(index))
-        .collect()
-}
+#[rustfmt::skip] fn mismatches(outputs: &[Vec<crate::trit::Trit>], oracle: &Oracle) -> Vec<usize> { outputs.iter().zip(oracle.outputs()).enumerate().filter_map(|(index, (got, want))| (got != want).then_some(index)).collect() }

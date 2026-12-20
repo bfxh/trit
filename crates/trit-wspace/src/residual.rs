@@ -11,6 +11,7 @@
 //! 的非单调伪影（幂迭代 + 一次正交化在谱比接近 1 时做不到这一点）。
 
 use crate::error::{Error, Result};
+mod guard;
 mod row;
 
 /// Jacobi 全分解的固定扫描轮数；384 维在这个轮数下已收敛到 f64 精度。
@@ -76,10 +77,9 @@ impl LowRankResidual {
                 got: scales.len(),
             });
         }
-        let rank = rank.min(rows.min(cols));
-        if rank == 0 {
+        let Some(rank) = guard::prepare(rows, cols, rank)? else {
             return Ok(None);
-        }
+        };
         let mut residual = vec![0.0f64; rows * cols];
         for row in 0..rows {
             for col in 0..cols {

@@ -9496,7 +9496,7 @@
     },
     {
       "file": "crates/trit-wspace/src/analyze.rs",
-      "lines": 359
+      "lines": 353
     },
     {
       "file": "crates/trit-wspace/src/analyze/budget.rs",
@@ -9505,6 +9505,10 @@
     {
       "file": "crates/trit-wspace/src/analyze/keys.rs",
       "lines": 31
+    },
+    {
+      "file": "crates/trit-wspace/src/analyze/work.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-wspace/src/artifact_shard.rs",
@@ -9532,7 +9536,7 @@
     },
     {
       "file": "crates/trit-wspace/src/certify.rs",
-      "lines": 370
+      "lines": 368
     },
     {
       "file": "crates/trit-wspace/src/certify/facts.rs",
@@ -9852,7 +9856,11 @@
     },
     {
       "file": "crates/trit-wspace/src/gptq/inverse.rs",
-      "lines": 84
+      "lines": 68
+    },
+    {
+      "file": "crates/trit-wspace/src/gptq/inverse/guard.rs",
+      "lines": 30
     },
     {
       "file": "crates/trit-wspace/src/learned.rs",
@@ -10125,6 +10133,10 @@
     {
       "file": "crates/trit-wspace/src/residual.rs",
       "lines": 340
+    },
+    {
+      "file": "crates/trit-wspace/src/residual/guard.rs",
+      "lines": 36
     },
     {
       "file": "crates/trit-wspace/src/residual/row.rs",
@@ -10709,6 +10721,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round26.rs",
       "lines": 210
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round27.rs",
+      "lines": 151
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
