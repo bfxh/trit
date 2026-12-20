@@ -2255,6 +2255,194 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["tab-activation-semantics", async (t) => {
+      const settle = () => page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      const readState = () => page.evaluate(() => {
+        const byId = (id) => document.getElementById(id);
+        return {
+          active: document.activeElement?.id || null,
+          mode: document.body?.dataset.mode ?? null,
+          exprA: byId("exprA").value,
+          exprB: byId("exprB").value,
+          assign: byId("assign").value,
+          algebra: byId("algebra").value,
+          atpgAlgebra: byId("atpg-algebra").value,
+          netlist: byId("netlist").value,
+          status: byId("status").textContent,
+          statusClass: byId("status").className,
+          meta: byId("meta").textContent,
+          result: byId("result").textContent,
+          seq: document.body?.dataset.seq ?? null,
+          tab3Selected: byId("tab3").getAttribute("aria-selected"),
+          tab4Selected: byId("tab4").getAttribute("aria-selected"),
+          tab3Index: byId("tab3").tabIndex,
+          tab4Index: byId("tab4").tabIndex,
+          panelLabel: byId("mainGrid").getAttribute("aria-labelledby"),
+          algebraDisabled: byId("algebra").disabled,
+          exprAInvalid: byId("exprA").getAttribute("aria-invalid"),
+          exprADescribedby: byId("exprA").getAttribute("aria-describedby"),
+          exprBInvalid: byId("exprB").getAttribute("aria-invalid"),
+          assignInvalid: byId("assign").getAttribute("aria-invalid"),
+          netlistInvalid: byId("netlist").getAttribute("aria-invalid"),
+          resultEmpty: byId("result").textContent === "",
+        };
+      });
+      const preservedKeys = [
+        "mode", "exprA", "exprB", "assign", "algebra", "atpgAlgebra", "netlist",
+        "status", "statusClass", "meta", "result", "seq", "tab3Selected", "tab4Selected",
+        "tab3Index", "tab4Index", "panelLabel", "algebraDisabled",
+        "exprAInvalid", "exprADescribedby", "exprBInvalid", "assignInvalid", "netlistInvalid", "resultEmpty",
+      ];
+      const assertPreserved = (actual, expected, label) => {
+        for (const key of preservedKeys) {
+          t.eq(actual[key], expected[key], `页签激活：${label} 应保持 ${key} 不变`);
+        }
+      };
+      const pressSpace = () => page.pressKey({
+        key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " ",
+      });
+
+      await openReady(page, server);
+      await page.fill("#exprA", "a & b");
+      await page.fill("#exprB", "a");
+      await page.fill("#assign", "a=1,b=1");
+      await page.select("#algebra", "lukasiewicz");
+      await page.fill("#netlist", "input a\ninput b\noutput y\ngate XOR a b y");
+      await page.select("#atpg-algebra", "bochvar");
+      await page.click("#btn-eval");
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "求值完成"
+        && document.getElementById("meta")?.textContent === "lukasiewicz"
+        && document.getElementById("result")?.textContent === "a & b\n  = 1"
+      ), { description: "页签激活：准备草稿与求值结果" });
+      const draft = await readState();
+      t.eq(draft.exprA, "a & b", "页签激活：草稿表达式 A");
+      t.eq(draft.result, "a & b\n  = 1", "页签激活：草稿求值结果");
+      t.eq(draft.netlist, "input a\ninput b\noutput y\ngate XOR a b y", "页签激活：草稿网表");
+
+      await page.click("#tab3");
+      await settle();
+      const afterMouseReselect = await readState();
+      assertPreserved(afterMouseReselect, draft, "鼠标重选当前页签");
+      t.eq(afterMouseReselect.tab3Selected, "true", "页签激活：鼠标重选后仍选中三值页签");
+      t.eq(afterMouseReselect.tab4Selected, "false", "页签激活：鼠标重选后 Belnap 页签仍未选中");
+
+      await page.evaluate(() => document.getElementById("tab3").focus());
+      t.eq(await page.evaluate(() => document.activeElement?.id || null), "tab3", "页签激活：聚焦当前页签");
+      await page.pressEnter();
+      await settle();
+      const afterEnterReselect = await readState();
+      assertPreserved(afterEnterReselect, draft, "Enter 重选当前页签");
+      await pressSpace();
+      await settle();
+      const afterSpaceReselect = await readState();
+      assertPreserved(afterSpaceReselect, draft, "Space 重选当前页签");
+      t.eq(afterSpaceReselect.active, "tab3", "页签激活：Space 重选后焦点仍在当前页签");
+
+      const seqBeforeError = draft.seq;
+      await page.fill("#exprA", "a &");
+      await page.click("#btn-eval");
+      await page.waitFor(
+        (previous) => (
+          document.getElementById("status")?.className === "bad"
+          && (document.getElementById("status")?.textContent || "").startsWith("解析失败：")
+          && Number(document.body?.dataset.seq || 0) > Number(previous)
+        ),
+        { description: "页签激活：触发字段错误并推进序号", args: [seqBeforeError] },
+      );
+      const errorState = await readState();
+      t.eq(errorState.statusClass, "bad", "页签激活：错误状态样式");
+      t.eq(errorState.exprAInvalid, "true", "页签激活：错误时 exprA aria-invalid");
+      t.eq(errorState.exprADescribedby, "status", "页签激活：错误时 exprA aria-describedby");
+      t.eq(errorState.assignInvalid, null, "页签激活：错误时 assign 不应标记");
+      t.eq(errorState.result, draft.result, "页签激活：错误保留旧结果");
+      t.eq(errorState.meta, draft.meta, "页签激活：错误保留旧 meta");
+
+      await page.click("#tab3");
+      await settle();
+      const afterErrorReselect = await readState();
+      assertPreserved(afterErrorReselect, errorState, "错误态鼠标重选当前页签");
+      t.eq(afterErrorReselect.exprAInvalid, "true", "页签激活：错误态重选仍保留 exprA aria-invalid");
+      t.eq(afterErrorReselect.exprADescribedby, "status", "页签激活：错误态重选仍保留 aria-describedby");
+      t.eq(afterErrorReselect.statusClass, "bad", "页签激活：错误态重选仍为错误样式");
+
+      const beforeSwitch = await readState();
+      await page.click("#tab4");
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "页签激活：切到四值 Belnap",
+      });
+      await settle();
+      const afterSwitch = await readState();
+      t.eq(afterSwitch.mode, "belnap", "页签激活：切换后模式为 belnap");
+      t.eq(afterSwitch.exprA, "a & b", "页签激活：切换后恢复 Belnap 表达式 A 默认值");
+      t.eq(afterSwitch.exprB, "b & a", "页签激活：切换后恢复 Belnap 表达式 B 默认值");
+      t.eq(afterSwitch.assign, "a=N,b=B,c=T", "页签激活：切换后恢复 Belnap 赋值默认值");
+      t.eq(afterSwitch.algebra, draft.algebra, "页签激活：切换后保留三值语义选择值");
+      t.eq(afterSwitch.algebraDisabled, true, "页签激活：切换后禁用三值语义下拉框");
+      t.eq(afterSwitch.atpgAlgebra, "bochvar", "页签激活：切换后保留网表语义选择值");
+      t.eq(afterSwitch.netlist, draft.netlist, "页签激活：切换后保留网表草稿");
+      t.eq(afterSwitch.status, "已切换到四值 Belnap 模式", "页签激活：切换后状态文案");
+      t.eq(afterSwitch.statusClass, "ok", "页签激活：切换后状态样式");
+      t.eq(afterSwitch.meta, "", "页签激活：切换后清空旧 meta");
+      t.eq(afterSwitch.result, "", "页签激活：切换后清空旧结果");
+      t.eq(afterSwitch.resultEmpty, true, "页签激活：切换后结果区为空");
+      t.eq(afterSwitch.seq, beforeSwitch.seq, "页签激活：切换页签不推进操作序号");
+      t.eq(afterSwitch.exprAInvalid, null, "页签激活：切换后清除 exprA aria-invalid");
+      t.eq(afterSwitch.exprADescribedby, null, "页签激活：切换后清除 exprA aria-describedby");
+      t.eq(afterSwitch.exprBInvalid, null, "页签激活：切换后清除 exprB aria-invalid");
+      t.eq(afterSwitch.assignInvalid, null, "页签激活：切换后清除 assign aria-invalid");
+      t.eq(afterSwitch.netlistInvalid, null, "页签激活：切换后清除 netlist aria-invalid");
+      t.eq(afterSwitch.tab3Selected, "false", "页签激活：切换后三值页签未选中");
+      t.eq(afterSwitch.tab4Selected, "true", "页签激活：切换后 Belnap 页签选中");
+      t.eq(afterSwitch.tab3Index, -1, "页签激活：切换后三值页签 tabindex=-1");
+      t.eq(afterSwitch.tab4Index, 0, "页签激活：切换后 Belnap 页签 tabindex=0");
+      t.eq(afterSwitch.panelLabel, "tab4", "页签激活：切换后 tabpanel 关联 Belnap 页签");
+
+      await page.evaluate(() => document.getElementById("tab4").focus());
+      await page.pressKey({ key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37 });
+      await page.waitFor(() => document.body?.dataset.mode === "ternary", {
+        description: "页签激活：ArrowLeft 切回三值",
+      });
+      await settle();
+      const afterBack = await readState();
+      t.eq(afterBack.active, "tab3", "页签激活：键盘切回后焦点在三值页签");
+      t.eq(afterBack.mode, "ternary", "页签激活：切回后模式为 ternary");
+      t.eq(afterBack.exprA, "a & (b | c)", "页签激活：切回后恢复三值表达式 A 默认值");
+      t.eq(afterBack.exprB, "(a & b) | (a & c)", "页签激活：切回后恢复三值表达式 B 默认值");
+      t.eq(afterBack.assign, "a=1,b=X,c=0", "页签激活：切回后恢复三值赋值默认值");
+      t.eq(afterBack.algebraDisabled, false, "页签激活：切回后启用三值语义下拉框");
+      t.eq(afterBack.status, "已切换到三值模式", "页签激活：切回后状态文案");
+      t.eq(afterBack.statusClass, "ok", "页签激活：切回后状态样式");
+      t.eq(afterBack.meta, "", "页签激活：切回后清空旧 meta");
+      t.eq(afterBack.result, "", "页签激活：切回后清空旧结果");
+      t.eq(afterBack.seq, afterSwitch.seq, "页签激活：键盘切换页签不推进操作序号");
+      t.eq(afterBack.tab3Selected, "true", "页签激活：切回后三值页签选中");
+      t.eq(afterBack.tab3Index, 0, "页签激活：切回后三值页签 tabindex=0");
+      t.eq(afterBack.tab4Index, -1, "页签激活：切回后 Belnap 页签 tabindex=-1");
+      t.eq(afterBack.panelLabel, "tab3", "页签激活：切回后 tabpanel 关联三值页签");
+
+      await page.fill("#exprA", "!a");
+      const beforeFinalReselect = await readState();
+      await page.click("#tab3");
+      await settle();
+      const afterFinalReselect = await readState();
+      assertPreserved(afterFinalReselect, beforeFinalReselect, "切回后重选当前页签");
+      t.eq(afterFinalReselect.exprA, "!a", "页签激活：切回后重选仍保留新草稿");
+
+      t.record("tabActivation", {
+        activeReselectMouse: true,
+        activeReselectKeyboard: ["Enter", "Space"],
+        activeReselectDuringError: true,
+        switchClearsOutput: true,
+        switchStatus: ["已切换到四值 Belnap 模式", "已切换到三值模式"],
+        seqUnchangedOnTabActivation: true,
+        fieldsPreservedOnSameTab: true,
+      });
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["performance-budget", async (t) => {
       await openReady(page, server);
       const netlist = "input a\ninput b\noutput y\ngate AND a b y";
