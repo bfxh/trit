@@ -9896,7 +9896,7 @@
     },
     {
       "file": "crates/trit-wspace/src/manifest/verify.rs",
-      "lines": 104
+      "lines": 84
     },
     {
       "file": "crates/trit-wspace/src/mcp.rs",

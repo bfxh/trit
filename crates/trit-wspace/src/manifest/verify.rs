@@ -17,7 +17,6 @@ impl ShardManifest {
                 texts.len()
             )));
         }
-        let mut total = 0usize;
         for (index, (item, text)) in self.shards.iter().zip(texts).enumerate() {
             let digest = text_digest(text);
             if digest != item.digest {
@@ -26,15 +25,6 @@ impl ShardManifest {
                     item.digest
                 )));
             }
-            total = total
-                .checked_add(item.count)
-                .ok_or_else(|| Error::Audit("manifest 条数合计溢出".into()))?;
-        }
-        if total != self.entries {
-            return Err(Error::Audit(format!(
-                "manifest 条数={}，各片合计 {total}",
-                self.entries
-            )));
         }
         if let Some(last) = self.shards.last()
             && last.head != self.head
@@ -44,7 +34,6 @@ impl ShardManifest {
                 self.head, last.head
             )));
         }
-        let mut expected = 0usize;
         for (index, (item, text)) in self.shards.iter().zip(texts).enumerate() {
             if item.shard != index {
                 return Err(Error::Audit(format!(
@@ -52,15 +41,6 @@ impl ShardManifest {
                     item.shard
                 )));
             }
-            if item.first_seq != expected {
-                return Err(Error::Audit(format!(
-                    "manifest 第 {index} 片 first_seq={}（应为 {expected}）",
-                    item.first_seq
-                )));
-            }
-            expected = expected
-                .checked_add(item.count)
-                .ok_or_else(|| Error::Audit("manifest 条数合计溢出".into()))?;
             let header = header_fields(text, index)?;
             if header.0 != item.shard
                 || header.1 != item.first_seq
