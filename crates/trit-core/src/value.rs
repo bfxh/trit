@@ -44,8 +44,11 @@ impl core::ops::Not for Ternary {
 
     #[inline(always)]
     fn not(self) -> Self {
-        // False(0) <-> True(2), Unknown(1) stays 1: exactly 2 - index.
-        Self::from_index(2 - self.index())
+        match self {
+            Self::False => Self::True,
+            Self::True => Self::False,
+            Self::Unknown => Self::Unknown,
+        }
     }
 }
 
@@ -55,8 +58,11 @@ impl core::ops::BitAnd for Ternary {
 
     #[inline(always)]
     fn bitand(self, other: Self) -> Self {
-        // Kleene AND is the lattice meet: False < Unknown < True.
-        Self::from_index(self.index().min(other.index()))
+        match (self, other) {
+            (Self::False, _) | (_, Self::False) => Self::False,
+            (Self::True, Self::True) => Self::True,
+            _ => Self::Unknown,
+        }
     }
 }
 
@@ -66,8 +72,11 @@ impl core::ops::BitOr for Ternary {
 
     #[inline(always)]
     fn bitor(self, other: Self) -> Self {
-        // Kleene OR is the lattice join: False < Unknown < True.
-        Self::from_index(self.index().max(other.index()))
+        match (self, other) {
+            (Self::True, _) | (_, Self::True) => Self::True,
+            (Self::False, Self::False) => Self::False,
+            _ => Self::Unknown,
+        }
     }
 }
 
@@ -223,7 +232,6 @@ impl fmt::Display for Ternary {
 
 #[cfg(test)]
 mod tests {
-
     #[test]
     fn index_round_trips_and_lut_stride_is_three_wide() {
         use Ternary::{False, True, Unknown};
@@ -241,7 +249,6 @@ mod tests {
         }
         assert_eq!(seen.len(), 9);
     }
-
     #[test]
     fn operators_use_kleene_and_classic_xor() {
         use Ternary::{False, True, Unknown};
@@ -257,15 +264,12 @@ mod tests {
         assert_eq!(Ternary::default(), False);
         assert_eq!(Ternary::from(true), True);
     }
-
     use super::*;
-
     #[test]
     fn ordering_is_false_unknown_true() {
         assert!(Ternary::False < Ternary::Unknown);
         assert!(Ternary::Unknown < Ternary::True);
     }
-
     #[test]
     fn parse_char_round_trips() {
         for v in Ternary::ALL {
