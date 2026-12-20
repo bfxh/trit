@@ -15,7 +15,6 @@
 //!
 //! [`canonicalize`] 是表示唯一的规范形：在隐藏层有符号置换的完整轨道上取
 //! 字典序最小网络；[`normalize`] 只是它的快速预归一化，本身不保证精确不变性。
-
 use std::str::FromStr;
 
 use crate::edit::{Edit, Patch};
@@ -401,6 +400,7 @@ pub fn normalize_rules(net: &Net) -> Result<Vec<GaugeRule>> {
             "gauge normalization 不支持残差层（第 {layer} 层）"
         )));
     }
+    crate::analyze::work::check_normalize_work(net)?;
 
     let mut scratch = net.clone();
     let mut rules = Vec::new();
