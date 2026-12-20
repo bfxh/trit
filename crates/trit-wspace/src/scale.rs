@@ -2,8 +2,8 @@
 //!
 //! 三值任务算术：全局 λ、按层、按行、按列块；`0` 丢弃、`<0` 取反、`>0` 原样。
 //!
-//! f32 偏置只在所有 λ 都 `> 0` 时原样保留；任一 `<= 0` 就丢弃该任务的 f32 偏置
-//! （幅度无法与取反/丢弃后的三值语义一一对应，宁可退回三值符号）。
+//! f32 偏置只在所有实际命中任务差分的 λ 都 `> 0` 时原样保留；任一命中条目 `<= 0`
+//! 就丢弃该任务的 f32 偏置（幅度无法与取反/丢弃后的三值语义一一对应，宁可退回三值符号）。
 
 use std::collections::BTreeMap;
 
@@ -15,7 +15,7 @@ use crate::task_merge::merge_tasks_weighted;
 use crate::trit::Trit;
 mod dims;
 mod expected;
-
+mod keep;
 /// 三值任务算术：`lambda > 0` 原样、`lambda == 0` 丢弃、`lambda < 0` 取反。
 ///
 /// 三值权重没有幅度，正系数不改变符号；因此只有符号/丢弃两种结果。`lambda < 0` 时
@@ -86,7 +86,7 @@ pub fn scale_task_units(
     if matches!(unit, ScaleUnit::Block(0)) {
         return Err(Error::InvalidBlock { block: 0 });
     }
-    let keep_bias = lambdas.iter().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::units(vector, lambdas, dims, unit)?;
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, col) = match edit {
@@ -236,7 +236,7 @@ pub fn scale_task_rows_patterns(
     validate_patterns(patterns)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
-    let keep_bias = patterns.iter().all(|pattern| pattern.lambda > 0.0);
+    let keep_bias = keep::rows_patterns(vector, &ordered);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, _) = edit_key(edit);
@@ -266,7 +266,7 @@ pub fn scale_task_blocks_patterns(
     validate_patterns(patterns)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
-    let keep_bias = patterns.iter().all(|pattern| pattern.lambda > 0.0);
+    let keep_bias = keep::blocks_patterns(vector, &ordered, block);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, col) = edit_key(edit);
@@ -309,7 +309,7 @@ pub fn scale_task_rows_map(
     lambdas: &BTreeMap<(usize, usize), f32>,
 ) -> Result<TaskVector> {
     validate_map(lambdas.values())?;
-    let keep_bias = lambdas.values().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::rows_map(vector, lambdas);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, _) = edit_key(edit);
@@ -339,7 +339,7 @@ pub fn scale_task_blocks_map(
         return Err(Error::InvalidBlock { block });
     }
     validate_map(lambdas.values())?;
-    let keep_bias = lambdas.values().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::blocks_map(vector, lambdas, block);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let (layer, row, col) = edit_key(edit);
@@ -437,7 +437,7 @@ pub fn scale_task_layers(vector: &TaskVector, lambdas: &[f32]) -> Result<TaskVec
             return Err(Error::InvalidLambda { lambda: *lambda });
         }
     }
-    let keep_bias = lambdas.iter().all(|lambda| *lambda > 0.0);
+    let keep_bias = keep::layers(vector, lambdas);
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let layer = match edit {
