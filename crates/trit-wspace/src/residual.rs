@@ -32,7 +32,6 @@ pub struct LowRankResidual {
     /// `cols × capacity`（行主序），列是 `v_k` 或 `Rᵀ·u_k`。
     v: Vec<f32>,
 }
-
 impl LowRankResidual {
     /// 由三值权重、`scale` 与 `rank` 构造侧车；`rank == 0` 返回 `None`。
     ///
@@ -62,6 +61,11 @@ impl LowRankResidual {
                 expected: area,
                 got: trits.len(),
             });
+        }
+        for &value in trits {
+            if !(-1..=1).contains(&value) {
+                return Err(Error::InvalidTrit(value));
+            }
         }
         let group = group.clamp(1, cols);
         let groups = cols.div_ceil(group);
@@ -134,22 +138,18 @@ impl LowRankResidual {
             v,
         }))
     }
-
     /// 当前生效的 rank（`set_rank` 只能在前缀内收缩）。
     pub fn rank(&self) -> usize {
         self.rank
     }
-
     /// 构造时的最大 rank。
     pub fn capacity(&self) -> usize {
         self.capacity
     }
-
     /// 行数。
     pub fn rows(&self) -> usize {
         self.rows
     }
-
     /// 列数。
     pub fn cols(&self) -> usize {
         self.cols

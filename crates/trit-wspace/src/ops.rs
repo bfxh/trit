@@ -5,7 +5,7 @@
 use serde_json::{Value, json};
 
 use crate::edit::Patch;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::oracle::Oracle;
 use crate::program::Program;
@@ -26,6 +26,7 @@ pub struct PatchOutcome {
 }
 
 /// 应用补丁：有验证集时走 `Program`（可带前后置条件），没有时直接事务式应用。
+#[rustfmt::skip]
 pub fn apply_patch(
     net: &Net,
     patch: Patch,
@@ -34,6 +35,9 @@ pub fn apply_patch(
     require_after: bool,
 ) -> Result<PatchOutcome> {
     let mut work = net.clone();
+    if (require_before || require_after) && oracle.is_none() {
+        return Err(Error::Audit("require_before/require_after 需要 oracle".into()));
+    }
     if let Some(oracle) = oracle {
         let mut program = Program::new("tool", patch);
         if require_before {
@@ -53,11 +57,7 @@ pub fn apply_patch(
         let cost = patch.cost(net);
         patch.apply(&mut work)?;
         Ok(PatchOutcome {
-            report: json!({
-                "applied": true,
-                "rolled_back": false,
-                "cost": wire::cost_to_value(&cost),
-            }),
+            report: json!({ "applied": true, "rolled_back": false, "cost": wire::cost_to_value(&cost) }),
             net: work,
             applied: true,
             rolled_back: false,

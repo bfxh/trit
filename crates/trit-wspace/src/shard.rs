@@ -63,27 +63,23 @@ pub struct Shard {
     header: ShardHeader,
     entries: Vec<LogEntry>,
 }
-
 impl Shard {
     /// 分片头。
     #[must_use]
     pub fn header(&self) -> &ShardHeader {
         &self.header
     }
-
     /// 本分片记录（`seq` 是全局序号）。
     #[must_use]
     pub fn entries(&self) -> &[LogEntry] {
         &self.entries
     }
 }
-
 /// 分片后的审计日志。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShardedLog {
     shards: Vec<Shard>,
 }
-
 impl ShardedLog {
     /// 空分片集。
     #[must_use]
@@ -251,7 +247,11 @@ impl ShardCursor {
         } else {
             Some(self.table.as_slice())
         };
-        verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent)?;
+        let mut prev = self.prev;
+        let mut seq = self.seq;
+        verify_shard(&shard, self.shards, &mut prev, &mut seq, parent)?;
+        self.prev = prev;
+        self.seq = seq;
         self.table = shard.header.oracles.clone();
         self.oracle_refs = oracle_refs;
         self.shards += 1;
