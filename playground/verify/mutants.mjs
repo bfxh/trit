@@ -348,6 +348,34 @@ const MUTANTS = [
     replace: "    if (!wasmReady) return;\n    try {",
     expectFailure: "字段错误语义",
   },
+  {
+    id: "tab-reselect-resets-fields",
+    description: "重选当前页签不再提前返回，重置用户草稿并清除错误态",
+    find: "  if (next === mode) return;\n",
+    replace: "",
+    expectFailure: "页签激活",
+  },
+  {
+    id: "tab-reselect-clears-field-errors",
+    description: "重选当前页签仍清除字段错误标记，破坏错误态幂等",
+    find: "  if (next === mode) return;\n",
+    replace: "  if (next === mode) { clearFieldErrors(); return; }\n",
+    expectFailure: "页签激活",
+  },
+  {
+    id: "mode-switch-stale-result",
+    description: "切换模式后不清空旧结果，显示与当前模式不一致的过期输出",
+    find: '    metaEl.textContent = "";\n    resultEl.textContent = "";',
+    replace: '    metaEl.textContent = "";',
+    expectFailure: "页签激活",
+  },
+  {
+    id: "mode-switch-stale-meta",
+    description: "切换模式后不清空旧 meta，过期语义标记残留",
+    find: '    metaEl.textContent = "";\n    resultEl.textContent = "";',
+    replace: '    resultEl.textContent = "";',
+    expectFailure: "页签激活",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {

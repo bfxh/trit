@@ -364,6 +364,7 @@ async function runAtpg() {
 }
 
 function setMode(next) {
+  if (next === mode) return;
   clearFieldErrors();
   mode = next;
   document.body.dataset.mode = next;
@@ -376,6 +377,11 @@ function setMode(next) {
   $("assign").value = next === "ternary" ? "a=1,b=X,c=0" : "a=N,b=B,c=T";
   $("exprA").value = next === "ternary" ? "a & (b | c)" : "a & b";
   $("exprB").value = next === "ternary" ? "(a & b) | (a & c)" : "b & a";
+  if (wasmReady) {
+    metaEl.textContent = "";
+    resultEl.textContent = "";
+    setStatus(next === "ternary" ? "已切换到三值模式" : "已切换到四值 Belnap 模式", "ok");
+  }
 }
 
 let opSeq = 0;

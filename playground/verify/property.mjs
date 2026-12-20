@@ -54,10 +54,17 @@ export function isErrorStatus(status) {
 export function generateActions(seed, length = SEQUENCE_LENGTH) {
   const rng = makeRng(seed);
   const actions = [];
+  let plannedMode = "ternary";
   for (let index = 0; index < length; index += 1) {
     const kind = rng();
     if (kind < 0.24) {
-      actions.push({ kind: "switch", mode: rng() < 0.5 ? "ternary" : "belnap" });
+      const wanted = rng() < 0.5 ? "ternary" : "belnap";
+      // 随机交互专门覆盖真实模式切换；当前页签重选的幂等性由 tab-activation-semantics 场景覆盖。
+      const mode = wanted === plannedMode
+        ? (plannedMode === "ternary" ? "belnap" : "ternary")
+        : wanted;
+      plannedMode = mode;
+      actions.push({ kind: "switch", mode });
     } else if (kind < 0.46) {
       actions.push({
         kind: "eval",
