@@ -61,6 +61,16 @@ pub struct Oracle {
 }
 
 impl Oracle {
+    fn check_boolean_samples(n: usize, what: &str) -> Result<()> {
+        let samples = 1usize << n;
+        if samples > MAX_SAMPLES {
+            return Err(Error::Wire(format!(
+                "{what}样本数 {samples} 超过上限 {MAX_SAMPLES}"
+            )));
+        }
+        Ok(())
+    }
+
     /// 从输入/期望输出构造；两者非空、等长、各自维度一致。
     #[rustfmt::skip]    pub fn new(inputs: Vec<Vec<Trit>>, outputs: Vec<Vec<Trit>>) -> Result<Self> {
         if inputs.is_empty() { return Err(Error::EmptyOracle); }
@@ -88,6 +98,7 @@ impl Oracle {
                 limit: MAX_BOOLEAN_VARS,
             });
         }
+        Self::check_boolean_samples(n, "boolean 域")?;
         let mut inputs = Vec::with_capacity(1 << n);
         let mut outputs = Vec::with_capacity(1 << n);
         for mask in 0..(1usize << n) {
@@ -115,6 +126,7 @@ impl Oracle {
                 limit: MAX_BOOLEAN_VARS,
             });
         }
+        Self::check_boolean_samples(n, "boolean_trit 域")?;
         let mut inputs = Vec::with_capacity(1 << n);
         let mut outputs = Vec::with_capacity(1 << n);
         for mask in 0..(1usize << n) {
@@ -225,23 +237,10 @@ impl Oracle {
     }
 
     /// 检查网络与验证集维度是否匹配。
-    pub fn check_arch(&self, net: &Net) -> Result<()> {
-        let input_dim = self.inputs[0].len();
-        let output_dim = self.outputs[0].len();
-        if net.input_dim() != input_dim {
-            return Err(Error::Shape {
-                what: "input",
-                expected: input_dim,
-                got: net.input_dim(),
-            });
-        }
-        if net.output_dim() != output_dim {
-            return Err(Error::Shape {
-                what: "output",
-                expected: output_dim,
-                got: net.output_dim(),
-            });
-        }
+    #[rustfmt::skip]    pub fn check_arch(&self, net: &Net) -> Result<()> {
+        let input_dim = self.inputs[0].len(); let output_dim = self.outputs[0].len();
+        if net.input_dim() != input_dim { return Err(Error::Shape { what: "input", expected: input_dim, got: net.input_dim() }); }
+        if net.output_dim() != output_dim { return Err(Error::Shape { what: "output", expected: output_dim, got: net.output_dim() }); }
         Ok(())
     }
 

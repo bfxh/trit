@@ -295,11 +295,11 @@ impl ShardReplay {
     }
 
     /// 读入并应用下一个分片。
-    pub fn push(&mut self, text: &str) -> Result<()> {
-        let shard = self.cursor.push(text)?;
-        for entry in shard.entries() {
-            self.state.apply_entry(entry)?;
-        }
+    #[rustfmt::skip]    pub fn push(&mut self, text: &str) -> Result<()> {
+        let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;
+        let mut state = self.state.clone();
+        for entry in shard.entries() { state.apply_entry(entry)?; }
+        self.cursor = cursor; self.state = state;
         Ok(())
     }
 
