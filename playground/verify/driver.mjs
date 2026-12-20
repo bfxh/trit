@@ -263,6 +263,16 @@ export class PageDriver {
     return this.cdp.send("Accessibility.getFullAXTree");
   }
 
+  async setViewport(width, height) {
+    await this.cdp.send("Emulation.setDeviceMetricsOverride", {
+      width, height, deviceScaleFactor: 1, mobile: false,
+    });
+  }
+
+  async resetViewport() {
+    await this.cdp.send("Emulation.clearDeviceMetricsOverride");
+  }
+
   async snapshot() {
     return this.evaluate(() => {
       const byId = (id) => document.getElementById(id);

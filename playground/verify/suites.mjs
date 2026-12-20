@@ -762,6 +762,112 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["responsive-layout", async (t) => {
+      await openReady(page, server);
+      const viewports = [
+        ["桌面", 1280, 900],
+        ["平板", 768, 900],
+        ["断点上", 561, 900],
+        ["断点下", 560, 900],
+        ["手机", 375, 812],
+        ["窄屏", 320, 640],
+      ];
+      const recorded = [];
+      try {
+        for (const [name, width, height] of viewports) {
+          await page.setViewport(width, height);
+          await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const probe = await page.evaluate(() => {
+            const round = (value) => Math.round(value * 10) / 10;
+            const rect = (element) => {
+              const box = element.getBoundingClientRect();
+              return {
+                left: round(box.left), right: round(box.right),
+                top: round(box.top), bottom: round(box.bottom),
+                width: round(box.width), height: round(box.height),
+              };
+            };
+            const controls = [...document.querySelectorAll("button, input, select, textarea")]
+              .filter((element) => {
+                const box = element.getBoundingClientRect();
+                return box.width > 0 && box.height > 0;
+              })
+              .map((element) => ({
+                id: element.id || element.tagName.toLowerCase(),
+                rect: rect(element),
+                overflow: element.scrollWidth > element.clientWidth + 1,
+              }));
+            const rows = [...document.querySelectorAll(".row")].map((element) => ({
+              columns: getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).filter(Boolean).length,
+              rect: rect(element),
+            }));
+            const overlaps = [];
+            for (let first = 0; first < controls.length; first += 1) {
+              for (let second = first + 1; second < controls.length; second += 1) {
+                const a = controls[first].rect;
+                const b = controls[second].rect;
+                const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                if (overlapX > 1 && overlapY > 1) {
+                  overlaps.push([controls[first].id, controls[second].id]);
+                }
+              }
+            }
+            return {
+              innerWidth,
+              scrollWidth: document.documentElement.scrollWidth,
+              bodyScrollWidth: document.body.scrollWidth,
+              main: rect(document.querySelector("main")),
+              controls,
+              rows,
+              overlaps,
+            };
+          });
+          const label = `视口 ${name} ${width}x${height}`;
+          t.eq(probe.innerWidth, width, `${label} innerWidth`);
+          t.check(probe.scrollWidth <= width && probe.bodyScrollWidth <= width,
+            `响应式布局：${label} 出现横向滚动（document=${probe.scrollWidth}, body=${probe.bodyScrollWidth}, 视口=${width}）`);
+          t.check(probe.main.left >= -1 && probe.main.right <= width + 1,
+            `响应式布局：${label} main 超出视口（${short(probe.main)}）`);
+          t.eq(probe.controls.length, 12, `${label} 可见交互控件数量`);
+          const outOfView = probe.controls.filter((control) => (
+            control.rect.left < -1 || control.rect.right > width + 1
+          ));
+          t.eq(outOfView.length, 0, `响应式布局：${label} 控件超出视口：${short(outOfView)}`);
+          const clipped = probe.controls.filter((control) => control.overflow);
+          t.eq(clipped.length, 0, `响应式布局：${label} 控件内容被裁剪：${short(clipped)}`);
+          t.eq(probe.overlaps.length, 0, `响应式布局：${label} 控件重叠：${short(probe.overlaps)}`);
+          t.eq(probe.rows.length, 2, `${label} .row 数量`);
+          const expectedColumns = width <= 560 ? 1 : 2;
+          for (let index = 0; index < probe.rows.length; index += 1) {
+            t.eq(probe.rows[index].columns, expectedColumns,
+              `响应式布局：${label} 第 ${index + 1} 行应为 ${expectedColumns} 列`);
+          }
+          if (expectedColumns === 1) {
+            const fields = ["exprA", "exprB", "assign", "algebra", "netlist", "atpg-algebra"];
+            const byId = new Map(probe.controls.map((control) => [control.id, control]));
+            for (const id of fields) {
+              const control = byId.get(id);
+              t.check(!!control && control.rect.width >= width - 60,
+                `响应式布局：${label} 手机单列下控件 ${id} 应占满内容宽度（实际 ${short(control?.rect)}）`);
+            }
+          }
+          recorded.push({
+            name,
+            width,
+            height,
+            scrollWidth: probe.scrollWidth,
+            columns: probe.rows.map((row) => row.columns),
+            controls: probe.controls.length,
+          });
+        }
+      } finally {
+        await page.resetViewport();
+      }
+      t.record("responsiveLayout", { viewports: recorded });
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["performance-budget", async (t) => {
       await openReady(page, server);
       const netlist = "input a\ninput b\noutput y\ngate AND a b y";
