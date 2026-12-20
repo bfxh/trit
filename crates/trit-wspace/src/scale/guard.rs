@@ -1,10 +1,9 @@
 //! 任务缩放的规模护栏：模式匹配与单位索引的重复扫描按最坏工作量拦截。
 
+use super::{ScaleUnit, UnitPart, UnitPattern};
 use crate::error::{Error, Result};
 use crate::task::TaskVector;
-
-use super::{ScaleUnit, UnitPart, UnitPattern};
-
+mod setup;
 pub(super) const MAX_SCALE_WORK: u128 = 5_000_000;
 
 pub(super) fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
@@ -15,6 +14,7 @@ pub(super) fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
             });
         }
     }
+    setup::check(patterns)?;
     Ok(())
 }
 

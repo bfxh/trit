@@ -4170,9 +4170,9 @@
     "target": "test:redteam"
   },
   {
-    "name": "wspace-merge: 对齐比较量护栏放行",
-    "file": "crates/trit-wspace/src/merge/guard.rs",
-    "old": "if work > MAX_ALIGN_WORK {",
+    "name": "wspace-merge: 对齐累计工作量护栏放行",
+    "file": "crates/trit-wspace/src/merge/guard/total.rs",
+    "old": "if MAX_ALIGN_WORK < work {",
     "new": "if false {",
     "pkg": "trit-wspace",
     "filter": "r111_align_rejects_oversized_greedy_comparison_work",
@@ -4725,6 +4725,42 @@
     "new": "        let _ = (net, samples);",
     "pkg": "trit-wspace",
     "filter": "r150_behavior_sampling_rejects_sample_network_product",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli-mcp: HTTP 响应写出总期限退化为 15 秒",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond.rs",
+    "old": "    let deadline = Instant::now() + budget;",
+    "new": "    let _ = budget;\n    let deadline = Instant::now() + Duration::from_secs(15);",
+    "pkg": "trit-wspace",
+    "filter": "r151_response_write_has_total_deadline",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-merge: align 跳过累计工作量检查",
+    "file": "crates/trit-wspace/src/merge.rs",
+    "old": "    guard::total::check(&current)?;",
+    "new": "    let _ = &current;",
+    "pkg": "trit-wspace",
+    "filter": "r152_align_rejects_cumulative_hidden_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 模式集合预处理护栏放行",
+    "file": "crates/trit-wspace/src/scale/guard.rs",
+    "old": "    setup::check(patterns)?;",
+    "new": "    let _ = patterns;",
+    "pkg": "trit-wspace",
+    "filter": "r153_pattern_scaling_rejects_setup_sort_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: checkpoint 跳过状态自洽检查",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
+    "old": "    check_state::check(shard, entries, head, &oracles)?;",
+    "new": "    let _ = (shard, entries, head, &oracles);",
+    "pkg": "trit-wspace",
+    "filter": "r154_checkpoint_rejects_inconsistent_shard_state",
     "target": "test:redteam"
   }
 ]

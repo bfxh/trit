@@ -52,11 +52,11 @@ fn r63_logged_oracle_limit_rejects_declared_large_domain_before_parse() {
 #[test]
 fn r64_checkpoint_rejects_oversized_and_too_many_oracles() {
     let base = wire::checkpoint_to_value(&Checkpoint {
-        shard: 0,
-        entries: 0,
+        shard: 1,
+        entries: 1,
         head: 0,
         net: Net::zeros(&[1, 1]).expect("网"),
-        applied: 0,
+        applied: 1,
         rolled_back: 0,
         skipped: 0,
         behavior_checked: 0,

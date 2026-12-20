@@ -7,7 +7,7 @@
 //! 请求必须是本机来源，挡 DNS rebinding；头 64 KiB、体 32 MiB 超了回 413；会话数有上限。
 
 use std::collections::HashMap;
-use std::io::{self, Write};
+use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -19,7 +19,9 @@ use serde_json::{Value, json};
 use crate::mcp::{Mcp, PROTOCOL_VERSIONS};
 
 mod request;
+mod respond;
 use request::{REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
+use respond::respond;
 
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
@@ -258,28 +260,6 @@ fn new_session_id() -> String {
         .build_hasher()
         .finish();
     format!("{:016x}{:016x}", left.finish(), right)
-}
-
-fn respond(
-    stream: &mut TcpStream,
-    status: u16,
-    extra: &[(&str, &str)],
-    body: &[u8],
-) -> io::Result<()> {
-    let mut head = format!(
-        "HTTP/1.1 {status} {}\r\nContent-Length: {}\r\nConnection: close\r\n",
-        reason(status),
-        body.len()
-    );
-    if !body.is_empty() {
-        head.push_str("Content-Type: application/json\r\n");
-    }
-    for (name, value) in extra {
-        head.push_str(&format!("{name}: {value}\r\n"));
-    }
-    stream.write_all(head.as_bytes())?;
-    stream.write_all(b"\r\n")?;
-    stream.write_all(body)
 }
 
 #[rustfmt::skip] fn reason(status: u16) -> &'static str { match status { 200 => "OK", 202 => "Accepted", 204 => "No Content", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 408 => "Request Timeout", 411 => "Length Required", 413 => "Payload Too Large", 415 => "Unsupported Media Type", 431 => "Request Header Fields Too Large", 503 => "Service Unavailable", _ => "OK" } }
