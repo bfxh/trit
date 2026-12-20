@@ -10212,7 +10212,7 @@
     },
     {
       "file": "crates/trit-wspace/src/transplant.rs",
-      "lines": 98
+      "lines": 88
     },
     {
       "file": "crates/trit-wspace/src/trit.rs",
@@ -10741,6 +10741,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
       "lines": 165
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round30.rs",
+      "lines": 98
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",
