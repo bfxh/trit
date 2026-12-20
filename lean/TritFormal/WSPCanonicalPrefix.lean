@@ -25,6 +25,8 @@ Rust `search` 在递归前有两条早退：
 -/
 
 import TritFormal.WSPCanonicalSearch
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

@@ -30,6 +30,9 @@ trit-formal / WSPRepair.lean
 
 import Init.Data.List.Nat.Range
 import TritFormal.WSPPatchTx
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

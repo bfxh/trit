@@ -14,6 +14,7 @@ import TritFormal.Trit
 import TritFormal.K3
 import TritFormal.L3
 import TritFormal.B3
+import Init.NotationExtra
 
 namespace TriVec
 

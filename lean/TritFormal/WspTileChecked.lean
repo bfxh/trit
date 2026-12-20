@@ -13,6 +13,7 @@ tile 的 checked apply 路径：`setTileChecked` / `fillTileChecked` 直接按
 -/
 
 import TritFormal.WspUsize
+import Init.RCases
 
 open Classical
 open TritFormal

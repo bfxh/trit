@@ -25,6 +25,8 @@ Rust `layer_key` 不是只拼三值权重与三值偏置：在 `rows` / `cols`�
 
 import TritFormal.WSPCanonicalKey
 import TritFormal.WSPCanonicalNetKey
+import Init.RCases
+import Init.Omega
 
 set_option autoImplicit false
 

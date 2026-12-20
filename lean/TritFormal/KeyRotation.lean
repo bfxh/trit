@@ -36,6 +36,10 @@ trit-formal / KeyRotation.lean
 并发多轮轮换、环文件解析（`parse_ring`）与「无 KEYID 老帧逐个试钥」不建模；这是
 **模型层**，不是 Rust 实现的 refinement 证明。
 -/
+import Init.RCases
+import Init.Omega
+import Init.Data.List.Lemmas
+import Init.NotationExtra
 
 namespace TritFormal
 namespace KeyRotation

@@ -25,6 +25,8 @@ Rust 侧对应 `edit/exact/mag.rs` 的 `reconcile`（目标为空就补这条清
 零依赖：只用 Lean 核心库。
 -/
 import TritFormal.WSP
+import Init.RCases
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

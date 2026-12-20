@@ -22,6 +22,8 @@ trit-formal / TriPlaneHeapNot.lean
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapCount
 import TritFormal.TriPlaneLastMask
+import Init.Omega
+import Init.NotationExtra
 
 namespace TriPlane
 

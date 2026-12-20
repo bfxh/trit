@@ -31,6 +31,7 @@ trit-formal / WspNetJournal.lean
 -/
 
 import TritFormal.WspJournal
+import Init.RCases
 
 /-- 层表：下标就是 `Edit` 的 `layer`。 -/
 abbrev WLayers := List WLayer

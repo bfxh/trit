@@ -44,6 +44,9 @@ Rust `canonicalize` 的 `search` 是一个带 incumbent 的深度优先搜索：
 -/
 
 import TritFormal.WSPGaugeChoice
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

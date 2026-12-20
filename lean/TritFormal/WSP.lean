@@ -21,6 +21,7 @@ trit-formal / WSP.lean
 import Init.Data.Rat.Lemmas
 import Init.Data.Rat.Basic
 import TritFormal.Trit
+import Init.RCases
 
 namespace TritFormal
 namespace WSP

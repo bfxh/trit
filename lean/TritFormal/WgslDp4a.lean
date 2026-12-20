@@ -1,5 +1,7 @@
 import TritFormal.WgslTiled
 import TritFormal.WgslDp4aSource
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 `crates/trit-gpu/src/dp4a.wgsl` 的源级模型——int8×int8 DP4A 内核。

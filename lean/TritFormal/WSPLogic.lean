@@ -23,6 +23,7 @@ trit-formal / WSPLogic.lean
 -/
 
 import TritFormal.WSP
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

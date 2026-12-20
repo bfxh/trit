@@ -21,6 +21,7 @@ trit-formal / TriPlaneHeapAssignKBridge.lean
 import TritFormal.TriPlaneAssign
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapAssignK
+import Init.NotationExtra
 
 namespace TriPlane
 

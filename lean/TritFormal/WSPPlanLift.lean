@@ -22,6 +22,7 @@ trit-formal / WSPPlanLift.lean
 
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPPlanRow
+import Init.RCases
 
 set_option autoImplicit false
 

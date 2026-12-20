@@ -17,6 +17,8 @@ trit-formal / WSPCanonicalCostZipper.lean
 import TritFormal.WSPCanonicalCostSearch
 import TritFormal.WSPCanonicalDedupSearch
 import TritFormal.WSPCanonicalCostBoundedStats
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

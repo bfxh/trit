@@ -19,6 +19,8 @@ trit-formal / WSPGaugeRuleNet.lean
 
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeDsl
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

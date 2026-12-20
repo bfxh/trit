@@ -10,6 +10,7 @@ trit-formal / WSPPlanTypes.lean
 -/
 
 import TritFormal.WSPPlanSearch
+import Init.NotationExtra
 
 set_option autoImplicit false
 

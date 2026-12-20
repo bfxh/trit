@@ -23,6 +23,7 @@ trit-formal / TriPlaneSetCommHeapBinary.lean
 
 import TritFormal.TriPlaneSetCommPacked
 import TritFormal.TriPlaneHeapTail
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec

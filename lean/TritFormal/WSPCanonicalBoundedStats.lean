@@ -20,6 +20,7 @@ Rust `canonical.rs:235–261` 的三段判据里，前两段是前缀比较与�
 -/
 
 import TritFormal.WSPCanonicalBoundedSearch
+import Init.Omega
 
 set_option autoImplicit false
 

@@ -21,6 +21,8 @@ trit-formal / WSPGaugeFullKeyScan.lean
 
 import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeInlineScan
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

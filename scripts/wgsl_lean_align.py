@@ -207,16 +207,8 @@ def esc(line: str) -> str:
 
 
 def render_def(name: str, source: str) -> str:
-    lines = source.split("\n")
-    body = []
-    for idx, line in enumerate(lines):
-        suffix = "\\n" if idx + 1 < len(lines) else ""
-        literal = f'"{esc(line)}{suffix}"'
-        if idx + 1 < len(lines):
-            body.append(f"  {literal} ++")
-        else:
-            body.append(f"  {literal}")
-    return f"def {name} : String :=\n" + "\n".join(body)
+    literal = "\\n".join(esc(line) for line in source.split("\n"))
+    return f'def {name} : String :=\n  "{literal}"'
 
 
 def render_source(source: str) -> str:
@@ -226,7 +218,6 @@ def render_source(source: str) -> str:
         "`const TILED` 到 `fn main_tiled` 结束片段生成/核对；不要手改。\n"
         "证明见 TritFormal.WgslTiled（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainTiledSource", source)
         + "\n\nend TritFormal.WGSL\n"
@@ -241,7 +232,6 @@ def render_tiled24_source(tiled2: str, tiled4: str) -> str:
         "不要手改。\n"
         "证明见 TritFormal.WgslTiled24（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainTiled2Source", tiled2)
         + "\n\n"
@@ -257,7 +247,6 @@ def render_o23_source(source: str) -> str:
         "`var<workgroup> o3_ap` 到 main_tiled2o2 结束片段生成/核对；\n"
         "不要手改。证明见 TritFormal.WgslO23（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainTiledO23Source", source)
         + "\n\nend TritFormal.WGSL\n"
@@ -271,7 +260,6 @@ def render_splitk_source(source: str) -> str:
         "`const SLICES` 到 main_splitk 结束片段生成/核对；\n"
         "不要手改。证明见 TritFormal.WgslSplitK（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainSplitkSource", source)
         + "\n\nend TritFormal.WGSL\n"
@@ -286,7 +274,6 @@ def render_tiled2vw16_source(tiled2v: str, tiled2w16: str) -> str:
         "结束片段生成/核对；不要手改。\n"
         "证明见 TritFormal.WgslTiled2VW16（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainTiled2VSource", tiled2v)
         + "\n\n"
@@ -303,7 +290,6 @@ def render_pack_source(trits_per_word: str, dual_rail: str, columns: str,
         "`TRITS_PER_WORD`、`pack_dual_rail`、`pack_columns`、`pack_rows` 源片段\n"
         "生成/核对；不要手改。证明见 TritFormal.WgslPack（源级模型）。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("tritsPerWordSource", trits_per_word)
         + "\n\n"
@@ -323,7 +309,6 @@ def render_mask2_source(mask2: str, mask2_k16: str) -> str:
         "crates/trit-gpu/src/matmul/mask2_k16.wgsl 全文生成/核对；不要手改。\n"
         "证明见 TritFormal.WgslMask2（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("mainMask2Source", mask2)
         + "\n\n"
@@ -338,7 +323,6 @@ def render_ternary_source(source: str) -> str:
         "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/ternary.wgsl 全文生成/核对；\n"
         "不要手改。证明见 TritFormal.WgslTernary（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("ternarySource", source)
         + "\n\nend TritFormal.WGSL\n"
@@ -351,7 +335,6 @@ def render_dp4a_source(source: str) -> str:
         "由 scripts/wgsl_lean_align.py 从 crates/trit-gpu/src/dp4a.wgsl 全文生成/核对；\n"
         "不要手改。证明见 TritFormal.WgslDp4a（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + render_def("dp4aSource", source)
         + "\n\nend TritFormal.WGSL\n"
@@ -367,7 +350,6 @@ def render_mask2_variants_source(parts: list[tuple[str, str]]) -> str:
         "reuse_head 静态 WGSL 源全文生成/核对；不要手改。\n"
         "证明见 TritFormal.WgslMask2Variants（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + body
         + "\n\nend TritFormal.WGSL\n"
@@ -381,7 +363,6 @@ def render_full_sources(origin: str, proof: str, parts: list[tuple[str, str]]) -
         f"由 scripts/wgsl_lean_align.py 从 {origin} 全文生成/核对；不要手改。\n"
         f"证明见 {proof}（源级模型），Naga/驱动翻译不在证明范围内。\n"
         "-/\n\n"
-        "import Init.Data.String.Legacy\n\n"
         "namespace TritFormal.WGSL\n\n"
         + body
         + "\n\nend TritFormal.WGSL\n"
@@ -415,7 +396,7 @@ def self_test() -> int:
     check("嵌套花括号配对", extracted.count("{") == extracted.count("}")
           and "workgroupBarrier();" in extracted)
     rendered = render_source(extracted)
-    check("渲染把换行转义成 \\n", '"const TILED: u32 = 16u;\\n" ++' in rendered)
+    check("渲染把换行转义成 \\n", '"const TILED: u32 = 16u;\\nfn main_tiled' in rendered)
     check("渲染带 namespace", "namespace TritFormal.WGSL" in rendered)
     check("一致源判同", same_source("abc", "abc"))
     check("漂移源判异", not same_source("abc", "abd"))
@@ -537,8 +518,8 @@ def self_test() -> int:
           "def mainMask2Source : String" in rendered_mask2
           and "def mainMask2K16Source : String" in rendered_mask2)
     check("mask2 全文换行转义",
-          '"fn four() {}\\n" ++' in rendered_mask2
-          and '"fn main_mask2_k16() {}\\n" ++' in rendered_mask2)
+          '"fn four() {}\\n"' in rendered_mask2
+          and '"fn main_mask2_k16() {}\\n"' in rendered_mask2)
     check("mask2 冻结源标注证明归属",
           "TritFormal.WgslMask2" in rendered_mask2)
 
@@ -569,8 +550,7 @@ def self_test() -> int:
     check("misc 冻结源渲染包含两个定义与证明归属",
           "def floatSource : String" in rendered_misc
           and "def textureSource : String" in rendered_misc
-          and "TritFormal.WgslMisc" in rendered_misc
-          and '"fn main() {}\\n" ++' in rendered_misc)
+          and "TritFormal.WgslMisc" in rendered_misc)
 
     bad = [label for label, ok in checks if not ok]
     for label in bad:

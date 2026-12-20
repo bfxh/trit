@@ -21,6 +21,7 @@ trit-formal / WspRow.lean
 -/
 
 import TritFormal.WspCore
+import Init.Omega
 
 namespace WLayer
 

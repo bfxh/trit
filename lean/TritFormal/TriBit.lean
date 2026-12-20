@@ -21,6 +21,7 @@ Rust 侧是 64 个 lane 的 `u64` 位并行；这里把 lane 的两位
 
 import TritFormal.B3
 import TritFormal.L3
+import Init.RCases
 
 namespace TriBit
 

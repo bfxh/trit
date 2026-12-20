@@ -13,6 +13,7 @@ Belnap 四值逻辑（B4：N / F / T / B）——镜像 `verus/src/b4.rs` 的
 - `knot` / `band` / `bor` / `bimp` / `tequiv` / `txor` ↔ 同名 spec fn；
 - `consensus` / `gullibility` / `conflation` ↔ 知识序运算。
 -/
+import Init.Data.Repr
 
 /-- Belnap 四值：N（neither）、F（false）、T（true）、B（both）。 -/
 inductive B4

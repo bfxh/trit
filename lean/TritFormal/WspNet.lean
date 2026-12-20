@@ -35,6 +35,8 @@ trit-formal / WspNet.lean
 import Init.Data.List.Nat.Range
 import Init.Data.List.Monadic
 import TritFormal.WspPatch
+import Init.RCases
+import Init.NotationExtra
 
 /-- 一层权重在行 `r` 上的 `cols` 个权重（行主序切片）。 -/
 def rowW (L : WLayer) (r : Nat) : List WTrit :=

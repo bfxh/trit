@@ -15,6 +15,7 @@ parity 网络；后者是展开式多层网络，仍待单独处理。
 -/
 
 import TritFormal.WSPLogic
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

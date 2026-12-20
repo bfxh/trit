@@ -24,6 +24,7 @@ trit-formal / WSPPlanRowSearch.lean
 -/
 
 import TritFormal.WSPPlanRow
+import Init.Omega
 
 set_option autoImplicit false
 
