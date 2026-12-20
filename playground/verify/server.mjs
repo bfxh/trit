@@ -16,10 +16,22 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-export async function startStaticServer({ rootDir, failWasm = false }) {
+export async function startStaticServer({ rootDir, failWasm = false, holdWasm = false }) {
   const root = path.resolve(rootDir);
   const requests = [];
-  const server = http.createServer((request, response) => {
+  let releaseWasmGate = null;
+  let markWasmRequested = null;
+  const wasmGate = holdWasm ? new Promise((resolve) => {
+    releaseWasmGate = resolve;
+  }) : null;
+  const wasmRequested = holdWasm ? new Promise((resolve) => {
+    markWasmRequested = resolve;
+  }) : null;
+  const releaseWasm = () => {
+    releaseWasmGate?.();
+    releaseWasmGate = null;
+  };
+  const server = http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://127.0.0.1");
     let pathname;
     try {
@@ -44,6 +56,12 @@ export async function startStaticServer({ rootDir, failWasm = false }) {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       response.end("injected wasm 404");
       return;
+    }
+    if (wasmGate && target.toLowerCase().endsWith(".wasm")) {
+      markWasmRequested?.();
+      markWasmRequested = null;
+      await wasmGate;
+      if (response.destroyed) return;
     }
     fs.readFile(target, (error, data) => {
       if (error) {
@@ -73,10 +91,13 @@ export async function startStaticServer({ rootDir, failWasm = false }) {
     port,
     url: `http://127.0.0.1:${port}/`,
     requests,
+    wasmRequested,
+    releaseWasm,
     resetRequests() {
       requests.length = 0;
     },
     close() {
+      releaseWasm();
       return new Promise((resolve) => {
         server.closeAllConnections?.();
         server.close(() => resolve());

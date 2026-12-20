@@ -194,6 +194,27 @@ const MUTANTS = [
     replace: 'setStatus(String(error), "bad"); document.activeElement?.blur?.();',
     expectFailure: "键盘焦点",
   },
+  {
+    id: "loading-status-premature-ready",
+    description: "WASM 仍在校验/加载时初始状态就写“就绪”",
+    find: '<span id="status" role="status" aria-live="polite">正在加载 WASM…</span>',
+    replace: '<span id="status" role="status" aria-live="polite">就绪</span>',
+    expectFailure: "慢加载",
+  },
+  {
+    id: "shortcut-before-wasm-ready",
+    description: "WASM 未就绪时 Ctrl+Enter 不做门控直接尝试求值",
+    find: "if (!wasmReady) return;",
+    replace: "if (false) return;",
+    expectFailure: "慢加载",
+  },
+  {
+    id: "ready-state-announced-early",
+    description: "WASM 响应尚未返回就宣布 ready 并启用运行按钮",
+    find: 'await init();\n  wasmReady = true;\n  setWasmState("ready");',
+    replace: 'wasmReady = true;\n  setWasmState("ready");\n  await init();',
+    expectFailure: "慢加载",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {

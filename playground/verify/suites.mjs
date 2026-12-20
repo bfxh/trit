@@ -167,7 +167,9 @@ export async function runCoreVerification({
   let checks = 0;
   const server = await startStaticServer({ rootDir: siteDir });
   const failServer = await startStaticServer({ rootDir: siteDir, failWasm: true });
+  const slowServer = await startStaticServer({ rootDir: siteDir, holdWasm: true });
   const origin = server.url.replace(/\/$/, "");
+  const slowOrigin = slowServer.url.replace(/\/$/, "");
 
   const scenarios = [
     ["api-differential", async (t) => {
@@ -1282,6 +1284,69 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["slow-wasm-load", async (t) => {
+      slowServer.resetRequests();
+      let navigationError = null;
+      const navigation = page.goto(slowServer.url).catch((error) => {
+        navigationError = error;
+      });
+      await slowServer.wasmRequested;
+      await page.waitFor(() => (
+        document.body?.dataset.wasm === "loading"
+        && (document.getElementById("status")?.textContent || "").includes("正在加载 WASM")
+      ), { description: "慢加载：进入 WASM 加载中且状态提示加载" });
+      const paused = await page.snapshot();
+      t.eq(paused.bodyWasm, "loading", "慢加载：请求暂停期间 body[data-wasm]");
+      t.starts(paused.status, "正在加载 WASM", "慢加载：初始状态文案");
+      t.eq(paused.statusClass, "", "慢加载：加载中状态不应显示成功/错误样式");
+      t.eq(JSON.stringify(paused.buttonsDisabled), JSON.stringify([true, true, true, true]), "慢加载：加载中四个运行按钮应禁用");
+      t.eq(paused.result, "", "慢加载：加载中结果区应为空");
+      const seqBefore = paused.seq;
+
+      await page.pressCtrlEnter();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const afterShortcut = await page.snapshot();
+      t.eq(afterShortcut.seq, seqBefore, "慢加载：WASM 未就绪时 Ctrl+Enter 不应触发执行");
+      t.starts(afterShortcut.status, "正在加载 WASM", "慢加载：就绪前快捷键不应改写状态");
+      t.eq(afterShortcut.result, "", "慢加载：就绪前快捷键不应写入结果");
+      t.eq(page.exceptions.length, 0, `慢加载：就绪前快捷键不应抛出未捕获异常：${short(page.exceptions)}`);
+
+      await page.click("#tab4");
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "慢加载：加载中可切换 Belnap 页签",
+      });
+      await page.fill("#exprA", "a | b");
+      const edited = await page.snapshot();
+      t.eq(edited.bodyWasm, "loading", "慢加载：早交互后仍处于加载中");
+      t.eq(JSON.stringify(edited.buttonsDisabled), JSON.stringify([true, true, true, true]), "慢加载：早交互后运行按钮仍禁用");
+      t.eq(edited.seq, seqBefore, "慢加载：早交互不应触发求值");
+      t.starts(edited.status, "正在加载 WASM", "慢加载：早交互后仍显示加载状态");
+
+      slowServer.releaseWasm();
+      await navigation;
+      t.eq(navigationError, null, `慢加载：放开响应后导航应完成：${short(navigationError?.message || "")}`);
+      await page.waitFor(() => (
+        document.body?.dataset.wasm === "ready"
+        && document.getElementById("status")?.textContent === "求值完成"
+      ), { description: "慢加载：放开响应后进入就绪并完成首次求值", timeoutMs: 10000 });
+      const ready = await page.snapshot();
+      t.eq(ready.bodyWasm, "ready", "慢加载：就绪后 body[data-wasm]");
+      t.eq(ready.bodyMode, "belnap", "慢加载：就绪后保留加载中切换的 Belnap 模式");
+      t.eq(ready.meta, "belnap", "慢加载：就绪后求值指标跟随 Belnap");
+      t.eq(ready.result, "a | b\n  = T", "慢加载：就绪后首次求值使用加载中编辑的表达式与模式");
+      t.eq(ready.statusClass, "ok", "慢加载：就绪后状态样式");
+      t.eq(JSON.stringify(ready.buttonsDisabled), JSON.stringify([false, false, false, false]), "慢加载：就绪后四个运行按钮启用");
+      t.check(Number(ready.seq) > Number(seqBefore), "慢加载：就绪后的首次求值应推进操作序号");
+      t.record("slowWasmLoad", {
+        pausedButtonsDisabled: true,
+        prematureShortcutIgnored: true,
+        modeSwitchWhileLoading: "ternary→belnap",
+        editedExpression: "a | b",
+        resultAfterRelease: ready.result,
+      });
+      assertCleanPage(t, page, slowServer, slowOrigin);
+    }],
+
     ["wasm-load-failure", async (t) => {
       failServer.resetRequests();
       await page.goto(failServer.url);
@@ -1325,6 +1390,7 @@ export async function runCoreVerification({
   } finally {
     await server.close();
     await failServer.close();
+    await slowServer.close();
   }
   return { passed: failures.length === 0, checks, failures, metrics };
 }
