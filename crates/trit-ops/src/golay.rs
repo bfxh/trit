@@ -20,6 +20,10 @@
 use crate::gf3::{add, digit, from_digit, mul, neg, sub};
 use crate::trit::Trit;
 
+#[path = "golay_syn.rs"]
+mod golay_syn;
+use self::golay_syn::SynTables;
+
 /// 码字长度。
 pub const N: usize = 11;
 /// 消息长度。
@@ -69,8 +73,8 @@ enum Leader {
 pub struct Golay11 {
     /// 系统校验块（G 的右块，平衡 trit）。
     parity: [[Trit; 5]; 6],
-    /// 校验矩阵行 `H = [-Bᵀ | I₅]`（5 行 × 11 列）。
-    h_rows: [[Trit; N]; 5],
+    /// 6+5 trit 分块查表（5 路 F₃ 双平面 + 打包）。
+    syn: SynTables,
     /// 243 项伴随式 → 错型查表。
     table: [Leader; SYNDROMES],
 }
@@ -137,11 +141,8 @@ impl Golay11 {
             }
         }
         debug_assert_eq!(filled, SYNDROMES, "完美码：243 个伴随式全覆盖");
-        Self {
-            parity,
-            h_rows,
-            table,
-        }
+        let syn = SynTables::build(&h_rows);
+        Self { parity, syn, table }
     }
 
     /// 码字长度 11。
@@ -175,12 +176,11 @@ impl Golay11 {
         out
     }
 
-    /// 打包伴随式；`0` = 干净。
+    /// 打包伴随式；`0` = 干净。查 6+5 trit 分块表并合并 5 路 F₃ 平面。
+    #[inline]
     pub fn syndrome(&self, word: &[Trit]) -> u32 {
-        assert_eq!(word.len(), N, "接收字长度必须是 11");
-        let mut w = [Trit::ZERO; N];
-        w.copy_from_slice(word);
-        syndrome_of(&self.h_rows, &w)
+        let word: &[Trit; N] = word.try_into().expect("接收字长度必须是 11");
+        self.syn.syndrome(word)
     }
 
     /// 译码：把（可能纠正过的）码字写入 `out`，返回判定。
