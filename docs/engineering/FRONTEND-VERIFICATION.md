@@ -22,10 +22,10 @@
 | Watt, *Mechanising and Verifying the WebAssembly Specification*, CPP 2018. <https://doi.org/10.1145/3167082> | Wasm 核心有机械化语义、类型 soundness 证明和可执行解释器；但证明边界不等于浏览器宿主。 | 不在前端重复造语义证明；浏览器边界用「同一份纯 Rust API + 真实 WASM 产物」做差分，证明的是宿主/胶水/产物没有漂。 |
 | Zhou et al., *WADIFF: A Differential Testing Framework for WebAssembly Runtimes*, ASE 2023. <https://doi.org/10.1109/ASE56229.2023.00188> | 给多个 Wasm 运行时喂同一批用例、比对结果，能在 7 个运行时发现 417 条不一致指令和 21 个 bug。 | `oracle.mjs` 在原生目标上跑 `trit_wasm::api` / `api_belnap`；`driver.apiBatch` 在浏览器里跑同一批 111 条语料与 600 条固定种子模糊用例，逐条比对 JSON 与错误文案。 |
 | O'Connor & Wickström, *Quickstrom: property-based acceptance testing with LTL specifications*, PLDI 2022. <https://doi.org/10.1145/3519939.3523728>（预印本 <https://arxiv.org/abs/2203.11532>） | 从用户可见行为出发，用随机生成的交互和时序性质做验收测试；在几乎一半 TodoMVC 实现上发现 bug。 | `property.mjs` 用 3 个固定种子各生成 9 步随机交互（求值/真值表/等价/ATPG/模式切换/Ctrl+Enter，含合法与非法输入），`checkInvariants` 检查模式/页签/禁用态/状态与 meta/result 形状、错误保留旧结果等 LTL 式不变量；失败时 `shrink.mjs` 用 ddmin 收缩出最小动作反例。 |
-| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 22 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
+| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 26 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
 | Liu et al., *WEFix: Intelligent Automatic Generation of Explicit Waits for Efficient Web End-to-End Flaky Tests*, WWW 2024. <https://doi.org/10.1145/3589334.3645628> | UI 测试 flaky 的常见根因是测试代码与被测前端执行顺序不确定；固定等待可带来最高 36× 开销，显式等待可把开销从 3.7× 降到 1.25×、修好 98% 的 flaky 用例。 | `driver.mjs` 没有任何业务固定 sleep，所有同步都 `waitFor(条件)` 盯 DOM 状态（页面用 `body[data-seq]` 标记操作完成序号）；页面每次重新导航，`Network.setCacheDisabled` 禁缓存；每轮都记录失败请求与未捕获异常。 |
 | wasm-bindgen-test 指南 <https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/index.html> | `#[wasm_bindgen_test]` 适合在浏览器/Node 里测 Rust 导出函数。 | 它测不到 DOM 事件、键盘快捷键、文案和加载失败状态；所以本仓用零依赖 Node 22 + Chrome DevTools Protocol（<https://chromedevtools.github.io/devtools-protocol/>）驱动真实 Edge/Chrome，同时保留宿主单测。 |
-| W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*, 1.4.3 Contrast (Minimum) / 1.4.11 Non-text Contrast. <https://www.w3.org/TR/WCAG22/> | 普通文本对比度至少 4.5:1（大字 3:1），焦点指示等非文本视觉信息至少 3:1；对比度依赖最终渲染颜色与透明度合成，不能只看 DOM 属性。 | `visual.mjs` 在浏览器内合成有效前景色（含 alpha 与祖先 opacity）和有效背景色，审计就绪/错误/Belnap 三个状态的全部可见文本与 `#result::before` 生成内容，并按真实 Tab 顺序检查 12 个焦点轮廓色对比度；用 CDP 截图 + 零依赖 PNG 解码验证桌面/手机像素非空与成功→错误状态区像素差。 |
+| W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*, 1.4.3 Contrast (Minimum) / 1.4.11 Non-text Contrast. <https://www.w3.org/TR/WCAG22/> | 普通文本对比度至少 4.5:1（大字 3:1），焦点指示等非文本视觉信息至少 3:1；对比度依赖最终渲染颜色与透明度合成，不能只看 DOM 属性。 | `visual.mjs` 在浏览器内合成有效前景色（含 alpha 与祖先 opacity）和有效背景色，审计就绪/错误/Belnap 三个状态的全部可见文本与 `#result::before` 生成内容，并按真实 Tab 顺序检查 11 个焦点轮廓色对比度；用 CDP 截图 + 零依赖 PNG 解码验证桌面/手机像素非空与成功→错误状态区像素差。 |
 
 ## 3. 四层结构 + 浏览器矩阵
 
@@ -46,24 +46,31 @@
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
    非法输入错误提示且不污染旧结果、刷新重置、站外请求为零、未捕获异常为零。
-   另有五类属性场景：
+   另有七类专项场景：
    - `random-sequence`：3 个固定种子（`0x5eed0010` / `0x5eed0021` / `0x5eed002d`）各生成 9 步
      真实交互，每步检查页签/模式一致、Belnap 禁用语义下拉、四按钮可用、状态样式与
      meta/result 形状、错误保留旧结果、切换后字段恢复模式默认值；失败自动 ddmin 收缩最小反例；
    - `accessibility-keyboard`：审计 `lang`/`main`/`h1`/`h2`/label/按钮名称与 `type=button`/页签
-     `aria-controls`/`role=tabpanel`/`status` live region，按 12 项可交互控件的真实 Tab 顺序检查
-     `:focus-visible` 可见轮廓，并用 Enter / Shift+Tab 验证纯键盘切换页签；
+     `aria-controls`/`role=tabpanel`/`status` live region，按 11 项可交互控件的真实 Tab 顺序检查
+     `:focus-visible` 可见轮廓（roving tabindex 下未选中的页签不在 Tab 序列），并用 Enter 激活
+     当前页签，检查焦点保留、选中页签 `tabindex=0`、未选中页签 `tabindex=-1` 与面板 `aria-labelledby`；
    - `accessibility-tree`：通过 CDP `Accessibility.getFullAXTree` 读取真实浏览器无障碍树（不是 DOM
      属性自查），校验 RootWebArea、main/tablist/tabpanel、h1/h2 级别与名称、4 按钮/4 文本框/2 下拉框
      的无障碍名称且同角色不重名、页签 selected/controls、status（live=polite）文本，并验证语法错误后
      活区文本更新与切到 Belnap 后的 tabpanel 名称、页签 selected 及下拉框 disabled 状态；
+   - `keyboard-workflow`：只用真实 CDP 键盘事件（Tab/Shift、方向键、Home/End、Space、Enter、Ctrl+A、
+     `Input.insertText`、Ctrl+Enter），不调用鼠标点击或直接填值。验证页签 WAI-ARIA tabs 键盘模式：
+     ArrowRight/ArrowLeft/Home/End 自动激活并迁移焦点、首尾环绕、roving tabindex（选中 0/未选中 -1）、
+     `aria-selected`/`aria-labelledby`/禁用下拉框同步；验证纯键盘端到端流程：Tab 跳过未选中页签进入表单、
+     Ctrl+A 替换表达式与赋值、ArrowDown 切换 Łukasiewicz、Space 激活求值得到 `a => b = 1`、Enter
+     激活真值表 9 行、Space 激活等价判定、Ctrl+Enter 触发解析错误后焦点仍留在表达式输入框，修正后恢复求值；
    - `responsive-layout`：用 CDP `Emulation.setDeviceMetricsOverride` 在 6 个视口
      （1280×900、768×900、561×900、560×900、375×812、320×640，含 560px 断点两侧）检查无横向滚动、
      12 个可见交互控件都在视口内、控件内容不被裁剪、任意两控件矩形不重叠，以及 `.row` 在 >560px 保持
      2 列、≤560px 收成 1 列且 6 个表单控件占满单列内容宽度；
    - `visual-and-contrast`：按 WCAG 相对亮度公式审计有效前景/背景对比度，覆盖就绪态、错误态、Belnap 态
      各 24 条可见文本与 1 条空结果生成内容 `#result::before`（修复前 `#5d6673` 仅 3.13:1，修复后 `#7b8796`
-     为 4.97:1，达到普通文本 4.5:1）；按真实 Tab 顺序检查 12 个焦点轮廓（2px 实线、强调色对页面背景 10:1 ≥ 3:1）；
+     为 4.97:1，达到普通文本 4.5:1）；按真实 Tab 顺序检查 11 个焦点轮廓（2px 实线、强调色对页面背景 10:1 ≥ 3:1）；
      检查选中页签背景/文字色与未选中可区分、成功与错误状态颜色不同、Belnap 下禁用的三值语义下拉框
      为 0.7 不透明度 + `not-allowed` 光标而网表语义下拉框保持可用样式；用 `Page.captureScreenshot` 抓取
      1280×900 与 375×812 整页及 `.out-head` 状态区，经零依赖 PNG 解码验证非空白（桌面 489 种量化颜色、
@@ -71,15 +78,16 @@
    - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
      真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 22 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 26 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
    WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
    主内容区 `aria-hidden`、窄屏媒体查询失效、空结果占位符低对比度、错误状态文字低对比度、
-   焦点环低对比度、禁用下拉框伪装可用、同背景全屏覆盖层擦除渲染像素），要求每个变异都被**指定检查**杀死；
+   焦点环低对比度、禁用下拉框伪装可用、同背景全屏覆盖层擦除渲染像素、页签 ArrowRight 失效、
+   页签 Home 失效、页签不更新 roving tabindex、报错时移走键盘焦点），要求每个变异都被**指定检查**杀死；
    其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获，`aria-hidden-main` 只被无障碍树检查抓到
    （DOM 焦点/标签审计仍全绿），`mobile-row-no-stack` 只被响应式布局场景抓到；5 个视觉变异隔离运行后
    各自也只被 `visual-and-contrast` 场景抓到（前四者不改变 DOM/AX/几何，覆盖层变异只改变渲染像素、
-   计算样式审计仍全绿）；
+   计算样式审计仍全绿）；4 个键盘变异隔离运行后各自也只被 `keyboard-workflow` 场景抓到；
    再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
    最后恢复原站重跑，要求回到全绿。
    另外 `wasm-load-failure` 场景通过本地服务器注入 `.wasm` 404，验证页面进入
@@ -97,6 +105,8 @@
 - `body` 显式状态：`data-wasm=loading|ready|error`、`data-mode=ternary|belnap`、`data-seq`（操作完成序号，供显式等待）；
 - 初始四个运行按钮 `disabled`，WASM 就绪后才启用；加载失败保持禁用；按钮统一 `type="button"`；
 - 页签补齐 `aria-controls="mainGrid"`、主面板 `role="tabpanel"` 与随模式更新的 `aria-labelledby`；
+- 页签采用 WAI-ARIA tabs 的 roving tabindex：`setMode` 同步选中页签 `tabindex=0`、未选中页签
+  `tabindex=-1`，`.tabs` 上处理 ArrowLeft/ArrowRight/Home/End 并自动激活、迁移焦点，首尾循环；
 - 两个语义下拉框标签从重名的「语义」改为「三值语义」/「网表语义」，使无障碍树中两个 combobox 名称唯一；
 - 窄屏媒体查询（≤560px）：缩小页面左右留白、header/tabs 允许换行、`.row` 从双列收成单列、
   `.actions` 按钮可弹性占位，避免 320px 窄屏下赋值输入框被挤到 70px 产生内容裁剪；
@@ -152,15 +162,17 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 - 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
   操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
-  `belnapEquiv` 69、`atpg` 42）；核心套件 1989 项检查 × 2 轮全绿（18 个场景，含 27 步随机交互、
-  12 项 Tab 顺序、111 个可见 AX 节点审计、6 个响应式视口、3 个视觉审计状态与 8 项性能预算）；
-- 22/22 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  `belnapEquiv` 69、`atpg` 42）；核心套件 2031 项检查 × 2 轮全绿（19 个场景，含 27 步随机交互、
+  11 项 Tab 顺序、111 个可见 AX 节点审计、页签方向键/Home/End 与纯键盘端到端工作流、6 个响应式视口、
+  3 个视觉审计状态与 8 项性能预算）；
+- 26/26 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
   1 步最小反例，`aria-hidden-main` 由无障碍树检查捕获，`mobile-row-no-stack` 由响应式布局检查捕获；
   5 个视觉变异（占位符低对比度、错误状态低对比度、焦点环低对比度、禁用下拉框伪装可用、全屏覆盖层擦除）
-  隔离运行后各自只被 `visual-and-contrast` 场景抓到；原语料 oracle 篡改与模糊语料 oracle 篡改两个控制
-  均被抓；恢复原站后 1989 项检查再次全绿；
+  隔离运行后各自只被 `visual-and-contrast` 场景抓到；4 个键盘变异（ArrowRight 失效、Home 失效、
+  roving tabindex 不更新、报错时移走焦点）隔离运行后各自只被 `keyboard-workflow` 场景抓到；
+  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2031 项检查再次全绿；
 - 视觉对比度实测：就绪、错误、Belnap 三态各 24 条可见文本最低为 `#meta` 的 5.99:1，空结果占位符
-  `#result::before` 为 4.97:1，12 个焦点轮廓对相邻背景均为 10:1；桌面 1280×900 截图有 489 种量化颜色、
+  `#result::before` 为 4.97:1，11 个焦点轮廓对相邻背景均为 10:1；桌面 1280×900 截图有 489 种量化颜色、
   亮像素占比 0.009、亮度标准差 0.0474，手机 375×812 截图有 413 种、亮像素占比 0.0287、标准差 0.0825；
   成功态→错误态状态区裁剪 1473/31608 个像素变化（4.66%，最大通道差 221）；
 - 性能预算实测：WASM ready 约 13–22ms，50 次求值均值 <0.01ms，6 变量三值真值表约 4ms，
@@ -171,10 +183,12 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 **不证明什么**：不证明浏览器引擎或 WASM 核心语义 sound（分别由浏览器/Wasm 规范与仓库 Lean/Verus
 锚点负责）；不做跨平台像素基线比对，也不覆盖真实屏幕阅读器软件、色觉障碍模拟、全量 WCAG 规则、
-高并发竞态与跨浏览器引擎（Gecko/WebKit）（无障碍树审计只覆盖浏览器生成的 AX 语义树，响应式布局只覆盖
-6 个离散视口的几何不变量，视觉层只覆盖有效颜色对比度、状态样式可区分性与截图非空白/状态差分）；
+输入法组合输入、高并发竞态与跨浏览器引擎（Gecko/WebKit）（无障碍树审计只覆盖浏览器生成的 AX 语义树，
+键盘工作流只覆盖 Chromium CDP 真实按键事件与 roving tabindex 契约，不模拟屏幕阅读器朗读或中文输入法
+候选窗；响应式布局只覆盖 6 个离散视口的几何不变量，视觉层只覆盖有效颜色对比度、状态样式可区分性与
+截图非空白/状态差分）；
 模糊层是固定种子语法生成（默认 600 条），不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的
 宽松上界，不是基准测试；变异门只在主浏览器上跑。
 它证明的是：**同一批输入下，浏览器产物和原生实现一致；页面交互状态机与错误契约在真实事件序列下
-成立；键盘焦点、无障碍树语义、响应式几何不变量、文本/焦点对比度、渲染像素存在性与性能预算不退化；
-测试本身对典型坏改动会变红。**
+成立；键盘焦点、无障碍树语义、页签键盘交互与纯键盘端到端工作流、响应式几何不变量、文本/焦点对比度、
+渲染像素存在性与性能预算不退化；测试本身对典型坏改动会变红。**

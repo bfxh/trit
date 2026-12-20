@@ -175,6 +175,10 @@ export class PageDriver {
     }
   }
 
+  async typeText(text) {
+    await this.cdp.send("Input.insertText", { text });
+  }
+
   async select(selector, value) {
     const result = await this.evaluate((sel, next) => {
       const el = document.querySelector(sel);

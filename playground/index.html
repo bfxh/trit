@@ -101,8 +101,8 @@
   <p class="lede">在浏览器里跑同一套 Rust 引擎：单点求值、真值表、等价判定。按 <code>Ctrl+Enter</code> 运行。</p>
 
   <div class="tabs" role="tablist">
-    <button type="button" class="tab" role="tab" id="tab3" aria-selected="true" aria-controls="mainGrid">三值</button>
-    <button type="button" class="tab" role="tab" id="tab4" aria-selected="false" aria-controls="mainGrid">四值 Belnap</button>
+    <button type="button" class="tab" role="tab" id="tab3" tabindex="0" aria-selected="true" aria-controls="mainGrid">三值</button>
+    <button type="button" class="tab" role="tab" id="tab4" tabindex="-1" aria-selected="false" aria-controls="mainGrid">四值 Belnap</button>
   </div>
 
   <div class="grid" id="mainGrid" role="tabpanel" aria-labelledby="tab3">
@@ -283,6 +283,8 @@ function setMode(next) {
   document.body.dataset.mode = next;
   $("tab3").setAttribute("aria-selected", String(next === "ternary"));
   $("tab4").setAttribute("aria-selected", String(next === "belnap"));
+  $("tab3").tabIndex = next === "ternary" ? 0 : -1;
+  $("tab4").tabIndex = next === "belnap" ? 0 : -1;
   $("mainGrid").setAttribute("aria-labelledby", next === "ternary" ? "tab3" : "tab4");
   $("algebra").disabled = next === "belnap";
   $("assign").value = next === "ternary" ? "a=1,b=X,c=0" : "a=N,b=B,c=T";
@@ -310,6 +312,24 @@ $("btn-equiv").addEventListener("click", guard(runEquiv));
 $("btn-atpg").addEventListener("click", guard(runAtpg));
 $("tab3").addEventListener("click", () => setMode("ternary"));
 $("tab4").addEventListener("click", () => setMode("belnap"));
+const TABS = [$("tab3"), $("tab4")];
+function selectTab(tab) {
+  setMode(tab === TABS[0] ? "ternary" : "belnap");
+  tab.focus();
+}
+document.querySelector(".tabs").addEventListener("keydown", (event) => {
+  const current = event.target.closest('[role="tab"]');
+  const index = TABS.indexOf(current);
+  if (index < 0) return;
+  let next = null;
+  if (event.key === "ArrowRight") next = TABS[(index + 1) % TABS.length];
+  else if (event.key === "ArrowLeft") next = TABS[(index - 1 + TABS.length) % TABS.length];
+  else if (event.key === "Home") next = TABS[0];
+  else if (event.key === "End") next = TABS[TABS.length - 1];
+  if (!next) return;
+  event.preventDefault();
+  selectTab(next);
+});
 document.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
