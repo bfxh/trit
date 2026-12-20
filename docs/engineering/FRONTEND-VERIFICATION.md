@@ -45,20 +45,25 @@
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
    非法输入错误提示且不污染旧结果、刷新重置、站外请求为零、未捕获异常为零。
-   另有三类属性场景：
+   另有四类属性场景：
    - `random-sequence`：3 个固定种子（`0x5eed0010` / `0x5eed0021` / `0x5eed002d`）各生成 9 步
      真实交互，每步检查页签/模式一致、Belnap 禁用语义下拉、四按钮可用、状态样式与
      meta/result 形状、错误保留旧结果、切换后字段恢复模式默认值；失败自动 ddmin 收缩最小反例；
    - `accessibility-keyboard`：审计 `lang`/`main`/`h1`/`h2`/label/按钮名称与 `type=button`/页签
      `aria-controls`/`role=tabpanel`/`status` live region，按 12 项可交互控件的真实 Tab 顺序检查
      `:focus-visible` 可见轮廓，并用 Enter / Shift+Tab 验证纯键盘切换页签；
+   - `accessibility-tree`：通过 CDP `Accessibility.getFullAXTree` 读取真实浏览器无障碍树（不是 DOM
+     属性自查），校验 RootWebArea、main/tablist/tabpanel、h1/h2 级别与名称、4 按钮/4 文本框/2 下拉框
+     的无障碍名称且同角色不重名、页签 selected/controls、status（live=polite）文本，并验证语法错误后
+     活区文本更新与切到 Belnap 后的 tabpanel 名称、页签 selected 及下拉框 disabled 状态；
    - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
      真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 15 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 16 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
-   WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓），
-   要求每个变异都被**指定检查**杀死；其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获；
+   WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
+   主内容区 `aria-hidden`），要求每个变异都被**指定检查**杀死；其中 exprB 默认值变异由随机交互
+   收缩到 1 步反例才被捕获，`aria-hidden-main` 只被无障碍树检查抓到（DOM 焦点/标签审计仍全绿）；
    再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
    最后恢复原站重跑，要求回到全绿。
    另外 `wasm-load-failure` 场景通过本地服务器注入 `.wasm` 404，验证页面进入
@@ -76,6 +81,7 @@
 - `body` 显式状态：`data-wasm=loading|ready|error`、`data-mode=ternary|belnap`、`data-seq`（操作完成序号，供显式等待）；
 - 初始四个运行按钮 `disabled`，WASM 就绪后才启用；加载失败保持禁用；按钮统一 `type="button"`；
 - 页签补齐 `aria-controls="mainGrid"`、主面板 `role="tabpanel"` 与随模式更新的 `aria-labelledby`；
+- 两个语义下拉框标签从重名的「语义」改为「三值语义」/「网表语义」，使无障碍树中两个 combobox 名称唯一；
 - `:focus-visible` 统一 2px 强调色轮廓，移除此前输入控件的 `outline: none`；
 - 初始自动求值完成后记录 `window.__tritReadyMs` 与 `performance.mark("trit:ready")` 供性能预算读取；
 - `init()` 包 `try/catch`：失败时写错误状态与 `WASM 加载失败：…`（之前是未处理 rejection + 假「就绪」）；
@@ -122,14 +128,15 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 ## 6. 当前证据与边界
 
-本地实测（2026-12-20，Edge 159 headless + Windows；本机自动发现 1 个浏览器）：
+本地实测（2026-12-21，Edge 159 headless + Windows；本机自动发现 1 个浏览器）：
 
 - 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
   操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
-  `belnapEquiv` 69、`atpg` 42）；核心套件 1713 项检查 × 2 轮全绿（15 个场景，含 27 步随机交互、
-  12 项 Tab 顺序与 8 项性能预算）；
-- 15/15 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
-  1 步最小反例；原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 1713 项检查再次全绿；
+  `belnapEquiv` 69、`atpg` 42）；核心套件 1752 项检查 × 2 轮全绿（16 个场景，含 27 步随机交互、
+  12 项 Tab 顺序、111 个可见 AX 节点审计与 8 项性能预算）；
+- 16/16 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  1 步最小反例，`aria-hidden-main` 由无障碍树检查捕获；原语料 oracle 篡改与模糊语料 oracle 篡改两个控制
+  均被抓；恢复原站后 1752 项检查再次全绿；
 - 性能预算实测：WASM ready 约 17–22ms，50 次求值均值 <0.01ms，6 变量三值真值表约 4ms，
   6 变量四值真值表约 9–10ms，等价/Belnap 等价 <1ms，ATPG 约 3ms（预算见 `suites.mjs`，为回归上界）；
 - 站外请求 0、失败请求 0、未捕获异常 0、浏览器错误日志 0（正常路径）；
@@ -137,8 +144,8 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
   报告字段 `browsers[]` 已记录产品、UA、轮次与指标；多浏览器安装环境可直接扩展矩阵条目。
 
 **不证明什么**：不证明浏览器引擎或 WASM 核心语义 sound（分别由浏览器/Wasm 规范与仓库 Lean/Verus
-锚点负责）；像素级视觉回归、真实屏幕阅读器、高并发竞态与跨浏览器引擎（Gecko/WebKit）未纳入；
-模糊层是固定种子语法生成（默认 600 条），不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的宽松上界，
-不是基准测试；变异门只在主浏览器上跑。
+锚点负责）；像素级视觉回归、真实屏幕阅读器软件、高并发竞态与跨浏览器引擎（Gecko/WebKit）未纳入
+（无障碍树审计只覆盖浏览器生成的 AX 语义树）；模糊层是固定种子语法生成（默认 600 条），
+不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的宽松上界，不是基准测试；变异门只在主浏览器上跑。
 它证明的是：**同一批输入下，浏览器产物和原生实现一致；页面交互状态机与错误契约在真实事件序列下
-成立；键盘焦点/无障碍基线与性能预算不退化；测试本身对典型坏改动会变红。**
+成立；键盘焦点、无障碍树语义与性能预算不退化；测试本身对典型坏改动会变红。**
