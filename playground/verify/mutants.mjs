@@ -36,7 +36,7 @@ const MUTANTS = [
   {
     id: "error-message-swallowed",
     description: "异常提示被吞掉，状态总显示 ok",
-    find: 'setStatus(String(error), "bad");',
+    find: 'setStatus(message, "bad");',
     replace: 'setStatus("ok", "ok");',
     expectFailure: "语法错误提示",
   },
@@ -190,8 +190,8 @@ const MUTANTS = [
   {
     id: "error-blur-focus",
     description: "运行报错时把键盘焦点从输入框移走",
-    find: 'setStatus(String(error), "bad");',
-    replace: 'setStatus(String(error), "bad"); document.activeElement?.blur?.();',
+    find: 'setStatus(message, "bad");',
+    replace: 'setStatus(message, "bad"); document.activeElement?.blur?.();',
     expectFailure: "键盘焦点",
   },
   {
@@ -239,8 +239,8 @@ const MUTANTS = [
   {
     id: "guard-error-inner-html",
     description: "异常提示改用 innerHTML 直出，允许错误文案里的载荷注入 DOM",
-    find: 'setStatus(String(error), "bad");',
-    replace: 'statusEl.innerHTML = String(error); statusEl.className = "bad";',
+    find: 'setStatus(message, "bad");',
+    replace: 'statusEl.innerHTML = message; statusEl.className = "bad";',
     expectFailure: "未受信内容",
   },
   {
@@ -319,6 +319,34 @@ const MUTANTS = [
     find: "color: GrayText; border-color: GrayText; border-style: dashed; opacity: 1;",
     replace: "color: GrayText; border-color: GrayText; border-style: dashed; opacity: .35;",
     expectFailure: "高对比度",
+  },
+  {
+    id: "error-invalid-attr-missing",
+    description: "出错字段不再设置 aria-invalid，辅助技术无法获知字段无效",
+    find: 'field.setAttribute("aria-invalid", "true");',
+    replace: "void field;",
+    expectFailure: "字段错误语义",
+  },
+  {
+    id: "error-describedby-missing",
+    description: "出错字段不再关联 aria-describedby，无障碍树 description 为空",
+    find: 'field.setAttribute("aria-describedby", "status");',
+    replace: "void field;",
+    expectFailure: "字段错误语义",
+  },
+  {
+    id: "error-field-misattributed",
+    description: "赋值错误被标记到表达式 A 而不是赋值输入框",
+    find: 'if (text.startsWith("赋值") || text.startsWith("未知取值") || text.startsWith("未知四值")) return ["assign"];',
+    replace: 'if (text.startsWith("赋值") || text.startsWith("未知取值") || text.startsWith("未知四值")) return ["exprA"];',
+    expectFailure: "字段错误语义",
+  },
+  {
+    id: "error-stale-invalid",
+    description: "下一次操作开始前不清除旧 aria-invalid，成功修复后错误标记仍残留",
+    find: "    if (!wasmReady) return;\n    clearFieldErrors();\n    try {",
+    replace: "    if (!wasmReady) return;\n    try {",
+    expectFailure: "字段错误语义",
   },
 ];
 
