@@ -1,3 +1,5 @@
+import Init.Data.String.Legacy
+import Init.Data.String.Csimp
 import TritFormal.WitnessCert
 
 /-!

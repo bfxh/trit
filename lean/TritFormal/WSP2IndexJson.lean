@@ -21,6 +21,8 @@ trit-formal / WSP2IndexJson.lean
   `BlockIndex::to_json` 的 `Value` 逐字段一致；错误类型塌缩为 `Option`。
 -/
 
+import Init.Data.String.Legacy
+import Init.Data.String.Csimp
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
 

@@ -17,6 +17,8 @@ trit-formal / WSPSkip.lean
 
 零依赖：只用 Lean 核心库（与 `TritFormal` 其余模块同一条约束）。
 -/
+import Init.Data.List.Nat.TakeDrop
+import Init.Data.List.Zip
 import TritFormal.WSP
 
 namespace TritFormal

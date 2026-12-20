@@ -18,6 +18,8 @@ trit-formal / WSP.lean
 零依赖：只用 Lean 核心库（与 `TritFormal` 其余模块同一条约束）。
 -/
 
+import Init.Data.Rat.Lemmas
+import Init.Data.Rat.Basic
 import TritFormal.Trit
 
 namespace TritFormal

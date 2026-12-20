@@ -25,6 +25,7 @@ benchmark 自带两个程序的**编译后网络**锚点：
 零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Nat.Range
 import TritFormal.WSPLogic
 
 namespace TritFormal

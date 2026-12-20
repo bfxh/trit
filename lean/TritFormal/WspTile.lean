@@ -14,6 +14,8 @@ trit-formal / WspTile.lean
 长度）显式放进 `setTile` / `fillTile` 的守卫。
 -/
 
+import Init.Data.List.Nat.Range
+import Init.Data.List.Pairwise
 import TritFormal.WspCore
 namespace TritFormal
 

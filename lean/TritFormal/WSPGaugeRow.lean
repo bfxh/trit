@@ -9,6 +9,7 @@ trit-formal / WSPGaugeRow.lean
 换位，越界时原样返回。这里先证单层和两层前向，再接到任意前缀/后缀。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPGauge
 
 namespace TritFormal

@@ -45,6 +45,7 @@ version = 1 或 2；v2 的 flags 只允许 bit0 = `bias_f32`，其它位一律�
 零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPPack
 import TritFormal.WSPF32Bits
 

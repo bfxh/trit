@@ -20,6 +20,9 @@ trit-formal / WSPGauge.lean
 零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Perm
+import Init.Data.List.Zip
+import Init.Data.AC
 import TritFormal.WSP
 
 namespace TritFormal

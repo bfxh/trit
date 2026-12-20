@@ -38,6 +38,7 @@ trit-formal / TritMod3.lean
 `trit-num` / `trit-ops` 的具体 Rust 实现。
 -/
 
+import Init.Data.AC
 import TritFormal.Trit
 
 namespace TritFormal
