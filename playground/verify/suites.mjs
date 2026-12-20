@@ -1495,6 +1495,144 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["ime-composition-guard", async (t) => {
+      await openReady(page, server);
+      await page.evaluate(() => {
+        window.__ime = { starts: 0, updates: 0, ends: 0, composing: false, field: null, keydowns: [] };
+        for (const element of document.querySelectorAll("input, textarea")) {
+          element.addEventListener("compositionstart", () => {
+            window.__ime.starts += 1;
+            window.__ime.composing = true;
+            window.__ime.field = element.id;
+          });
+          element.addEventListener("compositionupdate", () => {
+            window.__ime.updates += 1;
+          });
+          element.addEventListener("compositionend", () => {
+            window.__ime.ends += 1;
+            window.__ime.composing = false;
+          });
+        }
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            window.__ime.keydowns.push({
+              key: event.key,
+              isComposing: !!event.isComposing,
+              ctrlKey: !!event.ctrlKey,
+              target: event.target?.id || null,
+            });
+          }
+        }, true);
+      });
+      const baseline = await page.snapshot();
+      const fields = [
+        { id: "exprA", text: "a | b", original: baseline.exprA },
+        { id: "exprB", text: "b", original: baseline.exprB },
+        { id: "assign", text: "a=1,b=0", original: baseline.assign },
+        { id: "netlist", text: "input a", original: baseline.netlist },
+      ];
+      let blockedKeydowns = 0;
+      for (const [index, field] of fields.entries()) {
+        const prefix = `输入法：${field.id}`;
+        await page.evaluate((id) => {
+          const element = document.getElementById(id);
+          element.focus();
+          element.select();
+          window.__ime.keydowns.length = 0;
+        }, field.id);
+        await page.cdp.send("Input.imeSetComposition", {
+          text: field.text,
+          selectionStart: field.text.length,
+          selectionEnd: field.text.length,
+        });
+        const composing = await page.evaluate(({ id, text }) => ({
+          activeId: document.activeElement?.id || null,
+          value: document.getElementById(id).value,
+          starts: window.__ime.starts,
+          ends: window.__ime.ends,
+          composing: window.__ime.composing,
+          field: window.__ime.field,
+        }), { id: field.id, text: field.text });
+        t.eq(composing.activeId, field.id, `${prefix} 组合输入焦点应留在当前输入框`);
+        t.eq(composing.value, field.text, `${prefix} 组合输入中间文本应写入当前输入框`);
+        t.eq(composing.starts, index + 1, `${prefix} 应触发真实 compositionstart`);
+        t.eq(composing.ends, index, `${prefix} 组合期间不应提前触发 compositionend`);
+        t.eq(composing.composing, true, `${prefix} 组合状态应为 active`);
+        t.eq(composing.field, field.id, `${prefix} 组合事件来源字段`);
+
+        await page.pressCtrlEnter();
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const during = await page.snapshot();
+        const ime = await page.evaluate(() => ({
+          starts: window.__ime.starts,
+          ends: window.__ime.ends,
+          composing: window.__ime.composing,
+          keydowns: [...window.__ime.keydowns],
+          activeId: document.activeElement?.id || null,
+          activeValue: document.getElementById(window.__ime.field)?.value ?? null,
+        }));
+        t.eq(during.seq, baseline.seq, `${prefix} 组合期间 Ctrl+Enter 不应推进 data-seq`);
+        t.eq(during.status, baseline.status, `${prefix} 组合期间 Ctrl+Enter 不应改写状态`);
+        t.eq(during.meta, baseline.meta, `${prefix} 组合期间 Ctrl+Enter 不应改写 meta`);
+        t.eq(during.result, baseline.result, `${prefix} 组合期间 Ctrl+Enter 不应覆盖旧结果`);
+        t.eq(ime.keydowns.length >= 1, true, `${prefix} 应记录到 Ctrl+Enter 的 keydown`);
+        t.eq(ime.keydowns.every((entry) => entry.key === "Enter" && entry.isComposing && entry.ctrlKey), true,
+          `${prefix} 组合期间 keydown 应带真实 isComposing 标记：${short(ime.keydowns)}`);
+        t.eq(ime.activeId, field.id, `${prefix} 组合期间 Ctrl+Enter 后焦点应留在当前输入框`);
+        t.eq(ime.activeValue, field.text, `${prefix} 组合期间 Ctrl+Enter 不应提交或清空组合文本`);
+        t.eq(ime.composing, true, `${prefix} 组合期间 Ctrl+Enter 不应结束当前组合`);
+        t.eq(ime.starts, index + 1, `${prefix} 组合期间不应重新开始组合`);
+        t.eq(ime.ends, index, `${prefix} 组合期间不应触发 compositionend`);
+        blockedKeydowns += ime.keydowns.filter((entry) => entry.isComposing && entry.ctrlKey).length;
+
+        await page.cdp.send("Input.imeSetComposition", { text: "", selectionStart: 0, selectionEnd: 0 });
+        const ended = await page.evaluate((id) => ({
+          composing: window.__ime.composing,
+          ends: window.__ime.ends,
+          value: document.getElementById(id).value,
+        }), field.id);
+        t.eq(ended.composing, false, `${prefix} 取消组合后应触发 compositionend`);
+        t.eq(ended.ends, index + 1, `${prefix} compositionend 次数`);
+        await page.fill(`#${field.id}`, field.original);
+        t.eq(await page.evaluate((id) => document.getElementById(id).value, field.id), field.original,
+          `${prefix} 取消组合后应可恢复原值`);
+      }
+
+      const restored = await page.snapshot();
+      t.eq(restored.seq, baseline.seq, "输入法：恢复字段后 data-seq 应保持不变");
+      t.eq(restored.status, baseline.status, "输入法：恢复字段后状态应保持不变");
+      t.eq(restored.meta, baseline.meta, "输入法：恢复字段后 meta 应保持不变");
+      t.eq(restored.result, baseline.result, "输入法：恢复字段后结果应保持不变");
+      t.eq(restored.exprA, baseline.exprA, "输入法：exprA 应恢复原值");
+      t.eq(restored.exprB, baseline.exprB, "输入法：exprB 应恢复原值");
+      t.eq(restored.assign, baseline.assign, "输入法：assign 应恢复原值");
+      t.eq(restored.netlist, baseline.netlist, "输入法：netlist 应恢复原值");
+
+      await page.fill("#exprA", "a | b");
+      const seqBefore = (await page.snapshot()).seq;
+      await page.pressCtrlEnter();
+      await page.waitFor((previous) => (
+        document.body.dataset.seq !== previous
+        && document.getElementById("status")?.textContent === "求值完成"
+        && document.getElementById("result")?.textContent === "a | b\n  = 1"
+      ), { description: "输入法：组合结束后 Ctrl+Enter 正常求值", args: [seqBefore] });
+      const after = await page.snapshot();
+      t.eq(after.status, "求值完成", "输入法：组合结束后 Ctrl+Enter 正常求值状态");
+      t.eq(after.meta, "kleene", "输入法：组合结束后 Ctrl+Enter 正常求值 meta");
+      t.eq(after.result, "a | b\n  = 1", "输入法：组合结束后 Ctrl+Enter 正常求值结果");
+      t.eq(after.exprA, "a | b", "输入法：组合结束后表达式应保留");
+      t.eq(Number(after.seq), Number(seqBefore) + 1, "输入法：组合结束后一次 Ctrl+Enter 只推进一次 data-seq");
+      t.record("imeComposition", {
+        fields: fields.map((field) => field.id),
+        compositionStarts: 4,
+        compositionEnds: 4,
+        blockedKeydowns,
+        seqBeforeNormalShortcut: seqBefore,
+        normalShortcutResult: after.result,
+      });
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["performance-budget", async (t) => {
       await openReady(page, server);
       const netlist = "input a\ninput b\noutput y\ngate AND a b y";
