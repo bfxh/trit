@@ -73,7 +73,6 @@ fn verify_rejects_forged_witness_combinations() {
         (Some(0), Some(0)),
     );
     assert!(reason(&forward_incomplete, &local, &before, &after).contains("前向见证不完整"));
-
     let probe_incomplete = forged(
         CertificateLevel::Local,
         &local,
@@ -83,7 +82,6 @@ fn verify_rejects_forged_witness_combinations() {
         (Some(0), None),
     );
     assert!(reason(&probe_incomplete, &local, &before, &after).contains("探针失配见证不完整"));
-
     let presence_mismatch = forged(
         CertificateLevel::Local,
         &local,
@@ -103,6 +101,8 @@ fn verify_rejects_forged_witness_combinations() {
         (None, None),
     );
     assert!(reason(&empirical_missing, &empirical, &before, &after).contains("需要探针失配见证"));
+    #[rustfmt::skip] let empirical_equal = forged(CertificateLevel::Empirical, &empirical, &before, &after, (Some(position.clone()), Some(position.clone())), (Some(2), Some(2)));
+    assert!(reason(&empirical_equal, &empirical, &before, &after).contains("严格下降"));
 
     let forward_changed = forged(
         CertificateLevel::Exact,

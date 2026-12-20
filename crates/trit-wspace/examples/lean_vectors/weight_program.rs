@@ -234,6 +234,7 @@ fn fixtures() -> Vec<Fixture> {
     let bad_probe =
         Oracle::new(vec![vec![Trit::Neg, Trit::Pos]], vec![vec![Trit::Neg]]).expect("bad probe");
     let mixed_policy = AcceptancePolicy::empirical(gate_probe.clone());
+    #[rustfmt::skip] let gate_no_improve_policy = AcceptancePolicy { require: CertificateLevel::Empirical, probe: Some(gate_probe.clone()), probe_rule: ProbeRule::NonRegression };
     vec![
         Fixture {
             name: "gauge_exact_no_probe",
@@ -350,7 +351,7 @@ fn fixtures() -> Vec<Fixture> {
             name: "gate_empirical_no_improvement",
             net: gate_target.clone(),
             steps: vec![gate_step()],
-            policy: AcceptancePolicy::empirical(gate_probe.clone()),
+            policy: gate_no_improve_policy,
         },
         Fixture {
             name: "gate_empirical_probe_regresses",
@@ -427,7 +428,6 @@ fn acceptance_rows() -> String {
         .collect::<Vec<_>>()
         .join(",\n")
 }
-
 /// 生成 `WeightProgram` 协议向量段。
 pub fn render() -> String {
     format!(

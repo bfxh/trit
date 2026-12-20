@@ -11,15 +11,15 @@ pub fn align(reference: &Net, other: &Net) -> Result<Net> {
     reference.check_same_topology(other, "align")?;
     let mut current = other.clone();
     for layer in 0..current.depth().saturating_sub(1) {
-        let perm = greedy_match(
-            reference.layer(layer).expect("arch checked"),
-            current.layer(layer).expect("arch checked"),
-        );
+        let source = reference.layer(layer).expect("arch checked");
+        guard::check_work(source, layer)?;
+        let perm = greedy_match(source, current.layer(layer).expect("arch checked"));
         current = current.permute_rows(layer, &perm)?;
     }
     Ok(current)
 }
 
+mod guard;
 mod mid;
 pub(crate) use mid::midpoint;
 mod vote;

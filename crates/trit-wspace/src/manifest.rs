@@ -10,6 +10,7 @@ use crate::audit::{fnv, hex};
 use crate::error::{Error, Result};
 use crate::shard::ShardedLog;
 
+mod shape;
 mod verify;
 
 /// 清单版本。
@@ -129,6 +130,7 @@ impl ShardManifest {
                 digest: hex_field(item, "digest", &format!("manifest 第 {index} 项"))?,
             });
         }
+        shape::check(version, entries, head, &shards)?;
         Ok(Self {
             version,
             entries,
@@ -137,7 +139,6 @@ impl ShardManifest {
         })
     }
 }
-
 fn usize_field(value: &Value, name: &str) -> Result<usize> {
     let number = value
         .get(name)
@@ -145,7 +146,6 @@ fn usize_field(value: &Value, name: &str) -> Result<usize> {
         .ok_or_else(|| Error::Audit(format!("manifest 缺少整数字段 `{name}`")))?;
     usize::try_from(number).map_err(|_| Error::Audit(format!("manifest `{name}` 超出 usize")))
 }
-
 fn hex_field(value: &Value, name: &str, where_: &str) -> Result<u64> {
     let text = value
         .get(name)

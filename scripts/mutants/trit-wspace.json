@@ -698,8 +698,8 @@
   {
     "name": "wspace-shard: 流式游标不推进分片号",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "        self.shards += 1;",
-    "new": "        self.shards += 0;",
+    "old": "        self.shards = next_shards;",
+    "new": "        let _ = next_shards;",
     "pkg": "trit-wspace",
     "filter": "cursor_streams_shards_and_checks_links"
   },
@@ -722,9 +722,9 @@
   },
   {
     "name": "wspace-manifest: 不校验总条数",
-    "file": "crates/trit-wspace/src/manifest/verify.rs",
-    "old": "        if total != self.entries {",
-    "new": "        if false {",
+    "file": "crates/trit-wspace/src/manifest/shape.rs",
+    "old": "    if total != entries {",
+    "new": "    if false {",
     "pkg": "trit-wspace",
     "filter": "manifest_matches_and_detects_wrong_text",
     "target": "test:wspace_format"
@@ -3050,7 +3050,7 @@
     "old": ".map(|item| (item.layer, item.row, item.targets, item.score))",
     "new": ".map(|item| (item.layer, item.row, item.targets, 0))",
     "pkg": "trit-wspace",
-    "target": "test:plan_lean_probe",
+    "target": "test:wspace_plan",
     "filter": "lean_probe_returns_hidden_candidates_with_scores"
   },
   {
@@ -3059,7 +3059,7 @@
     "old": "pub const CERTIFICATE_LEVEL_ORDER: [CertificateLevel; 3] = [\n    CertificateLevel::Exact,\n    CertificateLevel::Local,\n    CertificateLevel::Empirical,\n];",
     "new": "pub const CERTIFICATE_LEVEL_ORDER: [CertificateLevel; 3] = [\n    CertificateLevel::Empirical,\n    CertificateLevel::Local,\n    CertificateLevel::Exact,\n];",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_digest",
+    "target": "test:wspace_weights",
     "filter": "certificate_level_order_is_strong_to_weak"
   },
   {
@@ -3068,7 +3068,7 @@
     "old": "Self::LowRankGate(_) => CertificateLevel::Empirical,",
     "new": "Self::LowRankGate(_) => CertificateLevel::Local,",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
+    "target": "test:wspace_weights",
     "filter": "low_rank_gate_requires_empirical_improvement"
   },
   {
@@ -3077,17 +3077,17 @@
     "old": "matches!((probe_loss_before, probe_loss_after), (Some(b), Some(a)) if a < b)",
     "new": "matches!((probe_loss_before, probe_loss_after), (Some(b), Some(a)) if a <= b)",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
+    "target": "test:wspace_weights",
     "filter": "low_rank_gate_requires_empirical_improvement"
   },
   {
-    "name": "wspace: Empirical 无探针直通",
+    "name": "wspace: 证书级别不满足要求仍接受",
     "file": "crates/trit-wspace/src/weight_program.rs",
-    "old": "if level == CertificateLevel::Empirical && policy.probe.is_none() {",
+    "old": "if !level.satisfies(policy.require) {",
     "new": "if false {",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
-    "filter": "low_rank_gate_requires_empirical_improvement"
+    "target": "test:wspace_weights",
+    "filter": "readout_edit_accepts_at_local_and_rejects_exact"
   },
   {
     "name": "wspace: 证书级别 satisfy 方向反转",
@@ -3095,17 +3095,17 @@
     "old": "self.rank() >= required.rank()",
     "new": "self.rank() <= required.rank()",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
+    "target": "test:wspace_weights",
     "filter": "readout_edit_accepts_at_local_and_rejects_exact"
   },
   {
-    "name": "wspace: Empirical 策略改成非回归",
+    "name": "wspace: Empirical 证书缺少探针见证放行",
     "file": "crates/trit-wspace/src/weight_program/policy.rs",
-    "old": "probe_rule: ProbeRule::Improvement,",
-    "new": "probe_rule: ProbeRule::NonRegression,",
+    "old": "if before.is_none() { return Err(Error::Audit(\"Empirical 证书需要探针失配见证\".into())); }",
+    "new": "if false { return Err(Error::Audit(\"Empirical 证书需要探针失配见证\".into())); }",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
-    "filter": "low_rank_gate_requires_empirical_improvement"
+    "target": "lib",
+    "filter": "verify_rejects_forged_witness_combinations"
   },
   {
     "name": "wspace: 证书不校验封签",
@@ -3113,7 +3113,7 @@
     "old": "if self.seal != self.compute_seal() {",
     "new": "if false {",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_digest",
+    "target": "test:wspace_weights",
     "filter": "certificate_seal_binds_probe_witnesses"
   },
   {
@@ -3122,7 +3122,7 @@
     "old": "hash ^= u64::from(byte);",
     "new": "hash ^= 0;",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_digest",
+    "target": "test:wspace_weights",
     "filter": "program_digest_commits_to_name_and_readout_fields"
   },
   {
@@ -3131,7 +3131,7 @@
     "old": "*hash = fnv_update(*hash, &[trit.to_i8() as u8]);",
     "new": "*hash = fnv_update(*hash, &[0]);",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_digest",
+    "target": "test:wspace_weights",
     "filter": "program_digest_commits_to_name_and_readout_fields"
   },
   {
@@ -3140,7 +3140,7 @@
     "old": "hash_usize(hash, value);",
     "new": "let _ = value;",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_digest",
+    "target": "test:wspace_weights",
     "filter": "certificate_seal_binds_probe_witnesses"
   },
   {
@@ -3149,7 +3149,7 @@
     "old": "            row: self.class,\n            col: self.feature,\n            to: self.to,",
     "new": "            row: self.class,\n            col: self.feature,\n            to: Trit::Zero,",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
+    "target": "test:wspace_weights",
     "filter": "readout_edit_accepts_at_local_and_rejects_exact"
   },
   {
@@ -3158,7 +3158,7 @@
     "old": "                layer.set_trit(row, col, self.to);",
     "new": "                layer.set_trit(row, col, Trit::Zero);",
     "pkg": "trit-wspace",
-    "target": "test:weight_program_semantic",
+    "target": "test:wspace_weights",
     "filter": "low_rank_gate_requires_empirical_improvement"
   },
   {
@@ -3478,9 +3478,9 @@
   },
   {
     "name": "manifest: 跳过 first_seq 连续性",
-    "file": "crates/trit-wspace/src/manifest/verify.rs",
-    "old": "            if item.first_seq != expected {",
-    "new": "            if false {",
+    "file": "crates/trit-wspace/src/manifest/shape.rs",
+    "old": "        if item.first_seq != total {",
+    "new": "        if false {",
     "pkg": "trit-wspace",
     "filter": "r70_manifest_verifies_every_shard_metadata_field",
     "target": "test:redteam"
@@ -4079,10 +4079,130 @@
     "filter": "r103_trim_count_zero_drops_vote_without_panic",
     "target": "test:redteam"
   },
-  {"name": "wspace-ops: 无 oracle 时忽略 require 标志", "file": "crates/trit-wspace/src/ops.rs", "old": "if (require_before || require_after) && oracle.is_none() {", "new": "if false {", "pkg": "trit-wspace", "filter": "r104_apply_patch_requires_oracle_for_require_flags", "target": "test:redteam"},
-  {"name": "wspace-learned: 特征表忽略残差跳连", "file": "crates/trit-wspace/src/learned/features.rs", "old": "if layer.is_residual() {", "new": "if false {", "pkg": "trit-wspace", "filter": "r105_learned_features_apply_residual_skip", "target": "test:redteam"},
-  {"name": "wspace-learned: 残差跳连接线不叠加输入", "file": "crates/trit-wspace/src/learned/features.rs", "old": "for (slot, skip) in next.iter_mut().zip(&current) { *slot = sign(i32::from(slot.to_i8()) + i32::from(skip.to_i8())); }", "new": "for (slot, skip) in next.iter_mut().zip(&current) { *slot = *slot; }", "pkg": "trit-wspace", "filter": "r105_learned_features_apply_residual_skip", "target": "test:redteam"},
-  {"name": "wspace-learned: 梯度反向漏残差恒等项", "file": "crates/trit-wspace/src/learned/gradient.rs", "old": "if next_layer.is_residual() { sum += deltas[next][row]; }", "new": "if false { sum += deltas[next][row]; }", "pkg": "trit-wspace", "filter": "r106_gradient_scores_backpropagate_residual_skip", "target": "test:redteam"},
-  {"name": "wspace-residual: 低秩侧车放行非法 trit", "file": "crates/trit-wspace/src/residual.rs", "old": "if !(-1..=1).contains(&value) {", "new": "if false {", "pkg": "trit-wspace", "filter": "r107_low_rank_residual_rejects_invalid_trit", "target": "test:redteam"},
-  {"name": "wspace-shard: 游标 push 校验失败仍推进链头", "file": "crates/trit-wspace/src/shard.rs", "old": "verify_shard(&shard, self.shards, &mut prev, &mut seq, parent)?;", "new": "verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent)?;", "pkg": "trit-wspace", "filter": "r108_shard_cursor_push_is_transactional_on_error", "target": "test:redteam"}
+  {
+    "name": "wspace-ops: 无 oracle 时忽略 require 标志",
+    "file": "crates/trit-wspace/src/ops.rs",
+    "old": "if (require_before || require_after) && oracle.is_none() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r104_apply_patch_requires_oracle_for_require_flags",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-learned: 特征表忽略残差跳连",
+    "file": "crates/trit-wspace/src/learned/features.rs",
+    "old": "if layer.is_residual() {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r105_learned_features_apply_residual_skip",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-learned: 残差跳连接线不叠加输入",
+    "file": "crates/trit-wspace/src/learned/features.rs",
+    "old": "for (slot, skip) in next.iter_mut().zip(&current) { *slot = sign(i32::from(slot.to_i8()) + i32::from(skip.to_i8())); }",
+    "new": "for (slot, skip) in next.iter_mut().zip(&current) { *slot = *slot; }",
+    "pkg": "trit-wspace",
+    "filter": "r105_learned_features_apply_residual_skip",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-learned: 梯度反向漏残差恒等项",
+    "file": "crates/trit-wspace/src/learned/gradient.rs",
+    "old": "if next_layer.is_residual() { sum += deltas[next][row]; }",
+    "new": "if false { sum += deltas[next][row]; }",
+    "pkg": "trit-wspace",
+    "filter": "r106_gradient_scores_backpropagate_residual_skip",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-residual: 低秩侧车放行非法 trit",
+    "file": "crates/trit-wspace/src/residual.rs",
+    "old": "if !(-1..=1).contains(&value) {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r107_low_rank_residual_rejects_invalid_trit",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: 游标 push 校验失败仍推进链头",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "verify_shard(&shard, self.shards, &mut prev, &mut seq, parent)?;",
+    "new": "verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent)?;",
+    "pkg": "trit-wspace",
+    "filter": "r108_shard_cursor_push_is_transactional_on_error",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-weight: Empirical 策略不强制严格改善",
+    "file": "crates/trit-wspace/src/weight_program/policy.rs",
+    "old": "if level == CertificateLevel::Empirical { ProbeRule::Improvement } else { rule }",
+    "new": "let _ = level; rule",
+    "pkg": "trit-wspace",
+    "filter": "r109_empirical_program_forces_strict_improvement_over_weaker_probe_rules",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-weight: Empirical 证书放行未严格下降",
+    "file": "crates/trit-wspace/src/weight_program/policy.rs",
+    "old": "if !matches!((before, after), (Some(b), Some(a)) if a < b)",
+    "new": "if !matches!((before, after), (Some(b), Some(a)) if a <= b)",
+    "pkg": "trit-wspace",
+    "filter": "verify_rejects_forged_witness_combinations",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-manifest: verify_texts 跳过清单形状校验",
+    "file": "crates/trit-wspace/src/manifest/verify.rs",
+    "old": "super::shape::check(self.version, self.entries, self.head, &self.shards)?;",
+    "new": "let _ = (self.version, self.entries, self.head, &self.shards);",
+    "pkg": "trit-wspace",
+    "filter": "r110_manifest_rejects_empty_chain_head_and_shape_inconsistency",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-manifest: from_value 跳过清单形状校验",
+    "file": "crates/trit-wspace/src/manifest.rs",
+    "old": "shape::check(version, entries, head, &shards)?;",
+    "new": "let _ = (version, entries, head, &shards);",
+    "pkg": "trit-wspace",
+    "filter": "r110_manifest_rejects_empty_chain_head_and_shape_inconsistency",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-merge: 对齐比较量护栏放行",
+    "file": "crates/trit-wspace/src/merge/guard.rs",
+    "old": "if work > MAX_ALIGN_WORK {",
+    "new": "if false {",
+    "pkg": "trit-wspace",
+    "filter": "r111_align_rejects_oversized_greedy_comparison_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task: 偏置合并忽略任务索引",
+    "file": "crates/trit-wspace/src/task_merge/bias.rs",
+    "old": "                let state = indexes[index]\n                    .get(&(layer, row))\n                    .copied()\n                    .unwrap_or_else(|| target.bias_f32().get(row).copied());",
+    "new": "                let state = target.bias_f32().get(row).copied();",
+    "pkg": "trit-wspace",
+    "filter": "r112_task_bias_lookup_keeps_layer_row_indexing_across_tasks",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: 分片计数溢出回绕",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "self.shards.checked_add(1).ok_or_else(|| Error::Audit(\"分片计数溢出\".into()))?",
+    "new": "self.shards.wrapping_add(1)",
+    "pkg": "trit-wspace",
+    "filter": "r113_shard_cursor_rejects_entry_and_shard_counter_overflow",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: 条目序号溢出回绕",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "seq.checked_add(1).ok_or_else(|| Error::Audit(format!(\"分片 {index} 序号递增溢出\")))?",
+    "new": "seq.wrapping_add(1)",
+    "pkg": "trit-wspace",
+    "filter": "r113_shard_cursor_rejects_entry_and_shard_counter_overflow",
+    "target": "test:redteam"
+  }
 ]

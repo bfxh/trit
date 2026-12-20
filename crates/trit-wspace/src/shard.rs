@@ -236,6 +236,7 @@ impl ShardCursor {
 
     /// 读入下一个分片（必须是下一序号），校验并返回；调用方可以随即丢弃。
     pub fn push(&mut self, text: &str) -> Result<Shard> {
+        #[rustfmt::skip] let next_shards = self.shards.checked_add(1).ok_or_else(|| Error::Audit("分片计数溢出".into()))?;
         let shard = parse_shard(text, self.shards, &self.table)?;
         let oracle_refs = self
             .oracle_refs
@@ -254,7 +255,7 @@ impl ShardCursor {
         self.seq = seq;
         self.table = shard.header.oracles.clone();
         self.oracle_refs = oracle_refs;
-        self.shards += 1;
+        self.shards = next_shards;
         Ok(shard)
     }
 
@@ -456,7 +457,8 @@ fn verify_shard(
             )));
         }
         *prev = entry.chain;
-        *seq += 1;
+        #[rustfmt::skip] let next_seq = seq.checked_add(1).ok_or_else(|| Error::Audit(format!("分片 {index} 序号递增溢出")))?;
+        *seq = next_seq;
     }
     if header.head != *prev {
         return Err(Error::Audit(format!(
@@ -635,7 +637,6 @@ fn optional_usize_field(value: &Value, name: &str, shard: usize) -> Result<Optio
         }
     }
 }
-
 fn hex_field(value: &Value, name: &str, shard: usize) -> Result<u64> {
     let text = value
         .get(name)
@@ -644,7 +645,6 @@ fn hex_field(value: &Value, name: &str, shard: usize) -> Result<u64> {
     u64::from_str_radix(text, 16)
         .map_err(|_| Error::Audit(format!("分片 {shard} 的 `{name}` 不是十六进制：{text}")))
 }
-
 fn usize_field(value: &Value, name: &str, shard: usize) -> Result<usize> {
     let number = value
         .get(name)

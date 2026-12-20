@@ -1,6 +1,6 @@
 //! f32 偏置的合并与写回（从 `task_merge.rs` 拆出，控制单文件行数）。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::error::{Error, Result};
 use crate::net::Net;
@@ -48,28 +48,28 @@ pub(crate) fn apply_bias_f32(net: &mut Net, records: &[(usize, usize, Option<f32
 }
 
 /// 多任务 f32 偏置：权重大于 0 的任务全部有幅度才取加权平均，任一缺失 ⇒ 该行清空。
+/// 按（层, 行）预建索引，避免对每个任务/行反复线性扫描 `bias_f32`（二次方放大）。
 pub(super) fn merge_bias_f32(
     base: &Net,
     tasks: &[TaskVector],
     weights: &[f32],
 ) -> Result<Vec<(usize, usize, Option<f32>)>> {
     let mut merged = Vec::new();
+    #[rustfmt::skip] let indexes: Vec<HashMap<(usize, usize), Option<f32>>> = tasks.iter().map(|task| task.bias_f32.iter().map(|&(l, r, v)| ((l, r), v)).collect()).collect();
     for (layer, target) in base.layers().iter().enumerate() {
         for row in 0..target.rows() {
             let mut seen = false;
             let mut missing = false;
             let mut weighted = 0.0f64;
             let mut total = 0.0f64;
-            for (task, weight) in tasks.iter().zip(weights) {
+            for (index, weight) in weights.iter().enumerate() {
                 if *weight == 0.0 {
                     continue;
                 }
                 seen = true;
-                let state = task
-                    .bias_f32
-                    .iter()
-                    .find(|(l, r, _)| *l == layer && *r == row)
-                    .map(|(_, _, value)| *value)
+                let state = indexes[index]
+                    .get(&(layer, row))
+                    .copied()
                     .unwrap_or_else(|| target.bias_f32().get(row).copied());
                 match state {
                     Some(value) => {
