@@ -17,7 +17,7 @@
 | 组件 | 证据 | 说明 |
 |---|---|---|
 | `playground/` | 纯 HTML/JS，无构建；`data-wasm` / `data-mode` / `data-seq` 显式状态 | 网页 UI：求值/真值表/等价、Belnap 等价、网表 ATPG |
-| `playground/verify/` | 零 npm 依赖 Node 22 + CDP；111 条预置差分 + 600 条固定种子模糊 + 2031 项检查/轮 + 随机交互/LTL + AX 无障碍树 + 页签方向键/Home/End 与纯键盘端到端工作流 + 6 视口响应式布局 + WCAG 对比度/渲染像素视觉审计 + 26 变异门/2 个 oracle 篡改控制 + 多浏览器矩阵 | 真实浏览器端到端验证器，见 `docs/engineering/FRONTEND-VERIFICATION.md` |
+| `playground/verify/` | 零 npm 依赖 Node 22 + CDP；111 条预置差分 + 600 条固定种子模糊 + 2058 项检查/轮 + 随机交互/LTL + AX 无障碍树 + 页签方向键/Home/End 与纯键盘端到端工作流 + 慢加载闸门/就绪前交互门控 + 6 视口响应式布局 + WCAG 对比度/渲染像素视觉审计 + 29 变异门/2 个 oracle 篡改控制 + 多浏览器矩阵 | 真实浏览器端到端验证器，见 `docs/engineering/FRONTEND-VERIFICATION.md` |
 | `trit-wasm` | `api.rs` / `api_belnap.rs` 纯 Rust 实现 + `exports.rs` wasm-bindgen 薄封装；`examples/frontend_oracle.rs` 复用同一 API | 给 playground 的 WASM 绑定（编译目标 `wasm32`） |
 
 ### 语言前端（把文本变成结构）
