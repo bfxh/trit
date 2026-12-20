@@ -42,8 +42,8 @@
   {
     "name": "core: 取反把 X 变成 0",
     "file": "crates/trit-core/src/value.rs",
-    "old": "            Self::Unknown => Self::Unknown,\n        }\n    }\n}\n\n/// **Kleene** 合取",
-    "new": "            Self::Unknown => Self::False,\n        }\n    }\n}\n\n/// **Kleene** 合取",
+    "old": "fn k3_not(value: Ternary) -> Ternary {\n    k3_from_index(2 - k3_index(value))\n}",
+    "new": "fn k3_not(value: Ternary) -> Ternary {\n    if value == Ternary::Unknown {\n        Ternary::False\n    } else {\n        k3_from_index(2 - k3_index(value))\n    }\n}",
     "pkg": "trit-core",
     "filter": "operators_use_kleene_and_classic_xor"
   },

@@ -39,62 +39,72 @@ impl From<bool> for Ternary {
 }
 
 /// 三值取反；在 Kleene / Ł3 / B3 三套语义下相同。 // BEGIN K3 OPS
-impl core::ops::Not for Ternary {
-    type Output = Self;
-
-    #[inline(always)]
-    fn not(self) -> Self {
-        match self {
-            Self::False => Self::True,
-            Self::True => Self::False,
-            Self::Unknown => Self::Unknown,
-        }
+#[inline(always)]
+fn k3_index(value: Ternary) -> usize {
+    value as usize
+}
+#[inline(always)]
+fn k3_from_index(index: usize) -> Ternary {
+    match index {
+        0 => Ternary::False,
+        1 => Ternary::Unknown,
+        _ => Ternary::True,
     }
 }
-
+#[inline(always)]
+fn k3_not(value: Ternary) -> Ternary {
+    k3_from_index(2 - k3_index(value))
+}
+#[inline(always)]
+fn k3_and(a: Ternary, b: Ternary) -> Ternary {
+    k3_from_index(k3_index(a).min(k3_index(b)))
+}
+#[inline(always)]
+fn k3_or(a: Ternary, b: Ternary) -> Ternary {
+    k3_from_index(k3_index(a).max(k3_index(b)))
+}
+#[inline(always)]
+fn k3_xor(a: Ternary, b: Ternary) -> Ternary {
+    if k3_index(a) == 1 || k3_index(b) == 1 {
+        Ternary::Unknown
+    } else if a == b {
+        Ternary::False
+    } else {
+        Ternary::True
+    }
+}
+impl core::ops::Not for Ternary {
+    type Output = Self;
+    #[inline(always)]
+    fn not(self) -> Self {
+        k3_not(self)
+    }
+}
 /// **Kleene** 合取（`False ∧ X = False`）。Ł3 / B3 请走 [`crate::algebra::Algebra`]。
 impl core::ops::BitAnd for Ternary {
     type Output = Self;
-
     #[inline(always)]
     fn bitand(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::False, _) | (_, Self::False) => Self::False,
-            (Self::True, Self::True) => Self::True,
-            _ => Self::Unknown,
-        }
+        k3_and(self, other)
     }
 }
-
 /// **Kleene** 析取（`True ∨ X = True`）。
 impl core::ops::BitOr for Ternary {
     type Output = Self;
-
     #[inline(always)]
     fn bitor(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::True, _) | (_, Self::True) => Self::True,
-            (Self::False, Self::False) => Self::False,
-            _ => Self::Unknown,
-        }
+        k3_or(self, other)
     }
 }
-
 /// **经典** 异或：任一为 `X` 则 `X`（对应 `GateKind::XorClassic`）。
 /// Ł3 的强加法（`X ⊕ X = 1`）不是这个语义，请用 `Algebra::Lukasiewicz`。
 impl core::ops::BitXor for Ternary {
     type Output = Self;
-
     #[inline(always)]
     fn bitxor(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
-            (Self::True, Self::True) | (Self::False, Self::False) => Self::False,
-            _ => Self::True,
-        }
+        k3_xor(self, other)
     }
 } // END K3 OPS
-
 impl Ternary {
     /// 逻辑常量假。
     pub const FALSE: Self = Self::False;
@@ -102,17 +112,14 @@ impl Ternary {
     pub const UNKNOWN: Self = Self::Unknown;
     /// 逻辑常量真。
     pub const TRUE: Self = Self::True;
-
     /// 三值的所有取值，按 `False < Unknown < True` 顺序。
     pub const ALL: [Self; 3] = [Self::False, Self::Unknown, Self::True];
-
     /// 三态序号：`False = 0`、`Unknown = 1`、`True = 2`（可用来索引 9 项 LUT）。
     #[inline(always)]
     pub const fn index(self) -> usize {
         // `repr(u8)` + 声明顺序（False < Unknown < True）⇒ 这个转换是免费的。
         self as usize
     }
-
     /// 由序号还原；`0/1/2` 之外回退到 `Unknown`（保守）。
     #[inline(always)]
     pub const fn from_index(index: usize) -> Self {
@@ -123,13 +130,11 @@ impl Ternary {
             _ => Self::Unknown,
         }
     }
-
     /// `bool -> Ternary`：`true -> True`，`false -> False`（无分支 Select）。
     #[inline(always)]
     pub const fn from_bool(value: bool) -> Self {
         if value { Self::True } else { Self::False }
     }
-
     /// `Ternary -> Option<bool>`：`Unknown` 返回 `None`。
     pub const fn to_bool(self) -> Option<bool> {
         match self {
@@ -138,12 +143,10 @@ impl Ternary {
             Self::Unknown => None,
         }
     }
-
     /// 是否为二值（非 `Unknown`）。
     pub const fn is_binary(self) -> bool {
         !matches!(self, Self::Unknown)
     }
-
     /// 数值形式：`False -> 0`，`Unknown -> 0.5`，`True -> 1`。
     ///
     /// 这是把 `X` 视为“0 与 1 之间的不确定值”时的自然映射，
@@ -155,7 +158,6 @@ impl Ternary {
             Self::True => 1.0,
         }
     }
-
     /// 是否**精确等于**假；`X` 返回 `false`。
     ///
     /// 这里不做任何折叠。若要把 `X` 当假/当真的二值化，请用
@@ -163,19 +165,16 @@ impl Ternary {
     pub const fn is_false(self) -> bool {
         matches!(self, Self::False)
     }
-
     /// 是否**精确等于**真；`X` 返回 `false`。
     ///
     /// 若要把 `X` 当真的二值化，请用 [`to_bool_loose`](Self::to_bool_loose)。
     pub const fn is_true(self) -> bool {
         matches!(self, Self::True)
     }
-
     /// 是否为未知值。
     pub const fn is_unknown(self) -> bool {
         matches!(self, Self::Unknown)
     }
-
     /// 是否为确定值（`0` 或 `1`）。
     pub const fn is_known(self) -> bool {
         !matches!(self, Self::Unknown)
