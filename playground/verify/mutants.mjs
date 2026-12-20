@@ -117,6 +117,13 @@ const MUTANTS = [
     replace: ":focus-visible { outline: 0; outline-offset: 0; }",
     expectFailure: "键盘焦点",
   },
+  {
+    id: "aria-hidden-main",
+    description: "主内容区被 aria-hidden 从无障碍树整体隐藏",
+    find: "<main>",
+    replace: '<main aria-hidden="true">',
+    expectFailure: "无障碍树",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {

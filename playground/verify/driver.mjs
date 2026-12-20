@@ -258,6 +258,11 @@ export class PageDriver {
     return { product, revision, userAgent };
   }
 
+  async accessibilityTree() {
+    await this.cdp.send("Accessibility.enable");
+    return this.cdp.send("Accessibility.getFullAXTree");
+  }
+
   async snapshot() {
     return this.evaluate(() => {
       const byId = (id) => document.getElementById(id);
