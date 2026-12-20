@@ -60,11 +60,11 @@ pub fn explain_sample(
     index: usize,
     top: usize,
 ) -> Result<SampleExplanation> {
-    oracle.check_arch(net)?;
     let len = oracle.len();
     if index >= len {
         return Err(Error::SampleIndex { index, len });
     }
+    crate::analyze::work::prepare(net, oracle, 1, "单样本解释")?;
     let input = oracle.inputs()[index].clone();
     let want = oracle.outputs()[index].clone();
     let got = net.forward(&input)?;

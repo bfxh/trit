@@ -4204,5 +4204,68 @@
     "pkg": "trit-wspace",
     "filter": "r113_shard_cursor_rejects_entry_and_shard_counter_overflow",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-residual: Jacobi 计算量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/residual/guard.rs",
+    "old": "if work > MAX_RESIDUAL_WORK {",
+    "new": "if work < MAX_RESIDUAL_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r114_low_rank_residual_rejects_cubic_jacobi_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-gptq: GPTQ 求逆计算量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/gptq/inverse/guard.rs",
+    "old": "if work > MAX_GPTQ_WORK {",
+    "new": "if work < MAX_GPTQ_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r115_gptq_rejects_cubic_inverse_and_compensation_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-certify: 证书只检查架构不检查 residual 拓扑",
+    "file": "crates/trit-wspace/src/certify.rs",
+    "old": "base.check_same_topology(edited, \"certify\")?;",
+    "new": "if base.arch() != edited.arch() { return Err(crate::error::Error::ArchMismatch); }",
+    "pkg": "trit-wspace",
+    "filter": "r116_certify_rejects_residual_topology_mismatch",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-certify: 证书前状态退回行为哈希",
+    "file": "crates/trit-wspace/src/certify.rs",
+    "old": "base_state: crate::codec::checksum(base),",
+    "new": "base_state: base.state_hash(),",
+    "pkg": "trit-wspace",
+    "filter": "r117_certify_state_hashes_cover_scale_and_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-certify: 证书后状态退回行为哈希",
+    "file": "crates/trit-wspace/src/certify.rs",
+    "old": "edited_state: crate::codec::checksum(edited),",
+    "new": "edited_state: edited.state_hash(),",
+    "pkg": "trit-wspace",
+    "filter": "r117_certify_state_hashes_cover_scale_and_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-analyze: 全候选筛选计算量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/analyze/work.rs",
+    "old": "if work > MAX_CANDIDATE_SCREEN_WORK {",
+    "new": "if work < MAX_CANDIDATE_SCREEN_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r118_analysis_and_explain_reject_oversized_candidate_screening",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-explain: 单样本解释跳过候选护栏标签",
+    "file": "crates/trit-wspace/src/explain.rs",
+    "old": "crate::analyze::work::prepare(net, oracle, 1, \"单样本解释\")?;",
+    "new": "crate::analyze::work::prepare(net, oracle, 1, \"\")?;",
+    "pkg": "trit-wspace",
+    "filter": "r118_analysis_and_explain_reject_oversized_candidate_screening",
+    "target": "test:redteam"
   }
 ]

@@ -64,7 +64,7 @@ pub fn quantize_grouped(
     }
     let group = group.clamp(1, cols);
     let groups = cols.div_ceil(group);
-    let inverse = damped_inverse(hessian, cols);
+    let inverse = damped_inverse(hessian, rows, cols)?;
     let mut scales = vec![0.0f32; rows * groups];
     for row in 0..rows {
         for chunk in 0..groups {
