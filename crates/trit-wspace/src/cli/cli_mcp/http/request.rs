@@ -4,11 +4,9 @@
 //! 重复/非法长度、任何 Transfer-Encoding、畸形头与截断请求体一律拒绝，避免反向代理
 //! 与本服务对请求边界理解不一致（请求走私/截断）。
 
-use std::io::{self, Read};
+use std::io;
 use std::net::TcpStream;
 use std::time::Duration;
-
-use super::{MAX_BODY, MAX_HEAD};
 
 /// 单连接读写超时：阻塞在半个头/半个体上的连接到点释放，避免慢速攻击占满线程。
 pub(super) const REQUEST_WAIT: Duration = Duration::from_secs(15);
@@ -101,52 +99,9 @@ fn parse_head(head: &str) -> Result<Head, Rejected> {
     ))
 }
 
-pub(super) fn read_request(stream: &mut TcpStream) -> Result<Request, Rejected> {
-    let mut buffer = Vec::new();
-    let mut chunk = [0u8; 4096];
-    let head_end = loop {
-        if let Some(position) = find(&buffer, b"\r\n\r\n") {
-            break position + 4;
-        }
-        if buffer.len() > MAX_HEAD {
-            return Err(reject(431, "请求头过大"));
-        }
-        let read = stream.read(&mut chunk).map_err(io_rejected)?;
-        if read == 0 {
-            return Err(reject(400, "连接提前关闭"));
-        }
-        buffer.extend_from_slice(&chunk[..read]);
-    };
-    if head_end > MAX_HEAD {
-        return Err(reject(431, "请求头过大"));
-    }
-    let head = std::str::from_utf8(&buffer[..head_end])
-        .map_err(|_| reject(400, "请求头不是合法 UTF-8"))?;
-    let (method, target, headers, content_length) = parse_head(head)?;
-    if content_length > MAX_BODY {
-        return Err(reject(413, "请求体过大"));
-    }
-    let mut body = buffer[head_end..].to_vec();
-    while body.len() < content_length {
-        let read = stream.read(&mut chunk).map_err(io_rejected)?;
-        if read == 0 {
-            return Err(reject(400, "请求体不完整"));
-        }
-        body.extend_from_slice(&chunk[..read]);
-    }
-    body.truncate(content_length);
-    let path = target
-        .split(['?', '#'])
-        .next()
-        .unwrap_or(&target)
-        .to_string();
-    Ok(Request {
-        method,
-        path,
-        headers,
-        body,
-    })
-}
+mod deadline;
+mod read;
+pub(super) use read::read_request;
 
 /// `Origin` 只放行本机来源（精确主机 + 合法端口）；防 DNS rebinding 与畸形解析绕过。
 pub(super) fn origin_allowed(origin: &str) -> bool {

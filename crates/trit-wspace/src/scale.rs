@@ -15,6 +15,8 @@ use crate::task_merge::merge_tasks_weighted;
 use crate::trit::Trit;
 mod dims;
 mod expected;
+mod guard;
+use guard::{check_patterns, check_units, validate_patterns};
 mod keep;
 /// 三值任务算术：`lambda > 0` 原样、`lambda == 0` 丢弃、`lambda < 0` 取反。
 ///
@@ -86,6 +88,7 @@ pub fn scale_task_units(
     if matches!(unit, ScaleUnit::Block(0)) {
         return Err(Error::InvalidBlock { block: 0 });
     }
+    check_units(vector, dims, unit)?;
     let keep_bias = keep::units(vector, lambdas, dims, unit)?;
     let mut edits = Vec::new();
     for edit in vector.edits() {
@@ -236,6 +239,7 @@ pub fn scale_task_rows_patterns(
     validate_patterns(patterns)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
+    check_patterns(vector, &ordered, 2)?;
     let keep_bias = keep::rows_patterns(vector, &ordered);
     let mut edits = Vec::new();
     for edit in vector.edits() {
@@ -266,6 +270,7 @@ pub fn scale_task_blocks_patterns(
     validate_patterns(patterns)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
+    check_patterns(vector, &ordered, 3)?;
     let keep_bias = keep::blocks_patterns(vector, &ordered, block);
     let mut edits = Vec::new();
     for edit in vector.edits() {
@@ -283,16 +288,6 @@ pub fn scale_task_blocks_patterns(
         }
     }
     Ok(TaskVector::rebuild(vector, edits, scales, keep_bias))
-}
-fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
-    for pattern in patterns {
-        if !pattern.lambda.is_finite() {
-            return Err(Error::InvalidLambda {
-                lambda: pattern.lambda,
-            });
-        }
-    }
-    Ok(())
 }
 fn pattern_lambda(patterns: &[UnitPattern], key: &[usize]) -> f32 {
     patterns
