@@ -68,8 +68,10 @@
   .out-head {
     display: flex; justify-content: space-between; align-items: center;
     padding: 8px 12px; border-bottom: 1px solid var(--line);
+    gap: 4px 12px;
     color: var(--muted); font-size: 12px;
   }
+  #status, #meta { min-width: 0; overflow-wrap: anywhere; }
   #status.ok { color: var(--ok); }
   #status.bad { color: var(--bad); }
   pre {
