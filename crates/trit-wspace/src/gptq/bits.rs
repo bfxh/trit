@@ -20,10 +20,10 @@ use super::{Error, Result, check_shape, damped_inverse};
         return Err(Error::EmptyLayer { rows, cols });
     }
     if !(2..=8).contains(&bits) { return Err(Error::Wire(format!("均匀位宽要在 2..=8，得到 {bits}"))); }
-    let group = group.clamp(1, cols);
+        let group = group.clamp(1, cols);
     let groups = cols.div_ceil(group);
     let qmax = ((1i32 << (bits - 1)) - 1) as f32;
-    let inverse = damped_inverse(hessian, cols);
+    let inverse = damped_inverse(hessian, rows, cols)?;
     let mut scales = vec![0.0f32; rows * groups];
     for row in 0..rows {
         for chunk in 0..groups {

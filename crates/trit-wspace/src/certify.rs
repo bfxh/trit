@@ -242,9 +242,7 @@ pub fn certify_nets(
     edit: Option<&Oracle>,
     options: &CertifyOptions,
 ) -> Result<Certificate> {
-    if base.arch() != edited.arch() {
-        return Err(crate::error::Error::ArchMismatch);
-    }
+    base.check_same_topology(edited, "certify")?;
     let keep_report = compare(keep, base, edited, options.rows)?;
     let edit_report = edit
         .map(|set| compare(set, base, edited, options.rows))
@@ -254,8 +252,8 @@ pub fn certify_nets(
         edit: edit_report,
         patch: None,
         allow: options.allow,
-        base_state: base.state_hash(),
-        edited_state: edited.state_hash(),
+        base_state: crate::codec::checksum(base),
+        edited_state: crate::codec::checksum(edited),
     })
 }
 
