@@ -10143,6 +10143,10 @@
       "lines": 36
     },
     {
+      "file": "crates/trit-wspace/src/residual/input.rs",
+      "lines": 25
+    },
+    {
       "file": "crates/trit-wspace/src/residual/row.rs",
       "lines": 16
     },
@@ -10209,6 +10213,10 @@
     {
       "file": "crates/trit-wspace/src/task_merge/trim.rs",
       "lines": 100
+    },
+    {
+      "file": "crates/trit-wspace/src/task_merge/trim/trim_check.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-wspace/src/transplant.rs",
@@ -10745,6 +10753,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round30.rs",
       "lines": 98
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round31.rs",
+      "lines": 101
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",

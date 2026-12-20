@@ -442,3 +442,16 @@ cargo test -p trit-wspace --test redteam
 | R130 | **`transplant_units` 对带 `bias_f32` 的层静默破坏幅度**：移植到目标的 `SetBias` 会清空目标层整层 `bias_f32`（包括未移植行），且源单元的 `bias_f32` 无法由普通三值 `Patch` 表达；此前只拒绝残差层，未拒绝 `bias_f32` 层 | 低/中（移植静默清空幅度 / 语义不完整） | 1 次带 `bias_f32` 层的 `transplant_units` 调用 | `transplant_units` 在源或目标当前层 `bias_f32` 非空时返回含“f32 偏置”的 `Error::Wire` 拒绝，与残差层口径一致 |
 
 补充审计记录：`tests/redteam_round30.rs` 由 `module_budget.py --update` 登记，`transplant.rs` 收紧上限，`certify/facts.rs`、`task.rs`、`task_merge.rs` 原地压行保持预算；`copy_bias_f32` 改为 `pub(crate)`。更新旧变异 `wspace-scale: 合并不应用 scale` 与 `wspace: transplant 只查形状不查残差拓扑` 锚点；新增 7 条变异（SetBias / SwapRows / NegateRow 的 noop 忽略 `bias_f32`、任务向量应用前未恢复基准 `bias_f32`、等权 / 加权合并前未恢复基准 `bias_f32`、移植未拒绝带 f32 偏置的层）逐条 caught，登记表 528 → 535 条。本轮无 Lean `.lean` 改动；`certify/facts.rs`、`task.rs`、`task_merge.rs`、`transplant.rs` 均不在 `.github/lean-scope.txt`，Lean 门禁只复核既有模型与向量。
+
+## 第三十一轮补挖（2026-12-21）
+
+继续沿公开 API 在极端行号、非有限数值与非法裁剪参数下的输入契约审计，发现 4 处 panic 或静默降级问题，已修复并固化为 `tests/redteam_round31.rs` 的 R131–R134（总数 133 → 137）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R131 | **`repair` 的公开 `RepairOptions.scope` + `row_ops=true` 行号加一溢出**：作用域里的 `Edit::SetTrit { row: usize::MAX, .. }` 进入 `scoped_candidates` 后执行 `if row + 1 < row_count`，debug 构建直接加法溢出 panic，release 构建回绕成 0 并追加非法相邻行交换；发生在任何候选应用前，调用方无法以 `Result` 接住 | 低/中（公开 API panic / 非法作用域） | 1 次带 `usize::MAX` 行号作用域与 `row_ops=true` 的 `repair` 调用 | `scope.rs` 改用 `row.checked_add(1).is_some_and(|next| next < row_count)`，只对存在后继的合法相邻行生成 `SwapRows`，越界作用域编辑由应用阶段返回 `Error::OutOfBounds` |
+| R132 | **`LowRankResidual::build` 静默接受非有限权重**：`weight` 含 `NaN` / `±∞` 时仍构造残差并跑 Jacobi 分解，产出全 NaN 侧车并返回成功，后续 `correction` 只能得到 NaN；与 GPTQ 入口显式拒绝非有限权重的口径不一致 | 中（非法输入静默产出 NaN 侧车） | 1 次带 `NaN` / `±∞` 权重的 `LowRankResidual::build` 调用 | 新增 `residual/input.rs::check`，在构造残差前逐元素检查权重有限性，非有限值返回含“非有限值”的 `Error::Wire`（带元素下标） |
+| R133 | **`LowRankResidual::build` 静默接受零 / 负数 / 非有限 scale**：`scales` 中 `0`、负数、`NaN`、`∞` 均可通过形状检查并直接参与 `weight - trit * scale`；零 scale 抹掉该行、负 scale 翻转语义、非有限值污染侧车，且没有像 GPTQ `check::scale` 那样返回 `Error::InvalidScale` | 低/中（非法 scale 静默接受 / 侧车失真） | 1 次带 `0` / 负数 / `NaN` / `∞` scale 的 `LowRankResidual::build` 调用 | `residual/input.rs::check` 同步逐项检查 `scales` 有限且大于 0，非法值返回带行号的 `Error::InvalidScale { row, value }` |
+| R134 | **TIES 裁剪参数未校验导致静默降级**：`merge_tasks_weighted_trim_report` 直接使用 `TrimOptions`；`TrimTop::Fraction(NaN / 负 / ∞)` 在 `keep` 中经饱和转换后被夹成 1 票或全部票，`margin` 为 `NaN` / 负数 / `∞` 时门槛失效或等价于不裁剪，调用方收到成功结果却不知道裁剪规则已被改写 | 低/中（非法参数静默降级 / 合并语义漂移） | 1 次带非法 `Fraction` 或 `margin` 的 `merge_tasks_weighted_trim_report` 调用 | 新增 `task_merge/trim/trim_check.rs::validate`：`margin` 要求有限非负、`Fraction(ratio)` 要求有限非负，否则返回含 `margin` / `Fraction` 字段名的 `Error::Wire`，在 `merge_weighted` 前拒绝 |
+
+补充审计记录：`residual/input.rs`、`task_merge/trim/trim_check.rs` 与 `tests/redteam_round31.rs` 由 `module_budget.py --update` 登记（2810 文件全部有上限），`residual.rs` 与 `task_merge/trim.rs` 以注释压行保持预算不动并拆出校验模块。新增 5 条变异（作用域行原语对 `usize::MAX` 行号加一溢出、低秩残差跳过非有限权重检查、低秩残差跳过非法 scale 检查、TIES margin 跳过有限非负校验、TIES Fraction 跳过有限非负校验）逐条 caught，登记表 535 → 540 条；本轮无旧变异锚点迁移。本轮无 Lean `.lean` 改动；`repair/scope.rs`、`residual/**`、`task_merge/trim/**` 均不在 `.github/lean-scope.txt`，Lean 门禁只复核既有模型与向量。
