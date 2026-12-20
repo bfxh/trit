@@ -21,6 +21,11 @@ trit-formal / WspCore.lean
   `forward` 读数；那部分仍在 `.github/lean-pending.txt`。
 -/
 
+/-- 性能定向：本模块及其下游里的 `by decide` 统一交给内核直接校验
+（`decide +kernel`），避免 elaborator 先求值再让内核重算；证明义务不变，
+不引入 `native_decide` 或新公理。 -/
+macro "decide" : tactic => `(tactic| decide +kernel)
+
 /-- 三值权重：`-1 / 0 / +1`。声明顺序与 `trit.rs` 一致（`Neg < Zero < Pos`）。 -/
 inductive WTrit
   /-- `-1`。 -/
