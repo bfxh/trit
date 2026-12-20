@@ -61,7 +61,7 @@ use crate::value::Ternary;
 #[cfg(feature = "alloc")]
 mod pack_alloc;
 #[cfg(feature = "alloc")]
-pub use pack_alloc::{Packed5Vec, pack, unpack, unpack_canonical};
+pub use pack_alloc::{Packed5Vec, pack, unpack, unpack_canonical, unpack_into};
 
 /// 一个字节能装几个 trit。
 pub const TRITS_PER_BYTE: usize = 5;
@@ -84,14 +84,23 @@ pub fn pack_into(values: &[Ternary], out: &mut [u8]) -> Result<(), PackError> {
             actual: out.len(),
         });
     }
-    for (slot, chunk) in values.chunks(TRITS_PER_BYTE).enumerate() {
+    let mut chunks = values.chunks_exact(TRITS_PER_BYTE);
+    for (slot, chunk) in out.iter_mut().zip(&mut chunks) {
+        *slot = digit(chunk[0])
+            + 3 * digit(chunk[1])
+            + 9 * digit(chunk[2])
+            + 27 * digit(chunk[3])
+            + 81 * digit(chunk[4]);
+    }
+    let tail = chunks.remainder();
+    if !tail.is_empty() {
         let mut byte = 0u8;
         let mut power = 1u8;
-        for value in chunk {
+        for value in tail {
             byte += digit(*value) * power;
             power *= 3;
         }
-        out[slot] = byte;
+        out[values.len() / TRITS_PER_BYTE] = byte;
     }
     Ok(())
 }
@@ -101,12 +110,9 @@ pub fn dual_rail_bytes(len: usize) -> usize {
     len.div_ceil(4)
 }
 
+#[inline(always)]
 fn digit(value: Ternary) -> u8 {
-    match value {
-        Ternary::False => 0,
-        Ternary::Unknown => 1,
-        Ternary::True => 2,
-    }
+    value.index() as u8
 }
 
 /// 一个字节里的 5 个 trit。
@@ -222,6 +228,39 @@ mod tests {
     #[test]
     fn length_is_checked() {
         assert!(matches!(unpack(&[0], 6), Err(PackError::Length { .. })));
+    }
+
+    #[test]
+    fn unpack_into_matches_loose_path_and_checks_tail() {
+        let values = [
+            Ternary::True,
+            Ternary::Unknown,
+            Ternary::False,
+            Ternary::Unknown,
+            Ternary::True,
+            Ternary::True,
+            Ternary::False,
+        ];
+        let bytes = pack(&values);
+        let mut out = vec![Ternary::Unknown; values.len() + 3];
+        unpack_into(&bytes, values.len(), &mut out).unwrap();
+        assert_eq!(&out[..values.len()], &values[..]);
+
+        let mut prefix = vec![Ternary::False; 4];
+        unpack_into(&bytes, 3, &mut prefix).unwrap();
+        assert_eq!(prefix[..3], unpack(&bytes, 3).unwrap()[..]);
+
+        let mut small = vec![Ternary::False; values.len() - 1];
+        assert!(matches!(
+            unpack_into(&bytes, values.len(), &mut small),
+            Err(PackError::Length { .. })
+        ));
+
+        let mut tail_buf = vec![Ternary::False; 5];
+        assert!(matches!(
+            unpack_into(&[0, 243], 5, &mut tail_buf),
+            Err(PackError::InvalidByte(243))
+        ));
     }
 
     #[test]
