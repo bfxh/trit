@@ -2,16 +2,15 @@
 //!
 //! 三值主干只存 `{-1, 0, +1}` 与 scale；本模块把误差矩阵 `R` 分解成
 //! `R ≈ U_r Σ_r V_rᵀ`，推理时 `y += U_r (Σ_r V_rᵀ x)`。存储是
-//! `rank · (rows + cols)` 个 f32：`rank = min(rows, cols)` 时等价于完整 f32 线性层，
-//! 其余情况下是「三值主干 + 少量 f32」的侧车。
+//! `rank · (rows + cols)` 个 f32：`rank = min(rows, cols)` 时等价于完整 f32 线性层。
 //!
-//! 分解走对称 Gram 矩阵的 Jacobi 全分解：`cols <= rows` 时分解 `RᵀR`（`cols` 维），
-//! 否则分解 `R Rᵀ`（`rows` 维），维度总是 `min(rows, cols)`。全分解保证基正交、
-//! 结果确定；更小的 `rank` 是同一组列的**前缀**，所以不会出现「rank 增大反而更差」
-//! 的非单调伪影（幂迭代 + 一次正交化在谱比接近 1 时做不到这一点）。
+//! 分解走对称 Gram 矩阵的 Jacobi 全分解（维度总是 `min(rows, cols)`，基正交且确定）；
+//! 更小的 `rank` 是同一组列的前缀，所以不会出现「rank 增大反而更差」的非单调伪影
+//! （幂迭代 + 一次正交化在谱比接近 1 时做不到这一点）。
 
 use crate::error::{Error, Result};
 mod guard;
+mod input;
 mod row;
 
 /// Jacobi 全分解的固定扫描轮数；384 维在这个轮数下已收敛到 f64 精度。
@@ -77,6 +76,7 @@ impl LowRankResidual {
                 got: scales.len(),
             });
         }
+        input::check(weight, scales, groups)?;
         let Some(rank) = guard::prepare(rows, cols, rank)? else {
             return Ok(None);
         };
