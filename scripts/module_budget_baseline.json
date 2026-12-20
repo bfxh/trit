@@ -10032,7 +10032,7 @@
     },
     {
       "file": "crates/trit-wspace/src/oracle.rs",
-      "lines": 296
+      "lines": 295
     },
     {
       "file": "crates/trit-wspace/src/plan/candidates.rs",
@@ -10260,7 +10260,7 @@
     },
     {
       "file": "crates/trit-wspace/src/wire/mod.rs",
-      "lines": 691
+      "lines": 690
     },
     {
       "file": "crates/trit-wspace/src/wire/tile.rs",
@@ -10725,6 +10725,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round27.rs",
       "lines": 151
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round28.rs",
+      "lines": 132
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",

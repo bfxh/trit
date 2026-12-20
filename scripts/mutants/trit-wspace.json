@@ -706,8 +706,8 @@
   {
     "name": "wspace-shard: 流式重放不应用记录",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "            self.state.apply_entry(entry)?;",
-    "new": "            let _ = entry;",
+    "old": "for entry in shard.entries() { state.apply_entry(entry)?; }",
+    "new": "for entry in shard.entries() { let _ = entry; }",
     "pkg": "trit-wspace",
     "filter": "shard_replay_streams_to_same_result"
   },
@@ -4266,6 +4266,78 @@
     "new": "crate::analyze::work::prepare(net, oracle, 1, \"\")?;",
     "pkg": "trit-wspace",
     "filter": "r118_analysis_and_explain_reject_oversized_candidate_screening",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: boolean 构造跳过样本上限预检标签",
+    "file": "crates/trit-wspace/src/oracle.rs",
+    "old": "Self::check_boolean_samples(n, \"boolean 域\")?;",
+    "new": "Self::check_boolean_samples(n, \"\")?;",
+    "pkg": "trit-wspace",
+    "filter": "r119_boolean_builders_reject_sample_count_before_allocating",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: boolean_trit 构造跳过样本上限预检标签",
+    "file": "crates/trit-wspace/src/oracle.rs",
+    "old": "Self::check_boolean_samples(n, \"boolean_trit 域\")?;",
+    "new": "Self::check_boolean_samples(n, \"\")?;",
+    "pkg": "trit-wspace",
+    "filter": "r119_boolean_builders_reject_sample_count_before_allocating",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: boolean 样本上限边界放行到等于",
+    "file": "crates/trit-wspace/src/oracle.rs",
+    "old": "fn check_boolean_samples(n: usize, what: &str) -> Result<()> {\n        let samples = 1usize << n;\n        if samples > MAX_SAMPLES {",
+    "new": "fn check_boolean_samples(n: usize, what: &str) -> Result<()> {\n        let samples = 1usize << n;\n        if samples >= MAX_SAMPLES {",
+    "pkg": "trit-wspace",
+    "filter": "r119_boolean_builders_reject_sample_count_before_allocating",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: 显式 oracle 行数预检放行",
+    "file": "crates/trit-wspace/src/wire/mod.rs",
+    "old": "if in_value.as_array().is_some_and(|rows| rows.len() > crate::oracle::MAX_SAMPLES) || out_value.as_array().is_some_and(|rows| rows.len() > crate::oracle::MAX_SAMPLES) { return Err(wire(format!(\"oracle 输入行数超过上限 {}\", crate::oracle::MAX_SAMPLES))); }",
+    "new": "if false { return Err(wire(format!(\"oracle 输入行数超过上限 {}\", crate::oracle::MAX_SAMPLES))); }",
+    "pkg": "trit-wspace",
+    "filter": "r120_oracle_from_value_prechecks_samples_before_parsing",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: domain oracle 样本预检放行",
+    "file": "crates/trit-wspace/src/wire/mod.rs",
+    "old": "if expected > crate::oracle::MAX_SAMPLES { return Err(wire(format!(\"oracle domain 样本数 {expected} 超过上限 {}\", crate::oracle::MAX_SAMPLES))); }",
+    "new": "if false { return Err(wire(format!(\"oracle domain 样本数 {expected} 超过上限 {}\", crate::oracle::MAX_SAMPLES))); }",
+    "pkg": "trit-wspace",
+    "filter": "r120_oracle_from_value_prechecks_samples_before_parsing",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wspm: vector 非规范字节退化为非零即真",
+    "file": "crates/trit-wspace/src/wspm/entry.rs",
+    "old": "let vector = match fixed[1] { 0 => false, 1 => true, other => return Err(Error::Wire(format!(\"`{name}` 的 vector 标志 {other} 非规范（应为 0 或 1）\"))), };",
+    "new": "let vector = fixed[1] != 0;",
+    "pkg": "trit-wspace",
+    "filter": "r121_wspm_vector_flag_rejects_noncanonical_bytes",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: 流式重放失败推进游标",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "        let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state;",
+    "new": "        let shard = self.cursor.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.state = state;",
+    "pkg": "trit-wspace",
+    "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: 流式重放直接改写状态不回滚",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "        let mut state = self.state.clone();\n        for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state;",
+    "new": "        for entry in shard.entries() { self.state.apply_entry(entry)?; }\n        self.cursor = cursor;",
+    "pkg": "trit-wspace",
+    "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
     "target": "test:redteam"
   }
 ]

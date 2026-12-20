@@ -385,6 +385,7 @@ pub(crate) fn parse_entry(value: &Value, line: usize) -> Result<EntryParts> {
     })
 }
 
+#[derive(Clone)]
 pub(crate) struct ReplayState {
     current: Net,
     entries: usize,
@@ -393,7 +394,6 @@ pub(crate) struct ReplayState {
     skipped: usize,
     behavior_checked: usize,
 }
-
 impl ReplayState {
     pub(crate) fn new(initial: &Net) -> Self {
         Self::resume(initial, 0, 0, 0, 0, 0)

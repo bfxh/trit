@@ -405,9 +405,9 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
 /// 验证集 → JSON。
 #[rustfmt::skip] pub fn oracle_from_value(value: &Value) -> Result<Oracle> {
     if value.get("inputs").is_some() || value.get("outputs").is_some() {
-        let inputs = parse_rows(field(value, "inputs")?)?;
-        let outputs = parse_rows(field(value, "outputs")?)?;
-        return Oracle::new(inputs, outputs);
+        let in_value = field(value, "inputs")?; let out_value = field(value, "outputs")?;
+        if in_value.as_array().is_some_and(|rows| rows.len() > crate::oracle::MAX_SAMPLES) || out_value.as_array().is_some_and(|rows| rows.len() > crate::oracle::MAX_SAMPLES) { return Err(wire(format!("oracle 输入行数超过上限 {}", crate::oracle::MAX_SAMPLES))); }
+        let inputs = parse_rows(in_value)?; let outputs = parse_rows(out_value)?; return Oracle::new(inputs, outputs);
     }
     let domain = value
         .get("domain")
@@ -425,15 +425,14 @@ pub fn oracle_to_value(oracle: &Oracle) -> Value {
         "ternary" => return Err(Error::DomainTooLarge { vars, limit: crate::oracle::MAX_TERNARY_VARS }),
         other => return Err(wire(format!("未知 domain `{other}`（boolean / ternary）"))),
     };
-    let expected = base
-        .checked_pow(vars as u32)
-        .ok_or_else(|| wire(format!("{domain} vars 太大")))?;
+    let expected = base.checked_pow(vars as u32).ok_or_else(|| wire(format!("{domain} vars 太大")))?;
     let count = table.chars().count();
     if count != expected {
         return Err(wire(format!(
             "{domain} 表长度 {count}，期望 {expected}（{base}^{vars}）"
         )));
     }
+    if expected > crate::oracle::MAX_SAMPLES { return Err(wire(format!("oracle domain 样本数 {expected} 超过上限 {}", crate::oracle::MAX_SAMPLES))); }
     let chars: Vec<char> = table.chars().collect();
     let mut inputs = Vec::with_capacity(expected);
     let mut outputs = Vec::with_capacity(expected);
