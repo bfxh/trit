@@ -627,7 +627,7 @@ export async function runCoreVerification({
         document.body?.focus?.();
       });
       const expectedOrder = [
-        "tab3", "tab4", "exprA", "exprB", "assign", "algebra",
+        "tab3", "exprA", "exprB", "assign", "algebra",
         "btn-eval", "btn-table", "btn-equiv", "netlist", "atpg-algebra", "btn-atpg",
       ];
       const focusStates = [];
@@ -645,25 +645,25 @@ export async function runCoreVerification({
       }
 
       await openReady(page, server);
-      await page.pressTab();
+      await page.evaluate(() => {
+        document.activeElement?.blur?.();
+      });
       await page.pressTab();
       let focus = await page.focusState();
-      t.eq(focus?.id, "tab4", "第二次 Tab 应聚焦 Belnap 页签");
-      await page.pressEnter();
-      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
-        description: "键盘 Enter 激活 Belnap 页签",
-      });
-      const panelBelnap = await page.evaluate(() => document.getElementById("mainGrid")?.getAttribute("aria-labelledby"));
-      t.eq(panelBelnap, "tab4", "切换后主面板 aria-labelledby 应跟随 Belnap 页签");
-      await page.pressTab({ shift: true });
-      focus = await page.focusState();
-      t.eq(focus?.id, "tab3", "Shift+Tab 应回到三值页签");
+      t.eq(focus?.id, "tab3", "首个 Tab 应聚焦选中的三值页签");
       await page.pressEnter();
       await page.waitFor(() => document.body?.dataset.mode === "ternary", {
-        description: "键盘 Enter 激活三值页签",
+        description: "键盘 Enter 激活当前三值页签",
       });
-      const panelTernary = await page.evaluate(() => document.getElementById("mainGrid")?.getAttribute("aria-labelledby"));
-      t.eq(panelTernary, "tab3", "切回后主面板 aria-labelledby 应回到三值页签");
+      t.eq(await page.evaluate(() => document.activeElement?.id), "tab3", "Enter 激活页签后焦点应保留在当前页签");
+      const roving = await page.evaluate(() => ({
+        tab3: document.getElementById("tab3")?.tabIndex,
+        tab4: document.getElementById("tab4")?.tabIndex,
+        label: document.getElementById("mainGrid")?.getAttribute("aria-labelledby"),
+      }));
+      t.eq(roving.tab3, 0, "选中三值页签 tabindex");
+      t.eq(roving.tab4, -1, "未选中 Belnap 页签 tabindex");
+      t.eq(roving.label, "tab3", "主面板 aria-labelledby 保持三值页签");
       assertCleanPage(t, page, server, origin);
     }],
 
@@ -761,6 +761,193 @@ export async function runCoreVerification({
       await page.click("#tab3");
       await page.waitFor(() => document.body?.dataset.mode === "ternary", {
         description: "无障碍树审计后切回三值",
+      });
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["keyboard-workflow", async (t) => {
+      const pressKey = (key, code, windowsVirtualKeyCode, extra = {}) => page.pressKey({
+        key, code, windowsVirtualKeyCode, ...extra,
+      });
+      const pressArrowRight = () => pressKey("ArrowRight", "ArrowRight", 39);
+      const pressArrowLeft = () => pressKey("ArrowLeft", "ArrowLeft", 37);
+      const pressHome = () => pressKey("Home", "Home", 36);
+      const pressEnd = () => pressKey("End", "End", 35);
+      const pressArrowDown = () => pressKey("ArrowDown", "ArrowDown", 40);
+      const pressSpace = () => pressKey(" ", "Space", 32, { text: " " });
+      const activeId = () => page.evaluate(() => document.activeElement?.id || null);
+      const valueOf = (id) => page.evaluate(
+        (elementId) => document.getElementById(elementId)?.value ?? null,
+        id,
+      );
+      const replaceFocused = async (text) => {
+        await pressKey("a", "KeyA", 65, { modifiers: 2 });
+        await page.typeText(text);
+      };
+      const readTabs = () => page.evaluate(() => {
+        const tab3 = document.getElementById("tab3");
+        const tab4 = document.getElementById("tab4");
+        return {
+          active: document.activeElement?.id || null,
+          tab3Index: tab3?.tabIndex,
+          tab4Index: tab4?.tabIndex,
+          selected3: tab3?.getAttribute("aria-selected"),
+          selected4: tab4?.getAttribute("aria-selected"),
+          mode: document.body?.dataset.mode ?? null,
+          algebraDisabled: !!document.getElementById("algebra")?.disabled,
+          label: document.getElementById("mainGrid")?.getAttribute("aria-labelledby"),
+        };
+      });
+
+      await openReady(page, server);
+      const initial = await readTabs();
+      t.eq(initial.tab3Index, 0, "键盘页签：初始三值页签 tabindex");
+      t.eq(initial.tab4Index, -1, "键盘页签：初始 Belnap 页签 tabindex");
+      await page.evaluate(() => {
+        document.activeElement?.blur?.();
+      });
+      await page.pressTab();
+      t.eq(await activeId(), "tab3", "键盘页签：首个 Tab 应聚焦选中页签");
+
+      await pressArrowRight();
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "键盘页签：ArrowRight 切到 Belnap",
+      });
+      let state = await readTabs();
+      t.eq(state.active, "tab4", "键盘页签：ArrowRight 后焦点应在 Belnap 页签");
+      t.eq(state.tab3Index, -1, "键盘页签：Belnap 激活后三值页签 tabindex");
+      t.eq(state.tab4Index, 0, "键盘页签：Belnap 激活后 Belnap 页签 tabindex");
+      t.eq(state.selected3, "false", "键盘页签：Belnap 激活后三值页签 aria-selected");
+      t.eq(state.selected4, "true", "键盘页签：Belnap 激活后 Belnap 页签 aria-selected");
+      t.eq(state.algebraDisabled, true, "键盘页签：Belnap 激活后禁用三值语义下拉框");
+      t.eq(state.label, "tab4", "键盘页签：Belnap 激活后 tabpanel aria-labelledby");
+
+      await pressArrowLeft();
+      await page.waitFor(() => document.body?.dataset.mode === "ternary", {
+        description: "键盘页签：ArrowLeft 切回三值",
+      });
+      state = await readTabs();
+      t.eq(state.active, "tab3", "键盘页签：ArrowLeft 后焦点应在三值页签");
+      t.eq(state.tab3Index, 0, "键盘页签：ArrowLeft 后三值页签 tabindex");
+      t.eq(state.tab4Index, -1, "键盘页签：ArrowLeft 后 Belnap 页签 tabindex");
+
+      await pressEnd();
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "键盘页签：End 切到 Belnap",
+      });
+      t.eq(await activeId(), "tab4", "键盘页签：End 后焦点应在末页签");
+      await pressHome();
+      await page.waitFor(() => document.body?.dataset.mode === "ternary", {
+        description: "键盘页签：Home 切回三值",
+      });
+      state = await readTabs();
+      t.eq(state.active, "tab3", "键盘页签：Home 后焦点应在首页签");
+      t.eq(state.tab4Index, -1, "键盘页签：Home 后 Belnap 页签 tabindex");
+
+      await pressArrowLeft();
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "键盘页签：ArrowLeft 从首页签循环到末页签",
+      });
+      t.eq(await activeId(), "tab4", "键盘页签：首页签 ArrowLeft 应循环到 Belnap");
+      await pressArrowRight();
+      await page.waitFor(() => document.body?.dataset.mode === "ternary", {
+        description: "键盘页签：ArrowRight 从末页签循环到首页签",
+      });
+      t.eq(await activeId(), "tab3", "键盘页签：末页签 ArrowRight 应循环到三值");
+
+      await pressArrowRight();
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "键盘页签：再次切到 Belnap 做纯键盘求值",
+      });
+      await page.pressTab();
+      t.eq(await activeId(), "exprA", "键盘流程：从选中的 Belnap 页签 Tab 应进入表达式 A");
+      await page.pressCtrlEnter();
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "求值完成"
+        && document.getElementById("meta")?.textContent === "belnap"
+        && document.getElementById("result")?.textContent === "a & b\n  = F"
+      ), { description: "键盘流程：Belnap 模式 Ctrl+Enter 求值" });
+
+      await openReady(page, server);
+      await page.evaluate(() => {
+        document.activeElement?.blur?.();
+      });
+      await page.pressTab();
+      t.eq(await activeId(), "tab3", "键盘流程：页面首个 Tab 应聚焦选中页签");
+      await page.pressTab();
+      t.eq(await activeId(), "exprA", "键盘流程：未选中页签不在 Tab 序列，直接进入表达式 A");
+      await replaceFocused("a => b");
+      t.eq(await valueOf("exprA"), "a => b", "键盘流程：表达式 A 键盘全选替换");
+      await page.pressTab();
+      t.eq(await activeId(), "exprB", "键盘流程：Tab 进入表达式 B");
+      await replaceFocused("a => b");
+      t.eq(await valueOf("exprB"), "a => b", "键盘流程：表达式 B 键盘全选替换");
+      await page.pressTab();
+      t.eq(await activeId(), "assign", "键盘流程：Tab 进入赋值");
+      await replaceFocused("a=X,b=X");
+      t.eq(await valueOf("assign"), "a=X,b=X", "键盘流程：赋值键盘全选替换");
+      await page.pressTab();
+      t.eq(await activeId(), "algebra", "键盘流程：Tab 进入三值语义");
+      await pressArrowDown();
+      t.eq(await valueOf("algebra"), "lukasiewicz", "键盘流程：ArrowDown 切换三值语义");
+      await page.pressTab();
+      t.eq(await activeId(), "btn-eval", "键盘流程：Tab 进入求值按钮");
+      await pressSpace();
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "求值完成"
+        && document.getElementById("meta")?.textContent === "lukasiewicz"
+        && document.getElementById("result")?.textContent === "a => b\n  = 1"
+      ), { description: "键盘流程：Space 激活求值并得到 Łukasiewicz 结果" });
+      t.eq(await activeId(), "btn-eval", "键盘流程：Space 激活后焦点应保留在求值按钮");
+      await page.pressTab();
+      t.eq(await activeId(), "btn-table", "键盘流程：Tab 进入真值表按钮");
+      await page.pressEnter();
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "真值表"
+        && document.getElementById("meta")?.textContent === "9 行"
+        && (document.getElementById("result")?.textContent || "").startsWith("a b | 值")
+      ), { description: "键盘流程：Enter 激活真值表" });
+      t.eq(await activeId(), "btn-table", "键盘流程：Enter 激活后焦点应保留在真值表按钮");
+      await page.pressTab();
+      t.eq(await activeId(), "btn-equiv", "键盘流程：Tab 进入等价按钮");
+      await pressSpace();
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "等价"
+        && document.getElementById("meta")?.textContent === "2 个变量"
+        && document.getElementById("result")?.textContent === "A ≡ B 在 lukasiewicz 下逐点相等\n变量数 2"
+      ), { description: "键盘流程：Space 激活等价判定" });
+      t.eq(await activeId(), "btn-equiv", "键盘流程：等价判定后焦点应保留在按钮");
+
+      await openReady(page, server);
+      await page.evaluate(() => {
+        document.activeElement?.blur?.();
+      });
+      for (let index = 0; index < 2; index += 1) await page.pressTab();
+      t.eq(await activeId(), "exprA", "键盘流程：错误恢复前 Tab 到表达式 A");
+      await replaceFocused("a &");
+      await page.pressCtrlEnter();
+      await page.waitFor(
+        () => document.getElementById("status")?.textContent?.startsWith("解析失败："),
+        { description: "键盘流程：Ctrl+Enter 触发语法错误" },
+      );
+      let snap = await page.snapshot();
+      t.eq(snap.statusClass, "bad", "键盘流程：错误态样式");
+      t.eq(await activeId(), "exprA", "键盘焦点：Ctrl+Enter 报错后焦点应保留在表达式 A");
+      await replaceFocused("a & b");
+      await page.pressCtrlEnter();
+      await page.waitFor(() => (
+        document.getElementById("status")?.textContent === "求值完成"
+        && document.getElementById("result")?.textContent === "a & b\n  = X"
+      ), { description: "键盘流程：修正后用 Ctrl+Enter 恢复求值" });
+      snap = await page.snapshot();
+      t.eq(snap.statusClass, "ok", "键盘流程：恢复后状态样式");
+      t.eq(await activeId(), "exprA", "键盘焦点：恢复求值后焦点应保留在表达式 A");
+
+      t.record("keyboardWorkflow", {
+        tabStops: 11,
+        tablistKeys: ["ArrowRight", "ArrowLeft", "Home", "End"],
+        rovingTabindex: true,
+        actions: ["Ctrl+A 替换", "ArrowDown 选语义", "Space 求值", "Enter 真值表", "Space 等价", "Ctrl+Enter 错误与恢复"],
       });
       assertCleanPage(t, page, server, origin);
     }],
@@ -972,7 +1159,7 @@ export async function runCoreVerification({
           document.activeElement?.blur?.();
         });
         const focusOrder = [
-          "tab3", "tab4", "exprA", "exprB", "assign", "algebra",
+          "tab3", "exprA", "exprB", "assign", "algebra",
           "btn-eval", "btn-table", "btn-equiv", "netlist", "atpg-algebra", "btn-atpg",
         ];
         const focusRecords = [];
