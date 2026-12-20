@@ -42,6 +42,7 @@ pub(crate) fn prepare(net: &Net, oracle: &Oracle, samples: usize, what: &str) ->
 }
 
 /// 学习式特征表与候选打分：特征表前向 + 候选行提取的估计工作量。
+#[rustfmt::skip]
 pub(crate) fn prepare_learning(
     net: &Net,
     oracle: &Oracle,
@@ -49,16 +50,15 @@ pub(crate) fn prepare_learning(
     what: &str,
 ) -> Result<()> {
     oracle.check_arch(net)?;
-    let params = net.trit_count() as u128;
-    let samples = oracle.len();
-    let sample_count = samples.max(1) as u128;
+    let params = net.trit_count() as u128; let samples = oracle.len();
+    let sample_count = samples.max(1) as u128; let cols = net.layers().iter().map(|layer| layer.cols()).max().unwrap_or(0) as u128;
     let work = sample_count
         .saturating_mul(params)
         .saturating_mul(4)
         .saturating_add(
             2u128
                 .saturating_mul(candidates as u128)
-                .saturating_mul(sample_count),
+                .saturating_mul(sample_count.saturating_add(cols)),
         );
     check_labeled_work(what, work, params, samples, Some(("候选数", candidates)))
 }
