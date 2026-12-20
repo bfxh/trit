@@ -1,66 +1,59 @@
 //! 主库 `crates/trit-core/src/value.rs` 的 K3 算子实现体。
-//! `// BEGIN/END K3 OPS` 之间的函数体由 `scripts/check_k3_impl.py` 与主库逐字比对
-//! （规范化 `Self::*` / `self` / `other`），保证 Verus 验证的是同一段实现。
-
+//! `// BEGIN/END K3 OPS` 之间的函数体由 `scripts/check_k3_impl.py` 与主库逐字比对。
 use vstd::prelude::*;
-
 use crate::k3::Trit;
 #[cfg(verus_only)]
 use crate::k3::{knot, tand, tor};
-
 verus! {
-
-/// 经典异或：任一 `U` 即 `U`；两个已知值相同为 `F`，不同为 `T`。
-pub open spec fn txor(a: Trit, b: Trit) -> Trit {
-    match (a, b) {
-        (Trit::U, _) => Trit::U,
-        (_, Trit::U) => Trit::U,
-        (Trit::T, Trit::T) => Trit::F,
-        (Trit::F, Trit::F) => Trit::F,
-        _ => Trit::T,
+impl Trit {
+    pub fn index(self) -> (r: usize)
+        ensures
+            self == Trit::F <==> r == 0,
+            self == Trit::U <==> r == 1,
+            self == Trit::T <==> r == 2,
+            r <= 2,
+    {
+        match self { Trit::F => 0, Trit::U => 1, Trit::T => 2 }
+    }
+    pub fn from_index(i: usize) -> (r: Trit)
+        ensures
+            i == 0 ==> r == Trit::F,
+            i == 1 ==> r == Trit::U,
+            i == 2 ==> r == Trit::T,
+            i > 2 ==> r == Trit::U,
+    {
+        match i { 0 => Trit::F, 1 => Trit::U, 2 => Trit::T, _ => Trit::U }
     }
 }
-
 // BEGIN K3 OPS
-pub fn not_impl(a: Trit) -> (r: Trit)
-    ensures r == knot(a),
-{
-    match a {
-        Trit::F => Trit::T,
-        Trit::T => Trit::F,
-        Trit::U => Trit::U,
+impl Trit {
+    pub fn not_impl(a: Trit) -> (r: Trit)
+        ensures r == knot(a),
+    {
+        // False(0) <-> True(2), Unknown(1) stays 1: exactly 2 - index.
+        Self::from_index(2 - a.index())
     }
-}
-
-pub fn bitand_impl(a: Trit, b: Trit) -> (r: Trit)
-    ensures r == tand(a, b),
-{
-    match (a, b) {
-        (Trit::F, _) | (_, Trit::F) => Trit::F,
-        (Trit::T, Trit::T) => Trit::T,
-        _ => Trit::U,
+    pub fn bitand_impl(a: Trit, b: Trit) -> (r: Trit)
+        ensures r == tand(a, b),
+    {
+        // Kleene AND is the lattice meet: False < Unknown < True.
+        Self::from_index(a.index().min(b.index()))
     }
-}
-
-pub fn bitor_impl(a: Trit, b: Trit) -> (r: Trit)
-    ensures r == tor(a, b),
-{
-    match (a, b) {
-        (Trit::T, _) | (_, Trit::T) => Trit::T,
-        (Trit::F, Trit::F) => Trit::F,
-        _ => Trit::U,
+    pub fn bitor_impl(a: Trit, b: Trit) -> (r: Trit)
+        ensures r == tor(a, b),
+    {
+        // Kleene OR is the lattice join: False < Unknown < True.
+        Self::from_index(a.index().max(b.index()))
     }
-}
-
-pub fn bitxor_impl(a: Trit, b: Trit) -> (r: Trit)
-    ensures r == txor(a, b),
-{
-    match (a, b) {
-        (Trit::U, _) | (_, Trit::U) => Trit::U,
-        (Trit::T, Trit::T) | (Trit::F, Trit::F) => Trit::F,
-        _ => Trit::T,
+    pub fn bitxor_impl(a: Trit, b: Trit) -> (r: Trit)
+        ensures r == txor(a, b),
+    {
+        match (a, b) {
+            (Trit::U, _) | (_, Trit::U) => Trit::U,
+            (Trit::T, Trit::T) | (Trit::F, Trit::F) => Trit::F,
+            _ => Trit::T,
+        }
     }
 }
 // END K3 OPS
-
 }
