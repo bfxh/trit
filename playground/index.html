@@ -238,6 +238,38 @@ function setStatus(text, kind) {
   statusEl.className = kind || "";
 }
 
+const FIELD_IDS = ["exprA", "exprB", "assign", "netlist"];
+
+function clearFieldErrors() {
+  for (const id of FIELD_IDS) {
+    const field = $(id);
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+  }
+}
+
+function markFieldErrors(ids) {
+  for (const id of ids) {
+    const field = $(id);
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", "status");
+  }
+}
+
+function errorFieldsFor(action, message) {
+  const text = String(message);
+  if (action === "atpg") return ["netlist"];
+  if (action === "table") return ["exprA"];
+  if (action === "equiv") {
+    if (text.startsWith("左式解析失败：")) return ["exprA"];
+    if (text.startsWith("右式解析失败：")) return ["exprB"];
+    if (text.startsWith("解析失败：")) return ["exprA"];
+    return ["exprA", "exprB"];
+  }
+  if (text.startsWith("赋值") || text.startsWith("未知取值") || text.startsWith("未知四值")) return ["assign"];
+  return ["exprA"];
+}
+
 function setWasmState(state) {
   document.body.dataset.wasm = state;
   const ready = state === "ready";
@@ -332,6 +364,7 @@ async function runAtpg() {
 }
 
 function setMode(next) {
+  clearFieldErrors();
   mode = next;
   document.body.dataset.mode = next;
   $("tab3").setAttribute("aria-selected", String(next === "ternary"));
@@ -347,23 +380,26 @@ function setMode(next) {
 
 let opSeq = 0;
 
-function guard(fn) {
+function guard(fn, action) {
   return async () => {
     if (!wasmReady) return;
+    clearFieldErrors();
     try {
       await fn();
     } catch (error) {
-      setStatus(String(error), "bad");
+      const message = String(error);
+      setStatus(message, "bad");
+      markFieldErrors(errorFieldsFor(action, message));
     } finally {
       document.body.dataset.seq = String(++opSeq);
     }
   };
 }
 
-$("btn-eval").addEventListener("click", guard(runEval));
-$("btn-table").addEventListener("click", guard(runTable));
-$("btn-equiv").addEventListener("click", guard(runEquiv));
-$("btn-atpg").addEventListener("click", guard(runAtpg));
+$("btn-eval").addEventListener("click", guard(runEval, "eval"));
+$("btn-table").addEventListener("click", guard(runTable, "table"));
+$("btn-equiv").addEventListener("click", guard(runEquiv, "equiv"));
+$("btn-atpg").addEventListener("click", guard(runAtpg, "atpg"));
 $("tab3").addEventListener("click", () => setMode("ternary"));
 $("tab4").addEventListener("click", () => setMode("belnap"));
 const TABS = [$("tab3"), $("tab4")];
@@ -388,7 +424,7 @@ document.addEventListener("keydown", (event) => {
   if (event.isComposing || event.keyCode === 229) return;
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
-    guard(runEval)();
+    guard(runEval, "eval")();
   }
 });
 
@@ -397,7 +433,7 @@ try {
   wasmReady = true;
   setWasmState("ready");
   setStatus("WASM 已就绪", "ok");
-  await guard(runEval)();
+  await guard(runEval, "eval")();
   window.__tritReadyMs = Math.round(performance.now());
   performance.mark("trit:ready");
 } catch (error) {

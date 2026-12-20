@@ -2083,6 +2083,178 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["accessible-error-fields", async (t) => {
+      await openReady(page, server);
+      const fieldIds = ["exprA", "exprB", "assign", "netlist"];
+      const fieldAttrs = () => page.evaluate((ids) => Object.fromEntries(ids.map((id) => {
+        const element = document.getElementById(id);
+        return [id, {
+          invalid: element.getAttribute("aria-invalid"),
+          describedby: element.getAttribute("aria-describedby"),
+        }];
+      })), fieldIds);
+      const assertOnlyInvalid = async (label, expectedId) => {
+        const attrs = await fieldAttrs();
+        for (const id of fieldIds) {
+          if (id === expectedId) {
+            t.eq(attrs[id].invalid, "true", `字段错误语义：${label} 应标记 #${id} aria-invalid=true`);
+            t.eq(attrs[id].describedby, "status", `字段错误语义：${label} 应把 #${id} 关联到 #status`);
+          } else {
+            t.eq(attrs[id].invalid, null, `字段错误语义：${label} 不应标记 #${id} aria-invalid`);
+            t.eq(attrs[id].describedby, null, `字段错误语义：${label} 不应给 #${id} 设置 aria-describedby`);
+          }
+        }
+        return attrs;
+      };
+      const assertAllClean = async (label) => {
+        const attrs = await fieldAttrs();
+        for (const id of fieldIds) {
+          t.eq(attrs[id].invalid, null, `字段错误语义：${label} 后 #${id} aria-invalid 应清除`);
+          t.eq(attrs[id].describedby, null, `字段错误语义：${label} 后 #${id} aria-describedby 应清除`);
+        }
+        return attrs;
+      };
+      const axField = async (selector) => {
+        const { root } = await page.cdp.send("DOM.getDocument", { depth: 0 });
+        const { nodeId } = await page.cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+        const { nodes } = await page.cdp.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+        const node = nodes.find((entry) => !entry.ignored) || nodes[0];
+        return {
+          role: node?.role?.value || "",
+          name: node?.name?.value || "",
+          description: node?.description?.value || "",
+          invalid: (node?.properties || []).find((prop) => prop.name === "invalid")?.value?.value,
+        };
+      };
+      const clickAndWaitError = async (button, prefix) => {
+        await page.click(button);
+        await page.waitFor((expected) => (
+          document.getElementById("status")?.className === "bad"
+          && (document.getElementById("status")?.textContent || "").startsWith(expected)
+        ), { description: `字段错误语义：错误状态 ${prefix}`, args: [prefix] });
+        return page.evaluate(() => document.getElementById("status").textContent);
+      };
+      const clickAndWaitOk = async (button, text) => {
+        await page.click(button);
+        await page.waitFor((expected) => (
+          document.getElementById("status")?.className === "ok"
+          && document.getElementById("status")?.textContent === expected
+        ), { description: `字段错误语义：成功状态 ${text}`, args: [text] });
+      };
+
+      await assertAllClean("初始就绪");
+      for (const selector of ["#exprA", "#exprB", "#assign", "#netlist"]) {
+        const node = await axField(selector);
+        t.eq(node.role, "textbox", `字段错误语义：AX 初始 ${selector} 角色`);
+        t.eq(node.invalid, "false", `字段错误语义：AX 初始 ${selector} invalid=false`);
+        t.eq(node.description, "", `字段错误语义：AX 初始 ${selector} 不应有 description`);
+      }
+
+      const resultBefore = await page.evaluate(() => document.getElementById("result").textContent);
+      await page.fill("#assign", "a=bad");
+      const assignmentStatus = await clickAndWaitError("#btn-eval", "赋值");
+      await assertOnlyInvalid("赋值错误", "assign");
+      const assignmentAX = await axField("#assign");
+      t.eq(assignmentAX.invalid, "true", "字段错误语义：AX 赋值错误 invalid=true");
+      t.eq(assignmentAX.description, assignmentStatus, "字段错误语义：AX 赋值错误 description 应等于状态错误文案");
+      const exprAOnAssignmentError = await axField("#exprA");
+      t.eq(exprAOnAssignmentError.invalid, "false", "字段错误语义：AX 赋值错误时 exprA invalid=false");
+      t.eq(exprAOnAssignmentError.description, "", "字段错误语义：AX 赋值错误时 exprA description 为空");
+      t.eq(
+        await page.evaluate(() => document.getElementById("result").textContent),
+        resultBefore,
+        "字段错误语义：赋值错误不应覆盖旧结果",
+      );
+      await page.fill("#assign", "a=1,b=0,c=0");
+      await page.fill("#exprA", "a & (b | c)");
+      await page.fill("#exprB", "(a & b) | (a & c)");
+      await clickAndWaitOk("#btn-eval", "求值完成");
+      await assertAllClean("赋值错误修复后成功求值");
+      const fixedAssignmentAX = await axField("#assign");
+      t.eq(fixedAssignmentAX.invalid, "false", "字段错误语义：AX 成功求值后 assign invalid=false");
+      t.eq(fixedAssignmentAX.description, "", "字段错误语义：AX 成功求值后 assign description 为空");
+
+      await page.fill("#exprA", "a &");
+      const parseStatus = await clickAndWaitError("#btn-eval", "解析失败：");
+      await assertOnlyInvalid("表达式 A 解析错误", "exprA");
+      const parseAX = await axField("#exprA");
+      t.eq(parseAX.invalid, "true", "字段错误语义：AX 表达式 A 解析错误 invalid=true");
+      t.eq(parseAX.description, parseStatus, "字段错误语义：AX 表达式 A 解析错误 description 应等于状态错误文案");
+      const assignOnParseError = await axField("#assign");
+      t.eq(assignOnParseError.invalid, "false", "字段错误语义：AX 表达式 A 解析错误时 assign invalid=false");
+      await page.fill("#exprA", "a | b");
+      await clickAndWaitOk("#btn-eval", "求值完成");
+      await assertAllClean("表达式 A 解析错误修复后成功求值");
+
+      await page.fill("#exprA", "a");
+      await page.fill("#exprB", "b &");
+      const rightStatus = await clickAndWaitError("#btn-equiv", "右式解析失败：");
+      await assertOnlyInvalid("等价右式解析错误", "exprB");
+      const rightAX = await axField("#exprB");
+      t.eq(rightAX.invalid, "true", "字段错误语义：AX 右式解析错误 invalid=true");
+      t.eq(rightAX.description, rightStatus, "字段错误语义：AX 右式解析错误 description 应等于状态错误文案");
+      const leftOnRightErrorAX = await axField("#exprA");
+      t.eq(leftOnRightErrorAX.invalid, "false", "字段错误语义：AX 右式解析错误时 exprA invalid=false");
+
+      await page.fill("#exprA", "a &");
+      await page.fill("#exprB", "b");
+      await clickAndWaitError("#btn-equiv", "左式解析失败：");
+      await assertOnlyInvalid("等价左式解析错误", "exprA");
+      const leftAX = await axField("#exprA");
+      t.eq(leftAX.invalid, "true", "字段错误语义：AX 左式解析错误 invalid=true");
+      const rightOnLeftErrorAX = await axField("#exprB");
+      t.eq(rightOnLeftErrorAX.invalid, "false", "字段错误语义：AX 左式解析错误时 exprB invalid=false");
+
+      await page.fill("#exprA", "a");
+      await page.fill("#exprB", "a");
+      await clickAndWaitOk("#btn-equiv", "等价");
+      await assertAllClean("等价解析错误修复后成功等价");
+
+      await page.fill("#netlist", "input a\noutput y\ngate FOO a a y");
+      const netlistStatus = await clickAndWaitError("#btn-atpg", "第 3 行：");
+      await assertOnlyInvalid("网表未知门错误", "netlist");
+      const netlistAX = await axField("#netlist");
+      t.eq(netlistAX.invalid, "true", "字段错误语义：AX 网表未知门 invalid=true");
+      t.eq(netlistAX.description, netlistStatus, "字段错误语义：AX 网表未知门 description 应等于状态错误文案");
+
+      const manyInputs = Array.from({ length: 11 }, (_, index) => `input v${index}`).join("\n");
+      await page.fill("#netlist", `${manyInputs}\noutput y\ngate AND v0 v1 y`);
+      const limitStatus = await clickAndWaitError("#btn-atpg", "ATPG 最多 10 个主输入");
+      await assertOnlyInvalid("网表 11 输入超限", "netlist");
+      const limitAX = await axField("#netlist");
+      t.eq(limitAX.invalid, "true", "字段错误语义：AX 网表超限 invalid=true");
+      t.eq(limitAX.description, limitStatus, "字段错误语义：AX 网表超限 description 应等于状态错误文案");
+
+      await page.fill("#netlist", "input a\ninput b\noutput y\ngate AND a b y");
+      await clickAndWaitOk("#btn-atpg", "ATPG 完成");
+      await assertAllClean("网表错误修复后成功 ATPG");
+
+      await page.fill("#exprA", "a &");
+      await clickAndWaitError("#btn-eval", "解析失败：");
+      await assertOnlyInvalid("切换模式前表达式 A 解析错误", "exprA");
+      await page.click("#tab4");
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "字段错误语义：切换到 Belnap",
+      });
+      await assertAllClean("切到 Belnap 后");
+      const switchedAX = await axField("#exprA");
+      t.eq(switchedAX.invalid, "false", "字段错误语义：切到 Belnap 后 AX exprA invalid=false");
+      t.eq(switchedAX.description, "", "字段错误语义：切到 Belnap 后 AX exprA description 为空");
+
+      t.record("accessibleErrors", {
+        fields: fieldIds,
+        cases: [
+          "assignment", "exprA-parse", "equiv-left", "equiv-right",
+          "atpg-unknown-gate", "atpg-input-limit", "mode-switch-clear",
+        ],
+        domInvalidAndDescribedby: true,
+        axInvalidAndDescription: true,
+        clearedOnSuccess: true,
+        clearedOnModeSwitch: true,
+      });
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["performance-budget", async (t) => {
       await openReady(page, server);
       const netlist = "input a\ninput b\noutput y\ngate AND a b y";
