@@ -46,7 +46,7 @@
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
    非法输入错误提示且不污染旧结果、刷新重置、站外请求为零、未捕获异常为零。
-   另有十二类专项场景：
+   另有十三类专项场景：
    - `random-sequence`：3 个固定种子（`0x5eed0010` / `0x5eed0021` / `0x5eed002d`）各生成 9 步
      真实交互，每步检查页签/模式一致、Belnap 禁用语义下拉、四按钮可用、状态样式与
      meta/result 形状、错误保留旧结果、切换后字段恢复模式默认值；失败自动 ddmin 收缩最小反例；
@@ -109,10 +109,20 @@
      247 字符长结果在 `#result` 内换行（scrollWidth=clientWidth=792）；场景最后重置媒体与视口并断言恢复屏幕深色主题。
      修复前深色主题在打印时仍是浅字深底，白底打印会变成浅字白底不可读，已新增 `@media print` 白底深字主题、
      选中页签/输入框/按钮覆盖与 `pre` 换行规则；
+   - `forced-colors-readability`：用 CDP `Emulation.setEmulatedMedia({features:[{name:"forced-colors",value:"active"}]})`
+     切入真实强制颜色（Windows 高对比度）媒体；先在加载闸门暂停 `.wasm` 时检查四个禁用运行按钮
+     `opacity=1` 且 `border-style=dashed`（取消透明度弱化，增加非颜色禁用线索），放开后进入就绪：
+     断言 body 对比度 21:1、选中/未选中页签均为 CanvasText/Canvas 21:1、输入框/按钮 ≥4.5:1，
+     选中页签同时有粗体 `700`、≥2px 实线边框与下划线非颜色线索；`pageVisualAudit` 审计就绪/错误两态全部可见文本
+     最低 13.99:1；真实 Tab 聚焦选中页签后焦点轮廓为 2px 实线 Highlight、对页面背景 15.13:1，渲染像素差分
+     447 像素（页签区域 4.95%）；切换页签后页签区域截图差分 1497 像素（16.58%，最大通道差 255），选中态明显迁移；错误状态为
+     粗体 700 + 下划线非颜色线索；最后清空媒体模拟并断言恢复屏幕深色主题。修复前强制颜色模式下选中页签
+     只靠边框颜色差（tab 条差分仅 280 像素、0.86%），现新增 `@media (forced-colors: active)` 系统色主题与
+     非颜色状态线索；
    - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
      真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 40 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 44 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
    WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
    主内容区 `aria-hidden`、窄屏媒体查询失效、空结果占位符低对比度、错误状态文字低对比度、
@@ -121,7 +131,9 @@
    就绪前 Ctrl+Enter 无门控、WASM 未返回就提前宣布 ready、状态栏固定高度裁剪换行文本、
    状态文案强制不换行截断、状态文案改用 `innerHTML` 注入、异常提示改用 `innerHTML` 直出、
    输入法组合期间 Ctrl+Enter 无守卫、组合守卫只在 `Process` 键拦截、组合守卫只对 `exprA` 生效、
-   打印主题规则失效、打印结果不换行、打印按钮深色背景、打印选中页签对比度不足），
+   打印主题规则失效、打印结果不换行、打印按钮深色背景、打印选中页签对比度不足、
+   强制颜色模式选中页签退化为与未选中相同系统色、强制颜色模式选中页签只靠颜色区分、强制颜色模式焦点轮廓消失、
+   强制颜色模式禁用按钮仍以透明度弱化），
    要求每个变异都被**指定检查**杀死；
    其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获，`aria-hidden-main` 只被无障碍树检查抓到
    （DOM 焦点/标签审计仍全绿），`mobile-row-no-stack` 只被响应式布局场景抓到；5 个视觉变异隔离运行后
@@ -130,7 +142,7 @@
    隔离运行后各自只被 `slow-wasm-load` 场景抓到；2 个状态栏裁剪变异隔离运行后各自只被
    `text-spacing-reflow` 场景抓到；2 个 `innerHTML` 注入变异隔离运行后各自只被 `untrusted-content` 场景抓到；
    3 个输入法变异隔离运行后各自只被 `ime-composition-guard` 场景抓到；4 个打印变异隔离运行后各自只被
-   `print-media-readability` 场景抓到；
+   `print-media-readability` 场景抓到；4 个强制颜色变异隔离运行后各自只被 `forced-colors-readability` 场景抓到；
    再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
    最后恢复原站重跑，要求回到全绿。
    `wasm-load-failure` 与 `slow-wasm-load` 覆盖加载路径两端：前者注入 `.wasm` 404，验证进入
@@ -153,6 +165,10 @@
   避免输入法组合期间用中间文本误触发求值（同时覆盖现代 `isComposing` 与旧 `keyCode=229` 路径）；
 - 新增 `@media print` 主题：打印媒体下切换为白底深色文字（覆盖 body/输出区/输入框/按钮/主按钮/选中页签/
   状态颜色/空结果占位符），`pre` 使用 `white-space: pre-wrap; overflow-wrap: anywhere` 在纸张宽度内换行；
+- 新增 `@media (forced-colors: active)` 高对比度主题：全部改用 Canvas/CanvasText/Highlight/HighlightText/
+  ButtonFace/ButtonText/Field/FieldText/LinkText/GrayText 系统色；选中页签 Canvas 底 + CanvasText 字 +
+  粗体 700 + 2px 实线边框 + 下划线；焦点轮廓 2px 实线 Highlight；禁用按钮/输入框用 GrayText + 虚线边框 + `opacity: 1`；
+  成功状态字重 600，错误状态 CanvasText + 粗体 700 + 下划线，避免只靠颜色传递状态；
 - 页签补齐 `aria-controls="mainGrid"`、主面板 `role="tabpanel"` 与随模式更新的 `aria-labelledby`；
 - 页签采用 WAI-ARIA tabs 的 roving tabindex：`setMode` 同步选中页签 `tabindex=0`、未选中页签
   `tabindex=-1`，`.tabs` 上处理 ArrowLeft/ArrowRight/Home/End 并自动激活、迁移焦点，首尾循环；
@@ -214,11 +230,11 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 - 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
   操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
-  `belnapEquiv` 69、`atpg` 42）；核心套件 2285 项检查 × 2 轮全绿（24 个场景，含 27 步随机交互、
+  `belnapEquiv` 69、`atpg` 42）；核心套件 2330 项检查 × 2 轮全绿（25 个场景，含 27 步随机交互、
   11 项 Tab 顺序、111 个可见 AX 节点审计、页签方向键/Home/End 与纯键盘端到端工作流、慢加载闸门与
   就绪前交互竞态、6 个响应式视口、5 个 WCAG 文本间距状态、3 类未受信内容载荷、4 个输入框的 IME 组合态、
-  1 个 A4 打印媒体状态与 PDF 输出、3 个视觉审计状态与 8 项性能预算）；
-- 40/40 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  1 个 A4 打印媒体状态与 PDF 输出、1 个强制颜色高对比度状态、3 个视觉审计状态与 8 项性能预算）；
+- 44/44 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
   1 步最小反例，`aria-hidden-main` 由无障碍树检查捕获，`mobile-row-no-stack` 由响应式布局检查捕获；
   5 个视觉变异（占位符低对比度、错误状态低对比度、焦点环低对比度、禁用下拉框伪装可用、全屏覆盖层擦除）
   隔离运行后各自只被 `visual-and-contrast` 场景抓到；4 个键盘变异（ArrowRight 失效、Home 失效、
@@ -228,8 +244,16 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
   2 个 `innerHTML` 注入变异（状态文案直出、异常提示直出）隔离运行后各自只被 `untrusted-content` 场景抓到；
   3 个输入法变异（无组合守卫、只拦 `Process` 键、只拦 `exprA`）隔离运行后各自只被 `ime-composition-guard` 场景抓到；
   4 个打印变异（主题规则失效、结果不换行、按钮深色背景、选中页签保留深色背景）隔离运行后各自只被
-  `print-media-readability` 场景抓到；原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；
-  恢复原站后 2285 项检查再次全绿；
+  `print-media-readability` 场景抓到；4 个强制颜色变异（选中页签退化为未选中、选中页签只靠颜色区分、
+  焦点轮廓消失、禁用按钮以透明度弱化）隔离运行后各自只被 `forced-colors-readability` 场景抓到；
+  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2330 项检查再次全绿；
+- 强制颜色实测（Edge 159 模拟 Windows 高对比度默认系统色）：Canvas `#ffffff`/CanvasText `#000000`、
+  LinkText `#00009f`、Highlight `#37006e`；body 对比度 21:1，选中/未选中页签 21:1，
+  输入框/按钮 21:1、主按钮 13.99:1；就绪态 25 条可见文本最低 13.99:1，错误态最低 13.99:1；
+  选中页签粗体 700 + 2px 实线边框 + 下划线；加载中四个禁用按钮 `opacity=1` + 虚线边框；Tab 聚焦选中页签时
+  焦点轮廓 2px 实线 Highlight、对页面背景 15.13:1，页签区域聚焦/失焦截图差分 447 像素（4.95%）；
+  tab3→tab4 选中切换页签区域截图差分 1497 像素（16.58%，最大通道差 255）；错误状态粗体 700 + 下划线；
+  按钮/输入框/选中页签/焦点轮廓所有系统色对比度均 ≥ 4.5（焦点轮廓按非文本 ≥ 3）；
 - 打印媒体实测（794×1123 A4 96dpi）：就绪态 25 条可见文本最低对比度 7.46:1，错误态状态文本 8.31:1、
   全部文本最低 7.46:1；打印截图平均亮度 0.9771、亮像素占比 0.9797、亮度标准差 0.1364、423 种量化颜色；
   `Page.printToPDF({printBackground:false})` 生成 91328 字节有效 PDF；错误长文案在 A4 宽度无横向滚动，
@@ -268,6 +292,8 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 文本间距只按 WCAG 1.4.12 的四条覆盖规则在 5 个状态检查几何与裁剪，不模拟浏览器用户样式扩展或任意字号缩放；未受信内容只覆盖三类 HTML/脚本载荷的
 纯文本渲染与 DOM 注入检查，不做完整 XSS 过滤器/富文本消毒审计；打印媒体只通过 CDP 媒体模拟与 `Page.printToPDF`
 验证打印样式、对比度、A4 宽度换行与有效 PDF，不覆盖真实打印机驱动、分页/页眉页脚细节、跨引擎打印排版与纸张颜色差异；
+强制颜色层只通过 CDP `Emulation.setEmulatedMedia` 的 `forced-colors: active` 模拟验证系统色映射、非颜色状态线索、
+焦点与截图像素差分，不覆盖真实 Windows 高对比度主题切换、用户自定义调色板、macOS Increase Contrast 及其他引擎的强制颜色实现；
 视觉层只覆盖有效颜色对比度、状态样式可区分性与
 截图非空白/状态差分）；
 模糊层是固定种子语法生成（默认 600 条），不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的
@@ -275,5 +301,6 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 它证明的是：**同一批输入下，浏览器产物和原生实现一致；页面交互状态机与错误契约在真实事件序列下
 成立；键盘焦点、无障碍树语义、页签键盘交互与纯键盘端到端工作流、慢加载态与就绪前交互门控、响应式几何不变量、
 WCAG 文本间距下不溢出/不裁剪、未受信内容纯文本渲染、输入法组合输入期间快捷键不误触发、打印媒体白底深字可读与 A4 宽度换行、
+强制颜色模式系统色可读与非颜色状态线索、
 文本/焦点对比度、渲染像素存在性与性能预算不退化；
 测试本身对典型坏改动会变红。**
