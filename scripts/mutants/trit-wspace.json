@@ -4591,5 +4591,68 @@
     "pkg": "trit-wspace",
     "filter": "r142_mcp_task_scale_rejects_conflicting_map_or_pattern_selectors",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wsp3: rle_decode 跳过 256 MiB 绝对长度上限",
+    "file": "crates/trit-wspace/src/wsp3/rle/guard.rs",
+    "old": "    if expected > MAX_RAW_BYTES {",
+    "new": "    if expected > usize::MAX {",
+    "pkg": "trit-wspace",
+    "filter": "r143_rle_decode_rejects_expected_above_absolute_cap",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: λ=0 也被当成保留 f32 偏置",
+    "file": "crates/trit-wspace/src/scale/keep.rs",
+    "old": "fn positive(lambda: f32) -> bool {\n    lambda > 0.0\n}",
+    "new": "fn positive(lambda: f32) -> bool {\n    lambda >= 0.0\n}",
+    "pkg": "trit-wspace",
+    "filter": "r144_unmatched_scale_rules_preserve_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: rows_map 又按全部给出的规则判定 f32 偏置",
+    "file": "crates/trit-wspace/src/scale.rs",
+    "old": "    let keep_bias = keep::rows_map(vector, lambdas);",
+    "new": "    let keep_bias = lambdas.values().all(|lambda| *lambda > 0.0);",
+    "pkg": "trit-wspace",
+    "filter": "r144_unmatched_scale_rules_preserve_bias_f32",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-gptq: checked_group 静默把 group=0 夹成 1",
+    "file": "crates/trit-wspace/src/gptq/group.rs",
+    "old": "#[rustfmt::skip] pub(crate) fn checked_group(group: usize, cols: usize) -> Result<usize> { if group == 0 { return Err(Error::InvalidBlock { block: 0 }); } Ok(group.min(cols)) }",
+    "new": "#[rustfmt::skip] pub(crate) fn checked_group(group: usize, cols: usize) -> Result<usize> { Ok(group.max(1).min(cols)) }",
+    "pkg": "trit-wspace",
+    "filter": "r145_group_zero_is_rejected_not_clamped",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-gptq: quantize_grouped 绕过 group=0 检查",
+    "file": "crates/trit-wspace/src/gptq.rs",
+    "old": "    let group = group::checked_group(group, cols)?;",
+    "new": "    let group = group.clamp(1, cols);",
+    "pkg": "trit-wspace",
+    "filter": "r145_group_zero_is_rejected_not_clamped",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-residual: LowRankResidual::build 绕过 group=0 检查",
+    "file": "crates/trit-wspace/src/residual.rs",
+    "old": "    let group = crate::gptq::group::checked_group(group, cols)?;",
+    "new": "    let group = group.clamp(1, cols);",
+    "pkg": "trit-wspace",
+    "filter": "r145_group_zero_is_rejected_not_clamped",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-codec: arch 声明层数不再先行校验后续行数",
+    "file": "crates/trit-wspace/src/codec/guard.rs",
+    "old": "    if needed > remaining {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r146_arch_layer_count_must_fit_following_lines",
+    "target": "test:redteam"
   }
 ]

@@ -9703,6 +9703,10 @@
       "lines": 302
     },
     {
+      "file": "crates/trit-wspace/src/codec/guard.rs",
+      "lines": 17
+    },
+    {
       "file": "crates/trit-wspace/src/codec/sizes.rs",
       "lines": 68
     },
@@ -9869,6 +9873,10 @@
     {
       "file": "crates/trit-wspace/src/gptq/check.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/src/gptq/group.rs",
+      "lines": 3
     },
     {
       "file": "crates/trit-wspace/src/gptq/inverse.rs",
@@ -10187,6 +10195,10 @@
       "lines": 28
     },
     {
+      "file": "crates/trit-wspace/src/scale/keep.rs",
+      "lines": 120
+    },
+    {
       "file": "crates/trit-wspace/src/shard.rs",
       "lines": 655
     },
@@ -10340,7 +10352,11 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp3/rle.rs",
-      "lines": 73
+      "lines": 72
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp3/rle/guard.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-wspace/src/wsp4.rs",
@@ -10781,6 +10797,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round33.rs",
       "lines": 153
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round34.rs",
+      "lines": 148
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",

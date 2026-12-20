@@ -1,9 +1,9 @@
 //! 三值权重的 GPTQ 式逐列补偿（OBS 近似，免训练）。
 //! `H = XᵀX`：`q_j = clamp(round(w_j/s), -1, 1)`，`e_j = (w_j - s·q_j)/[H⁻¹]_jj`，列按 diag(H) 降序、H 加 1% 对角阻尼。
 //! 非有限权重 / Hessian 与溢出成非有限或非正的 scale 一律报错，不产出不可用结果。
-
 use crate::error::{Error, Result};
 mod check;
+pub(crate) mod group;
 mod inverse;
 use inverse::{check_shape, damped_inverse};
 
@@ -62,7 +62,7 @@ pub fn quantize_grouped(
     if rows == 0 || cols == 0 {
         return Err(Error::EmptyLayer { rows, cols });
     }
-    let group = group.clamp(1, cols);
+    let group = group::checked_group(group, cols)?;
     let groups = cols.div_ceil(group);
     let inverse = damped_inverse(hessian, rows, cols)?;
     let mut scales = vec![0.0f32; rows * groups];
