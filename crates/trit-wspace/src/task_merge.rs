@@ -102,10 +102,10 @@ pub fn merge_tasks(base: &Net, tasks: &[TaskVector]) -> Result<Net> {
     Patch::new(edits).apply(&mut net)?;
     Patch::new(scale_edits).apply(&mut net)?;
     let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;
+    copy_bias_f32(base, &mut net)?;
     apply_bias_f32(&mut net, &bias_f32)?;
     Ok(net)
 }
-
 /// 多任务加权合并：每个任务带一个权重，票和按权重累加。
 ///
 /// `weights` 必须与 `tasks` 等长，每个权重是有限非负数；`0.0` 表示忽略该任务
@@ -132,9 +132,8 @@ pub fn merge_tasks_weighted_report(
     validate_weights(tasks.len(), weights)?;
     merge_weighted(base, tasks, weights, &TrimOptions::default())
 }
-
-/// 把 f32 偏置整层复制到另一个同架构网络（DARE 只改三值差分，幅度另行保留）。
-fn copy_bias_f32(from: &Net, to: &mut Net) -> Result<()> {
+/// 把 f32 偏置整层复制到另一个同架构网络（应用 SetBias 清空层后恢复基准幅度）。
+pub(crate) fn copy_bias_f32(from: &Net, to: &mut Net) -> Result<()> {
     for (index, source) in from.layers().iter().enumerate() {
         let target = to
             .layer(index)
@@ -279,6 +278,7 @@ pub(super) fn merge_weighted(
     Patch::new(weighted_edits).apply(&mut net)?;
     Patch::new(scales).apply(&mut net)?;
     let bias_f32 = merge_bias_f32(base, tasks, weights)?;
+    copy_bias_f32(base, &mut net)?;
     apply_bias_f32(&mut net, &bias_f32)?;
     Ok((
         net,

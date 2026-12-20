@@ -429,3 +429,16 @@ cargo test -p trit-wspace --test redteam
 | R126 | **`gauge::normalize_rules` 隐藏层冒泡排序二次方放大**：公开入口按相邻行键比较排序，最坏比较量 `rows² × (cols + 1)`；7,100 × 1 的合法隐藏层即超 1e8，零网络所有键相等且无规则发出，循环完整跑满，R118 未覆盖该规范化入口 | 低/中（CPU 放大 / 合法输入 DoS） | 1 次大隐藏层网络的 `gauge::normalize_rules` 调用 | 新增 `analyze/work/guard.rs::check_normalize_work` 在克隆与排序前只对隐藏层按 `rows² × (cols + 1)` 估算，超过 `MAX_WORK` 返回含参数量与行数的 `Error::Wire`；单层网络输出层不参与排序，既有小网行为不变 |
 
 补充审计记录：`analyze/work/guard.rs` 与 `tests/redteam_round29.rs` 由 `module_budget.py --update` 登记，`analyze/work.rs` 收紧为薄入口；更新旧变异 `wspace-analyze: 全候选筛选计算量护栏比较方向反转` 的锚点到 `analyze/work/guard.rs`；新增 6 条变异（学习式特征入口跳过护栏、学习式提议候选计数退化为零、整验证集复核跳过护栏、行探针跳过护栏、行内定位跳过护栏、gauge 行排序跳过护栏）逐条 caught，登记表 522 → 528 条。本轮无 Lean `.lean` 改动；`learned/**`、`explain.rs`、`probe.rs`、`localize.rs`、`gauge.rs`、`analyze/**` 均不在 `.github/lean-scope.txt`，Lean 门禁只复核既有模型与向量。
+
+## 第三十轮补挖（2026-12-21）
+
+继续沿 `bias_f32` 这一 f32 读数/侧车字段与 `SetBias` / `NegateRow` / `SwapRows` / 任务向量 / 合并 / 移植的交互边界审计，发现 4 处公开 API 的状态口径缺口，已修复并固化为 `tests/redteam_round30.rs` 的 R127–R130（总数 129 → 133）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R127 | **`certify::patch_facts` 的 `noop` 忽略 `bias_f32`**：`SetBias` 目标三值偏置不变时被算作空操作，但应用仍会清空整层 `bias_f32`；`NegateRow` 对全零三值行会翻转 `bias_f32` 符号；`SwapRows` 三值行相同但 `bias_f32` 不同时仍是实际状态变化，三种情况都被误报为 noop | 低/中（证书事实误判 / 空操作读数失真） | 1 次带 `bias_f32` 网络的 `patch_facts` 调用 | `is_noop` 的 `SetBias` 要求 `bias_f32` 为空、`NegateRow` 要求 `bias_f32` 为空、`SwapRows` 追加被交换行 `bias_f32` 位模式比较 |
+| R128 | **`TaskVector::apply` 丢失 base→tuned 的 `bias_f32`**：`between` 对“只改三值偏置但保留相同 `bias_f32`”生成 `SetBias` 编辑但无 `bias_f32` 差分；`apply` 先执行 `SetBias` 清空整层 `bias_f32`，随后无差分可恢复，往返结果丢掉整层幅度 | 中（任务向量往返状态损坏 / 幅度静默丢失） | 1 次带 `bias_f32` 且改三值偏置的 `TaskVector::between` + `apply` | `TaskVector::apply` 在应用编辑与 scale 后先 `copy_bias_f32(base, &mut net)` 恢复基准 `bias_f32`，再套用稀疏 `bias_f32` 差分 |
+| R129 | **`merge_tasks` / `merge_tasks_weighted` 在 `SetBias` 后丢失未变化行的 `bias_f32`**：投票产生 `SetBias` 会清空整层 `bias_f32`，而 `merge_bias_f32` 只输出相对基准位模式有变化的行；当任务保留基准幅度、加权平均与基准位模式相同时差分为空，合并结果整层丢失幅度（DARE/per-task DARE 经投票路径同样受影响） | 中（投票合并静默丢失 f32 偏置 / 与 R128 同源） | 1 次带 `bias_f32` 任务的 `merge_tasks` / `merge_tasks_weighted` 调用 | 两个合并入口在 `apply_bias_f32` 前先 `copy_bias_f32(base, &mut net)` 恢复基准 `bias_f32`，再套用合并差分；`copy_bias_f32` 提为 `pub(crate)` 复用 |
+| R130 | **`transplant_units` 对带 `bias_f32` 的层静默破坏幅度**：移植到目标的 `SetBias` 会清空目标层整层 `bias_f32`（包括未移植行），且源单元的 `bias_f32` 无法由普通三值 `Patch` 表达；此前只拒绝残差层，未拒绝 `bias_f32` 层 | 低/中（移植静默清空幅度 / 语义不完整） | 1 次带 `bias_f32` 层的 `transplant_units` 调用 | `transplant_units` 在源或目标当前层 `bias_f32` 非空时返回含“f32 偏置”的 `Error::Wire` 拒绝，与残差层口径一致 |
+
+补充审计记录：`tests/redteam_round30.rs` 由 `module_budget.py --update` 登记，`transplant.rs` 收紧上限，`certify/facts.rs`、`task.rs`、`task_merge.rs` 原地压行保持预算；`copy_bias_f32` 改为 `pub(crate)`。更新旧变异 `wspace-scale: 合并不应用 scale` 与 `wspace: transplant 只查形状不查残差拓扑` 锚点；新增 7 条变异（SetBias / SwapRows / NegateRow 的 noop 忽略 `bias_f32`、任务向量应用前未恢复基准 `bias_f32`、等权 / 加权合并前未恢复基准 `bias_f32`、移植未拒绝带 f32 偏置的层）逐条 caught，登记表 528 → 535 条。本轮无 Lean `.lean` 改动；`certify/facts.rs`、`task.rs`、`task_merge.rs`、`transplant.rs` 均不在 `.github/lean-scope.txt`，Lean 门禁只复核既有模型与向量。
