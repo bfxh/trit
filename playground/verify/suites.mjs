@@ -135,6 +135,7 @@ function axSummary(tree) {
     ignored: !!raw.ignored,
     role: raw.role?.value || "",
     name: (raw.name?.value || "").trim(),
+    description: (raw.description?.value || "").trim(),
     props: Object.fromEntries((raw.properties || []).map((prop) => [prop.name, prop.value?.value])),
     childIds: raw.childIds || [],
   }));
@@ -2439,6 +2440,133 @@ export async function runCoreVerification({
         switchStatus: ["已切换到四值 Belnap 模式", "已切换到三值模式"],
         seqUnchangedOnTabActivation: true,
         fieldsPreservedOnSameTab: true,
+      });
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["result-live-region", async (t) => {
+      const resultSnapshot = () => page.evaluate(() => {
+        const result = document.getElementById("result");
+        const status = document.getElementById("status");
+        return {
+          role: result.getAttribute("role"),
+          label: result.getAttribute("aria-label"),
+          live: result.getAttribute("aria-live"),
+          atomic: result.getAttribute("aria-atomic"),
+          describedby: result.getAttribute("aria-describedby"),
+          text: result.textContent,
+          meta: document.getElementById("meta").textContent,
+          status: status.textContent,
+          statusRole: status.getAttribute("role"),
+          statusLive: status.getAttribute("aria-live"),
+        };
+      });
+      const axRegion = async () => {
+        const tree = axSummary(await page.accessibilityTree());
+        const region = tree.visible.find((node) => node.role === "region" && node.name === "求值结果");
+        const status = tree.visible.find((node) => node.role === "status");
+        return { tree, region, status };
+      };
+      const assertDom = (snap, label) => {
+        t.eq(snap.role, "region", `结果活区：${label} #result role=region`);
+        t.eq(snap.label, "求值结果", `结果活区：${label} #result aria-label`);
+        t.eq(snap.live, "polite", `结果活区：${label} #result aria-live=polite`);
+        t.eq(snap.atomic, "true", `结果活区：${label} #result aria-atomic=true`);
+        t.eq(snap.describedby, "meta", `结果活区：${label} #result aria-describedby=meta`);
+        t.eq(snap.statusRole, "status", `结果活区：${label} #status role=status`);
+        t.eq(snap.statusLive, "polite", `结果活区：${label} #status aria-live=polite`);
+      };
+      const assertAx = async (snap, label, { textFragment, metaText }) => {
+        const { tree, region, status } = await axRegion();
+        t.check(!!region, `结果活区：${label} 无障碍树应存在命名 region「求值结果」`);
+        t.eq(region?.props.live, "polite", `结果活区：${label} 无障碍树 region live=polite`);
+        t.eq(region?.props.atomic, true, `结果活区：${label} 无障碍树 region atomic=true`);
+        t.eq(region?.description, metaText, `结果活区：${label} 无障碍树 region description 跟随 meta`);
+        if (textFragment) {
+          t.includes(tree.textOf(region), textFragment, `结果活区：${label} 无障碍树 region 文本包含结果`);
+        } else {
+          t.eq(tree.textOf(region), "求值结果", `结果活区：${label} 无障碍树 region 文本为空`);
+        }
+        t.check(!!status, `结果活区：${label} 无障碍树应存在 status 活区`);
+        t.eq(status?.props.live, "polite", `结果活区：${label} 无障碍树 status live=polite`);
+        t.includes(tree.textOf(status), snap.status, `结果活区：${label} 无障碍树 status 文本跟随状态`);
+      };
+
+      await openReady(page, server);
+      const initialDom = await resultSnapshot();
+      assertDom(initialDom, "就绪");
+      t.check(initialDom.text.length > 0, "结果活区：就绪自动求值后 #result 应有文本");
+      await assertAx(initialDom, "就绪", { textFragment: initialDom.text, metaText: initialDom.meta });
+
+      await page.fill("#exprA", "a & b");
+      await page.fill("#assign", "a=1,b=1");
+      await page.select("#algebra", "kleene");
+      await page.click("#btn-eval");
+      await waitEval(page, "a & b", "1", "kleene");
+      const evalDom = await resultSnapshot();
+      assertDom(evalDom, "求值");
+      t.eq(evalDom.text, "a & b\n  = 1", "结果活区：求值结果文本");
+      t.eq(evalDom.meta, "kleene", "结果活区：求值 meta");
+      await assertAx(evalDom, "求值", { textFragment: "= 1", metaText: "kleene" });
+
+      const tableText = expectedTable(TERNARY_AND_ROWS);
+      await page.click("#btn-table");
+      await page.waitFor(
+        (expected) => (
+          document.getElementById("status")?.textContent === "真值表"
+          && document.getElementById("meta")?.textContent === "9 行"
+          && document.getElementById("result")?.textContent === expected
+        ),
+        { description: "结果活区：真值表完成", args: [tableText] },
+      );
+      const tableDom = await resultSnapshot();
+      assertDom(tableDom, "真值表");
+      t.eq(tableDom.meta, "9 行", "结果活区：真值表 meta");
+      await assertAx(tableDom, "真值表", { textFragment: "| 值", metaText: "9 行" });
+
+      const beforeErrorSeq = await page.evaluate(() => document.body.dataset.seq);
+      await page.fill("#exprA", "a &");
+      await page.click("#btn-eval");
+      await page.waitFor(
+        (previous) => (
+          (document.getElementById("status")?.textContent || "").startsWith("解析失败：")
+          && Number(document.body?.dataset.seq || 0) > Number(previous)
+        ),
+        { description: "结果活区：解析错误状态", args: [beforeErrorSeq] },
+      );
+      const errorDom = await resultSnapshot();
+      assertDom(errorDom, "错误态");
+      t.eq(errorDom.text, tableDom.text, "结果活区：错误后旧结果保留");
+      t.eq(errorDom.meta, tableDom.meta, "结果活区：错误后旧 meta 保留");
+      await assertAx(errorDom, "错误态", { textFragment: "| 值", metaText: "9 行" });
+
+      await page.click("#tab4");
+      await page.waitFor(() => (
+        document.body?.dataset.mode === "belnap"
+        && document.getElementById("status")?.textContent === "已切换到四值 Belnap 模式"
+        && document.getElementById("meta")?.textContent === ""
+        && document.getElementById("result")?.textContent === ""
+      ), { description: "结果活区：切到 Belnap 并清空输出" });
+      const switchedDom = await resultSnapshot();
+      assertDom(switchedDom, "切换后");
+      t.eq(switchedDom.text, "", "结果活区：切换后结果文本为空");
+      t.eq(switchedDom.meta, "", "结果活区：切换后 meta 为空");
+      await assertAx(switchedDom, "切换后", { textFragment: null, metaText: "" });
+
+      await page.click("#btn-eval");
+      await waitEval(page, "a & b", "F", "belnap");
+      const belnapDom = await resultSnapshot();
+      assertDom(belnapDom, "Belnap 求值");
+      t.eq(belnapDom.meta, "belnap", "结果活区：Belnap 求值 meta");
+      await assertAx(belnapDom, "Belnap 求值", { textFragment: "= F", metaText: "belnap" });
+
+      t.record("resultLiveRegion", {
+        domAttributes: true,
+        axLivePolite: true,
+        axAtomic: true,
+        descriptionTracksMeta: true,
+        updatesOnEvalTableErrorSwitch: true,
+        statusLivePolite: true,
       });
       assertCleanPage(t, page, server, origin);
     }],
