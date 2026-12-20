@@ -4252,9 +4252,9 @@
   },
   {
     "name": "wspace-analyze: 全候选筛选计算量护栏比较方向反转",
-    "file": "crates/trit-wspace/src/analyze/work.rs",
-    "old": "if work > MAX_CANDIDATE_SCREEN_WORK {",
-    "new": "if work < MAX_CANDIDATE_SCREEN_WORK {",
+    "file": "crates/trit-wspace/src/analyze/work/guard.rs",
+    "old": "    if work > MAX_WORK {\n        let tail = extra",
+    "new": "    if work < MAX_WORK {\n        let tail = extra",
     "pkg": "trit-wspace",
     "filter": "r118_analysis_and_explain_reject_oversized_candidate_screening",
     "target": "test:redteam"
@@ -4338,6 +4338,60 @@
     "new": "        for entry in shard.entries() { self.state.apply_entry(entry)?; }\n        self.cursor = cursor;",
     "pkg": "trit-wspace",
     "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-work: 学习式特征入口跳过计算量护栏",
+    "file": "crates/trit-wspace/src/learned/features.rs",
+    "old": "crate::analyze::work::prepare_learning(net, oracle, candidates, what)?;",
+    "new": "oracle.check_arch(net)?;",
+    "pkg": "trit-wspace",
+    "filter": "r123_learned_entries_reject_oversized_feature_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-work: 学习式提议候选计数退化为零",
+    "file": "crates/trit-wspace/src/learned.rs",
+    "old": "FeatureTable::new(net, oracle, net.trit_count() * 2, \"学习式提议\")?;",
+    "new": "FeatureTable::new(net, oracle, 0, \"学习式提议\")?;",
+    "pkg": "trit-wspace",
+    "filter": "r123_learned_entries_reject_oversized_feature_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-work: 整验证集复核跳过计算量护栏",
+    "file": "crates/trit-wspace/src/explain.rs",
+    "old": "crate::analyze::work::check_review_work(net, full, oracle.len(), \"单样本解释整验证集复核\")?;",
+    "new": "let _ = (net, full, oracle);",
+    "pkg": "trit-wspace",
+    "filter": "r124_explain_sample_rejects_oversized_full_oracle_review",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-work: 行探针跳过计算量护栏",
+    "file": "crates/trit-wspace/src/probe.rs",
+    "old": "crate::analyze::work::check_probe_work(net, oracle, budget, adaptive)?;",
+    "new": "let _ = (net, oracle, budget, adaptive);",
+    "pkg": "trit-wspace",
+    "filter": "r125_probe_and_localize_reject_oversized_forward_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-work: 行内定位跳过计算量护栏",
+    "file": "crates/trit-wspace/src/localize.rs",
+    "old": "crate::analyze::work::check_localize_work(net, oracle, positions, max_trits)?;",
+    "new": "let _ = (net, oracle, positions);",
+    "pkg": "trit-wspace",
+    "filter": "r125_probe_and_localize_reject_oversized_forward_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-work: gauge 行排序跳过计算量护栏",
+    "file": "crates/trit-wspace/src/gauge.rs",
+    "old": "crate::analyze::work::check_normalize_work(net)?;",
+    "new": "let _ = net;",
+    "pkg": "trit-wspace",
+    "filter": "r126_gauge_normalize_rejects_quadratic_row_sort",
     "target": "test:redteam"
   }
 ]

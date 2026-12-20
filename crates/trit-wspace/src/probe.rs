@@ -10,7 +10,6 @@
 //!   优先探“真正在工作”的行，并钉住输出层行（`selection = adaptive`）。
 //!
 //! 两种都**明确标注** `sampled` / `stride` / `selection`，不做静默截断。
-
 use std::cmp::Ordering;
 use std::collections::HashSet;
 
@@ -138,6 +137,7 @@ fn probe_with(
     top: usize,
 ) -> Result<ProbeReport> {
     oracle.check_arch(net)?;
+    crate::analyze::work::check_probe_work(net, oracle, budget, adaptive)?;
     let baseline = Baseline::new(net, oracle)?;
     let before_loss = baseline.loss;
 

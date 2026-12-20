@@ -14,7 +14,7 @@ pub(super) fn from_analysis(
     oracle: &Oracle,
     analysis: &Analysis,
 ) -> Result<Vec<Sample>> {
-    let table = FeatureTable::new(net, oracle)?;
+    let table = FeatureTable::new(net, oracle, analysis.candidates.len(), "学习式样本")?;
     let mut samples = Vec::with_capacity(analysis.candidates.len());
     for impact in &analysis.candidates {
         Patch::new(vec![impact.edit.clone()]).validate(net)?;

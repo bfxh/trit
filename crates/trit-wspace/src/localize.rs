@@ -9,7 +9,6 @@
 //! 实际活跃次数**选点（权重为零或入参恒为零的位置得 0 分），报告里标
 //! `selection=adaptive` / `sampled=true` / `stride=0`，不做静默截断。
 //! 打分最多看 256 条样本，仍是启发式。
-
 use crate::analyze::edit_key;
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
@@ -124,6 +123,7 @@ pub fn localize_row(
     }
     let cols = target.cols();
     let positions = cols + 1;
+    crate::analyze::work::check_localize_work(net, oracle, positions, max_trits)?;
     let baseline = Baseline::new(net, oracle)?;
     let before_loss = baseline.loss;
     let (selected, stride, sampled, selection) = if max_trits == 0 || positions <= max_trits {
