@@ -4,6 +4,29 @@ use super::{COMBINATIONS, PackError, Packed5, TRITS_PER_BYTE, pack_into};
 use crate::value::Ternary;
 use alloc::{vec, vec::Vec};
 
+/// 合法字节 `0..243` 展开成 5 个 trit 的查表；解码主循环不再做除法和分支。
+static EXPAND: [[Ternary; TRITS_PER_BYTE]; COMBINATIONS as usize] = build_expand();
+
+const fn build_expand() -> [[Ternary; TRITS_PER_BYTE]; COMBINATIONS as usize] {
+    let mut table = [[Ternary::False; TRITS_PER_BYTE]; COMBINATIONS as usize];
+    let mut byte = 0usize;
+    while byte < COMBINATIONS as usize {
+        let mut rest = byte as u16;
+        let mut i = 0;
+        while i < TRITS_PER_BYTE {
+            table[byte][i] = match rest % 3 {
+                0 => Ternary::False,
+                1 => Ternary::Unknown,
+                _ => Ternary::True,
+            };
+            rest /= 3;
+            i += 1;
+        }
+        byte += 1;
+    }
+    table
+}
+
 /// 把 trit 序列打包成字节；最后不足 5 个的低位补 `F`（解码时按长度截断）。
 pub fn pack(values: &[Ternary]) -> Vec<u8> {
     let mut out = vec![0u8; values.len().div_ceil(TRITS_PER_BYTE)];
@@ -23,23 +46,79 @@ pub fn unpack(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackError> {
             available: bytes.len() * TRITS_PER_BYTE,
         });
     }
-    let mut out = Vec::with_capacity(len.min(bytes.len() * TRITS_PER_BYTE));
-    for byte in bytes {
-        if u16::from(*byte) >= COMBINATIONS {
-            return Err(PackError::InvalidByte(*byte));
+    let full = len / TRITS_PER_BYTE;
+    let rem = len % TRITS_PER_BYTE;
+    let needed = len.div_ceil(TRITS_PER_BYTE);
+    let mut out = Vec::with_capacity(len);
+    // 边校验边解码，避免为验证再多扫一遍字节；同时保持原顺序报第一个非法字节。
+    for &byte in &bytes[..full] {
+        if u16::from(byte) >= COMBINATIONS {
+            return Err(PackError::InvalidByte(byte));
         }
-        let mut rest = u16::from(*byte);
-        for _ in 0..TRITS_PER_BYTE {
-            out.push(match rest % 3 {
-                0 => Ternary::False,
-                1 => Ternary::Unknown,
-                _ => Ternary::True,
-            });
-            rest /= 3;
-        }
+        out.extend_from_slice(&EXPAND[byte as usize]);
     }
-    out.truncate(len);
+    if rem != 0 {
+        let byte = bytes[full];
+        if u16::from(byte) >= COMBINATIONS {
+            return Err(PackError::InvalidByte(byte));
+        }
+        out.extend_from_slice(&EXPAND[byte as usize][..rem]);
+    }
+    // 保持既有语义：即使尾部字节不会被解码，也要按原顺序找出第一个非法字节。
+    if let Some(&byte) = bytes[needed..]
+        .iter()
+        .find(|&&byte| u16::from(byte) >= COMBINATIONS)
+    {
+        return Err(PackError::InvalidByte(byte));
+    }
     Ok(out)
+}
+
+/// 无分配解码：把 `bytes` 的前 `len` 个 trit 写进调用方给的 `out[..len]`。
+///
+/// 宽松路径，语义与 [`unpack`] 相同：`bytes` 可长于所需、不校验 padding，
+/// 但即使尾部不会被解码，也会按原顺序拒绝其中的非法字节。
+/// 若返回错误，`out` 中已解码的前缀可能已被写入。
+pub fn unpack_into(bytes: &[u8], len: usize, out: &mut [Ternary]) -> Result<(), PackError> {
+    if len > bytes.len() * TRITS_PER_BYTE {
+        return Err(PackError::Length {
+            expected: len,
+            available: bytes.len() * TRITS_PER_BYTE,
+        });
+    }
+    if out.len() < len {
+        return Err(PackError::Length {
+            expected: len,
+            available: out.len(),
+        });
+    }
+    let full = len / TRITS_PER_BYTE;
+    let rem = len % TRITS_PER_BYTE;
+    let needed = len.div_ceil(TRITS_PER_BYTE);
+    for (chunk, &byte) in out[..full * TRITS_PER_BYTE]
+        .chunks_exact_mut(TRITS_PER_BYTE)
+        .zip(&bytes[..full])
+    {
+        if u16::from(byte) >= COMBINATIONS {
+            return Err(PackError::InvalidByte(byte));
+        }
+        chunk.copy_from_slice(&EXPAND[byte as usize]);
+    }
+    if rem != 0 {
+        let byte = bytes[full];
+        if u16::from(byte) >= COMBINATIONS {
+            return Err(PackError::InvalidByte(byte));
+        }
+        let start = full * TRITS_PER_BYTE;
+        out[start..len].copy_from_slice(&EXPAND[byte as usize][..rem]);
+    }
+    if let Some(&byte) = bytes[needed..]
+        .iter()
+        .find(|&&byte| u16::from(byte) >= COMBINATIONS)
+    {
+        return Err(PackError::InvalidByte(byte));
+    }
+    Ok(())
 }
 
 /// 严格解码：字节数必须精确等于 `len.div_ceil(5)`，且尾部填充必须是 `False`。
@@ -56,17 +135,18 @@ pub fn unpack_canonical(bytes: &[u8], len: usize) -> Result<Vec<Ternary>, PackEr
         });
     }
     let mut out = Vec::with_capacity(len);
-    for byte in bytes {
-        let packed = Packed5::try_new(*byte)?;
-        let take = TRITS_PER_BYTE.min(len - out.len());
-        for i in 0..take {
-            out.push(packed.digit(i));
+    for &byte in bytes {
+        if u16::from(byte) >= COMBINATIONS {
+            return Err(PackError::InvalidByte(byte));
         }
+        let digits = &EXPAND[byte as usize];
+        let take = TRITS_PER_BYTE.min(len - out.len());
+        out.extend_from_slice(&digits[..take]);
         // 未使用的槽位必须是 False；否则不是 canonical 编码
-        for i in take..TRITS_PER_BYTE {
-            if packed.digit(i) != Ternary::False {
-                return Err(PackError::NonCanonicalPadding(*byte));
-            }
+        if take < TRITS_PER_BYTE
+            && digits[take..].iter().any(|&digit| digit != Ternary::False)
+        {
+            return Err(PackError::NonCanonicalPadding(byte));
         }
     }
     Ok(out)
