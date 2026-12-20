@@ -1,5 +1,6 @@
 import Init.Data.BitVec.Lemmas
 import Init.Data.UInt.Bitwise
+import Init.Omega
 namespace TritFormal.WGSL
 
 def bit (x : UInt32) (i : Nat) : Bool := x.toBitVec.getLsbD i

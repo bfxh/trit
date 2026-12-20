@@ -23,6 +23,9 @@ trit-formal / WSPGaugePerm.lean
 
 import Init.Data.List.Pairwise
 import TritFormal.WSPGaugeRow
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

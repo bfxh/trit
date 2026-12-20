@@ -34,6 +34,9 @@ trit-formal / WSPGaugeRule.lean
 -/
 
 import TritFormal.WSPGaugeCandidate
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

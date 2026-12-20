@@ -1,5 +1,7 @@
 import TritFormal.WgslTiled24
 import TritFormal.WgslTiled2VW16Source
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 `crates/trit-gpu/src/matmul.wgsl` 的剩余两个 2×2 变体：

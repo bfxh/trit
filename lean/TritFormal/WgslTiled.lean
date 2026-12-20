@@ -1,5 +1,6 @@
 import TritFormal.WgslWord
 import TritFormal.WgslTiledSource
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/matmul.wgsl` 的 `main_tiled` 内核模型。

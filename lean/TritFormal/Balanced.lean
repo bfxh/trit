@@ -13,6 +13,8 @@ trit-formal / Balanced.lean
 - `eval_neg`：按位取反即取负（平衡三进制负数不需要符号位）。
 -/
 import TritFormal.Trit
+import Init.RCases
+import Init.Omega
 
 namespace Balanced
 

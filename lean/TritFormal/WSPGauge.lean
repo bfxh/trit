@@ -24,6 +24,7 @@ import Init.Data.List.Perm
 import Init.Data.List.Zip
 import Init.Data.AC
 import TritFormal.WSP
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

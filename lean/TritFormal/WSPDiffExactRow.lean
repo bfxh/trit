@@ -17,6 +17,7 @@ trit-formal / WSPDiffExactRow.lean
 `validate_one` 先挡住，`apply` 只会在合法索引上调用。
 -/
 import TritFormal.WSPDiffExact
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

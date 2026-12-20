@@ -8,6 +8,8 @@ IR 的语义定理（路线图 M3.6 第三刀）：公共子表达式消除（CS
 证：`compileCse e` 的根节点值恒等于 `evalExpr e`，对任意代数、任意赋值成立。
 -/
 import TritFormal.IrFold
+import Init.RCases
+import Init.Omega
 
 namespace IrCse
 

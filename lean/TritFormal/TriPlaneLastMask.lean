@@ -23,6 +23,7 @@ trit-formal / TriPlaneLastMask.lean
 import TritFormal.TriPlane
 import TritFormal.TriPlaneBinary
 import TritFormal.TriPlaneWord
+import Init.Omega
 
 namespace TriPlane
 

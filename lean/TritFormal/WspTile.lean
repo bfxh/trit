@@ -17,6 +17,8 @@ trit-formal / WspTile.lean
 import Init.Data.List.Nat.Range
 import Init.Data.List.Pairwise
 import TritFormal.WspCore
+import Init.RCases
+import Init.Omega
 namespace TritFormal
 
 open WTrit

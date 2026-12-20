@@ -20,6 +20,8 @@ WSP1 文本、f32 `scale` / `bias_f32` 仍不在模型里。
 
 import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

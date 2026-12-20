@@ -25,6 +25,7 @@ import Init.Data.String.Legacy
 import Init.Data.String.Csimp
 import TritFormal.WSP2Geom
 import TritFormal.WSP2Scan
+import Init.RCases
 
 set_option autoImplicit false
 

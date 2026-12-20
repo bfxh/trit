@@ -1,5 +1,7 @@
 import TritFormal.WSPCanonicalBestSearch
 import TritFormal.WSPCanonicalStateSearch
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

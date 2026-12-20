@@ -21,6 +21,7 @@ trit-formal / TriPlaneHeapCount.lean
 
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneWordCount
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec

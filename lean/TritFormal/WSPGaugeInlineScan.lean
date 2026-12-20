@@ -32,6 +32,9 @@ Rust `choices_at_min_layer_key` 的预筛与 best/kept 收集在同一遍循环�
 -/
 
 import TritFormal.WSPGaugeRowTable
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

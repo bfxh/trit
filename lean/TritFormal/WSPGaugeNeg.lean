@@ -11,6 +11,9 @@ trit-formal / WSPGaugeNeg.lean
 -/
 
 import TritFormal.WSPGaugeRow
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

@@ -2,6 +2,12 @@
    predicates, not one read of one rail. Cost = worst number of answers. -/
 import Init.Data.Int.DivMod.Lemmas
 import TritFormal.TritMod3
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
+import Init.BinderPredicates
+import Init.Data.Int.Pow
+import Init.Data.List.Lemmas
 
 namespace TritFormal.TritParity
 

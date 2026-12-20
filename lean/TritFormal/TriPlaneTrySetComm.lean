@@ -31,6 +31,8 @@ trit-formal / TriPlaneTrySetComm.lean
 import TritFormal.TriPlaneTrySetBind
 import TritFormal.TriPlaneSetCommPacked
 import TritFormal.TriPlaneSetCommHeapKnown
+import Init.RCases
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec

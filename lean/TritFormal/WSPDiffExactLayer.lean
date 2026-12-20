@@ -23,6 +23,9 @@ trit-formal / WSPDiffExactLayer.lean
 -/
 
 import TritFormal.WSPDiffExact
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

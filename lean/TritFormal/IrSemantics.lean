@@ -11,6 +11,8 @@ IR 的语义定理（路线图 M3.6 第一刀）：把树形 `Expr` 编译成线
 "我自己另写的解释器"成立，没有意义。
 -/
 import TritFormal.IrCert
+import Init.RCases
+import Init.Omega
 
 namespace IrSemantics
 

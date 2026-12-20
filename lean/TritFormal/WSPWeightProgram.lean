@@ -11,6 +11,9 @@ trit-formal / WSPWeightProgram.lean
 
 import TritFormal.WspPatch
 import TritFormal.WspNetJournal
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

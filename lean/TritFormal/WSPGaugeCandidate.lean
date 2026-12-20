@@ -37,6 +37,9 @@ trit-formal / WSPGaugeCandidate.lean
 import Init.Data.List.FinRange
 import TritFormal.WSPGaugeIndex
 import TritFormal.WSPCanonicalKey
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

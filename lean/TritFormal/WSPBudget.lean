@@ -1,4 +1,7 @@
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # 有界搜索的预算模型

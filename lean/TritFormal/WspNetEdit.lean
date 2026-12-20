@@ -8,6 +8,8 @@ trit-formal / WspNetEdit.lean
 -/
 
 import TritFormal.WspPatchAll
+import Init.RCases
+import Init.NotationExtra
 
 open TritFormal
 

@@ -1,5 +1,8 @@
 import TritFormal.WgslMatmulFSource
 import TritFormal.WgslWf32
+import Init.Omega
+import Init.Data.Nat.Bitwise.Lemmas
+import Init.Data.Nat.Lemmas
 
 /-!
 `crates/trit-gpu/src/matmul_f32.wgsl` 与 `matmul_f16.wgsl` 的源级索引安全模型。

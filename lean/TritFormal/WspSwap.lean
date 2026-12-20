@@ -32,6 +32,8 @@ f32 边界：`scales` 与 `biasF32` 在这里都是 **32-bit 位模式 payload**
 
 import Init.Data.List.Nat.TakeDrop
 import TritFormal.WspCore
+import Init.RCases
+import Init.Omega
 
 namespace WLayer
 

@@ -1,5 +1,6 @@
 import TritFormal.WgslSplitK
 import TritFormal.WgslPackSource
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/lib.rs` 的双导轨打包器（`pack_dual_rail` / `pack_rows` /

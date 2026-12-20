@@ -19,6 +19,7 @@ trit-formal / TriPlaneSetCommPacked.lean
 
 import TritFormal.TriPlaneSetComm
 import TritFormal.TriPlaneCountBridge
+import Init.NotationExtra
 
 namespace TriPlane
 namespace HeapVec

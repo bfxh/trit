@@ -63,6 +63,9 @@ trit-formal / WSPCanonicalStateSearch.lean
 import TritFormal.WSPCanonicalLayerSearch
 import TritFormal.WSPGaugeRuleNet
 import TritFormal.WSPBudgetPair
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

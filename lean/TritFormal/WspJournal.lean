@@ -42,6 +42,7 @@ import TritFormal.WspRow
 import TritFormal.WspSwap
 import TritFormal.WspTile
 import TritFormal.WspF32Negate
+import Init.RCases
 
 open TritFormal
 

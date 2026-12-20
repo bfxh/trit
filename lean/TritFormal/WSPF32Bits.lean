@@ -46,6 +46,8 @@ f32 的算术（round-to-nearest、`resid` 跳连的数值语义）、`setScale`
 
 import Init.Grind.Homo.Extra
 import Init.Data.UInt.Bitwise
+import Init.RCases
+import Init.Data.Int.OfNat
 namespace TritFormal
 namespace WSP
 namespace F32Bits

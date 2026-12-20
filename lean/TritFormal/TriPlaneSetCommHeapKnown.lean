@@ -30,6 +30,9 @@ trit-formal / TriPlaneSetCommHeapKnown.lean
 -/
 
 import TritFormal.TriPlaneSetCommHeapUnknown
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TriPlane
 namespace HeapVec

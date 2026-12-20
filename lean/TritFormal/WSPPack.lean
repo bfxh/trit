@@ -29,6 +29,9 @@ let code = (bytes[index / 4] >> ((index % 4) * 2)) & 0b11;      // unpack_tritsï
 -/
 
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

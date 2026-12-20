@@ -1,5 +1,7 @@
 import TritFormal.WgslTiled
 import TritFormal.WgslMask2Source
+import Init.RCases
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/matmul/mask2.wgsl` 与 `mask2_k16.wgsl` 的源级 Lean 模型。

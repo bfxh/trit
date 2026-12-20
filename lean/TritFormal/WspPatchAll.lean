@@ -13,6 +13,8 @@ trit-formal / WspPatchAll.lean
 
 import TritFormal.WspPatch
 import TritFormal.WspJournal
+import Init.RCases
+import Init.Omega
 
 open TritFormal
 

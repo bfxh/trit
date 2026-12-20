@@ -19,6 +19,7 @@ trit-formal / TriPlaneSetStruct.lean
 
 import TritFormal.TriPlaneSetUpdate
 import Std.Tactic.BVDecide
+import Init.NotationExtra
 
 namespace TriPlane
 namespace HeapVec

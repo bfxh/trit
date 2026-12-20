@@ -2,6 +2,9 @@ import Init.Data.List.Zip
 import TritFormal.WSPLogicCellWords
 import TritFormal.WSPLogicCellAccept
 import TritFormal.WSPLogicCompileReadout
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # 任意 DFA 的 `compile_cell` 单步、轨迹与接受

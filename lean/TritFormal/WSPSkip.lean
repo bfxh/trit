@@ -20,6 +20,7 @@ trit-formal / WSPSkip.lean
 import Init.Data.List.Nat.TakeDrop
 import Init.Data.List.Zip
 import TritFormal.WSP
+import Init.RCases
 
 namespace TritFormal
 namespace WSP

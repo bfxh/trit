@@ -20,6 +20,9 @@ trit-formal / WspCore.lean
 - f32 只作为 32-bit 位模式参与定位写/置换/相等，不建模 f32 的舍入、乘加与
   `forward` 读数；那部分仍在 `.github/lean-pending.txt`。
 -/
+import Init.RCases
+import Init.Data.List.Lemmas
+import Init.Data.List.Impl
 
 /-- 性能定向：本模块及其下游里的 `by decide` 统一交给内核直接校验
 （`decide +kernel`），避免 elaborator 先求值再让内核重算；证明义务不变，
