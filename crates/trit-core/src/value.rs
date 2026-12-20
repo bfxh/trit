@@ -42,12 +42,10 @@ impl From<bool> for Ternary {
 impl core::ops::Not for Ternary {
     type Output = Self;
 
+    #[inline(always)]
     fn not(self) -> Self {
-        match self {
-            Self::False => Self::True,
-            Self::True => Self::False,
-            Self::Unknown => Self::Unknown,
-        }
+        // False(0) <-> True(2), Unknown(1) stays 1: exactly 2 - index.
+        Self::from_index(2 - self.index())
     }
 }
 
@@ -55,12 +53,10 @@ impl core::ops::Not for Ternary {
 impl core::ops::BitAnd for Ternary {
     type Output = Self;
 
+    #[inline(always)]
     fn bitand(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::False, _) | (_, Self::False) => Self::False,
-            (Self::True, Self::True) => Self::True,
-            _ => Self::Unknown,
-        }
+        // Kleene AND is the lattice meet: False < Unknown < True.
+        Self::from_index(self.index().min(other.index()))
     }
 }
 
@@ -68,12 +64,10 @@ impl core::ops::BitAnd for Ternary {
 impl core::ops::BitOr for Ternary {
     type Output = Self;
 
+    #[inline(always)]
     fn bitor(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::True, _) | (_, Self::True) => Self::True,
-            (Self::False, Self::False) => Self::False,
-            _ => Self::Unknown,
-        }
+        // Kleene OR is the lattice join: False < Unknown < True.
+        Self::from_index(self.index().max(other.index()))
     }
 }
 
@@ -82,12 +76,17 @@ impl core::ops::BitOr for Ternary {
 impl core::ops::BitXor for Ternary {
     type Output = Self;
 
+    #[inline(always)]
     fn bitxor(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
-            (Self::True, Self::True) | (Self::False, Self::False) => Self::False,
-            _ => Self::True,
-        }
+        let (a, b) = (self.index() as u8, other.index() as u8);
+        let v: usize = if a == 1 || b == 1 {
+            1
+        } else if a == b {
+            0
+        } else {
+            2
+        };
+        Self::from_index(v)
     }
 } // END K3 OPS
 
@@ -103,12 +102,14 @@ impl Ternary {
     pub const ALL: [Self; 3] = [Self::False, Self::Unknown, Self::True];
 
     /// 三态序号：`False = 0`、`Unknown = 1`、`True = 2`（可用来索引 9 项 LUT）。
+    #[inline(always)]
     pub const fn index(self) -> usize {
         // `repr(u8)` + 声明顺序（False < Unknown < True）⇒ 这个转换是免费的。
         self as usize
     }
 
     /// 由序号还原；`0/1/2` 之外回退到 `Unknown`（保守）。
+    #[inline(always)]
     pub const fn from_index(index: usize) -> Self {
         match index {
             0 => Self::False,
@@ -119,6 +120,7 @@ impl Ternary {
     }
 
     /// `bool -> Ternary`：`true -> True`，`false -> False`（无分支 Select）。
+    #[inline(always)]
     pub const fn from_bool(value: bool) -> Self {
         if value { Self::True } else { Self::False }
     }
