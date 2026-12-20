@@ -113,6 +113,35 @@
     pre { color: #111111; white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
     #result:empty::before { color: #555555; }
   }
+  @media (forced-colors: active) {
+    :root {
+      --bg: Canvas;
+      --panel: Canvas;
+      --line: CanvasText;
+      --text: CanvasText;
+      --muted: CanvasText;
+      --accent: Highlight;
+      --ok: LinkText;
+      --bad: CanvasText;
+    }
+    body { background: Canvas; color: CanvasText; }
+    .tab { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+    .tab[aria-selected="true"] {
+      background: Canvas; color: CanvasText; border: 2px solid CanvasText; font-weight: 700; text-decoration: underline;
+    }
+    input, select, textarea { background: Field; color: FieldText; border: 1px solid ButtonText; }
+    button.run { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+    button.primary { border-color: Highlight; color: LinkText; }
+    button.run:disabled, input:disabled, select:disabled, textarea:disabled {
+      color: GrayText; border-color: GrayText; border-style: dashed; opacity: 1;
+    }
+    :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+    #status.ok { color: LinkText; font-weight: 600; }
+    #status.bad { color: CanvasText; font-weight: 700; text-decoration: underline; }
+    pre { color: CanvasText; }
+    #result:empty::before { color: CanvasText; }
+    .out, .out-head, .atpg { border-color: CanvasText; }
+  }
 </style>
 </head>
 <body data-wasm="loading" data-mode="ternary" data-seq="0">

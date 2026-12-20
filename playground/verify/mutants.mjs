@@ -292,6 +292,34 @@ const MUTANTS = [
     replace: ".tab[aria-selected=\"true\"] { color: #111111; }",
     expectFailure: "打印媒体",
   },
+  {
+    id: "forced-tab-selected-style-missing",
+    description: "强制颜色模式选中页签退化为与未选中相同的边框/字重/下划线",
+    find: '    .tab[aria-selected="true"] {\n      background: Canvas; color: CanvasText; border: 2px solid CanvasText; font-weight: 700; text-decoration: underline;\n    }',
+    replace: '    .tab[aria-selected="true"] {\n      background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; font-weight: 400; text-decoration: none;\n    }',
+    expectFailure: "高对比度",
+  },
+  {
+    id: "forced-tab-color-only",
+    description: "强制颜色模式选中页签只靠 Highlight 填色区分，没有粗体/加粗边框/下划线非颜色线索",
+    find: "background: Canvas; color: CanvasText; border: 2px solid CanvasText; font-weight: 700; text-decoration: underline;",
+    replace: "background: Highlight; color: HighlightText; border: 1px solid ButtonText; font-weight: 400; text-decoration: none;",
+    expectFailure: "高对比度",
+  },
+  {
+    id: "forced-focus-outline-none",
+    description: "强制颜色模式移除焦点轮廓，键盘焦点不可见",
+    find: ":focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }",
+    replace: ":focus-visible { outline: none; outline-offset: 2px; }",
+    expectFailure: "高对比度",
+  },
+  {
+    id: "forced-disabled-opacity",
+    description: "强制颜色模式禁用控件仍以透明度弱化，虚线非颜色线索失效",
+    find: "color: GrayText; border-color: GrayText; border-style: dashed; opacity: 1;",
+    replace: "color: GrayText; border-color: GrayText; border-style: dashed; opacity: .35;",
+    expectFailure: "高对比度",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {
