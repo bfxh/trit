@@ -1,10 +1,10 @@
-//! CPU 可落地性基准：加权 F₃ 线性式 / Golay 伴随式 / 流式 mod-3 校验。
+//! CPU 可落地性基准：加权 F₃ 线性式 / Golay 伴随式 / 流式 mod-3 校验；同输入、同输出。
 //!
-//! 目的不是证明 CPU 一定变快，而是同输入、同输出量：
 //! - 旧标量加权线性式（冻结参考，对应优化前的 `Golay11::syndrome`）
 //! - 仓库现在的 `Golay11::syndrome`（6+5 分块查表 + 5 路 F₃ 平面加法）
 //! - 位平面 + `popcount`（基准确立的等价实现）
 //! - 2-bit 打包 + 字节 LUT 的二进制式基线
+//!
 //! 运行：`cargo bench -p trit-ops --bench f3_linear`
 
 use std::hint::black_box;
