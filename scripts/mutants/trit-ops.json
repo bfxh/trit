@@ -301,5 +301,21 @@
   "new": "let a = (0u8, 0u8);",
   "pkg": "trit-ops",
   "filter": "full_space_up_to_two_errors_truth_table"
+ },
+ {
+  "name": "ops-frame: 校验第二路权重错位到第一路",
+  "file": "crates/trit-ops/src/frame/checksum.rs",
+  "old": "acc[1] += i32::from(w[1]) * v;",
+  "new": "acc[1] += i32::from(w[0]) * v;",
+  "pkg": "trit-ops",
+  "filter": "checksum_matches_scalar_reference_across_period_boundaries"
+ },
+ {
+  "name": "ops-frame: 十六进制编码高半字节写成低半字节",
+  "file": "crates/trit-ops/src/frame.rs",
+  "old": "out.push(HEX[usize::from(b >> 4)]);",
+  "new": "out.push(HEX[usize::from(b & 0x0f)]);",
+  "pkg": "trit-ops",
+  "filter": "hex_roundtrip_matches_old_format_all_bytes"
  }
 ]
