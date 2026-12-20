@@ -4,6 +4,8 @@
 生成/核对；不要手改。证明见 TritFormal.WgslPack（源级模型）。
 -/
 
+import Init.Data.String.Legacy
+
 namespace TritFormal.WGSL
 
 def tritsPerWordSource : String :=

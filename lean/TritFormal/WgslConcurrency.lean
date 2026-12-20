@@ -1,3 +1,5 @@
+import Init.Data.List.Perm
+import Init.Data.List.Pairwise
 import TritFormal.WgslSplitK
 import TritFormal.WgslTernary
 

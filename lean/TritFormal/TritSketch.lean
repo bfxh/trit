@@ -1,5 +1,9 @@
 /- Nonadaptive XOR sketches on legal trits. Any collision on the virtual
    four-symbol space can be transported to a separating legal pair. -/
+import Init.Data.List.Perm
+import Init.Data.List.Nat.Pairwise
+import Init.Data.List.Pairwise
+import Init.Data.List.FinRange
 import TritFormal.TritParity
 
 namespace TritFormal.TritParity

@@ -32,6 +32,8 @@ trit-formal / WSPGaugeScaleCheck.lean
 `tests/gauge_scale_check.rs` 共用同一张位模式表。
 -/
 
+import Init.Data.Order.PackageFactories
+import Init.Grind.Ordered.Rat
 import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPF32Bits
 

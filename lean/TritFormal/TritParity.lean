@@ -1,5 +1,6 @@
 /- Exact sum over the legal alphabet. A query is XOR of any local one-bit
    predicates, not one read of one rail. Cost = worst number of answers. -/
+import Init.Data.Int.DivMod.Lemmas
 import TritFormal.TritMod3
 
 namespace TritFormal.TritParity

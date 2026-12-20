@@ -21,6 +21,7 @@ trit-formal / WSPLogicCellAccept.lean
 不是任意 DFA，也不是 Rust refinement。零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPLogicCellWords
 
 open TritFormal.WSP

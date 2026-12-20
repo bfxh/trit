@@ -18,6 +18,7 @@ for row in 0..rows {
 而是先把循环 ↔ 块写这一步补上。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WspTile
 
 open TritFormal

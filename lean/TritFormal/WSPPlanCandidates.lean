@@ -21,6 +21,7 @@ trit-formal / WSPPlanCandidates.lean
 候选列表的逐例一致由 `lean_vectors/candidates.rs` 真跑 `hidden_candidates` 对拍。
 -/
 
+import Init.Data.List.Pairwise
 import TritFormal.WSPPlanVerify
 
 set_option autoImplicit false

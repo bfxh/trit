@@ -1,3 +1,6 @@
+import Init.Data.String.Legacy
+import Init.Data.String.Csimp
+import Init.Data.Int.Repr
 import TritFormal.ModNCert
 
 /-!

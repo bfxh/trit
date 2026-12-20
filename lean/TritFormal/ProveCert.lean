@@ -13,6 +13,10 @@ trit-formal / ProveCert.lean
 `a*d` 与 `c*b`，不保证两侧在分母为零的点上有定义。`modn`、`gf2`、`gf3`、`witness`
 不在本轮。
 -/
+import Init.Data.String.Legacy
+import Init.Data.String.Csimp
+import Init.Data.String.Search
+import Init.Data.Int.Repr
 namespace ProveCert
 
 /-- 单项：指数向量（固定 3 槽，与证书 JSON 的键宽一致）与整数系数。 -/

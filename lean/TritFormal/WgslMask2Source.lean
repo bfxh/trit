@@ -4,6 +4,8 @@ crates/trit-gpu/src/matmul/mask2_k16.wgsl 全文生成/核对；不要手改。
 证明见 TritFormal.WgslMask2（源级模型），Naga/驱动翻译不在证明范围内。
 -/
 
+import Init.Data.String.Legacy
+
 namespace TritFormal.WGSL
 
 def mainMask2Source : String :=

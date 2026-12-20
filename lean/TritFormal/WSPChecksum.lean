@@ -21,6 +21,7 @@ trit-formal / WSPChecksum.lean
 所有定理零 `Classical.choice`。
 -/
 
+import Init.Data.Nat.Coprime
 import TritFormal.WSPWire
 
 set_option maxRecDepth 100000

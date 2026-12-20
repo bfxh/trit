@@ -18,6 +18,7 @@ WSP1 文本、f32 `scale` / `bias_f32` 仍不在模型里。
 零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSP
 
 namespace TritFormal

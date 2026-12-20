@@ -39,6 +39,7 @@ trit-formal / WSPPatchTx.lean
 零依赖：只用 Lean 核心库。
 -/
 
+import Init.Data.List.Pairwise
 import TritFormal.WSP
 
 namespace TritFormal
