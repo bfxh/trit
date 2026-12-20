@@ -1589,8 +1589,8 @@
   {
     "name": "wspace-scale: 合并不应用 scale",
     "file": "crates/trit-wspace/src/task_merge.rs",
-    "old": "    let mut net = base.clone();\n    Patch::new(edits).apply(&mut net)?;\n    Patch::new(scale_edits).apply(&mut net)?;\n    let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;\n    apply_bias_f32(&mut net, &bias_f32)?;\n    Ok(net)",
-    "new": "    let mut net = base.clone();\n    Patch::new(edits).apply(&mut net)?;\n    Patch::new(Vec::<Edit>::new()).apply(&mut net)?;\n    let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;\n    apply_bias_f32(&mut net, &bias_f32)?;\n    Ok(net)",
+    "old": "    let mut net = base.clone();\n    Patch::new(edits).apply(&mut net)?;\n    Patch::new(scale_edits).apply(&mut net)?;\n    let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;\n    copy_bias_f32(base, &mut net)?;\n    apply_bias_f32(&mut net, &bias_f32)?;\n    Ok(net)",
+    "new": "    let mut net = base.clone();\n    Patch::new(edits).apply(&mut net)?;\n    Patch::new(Vec::<Edit>::new()).apply(&mut net)?;\n    let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;\n    copy_bias_f32(base, &mut net)?;\n    apply_bias_f32(&mut net, &bias_f32)?;\n    Ok(net)",
     "pkg": "trit-wspace",
     "filter": "merge_single_scale_delta"
   },
@@ -3749,8 +3749,8 @@
   {
     "name": "wspace: transplant 只查形状不查残差拓扑",
     "file": "crates/trit-wspace/src/transplant.rs",
-    "old": "    source.check_same_topology(dest, \"transplant\")?;\n    let src = source.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    if src.is_residual() || dst.is_residual() {\n        return Err(Error::Wire(format!(\n            \"残差跳连层不支持单元移植（层 {layer}）\"\n        )));\n    }",
-    "new": "    if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }\n    let src = source.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {\n        layer,\n        row: 0,\n        col: 0,\n    })?;",
+    "old": "    source.check_same_topology(dest, \"transplant\")?;\n    let src = source.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;\n    if src.is_residual() || dst.is_residual() { return Err(Error::Wire(format!(\"残差跳连层不支持单元移植（层 {layer}）\"))); }",
+    "new": "    if source.arch() != dest.arch() { return Err(crate::error::Error::ArchMismatch); }\n    let src = source.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;\n    let dst = dest.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;",
     "pkg": "trit-wspace",
     "filter": "r85_transplant_and_rebase_reject_residual_topology_mismatch",
     "target": "test:redteam"
@@ -4392,6 +4392,69 @@
     "new": "let _ = net;",
     "pkg": "trit-wspace",
     "filter": "r126_gauge_normalize_rejects_quadratic_row_sort",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-facts: SetBias noop 忽略 bias_f32 整层清空",
+    "file": "crates/trit-wspace/src/certify/facts.rs",
+    "old": "one.bias_trit(row) == Some(to) && one.bias_f32().is_empty()",
+    "new": "one.bias_trit(row) == Some(to)",
+    "pkg": "trit-wspace",
+    "filter": "r127_patch_facts_noop_accounts_for_bias_f32_mutations",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-facts: SwapRows noop 忽略 bias_f32 行位模式",
+    "file": "crates/trit-wspace/src/certify/facts.rs",
+    "old": "                    && one.bias_f32().get(a).copied().map(f32::to_bits)\n                        == one.bias_f32().get(b).copied().map(f32::to_bits)\n                    && (0..one.cols()).all(|col| one.trit(a, col) == one.trit(b, col))",
+    "new": "                    && (0..one.cols()).all(|col| one.trit(a, col) == one.trit(b, col))",
+    "pkg": "trit-wspace",
+    "filter": "r127_patch_facts_noop_accounts_for_bias_f32_mutations",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-facts: NegateRow noop 忽略 bias_f32 取反",
+    "file": "crates/trit-wspace/src/certify/facts.rs",
+    "old": "            row < one.rows()\n                && one.bias_f32().is_empty()\n                && one.bias_trit(row) == Some(Trit::Zero)",
+    "new": "            row < one.rows()\n                && one.bias_trit(row) == Some(Trit::Zero)",
+    "pkg": "trit-wspace",
+    "filter": "r127_patch_facts_noop_accounts_for_bias_f32_mutations",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task: 应用任务向量前未恢复基准 bias_f32",
+    "file": "crates/trit-wspace/src/task.rs",
+    "old": "        Patch::new(scale_edits).apply(&mut net)?;\n        crate::task_merge::copy_bias_f32(base, &mut net)?;\n",
+    "new": "        Patch::new(scale_edits).apply(&mut net)?;\n",
+    "pkg": "trit-wspace",
+    "filter": "r128_task_vector_round_trip_restores_bias_f32_after_set_bias",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task: 等权合并前未恢复基准 bias_f32",
+    "file": "crates/trit-wspace/src/task_merge.rs",
+    "old": "    let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;\n    copy_bias_f32(base, &mut net)?;\n",
+    "new": "    let bias_f32 = merge_bias_f32(base, tasks, &vec![1.0; tasks.len()])?;\n",
+    "pkg": "trit-wspace",
+    "filter": "r129_merges_preserve_bias_f32_when_vote_clears_layer_bias",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task: 加权合并前未恢复基准 bias_f32",
+    "file": "crates/trit-wspace/src/task_merge.rs",
+    "old": "    let bias_f32 = merge_bias_f32(base, tasks, weights)?;\n    copy_bias_f32(base, &mut net)?;\n",
+    "new": "    let bias_f32 = merge_bias_f32(base, tasks, weights)?;\n",
+    "pkg": "trit-wspace",
+    "filter": "r129_merges_preserve_bias_f32_when_vote_clears_layer_bias",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task: 移植未拒绝带 f32 偏置的层",
+    "file": "crates/trit-wspace/src/transplant.rs",
+    "old": "    if !src.bias_f32().is_empty() || !dst.bias_f32().is_empty() { return Err(Error::Wire(format!(\"f32 偏置层不支持单元移植（层 {layer}）\"))); }\n",
+    "new": "    let _ = (src.bias_f32(), dst.bias_f32());\n",
+    "pkg": "trit-wspace",
+    "filter": "r130_transplant_rejects_layers_with_bias_f32",
     "target": "test:redteam"
   }
 ]

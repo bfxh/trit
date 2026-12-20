@@ -112,6 +112,7 @@ impl TaskVector {
             })
             .collect();
         Patch::new(scale_edits).apply(&mut net)?;
+        crate::task_merge::copy_bias_f32(base, &mut net)?;
         crate::task_merge::apply_bias_f32(&mut net, &self.bias_f32)?;
         Ok(net)
     }
@@ -134,7 +135,6 @@ impl TaskVector {
             },
         }
     }
-
     /// 空向量（λ = 0：丢弃全部差分）。
     pub(crate) fn empty(&self) -> Self {
         Self {

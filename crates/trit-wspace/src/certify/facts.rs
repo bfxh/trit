@@ -7,12 +7,10 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Value, json};
-
 use crate::edit::{Edit, Patch};
 use crate::net::Net;
 use crate::trit::Trit;
-
+use serde_json::{Value, json};
 /// 补丁自身的事实（与行为无关的部分）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PatchFacts {
@@ -92,8 +90,7 @@ fn is_noop(net: &Net, edit: &Edit) -> bool {
             .is_some_and(|current| current == to),
         Edit::SetBias { layer, row, to, .. } => net
             .layer(layer)
-            .and_then(|one| one.bias_trit(row))
-            .is_some_and(|current| current == to),
+            .is_some_and(|one| one.bias_trit(row) == Some(to) && one.bias_f32().is_empty()),
         Edit::SetScale { layer, row, to, .. } => net
             .layer(layer)
             .and_then(|one| one.scale(row))
@@ -107,11 +104,14 @@ fn is_noop(net: &Net, edit: &Edit) -> bool {
                     && b < one.rows()
                     && one.bias_trit(a) == one.bias_trit(b)
                     && one.scale(a) == one.scale(b)
+                    && one.bias_f32().get(a).copied().map(f32::to_bits)
+                        == one.bias_f32().get(b).copied().map(f32::to_bits)
                     && (0..one.cols()).all(|col| one.trit(a, col) == one.trit(b, col))
             })
         }
         Edit::NegateRow { layer, row } => net.layer(layer).is_some_and(|one| {
             row < one.rows()
+                && one.bias_f32().is_empty()
                 && one.bias_trit(row) == Some(Trit::Zero)
                 && (0..one.cols()).all(|col| one.trit(row, col) == Some(Trit::Zero))
         }),

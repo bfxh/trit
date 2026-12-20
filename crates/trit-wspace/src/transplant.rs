@@ -1,6 +1,6 @@
 //! 跨层单元移植：把一个隐藏单元连同它的入边、偏置、scale 和**出边**整体搬到另一个网络。
 //! 第 `l` 层第 `r` 行是隐藏单元，第 `l+1` 层第 `r` 列是它的出边，两类坐标一起改；输出层只搬行。
-//! 产物是普通 [`Patch`]（逐点编辑），可以再走事务、审计日志、三方重放。
+//! 产物是普通 [`Patch`]（逐点编辑），可以再走事务、审计日志、三方重放；带 f32 偏置的层判错。
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
@@ -10,23 +10,13 @@ use std::collections::BTreeSet;
 ///
 /// 只生成与 `dest` 现状不同的编辑；`rows` 为空时返回空补丁。重复行号判错，
 /// 避免“搬了两遍”这种静默语义。
+#[rustfmt::skip]
 pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) -> Result<Patch> {
     source.check_same_topology(dest, "transplant")?;
-    let src = source.layer(layer).ok_or(Error::OutOfBounds {
-        layer,
-        row: 0,
-        col: 0,
-    })?;
-    let dst = dest.layer(layer).ok_or(Error::OutOfBounds {
-        layer,
-        row: 0,
-        col: 0,
-    })?;
-    if src.is_residual() || dst.is_residual() {
-        return Err(Error::Wire(format!(
-            "残差跳连层不支持单元移植（层 {layer}）"
-        )));
-    }
+    let src = source.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;
+    let dst = dest.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;
+    if src.is_residual() || dst.is_residual() { return Err(Error::Wire(format!("残差跳连层不支持单元移植（层 {layer}）"))); }
+    if !src.bias_f32().is_empty() || !dst.bias_f32().is_empty() { return Err(Error::Wire(format!("f32 偏置层不支持单元移植（层 {layer}）"))); }
     let mut seen = BTreeSet::new();
     for &row in rows {
         if row >= src.rows() {
