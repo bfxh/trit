@@ -120,16 +120,23 @@ impl Rail {
     /// 精确三值点积（双导轨，4 组 `AND + popcount`）。
     ///
     /// 两个向量长度必须相同。
+    #[inline]
     pub fn dot(&self, other: &Rail) -> i64 {
         assert_eq!(self.len, other.len, "点积长度不一致");
         let mut acc = 0i64;
-        for i in 0..self.pos.len() {
-            let (ap, an) = (self.pos[i], self.neg[i]);
-            let (bp, bn) = (other.pos[i], other.neg[i]);
-            acc += (ap & bp).count_ones() as i64;
-            acc += (an & bn).count_ones() as i64;
-            acc -= (ap & bn).count_ones() as i64;
-            acc -= (an & bp).count_ones() as i64;
+        for (((&ap, &an), &bp), &bn) in self
+            .pos
+            .iter()
+            .zip(&self.neg)
+            .zip(&other.pos)
+            .zip(&other.neg)
+        {
+            // pos/neg 两导轨互不重叠：同号匹配可先 OR 再 popcount，异号同理，
+            // 每个字从 4 次 popcount 降到 2 次。
+            let positive = (ap & bp) | (an & bn);
+            let negative = (ap & bn) | (an & bp);
+            acc += positive.count_ones() as i64;
+            acc -= negative.count_ones() as i64;
         }
         acc
     }
