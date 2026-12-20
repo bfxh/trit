@@ -78,15 +78,11 @@ impl core::ops::BitXor for Ternary {
 
     #[inline(always)]
     fn bitxor(self, other: Self) -> Self {
-        let (a, b) = (self.index() as u8, other.index() as u8);
-        let v: usize = if a == 1 || b == 1 {
-            1
-        } else if a == b {
-            0
-        } else {
-            2
-        };
-        Self::from_index(v)
+        match (self, other) {
+            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
+            (Self::True, Self::True) | (Self::False, Self::False) => Self::False,
+            _ => Self::True,
+        }
     }
 } // END K3 OPS
 
