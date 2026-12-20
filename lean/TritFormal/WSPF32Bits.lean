@@ -44,6 +44,8 @@ f32 的算术（round-to-nearest、`resid` 跳连的数值语义）、`setScale`
    把“指数域全 1 = 非有限”“有限位模式上 `> 0.0` = 符号位 0 且非零”固定下来。
 -/
 
+import Init.Grind.Homo.Extra
+import Init.Data.UInt.Bitwise
 namespace TritFormal
 namespace WSP
 namespace F32Bits

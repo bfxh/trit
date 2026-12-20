@@ -26,6 +26,7 @@ best/kept 左到右一遍扫描实现由 `WSPGaugeScan` 覆盖，首行预筛分
 `resid`；`search` 的具体状态转移与预算截断仍未建模。
 -/
 
+import Init.Data.List.Lex
 import TritFormal.WSPGaugePrefilter
 
 set_option autoImplicit false

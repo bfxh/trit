@@ -21,6 +21,8 @@ trit-formal / WSPPlanGauge.lean
 层不变量的完整证明留给后续模块，这里只对 `wfB` 层陈述可靠性。
 -/
 
+import Init.Data.List.Nat.Range
+import Init.Data.List.Pairwise
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPF32Bits
 

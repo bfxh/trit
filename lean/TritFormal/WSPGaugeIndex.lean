@@ -1,3 +1,4 @@
+import Init.Data.List.Nat.Range
 import TritFormal.WSPGaugePerm
 
 /-!

@@ -30,6 +30,7 @@ f32 边界：`scales` 与 `biasF32` 在这里都是 **32-bit 位模式 payload**
 `SetScale` 的定位写见 `WspCore.setScale`；`net.rs` 的 f32 读数/乘法仍不在模型里。
 -/
 
+import Init.Data.List.Nat.TakeDrop
 import TritFormal.WspCore
 
 namespace WLayer

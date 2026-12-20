@@ -14,6 +14,7 @@ trit-formal / WSPLogicCompileReadout.lean
 最后一块列表工具：`range n` 上的函数只在支撑集 `S` 上非零时，和等于
 `S` 上的和；`S` 还是必须带 `Nodup` 与越界前提。
 -/
+import Init.Data.List.Pairwise
 import TritFormal.WSPLogicCompile
 
 namespace TritFormal
