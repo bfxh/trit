@@ -31,6 +31,9 @@ scale 不变量，`zipper_statePaths_netKey_lt_iff_skeleton` 据此把整网键�
 import TritFormal.WSPCanonicalStatePath
 import TritFormal.WSPGaugeScan
 import TritFormal.WSPCanonicalNetKey
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

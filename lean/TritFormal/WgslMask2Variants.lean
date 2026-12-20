@@ -2,6 +2,9 @@ import TritFormal.WgslMask2
 import TritFormal.WgslTernary
 import TritFormal.WgslDp4a
 import TritFormal.WgslMask2VariantsSource
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 `crates/trit-gpu/src/matmul/mask2/` 下实验变体的源级模型。

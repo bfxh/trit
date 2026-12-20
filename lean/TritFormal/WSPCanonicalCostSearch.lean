@@ -20,6 +20,9 @@ kept 候选。`WSPCanonicalFuelSearch` 的 `searchBestFuel` 只有一套列表�
 -/
 
 import TritFormal.WSPCanonicalFuelSearch
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

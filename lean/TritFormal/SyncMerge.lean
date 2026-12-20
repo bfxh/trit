@@ -32,6 +32,8 @@ trit-formal / SyncMerge.lean
 -/
 
 import Init.Data.List.Perm
+import Init.RCases
+import Init.Omega
 namespace TritFormal
 namespace SyncMerge
 

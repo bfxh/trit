@@ -2,6 +2,8 @@ import Init.Data.List.Perm
 import Init.Data.List.Pairwise
 import TritFormal.WgslSplitK
 import TritFormal.WgslTernary
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # WGSL 并发内存模型：barrier 分相与 `atomicAdd` 交换律

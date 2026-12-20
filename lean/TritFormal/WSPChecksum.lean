@@ -23,6 +23,8 @@ trit-formal / WSPChecksum.lean
 
 import Init.Data.Nat.Coprime
 import TritFormal.WSPWire
+import Init.RCases
+import Init.Omega
 
 set_option maxRecDepth 100000
 

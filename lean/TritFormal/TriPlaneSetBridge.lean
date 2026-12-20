@@ -18,6 +18,7 @@ trit-formal / TriPlaneSetBridge.lean
 
 import TritFormal.TriPlaneSet
 import TritFormal.TriPlaneSetStruct
+import Init.NotationExtra
 
 namespace TriPlane
 namespace HeapVec

@@ -18,6 +18,8 @@ trit-formal / BalancedCodec.lean
 `Nat.mod_lt` 证明 `q + 1 < n`。
 -/
 import TritFormal.Balanced
+import Init.Omega
+import Init.Data.List.Lemmas
 
 namespace Balanced
 

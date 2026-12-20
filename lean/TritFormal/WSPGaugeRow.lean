@@ -11,6 +11,7 @@ trit-formal / WSPGaugeRow.lean
 
 import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPGauge
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

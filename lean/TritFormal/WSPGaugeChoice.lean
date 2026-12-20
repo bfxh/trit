@@ -28,6 +28,8 @@ best/kept 左到右一遍扫描实现由 `WSPGaugeScan` 覆盖，首行预筛分
 
 import Init.Data.List.Lex
 import TritFormal.WSPGaugePrefilter
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

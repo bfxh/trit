@@ -28,6 +28,7 @@ import Init.Data.List.OfFn
 import Init.Data.List.Nat.Range
 import Init.Data.List.Count
 import TritFormal.TriPlaneSet
+import Init.Omega
 
 namespace TriPlane
 namespace Packed

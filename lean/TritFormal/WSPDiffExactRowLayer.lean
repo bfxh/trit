@@ -19,6 +19,9 @@ trit-formal / WSPDiffExactRowLayer.lean
 -/
 import TritFormal.WSPDiffExactLayer
 import TritFormal.WSPDiffExactRow
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

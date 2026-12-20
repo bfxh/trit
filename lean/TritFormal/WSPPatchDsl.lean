@@ -27,6 +27,7 @@ DSL 只有四种规则：
 -/
 
 import TritFormal.WSPDiff
+import Init.RCases
 
 namespace TritFormal
 namespace WSP

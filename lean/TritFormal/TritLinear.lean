@@ -5,6 +5,9 @@ decision tree or a fixed XOR sketch between the plain mod-3 sum and any
 F3-linear form with no zero coefficients, without changing query count. -/
 
 import TritFormal.TritSketch
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal.TritParity
 namespace Linear

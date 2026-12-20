@@ -31,6 +31,7 @@ import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapAssignBinary
 import TritFormal.TriPlaneHeapNot
 import TritFormal.TriPlaneHeapReplaceUnknowns
+import Init.Omega
 
 namespace TriPlane
 

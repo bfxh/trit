@@ -1,4 +1,6 @@
 import TritFormal.WSPCanonicalStateSearch
+import Init.RCases
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

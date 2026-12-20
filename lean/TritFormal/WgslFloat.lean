@@ -1,5 +1,7 @@
 import TritFormal.WgslTernary
 import TritFormal.WgslFloatSource
+import Init.RCases
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/float.wgsl` 的源级结构与索引安全模型。

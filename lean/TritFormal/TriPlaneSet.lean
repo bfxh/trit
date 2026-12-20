@@ -21,6 +21,7 @@ Rust 的 `try_set` 在写入后检查 `unknowns` 是否全零；最后一个 `Un
 -/
 
 import TritFormal.TriPlane
+import Init.Omega
 
 namespace TriPlane
 namespace Packed

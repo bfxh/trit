@@ -1,4 +1,6 @@
 import TritFormal.WSPGaugeBubble
+import Init.RCases
+import Init.Omega
 
 set_option maxRecDepth 100000
 

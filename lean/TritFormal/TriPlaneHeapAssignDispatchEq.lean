@@ -23,6 +23,7 @@ import TritFormal.TriPlaneHeapAssignDispatch
 import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignB
 import TritFormal.TriPlaneHeapAssignBinary
+import Init.RCases
 
 namespace TriPlane
 

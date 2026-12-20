@@ -1,4 +1,7 @@
 import TritFormal.WgslTextureSource
+import Init.Omega
+import Init.Data.Nat.Bitwise.Lemmas
+import Init.Data.Nat.Lemmas
 
 /-!
 `crates/trit-gpu/src/texture.wgsl`、`sampler_common.wgsl`、`sampler_entry.wgsl` 与

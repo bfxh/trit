@@ -1,4 +1,7 @@
 import TritFormal.WSPCanonicalPrunedSearch
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

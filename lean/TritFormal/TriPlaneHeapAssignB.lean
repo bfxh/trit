@@ -30,6 +30,8 @@ import TritFormal.TriPlaneAssign
 import TritFormal.TriPlaneHeap
 import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapReplaceUnknowns
+import Init.Omega
+import Init.NotationExtra
 
 namespace TriPlane
 

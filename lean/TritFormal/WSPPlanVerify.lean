@@ -18,6 +18,8 @@ trit-formal / WSPPlanVerify.lean
 验证器接受的证书展开成可复核的语义结论。
 -/
 import TritFormal.WSPSkip
+import Init.RCases
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

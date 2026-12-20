@@ -1,4 +1,5 @@
 import TritFormal.WgslWf32Source
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/matmul_wf32.wgsl`、`matmul_wf32_transpose.wgsl`、

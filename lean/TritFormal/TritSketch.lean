@@ -5,6 +5,9 @@ import Init.Data.List.Nat.Pairwise
 import Init.Data.List.Pairwise
 import Init.Data.List.FinRange
 import TritFormal.TritParity
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal.TritParity
 namespace Sketch

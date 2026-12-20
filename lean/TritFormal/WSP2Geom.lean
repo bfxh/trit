@@ -31,6 +31,9 @@ Rust 侧对外部索引 JSON 做两件事：
 -/
 
 import TritFormal.WSPPack
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

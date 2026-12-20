@@ -43,6 +43,9 @@ if prefix.cmp(best_key[..prefix.len]) == Equal         // 已完成层键相等
 -/
 
 import TritFormal.WSPCanonicalPrunedSearch
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

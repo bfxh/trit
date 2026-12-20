@@ -3,6 +3,9 @@ import TritFormal.WSPCanonicalStateSearch
 import TritFormal.WSPCanonicalNetKey
 import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeRuleSafe
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # 行序规范形：可执行的行键排序

@@ -21,6 +21,9 @@ trit-formal / WSPGaugePrefilter.lean
 
 import TritFormal.WSPGaugeCandidate
 import TritFormal.WSPCanonicalKey
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

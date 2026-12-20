@@ -1,5 +1,8 @@
 import Init.Data.List.Nat.Range
 import TritFormal.WSPGaugePerm
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # 候选编号 ↔ 置换：factoradic 反排名的模型

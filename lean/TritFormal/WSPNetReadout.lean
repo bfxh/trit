@@ -16,6 +16,7 @@ IEEE-754 舍入不在本模型内（由 `WSPF32Bits` 与 Rust 向量对拍覆盖
 -/
 import Init.Data.Int.Repr
 import TritFormal.WSP
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

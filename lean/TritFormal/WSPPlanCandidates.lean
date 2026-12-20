@@ -23,6 +23,8 @@ trit-formal / WSPPlanCandidates.lean
 
 import Init.Data.List.Pairwise
 import TritFormal.WSPPlanVerify
+import Init.RCases
+import Init.Omega
 
 set_option autoImplicit false
 

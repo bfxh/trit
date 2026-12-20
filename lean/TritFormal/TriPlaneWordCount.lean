@@ -26,6 +26,7 @@ trit-formal / TriPlaneWordCount.lean
 
 import TritFormal.TriPlaneWord
 import TritFormal.TriPlaneBool
+import Init.Omega
 
 namespace TriPlane
 namespace WordBits

@@ -22,6 +22,7 @@ DFS 建模成 `CostTree → Option (List (List Int))`，并给出成功/失败�
 
 import TritFormal.WSPCanonicalPrunedSearch
 import TritFormal.WSPBudgetPair
+import Init.RCases
 
 set_option autoImplicit false
 
