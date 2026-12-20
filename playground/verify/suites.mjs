@@ -1232,6 +1232,269 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["text-spacing-reflow", async (t) => {
+      await openReady(page, server);
+      const spacingAudit = () => page.evaluate(() => {
+        const round = (value) => Math.round(value * 10) / 10;
+        const rect = (element) => {
+          const box = element.getBoundingClientRect();
+          return {
+            left: round(box.left), right: round(box.right),
+            top: round(box.top), bottom: round(box.bottom),
+            width: round(box.width), height: round(box.height),
+          };
+        };
+        const visible = (element) => {
+          const style = getComputedStyle(element);
+          const box = element.getBoundingClientRect();
+          return style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0;
+        };
+        const describe = (element) => element.id
+          ? `#${element.id}`
+          : `${element.tagName.toLowerCase()}${element.className ? `.${String(element.className).split(/\s+/)[0]}` : ""}`;
+        const clipped = [];
+        for (const element of document.querySelectorAll("main *")) {
+          if (element.closest("pre, option, select, textarea")) continue;
+          if (!visible(element)) continue;
+          const ownText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
+          if (!ownText) continue;
+          const style = getComputedStyle(element);
+          let reason = null;
+          if (["hidden", "clip"].includes(style.overflowX) && element.scrollWidth > element.clientWidth + 1) {
+            reason = "own-x";
+          }
+          if (["hidden", "clip"].includes(style.overflowY) && element.scrollHeight > element.clientHeight + 1) {
+            reason = "own-y";
+          }
+          if (!reason) {
+            const box = element.getBoundingClientRect();
+            let ancestor = element.parentElement;
+            while (ancestor && ancestor !== document.body) {
+              const parentStyle = getComputedStyle(ancestor);
+              const clips = ["hidden", "clip"].includes(parentStyle.overflowX)
+                || ["hidden", "clip"].includes(parentStyle.overflowY);
+              if (clips) {
+                const parentBox = ancestor.getBoundingClientRect();
+                if (box.left < parentBox.left - 1 || box.right > parentBox.right + 1
+                  || box.top < parentBox.top - 1 || box.bottom > parentBox.bottom + 1) {
+                  reason = `ancestor:${describe(ancestor)}`;
+                  break;
+                }
+              }
+              if (["auto", "scroll"].includes(parentStyle.overflowY)
+                || ["auto", "scroll"].includes(parentStyle.overflowX)) break;
+              ancestor = ancestor.parentElement;
+            }
+          }
+          if (reason) {
+            clipped.push({
+              target: describe(element),
+              text: element.textContent.trim().slice(0, 40),
+              reason,
+            });
+          }
+        }
+        const controls = [...document.querySelectorAll("button, input, select, textarea")]
+          .filter(visible)
+          .map((element) => ({ id: element.id || element.tagName.toLowerCase(), rect: rect(element) }));
+        const overlaps = [];
+        for (let first = 0; first < controls.length; first += 1) {
+          for (let second = first + 1; second < controls.length; second += 1) {
+            const a = controls[first].rect;
+            const b = controls[second].rect;
+            const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (overlapX > 1 && overlapY > 1) overlaps.push([controls[first].id, controls[second].id]);
+          }
+        }
+        const status = document.getElementById("status");
+        const meta = document.getElementById("meta");
+        const head = document.querySelector(".out-head");
+        const statusBox = status.getBoundingClientRect();
+        const metaBox = meta.getBoundingClientRect();
+        const headBox = head.getBoundingClientRect();
+        const inside = (child, parent) => (
+          child.left >= parent.left - 1 && child.right <= parent.right + 1
+          && child.top >= parent.top - 1 && child.bottom <= parent.bottom + 1
+        );
+        return {
+          innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          controls,
+          overlaps,
+          clipped,
+          statusMetaOverlap: (
+            Math.min(statusBox.right, metaBox.right) - Math.max(statusBox.left, metaBox.left) > 1
+            && Math.min(statusBox.bottom, metaBox.bottom) - Math.max(statusBox.top, metaBox.top) > 1
+          ),
+          statusInsideHead: inside(statusBox, headBox),
+          metaInsideHead: inside(metaBox, headBox),
+        };
+      });
+      const auditState = async (label, width) => {
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const audit = await spacingAudit();
+        t.eq(audit.innerWidth, width, `文本间距：${label} innerWidth`);
+        t.check(audit.documentWidth <= width && audit.bodyWidth <= width,
+          `文本间距：${label} 页面出现横向滚动（document=${audit.documentWidth}, body=${audit.bodyWidth}, 视口=${width}）`);
+        t.eq(audit.controls.length, 12, `文本间距：${label} 可见交互控件数量`);
+        const outOfView = audit.controls.filter((control) => (
+          control.rect.left < -1 || control.rect.right > width + 1
+        ));
+        t.eq(outOfView.length, 0, `文本间距：${label} 控件超出视口：${short(outOfView)}`);
+        t.eq(audit.overlaps.length, 0, `文本间距：${label} 控件重叠：${short(audit.overlaps)}`);
+        t.eq(audit.clipped.length, 0, `文本间距：${label} 文本被裁剪：${short(audit.clipped)}`);
+        t.eq(audit.statusMetaOverlap, false, `文本间距：${label} 状态与 meta 重叠`);
+        t.check(audit.statusInsideHead && audit.metaInsideHead, `文本间距：${label} 状态栏文本超出容器`);
+        return audit;
+      };
+      try {
+        await page.setViewport(320, 640);
+        await page.evaluate(() => {
+          const style = document.createElement("style");
+          style.id = "wcag-text-spacing";
+          style.textContent = "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }";
+          document.head.appendChild(style);
+        });
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const computed = await page.evaluate(() => ({
+          letterSpacing: getComputedStyle(document.body).letterSpacing,
+          lineHeight: getComputedStyle(document.body).lineHeight,
+          wordSpacing: getComputedStyle(document.body).wordSpacing,
+          ledeMargin: getComputedStyle(document.querySelector(".lede")).marginBottom,
+        }));
+        t.eq(computed.letterSpacing, "1.8px", "文本间距：WCAG 字距覆盖生效");
+        t.eq(computed.lineHeight, "22.5px", "文本间距：WCAG 行高覆盖生效");
+        t.eq(computed.wordSpacing, "2.4px", "文本间距：WCAG 词距覆盖生效");
+        t.eq(computed.ledeMargin, "28px", "文本间距：段落段后距覆盖生效");
+
+        const ready = await auditState("320 就绪", 320);
+        await page.click("#btn-atpg");
+        await page.waitFor(() => document.getElementById("status")?.textContent === "ATPG 完成", {
+          description: "文本间距：ATPG 完成",
+        });
+        const atpg = await auditState("320 ATPG 长状态栏", 320);
+        await page.fill("#assign", "a=THIS_IS_A_LONG_INVALID_ASSIGNMENT_VALUE_FOR_TEXT_SPACING");
+        await page.click("#btn-eval");
+        await page.waitFor(() => document.getElementById("status")?.className === "bad", {
+          description: "文本间距：触发错误长文案",
+        });
+        const error = await auditState("320 错误长文案", 320);
+
+        await page.setViewport(1280, 900);
+        const desktop = await auditState("1280 错误长文案", 1280);
+        await page.click("#tab4");
+        await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+          description: "文本间距：切换 Belnap",
+        });
+        await page.click("#btn-eval");
+        await page.waitFor(() => (
+          document.getElementById("status")?.textContent === "求值完成"
+          && document.getElementById("meta")?.textContent === "belnap"
+          && document.getElementById("result")?.textContent === "a & b\n  = F"
+        ), { description: "文本间距：Belnap 求值完成" });
+        await page.setViewport(375, 812);
+        const mobile = await auditState("375 Belnap", 375);
+        t.record("textSpacing", {
+          injected: { letterSpacing: computed.letterSpacing, lineHeight: computed.lineHeight, wordSpacing: computed.wordSpacing, paragraphMargin: computed.ledeMargin },
+          states: [
+            { label: "320 就绪", controls: ready.controls.length, clipped: ready.clipped.length },
+            { label: "320 ATPG", controls: atpg.controls.length, clipped: atpg.clipped.length },
+            { label: "320 错误", controls: error.controls.length, clipped: error.clipped.length },
+            { label: "1280 错误", controls: desktop.controls.length, clipped: desktop.clipped.length },
+            { label: "375 Belnap", controls: mobile.controls.length, clipped: mobile.clipped.length },
+          ],
+        });
+      } finally {
+        await page.resetViewport();
+      }
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["untrusted-content", async (t) => {
+      await openReady(page, server);
+      const before = await page.snapshot();
+      const domAudit = () => page.evaluate(() => ({
+        status: document.getElementById("status").textContent,
+        statusHtml: document.getElementById("status").innerHTML,
+        statusChildren: document.getElementById("status").childElementCount,
+        result: document.getElementById("result").textContent,
+        resultChildren: document.getElementById("result").childElementCount,
+        statusClass: document.getElementById("status").className,
+        mainInjected: document.querySelectorAll("main img, main svg, main script, main iframe, main object, main embed").length,
+        xss: window.__xss ?? null,
+      }));
+      const attack = async ({ label, target, value, button, reflected, encoded }) => {
+        await page.fill(`#${target}`, value);
+        const seq = await page.evaluate(() => document.body.dataset.seq);
+        await page.click(button);
+        await page.waitFor((previous) => document.body.dataset.seq !== previous, {
+          description: `未受信内容：${label} 操作完成`,
+          args: [seq],
+        });
+        const audit = await domAudit();
+        t.eq(audit.statusClass, "bad", `未受信内容：${label} 错误状态样式`);
+        t.includes(audit.status, reflected, `未受信内容：${label} 原文应作为文本显示`);
+        t.check(!audit.statusHtml.includes(reflected), `未受信内容：${label} status innerHTML 不应含未转义标记`);
+        t.includes(audit.statusHtml, encoded, `未受信内容：${label} status innerHTML 应含转义实体`);
+        t.eq(audit.statusChildren, 0, `未受信内容：${label} status 不应插入子元素`);
+        t.eq(audit.resultChildren, 0, `未受信内容：${label} result 不应插入子元素`);
+        t.eq(audit.result, before.result, `未受信内容：${label} 错误不应覆盖旧结果`);
+        t.eq(audit.mainInjected, 0, `未受信内容：${label} main 内不应出现注入元素`);
+        t.eq(audit.xss, null, `未受信内容：${label} 不应执行注入脚本`);
+        t.eq(page.exceptions.length, 0, `未受信内容：${label} 不应有未捕获异常：${short(page.exceptions)}`);
+      };
+
+      await attack({
+        label: "赋值里的 img 载荷",
+        target: "assign",
+        value: 'a=<img src= onerror=window.__xss=1>',
+        button: "#btn-eval",
+        reflected: "<img src= onerror=window.__xss=1>",
+        encoded: "&lt;img src= onerror=window.__xss=1&gt;",
+      });
+      await attack({
+        label: "网表里的 script 载荷",
+        target: "netlist",
+        value: 'input a\noutput y\n<script>window.__xss=2</script>',
+        button: "#btn-atpg",
+        reflected: "<script>window.__xss=2</script>",
+        encoded: "&lt;script&gt;window.__xss=2&lt;/script&gt;",
+      });
+      await attack({
+        label: "赋值里的实体载荷",
+        target: "assign",
+        value: 'a=&lt;img src=x onerror="window.__xss=3"&gt;',
+        button: "#btn-eval",
+        reflected: "&lt;img src=x",
+        encoded: "&amp;lt;img src=x",
+      });
+
+      await page.fill("#assign", "a=1,b=0,c=0");
+      const seq = await page.evaluate(() => document.body.dataset.seq);
+      await page.click("#btn-eval");
+      await page.waitFor((previous) => (
+        document.body.dataset.seq !== previous
+        && document.getElementById("status")?.textContent === "求值完成"
+        && document.getElementById("result")?.textContent === "a & (b | c)\n  = 0"
+      ), { description: "未受信内容：合法输入恢复求值", args: [seq] });
+      const recovered = await domAudit();
+      t.eq(recovered.statusClass, "ok", "未受信内容：恢复后状态样式");
+      t.eq(recovered.statusChildren, 0, "未受信内容：恢复后 status 无子元素");
+      t.eq(recovered.resultChildren, 0, "未受信内容：恢复后 result 无子元素");
+      t.eq(recovered.mainInjected, 0, "未受信内容：恢复后 main 无注入元素");
+      t.eq(recovered.xss, null, "未受信内容：恢复后仍无脚本执行");
+      t.record("untrustedContent", {
+        attacks: 3,
+        reflectedAsText: 3,
+        injectedNodes: recovered.mainInjected,
+        scriptExecuted: recovered.xss !== null,
+        recoveryResult: recovered.result,
+      });
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["performance-budget", async (t) => {
       await openReady(page, server);
       const netlist = "input a\ninput b\noutput y\ngate AND a b y";

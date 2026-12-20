@@ -46,7 +46,7 @@
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
    非法输入错误提示且不污染旧结果、刷新重置、站外请求为零、未捕获异常为零。
-   另有八类专项场景：
+   另有十类专项场景：
    - `random-sequence`：3 个固定种子（`0x5eed0010` / `0x5eed0021` / `0x5eed002d`）各生成 9 步
      真实交互，每步检查页签/模式一致、Belnap 禁用语义下拉、四按钮可用、状态样式与
      meta/result 形状、错误保留旧结果、切换后字段恢复模式默认值；失败自动 ddmin 收缩最小反例；
@@ -83,21 +83,35 @@
      Belnap 模式与编辑后的表达式（结果 `a | b = T`、meta=`belnap`）；
    - `wasm-load-failure`：通过本地服务器注入 `.wasm` 404，验证页面进入 `body[data-wasm="error"]`、
      状态显示 `WASM 加载失败：…`、四个运行按钮保持禁用且不泄漏未捕获异常；
+   - `text-spacing-reflow`：按 WCAG 1.4.12 注入 `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+     word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`，先断言 computed 字距/行高/词距/
+     段后距生效，再在 320×640 就绪、320 ATPG 长状态栏、320 错误长文案、1280 错误长文案、375 Belnap
+     五个状态审计：页面与 body 无横向滚动、12 个可见控件都在视口内且不重叠、文本不被自身或祖先
+     `overflow:hidden/clip` 裁剪、`#status`/`#meta` 不重叠且都在 `.out-head` 内；该场景首次运行即抓到
+     320px 错误长文案横向溢出到 341px 的真实缺陷，页面修复为 `.out-head` 增加 `gap: 4px 12px` 并给
+     `#status, #meta` 加 `min-width: 0; overflow-wrap: anywhere`；
+   - `untrusted-content`：把 HTML/脚本载荷写入 `assign` 或网表输入，验证错误文案只作为纯文本呈现：
+     原文出现在 `textContent`、`innerHTML` 含转义实体、status/result 无子元素、旧结果保留、main 内无
+     `img/svg/script/iframe/object/embed`、`window.__xss` 未被设置且无未捕获异常；覆盖 img 标签、script 标签、
+     HTML 实体双转义三类载荷，随后填入合法赋值确认求值恢复；
    - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
      真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 29 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 33 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
    WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
    主内容区 `aria-hidden`、窄屏媒体查询失效、空结果占位符低对比度、错误状态文字低对比度、
    焦点环低对比度、禁用下拉框伪装可用、同背景全屏覆盖层擦除渲染像素、页签 ArrowRight 失效、
    页签 Home 失效、页签不更新 roving tabindex、报错时移走键盘焦点、加载中初始状态误报就绪、
-   就绪前 Ctrl+Enter 无门控、WASM 未返回就提前宣布 ready），要求每个变异都被**指定检查**杀死；
+   就绪前 Ctrl+Enter 无门控、WASM 未返回就提前宣布 ready、状态栏固定高度裁剪换行文本、
+   状态文案强制不换行截断、状态文案改用 `innerHTML` 注入、异常提示改用 `innerHTML` 直出），
+   要求每个变异都被**指定检查**杀死；
    其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获，`aria-hidden-main` 只被无障碍树检查抓到
    （DOM 焦点/标签审计仍全绿），`mobile-row-no-stack` 只被响应式布局场景抓到；5 个视觉变异隔离运行后
    各自也只被 `visual-and-contrast` 场景抓到（前四者不改变 DOM/AX/几何，覆盖层变异只改变渲染像素、
-   计算样式审计仍全绿）；4 个键盘变异隔离运行后各自也只被 `keyboard-workflow` 场景抓到；3 个慢加载变异
-   隔离运行后各自也只被 `slow-wasm-load` 场景抓到；
+   计算样式审计仍全绿）；4 个键盘变异隔离运行后各自也只能被 `keyboard-workflow` 场景抓到；3 个慢加载变异
+   隔离运行后各自只被 `slow-wasm-load` 场景抓到；2 个状态栏裁剪变异隔离运行后各自只被
+   `text-spacing-reflow` 场景抓到；2 个 `innerHTML` 注入变异隔离运行后各自只被 `untrusted-content` 场景抓到；
    再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
    最后恢复原站重跑，要求回到全绿。
    `wasm-load-failure` 与 `slow-wasm-load` 覆盖加载路径两端：前者注入 `.wasm` 404，验证进入
@@ -127,7 +141,10 @@
 - `:focus-visible` 统一 2px 强调色轮廓，移除此前输入控件的 `outline: none`；
 - 初始自动求值完成后记录 `window.__tritReadyMs` 与 `performance.mark("trit:ready")` 供性能预算读取；
 - `init()` 包 `try/catch`：失败时写错误状态与 `WASM 加载失败：…`（之前是未处理 rejection + 假「就绪」）；
-- `#status` 加 `role="status" aria-live="polite"`，测试直接盯这个状态节点；
+- `#status` 加 `role="status" aria-live="polite"`，测试直接盯这个状态节点；所有状态、meta 与结果文本
+  都通过 `textContent` 写入，输入/错误文案里的 HTML 只会以纯文本呈现，不注入 DOM；
+- `.out-head` 允许换行并保留 `gap: 4px 12px`，`#status`/`#meta` 使用 `min-width: 0; overflow-wrap: anywhere`
+  并在窄屏折行，保证 WCAG 文本间距放大后在 320px 下不产生横向滚动或裁剪；
 - 内联空 favicon，避免无关 404 干扰「零失败请求」检查；
 - 四值面板接入 Belnap 等价：`belnapEquiv` 与三值 `equivalent` 共用 `{ equivalent, variable_count, counterexample }`
   形状，反例给出 B4 赋值（如 `a=F，b=N`）；变量上限 8 与 `trit belnap equiv` 一致；
@@ -174,16 +191,25 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 - 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
   操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
-  `belnapEquiv` 69、`atpg` 42）；核心套件 2058 项检查 × 2 轮全绿（20 个场景，含 27 步随机交互、
+  `belnapEquiv` 69、`atpg` 42）；核心套件 2149 项检查 × 2 轮全绿（22 个场景，含 27 步随机交互、
   11 项 Tab 顺序、111 个可见 AX 节点审计、页签方向键/Home/End 与纯键盘端到端工作流、慢加载闸门与
-  就绪前交互竞态、6 个响应式视口、3 个视觉审计状态与 8 项性能预算）；
-- 29/29 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  就绪前交互竞态、6 个响应式视口、5 个 WCAG 文本间距状态、3 类未受信内容载荷、3 个视觉审计状态与 8 项性能预算）；
+- 33/33 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
   1 步最小反例，`aria-hidden-main` 由无障碍树检查捕获，`mobile-row-no-stack` 由响应式布局检查捕获；
   5 个视觉变异（占位符低对比度、错误状态低对比度、焦点环低对比度、禁用下拉框伪装可用、全屏覆盖层擦除）
   隔离运行后各自只被 `visual-and-contrast` 场景抓到；4 个键盘变异（ArrowRight 失效、Home 失效、
   roving tabindex 不更新、报错时移走焦点）隔离运行后各自只被 `keyboard-workflow` 场景抓到；3 个慢加载变异
   （初始状态误报就绪、就绪前快捷键无门控、提前宣布 ready）隔离运行后各自只被 `slow-wasm-load` 场景抓到；
-  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2058 项检查再次全绿；
+  2 个状态栏裁剪变异（固定高度裁剪、强制不换行截断）隔离运行后各自只被 `text-spacing-reflow` 场景抓到；
+  2 个 `innerHTML` 注入变异（状态文案直出、异常提示直出）隔离运行后各自只被 `untrusted-content` 场景抓到；
+  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2149 项检查再次全绿；
+- 文本间距实测：注入 WCAG 覆盖后 computed 字距 1.8px、行高 22.5px、词距 2.4px、`.lede` 段后距 28px；
+  320×640 就绪/ATPG 长状态栏/错误长文案、1280 错误长文案、375 Belnap 五状态均无横向滚动、控件全部在
+  视口内且不重叠、无文本被自身或祖先裁剪；修复前 320px 错误长文案 document/body 宽度 341px 的横向溢出被
+  该场景捕获并已修复；
+- 未受信内容实测：img 标签、script 标签、HTML 实体双转义三类载荷均以原文进入 `textContent` 且 `innerHTML`
+  含转义实体，status/result 子元素为 0、main 内注入元素为 0、`window.__xss` 保持 null、无未捕获异常，
+  随后合法赋值 `a=1,b=0,c=0` 求值恢复 `a & (b | c) = 0`；
 - 慢加载实测：暂停 `.wasm` 响应期间状态为「正在加载 WASM…」、四按钮禁用、结果为空；Ctrl+Enter 后
   两次 rAF 仍 `data-seq` 不变、状态与结果不变、未捕获异常 0；加载中切 Belnap 并改 `exprA` 为 `a | b`，
   放行后 `body[data-wasm=ready]`、四按钮启用、首次求值结果 `a | b = T`（meta=`belnap`）；
@@ -202,10 +228,13 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 输入法组合输入、高并发竞态与跨浏览器引擎（Gecko/WebKit）（无障碍树审计只覆盖浏览器生成的 AX 语义树，
 键盘工作流只覆盖 Chromium CDP 真实按键事件与 roving tabindex 契约，不模拟屏幕阅读器朗读或中文输入法
 候选窗；慢加载只通过本地回环服务器暂停 `.wasm` 响应来制造确定窗口，不模拟真实带宽/丢包、JS 分包慢加载、
-离线缓存或多标签页竞态；响应式布局只覆盖 6 个离散视口的几何不变量，视觉层只覆盖有效颜色对比度、状态样式可区分性与
+离线缓存或多标签页竞态；响应式布局只覆盖 6 个离散视口的几何不变量；文本间距只按 WCAG 1.4.12 的四条覆盖规则
+在 5 个状态检查几何与裁剪，不模拟浏览器用户样式扩展或任意字号缩放；未受信内容只覆盖三类 HTML/脚本载荷的
+纯文本渲染与 DOM 注入检查，不做完整 XSS 过滤器/富文本消毒审计；视觉层只覆盖有效颜色对比度、状态样式可区分性与
 截图非空白/状态差分）；
 模糊层是固定种子语法生成（默认 600 条），不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的
 宽松上界，不是基准测试；变异门只在主浏览器上跑。
 它证明的是：**同一批输入下，浏览器产物和原生实现一致；页面交互状态机与错误契约在真实事件序列下
 成立；键盘焦点、无障碍树语义、页签键盘交互与纯键盘端到端工作流、慢加载态与就绪前交互门控、响应式几何不变量、
-文本/焦点对比度、渲染像素存在性与性能预算不退化；测试本身对典型坏改动会变红。**
+WCAG 文本间距下不溢出/不裁剪、未受信内容纯文本渲染、文本/焦点对比度、渲染像素存在性与性能预算不退化；
+测试本身对典型坏改动会变红。**
