@@ -30,6 +30,7 @@ Rust 的控制流是：
 import TritFormal.TriPlaneHeapAssignBinary
 import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignB
+import Init.RCases
 
 namespace TriPlane
 

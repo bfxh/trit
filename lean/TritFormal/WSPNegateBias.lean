@@ -19,6 +19,8 @@ trit-formal / WSPNegateBias.lean
 零依赖：只用 Lean 核心库。
 -/
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

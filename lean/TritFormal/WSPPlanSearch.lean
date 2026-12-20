@@ -42,6 +42,8 @@ trit-formal / WSPPlanSearch.lean
 import TritFormal.WSPPlanLift
 import TritFormal.WSPPlanCandidates
 import TritFormal.WSPPlanRow
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

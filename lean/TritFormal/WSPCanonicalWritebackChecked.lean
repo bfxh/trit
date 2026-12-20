@@ -39,6 +39,9 @@ Rust 构造器的形状不变量：`Layer::with_scales` 对 `rows == 0 || cols =
 
 import TritFormal.WSPCanonicalWritebackPath
 import TritFormal.WSPGaugeRuleCandidateCheck
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

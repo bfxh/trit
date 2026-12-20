@@ -10,6 +10,8 @@ trit-formal / WspNetEditChecked.lean
 import TritFormal.WspNetEdit
 import TritFormal.WspUsize
 import TritFormal.WspTileChecked
+import Init.RCases
+import Init.NotationExtra
 
 open Classical
 open TritFormal

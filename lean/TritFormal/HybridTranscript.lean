@@ -44,6 +44,10 @@ hybrid-design 的 `concat(X25519, ML-KEM-768)` 共享秘密与 transcript 覆盖
 Finished MAC 的密码学安全性；`rustls` 的真实实现不在模型内，这不是 Rust
 精化证明；`select` 只按客户端顺序模拟了 rustls 的 `kx_groups` 首选语义。
 -/
+import Init.RCases
+import Init.Data.List.Lemmas
+import Init.Data.Nat.Lemmas
+import Init.NotationExtra
 
 namespace TritFormal
 namespace HybridTranscript

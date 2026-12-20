@@ -29,6 +29,8 @@ trit-formal / TriPlaneCountTwoMixed.lean
 import TritFormal.TriPlaneCountDelta
 import TritFormal.TriPlaneSetFrame
 import TritFormal.TriPlaneTrySetApi
+import Init.RCases
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec

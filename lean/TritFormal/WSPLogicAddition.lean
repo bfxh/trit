@@ -31,6 +31,8 @@ trit-formal / WSPLogicAddition.lean
 
 import Init.Data.List.Nat.Range
 import TritFormal.WSPLogic
+import Init.RCases
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

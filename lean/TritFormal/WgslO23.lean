@@ -1,5 +1,6 @@
 import TritFormal.WgslTiled24
 import TritFormal.WgslO23Source
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/matmul.wgsl` 的 `main_tiled2o3` / `main_tiled2o2` 内核模型。

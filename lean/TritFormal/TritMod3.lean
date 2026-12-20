@@ -40,6 +40,11 @@ trit-formal / TritMod3.lean
 
 import Init.Data.AC
 import TritFormal.Trit
+import Init.RCases
+import Init.Data.Fin.Basic
+import Init.Data.Nat.Lemmas
+import Init.NotationExtra
+import Init.Data.Fin.Lemmas
 
 namespace TritFormal
 namespace TritMod3

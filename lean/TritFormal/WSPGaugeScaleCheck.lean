@@ -36,6 +36,9 @@ import Init.Data.Order.PackageFactories
 import Init.Grind.Ordered.Rat
 import TritFormal.WSPGaugeRuleCheck
 import TritFormal.WSPF32Bits
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option autoImplicit false
 

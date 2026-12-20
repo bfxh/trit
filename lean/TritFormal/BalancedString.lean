@@ -19,6 +19,7 @@ trit-formal / BalancedString.lean
 -/
 
 import TritFormal.BalancedCodec
+import Init.Omega
 
 namespace Balanced
 

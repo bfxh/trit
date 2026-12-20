@@ -30,6 +30,7 @@ trit-formal / WSPNetF32.lean
 
 import TritFormal.WSP
 import TritFormal.WSPF32Bits
+import Init.RCases
 
 -- @proof-triple positive: fnvBytes_append
 -- @proof-triple negative: signF32_qnan_ne_true

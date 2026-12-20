@@ -53,6 +53,9 @@ trit-formal / WSPCanonicalKey.lean
 -/
 
 import TritFormal.WSPGaugeDsl
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

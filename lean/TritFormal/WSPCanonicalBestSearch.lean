@@ -1,6 +1,8 @@
 import TritFormal.WSPCanonicalStatePath
 import TritFormal.WSPCanonicalSearch
 import TritFormal.WSPCanonicalNormalizeSearch
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

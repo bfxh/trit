@@ -1,5 +1,6 @@
 import TritFormal.WgslTiled
 import TritFormal.WgslTernarySource
+import Init.Omega
 
 /-!
 `crates/trit-gpu/src/ternary.wgsl` 的源级模型。

@@ -29,6 +29,7 @@ trit-formal / TriPlaneAssign.lean
 
 import TritFormal.TriPlaneShape
 import TritFormal.TriPlaneSet
+import Init.RCases
 
 namespace TriPlane
 namespace Packed

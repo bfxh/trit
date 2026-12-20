@@ -30,6 +30,8 @@ Rust `canonicalize::search` 在递归入口先比较“已完成层键前缀”�
 
 import TritFormal.WSPCanonicalBestSearch
 import TritFormal.WSPCanonicalPrefix
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

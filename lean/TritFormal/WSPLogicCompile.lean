@@ -27,6 +27,9 @@ benchmark 自带两个程序的**编译后网络**锚点：
 
 import Init.Data.List.Nat.Range
 import TritFormal.WSPLogic
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

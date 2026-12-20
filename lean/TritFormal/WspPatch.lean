@@ -22,6 +22,8 @@ trit-formal / WspPatch.lean
 -/
 
 import TritFormal.WspCore
+import Init.RCases
+import Init.NotationExtra
 
 /-- 一条只写权重的原子编辑。 -/
 structure TritEdit where

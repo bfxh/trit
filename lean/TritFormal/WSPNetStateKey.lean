@@ -18,6 +18,8 @@ Rust `Net::state_key` 按固定布局输出字节：
 - hardened: `keyNetBytes_eq_of_eq`（同一状态 → 同一规范字节键）。
 -/
 import TritFormal.WSP
+import Init.RCases
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

@@ -25,6 +25,8 @@ import Init.Data.List.Nat.Range
 import Init.Data.List.Pairwise
 import TritFormal.WSPPlanVerify
 import TritFormal.WSPF32Bits
+import Init.RCases
+import Init.Omega
 
 set_option autoImplicit false
 

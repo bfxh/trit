@@ -21,6 +21,9 @@ checked apply 路径见 `WspTileChecked.lean`（直接调用 `setTileChecked` / 
 -/
 
 import TritFormal.WspPatchAll
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 open Classical
 open TritFormal

@@ -38,6 +38,9 @@ JSON 序列化（字段顺序、转义、数字格式）不在模型里——这
 -/
 
 import TritFormal.WSPChecksum
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 set_option maxRecDepth 100000
 

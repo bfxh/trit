@@ -9,6 +9,8 @@ trit-formal / WSPProgram.lean
 `Nat` 传入而不在 Lean 内计算 FNV-1a。回滚把状态恢复为执行前状态，对应 Rust
 `Journal::undo` 的逐位还原（由 WspJournal / WspNetJournal 覆盖）。
 -/
+import Init.Data.Repr
+import Init.NotationExtra
 
 set_option autoImplicit false
 

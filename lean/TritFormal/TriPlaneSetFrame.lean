@@ -16,6 +16,7 @@ trit-formal / TriPlaneSetFrame.lean
 -/
 
 import TritFormal.TriPlaneSetAt
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec

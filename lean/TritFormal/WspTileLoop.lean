@@ -20,6 +20,7 @@ for row in 0..rows {
 
 import Init.Data.List.Nat.TakeDrop
 import TritFormal.WspTile
+import Init.Omega
 
 open TritFormal
 

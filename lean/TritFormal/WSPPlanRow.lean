@@ -25,6 +25,8 @@ trit-formal / WSPPlanRow.lean
 
 import Init.Data.Int.Repr
 import TritFormal.WSPPlanVerify
+import Init.RCases
+import Init.Omega
 
 set_option autoImplicit false
 

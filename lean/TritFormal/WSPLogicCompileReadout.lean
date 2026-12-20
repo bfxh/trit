@@ -16,6 +16,8 @@ trit-formal / WSPLogicCompileReadout.lean
 -/
 import Init.Data.List.Pairwise
 import TritFormal.WSPLogicCompile
+import Init.RCases
+import Init.Omega
 
 namespace TritFormal
 namespace WSP

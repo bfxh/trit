@@ -15,6 +15,8 @@ trit-formal / WSPRepairDedup.lean
 -/
 import TritFormal.WSPRepair
 import TritFormal.WSPNetStateKey
+import Init.RCases
+import Init.NotationExtra
 
 namespace TritFormal
 namespace WSP

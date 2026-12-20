@@ -16,6 +16,7 @@ trit-formal / TriPlaneHeapTail.lean
 
 import TritFormal.TriPlaneHeapCount
 import TritFormal.TriPlaneSetFrame
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec

@@ -35,6 +35,11 @@ trit-formal / TritMDD.lean
 -/
 
 import TritFormal.Trit
+import Init.RCases
+import Init.Data.Fin.Basic
+import Init.Data.Nat.Lemmas
+import Init.NotationExtra
+import Init.Data.Fin.Lemmas
 
 namespace TritFormal
 namespace TritMDD

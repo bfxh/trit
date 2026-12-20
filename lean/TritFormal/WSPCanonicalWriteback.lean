@@ -25,6 +25,8 @@ import TritFormal.WSPCanonicalNetZipper
 import TritFormal.WSPCanonicalNormalizeSearch
 import TritFormal.WSPGaugeRuleSafe
 import TritFormal.WSPGaugeRowSort
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

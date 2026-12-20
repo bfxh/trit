@@ -23,6 +23,8 @@ trit-formal / WSPLogicCellAccept.lean
 
 import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPLogicCellWords
+import Init.RCases
+import Init.Omega
 
 open TritFormal.WSP
 open TritFormal.WSP.Logic

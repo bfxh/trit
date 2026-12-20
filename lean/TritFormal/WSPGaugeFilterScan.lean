@@ -29,6 +29,8 @@ Rust `choices_at_min_layer_key` 的 `rows × 2` 行键表压缩；行键表等�
 -/
 
 import TritFormal.WSPGaugeScan
+import Init.RCases
+import Init.NotationExtra
 
 set_option autoImplicit false
 

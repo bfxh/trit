@@ -33,6 +33,9 @@ trit-formal / WSPGaugeRuleCheck.lean
 -/
 
 import TritFormal.WSPGaugeRuleSafe
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 -- @proof-triple positive: safeChecked_safe
 -- @proof-triple negative: not_safeChecked_swapAdjacent_1x1

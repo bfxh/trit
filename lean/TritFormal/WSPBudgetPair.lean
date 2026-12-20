@@ -1,4 +1,7 @@
 import TritFormal.WSP
+import Init.RCases
+import Init.Omega
+import Init.NotationExtra
 
 /-!
 # 两条运行预算的联合模型

@@ -20,6 +20,7 @@ trit-formal / TriPlaneCountTwoKnown.lean
 
 import TritFormal.TriPlaneCountDelta
 import TritFormal.TriPlaneSetFrame
+import Init.Omega
 
 namespace TriPlane
 namespace HeapVec
