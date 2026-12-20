@@ -160,9 +160,9 @@ fn r70_manifest_verifies_every_shard_metadata_field() {
     bad_seq.shards[1].first_seq += 1;
     let error = bad_seq.verify_texts(&texts).expect_err("first_seq 不连续应拒绝");
     assert!(error.to_string().contains("first_seq"), "{error}");
-    let mut bad_count = manifest.clone();
-    bad_count.shards[0].count += 1;
+    #[rustfmt::skip] let mut bad_count = manifest.clone(); bad_count.shards[0].count += 1;
     bad_count.shards[1].count -= 1;
+    bad_count.shards[1].first_seq += 1;
     let error = bad_count.verify_texts(&texts).expect_err("分片计数与文本头不符应拒绝");
     assert!(error.to_string().contains("不符"), "{error}");
     let mut bad_shard = manifest;

@@ -167,7 +167,7 @@ pub struct ProgramReport {
 ///
 /// 探针规则由 [`AcceptancePolicy::probe_rule`] 决定：`Equal` 要求前向行为逐位
 /// 相同，`NonRegression` 要求失配数不增加，`Improvement` 要求失配数严格下降。
-/// `LowRankGate` 程序（`Empirical` 级）必须提供探针。
+/// `LowRankGate` 程序（`Empirical` 级）必须提供探针，且无论 `probe_rule` 如何都要求失配数严格下降。
 ///
 /// # Errors
 ///
@@ -204,11 +204,12 @@ pub fn apply_program(
         None => (None, None),
     };
     let level = program.level();
+    let rule = policy::effective_rule(level, policy.probe_rule);
     if level == CertificateLevel::Empirical && policy.probe.is_none() {
         return Ok(rejected(None, "Empirical 程序需要探针证据"));
     }
 
-    let probe_ok = match (&policy.probe, policy.probe_rule) {
+    let probe_ok = match (&policy.probe, rule) {
         (None, ProbeRule::Improvement) => false,
         (None, _) => true,
         (Some(_), ProbeRule::Equal) => forward_before == forward_after,
@@ -220,7 +221,7 @@ pub fn apply_program(
         }
     };
     if !probe_ok {
-        let reason = match policy.probe_rule {
+        let reason = match rule {
             ProbeRule::Equal => "前向行为发生变化，Exact 验收拒绝".to_string(),
             ProbeRule::NonRegression => format!(
                 "探针失配增加：{:?} → {:?}，Local 验收拒绝",
@@ -265,7 +266,6 @@ pub fn apply_program(
         failure: None,
     })
 }
-
 fn rejected(certificate: Option<Certificate>, failure: impl Into<String>) -> ProgramReport {
     ProgramReport {
         accepted: false,

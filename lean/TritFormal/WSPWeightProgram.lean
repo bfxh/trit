@@ -134,6 +134,12 @@ def Policy.local : Policy :=
 def Policy.empirical : Policy :=
   { require := .empirical, hasProbe := true, rule := .improvement }
 
+/-- `Empirical` 程序的探针规则始终提升为严格改善，忽略策略里的较弱规则。 -/
+def effectiveRule (level : CertificateLevel) (rule : ProbeRule) : ProbeRule :=
+  match level with
+  | .empirical => .improvement
+  | _ => rule
+
 /-- `probe` 的验收判定（对应 `apply_program` 中 `probe_ok` 的分支表）。 -/
 def probeOk (hasProbe : Bool) (rule : ProbeRule) (forwardEqual : Bool)
     (lossBefore lossAfter : Option Nat) : Bool :=
@@ -165,7 +171,7 @@ def freshCertificateOk (level : CertificateLevel) (hasProbe : Bool)
   | .empirical =>
       hasProbe &&
         match lossBefore, lossAfter with
-        | some _, some _ => true
+        | some b, some a => decide (a < b)
         | _, _ => false
 
 /-- `apply_program` 的结果分类（`ProgramReport` 的提交/回滚与证书有无）。 -/
@@ -189,7 +195,7 @@ def acceptanceModel (applyOk : Bool) (level : CertificateLevel) (hasProbe : Bool
   | true =>
       if decide (level = .empirical) && !hasProbe then
         .rejectedNone
-      else if !probeOk hasProbe rule forwardEqual lossBefore lossAfter then
+      else if !probeOk hasProbe (effectiveRule level rule) forwardEqual lossBefore lossAfter then
         .rejectedNone
       else if !freshCertificateOk level hasProbe forwardEqual lossBefore lossAfter then
         .rejectedSome
@@ -224,14 +230,14 @@ theorem accepted_implies_satisfies
         · simp at h
         · split at h <;> simp_all
 
-/-- 验收通过蕴含探针规则成立。 -/
+/-- 验收通过蕴含探针规则成立（`Empirical` 级强制使用严格改善规则）。 -/
 theorem accepted_implies_probeOk
     (applyOk : Bool) (level : CertificateLevel) (hasProbe : Bool)
     (rule : ProbeRule) (forwardEqual : Bool) (lossBefore lossAfter : Option Nat)
     (require : CertificateLevel)
     (h : acceptanceModel applyOk level hasProbe rule forwardEqual lossBefore
       lossAfter require = .accepted) :
-    probeOk hasProbe rule forwardEqual lossBefore lossAfter = true := by
+    probeOk hasProbe (effectiveRule level rule) forwardEqual lossBefore lossAfter = true := by
   unfold acceptanceModel at h
   split at h
   · simp at h
@@ -242,6 +248,17 @@ theorem accepted_implies_probeOk
       · split at h
         · simp at h
         · split at h <;> simp_all
+
+/-- `Empirical` 级验收通过必然满足严格改善规则，与策略原 `rule` 无关。 -/
+theorem accepted_empirical_implies_improved
+    (applyOk hasProbe : Bool) (rule : ProbeRule) (forwardEqual : Bool)
+    (lossBefore lossAfter : Option Nat) (require : CertificateLevel)
+    (h : acceptanceModel applyOk .empirical hasProbe rule forwardEqual lossBefore
+      lossAfter require = .accepted) :
+    probeOk hasProbe .improvement forwardEqual lossBefore lossAfter = true := by
+  have hp := accepted_implies_probeOk applyOk .empirical hasProbe rule forwardEqual
+    lossBefore lossAfter require h
+  simpa [effectiveRule] using hp
 
 /-- 验收通过蕴含新证书见证检查通过。 -/
 theorem accepted_implies_certificateOk
@@ -457,6 +474,8 @@ structure CertificateFacts where
   forwardEqual : Bool
   /-- 前后失配数相同（缺省视为 true，不参与判定）。 -/
   lossEqual : Bool
+  /-- 执行后失配数严格小于执行前（缺省视为 false）。 -/
+  lossDeclined : Bool
   deriving DecidableEq, Repr
 
 /-- `Certificate::verify` 的第一处失败原因（全部通过为 `ok`）。 -/
@@ -473,6 +492,7 @@ inductive VerifyReason where
   | empiricalMissingProbe
   | exactForwardChanged
   | exactLossChanged
+  | empiricalNotImproved
   deriving DecidableEq, Repr
 
 /-- 按 Rust `Certificate::verify` 的检查顺序返回原因。 -/
@@ -490,6 +510,8 @@ def verifyReason (f : CertificateFacts) : VerifyReason :=
     .exactForwardChanged
   else if decide (f.level = .exact) && f.lossBefore && !f.lossEqual then
     .exactLossChanged
+  else if decide (f.level = .empirical) && !f.lossDeclined then
+    .empiricalNotImproved
   else .ok
 
 theorem verify_reason_seal_mismatch (f : CertificateFacts) (h : f.sealOk = false) :
@@ -624,6 +646,37 @@ theorem verify_ok_empiricalProbe (f : CertificateFacts) (h : verifyReason f = .o
         simp [hlevel, hlb]
       simp [verifyReason, h1, h2, h3, h4, h5, h6, h7, h8, h9] at h
 
+theorem verify_ok_empiricalDeclined (f : CertificateFacts) (h : verifyReason f = .ok)
+    (hlevel : f.level = .empirical) (hlb : f.lossBefore = true) :
+    f.lossDeclined = true := by
+  have hs := verify_ok_sealOk f h
+  have hl := verify_ok_level f h
+  have hd := verify_ok_programDigest f h
+  have hb := verify_ok_beforeDigest f h
+  have ha := verify_ok_afterDigest f h
+  have hf := verify_ok_forwardWitness f h
+  have hp := verify_ok_probeWitness f h
+  have hwp := verify_ok_witnessPresence f h
+  cases hld : f.lossDeclined with
+  | true => rfl
+  | false =>
+      have h1 : (!f.sealOk) = false := by simp [hs]
+      have h2 : (f.level != f.programLevel) = false := by simp [hl]
+      have h3 : (!f.programDigestOk) = false := by simp [hd]
+      have h4 : (!f.beforeDigestOk) = false := by simp [hb]
+      have h5 : (!f.afterDigestOk) = false := by simp [ha]
+      have h6 : (f.forwardBefore != f.forwardAfter) = false := by simp [hf]
+      have h7 : (f.lossBefore != f.lossAfter) = false := by simp [hp]
+      have h8 : (f.forwardBefore != f.lossBefore) = false := by simp [hwp]
+      have h9 : (decide (f.level = .empirical) && !f.lossBefore) = false := by simp [hlevel, hlb]
+      have h10 : (decide (f.level = .exact) && f.forwardBefore && !f.forwardEqual) = false := by
+        simp [hlevel]
+      have h11 : (decide (f.level = .exact) && f.lossBefore && !f.lossEqual) = false := by
+        simp [hlevel]
+      have h12 : (decide (f.level = .empirical) && !f.lossDeclined) = true := by
+        simp [hlevel, hld]
+      simp [verifyReason, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12] at h
+
 theorem verify_ok_exactForward (f : CertificateFacts) (h : verifyReason f = .ok)
     (hlevel : f.level = .exact) (hfb : f.forwardBefore = true) :
     f.forwardEqual = true := by
@@ -691,15 +744,19 @@ theorem verify_ok_implies (f : CertificateFacts) (h : verifyReason f = .ok) :
     f.forwardBefore = f.forwardAfter ∧ f.lossBefore = f.lossAfter ∧
     f.forwardBefore = f.lossBefore ∧
     (f.level = .empirical → f.lossBefore = true) ∧
+    (f.level = .empirical → f.lossDeclined = true) ∧
     (f.level = .exact →
       (f.forwardBefore = true → f.forwardEqual = true) ∧
       (f.lossBefore = true → f.lossEqual = true)) := by
   refine ⟨verify_ok_sealOk f h, verify_ok_level f h, verify_ok_programDigest f h,
     verify_ok_beforeDigest f h, verify_ok_afterDigest f h,
     verify_ok_forwardWitness f h, verify_ok_probeWitness f h,
-    verify_ok_witnessPresence f h, ?_, ?_⟩
+    verify_ok_witnessPresence f h, ?_, ?_, ?_⟩
   · intro hlevel
     exact verify_ok_empiricalProbe f h hlevel
+  · intro hlevel
+    exact verify_ok_empiricalDeclined f h hlevel
+      (verify_ok_empiricalProbe f h hlevel)
   · intro hlevel
     exact ⟨fun hfb => verify_ok_exactForward f h hlevel hfb,
       fun hlb => verify_ok_exactLoss f h hlevel hlb⟩

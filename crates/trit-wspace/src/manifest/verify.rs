@@ -9,6 +9,7 @@ use super::{ShardManifest, text_digest};
 impl ShardManifest {
     /// 按清单核对分片文本：数量、顺序、条数、逐片头字段、链头与摘要。
     pub fn verify_texts(&self, texts: &[String]) -> Result<()> {
+        super::shape::check(self.version, self.entries, self.head, &self.shards)?;
         if self.shards.len() != texts.len() {
             return Err(Error::Audit(format!(
                 "manifest 声明 {} 片，实际 {} 片",
@@ -93,7 +94,6 @@ fn header_fields(text: &str, index: usize) -> Result<(usize, usize, usize, u64)>
         .map_err(|_| Error::Audit(format!("第 {index} 片 header head 不是十六进制")))?;
     Ok((shard, first_seq, count, head))
 }
-
 fn usize_of(value: &Value, name: &str, index: usize) -> Result<usize> {
     let raw = value
         .get(name)

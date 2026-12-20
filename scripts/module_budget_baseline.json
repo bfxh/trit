@@ -2448,11 +2448,11 @@
     },
     {
       "file": "crates/trit-core/src/pack.rs",
-      "lines": 345
+      "lines": 343
     },
     {
       "file": "crates/trit-core/src/pack/pack_alloc.rs",
-      "lines": 130
+      "lines": 127
     },
     {
       "file": "crates/trit-core/src/parallel.rs",
@@ -2480,7 +2480,7 @@
     },
     {
       "file": "crates/trit-core/src/value.rs",
-      "lines": 295
+      "lines": 294
     },
     {
       "file": "crates/trit-core/tests/proptest_algebra.rs",
@@ -9891,6 +9891,10 @@
       "lines": 156
     },
     {
+      "file": "crates/trit-wspace/src/manifest/shape.rs",
+      "lines": 44
+    },
+    {
       "file": "crates/trit-wspace/src/manifest/verify.rs",
       "lines": 104
     },
@@ -9969,6 +9973,10 @@
     {
       "file": "crates/trit-wspace/src/merge.rs",
       "lines": 68
+    },
+    {
+      "file": "crates/trit-wspace/src/merge/guard.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-wspace/src/merge/mid.rs",
@@ -10699,6 +10707,10 @@
       "lines": 138
     },
     {
+      "file": "crates/trit-wspace/tests/redteam_round26.rs",
+      "lines": 210
+    },
+    {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
       "lines": 165
     },
@@ -11128,7 +11140,7 @@
     },
     {
       "file": "verus/src/k3_impl.rs",
-      "lines": 66
+      "lines": 65
     },
     {
       "file": "verus/src/l3.rs",

@@ -8,7 +8,7 @@ use trit_wspace::{
 
 fn tiny_net() -> Net {
     Net::new(vec![
-        Layer::new(1, 1, &[0], &[0]).expect("hidden"),
+        Layer::new(1, 1, &[1], &[0]).expect("hidden"),
         Layer::new(1, 1, &[0], &[0]).expect("readout"),
     ])
     .expect("net")
@@ -17,7 +17,7 @@ fn tiny_net() -> Net {
 #[test]
 fn r26_low_rank_gate_duplicate_rows_and_cols_are_deduplicated() {
     let before = tiny_net();
-    let oracle = Oracle::new(vec![vec![Trit::Pos]], vec![vec![Trit::Zero]]).expect("oracle");
+    let oracle = Oracle::new(vec![vec![Trit::Pos]], vec![vec![Trit::Pos]]).expect("oracle");
     let policy = AcceptancePolicy {
         require: CertificateLevel::Empirical,
         probe: Some(oracle),
@@ -26,10 +26,10 @@ fn r26_low_rank_gate_duplicate_rows_and_cols_are_deduplicated() {
     let program = WeightProgram::new(
         "dup-rows-cols",
         vec![ProgramStep::LowRankGate(LowRankGate {
-            layer: 0,
+            layer: 1,
             rows: vec![0; 1024],
             cols: vec![0; 1024],
-            to: Trit::Zero,
+            to: Trit::Pos,
         })],
     );
     let mut net = before.clone();
@@ -38,10 +38,10 @@ fn r26_low_rank_gate_duplicate_rows_and_cols_are_deduplicated() {
     let unique = WeightProgram::new(
         "unique",
         vec![ProgramStep::LowRankGate(LowRankGate {
-            layer: 0,
+            layer: 1,
             rows: vec![0],
             cols: vec![0],
-            to: Trit::Zero,
+            to: Trit::Pos,
         })],
     );
     let mut expected = before.clone();
