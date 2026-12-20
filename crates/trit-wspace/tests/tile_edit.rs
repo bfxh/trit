@@ -202,7 +202,7 @@ fn tile_edit_is_audited_and_replayable() {
     let mut rolled = original.clone();
     let journal = patch.apply(&mut rolled).expect("apply");
     journal.undo(&mut rolled);
-    log.record("tile-rollback", &original, &rolled, patch, false, true)
+    log.record("tile-rollback", &original, &rolled, patch, true, true)
         .expect("record rollback");
     assert_eq!(rolled, original);
     assert_eq!(log.len(), 2);

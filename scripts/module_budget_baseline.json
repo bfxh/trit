@@ -9532,11 +9532,15 @@
     },
     {
       "file": "crates/trit-wspace/src/audit.rs",
-      "lines": 565
+      "lines": 562
     },
     {
       "file": "crates/trit-wspace/src/audit/fields.rs",
       "lines": 60
+    },
+    {
+      "file": "crates/trit-wspace/src/audit/flags.rs",
+      "lines": 27
     },
     {
       "file": "crates/trit-wspace/src/audit/limits.rs",
@@ -9876,7 +9880,7 @@
     },
     {
       "file": "crates/trit-wspace/src/learned.rs",
-      "lines": 365
+      "lines": 364
     },
     {
       "file": "crates/trit-wspace/src/learned/features.rs",
@@ -9885,6 +9889,10 @@
     {
       "file": "crates/trit-wspace/src/learned/gradient.rs",
       "lines": 105
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/model_check.rs",
+      "lines": 52
     },
     {
       "file": "crates/trit-wspace/src/learned/samples.rs",
@@ -10765,6 +10773,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round31.rs",
       "lines": 101
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round32.rs",
+      "lines": 106
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",

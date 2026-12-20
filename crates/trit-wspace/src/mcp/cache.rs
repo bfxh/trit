@@ -183,10 +183,10 @@ pub(crate) fn reference(prefix: &str, text: &str) -> String {
     format!("{prefix}:{hash:016x}{len:04x}")
 }
 
-/// 是否是 `prefix` 的引用形状（前缀 + 16 位指纹 + 4 位长度）。
-#[must_use]
+/// 是否是 `prefix` 的引用形状（前缀 + `:` + 16 位指纹 + 4 位长度）。
+#[must_use] #[rustfmt::skip]
 pub(crate) fn is_reference(prefix: &str, raw: &str) -> bool {
-    raw.starts_with(prefix) && raw.len() == 22 && raw[2..].chars().all(|ch| ch.is_ascii_hexdigit())
+    raw.as_bytes().strip_prefix(prefix.as_bytes()).is_some_and(|rest| rest.len() == 21 && rest.first() == Some(&b':') && rest[1..].iter().all(|byte| byte.is_ascii_hexdigit()))
 }
 
 #[cfg(test)]
