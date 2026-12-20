@@ -43,6 +43,11 @@ name = "interval"
 path = "benches/interval_bench.rs"
 harness = false
 
+[[bench]]
+name = "f3_linear"
+path = "benches/f3_linear.rs"
+harness = false
+
 [features]
 # 基准/评分/亲和性工具 bin：默认不链接（`cargo build --workspace` 提速），需要时 `--features bench-tools`；
 # CI 与 scripts/dev.py 在作用域含 trit-ops 或全量时显式开启，保留 bin 内单测。

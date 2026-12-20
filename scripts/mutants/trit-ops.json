@@ -285,5 +285,21 @@
   "features": [
    "bench-tools"
   ]
+ },
+ {
+  "name": "ops-golay: 伴随式查表路径结果加一",
+  "file": "crates/trit-ops/src/golay.rs",
+  "old": "self.syn.syndrome(word)",
+  "new": "self.syn.syndrome(word).wrapping_add(1)",
+  "pkg": "trit-ops",
+  "filter": "full_space_up_to_two_errors_truth_table"
+ },
+ {
+  "name": "ops-golay: 分块表前缀查表失效",
+  "file": "crates/trit-ops/src/golay_syn.rs",
+  "old": "let a = self.lo[chunk_index(word, 0, K)];",
+  "new": "let a = (0u8, 0u8);",
+  "pkg": "trit-ops",
+  "filter": "full_space_up_to_two_errors_truth_table"
  }
 ]
