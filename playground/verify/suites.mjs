@@ -1633,6 +1633,165 @@ export async function runCoreVerification({
       assertCleanPage(t, page, server, origin);
     }],
 
+    ["print-media-readability", async (t) => {
+      await openReady(page, server);
+      let readyStats;
+      let readyAudit;
+      let errorAudit;
+      let errorStatus;
+      let longResult;
+      let pdfBytes;
+      let readyMin;
+      try {
+        await page.setViewport(794, 1123);
+        await page.cdp.send("Emulation.setEmulatedMedia", { media: "print" });
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const media = await page.evaluate(() => ({
+          print: matchMedia("print").matches,
+          screen: matchMedia("screen").matches,
+        }));
+        t.eq(media.print, true, "打印媒体：print 媒体查询应命中");
+        t.eq(media.screen, false, "打印媒体：screen 媒体查询不应命中");
+        const colors = await page.evaluate(() => {
+          const read = (selector) => {
+            const element = document.querySelector(selector);
+            const style = getComputedStyle(element);
+            return {
+              color: style.color,
+              background: style.backgroundColor,
+              border: style.borderTopColor,
+            };
+          };
+          return {
+            body: read("body"),
+            out: read(".out"),
+            pre: read("#result"),
+            input: read("#assign"),
+            tabSelected: read("#tab3"),
+            tabUnselected: read("#tab4"),
+            button: read("#btn-table"),
+            buttonPrimary: read("#btn-eval"),
+            status: read("#status"),
+          };
+        });
+        t.eq(colors.body.color, "rgb(17, 17, 17)", "打印媒体：body 文字应为深色");
+        t.eq(colors.body.background, "rgb(255, 255, 255)", "打印媒体：body 背景应为白底");
+        t.eq(colors.out.background, "rgb(255, 255, 255)", "打印媒体：输出区背景应为白底");
+        t.eq(colors.pre.color, "rgb(17, 17, 17)", "打印媒体：输出正文应为深色");
+        t.eq(colors.input.background, "rgb(255, 255, 255)", "打印媒体：输入框背景应为白底");
+        t.eq(colors.input.color, "rgb(17, 17, 17)", "打印媒体：输入框文字应为深色");
+        t.eq(colors.button.background, "rgb(255, 255, 255)", "打印媒体：按钮背景应为白底");
+        t.eq(colors.button.color, "rgb(17, 17, 17)", "打印媒体：按钮文字应为深色");
+        t.eq(colors.buttonPrimary.background, "rgb(255, 255, 255)", "打印媒体：主按钮背景应为白底");
+        t.eq(colors.buttonPrimary.color, "rgb(107, 78, 0)", "打印媒体：主按钮文字应为深色强调色");
+        t.check(
+          colors.tabSelected.color !== colors.tabUnselected.color
+          || colors.tabSelected.background !== colors.tabUnselected.background,
+          "打印媒体：选中与未选中页签应可区分",
+        );
+
+        readyAudit = await page.evaluate(pageVisualAudit);
+        const readyBad = readyAudit.texts.filter((item) => item.ratio < item.threshold);
+        t.check(readyAudit.texts.length >= 20, `打印媒体：就绪态可读文本数量异常（${readyAudit.texts.length}）`);
+        t.eq(readyBad.length, 0, `打印媒体：就绪态文本对比度不足：${short(readyBad)}`);
+        readyMin = Math.min(...readyAudit.texts.map((item) => item.ratio));
+        t.check(readyMin >= 4.5, `打印媒体：就绪态最低对比度应 ≥ 4.5（实际 ${readyMin}）`);
+
+        const readyShot = await page.captureScreenshot();
+        readyStats = analyzePng(readyShot);
+        t.check(readyStats.width === 794 && readyStats.height === 1123,
+          `打印媒体：A4 视口截图尺寸异常（${readyStats.width}x${readyStats.height}）`);
+        t.check(readyStats.meanLuminance >= 0.8,
+          `打印媒体：打印截图平均亮度应接近白底（${readyStats.meanLuminance}）`);
+        t.check(readyStats.brightFraction >= 0.7,
+          `打印媒体：打印截图亮像素占比应高（${readyStats.brightFraction}）`);
+        t.check(readyStats.stdLuminance >= 0.02,
+          `打印媒体：打印截图应有可读文字像素差（${readyStats.stdLuminance}）`);
+        t.check(readyStats.distinctColors >= 8,
+          `打印媒体：打印截图颜色数过少（${readyStats.distinctColors}）`);
+
+        const pdf = await page.cdp.send("Page.printToPDF", { printBackground: false, preferCSSPageSize: true });
+        pdfBytes = Buffer.from(pdf.data || "", "base64");
+        t.check(pdfBytes.length > 2000 && pdfBytes.subarray(0, 5).toString("latin1") === "%PDF-",
+          `打印媒体：printToPDF 应生成有效 PDF（${pdfBytes.length} 字节）`);
+
+        await page.fill("#assign", "a=THIS_IS_A_LONG_INVALID_ASSIGNMENT_VALUE_FOR_PRINT");
+        await page.click("#btn-eval");
+        await page.waitFor(() => document.getElementById("status")?.className === "bad", {
+          description: "打印媒体：错误态",
+        });
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        errorAudit = await page.evaluate(pageVisualAudit);
+        errorStatus = errorAudit.texts.find((item) => item.target === "#status");
+        t.check(!!errorStatus && errorStatus.ratio >= 4.5,
+          `打印媒体：错误态状态文本对比度不足（${short(errorStatus)}）`);
+        const errorBad = errorAudit.texts.filter((item) => item.ratio < item.threshold);
+        t.eq(errorBad.length, 0, `打印媒体：错误态文本对比度不足：${short(errorBad)}`);
+        const errorOverflow = await page.evaluate(() => ({
+          doc: document.documentElement.scrollWidth,
+          body: document.body.scrollWidth,
+          innerWidth,
+        }));
+        t.check(
+          errorOverflow.doc <= errorOverflow.innerWidth && errorOverflow.body <= errorOverflow.innerWidth,
+          `打印媒体：错误态在 A4 宽度出现横向溢出（${short(errorOverflow)}）`,
+        );
+
+        await page.fill("#assign", "a=1,b=X,c=0");
+        await page.fill("#exprA", `a${"|a".repeat(120)}`);
+        await page.click("#btn-eval");
+        await page.waitFor(() => (
+          document.getElementById("status")?.textContent === "求值完成"
+          && (document.getElementById("result")?.textContent.length ?? 0) > 240
+        ), { description: "打印媒体：长结果求值" });
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        longResult = await page.evaluate(() => {
+          const pre = document.getElementById("result");
+          return {
+            scrollWidth: pre.scrollWidth,
+            clientWidth: pre.clientWidth,
+            length: pre.textContent.length,
+            docWidth: document.documentElement.scrollWidth,
+            innerWidth,
+          };
+        });
+        t.check(longResult.length > 240, `打印媒体：长结果未渲染（${longResult.length} 字符）`);
+        t.check(longResult.scrollWidth <= longResult.clientWidth + 1,
+          `打印媒体：长结果未在打印宽度内换行（scroll=${longResult.scrollWidth}, client=${longResult.clientWidth}）`);
+        t.check(longResult.docWidth <= longResult.innerWidth,
+          `打印媒体：长结果导致页面横向溢出（doc=${longResult.docWidth}, viewport=${longResult.innerWidth}）`);
+        t.record("printMedia", {
+          viewport: "794x1123",
+          readyTexts: readyAudit.texts.length,
+          readyMinContrast: readyMin,
+          meanLuminance: readyStats.meanLuminance,
+          brightFraction: readyStats.brightFraction,
+          stdLuminance: readyStats.stdLuminance,
+          distinctColors: readyStats.distinctColors,
+          errorMinContrast: Math.min(...errorAudit.texts.map((item) => item.ratio)),
+          errorStatusContrast: errorStatus?.ratio ?? null,
+          longResult: {
+            length: longResult.length,
+            scrollWidth: longResult.scrollWidth,
+            clientWidth: longResult.clientWidth,
+          },
+          pdfBytes: pdfBytes.length,
+        });
+      } finally {
+        await page.cdp.send("Emulation.setEmulatedMedia", {});
+        await page.resetViewport();
+      }
+      const restored = await page.evaluate(() => ({
+        print: matchMedia("print").matches,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        bodyColor: getComputedStyle(document.body).color,
+      }));
+      t.eq(restored.print, false, "打印媒体：重置后退出打印媒体");
+      t.eq(restored.bodyBg, "rgb(11, 13, 16)", "打印媒体：重置后恢复屏幕深色背景");
+      t.eq(restored.bodyColor, "rgb(231, 233, 236)", "打印媒体：重置后恢复屏幕浅色文字");
+      assertCleanPage(t, page, server, origin);
+    }],
+
     ["performance-budget", async (t) => {
       await openReady(page, server);
       const netlist = "input a\ninput b\noutput y\ngate AND a b y";
