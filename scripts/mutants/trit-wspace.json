@@ -4501,5 +4501,50 @@
     "pkg": "trit-wspace",
     "filter": "r134_ties_trim_rejects_invalid_fraction_and_margin",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-learned: 学习式提议预算漏算候选逐行扫描",
+    "file": "crates/trit-wspace/src/analyze/work/guard.rs",
+    "old": "                .saturating_mul(sample_count.saturating_add(cols)),",
+    "new": "                .saturating_mul(sample_count),",
+    "pkg": "trit-wspace",
+    "filter": "r135_learned_propose_rejects_row_scan_work_amplification",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: 引用校验按字节偏移切片导致非 ASCII panic",
+    "file": "crates/trit-wspace/src/mcp/cache.rs",
+    "old": "    raw.as_bytes().strip_prefix(prefix.as_bytes()).is_some_and(|rest| rest.len() == 21 && rest.first() == Some(&b':') && rest[1..].iter().all(|byte| byte.is_ascii_hexdigit()))",
+    "new": "    raw.starts_with(prefix) && raw.len() == 22 && raw[2..].chars().all(|ch| ch.is_ascii_hexdigit())",
+    "pkg": "trit-wspace",
+    "filter": "r136_mcp_artifact_ref_validation_handles_non_ascii_without_panic",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-audit: 记录路径跳过回滚标志组合校验",
+    "file": "crates/trit-wspace/src/audit.rs",
+    "old": "        flags::check(applied, rolled_back)?;",
+    "new": "        let _ = (applied, rolled_back);",
+    "pkg": "trit-wspace",
+    "filter": "r137_audit_rejects_contradictory_applied_false_rolled_back_true",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-audit: JSONL 解析路径跳过回滚标志组合校验",
+    "file": "crates/trit-wspace/src/audit.rs",
+    "old": "    let (applied, rolled_back) = flags::parse(value)?;",
+    "new": "    let (applied, rolled_back) = (value.get(\"applied\").and_then(Value::as_bool).unwrap_or(false), value.get(\"rolled_back\").and_then(Value::as_bool).unwrap_or(false));",
+    "pkg": "trit-wspace",
+    "filter": "r137_audit_rejects_contradictory_applied_false_rolled_back_true",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-learned: 打分器 JSON 跳过元数据校验",
+    "file": "crates/trit-wspace/src/learned.rs",
+    "old": "        let (samples, epochs, lr) = model_check::check(value)?;",
+    "new": "        let (samples, epochs, lr) = (0usize, 0usize, 0.0f32);",
+    "pkg": "trit-wspace",
+    "filter": "r138_scorer_from_json_validates_metadata_fields",
+    "target": "test:redteam"
   }
 ]

@@ -21,6 +21,7 @@ use crate::repair;
 
 mod features;
 mod gradient;
+mod model_check;
 mod samples;
 pub use gradient::gradient_scores;
 
@@ -192,9 +193,7 @@ impl Scorer {
         if !bias.is_finite() {
             return Err(Error::Wire("模型 bias 非有限".into()));
         }
-        let samples = value.get("samples").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let epochs = value.get("epochs").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let lr = value.get("lr").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+        let (samples, epochs, lr) = model_check::check(value)?;
         Ok(Self {
             weights,
             bias,

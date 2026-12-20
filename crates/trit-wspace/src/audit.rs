@@ -12,6 +12,7 @@ use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 use crate::wire;
 mod fields;
+mod flags;
 pub(crate) mod limits;
 use fields::{
     hex_field, hex_opt, optional_hex_field, optional_usize_field, parse_oracle, usize_field,
@@ -147,6 +148,7 @@ impl AuditLog {
         if before.arch() != after.arch() {
             return Err(Error::ArchMismatch);
         }
+        flags::check(applied, rolled_back)?;
         let before_sum = checksum(before);
         let after_sum = checksum(after);
         if !applied && before_sum != after_sum {
@@ -351,6 +353,7 @@ pub(crate) fn parse_entry(value: &Value, line: usize) -> Result<EntryParts> {
     let inline_oracle = parse_oracle(value)?;
     let oracle_ref = optional_usize_field(value, "oracle_ref")?;
     let oracle_index = optional_usize_field(value, "oracle_index")?;
+    let (applied, rolled_back) = flags::parse(value)?;
     let entry = LogEntry {
         seq: usize_field(value, "seq")?,
         name: value
@@ -360,14 +363,8 @@ pub(crate) fn parse_entry(value: &Value, line: usize) -> Result<EntryParts> {
             .to_string(),
         before: hex_field(value, "before")?,
         after: hex_field(value, "after")?,
-        applied: value
-            .get("applied")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        rolled_back: value
-            .get("rolled_back")
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
+        applied,
+        rolled_back,
         cost: value.get("cost").cloned().unwrap_or_else(|| json!({})),
         patch,
         oracle: None,
