@@ -124,6 +124,13 @@ const MUTANTS = [
     replace: '<main aria-hidden="true">',
     expectFailure: "无障碍树",
   },
+  {
+    id: "mobile-row-no-stack",
+    description: "窄屏媒体查询失效，语义行仍保持双列",
+    find: "@media (max-width: 560px) {",
+    replace: "@media (max-width: 1px) {",
+    expectFailure: "响应式布局",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {

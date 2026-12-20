@@ -82,6 +82,13 @@
   .atpg h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
   .hint { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
   .atpg .actions { margin-top: 10px; }
+  @media (max-width: 560px) {
+    body { padding: 20px 14px 36px; }
+    header { flex-wrap: wrap; gap: 4px 12px; }
+    .tabs { flex-wrap: wrap; }
+    .row { grid-template-columns: 1fr; }
+    .actions button.run { flex: 1 1 auto; }
+  }
 </style>
 </head>
 <body data-wasm="loading" data-mode="ternary" data-seq="0">
