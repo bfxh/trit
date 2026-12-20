@@ -38,30 +38,15 @@ use crate::golay::{Golay11, GolayDecode};
 use crate::pack::Trytes;
 use crate::trit::Trit;
 
+mod checksum;
+use self::checksum::checksum;
+
 /// 帧行前缀。
 const MAGIC: &str = "TRE1";
 /// 每负载字节的 trit 数（3^6 = 729 ≥ 256）。
 const TRITS_PER_BYTE: usize = 6;
 /// 帧校验位数（m-序列移位泛函个数；残差 3⁻⁶）。
 const CHECK_TRITS: usize = 6;
-/// m-序列周期（GF(3) 上 6 次本原多项式的阶 3⁶−1）。
-const SEQ_LEN: usize = 728;
-
-/// GF(3) m-序列：`f(x) = x^6 + x^5 + 2`，`s_t = -(s_{t-1} + 2·s_{t-6})`，
-/// 初始状态 `(1,0,0,0,0,0)`。任一相位的 6×6 Hankel 子阵非奇异（Krylov）。
-const fn build_seq() -> [u8; SEQ_LEN] {
-    let mut s = [0u8; SEQ_LEN];
-    s[0] = 1;
-    let mut t = 6;
-    while t < SEQ_LEN {
-        let v = (s[t - 1] + 2 * s[t - 6]) % 3;
-        s[t] = (3 - v) % 3;
-        t += 1;
-    }
-    s
-}
-
-static SEQ: [u8; SEQ_LEN] = build_seq();
 
 /// 帧用的块码选择。默认 Golay `[11,6,5]`：单错自愈与双错拒绝都是**确定**语义。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -202,21 +187,6 @@ pub fn decode_line(line: &str) -> FrameResult {
     }
 }
 
-/// 帧校验：6 个 m-序列移位加权和（标准位域 mod 3）。
-fn checksum(trits: &[Trit]) -> [u8; CHECK_TRITS] {
-    let mut out = [0u8; CHECK_TRITS];
-    for (i, &t) in trits.iter().enumerate() {
-        let d = digit(t) as usize;
-        if d == 0 {
-            continue;
-        }
-        for (j, slot) in out.iter_mut().enumerate() {
-            *slot = ((*slot as usize + SEQ[(i + j) % SEQ_LEN] as usize * d) % 3) as u8;
-        }
-    }
-    out
-}
-
 /// 字节 → trit 流（每字节 6 trit，little-endian base-3）。
 fn bytes_to_trits(payload: &[u8]) -> Vec<Trit> {
     let mut out = Vec::with_capacity(payload.len() * TRITS_PER_BYTE);
@@ -247,20 +217,43 @@ fn trits_to_bytes(trits: &[Trit]) -> Option<Vec<u8>> {
 }
 
 fn hex_encode(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        s.push_str(&format!("{b:02x}"));
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = Vec::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(HEX[usize::from(b >> 4)]);
+        out.push(HEX[usize::from(b & 0x0f)]);
     }
-    s
+    String::from_utf8(out).expect("hex digits are ASCII")
+}
+
+#[inline]
+fn hex_nibble(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
 }
 
 fn hex_decode(hex: &str) -> Option<Vec<u8>> {
     if !hex.is_ascii() || !hex.len().is_multiple_of(2) {
         return None;
     }
-    (0..hex.len() / 2)
-        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok())
-        .collect()
+    let raw = hex.as_bytes();
+    let mut out = Vec::with_capacity(raw.len() / 2);
+    for pair in raw.as_chunks::<2>().0 {
+        match (hex_nibble(pair[0]), hex_nibble(pair[1])) {
+            (Some(hi), Some(lo)) => out.push((hi << 4) | lo),
+            _ => {
+                // 兼容旧路径 `from_str_radix` 的宽松输入（例如 "+a"）。
+                return (0..raw.len() / 2)
+                    .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok())
+                    .collect();
+            }
+        }
+    }
+    Some(out)
 }
 
 impl FrameCodec {
@@ -396,6 +389,9 @@ impl FrameCodec {
         }
     }
 }
+
+#[cfg(test)]
+mod hex_tests;
 
 #[cfg(test)]
 mod tests;

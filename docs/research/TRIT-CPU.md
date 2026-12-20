@@ -79,8 +79,8 @@
 - 如果输入是现成的 1 B/trit `&[Trit]` 且每轮都要重新打包，两种打包路径都只有 **0.14–0.15×**：
   逐 trit 打包循环的成本超过 mod-3 计算本身。这是明确的负结果，不能拿“预打包 4.5×”去
   宣称任意 `&[Trit]` 流都更快。
-- 仓库 `frame.rs::checksum` 目前仍是标量 6 路 m-sequence 叠和；本轮没有改它，也没有测
-  `encode_line` / `decode_line` 端到端，只测了独立流式校验内核与 `Golay11::syndrome`。
+- `frame.rs::checksum` 与 `encode_line` / `decode_line` 的端到端优化已另见
+  [`TRIT-FRAME.md`](TRIT-FRAME.md)；本轮只测独立流式校验内核与 `Golay11::syndrome`。
 
 ## 如何复算
 
