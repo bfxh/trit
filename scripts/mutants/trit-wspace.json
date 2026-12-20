@@ -690,8 +690,8 @@
   {
     "name": "wspace-shard: 流式游标不验链",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "        verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent)?;",
-    "new": "        let _ = verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent);",
+    "old": "        verify_shard(&shard, self.shards, &mut prev, &mut seq, parent)?;",
+    "new": "        let _ = verify_shard(&shard, self.shards, &mut prev, &mut seq, parent);",
     "pkg": "trit-wspace",
     "filter": "cursor_streams_shards_and_checks_links"
   },
@@ -4078,5 +4078,11 @@
     "pkg": "trit-wspace",
     "filter": "r103_trim_count_zero_drops_vote_without_panic",
     "target": "test:redteam"
-  }
+  },
+  {"name": "wspace-ops: 无 oracle 时忽略 require 标志", "file": "crates/trit-wspace/src/ops.rs", "old": "if (require_before || require_after) && oracle.is_none() {", "new": "if false {", "pkg": "trit-wspace", "filter": "r104_apply_patch_requires_oracle_for_require_flags", "target": "test:redteam"},
+  {"name": "wspace-learned: 特征表忽略残差跳连", "file": "crates/trit-wspace/src/learned/features.rs", "old": "if layer.is_residual() {", "new": "if false {", "pkg": "trit-wspace", "filter": "r105_learned_features_apply_residual_skip", "target": "test:redteam"},
+  {"name": "wspace-learned: 残差跳连接线不叠加输入", "file": "crates/trit-wspace/src/learned/features.rs", "old": "for (slot, skip) in next.iter_mut().zip(&current) { *slot = sign(i32::from(slot.to_i8()) + i32::from(skip.to_i8())); }", "new": "for (slot, skip) in next.iter_mut().zip(&current) { *slot = *slot; }", "pkg": "trit-wspace", "filter": "r105_learned_features_apply_residual_skip", "target": "test:redteam"},
+  {"name": "wspace-learned: 梯度反向漏残差恒等项", "file": "crates/trit-wspace/src/learned/gradient.rs", "old": "if next_layer.is_residual() { sum += deltas[next][row]; }", "new": "if false { sum += deltas[next][row]; }", "pkg": "trit-wspace", "filter": "r106_gradient_scores_backpropagate_residual_skip", "target": "test:redteam"},
+  {"name": "wspace-residual: 低秩侧车放行非法 trit", "file": "crates/trit-wspace/src/residual.rs", "old": "if !(-1..=1).contains(&value) {", "new": "if false {", "pkg": "trit-wspace", "filter": "r107_low_rank_residual_rejects_invalid_trit", "target": "test:redteam"},
+  {"name": "wspace-shard: 游标 push 校验失败仍推进链头", "file": "crates/trit-wspace/src/shard.rs", "old": "verify_shard(&shard, self.shards, &mut prev, &mut seq, parent)?;", "new": "verify_shard(&shard, self.shards, &mut self.prev, &mut self.seq, parent)?;", "pkg": "trit-wspace", "filter": "r108_shard_cursor_push_is_transactional_on_error", "target": "test:redteam"}
 ]

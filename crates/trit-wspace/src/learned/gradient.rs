@@ -10,18 +10,16 @@ use crate::trit::Trit;
 use super::ScoredEdit;
 use super::features::FeatureTable;
 
-#[allow(clippy::needless_range_loop)]
+#[allow(clippy::needless_range_loop)] #[rustfmt::skip]
 /// 梯度知情排序：用 STE 反向传播算 `∂L/∂w`，按 `-grad * (to - current)` 打分。
 ///
-/// 前向与 `Net::readout` 一致：隐藏层 `sign(acc)`，输出层保留 `scale * acc`；
-/// 损失是输出层 raw 与目标 trit（-1/0/+1）的平方误差。隐藏层 `sign` 的导数用
-/// 直通估计器（STE，恒为 1）。
+/// 前向与 `Net::forward` 的真实激活一致：隐藏层 `sign(acc)`，残差层再叠加跳连输入；
+/// 输出层保留 `scale * (acc + skip)`；损失是 raw 与目标 trit（-1/0/+1）的平方误差。
+/// 隐藏层 `sign` 的导数用直通估计器（STE，恒为 1），残差跳连的恒等项按同一估计器回传。
 pub fn gradient_scores(net: &Net, oracle: &Oracle) -> Result<Vec<ScoredEdit>> {
     let table = FeatureTable::new(net, oracle)?;
     let samples = oracle.len();
-    if samples == 0 {
-        return Ok(Vec::new());
-    }
+    if samples == 0 { return Ok(Vec::new()); }
     let depth = net.depth();
     let mut grads: Vec<Vec<Vec<f64>>> = net
         .layers()
@@ -35,26 +33,27 @@ pub fn gradient_scores(net: &Net, oracle: &Oracle) -> Result<Vec<ScoredEdit>> {
             .map(|layer| vec![0.0; layer.rows()])
             .collect();
         let last = depth - 1;
-        for row in 0..net.layers()[last].rows() {
-            let acc = f64::from(table.layer_pre[last][sample][row]);
-            let scale = f64::from(net.layers()[last].scale(row).expect("scale"));
+        let last_layer = &net.layers()[last];
+        for row in 0..last_layer.rows() {
+            let mut acc = f64::from(table.layer_pre[last][sample][row]);
+            if last_layer.is_residual() {
+                acc += f64::from(table.layer_inputs[last][sample][row].to_i8());
+            }
+            let scale = f64::from(last_layer.scale(row).expect("scale"));
             let raw = scale * acc;
             let target = f64::from(oracle.outputs()[sample][row].to_i8());
             deltas[last][row] = (raw - target) * scale;
         }
         for layer in (0..last).rev() {
             let next = layer + 1;
+            let next_layer = &net.layers()[next];
             for row in 0..net.layers()[layer].rows() {
                 let mut sum = 0.0;
-                for next_row in 0..net.layers()[next].rows() {
-                    let weight = f64::from(
-                        net.layers()[next]
-                            .trit(next_row, row)
-                            .expect("trit")
-                            .to_i8(),
-                    );
+                for next_row in 0..next_layer.rows() {
+                    let weight = f64::from(next_layer.trit(next_row, row).expect("trit").to_i8());
                     sum += deltas[next][next_row] * weight;
                 }
+                if next_layer.is_residual() { sum += deltas[next][row]; }
                 deltas[layer][row] = sum;
             }
         }
@@ -78,17 +77,10 @@ pub fn gradient_scores(net: &Net, oracle: &Oracle) -> Result<Vec<ScoredEdit>> {
                 let current = target.trit(row, col).expect("trit");
                 let gradient = (grads[layer][row][col] / samples as f64) as f32;
                 for to in Trit::ALL {
-                    if to == current {
-                        continue;
-                    }
+                    if to == current { continue; }
                     let delta = f32::from(to.to_i8() - current.to_i8());
                     scored.push(ScoredEdit {
-                        edit: Edit::SetTrit {
-                            layer,
-                            row,
-                            col,
-                            to,
-                        },
+                        edit: Edit::SetTrit { layer, row, col, to },
                         score: -gradient * delta,
                     });
                 }
@@ -96,9 +88,7 @@ pub fn gradient_scores(net: &Net, oracle: &Oracle) -> Result<Vec<ScoredEdit>> {
             let current = target.bias_trit(row).expect("bias");
             let gradient = (grads[layer][row][target.cols()] / samples as f64) as f32;
             for to in Trit::ALL {
-                if to == current {
-                    continue;
-                }
+                if to == current { continue; }
                 let delta = f32::from(to.to_i8() - current.to_i8());
                 scored.push(ScoredEdit {
                     edit: Edit::SetBias { layer, row, to },
@@ -108,9 +98,7 @@ pub fn gradient_scores(net: &Net, oracle: &Oracle) -> Result<Vec<ScoredEdit>> {
         }
     }
     scored.sort_by(|left, right| {
-        right
-            .score
-            .total_cmp(&left.score)
+        right.score.total_cmp(&left.score)
             .then_with(|| edit_key(&left.edit).cmp(&edit_key(&right.edit)))
     });
     Ok(scored)

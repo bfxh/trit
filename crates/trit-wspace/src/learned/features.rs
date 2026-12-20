@@ -16,6 +16,7 @@ pub(super) struct FeatureTable<'a> {
 }
 
 impl<'a> FeatureTable<'a> {
+    #[rustfmt::skip]
     pub(super) fn new(net: &'a Net, oracle: &'a Oracle) -> Result<Self> {
         oracle.check_arch(net)?;
         let depth = net.depth();
@@ -35,6 +36,10 @@ impl<'a> FeatureTable<'a> {
                     }
                     pre.push(acc);
                     next.push(sign(acc));
+                }
+                if layer.is_residual() {
+                    if next.len() != current.len() { return Err(crate::error::Error::Shape { what: "residual", expected: next.len(), got: current.len() }); }
+                    for (slot, skip) in next.iter_mut().zip(&current) { *slot = sign(i32::from(slot.to_i8()) + i32::from(skip.to_i8())); }
                 }
                 layer_pre[layer_index].push(pre);
                 current = next;
@@ -58,7 +63,6 @@ impl<'a> FeatureTable<'a> {
             global_scale,
         })
     }
-
     pub(super) fn extract(&self, edit: &Edit) -> Vec<f32> {
         match *edit {
             Edit::SetTrit {
@@ -71,7 +75,6 @@ impl<'a> FeatureTable<'a> {
             _ => vec![0.0; FEATURE_NAMES.len()],
         }
     }
-
     fn extract_point(&self, layer: usize, row: usize, col: Option<usize>, to: Trit) -> Vec<f32> {
         let target = &self.net.layers()[layer];
         let rows = target.rows();
@@ -116,7 +119,6 @@ impl<'a> FeatureTable<'a> {
             if layer + 1 == depth { 1.0 } else { 0.0 },
         ]
     }
-
     fn row_activation(&self, layer: usize, row: usize) -> (f32, f32) {
         let samples = self.layer_pre[layer].len();
         if samples == 0 {
@@ -137,7 +139,6 @@ impl<'a> FeatureTable<'a> {
             active as f32 / samples as f32,
         )
     }
-
     fn column_features(&self, layer: usize, row: usize, col: usize) -> (f32, f32, f32, f32) {
         let (activation_mean, activation_active) = self.row_activation(layer, row);
         let samples = self.layer_inputs[layer].len();
@@ -161,7 +162,6 @@ impl<'a> FeatureTable<'a> {
         )
     }
 }
-
 fn sign(value: i32) -> Trit {
     match value {
         value if value > 0 => Trit::Pos,

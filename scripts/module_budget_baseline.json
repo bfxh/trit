@@ -9864,7 +9864,7 @@
     },
     {
       "file": "crates/trit-wspace/src/learned/gradient.rs",
-      "lines": 117
+      "lines": 105
     },
     {
       "file": "crates/trit-wspace/src/learned/samples.rs",
@@ -10693,6 +10693,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round24.rs",
       "lines": 205
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round25.rs",
+      "lines": 138
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round3.rs",
