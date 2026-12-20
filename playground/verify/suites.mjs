@@ -125,6 +125,37 @@ function expectedTable(rows) {
   return ["a b | 值", ...rows.map(([a, b, value]) => `${a} ${b} | ${value}`)].join("\n");
 }
 
+function axSummary(tree) {
+  const nodes = (tree.nodes || []).map((raw) => ({
+    id: raw.nodeId,
+    ignored: !!raw.ignored,
+    role: raw.role?.value || "",
+    name: (raw.name?.value || "").trim(),
+    props: Object.fromEntries((raw.properties || []).map((prop) => [prop.name, prop.value?.value])),
+    childIds: raw.childIds || [],
+  }));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const visible = nodes.filter((node) => !node.ignored);
+  const textOf = (node, seen = new Set()) => {
+    if (!node || seen.has(node.id)) return "";
+    seen.add(node.id);
+    const parts = [];
+    if (node.name) parts.push(node.name);
+    for (const childId of node.childIds) {
+      const child = byId.get(childId);
+      if (!child || child.ignored) continue;
+      const text = textOf(child, seen);
+      if (text) parts.push(text);
+    }
+    return parts.join(" ");
+  };
+  return { nodes, visible, byId, textOf };
+}
+
+function sortedNames(nodes) {
+  return nodes.map((node) => node.name).sort();
+}
+
 export async function runCoreVerification({
   siteDir, page, corpus, oracleResults, fuzzCases = [], fuzzOracleResults = [],
 }) {
@@ -630,6 +661,104 @@ export async function runCoreVerification({
       });
       const panelTernary = await page.evaluate(() => document.getElementById("mainGrid")?.getAttribute("aria-labelledby"));
       t.eq(panelTernary, "tab3", "切回后主面板 aria-labelledby 应回到三值页签");
+      assertCleanPage(t, page, server, origin);
+    }],
+
+    ["accessibility-tree", async (t) => {
+      await openReady(page, server);
+      const tree = axSummary(await page.accessibilityTree());
+      const byRole = (role, source = tree) => source.visible.filter((node) => node.role === role);
+
+      const root = byRole("RootWebArea")[0];
+      t.check(!!root && root.name === "trit playground", `无障碍树 RootWebArea 名称：${short(root)}`);
+      t.eq(byRole("main").length, 1, "无障碍树 main 地标数量");
+      t.eq(byRole("tablist").length, 1, "无障碍树 tablist 数量");
+
+      const headings = byRole("heading");
+      t.eq(headings.length, 2, "无障碍树 heading 数量");
+      const h1 = headings.find((node) => Number(node.props.level) === 1);
+      const h2 = headings.find((node) => Number(node.props.level) === 2);
+      t.check(!!h1 && h1.name === "trit playground", `无障碍树 h1 名称与 level：${short(h1)}`);
+      t.check(!!h2 && h2.name === "网表 ATPG", `无障碍树 h2 名称与 level：${short(h2)}`);
+
+      const buttons = byRole("button");
+      const expectedButtons = ["求值", "真值表", "等价", "生成测试向量"].sort();
+      t.eq(JSON.stringify(sortedNames(buttons)), JSON.stringify(expectedButtons), "无障碍树按钮名称");
+      for (const button of buttons) {
+        t.check(button.props.disabled !== true, `无障碍树按钮 ${button.name} 在就绪后应可用`);
+      }
+
+      const textboxes = byRole("textbox");
+      const expectedTextboxes = ["表达式 A", "表达式 B（等价判定用，可空）", "赋值", "网表"].sort();
+      t.eq(JSON.stringify(sortedNames(textboxes)), JSON.stringify(expectedTextboxes), "无障碍树文本框名称");
+
+      const comboboxes = byRole("combobox");
+      const expectedComboboxes = ["三值语义", "网表语义"].sort();
+      t.eq(JSON.stringify(sortedNames(comboboxes)), JSON.stringify(expectedComboboxes), "无障碍树下拉框名称应互不重名");
+      for (const combo of comboboxes) {
+        t.check(combo.props.disabled !== true, `无障碍树下拉框 ${combo.name} 初始应可用`);
+      }
+
+      const tabs = byRole("tab");
+      t.eq(tabs.length, 2, "无障碍树 tab 数量");
+      const tab3 = tabs.find((node) => node.name === "三值");
+      const tab4 = tabs.find((node) => node.name === "四值 Belnap");
+      t.check(!!tab3 && tab3.props.selected === true, `无障碍树三值页签 selected：${short(tab3)}`);
+      t.check(!!tab4 && tab4.props.selected === false, `无障碍树 Belnap 页签 selected：${short(tab4)}`);
+      for (const tab of tabs) {
+        t.eq(tab.props.controls, "mainGrid", `无障碍树页签 ${tab.name} controls`);
+      }
+      const panel = byRole("tabpanel")[0];
+      t.check(!!panel && panel.name === "三值", `无障碍树 tabpanel 名称：${short(panel)}`);
+
+      const status = byRole("status")[0];
+      t.check(!!status, "无障碍树应有 status 活区");
+      t.eq(status?.props.live, "polite", "无障碍树 status live");
+      t.includes(tree.textOf(status), "求值完成", "无障碍树 status 文本");
+      const interactive = [...buttons, ...textboxes, ...comboboxes, ...tabs];
+      t.check(interactive.every((node) => node.name.length > 0), "无障碍树不应有无名可交互控件");
+      t.record("accessibilityTree", {
+        visibleNodes: tree.visible.length,
+        buttons: buttons.length,
+        textboxes: textboxes.length,
+        comboboxes: comboboxes.length,
+        tabs: tabs.length,
+      });
+
+      await page.fill("#exprA", "a &");
+      await page.click("#btn-eval");
+      await page.waitFor(
+        () => document.getElementById("status")?.textContent?.startsWith("解析失败："),
+        { description: "语法错误状态（无障碍树更新）", timeoutMs: 5000 },
+      );
+      const errorTree = axSummary(await page.accessibilityTree());
+      const errorStatus = errorTree.visible.find((node) => node.role === "status");
+      t.check(!!errorStatus, "错误后无障碍树仍应有 status 角色");
+      t.eq(errorStatus?.props.live, "polite", "错误后无障碍树 status live");
+      t.includes(errorTree.textOf(errorStatus), "解析失败", "错误后无障碍树 status 文本");
+
+      await page.click("#tab4");
+      await page.waitFor(() => document.body?.dataset.mode === "belnap", {
+        description: "切换到 Belnap（无障碍树审计）",
+      });
+      const belnapTree = axSummary(await page.accessibilityTree());
+      const belnapTabs = belnapTree.visible.filter((node) => node.role === "tab");
+      const belnapTab3 = belnapTabs.find((node) => node.name === "三值");
+      const belnapTab4 = belnapTabs.find((node) => node.name === "四值 Belnap");
+      t.check(!!belnapTab3 && belnapTab3.props.selected === false, "无障碍树三值页签 selected 跟随切换");
+      t.check(!!belnapTab4 && belnapTab4.props.selected === true, "无障碍树 Belnap 页签 selected 跟随切换");
+      const belnapPanel = belnapTree.visible.find((node) => node.role === "tabpanel");
+      t.eq(belnapPanel?.name, "四值 Belnap", "无障碍树 tabpanel 名称跟随 Belnap 页签");
+      const belnapCombos = belnapTree.visible.filter((node) => node.role === "combobox");
+      const ternaryCombo = belnapCombos.find((node) => node.name === "三值语义");
+      const netlistCombo = belnapCombos.find((node) => node.name === "网表语义");
+      t.eq(ternaryCombo?.props.disabled, true, "无障碍树三值语义下拉框在 Belnap 模式禁用");
+      t.check(!!netlistCombo && netlistCombo.props.disabled !== true, "无障碍树网表语义下拉框在 Belnap 模式仍可用");
+
+      await page.click("#tab3");
+      await page.waitFor(() => document.body?.dataset.mode === "ternary", {
+        description: "无障碍树审计后切回三值",
+      });
       assertCleanPage(t, page, server, origin);
     }],
 
