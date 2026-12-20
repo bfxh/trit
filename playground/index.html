@@ -335,6 +335,7 @@ document.querySelector(".tabs").addEventListener("keydown", (event) => {
   selectTab(next);
 });
 document.addEventListener("keydown", (event) => {
+  if (event.isComposing || event.keyCode === 229) return;
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
     guard(runEval)();

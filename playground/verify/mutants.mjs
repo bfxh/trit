@@ -243,6 +243,27 @@ const MUTANTS = [
     replace: 'statusEl.innerHTML = String(error); statusEl.className = "bad";',
     expectFailure: "未受信内容",
   },
+  {
+    id: "ime-shortcut-no-guard",
+    description: "输入法组合期间 Ctrl+Enter 缺少 composition 守卫直接求值",
+    find: 'if (event.isComposing || event.keyCode === 229) return;\n  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {',
+    replace: 'if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {',
+    expectFailure: "输入法",
+  },
+  {
+    id: "ime-shortcut-wrong-key",
+    description: "快捷键守卫只拦截 Process 键，真实组合态 Enter 仍触发求值",
+    find: 'if (event.isComposing || event.keyCode === 229) return;',
+    replace: 'if (event.key === "Process") return;',
+    expectFailure: "输入法",
+  },
+  {
+    id: "ime-shortcut-exprA-only",
+    description: "只在 exprA 上拦截组合期快捷键，其他输入框组合期间仍误触发求值",
+    find: 'if (event.isComposing || event.keyCode === 229) return;',
+    replace: 'if (event.isComposing && event.target?.id === "exprA") return;',
+    expectFailure: "输入法",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {
