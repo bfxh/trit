@@ -179,6 +179,7 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
     }))
 }
 
+#[rustfmt::skip]
 pub(super) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let base = mc.load_key(args, "base")?;
     let tuned = mc.parse_text(
@@ -232,14 +233,8 @@ pub(super) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
         Some(_) => return Err("block_lambdas 需要数字数组".into()),
         None => None,
     };
-    if usize::from(lambda.is_some())
-        + usize::from(lambdas.is_some())
-        + usize::from(layer_lambdas.is_some())
-        + usize::from(row_lambdas.is_some())
-        + usize::from(block_lambdas.is_some())
-        > 1
-    {
-        return Err("lambda/lambdas/layer_lambdas/row_lambdas/block_lambdas 只能给一个".into());
+    if ["lambda", "lambdas", "layer_lambdas", "row_lambdas", "block_lambdas", "row_lambdas_map", "block_lambdas_map", "row_lambdas_patterns", "block_lambdas_patterns"].iter().filter(|name| args.get(**name).is_some()).count() > 1 {
+        return Err("lambda/lambdas/layer_lambdas/row_lambdas/block_lambdas 以及 map/patterns 选择器只能给一个".into());
     }
     let dims: Vec<(usize, usize)> = base
         .layers()

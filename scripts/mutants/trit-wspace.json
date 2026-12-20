@@ -3218,8 +3218,8 @@
   {
     "name": "wspace: safetensors 写张量不查重名",
     "file": "crates/trit-wspace/src/safetensors.rs",
-    "old": "if header.contains_key(tensor.name) {",
-    "new": "if false && header.contains_key(tensor.name) {",
+    "old": "        if tensor.name == \"__metadata__\" || header.contains_key(tensor.name) {",
+    "new": "        if tensor.name == \"__metadata__\" {",
     "pkg": "trit-wspace",
     "filter": "r56_safetensors_write_tensors_rejects_duplicate_names",
     "target": "test:redteam"
@@ -4545,6 +4545,51 @@
     "new": "        let (samples, epochs, lr) = (0usize, 0usize, 0.0f32);",
     "pkg": "trit-wspace",
     "filter": "r138_scorer_from_json_validates_metadata_fields",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-eval: 失配 limit=0 被当成截断 0 条",
+    "file": "crates/trit-wspace/src/eval.rs",
+    "old": "        let limit = if limit == 0 { usize::MAX } else { limit }.min(self.mismatches.len());",
+    "new": "        let limit = limit.min(self.mismatches.len());",
+    "pkg": "trit-wspace",
+    "filter": "r139_mismatches_limit_zero_returns_all_items",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: 失配 limit=0 被当成截断 0 条",
+    "file": "crates/trit-wspace/src/wire/mod.rs",
+    "old": "if limit == 0 || items.len() < limit {",
+    "new": "if items.len() < limit {",
+    "pkg": "trit-wspace",
+    "filter": "r139_mismatches_limit_zero_returns_all_items",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-safetensors: 写出器接受保留张量名 __metadata__",
+    "file": "crates/trit-wspace/src/safetensors.rs",
+    "old": "        if tensor.name == \"__metadata__\" || header.contains_key(tensor.name) {",
+    "new": "        if header.contains_key(tensor.name) {",
+    "pkg": "trit-wspace",
+    "filter": "r140_safetensors_write_rejects_reserved_metadata_name",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-delta: diff_weights 跳过 trim 范围有限性校验",
+    "file": "crates/trit-wspace/src/delta.rs",
+    "old": "    if !trim.is_finite() || !(0.0..=1.0).contains(&trim) {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r141_delta_diff_weights_rejects_invalid_trim",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_scale 互斥检查漏掉 map/patterns 选择器",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "    if [\"lambda\", \"lambdas\", \"layer_lambdas\", \"row_lambdas\", \"block_lambdas\", \"row_lambdas_map\", \"block_lambdas_map\", \"row_lambdas_patterns\", \"block_lambdas_patterns\"].iter().filter(|name| args.get(**name).is_some()).count() > 1 {",
+    "new": "    if usize::from(lambda.is_some()) + usize::from(lambdas.is_some()) + usize::from(layer_lambdas.is_some()) + usize::from(row_lambdas.is_some()) + usize::from(block_lambdas.is_some()) > 1 {",
+    "pkg": "trit-wspace",
+    "filter": "r142_mcp_task_scale_rejects_conflicting_map_or_pattern_selectors",
     "target": "test:redteam"
   }
 ]

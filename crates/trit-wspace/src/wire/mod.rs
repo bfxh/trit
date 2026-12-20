@@ -521,7 +521,7 @@ fn class_of(values: &[Trit]) -> usize {
     best
 }
 
-/// 失配见证 → JSON；`limit` 控制返回条数（`count` 始终是全量）。
+/// 失配见证 → JSON；`limit` 控制返回条数（`0`=全部、`count` 始终是全量）。
 pub fn mismatches_value(net: &Net, oracle: &Oracle, limit: usize) -> Result<Value> {
     let actual = oracle.outputs_of(net)?;
     let mut count = 0usize;
@@ -529,7 +529,7 @@ pub fn mismatches_value(net: &Net, oracle: &Oracle, limit: usize) -> Result<Valu
     for (index, (got, want)) in actual.iter().zip(oracle.outputs()).enumerate() {
         if got != want {
             count += 1;
-            if items.len() < limit {
+            if limit == 0 || items.len() < limit {
                 items.push(json!({
                     "index": index,
                     "input": trits_text(&oracle.inputs()[index]),

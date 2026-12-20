@@ -9720,7 +9720,7 @@
     },
     {
       "file": "crates/trit-wspace/src/delta.rs",
-      "lines": 131
+      "lines": 130
     },
     {
       "file": "crates/trit-wspace/src/delta/importance.rs",
@@ -9960,7 +9960,7 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-      "lines": 639
+      "lines": 634
     },
     {
       "file": "crates/trit-wspace/src/mcp/metrics.rs",
@@ -10777,6 +10777,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round32.rs",
       "lines": 106
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round33.rs",
+      "lines": 153
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",
