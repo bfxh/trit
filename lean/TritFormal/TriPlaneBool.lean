@@ -23,6 +23,10 @@ Lean 的 `Packed.isBinary` 是 `∀ i, unknowns i = false`，在 `Nat → Bool`
 （padding 已由 `Packed` 不变式保证）。
 -/
 
+import Init.Data.List.Nat.Count
+import Init.Data.List.OfFn
+import Init.Data.List.Nat.Range
+import Init.Data.List.Count
 import TritFormal.TriPlaneSet
 
 namespace TriPlane

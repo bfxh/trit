@@ -32,6 +32,8 @@ trit-formal / WspNet.lean
 口径补齐再搬清单。本文件只证明三值前向这一条主路径。
 -/
 
+import Init.Data.List.Nat.Range
+import Init.Data.List.Monadic
 import TritFormal.WspPatch
 
 /-- 一层权重在行 `r` 上的 `cols` 个权重（行主序切片）。 -/

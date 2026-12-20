@@ -34,6 +34,7 @@ trit-formal / WSPGaugeCandidate.lean
   仍不在本模型内；本文件的层键形状只覆盖 `w` / `b` 的长度骨架。
 -/
 
+import Init.Data.List.FinRange
 import TritFormal.WSPGaugeIndex
 import TritFormal.WSPCanonicalKey
 

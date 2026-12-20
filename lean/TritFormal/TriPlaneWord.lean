@@ -37,6 +37,8 @@ lane 平面），但没有建模 Rust 的 `u64` 字段。本文件补这层：
 也不建模 `Vec<u64>` 堆布局。
 -/
 
+import Init.Data.List.OfFn
+import Init.Data.BitVec.Lemmas
 import TritFormal.TriPlaneAccess
 
 namespace TriPlane

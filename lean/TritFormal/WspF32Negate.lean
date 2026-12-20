@@ -13,6 +13,7 @@ trit-formal / WspF32Negate.lean
 本文件补上这一面后，那条分支才真正是"重放即撤销"。
 -/
 
+import Init.Data.UInt.Bitwise
 import TritFormal.WspRow
 import TritFormal.WspSwap
 

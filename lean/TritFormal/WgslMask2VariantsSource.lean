@@ -5,6 +5,8 @@ reuse_head 静态 WGSL 源全文生成/核对；不要手改。
 证明见 TritFormal.WgslMask2Variants（源级模型），Naga/驱动翻译不在证明范围内。
 -/
 
+import Init.Data.String.Legacy
+
 namespace TritFormal.WGSL
 
 def mask2ArithSource : String :=

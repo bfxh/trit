@@ -14,6 +14,7 @@ IEEE-754 舍入不在本模型内（由 `WSPF32Bits` 与 Rust 向量对拍覆盖
 - negative: `signQ_neg_scale_flips`（取负会翻转符号，因此不能把 scale 当行为无关）；
 - hardened: `checkedReadout_two`（加上正 scale guard 后，读数与受检结果一致）。
 -/
+import Init.Data.Int.Repr
 import TritFormal.WSP
 
 namespace TritFormal

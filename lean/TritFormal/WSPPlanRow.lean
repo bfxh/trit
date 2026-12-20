@@ -23,6 +23,7 @@ trit-formal / WSPPlanRow.lean
 `decide` 向量负责结果与节点计数对拍。
 -/
 
+import Init.Data.Int.Repr
 import TritFormal.WSPPlanVerify
 
 set_option autoImplicit false

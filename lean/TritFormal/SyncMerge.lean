@@ -31,6 +31,7 @@ trit-formal / SyncMerge.lean
 隔离区；HLC 的偏序/物理时钟实现不在这里（那个由 `trit-immune` 的 Rust 测试兜）。
 -/
 
+import Init.Data.List.Perm
 namespace TritFormal
 namespace SyncMerge
 

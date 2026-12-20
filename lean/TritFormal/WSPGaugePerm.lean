@@ -21,6 +21,7 @@ trit-formal / WSPGaugePerm.lean
 `signedOrbit` 的成员恰好是“原表的排列 × 长度正确的符号模式”。
 -/
 
+import Init.Data.List.Pairwise
 import TritFormal.WSPGaugeRow
 
 namespace TritFormal

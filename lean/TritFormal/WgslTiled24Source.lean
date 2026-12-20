@@ -5,6 +5,8 @@ main_tiled2（@compute 起）与 const T4 到 main_tiled4 结束片段生成/核
 证明见 TritFormal.WgslTiled24（源级模型），Naga/驱动翻译不在证明范围内。
 -/
 
+import Init.Data.String.Legacy
+
 namespace TritFormal.WGSL
 
 def mainTiled2Source : String :=

@@ -1,3 +1,4 @@
+import Init.Data.List.Zip
 import TritFormal.WSPLogicCellWords
 import TritFormal.WSPLogicCellAccept
 import TritFormal.WSPLogicCompileReadout
