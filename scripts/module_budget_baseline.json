@@ -5299,6 +5299,10 @@
       "lines": 506
     },
     {
+      "file": "crates/trit-ops/benches/frame_codec.rs",
+      "lines": 90
+    },
+    {
       "file": "crates/trit-ops/benches/interval_bench.rs",
       "lines": 281
     },
@@ -5328,7 +5332,19 @@
     },
     {
       "file": "crates/trit-ops/src/frame.rs",
-      "lines": 401
+      "lines": 397
+    },
+    {
+      "file": "crates/trit-ops/src/frame/checksum.rs",
+      "lines": 73
+    },
+    {
+      "file": "crates/trit-ops/src/frame/checksum/tests.rs",
+      "lines": 88
+    },
+    {
+      "file": "crates/trit-ops/src/frame/hex_tests.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-ops/src/frame/tests.rs",
