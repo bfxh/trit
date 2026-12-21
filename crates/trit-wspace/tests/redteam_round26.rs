@@ -124,7 +124,7 @@ fn r110_manifest_rejects_empty_chain_head_and_shape_inconsistency() {
 fn r111_align_rejects_oversized_greedy_comparison_work() {
     let net = Net::zeros(&[100, 1024, 1]).expect("wide net");
     let error = align(&net, &net).expect_err("大形状贪心对齐必须被护栏拒绝");
-    assert!(error.to_string().contains("对齐比较量"), "{error}");
+    assert!(error.to_string().contains("累计工作量"), "{error}");
     let small = Net::zeros(&[4, 8, 2]).expect("small net");
     align(&small, &small).expect("小形状对齐保持可用");
 }

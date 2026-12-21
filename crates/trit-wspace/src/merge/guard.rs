@@ -2,7 +2,7 @@
 
 use crate::error::{Error, Result};
 use crate::net::Layer;
-
+pub(super) mod total;
 const MAX_ALIGN_WORK: u128 = 100_000_000;
 
 pub(super) fn check_work(layer: &Layer, index: usize) -> Result<()> {

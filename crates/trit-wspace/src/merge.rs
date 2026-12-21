@@ -10,6 +10,7 @@ use crate::net::{Layer, Net};
 pub fn align(reference: &Net, other: &Net) -> Result<Net> {
     reference.check_same_topology(other, "align")?;
     let mut current = other.clone();
+    guard::total::check(&current)?;
     for layer in 0..current.depth().saturating_sub(1) {
         let source = reference.layer(layer).expect("arch checked");
         guard::check_work(source, layer)?;
@@ -25,7 +26,6 @@ pub(crate) use mid::midpoint;
 mod vote;
 
 pub use vote::merge_vote;
-
 /// 先对齐再投票；对“同一个模型换了隐藏单元编号”的情形应还原出原模型。
 pub fn merge_aligned(left: &Net, right: &Net) -> Result<Net> {
     let aligned = align(left, right)?;
