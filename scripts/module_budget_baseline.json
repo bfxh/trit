@@ -9680,15 +9680,27 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request.rs",
-      "lines": 156
+      "lines": 101
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/body.rs",
+      "lines": 91
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/deadline.rs",
       "lines": 82
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/head.rs",
+      "lines": 73
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read.rs",
-      "lines": 63
+      "lines": 51
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read_head.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond.rs",
@@ -9701,6 +9713,10 @@
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_round44_tests.rs",
       "lines": 55
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round45_tests.rs",
+      "lines": 150
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_security_tests.rs",
@@ -10440,7 +10456,11 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program/semantic/gate.rs",
-      "lines": 73
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/semantic/gate/guard.rs",
+      "lines": 38
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
@@ -11009,6 +11029,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round44.rs",
       "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round45.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
