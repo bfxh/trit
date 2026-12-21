@@ -107,9 +107,11 @@ theorem sameRule_eq_true {a b : GaugeRule} (h : sameRule a b = true) : a = b := 
 
 /-- `sameLayer` 的可靠性：逐字段相等。 -/
 theorem sameLayer_eq_true {a b : Layer} (h : sameLayer a b = true) : a = b := by
-  cases a
-  cases b
-  simp_all [sameLayer, Bool.and_eq_true, beq_iff_eq]
+  rcases a with ⟨ar, ac, aw, ab, as_⟩
+  rcases b with ⟨br, bc, bw, bb, bs⟩
+  simp [sameLayer, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with ⟨⟨⟨⟨hr, hc⟩, hw⟩, hb⟩, hs⟩
+  subst hr; subst hc; subst hw; subst hb; subst hs; rfl
 
 /-- `sameLayers` 的可靠性：逐层相等。 -/
 theorem sameLayers_eq_true : ∀ {a b : List Layer}, sameLayers a b = true → a = b

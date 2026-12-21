@@ -74,7 +74,7 @@ theorem set_unknown_ones (v : Packed) (i : Nat) (hi : i < v.len) :
 /-- 写已知值：未知平面该位清掉。 -/
 theorem set_known_unknowns (v : Packed) (i : Nat) (hi : i < v.len) (x : Ternary)
     (hx : x ≠ .Unknown) : (set v i hi x).unknowns i = false := by
-  cases x <;> simp_all [set, laneUnknowns]
+  cases x <;> simp [set, laneUnknowns] at *
 
 /-- “整向量没有 `Unknown`”：对应 Rust `unknowns = None` 的规范化状态。 -/
 def isBinary (v : Packed) : Prop :=
@@ -89,7 +89,7 @@ theorem set_known_isBinary (v : Packed) (i : Nat) (hi : i < v.len)
   intro j
   by_cases h : j = i
   · subst j
-    cases x <;> simp_all [set, laneUnknowns]
+    cases x <;> simp [set, laneUnknowns] at *
   · simp [set, h, hother j h]
 
 /-- 写 `Unknown` 后整向量一定不是二值。 -/

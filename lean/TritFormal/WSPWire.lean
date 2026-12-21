@@ -346,7 +346,8 @@ theorem decLayer_encLayer (l : WLayer) (rest : List Nat) (h : l.ok) :
       rw [show l.rows = l.bias.length from hbias.symm, unpackTrits_packTrits]
       dsimp only [htrits, hbias]
       cases l
-      simp_all
+      dsimp only at *
+      simp only [hbias, hbf, hresid]
   | cons b bs =>
       have hbiasLen : (b :: bs).length = 4 * l.rows := by
         rcases hbiasDisj with hb | hb
@@ -375,7 +376,8 @@ theorem decLayer_encLayer (l : WLayer) (rest : List Nat) (h : l.ok) :
       rw [show l.rows = l.bias.length from hbias.symm, unpackTrits_packTrits]
       dsimp only [htrits, hbias]
       cases l
-      simp_all
+      dsimp only at *
+      simp only [hbias, hbf, hresid]
 
 /-! ## 6. 整文件 WSP2 往返 -/
 

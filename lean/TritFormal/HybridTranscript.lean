@@ -171,7 +171,8 @@ theorem combine_inj {s t : Components} (h : combine s = combine t) : s = t := by
   clear hlen hrest htail
   cases s
   cases t
-  simp_all
+  simp only [Components.mk.injEq]
+  exact ⟨hcl, hpq⟩
 
 /-- 合并相等当且仅当两路分量相等。 -/
 theorem combine_eq_iff (s t : Components) : combine s = combine t ↔ s = t :=

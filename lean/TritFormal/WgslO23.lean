@@ -52,8 +52,8 @@ theorem popc_or_cast_of_disjoint (x y : UInt32)
   intro i hi
   rw [bit_or]
   have hd := h i hi
-  cases hx : bit x i <;> cases hy : bit y i
-  all_goals simp_all
+  cases hx : bit x i <;> cases hy : bit y i <;> simp [hx, hy] at hd ⊢
+  all_goals first | exact absurd hd ?_ | contradiction
 
 /-- 任意 x、y 都成立：`popc(x|y) + popc(x&y) = popc x + popc y`。 -/
 theorem popc_or_add_and_cast (x y : UInt32) :
