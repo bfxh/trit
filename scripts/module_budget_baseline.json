@@ -9672,7 +9672,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task.rs",
-      "lines": 674
+      "lines": 588
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_combine.rs",
@@ -9996,7 +9996,7 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-      "lines": 634
+      "lines": 530
     },
     {
       "file": "crates/trit-wspace/src/mcp/metrics.rs",
@@ -10212,11 +10212,15 @@
     },
     {
       "file": "crates/trit-wspace/src/safetensors.rs",
-      "lines": 473
+      "lines": 453
     },
     {
       "file": "crates/trit-wspace/src/safetensors/layout.rs",
       "lines": 46
+    },
+    {
+      "file": "crates/trit-wspace/src/safetensors/quant.rs",
+      "lines": 73
     },
     {
       "file": "crates/trit-wspace/src/scale.rs",
@@ -10232,7 +10236,11 @@
     },
     {
       "file": "crates/trit-wspace/src/scale/guard.rs",
-      "lines": 74
+      "lines": 73
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/guard/arity.rs",
+      "lines": 16
     },
     {
       "file": "crates/trit-wspace/src/scale/guard/setup.rs",
@@ -10241,6 +10249,10 @@
     {
       "file": "crates/trit-wspace/src/scale/keep.rs",
       "lines": 120
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors.rs",
+      "lines": 128
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
@@ -10336,11 +10348,15 @@
     },
     {
       "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
-      "lines": 65
+      "lines": 60
     },
     {
       "file": "crates/trit-wspace/src/wire/compose/checkpoint/check_state.rs",
       "lines": 23
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/checkpoint/counts.rs",
+      "lines": 33
     },
     {
       "file": "crates/trit-wspace/src/wire/compose/script.rs",
@@ -10857,6 +10873,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round36.rs",
       "lines": 80
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round37.rs",
+      "lines": 159
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",

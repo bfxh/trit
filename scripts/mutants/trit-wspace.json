@@ -2365,8 +2365,8 @@
   {
     "name": "wspace-task-scale: 模式优先级反了",
     "file": "crates/trit-wspace/src/scale.rs",
-    "old": "pub fn scale_task_rows_patterns(\n    vector: &TaskVector,\n    patterns: &[UnitPattern],\n) -> Result<TaskVector> {\n    validate_patterns(patterns)?;\n    let mut ordered = patterns.to_vec();\n    ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));",
-    "new": "pub fn scale_task_rows_patterns(\n    vector: &TaskVector,\n    patterns: &[UnitPattern],\n) -> Result<TaskVector> {\n    validate_patterns(patterns)?;\n    let mut ordered = patterns.to_vec();\n    ordered.sort_by_key(|pattern| pattern.specificity());",
+    "old": "pub fn scale_task_rows_patterns(\n    vector: &TaskVector,\n    patterns: &[UnitPattern],\n) -> Result<TaskVector> {\n    validate_patterns(patterns, 2)?;\n    let mut ordered = patterns.to_vec();\n    ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));",
+    "new": "pub fn scale_task_rows_patterns(\n    vector: &TaskVector,\n    patterns: &[UnitPattern],\n) -> Result<TaskVector> {\n    validate_patterns(patterns, 2)?;\n    let mut ordered = patterns.to_vec();\n    ordered.sort_by_key(|pattern| pattern.specificity());",
     "pkg": "trit-wspace",
     "filter": "row_patterns_exact_beats_wildcard"
   },
@@ -2388,7 +2388,7 @@
   },
   {
     "name": "wspace-task-scale: 区间顺序不校验",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
+    "file": "crates/trit-wspace/src/scale/selectors.rs",
     "old": "            if start > end {\n                return Err(format!(\"{piece} 的起点大于终点\"));\n            }",
     "new": "            if false {\n                return Err(format!(\"{piece} 的起点大于终点\"));\n            }",
     "pkg": "trit-wspace",
@@ -2404,7 +2404,7 @@
   },
   {
     "name": "wspace-task-scale: 集合只取第一段",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
+    "file": "crates/trit-wspace/src/scale/selectors.rs",
     "old": "    for piece in part.split('|') {",
     "new": "    for piece in part.split('|').take(1) {",
     "pkg": "trit-wspace",
@@ -2412,7 +2412,7 @@
   },
   {
     "name": "wspace-task-scale: * 混用不报错",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
+    "file": "crates/trit-wspace/src/scale/selectors.rs",
     "old": "        if piece == \"*\" {\n            return Err(format!(\"{part} 不能把 * 与数字混用\"));\n        }",
     "new": "        if false {\n            return Err(format!(\"{part} 不能把 * 与数字混用\"));\n        }",
     "pkg": "trit-wspace",
@@ -2564,7 +2564,7 @@
   },
   {
     "name": "bias: 符号反转",
-    "file": "crates/trit-wspace/src/safetensors.rs",
+    "file": "crates/trit-wspace/src/safetensors/quant.rs",
     "old": "                    if *value > 0.0 {\n                        1\n                    } else if *value < 0.0 {\n                        -1\n                    } else {",
     "new": "                    if *value > 0.0 {\n                        -1\n                    } else if *value < 0.0 {\n                        1\n                    } else {",
     "pkg": "trit-wspace",
@@ -4761,6 +4761,42 @@
     "new": "    let _ = (shard, entries, head, &oracles);",
     "pkg": "trit-wspace",
     "filter": "r154_checkpoint_rejects_inconsistent_shard_state",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: checkpoint 可选计数错类型被吞成 0",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint/counts.rs",
+    "old": "            let number = raw\n                .as_u64()\n                .ok_or_else(|| wire(format!(\"checkpoint `{name}` 必须是非负整数\")))?;",
+    "new": "            let number = raw.as_u64().unwrap_or(0);",
+    "pkg": "trit-wspace",
+    "filter": "r155_checkpoint_optional_counts_reject_wrong_types",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 模式段数校验放行",
+    "file": "crates/trit-wspace/src/scale/guard/arity.rs",
+    "old": "        if pattern.parts.len() != arity {",
+    "new": "        if pattern.parts.len() == usize::MAX {",
+    "pkg": "trit-wspace",
+    "filter": "r156_pattern_arity_rejected_for_direct_api",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 选择器重复坐标检查放行",
+    "file": "crates/trit-wspace/src/scale/selectors.rs",
+    "old": "        if previous.is_some() {\n            return Err(format!(\n                \"键 {key} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
+    "new": "        if previous.is_some() && false {\n            return Err(format!(\n                \"键 {key} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
+    "pkg": "trit-wspace",
+    "filter": "r157_task_scale_rejects_duplicate_normalized_selectors",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-safetensors: 有限大权重三值化溢出兜底失效",
+    "file": "crates/trit-wspace/src/safetensors/quant.rs",
+    "old": "    let scale = if sum.is_finite() {",
+    "new": "    let scale = if true {",
+    "pkg": "trit-wspace",
+    "filter": "r158_weights_to_layer_handles_large_finite_and_rejects_nonfinite",
     "target": "test:redteam"
   }
 ]

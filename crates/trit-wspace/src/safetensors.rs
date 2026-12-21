@@ -13,6 +13,7 @@ use crate::error::{Error, Result};
 use crate::net::Layer;
 
 mod layout;
+mod quant;
 
 /// safetensors 支持的元素类型。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,28 +93,7 @@ impl Weights {
         let area = self.rows.checked_mul(self.cols).ok_or_else(|| Error::Wire("权重 rows×cols 溢出".into()))?;
         if self.values.len() != area { return Err(Error::Shape { what: "weights", expected: area, got: self.values.len() }); }
         if let Some(values) = bias && values.len() != self.rows { return Err(Error::Shape { what: "bias", expected: self.rows, got: values.len() }); }
-        let mut trits = Vec::with_capacity(area);
-        let mut scales = Vec::with_capacity(self.rows);
-        for row in 0..self.rows {
-            let q = trit_learn::ternarize(&self.values[row * self.cols..(row + 1) * self.cols]);
-            trits.extend_from_slice(&q.q);
-            scales.push(if q.scale == 0.0 { 1.0 } else { q.scale });
-        }
-        let bias_trits: Vec<i8> = match bias {
-            Some(values) => values
-                .iter()
-                .map(|value| {
-                    if *value > 0.0 {
-                        1
-                    } else if *value < 0.0 {
-                        -1
-                    } else {
-                        0
-                    }
-                })
-                .collect(),
-            None => vec![0; self.rows],
-        };
+        let (trits, scales, bias_trits) = quant::layer_parts(&self.values, bias, self.rows, self.cols)?;
         let layer = Layer::with_scales(self.rows, self.cols, &trits, &bias_trits, scales)?;
         match bias {
             Some(values) if values.iter().any(|value| *value != 0.0) => {

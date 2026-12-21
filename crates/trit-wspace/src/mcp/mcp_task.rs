@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 
 use super::{Mcp, err, flag, opt_u64, opt_usize};
+use crate::scale::selectors::{parse_block_map, parse_row_map, parse_unit_patterns};
 use crate::{Patch, task_merge, to_wsp, wire};
 
 pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
@@ -505,111 +506,6 @@ pub(super) fn task_combine(mc: &Mcp, args: &Value) -> Result<Value, String> {
         "cost": wire::cost_to_value(&patch.cost(&base)),
         "artifact": to_wsp(&merged),
     }))
-}
-
-fn parse_row_map(
-    object: &serde_json::Map<String, Value>,
-) -> Result<std::collections::BTreeMap<(usize, usize), f32>, String> {
-    let mut map = std::collections::BTreeMap::new();
-    for (key, value) in object {
-        let parts: Vec<&str> = key.split(':').collect();
-        if parts.len() != 2 {
-            return Err(format!("键 {key} 需要 layer:row"));
-        }
-        let layer = parts[0]
-            .parse::<usize>()
-            .map_err(|_| format!("键 {key} 的 layer 非法"))?;
-        let row = parts[1]
-            .parse::<usize>()
-            .map_err(|_| format!("键 {key} 的 row 非法"))?;
-        let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
-        map.insert((layer, row), lambda);
-    }
-    Ok(map)
-}
-
-fn parse_block_map(
-    object: &serde_json::Map<String, Value>,
-) -> Result<std::collections::BTreeMap<(usize, usize, usize), f32>, String> {
-    let mut map = std::collections::BTreeMap::new();
-    for (key, value) in object {
-        let parts: Vec<&str> = key.split(':').collect();
-        if parts.len() != 3 {
-            return Err(format!("键 {key} 需要 layer:row:block"));
-        }
-        let layer = parts[0]
-            .parse::<usize>()
-            .map_err(|_| format!("键 {key} 的 layer 非法"))?;
-        let row = parts[1]
-            .parse::<usize>()
-            .map_err(|_| format!("键 {key} 的 row 非法"))?;
-        let unit = parts[2]
-            .parse::<usize>()
-            .map_err(|_| format!("键 {key} 的 block 非法"))?;
-        let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
-        map.insert((layer, row, unit), lambda);
-    }
-    Ok(map)
-}
-
-fn parse_unit_patterns(
-    object: &serde_json::Map<String, Value>,
-    arity: usize,
-) -> Result<Vec<crate::scale::UnitPattern>, String> {
-    let mut patterns = Vec::new();
-    for (key, value) in object {
-        let parts: Vec<&str> = key.split(':').collect();
-        if parts.len() != arity {
-            return Err(format!("键 {key} 需要 {arity} 段"));
-        }
-        let mut parsed = Vec::with_capacity(arity);
-        for part in parts {
-            parsed.push(parse_pattern_part(part).map_err(|error| format!("键 {key}: {error}"))?);
-        }
-        let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
-        patterns.push(crate::scale::UnitPattern {
-            parts: parsed,
-            lambda,
-        });
-    }
-    Ok(patterns)
-}
-
-fn parse_pattern_part(part: &str) -> Result<crate::scale::UnitPart, String> {
-    if part == "*" {
-        return Ok(crate::scale::UnitPart::Any);
-    }
-    let mut ranges = Vec::new();
-    for piece in part.split('|') {
-        let piece = piece.trim();
-        if piece.is_empty() {
-            return Err(format!("{part} 有空段"));
-        }
-        if piece == "*" {
-            return Err(format!("{part} 不能把 * 与数字混用"));
-        }
-        if let Some((start, end)) = piece.split_once('-') {
-            let start = start
-                .parse::<usize>()
-                .map_err(|_| format!("{piece} 的起点非法"))?;
-            let end = end
-                .parse::<usize>()
-                .map_err(|_| format!("{piece} 的终点非法"))?;
-            if start > end {
-                return Err(format!("{piece} 的起点大于终点"));
-            }
-            ranges.push(start..=end);
-        } else {
-            let value = piece
-                .parse::<usize>()
-                .map_err(|_| format!("{piece} 非法"))?;
-            ranges.push(value..=value);
-        }
-    }
-    if ranges.is_empty() {
-        return Err(format!("{part} 不能为空"));
-    }
-    Ok(crate::scale::UnitPart::Ranges(ranges))
 }
 
 fn render_pattern(parts: &[crate::scale::UnitPart]) -> String {
