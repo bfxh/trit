@@ -25,6 +25,7 @@ trit-formal / WSPLogic.lean
 import TritFormal.WSP
 import Init.NotationExtra
 import TritFormal.WSPNetLayers
+import Init.Omega
 
 namespace TritFormal
 namespace WSP
@@ -296,13 +297,35 @@ theorem atLeastTwoOnes_programPre_hidden :
     ∀ w ∈ allWords 3, programPre (hiddenOf w) = 2 * (countPos w : Int) - 3 := by
   decide
 
+theorem replaceAt_length (h : List Trit) (n : Nat) (v : Trit) :
+    (replaceAt h n v).length = h.length := by
+  induction h generalizing n with
+  | nil => rfl
+  | cons x xs ih =>
+      cases n with
+      | zero => rfl
+      | succ n => simp [replaceAt, ih]
+
+theorem hiddenOf_length (w : List Trit) : (hiddenOf w).length = 9 := by
+  simp [hiddenOf, layerPre, atLeastTwoOnesLayer0, List.zipWith]
+
+theorem tailPre_eq_programPre_of_length (h : List Trit) (hh : h.length = 9) :
+    tailPre h = programPre h := by
+  match h, hh with
+  | [a, b, c, d, e, f, g, h₁, i], _ =>
+      simp [tailPre, programPre, preAct, atLeastTwoOnesLayer1, Trit.toInt,
+        List.zipWith, List.take, List.drop]
+      omega
+
 /-- **干预锚点**：在声明域内替换任意一个层 1 单元（三值），尾部真实前激活
 都等于显式程序的 `programPre` 读数。 -/
 theorem atLeastTwoOnes_tailPre_eq_program :
     ∀ w ∈ allWords 3, ∀ i ∈ List.range 9, ∀ v ∈ allTrits,
       tailPre (replaceAt (hiddenOf w) i v) =
         programPre (replaceAt (hiddenOf w) i v) := by
-  decide
+  intro w _ i _ v _
+  apply tailPre_eq_programPre_of_length
+  rw [replaceAt_length, hiddenOf_length]
 
 /-- 干预后的输出：`sign(programPre(替换后的 hidden))`。 -/
 theorem atLeastTwoOnes_intervention_output :

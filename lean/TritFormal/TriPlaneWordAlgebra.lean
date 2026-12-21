@@ -58,15 +58,15 @@ theorem get_strongAddKleene (a b : WordBits) (j : Fin 64) :
     (strongAddKleene a b).get j.val = K3.kstrongAdd (a.get j.val) (b.get j.val) := by
   cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
     cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
-    simp_all [strongAddKleene, get, crispOnes, K3.kstrongAdd,
-      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt]
+    simp [strongAddKleene, get, crispOnes, K3.kstrongAdd,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt, hau, hao, hbu, hbo]
 
 theorem get_strongAddLuk (a b : WordBits) (j : Fin 64) :
     (strongAddLuk a b).get j.val = L3.strongAdd (a.get j.val) (b.get j.val) := by
   cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
     cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
-    simp_all [strongAddLuk, get, crispOnes, crispZeros, L3.strongAdd,
-      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt]
+    simp [strongAddLuk, get, crispOnes, crispZeros, L3.strongAdd,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt, hau, hao, hbu, hbo]
 
 /-- K3/B3 强合取的读出用 `B3.band` 标定：二者都是 `X` 传播（`F ∧ U = U`），
 与 K3 lattice `kand` 的 `F ∧ U = F` 不同。 -/
@@ -74,15 +74,15 @@ theorem get_strongAndKleene (a b : WordBits) (j : Fin 64) :
     (strongAndKleene a b).get j.val = B3.band (a.get j.val) (b.get j.val) := by
   cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
     cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
-    simp_all [strongAndKleene, get, crispOnes, B3.band,
-      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt]
+    simp [strongAndKleene, get, crispOnes, B3.band,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt, hau, hao, hbu, hbo]
 
 theorem get_strongAndLuk (a b : WordBits) (j : Fin 64) :
     (strongAndLuk a b).get j.val = L3.strongAnd (a.get j.val) (b.get j.val) := by
   cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
     cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
-    simp_all [strongAndLuk, get, crispOnes, crispZeros, L3.strongAnd,
-      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt]
+    simp [strongAndLuk, get, crispOnes, crispZeros, L3.strongAnd,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt, hau, hao, hbu, hbo]
 
 /-- K3 材料蕴含：`¬a ∨ b`。 -/
 def impliesKleene (a b : WordBits) : WordBits :=
@@ -122,15 +122,15 @@ theorem get_impliesBochvar (a b : WordBits) (j : Fin 64) :
     (impliesBochvar a b).get j.val = B3.bimp (a.get j.val) (b.get j.val) := by
   cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
     cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
-    simp_all [impliesBochvar, get, crispOnes, crispZeros, B3.bimp,
-      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt]
+    simp [impliesBochvar, get, crispOnes, crispZeros, B3.bimp,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt, hau, hao, hbu, hbo]
 
 theorem get_impliesLuk (a b : WordBits) (j : Fin 64) :
     (impliesLuk a b).get j.val = L3.imp (a.get j.val) (b.get j.val) := by
   cases hau : a.unknowns[j.val] <;> cases hao : a.ones[j.val] <;>
     cases hbu : b.unknowns[j.val] <;> cases hbo : b.ones[j.val] <;>
-    simp_all [impliesLuk, get, crispOnes, crispZeros, L3.imp,
-      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt]
+    simp [impliesLuk, get, crispOnes, crispZeros, L3.imp,
+      BitVec.getElem_and j.isLt, BitVec.getElem_or j.isLt, BitVec.getElem_not j.isLt, hau, hao, hbu, hbo]
 
 theorem get_equivKleene (a b : WordBits) (j : Fin 64) :
     (equivKleene a b).get j.val =
