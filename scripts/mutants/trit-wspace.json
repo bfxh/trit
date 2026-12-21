@@ -4969,5 +4969,32 @@
     "pkg": "trit-wspace",
     "filter": "r176_learned_scoring_rejects_large_output_candidates",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-edit: 权重补丁候选编辑护栏比较方向反转",
+    "file": "crates/trit-wspace/src/edit/guard.rs",
+    "old": "    if candidates > MAX_DIFF_CANDIDATES {",
+    "new": "    if candidates < MAX_DIFF_CANDIDATES {",
+    "pkg": "trit-wspace",
+    "filter": "r178_patch_diff_rejects_large_candidate_edits",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-edit: 精确差集行级对齐护栏比较方向反转",
+    "file": "crates/trit-wspace/src/edit/guard.rs",
+    "old": "    if work > MAX_EXACT_ALIGN_WORK {",
+    "new": "    if work < MAX_EXACT_ALIGN_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r177_diff_exact_rejects_large_row_align_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp-http: JSON-RPC 批次上限比较方向反转",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch.rs",
+    "old": "    if count > MAX_BATCH {",
+    "new": "    if count < MAX_BATCH {",
+    "pkg": "trit-wspace",
+    "filter": "r179_http_batch_count_is_bounded",
+    "target": "lib"
   }
 ]

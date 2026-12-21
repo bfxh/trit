@@ -1,0 +1,6 @@
+### Fixed（wspace：第四十四轮红队 R177–R179 精确差集行级对齐、权重补丁候选编辑与 MCP HTTP 批次上限）
+
+- 新增 `edit/guard.rs::check_exact`，`Patch::diff_exact` 在架构校验后、克隆网络前按各层 `rows² × (cols + 4)`（u128 饱和）估算行级 gauge 对齐工作量，超过 100,000,000 返回含“diff_exact: 行级 gauge 对齐工作量”与“超过上限”的 `Error::Wire`，拦截逆序行配合整行比较的二次方放大（R177）。
+- 新增 `edit/guard.rs::check_diff`，`Patch::diff` 在架构校验后、分配编辑向量前按各层 `rows × cols + 2 × rows`（u128 饱和）估算候选编辑规模，超过 1,000,000 返回含“权重补丁候选编辑估算”与“超过上限”的 `Error::Wire`，拦截大层差异把 `Vec<Edit>` 放大到百万级以上的内存开销（R178）。
+- 新增 `cli/cli_mcp/http/batch.rs`，为 `POST /mcp` 的 JSON-RPC 批次设置 `MAX_BATCH = 64`；空批次检查后、打开会话与派发前，条目超过 64 时返回 HTTP 413 与含“JSON-RPC 批次条目”及“超过上限”的 JSON-RPC 错误体，拦截重复 `tools/list` 等批次把响应树与线协议体量成倍放大（R179）。
+- 新增 `tests/redteam_round44.rs`（2 条集成回归）与 `cli/cli_mcp/http_round44_tests.rs`（1 条 lib 单元回归），`cargo test -p trit-wspace --test redteam --locked -- --list` 共 184 条（182 → 184），lib 测试同步 +1；`scripts/mutants/trit-wspace.json` 592 → 595 条（新增 3 条逐条 caught：精确差集行级对齐、权重补丁候选编辑与 HTTP 批次上限比较方向反转）。`edit/guard.rs`（41）、`http/batch.rs`（17）、`http_round44_tests.rs`（55）与 `tests/redteam_round44.rs`（43）由 `module_budget.py --update` 登记（2858 → 2862 文件全部有上限，debt=0）；`edit/exact.rs`（35 → 34）与 `http.rs`（272 → 271）同步收紧，`edit.rs` 保持 263 行上限。本轮无 Lean `.lean` 改动；`edit.rs` / `edit/**` 属 `.github/lean-scope.txt` 证明域，本轮护栏不改变小输入语义，`wsp_lean_align`、`lean_scope`、`lean_proof_triple` 与 `lake build` 复核通过。

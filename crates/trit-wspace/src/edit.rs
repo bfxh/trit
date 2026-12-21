@@ -7,11 +7,11 @@ use crate::net::Net;
 use crate::trit::Trit;
 mod coord;
 mod exact;
+mod guard;
 mod journal;
 mod ops;
 mod undo;
 pub use journal::Journal;
-
 /// 原子编辑。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Edit {
@@ -200,12 +200,12 @@ impl Patch {
         }
         cost
     }
-
     /// 两个同架构网络之间的最小差集（只含逐点编辑）。
     pub fn diff(from: &Net, to: &Net) -> Result<Self> {
         if from.arch() != to.arch() {
             return Err(Error::ArchMismatch);
         }
+        guard::check_diff(from)?;
         let mut edits = Vec::new();
         for (index, (a, b)) in from.layers().iter().zip(to.layers()).enumerate() {
             if a.is_residual() != b.is_residual() {
