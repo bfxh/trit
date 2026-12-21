@@ -569,3 +569,15 @@ cargo test -p trit-wspace --test redteam
 | R167 | **`repair` 搜索预算参数无工作量护栏**：`RepairOptions` 的 `exhaustive_states`、`exhaustive_pairs`、`beam_width` 与 `max_edits` 均为公开字段，MCP schema 只设 `minimum: 1`；放大 `exhaustive_states` 可让小网络绕过默认 200,000 状态上限进入 BFS，放大 `exhaustive_pairs` 可放开半径 2 穷举，放大束宽 / 编辑数可让束搜索按 `深度 × 束宽 × 候选 × 样本 × 参数` 放大，公开与 MCP / CLI 路径共享同一缺口 | 中（公开 API 与 MCP 搜索预算放大 / 资源边界缺失） | 1 次小网络配超大 `exhaustive_states`、`exhaustive_pairs` 或 `beam_width` 的 `repair` 调用 | `repair/guard.rs` 新增三处估算并在执行前拒绝超限：`bfs_candidates` 按状态空间上界 × 候选 × 样本 × 参数 × 2，`exhaustive_pairs` 按候选对 × 样本 × 参数 × 2 且资格检查改用 `checked_mul`，`beam_seeds` 在排序前按 `(max_edits-1) × 束宽 × 候选 × 样本 × 参数 × 2`；超限返回含对应标签与“超过上限”的 `Error::Wire`，小网络默认 BFS / 半径 1 与合法束搜索保持原行为 |
 
 补充审计记录：`analyze/work/combination.rs`、`repair/guard.rs` 与 `tests/redteam_round40.rs` 由 `module_budget.py --update` 登记（2847 文件全部有上限），`analyze.rs`（353）、`analyze/work.rs`（6）与 `repair.rs`（242）维持原上限。新增 4 条变异（组合枚举、全候选筛选、BFS 搜索与束搜索护栏比较方向反转）逐条 caught，登记表 579 → 583 条；本轮无旧变异锚点迁移与旧夹具调整。`repair.rs` 与 `repair/**` 属 `.github/lean-scope.txt` 证明域，本轮无 Lean `.lean` 改动，Lean 门禁复核既有 WSPNetRepair 模型与向量并通过；`analyze.rs` 与 `analyze/work/**` 不在证明域。
+
+## 第四十一轮补挖（2026-12-21）
+
+沿调权评估次数、三方重放逐编辑分类与多任务 f32 偏置合并三条公开 API 工作量边界继续审计，发现 3 处工作量护栏缺口，已修复并固化为 `tests/redteam_round41.rs` 的 R168–R170（红队目标测试 172 → 175）：
+
+| # | 发现 | 严重度 | 攻击成本 | 修复 |
+|---|---|---|---|---|
+| R168 | **`tune_task_weights*` 坐标下降评估次数与合并 / 验证工作量无护栏**：`tune_with` 的最坏评估次数为 `1 + rounds × 任务数 × 网格大小`，每次评估都会重新合并并验证；公开 `rounds=usize::MAX`、超大任务列表或网格可让 `tune_task_weights_metric` / `tune_task_weights_with` 与 MCP / CLI 调权路径持续放大 CPU | 中（公开 API 评估循环 CPU 放大 / 资源边界缺失） | 1 次超大 `rounds` 或任务 × 网格组合的调权调用 | 新增 `tune/guard.rs::check`：按最大评估次数 ×（合并工作量 + 样本验证工作量）估算，超过 100,000,000 返回含“任务权重调优估计计算量”和“超过上限”的 `Error::Wire`；`tune_task_weights_metric` 与 `tune_task_weights_with` 在网格校验后、坐标下降前调用 |
+| R169 | **`rebase` 逐编辑分类无工作量护栏**：`SetBias` 每次比较整层 `bias_f32`、冲突时哈希整层；行操作比较 / 指纹整行，tile 操作复制比较整个矩形；公开 `Patch` 的重复编辑与大形状网络可把分类成本放大到补丁条数 × 层规模 | 中（公开 API 逐编辑 CPU 放大） | 1 次大行数层配大量重复 `SetBias` 的 `rebase` 调用 | 新增 `rebase/guard.rs::check`：按 `SetBias` 的 `4×行数`、行操作 `4×列数`、tile 操作 `4×元素数` 估算逐编辑分类成本，超过 100,000,000 返回含“三方重放逐编辑分类估计计算量”和“超过上限”的 `Error::Wire`；`rebase` 在 `patch.validate` 后、分类循环前调用 |
+| R170 | **多任务 `f32` 偏置合并按行 × 任务循环无护栏**：`merge_bias_f32` 对每一行遍历全部非零权重任务并做 `HashMap` 查询，`merge_tasks` / `merge_tasks_weighted*` 及调权验证均可由大行数网络配大量任务放大到 `行数 × 参与任务` 次循环 | 中（公开 API 合并 CPU 放大 / 护栏不一致） | 1 次大行数网络配大量任务的加权或普通 `merge_tasks*` 调用 | 新增 `task_merge/bias/guard.rs::check`：按 `行数 × 参与任务 + 偏置条目` 估算，超过 100,000,000 返回含“多任务 f32 偏置合并估计计算量”和“超过上限”的 `Error::Wire`；`merge_bias_f32` 在建索引和逐行循环前调用，所有多任务合并入口共用 |
+
+补充审计记录：`tune/guard.rs`、`rebase/guard.rs`、`task_merge/bias/guard.rs` 与 `tests/redteam_round41.rs` 由 `module_budget.py --update` 登记（2851 文件全部有上限）；`tune.rs`（362）、`rebase.rs`（81）与 `task_merge/bias.rs`（100）维持原上限。新增 3 条变异（调权评估、三方重放分类与偏置合并护栏比较方向反转）逐条 caught，登记表 583 → 586 条；本轮无旧变异锚点迁移与旧夹具调整。本轮无 Lean `.lean` 改动；`tune.rs` / `tune/**`、`rebase.rs` / `rebase/**`、`task_merge.rs` / `task_merge/**` 均不在 `.github/lean-scope.txt`，Lean 门禁只复核既有模型与向量。

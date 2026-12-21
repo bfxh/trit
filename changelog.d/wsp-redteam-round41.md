@@ -1,0 +1,6 @@
+### Fixed（wspace：第四十一轮红队 R168–R170 调权评估、三方重放分类与多任务偏置合并工作量护栏）
+
+- 新增 `tune/guard.rs::check`，在 `tune_task_weights_metric` 与 `tune_task_weights_with` 的网格校验后、坐标下降前调用：按最坏评估次数 `1 + rounds × 任务数 × 网格大小` 乘以单次合并（参数复制、行 × 任务偏置、任务条目）与验证（样本 × 网络宽度）估算总工作量；超过 100,000,000 返回含“任务权重调优估计计算量”和“超过上限”的 `Error::Wire`，覆盖公开 `usize::MAX` 轮数、超大任务列表或网格的调权放大路径（R168）。
+- 新增 `rebase/guard.rs::check`，在 `rebase` 的 `patch.validate(base)` 后、逐编辑分类循环前调用：按 `SetBias` 的 `4×层行数`、`SwapRows` / `NegateRow` 的 `4×层列数`、`SetTile` / `FillTile` 的 `4×tile 元素数`、其余编辑 `1` 估算分类成本；超过 100,000,000 返回含“三方重放逐编辑分类估计计算量”和“超过上限”的 `Error::Wire`，拦截大层上的大量重复偏置编辑与整行 / tile 分类放大（R169）。
+- 新增 `task_merge/bias/guard.rs::check`，在 `merge_bias_f32` 建索引与逐行循环前调用：按 `网络行数 × 非零权重任务数 + 偏置条目数` 估算合并工作量；超过 100,000,000 返回含“多任务 f32 偏置合并估计计算量”和“超过上限”的 `Error::Wire`，`merge_tasks`、`merge_tasks_weighted*` 及调权验证等共用路径统一受限（R170）。
+- 新增 `tests/redteam_round41.rs`（3 条集成回归），红队目标测试 172 → 175；`scripts/mutants/trit-wspace.json` 583 → 586 条（新增 3 条逐条 caught：调权评估、三方重放分类与偏置合并护栏方向反转）。`tune/guard.rs`、`rebase/guard.rs`、`task_merge/bias/guard.rs` 与 `tests/redteam_round41.rs` 由 `module_budget.py --update` 登记（2847 → 2851 文件全部有上限）；`tune.rs`（362）、`rebase.rs`（81）与 `task_merge/bias.rs`（100）维持原上限。本轮无旧夹具 / 旧变异迁移；改动文件均不在 `.github/lean-scope.txt`，无 Lean `.lean` 改动，Lean 门禁复核既有模型与向量。
