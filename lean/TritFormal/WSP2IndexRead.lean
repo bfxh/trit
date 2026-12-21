@@ -405,12 +405,12 @@ theorem buildLayer_fields {rows : Nat} {info : GeomLayer} {raw : RowsRaw} {layer
     · simp [h1, h2, h3, h4, h5, h6, h7] at h
     by_cases h8 : (!raw.biasF.all (fun b => F32Bits.isFiniteb (bits32 b))) = true
     · simp [h1, h2, h3, h4, h5, h6, h7, h8] at h
-    · simp_all
+    · simp [h1, h2, h3, h4, h5, h6, h7, h8] at h
       cases h
-      exact ⟨rfl, rfl, rfl⟩
-  · simp_all
+      simp [h6]
+  · simp [h1, h2, h3, h4, h5, h6] at h
     cases h
-    exact ⟨rfl, rfl, rfl⟩
+    simp [h6]
 
 /-- 读取整个层（`rowStart = 0, rows = info.rows`）与 `readLayer` 走同一路径。 -/
 theorem readRows_full_eq_readLayer (idx : ScanIndex) (bytes : List Nat) (layer : Nat)

@@ -290,13 +290,21 @@ theorem blind (q : Mask n) : ∃ (m : Row n) (b : Bool), ∀ x, Inside m x → d
       intro f
       by_cases p : f 0 = f 1
       · refine ⟨2, f 0, fun d hd => ?_⟩
-        rcases cases3 d with rfl | rfl | rfl <;> simp_all
+        rcases cases3 d with rfl | rfl | rfl
+        · rfl
+        · simp [p]
+        · exact absurd rfl hd
       by_cases u : f 0 = f 2
       · refine ⟨1, f 0, fun d hd => ?_⟩
-        rcases cases3 d with rfl | rfl | rfl <;> simp_all
+        rcases cases3 d with rfl | rfl | rfl
+        · rfl
+        · exact absurd rfl hd
+        · simp [u]
       refine ⟨0, f 1, fun d hd => ?_⟩
-      rcases cases3 d with rfl | rfl | rfl <;> simp_all
-      revert p u; cases f 0 <;> cases f 1 <;> cases f 2 <;> decide
+      rcases cases3 d with rfl | rfl | rfl
+      · exact absurd rfl hd
+      · rfl
+      · revert p u; cases f 0 <;> cases f 1 <;> cases f 2 <;> decide
     obtain ⟨a,v,hv⟩ := mono (q 0)
     refine ⟨Fin.cases a m, v ^^ b, fun x hx => ?_⟩
     have hx0 : x 0 ≠ a := by simpa using hx 0

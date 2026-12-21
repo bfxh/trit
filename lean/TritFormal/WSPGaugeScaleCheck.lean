@@ -165,7 +165,9 @@ theorem decode_pos_iff (b : F32Bits.Bits) :
       · exact hfin
       · exfalso
         have hfalse : F32Bits.isFiniteb b = false := by
-          cases h : F32Bits.isFiniteb b <;> simp_all
+          cases h : F32Bits.isFiniteb b with
+          | false => rfl
+          | true => exact absurd h hfin
         have hexp : F32Bits.expField b = 0xFF := by
           simpa [F32Bits.isFiniteb, bne_iff_ne] using hfalse
         have hmag0 : magnitude b = 0 := by

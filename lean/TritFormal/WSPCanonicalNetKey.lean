@@ -167,7 +167,8 @@ theorem fullLayerKey_inj_of_shaped {l1 l2 : Layer}
   have hss : l1.s = l2.s := scaleKeys_inj l1.s l2.s hscale
   rcases l1 with ⟨r1, c1, w1, b1, s1⟩
   rcases l2 with ⟨r2, c2, w2, b2, s2⟩
-  simp_all
+  dsimp only at hr hc hw hb hss
+  simp only [hr, hc, hw, hb, hss]
 
 /-! ## 4. 整网键与单射性 -/
 

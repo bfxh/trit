@@ -94,19 +94,19 @@ theorem band_poison : ∀ a, band a Ternary.Unknown = Ternary.Unknown := by
 theorem band_classical : ∀ a b : Ternary,
     a ≠ Ternary.Unknown → b ≠ Ternary.Unknown → band a b = K3.kand a b := by
   intro a b ha hb
-  cases a <;> cases b <;> simp_all [band, K3.kand]
+  cases a <;> cases b <;> simp [band, K3.kand] at *
 
 /-- B3 析取与 K3 析取在已知值上一致。 -/
 theorem bor_classical : ∀ a b : Ternary,
     a ≠ Ternary.Unknown → b ≠ Ternary.Unknown → bor a b = K3.kor a b := by
   intro a b ha hb
-  cases a <;> cases b <;> simp_all [bor, K3.kor]
+  cases a <;> cases b <;> simp [bor, K3.kor] at *
 
 /-- B3 蕴含与 K3 蕴含在已知值上一致。 -/
 theorem bimp_classical : ∀ a b : Ternary,
     a ≠ Ternary.Unknown → b ≠ Ternary.Unknown → bimp a b = K3.kimp a b := by
   intro a b ha hb
-  cases a <;> cases b <;> simp_all [bimp, K3.kimp]
+  cases a <;> cases b <;> simp [bimp, K3.kimp] at *
 
 /-! ## 代数律与负结果 -/
 

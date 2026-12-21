@@ -181,8 +181,7 @@ theorem talks_stage_gap_le_one {a b : KeyId} (_h : a ≠ b) {i j : Nat}
   have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
   have hj' : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
   rcases hi' with rfl | rfl | rfl | rfl <;> rcases hj' with rfl | rfl | rfl | rfl <;>
-    simp [Talks, Verify, stageAt, s0, s1, s2, s3, fresh, retire] <;>
-    omega
+    simp [Talks, Verify, stageAt, s0, s1, s2, s3, fresh, retire] at *
 
 /-- 四阶段真值表的负方向：阶段差 ≥ 2 必不互通。 -/
 theorem not_talks_of_gap {a b : KeyId} (h : a ≠ b) {i j : Nat}
@@ -191,8 +190,7 @@ theorem not_talks_of_gap {a b : KeyId} (h : a ≠ b) {i j : Nat}
   have hi' : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
   have hj' : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
   rcases hi' with rfl | rfl | rfl | rfl <;> rcases hj' with rfl | rfl | rfl | rfl <;>
-    simp_all [Talks, Verify, stageAt, s0, s1, s2, s3, fresh, retire] <;>
-    exact fun hba => h hba.symm
+    simp [Talks, Verify, stageAt, s0, s1, s2, s3, fresh, retire, h, h.symm] at * <;> omega
 
 /-- 合并的陈述：四阶段里两两互通 ⇔ 阶段差 ≤ 1。 -/
 theorem talks_stage_iff {a b : KeyId} (h : a ≠ b) {i j : Nat}

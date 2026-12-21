@@ -222,7 +222,7 @@ def toJson (idx : ScanIndex) : JsonVal :=
 theorem rowBlockFromJson_range (v : JsonVal) (b : GeomBlock)
     (h : rowBlockFromJson v = some b) : b.rowStart < b.rowEnd ∧ b.tritsLen ≠ 0 := by
   unfold rowBlockFromJson at h
-  split at h <;> simp_all
+  split at h <;> simp at *
   rcases h with ⟨⟨hlt, hne⟩, hEq⟩
   rw [← hEq]
   exact ⟨hlt, hne⟩
