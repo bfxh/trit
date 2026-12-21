@@ -5,12 +5,14 @@
 //! `NegateRow` 展开整行 trit + bias（不含 scale）。`SwapRows` 仍不展开
 //! （交换两行的坐标并集没有"同一目标被重复写"的语义）。
 
-use std::collections::BTreeMap;
+mod seen;
 
 use crate::edit::{Edit, Patch};
 use crate::net::Net;
 use crate::trit::Trit;
+use seen::Seen;
 use serde_json::{Value, json};
+
 /// 补丁自身的事实（与行为无关的部分）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PatchFacts {
@@ -50,7 +52,7 @@ impl PatchFacts {
 #[must_use]
 pub fn patch_facts(base: &Net, patch: &Patch) -> PatchFacts {
     let cost = patch.cost(base);
-    let mut seen: BTreeMap<(usize, u8, usize, usize), usize> = BTreeMap::new();
+    let mut seen = Seen::new();
     let mut noop = 0usize;
     let mut repeated = 0usize;
     for edit in patch.edits() {
@@ -58,11 +60,9 @@ pub fn patch_facts(base: &Net, patch: &Patch) -> PatchFacts {
             noop += 1;
         }
         for_each_target(base, edit, |key| {
-            let count = seen.entry(key).or_insert(0);
-            if *count > 0 {
+            if seen.mark(base, key) {
                 repeated += 1;
             }
-            *count += 1;
         });
     }
     PatchFacts {

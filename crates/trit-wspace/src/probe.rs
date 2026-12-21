@@ -19,6 +19,8 @@ use crate::net::Net;
 use crate::oracle::Oracle;
 use crate::trit::Trit;
 
+mod rows;
+
 /// 选行策略。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProbeSelection {
@@ -141,16 +143,10 @@ fn probe_with(
     let baseline = Baseline::new(net, oracle)?;
     let before_loss = baseline.loss;
 
-    let mut all_rows = Vec::new();
-    for (layer, weights) in net.layers().iter().enumerate() {
-        for row in 0..weights.rows() {
-            all_rows.push((layer, row));
-        }
-    }
-    let rows = all_rows.len();
+    let rows = rows::count(net);
     let (selected, stride, sampled, selection, pilot) = if budget == 0 || rows <= budget {
         (
-            all_rows,
+            rows::all(net),
             1,
             false,
             ProbeSelection::All,
@@ -161,7 +157,7 @@ fn probe_with(
         (selected, 0, true, ProbeSelection::Adaptive, pilot)
     } else {
         let stride = rows.div_ceil(budget);
-        let selected = all_rows.iter().step_by(stride).copied().collect();
+        let selected = rows::uniform(net, rows, stride);
         (
             selected,
             stride,

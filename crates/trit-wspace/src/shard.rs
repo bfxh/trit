@@ -18,6 +18,7 @@ use crate::net::Net;
 mod checkpoint;
 mod into;
 mod oracles;
+mod replay_resume;
 mod resume;
 mod text;
 pub use checkpoint::verify_checkpoint;
@@ -344,25 +345,9 @@ impl ShardReplay {
         }
     }
 
-    /// 从检查点继续（后续分片仍逐片验链）。
-    #[must_use]
-    pub fn resume(checkpoint: &Checkpoint) -> Self {
-        Self {
-            cursor: ShardCursor::resume(
-                checkpoint.shard,
-                checkpoint.entries,
-                checkpoint.head,
-                checkpoint.oracles.clone(),
-            ),
-            state: ReplayState::resume(
-                &checkpoint.net,
-                checkpoint.entries,
-                checkpoint.applied,
-                checkpoint.rolled_back,
-                checkpoint.skipped,
-                checkpoint.behavior_checked,
-            ),
-        }
+    /// 校验检查点状态自洽后继续（后续分片仍逐片验链）。
+    pub fn resume(checkpoint: &Checkpoint) -> Result<Self> {
+        replay_resume::replay(checkpoint)
     }
 
     /// 结束并给出重放报告与最终工件。
