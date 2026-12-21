@@ -9763,6 +9763,10 @@
       "lines": 130
     },
     {
+      "file": "crates/trit-wspace/src/delta/guard.rs",
+      "lines": 17
+    },
+    {
       "file": "crates/trit-wspace/src/delta/importance.rs",
       "lines": 12
     },
@@ -9935,6 +9939,10 @@
       "lines": 105
     },
     {
+      "file": "crates/trit-wspace/src/learned/guard.rs",
+      "lines": 19
+    },
+    {
       "file": "crates/trit-wspace/src/learned/model_check.rs",
       "lines": 52
     },
@@ -9949,6 +9957,10 @@
     {
       "file": "crates/trit-wspace/src/localize.rs",
       "lines": 279
+    },
+    {
+      "file": "crates/trit-wspace/src/localize/guard.rs",
+      "lines": 51
     },
     {
       "file": "crates/trit-wspace/src/localize/input.rs",
@@ -10937,6 +10949,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round42.rs",
       "lines": 126
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round43.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
