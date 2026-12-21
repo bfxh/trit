@@ -4,16 +4,15 @@
 use crate::edit::Patch;
 use crate::error::{Error, Result};
 use crate::net::Net;
-
 mod mag;
 mod rows;
-
 impl Patch {
     /// 施加后逐字段等于 `to`，做不到就报错（不返回"半对"的补丁）。
     pub fn diff_exact(from: &Net, to: &Net) -> Result<Self> {
         if from.arch() != to.arch() {
             return Err(Error::ArchMismatch);
         }
+        super::guard::check_exact(from)?;
         let mut work = from.clone();
         let mut patch = Self::new(Vec::new());
         for (index, (a, b)) in from.layers().iter().zip(to.layers()).enumerate() {

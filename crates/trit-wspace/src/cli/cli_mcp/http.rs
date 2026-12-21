@@ -5,7 +5,8 @@
 //!
 //! 安全边界（与 stdio 的差别都在这里）：只绑回环，对外暴露走反向代理 + TLS；带 `Origin` 的
 //! 请求必须是本机来源，挡 DNS rebinding；头 64 KiB、体 32 MiB 超了回 413；会话数有上限。
-
+use crate::mcp::{Mcp, PROTOCOL_VERSIONS};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -13,11 +14,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
-
-use serde_json::{Value, json};
-
-use crate::mcp::{Mcp, PROTOCOL_VERSIONS};
-
+mod batch;
 mod request;
 mod respond;
 use request::{REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
@@ -34,7 +31,6 @@ const MAX_SESSIONS: usize = 64;
 
 const SESSION_HEADER: &str = "mcp-session-id";
 const VERSION_HEADER: &str = "mcp-protocol-version";
-
 /// 会话表：一个会话一份 `Mcp`，缓存与指标各自独立。
 #[derive(Default)]
 struct Sessions {
@@ -119,7 +115,6 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
     }
     Ok(())
 }
-
 fn handle(stream: &mut TcpStream, sessions: &Sessions) -> io::Result<()> {
     let request = match read_request(stream) {
         Ok(request) => request,
@@ -168,6 +163,9 @@ fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::R
     if messages.is_empty() {
         let body = error_body(Value::Null, -32600, "空的 JSON-RPC 批次");
         return respond(stream, 400, &[], body.as_bytes());
+    }
+    if let Some(body) = batch::error_if_large(messages.len()) {
+        return respond(stream, 413, &[], body.as_bytes());
     }
     let (session_id, opened, mcp) = match header(&request.headers, SESSION_HEADER) {
         Some(id) => match sessions.get(id) {
@@ -270,3 +268,4 @@ mod tests;
 #[path = "http_security_tests.rs"]
 mod security_tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests;
