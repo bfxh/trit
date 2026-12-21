@@ -14,7 +14,9 @@
 //! ```
 
 mod bitwriter;
+mod encode;
 mod huffman;
+pub use encode::to_wsp4;
 pub use huffman::huffman_decode;
 
 use std::cmp::Reverse;
@@ -26,6 +28,7 @@ use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::wsp2::bytes::fnv;
 use crate::wsp2::{from_wsp2, to_wsp2};
+use crate::wsp3::MAX_RAW_BYTES;
 
 const MAGIC: &[u8; 4] = b"WSP4";
 const VERSION: u8 = 1;
@@ -55,29 +58,6 @@ pub fn huffman_encode(input: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// 把网络编码成 WSP4（先 WSP2，再 Huffman；压缩不更小就原样存）。
-pub fn to_wsp4(net: &Net) -> Result<Vec<u8>> {
-    let raw = to_wsp2(net)?;
-    let packed = huffman_encode(&raw);
-    let (method, body) = match packed {
-        Some(body) if body.len() < raw.len() => (1u8, body),
-        _ => (0u8, raw.clone()),
-    };
-    let mut out = Vec::with_capacity(HEADER + body.len() + 8);
-    out.extend_from_slice(MAGIC);
-    out.push(VERSION);
-    out.push(method);
-    out.extend_from_slice(
-        &u64::try_from(raw.len())
-            .expect("usize <= u64")
-            .to_le_bytes(),
-    );
-    out.extend_from_slice(&body);
-    let checksum = fnv(&out);
-    out.extend_from_slice(&checksum.to_le_bytes());
-    Ok(out)
-}
-
 /// 从 WSP4 解码网络；magic/版本/method/长度/校验和/位流都会校验。
 pub fn from_wsp4(bytes: &[u8]) -> Result<Net> {
     if bytes.len() < HEADER + 8 {
@@ -100,20 +80,27 @@ pub fn from_wsp4(bytes: &[u8]) -> Result<Net> {
     let raw_len =
         usize::try_from(raw_len).map_err(|_| Error::Wire("WSP4 原始长度超出 usize".into()))?;
     let body = &bytes[HEADER..payload_end];
-    let raw = match method {
+    match method {
         0 => {
+            if raw_len > MAX_RAW_BYTES {
+                return Err(Error::Wire(format!(
+                    "WSP4 原始长度 {raw_len} 超过上限 {MAX_RAW_BYTES}"
+                )));
+            }
             if body.len() != raw_len {
                 return Err(Error::Wire(format!(
                     "WSP4 原样段长度 {} 与 raw_len {raw_len} 不符",
                     body.len()
                 )));
             }
-            body.to_vec()
+            from_wsp2(body)
         }
-        1 => huffman_decode(body, raw_len)?,
-        other => return Err(Error::Wire(format!("WSP4 method {other} 不受支持"))),
-    };
-    from_wsp2(&raw)
+        1 => {
+            let raw = huffman_decode(body, raw_len)?;
+            from_wsp2(&raw)
+        }
+        other => Err(Error::Wire(format!("WSP4 method {other} 不受支持"))),
+    }
 }
 
 /// 从符号频率构造码长（限制最大 32）；超出返回 `None`。
@@ -218,9 +205,10 @@ fn decode_table(lens: &[u8; 256]) -> Result<HashMap<(u8, u32), u8>> {
 /// 按 format 选择 WSP2 / WSP3 / WSP4 编码（CLI `--rle` / `--huffman` 的入口）。
 pub fn encode(net: &Net, format: &str) -> Result<Vec<u8>> {
     match format {
+        "wsp2" => to_wsp2(net),
         "wsp3" => crate::wsp3::to_wsp3(net),
         "wsp4" => to_wsp4(net),
-        _ => to_wsp2(net),
+        other => Err(Error::Wire(format!("未知打包格式 `{other}`"))),
     }
 }
 
