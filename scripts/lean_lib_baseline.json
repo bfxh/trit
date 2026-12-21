@@ -19,6 +19,16 @@
     "crates/trit-ir/src/skeleton.rs",
     "crates/trit-ir/src/spec.rs"
   ],
+  "crates/trit-machines/src/lib.rs": [
+    "crates/trit-machines/src/ca.rs",
+    "crates/trit-machines/src/graded.rs",
+    "crates/trit-machines/src/native.rs",
+    "crates/trit-machines/src/snn.rs",
+    "crates/trit-machines/src/vm.rs"
+  ],
+  "crates/trit-machines/src/main.rs": [
+    "crates/trit-machines/src/native_cli.rs"
+  ],
   "crates/trit-wspace/src/lib.rs": [
     "crates/trit-wspace/src/activations.rs",
     "crates/trit-wspace/src/analyze.rs",

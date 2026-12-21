@@ -1,0 +1,17 @@
+# SUM3 broadcasts the scalar flag, then BR3 picks one of three targets.
+# Provide a non-uniform word in memory 0 (for example --mem 0=P).
+LOAD r0, [0]
+SUM3 r1, r0
+BR3 neg_target, zero_target, pos_target
+
+neg_target:
+LOAD r2, [1]
+HALT
+
+zero_target:
+LOAD r2, [2]
+HALT
+
+pos_target:
+LOAD r2, [3]
+HALT

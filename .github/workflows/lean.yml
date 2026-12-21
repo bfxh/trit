@@ -128,6 +128,10 @@ jobs:
         if: steps.scope.outputs.relevant == 'true'
         run: python3 scripts/lean_align.py
 
+      - name: Verify trit-machines → Lean native vectors alignment
+        if: steps.scope.outputs.relevant == 'true'
+        run: python3 scripts/native_lean_align.py
+
       - name: Verify trit-wspace → Lean WSP vector alignment
         if: (steps.scope.outputs.relevant == 'true' || steps.scope.outputs.align == 'true') && hashFiles('scripts/wsp_lean_align.py') != ''
         run: python3 scripts/wsp_lean_align.py

@@ -4907,6 +4907,10 @@
       "lines": 735
     },
     {
+      "file": "crates/trit-machines/examples/native_vectors.rs",
+      "lines": 316
+    },
+    {
       "file": "crates/trit-machines/src/ca.rs",
       "lines": 192
     },
@@ -4951,8 +4955,20 @@
       "lines": 328
     },
     {
+      "file": "crates/trit-machines/src/native/tests/tool_tests.rs",
+      "lines": 159
+    },
+    {
+      "file": "crates/trit-machines/src/native/text.rs",
+      "lines": 345
+    },
+    {
       "file": "crates/trit-machines/src/native/word.rs",
       "lines": 329
+    },
+    {
+      "file": "crates/trit-machines/src/native_cli.rs",
+      "lines": 179
     },
     {
       "file": "crates/trit-machines/src/snn.rs",
@@ -4977,6 +4993,10 @@
     {
       "file": "crates/trit-machines/tests/limits.rs",
       "lines": 61
+    },
+    {
+      "file": "crates/trit-machines/tests/native_cli.rs",
+      "lines": 93
     },
     {
       "file": "crates/trit-machines/tests/ticks.rs",

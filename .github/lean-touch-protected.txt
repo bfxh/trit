@@ -26,6 +26,7 @@ lean/**
 scripts/lean_*.py
 scripts/lean_*.json
 scripts/mutants/scripts__lean_*.json
+scripts/native_lean_align.py
 scripts/wsp_lean_align.py
 scripts/wsp_trace_align.py
 scripts/wgsl_lean_align.py

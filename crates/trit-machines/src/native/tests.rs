@@ -1,4 +1,5 @@
 use super::*;
+mod tool_tests;
 struct Rng(u64);
 impl Rng {
     fn next(&mut self) -> u64 {
@@ -7,7 +8,6 @@ impl Rng {
         self.0 ^= self.0 << 17;
         self.0
     }
-
     fn trit(&mut self) -> Trit {
         Trit::ALL[(self.next() % 3) as usize]
     }

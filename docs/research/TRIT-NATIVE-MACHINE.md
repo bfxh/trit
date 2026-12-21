@@ -1,7 +1,8 @@
 # NTVM-1：原生三值向量执行模型
 
-状态：`[A]` 原生 `DOT3` 与加权 F₃ 分离下界在 Lean 中接上；`[B]` 本机 VM 对 VM 读数
-（2026-12-22）；`[D]` 宿主仍是二进制 CPU，直接编译的 Rust 标量参考仍更快。
+状态：`[A]` 原生执行模型、`step`/`runFuel`/故障语义与 tryte 编解码在 Lean 中闭环，
+Rust 黄金向量由 `decide` 自动对齐；`[B]` 本机 VM 对 VM 读数（2026-12-22）；
+`[D]` 宿主仍是二进制 CPU，直接编译的 Rust 标量参考仍更快。
 
 ## 问题与口径
 
@@ -34,15 +35,39 @@ NTVM-1（Native Ternary Vector Machine）的规格：
   和严格 canonical 检查。
 - `crates/trit-machines/src/native/machine.rs`：`Machine` 状态、`run(program, fuel)`
   返回 `RunReport`，越界/缺停止/燃料不足返回 `Fault`。
-- `crates/trit-machines/src/native/tests.rs`：8 个测试覆盖标量真值表对照
-  `trit_core::value::Ternary`、64 组随机 81-lane 逐 lane 对照、全部指令编码往返、
-  非法输入拒绝、编码后程序端到端运行、`BR3` 三个目标分支、fail-closed 故障。
+- `crates/trit-machines/src/native/text.rs`：逐行文本汇编器/反汇编器，支持 `#` 注释、
+  标签前向/后向引用（`name:`）、`r0..r8`、`[0]..[242]`、`N/Z/P` 与 `-1/0/+1` 及
+  `NEG/ZERO/POS` 别名；反汇编输出规范数字目标，保证良构程序可重新汇编。
+- `crates/trit-machines/src/native_cli.rs` 与 `src/main.rs`：`trit-machines native`
+  子命令，提供 `asm FILE`（JSON：`instructions/bytes/hex`）、`disasm HEX` 与
+  `run FILE [--fuel N] [--mem ADDR=NZP]`（JSON：步数/flag/寄存器/非零内存）。
+  `crates/trit-machines/examples/native/*.tvm` 提供 `dot3`、`br3`、`loop_fuel`、
+  `k3_demo` 四个示例。
+- `crates/trit-machines/src/native/tests.rs` 与 `native/tests/tool_tests.rs`：14 个单元
+  测试覆盖标量真值表对照 `trit_core::value::Ternary`、64 组随机 81-lane 逐 lane 对照、
+  全部指令编码往返、非法输入拒绝、编码后程序端到端运行、`BR3` 三个目标分支、
+  fail-closed 故障，以及文本汇编/反汇编往返、标签与别名、行号错误和示例一致性；
+  `tests/native_cli.rs` 另有 3 个 CLI 集成测试。
 - `lean/TritFormal/NativeMachine.lean`：独立建模 `Trit` 与 `Word n`，证明
   `neg_eq_notK`、`neg_involutive`、`add3_assoc / comm / zero / neg`、
   `mul3_add3_distrib_left`、`toD_add3 / mul3`、`wordDot_eq_weighted`、
   `wordDot_compress`、`dotProgram_correct`；核心定理 `native_dot_separation`
   把一条原生 `DOT3` 接到 [`TRIT-LINEAR.md`](TRIT-LINEAR.md) 的加权二进制查询下界
   （自适应 `n+1`、固定 `2n`）上：原生指令做一次点积，只许 bit 查询的对手需要更多次。
+  状态语义补齐为 `Fault`（`pcOutOfBounds` / `stepLimit`）、`Status`
+  （`running` / `halted` / `faulted`）、`step`、`runFuel` 与带燃料耗尽的 `run`，并证明
+  `runFuel_done / runFuel_add`、`step_loop / runFuel_loop / loop_fuel_exhausted`、
+  `aluProgram_correct`（`ADD3`/`MUL3`/`SUM3`/`DOT3`）、`logicProgram_correct`
+  （`NEG`/`BAND`/`BOR`/`BXOR`/`STORE`）、`sumProgram_correct`、`br3Program_correct`
+  （三分支）与 `br3OutOfBoundsProgram_faults`。
+- `lean/TritFormal/NativeCodec.lean`：规范 5-trit tryte 编解码模型
+  `encodeOp / encodeProg / decode`，证明 `decode_encode`、`decode_rejects_invalid_tryte`
+  与带合法性结论的 `decode_encode_and_valid`：
+  拒绝 `< 0` 或 `≥ 243` 的非法 tryte、非法 opcode/字段、截断和超过 243 条的程序。
+- `crates/trit-machines/examples/native_vectors.rs` 与
+  `lean/TritFormal/NativeVectors.lean`：Rust 生成全部指令字节、编解码往返及
+  `DOT3`/`SUM3`/ALU/逻辑/`BR3`/循环燃料/PC 越界的黄金向量；Lean 侧用 `decide`
+  逐条重算，`scripts/native_lean_align.py` 逐字核对生成文件，防止两侧语义漂移。
 - `crates/trit-machines/benches/native.rs`：无依赖 `harness = false` 基准，先做同输入
   同输出断言，再计时。
 
@@ -84,9 +109,14 @@ NTVM-1（Native Ternary Vector Machine）的规格：
 ## 如何复算
 
 ```bash
-cargo test --locked -p trit-machines --lib native:: -- --test-threads=1
+cargo test --locked -p trit-machines
+cargo test --locked -p trit-machines --test native_cli
+cargo run --locked -p trit-machines -- native asm crates/trit-machines/examples/native/dot3.tvm
+cargo run --locked -p trit-machines -- native run crates/trit-machines/examples/native/dot3.tvm --mem 0=P --mem 1=P
+cargo run --locked -p trit-machines -- native disasm 00001b013f090d00
 cargo bench --locked -p trit-machines --bench native
-cd lean && lake build TritFormal.NativeMachine
+python3 scripts/native_lean_align.py
+cd lean && lake build
 ```
 
 基准先断言原生输出 == 标量参考 == 布尔双轨 VM 输出，任一不一致直接 panic；表中 steps /
@@ -102,10 +132,13 @@ bytes / ns / 倍数都由程序打印。
 - 原生 VM 的 `run` 仍逐指令解码并做边界检查；没有做 Superinstruction、JIT、SIMD 打包
   81 lane 到 AVX-512 或把程序静态验证后去掉运行时检查，因此对直接编译的 Rust 标量参考
   仍为负。若未来做 AOT/JIT，需另立同输入同输出基准，不能拿本轮 VM 数字冒充。
-- Lean 模型证明的是 `DOT3` 与抽象加权分离定理的衔接以及 `dotProgram` 的正确性，
-  没有证明 Rust 位平面实现与 Lean `Word n` 的逐位精化关系；Rust 侧正确性证据是单元测试、
-  64 组随机逐 lane 对照和基准的全输出断言。
-- `SUM3`、`ADD3 / MUL3`、`BR3` 的 Lean 语义只覆盖到 `step` 定义与 `br3_exhaustive`；
-  算术结合律/分配律已证，但完整的 `runFuel` 与编码器/解码器的精化证明未做。
+- Lean 已覆盖机器小步/燃料语义、显式故障、`SUM3`/`ADD3`/`MUL3`/`BR3` 程序与规范
+  tryte 编解码的正反性质，并用 Rust 生成黄金向量由 `decide` 复核；但 Lean `Word n`
+  与 Rust `TritWord` 位平面实现之间没有逐位精化定理，仍由 Rust 单元测试、64 组随机
+  逐 lane 对照和基准的全输出断言保证。
+- 文本汇编/反汇编器（`text.rs`）与 CLI 只在 Rust 侧有测试和示例一致性检查，不在
+  Lean 模型内；Lean 证明覆盖机器语义与二进制 tryte 层，不覆盖文本语法或命令行 I/O。
+- 黄金向量只覆盖有限组程序与输入；`decide` 对齐的是生成出来的具体向量，不等于对任意
+  程序或任意 81-lane 输入的完备等价证明。
 - 81 是 3 的倍数，均匀 `splat(t).sum3()` 恒为 `Zero`；基准与测试里需要非均匀输入构造
   flag，不能把这个数学事实误当实现 bug。

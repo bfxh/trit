@@ -110,5 +110,37 @@
   "new": "assert_eq!(decode(&[243, 0]), Err(AsmError::InvalidTryte(244)));",
   "pkg": "trit-machines",
   "filter": "tryte_decoder_rejects_noncanonical_input"
+ },
+ {
+  "name": "native: CLI 的 native 子命令不接入执行器",
+  "file": "crates/trit-machines/src/main.rs",
+  "old": "        Some(\"native\") => native_cli::run(&args[1..]),",
+  "new": "        Some(\"native\") => Err(usage()),",
+  "pkg": "trit-machines",
+  "filter": "native_cli_assembles_disassembles_and_runs"
+ },
+ {
+  "name": "native: 文本反汇编把零 trit 写成负",
+  "file": "crates/trit-machines/src/native/text.rs",
+  "old": "        Trit::Zero => 'Z',",
+  "new": "        Trit::Zero => 'N',",
+  "pkg": "trit-machines",
+  "filter": "native_text_roundtrips_every_instruction"
+ },
+ {
+  "name": "native: CLI 把正 flag 写成负",
+  "file": "crates/trit-machines/src/native_cli.rs",
+  "old": "        Trit::Pos => 'P',",
+  "new": "        Trit::Pos => 'N',",
+  "pkg": "trit-machines",
+  "filter": "native_cli_assembles_disassembles_and_runs"
+ },
+ {
+  "name": "native: 文本错误行号断言放宽一行",
+  "file": "crates/trit-machines/src/native/tests/tool_tests.rs",
+  "old": "    assert_eq!(err.line, 3);",
+  "new": "    assert_eq!(err.line, 4);",
+  "pkg": "trit-machines",
+  "filter": "native_text_reports_line_errors"
  }
 ]

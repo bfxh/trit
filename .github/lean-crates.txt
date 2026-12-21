@@ -45,7 +45,7 @@ trit-ir proven
 trit-learn none
 trit-log none
 trit-lsp none
-trit-machines none
+trit-machines proven
 trit-mdd none
 trit-mmap none
 trit-mv none

@@ -20,6 +20,13 @@ crates/trit-core/src/value.rs
 crates/trit-core/src/bits.rs
 crates/trit-core/examples/lean_tables.rs
 
+# trit-machines NTVM-1：原生三值执行模型（NativeMachine/NativeCodec/NativeVectors）
+crates/trit-machines/src/native/asm.rs
+crates/trit-machines/src/native/machine.rs
+crates/trit-machines/src/native/word.rs
+crates/trit-machines/examples/native_vectors.rs
+scripts/native_lean_align.py
+
 # 对齐器、完整性闸与作用域本身：改它们等于改证明口径
 scripts/lean_align.py
 scripts/wsp_lean_align.py
