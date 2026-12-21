@@ -107,6 +107,7 @@
   "script/lean_choice_free.py": 1,
   "script/lean_proof_triple.py": 1,
   "script/lean_scope.py": 1,
+  "script/lean_touch_guard.py": 1,
   "script/lod_gate.py": 1,
   "script/mcp_smoke.py": 0,
   "script/merge_forensics.py": 1,

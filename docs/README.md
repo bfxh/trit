@@ -188,6 +188,7 @@
 | [FRONTEND-VERIFICATION.md](engineering/FRONTEND-VERIFICATION.md) | 浏览器前端四层验证：原生 oracle 与 WASM 差分、真实 DOM 场景、变异/篡改反向证明、运行命令与边界 |
 | [CREUSOT.md](engineering/CREUSOT.md) | Creusot 评估（M4.4）：结论不接必跑；上游只覆盖 Linux/macOS、opam + Why3 安装实测停在 35 分钟、与 Verus/Kani/proptest 覆盖重叠，附复评条件与最小接入形态 |
 | [LEAN.md](engineering/LEAN.md) | Lean 4 证明锚点（模型层）：零 Mathlib 小仓库直证 TriVec 单点与位平面公式，与 Verus 代码层分工同一批命题 |
+| [LEAN-TOUCH-GUARD.md](engineering/LEAN-TOUCH-GUARD.md) | Lean 证明面触碰守卫：相对基准核验未触碰、哈希链审计日志与告警、pre-commit/CI 拦截、开发者白名单显式授权例外与诚实边界 |
 | [LOGGING.md](engineering/LOGGING.md) | 统一运行时日志：`TRIT_LOG` 级别/前缀过滤、文本与 JSONL、文件输出；诊断走 `trit_log`、结果留 stdout 的口径与迁移现状 |
 | [WORKTREES.md](engineering/WORKTREES.md) | worktree 负责人表（`git worktree list` 实时生成） |
 | [AUTO-UPDATE.md](engineering/AUTO-UPDATE.md) | 自动更新与一键更新（`--check` / `--apply`） |

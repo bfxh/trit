@@ -204,9 +204,44 @@ def in_shared(top: pathlib.Path, branch: str | None, env: dict) -> bool:
     return norm(str(top)) in shared_worktrees(env)
 
 
+def lean_touch_guard_pre_commit(top: pathlib.Path, env: dict) -> int:
+    """staged 改动是否触碰 Lean 证明面：有清单就 fail-closed 地跑守卫。
+
+    守卫自己处理白名单 + 显式理由（LEAN_TOUCH_DEV_REASON）与哈希链日志；
+    这里只负责在提交这一刻把未授权触碰挡下来，并把守卫输出原样转给用户。
+    """
+    guard = top / "scripts" / "lean_touch_guard.py"
+    manifest = top / ".github" / "lean-touch-protected.txt"
+    if not guard.is_file() and not manifest.is_file():
+        return 0
+    if not guard.is_file():
+        print("pre-commit: Lean 证明面清单存在但守卫脚本缺失（fail-closed）——恢复 scripts/lean_touch_guard.py 后再提交。",
+              file=sys.stderr)
+        return 1
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-X", "utf8", str(guard), "--base", "HEAD", "--staged", "--quiet-clean"],
+            cwd=top, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+    except OSError as exc:
+        print(f"pre-commit: Lean 触碰守卫起不来（fail-closed）：{exc}", file=sys.stderr)
+        return 1
+    if proc.returncode == 0:
+        return 0
+    out = proc.stdout.decode("utf-8", "replace").strip()
+    if out:
+        print(out, file=sys.stderr)
+    print("pre-commit: Lean 证明面触碰被拦截（staged）。如确为白名单开发者改证明，"
+          "设 LEAN_TOUCH_DEV_REASON=\"原因\" 后重试。", file=sys.stderr)
+    return 1
+
+
 def hook_pre_commit(env: dict | None = None) -> int:
     env = env if env is not None else os.environ
     top = toplevel(pathlib.Path.cwd())
+    guard_rc = lean_touch_guard_pre_commit(top, env)
+    if guard_rc != 0:
+        return guard_rc
     branch = current_branch(top)
     if in_shared(top, branch, env):
         if env.get("TRIT_ALLOW_SHARED_COMMIT") == "1":
@@ -457,6 +492,8 @@ def self_test() -> int:
             return run_git("symbolic-ref", "--short", "HEAD")[1].strip()
 
         run_git("init", "-q")
+        # 隔离全局 core.hooksPath：自测只能动临时仓库自己的钩子目录，绝不能碰用户全局钩子
+        run_git("config", "core.hooksPath", str(root / ".git" / "hooks"))
         run_git("config", "user.email", "hook@example.invalid")
         run_git("config", "user.name", "hooks selftest")
         run_git("config", "commit.gpgsign", "false")
@@ -593,6 +630,29 @@ def self_test() -> int:
                    call([sh, str(pre)], cwd=root,
                         env={**shared, "ALLOW_NON_FF_PUSH": "1"},
                         stdin_text=drop_line)[0], 0)
+
+        # Lean 触碰守卫接入：清单+守卫存在时，staged 检查失败要挡住提交；守卫缺失 fail-closed。
+        stable = hooks_dir(root) / STABLE_HOOK_SCRIPT
+        guard_root = root / ".github"
+        guard_root.mkdir(exist_ok=True)
+        manifest = guard_root / "lean-touch-protected.txt"
+        guard_script = scripts / "lean_touch_guard.py"
+        manifest.write_text("lean/**\n", encoding="utf-8")
+        guard_script.write_text("import sys\nprint('LEAN_GUARD_STUB')\nsys.exit(1)\n", encoding="utf-8")
+        rc, out = call([sys.executable, str(stable), "hook-pre-commit"], cwd=root,
+                       env={"TRIT_SHARED_WORKTREES": str(root / "not-this-repo")})
+        expect("Lean 触碰守卫失败时 pre-commit 返回 1", rc, 1)
+        expect("守卫输出原样转给用户", "LEAN_GUARD_STUB" in out, True)
+        guard_script.unlink()
+        rc, out = call([sys.executable, str(stable), "hook-pre-commit"], cwd=root,
+                       env={"TRIT_SHARED_WORKTREES": str(root / "not-this-repo")})
+        expect("清单在守卫缺 fail-closed", rc, 1)
+        expect("fail-closed 原因可见", "fail-closed" in out, True)
+        manifest.unlink()
+        rc, _ = call([sys.executable, str(stable), "hook-pre-commit"], cwd=root,
+                     env={"TRIT_SHARED_WORKTREES": str(root / "not-this-repo"),
+                          "TRIT_ALLOW_MAIN_COMMIT": "1"})
+        expect("没有 Lean 清单时旧仓库提交不受影响", rc, 0)
 
         foreign = hooks_dir(root) / "pre-push"
         foreign.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
