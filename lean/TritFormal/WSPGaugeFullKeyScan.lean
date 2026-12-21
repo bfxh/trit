@@ -23,6 +23,7 @@ import TritFormal.WSPGaugeFullKey
 import TritFormal.WSPGaugeInlineScan
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

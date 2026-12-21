@@ -27,6 +27,7 @@ import TritFormal.WSPCanonicalKey
 import TritFormal.WSPCanonicalNetKey
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

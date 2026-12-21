@@ -1,4 +1,5 @@
 mod check_state;
+mod counts;
 use super::super::wire;
 use crate::codec::from_wsp;
 use crate::error::Result;
@@ -53,13 +54,7 @@ use serde_json::Value;
         usize::try_from(field("shard")?).map_err(|_| wire("checkpoint shard 超出 usize"))?,
         usize::try_from(field("entries")?).map_err(|_| wire("checkpoint entries 超出 usize"))?,
     );
-    let applied = usize::try_from(field("applied").unwrap_or(0)).map_err(|_| wire("checkpoint applied 超出 usize"))?;
-    let rolled_back = usize::try_from(field("rolled_back").unwrap_or(0)).map_err(|_| wire("checkpoint rolled_back 超出 usize"))?;
-    let skipped = usize::try_from(field("skipped").unwrap_or(0)).map_err(|_| wire("checkpoint skipped 超出 usize"))?;
-    let behavior_checked = usize::try_from(field("behavior_checked").unwrap_or(0)).map_err(|_| wire("checkpoint behavior_checked 超出 usize"))?;
-    if applied.checked_add(rolled_back).and_then(|n| n.checked_add(skipped)) != Some(entries) || behavior_checked > entries {
-        return Err(wire("checkpoint 计数与 entries 不一致或溢出"));
-    }
+    let (applied, rolled_back, skipped, behavior_checked) = counts::parse(value, entries)?;
     check_state::check(shard, entries, head, &oracles)?;
     Ok(Checkpoint { shard, entries, head, net: from_wsp(artifact)?, applied, rolled_back, skipped, behavior_checked, oracles })
 }

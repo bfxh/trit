@@ -34,6 +34,8 @@ import TritFormal.WSPCanonicalNetKey
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeChoiceNet
 
 set_option autoImplicit false
 

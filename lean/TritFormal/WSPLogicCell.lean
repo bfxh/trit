@@ -23,6 +23,7 @@ trit-formal / WSPLogicCell.lean
 -/
 
 import TritFormal.WSPLogicCompile
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

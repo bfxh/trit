@@ -20,6 +20,7 @@ trit-formal / WSPCanonicalStatePath.lean
 import TritFormal.WSPCanonicalStateSearch
 import TritFormal.WSPGaugeChoice
 import Init.RCases
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

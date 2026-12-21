@@ -14,6 +14,8 @@ import TritFormal.WSPGaugeRow
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeNet
 
 namespace TritFormal
 namespace WSP

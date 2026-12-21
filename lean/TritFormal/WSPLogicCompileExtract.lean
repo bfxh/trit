@@ -1,6 +1,7 @@
 import TritFormal.WSPLogicCompileAny
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 /-!
 # 从 `compile` 的权重读回 DFA

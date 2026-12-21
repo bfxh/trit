@@ -22,6 +22,7 @@ import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSP
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

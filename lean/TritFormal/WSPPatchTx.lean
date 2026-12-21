@@ -42,6 +42,7 @@ trit-formal / WSPPatchTx.lean
 import Init.Data.List.Pairwise
 import TritFormal.WSP
 import Init.RCases
+import Init.Data.Nat.Lemmas
 import Init.NotationExtra
 
 namespace TritFormal

@@ -1,6 +1,9 @@
 import TritFormal.WSPCanonicalStateSearch
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
+import Init.Data.Rat.Basic
+import Init.Data.Rat.Lemmas
 
 namespace TritFormal
 namespace WSP

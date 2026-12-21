@@ -21,6 +21,7 @@ import Init.Data.List.Nat.TakeDrop
 import Init.Data.List.Zip
 import TritFormal.WSP
 import Init.RCases
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

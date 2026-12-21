@@ -26,6 +26,7 @@ import TritFormal.WSPDiffExact
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

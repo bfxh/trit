@@ -1,0 +1,7 @@
+### Fixed（wspace：第三十七轮红队 R155–R158 检查点可选计数类型、模式段数、任务缩放选择器重复坐标与 safetensors 有限大权重三值化校验）
+
+- 新增 `wire/compose/checkpoint/counts.rs`：检查点可选计数 `applied` / `rolled_back` / `skipped` / `behavior_checked` 缺失或 `null` 时仍按 0 兼容，但出现字符串、负数、布尔或小数时直接返回含字段名与“非负整数”的 `Error::Wire`，不再被 `Result::unwrap_or(0)` 吞成 0，并保留与 `entries` 的一致性及溢出校验（R155）。
+- 新增 `scale/guard/arity.rs`：`validate_patterns` 增加段数入参，行模式要求 2 段、块模式要求 3 段，直接构造 `UnitPattern` 传入错段数时返回含“需要 N 段，得到 M 段”的 `Error::Wire`，不再静默失配成空操作；`setup::check` 仍先于段数检查执行以保持 R153 预处理护栏语义（R156）。
+- 新增 `scale/selectors.rs`，MCP 与 CLI 共用同一套 map / patterns 选择器解析：归约后指向同一坐标的键（如 `0:0` 与 `00:0`）和归约后 parts 相同的模式直接拒绝，避免 `BTreeMap::insert` 静默覆盖或同具体度模式只命中最先一条；`mcp/mcp_task.rs` 与 `cli/cli_task.rs` 仅保留 JSON 装载薄包装（R157）。
+- 新增 `safetensors/quant.rs`：`Weights::to_layer_with_bias` 先逐元素拒绝非有限权重与偏置并返回含“非有限值”的 `Error::Wire`；行 absmean 保持 f32 快路径，f32 绝对值和溢出时改用 f64 均值再转回 f32，合法有限大权重（如 `[f32::MAX, f32::MAX]`）不再得到非有限 scale 而被 `InvalidScale` 拒绝（R158）。
+- 新增 `tests/redteam_round37.rs`（4 条集成回归）；红队目标测试 160 → 164。`scripts/mutants/trit-wspace.json` 569 → 573 条（新增 4 条逐条 caught，5 条旧变异迁移至新文件/新签名后重新 caught）。`wire/compose/checkpoint/counts.rs`、`scale/guard/arity.rs`、`scale/selectors.rs`、`safetensors/quant.rs`、`tests/redteam_round37.rs` 由 `module_budget.py --update` 登记（2840 文件全部有上限），`wire/compose/checkpoint.rs`（65 → 60）、`scale/guard.rs`（74 → 73）、`mcp/mcp_task.rs`（634 → 530）、`cli/cli_task.rs`（674 → 588）、`safetensors.rs`（473 → 453）同步收紧。本轮无 Lean 模型/向量改动，上述路径均不在 `.github/lean-scope.txt`。
