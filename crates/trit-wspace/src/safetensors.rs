@@ -13,7 +13,7 @@ use crate::error::{Error, Result};
 use crate::net::Layer;
 
 mod layout;
-mod quant;
+pub(crate) mod quant;
 
 /// safetensors 支持的元素类型。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

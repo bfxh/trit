@@ -20,7 +20,7 @@ fn row_quantized(values: &[f32]) -> (Vec<i8>, f32) {
     }
 }
 
-pub(super) fn layer_parts(
+pub(crate) fn layer_parts(
     values: &[f32],
     bias: Option<&[f32]>,
     rows: usize,

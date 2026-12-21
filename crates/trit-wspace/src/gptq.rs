@@ -11,11 +11,11 @@ use inverse::{check_shape, damped_inverse};
 ///
 /// 全零行的 `scale` 记为 `1.0`（与 [`crate::safetensors::Weights::to_layer_with_bias`]
 /// 同口径），这样调用方不必再做除零保护。
+#[rustfmt::skip]
 pub fn absmean(weight: &[f32], rows: usize, cols: usize) -> Result<(Vec<i8>, Vec<f32>)> {
-    check_shape(weight, rows, cols, "weight")?;
-    check::finite(weight, "weight")?;
-    let mut trits = Vec::with_capacity(rows * cols);
-    let mut scales = Vec::with_capacity(rows);
+    check_shape(weight, rows, cols, "weight")?; check::finite(weight, "weight")?;
+    if rows == 0 || cols == 0 { return Err(Error::EmptyLayer { rows, cols }); }
+    let mut trits = Vec::with_capacity(rows * cols); let mut scales = Vec::with_capacity(rows);
     for row in 0..rows {
         let quantized = trit_learn::ternarize(&weight[row * cols..(row + 1) * cols]);
         trits.extend_from_slice(&quantized.q);

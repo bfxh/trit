@@ -10056,7 +10056,7 @@
     },
     {
       "file": "crates/trit-wspace/src/net.rs",
-      "lines": 665
+      "lines": 648
     },
     {
       "file": "crates/trit-wspace/src/net/access.rs",
@@ -10269,6 +10269,10 @@
     {
       "file": "crates/trit-wspace/src/shard/oracles.rs",
       "lines": 107
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/resume.rs",
+      "lines": 51
     },
     {
       "file": "crates/trit-wspace/src/shard/text.rs",
@@ -10877,6 +10881,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round37.rs",
       "lines": 159
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round38.rs",
+      "lines": 106
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",

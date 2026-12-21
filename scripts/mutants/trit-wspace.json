@@ -4325,8 +4325,8 @@
   {
     "name": "wspace-shard: 流式重放失败推进游标",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "        let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state;",
-    "new": "        let shard = self.cursor.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.state = state;",
+    "old": "        let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;\n        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state; Ok(())",
+    "new": "        let shard = self.cursor.push(text)?;\n        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.state = state; Ok(())",
     "pkg": "trit-wspace",
     "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
     "target": "test:redteam"
@@ -4334,8 +4334,8 @@
   {
     "name": "wspace-shard: 流式重放直接改写状态不回滚",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "        let mut state = self.state.clone();\n        for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state;",
-    "new": "        for entry in shard.entries() { self.state.apply_entry(entry)?; }\n        self.cursor = cursor;",
+    "old": "        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state; Ok(())",
+    "new": "        for entry in shard.entries() { self.state.apply_entry(entry)?; }\n        self.cursor = cursor; Ok(())",
     "pkg": "trit-wspace",
     "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
     "target": "test:redteam"
@@ -4797,6 +4797,33 @@
     "new": "    let scale = if true {",
     "pkg": "trit-wspace",
     "filter": "r158_weights_to_layer_handles_large_finite_and_rejects_nonfinite",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-net: Layer::from_f32 绕过共享偏置非有限预检",
+    "file": "crates/trit-wspace/src/net.rs",
+    "old": "crate::safetensors::quant::layer_parts(weights, Some(bias), rows, cols)?",
+    "new": "crate::safetensors::quant::layer_parts(weights, None, rows, cols)?",
+    "pkg": "trit-wspace",
+    "filter": "r159_layer_from_f32_handles_large_finite_and_rejects_nonfinite",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: resume 跳过检查点计数校验",
+    "file": "crates/trit-wspace/src/shard/resume.rs",
+    "old": "    if total != Some(entries) || behavior_checked > entries {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r160_shard_replay_rejects_inconsistent_checkpoint_state",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-gptq: absmean 跳过空形状检查",
+    "file": "crates/trit-wspace/src/gptq.rs",
+    "old": "if rows == 0 || cols == 0 { return Err(Error::EmptyLayer { rows, cols }); }",
+    "new": "let _ = (rows, cols);",
+    "pkg": "trit-wspace",
+    "filter": "r161_gptq_absmean_rejects_empty_shape",
     "target": "test:redteam"
   }
 ]
