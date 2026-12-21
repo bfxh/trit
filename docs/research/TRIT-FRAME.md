@@ -93,8 +93,9 @@ cargo bench --locked -p trit-ops --bench ecc
   `CHECK_WEIGHTS` 是 728×6 的静态只读表（约 4.3 KiB），在热点路径上替代了逐 trit
   取模。通用十六进制快路径与三进制无关，已单独标明归因。
 - 只改了帧校验和十六进制序列化；没有改 `Trytes` 打包、Golay/Hamming 块编解码
-  内核和帧格式，因此 decode 剩余开销（约 1.5–1.8× 上限）仍主要来自逐块译码与
-  tryte 转换。
+  内核和帧格式，因此本轮 decode 剩余开销仍主要来自逐块译码与 tryte 转换。后续
+  轮已把 `decode_line` 改为直接消费 tryte/双平面并另见
+  [`TRIT-PACKED-F3.md`](TRIT-PACKED-F3.md)；这条边界只描述本轮。
 - 没有 Lean 形式化证明 Rust 实现等价于数学 m-序列校验；正确性证据是全枚举短窗、
   周期边界随机对照与现有帧纠错测试，不是精化证明。
 - 负结果不留在主线：本轮没有保留任何纯负收益的现场重打包实现；`frame.rs` 行数

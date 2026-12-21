@@ -66,9 +66,9 @@ fn contrib(h: &[[u8; N]; 5], pos: usize, d: u8) -> (u8, u8) {
 /// 分块伴随式表。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SynTables {
-    lo: [(u8, u8); LO_SIZE],
-    hi: [(u8, u8); HI_SIZE],
-    pack: [u16; 1024],
+    pub(crate) lo: [(u8, u8); LO_SIZE],
+    pub(crate) hi: [(u8, u8); HI_SIZE],
+    pub(crate) pack: [u16; 1024],
 }
 
 impl SynTables {

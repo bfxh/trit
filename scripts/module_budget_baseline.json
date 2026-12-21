@@ -2435,6 +2435,10 @@
       "lines": 574
     },
     {
+      "file": "crates/trit-core/src/f3.rs",
+      "lines": 136
+    },
+    {
       "file": "crates/trit-core/src/fingerprint.rs",
       "lines": 162
     },
@@ -5307,6 +5311,10 @@
       "lines": 281
     },
     {
+      "file": "crates/trit-ops/benches/packed_f3.rs",
+      "lines": 193
+    },
+    {
       "file": "crates/trit-ops/src/bench.rs",
       "lines": 506
     },
@@ -5331,8 +5339,12 @@
       "lines": 114
     },
     {
+      "file": "crates/trit-ops/src/ecc_packed.rs",
+      "lines": 392
+    },
+    {
       "file": "crates/trit-ops/src/frame.rs",
-      "lines": 397
+      "lines": 360
     },
     {
       "file": "crates/trit-ops/src/frame/checksum.rs",
@@ -5341,6 +5353,10 @@
     {
       "file": "crates/trit-ops/src/frame/checksum/tests.rs",
       "lines": 88
+    },
+    {
+      "file": "crates/trit-ops/src/frame/decode.rs",
+      "lines": 370
     },
     {
       "file": "crates/trit-ops/src/frame/hex_tests.rs",

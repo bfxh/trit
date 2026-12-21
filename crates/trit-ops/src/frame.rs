@@ -33,12 +33,14 @@
 use std::fmt;
 use std::sync::OnceLock;
 
-use crate::gf3::{ExtendedDecode, ExtendedHamming, digit, from_digit};
-use crate::golay::{Golay11, GolayDecode};
+use crate::ecc_packed::PackedHamming;
+use crate::gf3::from_digit;
+use crate::golay::Golay11;
 use crate::pack::Trytes;
 use crate::trit::Trit;
 
 mod checksum;
+mod decode;
 use self::checksum::checksum;
 
 /// 帧行前缀。
@@ -138,7 +140,7 @@ pub struct FrameCodec {
 
 enum Inner {
     Golay(Box<Golay11>),
-    Hamming(ExtendedHamming),
+    Hamming(PackedHamming),
 }
 
 static CODECS: OnceLock<[FrameCodec; 3]> = OnceLock::new();
@@ -201,7 +203,10 @@ fn bytes_to_trits(payload: &[u8]) -> Vec<Trit> {
 }
 
 /// trit 流 → 字节；某 6 trit 组超过 255 说明负载确被改过（校验残差路径）。
+#[cfg(test)]
 fn trits_to_bytes(trits: &[Trit]) -> Option<Vec<u8>> {
+    use crate::gf3::digit;
+
     let mut out = Vec::with_capacity(trits.len() / TRITS_PER_BYTE);
     for chunk in trits.chunks(TRITS_PER_BYTE) {
         let mut v = 0usize;
@@ -275,7 +280,7 @@ impl FrameCodec {
     }
 
     fn hamming(code: FrameCode, r: u32) -> Self {
-        let h = ExtendedHamming::new(crate::gf3::HammingCode::new(r).expect("r=3/4 必然可构造"));
+        let h = PackedHamming::new(r);
         Self {
             code,
             k: h.k(),
@@ -333,60 +338,18 @@ impl FrameCodec {
         let Some(trytes) = Trytes::from_codes(codes, total_trits) else {
             return FrameResult::Rejected(FrameReject::Malformed);
         };
-        let word = trytes.to_trits();
-        let mut repairs = 0u32;
         let Some(padded_len) = blocks.checked_mul(self.k) else {
             return FrameResult::Rejected(FrameReject::Malformed);
         };
-        let mut stream = Vec::with_capacity(padded_len);
-        let mut fixed = vec![Trit::ZERO; self.n];
-        for (b, block) in word.chunks(self.n).enumerate() {
-            let rejected = match &self.inner {
-                Inner::Golay(g) => match g.decode_into(block, &mut fixed) {
-                    GolayDecode::Clean => None,
-                    GolayDecode::Corrected1 { .. } => {
-                        repairs += 1;
-                        None
-                    }
-                    GolayDecode::Corrected2 { .. } => Some(FrameReject::DoubleErrorBlock(b)),
-                },
-                Inner::Hamming(h) => match h.decode_into(block, &mut fixed) {
-                    ExtendedDecode::Clean => None,
-                    ExtendedDecode::Corrected { .. } => {
-                        repairs += 1;
-                        None
-                    }
-                    ExtendedDecode::Suspect => Some(FrameReject::MultiErrorBlock(b)),
-                },
-            };
-            if let Some(reason) = rejected {
-                return FrameResult::Rejected(reason);
-            }
-            stream.extend_from_slice(&fixed[..self.k]);
-        }
-        // 去 padding，拆负载与帧校验。
-        let Some(payload_trits) = stream.get(..payload_trits_len) else {
-            return FrameResult::Rejected(FrameReject::Malformed);
-        };
-        let Some(check_trits) = stream.get(payload_trits_len..stream_len) else {
-            return FrameResult::Rejected(FrameReject::Malformed);
-        };
-        let recomputed = checksum(payload_trits);
-        let checks_match = check_trits
-            .iter()
-            .enumerate()
-            .all(|(i, &t)| digit(t) == recomputed[i]);
-        if !checks_match {
-            return FrameResult::Rejected(FrameReject::Checksum);
-        }
-        let Some(payload) = trits_to_bytes(payload_trits) else {
-            return FrameResult::Rejected(FrameReject::ByteRange);
-        };
-        if repairs == 0 {
-            FrameResult::Clean(payload)
-        } else {
-            FrameResult::Healed { payload, repairs }
-        }
+        decode::decode_blocks(
+            self,
+            payload_len,
+            payload_trits_len,
+            stream_len,
+            padded_len,
+            blocks,
+            trytes.codes(),
+        )
     }
 }
 
