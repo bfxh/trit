@@ -16,7 +16,7 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8",
 };
 
-export async function startStaticServer({ rootDir, failWasm = false, holdWasm = false }) {
+export async function startStaticServer({ rootDir, failWasm = false, failGlue = false, holdWasm = false }) {
   const root = path.resolve(rootDir);
   const requests = [];
   let releaseWasmGate = null;
@@ -55,6 +55,12 @@ export async function startStaticServer({ rootDir, failWasm = false, holdWasm = 
       requests.push({ method: request.method, path: pathname, status: 404, injected: "wasm-404" });
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
       response.end("injected wasm 404");
+      return;
+    }
+    if (failGlue && pathname.endsWith("/trit_wasm.js")) {
+      requests.push({ method: request.method, path: pathname, status: 404, injected: "glue-404" });
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      response.end("injected glue 404");
       return;
     }
     if (wasmGate && target.toLowerCase().endsWith(".wasm")) {

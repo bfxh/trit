@@ -222,9 +222,8 @@ gate AND a b y</textarea>
 </main>
 
 <script type="module">
-import init, {
-  evalExpr, truthTable, equivalent, belnapEval, belnapTable, belnapEquiv, atpg_js,
-} from "./pkg/trit_wasm.js";
+let init;
+let evalExpr, truthTable, equivalent, belnapEval, belnapTable, belnapEquiv, atpg_js;
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $("status");
@@ -435,17 +434,29 @@ document.addEventListener("keydown", (event) => {
 });
 
 try {
-  await init();
-  wasmReady = true;
-  setWasmState("ready");
-  setStatus("WASM 已就绪", "ok");
-  await guard(runEval, "eval")();
-  window.__tritReadyMs = Math.round(performance.now());
-  performance.mark("trit:ready");
+  const wasmModule = await import("./pkg/trit_wasm.js");
+  ({ evalExpr, truthTable, equivalent, belnapEval, belnapTable, belnapEquiv, atpg_js, default: init } = wasmModule);
+  if (typeof init !== "function") throw new Error("模块缺少 init 导出");
 } catch (error) {
   setWasmState("error");
   const message = error instanceof Error ? error.message : String(error);
-  setStatus(`WASM 加载失败：${message}`, "bad");
+  setStatus(`JS 胶水加载失败：${message}`, "bad");
+}
+
+if (typeof init === "function") {
+  try {
+    await init();
+    wasmReady = true;
+    setWasmState("ready");
+    setStatus("WASM 已就绪", "ok");
+    await guard(runEval, "eval")();
+    window.__tritReadyMs = Math.round(performance.now());
+    performance.mark("trit:ready");
+  } catch (error) {
+    setWasmState("error");
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`WASM 加载失败：${message}`, "bad");
+  }
 }
 </script>
 </body>

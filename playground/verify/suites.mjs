@@ -169,6 +169,7 @@ export async function runCoreVerification({
   let checks = 0;
   const server = await startStaticServer({ rootDir: siteDir });
   const failServer = await startStaticServer({ rootDir: siteDir, failWasm: true });
+  const glueFailServer = await startStaticServer({ rootDir: siteDir, failGlue: true });
   const slowServer = await startStaticServer({ rootDir: siteDir, holdWasm: true });
   const origin = server.url.replace(/\/$/, "");
   const slowOrigin = slowServer.url.replace(/\/$/, "");
@@ -2711,6 +2712,40 @@ export async function runCoreVerification({
         allowFailedRequests: true,
       });
     }],
+
+    ["glue-load-failure", async (t) => {
+      glueFailServer.resetRequests();
+      await page.goto(glueFailServer.url);
+      await page.waitFor(() => document.body?.dataset.wasm === "error", {
+        description: "JS 胶水加载失败状态",
+        timeoutMs: 10000,
+      });
+      await page.waitFor(
+        () => document.getElementById("status")?.textContent?.startsWith("JS 胶水加载失败："),
+        { description: "JS 胶水加载失败提示", timeoutMs: 5000 },
+      );
+      const snap = await page.snapshot();
+      t.eq(snap.bodyWasm, "error", "JS 胶水加载失败后的 body[data-wasm]");
+      t.starts(snap.status, "JS 胶水加载失败：", "JS 胶水加载失败状态文案");
+      t.eq(snap.statusClass, "bad", "JS 胶水加载失败状态样式");
+      t.eq(JSON.stringify(snap.buttonsDisabled), JSON.stringify([true, true, true, true]), "JS 胶水加载失败应禁用四个运行按钮");
+      t.eq(page.exceptions.length, 0, `JS 胶水加载失败不应泄漏未捕获异常：${short(page.exceptions)}`);
+      const blocked = glueFailServer.requests.find((entry) => entry.path.endsWith("trit_wasm.js") && entry.status === 404);
+      t.check(!!blocked, `故障注入应真的拦住 JS 胶水请求：${short(glueFailServer.requests)}`);
+      const requestedWasm = glueFailServer.requests.some((entry) => entry.path.endsWith(".wasm"));
+      t.eq(requestedWasm, false, "JS 胶水加载失败后不应再请求 WASM 二进制");
+      t.record("glueLoadFailure", {
+        bodyWasm: snap.bodyWasm,
+        statusPrefix: "JS 胶水加载失败：",
+        buttonsDisabled: [true, true, true, true],
+        requestedWasm,
+      });
+      assertCleanPage(t, page, glueFailServer, glueFailServer.url.replace(/\/$/, ""), {
+        allowConsoleErrors: true,
+        allowLogErrors: true,
+        allowFailedRequests: true,
+      });
+    }],
   ];
 
   try {
@@ -2729,6 +2764,7 @@ export async function runCoreVerification({
   } finally {
     await server.close();
     await failServer.close();
+    await glueFailServer.close();
     await slowServer.close();
   }
   return { passed: failures.length === 0, checks, failures, metrics };

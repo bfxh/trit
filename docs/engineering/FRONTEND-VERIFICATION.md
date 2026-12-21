@@ -22,7 +22,7 @@
 | Watt, *Mechanising and Verifying the WebAssembly Specification*, CPP 2018. <https://doi.org/10.1145/3167082> | Wasm 核心有机械化语义、类型 soundness 证明和可执行解释器；但证明边界不等于浏览器宿主。 | 不在前端重复造语义证明；浏览器边界用「同一份纯 Rust API + 真实 WASM 产物」做差分，证明的是宿主/胶水/产物没有漂。 |
 | Zhou et al., *WADIFF: A Differential Testing Framework for WebAssembly Runtimes*, ASE 2023. <https://doi.org/10.1109/ASE56229.2023.00188> | 给多个 Wasm 运行时喂同一批用例、比对结果，能在 7 个运行时发现 417 条不一致指令和 21 个 bug。 | `oracle.mjs` 在原生目标上跑 `trit_wasm::api` / `api_belnap`；`driver.apiBatch` 在浏览器里跑同一批 111 条语料与 600 条固定种子模糊用例，逐条比对 JSON 与错误文案。 |
 | O'Connor & Wickström, *Quickstrom: property-based acceptance testing with LTL specifications*, PLDI 2022. <https://doi.org/10.1145/3519939.3523728>（预印本 <https://arxiv.org/abs/2203.11532>） | 从用户可见行为出发，用随机生成的交互和时序性质做验收测试；在几乎一半 TodoMVC 实现上发现 bug。 | `property.mjs` 用 3 个固定种子各生成 9 步随机交互（求值/真值表/等价/ATPG/模式切换/Ctrl+Enter，含合法与非法输入），`checkInvariants` 检查模式/页签/禁用态/状态与 meta/result 形状、错误保留旧结果等 LTL 式不变量；失败时 `shrink.mjs` 用 ddmin 收缩出最小动作反例。 |
-| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 58 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
+| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 59 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
 | Liu et al., *WEFix: Intelligent Automatic Generation of Explicit Waits for Efficient Web End-to-End Flaky Tests*, WWW 2024. <https://doi.org/10.1145/3589334.3645628> | UI 测试 flaky 的常见根因是测试代码与被测前端执行顺序不确定；固定等待可带来最高 36× 开销，显式等待可把开销从 3.7× 降到 1.25×、修好 98% 的 flaky 用例。 | `driver.mjs` 没有任何业务固定 sleep，所有同步都 `waitFor(条件)` 盯 DOM 状态（页面用 `body[data-seq]` 标记操作完成序号）；页面每次重新导航，`Network.setCacheDisabled` 禁缓存；每轮都记录失败请求与未捕获异常。 |
 | wasm-bindgen-test 指南 <https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/index.html> | `#[wasm_bindgen_test]` 适合在浏览器/Node 里测 Rust 导出函数。 | 它测不到 DOM 事件、键盘快捷键、文案和加载失败状态；所以本仓用零依赖 Node 22 + Chrome DevTools Protocol（<https://chromedevtools.github.io/devtools-protocol/>）驱动真实 Edge/Chrome，同时保留宿主单测。 |
 | W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*, 1.4.3 Contrast (Minimum) / 1.4.11 Non-text Contrast. <https://www.w3.org/TR/WCAG22/> | 普通文本对比度至少 4.5:1（大字 3:1），焦点指示等非文本视觉信息至少 3:1；对比度依赖最终渲染颜色与透明度合成，不能只看 DOM 属性。 | `visual.mjs` 在浏览器内合成有效前景色（含 alpha 与祖先 opacity）和有效背景色，审计就绪/错误/Belnap 三个状态的全部可见文本与 `#result::before` 生成内容，并按真实 Tab 顺序检查 11 个焦点轮廓色对比度；用 CDP 截图 + 零依赖 PNG 解码验证桌面/手机像素非空与成功→错误状态区像素差。 |
@@ -84,6 +84,8 @@
      Belnap 模式与编辑后的表达式（结果 `a | b = T`、meta=`belnap`）；
    - `wasm-load-failure`：通过本地服务器注入 `.wasm` 404，验证页面进入 `body[data-wasm="error"]`、
      状态显示 `WASM 加载失败：…`、四个运行按钮保持禁用且不泄漏未捕获异常；
+   - `glue-load-failure`：通过本地服务器注入 `pkg/trit_wasm.js` 404，验证页面进入 `body[data-wasm="error"]`、
+     状态显示 `JS 胶水加载失败：…`、四个运行按钮保持禁用且不泄漏未捕获异常，并确认失败后不再请求 `.wasm` 二进制；
    - `text-spacing-reflow`：按 WCAG 1.4.12 注入 `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
      word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`，先断言 computed 字距/行高/词距/
      段后距生效，再在 320×640 就绪、320 ATPG 长状态栏、320 错误长文案、1280 错误长文案、375 Belnap
@@ -140,9 +142,9 @@
    - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
      真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 58 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 59 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
-   WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
+   WASM 失败文案、胶水失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
    主内容区 `aria-hidden`、窄屏媒体查询失效、空结果占位符低对比度、错误状态文字低对比度、
    焦点环低对比度、禁用下拉框伪装可用、同背景全屏覆盖层擦除渲染像素、页签 ArrowRight 失效、
    页签 Home 失效、页签不更新 roving tabindex、报错时移走键盘焦点、加载中初始状态误报就绪、
@@ -161,7 +163,8 @@
    （DOM 焦点/标签审计仍全绿），`mobile-row-no-stack` 只被响应式布局场景抓到；5 个视觉变异隔离运行后
    各自也只被 `visual-and-contrast` 场景抓到（前四者不改变 DOM/AX/几何，覆盖层变异只改变渲染像素、
    计算样式审计仍全绿）；4 个键盘变异隔离运行后各自也只能被 `keyboard-workflow` 场景抓到；3 个慢加载变异
-   隔离运行后各自只被 `slow-wasm-load` 场景抓到；2 个状态栏裁剪变异隔离运行后各自只被
+   隔离运行后各自只被 `slow-wasm-load` 场景抓到；胶水失败文案变异 `glue-failure-status-ready`
+   隔离运行后只被 `glue-load-failure` 场景抓到；2 个状态栏裁剪变异隔离运行后各自只被
    `text-spacing-reflow` 场景抓到；2 个 `innerHTML` 注入变异隔离运行后各自只被 `untrusted-content` 场景抓到；
    3 个输入法变异隔离运行后各自只被 `ime-composition-guard` 场景抓到；4 个打印变异隔离运行后各自只被
    `print-media-readability` 场景抓到；4 个强制颜色变异隔离运行后各自只被 `forced-colors-readability` 场景抓到；
@@ -170,8 +173,9 @@
    6 个结果活区变异隔离运行后各自只被 `result-live-region` 场景抓到；
    再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
    最后恢复原站重跑，要求回到全绿。
-   `wasm-load-failure` 与 `slow-wasm-load` 覆盖加载路径两端：前者注入 `.wasm` 404，验证进入
-   `body[data-wasm="error"]`、错误文案、按钮禁用且无未捕获异常；后者暂停响应验证加载态与就绪前交互门控。
+   `glue-load-failure`、`wasm-load-failure` 与 `slow-wasm-load` 覆盖加载路径三段：胶水 404 验证
+   `JS 胶水加载失败：…` 错误态且不再请求 `.wasm`，`.wasm` 404 验证 `WASM 加载失败：…` 错误态，
+   两者均要求进入 `body[data-wasm="error"]`、按钮禁用且无未捕获异常；慢加载暂停响应验证加载态与就绪前交互门控。
 5. **多浏览器矩阵**：`discoverBrowsers` 枚举本机全部 Edge/Chrome（按家族去重，chromium 仅在没有
    Edge/Chrome 时兜底；`--browser` 可重复传入指定多个可执行文件），每个浏览器跑完整核心套件；
    自动发现但无法启动的浏览器记入 `skippedBrowsers` 并跳过，显式指定的浏览器启动失败则直接报错；
@@ -210,7 +214,9 @@
 - 禁用的下拉框显式设置 `opacity: .7` 与 `cursor: not-allowed`，保证不可用状态在不同 Chromium 版本中有一致的视觉与光标反馈；
 - `:focus-visible` 统一 2px 强调色轮廓，移除此前输入控件的 `outline: none`；
 - 初始自动求值完成后记录 `window.__tritReadyMs` 与 `performance.mark("trit:ready")` 供性能预算读取；
-- `init()` 包 `try/catch`：失败时写错误状态与 `WASM 加载失败：…`（之前是未处理 rejection + 假「就绪」）；
+- 胶水模块 `./pkg/trit_wasm.js` 改为动态 `import()` 并单独 `try/catch`：加载 404 或缺少 `init` 导出时写
+  `JS 胶水加载失败：…`；`init()` 失败时写 `WASM 加载失败：…`（此前静态 import 失败会一直停在
+  「正在加载 WASM…」，`init()` 失败则只有未处理 rejection + 假「就绪」）；
 - `#status` 加 `role="status" aria-live="polite"`，测试直接盯这个状态节点；`#result` 升级为命名活区地标
   （`role="region" aria-label="求值结果" aria-live="polite" aria-atomic="true" aria-describedby="meta"`），
   整块结果更新进入无障碍树且 description 关联当前语义/行数上下文；所有状态、meta 与结果文本
@@ -263,17 +269,19 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 - 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
   操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
-  `belnapEquiv` 69、`atpg` 42）；核心套件 2758 项检查 × 2 轮全绿（28 个场景，含 27 步随机交互、
+  `belnapEquiv` 69、`atpg` 42）；核心套件 2767 项检查 × 2 轮全绿（29 个场景，含 27 步随机交互、
   11 项 Tab 顺序、111 个可见 AX 节点审计、页签方向键/Home/End 与纯键盘端到端工作流、慢加载闸门与
   就绪前交互竞态、6 个响应式视口、5 个 WCAG 文本间距状态、3 类未受信内容载荷、4 个输入框的 IME 组合态、
   1 个 A4 打印媒体状态与 PDF 输出、1 个强制颜色高对比度状态、1 个字段级错误语义与 AX 描述状态、
-  1 个页签激活幂等与切换清空输出状态、1 个结果命名活区与 AX 上下文关联状态、3 个视觉审计状态与 8 项性能预算）；
-- 58/58 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  1 个页签激活幂等与切换清空输出状态、1 个结果命名活区与 AX 上下文关联状态、1 个 JS 胶水 404 与
+  1 个 WASM 404 错误态、3 个视觉审计状态与 8 项性能预算）；
+- 59/59 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
   1 步最小反例，`aria-hidden-main` 由无障碍树检查捕获，`mobile-row-no-stack` 由响应式布局检查捕获；
   5 个视觉变异（占位符低对比度、错误状态低对比度、焦点环低对比度、禁用下拉框伪装可用、全屏覆盖层擦除）
   隔离运行后各自只被 `visual-and-contrast` 场景抓到；4 个键盘变异（ArrowRight 失效、Home 失效、
   roving tabindex 不更新、报错时移走焦点）隔离运行后各自只被 `keyboard-workflow` 场景抓到；3 个慢加载变异
   （初始状态误报就绪、就绪前快捷键无门控、提前宣布 ready）隔离运行后各自只被 `slow-wasm-load` 场景抓到；
+  `glue-failure-status-ready` 隔离运行后只被 `glue-load-failure` 场景抓到；
   2 个状态栏裁剪变异（固定高度裁剪、强制不换行截断）隔离运行后各自只被 `text-spacing-reflow` 场景抓到；
   2 个 `innerHTML` 注入变异（状态文案直出、异常提示直出）隔离运行后各自只被 `untrusted-content` 场景抓到；
   3 个输入法变异（无组合守卫、只拦 `Process` 键、只拦 `exprA`）隔离运行后各自只被 `ime-composition-guard` 场景抓到；
@@ -286,7 +294,7 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
   `tab-activation-semantics` 场景抓到；6 个结果活区变异（缺 `aria-live`、`aria-live=off`、
   缺 `aria-atomic`、不关联 meta、缺可访问名称、角色改为 group）隔离运行后各自只被
   `result-live-region` 场景抓到；
-  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2758 项检查再次全绿；
+  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2767 项检查再次全绿；
 - 强制颜色实测（Edge 159 模拟 Windows 高对比度默认系统色）：Canvas `#ffffff`/CanvasText `#000000`、
   LinkText `#00009f`、Highlight `#37006e`；body 对比度 21:1，选中/未选中页签 21:1，
   输入框/按钮 21:1、主按钮 13.99:1；就绪态 25 条可见文本最低 13.99:1，错误态最低 13.99:1；
@@ -327,6 +335,10 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 - 慢加载实测：暂停 `.wasm` 响应期间状态为「正在加载 WASM…」、四按钮禁用、结果为空；Ctrl+Enter 后
   两次 rAF 仍 `data-seq` 不变、状态与结果不变、未捕获异常 0；加载中切 Belnap 并改 `exprA` 为 `a | b`，
   放行后 `body[data-wasm=ready]`、四按钮启用、首次求值结果 `a | b = T`（meta=`belnap`）；
+- JS 胶水失败实测：注入 `pkg/trit_wasm.js` 404 后 `body[data-wasm=error]`、状态为 `JS 胶水加载失败：…`
+  且 `bad` 样式、四按钮禁用、未捕获异常 0；服务器记录页面请求与胶水 404，且没有 `.wasm` 请求；
+  修复前静态 import 页面在 `glue-load-failure` 等待 10s 超时（反向证明被抓），修复后通过；
+  变异 `glue-failure-status-ready` 只被该场景抓到；恢复原站后 2767 项检查再次全绿；
 - 视觉对比度实测：就绪、错误、Belnap 三态各 24 条可见文本最低为 `#meta` 的 5.99:1，空结果占位符
   `#result::before` 为 4.97:1，11 个焦点轮廓对相邻背景均为 10:1；桌面 1280×900 截图有 489 种量化颜色、
   亮像素占比 0.009、亮度标准差 0.0474，手机 375×812 截图有 413 种、亮像素占比 0.0287、标准差 0.0825；
@@ -336,6 +348,11 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 - 站外请求 0、失败请求 0、未捕获异常 0、浏览器错误日志 0（正常路径）；
 - 浏览器矩阵机制（`cli.mjs --browser` 可重复传入）枚举多个 Edge/Chrome 并逐个跑完整套件；本机只装有 Edge，矩阵实测条目为 1，
   报告字段 `browsers[]` 已记录产品、UA、轮次与指标；多浏览器安装环境可直接扩展矩阵条目。
+- 2026-12-21 Linux 云主机追加实测（Chromium 146 headless）：`--repeat 2` 完整套件 2767 项检查 × 2 轮全绿；
+  `--repeat 1 --fuzz 0 --mutation` 基线 1558 项检查通过、59/59 变异全杀、恢复原站后 1558 项再全绿，
+  新变异 `glue-failure-status-ready` 只命中 `[glue-load-failure]`，`glue-load-failure` 指标记录
+  `bodyWasm=error`/`statusPrefix=JS 胶水加载失败：`/四按钮禁用/`requestedWasm=false`；
+  修复前静态 import 站点在新场景 10s 等待超时（反向证明被抓）。
 
 **不证明什么**：不证明浏览器引擎或 WASM 核心语义 sound（分别由浏览器/Wasm 规范与仓库 Lean/Verus
 锚点负责）；不做跨平台像素基线比对，也不覆盖真实屏幕阅读器软件、色觉障碍模拟、全量 WCAG 规则、
@@ -343,7 +360,7 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 键盘工作流只覆盖 Chromium CDP 真实按键事件与 roving tabindex 契约，不模拟屏幕阅读器朗读；
 输入法组合输入只通过 CDP `Input.imeSetComposition` 模拟组合事件与 Ctrl+Enter 竞态，不覆盖真实中文/日文
 输入法候选窗、上屏引擎与不同操作系统 IME 组合差异；慢加载只通过本地回环服务器暂停 `.wasm` 响应来制造确定窗口，
-不模拟真实带宽/丢包、JS 分包慢加载、离线缓存或多标签页竞态；响应式布局只覆盖 6 个离散视口的几何不变量；
+不模拟真实带宽/丢包、JS 胶水慢加载、离线缓存或多标签页竞态；响应式布局只覆盖 6 个离散视口的几何不变量；
 文本间距只按 WCAG 1.4.12 的四条覆盖规则在 5 个状态检查几何与裁剪，不模拟浏览器用户样式扩展或任意字号缩放；未受信内容只覆盖三类 HTML/脚本载荷的
 纯文本渲染与 DOM 注入检查，不做完整 XSS 过滤器/富文本消毒审计；打印媒体只通过 CDP 媒体模拟与 `Page.printToPDF`
 验证打印样式、对比度、A4 宽度换行与有效 PDF，不覆盖真实打印机驱动、分页/页眉页脚细节、跨引擎打印排版与纸张颜色差异；
