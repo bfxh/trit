@@ -15,15 +15,7 @@ pub(super) fn check(
     oracles: &[Arc<Value>],
     counters: (usize, usize, usize, usize),
 ) -> Result<()> {
-    if oracles.len() > MAX_SHARD_ORACLES {
-        return Err(Error::Audit(format!(
-            "检查点 oracle 表 {} 项超过上限 {MAX_SHARD_ORACLES}",
-            oracles.len()
-        )));
-    }
-    for oracle in oracles {
-        crate::audit::limits::check_logged_oracle(oracle)?;
-    }
+    check_oracles(oracles)?;
     let (applied, rolled_back, skipped, behavior_checked) = counters;
     let total = applied
         .checked_add(rolled_back)
@@ -49,3 +41,5 @@ pub(super) fn check(
     }
     Ok(())
 }
+#[rustfmt::skip] fn check_oracles(oracles: &[Arc<Value>]) -> Result<()> { if oracles.len() > MAX_SHARD_ORACLES { return Err(Error::Audit(format!("oracle 表 {} 项超过上限 {MAX_SHARD_ORACLES}", oracles.len()))); } for oracle in oracles { crate::audit::limits::check_logged_oracle(oracle)?; } Ok(()) }
+#[rustfmt::skip] pub(super) fn check_cursor(shard: usize, entries: usize, head: u64, oracles: &[Arc<Value>]) -> Result<()> { check_oracles(oracles)?; if shard == 0 { if entries != 0 || head != GENESIS || !oracles.is_empty() { return Err(Error::Audit("游标 shard=0 必须 entries=0、head 为创世值且 oracles 为空".into())); } } else if entries < shard { return Err(Error::Audit(format!("游标 shard={shard} 超过 entries={entries}（每个分片至少一条记录）"))); } Ok(()) }

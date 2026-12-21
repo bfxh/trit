@@ -47,11 +47,11 @@ fn r123_learned_entries_reject_oversized_feature_work() {
 #[test]
 fn r124_explain_sample_rejects_oversized_full_oracle_review() {
     let net = Net::zeros(&[10, 80, 10]).expect("1690 参数网络");
-    let oracle = zero_oracle(10, 10, 64_000);
-    let error = explain::explain_sample(&net, &oracle, 0, 1)
+    let oracle = zero_oracle(10, 10, 1_000);
+    let error = explain::explain_sample(&net, &oracle, 0, 100)
         .expect_err("top 候选的整验证集复核应被护栏拒绝");
     assert!(error.to_string().contains("单样本解释整验证集复核计算量"), "{error}");
-    assert!(error.to_string().contains("候选数 1"), "{error}");
+    assert!(error.to_string().contains("候选数 100"), "{error}");
     assert!(error.to_string().contains("超过上限"), "{error}");
 }
 

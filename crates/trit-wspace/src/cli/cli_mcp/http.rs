@@ -220,9 +220,7 @@ fn delete(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io:
     }
 }
 
-fn is_initialize(message: &Value) -> bool {
-    message.get("method").and_then(Value::as_str) == Some("initialize")
-}
+#[rustfmt::skip] fn is_initialize(message: &Value) -> bool { message.get("id").is_some() && message.get("method").and_then(Value::as_str) == Some("initialize") }
 
 fn content_type_is_json(headers: &[(String, String)]) -> bool {
     header(headers, "content-type").is_some_and(|value| {
@@ -271,3 +269,4 @@ mod tests;
 #[cfg(test)]
 #[path = "http_security_tests.rs"]
 mod security_tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;

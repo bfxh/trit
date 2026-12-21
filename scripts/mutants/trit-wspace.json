@@ -4825,5 +4825,32 @@
     "pkg": "trit-wspace",
     "filter": "r161_gptq_absmean_rejects_empty_shape",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-oracle: outputs_of 跳过验证集评估工作量护栏",
+    "file": "crates/trit-wspace/src/oracle.rs",
+    "old": "sampling_guard::check(net, self.len(), \"验证集评估\")?;",
+    "new": "let _ = ();",
+    "pkg": "trit-wspace",
+    "filter": "r162_oracle_outputs_rejects_work_amplification",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: initialize 通知也开新会话",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
+    "old": "message.get(\"id\").is_some() && ",
+    "new": "",
+    "pkg": "trit-wspace",
+    "filter": "r163_initialize_notification_does_not_open_session",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-shard: ShardCursor::push 跳过继承 oracle 表校验",
+    "file": "crates/trit-wspace/src/shard.rs",
+    "old": "resume::check_cursor(self.shards, self.seq, self.prev, &self.table)?;",
+    "new": "let _ = ();",
+    "pkg": "trit-wspace",
+    "filter": "r164_shard_cursor_rejects_invalid_inherited_oracles",
+    "target": "test:redteam"
   }
 ]
