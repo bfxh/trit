@@ -99,12 +99,8 @@ fn r19_checkpoint_state_must_match_shard_prefix() {
         "applied": 0, "rolled_back": 0, "skipped": 0, "behavior_checked": 0,
         "oracles": [{"inputs": [["+"]], "outputs": [["+"]]}], "artifact": to_wsp(&base),
     });
-    let bad = call(
-        &mut server,
-        "wsp_audit_shards",
-        json!({"shards": [shard], "checkpoint": zero}),
-    );
-    assert_eq!(payload(&bad)["valid"], false, "zero-shard oracles accepted");
+    let error = wire::checkpoint_from_value(&zero).expect_err("zero-shard oracles accepted");
+    assert!(error.to_string().contains("shard=0"), "{error}");
 }
 
 #[test]

@@ -1,10 +1,9 @@
-use serde_json::Value;
-
+mod check_state;
+use super::super::wire;
 use crate::codec::from_wsp;
 use crate::error::Result;
 use crate::shard::Checkpoint;
-
-use super::super::wire;
+use serde_json::Value;
 
 /// JSON → 检查点。
 #[rustfmt::skip] pub fn checkpoint_from_value(value: &Value) -> Result<Checkpoint> {
@@ -61,5 +60,6 @@ use super::super::wire;
     if applied.checked_add(rolled_back).and_then(|n| n.checked_add(skipped)) != Some(entries) || behavior_checked > entries {
         return Err(wire("checkpoint 计数与 entries 不一致或溢出"));
     }
+    check_state::check(shard, entries, head, &oracles)?;
     Ok(Checkpoint { shard, entries, head, net: from_wsp(artifact)?, applied, rolled_back, skipped, behavior_checked, oracles })
 }
