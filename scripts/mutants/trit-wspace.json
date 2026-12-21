@@ -4888,5 +4888,32 @@
     "pkg": "trit-wspace",
     "filter": "r167_repair_rejects_unbounded_search_budgets",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-tune: 调权评估工作量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/tune/guard.rs",
+    "old": "    let work = max_evals.saturating_mul(per_eval);\n    if work > MAX_TUNE_WORK {",
+    "new": "    let work = max_evals.saturating_mul(per_eval);\n    if work < MAX_TUNE_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r168_tune_rejects_unbounded_evaluation_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-rebase: 三方重放分类工作量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/rebase/guard.rs",
+    "old": "        work = work.saturating_add(cost);\n    }\n    if work > MAX_WORK {",
+    "new": "        work = work.saturating_add(cost);\n    }\n    if work < MAX_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r169_rebase_rejects_per_edit_large_layer_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-merge: 偏置合并工作量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/task_merge/bias/guard.rs",
+    "old": "    let work = rows.saturating_mul(active).saturating_add(entries);\n    if work > MAX_WORK {",
+    "new": "    let work = rows.saturating_mul(active).saturating_add(entries);\n    if work < MAX_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r170_task_merge_rejects_bias_row_task_amplification",
+    "target": "test:redteam"
   }
 ]

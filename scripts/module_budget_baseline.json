@@ -10179,6 +10179,10 @@
       "lines": 109
     },
     {
+      "file": "crates/trit-wspace/src/rebase/guard.rs",
+      "lines": 39
+    },
+    {
       "file": "crates/trit-wspace/src/repair.rs",
       "lines": 242
     },
@@ -10303,6 +10307,10 @@
       "lines": 100
     },
     {
+      "file": "crates/trit-wspace/src/task_merge/bias/guard.rs",
+      "lines": 23
+    },
+    {
       "file": "crates/trit-wspace/src/task_merge/dare.rs",
       "lines": 164
     },
@@ -10329,6 +10337,10 @@
     {
       "file": "crates/trit-wspace/src/tune.rs",
       "lines": 362
+    },
+    {
+      "file": "crates/trit-wspace/src/tune/guard.rs",
+      "lines": 49
     },
     {
       "file": "crates/trit-wspace/src/weight_program.rs",
@@ -10909,6 +10921,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round40.rs",
       "lines": 134
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round41.rs",
+      "lines": 150
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
