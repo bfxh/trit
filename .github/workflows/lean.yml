@@ -79,10 +79,10 @@ jobs:
             python3 scripts/lean_scope.py --github-output
           fi
 
-      - name: 证明完整性（sorry/admit/axiom 一律红；native_decide 棘轮）
+      - name: 证明完整性（sorry/admit/axiom/unsafe 一律红；native_decide/partial 棘轮）
         run: python3 scripts/lean_axioms.py
 
-      - name: 证明三件套（正向 + 反例 + 加固后，缺一即红）
+      - name: 证明三件套 + 规格隔离（正向 + 反例 + 加固后；Spec 纯定义）
         run: |
           set -euo pipefail
           python3 scripts/lean_proof_triple.py --self-test
@@ -149,7 +149,13 @@ jobs:
           lint: "false"
           use-mathlib-cache: "false"
 
-      - name: WSP 补丁/差分/编辑 DSL choice-free（只许 propext / Quot.sound）
+      - name: 规格反向变异（改松规格 / 写死证明必须被 Lean 拒绝）
+        if: steps.scope.outputs.relevant == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/lean_proof_triple.py --spec-mutation
+
+      - name: 公理审计（WSP 严格 choice-free；BulkRefines 仅继承 Classical.choice）
         if: steps.scope.outputs.relevant == 'true'
         run: |
           set -euo pipefail

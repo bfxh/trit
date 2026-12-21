@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """WSP 补丁/差分/编辑 DSL 的 choice-free 防回归门。
 
-口径：`lean/TritFormal/WSPPatchTx.lean`、`WSPDiff.lean`、`WSPPatchDsl.lean`
-里的每条 `theorem`/`lemma` 都必须经 `#print axioms` 实测只依赖
-`propext` / `Quot.sound`（或不依赖任何公理），不得出现 `Classical.choice`
-或其它公理。
+口径：`lean/TritFormal/WSPPatchTx.lean`、`WSPDiff.lean`、`WSPPatchDsl.lean` 里的每条
+`theorem`/`lemma` 都必须经 `#print axioms` 实测只依赖 `propext` / `Quot.sound`
+（或不依赖任何公理），不得出现 `Classical.choice` 或其它公理；端到端
+`BulkRefines.lean` 因沿用既有 `BitVec.getLsbD` 定义（其核心库证明带 `Classical.choice`）
+允许 `Classical.choice`，但仍禁止 `Lean.ofReduceBool`、自定义公理等其它一切额外公理。
 
 `lean_axioms.py` 只查 sorry/admit/axiom；这里补的是"证明确实可执行、没偷偷
 走选择公理"这一面。需要先 `lake build` 目标模块。
@@ -23,12 +24,14 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TARGETS = (
-    "lean/TritFormal/WSPPatchTx.lean",
-    "lean/TritFormal/WSPDiff.lean",
-    "lean/TritFormal/WSPPatchDsl.lean",
-)
-ALLOWED = {"propext", "Quot.sound"}
+STRICT_ALLOWED = {"propext", "Quot.sound"}
+TARGETS = {
+    "lean/TritFormal/WSPPatchTx.lean": STRICT_ALLOWED,
+    "lean/TritFormal/WSPDiff.lean": STRICT_ALLOWED,
+    "lean/TritFormal/WSPPatchDsl.lean": STRICT_ALLOWED,
+    "lean/TritFormal/BulkRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+}
+ALLOWED = STRICT_ALLOWED
 
 # 与 lean_axioms.py 同口径：剥掉注释与字符串，避免注释里的伪声明被扫到。
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -68,7 +71,11 @@ def full_names(rel: str, text: str) -> list[str]:
     return out
 
 
-def judge_output(output: str, expected: list[str]) -> list[str]:
+def judge_output(
+    output: str,
+    expected: list[str],
+    allowed_by_name: dict[str, set[str]] | None = None,
+) -> list[str]:
     """解析 `#print axioms` 输出；返回违规列表。"""
     seen: dict[str, list[str]] = {}
     for name, axioms in PRINT.findall(output):
@@ -80,10 +87,13 @@ def judge_output(output: str, expected: list[str]) -> list[str]:
         if not rows:
             errors.append(f"缺少 `{name}` 的公理读数（未编译/被删除/改名？）")
             continue
+        allowed = (allowed_by_name or {}).get(name, ALLOWED)
         for got in rows:
-            bad = [a for a in got if a not in ALLOWED]
+            bad = [a for a in got if a not in allowed]
             if bad:
-                errors.append(f"`{name}` 依赖不允许的公理 {bad}（只许 propext / Quot.sound）")
+                errors.append(
+                    f"`{name}` 依赖不允许的公理 {bad}（只许 {sorted(allowed)}）"
+                )
     return errors
 
 
@@ -106,9 +116,8 @@ def judge(root: pathlib.Path) -> tuple[int, list[str]]:
     if not decls:
         return 1, ["FAIL lean_choice_free: 目标文件里没有 theorem/lemma（口径失效）"]
     lines = [
-        "import TritFormal.WSPPatchTx",
-        "import TritFormal.WSPDiff",
-        "import TritFormal.WSPPatchDsl",
+        "import " + rel.removeprefix("lean/").removesuffix(".lean").replace("/", ".")
+        for rel in TARGETS
     ]
     for _, name in decls:
         lines.append(f"#print axioms {name}")
@@ -128,14 +137,15 @@ def judge(root: pathlib.Path) -> tuple[int, list[str]]:
     if proc.returncode != 0:
         tail = "\n".join(output.strip().splitlines()[-8:])
         return 1, [f"FAIL lean_choice_free: Lean 检查退出码 {proc.returncode}\n{tail}"]
-    errors = judge_output(output, [name for _, name in decls])
+    allowed_by_name = {name: TARGETS[rel] for rel, name in decls}
+    errors = judge_output(output, [name for _, name in decls], allowed_by_name)
     if errors:
         return 1, [f"FAIL {e}" for e in errors] + [
             f"FAIL lean_choice_free: {len(errors)} 条定理未通过 choice-free 门"
         ]
     return 0, [
-        f"choice-free：通过（{len(decls)} 条定理，{len(TARGETS)} 个文件，"
-        "只依赖 propext / Quot.sound 或无公理）"
+        f"公理审计：通过（{len(decls)} 条定理，{len(TARGETS)} 个文件；"
+        "WSP 补丁三文件严格 propext / Quot.sound，BulkRefines 额外只允许继承的 Classical.choice）"
     ]
 
 
@@ -187,6 +197,16 @@ end TritFormal
     check("其他公理也判红", any("Classical.choice" in e for e in judge_output(other, ["TritFormal.WSP.Tx.ok"])), True)
     missing = judge_output(clean, ["TritFormal.WSP.Tx.ok", "TritFormal.WSP.Tx.missing"])
     check("缺读数判红", any("missing" in e for e in missing), True)
+    per_name = judge_output(
+        other, ["TritFormal.WSP.Tx.ok"], {"TritFormal.WSP.Tx.ok": STRICT_ALLOWED | {"Classical.choice"}}
+    )
+    check("按文件白名单允许继承公理", per_name, [])
+    native_ax = "'TritFormal.WSP.Tx.ok' depends on axioms: [propext, Lean.ofReduceBool]\n"
+    check(
+        "native_decide 的 Lean.ofReduceBool 判红",
+        any("Lean.ofReduceBool" in e for e in judge_output(native_ax, ["TritFormal.WSP.Tx.ok"])),
+        True,
+    )
 
     failed = failures
     print(f"self-test: {total[0] - len(failed)}/{total[0]} passed")

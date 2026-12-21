@@ -166,6 +166,19 @@ padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆
 一条 `∀ i < len` 的定理覆盖任意长度；需要 64 位字打包、`Vec` 分配、
 padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担。
 
+## 4.1.1 Rattle 启发加固：规格隔离、端到端 refinement 与 WSP 类型状态
+
+- **规格隔离**：新增纯定义规格目录 `lean/TritFormal/Spec/`，当前登记 `BulkSpec.lean`（`andScalar` / `Canonical` / `AndRefines`），由 `.github/lean-spec-files.txt` 锁定；`scripts/lean_proof_triple.py` 从结构上禁止规格文件出现 `theorem` / `lemma` / `by` / `sorry` / `axiom` / `partial` / `unsafe` 等证明或逃逸构件，并要求每个规格被非伞证明模块 import、至少被一条 `expect=reject` 变异覆盖。
+- **规格反向变异门**：`scripts/lean_spec_mutants.json` 登记 `bulk-spec-bochvar-to-k3`、`bulk-spec-kleene-to-b3`、`bulk-proof-wrong-alg` 三条变异；`python3 scripts/lean_proof_triple.py --spec-mutation` 编译控制组与每个变异体，控制组必须过、变异体必须被拒。
+- **证明卫生棘轮**：`scripts/lean_axioms.py` 新增 `unsafe` 零容忍与 `partial` 逐文件基线（`scripts/lean_partial_baseline.json`，现有 14 处只降不升）；`native_decide` 基线同步收紧。`scripts/lean_choice_free.py` 改为按目标文件配置公理白名单：既有 WSP 证明仍只许 `{propext, Quot.sound}`，`BulkRefines` 因复用既有 `BitVec.getLsbD` 定义允许 `{propext, Quot.sound, Classical.choice}`，任何自定义公理仍判红。
+- **端到端 refinement**：`lean/TritFormal/BulkRefines.lean` 证明 `trit-core::TriVec::and_assign` 的堆布局（`HeapVec` / `toPacked` / `andAssign`）细化到标量语义 `BulkSpec.andScalar`（纯二值 / K3 / Ł3 / B3），主定理 `BulkRefines.andAssign_refines`；同文件保留反例锚点 `andScalar_k3_ne_b3` 与正例锚点 `andScalar_eq_k3_of_binary`，由证明三件套门禁检查。
+- **WSP 类型状态**：`trit-wspace` 新增四组类型状态入口，将重复运行时检查前移到一次性状态迁移：
+  - `Patch::checked` → `CheckedPatch`：按架构做一次整体校验，同架构网络复用；`apply` 只做一次 O(层数) 架构比对，不再逐条 `validate_one`。
+  - `Patch::apply_bound` / `Journal::bind` → `BoundJournal<'a>`：独占借用 `&mut Net` 期间网络不可能被别的补丁修改，`undo` 直接逆序写回，跳过架构与校验和复查；`Journal::try_undo` 仍保留原语义。
+  - `AuditLog::verify` → `VerifiedAuditLog<'a>`：验链一次后可在同一视图上重复 `replay_net` / `replay`，不再每次重算整条哈希链。
+  - `ShardCursor::validate` → `ValidatedShardCursor`，以及 `ShardReplay::try_resume` / `ShardReplay::resume`：恢复检查点或游标时一次性校验 oracle 表与计数，非法检查点立即报错；合法路径后续 `push` 不再每次做 O(oracle 表) 扫描。
+- 回归入口：`cargo test -p trit-wspace --test typestate`（4 条集成测试）覆盖复用校验、借用绑定撤销、已验链重放、合法/非法检查点与游标状态不变性。
+
 ## 4.2 浏览器前端（`playground/` / `trit-wasm`）
 
 前端不走 Lean/Verus 证明，而走「共享纯 Rust API + 真实浏览器差分 + 反向变异门」：

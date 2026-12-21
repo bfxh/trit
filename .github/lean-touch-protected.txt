@@ -17,6 +17,7 @@ lean/**
 # 证明域声明与证明门禁（改它们等于改证明口径）
 .github/lean-scope.txt
 .github/lean-pending.txt
+.github/lean-spec-files.txt
 .github/lean-crates.txt
 .github/lean-touch-protected.txt
 .github/lean-developers.txt

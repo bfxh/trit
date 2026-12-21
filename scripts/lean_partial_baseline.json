@@ -1,0 +1,9 @@
+{
+ "partial": 15,
+ "per_file": {
+  "lean/TritFormal/ModNCert.lean": 4,
+  "lean/TritFormal/ProveCert.lean": 8,
+  "lean/TritFormal/WitnessCert.lean": 1,
+  "lean/lakefile.lean": 2
+ }
+}

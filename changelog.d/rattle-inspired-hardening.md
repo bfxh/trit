@@ -1,0 +1,7 @@
+### Added（Rattle 启发加固：Lean 规格隔离与反向变异门、Bulk and_assign 细化证明、WSP 类型状态）
+
+- 新增 `lean/TritFormal/Spec/BulkSpec.lean`（纯定义规格：`andScalar` / `Canonical` / `AndRefines`）与 `.github/lean-spec-files.txt`；`scripts/lean_proof_triple.py` 新增规格隔离审计、规格 import 检查、反向变异清单校验，以及 `--spec-audit` / `--spec-mutation` 模式；`scripts/lean_spec_mutants.json` 登记 3 条变异（控制组必须过、变异体必须拒）。
+- `scripts/lean_axioms.py` 新增 `unsafe` 零容忍与 `partial` 逐文件棘轮基线 `scripts/lean_partial_baseline.json`（现有 14 处只降不升），`--update` 同步收紧 `native_decide` 与 `partial` 基线且无 `--force` 拒绝抬高；补 23 条自测。
+- 新增 `lean/TritFormal/BulkRefines.lean`：证明 `trit-core::TriVec::and_assign` 从 `HeapVec` / `toPacked` / `andAssign` 位平面实现细化到 `BulkSpec.andScalar` 标量语义（覆盖纯二值 / K3 / Ł3 / B3），并以 `andAssign_refines` 为主定理、`andScalar_k3_ne_b3` 为反例锚点；`scripts/lean_choice_free.py` 支持按目标文件公理白名单（既有 WSP 证明保持 choice-free，`BulkRefines` 仅因既有 `BitVec.getLsbD` 定义允许 `Classical.choice`）。
+- `trit-wspace` 新增 WSP 类型状态：`Patch::checked` → `CheckedPatch`、`Patch::apply_bound` / `Journal::bind` → `BoundJournal`、`AuditLog::verify` → `VerifiedAuditLog`、`ShardCursor::validate` → `ValidatedShardCursor` 与 `ShardReplay::try_resume`；把逐条补丁校验、撤销前重算校验和、重复验链与每片 O(oracle 表) 扫描前移到一次性状态迁移，保持旧 API 语义兼容；新增 `tests/typestate.rs` 4 条回归。
+- 拆分 `audit/replay_state.rs`、`edit/typestate.rs`、`shard/replay.rs`、`shard/validated.rs` 控制单文件预算并收紧 `module_budget` 台账；`docs/engineering/VERIFICATION.md` 与 `docs/research/WSP-FORMALIZATION-GUARDRAILS.md` 补对应门禁说明。

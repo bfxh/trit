@@ -1,0 +1,28 @@
+{
+  "mutants": [
+    {
+      "name": "bulk-spec-bochvar-to-k3",
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "old": "| .Bochvar => B3.band x y",
+      "new": "| .Bochvar => K3.kand x y",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-spec-kleene-to-b3",
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "old": "| .Kleene => K3.kand x y",
+      "new": "| .Kleene => B3.band x y",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-proof-wrong-alg",
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "old": "andAssign_get a b alg hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "new": "andAssign_get a b .Bochvar hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "expect": "reject"
+    }
+  ]
+}

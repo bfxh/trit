@@ -11,8 +11,9 @@ mod exact;
 mod guard;
 mod journal;
 mod ops;
+pub mod typestate;
 mod undo;
-pub use journal::Journal;
+pub use typestate::*;
 /// 原子编辑。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Edit {
@@ -157,7 +158,6 @@ impl Patch {
         }
         Ok(Journal::capture(arch, net, entries))
     }
-
     #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
         Patch::validate(self, net)?;
         for edit in &self.edits { ops::apply_one(net, edit); }

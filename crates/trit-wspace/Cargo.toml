@@ -70,6 +70,10 @@ name = "redteam"
 path = "tests/groups/redteam.rs"
 
 [[test]]
+name = "typestate"
+path = "tests/typestate.rs"
+
+[[test]]
 name = "lock"
 path = "tests/lock.rs"
 
