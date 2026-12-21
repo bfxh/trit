@@ -113,25 +113,8 @@ impl Layer {
                 got: bias.len(),
             });
         }
-        let mut trits = Vec::with_capacity(area);
-        let mut scales = Vec::with_capacity(rows);
-        for row in 0..rows {
-            let q = trit_learn::ternarize(&weights[row * cols..(row + 1) * cols]);
-            trits.extend_from_slice(&q.q);
-            scales.push(if q.scale == 0.0 { 1.0 } else { q.scale });
-        }
-        let bias_trits: Vec<i8> = bias
-            .iter()
-            .map(|&value| {
-                if value > 0.0 {
-                    1
-                } else if value < 0.0 {
-                    -1
-                } else {
-                    0
-                }
-            })
-            .collect();
+        let (trits, scales, bias_trits) =
+            crate::safetensors::quant::layer_parts(weights, Some(bias), rows, cols)?;
         let layer = Self::with_scales(rows, cols, &trits, &bias_trits, scales)?;
         if bias.iter().all(|value| *value == 0.0) {
             Ok(layer)

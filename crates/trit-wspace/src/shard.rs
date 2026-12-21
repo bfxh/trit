@@ -18,6 +18,7 @@ use crate::net::Net;
 mod checkpoint;
 mod into;
 mod oracles;
+mod resume;
 mod text;
 pub use checkpoint::verify_checkpoint;
 pub(crate) use oracles::{MAX_SHARD_ORACLES, value_key};
@@ -296,11 +297,10 @@ impl ShardReplay {
 
     /// 读入并应用下一个分片。
     #[rustfmt::skip]    pub fn push(&mut self, text: &str) -> Result<()> {
+        resume::check(self.cursor.shard_count(), self.cursor.entries(), self.cursor.head(), &self.cursor.table, self.state.counters())?;
         let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;
-        let mut state = self.state.clone();
-        for entry in shard.entries() { state.apply_entry(entry)?; }
-        self.cursor = cursor; self.state = state;
-        Ok(())
+        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }
+        self.cursor = cursor; self.state = state; Ok(())
     }
 
     /// 已读分片数。
