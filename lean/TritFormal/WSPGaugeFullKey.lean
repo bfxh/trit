@@ -147,7 +147,8 @@ theorem LayerKeyTail.toKey_inj {t1 t2 : LayerKeyTail}
   have hr : t1.resid = t2.resid := by simpa using hres
   cases t1
   cases t2
-  simp_all
+  dsimp only at _hsEq _hbEq hr
+  simp only [_hsEq, _hbEq, hr]
 
 /-- **完整层键单射（含 f32 偏置与残差尾部）**：形状合法、尾部 `scaleBits` 正好是
     `s` 的 `scaleKeys` 编码、且 `bias_f32` 位数相同时，完整层键相等可同时恢复
@@ -196,7 +197,8 @@ theorem fullLayerKey_inj_with_tail {l1 l2 : Layer} {t1 t2 : LayerKeyTail}
   have hl : l1 = l2 := by
     cases l1
     cases l2
-    simp_all
+    dsimp only at _hr _hc _hw _hbias hsv
+    simp only [_hr, _hc, _hw, _hbias, hsv]
   exact ⟨hl, htailEq⟩
 
 end GaugeFullKey

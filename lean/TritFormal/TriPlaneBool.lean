@@ -352,7 +352,7 @@ theorem countUnknowns_set_unknown_of_true (v : Packed) (i : Nat) (hi : i < v.len
 /-- 已知值的 `laneUnknowns` 为 `false`。 -/
 theorem laneUnknowns_known (x : Ternary) (hx : x ≠ .Unknown) :
     laneUnknowns x = false := by
-  cases x <;> simp_all [laneUnknowns]
+  cases x <;> simp [laneUnknowns] at *
 
 /-- 本位原为已知，写已知值后计数不变。 -/
 theorem countUnknowns_set_known_of_false (v : Packed) (i : Nat) (hi : i < v.len)

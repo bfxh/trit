@@ -882,7 +882,7 @@ theorem alignGaugeAux_sound {srcs : List GLayer} :
                     have htransEq : transformed = dst := beq_iff_eq.mp heq
                     have hfinal : (!src.resid || prev.isIdentity) = true := by
                       cases hsr : src.resid <;> cases hpi : prev.isIdentity <;>
-                        simp_all
+                        simp [hsr, hpi] at hresIdFalse ⊢
                     have hc : constraintsFrom prev [src] [SPerm.identity src.rows] = true := by
                       simp [constraintsFrom, identity_validB, identity_isIdentity, hfinal]
                     refine ⟨hc, ?_⟩
@@ -1023,7 +1023,8 @@ theorem alignGauge_sound {a b : GNet} {qs : List SPerm}
             apply congrArg some
             cases b with
             | mk bDim bLayers =>
-                simp_all
+                dsimp only at hbL hinputEq ⊢
+                simp only [hbL, hinputEq]
 
 end PlanGauge
 end WSP

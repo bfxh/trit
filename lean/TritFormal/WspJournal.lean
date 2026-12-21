@@ -315,14 +315,14 @@ theorem applyWF_eq_map_of_plain (F : WF32Layer) (e : WEdit)
     (hn : ∀ row, e ≠ .negateRow row) :
     applyWF F e =
       (applyW F.base e).map (fun base' => { base := base', biasF32 := F.biasF32 }) := by
-  cases e <;> simp_all [applyWF]
+  cases e <;> simp [applyWF] at *
 
 /-- 普通编辑的撤销记录只包基础层记录，不会伪造 `biasF32` 快照。 -/
 theorem undoOfWF_eq_map_of_plain (F : WF32Layer) (e : WEdit)
     (hb : ∀ row to, e ≠ .bias row to) (hs : ∀ a b, e ≠ .swapRows a b)
     (hn : ∀ row, e ≠ .negateRow row) :
     undoOfWF F e = (undoOfW F.base e).map WF32Back.base := by
-  cases e <;> simp_all [undoOfWF]
+  cases e <;> simp [undoOfWF] at *
 
 /-- `SetBias` 的完整层撤销：写回旧三值偏置与旧 `biasF32`。 -/
 theorem applyOneWF_undo_bias {F F' : WF32Layer} {row : Nat} {to old : WTrit}

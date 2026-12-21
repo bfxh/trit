@@ -57,30 +57,36 @@ theorem wellFormed_not (v : Packed) : WellFormed (not v) := by
   intro i
   by_cases hi : i < v.len
   · cases ho : v.ones i <;> cases hu : v.unknowns i <;>
-      simp_all [not]
+      simp [not] at *
   · simp [not, hi]
 
 theorem wellFormed_andK (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (andK a b hlen) := by
   intro i
-  simp_all [andK, Bool.and_assoc]
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [andK, crispOnes, crispZeros, hao, hau, hbo, hbu] <;> decide
 
 theorem wellFormed_orK (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (orK a b hlen) := by
   intro i
-  simp_all [orK, Bool.and_assoc]
-  intro h
-  rcases h with h | h <;> simp_all
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [orK, crispOnes, crispZeros, hao, hau, hbo, hbu] <;> decide
 
 theorem wellFormed_andB (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (andB a b hlen) := by
   intro i
-  simp_all [andB, crispOnes, Bool.and_assoc]
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [andB, crispOnes, hao, hau, hbo, hbu] <;> decide
 
 theorem wellFormed_orB (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (orB a b hlen) := by
   intro i
-  simp_all [orB, Bool.and_assoc]
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [orB, crispOnes, hao, hau, hbo, hbu] <;> decide
 
 /-- K3 / Ł3 的 `and_assign` 原始字级公式：`ones = o1 ∧ o2`，
 `unknowns = ¬(o1 ∧ o2) ∧ ¬(f1 ∨ f2)`。 -/
@@ -149,24 +155,30 @@ def orAssignRawB (a b : Packed) (_hlen : a.len = b.len) : Packed where
 theorem wellFormed_andAssignRawK (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (andAssignRawK a b hlen) := by
   intro i
-  simp_all [andAssignRawK, Bool.and_assoc]
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [andAssignRawK, crispZeros, hao, hau, hbo, hbu] <;> decide
 
 theorem wellFormed_andAssignRawB (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (andAssignRawB a b hlen) := by
   intro i
-  simp_all [andAssignRawB, Bool.and_assoc]
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [andAssignRawB, hao, hau, hbo, hbu] <;> decide
 
 theorem wellFormed_orAssignRawK (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (orAssignRawK a b hlen) := by
   intro i
-  simp_all [orAssignRawK, Bool.and_assoc]
-  intro h
-  rcases h with h | h <;> simp_all
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [orAssignRawK, crispZeros, hao, hau, hbo, hbu] <;> decide
 
 theorem wellFormed_orAssignRawB (a b : Packed) (hlen : a.len = b.len) :
     WellFormed (orAssignRawB a b hlen) := by
   intro i
-  simp_all [orAssignRawB, Bool.and_assoc]
+  cases hao : a.ones i <;> cases hau : a.unknowns i <;>
+    cases hbo : b.ones i <;> cases hbu : b.unknowns i <;>
+    simp only [orAssignRawB, hao, hau, hbo, hbu] <;> decide
 
 theorem get_andAssignRawK (a b : Packed) (hlen : a.len = b.len)
     (hwa : WellFormed a) (hwb : WellFormed b)
@@ -177,7 +189,10 @@ theorem get_andAssignRawK (a b : Packed) (hlen : a.len = b.len)
   have hb := hwb i
   cases hau : a.unknowns i <;> cases hao : a.ones i <;>
     cases hbu : b.unknowns i <;> cases hbo : b.ones i <;>
-    simp_all [andAssignRawK, get, crispZeros, K3.kand]
+    simp only [hao, hau] at ha <;>
+    simp only [hbo, hbu] at hb <;>
+    (try contradiction) <;>
+    simp only [andAssignRawK, get, crispZeros, K3.kand, hau, hao, hbu, hbo] <;> decide
 
 theorem get_andAssignRawB (a b : Packed) (hlen : a.len = b.len)
     (hwa : WellFormed a) (hwb : WellFormed b)
@@ -188,7 +203,10 @@ theorem get_andAssignRawB (a b : Packed) (hlen : a.len = b.len)
   have hb := hwb i
   cases hau : a.unknowns i <;> cases hao : a.ones i <;>
     cases hbu : b.unknowns i <;> cases hbo : b.ones i <;>
-    simp_all [andAssignRawB, get, B3.band]
+    simp only [hao, hau] at ha <;>
+    simp only [hbo, hbu] at hb <;>
+    (try contradiction) <;>
+    simp only [andAssignRawB, get, B3.band, hau, hao, hbu, hbo] <;> decide
 
 theorem get_orAssignRawK (a b : Packed) (hlen : a.len = b.len)
     (hwa : WellFormed a) (hwb : WellFormed b)
@@ -199,7 +217,10 @@ theorem get_orAssignRawK (a b : Packed) (hlen : a.len = b.len)
   have hb := hwb i
   cases hau : a.unknowns i <;> cases hao : a.ones i <;>
     cases hbu : b.unknowns i <;> cases hbo : b.ones i <;>
-    simp_all [orAssignRawK, get, crispZeros, K3.kor]
+    simp only [hao, hau] at ha <;>
+    simp only [hbo, hbu] at hb <;>
+    (try contradiction) <;>
+    simp only [orAssignRawK, get, crispZeros, K3.kor, hau, hao, hbu, hbo] <;> decide
 
 theorem get_orAssignRawB (a b : Packed) (hlen : a.len = b.len)
     (hwa : WellFormed a) (hwb : WellFormed b)
@@ -210,7 +231,10 @@ theorem get_orAssignRawB (a b : Packed) (hlen : a.len = b.len)
   have hb := hwb i
   cases hau : a.unknowns i <;> cases hao : a.ones i <;>
     cases hbu : b.unknowns i <;> cases hbo : b.ones i <;>
-    simp_all [orAssignRawB, get, B3.bor]
+    simp only [hao, hau] at ha <;>
+    simp only [hbo, hbu] at hb <;>
+    (try contradiction) <;>
+    simp only [orAssignRawB, get, B3.bor, hau, hao, hbu, hbo] <;> decide
 
 theorem get_andAssignRawK_eq_andK (a b : Packed) (hlen : a.len = b.len)
     (hwa : WellFormed a) (hwb : WellFormed b)

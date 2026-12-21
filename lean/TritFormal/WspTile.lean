@@ -247,7 +247,7 @@ theorem map_zip_fst {α β γ : Type} (l₁ : List α) (l₂ : List β) (g : α 
     (h : l₂.length = l₁.length) :
     (l₁.zip l₂).map (fun p => g p.1) = l₁.map g := by
   induction l₁ generalizing l₂ with
-  | nil => cases l₂ <;> simp_all
+  | nil => cases l₂ <;> simp at *
   | cons a as ih =>
       cases l₂ with
       | nil => simp at h

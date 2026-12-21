@@ -75,10 +75,16 @@ def mergeLayer (a b : RLayer) : Option RLayer :=
 theorem mergeLayer_resid {a b c : RLayer} (h : mergeLayer a b = some c) :
     c.resid = a.resid ∧ c.resid = b.resid := by
   unfold mergeLayer at h
-  split at h
-  · cases c
-    simp_all
-  · simp_all
+  by_cases hc : a.base.rows = b.base.rows ∧ a.base.cols = b.base.cols ∧ a.resid = b.resid
+  · rw [ite_eq_left hc] at h
+    simp only [Option.some.injEq] at h
+    cases c
+    simp only [RLayer.mk.injEq] at h
+    obtain ⟨_, hres⟩ := h
+    rcases hc with ⟨_, _, hcond⟩
+    exact ⟨hres.symm, hres.symm.trans hcond⟩
+  · rw [ite_eq_right hc] at h
+    simp at h
 
 /-- **负结果**：两层 `resid` 不一致，`mergeLayer` 必须拒绝。 -/
 theorem mergeLayer_reject_resid {a b : RLayer} (h : a.resid ≠ b.resid) :
@@ -261,7 +267,8 @@ theorem ofLayer_toLayer (s : ShardLayer) (hs : s.start = 0) :
     ofLayer (toLayer s) s.resid = some s := by
   simp [ofLayer, toLayer, zipWith_rows_eta]
   cases s
-  simp_all
+  dsimp only at *
+  simp [hs]
 
 /-- `zipWith` 只看左边时，等于左边的 `map`（截断由长度前提保证）。 -/
 theorem zipWith_const_left {α β γ : Type} (f : α → γ) :
@@ -323,8 +330,10 @@ theorem toLayer_ofLayer (l : Layer) (r : Bool)
   simp [ofLayer, toLayer, hlen, hmin, hw, hb, hs]
   constructor
   · exact hb_eq
-  · cases l
-    simp_all
+  · have hbr : l.b.length = l.rows := hlen.1.symm.trans hrows.symm
+    cases l
+    dsimp only at hbr ⊢
+    rw [hbr]
 
 /-- 按 `k` 行切一层，并累计每片的起始行；`n` 是燃料。
 `start` 逐片写成 `上一片 start + 上一片 rows.length`，与 Rust manifest 一致。 -/
@@ -491,7 +500,8 @@ theorem splitLayer_join_zero (k : Nat) (s : ShardLayer) (hk : 0 < k)
     joinShards (splitLayer k s) = some s := by
   rw [splitLayer_join k s hk hne]
   cases s
-  simp_all
+  dsimp only at *
+  simp [hs]
 
 /-- 分片 + 末行总数：`manifest.rows = s.rows.length` 时，合片并核对总行数后
 拿回原层（`start` 归一到 0）。 -/
@@ -508,7 +518,8 @@ theorem splitLayer_join_total_zero (k : Nat) (s : ShardLayer) (hk : 0 < k)
     joinShardsTotal s.rows.length (splitLayer k s) = some s := by
   rw [splitLayer_join_total k s hk hne]
   cases s
-  simp_all
+  dsimp only at *
+  simp [hs]
 
 /-- **负结果（末行总数）**：清单声明的总行数与实际合片行数不符时必须拒绝，
 对应 Rust `join` 末尾的 `next == manifest.rows` 检查。 -/

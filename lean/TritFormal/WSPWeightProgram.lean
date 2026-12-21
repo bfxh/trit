@@ -231,7 +231,7 @@ theorem accepted_implies_satisfies
       · simp at h
       · split at h
         · simp at h
-        · split at h <;> simp_all
+        · split at h <;> simp at * <;> assumption
 
 /-- 验收通过蕴含探针规则成立（`Empirical` 级强制使用严格改善规则）。 -/
 theorem accepted_implies_probeOk
@@ -250,7 +250,7 @@ theorem accepted_implies_probeOk
       · simp at h
       · split at h
         · simp at h
-        · split at h <;> simp_all
+        · split at h <;> simp at * <;> assumption
 
 /-- `Empirical` 级验收通过必然满足严格改善规则，与策略原 `rule` 无关。 -/
 theorem accepted_empirical_implies_improved
@@ -280,7 +280,7 @@ theorem accepted_implies_certificateOk
       · simp at h
       · split at h
         · simp at h
-        · split at h <;> simp_all
+        · split at h <;> simp at * <;> assumption
 
 /-- 验收通过蕴含执行前阶段成功（步骤与探针读数均无错）。 -/
 theorem accepted_implies_applyOk
@@ -387,7 +387,7 @@ theorem finalState_accepted {α : Type} (before candidate : α) :
 theorem finalState_of_ne_accepted {α : Type} (outcome : ProgramOutcome)
     (before candidate : α) (h : outcome ≠ .accepted) :
     finalState outcome before candidate = before := by
-  cases outcome <;> simp_all [finalState]
+  cases outcome <;> simp [finalState] at *
 
 theorem applySteps_nil {α : Type} (step : StepKind → α → Option α) (state : α) :
     applySteps step [] state = some state := rfl
@@ -852,7 +852,7 @@ theorem readout_none_iff (front : List WLayer) (L : WLayer) (cls feat : Nat)
     applyReadout (front ++ [L]) cls feat to = none ↔ ¬ (cls < L.rows ∧ feat < L.cols) := by
   rw [readout_append]
   unfold WLayer.setTrit
-  split <;> simp_all
+  split <;> simp at * <;> assumption
 
 theorem readout_isSome_iff (front : List WLayer) (L : WLayer) (cls feat : Nat)
     (to : WTrit) :
