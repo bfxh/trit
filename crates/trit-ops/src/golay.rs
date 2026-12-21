@@ -21,7 +21,7 @@ use crate::gf3::{add, digit, from_digit, mul, neg, sub};
 use crate::trit::Trit;
 
 #[path = "golay_syn.rs"]
-mod golay_syn;
+pub(crate) mod golay_syn;
 use self::golay_syn::SynTables;
 
 /// 码字长度。
@@ -62,7 +62,7 @@ pub enum GolayDecode {
 
 /// 伴随式对应的错误样式（coset leader）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Leader {
+pub(crate) enum Leader {
     None,
     One(u8, u8),
     Two(u8, u8, u8, u8),
@@ -74,9 +74,9 @@ pub struct Golay11 {
     /// 系统校验块（G 的右块，平衡 trit）。
     parity: [[Trit; 5]; 6],
     /// 6+5 trit 分块查表（5 路 F₃ 双平面 + 打包）。
-    syn: SynTables,
+    pub(crate) syn: SynTables,
     /// 243 项伴随式 → 错型查表。
-    table: [Leader; SYNDROMES],
+    pub(crate) table: [Leader; SYNDROMES],
 }
 
 impl Default for Golay11 {

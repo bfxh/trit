@@ -53,6 +53,11 @@ name = "frame_codec"
 path = "benches/frame_codec.rs"
 harness = false
 
+[[bench]]
+name = "packed_f3"
+path = "benches/packed_f3.rs"
+harness = false
+
 [features]
 # 基准/评分/亲和性工具 bin：默认不链接（`cargo build --workspace` 提速），需要时 `--features bench-tools`；
 # CI 与 scripts/dev.py 在作用域含 trit-ops 或全量时显式开启，保留 bin 内单测。

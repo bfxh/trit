@@ -152,6 +152,22 @@
     "filter": "infix_rendering"
   },
   {
+    "name": "core: TriVec F3 点和丢掉二倍平面贡献",
+    "file": "crates/trit-core/src/f3.rs",
+    "old": "residue_to_ternary((same % 3 + 2 * (diff % 3)) % 3)",
+    "new": "residue_to_ternary(same % 3)",
+    "pkg": "trit-core",
+    "filter": "dot_mod3_matches_scalar_across_lengths"
+  },
+  {
+    "name": "core: TriVec F3 求和丢掉 Unknown(digit 2) 贡献",
+    "file": "crates/trit-core/src/f3.rs",
+    "old": "residue_to_ternary((ones % 3 + 2 * (twos % 3)) % 3)",
+    "new": "residue_to_ternary(ones % 3)",
+    "pkg": "trit-core",
+    "filter": "sum_mod3_matches_scalar_across_lengths"
+  },
+  {
     "name": "codec: 打包丢掉位权",
     "file": "crates/trit-core/src/pack.rs",
     "old": "byte += digit(*value) * power;",

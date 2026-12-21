@@ -317,5 +317,29 @@
   "new": "out.push(HEX[usize::from(b & 0x0f)]);",
   "pkg": "trit-ops",
   "filter": "hex_roundtrip_matches_old_format_all_bytes"
+ },
+ {
+  "name": "ops-ecc-packed: Golay 双平面分块伴随式漏掉高位平面二倍项",
+  "file": "crates/trit-ops/src/ecc_packed.rs",
+  "old": "let hi = usize::from(W5[((one >> 6) & 0x1f) as usize])\n        + 2 * usize::from(W5[((two >> 6) & 0x1f) as usize]);",
+  "new": "let hi = usize::from(W5[((one >> 6) & 0x1f) as usize]);",
+  "pkg": "trit-ops",
+  "filter": "golay_packed_matches_scalar_for_every_word"
+ },
+ {
+  "name": "ops-ecc-packed: Hamming 双平面点在权重二平面时漏算",
+  "file": "crates/trit-ops/src/ecc_packed.rs",
+  "old": "let product_one = (one & wp) | (two & wn);",
+  "new": "let product_one = one & wp;",
+  "pkg": "trit-ops",
+  "filter": "hamming_packed_matches_scalar_on_errors"
+ },
+ {
+  "name": "ops-frame-decode: 校验字相位固定为 0（丢掉 64 位字相位）",
+  "file": "crates/trit-ops/src/frame/decode.rs",
+  "old": "let phase = w % WORD_PHASES;",
+  "new": "let phase = 0;",
+  "pkg": "trit-ops",
+  "filter": "checksum_planes_matches_scalar_across_lengths"
  }
 ]

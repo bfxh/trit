@@ -14,7 +14,7 @@ macro_rules! std_mods {
     };
 }
 #[rustfmt::skip]
-std_mods!(algebra, ast, bits, bulk, fingerprint, limits, parallel, parser, topology, tristate);
+std_mods!(algebra, ast, bits, bulk, f3, fingerprint, limits, parallel, parser, topology, tristate);
 pub mod pack;
 #[cfg(feature = "alloc")]
 pub mod quant;

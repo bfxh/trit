@@ -7,7 +7,7 @@
 use crate::trit::Trit;
 
 /// m-序列周期（GF(3) 上 6 次本原多项式的阶 3⁶−1）。
-const SEQ_LEN: usize = 728;
+pub(super) const SEQ_LEN: usize = 728;
 
 /// GF(3) m-序列：`f(x) = x^6 + x^5 + 2`，`s_t = -(s_{t-1} + 2·s_{t-6})`，
 /// 初始状态 `(1,0,0,0,0,0)`。任一相位的 6×6 Hankel 子阵非奇异（Krylov）。
@@ -23,7 +23,7 @@ const fn build_seq() -> [u8; SEQ_LEN] {
     s
 }
 
-static SEQ: [u8; SEQ_LEN] = build_seq();
+pub(super) const SEQ: [u8; SEQ_LEN] = build_seq();
 
 /// 每个相位 `i` 的 6 路权重 `[s(i+j)]_{j<6}`（`i+j` 回绕到周期内）。
 const fn build_weights() -> [[u8; 6]; SEQ_LEN] {
