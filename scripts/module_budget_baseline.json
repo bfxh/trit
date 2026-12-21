@@ -4903,6 +4903,10 @@
       "lines": 278
     },
     {
+      "file": "crates/trit-machines/benches/native.rs",
+      "lines": 735
+    },
+    {
       "file": "crates/trit-machines/src/ca.rs",
       "lines": 192
     },
@@ -4929,6 +4933,26 @@
     {
       "file": "crates/trit-machines/src/main.rs",
       "lines": 202
+    },
+    {
+      "file": "crates/trit-machines/src/native.rs",
+      "lines": 27
+    },
+    {
+      "file": "crates/trit-machines/src/native/asm.rs",
+      "lines": 322
+    },
+    {
+      "file": "crates/trit-machines/src/native/machine.rs",
+      "lines": 228
+    },
+    {
+      "file": "crates/trit-machines/src/native/tests.rs",
+      "lines": 328
+    },
+    {
+      "file": "crates/trit-machines/src/native/word.rs",
+      "lines": 329
     },
     {
       "file": "crates/trit-machines/src/snn.rs",
