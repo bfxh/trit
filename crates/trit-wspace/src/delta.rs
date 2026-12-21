@@ -4,15 +4,14 @@
 //! safetensors）。先把两者按 absmean 三值化，再只对**三值发生变化**的坐标生成
 //! `SetTrit` / `SetBias`；`trim` 按原始 f32 差分幅度保留 top 比例。scale 不迁移，
 //! 保留 base 的 scale（行为判据只看 trit/bias）。
-
 use crate::analyze::edit_key;
 use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::safetensors::Weights;
 
+mod guard;
 mod importance;
-
 /// 差分统计。
 #[derive(Clone, Debug, PartialEq)]
 pub struct DiffStats {
@@ -62,6 +61,7 @@ pub fn diff_weights(
             base.rows, base.cols, tuned.rows, tuned.cols
         )));
     }
+    guard::check(base.rows, base.cols)?;
     let base_layer = base.to_layer_with_bias(base_bias)?;
     let tuned_layer = tuned.to_layer_with_bias(tuned_bias)?;
     let base_net = Net::new(vec![base_layer])?;

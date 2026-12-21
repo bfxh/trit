@@ -4942,5 +4942,32 @@
     "pkg": "trit-wspace",
     "filter": "r173_weighted_dare_rejects_invalid_rate_before_merge",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-delta: 权重差分候选护栏比较方向反转",
+    "file": "crates/trit-wspace/src/delta/guard.rs",
+    "old": "    if cells > MAX_DIFF_CELLS {",
+    "new": "    if cells < MAX_DIFF_CELLS {",
+    "pkg": "trit-wspace",
+    "filter": "r174_delta_diff_weights_rejects_large_candidate_shape",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-localize: 行内定位批量复核护栏比较方向反转",
+    "file": "crates/trit-wspace/src/localize/guard.rs",
+    "old": "    if work > MAX_WORK {",
+    "new": "    if work < MAX_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r175_localize_rejects_cumulative_batch_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-learned: 学习式输出候选上限比较方向反转",
+    "file": "crates/trit-wspace/src/learned/guard.rs",
+    "old": "    if candidates > MAX_LEARNED_OUTPUT {",
+    "new": "    if candidates < MAX_LEARNED_OUTPUT {",
+    "pkg": "trit-wspace",
+    "filter": "r176_learned_scoring_rejects_large_output_candidates",
+    "target": "test:redteam"
   }
 ]

@@ -18,14 +18,13 @@ use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::oracle::Oracle;
 use crate::repair;
-
 mod features;
 mod gradient;
+mod guard;
 mod model_check;
 mod samples;
-pub use gradient::gradient_scores;
-
 use features::FeatureTable;
+pub use gradient::gradient_scores;
 
 /// 模型 JSON 的 magic。
 pub const MAGIC: &str = "TRIT-PROPOSER";
@@ -301,6 +300,7 @@ pub fn propose(
     scorer: &Scorer,
     limit: usize,
 ) -> Result<Vec<ScoredEdit>> {
+    guard::check_output(net, oracle, "学习式提议")?;
     let table = FeatureTable::new(net, oracle, net.trit_count() * 2, "学习式提议")?;
     let mut scored: Vec<ScoredEdit> = repair::candidates(net, false)
         .into_iter()

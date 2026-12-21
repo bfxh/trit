@@ -16,9 +16,8 @@ use crate::net::Net;
 use crate::oracle::Oracle;
 use crate::probe::{Baseline, ProbeReport, effect, probe_rows_adaptive};
 use crate::trit::Trit;
-
+mod guard;
 mod input;
-
 /// 单个 trit / 偏置编辑的整验证集影响。
 #[derive(Clone, Debug, PartialEq)]
 pub struct TritImpact {
@@ -90,6 +89,7 @@ pub fn localize(
     max_trits: usize,
     top_trits: usize,
 ) -> Result<LocalizeReport> {
+    guard::check(net, oracle, row_budget, top_rows, max_trits)?;
     let probe = probe_rows_adaptive(net, oracle, row_budget, top_rows)?;
     let mut rows = Vec::with_capacity(probe.top.len());
     for impact in &probe.top {
