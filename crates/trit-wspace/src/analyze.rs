@@ -138,7 +138,7 @@ pub fn analyze_triples(
             limit: max_triples,
         });
     }
-
+    work::check_combination_work(net, total, oracle.len(), "三编辑分析")?;
     let mut impacts = Vec::new();
     for (index, first) in candidates.iter().enumerate() {
         for (second_index, second) in candidates.iter().enumerate().skip(index + 1) {
@@ -228,7 +228,7 @@ pub fn analyze_pairs(
             limit: max_pairs,
         });
     }
-
+    work::check_combination_work(net, total_pairs, oracle.len(), "双编辑分析")?;
     let mut impacts = Vec::new();
     for (index, first) in candidates.iter().enumerate() {
         for second in &candidates[index + 1..] {

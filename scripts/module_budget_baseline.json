@@ -9535,6 +9535,10 @@
       "lines": 6
     },
     {
+      "file": "crates/trit-wspace/src/analyze/work/combination.rs",
+      "lines": 26
+    },
+    {
       "file": "crates/trit-wspace/src/analyze/work/guard.rs",
       "lines": 144
     },
@@ -10181,6 +10185,10 @@
     {
       "file": "crates/trit-wspace/src/repair/energy.rs",
       "lines": 28
+    },
+    {
+      "file": "crates/trit-wspace/src/repair/guard.rs",
+      "lines": 156
     },
     {
       "file": "crates/trit-wspace/src/repair/options.rs",
@@ -10897,6 +10905,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round4.rs",
       "lines": 224
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round40.rs",
+      "lines": 134
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
