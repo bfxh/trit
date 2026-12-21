@@ -18,7 +18,6 @@ trit-formal / TriPlaneHeapAssignDispatchEq.lean
 定理假设两侧 `len` 相等。
 -/
 
-import Std.Tactic.BVDecide
 import TritFormal.TriPlaneHeapAssignDispatch
 import TritFormal.TriPlaneHeapAssignK
 import TritFormal.TriPlaneHeapAssignB
@@ -29,23 +28,32 @@ namespace TriPlane
 
 namespace HeapVec
 
+private theorem and_not_zero (x : Word64) : x &&& ~~~0 = x := by
+  ext j
+  simp only [BitVec.getElem_and, BitVec.getElem_not]
+  simp
+
 theorem andKUnknownWord_eq_zero_of_unknowns_none (a b : HeapVec) (w : Nat)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
     andKUnknownWord a b w = 0 := by
-  generalize ho1 : heapWordAt a.ones w = o1
-  generalize ho2 : heapWordAt b.ones w = o2
-  generalize hm : maskWordAt a w = m
-  simp [andKUnknownWord, kZeroWord, optionWordAt, hna, hnb]
-  bv_decide
+  simp only [andKUnknownWord, kZeroWord, optionWordAt, hna, hnb]
+  generalize heapWordAt a.ones w = o1
+  generalize heapWordAt b.ones w = o2
+  generalize a.maskWordAt w = m
+  ext j
+  simp only [BitVec.getElem_and, BitVec.getElem_or, BitVec.getElem_not]
+  cases h1 : o1[j] <;> cases h2 : o2[j] <;> cases hm : m[j] <;> simp
 
 theorem orKUnknownWord_eq_zero_of_unknowns_none (a b : HeapVec) (w : Nat)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
     orKUnknownWord a b w = 0 := by
-  generalize ho1 : heapWordAt a.ones w = o1
-  generalize ho2 : heapWordAt b.ones w = o2
-  generalize hm : maskWordAt a w = m
-  simp [orKUnknownWord, kZeroWord, optionWordAt, hna, hnb]
-  bv_decide
+  simp only [orKUnknownWord, kZeroWord, optionWordAt, hna, hnb]
+  generalize heapWordAt a.ones w = o1
+  generalize heapWordAt b.ones w = o2
+  generalize a.maskWordAt w = m
+  ext j
+  simp only [BitVec.getElem_and, BitVec.getElem_or, BitVec.getElem_not]
+  cases h1 : o1[j] <;> cases h2 : o2[j] <;> cases hm : m[j] <;> simp
 
 theorem b3UnknownWord_eq_zero_of_unknowns_none (a b : HeapVec) (w : Nat)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
@@ -65,14 +73,16 @@ theorem orKOnesWord_eq_binaryOrWord_of_unknowns_none (a b : HeapVec) (w : Nat)
 theorem b3AndOnesWord_eq_binaryAndWord_of_unknowns_none (a b : HeapVec) (w : Nat)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
     b3AndOnesWord a b w = binaryAndWord a b w := by
-  simp [b3AndOnesWord, binaryAndWord, maskWordAt, b3UnknownWord, optionWordAt, hna, hnb]
-  bv_decide
+  simp only [b3AndOnesWord, b3UnknownWord_eq_zero_of_unknowns_none a b w hna hnb,
+    binaryAndWord, maskWordAt]
+  rw [and_not_zero]
 
 theorem b3OrOnesWord_eq_binaryOrWord_of_unknowns_none (a b : HeapVec) (w : Nat)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
     b3OrOnesWord a b w = binaryOrWord a b w := by
-  simp [b3OrOnesWord, binaryOrWord, maskWordAt, b3UnknownWord, optionWordAt, hna, hnb]
-  bv_decide
+  simp only [b3OrOnesWord, b3UnknownWord_eq_zero_of_unknowns_none a b w hna hnb,
+    binaryOrWord, maskWordAt]
+  rw [and_not_zero]
 
 theorem andAssignK_eq_binary_of_unknowns_none (a b : HeapVec) (hlen : a.len = b.len)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
@@ -101,38 +111,20 @@ theorem orAssignK_eq_binary_of_unknowns_none (a b : HeapVec) (hlen : a.len = b.l
 theorem andAssignB_eq_binary_of_unknowns_none (a b : HeapVec) (hlen : a.len = b.len)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
     andAssignB a b hlen = andAssignBinary a b hlen := by
-  cases a with
-  | mk alen aones aunk =>
-  cases b with
-  | mk blen bones bunk =>
-  simp at hna hnb hlen ⊢
-  simp [andAssignB, withNormUnknowns, andAssignBinary, b3AndOnesWord, b3UnknownWord,
-    binaryAndWord, maskWordAt, optionWordAt, hna, hnb]
-  constructor
-  · apply List.ext_getElem
-    · simp
-    · intro i h1 h2
-      simp [List.getElem_ofFn]
-      bv_decide
-  · simp [replaceUnknowns]
+  have hones : ∀ w, b3AndOnesWord a b w = binaryAndWord a b w :=
+    fun w => b3AndOnesWord_eq_binaryAndWord_of_unknowns_none a b w hna hnb
+  have hunk : ∀ w, b3UnknownWord a b w = 0 :=
+    fun w => b3UnknownWord_eq_zero_of_unknowns_none a b w hna hnb
+  simp [andAssignB, withNormUnknowns, andAssignBinary, hones, hunk, replaceUnknowns]
 
 theorem orAssignB_eq_binary_of_unknowns_none (a b : HeapVec) (hlen : a.len = b.len)
     (hna : a.unknowns = none) (hnb : b.unknowns = none) :
     orAssignB a b hlen = orAssignBinary a b hlen := by
-  cases a with
-  | mk alen aones aunk =>
-  cases b with
-  | mk blen bones bunk =>
-  simp at hna hnb hlen ⊢
-  simp [orAssignB, withNormUnknowns, orAssignBinary, b3OrOnesWord, b3UnknownWord,
-    binaryOrWord, maskWordAt, optionWordAt, hna, hnb]
-  constructor
-  · apply List.ext_getElem
-    · simp
-    · intro i h1 h2
-      simp [List.getElem_ofFn]
-      bv_decide
-  · simp [replaceUnknowns]
+  have hones : ∀ w, b3OrOnesWord a b w = binaryOrWord a b w :=
+    fun w => b3OrOnesWord_eq_binaryOrWord_of_unknowns_none a b w hna hnb
+  have hunk : ∀ w, b3UnknownWord a b w = 0 :=
+    fun w => b3UnknownWord_eq_zero_of_unknowns_none a b w hna hnb
+  simp [orAssignB, withNormUnknowns, orAssignBinary, hones, hunk, replaceUnknowns]
 
 theorem andAssign_eq_binary_of_bothBinary (a b : HeapVec) (alg : Algebra)
     (hlen : a.len = b.len) (h : bothBinary a b = true) :
