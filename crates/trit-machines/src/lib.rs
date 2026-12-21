@@ -5,10 +5,10 @@
 //! - [`ca`]：三值一维元胞自动机（总istic，`3^7 = 2187` 条规则可整片枚举）。
 //! - [`snn`]：三值权重脉冲神经元网络（`{-1,0,+1}` 突触、整数膜电位、不应期）。
 //! - [`graded`]：`snn` 之上的分级回路——自主搜寻 → 等待 → 双向/散布交流 → 收敛结论。
-//!
-//! 它们回答的是「三值软件的基本零件长什么样」，不是性能产品。
 
 #![forbid(unsafe_code)]
+
+pub use native::LANES as NATIVE_LANES;
 
 pub mod ca;
 pub mod graded;

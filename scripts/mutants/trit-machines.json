@@ -62,5 +62,53 @@
   "new": "queue.push((pc + 1, stack.clone()));",
   "pkg": "trit-machines",
   "filter": "branch_on_unknown_with_different_outputs_is_ambiguous"
+ },
+ {
+  "name": "native: crate 根导出宽度绑错常量",
+  "file": "crates/trit-machines/src/lib.rs",
+  "old": "pub use native::LANES as NATIVE_LANES;",
+  "new": "pub use native::REGS as NATIVE_LANES;",
+  "pkg": "trit-machines",
+  "filter": "scalar_truth_tables_match_crate_ternary"
+ },
+ {
+  "name": "native: 指令上限导出成寄存器数",
+  "file": "crates/trit-machines/src/native.rs",
+  "old": "pub use asm::{AsmError, MAX_INSNS, Op, decode, encode};",
+  "new": "pub use asm::{AsmError, Op, decode, encode};\npub use word::REGS as MAX_INSNS;",
+  "pkg": "trit-machines",
+  "filter": "scalar_truth_tables_match_crate_ternary"
+ },
+ {
+  "name": "native: 点积负项少乘 2",
+  "file": "crates/trit-machines/src/native/word.rs",
+  "old": "let total = pos.count_ones() + 2 * neg.count_ones();",
+  "new": "let total = pos.count_ones() + neg.count_ones();",
+  "pkg": "trit-machines",
+  "filter": "word_ops_match_lane_scalar_semantics"
+ },
+ {
+  "name": "native: 解码低 trit 基数写错",
+  "file": "crates/trit-machines/src/native/asm.rs",
+  "old": "let low = usize::from(first / 27);",
+  "new": "let low = usize::from(first / 9);",
+  "pkg": "trit-machines",
+  "filter": "tryte_encoding_roundtrips_every_instruction"
+ },
+ {
+  "name": "native: BR3 的零分支跳错目标",
+  "file": "crates/trit-machines/src/native/machine.rs",
+  "old": "                    let target = match self.flag {\n                        Trit::Neg => neg,\n                        Trit::Zero => zero,\n                        Trit::Pos => pos,\n                    };",
+  "new": "                    let target = match self.flag {\n                        Trit::Neg => neg,\n                        Trit::Zero => neg,\n                        Trit::Pos => pos,\n                    };",
+  "pkg": "trit-machines",
+  "filter": "br3_takes_each_of_three_targets"
+ },
+ {
+  "name": "native: 非规范 tryte 测试放宽错误码",
+  "file": "crates/trit-machines/src/native/tests.rs",
+  "old": "assert_eq!(decode(&[243, 0]), Err(AsmError::InvalidTryte(243)));",
+  "new": "assert_eq!(decode(&[243, 0]), Err(AsmError::InvalidTryte(244)));",
+  "pkg": "trit-machines",
+  "filter": "tryte_decoder_rejects_noncanonical_input"
  }
 ]

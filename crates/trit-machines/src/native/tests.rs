@@ -1,7 +1,5 @@
 use super::*;
-
 struct Rng(u64);
-
 impl Rng {
     fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
@@ -25,6 +23,8 @@ impl Rng {
 
 #[test]
 fn scalar_truth_tables_match_crate_ternary() {
+    assert_eq!(crate::NATIVE_LANES, LANES);
+    assert_eq!(MAX_INSNS, 243);
     for a in Trit::ALL {
         assert_eq!(a.neg().ternary(), !a.ternary());
         assert_eq!(a.neg().neg(), a);
