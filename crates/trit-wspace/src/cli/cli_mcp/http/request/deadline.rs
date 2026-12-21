@@ -48,7 +48,7 @@ mod tests {
     use std::thread;
     use std::time::{Duration, Instant};
 
-    use super::super::read::read_request_within;
+    use super::super::read::read_request_within_budget;
 
     #[test]
     fn r147_request_read_has_total_deadline() {
@@ -58,7 +58,7 @@ mod tests {
         let worker = thread::spawn(move || {
             let (mut server, _) = listener.accept().expect("accept");
             let started = Instant::now();
-            let status = read_request_within(&mut server, Duration::from_millis(180))
+            let status = read_request_within_budget(&mut server, Duration::from_millis(180), None)
                 .err()
                 .map(|rejected| rejected.status);
             sender.send((status, started.elapsed())).expect("send");

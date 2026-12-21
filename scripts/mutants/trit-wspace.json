@@ -2821,7 +2821,7 @@
   },
   {
     "name": "wspace-mcp-http: chunked 不再拒（当空体解析）",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request.rs",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/head.rs",
     "old": "            return Err(reject(411, \"只接受带 Content-Length 的请求\"));",
     "new": "            continue;",
     "pkg": "trit-wspace",
@@ -4996,5 +4996,41 @@
     "pkg": "trit-wspace",
     "filter": "r179_http_batch_count_is_bounded",
     "target": "lib"
+  },
+  {
+    "name": "wspace-mcp-http: 请求头条目上限比较方向反转",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/head.rs",
+    "old": "        if headers.len() >= MAX_HEADERS {",
+    "new": "        if headers.len() < MAX_HEADERS {",
+    "pkg": "trit-wspace",
+    "filter": "r180_http_header_count_is_bounded",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-mcp-http: 非 POST 请求提前返回条件反转",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read.rs",
+    "old": "    if method != \"POST\" {",
+    "new": "    if method == \"POST\" {",
+    "pkg": "trit-wspace",
+    "filter": "r181_non_post_does_not_wait_for_body",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-mcp-http: 在途请求体预算上限比较方向反转",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/body.rs",
+    "old": "            if next > MAX_INFLIGHT_BODY {",
+    "new": "            if next < MAX_INFLIGHT_BODY {",
+    "pkg": "trit-wspace",
+    "filter": "r182_inflight_body_budget_is_bounded",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-gate: LowRankGate 外积写入上限比较方向反转",
+    "file": "crates/trit-wspace/src/weight_program/semantic/gate/guard.rs",
+    "old": "    if writes > MAX_GATE_WRITES as u128 {",
+    "new": "    if writes < MAX_GATE_WRITES as u128 {",
+    "pkg": "trit-wspace",
+    "filter": "r183_low_rank_gate_rejects_large_outer_product",
+    "target": "test:redteam"
   }
 ]
