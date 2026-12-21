@@ -3828,10 +3828,10 @@
     "target": "test:redteam"
   },
   {
-    "name": "wspace: GPTQ grouped scale 检查被绕过",
-    "file": "crates/trit-wspace/src/gptq.rs",
-    "old": "scales[row * groups + chunk] = check::scale(if mean == 0.0 { 1.0 } else { mean }, row)?;",
-    "new": "scales[row * groups + chunk] = if mean == 0.0 { 1.0 } else { mean };",
+    "name": "wspace: GPTQ scale 检查被绕过",
+    "file": "crates/trit-wspace/src/gptq/check.rs",
+    "old": "    if !value.is_finite() || value <= 0.0 {",
+    "new": "    if false {",
     "pkg": "trit-wspace",
     "filter": "r88_gptq_rejects_non_finite_inputs_and_invalid_scales",
     "target": "test:redteam"
@@ -4792,9 +4792,9 @@
   },
   {
     "name": "wspace-safetensors: 有限大权重三值化溢出兜底失效",
-    "file": "crates/trit-wspace/src/safetensors/quant.rs",
-    "old": "    let scale = if sum.is_finite() {",
-    "new": "    let scale = if true {",
+    "file": "crates/trit-wspace/src/safetensors/quant/mean.rs",
+    "old": "    if sum.is_finite() {",
+    "new": "    if true {",
     "pkg": "trit-wspace",
     "filter": "r158_weights_to_layer_handles_large_finite_and_rejects_nonfinite",
     "target": "test:redteam"
@@ -5031,6 +5031,51 @@
     "new": "    if writes < MAX_GATE_WRITES as u128 {",
     "pkg": "trit-wspace",
     "filter": "r183_low_rank_gate_rejects_large_outer_product",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-gptq: absmean 绕过共享有限大权重三值化",
+    "file": "crates/trit-wspace/src/gptq.rs",
+    "old": "        let (quantized, scale) = crate::safetensors::quant::row_quantized(\n            &weight[row * cols..(row + 1) * cols],\n        );",
+    "new": "        let raw = trit_learn::ternarize(&weight[row * cols..(row + 1) * cols]);\n        let (quantized, scale) = (raw.q, raw.scale);",
+    "pkg": "trit-wspace",
+    "filter": "r184_gptq_absmean_handles_large_finite_weights",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-gptq: quantize_grouped 绕过共享 absmean 兜底",
+    "file": "crates/trit-wspace/src/gptq.rs",
+    "old": "            let mean = crate::safetensors::quant::absmean_scale(\n                &weight[row * cols + start..row * cols + end],\n            );",
+    "new": "            let mean = weight[row * cols + start..row * cols + end]\n                .iter()\n                .map(|value| value.abs())\n                .sum::<f32>()\n                / (end - start) as f32;",
+    "pkg": "trit-wspace",
+    "filter": "r185_gptq_quantize_grouped_handles_large_finite_weights",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-plan: 编辑计划入口跳过采样工作量护栏",
+    "file": "crates/trit-wspace/src/plan/guard.rs",
+    "old": "    crate::oracle::sampling_guard::check(net, oracle.len(), \"编辑计划搜索\")",
+    "new": "    Ok(())",
+    "pkg": "trit-wspace",
+    "filter": "r186_plan_entries_guard_sampling_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-plan: 隐藏候选评分工作量上限比较方向反转",
+    "file": "crates/trit-wspace/src/plan/guard.rs",
+    "old": "    if work > MAX_CANDIDATE_WORK {",
+    "new": "    if work < MAX_CANDIDATE_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r187_hidden_candidates_guard_scoring_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-plan: gauge 行匹配工作量上限比较方向反转",
+    "file": "crates/trit-wspace/src/plan/gauge/guard.rs",
+    "old": "    if work > MAX_GAUGE_WORK {",
+    "new": "    if work < MAX_GAUGE_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r188_align_gauge_guards_quadratic_row_matching",
     "target": "test:redteam"
   }
 ]

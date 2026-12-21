@@ -10,7 +10,7 @@ use super::row::{
     verify_row_checks,
 };
 use super::types::{EditPlan, PlanFailure, PlanFailureReason, PlanOptions, PlanOutcome, PlanStep};
-use super::{compile_patch, verify_plan};
+use super::{compile_patch, guard, verify_plan};
 
 enum OutputSolve {
     Solved(Vec<PlanStep>),
@@ -289,7 +289,7 @@ pub fn plan_edits_detailed(
     oracle: &Oracle,
     options: &PlanOptions,
 ) -> Result<PlanOutcome> {
-    oracle.check_arch(net)?;
+    guard::check_sampling(net, oracle)?;
     let mut nodes = 0u64;
     let mut used_rows = Vec::new();
     let outcome = search_plan(
