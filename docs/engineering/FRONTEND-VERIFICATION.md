@@ -22,7 +22,7 @@
 | Watt, *Mechanising and Verifying the WebAssembly Specification*, CPP 2018. <https://doi.org/10.1145/3167082> | Wasm 核心有机械化语义、类型 soundness 证明和可执行解释器；但证明边界不等于浏览器宿主。 | 不在前端重复造语义证明；浏览器边界用「同一份纯 Rust API + 真实 WASM 产物」做差分，证明的是宿主/胶水/产物没有漂。 |
 | Zhou et al., *WADIFF: A Differential Testing Framework for WebAssembly Runtimes*, ASE 2023. <https://doi.org/10.1109/ASE56229.2023.00188> | 给多个 Wasm 运行时喂同一批用例、比对结果，能在 7 个运行时发现 417 条不一致指令和 21 个 bug。 | `oracle.mjs` 在原生目标上跑 `trit_wasm::api` / `api_belnap`；`driver.apiBatch` 在浏览器里跑同一批 111 条语料与 600 条固定种子模糊用例，逐条比对 JSON 与错误文案。 |
 | O'Connor & Wickström, *Quickstrom: property-based acceptance testing with LTL specifications*, PLDI 2022. <https://doi.org/10.1145/3519939.3523728>（预印本 <https://arxiv.org/abs/2203.11532>） | 从用户可见行为出发，用随机生成的交互和时序性质做验收测试；在几乎一半 TodoMVC 实现上发现 bug。 | `property.mjs` 用 3 个固定种子各生成 9 步随机交互（求值/真值表/等价/ATPG/模式切换/Ctrl+Enter，含合法与非法输入），`checkInvariants` 检查模式/页签/禁用态/状态与 meta/result 形状、错误保留旧结果等 LTL 式不变量；失败时 `shrink.mjs` 用 ddmin 收缩出最小动作反例。 |
-| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 52 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
+| Ravi et al., *SPINACH: Inferring Properties of Web Applications for Property-Based Testing*, SpecOps 2026. <https://doi.org/10.1145/3842652.3843198> | 属性式测试的瓶颈常是「性质从哪来」；SPINACH 用规范推断 + Bombadil，并计划用变异测试评估属性质量。 | 单页应用交互面小，先用代码里的性质断言并用 58 个单点变异与 2 个 oracle 篡改控制（预置语料/模糊语料各一）检查性质质量；不引入 LLM 推断依赖。 |
 | Liu et al., *WEFix: Intelligent Automatic Generation of Explicit Waits for Efficient Web End-to-End Flaky Tests*, WWW 2024. <https://doi.org/10.1145/3589334.3645628> | UI 测试 flaky 的常见根因是测试代码与被测前端执行顺序不确定；固定等待可带来最高 36× 开销，显式等待可把开销从 3.7× 降到 1.25×、修好 98% 的 flaky 用例。 | `driver.mjs` 没有任何业务固定 sleep，所有同步都 `waitFor(条件)` 盯 DOM 状态（页面用 `body[data-seq]` 标记操作完成序号）；页面每次重新导航，`Network.setCacheDisabled` 禁缓存；每轮都记录失败请求与未捕获异常。 |
 | wasm-bindgen-test 指南 <https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/index.html> | `#[wasm_bindgen_test]` 适合在浏览器/Node 里测 Rust 导出函数。 | 它测不到 DOM 事件、键盘快捷键、文案和加载失败状态；所以本仓用零依赖 Node 22 + Chrome DevTools Protocol（<https://chromedevtools.github.io/devtools-protocol/>）驱动真实 Edge/Chrome，同时保留宿主单测。 |
 | W3C, *Web Content Accessibility Guidelines (WCAG) 2.2*, 1.4.3 Contrast (Minimum) / 1.4.11 Non-text Contrast. <https://www.w3.org/TR/WCAG22/> | 普通文本对比度至少 4.5:1（大字 3:1），焦点指示等非文本视觉信息至少 3:1；对比度依赖最终渲染颜色与透明度合成，不能只看 DOM 属性。 | `visual.mjs` 在浏览器内合成有效前景色（含 alpha 与祖先 opacity）和有效背景色，审计就绪/错误/Belnap 三个状态的全部可见文本与 `#result::before` 生成内容，并按真实 Tab 顺序检查 11 个焦点轮廓色对比度；用 CDP 截图 + 零依赖 PNG 解码验证桌面/手机像素非空与成功→错误状态区像素差。 |
@@ -46,7 +46,7 @@
    加载就绪、三语义求值、真值表、等价/反例、Ctrl+Enter、三值↔Belnap 切换与状态恢复、
    Belnap 等价/反例、网表 ATPG（覆盖率/向量渲染、语义切换、非法网表与 11 输入上限）、
    非法输入错误提示且不污染旧结果、刷新重置、站外请求为零、未捕获异常为零。
-   另有十五类专项场景：
+   另有十六类专项场景：
    - `random-sequence`：3 个固定种子（`0x5eed0010` / `0x5eed0021` / `0x5eed002d`）各生成 9 步
      真实交互，每步检查页签/模式一致、Belnap 禁用语义下拉、四按钮可用、状态样式与
      meta/result 形状、错误保留旧结果、切换后字段恢复模式默认值（随机切换始终切到另一模式；
@@ -130,10 +130,17 @@
      解析错误文案、`#exprA` 的 `aria-invalid`/`aria-describedby` 与旧结果；真实切换模式（点击 Belnap、
      ArrowLeft 切回三值）重置该模式默认字段、清空旧 meta 与结果、写入「已切换到四值 Belnap 模式」/
      「已切换到三值模式」状态、清除字段错误标记且不推进 `data-seq`；切回后重选仍保留新草稿；
+   - `result-live-region`：在真实 DOM 与 CDP 无障碍树上验证结果区作为命名活区与语义上下文关联。
+     初始就绪即断言 `#result` 的 `role=region`、`aria-label=求值结果`、`aria-live=polite`、
+     `aria-atomic=true`、`aria-describedby=meta`，AX `region` 的 `live=polite`/`atomic=true` 且
+     `description` 等于 `#meta`（`kleene`）；求值 `a & b = 1`、真值表（9 行）后 AX region 文本包含完整结果、
+     `description` 跟随 `#meta`（`kleene`/`9 行`）；解析错误后旧结果/旧 meta 保留，AX region 仍为原子 polite
+     活区且 `description=9 行`，同时 `status` 活区保持 `live=polite` 并更新为解析失败文案；切到 Belnap
+     清空结果后 region 文本为空、`description` 为空，Belnap 求值 `a & b = F` 后 `description=belnap`；
    - `performance-budget`：`window.__tritReadyMs` 与 7 项 WASM 操作耗时（求值、6 变量三值/四值
      真值表、等价、Belnap 等价、ATPG）对宽松回归预算做上界检查，同时写入报告 `metrics`。
    每个场景新导航一次，不复用脏页面。
-4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 52 个单点缺陷
+4. **反向证明 / 变异门（L3）**：`mutants.mjs` 先跑原始站点作正控，再逐条注入 58 个单点缺陷
    （默认语义、表格值、等价分支、吞错误、Belnap 默认值、Belnap 等价误走三值/误标、快捷键、
    WASM 失败文案、按钮禁用、ATPG 语义/结果、模式标记、exprB 模式默认值、键盘焦点轮廓、
    主内容区 `aria-hidden`、窄屏媒体查询失效、空结果占位符低对比度、错误状态文字低对比度、
@@ -146,7 +153,9 @@
    强制颜色模式选中页签退化为与未选中相同系统色、强制颜色模式选中页签只靠颜色区分、强制颜色模式焦点轮廓消失、
    强制颜色模式禁用按钮仍以透明度弱化、出错字段不设置 `aria-invalid`、出错字段不关联 `aria-describedby`、
    赋值错误被标记到表达式 A、成功重跑前不清除旧 `aria-invalid`、重选当前页签重置用户草稿、
-   重选当前页签仍清除字段错误标记、切换模式后残留旧结果、切换模式后残留旧 meta），
+   重选当前页签仍清除字段错误标记、切换模式后残留旧结果、切换模式后残留旧 meta、
+   结果区缺少 `aria-live`、结果区活区被关闭（`aria-live=off`）、结果区缺少 `aria-atomic`、
+   结果区不再关联 meta、结果区失去可访问名称、结果区不再是 region 角色），
    要求每个变异都被**指定检查**杀死；
    其中 exprB 默认值变异由随机交互收缩到 1 步反例才被捕获，`aria-hidden-main` 只被无障碍树检查抓到
    （DOM 焦点/标签审计仍全绿），`mobile-row-no-stack` 只被响应式布局场景抓到；5 个视觉变异隔离运行后
@@ -158,6 +167,7 @@
    `print-media-readability` 场景抓到；4 个强制颜色变异隔离运行后各自只被 `forced-colors-readability` 场景抓到；
    4 个字段错误语义变异隔离运行后各自只被 `accessible-error-fields` 场景抓到；
    4 个页签激活变异隔离运行后各自只被 `tab-activation-semantics` 场景抓到；
+   6 个结果活区变异隔离运行后各自只被 `result-live-region` 场景抓到；
    再分别篡改一条原语料 oracle 结果与一条模糊语料 oracle 结果，要求 API 差分与 FUZZ 差分各自报错；
    最后恢复原站重跑，要求回到全绿。
    `wasm-load-failure` 与 `slow-wasm-load` 覆盖加载路径两端：前者注入 `.wasm` 404，验证进入
@@ -201,7 +211,9 @@
 - `:focus-visible` 统一 2px 强调色轮廓，移除此前输入控件的 `outline: none`；
 - 初始自动求值完成后记录 `window.__tritReadyMs` 与 `performance.mark("trit:ready")` 供性能预算读取；
 - `init()` 包 `try/catch`：失败时写错误状态与 `WASM 加载失败：…`（之前是未处理 rejection + 假「就绪」）；
-- `#status` 加 `role="status" aria-live="polite"`，测试直接盯这个状态节点；所有状态、meta 与结果文本
+- `#status` 加 `role="status" aria-live="polite"`，测试直接盯这个状态节点；`#result` 升级为命名活区地标
+  （`role="region" aria-label="求值结果" aria-live="polite" aria-atomic="true" aria-describedby="meta"`），
+  整块结果更新进入无障碍树且 description 关联当前语义/行数上下文；所有状态、meta 与结果文本
   都通过 `textContent` 写入，输入/错误文案里的 HTML 只会以纯文本呈现，不注入 DOM；
 - `.out-head` 允许换行并保留 `gap: 4px 12px`，`#status`/`#meta` 使用 `min-width: 0; overflow-wrap: anywhere`
   并在窄屏折行，保证 WCAG 文本间距放大后在 320px 下不产生横向滚动或裁剪；
@@ -251,12 +263,12 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 
 - 差分语料 111 条 + 固定种子模糊 600 条（2 个种子；523 条成功、77 条故意畸形输入，全部与原生 oracle 对齐；
   操作分布：`evalExpr` 133、`truthTable` 85、`equivalent` 135、`belnapEval` 102、`belnapTable` 34、
-  `belnapEquiv` 69、`atpg` 42）；核心套件 2653 项检查 × 2 轮全绿（27 个场景，含 27 步随机交互、
+  `belnapEquiv` 69、`atpg` 42）；核心套件 2758 项检查 × 2 轮全绿（28 个场景，含 27 步随机交互、
   11 项 Tab 顺序、111 个可见 AX 节点审计、页签方向键/Home/End 与纯键盘端到端工作流、慢加载闸门与
   就绪前交互竞态、6 个响应式视口、5 个 WCAG 文本间距状态、3 类未受信内容载荷、4 个输入框的 IME 组合态、
   1 个 A4 打印媒体状态与 PDF 输出、1 个强制颜色高对比度状态、1 个字段级错误语义与 AX 描述状态、
-  1 个页签激活幂等与切换清空输出状态、3 个视觉审计状态与 8 项性能预算）；
-- 52/52 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
+  1 个页签激活幂等与切换清空输出状态、1 个结果命名活区与 AX 上下文关联状态、3 个视觉审计状态与 8 项性能预算）；
+- 58/58 个单点变异全部被预期检查杀死；其中 `exprb-mode-default` 由随机交互捕获并自动收缩到
   1 步最小反例，`aria-hidden-main` 由无障碍树检查捕获，`mobile-row-no-stack` 由响应式布局检查捕获；
   5 个视觉变异（占位符低对比度、错误状态低对比度、焦点环低对比度、禁用下拉框伪装可用、全屏覆盖层擦除）
   隔离运行后各自只被 `visual-and-contrast` 场景抓到；4 个键盘变异（ArrowRight 失效、Home 失效、
@@ -271,8 +283,10 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
   4 个字段错误语义变异（不设 `aria-invalid`、不设 `aria-describedby`、赋值错误标错字段、成功重跑前不清旧标记）
   隔离运行后各自只被 `accessible-error-fields` 场景抓到；4 个页签激活变异（重选当前页签重置草稿、
   重选当前页签清除字段错误标记、切换模式残留旧结果、切换模式残留旧 meta）隔离运行后各自只被
-  `tab-activation-semantics` 场景抓到；
-  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2653 项检查再次全绿；
+  `tab-activation-semantics` 场景抓到；6 个结果活区变异（缺 `aria-live`、`aria-live=off`、
+  缺 `aria-atomic`、不关联 meta、缺可访问名称、角色改为 group）隔离运行后各自只被
+  `result-live-region` 场景抓到；
+  原语料 oracle 篡改与模糊语料 oracle 篡改两个控制均被抓；恢复原站后 2758 项检查再次全绿；
 - 强制颜色实测（Edge 159 模拟 Windows 高对比度默认系统色）：Canvas `#ffffff`/CanvasText `#000000`、
   LinkText `#00009f`、Highlight `#37006e`；body 对比度 21:1，选中/未选中页签 21:1，
   输入框/按钮 21:1、主按钮 13.99:1；就绪态 25 条可见文本最低 13.99:1，错误态最低 13.99:1；
@@ -290,6 +304,11 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
   `aria-invalid`/`aria-describedby` 与旧结果；点击切到 Belnap 与键盘 ArrowLeft 切回三值后字段恢复模式默认值、
   旧 meta/结果清空、状态分别为「已切换到四值 Belnap 模式」/「已切换到三值模式」、错误属性全部清除、
   `data-seq` 不变；切回三值后重选仍保留新草稿 `!a`；
+- 结果活区实测：`#result` 的 `role=region`/`aria-label=求值结果`/`aria-live=polite`/`aria-atomic=true`/
+  `aria-describedby=meta` 在就绪、求值、真值表、错误、切换、Belnap 求值六个状态保持不变；AX region
+  始终 `live=polite`、`atomic=true`，`description` 依次为 `kleene`、`kleene`、`9 行`、`9 行`、空、`belnap`，
+  文本同步包含求值结果 `= 1`、真值表 `| 值`、错误时保留的旧表、切换清空后的空内容与 Belnap `= F`；
+  `#status` 在全部状态保持 `live=polite` 且 AX 文本跟随状态文案；
 - 打印媒体实测（794×1123 A4 96dpi）：就绪态 25 条可见文本最低对比度 7.46:1，错误态状态文本 8.31:1、
   全部文本最低 7.46:1；打印截图平均亮度 0.9771、亮像素占比 0.9797、亮度标准差 0.1364、423 种量化颜色；
   `Page.printToPDF({printBackground:false})` 生成 91328 字节有效 PDF；错误长文案在 A4 宽度无横向滚动，
@@ -334,6 +353,8 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 描述关联与清除，不模拟真实屏幕阅读器朗读顺序、错误摘要或播报延迟；
 页签激活层只覆盖三值/Belnap 双页签的鼠标与 Enter/Space/方向键重选、切换清输出与错误态幂等，
 不覆盖多页签溢出/拖拽排序、动态页签或未保存草稿离开确认；
+结果活区层只通过 DOM 属性与 CDP `Accessibility.getFullAXTree` 验证命名 region、`live`/`atomic` 与
+`description` 跟随 meta，不模拟真实屏幕阅读器的整块朗读行为、播报中断/队列或语音输出；
 视觉层只覆盖有效颜色对比度、状态样式可区分性与
 截图非空白/状态差分）；
 模糊层是固定种子语法生成（默认 600 条），不是覆盖率引导或不限量 fuzz；性能预算只是防灾难性回归的
@@ -342,6 +363,6 @@ Windows 上如果 rustup 工具链缺少 `rust-lld`，先补齐工具链；临�
 成立；键盘焦点、无障碍树语义、页签键盘交互与纯键盘端到端工作流、慢加载态与就绪前交互门控、响应式几何不变量、
 WCAG 文本间距下不溢出/不裁剪、未受信内容纯文本渲染、输入法组合输入期间快捷键不误触发、打印媒体白底深字可读与 A4 宽度换行、
 强制颜色模式系统色可读与非颜色状态线索、字段级错误定位与无障碍描述关联、
-页签重选幂等与切换后输出不残留、
+页签重选幂等与切换后输出不残留、结果命名活区与语义上下文关联、
 文本/焦点对比度、渲染像素存在性与性能预算不退化；
 测试本身对典型坏改动会变红。**

@@ -376,6 +376,48 @@ const MUTANTS = [
     replace: '    resultEl.textContent = "";',
     expectFailure: "页签激活",
   },
+  {
+    id: "result-live-missing",
+    description: "结果区缺少 aria-live，结果更新不进入活区播报",
+    find: ' aria-live="polite" aria-atomic="true" aria-describedby="meta">',
+    replace: ' aria-atomic="true" aria-describedby="meta">',
+    expectFailure: "结果活区",
+  },
+  {
+    id: "result-live-off",
+    description: "结果区活区被关闭（aria-live=off），更新不播报",
+    find: ' aria-live="polite" aria-atomic="true"',
+    replace: ' aria-live="off" aria-atomic="true"',
+    expectFailure: "结果活区",
+  },
+  {
+    id: "result-atomic-missing",
+    description: "结果区缺少 aria-atomic，整块结果更新只播报局部",
+    find: ' aria-live="polite" aria-atomic="true" aria-describedby="meta">',
+    replace: ' aria-live="polite" aria-describedby="meta">',
+    expectFailure: "结果活区",
+  },
+  {
+    id: "result-context-unlinked",
+    description: "结果区不再关联 meta，无障碍树 description 丢失语义上下文",
+    find: ' aria-atomic="true" aria-describedby="meta">',
+    replace: ' aria-atomic="true">',
+    expectFailure: "结果活区",
+  },
+  {
+    id: "result-name-missing",
+    description: "结果区失去可访问名称，活区 region 无可读标签",
+    find: ' aria-label="求值结果" aria-live="polite"',
+    replace: ' aria-live="polite"',
+    expectFailure: "结果活区",
+  },
+  {
+    id: "result-role-plain",
+    description: "结果区不再是 region 角色，命名地标消失",
+    find: '<pre id="result" role="region"',
+    replace: '<pre id="result" role="group"',
+    expectFailure: "结果活区",
+  },
 ];
 
 function materializeSite(siteDir, targetDir) {
