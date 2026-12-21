@@ -12,13 +12,12 @@ trit-formal / TriPlaneSetStruct.lean
 - `trySet_trySet_same` / `trySet_trySet_idem`：成功路径上 `trySet` 的两次 bind
   等于直接写后一次，同一值重复 `trySet` 幂等。
 
-字级布尔恒等式用 `bv_decide` 关闭；不引入新的公理或未解释常量。
+字级布尔恒等式用显式位引理关闭；不引入新的公理或未解释常量。
 边界：不建模 `Option<Vec<u64>>` 的堆分配 / `Vec` 容量 / 扩容，也不建模
 `&mut self` 的别名、借用与写回时序。
 -/
 
 import TritFormal.TriPlaneSetUpdate
-import Std.Tactic.BVDecide
 import Init.NotationExtra
 
 namespace TriPlane
@@ -52,6 +51,11 @@ private theorem or_or (a m : Word64) : (a ||| m) ||| m = a ||| m := by
   ext j
   simp only [BitVec.getElem_or]
   cases h : m[j] <;> simp
+
+private theorem and_not_self (a : Word64) : a &&& ~~~a = 0 := by
+  ext j
+  simp only [BitVec.getElem_and, BitVec.getElem_not]
+  cases h : a[j] <;> simp
 
 private def onesStep (a m : Word64) (x : Ternary) : Word64 :=
   match x with
@@ -134,7 +138,9 @@ private theorem set_eq_zeroWords_set_of_allZero_clear_aux
     rw [← hwordclear]
     exact hwclear
   have hwordor : heapWordAt p w ||| m = m := by
-    bv_decide
+    have h := and_not_or (heapWordAt p w) m
+    rw [hwordzero] at h
+    simpa using h.symm
   rw [hwordor]
   apply List.ext_getElem?
   intro j
@@ -167,8 +173,8 @@ private theorem set_eq_zeroWords_set_of_allZero_clear_aux
 
 private theorem clearPlane_idem_aux (p : WordVec) (w : Nat) (hw : w < p.length) (m : Word64) :
     clearPlane (clearPlane p w m) w m = clearPlane p w m := by
-  have hw' : (heapWordAt p w &&& ~~~m) &&& ~~~m = heapWordAt p w &&& ~~~m := by
-    bv_decide
+  have hw' : (heapWordAt p w &&& ~~~m) &&& ~~~m = heapWordAt p w &&& ~~~m :=
+    and_not_and_not (heapWordAt p w) m
   unfold clearPlane
   rw [heapWordAt_set_self_aux p w hw]
   rw [List.set_set]
@@ -215,7 +221,7 @@ private theorem clearUnknowns_none_unknown_aux (n w : Nat) (hw : w < n) (m : Wor
     simp
   rw [hzm]
   rw [heapWordAt_set_self_aux (List.replicate n (0 : Word64)) w hw0 m]
-  have hmm : m &&& ~~~m = 0 := by bv_decide
+  have hmm : m &&& ~~~m = 0 := and_not_self m
   rw [hmm]
   have hrep : (List.replicate n (0 : Word64)).set w 0 = List.replicate n (0 : Word64) := by
     simp
@@ -258,8 +264,8 @@ private theorem clearUnknowns_setAt_aux (h : HeapVec) (i : Nat) (x : Ternary)
           simp [setAt, clearUnknowns, ensureUnknowns, hu]
           rw [heapWordAt_set_self_aux p (i / 64) hwp (heapWordAt p (i / 64) ||| WordBits.withBit i)]
           have hw' : (heapWordAt p (i / 64) ||| WordBits.withBit i) &&& ~~~WordBits.withBit i =
-              heapWordAt p (i / 64) &&& ~~~WordBits.withBit i := by
-            bv_decide
+              heapWordAt p (i / 64) &&& ~~~WordBits.withBit i :=
+            or_and_not (heapWordAt p (i / 64)) (WordBits.withBit i)
           rw [hw']
 
 private theorem ensureUnknowns_setAt_known_aux (h : HeapVec) (i : Nat) (x : Ternary)
@@ -319,8 +325,8 @@ private theorem ensureSet_or_setAt_known_aux (h : HeapVec) (i : Nat) (x : Ternar
               (heapWordAt p (i / 64) &&& ~~~WordBits.withBit i)]
             rw [List.set_set]
             have hw' : (heapWordAt p (i / 64) &&& ~~~WordBits.withBit i) ||| WordBits.withBit i =
-                heapWordAt p (i / 64) ||| WordBits.withBit i := by
-              bv_decide
+                heapWordAt p (i / 64) ||| WordBits.withBit i :=
+              and_not_or (heapWordAt p (i / 64)) (WordBits.withBit i)
             rw [hw']
 
 private theorem setAt_unknown_after_known_aux (h : HeapVec) (i : Nat) (x : Ternary)
@@ -334,8 +340,8 @@ private theorem set_or_idem_aux (b : WordVec) (w : Nat) (hw : w < b.length) (m :
     b.set w (heapWordAt (b.set w (heapWordAt b w ||| m)) w ||| m) =
       b.set w (heapWordAt b w ||| m) := by
   rw [heapWordAt_set_self_aux b w hw (heapWordAt b w ||| m)]
-  have hmm : (heapWordAt b w ||| m) ||| m = heapWordAt b w ||| m := by
-    bv_decide
+  have hmm : (heapWordAt b w ||| m) ||| m = heapWordAt b w ||| m :=
+    or_or (heapWordAt b w) m
   rw [hmm]
 
 private theorem setAt_unknown_idem_aux (h : HeapVec) (i : Nat)
