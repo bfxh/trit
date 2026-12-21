@@ -29,6 +29,7 @@ import TritFormal.WSPCanonicalWriteback
 import TritFormal.WSPCanonicalBestSearch
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

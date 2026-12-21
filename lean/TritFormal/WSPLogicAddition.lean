@@ -30,7 +30,7 @@ trit-formal / WSPLogicAddition.lean
 -/
 
 import Init.Data.List.Nat.Range
-import TritFormal.WSPLogic
+import TritFormal.WSP
 import Init.RCases
 import Init.Omega
 

@@ -21,6 +21,7 @@ import TritFormal.WSPGaugeRuleAlg
 import TritFormal.WSPGaugeDsl
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

@@ -27,6 +27,7 @@ Rust 侧对应 `edit/exact/mag.rs` 的 `reconcile`（目标为空就补这条清
 import TritFormal.WSP
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

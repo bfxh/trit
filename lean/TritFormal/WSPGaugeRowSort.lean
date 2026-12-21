@@ -6,6 +6,8 @@ import TritFormal.WSPGaugeRuleSafe
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeRowNet
 
 /-!
 # 行序规范形：可执行的行键排序

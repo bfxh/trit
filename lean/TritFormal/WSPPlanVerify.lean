@@ -17,9 +17,11 @@ trit-formal / WSPPlanVerify.lean
 错误与 `Patch::apply` 的 `usize` 溢出细节。本文件不声称 Rust 实现的 refinement，只把
 验证器接受的证书展开成可复核的语义结论。
 -/
-import TritFormal.WSPSkip
+import TritFormal.WSP
 import Init.RCases
 import Init.NotationExtra
+import Init.Data.List.Range
+import Init.Data.List.Lemmas
 
 namespace TritFormal
 namespace WSP

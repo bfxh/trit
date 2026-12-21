@@ -30,6 +30,8 @@ import TritFormal.WSPGaugeRuleCheck
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeRowNet
 
 set_option autoImplicit false
 

@@ -25,6 +25,7 @@ import Init.Data.List.Nat.TakeDrop
 import TritFormal.WSPLogicCellWords
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 open TritFormal.WSP
 open TritFormal.WSP.Logic

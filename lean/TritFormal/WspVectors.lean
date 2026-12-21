@@ -30,6 +30,7 @@ import TritFormal.WSPRepairCore
 import TritFormal.WSPGaugeChoiceFast
 import TritFormal.WSPPlanErrors
 import TritFormal.WSPCanonicalEntry
+import TritFormal.WSPNetLayers
 
 namespace WspVectors
 

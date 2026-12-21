@@ -1,6 +1,7 @@
 import TritFormal.WSPGaugeRowSort
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 /-!
 # 冒泡排序模型

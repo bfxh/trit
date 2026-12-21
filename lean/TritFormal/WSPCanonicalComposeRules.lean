@@ -32,6 +32,7 @@ Rust 侧（`crates/trit-wspace/src/gauge/canonical.rs`）是：
 import TritFormal.WSPCanonicalRuleTrace
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

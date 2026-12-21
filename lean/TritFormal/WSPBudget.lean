@@ -1,6 +1,9 @@
 import TritFormal.WSP
 import Init.RCases
 import Init.Omega
+import Init.Data.Nat.Lemmas
+import Init.Data.List.Lemmas
+import Init.Data.List.Attach
 import Init.NotationExtra
 
 /-!
