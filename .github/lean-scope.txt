@@ -101,6 +101,8 @@ crates/trit-wspace/src/program.rs
 crates/trit-wspace/src/program/run.rs
 # R30 深树 trait 与脚本深度守卫；控制流语义由 WSPProgram 覆盖
 crates/trit-wspace/src/program/traits.rs
+# R193 脚本执行平铺步骤与累计评估工作量守卫；控制流语义由 WSPProgram 覆盖
+crates/trit-wspace/src/program/work.rs
 # R75 ScriptReport 深树 trait；控制流语义由 WSPProgram 覆盖
 crates/trit-wspace/src/program/report_traits.rs
 

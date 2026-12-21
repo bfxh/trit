@@ -5077,5 +5077,50 @@
     "pkg": "trit-wspace",
     "filter": "r188_align_gauge_guards_quadratic_row_matching",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-delta: 差分统计合计不饱和",
+    "file": "crates/trit-wspace/src/delta.rs",
+    "old": "        self.changed_trits.saturating_add(self.changed_bias)",
+    "new": "        self.changed_trits + self.changed_bias",
+    "pkg": "trit-wspace",
+    "filter": "r189_diff_stats_sums_saturate_on_public_fields",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wsp4: 未知编码格式静默回退 WSP2",
+    "file": "crates/trit-wspace/src/wsp4.rs",
+    "old": "        \"wsp2\" => to_wsp2(net),\n        \"wsp3\" => crate::wsp3::to_wsp3(net),\n        \"wsp4\" => to_wsp4(net),\n        other => Err(Error::Wire(format!(\"未知打包格式 `{other}`\"))),",
+    "new": "        \"wsp3\" => crate::wsp3::to_wsp3(net),\n        \"wsp4\" => to_wsp4(net),\n        _ => to_wsp2(net),",
+    "pkg": "trit-wspace",
+    "filter": "r190_wsp4_encode_rejects_unknown_format",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wsp4: 原样 method 跳过绝对长度上限",
+    "file": "crates/trit-wspace/src/wsp4.rs",
+    "old": "            if raw_len > MAX_RAW_BYTES {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r191_wsp4_raw_method_honors_absolute_length_cap",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-edit: 补丁应用工作量上限比较方向反转",
+    "file": "crates/trit-wspace/src/edit/apply_guard.rs",
+    "old": "    if work > MAX_PATCH_APPLY_WORK {",
+    "new": "    if work < MAX_PATCH_APPLY_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r192_patch_apply_guards_repeated_legal_tiles",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-program: 脚本执行工作量上限比较方向反转",
+    "file": "crates/trit-wspace/src/program/work.rs",
+    "old": "    if work > MAX_SCRIPT_WORK {",
+    "new": "    if work < MAX_SCRIPT_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r193_script_run_guards_flat_sequence_work",
+    "target": "test:redteam"
   }
 ]

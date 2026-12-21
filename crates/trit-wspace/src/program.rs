@@ -12,7 +12,7 @@ use crate::oracle::{Behavior, Oracle};
 mod report_traits;
 mod run;
 pub(crate) mod traits;
-
+mod work;
 /// 一个可执行、可回滚的权重编辑程序。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {

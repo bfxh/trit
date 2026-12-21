@@ -31,13 +31,13 @@ impl DiffStats {
     /// trim 前的变化总数。
     #[must_use]
     pub fn changed(&self) -> usize {
-        self.changed_trits + self.changed_bias
+        self.changed_trits.saturating_add(self.changed_bias)
     }
 
     /// trim 后保留的编辑数。
     #[must_use]
     pub fn kept(&self) -> usize {
-        self.kept_trits + self.kept_bias
+        self.kept_trits.saturating_add(self.kept_bias)
     }
 }
 

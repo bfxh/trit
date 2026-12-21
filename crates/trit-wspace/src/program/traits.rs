@@ -7,11 +7,11 @@ use crate::net::Net;
 use crate::oracle::{Behavior, Oracle};
 
 use super::{Kind, Script, ScriptReport};
-
 pub(crate) const MAX_SCRIPT_DEPTH: usize = 128;
 
 pub(crate) fn run(script: &Script, net: &mut Net, oracle: &Oracle) -> Result<ScriptReport> {
     check_depth(script)?;
+    super::work::check_work(script, net, oracle)?;
     super::run::run(script, net, oracle)
 }
 
