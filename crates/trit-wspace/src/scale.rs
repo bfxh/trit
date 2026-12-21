@@ -5,19 +5,19 @@
 //! f32 偏置只在所有实际命中任务差分的 λ 都 `> 0` 时原样保留；任一命中条目 `<= 0`
 //! 就丢弃该任务的 f32 偏置（幅度无法与取反/丢弃后的三值语义一一对应，宁可退回三值符号）。
 
-use std::collections::BTreeMap;
-
 use crate::edit::Edit;
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::task::TaskVector;
 use crate::task_merge::merge_tasks_weighted;
 use crate::trit::Trit;
+use std::collections::BTreeMap;
 mod dims;
 mod expected;
 mod guard;
 use guard::{check_patterns, check_units, validate_patterns};
 mod keep;
+pub(crate) mod selectors;
 /// 三值任务算术：`lambda > 0` 原样、`lambda == 0` 丢弃、`lambda < 0` 取反。
 ///
 /// 三值权重没有幅度，正系数不改变符号；因此只有符号/丢弃两种结果。`lambda < 0` 时
@@ -236,7 +236,7 @@ pub fn scale_task_rows_patterns(
     vector: &TaskVector,
     patterns: &[UnitPattern],
 ) -> Result<TaskVector> {
-    validate_patterns(patterns)?;
+    validate_patterns(patterns, 2)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
     check_patterns(vector, &ordered, 2)?;
@@ -267,7 +267,7 @@ pub fn scale_task_blocks_patterns(
     if block == 0 {
         return Err(Error::InvalidBlock { block });
     }
-    validate_patterns(patterns)?;
+    validate_patterns(patterns, 3)?;
     let mut ordered = patterns.to_vec();
     ordered.sort_by_key(|pattern| std::cmp::Reverse(pattern.specificity()));
     check_patterns(vector, &ordered, 3)?;

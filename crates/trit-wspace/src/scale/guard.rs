@@ -1,12 +1,11 @@
 //! 任务缩放的规模护栏：模式匹配与单位索引的重复扫描按最坏工作量拦截。
-
+mod arity;
 use super::{ScaleUnit, UnitPart, UnitPattern};
 use crate::error::{Error, Result};
 use crate::task::TaskVector;
 mod setup;
 pub(super) const MAX_SCALE_WORK: u128 = 5_000_000;
-
-pub(super) fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
+pub(super) fn validate_patterns(patterns: &[UnitPattern], arity: usize) -> Result<()> {
     for pattern in patterns {
         if !pattern.lambda.is_finite() {
             return Err(Error::InvalidLambda {
@@ -15,7 +14,7 @@ pub(super) fn validate_patterns(patterns: &[UnitPattern]) -> Result<()> {
         }
     }
     setup::check(patterns)?;
-    Ok(())
+    arity::check(patterns, arity)
 }
 
 fn pattern_cost(pattern: &UnitPattern, arity: usize) -> u128 {
