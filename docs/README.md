@@ -87,6 +87,7 @@
 | [TRIT-CPU.md](research/TRIT-CPU.md) | 加权 F₃ 线性式的 CPU 可落地性：Golay 伴随式 6+5 分块查表 7.3×，流式预打包位平面 4.5× / 现场打包 0.14× 负结果 |
 | [TRIT-FRAME.md](research/TRIT-FRAME.md) | ECC 帧路径端到端：checksum 预计算权重 + 十六进制快路径，Golay 413 B encode 3.26× / decode 1.78× / 合计 2.68×（校验和单项 encode ≈1.18× / decode ≈1.64×） |
 | [TRIT-PACKED-F3.md](research/TRIT-PACKED-F3.md) | 帧解码直吃 tryte/双平面（G11/H13/H41 413 B decode 2.16×/4.03×/7.49×）+ `TriVec` F₃ 线性接口（mdd_mod3 4.63×、f3_sketch 5.21× 标量 / 4.38× 2-bit LUT） |
+| [TRIT-NATIVE-MACHINE.md](research/TRIT-NATIVE-MACHINE.md) | NTVM-1 原生三值向量执行模型：Lean `DOT3` 分离定理 + 对布尔双轨 VM 1.76×/1.80×，对直接编译标量 0.41×/0.49× 边界 |
 | [TRYTE-LUT-COMPARISON.md](research/TRYTE-LUT-COMPARISON.md) | tryte 整表/拆表的建表、查表及完整 GEMV 分测，局部性对照与 L1 未证边界 |
 | [AFFINITY-COMPARISON.md](research/AFFINITY-COMPARISON.md) | P/E 绑核与优先级对照：16/24 线程崩盘归因（调度/抢占 × 自旋屏障） |
 | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |

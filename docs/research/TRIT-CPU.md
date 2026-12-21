@@ -82,7 +82,8 @@
 - `frame.rs::checksum` 与 `encode_line` / `decode_line` 的端到端优化已另见
   [`TRIT-FRAME.md`](TRIT-FRAME.md)；本轮只测独立流式校验内核与 `Golay11::syndrome`。
   后续帧解码直接消费 tryte/双平面与 `TriVec` F₃ 线性接口的实测见
-  [`TRIT-PACKED-F3.md`](TRIT-PACKED-F3.md)。
+  [`TRIT-PACKED-F3.md`](TRIT-PACKED-F3.md)；把三值从“二进制 CPU 上模拟”推进到
+  原生三值指令集的 NTVM-1 见 [`TRIT-NATIVE-MACHINE.md`](TRIT-NATIVE-MACHINE.md)。
 
 ## 如何复算
 
