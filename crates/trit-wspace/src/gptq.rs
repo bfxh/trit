@@ -17,16 +17,11 @@ pub fn absmean(weight: &[f32], rows: usize, cols: usize) -> Result<(Vec<i8>, Vec
     if rows == 0 || cols == 0 { return Err(Error::EmptyLayer { rows, cols }); }
     let mut trits = Vec::with_capacity(rows * cols); let mut scales = Vec::with_capacity(rows);
     for row in 0..rows {
-        let quantized = trit_learn::ternarize(&weight[row * cols..(row + 1) * cols]);
-        trits.extend_from_slice(&quantized.q);
-        scales.push(check::scale(
-            if quantized.scale == 0.0 {
-                1.0
-            } else {
-                quantized.scale
-            },
-            row,
-        )?);
+        let (quantized, scale) = crate::safetensors::quant::row_quantized(
+            &weight[row * cols..(row + 1) * cols],
+        );
+        trits.extend_from_slice(&quantized);
+        scales.push(check::scale(if scale == 0.0 { 1.0 } else { scale }, row)?);
     }
     Ok((trits, scales))
 }
@@ -70,11 +65,9 @@ pub fn quantize_grouped(
         for chunk in 0..groups {
             let start = chunk * group;
             let end = (start + group).min(cols);
-            let sum = weight[row * cols + start..row * cols + end]
-                .iter()
-                .map(|value| value.abs())
-                .sum::<f32>();
-            let mean = sum / (end - start) as f32;
+            let mean = crate::safetensors::quant::absmean_scale(
+                &weight[row * cols + start..row * cols + end],
+            );
             scales[row * groups + chunk] = check::scale(if mean == 0.0 { 1.0 } else { mean }, row)?;
         }
     }

@@ -134,10 +134,8 @@ fn r87_merge_midpoints_do_not_overflow() {
 fn r88_gptq_rejects_non_finite_inputs_and_invalid_scales() {
     assert!(absmean(&[f32::NAN], 1, 1).is_err(), "NaN 权重必须拒绝");
     assert!(absmean(&[f32::INFINITY], 1, 1).is_err(), "Inf 权重必须拒绝");
-    assert!(
-        absmean(&[f32::MAX, f32::MAX], 1, 2).is_err(),
-        "absmean 求和溢出成 Inf scale 必须拒绝"
-    );
+    let (_, scales) = absmean(&[f32::MAX, f32::MAX], 1, 2).expect("有限大权重应可三值化");
+    assert!(scales[0].is_finite() && scales[0] > 0.0);
     assert!(
         quantize(&[f32::NAN], 1, 1, &[1.0]).is_err(),
         "quantize 非有限权重必须拒绝"
@@ -146,10 +144,10 @@ fn r88_gptq_rejects_non_finite_inputs_and_invalid_scales() {
         quantize(&[1.0], 1, 1, &[f32::NAN]).is_err(),
         "quantize 非有限 Hessian 必须拒绝"
     );
-    assert!(
-        quantize_grouped(&[f32::MAX, f32::MAX], 1, 2, &[1.0, 0.0, 0.0, 1.0], 2).is_err(),
-        "grouped 的 absmean 溢出也必须拒绝"
-    );
+    let (_, scales) =
+        quantize_grouped(&[f32::MAX, f32::MAX], 1, 2, &[1.0, 0.0, 0.0, 1.0], 2)
+            .expect("grouped 有限大权重应可量化");
+    assert!(scales[0].is_finite() && scales[0] > 0.0);
     assert!(
         quantize_grouped_bits(&[f32::NAN], 1, 1, &[1.0], 1, 4).is_err(),
         "bits 非有限权重必须拒绝"

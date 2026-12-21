@@ -61,6 +61,7 @@ crates/trit-wspace/examples/lean_vectors/**
 # 编辑计划验证器：WSPPlanVerify.lean 建模 compile_patch / verify_plan；
 # WspVectors 的 PlanCase 段逐例对拍 Rust verify_plan
 crates/trit-wspace/src/plan/mod.rs
+crates/trit-wspace/src/plan/guard.rs
 # R33 计划复核拆分：compile_patch / verify_plan 实现（语义同 WSPPlanVerify；仅去重改用哈希集合）
 crates/trit-wspace/src/plan/verify.rs
 # Lean 向量探针：隐藏候选生成入口（WspVectors 的 PlanCandidates 段逐例对拍）

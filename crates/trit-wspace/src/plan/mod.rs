@@ -7,12 +7,12 @@
 //! 3. 计划：从输出层开始求解，解不动时向隐藏层回推，最终编译成事务性的 [`Patch`](crate::edit::Patch)；
 //!    每个步骤带逐样本的 [`RowCheck`] 记录，[`verify_plan`] 只靠整数算术复核。
 
-pub mod gauge;
-pub mod row;
-
 mod candidates;
+pub mod gauge;
+mod guard;
 mod lean_probe;
 mod lift;
+pub mod row;
 mod types;
 mod verify;
 pub use gauge::{GaugeAlignment, SignedPerm, align_gauge};

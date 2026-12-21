@@ -11,10 +11,9 @@
 use crate::error::{Error, Result};
 use crate::net::{Layer, Net};
 use crate::trit::Trit;
-
+mod guard;
 mod row_match;
 use row_match::row_matches;
-
 /// 一个带符号置换：目标坐标 `i` 取源坐标 `perm[i]`，`flip[i]` 为真时取反。
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct SignedPerm {
@@ -187,6 +186,7 @@ pub fn align_gauge(from: &Net, to: &Net) -> Result<Option<GaugeAlignment>> {
         return Ok(None);
     }
     let depth = from.depth();
+    guard::check(from, depth)?;
     let mut layers = Vec::with_capacity(depth);
     let mut prev = SignedPerm::identity(from.input_dim());
     for index in 0..depth {
