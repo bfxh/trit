@@ -1,8 +1,23 @@
-# 已知未证明面：当前没有。
+# 已知未证明面：未证明路径逐行登记在下方。
 #
-# WSP 纳入 .github/lean-scope.txt 的全部路径都已有 Lean 模型与 Rust↔Lean 向量对拍。
+# 纳入 .github/lean-scope.txt 的证明面路径都已有 Lean 模型与 Rust↔Lean 向量对拍。
 # 本文件保留为空清单，供 CI 的缺口 notice 与 `scripts/lean_scope.py --verify` 继续检查：
 # 新增未证明路径时逐行登记（每行一个路径；`#` 开头为注释；空文件表示无已知缺口）。
 #
-# 注意：这里列出的路径不跑证明，只跑 WSP 向量对齐 + 建 WspVectors 的窄门；
-# 往 .github/lean-scope.txt 搬之前，必须先具备对应 WSP 模型与 `wsp_lean_align.py` 向量。
+# 注意：这里列出的路径不跑整包证明，只跑 Rust↔Lean 向量对齐（WSP/native）+ 建 WspVectors 的窄门；
+# 往 .github/lean-scope.txt 搬之前，必须先具备对应 Lean 模型与对齐向量（WSP 用 `wsp_lean_align.py`，
+# native 用 `native_lean_align.py`）。
+
+# trit-machines：NTVM-1 证明面（src/native/asm.rs、machine.rs、word.rs）之外的
+# 既有实验/CLI/测试模块；仍未有 Lean 模型与形式化义务，改动只跑对齐不冒充证明。
+crates/trit-machines/src/ca.rs
+crates/trit-machines/src/graded.rs
+crates/trit-machines/src/native.rs
+crates/trit-machines/src/native/text.rs
+crates/trit-machines/src/native/tests.rs
+crates/trit-machines/src/native/tests/tool_tests.rs
+crates/trit-machines/src/native_cli.rs
+crates/trit-machines/src/snn.rs
+crates/trit-machines/src/vm.rs
+crates/trit-machines/src/ca/**
+crates/trit-machines/src/snn/**

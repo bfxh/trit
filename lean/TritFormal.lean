@@ -195,6 +195,7 @@ import TritFormal.TritParity
 import TritFormal.TritSketch
 import TritFormal.TritLinear
 import TritFormal.NativeMachine
+import TritFormal.NativeCodec
 import TritFormal.WgslWord
 import TritFormal.WgslTiledSource
 import TritFormal.WgslTiled
