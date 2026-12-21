@@ -76,6 +76,13 @@ const MUTANTS = [
     expectFailure: "WASM 加载失败提示",
   },
   {
+    id: "glue-failure-status-ready",
+    description: "JS 胶水加载失败却显示就绪",
+    find: 'setStatus(`JS 胶水加载失败：${message}`, "bad");',
+    replace: 'setStatus("WASM 已就绪", "ok");',
+    expectFailure: "JS 胶水加载失败提示",
+  },
+  {
     id: "button-stays-disabled",
     description: "WASM 就绪后运行按钮仍被禁用",
     find: "button.disabled = !ready;",
@@ -211,8 +218,8 @@ const MUTANTS = [
   {
     id: "ready-state-announced-early",
     description: "WASM 响应尚未返回就宣布 ready 并启用运行按钮",
-    find: 'await init();\n  wasmReady = true;\n  setWasmState("ready");',
-    replace: 'wasmReady = true;\n  setWasmState("ready");\n  await init();',
+    find: 'await init();\n    wasmReady = true;\n    setWasmState("ready");',
+    replace: 'wasmReady = true;\n    setWasmState("ready");\n    await init();',
     expectFailure: "慢加载",
   },
   {
