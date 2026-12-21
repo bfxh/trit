@@ -5,6 +5,7 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 use std::collections::BTreeSet;
+mod guard;
 
 /// 把 `source` 第 `layer` 层 `rows` 里的单元移植到 `dest`（两者必须同架构）。
 ///
@@ -27,20 +28,13 @@ pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) 
         }
     }
     let outgoing = if layer + 1 < dest.depth() {
-        let next_src = source.layer(layer + 1).ok_or(Error::OutOfBounds {
-            layer: layer + 1,
-            row: 0,
-            col: 0,
-        })?;
-        let next_dst = dest.layer(layer + 1).ok_or(Error::OutOfBounds {
-            layer: layer + 1,
-            row: 0,
-            col: 0,
-        })?;
+        let next_src = source.layer(layer + 1).ok_or(Error::OutOfBounds { layer: layer + 1, row: 0, col: 0 })?;
+        let next_dst = dest.layer(layer + 1).ok_or(Error::OutOfBounds { layer: layer + 1, row: 0, col: 0 })?;
         Some((next_src, next_dst))
     } else {
         None
     };
+    guard::check(rows.len(), src.cols(), outgoing.map_or(0, |(next_src, _)| next_src.rows()))?;
     let mut edits = Vec::new();
     for &row in rows {
         for col in 0..src.cols() {
