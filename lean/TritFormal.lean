@@ -62,7 +62,8 @@ import TritFormal.WspTileLoop
 import TritFormal.WspJournal
 import TritFormal.WspNetJournal
 import TritFormal.WspNet
-import TritFormal.WspVectors
+import TritFormal.WspVectorsPlan
+import TritFormal.WspVectorsRuntime
 import TritFormal.Balanced
 import TritFormal.BalancedCodec
 import TritFormal.WSP

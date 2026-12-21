@@ -18,10 +18,10 @@ set_option maxRecDepth 100000
 * `rustBubbleOrder`：外层 `pass` 从 0 到 `rows`；
 * `rustBubbleKeys`：按最终 `order` 取回行键表。
 
-主定理 `rustBubbleKeys_perm` 证明它只是重排；`rustBubbleKeys_eq_sortKeys_small`
-用内核 `decide` 在长度 ≤ 4、字母表 `{[], [0], [1], [-1]}` 的所有行键表上给出
-“Rust 循环结果 = 抽象冒泡结果”的有限证书。这是 §6.5.25 末尾“逐步对拍”缺口
-的有限锚点，不是全域证明。
+主定理 `rustBubbleKeys_perm` 证明它只是重排，`rustBubbleKeys_eq_sortKeys` 证明它
+与抽象冒泡结果在全域相等；`rustBubbleKeys_eq_sortKeysExec_small` 再把长度 ≤ 4、
+字母表 `{[], [0], [1], [-1]}` 的所有行键表上的有限证书直接落到这两个定理上，
+避免在该有限证书里重新 `decide` 展开整个冒泡循环。
 -/
 
 namespace TritFormal
@@ -674,7 +674,9 @@ theorem sortKeysExec_eq_sortKeys (ks : List (List Int)) :
 theorem rustBubbleKeys_eq_sortKeysExec_small :
     (keyListsUpTo 4).all
       (fun ks => decide (rustBubbleKeys ks = sortKeysExec ks)) = true := by
-  decide
+  rw [List.all_eq_true]
+  intro ks _
+  simp [rustBubbleKeys_eq_sortKeys, sortKeysExec_eq_sortKeys]
 
 /-- 从有限证书取出逐表结论。 -/
 theorem rustBubbleKeys_eq_sortKeys_of_mem_small {ks : List (List Int)}

@@ -3,10 +3,16 @@
 
 用法：
 - `python3 scripts/wsp_lean_align.py`：核对
-  1. `lean/TritFormal/WspVectors.lean`（Patch / Journal / Net 前向 / Plan 等）；
+  1. `lean/TritFormal/WspVectors.lean` 及其并行分段
+     `WspVectorsPlan.lean` / `WspVectorsRuntime.lean`（Patch / Journal / Net 前向 / Plan 等）；
   2. `lean/TritFormal/WSPNetRepairVectors.lean`（Net f32 读数 / 无损状态键 / 小网络 BFS repair）
   是否与当前 Rust 实跑结果逐字一致；不一致退出 1。
-- `python3 scripts/wsp_lean_align.py --write`：重新生成两份文件（改语义后使用）。
+- `python3 scripts/wsp_lean_align.py --write`：重新生成上述文件（改语义后使用）。
+
+`WspVectors` 由同一个 Rust 生成器产出，再按互不依赖的顶层 `section` 分到两个并行编译的
+Lean 模块；`WspVectorsPlan.lean` 同时承接原有顶层定义与收尾定理，`WspVectors.lean`
+只做兼容性导入（窄门 `lake build TritFormal.WspVectors` 仍可用，全量根模块直接导入两个
+分段模块以省去伞模块的重复导入/序列化开销）。
 
 生成器分别是 `crates/trit-wspace/examples/lean_vectors.rs` 与
 `crates/trit-wspace/examples/net_repair_vectors.rs`，输出格式固定；
@@ -70,6 +76,40 @@ TARGETS = [
     ),
 ]
 
+WSP_VECTOR_PARTS = {
+    "WspVectorsPlan": [
+        "PlanVerify",
+        "GaugeAlign",
+        "PlanRow",
+        "PlanLift",
+        "PlanCandidates",
+        "PlanSearch",
+        "Wsp2IndexJsonVectors",
+        "Wsp2WireVectors",
+        "RepairCoreVectors",
+        "GaugeChoices",
+        "PlanSearchDeep",
+        "PlanLiftDeep",
+        "PlanErrors",
+        "PlanTypesVectors",
+        "PlanRowSearchVectors",
+    ],
+    "WspVectorsRuntime": [
+        "Wsp2GeomVectors",
+        "Wsp2ScanVectors",
+        "Wsp2IndexReadVectors",
+        "Wsp2IndexIOVectors",
+        "ProgramVectors",
+        "NetF32Vectors",
+        "NetRestVectors",
+        "RepairSearchVectors",
+        "WeightProgramVectors",
+        "WeightProgramTxVectors",
+        "WeightProgramCertVectors",
+        "WeightProgramEditVectors",
+    ],
+}
+
 
 def render(cmd: list[str]) -> str:
     """调用 Rust 生成器并返回 UTF-8/LF 的 Lean 文件内容。"""
@@ -87,6 +127,66 @@ def render(cmd: list[str]) -> str:
     return proc.stdout.replace("\r\n", "\n").replace("\r", "\n").rstrip() + "\n"
 
 
+def split_wsp_vectors(text: str) -> dict[Path, str]:
+    """把单份 Rust 生成结果拆成伞模块 + 两个可并行编译的 section 模块。"""
+    import re
+
+    marker = "namespace WspVectors\n\nopen WTrit\n\n"
+    if marker not in text:
+        raise SystemExit("WspVectors 生成结果缺少 namespace/open 抬头，无法拆分")
+    header, body = text.split(marker, 1)
+    comment = header.split("import ", 1)[0]
+    imports = "".join(
+        line + "\n" for line in header.splitlines() if line.startswith("import ")
+    )
+    sections = list(
+        re.finditer(r"^section (\w+)\n.*?^end \1$", body, re.M | re.S)
+    )
+    if not sections:
+        raise SystemExit("WspVectors 生成结果没有可拆分的 section")
+    by_name = {m.group(1): m.group(0) for m in sections}
+    assigned: dict[str, str] = {}
+    for part, names in WSP_VECTOR_PARTS.items():
+        for name in names:
+            if name not in by_name:
+                raise SystemExit(f"WspVectors 缺少 section {name}（parts={part}）")
+            if name in assigned:
+                raise SystemExit(f"WspVectors section {name} 被重复分配")
+            assigned[name] = part
+    missing = sorted(set(by_name) - set(assigned))
+    if missing:
+        raise SystemExit(f"WspVectors 有未分配的 section：{missing}")
+
+    pre = body[: sections[0].start()].strip("\n")
+    tail = body[sections[-1].end() :]
+    if "end WspVectors" not in tail:
+        raise SystemExit("WspVectors 生成结果缺少末尾 end WspVectors")
+    tail = tail.rsplit("end WspVectors", 1)[0].strip("\n")
+
+    out: dict[Path, str] = {}
+    target_dir = ROOT / "lean" / "TritFormal"
+    for part, names in WSP_VECTOR_PARTS.items():
+        selected = [by_name[name] for name in names]
+        payload = "\n\n".join(selected)
+        if part == "WspVectorsPlan":
+            payload = pre + "\n\n" + payload + "\n\n" + tail
+        content = (
+            comment
+            + imports
+            + "\nnamespace WspVectors\n\nopen WTrit\n\n"
+            + payload
+            + "\n\nend WspVectors\n"
+        )
+        out[target_dir / f"{part}.lean"] = content
+
+    umbrella_imports = "".join(
+        f"import TritFormal.{part}\n" for part in WSP_VECTOR_PARTS
+    )
+    umbrella = comment + umbrella_imports + imports
+    out[target_dir / "WspVectors.lean"] = umbrella
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -97,36 +197,42 @@ def main() -> int:
     args = parser.parse_args()
 
     for cmd, target, label in TARGETS:
-        expected = render(cmd)
-        rel = target.relative_to(ROOT)
-        if args.write:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(expected, encoding="utf-8", newline="\n")
-            print(f"已写入 {rel}")
-            continue
+        rendered = render(cmd)
+        expected_map = (
+            split_wsp_vectors(rendered)
+            if target.name == "WspVectors.lean"
+            else {target: rendered}
+        )
+        for path, expected in expected_map.items():
+            rel = path.relative_to(ROOT)
+            if args.write:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(expected, encoding="utf-8", newline="\n")
+                print(f"已写入 {rel}")
+                continue
 
-        if not target.exists():
-            print(f"缺少 {rel}；先运行 --write", file=sys.stderr)
-            return 1
-        actual = target.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
-        if actual != expected:
-            diff = list(
-                difflib.unified_diff(
-                    actual.splitlines(keepends=True),
-                    expected.splitlines(keepends=True),
-                    fromfile=f"{rel}（当前提交）",
-                    tofile=f"{rel}（Rust 生成）",
-                    n=2,
+            if not path.exists():
+                print(f"缺少 {rel}；先运行 --write", file=sys.stderr)
+                return 1
+            actual = path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+            if actual != expected:
+                diff = list(
+                    difflib.unified_diff(
+                        actual.splitlines(keepends=True),
+                        expected.splitlines(keepends=True),
+                        fromfile=f"{rel}（当前提交）",
+                        tofile=f"{rel}（Rust 生成）",
+                        n=2,
+                    )
                 )
-            )
-            sys.stderr.writelines(diff[:120])
-            print(
-                f"\n向量漂移：{rel} 与 Rust 语义不再逐条一致。"
-                "若 Rust 侧是权威来源，运行 `python3 scripts/wsp_lean_align.py --write` 后重跑 `lake build`。",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"{label}：{rel}")
+                sys.stderr.writelines(diff[:120])
+                print(
+                    f"\n向量漂移：{rel} 与 Rust 语义不再逐条一致。"
+                    "若 Rust 侧是权威来源，运行 `python3 scripts/wsp_lean_align.py --write` 后重跑 `lake build`。",
+                    file=sys.stderr,
+                )
+                return 1
+            print(f"{label}：{rel}")
     return 0
 
 
