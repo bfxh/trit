@@ -39,6 +39,7 @@ import TritFormal.WSPF32Bits
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

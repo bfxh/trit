@@ -17,6 +17,7 @@ refinement 定理；`Layer.s`（正 scale）不出现在锚点里，因为它不
 
 import TritFormal.WSPLogicCell
 import TritFormal.WSPLogicAnchors
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

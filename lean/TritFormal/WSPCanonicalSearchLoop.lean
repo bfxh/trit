@@ -20,6 +20,7 @@ Rust `gauge::canonical::search` 的循环体语句级状态机模型：
 import TritFormal.WSPCanonicalTrace
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 -- @proof-triple positive: loop_ok_path
 -- @proof-triple negative: loop_toy_not_err

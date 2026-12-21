@@ -5,6 +5,7 @@ import TritFormal.WSPLogicCompileReadout
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 /-!
 # 任意 DFA 的 `compile_cell` 单步、轨迹与接受

@@ -16,6 +16,7 @@ trit-formal / WSPLogicAnchors.lean
 
 import TritFormal.WSPLogicCompileAny
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

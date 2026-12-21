@@ -2,6 +2,7 @@ import TritFormal.WSPCanonicalBestSearch
 import TritFormal.WSPCanonicalStateSearch
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

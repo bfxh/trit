@@ -26,6 +26,7 @@ trit-formal / WSPGaugeChoiceFast.lean
 
 
 import TritFormal.WSPGaugeInlineScan
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 
