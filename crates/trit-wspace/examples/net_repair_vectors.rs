@@ -260,7 +260,7 @@ fn main() {
          import TritFormal.WSPNetStateKey\n\
          import TritFormal.WSPRepair\n\
          import TritFormal.WSPRepairDedup\n\
-         import TritFormal.WSP\n\n\
+         import TritFormal.WSP\nimport TritFormal.WSPNetLayers\n\n\
          namespace WspNetRepairVectors\n\n\
          open TritFormal.WSP\n\
          open TritFormal.WSP.NetReadout\n\

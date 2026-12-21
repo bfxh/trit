@@ -14,6 +14,7 @@ trit-formal / WSPLogicCellWords.lean
 -/
 
 import TritFormal.WSPLogicCell
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

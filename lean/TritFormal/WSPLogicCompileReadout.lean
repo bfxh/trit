@@ -18,6 +18,7 @@ import Init.Data.List.Pairwise
 import TritFormal.WSPLogicCompile
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

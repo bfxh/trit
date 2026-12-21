@@ -1,6 +1,7 @@
 import TritFormal.WSPGaugeBubble
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 set_option maxRecDepth 100000
 

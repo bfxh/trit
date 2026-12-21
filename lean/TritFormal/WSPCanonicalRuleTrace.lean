@@ -13,6 +13,7 @@ trit-formal / WSPCanonicalRuleTrace.lean
 
 import TritFormal.WSPCanonicalWritebackPath
 import Init.RCases
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

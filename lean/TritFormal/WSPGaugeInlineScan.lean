@@ -35,6 +35,7 @@ import TritFormal.WSPGaugeRowTable
 import Init.RCases
 import Init.Omega
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

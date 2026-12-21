@@ -24,6 +24,9 @@ trit-formal / WSPGaugeDsl.lean
 import TritFormal.WSPGaugeNeg
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeNet
+import TritFormal.WSPGaugeRowNet
 
 namespace TritFormal
 namespace WSP

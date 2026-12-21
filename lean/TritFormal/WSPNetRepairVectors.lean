@@ -7,6 +7,7 @@ import TritFormal.WSPNetStateKey
 import TritFormal.WSPRepair
 import TritFormal.WSPRepairDedup
 import TritFormal.WSP
+import TritFormal.WSPNetLayers
 
 namespace WspNetRepairVectors
 

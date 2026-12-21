@@ -24,6 +24,7 @@ trit-formal / WSPLogic.lean
 
 import TritFormal.WSP
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 namespace TritFormal
 namespace WSP

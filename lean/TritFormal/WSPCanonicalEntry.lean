@@ -35,6 +35,7 @@ import TritFormal.WSPCanonicalCostZipper
 import TritFormal.WSPCanonicalWritebackPath
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
 
 set_option autoImplicit false
 

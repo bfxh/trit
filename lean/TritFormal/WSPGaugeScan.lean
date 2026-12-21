@@ -27,6 +27,8 @@ trit-formal / WSPGaugeScan.lean
 import TritFormal.WSPGaugeChoice
 import Init.RCases
 import Init.NotationExtra
+import TritFormal.WSPNetLayers
+import TritFormal.WSPGaugeChoiceNet
 
 set_option autoImplicit false
 

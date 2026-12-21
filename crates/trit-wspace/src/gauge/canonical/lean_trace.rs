@@ -43,7 +43,7 @@ pub fn lean_trace_fixture() -> Result<String> {
 
     let mut out = String::new();
     out.push_str("import TritFormal.WSPCanonicalTrace\n");
-    out.push_str("import TritFormal.WSPCanonicalRuleTrace\n\n");
+    out.push_str("import TritFormal.WSPCanonicalRuleTrace\nimport TritFormal.WSPNetLayers\n\n");
     out.push_str(
         "namespace TritFormal\nnamespace WSP\nnamespace GaugeSearch\nnamespace TraceCheck\n\n",
     );

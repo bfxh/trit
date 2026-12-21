@@ -20,6 +20,7 @@ import TritFormal.WSPNetF32
 import TritFormal.WSPSkip
 import Init.RCases
 import Init.Omega
+import TritFormal.WSPNetLayers
 
 -- @proof-triple positive: forwardF_single_resid_off
 -- @proof-triple negative: forwardF_single_resid_shape_none
