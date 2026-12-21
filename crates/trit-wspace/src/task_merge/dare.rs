@@ -5,9 +5,10 @@
 
 use super::{MergeReport, copy_bias_f32, merge_tasks_weighted_report, validate_weights};
 use crate::edit::{Edit, Patch};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::net::Net;
 use crate::task::TaskVector;
+mod guard;
 
 /// 投票结果 → DARE 稀疏化；`rate = 0` 原样返回。
 fn sparse_after_vote(base: &Net, combined: &Net, rate: f32, seed: u64) -> Result<(Net, usize)> {
@@ -30,6 +31,8 @@ pub fn merge_tasks_weighted_dare_report(
     rate: f32,
     seed: u64,
 ) -> Result<(Net, MergeReport)> {
+    validate_weights(tasks.len(), weights)?;
+    guard::validate_rate(rate)?;
     let (combined, report) = merge_tasks_weighted_report(base, tasks, weights)?;
     let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;
     Ok((net, report.with_dropped(dropped)))
@@ -74,9 +77,7 @@ pub fn merge_tasks_weighted_per_task_dare_report(
     seed: u64,
 ) -> Result<(Net, MergeReport)> {
     validate_weights(tasks.len(), weights)?;
-    if !rate.is_finite() || !(0.0..1.0).contains(&rate) {
-        return Err(Error::InvalidRate { rate });
-    }
+    guard::validate_rate(rate)?;
     if rate == 0.0 {
         return merge_tasks_weighted_report(base, tasks, weights);
     }
@@ -85,27 +86,13 @@ pub fn merge_tasks_weighted_per_task_dare_report(
     let mut sparse = Vec::with_capacity(tasks.len());
     for (index, task) in tasks.iter().enumerate() {
         let child_seed = seed ^ (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let edits: Vec<Edit> = task
-            .edits()
-            .iter()
-            .filter(|edit| match edit {
-                Edit::SetTrit {
-                    layer, row, col, ..
-                } => crate::dare::keep(child_seed, *layer, *row, *col, rate),
-                Edit::SetBias { layer, row, .. } => {
-                    crate::dare::keep(child_seed, *layer, *row, usize::MAX, rate)
-                }
-                _ => true,
-            })
-            .cloned()
-            .collect();
-        dropped += task.edits().len() - edits.len();
-        sparse.push(TaskVector {
-            base: task.base,
-            edits,
-            scales: task.scales().to_owned(),
-            bias_f32: task.bias_f32().to_vec(),
-        });
+        sparse.push(guard::sparse_task(
+            task,
+            weights[index],
+            child_seed,
+            rate,
+            &mut dropped,
+        ));
     }
     let (mut net, report) = merge_tasks_weighted_report(base, &sparse, weights)?;
     let mut rescale = Vec::new();

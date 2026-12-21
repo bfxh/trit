@@ -10312,7 +10312,11 @@
     },
     {
       "file": "crates/trit-wspace/src/task_merge/dare.rs",
-      "lines": 164
+      "lines": 151
+    },
+    {
+      "file": "crates/trit-wspace/src/task_merge/dare/guard.rs",
+      "lines": 46
     },
     {
       "file": "crates/trit-wspace/src/task_merge/report.rs",
@@ -10328,7 +10332,11 @@
     },
     {
       "file": "crates/trit-wspace/src/transplant.rs",
-      "lines": 88
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/src/transplant/guard.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-wspace/src/trit.rs",
@@ -10925,6 +10933,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round41.rs",
       "lines": 150
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round42.rs",
+      "lines": 126
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
