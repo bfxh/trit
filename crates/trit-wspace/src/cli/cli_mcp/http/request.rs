@@ -8,6 +8,8 @@ use std::io;
 use std::net::TcpStream;
 use std::time::Duration;
 
+use body::BodyPermit;
+
 /// 单连接读写超时：阻塞在半个头/半个体上的连接到点释放，避免慢速攻击占满线程。
 pub(super) const REQUEST_WAIT: Duration = Duration::from_secs(15);
 
@@ -17,6 +19,7 @@ pub(super) struct Request {
     pub(super) path: String,
     pub(super) headers: Vec<(String, String)>,
     pub(super) body: Vec<u8>,
+    _permit: Option<BodyPermit>,
 }
 
 /// 读请求失败时的状态码：400 报文坏、413 太大、411 缺长度/不支持 TE。
@@ -37,70 +40,12 @@ fn reject(status: u16, message: impl Into<String>) -> Rejected {
     }
 }
 
-fn is_token_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte)
-}
-type Head = (String, String, Vec<(String, String)>, usize);
-fn parse_head(head: &str) -> Result<Head, Rejected> {
-    let mut lines = head.split("\r\n");
-    let request_line = lines.next().unwrap_or("");
-    let parts: Vec<&str> = request_line.split(' ').collect();
-    if parts.len() != 3 || parts.iter().any(|part| part.is_empty()) {
-        return Err(reject(400, "请求行必须是 method SP target SP HTTP/1.1"));
-    }
-    let (method, target, version) = (parts[0], parts[1], parts[2]);
-    if !method.bytes().all(is_token_byte)
-        || !target.starts_with('/')
-        || target.bytes().any(|byte| byte <= 0x20 || byte == 0x7f)
-        || version != "HTTP/1.1"
-    {
-        return Err(reject(400, "非法请求行"));
-    }
-    let mut content_length: Option<usize> = None;
-    let mut headers: Vec<(String, String)> = Vec::new();
-    for line in lines {
-        if line.is_empty() {
-            break;
-        }
-        let Some((name, raw_value)) = line.split_once(':') else {
-            return Err(reject(400, "请求头缺少冒号或存在折叠行"));
-        };
-        if name.is_empty() || !name.bytes().all(is_token_byte) {
-            return Err(reject(400, "非法请求头名"));
-        }
-        let value = raw_value.trim_matches([' ', '\t']);
-        if value
-            .bytes()
-            .any(|byte| (byte < 0x20 && byte != b'\t') || byte == 0x7f)
-        {
-            return Err(reject(400, "请求头值含控制字符"));
-        }
-        if name.eq_ignore_ascii_case("content-length") {
-            if content_length.is_some() {
-                return Err(reject(400, "重复的 Content-Length"));
-            }
-            if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
-                return Err(reject(400, "Content-Length 非法"));
-            }
-            let length = value
-                .parse::<usize>()
-                .map_err(|_| reject(400, "Content-Length 非法"))?;
-            content_length = Some(length);
-        } else if name.eq_ignore_ascii_case("transfer-encoding") {
-            return Err(reject(411, "只接受带 Content-Length 的请求"));
-        }
-        headers.push((name.to_string(), value.to_string()));
-    }
-    Ok((
-        method.to_ascii_uppercase(),
-        target.to_string(),
-        headers,
-        content_length.unwrap_or(0),
-    ))
-}
-
+mod body;
 mod deadline;
+pub(super) mod head;
 mod read;
+mod read_head;
+pub(super) use body::BodyBudget;
 pub(super) use read::read_request;
 
 /// `Origin` 只放行本机来源（精确主机 + 合法端口）；防 DNS rebinding 与畸形解析绕过。

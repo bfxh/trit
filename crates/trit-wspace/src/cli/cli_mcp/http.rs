@@ -17,9 +17,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 mod batch;
 mod request;
 mod respond;
-use request::{REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
+use request::{BodyBudget, REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
 use respond::respond;
-
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
 /// 请求体上限：与 stdio 的单帧上限对齐，超过走 413。
@@ -89,6 +88,7 @@ fn bind(addr: &str) -> Result<(TcpListener, SocketAddr), String> {
 
 fn serve_on(listener: TcpListener) -> Result<(), String> {
     let sessions = Arc::new(Sessions::default());
+    let bodies = BodyBudget::new();
     let live = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         let mut stream = stream.map_err(|error| format!("accept 失败：{error}"))?;
@@ -102,10 +102,11 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
             continue;
         }
         let sessions = Arc::clone(&sessions);
+        let bodies = bodies.clone();
         let slot = Arc::clone(&live);
         if thread::Builder::new()
             .spawn(move || {
-                let _ = handle(&mut stream, &sessions);
+                let _ = handle(&mut stream, &sessions, &bodies);
                 slot.fetch_sub(1, Ordering::AcqRel);
             })
             .is_err()
@@ -115,8 +116,8 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
     }
     Ok(())
 }
-fn handle(stream: &mut TcpStream, sessions: &Sessions) -> io::Result<()> {
-    let request = match read_request(stream) {
+fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> io::Result<()> {
+    let request = match read_request(stream, bodies) {
         Ok(request) => request,
         Err(rejected) => {
             let body = rejected.message.into_bytes();
@@ -261,11 +262,10 @@ fn new_session_id() -> String {
 #[rustfmt::skip] fn reason(status: u16) -> &'static str { match status { 200 => "OK", 202 => "Accepted", 204 => "No Content", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed", 408 => "Request Timeout", 411 => "Length Required", 413 => "Payload Too Large", 415 => "Unsupported Media Type", 431 => "Request Header Fields Too Large", 503 => "Service Unavailable", _ => "OK" } }
 
 #[cfg(test)]
-#[path = "http_tests.rs"]
-mod tests;
-
-#[cfg(test)]
 #[path = "http_security_tests.rs"]
 mod security_tests;
+#[cfg(test)]
+#[path = "http_tests.rs"]
+mod tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;
-#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests;
