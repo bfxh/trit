@@ -5,6 +5,7 @@
 use crate::error::{Error, Result};
 use crate::net::Net;
 use crate::trit::Trit;
+mod apply_guard;
 mod coord;
 mod exact;
 mod guard;
@@ -144,9 +145,8 @@ impl Patch {
         for edit in &self.edits {
             ops::validate_one(net, edit)?;
         }
-        Ok(())
+        apply_guard::check_apply(net, &self.edits)
     }
-
     /// 事务式应用：先整体校验，再逐条应用；返回可撤销日志。
     pub fn apply(&self, net: &mut Net) -> Result<Journal> {
         self.validate(net)?;
@@ -159,7 +159,7 @@ impl Patch {
     }
 
     #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
-        for edit in &self.edits { ops::validate_one(net, edit)?; }
+        Patch::validate(self, net)?;
         for edit in &self.edits { ops::apply_one(net, edit); }
         Ok(())
     }

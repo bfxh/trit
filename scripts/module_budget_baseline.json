@@ -9839,6 +9839,10 @@
       "lines": 263
     },
     {
+      "file": "crates/trit-wspace/src/edit/apply_guard.rs",
+      "lines": 32
+    },
+    {
       "file": "crates/trit-wspace/src/edit/coord.rs",
       "lines": 56
     },
@@ -10255,6 +10259,10 @@
       "lines": 305
     },
     {
+      "file": "crates/trit-wspace/src/program/work.rs",
+      "lines": 49
+    },
+    {
       "file": "crates/trit-wspace/src/rebase.rs",
       "lines": 81
     },
@@ -10556,11 +10564,15 @@
     },
     {
       "file": "crates/trit-wspace/src/wsp4.rs",
-      "lines": 236
+      "lines": 224
     },
     {
       "file": "crates/trit-wspace/src/wsp4/bitwriter.rs",
       "lines": 38
+    },
+    {
+      "file": "crates/trit-wspace/src/wsp4/encode.rs",
+      "lines": 31
     },
     {
       "file": "crates/trit-wspace/src/wsp4/huffman.rs",
@@ -11049,6 +11061,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round46.rs",
       "lines": 69
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round47.rs",
+      "lines": 107
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
