@@ -6,6 +6,7 @@
   `lean/TritFormal/NativeVectors.lean` 是否与当前 Rust 生成器逐字一致；
   不一致时退出 1。
 - `python3 scripts/native_lean_align.py --write`：重新生成该文件。
+- `python3 scripts/native_lean_align.py --self-test`：只跑比对器自测。
 
 生成器是 `crates/trit-machines/examples/native_vectors.rs`；Lean 侧用
 `decide` 重算全部字节向量、编解码往返与代表性运行结果。Rust 改了语义
@@ -50,6 +51,28 @@ def render() -> str:
     return proc.stdout.replace("\r\n", "\n").replace("\r", "\n").rstrip() + "\n"
 
 
+def same_vector(actual: str, expected: str) -> bool:
+    """逐字比较两份已规范换行的 Lean 向量文件。"""
+    return actual == expected
+
+
+def self_test() -> int:
+    """比对器自身的最小反证：相等必须判同，任何字节漂移必须判异。"""
+    checks: list[tuple[str, bool]] = []
+
+    def check(label: str, cond: bool) -> None:
+        checks.append((label, bool(cond)))
+
+    check("相同文本判同", same_vector("abc\n", "abc\n"))
+    check("单字节漂移判异", not same_vector("abc\n", "abd\n"))
+    check("换行差异判异", not same_vector("abc\n", "abc"))
+    bad = [label for label, ok in checks if not ok]
+    for label in bad:
+        print(f"FAIL {label}")
+    print(f"self-test: {len(checks) - len(bad)}/{len(checks)} passed")
+    return 1 if bad else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -57,7 +80,14 @@ def main() -> int:
         action="store_true",
         help="把生成内容写回 NativeVectors.lean（默认只核对）",
     )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="只跑比对器自测",
+    )
     args = parser.parse_args()
+    if args.self_test:
+        return self_test()
 
     expected = render()
     if args.write:
@@ -70,7 +100,7 @@ def main() -> int:
         print(f"缺少 {TARGET.relative_to(ROOT)}；先运行 --write", file=sys.stderr)
         return 1
     actual = TARGET.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
-    if actual == expected:
+    if same_vector(actual, expected):
         print(f"NTVM 黄金向量与 Rust 一致：{TARGET.relative_to(ROOT)}")
         return 0
 
