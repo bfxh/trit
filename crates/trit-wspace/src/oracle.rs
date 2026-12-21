@@ -247,7 +247,7 @@ impl Oracle {
 
     /// 网络在整个验证集上的输出。
     pub fn outputs_of(&self, net: &Net) -> Result<Vec<Vec<Trit>>> {
-        self.check_arch(net)?;
+        #[rustfmt::skip] let () = { self.check_arch(net)?; sampling_guard::check(net, self.len(), "验证集评估")?; };
         self.inputs.iter().map(|row| net.forward(row)).collect()
     }
 

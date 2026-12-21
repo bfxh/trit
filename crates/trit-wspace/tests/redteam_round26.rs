@@ -200,11 +200,11 @@ fn r113_shard_cursor_rejects_entry_and_shard_counter_overflow() {
     let (mut header, entry) = normal_shard();
     header["shard"] = json!(usize::MAX);
     let shard_overflow = format!("{header}\n{entry}\n");
-    let mut cursor = ShardCursor::resume(usize::MAX, 0, 0, Vec::new());
+    let mut cursor = ShardCursor::resume(usize::MAX, usize::MAX, 0, Vec::new());
     let error = cursor
         .push(&shard_overflow)
         .expect_err("分片计数溢出必须返回错误");
     assert!(error.to_string().contains("分片计数溢出"), "{error}");
     assert_eq!(cursor.shard_count(), usize::MAX);
-    assert_eq!(cursor.entries(), 0);
+    assert_eq!(cursor.entries(), usize::MAX);
 }

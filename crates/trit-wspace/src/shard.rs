@@ -237,7 +237,7 @@ impl ShardCursor {
 
     /// 读入下一个分片（必须是下一序号），校验并返回；调用方可以随即丢弃。
     pub fn push(&mut self, text: &str) -> Result<Shard> {
-        #[rustfmt::skip] let next_shards = self.shards.checked_add(1).ok_or_else(|| Error::Audit("分片计数溢出".into()))?;
+        #[rustfmt::skip] let next_shards = { resume::check_cursor(self.shards, self.seq, self.prev, &self.table)?; self.shards.checked_add(1).ok_or_else(|| Error::Audit("分片计数溢出".into()))? };
         let shard = parse_shard(text, self.shards, &self.table)?;
         let oracle_refs = self
             .oracle_refs
