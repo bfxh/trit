@@ -43,7 +43,7 @@
   - 落地后 Lean 门（默认开；`--no-lean` 关，并记进更新台账）：负载触碰证明域才跑 ——
     清单是 `.github/lean-scope.txt`（与 CI 的 lean job 同一份，`scripts/lean_scope.py` 判）。
     落地（--apply 快进 + 依赖 fetch）之后在当前树跑 `lake build` + 存在的
-    `scripts/lean_align.py` / `scripts/wsp_lean_align.py`；红 ⇒ 走默认自动回滚。
+    `scripts/lean_align.py` / `scripts/wsp_lean_align.py` / `scripts/native_lean_align.py`；红 ⇒ 走默认自动回滚。
     为什么放在落地后：对齐器要 `cargo run` 载荷代码，落地前跑就违反「判定者不取载荷」；
     落地后这棵树本来就是你的，跑的是本地验证，不是替载荷背书。没装 `lake` ⇒ 红（没跑过
     不等于绿），装 elan 或显式 `--no-lean`。`TRIT_LAKE_BIN` 可指定 lake（允许带参数），
@@ -173,6 +173,8 @@ GATE_EXEMPT = {
                          "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
     "wsp_trace_align.py": "同 wsp_lean_align.py：要先 cargo run 载荷的 lean_canonical_trace 例子；"
                           "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
+    "native_lean_align.py": "同 wsp_lean_align.py：要先 cargo run 载荷的 native_vectors 例子；"
+                            "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
     "lean_scope.py": "按 .github/lean-scope.txt 判作用域，是判据的输入面不是判定门；"
                      "零参数只打印读数，不产红绿",
     "verify.py": "verus 门，CI 带 --install/--json，要 verus 工具链且要编译载荷 ⇒ 判定者不取载荷",
@@ -1146,7 +1148,7 @@ def lean_gate(root: pathlib.Path, lines: list[str]) -> list[str]:
                  + ("超时 ⇒ 没结论按红" if timed_out else tail[:120]))
     if rc != 0:
         red.append("Lean")
-    for script in ("lean_axioms.py", "lean_align.py", "wsp_lean_align.py"):
+    for script in ("lean_axioms.py", "lean_align.py", "wsp_lean_align.py", "native_lean_align.py"):
         script_path = root / "scripts" / script
         if not script_path.is_file():
             continue
