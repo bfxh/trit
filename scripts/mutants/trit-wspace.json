@@ -4852,5 +4852,41 @@
     "pkg": "trit-wspace",
     "filter": "r164_shard_cursor_rejects_invalid_inherited_oracles",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-analyze: 组合枚举工作量护栏比较方向反转",
+    "file": "crates/trit-wspace/src/analyze/work/combination.rs",
+    "old": "    if work > MAX_WORK {\n        return Err(Error::Wire(format!(",
+    "new": "    if work < MAX_WORK {\n        return Err(Error::Wire(format!(",
+    "pkg": "trit-wspace",
+    "filter": "r165_pair_and_triple_combination_work_guard",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-repair: 全候选筛选护栏比较方向反转",
+    "file": "crates/trit-wspace/src/repair/guard.rs",
+    "old": "    let work = candidates\n        .saturating_mul(params_work)\n        .saturating_mul(samples)\n        .saturating_mul(2);\n    if work > MAX_WORK {",
+    "new": "    let work = candidates\n        .saturating_mul(params_work)\n        .saturating_mul(samples)\n        .saturating_mul(2);\n    if work < MAX_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r166_repair_rejects_oversized_candidate_screening",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-repair: BFS 搜索护栏比较方向反转",
+    "file": "crates/trit-wspace/src/repair/guard.rs",
+    "old": "    let work = states\n        .saturating_mul(candidates.len() as u128)\n        .saturating_mul(samples)\n        .saturating_mul(params)\n        .saturating_mul(2);\n    if work > MAX_WORK {",
+    "new": "    let work = states\n        .saturating_mul(candidates.len() as u128)\n        .saturating_mul(samples)\n        .saturating_mul(params)\n        .saturating_mul(2);\n    if work < MAX_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r167_repair_rejects_unbounded_search_budgets",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-repair: 束搜索护栏比较方向反转",
+    "file": "crates/trit-wspace/src/repair/guard.rs",
+    "old": "    let work = depth\n        .saturating_mul(beam)\n        .saturating_mul(candidates as u128)\n        .saturating_mul(samples)\n        .saturating_mul(params)\n        .saturating_mul(2);\n    if work > MAX_WORK {",
+    "new": "    let work = depth\n        .saturating_mul(beam)\n        .saturating_mul(candidates as u128)\n        .saturating_mul(samples)\n        .saturating_mul(params)\n        .saturating_mul(2);\n    if work < MAX_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r167_repair_rejects_unbounded_search_budgets",
+    "target": "test:redteam"
   }
 ]
