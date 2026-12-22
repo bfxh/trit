@@ -7,3 +7,4 @@ lean/TritFormal/Spec/IrPassSpec.lean
 lean/TritFormal/Spec/SimplifySpec.lean
 lean/TritFormal/Spec/IrEvalSpec.lean
 lean/TritFormal/Spec/PackRowSpec.lean
+lean/TritFormal/Spec/MaskLutSpec.lean

@@ -7,7 +7,8 @@
     "crates/trit-eval/src/simplify.rs",
     "crates/trit-ir/src/passes.rs",
     "crates/trit-ir/src/lib.rs",
-    "crates/trit-ops/src/pack.rs"
+    "crates/trit-ops/src/pack.rs",
+    "crates/trit-ops/src/simd.rs"
   ],
   "entries": [
     {
@@ -227,6 +228,26 @@
       "mutants": [
         "packrow-spec-pos-set-wrong-rail",
         "packrow-proof-wrong-rail"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ops-mask-lut",
+      "component": "trit-ops::simd::MASK_LUT",
+      "source_paths": [
+        "crates/trit-ops/src/simd.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "refinement": "maskLut_refines",
+      "triple": {
+        "positive": "maskLut_low_bit_is_neg",
+        "negative": "maskLut_bit_order_matters",
+        "hardened": "maskLut_refines"
+      },
+      "mutants": [
+        "mask-lut-spec-invert-polarity",
+        "mask-lut-proof-wrong-rows"
       ],
       "axiom_policy": "classical-choice"
     }
