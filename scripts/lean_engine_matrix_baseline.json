@@ -198,6 +198,24 @@
         "crates/trit-ops/src/pack.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "trit-ops-mask-lut": {
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "refinement": "maskLut_refines",
+      "triple": {
+        "positive": "maskLut_low_bit_is_neg",
+        "negative": "maskLut_bit_order_matters",
+        "hardened": "maskLut_refines"
+      },
+      "mutants": [
+        "mask-lut-spec-invert-polarity",
+        "mask-lut-proof-wrong-rows"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/simd.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
   "pending": []

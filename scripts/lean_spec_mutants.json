@@ -127,6 +127,22 @@
       "old": "    simpa using railAux_set 1 trits 0 zeroPlane",
       "new": "    simpa using railAux_set (-1) trits 0 zeroPlane",
       "expect": "reject"
+    },
+    {
+      "name": "mask-lut-spec-invert-polarity",
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "old": "  if bitAt b k then -1 else 0",
+      "new": "  if bitAt b k then 0 else -1",
+      "expect": "reject"
+    },
+    {
+      "name": "mask-lut-proof-wrong-rows",
+      "spec": "lean/TritFormal/Spec/MaskLutSpec.lean",
+      "proof": "lean/TritFormal/MaskLutRefines.lean",
+      "old": "def maskLutModel : Nat → Nat → Int := fillTable 256",
+      "new": "def maskLutModel : Nat → Nat → Int := fillTable 255",
+      "expect": "reject"
     }
   ]
 }

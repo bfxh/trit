@@ -194,6 +194,8 @@ import TritFormal.Spec.IrEvalSpec
 import TritFormal.IrEvalRefines
 import TritFormal.Spec.PackRowSpec
 import TritFormal.PackRowRefines
+import TritFormal.Spec.MaskLutSpec
+import TritFormal.MaskLutRefines
 import TritFormal.IrFold
 import TritFormal.IrCse
 import TritFormal.Spec.EvalSpec
