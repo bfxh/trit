@@ -16,8 +16,11 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 
+mod guard;
+mod hash;
 mod plan;
 mod scale;
+pub(crate) use hash::keep;
 
 /// 行级决策的列标记（与偏置的 `usize::MAX` 区分）。
 const ROW_UNIT: usize = usize::MAX - 1;
@@ -89,6 +92,7 @@ fn dare_drop_impl(
     if !rate.is_finite() || !(0.0..1.0).contains(&rate) {
         return Err(Error::InvalidRate { rate });
     }
+    guard::check(base)?;
     if rate == 0.0 {
         return plan::full(base, tuned);
     }
@@ -278,21 +282,4 @@ fn dare_drop_impl(
         kept,
         rescaled_rows,
     })
-}
-
-pub(crate) fn keep(seed: u64, layer: usize, row: usize, col: usize, rate: f32) -> bool {
-    let mixed = seed
-        ^ (layer as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ (row as u64).wrapping_mul(0xD1B5_4A32_D192_ED03)
-        ^ (col as u64).wrapping_mul(0x94D0_49BB_1331_11EB);
-    let hash = splitmix64(mixed);
-    let unit = (hash >> 11) as f64 / 9_007_199_254_740_992.0;
-    unit >= f64::from(rate)
-}
-
-fn splitmix64(mut z: u64) -> u64 {
-    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
 }

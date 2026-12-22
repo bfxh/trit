@@ -9856,7 +9856,15 @@
     },
     {
       "file": "crates/trit-wspace/src/dare.rs",
-      "lines": 298
+      "lines": 285
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/guard.rs",
+      "lines": 25
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/hash.rs",
+      "lines": 18
     },
     {
       "file": "crates/trit-wspace/src/dare/plan.rs",
@@ -10132,7 +10140,15 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-      "lines": 530
+      "lines": 518
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
+      "lines": 48
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
+      "lines": 45
     },
     {
       "file": "crates/trit-wspace/src/mcp/metrics.rs",
@@ -11161,6 +11177,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round51.rs",
       "lines": 65
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round52.rs",
+      "lines": 161
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",

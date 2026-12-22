@@ -4,24 +4,17 @@ use crate::scale::selectors::{parse_block_map, parse_row_map, parse_unit_pattern
 use crate::{Patch, task_merge, to_wsp, wire};
 use serde_json::{Value, json};
 
+mod combine;
+mod task_guard;
+pub(super) use combine::task_combine;
+
 pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let base = mc.load_key(args, "base")?;
     let raws = args
         .get("tasks")
         .and_then(Value::as_array)
         .ok_or("需要 tasks 数组")?;
-    let mut tasks = Vec::with_capacity(raws.len());
     let aligned = flag(args, "aligned");
-    for raw in raws {
-        let text = raw.as_str().ok_or("tasks 必须是字符串数组")?;
-        let tuned = mc.parse_text(text)?;
-        let vector = if aligned {
-            crate::task::TaskVector::between_aligned(&base, &tuned)
-        } else {
-            crate::task::TaskVector::between(&base, &tuned)
-        };
-        tasks.push(vector.map_err(err)?);
-    }
     let dare_rate = args
         .get("dare_rate")
         .and_then(Value::as_f64)
@@ -30,6 +23,9 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
         .get("dare_per_task")
         .and_then(Value::as_f64)
         .map(|rate| rate as f32);
+    if dare_rate.is_some() && dare_per_task.is_some() {
+        return Err("dare_rate 与 dare_per_task 只能给一个".into());
+    }
     let dare_seed = opt_u64(args, "dare_seed", 0);
     let oracle = mc.optional_oracle(args)?;
     let tune_weights = flag(args, "tune_weights");
@@ -41,18 +37,45 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
                 let value = item.as_f64().ok_or("weights 必须全是数字")?;
                 parsed.push(value as f32);
             }
+            if parsed.len() != raws.len() {
+                return Err(format!(
+                    "weights 数量 {} 与 tasks 数量 {} 不一致",
+                    parsed.len(),
+                    raws.len()
+                ));
+            }
             Some(parsed)
         }
         Some(_) => return Err("weights 必须是数字数组".into()),
     };
+    if tune_weights {
+        if oracle.is_none() {
+            return Err("tune_weights 需要 oracle".into());
+        }
+        if weights.is_some() {
+            return Err("tune_weights 与 weights 只能给一个".into());
+        }
+        if flag(args, "tune_with_dare") && dare_rate.is_none() && dare_per_task.is_none() {
+            return Err("tune_with_dare 需要 dare_rate 或 dare_per_task".into());
+        }
+    }
+    task_guard::check_batch(&base, raws.len(), aligned)?;
+    let mut tasks = Vec::with_capacity(raws.len());
+    for raw in raws {
+        let text = raw.as_str().ok_or("tasks 必须是字符串数组")?;
+        let tuned = mc.parse_text(text)?;
+        let vector = if aligned {
+            crate::task::TaskVector::between_aligned(&base, &tuned)
+        } else {
+            crate::task::TaskVector::between(&base, &tuned)
+        };
+        tasks.push(vector.map_err(err)?);
+    }
     let mut tuning = None;
     if tune_weights {
         let Some(oracle_ref) = oracle.as_ref() else {
             return Err("tune_weights 需要 oracle".into());
         };
-        if weights.is_some() {
-            return Err("tune_weights 与 weights 只能给一个".into());
-        }
         let rounds = opt_usize(args, "tune_rounds", 1);
         let metric_name = args
             .get("tune_metric")
@@ -127,7 +150,6 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
         (net, Some(report))
     } else {
         let (net, report) = match (dare_rate, dare_per_task) {
-            (Some(_), Some(_)) => return Err("dare_rate 与 dare_per_task 只能给一个".into()),
             (Some(rate), None) => match weights.as_deref() {
                 Some(weights) => task_merge::merge_tasks_weighted_dare_report(
                     &base, &tasks, weights, rate, dare_seed,
@@ -146,7 +168,7 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
                         .map_err(err)?
                 }
             },
-            (None, None) => unreachable!(),
+            _ => unreachable!(),
         };
         (net, Some(report))
     };
@@ -472,40 +494,6 @@ pub(super) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
             results.iter().map(|row| row["lambda"].clone()).collect();
         Ok(json!({"lambdas": lambdas, "results": results}))
     }
-}
-
-pub(super) fn task_combine(mc: &Mcp, args: &Value) -> Result<Value, String> {
-    let base = mc.load_key(args, "base")?;
-    let task_values = args
-        .get("tasks")
-        .and_then(Value::as_array)
-        .ok_or("需要 tasks 数组")?;
-    let lambdas: Vec<f32> = args
-        .get("lambdas")
-        .and_then(Value::as_array)
-        .ok_or("需要 lambdas 数组")?
-        .iter()
-        .map(|item| {
-            item.as_f64()
-                .map(|value| value as f32)
-                .ok_or_else(|| "lambdas 需要数字数组".to_string())
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut tasks = Vec::with_capacity(task_values.len());
-    for item in task_values {
-        let text = item.as_str().ok_or("tasks 需要字符串数组")?;
-        let net = mc.parse_text(text)?;
-        tasks.push(crate::task::TaskVector::between(&base, &net).map_err(err)?);
-    }
-    let merged = crate::scale::combine_tasks(&base, &tasks, &lambdas).map_err(err)?;
-    let patch = Patch::diff(&base, &merged).map_err(err)?;
-    Ok(json!({
-        "lambdas": lambdas,
-        "summary": wire::net_summary(&merged),
-        "patch": wire::patch_to_value(&patch),
-        "cost": wire::cost_to_value(&patch.cost(&base)),
-        "artifact": to_wsp(&merged),
-    }))
 }
 
 fn render_pattern(parts: &[crate::scale::UnitPart]) -> String {

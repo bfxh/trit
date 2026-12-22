@@ -1236,7 +1236,7 @@
   },
   {
     "name": "wspace-dare: 保留判据取反",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/hash.rs",
     "old": "    unit >= f64::from(rate)",
     "new": "    unit < f64::from(rate)",
     "pkg": "trit-wspace",
@@ -1268,7 +1268,7 @@
   },
   {
     "name": "wspace-dare: 散列不吃种子",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/hash.rs",
     "old": "    let mixed = seed",
     "new": "    let mixed = 0",
     "pkg": "trit-wspace",
@@ -1276,7 +1276,7 @@
   },
   {
     "name": "wspace-dare: 散列不吃行号",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/hash.rs",
     "old": "        ^ (row as u64).wrapping_mul(0xD1B5_4A32_D192_ED03)",
     "new": "        ^ (0 as u64).wrapping_mul(0xD1B5_4A32_D192_ED03)",
     "pkg": "trit-wspace",
@@ -1284,7 +1284,7 @@
   },
   {
     "name": "wspace-dare: 散列不吃列号",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/hash.rs",
     "old": "        ^ (col as u64).wrapping_mul(0x94D0_49BB_1331_11EB);",
     "new": "        ^ (0 as u64).wrapping_mul(0x94D0_49BB_1331_11EB);",
     "pkg": "trit-wspace",
@@ -1292,7 +1292,7 @@
   },
   {
     "name": "wspace-dare: splitmix64 少一轮混合",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/hash.rs",
     "old": "    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);\n    z ^ (z >> 31)",
     "new": "    z ^ (z >> 31)",
     "pkg": "trit-wspace",
@@ -1789,8 +1789,8 @@
   {
     "name": "wspace-tune: MCP 不接线",
     "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "    if tune_weights {",
-    "new": "    if false {",
+    "old": "    if tune_weights {\n        let Some(oracle_ref) = oracle.as_ref() else {",
+    "new": "    if false {\n        let Some(oracle_ref) = oracle.as_ref() else {",
     "pkg": "trit-wspace",
     "filter": "mcp_task_merge_tune_weights"
   },
@@ -5365,5 +5365,86 @@
     "pkg": "trit-wspace",
     "filter": "r207_http_204_omits_content_length",
     "target": "lib"
+  },
+  {
+    "name": "wspace-dare: 差分候选护栏失效",
+    "file": "crates/trit-wspace/src/dare/guard.rs",
+    "old": "    if candidates > MAX_DARE_CANDIDATES {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r208_dare_drop_rejects_large_diff_candidates_before_scan",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-batch: 任务条数上限失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
+    "old": "    if tasks > MAX_TASK_ITEMS {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r209_mcp_task_batches_guard_before_parsing_refs",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-batch: 累计工作量上限失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
+    "old": "    if work > MAX_TASK_WORK {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r209_mcp_task_batches_guard_before_parsing_refs",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-batch: aligned 对齐工作量不计入",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
+    "old": "    let align = if aligned {",
+    "new": "    let align = if false {",
+    "pkg": "trit-wspace",
+    "filter": "r209_mcp_task_batches_guard_before_parsing_refs",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-combine: tasks/lambdas 长度不一致不前置",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
+    "old": "    if task_values.len() != lambdas.len() {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r209_mcp_task_batches_guard_before_parsing_refs",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-merge: dare_rate/dare_per_task 互斥不前置",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "    if dare_rate.is_some() && dare_per_task.is_some() {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r210_mcp_task_merge_validates_options_before_tasks",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-merge: tune_weights 缺 oracle 不前置",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "        if oracle.is_none() {",
+    "new": "        if false {",
+    "pkg": "trit-wspace",
+    "filter": "r210_mcp_task_merge_validates_options_before_tasks",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-merge: weights 长度不一致不前置",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "            if parsed.len() != raws.len() {",
+    "new": "            if false {",
+    "pkg": "trit-wspace",
+    "filter": "r210_mcp_task_merge_validates_options_before_tasks",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-transplant: 输出规模护栏晚于行索引构造",
+    "file": "crates/trit-wspace/src/transplant.rs",
+    "old": "    guard::check(rows.len(), src.cols(), outgoing.map_or(0, |(next_src, _)| next_src.rows()))?;",
+    "new": "    let _ = (&outgoing, src.cols());",
+    "pkg": "trit-wspace",
+    "filter": "r211_transplant_guard_precedes_row_index_build",
+    "target": "test:redteam"
   }
 ]
