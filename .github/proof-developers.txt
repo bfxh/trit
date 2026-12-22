@@ -1,0 +1,12 @@
+# 证明面开发者白名单（Lean / Verus / Kani 共用；由 scripts/proof_touch_guard.py 读取，
+# 本文件自身受保护）。
+#
+# 每行：<GitHub 登录名> [邮箱]   # 注释
+# 身份在白名单里只是「有资格声明开发者授权」，不等于自动放行：
+#   - 本地：同时给 --developer-reason 或 PROOF_TOUCH_DEV_REASON（兼容旧名 LEAN_TOUCH_DEV_REASON；
+#     pre-commit 钩子会拦无理由触碰）；
+#   - CI：同时由开发者在 PR 上打 `proof-touch-approved` 标签（兼容旧标签 `lean-touch-approved`；
+#     外部 PR 作者无权加标签）。
+# 两条都满足才会记成 DEVELOPER_AUTHORIZED_TOUCH 并放行；缺任一条照常按未授权触碰判红。
+# 往本清单加人本身也是触碰，同样需要已有白名单开发者显式授权。
+bfxh bfxh@users.noreply.github.com

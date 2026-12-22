@@ -112,7 +112,18 @@ def extract(kind: str, text: str) -> dict[str, int]:
     raise ValueError(f"未知台账类型: {kind}")
 
 
-def compare(kind: str, rel: str, base_text: str | None, cur_text: str) -> list[str]:
+def _test_surface_unit_exists(root: pathlib.Path, key: str) -> bool:
+    """测试面计数单位是否仍在仓库里；随文件/ crate 一起删除不算删测试。"""
+    name = key.removeprefix("test:")
+    if name.startswith("script/"):
+        return (root / "scripts" / name.removeprefix("script/")).is_file()
+    if name.startswith("crate/"):
+        return (root / "crates" / name.removeprefix("crate/") / "Cargo.toml").is_file()
+    return True
+
+
+def compare(kind: str, rel: str, base_text: str | None, cur_text: str,
+            exists=None) -> list[str]:
     """当前台账相对 base 松了多少处。base 里没有这份台账 ⇒ 新账本，无基线可比。"""
     cur = extract(kind, cur_text)
     if base_text is None:
@@ -121,9 +132,12 @@ def compare(kind: str, rel: str, base_text: str | None, cur_text: str) -> list[s
     out: list[str] = []
     if kind == "test_surface":
         # 反向棘轮：测试面台账是下限（只许多不许少），改小它等于删测试不被拦。
+        # 但计数单位随源文件/ crate 一起删除不算删测试（AGENTS 的删减口径）。
         for key, old in sorted(base.items()):
             value = cur.get(key, 0)
             if value < old:
+                if exists is not None and not exists(key):
+                    continue
                 out.append(f"ratchet-shrunk={rel}::{key}（测试下限 {old} -> {value}；只许变多不许变少）")
         return out
     limit = base.get("limit")
@@ -286,7 +300,8 @@ def run(root: pathlib.Path, base: str) -> int:
                 problems.append(f"ratchet-deleted={rel}（base 里这份台账有数，现在文件没了）")
             continue
         try:
-            problems.extend(compare(kind, rel, base_text, path.read_text(encoding="utf-8")))
+            problems.extend(compare(kind, rel, base_text, path.read_text(encoding="utf-8"),
+                                    lambda key: _test_surface_unit_exists(root, key)))
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"ratchet-bad-shape={rel}（{exc}）")
     problems.extend(role_widening(root, base))
@@ -330,6 +345,12 @@ def self_test() -> int:
     check("test_surface 变少判松",
           loosened("test_surface", ts_base, json.dumps({"crate/a": 2, "script/x.py": 1})), True)
     check("test_surface 删条目判松", loosened("test_surface", ts_base, json.dumps({"crate/a": 3})), True)
+    check("test_surface 源文件已删除的单位放行",
+          bool(compare("test_surface", "x", ts_base, json.dumps({"crate/a": 3}),
+                       lambda _key: False)), False)
+    check("test_surface 源文件仍在却删条目仍判松",
+          bool(compare("test_surface", "x", ts_base, json.dumps({"crate/a": 3}),
+                       lambda _key: True)), True)
     check("test_surface 新增单位放行",
           loosened("test_surface", ts_base,
                    json.dumps({"crate/a": 3, "script/x.py": 1, "script/y.py": 1})), False)

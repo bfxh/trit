@@ -1,0 +1,58 @@
+# 通用证明面触碰守卫的保护清单（唯一来源，由 scripts/proof_touch_guard.py 解释）。
+#
+# 分段：[common] 守卫自身与共享证明门禁；[lean] / [verus] / [kani] 各自证明本体+门禁。
+# 核验某域时使用 [common] + 该域；--domain all 一次核验三类证明面。
+# 口径：只圈「证明本体 + 证明门禁自身」，不圈正常开发的 Rust 实现
+# （改 Rust 仍由对应证明/对齐门禁检查，那是正常软件开发）。
+# 任何一条命中路径的增/删/改/模式变化/未跟踪新文件，都算一次「触碰」：
+#   - 未授权触碰 ⇒ 守卫判红、写哈希链日志、发告警；
+#   - 开发者白名单身份 + 显式授权理由 ⇒ 放行，但仍在日志记成 DEVELOPER_AUTHORIZED_TOUCH；
+#   - 证明面完全未变 ⇒ 输出未触碰收据（base/head、domain、文件数、surface_digest）。
+#
+# 语法：git 风格 glob（** 跨目录，* 不跨 /，? 单字符）；# 开头是注释；路径必须写在段内。
+# 每条 pattern 都要命中至少一个 tracked 文件（脚本 --verify 在 CI 每轮检查）。
+# 每域都必须覆盖守卫脚本自身、清单与白名单（脚本硬判，防「先改清单再失明」）。
+
+[common]
+# 守卫自身、保护清单、白名单与变异登记：任何一项被改都会让全部域判触碰（防改守卫失明）
+scripts/proof_touch_guard.py
+scripts/mutants/scripts__proof_touch_guard.py.json
+.github/proof-touch-protected.txt
+.github/proof-developers.txt
+# 三类证明 CI 入口：任一 workflow 被改都会在全部域被看见（防止改掉某一域守卫步骤）
+.github/workflows/lean.yml
+.github/workflows/verus.yml
+.github/workflows/kani.yml
+# Verus 与 Kani 共用的验证报告门禁/跳过清单（改它等于改证明口径）
+scripts/verify.py
+scripts/verify_report_gate.py
+scripts/mutants/scripts__verify_report_gate.py.json
+.github/verify-skip-allow.txt
+
+[lean]
+# Lean 证明本体、工具链、lake 配置、向量生成脚本
+lean/**
+# 证明域声明与证明门禁（改它们等于改证明口径）
+.github/lean-scope.txt
+.github/lean-pending.txt
+.github/lean-spec-files.txt
+.github/lean-crates.txt
+# Lean 证明门禁脚本与棘轮基线
+scripts/lean_*.py
+scripts/lean_*.json
+scripts/mutants/scripts__lean_*.json
+scripts/native_lean_align.py
+scripts/wsp_lean_align.py
+scripts/wsp_trace_align.py
+scripts/wgsl_lean_align.py
+scripts/ir_align.py
+scripts/prove_align.py
+
+[verus]
+# Verus 规格/证明/桥接测试与工具链；同步门、验证入口与 CI 门禁
+verus/**
+scripts/check_k3_impl.py
+
+[kani]
+# Kani harness 与 CI 门禁；验证入口/报告门禁在 [common]
+crates/trit-core/kani/**

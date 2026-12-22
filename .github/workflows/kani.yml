@@ -27,6 +27,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 证明面触碰守卫（Kani 域）：不判断证明改得好不好，只证明相对 base 有没有被碰。
+      # 未触碰 ⇒ 出收据并继续；白名单开发者带显式授权（PR 标签 proof-touch-approved，
+      # 兼容旧标签 lean-touch-approved）⇒ 记成授权触碰并继续；其余触碰 ⇒ 判红 +
+      # 哈希链日志 + 告警 + step summary + artifact。
+      - name: 证明面触碰守卫自测（Lean/Verus/Kani 正向 + 反向 + 域隔离）
+        run: python3 scripts/proof_touch_guard.py --self-test
+
+      - name: Verify proof touch guard manifest（无死条目、覆盖守卫自身）
+        run: python3 scripts/proof_touch_guard.py --verify
+
+      - name: 证明面触碰守卫（Kani 域：未触碰证明 / 触碰日志 / 告警 / 开发者例外）
+        env:
+          PROOF_TOUCH_ACTOR: ${{ github.event.pull_request.user.login || github.actor }}
+          PROOF_TOUCH_DEV_REASON: ${{ (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'proof-touch-approved') || contains(github.event.pull_request.labels.*.name, 'lean-touch-approved'))) && 'PR label proof-touch-approved' || '' }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+            python3 scripts/proof_touch_guard.py --domain kani --base FETCH_HEAD
+          else
+            python3 scripts/proof_touch_guard.py --domain kani --base HEAD
+          fi
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           toolchain: "1.100.0"
@@ -49,3 +72,15 @@ jobs:
           name: kani-report
           path: kani-report.json
           if-no-files-found: warn
+
+      - name: Upload proof touch audit log (kani)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kani-proof-touch-audit-${{ github.run_id }}
+          path: |
+            .git/proof-touch-audit.jsonl
+            .git/proof-touch-audit.jsonl.head
+            .git/proof-touch-audit.jsonl.alert.json
+          if-no-files-found: ignore
+          retention-days: 30

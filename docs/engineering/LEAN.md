@@ -175,5 +175,5 @@ lake env lean /tmp/Audit.lean
    `docs/engineering/VERIFICATION.md` 的一张三列对照表（人工维护，CI 检查名字存在）。
 4. **SIMD**：见 `VERIFICATION.md` §7 的口径拆分——位级掩码可证，浮点
    AVX2 内核需要 Kani 一类位精确浮点工具，不在 Lean/Verus 的能力范围。
-5. **触碰守卫**：`docs/engineering/LEAN-TOUCH-GUARD.md` 记录证明面未被触碰的核验、审计日志/
-   告警与开发者授权例外（`scripts/lean_touch_guard.py`）。
+5. **触碰守卫**：`docs/engineering/PROOF-TOUCH-GUARD.md` 记录证明面未被触碰的核验、审计日志/
+   告警与开发者授权例外（通用守卫 `scripts/proof_touch_guard.py`，Lean 域由 `lean.yml` 核验）。
