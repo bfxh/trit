@@ -2805,7 +2805,7 @@
   },
   {
     "name": "wspace-mcp-http: 异源 Origin 不再拦（DNS rebinding）",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/precheck.rs",
     "old": "        && !origin_allowed(origin)",
     "new": "        && false",
     "pkg": "trit-wspace",
@@ -2813,7 +2813,7 @@
   },
   {
     "name": "wspace-mcp-http: 不认的协议版本也放行",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/precheck.rs",
     "old": "        && !PROTOCOL_VERSIONS.contains(&version)",
     "new": "        && false",
     "pkg": "trit-wspace",
@@ -4783,7 +4783,7 @@
   },
   {
     "name": "wspace-task-scale: 选择器重复坐标检查放行",
-    "file": "crates/trit-wspace/src/scale/selectors.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
     "old": "        if previous.is_some() {\n            return Err(format!(\n                \"键 {key} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
     "new": "        if previous.is_some() && false {\n            return Err(format!(\n                \"键 {key} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
     "pkg": "trit-wspace",
@@ -5008,7 +5008,7 @@
   },
   {
     "name": "wspace-mcp-http: 非 POST 请求提前返回条件反转",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read.rs",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/checked.rs",
     "old": "    if method != \"POST\" {",
     "new": "    if method == \"POST\" {",
     "pkg": "trit-wspace",
@@ -5229,6 +5229,87 @@
     "new": "        let lambda = lambdas.get(index).copied().unwrap_or(1.0);",
     "pkg": "trit-wspace",
     "filter": "r199_layer_scale_rejects_missing_lambda_for_bias_only_layer",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-http: 头级预检接线关闭",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
+    "old": "        precheck::check(sessions, method, path, headers)",
+    "new": "        let _ = (sessions, method, path, headers); Ok(())",
+    "pkg": "trit-wspace",
+    "filter": "r200_http_precheck_rejects_before_reading_post_body",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 预检不再拦异源 Origin",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/precheck.rs",
+    "old": "        && !origin_allowed(origin)",
+    "new": "        && false",
+    "pkg": "trit-wspace",
+    "filter": "r200_http_precheck_rejects_before_reading_post_body",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 预检未知会话判定反转",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/precheck.rs",
+    "old": "        && !sessions\n            .map\n            .lock()\n            .map(|map| map.contains_key(id))\n            .unwrap_or(false)",
+    "new": "        && sessions\n            .map\n            .lock()\n            .map(|map| map.contains_key(id))\n            .unwrap_or(false)",
+    "pkg": "trit-wspace",
+    "filter": "r200_http_precheck_rejects_before_reading_post_body",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-scale: 映射选择器键数上限关闭",
+    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+    "old": "    if object.len() > MAX_SELECTOR_ENTRIES {",
+    "new": "    if false && object.len() > MAX_SELECTOR_ENTRIES {",
+    "pkg": "trit-wspace",
+    "filter": "r201_scale_map_selectors_cap_entry_count",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 映射选择器键数上限比较方向反转",
+    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+    "old": "    if object.len() > MAX_SELECTOR_ENTRIES {",
+    "new": "    if object.len() >= MAX_SELECTOR_ENTRIES {",
+    "pkg": "trit-wspace",
+    "filter": "r201_scale_map_selectors_cap_entry_count",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 块映射跳过键数上限",
+    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+    "old": "pub(crate) fn parse_block_map(\n    object: &Map<String, Value>,\n) -> Result<BTreeMap<(usize, usize, usize), f32>, String> {\n    check_entries(object)?;",
+    "new": "pub(crate) fn parse_block_map(\n    object: &Map<String, Value>,\n) -> Result<BTreeMap<(usize, usize, usize), f32>, String> {",
+    "pkg": "trit-wspace",
+    "filter": "r201_scale_map_selectors_cap_entry_count",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-weight-program: 权重程序步骤数上限关闭",
+    "file": "crates/trit-wspace/src/weight_program/guard.rs",
+    "old": "    if steps > MAX_PROGRAM_STEPS {",
+    "new": "    if false && steps > MAX_PROGRAM_STEPS {",
+    "pkg": "trit-wspace",
+    "filter": "r202_weight_program_caps_steps_and_cumulative_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-weight-program: 权重程序累计工作量上限关闭",
+    "file": "crates/trit-wspace/src/weight_program/guard.rs",
+    "old": "        work = work.saturating_add(step_work).saturating_add(1);\n        if work > MAX_PROGRAM_WORK {",
+    "new": "        work = work.saturating_add(step_work).saturating_add(1);\n        if false && work > MAX_PROGRAM_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r202_weight_program_caps_steps_and_cumulative_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-weight-program: 序列克隆工作量不计入累计",
+    "file": "crates/trit-wspace/src/weight_program/guard.rs",
+    "old": "                net_work.saturating_add(2)",
+    "new": "                2",
+    "pkg": "trit-wspace",
+    "filter": "r202_weight_program_caps_steps_and_cumulative_work",
     "target": "test:redteam"
   }
 ]

@@ -13,6 +13,7 @@
 //! 被改动或级别与程序不符时拒绝。
 
 mod digest;
+mod guard;
 mod policy;
 mod semantic;
 
@@ -178,13 +179,13 @@ pub fn apply_program(
     program: &WeightProgram,
     policy: &AcceptancePolicy,
 ) -> Result<ProgramReport> {
+    guard::check(net, program, policy)?;
     let before = net.clone();
     let before_digest = checksum(&before);
     let forward_before = match &policy.probe {
         Some(probe) => Some(Behavior::of(&before, probe)?),
         None => None,
     };
-
     let mut candidate = before.clone();
     for step in program.steps() {
         match step {
@@ -208,7 +209,6 @@ pub fn apply_program(
     if level == CertificateLevel::Empirical && policy.probe.is_none() {
         return Ok(rejected(None, "Empirical 程序需要探针证据"));
     }
-
     let probe_ok = match (&policy.probe, rule) {
         (None, ProbeRule::Improvement) => false,
         (None, _) => true,
@@ -234,7 +234,6 @@ pub fn apply_program(
         };
         return Ok(rejected(None, reason));
     }
-
     let mut certificate = Certificate {
         level,
         program_digest: program.digest(),
