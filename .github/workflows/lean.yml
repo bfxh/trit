@@ -93,6 +93,12 @@ jobs:
             python3 scripts/lean_proof_triple.py
           fi
 
+      - name: 引擎语义安全包证明覆盖矩阵（矩阵 + 棘轮 + 文档同步）
+        run: |
+          set -euo pipefail
+          python3 scripts/lean_engine_matrix.py --self-test
+          python3 scripts/lean_engine_matrix.py --verify
+
       - name: 证明域清单没有死条目（每条 pattern 至少命中一个 tracked 文件）
         run: python3 scripts/lean_scope.py --verify
 
@@ -156,7 +162,7 @@ jobs:
           set -euo pipefail
           python3 scripts/lean_proof_triple.py --spec-mutation
 
-      - name: 公理审计（WSP 严格 choice-free；BulkRefines 仅继承 Classical.choice）
+      - name: 公理审计（WSP 严格 choice-free；Bulk*Refines / EvalRefines / IrPassRefines 仅继承 Classical.choice）
         if: steps.scope.outputs.relevant == 'true'
         run: |
           set -euo pipefail

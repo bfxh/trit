@@ -23,6 +23,62 @@
       "old": "andAssign_get a b alg hlen ha.1 hb.1 ha.2 hb.2 i hi",
       "new": "andAssign_get a b .Bochvar hlen ha.1 hb.1 ha.2 hb.2 i hi",
       "expect": "reject"
+    },
+    {
+      "name": "bulk-or-spec-bochvar-to-k3",
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "old": "| .Bochvar => B3.bor x y",
+      "new": "| .Bochvar => K3.kor x y",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-or-proof-wrong-alg",
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "old": "orAssign_get a b alg hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "new": "orAssign_get a b .Bochvar hlen ha.1 hb.1 ha.2 hb.2 i hi",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-not-spec-knot-to-identity",
+      "spec": "lean/TritFormal/Spec/BulkNotSpec.lean",
+      "proof": "lean/TritFormal/BulkNotRefines.lean",
+      "old": "def notScalar (x : Ternary) : Ternary := Ternary.knot x",
+      "new": "def notScalar (x : Ternary) : Ternary := x",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-spec-equiv-drops-symmetry",
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "old": "  bitAnd alg (bitImplies alg a b) (bitImplies alg b a)",
+      "new": "  bitImplies alg a b",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-proof-wrong-or-op",
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "old": "rw [get_bitOr, iha, ihb]",
+      "new": "rw [get_bitAnd, iha, ihb]",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-pass-spec-size-strict",
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "old": "  size_le : exprSize output ≤ exprSize input",
+      "new": "  size_le : exprSize output < exprSize input",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-pass-proof-wrong-alg",
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "old": "sem_eq := fun assign => (evalExpr_fold alg assign e).symm",
+      "new": "sem_eq := fun assign => (evalExpr_fold .k3 assign e).symm",
+      "expect": "reject"
     }
   ]
 }

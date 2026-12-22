@@ -169,6 +169,9 @@ GATE_EXEMPT = {
                              "（lean.yml / verus.yml / kani.yml 各跑本域），落地后由对应证明门在同一棵树上补证",
     "lean_choice_free.py": "要 `lake env lean` 对已编译的目标模块跑 #print axioms，"
                            "审面里既没有 Lean 工具链也不构建载荷；CI 在 lean.yml 的 Build Lean proofs 之后常驻跑",
+    "lean_engine_matrix.py": "只读校验矩阵、文档同步与载荷自己的棘轮基线"
+                             "（scripts/lean_engine_matrix_baseline.json）；审副本里 scripts/ 会被判定者整份盖掉，"
+                             "拿判定者基线判载荷会误杀。CI 每轮跑 --self-test 与 --verify（lean.yml）",
     "wsp_lean_align.py": "同 lean_align.py：要先 cargo run 载荷的 lean_vectors 例子；"
                          "CI 与落地后 Lean 门按存在性调用，落地前不执行载荷代码",
     "wsp_trace_align.py": "同 wsp_lean_align.py：要先 cargo run 载荷的 lean_canonical_trace 例子；"

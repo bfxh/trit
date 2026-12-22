@@ -27,6 +27,10 @@ import TritFormal.TriPlaneHeapAssignB
 import TritFormal.TriPlaneHeapAssignDispatch
 import TritFormal.Spec.BulkSpec
 import TritFormal.BulkRefines
+import TritFormal.Spec.BulkOrSpec
+import TritFormal.BulkOrRefines
+import TritFormal.Spec.BulkNotSpec
+import TritFormal.BulkNotRefines
 import TritFormal.TriPlaneHeapAssignDispatchEq
 import TritFormal.TriPlaneSetAt
 import TritFormal.TriPlaneSetFrame
@@ -188,6 +192,10 @@ import TritFormal.EquivCert
 import TritFormal.IrSemantics
 import TritFormal.IrFold
 import TritFormal.IrCse
+import TritFormal.Spec.EvalSpec
+import TritFormal.EvalRefines
+import TritFormal.Spec.IrPassSpec
+import TritFormal.IrPassRefines
 import TritFormal.SyncMerge
 import TritFormal.KeyRotation
 import TritFormal.HybridTranscript
@@ -279,6 +287,10 @@ TritFormal
 ├── TritFormal.TriPlaneHeapAssignDispatch  Algebra 枚举分派 / both_binary 与 K3/Ł3/B3 分支选择
 ├── TritFormal.Spec.BulkSpec  隔离规格：and_assign 标量语义 / Canonical / AndRefines（纯定义）
 ├── TritFormal.BulkRefines  端到端 refinement：HeapVec → toPacked → 标量 K3/Ł3/B3 语义定理链
+├── TritFormal.Spec.BulkOrSpec  隔离规格：or_assign 标量语义 / Canonical / OrRefines（纯定义）
+├── TritFormal.BulkOrRefines  端到端 refinement：or_assign 堆布局 → orScalar
+├── TritFormal.Spec.BulkNotSpec  隔离规格：not 标量语义 / Canonical / NotRefines（纯定义）
+├── TritFormal.BulkNotRefines  端到端 refinement：not 堆布局 → notScalar
 ├── TritFormal.TriPlaneHeapAssignDispatchEq  纯二值归约 / K3/Ł3/B3 等于 binary
 ├── TritFormal.TriPlaneSetAt  try_set 纯函数写入 / 写后读 / 良构保持
 ├── TritFormal.TriPlaneSetFrame  写入 frame / 异位读出不变

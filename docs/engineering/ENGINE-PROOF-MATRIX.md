@@ -1,0 +1,23 @@
+# 引擎语义安全包：证明覆盖矩阵
+
+> 由 `python3 scripts/lean_engine_matrix.py --write-doc` 从
+> `scripts/lean_engine_matrix.json` 生成；CI 用 `--verify` 检查本文件与矩阵一致。
+> 覆盖口径：Lean 模型层 refinement + 纯规格隔离 + 规格反向变异 + 公理审计；
+> 改动受保护证明面时仍受 `scripts/proof_touch_guard.py` 的 `[lean]` 域守卫。
+
+| 覆盖项 | 引擎路径 | 纯规格 Spec | 证明模块 / refinement | 规格反向变异 | 公理策略 |
+|---|---|---|---|---|---|
+| **trit-core::bulk::TriVec::and_assign**<br>`tri-vec-and-assign` | `crates/trit-core/src/bulk.rs` | `lean/TritFormal/Spec/BulkSpec.lean` | `lean/TritFormal/BulkRefines.lean`<br>`andAssign_refines` | `bulk-spec-bochvar-to-k3`<br>`bulk-spec-kleene-to-b3`<br>`bulk-proof-wrong-alg` | `classical-choice` |
+| **trit-core::bulk::TriVec::or_assign**<br>`tri-vec-or-assign` | `crates/trit-core/src/bulk.rs` | `lean/TritFormal/Spec/BulkOrSpec.lean` | `lean/TritFormal/BulkOrRefines.lean`<br>`orAssign_refines` | `bulk-or-spec-bochvar-to-k3`<br>`bulk-or-proof-wrong-alg` | `classical-choice` |
+| **trit-core::bulk::TriVec::not**<br>`tri-vec-not` | `crates/trit-core/src/bulk.rs` | `lean/TritFormal/Spec/BulkNotSpec.lean` | `lean/TritFormal/BulkNotRefines.lean`<br>`not_refines` | `bulk-not-spec-knot-to-identity` | `classical-choice` |
+| **trit-eval::eval_bitwise**<br>`trit-eval-bitwise` | `crates/trit-eval/src/eval.rs` | `lean/TritFormal/Spec/EvalSpec.lean` | `lean/TritFormal/EvalRefines.lean`<br>`evalBit_refines` | `eval-spec-equiv-drops-symmetry`<br>`eval-proof-wrong-or-op` | `classical-choice` |
+| **trit-ir::passes::ConstantFold**<br>`trit-ir-constant-fold` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/IrPassSpec.lean` | `lean/TritFormal/IrPassRefines.lean`<br>`fold_refines` | `ir-pass-spec-size-strict`<br>`ir-pass-proof-wrong-alg` | `classical-choice` |
+| **trit-ir::passes::Cse**<br>`trit-ir-cse` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/IrPassSpec.lean` | `lean/TritFormal/IrPassRefines.lean`<br>`cse_refines` | `ir-pass-spec-size-strict`<br>`ir-pass-proof-wrong-alg` | `classical-choice` |
+
+三件套明细（正例 / 反例 / 加固）见 `scripts/lean_engine_matrix.json` 与各证明模块尾部标记；
+规格隔离与 `--spec-mutation` 由 `.github/workflows/lean.yml` 运行。
+
+## 尚未覆盖的引擎面（pending，只减不增）
+
+- `trit-eval::simplify`（`crates/trit-eval/src/simplify.rs`）：规则多且按代数分派（含 Bochvar 无吸收律、语义常量检测）；本轮先覆盖 eval_bitwise 与 IR ConstantFold/CSE，simplify 留作下一棘轮
+- `trit-ir::passes::Simplify`（`crates/trit-ir/src/passes.rs`）：Rust Simplify pass 委托 trit-eval::simplify_with；待 simplify refinement 后纳入矩阵
