@@ -144,6 +144,42 @@
         "crates/trit-ir/src/passes.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "trit-ir-from-expr": {
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "refinement": "irCompile_refines",
+      "triple": {
+        "positive": "irEval_positive",
+        "negative": "irEval_negative",
+        "hardened": "irEval_refines"
+      },
+      "mutants": [
+        "ir-eval-spec-size-to-lt",
+        "ir-eval-proof-wrong-direction"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ir-eval": {
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "refinement": "irEval_refines",
+      "triple": {
+        "positive": "irEval_positive",
+        "negative": "irEval_negative",
+        "hardened": "irEval_refines"
+      },
+      "mutants": [
+        "ir-eval-spec-size-to-lt",
+        "ir-eval-proof-wrong-direction"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
   "pending": []

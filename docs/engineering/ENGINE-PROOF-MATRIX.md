@@ -15,6 +15,8 @@
 | **trit-ir::passes::Cse**<br>`trit-ir-cse` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/IrPassSpec.lean` | `lean/TritFormal/IrPassRefines.lean`<br>`cse_refines` | `ir-pass-spec-size-strict`<br>`ir-pass-proof-wrong-alg` | `classical-choice` |
 | **trit-eval::simplify**<br>`trit-eval-simplify` | `crates/trit-eval/src/simplify.rs` | `lean/TritFormal/Spec/SimplifySpec.lean` | `lean/TritFormal/SimplifyRefines.lean`<br>`simplifyWith_refines` | `simplify-spec-size-implies-true`<br>`simplify-proof-wrong-implies-k3` | `classical-choice` |
 | **trit-ir::passes::Simplify**<br>`trit-ir-simplify` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/SimplifySpec.lean` | `lean/TritFormal/SimplifyRefines.lean`<br>`irSimplify_refines` | `simplify-spec-size-implies-true`<br>`simplify-proof-wrong-implies-k3` | `classical-choice` |
+| **trit-ir::Ir::from_expr**<br>`trit-ir-from-expr` | `crates/trit-ir/src/lib.rs` | `lean/TritFormal/Spec/IrEvalSpec.lean` | `lean/TritFormal/IrEvalRefines.lean`<br>`irCompile_refines` | `ir-eval-spec-size-to-lt`<br>`ir-eval-proof-wrong-direction` | `classical-choice` |
+| **trit-ir::Ir::from_expr + Ir::eval**<br>`trit-ir-eval` | `crates/trit-ir/src/lib.rs` | `lean/TritFormal/Spec/IrEvalSpec.lean` | `lean/TritFormal/IrEvalRefines.lean`<br>`irEval_refines` | `ir-eval-spec-size-to-lt`<br>`ir-eval-proof-wrong-direction` | `classical-choice` |
 
 三件套明细（正例 / 反例 / 加固）见 `scripts/lean_engine_matrix.json` 与各证明模块尾部标记；
 规格隔离与 `--spec-mutation` 由 `.github/workflows/lean.yml` 运行。

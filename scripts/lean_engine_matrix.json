@@ -5,7 +5,8 @@
     "crates/trit-core/src/bulk.rs",
     "crates/trit-eval/src/eval.rs",
     "crates/trit-eval/src/simplify.rs",
-    "crates/trit-ir/src/passes.rs"
+    "crates/trit-ir/src/passes.rs",
+    "crates/trit-ir/src/lib.rs"
   ],
   "entries": [
     {
@@ -165,6 +166,46 @@
       "mutants": [
         "simplify-spec-size-implies-true",
         "simplify-proof-wrong-implies-k3"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ir-from-expr",
+      "component": "trit-ir::Ir::from_expr",
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "refinement": "irCompile_refines",
+      "triple": {
+        "positive": "irEval_positive",
+        "negative": "irEval_negative",
+        "hardened": "irEval_refines"
+      },
+      "mutants": [
+        "ir-eval-spec-size-to-lt",
+        "ir-eval-proof-wrong-direction"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ir-eval",
+      "component": "trit-ir::Ir::from_expr + Ir::eval",
+      "source_paths": [
+        "crates/trit-ir/src/lib.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "refinement": "irEval_refines",
+      "triple": {
+        "positive": "irEval_positive",
+        "negative": "irEval_negative",
+        "hardened": "irEval_refines"
+      },
+      "mutants": [
+        "ir-eval-spec-size-to-lt",
+        "ir-eval-proof-wrong-direction"
       ],
       "axiom_policy": "classical-choice"
     }

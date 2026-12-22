@@ -190,6 +190,8 @@ import TritFormal.ModNCert
 import TritFormal.WitnessCert
 import TritFormal.EquivCert
 import TritFormal.IrSemantics
+import TritFormal.Spec.IrEvalSpec
+import TritFormal.IrEvalRefines
 import TritFormal.IrFold
 import TritFormal.IrCse
 import TritFormal.Spec.EvalSpec
