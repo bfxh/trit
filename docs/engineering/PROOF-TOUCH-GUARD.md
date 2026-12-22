@@ -25,9 +25,10 @@
 - 三个 workflow 都放在 `[common]`：任一证明 CI 入口被改，其余未被改的 workflow 跑的守卫
   仍能看见并拦截，避免「只改某一域 workflow 删掉守卫步骤」造成失明。
 - 每个域必须非空且包含核心锚点（`lean/**`、`verus/**`、`crates/trit-core/kani/**`），
-  且 `common + 该域` 必须覆盖守卫脚本/清单/白名单三条自身路径，否则 fail-closed。
+  且 `common + 该域` 必须覆盖守卫脚本/清单/白名单三条自身路径，否则 fail-closed
+  （由 `scripts/proof_touch_guard.py` 的 `load_manifest` 硬判）。
 - 清单 grammar：`[section]` 分段；git 风格 glob（`**` 跨目录、`*` 不跨 `/`、`?` 单字符）；
-  `#` 开头为注释；每条 pattern 必须命中至少一个 tracked 文件（`--verify` 检查死条目）。
+  `#` 开头为注释；每条 pattern 必须命中至少一个 tracked 文件（`scripts/proof_touch_guard.py --verify` 检查死条目）。
 
 ## 3. 判定
 
