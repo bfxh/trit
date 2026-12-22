@@ -38,6 +38,9 @@ scripts/lean_proof_triple.py
 scripts/lean_proof_triple_baseline.json
 scripts/lean_choice_free.py
 scripts/lean_spec_mutants.json
+scripts/lean_engine_matrix.py
+scripts/lean_engine_matrix.json
+scripts/lean_engine_matrix_baseline.json
 scripts/lean_scope.py
 .github/lean-scope.txt
 .github/lean-pending.txt

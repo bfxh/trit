@@ -1,0 +1,56 @@
+[
+  {
+    "name": "lean-engine-matrix: refinement 不存在不判红",
+    "file": "scripts/lean_engine_matrix.py",
+    "old": "    elif refinement not in declared:\n        errs.append(f\"[{eid}] proof 里找不到 refinement 定理 `{refinement}`\")",
+    "new": "    elif False:\n        errs.append(f\"[{eid}] proof 里找不到 refinement 定理 `{refinement}`\")",
+    "pkg": "scripts/lean_engine_matrix.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-engine-matrix: negative 形状过松不判红",
+    "file": "scripts/lean_engine_matrix.py",
+    "old": "        if stmt is not None and not any(shape in stmt for shape in NEGATIVE_SHAPES):",
+    "new": "        if False:",
+    "pkg": "scripts/lean_engine_matrix.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-engine-matrix: 缺失变异条目不判红",
+    "file": "scripts/lean_engine_matrix.py",
+    "old": "                if item is None:\n                    errs.append(f\"[{eid}] 变异 `{name}` 不在 {SPEC_MUTANTS}\")\n                    continue",
+    "new": "                if item is None:\n                    continue",
+    "pkg": "scripts/lean_engine_matrix.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-engine-matrix: 公理策略放宽不判红",
+    "file": "scripts/lean_engine_matrix.py",
+    "old": "                if policy == \"classical-choice\" and not has_choice:",
+    "new": "                if False:",
+    "pkg": "scripts/lean_engine_matrix.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-engine-matrix: pending 增长不判红",
+    "file": "scripts/lean_engine_matrix.py",
+    "old": "    if extra:\n        errs.append(f\"反向棘轮：pending 新增了未证明缺口 {extra}（覆盖不许倒退）\")",
+    "new": "    if False:\n        errs.append(f\"反向棘轮：pending 新增了未证明缺口 {extra}（覆盖不许倒退）\")",
+    "pkg": "scripts/lean_engine_matrix.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-engine-matrix: 文档漂移不判红",
+    "file": "scripts/lean_engine_matrix.py",
+    "old": "    if actual != want:\n        return [f\"{DOC}: 与矩阵渲染结果不一致，请运行 --write-doc 并提交\"]",
+    "new": "    if False:\n        return [f\"{DOC}: 与矩阵渲染结果不一致，请运行 --write-doc 并提交\"]",
+    "pkg": "scripts/lean_engine_matrix.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

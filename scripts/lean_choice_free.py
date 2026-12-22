@@ -30,6 +30,10 @@ TARGETS = {
     "lean/TritFormal/WSPDiff.lean": STRICT_ALLOWED,
     "lean/TritFormal/WSPPatchDsl.lean": STRICT_ALLOWED,
     "lean/TritFormal/BulkRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BulkOrRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BulkNotRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/EvalRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/IrPassRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 
@@ -145,7 +149,8 @@ def judge(root: pathlib.Path) -> tuple[int, list[str]]:
         ]
     return 0, [
         f"公理审计：通过（{len(decls)} 条定理，{len(TARGETS)} 个文件；"
-        "WSP 补丁三文件严格 propext / Quot.sound，BulkRefines 额外只允许继承的 Classical.choice）"
+        "WSP 补丁三文件严格 propext / Quot.sound，"
+        "Bulk*Refines / EvalRefines / IrPassRefines 额外只允许继承的 Classical.choice）"
     ]
 
 

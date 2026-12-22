@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "description": "引擎语义安全包：引擎热路径 → 纯规格 → refinement 定理 → 证明三件套 → 规格反向变异 → 公理审计 的覆盖矩阵",
+  "required_source_paths": [
+    "crates/trit-core/src/bulk.rs",
+    "crates/trit-eval/src/eval.rs",
+    "crates/trit-ir/src/passes.rs"
+  ],
+  "entries": [
+    {
+      "id": "tri-vec-and-assign",
+      "component": "trit-core::bulk::TriVec::and_assign",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "refinement": "andAssign_refines",
+      "triple": {
+        "positive": "andScalar_eq_k3_of_binary",
+        "negative": "andScalar_k3_ne_b3",
+        "hardened": "andAssign_refines"
+      },
+      "mutants": [
+        "bulk-spec-bochvar-to-k3",
+        "bulk-spec-kleene-to-b3",
+        "bulk-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "tri-vec-or-assign",
+      "component": "trit-core::bulk::TriVec::or_assign",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "refinement": "orAssign_refines",
+      "triple": {
+        "positive": "orScalar_eq_k3_of_binary",
+        "negative": "orScalar_k3_ne_b3",
+        "hardened": "orAssign_refines"
+      },
+      "mutants": [
+        "bulk-or-spec-bochvar-to-k3",
+        "bulk-or-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "tri-vec-not",
+      "component": "trit-core::bulk::TriVec::not",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkNotSpec.lean",
+      "proof": "lean/TritFormal/BulkNotRefines.lean",
+      "refinement": "not_refines",
+      "triple": {
+        "positive": "notScalar_involutive",
+        "negative": "notScalar_true_ne_false",
+        "hardened": "not_refines"
+      },
+      "mutants": [
+        "bulk-not-spec-knot-to-identity"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-eval-bitwise",
+      "component": "trit-eval::eval_bitwise",
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "refinement": "evalBit_refines",
+      "triple": {
+        "positive": "get_bitEquiv",
+        "negative": "evalOp_k3_ne_l3_xor",
+        "hardened": "evalBit_refines"
+      },
+      "mutants": [
+        "eval-spec-equiv-drops-symmetry",
+        "eval-proof-wrong-or-op"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ir-constant-fold",
+      "component": "trit-ir::passes::ConstantFold",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "refinement": "fold_refines",
+      "triple": {
+        "positive": "fold_refines",
+        "negative": "evalOp_k3_ne_b3_and",
+        "hardened": "cse_refines"
+      },
+      "mutants": [
+        "ir-pass-spec-size-strict",
+        "ir-pass-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ir-cse",
+      "component": "trit-ir::passes::Cse",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "refinement": "cse_refines",
+      "triple": {
+        "positive": "fold_refines",
+        "negative": "evalOp_k3_ne_b3_and",
+        "hardened": "cse_refines"
+      },
+      "mutants": [
+        "ir-pass-spec-size-strict",
+        "ir-pass-proof-wrong-alg"
+      ],
+      "axiom_policy": "classical-choice"
+    }
+  ],
+  "pending": [
+    {
+      "surface": "trit-eval::simplify",
+      "source": "crates/trit-eval/src/simplify.rs",
+      "reason": "规则多且按代数分派（含 Bochvar 无吸收律、语义常量检测）；本轮先覆盖 eval_bitwise 与 IR ConstantFold/CSE，simplify 留作下一棘轮"
+    },
+    {
+      "surface": "trit-ir::passes::Simplify",
+      "source": "crates/trit-ir/src/passes.rs",
+      "reason": "Rust Simplify pass 委托 trit-eval::simplify_with；待 simplify refinement 后纳入矩阵"
+    }
+  ]
+}

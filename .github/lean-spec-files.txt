@@ -1,2 +1,6 @@
 # Lean 纯规格文件清单（规格隔离门；增删需与证明/变异清单同步）
 lean/TritFormal/Spec/BulkSpec.lean
+lean/TritFormal/Spec/BulkOrSpec.lean
+lean/TritFormal/Spec/BulkNotSpec.lean
+lean/TritFormal/Spec/EvalSpec.lean
+lean/TritFormal/Spec/IrPassSpec.lean

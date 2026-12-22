@@ -210,5 +210,6 @@
   "script/wsp_trace_align.py": 0,
   "script/wt_target.py": 1,
   "script/yara_diff.py": 1,
-  "script/yara_scale.py": 1
+  "script/yara_scale.py": 1,
+  "script/lean_engine_matrix.py": 1
 }
