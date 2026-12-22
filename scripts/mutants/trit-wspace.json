@@ -4739,8 +4739,8 @@
   {
     "name": "wspace-merge: align 跳过累计工作量检查",
     "file": "crates/trit-wspace/src/merge.rs",
-    "old": "    guard::total::check(&current)?;",
-    "new": "    let _ = &current;",
+    "old": "    guard::total::check(other)?;",
+    "new": "    let _ = guard::total::check(other);",
     "pkg": "trit-wspace",
     "filter": "r152_align_rejects_cumulative_hidden_work",
     "target": "test:redteam"
@@ -5311,5 +5311,59 @@
     "pkg": "trit-wspace",
     "filter": "r202_weight_program_caps_steps_and_cumulative_work",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 模式集合范围条目不计数",
+    "file": "crates/trit-wspace/src/scale/guard/setup.rs",
+    "old": "            crate::scale::UnitPart::Ranges(ranges) => ranges.len().max(1) as u128,",
+    "new": "            crate::scale::UnitPart::Ranges(_) => 1,",
+    "pkg": "trit-wspace",
+    "filter": "r203_pattern_setup_guard_counts_ranges",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 模式范围段总数上限关闭",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+    "old": "        if *total_ranges >= MAX_PATTERN_RANGES {",
+    "new": "        if false && *total_ranges >= MAX_PATTERN_RANGES {",
+    "pkg": "trit-wspace",
+    "filter": "r204_pattern_parser_caps_total_ranges",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 模式范围段总数上限比较方向反转",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+    "old": "        if *total_ranges >= MAX_PATTERN_RANGES {",
+    "new": "        if *total_ranges > MAX_PATTERN_RANGES {",
+    "pkg": "trit-wspace",
+    "filter": "r204_pattern_parser_caps_total_ranges",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-http: 错误响应 Content-Type 退化为 JSON",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond.rs",
+    "old": "    if matches!(body.first(), Some(b'{' | b'[')) {",
+    "new": "    if true {",
+    "pkg": "trit-wspace",
+    "filter": "r206_http_error_content_types_match_body",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 文本响应仍标成 JSON",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond.rs",
+    "old": "        \"text/plain; charset=utf-8\",",
+    "new": "        \"application/json\",",
+    "pkg": "trit-wspace",
+    "filter": "r206_http_error_content_types_match_body",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 204 响应仍带 Content-Length",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/respond.rs",
+    "old": "    if status != 204 {",
+    "new": "    if status != 0 {",
+    "pkg": "trit-wspace",
+    "filter": "r207_http_204_omits_content_length",
+    "target": "lib"
   }
 ]

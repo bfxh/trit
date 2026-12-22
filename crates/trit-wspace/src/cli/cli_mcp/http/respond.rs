@@ -22,7 +22,43 @@ pub(super) fn respond(
     extra: &[(&str, &str)],
     body: &[u8],
 ) -> io::Result<()> {
-    respond_within(stream, status, extra, body, REQUEST_WAIT)
+    respond_within(
+        stream,
+        status,
+        extra,
+        body,
+        "application/json",
+        REQUEST_WAIT,
+    )
+}
+
+pub(super) fn respond_text(
+    stream: &mut TcpStream,
+    status: u16,
+    extra: &[(&str, &str)],
+    body: &[u8],
+) -> io::Result<()> {
+    respond_within(
+        stream,
+        status,
+        extra,
+        body,
+        "text/plain; charset=utf-8",
+        REQUEST_WAIT,
+    )
+}
+
+pub(super) fn respond_auto(
+    stream: &mut TcpStream,
+    status: u16,
+    extra: &[(&str, &str)],
+    body: &[u8],
+) -> io::Result<()> {
+    if matches!(body.first(), Some(b'{' | b'[')) {
+        respond(stream, status, extra, body)
+    } else {
+        respond_text(stream, status, extra, body)
+    }
 }
 
 pub(super) fn respond_within<W: TimedWrite>(
@@ -30,16 +66,17 @@ pub(super) fn respond_within<W: TimedWrite>(
     status: u16,
     extra: &[(&str, &str)],
     body: &[u8],
+    content_type: &str,
     budget: Duration,
 ) -> io::Result<()> {
     let deadline = Instant::now() + budget;
-    let mut head = format!(
-        "HTTP/1.1 {status} {}\r\nContent-Length: {}\r\nConnection: close\r\n",
-        super::reason(status),
-        body.len()
-    );
+    let mut head = format!("HTTP/1.1 {status} {}\r\n", super::reason(status));
+    if status != 204 {
+        head.push_str(&format!("Content-Length: {}\r\n", body.len()));
+    }
+    head.push_str("Connection: close\r\n");
     if !body.is_empty() {
-        head.push_str("Content-Type: application/json\r\n");
+        head.push_str(&format!("Content-Type: {content_type}\r\n"));
     }
     for (name, value) in extra {
         head.push_str(&format!("{name}: {value}\r\n"));
@@ -73,59 +110,5 @@ fn write_all_until<W: TimedWrite>(
 }
 
 #[cfg(test)]
-mod tests {
-    use std::io::{self, Write};
-    use std::thread;
-    use std::time::{Duration, Instant};
-
-    use super::{TimedWrite, respond_within};
-
-    struct SlowSocket {
-        chunk: usize,
-        delay: Duration,
-        max_timeout: Duration,
-    }
-
-    impl Write for SlowSocket {
-        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            thread::sleep(self.delay);
-            Ok(bytes.len().min(self.chunk))
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
-    impl TimedWrite for SlowSocket {
-        fn set_write_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> {
-            self.max_timeout = self.max_timeout.max(timeout.unwrap_or_default());
-            Ok(())
-        }
-    }
-
-    #[test]
-    fn r151_response_write_has_total_deadline() {
-        let mut socket = SlowSocket {
-            chunk: 16,
-            delay: Duration::from_millis(25),
-            max_timeout: Duration::ZERO,
-        };
-        let body = vec![b'x'; 160];
-        let started = Instant::now();
-        let result = respond_within(&mut socket, 200, &[], &body, Duration::from_millis(80));
-        assert!(
-            matches!(
-                result.map_err(|error| error.kind()),
-                Err(io::ErrorKind::TimedOut)
-            ),
-            "慢读客户端应耗尽总期限"
-        );
-        assert!(
-            socket.max_timeout <= Duration::from_millis(80),
-            "每次写超时不得超过剩余预算：{:?}",
-            socket.max_timeout
-        );
-        assert!(started.elapsed() >= Duration::from_millis(80));
-    }
-}
+#[path = "respond_tests.rs"]
+mod tests;

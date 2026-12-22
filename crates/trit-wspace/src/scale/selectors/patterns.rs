@@ -7,6 +7,10 @@ use serde_json::{Map, Value};
 use crate::scale::{UnitPart, UnitPattern};
 
 pub(crate) const MAX_UNIT_PATTERNS: usize = 4096;
+/// 单个 `task_scale` 选择器所有模式的范围段总数上限：挡住用大量 `|` 段放大解析内存。
+pub(crate) const MAX_PATTERN_RANGES: usize = 65_536;
+mod key;
+use key::pattern_key;
 
 pub(crate) fn parse_unit_patterns(
     object: &Map<String, Value>,
@@ -20,6 +24,7 @@ pub(crate) fn parse_unit_patterns(
     }
     let mut patterns = Vec::with_capacity(object.len());
     let mut seen = HashSet::with_capacity(object.len());
+    let mut total_ranges = 0usize;
     for (key, value) in object {
         let parts: Vec<&str> = key.split(':').collect();
         if parts.len() != arity {
@@ -27,7 +32,10 @@ pub(crate) fn parse_unit_patterns(
         }
         let mut parsed = Vec::with_capacity(arity);
         for part in parts {
-            parsed.push(parse_pattern_part(part).map_err(|error| format!("键 {key}: {error}"))?);
+            parsed.push(
+                parse_pattern_part(part, &mut total_ranges)
+                    .map_err(|error| format!("键 {key}: {error}"))?,
+            );
         }
         let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
         if !seen.insert(pattern_key(&parsed)) {
@@ -41,25 +49,16 @@ pub(crate) fn parse_unit_patterns(
     Ok(patterns)
 }
 
-fn pattern_key(parts: &[UnitPart]) -> Vec<Vec<(usize, usize)>> {
-    parts
-        .iter()
-        .map(|part| match part {
-            UnitPart::Any => Vec::new(),
-            UnitPart::Ranges(ranges) => ranges
-                .iter()
-                .map(|range| (*range.start(), *range.end()))
-                .collect(),
-        })
-        .collect()
-}
-
-fn parse_pattern_part(part: &str) -> Result<UnitPart, String> {
+fn parse_pattern_part(part: &str, total_ranges: &mut usize) -> Result<UnitPart, String> {
     if part == "*" {
         return Ok(UnitPart::Any);
     }
     let mut ranges = Vec::new();
     for piece in part.split('|') {
+        if *total_ranges >= MAX_PATTERN_RANGES {
+            return Err(format!("模式范围段总数超过上限 {MAX_PATTERN_RANGES}"));
+        }
+        *total_ranges += 1;
         let piece = piece.trim();
         if piece.is_empty() {
             return Err(format!("{part} 有空段"));
