@@ -195,12 +195,13 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 | `trit-ir::passes::Simplify` | 同上 | `irSimplify_refines` | Rust pass 委托 `trit-eval::simplify_with`（默认选项），继承同一 refinement；节点表重建语义由 `compile_correct` 承接 |
 | `trit-ir::Ir::from_expr` | `Spec/IrEvalSpec.lean` / `IrEvalRefines.lean` | `irCompile_refines` | 编译节点表的根下标落在表内、节点数等于表达式树大小；模型对应 `Ir::from_expr` 的 arena 构建 |
 | `trit-ir::Ir::eval` | 同上 | `irEval_refines` | 把 `IrSemantics` 的 `compile_correct` 收束到隔离契约：先编译再按绝对下标线性求值，根值等于原表达式求值；反例 `irEval_negative` |
+| `trit-ops::pack::pack_row` | `Spec/PackRowSpec.lean` / `PackRowRefines.lean` | `packRow_refines` | 64 位双导轨逐位 refinement：按 trit 下标把 `+1` / `-1` 写入 `pos` / `neg` 对应字位、不产生额外位，且超出 `bpr` 个字的字保持清零；正例 `packRow_neg_only_pos_zero`、反例 `packRow_pos_ne_neg` |
 
-- **纯规格隔离**：新增 6 个 Spec 文件（`BulkOrSpec` / `BulkNotSpec` / `EvalSpec` / `IrPassSpec` / `SimplifySpec` / `IrEvalSpec`），只含 `def` / `structure`；`.github/lean-spec-files.txt` 现有 7 个规格，全部被真实证明模块 import 并有 `expect=reject` 规格变异。
-- **反向变异**：`scripts/lean_spec_mutants.json` 扩到 14 条，覆盖每个规格（如把 `orScalar` 的 Bochvar 改成 K3、把 `notScalar` 改成恒等、把 `bitEquiv` 去掉对称、把 `FoldRefines.size_le` 改成严格小于、把 `IrCompileRefines.size_eq` 改成严格小于、把 `SimplifyRefines.size_le` 的选项条件改反、把 `IrEvalRefines.eval_eq` 的证明方向写反、证明里写错代数/算子）；`scripts/lean_proof_triple.py --spec-mutation` 判定控制组通过、变异体被 Lean 拒绝。
-- **公理审计**：`scripts/lean_choice_free.py` 的 `TARGETS` 扩到 10 个证明模块；既有 WSP 三文件仍严格只许 `{propext, Quot.sound}`，`BulkRefines` / `BulkOrRefines` / `BulkNotRefines` 因沿用 `BitVec.getLsbD`、`EvalRefines` / `IrPassRefines` / `SimplifyRefines` / `IrEvalRefines` 因沿用 `IrCert.evalOp` / `IrSemantics` / 语义常量选择，额外只允许继承的 `Classical.choice`，任何自定义公理或 `native_decide` 仍判红。
-- **证明覆盖矩阵与棘轮**：`scripts/lean_engine_matrix.json` 绑定每个引擎热路径的 source path、Spec、证明模块、refinement、三件套、变异与公理策略；`scripts/lean_engine_matrix.py --verify` 校验矩阵完整性、文档同步（`docs/engineering/ENGINE-PROOF-MATRIX.md`）与反向棘轮（`scripts/lean_engine_matrix_baseline.json`：删条目/改弱定理名/删变异/删 source/放宽公理策略/新增 pending 缺口一律红）。当前 10 个覆盖项、0 个 pending（新增 `trit-ir::Ir::from_expr` 与 `trit-ir::Ir::eval`，并把 `crates/trit-ir/src/lib.rs` 纳入 `required_source_paths`；`trit-eval::simplify` 与委托它的 `trit-ir::passes::Simplify` 已补齐）。
-- **边界**：Lean 证的是模型层 refinement（`HeapVec` / `TriBit` / `Expr` 模型 ↔ 规格）；Rust 代码级证据仍由既有 Verus 锚点、`trit-sat`/`trit-bdd`/全枚举复核与 bridge 测试承担。`SimplifyRefines` 的交换律规范化用结构键代替字符串 `to_infix` 键（只覆盖交换顺序），语义常量检测抽象为 `semanticConst?`（只证明检测到常量后折叠可靠）；`IrEvalSpec` 用变量下标列表模型代替 Rust 字符串变量名查找与 `check_expr` 限额；Rust 真值表枚举完备性、变量预算与代码级 IR 实现由单元/差分测试负责。
+- **纯规格隔离**：新增 7 个 Spec 文件（`BulkOrSpec` / `BulkNotSpec` / `EvalSpec` / `IrPassSpec` / `SimplifySpec` / `IrEvalSpec` / `PackRowSpec`），只含 `def` / `structure`；`.github/lean-spec-files.txt` 现有 8 个规格，全部被真实证明模块 import 并有 `expect=reject` 规格变异。
+- **反向变异**：`scripts/lean_spec_mutants.json` 扩到 16 条，覆盖每个规格（如把 `orScalar` 的 Bochvar 改成 K3、把 `notScalar` 改成恒等、把 `bitEquiv` 去掉对称、把 `FoldRefines.size_le` 改成严格小于、把 `IrCompileRefines.size_eq` 改成严格小于、把 `SimplifyRefines.size_le` 的选项条件改反、把 `IrEvalRefines.eval_eq` 的证明方向写反、把 `PackRowRefines.pos_set` 写错导轨、证明里写错代数/算子/导轨）；`scripts/lean_proof_triple.py --spec-mutation` 判定控制组通过、变异体被 Lean 拒绝。
+- **公理审计**：`scripts/lean_choice_free.py` 的 `TARGETS` 扩到 11 个证明模块；既有 WSP 三文件仍严格只许 `{propext, Quot.sound}`，`BulkRefines` / `BulkOrRefines` / `BulkNotRefines` / `PackRowRefines` 因沿用 `BitVec.getLsbD`、`EvalRefines` / `IrPassRefines` / `SimplifyRefines` / `IrEvalRefines` 因沿用 `IrCert.evalOp` / `IrSemantics` / 语义常量选择，额外只允许继承的 `Classical.choice`，任何自定义公理或 `native_decide` 仍判红。
+- **证明覆盖矩阵与棘轮**：`scripts/lean_engine_matrix.json` 绑定每个引擎热路径的 source path、Spec、证明模块、refinement、三件套、变异与公理策略；`scripts/lean_engine_matrix.py --verify` 校验矩阵完整性、文档同步（`docs/engineering/ENGINE-PROOF-MATRIX.md`）与反向棘轮（`scripts/lean_engine_matrix_baseline.json`：删条目/改弱定理名/删变异/删 source/放宽公理策略/新增 pending 缺口一律红）。当前 11 个覆盖项、0 个 pending（新增 `trit-ops::pack::pack_row`，并把 `crates/trit-ops/src/pack.rs` 纳入 `required_source_paths`；`trit-ir::Ir::from_expr` / `Ir::eval`、`trit-eval::simplify` 与委托它的 `trit-ir::passes::Simplify` 已补齐）。
+- **边界**：Lean 证的是模型层 refinement（`HeapVec` / `TriBit` / `Expr` 模型 ↔ 规格）；Rust 代码级证据仍由既有 Verus 锚点、`trit-sat`/`trit-bdd`/全枚举复核与 bridge 测试承担。`SimplifyRefines` 的交换律规范化用结构键代替字符串 `to_infix` 键（只覆盖交换顺序），语义常量检测抽象为 `semanticConst?`（只证明检测到常量后折叠可靠）；`IrEvalSpec` 用变量下标列表模型代替 Rust 字符串变量名查找与 `check_expr` 限额；`PackRowSpec` 把 64 位位平面建模为 `Nat → Word64`，Rust 侧 `Trit` 合法性、切片长度与 `bpr` 边界由调用方前置条件及单元测试承担；Rust 真值表枚举完备性、变量预算与代码级 IR 实现由单元/差分测试负责。
 
 ## 4.2 浏览器前端（`playground/` / `trit-wasm`）
 
@@ -461,11 +462,11 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 | 层 | 位置 | 可证性 | 手段 |
 |---|---|---|---|
 | 寄存器内位并行（SWAR） | `trit-core/src/bulk.rs`、`bits.rs` 的 `u64` 平面 | **可证**，且已证 | Verus 整向量/逐位等价 + `tests/bridge_bits/bulk.rs` |
-| 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`pack` 路径 | **可证**（整数语义），尚未形式化 | 现为差分覆盖：`mask2_matches_single_bitwise` 等；后续可把 LUT 构造搬进 Verus |
+| 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`crates/trit-ops/src/pack.rs` 的 `pack_row` | **可证**（整数语义）；`pack_row` 已模型层形式化，`MASK_LUT` 尚未形式化 | `pack_row` 见 `Spec/PackRowSpec.lean` / `PackRowRefines.lean`（`packRow_refines`）；`MASK_LUT` 现为差分覆盖：`mask2_matches_single_bitwise` 等，后续可把 LUT 构造搬进 Verus |
 | 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | Kani（位精确浮点）+ 差分测试；`x=1.0` 子集已做掩码空间穷举 `mask_kernel_exhaustive_bytes`（3^8 组互斥字节，位精确） |
 
-结论：能把“SIMD = 标量”证成定理的是第一层；第二层原理上可证但尚未
-形式化；第三层（浮点内核）即使输入取 `±1` 做了全掩码穷举，也只是**差分
+结论：能把“SIMD = 标量”证成定理的是第一层；第二层里 `pack_row` 已有模型层
+refinement，`MASK_LUT` 等查表核原理上可证但尚未形式化；第三层（浮点内核）即使输入取 `±1` 做了全掩码穷举，也只是**差分
 证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
 （AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
 可用 `popcount` 的位级定义 + 后端间差分覆盖。

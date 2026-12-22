@@ -7,7 +7,8 @@
 `BulkRefines.lean` 因沿用既有 `BitVec.getLsbD` 定义（其核心库证明带 `Classical.choice`）
 允许 `Classical.choice`，但仍禁止 `Lean.ofReduceBool`、自定义公理等其它一切额外公理；
 `SimplifyRefines.lean` 因沿用 `IrCert.evalOp` 与 `Classical.choose`、
-`IrEvalRefines.lean` 因沿用 `IrSemantics` / `IrCert.evalOp`，同样只继承
+`IrEvalRefines.lean` 因沿用 `IrSemantics` / `IrCert.evalOp`、
+`PackRowRefines.lean` 因沿用 `Classical.choice`，同样只继承
 `Classical.choice`。
 
 `lean_axioms.py` 只查 sorry/admit/axiom；这里补的是"证明确实可执行、没偷偷
@@ -39,6 +40,7 @@ TARGETS = {
     "lean/TritFormal/IrPassRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/SimplifyRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/IrEvalRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/PackRowRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 
@@ -155,7 +157,7 @@ def judge(root: pathlib.Path) -> tuple[int, list[str]]:
     return 0, [
         f"公理审计：通过（{len(decls)} 条定理，{len(TARGETS)} 个文件；"
         "WSP 补丁三文件严格 propext / Quot.sound，"
-        "Bulk*Refines / EvalRefines / IrPassRefines / SimplifyRefines / IrEvalRefines 额外只允许继承的 Classical.choice）"
+        "Bulk*Refines / EvalRefines / IrPassRefines / SimplifyRefines / IrEvalRefines / PackRowRefines 额外只允许继承的 Classical.choice）"
     ]
 
 

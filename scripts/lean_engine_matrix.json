@@ -6,7 +6,8 @@
     "crates/trit-eval/src/eval.rs",
     "crates/trit-eval/src/simplify.rs",
     "crates/trit-ir/src/passes.rs",
-    "crates/trit-ir/src/lib.rs"
+    "crates/trit-ir/src/lib.rs",
+    "crates/trit-ops/src/pack.rs"
   ],
   "entries": [
     {
@@ -206,6 +207,26 @@
       "mutants": [
         "ir-eval-spec-size-to-lt",
         "ir-eval-proof-wrong-direction"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ops-pack-row",
+      "component": "trit-ops::pack::pack_row",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "proof": "lean/TritFormal/PackRowRefines.lean",
+      "refinement": "packRow_refines",
+      "triple": {
+        "positive": "packRow_neg_only_pos_zero",
+        "negative": "packRow_pos_ne_neg",
+        "hardened": "packRow_refines"
+      },
+      "mutants": [
+        "packrow-spec-pos-set-wrong-rail",
+        "packrow-proof-wrong-rail"
       ],
       "axiom_policy": "classical-choice"
     }

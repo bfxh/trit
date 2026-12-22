@@ -111,6 +111,22 @@
       "old": "  eval_eq := compile_correct alg e assign",
       "new": "  eval_eq := (compile_correct alg e assign).symm",
       "expect": "reject"
+    },
+    {
+      "name": "packrow-spec-pos-set-wrong-rail",
+      "spec": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "proof": "lean/TritFormal/PackRowRefines.lean",
+      "old": "    (pos (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = 1)",
+      "new": "    (pos (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = -1)",
+      "expect": "reject"
+    },
+    {
+      "name": "packrow-proof-wrong-rail",
+      "spec": "lean/TritFormal/Spec/PackRowSpec.lean",
+      "proof": "lean/TritFormal/PackRowRefines.lean",
+      "old": "    simpa using railAux_set 1 trits 0 zeroPlane",
+      "new": "    simpa using railAux_set (-1) trits 0 zeroPlane",
+      "expect": "reject"
     }
   ]
 }

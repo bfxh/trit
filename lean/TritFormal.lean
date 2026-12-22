@@ -192,6 +192,8 @@ import TritFormal.EquivCert
 import TritFormal.IrSemantics
 import TritFormal.Spec.IrEvalSpec
 import TritFormal.IrEvalRefines
+import TritFormal.Spec.PackRowSpec
+import TritFormal.PackRowRefines
 import TritFormal.IrFold
 import TritFormal.IrCse
 import TritFormal.Spec.EvalSpec
