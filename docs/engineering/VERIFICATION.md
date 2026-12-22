@@ -193,7 +193,7 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 | `trit-ir` CSE | 同上 | `cse_refines` | CSE 根读数等于原表达式，节点表长度 ≤ 原树大小 |
 
 - **纯规格隔离**：新增 4 个 Spec 文件（`BulkOrSpec` / `BulkNotSpec` / `EvalSpec` / `IrPassSpec`），只含 `def` / `structure`；`.github/lean-spec-files.txt` 现有 5 个规格，全部被真实证明模块 import 并有 `expect=reject` 规格变异。
-- **反向变异**：`scripts/lean_spec_mutants.json` 扩到 10 条，覆盖每个规格（如把 `orScalar` 的 Bochvar 改成 K3、把 `notScalar` 改成恒等、把 `bitEquiv` 去掉对称、把 `FoldRefines.size_le` 改成严格小于、证明里写错代数/算子），控制组必须过、变异体必须被 Lean 拒绝。
+- **反向变异**：`scripts/lean_spec_mutants.json` 扩到 10 条，覆盖每个规格（如把 `orScalar` 的 Bochvar 改成 K3、把 `notScalar` 改成恒等、把 `bitEquiv` 去掉对称、把 `FoldRefines.size_le` 改成严格小于、证明里写错代数/算子）；`scripts/lean_proof_triple.py --spec-mutation` 判定控制组通过、变异体被 Lean 拒绝。
 - **公理审计**：`scripts/lean_choice_free.py` 的 `TARGETS` 扩到 8 个证明模块；既有 WSP 三文件仍严格只许 `{propext, Quot.sound}`，`BulkRefines` / `BulkOrRefines` / `BulkNotRefines` 因沿用 `BitVec.getLsbD`、`EvalRefines` / `IrPassRefines` 因沿用 `IrCert.evalOp` / `IrSemantics`，额外只允许继承的 `Classical.choice`，任何自定义公理或 `native_decide` 仍判红。
 - **证明覆盖矩阵与棘轮**：`scripts/lean_engine_matrix.json` 绑定每个引擎热路径的 source path、Spec、证明模块、refinement、三件套、变异与公理策略；`scripts/lean_engine_matrix.py --verify` 校验矩阵完整性、文档同步（`docs/engineering/ENGINE-PROOF-MATRIX.md`）与反向棘轮（`scripts/lean_engine_matrix_baseline.json`：删条目/改弱定理名/删变异/删 source/放宽公理策略/新增 pending 缺口一律红）。当前 6 个覆盖项、2 个 pending（`trit-eval::simplify` 与委托它的 `trit-ir::passes::Simplify`，留作下一棘轮）。
 - **边界**：Lean 证的是模型层 refinement（`HeapVec` / `TriBit` / `Expr` 模型 ↔ 规格）；Rust 代码级证据仍由既有 Verus 锚点、`trit-sat`/`trit-bdd`/全枚举复核与 bridge 测试承担。
