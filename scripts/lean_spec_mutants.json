@@ -143,6 +143,38 @@
       "old": "def maskLutModel : Nat → Nat → Int := fillTable 256",
       "new": "def maskLutModel : Nat → Nat → Int := fillTable 255",
       "expect": "reject"
+    },
+    {
+      "name": "rail-spec-no-overlap-true",
+      "spec": "lean/TritFormal/Spec/RailSpec.lean",
+      "proof": "lean/TritFormal/RailRefines.lean",
+      "old": "def noOverlap (pos neg : List Word64) : Prop :=\n  ∀ w, w < pos.length → (wordAt pos w &&& wordAt neg w) = 0#64",
+      "new": "def noOverlap (pos neg : List Word64) : Prop :=\n  True",
+      "expect": "reject"
+    },
+    {
+      "name": "rail-proof-wrong-overlap",
+      "spec": "lean/TritFormal/Spec/RailSpec.lean",
+      "proof": "lean/TritFormal/RailRefines.lean",
+      "old": "  have h0 : (RailSpec.wordAt [1#64] 0 &&& RailSpec.wordAt [1#64] 0) = 0#64 :=\n    h.non_overlap 0 (by simp)",
+      "new": "  have h0 : (RailSpec.wordAt [1#64] 0 &&& RailSpec.wordAt [1#64] 0) = 1#64 :=\n    h.non_overlap 0 (by simp)",
+      "expect": "reject"
+    },
+    {
+      "name": "trytes-spec-states-242",
+      "spec": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "proof": "lean/TritFormal/TrytesRefines.lean",
+      "old": "def tryteStates : Nat := 243",
+      "new": "def tryteStates : Nat := 242",
+      "expect": "reject"
+    },
+    {
+      "name": "trytes-proof-wrong-length",
+      "spec": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "proof": "lean/TritFormal/TrytesRefines.lean",
+      "old": "  rw [List.length_map]\n  exact chunksOf5_length trits",
+      "new": "  rw [List.length_map]\n  exact byteCount trits.length",
+      "expect": "reject"
     }
   ]
 }
