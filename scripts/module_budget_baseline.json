@@ -10387,16 +10387,28 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-wspace/src/scale/guard/scan.rs",
+      "lines": 27
+    },
+    {
       "file": "crates/trit-wspace/src/scale/guard/setup.rs",
       "lines": 21
     },
     {
       "file": "crates/trit-wspace/src/scale/keep.rs",
-      "lines": 120
+      "lines": 82
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/keep/checked.rs",
+      "lines": 59
     },
     {
       "file": "crates/trit-wspace/src/scale/selectors.rs",
-      "lines": 128
+      "lines": 63
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+      "lines": 92
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
@@ -11101,6 +11113,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round48.rs",
       "lines": 140
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round49.rs",
+      "lines": 196
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",

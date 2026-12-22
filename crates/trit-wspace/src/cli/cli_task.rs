@@ -1,5 +1,4 @@
 //! CLI `task-merge`：加权任务向量合并（从 `cli.rs` 拆出，控制单文件行数）。
-
 use serde_json::{Value, json};
 
 use crate::edit::Patch;
@@ -480,6 +479,7 @@ pub(super) fn task_scale(args: &[String]) -> Result<(), String> {
         Some(values) => values,
         None => vec![lambda.ok_or("需要 --lambda 或 --lambdas")?],
     };
+    crate::scale::guard::check_scan_batch(&base, values.len()).map_err(err)?;
     let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
     let mut results = Vec::new();
     let mut single: Option<crate::Net> = None;

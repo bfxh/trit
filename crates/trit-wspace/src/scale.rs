@@ -14,7 +14,7 @@ use crate::trit::Trit;
 use std::collections::BTreeMap;
 mod dims;
 mod expected;
-mod guard;
+pub(crate) mod guard;
 use guard::{check_patterns, check_units, validate_patterns};
 mod keep;
 pub(crate) mod selectors;
@@ -432,7 +432,7 @@ pub fn scale_task_layers(vector: &TaskVector, lambdas: &[f32]) -> Result<TaskVec
             return Err(Error::InvalidLambda { lambda: *lambda });
         }
     }
-    let keep_bias = keep::layers(vector, lambdas);
+    let keep_bias = keep::layers(vector, lambdas)?;
     let mut edits = Vec::new();
     for edit in vector.edits() {
         let layer = match edit {
