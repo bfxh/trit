@@ -9,8 +9,8 @@ use crate::net::{Layer, Net};
 /// 把 `other` 的隐藏层行置换到与 `reference` 对齐（只动隐藏层，输出层不动）。
 pub fn align(reference: &Net, other: &Net) -> Result<Net> {
     reference.check_same_topology(other, "align")?;
+    guard::total::check(other)?;
     let mut current = other.clone();
-    guard::total::check(&current)?;
     for layer in 0..current.depth().saturating_sub(1) {
         let source = reference.layer(layer).expect("arch checked");
         guard::check_work(source, layer)?;

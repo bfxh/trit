@@ -19,7 +19,7 @@ mod precheck;
 mod request;
 mod respond;
 use request::{BodyBudget, REQUEST_WAIT, Request, configure_stream, read_request_checked};
-use respond::respond;
+use respond::{respond, respond_auto, respond_text};
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
 /// 请求体上限：与 stdio 的单帧上限对齐，超过走 413。
@@ -95,7 +95,7 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
         let mut stream = stream.map_err(|error| format!("accept 失败：{error}"))?;
         if live.fetch_add(1, Ordering::AcqRel) >= MAX_CONNS {
             live.fetch_sub(1, Ordering::AcqRel);
-            let _ = respond(&mut stream, 503, &[], b"too many connections");
+            let _ = respond_text(&mut stream, 503, &[], b"too many connections");
             continue;
         }
         if configure_stream(&stream, REQUEST_WAIT).is_err() {
@@ -124,7 +124,7 @@ fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> i
         Ok(request) => request,
         Err(rejected) => {
             let body = rejected.message.into_bytes();
-            return respond(stream, rejected.status, &[], &body);
+            return respond_auto(stream, rejected.status, &[], &body);
         }
     };
     match request.method.as_str() {
@@ -165,7 +165,7 @@ fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::R
         },
         None if messages.iter().any(is_initialize) => match sessions.open() {
             Some((id, mcp)) => (id, true, mcp),
-            None => return respond(stream, 503, &[], b"too many sessions"),
+            None => return respond_text(stream, 503, &[], b"too many sessions"),
         },
         None => {
             let body = error_body(Value::Null, -32600, "缺少 Mcp-Session-Id");
@@ -197,12 +197,12 @@ fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::R
 
 fn delete(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::Result<()> {
     let Some(id) = header(&request.headers, SESSION_HEADER) else {
-        return respond(stream, 400, &[], b"missing Mcp-Session-Id");
+        return respond_text(stream, 400, &[], b"missing Mcp-Session-Id");
     };
     if sessions.close(id) {
         respond(stream, 204, &[], b"")
     } else {
-        respond(stream, 404, &[], b"unknown session")
+        respond_text(stream, 404, &[], b"unknown session")
     }
 }
 
@@ -255,4 +255,4 @@ mod security_tests;
 #[path = "http_tests.rs"]
 mod tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;
-#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round51_tests.rs"] mod round51_tests;
