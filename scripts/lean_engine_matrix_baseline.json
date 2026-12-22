@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "entries": {
+    "tri-vec-and-assign": {
+      "spec": "lean/TritFormal/Spec/BulkSpec.lean",
+      "proof": "lean/TritFormal/BulkRefines.lean",
+      "refinement": "andAssign_refines",
+      "triple": {
+        "positive": "andScalar_eq_k3_of_binary",
+        "negative": "andScalar_k3_ne_b3",
+        "hardened": "andAssign_refines"
+      },
+      "mutants": [
+        "bulk-spec-bochvar-to-k3",
+        "bulk-spec-kleene-to-b3",
+        "bulk-proof-wrong-alg"
+      ],
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "tri-vec-or-assign": {
+      "spec": "lean/TritFormal/Spec/BulkOrSpec.lean",
+      "proof": "lean/TritFormal/BulkOrRefines.lean",
+      "refinement": "orAssign_refines",
+      "triple": {
+        "positive": "orScalar_eq_k3_of_binary",
+        "negative": "orScalar_k3_ne_b3",
+        "hardened": "orAssign_refines"
+      },
+      "mutants": [
+        "bulk-or-spec-bochvar-to-k3",
+        "bulk-or-proof-wrong-alg"
+      ],
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "tri-vec-not": {
+      "spec": "lean/TritFormal/Spec/BulkNotSpec.lean",
+      "proof": "lean/TritFormal/BulkNotRefines.lean",
+      "refinement": "not_refines",
+      "triple": {
+        "positive": "notScalar_involutive",
+        "negative": "notScalar_true_ne_false",
+        "hardened": "not_refines"
+      },
+      "mutants": [
+        "bulk-not-spec-knot-to-identity"
+      ],
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-eval-bitwise": {
+      "spec": "lean/TritFormal/Spec/EvalSpec.lean",
+      "proof": "lean/TritFormal/EvalRefines.lean",
+      "refinement": "evalBit_refines",
+      "triple": {
+        "positive": "get_bitEquiv",
+        "negative": "evalOp_k3_ne_l3_xor",
+        "hardened": "evalBit_refines"
+      },
+      "mutants": [
+        "eval-spec-equiv-drops-symmetry",
+        "eval-proof-wrong-or-op"
+      ],
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ir-constant-fold": {
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "refinement": "fold_refines",
+      "triple": {
+        "positive": "fold_refines",
+        "negative": "evalOp_k3_ne_b3_and",
+        "hardened": "cse_refines"
+      },
+      "mutants": [
+        "ir-pass-spec-size-strict",
+        "ir-pass-proof-wrong-alg"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ir-cse": {
+      "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
+      "proof": "lean/TritFormal/IrPassRefines.lean",
+      "refinement": "cse_refines",
+      "triple": {
+        "positive": "fold_refines",
+        "negative": "evalOp_k3_ne_b3_and",
+        "hardened": "cse_refines"
+      },
+      "mutants": [
+        "ir-pass-spec-size-strict",
+        "ir-pass-proof-wrong-alg"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    }
+  },
+  "pending": [
+    "trit-eval::simplify",
+    "trit-ir::passes::Simplify"
+  ]
+}

@@ -168,7 +168,7 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 
 ## 4.1.1 Rattle 启发加固：规格隔离、端到端 refinement 与 WSP 类型状态
 
-- **规格隔离**：新增纯定义规格目录 `lean/TritFormal/Spec/`，当前登记 `BulkSpec.lean`（`andScalar` / `Canonical` / `AndRefines`），由 `.github/lean-spec-files.txt` 锁定；`scripts/lean_proof_triple.py` 从结构上禁止规格文件出现 `theorem` / `lemma` / `by` / `sorry` / `axiom` / `partial` / `unsafe` 等证明或逃逸构件，并要求每个规格被非伞证明模块 import、至少被一条 `expect=reject` 变异覆盖。
+- **规格隔离**：新增纯定义规格目录 `lean/TritFormal/Spec/`，首批登记 `BulkSpec.lean`（`andScalar` / `Canonical` / `AndRefines`），引擎语义安全包新增的规格见 §4.1.2，全部由 `.github/lean-spec-files.txt` 锁定；`scripts/lean_proof_triple.py` 从结构上禁止规格文件出现 `theorem` / `lemma` / `by` / `sorry` / `axiom` / `partial` / `unsafe` 等证明或逃逸构件，并要求每个规格被非伞证明模块 import、至少被一条 `expect=reject` 变异覆盖。
 - **规格反向变异门**：`scripts/lean_spec_mutants.json` 登记 `bulk-spec-bochvar-to-k3`、`bulk-spec-kleene-to-b3`、`bulk-proof-wrong-alg` 三条变异；`python3 scripts/lean_proof_triple.py --spec-mutation` 编译控制组与每个变异体，控制组必须过、变异体必须被拒。
 - **证明卫生棘轮**：`scripts/lean_axioms.py` 新增 `unsafe` 零容忍与 `partial` 逐文件基线（`scripts/lean_partial_baseline.json`，现有 14 处只降不升）；`native_decide` 基线同步收紧。`scripts/lean_choice_free.py` 改为按目标文件配置公理白名单：既有 WSP 证明仍只许 `{propext, Quot.sound}`，`BulkRefines` 因复用既有 `BitVec.getLsbD` 定义允许 `{propext, Quot.sound, Classical.choice}`，任何自定义公理仍判红。
 - **端到端 refinement**：`lean/TritFormal/BulkRefines.lean` 证明 `trit-core::TriVec::and_assign` 的堆布局（`HeapVec` / `toPacked` / `andAssign`）细化到标量语义 `BulkSpec.andScalar`（纯二值 / K3 / Ł3 / B3），主定理 `BulkRefines.andAssign_refines`；同文件保留反例锚点 `andScalar_k3_ne_b3` 与正例锚点 `andScalar_eq_k3_of_binary`，由证明三件套门禁检查。
@@ -178,6 +178,25 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   - `AuditLog::verify` → `VerifiedAuditLog<'a>`：验链一次后可在同一视图上重复 `replay_net` / `replay`，不再每次重算整条哈希链。
   - `ShardCursor::validate` → `ValidatedShardCursor`，以及 `ShardReplay::try_resume` / `ShardReplay::resume`：恢复检查点或游标时一次性校验 oracle 表与计数，非法检查点立即报错；合法路径后续 `push` 不再每次做 O(oracle 表) 扫描。
 - 回归入口：`cargo test -p trit-wspace --test typestate`（4 条集成测试）覆盖复用校验、借用绑定撤销、已验链重放、合法/非法检查点与游标状态不变性。
+
+### 4.1.2 引擎语义安全包：从单点证明到面上保证
+
+把 Rattle 式“纯规格 + refinement + 反向变异 + 公理审计”从 `TriVec::and_assign`
+推广到引擎热路径：
+
+| 覆盖项 | 规格 / 证明 | refinement 主定理 | 关键点 |
+|---|---|---|---|
+| `TriVec::or_assign` | `Spec/BulkOrSpec.lean` / `BulkOrRefines.lean` | `orAssign_refines` | K3/Ł3 格序或、B3 毒值或、纯二值捷径全覆盖；反例 `orScalar_k3_ne_b3` |
+| `TriVec::not` | `Spec/BulkNotSpec.lean` / `BulkNotRefines.lean` | `not_refines` | 字级取反逐位等于 `Ternary.knot`，输出保持 `HeapVec` / `Packed` 良构；正例对合、反例区分真假 |
+| `trit-eval::eval_bitwise` | `Spec/EvalSpec.lean` / `EvalRefines.lean` | `evalBit_refines` | 逐 lane `TriBit` 与/或/强加/蕴含/等价全部对齐 `IrCert.evalOp`；任意表达式树、任意赋值、三套代数；反例 `evalOp_k3_ne_l3_xor` |
+| `trit-ir` 常量折叠 | `Spec/IrPassSpec.lean` / `IrPassRefines.lean` | `fold_refines` | 折叠保语义且表达式树不增；反例 `evalOp_k3_ne_b3_and` 证明代数分派不能省 |
+| `trit-ir` CSE | 同上 | `cse_refines` | CSE 根读数等于原表达式，节点表长度 ≤ 原树大小 |
+
+- **纯规格隔离**：新增 4 个 Spec 文件（`BulkOrSpec` / `BulkNotSpec` / `EvalSpec` / `IrPassSpec`），只含 `def` / `structure`；`.github/lean-spec-files.txt` 现有 5 个规格，全部被真实证明模块 import 并有 `expect=reject` 规格变异。
+- **反向变异**：`scripts/lean_spec_mutants.json` 扩到 10 条，覆盖每个规格（如把 `orScalar` 的 Bochvar 改成 K3、把 `notScalar` 改成恒等、把 `bitEquiv` 去掉对称、把 `FoldRefines.size_le` 改成严格小于、证明里写错代数/算子），控制组必须过、变异体必须被 Lean 拒绝。
+- **公理审计**：`scripts/lean_choice_free.py` 的 `TARGETS` 扩到 8 个证明模块；既有 WSP 三文件仍严格只许 `{propext, Quot.sound}`，`BulkRefines` / `BulkOrRefines` / `BulkNotRefines` 因沿用 `BitVec.getLsbD`、`EvalRefines` / `IrPassRefines` 因沿用 `IrCert.evalOp` / `IrSemantics`，额外只允许继承的 `Classical.choice`，任何自定义公理或 `native_decide` 仍判红。
+- **证明覆盖矩阵与棘轮**：`scripts/lean_engine_matrix.json` 绑定每个引擎热路径的 source path、Spec、证明模块、refinement、三件套、变异与公理策略；`scripts/lean_engine_matrix.py --verify` 校验矩阵完整性、文档同步（`docs/engineering/ENGINE-PROOF-MATRIX.md`）与反向棘轮（`scripts/lean_engine_matrix_baseline.json`：删条目/改弱定理名/删变异/删 source/放宽公理策略/新增 pending 缺口一律红）。当前 6 个覆盖项、2 个 pending（`trit-eval::simplify` 与委托它的 `trit-ir::passes::Simplify`，留作下一棘轮）。
+- **边界**：Lean 证的是模型层 refinement（`HeapVec` / `TriBit` / `Expr` 模型 ↔ 规格）；Rust 代码级证据仍由既有 Verus 锚点、`trit-sat`/`trit-bdd`/全枚举复核与 bridge 测试承担。
 
 ## 4.2 浏览器前端（`playground/` / `trit-wasm`）
 
