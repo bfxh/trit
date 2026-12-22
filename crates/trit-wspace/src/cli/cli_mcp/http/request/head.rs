@@ -11,7 +11,7 @@ fn is_token_byte(byte: u8) -> bool {
 
 pub(super) type Head = (String, String, Vec<(String, String)>, usize);
 
-pub(super) fn parse_head(head: &str) -> Result<Head, Rejected> {
+#[rustfmt::skip] pub(super) fn parse_head(head: &str) -> Result<Head, Rejected> {
     let mut lines = head.split("\r\n");
     let request_line = lines.next().unwrap_or("");
     let parts: Vec<&str> = request_line.split(' ').collect();
@@ -64,10 +64,9 @@ pub(super) fn parse_head(head: &str) -> Result<Head, Rejected> {
         }
         headers.push((name.to_string(), value.to_string()));
     }
-    Ok((
-        method.to_ascii_uppercase(),
-        target.to_string(),
-        headers,
-        content_length.unwrap_or(0),
-    ))
+    let method = method.to_ascii_uppercase();
+    if method == "POST" && content_length.is_none() {
+        return Err(reject(411, "只接受带 Content-Length 的请求"));
+    }
+    Ok((method, target.to_string(), headers, content_length.unwrap_or(0)))
 }

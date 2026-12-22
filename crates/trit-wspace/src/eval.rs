@@ -128,10 +128,10 @@ impl Evaluation {
 
 /// 跑一次前向，产出完整评估。
 #[rustfmt::skip] pub fn evaluate(net: &Net, oracle: &Oracle) -> Result<Evaluation> {
-    let outputs = oracle.outputs_of(net)?;
-    let expected = oracle.outputs();
+    oracle.check_arch(net)?; let expected = oracle.outputs();
     let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });
     if classes > 1024 { return Err(crate::Error::Wire(format!("分类类别数 {classes} 超过上限 1024"))); }
+    let outputs = oracle.outputs_of(net)?;
     let mut confusion = vec![vec![0usize; classes]; classes];
     let mut mismatches = Vec::new();
     let mut signature = 0xcbf2_9ce4_8422_2325_u64;

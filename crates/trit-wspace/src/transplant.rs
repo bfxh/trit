@@ -5,7 +5,7 @@ use crate::edit::{Edit, Patch};
 use crate::error::{Error, Result};
 use crate::net::Net;
 use std::collections::BTreeSet;
-mod guard;
+pub(crate) mod guard;
 
 /// 把 `source` 第 `layer` 层 `rows` 里的单元移植到 `dest`（两者必须同架构）。
 ///

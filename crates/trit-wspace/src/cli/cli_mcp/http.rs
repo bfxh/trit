@@ -229,4 +229,4 @@ mod tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round51_tests.rs"] mod round51_tests;
 #[cfg(test)]
 #[path = "http_round53_tests.rs"]
-mod round53_tests;
+mod round53_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round56_tests.rs"] mod round56_tests;

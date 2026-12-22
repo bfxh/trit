@@ -35,9 +35,9 @@ pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
     } else {
         crate::dare::dare_drop(&base, &tuned, rate, seed).map_err(err)?
     };
-    let applied = ops::apply_patch(
+    let applied = ops::apply_patch_ref(
         &base,
-        outcome.patch.clone(),
+        &outcome.patch,
         oracle.as_ref(),
         flag(args, "require_before"),
         flag(args, "require_after"),
