@@ -3,11 +3,10 @@
 use crate::Error;
 use serde_json::Value;
 
-pub(super) fn parse_lambdas(args: &Value) -> Result<Vec<f32>, String> {
-    let items = args
-        .get("lambdas")
-        .and_then(Value::as_array)
-        .ok_or("需要 lambdas 数组")?;
+#[rustfmt::skip]
+pub(super) fn parse_lambdas(args: &Value, task_count: usize) -> Result<Vec<f32>, String> {
+    let items = args.get("lambdas").and_then(Value::as_array).ok_or("需要 lambdas 数组")?;
+    if items.len() != task_count { return Err(format!("lambdas 数量 {} 与 tasks 数量 {task_count} 不一致", items.len())); }
     let values = items
         .iter()
         .map(|item| {

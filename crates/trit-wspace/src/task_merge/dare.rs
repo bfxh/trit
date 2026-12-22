@@ -11,15 +11,15 @@ use crate::task::TaskVector;
 mod guard;
 
 /// 投票结果 → DARE 稀疏化；`rate = 0` 原样返回。
-fn sparse_after_vote(base: &Net, combined: &Net, rate: f32, seed: u64) -> Result<(Net, usize)> {
+fn sparse_after_vote(base: &Net, combined: Net, rate: f32, seed: u64) -> Result<(Net, usize)> {
     if rate == 0.0 {
-        return Ok((combined.clone(), 0));
+        return Ok((combined, 0));
     }
-    let outcome = crate::dare::dare_drop(base, combined, rate, seed)?;
+    let outcome = crate::dare::dare_drop(base, &combined, rate, seed)?;
     let dropped = outcome.dropped;
     let mut result = base.clone();
     outcome.patch.apply(&mut result)?;
-    copy_bias_f32(combined, &mut result)?;
+    copy_bias_f32(&combined, &mut result)?;
     Ok((result, dropped))
 }
 
@@ -34,7 +34,7 @@ pub fn merge_tasks_weighted_dare_report(
     validate_weights(tasks.len(), weights)?;
     guard::validate_rate(rate)?;
     let (combined, report) = merge_tasks_weighted_report(base, tasks, weights)?;
-    let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;
+    let (net, dropped) = sparse_after_vote(base, combined, rate, seed)?;
     Ok((net, report.with_dropped(dropped)))
 }
 
