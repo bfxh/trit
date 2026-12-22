@@ -4,6 +4,7 @@
   "required_source_paths": [
     "crates/trit-core/src/bulk.rs",
     "crates/trit-eval/src/eval.rs",
+    "crates/trit-eval/src/simplify.rs",
     "crates/trit-ir/src/passes.rs"
   ],
   "entries": [
@@ -126,18 +127,47 @@
         "ir-pass-proof-wrong-alg"
       ],
       "axiom_policy": "classical-choice"
-    }
-  ],
-  "pending": [
-    {
-      "surface": "trit-eval::simplify",
-      "source": "crates/trit-eval/src/simplify.rs",
-      "reason": "规则多且按代数分派（含 Bochvar 无吸收律、语义常量检测）；本轮先覆盖 eval_bitwise 与 IR ConstantFold/CSE，simplify 留作下一棘轮"
     },
     {
-      "surface": "trit-ir::passes::Simplify",
-      "source": "crates/trit-ir/src/passes.rs",
-      "reason": "Rust Simplify pass 委托 trit-eval::simplify_with；待 simplify refinement 后纳入矩阵"
+      "id": "trit-eval-simplify",
+      "component": "trit-eval::simplify",
+      "source_paths": [
+        "crates/trit-eval/src/simplify.rs"
+      ],
+      "refinement": "simplifyWith_refines",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "triple": {
+        "positive": "evalExpr_rewrite",
+        "negative": "bochvar_no_absorption",
+        "hardened": "simplifyWith_refines"
+      },
+      "mutants": [
+        "simplify-spec-size-implies-true",
+        "simplify-proof-wrong-implies-k3"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ir-simplify",
+      "component": "trit-ir::passes::Simplify",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "refinement": "irSimplify_refines",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "triple": {
+        "positive": "evalExpr_rewrite",
+        "negative": "bochvar_no_absorption",
+        "hardened": "simplifyWith_refines"
+      },
+      "mutants": [
+        "simplify-spec-size-implies-true",
+        "simplify-proof-wrong-implies-k3"
+      ],
+      "axiom_policy": "classical-choice"
     }
-  ]
+  ],
+  "pending": []
 }

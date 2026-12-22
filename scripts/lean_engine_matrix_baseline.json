@@ -108,10 +108,43 @@
         "crates/trit-ir/src/passes.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "trit-eval-simplify": {
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "refinement": "simplifyWith_refines",
+      "triple": {
+        "positive": "evalExpr_rewrite",
+        "negative": "bochvar_no_absorption",
+        "hardened": "simplifyWith_refines"
+      },
+      "mutants": [
+        "simplify-spec-size-implies-true",
+        "simplify-proof-wrong-implies-k3"
+      ],
+      "source_paths": [
+        "crates/trit-eval/src/simplify.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ir-simplify": {
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "refinement": "irSimplify_refines",
+      "triple": {
+        "positive": "evalExpr_rewrite",
+        "negative": "bochvar_no_absorption",
+        "hardened": "simplifyWith_refines"
+      },
+      "mutants": [
+        "simplify-spec-size-implies-true",
+        "simplify-proof-wrong-implies-k3"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
-  "pending": [
-    "trit-eval::simplify",
-    "trit-ir::passes::Simplify"
-  ]
+  "pending": []
 }

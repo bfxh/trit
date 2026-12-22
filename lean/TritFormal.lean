@@ -196,6 +196,8 @@ import TritFormal.Spec.EvalSpec
 import TritFormal.EvalRefines
 import TritFormal.Spec.IrPassSpec
 import TritFormal.IrPassRefines
+import TritFormal.Spec.SimplifySpec
+import TritFormal.SimplifyRefines
 import TritFormal.SyncMerge
 import TritFormal.KeyRotation
 import TritFormal.HybridTranscript

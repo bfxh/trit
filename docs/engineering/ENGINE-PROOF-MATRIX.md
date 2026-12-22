@@ -13,11 +13,12 @@
 | **trit-eval::eval_bitwise**<br>`trit-eval-bitwise` | `crates/trit-eval/src/eval.rs` | `lean/TritFormal/Spec/EvalSpec.lean` | `lean/TritFormal/EvalRefines.lean`<br>`evalBit_refines` | `eval-spec-equiv-drops-symmetry`<br>`eval-proof-wrong-or-op` | `classical-choice` |
 | **trit-ir::passes::ConstantFold**<br>`trit-ir-constant-fold` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/IrPassSpec.lean` | `lean/TritFormal/IrPassRefines.lean`<br>`fold_refines` | `ir-pass-spec-size-strict`<br>`ir-pass-proof-wrong-alg` | `classical-choice` |
 | **trit-ir::passes::Cse**<br>`trit-ir-cse` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/IrPassSpec.lean` | `lean/TritFormal/IrPassRefines.lean`<br>`cse_refines` | `ir-pass-spec-size-strict`<br>`ir-pass-proof-wrong-alg` | `classical-choice` |
+| **trit-eval::simplify**<br>`trit-eval-simplify` | `crates/trit-eval/src/simplify.rs` | `lean/TritFormal/Spec/SimplifySpec.lean` | `lean/TritFormal/SimplifyRefines.lean`<br>`simplifyWith_refines` | `simplify-spec-size-implies-true`<br>`simplify-proof-wrong-implies-k3` | `classical-choice` |
+| **trit-ir::passes::Simplify**<br>`trit-ir-simplify` | `crates/trit-ir/src/passes.rs` | `lean/TritFormal/Spec/SimplifySpec.lean` | `lean/TritFormal/SimplifyRefines.lean`<br>`irSimplify_refines` | `simplify-spec-size-implies-true`<br>`simplify-proof-wrong-implies-k3` | `classical-choice` |
 
 三件套明细（正例 / 反例 / 加固）见 `scripts/lean_engine_matrix.json` 与各证明模块尾部标记；
 规格隔离与 `--spec-mutation` 由 `.github/workflows/lean.yml` 运行。
 
 ## 尚未覆盖的引擎面（pending，只减不增）
 
-- `trit-eval::simplify`（`crates/trit-eval/src/simplify.rs`）：规则多且按代数分派（含 Bochvar 无吸收律、语义常量检测）；本轮先覆盖 eval_bitwise 与 IR ConstantFold/CSE，simplify 留作下一棘轮
-- `trit-ir::passes::Simplify`（`crates/trit-ir/src/passes.rs`）：Rust Simplify pass 委托 trit-eval::simplify_with；待 simplify refinement 后纳入矩阵
+- （无）
