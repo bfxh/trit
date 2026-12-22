@@ -34,10 +34,10 @@ pub fn apply_patch(
     require_before: bool,
     require_after: bool,
 ) -> Result<PatchOutcome> {
-    let mut work = net.clone();
     if (require_before || require_after) && oracle.is_none() {
         return Err(Error::Audit("require_before/require_after 需要 oracle".into()));
     }
+    let mut work = net.clone();
     if let Some(oracle) = oracle {
         let mut program = Program::new("tool", patch);
         if require_before {

@@ -2020,7 +2020,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "    let lambda = args.get(\"lambda\").and_then(Value::as_f64).map(|v| v as f32);",
     "new": "    let lambda = Some(1.0);",
     "pkg": "trit-wspace",
@@ -2053,7 +2053,7 @@
   {
     "name": "wspace-dare-block: MCP 未接线",
     "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
-    "old": "    let block = args\n        .get(\"block\")\n        .and_then(Value::as_u64)\n        .map(|v| v as usize);",
+    "old": "    let block = args.get(\"block\").and_then(Value::as_u64);\n    let block = block.map(|v| v as usize);",
     "new": "    let block: Option<usize> = None;",
     "pkg": "trit-wspace",
     "filter": "mcp_dare_drop_by_block_round_trip"
@@ -2148,7 +2148,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 扫描只取第一个",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "        Some(values) => values,",
     "new": "        Some(values) => vec![values[0]],",
     "pkg": "trit-wspace",
@@ -2172,7 +2172,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 批量不输出 verify",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "        if let Some(oracle) = &oracle {\n            row[\"verify\"] = wire::metrics_value(&net, oracle).map_err(err)?;\n        }\n        results.push(row);",
     "new": "        if let Some(oracle) = None::<&crate::oracle::Oracle> {\n            let _ = oracle;\n            row[\"verify\"] = wire::metrics_value(&net, oracle).map_err(err)?;\n        }\n        results.push(row);",
     "pkg": "trit-wspace",
@@ -2204,7 +2204,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 层 λ 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "    let layer_lambdas = match args.get(\"layer_lambdas\") {",
     "new": "    let layer_lambdas = match None::<Value> {",
     "pkg": "trit-wspace",
@@ -2252,7 +2252,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 行 λ 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "    let row_lambdas = match args.get(\"row_lambdas\") {",
     "new": "    let row_lambdas = match None::<Value> {",
     "pkg": "trit-wspace",
@@ -2340,7 +2340,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 行 map 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "        .get(\"row_lambdas_map\")",
     "new": "        .get(\"row_lambdas_map_disabled\")",
     "pkg": "trit-wspace",
@@ -2380,7 +2380,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 模式未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
     "old": "        .get(\"row_lambdas_patterns\")",
     "new": "        .get(\"row_lambdas_patterns_disabled\")",
     "pkg": "trit-wspace",
@@ -4585,9 +4585,9 @@
   },
   {
     "name": "wspace-mcp: task_scale 互斥检查漏掉 map/patterns 选择器",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "    if [\"lambda\", \"lambdas\", \"layer_lambdas\", \"row_lambdas\", \"block_lambdas\", \"row_lambdas_map\", \"block_lambdas_map\", \"row_lambdas_patterns\", \"block_lambdas_patterns\"].iter().filter(|name| args.get(**name).is_some()).count() > 1 {",
-    "new": "    if usize::from(lambda.is_some()) + usize::from(lambdas.is_some()) + usize::from(layer_lambdas.is_some()) + usize::from(row_lambdas.is_some()) + usize::from(block_lambdas.is_some()) > 1 {",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "old": "    .filter(|name| args.get(**name).is_some())\n    .count()\n        > 1",
+    "new": "    .filter(|name| args.get(**name).is_some() && !name.ends_with(\"_map\") && !name.ends_with(\"_patterns\"))\n    .count()\n        > 1",
     "pkg": "trit-wspace",
     "filter": "r142_mcp_task_scale_rejects_conflicting_map_or_pattern_selectors",
     "target": "test:redteam"
@@ -5445,6 +5445,69 @@
     "new": "    let _ = (&outgoing, src.cols());",
     "pkg": "trit-wspace",
     "filter": "r211_transplant_guard_precedes_row_index_build",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-ops: require 检查晚于整网克隆",
+    "file": "crates/trit-wspace/src/ops.rs",
+    "old": "    if (require_before || require_after) && oracle.is_none() {\n        return Err(Error::Audit(\"require_before/require_after 需要 oracle\".into()));\n    }\n    let mut work = net.clone();",
+    "new": "    let mut work = net.clone();\n    if (require_before || require_after) && oracle.is_none() {\n        return Err(Error::Audit(\"require_before/require_after 需要 oracle\".into()));\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r212_apply_patch_checks_require_oracle_before_clone",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-http: 瞬时 accept 错误终止监听",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/serve.rs",
+    "old": "            Err(error) if transient(&error) => continue,",
+    "new": "            Err(error) if false => continue,",
+    "pkg": "trit-wspace",
+    "filter": "r213_transient_accept_error_keeps_serving",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 处理线程 panic 泄漏连接槽",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/serve.rs",
+    "old": "            let _slot = slot;",
+    "new": "            std::mem::forget(slot);",
+    "pkg": "trit-wspace",
+    "filter": "r214_connection_slot_released_when_handler_panics",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-dare: require_before/after 缺 oracle 不前置",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
+    "old": "    if oracle.is_none() && (flag(args, \"require_before\") || flag(args, \"require_after\")) {",
+    "new": "    if false {",
+    "pkg": "trit-wspace",
+    "filter": "r215_mcp_dare_validates_selectors_and_oracle_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-dare: 选择器互斥检查阈值放行两路",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
+    "old": "    if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 1 {",
+    "new": "    if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 2 {",
+    "pkg": "trit-wspace",
+    "filter": "r215_mcp_dare_validates_selectors_and_oracle_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: MCP 参数前置检查关闭",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "old": "    precheck(args)?;",
+    "new": "    let _ = args;",
+    "pkg": "trit-wspace",
+    "filter": "r216_mcp_task_scale_validates_options_before_loading_tuned",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: MCP 缺 block_size 不报需要正整数",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "old": "        && args.get(\"block_size\").and_then(Value::as_u64).is_none()",
+    "new": "        && false",
+    "pkg": "trit-wspace",
+    "filter": "r216_mcp_task_scale_validates_options_before_loading_tuned",
     "target": "test:redteam"
   }
 ]
