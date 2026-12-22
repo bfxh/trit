@@ -16,6 +16,7 @@ mod args_utf8;
 mod cli_artifact_shard;
 mod cli_block;
 mod cli_certify;
+mod cli_dare;
 mod cli_gguf;
 mod cli_gradient;
 mod cli_learned;
@@ -61,7 +62,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         "apply-candidate" => cmd_apply_candidate(&args[1..]),
         "rebase" => cmd_rebase(&args[1..]),
         "transplant" => cmd_transplant(&args[1..]),
-        "dare-drop" => cmd_dare_drop(&args[1..]),
+        "dare-drop" => cli_dare::dare_drop(&args[1..]),
         "repair" => cli_repair::repair(&args[1..]),
         "propose" => cli_learned::propose(&args[1..]),
         "train-proposer" => cli_learned::train_proposer(&args[1..]),
@@ -121,10 +122,10 @@ fn cmd_script(args: &[String]) -> Result<(), String> {
     let script_path = value(&parsed, "script")?;
     let oracle_path = value(&parsed, "oracle")?;
     no_double_stdin(&[path, script_path, oracle_path])?;
-    let net = load_net(path)?;
-    let oracle = load_oracle(oracle_path)?;
     let script = wire::script_from_value(&load_json(script_path)?).map_err(err)?;
-    let mut work = net.clone();
+    let oracle = load_oracle(oracle_path)?;
+    let net = load_net(path)?;
+    let mut work = net;
     let report = script.run(&mut work, &oracle).map_err(err)?;
     write_out(&parsed, &work)?;
     emit(&json!({
@@ -144,9 +145,10 @@ fn cmd_patch(args: &[String]) -> Result<(), String> {
     let oracle_path = parsed.values.get("oracle").map(String::as_str);
     no_double_stdin(&sources_with_oracle(vec![path, patch_path], oracle_path))?;
 
-    let net = load_net(path)?;
     let patch = wire::patch_from_value(&load_json(patch_path)?).map_err(err)?;
     let oracle = oracle_path.map(load_oracle).transpose()?;
+    require_oracle(&parsed, oracle.is_some())?;
+    let net = load_net(path)?;
     perform_patch(&parsed, &net, patch, oracle, "cli-patch")
 }
 
@@ -163,10 +165,11 @@ fn cmd_apply_candidate(args: &[String]) -> Result<(), String> {
         oracle_path,
     ))?;
 
-    let net = load_net(path)?;
     let candidate = load_json(candidate_path)?;
     let patch = wire::patch_from_candidate(&candidate).map_err(err)?;
     let oracle = oracle_path.map(load_oracle).transpose()?;
+    require_oracle(&parsed, oracle.is_some())?;
+    let net = load_net(path)?;
     perform_patch(&parsed, &net, patch, oracle, "cli-apply-candidate")
 }
 
@@ -184,11 +187,11 @@ fn cmd_rebase(args: &[String]) -> Result<(), String> {
         oracle_path,
     ))?;
 
-    let target = load_net(path)?;
-    let base = load_net(base_path)?;
     let patch = wire::patch_from_value(&load_json(patch_path)?).map_err(err)?;
     let oracle = oracle_path.map(load_oracle).transpose()?;
     let skip_conflicts = parsed.switches.contains("skip-conflicts");
+    let target = load_net(path)?;
+    let base = load_net(base_path)?;
     let report = crate::rebase::rebase(&base, &target, &patch, skip_conflicts).map_err(err)?;
     let mut output = wire::rebase_to_value(&report);
     if report.rejected {
@@ -196,9 +199,9 @@ fn cmd_rebase(args: &[String]) -> Result<(), String> {
         output["artifact"] = json!(to_wsp(&target));
         return emit(&output);
     }
-    let outcome = ops::apply_patch(
+    let outcome = ops::apply_patch_ref(
         &target,
-        report.clean.clone(),
+        &report.clean,
         oracle.as_ref(),
         parsed.switches.contains("require-before"),
         parsed.switches.contains("require-after"),
@@ -231,14 +234,15 @@ fn cmd_transplant(args: &[String]) -> Result<(), String> {
     let oracle_path = parsed.values.get("oracle").map(String::as_str);
     no_double_stdin(&sources_with_oracle(vec![path, from], oracle_path))?;
 
+    let oracle = oracle_path.map(load_oracle).transpose()?;
+    require_oracle(&parsed, oracle.is_some())?;
     let dest = load_net(path)?;
     let source = load_net(from)?;
     let patch = crate::transplant::transplant_units(&source, &dest, layer, &rows).map_err(err)?;
-    let oracle = oracle_path.map(load_oracle).transpose()?;
     let cost = patch.cost(&dest);
-    let outcome = ops::apply_patch(
+    let outcome = ops::apply_patch_ref(
         &dest,
-        patch.clone(),
+        &patch,
         oracle.as_ref(),
         parsed.switches.contains("require-before"),
         parsed.switches.contains("require-after"),
@@ -264,79 +268,7 @@ fn cmd_transplant(args: &[String]) -> Result<(), String> {
     emit(&output)
 }
 
-fn cmd_dare_drop(args: &[String]) -> Result<(), String> {
-    let parsed = parse(
-        args,
-        &["require-before", "require-after", "by-row", "by-layer"],
-    )?;
-    let path = one(
-        &parsed,
-        "dare-drop <base|-> --tuned <tuned|-> --rate R [--seed N] [--by-row|--by-layer|--block N] [--oracle <json|->] [--require-after] [--out <path>]",
-    )?;
-    let tuned_path = value(&parsed, "tuned")?;
-    let rate = req_f32(&parsed, "rate")?;
-    let seed = opt_u64(&parsed, "seed", 0)?;
-    let oracle_path = parsed.values.get("oracle").map(String::as_str);
-    no_double_stdin(&sources_with_oracle(vec![path, tuned_path], oracle_path))?;
-
-    let base = load_net(path)?;
-    let tuned = load_net(tuned_path)?;
-    let by_row = parsed.switches.contains("by-row");
-    let by_layer = parsed.switches.contains("by-layer");
-    let block = if parsed.values.contains_key("block") {
-        Some(req_usize(&parsed, "block")?)
-    } else {
-        None
-    };
-    if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 1 {
-        return Err("--by-row / --by-layer / --block 只能给一个".into());
-    }
-    let outcome = if by_layer {
-        crate::dare::dare_drop_layers(&base, &tuned, rate, seed).map_err(err)?
-    } else if by_row {
-        crate::dare::dare_drop_rows(&base, &tuned, rate, seed).map_err(err)?
-    } else if let Some(block) = block {
-        crate::dare::dare_drop_blocks(&base, &tuned, rate, seed, block).map_err(err)?
-    } else {
-        crate::dare::dare_drop(&base, &tuned, rate, seed).map_err(err)?
-    };
-    let oracle = oracle_path.map(load_oracle).transpose()?;
-    let cost = outcome.patch.cost(&base);
-    let applied_outcome = ops::apply_patch(
-        &base,
-        outcome.patch.clone(),
-        oracle.as_ref(),
-        parsed.switches.contains("require-before"),
-        parsed.switches.contains("require-after"),
-    )
-    .map_err(err)?;
-    write_out(&parsed, &applied_outcome.net)?;
-    let mut output = json!({
-        "rate": rate,
-        "seed": seed,
-        "by_row": by_row,
-        "by_layer": by_layer,
-        "block": block,
-        "kept": outcome.kept,
-        "dropped": outcome.dropped,
-        "rescaled_rows": outcome.rescaled_rows,
-        "patch": wire::patch_to_value(&outcome.patch),
-        "cost": wire::cost_to_value(&cost),
-        "applied": applied_outcome.applied,
-        "rolled_back": applied_outcome.rolled_back,
-        "summary": wire::net_summary(&applied_outcome.net),
-        "artifact": to_wsp(&applied_outcome.net),
-    });
-    if let Some(oracle) = &oracle {
-        output["verify"] = json!({
-            "exact": oracle.exact(&applied_outcome.net).map_err(err)?,
-            "loss": oracle.loss(&applied_outcome.net).map_err(err)?,
-        });
-    }
-    emit(&output)
-}
-
-fn req_usize(parsed: &Parsed, name: &str) -> Result<usize, String> {
+pub(crate) fn req_usize(parsed: &Parsed, name: &str) -> Result<usize, String> {
     let raw = parsed
         .values
         .get(name)
@@ -345,7 +277,7 @@ fn req_usize(parsed: &Parsed, name: &str) -> Result<usize, String> {
         .map_err(|_| format!("--{name} 需要非负整数，得到 `{raw}`"))
 }
 
-fn req_f32(parsed: &Parsed, name: &str) -> Result<f32, String> {
+pub(crate) fn req_f32(parsed: &Parsed, name: &str) -> Result<f32, String> {
     let raw = parsed
         .values
         .get(name)
@@ -367,6 +299,15 @@ fn parse_rows(raw: &str) -> Result<Vec<usize>, String> {
         .collect()
 }
 
+fn require_oracle(parsed: &Parsed, has_oracle: bool) -> Result<(), String> {
+    if (parsed.switches.contains("require-before") || parsed.switches.contains("require-after"))
+        && !has_oracle
+    {
+        return Err("--require-before/--require-after 需要 --oracle".into());
+    }
+    Ok(())
+}
+
 fn perform_patch(
     parsed: &Parsed,
     net: &Net,
@@ -376,11 +317,8 @@ fn perform_patch(
 ) -> Result<(), String> {
     let require_before = parsed.switches.contains("require-before");
     let require_after = parsed.switches.contains("require-after");
-    if (require_before || require_after) && oracle.is_none() {
-        return Err("--require-before/--require-after 需要 --oracle".into());
-    }
-    let patch_for_log = patch.clone();
-    let outcome = ops::apply_patch(net, patch, oracle.as_ref(), require_before, require_after)
+    require_oracle(parsed, oracle.is_some())?;
+    let outcome = ops::apply_patch_ref(net, &patch, oracle.as_ref(), require_before, require_after)
         .map_err(err)?;
     let applied = outcome.applied;
     let rolled_back = outcome.rolled_back;
@@ -398,7 +336,7 @@ fn perform_patch(
             log_name,
             net,
             &work,
-            patch_for_log,
+            patch,
             applied,
             rolled_back,
             oracle.as_ref(),
@@ -436,8 +374,8 @@ fn cmd_explain(args: &[String]) -> Result<(), String> {
         .map_err(|_| format!("--sample 需要非负整数，得到 `{sample_raw}`"))?;
     let top = opt_usize(&parsed, "top", 16)?;
     no_double_stdin(&[path, oracle_path])?;
-    let net = load_net(path)?;
     let oracle = load_oracle(oracle_path)?;
+    let net = load_net(path)?;
     let explanation = crate::explain::explain_sample(&net, &oracle, sample, top).map_err(err)?;
     emit(&wire::sample_explanation_to_value(&explanation))
 }
@@ -452,8 +390,8 @@ fn cmd_probe(args: &[String]) -> Result<(), String> {
     let budget = opt_usize(&parsed, "budget", 0)?;
     let top = opt_usize(&parsed, "top", 16)?;
     no_double_stdin(&[path, oracle_path])?;
-    let net = load_net(path)?;
     let oracle = load_oracle(oracle_path)?;
+    let net = load_net(path)?;
     let report = if parsed.switches.contains("adaptive") {
         crate::probe::probe_rows_adaptive(&net, &oracle, budget, top).map_err(err)?
     } else {
@@ -467,12 +405,12 @@ fn cmd_localize(args: &[String]) -> Result<(), String> {
     let path = one(&parsed, "localize <artifact|-> --oracle <json|->")?;
     let oracle_path = value(&parsed, "oracle")?;
     no_double_stdin(&[path, oracle_path])?;
-    let net = load_net(path)?;
-    let oracle = load_oracle(oracle_path)?;
     let rows = opt_usize(&parsed, "rows", 3)?;
     let row_budget = opt_usize(&parsed, "row-budget", 0)?;
     let max_trits = opt_usize(&parsed, "max-trits", 64)?;
     let top_trits = opt_usize(&parsed, "top-trits", 8)?;
+    let oracle = load_oracle(oracle_path)?;
+    let net = load_net(path)?;
     let report = crate::localize::localize(&net, &oracle, row_budget, rows, max_trits, top_trits)
         .map_err(err)?;
     emit(&wire::localize_report_to_value(&report))
@@ -582,7 +520,10 @@ pub(super) fn opt_u64(parsed: &Parsed, name: &str, default: u64) -> Result<u64, 
 }
 
 /// 输入源 + 可选 `--oracle` 源，合成 `no_double_stdin` 的检查列表。
-fn sources_with_oracle<'a>(sources: Vec<&'a str>, oracle: Option<&'a str>) -> Vec<&'a str> {
+pub(crate) fn sources_with_oracle<'a>(
+    sources: Vec<&'a str>,
+    oracle: Option<&'a str>,
+) -> Vec<&'a str> {
     let mut sources = sources;
     if let Some(oracle) = oracle {
         sources.push(oracle);

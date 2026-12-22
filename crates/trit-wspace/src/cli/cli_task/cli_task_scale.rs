@@ -108,26 +108,30 @@ pub(crate) fn task_scale(args: &[String]) -> Result<(), String> {
             read_json(path).and_then(|raw| parse_unit_patterns(&raw, 3, "--block-lambdas-patterns"))
         })
         .transpose()?;
-    let base = load_net(&parsed.positional[0])?;
-    let tuned = load_net(&parsed.positional[1])?;
     let oracle = parsed
         .values
         .get("oracle")
         .map(|path| load_oracle(path))
         .transpose()?;
+    let base = load_net(&parsed.positional[0])?;
+    if let Some(oracle) = &oracle {
+        oracle.check_arch(&base).map_err(err)?;
+    }
     let dims: Vec<(usize, usize)> = base
         .layers()
         .iter()
         .map(|layer| (layer.rows(), layer.cols()))
         .collect();
+    super::cli_task_scale_dims::check(
+        &base,
+        &dims,
+        layer_lambdas.as_deref(),
+        row_lambdas.as_deref(),
+        block_lambdas.as_deref(),
+        block_size,
+    )?;
+    let tuned = load_net(&parsed.positional[1])?;
     if let Some(layer_lambdas) = layer_lambdas {
-        if layer_lambdas.len() != base.layers().len() {
-            return Err(format!(
-                "--layer-lambdas 需要 {} 个（每层一个），得到 {}",
-                base.layers().len(),
-                layer_lambdas.len()
-            ));
-        }
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_layers(&vector, &layer_lambdas).map_err(err)?;
         let net = scaled.apply(&base).map_err(err)?;
@@ -146,13 +150,6 @@ pub(crate) fn task_scale(args: &[String]) -> Result<(), String> {
         return emit(&row);
     }
     if let Some(row_lambdas) = row_lambdas {
-        let total: usize = dims.iter().map(|(rows, _)| *rows).sum();
-        if row_lambdas.len() != total {
-            return Err(format!(
-                "--row-lambdas 需要 {total} 个（每行一个），得到 {}",
-                row_lambdas.len()
-            ));
-        }
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_rows(&vector, &row_lambdas, &dims).map_err(err)?;
         let net = scaled.apply(&base).map_err(err)?;
@@ -263,16 +260,6 @@ pub(crate) fn task_scale(args: &[String]) -> Result<(), String> {
         return emit(&row);
     }
     if let Some(block_lambdas) = block_lambdas {
-        let total: usize = dims
-            .iter()
-            .map(|(rows, cols)| *rows * cols.div_ceil(block_size.max(1)))
-            .sum();
-        if block_lambdas.len() != total {
-            return Err(format!(
-                "--block-lambdas 需要 {total} 个（每块一个），得到 {}",
-                block_lambdas.len()
-            ));
-        }
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_blocks(&vector, &block_lambdas, &dims, block_size)
             .map_err(err)?;

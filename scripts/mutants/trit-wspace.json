@@ -1228,7 +1228,7 @@
   },
   {
     "name": "wspace-dare: 丢弃率不校验",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/check.rs",
     "old": "    if !rate.is_finite() || !(0.0..1.0).contains(&rate) {",
     "new": "    if false {",
     "pkg": "trit-wspace",
@@ -1308,7 +1308,7 @@
   },
   {
     "name": "wspace-dare: CLI rate 缺省吞错",
-    "file": "crates/trit-wspace/src/cli.rs",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
     "old": "    let rate = req_f32(&parsed, \"rate\")?;",
     "new": "    let rate = parsed.values.get(\"rate\").map_or(0.0, |raw| raw.parse::<f32>().unwrap_or(0.0));",
     "pkg": "trit-wspace",
@@ -1317,16 +1317,16 @@
   {
     "name": "wspace-dare: CLI dare-drop 入口被改坏",
     "file": "crates/trit-wspace/src/cli.rs",
-    "old": "        \"dare-drop\" => cmd_dare_drop(&args[1..]),",
-    "new": "        \"dare-dropX\" => cmd_dare_drop(&args[1..]),",
+    "old": "        \"dare-drop\" => cli_dare::dare_drop(&args[1..]),",
+    "new": "        \"dare-dropX\" => cli_dare::dare_drop(&args[1..]),",
     "pkg": "trit-wspace",
     "filter": "cli_dare_drop_writes_artifact_and_verifies"
   },
   {
     "name": "wspace-dare: MCP 种子被钉死",
-    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
-    "old": "    let seed = opt_u64(args, \"seed\", 0);",
-    "new": "    let seed = 0;",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
+    "old": "        seed: opt_u64(args, \"seed\", 0),",
+    "new": "        seed: 0,",
     "pkg": "trit-wspace",
     "filter": "mcp_dare_drop_round_trip"
   },
@@ -1428,7 +1428,7 @@
   },
   {
     "name": "wspace-dare-row: CLI --by-row 没接线",
-    "file": "crates/trit-wspace/src/cli.rs",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
     "old": "    let by_row = parsed.switches.contains(\"by-row\");",
     "new": "    let by_row = false;",
     "pkg": "trit-wspace",
@@ -1436,7 +1436,7 @@
   },
   {
     "name": "wspace-dare-row: MCP by_row 没接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
     "old": "    let by_row = flag(args, \"by_row\");",
     "new": "    let by_row = false;",
     "pkg": "trit-wspace",
@@ -1484,8 +1484,8 @@
   },
   {
     "name": "wspace-merge: CLI dare 种子被钉死",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "    let dare_seed = opt_u64(&parsed, \"dare-seed\", 0)?;",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
+    "old": "    let dare_seed = opt_u64(parsed, \"dare-seed\", 0)?;",
     "new": "    let dare_seed = 0;",
     "pkg": "trit-wspace",
     "filter": "cli_task_merge_dare_writes_artifact"
@@ -1500,9 +1500,9 @@
   },
   {
     "name": "wspace-merge: MCP dare 种子被钉死",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "    let dare_seed = opt_u64(args, \"dare_seed\", 0);",
-    "new": "    let dare_seed = 0;",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/dare_options.rs",
+    "old": "        seed: opt_u64(args, \"dare_seed\", 0),",
+    "new": "        seed: 0,",
     "pkg": "trit-wspace",
     "filter": "mcp_task_merge_dare_round_trip"
   },
@@ -1564,11 +1564,11 @@
   },
   {
     "name": "wspace-per-task: CLI 互斥检查失效",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "            (Some(_), Some(_)) => return Err(\"--dare-rate 与 --dare-per-task 只能给一个\".into()),",
-    "new": "            (Some(rate), Some(_)) => task_merge::merge_tasks_dare_report(&base, &tasks, rate, dare_seed).map_err(err)?,",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
+    "old": "    if dare_rate.is_some() && dare_per_task.is_some() {",
+    "new": "    if false {",
     "pkg": "trit-wspace",
-    "filter": "cli_task_merge_rejects_both_dare_modes"
+    "filter": "r246_cli_task_merge_validates_options_before_loading"
   },
   {
     "name": "wspace-scale: 任务向量不记 scale",
@@ -1701,16 +1701,16 @@
   {
     "name": "wspace-verify: CLI 不给读数（verify 恒 null）",
     "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "    let verify = if let Some(path) = oracle_path {",
-    "new": "    let verify = if let Some(path) = oracle_path.filter(|_| false) {",
+    "old": "    let verify = if let Some(oracle) = oracle.as_ref() {",
+    "new": "    let verify = if let Some(oracle) = oracle.as_ref().filter(|_| false) {",
     "pkg": "trit-wspace",
     "filter": "cli_task_merge_verify_readings"
   },
   {
     "name": "wspace-verify: CLI after 用基准",
     "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "            \"after\": wire::metrics_value(&merged, &oracle).map_err(err)?,",
-    "new": "            \"after\": wire::metrics_value(&base, &oracle).map_err(err)?,",
+    "old": "            \"after\": wire::metrics_value(&merged, oracle).map_err(err)?,",
+    "new": "            \"after\": wire::metrics_value(&base, oracle).map_err(err)?,",
     "pkg": "trit-wspace",
     "filter": "cli_task_merge_verify_readings"
   },
@@ -1772,9 +1772,9 @@
   },
   {
     "name": "wspace-tune: CLI 不接线",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "    if parsed.switches.contains(\"tune-weights\") {",
-    "new": "    if false {",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
+    "old": "    let tune_weights = parsed.switches.contains(\"tune-weights\");",
+    "new": "    let tune_weights = false;",
     "pkg": "trit-wspace",
     "filter": "cli_task_merge_tune_weights"
   },
@@ -1828,9 +1828,9 @@
   },
   {
     "name": "wspace-tune: CLI metric 被忽略",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "        let metric_name = parsed\n            .values\n            .get(\"tune-metric\")\n            .map_or(\"exact\", String::as_str);",
-    "new": "        let metric_name = \"exact\";",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
+    "old": "        let metric_name = parsed\n            .values\n            .get(\"tune-metric\")\n            .map_or(\"exact\", String::as_str)\n            .to_string();",
+    "new": "        let metric_name = \"exact\".to_string();",
     "pkg": "trit-wspace",
     "filter": "cli_task_merge_tune_metric"
   },
@@ -1940,7 +1940,7 @@
   },
   {
     "name": "wspace-grid: CLI 未接线",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
     "old": "            .get(\"tune-grid\")",
     "new": "            .get(\"tune-grid-unused\")",
     "pkg": "trit-wspace",
@@ -1972,7 +1972,7 @@
   },
   {
     "name": "wspace-dare: CLI 开关未接线",
-    "file": "crates/trit-wspace/src/cli/cli_task.rs",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
     "old": "        let merge = if parsed.switches.contains(\"tune-with-dare\") {",
     "new": "        let merge = if false {",
     "pkg": "trit-wspace",
@@ -2036,7 +2036,7 @@
   },
   {
     "name": "wspace-dare-block: block=0 不报错",
-    "file": "crates/trit-wspace/src/dare.rs",
+    "file": "crates/trit-wspace/src/dare/check.rs",
     "old": "    if block == 0 {\n        return Err(Error::InvalidBlock { block });\n    }",
     "new": "    if false {\n        return Err(Error::InvalidBlock { block });\n    }",
     "pkg": "trit-wspace",
@@ -2044,7 +2044,7 @@
   },
   {
     "name": "wspace-dare-block: CLI 未接线",
-    "file": "crates/trit-wspace/src/cli.rs",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
     "old": "        Some(req_usize(&parsed, \"block\")?)",
     "new": "        None",
     "pkg": "trit-wspace",
@@ -2052,9 +2052,9 @@
   },
   {
     "name": "wspace-dare-block: MCP 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
-    "old": "    let block = args.get(\"block\").and_then(Value::as_u64);\n    let block = block.map(|v| v as usize);",
-    "new": "    let block: Option<usize> = None;",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
+    "old": "        by_layer,\n        block,\n    })",
+    "new": "        by_layer,\n        block: None,\n    })",
     "pkg": "trit-wspace",
     "filter": "mcp_dare_drop_by_block_round_trip"
   },
@@ -2116,7 +2116,7 @@
   },
   {
     "name": "wspace-dare-layer: CLI 未接线",
-    "file": "crates/trit-wspace/src/cli.rs",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
     "old": "    let by_layer = parsed.switches.contains(\"by-layer\");",
     "new": "    let by_layer = false;",
     "pkg": "trit-wspace",
@@ -2124,7 +2124,7 @@
   },
   {
     "name": "wspace-dare-layer: MCP 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
     "old": "    let by_layer = flag(args, \"by_layer\");",
     "new": "    let by_layer = false;",
     "pkg": "trit-wspace",
@@ -2132,7 +2132,7 @@
   },
   {
     "name": "wspace-dare-layer: 互斥检查失效",
-    "file": "crates/trit-wspace/src/cli.rs",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
     "old": "    if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 1 {\n        return Err(\"--by-row / --by-layer / --block 只能给一个\".into());\n    }",
     "new": "    if false {\n        return Err(\"--by-row / --by-layer / --block 只能给一个\".into());\n    }",
     "pkg": "trit-wspace",
@@ -2212,9 +2212,9 @@
   },
   {
     "name": "wspace-task-scale: 层 λ 长度不校验",
-    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
-    "old": "        if layer_lambdas.len() != base.layers().len() {\n            return Err(format!(\n                \"--layer-lambdas 需要 {} 个（每层一个），得到 {}\",\n                base.layers().len(),\n                layer_lambdas.len()\n            ));\n        }",
-    "new": "        if layer_lambdas.len() == usize::MAX {\n            return Err(format!(\n                \"--layer-lambdas 需要 {} 个（每层一个），得到 {}\",\n                base.layers().len(),\n                layer_lambdas.len()\n            ));\n        }",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_dims.rs",
+    "old": "    if let Some(layer_lambdas) = layer_lambdas\n        && layer_lambdas.len() != base.layers().len()\n    {",
+    "new": "    if let Some(layer_lambdas) = layer_lambdas\n        && layer_lambdas.len() == usize::MAX\n    {",
     "pkg": "trit-wspace",
     "filter": "layer_lambdas_length_checked_by_cli"
   },
@@ -2260,9 +2260,9 @@
   },
   {
     "name": "wspace-task-scale: 行 λ 长度不校验",
-    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
-    "old": "        if row_lambdas.len() != total {\n            return Err(format!(\n                \"--row-lambdas 需要 {total} 个（每行一个），得到 {}\",\n                row_lambdas.len()\n            ));\n        }",
-    "new": "        if row_lambdas.len() == usize::MAX {\n            return Err(format!(\n                \"--row-lambdas 需要 {total} 个（每行一个），得到 {}\",\n                row_lambdas.len()\n            ));\n        }",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_dims.rs",
+    "old": "        if row_lambdas.len() != total {",
+    "new": "        if row_lambdas.len() == usize::MAX {",
     "pkg": "trit-wspace",
     "filter": "row_lambdas_length_checked_by_cli"
   },
@@ -2693,8 +2693,8 @@
   {
     "name": "dare: CLI 报告恒 null",
     "file": "crates/trit-wspace/src/cli/cli_task.rs",
-    "old": "        (net, Some(report))\n    };\n    write_out(&parsed, &merged)?;",
-    "new": "        (net, None)\n    };\n    write_out(&parsed, &merged)?;",
+    "old": "        (net, Some(report))\n    };\n    let verify = if let Some(oracle) = oracle.as_ref() {",
+    "new": "        (net, None)\n    };\n    let verify = if let Some(oracle) = oracle.as_ref() {",
     "pkg": "trit-wspace",
     "filter": "cli_task_merge_tune_with_dare"
   },
@@ -5413,8 +5413,8 @@
   },
   {
     "name": "wspace-task-merge: dare_rate/dare_per_task 互斥不前置",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "    if dare_rate.is_some() && dare_per_task.is_some() {",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/dare_options.rs",
+    "old": "    if rate.is_some() && per_task.is_some() {",
     "new": "    if false {",
     "pkg": "trit-wspace",
     "filter": "r210_mcp_task_merge_validates_options_before_tasks",
@@ -5503,7 +5503,7 @@
   },
   {
     "name": "wspace-dare: 选择器互斥检查阈值放行两路",
-    "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
     "old": "    if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 1 {",
     "new": "    if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 2 {",
     "pkg": "trit-wspace",
@@ -5521,9 +5521,9 @@
   },
   {
     "name": "wspace-task-scale: MCP 缺 block_size 不报需要正整数",
-    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
-    "old": "        && args.get(\"block_size\").and_then(Value::as_u64).is_none()",
-    "new": "        && false",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/block_size.rs",
+    "old": "    let raw = args\n        .get(\"block_size\")\n        .and_then(Value::as_u64)\n        .ok_or(\"block_size 需要正整数\")?;",
+    "new": "    let raw = args\n        .get(\"block_size\")\n        .and_then(Value::as_u64)\n        .unwrap_or(1);",
     "pkg": "trit-wspace",
     "filter": "r216_mcp_task_scale_validates_options_before_loading_tuned",
     "target": "test:redteam"
@@ -5584,7 +5584,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 行 λ 长度前置校验关闭",
-    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/shape.rs",
     "old": "        if row_raw.len() != total {",
     "new": "        if row_raw.len() == usize::MAX {",
     "pkg": "trit-wspace",
@@ -5819,8 +5819,8 @@
   {
     "name": "wspace-mcp: task_scale 选择器与 oracle 回到装载后",
     "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
-    "old": "    let oracle = mc.optional_oracle(args)?;\n    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;\n    let base = mc.load_key(args, \"base\")?;\n    let tuned = mc.parse_text(\n        args.get(\"tuned\")\n            .and_then(Value::as_str)\n            .ok_or(\"需要 tuned\")?,\n    )?;",
-    "new": "    let base = mc.load_key(args, \"base\")?;\n    let tuned = mc.parse_text(\n        args.get(\"tuned\")\n            .and_then(Value::as_str)\n            .ok_or(\"需要 tuned\")?,\n    )?;\n    let oracle = mc.optional_oracle(args)?;\n    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;",
+    "old": "    let oracle = mc.optional_oracle(args)?;\n    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;\n    let base = mc.load_key(args, \"base\")?;",
+    "new": "    let base = mc.load_key(args, \"base\")?;\n    let oracle = mc.optional_oracle(args)?;\n    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;",
     "pkg": "trit-wspace",
     "filter": "r235_task_scale_validates_oracle_and_selectors_before_loading",
     "target": "test:redteam"
@@ -5895,6 +5895,114 @@
     "new": "                if false && (!value.is_finite() || value < 0.0) {\n                    return Err(Error::InvalidGrid { index, value }.to_string());\n                }",
     "pkg": "trit-wspace",
     "filter": "r240_task_merge_tune_options_reject_before_base_load",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: dare_drop 丢弃率范围检查失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
+    "old": "    crate::dare::check_rate(rate).map_err(|error| error.to_string())?;",
+    "new": "    let _ = crate::dare::check_rate(rate);",
+    "pkg": "trit-wspace",
+    "filter": "r241_mcp_dare_rejects_bad_rate_and_block_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: dare_drop 块大小零值检查失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
+    "old": "            crate::dare::check_block(block).map_err(|error| error.to_string())?;",
+    "new": "            let _ = crate::dare::check_block(block);",
+    "pkg": "trit-wspace",
+    "filter": "rejects_rate_and_block_before_loading",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-cli: task_scale oracle 架构校验回到装载 tuned 后",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
+    "old": "    if let Some(oracle) = &oracle {\n        oracle.check_arch(&base).map_err(err)?;\n    }",
+    "new": "    if let Some(oracle) = &oracle {\n        let _ = oracle.check_arch(&base);\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r242_cli_task_scale_checks_oracle_and_lengths_before_tuned",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: task_scale 层 λ 长度校验失效",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_dims.rs",
+    "old": "    if let Some(layer_lambdas) = layer_lambdas\n        && layer_lambdas.len() != base.layers().len()\n    {",
+    "new": "    if let Some(layer_lambdas) = layer_lambdas\n        && false\n    {",
+    "pkg": "trit-wspace",
+    "filter": "r242_cli_task_scale_checks_oracle_and_lengths_before_tuned",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_scale 数组 λ 长度校验回到解析 tuned 后",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "old": "    shape::check(args, &base, &dims)?;",
+    "new": "    let _ = shape::check(args, &base, &dims);",
+    "pkg": "trit-wspace",
+    "filter": "r243_mcp_task_scale_checks_lambda_lengths_before_tuned",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_merge DARE 丢弃率检查失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/dare_options.rs",
+    "old": "            crate::dare::check_rate(rate).map_err(|error| error.to_string())?;",
+    "new": "            let _ = crate::dare::check_rate(rate);",
+    "pkg": "trit-wspace",
+    "filter": "r244_mcp_task_merge_rejects_bad_dare_rate_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: dare_drop 丢弃率范围检查失效",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
+    "old": "    crate::dare::check_rate(rate).map_err(err)?;",
+    "new": "    let _ = crate::dare::check_rate(rate);",
+    "pkg": "trit-wspace",
+    "filter": "r245_cli_dare_drop_validates_options_and_oracle_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: dare_drop oracle 解析回到装载 base 后",
+    "file": "crates/trit-wspace/src/cli/cli_dare.rs",
+    "old": "    let oracle = oracle_path.map(load_oracle).transpose()?;\n    let base = load_net(path)?;",
+    "new": "    let base = load_net(path)?;\n    let oracle = oracle_path.map(load_oracle).transpose()?;",
+    "pkg": "trit-wspace",
+    "filter": "r245_cli_dare_drop_validates_options_and_oracle_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: task_merge 选项与 oracle 校验回到装载 base 后",
+    "file": "crates/trit-wspace/src/cli/cli_task.rs",
+    "old": "    let task_count = parsed.positional.len() - 1;\n    let options = cli_task_options::parse(&parsed, task_count, oracle_path)?;\n    let oracle = oracle_path.map(load_oracle).transpose()?;\n    let base = load_net(&parsed.positional[0])?;",
+    "new": "    let task_count = parsed.positional.len() - 1;\n    let base = load_net(&parsed.positional[0])?;\n    let options = cli_task_options::parse(&parsed, task_count, oracle_path)?;\n    let oracle = oracle_path.map(load_oracle).transpose()?;",
+    "pkg": "trit-wspace",
+    "filter": "r246_cli_task_merge_validates_options_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: patch 补丁解析回到装载网络后",
+    "file": "crates/trit-wspace/src/cli.rs",
+    "old": "    let patch = wire::patch_from_value(&load_json(patch_path)?).map_err(err)?;\n    let oracle = oracle_path.map(load_oracle).transpose()?;\n    require_oracle(&parsed, oracle.is_some())?;\n    let net = load_net(path)?;",
+    "new": "    let net = load_net(path)?;\n    let patch = wire::patch_from_value(&load_json(patch_path)?).map_err(err)?;\n    let oracle = oracle_path.map(load_oracle).transpose()?;\n    require_oracle(&parsed, oracle.is_some())?;",
+    "pkg": "trit-wspace",
+    "filter": "r247_cli_payload_and_oracle_checks_precede_artifact_loads",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: script 脚本 / oracle 解析回到装载网络后",
+    "file": "crates/trit-wspace/src/cli.rs",
+    "old": "    let script = wire::script_from_value(&load_json(script_path)?).map_err(err)?;\n    let oracle = load_oracle(oracle_path)?;\n    let net = load_net(path)?;",
+    "new": "    let net = load_net(path)?;\n    let script = wire::script_from_value(&load_json(script_path)?).map_err(err)?;\n    let oracle = load_oracle(oracle_path)?;",
+    "pkg": "trit-wspace",
+    "filter": "r247_cli_payload_and_oracle_checks_precede_artifact_loads",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: explain oracle 校验回到装载网络后",
+    "file": "crates/trit-wspace/src/cli.rs",
+    "old": "    let oracle = load_oracle(oracle_path)?;\n    let net = load_net(path)?;\n    let explanation = crate::explain::explain_sample(&net, &oracle, sample, top).map_err(err)?;",
+    "new": "    let net = load_net(path)?;\n    let oracle = load_oracle(oracle_path)?;\n    let explanation = crate::explain::explain_sample(&net, &oracle, sample, top).map_err(err)?;",
+    "pkg": "trit-wspace",
+    "filter": "r247_cli_payload_and_oracle_checks_precede_artifact_loads",
     "target": "test:redteam"
   }
 ]

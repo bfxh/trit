@@ -9656,7 +9656,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli.rs",
-      "lines": 641
+      "lines": 582
     },
     {
       "file": "crates/trit-wspace/src/cli/args_utf8.rs",
@@ -9673,6 +9673,10 @@
     {
       "file": "crates/trit-wspace/src/cli/cli_certify.rs",
       "lines": 91
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_dare.rs",
+      "lines": 90
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_gguf.rs",
@@ -9812,7 +9816,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task.rs",
-      "lines": 213
+      "lines": 143
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_combine.rs",
@@ -9823,8 +9827,16 @@
       "lines": 16
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_options.rs",
+      "lines": 157
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
-      "lines": 405
+      "lines": 392
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_dims.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_trim.rs",
@@ -9888,7 +9900,11 @@
     },
     {
       "file": "crates/trit-wspace/src/dare.rs",
-      "lines": 285
+      "lines": 283
+    },
+    {
+      "file": "crates/trit-wspace/src/dare/check.rs",
+      "lines": 19
     },
     {
       "file": "crates/trit-wspace/src/dare/guard.rs",
@@ -10176,7 +10192,15 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
-      "lines": 62
+      "lines": 53
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_dare/options.rs",
+      "lines": 43
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_dare/options_tests.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
@@ -10192,7 +10216,7 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-      "lines": 155
+      "lines": 146
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
@@ -10203,8 +10227,16 @@
       "lines": 22
     },
     {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/dare_options.rs",
+      "lines": 36
+    },
+    {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
-      "lines": 266
+      "lines": 236
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/block_size.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
@@ -10212,7 +10244,11 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
-      "lines": 76
+      "lines": 73
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/shape.rs",
+      "lines": 41
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
@@ -11301,6 +11337,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round57.rs",
       "lines": 285
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round58.rs",
+      "lines": 341
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",

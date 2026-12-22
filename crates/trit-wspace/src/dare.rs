@@ -13,13 +13,15 @@
 //! 用 `col = usize::MAX - 1` 作行标记，与偏置坐标区分。
 
 use crate::edit::{Edit, Patch};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::net::Net;
 
+mod check;
 mod guard;
 mod hash;
 mod plan;
 mod scale;
+pub(crate) use check::{block as check_block, rate as check_rate};
 pub(crate) use hash::keep;
 
 /// 行级决策的列标记（与偏置的 `usize::MAX` 区分）。
@@ -76,9 +78,7 @@ pub fn dare_drop_blocks(
     seed: u64,
     block: usize,
 ) -> Result<DropOutcome> {
-    if block == 0 {
-        return Err(Error::InvalidBlock { block });
-    }
+    check_block(block)?;
     dare_drop_impl(base, tuned, rate, seed, DareMode::Block(block))
 }
 fn dare_drop_impl(
@@ -89,9 +89,7 @@ fn dare_drop_impl(
     mode: DareMode,
 ) -> Result<DropOutcome> {
     base.check_same_topology(tuned, "DARE")?;
-    if !rate.is_finite() || !(0.0..1.0).contains(&rate) {
-        return Err(Error::InvalidRate { rate });
-    }
+    check_rate(rate)?;
     guard::check(base)?;
     if rate == 0.0 {
         return plan::full(base, tuned);

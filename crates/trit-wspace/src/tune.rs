@@ -174,7 +174,7 @@ pub fn tune_task_weights_metric(
     }
 }
 
-fn validate_grid(grid: &[f32]) -> Result<()> {
+pub(crate) fn validate_grid(grid: &[f32]) -> Result<()> {
     if grid.is_empty() {
         return Err(Error::Shape {
             what: "grid",
