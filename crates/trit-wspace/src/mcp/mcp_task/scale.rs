@@ -5,42 +5,12 @@ use crate::scale::selectors::{parse_block_map, parse_row_map, parse_unit_pattern
 use crate::{Patch, to_wsp, wire};
 use serde_json::{Value, json};
 
-fn precheck(args: &Value) -> Result<(), String> {
-    if [
-        "lambda",
-        "lambdas",
-        "layer_lambdas",
-        "row_lambdas",
-        "block_lambdas",
-        "row_lambdas_map",
-        "block_lambdas_map",
-        "row_lambdas_patterns",
-        "block_lambdas_patterns",
-    ]
-    .iter()
-    .filter(|name| args.get(**name).is_some())
-    .count()
-        > 1
-    {
-        return Err("lambda/lambdas/layer_lambdas/row_lambdas/block_lambdas 以及 map/patterns 选择器只能给一个".into());
-    }
-    if [
-        "block_lambdas",
-        "block_lambdas_map",
-        "block_lambdas_patterns",
-    ]
-    .iter()
-    .any(|name| args.get(*name).is_some())
-        && args.get("block_size").and_then(Value::as_u64).is_none()
-    {
-        return Err("block_size 需要正整数".into());
-    }
-    Ok(())
-}
+mod precheck;
+use precheck::{parse, precheck, raw};
 
 #[rustfmt::skip]
 pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
-    precheck(args)?;
+    let lambdas = precheck(args)?;
     let base = mc.load_key(args, "base")?;
     let tuned = mc.parse_text(
         args.get("tuned")
@@ -49,63 +19,23 @@ pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
     )?;
     let oracle = mc.optional_oracle(args)?;
     let lambda = args.get("lambda").and_then(Value::as_f64).map(|v| v as f32);
-    let lambdas = match args.get("lambdas") {
-        Some(Value::Array(items)) => {
-            let mut values = Vec::new();
-            for item in items {
-                values.push(item.as_f64().ok_or("lambdas 需要数字数组")? as f32);
-            }
-            Some(values)
-        }
-        Some(_) => return Err("lambdas 需要数字数组".into()),
-        None => None,
-    };
-    let layer_lambdas = match args.get("layer_lambdas") {
-        Some(Value::Array(items)) => {
-            let mut values = Vec::new();
-            for item in items {
-                values.push(item.as_f64().ok_or("layer_lambdas 需要数字数组")? as f32);
-            }
-            Some(values)
-        }
-        Some(_) => return Err("layer_lambdas 需要数字数组".into()),
-        None => None,
-    };
-    let row_lambdas = match args.get("row_lambdas") {
-        Some(Value::Array(items)) => {
-            let mut values = Vec::new();
-            for item in items {
-                values.push(item.as_f64().ok_or("row_lambdas 需要数字数组")? as f32);
-            }
-            Some(values)
-        }
-        Some(_) => return Err("row_lambdas 需要数字数组".into()),
-        None => None,
-    };
-    let block_lambdas = match args.get("block_lambdas") {
-        Some(Value::Array(items)) => {
-            let mut values = Vec::new();
-            for item in items {
-                values.push(item.as_f64().ok_or("block_lambdas 需要数字数组")? as f32);
-            }
-            Some(values)
-        }
-        Some(_) => return Err("block_lambdas 需要数字数组".into()),
-        None => None,
-    };
+    let layer_raw = raw(args, "layer_lambdas");
+    let row_raw = raw(args, "row_lambdas");
+    let block_raw = raw(args, "block_lambdas");
     let dims: Vec<(usize, usize)> = base
         .layers()
         .iter()
         .map(|layer| (layer.rows(), layer.cols()))
         .collect();
-    if let Some(layer_lambdas) = layer_lambdas {
-        if layer_lambdas.len() != base.layers().len() {
+    if let Some(layer_raw) = layer_raw {
+        if layer_raw.len() != base.layers().len() {
             return Err(format!(
                 "layer_lambdas 需要 {} 个（每层一个），得到 {}",
                 base.layers().len(),
-                layer_lambdas.len()
+                layer_raw.len()
             ));
         }
+        let layer_lambdas = parse(layer_raw, "layer_lambdas")?;
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_layers(&vector, &layer_lambdas).map_err(err)?;
         let net = scaled.apply(&base).map_err(err)?;
@@ -238,14 +168,15 @@ pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
         }
         return Ok(row);
     }
-    if let Some(row_lambdas) = row_lambdas {
+    if let Some(row_raw) = row_raw {
         let total: usize = dims.iter().map(|(rows, _)| *rows).sum();
-        if row_lambdas.len() != total {
+        if row_raw.len() != total {
             return Err(format!(
                 "row_lambdas 需要 {total} 个（每行一个），得到 {}",
-                row_lambdas.len()
+                row_raw.len()
             ));
         }
+        let row_lambdas = parse(row_raw, "row_lambdas")?;
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_rows(&vector, &row_lambdas, &dims).map_err(err)?;
         let net = scaled.apply(&base).map_err(err)?;
@@ -262,7 +193,7 @@ pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
         }
         return Ok(row);
     }
-    if let Some(block_lambdas) = block_lambdas {
+    if let Some(block_raw) = block_raw {
         let block_size = args
             .get("block_size")
             .and_then(Value::as_u64)
@@ -271,12 +202,13 @@ pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
             .iter()
             .map(|(rows, cols)| *rows * cols.div_ceil(block_size.max(1)))
             .sum();
-        if block_lambdas.len() != total {
+        if block_raw.len() != total {
             return Err(format!(
                 "block_lambdas 需要 {total} 个（每块一个），得到 {}",
-                block_lambdas.len()
+                block_raw.len()
             ));
         }
+        let block_lambdas = parse(block_raw, "block_lambdas")?;
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_blocks(&vector, &block_lambdas, &dims, block_size)
             .map_err(err)?;

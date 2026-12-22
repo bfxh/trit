@@ -15,6 +15,7 @@ use crate::wire;
 mod cache;
 mod checkpoint_guard;
 mod error;
+mod exact;
 pub(crate) mod load;
 mod mcp_core;
 mod mcp_dare;
@@ -111,7 +112,8 @@ impl Mcp {
         };
         self.inner.metrics.note_request();
         let method = request.get("method").and_then(Value::as_str).unwrap_or("");
-        let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
+        let empty = json!({});
+        let params = request.get("params").unwrap_or(&empty);
         match method {
             "initialize" => {
                 let requested = params
@@ -166,7 +168,7 @@ impl Mcp {
                 };
                 Some(json!({
                     "jsonrpc": "2.0", "id": id,
-                    "result": self.tools_call(name, &params),
+                    "result": self.tools_call(name, params),
                 }))
             }
             other => Some(json!({
@@ -179,10 +181,8 @@ impl Mcp {
     /// 校验 + 执行 + 后处理 + 计时/指标；工具错误以 `isError` 结果返回。
     fn tools_call(&self, name: &str, params: &Value) -> Value {
         let started = Instant::now();
-        let mut args = params
-            .get("arguments")
-            .cloned()
-            .unwrap_or_else(|| json!({}));
+        let empty = json!({});
+        let original = params.get("arguments").unwrap_or(&empty);
         let Some(schema) = tool_schema(name) else {
             return self.finish_err(
                 name,
@@ -195,7 +195,7 @@ impl Mcp {
                 started,
             );
         };
-        if !args.is_object() {
+        if !original.is_object() {
             return self.finish_err(
                 name,
                 ToolError::new(
@@ -207,25 +207,24 @@ impl Mcp {
                 started,
             );
         }
-        if let Err(error) = validate::validate(&schema["inputSchema"], &args) {
+        if let Err(error) = validate::validate(&schema["inputSchema"], original) {
             return self.finish_err(name, error, started);
         }
-        let policy = match VerifyPolicy::parse(&args) {
+        let policy = match VerifyPolicy::parse(original) {
             Ok(policy) => policy,
             Err(message) => return self.finish_err(name, error::classify(message), started),
         };
-        if policy.requires_exact() {
-            args["require_after"] = json!(true);
-        }
+        let injected = exact::inject(original, policy);
+        let args = injected.as_ref().unwrap_or(original);
         if Self::is_mutation(name) {
             if args.get("expect_state").is_some() {
-                let net = match self.mutation_input(name, &args) {
+                let net = match self.mutation_input(name, args) {
                     Ok(net) => net,
                     Err(message) => {
                         return self.finish_err(name, error::classify(message), started);
                     }
                 };
-                if let Err(message) = verify::check_expect(&args, &net) {
+                if let Err(message) = verify::check_expect(args, &net) {
                     return self.finish_err(name, error::classify(message), started);
                 }
             }
@@ -244,16 +243,16 @@ impl Mcp {
             }
         }
         let before = if Self::is_mutation(name) {
-            self.mutation_input(name, &args).ok()
+            self.mutation_input(name, args).ok()
         } else {
             None
         };
         let _flight = self.inner.metrics.guard();
-        let mut value = match self.call(name, &args) {
+        let mut value = match self.call(name, args) {
             Ok(value) => value,
             Err(message) => return self.finish_err(name, error::classify(message), started),
         };
-        if let Err(error) = self.postprocess(name, &args, before.as_ref(), policy, &mut value) {
+        if let Err(error) = self.postprocess(name, args, before.as_ref(), policy, &mut value) {
             return self.finish_err(name, error, started);
         }
         self.finish_ok(name, value, started)

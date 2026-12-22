@@ -55,7 +55,7 @@ unsafe impl GlobalAlloc for CountingAlloc {
 #[global_allocator]
 static ALLOCATOR: CountingAlloc = CountingAlloc;
 
-fn measure<T>(run: impl FnOnce() -> T) -> (T, usize) {
+pub(super) fn measure<T>(run: impl FnOnce() -> T) -> (T, usize) {
     BYTES.with(|bytes| bytes.set(0));
     TRACKING.with(|tracking| tracking.set(true));
     let out = run();

@@ -1,5 +1,8 @@
 use serde_json::{Value, json};
 
+mod lazy;
+use lazy::{compact, display_path, join};
+
 /// 单条参数违规。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Violation {
@@ -143,9 +146,14 @@ pub(super) fn validate_value(
             if let Some(properties) = properties {
                 for (name, item) in map {
                     match properties.get(name) {
-                        Some(property) => {
-                            validate_value(&join(path, name), property, item, violations, depth + 1)
-                        }
+                        Some(property) => lazy::revalidate(
+                            path,
+                            || join(path, name),
+                            property,
+                            item,
+                            violations,
+                            depth + 1,
+                        ),
                         None => {
                             let closed = schema
                                 .get("additionalProperties")
@@ -167,8 +175,9 @@ pub(super) fn validate_value(
         Value::Array(items) => {
             if let Some(item_schema) = schema.get("items") {
                 for (index, item) in items.iter().enumerate() {
-                    validate_value(
-                        &format!("{}[{index}]", display_path(path)),
+                    lazy::revalidate(
+                        path,
+                        || format!("{}[{index}]", display_path(path)),
                         item_schema,
                         item,
                         violations,
@@ -246,32 +255,5 @@ fn json_type(value: &Value) -> &'static str {
         Value::String(_) => "string",
         Value::Array(_) => "array",
         Value::Object(_) => "object",
-    }
-}
-
-fn compact(value: &Value) -> String {
-    let text = serde_json::to_string(value).unwrap_or_default();
-    if text.chars().count() > 32 {
-        let mut short: String = text.chars().take(30).collect();
-        short.push('…');
-        short
-    } else {
-        text
-    }
-}
-
-fn join(path: &str, name: &str) -> String {
-    if path.is_empty() {
-        name.to_string()
-    } else {
-        format!("{path}.{name}")
-    }
-}
-
-fn display_path(path: &str) -> String {
-    if path.is_empty() {
-        "arguments".to_string()
-    } else {
-        path.to_string()
     }
 }

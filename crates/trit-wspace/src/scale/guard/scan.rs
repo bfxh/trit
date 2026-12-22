@@ -3,7 +3,7 @@
 use crate::error::{Error, Result};
 use crate::net::Net;
 
-const MAX_SCAN_LAMBDAS: usize = 256;
+pub(crate) const MAX_SCAN_LAMBDAS: usize = 256;
 const MAX_SCAN_WORK: u128 = 1_000_000;
 
 pub(crate) fn check_scan_batch(base: &Net, count: usize) -> Result<()> {

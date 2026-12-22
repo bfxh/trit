@@ -4,24 +4,14 @@ use super::super::{Mcp, err};
 use super::task_guard;
 use crate::{Patch, to_wsp, wire};
 use serde_json::{Value, json};
+mod args;
 
 pub(crate) fn task_combine(mc: &Mcp, args: &Value) -> Result<Value, String> {
-    let base = mc.load_key(args, "base")?;
     let task_values = args
         .get("tasks")
         .and_then(Value::as_array)
         .ok_or("需要 tasks 数组")?;
-    let lambdas: Vec<f32> = args
-        .get("lambdas")
-        .and_then(Value::as_array)
-        .ok_or("需要 lambdas 数组")?
-        .iter()
-        .map(|item| {
-            item.as_f64()
-                .map(|value| value as f32)
-                .ok_or_else(|| "lambdas 需要数字数组".to_string())
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let lambdas = args::parse_lambdas(args)?;
     if task_values.len() != lambdas.len() {
         return Err(format!(
             "lambdas 数量 {} 与 tasks 数量 {} 不一致",
@@ -29,6 +19,7 @@ pub(crate) fn task_combine(mc: &Mcp, args: &Value) -> Result<Value, String> {
             task_values.len()
         ));
     }
+    let base = mc.load_key(args, "base")?;
     task_guard::check_batch(&base, task_values.len(), false)?;
     let mut tasks = Vec::with_capacity(task_values.len());
     for item in task_values {

@@ -4,7 +4,7 @@ mod scan;
 use super::{ScaleUnit, UnitPart, UnitPattern};
 use crate::error::{Error, Result};
 use crate::task::TaskVector;
-pub(crate) use scan::check_scan_batch;
+pub(crate) use scan::{MAX_SCAN_LAMBDAS, check_scan_batch};
 mod setup;
 pub(super) const MAX_SCALE_WORK: u128 = 5_000_000;
 pub(super) fn validate_patterns(patterns: &[UnitPattern], arity: usize) -> Result<()> {

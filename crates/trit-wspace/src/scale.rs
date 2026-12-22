@@ -410,12 +410,12 @@ pub fn combine_tasks(base: &Net, tasks: &[TaskVector], lambdas: &[f32]) -> Resul
             got: lambdas.len(),
         });
     }
+    if let Some(lambda) = lambdas.iter().find(|lambda| !lambda.is_finite()) {
+        return Err(Error::InvalidLambda { lambda: *lambda });
+    }
     let mut scaled = Vec::with_capacity(tasks.len());
     let mut weights = Vec::with_capacity(tasks.len());
     for (task, lambda) in tasks.iter().zip(lambdas) {
-        if !lambda.is_finite() {
-            return Err(Error::InvalidLambda { lambda: *lambda });
-        }
         scaled.push(scale_task(task, *lambda)?);
         weights.push(lambda.abs());
     }
