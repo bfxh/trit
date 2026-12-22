@@ -105,7 +105,7 @@
   },
   {
     "name": "wspace-mcp: 忽略后置条件（不回滚）",
-    "file": "crates/trit-wspace/src/ops.rs",
+    "file": "crates/trit-wspace/src/ops/apply.rs",
     "old": "if require_after {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -370,8 +370,8 @@
   {
     "name": "wspace-mcp: 候选直用忽略 require_after",
     "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
-    "old": "ops::apply_patch(&net, patch, oracle.as_ref(), false, require_after)",
-    "new": "ops::apply_patch(&net, patch, oracle.as_ref(), false, false)",
+    "old": "ops::apply_patch_ref(&net, &patch, oracle.as_ref(), false, require_after)",
+    "new": "ops::apply_patch_ref(&net, &patch, oracle.as_ref(), false, false)",
     "pkg": "trit-wspace",
     "filter": "apply_candidate_rolls_back_and_logs_it"
   },
@@ -2061,8 +2061,8 @@
   {
     "name": "wspace-class: 一维 classes 记成 1",
     "file": "crates/trit-wspace/src/wire/mod.rs",
-    "old": "        .map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });",
-    "new": "        .map_or(1, |row| row.len());",
+    "old": "let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });",
+    "new": "let classes = expected.first().map_or(1, |row| row.len());",
     "pkg": "trit-wspace",
     "filter": "classification_one_dim_uses_two_classes"
   },
@@ -2822,8 +2822,8 @@
   {
     "name": "wspace-mcp-http: chunked 不再拒（当空体解析）",
     "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/head.rs",
-    "old": "            return Err(reject(411, \"只接受带 Content-Length 的请求\"));",
-    "new": "            continue;",
+    "old": "        } else if name.eq_ignore_ascii_case(\"transfer-encoding\") {\n            return Err(reject(411, \"只接受带 Content-Length 的请求\"));\n        }",
+    "new": "        } else if name.eq_ignore_ascii_case(\"transfer-encoding\") {\n            content_length = Some(0);\n        }",
     "pkg": "trit-wspace",
     "filter": "chunked_and_wrong_content_type_are_refused"
   },
@@ -4081,7 +4081,7 @@
   },
   {
     "name": "wspace-ops: 无 oracle 时忽略 require 标志",
-    "file": "crates/trit-wspace/src/ops.rs",
+    "file": "crates/trit-wspace/src/ops/apply.rs",
     "old": "if (require_before || require_after) && oracle.is_none() {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -5467,9 +5467,9 @@
   },
   {
     "name": "wspace-ops: require 检查晚于整网克隆",
-    "file": "crates/trit-wspace/src/ops.rs",
-    "old": "    if (require_before || require_after) && oracle.is_none() {\n        return Err(Error::Audit(\"require_before/require_after 需要 oracle\".into()));\n    }\n    let mut work = net.clone();",
-    "new": "    let mut work = net.clone();\n    if (require_before || require_after) && oracle.is_none() {\n        return Err(Error::Audit(\"require_before/require_after 需要 oracle\".into()));\n    }",
+    "file": "crates/trit-wspace/src/ops/apply.rs",
+    "old": "    if (require_before || require_after) && oracle.is_none() {\n        return Err(Error::Audit(\n            \"require_before/require_after 需要 oracle\".into(),\n        ));\n    }",
+    "new": "    if (require_before || require_after) && oracle.is_none() {\n        let _ = net.clone();\n        return Err(Error::Audit(\n            \"require_before/require_after 需要 oracle\".into(),\n        ));\n    }",
     "pkg": "trit-wspace",
     "filter": "r212_apply_patch_checks_require_oracle_before_clone",
     "target": "test:redteam"
@@ -5477,8 +5477,8 @@
   {
     "name": "wspace-http: 瞬时 accept 错误终止监听",
     "file": "crates/trit-wspace/src/cli/cli_mcp/http/serve.rs",
-    "old": "            Err(error) if transient(&error) => continue,",
-    "new": "            Err(error) if false => continue,",
+    "old": "            Err(error) if accept::transient(&error) => {\n                accept::pause(&error);\n                continue;\n            }",
+    "new": "            Err(error) if false => {\n                accept::pause(&error);\n                continue;\n            }",
     "pkg": "trit-wspace",
     "filter": "r213_transient_accept_error_keeps_serving",
     "target": "lib"
@@ -5707,5 +5707,86 @@
     "pkg": "trit-wspace",
     "filter": "r226_checkpoint_from_value_rejects_bad_state_before_oracle_parse",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-ops: apply_patch 先克隆再校验补丁",
+    "file": "crates/trit-wspace/src/ops/apply.rs",
+    "old": "    precheck(net, &patch, oracle, require_before, require_after)?;\n    if let Some(oracle) = oracle {\n        with_oracle(net, patch, oracle, require_before, require_after)",
+    "new": "    let _work = net.clone();\n    precheck(net, &patch, oracle, require_before, require_after)?;\n    if let Some(oracle) = oracle {\n        with_oracle(net, patch, oracle, require_before, require_after)",
+    "pkg": "trit-wspace",
+    "filter": "r227_apply_patch_validates_before_cloning_net",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: 候选直用恢复无条件克隆补丁",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+    "old": "    let patch = wire::patch_from_candidate(candidate).map_err(err)?;\n    let oracle = mc.optional_oracle(args)?;",
+    "new": "    let patch = wire::patch_from_candidate(candidate).map_err(err)?;\n    let _ = patch.clone();\n    let oracle = mc.optional_oracle(args)?;",
+    "pkg": "trit-wspace",
+    "filter": "r228_mcp_apply_candidate_does_not_clone_patch_before_validation",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: transplant 行数组上限关闭",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit/rows.rs",
+    "old": "    if raws.len() > max_rows {",
+    "new": "    if raws.len() > usize::MAX {",
+    "pkg": "trit-wspace",
+    "filter": "r229_mcp_transplant_caps_rows_before_materializing",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-eval: 分类类别数上限晚于整评估",
+    "file": "crates/trit-wspace/src/eval.rs",
+    "old": "    oracle.check_arch(net)?; let expected = oracle.outputs();\n    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });\n    if classes > 1024 { return Err(crate::Error::Wire(format!(\"分类类别数 {classes} 超过上限 1024\"))); }\n    let outputs = oracle.outputs_of(net)?;",
+    "new": "    let outputs = oracle.outputs_of(net)?;\n    let expected = oracle.outputs();\n    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });\n    if classes > 1024 { return Err(crate::Error::Wire(format!(\"分类类别数 {classes} 超过上限 1024\"))); }",
+    "pkg": "trit-wspace",
+    "filter": "r230_classification_cap_precedes_full_evaluation",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: 分类值类别数上限晚于整评估",
+    "file": "crates/trit-wspace/src/wire/mod.rs",
+    "old": "    oracle.check_arch(net)?;\n    let expected = oracle.outputs();\n    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });\n    if classes > 1024 { return Err(Error::Wire(format!(\"分类类别数 {classes} 超过上限 1024\"))); }\n    let actual = oracle.outputs_of(net)?;",
+    "new": "    let actual = oracle.outputs_of(net)?;\n    let expected = oracle.outputs();\n    let classes = expected.first().map_or(1, |row| if row.len() == 1 { 2 } else { row.len() });\n    if classes > 1024 { return Err(Error::Wire(format!(\"分类类别数 {classes} 超过上限 1024\"))); }",
+    "pkg": "trit-wspace",
+    "filter": "r230_classification_cap_precedes_full_evaluation",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: wsp_verify 校验 oracle 前装载工件",
+    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
+    "old": "            \"wsp_verify\" => {\n                let oracle = self.required_oracle(args)?;\n                let net = self.load(args)?;",
+    "new": "            \"wsp_verify\" => {\n                let net = self.load(args)?;\n                let oracle = self.required_oracle(args)?;",
+    "pkg": "trit-wspace",
+    "filter": "r231_read_tools_parse_oracle_before_loading_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: wsp_propose 校验 oracle 前装载工件",
+    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
+    "old": "            \"wsp_propose\" => {\n                let oracle = self.required_oracle(args)?;\n                let net = self.load(args)?;",
+    "new": "            \"wsp_propose\" => {\n                let net = self.load(args)?;\n                let oracle = self.required_oracle(args)?;",
+    "pkg": "trit-wspace",
+    "filter": "r231_read_tools_parse_oracle_before_loading_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-http: fd 耗尽错误重新终止监听",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/serve/accept.rs",
+    "old": "    matches!(error.raw_os_error(), Some(12 | 23 | 24 | 105))",
+    "new": "    matches!(error.raw_os_error(), Some(12 | 23 | 105))",
+    "pkg": "trit-wspace",
+    "filter": "r232_resource_exhausted_accept_error_keeps_serving",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: POST 缺 Content-Length 不再 411",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/head.rs",
+    "old": "    if method == \"POST\" && content_length.is_none() {\n        return Err(reject(411, \"只接受带 Content-Length 的请求\"));\n    }",
+    "new": "    if false && method == \"POST\" && content_length.is_none() {\n        return Err(reject(411, \"只接受带 Content-Length 的请求\"));\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r233_post_requires_content_length",
+    "target": "lib"
   }
 ]

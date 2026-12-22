@@ -1,6 +1,8 @@
 //! MCP 写工具：先在装载大工件前校验补丁/脚本/层级等请求载荷。
 
 use super::{Mcp, err, flag};
+
+mod rows;
 use crate::ops;
 use crate::wire;
 use serde_json::{Value, json};
@@ -30,7 +32,6 @@ pub(super) fn patch(mc: &Mcp, args: &Value) -> Result<Value, String> {
 pub(super) fn apply_candidate(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let candidate = args.get("candidate").ok_or("需要 candidate")?;
     let patch = wire::patch_from_candidate(candidate).map_err(err)?;
-    let patch_for_log = patch.clone();
     let oracle = mc.optional_oracle(args)?;
     let require_after = flag(args, "require_after");
     if require_after && oracle.is_none() {
@@ -38,7 +39,7 @@ pub(super) fn apply_candidate(mc: &Mcp, args: &Value) -> Result<Value, String> {
     }
     let net = mc.load(args)?;
     let outcome =
-        ops::apply_patch(&net, patch, oracle.as_ref(), false, require_after).map_err(err)?;
+        ops::apply_patch_ref(&net, &patch, oracle.as_ref(), false, require_after).map_err(err)?;
     let work = outcome.net;
     let mut value = json!({
         "report": outcome.report,
@@ -55,7 +56,7 @@ pub(super) fn apply_candidate(mc: &Mcp, args: &Value) -> Result<Value, String> {
             "mcp-apply-candidate",
             &net,
             &work,
-            patch_for_log,
+            patch,
             outcome.applied,
             outcome.rolled_back,
             oracle.as_ref(),
@@ -79,9 +80,9 @@ pub(super) fn rebase(mc: &Mcp, args: &Value) -> Result<Value, String> {
         return Ok(value);
     }
     let oracle = mc.optional_oracle(args)?;
-    let outcome = ops::apply_patch(
+    let outcome = ops::apply_patch_ref(
         &target,
-        report.clean.clone(),
+        &report.clean,
         oracle.as_ref(),
         flag(args, "require_before"),
         flag(args, "require_after"),
@@ -101,22 +102,14 @@ pub(super) fn transplant(mc: &Mcp, args: &Value) -> Result<Value, String> {
         .and_then(Value::as_u64)
         .ok_or("需要 layer（非负整数）")?;
     let layer = usize::try_from(layer).map_err(|_| "layer 超出 usize")?;
-    let raws = args
-        .get("rows")
-        .and_then(Value::as_array)
-        .ok_or("需要 rows 数组")?;
-    let mut rows = Vec::with_capacity(raws.len());
-    for raw in raws {
-        let row = raw.as_u64().ok_or("rows 必须是非负整数数组")?;
-        rows.push(usize::try_from(row).map_err(|_| "row 超出 usize")?);
-    }
+    let rows = rows::parse(args)?;
     let dest = mc.load(args)?;
     let source = mc.load_key(args, "source")?;
     let patch = crate::transplant::transplant_units(&source, &dest, layer, &rows).map_err(err)?;
     let oracle = mc.optional_oracle(args)?;
-    let outcome = ops::apply_patch(
+    let outcome = ops::apply_patch_ref(
         &dest,
-        patch.clone(),
+        &patch,
         oracle.as_ref(),
         flag(args, "require_before"),
         flag(args, "require_after"),

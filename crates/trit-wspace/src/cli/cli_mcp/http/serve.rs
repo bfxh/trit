@@ -6,18 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
+mod accept;
+
 use super::request::REQUEST_WAIT;
 use super::{BodyBudget, MAX_CONNS, Sessions, configure_stream, handle, respond_text};
-
-/// 瞬时 accept 错误（被信号打断或对端在握手时中止）不应终止监听循环。
-fn transient(error: &io::Error) -> bool {
-    matches!(
-        error.kind(),
-        io::ErrorKind::Interrupted
-            | io::ErrorKind::ConnectionAborted
-            | io::ErrorKind::ConnectionReset
-    )
-}
 
 /// 连接槽的 RAII 归还：处理线程正常退出、提前返回或 unwind panic 都会归还槽位。
 struct LiveGuard(Arc<AtomicUsize>);
@@ -44,7 +36,10 @@ where
     for stream in incoming {
         let mut stream = match stream {
             Ok(stream) => stream,
-            Err(error) if transient(&error) => continue,
+            Err(error) if accept::transient(&error) => {
+                accept::pause(&error);
+                continue;
+            }
             Err(error) => return Err(format!("accept 失败：{error}")),
         };
         if live.fetch_add(1, Ordering::AcqRel) >= limit {

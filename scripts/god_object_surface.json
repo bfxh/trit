@@ -2610,6 +2610,7 @@
     "crates/trit-wspace/src/net/state/key.rs::impl::Net": 1,
     "crates/trit-wspace/src/net/topology.rs::impl::Net": 0,
     "crates/trit-wspace/src/ops.rs::type::PatchOutcome": 4,
+    "crates/trit-wspace/src/ops/apply.rs::type::PatchOutcome": 4,
     "crates/trit-wspace/src/oracle.rs::impl::Behavior": 4,
     "crates/trit-wspace/src/oracle.rs::impl::Oracle": 13,
     "crates/trit-wspace/src/oracle.rs::type::Behavior": 0,

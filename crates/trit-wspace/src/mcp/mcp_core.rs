@@ -34,8 +34,8 @@ impl Mcp {
                 Ok(value)
             }
             "wsp_verify" => {
-                let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
+                let net = self.load(args)?;
                 let limit = opt_usize(args, "limit", 32);
                 let evaluation = eval::evaluate(&net, &oracle).map_err(err)?;
                 let audit = eval::audit(&oracle, Some(&evaluation));
@@ -56,8 +56,8 @@ impl Mcp {
             "wsp_patch" => mcp_edit::patch(self, args),
             "wsp_apply_candidate" => mcp_edit::apply_candidate(self, args),
             "wsp_repair" => {
-                let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
+                let net = self.load(args)?;
                 let options = RepairOptions {
                     max_edits: opt_usize(args, "max_edits", 8),
                     beam_width: opt_usize(args, "beam_width", 64),
@@ -78,8 +78,8 @@ impl Mcp {
                 }
             }
             "wsp_propose" => {
-                let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
+                let net = self.load(args)?;
                 let limit = opt_usize(args, "limit", 16);
                 let depth = args.get("depth").and_then(Value::as_u64).map_or_else(
                     || {
@@ -108,8 +108,8 @@ impl Mcp {
                 }
             }
             "wsp_explain" => {
-                let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
+                let net = self.load(args)?;
                 let sample = args
                     .get("sample")
                     .and_then(Value::as_u64)
@@ -120,8 +120,8 @@ impl Mcp {
                 Ok(wire::sample_explanation_to_value(&explanation))
             }
             "wsp_probe" => {
-                let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
+                let net = self.load(args)?;
                 let budget = opt_usize(args, "budget", 0);
                 let top = opt_usize(args, "top", 16);
                 let report = if flag(args, "adaptive") {
@@ -132,8 +132,8 @@ impl Mcp {
                 Ok(wire::probe_report_to_value(&report))
             }
             "wsp_localize" => {
-                let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
+                let net = self.load(args)?;
                 let rows = opt_usize(args, "rows", 3);
                 let row_budget = opt_usize(args, "row_budget", 0);
                 let max_trits = opt_usize(args, "max_trits", 64);

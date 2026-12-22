@@ -4,7 +4,7 @@
 use crate::error::{Error, Result};
 
 const MAX_TRANSPLANT_WORK: u128 = 5_000_000;
-
+#[rustfmt::skip] pub(crate) fn max_rows() -> usize { (MAX_TRANSPLANT_WORK / 3) as usize }
 pub(super) fn check(selected_rows: usize, cols: usize, next_rows: usize) -> Result<()> {
     let rows = selected_rows as u128;
     let per_row = (cols as u128)
