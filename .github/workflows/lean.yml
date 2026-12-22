@@ -41,26 +41,27 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      # 证明面触碰守卫：不判断证明改得好不好，只证明相对 base 有没有被碰。
-      # 未触碰 ⇒ 出收据并继续；白名单开发者带显式授权（PR 标签 lean-touch-approved）⇒
-      # 记成授权触碰并继续；其余触碰 ⇒ 判红 + 哈希链日志 + 告警 + step summary + artifact。
-      - name: Lean 证明面触碰守卫自测（正向 + 反向 + 加固后）
-        run: python3 scripts/lean_touch_guard.py --self-test
+      # 证明面触碰守卫（Lean 域）：不判断证明改得好不好，只证明相对 base 有没有被碰。
+      # 未触碰 ⇒ 出收据并继续；白名单开发者带显式授权（PR 标签 proof-touch-approved，
+      # 兼容旧标签 lean-touch-approved）⇒ 记成授权触碰并继续；其余触碰 ⇒ 判红 +
+      # 哈希链日志 + 告警 + step summary + artifact。
+      - name: 证明面触碰守卫自测（Lean/Verus/Kani 正向 + 反向 + 域隔离）
+        run: python3 scripts/proof_touch_guard.py --self-test
 
-      - name: Verify Lean touch guard manifest（无死条目、覆盖守卫自身）
-        run: python3 scripts/lean_touch_guard.py --verify
+      - name: Verify proof touch guard manifest（无死条目、覆盖守卫自身）
+        run: python3 scripts/proof_touch_guard.py --verify
 
-      - name: Lean 证明面触碰守卫（未触碰证明 / 触碰日志 / 告警 / 开发者例外）
+      - name: 证明面触碰守卫（Lean 域：未触碰证明 / 触碰日志 / 告警 / 开发者例外）
         env:
-          LEAN_TOUCH_ACTOR: ${{ github.event.pull_request.user.login || github.actor }}
-          LEAN_TOUCH_DEV_REASON: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'lean-touch-approved')) && 'PR label lean-touch-approved' || '' }}
+          PROOF_TOUCH_ACTOR: ${{ github.event.pull_request.user.login || github.actor }}
+          PROOF_TOUCH_DEV_REASON: ${{ (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'proof-touch-approved') || contains(github.event.pull_request.labels.*.name, 'lean-touch-approved'))) && 'PR label proof-touch-approved' || '' }}
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
-            python3 scripts/lean_touch_guard.py --base FETCH_HEAD
+            python3 scripts/proof_touch_guard.py --domain lean --base FETCH_HEAD
           else
-            python3 scripts/lean_touch_guard.py --base HEAD
+            python3 scripts/proof_touch_guard.py --domain lean --base HEAD
           fi
 
       - name: Verify WGSL main_tiled/main_tiled2/main_tiled4 ↔ Lean frozen source
@@ -192,16 +193,16 @@ jobs:
         if: steps.scope.outputs.relevant == 'true'
         run: python3 scripts/prove_align.py
 
-      # 日志在 git common dir（.git/lean-touch-audit.jsonl），即使守卫判红也照样上传，
+      # 日志在 git common dir（.git/proof-touch-audit.jsonl），即使守卫判红也照样上传，
       # 便于追查是谁在什么时间碰了哪些证明文件；告警 JSON 一并保留。
-      - name: Upload Lean touch audit log
+      - name: Upload proof touch audit log (lean)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: lean-touch-audit-${{ github.run_id }}
+          name: lean-proof-touch-audit-${{ github.run_id }}
           path: |
-            .git/lean-touch-audit.jsonl
-            .git/lean-touch-audit.jsonl.head
-            .git/lean-touch-audit.jsonl.alert.json
+            .git/proof-touch-audit.jsonl
+            .git/proof-touch-audit.jsonl.head
+            .git/proof-touch-audit.jsonl.alert.json
           if-no-files-found: ignore
           retention-days: 30

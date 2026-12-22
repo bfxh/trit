@@ -106,5 +106,14 @@
   "pkg": "scripts/ratchet_guard.py",
   "filter": "",
   "runner": "python"
+ },
+ {
+  "name": "ratchet_guard: 已删除脚本单位仍判松",
+  "file": "scripts/ratchet_guard.py",
+  "old": "                if exists is not None and not exists(key):",
+  "new": "                if False:",
+  "pkg": "scripts/ratchet_guard.py",
+  "filter": "",
+  "runner": "python"
  }
 ]
