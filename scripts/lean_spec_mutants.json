@@ -79,6 +79,22 @@
       "old": "sem_eq := fun assign => (evalExpr_fold alg assign e).symm",
       "new": "sem_eq := fun assign => (evalExpr_fold .k3 assign e).symm",
       "expect": "reject"
+    },
+    {
+      "name": "simplify-spec-size-implies-true",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "old": "size_le : opts.expand_implies = false → exprSize output ≤ exprSize input",
+      "new": "size_le : opts.expand_implies = true → exprSize output ≤ exprSize input",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-proof-wrong-implies-k3",
+      "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
+      "proof": "lean/TritFormal/SimplifyRefines.lean",
+      "old": "evalOp .k3 .implies a b = evalOp .k3 .or (Ternary.knot a) b",
+      "new": "evalOp .k3 .implies a b = evalOp .k3 .or a b",
+      "expect": "reject"
     }
   ]
 }
