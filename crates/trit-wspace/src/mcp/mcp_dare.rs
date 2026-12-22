@@ -7,8 +7,6 @@ use crate::{ops, to_wsp, wire};
 use super::{Mcp, err, flag, opt_u64};
 
 pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
-    let base = mc.load(args)?;
-    let tuned = mc.load_key(args, "tuned")?;
     let rate = args
         .get("rate")
         .and_then(Value::as_f64)
@@ -17,13 +15,17 @@ pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let seed = opt_u64(args, "seed", 0);
     let by_row = flag(args, "by_row");
     let by_layer = flag(args, "by_layer");
-    let block = args
-        .get("block")
-        .and_then(Value::as_u64)
-        .map(|v| v as usize);
+    let block = args.get("block").and_then(Value::as_u64);
+    let block = block.map(|v| v as usize);
     if usize::from(by_row) + usize::from(by_layer) + usize::from(block.is_some()) > 1 {
         return Err("by_row / by_layer / block 只能给一个".into());
     }
+    let oracle = mc.optional_oracle(args)?;
+    if oracle.is_none() && (flag(args, "require_before") || flag(args, "require_after")) {
+        return Err("require_before/require_after 需要 oracle".into());
+    }
+    let base = mc.load(args)?;
+    let tuned = mc.load_key(args, "tuned")?;
     let outcome = if by_layer {
         crate::dare::dare_drop_layers(&base, &tuned, rate, seed).map_err(err)?
     } else if by_row {
@@ -33,7 +35,6 @@ pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
     } else {
         crate::dare::dare_drop(&base, &tuned, rate, seed).map_err(err)?
     };
-    let oracle = mc.optional_oracle(args)?;
     let applied = ops::apply_patch(
         &base,
         outcome.patch.clone(),
@@ -42,7 +43,7 @@ pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
         flag(args, "require_after"),
     )
     .map_err(err)?;
-    let value = json!({
+    Ok(json!({
         "rate": rate,
         "seed": seed,
         "by_row": by_row,
@@ -57,6 +58,5 @@ pub(super) fn dare_drop(mc: &Mcp, args: &Value) -> Result<Value, String> {
         "rolled_back": applied.rolled_back,
         "summary": wire::net_summary(&applied.net),
         "artifact": to_wsp(&applied.net),
-    });
-    Ok(value)
+    }))
 }

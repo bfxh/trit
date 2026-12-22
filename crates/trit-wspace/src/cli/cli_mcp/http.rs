@@ -10,16 +10,17 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io;
 use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 mod batch;
 mod precheck;
 mod request;
 mod respond;
-use request::{BodyBudget, REQUEST_WAIT, Request, configure_stream, read_request_checked};
+mod serve;
+use request::{BodyBudget, Request, configure_stream, read_request_checked};
 use respond::{respond, respond_auto, respond_text};
+use serve::serve_on;
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
 /// 请求体上限：与 stdio 的单帧上限对齐，超过走 413。
@@ -87,36 +88,6 @@ fn bind(addr: &str) -> Result<(TcpListener, SocketAddr), String> {
     Ok((listener, bound))
 }
 
-fn serve_on(listener: TcpListener) -> Result<(), String> {
-    let sessions = Arc::new(Sessions::default());
-    let bodies = BodyBudget::new();
-    let live = Arc::new(AtomicUsize::new(0));
-    for stream in listener.incoming() {
-        let mut stream = stream.map_err(|error| format!("accept 失败：{error}"))?;
-        if live.fetch_add(1, Ordering::AcqRel) >= MAX_CONNS {
-            live.fetch_sub(1, Ordering::AcqRel);
-            let _ = respond_text(&mut stream, 503, &[], b"too many connections");
-            continue;
-        }
-        if configure_stream(&stream, REQUEST_WAIT).is_err() {
-            live.fetch_sub(1, Ordering::AcqRel);
-            continue;
-        }
-        let sessions = Arc::clone(&sessions);
-        let bodies = bodies.clone();
-        let slot = Arc::clone(&live);
-        if thread::Builder::new()
-            .spawn(move || {
-                let _ = handle(&mut stream, &sessions, &bodies);
-                slot.fetch_sub(1, Ordering::AcqRel);
-            })
-            .is_err()
-        {
-            live.fetch_sub(1, Ordering::AcqRel);
-        }
-    }
-    Ok(())
-}
 fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> io::Result<()> {
     let request = match read_request_checked(stream, bodies, |method, path, headers| {
         precheck::check(sessions, method, path, headers)
@@ -256,3 +227,6 @@ mod security_tests;
 mod tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round51_tests.rs"] mod round51_tests;
+#[cfg(test)]
+#[path = "http_round53_tests.rs"]
+mod round53_tests;
