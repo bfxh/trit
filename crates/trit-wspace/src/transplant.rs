@@ -18,6 +18,14 @@ pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) 
     let dst = dest.layer(layer).ok_or(Error::OutOfBounds { layer, row: 0, col: 0 })?;
     if src.is_residual() || dst.is_residual() { return Err(Error::Wire(format!("残差跳连层不支持单元移植（层 {layer}）"))); }
     if !src.bias_f32().is_empty() || !dst.bias_f32().is_empty() { return Err(Error::Wire(format!("f32 偏置层不支持单元移植（层 {layer}）"))); }
+    let outgoing = if layer + 1 < dest.depth() {
+        let next_src = source.layer(layer + 1).ok_or(Error::OutOfBounds { layer: layer + 1, row: 0, col: 0 })?;
+        let next_dst = dest.layer(layer + 1).ok_or(Error::OutOfBounds { layer: layer + 1, row: 0, col: 0 })?;
+        Some((next_src, next_dst))
+    } else {
+        None
+    };
+    guard::check(rows.len(), src.cols(), outgoing.map_or(0, |(next_src, _)| next_src.rows()))?;
     let mut seen = BTreeSet::new();
     for &row in rows {
         if row >= src.rows() {
@@ -27,14 +35,6 @@ pub fn transplant_units(source: &Net, dest: &Net, layer: usize, rows: &[usize]) 
             return Err(Error::DuplicateRow { layer, row });
         }
     }
-    let outgoing = if layer + 1 < dest.depth() {
-        let next_src = source.layer(layer + 1).ok_or(Error::OutOfBounds { layer: layer + 1, row: 0, col: 0 })?;
-        let next_dst = dest.layer(layer + 1).ok_or(Error::OutOfBounds { layer: layer + 1, row: 0, col: 0 })?;
-        Some((next_src, next_dst))
-    } else {
-        None
-    };
-    guard::check(rows.len(), src.cols(), outgoing.map_or(0, |(next_src, _)| next_src.rows()))?;
     let mut edits = Vec::new();
     for &row in rows {
         for col in 0..src.cols() {

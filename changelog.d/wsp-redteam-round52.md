@@ -1,0 +1,7 @@
+### Fixed（wspace：第五十二轮红队 R208–R211 DARE 差分候选护栏、MCP 任务批处理护栏与参数顺序、移植护栏前置）
+
+- `dare.rs` 在拓扑与 rate 校验后、`rate == 0` 分支与扫描前调用新增 `dare/guard.rs::check`：按每层 `rows × cols + 2 × rows` 以 u128 饱和累计，超过 `MAX_DARE_CANDIDATES = 1_000_000` 返回含“DARE 差分候选编辑估算”和“超过上限”的 `Error::Wire`；`keep` 与 `splitmix64` 拆到 `dare/hash.rs` 并重导出 `crate::dare::keep`，层模式不再在保留判断前无界收集整层编辑（R208）。
+- 新增 `mcp/mcp_task/task_guard.rs::check_batch`：`MAX_TASK_ITEMS = 1024`、`MAX_TASK_WORK = 100_000_000`，按任务数 ×（单任务候选编辑数 + `aligned` 时 `隐藏层数 × 总权重面积 + Σ rows² × (cols + 1)`）以 u128 饱和估算；`wsp_task_merge` 在容量分配与任务解析前、`wsp_task_combine` 在长度校验后解析前调用，挡住重复 `w:` 缓存引用放大整网克隆 / 差分；`task_combine` 拆到 `mcp/mcp_task/combine.rs`，`tasks` / `lambdas` 长度不一致前置报错（R209）。
+- `wsp_task_merge` 在任务循环前解析标量选项、oracle 与 `weights`，提前检查 `dare_rate` / `dare_per_task` 互斥、`tune_weights` 需要 oracle、`tune_weights` 与 `weights` 互斥、`tune_with_dare` 需要 DARE 速率与 `weights` 数量一致；原调权、合并与验证返回结构保持不变（R210）。
+- `transplant_units` 将下一层 `outgoing` 解析与 `guard::check` 移到行号 `BTreeSet` 与重复 / 越界校验之前；小输入错误语义保持 `Error::OutOfBounds` / `Error::DuplicateRow`（R211）。
+- 新增 `tests/redteam_round52.rs`（4 条集成回归，红队 `--list` 205 → 209）；`tests/groups/redteam.rs` 以同行追加方式登记模块，保持 9 行上限。`scripts/mutants/trit-wspace.json` 636 → 645 条，新增 9 条变异逐条 caught；5 条旧 DARE 散列变异锚点迁到 `dare/hash.rs` 并更新，`wspace-tune: MCP 不接线` 锚点更新为唯一 tuning 分支。`scripts/module_budget_baseline.json` 登记 5 个新文件（2909 → 2914 文件全部有上限、debt=0），`dare.rs`（298 → 285）与 `mcp/mcp_task.rs`（530 → 518）同步收紧。本轮无 Lean `.lean` 改动，改动路径不在 `.github/lean-scope.txt` 证明域，Lean 门禁复核既有模型与向量。
