@@ -361,7 +361,7 @@
   },
   {
     "name": "wspace-mcp: 候选直用不返回日志",
-    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
     "old": "value[\"log\"] = json!(log.to_jsonl());",
     "new": "value[\"log\"] = json!(\"\");",
     "pkg": "trit-wspace",
@@ -369,9 +369,9 @@
   },
   {
     "name": "wspace-mcp: 候选直用忽略 require_after",
-    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-    "old": "let outcome = ops::apply_patch(&net, patch, oracle.as_ref(), false, require_after)",
-    "new": "let outcome = ops::apply_patch(&net, patch, oracle.as_ref(), false, false)",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+    "old": "ops::apply_patch(&net, patch, oracle.as_ref(), false, require_after)",
+    "new": "ops::apply_patch(&net, patch, oracle.as_ref(), false, false)",
     "pkg": "trit-wspace",
     "filter": "apply_candidate_rolls_back_and_logs_it"
   },
@@ -949,8 +949,8 @@
   {
     "name": "wspace-checkpoint: resume 丢 oracle 表",
     "file": "crates/trit-wspace/src/shard/replay.rs",
-    "old": "checkpoint.oracles.clone(),",
-    "new": "Vec::new(),",
+    "old": "checkpoint.oracles.clone()",
+    "new": "Vec::new()",
     "pkg": "trit-wspace",
     "filter": "checkpoint_resume_matches_full_replay"
   },
@@ -1117,16 +1117,16 @@
   {
     "name": "wspace-mcp: wsp_rebase 被改坏",
     "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-    "old": "            \"wsp_rebase\" => {",
-    "new": "            \"wsp_rebaseX\" => {",
+    "old": "            \"wsp_rebase\" => mcp_edit::rebase(self, args),",
+    "new": "            \"wsp_rebaseX\" => mcp_edit::rebase(self, args),",
     "pkg": "trit-wspace",
     "filter": "mcp_rebase_returns_clean_artifact_and_conflicts"
   },
   {
     "name": "wspace-mcp: rebase 放弃时仍应用干净子集",
-    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-    "old": "                if report.rejected {",
-    "new": "                if false {",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+    "old": "    if report.rejected {",
+    "new": "    if false {",
     "pkg": "trit-wspace",
     "filter": "mcp_rebase_returns_clean_artifact_and_conflicts"
   },
@@ -1205,8 +1205,8 @@
   {
     "name": "wspace-mcp: wsp_transplant 被改坏",
     "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-    "old": "            \"wsp_transplant\" => {",
-    "new": "            \"wsp_transplantX\" => {",
+    "old": "            \"wsp_transplant\" => mcp_edit::transplant(self, args),",
+    "new": "            \"wsp_transplantX\" => mcp_edit::transplant(self, args),",
     "pkg": "trit-wspace",
     "filter": "mcp_transplant_returns_patch_and_artifact"
   },
@@ -3370,18 +3370,18 @@
   },
   {
     "name": "checkpoint: 跳过 oracle 大小校验",
-    "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
-    "old": "                crate::audit::limits::check_logged_oracle(oracle)?;",
-    "new": "                let _ = crate::audit::limits::check_logged_oracle(oracle);",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint/oracles.rs",
+    "old": "        crate::audit::limits::check_logged_oracle(oracle)?;",
+    "new": "        let _ = crate::audit::limits::check_logged_oracle(oracle);",
     "pkg": "trit-wspace",
     "filter": "r64_checkpoint_rejects_oversized_and_too_many_oracles",
     "target": "test:redteam"
   },
   {
     "name": "checkpoint: 跳过 oracle 表项数上限",
-    "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
-    "old": "            if items.len() > crate::shard::MAX_SHARD_ORACLES {",
-    "new": "            if false {",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint/oracles.rs",
+    "old": "    if items.len() > MAX_SHARD_ORACLES {",
+    "new": "    if false {",
     "pkg": "trit-wspace",
     "filter": "r64_checkpoint_rejects_oversized_and_too_many_oracles",
     "target": "test:redteam"
@@ -4757,8 +4757,8 @@
   {
     "name": "wspace-wire: checkpoint 跳过状态自洽检查",
     "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
-    "old": "    check_state::check(shard, entries, head, &oracles)?;",
-    "new": "    let _ = (shard, entries, head, &oracles);",
+    "old": "    check_state::check(shard, entries, head, raw_oracles.is_some_and(|items| !items.is_empty()))?;",
+    "new": "    let _ = (shard, entries, head, &raw_oracles);",
     "pkg": "trit-wspace",
     "filter": "r154_checkpoint_rejects_inconsistent_shard_state",
     "target": "test:redteam"
@@ -5459,8 +5459,8 @@
   {
     "name": "wspace-typestate: try_resume 忽略非法检查点",
     "file": "crates/trit-wspace/src/shard/replay.rs",
-    "old": "    pub fn try_resume(checkpoint: &Checkpoint) -> Result<Self> {\n        let (cursor, state, checked) = Self::restore(checkpoint);\n        checked?;",
-    "new": "    pub fn try_resume(checkpoint: &Checkpoint) -> Result<Self> {\n        let (cursor, state, checked) = Self::restore(checkpoint);\n        let _ = checked;",
+    "old": "        super::resume::check(checkpoint.shard, checkpoint.entries, checkpoint.head, &checkpoint.oracles, counters)?;",
+    "new": "        let _ = (&checkpoint.oracles, counters);",
     "pkg": "trit-wspace",
     "filter": "validated_shard_cursor_and_try_resume_are_equivalent_to_streaming",
     "target": "test:typestate"
@@ -5634,6 +5634,78 @@
     "new": "        if size == usize::MAX {\n            return Err(\"--block-size 需要正整数\".into());\n        }",
     "pkg": "trit-wspace",
     "filter": "r221_cli_task_scale_validates_options_before_loading_files",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-certify: apply_and_certify 校验前克隆整网",
+    "file": "crates/trit-wspace/src/certify.rs",
+    "old": "    patch.validate(base)?;\n    let mut edited = base.clone();\n    patch.apply_validated(&mut edited);",
+    "new": "    let mut edited = base.clone();\n    patch.validate(base)?;\n    patch.apply_validated(&mut edited);",
+    "pkg": "trit-wspace",
+    "filter": "r222_apply_and_certify_validates_patch_before_cloning_net",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-shard: try_resume 校验前克隆游标/网络",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
+    "old": "        super::resume::check(checkpoint.shard, checkpoint.entries, checkpoint.head, &checkpoint.oracles, counters)?;\n        let cursor = ShardCursor::resume(checkpoint.shard, checkpoint.entries, checkpoint.head, checkpoint.oracles.clone());",
+    "new": "        let cursor = ShardCursor::resume(checkpoint.shard, checkpoint.entries, checkpoint.head, checkpoint.oracles.clone());\n        super::resume::check(checkpoint.shard, checkpoint.entries, checkpoint.head, &checkpoint.oracles, counters)?;",
+    "pkg": "trit-wspace",
+    "filter": "r223_try_resume_validates_checkpoint_before_cloning_net_or_oracles",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: behavior 输出行数上限关闭",
+    "file": "crates/trit-wspace/src/wire/compose/behavior.rs",
+    "old": "    if let Some(rows) = outputs.as_array()\n        && rows.len() > MAX_SAMPLES\n    {",
+    "new": "    if let Some(rows) = outputs.as_array()\n        && rows.len() > usize::MAX\n    {",
+    "pkg": "trit-wspace",
+    "filter": "r224_behavior_from_value_caps_output_rows",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: tools_call 在工具校验前预装载 before",
+    "file": "crates/trit-wspace/src/mcp.rs",
+    "old": "        let _flight = self.inner.metrics.guard();\n        let mut value = match self.call(name, args) {\n            Ok(value) => value,\n            Err(message) => return self.finish_err(name, error::classify(message), started),\n        };\n        let before = if Self::is_mutation(name) {\n            self.mutation_input(name, args).ok()\n        } else {\n            None\n        };",
+    "new": "        let before = if Self::is_mutation(name) {\n            self.mutation_input(name, args).ok()\n        } else {\n            None\n        };\n        let _flight = self.inner.metrics.guard();\n        let mut value = match self.call(name, args) {\n            Ok(value) => value,\n            Err(message) => return self.finish_err(name, error::classify(message), started),\n        };",
+    "pkg": "trit-wspace",
+    "filter": "r225_mcp_write_tools_validate_arguments_before_loading_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: wsp_patch 解析补丁前装载工件",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+    "old": "    let patch_value = args.get(\"patch\").ok_or_else(|| \"需要 patch\".to_string())?;\n    let patch = wire::patch_from_value(patch_value).map_err(err)?;\n    let oracle = mc.optional_oracle(args)?;\n    let require_before = flag(args, \"require_before\");\n    let require_after = flag(args, \"require_after\");\n    if (require_before || require_after) && oracle.is_none() {\n        return Err(\"require_before/require_after 需要 oracle\".into());\n    }\n    let net = mc.load(args)?;",
+    "new": "    let net = mc.load(args)?;\n    let patch_value = args.get(\"patch\").ok_or_else(|| \"需要 patch\".to_string())?;\n    let patch = wire::patch_from_value(patch_value).map_err(err)?;\n    let oracle = mc.optional_oracle(args)?;\n    let require_before = flag(args, \"require_before\");\n    let require_after = flag(args, \"require_after\");\n    if (require_before || require_after) && oracle.is_none() {\n        return Err(\"require_before/require_after 需要 oracle\".into());\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r225_mcp_write_tools_validate_arguments_before_loading_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_merge 权重检查前装载 base",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "    let raws = args\n        .get(\"tasks\")\n        .and_then(Value::as_array)\n        .ok_or(\"需要 tasks 数组\")?;",
+    "new": "    let _ = mc.load_key(args, \"base\")?;\n    let raws = args\n        .get(\"tasks\")\n        .and_then(Value::as_array)\n        .ok_or(\"需要 tasks 数组\")?;",
+    "pkg": "trit-wspace",
+    "filter": "r225_mcp_write_tools_validate_arguments_before_loading_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: audit_shards 解析 checkpoint 早于互斥检查",
+    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
+    "old": "                if manifest.is_some() && checkpoint_raw.is_some() {\n                    return Err(\"manifest 与 checkpoint 不能同时用\".into());\n                }",
+    "new": "                if false && manifest.is_some() && checkpoint_raw.is_some() {\n                    return Err(\"manifest 与 checkpoint 不能同时用\".into());\n                }",
+    "pkg": "trit-wspace",
+    "filter": "r225_mcp_write_tools_validate_arguments_before_loading_artifact",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-checkpoint: 状态校验晚于 oracle 解析",
+    "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
+    "old": "    check_state::check(shard, entries, head, raw_oracles.is_some_and(|items| !items.is_empty()))?;\n    let oracles = oracles::parse(raw_oracles)?;",
+    "new": "    let oracles = oracles::parse(raw_oracles)?;\n    check_state::check(shard, entries, head, !oracles.is_empty())?;",
+    "pkg": "trit-wspace",
+    "filter": "r226_checkpoint_from_value_rejects_bad_state_before_oracle_parse",
     "target": "test:redteam"
   }
 ]

@@ -25,20 +25,6 @@ impl ValidatedShardCursor {
         Ok(Self { cursor })
     }
 
-    /// 校验游标与重放计数（不消费游标，供 `ShardReplay::try_resume` 一次性校验恢复态）。
-    pub(super) fn check(
-        cursor: &ShardCursor,
-        counters: (usize, usize, usize, usize),
-    ) -> Result<()> {
-        resume::check(
-            cursor.shards,
-            cursor.seq,
-            cursor.prev,
-            &cursor.table,
-            counters,
-        )
-    }
-
     /// 由已通过 [`Self::check`] / [`Self::validate`] 的游标直接构造。
     pub(super) fn from_checked(cursor: ShardCursor) -> Self {
         Self { cursor }

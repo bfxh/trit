@@ -84,32 +84,13 @@ impl ShardReplay {
     }
 
     /// 严格恢复：检查点非法时立即返回错误，而不是延迟到首次 `push`。
+    #[rustfmt::skip]
     pub fn try_resume(checkpoint: &Checkpoint) -> Result<Self> {
-        let (cursor, state, checked) = Self::restore(checkpoint);
-        checked?;
-        Ok(Self {
-            cursor: ValidatedShardCursor::from_checked(cursor),
-            state,
-        })
-    }
-
-    fn restore(checkpoint: &Checkpoint) -> (ShardCursor, ReplayState, Result<()>) {
-        let cursor = ShardCursor::resume(
-            checkpoint.shard,
-            checkpoint.entries,
-            checkpoint.head,
-            checkpoint.oracles.clone(),
-        );
-        let state = ReplayState::resume(
-            &checkpoint.net,
-            checkpoint.entries,
-            checkpoint.applied,
-            checkpoint.rolled_back,
-            checkpoint.skipped,
-            checkpoint.behavior_checked,
-        );
-        let checked = ValidatedShardCursor::check(&cursor, state.counters());
-        (cursor, state, checked)
+        let counters = (checkpoint.applied, checkpoint.rolled_back, checkpoint.skipped, checkpoint.behavior_checked);
+        super::resume::check(checkpoint.shard, checkpoint.entries, checkpoint.head, &checkpoint.oracles, counters)?;
+        let cursor = ShardCursor::resume(checkpoint.shard, checkpoint.entries, checkpoint.head, checkpoint.oracles.clone());
+        let state = ReplayState::resume(&checkpoint.net, checkpoint.entries, checkpoint.applied, checkpoint.rolled_back, checkpoint.skipped, checkpoint.behavior_checked);
+        Ok(Self { cursor: ValidatedShardCursor::from_checked(cursor), state })
     }
 
     /// 结束并给出重放报告与最终工件。
