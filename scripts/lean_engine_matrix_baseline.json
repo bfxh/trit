@@ -216,6 +216,42 @@
         "crates/trit-ops/src/simd.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "trit-ops-rail-from-planes": {
+      "spec": "lean/TritFormal/Spec/RailSpec.lean",
+      "proof": "lean/TritFormal/RailRefines.lean",
+      "refinement": "fromPlanes_refines",
+      "triple": {
+        "positive": "fromPlanes_accepts_clean",
+        "negative": "fromPlanes_rejects_overlap",
+        "hardened": "fromPlanes_refines"
+      },
+      "mutants": [
+        "rail-spec-no-overlap-true",
+        "rail-proof-wrong-overlap"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ops-trytes-codec": {
+      "spec": "lean/TritFormal/Spec/TrytesSpec.lean",
+      "proof": "lean/TritFormal/TrytesRefines.lean",
+      "refinement": "trytes_refines",
+      "triple": {
+        "positive": "trytes_code_is_base3",
+        "negative": "trytes_rejects_out_of_range_code",
+        "hardened": "trytes_refines"
+      },
+      "mutants": [
+        "trytes-spec-states-242",
+        "trytes-proof-wrong-length"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
   "pending": []

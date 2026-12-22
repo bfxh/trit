@@ -19,6 +19,8 @@
 | **trit-ir::Ir::from_expr + Ir::eval**<br>`trit-ir-eval` | `crates/trit-ir/src/lib.rs` | `lean/TritFormal/Spec/IrEvalSpec.lean` | `lean/TritFormal/IrEvalRefines.lean`<br>`irEval_refines` | `ir-eval-spec-size-to-lt`<br>`ir-eval-proof-wrong-direction` | `classical-choice` |
 | **trit-ops::pack::pack_row**<br>`trit-ops-pack-row` | `crates/trit-ops/src/pack.rs` | `lean/TritFormal/Spec/PackRowSpec.lean` | `lean/TritFormal/PackRowRefines.lean`<br>`packRow_refines` | `packrow-spec-pos-set-wrong-rail`<br>`packrow-proof-wrong-rail` | `classical-choice` |
 | **trit-ops::simd::MASK_LUT**<br>`trit-ops-mask-lut` | `crates/trit-ops/src/simd.rs` | `lean/TritFormal/Spec/MaskLutSpec.lean` | `lean/TritFormal/MaskLutRefines.lean`<br>`maskLut_refines` | `mask-lut-spec-invert-polarity`<br>`mask-lut-proof-wrong-rows` | `classical-choice` |
+| **trit-ops::pack::Rail::from_planes**<br>`trit-ops-rail-from-planes` | `crates/trit-ops/src/pack.rs` | `lean/TritFormal/Spec/RailSpec.lean` | `lean/TritFormal/RailRefines.lean`<br>`fromPlanes_refines` | `rail-spec-no-overlap-true`<br>`rail-proof-wrong-overlap` | `classical-choice` |
+| **trit-ops::pack::Trytes (from_trits / to_trits / from_codes)**<br>`trit-ops-trytes-codec` | `crates/trit-ops/src/pack.rs` | `lean/TritFormal/Spec/TrytesSpec.lean` | `lean/TritFormal/TrytesRefines.lean`<br>`trytes_refines` | `trytes-spec-states-242`<br>`trytes-proof-wrong-length` | `classical-choice` |
 
 三件套明细（正例 / 反例 / 加固）见 `scripts/lean_engine_matrix.json` 与各证明模块尾部标记；
 规格隔离与 `--spec-mutation` 由 `.github/workflows/lean.yml` 运行。
