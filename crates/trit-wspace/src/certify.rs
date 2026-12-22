@@ -21,7 +21,6 @@
 //!
 //! 证书里还记补丁自身的事实：条数、成本，以及**空操作**（目标值已等于当前值）与
 //! **重复目标**（同一位置被写多次）——它们不改变行为，但会让“编辑了几位”的读数虚高。
-//!
 
 mod facts;
 mod verdicts;
@@ -276,8 +275,9 @@ pub fn apply_and_certify(
     edit: Option<&Oracle>,
     options: &CertifyOptions,
 ) -> Result<(Certificate, Net)> {
+    patch.validate(base)?;
     let mut edited = base.clone();
-    patch.apply(&mut edited)?;
+    patch.apply_validated(&mut edited);
     let mut certificate = certify_nets(base, &edited, keep, edit, options)?;
     certificate.patch = Some(patch_facts(base, patch));
     Ok((certificate, edited))

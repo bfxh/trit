@@ -158,11 +158,8 @@ impl Patch {
         }
         Ok(Journal::capture(arch, net, entries))
     }
-    #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> {
-        Patch::validate(self, net)?;
-        for edit in &self.edits { ops::apply_one(net, edit); }
-        Ok(())
-    }
+    #[rustfmt::skip]    pub(crate) fn apply_edits_only(&self, net: &mut Net) -> Result<()> { Patch::validate(self, net)?; for edit in &self.edits { ops::apply_one(net, edit); } Ok(()) }
+    #[rustfmt::skip]    pub(crate) fn apply_validated(&self, net: &mut Net) { for edit in &self.edits { ops::apply_one(net, edit); } }
     /// 改动量。行级操作需要网络形状，所以必须传 `net`。
     #[must_use]
     pub fn cost(&self, net: &Net) -> Cost {

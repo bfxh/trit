@@ -15,7 +15,7 @@ use crate::shard::{ShardReplay, ShardedLog};
 use crate::wire;
 use serde_json::{Value, json};
 
-#[rustfmt::skip] use super::{Mcp, checkpoint_guard, err, flag, mcp_dare, mcp_task, opt_u64, opt_usize, read_log, verify};
+#[rustfmt::skip] use super::{Mcp, checkpoint_guard, err, flag, mcp_dare, mcp_edit, mcp_task, opt_u64, opt_usize, read_log, verify};
 
 impl Mcp {
     #[rustfmt::skip]    pub(super) fn invoke(&self, name: &str, args: &Value) -> Result<Value, String> {
@@ -53,66 +53,8 @@ impl Mcp {
                     "verification": verification,
                 }))
             }
-            "wsp_patch" => {
-                let net = self.load(args)?;
-                let patch_value = args.get("patch").ok_or_else(|| "需要 patch".to_string())?;
-                let patch = wire::patch_from_value(patch_value).map_err(err)?;
-                let oracle = self.optional_oracle(args)?;
-                let require_before = flag(args, "require_before");
-                let require_after = flag(args, "require_after");
-                if (require_before || require_after) && oracle.is_none() {
-                    return Err("require_before/require_after 需要 oracle".into());
-                }
-                let outcome =
-                    ops::apply_patch(&net, patch, oracle.as_ref(), require_before, require_after)
-                        .map_err(err)?;
-                let work = outcome.net;
-                Ok(json!({
-                    "report": outcome.report,
-                    "applied": outcome.applied,
-                    "rolled_back": outcome.rolled_back,
-                    "summary": wire::net_summary(&work),
-                    "artifact": to_wsp(&work),
-                }))
-            }
-            "wsp_apply_candidate" => {
-                let net = self.load(args)?;
-                let candidate = args.get("candidate").ok_or("需要 candidate")?;
-                let patch = wire::patch_from_candidate(candidate).map_err(err)?;
-                let patch_for_log = patch.clone();
-                let oracle = self.optional_oracle(args)?;
-                let require_after = flag(args, "require_after");
-                if require_after && oracle.is_none() {
-                    return Err("require_after 需要 oracle".into());
-                }
-                let outcome = ops::apply_patch(&net, patch, oracle.as_ref(), false, require_after)
-                    .map_err(err)?;
-                let work = outcome.net;
-                let mut value = json!({
-                    "report": outcome.report,
-                    "applied": outcome.applied,
-                    "rolled_back": outcome.rolled_back,
-                    "summary": wire::net_summary(&work),
-                    "artifact": to_wsp(&work),
-                });
-                if let Some(raw) = args.get("log").and_then(Value::as_str) {
-                    let text = read_log(raw)?;
-                    let mut log = AuditLog::from_jsonl(&text).map_err(err)?;
-                    log.verify_chain().map_err(err)?;
-                    log.record_with_oracle(
-                        "mcp-apply-candidate",
-                        &net,
-                        &work,
-                        patch_for_log,
-                        outcome.applied,
-                        outcome.rolled_back,
-                        oracle.as_ref(),
-                    )
-                    .map_err(err)?;
-                    value["log"] = json!(log.to_jsonl());
-                }
-                Ok(value)
-            }
+            "wsp_patch" => mcp_edit::patch(self, args),
+            "wsp_apply_candidate" => mcp_edit::apply_candidate(self, args),
             "wsp_repair" => {
                 let net = self.load(args)?;
                 let oracle = self.required_oracle(args)?;
@@ -205,89 +147,10 @@ impl Mcp {
             "wsp_task_merge" => mcp_task::task_merge(self, args),
             "wsp_task_scale" => mcp_task::task_scale(self, args),
             "wsp_task_combine" => mcp_task::task_combine(self, args),
-            "wsp_rebase" => {
-                let target = self.load(args)?;
-                let base = self.load_key(args, "base")?;
-                let patch =
-                    wire::patch_from_value(args.get("patch").ok_or("需要 patch")?).map_err(err)?;
-                let report =
-                    crate::rebase::rebase(&base, &target, &patch, flag(args, "skip_conflicts"))
-                        .map_err(err)?;
-                let mut value = wire::rebase_to_value(&report);
-                if report.rejected {
-                    value["summary"] = wire::net_summary(&target);
-                    value["artifact"] = json!(to_wsp(&target));
-                    return Ok(value);
-                }
-                let oracle = self.optional_oracle(args)?;
-                let outcome = ops::apply_patch(
-                    &target,
-                    report.clean.clone(),
-                    oracle.as_ref(),
-                    flag(args, "require_before"),
-                    flag(args, "require_after"),
-                )
-                .map_err(err)?;
-                value["applied"] = json!(outcome.applied);
-                value["rolled_back"] = json!(outcome.rolled_back);
-                value["cost"] = wire::cost_to_value(&report.clean.cost(&target));
-                value["summary"] = wire::net_summary(&outcome.net);
-                value["artifact"] = json!(to_wsp(&outcome.net));
-                Ok(value)
-            }
-            "wsp_transplant" => {
-                let dest = self.load(args)?;
-                let source = self.load_key(args, "source")?;
-                let layer = args
-                    .get("layer")
-                    .and_then(Value::as_u64)
-                    .ok_or("需要 layer（非负整数）")?;
-                let layer = usize::try_from(layer).map_err(|_| "layer 超出 usize")?;
-                let raws = args
-                    .get("rows")
-                    .and_then(Value::as_array)
-                    .ok_or("需要 rows 数组")?;
-                let mut rows = Vec::with_capacity(raws.len());
-                for raw in raws {
-                    let row = raw.as_u64().ok_or("rows 必须是非负整数数组")?;
-                    rows.push(usize::try_from(row).map_err(|_| "row 超出 usize")?);
-                }
-                let patch = crate::transplant::transplant_units(&source, &dest, layer, &rows)
-                    .map_err(err)?;
-                let oracle = self.optional_oracle(args)?;
-                let outcome = ops::apply_patch(
-                    &dest,
-                    patch.clone(),
-                    oracle.as_ref(),
-                    flag(args, "require_before"),
-                    flag(args, "require_after"),
-                )
-                .map_err(err)?;
-                Ok(json!({
-                    "layer": layer,
-                    "rows": rows,
-                    "patch": wire::patch_to_value(&patch),
-                    "cost": wire::cost_to_value(&patch.cost(&dest)),
-                    "applied": outcome.applied,
-                    "rolled_back": outcome.rolled_back,
-                    "summary": wire::net_summary(&outcome.net),
-                    "artifact": to_wsp(&outcome.net),
-                }))
-            }
+            "wsp_rebase" => mcp_edit::rebase(self, args),
+            "wsp_transplant" => mcp_edit::transplant(self, args),
             "wsp_dare_drop" => mcp_dare::dare_drop(self, args),
-            "wsp_run_script" => {
-                let net = self.load(args)?;
-                let script = wire::script_from_value(args.get("script").ok_or("需要 script")?)
-                    .map_err(err)?;
-                let oracle = self.required_oracle(args)?;
-                let mut work = net;
-                let report = script.run(&mut work, &oracle).map_err(err)?;
-                Ok(json!({
-                    "report": wire::script_report_to_value(&report),
-                    "summary": wire::net_summary(&work),
-                    "artifact": to_wsp(&work),
-                }))
-            }
+            "wsp_run_script" => mcp_edit::run_script(self, args),
             "wsp_shard" => {
                 let raw = args.get("log").and_then(Value::as_str).ok_or("需要 log")?;
                 let size = args
@@ -349,19 +212,19 @@ impl Mcp {
                     })
                     .collect::<Result<_, _>>()?;
                 let manifest = args.get("manifest");
-                let checkpoint = args
-                    .get("checkpoint")
-                    .map(wire::checkpoint_from_value)
-                    .transpose()
-                    .map_err(err)?;
-                if manifest.is_some() && checkpoint.is_some() {
+                let checkpoint_raw = args.get("checkpoint");
+                if manifest.is_some() && checkpoint_raw.is_some() {
                     return Err("manifest 与 checkpoint 不能同时用".into());
                 }
-                if checkpoint.is_some()
+                if checkpoint_raw.is_some()
                     && (args.get("artifact").is_some() || args.get("path").is_some())
                 {
                     return Err("checkpoint 与 artifact/path 不能同时用".into());
                 }
+                let checkpoint = checkpoint_raw
+                    .map(wire::checkpoint_from_value)
+                    .transpose()
+                    .map_err(err)?;
                 if let Some(value) = manifest {
                     let manifest = match ShardManifest::from_value(value) {
                         Ok(manifest) => manifest,
@@ -380,6 +243,12 @@ impl Mcp {
                     }
                 };
                 let checkpoint_every = opt_usize(args, "checkpoint_every", 0);
+                if checkpoint.is_some() && let Err(error) = shards.verify_chain() {
+                    return Ok(json!({"valid": false, "error": error.to_string()}));
+                }
+                if let Some(cp) = &checkpoint && let Err(error) = checkpoint_guard::verify(&texts, cp) {
+                    return Ok(json!({"valid": false, "error": error}));
+                }
                 let initial = if checkpoint.is_none() {
                     self.load_optional(args)?
                 } else {
@@ -394,12 +263,6 @@ impl Mcp {
                 } else {
                     None
                 };
-                if checkpoint.is_some() && let Err(error) = shards.verify_chain() {
-                    return Ok(json!({"valid": false, "error": error.to_string()}));
-                }
-                if let Some(cp) = &checkpoint && let Err(error) = checkpoint_guard::verify(&texts, cp) {
-                    return Ok(json!({"valid": false, "error": error}));
-                }
                 if let Some(mut replay) = replay {
                     let start = checkpoint.as_ref().map_or(0, |checkpoint| checkpoint.shard);
                     let mut checkpoints: Vec<Value> = Vec::new();

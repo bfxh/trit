@@ -9912,7 +9912,7 @@
     },
     {
       "file": "crates/trit-wspace/src/edit.rs",
-      "lines": 263
+      "lines": 260
     },
     {
       "file": "crates/trit-wspace/src/edit/apply_guard.rs",
@@ -10164,11 +10164,15 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-      "lines": 515
+      "lines": 378
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_dare.rs",
       "lines": 62
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+      "lines": 148
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
@@ -10520,7 +10524,7 @@
     },
     {
       "file": "crates/trit-wspace/src/shard/replay.rs",
-      "lines": 120
+      "lines": 101
     },
     {
       "file": "crates/trit-wspace/src/shard/replay_resume.rs",
@@ -10536,7 +10540,7 @@
     },
     {
       "file": "crates/trit-wspace/src/shard/validated.rs",
-      "lines": 96
+      "lines": 82
     },
     {
       "file": "crates/trit-wspace/src/task.rs",
@@ -10632,18 +10636,26 @@
     },
     {
       "file": "crates/trit-wspace/src/wire/compose.rs",
-      "lines": 52
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/behavior.rs",
+      "lines": 36
     },
     {
       "file": "crates/trit-wspace/src/wire/compose/checkpoint.rs",
-      "lines": 60
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/src/wire/compose/checkpoint/check_state.rs",
-      "lines": 23
+      "lines": 21
     },
     {
       "file": "crates/trit-wspace/src/wire/compose/checkpoint/counts.rs",
+      "lines": 33
+    },
+    {
+      "file": "crates/trit-wspace/src/wire/compose/checkpoint/oracles.rs",
       "lines": 33
     },
     {
@@ -11245,6 +11257,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round54.rs",
       "lines": 263
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round55.rs",
+      "lines": 261
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",

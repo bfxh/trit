@@ -1,5 +1,6 @@
 mod check_state;
 mod counts;
+mod oracles;
 use super::super::wire;
 use crate::codec::from_wsp;
 use crate::error::Result;
@@ -31,30 +32,13 @@ use serde_json::Value;
         .get("artifact")
         .and_then(Value::as_str)
         .ok_or_else(|| wire("checkpoint 缺少 `artifact`"))?;
-    let oracles = match value.get("oracles") {
-        None | Some(Value::Null) => Vec::new(),
-        Some(raw) => {
-            let items = raw
-                .as_array()
-                .ok_or_else(|| wire("checkpoint `oracles` 必须是数组"))?;
-            if items.len() > crate::shard::MAX_SHARD_ORACLES {
-                return Err(wire(format!(
-                    "checkpoint oracles {} 项超过上限 {}",
-                    items.len(),
-                    crate::shard::MAX_SHARD_ORACLES
-                )));
-            }
-            for oracle in items {
-                crate::audit::limits::check_logged_oracle(oracle)?;
-            }
-            items.clone()
-        }
-    };
+    let raw_oracles = oracles::raw(value)?;
     let (shard, entries) = (
         usize::try_from(field("shard")?).map_err(|_| wire("checkpoint shard 超出 usize"))?,
         usize::try_from(field("entries")?).map_err(|_| wire("checkpoint entries 超出 usize"))?,
     );
     let (applied, rolled_back, skipped, behavior_checked) = counts::parse(value, entries)?;
-    check_state::check(shard, entries, head, &oracles)?;
+    check_state::check(shard, entries, head, raw_oracles.is_some_and(|items| !items.is_empty()))?;
+    let oracles = oracles::parse(raw_oracles)?;
     Ok(Checkpoint { shard, entries, head, net: from_wsp(artifact)?, applied, rolled_back, skipped, behavior_checked, oracles })
 }

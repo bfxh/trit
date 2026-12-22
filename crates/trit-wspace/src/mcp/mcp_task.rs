@@ -10,7 +10,6 @@ pub(super) use combine::task_combine;
 pub(super) use scale::task_scale;
 
 pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
-    let base = mc.load_key(args, "base")?;
     let raws = args
         .get("tasks")
         .and_then(Value::as_array)
@@ -60,6 +59,7 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
             return Err("tune_with_dare 需要 dare_rate 或 dare_per_task".into());
         }
     }
+    let base = mc.load_key(args, "base")?;
     task_guard::check_batch(&base, raws.len(), aligned)?;
     let mut tasks = Vec::with_capacity(raws.len());
     for raw in raws {

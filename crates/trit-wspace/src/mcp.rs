@@ -17,8 +17,8 @@ mod checkpoint_guard;
 mod error;
 mod exact;
 pub(crate) mod load;
-mod mcp_core;
-mod mcp_dare;
+#[rustfmt::skip] mod mcp_core;mod mcp_dare;
+mod mcp_edit;
 mod mcp_task;
 mod metrics;
 mod server;
@@ -242,15 +242,15 @@ impl Mcp {
                 );
             }
         }
-        let before = if Self::is_mutation(name) {
-            self.mutation_input(name, args).ok()
-        } else {
-            None
-        };
         let _flight = self.inner.metrics.guard();
         let mut value = match self.call(name, args) {
             Ok(value) => value,
             Err(message) => return self.finish_err(name, error::classify(message), started),
+        };
+        let before = if Self::is_mutation(name) {
+            self.mutation_input(name, args).ok()
+        } else {
+            None
         };
         if let Err(error) = self.postprocess(name, args, before.as_ref(), policy, &mut value) {
             return self.finish_err(name, error, started);
