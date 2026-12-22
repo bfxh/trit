@@ -23,17 +23,14 @@ pub(super) fn precheck(args: &Value) -> Result<Option<Vec<f32>>, String> {
     {
         return Err("lambda/lambdas/layer_lambdas/row_lambdas/block_lambdas 以及 map/patterns 选择器只能给一个".into());
     }
-    if [
+    let needs_block = [
         "block_lambdas",
         "block_lambdas_map",
         "block_lambdas_patterns",
     ]
     .iter()
-    .any(|name| args.get(*name).is_some())
-        && args.get("block_size").and_then(Value::as_u64).is_none()
-    {
-        return Err("block_size 需要正整数".into());
-    }
+    .any(|name| args.get(*name).is_some());
+    super::block_size::check(args, needs_block)?;
     for key in ["layer_lambdas", "row_lambdas", "block_lambdas"] {
         if let Some(value) = args.get(key)
             && !value.is_array()

@@ -1,9 +1,10 @@
 //! MCP `wsp_task_merge`：任务向量合并（从 `mcp.rs` 拆出，控制单文件行数）。
-use super::{Mcp, err, flag, opt_u64};
+use super::{Mcp, err, flag};
 use crate::{Patch, task_merge, to_wsp, wire};
 use serde_json::{Value, json};
 
 mod combine;
+mod dare_options;
 mod scale;
 mod task_guard;
 mod tune_options;
@@ -18,18 +19,8 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
         .ok_or("需要 tasks 数组")?;
     task_guard::check_count(raws.len())?;
     let aligned = flag(args, "aligned");
-    let dare_rate = args
-        .get("dare_rate")
-        .and_then(Value::as_f64)
-        .map(|rate| rate as f32);
-    let dare_per_task = args
-        .get("dare_per_task")
-        .and_then(Value::as_f64)
-        .map(|rate| rate as f32);
-    if dare_rate.is_some() && dare_per_task.is_some() {
-        return Err("dare_rate 与 dare_per_task 只能给一个".into());
-    }
-    let dare_seed = opt_u64(args, "dare_seed", 0);
+    let dare = dare_options::parse(args)?;
+    let (dare_rate, dare_per_task, dare_seed) = (dare.rate, dare.per_task, dare.seed);
     let oracle = mc.optional_oracle(args)?;
     let tune_weights = flag(args, "tune_weights");
     let mut weights = weights::parse(raws, args)?;
