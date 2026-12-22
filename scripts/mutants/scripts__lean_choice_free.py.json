@@ -20,8 +20,8 @@
   {
     "name": "lean-choice-free: 把 Classical.choice 放进白名单",
     "file": "scripts/lean_choice_free.py",
-    "old": "ALLOWED = {\"propext\", \"Quot.sound\"}",
-    "new": "ALLOWED = {\"propext\", \"Quot.sound\", \"Classical.choice\"}",
+    "old": "STRICT_ALLOWED = {\"propext\", \"Quot.sound\"}",
+    "new": "STRICT_ALLOWED = {\"propext\", \"Quot.sound\", \"Classical.choice\"}",
     "pkg": "scripts/lean_choice_free.py",
     "filter": "",
     "runner": "python"
@@ -31,6 +31,15 @@
     "file": "scripts/lean_choice_free.py",
     "old": "        if end and stack and stack[-1] == end.group(1):",
     "new": "        if False:",
+    "pkg": "scripts/lean_choice_free.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "lean-choice-free: 忽略按文件白名单",
+    "file": "scripts/lean_choice_free.py",
+    "old": "        allowed = (allowed_by_name or {}).get(name, ALLOWED)",
+    "new": "        allowed = ALLOWED",
     "pkg": "scripts/lean_choice_free.py",
     "filter": "",
     "runner": "python"

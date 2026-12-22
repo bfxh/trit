@@ -6,28 +6,28 @@
 //!
 //! 校验分两层：加载时验表（索引合法、无重复、无未引用项、表摘要匹配），
 //! [`ShardedLog::verify_chain`] 再验跨分片的 `seq` / `prev` / `head` 与逐条 `chain`。
+use crate::audit::{GENESIS, LogEntry, ReplayReport, chain_of, parse_entry, replay_entries};
+use crate::error::{Error, Result};
+use crate::net::Net;
 use serde_json::Value;
 use std::collections::HashSet;
 use std::sync::Arc;
-
-use crate::audit::{
-    GENESIS, LogEntry, ReplayReport, ReplayState, chain_of, parse_entry, replay_entries,
-};
-use crate::error::{Error, Result};
-use crate::net::Net;
 mod checkpoint;
 mod into;
 mod oracles;
+mod replay;
 mod replay_resume;
 mod resume;
 mod text;
+mod validated;
 pub use checkpoint::verify_checkpoint;
 pub(crate) use oracles::{MAX_SHARD_ORACLES, value_key};
 use oracles::{MAX_TOTAL_ORACLE_REFS, clone_values, oracles_digest};
+pub use replay::ShardReplay;
 use text::shard_text;
+pub use validated::ValidatedShardCursor;
 /// 分片 header 的版本。
 pub const SHARD_VERSION: u64 = 2;
-
 /// 分片 header 的 `kind` 值。
 pub const SHARD_KIND: &str = "wspace-shard";
 /// 分片头。
@@ -50,7 +50,6 @@ pub struct ShardHeader {
     /// 本片**新增**验证集的摘要（不含继承部分）。
     pub oracles_digest: u64,
 }
-
 impl ShardHeader {
     /// 新增验证集表的摘要（表内容被改动时对不上）。
     #[must_use]
@@ -236,9 +235,12 @@ impl ShardCursor {
         Self::default()
     }
 
-    /// 读入下一个分片（必须是下一序号），校验并返回；调用方可以随即丢弃。
-    pub fn push(&mut self, text: &str) -> Result<Shard> {
-        #[rustfmt::skip] let next_shards = { resume::check_cursor(self.shards, self.seq, self.prev, &self.table)?; self.shards.checked_add(1).ok_or_else(|| Error::Audit("分片计数溢出".into()))? };
+    /// 已通过校验后的单步推进（由 [`ValidatedShardCursor`] 或已先验的 `push` 调用）。
+    pub(super) fn push_checked(&mut self, text: &str) -> Result<Shard> {
+        let next_shards = self
+            .shards
+            .checked_add(1)
+            .ok_or_else(|| Error::Audit("分片计数溢出".into()))?;
         let shard = parse_shard(text, self.shards, &self.table)?;
         let oracle_refs = self
             .oracle_refs
@@ -279,84 +281,6 @@ impl ShardCursor {
         self.prev
     }
 }
-
-/// 流式跨片重放：读一片、校验一片、应用一片，不保留分片文本。
-pub struct ShardReplay {
-    cursor: ShardCursor,
-    state: ReplayState,
-}
-
-impl ShardReplay {
-    /// 从初始工件开始。
-    #[must_use]
-    pub fn new(initial: &Net) -> Self {
-        Self {
-            cursor: ShardCursor::new(),
-            state: ReplayState::new(initial),
-        }
-    }
-
-    /// 读入并应用下一个分片。
-    #[rustfmt::skip]    pub fn push(&mut self, text: &str) -> Result<()> {
-        resume::check(self.cursor.shard_count(), self.cursor.entries(), self.cursor.head(), &self.cursor.table, self.state.counters())?;
-        let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;
-        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }
-        self.cursor = cursor; self.state = state; Ok(())
-    }
-
-    /// 已读分片数。
-    #[must_use]
-    pub fn shard_count(&self) -> usize {
-        self.cursor.shard_count()
-    }
-
-    /// 已应用记录数。
-    #[must_use]
-    pub fn entries(&self) -> usize {
-        self.cursor.entries()
-    }
-
-    /// 当前链头。
-    #[must_use]
-    pub fn head(&self) -> u64 {
-        self.cursor.head()
-    }
-
-    /// 当前工件。
-    #[must_use]
-    pub fn net(&self) -> &Net {
-        self.state.net()
-    }
-
-    /// 在当前位置取检查点（工件克隆一份）。
-    #[must_use]
-    pub fn checkpoint(&self) -> Checkpoint {
-        let (applied, rolled_back, skipped, behavior_checked) = self.state.counters();
-        Checkpoint {
-            shard: self.cursor.shard_count(),
-            entries: self.cursor.entries(),
-            head: self.cursor.head(),
-            net: self.state.net().clone(),
-            applied,
-            rolled_back,
-            skipped,
-            behavior_checked,
-            oracles: clone_values(&self.cursor.table),
-        }
-    }
-
-    /// 校验检查点状态自洽后继续（后续分片仍逐片验链）。
-    pub fn resume(checkpoint: &Checkpoint) -> Result<Self> {
-        replay_resume::replay(checkpoint)
-    }
-
-    /// 结束并给出重放报告与最终工件。
-    #[must_use]
-    pub fn finish(self) -> (ReplayReport, Net) {
-        self.state.finish()
-    }
-}
-
 fn verify_shard(
     shard: &Shard,
     index: usize,

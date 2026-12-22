@@ -25,15 +25,15 @@
   },
   {
     "name": "wspace: 撤销不比对架构（写到错位置）",
-    "file": "crates/trit-wspace/src/edit/journal/checked.rs",
-    "old": "if net.arch() != self.arch {",
-    "new": "if false {",
+    "file": "crates/trit-wspace/src/edit/typestate.rs",
+    "old": "pub fn bind(self, net: &mut Net) -> Result<BoundJournal<'_>> {\n        if net.arch() != self.arch {",
+    "new": "pub fn bind(self, net: &mut Net) -> Result<BoundJournal<'_>> {\n        if false {",
     "pkg": "trit-wspace",
     "filter": "try_undo_rejects_other_arch_without_touching"
   },
   {
     "name": "wspace: 撤销不比对内容（旧值盖掉别人的编辑）",
-    "file": "crates/trit-wspace/src/edit/journal/checked.rs",
+    "file": "crates/trit-wspace/src/edit/typestate.rs",
     "old": "if now != self.after {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -169,7 +169,7 @@
   },
   {
     "name": "wspace-audit: 重放忽略 rolled_back",
-    "file": "crates/trit-wspace/src/audit.rs",
+    "file": "crates/trit-wspace/src/audit/replay_state.rs",
     "old": "if entry.rolled_back {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -209,7 +209,7 @@
   },
   {
     "name": "wspace-behavior: 不核对 before 行为指纹",
-    "file": "crates/trit-wspace/src/audit.rs",
+    "file": "crates/trit-wspace/src/audit/replay_state.rs",
     "old": "if Some(sig) != entry.behavior_before {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -217,7 +217,7 @@
   },
   {
     "name": "wspace-behavior: 不核对 after 行为指纹",
-    "file": "crates/trit-wspace/src/audit.rs",
+    "file": "crates/trit-wspace/src/audit/replay_state.rs",
     "old": "if Some(sig) != entry.behavior_after {",
     "new": "if false {",
     "pkg": "trit-wspace",
@@ -705,9 +705,9 @@
   },
   {
     "name": "wspace-shard: 流式重放不应用记录",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "for entry in shard.entries() { state.apply_entry(entry)?; }",
-    "new": "for entry in shard.entries() { let _ = entry; }",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
+    "old": "        for entry in shard.entries() {\n            state.apply_entry(entry)?;\n        }",
+    "new": "        for entry in shard.entries() {\n            let _ = entry;\n        }",
     "pkg": "trit-wspace",
     "filter": "shard_replay_streams_to_same_result"
   },
@@ -852,7 +852,7 @@
   },
   {
     "name": "wspace-checkpoint: 不保存工件",
-    "file": "crates/trit-wspace/src/shard.rs",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
     "old": "            net: self.state.net().clone(),",
     "new": "            net: Net::zeros(&[2, 2, 1]).expect(\"net\"),",
     "pkg": "trit-wspace",
@@ -948,9 +948,9 @@
   },
   {
     "name": "wspace-checkpoint: resume 丢 oracle 表",
-    "file": "crates/trit-wspace/src/shard/replay_resume.rs",
-    "old": "            checkpoint.oracles.clone(),\n        ),",
-    "new": "            Vec::new(),\n        ),",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
+    "old": "checkpoint.oracles.clone(),",
+    "new": "Vec::new(),",
     "pkg": "trit-wspace",
     "filter": "checkpoint_resume_matches_full_replay"
   },
@@ -4190,8 +4190,8 @@
   {
     "name": "wspace-shard: 分片计数溢出回绕",
     "file": "crates/trit-wspace/src/shard.rs",
-    "old": "self.shards.checked_add(1).ok_or_else(|| Error::Audit(\"分片计数溢出\".into()))?",
-    "new": "self.shards.wrapping_add(1)",
+    "old": "        let next_shards = self\n            .shards\n            .checked_add(1)\n            .ok_or_else(|| Error::Audit(\"分片计数溢出\".into()))?;",
+    "new": "        let next_shards = self.shards.wrapping_add(1);",
     "pkg": "trit-wspace",
     "filter": "r113_shard_cursor_rejects_entry_and_shard_counter_overflow",
     "target": "test:redteam"
@@ -4324,18 +4324,18 @@
   },
   {
     "name": "wspace-shard: 流式重放失败推进游标",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "        let mut cursor = self.cursor.clone(); let shard = cursor.push(text)?;\n        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state; Ok(())",
-    "new": "        let shard = self.cursor.push(text)?;\n        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.state = state; Ok(())",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
+    "old": "        let mut next = self.cursor.clone();\n        let shard = next.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() {\n            state.apply_entry(entry)?;\n        }\n        self.cursor = next;\n        self.state = state;",
+    "new": "        let shard = self.cursor.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() {\n            state.apply_entry(entry)?;\n        }\n        self.state = state;",
     "pkg": "trit-wspace",
     "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
     "target": "test:redteam"
   },
   {
     "name": "wspace-shard: 流式重放直接改写状态不回滚",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "        let mut state = self.state.clone(); for entry in shard.entries() { state.apply_entry(entry)?; }\n        self.cursor = cursor; self.state = state; Ok(())",
-    "new": "        for entry in shard.entries() { self.state.apply_entry(entry)?; }\n        self.cursor = cursor; Ok(())",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
+    "old": "        let mut next = self.cursor.clone();\n        let shard = next.push(text)?;\n        let mut state = self.state.clone();\n        for entry in shard.entries() {\n            state.apply_entry(entry)?;\n        }\n        self.cursor = next;\n        self.state = state;",
+    "new": "        let mut next = self.cursor.clone();\n        let shard = next.push(text)?;\n        self.cursor = next;\n        for entry in shard.entries() {\n            self.state.apply_entry(entry)?;\n        }",
     "pkg": "trit-wspace",
     "filter": "r122_shard_replay_push_is_transactional_on_entry_error",
     "target": "test:redteam"
@@ -4846,7 +4846,7 @@
   },
   {
     "name": "wspace-shard: ShardCursor::push 跳过继承 oracle 表校验",
-    "file": "crates/trit-wspace/src/shard.rs",
+    "file": "crates/trit-wspace/src/shard/validated.rs",
     "old": "resume::check_cursor(self.shards, self.seq, self.prev, &self.table)?;",
     "new": "let _ = ();",
     "pkg": "trit-wspace",
@@ -5153,8 +5153,8 @@
   {
     "name": "wspace-checkpoint: ShardReplay::resume 跳过检查点自洽校验",
     "file": "crates/trit-wspace/src/shard/replay_resume.rs",
-    "old": "    super::resume::check(\n        checkpoint.shard,\n        checkpoint.entries,\n        checkpoint.head,\n        &checkpoint.oracles,\n        (\n            checkpoint.applied,\n            checkpoint.rolled_back,\n            checkpoint.skipped,\n            checkpoint.behavior_checked,\n        ),\n    )?;",
-    "new": "    let _ = (\n        checkpoint.shard,\n        checkpoint.entries,\n        checkpoint.head,\n        &checkpoint.oracles,\n        checkpoint.applied,\n        checkpoint.rolled_back,\n        checkpoint.skipped,\n        checkpoint.behavior_checked,\n    );",
+    "old": "    ShardReplay::try_resume(checkpoint)",
+    "new": "    Ok(ShardReplay::new(&checkpoint.net))",
     "pkg": "trit-wspace",
     "filter": "r195_shard_replay_resume_validates_checkpoint_before_finish",
     "target": "test:redteam"
@@ -5446,6 +5446,24 @@
     "pkg": "trit-wspace",
     "filter": "r211_transplant_guard_precedes_row_index_build",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-typestate: CheckedPatch::apply 跳过架构校验",
+    "file": "crates/trit-wspace/src/edit/typestate.rs",
+    "old": "    pub fn apply(&self, net: &mut Net) -> Result<Journal> {\n        if net.arch() != self.arch {",
+    "new": "    pub fn apply(&self, net: &mut Net) -> Result<Journal> {\n        if false {",
+    "pkg": "trit-wspace",
+    "filter": "checked_patch_reuses_validation_and_rejects_other_arch",
+    "target": "test:typestate"
+  },
+  {
+    "name": "wspace-typestate: try_resume 忽略非法检查点",
+    "file": "crates/trit-wspace/src/shard/replay.rs",
+    "old": "    pub fn try_resume(checkpoint: &Checkpoint) -> Result<Self> {\n        let (cursor, state, checked) = Self::restore(checkpoint);\n        checked?;",
+    "new": "    pub fn try_resume(checkpoint: &Checkpoint) -> Result<Self> {\n        let (cursor, state, checked) = Self::restore(checkpoint);\n        let _ = checked;",
+    "pkg": "trit-wspace",
+    "filter": "validated_shard_cursor_and_try_resume_are_equivalent_to_streaming",
+    "target": "test:typestate"
   },
   {
     "name": "wspace-ops: require 检查晚于整网克隆",
