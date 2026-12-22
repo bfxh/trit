@@ -9804,11 +9804,19 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task.rs",
-      "lines": 588
+      "lines": 213
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_combine.rs",
       "lines": 50
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_combine/args.rs",
+      "lines": 16
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
+      "lines": 405
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_trim.rs",
@@ -10128,7 +10136,7 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp.rs",
-      "lines": 590
+      "lines": 589
     },
     {
       "file": "crates/trit-wspace/src/mcp/cache.rs",
@@ -10141,6 +10149,10 @@
     {
       "file": "crates/trit-wspace/src/mcp/error.rs",
       "lines": 139
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/exact.rs",
+      "lines": 13
     },
     {
       "file": "crates/trit-wspace/src/mcp/load.rs",
@@ -10164,11 +10176,19 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
-      "lines": 48
+      "lines": 39
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/combine/args.rs",
+      "lines": 23
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
-      "lines": 353
+      "lines": 285
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
+      "lines": 76
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
@@ -10196,7 +10216,11 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/validate/value.rs",
-      "lines": 277
+      "lines": 259
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/validate/value/lazy.rs",
+      "lines": 48
     },
     {
       "file": "crates/trit-wspace/src/mcp/verify.rs",
@@ -11217,6 +11241,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round53.rs",
       "lines": 174
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round54.rs",
+      "lines": 263
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",
