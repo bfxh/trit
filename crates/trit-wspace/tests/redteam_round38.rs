@@ -26,6 +26,13 @@ fn r159_layer_from_f32_handles_large_finite_and_rejects_nonfinite() {
     assert!(error.to_string().contains("bias 第 0 个元素"), "{error}");
 }
 
+fn resume_err(checkpoint: &Checkpoint) -> Error {
+    match ShardReplay::resume(checkpoint) {
+        Ok(_) => panic!("畸形检查点不应恢复成功"),
+        Err(error) => error,
+    }
+}
+
 #[test]
 fn r160_shard_replay_rejects_inconsistent_checkpoint_state() {
     let net = Net::zeros(&[1, 1]).expect("net");
@@ -40,9 +47,7 @@ fn r160_shard_replay_rejects_inconsistent_checkpoint_state() {
         behavior_checked: 0,
         oracles: Vec::new(),
     };
-    let error = ShardReplay::resume(&bad_counts)
-        .push("{}")
-        .expect_err("计数与 entries 不一致的检查点应被拒绝");
+    let error = resume_err(&bad_counts);
     assert!(error.to_string().contains("检查点计数"), "{error}");
 
     let bad_shard = Checkpoint {
@@ -56,9 +61,7 @@ fn r160_shard_replay_rejects_inconsistent_checkpoint_state() {
         behavior_checked: 0,
         oracles: Vec::new(),
     };
-    let error = ShardReplay::resume(&bad_shard)
-        .push("{}")
-        .expect_err("分片数超过 entries 的检查点应被拒绝");
+    let error = resume_err(&bad_shard);
     assert!(error.to_string().contains("超过 entries"), "{error}");
 
     let bad_zero = Checkpoint {
@@ -72,9 +75,7 @@ fn r160_shard_replay_rejects_inconsistent_checkpoint_state() {
         behavior_checked: 0,
         oracles: Vec::new(),
     };
-    let error = ShardReplay::resume(&bad_zero)
-        .push("{}")
-        .expect_err("shard=0 却带计数的检查点应被拒绝");
+    let error = resume_err(&bad_zero);
     assert!(error.to_string().contains("shard=0"), "{error}");
 
     let legal = Checkpoint {
@@ -88,9 +89,8 @@ fn r160_shard_replay_rejects_inconsistent_checkpoint_state() {
         behavior_checked: 0,
         oracles: Vec::new(),
     };
-    let error = ShardReplay::resume(&legal)
-        .push("{}")
-        .expect_err("合法检查点应继续进入分片解析");
+    let mut legal = ShardReplay::resume(&legal).expect("合法检查点应能恢复");
+    let error = legal.push("{}").expect_err("合法检查点应继续进入分片解析");
     assert!(!error.to_string().contains("检查点"), "{error}");
 }
 

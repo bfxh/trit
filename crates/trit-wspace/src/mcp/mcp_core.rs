@@ -386,7 +386,7 @@ impl Mcp {
                     None
                 };
                 let replay = if let Some(checkpoint) = &checkpoint {
-                    Some(ShardReplay::resume(checkpoint))
+                    Some(ShardReplay::resume(checkpoint).map_err(err)?)
                 } else if checkpoint_every > 0 || initial.is_some() {
                     let net =
                         initial.ok_or_else(|| "checkpoint_every 需要 artifact".to_string())?;

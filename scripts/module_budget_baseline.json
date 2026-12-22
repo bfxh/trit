@@ -9639,6 +9639,10 @@
       "lines": 210
     },
     {
+      "file": "crates/trit-wspace/src/certify/facts/seen.rs",
+      "lines": 75
+    },
+    {
       "file": "crates/trit-wspace/src/certify/verdicts.rs",
       "lines": 63
     },
@@ -10260,7 +10264,11 @@
     },
     {
       "file": "crates/trit-wspace/src/probe.rs",
-      "lines": 477
+      "lines": 473
+    },
+    {
+      "file": "crates/trit-wspace/src/probe/rows.rs",
+      "lines": 40
     },
     {
       "file": "crates/trit-wspace/src/program.rs",
@@ -10392,7 +10400,7 @@
     },
     {
       "file": "crates/trit-wspace/src/shard.rs",
-      "lines": 655
+      "lines": 640
     },
     {
       "file": "crates/trit-wspace/src/shard/checkpoint.rs",
@@ -10405,6 +10413,10 @@
     {
       "file": "crates/trit-wspace/src/shard/oracles.rs",
       "lines": 107
+    },
+    {
+      "file": "crates/trit-wspace/src/shard/replay_resume.rs",
+      "lines": 36
     },
     {
       "file": "crates/trit-wspace/src/shard/resume.rs",
@@ -11087,6 +11099,10 @@
       "lines": 107
     },
     {
+      "file": "crates/trit-wspace/tests/redteam_round48.rs",
+      "lines": 140
+    },
+    {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
       "lines": 95
     },
@@ -11148,7 +11164,7 @@
     },
     {
       "file": "crates/trit-wspace/tests/shard.rs",
-      "lines": 382
+      "lines": 381
     },
     {
       "file": "crates/trit-wspace/tests/swap_rows_f32.rs",

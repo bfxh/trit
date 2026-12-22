@@ -885,7 +885,7 @@
   {
     "name": "wspace-mcp: 忽略检查点",
     "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
-    "old": "                    Some(ShardReplay::resume(checkpoint))",
+    "old": "                    Some(ShardReplay::resume(checkpoint).map_err(err)?)",
     "new": "                    None",
     "pkg": "trit-wspace",
     "filter": "shard_and_audit_shards_round_trip"
@@ -948,9 +948,9 @@
   },
   {
     "name": "wspace-checkpoint: resume 丢 oracle 表",
-    "file": "crates/trit-wspace/src/shard.rs",
-    "old": "                checkpoint.oracles.clone(),\n            ),",
-    "new": "                Vec::new(),\n            ),",
+    "file": "crates/trit-wspace/src/shard/replay_resume.rs",
+    "old": "            checkpoint.oracles.clone(),\n        ),",
+    "new": "            Vec::new(),\n        ),",
     "pkg": "trit-wspace",
     "filter": "checkpoint_resume_matches_full_replay"
   },
@@ -5121,6 +5121,60 @@
     "new": "    if work < MAX_SCRIPT_WORK {",
     "pkg": "trit-wspace",
     "filter": "r193_script_run_guards_flat_sequence_work",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-facts: 位图去重丢失重复目标",
+    "file": "crates/trit-wspace/src/certify/facts/seen.rs",
+    "old": "        if bits[word] & mask != 0 {\n            return true;\n        }\n        bits[word] |= mask;\n        false",
+    "new": "        let _ = (bits, word, mask);\n        false",
+    "pkg": "trit-wspace",
+    "filter": "r194_patch_facts_large_tile_repeated_uses_bounded_seen",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-facts: 层外稀疏去重失效",
+    "file": "crates/trit-wspace/src/certify/facts/seen.rs",
+    "old": "        let Some(one) = net.layer(layer) else {\n            return !self.sparse.insert((layer, kind, row, col));\n        };",
+    "new": "        let Some(one) = net.layer(layer) else {\n            return false;\n        };",
+    "pkg": "trit-wspace",
+    "filter": "r194_patch_facts_large_tile_repeated_uses_bounded_seen",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-facts: 层内越界稀疏去重失效",
+    "file": "crates/trit-wspace/src/certify/facts/seen.rs",
+    "old": "        if !in_range {\n            return !self.sparse.insert((layer, kind, row, col));\n        }",
+    "new": "        if !in_range {\n            return false;\n        }",
+    "pkg": "trit-wspace",
+    "filter": "r194_patch_facts_large_tile_repeated_uses_bounded_seen",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-checkpoint: ShardReplay::resume 跳过检查点自洽校验",
+    "file": "crates/trit-wspace/src/shard/replay_resume.rs",
+    "old": "    super::resume::check(\n        checkpoint.shard,\n        checkpoint.entries,\n        checkpoint.head,\n        &checkpoint.oracles,\n        (\n            checkpoint.applied,\n            checkpoint.rolled_back,\n            checkpoint.skipped,\n            checkpoint.behavior_checked,\n        ),\n    )?;",
+    "new": "    let _ = (\n        checkpoint.shard,\n        checkpoint.entries,\n        checkpoint.head,\n        &checkpoint.oracles,\n        checkpoint.applied,\n        checkpoint.rolled_back,\n        checkpoint.skipped,\n        checkpoint.behavior_checked,\n    );",
+    "pkg": "trit-wspace",
+    "filter": "r195_shard_replay_resume_validates_checkpoint_before_finish",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-probe: 均匀选行偏移错位",
+    "file": "crates/trit-wspace/src/probe/rows.rs",
+    "old": "            out.push((layer, next - base));",
+    "new": "            out.push((layer, next.saturating_sub(base.saturating_add(1))));",
+    "pkg": "trit-wspace",
+    "filter": "r196_probe_uniform_selection_does_not_materialize_all_rows",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-probe: 行探针均匀步长多跳一格",
+    "file": "crates/trit-wspace/src/probe.rs",
+    "old": "        let selected = rows::uniform(net, rows, stride);",
+    "new": "        let selected = rows::uniform(net, rows, stride.saturating_add(1));",
+    "pkg": "trit-wspace",
+    "filter": "r196_probe_uniform_selection_does_not_materialize_all_rows",
     "target": "test:redteam"
   }
 ]
