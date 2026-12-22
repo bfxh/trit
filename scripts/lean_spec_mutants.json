@@ -95,6 +95,22 @@
       "old": "evalOp .k3 .implies a b = evalOp .k3 .or (Ternary.knot a) b",
       "new": "evalOp .k3 .implies a b = evalOp .k3 .or a b",
       "expect": "reject"
+    },
+    {
+      "name": "ir-eval-spec-size-to-lt",
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "old": "  size_eq : (compile e).1.length = exprSize e",
+      "new": "  size_eq : (compile e).1.length < exprSize e",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-eval-proof-wrong-direction",
+      "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
+      "proof": "lean/TritFormal/IrEvalRefines.lean",
+      "old": "  eval_eq := compile_correct alg e assign",
+      "new": "  eval_eq := (compile_correct alg e assign).symm",
+      "expect": "reject"
     }
   ]
 }
