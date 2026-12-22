@@ -9,14 +9,11 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 use body::BodyPermit;
-
 /// 单连接读写超时：阻塞在半个头/半个体上的连接到点释放，避免慢速攻击占满线程。
 pub(super) const REQUEST_WAIT: Duration = Duration::from_secs(15);
-
 /// 一次解析完的请求。
 pub(super) struct Request {
     pub(super) method: String,
-    pub(super) path: String,
     pub(super) headers: Vec<(String, String)>,
     pub(super) body: Vec<u8>,
     _permit: Option<BodyPermit>,
@@ -27,7 +24,6 @@ pub(super) struct Rejected {
     pub(super) status: u16,
     pub(super) message: String,
 }
-
 pub(super) fn configure_stream(stream: &TcpStream, wait: Duration) -> io::Result<()> {
     stream.set_read_timeout(Some(wait))?;
     stream.set_write_timeout(Some(wait))
@@ -41,12 +37,14 @@ fn reject(status: u16, message: impl Into<String>) -> Rejected {
 }
 
 mod body;
+mod checked;
 mod deadline;
 pub(super) mod head;
+#[cfg(test)]
 mod read;
 mod read_head;
 pub(super) use body::BodyBudget;
-pub(super) use read::read_request;
+pub(super) use checked::read_request_checked;
 
 /// `Origin` 只放行本机来源（精确主机 + 合法端口）；防 DNS rebinding 与畸形解析绕过。
 pub(super) fn origin_allowed(origin: &str) -> bool {

@@ -9696,19 +9696,27 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
-      "lines": 271
+      "lines": 258
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch.rs",
       "lines": 17
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/precheck.rs",
+      "lines": 62
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request.rs",
-      "lines": 101
+      "lines": 99
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/body.rs",
       "lines": 91
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/checked.rs",
+      "lines": 44
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/deadline.rs",
@@ -9720,7 +9728,7 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read.rs",
-      "lines": 51
+      "lines": 37
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read_head.rs",
@@ -9741,6 +9749,10 @@
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_round45_tests.rs",
       "lines": 150
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round50_tests.rs",
+      "lines": 78
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_security_tests.rs",
@@ -10404,7 +10416,11 @@
     },
     {
       "file": "crates/trit-wspace/src/scale/selectors.rs",
-      "lines": 63
+      "lines": 6
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+      "lines": 75
     },
     {
       "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
@@ -10496,7 +10512,7 @@
     },
     {
       "file": "crates/trit-wspace/src/weight_program.rs",
-      "lines": 277
+      "lines": 276
     },
     {
       "file": "crates/trit-wspace/src/weight_program/digest.rs",
@@ -10505,6 +10521,10 @@
     {
       "file": "crates/trit-wspace/src/weight_program/digest/rule.rs",
       "lines": 40
+    },
+    {
+      "file": "crates/trit-wspace/src/weight_program/guard.rs",
+      "lines": 76
     },
     {
       "file": "crates/trit-wspace/src/weight_program/policy.rs",
@@ -11121,6 +11141,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round5.rs",
       "lines": 95
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round50.rs",
+      "lines": 154
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",

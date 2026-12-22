@@ -15,9 +15,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 mod batch;
+mod precheck;
 mod request;
 mod respond;
-use request::{BodyBudget, REQUEST_WAIT, Request, configure_stream, origin_allowed, read_request};
+use request::{BodyBudget, REQUEST_WAIT, Request, configure_stream, read_request_checked};
 use respond::respond;
 /// 请求头上限：够长的 Bearer/UA，但不给慢速攻击留内存。
 pub(crate) const MAX_HEAD: usize = 64 * 1024;
@@ -117,21 +118,15 @@ fn serve_on(listener: TcpListener) -> Result<(), String> {
     Ok(())
 }
 fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> io::Result<()> {
-    let request = match read_request(stream, bodies) {
+    let request = match read_request_checked(stream, bodies, |method, path, headers| {
+        precheck::check(sessions, method, path, headers)
+    }) {
         Ok(request) => request,
         Err(rejected) => {
             let body = rejected.message.into_bytes();
             return respond(stream, rejected.status, &[], &body);
         }
     };
-    if let Some(origin) = header(&request.headers, "origin")
-        && !origin_allowed(origin)
-    {
-        return respond(stream, 403, &[], b"origin not allowed");
-    }
-    if request.path != "/mcp" {
-        return respond(stream, 404, &[], b"only /mcp is served");
-    }
     match request.method.as_str() {
         "POST" => post(stream, sessions, &request),
         "DELETE" => delete(stream, sessions, &request),
@@ -141,14 +136,6 @@ fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> i
 }
 
 fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::Result<()> {
-    if !content_type_is_json(&request.headers) {
-        return respond(stream, 415, &[], b"Content-Type must be application/json");
-    }
-    if let Some(version) = header(&request.headers, VERSION_HEADER)
-        && !PROTOCOL_VERSIONS.contains(&version)
-    {
-        return respond(stream, 400, &[], b"unsupported MCP-Protocol-Version");
-    }
     let parsed: Value = match serde_json::from_slice(&request.body) {
         Ok(value) => value,
         Err(error) => {
@@ -268,4 +255,4 @@ mod security_tests;
 #[path = "http_tests.rs"]
 mod tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round39_tests.rs"] mod round39_tests;
-#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests;
+#[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests;
