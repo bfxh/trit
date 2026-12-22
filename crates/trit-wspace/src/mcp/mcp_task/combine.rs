@@ -11,14 +11,8 @@ pub(crate) fn task_combine(mc: &Mcp, args: &Value) -> Result<Value, String> {
         .get("tasks")
         .and_then(Value::as_array)
         .ok_or("需要 tasks 数组")?;
-    let lambdas = args::parse_lambdas(args)?;
-    if task_values.len() != lambdas.len() {
-        return Err(format!(
-            "lambdas 数量 {} 与 tasks 数量 {} 不一致",
-            lambdas.len(),
-            task_values.len()
-        ));
-    }
+    let lambdas = args::parse_lambdas(args, task_values.len())?;
+    task_guard::check_count(task_values.len())?;
     let base = mc.load_key(args, "base")?;
     task_guard::check_batch(&base, task_values.len(), false)?;
     let mut tasks = Vec::with_capacity(task_values.len());

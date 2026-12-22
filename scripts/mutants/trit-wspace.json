@@ -1445,32 +1445,32 @@
   {
     "name": "wspace-merge: 合并后改用行级丢弃",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let outcome = crate::dare::dare_drop(base, combined, rate, seed)?;",
-    "new": "    let outcome = crate::dare::dare_drop_rows(base, combined, rate, seed)?;",
+    "old": "    let outcome = crate::dare::dare_drop(base, &combined, rate, seed)?;",
+    "new": "    let outcome = crate::dare::dare_drop_rows(base, &combined, rate, seed)?;",
     "pkg": "trit-wspace",
     "filter": "merge_dare_sparsifies_after_vote"
   },
   {
     "name": "wspace-merge: 丢弃结果没应用",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let mut result = base.clone();\n    outcome.patch.apply(&mut result)?;\n    copy_bias_f32(combined, &mut result)?;",
-    "new": "    let mut result = base.clone();\n    let _ = outcome.patch;\n    copy_bias_f32(combined, &mut result)?;",
+    "old": "    let mut result = base.clone();\n    outcome.patch.apply(&mut result)?;\n    copy_bias_f32(&combined, &mut result)?;",
+    "new": "    let mut result = base.clone();\n    let _ = outcome.patch;\n    copy_bias_f32(&combined, &mut result)?;",
     "pkg": "trit-wspace",
     "filter": "merge_dare_sparsifies_after_vote"
   },
   {
     "name": "wspace-merge: seed 被忽略",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let outcome = crate::dare::dare_drop(base, combined, rate, seed)?;",
-    "new": "    let outcome = crate::dare::dare_drop(base, combined, rate, 0)?;",
+    "old": "    let outcome = crate::dare::dare_drop(base, &combined, rate, seed)?;",
+    "new": "    let outcome = crate::dare::dare_drop(base, &combined, rate, 0)?;",
     "pkg": "trit-wspace",
     "filter": "merge_dare_seed_changes_selection"
   },
   {
     "name": "wspace-merge: rate 被忽略（恒 0）",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let outcome = crate::dare::dare_drop(base, combined, rate, seed)?;",
-    "new": "    let outcome = crate::dare::dare_drop(base, combined, 0.0, seed)?;",
+    "old": "    let outcome = crate::dare::dare_drop(base, &combined, rate, seed)?;",
+    "new": "    let outcome = crate::dare::dare_drop(base, &combined, 0.0, seed)?;",
     "pkg": "trit-wspace",
     "filter": "merge_dare_sparsifies_after_vote"
   },
@@ -1685,8 +1685,8 @@
   {
     "name": "wspace-weight: weighted-dare 忽略权重",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let (combined, report) = merge_tasks_weighted_report(base, tasks, weights)?;\n    let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;",
-    "new": "    let (combined, report) = merge_tasks_weighted_report(base, tasks, &vec![1.0; tasks.len()])?;\n    let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;",
+    "old": "    let (combined, report) = merge_tasks_weighted_report(base, tasks, weights)?;\n    let (net, dropped) = sparse_after_vote(base, combined, rate, seed)?;",
+    "new": "    let (combined, report) = merge_tasks_weighted_report(base, tasks, &vec![1.0; tasks.len()])?;\n    let (net, dropped) = sparse_after_vote(base, combined, rate, seed)?;",
     "pkg": "trit-wspace",
     "filter": "merge_weighted_dare_zero_matches_weighted"
   },
@@ -1789,8 +1789,8 @@
   {
     "name": "wspace-tune: MCP 不接线",
     "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "    if tune_weights {\n        let Some(oracle_ref) = oracle.as_ref() else {",
-    "new": "    if false {\n        let Some(oracle_ref) = oracle.as_ref() else {",
+    "old": "    let tune_options = if tune_weights {\n        Some(tune_options::parse(",
+    "new": "    let tune_options = if false {\n        Some(tune_options::parse(",
     "pkg": "trit-wspace",
     "filter": "mcp_task_merge_tune_weights"
   },
@@ -1836,9 +1836,9 @@
   },
   {
     "name": "wspace-tune: MCP metric 被忽略",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "        let metric_name = args\n            .get(\"tune_metric\")\n            .and_then(Value::as_str)\n            .unwrap_or(\"exact\");",
-    "new": "        let metric_name = \"exact\";",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/tune_options.rs",
+    "old": "    let name = args\n        .get(\"tune_metric\")\n        .and_then(Value::as_str)\n        .unwrap_or(\"exact\");",
+    "new": "    let name = \"exact\";",
     "pkg": "trit-wspace",
     "filter": "mcp_task_merge_tune_metric"
   },
@@ -1948,9 +1948,9 @@
   },
   {
     "name": "wspace-grid: MCP 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "        let grid = match args.get(\"tune_grid\") {",
-    "new": "        let grid = match args.get(\"tune_grid_unused\") {",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/tune_options.rs",
+    "old": "    let grid = match args.get(\"tune_grid\") {",
+    "new": "    let grid = match args.get(\"tune_grid_unused\") {",
     "pkg": "trit-wspace",
     "filter": "mcp_task_merge_grid_and_report"
   },
@@ -2340,7 +2340,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 行 map 未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
     "old": "        .get(\"row_lambdas_map\")",
     "new": "        .get(\"row_lambdas_map_disabled\")",
     "pkg": "trit-wspace",
@@ -2380,7 +2380,7 @@
   },
   {
     "name": "wspace-task-scale: MCP 模式未接线",
-    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
     "old": "        .get(\"row_lambdas_patterns\")",
     "new": "        .get(\"row_lambdas_patterns_disabled\")",
     "pkg": "trit-wspace",
@@ -2661,8 +2661,8 @@
   {
     "name": "merge: DARE 丢掉 f32 bias",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    copy_bias_f32(combined, &mut result)?;",
-    "new": "    let _ = (combined, &mut result);",
+    "old": "    copy_bias_f32(&combined, &mut result)?;",
+    "new": "    let _ = (&combined, &mut result);",
     "pkg": "trit-wspace",
     "filter": "dare_keeps_the_merged_f32_bias"
   },
@@ -2677,15 +2677,15 @@
   {
     "name": "dare: 报告用等权投票",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let (combined, report) = merge_tasks_weighted_report(base, tasks, weights)?;\n    let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;\n    Ok((net, report.with_dropped(dropped)))",
-    "new": "    let (combined, _) = merge_tasks_weighted_report(base, tasks, weights)?;\n    let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;\n    Ok((net, merge_tasks_weighted_report(base, tasks, &vec![1.0; tasks.len()])?.1.with_dropped(dropped)))",
+    "old": "    let (combined, report) = merge_tasks_weighted_report(base, tasks, weights)?;\n    let (net, dropped) = sparse_after_vote(base, combined, rate, seed)?;\n    Ok((net, report.with_dropped(dropped)))",
+    "new": "    let (combined, _) = merge_tasks_weighted_report(base, tasks, weights)?;\n    let (net, dropped) = sparse_after_vote(base, combined, rate, seed)?;\n    Ok((net, merge_tasks_weighted_report(base, tasks, &vec![1.0; tasks.len()])?.1.with_dropped(dropped)))",
     "pkg": "trit-wspace",
     "filter": "report_comes_from_the_vote_stage"
   },
   {
     "name": "dare: rate=0 返回基准网络",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    if rate == 0.0 {\n        return Ok((combined.clone(), 0));\n    }",
+    "old": "    if rate == 0.0 {\n        return Ok((combined, 0));\n    }",
     "new": "    if rate == 0.0 {\n        return Ok((base.clone(), 0));\n    }",
     "pkg": "trit-wspace",
     "filter": "rate_zero_matches_plain_report_and_net"
@@ -2701,8 +2701,8 @@
   {
     "name": "dare: 丢弃计数恒 0",
     "file": "crates/trit-wspace/src/task_merge/dare.rs",
-    "old": "    let (net, dropped) = sparse_after_vote(base, &combined, rate, seed)?;\n    Ok((net, report.with_dropped(dropped)))",
-    "new": "    let (net, _) = sparse_after_vote(base, &combined, rate, seed)?;\n    Ok((net, report.with_dropped(0)))",
+    "old": "    let (net, dropped) = sparse_after_vote(base, combined, rate, seed)?;\n    Ok((net, report.with_dropped(dropped)))",
+    "new": "    let (net, _) = sparse_after_vote(base, combined, rate, seed)?;\n    Ok((net, report.with_dropped(0)))",
     "pkg": "trit-wspace",
     "filter": "report_comes_from_the_vote_stage"
   },
@@ -5378,8 +5378,8 @@
   {
     "name": "wspace-task-batch: 任务条数上限失效",
     "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
-    "old": "    if tasks > MAX_TASK_ITEMS {",
-    "new": "    if false {",
+    "old": "if tasks > MAX_TASK_ITEMS {",
+    "new": "if false && tasks > MAX_TASK_ITEMS {",
     "pkg": "trit-wspace",
     "filter": "r209_mcp_task_batches_guard_before_parsing_refs",
     "target": "test:redteam"
@@ -5404,9 +5404,9 @@
   },
   {
     "name": "wspace-task-combine: tasks/lambdas 长度不一致不前置",
-    "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
-    "old": "    if task_values.len() != lambdas.len() {",
-    "new": "    if false {",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/combine/args.rs",
+    "old": "    if items.len() != task_count { return Err(format!(\"lambdas 数量 {} 与 tasks 数量 {task_count} 不一致\", items.len())); }",
+    "new": "    if false && items.len() != task_count { return Err(format!(\"lambdas 数量 {} 与 tasks 数量 {task_count} 不一致\", items.len())); }",
     "pkg": "trit-wspace",
     "filter": "r209_mcp_task_batches_guard_before_parsing_refs",
     "target": "test:redteam"
@@ -5431,9 +5431,9 @@
   },
   {
     "name": "wspace-task-merge: weights 长度不一致不前置",
-    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-    "old": "            if parsed.len() != raws.len() {",
-    "new": "            if false {",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/weights.rs",
+    "old": "    if items.len() != raws.len() {",
+    "new": "    if false && items.len() != raws.len() {",
     "pkg": "trit-wspace",
     "filter": "r210_mcp_task_merge_validates_options_before_tasks",
     "target": "test:redteam"
@@ -5549,8 +5549,8 @@
   {
     "name": "wspace-task-combine: MCP 先加载 base 再校验 λ/tasks",
     "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
-    "old": "    let task_values = args\n        .get(\"tasks\")\n        .and_then(Value::as_array)\n        .ok_or(\"需要 tasks 数组\")?;\n    let lambdas = args::parse_lambdas(args)?;\n    if task_values.len() != lambdas.len() {\n        return Err(format!(\n            \"lambdas 数量 {} 与 tasks 数量 {} 不一致\",\n            lambdas.len(),\n            task_values.len()\n        ));\n    }\n    let base = mc.load_key(args, \"base\")?;",
-    "new": "    let base = mc.load_key(args, \"base\")?;\n    let task_values = args\n        .get(\"tasks\")\n        .and_then(Value::as_array)\n        .ok_or(\"需要 tasks 数组\")?;\n    let lambdas = args::parse_lambdas(args)?;\n    if task_values.len() != lambdas.len() {\n        return Err(format!(\n            \"lambdas 数量 {} 与 tasks 数量 {} 不一致\",\n            lambdas.len(),\n            task_values.len()\n        ));\n    }",
+    "old": "    let task_values = args\n        .get(\"tasks\")\n        .and_then(Value::as_array)\n        .ok_or(\"需要 tasks 数组\")?;\n    let lambdas = args::parse_lambdas(args, task_values.len())?;\n    task_guard::check_count(task_values.len())?;\n    let base = mc.load_key(args, \"base\")?;",
+    "new": "    let base = mc.load_key(args, \"base\")?;\n    let task_values = args\n        .get(\"tasks\")\n        .and_then(Value::as_array)\n        .ok_or(\"需要 tasks 数组\")?;\n    let lambdas = args::parse_lambdas(args, task_values.len())?;\n    task_guard::check_count(task_values.len())?;",
     "pkg": "trit-wspace",
     "filter": "r217_combine_validates_lambdas_before_loading_or_scaling",
     "target": "test:redteam"
@@ -5675,8 +5675,8 @@
   {
     "name": "wspace-mcp: wsp_patch 解析补丁前装载工件",
     "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
-    "old": "    let patch_value = args.get(\"patch\").ok_or_else(|| \"需要 patch\".to_string())?;\n    let patch = wire::patch_from_value(patch_value).map_err(err)?;\n    let oracle = mc.optional_oracle(args)?;\n    let require_before = flag(args, \"require_before\");\n    let require_after = flag(args, \"require_after\");\n    if (require_before || require_after) && oracle.is_none() {\n        return Err(\"require_before/require_after 需要 oracle\".into());\n    }\n    let net = mc.load(args)?;",
-    "new": "    let net = mc.load(args)?;\n    let patch_value = args.get(\"patch\").ok_or_else(|| \"需要 patch\".to_string())?;\n    let patch = wire::patch_from_value(patch_value).map_err(err)?;\n    let oracle = mc.optional_oracle(args)?;\n    let require_before = flag(args, \"require_before\");\n    let require_after = flag(args, \"require_after\");\n    if (require_before || require_after) && oracle.is_none() {\n        return Err(\"require_before/require_after 需要 oracle\".into());\n    }",
+    "old": "    let patch_value = args.get(\"patch\").ok_or_else(|| \"需要 patch\".to_string())?;\n    let patch = wire::patch_from_value(patch_value).map_err(err)?;\n    let oracle = guard::oracle(mc, args)?;\n    let require_before = flag(args, \"require_before\");\n    let require_after = flag(args, \"require_after\");\n    let net = mc.load(args)?;",
+    "new": "    let net = mc.load(args)?;\n    let patch_value = args.get(\"patch\").ok_or_else(|| \"需要 patch\".to_string())?;\n    let patch = wire::patch_from_value(patch_value).map_err(err)?;\n    let oracle = guard::oracle(mc, args)?;\n    let require_before = flag(args, \"require_before\");\n    let require_after = flag(args, \"require_after\");",
     "pkg": "trit-wspace",
     "filter": "r225_mcp_write_tools_validate_arguments_before_loading_artifact",
     "target": "test:redteam"
@@ -5788,5 +5788,113 @@
     "pkg": "trit-wspace",
     "filter": "r233_post_requires_content_length",
     "target": "lib"
+  },
+  {
+    "name": "wspace-mcp: rebase 先装载工件再校验 oracle",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+    "old": "    let oracle = guard::oracle(mc, args)?;\n    let target = mc.load(args)?;\n    let base = mc.load_key(args, \"base\")?;\n    let report =",
+    "new": "    let target = mc.load(args)?;\n    let base = mc.load_key(args, \"base\")?;\n    let oracle = guard::oracle(mc, args)?;\n    let report =",
+    "pkg": "trit-wspace",
+    "filter": "r234_write_tools_validate_oracle_before_loading_artifacts",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: transplant 先装载移植再校验 oracle",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
+    "old": "    let rows = rows::parse(args)?;\n    let oracle = guard::oracle(mc, args)?;\n    let dest = mc.load(args)?;\n    let source = mc.load_key(args, \"source\")?;\n    let patch = crate::transplant::transplant_units(&source, &dest, layer, &rows).map_err(err)?;",
+    "new": "    let rows = rows::parse(args)?;\n    let dest = mc.load(args)?;\n    let source = mc.load_key(args, \"source\")?;\n    let patch = crate::transplant::transplant_units(&source, &dest, layer, &rows).map_err(err)?;\n    let oracle = guard::oracle(mc, args)?;",
+    "pkg": "trit-wspace",
+    "filter": "r234_write_tools_validate_oracle_before_loading_artifacts",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: 写工具 oracle 门禁吞错放行",
+    "file": "crates/trit-wspace/src/mcp/mcp_edit/guard.rs",
+    "old": "    let oracle = mc.optional_oracle(args)?;\n    if oracle.is_none() && (flag(args, \"require_before\") || flag(args, \"require_after\")) {\n        return Err(\"require_before/require_after 需要 oracle\".into());\n    }\n    Ok(oracle)",
+    "new": "    let oracle = mc.optional_oracle(args).ok().flatten();\n    if false && oracle.is_none() && (flag(args, \"require_before\") || flag(args, \"require_after\")) {\n        return Err(\"require_before/require_after 需要 oracle\".into());\n    }\n    Ok(oracle)",
+    "pkg": "trit-wspace",
+    "filter": "r234_write_tools_validate_oracle_before_loading_artifacts",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_scale 选择器与 oracle 回到装载后",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
+    "old": "    let oracle = mc.optional_oracle(args)?;\n    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;\n    let base = mc.load_key(args, \"base\")?;\n    let tuned = mc.parse_text(\n        args.get(\"tuned\")\n            .and_then(Value::as_str)\n            .ok_or(\"需要 tuned\")?,\n    )?;",
+    "new": "    let base = mc.load_key(args, \"base\")?;\n    let tuned = mc.parse_text(\n        args.get(\"tuned\")\n            .and_then(Value::as_str)\n            .ok_or(\"需要 tuned\")?,\n    )?;\n    let oracle = mc.optional_oracle(args)?;\n    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;",
+    "pkg": "trit-wspace",
+    "filter": "r235_task_scale_validates_oracle_and_selectors_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_merge 任务条数检查回到装载后",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "    task_guard::check_count(raws.len())?;\n    let aligned = flag(args, \"aligned\");",
+    "new": "    let aligned = flag(args, \"aligned\");",
+    "pkg": "trit-wspace",
+    "filter": "r236_task_batch_count_cap_precedes_base_load",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_combine 任务条数检查回到装载后",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
+    "old": "    let lambdas = args::parse_lambdas(args, task_values.len())?;\n    task_guard::check_count(task_values.len())?;\n    let base = mc.load_key(args, \"base\")?;",
+    "new": "    let lambdas = args::parse_lambdas(args, task_values.len())?;\n    let base = mc.load_key(args, \"base\")?;\n    task_guard::check_count(task_values.len())?;",
+    "pkg": "trit-wspace",
+    "filter": "r236_task_batch_count_cap_precedes_base_load",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-combine: lambdas 先物化再比长度",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/combine/args.rs",
+    "old": "    if items.len() != task_count { return Err(format!(\"lambdas 数量 {} 与 tasks 数量 {task_count} 不一致\", items.len())); }\n    let values = items\n        .iter()\n        .map(|item| {\n            item.as_f64()\n                .map(|value| value as f32)\n                .ok_or_else(|| \"lambdas 需要数字数组\".to_string())\n        })\n        .collect::<Result<Vec<_>, _>>()?;",
+    "new": "    let values = items\n        .iter()\n        .map(|item| {\n            item.as_f64()\n                .map(|value| value as f32)\n                .ok_or_else(|| \"lambdas 需要数字数组\".to_string())\n        })\n        .collect::<Result<Vec<_>, _>>()?;\n    if items.len() != task_count { return Err(format!(\"lambdas 数量 {} 与 tasks 数量 {task_count} 不一致\", items.len())); }",
+    "pkg": "trit-wspace",
+    "filter": "r237_task_numeric_arrays_reject_before_materializing_or_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-merge: weights f32 溢出检查失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/weights.rs",
+    "old": "        if !value.is_finite() || value < 0.0 {\n            return Err(Error::InvalidWeight {\n                index,\n                weight: value,\n            }\n            .to_string());\n        }",
+    "new": "        if false && (!value.is_finite() || value < 0.0) {\n            return Err(Error::InvalidWeight {\n                index,\n                weight: value,\n            }\n            .to_string());\n        }",
+    "pkg": "trit-wspace",
+    "filter": "r237_task_numeric_arrays_reject_before_materializing_or_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: audit_shards 互斥检查前克隆分片",
+    "file": "crates/trit-wspace/src/mcp/mcp_core.rs",
+    "old": "            \"wsp_audit_shards\" => {\n                let manifest = args.get(\"manifest\");\n                let checkpoint_raw = args.get(\"checkpoint\");",
+    "new": "            \"wsp_audit_shards\" => {\n                let _early: Vec<String> = args\n                    .get(\"shards\")\n                    .and_then(Value::as_array)\n                    .map(|items| items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())\n                    .unwrap_or_default();\n                let manifest = args.get(\"manifest\");\n                let checkpoint_raw = args.get(\"checkpoint\");",
+    "pkg": "trit-wspace",
+    "filter": "r238_audit_shards_mutex_precedes_cloning_shard_strings",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-merge: DARE 零丢弃回归克隆合并网络",
+    "file": "crates/trit-wspace/src/task_merge/dare.rs",
+    "old": "    if rate == 0.0 {\n        return Ok((combined, 0));\n    }",
+    "new": "    if rate == 0.0 {\n        return Ok((combined.clone(), 0));\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r239_sparse_after_vote_zero_rate_consumes_combined",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: task_merge 调权参数回到装载后",
+    "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
+    "old": "    let tune_options = if tune_weights {\n        Some(tune_options::parse(\n            args,\n            flag(args, \"tune_with_dare\"),\n            dare_rate,\n            dare_per_task,\n            dare_seed,\n        )?)\n    } else {\n        None\n    };\n    let base = mc.load_key(args, \"base\")?;",
+    "new": "    let base = mc.load_key(args, \"base\")?;\n    let tune_options = if tune_weights {\n        Some(tune_options::parse(\n            args,\n            flag(args, \"tune_with_dare\"),\n            dare_rate,\n            dare_per_task,\n            dare_seed,\n        )?)\n    } else {\n        None\n    };",
+    "pkg": "trit-wspace",
+    "filter": "r240_task_merge_tune_options_reject_before_base_load",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-mcp: tune_grid 有限性检查失效",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/tune_options.rs",
+    "old": "                if !value.is_finite() || value < 0.0 {\n                    return Err(Error::InvalidGrid { index, value }.to_string());\n                }",
+    "new": "                if false && (!value.is_finite() || value < 0.0) {\n                    return Err(Error::InvalidGrid { index, value }.to_string());\n                }",
+    "pkg": "trit-wspace",
+    "filter": "r240_task_merge_tune_options_reject_before_base_load",
+    "target": "test:redteam"
   }
 ]

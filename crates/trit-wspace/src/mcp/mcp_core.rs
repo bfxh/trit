@@ -199,18 +199,6 @@ impl Mcp {
                 }))
             }
             "wsp_audit_shards" => {
-                let texts: Vec<String> = args
-                    .get("shards")
-                    .and_then(Value::as_array)
-                    .ok_or("需要 shards 数组")?
-                    .iter()
-                    .map(|value| {
-                        value
-                            .as_str()
-                            .map(str::to_string)
-                            .ok_or_else(|| "shards 必须是字符串数组".to_string())
-                    })
-                    .collect::<Result<_, _>>()?;
                 let manifest = args.get("manifest");
                 let checkpoint_raw = args.get("checkpoint");
                 if manifest.is_some() && checkpoint_raw.is_some() {
@@ -225,6 +213,18 @@ impl Mcp {
                     .map(wire::checkpoint_from_value)
                     .transpose()
                     .map_err(err)?;
+                let texts: Vec<String> = args
+                    .get("shards")
+                    .and_then(Value::as_array)
+                    .ok_or("需要 shards 数组")?
+                    .iter()
+                    .map(|value| {
+                        value
+                            .as_str()
+                            .map(str::to_string)
+                            .ok_or_else(|| "shards 必须是字符串数组".to_string())
+                    })
+                    .collect::<Result<_, _>>()?;
                 if let Some(value) = manifest {
                     let manifest = match ShardManifest::from_value(value) {
                         Ok(manifest) => manifest,

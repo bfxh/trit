@@ -1,11 +1,13 @@
 //! MCP `wsp_task_merge`：任务向量合并（从 `mcp.rs` 拆出，控制单文件行数）。
-use super::{Mcp, err, flag, opt_u64, opt_usize};
+use super::{Mcp, err, flag, opt_u64};
 use crate::{Patch, task_merge, to_wsp, wire};
 use serde_json::{Value, json};
 
 mod combine;
 mod scale;
 mod task_guard;
+mod tune_options;
+mod weights;
 pub(super) use combine::task_combine;
 pub(super) use scale::task_scale;
 
@@ -14,6 +16,7 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
         .get("tasks")
         .and_then(Value::as_array)
         .ok_or("需要 tasks 数组")?;
+    task_guard::check_count(raws.len())?;
     let aligned = flag(args, "aligned");
     let dare_rate = args
         .get("dare_rate")
@@ -29,25 +32,7 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let dare_seed = opt_u64(args, "dare_seed", 0);
     let oracle = mc.optional_oracle(args)?;
     let tune_weights = flag(args, "tune_weights");
-    let mut weights = match args.get("weights") {
-        None | Some(Value::Null) => None,
-        Some(Value::Array(items)) => {
-            let mut parsed = Vec::with_capacity(items.len());
-            for item in items {
-                let value = item.as_f64().ok_or("weights 必须全是数字")?;
-                parsed.push(value as f32);
-            }
-            if parsed.len() != raws.len() {
-                return Err(format!(
-                    "weights 数量 {} 与 tasks 数量 {} 不一致",
-                    parsed.len(),
-                    raws.len()
-                ));
-            }
-            Some(parsed)
-        }
-        Some(_) => return Err("weights 必须是数字数组".into()),
-    };
+    let mut weights = weights::parse(raws, args)?;
     if tune_weights {
         if oracle.is_none() {
             return Err("tune_weights 需要 oracle".into());
@@ -59,6 +44,17 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
             return Err("tune_with_dare 需要 dare_rate 或 dare_per_task".into());
         }
     }
+    let tune_options = if tune_weights {
+        Some(tune_options::parse(
+            args,
+            flag(args, "tune_with_dare"),
+            dare_rate,
+            dare_per_task,
+            dare_seed,
+        )?)
+    } else {
+        None
+    };
     let base = mc.load_key(args, "base")?;
     task_guard::check_batch(&base, raws.len(), aligned)?;
     let mut tasks = Vec::with_capacity(raws.len());
@@ -73,70 +69,26 @@ pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
         tasks.push(vector.map_err(err)?);
     }
     let mut tuning = None;
-    if tune_weights {
+    if let Some(options) = tune_options {
         let Some(oracle_ref) = oracle.as_ref() else {
             return Err("tune_weights 需要 oracle".into());
         };
-        let rounds = opt_usize(args, "tune_rounds", 1);
-        let metric_name = args
-            .get("tune_metric")
-            .and_then(Value::as_str)
-            .unwrap_or("exact");
-        let metric = match metric_name {
-            "exact" => crate::tune::TuneMetric::Exact,
-            "hamming" => crate::tune::TuneMetric::Hamming,
-            "argmax" => crate::tune::TuneMetric::Argmax,
-            "readout" => crate::tune::TuneMetric::Readout,
-            other => {
-                return Err(format!(
-                    "tune_metric 只支持 exact / hamming / argmax / readout，得到 `{other}`"
-                ));
-            }
-        };
-        let grid = match args.get("tune_grid") {
-            None | Some(Value::Null) => crate::tune::DEFAULT_TUNE_GRID.to_vec(),
-            Some(Value::Array(items)) => {
-                let mut parsed = Vec::with_capacity(items.len());
-                for item in items {
-                    let value = item.as_f64().ok_or("tune_grid 必须全是数字")?;
-                    parsed.push(value as f32);
-                }
-                parsed
-            }
-            Some(_) => return Err("tune_grid 必须是数字数组".into()),
-        };
-        let merge = if flag(args, "tune_with_dare") {
-            match (dare_rate, dare_per_task) {
-                (Some(rate), None) => crate::tune::TuneMerge::Dare {
-                    rate,
-                    seed: dare_seed,
-                },
-                (None, Some(rate)) => crate::tune::TuneMerge::PerTaskDare {
-                    rate,
-                    seed: dare_seed,
-                },
-                _ => {
-                    return Err("tune_with_dare 需要 dare_rate 或 dare_per_task".into());
-                }
-            }
-        } else {
-            crate::tune::TuneMerge::Plain
-        };
-        let merge_label = match merge {
-            crate::tune::TuneMerge::Plain => "plain",
-            crate::tune::TuneMerge::Dare { .. } => "dare",
-            crate::tune::TuneMerge::PerTaskDare { .. } => "per-task-dare",
-        };
         let report = crate::tune::tune_task_weights_metric(
-            &base, &tasks, oracle_ref, rounds, metric, &grid, merge,
+            &base,
+            &tasks,
+            oracle_ref,
+            options.rounds,
+            options.metric,
+            &options.grid,
+            options.merge,
         )
         .map_err(err)?;
         weights = Some(report.weights().to_vec());
         tuning = Some(json!({
-            "rounds": rounds,
-            "metric": metric_name,
-            "grid": grid,
-            "merge": merge_label,
+            "rounds": options.rounds,
+            "metric": options.metric_name,
+            "grid": options.grid,
+            "merge": options.merge_label,
             "evaluations": report.evaluations(),
             "initial_loss": report.initial_loss(),
             "tuned_loss": report.loss(),

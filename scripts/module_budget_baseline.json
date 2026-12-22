@@ -10180,7 +10180,11 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_edit.rs",
-      "lines": 141
+      "lines": 139
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_edit/guard.rs",
+      "lines": 13
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_edit/rows.rs",
@@ -10188,19 +10192,23 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task.rs",
-      "lines": 203
+      "lines": 155
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/combine.rs",
-      "lines": 39
+      "lines": 33
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/combine/args.rs",
-      "lines": 23
+      "lines": 22
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale.rs",
-      "lines": 285
+      "lines": 266
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
+      "lines": 43
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
@@ -10209,6 +10217,14 @@
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/task_guard.rs",
       "lines": 45
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/tune_options.rs",
+      "lines": 92
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/weights.rs",
+      "lines": 33
     },
     {
       "file": "crates/trit-wspace/src/mcp/metrics.rs",
@@ -11281,6 +11297,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round56.rs",
       "lines": 139
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round57.rs",
+      "lines": 285
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",

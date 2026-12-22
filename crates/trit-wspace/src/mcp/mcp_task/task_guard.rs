@@ -6,10 +6,10 @@ use crate::Net;
 pub(super) const MAX_TASK_ITEMS: usize = 1024;
 const MAX_TASK_WORK: u128 = 100_000_000;
 
+#[rustfmt::skip] pub(super) fn check_count(tasks: usize) -> Result<(), String> { if tasks > MAX_TASK_ITEMS { return Err(format!("tasks 数量 {tasks} 超过上限 {MAX_TASK_ITEMS}")); } Ok(()) }
+
 pub(super) fn check_batch(base: &Net, tasks: usize, aligned: bool) -> Result<(), String> {
-    if tasks > MAX_TASK_ITEMS {
-        return Err(format!("tasks 数量 {tasks} 超过上限 {MAX_TASK_ITEMS}"));
-    }
+    check_count(tasks)?;
     let hidden = base.depth().saturating_sub(1);
     let mut candidates = 0_u128;
     let mut total_area = 0_u128;

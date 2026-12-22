@@ -2582,6 +2582,8 @@
     "crates/trit-wspace/src/mcp/error.rs::impl::ToolError": 0,
     "crates/trit-wspace/src/mcp/error.rs::type::ToolError": 5,
     "crates/trit-wspace/src/mcp/mcp_core.rs::impl::Mcp": 0,
+    "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs::type::Maps": 4,
+    "crates/trit-wspace/src/mcp/mcp_task/tune_options.rs::type::Options": 6,
     "crates/trit-wspace/src/mcp/metrics.rs::impl::InFlight": 0,
     "crates/trit-wspace/src/mcp/metrics.rs::impl::Metrics": 0,
     "crates/trit-wspace/src/mcp/metrics.rs::impl::ToolStat": 0,

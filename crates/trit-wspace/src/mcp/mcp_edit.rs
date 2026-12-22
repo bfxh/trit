@@ -2,6 +2,7 @@
 
 use super::{Mcp, err, flag};
 
+mod guard;
 mod rows;
 use crate::ops;
 use crate::wire;
@@ -10,12 +11,9 @@ use serde_json::{Value, json};
 pub(super) fn patch(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let patch_value = args.get("patch").ok_or_else(|| "需要 patch".to_string())?;
     let patch = wire::patch_from_value(patch_value).map_err(err)?;
-    let oracle = mc.optional_oracle(args)?;
+    let oracle = guard::oracle(mc, args)?;
     let require_before = flag(args, "require_before");
     let require_after = flag(args, "require_after");
-    if (require_before || require_after) && oracle.is_none() {
-        return Err("require_before/require_after 需要 oracle".into());
-    }
     let net = mc.load(args)?;
     let outcome = ops::apply_patch(&net, patch, oracle.as_ref(), require_before, require_after)
         .map_err(err)?;
@@ -69,6 +67,7 @@ pub(super) fn apply_candidate(mc: &Mcp, args: &Value) -> Result<Value, String> {
 
 pub(super) fn rebase(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let patch = wire::patch_from_value(args.get("patch").ok_or("需要 patch")?).map_err(err)?;
+    let oracle = guard::oracle(mc, args)?;
     let target = mc.load(args)?;
     let base = mc.load_key(args, "base")?;
     let report =
@@ -79,7 +78,6 @@ pub(super) fn rebase(mc: &Mcp, args: &Value) -> Result<Value, String> {
         value["artifact"] = json!(crate::codec::to_wsp(&target));
         return Ok(value);
     }
-    let oracle = mc.optional_oracle(args)?;
     let outcome = ops::apply_patch_ref(
         &target,
         &report.clean,
@@ -103,10 +101,10 @@ pub(super) fn transplant(mc: &Mcp, args: &Value) -> Result<Value, String> {
         .ok_or("需要 layer（非负整数）")?;
     let layer = usize::try_from(layer).map_err(|_| "layer 超出 usize")?;
     let rows = rows::parse(args)?;
+    let oracle = guard::oracle(mc, args)?;
     let dest = mc.load(args)?;
     let source = mc.load_key(args, "source")?;
     let patch = crate::transplant::transplant_units(&source, &dest, layer, &rows).map_err(err)?;
-    let oracle = mc.optional_oracle(args)?;
     let outcome = ops::apply_patch_ref(
         &dest,
         &patch,
