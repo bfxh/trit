@@ -2388,7 +2388,7 @@
   },
   {
     "name": "wspace-task-scale: 区间顺序不校验",
-    "file": "crates/trit-wspace/src/scale/selectors.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
     "old": "            if start > end {\n                return Err(format!(\"{piece} 的起点大于终点\"));\n            }",
     "new": "            if false {\n                return Err(format!(\"{piece} 的起点大于终点\"));\n            }",
     "pkg": "trit-wspace",
@@ -2404,7 +2404,7 @@
   },
   {
     "name": "wspace-task-scale: 集合只取第一段",
-    "file": "crates/trit-wspace/src/scale/selectors.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
     "old": "    for piece in part.split('|') {",
     "new": "    for piece in part.split('|').take(1) {",
     "pkg": "trit-wspace",
@@ -2412,7 +2412,7 @@
   },
   {
     "name": "wspace-task-scale: * 混用不报错",
-    "file": "crates/trit-wspace/src/scale/selectors.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
     "old": "        if piece == \"*\" {\n            return Err(format!(\"{part} 不能把 * 与数字混用\"));\n        }",
     "new": "        if false {\n            return Err(format!(\"{part} 不能把 * 与数字混用\"));\n        }",
     "pkg": "trit-wspace",
@@ -5175,6 +5175,60 @@
     "new": "        let selected = rows::uniform(net, rows, stride.saturating_add(1));",
     "pkg": "trit-wspace",
     "filter": "r196_probe_uniform_selection_does_not_materialize_all_rows",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: λ 批处理数量上限关闭",
+    "file": "crates/trit-wspace/src/scale/guard/scan.rs",
+    "old": "    if count > MAX_SCAN_LAMBDAS {",
+    "new": "    if false && count > MAX_SCAN_LAMBDAS {",
+    "pkg": "trit-wspace",
+    "filter": "r197_scalar_task_scale_batch_is_bounded",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: λ 批处理工作量上限关闭",
+    "file": "crates/trit-wspace/src/scale/guard/scan.rs",
+    "old": "    if work > MAX_SCAN_WORK {",
+    "new": "    if false && work > MAX_SCAN_WORK {",
+    "pkg": "trit-wspace",
+    "filter": "r197_scalar_task_scale_batch_is_bounded",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 模式解析数量上限关闭",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+    "old": "    if object.len() > MAX_UNIT_PATTERNS {",
+    "new": "    if false && object.len() > MAX_UNIT_PATTERNS {",
+    "pkg": "trit-wspace",
+    "filter": "r198_unit_pattern_parser_caps_count_and_dedups_linearly",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 模式哈希去重判定反转",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+    "old": "        if !seen.insert(pattern_key(&parsed)) {",
+    "new": "        if seen.insert(pattern_key(&parsed)) {",
+    "pkg": "trit-wspace",
+    "filter": "r198_unit_pattern_parser_caps_count_and_dedups_linearly",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 层缩放缺失 λ 默认保留偏置",
+    "file": "crates/trit-wspace/src/scale/keep/checked.rs",
+    "old": "        let lambda = *lambdas.get(layer).ok_or(Error::Shape {\n            what: \"layer_lambdas\",\n            expected: layer.saturating_add(1),\n            got: lambdas.len(),\n        })?;",
+    "new": "        let lambda = lambdas.get(layer).copied().unwrap_or(1.0);",
+    "pkg": "trit-wspace",
+    "filter": "r199_layer_scale_rejects_missing_lambda_for_bias_only_layer",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-scale: 单位缩放缺失 λ 默认保留偏置",
+    "file": "crates/trit-wspace/src/scale/keep/checked.rs",
+    "old": "        let lambda = *lambdas\n            .get(index)\n            .ok_or_else(|| dims::need_lambda(index, lambdas.len()))?;",
+    "new": "        let lambda = lambdas.get(index).copied().unwrap_or(1.0);",
+    "pkg": "trit-wspace",
+    "filter": "r199_layer_scale_rejects_missing_lambda_for_bias_only_layer",
     "target": "test:redteam"
   }
 ]

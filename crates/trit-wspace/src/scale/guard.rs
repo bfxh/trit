@@ -1,8 +1,10 @@
 //! 任务缩放的规模护栏：模式匹配与单位索引的重复扫描按最坏工作量拦截。
 mod arity;
+mod scan;
 use super::{ScaleUnit, UnitPart, UnitPattern};
 use crate::error::{Error, Result};
 use crate::task::TaskVector;
+pub(crate) use scan::check_scan_batch;
 mod setup;
 pub(super) const MAX_SCALE_WORK: u128 = 5_000_000;
 pub(super) fn validate_patterns(patterns: &[UnitPattern], arity: usize) -> Result<()> {
@@ -16,7 +18,6 @@ pub(super) fn validate_patterns(patterns: &[UnitPattern], arity: usize) -> Resul
     setup::check(patterns)?;
     arity::check(patterns, arity)
 }
-
 fn pattern_cost(pattern: &UnitPattern, arity: usize) -> u128 {
     if pattern.parts.len() != arity {
         return 1;
@@ -30,7 +31,6 @@ fn pattern_cost(pattern: &UnitPattern, arity: usize) -> u128 {
         })
         .sum()
 }
-
 pub(super) fn check_patterns(
     vector: &TaskVector,
     patterns: &[UnitPattern],

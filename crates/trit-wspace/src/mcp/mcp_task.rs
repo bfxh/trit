@@ -1,9 +1,8 @@
 //! MCP `wsp_task_merge`：任务向量合并（从 `mcp.rs` 拆出，控制单文件行数）。
-use serde_json::{Value, json};
-
 use super::{Mcp, err, flag, opt_u64, opt_usize};
 use crate::scale::selectors::{parse_block_map, parse_row_map, parse_unit_patterns};
 use crate::{Patch, task_merge, to_wsp, wire};
+use serde_json::{Value, json};
 
 pub(super) fn task_merge(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let base = mc.load_key(args, "base")?;
@@ -443,6 +442,7 @@ pub(super) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
         Some(values) => values,
         None => vec![lambda.ok_or("需要 lambda 或 lambdas")?],
     };
+    crate::scale::guard::check_scan_batch(&base, values.len()).map_err(err)?;
     let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
     let mut results = Vec::new();
     let mut single: Option<crate::Net> = None;
