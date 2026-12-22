@@ -1,23 +1,24 @@
 //! MCP `wsp_task_scale`：任务向量按 λ / 层 / 行 / 块缩放（从 mcp_task.rs 拆出，控制行数）。
 
 use super::super::{Mcp, err};
-use crate::scale::selectors::{parse_block_map, parse_row_map, parse_unit_patterns};
 use crate::{Patch, to_wsp, wire};
 use serde_json::{Value, json};
 
+mod maps;
 mod precheck;
 use precheck::{parse, precheck, raw};
 
 #[rustfmt::skip]
 pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
     let lambdas = precheck(args)?;
+    let oracle = mc.optional_oracle(args)?;
+    let maps::Maps { row_map, block_map, row_patterns, block_patterns } = maps::parse(args)?;
     let base = mc.load_key(args, "base")?;
     let tuned = mc.parse_text(
         args.get("tuned")
             .and_then(Value::as_str)
             .ok_or("需要 tuned")?,
     )?;
-    let oracle = mc.optional_oracle(args)?;
     let lambda = args.get("lambda").and_then(Value::as_f64).map(|v| v as f32);
     let layer_raw = raw(args, "layer_lambdas");
     let row_raw = raw(args, "row_lambdas");
@@ -52,26 +53,6 @@ pub(crate) fn task_scale(mc: &Mcp, args: &Value) -> Result<Value, String> {
         }
         return Ok(row);
     }
-    let row_map = args
-        .get("row_lambdas_map")
-        .and_then(Value::as_object)
-        .map(parse_row_map)
-        .transpose()?;
-    let block_map = args
-        .get("block_lambdas_map")
-        .and_then(Value::as_object)
-        .map(parse_block_map)
-        .transpose()?;
-    let row_patterns = args
-        .get("row_lambdas_patterns")
-        .and_then(Value::as_object)
-        .map(|object| parse_unit_patterns(object, 2))
-        .transpose()?;
-    let block_patterns = args
-        .get("block_lambdas_patterns")
-        .and_then(Value::as_object)
-        .map(|object| parse_unit_patterns(object, 3))
-        .transpose()?;
     if let Some(row_map) = row_map {
         let vector = crate::task::TaskVector::between(&base, &tuned).map_err(err)?;
         let scaled = crate::scale::scale_task_rows_map(&vector, &row_map).map_err(err)?;
