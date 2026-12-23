@@ -11,7 +11,10 @@ trit-formal / IrPassRefines.lean
 - `CseRefines`：`compileCse` 的根读数等于原表达式，且节点表长度 ≤ 原树大小。
 
 这是 IR pass 的模型层 refinement；Rust 侧 `trit-ir::passes` 的逐节点实现
-另有 `trit-sat` / `trit-bdd` / `3^n` 枚举和证书复核作为代码级证据。
+另有 `crates/trit-ir/kani/proofs.rs` 的 `eval_op_matches_lean_model`（`ConstantFold`
+算子分派）与 `crates/trit-ir/tests/ir_code_anchor.rs` 的 559 条有界语法穷举差分
+（`ConstantFold` / `Cse` / `Simplify` 语义不变、节点数不增、结构良构）作为
+代码级锚点，`trit-sat` / `trit-bdd` / `3^n` 枚举和证书复核继续覆盖更宽输入。
 -/
 import TritFormal.Spec.IrPassSpec
 import TritFormal.IrCse

@@ -7,7 +7,10 @@
   - 非伞证明模块里的 refinement 主定理；
   - 该模块的 `@proof-triple` 正向 / 反例 / 加固三件套；
   - `scripts/lean_spec_mutants.json` 中至少一条 expect=reject 的规格反向变异；
-  - `scripts/lean_choice_free.py` 的公理审计目标与策略（strict / classical-choice）。
+  - `scripts/lean_choice_free.py` 的公理审计目标与策略（strict / classical-choice）；
+  - 可选的 `rust_anchors`：把矩阵条目接到真实 Rust 代码上的有界代码级锚点
+    （Kani harness 或 `#[test]`，格式 `{kind, path, name}`；Kani 锚点必须登记在
+    `scripts/verify.py` 的 `KANI_HARNESSES` 里）。
 
 门禁做四件事：
 
@@ -60,6 +63,7 @@ REQUIRED_ENTRY_KEYS = (
     "refinement", "triple", "mutants", "axiom_policy",
 )
 POLICIES = ("strict", "classical-choice")
+ANCHOR_KINDS = ("test", "kani")
 
 
 def load_json(path: pathlib.Path) -> tuple[object | None, str]:
@@ -194,6 +198,56 @@ def theorem_statement(code: str, name: str) -> str | None:
     return m.group(1) if m else None
 
 
+def rust_anchor_errors(
+    root: pathlib.Path, eid: str, anchors: object, verify_text: str
+) -> list[str]:
+    """校验可选的 `rust_anchors`：真实文件 + 真实符号 + Kani 已接入 verify.py。"""
+    if not isinstance(anchors, list) or not anchors:
+        return [f"[{eid}] rust_anchors 必须是非空数组"]
+    errs: list[str] = []
+    seen: set[tuple[str, str, str]] = set()
+    for idx, anchor in enumerate(anchors):
+        if not isinstance(anchor, dict):
+            errs.append(f"[{eid}] rust_anchors[{idx}] 必须是对象")
+            continue
+        kind = anchor.get("kind")
+        path = anchor.get("path")
+        name = anchor.get("name")
+        if kind not in ANCHOR_KINDS:
+            errs.append(f"[{eid}] rust_anchors[{idx}].kind 只能是 {ANCHOR_KINDS}")
+            continue
+        if not isinstance(path, str) or not path or path.startswith("/") or ".." in pathlib.PurePosixPath(path).parts:
+            errs.append(f"[{eid}] rust_anchors[{idx}].path 必须是仓内相对 .rs 路径")
+            continue
+        if not path.endswith(".rs"):
+            errs.append(f"[{eid}] rust_anchors[{idx}].path 必须是 .rs 文件：{path}")
+            continue
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            errs.append(f"[{eid}] rust_anchors[{idx}].name 必须是合法 Rust 标识符")
+            continue
+        key = (kind, path, name)
+        if key in seen:
+            errs.append(f"[{eid}] rust_anchors 重复：{kind} {path}::{name}")
+            continue
+        seen.add(key)
+        target = root / path
+        if not target.is_file():
+            errs.append(f"[{eid}] rust_anchor 不存在：{path}")
+            continue
+        text = target.read_text(encoding="utf-8", errors="replace")
+        attr = "test" if kind == "test" else "kani::proof"
+        pattern = re.compile(
+            rf"(?m)^[ \t]*#\[{re.escape(attr)}\][^\n]*\n"
+            rf"(?:[ \t]*#\[[^\n]*\]\n)*"
+            rf"[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?fn[ \t]+{re.escape(name)}\b"
+        )
+        if pattern.search(text) is None:
+            errs.append(f"[{eid}] rust_anchor {kind} 符号 `{name}` 不在 {path} 的 #[{attr}] 下")
+        if kind == "kani" and f'"{name}"' not in verify_text:
+            errs.append(f"[{eid}] rust_anchor kani `{name}` 未登记到 scripts/verify.py")
+    return errs
+
+
 def proof_triple_errors(root: pathlib.Path, entry: dict, proof_code: str, proof_raw: str) -> list[str]:
     errs: list[str] = []
     eid = entry.get("id", "<no-id>")
@@ -255,6 +309,10 @@ def audit_matrix(root: pathlib.Path, matrix: object | None = None) -> tuple[list
     errs.extend(merrs)
     targets, terrs = choice_free_targets(root)
     errs.extend(terrs)
+    try:
+        verify_text = (root / "scripts" / "verify.py").read_text(encoding="utf-8")
+    except OSError:
+        verify_text = ""
 
     seen_ids: set[str] = set()
     covered_specs: set[str] = set()
@@ -347,6 +405,9 @@ def audit_matrix(root: pathlib.Path, matrix: object | None = None) -> tuple[list
                 if policy == "strict" and has_choice:
                     errs.append(f"[{eid}] axiom_policy=strict 但 TARGETS 允许了 Classical.choice")
 
+        if "rust_anchors" in entry:
+            errs.extend(rust_anchor_errors(root, eid, entry.get("rust_anchors"), verify_text))
+
     for spec in sorted(manifest):
         if spec not in covered_specs:
             errs.append(f"{SPEC_MANIFEST}: 规格 `{spec}` 未被任何矩阵条目覆盖")
@@ -402,6 +463,9 @@ def baseline_from_matrix(matrix: dict) -> dict:
             "source_paths": list(entry.get("source_paths", [])),
             "axiom_policy": entry.get("axiom_policy"),
         }
+        anchors = entry.get("rust_anchors")
+        if anchors:
+            entries[entry["id"]]["rust_anchors"] = copy.deepcopy(anchors)
     pending = sorted(
         item.get("surface") for item in matrix.get("pending", [])
         if isinstance(item, dict) and isinstance(item.get("surface"), str)
@@ -430,6 +494,18 @@ def ratchet_errors(matrix: dict, baseline: object | None) -> list[str]:
             new_set = set(new.get(key, []))
             if not old_set <= new_set:
                 errs.append(f"反向棘轮：条目 `{eid}` 的 {key} 缺少基线项 {sorted(old_set - new_set)}")
+        old_anchors = {
+            json.dumps(item, sort_keys=True, ensure_ascii=False)
+            for item in old.get("rust_anchors", []) if isinstance(item, dict)
+        }
+        new_anchors = {
+            json.dumps(item, sort_keys=True, ensure_ascii=False)
+            for item in new.get("rust_anchors", []) if isinstance(item, dict)
+        }
+        if not old_anchors <= new_anchors:
+            errs.append(
+                f"反向棘轮：条目 `{eid}` 的 rust_anchors 缺少基线项 {sorted(old_anchors - new_anchors)}"
+            )
     old_pending = set(baseline.get("pending", []))
     new_pending = {
         item.get("surface") for item in matrix.get("pending", [])
@@ -447,20 +523,25 @@ def render_doc(matrix: dict) -> str:
         "",
         "> 由 `python3 scripts/lean_engine_matrix.py --write-doc` 从",
         "> `scripts/lean_engine_matrix.json` 生成；CI 用 `--verify` 检查本文件与矩阵一致。",
-        "> 覆盖口径：Lean 模型层 refinement + 纯规格隔离 + 规格反向变异 + 公理审计；",
-        "> 改动受保护证明面时仍受 `scripts/proof_touch_guard.py` 的 `[lean]` 域守卫。",
+        "> 覆盖口径：Lean 模型层 refinement + 纯规格隔离 + 规格反向变异 + 公理审计，",
+        "> 以及可选 Rust 代码级锚点（Kani 有界证明 / 有界语法穷举差分测试）；",
+        "> 改动受保护证明面时仍受 `scripts/proof_touch_guard.py` 的 `[lean]` / `[kani]` 域守卫。",
         "",
-        "| 覆盖项 | 引擎路径 | 纯规格 Spec | 证明模块 / refinement | 规格反向变异 | 公理策略 |",
-        "|---|---|---|---|---|---|",
+        "| 覆盖项 | 引擎路径 | 纯规格 Spec | 证明模块 / refinement | 规格反向变异 | 公理策略 | Rust 代码级锚点 |",
+        "|---|---|---|---|---|---|---|",
     ]
     for entry in matrix.get("entries", []):
         sources = "<br>".join(f"`{p}`" for p in entry.get("source_paths", []))
         mutants = "<br>".join(f"`{m}`" for m in entry.get("mutants", []))
+        anchors = "<br>".join(
+            f"`{a.get('kind', '')}` `{a.get('name', '')}`<br>`{a.get('path', '')}`"
+            for a in entry.get("rust_anchors", []) if isinstance(a, dict)
+        ) or "—"
         lines.append(
             f"| **{entry.get('component', '')}**<br>`{entry.get('id', '')}` "
             f"| {sources} | `{entry.get('spec', '')}` "
             f"| `{entry.get('proof', '')}`<br>`{entry.get('refinement', '')}` "
-            f"| {mutants} | `{entry.get('axiom_policy', '')}` |"
+            f"| {mutants} | `{entry.get('axiom_policy', '')}` | {anchors} |"
         )
     lines += [
         "",
@@ -538,6 +619,9 @@ def _write(path: pathlib.Path, text: str) -> None:
 
 def _fixture(root: pathlib.Path) -> dict:
     _write(root / "crates/trit-core/src/bulk.rs", "// fixture\n")
+    _write(root / "crates/trit-ir/tests/demo_anchor.rs", "#[test]\nfn demo_anchor_test() {}\n")
+    _write(root / "crates/trit-ir/kani/proofs.rs", "#[kani::proof]\nfn demo_kani_anchor() {}\n")
+    _write(root / "scripts/verify.py", 'KANI_HARNESSES = (("trit-ir", "demo_kani_anchor", ()),)\n')
     spec = "lean/TritFormal/Spec/DemoSpec.lean"
     proof = "lean/TritFormal/DemoRefines.lean"
     _write(root / spec, "import TritFormal.K3\nnamespace DemoSpec\ndef demo : Nat := 1\nend DemoSpec\n")
@@ -576,6 +660,18 @@ end DemoRefines
             },
             "mutants": ["demo-mutant"],
             "axiom_policy": "strict",
+            "rust_anchors": [
+                {
+                    "kind": "test",
+                    "path": "crates/trit-ir/tests/demo_anchor.rs",
+                    "name": "demo_anchor_test",
+                },
+                {
+                    "kind": "kani",
+                    "path": "crates/trit-ir/kani/proofs.rs",
+                    "name": "demo_kani_anchor",
+                },
+            ],
         }],
         "pending": [{"surface": "demo::pending", "source": "crates/trit-core/src/bulk.rs", "reason": "fixture"}],
     }
@@ -691,9 +787,42 @@ def self_test() -> int:
         check("反证：基线缺失被判红", any("基线缺失" in e for e in errs))
         _write(root / BASELINE, json.dumps(baseline_from_matrix(matrix), ensure_ascii=False, indent=2) + "\n")
 
-        # 正例 2：从矩阵渲染文档包含条目与 pending
+        # 反证 12：rust_anchor 符号不存在必须红
+        m = copy.deepcopy(matrix)
+        m["entries"][0]["rust_anchors"][0]["name"] = "missing_test"
+        _write(root / MATRIX, json.dumps(m, ensure_ascii=False))
+        errs, _ = audit_matrix(root)
+        check("反证：rust_anchor 符号不存在被判红", any("rust_anchor test 符号" in e for e in errs))
+
+        # 反证 13：rust_anchor 路径不存在必须红
+        m = copy.deepcopy(matrix)
+        m["entries"][0]["rust_anchors"][0]["path"] = "crates/trit-ir/tests/missing.rs"
+        _write(root / MATRIX, json.dumps(m, ensure_ascii=False))
+        errs, _ = audit_matrix(root)
+        check("反证：rust_anchor 文件不存在被判红", any("rust_anchor 不存在" in e for e in errs))
+
+        # 反证 14：Kani 锚点未登记 verify.py 必须红
+        verify_file = root / "scripts/verify.py"
+        orig_verify = verify_file.read_text(encoding="utf-8")
+        _write(verify_file, "KANI_HARNESSES = ()\n")
+        errs, _ = audit_matrix(root)
+        check("反证：Kani 锚点未接入 verify.py 被判红", any("未登记到 scripts/verify.py" in e for e in errs))
+        _write(verify_file, orig_verify)
+
+        # 反证 15：rust_anchors 被删除必须被棘轮抓住
+        m = copy.deepcopy(matrix)
+        del m["entries"][0]["rust_anchors"]
+        _write(root / MATRIX, json.dumps(m, ensure_ascii=False))
+        errs, _ = verify(root)
+        check("反证：rust_anchors 缺失被棘轮抓住", any("rust_anchors 缺少基线项" in e for e in errs))
+        _write(root / MATRIX, json.dumps(matrix, ensure_ascii=False))
+
+        # 正例 2：从矩阵渲染文档包含条目、pending 与 Rust 锚点
         doc = render_doc(matrix)
-        check("正例：文档包含覆盖项与 pending", "demo::surface" in doc and "demo::pending" in doc)
+        check(
+            "正例：文档包含覆盖项、pending 与 Rust 锚点",
+            "demo::surface" in doc and "demo::pending" in doc and "demo_anchor_test" in doc,
+        )
         errs, _ = verify(root)
         check("正例：恢复后重新全绿", errs == [])
     finally:

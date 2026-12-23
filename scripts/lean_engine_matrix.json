@@ -109,7 +109,19 @@
         "ir-pass-spec-size-strict",
         "ir-pass-proof-wrong-alg"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "constant_fold_refines_model"
+        },
+        {
+          "kind": "kani",
+          "path": "crates/trit-ir/kani/proofs.rs",
+          "name": "eval_op_matches_lean_model"
+        }
+      ]
     },
     {
       "id": "trit-ir-cse",
@@ -129,7 +141,14 @@
         "ir-pass-spec-size-strict",
         "ir-pass-proof-wrong-alg"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "cse_refines_model"
+        }
+      ]
     },
     {
       "id": "trit-eval-simplify",
@@ -169,7 +188,14 @@
         "simplify-spec-size-implies-true",
         "simplify-proof-wrong-implies-k3"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "simplify_refines_model"
+        }
+      ]
     },
     {
       "id": "trit-ir-from-expr",
@@ -189,7 +215,14 @@
         "ir-eval-spec-size-to-lt",
         "ir-eval-proof-wrong-direction"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "from_expr_and_eval_match_lean_model"
+        }
+      ]
     },
     {
       "id": "trit-ir-eval",
@@ -209,7 +242,19 @@
         "ir-eval-spec-size-to-lt",
         "ir-eval-proof-wrong-direction"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "from_expr_and_eval_match_lean_model"
+        },
+        {
+          "kind": "kani",
+          "path": "crates/trit-ir/kani/proofs.rs",
+          "name": "ir_eval_matches_lean_model"
+        }
+      ]
     },
     {
       "id": "trit-ops-pack-row",

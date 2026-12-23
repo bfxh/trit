@@ -4735,6 +4735,10 @@
       "lines": 175
     },
     {
+      "file": "crates/trit-ir/kani/proofs.rs",
+      "lines": 105
+    },
+    {
       "file": "crates/trit-ir/src/cert.rs",
       "lines": 489
     },
@@ -4777,6 +4781,10 @@
     {
       "file": "crates/trit-ir/tests/enumeration.rs",
       "lines": 93
+    },
+    {
+      "file": "crates/trit-ir/tests/ir_code_anchor.rs",
+      "lines": 257
     },
     {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
@@ -5608,7 +5616,7 @@
     },
     {
       "file": "crates/trit-ops/src/simd/tests_precision.rs",
-      "lines": 407
+      "lines": 404
     },
     {
       "file": "crates/trit-ops/src/trit.rs",

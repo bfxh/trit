@@ -7,8 +7,11 @@ trit-formal / IrEvalRefines.lean
 `crates/trit-ir/src/lib.rs` 的 `Ir::from_expr`（节点表构建）与
 `Ir::eval`（按绝对下标线性扫描并读根）。
 
-这是 IR 求值的模型层 refinement；Rust 侧 `Ir::from_expr` / `Ir::eval`
-的代码级锚点仍由 `trit-sat` / `trit-bdd` / `3^n` 枚举与证书复核承担。
+这是 IR 求值的模型层 refinement；Rust 侧代码级锚点由
+`crates/trit-ir/kani/proofs.rs` 的 `ir_eval_matches_lean_model`（`Ir::eval`
+节点分派，符号代数/赋值）与 `crates/trit-ir/tests/ir_code_anchor.rs` 的
+有界语法穷举差分（`Ir::from_expr` 结构契约与 `Ir::eval` 语义）承担；
+`trit-sat` / `trit-bdd` / `3^n` 枚举与证书复核继续覆盖更宽的 pass 等价。
 -/
 import TritFormal.Spec.IrEvalSpec
 import TritFormal.IrSemantics
