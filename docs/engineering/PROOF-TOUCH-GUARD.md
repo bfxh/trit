@@ -18,7 +18,7 @@
 |---|---|
 | `lean` | `lean/**`、Lean 范围/缺口/规格清单、Lean 门禁脚本与变异/基线 JSON、`lean.yml` 等 |
 | `verus` | `verus/**`、`scripts/check_k3_impl.py`、`verus.yml`、共用报告门禁 |
-| `kani` | `crates/trit-core/kani/**`、`kani.yml`、共用报告门禁 |
+| `kani` | `crates/trit-core/kani/**`、`crates/trit-ops/kani/**`、`crates/trit-ir/kani/**`、`kani.yml`、共用报告门禁 |
 | `common` | 守卫脚本自身、保护清单、白名单、三类证明 workflow、Verus/Kani 共用的 `scripts/verify*.py` / 报告门禁 / 跳过白名单 |
 
 - 核验某域时使用 `[common] + 该域`；`--domain all`（默认）一次核验全部三类证明面。

@@ -162,13 +162,13 @@ impl Pass for Cse {
     }
 }
 
-fn eval_op(alg: Algebra, op: Op, left: Ternary, right: Ternary) -> Result<Ternary, IrError> {
+pub(crate) fn eval_op(alg: Algebra, op: Op, l: Ternary, r: Ternary) -> Result<Ternary, IrError> {
     Ok(match op {
-        Op::And => alg.and(left, right),
-        Op::Or => alg.or(left, right),
-        Op::Xor => alg.strong_add(left, right),
-        Op::Implies => alg.implies(left, right),
-        Op::Equiv => alg.equiv(left, right),
+        Op::And => alg.and(l, r),
+        Op::Or => alg.or(l, r),
+        Op::Xor => alg.strong_add(l, r),
+        Op::Implies => alg.implies(l, r),
+        Op::Equiv => alg.equiv(l, r),
         Op::Not => {
             return Err(IrError::BadNode {
                 detail: "Not 不能作为二元算子".into(),

@@ -6,6 +6,9 @@
 pub mod cert;
 pub mod emit;
 pub mod enumerate;
+#[cfg(kani)]
+#[path = "../kani/proofs.rs"]
+mod kani_proofs;
 pub mod passes;
 pub mod skeleton;
 pub mod spec;
@@ -15,10 +18,8 @@ use trit_core::ast::Expr;
 use trit_core::limits::{LimitError, Limits, check_expr};
 use trit_core::value::Ternary;
 use trit_eval::Assignment;
-
 /// 节点下标（arena 索引）。
 pub type NodeId = usize;
-
 /// 一元/二元算子（`Xor` 是强加法，语义见 [`Algebra::strong_add`]）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Op {
@@ -106,7 +107,6 @@ pub enum IrError {
 
 /// `to_expr` 的递归深度上限（输入本身受 [`Limits`] 约束，这里是防御性上限）。
 pub const MAX_LOWER_DEPTH: usize = 4096;
-
 impl Ir {
     /// 从表达式构造（子节点先入 arena）。
     pub fn from_expr(expr: &Expr) -> Result<Self, IrError> {

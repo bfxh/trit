@@ -57,8 +57,11 @@ Z3_ASSET = {
 RELEASE_BASE = "https://github.com/verus-lang/verus/releases/download"
 Z3_BASE = "https://github.com/Z3Prover/z3/releases/download/z3-4.16.0"
 
-# Kani harness：`crates/trit-core/kani/proofs.rs` 与 `crates/trit-ops/kani/proofs.rs`
-# 里逐条 `#[kani::proof]`。每项是 `(package, harness, extra_args)`。
+# Kani harness：`crates/trit-core/kani/proofs.rs`、`crates/trit-ops/kani/proofs.rs`
+# 与 `crates/trit-ir/kani/proofs.rs` 里逐条 `#[kani::proof]`。每项是
+# `(package, harness, extra_args)`。trit-ir 的两条锚点覆盖 `Ir::eval` 的节点分派与
+# `passes::eval_op` 的常量折叠算子分派；使用固定符号化节点表并关闭 Kani 默认自动
+# 检查（内存/溢出等）以压住无分支路径开销，显式 `assert!` 全部保留。
 # trit-ops 的 `--no-overflow-checks` 让 Kani 按 IEEE-754 语义验证 NaN/Inf 特殊值
 # 路径（否则 CBMC 把 NaN 当作 UB 检查失败）；断言仍全部保留。
 KANI_HARNESSES = (
@@ -72,6 +75,8 @@ KANI_HARNESSES = (
     ("trit-ops", "row_dot_f32_special_tail", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
     ("trit-ops", "quantize_rejects_nonfinite_all_bits", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
     ("trit-ops", "quantize_rejects_unaligned", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ir", "ir_eval_matches_lean_model", ("--lib", "--default-unwind", "14", "--no-default-checks")),
+    ("trit-ir", "eval_op_matches_lean_model", ("--lib", "--default-unwind", "8", "--no-default-checks")),
 )
 
 # proptest：`crates/trit-core/tests/proptest_algebra.rs` 的三个模块名，也是测试过滤词。
@@ -315,7 +320,7 @@ def kani_version(env: dict[str, str]) -> tuple[str, str]:
 
 
 def run_kani(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
-    """逐条跑 trit-core / trit-ops 的 Kani harness；缺工具链记一条 skip。"""
+    """逐条跑 trit-core / trit-ops / trit-ir 的 Kani harness；缺工具链记一条 skip。"""
     version, error = kani_version(env)
     if error:
         report["engines"].append(  # type: ignore[union-attr]

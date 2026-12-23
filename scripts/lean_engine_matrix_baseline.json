@@ -89,7 +89,19 @@
       "source_paths": [
         "crates/trit-ir/src/passes.rs"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "constant_fold_refines_model"
+        },
+        {
+          "kind": "kani",
+          "path": "crates/trit-ir/kani/proofs.rs",
+          "name": "eval_op_matches_lean_model"
+        }
+      ]
     },
     "trit-ir-cse": {
       "spec": "lean/TritFormal/Spec/IrPassSpec.lean",
@@ -107,7 +119,14 @@
       "source_paths": [
         "crates/trit-ir/src/passes.rs"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "cse_refines_model"
+        }
+      ]
     },
     "trit-eval-simplify": {
       "spec": "lean/TritFormal/Spec/SimplifySpec.lean",
@@ -143,7 +162,14 @@
       "source_paths": [
         "crates/trit-ir/src/passes.rs"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "simplify_refines_model"
+        }
+      ]
     },
     "trit-ir-from-expr": {
       "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
@@ -161,7 +187,14 @@
       "source_paths": [
         "crates/trit-ir/src/lib.rs"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "from_expr_and_eval_match_lean_model"
+        }
+      ]
     },
     "trit-ir-eval": {
       "spec": "lean/TritFormal/Spec/IrEvalSpec.lean",
@@ -179,7 +212,19 @@
       "source_paths": [
         "crates/trit-ir/src/lib.rs"
       ],
-      "axiom_policy": "classical-choice"
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-ir/tests/ir_code_anchor.rs",
+          "name": "from_expr_and_eval_match_lean_model"
+        },
+        {
+          "kind": "kani",
+          "path": "crates/trit-ir/kani/proofs.rs",
+          "name": "ir_eval_matches_lean_model"
+        }
+      ]
     },
     "trit-ops-pack-row": {
       "spec": "lean/TritFormal/Spec/PackRowSpec.lean",

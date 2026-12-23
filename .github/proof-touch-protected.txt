@@ -57,3 +57,4 @@ scripts/check_k3_impl.py
 # Kani harness 与 CI 门禁；验证入口/报告门禁在 [common]
 crates/trit-core/kani/**
 crates/trit-ops/kani/**
+crates/trit-ir/kani/**
