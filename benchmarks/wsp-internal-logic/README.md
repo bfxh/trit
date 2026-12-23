@@ -98,7 +98,7 @@ TRIT_MINILM_SAFETENSORS=/path/to/model.safetensors \
   cargo run --release --bin wsp-internal-logic -- --latent --real
 ```
 
-覆盖 E1 参数潜空间（4×16 QAT 小层 + `LowRankResidual` 侧车，以及真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe 复算）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量（合成编辑夹具 + 同稀疏度随机基线 + 8×1 训练小网络任务向量 + 4→16→1 两层真冲突任务向量，50 轮非塌缩 base、8 seed、相反/交叉任务对）、E4 离散码本条件生成 toy（手写 live-z/dead-z 对照 + 256 隐藏元可训练三值生成器 + 显式 `c×onehot(z)` 双线性三值生成器，4 互补 fold × 4 seed 的未见条件泛化与 dead-z 对照；以及 16 条件 × 27 码 × 3 输出规模 sweep：拼接 MLP（raw 与 onehot 公平预算强基线）、显式双线性、低秩因子化 rank 2/4 与 dead-z 对照，4 fold × 4 seed，输出模型级 95% t CI）。`--real` 所需 `all-MiniLM-L6-v2` `model.safetensors` 不放进仓库，用 `TRIT_MINILM_SAFETENSORS` 指向本地快照；快照与 SHA256 见结果文档 §0。
+覆盖 E1 参数潜空间（4×16 QAT 小层 + `LowRankResidual` 侧车，以及真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe 复算）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量（合成编辑夹具 + 同稀疏度随机基线 + 8×1 训练小网络任务向量 + 4-bit 真冲突三配置：弱 2 层/3 层混合 base 与 3 层三比特多数强 base，8 seed、相反/交叉任务对、同稀疏度与同支集/冲突数随机对照）、E4 离散码本条件生成 toy（手写 live-z/dead-z 对照 + 256 隐藏元可训练三值生成器 + 显式 `c×onehot(z)` 双线性三值生成器，4 互补 fold × 4 seed 的未见条件泛化与 dead-z 对照；以及 16 条件 × 27 码 × 3 输出规模 sweep：拼接 MLP（raw 与 onehot 公平预算强基线）、显式双线性、低秩因子化 rank 2/4 与 dead-z 对照，4 fold × 4 seed，输出模型级 95% t CI）。`--real` 所需 `all-MiniLM-L6-v2` `model.safetensors` 不放进仓库，用 `TRIT_MINILM_SAFETENSORS` 指向本地快照；快照与 SHA256 见结果文档 §0。
 
 ## 已做与未做
 

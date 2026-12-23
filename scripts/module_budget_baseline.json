@@ -92,7 +92,19 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict.rs",
-      "lines": 491
+      "lines": 477
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict/controls.rs",
+      "lines": 174
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict/mlp.rs",
+      "lines": 171
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict/stats.rs",
+      "lines": 90
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e3/trained.rs",
