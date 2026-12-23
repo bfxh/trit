@@ -8,6 +8,9 @@ use crate::{to_wsp, wire};
 use super::super::{
     emit, err, load_net, load_oracle, no_double_stdin, parse, req_f32, req_usize, write_out,
 };
+#[path = "cli_task_scale_lambda.rs"]
+mod cli_task_scale_lambda;
+pub(crate) use cli_task_scale_lambda::parse_lambdas;
 
 pub(crate) fn task_scale(args: &[String]) -> Result<(), String> {
     let parsed = parse(args, &[])?;
@@ -23,7 +26,7 @@ pub(crate) fn task_scale(args: &[String]) -> Result<(), String> {
     }
     no_double_stdin(&sources)?;
     let lambda = if parsed.values.contains_key("lambda") {
-        Some(req_f32(&parsed, "lambda")?)
+        Some(cli_task_scale_lambda::finite(req_f32(&parsed, "lambda")?)?)
     } else {
         None
     };
@@ -316,19 +319,6 @@ pub(crate) fn task_scale(args: &[String]) -> Result<(), String> {
     }
 }
 
-pub(crate) fn parse_lambdas(raw: &str) -> Result<Vec<f32>, String> {
-    if raw.is_empty() {
-        return Err("--lambdas 不能为空".into());
-    }
-    raw.split(',')
-        .map(|part| {
-            part.trim()
-                .parse::<f32>()
-                .map_err(|_| format!("--lambdas 需要逗号分隔的数字，得到 `{part}`"))
-        })
-        .collect()
-}
-
 fn read_json(path: &str) -> Result<String, String> {
     if path == "-" {
         std::io::read_to_string(std::io::stdin()).map_err(|error| error.to_string())
@@ -343,7 +333,7 @@ fn parse_row_map(raw: &str) -> Result<std::collections::BTreeMap<(usize, usize),
     let object = value
         .as_object()
         .ok_or("--row-lambdas-file 需要 JSON 对象")?;
-    crate::scale::selectors::parse_row_map(object)
+    crate::scale::selectors::maps::parse_row_map(object)
 }
 
 fn parse_block_map(
@@ -354,7 +344,7 @@ fn parse_block_map(
     let object = value
         .as_object()
         .ok_or("--block-lambdas-file 需要 JSON 对象")?;
-    crate::scale::selectors::parse_block_map(object)
+    crate::scale::selectors::maps::parse_block_map(object)
 }
 
 fn parse_unit_patterns(
@@ -367,7 +357,7 @@ fn parse_unit_patterns(
     let object = value
         .as_object()
         .ok_or_else(|| format!("{flag} 需要 JSON 对象"))?;
-    crate::scale::selectors::parse_unit_patterns(object, arity)
+    crate::scale::selectors::patterns::parse_unit_patterns(object, arity)
 }
 
 fn render_pattern(parts: &[crate::scale::UnitPart]) -> String {

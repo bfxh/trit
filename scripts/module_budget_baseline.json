@@ -9743,6 +9743,10 @@
       "lines": 72
     },
     {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/headers.rs",
+      "lines": 39
+    },
+    {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/read.rs",
       "lines": 37
     },
@@ -9788,11 +9792,15 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_round53_tests.rs",
-      "lines": 85
+      "lines": 42
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_round56_tests.rs",
       "lines": 79
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_mcp/http_round59_tests.rs",
+      "lines": 160
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_mcp/http_security_tests.rs",
@@ -9836,11 +9844,15 @@
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
-      "lines": 392
+      "lines": 382
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_dims.rs",
       "lines": 44
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_lambda.rs",
+      "lines": 24
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_task/cli_task_trim.rs",
@@ -10239,6 +10251,10 @@
       "lines": 236
     },
     {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/array.rs",
+      "lines": 19
+    },
+    {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale/block_size.rs",
       "lines": 43
     },
@@ -10248,7 +10264,11 @@
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
-      "lines": 73
+      "lines": 71
+    },
+    {
+      "file": "crates/trit-wspace/src/mcp/mcp_task/scale/scale_tests.rs",
+      "lines": 22
     },
     {
       "file": "crates/trit-wspace/src/mcp/mcp_task/scale/shape.rs",
@@ -10564,7 +10584,11 @@
     },
     {
       "file": "crates/trit-wspace/src/scale/selectors.rs",
-      "lines": 6
+      "lines": 5
+    },
+    {
+      "file": "crates/trit-wspace/src/scale/selectors/lambda.rs",
+      "lines": 11
     },
     {
       "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
@@ -11345,6 +11369,10 @@
     {
       "file": "crates/trit-wspace/tests/redteam_round58.rs",
       "lines": 341
+    },
+    {
+      "file": "crates/trit-wspace/tests/redteam_round59.rs",
+      "lines": 160
     },
     {
       "file": "crates/trit-wspace/tests/redteam_round6.rs",

@@ -33,7 +33,7 @@ pub(crate) fn parse_row_map(
         let row = parts[1]
             .parse::<usize>()
             .map_err(|_| format!("键 {key} 的 row 非法"))?;
-        let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
+        let lambda = super::lambda::parse(key, value)?;
         let previous = map.insert((layer, row), lambda);
         if previous.is_some() {
             return Err(format!(
@@ -63,7 +63,7 @@ pub(crate) fn parse_block_map(
         let unit = parts[2]
             .parse::<usize>()
             .map_err(|_| format!("键 {key} 的 block 非法"))?;
-        let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
+        let lambda = super::lambda::parse(key, value)?;
         let previous = map.insert((layer, row, unit), lambda);
         if previous.is_some() {
             return Err(format!(
