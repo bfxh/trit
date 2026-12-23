@@ -296,7 +296,7 @@ pub fn run() {
                 base_samples.push((index, task));
             }
         }
-        base_model.train(&base_samples, 300);
+        base_model.train(&base_samples, 50); // 50轮保留非零 base，避免混合标签下输出层完全塌缩
         let base = base_model.to_net();
         base_zero_fracs.push(zero_fraction(&base));
 
