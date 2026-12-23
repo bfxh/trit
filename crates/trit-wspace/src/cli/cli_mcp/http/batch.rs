@@ -1,17 +1,6 @@
-//! JSON-RPC 批次条目上限：拦住在一次 HTTP 请求里复制大量响应造成的放大。
-
-use serde_json::Value;
-
+//! JSON-RPC 批次条目上限与解析前预检入口。
+mod guard;
+pub(super) use guard::{error_if_large, precheck};
 pub(super) const MAX_BATCH: usize = 64;
-
-/// 批次条目超过上限时返回可直接写出的 JSON-RPC 错误体。
-pub(super) fn error_if_large(count: usize) -> Option<String> {
-    if count > MAX_BATCH {
-        return Some(super::error_body(
-            Value::Null,
-            -32600,
-            &format!("JSON-RPC 批次条目 {count} 超过上限 {MAX_BATCH}"),
-        ));
-    }
-    None
-}
+/// 单个 HTTP JSON 请求允许的最大节点数：短元素数组会把 32 MiB 文本放大成数百 MiB 的 `Value`。
+pub(super) const MAX_JSON_NODES: usize = 1_000_000;

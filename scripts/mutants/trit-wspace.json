@@ -354,8 +354,8 @@
   {
     "name": "wspace-candidate: 组合候选只取第一条",
     "file": "crates/trit-wspace/src/wire/mod.rs",
-    "old": "    let edits = value\n        .get(\"edits\")\n        .and_then(Value::as_array)\n        .ok_or_else(|| wire(\"候选需要 edit（单点）或 edits（组合）\"))?;\n    if edits.is_empty() {\n        return Err(wire(\"候选 edits 不能为空\"));\n    }\n    let mut out = Vec::with_capacity(edits.len());\n    for edit in edits {",
-    "new": "    let edits = value\n        .get(\"edits\")\n        .and_then(Value::as_array)\n        .ok_or_else(|| wire(\"候选需要 edit（单点）或 edits（组合）\"))?;\n    if edits.is_empty() {\n        return Err(wire(\"候选 edits 不能为空\"));\n    }\n    let mut out = Vec::with_capacity(edits.len());\n    for edit in edits.iter().take(1) {",
+    "old": "    if edits.is_empty() {\n        return Err(wire(\"候选 edits 不能为空\"));\n    }\n    limit::check_edits(edits.len())?;\n    let mut out = Vec::new();\n    for edit in edits {",
+    "new": "    if edits.is_empty() {\n        return Err(wire(\"候选 edits 不能为空\"));\n    }\n    limit::check_edits(edits.len())?;\n    let mut out = Vec::new();\n    for edit in edits.iter().take(1) {",
     "pkg": "trit-wspace",
     "filter": "candidate_forms_build_patches"
   },
@@ -2389,8 +2389,8 @@
   {
     "name": "wspace-task-scale: 区间顺序不校验",
     "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
-    "old": "            if start > end {\n                return Err(format!(\"{piece} 的起点大于终点\"));\n            }",
-    "new": "            if false {\n                return Err(format!(\"{piece} 的起点大于终点\"));\n            }",
+    "old": "            if start > end {\n                return Err(format!(\"{piece_label} 的起点大于终点\"));\n            }",
+    "new": "            if false {\n                return Err(format!(\"{piece_label} 的起点大于终点\"));\n            }",
     "pkg": "trit-wspace",
     "filter": "row_patterns_reject_bad_range"
   },
@@ -2413,8 +2413,8 @@
   {
     "name": "wspace-task-scale: * 混用不报错",
     "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
-    "old": "        if piece == \"*\" {\n            return Err(format!(\"{part} 不能把 * 与数字混用\"));\n        }",
-    "new": "        if false {\n            return Err(format!(\"{part} 不能把 * 与数字混用\"));\n        }",
+    "old": "        if piece == \"*\" {\n            return Err(format!(\"{part_label} 不能把 * 与数字混用\"));\n        }",
+    "new": "        if false {\n            return Err(format!(\"{part_label} 不能把 * 与数字混用\"));\n        }",
     "pkg": "trit-wspace",
     "filter": "row_patterns_reject_mixed_star"
   },
@@ -4783,9 +4783,9 @@
   },
   {
     "name": "wspace-task-scale: 选择器重复坐标检查放行",
-    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
-    "old": "        if previous.is_some() {\n            return Err(format!(\n                \"键 {key} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
-    "new": "        if previous.is_some() && false {\n            return Err(format!(\n                \"键 {key} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
+    "file": "crates/trit-wspace/src/scale/selectors/maps/parse.rs",
+    "old": "        if previous.is_some() {\n            return Err(format!(\n                \"键 {label} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
+    "new": "        if previous.is_some() && false {\n            return Err(format!(\n                \"键 {label} 与已有键指向同一坐标 (layer={layer}, row={row})\"",
     "pkg": "trit-wspace",
     "filter": "r157_task_scale_rejects_duplicate_normalized_selectors",
     "target": "test:redteam"
@@ -4990,7 +4990,7 @@
   },
   {
     "name": "wspace-mcp-http: JSON-RPC 批次上限比较方向反转",
-    "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch.rs",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch/guard.rs",
     "old": "    if count > MAX_BATCH {",
     "new": "    if count < MAX_BATCH {",
     "pkg": "trit-wspace",
@@ -5260,7 +5260,7 @@
   },
   {
     "name": "wspace-scale: 映射选择器键数上限关闭",
-    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/maps/parse.rs",
     "old": "    if object.len() > MAX_SELECTOR_ENTRIES {",
     "new": "    if false && object.len() > MAX_SELECTOR_ENTRIES {",
     "pkg": "trit-wspace",
@@ -5269,7 +5269,7 @@
   },
   {
     "name": "wspace-scale: 映射选择器键数上限比较方向反转",
-    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/maps/parse.rs",
     "old": "    if object.len() > MAX_SELECTOR_ENTRIES {",
     "new": "    if object.len() >= MAX_SELECTOR_ENTRIES {",
     "pkg": "trit-wspace",
@@ -5278,7 +5278,7 @@
   },
   {
     "name": "wspace-scale: 块映射跳过键数上限",
-    "file": "crates/trit-wspace/src/scale/selectors/maps.rs",
+    "file": "crates/trit-wspace/src/scale/selectors/maps/parse.rs",
     "old": "pub(crate) fn parse_block_map(\n    object: &Map<String, Value>,\n) -> Result<BTreeMap<(usize, usize, usize), f32>, String> {\n    check_entries(object)?;",
     "new": "pub(crate) fn parse_block_map(\n    object: &Map<String, Value>,\n) -> Result<BTreeMap<(usize, usize, usize), f32>, String> {",
     "pkg": "trit-wspace",
@@ -6094,5 +6094,86 @@
     "pkg": "trit-wspace",
     "filter": "r250_http_requires_host_and_rejects_duplicate_single_valued_headers",
     "target": "lib"
+  },
+  {
+    "name": "wspace-http: HTTP JSON 预检未接线",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http.rs",
+    "old": "    if let Err(body) = batch::precheck(&request.body) {",
+    "new": "    if let Err(body) = batch::precheck(&request.body).or(Ok::<(), String>(())) {",
+    "pkg": "trit-wspace",
+    "filter": "r252_http_json_precheck_rejects_oversized_batch_and_nodes_before_parse",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-mcp-http: 预检批次逗号阈值放行超限批次",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch/guard.rs",
+    "old": "        && commas >= MAX_BATCH",
+    "new": "        && commas > MAX_BATCH",
+    "pkg": "trit-wspace",
+    "filter": "r252_http_json_precheck_rejects_oversized_batch_and_nodes_before_parse",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-mcp-http: 预检节点预算检查关闭",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/batch/guard.rs",
+    "old": "    if nodes > MAX_JSON_NODES {",
+    "new": "    if false && nodes > MAX_JSON_NODES {",
+    "pkg": "trit-wspace",
+    "filter": "r252_http_json_precheck_rejects_oversized_batch_and_nodes_before_parse",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-task-scale: 选择器错误标签不截断",
+    "file": "crates/trit-wspace/src/scale/selectors/label.rs",
+    "old": "        Some((end, _)) => format!(\"{}…\", &raw[..end]),",
+    "new": "        Some((_, _)) => raw.to_string(),",
+    "pkg": "trit-wspace",
+    "filter": "r253_scale_selectors_reject_huge_keys_without_full_echo_or_segment_collect",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 选择器分段数校验反转",
+    "file": "crates/trit-wspace/src/scale/selectors/label.rs",
+    "old": "    if key.split(':').take(arity.saturating_add(1)).count() != arity {",
+    "new": "    if key.split(':').take(arity.saturating_add(1)).count() == arity {",
+    "pkg": "trit-wspace",
+    "filter": "r253_scale_selectors_reject_huge_keys_without_full_echo_or_segment_collect",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 模式键错误回显未截断",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+    "old": "        let label = super::label::text(key);",
+    "new": "        let label = key.to_string();",
+    "pkg": "trit-wspace",
+    "filter": "r253_scale_selectors_reject_huge_keys_without_full_echo_or_segment_collect",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 模式范围片段错误回显未截断",
+    "file": "crates/trit-wspace/src/scale/selectors/patterns.rs",
+    "old": "        let piece_label = super::label::text(piece);",
+    "new": "        let piece_label = piece.to_string();",
+    "pkg": "trit-wspace",
+    "filter": "r253_scale_selectors_reject_huge_keys_without_full_echo_or_segment_collect",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-wire: 补丁 edits 上限关闭",
+    "file": "crates/trit-wspace/src/wire/limit.rs",
+    "old": "    if count > MAX_EDITS {",
+    "new": "    if false && count > MAX_EDITS {",
+    "pkg": "trit-wspace",
+    "filter": "r254_wire_patch_edit_cap_precedes_preallocation",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-merge: 对齐累计克隆计数漏掉初始克隆",
+    "file": "crates/trit-wspace/src/merge/guard/total.rs",
+    "old": "    let clones = hidden.saturating_add(1) as u128;",
+    "new": "    let clones = hidden as u128;",
+    "pkg": "trit-wspace",
+    "filter": "r255_align_cumulative_work_counts_initial_clone",
+    "target": "test:redteam"
   }
 ]

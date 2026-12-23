@@ -23,9 +23,8 @@ pub(in crate::merge) fn check(net: &Net) -> Result<()> {
                 };
                 (area.saturating_add(cell), greedy.saturating_add(cost))
             });
-    let work = (hidden as u128)
-        .saturating_mul(total_area)
-        .saturating_add(greedy);
+    let clones = hidden.saturating_add(1) as u128;
+    let work = clones.saturating_mul(total_area).saturating_add(greedy);
     if MAX_ALIGN_WORK < work {
         return Err(Error::Wire(format!(
             "隐藏层对齐累计工作量 {work} 超过上限 {MAX_ALIGN_WORK}（隐藏层 {hidden}，总权重面积 {total_area}）"
