@@ -107,6 +107,10 @@
       "lines": 320
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/scale.rs",
+      "lines": 594
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/latent/util.rs",
       "lines": 58
     },

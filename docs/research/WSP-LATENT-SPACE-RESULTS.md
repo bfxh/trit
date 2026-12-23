@@ -1,7 +1,7 @@
 # 隐空间最小实验读数（E1–E4）
 
-> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量、E4 可训练生成器与未见条件泛化）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization}.rs` 与 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
-> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4→16→1 两层真冲突任务向量（base 混合训练 50 轮保留非零 base，全 16 输入穷举、8 seed）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）及 4 fold × 4 seed 的拼接/双线性三值生成器泛化对照。都不是大模型训练/生成结论，也不构成 Lean 证明。
+> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量、E4 可训练生成器与未见条件泛化、E4 规模与低秩交互外推）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization,e4/scale}.rs` 与 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
+> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4→16→1 两层真冲突任务向量（base 混合训练 50 轮保留非零 base，全 16 输入穷举、8 seed）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出的拼接 MLP / 显式双线性 / 低秩因子化（rank 2 与 4）外推对照。都不是大模型训练/生成结论，也不构成 Lean 证明。
 
 ## 0. 复算与总览
 
@@ -25,6 +25,7 @@ E1 真实分支使用的 `model.safetensors` 为 `sentence-transformers/all-Mini
 | E4 手写 | 离散码本生成 toy | live-z：`I(Z;Y\|C)=1.711` bits、`z_codes_used=9/9`、交换 z 输出变化 `102/144`；dead-z 全为 `0` / `1/9` / `0/144` | 指标能区分“用了 z”和“z 坍塌”；36 对只产生 9 种输出，容量有碰撞 |
 | E4 训练 | 256 隐藏元三值生成器 | 6 训练条件：`54/54` 精确、`I(Z;Y\|C)=1.224` bits、`z_codes_used=9/9`、swap `112/216`；held-out 2 条件仅 `8/18`（每条件 `4/9` 多数类），swap `0/72`；dead-z 训练 `34/54`、`I=0`、`1/9`、swap `0/216` | 训练条件上学会因果使用 z；对未见 c 退化为常量输出，未泛化 |
 | E4 泛化 | 4 fold × 4 seed，显式 `c×onehot(z)` 双线性三值生成器 vs 拼接 MLP | concat：`train=0.834`、held-out 精确 `0.566`、held-out swap `0.287`、`I=0.605` bits；bilinear：`train=1.000`、held-out `1.000`、swap `0.583`、`I=1.377` bits；非退化 3 fold 上 concat held `91/216=0.421` vs bilinear `216/216=1.000`；bilinear dead-z 对照 held `0.583`、swap `0.000`、`I=0.000` bits | 显式条件×z 交互特征把 6 条件学到的 z 用法泛化到互补 held-out 条件；拼接 256 隐藏 MLP 仍泛化失败；dead-z 无 z 信息 |
+| E4 规模/低秩 | 16 条件 × 27 码 × 3 输出，4 fold × 2 seed，拼接 / 显式双线性 / 因子 rank 2/4 / dead-z | 显式双线性与 factor-r4 均 `train=1.000`、held-out `1.000`、`held_swap=0.707`（非退化 `0.803`）、`I=2.233` bits（非退化 `2.534`）；factor-r2 `train=0.660`、held-out `0.247`、swap `0.727`、`I=2.045` bits；concat `train=0.529`、held-out `0.461`（非退化 `0.397`）、`I=0.976` bits；dead-z held `0.414`、swap `0.000`、`I=0.000` bits | 4 位条件 / 27 码 / 3 输出上，显式交互与满秩因子化都能精确外推；rank 2 瓶颈不能表示 target，且不是 z 坍塌；拼接 MLP 在该预算下欠拟合且未泛化；dead-z 仅常量命中 |
 
 ## 1. E1：参数潜空间（QAT 小层与真实 MiniLM）
 
@@ -209,7 +210,30 @@ E4 generalization sweep (4 folds x 4 seeds = 16 models):
 - 双线性生成器在 16 个模型上训练集 `216/216` 精确、held-out `72/72` 每折精确（总 held `1.000`）；拼接 MLP 训练集均值 `0.834`，held-out 整体 `0.566`，其中 `fold1` 的 `[0,7]` 两个条件所有 bit 相同，目标在 z 上本来就是常量，所以 `swap=0/288`、准确率 `72/72` 是退化命中，不能当作 z 泛化证据（见测试 `fold_one_targets_are_z_degenerate`）。排除退化折后，3 个非退化 fold 上 concat held 为 `91/216=0.421`，bilinear 为 `216/216=1.000`。
 - 双线性整体 `held_swap=0.583` 被 `fold1` 的 0 拉低；3 个非退化 fold 各为 `224/288=0.778`，合计 `672/864=0.778`。拼接 MLP 的 `fold0` `swap=0`，`fold2/fold3` 虽有一定 swap（`155/288`、`176/288`）但 held-out 精确仅 `0.458/0.361`，即输出随 z 变化却没有学到正确的条件—z 交互。整体条件互信息 `held_I=1.377` bits 对 `0.605` bits。
 - bilinear dead-z 对照 held `0.583` 只来自常量/退化命中，`held_swap=0.000`、`held_I=0.000`：只看精确率会被常量基线骗过，必须同时看交换 z 与条件互信息。双线性 live 版同时有 `held=1.000`、`held_swap=0.583`（非退化折 `0.778`）与 `I=1.377` bits，三项一起支持“z 在未见条件上被因果使用”。
-- **结论与边界。** 把 `c×onehot(z)` 交互显式写进特征后，同一组 6 训练条件下学到的 z 用法可以迁移到互补 held-out 条件；拼接 256 隐藏元 MLP 没有学到可迁移的交互。该结果只在 27 维固定特征、无隐藏层的双线性三值读出、有限 9 码目标族、4 fold × 4 seed 上成立；`fold1` 目标退化，整体 swap 含 0 拉低；不是 VAE/diffusion/LLM，也不说明更多层或自然语言条件生成已经解决。
+- **结论与边界。** 把 `c×onehot(z)` 交互显式写进特征后，同一组 6 训练条件下学到的 z 用法可以迁移到互补 held-out 条件；拼接 256 隐藏元 MLP 没有学到可迁移的交互。该结果只在 27 维固定特征、无隐藏层的双线性三值读出、有限 9 码目标族、4 fold × 4 seed 上成立；`fold1` 目标退化，整体 swap 含 0 拉低；不是 VAE/diffusion/LLM，也不说明更多层或自然语言条件生成已经解决。更大规模 16 条件 × 27 码 × 3 输出与低秩因子化对照见 4.4。
+
+### 4.4 规模与低秩交互外推（16 条件 × 27 码 × 3 输出，4 fold × 2 seed）
+
+**夹具。** 条件 `c∈{−1,+1}^4` 共 16 个（位向量按 `index >> bit` 取值），码本 `z` 由三位三进制数字 `d0,d1,d2∈{0,1,2}` 构成 27 个码。selector 映射为 `s0=(d1+d2)%4`、`s1=(d1+2*d2)%4`、`s2=(d0+d2)%4`，目标 `y_k=c[s_k]` 共 3 个输出位；系数矩阵 `[[1,1],[1,2]]` 模 4 可逆，因此 27 个码给出 27 个不同 selector 三元组，且每个输出位都覆盖全部 4 个条件位（单输出 selector 矩阵秩为 4）。4 个互补 held-out 条件 fold 为 `[[0,15,1,14],[2,13,3,12],[4,11,5,10],[6,9,7,8]]`（每折训练 12 条件 × 27 码 = 324 样本，held-out 4 条件 × 27 码 = 108 样本），每折 2 seed，共 8 个模型/结构。`c=0` 与 `c=15` 是所有位相同的退化条件，目标对 z 为常量；读数同时报全体 held 与排除 0/15 的 `nondeg` 子集。
+
+**对照。** `concat`：128 隐藏元 `tanh` 两层三值 MLP，输入 4 位 c + 3 位原始三进制 z 值 + bias（8 维），300 epoch，Adam latent `lr=0.002`、scale `lr=0.0002`。`bilinear`：显式 `c×onehot(z)` 特征 108 维（`x[i*27+z]=c_i`），单层 `TernaryLinear` 3×108，`Ste::Identity`，latent `lr=0.002`、scale Adam `lr=0.01`、初始 scale `0.25`，800 epoch。`factor-r2` / `factor-r4`：不展开 108 维显式特征，从原始 c 与 onehot(z) 学交互 `u: TernaryLinear(3R×4)`、`v: TernaryLinear(3R×27)`，输出 `y_k=Σ_{r<R} u_c[kR+r]·v_z[kR+r]`；R=2 是低秩瓶颈（186 权重），R=4 是满秩对照（372 权重，可表示单输出秩 4 的 selector 矩阵）；400 epoch，latent `lr=0.002`、scale `lr=0.01`、初始 scale `0.25`。`bilinear dead-z` 把显式特征的 z 槽固定为 code 0（输出只依赖 c）。`swap` 为同一条件 c 下不同 z 的两两输出变化比例，`I(Z;Y|C)` 为按条件分组的条件互信息。
+
+**读数。**
+
+```text
+E4 scale sweep (16 c x 27 z x 3 outputs; 4 folds x 2 seeds = 8 models/arch):
+  concat: train=0.529 held=0.461 held_swap=0.350 held_I=0.976 | nondeg_held=0.397 nondeg_swap=0.365 nondeg_I=1.020
+  bilinear: train=1.000 held=1.000 held_swap=0.707 held_I=2.233 | nondeg_held=1.000 nondeg_swap=0.803 nondeg_I=2.534
+  factor-r2: train=0.660 held=0.247 held_swap=0.727 held_I=2.045 | nondeg_held=0.245 nondeg_swap=0.733 nondeg_I=2.073
+  factor-r4: train=1.000 held=1.000 held_swap=0.707 held_I=2.233 | nondeg_held=1.000 nondeg_swap=0.803 nondeg_I=2.534
+  bilinear dead-z: train=0.413 held=0.414 held_swap=0.000 held_I=0.000 | nondeg_held=0.345 nondeg_swap=0.000 nondeg_I=0.000
+```
+
+- 显式双线性与 `factor-r4` 的所有指标逐项一致：`train=1.000`、held-out `1.000`、`held_swap=0.707`（排除退化条件后 `0.803`）、`held_I=2.233` bits（`2.534` bits）；因子化只用 372 个三值权重、不展开 108 维显式特征，也把 12 个训练条件上的 selector 交互外推到 4 个互补 held-out 条件。整体 swap 低于非退化 swap，是因为 `c=0/15` 两个退化条件的 target 不随 z 变化（真实输出 swap 为 0），把整体均值拉低。
+- `factor-r2` 是低秩瓶颈对照：held-out 精确率仅 `0.247`（非退化 `0.245`）、训练精确率 `0.660`，但 `held_swap=0.727`、`held_I=2.045` bits 仍高，说明它确实按 z 改变了输出，只是 rank 2 不足以表示单输出秩 4 的 selector 矩阵；这不是 z 坍塌，而是秩不足导致“会用 z 但输出错”，也说明只看输出随 z 变化或互信息会漏掉容量瓶颈。
+- 拼接 MLP 在该训练预算下训练集也只有 `0.529`、held-out `0.461`（非退化 `0.397`），`held_swap=0.350`、`held_I=0.976` bits；它欠拟合训练集，因此这是“同优化预算/同宽度下的负结果”，不能推出拼接 MLP 在任何训练方案下都无法学会。
+- `bilinear dead-z` 的 held 精确率 `0.414`（非退化 `0.345`）来自按 c 输出常量的命中，`held_swap=0.000`、`held_I=0.000` bits；只看精确率会把它误判为有信号，交换 z 与条件互信息两项把它与 live 生成器区分开。
+- **结论与边界。** 在 4 位条件 × 27 码 × 3 输出、无噪声的确定性 selector 目标上，显式 `c×onehot(z)` 交互和满秩因子分解都能精确外推未见条件；rank 2 瓶颈失败但未坍塌；拼接 MLP 在该预算下欠拟合；dead-z 只有常量命中。结论只覆盖 4 fold × 2 seed = 8 个模型/结构的 toy 读数，未报告置信区间，不含真实数据分布、随机采样或大模型生成，不能外推为 VAE/diffusion/LLM 的生成隐空间结论。
 
 ## 5. 未证与边界
 
@@ -218,4 +242,5 @@ E4 generalization sweep (4 folds x 4 seeds = 16 models):
 - E3 合成夹具用 `Edit::SetTrit` 构造任务，不涉及训练收敛、scale 变化；随机基线 `min_sat` 未优于同稀疏度随机。训练夹具是 8×1 微型分类器（4 个复制位任务、4 seed、24 对），train/held-out 按奇偶模式划分，无冲突任务对，`conflicts` 相关性不可评估；`min_task_acc` 仅略高于随机对照，样本小且无置信区间，结论不能外推到真实模型任务向量合并。
 - E3 冲突夹具是 4→16→1 两层三值 MLP（隐藏层 sign STE），4 个相反/交叉任务 × 8 seed，全 16 输入穷举、无 held-out 划分；base 在四个任务混合标签上训练 50 轮保留非零但较弱输出（`base_acc=0.266`、`base_zero_frac=0.469`），不是已训练好的真实模型 base。相反任务对虽给出 `conflicts=1.06`、`min_task_acc=0.047`（随机 `0.231`）和 `corr(conflicts,min_acc)=-0.512`，但只有两层、单一 4-bit 输入域、随机对照未匹配冲突数，且相反任务 CI 下界被截断到 0，不能外推到真实模型任务向量。
 - E4 手写 toy、256 隐藏元拼接生成器与双线性泛化生成器都是 2 trit 输出的微型离散条件生成；拼接版隐藏层用 f32 `tanh`、单一 seed/固定 held-out 条件，held-out 退化为常量输出（`8/18`、swap `0/72`）；双线性版 4 fold × 4 seed 在 3 个非退化 fold 上 held-out 全对，但只有 27 维显式 `c×onehot(z)` 特征、无隐藏层，且 `fold1` 目标对 z 退化；没有先验/后验、没有 VAE/diffusion 随机采样，不把 `I(Z;Y|C)` 当作真实生成模型指标。
+- E4 规模/低秩 sweep 是 16 条件 × 27 码 × 3 输出的确定性 selector toy，4 fold × 2 seed 共 8 个模型/结构，没有置信区间；`concat` 在该预算下训练集仅 `0.529`（欠拟合），只能记为同预算负结果；`factor-r2` 的失败是 rank 不足（单输出 selector 矩阵秩 4），`factor-r4` 与显式双线性指标相同；`dead-z` 的精确率来自常量命中，swap 与条件互信息均为 0；所有结论不外推到真实模型、随机生成模型或一般低秩泛化规律。
 - 没有新增 Lean 锚点，也没有在主 `crates/` 加入生产代码；本批读数只在独立 benchmark workspace 可复算。
