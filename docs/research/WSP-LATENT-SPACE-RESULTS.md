@@ -1,23 +1,32 @@
 # 隐空间最小实验读数（E1–E4）
 
-> 状态：**首批可复算读数 + 对照/强制定向补测**（2026-12-23；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制模式）。代码在 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/e2.rs` 与 `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
-> 结论边界：E1 是 4×16 QAT 小层，E2 是现有 DFA/XOR/加法器夹具，E3 是合成编辑任务向量，E4 是手写三值生成 toy；都不是 MiniLM/大模型训练结论，也不构成 Lean 证明。
+> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E4 可训练生成器）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e4}.rs` 与 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
+> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）。都不是大模型训练/生成结论，也不构成 Lean 证明。
 
 ## 0. 复算与总览
 
 ```bash
 cargo run --manifest-path benchmarks/wsp-internal-logic/Cargo.toml --release --bin wsp-internal-logic -- --latent
+TRIT_MINILM_SAFETENSORS=/path/to/model.safetensors \
+  cargo run --manifest-path benchmarks/wsp-internal-logic/Cargo.toml --release --bin wsp-internal-logic -- --latent --real
 cargo test --manifest-path benchmarks/wsp-internal-logic/Cargo.toml --release
 ```
 
+E1 真实分支使用的 `model.safetensors` 为 `sentence-transformers/all-MiniLM-L6-v2` 快照 `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`，SHA256 `53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db`；文件不放进仓库，只用环境变量指向本地副本。
+
 | 实验 | 对象 | 一句话读数 | 判定 |
 |---|---|---|---|
-| E1 | 参数潜空间 | 三值化残差 `R=W−s·T` 的 `rho=0.3632`；低秩侧车 rank 1/2/4 把测试 MSE 从 `0.26450` 降到 `0.17102/0.11117/0.01974`，均显著低于同 rank/同范数随机方向对照（均值 `0.40697/0.50231/0.63484`）；boundary margin 与单 trit 翻转影响的 Pearson 仅 `-0.025` | 残差方向有信号，不只是秩/能量；margin 单独不能预测单点翻转影响 |
+| E1 合成 | 4×16 QAT 参数潜空间 | 三值化残差 `R=W−s·T` 的 `rho=0.3632`；低秩侧车 rank 1/2/4 把测试 MSE 从 `0.26450` 降到 `0.17102/0.11117/0.01974`，均显著低于同 rank/同范数随机方向对照（均值 `0.40697/0.50231/0.63484`）；boundary margin 与单 trit 翻转影响的 Pearson 仅 `-0.025` | 残差方向有信号，不只是秩/能量；margin 单独不能预测单点翻转影响 |
+| E1 真实 MiniLM | 6 层 `query.weight`（384×384） | row-absmean 三值化 `rho_mean=0.5217`；rank 4/16/64 回收 probe MSE 均值 `7.7%/22.6%/56.7%`；rank 64 随机方向仍比三值基线差；margin 相关性均值 `-0.080` | 真实层上残差低秩子空间仍有可用信号；随机 probe 不等于 STS 任务指标，margin 相关性弱 |
 | E2 | 激活隐空间 | `at_least_two_ones` 15 串 → 8 类隐藏向量（9 单元），最小 3 单元状态子集有 8 个（`canonical_subset=[0,2,4]`）；单坐标取反改变 `34/135` 输出（子集 `8/45`、非子集 `26/90`、成对翻转 `11/45`）；把子集强制成 8 种模式仅 `74/120` 与状态预测一致，全部 `3^9` 隐藏向量上接受一致 `13586/19683`；XOR 4 输入 → 3 类；加法器 `D_carry` 逐层隐藏类 2304→1232→601→513→513 | 隐藏层是有限商空间；“决定状态”的 3 坐标子集不等于单坐标或子集干预下的机制承重 |
-| E3 | 任务向量几何 | 10 个任务对：无冲突对 `min_target_satisfied=1.000`；完全冲突的 A-D 为 `0.000`，部分冲突的 B-D 为 `0.500`；支集重叠本身不导致冲突 | 合成夹具上“支集重叠+目标冲突”能预测合并满足率；只是校准 |
-| E4 | 离散生成 toy | live-z：`I(Z;Y\|C)=1.711` bits、`z_codes_used=9/9`、交换 z 输出变化 `102/144`；dead-z 全为 `0` / `1/9` / `0/144` | 指标能区分“用了 z”和“z 坍塌”；36 对只产生 9 种输出，容量有碰撞 |
+| E3 合成 | 5 个编辑任务对 | 无冲突对 `min_target_satisfied=1.000`；完全冲突的 A-D 为 `0.000`，部分冲突的 B-D 为 `0.500`；同稀疏度随机编辑的 `min_sat` 均值 `0.890`，略高于真实任务均值 `0.850` | 合成夹具上“支集重叠+目标冲突”能预测合并满足率；随机编辑多不重叠，未显示任务向量在 `min_sat` 上优于随机 |
+| E3 训练 | 8×1 三值分类器，4 任务×4 seed | 单任务 held-out 准确率 `base=0.375 → tuned=1.000`；24 个合并对 `min_task_acc=0.417`（同稀疏度随机对照 `0.365`）、`min_sat=1.000`（随机 `0.868`）；`conflicts=0`；`corr(jaccard,min_acc)=0.914`、`corr(cosine,min_acc)=0.989` | 合并会明显掉准确率，仅略高于随机；编辑满足率高不等于行为保住；夹具无冲突，冲突相关性不可评估 |
+| E4 手写 | 离散码本生成 toy | live-z：`I(Z;Y\|C)=1.711` bits、`z_codes_used=9/9`、交换 z 输出变化 `102/144`；dead-z 全为 `0` / `1/9` / `0/144` | 指标能区分“用了 z”和“z 坍塌”；36 对只产生 9 种输出，容量有碰撞 |
+| E4 训练 | 256 隐藏元三值生成器 | 6 训练条件：`54/54` 精确、`I(Z;Y\|C)=1.224` bits、`z_codes_used=9/9`、swap `112/216`；held-out 2 条件仅 `8/18`（每条件 `4/9` 多数类），swap `0/72`；dead-z 训练 `34/54`、`I=0`、`1/9`、swap `0/216` | 训练条件上学会因果使用 z；对未见 c 退化为常量输出，未泛化 |
 
-## 1. E1：参数潜空间（QAT 小层）
+## 1. E1：参数潜空间（QAT 小层与真实 MiniLM）
+
+### 1.1 合成 4×16 QAT 小层
 
 **夹具。** `TernaryLinear` 4 行 × 16 列，固定种子；输入 `x∈[−0.5,0.5]^16`，目标由固定 `true_w` 线性生成（带 0.03 噪声）；训练 25 轮 × 96 样本，`Ste::Identity`，`lr=0.0005`；测试 96 样本。训练后导出 `latent`、每行 `scale` 与 `q = quantize_with_scale(latent, scale)`，用 `LowRankResidual::build` 构造 `R` 的 top-r 侧车。
 
@@ -37,7 +46,28 @@ rank=8 mse=0.01974 sidecar_params=80 random_mse=0.58523 random_range=[0.46392,0.
 - 侧车 rank 1/2/4 单调降低 MSE，rank 4 等于 f32 基线；因为 `rows=4`，rank 4 已满秩，rank 8 被 `LowRankResidual::build` 截到 rank 4（`sidecar_params` 同为 80）。这只验证侧车协议与小层重构，不说明所有层都能用 rank 4。
 - 随机方向对照：固定 16 个种子构造同 rank、同 Frobenius 范数的正交随机残差，rank 1/2/4 的 MSE 均值 `0.40697/0.50231/0.63484`（范围分别 `[0.30915,0.50306]`、`[0.35275,0.64916]`、`[0.50157,0.81151]`），都高于 ternary 基线 `0.26450`；而实际残差侧车降到 `0.17102/0.11117/0.01974`。因此收益来自残差子空间的方向，不只是“多加了同能量的秩 r 修正”；该对照只在这个合成小层、固定种子和 16 次随机抽样上成立。
 - boundary margin 的分位数全为正（p10=0.0315，p50=0.2372，p90=0.4350），但 `Pearson(margin, |delta_mse|) = -0.025`：在这个夹具里，margin 大小与“把该 trit 翻到相邻取值造成的 MSE 变化”基本无线性关系。单点翻转影响还取决于输入/输出 scale 与该坐标的权重，不能只用 margin 代替。
-- 与 `WSP-BERT6-RESULTS.md` §3.15 的关系：那边在 MiniLM 上 rank 16 回收 55% 权重差距；这里是 4×16 合成层上的协议复核，不替代真实模型读数。
+
+### 1.2 真实 MiniLM 6 层 `query.weight`
+
+**夹具。** 从 `model.safetensors` 读取 `encoder.layer.{0..5}.attention.self.query.weight`（各 384×384），用 `Weights::to_layer()` 做**行 absmean 三值化**：每行取 `scale = mean(|w|)`，`trit = quantize_with_scale(row, scale)`，残差 `R = W − s·T`。对每层用固定种子生成 64 个随机 probe 输入 `x_j ∈ R^384`（每坐标 `uniform[−1,1]/√384`），比较 f32 输出与三值/侧车输出；`LowRankResidual` 容量 64，在 rank 4/16/64 上截断；随机方向对照用同 rank、同 Frobenius 范数的随机 `U Vᵀ`，每 rank 4 次。这里测的是**单层 query 投影的随机 probe MSE**，不是 STS 全量前向，也不是 `WSP-BERT6-RESULTS.md` §3.15 的 GPTQ g32 三值化。
+
+**读数。**
+
+| layer | rho | margin p50 | pearson(margin, \|delta_mse\|) | rank0 probe_mse | rank4 energy | rank16 energy | rank64 energy |
+|---|---|---|---|---|---|---|---|
+| 0 | 0.5196 | 0.1767 | -0.063 | 0.000820 | 0.080 | 0.229 | 0.577 |
+| 1 | 0.5171 | 0.1790 | -0.081 | 0.000654 | 0.080 | 0.247 | 0.566 |
+| 2 | 0.5223 | 0.1798 | -0.086 | 0.000609 | 0.086 | 0.240 | 0.564 |
+| 3 | 0.5208 | 0.1777 | -0.081 | 0.000614 | 0.057 | 0.209 | 0.561 |
+| 4 | 0.5294 | 0.1787 | -0.086 | 0.000602 | 0.092 | 0.242 | 0.594 |
+| 5 | 0.5211 | 0.1786 | -0.082 | 0.000519 | 0.065 | 0.189 | 0.541 |
+| 均值 | 0.5217 | 0.1784 | -0.080 | 0.000636 | 0.077 | 0.226 | 0.567 |
+
+- `energy = 1 − probe_mse(rank) / probe_mse(rank0)`：top-4 奇异方向回收约 `5.7%–9.2%` probe 残差 MSE，top-16 回收 `18.9%–24.7%`，top-64 回收 `54.1%–59.4%`。top-64 把 probe_mse 从 `0.000519–0.000820` 降到 `0.000238–0.000346`。
+- 随机方向对照：同 rank、同 Frobenius 范数的随机残差没有帮助，反而把 probe_mse 抬高到三值基线之上；rank 64 随机均值范围 `0.001041–0.001648`（各层 mean 约 `0.00105–0.00163`），明显差于三值基线及实际侧车。因而真实残差的低秩方向包含可复用信号，不只是“补了一个等能量矩阵”。
+- 容量代价：`sidecar_params` 在 rank 4/16/64 分别为 `3072 / 12288 / 49152` 个 f32 数/层（`2·384·rank`），相对 147,456 个三值权重不是免费；rank 64 回收约 57% probe MSE，但侧车参数已约为权重个数的三分之一。
+- margin 与单 trit 翻转造成的 probe MSE 变化相关性在 6 层上为 `-0.063` 到 `-0.086`（均值 `-0.080`）：与合成小层一样，margin 不能单独预测单点翻转影响；高残差层（`rho≈0.52`）上也没有变强。
+- 与 `WSP-BERT6-RESULTS.md` §3.15 的关系：那边在 MiniLM 上 rank 16 回收 55% STS 差距、rank 128 回收 75%（GPTQ g32 三值主干、全 STS 1379 对前向）；这里换用 row-absmean 三值化与单层随机 probe，得到 rank16 回收 22.6%、rank64 回收 56.7% 的 **probe MSE**。两者量化方法、指标和域都不同，不能直接互相替代；共同支持的结论只是“三值化残差有结构，低秩侧车有效”，任务级收益仍需 STS/下游前向验证。
 
 ## 2. E2：激活隐空间 census
 
@@ -62,29 +92,52 @@ addition D_carry: pairs=4096 layers=[75, 75, 66, 56, 28]
 - XOR 夹具 4 个输入只出现 3 类隐藏向量，`state_det=1.000`、0 冲突：类数不是输入数，也不是输出数，符合“隐藏空间是有限商”。
 - 加法器 `D_carry`：隐藏类数随深度下降（2304→1232→601→513→513），而 `pre_pr` 从 1.953 升到 6.036；层宽从 75 降到 28，但后层前激活的有效维数反而更高（输出合并/编码把差异压缩到更少的较宽方向）。`carry_conflicts` 在层 0 为 0、层 1–4 非零，是因为三进位 `c1/c2/c3` 分布在层 0/1/2 的不同坐标上，单个中间层的隐藏向量不保证决定完整三进位组合；这不等于进位单元不承重——`WSP-INTERNAL-LOGIC-RESULTS.md` §16 已用 24,576 次强制进位干预给出 `intervention_diff=0`。
 
-## 3. E3：任务向量几何（合成编辑夹具）
+## 3. E3：任务向量几何（合成夹具与训练小网络）
 
-**夹具。** `Net::random(&[4,6,6,2], 0xE3E3)` 为 base；5 个任务直接由 `Edit::SetTrit` 构造（A 改 L0R0 的 3 个坐标，B 改 L0R0 的另 3 个坐标并与 A 重叠 2 个，C/E 改不相交行，D 与 A 重叠并改到不同目标 trit）。`TaskVector::between` 求差分，`merge_tasks` 合并每对任务；`min_sat` 是两个任务各自编辑坐标在合并结果中被满足比例的最小值。
+### 3.1 合成编辑夹具 + 同稀疏度随机基线
+
+**夹具。** `Net::random(&[4,6,6,2], 0xE3E3)` 为 base；5 个任务直接由 `Edit::SetTrit` 构造（A 改 L0R0 的 3 个坐标，B 改 L0R0 的另 3 个坐标并与 A 重叠 2 个，C/E 改不相交行，D 与 A 重叠并改到不同目标 trit）。`TaskVector::between` 求差分，`merge_tasks` 合并每对任务；`min_sat` 是两个任务各自编辑坐标在合并结果中被满足比例的最小值。随机基线对每对任务各生成 16 次同稀疏度随机目标编辑，再合并并测 `min_sat`。
 
 ```text
-pair overlap jaccard conflicts cosine min_target_satisfied merged_edits
-A-B inter=2 jaccard=0.500 conflicts=0 cosine=0.333 min_sat=1.000 merged_edits=4
-A-C inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5
-A-D inter=2 jaccard=0.667 conflicts=2 cosine=0.289 min_sat=0.000 merged_edits=2
-A-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5
-B-C inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5
-B-D inter=1 jaccard=0.250 conflicts=1 cosine=-0.289 min_sat=0.500 merged_edits=3
-B-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5
-C-D inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=4
-C-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=4
-D-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=4
+pair overlap jaccard conflicts cosine min_sat merged_edits random_min_sat
+A-B inter=2 jaccard=0.500 conflicts=0 cosine=0.333 min_sat=1.000 merged_edits=4 random_min_sat=0.979
+A-C inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5 random_min_sat=1.000
+A-D inter=2 jaccard=0.667 conflicts=2 cosine=0.289 min_sat=0.000 merged_edits=2 random_min_sat=0.979
+A-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5 random_min_sat=0.969
+B-C inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5 random_min_sat=1.000
+B-D inter=1 jaccard=0.250 conflicts=1 cosine=-0.289 min_sat=0.500 merged_edits=3 random_min_sat=1.000
+B-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=5 random_min_sat=1.000
+C-D inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=4 random_min_sat=0.969
+C-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=4 random_min_sat=1.000
+D-E inter=0 jaccard=0.000 conflicts=0 cosine=0.000 min_sat=1.000 merged_edits=4 random_min_sat=1.000
 ```
 
 - 无冲突对（包括 A-B 与 A/C 这种有重叠但目标一致的）`min_sat=1.000`；冲突数 2 的 A-D 为 `0.000`，冲突数 1 的 B-D 为 `0.500`。合并后的编辑数也与并集/冲突一致（A-C 3+2=5，A-D 只剩 2 条）。
 - 支集 Jaccard 高不必然冲突（A-B=0.500 但 0 冲突）；只看重叠或余弦（A-D cosine=0.289 仍冲突 2 个）会漏掉目标值冲突。要预测合并结果，至少需要“支集 + 目标值”两套读数。
-- 这是合成任务向量的协议校准，不是训练得到的大模型任务向量，也不证明真实任务的几何可预测合并质量。
+- 同稀疏度随机基线：每对 16 次随机编辑的 `min_sat` 均值 `0.890`（各对 `0.969–1.000`），高于真实 5 任务对的均值 `0.850`。原因是随机稀疏编辑多为不重叠/不冲突，合并几乎总满足两边；而真实夹具里 A-D、B-D 的冲突把 `min_sat` 拉低。因此这组读数没有显示任务向量在 `min_sat` 上优于随机，只验证了合成冲突能压低满足率。
+
+### 3.2 训练任务向量（8×1 三值分类器，4 任务 × 4 seed）
+
+**夹具。** 用 `trit_train::layer::TernaryLinear` 训练单层 8 输入→1 输出三值分类器；输入是 4-bit 模式 `{−1,+1}` 的 4 位（共 16 个模式，`train` 用 8 个奇数奇偶校验模式，held-out 用 8 个偶数奇偶校验模式：`[0,3,5,6,9,10,12,15]`）。4 个任务分别是复制输入位 `0..3` 的符号。base 在全部 16 模式 × 4 任务的混合标签上训练 300 轮；每个任务模型从 base 克隆后，在该任务的 8 个训练模式上微调 400 轮（Adam latent `lr=0.005`，scale `lr=0`，`Ste::Identity`）。抽取 `TaskVector::between(base, tuned)`，对每 seed 的 6 个任务对调用 `merge_tasks`，共 4×6=24 对；对照为每对 8 次同稀疏度随机目标编辑（共 192 次）。
+
+**读数。**
+
+```text
+E3 trained task vectors (8x1 trit layer, 4 tasks, 4 seeds, heldout=8/task)
+  base_holdout_acc=0.375 tuned_holdout_acc_mean=1.000 edit_count_mean=2.00
+  real_pairs=24 jaccard_mean=0.306 conflicts_mean=0.00 cosine_mean=0.496 min_sat_mean=1.000 min_task_acc_mean=0.417
+  random_same_sparsity: min_sat_mean=0.868 min_task_acc_mean=0.365 (trials=192)
+  corr(jaccard,min_acc)=0.914 corr(conflicts,min_acc)=0.000 corr(cosine,min_acc)=0.989
+```
+
+- 单任务微调把 held-out 准确率从 base 的 `0.375` 提到 `1.000`；每个任务平均只改 `2.00` 个 trit（8 个权重 + 1 个 scale 的网络里），说明 task vector 很稀疏。合并后 `min_sat=1.000`（每个任务的全部编辑坐标都被满足），但 `min_task_acc=0.417`：**编辑坐标全满足不代表任务行为保住**，合并仍让准确率从 1.000 掉到约 0.42；相对同稀疏度随机扰动 `0.365` 只有约 5 个百分点的提升，而且只报了均值、没有跨 seed 置信区间，不能当作强优势。
+- `min_sat` 上真实合并 `1.000` 高于随机 `0.868`，因为真实任务对 `conflicts_mean=0.00`（4 个复制不同输入位的任务，task vector 没有相互矛盾的目标）；随机对照则可能产生冲突。`conflicts` 在 24 对里全为 0，方差为 0，所以 `corr(conflicts,min_acc)=0.000` **不代表冲突与准确率无关**，只表示这个夹具没有冲突可评估；冲突对 `min_sat` 的影响只在 3.1 合成夹具里验证。
+- `corr(jaccard,min_acc)=0.914`、`corr(cosine,min_acc)=0.989` 是 24 个任务对上的描述性相关，样本小且 `conflicts` 恒定，不能外推为“几何量可预测真实模型合并质量”；它们只说明在这个微型夹具里，不同 seed/任务对之间的几何差异和合并后准确率同向变化。
+- 这是 8 输入×1 输出、4 个复制任务的玩具分类器，不是 MiniLM/LLM 的 task vector 数据集；没有 gauge 对齐、没有 scale 更新、没有多任务/多 seed 之外的领域泛化验证。
 
 ## 4. E4：离散码本条件生成 toy
+
+### 4.1 手写 live/dead 对照
 
 **夹具。** 单层 `Net`，输入 `[c0,c1,z0,z1,Pos]`（条件 `c∈{−1,+1}²` 共 4 个，隐码本 `z∈{−1,0,+1}²` 共 9 个，常量 `Pos`），输出 2 个 trit（9 种可能）。live 权重让 `c` 与 `z` 都参与，dead-z 对照组把 `z` 两列权重置 0；穷举 `4×9=36` 个 `(c,z)`。
 
@@ -95,12 +148,26 @@ dead-z(对照): pairs=36 distinct_outputs=4 z_codes_used=1/9 swap_changed=0/144 
 
 - 交换 `z` 改变输出的比例从 0.708 降到 0，`I(Z;Y|C)` 从 1.711 bits 降到 0；`z_codes_used`（不同 z 是否对应不同的“c→输出”函数）从 9/9 降到 1/9。三个指标都能检测“隐码本被使用 / 坍塌”。
 - live 网 36 个 `(c,z)` 对只产生 9 种输出，等于 2-trit 输出上限；这说明离散码本容量与输出容量之间存在多对一碰撞，不能把不同 `z` 当成可区分的隐状态除非读出能区分。
-- 这是手写 toy，不是训练生成的 VAE/diffusion/LLM；只证明指标和穷举协议能在三值小网上工作。
+
+### 4.2 可训练三值生成器（6 训练条件 / 2 held-out c）
+
+**夹具。** 输入 6 维 `[c0,c1,c2,z0,z1,1]`：`c∈{−1,+1}^3` 共 8 个条件（`c` 索引 `[2,5]` 留作 held-out，其余 6 个训练），`z∈{−1,0,+1}²` 共 9 个码；目标 `y=(c[i0],c[i1])`，其中 `(i0,i1)` 由 9 个 z 码索引选择（9 个 z 对应 9 个不同的 c→y 函数）。生成器是两层 `TernaryLinear`：隐藏层 256 行 × 6 列，后接 f32 `tanh` 激活，输出层 2 行 × 256 列；两层均为 `Ste::Identity` QAT，Adam latent `lr=0.002`、scale `lr=0.0002`，训练 600 epoch（每 epoch 54 个训练样本，固定 seed 打乱）。推理把输出 logit `>0` 读成 `Pos`、否则读成 `Neg`（不产生 `Zero`，所以 2 输出实际最多 4 种输出）。dead-z 对照把 `z0,z1` 输入固定为 0。
+
+```text
+E4 trained-live-z: pairs=54 distinct_outputs=4 z_codes_used=9/9 swap_changed=112/216 (0.519) I(Z;Y|C)=1.224 bits
+  train_conditions=6 train_exact=54/54 heldout_exact=8/18 heldout_swap_changed=0/72
+E4 trained-dead-z(对照): pairs=54 distinct_outputs=2 z_codes_used=1/9 swap_changed=0/216 (0.000) I(Z;Y|C)=0.000 bits
+  train_conditions=6 train_exact=34/54 heldout_exact=8/18 heldout_swap_changed=0/72
+```
+
+- 6 个训练条件上 live-z 全部 `54/54` 精确，`z_codes_used=9/9`、`I(Z;Y|C)=1.224` bits、交换 z 改变 `112/216` 输出，`distinct_outputs=4` 已用满 ±1 两输出的 4 种组合。dead-z 在训练条件上最高 `34/54`，`z_codes_used=1/9`、`I=0`、swap 变化 `0/216`，指标把“学会用 z”和“z 没用”分开。
+- held-out 的 2 个 c 条件（18 对）只有 `8/18` 精确，且 `heldout_swap_changed=0/72`：模型在所有 z 上给 held-out c 输出常量，`8/18` 就是每条件 4/9 的多数类基线。也就是说，它学会了在 6 个训练条件内使用 9 个 z 码，但没有泛化到未见条件；按设计判据记为**训练条件上隐空间因果可用、未见条件不泛化**的边界结果，而不是已解决的条件生成。
+- 这是 256 隐藏元的微型生成器，隐藏激活是 f32 `tanh`，不是全离散三值激活网络；也不是 VAE/diffusion/LLM 的隐空间，不把 `I=1.224` 当成生成模型质量读数。
 
 ## 5. 未证与边界
 
-- E1 只测一个合成 4×16 QAT 层、固定种子；没有在 MiniLM 或多层网络重复，不声称 margin 与翻转敏感度的关系在所有层成立。随机方向对照使用 16 个固定种子，结论受抽样数和 4×16 形状限制。
+- E1 合成夹具只测一个 4×16 QAT 层、固定种子；真实分支只测 MiniLM 6 层 `query.weight` 的 row-absmean 三值化与随机 probe，不是 GPTQ g32，也不是 STS 全量 1379 对前向，因此不能与 `WSP-BERT6-RESULTS.md` §3.15 的验证集 Pearson 直接换算；margin 相关性弱只说明单层单点翻转下 margin 不是充分统计量。随机方向对照在真实分支每 rank 只有 4 次、在合成分支 16 次。
 - E2 的 `at_least_two_ones` 状态是 `min(#1,2)`（输出/语言状态），不是前缀树最小 DFA 的 7 状态；`state_det=1` 仅对这个状态定义成立。最小 3 单元子集只证明“决定状态”和可达类上的 `state_det`；单坐标干预覆盖 15 词 × 9 坐标（`Pos↔Neg`），子集强制覆盖 120 个词×模式及全部 `3^9` 隐藏向量，说明子集干预不忠实，但不能推出“隐藏单元因果无关”。
-- E3 用合成 `Edit::SetTrit` 构造任务，不涉及训练收敛、scale 变化或真实模型合并泛化；结论限于合并投票在合成冲突上的行为。
-- E4 是手写一个生成 toy，没有学习、没有先验/后验、没有 VAE/diffusion 随机采样；不能把 `I(Z;Y|C)=1.711` 当成生成模型隐空间质量读数。
+- E3 合成夹具用 `Edit::SetTrit` 构造任务，不涉及训练收敛、scale 变化；随机基线 `min_sat` 未优于同稀疏度随机。训练夹具是 8×1 微型分类器（4 个复制位任务、4 seed、24 对），train/held-out 按奇偶模式划分，无冲突任务对，`conflicts` 相关性不可评估；`min_task_acc` 仅略高于随机对照，样本小且无置信区间，结论不能外推到真实模型任务向量合并。
+- E4 手写 toy 与可训练生成器都是 2 trit 输出的微型离散条件生成；可训练版隐藏层用 f32 `tanh`，仅一层 256 隐藏元、单一 seed、6 训练条件，held-out 条件退化为常量输出（`8/18`、swap `0/72`）；没有先验/后验、没有 VAE/diffusion 随机采样，不把 `I(Z;Y|C)` 当作真实生成模型指标。
 - 没有新增 Lean 锚点，也没有在主 `crates/` 加入生产代码；本批读数只在独立 benchmark workspace 可复算。
