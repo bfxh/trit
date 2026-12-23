@@ -57,8 +57,22 @@ Z3_ASSET = {
 RELEASE_BASE = "https://github.com/verus-lang/verus/releases/download"
 Z3_BASE = "https://github.com/Z3Prover/z3/releases/download/z3-4.16.0"
 
-# Kani harness：`crates/trit-core/kani/proofs.rs` 里逐条 `#[kani::proof]`。
-KANI_HARNESSES = ("not_involution", "and_commutes", "de_morgan")
+# Kani harness：`crates/trit-core/kani/proofs.rs` 与 `crates/trit-ops/kani/proofs.rs`
+# 里逐条 `#[kani::proof]`。每项是 `(package, harness, extra_args)`。
+# trit-ops 的 `--no-overflow-checks` 让 Kani 按 IEEE-754 语义验证 NaN/Inf 特殊值
+# 路径（否则 CBMC 把 NaN 当作 UB 检查失败）；断言仍全部保留。
+KANI_HARNESSES = (
+    ("trit-core", "not_involution", ()),
+    ("trit-core", "and_commutes", ()),
+    ("trit-core", "de_morgan", ()),
+    ("trit-ops", "mask_lut_matches_bits", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ops", "hsum_concrete_lane_order", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ops", "row_dot_mask_empty_and_zero", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ops", "row_dot_f32_tail_lengths", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ops", "row_dot_f32_special_tail", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ops", "quantize_rejects_nonfinite_all_bits", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+    ("trit-ops", "quantize_rejects_unaligned", ("--lib", "--features", "bench-tools", "--no-overflow-checks")),
+)
 
 # proptest：`crates/trit-core/tests/proptest_algebra.rs` 的三个模块名，也是测试过滤词。
 PROPTEST_TARGETS = ("kleene", "lukasiewicz", "bochvar")
@@ -301,7 +315,7 @@ def kani_version(env: dict[str, str]) -> tuple[str, str]:
 
 
 def run_kani(report: dict[str, object], env: dict[str, str], args: argparse.Namespace) -> None:
-    """逐条跑 `crates/trit-core/kani/proofs.rs` 的 harness；缺工具链记一条 skip。"""
+    """逐条跑 trit-core / trit-ops 的 Kani harness；缺工具链记一条 skip。"""
     version, error = kani_version(env)
     if error:
         report["engines"].append(  # type: ignore[union-attr]
@@ -316,10 +330,10 @@ def run_kani(report: dict[str, object], env: dict[str, str], args: argparse.Name
         )
         return
     cargo = find_tool("cargo")
-    for harness in KANI_HARNESSES:
+    for package, harness, extra_args in KANI_HARNESSES:
         started = time.monotonic()
         result = run(
-            [cargo, "kani", "-p", "trit-core", "--harness", harness], env, ROOT
+            [cargo, "kani", "-p", package, *extra_args, "--harness", harness], env, ROOT
         )
         output = result.stdout + result.stderr
         if not args.json:

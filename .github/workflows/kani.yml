@@ -61,7 +61,7 @@ jobs:
           cargo install --locked kani-verifier@0.68.0
           cargo kani setup
 
-      - name: Verify Ternary algebra
+      - name: Verify Ternary algebra and trit-ops simd guardrails
         run: |
           python3 scripts/verify.py --engine kani --report kani-report.json || true
           python3 scripts/verify_report_gate.py kani-report.json --strict

@@ -1,0 +1,6 @@
+### SIMD 浮点内核补齐 Kani 可行边界与位精确护栏
+
+- 新增 `crates/trit-ops/kani/proofs.rs` 并在 `scripts/verify.py --engine kani` 纳入 7 条 trit-ops harness：`mask_lut_matches_bits`（符号 byte×lane 覆盖整张 256×8 表）、`hsum_concrete_lane_order`、`row_dot_mask_empty_and_zero`、`row_dot_f32_tail_lengths`（0/1/7/15/16/17/31 尾路径与标量逐位一致）、`row_dot_f32_special_tail`（NaN/±Inf/MAX/MIN_POSITIVE/subnormal/Inf×0）、`quantize_rejects_nonfinite_all_bits`（全部非有限 `u32` 位模式）、`quantize_rejects_unaligned`；`kani.yml` 同一 job 运行并上传报告，`.github/proof-touch-protected.txt` 的 `[kani]` 域加入 `crates/trit-ops/kani/**`。
+- 记录 Kani 0.68 的硬边界：`_mm256_fmadd_ps`（`simd_fma`）与 `_mm256_cvtph_ps`（`simd_cast`）未建模，FMA/F16C 整函数不可证；`row_dot_mask` 非空掩码查表参与 `_mm256_sub_ps` 触发 CBMC 浮点溢出检查（`--no-overflow-checks` 也关不掉该 intrinsic 检查）。
+- 新增真机位精确护栏 `crates/trit-ops/src/simd/tests_precision.rs`：带权 `x[k]=2^k` 的 3^8 掩码空间穷举（非活跃 56 车道塞 NaN/±Inf/MAX/subnormal）、`row_dot_mask2` 两行同空间穷举、多字行边界、f32 前缀 n=0..129、f16 前缀 n=0..65、q4 0..4 块与非 18 字节倍数尾部、f32/f16/q4 特殊值分类断言。
+- 护栏修出标量回退的真实符号位分叉：`scalar::row_dot_f32` / `row_dot_f16` 空行 `.sum()` 返回 `-0.0`，AVX2 `hsum(+0)` 返回 `+0.0`；改为显式从 `+0.0` 累加，并把标量实现拆到 `crates/trit-ops/src/simd/scalar.rs` 以腾出 `simd.rs` 模块预算；`Cargo.toml` 补 `cfg(kani)` check-cfg，`VERIFICATION.md` §7 / `LEAN.md` 同步更新。
