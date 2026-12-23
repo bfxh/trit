@@ -29,7 +29,6 @@ pub(crate) const MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_CONNS: usize = 64;
 /// 会话数上限：只增不删的客户端不该把进程撑爆。
 const MAX_SESSIONS: usize = 64;
-
 const SESSION_HEADER: &str = "mcp-session-id";
 const VERSION_HEADER: &str = "mcp-protocol-version";
 /// 会话表：一个会话一份 `Mcp`，缓存与指标各自独立。
@@ -37,7 +36,6 @@ const VERSION_HEADER: &str = "mcp-protocol-version";
 struct Sessions {
     map: Mutex<HashMap<String, Mcp>>,
 }
-
 impl Sessions {
     fn get(&self, id: &str) -> Option<Mcp> {
         self.map.lock().ok()?.get(id).cloned()
@@ -62,7 +60,6 @@ impl Sessions {
             .unwrap_or(false)
     }
 }
-
 /// 绑定监听并阻塞服务，直到进程退出或监听失败；每连接一线程，起不来就还并发位、不拖垮 accept。
 pub(crate) fn serve(addr: &str) -> Result<(), String> {
     let (listener, bound) = bind(addr)?;
@@ -107,6 +104,9 @@ fn handle(stream: &mut TcpStream, sessions: &Sessions, bodies: &BodyBudget) -> i
 }
 
 fn post(stream: &mut TcpStream, sessions: &Sessions, request: &Request) -> io::Result<()> {
+    if let Err(body) = batch::precheck(&request.body) {
+        return respond(stream, 413, &[], body.as_bytes());
+    }
     let parsed: Value = match serde_json::from_slice(&request.body) {
         Ok(value) => value,
         Err(error) => {
@@ -229,4 +229,4 @@ mod tests;
 #[rustfmt::skip] #[cfg(test)] #[path = "http_round44_tests.rs"] mod round44_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round45_tests.rs"] mod round45_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round50_tests.rs"] mod round50_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round51_tests.rs"] mod round51_tests;
 #[cfg(test)]
 #[path = "http_round53_tests.rs"]
-mod round53_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round56_tests.rs"] mod round56_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round59_tests.rs"] mod round59_tests;
+mod round53_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round56_tests.rs"] mod round56_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round59_tests.rs"] mod round59_tests; #[rustfmt::skip] #[cfg(test)] #[path = "http_round60_tests.rs"] mod round60_tests;

@@ -11,8 +11,8 @@
 
 use serde_json::{Value, json};
 
+mod limit;
 mod tile;
-
 use crate::analyze::{
     Analysis, EditImpact, PairAnalysis, PairImpact, TripleAnalysis, TripleImpact,
 };
@@ -27,7 +27,6 @@ use crate::rebase::RebaseReport;
 use crate::repair::Repair;
 use crate::trit::Trit;
 #[rustfmt::skip] use crate::{codec::checksum, edit::{Cost, Edit, Patch}};
-
 mod compose;
 pub use compose::{
     behavior_from_value, behavior_to_value, checkpoint_from_value, checkpoint_to_value,
@@ -36,7 +35,6 @@ pub use compose::{
 
 /// 补丁线格式版本。
 pub const PATCH_VERSION: u64 = 1;
-
 /// 补丁 → JSON。
 #[must_use]
 pub fn patch_to_value(patch: &Patch) -> Value {
@@ -115,7 +113,8 @@ pub fn patch_from_value(value: &Value) -> Result<Patch> {
         .get("edits")
         .and_then(Value::as_array)
         .ok_or_else(|| wire("patch.edits 必须是数组"))?;
-    let mut out = Vec::with_capacity(edits.len());
+    limit::check_edits(edits.len())?;
+    let mut out = Vec::new();
     for edit in edits {
         out.push(edit_from_value(edit)?);
     }
@@ -559,7 +558,8 @@ pub fn patch_from_candidate(value: &Value) -> Result<Patch> {
     if edits.is_empty() {
         return Err(wire("候选 edits 不能为空"));
     }
-    let mut out = Vec::with_capacity(edits.len());
+    limit::check_edits(edits.len())?;
+    let mut out = Vec::new();
     for edit in edits {
         out.push(edit_from_value(edit)?);
     }
