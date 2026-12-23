@@ -1,8 +1,8 @@
 //! E3：任务向量几何。保留合成编辑夹具，并增加同稀疏度随机基线；
-//! 另由 `trained` 子模块给出真实 QAT 训练得到的小网络任务向量验证。
+//! 另由 `trained` 与 `conflict` 子模块给出真实 QAT 训练得到的小网络任务向量验证。
 
+mod conflict;
 mod trained;
-
 use std::collections::{BTreeMap, HashSet};
 
 use trit_wspace::edit::{Edit, Patch};
@@ -12,7 +12,6 @@ use trit_wspace::task_merge::merge_tasks;
 
 use super::util::next_unit;
 use trit_wspace::Trit;
-
 fn trit_diff_vec(base: &Net, tv: &TaskVector) -> Vec<f64> {
     let total: usize = base.layers().iter().map(|l| l.trits().len()).sum();
     let mut v = vec![0.0f64; total];
@@ -226,6 +225,7 @@ pub fn synthetic() {
 /// 训练得到的小型任务向量：几何量是否预测合并后保持表现，并对照同稀疏度随机扰动。
 pub fn trained_tasks() {
     trained::run();
+    conflict::run();
 }
 
 /// 供文档脚本之外的单测核对随机基线满足率落在 `[0, 1]`。
