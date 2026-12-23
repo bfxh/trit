@@ -145,6 +145,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "trit-train"
+version = "0.12.0"
+dependencies = [
+ "trit-core",
+ "trit-learn",
+]
+
+[[package]]
 name = "trit-wspace"
 version = "0.12.0"
 dependencies = [
@@ -181,6 +189,7 @@ dependencies = [
 name = "wsp-internal-logic"
 version = "0.1.0"
 dependencies = [
+ "trit-train",
  "trit-wspace",
 ]
 

@@ -88,6 +88,16 @@ repair: faulty_surface_diff=1024 edits=1 evaluated=58 restored_D_out_diff=0 rest
   `q0_10` 的权重从 `0` 改成 `+1`，而不是恢复 `c1` 权重。因此隐藏进位读数仍全对，
   强制进位干预却有 `1024` 次不一致：**行为修复 ≠ 机制恢复**，I/O 穷举无法代替 L-D 干预。
 
+## 隐空间最小实验（E1–E4）
+
+独立入口（复用同一 benchmark workspace；读数见 `docs/research/WSP-LATENT-SPACE-RESULTS.md`）：
+
+```bash
+cargo run --release --bin wsp-internal-logic -- --latent
+```
+
+覆盖 E1 参数潜空间（QAT 小层 + `LowRankResidual` 侧车）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量支集/冲突/合并满足率、E4 离散码本条件生成 toy（live-z 与 dead-z 对照）。
+
 ## 已做与未做
 
 已做：轨迹提取与穷尽干预（`--trace` / `--intervene`）、Tracr 反向闭环（10 个程序）、

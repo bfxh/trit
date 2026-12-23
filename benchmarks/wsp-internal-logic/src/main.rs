@@ -8,7 +8,6 @@
 //! 域写在输出里（`max_len` 与 `words`），域外不主张任何等价性。
 //! **「最小」是相对声明域的最小**：域截断后「剩余可扩展长度」成为状态的一部分，
 //! 所以域内状态数会大于该语言在全域上的经典最小 DFA（本例域内 7、全域 3）。
-
 mod addition;
 mod audit;
 mod cases;
@@ -16,10 +15,10 @@ mod compile;
 mod declared;
 mod dfa;
 mod intervene;
+mod latent;
 mod recurrent;
 mod trace;
 mod word;
-
 use trit_wspace::Trit;
 
 /// 一个案例的读数。
@@ -400,6 +399,7 @@ fn main() {
         .find(|a| a.starts_with("--"));
     match flag {
         Some("--addition") => return addition::demo(),
+        Some("--latent") => return latent::demo(),
         Some("--budget") => return budget(),
         Some("--trace-cell") => return trace_cell(),
         Some("--audit") => return audit_demo(),
