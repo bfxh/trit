@@ -399,7 +399,7 @@ fn main() {
         .find(|a| a.starts_with("--"));
     match flag {
         Some("--addition") => return addition::demo(),
-        Some("--latent") => return latent::demo(),
+        Some("--latent") => return latent::dispatch(&args),
         Some("--budget") => return budget(),
         Some("--trace-cell") => return trace_cell(),
         Some("--audit") => return audit_demo(),
