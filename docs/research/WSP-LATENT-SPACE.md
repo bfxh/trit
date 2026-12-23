@@ -1,7 +1,7 @@
 # 权重神经网络的隐空间：八种对象、判据与实验设计
 
 > 状态：**问题定义与实验设计**（2026-12-23）。本文不主张新实现或新读数；引用的数字都来自仓内既有文档，入口见文末。
-> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线与训练任务向量、E4 可训练生成器（入口 `--latent` / `--latent --real`）。
+> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量、E4 可训练生成器（入口 `--latent` / `--latent --real`）。
 > 关联：[WSP-INTERNAL-LOGIC.md](WSP-INTERNAL-LOGIC.md)（从特征到程序）、[WSP-INTERNAL-LOGIC-RESULTS.md](WSP-INTERNAL-LOGIC-RESULTS.md)（有界域穷举读数）、[WSP-BERT6-RESULTS.md](WSP-BERT6-RESULTS.md)（真实激活与残差侧车）、[WSP-RESEARCH-ROADMAP.md](WSP-RESEARCH-ROADMAP.md)。
 
 ## 0. 结论先行
@@ -264,6 +264,6 @@ INR 把对象写成坐标到值的函数 `f_θ: R^d→R^c`（例如图像/体素
 | 内部逻辑与轨迹 | `benchmarks/wsp-internal-logic/`、`docs/research/WSP-INTERNAL-LOGIC*.md` | 最小 DFA、`compile_cell`、`runCellTrace`、承重干预 |
 | 加法隐性推理 | `benchmarks/wsp-internal-logic` 的 `--addition`、`WSP-INTERNAL-LOGIC-RESULTS.md` §16 | 进位读数与“行为恢复≠机制恢复”负结果 |
 | 真实模型残差侧车 | `docs/research/WSP-BERT6-RESULTS.md` §3.15 | rank 16/128 侧车与 STS 对照读数 |
-| 隐空间最小实验 | `benchmarks/wsp-internal-logic` 的 `--latent`、`--latent --real`、`WSP-LATENT-SPACE-RESULTS.md` | E1 参数/真实 MiniLM probe、E2 激活 census、E3 任务向量、E4 离散生成与可训练生成器 |
+| 隐空间最小实验 | `benchmarks/wsp-internal-logic` 的 `--latent`、`--latent --real`、`WSP-LATENT-SPACE-RESULTS.md` | E1 参数/真实 MiniLM probe、E2 激活 census、E3 任务向量与真冲突任务对、E4 离散生成与可训练生成器 |
 
 本文只定义问题和实验协议；E1–E4 的读数、负结果与边界在各自独立文档中登记，不把设计当结果。

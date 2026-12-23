@@ -91,6 +91,10 @@
       "lines": 249
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/conflict.rs",
+      "lines": 491
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/latent/e3/trained.rs",
       "lines": 280
     },

@@ -98,7 +98,7 @@ TRIT_MINILM_SAFETENSORS=/path/to/model.safetensors \
   cargo run --release --bin wsp-internal-logic -- --latent --real
 ```
 
-覆盖 E1 参数潜空间（4×16 QAT 小层 + `LowRankResidual` 侧车，以及真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe 复算）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量（合成编辑夹具 + 同稀疏度随机基线 + 8×1 训练小网络任务向量）、E4 离散码本条件生成 toy（手写 live-z/dead-z 对照 + 256 隐藏元可训练三值生成器，含 held-out 条件探针）。`--real` 所需 `all-MiniLM-L6-v2` `model.safetensors` 不放进仓库，用 `TRIT_MINILM_SAFETENSORS` 指向本地快照；快照与 SHA256 见结果文档 §0。
+覆盖 E1 参数潜空间（4×16 QAT 小层 + `LowRankResidual` 侧车，以及真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe 复算）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量（合成编辑夹具 + 同稀疏度随机基线 + 8×1 训练小网络任务向量 + 4→16→1 两层真冲突任务向量，8 seed、相反/交叉任务对）、E4 离散码本条件生成 toy（手写 live-z/dead-z 对照 + 256 隐藏元可训练三值生成器，含 held-out 条件探针）。`--real` 所需 `all-MiniLM-L6-v2` `model.safetensors` 不放进仓库，用 `TRIT_MINILM_SAFETENSORS` 指向本地快照；快照与 SHA256 见结果文档 §0。
 
 ## 已做与未做
 
