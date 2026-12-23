@@ -59,15 +59,13 @@ impl Rail {
         if pos.iter().zip(&neg).any(|(p, n)| p & n != 0) {
             return None;
         }
-        let used = len % TRITS_PER_WORD;
-        if used != 0 {
-            let mask = !0u64 << used;
-            let last = pos.len() - 1;
-            if (pos[last] | neg[last]) & mask != 0 {
-                return None;
-            }
-        }
-        Some(Self { pos, neg, len })
+        let mask = match (len, len % TRITS_PER_WORD) {
+            (0, _) => !0u64,
+            (_, 0) => 0,
+            (_, used) => !0u64 << used,
+        };
+        let last = pos.len() - 1;
+        (((pos[last] | neg[last]) & mask) == 0).then_some(Self { pos, neg, len })
     }
 
     /// trit 个数。

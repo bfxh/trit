@@ -200,6 +200,10 @@ import TritFormal.Spec.RailSpec
 import TritFormal.RailRefines
 import TritFormal.Spec.TrytesSpec
 import TritFormal.TrytesRefines
+import TritFormal.Spec.RailBitsSpec
+import TritFormal.RailBitsRefines
+import TritFormal.Spec.RailDotSpec
+import TritFormal.RailDotRefines
 import TritFormal.IrFold
 import TritFormal.IrCse
 import TritFormal.Spec.EvalSpec

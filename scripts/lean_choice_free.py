@@ -10,7 +10,7 @@
 `IrEvalRefines.lean` 因沿用 `IrSemantics` / `IrCert.evalOp`、
 `PackRowRefines.lean` 因沿用 `Classical.choice`、
 `MaskLutRefines.lean` 因沿用 `Classical.choice`、
-`RailRefines.lean` / `TrytesRefines.lean` 因沿用 `Classical.choice` 与列表/整数库引理，
+`RailRefines.lean` / `TrytesRefines.lean` / `RailBitsRefines.lean` / `RailDotRefines.lean` 因沿用 `Classical.choice` 与列表/整数库引理，
 同样只继承 `Classical.choice`。
 
 `lean_axioms.py` 只查 sorry/admit/axiom；这里补的是"证明确实可执行、没偷偷
@@ -46,6 +46,8 @@ TARGETS = {
     "lean/TritFormal/MaskLutRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/RailRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/TrytesRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/RailBitsRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/RailDotRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 

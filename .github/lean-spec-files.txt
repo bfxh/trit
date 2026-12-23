@@ -10,3 +10,5 @@ lean/TritFormal/Spec/PackRowSpec.lean
 lean/TritFormal/Spec/MaskLutSpec.lean
 lean/TritFormal/Spec/RailSpec.lean
 lean/TritFormal/Spec/TrytesSpec.lean
+lean/TritFormal/Spec/RailBitsSpec.lean
+lean/TritFormal/Spec/RailDotSpec.lean
