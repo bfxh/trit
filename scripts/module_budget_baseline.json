@@ -72,7 +72,11 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent.rs",
-      "lines": 737
+      "lines": 624
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e2.rs",
+      "lines": 277
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/main.rs",

@@ -8,7 +8,9 @@
 //!
 //! 这是有界实验读数，不把 E1 的小层、E3 的合成编辑或 E4 的 toy 外推到 f32 大模型。
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+mod e2;
+
+use std::collections::{BTreeMap, HashSet};
 
 use trit_train::layer::TernaryLinear;
 use trit_train::quant::{Ste, quantize_with_scale};
@@ -18,8 +20,6 @@ use trit_wspace::residual::LowRankResidual;
 use trit_wspace::task::TaskVector;
 use trit_wspace::task_merge::merge_tasks;
 use trit_wspace::trit::Trit;
-
-use crate::{addition, cases, word};
 
 fn next_unit(seed: &mut u64) -> f64 {
     *seed = seed
@@ -34,6 +34,27 @@ fn uniform(seed: &mut u64) -> f64 {
 
 fn dot_f64(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+/// 用 Gram-Schmidt 生成 `rows x cols` 正交列（两遍正交化），作为随机方向对照的基。
+fn orthonormal_columns(rows: usize, cols: usize, seed: &mut u64) -> Vec<Vec<f64>> {
+    let mut out: Vec<Vec<f64>> = Vec::with_capacity(cols);
+    while out.len() < cols {
+        let mut v: Vec<f64> = (0..rows).map(|_| uniform(seed)).collect();
+        for _ in 0..2 {
+            for q in &out {
+                let proj = dot_f64(&v, q);
+                for (vi, qi) in v.iter_mut().zip(q) {
+                    *vi -= proj * qi;
+                }
+            }
+        }
+        let norm = dot_f64(&v, &v).sqrt();
+        if norm > 1e-12 {
+            out.push(v.into_iter().map(|x| x / norm).collect());
+        }
+    }
+    out
 }
 
 fn dot_f32(a: &[f32], b: &[f32]) -> f64 {
@@ -238,7 +259,13 @@ fn e1_parameter_latent() {
     sorted_m.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let corr = pearson(&margins, &flip_loss_delta);
 
-    // 低秩残差侧车：rank 扫描（0/1/2/4/8），用现有 LowRankResidual。
+    // 低秩残差侧车：rank 扫描（0/1/2/4/8），用现有 LowRankResidual；
+    // 同 rank、同 Frobenius 范数的随机方向残差作为对照（16 个固定种子）。
+    let flat_y: Vec<f64> = y_test.iter().flatten().copied().collect();
+    let x_test_f: Vec<Vec<f64>> = x_test
+        .iter()
+        .map(|x| x.iter().map(|v| f64::from(*v)).collect())
+        .collect();
     let mut rank_lines = Vec::new();
     for rank in [0usize, 1, 2, 4, 8] {
         let sidecar = if rank == 0 {
@@ -258,10 +285,57 @@ fn e1_parameter_latent() {
                 preds.push(y);
             }
         }
-        let flat_y: Vec<f64> = y_test.iter().flatten().copied().collect();
         let loss = mse(&preds, &flat_y);
         let params = sidecar.as_ref().map_or(0, LowRankResidual::params);
-        rank_lines.push(format!("rank={rank} mse={loss:.5} sidecar_params={params}"));
+        let mut line = format!("rank={rank} mse={loss:.5} sidecar_params={params}");
+        if let Some(s) = &sidecar {
+            let mut corr = vec![vec![0.0f64; COLS]; ROWS];
+            for r in 0..ROWS {
+                for c in 0..COLS {
+                    let mut unit = vec![0.0f32; COLS];
+                    unit[c] = 1.0;
+                    corr[r][c] = s.correction_direct(r, &unit);
+                }
+            }
+            let fro = corr.iter().flatten().map(|v| v * v).sum::<f64>().sqrt();
+            let effective_rank = s.rank().max(1);
+            let mut rand_losses = Vec::new();
+            for trial in 0..16usize {
+                let mut rseed = 0xE1C0_u64 + (rank as u64) * 991 + trial as u64 * 17;
+                let u_cols = orthonormal_columns(ROWS, effective_rank, &mut rseed);
+                let v_cols = orthonormal_columns(COLS, effective_rank, &mut rseed);
+                let scale = fro / (effective_rank as f64).sqrt();
+                let mat: Vec<Vec<f64>> = (0..ROWS)
+                    .map(|r| {
+                        (0..COLS)
+                            .map(|c| {
+                                scale
+                                    * (0..effective_rank)
+                                        .map(|k| u_cols[k][r] * v_cols[k][c])
+                                        .sum::<f64>()
+                            })
+                            .collect()
+                    })
+                    .collect();
+                let mut rpreds = Vec::with_capacity(TEST * ROWS);
+                for (ti, x) in x_test_f.iter().enumerate() {
+                    for r in 0..ROWS {
+                        rpreds.push(tri_preds[ti][r] + dot_f64(&mat[r], x));
+                    }
+                }
+                rand_losses.push(mse(&rpreds, &flat_y));
+            }
+            let mean = rand_losses.iter().sum::<f64>() / rand_losses.len() as f64;
+            let min = rand_losses.iter().copied().fold(f64::INFINITY, f64::min);
+            let max = rand_losses
+                .iter()
+                .copied()
+                .fold(f64::NEG_INFINITY, f64::max);
+            line.push_str(&format!(
+                " random_mse={mean:.5} random_range=[{min:.5},{max:.5}]"
+            ));
+        }
+        rank_lines.push(line);
     }
 
     println!("E1 参数潜空间（4x16 QAT 线性层，seed 固定，train={TRAIN} test={TEST}）");
@@ -274,187 +348,6 @@ fn e1_parameter_latent() {
     );
     for line in rank_lines {
         println!("  {line}");
-    }
-}
-
-/// 行矩阵的参与率 `(Σσ²)² / Σσ⁴ = trace(C)² / trace(C²)`（C=AᵀA）。
-fn participation_ratio(rows: &[Vec<f64>]) -> f64 {
-    if rows.is_empty() {
-        return 0.0;
-    }
-    let w = rows[0].len();
-    let mut gram = vec![vec![0.0f64; w]; w];
-    for row in rows {
-        for i in 0..w {
-            for j in 0..w {
-                gram[i][j] += row[i] * row[j];
-            }
-        }
-    }
-    let trace: f64 = (0..w).map(|i| gram[i][i]).sum();
-    let trace_sq: f64 = gram.iter().flatten().map(|v| v * v).sum();
-    if trace_sq == 0.0 {
-        0.0
-    } else {
-        trace * trace / trace_sq
-    }
-}
-
-fn majority_determinism(map: &HashMap<Vec<i8>, HashMap<usize, usize>>) -> (f64, usize) {
-    let total: usize = map.values().map(|m| m.values().sum::<usize>()).sum();
-    let agree: usize = map
-        .values()
-        .map(|m| m.values().copied().max().unwrap_or(0))
-        .sum();
-    let conflicts = map.values().filter(|m| m.len() > 1).count();
-    (agree as f64 / total.max(1) as f64, conflicts)
-}
-
-/// E2：激活隐空间 census。夹具：`at_least_two_ones`、2-bit XOR、加法器 `D_carry`。
-fn e2_activation_census() {
-    println!("E2 激活隐空间 census");
-
-    // 2.1 at_least_two_ones：15 串、9 个隐藏单元，状态 = min(#1, 2)。
-    let case = cases::at_least_two_ones();
-    let words = word::all_words(case.max_len);
-    let mut hidden_classes: HashSet<Vec<i8>> = HashSet::new();
-    let mut pre_rows = Vec::new();
-    let mut hidden_for_word = Vec::new();
-    let mut state_for_word = Vec::new();
-    for w in &words {
-        let input = word::encode(w, case.max_len);
-        let pre = case.net.pre_activations(&input).expect("enc");
-        let hidden: Vec<i8> = pre[0].iter().map(|v| Trit::sign_of(*v).to_i8()).collect();
-        hidden_classes.insert(hidden.clone());
-        hidden_for_word.push(hidden);
-        state_for_word.push(w.iter().filter(|t| **t == Trit::Pos).count().min(2));
-        pre_rows.push(pre[0].iter().map(|v| f64::from(*v)).collect::<Vec<_>>());
-    }
-    let width = pre_rows[0].len();
-    let mut by_hidden: HashMap<Vec<i8>, HashMap<usize, usize>> = HashMap::new();
-    for (h, s) in hidden_for_word.iter().zip(&state_for_word) {
-        *by_hidden
-            .entry(h.clone())
-            .or_default()
-            .entry(*s)
-            .or_default() += 1;
-    }
-    let (det, conflicts) = majority_determinism(&by_hidden);
-    let pr = participation_ratio(&pre_rows);
-
-    // 最小隐藏坐标子集：2^width 穷举，找能唯一决定状态的最小子集。
-    let mut best = width + 1;
-    let mut best_count = 0usize;
-    for mask in 0..(1usize << width) {
-        let bits = mask.count_ones() as usize;
-        if bits > best {
-            continue;
-        }
-        let mut seen: HashMap<Vec<i8>, HashSet<usize>> = HashMap::new();
-        for (h, s) in hidden_for_word.iter().zip(&state_for_word) {
-            let key: Vec<i8> = (0..width)
-                .filter(|i| (mask >> i) & 1 == 1)
-                .map(|i| h[i])
-                .collect();
-            seen.entry(key).or_default().insert(*s);
-        }
-        if seen.values().all(|v| v.len() == 1) {
-            if bits < best {
-                best = bits;
-                best_count = 1;
-            } else if bits == best {
-                best_count += 1;
-            }
-        }
-    }
-    println!(
-        "  at_least_two_ones: words={} width={} hidden_classes={} state_det={det:.3} conflicts={conflicts} pre_pr={pr:.3} min_state_subset={best} subset_count={best_count}",
-        words.len(),
-        width,
-        hidden_classes.len()
-    );
-
-    // 2.2 2-bit XOR：2 个隐藏单元、4 输入。
-    let xor = Net::new(vec![
-        Layer::new(2, 2, &[-1, -1, -1, -1], &[-1, 1]).unwrap(),
-        Layer::new(1, 2, &[-1, 1], &[-1]).unwrap(),
-    ])
-    .unwrap();
-    let mut xor_hidden = Vec::new();
-    let mut xor_state = Vec::new();
-    let mut xor_pre = Vec::new();
-    for bits in 0..4u8 {
-        let b0 = if bits & 1 == 1 { Trit::Pos } else { Trit::Neg };
-        let b1 = if bits & 2 == 2 { Trit::Pos } else { Trit::Neg };
-        let out = xor.forward(&[b0, b1]).unwrap();
-        let pre = xor.pre_activations(&[b0, b1]).unwrap();
-        xor_hidden.push(
-            pre[0]
-                .iter()
-                .map(|v| Trit::sign_of(*v).to_i8())
-                .collect::<Vec<_>>(),
-        );
-        xor_state.push(usize::from(out[0] == Trit::Pos));
-        xor_pre.push(pre[0].iter().map(|v| f64::from(*v)).collect::<Vec<_>>());
-    }
-    let mut xor_map: HashMap<Vec<i8>, HashMap<usize, usize>> = HashMap::new();
-    for (h, s) in xor_hidden.iter().zip(&xor_state) {
-        *xor_map.entry(h.clone()).or_default().entry(*s).or_default() += 1;
-    }
-    let (xdet, xconf) = majority_determinism(&xor_map);
-    println!(
-        "  xor2: words=4 width=2 hidden_classes={} state_det={xdet:.3} conflicts={xconf} pre_pr={:.3}",
-        xor_map.len(),
-        participation_ratio(&xor_pre)
-    );
-
-    // 2.3 加法器 D_carry（4096 对）：逐层隐藏类、前激活参与率、进位状态冲突。
-    let add = addition::build();
-    let domain = addition::carry_domain();
-    let mut per_layer_pre: Vec<Vec<Vec<f64>>> = Vec::new();
-    let mut per_layer_hidden: Vec<HashSet<Vec<i8>>> = Vec::new();
-    let mut per_layer_carry: Vec<HashMap<Vec<i8>, HashSet<usize>>> = Vec::new();
-    let widths = add.layers().iter().map(|l| l.rows()).collect::<Vec<_>>();
-    for _ in 0..widths.len() {
-        per_layer_pre.push(Vec::new());
-        per_layer_hidden.push(HashSet::new());
-        per_layer_carry.push(HashMap::new());
-    }
-    for &(a, b) in &domain {
-        let input = addition::encode(a, b);
-        let pre = add.pre_activations(&input).expect("addition pre");
-        let carries = addition::read_carries(&add, &input);
-        let carry_idx = carries
-            .iter()
-            .fold(0usize, |acc, t| (acc << 1) | usize::from(*t == Trit::Pos));
-        for l in 0..widths.len() {
-            let h: Vec<i8> = pre[l].iter().map(|v| Trit::sign_of(*v).to_i8()).collect();
-            per_layer_hidden[l].insert(h.clone());
-            per_layer_carry[l].entry(h).or_default().insert(carry_idx);
-            per_layer_pre[l].push(pre[l].iter().map(|v| f64::from(*v)).collect());
-        }
-    }
-    println!(
-        "  addition D_carry: pairs={} layers={:?}",
-        domain.len(),
-        widths
-    );
-    for l in 0..widths.len() {
-        let conflicts = per_layer_carry[l]
-            .values()
-            .filter(|set| set.len() > 1)
-            .count();
-        let carry_states: HashSet<usize> = per_layer_carry[l]
-            .values()
-            .flat_map(|s| s.iter().copied())
-            .collect();
-        println!(
-            "    layer{l} width={} hidden_classes={} pre_pr={:.3} carry_conflicts={conflicts} carry_states={}",
-            widths[l],
-            per_layer_hidden[l].len(),
-            participation_ratio(&per_layer_pre[l]),
-            carry_states.len()
-        );
     }
 }
 
@@ -708,7 +601,7 @@ fn e4_generative_toy(label: &str, use_z: bool) {
 /// `--latent`：依次打印 E1–E4 读数。
 pub fn demo() {
     e1_parameter_latent();
-    e2_activation_census();
+    e2::census();
     e3_task_geometry();
     e4_generative_toy("live-z", true);
     e4_generative_toy("dead-z(对照)", false);
@@ -717,12 +610,6 @@ pub fn demo() {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn participation_ratio_rank_one_is_one() {
-        let rows = vec![vec![1.0, 2.0], vec![2.0, 4.0], vec![3.0, 6.0]];
-        assert!((participation_ratio(&rows) - 1.0).abs() < 1e-9);
-    }
 
     #[test]
     fn cmi_zero_when_z_ignored() {
