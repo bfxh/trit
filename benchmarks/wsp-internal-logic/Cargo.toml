@@ -11,3 +11,4 @@ publish = false
 
 [dependencies]
 trit-wspace = { path = "../../crates/trit-wspace" }
+trit-train = { path = "../../crates/trit-train" }

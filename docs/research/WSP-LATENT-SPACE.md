@@ -1,6 +1,7 @@
 # 权重神经网络的隐空间：八种对象、判据与实验设计
 
 > 状态：**问题定义与实验设计**（2026-12-23）。本文不主张新实现或新读数；引用的数字都来自仓内既有文档，入口见文末。
+> 首批实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)（E1–E4，`--latent`）。
 > 关联：[WSP-INTERNAL-LOGIC.md](WSP-INTERNAL-LOGIC.md)（从特征到程序）、[WSP-INTERNAL-LOGIC-RESULTS.md](WSP-INTERNAL-LOGIC-RESULTS.md)（有界域穷举读数）、[WSP-BERT6-RESULTS.md](WSP-BERT6-RESULTS.md)（真实激活与残差侧车）、[WSP-RESEARCH-ROADMAP.md](WSP-RESEARCH-ROADMAP.md)。
 
 ## 0. 结论先行
