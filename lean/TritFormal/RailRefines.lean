@@ -32,13 +32,11 @@ def hasOverlap (pos neg : List Word64) : Bool :=
   (List.range pos.length).any fun w =>
     decide ((wordAt pos w &&& wordAt neg w) ≠ 0#64)
 
-/-- 尾字是否不干净（对应 Rust 的 `if used != 0 { ... != 0 }` 分支）。 -/
+/-- 尾字是否不干净（对应 Rust 的 `(pos[last] | neg[last]) & mask != 0`）。 -/
 def dirtyTail (pos neg : List Word64) (len : Nat) : Bool :=
-  if len % 64 = 0 then false
-  else
-    decide
-      (((wordAt pos (pos.length - 1) ||| wordAt neg (pos.length - 1)) &&&
-          tailMask len) ≠ 0#64)
+  decide
+    (((wordAt pos (pos.length - 1) ||| wordAt neg (pos.length - 1)) &&&
+        tailMask len) ≠ 0#64)
 
 /-- `Rail::from_planes` 的模型实现；成功时返回原两平面，失败返回 `none`。 -/
 def fromPlanes (pos neg : List Word64) (len : Nat) :
@@ -74,10 +72,7 @@ theorem hasOverlap_eq_false_iff (pos neg : List Word64) :
 
 theorem dirtyTail_eq_false_iff (pos neg : List Word64) (len : Nat) :
     dirtyTail pos neg len = false ↔ tailClean pos neg len := by
-  unfold dirtyTail tailClean
-  by_cases hu : len % 64 = 0
-  · simp [hu]
-  · simp [hu]
+  simp [dirtyTail, tailClean]
 
 /-- **主定理**：`from_planes` 接受（返回 `some`）当且仅当满足隔离契约。 -/
 theorem fromPlanes_refines (pos neg : List Word64) (len : Nat) :
@@ -136,7 +131,7 @@ theorem fromPlanes_accepts_clean :
     have hw0 : w = 0 := by simp at hw; omega
     subst w
     decide
-  · right
+  · unfold RailSpec.tailClean RailSpec.wordAt RailSpec.tailMask
     decide
 
 /-- 反例锚点：两条导轨在同一字重叠时 `from_planes` 必须拒绝。 -/
@@ -147,6 +142,15 @@ theorem fromPlanes_rejects_overlap :
   have h0 : (RailSpec.wordAt [1#64] 0 &&& RailSpec.wordAt [1#64] 0) = 0#64 :=
     h.non_overlap 0 (by simp)
   simp [RailSpec.wordAt] at h0
+
+/-- 空 Rail 的脏字反例：`len = 0` 时整个分配字都必须是干净的。 -/
+theorem fromPlanes_rejects_dirty_empty :
+    ¬ (∃ out, fromPlanes [1#64] [0#64] 0 = some out) := by
+  rw [fromPlanes_refines]
+  intro h
+  have h0 := h.tail_clean
+  unfold RailSpec.tailClean RailSpec.wordAt RailSpec.tailMask at h0
+  exact absurd h0 (by decide)
 
 end RailRefines
 end TritFormal

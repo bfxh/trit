@@ -10,8 +10,8 @@
  {
   "name": "ops: 不再拒绝尾部脏位",
   "file": "crates/trit-ops/src/pack.rs",
-  "old": "if (pos[last] | neg[last]) & mask != 0 {",
-  "new": "if false {",
+  "old": "(((pos[last] | neg[last]) & mask) == 0).then_some(Self { pos, neg, len })",
+  "new": "true.then_some(Self { pos, neg, len })",
   "pkg": "trit-ops",
   "filter": "rail_rejects_dirty_tail"
  },

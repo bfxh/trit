@@ -175,6 +175,38 @@
       "old": "  rw [List.length_map]\n  exact chunksOf5_length trits",
       "new": "  rw [List.length_map]\n  exact byteCount trits.length",
       "expect": "reject"
+    },
+    {
+      "name": "railbits-spec-neg-bit-wrong-polarity",
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "old": "    (wordAt neg (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = -1)",
+      "new": "    (wordAt neg (i / 64)).getLsbD (i % 64) = decide (trits.getD i 0 = 1)",
+      "expect": "reject"
+    },
+    {
+      "name": "railbits-proof-wrong-rail-polarity",
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "old": "  rw [fromTrits_pos_bit trits i hi, fromTrits_neg_bit trits i hi]",
+      "new": "  rw [fromTrits_pos_bit trits i hi]",
+      "expect": "reject"
+    },
+    {
+      "name": "raildot-spec-positive-negative-swap",
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "old": "def positiveWord (ap an bp bn : Word64) : Word64 :=\n  (ap &&& bp) ||| (an &&& bn)",
+      "new": "def positiveWord (ap an bp bn : Word64) : Word64 :=\n  (ap &&& bn) ||| (an &&& bp)",
+      "expect": "reject"
+    },
+    {
+      "name": "raildot-proof-wrong-empty-dirty-guard",
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "old": "    have hbits := tail_bits_false hA hwA hj hge'",
+      "new": "    have hbits := tail_bits_false hB hwA hj hge'",
+      "expect": "reject"
     }
   ]
 }

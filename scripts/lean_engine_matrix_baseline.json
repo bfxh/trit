@@ -252,6 +252,42 @@
         "crates/trit-ops/src/pack.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "trit-ops-rail-bits": {
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "refinement": "railBits_refines",
+      "triple": {
+        "positive": "railBits_roundtrip_example",
+        "negative": "toTrits_pos_ne_neg",
+        "hardened": "railBits_refines"
+      },
+      "mutants": [
+        "railbits-spec-neg-bit-wrong-polarity",
+        "railbits-proof-wrong-rail-polarity"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ops-rail-dot": {
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "refinement": "railDot_refines",
+      "triple": {
+        "positive": "railDot_positive_example",
+        "negative": "railDot_pos_ne_neg",
+        "hardened": "railDot_refines"
+      },
+      "mutants": [
+        "raildot-spec-positive-negative-swap",
+        "raildot-proof-wrong-empty-dirty-guard"
+      ],
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
   "pending": []

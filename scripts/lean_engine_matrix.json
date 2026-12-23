@@ -290,6 +290,46 @@
         "trytes-proof-wrong-length"
       ],
       "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ops-rail-bits",
+      "component": "trit-ops::pack::Rail::from_trits / Rail::to_trits",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/RailBitsSpec.lean",
+      "proof": "lean/TritFormal/RailBitsRefines.lean",
+      "refinement": "railBits_refines",
+      "triple": {
+        "positive": "railBits_roundtrip_example",
+        "negative": "toTrits_pos_ne_neg",
+        "hardened": "railBits_refines"
+      },
+      "mutants": [
+        "railbits-spec-neg-bit-wrong-polarity",
+        "railbits-proof-wrong-rail-polarity"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ops-rail-dot",
+      "component": "trit-ops::pack::Rail::dot / Rail::dot_scalar",
+      "source_paths": [
+        "crates/trit-ops/src/pack.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/RailDotSpec.lean",
+      "proof": "lean/TritFormal/RailDotRefines.lean",
+      "refinement": "railDot_refines",
+      "triple": {
+        "positive": "railDot_positive_example",
+        "negative": "railDot_pos_ne_neg",
+        "hardened": "railDot_refines"
+      },
+      "mutants": [
+        "raildot-spec-positive-negative-swap",
+        "raildot-proof-wrong-empty-dirty-guard"
+      ],
+      "axiom_policy": "classical-choice"
     }
   ],
   "pending": []

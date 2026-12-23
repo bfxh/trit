@@ -29,19 +29,21 @@ def allocWords (len : Nat) : Nat := max 1 (wordCount len)
 def wordAt (planes : List Word64) (i : Nat) : Word64 :=
   planes.getD i 0#64
 
-/-- Rust `let mask = !0u64 << used`：`used = len % 64`，`used = 0` 时无尾位。 -/
+/-- 尾位掩码：`len = 0` 时空 Rail 仍占一个字，整个字都必须干净；`len` 为正
+且恰好整字时没有尾位，掩码为 0；其余情况只覆盖 `len % 64` 以上的尾位。 -/
 def tailMask (len : Nat) : Word64 :=
-  let used := len % 64
-  if used = 0 then 0#64 else (~~~(0#64)) <<< used
+  if len = 0 then WordBits.allOnes
+  else if len % 64 = 0 then 0#64
+  else WordBits.allOnes <<< (len % 64)
 
 /-- 双导轨逐字不重叠：`p &&& n = 0`。 -/
 def noOverlap (pos neg : List Word64) : Prop :=
   ∀ w, w < pos.length → (wordAt pos w &&& wordAt neg w) = 0#64
 
-/-- 尾字在 `len % 64` 以上的位必须清零；`len % 64 = 0` 时无需检查。 -/
+/-- 尾字在 `tailMask len` 覆盖的位上必须清零：`len = 0` 检查整个字；
+`len % 64 = 0` 且 `len > 0` 时掩码为 0，自然成立。 -/
 def tailClean (pos neg : List Word64) (len : Nat) : Prop :=
-  len % 64 = 0 ∨
-    ((wordAt pos (pos.length - 1) ||| wordAt neg (pos.length - 1)) &&& tailMask len) = 0#64
+  ((wordAt pos (pos.length - 1) ||| wordAt neg (pos.length - 1)) &&& tailMask len) = 0#64
 
 /-- `Rail::from_planes` 的隔离契约：长度、字数、不重叠与尾位四项校验。 -/
 structure RailFromPlanesRefines (pos neg : List Word64) (len : Nat) : Prop where
