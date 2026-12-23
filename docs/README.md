@@ -93,6 +93,7 @@
 | [WSP-RESEARCH-ROADMAP.md](research/WSP-RESEARCH-ROADMAP.md) | 权重空间编程的论文地图、技术树（L0–L7）与任务清单 |
 | [WSP-INTERNAL-LOGIC.md](research/WSP-INTERNAL-LOGIC.md) | 从「读特征」升级到「读程序」：最小自动机提取、轨迹承重、Tracr 反向闭环的判据与 M0 |
 | [WSP-INTERNAL-LOGIC-RESULTS.md](research/WSP-INTERNAL-LOGIC-RESULTS.md) | M0 读数：三值网络 → 最小 DFA 的提取与参考对拍（DIFF=0，7/7 状态） |
+| [WSP-LATENT-SPACE.md](research/WSP-LATENT-SPACE.md) | 权重神经网络的隐空间：参数/激活/轨迹/编辑/行为/生成/INR/未观测域八类对象与实验设计 |
 | [WSP-LIMITS.md](research/WSP-LIMITS.md) | `trit-wspace` 未证栏汇总（每条给来源与补证所需） |
 | [WSP-BRANCH-MAP.md](research/WSP-BRANCH-MAP.md) | WSP 分支盘点、归档 refs 与恢复方式 |
 | [WSP-FORMALIZATION-GUARDRAILS.md](research/WSP-FORMALIZATION-GUARDRAILS.md) | WSP 形式化问题登记、已知坑与绕过模式 |
