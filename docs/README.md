@@ -94,7 +94,7 @@
 | [WSP-INTERNAL-LOGIC.md](research/WSP-INTERNAL-LOGIC.md) | 从「读特征」升级到「读程序」：最小自动机提取、轨迹承重、Tracr 反向闭环的判据与 M0 |
 | [WSP-INTERNAL-LOGIC-RESULTS.md](research/WSP-INTERNAL-LOGIC-RESULTS.md) | M0 读数：三值网络 → 最小 DFA 的提取与参考对拍（DIFF=0，7/7 状态） |
 | [WSP-LATENT-SPACE.md](research/WSP-LATENT-SPACE.md) | 权重神经网络的隐空间：参数/激活/轨迹/编辑/行为/生成/INR/未观测域八类对象与实验设计 |
-| [WSP-LATENT-SPACE-RESULTS.md](research/WSP-LATENT-SPACE-RESULTS.md) | E1–E4 隐空间实验读数：QAT/MiniLM 残差侧车与随机方向对照、激活 census、任务向量随机基线、训练小网络与真冲突任务对（非塌缩 base）、离散生成 toy、可训练生成器与 4 fold × 4 seed 未见条件泛化 |
+| [WSP-LATENT-SPACE-RESULTS.md](research/WSP-LATENT-SPACE-RESULTS.md) | E1–E4 隐空间实验读数：QAT/MiniLM 残差侧车与随机方向对照、激活 census、任务向量随机基线、训练小网络与真冲突任务对（非塌缩 base）、离散生成 toy、可训练生成器、4 fold × 4 seed 未见条件泛化与 16 条件 × 27 码 × 3 输出规模/低秩交互外推 |
 | [WSP-LIMITS.md](research/WSP-LIMITS.md) | `trit-wspace` 未证栏汇总（每条给来源与补证所需） |
 | [WSP-BRANCH-MAP.md](research/WSP-BRANCH-MAP.md) | WSP 分支盘点、归档 refs 与恢复方式 |
 | [WSP-FORMALIZATION-GUARDRAILS.md](research/WSP-FORMALIZATION-GUARDRAILS.md) | WSP 形式化问题登记、已知坑与绕过模式 |

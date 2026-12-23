@@ -6,8 +6,8 @@ use trit_train::layer::{Adam, TernaryLinear};
 use trit_train::quant::Ste;
 use trit_wspace::Trit;
 use trit_wspace::net::{Layer, Net};
-
 mod generalization;
+mod scale;
 
 fn out_index(out: &[Trit]) -> usize {
     let a = (out[0].to_i8() + 1) as usize;
@@ -326,8 +326,8 @@ pub fn demo() {
     run_trained("trained-live-z", true);
     run_trained("trained-dead-z(对照)", false);
     generalization::run();
+    scale::run();
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
