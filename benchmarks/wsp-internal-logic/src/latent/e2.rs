@@ -11,6 +11,8 @@ use trit_wspace::trit::Trit;
 
 use crate::{addition, cases, word};
 
+mod forcing;
+
 /// 行矩阵的参与率 `(Σσ²)² / Σσ⁴ = trace(C)² / trace(C²)`（C=AᵀA）。
 fn participation_ratio(rows: &[Vec<f64>]) -> f64 {
     if rows.is_empty() {
@@ -42,14 +44,6 @@ fn majority_determinism(map: &HashMap<Vec<i8>, HashMap<usize, usize>>) -> (f64, 
         .sum();
     let conflicts = map.values().filter(|m| m.len() > 1).count();
     (agree as f64 / total.max(1) as f64, conflicts)
-}
-
-fn flip_trit(t: Trit) -> Trit {
-    match t {
-        Trit::Pos => Trit::Neg,
-        Trit::Neg => Trit::Pos,
-        Trit::Zero => Trit::Zero,
-    }
 }
 
 /// E2：激活隐空间 census。夹具：`at_least_two_ones`、2-bit XOR、加法器 `D_carry`。
@@ -140,7 +134,7 @@ pub fn census() {
     for j in 0..width {
         for (h, base) in hidden_trit_for_word.iter().zip(&baseline) {
             let mut h2 = h.clone();
-            h2[j] = flip_trit(h2[j]);
+            h2[j] = forcing::flip_trit(h2[j]);
             let out = tail.forward(&h2).expect("tail forward")[0];
             if out != *base {
                 per_coord[j] += 1;
@@ -160,8 +154,8 @@ pub fn census() {
         let (a, b) = (2 * pair, 2 * pair + 1);
         for (h, base) in hidden_trit_for_word.iter().zip(&baseline) {
             let mut h2 = h.clone();
-            h2[a] = flip_trit(h2[a]);
-            h2[b] = flip_trit(h2[b]);
+            h2[a] = forcing::flip_trit(h2[a]);
+            h2[b] = forcing::flip_trit(h2[b]);
             let out = tail.forward(&h2).expect("tail forward")[0];
             if out != *base {
                 pair_changed += 1;
@@ -172,6 +166,11 @@ pub fn census() {
         "  intervention: single_flip_changed={single_changed}/{} subset_flip_changed={subset_changed}/{subset_total} non_subset_flip_changed={non_subset_changed}/{non_subset_total} pair_flip_changed={pair_changed}/{} per_coord={per_coord:?}",
         width * words.len(),
         3 * words.len()
+    );
+
+    println!(
+        "  subset_forcing: {}",
+        forcing::summary(width, &subset, &hidden_trit_for_word, &tail)
     );
 
     // 2.2 2-bit XOR：2 个隐藏单元、4 输入。
@@ -266,12 +265,5 @@ mod tests {
     fn participation_ratio_rank_one_is_one() {
         let rows = vec![vec![1.0, 2.0], vec![2.0, 4.0], vec![3.0, 6.0]];
         assert!((participation_ratio(&rows) - 1.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn flip_is_involution() {
-        assert_eq!(flip_trit(flip_trit(Trit::Pos)), Trit::Pos);
-        assert_eq!(flip_trit(flip_trit(Trit::Neg)), Trit::Neg);
-        assert_eq!(flip_trit(Trit::Zero), Trit::Zero);
     }
 }

@@ -76,7 +76,11 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e2.rs",
-      "lines": 277
+      "lines": 269
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e2/forcing.rs",
+      "lines": 83
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/main.rs",
