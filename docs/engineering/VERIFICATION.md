@@ -468,12 +468,40 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 |---|---|---|---|
 | 寄存器内位并行（SWAR） | `trit-core/src/bulk.rs`、`bits.rs` 的 `u64` 平面 | **可证**，且已证 | Verus 整向量/逐位等价 + `tests/bridge_bits/bulk.rs` |
 | 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`crates/trit-ops/src/pack.rs` 的 `pack_row` / `Rail::from_planes` / `Rail::from_trits` / `Rail::to_trits` / `Rail::dot` / `Rail::dot_scalar` / `Trytes` 编解码 | **可证**（整数语义）；上述构造已模型层形式化 | `pack_row` 见 `Spec/PackRowSpec.lean` / `PackRowRefines.lean`（`packRow_refines`）；`MASK_LUT` 见 `Spec/MaskLutSpec.lean` / `MaskLutRefines.lean`（`maskLut_refines`）；`Rail::from_planes` 见 `Spec/RailSpec.lean` / `RailRefines.lean`（`fromPlanes_refines`）；`Rail::from_trits` / `to_trits` 见 `Spec/RailBitsSpec.lean` / `RailBitsRefines.lean`（`railBits_refines`）；`Rail::dot` / `dot_scalar` 见 `Spec/RailDotSpec.lean` / `RailDotRefines.lean`（`railDot_refines`）；`Trytes` 见 `Spec/TrytesSpec.lean` / `TrytesRefines.lean`（`trytes_refines`）；其余 `mask2_matches_single_bitwise` 等差分为代码级覆盖 |
-| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | Kani（位精确浮点）+ 差分测试；`x=1.0` 子集已做掩码空间穷举 `mask_kernel_exhaustive_bytes`（3^8 组互斥字节，位精确） |
+| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA / F16C 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | **Kani 0.68 部分覆盖**：`crates/trit-ops/kani/proofs.rs` 证明 `MASK_LUT` 全 256×8 表、`hsum` 归约顺序、空/零掩码、短行 `row_dot_f32` 尾路径（n<32）与 NaN/Inf/极值、`quantize_act_q8` 输入校验；非空掩码的 `row_dot_mask` 与 FMA/F16C 整函数因 Kani 0.68 未建模 `simd_fma`/`simd_cast`、且 CBMC 报 `simd_sub` 溢出检查错误而不可证。真机位精确护栏见 `crates/trit-ops/src/simd/tests_precision.rs`（掩码空间带权穷举 3^8、两行版同空间穷举、f32/f16 边界长度与 NaN/Inf/subnormal/MAX、q4 块边界与特殊 scale） |
+
+**SIMD Kani 现状（Kani 0.68.0 / CBMC 6.11.0，2026-12-24 实测）**
+
+- 能闭合（`python3 scripts/verify.py --engine kani` 逐条跑，共 10 条：trit-core 3 条 +
+  trit-ops 7 条）：`mask_lut_matches_bits`（符号 `b: u8, k < 8` 覆盖整张 256×8 表）、
+  `hsum_concrete_lane_order`、`row_dot_mask_empty_and_zero`、
+  `row_dot_f32_tail_lengths`（0/1/7/15/16/17/31 与标量逐位一致）、
+  `row_dot_f32_special_tail`（NaN / ±Inf / MAX / MIN_POSITIVE / subnormal / Inf×0）、
+  `quantize_rejects_nonfinite_all_bits`（全部非有限 `u32` 位模式）、
+  `quantize_rejects_unaligned`。
+- 不能闭合：Kani 0.68 对 `_mm256_fmadd_ps`（`simd_fma`）与 `_mm256_cvtph_ps`
+  （`simd_cast`）直接报 unsupported，因此 `row_dot_f32` 进入 32 元素 FMA 块后、
+  以及 `row_dot_f16` / `row_dot_q4` 的整函数都无法验证；`row_dot_mask` 的非空掩码
+  查表会把任意位模式带入 `_mm256_sub_ps`，CBMC 的浮点溢出检查报
+  `attempt to compute simd_sub which would overflow`（`--no-overflow-checks` 只关普通
+  检查，关不掉这个 intrinsic 检查）。这些路径由下面的真机位精确护栏兜底，不能写成
+  定理。
+- 位精确护栏（`tests_precision.rs`，均要求 `f32::to_bits()` 相等或按 NaN/±Inf
+  分类断言）：`mask_exhaustive_byte_weighted_bitwise` 用 `x[k] = 2^k` 穷举全部
+  3^8 互斥字节并在非活跃 56 车道塞 NaN/±Inf/MAX/subnormal；
+  `mask2_exhaustive_byte_bitwise` 对两行同时穷举 3^8；`mask_two_words_high_low_exact`
+  覆盖多字行 `base = b * 64`；`f32_prefix_lengths_bitwise_exact` 扫 n=0..129；
+  `f16_prefix_lengths_bitwise_exact` 扫 n=0..65；`q4_block_boundaries_bitwise_exact`
+  覆盖 0..4 块、非 18 字节倍数尾部与空行；另有 f32/f16/q4 特殊值分类护栏。
+- 护栏顺带修出标量回退的符号位分叉：`scalar::row_dot_f32` / `row_dot_f16` 原先用
+  `.sum()`，空行返回 `-0.0`，而 AVX2 `hsum(+0)` 返回 `+0.0`；现在显式从 `+0.0`
+  累加（标量实现拆到 `crates/trit-ops/src/simd/scalar.rs`，同时腾出 `simd.rs` 模块预算）。
 
 结论：能把“SIMD = 标量”证成定理的是第一层；第二层里 `pack_row`、`MASK_LUT`、
 `Rail::from_planes`、`Rail::from_trits` / `to_trits`、`Rail::dot` / `dot_scalar` 与 `Trytes` 编解码已有模型层 refinement，其余查表核与浮点内核仍待形式化或
 走 Kani/差分；第三层（浮点内核）即使输入取 `±1` 做了全掩码穷举，也只是**差分
-证据**，不是定理，仍应走 Kani 或容差差分。`trit-simd` 的 popcount 派发
+证据**，不是定理。当前 Kani 只覆盖非 FMA/F16C 的边界与查表顺序，其余由真机
+位精确护栏承担；`trit-simd` 的 popcount 派发
 （AVX512/POPCNT/NEON/Scalar）属于“同一整数结果、不同速度”，
 可用 `popcount` 的位级定义 + 后端间差分覆盖。
 

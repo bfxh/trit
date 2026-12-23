@@ -5391,6 +5391,10 @@
       "lines": 193
     },
     {
+      "file": "crates/trit-ops/kani/proofs.rs",
+      "lines": 155
+    },
+    {
       "file": "crates/trit-ops/src/bench.rs",
       "lines": 506
     },
@@ -5580,15 +5584,23 @@
     },
     {
       "file": "crates/trit-ops/src/simd.rs",
-      "lines": 378
+      "lines": 293
     },
     {
       "file": "crates/trit-ops/src/simd/act.rs",
       "lines": 68
     },
     {
+      "file": "crates/trit-ops/src/simd/scalar.rs",
+      "lines": 104
+    },
+    {
       "file": "crates/trit-ops/src/simd/tests.rs",
       "lines": 144
+    },
+    {
+      "file": "crates/trit-ops/src/simd/tests_precision.rs",
+      "lines": 407
     },
     {
       "file": "crates/trit-ops/src/trit.rs",

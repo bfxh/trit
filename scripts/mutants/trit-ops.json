@@ -341,5 +341,45 @@
   "new": "let phase = 0;",
   "pkg": "trit-ops",
   "filter": "checksum_planes_matches_scalar_across_lengths"
+ },
+ {
+  "name": "ops-simd: hsum 高低半部相加写成相减",
+  "file": "crates/trit-ops/src/simd.rs",
+  "old": "let s = _mm_add_ps(lo, hi);",
+  "new": "let s = _mm_sub_ps(lo, hi);",
+  "pkg": "trit-ops",
+  "filter": "mask_exhaustive_byte_weighted_bitwise"
+ },
+ {
+  "name": "ops-simd: MASK_LUT 位判断取反",
+  "file": "crates/trit-ops/src/simd.rs",
+  "old": "table[b][k] = if (b >> k) & 1 == 1 { -1 } else { 0 };",
+  "new": "table[b][k] = if (b >> k) & 1 == 0 { -1 } else { 0 };",
+  "pkg": "trit-ops",
+  "filter": "mask_exhaustive_byte_weighted_bitwise"
+ },
+ {
+  "name": "ops-simd-scalar: 负导轨减法写成加法",
+  "file": "crates/trit-ops/src/simd/scalar.rs",
+  "old": "acc -= x[base + k];",
+  "new": "acc += x[base + k];",
+  "pkg": "trit-ops",
+  "filter": "mask_exhaustive_byte_weighted_bitwise"
+ },
+ {
+  "name": "ops-simd-scalar: 空行累加初值写成 -0.0",
+  "file": "crates/trit-ops/src/simd/scalar.rs",
+  "old": "let mut acc = 0.0f32;\n    for (a, b) in w.iter().zip(x) {",
+  "new": "let mut acc = -0.0f32;\n    for (a, b) in w.iter().zip(x) {",
+  "pkg": "trit-ops",
+  "filter": "f32_special_values_guardrails"
+ },
+ {
+  "name": "ops-simd-tests: 掩码特殊尾期望值偏移",
+  "file": "crates/trit-ops/src/simd/tests_precision.rs",
+  "old": "assert_same_bits(got, 85.0, \"masked special tail\");",
+  "new": "assert_same_bits(got, 84.0, \"masked special tail\");",
+  "pkg": "trit-ops",
+  "filter": "mask_special_lane_selection"
  }
 ]
