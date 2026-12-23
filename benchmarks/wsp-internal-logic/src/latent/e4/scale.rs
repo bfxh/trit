@@ -4,8 +4,10 @@
 use trit_train::layer::{Adam, TernaryLinear};
 use trit_train::quant::Ste;
 
-use super::cond_mutual_info;
 use crate::latent::util::{next_unit, uniform};
+
+mod metrics;
+use metrics::{Acc, score};
 
 const BITS: usize = 4;
 const CONDITIONS: usize = 1 << BITS;
@@ -13,9 +15,13 @@ const Z_COUNT: usize = 27;
 const OUTPUTS: usize = 3;
 const DIGITS: usize = 3;
 const FOLDS: [[usize; 4]; 4] = [[0, 15, 1, 14], [2, 13, 3, 12], [4, 11, 5, 10], [6, 9, 7, 8]];
-const SEEDS: usize = 2;
-const CONCAT_HIDDEN: usize = 128;
-const CONCAT_EPOCHS: usize = 300;
+const SEEDS: usize = 4;
+const CONCAT_RAW_HIDDEN: usize = 128;
+const CONCAT_RAW_EPOCHS: usize = 300;
+const CONCAT_HIDDEN: usize = 256;
+const CONCAT_EPOCHS: usize = 450;
+const CONCAT_LATENT_LR: f32 = 0.002;
+const CONCAT_SCALE_LR: f32 = 0.0002;
 const BILINEAR_EPOCHS: usize = 800;
 const FACTOR_EPOCHS: usize = 400;
 
@@ -82,6 +88,15 @@ fn concat_input(c: usize, z: usize) -> Vec<f32> {
     out
 }
 
+fn concat_onehot_input(c: usize, z: usize) -> Vec<f32> {
+    let cb = condition(c);
+    let mut out = Vec::with_capacity(BITS + Z_COUNT + 1);
+    out.extend(cb.iter().map(|&v| f32::from(v)));
+    out.extend((0..Z_COUNT).map(|i| if i == z { 1.0 } else { 0.0 }));
+    out.push(1.0);
+    out
+}
+
 fn bilinear_features(c: usize, z: usize, use_z: bool) -> Vec<f32> {
     let cb = condition(c);
     let code = if use_z { z } else { 0 };
@@ -105,7 +120,8 @@ fn c_vec(c: usize) -> Vec<f32> {
 struct Tables {
     c: Vec<Vec<f32>>,
     z: Vec<Vec<f32>>,
-    concat: Vec<Vec<Vec<f32>>>,
+    concat_raw: Vec<Vec<Vec<f32>>>,
+    concat_onehot: Vec<Vec<Vec<f32>>>,
     bilinear: Vec<Vec<Vec<f32>>>,
 }
 
@@ -113,8 +129,11 @@ impl Tables {
     fn new() -> Self {
         let c: Vec<Vec<f32>> = (0..CONDITIONS).map(c_vec).collect();
         let z: Vec<Vec<f32>> = (0..Z_COUNT).map(onehot).collect();
-        let concat = (0..CONDITIONS)
+        let concat_raw = (0..CONDITIONS)
             .map(|ci| (0..Z_COUNT).map(|zi| concat_input(ci, zi)).collect())
+            .collect();
+        let concat_onehot = (0..CONDITIONS)
+            .map(|ci| (0..Z_COUNT).map(|zi| concat_onehot_input(ci, zi)).collect())
             .collect();
         let bilinear = (0..CONDITIONS)
             .map(|ci| {
@@ -126,7 +145,8 @@ impl Tables {
         Self {
             c,
             z,
-            concat,
+            concat_raw,
+            concat_onehot,
             bilinear,
         }
     }
@@ -142,33 +162,32 @@ struct Concat {
 }
 
 impl Concat {
-    fn new(seed: u64) -> Self {
+    fn new(seed: u64, hidden_n: usize, input_width: usize) -> Self {
         let mut s1 = seed ^ 0xE4A4_2026;
         let mut s2 = seed ^ 0xE4B4_2026;
-        let input_width = BITS + DIGITS + 1;
         let hidden = TernaryLinear::new(
-            CONCAT_HIDDEN,
+            hidden_n,
             input_width,
             |_, _| uniform(&mut s1) as f32,
             Ste::Identity,
-            0.002,
+            CONCAT_LATENT_LR,
             1.0 / (input_width as f32).sqrt(),
         );
         let output = TernaryLinear::new(
             OUTPUTS,
-            CONCAT_HIDDEN,
+            hidden_n,
             |_, _| uniform(&mut s2) as f32,
             Ste::Identity,
-            0.002,
-            1.0 / (CONCAT_HIDDEN as f32).sqrt(),
+            CONCAT_LATENT_LR,
+            1.0 / (hidden_n as f32).sqrt(),
         );
         Self {
             hidden,
             output,
-            hidden_latent: Adam::new(CONCAT_HIDDEN * input_width, 0.002),
-            hidden_scale: Adam::new(CONCAT_HIDDEN, 0.0002),
-            output_latent: Adam::new(OUTPUTS * CONCAT_HIDDEN, 0.002),
-            output_scale: Adam::new(OUTPUTS, 0.0002),
+            hidden_latent: Adam::new(hidden_n * input_width, CONCAT_LATENT_LR),
+            hidden_scale: Adam::new(hidden_n, CONCAT_SCALE_LR),
+            output_latent: Adam::new(OUTPUTS * hidden_n, CONCAT_LATENT_LR),
+            output_scale: Adam::new(OUTPUTS, CONCAT_SCALE_LR),
         }
     }
 
@@ -197,15 +216,22 @@ impl Concat {
     }
 }
 
-fn train_concat(seed: u64, held: &[usize; 4], tables: &Tables) -> Concat {
-    let mut model = Concat::new(seed);
+fn train_concat(
+    seed: u64,
+    held: &[usize; 4],
+    inputs: &[Vec<Vec<f32>>],
+    hidden_n: usize,
+    epochs: usize,
+) -> Concat {
+    let input_width = inputs[0][0].len();
+    let mut model = Concat::new(seed, hidden_n, input_width);
     let samples: Vec<(usize, usize)> = (0..CONDITIONS)
         .filter(|c| !held.contains(c))
         .flat_map(|c| (0..Z_COUNT).map(move |z| (c, z)))
         .collect();
     let mut order: Vec<usize> = (0..samples.len()).collect();
     let mut shuffle = seed ^ 0x5EED_4A4;
-    for _ in 0..CONCAT_EPOCHS {
+    for _ in 0..epochs {
         for i in (1..order.len()).rev() {
             let j = ((next_unit(&mut shuffle) * (i + 1) as f64) as usize) % (i + 1);
             order.swap(i, j);
@@ -213,7 +239,7 @@ fn train_concat(seed: u64, held: &[usize; 4], tables: &Tables) -> Concat {
         for &idx in &order {
             let (c, z) = samples[idx];
             let t = target(c, z).map(f32::from);
-            model.train_step(&tables.concat[c][z], &t);
+            model.train_step(&inputs[c][z], &t);
         }
     }
     model
@@ -386,119 +412,14 @@ fn train_factor(seed: u64, held: &[usize; 4], rank: usize, tables: &Tables) -> F
     model
 }
 
-#[derive(Default, Clone, Copy)]
-struct Metrics {
-    train: Tally,
-    held: Tally,
-    nondeg: Tally,
-}
-
-#[derive(Default, Clone, Copy)]
-struct Tally {
-    exact: usize,
-    total: usize,
-    swap: usize,
-    swap_total: usize,
-    cmi: f64,
-}
-
-fn tally(outputs: &[Vec<usize>], conditions: &[usize]) -> Tally {
-    let mut out = Tally {
-        total: conditions.len() * Z_COUNT,
-        swap_total: conditions.len() * Z_COUNT * (Z_COUNT - 1) / 2,
-        ..Tally::default()
-    };
-    let rows: Vec<Vec<usize>> = conditions.iter().map(|&c| outputs[c].clone()).collect();
-    out.cmi = cond_mutual_info(&rows);
-    for &c in conditions {
-        for z in 0..Z_COUNT {
-            if outputs[c][z] == target_code(c, z) {
-                out.exact += 1;
-            }
-        }
-        for a in 0..Z_COUNT {
-            for b in (a + 1)..Z_COUNT {
-                if outputs[c][a] != outputs[c][b] {
-                    out.swap += 1;
-                }
-            }
-        }
-    }
-    out
-}
-
-fn score<F: Fn(usize, usize) -> Vec<f32>>(logits: F, held: &[usize; 4]) -> Metrics {
-    let outputs: Vec<Vec<usize>> = (0..CONDITIONS)
-        .map(|c| (0..Z_COUNT).map(|z| code_of(&logits(c, z))).collect())
-        .collect();
-    let train_conditions: Vec<usize> = (0..CONDITIONS).filter(|c| !held.contains(c)).collect();
-    let nondeg: Vec<usize> = held.iter().copied().filter(|&c| !is_uniform(c)).collect();
-    Metrics {
-        train: tally(&outputs, &train_conditions),
-        held: tally(&outputs, held),
-        nondeg: tally(&outputs, &nondeg),
-    }
-}
-
-fn pct(t: &Tally, exact: bool) -> f64 {
-    if exact {
-        if t.total > 0 {
-            t.exact as f64 / t.total as f64
-        } else {
-            0.0
-        }
-    } else if t.swap_total > 0 {
-        t.swap as f64 / t.swap_total as f64
-    } else {
-        0.0
-    }
-}
-
-#[derive(Default)]
-struct Acc {
-    n: f64,
-    train: f64,
-    held: f64,
-    held_swap: f64,
-    held_cmi: f64,
-    nd: f64,
-    nd_swap: f64,
-    nd_cmi: f64,
-}
-
-impl Acc {
-    fn add(&mut self, m: &Metrics) {
-        self.n += 1.0;
-        self.train += pct(&m.train, true);
-        self.held += pct(&m.held, true);
-        self.held_swap += pct(&m.held, false);
-        self.held_cmi += m.held.cmi;
-        self.nd += pct(&m.nondeg, true);
-        self.nd_swap += pct(&m.nondeg, false);
-        self.nd_cmi += m.nondeg.cmi;
-    }
-
-    fn line(&self, label: &str) {
-        println!(
-            "  {label}: train={:.3} held={:.3} held_swap={:.3} held_I={:.3} | nondeg_held={:.3} nondeg_swap={:.3} nondeg_I={:.3}",
-            self.train / self.n,
-            self.held / self.n,
-            self.held_swap / self.n,
-            self.held_cmi / self.n,
-            self.nd / self.n,
-            self.nd_swap / self.n,
-            self.nd_cmi / self.n
-        );
-    }
-}
-
 fn model_seed(fold: usize, seed: usize) -> u64 {
     0xE4A4_0000_u64 + fold as u64 * 97 + seed as u64 * 4099
 }
 
 pub fn run() {
     let tables = Tables::new();
-    let mut concat = Acc::default();
+    let mut concat_raw = Acc::default();
+    let mut concat_onehot = Acc::default();
     let mut bilinear = Acc::default();
     let mut factor2 = Acc::default();
     let mut factor4 = Acc::default();
@@ -507,8 +428,23 @@ pub fn run() {
     for (fi, held) in FOLDS.iter().enumerate() {
         for si in 0..SEEDS {
             let seed = model_seed(fi, si);
-            let cm = train_concat(seed, held, &tables);
-            concat.add(&score(|c, z| cm.logits(&tables.concat[c][z]), held));
+            let cm_raw = train_concat(
+                seed,
+                held,
+                &tables.concat_raw,
+                CONCAT_RAW_HIDDEN,
+                CONCAT_RAW_EPOCHS,
+            );
+            concat_raw.add(&score(|c, z| cm_raw.logits(&tables.concat_raw[c][z]), held));
+
+            let cm = train_concat(
+                seed,
+                held,
+                &tables.concat_onehot,
+                CONCAT_HIDDEN,
+                CONCAT_EPOCHS,
+            );
+            concat_onehot.add(&score(|c, z| cm.logits(&tables.concat_onehot[c][z]), held));
 
             let bm = train_bilinear(seed, held, &tables, true);
             bilinear.add(&score(|c, z| bm.logits(&tables.bilinear[c][z]), held));
@@ -525,10 +461,11 @@ pub fn run() {
         }
     }
     println!(
-        "E4 scale sweep (16 c x 27 z x 3 outputs; 4 folds x {} seeds = {} models/arch):",
+        "E4 scale sweep (16 c x 27 z x 3 outputs; 4 folds x {} seeds = {} models/arch; 95% t CI over models):",
         SEEDS, count
     );
-    concat.line("concat");
+    concat_raw.line("concat-raw");
+    concat_onehot.line("concat-onehot");
     bilinear.line("bilinear");
     factor2.line("factor-r2");
     factor4.line("factor-r4");
@@ -590,5 +527,17 @@ mod tests {
     fn only_all_equal_conditions_are_uniform() {
         let uniform: Vec<usize> = (0..CONDITIONS).filter(|&c| is_uniform(c)).collect();
         assert_eq!(uniform, vec![0, CONDITIONS - 1]);
+    }
+
+    #[test]
+    fn concat_onehot_features_are_one_hot_in_z() {
+        for z in 0..Z_COUNT {
+            let f = concat_onehot_input(5, z);
+            assert_eq!(f.len(), BITS + Z_COUNT + 1);
+            assert_eq!(f[..BITS], c_vec(5)[..]);
+            let active: Vec<usize> = (BITS..BITS + Z_COUNT).filter(|&i| f[i] != 0.0).collect();
+            assert_eq!(active, vec![BITS + z]);
+            assert_eq!(f[BITS + Z_COUNT], 1.0);
+        }
     }
 }
