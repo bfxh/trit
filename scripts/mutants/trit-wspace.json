@@ -2013,7 +2013,7 @@
   {
     "name": "wspace-task-scale: CLI 未接线",
     "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
-    "old": "        Some(req_f32(&parsed, \"lambda\")?)",
+    "old": "        Some(cli_task_scale_lambda::finite(req_f32(&parsed, \"lambda\")?)?)",
     "new": "        Some(1.0)",
     "pkg": "trit-wspace",
     "filter": "cli_task_scale_round_trip"
@@ -2341,8 +2341,8 @@
   {
     "name": "wspace-task-scale: MCP 行 map 未接线",
     "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
-    "old": "        .get(\"row_lambdas_map\")",
-    "new": "        .get(\"row_lambdas_map_disabled\")",
+    "old": "    let row_map = object(args, \"row_lambdas_map\")?",
+    "new": "    let row_map = object(args, \"row_lambdas_map_disabled\")?",
     "pkg": "trit-wspace",
     "filter": "mcp_row_lambdas_map_round_trip"
   },
@@ -2381,8 +2381,8 @@
   {
     "name": "wspace-task-scale: MCP 模式未接线",
     "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
-    "old": "        .get(\"row_lambdas_patterns\")",
-    "new": "        .get(\"row_lambdas_patterns_disabled\")",
+    "old": "    let row_patterns = object(args, \"row_lambdas_patterns\")?",
+    "new": "    let row_patterns = object(args, \"row_lambdas_patterns_disabled\")?",
     "pkg": "trit-wspace",
     "filter": "mcp_row_patterns_round_trip"
   },
@@ -6004,5 +6004,95 @@
     "pkg": "trit-wspace",
     "filter": "r247_cli_payload_and_oracle_checks_precede_artifact_loads",
     "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: MCP 数组 λ 逐项有限性校验关闭",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/array.rs",
+    "old": "        if !lambda.is_finite() {\n            return Err(crate::Error::InvalidLambda { lambda }.to_string());\n        }",
+    "new": "        if false {\n            return Err(crate::Error::InvalidLambda { lambda }.to_string());\n        }",
+    "pkg": "trit-wspace",
+    "filter": "r248_mcp_task_scale_rejects_nonfinite_lambda_values_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: MCP 数组 λ 前置检查未接线",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/precheck.rs",
+    "old": "    for key in [\"layer_lambdas\", \"row_lambdas\", \"block_lambdas\"] {\n        array::check(args, key)?;\n    }",
+    "new": "    for key in [\"layer_lambdas\", \"row_lambdas\", \"block_lambdas\"] {\n        let _ = array::check(args, key);\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r248_mcp_task_scale_rejects_nonfinite_lambda_values_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: 选择器 λ 有限性校验关闭",
+    "file": "crates/trit-wspace/src/scale/selectors/lambda.rs",
+    "old": "    if !lambda.is_finite() {\n        return Err(crate::Error::InvalidLambda { lambda }.to_string());\n    }",
+    "new": "    if false {\n        return Err(crate::Error::InvalidLambda { lambda }.to_string());\n    }",
+    "pkg": "trit-wspace",
+    "filter": "r248_mcp_task_scale_rejects_nonfinite_lambda_values_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-task-scale: MCP map 选择器非对象静默忽略",
+    "file": "crates/trit-wspace/src/mcp/mcp_task/scale/maps.rs",
+    "old": "        Some(value) => value\n            .as_object()\n            .map(Some)\n            .ok_or_else(|| format!(\"{key} 需要 JSON 对象\")),",
+    "new": "        Some(value) => Ok(value.as_object()),",
+    "pkg": "trit-wspace",
+    "filter": "maps_reject_non_object_selector_values",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-cli: task-scale/combine λ 有限性校验关闭",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale_lambda.rs",
+    "old": "    if lambda.is_finite() {",
+    "new": "    if true {",
+    "pkg": "trit-wspace",
+    "filter": "r249_cli_task_scale_and_combine_reject_nonfinite_lambdas_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-cli: task-scale 标量 λ 未走有限性校验",
+    "file": "crates/trit-wspace/src/cli/cli_task/cli_task_scale.rs",
+    "old": "        Some(cli_task_scale_lambda::finite(req_f32(&parsed, \"lambda\")?)?)",
+    "new": "        Some(req_f32(&parsed, \"lambda\")?)",
+    "pkg": "trit-wspace",
+    "filter": "r249_cli_task_scale_and_combine_reject_nonfinite_lambdas_before_loading",
+    "target": "test:redteam"
+  },
+  {
+    "name": "wspace-http: 安全单值头重复不再拒绝",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/headers.rs",
+    "old": "    if single_valued(name) && seen.iter().any(|(key, _)| key.eq_ignore_ascii_case(name)) {",
+    "new": "    if false && single_valued(name) && seen.iter().any(|(key, _)| key.eq_ignore_ascii_case(name)) {",
+    "pkg": "trit-wspace",
+    "filter": "r250_http_requires_host_and_rejects_duplicate_single_valued_headers",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 单值头清单漏掉 Content-Type",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/headers.rs",
+    "old": "        \"content-type\",\n",
+    "new": "",
+    "pkg": "trit-wspace",
+    "filter": "r250_http_requires_host_and_rejects_duplicate_single_valued_headers",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 空 Host 不再拒绝",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/headers.rs",
+    "old": "    if name.eq_ignore_ascii_case(\"host\") && value.is_empty() {",
+    "new": "    if false && name.eq_ignore_ascii_case(\"host\") && value.is_empty() {",
+    "pkg": "trit-wspace",
+    "filter": "r250_http_requires_host_and_rejects_duplicate_single_valued_headers",
+    "target": "lib"
+  },
+  {
+    "name": "wspace-http: 缺失 Host 不再拒绝",
+    "file": "crates/trit-wspace/src/cli/cli_mcp/http/request/headers.rs",
+    "old": "    if !headers\n        .iter()\n        .any(|(key, _)| key.eq_ignore_ascii_case(\"host\"))\n    {",
+    "new": "    if false\n        && !headers\n            .iter()\n            .any(|(key, _)| key.eq_ignore_ascii_case(\"host\"))\n    {",
+    "pkg": "trit-wspace",
+    "filter": "r250_http_requires_host_and_rejects_duplicate_single_valued_headers",
+    "target": "lib"
   }
 ]

@@ -37,7 +37,7 @@ pub(crate) fn parse_unit_patterns(
                     .map_err(|error| format!("键 {key}: {error}"))?,
             );
         }
-        let lambda = value.as_f64().ok_or_else(|| format!("键 {key} 需要数字"))? as f32;
+        let lambda = super::lambda::parse(key, value)?;
         if !seen.insert(pattern_key(&parsed)) {
             return Err(format!("键 {key} 与已有模式重复"));
         }

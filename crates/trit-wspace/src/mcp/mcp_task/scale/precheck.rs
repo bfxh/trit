@@ -2,6 +2,8 @@
 
 use crate::scale::guard::MAX_SCAN_LAMBDAS;
 use serde_json::Value;
+#[path = "array.rs"]
+mod array;
 
 pub(super) fn precheck(args: &Value) -> Result<Option<Vec<f32>>, String> {
     let selectors = [
@@ -32,11 +34,7 @@ pub(super) fn precheck(args: &Value) -> Result<Option<Vec<f32>>, String> {
     .any(|name| args.get(*name).is_some());
     super::block_size::check(args, needs_block)?;
     for key in ["layer_lambdas", "row_lambdas", "block_lambdas"] {
-        if let Some(value) = args.get(key)
-            && !value.is_array()
-        {
-            return Err(format!("{key} 需要数字数组"));
-        }
+        array::check(args, key)?;
     }
     if let Some(lambda) = args.get("lambda").and_then(Value::as_f64).map(|v| v as f32)
         && !lambda.is_finite()
