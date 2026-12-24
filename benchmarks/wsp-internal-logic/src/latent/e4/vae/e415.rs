@@ -121,11 +121,10 @@ pub(super) fn select_candidates(task: Task, train: &[usize]) -> Selection {
     }
 }
 
-pub(super) fn nested_selection(task: Task, outer_fold: usize) -> NestedResult {
-    let outer = train_conditions(outer_fold);
+pub(super) fn nested_selection(task: Task, outer: &[usize]) -> NestedResult {
     let mut totals = [0.0f64; DICT_LEN];
     let mut votes = [0usize; DICT_LEN];
-    for &held_c in &outer {
+    for &held_c in outer {
         let inner_train: Vec<usize> = outer.iter().copied().filter(|&c| c != held_c).collect();
         let scores = candidate_scores(task, &inner_train);
         for (total, &score) in totals.iter_mut().zip(&scores) {
@@ -204,7 +203,7 @@ fn print_selection_audit(task: Task) {
     for fold in 0..FOLDS.len() {
         let train = train_conditions(fold);
         let selection = select_candidates(task, &train);
-        let nested = nested_selection(task, fold);
+        let nested = nested_selection(task, &train_conditions(fold));
         let raw_sse = candidate_sse(task, Features::Raw, &train);
         let raw_rank = matrix_rank(&design(Features::Raw, &train));
         let oracle_fold_rank = matrix_rank(&design(oracle, &train));
