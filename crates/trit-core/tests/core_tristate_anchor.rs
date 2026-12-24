@@ -9,11 +9,10 @@ use trit_core::tristate::{
 use trit_core::value::Ternary;
 
 fn model_resolve(a: TriState, b: TriState) -> Result<TriState, TriStateConflict> {
-    if a == TriState::HighZ {
-        Ok(b)
-    } else if b == TriState::HighZ {
-        Ok(a)
-    } else if a == b {
+    if a == TriState::HighZ || b == TriState::HighZ {
+        return Ok(if a == TriState::HighZ { b } else { a });
+    }
+    if a == b {
         Ok(a)
     } else {
         Err(TriStateConflict { left: a, right: b })
