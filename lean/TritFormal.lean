@@ -281,6 +281,8 @@ import TritFormal.Spec.CorePackSpec
 import TritFormal.CorePackRefines
 import TritFormal.Spec.F3Mod3Spec
 import TritFormal.F3Mod3Refines
+import TritFormal.Spec.LimitsSpec
+import TritFormal.LimitsRefines
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
@@ -913,4 +915,3 @@ Rust 端 `wsp_weights.rs` 断言同一串。它把「模型同构造」升级成
 `scripts/wsp_lean_align.py` 比对）：主库审计日志的 `canonical(entry,false)` 字节
 与链值，逐字节钉住 `audit.rs::chain_of`。
 -/
-

@@ -2659,6 +2659,10 @@
       "lines": 86
     },
     {
+      "file": "crates/trit-core/tests/core_limits_anchor.rs",
+      "lines": 138
+    },
+    {
       "file": "crates/trit-core/tests/core_pack_anchor.rs",
       "lines": 110
     },

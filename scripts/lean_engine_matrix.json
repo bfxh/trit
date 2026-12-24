@@ -11,7 +11,8 @@
     "crates/trit-ops/src/simd.rs",
     "crates/trit-core/src/pack.rs",
     "crates/trit-core/src/pack/pack_alloc.rs",
-    "crates/trit-core/src/f3.rs"
+    "crates/trit-core/src/f3.rs",
+    "crates/trit-core/src/limits.rs"
   ],
   "entries": [
     {
@@ -963,6 +964,45 @@
           "kind": "test",
           "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
           "name": "core_f3_mod3_boundary_cases"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-limits",
+      "component": "trit-core::limits（check_expr / checked_pow3 / check_vars / Limits::default）",
+      "source_paths": [
+        "crates/trit-core/src/limits.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "refinement": "limits_refines",
+      "triple": {
+        "positive": "limits_positive",
+        "negative": "limits_negative",
+        "hardened": "limits_refines"
+      },
+      "mutants": [
+        "limits-spec-allowed-or",
+        "limits-spec-depth-condition-off-by-one",
+        "limits-spec-var-budget-ge",
+        "limits-proof-ok-direction"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_limits_anchor.rs",
+          "name": "core_limits_check_expr_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_limits_anchor.rs",
+          "name": "core_limits_check_vars_and_pow3_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_limits_anchor.rs",
+          "name": "core_limits_defaults_and_boundaries"
         }
       ]
     }
