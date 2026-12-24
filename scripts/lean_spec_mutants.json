@@ -487,6 +487,38 @@
       "old": "= Nat.add_mod _ _ 3",
       "new": "= Nat.add_mod _ _ 2",
       "expect": "reject"
+    },
+    {
+      "name": "limits-spec-allowed-or",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "  depth e ≤ limits.maxDepth ∧ nodes e ≤ limits.maxNodes",
+      "new": "  depth e ≤ limits.maxDepth ∨ nodes e ≤ limits.maxNodes",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-spec-depth-condition-off-by-one",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "      if d + 1 > limits.maxDepth then",
+      "new": "      if d > limits.maxDepth then",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-spec-var-budget-ge",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "  if varCount e > limits.maxVars then",
+      "new": "  if varCount e ≥ limits.maxVars then",
+      "expect": "reject"
+    },
+    {
+      "name": "limits-proof-ok-direction",
+      "spec": "lean/TritFormal/Spec/LimitsSpec.lean",
+      "proof": "lean/TritFormal/LimitsRefines.lean",
+      "old": "      exact hok h",
+      "new": "      exact hallow h.1 h.2",
+      "expect": "reject"
     }
   ]
 }

@@ -182,3 +182,6 @@ crates/trit-machines/src/snn.rs
 crates/trit-machines/src/snn/**
 crates/trit-machines/src/vm.rs
 crates/trit-core/src/f3.rs
+# trit-core：库级资源预算（check_expr / checked_pow3 / check_vars / Limits::default），
+# LimitsRefines.lean 证明显式栈遍历的深度/节点数预算、u64 幂边界与默认常量。
+crates/trit-core/src/limits.rs
