@@ -78,8 +78,9 @@ C 生态路径依赖 / D 基数无关复杂度，四类分开谈。
   类型或文件。这条约束针对维护者，不是针对调用方。
 - **对外 API 允许用户组合大对象**：用户想把 `Expr` / `Circuit` 组合成多大、多集中的结构，是用户的
   建模自由。我们不做运行时或类型层面的“反上帝对象”限制，也不为极端最小化牺牲扩展性——那是吃力不讨好的事。
-- **提醒可以，门禁不造**：Rust/Clippy 已有 `too_many_lines`、`too_many_arguments`、
-  `struct_excessive_bools`、`type_complexity` 等现成 lint；需要提醒就启用/记录这些，不重复造自研检查器。
+- **通用 lint 优先，自研门只补缺口**：Rust/Clippy 已有 `too_many_lines`、`too_many_arguments`、
+  `struct_excessive_bools`、`type_complexity` 等现成 lint；需要提醒就启用/记录这些，不重复造同质检查器。
+  只有现成 lint 管不到的文件/跨语言/棘轮维度，才由自研门补位。
 - **2026-10-24 修订**：加了唯一一道自研的**模块预算门**（`scripts/module_budget.py`）。
   触发条件是「拆模块之后又长回 1000+ 行」反复发生，而 clippy 的 `too_many_lines` 管的是函数不是文件。
   门的形态刻意做得最轻：单文件 800 行预算 + 一个**只允许变短**的台账 + 10 条自证；
@@ -95,9 +96,18 @@ C 生态路径依赖 / D 基数无关复杂度，四类分开谈。
   3. **自证**：16 条（正例 + 每条规则一个真会红的反证），含"小文件加一行就红""`--update` 拒绝抬上限"
      "新建超预算文件登记被拒"。
   代价说清楚：在途分支只要给既有文件加了行就会红，出路只有拆——这是"默认有门禁"的本意，不是副作用。
+- **2026-12-25 修订（多语言 + 更严职责面）**：
+  1. **多语言扫描面**：模块预算从 `.rs` 扩到 `SOURCE_SUFFIXES` 的源码文件（Python / Lean / Shell /
+     PowerShell / JS / C / Go / WGSL 等）；仍是同一个 800 行预算与同一本只降不升台账，存量超限
+     文件记为 `DEBT` 冻结（只能变短），新文件超 800 仍拒绝登记（`scripts/module_budget.py`）。
+  2. **职责面计数纠偏**：`crates/trit-policy/tests/god_object_surface.rs` 先做词法清洗，注释/字符串/
+     字符字面量里的花括号不再干扰块深度；同一类型的多个 `impl` 块按 pub fn **累加**（不能靠拆 impl
+     绕过）；补 `pub const/unsafe/extern fn` 计数与单元/元组结构体不吞后续项的回归反证；台账
+     `scripts/god_object_surface.json` 按真实计数重播；新类型首次登记上限从 32 收紧到 16
+     （存量超限条目冻结、只减不增），正文不再抄录会过期的条目统计。
 - **磁盘介质门**（`scripts/disk_guard.py`，同批新增，默认开）：中型及以上项目的构建/测试落盘
-  **禁止机械盘**。判据是规模（源行 <5k small / <40k medium / 其余 large；实测 main = 121,680 行 /
-  452 个 .rs ⇒ large）× 路径介质（仓根、`CARGO_TARGET_DIR`、`TMP*`）。介质探测 Windows 走三路信号
+  **禁止机械盘**。判据是规模（源行 <5k small / <40k medium / 其余 large；当前 main 已远超
+  large 阈值）× 路径介质（仓根、`CARGO_TARGET_DIR`、`TMP*`）。介质探测 Windows 走三路信号
   合成（`Get-Disk.MediaType` / `Spinning` / `Get-PhysicalDisk.MediaType`）——本机 `Get-Disk.MediaType`
   对 SATA 盘返回**空串**，只信它会**假绿**，所以规则是"任一路说机械就是机械，必须有正面固态证据才判固态，
   否则 unknown 按最严判红"。已知边界如实写着：WSL2 根盘 `/dev/sdd` 实测 `rotational=1`（底层是 NVMe）
@@ -106,9 +116,8 @@ C 生态路径依赖 / D 基数无关复杂度，四类分开谈。
 
 ## 实验层（`publish = false`）
 
-实验层是 `publish = false` 的 crate，**以清单为准**，当前 20 个：
-`grep -l "publish = false" crates/*/Cargo.toml | wc -l`。名单不在这里逐个抄——曾经写过「八个」，
-实测已是 20 个（2026-11-15 核对），手工抄的名单只会被代码甩下。规则：
+实验层是 `publish = false` 的 crate，**以清单为准**（`grep -l "publish = false" crates/*/Cargo.toml | wc -l`，
+2026-12-25 核对为 27 个）。名单不在这里逐个抄——曾经写过「八个」，手工抄的名单只会被代码甩下。规则：
 
 - **不属于稳定 API**：可以随时改签名、删模块，不进 crates.io，不发版；
 - **彼此不许互相依赖**：`cargo package --workspace` 会连实验层一起打包，而指向未发布 crate 的
