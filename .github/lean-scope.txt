@@ -19,6 +19,10 @@ crates/trit-core/src/algebra.rs
 crates/trit-core/src/value.rs
 crates/trit-core/src/bits.rs
 crates/trit-core/examples/lean_tables.rs
+# trit-core：5-trit/byte 线格式（pack / unpack / unpack_canonical / Packed5 / Packed5Vec），
+# CorePackRefines.lean 建模字节数、非法码、canonical padding 与严格入口错误面
+crates/trit-core/src/pack.rs
+crates/trit-core/src/pack/**
 
 # trit-machines NTVM-1：原生三值执行模型（NativeMachine/NativeCodec/NativeVectors）
 crates/trit-machines/src/native/asm.rs

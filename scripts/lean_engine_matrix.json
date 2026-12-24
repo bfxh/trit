@@ -8,7 +8,9 @@
     "crates/trit-ir/src/passes.rs",
     "crates/trit-ir/src/lib.rs",
     "crates/trit-ops/src/pack.rs",
-    "crates/trit-ops/src/simd.rs"
+    "crates/trit-ops/src/simd.rs",
+    "crates/trit-core/src/pack.rs",
+    "crates/trit-core/src/pack/pack_alloc.rs"
   ],
   "entries": [
     {
@@ -881,6 +883,46 @@
           "kind": "test",
           "path": "crates/trit-ir/tests/spec_demo.rs",
           "name": "too_many_variables_is_an_error"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-pack-wire",
+      "component": "trit-core::pack 5-trit/byte 线格式（pack/unpack/unpack_canonical/Packed5/Packed5Vec）",
+      "source_paths": [
+        "crates/trit-core/src/pack.rs",
+        "crates/trit-core/src/pack/pack_alloc.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "refinement": "corePack_refines",
+      "triple": {
+        "positive": "corePack_positive",
+        "negative": "corePack_negative",
+        "hardened": "corePack_refines"
+      },
+      "mutants": [
+        "corepack-spec-padding-always-ok",
+        "corepack-spec-trits-per-byte-four",
+        "corepack-spec-byte-count-round-up",
+        "corepack-proof-negative-identity"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_pack_anchor.rs",
+          "name": "core_pack_wire_contract_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_pack_anchor.rs",
+          "name": "core_pack_canonical_rejects_noncanonical_tail"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_pack_anchor.rs",
+          "name": "core_pack_packed5vec_matches_wire_model"
         }
       ]
     }
