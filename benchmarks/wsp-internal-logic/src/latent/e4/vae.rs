@@ -1,5 +1,5 @@
-//! E4.5 条件 VAE toy；E4.6 扫 KL 权重/先验；E4.7 混合 latent；E4.8 先验缺口归因；E4.12 非线性条件残差先验；E4.13 三次非线性任务下的条件先验；E4.14 三次特征选择与全三次特征秩亏对照；E4.15 四个三次单项式目标的 fold 别名与嵌套选择审计；E4.16 fold 划分敏感性审计（解除 Cubic123 的陪集别名）；E4.17 折划分随机化、inner 并列归因与 p2 epoch 诊断。
-mod data; mod e46; mod e47; mod e48; mod e49; mod e410; mod e411; mod e412; mod e413; mod e414; mod e415; mod e416; mod e417; mod net;
+//! E4.5 条件 VAE toy；E4.6 扫 KL 权重/先验；E4.7 混合 latent；E4.8 先验缺口归因；E4.12 非线性条件残差先验；E4.13 三次非线性任务下的条件先验；E4.14 三次特征选择与全三次特征秩亏对照；E4.15 四个三次单项式目标的 fold 别名与嵌套选择审计；E4.16 fold 划分敏感性审计（解除 Cubic123 的陪集别名）；E4.17 折划分随机化、inner 并列归因与 p2 epoch 诊断；E4.18 多非线性项目标上的特征选择。
+mod data; mod e46; mod e47; mod e48; mod e49; mod e410; mod e411; mod e412; mod e413; mod e414; mod e415; mod e416; mod e417; mod e418; mod net;
 use data::{
     CONDITIONS, FOLDS, MODES, OUTPUTS, SEEDS, Variant, code_of_logits, condition, target,
     target_codes, train_conditions,
@@ -306,7 +306,7 @@ pub fn run() {
         }
         print_summary(variant, &rows);
     }
-    e46::run(); e47::run(); e48::run(); e49::run(); e410::run(); e411::run(); e412::run(); e413::run(); e414::run(); e415::run(); e416::run(); e417::run();
+    e46::run(); e47::run(); e48::run(); e49::run(); e410::run(); e411::run(); e412::run(); e413::run(); e414::run(); e415::run(); e416::run(); e417::run(); e418::run();
 }
 
 #[cfg(test)]
