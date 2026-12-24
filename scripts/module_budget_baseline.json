@@ -14008,7 +14008,7 @@
     },
     {
       "file": "scripts/ratchet_guard.py",
-      "lines": 554
+      "lines": 553
     },
     {
       "file": "scripts/readme_crates.py",
@@ -14049,6 +14049,10 @@
     {
       "file": "scripts/rerender_matched.py",
       "lines": 78
+    },
+    {
+      "file": "scripts/rust_lex.py",
+      "lines": 104
     },
     {
       "file": "scripts/s1_gen_scenes.py",
@@ -14096,7 +14100,7 @@
     },
     {
       "file": "scripts/test_surface.py",
-      "lines": 372
+      "lines": 365
     },
     {
       "file": "scripts/train_ffn.py",
