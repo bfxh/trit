@@ -56,7 +56,7 @@ def runF32 (f : List Int) : List Edit → List Int
   | [] => f
   | e :: es => runF32 (stepF32 f e) es
 
-/-- 逐点编辑：`Patch::diff`（`edit.rs:220`）只会产出 `SetTrit` / `SetBias` / `SetScale`
+/-- 逐点编辑：`Patch::diff`（`crates/trit-wspace/src/edit.rs:201`）只会产出 `SetTrit` / `SetBias` / `SetScale`
 这三类；换位、取反、整块写都不在差集里。 -/
 def Pointwise : Edit → Prop
   | .setTrit _ _ => True

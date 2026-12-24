@@ -17,11 +17,11 @@
   `verdict=refuted` 也是证书：`certificate` 里两张展开表 + `counterexample` 的
   `term`/`lhs`/`rhs`（`--int` 证伪时落这一种，`--check` 先复算表再认反例）。
   含除法的语句在整数/模 n 证书里是交叉相乘后的展开表，不再是分母形式；
-- Lean：`lake env lean --run scripts/prove_vectors.lean` /
-  `scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
+- Lean（在 `lean/` 下执行）：`lake env lean --run scripts/prove_vectors.lean` /
+  `lake env lean --run scripts/modn_vectors.lean` —— **只从证书文本**解析，用自己的多项式引擎把
   `statement.lhs/rhs` 重新展开（模 n 时系数降到 `[0, n)`），再与证书里的表逐项比对；
-  `scripts/normalize_vectors.lean` 复核 `rational-normal-form` 证书，检查证书分子/分母
-  与两侧表达式交叉相乘恒等；`scripts/equiv_vectors.lean` 复核 `rational-equivalence`
+  `lake env lean --run scripts/normalize_vectors.lean` 复核 `rational-normal-form` 证书，检查证书分子/分母
+  与两侧表达式交叉相乘恒等；`lake env lean --run scripts/equiv_vectors.lean` 复核 `rational-equivalence`
   证书，检查两侧规范形等式，并在 `different` 时用反例点代入重算。四者都打印同一组规范形。
 
 两侧打印的行必须完全一致（路径、kind、左展开、右展开）。任何一行不同都判红：

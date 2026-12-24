@@ -55,7 +55,7 @@ pub struct PrSnapshot {
 }
 
 /// Hold 携带的**机器可执行动作**：智能体循环消费它 → 单调状态前进一步 →
-/// 有界终止（见 `docs/GOAL.md` 药方三）。
+/// 有界终止（见 `crates/trit-immune/docs/GOAL.md` 药方三）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     /// 去跑 CI 第 n 层（结果 ±1 入账）。

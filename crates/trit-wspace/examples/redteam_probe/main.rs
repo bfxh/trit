@@ -2,7 +2,7 @@
 //! 实测消融：对工件每行把 trits 全部置零（`Edit::SetTrit` 批量 Patch），量
 //! 输出偏移，得到攻击者可实测（无需梯度）的行级承重表。目标：SMS spam
 //! 分类器（#492 工件，F1 0.75 口径）。读数：三档攻击者（随机 / #489 行方差
-//! 代理 / 实测行级）+ kill-switch 单行摧毁，见 `docs/WSP-REDTEAM-PROBE.md`。
+//! 代理 / 实测行级）+ kill-switch 单行摧毁，见 `docs/security/WSP-REDTEAM-PROBE.md`。
 //!
 //! ```bash
 //! cargo run --release -p trit-wspace --example redteam_probe -- \

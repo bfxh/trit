@@ -155,7 +155,7 @@ git merge-tree --write-tree origin/main HEAD
 ### 第一刀（1–2 天，不改产品代码）
 
 1. 把本文（`docs/engineering/GIT-LOW-CONFLICT.md`）从草案定稿：把 L1–L4 规则、分支命名、claim 协议、队列流程写死。
-2. 加脚本 `scripts/agent-worktree.sh`：创建/回收 worktree，带唯一分支名和基线检查。
+2. 加 worktree 辅助脚本（计划项，尚未落地）：创建/回收 worktree，带唯一分支名和基线检查。
 3. 开 `git rerere`：本地 `rerere.enabled=true`，把重复冲突的解决复用起来。
 4. 加 PR 预检 workflow：`git merge-tree --write-tree origin/main HEAD`，冲突直接红。
 5. 在 branch protection 里禁止 direct push `main`（门禁：`scripts/gitflow.py`）。
@@ -277,7 +277,7 @@ git merge-tree --write-tree origin/main HEAD
 
 ## 9. 第一周清单
 
-- [ ] `docs/engineering/GIT-LOW-CONFLICT.md` 定稿（规则、命名、claim 协议、队列）- [ ] `scripts/agent-worktree.sh`：创建/回收/基线检查
+- [ ] `docs/engineering/GIT-LOW-CONFLICT.md` 定稿（规则、命名、claim 协议、队列）- [ ] worktree 辅助脚本（计划项，尚未落地）：创建/回收/基线检查
 - [ ] PR 预检 workflow：`git merge-tree --write-tree`
 - [ ] branch protection：禁 direct push `main`
 - [ ] `git rerere` 默认开启（本地 + 文档）

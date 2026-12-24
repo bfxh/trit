@@ -47,6 +47,7 @@
 
 ```bash
 python scripts/doc_pointers.py     # 行号指针指得对 + markdown 链接可达 + 每篇文档在索引里
+python scripts/stale_refs.py       # 活跃文档与源码注释里的路径 / 行号引用指得对
 python scripts/docs_hygiene.py     # CHANGELOG 形状 + 盘符路径不新增
 python scripts/claims_evidence.py  # 能力句有没有读数/复算指针（棘轮，只许变少）
 python scripts/model_status.py     # STATUS.md 的表与代码对得上
@@ -58,12 +59,14 @@ python scripts/model_status.py     # STATUS.md 的表与代码对得上
 - 链接指向已搬迁的旧路径 ⇒ `doc_pointers.py` 报「链接不可达」。
 - 文档里写了本机盘符路径 ⇒ `docs_hygiene.py` 报「盘符路径新增」。
 - 能力句没有读数或指针 ⇒ `claims_evidence.py` 报「无据能力句，基线允许 0」。
+- 活跃文档/源码注释写了不存在的仓库路径，或行号/邻近符号对不上 ⇒ `stale_refs.py` 报「旧路径 / 行号漂了 / 裸文件名指针」。
 
 ## 5. 现行落地程度（别把规则当成已经有门）
 
 | 规则 | 落地 |
 |---|---|
 | 行号指针、链接可达、索引覆盖 | `门` `scripts/doc_pointers.py` |
+| 活跃文档/源码注释里的文件引用与源码行号指针 | `门` `scripts/stale_refs.py`（无基线；历史/反例/外部仓逐行写 `stale-ref-ok`） |
 | CHANGELOG 形状、盘符路径 | `门` `scripts/docs_hygiene.py` |
 | 能力句带读数 | `门` `scripts/claims_evidence.py`（棘轮：新文档按 0 计） |
 | 分层与依赖方向 | `门` `scripts/layers.py`（跨层例外登记在 `scripts/layers.json` 的 `allows`） |

@@ -1,7 +1,7 @@
 //! 三态超图（M0 容器）：节点三态 + 三态超边（成员位集）+ 超边议会。
 //!
 //! M0 只做容器与判决原语：超边不参与消息传递，也没有超边之间的结构（那是
-//! Tri-HyperGNN / 树分解的部分，见 `docs/ROADMAP.md`）。
+//! Tri-HyperGNN / 树分解的部分，见 `docs/positioning/ROADMAP.md`）。
 
 use trit_core::value::Ternary;
 

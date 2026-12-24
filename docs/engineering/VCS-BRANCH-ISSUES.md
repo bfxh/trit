@@ -84,7 +84,7 @@
 ### 2.3 稀疏未物化目录：在 status/diff 里**根本不出现**
 
 - `Kind` 只有 Added/Modified/Deleted（`worktree.rs`:23-29），没有"未物化"这一类；`status_scoped` 只在 `meta.sparse` 给的前缀内比树（`worktree.rs`:126-142、152-166），前缀外的路径既不报增删也不报修改。全仓搜不到占位符/tombstone 概念。
-- `sparse --clear` 之后那 6 个删除才如实出现（`worktree.rs` 自测 677、`tests/sparse_checkout.rs`:80-102、`remote/tests.rs`:490）。与自述一致（README.md 371-372、`docs/AUDIT-STRENGTH.md` 45），且 sparse 不进 `state_digest`、TVAB 带 sparse 直接拒（`docs/AUDIT-STRENGTH.md` 419-421）。
+- `sparse --clear` 之后那 6 个删除才如实出现（`worktree.rs` 自测 677、`tests/sparse_checkout.rs`:80-102、`remote/tests.rs`:490）。与自述一致（README.md 371-372、`docs/AUDIT-STRENGTH.md` 45），且 sparse 不进 `state_digest`、TVAB 带 sparse 直接拒（`docs/AUDIT-STRENGTH.md` 419-421）。<!-- stale-ref-ok: 外部仓 trit-vcs -->
 - **主库侧的口径**：`trit-vcs status` 报"干净"**不等于**工作区干净，只等于"稀疏范围内干净"。凡是要拿脏/净当放行条件的脚本（例如 `pull --update-ref`、合并门），要显式清 sparse，或把"范围外未检查"写进读数，否则会拿一个失明当绿灯。
 - **勘查给的一条推断已撤回**（A459）：原话是"带过期 sparse 索引做全量 checkout 会静默覆盖范围外改动"。回读 `worktree.rs` 之后不成立——脏检查与写回共用同一个 `prefix`（`worktree.rs`:253），`prefix=None` 时 `in_scope` 恒真（:113-119）、带 prefix 时写回**跳过**范围外（:286-290）。两条路上范围外的文件都不会被动。
 - 真不对称的是 **pull**：`central::pull` 只在 `prefix=None` 时过两道前置门——HEAD 快进、有 staged 就判 `Dirty` 拒（`central.rs`:187-215 开头那句注释写的就是"失败时一个字节都不该动"）；**带 prefix 的稀疏 pull 两道都不过**，直接物化过滤后的清单。它顺手写下的 `SparseIndex`（`central.rs`:257）在 `worktree.rs` 里没有任何读取点（grep 零命中）——记了"这个工作区只是局部视图"，但没人拿它当守卫。
@@ -99,7 +99,7 @@
 - 但删除会亮红：`audit.rs`:240-249 因"账上有 `ref` 事件、盘上没这个文件"追加 `ref_missing`；重命名表现为 `ref_missing` 与 `ref_unlogged` 同时出现（`audit.rs`:228-238），**和"ref 文件被误删或被手改"分不开**。链验证本身照绿——`verify_chain` 只比 payload 的 `prev` 哈希（`revlog.rs`:292-341），refs 只是边表（`verify.rs`:224-259）。
 - 重放能算出"某个名字曾经指向哪个提交"（`audit.rs`:148-190 从 `"ref"` 事件重算 `expected_refs`），但没有任何代码把它写回盘；`report.refs`（`audit.rs`:486）只报现状，唯一入口是 `audit log ref`（`audit.rs`:488-500）。
 - 一个真洞：事务回滚会把本次操作新建的 ref 文件**静默删掉**，不追加任何事件（`repo/txn.rs`:185-197）。
-- 测试只钉住"盘上多出来的 ref 被抓"（`audit.rs`:623、`tests/audit_cli.rs`:199）；`ref_missing`、`ref_mismatch` 这两个 kind 在 src 与 tests 里除了定义处**零命中**。docs 也漏：`docs/AUDIT-STRENGTH.md`:505-530 与 README.md:24 的 issue kind 清单都没列它们。
+- 测试只钉住"盘上多出来的 ref 被抓"（`audit.rs`:623、`tests/audit_cli.rs`:199）；`ref_missing`、`ref_mismatch` 这两个 kind 在 src 与 tests 里除了定义处**零命中**。docs 也漏：`docs/AUDIT-STRENGTH.md`:505-530 与 README.md:24 的 issue kind 清单都没列它们。<!-- stale-ref-ok: 外部仓 trit-vcs -->
 - 主库口径：`trit-vcs` 的哈希链是**内容/提交账本**，不是**分支账本**。别拿"链验绿"当"分支历史完整"。本仓 gitflow 的 squash 合并 + `delete_head_branch` 在那边留下的正是"一条只有 OID 的合并事件 + 一个 `ref_missing` 红"——要么接受这个红并把它解释清楚，要么在主库侧另记一份分支生命周期。
 
 ### 3.2 分支保护/权限：勘查时**鉴权有，授权没有**（`#87` 已补 token 级 ref ACL）
@@ -109,7 +109,7 @@
 - 有：Bearer token，常量时间比较（`net/auth.rs`:27-46）；token 太短或没配 ⇒ 服务端不启动（`net/mod.rs`:226-260、`net/tests.rs`:90）；token→actor 绑定把主体写进事件（`net/mod.rs`:414-441 → `remote.rs`:385-426）。
 - 没有：任何 ref 级的 allow/deny——**任何合法 token 都能写任何分支**。`grep -i protect src` 零命中；`policy.rs`:38-70 的六个开关全是 witness/intent/签名/配额，没有 refs 字段；角色 `author|auditor|release`（`policy.rs`:16、`audit/attestation_event.rs`:266）只管签名人数，不管写权限。`gate.rs`:1-8 那个"门"是按 claim 覆盖路径判本地提交，属本地写门，不是服务端分支保护。
 - 唯一硬门槛还是快进（§2.1）。`--force` 不算绕过保护的开关：网络面不开放，本地面留 `force` 事件。
-- 与自述**一致**，不是文档漂移：`docs/AUDIT-STRENGTH.md`:104 明说跨机靠"Bearer token + 收端重算 BLAKE3 + 只准快进"；`:661`、`:676` 把"受保护 ref 的 N 个独立 cosigner"列在 P3 未落；`:752` 的对比表直接把"分支保护/审批"归给 GitHub 而不是 trit-vcs。
+- 与自述**一致**，不是文档漂移：`docs/AUDIT-STRENGTH.md`:104 明说跨机靠"Bearer token + 收端重算 BLAKE3 + 只准快进"；`:661`、`:676` 把"受保护 ref 的 N 个独立 cosigner"列在 P3 未落；`:752` 的对比表直接把"分支保护/审批"归给 GitHub 而不是 trit-vcs。<!-- stale-ref-ok: 外部仓 trit-vcs -->
 - 主库含义：`--source vcs` 的信任模型不建立在"对面有分支保护"上。勘查时任何持 token 者可写任意 ref；`#87` 后 token 行可通过 `allow=/deny=` 限制可写 ref，但这是按 token 的 opt-in ACL，不等于完整的托管分支保护/审批，门审继续独立于对面。
 
 ## 4. 仍查不出（不是没查，是那边没有）

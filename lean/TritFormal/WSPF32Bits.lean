@@ -12,7 +12,7 @@ Rust 侧只看两条判定（`crates/trit-wspace/src/edit/ops.rs:70`）：
         }
     }
 
-以及 `Layer::with_bias_f32`（`net.rs:148`）要求每个 `bias_f32` 都有限。
+以及 `Layer::with_bias_f32`（`crates/trit-wspace/src/net.rs:127`）要求每个 `bias_f32` 都有限。
 
 ## 为什么用 `UInt32` 位模式，而不是 Lean 的 `Float32` 或定点有理数
 
@@ -29,9 +29,9 @@ Rust 侧只看两条判定（`crates/trit-wspace/src/edit/ops.rs:70`）：
 f32 的算术（round-to-nearest、`resid` 跳连的数值语义）、`setScale` 的数值大小关系
 都**不**在这里建模；因此这是“判定逐位对齐”，不是“整个 f32 语义与 Rust 等价”。
 
-`resid` 不在这一层：它是 `Layer::resid: bool`（`net.rs:30`），只有一位，与 f32 无关。
+`resid` 不在这一层：它是 `Layer::resid: bool`（`crates/trit-wspace/src/net.rs:29`），只有一位，与 f32 无关。
 
-幅度（`bias_f32`）的写入模型在本文件末节：`set_bias`（`net.rs:270`）**无条件清空整层**，
+幅度（`bias_f32`）的写入模型在本文件末节：`set_bias`（`crates/trit-wspace/src/net.rs:252`）**无条件清空整层**，
 不看新旧位模式，所以 `writeBias` 取的是“这一层有没有同层 `SetBias`”这一位，而不是新偏置的位模式；
 未被点名则幅度一位不动。`diff_exact` 对“靶幅度既非原值也非空”的拒绝因此是精确的；
 比较按位模式，`+0.0` / `-0.0` 不相等。
@@ -230,7 +230,7 @@ theorem allFinite_nan_false :
 /-- 幅度状态：`none` 表示这一层没有 f32 读数。 -/
 abbrev Mag := Option Bits
 
-/-- `Layer::set_bias`（`net.rs:270`）对幅度的影响：**被点名就整层清空**，没点名则一位不动。
+/-- `Layer::set_bias`（`crates/trit-wspace/src/net.rs:252`）对幅度的影响：**被点名就整层清空**，没点名则一位不动。
 参数是“这一层有没有同层 `SetBias`”（对应 `edit/exact/mag/bits.rs::clears`），不是新偏置的位模式：
 三值偏置一旦被编辑，旧 f32 读数就不再对应，哪怕新旧位模式相同也一样。 -/
 def writeBias (touched : Bool) (m : Mag) : Mag := if touched then none else m

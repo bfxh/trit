@@ -1,5 +1,5 @@
 //! A357 的复算尺（改用 `trit-bench`）：u64 导轨（`trit-dot`）与 u32 导轨（`trit-gpu` 的 CPU 镜像）
-//! 在**交错轮次**下的实测差。判据来自 `docs/LAYERS.md` §4：第二实现要带数字才允许并存。
+//! 在**交错轮次**下的实测差。判据来自 `docs/positioning/LAYERS.md` §4：第二实现要带数字才允许并存。
 //!
 //! 跑法（release）：`cargo run --release --manifest-path benchmarks/dot_variants/Cargo.toml`
 //!

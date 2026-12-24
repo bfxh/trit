@@ -117,7 +117,7 @@ GATE_SCRIPTS = ("module_budget.py", "test_surface.py", "docs_hygiene.py",
                 "readme_crates.py", "publish_graph.py", "alloc_guard.py",
                 "model_status.py", "claims_evidence.py", "secret_scan.py",
                 "crypto_scan.py", "ci_integrity.py", "doc_gate.py",
-                "wgsl_lean_align.py")
+                "stale_refs.py", "wgsl_lean_align.py")
 GATE_EXEMPT = {
     "semantics_drift.py": "CI 传 --bin target/release/trit 才有读数；审面零参数无法构建/运行",
     "mcp_smoke.py": "CI 先 cargo build 再真起 mcp 子进程才有读数；审面零参数既不能构建也不能起进程",
@@ -141,7 +141,7 @@ GATE_EXEMPT = {
     # —— 形状对不上审面：要么带参数，要么依赖仓外/机器上的东西 ——
     "mutation_check.py": "一条变异 = 一次全量自测，跑进审面会把更新拖成几小时；CI 自己有分片 job",
     "package_publishable.py": "真跑 `cargo package` 会产出 .crate（判定者写盘面）且单跑 80 秒，"
-                              "而其余 16 道审面门在无 .git 的副本里合计 33 秒",
+                              "而其余审面门在无 .git 的副本里合计 33 秒",
     "privacy_scan.py": "裸跑要 .git（`git ls-files` 取公开面），隔离副本没有 .git ⇒ 进审面必假红"
                        "（实测 rc1：privacy: 需要在 git 仓库里跑）",
     "ci_budget.py": "CI 那一步带 --offline/--repo 参数读远端用量清单，审面只会零参数调用",

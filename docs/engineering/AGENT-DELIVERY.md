@@ -129,5 +129,5 @@ CLI 仍是 stdin 一份 JSON、stdout 一份 JSON：
   本文不声称单入口链已闭环。
 - **跨机不适用**：账本默认在本机 `.agent/delivery/`；跨机交接仍需把包放到共享位置，
   账本各自维护。
-- **Python 版本已退场**：`tools/delivery_receipt.py` 与 `selftest.ps1` 的 AW1–AW3 不再
+- **Python 版本已退场**：`tools/delivery_receipt.py` 与 `selftest.ps1` 的 AW1–AW3 不再<!-- stale-ref-ok: Python 版本已退场 -->
 维护；不新增 Python attach 路径。
