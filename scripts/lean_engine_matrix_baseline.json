@@ -353,6 +353,61 @@
         "crates/trit-ops/src/pack.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "tri-vec-constructors-single-point": {
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "refinement": "bulkApi_refines",
+      "triple": {
+        "positive": "bulkApi_positive",
+        "negative": "bulkApi_negative",
+        "hardened": "bulkApi_refines"
+      },
+      "mutants": [
+        "bulk-api-spec-tail-true",
+        "bulk-api-proof-lane-direction"
+      ],
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-eval-scalar-entry": {
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "refinement": "evalEntry_refines",
+      "triple": {
+        "positive": "evalEntry_positive",
+        "negative": "evalEntry_negative",
+        "hardened": "evalEntry_refines"
+      },
+      "mutants": [
+        "eval-entry-spec-lookup-misses-value",
+        "eval-entry-proof-within-value-unknown"
+      ],
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs",
+        "crates/trit-core/src/ast.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ir-pipeline-orchestration": {
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "refinement": "foldSimplifyPipeline_refines",
+      "triple": {
+        "positive": "pipeline_positive",
+        "negative": "pipeline_negative",
+        "hardened": "foldSimplifyPipeline_refines"
+      },
+      "mutants": [
+        "pipeline-spec-report-length-off-by-one",
+        "pipeline-proof-swap-trans"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
   "pending": []

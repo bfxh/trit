@@ -13,3 +13,6 @@ lean/TritFormal/Spec/TrytesSpec.lean
 lean/TritFormal/Spec/RailBitsSpec.lean
 lean/TritFormal/Spec/RailDotSpec.lean
 lean/TritFormal/Spec/BulkQuerySpec.lean
+lean/TritFormal/Spec/BulkApiSpec.lean
+lean/TritFormal/Spec/EvalEntrySpec.lean
+lean/TritFormal/Spec/PipelineSpec.lean
