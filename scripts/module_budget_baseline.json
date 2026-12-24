@@ -139,6 +139,18 @@
       "lines": 152
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e410.rs",
+      "lines": 788
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e410/eval.rs",
+      "lines": 364
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e410/tests.rs",
+      "lines": 145
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e46.rs",
       "lines": 612
     },
