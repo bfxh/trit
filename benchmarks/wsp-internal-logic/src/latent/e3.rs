@@ -2,6 +2,7 @@
 //! 另由 `trained` 与 `conflict` 子模块给出真实 QAT 训练得到的小网络任务向量验证。
 
 mod conflict;
+mod semantic;
 mod trained;
 use std::collections::{BTreeMap, HashSet};
 
@@ -226,6 +227,7 @@ pub fn synthetic() {
 pub fn trained_tasks() {
     trained::run();
     conflict::run();
+    semantic::run();
 }
 
 /// 供文档脚本之外的单测核对随机基线满足率落在 `[0, 1]`。
@@ -233,7 +235,6 @@ pub fn trained_tasks() {
 mod tests {
     use super::*;
     use crate::latent::util::pearson;
-
     #[test]
     fn random_task_has_requested_edit_count() {
         let base = Net::random(&[2, 3, 2], 0x1234).expect("base");
@@ -241,7 +242,6 @@ mod tests {
         let tv = random_task(&base, 4, &mut seed);
         assert_eq!(tv.edits().len(), 4);
     }
-
     #[test]
     fn pearson_is_bounded() {
         assert!(pearson(&[1.0, 2.0, 3.0], &[1.0, 2.0, 3.0]) > 0.999);

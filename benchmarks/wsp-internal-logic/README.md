@@ -88,7 +88,7 @@ repair: faulty_surface_diff=1024 edits=1 evaluated=58 restored_D_out_diff=0 rest
   `q0_10` 的权重从 `0` 改成 `+1`，而不是恢复 `c1` 权重。因此隐藏进位读数仍全对，
   强制进位干预却有 `1024` 次不一致：**行为修复 ≠ 机制恢复**，I/O 穷举无法代替 L-D 干预。
 
-## 隐空间最小实验（E1–E4.5）
+## 隐空间最小实验（E1–E5）
 
 独立入口（复用同一 benchmark workspace；读数见 `docs/research/WSP-LATENT-SPACE-RESULTS.md`）：
 
