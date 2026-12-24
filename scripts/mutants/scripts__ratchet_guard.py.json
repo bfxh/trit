@@ -11,7 +11,7 @@
  {
   "name": "ratchet_guard: 超预算新文件也放行",
   "file": "scripts/ratchet_guard.py",
-  "old": "            if limit is None or value <= limit:",
+  "old": "            if (limit is not None and value <= limit) or (old_lines is not None and value <= old_lines):",
   "new": "            if True:",
   "pkg": "scripts/ratchet_guard.py",
   "filter": "",

@@ -1951,10 +1951,10 @@ def self_test() -> int:
         ws_prev, remote_prev = tmp / "ws_prev", tmp / "remote_prev.git"
         mk_repo(ws_prev)
         (ws_prev / "scripts").mkdir()
-        shutil.copy2(pathlib.Path(__file__).resolve().parents[1] / "scripts" / "test_surface.py",
-                     ws_prev / "scripts" / "test_surface.py")
+        for name in ("test_surface.py", "rust_lex.py"):
+            shutil.copy2(pathlib.Path(__file__).resolve().parents[1] / "scripts" / name, ws_prev / "scripts" / name)
         (ws_prev / "scripts" / "test_surface_baseline.json").write_text(
-            '{"script/test_surface.py": 1}\n', encoding="utf-8")
+            '{"script/test_surface.py": 1, "script/rust_lex.py": 0}\n', encoding="utf-8")
         sh(ws_prev, "add", "-A")
         sh(ws_prev, "commit", "-q", "-m", "gate")
         with_remote(ws_prev, remote_prev)

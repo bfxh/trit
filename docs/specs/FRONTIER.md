@@ -27,9 +27,11 @@
 
 ### 1.3 禁上帝对象（上游与下游都禁）
 
-- 单文件 ≤800 行（`scripts/module_budget.py` 棘轮，只减不增）；
-- 单类型职责面棘轮：`pub struct/enum` 的 pub 字段数、`impl` 的 `pub fn` 数，台账
-  `scripts/god_object_surface.json`；**新类型首次登记 ≤32**（实测 1634 个条目 max=32、p95=10），
+- 源码文件 ≤800 行（`scripts/module_budget.py` 默认全量棘轮，覆盖 `.rs/.py/.lean/.sh/.ps1/...`；
+  存量超 800 的债务文件冻结在当前值，只减不增）；
+- 单类型职责面棘轮：`pub struct/enum` 的 pub 字段数、`impl` 的 pub fn 数（同一类型多个 impl
+  块**累加**，词法清洗后计数），台账 `scripts/god_object_surface.json`；**新类型首次登记 ≤16**
+  （当前条目与分布直接读台账 JSON，不再在正文写死会过期的统计数），
   存量按各自当前值冻结、只减不增；判据 `cargo test -p trit-policy --test god_object_surface`；
 - **下游依赖方同样适用**：不因为"只是消费方"就放行巨型结构或隐式全局状态。
 
@@ -57,8 +59,8 @@
 | 约束 | 判据 | 命令 |
 |---|---|---|
 | 默认工具登记 | 清单字段完整 + 路径存在 | `cargo test -p trit-policy --test frontier_design` |
-| 上帝对象 | 行数棘轮 | `python3 scripts/module_budget.py` |
-| 上帝对象（职责面） | 单类型 pub 项棘轮 | `cargo test -p trit-policy --test god_object_surface` |
+| 上帝对象 | 源码行数棘轮 | `python3 scripts/module_budget.py` |
+| 上帝对象（职责面） | 类型 pub 项棘轮（词法清洗 + impl 累加） | `cargo test -p trit-policy --test god_object_surface` |
 | 能力句有据 | 复算指针或读数 | `python3 scripts/claims_evidence.py` |
 | S/S+ 门槛 | 任务包字段齐全 | `cargo test -p trit-policy --test frontier_design` |
 | 数学验证 | Verus/Lean 报告 | `python3 scripts/verify.py` |

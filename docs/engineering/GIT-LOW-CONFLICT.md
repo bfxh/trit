@@ -142,7 +142,7 @@ git merge-tree --write-tree origin/main HEAD
 
 仓库布局规则：
 
-- 一个模块一个文件，避免 3000 行单文件；不是为 Git 而拆，是为 review 和冲突隔离而拆。
+- 一个模块一个文件；源码文件受 `scripts/module_budget.py` 的 800 行预算约束（存量超限债务冻结、只减不增）；不是为 Git 而拆，是为 review 和冲突隔离而拆。
 - CHANGELOG 片段：每个 PR 写一个 `changelog.d/<slug>.md`（一个 `###` 小节），收口时 `python scripts/docs_hygiene.py --fold` 聚合进 `## [Unreleased]`；`merge=union` 只作兜底。
 - 生成代码放 `generated/`，CI 检查“生成物与源一致”，不把生成物当手写文件合。
 - 大 JSON 拆成一条记录一个文件，或按稳定 key 排序；不一个文件装整个数据库。

@@ -6,7 +6,7 @@
 台账与 base 提交的版本做差：债务类指标只许持平或变小，集合只许删条目，不许新增；
 `test_surface_baseline.json` 是反向的下限棘轮（测试条数只许多不许少），方向单独判。
 `module_budget_baseline.json` 的例外只有「登记新文件」：`lines <= base 的 limit` 才放行，
-超预算的新文件不能靠登记洗白。
+超预算的新文件不能靠登记洗白；扩大扫描面时可补登记 base 已有旧债（<=base 行数，不得写胖）。
 
 用法：
   python scripts/ratchet_guard.py --base <sha>   # CI 传 event 的 base sha
@@ -123,7 +123,7 @@ def _test_surface_unit_exists(root: pathlib.Path, key: str) -> bool:
 
 
 def compare(kind: str, rel: str, base_text: str | None, cur_text: str,
-            exists=None) -> list[str]:
+            exists=None, base_lines=None) -> list[str]:
     """当前台账相对 base 松了多少处。base 里没有这份台账 ⇒ 新账本，无基线可比。"""
     cur = extract(kind, cur_text)
     if base_text is None:
@@ -146,7 +146,8 @@ def compare(kind: str, rel: str, base_text: str | None, cur_text: str,
         if value <= old:
             continue
         if kind == "module_budget" and key.startswith("cap:") and key not in base:
-            if limit is None or value <= limit:
+            old_lines = base_lines(key.removeprefix("cap:")) if base_lines else None
+            if (limit is not None and value <= limit) or (old_lines is not None and value <= old_lines):
                 continue
         out.append(f"ratchet-loosened={rel}::{key}（台账 {old} -> {value}；棘轮只许收紧）")
     return out
@@ -299,9 +300,11 @@ def run(root: pathlib.Path, base: str) -> int:
             if base_text is not None and extract(kind, base_text):
                 problems.append(f"ratchet-deleted={rel}（base 里这份台账有数，现在文件没了）")
             continue
+        base_lines = (lambda rel: None if (t := _git_show(root, base, rel)) is None
+                      else len(t.splitlines())) if kind == "module_budget" else None
         try:
             problems.extend(compare(kind, rel, base_text, path.read_text(encoding="utf-8"),
-                                    lambda key: _test_surface_unit_exists(root, key)))
+                                    lambda key: _test_surface_unit_exists(root, key), base_lines))
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"ratchet-bad-shape={rel}（{exc}）")
     problems.extend(role_widening(root, base))
@@ -335,15 +338,12 @@ def self_test() -> int:
     check("count_map 持平不算松", loosened("count_map", base_map, base_map), False)
     check("count_map 收紧放行", loosened("count_map", base_map, json.dumps({"README.md": 8})), False)
     check("count_map 改大判松", loosened("count_map", base_map, json.dumps({"README.md": 10})), True)
-    check("count_map 新增键判松",
-          loosened("count_map", base_map, json.dumps({"README.md": 9, "docs/new.md": 1})), True)
+    check("count_map 新增键判松", loosened("count_map", base_map, json.dumps({"README.md": 9, "docs/new.md": 1})), True)
 
     ts_base = json.dumps({"crate/a": 3, "script/x.py": 1})
     check("test_surface 持平放行", loosened("test_surface", ts_base, ts_base), False)
-    check("test_surface 变多放行",
-          loosened("test_surface", ts_base, json.dumps({"crate/a": 4, "script/x.py": 1})), False)
-    check("test_surface 变少判松",
-          loosened("test_surface", ts_base, json.dumps({"crate/a": 2, "script/x.py": 1})), True)
+    check("test_surface 变多放行", loosened("test_surface", ts_base, json.dumps({"crate/a": 4, "script/x.py": 1})), False)
+    check("test_surface 变少判松", loosened("test_surface", ts_base, json.dumps({"crate/a": 2, "script/x.py": 1})), True)
     check("test_surface 删条目判松", loosened("test_surface", ts_base, json.dumps({"crate/a": 3})), True)
     check("test_surface 源文件已删除的单位放行",
           bool(compare("test_surface", "x", ts_base, json.dumps({"crate/a": 3}),
@@ -356,10 +356,8 @@ def self_test() -> int:
                    json.dumps({"crate/a": 3, "script/x.py": 1, "script/y.py": 1})), False)
 
     doc_base = json.dumps({"unit": "区块", "docs": {"AGENTS.md": 20}})
-    check("doc_ledger 改大判松",
-          loosened("doc_ledger", doc_base, json.dumps({"unit": "区块", "docs": {"AGENTS.md": 21}})), True)
-    check("doc_ledger 变小放行",
-          loosened("doc_ledger", doc_base, json.dumps({"unit": "区块", "docs": {"AGENTS.md": 19}})), False)
+    check("doc_ledger 改大判松", loosened("doc_ledger", doc_base, json.dumps({"unit": "区块", "docs": {"AGENTS.md": 21}})), True)
+    check("doc_ledger 变小放行", loosened("doc_ledger", doc_base, json.dumps({"unit": "区块", "docs": {"AGENTS.md": 19}})), False)
 
     hyg_base = json.dumps({"changelog": 100, "drive_paths": {"README.md": 1}})
     check("docs_hygiene changelog 改大判松",
@@ -370,9 +368,7 @@ def self_test() -> int:
                    json.dumps({"changelog": 100, "drive_paths": {"README.md": 1, "docs/x.md": 1}})), True)
 
     lnd_base = json.dumps({"native_decide": 22, "per_file": {"a.lean": 3}})
-    check("lean_native 总数改大判松",
-          loosened("lean_native", lnd_base,
-                   json.dumps({"native_decide": 23, "per_file": {"a.lean": 3}})), True)
+    check("lean_native 总数改大判松", loosened("lean_native", lnd_base, json.dumps({"native_decide": 23, "per_file": {"a.lean": 3}})), True)
     check("lean_native per_file 改大判松",
           loosened("lean_native", lnd_base,
                    json.dumps({"native_decide": 22, "per_file": {"a.lean": 4}})), True)
@@ -400,6 +396,9 @@ def self_test() -> int:
           loosened("module_budget", mb_base,
                    json.dumps({"limit": 800, "note": "x",
                                "caps": [{"file": "a.rs", "lines": 700}, {"file": "b.rs", "lines": 900}]})), True)
+    mb_debt = json.dumps({"limit": 800, "note": "x", "caps": [{"file": "a.rs", "lines": 700}, {"file": "legacy.py", "lines": 900}]})
+    check("module_budget 扩大扫描面补登记已有旧债放行", bool(compare("module_budget", "x", mb_base, mb_debt, base_lines=lambda _: 900)), False)
+    check("module_budget 旧债不能借登记写胖/新大文件不能靠登记洗白", (bool(compare("module_budget", "x", mb_base, mb_debt, base_lines=lambda _: 899)), bool(compare("module_budget", "x", mb_base, mb_debt, base_lines=lambda _: None))), (True, True))
 
     priv_base = json.dumps({"version": 1, "note": "x", "allowed": {"drive-path": ["AGENTS.md", "AGENTS.md"]}})
     check("privacy 新增放行条目判松",
