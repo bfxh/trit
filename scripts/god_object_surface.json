@@ -83,6 +83,8 @@
     "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/prior.rs::type::PriorMlp": 0,
     "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features.rs::type::Features": 0,
     "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features.rs::type::Task": 0,
+    "benchmarks/wsp-internal-logic/src/latent/e4/vae/e415.rs::type::NestedResult": 0,
+    "benchmarks/wsp-internal-logic/src/latent/e4/vae/e415.rs::type::Selection": 0,
     "benchmarks/wsp-internal-logic/src/latent/e4/vae/e46.rs::impl::Model": 0,
     "benchmarks/wsp-internal-logic/src/latent/e4/vae/e46.rs::impl::PriorMean": 0,
     "benchmarks/wsp-internal-logic/src/latent/e4/vae/e46.rs::type::Config": 0,

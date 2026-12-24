@@ -80,7 +80,7 @@ pub(super) fn matrix_rank(rows: &[Vec<f64>]) -> usize {
 }
 
 /// y 到矩阵列空间的正交投影残差平方和（修正 Gram-Schmidt，容忍列相关）。
-fn projection_sse(x: &[Vec<f64>], y: &[f64]) -> f64 {
+pub(super) fn projection_sse(x: &[Vec<f64>], y: &[f64]) -> f64 {
     let n = x.len();
     let d = x[0].len();
     let mut basis: Vec<Vec<f64>> = Vec::new();
