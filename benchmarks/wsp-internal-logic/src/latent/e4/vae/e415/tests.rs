@@ -106,7 +106,7 @@ fn selector_recovers_matching_cubic_terms_and_exposes_tri123_fold_alias() {
                     "raw and cubic candidates must alias on tri123 folds"
                 );
             }
-            let nested = nested_selection(*task, fold);
+            let nested = nested_selection(*task, &train_conditions(fold));
             assert_eq!(
                 nested.chosen, selection.chosen,
                 "nested selection must match outer for task={k} fold={fold}"
