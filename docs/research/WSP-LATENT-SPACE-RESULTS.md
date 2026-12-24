@@ -1,7 +1,7 @@
-# 隐空间最小实验读数（E1–E4）
+# 隐空间最小实验读数（E1–E5）
 
-> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测、E4 连续随机条件 VAE（5 变体、4 fold × 4 seed））。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization,e4/scale,e4/scale/metrics}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs`、`src/latent/e4/vae.rs` 与 `src/latent/e4/vae/{data,net}.rs` 以及 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
-> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照；E4.5 是 16 条件 × 8 模式 × 7 位、4 fold × 4 seed 的连续 4 维高斯隐变量条件 VAE toy（KL 退火，拼接/双线性解码器、确定性 AE 与 dead-z 对照）。都不是大模型训练/生成结论，也不构成 Lean 证明。
+> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E3 固定几何语义距离控制、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测、E4 连续随机条件 VAE（5 变体、4 fold × 4 seed）、E5 隐藏状态商空间审计）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e3/semantic,e4,e4/generalization,e4/scale,e4/scale/metrics,e5}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs`、`src/latent/e4/vae.rs` 与 `src/latent/e4/vae/{data,net}.rs` 以及 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
+> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器、4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）以及固定几何随机编辑真值表语义距离控制（4 配置 × 8 seed × 128 对，按 `Trit::Pos` 定义 16 位真值表）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照；E4.5 是 16 条件 × 8 模式 × 7 位、4 fold × 4 seed 的连续 4 维高斯隐变量条件 VAE toy（KL 退火，拼接/双线性解码器、确定性 AE 与 dead-z 对照）；E5 是 parity/mod3 编译网、`at_least_two_ones` 与三数十进制加法器 `D_carry` 的隐藏层商空间审计（隐藏类、Myhill–Nerode/进位参考类、碰撞与交叠块、宽度），不是通用神经网络结论。都不是大模型训练/生成结论，也不构成 Lean 证明。
 
 ## 0. 复算与总览
 
@@ -22,11 +22,13 @@ E1 真实分支使用的 `model.safetensors` 为 `sentence-transformers/all-Mini
 | E3 合成 | 5 个编辑任务对 | 无冲突对 `min_target_satisfied=1.000`；完全冲突的 A-D 为 `0.000`，部分冲突的 B-D 为 `0.500`；同稀疏度随机编辑的 `min_sat` 均值 `0.890`，略高于真实任务均值 `0.850` | 合成夹具上“支集重叠+目标冲突”能预测合并满足率；随机编辑多不重叠，未显示任务向量在 `min_sat` 上优于随机 |
 | E3 训练 | 8×1 三值分类器，4 任务×4 seed | 单任务 held-out 准确率 `base=0.375 → tuned=1.000`；24 个合并对 `min_task_acc=0.417`（同稀疏度随机对照 `0.365`）、`min_sat=1.000`（随机 `0.868`）；`conflicts=0`；`corr(jaccard,min_acc)=0.914`、`corr(cosine,min_acc)=0.989` | 合并会明显掉准确率，仅略高于随机；编辑满足率高不等于行为保住；夹具无冲突，冲突相关性不可评估 |
 | E3 冲突 | 4-bit 三值 MLP，3 配置（弱 2L/3L 混合 base + 3L 三比特多数强 base），4 任务×8 seed | 相反任务对（16 对）：weak-2l `conflicts=1.06`、`min_task_acc=0.047`（同稀疏度随机 `0.236`、matched random `0.256`）；weak-3l `conflicts=1.00`、`min_task_acc=0.094`（`0.258` / `0.226`）；strong-3l `base_aux_acc=1.000`、`base_zero_frac=0.000`、`conflicts=1.44`、`min_task_acc=0.031`（`0.255` / `0.261`）；三配置全部对 seed 均值差（对 matched random）`0.083 [0.037,0.129]` / `0.081 [0.044,0.118]` / `0.061 [0.020,0.102]` | 相反任务合并掉点跨深度和强 base 仍出现，且低于同支集/冲突数随机对照；但 `corr(conflicts,min_acc)` 从 `-0.512` 变为 `-0.025`，原始冲突计数不是充分解释；仍是 4-bit toy，不能外推真实模型 |
+| E3 语义 | 4-bit 随机编辑真值表，固定几何 4 配置 × 8 seed × 128 对 | `disjoint-12`：slope `-0.578`、`corr=-0.695`、`R²=0.483`、高-低四分位差 `-0.200 [-0.238,-0.161]`；`shared4-c0`：slope `-0.614`、`corr=-0.731`、`R²=0.535`、四分位差 `-0.221 [-0.236,-0.206]`；`shared4-c2`：slope `-0.572`、`R²=0.541`、差 `-0.217`；`shared4-c4`：slope `-0.562`、`R²=0.540`、差 `-0.214` | 在编辑数、交集、冲突数精确固定下，真值表语义距离仍强预测合并掉点；`conflicts=0` 也显著，说明坐标冲突计数不是充分解释；4-bit toy |
 | E4 手写 | 离散码本生成 toy | live-z：`I(Z;Y\|C)=1.711` bits、`z_codes_used=9/9`、交换 z 输出变化 `102/144`；dead-z 全为 `0` / `1/9` / `0/144` | 指标能区分“用了 z”和“z 坍塌”；36 对只产生 9 种输出，容量有碰撞 |
 | E4 训练 | 256 隐藏元三值生成器 | 6 训练条件：`54/54` 精确、`I(Z;Y\|C)=1.224` bits、`z_codes_used=9/9`、swap `112/216`；held-out 2 条件仅 `8/18`（每条件 `4/9` 多数类），swap `0/72`；dead-z 训练 `34/54`、`I=0`、`1/9`、swap `0/216` | 训练条件上学会因果使用 z；对未见 c 退化为常量输出，未泛化 |
 | E4 泛化 | 4 fold × 4 seed，显式 `c×onehot(z)` 双线性三值生成器 vs 拼接 MLP | concat：`train=0.834`、held-out 精确 `0.566`、held-out swap `0.287`、`I=0.605` bits；bilinear：`train=1.000`、held-out `1.000`、swap `0.583`、`I=1.377` bits；非退化 3 fold 上 concat held `91/216=0.421` vs bilinear `216/216=1.000`；bilinear dead-z 对照 held `0.583`、swap `0.000`、`I=0.000` bits | 显式条件×z 交互特征把 6 条件学到的 z 用法泛化到互补 held-out 条件；拼接 256 隐藏 MLP 仍泛化失败；dead-z 无 z 信息 |
 | E4 规模/低秩 | 16 条件 × 27 码 × 3 输出，4 fold × 4 seed，拼接（raw/onehot 强基线） / 显式双线性 / 因子 rank 2/4 / dead-z | 显式双线性与 factor-r4 均 `train=1.000`、held-out `1.000` CI `[1.000,1.000]`、非退化 swap `0.803` CI `[0.783,0.822]`、非退化 `I=2.534` bits CI `[2.459,2.609]`；concat-raw `train=0.525`、held-out `0.462`；concat-onehot `train=0.981`、held-out `0.500` CI `[0.369,0.631]`、非退化 held `0.475` CI `[0.363,0.587]`、非退化 swap `0.744`、`I=2.180` bits；factor-r2 `train=0.651`、held-out `0.266`、swap `0.727`、`I=2.051` bits；dead-z held `0.396`、swap `0.000`、`I=0.000` bits | 显式交互与满秩因子化在 4 seed 上精确外推；rank 2 瓶颈失败但不是 z 坍塌；拼接 onehot 强基线能把训练集拟合到 `0.981`，held-out 仍只有 `0.500`（非退化 `0.475`），说明不只是单纯训练预算问题；dead-z 仅常量命中 |
 | E4 随机 VAE | 条件 VAE toy，16 条件 × 8 模式 × 7 位，4 维高斯隐变量，4 fold × 4 seed，5 变体 | `cvae-bilinear`：recon held `0.672` CI `[0.565,0.778]`、sample held `0.470`、swap held `0.376`、prior valid `0.353`、prior modes `5.98/8`、KL `2.707`、active dims `3.88/4`；`cvae-concat`：held `0.088`、swap held `0.026`、KL `2.482`；`ae-bilinear`：held `0.494`、swap `0.094`；`dead-z` held `0.008` | 显式 `c×z` 双线性交互明显提高随机隐变量的未见条件复用，但随机采样与先验覆盖仍有限；KL 退火避免完全后验坍塌，却未得到条件无关的模式隐变量；纯 toy，不是真实 VAE/diffusion |
+| E5 | 隐藏状态商空间 | parity max_len4：31 词→31 隐藏类 vs 2 最小 DFA 状态（width16/20，quotient31，collisions0，max_variants16）；mod3：31 vs 3（width17/23，max_variants11）；`at_least_two_ones`：8 隐藏类 vs 3 状态（quotient8，split2，max_variants4）；加法 `D_carry` 4 隐藏层：类 2304→1232→601→513 vs 进位 8，商块 2304→1296→729→729，碰撞类 0→64→116→168、冲突词对 0→256→4256→8448 | 编译 DFA 因输入直通严重过细化；`at_least_two_ones` 隐藏类是行为商的确定性但非最小细化；加法越深层跨进位碰撞越多；均为夹具/表示特定结论 |
 
 ## 1. E1：参数潜空间（QAT 小层与真实 MiniLM）
 
@@ -183,6 +185,33 @@ E3 conflict task vectors (tasks +-x0/+-x1, 8 seeds, inputs=16/task, 3 configs)
 - `corr(conflicts,min_acc)` 并不稳健：从 weak-2l 的 `-0.512` 变为 weak-3l 的 `-0.362`、strong-3l 的 `-0.025`。强 base 配置中相反任务对与交叉任务对的平均冲突数同为 `1.44`，但 `min_task_acc` 为 `0.031` 对 `0.504`；因此原始冲突计数不能单独预测合并结果，任务目标之间的语义对立（相反函数 vs 可共存的交叉函数）比坐标冲突计数更关键。
 - **边界。** 这是 4-bit 全输入域的 2/3 层三值 MLP toy，无 held-out 样本；强 base 是三比特多数辅助任务上的合成预训练，不是自然数据或真实模型预训练；matched random 匹配了稀疏度、交集与冲突数，但未匹配任务函数语义；8 seed 的 t 区间只覆盖种子波动；不能外推为 MiniLM/LLM 真实任务向量合并结论。
 
+### 3.4 固定几何语义距离控制（4-bit 随机编辑真值表，4 配置 × 8 seed × 128 对）
+
+**问题与夹具。** E3.3 的 matched random 只匹配编辑数、支集交集与冲突数，没有匹配两个任务函数的语义关系。这里把随机编辑后的网络在全部 16 个 4-bit 输入上的 `Trit::Pos` 判决定义一个 16 位布尔真值表；base 为 `Net::random(&[4, 16, 1], seed)`（8 seed）。每对任务用构造法精确固定几何：`n_a=n_b=12`，四个配置分别为 `disjoint-12=(inter=0,conflicts=0)`、`shared4-c0=(4,0)`、`shared4-c2=(4,2)`、`shared4-c4=(4,4)`；每配置 128 对 × 8 seed = 1024 对。任务向量由 `TaskVector::between(base,tuned)` 得到，合并用 `merge_tasks`，`min_task_acc` 为合并网络分别对两个源网络真值表的逐位一致率取小；`sem_dist` 为两真值表汉明距离 / 16（0=完全相同，1=完全相反）。**几何由构造精确固定**；在每个配置内做 `min_acc ~ sem_dist` 的 OLS 回归，CI 为 8 个 seed 各自斜率、相关或高低四分位差的 t 区间（df=7，t=2.365），不是跨分布总体 CI。
+
+**读数。**
+
+```text
+E3 semantic distance control (fixed edit geometry, random edit-defined 16-bit truth tables; 8 seeds x 128 pairs/geom)
+  geom=disjoint-12 n_a=12 n_b=12 inter=0 conflicts=0: pairs=1024 sem_dist_mean=0.381 range=[0.000,0.875] min_acc_mean=0.646 min_sat_mean=1.000
+    regression min_acc~sem_dist: slope=-0.578 intercept=0.866 R2=0.483 corr=-0.695 | seed_ci95 slope=-0.567 [-0.641,-0.493] corr=-0.633 [-0.713,-0.554]
+    quartiles: low_sem_acc=0.744 high_sem_acc=0.544 high-low=-0.200 [-0.238,-0.161]
+  geom=shared4-c0 n_a=12 n_b=12 inter=4 conflicts=0: pairs=1024 sem_dist_mean=0.325 range=[0.000,0.875] min_acc_mean=0.701 min_sat_mean=1.000
+    regression min_acc~sem_dist: slope=-0.614 intercept=0.900 R2=0.535 corr=-0.731 | seed_ci95 slope=-0.613 [-0.671,-0.555] corr=-0.697 [-0.740,-0.654]
+    quartiles: low_sem_acc=0.806 high_sem_acc=0.586 high-low=-0.221 [-0.236,-0.206]
+  geom=shared4-c2 n_a=12 n_b=12 inter=4 conflicts=2: pairs=1024 sem_dist_mean=0.342 range=[0.000,0.938] min_acc_mean=0.690 min_sat_mean=0.852
+    regression min_acc~sem_dist: slope=-0.572 intercept=0.886 R2=0.541 corr=-0.735 | seed_ci95 slope=-0.578 [-0.611,-0.544] corr=-0.704 [-0.747,-0.662]
+    quartiles: low_sem_acc=0.792 high_sem_acc=0.575 high-low=-0.217 [-0.228,-0.206]
+  geom=shared4-c4 n_a=12 n_b=12 inter=4 conflicts=4: pairs=1024 sem_dist_mean=0.352 range=[0.000,0.875] min_acc_mean=0.685 min_sat_mean=0.722
+    regression min_acc~sem_dist: slope=-0.562 intercept=0.883 R2=0.540 corr=-0.735 | seed_ci95 slope=-0.577 [-0.629,-0.525] corr=-0.702 [-0.735,-0.668]
+    quartiles: low_sem_acc=0.789 high_sem_acc=0.575 high-low=-0.214 [-0.225,-0.202]
+```
+
+- 在四个几何完全固定的配置中，真值表语义距离与 `min_task_acc` 都强负相关：`slope` 为 `-0.562` 至 `-0.614`，`corr` 为 `-0.695` 至 `-0.735`，`R²` 为 `0.483–0.541`；按各 seed 排序后的高语义距离四分位比低四分位 `min_task_acc` 低 `0.200–0.221`，四个配置的 8 seed t 区间均不含 0（如 `shared4-c0` 为 `-0.221 [-0.236,-0.206]`）。
+- **关键控制结果：`shared4-c0` 的坐标冲突数为 0，语义距离仍解释一半以上方差（`R²=0.535`）并造成 `-0.221` 四分位掉点。** 把 shared 坐标的冲突数从 0 增到 2、4，回归斜率和四分位差几乎不变（`-0.614/-0.572/-0.562`、`-0.221/-0.217/-0.214`），而 `min_sat` 随冲突数从 `1.000` 降到 `0.852/0.722`。这说明：编辑满足率主要受坐标级冲突影响，实际行为保持率则主要受两个任务函数的真值表语义距离影响；原始 `conflicts` 计数不是行为掉点的充分解释。
+- **边界。** 这是 4-bit 输入、固定 `[4,16,1]` 随机底座与随机编辑定义任务函数的控制实验（不是先采样目标真值表再训练优化），每配置 1024 对、几何固定无协变量；结论只限于该 toy 与 `Trit::Pos` 真值表口径，不能外推到真实任务向量或大模型合并。
+
+
 ## 4. E4：离散码本条件生成 toy
 
 ### 4.1 手写 live/dead 对照
@@ -300,7 +329,35 @@ E4 stochastic conditional VAE (16 conditions x 8 modes x 7 bits, 4 folds x 4 see
 - **KL 退火避免完全坍塌，但没有自动解耦。** 5 个变体的 `cvae-concat`/`cvae-bilinear` 都没有 `active_dims=0` 的完全坍塌（分别 `3.94/4`、`3.88/4`，`σ≈0.55`）；但 KL 仍达 `2.48–2.71` nats，明显高于仅编码 8 个离散模式所需的约 `log 8≈2.08` nats，且 `probe_held` 仅 `0.541/0.666`、swap held 仅 `0.026/0.376`，说明隐变量仍混有相当多条件相关信息，未成为条件无关的模式编码。`ae-bilinear` 没有 KL 压力，train 近拟合 `0.979`、probe held `0.857`，但 held `0.494`、swap held `0.094`、prior valid `0.116` 均低于 `cvae-bilinear`；在该 toy 上，KL 正则没有让重建无约束的确定性 AE 获得更好的跨条件/先验复用。
 - **结论与边界。** 这是一个 4 维高斯隐变量、7 位 Bernoulli 输出、8 个离散模式的**小型条件 VAE toy**；有重参数采样、解析 KL、KL 退火、随机先验采样与 dead-z 对照，但不是自然数据上的 VAE/diffusion/LLM 训练，不主张一般 VAE 行为。结论只覆盖 4 fold × 4 seed = 16 个模型/变体、固定 4 维隐空间、32 隐藏元与手工模式变换族；显式双线性解码器是给 `c×z` 交互的归纳偏置，不等于从自然数据学到的可解释生成隐空间。
 
-## 5. 未证与边界
+## 5. E5：隐藏状态商空间审计
+
+**定义。** 对夹具的词/前缀集合 `W` 与隐藏层 `l`，隐藏等价取该层全部激活符号向量 `h_l(w)`；行为等价对 parity、mod3、`at_least_two_ones` 取其最小 DFA 的 Myhill–Nerode 剩余语言状态（分别为 2、3、3 类），对加法器 `D_carry` 取 3-bit 进位状态（8 类，作为加法器行为商参考，不是字符串后缀 DFA）。每个隐藏类记录它包含的行为状态数：碰撞类数 `collisions`、隐藏词对 `hidden_pairs`、跨行为状态的冲突词对 `conflict_pairs`；再把隐藏类按行为状态细分，交叠块数记为 `quotient_classes = |hidden ∩ semantic|`；`split_states` 是被多个隐藏类分裂的行为状态数，`max_variants` 是同一行为状态最多对应隐藏类数，`width` 是该层单元数。碰撞图把同隐藏类的两个词连边，`hidden_pairs` 为总边数，`conflict_pairs` 为两端行为状态不同的边数。
+
+**夹具。** parity/mod3 用 `compile::compile(..., max_len=4)`（31 个词、9 个隐藏层；隐藏层含输入直通与常量，用 `compile::encode3` 输入）；`at_least_two_ones` 用现有 9 隐藏元网络（`max_len=3`、15 词、1 个隐藏层，`word::encode` 输入）；加法器 `build()` 在 `D_carry` 4096 对上取前 4 个隐藏层（width `75/75/66/56`，第 5 层输出层不计）。
+
+**读数。**
+
+```text
+E5 hidden-state quotient audit
+E5 parity max_len=4 words=31 min_dfa_states=2 used_ref_states=2 hidden_layers=9
+  parity: all 9 layers width alternate 16/20, hidden_classes=31, quotient_classes=31, collisions=0, conflict_pairs=0, split_states=2, max_variants=16
+E5 mod3 max_len=4 words=31 min_dfa_states=3 used_ref_states=3 hidden_layers=9
+  mod3: all 9 layers width alternate 17/23, hidden_classes=31, quotient_classes=31, collisions=0, conflict_pairs=0, split_states=3, max_variants=11
+E5 at_least_two_ones max_len=3 words=15 min_dfa_states=3 used_ref_states=3 hidden_layers=1
+  E5 at_least_two_ones layer=0 width=9 hidden_classes=8 ref_states=3 quotient_classes=8 collisions=0 conflict_pairs=0 hidden_pairs=11 split_states=2 max_variants=4
+E5 addition D_carry pairs=4096 carry_ref_states=8 used_ref_states=8 hidden_layers=4
+  E5 addition layer=0 width=75 hidden_classes=2304 ref_states=8 quotient_classes=2304 collisions=0 conflict_pairs=0 hidden_pairs=2560 split_states=8 max_variants=500
+  E5 addition layer=1 width=75 hidden_classes=1232 ref_states=8 quotient_classes=1296 collisions=64 conflict_pairs=256 hidden_pairs=8576 split_states=8 max_variants=250
+  E5 addition layer=2 width=66 hidden_classes=601 ref_states=8 quotient_classes=729 collisions=116 conflict_pairs=4256 hidden_pairs=25536 split_states=8 max_variants=125
+  E5 addition layer=3 width=56 hidden_classes=513 ref_states=8 quotient_classes=729 collisions=168 conflict_pairs=8448 hidden_pairs=29728 split_states=8 max_variants=125
+```
+
+- **编译 DFA：严重过细化，没有跨行为碰撞。** parity 与 mod3 的 9 个隐藏层都恰好 31 个隐藏类（每词一个），而最小 DFA 只有 2 / 3 个状态；交叠块数为 31，即隐藏分区是行为商的确定性细化（`collisions=0`），但比行为商多 10–15 倍，`max_variants=16 / 11`。原因是 `compile` 的隐藏层同时传递输入 one-hot 与常量，完整隐藏向量把整个词编码进去；这是该显式编译表示的“装饰状态”，不是 DFA 状态本身，也不能外推到其他架构。
+- **`at_least_two_ones`：确定性但非最小的隐藏细化。** 9 个隐藏单元把 15 个词分成 8 类，最小 DFA 只有 3 个状态，`quotient_classes=8`、`collisions=0`、`conflict_pairs=0`、`split_states=2`、`max_variants=4`：每个隐藏类只对应一个行为状态（所以隐藏向量决定状态），但同一行为状态被多个隐藏类拆分，隐藏类数（8）大于状态数（3）。这给出“过细化/装饰状态”的直接计数。
+- **加法器：越深越从过细化转向跨进位碰撞。** 第 0 层隐藏类 2304、商块 2304、`collisions=0`、`max_variants=500`（每个进位状态被大量隐藏类分裂）；第 1–3 层隐藏类降为 1232/601/513，但出现 64/116/168 个碰撞类，冲突词对 256/4256/8448，交叠块为 1296/729/729，`split_states=8` 且 `max_variants=250/125/125`。因此没有哪一层的隐藏划分同时等于进位商；深层在减少隐藏类的同时把不同进位状态合并进同一隐藏向量。
+- **边界。** 隐藏向量包含输入直通/常量等完整激活坐标，商空间数字只描述这些夹具在给定表示下的“隐藏类 vs 行为类”关系；DFA 的行为参考是最小 DFA 剩余状态，加法参考是手工定义的 3-bit 进位状态而非完整加法行为；不主张隐藏类计数等于推理能力或一般网络隐空间结论。
+
+## 6. 未证与边界
 
 - E1 合成夹具只测一个 4×16 QAT 层、固定种子；真实分支只测 MiniLM 6 层 `query.weight` 的 row-absmean 三值化与随机 probe，不是 GPTQ g32，也不是 STS 全量 1379 对前向，因此不能与 `WSP-BERT6-RESULTS.md` §3.15 的验证集 Pearson 直接换算。真实全量 STS/GPTQ g32 读数已在该文档 §3.14–§3.15 单独记录（f32 0.8274、GPTQ g32 0.7143、rank16 0.7769、rank128 0.7995），本文件不重复声称完成那项前向；margin 相关性弱只说明单层单点翻转下 margin 不是充分统计量。随机方向对照在真实分支每 rank 只有 4 次、在合成分支 16 次。
 - E2 的 `at_least_two_ones` 状态是 `min(#1,2)`（输出/语言状态），不是前缀树最小 DFA 的 7 状态；`state_det=1` 仅对这个状态定义成立。最小 3 单元子集只证明“决定状态”和可达类上的 `state_det`；单坐标干预覆盖 15 词 × 9 坐标（`Pos↔Neg`），子集强制覆盖 120 个词×模式及全部 `3^9` 隐藏向量，说明子集干预不忠实，但不能推出“隐藏单元因果无关”。
@@ -309,4 +366,6 @@ E4 stochastic conditional VAE (16 conditions x 8 modes x 7 bits, 4 folds x 4 see
 - E4 手写 toy、256 隐藏元拼接生成器与双线性泛化生成器都是 2 trit 输出的微型离散条件生成；拼接版隐藏层用 f32 `tanh`，4.2 的单 seed 单折 held-out 退化为常量输出（`8/18`、swap `0/72`），4.3 扩到 4 fold × 4 seed 后 held-out 均值 `0.566`、非退化 3 fold 仅 `91/216=0.421`，仍明显低于显式双线性；双线性版 4 fold × 4 seed 在 3 个非退化 fold 上 held-out 全对，但只有 27 维显式 `c×onehot(z)` 特征、无隐藏层，且 `fold1` 目标对 z 退化；没有先验/后验、没有 VAE/diffusion 随机采样，不把 `I(Z;Y|C)` 当作真实生成模型指标。
 - E4.5 条件 VAE 是 16 条件 × 8 模式 × 7 位的合成模式变换族，4 维高斯后验、32 隐藏元、手写 f32 反传与 Adam、KL 退火；`cvae-bilinear` 的 held 精确率 `0.672` 来自手工 `c×z` 双线性归纳偏置与后验均值解码，采样 held `0.470`、先验合法率 `0.353`/覆盖 `5.98/8` 模式仍远未解决随机采样生成；无自然数据、无真实 VAE/diffusion 训练，不把 toy 的 KL/后验读数外推到真实生成模型。
 - E4 规模/低秩 sweep 是 16 条件 × 27 码 × 3 输出的确定性 selector toy，4 fold × 4 seed 共 16 个模型/结构；CI 是 16 个模型级读数的 t 区间（df=15，t=2.131，折叠固定），不是独立总体置信区间。`concat-raw` 训练集 `0.525`、held-out `0.462`；`concat-onehot` 用 z onehot 输入把训练集提到 `0.981` 后 held-out 仍只有 `0.500` CI `[0.369,0.631]`（非退化 `0.475`），说明失败不能只归因于训练不足或 raw 编码，但其训练集仍留 `0.019` 未拟合，且改变了输入编码；`factor-r2` 的失败是 rank 不足（单输出 selector 矩阵秩 4），`factor-r4` 与显式双线性指标相同；`dead-z` 的精确率来自常量命中，swap 与条件互信息均为 0；所有结论不外推到真实模型、随机生成模型或一般低秩泛化规律。
+- E3 语义距离控制是 4-bit 输入、随机 `[4,16,1]` base 与随机编辑定义真值表的固定几何实验（`Trit::Pos` 为 1），每配置 8 seed × 128 对 = 1024 对、无训练优化或目标真值表采样；`min_sat` 随冲突数下降而行为掉点斜率跨冲突数近乎不变，只说明该 toy 中坐标冲突计数不足以解释真值表语义掉点，不外推真实任务或大模型。
+- E5 隐藏商空间审计使用现有编译 DFA、`at_least_two_ones` 与加法器 `D_carry`；DFA 最小状态为无限语言 Myhill–Nerode 商（parity 2、mod3 3、`at_least_two_ones` 3），加法参考状态是 8 个进位组合，不是完整输出函数商；隐藏向量包含输入直通与常量，故 parity/mod3 的 31 类/2–3 状态只是显式编译表示的超细化读数，不是通用网络隐空间或推理机制的结论。
 - 没有新增 Lean 锚点，也没有在主 `crates/` 加入生产代码；本批读数只在独立 benchmark workspace 可复算。
