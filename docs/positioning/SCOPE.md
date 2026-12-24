@@ -75,11 +75,11 @@
    `cargo clippy -p <crate> --tests` 是弱口径——少了 examples/benches、也漏掉没点名的包，
    2026-11-06 就是这样让三平台 CI 的 Clippy 步骤一起红）/ `doc` / `cargo test --workspace --locked` /
    `mutation_check` / `module_budget` / `test_surface` / `publish_graph` / `deps` / `ci_integrity` /
-   `hazard` / `layers` / `docs_hygiene` / `claims_evidence` / `model_status` / `doc_pointers`。
+   `hazard` / `layers` / `docs_hygiene` / `claims_evidence` / `model_status` / `doc_pointers` / `stale_refs`。
 6. **合过 `origin/main` 的门线判红要分两笔账**：先 `git diff --name-only origin/main...HEAD` 确认红项所在文件不在本片改动里，
    再把红归到债务条目（谁的文件谁修）。两条禁区：不许调宽基线来让它变绿，不许把"本片没红"写成"门全绿"（门禁：`scripts/ratchet_guard.py`）。
-   `docs_hygiene` / `claims_evidence` / `tech_collide` 这三道门尚未进 CI，存量红不拦 PR；
-   **一旦并进去，同一批存量红会立刻拦住所有 PR**，所以并 CI 之前要先清零（现状计数见 §8）。
+   `docs_hygiene` / `claims_evidence` / `tech_collide` / `layers` / `model_status` / `doc_pointers` /
+   `stale_refs` 都已挂进 CI 的 `docs-gates` job；任一判红直接拦 PR。
 
 ## 7. 规矩 ↔ 门 的对照（哪条机器判、哪条只能人判）
 
@@ -92,6 +92,7 @@
 | 测试要真判东西、不许删 | `门` `scripts/test_surface.py` | 无断言测试（警告）、计数跌破台账（红） |
 | 关键规则改坏必须被发现 | `门` `scripts/mutation_check.py` | 存活变异、锚点找不到、空/等价变异混入 |
 | 文档里的行号指针必须指得到、指得对 | `门` `scripts/doc_pointers.py` | 文件不存在；同名文件歧义（必须写带目录的路径）；行号越界；指针旁边的标识符不在该行 ±2 行内（行号漂了）；坏指针比基线变多 |
+| 活跃文档与源码注释里的路径/行号引用必须指得到、指得对 | `门` `scripts/stale_refs.py` | 旧路径不存在；源码行号越界；邻近符号不在目标行 ±3 行内；Lean 注释裸文件名指针；不设基准存量，命中即红（历史/反例/外部仓须逐行写 `stale-ref-ok`） |
 | 能力句必须带读数或复算指针（完成度口径） | `门` `scripts/claims_evidence.py` | 有完成类动词却既无读数又无指针；读数没单位；无据句比基线变多 |
 | 完成度表里的计数与判定必须和代码对得上 | `门` `scripts/model_status.py` | 表里四列计数与复算不符；判「已跑通」但 `tests/` 提及 0 且没指到文件/§/PR；判定词漂出 §1 词表；表头读不出来（失明也判红） |
 | 同技术不许两人各造一份；异域重叠需写清差异 | `门` `scripts/tech_collide.py` | 两条在效期声明命中同一技术索引条目；账本编号被两件事复用 |
@@ -116,9 +117,9 @@
 - 评测协议三件（清单 / 内容指纹 / 独立复核器）还在 `trit-parts` 里，该下沉 `trit-learn`（ROADMAP §1）。
 - `docs/` 存量文档里有本机绝对路径（`GENERAL-PLAN.md`、`DATASETS.md`、`VISUAL-PLAN.md` 等），
   `docs_hygiene` 按目录计数进基线，**只许变少**（门禁：`scripts/docs_hygiene.py`）；我没批量改别人的历史记录。
-- `scripts/layers.py` 与 `docs_hygiene.py` 还没挂进 CI（`.github` 目录正被别的会话认领），
-  现阶段只在本地与变异面生效——这是本文件所有"门"字目前最大的水分，写在这是为了不被当成已完成。
-- 2026-11-06 在 `feat/trit-bench` 合 `origin/main` 后逐字复跑的存量债（都不是这片引入的，逐号与复算尺记在交接账本 **A399** / **A367**）：
+- `scripts/layers.py` 与 `docs_hygiene.py` 等文档/分层门已挂进 CI 的 `docs-gates` job；
+  这条旧欠账已清（仍可在本地用对应 `--self-test` 复跑验证）。
+- 2026-11-06 在 `feat/trit-bench` 合 `origin/main` 后逐字复跑的**历史**存量债（不是本片引入的，逐号与复算尺记在交接账本 **A399** / **A367**；当前读数以门禁实跑为准）：
   `claims_evidence` **拦 2** —— `docs/security/SECURITY-NET.md` 无据能力句 **5** 句 / 基线 4；新建的 `docs/reference/CALIBRATION.md` **2** 句 / 基线 0（新文件没有豁免）。
   `tech_collide` **拦 8** —— 交接账本 `LEDGER.md` 编号复用 A129/A130/A131/A134/A153/A155/A157/A267。
   `docs_hygiene` 同一天内从 **拦 1 → 绿**：`docs/plans/GENERAL-PLAN.md` 的盘符绝对路径 25 → 27 → **24**（= 基线），

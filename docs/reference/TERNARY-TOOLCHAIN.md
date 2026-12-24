@@ -91,7 +91,7 @@ trit build demo.tri --out out --check  # 校验产物哈希
 
 > 2026-11-29 起默认只写规范产物；`truth.csv` / `lookup.c` / `direct.c` / `design.v` 是派生面，用 `--full` 或 `--decode` 生成。
 
-实测结果（`crates/trit-cli/tests/build.rs`，3 条集成测试绿）：
+实测结果（`crates/trit-build/tests/build.rs`，3 条集成测试绿）：
 
 | 项 | 证据 |
 |---|---|

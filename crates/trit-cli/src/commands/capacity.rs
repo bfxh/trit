@@ -1,6 +1,6 @@
 //! `capacity` 子命令：系统显存快照 + 三档准入判决（M5.1 首片）。
 //!
-//! 只做观测与判决，不做拦截——拦截是 M5.2/M5.3，且需用户显式开启（`docs/CAPACITY.md` §10.4/§10.5）。
+//! 只做观测与判决，不做拦截——拦截是 M5.2/M5.3，且需用户显式开启（`docs/reference/CAPACITY.md` §10.4/§10.5）。
 
 use anyhow::Result;
 use trit_capacity::{Probe, Verdict, judge, judge_unknown, probe_gpu};

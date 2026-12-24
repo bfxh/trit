@@ -1,7 +1,7 @@
 # 编排与网络层投票/仲裁的独立性假设审计
 
 状态：只读审计（文档）。基线 `bfxh/trit@69b92776`，审计日期 2026-12-18。
-参考规则：`bfxh/trit-engine` 的 `docs/NOISE-STABILITY.md`。
+参考规则：外部仓 `bfxh/trit-engine` 的 `docs/NOISE-STABILITY.md`。<!-- stale-ref-ok: 外部仓 trit-engine -->
 范围：`crates/trit-orch` 与 `crates/trit-net/src/netsec` 的决策、仲裁、投票、重试与回退点；
 `trit-evidence`、`trit-graph`、`trit-machines`、`trit-wspace` 中的实际投票不在本次两处范围内，
 已登记在 `docs/noise-model-register.md`（N18、N21–N23）。

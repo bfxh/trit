@@ -2,7 +2,7 @@
 //!
 //! 每条用例模拟一个攻击者能力：**构造校验和合法的恶意容器**（FNV 无密钥，
 //! 攻击者可算）。修复前这些输入会触发 OOM abort / debug 溢出 panic / 任意文件
-//! 读取；修复后必须优雅报错。背景与清单见 `docs/WSP-REDTEAM-STACK.md`。
+//! 读取；修复后必须优雅报错。背景与清单见 `docs/security/WSP-REDTEAM-STACK.md`。
 
 use std::fs;
 use std::path::{Path, PathBuf};

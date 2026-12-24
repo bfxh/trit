@@ -1,6 +1,6 @@
 //! WSP4：WSP2 的静态 Huffman 二级压缩（字节级，无外部依赖）。
 //!
-//! 实测（`docs/WSP3-RESULTS.md`）：真实 MiniLM 的 WSP2 字节熵 **6.561 bit/byte**，
+//! 实测（`docs/results/WSP3-RESULTS.md`）：真实 MiniLM 的 WSP2 字节熵 **6.561 bit/byte**，
 //! 固定 8 bit 存字节，RLE 无收益；静态 Huffman 的理论下限约 **82.0% of WSP2**。
 //! WSP4 在 WSP2 外面做一层字节级 Huffman：256 个码长 + MSB-first 位流；
 //! 压缩后不更小（或码长超过 32）时回退 method=0 的原样存储。

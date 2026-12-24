@@ -1,7 +1,7 @@
 # 噪声模型登记表
 
 状态：只读审计（文档）。基线 `bfxh/trit@69b92776`，审计日期 2026-12-18。
-参考规则：`bfxh/trit-engine` 的 `docs/NOISE-STABILITY.md`（先证明故障不是独立的，再谈复杂冗余）。
+参考规则：外部仓 `bfxh/trit-engine` 的 `docs/NOISE-STABILITY.md`（先证明故障不是独立的，再谈复杂冗余）。<!-- stale-ref-ok: 外部仓 trit-engine -->
 
 范围：主库现有容错/可靠性相关设计——多副本与合并、重试、校验、回退与投票。模型权重融合
 （`trit-wspace` 的 DARE / `task_merge`）是能力合成，不是容错冗余，不逐条登记；其中逐点投票

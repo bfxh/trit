@@ -36,7 +36,7 @@
    原生 oracle 和浏览器 WASM 因此能连错误字符串都逐字对齐，不会出现第二套实现。
 2. **浏览器 WASM 差分（L1）**：`corpus.mjs` 共 111 条（人工边界 67 + 固定种子生成 44），
    覆盖三语义求值/真值表/等价、Belnap 求值/真值表/等价（含反例与变量上限）、ATPG、JSON 形状、错误路径、变量数上限；
-   浏览器一次批量调用真实 `playground/pkg/trit_wasm.js`，与原生 oracle 逐条全等。
+   浏览器一次批量调用真实 WASM 胶水（`playground/pkg/` 产物 `trit_wasm.js`），与原生 oracle 逐条全等。
    `fuzz.mjs` 另用固定种子 `0x5eedf001` / `0x5eedf002` 生成 600 条模糊用例（默认 `--fuzz 600`，
    `--fuzz 0` 关闭），覆盖 `evalExpr` / `truthTable` / `equivalent` / `belnapEval` / `belnapTable` /
    `belnapEquiv` / `atpg` 七种操作，其中 77 条故意注入坏语法、坏赋值、坏语义、越限变量数或坏网表；
