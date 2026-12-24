@@ -176,7 +176,8 @@ lake env lean /tmp/Audit.lean
 4. **SIMD**：见 `VERIFICATION.md` §7 的口径拆分——位级掩码可证，浮点
    AVX2 内核不在 Lean/Verus 的能力范围；Kani 0.68 只闭合了 `MASK_LUT`、`hsum` 顺序、
    空/零掩码与短行 `row_dot_f32` 尾路径（FMA/F16C 指令未建模），其余由
-   `trit-ops/src/simd/tests_precision.rs` 的真机位精确护栏覆盖。
+   `trit-ops/src/simd/tests_precision.rs` 与 `tests_f16.rs`（f16 全 65,536 位模式穷举 +
+   固定种子随机位模式差分）的真机位精确护栏覆盖。
 5. **触碰守卫**：`docs/engineering/PROOF-TOUCH-GUARD.md` 记录证明面未被触碰的核验、审计日志/
    告警与开发者授权例外（通用守卫 `scripts/proof_touch_guard.py`，Lean 域由 `lean.yml` 核验）。
 6. **引擎语义安全包**：`docs/engineering/ENGINE-PROOF-MATRIX.md` 汇总引擎热路径的纯规格、refinement、

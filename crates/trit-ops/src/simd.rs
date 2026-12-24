@@ -25,8 +25,7 @@ const fn build_mask_lut() -> [[i32; 8]; 256] {
 
 #[cfg(target_arch = "x86_64")]
 static MASK_LUT: [[i32; 8]; 256] = build_mask_lut();
-
-/// 本机是否支持 AVX2 + FMA。
+/// 本机是否支持 AVX2 + FMA + F16C（本模块浮点内核的共同前提）。
 pub fn avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
@@ -35,6 +34,7 @@ pub fn avx2() -> bool {
         *OK.get_or_init(|| {
             std::arch::is_x86_feature_detected!("avx2")
                 && std::arch::is_x86_feature_detected!("fma")
+                && std::arch::is_x86_feature_detected!("f16c")
         })
     }
     #[cfg(not(target_arch = "x86_64"))]
@@ -282,12 +282,12 @@ mod scalar;
 #[cfg(not(target_arch = "x86_64"))]
 pub use scalar::{row_dot_f16, row_dot_f32, row_dot_mask, row_dot_mask2, row_dot_q4};
 
-#[cfg(all(test, target_arch = "x86_64"))]
-mod tests;
-
-#[cfg(all(test, target_arch = "x86_64"))]
-mod tests_precision;
-
 #[cfg(kani)]
 #[path = "../kani/proofs.rs"]
 mod kani_proofs;
+#[cfg(all(test, target_arch = "x86_64"))]
+mod tests;
+#[cfg(all(test, target_arch = "x86_64"))]
+mod tests_f16;
+#[cfg(all(test, target_arch = "x86_64"))]
+mod tests_precision;

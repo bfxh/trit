@@ -5,7 +5,7 @@
 //! 所以这里的正确性不依赖「在 ARM 上跑一遍」。
 
 /// f16 -> f32（IEEE 754 binary16 → binary32）。
-fn f16_to_f32(h: u16) -> f32 {
+pub(super) fn f16_to_f32(h: u16) -> f32 {
     let sign = if h & 0x8000 != 0 { -1.0 } else { 1.0 };
     let exp = ((h >> 10) & 0x1f) as i32;
     let frac = (h & 0x3ff) as f32;

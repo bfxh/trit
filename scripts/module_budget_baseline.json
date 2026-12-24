@@ -1479,6 +1479,10 @@
       "lines": 48
     },
     {
+      "file": "crates/trit-clean/src/merge.rs",
+      "lines": 315
+    },
+    {
       "file": "crates/trit-clean/src/repair.rs",
       "lines": 545
     },
@@ -1497,6 +1501,10 @@
     {
       "file": "crates/trit-clean/tests/crosscheck_bdd.rs",
       "lines": 78
+    },
+    {
+      "file": "crates/trit-clean/tests/merge_strategy.rs",
+      "lines": 303
     },
     {
       "file": "crates/trit-clean/tests/repair_crosscheck.rs",
@@ -5633,6 +5641,10 @@
     {
       "file": "crates/trit-ops/src/simd/tests.rs",
       "lines": 144
+    },
+    {
+      "file": "crates/trit-ops/src/simd/tests_f16.rs",
+      "lines": 145
     },
     {
       "file": "crates/trit-ops/src/simd/tests_precision.rs",
@@ -11888,11 +11900,23 @@
     },
     {
       "file": "verus/src/bulk.rs",
-      "lines": 582
+      "lines": 489
+    },
+    {
+      "file": "verus/src/bulk/b3_ops.rs",
+      "lines": 365
+    },
+    {
+      "file": "verus/src/bulk/padding.rs",
+      "lines": 169
     },
     {
       "file": "verus/src/bulk/proofs.rs",
-      "lines": 402
+      "lines": 264
+    },
+    {
+      "file": "verus/src/bulk/proofs/b3_proofs.rs",
+      "lines": 214
     },
     {
       "file": "verus/src/k3.rs",
@@ -11945,6 +11969,10 @@
     {
       "file": "verus/tests/bridge_bulk.rs",
       "lines": 106
+    },
+    {
+      "file": "verus/tests/bridge_padding.rs",
+      "lines": 79
     },
     {
       "file": "verus/tests/bridge_point.rs",

@@ -142,5 +142,59 @@
     "pkg": "trit-clean",
     "filter": "scan_confidence_reports_three_way_counts",
     "runner": "cargo"
+  },
+  {
+    "name": "clean: 合并策略导出被固定成真序（Knowledge 退化）",
+    "file": "crates/trit-clean/src/lib.rs",
+    "old": "pub use merge::*;",
+    "new": "pub use merge::*;\n\n#[doc(hidden)]\npub fn merge_claims(claims: &[trit_belnap::B4], _strategy: MergeStrategy) -> trit_belnap::B4 {\n    trit_belnap::merge_truth(claims.iter().copied())\n}",
+    "pkg": "trit-clean",
+    "filter": "merge_claims_matches_belnap_merge_functions",
+    "runner": "cargo"
+  },
+  {
+    "name": "clean: 合并声明忽略策略（永远走真序）",
+    "file": "crates/trit-clean/src/merge.rs",
+    "old": "    strategy.merge(claims)",
+    "new": "    merge_truth(claims.iter().copied())",
+    "pkg": "trit-clean",
+    "filter": "merge_claims_matches_belnap_merge_functions",
+    "runner": "cargo"
+  },
+  {
+    "name": "clean: 未定格计入冲突（Knowledge 计数错位）",
+    "file": "crates/trit-clean/src/merge.rs",
+    "old": "                    counts.undetermined += 1;",
+    "new": "                    counts.conflicted += 1;",
+    "pkg": "trit-clean",
+    "filter": "merge_tables_knowledge_requires_consensus",
+    "runner": "cargo"
+  },
+  {
+    "name": "clean: 候选值不排序（结果依赖来源顺序）",
+    "file": "crates/trit-clean/src/merge.rs",
+    "old": "    distinct.sort_by(value_order);",
+    "new": "    distinct.sort_by(|_, _| Ordering::Equal);",
+    "pkg": "trit-clean",
+    "filter": "candidates_are_sorted_and_order_independent",
+    "runner": "cargo"
+  },
+  {
+    "name": "clean: 合并结果丢弃 Agreed 值（全写 NULL）",
+    "file": "crates/trit-clean/src/merge.rs",
+    "old": "                    counts.agreed += 1;\n                    merged_row.push(value.clone());",
+    "new": "                    counts.agreed += 1;\n                    let _ = value;\n                    merged_row.push(Value::Null);",
+    "pkg": "trit-clean",
+    "filter": "merge_tables_truth_report_counts_and_table",
+    "runner": "cargo"
+  },
+  {
+    "name": "clean: 表结构不一致不报错（错列照合并）",
+    "file": "crates/trit-clean/src/merge.rs",
+    "old": "            if expected != actual {",
+    "new": "            if false {",
+    "pkg": "trit-clean",
+    "filter": "merge_tables_reports_structural_errors",
+    "runner": "cargo"
   }
 ]

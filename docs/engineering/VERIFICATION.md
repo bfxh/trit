@@ -145,7 +145,7 @@ Verus / Kani / proptest 已覆盖的命题重叠。复评触发条件写在同�
 `wf_none`（全零平面 + `None`）支撑 `set_planes` / `from_ternary_planes` 的
 `wf` ensures；`from_ternary` 的 exec 用逐点调用
 `set_planes` 代替主库的惰性 `get_or_insert_with`（语义一致，验证工作区不追性能）；
-padding 位不在 `view` 语义内，由 `tests/bridge_point.rs` 对拍主库覆盖。
+单点操作不改变 `len` 之外的位（输入 padded ⇒ 输出 padded），`tests/bridge_point.rs` 对拍主库覆盖。
 单点操作同时补了运行时对拍：`get`/`try_get` 逐位与标量一致、越界报错；
 `try_set` 后逐位一致且清空最后一个 `Unknown` 时 `unknowns()` 归一为 `None`。
 
@@ -436,7 +436,8 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
    由 `scripts/check_k3_impl.py` 逐字比对，再用 Verus 的 `ensures` 验证该实现；
    `table ≡ spec` 的 bridge 降级为冗余检查。位平面/批量路径与单点操作
    已完成（188 verified，`python3 scripts/verify.py --only verify` 复算）；
-   剩余：padding 掩码、SIMD 口径（见 §7）。
+   padding 掩码已由 `verus/src/bulk/padding.rs` 建模并证明（输入 `padded` ⇒ 输出 `padded`）；
+   剩余：SIMD 口径（见 §7）。
 4. **M3.5（落地）**：Lean 第二个锚点——`interop/lean/Trit/Bulk.lean` 证单点操作
    与平面公式；bulk 数据桥（`vectors/bulk.json` + runner profile）与
    `#print axioms` 公理审计是下一轮。
@@ -470,12 +471,12 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
 |---|---|---|---|
 | 寄存器内位并行（SWAR） | `trit-core/src/bulk.rs`、`bits.rs` 的 `u64` 平面 | **可证**，且已证 | Verus 整向量/逐位等价 + `tests/bridge_bits/bulk.rs` |
 | 查表/掩码整数核 | `crates/trit-ops/src/simd.rs` 的 `MASK_LUT`、`crates/trit-ops/src/pack.rs` 的 `pack_row` / `Rail::from_planes` / `Rail::from_trits` / `Rail::to_trits` / `Rail::dot` / `Rail::dot_scalar` / `Trytes` 编解码 | **可证**（整数语义）；上述构造已模型层形式化 | `pack_row` 见 `Spec/PackRowSpec.lean` / `PackRowRefines.lean`（`packRow_refines`）；`MASK_LUT` 见 `Spec/MaskLutSpec.lean` / `MaskLutRefines.lean`（`maskLut_refines`）；`Rail::from_planes` 见 `Spec/RailSpec.lean` / `RailRefines.lean`（`fromPlanes_refines`）；`Rail::from_trits` / `to_trits` 见 `Spec/RailBitsSpec.lean` / `RailBitsRefines.lean`（`railBits_refines`）；`Rail::dot` / `dot_scalar` 见 `Spec/RailDotSpec.lean` / `RailDotRefines.lean`（`railDot_refines`）；`Trytes` 见 `Spec/TrytesSpec.lean` / `TrytesRefines.lean`（`trytes_refines`）；其余 `mask2_matches_single_bitwise` 等差分为代码级覆盖 |
-| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA / F16C 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | **Kani 0.68 部分覆盖**：`crates/trit-ops/kani/proofs.rs` 证明 `MASK_LUT` 全 256×8 表、`hsum` 归约顺序、空/零掩码、短行 `row_dot_f32` 尾路径（n<32）与 NaN/Inf/极值、`quantize_act_q8` 输入校验；非空掩码的 `row_dot_mask` 与 FMA/F16C 整函数因 Kani 0.68 未建模 `simd_fma`/`simd_cast`、且 CBMC 报 `simd_sub` 溢出检查错误而不可证。真机位精确护栏见 `crates/trit-ops/src/simd/tests_precision.rs`（掩码空间带权穷举 3^8、两行版同空间穷举、f32/f16 边界长度与 NaN/Inf/subnormal/MAX、q4 块边界与特殊 scale） |
+| 浮点 AVX2 内核 | `trit-ops/src/simd.rs` 的 `row_dot_mask`、FMA / F16C 路径 | **不可用 Verus/Lean 证**：无 IEEE-754 模型、FMA 舍入不可交换 | **Kani 0.68 部分覆盖**：`crates/trit-ops/kani/proofs.rs` 证明 `MASK_LUT` 全 256×8 表、`hsum` 归约顺序、空/零掩码、短行 `row_dot_f32` 尾路径（n<32）与 NaN/Inf/极值、`quantize_act_q8` 输入校验；非空掩码的 `row_dot_mask` 与 FMA/F16C 整函数因 Kani 0.68 未建模 `simd_fma`/`simd_cast`、且 CBMC 报 `simd_sub` 溢出检查错误而不可证。真机位精确护栏见 `crates/trit-ops/src/simd/tests_precision.rs`（掩码空间带权穷举 3^8、两行版同空间穷举、f32/f16 边界长度与 NaN/Inf/subnormal/MAX、q4 块边界与特殊 scale）与 `crates/trit-ops/src/simd/tests_f16.rs`（f16 全 65,536 bit pattern 穷举转换/向量路径 + 固定种子随机位模式差分） |
 
 **SIMD Kani 现状（Kani 0.68.0 / CBMC 6.11.0，2026-12-24 实测）**
 
-- 能闭合（`python3 scripts/verify.py --engine kani` 逐条跑，共 10 条：trit-core 3 条 +
-  trit-ops 7 条）：`mask_lut_matches_bits`（符号 `b: u8, k < 8` 覆盖整张 256×8 表）、
+- 能闭合（`python3 scripts/verify.py --engine kani` 逐条跑，共 12 条：trit-core 3 条 +
+  trit-ops 7 条 + trit-ir 2 条）：`mask_lut_matches_bits`（符号 `b: u8, k < 8` 覆盖整张 256×8 表）、
   `hsum_concrete_lane_order`、`row_dot_mask_empty_and_zero`、
   `row_dot_f32_tail_lengths`（0/1/7/15/16/17/31 与标量逐位一致）、
   `row_dot_f32_special_tail`（NaN / ±Inf / MAX / MIN_POSITIVE / subnormal / Inf×0）、
@@ -495,6 +496,9 @@ padding 掩码的部分才落到代码级，那由 Verus 与 bridge 对拍承担
   覆盖多字行 `base = b * 64`；`f32_prefix_lengths_bitwise_exact` 扫 n=0..129；
   `f16_prefix_lengths_bitwise_exact` 扫 n=0..65；`q4_block_boundaries_bitwise_exact`
   覆盖 0..4 块、非 18 字节倍数尾部与空行；另有 f32/f16/q4 特殊值分类护栏。
+  `tests_f16.rs` 穷举全部 65,536 个 binary16 位模式：F16C 单值转换与标量解码逐位一致
+  （NaN 同判）、每个位模式轮流进 16 车道向量覆盖 `_mm256_cvtph_ps`/FMA/横向求和，
+  并用固定种子 SplitMix64 做 512 组随机位模式行点积差分；`avx2()` 运行时检测补上 F16C。
 - 护栏顺带修出标量回退的符号位分叉：`scalar::row_dot_f32` / `row_dot_f16` 原先用
   `.sum()`，空行返回 `-0.0`，而 AVX2 `hsum(+0)` 返回 `+0.0`；现在显式从 `+0.0`
   累加（标量实现拆到 `crates/trit-ops/src/simd/scalar.rs`，同时腾出 `simd.rs` 模块预算）。
