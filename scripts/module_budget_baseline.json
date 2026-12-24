@@ -14107,6 +14107,10 @@
       "lines": 368
     },
     {
+      "file": "scripts/stale_refs.py",
+      "lines": 457
+    },
+    {
       "file": "scripts/sync_handoff_snapshot.py",
       "lines": 225
     },

@@ -14,7 +14,7 @@
 //! cargo kani            # 跑本文件全部 harness
 //! ```
 //!
-//! 覆盖的不变量（与性质测试同源，见 `docs/RESEARCH.md` §四）：
+//! 覆盖的不变量（与性质测试同源，见 `crates/trit-immune/docs/RESEARCH.md` §四）：
 //! 1. K3 AND 交换律 + 结合律（3×3、3×3×3 全空间）；
 //! 2. K3 AND 单调性：结果 ≤ 任一操作数（Bad 支配的代数表达）；
 //! 3. 门禁单调性：任意裁决列表追加 `-1`，恶劣度不降——merge_gate 的

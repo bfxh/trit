@@ -153,7 +153,7 @@ def collect_uses(root: pathlib.Path) -> tuple[list[dict], list[dict]]:
 
 
 def read_external(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
-    """`.github/secrets-external.txt`：一行一个"仓外注入（org 级 / 手动 dispatch）"的名字 + 理由。"""
+    """仓外注入清单（路径见 `EXTERNAL_FILE`）：一行一个"仓外注入（org 级 / 手动 dispatch）"的名字 + 理由。"""
     path = root / EXTERNAL_FILE
     if not path.is_file():
         return {}, []

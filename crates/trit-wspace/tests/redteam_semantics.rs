@@ -1,6 +1,6 @@
 //! 语义层红队：对编辑事务/回滚/审计链/程序语义的不变量攻击（攻击者持完整
 //! 写权限，失败即漏洞）。与 `tests/redteam.rs`（容器格式层）互补。设计边界
-//! （非漏洞，见 `docs/WSP-REDTEAM-STACK.md` R6）：FNV 无密钥且
+//! （非漏洞，见 `docs/security/WSP-REDTEAM-STACK.md` R6）：FNV 无密钥且
 //! `recompute_chain` 是 pub——审计链提供完整性而非真实性（无签名锚点）。
 
 use trit_wspace::audit::AuditLog;

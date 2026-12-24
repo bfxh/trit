@@ -133,7 +133,7 @@ node tools/frontier/bench_prettier.js --corpus <语料目录> --out target/prett
   错配时保持原文，不猜。
 - setext 标题（`Title` + `=====`）与 frontmatter 明确 `Unsupported`，不静默改写。
 - 范围只有 JSON 与 Markdown；JS/TS 返回 `FormatError::Unsupported`，没有半成品实现。
-- 4 线程 **3.32×** 已在 24 核机器验证（`benches/threads.rs`）；8 线程 3.90×，继续加线程受内存带宽限制。
+- 4 线程 **3.32×** 已在 24 核机器验证（`crates/trit-fmt/benches/threads.rs`）；8 线程 3.90×，继续加线程受内存带宽限制。
 分块按**字节**：按文档数会把 84 KB 大文档压到一个线程，实测只有 2.83×。
 - 接入面只有 4 个手写 JSON（`crates/trit-wspace/mcp.example.json`、`examples/policy.json`、
   `jobs/example.json`、`.github/data-pipeline.json`）；机器生成的基线文件（`scripts/*baseline*.json`）

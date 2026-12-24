@@ -49,7 +49,7 @@
 //! 或平台内在函数不可达），四则按 round-to-nearest 计算，真值可能落在计算
 //! 端点的任一侧 ±0.5 ulp 内。因此**每次运算后**把 lo 向 −∞、hi 向 +∞ 各
 //! 加宽 1 ulp（`widen_down` / `widen_up`，位操作实现），使结果区间
-//! 无条件覆盖真值；开销由基准如实报数（`benches/interval_bench.rs` 的
+//! 无条件覆盖真值；开销由基准如实报数（`crates/trit-ops/benches/interval_bench.rs` 的
 //! 加宽/不加宽对照）。
 
 /// 双精度保守区间。字段私有：不变量（活区间 `lo <= hi` 且有限、Empty 规范

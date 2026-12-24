@@ -68,7 +68,7 @@ def is_script(path: str) -> bool:
 
 
 def owner_of(path: str, pkg_dirs: dict[str, str]) -> str | None:
-    """最深前缀归属：`crates/trit-core/src/x.rs` → `trit-core`。"""
+    """最深前缀归属：`crates/trit-core/src/lib.rs` → `trit-core`。"""
     best, best_len = None, -1
     for name, directory in pkg_dirs.items():
         prefix = directory.replace("\\", "/").rstrip("/") + "/"

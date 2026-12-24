@@ -12,7 +12,7 @@
 //! - [`RecoveryCoordinator`]：checkpoint → 注入 → 扫描 → 回滚 → 验证；
 //! - [`ReplayWorld`]：Phase 0 的 replay adapter。
 //!
-//! 设计文档见仓库 `docs/GAME-SCAN.md`。
+//! 设计文档见仓库 `docs/research/GAME-SCAN.md`。
 
 #![forbid(unsafe_code)]
 

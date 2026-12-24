@@ -1,6 +1,6 @@
 //! 系统容量观测与准入判决（M5.1 首片）。
 //!
-//! 设计正本：`docs/CAPACITY.md`（§10.2 四层能力、§10.3 系统全局、§10.5 默认开启）。
+//! 设计正本：`docs/reference/CAPACITY.md`（§10.2 四层能力、§10.3 系统全局、§10.5 默认开启）。
 //! 本 crate 只做 **L1 观测**（系统级 GPU 显存）与 **L3 判决**（三档 + headroom 水位），
 //! 不做 L4 执行层（拦截启动）——那是 M5.2/M5.3，且需用户显式开启。
 //!
@@ -178,7 +178,7 @@ pub fn judge_unknown(need: u64, why: &str, headroom: f32) -> Judgment {
 
 /// 把判决落成「跑不跑」（M5.2 自壳用）。
 ///
-/// 规则（`docs/CAPACITY.md` §10.5）：
+/// 规则（`docs/reference/CAPACITY.md` §10.5）：
 /// - `REJECT` ⇒ **拒跑**；`force` 是逃生口。
 /// - `WARN` + 有实测读数 ⇒ 跑（只提示）。
 /// - `WARN` + 读数不可用 ⇒ 默认跑（不阻断非 NVIDIA 机器），`strict` 时拒跑（fail-closed）。

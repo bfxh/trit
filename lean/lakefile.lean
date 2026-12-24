@@ -78,7 +78,7 @@ private def mirrorInitClosure (leanLibDir dst : System.FilePath) (mods : List St
           IO.FS.writeBinFile dstPath (← IO.FS.readBinFile src)
 
 /-- 生成精简 `Init.olean`：扫描源码中的 `import Init.*`，沿工具链 `.ilean` 求传递闭包，
-只把这些 `Init` 子模块产物镜像到构建输出目录，再用 `scripts/prelude_init.lean`
+只把这些 `Init` 子模块产物镜像到构建输出目录，再用 `lean/scripts/prelude_init.lean`
 （显式导入所需 `Init.*` 子模块）生成本地 `Init.lean` 并编译覆盖默认 `Init` 聚合模块。
 随后所有模块的隐式 `import Init` 只加载实际用到的部分，证明文本与内核检查完全不变。 -/
 target preludeInit pkg : Unit := do
@@ -129,7 +129,7 @@ target preludeInit pkg : Unit := do
         cwd := some libDir
         env := #[("LEAN_PATH", leanPath.toString)]
       }
-      -- 中间源文件不留在源码扫描面里；刷新只依赖 `Init.stamp` 与 `scripts/prelude_init.lean`。
+      -- 中间源文件不留在源码扫描面里；刷新只依赖 `Init.stamp` 与 `lean/scripts/prelude_init.lean`。
       IO.FS.removeFile (libDir / "Init.lean")
       IO.FS.writeFile stampFile stamp
   return job

@@ -24,7 +24,7 @@ pub(crate) fn covers(scope: &str, path: &str) -> bool {
 
 fn covers_exact(scope: &str, path: &str) -> bool {
     // 尾斜杠是宿主的习惯写法（"这个目录"），不是语义的一部分。不在这里抹平，
-    // `crates/a/` 就锁不住 `crates/a/src/lib.rs` —— 两张互不冲突的锁能同时开出来。
+    // `crates/a/` 就锁不住 `crates/a/src/lib.rs` —— 两张互不冲突的锁能同时开出来。  // stale-ref-ok: 路径示例
     let scope = scope.trim_end_matches('/');
     let path = path.trim_end_matches('/');
     scope == path
