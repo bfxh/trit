@@ -196,7 +196,6 @@ impl Model {
             rng: seed ^ 0xE4A9_5A5A,
         }
     }
-
     fn posterior(&self, c: &[f32], y: &[f32]) -> Encoded {
         let f = feature_vec(c, self.cfg.features);
         let mut input = Vec::with_capacity(self.fd + OUTPUTS);
@@ -339,13 +338,16 @@ impl Model {
     }
 
     pub(super) fn train(&mut self, train: &[usize], shuffle_seed: u64) {
+        self.train_epochs(train, shuffle_seed, EPOCHS);
+    }
+    pub(super) fn train_epochs(&mut self, train: &[usize], shuffle_seed: u64, epochs: usize) {
         let samples: Vec<(usize, usize)> = train
             .iter()
             .flat_map(|&c| (0..MODES).map(move |m| (c, m)))
             .collect();
         let mut order: Vec<usize> = (0..samples.len()).collect();
         let mut shuffle = shuffle_seed ^ 0xE4A9_5EED;
-        for epoch in 0..EPOCHS {
+        for epoch in 0..epochs {
             let beta = ((epoch + 1) as f32 / KL_WARMUP as f32).min(1.0);
             for i in (1..order.len()).rev() {
                 let j = ((next_unit(&mut shuffle) * (i + 1) as f64) as usize) % (i + 1);
@@ -359,7 +361,6 @@ impl Model {
             }
         }
     }
-
     fn update_prior(
         &mut self,
         c: &[f32],
@@ -394,7 +395,6 @@ impl Model {
             step,
         );
     }
-
     fn train_step(&mut self, c: &[f32], y: &[f32], beta: f32) {
         let enc = self.posterior(c, y);
         let (soft, hard) = gumbel_softmax(&enc.mode_logits, &mut self.rng, MODE_TAU);
