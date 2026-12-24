@@ -41,7 +41,7 @@ pub(super) fn train_for(held: &[usize; 4]) -> Vec<usize> {
     (0..CONDITIONS).filter(|c| !held.contains(c)).collect()
 }
 
-fn part_seed(part: usize, fold: usize, seed: usize) -> u64 {
+pub(super) fn part_seed(part: usize, fold: usize, seed: usize) -> u64 {
     0xE4B0_0000 ^ (((part * FOLDS.len() + fold) as u64) << 16) ^ ((seed as u64) * 7919 + 101)
 }
 
