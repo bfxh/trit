@@ -72,7 +72,7 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent.rs",
-      "lines": 40
+      "lines": 37
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e1.rs",
@@ -107,6 +107,10 @@
       "lines": 90
     },
     {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e3/semantic.rs",
+      "lines": 363
+    },
+    {
       "file": "benchmarks/wsp-internal-logic/src/latent/e3/trained.rs",
       "lines": 280
     },
@@ -137,6 +141,10 @@
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/net.rs",
       "lines": 488
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e5.rs",
+      "lines": 263
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/util.rs",
