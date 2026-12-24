@@ -287,6 +287,54 @@
       "old": "            exact (hp input y ha assign).trans (htail.sem assign)",
       "new": "            exact (htail.sem assign).trans (hp input y ha assign)",
       "expect": "reject"
+    },
+    {
+      "name": "eval-enum-spec-digit-false-one",
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "old": "def digit : Ternary → Nat\n  | .False => 0",
+      "new": "def digit : Ternary → Nat\n  | .False => 1",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-enum-spec-truth-values-empty",
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "old": "else .ok { variables := vars, values := truthTableValues alg e vars }",
+      "new": "else .ok { variables := vars, values := [] }",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-enum-proof-encode-acc-off-by-one",
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "old": "tryEncodeAux_nodup env vars [] 1 0 hnd (by simp)",
+      "new": "tryEncodeAux_nodup env vars [] 1 1 hnd (by simp)",
+      "expect": "reject"
+    },
+    {
+      "name": "enumerate-spec-max-vars-nine",
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "old": "def maxEnumVars : Nat := 8",
+      "new": "def maxEnumVars : Nat := 9",
+      "expect": "reject"
+    },
+    {
+      "name": "enumerate-spec-truth-values-empty",
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "old": "    .ok (irTruthTableValues alg e vars)",
+      "new": "    .ok []",
+      "expect": "reject"
+    },
+    {
+      "name": "enumerate-proof-get-wrong-type",
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "old": "    exact irTruthTableValues_get? alg e vars i hi",
+      "new": "    exact irTruthTableValues_length alg e vars",
+      "expect": "reject"
     }
   ]
 }
