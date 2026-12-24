@@ -1,8 +1,8 @@
 //! 任务目标函数：Affine/Quadratic、四个三次单项式变体（`Cubic`/`Cubic013`/`Cubic023`/`Cubic123`）、
-//! 两个多三次项目标（`MultiCubicA`/`MultiCubicB`）与 per-mode 合法输出码集合。多三次项目标
-//! 的两个输出位各取一个三次单项式（共享二次因子），线性输出位补回剩余条件位，使映射为双射。
+//! 多输出非线性目标（`MultiCubicA/B`、`MultiNonlinA/B`）与 per-mode 合法输出码集合。
 use super::super::super::super::data::{MODES, OUTPUTS, condition, target, target_codes};
 use super::{TRIPLE_TERMS, Task};
+mod nonlinear;
 fn cubic_term(task: Task) -> Option<usize> {
     match task {
         Task::Cubic => Some(0),
@@ -12,7 +12,7 @@ fn cubic_term(task: Task) -> Option<usize> {
         _ => None,
     }
 }
-/// 二次/三次/多三次非线性目标；后 3 位保持可见 mode 签名。
+/// 二次/三次/多输出非线性目标；后 3 位保持可见 mode 签名。
 pub(crate) fn target_for(task: Task, c_index: usize, mode: usize) -> [f32; OUTPUTS] {
     if task == Task::Affine {
         return target(c_index, mode);
@@ -33,16 +33,8 @@ pub(crate) fn target_for(task: Task, c_index: usize, mode: usize) -> [f32; OUTPU
             out[2] = flip * c[b];
             out[3] = flip * c[d];
         }
-        Task::MultiCubicA | Task::MultiCubicB => {
-            let (p, q) = if task == Task::MultiCubicA {
-                (c[1] * c[3], c[1])
-            } else {
-                (c[2] * c[3], c[2])
-            };
-            out[0] = flip * c[0] * c[1] * c[2];
-            out[1] = flip * c[0] * p;
-            out[2] = flip * c[0];
-            out[3] = flip * q;
+        Task::MultiCubicA | Task::MultiCubicB | Task::MultiNonlinA | Task::MultiNonlinB => {
+            nonlinear::fill(task, &c, flip, &mut out);
         }
         Task::Quadratic => {
             let shift = mode & 3;

@@ -188,11 +188,19 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features.rs",
-      "lines": 104
+      "lines": 101
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features/targets.rs",
-      "lines": 74
+      "lines": 66
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features/targets/nonlinear.rs",
+      "lines": 34
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/spec/features/terms.rs",
+      "lines": 21
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e412/tests.rs",
@@ -245,6 +253,14 @@
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e418/tests.rs",
       "lines": 175
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e419.rs",
+      "lines": 681
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e419/tests.rs",
+      "lines": 208
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e46.rs",
