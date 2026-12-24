@@ -1,5 +1,5 @@
 //! E4.5 条件 VAE toy；E4.6 扫 KL 权重/先验；E4.7 混合 latent；E4.8 先验缺口归因。
-mod data; mod e46; mod e47; mod e48; mod e49; mod e410; mod net;
+mod data; mod e46; mod e47; mod e48; mod e49; mod e410; mod e411; mod net;
 use data::{
     CONDITIONS, FOLDS, MODES, OUTPUTS, SEEDS, Variant, code_of_logits, condition, target,
     target_codes, train_conditions,
@@ -306,7 +306,7 @@ pub fn run() {
         }
         print_summary(variant, &rows);
     }
-    e46::run(); e47::run(); e48::run(); e49::run(); e410::run();
+    e46::run(); e47::run(); e48::run(); e49::run(); e410::run(); e411::run();
 }
 
 #[cfg(test)]
