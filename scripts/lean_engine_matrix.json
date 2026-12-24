@@ -12,7 +12,8 @@
     "crates/trit-core/src/pack.rs",
     "crates/trit-core/src/pack/pack_alloc.rs",
     "crates/trit-core/src/f3.rs",
-    "crates/trit-core/src/limits.rs"
+    "crates/trit-core/src/limits.rs",
+    "crates/trit-core/src/tristate.rs"
   ],
   "entries": [
     {
@@ -1003,6 +1004,45 @@
           "kind": "test",
           "path": "crates/trit-core/tests/core_limits_anchor.rs",
           "name": "core_limits_defaults_and_boundaries"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-tristate",
+      "component": "trit-core::tristate（resolve / resolve_all / TriStateDriver::output / TriStateBus::resolve / resolve_drivers / 转换）",
+      "source_paths": [
+        "crates/trit-core/src/tristate.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "refinement": "tristate_refines",
+      "triple": {
+        "positive": "tristate_positive",
+        "negative": "tristate_negative",
+        "hardened": "tristate_refines"
+      },
+      "mutants": [
+        "tristate-spec-resolve-conflict-swapped",
+        "tristate-spec-driver-disabled-leaks",
+        "tristate-spec-single-driver-conflict",
+        "tristate-proof-bus-refines"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_tristate_anchor.rs",
+          "name": "core_tristate_resolve_and_conversion_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_tristate_anchor.rs",
+          "name": "core_tristate_drivers_refine_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_tristate_anchor.rs",
+          "name": "core_tristate_bus_resolve_refines_model"
         }
       ]
     }

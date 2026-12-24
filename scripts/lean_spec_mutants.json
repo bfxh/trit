@@ -519,6 +519,38 @@
       "old": "      exact hok h",
       "new": "      exact hallow h.1 h.2",
       "expect": "reject"
+    },
+    {
+      "name": "tristate-spec-resolve-conflict-swapped",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "  | .Low, .High => .error { left := .Low, right := .High }",
+      "new": "  | .Low, .High => .error { left := .High, right := .Low }",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-spec-driver-disabled-leaks",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "  if d.enable then d.drive else .HighZ",
+      "new": "  if d.enable then d.drive else d.drive",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-spec-single-driver-conflict",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "  | (_, v) :: [] => (v, none)",
+      "new": "  | (_, v) :: [] => (.HighZ, some { lane := lane, drivers := active })",
+      "expect": "reject"
+    },
+    {
+      "name": "tristate-proof-bus-refines",
+      "spec": "lean/TritFormal/Spec/TriStateSpec.lean",
+      "proof": "lean/TritFormal/TriStateRefines.lean",
+      "old": "    exact busResolve_refines a b",
+      "new": "    exact resolveDrivers_refines a b",
+      "expect": "reject"
     }
   ]
 }
