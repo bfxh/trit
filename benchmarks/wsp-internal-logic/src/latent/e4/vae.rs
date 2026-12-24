@@ -1,10 +1,8 @@
-//! E4.5 条件 VAE toy：连续随机隐变量是否被因果使用、能否跨未见条件组合泛化。
-//!
-//! 数据：16 个 4-bit 条件 × 8 个模式；前 4 位输出是条件向量的循环移位/整体
-//! 取反，后 3 位是模式签名。编码器看 `(c,y)`，解码器看 `(c,z)`；留出 4 个条件
-//! 的 4 fold × 4 seed 对照 `cvae`、无 KL 的确定性 `ae` 与 `dead-z`。
+//! E4.5 条件 VAE toy：16 条件 × 8 模式 × 7 位，4 fold × 4 seed 对照
+//! `cvae`、无 KL 的确定性 `ae` 与 `dead-z`；E4.6 在同一夹具上扫 KL 权重与条件先验。
 
 mod data;
+mod e46;
 mod net;
 
 use data::{
@@ -313,6 +311,7 @@ pub fn run() {
         }
         print_summary(variant, &rows);
     }
+    e46::run();
 }
 
 #[cfg(test)]

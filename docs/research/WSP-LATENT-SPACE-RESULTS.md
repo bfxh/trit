@@ -1,7 +1,7 @@
-# 隐空间最小实验读数（E1–E5）
+# 隐空间最小实验读数（E1–E5，含 E4.6/E5b）
 
-> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E3 固定几何语义距离控制、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测、E4 连续随机条件 VAE（5 变体、4 fold × 4 seed）、E5 隐藏状态商空间审计）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e3/semantic,e4,e4/generalization,e4/scale,e4/scale/metrics,e5}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs`、`src/latent/e4/vae.rs` 与 `src/latent/e4/vae/{data,net}.rs` 以及 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
-> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器、4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）以及固定几何随机编辑真值表语义距离控制（4 配置 × 8 seed × 128 对，按 `Trit::Pos` 定义 16 位真值表）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照；E4.5 是 16 条件 × 8 模式 × 7 位、4 fold × 4 seed 的连续 4 维高斯隐变量条件 VAE toy（KL 退火，拼接/双线性解码器、确定性 AE 与 dead-z 对照）；E5 是 parity/mod3 编译网、`at_least_two_ones` 与三数十进制加法器 `D_carry` 的隐藏层商空间审计（隐藏类、Myhill–Nerode/进位参考类、碰撞与交叠块、宽度），不是通用神经网络结论。都不是大模型训练/生成结论，也不构成 Lean 证明。
+> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E3 固定几何语义距离控制、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测、E4 连续随机条件 VAE（5 变体、4 fold × 4 seed）、E4.6 采样/先验缺口扫描（β 0.5/1/2/4 与线性条件先验 5 配置）、E5 隐藏状态商空间审计、E5b 最小三值隐状态宽度与 gauge 商比较）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e3/semantic,e4,e4/generalization,e4/scale,e4/scale/metrics,e5}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs`、`src/latent/e4/vae.rs`、`src/latent/e4/vae/{data,net,e46}.rs`、`src/latent/e5/width.rs` 以及 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
+> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器、4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）以及固定几何随机编辑真值表语义距离控制（4 配置 × 8 seed × 128 对，按 `Trit::Pos` 定义 16 位真值表）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照；E4.5 是 16 条件 × 8 模式 × 7 位、4 fold × 4 seed 的连续 4 维高斯隐变量条件 VAE toy（KL 退火，拼接/双线性解码器、确定性 AE 与 dead-z 对照）；E4.6 在同一 16×8×7 toy 上只比较 β 扫描（0.5/1/2/4）与线性条件先验 5 个配置，未缩小采样/先验缺口，是 toy 负结果；E5 是 parity/mod3 编译网、`at_least_two_ones` 与三数十进制加法器 `D_carry` 的隐藏层商空间审计（隐藏类、Myhill–Nerode/进位参考类、碰撞与交叠块、宽度）；E5b 只在声明搜索类（单隐藏层、`word::encode`、权重/偏置 `{-1,0,1}`）与有界域内枚举最小三值宽度并比较 gauge 规范签名，`k_capacity` 是状态编码信息下界，`k_net_le2=none` 只表示宽度 ≤2 未找到线性读出见证。都不是通用神经网络结论。都不是大模型训练/生成结论，也不构成 Lean 证明。
 
 ## 0. 复算与总览
 
@@ -28,7 +28,9 @@ E1 真实分支使用的 `model.safetensors` 为 `sentence-transformers/all-Mini
 | E4 泛化 | 4 fold × 4 seed，显式 `c×onehot(z)` 双线性三值生成器 vs 拼接 MLP | concat：`train=0.834`、held-out 精确 `0.566`、held-out swap `0.287`、`I=0.605` bits；bilinear：`train=1.000`、held-out `1.000`、swap `0.583`、`I=1.377` bits；非退化 3 fold 上 concat held `91/216=0.421` vs bilinear `216/216=1.000`；bilinear dead-z 对照 held `0.583`、swap `0.000`、`I=0.000` bits | 显式条件×z 交互特征把 6 条件学到的 z 用法泛化到互补 held-out 条件；拼接 256 隐藏 MLP 仍泛化失败；dead-z 无 z 信息 |
 | E4 规模/低秩 | 16 条件 × 27 码 × 3 输出，4 fold × 4 seed，拼接（raw/onehot 强基线） / 显式双线性 / 因子 rank 2/4 / dead-z | 显式双线性与 factor-r4 均 `train=1.000`、held-out `1.000` CI `[1.000,1.000]`、非退化 swap `0.803` CI `[0.783,0.822]`、非退化 `I=2.534` bits CI `[2.459,2.609]`；concat-raw `train=0.525`、held-out `0.462`；concat-onehot `train=0.981`、held-out `0.500` CI `[0.369,0.631]`、非退化 held `0.475` CI `[0.363,0.587]`、非退化 swap `0.744`、`I=2.180` bits；factor-r2 `train=0.651`、held-out `0.266`、swap `0.727`、`I=2.051` bits；dead-z held `0.396`、swap `0.000`、`I=0.000` bits | 显式交互与满秩因子化在 4 seed 上精确外推；rank 2 瓶颈失败但不是 z 坍塌；拼接 onehot 强基线能把训练集拟合到 `0.981`，held-out 仍只有 `0.500`（非退化 `0.475`），说明不只是单纯训练预算问题；dead-z 仅常量命中 |
 | E4 随机 VAE | 条件 VAE toy，16 条件 × 8 模式 × 7 位，4 维高斯隐变量，4 fold × 4 seed，5 变体 | `cvae-bilinear`：recon held `0.672` CI `[0.565,0.778]`、sample held `0.470`、swap held `0.376`、prior valid `0.353`、prior modes `5.98/8`、KL `2.707`、active dims `3.88/4`；`cvae-concat`：held `0.088`、swap held `0.026`、KL `2.482`；`ae-bilinear`：held `0.494`、swap `0.094`；`dead-z` held `0.008` | 显式 `c×z` 双线性交互明显提高随机隐变量的未见条件复用，但随机采样与先验覆盖仍有限；KL 退火避免完全后验坍塌，却未得到条件无关的模式隐变量；纯 toy，不是真实 VAE/diffusion |
+| E4.6 采样/先验 | 同 E4.5 16×8×7 toy，4 fold × 4 seed，5 配置：β0.5/1/2/4 + 线性条件先验 | `beta1` 复现 `cvae-bilinear`：recon held `0.672`、sample held `0.470`、swap held `0.376`、prior valid `0.353`、KL `2.707`；`beta0.5`：recon `0.594`、sample `0.503`、swap `0.338`、prior `0.309`、KL `4.064`（配对差 vs beta1：recon `-0.078 [-0.135,-0.022]`、sample `+0.033 [-0.005,+0.071]`、prior `-0.044 [-0.067,-0.021]`）；`beta2`：recon `0.152`、sample `0.086`、prior `0.151`、KL `0.398`；`beta4`：recon `0.016`、sample `0.013`、prior `0.074`、KL `0.001`；`condprior-beta1`：recon `0.559`、sample `0.407`、swap `0.325`、prior `0.320` | 未找到同时缩小采样与先验缺口的配置：β0.5 仅把 recon-sample 均值差从 `0.202` 降到 `0.091`，但代价是显著 held 重建/先验下降，且 sample 配对差 CI 跨 0；β≥2 后验坍塌；线性条件先验也略退化；toy 负结果 |
 | E5 | 隐藏状态商空间 | parity max_len4：31 词→31 隐藏类 vs 2 最小 DFA 状态（width16/20，quotient31，collisions0，max_variants16）；mod3：31 vs 3（width17/23，max_variants11）；`at_least_two_ones`：8 隐藏类 vs 3 状态（quotient8，split2，max_variants4）；加法 `D_carry` 4 隐藏层：类 2304→1232→601→513 vs 进位 8，商块 2304→1296→729→729，碰撞类 0→64→116→168、冲突词对 0→256→4256→8448 | 编译 DFA 因输入直通严重过细化；`at_least_two_ones` 隐藏类是行为商的确定性但非最小细化；加法越深层跨进位碰撞越多；均为夹具/表示特定结论 |
+| E5b 最小宽度/gauge | parity/mod3 max_len4（31 词）与 `at_least_two_ones` max_len3（15 词）；单隐藏层三值阈值枚举；gauge 规范签名与行为商 | parity/mod3：`k_capacity=1`、`k_sep=2`、`k_net_le2=none`；编译 layer0 width16/17、31 类、`exact_quotient=false`、constant_dims 4/5、duplicate_dims 3/4、essential_nonconst12；状态重标号编译 9/9 层 gauge 同构。`at_least_two_ones`：`k_capacity=1`、`k_sep=1`、`k_net_le2=1`，实际 width1 compact net 接受 15/15；existing width9/8 类 vs compact width1/3 类 `exact_quotient=true`；二者 `gauge_equivalent=false`、`behavior_quotient_isomorphic=true` | parity/mod3 在声明单层阈值搜索类内分离宽度 2、宽度≤2 未找到三值线性读出；`at_least_two_ones` 1 个隐藏 trit 即达到行为商；同函数重标号编译在 gauge 商下同构，过细化/重复坐标为表示装饰；只限声明搜索类与有界域 |
 
 ## 1. E1：参数潜空间（QAT 小层与真实 MiniLM）
 
@@ -329,6 +331,33 @@ E4 stochastic conditional VAE (16 conditions x 8 modes x 7 bits, 4 folds x 4 see
 - **KL 退火避免完全坍塌，但没有自动解耦。** 5 个变体的 `cvae-concat`/`cvae-bilinear` 都没有 `active_dims=0` 的完全坍塌（分别 `3.94/4`、`3.88/4`，`σ≈0.55`）；但 KL 仍达 `2.48–2.71` nats，明显高于仅编码 8 个离散模式所需的约 `log 8≈2.08` nats，且 `probe_held` 仅 `0.541/0.666`、swap held 仅 `0.026/0.376`，说明隐变量仍混有相当多条件相关信息，未成为条件无关的模式编码。`ae-bilinear` 没有 KL 压力，train 近拟合 `0.979`、probe held `0.857`，但 held `0.494`、swap held `0.094`、prior valid `0.116` 均低于 `cvae-bilinear`；在该 toy 上，KL 正则没有让重建无约束的确定性 AE 获得更好的跨条件/先验复用。
 - **结论与边界。** 这是一个 4 维高斯隐变量、7 位 Bernoulli 输出、8 个离散模式的**小型条件 VAE toy**；有重参数采样、解析 KL、KL 退火、随机先验采样与 dead-z 对照，但不是自然数据上的 VAE/diffusion/LLM 训练，不主张一般 VAE 行为。结论只覆盖 4 fold × 4 seed = 16 个模型/变体、固定 4 维隐空间、32 隐藏元与手工模式变换族；显式双线性解码器是给 `c×z` 交互的归纳偏置，不等于从自然数据学到的可解释生成隐空间。
 
+### 4.6 采样/先验缺口扫描（β 0.5/1/2/4 与线性条件先验）
+
+**夹具与变体。** 沿用 §4.5 的 16 条件 × 8 模式 × 7 位数据、4 维高斯后验、32 隐藏元双线性解码器、4 fold × 4 seed（每配置 16 个模型），训练 300 轮、`lr=0.004`、batch 与 E4.5 相同。β 变体把 KL 系数按 `beta * min((epoch+1)/150, 1)` 退火；`beta1` 与 §4.5 的 `cvae-bilinear` 配置一致，用来校验复现。`condprior-beta1` 把先验改成 `N(m(c), I)`，`m(c)=Pc+q` 为可训练线性层（零初始化，与编码器/解码器联合 Adam 训练），KL 对 `m(c)` 计算；评估时 swap 用 `m(c_dst)+(μ_src-m(c_src))`，探针/先验采样均在残余 `z-m(c)` 口径下进行，先验采样为 `m(c)+ε`。配对差是同一模型 seed 上 candidate − beta1 的均值及 95% model t-CI（df=15，t=2.131）。
+
+```text
+beta0.5: recon_seen=.992 recon_held=.594 sample_seen=.887 sample_held=.503 swap_seen=.423 swap_held=.338 probe_held=.768 prior_valid=.309 prior_modes=5.62/8 kl=4.064 active_dims=3.94/4 sigma=.433
+  ci95: recon_held=.594 [.465,.723] sample_held=.503 [.380,.627] swap_held=.338 [.151,.526] prior_valid=.309 [.218,.399] kl=4.064 [3.842,4.287]
+beta1: recon_seen=.930 recon_held=.672 sample_seen=.719 sample_held=.470 swap_seen=.440 swap_held=.376 probe_held=.666 prior_valid=.353 prior_modes=5.98/8 kl=2.707 active_dims=3.88/4 sigma=.553
+  ci95: recon_held=.672 [.565,.778] sample_held=.470 [.353,.588] swap_held=.376 [.180,.572] prior_valid=.353 [.258,.447] kl=2.707 [2.596,2.817]
+beta2: recon_seen=.218 recon_held=.152 sample_seen=.131 sample_held=.086 swap_seen=.212 swap_held=.156 probe_held=.494 prior_valid=.151 prior_modes=2.52/8 kl=.398 active_dims=1.50/4 sigma=.923
+  ci95: recon_held=.152 [-.024,.329] sample_held=.086 [-.004,.177] swap_held=.156 [-.020,.332] prior_valid=.151 [.055,.247] kl=.398 [.107,.689]
+beta4: recon_seen=.023 recon_held=.016 sample_seen=.015 sample_held=.013 swap_seen=.021 swap_held=.015 probe_held=.365 prior_valid=.074 prior_modes=1.52/8 kl=.001 active_dims=.00/4 sigma=.999
+  ci95: recon_held=.016 [.003,.028] sample_held=.013 [.007,.019] swap_held=.015 [.004,.027] prior_valid=.074 [.055,.094] kl=.001 [.001,.002]
+condprior-beta1: recon_seen=.939 recon_held=.559 sample_seen=.722 sample_held=.407 swap_seen=.401 swap_held=.325 probe_held=.658 prior_valid=.320 prior_modes=5.56/8 kl=2.737 active_dims=3.94/4 sigma=.547
+  ci95: recon_held=.559 [.425,.692] sample_held=.407 [.283,.530] swap_held=.325 [.143,.507] prior_valid=.320 [.223,.417] kl=2.737 [2.612,2.862]
+delta_vs_beta1 beta0.5: recon_held=-0.078 [-0.135,-0.022] sample_held=+0.033 [-0.005,+0.071] swap_held=-0.037 [-0.081,+0.006] prior_valid=-0.044 [-0.067,-0.021]
+delta_vs_beta1 beta2: recon_held=-0.520 [-0.635,-0.405] sample_held=-0.384 [-0.449,-0.319] swap_held=-0.220 [-0.336,-0.104] prior_valid=-0.202 [-0.265,-0.139]
+delta_vs_beta1 beta4: recon_held=-0.656 [-0.762,-0.551] sample_held=-0.457 [-0.575,-0.339] swap_held=-0.361 [-0.557,-0.164] prior_valid=-0.278 [-0.376,-0.180]
+delta_vs_beta1 condprior-beta1: recon_held=-0.113 [-0.207,-0.019] sample_held=-0.063 [-0.119,-0.008] swap_held=-0.051 [-0.135,+0.034] prior_valid=-0.032 [-0.063,-0.002]
+```
+
+- **复现校验：** `beta1` 与 §4.5 `cvae-bilinear` 的 8 项读数逐项一致（recon held `0.672`、sample held `0.470`、swap held `0.376`、probe `0.666`、prior valid `0.353`、modes `5.98/8`、KL `2.707`、active dims `3.88/4`、sigma `0.553`），说明配对比较共用同一夹具与评估口径。
+- **`beta0.5` 降低 KL 压力只带来“拆东墙补西墙”：** recon held 降到 `0.594`（差 `-0.078 [-0.135,-0.022]`），sample held 均值升到 `0.503`（差 `+0.033 [-0.005,+0.071]`，CI 跨 0，不能称稳健提升）；因此 `recon_held - sample_held` 均值差从 `0.202` 缩到 `0.091`，但主要是因为 held 重建掉得更多，同时先验合法率降到 `0.309`（差 `-0.044 [-0.067,-0.021]`）、swap 降到 `0.338`（差 `-0.037 [-0.081,+0.006]`）。这是以重建/先验换少量采样增益的 trade-off，不是采样缺口被修复。
+- **`beta2`/`beta4` 后验坍塌：** KL 降到 `0.398`/`0.001`，active dims 降到 `1.50/4` 与 `0.00/4`，sigma 升到 `0.923`/`0.999`，recon held 降到 `0.152`/`0.016`、sample held `0.086`/`0.013`，先验覆盖 `2.52/8`/`1.52/8`。更强 KL 压力不是把后验拉向先验，而是直接把隐变量通道关掉。
+- **线性条件先验未缩小缺口：** `condprior-beta1` 全部读数略低于 `beta1`：recon `-0.113 [-0.207,-0.019]`、sample `-0.063 [-0.119,-0.008]`、prior `-0.032 [-0.063,-0.002]`、KL `2.737`；swap 差 `-0.051 [-0.135,+0.034]` 跨 0。残余口径下的交换/探针仍未改善，说明只把先验均值做成条件的线性函数不足以解决模式对齐。
+- **结论：** 在测试的 5 个配置里没有任何一个同时缩小随机采样缺口与先验合法率缺口；`beta0.5` 仅改变 trade-off，`beta2/4` 坍塌，线性条件先验略退化。本实验是 toy 负结果，未测试离散 mode 码本 + 连续残差的混合 latent；不能据此断言其他先验/表示也不行。
+
 ## 5. E5：隐藏状态商空间审计
 
 **定义。** 对夹具的词/前缀集合 `W` 与隐藏层 `l`，隐藏等价取该层全部激活符号向量 `h_l(w)`；行为等价对 parity、mod3、`at_least_two_ones` 取其最小 DFA 的 Myhill–Nerode 剩余语言状态（分别为 2、3、3 类），对加法器 `D_carry` 取 3-bit 进位状态（8 类，作为加法器行为商参考，不是字符串后缀 DFA）。每个隐藏类记录它包含的行为状态数：碰撞类数 `collisions`、隐藏词对 `hidden_pairs`、跨行为状态的冲突词对 `conflict_pairs`；再把隐藏类按行为状态细分，交叠块数记为 `quotient_classes = |hidden ∩ semantic|`；`split_states` 是被多个隐藏类分裂的行为状态数，`max_variants` 是同一行为状态最多对应隐藏类数，`width` 是该层单元数。碰撞图把同隐藏类的两个词连边，`hidden_pairs` 为总边数，`conflict_pairs` 为两端行为状态不同的边数。
@@ -357,6 +386,32 @@ E5 addition D_carry pairs=4096 carry_ref_states=8 used_ref_states=8 hidden_layer
 - **加法器：越深越从过细化转向跨进位碰撞。** 第 0 层隐藏类 2304、商块 2304、`collisions=0`、`max_variants=500`（每个进位状态被大量隐藏类分裂）；第 1–3 层隐藏类降为 1232/601/513，但出现 64/116/168 个碰撞类，冲突词对 256/4256/8448，交叠块为 1296/729/729，`split_states=8` 且 `max_variants=250/125/125`。因此没有哪一层的隐藏划分同时等于进位商；深层在减少隐藏类的同时把不同进位状态合并进同一隐藏向量。
 - **边界。** 隐藏向量包含输入直通/常量等完整激活坐标，商空间数字只描述这些夹具在给定表示下的“隐藏类 vs 行为类”关系；DFA 的行为参考是最小 DFA 剩余状态，加法参考是手工定义的 3-bit 进位状态而非完整加法行为；不主张隐藏类计数等于推理能力或一般网络隐空间结论。
 
+### 5.1 E5b：最小三值隐状态宽度与 gauge 商
+
+**定义与搜索类。** 对 `parity`、`mod3`（`max_len=4`，31 个词）与 `at_least_two_ones`（`max_len=3`，15 个词），输入用 `word::encode`，隐藏层单元权重和偏置均取自 `{-1,0,1}`，单隐藏层、三值阈值激活。枚举全部单元函数，按“不同行为状态之间的分离掩码”分组，并保留同掩码下所有不同的实际隐藏值向量（避免按掩码去重丢失线性可读出的见证）。`k_capacity = ceil(log_3 used_states)` 是任意三值状态编码的信息容量下界；`k_sep` 是隐藏向量能细化行为商（不同行为状态不得碰撞）的最小单层宽度；`k_net_le2` 额外要求存在三值线性读出层，使 `out==Pos` 与语言接受集一致，并在宽度 ≤2 内穷举（未找到记 `none`）。
+
+**读数。**
+
+```text
+E5b parity max_len=4 words=31 states=2 k_capacity=1 k_sep=2 k_net_le2=none
+E5b impl parity-compiled-layer0 width=16 hidden_classes=31 states=2 behavior_determining=true quotient_classes=31 exact_quotient=false constant_dims=4 duplicate_dims=3 essential_nonconst=12
+E5b gauge parity_compiled_vs_relabeled layers=9 same_layers=true matched=9/9 gauge_equivalent=true
+E5b mod3 max_len=4 words=31 states=3 k_capacity=1 k_sep=2 k_net_le2=none
+E5b impl mod3-compiled-layer0 width=17 hidden_classes=31 states=3 behavior_determining=true quotient_classes=31 exact_quotient=false constant_dims=5 duplicate_dims=4 essential_nonconst=12
+E5b gauge mod3_compiled_vs_relabeled layers=9 same_layers=true matched=9/9 gauge_equivalent=true
+E5b at_least_two_ones max_len=3 words=15 states=3 k_capacity=1 k_sep=1 k_net_le2=1
+E5b at_least_two_ones compact_net_accepts_all=true
+E5b impl at_least_two_ones-existing width=9 hidden_classes=8 states=3 behavior_determining=true quotient_classes=8 exact_quotient=false constant_dims=3 duplicate_dims=5 essential_nonconst=3
+E5b impl at_least_two_ones-compact width=1 hidden_classes=3 states=3 behavior_determining=true quotient_classes=3 exact_quotient=true constant_dims=0 duplicate_dims=0 essential_nonconst=1
+E5b gauge at_least_two_ones_existing_vs_compact width_equal=false gauge_equivalent=false behavior_quotient_isomorphic=true
+```
+
+- **`at_least_two_ones`：1 个隐藏 trit 达到行为商。** `k_sep=1`、`k_net_le2=1`；实际构造的紧凑 `Net` 隐藏宽度 1、输出层 1，对 15 个词全部与参考接受集一致（`compact_net_accepts_all=true`）。1 个三值状态正好编码 3 个行为状态（`k_capacity=1`）；existing width9 网虽 `behavior_determining=true`，但有 8 个隐藏类、3 个常量维、5 个重复维，只比行为商多 5 个过细化类，`exact_quotient=false`。
+- **parity/mod3：声明搜索类内分离宽度 2，宽度≤2 的线性读出未找到。** 两者 `k_sep=2`（1 个三值隐藏单元无法区分 2/3 个行为状态），但 `k_net_le2=none`：在宽度 ≤2 的全部三值线性读出中未找到满足 `out==Pos` 接受判据的见证；`k_capacity=1` 只是抽象状态编码下界，不代表存在 1 单元网络。这里没有构造 parity/mod3 的紧凑网，也没有证明宽度 ≥3 或更深网络不存在。
+- **gauge 商：状态重标号编译同构，过细化是表示装饰。** 把 parity/mod3 编译网按状态重命名后重新编译，9 层逐层宽度相同、匹配坐标数 9/9、`gauge_equivalent=true`（每个隐藏坐标函数在全局取负与排序后签名一致），说明状态编号变化只改变隐藏坐标的 gauge 代表，不改变函数。原编译 layer0 分别有 16/17 个宽度、31 个隐藏类、`exact_quotient=false`，4/5 个常量维、3/4 个重复维、12 个非恒定本质坐标；因此“宽度 16/17”大部分是输入直通、常量与重复坐标，不是行为商自由度。
+- **跨实现比较：现有网与紧凑网行为商同构但不 gauge 同构。** `at_least_two_ones` 现有网（width9、8 实际隐藏类）与紧凑网（width1、3 类）都有 `behavior_determining=true`，且覆盖同一 3 个行为状态，故 `behavior_quotient_isomorphic=true`；但宽/坐标函数不同，`width_equal=false`、`gauge_equivalent=false`。这区分了“计算同一函数/行为商”与“同一局部坐标实现”：前者是函数等价，后者才由 gauge 签名比较。
+- **结论：** 在这些有界夹具上，行为商的最小三值状态宽度下界只有 1 trit，但单隐藏层阈值网络的精确 `k_sep` 为 parity/mod3 2、`at_least_two_ones` 1；后者实际用 1 个隐藏单元实现。编译 DFA 的 16/17/9 宽度和 31/8 隐藏类主要是过细化与常量/重复坐标。所有“最小”只在声明的单隐藏层 + `word::encode` + `{-1,0,1}` 权重/偏置搜索类与有界域内成立。
+
 ## 6. 未证与边界
 
 - E1 合成夹具只测一个 4×16 QAT 层、固定种子；真实分支只测 MiniLM 6 层 `query.weight` 的 row-absmean 三值化与随机 probe，不是 GPTQ g32，也不是 STS 全量 1379 对前向，因此不能与 `WSP-BERT6-RESULTS.md` §3.15 的验证集 Pearson 直接换算。真实全量 STS/GPTQ g32 读数已在该文档 §3.14–§3.15 单独记录（f32 0.8274、GPTQ g32 0.7143、rank16 0.7769、rank128 0.7995），本文件不重复声称完成那项前向；margin 相关性弱只说明单层单点翻转下 margin 不是充分统计量。随机方向对照在真实分支每 rank 只有 4 次、在合成分支 16 次。
@@ -368,4 +423,6 @@ E5 addition D_carry pairs=4096 carry_ref_states=8 used_ref_states=8 hidden_layer
 - E4 规模/低秩 sweep 是 16 条件 × 27 码 × 3 输出的确定性 selector toy，4 fold × 4 seed 共 16 个模型/结构；CI 是 16 个模型级读数的 t 区间（df=15，t=2.131，折叠固定），不是独立总体置信区间。`concat-raw` 训练集 `0.525`、held-out `0.462`；`concat-onehot` 用 z onehot 输入把训练集提到 `0.981` 后 held-out 仍只有 `0.500` CI `[0.369,0.631]`（非退化 `0.475`），说明失败不能只归因于训练不足或 raw 编码，但其训练集仍留 `0.019` 未拟合，且改变了输入编码；`factor-r2` 的失败是 rank 不足（单输出 selector 矩阵秩 4），`factor-r4` 与显式双线性指标相同；`dead-z` 的精确率来自常量命中，swap 与条件互信息均为 0；所有结论不外推到真实模型、随机生成模型或一般低秩泛化规律。
 - E3 语义距离控制是 4-bit 输入、随机 `[4,16,1]` base 与随机编辑定义真值表的固定几何实验（`Trit::Pos` 为 1），每配置 8 seed × 128 对 = 1024 对、无训练优化或目标真值表采样；`min_sat` 随冲突数下降而行为掉点斜率跨冲突数近乎不变，只说明该 toy 中坐标冲突计数不足以解释真值表语义掉点，不外推真实任务或大模型。
 - E5 隐藏商空间审计使用现有编译 DFA、`at_least_two_ones` 与加法器 `D_carry`；DFA 最小状态为无限语言 Myhill–Nerode 商（parity 2、mod3 3、`at_least_two_ones` 3），加法参考状态是 8 个进位组合，不是完整输出函数商；隐藏向量包含输入直通与常量，故 parity/mod3 的 31 类/2–3 状态只是显式编译表示的超细化读数，不是通用网络隐空间或推理机制的结论。
+- E4.6 沿用 §4.5 的 16×8×7 toy（4 fold × 4 seed，每配置 16 模型，共 80 模型），只测试 β∈{0.5,1,2,4} 与线性条件先验 5 个配置；β0.5 的 sample 配对差 CI 跨 0，recon-sample 均值差缩小主要由 held 重建下降造成，不能称为采样缺口已解决；β2/4 是后验坍塌，条件先验也只做了零初始化线性均值。未测试离散 mode 码本 + 连续残差的混合 latent、非线性先验或自然数据，不能外推到真实 VAE/diffusion。
+- E5b 的 `k_sep`/`k_net_le2` 只在声明的单隐藏层、`word::encode` 输入、权重/偏置 `{-1,0,1}` 搜索类与有界域（parity/mod3 `max_len=4`、`at_least_two_ones` `max_len=3`）内精确枚举；`k_capacity` 只是三值状态编码的信息容量下界，不是网络可实现性证明；`k_net_le2=none` 仅表示宽度 ≤2 的线性读出未找到见证，不能推出任意网络/更深/更宽也不存在。parity/mod3 的 gauge 同构只是状态重标号后的编译实现同构，不是不同架构同构；`at_least_two_ones` 的 `behavior_quotient_isomorphic=true` 表示两边都行为决定且覆盖同一行为状态集，不等于 gauge 同构；现有网 8 类仍为过细化，紧凑网 3 类为 exact quotient。
 - 没有新增 Lean 锚点，也没有在主 `crates/` 加入生产代码；本批读数只在独立 benchmark workspace 可复算。

@@ -1,8 +1,7 @@
-//! E5：隐藏状态的商空间审计。
-//!
-//! 对同一层的隐藏向量分类，再按“未来行为等价类”（bounding DFA 的 Myhill–Nerode
-//! 剩余语言，或加法器的进位状态）细分成交叠块，量化隐藏类相对行为状态的冲突与
-//! 过细化（装饰状态）。只使用 `pre_activations` 与现有夹具。
+//! E5：隐藏状态商空间审计 + E5b 最小三值隐状态宽度与 gauge 商比较。
+//! 逐层量化隐藏类相对行为状态的冲突/过细化；E5b 枚举最小单隐藏层阈值宽度并比较 gauge 签名。
+
+mod width;
 
 use std::collections::{HashMap, HashSet};
 
@@ -227,6 +226,7 @@ pub fn run() {
     audit_dfa("mod3", &mod3, 4);
     audit_at_least_two_ones();
     audit_addition();
+    width::run();
 }
 
 #[cfg(test)]
