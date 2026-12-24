@@ -423,6 +423,38 @@
       "old": "def assignmentsFor (inputs : Nat) : Nat := 3 ^ inputs",
       "new": "def assignmentsFor (inputs : Nat) : Nat := 2 ^ inputs",
       "expect": "reject"
+    },
+    {
+      "name": "corepack-spec-padding-always-ok",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "      decide (i < len % tritsPerByte) || decide (digits.getD i (-1) = -1)",
+      "new": "      true",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-spec-trits-per-byte-four",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "def tritsPerByte : Nat := 5",
+      "new": "def tritsPerByte : Nat := 4",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-spec-byte-count-round-up",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "def byteCount (len : Nat) : Nat := (len + tritsPerByte - 1) / tritsPerByte",
+      "new": "def byteCount (len : Nat) : Nat := (len + tritsPerByte) / tritsPerByte",
+      "expect": "reject"
+    },
+    {
+      "name": "corepack-proof-negative-identity",
+      "spec": "lean/TritFormal/Spec/CorePackSpec.lean",
+      "proof": "lean/TritFormal/CorePackRefines.lean",
+      "old": "  exact nomatch h",
+      "new": "  exact h",
+      "expect": "reject"
     }
   ]
 }

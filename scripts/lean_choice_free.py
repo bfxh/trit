@@ -61,6 +61,7 @@ TARGETS = {
     "lean/TritFormal/TrytesRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/RailBitsRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/RailDotRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/CorePackRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
 }
 ALLOWED = STRICT_ALLOWED
 

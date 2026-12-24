@@ -277,6 +277,8 @@ import TritFormal.Spec.EmitSpec
 import TritFormal.EmitRefines
 import TritFormal.Spec.SpecCheckerSpec
 import TritFormal.SpecCheckerRefines
+import TritFormal.Spec.CorePackSpec
+import TritFormal.CorePackRefines
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点

@@ -2643,6 +2643,10 @@
       "lines": 294
     },
     {
+      "file": "crates/trit-core/tests/core_pack_anchor.rs",
+      "lines": 110
+    },
+    {
       "file": "crates/trit-core/tests/lean_model_anchor.rs",
       "lines": 153
     },

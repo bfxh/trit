@@ -9,7 +9,6 @@
     "crates/trit-cli/src/timeout.rs"
   ],
   "crates/trit-core/src/lib.rs": [
-    "crates/trit-core/src/pack.rs",
     "crates/trit-core/src/quant.rs",
     "crates/trit-core/src/reexports.rs"
   ],
