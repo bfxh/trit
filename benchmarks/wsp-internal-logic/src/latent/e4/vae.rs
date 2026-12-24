@@ -1,8 +1,5 @@
-//! E4.5 条件 VAE toy；E4.6 扫 KL 权重/条件先验；E4.7 测离散码本 + 连续残差混合 latent。
-mod data;
-mod e46;
-mod e47;
-mod net;
+//! E4.5 条件 VAE toy；E4.6 扫 KL 权重/先验；E4.7 混合 latent；E4.8 先验缺口归因。
+mod data; mod e46; mod e47; mod e48; mod net;
 use data::{
     CONDITIONS, FOLDS, MODES, OUTPUTS, SEEDS, Variant, code_of_logits, condition, target,
     target_codes, train_conditions,
@@ -311,6 +308,7 @@ pub fn run() {
     }
     e46::run();
     e47::run();
+    e48::run();
 }
 
 #[cfg(test)]
