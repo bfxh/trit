@@ -6,7 +6,7 @@ const T_CRIT_DF15: f64 = 2.131;
 
 #[derive(Clone, Copy, Default)]
 #[allow(dead_code)]
-pub(super) struct Metrics {
+pub(crate) struct Metrics {
     pub(super) recon_seen: f64,
     pub(super) recon_held: f64,
     pub(super) sample_held: f64,
@@ -36,11 +36,11 @@ fn exact_frac(ok: usize, total: usize) -> f64 {
     }
 }
 
-pub(super) fn dev_seed(fold: usize, seed: usize) -> u64 {
+pub(crate) fn dev_seed(fold: usize, seed: usize) -> u64 {
     0xE4A9_0000 ^ ((fold as u64) << 16) ^ ((seed as u64) * 4099 + 37)
 }
 
-pub(super) fn evaluate(
+pub(crate) fn evaluate(
     model: &Model,
     train: &[usize],
     held: &[usize],
@@ -300,7 +300,7 @@ fn delta_ci(candidate: &[Metrics], base: &[Metrics], f: fn(&Metrics) -> f64) -> 
     format!("{m:+.3} [{lo:+.3},{hi:+.3}]")
 }
 
-fn print_config(name: &str, rows: &[Metrics]) {
+pub(crate) fn print_config(name: &str, rows: &[Metrics]) {
     println!(
         "  config {name}: recon_seen={:.3} recon_held={} sample_held={} swap_held={} prior_valid={} code_prior_cond={} prior_modes={:.2}/8 kl_res={:.3} active_res={:.2}/4 sigma_res={:.3} prior_sigma={:.3} res_gain={:.3}",
         field_mean(rows, |m| m.recon_seen),
@@ -318,7 +318,7 @@ fn print_config(name: &str, rows: &[Metrics]) {
     );
 }
 
-fn print_delta(name: &str, candidate: &[Metrics], base: &[Metrics]) {
+pub(crate) fn print_delta(name: &str, candidate: &[Metrics], base: &[Metrics]) {
     println!(
         "  delta {name}: recon_held={} sample_held={} swap_held={} prior_valid={} code_prior_cond={}",
         delta_ci(candidate, base, |m| m.recon_held),
