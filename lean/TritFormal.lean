@@ -37,6 +37,10 @@ import TritFormal.Spec.BulkApiSpec
 import TritFormal.BulkApiRefines
 import TritFormal.Spec.EvalEntrySpec
 import TritFormal.EvalEntryRefines
+import TritFormal.Spec.EvalEnumSpec
+import TritFormal.EvalEnumRefines
+import TritFormal.Spec.EnumerateSpec
+import TritFormal.EnumerateRefines
 import TritFormal.Spec.PipelineSpec
 import TritFormal.PipelineRefines
 import TritFormal.TriPlaneHeapAssignDispatchEq

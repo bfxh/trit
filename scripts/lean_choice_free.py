@@ -42,6 +42,8 @@ TARGETS = {
     "lean/TritFormal/BulkQueryRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/BulkApiRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/EvalEntryRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/EvalEnumRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/EnumerateRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/PipelineRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/EvalRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/IrPassRefines.lean": STRICT_ALLOWED | {"Classical.choice"},

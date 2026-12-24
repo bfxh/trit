@@ -408,6 +408,45 @@
         "crates/trit-ir/src/passes.rs"
       ],
       "axiom_policy": "classical-choice"
+    },
+    "trit-eval-enumerate-codec": {
+      "spec": "lean/TritFormal/Spec/EvalEnumSpec.lean",
+      "proof": "lean/TritFormal/EvalEnumRefines.lean",
+      "refinement": "evalEnum_refines",
+      "triple": {
+        "positive": "evalEnum_positive",
+        "negative": "evalEnum_negative",
+        "hardened": "evalEnum_refines"
+      },
+      "mutants": [
+        "eval-enum-spec-digit-false-one",
+        "eval-enum-spec-truth-values-empty",
+        "eval-enum-proof-encode-acc-off-by-one"
+      ],
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs",
+        "crates/trit-core/src/limits.rs"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    "trit-ir-enumerate": {
+      "spec": "lean/TritFormal/Spec/EnumerateSpec.lean",
+      "proof": "lean/TritFormal/EnumerateRefines.lean",
+      "refinement": "irEnumerate_refines",
+      "triple": {
+        "positive": "irEnumerate_positive",
+        "negative": "irEnumerate_negative",
+        "hardened": "irEnumerate_refines"
+      },
+      "mutants": [
+        "enumerate-spec-max-vars-nine",
+        "enumerate-spec-truth-values-empty",
+        "enumerate-proof-get-wrong-type"
+      ],
+      "source_paths": [
+        "crates/trit-ir/src/enumerate.rs"
+      ],
+      "axiom_policy": "classical-choice"
     }
   },
   "pending": []
