@@ -455,6 +455,38 @@
       "old": "  exact nomatch h",
       "new": "  exact h",
       "expect": "reject"
+    },
+    {
+      "name": "f3mod3-spec-bit-weight-three",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "  (if one then 1 else 0) + 2 * (if two then 1 else 0)",
+      "new": "  (if one then 1 else 0) + 3 * (if two then 1 else 0)",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-spec-sum-twos-weight-one",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "  (sumCountOnes ones % 3 + 2 * (sumCountOnes twos % 3)) % 3",
+      "new": "  (sumCountOnes ones % 3 + 1 * (sumCountOnes twos % 3)) % 3",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-spec-residue-one-unknown",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "  | 1 => .True",
+      "new": "  | 1 => .Unknown",
+      "expect": "reject"
+    },
+    {
+      "name": "f3mod3-proof-mod2-congruence",
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "old": "= Nat.add_mod _ _ 3",
+      "new": "= Nat.add_mod _ _ 2",
+      "expect": "reject"
     }
   ]
 }
