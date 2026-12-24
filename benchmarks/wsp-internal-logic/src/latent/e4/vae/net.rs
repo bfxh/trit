@@ -11,7 +11,7 @@ const KL_WARMUP: usize = 150;
 const LOGVAR_MIN: f32 = -6.0;
 const LOGVAR_MAX: f32 = 2.0;
 
-struct Dense {
+pub(super) struct Dense {
     rows: usize,
     cols: usize,
     w: Vec<f32>,
@@ -23,7 +23,7 @@ struct Dense {
 }
 
 impl Dense {
-    fn new(rows: usize, cols: usize, seed: u64) -> Self {
+    pub(super) fn new(rows: usize, cols: usize, seed: u64) -> Self {
         let limit = (6.0 / (rows + cols) as f32).sqrt();
         let mut rng = seed;
         let w = (0..rows * cols)
@@ -42,7 +42,7 @@ impl Dense {
         }
     }
 
-    fn forward(&self, x: &[f32]) -> Vec<f32> {
+    pub(super) fn forward(&self, x: &[f32]) -> Vec<f32> {
         assert_eq!(x.len(), self.cols);
         let mut out = vec![0.0f32; self.rows];
         for r in 0..self.rows {
@@ -56,7 +56,7 @@ impl Dense {
         out
     }
 
-    fn backward(&mut self, x: &[f32], dy: &[f32], lr: f32, step: u32) -> Vec<f32> {
+    pub(super) fn backward(&mut self, x: &[f32], dy: &[f32], lr: f32, step: u32) -> Vec<f32> {
         assert_eq!(x.len(), self.cols);
         assert_eq!(dy.len(), self.rows);
         let mut dx = vec![0.0f32; self.cols];
@@ -140,7 +140,7 @@ fn bilinear_backward(c: &[f32], dlogits: &[f32]) -> Vec<f32> {
     dparams
 }
 
-fn normal_vec(seed: &mut u64, out: &mut [f32]) {
+pub(super) fn normal_vec(seed: &mut u64, out: &mut [f32]) {
     for chunk in out.chunks_mut(2) {
         let u1 = next_unit(seed).max(1e-12);
         let u2 = next_unit(seed);
@@ -153,7 +153,7 @@ fn normal_vec(seed: &mut u64, out: &mut [f32]) {
     }
 }
 
-fn sigmoid(x: f32) -> f32 {
+pub(super) fn sigmoid(x: f32) -> f32 {
     if x >= 0.0 {
         1.0 / (1.0 + (-x).exp())
     } else {
@@ -185,7 +185,7 @@ fn clamp_logvar(raw: f32) -> f32 {
     raw.clamp(LOGVAR_MIN, LOGVAR_MAX)
 }
 
-fn bce_grad(logits: &[f32], y: &[f32]) -> Vec<f32> {
+pub(super) fn bce_grad(logits: &[f32], y: &[f32]) -> Vec<f32> {
     logits
         .iter()
         .zip(y)

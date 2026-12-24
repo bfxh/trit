@@ -1,7 +1,7 @@
 # 权重神经网络的隐空间：八种对象、判据与实验设计
 
 > 状态：**问题定义与实验设计**（2026-12-23）。本文不主张新实现或新读数；引用的数字都来自仓内既有文档，入口见文末。
-> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量（弱 2/3 层混合 base、3 层三比特多数强 base 与同支集/冲突数随机对照）、E4 可训练生成器、未见条件泛化（4 fold × 4 seed）、规模/低秩交互外推（16 条件 × 27 码 × 3 输出、4 fold × 4 seed，factor rank 2/4 与公平预算拼接 MLP 对照）、E4.5 连续随机条件 VAE（4 维高斯隐变量、KL 退火、5 变体、4 fold × 4 seed）、E3 固定几何语义距离控制（4 配置 × 8 seed × 128 对）与 E5 隐藏状态商空间审计（parity/mod3 编译网、`at_least_two_ones`、加法器 `D_carry`）；入口 `--latent` / `--latent --real`）。
+> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量（弱 2/3 层混合 base、3 层三比特多数强 base 与同支集/冲突数随机对照）、E4 可训练生成器、未见条件泛化（4 fold × 4 seed）、规模/低秩交互外推（16 条件 × 27 码 × 3 输出、4 fold × 4 seed，factor rank 2/4 与公平预算拼接 MLP 对照）、E4.5 连续随机条件 VAE（4 维高斯隐变量、KL 退火、5 变体、4 fold × 4 seed）、E4.6 采样/先验缺口扫描（β0.5/1/2/4 与线性条件先验 5 配置）、E3 固定几何语义距离控制（4 配置 × 8 seed × 128 对）、E5 隐藏状态商空间审计（parity/mod3 编译网、`at_least_two_ones`、加法器 `D_carry`）与 E5b 最小三值隐状态宽度与 gauge 商比较（parity/mod3/`at_least_two_ones`，声明搜索类内枚举）；入口 `--latent` / `--latent --real`）。
 > 关联：[WSP-INTERNAL-LOGIC.md](WSP-INTERNAL-LOGIC.md)（从特征到程序）、[WSP-INTERNAL-LOGIC-RESULTS.md](WSP-INTERNAL-LOGIC-RESULTS.md)（有界域穷举读数）、[WSP-BERT6-RESULTS.md](WSP-BERT6-RESULTS.md)（真实激活与残差侧车）、[WSP-RESEARCH-ROADMAP.md](WSP-RESEARCH-ROADMAP.md)。
 
 ## 0. 结论先行
@@ -152,6 +152,8 @@ a^{(l)}(x) = W^{(l)} h^{(l-1)}(x) + b^{(l)},\qquad h^{(l)}(x)=\operatorname{sign
 
 **实验 E5（2026-12-24 已实现，见 `benchmarks/wsp-internal-logic/src/latent/e5.rs`）：隐藏状态商空间审计。** 对 parity/mod3 编译网、`at_least_two_ones` 与加法器 `D_carry` 逐层构造“隐藏向量碰撞图”：同层同隐藏向量的两个词/输入共享一条边，检查是否必然有相同行为状态（最小 DFA 的 Myhill–Nerode 剩余状态，或加法器的 8 个进位状态）；再把隐藏类按行为状态细分，统计碰撞类、冲突词对、交叠块数、被分裂的行为状态数与最大变体数，并比较隐藏宽度。读数：parity/mod3 max_len4 的 9 个隐藏层均为 31 个隐藏类（最小 DFA 2/3 状态，商块 31，无碰撞，max_variants 16/11）；`at_least_two_ones` 8 隐藏类对应 3 状态（商块 8、无碰撞、2 个状态被分裂、max_variants 4）；加法 4 隐藏层隐藏类 2304→1232→601→513，商块 2304→1296→729→729，碰撞类 0→64→116→168、冲突词对 0→256→4256→8448。读数与边界见结果文档 §5。
 
+**实验 E5b（2026-12-24 已实现，见 `benchmarks/wsp-internal-logic/src/latent/e5/width.rs`）：最小三值隐状态宽度与 gauge 商。** 在单隐藏层、`word::encode` 输入、权重/偏置 `{-1,0,1}` 的声明搜索类与有界域（parity/mod3 `max_len=4`、`at_least_two_ones` `max_len=3`）内枚举全部单元函数，按行为状态间分离掩码分组并保留同掩码不同隐藏值向量。`k_capacity=ceil(log_3 used_states)` 是抽象编码下界；`k_sep` 是隐藏向量细化行为商的最小宽度（parity/mod3 为 2、`at_least_two_ones` 为 1）；`k_net_le2` 加三值线性读出后宽度 ≤2 内 parity/mod3 为 `none`、`at_least_two_ones` 为 1，且实际构造 width1 紧凑网在 15 词上全对。编译 parity/mod3 的 layer0 宽度 16/17、31 个隐藏类、`exact_quotient=false`、常量/重复维 4/3 与 5/4、非恒定本质坐标 12；现有 `at_least_two_ones` 网 width9/8 类 vs 紧凑网 width1/3 类（`exact_quotient=true`），二者行为商同构但 gauge 不同构；状态重标号编译网在 parity/mod3 上 9/9 层 gauge 同构。读数与边界见结果文档 §5.1。
+
 ### 3.6 生成模型潜空间：连续、随机，判据不同
 
 生成模型里“隐空间”通常指以下之一，不能和上面的确定性前馈混淆：
@@ -178,6 +180,7 @@ a^{(l)}(x) = W^{(l)} h^{(l-1)}(x) + b^{(l)},\qquad h^{(l)}(x)=\operatorname{sign
 - 连续 `z` 的版本只能抽样评估，报告时与离散 toy 分开；不能把 toy 的穷举结论外推到 VAE/diffusion/LLM。
 - 离散 toy 已扩到 16 条件 × 27 码 × 3 输出、4 fold × 4 seed：显式 `c×onehot(z)` 双线性与 rank 4 因子化都能在互补 held-out 条件上精确外推，rank 2 因子化受秩瓶颈限制；拼接 MLP 用原始输入时欠拟合，改用 z onehot 输入并把训练集拟合到 `0.981` 后 held-out 仍只有 `0.500`，不是单纯训练预算问题；读数与 CI 见结果文档 §4.4。
 - 连续随机 toy（E4.5）采用 16 条件 × 8 模式 × 7 位、4 维高斯后验、32 隐藏元、KL 退火，对照拼接/双线性解码器、确定性 AE 与 dead-z；4 fold × 4 seed 上 `cvae-bilinear` held 后验均值精确率 `0.672`、随机采样 held `0.470`、先验合法率 `0.353`、KL `2.707`、active dims `3.88/4`，明显高于拼接 CVAE held `0.088` 与 dead-z `0.008`，但仍不是自然数据 VAE/diffusion 结论；读数与 CI 见结果文档 §4.5。
+- 采样/先验缺口补测（E4.6）在同一 16 条件 × 8 模式 × 7 位 toy、4 fold × 4 seed 上比较 β0.5/1/2/4 与线性条件先验 `N(m(c),I)` 5 配置：`beta1` 复现 `cvae-bilinear`（recon held `0.672`、sample held `0.470`、prior valid `0.353`、KL `2.707`）；`beta0.5` recon `0.594`（配对差 `-0.078 [-0.135,-0.022]`）、sample `0.503`（`+0.033 [-0.005,+0.071]`）、prior `0.309`（`-0.044 [-0.067,-0.021]`），`recon-sample` 均值差从 `0.202` 降到 `0.091` 但 sample 提升 CI 跨 0 且以重建/先验下降为代价；`beta2/4` 后验坍塌（active dims `1.50/0.00`、KL `0.398/0.001`）；`condprior-beta1` recon `0.559`、sample `0.407`、prior `0.320`，配对差全为负。未找到同时缩小采样与先验缺口的配置，是 toy 负结果；读数与 CI 见结果文档 §4.6。
 
 ### 3.7 隐式神经表示（INR）：权重本身就是“被隐式存储的信号”
 
@@ -247,8 +250,8 @@ INR 把对象写成坐标到值的函数 `f_θ: R^d→R^c`（例如图像/体素
 
 ## 7. 待回答问题（不构成自动排期）
 
-- 给定有限函数 `f: D→Y`，最小的三值隐状态宽度 `k` 是多少？能否用精确的信息瓶颈/商空间枚举来算，而不是凭经验选宽度？
-- 同一个函数的不同三值实现，其隐空间在 gauge 商下是否同构？若不同构，哪种实现更接近最小 DFA？
+- 给定有限函数 `f: D→Y`，最小的三值隐状态宽度 `k` 是多少？能否用精确的信息瓶颈/商空间枚举来算，而不是凭经验选宽度？（E5b 已在声明的单隐藏层三值阈值搜索类与有界域内给出 parity/mod3、`at_least_two_ones` 的 `k_capacity`/`k_sep` 读数，见结果 §5.1；一般多隐藏层与任意函数仍未答。）
+- 同一个函数的不同三值实现，其隐空间在 gauge 商下是否同构？若不同构，哪种实现更接近最小 DFA？（E5b 给出有界夹具上的 gauge 规范签名对照：状态重标号编译 9/9 层 gauge 同构；`at_least_two_ones` 现有 8 类网与 3 类紧凑网行为商同构但 gauge 不同构，见结果 §5.1；一般网络仍未答。）
 - 训练期 `latent` 的符号裕量是否能预测量化后的可修复性？QAT 与 PTQ 的裕量分布是否不同？
 - 任务向量的主夹角与合并冲突之间是否存在稳定关系，还是只在特定任务/模型深度上成立？
 - 连续 latent reasoning 的“可解码”和“承重”能否在三值离散 toy 上先做成精确判据，再回到 f32 大模型？

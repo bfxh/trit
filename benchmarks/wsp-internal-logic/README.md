@@ -88,7 +88,7 @@ repair: faulty_surface_diff=1024 edits=1 evaluated=58 restored_D_out_diff=0 rest
   `q0_10` 的权重从 `0` 改成 `+1`，而不是恢复 `c1` 权重。因此隐藏进位读数仍全对，
   强制进位干预却有 `1024` 次不一致：**行为修复 ≠ 机制恢复**，I/O 穷举无法代替 L-D 干预。
 
-## 隐空间最小实验（E1–E5）
+## 隐空间最小实验（E1–E5，含 E4.6/E5b）
 
 独立入口（复用同一 benchmark workspace；读数见 `docs/research/WSP-LATENT-SPACE-RESULTS.md`）：
 
@@ -98,7 +98,7 @@ TRIT_MINILM_SAFETENSORS=/path/to/model.safetensors \
   cargo run --release --bin wsp-internal-logic -- --latent --real
 ```
 
-覆盖 E1 参数潜空间（4×16 QAT 小层 + `LowRankResidual` 侧车，以及真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe 复算）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量（合成编辑夹具 + 同稀疏度随机基线 + 8×1 训练小网络任务向量 + 4-bit 真冲突三配置：弱 2 层/3 层混合 base 与 3 层三比特多数强 base，8 seed、相反/交叉任务对、同稀疏度与同支集/冲突数随机对照）、E4 离散码本条件生成 toy（手写 live-z/dead-z 对照 + 256 隐藏元可训练三值生成器 + 显式 `c×onehot(z)` 双线性三值生成器，4 互补 fold × 4 seed 的未见条件泛化与 dead-z 对照；以及 16 条件 × 27 码 × 3 输出规模 sweep：拼接 MLP（raw 与 onehot 公平预算强基线）、显式双线性、低秩因子化 rank 2/4 与 dead-z 对照，4 fold × 4 seed，输出模型级 95% t CI），以及 E4.5 连续随机条件 VAE toy（16 条件 × 8 模式 × 7 位、4 维高斯隐变量、KL 退火、拼接/双线性解码器、确定性 AE 与 dead-z 5 变体对照，4 fold × 4 seed，输出后验均值/随机采样/swap/质心探针/先验采样合法率与覆盖模式数/KL/活跃维数与模型级 95% t CI）。`--real` 所需 `all-MiniLM-L6-v2` `model.safetensors` 不放进仓库，用 `TRIT_MINILM_SAFETENSORS` 指向本地快照；快照与 SHA256 见结果文档 §0。
+覆盖 E1 参数潜空间（4×16 QAT 小层 + `LowRankResidual` 侧车，以及真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe 复算）、E2 激活 census（DFA/XOR/加法器 `D_carry`）、E3 任务向量（合成编辑夹具 + 同稀疏度随机基线 + 8×1 训练小网络任务向量 + 4-bit 真冲突三配置：弱 2 层/3 层混合 base 与 3 层三比特多数强 base，8 seed、相反/交叉任务对、同稀疏度与同支集/冲突数随机对照）、E4 离散码本条件生成 toy（手写 live-z/dead-z 对照 + 256 隐藏元可训练三值生成器 + 显式 `c×onehot(z)` 双线性三值生成器，4 互补 fold × 4 seed 的未见条件泛化与 dead-z 对照；以及 16 条件 × 27 码 × 3 输出规模 sweep：拼接 MLP（raw 与 onehot 公平预算强基线）、显式双线性、低秩因子化 rank 2/4 与 dead-z 对照，4 fold × 4 seed，输出模型级 95% t CI），E4.5 连续随机条件 VAE toy（16 条件 × 8 模式 × 7 位、4 维高斯隐变量、KL 退火、拼接/双线性解码器、确定性 AE 与 dead-z 5 变体对照，4 fold × 4 seed，输出后验均值/随机采样/swap/质心探针/先验采样合法率与覆盖模式数/KL/活跃维数与模型级 95% t CI）、E4.6 采样/先验缺口扫描（同夹具上 β 0.5/1/2/4 与线性条件先验 5 配置，配对差 t-CI；负结果：没有配置同时缩小采样与先验缺口），以及 E5b 最小三值隐状态宽度与 gauge 商（parity/mod3 max_len4 与 `at_least_two_ones` max_len3：`k_capacity`/`k_sep`/`k_net_le2`、编译层过细化统计、状态重标号编译 9/9 层 gauge 同构、width9 现有网与 width1 compact 网行为商同构但 gauge 不同构）。`--real` 所需 `all-MiniLM-L6-v2` `model.safetensors` 不放进仓库，用 `TRIT_MINILM_SAFETENSORS` 指向本地快照；快照与 SHA256 见结果文档 §0。
 
 ## 已做与未做
 
