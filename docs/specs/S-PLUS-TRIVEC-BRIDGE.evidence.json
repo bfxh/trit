@@ -149,7 +149,7 @@
     {"path": "interop/runner/src/bulk.rs", "sha256": "2ec421fec3988a0f52837b1c9da87daaa49ec711eb9572eb1928c33b70ea84ed"},
     {"path": "interop/runner/src/stress.rs", "sha256": "3033c1c8c36097504d8e7df7d1a2362e285c060c7eeb1be030896fe98dc71c05"},
     {"path": "interop/runner/tests/bulk_bridge.rs", "sha256": "0cd1af1e2c01b31fcfb7d22955de50e887e0a24c1a079559298dce10076f89e8"},
-    {"path": "docs/specs/TRIVEC-REFINEMENT.md", "sha256": "acebe8d741ec410a4f9e210f8b5319164f2b4aeadd00e05a9c285e6a2d5cbb92"},
+    {"path": "docs/specs/TRIVEC-REFINEMENT.md", "sha256": "0c7facdfde7c6f927ab773f5d708b682935453dcca4cfb6857d54f46eb6d80fb"},
     {"path": "interop/runner/Cargo.lock", "sha256": "fe6e6e7f72df98a75dbd3d87fbd73635fa320e8d314a48aff615b48f28de1bcb"}
   ]
 }

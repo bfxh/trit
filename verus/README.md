@@ -80,6 +80,7 @@ python scripts/verify.py --json             # 机器可读报告
 - 位平面 `TriBit`：`not` / `and` / `or` 的 Verus 逐位等价（8×8×64 对拍保留为回归）；
 - 位切片向量 `TriVec`：`not` / `and` / `or`（K3·Ł3 格序 + B3 毒值）的整向量等价，
   即 `view(len, out_planes, unknowns) == Seq::new(len, |i| scalar_op(a[i], b[i]))`；
+  这些 exec 同时带末字 padding 掩码，并证输入 `padded` 时输出两平面仍 `padded`；
 - 位切片向量单点操作：`get_at`（读一位 == `tri_at`）、`set_planes`（写一位后视图 ==
   `set_at_spec`，含「清空最后一个 `Unknown` 后归一为 `None`」的分支）、
   `from_ternary_planes`（逐位写 == 标量序列），且三条 exec 都保持结构不变式
@@ -88,8 +89,10 @@ python scripts/verify.py --json             # 机器可读报告
 
 **未验证**（明确缺口，不当作已完成）：
 
-- 批量运算的 padding 掩码：`bulk.rs` 的 exec 省略了 `len` 之外的掩码写入（`view` 不读 padding），
-  padding 清零由 `tests/bridge_point.rs` / `tests/bridge_bulk.rs` 对拍主库覆盖；
+- 主库 `crates/trit-core/src/bulk.rs` 的函数体没有逐字交给 Verus refine：Verus 侧的
+  `bulk.rs` / `bulk/b3_ops.rs` 用与主库同构的 `last_mask` / `mask_of` 清零末字 padding，
+  并在输入 `padded` 前提下证输出 `padded`（`bulk/padding.rs`）；主库实现本身仍由
+  `tests/bridge_point.rs` / `tests/bridge_bulk.rs` 逐位对拍；
 - 任何并发或 `unsafe` 代码；
 - Verus 本身的可靠性、z3 模型与 Rust 编译器的可信基。
 
