@@ -1,10 +1,8 @@
-//! E4.5 条件 VAE toy：16 条件 × 8 模式 × 7 位，4 fold × 4 seed 对照
-//! `cvae`、无 KL 的确定性 `ae` 与 `dead-z`；E4.6 在同一夹具上扫 KL 权重与条件先验。
-
+//! E4.5 条件 VAE toy；E4.6 扫 KL 权重/条件先验；E4.7 测离散码本 + 连续残差混合 latent。
 mod data;
 mod e46;
+mod e47;
 mod net;
-
 use data::{
     CONDITIONS, FOLDS, MODES, OUTPUTS, SEEDS, Variant, code_of_logits, condition, target,
     target_codes, train_conditions,
@@ -312,6 +310,7 @@ pub fn run() {
         print_summary(variant, &rows);
     }
     e46::run();
+    e47::run();
 }
 
 #[cfg(test)]
