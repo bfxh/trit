@@ -1,7 +1,7 @@
 # 权重神经网络的隐空间：八种对象、判据与实验设计
 
 > 状态：**问题定义与实验设计**（2026-12-23）。本文不主张新实现或新读数；引用的数字都来自仓内既有文档，入口见文末。
-> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量（弱 2/3 层混合 base、3 层三比特多数强 base 与同支集/冲突数随机对照）、E4 可训练生成器、未见条件泛化（4 fold × 4 seed）、规模/低秩交互外推（16 条件 × 27 码 × 3 输出、4 fold × 4 seed，factor rank 2/4 与公平预算拼接 MLP 对照）、E4.5 连续随机条件 VAE（4 维高斯隐变量、KL 退火、5 变体、4 fold × 4 seed）、E4.6 采样/先验缺口扫描（β0.5/1/2/4 与线性条件先验 5 配置）、E4.7 离散 mode 码本 + 连续残差混合 latent（K∈{4,8}、R∈{0,2,4}、β∈{0.5,1} 共 7 配置）、E3 固定几何语义距离控制（4 配置 × 8 seed × 128 对）、E5 隐藏状态商空间审计（parity/mod3 编译网、`at_least_two_ones`、加法器 `D_carry`）与 E5b 最小三值隐状态宽度与 gauge 商比较（parity/mod3/`at_least_two_ones`，声明搜索类内枚举）；入口 `--latent` / `--latent --real`）。
+> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量（弱 2/3 层混合 base、3 层三比特多数强 base 与同支集/冲突数随机对照）、E4 可训练生成器、未见条件泛化（4 fold × 4 seed）、规模/低秩交互外推（16 条件 × 27 码 × 3 输出、4 fold × 4 seed，factor rank 2/4 与公平预算拼接 MLP 对照）、E4.5 连续随机条件 VAE（4 维高斯隐变量、KL 退火、5 变体、4 fold × 4 seed）、E4.6 采样/先验缺口扫描（β0.5/1/2/4 与线性条件先验 5 配置）、E4.7 离散 mode 码本 + 连续残差混合 latent（K∈{4,8}、R∈{0,2,4}、β∈{0.5,1} 共 7 配置）、E4.8 先验缺口归因与 mode 条件残差先验（5 配置）、E3 固定几何语义距离控制（4 配置 × 8 seed × 128 对）、E5 隐藏状态商空间审计（parity/mod3 编译网、`at_least_two_ones`、加法器 `D_carry`）与 E5b 最小三值隐状态宽度与 gauge 商比较（parity/mod3/`at_least_two_ones`，声明搜索类内枚举）；入口 `--latent` / `--latent --real`）。
 > 关联：[WSP-INTERNAL-LOGIC.md](WSP-INTERNAL-LOGIC.md)（从特征到程序）、[WSP-INTERNAL-LOGIC-RESULTS.md](WSP-INTERNAL-LOGIC-RESULTS.md)（有界域穷举读数）、[WSP-BERT6-RESULTS.md](WSP-BERT6-RESULTS.md)（真实激活与残差侧车）、[WSP-RESEARCH-ROADMAP.md](WSP-RESEARCH-ROADMAP.md)。
 
 ## 0. 结论先行
@@ -183,6 +183,8 @@ a^{(l)}(x) = W^{(l)} h^{(l-1)}(x) + b^{(l)},\qquad h^{(l)}(x)=\operatorname{sign
 - 采样/先验缺口补测（E4.6）在同一 16 条件 × 8 模式 × 7 位 toy、4 fold × 4 seed 上比较 β0.5/1/2/4 与线性条件先验 `N(m(c),I)` 5 配置：`beta1` 复现 `cvae-bilinear`（recon held `0.672`、sample held `0.470`、prior valid `0.353`、KL `2.707`）；`beta0.5` recon `0.594`（配对差 `-0.078 [-0.135,-0.022]`）、sample `0.503`（`+0.033 [-0.005,+0.071]`）、prior `0.309`（`-0.044 [-0.067,-0.021]`），`recon-sample` 均值差从 `0.202` 降到 `0.091` 但 sample 提升 CI 跨 0 且以重建/先验下降为代价；`beta2/4` 后验坍塌（active dims `1.50/0.00`、KL `0.398/0.001`）；`condprior-beta1` recon `0.559`、sample `0.407`、prior `0.320`，配对差全为负。未找到同时缩小采样与先验缺口的配置，是 toy 负结果；读数与 CI 见结果文档 §4.6。
 - 离散码本 + 连续残差混合 latent（E4.7）在同一 16×8×7 toy、4 fold × 4 seed 上比较 `K∈{4,8}` 离散 mode 码本与 `R∈{0,2,4}` 高斯残差（β=0.5/1）7 配置：纯离散 `k8-r0` recon/sample/swap/prior 仅 `0.490/0.480/0.410/0.541`；加 4 维残差 `k8-r4` 提升到 `0.799/0.630/0.753/0.539`（prior modes `6.84/8`，残差活跃 `3.00/4`），相对 E4.5 基线 `0.672/0.470/0.376/0.353` 四项都更高、最大是 swap；`k8-r2` prior 最高 `0.646`，`k8-r4-b05` sample 最高 `0.681` 但 prior 降至 `0.409`，`k4-r4` recon `0.805`/sample `0.623` 显示 4 维残差可补足 K=4 容量缺口。仍未闭合先验缺口（`0.409–0.646`，最多 `6.84/8` 模式），是 toy 部分正结果；读数与 CI 见结果文档 §4.7。
 
+
+- 先验缺口归因与 mode 条件残差先验（E4.8）在同一 16×8×7 toy、4 fold × 4 seed 上固定 `K=8` 比较 5 配置：`k8-r4-p0`（精确复现 E4.7 `k8-r4`）、`k8-r4-pm`（可学习条件高斯均值 `p(r|mode)=N(m(mode),I)`，与编码器联合 Adam 更新）、`k8-r4-kl2`（残差 KL×2）、`k8-r4-pm-kl2`、`k8-r2-pm`。条件级归因（与 `prior_valid` 同口径）`uniform_resmean_cond=0.747`、`code_prior_cond=0.520`（`prior_valid=0.539`）：残差先验与后验残差失配是主要瓶颈，mode 码/解码覆盖是次要瓶颈；精确目标级 `uniform_resmean=0.508`、`code_prior_res=0.152` 显示后验残差均值携带模式身份。`k8-r4-pm` 的 prior 为 `0.522`（配对差 `-0.017 [-0.071,+0.037]`），只把 KL 从 `(kl_mode=0.616, kl_res=1.999)` 重分配为 `(0.282,2.456)`，残差仍活跃 `3.44/4` 维，不闭合；`k8-r4-kl2` 把 prior 提到最高 `0.679`、`code_prior_res=0.593`，但活跃残差降到 `0.94/4`、`probe_held=0.527`、`prior_modes=6.05/8`，recon/swap 为 `0.672/0.604`（配对差 CI 均跨 0），靠坍缩残差换部分合法率且仍离 1 很远；`k8-r4-pm-kl2` prior `0.583`、`k8-r2-pm` prior `0.499`。结论：mode 条件高斯均值不足以闭合，残差先验与模式/解码覆盖双重限制；是 toy 负结果/归因结果，读数与 CI 见结果文档 §4.8。
 ### 3.7 隐式神经表示（INR）：权重本身就是“被隐式存储的信号”
 
 INR 把对象写成坐标到值的函数 `f_θ: R^d→R^c`（例如图像/体素/纹理的坐标映射），没有显式像素格点。这里的“隐空间”有两层：
@@ -257,6 +259,7 @@ INR 把对象写成坐标到值的函数 `f_θ: R^d→R^c`（例如图像/体素
 - 任务向量的主夹角与合并冲突之间是否存在稳定关系，还是只在特定任务/模型深度上成立？
 - 连续 latent reasoning 的“可解码”和“承重”能否在三值离散 toy 上先做成精确判据，再回到 f32 大模型？
 - 跨层状态（残差流/多步循环）是否存在可验证的交换律或组合律？目前只有单层/单步的局部锚点。
+- 条件 VAE 的先验缺口如何在保持 swap/recon 下闭合？E4.8 归因显示残差 `N(0,I)` 与后验残差失配为主、mode 码/解码覆盖次之；可学习 per-mode 高斯均值不够，残差 KL×2 只通过残差坍缩换部分合法率，仍需测试更有表达力但可辨识的条件先验、分离式 mode/residual 解码器或可学习先验方差。
 
 ## 8. 仓内入口与复算点
 
@@ -272,6 +275,6 @@ INR 把对象写成坐标到值的函数 `f_θ: R^d→R^c`（例如图像/体素
 | 内部逻辑与轨迹 | `benchmarks/wsp-internal-logic/`、`docs/research/WSP-INTERNAL-LOGIC*.md` | 最小 DFA、`compile_cell`、`runCellTrace`、承重干预 |
 | 加法隐性推理 | `benchmarks/wsp-internal-logic` 的 `--addition`、`WSP-INTERNAL-LOGIC-RESULTS.md` §16 | 进位读数与“行为恢复≠机制恢复”负结果 |
 | 真实模型残差侧车 | `docs/research/WSP-BERT6-RESULTS.md` §3.15 | rank 16/128 侧车与 STS 对照读数 |
-| 隐空间最小实验 | `benchmarks/wsp-internal-logic` 的 `--latent`、`--latent --real`、`WSP-LATENT-SPACE-RESULTS.md` | E1 参数/真实 MiniLM probe、E2 激活 census、E3 任务向量与 2/3 层/强 base 真冲突对照、E4 离散生成/可训练生成器、未见条件泛化、16×27×3 规模/低秩外推与公平预算拼接 MLP 4 seed 复测 |
+| 隐空间最小实验 | `benchmarks/wsp-internal-logic` 的 `--latent`、`--latent --real`、`WSP-LATENT-SPACE-RESULTS.md` | E1 参数/真实 MiniLM probe、E2 激活 census、E3 任务向量与 2/3 层/强 base 真冲突对照、E4 离散生成/可训练生成器、未见条件泛化、16×27×3 规模/低秩外推与公平预算拼接 MLP 4 seed 复测、E4.5–E4.8 条件 VAE/混合 latent/先验归因 |
 
 本文只定义问题和实验协议；E1–E4 的读数、负结果与边界在各自独立文档中登记，不把设计当结果。
