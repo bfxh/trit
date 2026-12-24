@@ -413,16 +413,13 @@ pub fn audit(oracle: &Oracle, evaluation: Option<&Evaluation>) -> OracleAudit {
         None
     };
 
-    let accuracy = evaluation.map_or_else(
-        || 0.0,
-        |eval| {
-            if eval.samples() == 0 {
-                0.0
-            } else {
-                1.0 - eval.loss as f64 / eval.samples() as f64
-            }
-        },
-    );
+    let accuracy = evaluation.map_or(0.0, |eval| {
+        if eval.samples() == 0 {
+            0.0
+        } else {
+            1.0 - eval.loss as f64 / eval.samples() as f64
+        }
+    });
     let (confidence_low, confidence_high) = wilson(accuracy, samples);
 
     let holdout = evaluation.and_then(|eval| {
