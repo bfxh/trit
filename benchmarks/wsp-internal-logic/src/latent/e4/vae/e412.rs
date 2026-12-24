@@ -1,4 +1,6 @@
 //! E4.12：非线性条件残差先验（per-mode tanh MLP 高斯）对 E4.9/E4.10 修复的检验。
+//! 本模块同时提供通用条件残差先验引擎，供 E4.13 复用（新增 `Task::Cubic` 与
+//! `Features::Triple`，不改变 Affine/Quadratic 配置与随机流）。
 //!
 //! E4.9/E4.10 的修复依赖线性条件先验 `CondMode`（先验均值是特征的线性函数、方差固定为 1）。
 //! 这里在 Affine（Raw 特征）与 Quadratic（Cycle 特征）上比较 5 个固定配置：
@@ -8,9 +10,7 @@
 //! （方差固定为 1 时退化为 E4.8–E4.11 的 `residual_kl_dims` 口径）。模型种子与评估随机流
 //! 复用 E4.10 dev 家族，`cp-b1-d1` 应逐位复现 E4.10 dev 读数，作为实现一致性对照。
 
-use super::data::{
-    BITS, CONDITIONS, MODES, OUTPUTS, code_of_logits, condition, target, target_codes,
-};
+use super::data::{BITS, CONDITIONS, MODES, OUTPUTS, code_of_logits, condition};
 use super::net::{Dense, HIDDEN, bce_grad, exact_logits, normal_vec};
 use crate::latent::util::next_unit;
 use ops::*;
@@ -18,6 +18,10 @@ use prior::PriorMlp;
 
 mod ops;
 mod prior;
+mod spec;
+
+pub(super) use spec::{Features, Task, feature_dim, feature_vec, target_for, task_features};
+use spec::{codes_for, feature_tag, task_tag};
 
 const EPOCHS: usize = 800;
 const KL_WARMUP: usize = 150;
@@ -27,18 +31,6 @@ const ACTIVE_KL: f64 = 0.01;
 const LOGVAR_MIN: f32 = -6.0;
 const LOGVAR_MAX: f32 = 2.0;
 const MODE_TAU: f32 = 1.0;
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Task {
-    Affine,
-    Quadratic,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Features {
-    Raw,
-    Cycle,
-}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum PriorKind {
@@ -58,20 +50,6 @@ pub(super) struct Config {
     pub(super) bits_aux: f32,
 }
 
-fn task_tag(task: Task) -> &'static str {
-    match task {
-        Task::Affine => "affine",
-        Task::Quadratic => "quad",
-    }
-}
-
-fn feature_tag(features: Features) -> &'static str {
-    match features {
-        Features::Raw => "raw",
-        Features::Cycle => "cycle",
-    }
-}
-
 fn prior_tag(prior: PriorKind) -> &'static str {
     match prior {
         PriorKind::Zero => "p0",
@@ -80,15 +58,13 @@ fn prior_tag(prior: PriorKind) -> &'static str {
     }
 }
 
-pub(super) fn task_features(task: Task) -> Features {
-    match task {
-        Task::Affine => Features::Raw,
-        Task::Quadratic => Features::Cycle,
-    }
-}
-
-fn make_config(task: Task, prior: PriorKind, bits_aux: f32, denoise: f32) -> Config {
-    let features = task_features(task);
+fn make_config_with_features(
+    task: Task,
+    features: Features,
+    prior: PriorKind,
+    bits_aux: f32,
+    denoise: f32,
+) -> Config {
     let name = format!(
         "{}-{}-{}-b{}-d{}",
         task_tag(task),
@@ -108,8 +84,12 @@ fn make_config(task: Task, prior: PriorKind, bits_aux: f32, denoise: f32) -> Con
     }
 }
 
+fn make_config(task: Task, prior: PriorKind, bits_aux: f32, denoise: f32) -> Config {
+    make_config_with_features(task, task_features(task), prior, bits_aux, denoise)
+}
+
 /// 固定 5 个对照配置：零先验、线性先验（无/有 denoise）、非线性先验（无/有 denoise）。
-pub(super) fn candidates(task: Task) -> Vec<Config> {
+pub(super) fn candidates_for(task: Task, features: Features) -> Vec<Config> {
     [
         (PriorKind::Zero, 1.5, 1.0),
         (PriorKind::CondMode, 1.5, 0.0),
@@ -118,8 +98,14 @@ pub(super) fn candidates(task: Task) -> Vec<Config> {
         (PriorKind::CondMlp, 1.5, 1.0),
     ]
     .into_iter()
-    .map(|(prior, bits_aux, denoise)| make_config(task, prior, bits_aux, denoise))
+    .map(|(prior, bits_aux, denoise)| {
+        make_config_with_features(task, features, prior, bits_aux, denoise)
+    })
     .collect()
+}
+
+pub(super) fn candidates(task: Task) -> Vec<Config> {
+    candidates_for(task, task_features(task))
 }
 
 pub(super) fn find_config(task: Task, prior: PriorKind, bits_aux: f32, denoise: f32) -> Config {
@@ -127,68 +113,6 @@ pub(super) fn find_config(task: Task, prior: PriorKind, bits_aux: f32, denoise: 
         .into_iter()
         .find(|cfg| cfg.prior == prior && cfg.bits_aux == bits_aux && cfg.denoise == denoise)
         .expect("candidate config exists")
-}
-
-const CYCLE_PAIRS: [(usize, usize); 4] = [(0, 1), (1, 2), (2, 3), (3, 0)];
-
-fn feature_dim(features: Features) -> usize {
-    match features {
-        Features::Raw => BITS,
-        Features::Cycle => BITS + CYCLE_PAIRS.len(),
-    }
-}
-
-fn feature_vec(c: &[f32], features: Features) -> Vec<f32> {
-    let mut out = c.to_vec();
-    if features == Features::Cycle {
-        for (i, j) in CYCLE_PAIRS {
-            out.push(c[i] * c[j]);
-        }
-    }
-    out
-}
-
-/// 二次非线性目标：每 mode 先旋转/翻转条件，再经三角 XOR 映射（每 mode 上双射，
-/// 二次项不在 raw 仿射张成内），最后 3 位仍为可见 mode 签名。
-fn target_for(task: Task, c_index: usize, mode: usize) -> [f32; OUTPUTS] {
-    match task {
-        Task::Affine => target(c_index, mode),
-        Task::Quadratic => {
-            let c = condition(c_index);
-            let shift = mode & 3;
-            let flip = if mode & 4 == 0 { 1.0f32 } else { -1.0f32 };
-            let mut r = [0.0f32; BITS];
-            for (i, value) in r.iter_mut().enumerate() {
-                *value = c[(i + shift) % BITS];
-            }
-            let base = target(c_index, mode);
-            let mut out = [0.0f32; OUTPUTS];
-            out[0] = flip * (-r[0] * r[1]);
-            out[1] = flip * (-r[1] * r[2]);
-            out[2] = flip * (-r[2] * r[3]);
-            out[3] = flip * r[3];
-            out[4..].copy_from_slice(&base[4..]);
-            out
-        }
-    }
-}
-
-fn codes_for(task: Task, c_index: usize) -> Vec<usize> {
-    match task {
-        Task::Affine => target_codes(c_index),
-        Task::Quadratic => (0..MODES)
-            .map(|m| {
-                let y = target_for(Task::Quadratic, c_index, m);
-                let mut code = 0usize;
-                for (k, value) in y.iter().enumerate() {
-                    if *value > 0.0 {
-                        code |= 1 << k;
-                    }
-                }
-                code
-            })
-            .collect(),
-    }
 }
 
 struct Encoded {
@@ -201,7 +125,7 @@ struct Encoded {
     sigma_r: Vec<f32>,
 }
 
-struct Model {
+pub(super) struct Model {
     cfg: Config,
     fd: usize,
     msg: usize,
@@ -226,7 +150,7 @@ struct Model {
 }
 
 impl Model {
-    fn new(cfg: Config, seed: u64) -> Self {
+    pub(super) fn new(cfg: Config, seed: u64) -> Self {
         let r = cfg.residual;
         let fd = feature_dim(cfg.features);
         let msg = OUTPUTS * (fd + 1);
@@ -307,7 +231,7 @@ impl Model {
     }
 
     /// 返回展平的 `[mode][r]` 先验均值与 log 方差。
-    fn prior_components(&self, c: &[f32]) -> (Vec<f32>, Vec<f32>) {
+    pub(super) fn prior_components(&self, c: &[f32]) -> (Vec<f32>, Vec<f32>) {
         let r = self.cfg.residual;
         let mut means = vec![0.0f32; MODES * r];
         let mut lvs = vec![0.0f32; MODES * r];
@@ -361,7 +285,7 @@ impl Model {
         out
     }
 
-    fn prior_sample_for(&self, c: &[f32], mode: usize, rng: &mut u64) -> Vec<f32> {
+    pub(super) fn prior_sample_for(&self, c: &[f32], mode: usize, rng: &mut u64) -> Vec<f32> {
         let r = self.cfg.residual;
         if r == 0 {
             return Vec::new();
@@ -414,7 +338,7 @@ impl Model {
         (mode, r)
     }
 
-    fn train(&mut self, train: &[usize], shuffle_seed: u64) {
+    pub(super) fn train(&mut self, train: &[usize], shuffle_seed: u64) {
         let samples: Vec<(usize, usize)> = train
             .iter()
             .flat_map(|&c| (0..MODES).map(move |m| (c, m)))
@@ -711,6 +635,7 @@ impl Model {
 }
 
 mod eval;
+pub(super) use eval::{Metrics, dev_seed, evaluate, print_config, print_delta};
 pub(super) fn run() {
     eval::run();
 }
