@@ -29,10 +29,14 @@
 
 - 源码文件 ≤800 行（`scripts/module_budget.py` 默认全量棘轮，覆盖 `.rs/.py/.lean/.sh/.ps1/...`；
   存量超 800 的债务文件冻结在当前值，只减不增）；
-- 单类型职责面棘轮：`pub struct/enum` 的 pub 字段数、`impl` 的 pub fn 数（同一类型多个 impl
+- 单类型职责面棘轮（Rust）：`pub struct/enum` 的 pub 字段数、`impl` 的 pub fn 数（同一类型多个 impl
   块**累加**，词法清洗后计数），台账 `scripts/god_object_surface.json`；**新类型首次登记 ≤16**
   （当前条目与分布直接读台账 JSON，不再在正文写死会过期的统计数），
   存量按各自当前值冻结、只减不增；判据 `cargo test -p trit-policy --test god_object_surface`；
+- 非 Rust 职责面棘轮：Python/Lean/PowerShell/JS/Shell/Go/WGSL/C 按语言可机判的最小职责面计数
+  （模块公开声明/函数数；Python/JS 类的公开方法数；Lean structure 字段、inductive 构造子），
+  台账 `scripts/god_object_surface_nonrust.json`，注释/字符串先词法清洗；新文件/新类型上限见脚本
+  `scripts/god_object_surface_nonrust.py`（不写死会过期的统计数），存量冻结、只降不升；
 - **下游依赖方同样适用**：不因为"只是消费方"就放行巨型结构或隐式全局状态。
 
 ### 1.4 质量不变的超越
@@ -60,7 +64,8 @@
 |---|---|---|
 | 默认工具登记 | 清单字段完整 + 路径存在 | `cargo test -p trit-policy --test frontier_design` |
 | 上帝对象 | 源码行数棘轮 | `python3 scripts/module_budget.py` |
-| 上帝对象（职责面） | 类型 pub 项棘轮（词法清洗 + impl 累加） | `cargo test -p trit-policy --test god_object_surface` |
+| 上帝对象（职责面） | 类型 pub 项棘轮（Rust；词法清洗 + impl 累加） | `cargo test -p trit-policy --test god_object_surface` |
+| 上帝对象（非 Rust 职责面） | 模块公开面 + 类型/结构职责面棘轮（全仓非 Rust 源码） | `python3 scripts/god_object_surface_nonrust.py` |
 | 能力句有据 | 复算指针或读数 | `python3 scripts/claims_evidence.py` |
 | S/S+ 门槛 | 任务包字段齐全 | `cargo test -p trit-policy --test frontier_design` |
 | 数学验证 | Verus/Lean 报告 | `python3 scripts/verify.py` |
