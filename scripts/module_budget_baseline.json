@@ -13696,7 +13696,11 @@
     },
     {
       "file": "scripts/ci_integrity.py",
-      "lines": 890
+      "lines": 723
+    },
+    {
+      "file": "scripts/ci_integrity_release.py",
+      "lines": 200
     },
     {
       "file": "scripts/ci_scope.py",
@@ -13848,7 +13852,11 @@
     },
     {
       "file": "scripts/lean_engine_matrix.py",
-      "lines": 869
+      "lines": 800
+    },
+    {
+      "file": "scripts/lean_engine_scan.py",
+      "lines": 78
     },
     {
       "file": "scripts/lean_proof_triple.py",
@@ -13964,7 +13972,11 @@
     },
     {
       "file": "scripts/prove_align.py",
-      "lines": 858
+      "lines": 786
+    },
+    {
+      "file": "scripts/prove_align_canon.py",
+      "lines": 82
     },
     {
       "file": "scripts/publish.sh",
