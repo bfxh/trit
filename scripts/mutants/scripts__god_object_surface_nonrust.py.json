@@ -1,0 +1,47 @@
+[
+  {
+    "name": "nonrust_surface: 未登记新键不判红",
+    "file": "scripts/god_object_surface_nonrust.py",
+    "old": "                failures.append(f\"UNCAPPED: {key} 不在台账（跑 --update 登记）\")",
+    "new": "                pass",
+    "pkg": "scripts/god_object_surface_nonrust.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "nonrust_surface: 新文件/新类型超上限不判 OVER",
+    "file": "scripts/god_object_surface_nonrust.py",
+    "old": "            if value > lim:\n                failures.append(",
+    "new": "            if False:\n                failures.append(",
+    "pkg": "scripts/god_object_surface_nonrust.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "nonrust_surface: 已有台账上限不拦变胖",
+    "file": "scripts/god_object_surface_nonrust.py",
+    "old": "        if value > cap:\n            failures.append(",
+    "new": "        if False:\n            failures.append(",
+    "pkg": "scripts/god_object_surface_nonrust.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "nonrust_surface: Lean private 声明也计入公开面",
+    "file": "scripts/god_object_surface_nonrust.py",
+    "old": "        if \"private\" not in mods:\n            public += 1",
+    "new": "        if True:\n            public += 1",
+    "pkg": "scripts/god_object_surface_nonrust.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "nonrust_surface: Lean structure 字段不计数",
+    "file": "scripts/god_object_surface_nonrust.py",
+    "old": "                if _LEAN_FIELD.match(content):\n                    fields += 1",
+    "new": "                if _LEAN_FIELD.match(content):\n                    pass",
+    "pkg": "scripts/god_object_surface_nonrust.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

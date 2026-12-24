@@ -96,6 +96,7 @@
   "script/gen_docs_charts.py": 0,
   "script/ghost_sim.py": 0,
   "script/gitflow.py": 1,
+  "script/god_object_surface_nonrust.py": 1,
   "script/green_audit.py": 1,
   "script/hazard_gate.py": 1,
   "script/hooks.py": 1,
