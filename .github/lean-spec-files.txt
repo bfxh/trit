@@ -18,3 +18,9 @@ lean/TritFormal/Spec/EvalEntrySpec.lean
 lean/TritFormal/Spec/EvalEnumSpec.lean
 lean/TritFormal/Spec/EnumerateSpec.lean
 lean/TritFormal/Spec/PipelineSpec.lean
+lean/TritFormal/Spec/AssignmentMetaSpec.lean
+lean/TritFormal/Spec/SimplifyDerivedSpec.lean
+lean/TritFormal/Spec/IrRoundtripSpec.lean
+lean/TritFormal/Spec/CheckerAnchorSpec.lean
+lean/TritFormal/Spec/EmitSpec.lean
+lean/TritFormal/Spec/SpecCheckerSpec.lean

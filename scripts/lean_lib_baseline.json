@@ -14,10 +14,8 @@
     "crates/trit-core/src/reexports.rs"
   ],
   "crates/trit-ir/src/lib.rs": [
-    "crates/trit-ir/src/emit.rs",
     "crates/trit-ir/src/passes.rs",
-    "crates/trit-ir/src/skeleton.rs",
-    "crates/trit-ir/src/spec.rs"
+    "crates/trit-ir/src/skeleton.rs"
   ],
   "crates/trit-wspace/src/lib.rs": [
     "crates/trit-wspace/src/activations.rs",

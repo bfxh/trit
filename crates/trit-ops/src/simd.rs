@@ -6,7 +6,6 @@
 //! - [`Rail::dot`](crate::pack::Rail::dot)：双导轨 × 双导轨，4 组 `AND + popcount`。
 mod act;
 pub use act::{ActQuantError, quantize_act_q8};
-
 /// 8 位掩码 -> 8 个 `i32`（0 或 -1）的查表。
 #[cfg(target_arch = "x86_64")]
 const fn build_mask_lut() -> [[i32; 8]; 256] {
@@ -22,7 +21,6 @@ const fn build_mask_lut() -> [[i32; 8]; 256] {
     }
     table
 }
-
 #[cfg(target_arch = "x86_64")]
 static MASK_LUT: [[i32; 8]; 256] = build_mask_lut();
 /// 本机是否支持 AVX2 + FMA + F16C（本模块浮点内核的共同前提）。
@@ -282,6 +280,8 @@ mod scalar;
 #[cfg(not(target_arch = "x86_64"))]
 pub use scalar::{row_dot_f16, row_dot_f32, row_dot_mask, row_dot_mask2, row_dot_q4};
 
+#[cfg(all(test, target_arch = "x86_64"))]
+mod anchor_tests;
 #[cfg(kani)]
 #[path = "../kani/proofs.rs"]
 mod kani_proofs;
