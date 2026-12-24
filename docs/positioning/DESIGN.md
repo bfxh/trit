@@ -105,6 +105,10 @@ C 生态路径依赖 / D 基数无关复杂度，四类分开谈。
      绕过）；补 `pub const/unsafe/extern fn` 计数与单元/元组结构体不吞后续项的回归反证；台账
      `scripts/god_object_surface.json` 按真实计数重播；新类型首次登记上限从 32 收紧到 16
      （存量超限条目冻结、只减不增），正文不再抄录会过期的条目统计。
+  3. **非 Rust 职责面**：新增 `scripts/god_object_surface_nonrust.py` 与台账
+     `scripts/god_object_surface_nonrust.json`，把模块公开声明/函数与类型/结构职责面扩到
+     Python / Lean / PowerShell / JS / Shell / Go / WGSL / C；注释/字符串先词法清洗，新文件/新类型
+     超上限拒绝登记，存量冻结只降不升；零参数只读可离线跑，便于纳入落地前审面（门禁：`scripts/god_object_surface_nonrust.py`）。
 - **磁盘介质门**（`scripts/disk_guard.py`，同批新增，默认开）：中型及以上项目的构建/测试落盘
   **禁止机械盘**。判据是规模（源行 <5k small / <40k medium / 其余 large；当前 main 已远超
   large 阈值）× 路径介质（仓根、`CARGO_TARGET_DIR`、`TMP*`）。介质探测 Windows 走三路信号

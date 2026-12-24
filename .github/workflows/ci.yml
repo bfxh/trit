@@ -514,6 +514,10 @@ jobs:
         run: python3 scripts/module_budget.py --self-test
       - name: Every file within budget (default ratchet, whole repo)
         run: python3 scripts/module_budget.py
+      - name: Non-Rust surface gate self-test (positive + counterexamples)
+        run: python3 scripts/god_object_surface_nonrust.py --self-test
+      - name: Non-Rust module/type surface ratchet (whole repo)
+        run: python3 scripts/god_object_surface_nonrust.py
       - name: Output write gate self-test (red on new bare writes)
         run: python3 scripts/output_write_gate.py --self-test
       - name: No new bare fs::write / File::create (ratchet)

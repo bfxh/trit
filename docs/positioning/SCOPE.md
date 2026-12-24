@@ -74,7 +74,7 @@
 5. 收尾：`fmt` / **`cargo clippy --workspace --all-targets --locked -- -D warnings`**（逐字这条；
    `cargo clippy -p <crate> --tests` 是弱口径——少了 examples/benches、也漏掉没点名的包，
    2026-11-06 就是这样让三平台 CI 的 Clippy 步骤一起红）/ `doc` / `cargo test --workspace --locked` /
-   `mutation_check` / `module_budget` / `test_surface` / `publish_graph` / `deps` / `ci_integrity` /
+   `mutation_check` / `module_budget` / `god_object_surface_nonrust` / `test_surface` / `publish_graph` / `deps` / `ci_integrity` /
    `hazard` / `layers` / `docs_hygiene` / `claims_evidence` / `model_status` / `doc_pointers` / `stale_refs`。
 6. **合过 `origin/main` 的门线判红要分两笔账**：先 `git diff --name-only origin/main...HEAD` 确认红项所在文件不在本片改动里，
    再把红归到债务条目（谁的文件谁修）。两条禁区：不许调宽基线来让它变绿，不许把"本片没红"写成"门全绿"（门禁：`scripts/ratchet_guard.py`）。
@@ -89,6 +89,7 @@
 | 同能力第二实现必须带实测差 | `门` `scripts/layers.py`（`capabilities`） | 缺字段、读数无数字、缺理由、同能力两条 |
 | 可发布 crate 不依赖未发布 crate | `门` `publish_graph.py` | 方向违例、必填字段缺 |
 | 不搞上帝模块 | `门` `module_budget.py` | 单文件 >800 行且未登记债务 |
+| 不搞上帝对象（非 Rust） | `门` `scripts/god_object_surface_nonrust.py` | 模块公开声明/函数或 class/structure/inductive 职责面超过台账；新文件/新类型超上限未登记；解析失败 |
 | 测试要真判东西、不许删 | `门` `scripts/test_surface.py` | 无断言测试（警告）、计数跌破台账（红） |
 | 关键规则改坏必须被发现 | `门` `scripts/mutation_check.py` | 存活变异、锚点找不到、空/等价变异混入 |
 | 文档里的行号指针必须指得到、指得对 | `门` `scripts/doc_pointers.py` | 文件不存在；同名文件歧义（必须写带目录的路径）；行号越界；指针旁边的标识符不在该行 ±2 行内（行号漂了）；坏指针比基线变多 |
