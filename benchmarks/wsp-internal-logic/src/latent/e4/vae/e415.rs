@@ -66,7 +66,7 @@ pub(super) fn task_term(task: Task) -> usize {
         Task::Cubic013 => 1,
         Task::Cubic023 => 2,
         Task::Cubic123 => 3,
-        Task::Affine | Task::Quadratic => panic!("not a cubic task"),
+        _ => panic!("not a cubic task"),
     }
 }
 
