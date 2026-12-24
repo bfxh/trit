@@ -18,7 +18,7 @@ use prior::PriorMlp;
 
 mod ops;
 mod prior;
-mod spec;
+pub(super) mod spec;
 
 pub(super) use spec::{Features, Task, feature_dim, feature_vec, target_for, task_features};
 use spec::{codes_for, feature_tag, task_tag};
