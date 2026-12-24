@@ -31,6 +31,8 @@ import TritFormal.Spec.BulkOrSpec
 import TritFormal.BulkOrRefines
 import TritFormal.Spec.BulkNotSpec
 import TritFormal.BulkNotRefines
+import TritFormal.Spec.BulkQuerySpec
+import TritFormal.BulkQueryRefines
 import TritFormal.TriPlaneHeapAssignDispatchEq
 import TritFormal.TriPlaneSetAt
 import TritFormal.TriPlaneSetFrame
