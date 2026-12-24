@@ -10,7 +10,8 @@
 `IrEvalRefines.lean` 因沿用 `IrSemantics` / `IrCert.evalOp`、
 `PackRowRefines.lean` 因沿用 `Classical.choice`、
 `MaskLutRefines.lean` 因沿用 `Classical.choice`、
-`RailRefines.lean` / `TrytesRefines.lean` / `RailBitsRefines.lean` / `RailDotRefines.lean` 因沿用 `Classical.choice` 与列表/整数库引理，
+`RailRefines.lean` / `TrytesRefines.lean` / `RailBitsRefines.lean` / `RailDotRefines.lean` /
+`BulkApiRefines.lean` / `EvalEntryRefines.lean` / `PipelineRefines.lean` 因沿用 `Classical.choice` 与列表/整数库引理，
 同样只继承 `Classical.choice`。
 
 `lean_axioms.py` 只查 sorry/admit/axiom；这里补的是"证明确实可执行、没偷偷
@@ -39,6 +40,9 @@ TARGETS = {
     "lean/TritFormal/BulkOrRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/BulkNotRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/BulkQueryRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/BulkApiRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/EvalEntryRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
+    "lean/TritFormal/PipelineRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/EvalRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/IrPassRefines.lean": STRICT_ALLOWED | {"Classical.choice"},
     "lean/TritFormal/SimplifyRefines.lean": STRICT_ALLOWED | {"Classical.choice"},

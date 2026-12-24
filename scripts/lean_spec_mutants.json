@@ -239,6 +239,54 @@
       "old": "  rw [← HeapVec.countUnknowns_toPacked input hc.1 hc.2.2]",
       "new": "  rw [← HeapVec.countUnknowns_toPacked input hc.1]",
       "expect": "reject"
+    },
+    {
+      "name": "bulk-api-spec-tail-true",
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "old": "  tail_zero : ∀ v, res = .ok v → ∀ i, len ≤ i → v.get i = .False\n\n/-- `TriVec::from_bools`",
+      "new": "  tail_zero : ∀ v, res = .ok v → ∀ i, len ≤ i → v.get i = .True\n\n/-- `TriVec::from_bools`",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-api-proof-lane-direction",
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "old": "exact Packed.get_set_self v i h x",
+      "new": "exact Packed.get_set_other v i i h x (by omega)",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-entry-spec-lookup-misses-value",
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "old": "  | (n, v) :: rest => if n = name then v else lookup rest name",
+      "new": "  | (n, v) :: rest => if n = name then .Unknown else lookup rest name",
+      "expect": "reject"
+    },
+    {
+      "name": "eval-entry-proof-within-value-unknown",
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "old": "          exact ⟨evalNamed alg env e, hres⟩",
+      "new": "          exact ⟨.Unknown, hres⟩",
+      "expect": "reject"
+    },
+    {
+      "name": "pipeline-spec-report-length-off-by-one",
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "old": "  reports_len : reports.length = passes.length",
+      "new": "  reports_len : reports.length = passes.length + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "pipeline-proof-swap-trans",
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "old": "            exact (hp input y ha assign).trans (htail.sem assign)",
+      "new": "            exact (htail.sem assign).trans (hp input y ha assign)",
+      "expect": "reject"
     }
   ]
 }

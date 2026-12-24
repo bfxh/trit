@@ -397,6 +397,67 @@
         "raildot-proof-wrong-empty-dirty-guard"
       ],
       "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "tri-vec-constructors-single-point",
+      "component": "trit-core::bulk::TriVec::{try_from_binary, from_bools, from_ternary, try_get, try_set, try_word}",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkApiSpec.lean",
+      "proof": "lean/TritFormal/BulkApiRefines.lean",
+      "refinement": "bulkApi_refines",
+      "triple": {
+        "positive": "bulkApi_positive",
+        "negative": "bulkApi_negative",
+        "hardened": "bulkApi_refines"
+      },
+      "mutants": [
+        "bulk-api-spec-tail-true",
+        "bulk-api-proof-lane-direction"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-eval-scalar-entry",
+      "component": "trit-eval::eval / eval_within + Assignment set/get",
+      "source_paths": [
+        "crates/trit-eval/src/eval.rs",
+        "crates/trit-core/src/ast.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/EvalEntrySpec.lean",
+      "proof": "lean/TritFormal/EvalEntryRefines.lean",
+      "refinement": "evalEntry_refines",
+      "triple": {
+        "positive": "evalEntry_positive",
+        "negative": "evalEntry_negative",
+        "hardened": "evalEntry_refines"
+      },
+      "mutants": [
+        "eval-entry-spec-lookup-misses-value",
+        "eval-entry-proof-within-value-unknown"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
+      "id": "trit-ir-pipeline-orchestration",
+      "component": "trit-ir::passes::Pipeline::{run, run_verified}",
+      "source_paths": [
+        "crates/trit-ir/src/passes.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/PipelineSpec.lean",
+      "proof": "lean/TritFormal/PipelineRefines.lean",
+      "refinement": "foldSimplifyPipeline_refines",
+      "triple": {
+        "positive": "pipeline_positive",
+        "negative": "pipeline_negative",
+        "hardened": "foldSimplifyPipeline_refines"
+      },
+      "mutants": [
+        "pipeline-spec-report-length-off-by-one",
+        "pipeline-proof-swap-trans"
+      ],
+      "axiom_policy": "classical-choice"
     }
   ],
   "pending": []
