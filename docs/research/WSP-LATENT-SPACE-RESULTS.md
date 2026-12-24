@@ -1,7 +1,7 @@
 # 隐空间最小实验读数（E1–E4）
 
-> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization,e4/scale,e4/scale/metrics}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs` 与 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
-> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照。都不是大模型训练/生成结论，也不构成 Lean 证明。
+> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测、E4 连续随机条件 VAE（5 变体、4 fold × 4 seed））。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization,e4/scale,e4/scale/metrics}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs`、`src/latent/e4/vae.rs` 与 `src/latent/e4/vae/{data,net}.rs` 以及 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
+> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照；E4.5 是 16 条件 × 8 模式 × 7 位、4 fold × 4 seed 的连续 4 维高斯隐变量条件 VAE toy（KL 退火，拼接/双线性解码器、确定性 AE 与 dead-z 对照）。都不是大模型训练/生成结论，也不构成 Lean 证明。
 
 ## 0. 复算与总览
 
@@ -26,6 +26,7 @@ E1 真实分支使用的 `model.safetensors` 为 `sentence-transformers/all-Mini
 | E4 训练 | 256 隐藏元三值生成器 | 6 训练条件：`54/54` 精确、`I(Z;Y\|C)=1.224` bits、`z_codes_used=9/9`、swap `112/216`；held-out 2 条件仅 `8/18`（每条件 `4/9` 多数类），swap `0/72`；dead-z 训练 `34/54`、`I=0`、`1/9`、swap `0/216` | 训练条件上学会因果使用 z；对未见 c 退化为常量输出，未泛化 |
 | E4 泛化 | 4 fold × 4 seed，显式 `c×onehot(z)` 双线性三值生成器 vs 拼接 MLP | concat：`train=0.834`、held-out 精确 `0.566`、held-out swap `0.287`、`I=0.605` bits；bilinear：`train=1.000`、held-out `1.000`、swap `0.583`、`I=1.377` bits；非退化 3 fold 上 concat held `91/216=0.421` vs bilinear `216/216=1.000`；bilinear dead-z 对照 held `0.583`、swap `0.000`、`I=0.000` bits | 显式条件×z 交互特征把 6 条件学到的 z 用法泛化到互补 held-out 条件；拼接 256 隐藏 MLP 仍泛化失败；dead-z 无 z 信息 |
 | E4 规模/低秩 | 16 条件 × 27 码 × 3 输出，4 fold × 4 seed，拼接（raw/onehot 强基线） / 显式双线性 / 因子 rank 2/4 / dead-z | 显式双线性与 factor-r4 均 `train=1.000`、held-out `1.000` CI `[1.000,1.000]`、非退化 swap `0.803` CI `[0.783,0.822]`、非退化 `I=2.534` bits CI `[2.459,2.609]`；concat-raw `train=0.525`、held-out `0.462`；concat-onehot `train=0.981`、held-out `0.500` CI `[0.369,0.631]`、非退化 held `0.475` CI `[0.363,0.587]`、非退化 swap `0.744`、`I=2.180` bits；factor-r2 `train=0.651`、held-out `0.266`、swap `0.727`、`I=2.051` bits；dead-z held `0.396`、swap `0.000`、`I=0.000` bits | 显式交互与满秩因子化在 4 seed 上精确外推；rank 2 瓶颈失败但不是 z 坍塌；拼接 onehot 强基线能把训练集拟合到 `0.981`，held-out 仍只有 `0.500`（非退化 `0.475`），说明不只是单纯训练预算问题；dead-z 仅常量命中 |
+| E4 随机 VAE | 条件 VAE toy，16 条件 × 8 模式 × 7 位，4 维高斯隐变量，4 fold × 4 seed，5 变体 | `cvae-bilinear`：recon held `0.672` CI `[0.565,0.778]`、sample held `0.470`、swap held `0.376`、prior valid `0.353`、prior modes `5.98/8`、KL `2.707`、active dims `3.88/4`；`cvae-concat`：held `0.088`、swap held `0.026`、KL `2.482`；`ae-bilinear`：held `0.494`、swap `0.094`；`dead-z` held `0.008` | 显式 `c×z` 双线性交互明显提高随机隐变量的未见条件复用，但随机采样与先验覆盖仍有限；KL 退火避免完全后验坍塌，却未得到条件无关的模式隐变量；纯 toy，不是真实 VAE/diffusion |
 
 ## 1. E1：参数潜空间（QAT 小层与真实 MiniLM）
 
@@ -263,6 +264,42 @@ E4 scale sweep (16 c x 27 z x 3 outputs; 4 folds x 4 seeds = 16 models/arch; 95%
 - `bilinear dead-z` 的 held 精确率 `0.396` CI `[0.290,0.503]`（非退化 `0.327`）来自按 c 输出常量的命中，`held_swap=0.000`、`held_I=0.000` bits；只看精确率会把它误判为有信号，交换 z 与条件互信息两项把它与 live 生成器区分开。
 - **结论与边界。** 在 4 位条件 × 27 码 × 3 输出、无噪声的确定性 selector 目标上，显式 `c×onehot(z)` 交互和满秩因子分解都能精确外推未见条件；rank 2 瓶颈失败但未坍塌；拼接 MLP 用原始输入时欠拟合，改用 onehot 输入并扩大预算后训练近拟合仍只有约一半 held-out 正确；dead-z 只有常量命中。结论只覆盖 4 fold × 4 seed = 16 个模型/结构的 toy 读数、固定 fold、无真实数据分布或随机采样，不是 VAE/diffusion/LLM 生成结论；`concat-onehot` 与 `concat-raw` 的输入编码不同，CI 为模型级近似区间。
 
+### 4.5 连续随机条件 VAE（16 条件 × 8 模式 × 7 位，4 fold × 4 seed）
+
+**夹具。** 条件 `c∈{−1,+1}^4` 共 16 个，模式 `m∈0..7` 共 8 个；输出 `y∈{−1,+1}^7`：前 4 位为 `(-1)^{⌊m/4⌋}·c[(k+(m mod 4)) mod 4]`（循环移位 0–3 与整体取反的 8 种组合），后 3 位是 `m` 的三位二进制签名（±1 编码）。签名使同一条件下 8 个模式的 7 位目标编码互不相同（测试 `every_condition_has_eight_distinct_mode_targets`）；解码器必须同时使用条件 `c` 与隐变量携带的模式信息才能复现目标。4 个互补 fold 与 E4.4 相同（每折训练 12 条件 × 8 模式 = 96 样本，held-out 4 条件 × 8 模式 = 32 样本），每折 4 seed，共 16 个模型/变体。
+
+**网络与训练。** 编码器输入 `(c,y)` 11 维 → 32 个 `tanh` 隐藏元 → 输出 4 维后验均值 `μ` 与 `log σ²`（`log σ²` 截断到 `[-6,2]`）；重参数化 `z=μ+σ·ε`，`ε∼N(0,I)`。高斯先验 `N(0,I)`，KL 为解析式 `0.5·Σ(μ²+σ²−1−log σ²)`；解码器输出 7 个 Bernoulli logits，训练损失为 BCE + β·KL。KL 权重在前 150 / 300 epoch 线性从 0 退火到 1，之后保持 β=1；Adam `lr=0.004`，300 epoch。共 5 个变体：
+
+- `cvae-concat`：解码器把 `(c,z)` 拼成 8 维 → 32 `tanh` → 7 logits，随机采样 `z`，KL 退火。
+- `cvae-bilinear`：隐交互解码器只把 `z`（4 维）送入 32 `tanh` 超网络，输出 `7×4` 交互矩阵 `A(z)` 与 7 个偏置 `b(z)`，`logit_k=b_k(z)+Σ_j A_{kj}(z)c_j`；同样随机采样与 KL。
+- `ae-concat`：同 `cvae-concat` 结构，但 `z=μ` 不采样且 β=0（确定性自编码器）。
+- `ae-bilinear`：同 `cvae-bilinear` 解码器，但 `z=μ` 不采样且 β=0。
+- `dead-z`：解码器固定 `z=0`，只学条件到输出的常量映射，编码器不参与。
+
+**指标。** `recon_seen/held` 用后验均值 `μ` 解码、7/7 精确率；`sample_seen/held` 对每个样本抽 4 次 `z=μ+σ·ε` 的平均 7/7 精确率；`swap_seen/held` 从源条件 `(c_src,y(c_src,m))` 取 `μ`，换到目标条件 `c_dst` 解码，比较 `y(c_dst,m)`，`held` 只计目标为未见条件；`probe_seen/held` 用训练条件按模式求 `μ` 的 8 个质心，最近质心分类模式；`prior_valid` 在每个 held 条件从 `N(0,I)` 抽 64 个 `z`，解码后恰好命中 8 个合法模式之一的比率，`prior_modes` 为平均命中的不同模式数；`kl` 为训练条件上的平均 KL（nats），`active_dims` 为平均逐维 KL > 0.01 的维数，`σ` 为后验标准差均值。`dead-z` 的 `probe`/`kl`/`active_dims` 固定为 0（无编码器/无 KL 项）。
+
+**读数。**
+
+```text
+E4 stochastic conditional VAE (16 conditions x 8 modes x 7 bits, 4 folds x 4 seeds = 16 models/variant; 95% model t-CI)
+  cvae-concat: recon_seen=0.926 recon_held=0.088 sample_seen=0.608 sample_held=0.064 swap_seen=0.193 swap_held=0.026 probe_seen=0.516 probe_held=0.541 prior_valid=0.048 prior_modes=1.81/8 kl=2.482 active_dims=3.94/4 sigma=0.565
+    cvae-concat ci95: recon_held=0.088 [0.050,0.126] sample_held=0.064 [0.039,0.089] swap_held=0.026 [0.014,0.038] probe_held=0.541 [0.446,0.636] prior_valid=0.048 [0.032,0.064] kl=2.482 [2.404,2.560]
+  cvae-bilinear: recon_seen=0.930 recon_held=0.672 sample_seen=0.719 sample_held=0.470 swap_seen=0.440 swap_held=0.376 probe_seen=0.667 probe_held=0.666 prior_valid=0.353 prior_modes=5.98/8 kl=2.707 active_dims=3.88/4 sigma=0.553
+    cvae-bilinear ci95: recon_held=0.672 [0.565,0.778] sample_held=0.470 [0.353,0.588] swap_held=0.376 [0.180,0.572] probe_held=0.666 [0.539,0.793] prior_valid=0.353 [0.258,0.447] kl=2.707 [2.596,2.817]
+  ae-concat: recon_seen=1.000 recon_held=0.363 sample_seen=1.000 sample_held=0.363 swap_seen=0.009 swap_held=0.004 probe_seen=0.655 probe_held=0.691 prior_valid=0.055 prior_modes=1.34/8 kl=0.000 active_dims=0.00/4 sigma=0.000
+    ae-concat ci95: recon_held=0.363 [0.316,0.410] sample_held=0.363 [0.316,0.410] swap_held=0.004 [0.001,0.007] probe_held=0.691 [0.590,0.793] prior_valid=0.055 [0.039,0.071] kl=0.000 [0.000,0.000]
+  ae-bilinear: recon_seen=0.979 recon_held=0.494 sample_seen=0.979 sample_held=0.494 swap_seen=0.147 swap_held=0.094 probe_seen=0.833 probe_held=0.857 prior_valid=0.116 prior_modes=2.89/8 kl=0.000 active_dims=0.00/4 sigma=0.000
+    ae-bilinear ci95: recon_held=0.494 [0.409,0.580] sample_held=0.494 [0.409,0.580] swap_held=0.094 [0.042,0.146] probe_held=0.857 [0.786,0.929] prior_valid=0.116 [0.076,0.157] kl=0.000 [0.000,0.000]
+  dead-z: recon_seen=0.008 recon_held=0.008 sample_seen=0.008 sample_held=0.008 swap_seen=0.008 swap_held=0.008 probe_seen=0.000 probe_held=0.000 prior_valid=0.059 prior_modes=0.77/8 kl=0.000 active_dims=0.00/4 sigma=0.000
+    dead-z ci95: recon_held=0.008 [0.000,0.015] sample_held=0.008 [0.000,0.015] swap_held=0.008 [0.000,0.015] probe_held=0.000 [0.000,0.000] prior_valid=0.059 [0.032,0.086] kl=0.000 [0.000,0.000]
+```
+
+- `dead-z` 的 held 精确率仅 `0.008`、swap `0.008`，说明没有隐变量时解码器无法区分同一条件下的 8 个模式；隐变量是必要的。
+- 拼接解码器的 `cvae-concat` 在训练条件上精确率 `0.926`，但 held-out 只有 `0.088` CI `[0.050,0.126]`、swap held `0.026`；和 E4.3/E4.4 的拼接 MLP 一样，它把大量模式信息记成了条件相关的编码，未能把“模式”变成可跨条件复用的隐变量。换成隐式 `c×z` 双线性解码器后，`cvae-bilinear` 的 held 精确率升到 `0.672` CI `[0.565,0.778]`、swap held `0.376` CI `[0.180,0.572]`、prior valid `0.353`、prior modes `5.98/8`，且条件互信息/KL 显示隐变量确实被使用（`kl=2.707`、active dims `3.88/4`、`σ≈0.553`）。这说明结构化交互能让随机隐变量跨未见条件部分复用，但没有达到确定性双线性 `c×onehot(z)` 在 E4.4 的 `1.000`。
+- **随机采样有代价。** `cvae-bilinear` 的后验均值解码 held `0.672`，但 4 次重参数采样平均只 `0.470` CI `[0.353,0.588]`；从标准先验采样时，只有 `0.353` 的样本精确落在当前条件下的 8 个合法模式之一，平均覆盖 `5.98/8` 个模式，说明“后验能重建”不等于“先验采样生成合法样本”。这正是 E4.5 相比确定性码本 toy 新增的随机隐空间边界。
+- **KL 退火避免完全坍塌，但没有自动解耦。** 5 个变体的 `cvae-concat`/`cvae-bilinear` 都没有 `active_dims=0` 的完全坍塌（分别 `3.94/4`、`3.88/4`，`σ≈0.55`）；但 KL 仍达 `2.48–2.71` nats，明显高于仅编码 8 个离散模式所需的约 `log 8≈2.08` nats，且 `probe_held` 仅 `0.541/0.666`、swap held 仅 `0.026/0.376`，说明隐变量仍混有相当多条件相关信息，未成为条件无关的模式编码。`ae-bilinear` 没有 KL 压力，train 近拟合 `0.979`、probe held `0.857`，但 held `0.494`、swap held `0.094`、prior valid `0.116` 均低于 `cvae-bilinear`；在该 toy 上，KL 正则没有让重建无约束的确定性 AE 获得更好的跨条件/先验复用。
+- **结论与边界。** 这是一个 4 维高斯隐变量、7 位 Bernoulli 输出、8 个离散模式的**小型条件 VAE toy**；有重参数采样、解析 KL、KL 退火、随机先验采样与 dead-z 对照，但不是自然数据上的 VAE/diffusion/LLM 训练，不主张一般 VAE 行为。结论只覆盖 4 fold × 4 seed = 16 个模型/变体、固定 4 维隐空间、32 隐藏元与手工模式变换族；显式双线性解码器是给 `c×z` 交互的归纳偏置，不等于从自然数据学到的可解释生成隐空间。
+
 ## 5. 未证与边界
 
 - E1 合成夹具只测一个 4×16 QAT 层、固定种子；真实分支只测 MiniLM 6 层 `query.weight` 的 row-absmean 三值化与随机 probe，不是 GPTQ g32，也不是 STS 全量 1379 对前向，因此不能与 `WSP-BERT6-RESULTS.md` §3.15 的验证集 Pearson 直接换算。真实全量 STS/GPTQ g32 读数已在该文档 §3.14–§3.15 单独记录（f32 0.8274、GPTQ g32 0.7143、rank16 0.7769、rank128 0.7995），本文件不重复声称完成那项前向；margin 相关性弱只说明单层单点翻转下 margin 不是充分统计量。随机方向对照在真实分支每 rank 只有 4 次、在合成分支 16 次。
@@ -270,5 +307,6 @@ E4 scale sweep (16 c x 27 z x 3 outputs; 4 folds x 4 seeds = 16 models/arch; 95%
 - E3 合成夹具用 `Edit::SetTrit` 构造任务，不涉及训练收敛、scale 变化；随机基线 `min_sat` 未优于同稀疏度随机。训练夹具是 8×1 微型分类器（4 个复制位任务、4 seed、24 对），train/held-out 按奇偶模式划分，无冲突任务对，`conflicts` 相关性不可评估；`min_task_acc` 仅略高于随机对照，样本小且无置信区间，结论不能外推到真实模型任务向量合并。
 - E3 冲突夹具扩为 3 配置（弱 2 层 / 弱 3 层混合 base + 3 层三比特多数强 base），4 个相反/交叉任务 × 8 seed，全 16 输入穷举、无 held-out 划分；强 base 是合成辅助任务预训练（`base_aux_acc=1.000`、`base_zero_frac=0.000`、目标任务平均 `base_acc=0.500`），不是自然数据或真实模型 base。相反任务对在三种配置下 `min_task_acc=0.047/0.094/0.031`，均低于同稀疏度随机与 matched random（`0.226–0.261`）；但 `corr(conflicts,min_acc)` 从 `-0.512` 变为 `-0.025`，说明冲突计数本身不稳健，且 matched random 仍未匹配任务函数语义；单一 4-bit 输入域、8 seed 且相反任务 CI 下界被截断到 0，不能外推到真实模型任务向量。
 - E4 手写 toy、256 隐藏元拼接生成器与双线性泛化生成器都是 2 trit 输出的微型离散条件生成；拼接版隐藏层用 f32 `tanh`，4.2 的单 seed 单折 held-out 退化为常量输出（`8/18`、swap `0/72`），4.3 扩到 4 fold × 4 seed 后 held-out 均值 `0.566`、非退化 3 fold 仅 `91/216=0.421`，仍明显低于显式双线性；双线性版 4 fold × 4 seed 在 3 个非退化 fold 上 held-out 全对，但只有 27 维显式 `c×onehot(z)` 特征、无隐藏层，且 `fold1` 目标对 z 退化；没有先验/后验、没有 VAE/diffusion 随机采样，不把 `I(Z;Y|C)` 当作真实生成模型指标。
+- E4.5 条件 VAE 是 16 条件 × 8 模式 × 7 位的合成模式变换族，4 维高斯后验、32 隐藏元、手写 f32 反传与 Adam、KL 退火；`cvae-bilinear` 的 held 精确率 `0.672` 来自手工 `c×z` 双线性归纳偏置与后验均值解码，采样 held `0.470`、先验合法率 `0.353`/覆盖 `5.98/8` 模式仍远未解决随机采样生成；无自然数据、无真实 VAE/diffusion 训练，不把 toy 的 KL/后验读数外推到真实生成模型。
 - E4 规模/低秩 sweep 是 16 条件 × 27 码 × 3 输出的确定性 selector toy，4 fold × 4 seed 共 16 个模型/结构；CI 是 16 个模型级读数的 t 区间（df=15，t=2.131，折叠固定），不是独立总体置信区间。`concat-raw` 训练集 `0.525`、held-out `0.462`；`concat-onehot` 用 z onehot 输入把训练集提到 `0.981` 后 held-out 仍只有 `0.500` CI `[0.369,0.631]`（非退化 `0.475`），说明失败不能只归因于训练不足或 raw 编码，但其训练集仍留 `0.019` 未拟合，且改变了输入编码；`factor-r2` 的失败是 rank 不足（单输出 selector 矩阵秩 4），`factor-r4` 与显式双线性指标相同；`dead-z` 的精确率来自常量命中，swap 与条件互信息均为 0；所有结论不外推到真实模型、随机生成模型或一般低秩泛化规律。
 - 没有新增 Lean 锚点，也没有在主 `crates/` 加入生产代码；本批读数只在独立 benchmark workspace 可复算。
