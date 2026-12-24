@@ -181,3 +181,4 @@ crates/trit-machines/src/graded.rs
 crates/trit-machines/src/snn.rs
 crates/trit-machines/src/snn/**
 crates/trit-machines/src/vm.rs
+crates/trit-core/src/f3.rs

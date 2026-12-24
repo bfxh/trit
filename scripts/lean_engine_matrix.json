@@ -10,7 +10,8 @@
     "crates/trit-ops/src/pack.rs",
     "crates/trit-ops/src/simd.rs",
     "crates/trit-core/src/pack.rs",
-    "crates/trit-core/src/pack/pack_alloc.rs"
+    "crates/trit-core/src/pack/pack_alloc.rs",
+    "crates/trit-core/src/f3.rs"
   ],
   "entries": [
     {
@@ -923,6 +924,45 @@
           "kind": "test",
           "path": "crates/trit-core/tests/core_pack_anchor.rs",
           "name": "core_pack_packed5vec_matches_wire_model"
+        }
+      ]
+    },
+    {
+      "id": "trit-core-f3-mod3",
+      "component": "trit-core::f3 GF(3) 双位平面 sum_mod3 / dot_mod3",
+      "source_paths": [
+        "crates/trit-core/src/f3.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/F3Mod3Spec.lean",
+      "proof": "lean/TritFormal/F3Mod3Refines.lean",
+      "refinement": "f3Mod3_refines",
+      "triple": {
+        "positive": "f3Mod3_positive",
+        "negative": "f3Mod3_negative",
+        "hardened": "f3Mod3_refines"
+      },
+      "mutants": [
+        "f3mod3-spec-bit-weight-three",
+        "f3mod3-spec-sum-twos-weight-one",
+        "f3mod3-spec-residue-one-unknown",
+        "f3mod3-proof-mod2-congruence"
+      ],
+      "axiom_policy": "classical-choice",
+      "rust_anchors": [
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+          "name": "core_f3_sum_mod3_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+          "name": "core_f3_dot_mod3_refines_model"
+        },
+        {
+          "kind": "test",
+          "path": "crates/trit-core/tests/core_f3_mod3_anchor.rs",
+          "name": "core_f3_mod3_boundary_cases"
         }
       ]
     }

@@ -25,3 +25,4 @@ lean/TritFormal/Spec/CheckerAnchorSpec.lean
 lean/TritFormal/Spec/EmitSpec.lean
 lean/TritFormal/Spec/SpecCheckerSpec.lean
 lean/TritFormal/Spec/CorePackSpec.lean
+lean/TritFormal/Spec/F3Mod3Spec.lean
