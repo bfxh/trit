@@ -132,7 +132,7 @@
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae.rs",
-      "lines": 341
+      "lines": 339
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/data.rs",
@@ -145,6 +145,10 @@
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e47.rs",
       "lines": 657
+    },
+    {
+      "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/e48.rs",
+      "lines": 794
     },
     {
       "file": "benchmarks/wsp-internal-logic/src/latent/e4/vae/net.rs",
