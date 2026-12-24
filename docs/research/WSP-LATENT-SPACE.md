@@ -1,7 +1,7 @@
 # 权重神经网络的隐空间：八种对象、判据与实验设计
 
 > 状态：**问题定义与实验设计**（2026-12-23）。本文不主张新实现或新读数；引用的数字都来自仓内既有文档，入口见文末。
-> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量（弱 2/3 层混合 base、3 层三比特多数强 base 与同支集/冲突数随机对照）、E4 可训练生成器、未见条件泛化（4 fold × 4 seed）与规模/低秩交互外推（16 条件 × 27 码 × 3 输出、4 fold × 4 seed，factor rank 2/4 与公平预算拼接 MLP 对照；入口 `--latent` / `--latent --real`）。
+> 实验读数见 [WSP-LATENT-SPACE-RESULTS.md](WSP-LATENT-SPACE-RESULTS.md)：E1–E4 首轮与对照读数，以及 2026-12-24 的 E1 真实 MiniLM 6 层 `query.weight` 复算、E3 随机基线、训练任务向量与真冲突任务向量（弱 2/3 层混合 base、3 层三比特多数强 base 与同支集/冲突数随机对照）、E4 可训练生成器、未见条件泛化（4 fold × 4 seed）、规模/低秩交互外推（16 条件 × 27 码 × 3 输出、4 fold × 4 seed，factor rank 2/4 与公平预算拼接 MLP 对照）以及 E4.5 连续随机条件 VAE（4 维高斯隐变量、KL 退火、5 变体、4 fold × 4 seed；入口 `--latent` / `--latent --real`）。
 > 关联：[WSP-INTERNAL-LOGIC.md](WSP-INTERNAL-LOGIC.md)（从特征到程序）、[WSP-INTERNAL-LOGIC-RESULTS.md](WSP-INTERNAL-LOGIC-RESULTS.md)（有界域穷举读数）、[WSP-BERT6-RESULTS.md](WSP-BERT6-RESULTS.md)（真实激活与残差侧车）、[WSP-RESEARCH-ROADMAP.md](WSP-RESEARCH-ROADMAP.md)。
 
 ## 0. 结论先行
@@ -10,7 +10,7 @@
 2. **三值前馈网的单层 hidden 状态是有限集合，不是连续流形**。`Net::pre_activations` 返回整数前激活，`forward` 返回三值输出；连续量只出现在训练期的 f32 `latent` 权重、f32 `bias_f32`/scale，或外部生成模型的采样变量里。
 3. **判断“隐空间是否有内容”用三层判据**：可定位（载体、坐标、域）→ 可干预（换掉这个状态，输出按假设变化）→ 可证伪（有负结果或穷尽对照）。只有相关性探针，不构成“模型在隐空间里推理”的证据。
 4. **本仓已经有四个可直接接力的抓手**：`trit-train` 的 `latent`/STE 训练潜变量、`trit-wspace` 的 `LowRankResidual` 隐空间残差侧车、`Net::pre_activations`/`probe`/`localize` 的激活读数、`WSP-INTERNAL-LOGIC` 的 DFA 状态轨迹与承重干预。
-5. **生成模型的隐空间另算一条线**：VAE 的 `z`、扩散噪声、自回归 hidden state、连续 latent reasoning 都是随机或连续对象，当前 `trit-wspace` 没有对应训练/评估栈。若要在三值上做，先做一个离散小码本 `z ∈ {−1,0,+1}^k` 的条件生成 toy，使穷举验证仍然成立，不把 f32 生成模型的结论直接搬过来。
+5. **生成模型的隐空间另算一条线**：VAE 的 `z`、扩散噪声、自回归 hidden state、连续 latent reasoning 都是随机或连续对象，当前 `trit-wspace` 没有面向自然数据的生成训练/评估栈。已做的最小抓手是离散小码本 `z ∈ {−1,0,+1}^k` 条件生成 toy（可穷举）和 E4.5 的 4 维高斯条件 VAE toy（可复算随机采样、KL、先验覆盖）；两者仍不构成 VAE/diffusion/LLM 生成结论。
 
 ## 1. 先把词拆开
 
@@ -169,12 +169,13 @@ a^{(l)}(x) = W^{(l)} h^{(l-1)}(x) + b^{(l)},\qquad h^{(l)}(x)=\operatorname{sign
 - 连续 thought：把某一步 latent 替换/清零/截断后，最终答案是否按预期错误；再把该 latent 用探针解码到中间结果，检查探针是否在未见样本上预测成功。
 - 可复现性：生成是随机的，需报告种子、样本数、置信区间；与确定性三值网的“穷举 `DIFF=0`”不是一个证据等级。
 
-**本仓边界。** `trit-wspace` 的核心资产是确定性三值网络的权重编辑、验证、合并与提取；没有 VAE/diffusion/LLM 训练与生成评估栈。`trit-train` 能训练三值 QAT（f32 latent + STE），但训练出的仍是判别式小网络，不是生成模型。若要在本仓做生成隐空间，建议做**离散码本条件生成 toy**：
+**本仓边界。** `trit-wspace` 的核心资产是确定性三值网络的权重编辑、验证、合并与提取；没有面向自然数据的 VAE/diffusion/LLM 训练与生成评估栈。`trit-train` 能训练三值 QAT（f32 latent + STE），但训练出的仍是判别式小网络，不是生成模型。本仓做生成隐空间的最小抓手有两类：**离散码本条件生成 toy** 与 **连续随机条件 VAE toy**。离散码本条件生成 toy 如下：
 
 - `G_θ(c, z)`：条件 `c` 有限，`z∈{−1,0,+1}^k` 取小 `k`（如 `k≤4`），输出有限类别；权重三值。
 - 因为 `c×z` 可穷举，可以直接测：每个 `z` 是否被使用（码本利用率）、不同 `z` 是否产生不同输出、交换 `z` 是否按预期改变输出、训练集外的 `c` 是否泛化。
 - 连续 `z` 的版本只能抽样评估，报告时与离散 toy 分开；不能把 toy 的穷举结论外推到 VAE/diffusion/LLM。
 - 离散 toy 已扩到 16 条件 × 27 码 × 3 输出、4 fold × 4 seed：显式 `c×onehot(z)` 双线性与 rank 4 因子化都能在互补 held-out 条件上精确外推，rank 2 因子化受秩瓶颈限制；拼接 MLP 用原始输入时欠拟合，改用 z onehot 输入并把训练集拟合到 `0.981` 后 held-out 仍只有 `0.500`，不是单纯训练预算问题；读数与 CI 见结果文档 §4.4。
+- 连续随机 toy（E4.5）采用 16 条件 × 8 模式 × 7 位、4 维高斯后验、32 隐藏元、KL 退火，对照拼接/双线性解码器、确定性 AE 与 dead-z；4 fold × 4 seed 上 `cvae-bilinear` held 后验均值精确率 `0.672`、随机采样 held `0.470`、先验合法率 `0.353`、KL `2.707`、active dims `3.88/4`，明显高于拼接 CVAE held `0.088` 与 dead-z `0.008`，但仍不是自然数据 VAE/diffusion 结论；读数与 CI 见结果文档 §4.5。
 
 ### 3.7 隐式神经表示（INR）：权重本身就是“被隐式存储的信号”
 

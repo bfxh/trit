@@ -1,5 +1,3 @@
-//! E4：离散码本条件生成 toy。保留手写 live/dead 对照，并新增可训练三值生成器：
-//! 8 个条件（6 个训练、2 个 held-out）× 9 个 z 码，2 个输出 trit。
 use super::util::{next_unit, uniform};
 use std::collections::{BTreeMap, HashSet};
 use trit_train::layer::{Adam, TernaryLinear};
@@ -8,6 +6,7 @@ use trit_wspace::Trit;
 use trit_wspace::net::{Layer, Net};
 mod generalization;
 mod scale;
+mod vae;
 
 fn out_index(out: &[Trit]) -> usize {
     let a = (out[0].to_i8() + 1) as usize;
@@ -327,6 +326,7 @@ pub fn demo() {
     run_trained("trained-dead-z(对照)", false);
     generalization::run();
     scale::run();
+    vae::run();
 }
 #[cfg(test)]
 mod tests {
