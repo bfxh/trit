@@ -1,7 +1,7 @@
 # 隐空间最小实验读数（E1–E4）
 
-> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization,e4/scale,e4/scale/metrics}.rs` 与 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
-> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4→16→1 两层真冲突任务向量（base 混合训练 50 轮保留非零 base，全 16 输入穷举、8 seed）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照。都不是大模型训练/生成结论，也不构成 Lean 证明。
+> 状态：**可复算读数 + 对照/强制补测 + E1/E3/E4 扩展**（2026-12-23 首批；2026-12-24 补 E1 随机方向对照、E2 单坐标干预与子集强制，以及 E1 真实 MiniLM 复算、E3 随机基线与训练任务向量、E3 真冲突任务向量（2/3 层与强 base 复测）、E4 可训练生成器与未见条件泛化、E4 规模/低秩交互外推与公平预算拼接 MLP 4 seed 复测）。代码拆为 `benchmarks/wsp-internal-logic/src/latent.rs`、`src/latent/{util,e1,e3,e3/trained,e3/conflict,e4,e4/generalization,e4/scale,e4/scale/metrics}.rs`、`src/latent/e3/conflict/{controls,mlp,stats}.rs` 与 `src/latent/e2.rs` / `src/latent/e2/forcing.rs`（独立 benchmark workspace，不进主 CI），入口 `--latent` 与 `--latent --real`。设计与判据见 [WSP-LATENT-SPACE.md](WSP-LATENT-SPACE.md)。
+> 结论边界：E1 是 4×16 QAT 小层加真实 MiniLM 6 层 `query.weight` 的 row-absmean 随机 probe（不是 STS 全量前向，也不是 GPTQ g32；真实全量 STS/GPTQ g32 读数见 `WSP-BERT6-RESULTS.md` §3.14–§3.15）；E2 是现有 DFA/XOR/加法器夹具；E3 是合成编辑任务向量加 8×1 微型训练分类器与 4-bit 真冲突任务向量（弱 2 层 / 弱 3 层混合 base 与 3 层三比特多数强 base，8 seed，全 16 输入穷举，并含同稀疏度与同支集/冲突数随机对照）；E4 是手写三值生成 toy 加 256 隐藏单元可训练三值生成器（f32 `tanh` 隐藏激活）、4 fold × 4 seed 的拼接/双线性三值生成器泛化对照，以及 16 条件 × 27 码 × 3 输出、4 fold × 4 seed 的拼接 MLP（原始输入与 onehot 强基线）/ 显式双线性 / 低秩因子化（rank 2 与 4）外推对照。都不是大模型训练/生成结论，也不构成 Lean 证明。
 
 ## 0. 复算与总览
 
@@ -21,7 +21,7 @@ E1 真实分支使用的 `model.safetensors` 为 `sentence-transformers/all-Mini
 | E2 | 激活隐空间 | `at_least_two_ones` 15 串 → 8 类隐藏向量（9 单元），最小 3 单元状态子集有 8 个（`canonical_subset=[0,2,4]`）；单坐标取反改变 `34/135` 输出（子集 `8/45`、非子集 `26/90`、成对翻转 `11/45`）；把子集强制成 8 种模式仅 `74/120` 与状态预测一致，全部 `3^9` 隐藏向量上接受一致 `13586/19683`；XOR 4 输入 → 3 类；加法器 `D_carry` 逐层隐藏类 2304→1232→601→513→513 | 隐藏层是有限商空间；“决定状态”的 3 坐标子集不等于单坐标或子集干预下的机制承重 |
 | E3 合成 | 5 个编辑任务对 | 无冲突对 `min_target_satisfied=1.000`；完全冲突的 A-D 为 `0.000`，部分冲突的 B-D 为 `0.500`；同稀疏度随机编辑的 `min_sat` 均值 `0.890`，略高于真实任务均值 `0.850` | 合成夹具上“支集重叠+目标冲突”能预测合并满足率；随机编辑多不重叠，未显示任务向量在 `min_sat` 上优于随机 |
 | E3 训练 | 8×1 三值分类器，4 任务×4 seed | 单任务 held-out 准确率 `base=0.375 → tuned=1.000`；24 个合并对 `min_task_acc=0.417`（同稀疏度随机对照 `0.365`）、`min_sat=1.000`（随机 `0.868`）；`conflicts=0`；`corr(jaccard,min_acc)=0.914`、`corr(cosine,min_acc)=0.989` | 合并会明显掉准确率，仅略高于随机；编辑满足率高不等于行为保住；夹具无冲突，冲突相关性不可评估 |
-| E3 冲突 | 4→16→1 两层三值 MLP，4 任务×8 seed | `base_acc=0.266`（`base_zero_frac=0.469`）→ `tuned_acc=1.000`；48 对中 13 对有冲突，`conflicts=0.42`、`min_sat=0.947`、`min_task_acc=0.346`（随机 `0.252`）；相反任务对 16 对中 10 对冲突，`conflicts=1.06`、`min_sat=0.862`、`min_task_acc=0.047`（随机 `0.231`）；交叉任务对 32 对 `min_task_acc=0.496`（随机 `0.262`）、`min_sat=0.990`；`corr(conflicts,min_acc)=-0.512`；全部对 seed CI 差 `0.094 [0.050,0.139]`，相反任务 `[0.000,0.100]` | 真相反目标冲突与合并掉点同向，且相反任务合并低于同稀疏度随机；但 base 是非塌缩的弱训练 toy、仅两层 4-bit，不能外推到真实模型 |
+| E3 冲突 | 4-bit 三值 MLP，3 配置（弱 2L/3L 混合 base + 3L 三比特多数强 base），4 任务×8 seed | 相反任务对（16 对）：weak-2l `conflicts=1.06`、`min_task_acc=0.047`（同稀疏度随机 `0.236`、matched random `0.256`）；weak-3l `conflicts=1.00`、`min_task_acc=0.094`（`0.258` / `0.226`）；strong-3l `base_aux_acc=1.000`、`base_zero_frac=0.000`、`conflicts=1.44`、`min_task_acc=0.031`（`0.255` / `0.261`）；三配置全部对 seed 均值差（对 matched random）`0.083 [0.037,0.129]` / `0.081 [0.044,0.118]` / `0.061 [0.020,0.102]` | 相反任务合并掉点跨深度和强 base 仍出现，且低于同支集/冲突数随机对照；但 `corr(conflicts,min_acc)` 从 `-0.512` 变为 `-0.025`，原始冲突计数不是充分解释；仍是 4-bit toy，不能外推真实模型 |
 | E4 手写 | 离散码本生成 toy | live-z：`I(Z;Y\|C)=1.711` bits、`z_codes_used=9/9`、交换 z 输出变化 `102/144`；dead-z 全为 `0` / `1/9` / `0/144` | 指标能区分“用了 z”和“z 坍塌”；36 对只产生 9 种输出，容量有碰撞 |
 | E4 训练 | 256 隐藏元三值生成器 | 6 训练条件：`54/54` 精确、`I(Z;Y\|C)=1.224` bits、`z_codes_used=9/9`、swap `112/216`；held-out 2 条件仅 `8/18`（每条件 `4/9` 多数类），swap `0/72`；dead-z 训练 `34/54`、`I=0`、`1/9`、swap `0/216` | 训练条件上学会因果使用 z；对未见 c 退化为常量输出，未泛化 |
 | E4 泛化 | 4 fold × 4 seed，显式 `c×onehot(z)` 双线性三值生成器 vs 拼接 MLP | concat：`train=0.834`、held-out 精确 `0.566`、held-out swap `0.287`、`I=0.605` bits；bilinear：`train=1.000`、held-out `1.000`、swap `0.583`、`I=1.377` bits；非退化 3 fold 上 concat held `91/216=0.421` vs bilinear `216/216=1.000`；bilinear dead-z 对照 held `0.583`、swap `0.000`、`I=0.000` bits | 显式条件×z 交互特征把 6 条件学到的 z 用法泛化到互补 held-out 条件；拼接 256 隐藏 MLP 仍泛化失败；dead-z 无 z 信息 |
@@ -138,28 +138,49 @@ E3 trained task vectors (8x1 trit layer, 4 tasks, 4 seeds, heldout=8/task)
 - `corr(jaccard,min_acc)=0.914`、`corr(cosine,min_acc)=0.989` 是 24 个任务对上的描述性相关，样本小且 `conflicts` 恒定，不能外推为“几何量可预测真实模型合并质量”；它们只说明在这个微型夹具里，不同 seed/任务对之间的几何差异和合并后准确率同向变化。
 - 这是 8 输入×1 输出、4 个复制任务的玩具分类器，不是 MiniLM/LLM 的 task vector 数据集；没有 gauge 对齐、没有 scale 更新、没有多任务/多 seed 之外的领域泛化验证。
 
-### 3.3 真冲突任务向量（4→16→1 两层三值 MLP，4 任务 × 8 seed）
+### 3.3 真冲突任务向量（2/3 层与强 base 三配置，4 任务 × 8 seed）
 
-**夹具。** 两层三值 MLP：输入为 4-bit 模式 `{−1,+1}^4` 的全部 16 个输入（无 held-out 划分）；第一层 `TernaryLinear` 16 行 × 4 列，第二层 1 行 × 16 列，两层均为 `Ste::Identity` QAT，Adam latent `lr=0.005`、scale `lr=0.0`，隐藏层前向对第一层输出逐元素取 sign，反向按 STE 把 `dh` 直接回传第一层。4 个任务为 `+x0、−x0、+x1、−x1`：任务对 `0-1`、`2-3` 是同一输入位上的相反目标（真冲突），其余 4 个任务对为交叉任务。base 在全部 16 输入 × 4 任务的混合标签上训练 **50 轮**（300 轮会塌缩到零输出；50 轮保留非零 base，`base_acc=0.266`、`base_zero_frac=0.469`）；每个任务模型从同一 base 克隆后，在对应任务的 16 个输入上微调 600 轮。每个 seed 6 个任务对，8 seed 共 48 对；`TaskVector::between(base, tuned)` 后用 `merge_tasks` 合并，几何量复用 `edit_map` / `trit_diff_vec` 的 Jaccard、目标 trit 冲突数与余弦，行为指标 `min_task_acc` 取合并网在两个任务全部 16 输入上准确率的较小值。随机对照对每对生成 8 次同稀疏度（沿用两任务各自编辑数）的随机目标编辑，共 `48×8=384` 次。CI 为 8 个 seed 均值的 t 区间（`t=2.306`），准确率区间截断在 `[0,1]`。
+**夹具。** 输入为 4-bit 模式 `{−1,+1}^4` 的全部 16 个输入（无 held-out 划分）；4 个任务为 `+x0、−x0、+x1、−x1`：任务对 `0-1`、`2-3` 是同一输入位上的相反目标（真冲突），其余 4 个任务对为交叉任务。三值 MLP 隐藏层用 sign STE，两层为 `4→16→1`，三层为 `4→16→16→1`；QAT 为 `Ste::Identity`，Adam latent `lr=0.005`、scale `lr=0.0`，每个任务模型从同一 base 克隆后在对应任务的 16 个输入上微调 600 轮。三组配置：
+
+- `weak-2l`：`4→16→1`，base 在全部 16 输入 × 4 任务的混合标签上训练 50 轮（保留非零 base）。
+- `weak-3l`：`4→16→16→1`，同一混合标签训练 30 轮（3 层在 50 轮已接近塌缩，30 轮保留 `base_zero_frac=0.500`）。
+- `strong-3l`：`4→16→16→1`，base 先在一致辅助任务“前三比特多数函数”`sign(x0+x1+x2)` 上训练 300 轮（16 个输入无平局，`base_aux_acc=1.000`、`base_zero_frac=0.000`），再从该 base 微调到四个目标任务。
+
+每个 seed 6 个任务对，8 seed 共 48 对；`TaskVector::between(base, tuned)` 后用 `merge_tasks` 合并，几何量复用 `edit_map` / `trit_diff_vec` 的 Jaccard、目标 trit 冲突数与余弦，行为指标 `min_task_acc` 取合并网在两个任务全部 16 输入上准确率的较小值。每对生成 8 次同稀疏度随机编辑对照（沿用两任务各自编辑数），另生成 8 次 **matched random**：每任务编辑数、两任务支集交集数与目标冲突数都与真实任务对完全相同，只随机化具体坐标与目标 trit。每配置每类对照 `48×8=384` 次。CI 为 8 个 seed 均值的 t 区间（`t=2.306`），准确率区间截断在 `[0,1]`。
 
 **读数。**
 
 ```text
-E3 conflict task vectors (4x16x1 sign-hidden MLP, tasks +-x0/+-x1, 8 seeds, inputs=16/task)
-  base_acc=0.266 base_zero_frac=0.469 tuned_acc_mean=1.000 edit_count_mean=9.91
-  pairs=48 conflict_pairs=13 jaccard_mean=0.236 conflicts_mean=0.42 cosine_mean=0.291 min_sat_mean=0.947 min_task_acc_mean=0.346
-  opposite_pairs=16 conflict_pairs=10 conflicts_mean=1.06 min_sat_mean=0.862 min_task_acc_mean=0.047 random_acc_mean=0.231
-  cross_pairs=32 conflict_pairs=3 conflicts_mean=0.09 min_sat_mean=0.990 min_task_acc_mean=0.496 random_acc_mean=0.262
-  random_same_sparsity: min_task_acc_mean=0.252 (trials=384)
-  corr(jaccard,min_acc)=-0.120 corr(conflicts,min_acc)=-0.512 corr(cosine,min_acc)=0.370
-  seed_ci95: all=0.346 [0.307,0.386] random=0.252 [0.221,0.283] delta=0.094 [0.050,0.139] opposite=0.047 [0.000,0.100] cross=0.496 [0.452,0.540]
+E3 conflict task vectors (tasks +-x0/+-x1, 8 seeds, inputs=16/task, 3 configs)
+  config=weak-2l widths=[4, 16, 1] base=Mixed base_epochs=50:
+    base_acc=0.266 base_zero_frac=0.469 tuned_acc_mean=1.000 edit_count_mean=9.91
+    pairs=48 conflict_pairs=13 jaccard_mean=0.236 conflicts_mean=0.42 cosine_mean=0.291 min_sat_mean=0.947 min_task_acc_mean=0.346
+    opposite: pairs=16 conflict_pairs=10 conflicts_mean=1.06 min_sat=0.862 min_task_acc=0.047 random_same=0.236 random_matched=0.256
+    cross: pairs=32 conflict_pairs=3 conflicts_mean=0.09 min_sat=0.990 min_task_acc=0.496 random_same=0.271 random_matched=0.267
+    seed_ci95: all=0.346 [0.307,0.386] random_same=0.259 [0.227,0.291] delta_same=0.087 [0.032,0.143] random_matched=0.263 [0.239,0.288] delta_matched=0.083 [0.037,0.129] opposite=0.047 [0.000,0.100] cross=0.496 [0.452,0.540]
+    corr(jaccard,min_acc)=-0.120 corr(conflicts,min_acc)=-0.512 corr(cosine,min_acc)=0.370
+  config=weak-3l widths=[4, 16, 16, 1] base=Mixed base_epochs=30:
+    base_acc=0.250 base_zero_frac=0.500 tuned_acc_mean=1.000 edit_count_mean=34.06
+    pairs=48 conflict_pairs=18 jaccard_mean=0.128 conflicts_mean=0.50 cosine_mean=0.205 min_sat_mean=0.981 min_task_acc_mean=0.349
+    opposite: pairs=16 conflict_pairs=11 conflicts_mean=1.00 min_sat=0.962 min_task_acc=0.094 random_same=0.258 random_matched=0.226
+    cross: pairs=32 conflict_pairs=7 conflicts_mean=0.25 min_sat=0.991 min_task_acc=0.477 random_same=0.292 random_matched=0.290
+    seed_ci95: all=0.349 [0.315,0.383] random_same=0.281 [0.263,0.298] delta_same=0.068 [0.025,0.111] random_matched=0.268 [0.252,0.285] delta_matched=0.081 [0.044,0.118] opposite=0.094 [0.017,0.171] cross=0.477 [0.450,0.503]
+    corr(jaccard,min_acc)=-0.018 corr(conflicts,min_acc)=-0.362 corr(cosine,min_acc)=0.236
+  config=strong-3l widths=[4, 16, 16, 1] base=Majority3 base_epochs=300:
+    base_acc=0.500 base_zero_frac=0.000 base_aux_acc=1.000 tuned_acc_mean=1.000 edit_count_mean=42.06
+    pairs=48 conflict_pairs=24 jaccard_mean=0.172 conflicts_mean=1.44 cosine_mean=0.267 min_sat_mean=0.961 min_task_acc_mean=0.346
+    opposite: pairs=16 conflict_pairs=10 conflicts_mean=1.44 min_sat=0.948 min_task_acc=0.031 random_same=0.255 random_matched=0.261
+    cross: pairs=32 conflict_pairs=14 conflicts_mean=1.44 min_sat=0.968 min_task_acc=0.504 random_same=0.304 random_matched=0.298
+    seed_ci95: all=0.346 [0.315,0.378] random_same=0.287 [0.250,0.325] delta_same=0.059 [0.004,0.114] random_matched=0.285 [0.256,0.315] delta_matched=0.061 [0.020,0.102] opposite=0.031 [0.000,0.070] cross=0.504 [0.462,0.546]
+    corr(jaccard,min_acc)=-0.009 corr(conflicts,min_acc)=-0.025 corr(cosine,min_acc)=0.251
 ```
 
-- base 在四个互斥任务的混合标签上训练 50 轮后不再完全塌缩（`base_acc=0.266`、`base_zero_frac=0.469`），但仍是弱训练起点；从同一 base 微调后平均准确率达到 `tuned_acc_mean=1.000`，平均任务向量 `edit_count_mean=9.91` 个 trit。该 base 是刻意构造的合成起点，不是真实预训练模型。
-- 48 个任务对中 13 对出现目标冲突（`conflicts_mean=0.42`）；相反任务对 16 对中 10 对出现冲突（`conflicts_mean=1.06`），交叉任务对 32 对中 3 对出现冲突（`conflicts_mean=0.09`），合计 13 对。整体 `min_sat=0.947`、`min_task_acc=0.346`，高于同稀疏度随机对照 `0.252`；全部任务对 seed 均值差 `delta=0.094 [0.050,0.139]`。
-- 相反任务对 `min_task_acc=0.047 [0.000,0.100]`，低于同稀疏度随机对照 `0.231`，也远低于交叉任务对 `0.496 [0.452,0.540]`（随机 `0.262`）；交叉任务对 `min_sat=0.990`，相反任务对 `0.862`。也就是说，真相反目标冲突时合并不仅掉点，还低于同稀疏度随机编辑；交叉任务对即使冲突很少，合并准确率也不到 0.5（`0.496`）。
-- 48 点描述性相关：`corr(jaccard,min_acc)=-0.120`、`corr(conflicts,min_acc)=-0.512`、`corr(cosine,min_acc)=0.370`；冲突数与合并后准确率负相关，余弦正相关。相关不是因果，且 `min_sat` 与行为明显分离（相反任务 `0.862` 对 `0.047`）：编辑坐标满足不等于任务行为保住，与 3.2 的 8×1 夹具同向。
-- **边界。** 这是两层 4→16→1、4-bit 全输入域、50 轮弱训练 base 的 toy；无 held-out 样本，随机基线未匹配冲突数，8 seed 的 t 区间只覆盖种子波动；不能外推为 MiniLM/LLM 真实任务向量合并结论。
+- `weak-2l` 复现原两层的量级：base `base_acc=0.266`、`base_zero_frac=0.469`，微调后 `tuned_acc_mean=1.000`、`edit_count_mean=9.91`；相反任务对 16 对中 10 对冲突（`conflicts=1.06`）、`min_sat=0.862`、`min_task_acc=0.047 [0.000,0.100]`，低于同稀疏度随机 `0.236` 和 matched random `0.256`。随机数序列因新增 matched 对照而重新取，故随机均值与上一版略有差异；几何与真实任务读数不变。
+- `weak-3l` 把同一弱混合 base 扩到三层：base `base_acc=0.250`、`base_zero_frac=0.500`，微调后 `tuned_acc_mean=1.000`、平均编辑数增至 `34.06`；相反任务对 11/16 有冲突（`conflicts=1.00`）、`min_sat=0.962`、`min_task_acc=0.094 [0.017,0.171]`，仍明显低于同稀疏度随机 `0.258` 和 matched random `0.226`；交叉任务对 `min_task_acc=0.477`。`corr(conflicts,min_acc)` 降为 `-0.362`。
+- `strong-3l` 用一致辅助任务训练出活跃强 base：`base_aux_acc=1.000`、`base_zero_frac=0.000`，在四个目标任务上的平均 `base_acc=0.500`（辅助多数函数与每个目标位相关 3/4，正负任务互相抵消到一半），微调后 `tuned_acc_mean=1.000`、平均编辑数 `42.06`。相反任务对 10/16 有冲突（`conflicts=1.44`）、`min_sat=0.948`、`min_task_acc=0.031 [0.000,0.070]`，远低于同稀疏度随机 `0.255` 和同支集/冲突数 matched random `0.261`；交叉任务对 `min_task_acc=0.504`，高于各自随机对照。全部任务对平均 `min_task_acc=0.346`，对 matched random 的 seed 均值差 `delta=0.061 [0.020,0.102]`。
+- 三配置中相反任务对的 `min_task_acc`（`0.047 / 0.094 / 0.031`）都低于各自同稀疏度随机（`0.236 / 0.258 / 0.255`）与 matched random（`0.256 / 0.226 / 0.261`），且 `min_sat` 仍高（`0.862 / 0.962 / 0.948`）：编辑目标满足不等于任务行为保住，这与 3.1/3.2 同向。matched random 已匹配每任务编辑数、支集交集数与目标冲突数，仍然复现不出相反任务合并的掉点，说明掉点不只来自“随机撞上了同样多的冲突坐标”。
+- `corr(conflicts,min_acc)` 并不稳健：从 weak-2l 的 `-0.512` 变为 weak-3l 的 `-0.362`、strong-3l 的 `-0.025`。强 base 配置中相反任务对与交叉任务对的平均冲突数同为 `1.44`，但 `min_task_acc` 为 `0.031` 对 `0.504`；因此原始冲突计数不能单独预测合并结果，任务目标之间的语义对立（相反函数 vs 可共存的交叉函数）比坐标冲突计数更关键。
+- **边界。** 这是 4-bit 全输入域的 2/3 层三值 MLP toy，无 held-out 样本；强 base 是三比特多数辅助任务上的合成预训练，不是自然数据或真实模型预训练；matched random 匹配了稀疏度、交集与冲突数，但未匹配任务函数语义；8 seed 的 t 区间只覆盖种子波动；不能外推为 MiniLM/LLM 真实任务向量合并结论。
 
 ## 4. E4：离散码本条件生成 toy
 
@@ -247,7 +268,7 @@ E4 scale sweep (16 c x 27 z x 3 outputs; 4 folds x 4 seeds = 16 models/arch; 95%
 - E1 合成夹具只测一个 4×16 QAT 层、固定种子；真实分支只测 MiniLM 6 层 `query.weight` 的 row-absmean 三值化与随机 probe，不是 GPTQ g32，也不是 STS 全量 1379 对前向，因此不能与 `WSP-BERT6-RESULTS.md` §3.15 的验证集 Pearson 直接换算。真实全量 STS/GPTQ g32 读数已在该文档 §3.14–§3.15 单独记录（f32 0.8274、GPTQ g32 0.7143、rank16 0.7769、rank128 0.7995），本文件不重复声称完成那项前向；margin 相关性弱只说明单层单点翻转下 margin 不是充分统计量。随机方向对照在真实分支每 rank 只有 4 次、在合成分支 16 次。
 - E2 的 `at_least_two_ones` 状态是 `min(#1,2)`（输出/语言状态），不是前缀树最小 DFA 的 7 状态；`state_det=1` 仅对这个状态定义成立。最小 3 单元子集只证明“决定状态”和可达类上的 `state_det`；单坐标干预覆盖 15 词 × 9 坐标（`Pos↔Neg`），子集强制覆盖 120 个词×模式及全部 `3^9` 隐藏向量，说明子集干预不忠实，但不能推出“隐藏单元因果无关”。
 - E3 合成夹具用 `Edit::SetTrit` 构造任务，不涉及训练收敛、scale 变化；随机基线 `min_sat` 未优于同稀疏度随机。训练夹具是 8×1 微型分类器（4 个复制位任务、4 seed、24 对），train/held-out 按奇偶模式划分，无冲突任务对，`conflicts` 相关性不可评估；`min_task_acc` 仅略高于随机对照，样本小且无置信区间，结论不能外推到真实模型任务向量合并。
-- E3 冲突夹具是 4→16→1 两层三值 MLP（隐藏层 sign STE），4 个相反/交叉任务 × 8 seed，全 16 输入穷举、无 held-out 划分；base 在四个任务混合标签上训练 50 轮保留非零但较弱输出（`base_acc=0.266`、`base_zero_frac=0.469`），不是已训练好的真实模型 base。相反任务对虽给出 `conflicts=1.06`、`min_task_acc=0.047`（随机 `0.231`）和 `corr(conflicts,min_acc)=-0.512`，但只有两层、单一 4-bit 输入域、随机对照未匹配冲突数，且相反任务 CI 下界被截断到 0，不能外推到真实模型任务向量。
-- E4 手写 toy、256 隐藏元拼接生成器与双线性泛化生成器都是 2 trit 输出的微型离散条件生成；拼接版隐藏层用 f32 `tanh`、单一 seed/固定 held-out 条件，held-out 退化为常量输出（`8/18`、swap `0/72`）；双线性版 4 fold × 4 seed 在 3 个非退化 fold 上 held-out 全对，但只有 27 维显式 `c×onehot(z)` 特征、无隐藏层，且 `fold1` 目标对 z 退化；没有先验/后验、没有 VAE/diffusion 随机采样，不把 `I(Z;Y|C)` 当作真实生成模型指标。
+- E3 冲突夹具扩为 3 配置（弱 2 层 / 弱 3 层混合 base + 3 层三比特多数强 base），4 个相反/交叉任务 × 8 seed，全 16 输入穷举、无 held-out 划分；强 base 是合成辅助任务预训练（`base_aux_acc=1.000`、`base_zero_frac=0.000`、目标任务平均 `base_acc=0.500`），不是自然数据或真实模型 base。相反任务对在三种配置下 `min_task_acc=0.047/0.094/0.031`，均低于同稀疏度随机与 matched random（`0.226–0.261`）；但 `corr(conflicts,min_acc)` 从 `-0.512` 变为 `-0.025`，说明冲突计数本身不稳健，且 matched random 仍未匹配任务函数语义；单一 4-bit 输入域、8 seed 且相反任务 CI 下界被截断到 0，不能外推到真实模型任务向量。
+- E4 手写 toy、256 隐藏元拼接生成器与双线性泛化生成器都是 2 trit 输出的微型离散条件生成；拼接版隐藏层用 f32 `tanh`，4.2 的单 seed 单折 held-out 退化为常量输出（`8/18`、swap `0/72`），4.3 扩到 4 fold × 4 seed 后 held-out 均值 `0.566`、非退化 3 fold 仅 `91/216=0.421`，仍明显低于显式双线性；双线性版 4 fold × 4 seed 在 3 个非退化 fold 上 held-out 全对，但只有 27 维显式 `c×onehot(z)` 特征、无隐藏层，且 `fold1` 目标对 z 退化；没有先验/后验、没有 VAE/diffusion 随机采样，不把 `I(Z;Y|C)` 当作真实生成模型指标。
 - E4 规模/低秩 sweep 是 16 条件 × 27 码 × 3 输出的确定性 selector toy，4 fold × 4 seed 共 16 个模型/结构；CI 是 16 个模型级读数的 t 区间（df=15，t=2.131，折叠固定），不是独立总体置信区间。`concat-raw` 训练集 `0.525`、held-out `0.462`；`concat-onehot` 用 z onehot 输入把训练集提到 `0.981` 后 held-out 仍只有 `0.500` CI `[0.369,0.631]`（非退化 `0.475`），说明失败不能只归因于训练不足或 raw 编码，但其训练集仍留 `0.019` 未拟合，且改变了输入编码；`factor-r2` 的失败是 rank 不足（单输出 selector 矩阵秩 4），`factor-r4` 与显式双线性指标相同；`dead-z` 的精确率来自常量命中，swap 与条件互信息均为 0；所有结论不外推到真实模型、随机生成模型或一般低秩泛化规律。
 - 没有新增 Lean 锚点，也没有在主 `crates/` 加入生产代码；本批读数只在独立 benchmark workspace 可复算。
