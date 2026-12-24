@@ -2623,6 +2623,10 @@
       "lines": 294
     },
     {
+      "file": "crates/trit-core/tests/lean_model_anchor.rs",
+      "lines": 153
+    },
+    {
       "file": "crates/trit-core/tests/proptest_algebra.rs",
       "lines": 67
     },
@@ -3485,6 +3489,14 @@
     {
       "file": "crates/trit-eval/tests/eval_semantics.rs",
       "lines": 425
+    },
+    {
+      "file": "crates/trit-eval/tests/lean_derived_anchor.rs",
+      "lines": 101
+    },
+    {
+      "file": "crates/trit-eval/tests/lean_model_anchor.rs",
+      "lines": 228
     },
     {
       "file": "crates/trit-eval/tests/properties.rs",
@@ -4883,6 +4895,14 @@
       "lines": 257
     },
     {
+      "file": "crates/trit-ir/tests/ir_pipeline_anchor.rs",
+      "lines": 94
+    },
+    {
+      "file": "crates/trit-ir/tests/ir_roundtrip_anchor.rs",
+      "lines": 31
+    },
+    {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
     },
@@ -5133,6 +5153,10 @@
     {
       "file": "crates/trit-machines/tests/cli.rs",
       "lines": 68
+    },
+    {
+      "file": "crates/trit-machines/tests/lean_model_anchor.rs",
+      "lines": 140
     },
     {
       "file": "crates/trit-machines/tests/limits.rs",
@@ -5703,6 +5727,10 @@
       "lines": 68
     },
     {
+      "file": "crates/trit-ops/src/simd/anchor_tests.rs",
+      "lines": 12
+    },
+    {
       "file": "crates/trit-ops/src/simd/scalar.rs",
       "lines": 104
     },
@@ -5741,6 +5769,10 @@
     {
       "file": "crates/trit-ops/tests/frame_non_ascii.rs",
       "lines": 16
+    },
+    {
+      "file": "crates/trit-ops/tests/lean_model_anchor.rs",
+      "lines": 151
     },
     {
       "file": "crates/trit-ops/tests/ops_numeric.rs",

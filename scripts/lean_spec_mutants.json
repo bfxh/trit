@@ -335,6 +335,94 @@
       "old": "    exact irTruthTableValues_get? alg e vars i hi",
       "new": "    exact irTruthTableValues_length alg e vars",
       "expect": "reject"
+    },
+    {
+      "name": "assignment-meta-spec-map-snd",
+      "spec": "lean/TritFormal/Spec/AssignmentMetaSpec.lean",
+      "proof": "lean/TritFormal/AssignmentMetaRefines.lean",
+      "old": "def variablesModel (env : Env) : List String :=\n  env.map Prod.fst",
+      "new": "def variablesModel (env : Env) : List String :=\n  env.map Prod.snd",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-derived-spec-max-depth",
+      "spec": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
+      "proof": "lean/TritFormal/SimplifyDerivedRefines.lean",
+      "old": "{ maxDepth := 256, maxNodes := 100000, maxVars := 12, maxRows := 1000000 }",
+      "new": "{ maxDepth := 257, maxNodes := 100000, maxVars := 12, maxRows := 1000000 }",
+      "expect": "reject"
+    },
+    {
+      "name": "simplify-derived-spec-fingerprint-byte",
+      "spec": "lean/TritFormal/Spec/SimplifyDerivedSpec.lean",
+      "proof": "lean/TritFormal/SimplifyDerivedRefines.lean",
+      "old": "  | .False => 48",
+      "new": "  | .False => 49",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-roundtrip-spec-to-expr-none",
+      "spec": "lean/TritFormal/Spec/IrRoundtripSpec.lean",
+      "proof": "lean/TritFormal/IrRoundtripRefines.lean",
+      "old": "def toExprModel (nodes : List Node) (root : Nat) : Option Expr :=\n  lowerAux nodes (maxLowerDepth + 1) root",
+      "new": "def toExprModel (nodes : List Node) (root : Nat) : Option Expr :=\n  none",
+      "expect": "reject"
+    },
+    {
+      "name": "ir-roundtrip-spec-const-zero",
+      "spec": "lean/TritFormal/Spec/IrRoundtripSpec.lean",
+      "proof": "lean/TritFormal/IrRoundtripRefines.lean",
+      "old": "      | some (.const v) => some (.const v)",
+      "new": "      | some (.const v) => some (.const 0)",
+      "expect": "reject"
+    },
+    {
+      "name": "checker-anchor-spec-ir-digit",
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "old": "def irDigitCharModel : Ternary → Char\n  | .False => '0'",
+      "new": "def irDigitCharModel : Ternary → Char\n  | .False => '1'",
+      "expect": "reject"
+    },
+    {
+      "name": "checker-anchor-spec-prove-var",
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "old": "def proveVarSlotModel : String → Option Nat\n  | \"x\" => some 0",
+      "new": "def proveVarSlotModel : String → Option Nat\n  | \"x\" => some 1",
+      "expect": "reject"
+    },
+    {
+      "name": "checker-anchor-spec-modn-a",
+      "spec": "lean/TritFormal/Spec/CheckerAnchorSpec.lean",
+      "proof": "lean/TritFormal/CheckerAnchorRefines.lean",
+      "old": "def modnDigitA : Nat := 0",
+      "new": "def modnDigitA : Nat := 1",
+      "expect": "reject"
+    },
+    {
+      "name": "emit-spec-marker",
+      "spec": "lean/TritFormal/Spec/EmitSpec.lean",
+      "proof": "lean/TritFormal/EmitRefines.lean",
+      "old": "def beginMarker : String := \"trit-body-begin\"",
+      "new": "def beginMarker : String := \"trit-body-end\"",
+      "expect": "reject"
+    },
+    {
+      "name": "spec-checker-max-vars",
+      "spec": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
+      "proof": "lean/TritFormal/SpecCheckerRefines.lean",
+      "old": "def maxEnumVars : Nat := 8",
+      "new": "def maxEnumVars : Nat := 9",
+      "expect": "reject"
+    },
+    {
+      "name": "spec-checker-assignments-base",
+      "spec": "lean/TritFormal/Spec/SpecCheckerSpec.lean",
+      "proof": "lean/TritFormal/SpecCheckerRefines.lean",
+      "old": "def assignmentsFor (inputs : Nat) : Nat := 3 ^ inputs",
+      "new": "def assignmentsFor (inputs : Nat) : Nat := 2 ^ inputs",
+      "expect": "reject"
     }
   ]
 }

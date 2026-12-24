@@ -49,6 +49,9 @@ scripts/lean_scope.py
 # trit-ir 证书：Lean 侧独立解析 + 重算（scripts/ir_align.py 与 examples/ir-vectors 语料）
 crates/trit-ir/src/cert.rs
 crates/trit-ir/src/enumerate.rs
+crates/trit-ir/src/emit.rs
+crates/trit-ir/src/spec.rs
+crates/trit-ir/src/spec/**
 crates/trit-ir/examples/ir_vectors.rs
 crates/trit-ir/examples/ir-vectors/**
 scripts/ir_align.py
@@ -159,3 +162,18 @@ crates/trit-wspace/examples/net_repair_vectors.rs
 # 残差/访问/形状路径（WSPNetRest）与 repair 选项/softplus/energy（WSPRepairCore）
 # 及 canonical choices 探针均已在上述 `net/**` / `repair/**` 通配范围内
 crates/trit-wspace/src/gauge/canonical/choices_probe.rs
+
+# trit-machines 实验机器核心：MachinesRefines.lean 建模 vm 算子/直线栈、
+# ca 规则编号与单步、graded 投票/合成/分块/强化、snn 泄漏发放/状态补齐/统计守卫；
+# Rust 侧由 tests/lean_model_anchor.rs 逐例对拍。NTVM-1 的 native 模块入口、
+# 文本汇编/反汇编与 CLI 薄包装纳入证明域：核心语义由 NativeMachine/NativeCodec
+# 与 NativeVectors 黄金向量覆盖，文本/CLI 改动的对齐与测试门随之触发。
+crates/trit-machines/src/native.rs
+crates/trit-machines/src/native/**
+crates/trit-machines/src/native_cli.rs
+crates/trit-machines/src/ca.rs
+crates/trit-machines/src/ca/**
+crates/trit-machines/src/graded.rs
+crates/trit-machines/src/snn.rs
+crates/trit-machines/src/snn/**
+crates/trit-machines/src/vm.rs

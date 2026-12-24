@@ -200,6 +200,13 @@ import TritFormal.IrCert
 import TritFormal.ProveCert
 import TritFormal.ModNCert
 import TritFormal.WitnessCert
+import TritFormal.MachinesRefines
+import TritFormal.IrRoundtripRefines
+import TritFormal.Spec.IrRoundtripSpec
+import TritFormal.SimplifyDerivedRefines
+import TritFormal.Spec.SimplifyDerivedSpec
+import TritFormal.AssignmentMetaRefines
+import TritFormal.Spec.AssignmentMetaSpec
 import TritFormal.EquivCert
 import TritFormal.IrSemantics
 import TritFormal.Spec.IrEvalSpec
@@ -264,6 +271,12 @@ import TritFormal.WgslTexture
 import TritFormal.WgslMatmulFSource
 import TritFormal.WgslMatmulF
 import TritFormal.WgslConcurrency
+import TritFormal.Spec.CheckerAnchorSpec
+import TritFormal.CheckerAnchorRefines
+import TritFormal.Spec.EmitSpec
+import TritFormal.EmitRefines
+import TritFormal.Spec.SpecCheckerSpec
+import TritFormal.SpecCheckerRefines
 
 /-!
 # trit-formal：主库三值语义与平衡三进制的 Lean 4 验证锚点
