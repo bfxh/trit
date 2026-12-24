@@ -72,6 +72,28 @@
       "axiom_policy": "classical-choice"
     },
     {
+      "id": "tri-vec-query-api",
+      "component": "trit-core::bulk::TriVec::{to_bools, count_unknowns, PartialEq}",
+      "source_paths": [
+        "crates/trit-core/src/bulk.rs"
+      ],
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "refinement": "query_refines",
+      "triple": {
+        "positive": "query_positive_example",
+        "negative": "query_negative_unknown_ne_false",
+        "hardened": "query_refines"
+      },
+      "mutants": [
+        "bulk-query-spec-to-bools-always-false",
+        "bulk-query-spec-count-unknown-plus-one",
+        "bulk-query-spec-eq-weakens-value",
+        "bulk-query-proof-drop-tail-zero"
+      ],
+      "axiom_policy": "classical-choice"
+    },
+    {
       "id": "trit-eval-bitwise",
       "component": "trit-eval::eval_bitwise",
       "source_paths": [

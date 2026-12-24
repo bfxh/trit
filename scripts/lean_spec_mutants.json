@@ -207,6 +207,38 @@
       "old": "    have hbits := tail_bits_false hA hwA hj hge'",
       "new": "    have hbits := tail_bits_false hB hwA hj hge'",
       "expect": "reject"
+    },
+    {
+      "name": "bulk-query-spec-to-bools-always-false",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "    bs.getD i false = (input.get i == .True)",
+      "new": "    bs.getD i false = false",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-spec-count-unknown-plus-one",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "  count = (List.range input.len).countP input.unknownBit",
+      "new": "  count = (List.range input.len).countP input.unknownBit + 1",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-spec-eq-weakens-value",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "  same = true ↔ SameValue a b",
+      "new": "  same = true ↔ a.len = b.len",
+      "expect": "reject"
+    },
+    {
+      "name": "bulk-query-proof-drop-tail-zero",
+      "spec": "lean/TritFormal/Spec/BulkQuerySpec.lean",
+      "proof": "lean/TritFormal/BulkQueryRefines.lean",
+      "old": "  rw [← HeapVec.countUnknowns_toPacked input hc.1 hc.2.2]",
+      "new": "  rw [← HeapVec.countUnknowns_toPacked input hc.1]",
+      "expect": "reject"
     }
   ]
 }

@@ -163,7 +163,6 @@ lake env lean /tmp/Audit.lean
 - **`Vec` / `Option` 的分配与别名**：模型是纯函数，不建模
   `unknowns.get_or_insert_with` 与“清空后置 `None`”的表示归一化；
   Verus 侧按 `wf`（允许 `Some(全零)`）证明视图不变。
-- **`count_unknowns` / `to_bools` / `PartialEq`**：不在本轮定理集。
 - **可信基**：Lean 内核、编译器、以及 `lake` 的构建；与 Verus 的 SMT/z3
   可信基是两套独立假设，这正是双锚点的价值。
 
@@ -181,5 +180,4 @@ lake env lean /tmp/Audit.lean
 5. **触碰守卫**：`docs/engineering/PROOF-TOUCH-GUARD.md` 记录证明面未被触碰的核验、审计日志/
    告警与开发者授权例外（通用守卫 `scripts/proof_touch_guard.py`，Lean 域由 `lean.yml` 核验）。
 6. **引擎语义安全包**：`docs/engineering/ENGINE-PROOF-MATRIX.md` 汇总引擎热路径的纯规格、refinement、
-   反向变异与公理审计；`scripts/lean_engine_matrix.py --verify` 用反向棘轮防止覆盖回退。当前 16 项覆盖
-   （含 `trit-ops::pack::Rail::from_planes`、`trit-ops::pack::Rail::from_trits` / `to_trits`、`trit-ops::pack::Rail::dot` / `dot_scalar`、`trit-ops::pack::Trytes`、`trit-ops::simd::MASK_LUT`、`trit-ops::pack::pack_row`、`trit-ir::Ir::from_expr` / `Ir::eval`、`trit-eval::simplify` 与 `trit-ir::passes::Simplify`）、0 pending。5 个 IR 条目通过 `rust_anchors` 绑定 Rust 代码级锚点：`crates/trit-ir/kani/proofs.rs` 的 2 条 Kani 有界证明（`Ir::eval` 节点分派、`eval_op` 常量折叠算子分派）与 `crates/trit-ir/tests/ir_code_anchor.rs` 的 559 条有界语法穷举差分（覆盖 `from_expr` / `eval` / 三个 pass 的结构与语义契约）。
+   反向变异与公理审计；`scripts/lean_engine_matrix.py --verify` 用反向棘轮防止覆盖回退。当前 17 项覆盖（含 `trit-core::bulk::TriVec::{to_bools, count_unknowns, PartialEq}` 查询/相等契约、`trit-ops::pack::Rail::from_planes`、`trit-ops::pack::Rail::from_trits` / `to_trits`、`trit-ops::pack::Rail::dot` / `dot_scalar`、`trit-ops::pack::Trytes`、`trit-ops::simd::MASK_LUT`、`trit-ops::pack::pack_row`、`trit-ir::Ir::from_expr` / `Ir::eval`、`trit-eval::simplify` 与 `trit-ir::passes::Simplify`）、0 pending。5 个 IR 条目通过 `rust_anchors` 绑定 Rust 代码级锚点：`crates/trit-ir/kani/proofs.rs` 的 2 条 Kani 有界证明（`Ir::eval` 节点分派、`eval_op` 常量折叠算子分派）与 `crates/trit-ir/tests/ir_code_anchor.rs` 的 559 条有界语法穷举差分（覆盖 `from_expr` / `eval` / 三个 pass 的结构与语义契约）。
