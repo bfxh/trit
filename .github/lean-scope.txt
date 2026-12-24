@@ -185,3 +185,6 @@ crates/trit-core/src/f3.rs
 # trit-core：库级资源预算（check_expr / checked_pow3 / check_vars / Limits::default），
 # LimitsRefines.lean 证明显式栈遍历的深度/节点数预算、u64 幂边界与默认常量。
 crates/trit-core/src/limits.rs
+# trit-core：三态总线值、驱动器与冲突解析（TriState / TriStateBus / resolve_drivers），
+# TriStateRefines.lean 证明高阻单位元、冲突优先级、逐 lane 收集与首冲突总线语义。
+crates/trit-core/src/tristate.rs
