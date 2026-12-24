@@ -8,7 +8,7 @@
 //!   只有全部来源一致支持才保留；冲突或缺失都退化成未定。
 //!
 //! 合并后的表把冲突/未定格写成 SQL `NULL`（UNKNOWN），可直接交给 [`crate::evaluate`]
-//! 与 [`crate::gate`] 继续判定；逐格四值状态保留在 [`MergeReport::cells`] 里供审计，
+//! 与 [`crate::gate()`] 继续判定；逐格四值状态保留在 [`MergeReport::cells`] 里供审计，
 //! 不会静默丢掉冲突。
 
 use std::cmp::Ordering;
@@ -160,7 +160,7 @@ pub struct MergeCounts {
 /// 多源合并报告。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MergeReport {
-    /// 合并后的表：冲突/未定格写 `NULL`，可直接送 [`crate::evaluate`] / [`crate::gate`]。
+    /// 合并后的表：冲突/未定格写 `NULL`，可直接送 [`crate::evaluate`] / [`crate::gate()`]。
     pub table: Table,
     /// 逐格合并结果，按 `[行][列]` 存放。
     pub cells: Vec<Vec<CellMerge>>,
