@@ -1,7 +1,6 @@
 pub(super) const USAGE: &str = "\
 trit-wspace <command>
-  read <artifact|-> [--out <path>]
-  verify <artifact|-> --oracle <json|-> [--limit N]
+  read <artifact|-> [--out <path>] | verify <artifact|-> --oracle <json|-> [--limit N]
   task-merge <base|-> <tuned|->... [--aligned] [--weight W[,W...]] [--trim K|--trim-margin M] [--dare-rate R|--dare-per-task R] [--dare-seed N] [--out <path>]
   script <artifact|-> --script <json|-> --oracle <json|-> [--out <path>]
   certify <artifact|-> (--keep <oracle|-> | --keep-samples N [--seed S]) (--patch <json|-> | --edited <artifact|->) [--edit <oracle|->] [--allow N] [--limit N] [--strict] [--out <path>] [--certificate <path>]
@@ -13,7 +12,8 @@ trit-wspace <command>
   repair <artifact|-> --oracle <json|-> [--rows L:R,L:R | --trits L:R:C:T,...] [--row-ops] [--keep <oracle|->] [--max-edits N] [--beam-width N] [--exhaustive-states N] [--out <path>]
   propose <artifact|-> --oracle <json|-> [--limit N] [--depth 1|2|3] [--pairs] [--max-pairs N] [--max-triples N]
   train-proposer <artifact|-> --oracle <json|-> --out <model.json> [--epochs N] [--lr R] [--holdout R] | propose-learned <artifact|-> --oracle <json|-> --model <model.json> [--limit N] [--verify]
-  propose-gradient <artifact|-> --oracle <json|-> [--limit N] [--verify]
+  propose-gradient <artifact|-> --oracle <json|-> [--limit N] [--verify] | train-rl-proposer <artifact|-> --oracle <json|-> --out <model.json> [--episodes N] [--horizon N] [--lr R] [--gamma R] [--temperature R] [--entropy R] [--step-penalty R] [--success-bonus R] [--seed S]
+  propose-rl <artifact|-> --oracle <json|-> --model <model.json> [--steps N] [--out <path>]
   explain <artifact|-> --oracle <json|-> --sample N [--top K]
   probe <artifact|-> --oracle <json|-> [--budget N] [--top K] [--adaptive]
   localize <artifact|-> --oracle <json|-> [--rows K] [--row-budget N] [--max-trits N] [--top-trits K]

@@ -9,7 +9,6 @@
 //! `layer_frac, row_frac, col_frac, to, current, is_bias, row_nonzero, row_absmean,
 //! row_scale, row_bias, row_activation_mean, row_activation_active, col_input_mean,
 //! col_input_nonzero, to_matches_bias, row_is_output`。
-
 use serde_json::{Value, json};
 
 use crate::analyze::{Analysis, edit_key};
@@ -22,10 +21,12 @@ mod features;
 mod gradient;
 mod guard;
 mod model_check;
+pub mod rl;
+pub mod rl_beam;
+pub mod rl_suite;
 mod samples;
 use features::FeatureTable;
 pub use gradient::gradient_scores;
-
 /// 模型 JSON 的 magic。
 pub const MAGIC: &str = "TRIT-PROPOSER";
 /// 模型 JSON 的版本。
@@ -49,7 +50,6 @@ pub const FEATURE_NAMES: [&str; 16] = [
     "to_matches_bias",
     "row_is_output",
 ];
-
 /// 一个训练样本：特征 + 归一化收益（`gain / before_loss`）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sample {
