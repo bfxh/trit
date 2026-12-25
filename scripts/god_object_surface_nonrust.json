@@ -871,6 +871,7 @@
     "scripts/proof_touch_guard.py::class::Entry": 0,
     "scripts/proof_touch_guard.py::class::GuardError": 0,
     "scripts/proof_touch_guard.py::module::public": 39,
+    "scripts/proof_touch_guard_selftest.py::module::public": 1,
     "scripts/prove_align.py::module::public": 16,
     "scripts/prove_align_canon.py::module::public": 4,
     "scripts/publish.sh::module::functions": 0,

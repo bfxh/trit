@@ -14004,7 +14004,11 @@
     },
     {
       "file": "scripts/proof_touch_guard.py",
-      "lines": 899
+      "lines": 734
+    },
+    {
+      "file": "scripts/proof_touch_guard_selftest.py",
+      "lines": 203
     },
     {
       "file": "scripts/prove_align.py",
