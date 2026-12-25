@@ -3862,6 +3862,7 @@ K32 / K16 两个内核及其 S2 双片入口的源级模型：
 
 冻结源 `WgslMask2Source.lean` 由 `scripts/wgsl_lean_align.py` 从
 `matmul/mask2.wgsl` 与 `matmul/mask2_k16.wgsl` 全文生成并逐字核对。
+K32 / K16 swizzle 的纯算术引理拆在 `WgslMask2Slots.lean`，由 `WgslMask2` 导入复用。
 
 边界：源级受限子集模型，不建模共享内存的硬件内存序、`atomicAdd` 的并发执行
 顺序、Naga/SPIR-V/驱动翻译与真实 GPU 执行；u32 索引按 `FitBounds` 不回绕，
