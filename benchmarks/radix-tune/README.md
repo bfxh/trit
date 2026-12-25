@@ -7,7 +7,7 @@
   读可达节点数、节点池字节、建树耗时与 50% 命中探针查询耗时。
 
 独立小包（`[workspace]`，不并入主 workspace、不进主 CI），只依赖 `trit-bench`。
-完整读数、口径与边界见 `docs/results/RADIX-TUNING.md`。
+完整读数、口径与边界见 `docs/research/RADIX-TUNING.md`。
 
 ```bash
 cargo test --release --manifest-path benchmarks/radix-tune/Cargo.toml
