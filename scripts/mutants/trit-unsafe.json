@@ -30,5 +30,13 @@
   "new": "    if false {",
   "pkg": "trit-unsafe",
   "filter": "undocumented_transmute_is_risky"
- }
+ },
+  {
+  "name": "unsafe: 文档齐但无护栏的未知判成 Safe",
+  "file": "crates/trit-unsafe/src/scan.rs",
+  "old": "    if !documented && !guarded {\n        return Ternary::True; // 高危形态 + 两条证据都没有\n    }\n    Ternary::Unknown\n}",
+  "new": "    if !documented && !guarded {\n        return Ternary::True; // 高危形态 + 两条证据都没有\n    }\n    Ternary::False\n}",
+  "pkg": "trit-unsafe",
+  "filter": "documented_but_unguarded_is_unknown"
+}
 ]

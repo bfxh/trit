@@ -227,6 +227,42 @@
     {
       "name": "count: True 与 Unknown 的导轨目标互换",
       "category": "unknown-as-bool"
+    },
+    {
+      "name": "codec: 反量化把 Unknown 权重压成 False(-scale)",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "ca: 元胞邻域把 Unknown 折成 False 查表",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "net: 精确解析忽略 X 输入（按 0 前向）",
+      "category": "unknown-as-bool"
+    },
+    {
+      "name": "count: 门真值表把 Unknown 输出压成 False",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "doctor: 不可用状态 B4::N 压成 B4::F",
+      "category": "b4-N-as-F"
+    },
+    {
+      "name": "evidence: 无适配器/零命中盲区判成 B4::F",
+      "category": "b4-N-as-F"
+    },
+    {
+      "name": "gamescan: 规则未知结论压成 False",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "schedule: Unknown 依赖不延后（当可选依赖）",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "unsafe: 文档齐但无护栏的未知判成 Safe",
+      "category": "unknown-as-false"
     }
   ],
   "api_evidence": {
@@ -386,7 +422,7 @@
     },
     "crates/trit-net/src/infer.rs::fn:forward": {
       "category": "fallible",
-      "reason": "Result 报告模型/预算错误，输出 Sign 属权重语义"
+      "reason": "Result 报告模型/预算错误，输出 Sign 属权重语义；forward 只接受完整赋值，含 X 请用 analyze"
     },
     "crates/trit-net/src/infer.rs::fn:analyze": {
       "category": "fallible",

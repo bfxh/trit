@@ -302,5 +302,13 @@
   "new": "    if false {",
   "pkg": "trit-net",
   "filter": "ipv6_rejects_bad_version_and_ext_past_declared_length"
- }
+ },
+  {
+  "name": "net: 精确解析忽略 X 输入（按 0 前向）",
+  "file": "crates/trit-net/src/infer.rs",
+  "old": "        .filter(|(_, value)| value.is_unknown())",
+  "new": "        .filter(|(_, value)| !value.is_unknown())",
+  "pkg": "trit-net",
+  "filter": "ambiguous_output_carries_both_witnesses"
+}
 ]

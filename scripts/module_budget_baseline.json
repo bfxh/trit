@@ -5228,7 +5228,7 @@
     },
     {
       "file": "crates/trit-ir/tests/missing_variable.rs",
-      "lines": 16
+      "lines": 15
     },
     {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
@@ -5477,6 +5477,10 @@
     {
       "file": "crates/trit-machines/src/vm_tests.rs",
       "lines": 293
+    },
+    {
+      "file": "crates/trit-machines/tests/ca_unknown.rs",
+      "lines": 20
     },
     {
       "file": "crates/trit-machines/tests/cli.rs",
@@ -14288,11 +14292,11 @@
     },
     {
       "file": "scripts/ternary_bias_audit.py",
-      "lines": 257
+      "lines": 256
     },
     {
       "file": "scripts/ternary_bias_audit_selftest.py",
-      "lines": 207
+      "lines": 205
     },
     {
       "file": "scripts/ternary_bias_scan.py",
