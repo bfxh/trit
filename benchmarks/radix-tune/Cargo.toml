@@ -1,0 +1,13 @@
+[package]
+name = "radix-tune"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 独立小包：不并入主 workspace、不进主 CI（同 dot_variants / wsp-internal-logic）。
+# 目的：在当前机器缓存层级的跨度上扫 LSD 基数排序的每趟位宽与 trie 的分支因子。
+# 复算：cargo run --release --manifest-path benchmarks/radix-tune/Cargo.toml -- all
+[workspace]
+
+[dependencies]
+trit-bench = { path = "../../crates/trit-bench" }
