@@ -158,5 +158,13 @@
   "new": "    if false {",
   "pkg": "trit-mdd",
   "filter": "cancels_content_and_sign"
+ },
+ {
+   "name": "mdd: Unknown 终端压成 False",
+   "file": "crates/trit-mdd/src/mdd.rs",
+   "old": "            Ternary::Unknown => TERM_UNKNOWN,",
+   "new": "            Ternary::Unknown => TERM_FALSE,",
+   "pkg": "trit-mdd",
+   "filter": "mdd_agrees_with_exhaustive_truth_tables"
  }
 ]

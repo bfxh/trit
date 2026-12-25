@@ -5227,6 +5227,10 @@
       "lines": 31
     },
     {
+      "file": "crates/trit-ir/tests/missing_variable.rs",
+      "lines": 16
+    },
+    {
       "file": "crates/trit-ir/tests/oracle_battery.rs",
       "lines": 160
     },
@@ -14284,7 +14288,15 @@
     },
     {
       "file": "scripts/ternary_bias_audit.py",
-      "lines": 364
+      "lines": 257
+    },
+    {
+      "file": "scripts/ternary_bias_audit_selftest.py",
+      "lines": 207
+    },
+    {
+      "file": "scripts/ternary_bias_scan.py",
+      "lines": 321
     },
     {
       "file": "scripts/test_surface.py",
