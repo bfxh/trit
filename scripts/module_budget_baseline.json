@@ -14804,7 +14804,19 @@
     },
     {
       "file": "tools/sandbox_run.py",
-      "lines": 1464
+      "lines": 675
+    },
+    {
+      "file": "tools/sandbox_run_manifest.py",
+      "lines": 256
+    },
+    {
+      "file": "tools/sandbox_run_selftest.py",
+      "lines": 533
+    },
+    {
+      "file": "tools/sandbox_run_wsl.py",
+      "lines": 100
     },
     {
       "file": "tools/search_policy.py",
@@ -14840,7 +14852,11 @@
     },
     {
       "file": "tools/simchain.py",
-      "lines": 931
+      "lines": 739
+    },
+    {
+      "file": "tools/simchain_faults.py",
+      "lines": 250
     },
     {
       "file": "tools/stability_probe.py",
