@@ -395,6 +395,90 @@
       "file": "crates/trit-ir/tests/ir_pipeline_anchor.rs",
       "symbol": "ir_enumerate_refines_model",
       "note": "5 个表达式 × 3 语义，矩阵与 truth_table 全长相等并验证预算拒绝"
+    },
+    "crates/trit-core/src/tristate.rs::fn:resolve": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "symbol": "tri_state_resolve_truth_table_matches_independent_table",
+      "note": "3×3 逐格手写的 TriState::resolve 真值表，覆盖 HighZ 单位元、同值保持与双向冲突载荷"
+    },
+    "crates/trit-core/src/tristate.rs::fn:resolve_all": {
+      "kind": "witness",
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "symbol": "tri_state_resolve_all_witnesses_keep_z_identity_and_first_conflict",
+      "note": "空集/全高阻/同值/首次冲突的显式 witness，冲突保留左右驱动顺序"
+    },
+    "crates/trit-core/src/tristate.rs::fn:to_ternary": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "symbol": "tri_state_conversion_tables_keep_z_as_unknown_and_reject_unknown",
+      "note": "Low/High/HighZ 到 False/True/Unknown 的逐项映射，Z 不丢失为布尔值"
+    },
+    "crates/trit-core/src/tristate.rs::fn:from_ternary": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "symbol": "tri_state_conversion_tables_keep_z_as_unknown_and_reject_unknown",
+      "note": "False/True 映射回 Low/High，Unknown 明确返回 None 不默认成 Low"
+    },
+    "crates/trit-core/src/tristate.rs::fn:output": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "symbol": "tri_state_driver_output_truth_table",
+      "note": "未使能一律 HighZ、使能保持 drive 的 2×3 真值表"
+    },
+    "crates/trit-core/src/tristate.rs::fn:resolve_drivers": {
+      "kind": "truth_table",
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "symbol": "resolve_drivers_conflict_rules_match_independent_lane_table",
+      "note": "逐车道独立表覆盖单驱动、全高阻、同值双使能仍冲突、冲突下标保留与多车道全部收集"
+    },
+    "crates/trit-immune/src/trit.rs::fn:not": {
+      "kind": "truth_table",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "k3_not",
+      "note": "K3 否定逐项表：Vulnerable/Unknown/Hardened 互换且 ¬Unknown 保持 Unknown"
+    },
+    "crates/trit-immune/src/trit.rs::fn:and": {
+      "kind": "truth_table",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "k3_and_or_tables_match_literal_tables",
+      "note": "K3 AND 3×3 逐格手写真值表，与 OR 同一全赋值网格独立核对"
+    },
+    "crates/trit-immune/src/trit.rs::fn:or": {
+      "kind": "truth_table",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "k3_and_or_tables_match_literal_tables",
+      "note": "K3 OR 3×3 逐格手写真值表，与 AND 同一全赋值网格独立核对"
+    },
+    "crates/trit-immune/src/trit.rs::fn:xor": {
+      "kind": "truth_table",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "k3_xor_table",
+      "note": "XOR 3×3 逐格手写真值表：任一 Unknown 得 Unknown，确定输入按异或"
+    },
+    "crates/trit-immune/src/trit.rs::fn:implies_k3": {
+      "kind": "truth_table",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "k3_implies_table",
+      "note": "K3 蕴含逐格表与 ¬a∨b 恒等校验，Unknown 前提不武断放行"
+    },
+    "crates/trit-immune/src/trit.rs::fn:implies_l3": {
+      "kind": "truth_table",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "lukasiewicz_implies_table",
+      "note": "Ł3 蕴含逐格表，钉住 0⇒0 与 K3 的分岔点"
+    },
+    "crates/trit-immune/src/trit.rs::fn:fold_and": {
+      "kind": "witness",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "folds_and_identities",
+      "note": "空集单位元、Unknown 传染与 Vulnerable 支配的折叠 witness"
+    },
+    "crates/trit-immune/src/trit.rs::fn:fold_or": {
+      "kind": "witness",
+      "file": "crates/trit-immune/tests/trit_tables.rs",
+      "symbol": "folds_and_identities",
+      "note": "空集单位元、Hardened 支配与 Unknown 传染的折叠 witness"
     }
   },
   "leak_allowlist": {
