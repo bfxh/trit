@@ -1,10 +1,14 @@
 # 跨任务强化学习提议器（RL Suite）
 
-状态：**已实现；共享策略 + 束搜索闭环**（`learned::rl_suite` + `learned::rl_beam` +
-`rl_suite_bench` / `rl_beam_bench` + `tests/rl_suite.rs` / `tests/rl_beam.rs`）。
+状态：**已实现；共享策略 + 束搜索 + 逐任务测试时训练 + 束搜索闭环**
+（`learned::rl_suite` + `learned::rl_beam` + `learned::rl_test_time` +
+`rl_suite_bench` / `rl_beam_bench` / `rl_test_time_bench` +
+`tests/rl_suite.rs` / `tests/rl_beam.rs` / `tests/rl_test_time.rs`）。
 8 个 4→8→1 训练任务、8000 回合共享策略配 `beam_width=4, expand=16, horizon=2` 束搜索后：
 同宽 held-out 平均失配从零策略的 16.875 / 贪心 14.30 降到 **6.55 ± 0.27**（5 seed），
 零失配 **1/8**；宽 4→12→1 held-out 从贪心 20.50 降到 **12.68 ± 0.27**，但仍 0/8 零失配。
+若每个 held-out 任务各自测试时训练 500 回合再束搜索：同宽 **2.75 ± 0.47、零失配 4/8**，
+宽 **6.55 ± 0.29、零失配 1/8**（5 seed 全部 seed 达到 4/8 与 1/8，每任务 47–66 ms）。
 
 与 [WSP-REAL-STS-TASK-LOOP.md](WSP-REAL-STS-TASK-LOOP.md) 配套：本篇把单任务
 [WSP-RL-PROPOSER.md](WSP-RL-PROPOSER.md) 升级为跨任务共享策略，并补上束搜索与
@@ -21,7 +25,10 @@
 - `evaluate_rl_tasks(tasks, policy, horizon) -> Vec<RlTaskEval>`：贪心展开评测，
   不改任务网络，记录每个任务的真实 `initial_loss / after_loss / fixed / steps`；
 - `plan_rl_beam(net, oracle, policy, RlBeamConfig) -> RlBeamPlan`：策略打分预筛 +
-  oracle 复核的束搜索规划，返回最优路径与 `expanded / oracle_calls` 开销计数。
+  oracle 复核的束搜索规划，返回最优路径与 `expanded / oracle_calls` 开销计数；
+- `train_and_plan_rl_beam(net, oracle, RlConfig, RlBeamConfig) -> (RlPolicy, RlReport, RlBeamPlan)`：
+  在当前任务上测试时训练一份策略后立刻束搜索；先校验束配置再训练，训练与搜索都不修改
+  调用方网络。
 
 训练原语直接复用 `learned::rl` 的 `rollout_episode` / `update_policy` / `RlRng`，没有
 复制一套训练算法；束搜索复用 `eligible_candidates` 与同一 16 维特征表，没有新增特征。
@@ -40,7 +47,10 @@
   但只有库接口和 release example。
 - 只做了 `breaks=2`、`horizon=2`、arch `[4,8,1]` 训练与 `[4,8,1]` / `[4,12,1]`
   held-out；其他破坏数、horizon 与网络形状未扫。束搜索只扫了 4 组
-  `(beam_width, expand)`：`(2,4) / (4,8) / (4,16) / (8,8)`。
+  `(beam_width, expand)`：`(2,4) / (4,8) / (4,16) / (8,8)`；测试时训练扫描了
+  `25 / 50 / 100 / 200 / 500 / 2000` 回合，束搜索固定 `(4,16)`。
+- 测试时训练从零初始化策略，没有从共享策略热启动；每个任务的训练 seed 是由基准
+  seed、任务下标与预算下标派生，不是同 seed 复用。
 
 ## 3. 机制
 
@@ -129,14 +139,52 @@ trit，共享训练 8000 回合，逐任务测试时训练 2000 回合，horizon
   「预筛 + 束搜索」比逐任务重新训练更划算。
 - 负结果仍成立：宽网络 held-out 上即使 4×16 也修不到零失配，跨宽度泛化未解决。
 
+### 4.3 逐任务测试时训练 + 束搜索（TTA）
+
+命令：`cargo run --release -p trit-wspace --example rl_test_time_bench -- 8 8000 2 2 <seed>`
+（同一批任务生成方式；先训练共享策略作为零样本对照，再对每个 held-out 任务各自
+从零训练一份策略并立即用 `train_and_plan_rl_beam` 以 `beam 4×16, horizon=2` 搜索；
+5 seed=0..4；`fixed` 为每个 seed 的零失配任务数列表，`plan ms` 是每任务训练+束搜索
+平均耗时）。
+
+| 分组 | 方法 | 5 seed 平均失配 | 零失配任务/seed | 每任务训练+束搜索 ms |
+|---|---|---:|---|---:|
+| held-out 4→8→1 | 共享策略 + beam 4×16 | 6.55 ± 0.27 | 1/8 ×5 | 0（共享训练 0.77 s/次） |
+| | 逐任务 100 回合 + beam | 3.45 ± 0.63 | 4/8 ×5 | 10.4 |
+| | 逐任务 200 回合 + beam | 3.60 ± 0.16 | 3/8 ×5 | 19.9 |
+| | **逐任务 500 回合 + beam** | **2.75 ± 0.47** | **4/8 ×5** | **47.2** |
+| | 逐任务 2000 回合 + beam | 2.30 ± 0.21 | 4/8,4/8,5/8×3（均值 4.4/8） | 172.6 |
+| held-out 4→12→1 | 共享策略 + beam 4×16 | 12.68 ± 0.27 | 0/8 ×5 | 0 |
+| | 逐任务 100 回合 + beam | 8.45 ± 0.59 | 0/8×4,1/8×1 | 14.2 |
+| | 逐任务 200 回合 + beam | 7.17 ± 1.41 | 0/8×3,1/8×2 | 27.3 |
+| | **逐任务 500 回合 + beam** | **6.55 ± 0.29** | **1/8 ×5** | **66.2** |
+| | 逐任务 2000 回合 + beam | 6.22 ± 0.87 | 0/8 ×5 | 262.4 |
+
+读法：
+
+- **束搜索显著放大逐任务测试时训练**：逐任务 500 回合时，同宽贪心 6.80 → beam
+  **2.75**、零失配从平均 3.4/8 → **4/8**；宽贪心 12.93 → beam **6.55**、零失配从
+  平均 0.8/8 → **1/8**。
+- **500 回合是成本/收益拐点**：同宽 500 回合已和 25–100 回合同处 4/8 左右的零失配
+  平台，但平均失配最低（2.75）；2000 回合把同宽平均再降到 2.30，却要 3.7× 时间且
+  宽网络零失配反降为 0/8。500 回合在 5/5 seed 上同宽稳定 4/8、宽稳定 1/8。
+- **与共享策略束搜索对照**：逐任务 500 回合把同宽平均失配从 6.55 → **2.75**
+  （-58%）、宽从 12.68 → **6.55**（-48%），代价是每任务 47–66 ms 训练+搜索；
+  8 个任务合计 0.38–0.53 s，已经低于一次共享训练的 0.77 s（共享策略适合反复评测
+  大批任务时摊薄）。
+- **宽网络仍未解决零失配**：TTA 500 回合只能修好 1/8，2000 回合为 0/8；宽网络
+  初始失配更高（19.25 vs 11.125），问题不是简单增加训练回合或束宽能根治。
+
 ## 5. 复算与测试
 
 ```bash
 cargo test -p trit-wspace --test wspace_rl_suite --locked
 cargo test -p trit-wspace --test wspace_rl_beam --locked
+cargo test -p trit-wspace --test wspace_rl_test_time --locked
 for seed in 0 1 2 3 4; do
   cargo run --release -p trit-wspace --example rl_suite_bench -- 8 8 8000 2000 2 2 "$seed"
   cargo run --release -p trit-wspace --example rl_beam_bench -- 8 8 8000 2 2 "$seed"
+  cargo run --release -p trit-wspace --example rl_test_time_bench -- 8 8000 2 2 "$seed"
 done
 ```
 
@@ -148,6 +196,10 @@ held-out 评测不修改任务网络、`evaluate_rl_tasks` 与 `plan_rl` 真实 
 逐步真实 oracle 重放一致且不劣于贪心、不修改任务网络、`expanded / oracle_calls`
 计数、非法配置与零失配网络的早停。
 
+`tests/rl_test_time.rs` 覆盖：`train_and_plan_rl_beam` 与独立 `train_rl` + `plan_rl_beam`
+逐字段一致、不修改任务网络、非法训练/束配置报错、已经精确的网络报错、束搜索深度
+短于训练 horizon 时仍计数正确且不劣于初始贪心。
+
 ## 6. 未证栏
 
 - 只在合成随机网络与采样 oracle 上测过；没有真实任务、较大网络、非采样有界域。
@@ -158,6 +210,8 @@ held-out 评测不修改任务网络、`evaluate_rl_tasks` 与 `plan_rl` 真实 
 - 5 seed 只覆盖共享训练 randomness；逐任务基线只跑了一组固定 seed；束搜索只测了
   `horizon=2, breaks=2` 与 4 组 `(beam_width, expand)`，未测更长 horizon、更大束宽
   或动态预筛预算。
-- 没有在逐任务训练出来的策略上复用束搜索，也没有证明束搜索 + 共享策略能替代
-  逐任务训练的零失配率（同宽仍 1/8 vs 4/8）。
+- 已在逐任务 `train_rl` 策略上复用束搜索（4×16，见 4.3）；但没有证明共享策略束搜索
+  能替代逐任务训练（同宽 1/8 vs 4/8 零失配），也没有把测试时训练接入 CLI/MCP。
+- 测试时训练的每任务预算与束宽未做联合扫参（只扫了回合数，固定 beam 4×16），也没有
+  warm-start 或早停（何时停止逐任务训练）策略。
 - 没有解释宽网络负迁移的机制（特征分布漂移 vs 网络宽度改变候选特征尺度，仅是假设）。
