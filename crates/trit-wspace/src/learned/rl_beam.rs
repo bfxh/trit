@@ -41,7 +41,7 @@ impl Default for RlBeamConfig {
 }
 
 impl RlBeamConfig {
-    fn check(&self) -> Result<()> {
+    pub(crate) fn check(&self) -> Result<()> {
         if self.horizon == 0 || self.horizon > MAX_HORIZON {
             return Err(Error::Wire(format!(
                 "RL 束搜索 horizon 必须在 1..={MAX_HORIZON}，得到 {}",

@@ -10147,6 +10147,10 @@
       "lines": 275
     },
     {
+      "file": "crates/trit-wspace/examples/rl_test_time_bench.rs",
+      "lines": 217
+    },
+    {
       "file": "crates/trit-wspace/examples/row_guard/main.rs",
       "lines": 218
     },
@@ -10773,6 +10777,10 @@
     {
       "file": "crates/trit-wspace/src/learned/rl_suite.rs",
       "lines": 199
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl_test_time.rs",
+      "lines": 29
     },
     {
       "file": "crates/trit-wspace/src/learned/samples.rs",
@@ -12081,6 +12089,10 @@
     {
       "file": "crates/trit-wspace/tests/rl_suite.rs",
       "lines": 142
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl_test_time.rs",
+      "lines": 137
     },
     {
       "file": "crates/trit-wspace/tests/safetensors.rs",
