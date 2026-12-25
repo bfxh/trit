@@ -11,7 +11,6 @@ use crate::net::Net;
 use crate::ops;
 use crate::oracle::Oracle;
 use crate::wire;
-
 mod args_utf8;
 mod cli_artifact_shard;
 mod cli_block;
@@ -22,6 +21,7 @@ mod cli_gradient;
 mod cli_learned;
 mod cli_mcp;
 mod cli_repair;
+mod cli_rl;
 mod cli_safetensors;
 mod cli_task;
 mod cli_verify;
@@ -34,7 +34,6 @@ mod safe_path;
 mod usage;
 pub(crate) use fsutil::{atomic_write, atomic_write_bytes};
 use usage::USAGE;
-
 /// 进程入口：返回退出码（0 成功，1 失败）。
 #[must_use]
 #[rustfmt::skip] pub fn entry() -> i32 {
@@ -44,7 +43,6 @@ use usage::USAGE;
         Err(error) => { eprintln!("FAIL {error}"); 1 }
     }
 }
-
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
     let _locks = lock::acquire_cli(args)?;
     let Some(command) = args.first().map(String::as_str) else {
@@ -68,6 +66,8 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         "train-proposer" => cli_learned::train_proposer(&args[1..]),
         "propose-learned" => cli_learned::propose_learned(&args[1..]),
         "propose-gradient" => cli_gradient::propose_gradient(&args[1..]),
+        "train-rl-proposer" => cli_rl::train_rl_proposer(&args[1..]),
+        "propose-rl" => cli_rl::propose_rl(&args[1..]),
         "explain" => cmd_explain(&args[1..]),
         "probe" => cmd_probe(&args[1..]),
         "localize" => cmd_localize(&args[1..]),
