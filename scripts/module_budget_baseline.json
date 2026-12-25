@@ -14592,7 +14592,47 @@
     },
     {
       "file": "tools/agent_verify.py",
-      "lines": 2266
+      "lines": 459
+    },
+    {
+      "file": "tools/agent_verify_audits.py",
+      "lines": 236
+    },
+    {
+      "file": "tools/agent_verify_classifiers.py",
+      "lines": 178
+    },
+    {
+      "file": "tools/agent_verify_context.py",
+      "lines": 59
+    },
+    {
+      "file": "tools/agent_verify_execution.py",
+      "lines": 274
+    },
+    {
+      "file": "tools/agent_verify_io.py",
+      "lines": 216
+    },
+    {
+      "file": "tools/agent_verify_pre_gates.py",
+      "lines": 353
+    },
+    {
+      "file": "tools/agent_verify_receipt.py",
+      "lines": 368
+    },
+    {
+      "file": "tools/agent_verify_selftest.py",
+      "lines": 133
+    },
+    {
+      "file": "tools/agent_verify_spec.py",
+      "lines": 188
+    },
+    {
+      "file": "tools/agent_verify_store.py",
+      "lines": 119
     },
     {
       "file": "tools/alignment_gate.py",
