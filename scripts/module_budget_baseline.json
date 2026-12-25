@@ -14468,11 +14468,15 @@
     },
     {
       "file": "tools/affected.py",
-      "lines": 869
+      "lines": 547
     },
     {
       "file": "tools/affected.sh",
       "lines": 28
+    },
+    {
+      "file": "tools/affected_rs_scan.py",
+      "lines": 357
     },
     {
       "file": "tools/agent-verify.ps1",
@@ -14584,11 +14588,15 @@
     },
     {
       "file": "tools/declutter.py",
-      "lines": 992
+      "lines": 596
     },
     {
       "file": "tools/declutter.sh",
       "lines": 19
+    },
+    {
+      "file": "tools/declutter_scan.py",
+      "lines": 418
     },
     {
       "file": "tools/doctor.py",
@@ -14664,7 +14672,11 @@
     },
     {
       "file": "tools/model_router.py",
-      "lines": 891
+      "lines": 785
+    },
+    {
+      "file": "tools/model_router_config.py",
+      "lines": 135
     },
     {
       "file": "tools/mre.py",
