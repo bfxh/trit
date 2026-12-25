@@ -13936,7 +13936,27 @@
     },
     {
       "file": "scripts/mutation_check.py",
-      "lines": 2571
+      "lines": 537
+    },
+    {
+      "file": "scripts/mutation_check_cli.py",
+      "lines": 82
+    },
+    {
+      "file": "scripts/mutation_check_registry.py",
+      "lines": 651
+    },
+    {
+      "file": "scripts/mutation_check_runtime.py",
+      "lines": 438
+    },
+    {
+      "file": "scripts/mutation_check_selftest.py",
+      "lines": 743
+    },
+    {
+      "file": "scripts/mutation_check_selftest_shards.py",
+      "lines": 302
     },
     {
       "file": "scripts/mutation_sweep.py",
