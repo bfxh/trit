@@ -1,7 +1,7 @@
 [
  {
   "name": "alignment_gate: 非字符串相对路径不再拒绝",
-  "file": "tools/alignment_gate.py",
+  "file": "tools/alignment_gate_validate.py",
   "old": "    if not isinstance(rel, str) or not rel.strip():",
   "new": "    if isinstance(rel, str) or not rel.strip():",
   "pkg": "tools/alignment_gate.py",

@@ -13756,7 +13756,19 @@
     },
     {
       "file": "scripts/depth_sweep.py",
-      "lines": 1108
+      "lines": 797
+    },
+    {
+      "file": "scripts/depth_sweep_lease.py",
+      "lines": 108
+    },
+    {
+      "file": "scripts/depth_sweep_report.py",
+      "lines": 68
+    },
+    {
+      "file": "scripts/depth_sweep_selftest.py",
+      "lines": 221
     },
     {
       "file": "scripts/dev.py",
@@ -14524,7 +14536,19 @@
     },
     {
       "file": "tools/alignment_gate.py",
-      "lines": 1417
+      "lines": 339
+    },
+    {
+      "file": "tools/alignment_gate_schema.py",
+      "lines": 53
+    },
+    {
+      "file": "tools/alignment_gate_selftest.py",
+      "lines": 384
+    },
+    {
+      "file": "tools/alignment_gate_validate.py",
+      "lines": 798
     },
     {
       "file": "tools/attest.py",
@@ -14584,7 +14608,11 @@
     },
     {
       "file": "tools/context_guard.py",
-      "lines": 1490
+      "lines": 789
+    },
+    {
+      "file": "tools/context_guard_scan.py",
+      "lines": 737
     },
     {
       "file": "tools/context_search_cross.py",
