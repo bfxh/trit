@@ -194,6 +194,7 @@
   "script/task_card_lint.py": 1,
   "script/task_evidence.py": 0,
   "script/tech_collide.py": 1,
+  "script/ternary_bias_audit.py": 1,
   "script/test_surface.py": 1,
   "script/train_ffn.py": 0,
   "script/train_guarded.sh": 0,

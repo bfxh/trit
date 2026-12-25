@@ -1,0 +1,29 @@
+[
+  {
+    "name": "ternary-bias: 缺登记的公开三值面不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "    for crate in sorted(set(scanned) - set(registered)):",
+    "new": "    for crate in []:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 非法 domain 不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "        if domain not in DOMAINS:",
+    "new": "        if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  },
+  {
+    "name": "ternary-bias: 缺少固定塌缩类别不判红",
+    "file": "scripts/ternary_bias_audit.py",
+    "old": "    if missing_categories:",
+    "new": "    if False:",
+    "pkg": "scripts/ternary_bias_audit.py",
+    "filter": "",
+    "runner": "python"
+  }
+]

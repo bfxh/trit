@@ -14263,6 +14263,10 @@
       "lines": 438
     },
     {
+      "file": "scripts/ternary_bias_audit.py",
+      "lines": 364
+    },
+    {
       "file": "scripts/test_surface.py",
       "lines": 365
     },

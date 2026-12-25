@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "note": "三值公开面台账：crate 的 domain 是主归属，basis 写清具体代数/编码边界；collapse_mutants 只固定第三态塌缩变异，实际杀死由 mutation_check 跑。",
+  "surfaces": {
+    "trit-attn": {
+      "domain": "weights",
+      "basis": "三值注意力与快权重记忆实验层：TernaryMemory 权重关联记忆"
+    },
+    "trit-bdd": {
+      "domain": "logic",
+      "basis": "三值表达式 BDD 构造与计数；函数表是 Ternary 值表"
+    },
+    "trit-belnap": {
+      "domain": "logic",
+      "basis": "Belnap 四值 B4（T/F/B/N）格与知识序，不是 K3 的子集"
+    },
+    "trit-build": {
+      "domain": "mixed",
+      "basis": "三值网表编译：.tri/Verilog → 饱和重写 → TRB2/CSV/C/双导轨/WGSL 多种输出"
+    },
+    "trit-circuit": {
+      "domain": "logic",
+      "basis": "三值组合网表 X 传播与 stuck-at 可测性"
+    },
+    "trit-clean": {
+      "domain": "logic",
+      "basis": "三值约束检查与修复计数；输入值直接是 Ternary"
+    },
+    "trit-codec": {
+      "domain": "balanced",
+      "basis": "5 trits/byte 打包、平衡三进制整数与 GF(3) 纠错码；平衡整数与打包编码分开审"
+    },
+    "trit-core": {
+      "domain": "logic",
+      "basis": "K3 / Ł3 / B3 值与运算符；同 crate 的 TriVec 双导轨与 F3 属编码/快速路径，按 algebra 分测"
+    },
+    "trit-count": {
+      "domain": "logic",
+      "basis": "三值表达式精确模型计数：dual-rail CNF + DPLL/穷举/BDD 对拍"
+    },
+    "trit-doctor": {
+      "domain": "logic",
+      "basis": "项目快照七面证据聚合，状态格用 Belnap B4"
+    },
+    "trit-dot": {
+      "domain": "fast-path",
+      "basis": "三值点积位并行实现：XNOR+POPC 双导轨，三值值域走二进制快速路径"
+    },
+    "trit-eval": {
+      "domain": "logic",
+      "basis": "三值求值、真值表与化简"
+    },
+    "trit-evidence": {
+      "domain": "logic",
+      "basis": "搜索证据聚合：四值立场 B4 与 PIC 裁决"
+    },
+    "trit-export": {
+      "domain": "weights",
+      "basis": "导出三值模型的 trits/bias 权重向量"
+    },
+    "trit-float": {
+      "domain": "balanced",
+      "basis": "平衡三进制浮点：尾数/指数/舍入，不是三值逻辑"
+    },
+    "trit-fuzz": {
+      "domain": "test",
+      "basis": "三值测试语料生成：确定性 trit 向量/表达式/CNF，只喂测试与 fuzz"
+    },
+    "trit-gamescan": {
+      "domain": "logic",
+      "basis": "游戏环境扫描与恢复：三值判定 + checkpoint 回滚"
+    },
+    "trit-graph": {
+      "domain": "logic",
+      "basis": "三态节点/边位集图、拓扑序与三态议会"
+    },
+    "trit-immune": {
+      "domain": "logic",
+      "basis": "三进制免疫系统：{-1,0,+1} 裁决与 Kleene K3 因果 DAG"
+    },
+    "trit-ir": {
+      "domain": "logic",
+      "basis": "三值表达式 DAG IR、pass 与 IR 证书；Ternary 是值域"
+    },
+    "trit-learn": {
+      "domain": "weights",
+      "basis": "三值训练原语：TernaryDense 量化权重与 STE 梯度"
+    },
+    "trit-machines": {
+      "domain": "logic",
+      "basis": "三值小部件实验层：解释器、元胞自动机、脉冲神经元"
+    },
+    "trit-mdd": {
+      "domain": "logic",
+      "basis": "多值决策图 MDD 与 GF(3)[x] 多模数残数验证"
+    },
+    "trit-net": {
+      "domain": "weights",
+      "basis": "三值权重网络实验层：{-1,0,+1} 权重 + X 输入与弃权解析"
+    },
+    "trit-ops": {
+      "domain": "fast-path",
+      "basis": "双导轨/tryte 打包、无乘法点积、trit×f32 算子；二进制位并行加速"
+    },
+    "trit-orch": {
+      "domain": "logic",
+      "basis": "三值准入与当前快照的批次选择"
+    },
+    "trit-parts": {
+      "domain": "fast-path",
+      "basis": "k 位三进制部件平面 + valid 标记的 GPU 打包实现"
+    },
+    "trit-re": {
+      "domain": "logic",
+      "basis": "PE/ELF 逆向台账：三值判定 + 四值冲突"
+    },
+    "trit-schedule": {
+      "domain": "logic",
+      "basis": "调度需求字段 required: Ternary；三值约束参与选择"
+    },
+    "trit-texture": {
+      "domain": "mixed",
+      "basis": "三值纹理压缩实验层：每纹素 1 trit 调色板 + 二进制块纹理，不是逻辑代数"
+    },
+    "trit-train": {
+      "domain": "weights",
+      "basis": "三进制训练实验层：TernaryLinear + STE 与位平面 ALU"
+    },
+    "trit-unsafe": {
+      "domain": "logic",
+      "basis": "用 K3 审 unsafe：Safe/Unknown/Risky 三值裁决"
+    },
+    "trit-wspace": {
+      "domain": "weights",
+      "basis": "三值权重空间编程：可 diff 权重 IR、事务编辑与最小修补"
+    },
+    "sansheng": {
+      "domain": "mixed",
+      "basis": "伞包只 pub use 转发 K3/Ł3/B3、SAT、BDD、网表等公开面，无自有逻辑"
+    }
+  },
+  "collapse_mutants": [
+    {
+      "name": "core: K3 与把 True∧X 压成 False",
+      "category": "unknown-as-false"
+    },
+    {
+      "name": "core: K3 或把 False∨X 压成 True",
+      "category": "unknown-as-true"
+    },
+    {
+      "name": "core: XOR 把 X 当确定值",
+      "category": "unknown-as-bool"
+    },
+    {
+      "name": "core: 取反把 X 变成 0",
+      "category": "not-X"
+    },
+    {
+      "name": "core: TriVec 相等忽略 unknown 平面",
+      "category": "ignore-unknown-plane"
+    },
+    {
+      "name": "core: TriVec F3 求和丢掉 Unknown(digit 2) 贡献",
+      "category": "f3-digit-2"
+    },
+    {
+      "name": "belnap: 未赋值的变量默认判成 F 而非 N",
+      "category": "b4-N-as-F"
+    },
+    {
+      "name": "topology: 未定判成通过",
+      "category": "unverified-as-pass"
+    },
+    {
+      "name": "core: B3 或忘记扣掉未知位",
+      "category": "ignore-unknown-plane"
+    }
+  ]
+}
