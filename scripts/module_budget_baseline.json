@@ -2855,6 +2855,10 @@
       "lines": 84
     },
     {
+      "file": "crates/trit-core/tests/tristate_truth_table.rs",
+      "lines": 190
+    },
+    {
       "file": "crates/trit-count/examples/evolved_count.rs",
       "lines": 716
     },

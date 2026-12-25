@@ -204,9 +204,9 @@ impl TriStateDriver {
     }
 }
 
-/// 多驱动解析的逐车道冲突记录：车道号 + 该车道上所有非高阻驱动（下标, 值）。
+/// 多驱动解析的逐车道冲突记录：车道号 + 该车道上所有非高阻驱动（下标, 值）；同一车道 ≥2 个非高阻驱动即冲突，同值也算。
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("第 {lane} 车道有 {} 个互斥驱动", drivers.len())]
+#[error("第 {lane} 车道有 {} 个非高阻驱动同时使能", drivers.len())]
 pub struct LaneConflict {
     /// 车道号。
     pub lane: usize,
@@ -216,9 +216,9 @@ pub struct LaneConflict {
 
 /// 多驱动总线解析：`drivers[lane]` 是挂在该车道上的全部驱动器。
 ///
-/// 与 [`TriStateBus::resolve`]（两个既定总线、首错即断）不同，这里一次性
-/// **收集全部冲突车道**，每条冲突列出完整的驱动方清单——复位/诊断场景需要
-/// 看到所有肇事方而不是第一个。
+/// 与 [`TriStateBus::resolve`]（两个既定总线、首错即断）不同，这里一次性收集全部
+/// 冲突车道；同一车道有至少两个非高阻驱动就记冲突（即使同值），高阻驱动不计数，
+/// 每条冲突列出完整的驱动方清单——复位/诊断场景需要看到全部肇事方。
 pub fn resolve_drivers(drivers: &[Vec<TriStateDriver>]) -> Result<TriStateBus, Vec<LaneConflict>> {
     let mut out = Vec::with_capacity(drivers.len());
     let mut conflicts = Vec::new();

@@ -7,7 +7,7 @@
 `python scripts/ternary_bias_audit.py` 查四类硬账：
 
 1. **公开面登记**：`crates/*/src` 里公开三值声明（`pub fn/struct/enum/type/const/trait/use` 与公开字段，含 `Ternary*`、`Tri*`、`Trit*`、`B4`、`Belnap*` 等标记）登记在 `scripts/ternary_bias_ledger.json`。新增 crate 或公开三值面没登记，直接红。`pub(crate)` 与 `tests/` 不算公开面。
-2. **API 基线 + 证据**：全部公开三值声明的规范化签名记在 `scripts/ternary_api_baseline.json`（key 形如 `crates/trit-core/src/pack.rs::fn:pack_into`）。新增、删改签名先在台账 `api_evidence` 补一条 `witness` / `truth_table` / `oracle` / `spec` 证据（`file` + `symbol` 指向真实测试或定理），再跑 `--update-api-baseline`；无证据时更新命令直接拒绝。当前已证 21 条，覆盖 `trit-core` 三值代数与 pack、`trit-belnap`、`trit-eval` 标量/位并行求值与 simplify、`trit-ir` 求值与枚举、`trit-net::forward`。
+2. **API 基线 + 证据**：全部公开三值声明的规范化签名记在 `scripts/ternary_api_baseline.json`（key 形如 `crates/trit-core/src/pack.rs::fn:pack_into`）。新增、删改签名先在台账 `api_evidence` 补一条 `witness` / `truth_table` / `oracle` / `spec` 证据（`file` + `symbol` 指向真实测试或定理），再跑 `--update-api-baseline`；无证据时更新命令直接拒绝。当前已证 35 条，覆盖 `trit-core` 三值代数、pack 与 TriState 三态总线、`trit-belnap`、`trit-eval` 标量/位并行求值与 simplify、`trit-ir` 求值与枚举、`trit-immune` 的 K3/Ł3 连接词、`trit-net::forward`。
 3. **布尔外泄 allowlist**：接受三值入参、返回 `bool` / `Option` / `Result`（含数组包装）的公开函数在台账 `leak_allowlist` 逐条登记类别（`predicate` / `fallible` / `optional` / `reviewed`）与理由。当前 38 条全是谓词、可失败错误或“未知不属于该域”的显式可选值；新出现而未登记的命中判红，已删改却还留着的条目也判红。
 4. **第三态塌缩变异**：台账 `collapse_mutants` 固定 32 条、覆盖 8 类（X→False、X→True、X→bool、¬X、忽略 unknowns 平面、B4 N→F、未定→通过、F3 digit 2），分布在 21 个 crate：全部 19 个 `logic` 域 crate（`trit-core`、`trit-belnap`、`trit-eval`、`trit-ir`、`trit-immune`、`trit-graph`、`trit-orch`、`trit-re`、`trit-bdd`、`trit-mdd`、`trit-clean`、`trit-circuit`、`trit-machines`、`trit-count`、`trit-doctor`、`trit-evidence`、`trit-gamescan`、`trit-schedule`、`trit-unsafe`），外加 `trit-codec`、`trit-net`。每条按名字在 `scripts/mutants/*.json` 找到唯一条目，锚点（`file` + `old`）存在且只出现一次，测试 `filter` 非空；缺类、缺条目、锚点漂移，或任一 `logic` 域 crate 没有自己的塌缩变异，都直接红。
 
@@ -38,4 +38,4 @@
 
 ## 当前盘点
 
-`2026-12-26` 基线：34 个 crate、525 项公开三值声明；API 基线 525 项、证据 21 条；布尔/选项外泄 allowlist 38 条；固定塌缩变异 32 条覆盖 8 类、21 个 crate（含全部 19 个 `logic` 域 crate）。新增公开面、签名、外泄命中或基线变化时改台账与证据，再跑上面的审核命令；只改文档不算。
+`2026-12-26` 基线：34 个 crate、525 项公开三值声明；API 基线 525 项、证据 35 条；布尔/选项外泄 allowlist 38 条；固定塌缩变异 32 条覆盖 8 类、21 个 crate（含全部 19 个 `logic` 域 crate）。新增公开面、签名、外泄命中或基线变化时改台账与证据，再跑上面的审核命令；只改文档不算。
