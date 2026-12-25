@@ -13656,7 +13656,23 @@
     },
     {
       "file": "scripts/agent_claims.py",
-      "lines": 1319
+      "lines": 789
+    },
+    {
+      "file": "scripts/agent_claims_cli.py",
+      "lines": 31
+    },
+    {
+      "file": "scripts/agent_claims_console.py",
+      "lines": 15
+    },
+    {
+      "file": "scripts/agent_claims_crate.py",
+      "lines": 52
+    },
+    {
+      "file": "scripts/agent_claims_selftest.py",
+      "lines": 521
     },
     {
       "file": "scripts/agent_quality_gate.py",
@@ -14519,8 +14535,16 @@
       "lines": 506
     },
     {
+      "file": "tools/capacity_env.py",
+      "lines": 270
+    },
+    {
       "file": "tools/capacity_lease.py",
-      "lines": 1035
+      "lines": 622
+    },
+    {
+      "file": "tools/capacity_lease_selftest.py",
+      "lines": 214
     },
     {
       "file": "tools/checks.ps1",
@@ -14796,7 +14820,11 @@
     },
     {
       "file": "tools/subagent_dispatch.py",
-      "lines": 1035
+      "lines": 748
+    },
+    {
+      "file": "tools/subagent_dispatch_selftest.py",
+      "lines": 312
     },
     {
       "file": "tools/task_evidence.py",
