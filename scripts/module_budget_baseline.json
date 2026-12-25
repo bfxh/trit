@@ -9895,6 +9895,10 @@
       "lines": 106
     },
     {
+      "file": "crates/trit-wspace/examples/export_sts_embeddings.py",
+      "lines": 109
+    },
+    {
       "file": "crates/trit-wspace/examples/gauge_rule_dump.rs",
       "lines": 135
     },
@@ -10135,6 +10139,10 @@
       "lines": 282
     },
     {
+      "file": "crates/trit-wspace/examples/rl_suite_bench.rs",
+      "lines": 275
+    },
+    {
       "file": "crates/trit-wspace/examples/row_guard/main.rs",
       "lines": 218
     },
@@ -10153,6 +10161,10 @@
     {
       "file": "crates/trit-wspace/examples/spam_redteam/metrics.rs",
       "lines": 170
+    },
+    {
+      "file": "crates/trit-wspace/examples/sts_task_loop.rs",
+      "lines": 452
     },
     {
       "file": "crates/trit-wspace/examples/trit_train_tasks.rs",
@@ -10749,6 +10761,10 @@
     {
       "file": "crates/trit-wspace/src/learned/rl.rs",
       "lines": 632
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl_suite.rs",
+      "lines": 199
     },
     {
       "file": "crates/trit-wspace/src/learned/samples.rs",
@@ -12049,6 +12065,10 @@
     {
       "file": "crates/trit-wspace/tests/rl.rs",
       "lines": 266
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl_suite.rs",
+      "lines": 142
     },
     {
       "file": "crates/trit-wspace/tests/safetensors.rs",
