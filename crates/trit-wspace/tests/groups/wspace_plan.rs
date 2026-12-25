@@ -1,5 +1,3 @@
-//! 合并 target：plan / repair / rebase / localize 与学习/程序化修复回归。
-
 #[path = "../learned.rs"]
 mod learned;
 #[path = "../localize.rs"]
@@ -20,5 +18,7 @@ mod repair_keep;
 mod repair_row_ops;
 #[path = "../repair_scope.rs"]
 mod repair_scope;
+#[path = "../rl.rs"]
+mod rl;
 #[path = "../script.rs"]
 mod script;

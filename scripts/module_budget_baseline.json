@@ -10131,6 +10131,10 @@
       "lines": 170
     },
     {
+      "file": "crates/trit-wspace/examples/rl_proposer_bench.rs",
+      "lines": 282
+    },
+    {
       "file": "crates/trit-wspace/examples/row_guard/main.rs",
       "lines": 218
     },
@@ -10421,6 +10425,10 @@
     {
       "file": "crates/trit-wspace/src/cli/cli_repair/cli_repair_scope.rs",
       "lines": 88
+    },
+    {
+      "file": "crates/trit-wspace/src/cli/cli_rl.rs",
+      "lines": 157
     },
     {
       "file": "crates/trit-wspace/src/cli/cli_safetensors.rs",
@@ -10737,6 +10745,10 @@
     {
       "file": "crates/trit-wspace/src/learned/model_check.rs",
       "lines": 52
+    },
+    {
+      "file": "crates/trit-wspace/src/learned/rl.rs",
+      "lines": 632
     },
     {
       "file": "crates/trit-wspace/src/learned/samples.rs",
@@ -12033,6 +12045,10 @@
     {
       "file": "crates/trit-wspace/tests/residual_gauge.rs",
       "lines": 64
+    },
+    {
+      "file": "crates/trit-wspace/tests/rl.rs",
+      "lines": 266
     },
     {
       "file": "crates/trit-wspace/tests/safetensors.rs",

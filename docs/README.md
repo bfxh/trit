@@ -121,6 +121,7 @@
 | [WSP-TIES.md](research/WSP-TIES.md) | `task-merge --trim`：TIES 的裁剪步骤 |
 | [WSP-LEARNED-PROPOSER.md](research/WSP-LEARNED-PROPOSER.md) | 学习式单点编辑提议器 |
 | [WSP-GRADIENT-PROPOSER.md](research/WSP-GRADIENT-PROPOSER.md) | 从手工特征到梯度提议器 |
+| [WSP-RL-PROPOSER.md](research/WSP-RL-PROPOSER.md) | 强化学习多步编辑提议器（REINFORCE；两处破坏 3/8 vs 监督 1/8） |
 | [WSP-GPU-SCALE.md](research/WSP-GPU-SCALE.md) | 更大模型与 GPU 落点 |
 | [WSP-EVOLUTION.md](research/WSP-EVOLUTION.md) | 三值红蓝共同进化：想法进化的多智能体机制 |
 | [WSP-ADV-TRAIN.md](research/WSP-ADV-TRAIN.md) | 对抗训练：蓝方吃进化攻击样本（RowDropout 行级注入） |
