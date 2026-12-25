@@ -310,5 +310,13 @@
   "new": "        .filter(|(_, value)| !value.is_unknown())",
   "pkg": "trit-net",
   "filter": "ambiguous_output_carries_both_witnesses"
+},
+  {
+  "name": "net: forward 把 X 当 0 前向（不拒绝未知输入）",
+  "file": "crates/trit-net/src/infer.rs",
+  "old": "inputs.iter().position(|value| value.is_unknown())",
+  "new": "inputs.iter().position(|_| false)",
+  "pkg": "trit-net",
+  "filter": "forward_rejects_unknown_with_index_instead_of_collapsing_to_zero"
 }
 ]

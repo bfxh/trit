@@ -5656,7 +5656,11 @@
     },
     {
       "file": "crates/trit-net/src/infer.rs",
-      "lines": 510
+      "lines": 294
+    },
+    {
+      "file": "crates/trit-net/src/infer/tests.rs",
+      "lines": 227
     },
     {
       "file": "crates/trit-net/src/lib.rs",
@@ -5668,7 +5672,11 @@
     },
     {
       "file": "crates/trit-net/src/model.rs",
-      "lines": 130
+      "lines": 112
+    },
+    {
+      "file": "crates/trit-net/src/model/error.rs",
+      "lines": 26
     },
     {
       "file": "crates/trit-net/src/netsec/attack.rs",

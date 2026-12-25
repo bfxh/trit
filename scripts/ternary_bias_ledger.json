@@ -241,6 +241,10 @@
       "category": "unknown-as-bool"
     },
     {
+      "name": "net: forward 把 X 当 0 前向（不拒绝未知输入）",
+      "category": "unknown-as-bool"
+    },
+    {
       "name": "count: 门真值表把 Unknown 输出压成 False",
       "category": "unknown-as-false"
     },
@@ -313,6 +317,12 @@
       "file": "crates/trit-eval/src/simplify.rs",
       "symbol": "bochvar_poison_differs_from_kleene",
       "note": "Bochvar 与 Kleene 对 0∧X 给出不同常量，防跨代数套壳"
+    },
+    "crates/trit-net/src/infer.rs::fn:forward": {
+      "kind": "witness",
+      "file": "crates/trit-net/src/infer/tests.rs",
+      "symbol": "forward_rejects_unknown_with_index_instead_of_collapsing_to_zero",
+      "note": "完整赋值前向遇到 X 返回带下标的 UnknownInput，不静默压成 0"
     }
   },
   "leak_allowlist": {
@@ -422,7 +432,7 @@
     },
     "crates/trit-net/src/infer.rs::fn:forward": {
       "category": "fallible",
-      "reason": "Result 报告模型/预算错误，输出 Sign 属权重语义；forward 只接受完整赋值，含 X 请用 analyze"
+      "reason": "Result 报告模型/预算错误，输出 Sign 属权重语义；forward 显式拒绝 X（UnknownInput），含 X 请用 analyze"
     },
     "crates/trit-net/src/infer.rs::fn:analyze": {
       "category": "fallible",
