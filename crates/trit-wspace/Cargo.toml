@@ -54,6 +54,10 @@ name = "wspace_rl_beam"
 path = "tests/rl_beam.rs"
 
 [[test]]
+name = "wspace_rl_test_time"
+path = "tests/rl_test_time.rs"
+
+[[test]]
 name = "wspace_weights"
 path = "tests/groups/wspace_weights.rs"
 
