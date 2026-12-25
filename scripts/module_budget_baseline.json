@@ -14160,7 +14160,43 @@
     },
     {
       "file": "scripts/self_update.py",
-      "lines": 3380
+      "lines": 235
+    },
+    {
+      "file": "scripts/self_update_build.py",
+      "lines": 257
+    },
+    {
+      "file": "scripts/self_update_common.py",
+      "lines": 29
+    },
+    {
+      "file": "scripts/self_update_ledgers.py",
+      "lines": 297
+    },
+    {
+      "file": "scripts/self_update_policy.py",
+      "lines": 547
+    },
+    {
+      "file": "scripts/self_update_refresh.py",
+      "lines": 80
+    },
+    {
+      "file": "scripts/self_update_runtime.py",
+      "lines": 555
+    },
+    {
+      "file": "scripts/self_update_selftest.py",
+      "lines": 553
+    },
+    {
+      "file": "scripts/self_update_selftest_gates.py",
+      "lines": 662
+    },
+    {
+      "file": "scripts/self_update_selftest_runtime.py",
+      "lines": 347
     },
     {
       "file": "scripts/semantics_drift.py",
